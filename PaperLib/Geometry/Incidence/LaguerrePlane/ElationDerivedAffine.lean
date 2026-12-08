@@ -820,16 +820,21 @@ lemma kernel_def :
 /-- Every element of `LaguerrePlane.kernel` lies in `LaguerrePlane.autSubgroup`. -/
 theorem kernel_le_autSubgroup : LP.kernel ≤ LP.autSubgroup := fun _ hg ↦ hg.1
 
-/-- A Laguerre plane is an elation Laguerre plane if its kernel acts transitively on circles. -/
-def IsElationLaguerrePlane : Prop := ∀ c₁ c₂ : C, ∃ g ∈ LP.kernel, g.circleEquiv c₁ = c₂
+/-- A Laguerre plane is an elation Laguerre plane if its kernel contains a subgroup acting
+regularly (sharply transitively) on circles. -/
+def IsElationLaguerrePlane : Prop :=
+  ∃ E : Subgroup LP.Aut, E ≤ LP.kernel ∧
+    ∀ c₁ c₂ : C, ∃! g : LP.Aut, g ∈ E ∧ g.circleEquiv c₁ = c₂
 
 lemma isElationLaguerrePlane_def :
-    LP.IsElationLaguerrePlane = ∀ c₁ c₂ : C, ∃ g ∈ LP.kernel, g.circleEquiv c₁ = c₂ := rfl
+    LP.IsElationLaguerrePlane = (∃ E : Subgroup LP.Aut, E ≤ LP.kernel ∧
+      ∀ c₁ c₂ : C, ∃! g : LP.Aut, g ∈ E ∧ g.circleEquiv c₁ = c₂) := rfl
 
-/-- Characterization of `LaguerrePlane.IsElationLaguerrePlane` by kernel transitivity on
-circles. -/
+/-- Characterization of `LaguerrePlane.IsElationLaguerrePlane` by existence of a kernel subgroup
+acting regularly on circles. -/
 @[grind =] lemma isElationLaguerrePlane_iff :
-    LP.IsElationLaguerrePlane ↔ ∀ c₁ c₂ : C, ∃ g ∈ LP.kernel, g.circleEquiv c₁ = c₂ := Iff.rfl
+    LP.IsElationLaguerrePlane ↔ ∃ E : Subgroup LP.Aut, E ≤ LP.kernel ∧
+      ∀ c₁ c₂ : C, ∃! g : LP.Aut, g ∈ E ∧ g.circleEquiv c₁ = c₂ := Iff.rfl
 variable {LP}
 /-- Membership in `LaguerrePlane.kernel` via `LaguerrePlane.lineOf` preservation. -/
 lemma mem_kernel_iff_lineOf_eq (hLP : LP.IsLaguerrePlane) {g : LP.Aut} : g ∈ LP.kernel ↔
@@ -874,12 +879,27 @@ lemma Iso.kernelMulEquiv_def (hf : LP.IsIso LP₂ f) :
 
 /-- Being an elation Laguerre plane is invariant under Laguerre plane isomorphisms. -/
 theorem Iso.isElationLaguerrePlane_iff (hf : LP.IsIso LP₂ f) :
-    LP.IsElationLaguerrePlane ↔ LP₂.IsElationLaguerrePlane :=
-  ⟨fun h c₁ c₂ ↦ let ⟨g, hg, hc⟩ := h (f.circleEquiv.symm c₁) (f.circleEquiv.symm c₂);
-    ⟨f.autMulEquiv g, f.autMulEquiv_mem_kernel hf hg, by simp [hc]⟩,
-   fun h c₁ c₂ ↦ let ⟨g, hg, hc⟩ := h (f.circleEquiv c₁) (f.circleEquiv c₂);
-    ⟨f.symm.autMulEquiv g, f.symm.autMulEquiv_mem_kernel hf.symm hg,
-      by simpa using congrArg f.circleEquiv.symm hc⟩⟩
+    LP.IsElationLaguerrePlane ↔ LP₂.IsElationLaguerrePlane := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨E, hE, hreg⟩
+    refine ⟨E.map f.autMulEquiv.toMonoidHom, ?_, fun c₁ c₂ ↦ ?_⟩
+    · rintro _ ⟨g, hg, rfl⟩
+      exact f.autMulEquiv_mem_kernel hf (hE hg)
+    · obtain ⟨g, ⟨hgE, hgc⟩, huniq⟩ := hreg (f.circleEquiv.symm c₁) (f.circleEquiv.symm c₂)
+      refine ⟨f.autMulEquiv g, ⟨⟨g, hgE, rfl⟩, by simp [hgc]⟩, ?_⟩
+      rintro _ ⟨⟨g', hg'E, rfl⟩, hg'c⟩
+      exact congrArg f.autMulEquiv
+        (huniq g' ⟨hg'E, by simpa using congrArg f.circleEquiv.symm hg'c⟩)
+  · rintro ⟨E, hE, hreg⟩
+    refine ⟨E.map f.symm.autMulEquiv.toMonoidHom, ?_, fun c₁ c₂ ↦ ?_⟩
+    · rintro _ ⟨g, hg, rfl⟩
+      exact f.symm.autMulEquiv_mem_kernel hf.symm (hE hg)
+    · obtain ⟨g, ⟨hgE, hgc⟩, huniq⟩ := hreg (f.circleEquiv c₁) (f.circleEquiv c₂)
+      refine ⟨f.symm.autMulEquiv g, ⟨⟨g, hgE, rfl⟩, by simpa using congrArg f.circleEquiv.symm hgc⟩,
+        ?_⟩
+      rintro _ ⟨⟨g', hg'E, rfl⟩, hg'c⟩
+      exact congrArg f.symm.autMulEquiv
+        (huniq g' ⟨hg'E, by simpa using congrArg f.circleEquiv hg'c⟩)
 end KernelIso
 
 /-- Circle constructor for `LaguerrePlane.orderTwoLaguerrePlane` through three points. -/
@@ -1047,9 +1067,33 @@ theorem isIso_orderTwoTransAut (v : Fin 3 → Bool) :
 
 /-- `LaguerrePlane.orderTwoLaguerrePlane` is an elation Laguerre plane. -/
 theorem orderTwoLaguerrePlane_isElationLaguerrePlane :
-    orderTwoLaguerrePlane.IsElationLaguerrePlane := fun c₁ c₂ ↦
-  ⟨orderTwoTransAut (fun i ↦ bne (c₁ i) (c₂ i)), ⟨isIso_orderTwoTransAut _, fun _ ↦ rfl⟩,
-    funext fun i ↦ by dsimp [orderTwoTransAut]; cases c₁ i <;> cases c₂ i <;> decide⟩
+    orderTwoLaguerrePlane.IsElationLaguerrePlane := by
+  have hone : (1 : orderTwoLaguerrePlane.Aut) = orderTwoTransAut (fun _ ↦ false) :=
+    Aut.ext (Equiv.ext fun ⟨i, b⟩ ↦ by change (i, b) = (i, bne b false); cases b <;> rfl) rfl
+      (Equiv.ext fun c ↦ funext fun i ↦ by change c i = bne (c i) false; cases c i <;> rfl)
+  have hmul (v₁ v₂ : Fin 3 → Bool) :
+      orderTwoTransAut v₁ * orderTwoTransAut v₂ =
+        orderTwoTransAut (fun i ↦ bne (v₁ i) (v₂ i)) :=
+    Aut.ext (Equiv.ext fun ⟨i, b⟩ ↦ by
+        dsimp [orderTwoTransAut]; cases b <;> cases v₁ i <;> cases v₂ i <;> rfl) rfl
+      (Equiv.ext fun c ↦ funext fun i ↦ by
+        dsimp [orderTwoTransAut]; cases c i <;> cases v₁ i <;> cases v₂ i <;> rfl)
+  refine ⟨⟨⟨⟨{ g | ∃ v, g = orderTwoTransAut v }, ?_⟩, ⟨fun _ ↦ false, hone⟩⟩, ?_⟩, ?_, ?_⟩
+  · rintro _ _ ⟨v₁, rfl⟩ ⟨v₂, rfl⟩
+    exact ⟨fun i ↦ bne (v₁ i) (v₂ i), hmul v₁ v₂⟩
+  · rintro _ ⟨v, rfl⟩
+    exact ⟨v, rfl⟩
+  · rintro _ ⟨v, rfl⟩
+    exact ⟨isIso_orderTwoTransAut v, fun _ ↦ rfl⟩
+  · intro c₁ c₂
+    refine ⟨orderTwoTransAut (fun i ↦ bne (c₁ i) (c₂ i)),
+      ⟨⟨_, rfl⟩, funext fun i ↦ by
+        dsimp [orderTwoTransAut]; cases c₁ i <;> cases c₂ i <;> decide⟩, ?_⟩
+    rintro _ ⟨⟨w, rfl⟩, hw⟩
+    congr 1; funext i
+    have hi := congrFun hw i
+    dsimp [orderTwoTransAut] at hi
+    revert hi; cases c₁ i <;> cases c₂ i <;> cases w i <;> decide
 
 /-- Derived point carrier nontriviality for `LaguerrePlane.orderTwoLaguerrePlane` at $(0, 0)$. -/
 theorem nontrivial_orderTwoDerivedPoint :

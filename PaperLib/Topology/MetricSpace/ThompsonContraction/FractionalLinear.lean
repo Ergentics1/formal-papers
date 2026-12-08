@@ -29,13 +29,16 @@ verified under standard Lean axioms.
 - `Real.log_one_add_mul_exp_div_le`: convexity secant inequality
   $\log\frac{1 + c e^\delta}{1 + c} \le \alpha(L, c)\, \delta$ for $L > 1$, $c \ge 0$, and
   $0 \le \delta \le \log L$.
+- `Real.mobiusLogFactor_mul_lt_log_one_add_mul_exp_div`: strict reversal
+  $\alpha(L, c)\, \delta < \log\frac{1 + c e^\delta}{1 + c}$ for $L > 1$, $c > 0$, and
+  $\delta > \log L$, showing sharpness of the upper bound $\delta \le \log L$.
 - `Metric.reciprocalLinearMap_mem_posOrthant`: positivity preservation on `Metric.PosOrthant`.
 - `Metric.thompsonDist_reciprocalLinearMap_le`: Thompson-metric contraction bound on
   `Metric.piIccBox κ L U` with factor `Real.mobiusLogFactor (U / L) C`.
 - `Metric.existsUnique_isFixedPt_reciprocalLinearMap`: global fixed-point uniqueness and
   convergence on `Metric.PosOrthant ι` via two-step box absorption.
 - `Metric.reciprocalLinearMap_finTwo_witness`,
-  `Metric.mobiusLogFactor_one_left_secant_counterexample`: positive and negative witnesses on
+  `Metric.mobiusLogFactor_secant_gt_log_counterexample`: positive and negative witnesses on
   `Fin 2` and $\mathbb{R}$.
 
 ## References
@@ -215,6 +218,32 @@ theorem log_one_add_mul_exp_div_le {L c δ : ℝ} (hL : 1 < L) (hc : 0 ≤ c)
     rw [Real.exp_log hL_pos, ← Real.log_div (by positivity) (by positivity)]
   rw [h0, sub_zero, sub_zero, hδ_eq, hu_eq] at hsec
   have hmul := mul_le_mul_of_nonneg_right hsec hδ0
+  rwa [div_mul_cancel₀ _ hδ_pos.ne'] at hmul
+
+/-- Strict reversal of `Real.log_one_add_mul_exp_div_le` beyond the upper bound $\log L$: for
+$L > 1$, $c > 0$, and $\delta > \log L$,
+$\mathrm{mobiusLogFactor}\;L\;c \cdot \delta < \log\frac{1 + c e^\delta}{1 + c}$.
+In particular, the upper bound $\delta \le \log L$ in `Real.log_one_add_mul_exp_div_le` is sharp
+and cannot be dropped. -/
+theorem mobiusLogFactor_mul_lt_log_one_add_mul_exp_div {L c δ : ℝ} (hL : 1 < L) (hc : 0 < c)
+    (hδL : Real.log L < δ) :
+    mobiusLogFactor L c * δ < Real.log ((1 + c * Real.exp δ) / (1 + c)) := by
+  have hL_pos : 0 < L := zero_lt_one.trans hL
+  let u : ℝ := Real.log L
+  have hu_pos : 0 < u := Real.log_pos hL
+  have hδ_pos : 0 < δ := hu_pos.trans hδL
+  have hconv := strictConvexOn_log_one_add_mul_exp hc
+  have hsec := hconv.secant_strict_mono (Set.mem_univ 0) (Set.mem_univ u) (Set.mem_univ δ)
+    hu_pos.ne' hδ_pos.ne' hδL
+  have h0 : Real.log (1 + c * Real.exp 0) = Real.log (1 + c) := by simp
+  have hu_eq : Real.log (1 + c * Real.exp u) - Real.log (1 + c) =
+      Real.log ((1 + c * L) / (1 + c)) := by
+    rw [Real.exp_log hL_pos, ← Real.log_div (by positivity) (by positivity)]
+  have hδ_eq : Real.log (1 + c * Real.exp δ) - Real.log (1 + c) =
+      Real.log ((1 + c * Real.exp δ) / (1 + c)) :=
+    (Real.log_div (by positivity) (by positivity)).symm
+  rw [h0, sub_zero, sub_zero, hu_eq, hδ_eq] at hsec
+  have hmul := mul_lt_mul_of_pos_right hsec hδ_pos
   rwa [div_mul_cancel₀ _ hδ_pos.ne'] at hmul
 
 end Real
@@ -545,17 +574,42 @@ theorem reciprocalLinearMap_finTwo_witness :
     rwa [hdiv] at hle
   exact ⟨hval, hmem, hcontract, existsUnique_isFixedPt_reciprocalLinearMap ha hW⟩
 
-/-- Negative boundary witness for `Real.log_one_add_mul_exp_div_le`: at $L = 1$, $c = 1 > 0$, and
-$\delta = 1 > 0$, `Real.mobiusLogFactor 1 1 = 0`, whereas
-$\log((1 + 1 \cdot e^1) / (1 + 1)) > 0 = \mathrm{mobiusLogFactor}\;1\;1 \cdot 1$; hence the strict
-hypothesis $1 < L$ cannot be weakened to $1 \le L$. -/
-theorem mobiusLogFactor_one_left_secant_counterexample :
-    Real.mobiusLogFactor 1 1 = 0 ∧
-      Real.mobiusLogFactor 1 1 * 1 < Real.log ((1 + 1 * Real.exp 1) / (1 + 1)) := by
-  refine ⟨Real.mobiusLogFactor_one_left 1, ?_⟩
-  rw [Real.mobiusLogFactor_one_left, zero_mul]
-  have hexp : (1 : ℝ) < Real.exp 1 := Real.one_lt_exp_iff.mpr zero_lt_one
-  exact Real.log_pos ((one_lt_div (by norm_num)).mpr (by linarith))
+/-- Concrete negative witness for `Real.log_one_add_mul_exp_div_le`: at $L = 2 > 1$, $c = 1 > 0$,
+and $\delta = \log 4 > \log 2 > 0$, all hypotheses of `Real.log_one_add_mul_exp_div_le` except
+$\delta \le \log L$ hold, `Real.mobiusLogFactor 2 1 ∈ Set.Ioo 0 1`, and yet
+$\mathrm{mobiusLogFactor}\;2\;1 \cdot \log 4 = \log(9 / 4) < \log(5 / 2) =
+\log\frac{1 + 1 \cdot e^{\log 4}}{1 + 1}$; hence the upper bound $\delta \le \log L$ cannot be
+dropped. -/
+theorem mobiusLogFactor_secant_gt_log_counterexample :
+    (1 : ℝ) < 2 ∧ (0 : ℝ) ≤ 1 ∧ 0 ≤ Real.log 4 ∧ Real.log 2 < Real.log 4 ∧
+      Real.mobiusLogFactor 2 1 ∈ Set.Ioo (0 : ℝ) 1 ∧
+      Real.mobiusLogFactor 2 1 * Real.log 4 = Real.log (9 / 4) ∧
+      Real.log ((1 + 1 * Real.exp (Real.log 4)) / (1 + 1)) = Real.log (5 / 2) ∧
+      Real.mobiusLogFactor 2 1 * Real.log 4 <
+        Real.log ((1 + 1 * Real.exp (Real.log 4)) / (1 + 1)) := by
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog2_lt_log4 : Real.log 2 < Real.log 4 := Real.log_lt_log (by norm_num) (by norm_num)
+  have hlog4_eq : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]
+    norm_num
+  have hmul_eq : Real.mobiusLogFactor 2 1 * Real.log 4 = Real.log (9 / 4) := by
+    rw [Real.mobiusLogFactor_def, hlog4_eq]
+    have hdiv : Real.log ((1 + 1 * 2) / (1 + 1)) / Real.log 2 * (2 * Real.log 2) =
+        2 * Real.log (3 / 2) := by
+      have h32 : ((1 + 1 * 2 : ℝ) / (1 + 1)) = 3 / 2 := by norm_num
+      rw [h32]
+      field_simp [hlog2_pos.ne']
+    rw [hdiv, show (9 / 4 : ℝ) = (3 / 2 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]
+    norm_num
+  have hlog_rhs : Real.log ((1 + 1 * Real.exp (Real.log 4)) / (1 + 1)) = Real.log (5 / 2) := by
+    rw [Real.exp_log (by norm_num)]
+    norm_num
+  exact ⟨by norm_num, by norm_num, Real.log_nonneg (by norm_num), hlog2_lt_log4,
+    ⟨Real.mobiusLogFactor_pos (by norm_num) (by norm_num),
+      Real.mobiusLogFactor_lt_one (by norm_num) (by norm_num)⟩,
+    hmul_eq, hlog_rhs,
+    Real.mobiusLogFactor_mul_lt_log_one_add_mul_exp_div (by norm_num) (by norm_num)
+      hlog2_lt_log4⟩
 
 end Witnesses
 

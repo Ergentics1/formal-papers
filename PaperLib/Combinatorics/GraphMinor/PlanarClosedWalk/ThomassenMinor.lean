@@ -478,7 +478,7 @@ private lemma k4FaceOpp_sameCycle_iff (d₁ d₂ : (completeGraph (Fin 4)).Dart)
         exact Dart.ext _ _ hp.symm⟩
 
 /-- The tetrahedral rotation system on `completeGraph (Fin 4)` is a genus-0 planar map. -/
-theorem isPlanarMap_k4RotationScheme : IsPlanarMap k4RotationScheme := by
+theorem isPlanarMap_k4RotationScheme : k4RotationScheme.IsPlanarMap := by
   rw [isPlanarMap_iff]
   have hV : Nat.card (Fin 4) = 4 := by simp
   have hE : Nat.card (completeGraph (Fin 4)).edgeSet = 6 := by
@@ -557,7 +557,7 @@ theorem isPlanarMap_k4RotationScheme : IsPlanarMap k4RotationScheme := by
 admits a genus-0 planar map. -/
 theorem exists_isPlanarMap_of_threeConnected_card_le_four {V : Type*} [Finite V]
     {G : SimpleGraph V} (h3 : G.IsVertexConnected 3) (h4 : Nat.card V ≤ 4) :
-    ∃ R : G.RotationScheme, IsPlanarMap R := by
+    ∃ R : G.RotationScheme, R.IsPlanarMap := by
   have hge4 : 4 ≤ Nat.card V := h3.add_one_le_natCard
   have hcard : Nat.card V = 4 := by omega
   have htop : G = ⊤ := by

@@ -27,7 +27,7 @@ private def isUnfoldableElimWrapper (env : Environment) (fnName : Name) : Bool :
     | .str pfx s =>
       if s == "casesOn" || s == "recOn" || s == "ndrec" || s == "ndrecOn" then
         match env.find? pfx with
-        | some (.inductInfo ival) => ival.ctors.length == 1
+        | some (.inductInfo ival) => ival.ctors.length == 1 && !ival.isRec
         | _ => false
       else
         false
@@ -136,8 +136,14 @@ where
                   let val := cinfo.instantiateValueLevelParams! lvls
                   return ← pruneDeadLetsAndElimsAux env defaultFuel (fuel - 1) (val.beta args')
             if let some (.recInfo rval) := env.find? fnName then
+              let isNonRec := match rval.all with
+                | [indName] =>
+                  match env.find? indName with
+                  | some (.inductInfo ival) => !ival.isRec
+                  | _ => false
+                | _ => false
               if _h : rval.rules.length = 1 then
-                if rval.numMotives == 1 then
+                if isNonRec && rval.numMotives == 1 then
                   let rule := rval.rules[0]
                   let motiveIdx := rval.numParams
                   let minorIdx := rval.numParams + 1

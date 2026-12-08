@@ -399,7 +399,7 @@ def specialLorentzHomeomorphUpperHalfSpaceProdK :
     let pFun : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) → UpperHalfSpace E :=
       fun g ↦ hyperboloidToUpperHalfSpace (g.1 • cayleyToHyperboloid upperHalfSpaceBasePoint)
     have hp : Continuous pFun :=
-      cayleyHomeomorph.symm.continuous.comp
+      PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.symm.continuous.comp
         (OrthochronousLorentz.continuous_smul_hyperboloid.comp
           (continuous_subtype_val.prodMk continuous_const))
     have hk : Continuous (fun g ↦ (upperHalfSpaceIwasawaSection (pFun g))⁻¹ * g) :=
@@ -972,7 +972,8 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
       rw [hd, map_add, mem_lorentzBaseStabilizer_iff.mp hk'_K, hk'_e]; simp
     obtain ⟨c, hc, A, b, hsim⟩ := exists_lorentzSimilarity_of_smul_sphereInfinity hk'_inf
     have hp_eq : UpperHalfSpace.similarity c hc A b upperHalfSpaceBasePoint =
-        upperHalfSpaceBasePoint := cayleyHomeomorph.injective <| by
+        upperHalfSpaceBasePoint :=
+      PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.injective <| by
       change cayleyToHyperboloid _ = cayleyToHyperboloid _
       rw [cayleyToHyperboloid_similarity]
       exact Subtype.ext (by

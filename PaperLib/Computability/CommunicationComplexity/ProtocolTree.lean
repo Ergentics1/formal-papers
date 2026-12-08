@@ -524,7 +524,8 @@ variable {X Y Z : Type*}
 `false` bits in rounds $t \ge c_1$ and decoding the length-$c_1$ transcript prefix. -/
 def InteractiveProtocol.pad {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
     (P : InteractiveProtocol X Y Z c₁) : InteractiveProtocol X Y Z c₂ where
-  aliceSpeaks t := if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ else true
+  aliceSpeaks t hist :=
+    if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ (fun i ↦ hist ⟨i.1, i.2⟩) else true
   aliceBit t x hist :=
     if ht : t.1 < c₁ then P.aliceBit ⟨t.1, ht⟩ x (fun i ↦ hist ⟨i.1, i.2⟩) else false
   bobBit t y hist :=
@@ -535,7 +536,8 @@ def InteractiveProtocol.pad {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
 lemma InteractiveProtocol.pad_def {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
     (P : InteractiveProtocol X Y Z c₁) :
     P.pad hc =
-      { aliceSpeaks := fun t ↦ if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ else true
+      { aliceSpeaks := fun t hist ↦
+          if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ (fun i ↦ hist ⟨i.1, i.2⟩) else true
         aliceBit := fun t x hist ↦
           if ht : t.1 < c₁ then P.aliceBit ⟨t.1, ht⟩ x (fun i ↦ hist ⟨i.1, i.2⟩) else false
         bobBit := fun t y hist ↦
@@ -713,7 +715,7 @@ private lemma nodeAt_prefix (T : CommTree X Y Z) {m k : ℕ} (hk : m / 2 = k)
 $2 \cdot \mathrm{depth}(T)$ rounds by alternating Alice and Bob at each tree level. -/
 def CommTree.toInteractiveProtocol (T : CommTree X Y Z) :
     InteractiveProtocol X Y Z (2 * T.depth) where
-  aliceSpeaks t := decide (t.1 % 2 = 0)
+  aliceSpeaks t _ := decide (t.1 % 2 = 0)
   aliceBit t x hist :=
     match nodeAt T (t.1 / 2) (fun i ↦ hist ⟨i.1, by omega⟩) with
     | .alice bit _ _ => bit x
@@ -727,7 +729,7 @@ def CommTree.toInteractiveProtocol (T : CommTree X Y Z) :
 /-- Definitional unfolding of `CommTree.toInteractiveProtocol`. -/
 lemma CommTree.toInteractiveProtocol_def (T : CommTree X Y Z) :
     T.toInteractiveProtocol =
-      { aliceSpeaks := fun t ↦ decide (t.1 % 2 = 0)
+      { aliceSpeaks := fun t _ ↦ decide (t.1 % 2 = 0)
         aliceBit := fun t x hist ↦
           match Fin.foldl (t.1 / 2)
               (fun U j ↦ match U with
@@ -803,7 +805,9 @@ private lemma toInteractiveProtocol_invariant (T : CommTree X Y Z) (x : X) (y : 
     have hσ₁_self :
         P.partialTranscript x y (2 * k + 1) (by omega) ⟨2 * k, Nat.lt_succ_self (2 * k)⟩ = a := by
       rw [P.partialTranscript_succ_self x y (2 * k) (by omega), InteractiveProtocol.stepBit_eq]
-      have hsp : P.aliceSpeaks ⟨2 * k, by omega⟩ = true := by
+      have hsp :
+          P.aliceSpeaks ⟨2 * k, by omega⟩
+            (P.partialTranscript x y (2 * k) (by omega)) = true := by
         simp [P, CommTree.toInteractiveProtocol]
       simp only [hsp, ↓reduceIte]
       change T.toInteractiveProtocol.aliceBit ⟨2 * k, by omega⟩ x σ₀ = a
@@ -816,7 +820,9 @@ private lemma toInteractiveProtocol_invariant (T : CommTree X Y Z) (x : X) (y : 
         ⟨2 * k + 1, Nat.lt_succ_self (2 * k + 1)⟩ = b
       rw [P.partialTranscript_succ_self x y (2 * k + 1) (by omega),
         InteractiveProtocol.stepBit_eq]
-      have hsp : P.aliceSpeaks ⟨2 * k + 1, by omega⟩ = false := by
+      have hsp :
+          P.aliceSpeaks ⟨2 * k + 1, by omega⟩
+            (P.partialTranscript x y (2 * k + 1) (by omega)) = false := by
         simp [P, CommTree.toInteractiveProtocol]
       simp only [hsp, Bool.false_eq_true, ↓reduceIte]
       change T.toInteractiveProtocol.bobBit ⟨2 * k + 1, by omega⟩ y

@@ -656,7 +656,7 @@ theorem exists_isExternallyConnected_of_lt_treewidth [Finite V] {G : SimpleGraph
       exact hedge u (Finset.mem_univ u) v (Finset.mem_univ v) hadj
     · intro v
       exact hfib v (Finset.mem_univ v)
-  exact htw.not_ge (treewidth_le_iff.mpr hTD)
+  exact htw.not_ge (treewidth_le_iff_hasTreewidthLe.mpr hTD)
 
 end ExternallyConnected
 

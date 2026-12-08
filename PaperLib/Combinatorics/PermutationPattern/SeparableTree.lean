@@ -277,17 +277,17 @@ theorem isIncTree_inflateLeaf {n : ℕ} (s : Bool) (j : ℕ) {t : SignedBinTree}
 theorem evalPerm_inflateLeaf (k : ℕ) (s : Bool) {j : ℕ} (t : SignedBinTree)
     (hj : j < t.leafCount) :
     (t.inflateLeaf k s j).evalPerm =
-      t.evalPerm.inflate s ⟨j, by rw [size_evalPerm]; exact hj⟩ := by
+      t.evalPerm.pointInflate s ⟨j, by rw [size_evalPerm]; exact hj⟩ := by
   induction t generalizing j with
   | leaf =>
     have hj0 : j = 0 := by simp at hj; omega
     subst hj0
     cases s
     · change PatternPerm.perm1.skewSum PatternPerm.perm1 =
-        PatternPerm.perm1.inflate false ⟨0, by decide⟩
+        PatternPerm.perm1.pointInflate false ⟨0, by decide⟩
       decide
     · change PatternPerm.perm1.directSum PatternPerm.perm1 =
-        PatternPerm.perm1.inflate true ⟨0, by decide⟩
+        PatternPerm.perm1.pointInflate true ⟨0, by decide⟩
       decide
   | node lab sig l r ihl ihr =>
     dsimp only [inflateLeaf]
@@ -560,7 +560,7 @@ theorem isSeparablePerm_evalPerm {n : ℕ} (T : SignedIncBinTree n) :
 /-- Evaluating `T.inflateLeaf s j` equals inflating `T.evalPerm` at position `j`. -/
 theorem evalPerm_inflateLeaf {n : ℕ} (T : SignedIncBinTree n) (s : Bool) (j : Fin (n + 1)) :
     (T.inflateLeaf s j).evalPerm =
-      T.evalPerm.inflate s (j.cast T.size_evalPerm.symm) := by
+      T.evalPerm.pointInflate s (j.cast T.size_evalPerm.symm) := by
   have hlt : j.val < T.toTree.leafCount := by rw [T.leafCount_toTree]; exact j.isLt
   change (T.toTree.inflateLeaf n s j.val).evalPerm = _
   rw [SignedBinTree.evalPerm_inflateLeaf n s T.toTree hlt]

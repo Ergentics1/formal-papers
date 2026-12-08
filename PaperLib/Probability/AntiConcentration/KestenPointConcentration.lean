@@ -24,8 +24,8 @@ standard Lean axioms:
    `levyConc (∑ i, X i) P 0 ≤ kestenPointConst * (p / √((1 - p) * m))` for `1 ≤ m` and
    `0 < p < 1`, together with the existential universal-constant form and the atomless case
    `p = 0`.
-4. **Non-vacuity and sharpness witnesses**: two-summand uniform Rademacher witness and sharpness
-   witnesses for `p = 1` and `m = 0`.
+4. **Non-vacuity and sharpness witnesses**: uniform Rademacher witness (`m = 2`), boundary
+   witnesses (`p = 1`, `m = 0`), and interior `p → 1⁻` Bernoulli sharpness of `(1 - p)^{-1/2}`.
 
 ## Main declarations
 
@@ -1282,160 +1282,214 @@ end KestenPointTheorem
 
 section KestenWitnesses
 
-private lemma iIndepFun_fin2_of_indepFun {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : Fin 2 → Ω → ℝ} (h : IndepFun (X 0) (X 1) P) : iIndepFun X P := by
-  rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S sets hsets
-  by_cases h0 : (0 : Fin 2) ∈ S <;> by_cases h1 : (1 : Fin 2) ∈ S
-  · have hS : S = insert 0 {1} := by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]
-    rw [hS, Finset.set_biInter_insert, Finset.set_biInter_singleton,
-      Finset.prod_insert (by decide), Finset.prod_singleton]
-    exact h.measure_inter_preimage_eq_mul (sets 0) (sets 1) (hsets 0 h0) (hsets 1 h1)
-  · have hS : S = {0} := by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]
-    rw [hS, Finset.set_biInter_singleton, Finset.prod_singleton]
-  · have hS : S = {1} := by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]
-    rw [hS, Finset.set_biInter_singleton, Finset.prod_singleton]
-  · have hS : S = ∅ := by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]
-    rw [hS]; simp
+private def bernoulliMeasure (p : ℝ) : Measure Bool :=
+  ENNReal.ofReal p • Measure.dirac false + ENNReal.ofReal (1 - p) • Measure.dirac true
 
-private lemma iIndepFun_fin0 {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] (X : Fin 0 → Ω → ℝ) : iIndepFun X P := by
-  rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S _ _
-  have hS : S = ∅ := Finset.eq_empty_of_forall_notMem fun i _ ↦ Fin.elim0 i
-  rw [hS]; simp
+private lemma isProb_bernoulli {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
+    IsProbabilityMeasure (bernoulliMeasure p) := ⟨by
+  simp only [bernoulliMeasure, FunLike.coe_add, Pi.add_apply, smul_apply, smul_eq_mul,
+    Measure.dirac_apply_of_mem (Set.mem_univ _), mul_one]
+  rw [← ENNReal.ofReal_add hp₀ (sub_nonneg.mpr hp₁), add_sub_cancel, ENNReal.ofReal_one]⟩
 
-private def fairCoinMeasure : Measure Bool :=
-  (2 : ℝ≥0∞)⁻¹ • (Measure.dirac false + Measure.dirac true)
+private lemma bernoulliMeasure_false (p : ℝ) :
+    bernoulliMeasure p {false} = ENNReal.ofReal p := by simp [bernoulliMeasure]
 
-private instance : IsProbabilityMeasure fairCoinMeasure := by
-  refine ⟨?_⟩; simp only [fairCoinMeasure, smul_apply, FunLike.coe_add, Pi.add_apply,
-    Measure.dirac_apply_of_mem (Set.mem_univ _), smul_eq_mul]
-  rw [show (1 : ℝ≥0∞) + 1 = 2 by norm_num]
-  exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
-
-private lemma fairCoinMeasure_singleton (b : Bool) : fairCoinMeasure {b} = (2 : ℝ≥0∞)⁻¹ := by
-  cases b <;> simp [fairCoinMeasure]
-
-private lemma levyConc_zero_rademacher_fairCoin :
-    levyConc (fun b : Bool ↦ if b then (1 : ℝ) else -1) fairCoinMeasure 0 = 1 / 2 := by
-  let f : Bool → ℝ := fun b ↦ if b then 1 else -1
-  apply le_antisymm
-  · refine levyConc_zero_le_of_forall fun x ↦ ?_
-    by_cases h1 : x = 1
-    · have hsub : {b : Bool | f b = x} ⊆ {true} := fun b hb ↦ by
-        cases b <;> simp only [Set.mem_ofPred_eq, f, Bool.false_eq_true, ↓reduceIte,
-          Set.mem_singleton_iff] at hb ⊢
-        exfalso; linarith
-      exact (measureReal_mono hsub).trans_eq (by simp [measureReal_def, fairCoinMeasure_singleton])
-    · by_cases hm1 : x = -1
-      · have hsub : {b : Bool | f b = x} ⊆ {false} := fun b hb ↦ by
-          cases b <;> simp only [Set.mem_ofPred_eq, f, Bool.false_eq_true, ↓reduceIte,
-            Set.mem_singleton_iff] at hb ⊢
-          exfalso; linarith
-        exact (measureReal_mono hsub).trans_eq
-          (by simp [measureReal_def, fairCoinMeasure_singleton])
-      · have hsub : {b : Bool | f b = x} = ∅ := by
-          ext b; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, f]
-          cases b
-          · simp only [Bool.false_eq_true, ↓reduceIte]; exact Ne.symm hm1
-          · simp only [↓reduceIte]; exact Ne.symm h1
-        rw [hsub, measureReal_empty]; norm_num
-  · have hle := measureReal_eq_le_levyConc_zero f fairCoinMeasure 1
-    have hset : {b : Bool | f b = 1} = {true} := by
-      ext b; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, f]; cases b <;> norm_num
-    rw [hset] at hle; simpa [measureReal_def, fairCoinMeasure_singleton] using hle
+private lemma levyConc_zero_bernoulli {p : ℝ} (hp : 1 / 2 ≤ p) (hp₁ : p ≤ 1)
+    {f : Bool → ℝ} (hne : f false ≠ f true) : levyConc f (bernoulliMeasure p) 0 = p := by
+  have hp₀ : 0 ≤ p := by linarith
+  have : IsProbabilityMeasure (bernoulliMeasure p) := isProb_bernoulli hp₀ hp₁
+  refine le_antisymm (levyConc_zero_le_of_forall fun x ↦ ?_) ?_
+  · by_cases h0 : x = f false
+    · exact (measureReal_mono (show {b : Bool | f b = x} ⊆ {false} from fun b hb ↦ by
+        cases b <;> simp_all [Ne.symm hne])).trans_eq
+        (by rw [measureReal_def, bernoulliMeasure_false, ENNReal.toReal_ofReal hp₀])
+    · by_cases h1 : x = f true
+      · refine (measureReal_mono (show {b : Bool | f b = x} ⊆ {true} from fun b hb ↦ by
+          cases b <;> simp_all)).trans ?_
+        have ht : bernoulliMeasure p {true} = ENNReal.ofReal (1 - p) := by simp [bernoulliMeasure]
+        rw [measureReal_def, ht, ENNReal.toReal_ofReal (sub_nonneg.mpr hp₁)]; linarith
+      · rw [show {b : Bool | f b = x} = ∅ by ext b; cases b <;> simp [Ne.symm h0, Ne.symm h1],
+          measureReal_empty]; exact hp₀
+  · have hle := measureReal_eq_le_levyConc_zero f (bernoulliMeasure p) (f false)
+    rwa [show {b : Bool | f b = f false} = {false} by ext b; cases b <;> simp [Ne.symm hne],
+      measureReal_def, bernoulliMeasure_false, ENNReal.toReal_ofReal hp₀] at hle
 
 /-- **Intended-domain non-vacuity witness on `Bool × Bool`.** Two independent uniform Rademacher
 random variables `X 0, X 1 : Bool × Bool → ℝ` (`p = 1 / 2`, `m = 2`) verify all hypotheses and
 conclusion of `iIndepFun.levyConc_zero_sum_le` simultaneously. -/
 theorem kestenPoint_rademacher_fin2_witness :
-    ∃ (P : Measure (Bool × Bool)) (_ : IsProbabilityMeasure P) (X : Fin 2 → Bool × Bool → ℝ),
+    ∃ (P : Measure (Bool × Bool)) (_ : IsProbabilityMeasure P)
+      (X : Fin 2 → Bool × Bool → ℝ),
       iIndepFun X P ∧ (∀ j, Measurable (X j)) ∧ (∀ j, levyConc (X j) P 0 = 1 / 2) ∧
       levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 = 1 / 2 ∧
       levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 ≤
         kestenPointConst * ((1 / 2 : ℝ) / Real.sqrt ((1 - 1 / 2) * (2 : ℕ))) := by
-  let P : Measure (Bool × Bool) := fairCoinMeasure.prod fairCoinMeasure
+  let μ : Measure Bool := bernoulliMeasure (1 / 2); let P : Measure (Bool × Bool) := μ.prod μ
+  have : IsProbabilityMeasure μ := isProb_bernoulli (by norm_num) (by norm_num)
   let r : Bool → ℝ := fun b ↦ if b then 1 else -1
   let X : Fin 2 → Bool × Bool → ℝ := ![fun ω ↦ r ω.1, fun ω ↦ r ω.2]
   have hr_meas : Measurable r := measurable_of_countable r
   have hX_meas : ∀ j, Measurable (X j) :=
     Fin.forall_fin_two.mpr ⟨hr_meas.comp measurable_fst, hr_meas.comp measurable_snd⟩
-  have h_indep : iIndepFun X P := iIndepFun_fin2_of_indepFun (indepFun_prod hr_meas hr_meas)
-  have hmap0 : P.map (X 0) = fairCoinMeasure.map r := by
-    change (fairCoinMeasure.prod fairCoinMeasure).map (r ∘ Prod.fst) = _
-    rw [← Measure.map_map hr_meas measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
-  have hmap1 : P.map (X 1) = fairCoinMeasure.map r := by
-    change (fairCoinMeasure.prod fairCoinMeasure).map (r ∘ Prod.snd) = _
-    rw [← Measure.map_map hr_meas measurable_snd, Measure.map_snd_prod, measure_univ, one_smul]
+  have h_indep : iIndepFun X P := by
+    rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S sets hsets
+    by_cases h0 : (0 : Fin 2) ∈ S <;> by_cases h1 : (1 : Fin 2) ∈ S
+    · rw [show S = insert 0 {1} by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1],
+        Finset.set_biInter_insert, Finset.set_biInter_singleton, Finset.prod_insert (by decide),
+        Finset.prod_singleton]
+      exact (indepFun_prod hr_meas hr_meas).measure_inter_preimage_eq_mul _ _ (hsets 0 h0)
+        (hsets 1 h1)
+    · simp [show S = {0} by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]]
+    · simp [show S = {1} by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]]
+    · simp [show S = ∅ by ext i; revert i; rw [Fin.forall_fin_two]; simp [h0, h1]]
+  have hr_conc := levyConc_zero_bernoulli le_rfl (by norm_num) (f := r) (by norm_num [r])
   have hlevy_j : ∀ j : Fin 2, levyConc (X j) P 0 = 1 / 2 := Fin.forall_fin_two.mpr
-    ⟨(levyConc_zero_congr_map (hX_meas 0).aemeasurable hr_meas.aemeasurable hmap0).trans
-      levyConc_zero_rademacher_fairCoin,
-     (levyConc_zero_congr_map (hX_meas 1).aemeasurable hr_meas.aemeasurable hmap1).trans
-      levyConc_zero_rademacher_fairCoin⟩
-  have hpair_real (b1 b2 : Bool) : P.real {(b1, b2)} = 1 / 4 := by
-    rw [show ({(b1, b2)} : Set (Bool × Bool)) = ({b1} : Set Bool) ×ˢ {b2} by ext ⟨a, b⟩; simp,
-      measureReal_def, Measure.prod_prod, fairCoinMeasure_singleton, fairCoinMeasure_singleton]
-    norm_num [ENNReal.toReal_mul]
-  have hW : levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 = 1 / 2 := by
-    apply le_antisymm
-    · have hsub := h_indep.levyConcInterval_sum_subset_le (t := {0}) (s := Finset.univ)
-        (Finset.subset_univ _) (fun j _ ↦ hX_meas j) 0
-      rw [levyConc_eq_levyConcInterval, mul_zero]
-      have h0 : levyConcInterval (X 0) P 0 = 1 / 2 := by
-        rw [levyConcInterval_eq_levyConc, zero_div]; exact hlevy_j 0
-      simpa only [Finset.sum_singleton, h0] using hsub
-    · have hle := measureReal_eq_le_levyConc_zero (fun ω ↦ ∑ j : Fin 2, X j ω) P 0
-      have hset : {ω : Bool × Bool | (∑ j : Fin 2, X j ω) = 0} =
-          {(true, false)} ∪ {(false, true)} := by
-        ext ⟨b1, b2⟩; cases b1 <;> cases b2 <;> simp [X, r, Fin.sum_univ_two]
-      have hdisj : Disjoint ({(true, false)} : Set (Bool × Bool)) {(false, true)} := by simp
-      rw [hset, measureReal_union hdisj (MeasurableSet.singleton _),
-        hpair_real true false, hpair_real false true] at hle
-      linarith
-  refine ⟨P, inferInstance, X, h_indep, hX_meas, hlevy_j, hW, ?_⟩
-  exact h_indep.levyConc_zero_sum_le (by omega) (by norm_num) (by norm_num) hX_meas
-    fun j ↦ (hlevy_j j).le
+    ⟨(levyConc_zero_congr_map (hX_meas 0).aemeasurable hr_meas.aemeasurable <| by
+        change (μ.prod μ).map (r ∘ Prod.fst) = μ.map r
+        rw [← Measure.map_map hr_meas measurable_fst, Measure.map_fst_prod, measure_univ,
+          one_smul]).trans hr_conc,
+     (levyConc_zero_congr_map (hX_meas 1).aemeasurable hr_meas.aemeasurable <| by
+        change (μ.prod μ).map (r ∘ Prod.snd) = μ.map r
+        rw [← Measure.map_map hr_meas measurable_snd, Measure.map_snd_prod, measure_univ,
+          one_smul]).trans hr_conc⟩
+  have hpair (b1 b2 : Bool) : P.real {(b1, b2)} = 1 / 4 := by
+    rw [show ({(b1, b2)} : Set _) = ({b1} : Set Bool) ×ˢ {b2} by ext ⟨a, b⟩; simp,
+      measureReal_def, Measure.prod_prod]
+    cases b1 <;> cases b2 <;> simp [μ, bernoulliMeasure, ENNReal.toReal_mul] <;> norm_num
+  have hW : levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 = 1 / 2 := le_antisymm (by
+    rw [levyConc_eq_levyConcInterval, mul_zero]
+    simpa only [Finset.sum_singleton, levyConcInterval_eq_levyConc, zero_div, hlevy_j 0] using
+      h_indep.levyConcInterval_sum_subset_le (t := {0}) (s := Finset.univ)
+        (Finset.subset_univ _) (fun j _ ↦ hX_meas j) 0) <| by
+    have hle := measureReal_eq_le_levyConc_zero (fun ω ↦ ∑ j : Fin 2, X j ω) P 0
+    rw [show {ω | (∑ j : Fin 2, X j ω) = 0} = {(true, false)} ∪ {(false, true)} by
+        ext ⟨b1, b2⟩; cases b1 <;> cases b2 <;> simp [X, r, Fin.sum_univ_two],
+      measureReal_union (by simp) (MeasurableSet.singleton _),
+      hpair true false, hpair false true] at hle
+    linarith
+  exact ⟨P, inferInstance, X, h_indep, hX_meas, hlevy_j, hW,
+    h_indep.levyConc_zero_sum_le (by omega) (by norm_num) (by norm_num) hX_meas
+      fun j ↦ (hlevy_j j).le⟩
 
-/-- **Sharpness witnesses showing `p < 1` and `1 ≤ m` are essential.**
-(a) For `p = 1` and `m = 2` with constant zero variables, `levyConc (∑ X_j) P 0 = 1` while the
-denominator vanishes (`√((1 - 1) * 2) = 0`), refuting any `C * (1 / √((1 - 1) * 2))` bound.
-(b) For `m = 0` and `p = 1 / 2`, the empty sum has `levyConc 0 P 0 = 1` while the denominator
-vanishes (`√((1 - 1/2) * 0) = 0`), refuting any `C * ((1/2) / √((1 - 1/2) * 0))` bound. -/
+/-- **Sharpness and essential-hypothesis witnesses for Kesten's point-concentration theorem.**
+(a) *Boundary `p = 1`*: for every `C`, constant variables (`m ≥ 1`) give `C * (1 / √m) < 1`.
+(b) *Interior `p → 1⁻`*: for every `C`, i.i.d. Bernoulli variables (`m ≥ 1`, `p ∈ (0, 1)`)
+with `levyConc (X j) P 0 = p` satisfy `C * (p / √m) < levyConc (∑ X) P 0` and
+`(1 / 4) * (p / √((1 - p) * m)) ≤ levyConc (∑ X) P 0`.
+(c) *Boundary `m = 0`*: for every `C`, some `p ∈ (0, 1)` gives `C * (p / √(1 - p)) < 1` for the
+empty sum. -/
 theorem kestenPoint_sharpness_witnesses :
-    (∃ (P : Measure (Bool × Bool)) (_ : IsProbabilityMeasure P) (X : Fin 2 → Bool × Bool → ℝ),
+    (∀ C : ℝ, ∃ (m : ℕ) (_ : 1 ≤ m) (P : Measure (Fin m → Bool)),
+        ∃ (_ : IsProbabilityMeasure P) (X : Fin m → (Fin m → Bool) → ℝ),
       iIndepFun X P ∧ (∀ j, Measurable (X j)) ∧ (∀ j, levyConc (X j) P 0 = 1) ∧
-      levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 = 1 ∧
-      Real.sqrt ((1 - (1 : ℝ)) * (2 : ℕ)) = 0 ∧
-      ∀ C : ℝ, ¬ (levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 ≤
-        C * ((1 : ℝ) / Real.sqrt ((1 - (1 : ℝ)) * (2 : ℕ))))) ∧
-    (∃ (P : Measure (Bool × Bool)) (_ : IsProbabilityMeasure P) (X : Fin 0 → Bool × Bool → ℝ),
-      iIndepFun X P ∧ (∀ j, Measurable (X j)) ∧ (∀ j, levyConc (X j) P 0 ≤ (1 / 2 : ℝ)) ∧
+      levyConc (fun ω ↦ ∑ j : Fin m, X j ω) P 0 = 1 ∧
+      C * ((1 : ℝ) / Real.sqrt m) < levyConc (fun ω ↦ ∑ j : Fin m, X j ω) P 0) ∧
+    (∀ C : ℝ, ∃ (m : ℕ) (_ : 1 ≤ m) (p : ℝ) (_ : 0 < p) (_ : p < 1),
+        ∃ (P : Measure (Fin m → Bool)) (_ : IsProbabilityMeasure P)
+          (X : Fin m → (Fin m → Bool) → ℝ),
+      iIndepFun X P ∧ (∀ j, Measurable (X j)) ∧ (∀ j, levyConc (X j) P 0 = p) ∧
+      C * (p / Real.sqrt m) < levyConc (fun ω ↦ ∑ j : Fin m, X j ω) P 0 ∧
+      (1 / 4 : ℝ) * (p / Real.sqrt ((1 - p) * m)) ≤
+        levyConc (fun ω ↦ ∑ j : Fin m, X j ω) P 0) ∧
+    (∀ C : ℝ, ∃ (p : ℝ) (_ : 0 < p) (_ : p < 1) (P : Measure (Fin 0 → Bool)),
+        ∃ (_ : IsProbabilityMeasure P) (X : Fin 0 → (Fin 0 → Bool) → ℝ),
+      iIndepFun X P ∧ (∀ j, Measurable (X j)) ∧ (∀ j, levyConc (X j) P 0 ≤ p) ∧
       levyConc (fun ω ↦ ∑ j : Fin 0, X j ω) P 0 = 1 ∧
-      Real.sqrt ((1 - (1 / 2 : ℝ)) * (0 : ℕ)) = 0 ∧
-      ∀ C : ℝ, ¬ (levyConc (fun ω ↦ ∑ j : Fin 0, X j ω) P 0 ≤
-        C * ((1 / 2 : ℝ) / Real.sqrt ((1 - (1 / 2 : ℝ)) * (0 : ℕ))))) := by
-  let P : Measure (Bool × Bool) := Measure.dirac (false, false)
-  have hlevy_zero : ∀ Y : Bool × Bool → ℝ, (∀ ω, Y ω = 0) → levyConc Y P 0 = 1 := by
-    intro Y hY; apply le_antisymm (levyConc_le_one Y P 0)
-    have hle := measureReal_eq_le_levyConc_zero Y P 0
-    have hset : {ω : Bool × Bool | Y ω = 0} = Set.univ := by ext ω; simp [hY ω]
-    rwa [hset, probReal_univ] at hle
-  constructor
-  · let X : Fin 2 → Bool × Bool → ℝ := fun _ _ ↦ 0
-    have hX_meas : ∀ j, Measurable (X j) := fun _ ↦ measurable_const
-    have h_indep : iIndepFun X P := iIndepFun_fin2_of_indepFun (indepFun_const_left 0 (X 1))
-    have hQ : ∀ j, levyConc (X j) P 0 = 1 := fun j ↦ hlevy_zero (X j) fun _ ↦ rfl
-    have hW : levyConc (fun ω ↦ ∑ j : Fin 2, X j ω) P 0 = 1 :=
-      hlevy_zero _ fun _ ↦ by simp [X]
-    refine ⟨P, inferInstance, X, h_indep, hX_meas, hQ, hW, by norm_num, fun C hbad ↦ ?_⟩
-    rw [hW] at hbad; norm_num at hbad
-  · let X : Fin 0 → Bool × Bool → ℝ := fun j ↦ Fin.elim0 j
-    have hX_meas : ∀ j, Measurable (X j) := fun j ↦ Fin.elim0 j
-    have h_indep : iIndepFun X P := iIndepFun_fin0 X
-    have hQ : ∀ j, levyConc (X j) P 0 ≤ (1 / 2 : ℝ) := fun j ↦ Fin.elim0 j
-    have hW : levyConc (fun ω ↦ ∑ j : Fin 0, X j ω) P 0 = 1 :=
-      hlevy_zero _ fun _ ↦ by simp
-    refine ⟨P, inferInstance, X, h_indep, hX_meas, hQ, hW, by norm_num, fun C hbad ↦ ?_⟩
-    rw [hW] at hbad; norm_num at hbad
+      C * (p / Real.sqrt (1 - p)) < levyConc (fun ω ↦ ∑ j : Fin 0, X j ω) P 0) := by
+  have hlevy_zero : ∀ {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+      (Y : Ω → ℝ), (∀ ω, Y ω = 0) → levyConc Y P 0 = 1 := fun P _ Y hY ↦
+    le_antisymm (levyConc_le_one Y P 0) <| by
+      have hle := measureReal_eq_le_levyConc_zero Y P 0
+      rwa [show {ω | Y ω = 0} = Set.univ by ext ω; simp [hY ω], probReal_univ] at hle
+  have hhalf_sqrt {x : ℝ} (hx : 1 / 2 ≤ x) : (1 / 2 : ℝ) ≤ Real.sqrt x :=
+    (Real.sqrt_sq (x := 1 / 2) (by norm_num)).symm.trans_le (Real.sqrt_le_sqrt (by linarith))
+  refine ⟨?_, ?_, ?_⟩
+  · intro C
+    let K : ℕ := Nat.ceil (max C 0) + 1; let m : ℕ := K ^ 2
+    let P : Measure (Fin m → Bool) := Measure.pi fun _ ↦ Measure.dirac false
+    have hW := hlevy_zero P (fun _ : Fin m → Bool ↦ ∑ _ : Fin m, (0 : ℝ)) fun _ ↦ by simp
+    refine ⟨m, Nat.one_le_pow 2 K (Nat.succ_pos _), P, inferInstance, fun _ _ ↦ 0,
+      iIndepFun_pi (X := fun (_ : Fin m) _ ↦ (0 : ℝ)) fun _ ↦ measurable_const.aemeasurable,
+      fun _ ↦ measurable_const, fun _ ↦ hlevy_zero P _ fun _ ↦ rfl, hW, ?_⟩
+    rw [hW, show Real.sqrt (m : ℝ) = (K : ℝ) by dsimp [m]; rw [Nat.cast_pow, Real.sqrt_sq
+      (Nat.cast_nonneg K)], mul_one_div, div_lt_one (by positivity)]
+    have hK_cast : (K : ℝ) = (Nat.ceil (max C 0) : ℝ) + 1 := by dsimp [K]; push_cast; ring
+    linarith [Nat.le_ceil (max C 0), le_max_left C 0]
+  · intro C
+    let K : ℕ := 2 * Nat.ceil (max C 0) + 1; let m : ℕ := K ^ 2
+    have hm1 : 1 ≤ m := Nat.one_le_pow 2 K (Nat.succ_pos _)
+    have hm_pos : (0 : ℝ) < m := by positivity
+    let p : ℝ := 1 - 1 / (2 * (m : ℝ))
+    have hp_half : (1 / 2 : ℝ) ≤ p := by
+      dsimp [p]; linarith [one_div_le_one_div_of_le two_pos
+        (show (2 : ℝ) ≤ 2 * m by linarith [Nat.one_le_cast (α := ℝ).mpr hm1])]
+    have hp₀ : 0 < p := by linarith
+    have hp₁ : p < 1 := by dsimp [p]; linarith [show (0 : ℝ) < 1 / (2 * m) by positivity]
+    let μ := bernoulliMeasure p; let P := Measure.pi fun _ : Fin m ↦ μ
+    have : IsProbabilityMeasure μ := isProb_bernoulli hp₀.le hp₁.le
+    let f : Bool → ℝ := fun b ↦ if b then 1 else 0; have hf_meas := measurable_of_countable f
+    have hX_meas (j : Fin m) : Measurable (fun ω : Fin m → Bool ↦ f (ω j)) :=
+      hf_meas.comp (measurable_pi_apply j)
+    have hQ (j : Fin m) : levyConc (fun ω : Fin m → Bool ↦ f (ω j)) P 0 = p :=
+      (levyConc_zero_congr_map (hX_meas j).aemeasurable hf_meas.aemeasurable <| by
+        change P.map (f ∘ Function.eval j) = μ.map f
+        rw [← Measure.map_map hf_meas (measurable_pi_apply j),
+          (measurePreserving_eval _ j).map_eq]
+      ).trans (levyConc_zero_bernoulli hp_half hp₁.le (by norm_num [f]))
+    have hW_ge : (1 / 2 : ℝ) ≤ levyConc (fun ω ↦ ∑ j : Fin m, f (ω j)) P 0 := by
+      have hbern : (1 / 2 : ℝ) ≤ p ^ m := by
+        have h := one_add_mul_le_pow (show (-2 : ℝ) ≤ -(1 / (2 * (m : ℝ))) by linarith) m
+        rwa [show 1 + (m : ℝ) * (-(1 / (2 * (m : ℝ)))) = 1 / 2 by field_simp [hm_pos.ne']; ring,
+          show 1 + -(1 / (2 * (m : ℝ))) = p by dsimp [p]; ring] at h
+      refine hbern.trans ((?_ : P.real {ω | (∑ j : Fin m, f (ω j)) = 0} = p ^ m) ▸
+        measureReal_eq_le_levyConc_zero _ P 0)
+      rw [show {ω : Fin m → Bool | (∑ j : Fin m, f (ω j)) = 0} =
+          Set.univ.pi (fun _ : Fin m ↦ ({false} : Set Bool)) by
+          ext ω; simp only [Set.mem_ofPred_eq, Set.mem_univ_pi, Set.mem_singleton_iff]
+          rw [Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ by dsimp [f]; cases ω j <;> norm_num]
+          exact ⟨fun h j ↦ by
+              have hj := h j (Finset.mem_univ j); cases hω : ω j <;> simp_all [f],
+            fun h j _ ↦ by simp [f, h j]⟩,
+        measureReal_def, show P = Measure.pi fun _ : Fin m ↦ μ from rfl, Measure.pi_pi]
+      simp only [μ, bernoulliMeasure_false, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      rw [← ENNReal.ofReal_pow hp₀.le, ENNReal.toReal_ofReal (pow_nonneg hp₀.le m)]
+    refine ⟨m, hm1, p, hp₀, hp₁, P, inferInstance, fun j ω ↦ f (ω j),
+      iIndepFun_pi fun _ ↦ hf_meas.aemeasurable, hX_meas, hQ, ?_, ?_⟩
+    · rw [show Real.sqrt (m : ℝ) = (K : ℝ) by dsimp [m]; rw [Nat.cast_pow, Real.sqrt_sq
+        (Nat.cast_nonneg K)]]
+      have hK_pos : (0 : ℝ) < K := by positivity
+      have hK_cast : (K : ℝ) = 2 * (Nat.ceil (max C 0) : ℝ) + 1 := by dsimp [K]; push_cast; ring
+      refine lt_of_lt_of_le ?_ hW_ge
+      by_cases hC : C ≤ 0
+      · linarith [mul_nonpos_of_nonpos_of_nonneg hC (div_nonneg hp₀.le hK_pos.le)]
+      · push Not at hC
+        have h1 : C * (p / (K : ℝ)) ≤ C / (K : ℝ) :=
+          (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hp₁.le hK_pos.le)
+            hC.le).trans_eq (mul_one_div C _)
+        exact h1.trans_lt ((div_lt_div_iff₀ hK_pos two_pos).mpr
+          (by linarith [Nat.le_ceil (max C 0), le_max_left C 0]))
+    · rw [show (1 - p) * (m : ℝ) = 1 / 2 by dsimp [p]; field_simp [hm_pos.ne']; ring]
+      have := div_le_div_of_nonneg_left hp₀.le (by norm_num) (hhalf_sqrt le_rfl)
+      exact (by linarith : (1 / 4 : ℝ) * (p / Real.sqrt (1 / 2)) ≤ 1 / 2).trans hW_ge
+  · intro C
+    let p : ℝ := 1 / (2 * max C 0 + 2)
+    have hden_pos : 0 < 2 * max C 0 + 2 := by linarith [le_max_right C 0]
+    have hp₀ : 0 < p := by dsimp [p]; positivity
+    have hp_half : p ≤ 1 / 2 := one_div_le_one_div_of_le two_pos (by linarith [le_max_right C 0])
+    let P : Measure (Fin 0 → Bool) := Measure.pi fun _ ↦ Measure.dirac false
+    have hW := hlevy_zero P (fun _ : Fin 0 → Bool ↦ ∑ _ : Fin 0, (0 : ℝ)) fun _ ↦ by simp
+    refine ⟨p, hp₀, by linarith, P, inferInstance, fun _ _ ↦ 0,
+      iIndepFun_pi (X := fun (_ : Fin 0) _ ↦ (0 : ℝ)) fun j ↦ Fin.elim0 j,
+      fun j ↦ Fin.elim0 j, fun j ↦ Fin.elim0 j, hW, ?_⟩
+    rw [hW]; by_cases hC : C ≤ 0
+    · linarith [mul_nonpos_of_nonpos_of_nonneg hC (div_nonneg hp₀.le (Real.sqrt_nonneg (1 - p)))]
+    · push Not at hC
+      have hdiv := div_le_div_of_nonneg_left hp₀.le (by norm_num)
+        (hhalf_sqrt (x := 1 - p) (by linarith))
+      have h1 : C * (p / Real.sqrt (1 - p)) ≤ (2 * C) / (2 * max C 0 + 2) :=
+        (mul_le_mul_of_nonneg_left (by linarith : p / Real.sqrt (1 - p) ≤ 2 * p) hC.le).trans_eq
+          (by dsimp [p]; ring)
+      exact h1.trans_lt ((div_lt_one hden_pos).mpr (by linarith [le_max_left C 0]))
 
 end KestenWitnesses
 

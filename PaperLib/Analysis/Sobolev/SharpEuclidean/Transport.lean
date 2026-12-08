@@ -31,7 +31,7 @@ import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 import TauCeti.MeasureTheory.OptimalTransport.Cost.Quadratic
 
 /-!
-# McCann Optimal Transport and Alexandrov Laplacian Integration by Parts
+# McCann Optimal Transport and Monotone Integration by Parts
 
 This module develops the optimal-transport and convex-analysis tools used in the
 Cordero-Erausquin--Nazaret--Villani (2004) mass-transport proof of the sharp Euclidean Sobolev
@@ -43,12 +43,14 @@ inequality and classification of nonnegative extremals:
 2. **McCann's monotone rearrangement without finite second moments**: for any two absolutely
    continuous probability measures `μ` and `ν` on `E = EuclideanSpace ℝ (Fin n)`, there exists a
    proper lower semicontinuous convex potential `φ : E → EReal` whose gradient `T = ∇φ` pushes
-   `μ` to `ν`, solves the Monge--Ampère equation `dμ/dx = det(H_φ(x)) * dν/dx (T x)` almost
-   everywhere, and satisfies `∇φ* ∘ ∇φ = id` `μ`-a.e.
-3. **One-dimensional monotone integration by parts and Alexandrov trace inequality**:
-   for `v ≥ 0` with `L¹` weak gradient and convex `φ`, `∫ v · tr(H_φ) ≤ -∫ ⟪∇v, ∇φ⟫`, with
-   exact characterization of the equality case (no singular part of `D²φ` on `{v > 0}` and
-   `H_φ = λ I` forcing `∇φ` to be a positive homothety `x ↦ λ₀ (x - x₀)`).
+   `μ` to `ν`, has Monge--Ampère measure `mongeAmpereMeasure ν φ = μ`, and solves the a.e.
+   Monge--Ampère Jacobian equation `dμ/dx = det(H_φ(x)) * dν/dx (T x)` with respect to the
+   Alexandrov Hessian `H_φ`.
+3. **One-dimensional monotone integration by parts**: for a monotone function `h` on an open
+   interval `I ⊆ ℝ` (possibly unbounded) and a nonnegative continuous weight `w` with integrable
+   weak derivative `w'` vanishing outside `I` and at `±∞`,
+   `∫ t in I, w t * deriv h t ≤ - ∫ t in I, w' t * h t`; if equality holds and `w > 0` on `I`,
+   then `h` has weak derivative `deriv h` on `I`.
 
 ## Main declarations
 
@@ -490,7 +492,7 @@ theorem exists_mccann_transport_and_rnDeriv_ae_eq
 
 end McCannTransport
 
-/-! ### 3. One-dimensional monotone integration by parts and Alexandrov trace inequality -/
+/-! ### 3. One-dimensional monotone integration by parts -/
 
 section AlexandrovTraceIBP
 

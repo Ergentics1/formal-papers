@@ -786,18 +786,19 @@ end TNorms
 section MengerSpaces
 
 /-- Predicate asserting that $(X, F, T)$ is a *Menger probabilistic metric space*: $T$ is a
-$t$-norm, each $F_{x,y}$ is a left-continuous distribution function, $F_{x,y}(t) = 1$ for all
-$t > 0$ iff $x = y$, $F_{x,y} = F_{y,x}$, and the Menger triangle inequality
+$t$-norm, each $F_{x,y}$ is a left-continuous distance distribution function (satisfying
+`IsDistFun (F x y)` and $F_{x,y}(0) = 0$), $F_{x,y}(t) = 1$ for all $t > 0$ iff $x = y$,
+$F_{x,y} = F_{y,x}$, and the Menger triangle inequality
 $F_{x,z}(t + s) \ge T(F_{x,y}(t), F_{y,z}(s))$ holds for all $x, y, z \in X$ and $t, s > 0$. -/
 @[expose] def IsMengerSpace {X : Type*} (F : X → X → ℝ → ℝ) (T : ℝ → ℝ → ℝ) : Prop :=
-  IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧
+  IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧ (∀ x y : X, F x y 0 = 0) ∧
     (∀ x y : X, (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y) ∧
     (∀ x y : X, F x y = F y x) ∧
     (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (F x y t) (F y z s) ≤ F x z (t + s))
 
 lemma isMengerSpace_def {X : Type*} (F : X → X → ℝ → ℝ) (T : ℝ → ℝ → ℝ) :
     IsMengerSpace F T =
-      (IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧
+      (IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧ (∀ x y : X, F x y 0 = 0) ∧
         (∀ x y : X, (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y) ∧
         (∀ x y : X, F x y = F y x) ∧
         (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (F x y t) (F y z s) ≤ F x z (t + s))) := rfl
@@ -805,7 +806,7 @@ lemma isMengerSpace_def {X : Type*} (F : X → X → ℝ → ℝ) (T : ℝ → �
 @[grind =]
 lemma isMengerSpace_iff {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ} :
     IsMengerSpace F T ↔
-      IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧
+      IsTNorm T ∧ (∀ x y : X, IsDistFun (F x y)) ∧ (∀ x y : X, F x y 0 = 0) ∧
         (∀ x y : X, (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y) ∧
         (∀ x y : X, F x y = F y x) ∧
         (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (F x y t) (F y z s) ≤ F x z (t + s)) :=
@@ -817,19 +818,43 @@ lemma IsMengerSpace.isTNorm {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ �
 lemma IsMengerSpace.isDistFun {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
     (hF : IsMengerSpace F T) (x y : X) : IsDistFun (F x y) := hF.2.1 x y
 
+lemma IsMengerSpace.map_zero {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
+    (hF : IsMengerSpace F T) (x y : X) : F x y 0 = 0 := hF.2.2.1 x y
+
+/-- Every distance distribution in a Menger space vanishes on $(-\infty, 0]$. -/
+lemma IsMengerSpace.eq_zero_of_nonpos {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
+    (hF : IsMengerSpace F T) (x y : X) {t : ℝ} (ht : t ≤ 0) : F x y t = 0 :=
+  le_antisymm (((hF.isDistFun x y).monotone ht).trans_eq (hF.map_zero x y))
+    ((hF.isDistFun x y).nonneg t)
+
 lemma IsMengerSpace.eq_iff {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
-    (hF : IsMengerSpace F T) (x y : X) : (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y := hF.2.2.1 x y
+    (hF : IsMengerSpace F T) (x y : X) : (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y := hF.2.2.2.1 x y
 
 lemma IsMengerSpace.self {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
     (hF : IsMengerSpace F T) (x : X) {t : ℝ} (ht : 0 < t) : F x x t = 1 :=
   (hF.eq_iff x x).mpr rfl t ht
 
+/-- On the diagonal, every Menger distance distribution equals the unit-step distribution $H_0$. -/
+lemma IsMengerSpace.self_eq_unitStepDist {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
+    (hF : IsMengerSpace F T) (x : X) : F x x = unitStepDist 0 := by
+  ext t
+  rw [unitStepDist_apply]
+  split_ifs with ht
+  · exact hF.self x ht
+  · exact hF.eq_zero_of_nonpos x x (not_lt.mp ht)
+
+/-- In a Menger space, $F_{x,y} = H_0$ holds if and only if $x = y$. -/
+lemma IsMengerSpace.eq_unitStepDist_zero_iff {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
+    (hF : IsMengerSpace F T) (x y : X) : F x y = unitStepDist 0 ↔ x = y := by
+  refine ⟨fun h ↦ (hF.eq_iff x y).mp fun t ht ↦ ?_, fun h ↦ h ▸ hF.self_eq_unitStepDist x⟩
+  simp [h, unitStepDist_apply, ht]
+
 lemma IsMengerSpace.symm {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
-    (hF : IsMengerSpace F T) (x y : X) : F x y = F y x := hF.2.2.2.1 x y
+    (hF : IsMengerSpace F T) (x y : X) : F x y = F y x := hF.2.2.2.2.1 x y
 
 lemma IsMengerSpace.triangle {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
     (hF : IsMengerSpace F T) (x y z : X) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
-    T (F x y t) (F y z s) ≤ F x z (t + s) := hF.2.2.2.2 x y z t s ht hs
+    T (F x y t) (F y z s) ≤ F x z (t + s) := hF.2.2.2.2.2 x y z t s ht hs
 
 /-- A sequence $(x_n)_{n \in \mathbb{N}}$ in $(X, F)$ *$\tau$-converges* to $x \in X$ if for every
 $\varepsilon > 0$ there exists $N \in \mathbb{N}$ such that $F_{x_n, x}(\varepsilon) >
@@ -985,6 +1010,7 @@ lemma metricDistFun_apply {X : Type*} [MetricSpace X] (x y : X) (t : ℝ) :
 theorem isMengerSpace_metricDistFun {X : Type*} [MetricSpace X] :
     IsMengerSpace (metricDistFun : X → X → ℝ → ℝ) tNormMin := by
   refine isMengerSpace_iff.mpr ⟨isTNorm_tNormMin, fun x y ↦ isDistFun_unitStepDist (dist x y),
+    fun x y ↦ by simp [metricDistFun_apply, unitStepDist_apply, not_lt.mpr dist_nonneg],
     fun x y ↦ ?_, fun x y ↦ ?_, fun x y z t s _ _ ↦ ?_⟩
   · constructor
     · intro h
@@ -1146,8 +1172,8 @@ theorem isMengerSpace_of_probabilisticMetricSpace (T : PaperLib.ContinuousTNorm)
     IsMengerSpace (fun x y : X ↦ toRealDist (ProbabilisticMetricSpace.distProb x y))
       (ofTNorm T.toTNorm) := by
   refine isMengerSpace_iff.mpr ⟨isTNorm_ofTNorm T.toTNorm,
-    fun x y ↦ isDistFun_toRealDist _ (hlim x y), fun x y ↦ ?_, fun x y ↦ ?_,
-    fun x y z t s ht hs ↦ ?_⟩
+    fun x y ↦ isDistFun_toRealDist _ (hlim x y), fun x y ↦ toRealDist_of_nonpos _ le_rfl,
+    fun x y ↦ ?_, fun x y ↦ ?_, fun x y z t s ht hs ↦ ?_⟩
   · constructor
     · intro h
       refine ProbabilisticMetricSpace.eq_of_distProb_eq_ε₀ ?_

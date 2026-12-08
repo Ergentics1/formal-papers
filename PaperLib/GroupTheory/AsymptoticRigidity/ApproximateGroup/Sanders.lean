@@ -10,20 +10,20 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.GroupTheory.Transfer
 
 /-!
-# Universe Reduction, Sanders's Lemma, and Conjugation-Invariant Sanders Chains
+# Universe Reduction, Ruzsa Covering, and Sanders's Theorem
 
-Under standard Lean axioms, additive-combinatorial foundations for the ultraproduct / Lie-model
-proof of the
+Additive-combinatorial foundations for the ultraproduct / Lie-model proof of the
 Breuillard–Green–Tao structure theorem:
 
 * Universe reduction `Group.breuillardGreenTaoCosetNilprogression_of_type_zero` via countable
   embedding of `Subgroup.closure A` and injective pushforward of normal-form coset nilprogressions.
-* Elementary Hoeffding even-moment inequality for finite centered averages.
-* Sanders's Croot–Sisask `L^{2p}` almost-periodicity theorem producing large symmetric subsets
-  `S ⊆ A ^ 2` with `S ^ m ⊆ A ^ 4`, upgraded via small tripling to `K'`-approximate subgroups.
-* Pigeonhole finite-intersection density lower bound for families of large subsets.
-* Uniform conjugation-invariant Sanders chains `S 0 ⊇ S 1 ⊇ ...` inside `A ^ 4` with
-  `S (i + 1) ^ 4 ⊆ S i`, `a * S (i + 1) * a⁻¹ ⊆ S i` for `a ∈ A`, and uniform translate covering.
+* Left and right Ruzsa covering lemmas (`Group.exists_ruzsa_cover_left`,
+  `Group.exists_ruzsa_cover_right_one_mem`) for large symmetric subsets inside `A ^ 4`.
+* Elementary Hoeffding even-moment inequality (`Group.hoeffding_even_moment`) for finite centered
+  averages.
+* Sanders's Croot–Sisask `L^{2p}` almost-periodicity theorem (`Group.exists_sanders_subset`)
+  producing large symmetric subsets `S ⊆ A ^ 2` with `S ^ m ⊆ A ^ 4`, upgraded via small tripling
+  to approximate subgroups (`Group.exists_sanders_approxSubgroup`).
 -/
 
 @[expose] public section

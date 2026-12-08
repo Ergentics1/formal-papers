@@ -596,8 +596,9 @@ variable {V : Type*}
 /-- Positive witness for `SimpleGraph.IsPowerDominatingSet` on `pathGraph 2`. -/
 theorem isPowerDominatingSet_pathGraph_two :
     (pathGraph 2).IsPowerDominatingSet ({0} : Set (Fin 2)) :=
-  IsDominatingSet.isPowerDominatingSet fun _ hu ↦
-    ⟨0, Set.mem_singleton 0, by rw [pathGraph_two_eq_top]; exact fun h ↦ hu (by simp [h])⟩
+  IsDominatingSet.isPowerDominatingSet <| isDominatingSet_iff.mpr fun x ↦
+    if hx : x = 0 then Or.inl hx
+    else Or.inr ⟨0, Set.mem_singleton 0, by rw [pathGraph_two_eq_top]; exact hx⟩
 
 /-- Negative witness for `SimpleGraph.IsPowerDominatingSet` on `pathGraph 2`. -/
 theorem not_isPowerDominatingSet_pathGraph_two_empty :
@@ -637,8 +638,10 @@ theorem minFortNumber_pathGraph_two : (pathGraph 2).minFortNumber = 2 := by
 /-- In any star graph `starGraph r`, `{r}` is a power dominating set. -/
 theorem isPowerDominatingSet_starGraph_singleton (r : V) :
     (starGraph r).IsPowerDominatingSet ({r} : Set V) :=
-  IsDominatingSet.isPowerDominatingSet fun _ hu ↦
-    ⟨r, Set.mem_singleton r, (starGraph_adj_center_iff.mpr fun h ↦ hu (by simp [h])).symm⟩
+  IsDominatingSet.isPowerDominatingSet <| isDominatingSet_iff.mpr fun x ↦ by
+    by_cases hx : x = r
+    · exact Or.inl hx
+    · exact Or.inr ⟨r, Set.mem_singleton r, (starGraph_adj_center_iff.mpr (Ne.symm hx)).symm⟩
 
 /-- Every finite star graph has power domination number `1`. -/
 theorem powerDomNumber_starGraph [Finite V] (r : V) :

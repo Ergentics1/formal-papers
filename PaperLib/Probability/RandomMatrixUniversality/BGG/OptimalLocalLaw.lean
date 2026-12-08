@@ -8,18 +8,23 @@ public import PaperLib.Probability.RandomMatrixUniversality.BGG.FluctuationMomen
 public import PaperLib.Probability.RandomMatrixUniversality.BGG.LocalLawBootstrap
 
 /-!
-# Optimal Local Semicircle Law via Fluctuation Averaging Bootstrap
+# Deterministic Groundwork for the Optimal Local Semicircle Law
 
-This file combines the uniform weak local semicircle law (`LocalLawBootstrap`) with the high-moment
-fluctuation averaging bound (`FluctuationMoment`) to execute the `K`-step fixed-point bootstrap on
-the spectral rectangle `[-5, 5] × [N^{-1+ε}, η_max]`.
+This file provides deterministic stability, spectral-grid, and Schur-complement estimates
+supporting the optimal local semicircle law bootstrap:
 
-The main output (`optimal_local_semicircle_law_pi`) yields, with failure probability at most
-`N^{-D}`, simultaneous uniform bounds across `|z.re| ≤ 5, N^{-1+ε} ≤ z.im ≤ η_max`:
-1. Optimal averaged local law `‖m_N(z) - m_sc(z)‖ ≤ N^τ / (N Im z)`,
-2. Optimal entrywise local law `‖G_{ij}(z) - δ_{ij} m_sc(z)‖ ≤ N^τ Ψ_N(z)`,
-3. Sharp quadratic semicircle residual `‖semicircleResidual 0 1 z m_N(z)‖ ≤ N^τ Ψ_N(z)²`
-   together with vertical IVT branch selection (needed for edge eigenvalue exclusion).
+1. **Semicircle stability and additive quadratic dichotomy**:
+   exterior lower bounds on `‖semicircleStabilityDenom 0 1 z‖` and upper bounds on
+   `Im m_sc(z)` (`norm_semicircleStabilityDenom_ge_two_sqrt_sub_two`,
+   `im_resolventTransform_le_div_sqrt_sub_two`), the lower bound
+   `inv_le_sq_mul_localLawControl_sq` on `localLawControl N z`, and the additive quadratic
+   stability dichotomy `norm_sub_m_sc_le_of_quadratic_dichotomy_add`.
+2. **Optimal `N⁻⁴`-net subgrid and sharp Schur error split**:
+   the `N⁻⁴`-spaced grid `optGridPt` on `[-5, 5] × [η_min, η_max]`, its embedding into
+   `localLawGridPt` (`optGridPt_eq_localLawGridPt`), approximation and control comparison
+   estimates (`exists_optGridPt_close`, `localLawControl_le_three_mul_of_close`), and the
+   sharp single-entry bounds on `wignerQuadFluct` and `wignerMinorShift`
+   (`norm_wignerQuadFluct_and_minorShift_le_sharp`).
 -/
 
 open scoped Matrix BigOperators NNReal

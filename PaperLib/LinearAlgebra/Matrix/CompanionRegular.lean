@@ -17,30 +17,31 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 # Kostant Companion Matrices, Upper-Bidiagonal Regular Matrices, and Block Centralizer Transfer
 
 Theory of Kostant companion matrices `Matrix.kostantCompanion`, unit-superdiagonal upper-bidiagonal
-matrices `Matrix.upperBidiag`, and the off-diagonal block embedding `blockTau A = [[0, A], [1, 0]]`,
-bridged directly to `LieAlgebra.IsCentralizerRegular` (`TauCeti.Algebra.Lie.AdjointAction.Regular`),
-with characteristic polynomials, ring-general centralizer equivalences, universal centralizer lower
-bounds over arbitrary fields, parity-interleaving conjugation, and diagonal torus scaling.
+matrices `Matrix.upperBidiagOne`, and the off-diagonal block embedding
+`blockTau A = [[0, A], [1, 0]]`, bridged directly to `LieAlgebra.IsCentralizerRegular`
+(`TauCeti.Algebra.Lie.AdjointAction.Regular`), with characteristic polynomials, ring-general
+centralizer equivalences, universal centralizer lower bounds over arbitrary fields,
+parity-interleaving conjugation, and diagonal torus scaling.
 
 ## Main declarations
 
-* Constructions (`Matrix`): `kostantCompanion`, `upperBidiag`, `blockTau`, `finSumFinTwoMulEquiv`,
-  `blockTauFin`, `interleaveZero`, `interleaveEquiv`, `interleavePerm`.
-* Characteristic polynomials (`Matrix`): `charpoly_upperBidiag`, `charpoly_kostantCompanion`,
+* Constructions (`Matrix`): `kostantCompanion`, `upperBidiagOne`, `blockTau`,
+  `finSumFinTwoMulEquiv`, `blockTauFin`, `interleaveZero`, `interleaveEquiv`, `interleavePerm`.
+* Characteristic polynomials (`Matrix`): `charpoly_upperBidiagOne`, `charpoly_kostantCompanion`,
   `charpoly_blockTau`, `charpoly_blockTauFin`.
 * Centralizer equivalences and dimensions (`Matrix`): `commute_blockTau_iff`,
   `centralizerBlockTauEquiv`, `finrank_ker_ad_blockTau`, `finrank_ker_ad_blockTauFin`,
   `centralizerKostantCompanionEquiv`, `finrank_ker_ad_kostantCompanion`,
-  `centralizerUpperBidiagEquiv`, `finrank_ker_ad_upperBidiag`.
+  `centralizerUpperBidiagOneEquiv`, `finrank_ker_ad_upperBidiagOne`.
 * Centralizer regularity (`Matrix`): `le_finrank_ker_ad`,
   `isCentralizerRegular_iff_finrank_ker_ad_eq`, `isCentralizerRegular_kostantCompanion`,
-  `isCentralizerRegular_upperBidiag`, `isCentralizerRegular_blockTau_iff`,
+  `isCentralizerRegular_upperBidiagOne`, `isCentralizerRegular_blockTau_iff`,
   `isCentralizerRegular_blockTauFin_iff`.
 * Interleaving conjugation, diagonal scaling, and witnesses (`Matrix`):
   `reindex_interleaveEquiv_blockTau_kostantCompanion`,
-  `permMatrix_conj_blockTauFin_kostantCompanion`, `diagonal_pow_mul_upperBidiag`,
-  `diagonal_pow_rev_mul_upperBidiag`, `diagonal_zpow_conj_smul_upperBidiag`,
-  `diagonal_zpow_conj_upperBidiag`, `diagonal_pow_mul_upperBidiag_order_sharp_fin2_int`,
+  `permMatrix_conj_blockTauFin_kostantCompanion`, `diagonal_pow_mul_upperBidiagOne`,
+  `diagonal_pow_rev_mul_upperBidiagOne`, `diagonal_zpow_conj_smul_upperBidiagOne`,
+  `diagonal_zpow_conj_upperBidiagOne`, `diagonal_pow_mul_upperBidiagOne_order_sharp_fin2_int`,
   `isCentralizerRegular_kostantCompanion_fin2_rat`, `charpoly_kostantCompanion_fin2_rat`,
   `isCentralizerRegular_zero_iff_le_one`, `not_isCentralizerRegular_zero_fin2_rat`.
 -/
@@ -108,38 +109,38 @@ variable {n m : ℕ} {R : Type*} [Zero R] [One R]
 
 /-- The **unit-superdiagonal upper-bidiagonal matrix** with diagonal `d : Fin n → R`, superdiagonal
 `1` (`i.val + 1 = j.val`), and `0` elsewhere. -/
-@[expose] def upperBidiag (d : Fin n → R) : Matrix (Fin n) (Fin n) R :=
+@[expose] def upperBidiagOne (d : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦ if i = j then d i else if i.val + 1 = j.val then 1 else 0
 
-theorem upperBidiag_def (d : Fin n → R) :
-    upperBidiag d =
+theorem upperBidiagOne_def (d : Fin n → R) :
+    upperBidiagOne d =
       Matrix.of fun i j ↦ if i = j then d i else if i.val + 1 = j.val then 1 else 0 := rfl
 
-/-- Entry formula for `Matrix.upperBidiag`. -/
-theorem upperBidiag_apply (d : Fin n → R) (i j : Fin n) :
-    upperBidiag d i j = if i = j then d i else if i.val + 1 = j.val then 1 else 0 := rfl
+/-- Entry formula for `Matrix.upperBidiagOne`. -/
+theorem upperBidiagOne_apply (d : Fin n → R) (i j : Fin n) :
+    upperBidiagOne d i j = if i = j then d i else if i.val + 1 = j.val then 1 else 0 := rfl
 
-@[simp, grind =] theorem upperBidiag_apply_self (d : Fin n → R) (i : Fin n) :
-    upperBidiag d i i = d i := by simp [upperBidiag_apply]
+@[simp, grind =] theorem upperBidiagOne_apply_self (d : Fin n → R) (i : Fin n) :
+    upperBidiagOne d i i = d i := by simp [upperBidiagOne_apply]
 
-@[simp, grind =] theorem upperBidiag_apply_castSucc_succ (d : Fin (m + 1) → R) (i : Fin m) :
-    upperBidiag d i.castSucc i.succ = 1 := by
+@[simp, grind =] theorem upperBidiagOne_apply_castSucc_succ (d : Fin (m + 1) → R) (i : Fin m) :
+    upperBidiagOne d i.castSucc i.succ = 1 := by
   have hne : i.castSucc ≠ i.succ := fun h ↦ by simpa using congrArg Fin.val h
-  simp [upperBidiag_apply, hne]
+  simp [upperBidiagOne_apply, hne]
 
-theorem upperBidiag_apply_of_val_succ_eq (d : Fin n → R) {i j : Fin n} (h : i.val + 1 = j.val) :
-    upperBidiag d i j = 1 := by
+theorem upperBidiagOne_apply_of_val_succ_eq (d : Fin n → R) {i j : Fin n} (h : i.val + 1 = j.val) :
+    upperBidiagOne d i j = 1 := by
   have hne : i ≠ j := fun hij ↦ by subst hij; omega
-  simp [upperBidiag_apply, hne, h]
+  simp [upperBidiagOne_apply, hne, h]
 
-theorem upperBidiag_apply_of_ne (d : Fin n → R) {i j : Fin n} (hd : i ≠ j)
-    (hs : i.val + 1 ≠ j.val) : upperBidiag d i j = 0 := by simp [upperBidiag_apply, hd, hs]
+theorem upperBidiagOne_apply_of_ne (d : Fin n → R) {i j : Fin n} (hd : i ≠ j)
+    (hs : i.val + 1 ≠ j.val) : upperBidiagOne d i j = 0 := by simp [upperBidiagOne_apply, hd, hs]
 
-/-- Every `upperBidiag d` matrix is upper triangular. -/
-theorem isUpperTriangular_upperBidiag (d : Fin n → R) : (upperBidiag d).IsUpperTriangular :=
+/-- Every `upperBidiagOne d` matrix is upper triangular. -/
+theorem isUpperTriangular_upperBidiagOne (d : Fin n → R) : (upperBidiagOne d).IsUpperTriangular :=
   fun i j hij ↦ by
     have hij_val : j.val < i.val := hij
-    exact upperBidiag_apply_of_ne d (fun h ↦ by subst h; omega) (by omega)
+    exact upperBidiagOne_apply_of_ne d (fun h ↦ by subst h; omega) (by omega)
 
 /-- The off-diagonal `2 × 2` block embedding `[[0, A], [1, 0]]` on `Fin n ⊕ Fin n`. -/
 @[expose] def blockTau (A : Matrix (Fin n) (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R :=
@@ -159,16 +160,16 @@ theorem blockTau_def (A : Matrix (Fin n) (Fin n) R) : blockTau A = Matrix.fromBl
 @[simp, grind =] theorem blockTau_inr_inr (A : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
     blockTau A (Sum.inr i) (Sum.inr j) = 0 := rfl
 
-@[simp] theorem toBlocks₁₁_blockTau (A : Matrix (Fin n) (Fin n) R) :
+@[simp] theorem toBlocks11_blockTau (A : Matrix (Fin n) (Fin n) R) :
     (blockTau A).toBlocks₁₁ = 0 := rfl
 
-@[simp] theorem toBlocks₁₂_blockTau (A : Matrix (Fin n) (Fin n) R) :
+@[simp] theorem toBlocks12_blockTau (A : Matrix (Fin n) (Fin n) R) :
     (blockTau A).toBlocks₁₂ = A := rfl
 
-@[simp] theorem toBlocks₂₁_blockTau (A : Matrix (Fin n) (Fin n) R) :
+@[simp] theorem toBlocks21_blockTau (A : Matrix (Fin n) (Fin n) R) :
     (blockTau A).toBlocks₂₁ = 1 := rfl
 
-@[simp] theorem toBlocks₂₂_blockTau (A : Matrix (Fin n) (Fin n) R) :
+@[simp] theorem toBlocks22_blockTau (A : Matrix (Fin n) (Fin n) R) :
     (blockTau A).toBlocks₂₂ = 0 := rfl
 
 /-- Standard block concatenation `Fin n ⊕ Fin n ≃ Fin (2 * n)` obtained from `finSumFinEquiv` and
@@ -278,11 +279,11 @@ section Charpoly
 
 variable {n : ℕ} {R : Type*} [CommRing R]
 
-/-- The characteristic polynomial of `upperBidiag d` factors into linear terms `∏ i, (X - C (d i))`
-over any commutative ring. -/
-theorem charpoly_upperBidiag (d : Fin n → R) :
-    (upperBidiag d).charpoly = ∏ i : Fin n, (Polynomial.X - Polynomial.C (d i)) := by
-  rw [Matrix.charpoly_of_isUpperTriangular _ (isUpperTriangular_upperBidiag d)]; simp
+/-- The characteristic polynomial of `upperBidiagOne d` factors into linear terms
+`∏ i, (X - C (d i))` over any commutative ring. -/
+theorem charpoly_upperBidiagOne (d : Fin n → R) :
+    (upperBidiagOne d).charpoly = ∏ i : Fin n, (Polynomial.X - Polynomial.C (d i)) := by
+  rw [Matrix.charpoly_of_isUpperTriangular _ (isUpperTriangular_upperBidiagOne d)]; simp
 
 private lemma det_submatrix_castSucc_succ_charmatrix_kostantCompanion {m : ℕ}
     (c : Fin (m + 2) → R) :
@@ -619,13 +620,13 @@ theorem finrank_ker_ad_kostantCompanion {n : ℕ} {K : Type*} [Field K] (c : Fin
         (LinearMap.ker (LieAlgebra.ad K (Matrix (Fin n) (Fin n) K) (kostantCompanion c))) = n := by
   rw [← (centralizerKostantCompanionEquiv c).finrank_eq, Module.finrank_fin_fun]
 
-/-- Explicit `R`-linear equivalence `(Fin n → R) ≃ₗ[R] ker (ad R _ (upperBidiag d))` expanding
-commuting matrices in the Newton basis of `upperBidiag d` with inverse reading row `0`. -/
-def centralizerUpperBidiagEquiv {n : ℕ} {R : Type*} [CommRing R] (d : Fin n → R) :
+/-- Explicit `R`-linear equivalence `(Fin n → R) ≃ₗ[R] ker (ad R _ (upperBidiagOne d))` expanding
+commuting matrices in the Newton basis of `upperBidiagOne d` with inverse reading row `0`. -/
+def centralizerUpperBidiagOneEquiv {n : ℕ} {R : Type*} [CommRing R] (d : Fin n → R) :
     (Fin n → R) ≃ₗ[R]
-      LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (upperBidiag d)) :=
-  rowCyclicCentralizerEquiv (upperBidiag d) d fun k _ j ↦ by
-    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, upperBidiag_apply,
+      LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (upperBidiagOne d)) :=
+  rowCyclicCentralizerEquiv (upperBidiagOne d) d fun k _ j ↦ by
+    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, upperBidiagOne_apply,
       Matrix.one_apply]
     split_ifs with h1 h2
     · exfalso; have hv := congrArg Fin.val h1; dsimp at hv; omega
@@ -633,16 +634,18 @@ def centralizerUpperBidiagEquiv {n : ℕ} {R : Type*} [CommRing R] (d : Fin n �
     · ring
     · ring
 
-@[simp] theorem centralizerUpperBidiagEquiv_symm_apply {n : ℕ} {R : Type*} [CommRing R]
-    (d : Fin n → R) (X : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (upperBidiag d)))
+@[simp] theorem centralizerUpperBidiagOneEquiv_symm_apply {n : ℕ} {R : Type*} [CommRing R]
+    (d : Fin n → R)
+    (X : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (upperBidiagOne d)))
     (j : Fin n) :
-    (centralizerUpperBidiagEquiv d).symm X j = X.1 ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
+    (centralizerUpperBidiagOneEquiv d).symm X j =
+      X.1 ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
 
-/-- Over any field `K`, the Lie centralizer of `upperBidiag d` has dimension `n`. -/
-theorem finrank_ker_ad_upperBidiag {n : ℕ} {K : Type*} [Field K] (d : Fin n → K) :
+/-- Over any field `K`, the Lie centralizer of `upperBidiagOne d` has dimension `n`. -/
+theorem finrank_ker_ad_upperBidiagOne {n : ℕ} {K : Type*} [Field K] (d : Fin n → K) :
     Module.finrank K
-        (LinearMap.ker (LieAlgebra.ad K (Matrix (Fin n) (Fin n) K) (upperBidiag d))) = n := by
-  rw [← (centralizerUpperBidiagEquiv d).finrank_eq, Module.finrank_fin_fun]
+        (LinearMap.ker (LieAlgebra.ad K (Matrix (Fin n) (Fin n) K) (upperBidiagOne d))) = n := by
+  rw [← (centralizerUpperBidiagOneEquiv d).finrank_eq, Module.finrank_fin_fun]
 
 end Centralizer
 
@@ -733,10 +736,10 @@ theorem isCentralizerRegular_kostantCompanion (c : Fin n → K) :
     LieAlgebra.IsCentralizerRegular K (kostantCompanion c) :=
   isCentralizerRegular_iff_finrank_ker_ad_eq.mpr (finrank_ker_ad_kostantCompanion c)
 
-/-- Every upper-bidiagonal matrix `upperBidiag d` over a field `K` is centralizer-regular. -/
-theorem isCentralizerRegular_upperBidiag (d : Fin n → K) :
-    LieAlgebra.IsCentralizerRegular K (upperBidiag d) :=
-  isCentralizerRegular_iff_finrank_ker_ad_eq.mpr (finrank_ker_ad_upperBidiag d)
+/-- Every upper-bidiagonal matrix `upperBidiagOne d` over a field `K` is centralizer-regular. -/
+theorem isCentralizerRegular_upperBidiagOne (d : Fin n → K) :
+    LieAlgebra.IsCentralizerRegular K (upperBidiagOne d) :=
+  isCentralizerRegular_iff_finrank_ker_ad_eq.mpr (finrank_ker_ad_upperBidiagOne d)
 
 /-- `blockTauFin A` is centralizer-regular in `Matrix (Fin (2 * n)) (Fin (2 * n)) K` if and only if
 `A` is centralizer-regular in `Matrix (Fin n) (Fin n) K`. -/
@@ -810,27 +813,28 @@ theorem permMatrix_conj_blockTauFin_kostantCompanion (c : Fin n → R) :
     ext i j; simp [blockTauFin_def, interleavePerm_def, Equiv.Perm.inv_def]
   rw [hsub, reindex_interleaveEquiv_blockTau_kostantCompanion]
 
-/-- Diagonal power intertwining: `diagonal (s ^ i) * (s • upperBidiag d) =
-upperBidiag (s * d i) * diagonal (s ^ i)`. -/
-theorem diagonal_pow_mul_upperBidiag (s : R) (d : Fin n → R) :
-    Matrix.diagonal (fun i : Fin n ↦ s ^ i.val) * (s • upperBidiag d) =
-      upperBidiag (fun i ↦ s * d i) * Matrix.diagonal (fun i : Fin n ↦ s ^ i.val) := by
+/-- Diagonal power intertwining: `diagonal (s ^ i) * (s • upperBidiagOne d) =
+upperBidiagOne (s * d i) * diagonal (s ^ i)`. -/
+theorem diagonal_pow_mul_upperBidiagOne (s : R) (d : Fin n → R) :
+    Matrix.diagonal (fun i : Fin n ↦ s ^ i.val) * (s • upperBidiagOne d) =
+      upperBidiagOne (fun i ↦ s * d i) * Matrix.diagonal (fun i : Fin n ↦ s ^ i.val) := by
   ext i j
   rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul,
-    upperBidiag_apply, upperBidiag_apply]
+    upperBidiagOne_apply, upperBidiagOne_apply]
   split_ifs with hij hs
   · subst hij; ring
   · rw [← hs]; ring
   · ring
 
-/-- Reversed-exponent diagonal power intertwining: `diagonal (s ^ rev i) * upperBidiag (s * d i) =
-(s • upperBidiag d) * diagonal (s ^ rev i)`. -/
-theorem diagonal_pow_rev_mul_upperBidiag (s : R) (d : Fin n → R) :
-    Matrix.diagonal (fun i : Fin n ↦ s ^ (Fin.rev i).val) * upperBidiag (fun i ↦ s * d i) =
-      (s • upperBidiag d) * Matrix.diagonal (fun i : Fin n ↦ s ^ (Fin.rev i).val) := by
+/-- Reversed-exponent diagonal power intertwining:
+`diagonal (s ^ rev i) * upperBidiagOne (s * d i) =
+(s • upperBidiagOne d) * diagonal (s ^ rev i)`. -/
+theorem diagonal_pow_rev_mul_upperBidiagOne (s : R) (d : Fin n → R) :
+    Matrix.diagonal (fun i : Fin n ↦ s ^ (Fin.rev i).val) * upperBidiagOne (fun i ↦ s * d i) =
+      (s • upperBidiagOne d) * Matrix.diagonal (fun i : Fin n ↦ s ^ (Fin.rev i).val) := by
   ext i j
   rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul,
-    upperBidiag_apply, upperBidiag_apply]
+    upperBidiagOne_apply, upperBidiagOne_apply]
   split_ifs with hij hs
   · subst hij; ring
   · rw [show (Fin.rev i).val = (Fin.rev j).val + 1 by simp only [Fin.val_rev]; omega, pow_succ]
@@ -843,17 +847,17 @@ private lemma inv_diagonal_units (u : Fin n → Rˣ) :
   rw [Matrix.diagonal_mul_diagonal]
   convert Matrix.diagonal_one using 2; ext i; exact Units.mul_inv (u i)
 
-/-- Unit `ℤ`-power diagonal torus conjugation scaling `((x ^ k : Rˣ) : R) • upperBidiag d` to
-`upperBidiag (fun i ↦ ((x ^ k : Rˣ) : R) * d i)`. -/
-theorem diagonal_zpow_conj_smul_upperBidiag (x : Rˣ) (k : ℤ) (d : Fin n → R) :
+/-- Unit `ℤ`-power diagonal torus conjugation scaling `((x ^ k : Rˣ) : R) • upperBidiagOne d` to
+`upperBidiagOne (fun i ↦ ((x ^ k : Rˣ) : R) * d i)`. -/
+theorem diagonal_zpow_conj_smul_upperBidiagOne (x : Rˣ) (k : ℤ) (d : Fin n → R) :
     Matrix.diagonal (fun i : Fin n ↦ ((x ^ (k * (i.val : ℤ)) : Rˣ) : R)) *
-        (((x ^ k : Rˣ) : R) • upperBidiag d) *
+        (((x ^ k : Rˣ) : R) • upperBidiagOne d) *
         (Matrix.diagonal (fun i : Fin n ↦ ((x ^ (k * (i.val : ℤ)) : Rˣ) : R)))⁻¹ =
-      upperBidiag (fun i ↦ ((x ^ k : Rˣ) : R) * d i) := by
+      upperBidiagOne (fun i ↦ ((x ^ k : Rˣ) : R) * d i) := by
   have hpow : (fun i : Fin n ↦ ((x ^ (k * (i.val : ℤ)) : Rˣ) : R)) =
       fun i : Fin n ↦ (((x ^ k : Rˣ) : R)) ^ i.val := by
     ext i; rw [_root_.zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val]
-  rw [hpow, diagonal_pow_mul_upperBidiag, ← hpow, Matrix.mul_assoc, inv_diagonal_units,
+  rw [hpow, diagonal_pow_mul_upperBidiagOne, ← hpow, Matrix.mul_assoc, inv_diagonal_units,
     Matrix.diagonal_mul_diagonal]
   have h1 : (fun i : Fin n ↦
       ((x ^ (k * (i.val : ℤ)) : Rˣ) : R) * (((x ^ (k * (i.val : ℤ)))⁻¹ : Rˣ) : R)) =
@@ -861,13 +865,13 @@ theorem diagonal_zpow_conj_smul_upperBidiag (x : Rˣ) (k : ℤ) (d : Fin n → R
   rw [h1, Matrix.diagonal_one, Matrix.mul_one]
 
 /-- Unit `ℤ`-power diagonal torus conjugation transforming
-`upperBidiag (fun i ↦ ((x ^ k : Rˣ) : R) * d i)` into `((x ^ k : Rˣ) : R) • upperBidiag d`. -/
-theorem diagonal_zpow_conj_upperBidiag (x : Rˣ) (k : ℤ) (d : Fin n → R) :
+`upperBidiagOne (fun i ↦ ((x ^ k : Rˣ) : R) * d i)` into `((x ^ k : Rˣ) : R) • upperBidiagOne d`. -/
+theorem diagonal_zpow_conj_upperBidiagOne (x : Rˣ) (k : ℤ) (d : Fin n → R) :
     Matrix.diagonal (fun i : Fin n ↦ ((x ^ (-(k * (i.val : ℤ))) : Rˣ) : R)) *
-        upperBidiag (fun i ↦ ((x ^ k : Rˣ) : R) * d i) *
+        upperBidiagOne (fun i ↦ ((x ^ k : Rˣ) : R) * d i) *
         (Matrix.diagonal (fun i : Fin n ↦ ((x ^ (-(k * (i.val : ℤ))) : Rˣ) : R)))⁻¹ =
-      ((x ^ k : Rˣ) : R) • upperBidiag d := by
-  have h := diagonal_zpow_conj_smul_upperBidiag x (-k) (fun i ↦ ((x ^ k : Rˣ) : R) * d i)
+      ((x ^ k : Rˣ) : R) • upperBidiagOne d := by
+  have h := diagonal_zpow_conj_smul_upperBidiagOne x (-k) (fun i ↦ ((x ^ k : Rˣ) : R) * d i)
   simp only [neg_mul] at h
   have hd : (fun i : Fin n ↦ ((x ^ (-k) : Rˣ) : R) * (((x ^ k : Rˣ) : R) * d i)) = d :=
     funext fun i ↦ by
@@ -878,15 +882,15 @@ theorem diagonal_zpow_conj_upperBidiag (x : Rˣ) (k : ℤ) (d : Fin n → R) :
   simpa [Matrix.mul_smul, Matrix.smul_mul, smul_smul, ← Units.val_mul] using hsmul
 
 /-- Sharpness witness over `ℤ` showing that left and right diagonal factors in
-`diagonal_pow_mul_upperBidiag` cannot be swapped. -/
-theorem diagonal_pow_mul_upperBidiag_order_sharp_fin2_int :
-    Matrix.diagonal (fun i : Fin 2 ↦ (2 : ℤ) ^ i.val) * upperBidiag (0 : Fin 2 → ℤ) ≠
-      ((2 : ℤ) • upperBidiag (0 : Fin 2 → ℤ)) *
+`diagonal_pow_mul_upperBidiagOne` cannot be swapped. -/
+theorem diagonal_pow_mul_upperBidiagOne_order_sharp_fin2_int :
+    Matrix.diagonal (fun i : Fin 2 ↦ (2 : ℤ) ^ i.val) * upperBidiagOne (0 : Fin 2 → ℤ) ≠
+      ((2 : ℤ) • upperBidiagOne (0 : Fin 2 → ℤ)) *
         Matrix.diagonal (fun i : Fin 2 ↦ (2 : ℤ) ^ i.val) := by
   intro h
   have h01 := congrFun (congrFun h 0) 1
   rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.smul_apply] at h01
-  simp [upperBidiag_apply] at h01
+  simp [upperBidiagOne_apply] at h01
 
 end InterleaveAndScaling
 

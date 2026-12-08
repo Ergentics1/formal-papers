@@ -670,120 +670,175 @@ end SimultaneousEigenvector
 
 section JacquetLanglands
 
-variable {H SQuat SHilb : Type*} [Semiring H] [AddCommMonoid SQuat] [AddCommMonoid SHilb]
-  [Module H SQuat] [Module H SHilb]
+variable {ι K SQuat SHilb : Type*} [Semiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb]
+  [Module K SQuat] [Module K SHilb]
 
-/-- An $H$-linear map $j_{\mathrm{JL}} : S_{\mathrm{Quat}} \to_H S_{\mathrm{Hilb}}$ is a
-Jacquet–Langlands embedding onto $S^{\mathrm{new}} \le S_{\mathrm{Hilb}}$ if it is injective with
-range $S^{\mathrm{new}}$. -/
-def IsJacquetLanglandsEmbedding (SNew : Submodule H SHilb) (jJL : SQuat →ₗ[H] SHilb) : Prop :=
-  Function.Injective jJL ∧ LinearMap.range jJL = SNew
+/-- A $K$-linear map $j_{\mathrm{JL}} : S_{\mathrm{Quat}} \to_K S_{\mathrm{Hilb}}$ is a
+Hecke-equivariant Jacquet–Langlands embedding onto $S^{\mathrm{new}} \le S_{\mathrm{Hilb}}$ for
+Hecke operator families $T^{\mathrm{quat}}, T^{\mathrm{hilb}}$ on $S \subseteq \iota$ if it is
+injective, has range $S^{\mathrm{new}}$, and intertwines $T^{\mathrm{quat}}_v$ with
+$T^{\mathrm{hilb}}_v$ for every $v \in S$. -/
+def IsJacquetLanglandsEmbedding (TQuat : ι → SQuat →ₗ[K] SQuat)
+    (THilb : ι → SHilb →ₗ[K] SHilb) (S : Set ι) (SNew : Submodule K SHilb)
+    (jJL : SQuat →ₗ[K] SHilb) : Prop :=
+  Function.Injective jJL ∧ LinearMap.range jJL = SNew ∧
+    ∀ v ∈ S, jJL.comp (TQuat v) = (THilb v).comp jJL
 
 /-- Unfolding characterization of `LinearMap.IsJacquetLanglandsEmbedding`. -/
 @[simp, grind =]
-theorem isJacquetLanglandsEmbedding_iff {SNew : Submodule H SHilb} {jJL : SQuat →ₗ[H] SHilb} :
-    IsJacquetLanglandsEmbedding SNew jJL ↔
-      Function.Injective jJL ∧ LinearMap.range jJL = SNew := Iff.rfl
+theorem isJacquetLanglandsEmbedding_iff {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} :
+    IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL ↔
+      Function.Injective jJL ∧ LinearMap.range jJL = SNew ∧
+        ∀ v ∈ S, jJL.comp (TQuat v) = (THilb v).comp jJL := Iff.rfl
 
 /-- Every Jacquet–Langlands embedding is injective. -/
-theorem IsJacquetLanglandsEmbedding.injective {SNew : Submodule H SHilb}
-    {jJL : SQuat →ₗ[H] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) :
+theorem IsJacquetLanglandsEmbedding.injective {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) :
     Function.Injective jJL := hJL.1
 
 /-- The range of a Jacquet–Langlands embedding equals $S^{\mathrm{new}}$. -/
-theorem IsJacquetLanglandsEmbedding.range_eq {SNew : Submodule H SHilb} {jJL : SQuat →ₗ[H] SHilb}
-    (hJL : IsJacquetLanglandsEmbedding SNew jJL) : LinearMap.range jJL = SNew := hJL.2
+theorem IsJacquetLanglandsEmbedding.range_eq {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) :
+    LinearMap.range jJL = SNew := hJL.2.1
+
+/-- A Jacquet–Langlands embedding intertwines $T^{\mathrm{quat}}_v$ and $T^{\mathrm{hilb}}_v$ for
+every $v \in S$. -/
+theorem IsJacquetLanglandsEmbedding.intertwines {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    {v : ι} (hv : v ∈ S) :
+    jJL.comp (TQuat v) = (THilb v).comp jJL := hJL.2.2 v hv
+
+/-- Pointwise Hecke intertwining for a Jacquet–Langlands embedding at $v \in S$. -/
+theorem IsJacquetLanglandsEmbedding.map_hecke {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    {v : ι} (hv : v ∈ S) (f : SQuat) :
+    jJL (TQuat v f) = THilb v (jJL f) :=
+  LinearMap.congr_fun (hJL.intertwines hv) f
+
+/-- `LinearMap.IsJacquetLanglandsEmbedding` is monotone under shrinking $S$. -/
+theorem IsJacquetLanglandsEmbedding.mono {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S S' : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    (hsub : S' ⊆ S) :
+    IsJacquetLanglandsEmbedding TQuat THilb S' SNew jJL :=
+  ⟨hJL.1, hJL.2.1, fun v hv ↦ hJL.2.2 v (hsub hv)⟩
 
 /-- Every element in the image of a Jacquet–Langlands embedding belongs to $S^{\mathrm{new}}$. -/
-theorem IsJacquetLanglandsEmbedding.apply_mem {SNew : Submodule H SHilb}
-    {jJL : SQuat →ₗ[H] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) (f : SQuat) :
+theorem IsJacquetLanglandsEmbedding.apply_mem {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    (f : SQuat) :
     jJL f ∈ SNew := by
   rw [← hJL.range_eq]; exact mem_range_self jJL f
 
-/-- Every submodule inclusion `Submodule.subtype` is a Jacquet–Langlands embedding onto itself. -/
-theorem isJacquetLanglandsEmbedding_subtype (SNew : Submodule H SHilb) :
-    IsJacquetLanglandsEmbedding SNew SNew.subtype :=
-  ⟨Submodule.subtype_injective SNew, Submodule.range_subtype SNew⟩
+/-- The newspace $S^{\mathrm{new}}$ of a Jacquet–Langlands embedding is stable under every Hecke
+operator $T^{\mathrm{hilb}}_v$ with $v \in S$. -/
+theorem IsJacquetLanglandsEmbedding.hecke_mem_newspace {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    {v : ι} (hv : v ∈ S) {g : SHilb} (hg : g ∈ SNew) :
+    THilb v g ∈ SNew := by
+  rw [← hJL.range_eq] at hg ⊢
+  rcases hg with ⟨f, rfl⟩
+  exact ⟨TQuat v f, hJL.map_hecke hv f⟩
+
+/-- For any Hecke-invariant submodule $S^{\mathrm{new}} \le S_{\mathrm{Hilb}}$, the inclusion
+`Submodule.subtype` is a Jacquet–Langlands embedding for the restricted Hecke operators. -/
+theorem isJacquetLanglandsEmbedding_subtype {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    (SNew : Submodule K SHilb) (hinv : ∀ v, ∀ g ∈ SNew, THilb v g ∈ SNew) :
+    IsJacquetLanglandsEmbedding (fun v ↦ (THilb v).restrict (hinv v)) THilb S SNew SNew.subtype :=
+  ⟨Submodule.subtype_injective SNew, Submodule.range_subtype SNew,
+    fun _ _ ↦ LinearMap.ext fun _ ↦ rfl⟩
 
 /-- A Jacquet–Langlands embedding $j_{\mathrm{JL}}$ onto $S^{\mathrm{new}}$ corestricts to a
-canonical $H$-linear equivalence $S_{\mathrm{Quat}} \simeq_H S^{\mathrm{new}}$. -/
-noncomputable def IsJacquetLanglandsEmbedding.equiv {SNew : Submodule H SHilb}
-    {jJL : SQuat →ₗ[H] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) :
-    SQuat ≃ₗ[H] SNew :=
+canonical $K$-linear equivalence $S_{\mathrm{Quat}} \simeq_K S^{\mathrm{new}}$. -/
+noncomputable def IsJacquetLanglandsEmbedding.equiv {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) :
+    SQuat ≃ₗ[K] SNew :=
   (LinearEquiv.ofInjective jJL hJL.injective).trans (LinearEquiv.ofEq _ _ hJL.range_eq)
 
 /-- Coercing `hJL.equiv f` to $S_{\mathrm{Hilb}}$ recovers $j_{\mathrm{JL}}(f)$. -/
-@[simp, grind =] theorem IsJacquetLanglandsEmbedding.equiv_apply_coe {SNew : Submodule H SHilb}
-    {jJL : SQuat →ₗ[H] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) (f : SQuat) :
+@[simp, grind =] theorem IsJacquetLanglandsEmbedding.equiv_apply_coe
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (f : SQuat) :
     (hJL.equiv f : SHilb) = jJL f := rfl
 
 /-- Applying `hJL.equiv.symm` to $\langle j_{\mathrm{JL}}(f), h_f\rangle$ recovers $f$. -/
-@[simp] theorem IsJacquetLanglandsEmbedding.equiv_symm_apply {SNew : Submodule H SHilb}
-    {jJL : SQuat →ₗ[H] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) (f : SQuat)
+@[simp] theorem IsJacquetLanglandsEmbedding.equiv_symm_apply
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (f : SQuat)
     (hf : jJL f ∈ SNew) :
     hJL.equiv.symm ⟨jJL f, hf⟩ = f := by
   apply hJL.equiv.injective; ext; simp
 
-/-- Simultaneous Hecke eigenform transfer across an intertwining Jacquet–Langlands embedding. -/
-theorem IsJacquetLanglandsEmbedding.isSimultaneousEigenvector_iff {ι : Type*}
-    {SNew : Submodule H SHilb} {jJL : SQuat →ₗ[H] SHilb}
-    (hJL : IsJacquetLanglandsEmbedding SNew jJL) {TQuat : ι → SQuat →ₗ[H] SQuat}
-    {THilb : ι → SHilb →ₗ[H] SHilb} {S : Set ι}
-    (hint : ∀ v ∈ S, jJL.comp (TQuat v) = (THilb v).comp jJL) (f : SQuat) (a : ι → H) :
+/-- Simultaneous Hecke eigenform transfer across a Jacquet–Langlands embedding. -/
+theorem IsJacquetLanglandsEmbedding.isSimultaneousEigenvector_iff
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (f : SQuat) (a : ι → K) :
     IsSimultaneousEigenvector THilb S (jJL f) a ↔
       IsSimultaneousEigenvector TQuat S f a := by
   rw [LinearMap.isSimultaneousEigenvector_iff, LinearMap.isSimultaneousEigenvector_iff,
     map_ne_zero_iff jJL hJL.injective]
   refine and_congr_right' (forall₂_congr fun v hv ↦ ?_)
-  have hv_eq : THilb v (jJL f) = jJL (TQuat v f) := (LinearMap.congr_fun (hint v hv) f).symm
-  rw [hv_eq, ← jJL.map_smul, hJL.injective.eq_iff]
+  rw [← hJL.map_hecke hv f, ← jJL.map_smul, hJL.injective.eq_iff]
+
+/-- Spectral Jacquet–Langlands correspondence: a simultaneous Hecke eigensystem $a$ on $S$ occurs
+in $S^{\mathrm{new}} \le S_{\mathrm{Hilb}}$ if and only if it occurs in $S_{\mathrm{Quat}}$. -/
+theorem IsJacquetLanglandsEmbedding.exists_isSimultaneousEigenvector_iff
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (a : ι → K) :
+    (∃ g ∈ SNew, IsSimultaneousEigenvector THilb S g a) ↔
+      ∃ f : SQuat, IsSimultaneousEigenvector TQuat S f a := by
+  constructor
+  · rintro ⟨g, hg, hvec⟩
+    rw [← hJL.range_eq] at hg
+    rcases hg with ⟨f, rfl⟩
+    exact ⟨f, (hJL.isSimultaneousEigenvector_iff f a).mp hvec⟩
+  · rintro ⟨f, hvec⟩
+    exact ⟨jJL f, hJL.apply_mem f, (hJL.isSimultaneousEigenvector_iff f a).mpr hvec⟩
 
 end JacquetLanglands
 
 section JacquetLanglandsWitnessesAndTheta
 
-/-- Over any semiring $H$, `LinearMap.inl H H H` is a Jacquet–Langlands embedding of $H$ onto
-$\ker(\mathrm{snd}) \le H \times H$. -/
-theorem isJacquetLanglandsEmbedding_inl (H : Type*) [Semiring H] :
-    IsJacquetLanglandsEmbedding (LinearMap.ker (LinearMap.snd H H H)) (LinearMap.inl H H H) :=
-  ⟨LinearMap.inl_injective, LinearMap.range_inl H H H⟩
+/-- Over any semiring $K$, `LinearMap.inl K K K` is a Jacquet–Langlands embedding of $K$ onto
+$\ker(\mathrm{snd}) \le K \times K$ intertwining identity Hecke families. -/
+theorem isJacquetLanglandsEmbedding_inl (K : Type*) [Semiring K] :
+    IsJacquetLanglandsEmbedding (fun _ : ℤ ↦ (LinearMap.id : K →ₗ[K] K))
+      (fun _ : ℤ ↦ (LinearMap.id : K × K →ₗ[K] K × K)) ({0} : Set ℤ)
+      (LinearMap.ker (LinearMap.snd K K K)) (LinearMap.inl K K K) :=
+  ⟨LinearMap.inl_injective, LinearMap.range_inl K K K, fun _ _ ↦ rfl⟩
 
-/-- Over any nontrivial semiring $H$, $0 : H \to_H H \times H$ is not a JL embedding. -/
-theorem not_isJacquetLanglandsEmbedding_zero {H : Type*} [Semiring H] [Nontrivial H] :
-    ¬ IsJacquetLanglandsEmbedding (LinearMap.ker (LinearMap.snd H H H))
-        (0 : H →ₗ[H] H × H) := by
-  rintro ⟨hinj, -⟩
-  exact one_ne_zero (hinj (by rfl : (0 : H →ₗ[H] H × H) 1 = (0 : H →ₗ[H] H × H) 0))
+/-- Over any nontrivial semiring $K$, $0 : K \to_K K \times K$ is not a Jacquet–Langlands
+embedding. -/
+theorem not_isJacquetLanglandsEmbedding_zero {K : Type*} [Semiring K] [Nontrivial K] :
+    ¬ IsJacquetLanglandsEmbedding (fun _ : ℤ ↦ (LinearMap.id : K →ₗ[K] K))
+        (fun _ : ℤ ↦ (LinearMap.id : K × K →ₗ[K] K × K)) ({0} : Set ℤ)
+        (LinearMap.ker (LinearMap.snd K K K)) (0 : K →ₗ[K] K × K) := by
+  rintro ⟨hinj, -, -⟩
+  exact one_ne_zero (hinj (by rfl : (0 : K →ₗ[K] K × K) 1 = (0 : K →ₗ[K] K × K) 0))
 
-/-- Induced $(\alpha \to K)$-bilinear Jacquet–Langlands theta pairing
-$\Theta_{\mathrm{JL}}(f, g) = j_{\mathrm{JL}}(f \cdot g) \in S^{\mathrm{new}}$. -/
-def jacquetLanglandsThetaPairing {α K SHilb : Type*} [CommSemiring K] [AddCommMonoid SHilb]
-    [Module (α → K) SHilb] {SNew : Submodule (α → K) SHilb}
-    {jJL : (α → K) →ₗ[α → K] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL) :
-    (α → K) →ₗ[α → K] (α → K) →ₗ[α → K] SNew where
-  toFun f :=
-    { toFun g := ⟨jJL (f * g), hJL.apply_mem (f * g)⟩
-      map_add' g₁ g₂ := Subtype.ext <| by dsimp; rw [mul_add, map_add]
-      map_smul' h g := Subtype.ext <| by dsimp; rw [← map_smul, smul_eq_mul, mul_left_comm] }
-  map_add' f₁ f₂ := LinearMap.ext fun g ↦ Subtype.ext <| by dsimp; rw [add_mul, map_add]
-  map_smul' h f := LinearMap.ext fun g ↦ Subtype.ext <| by
-    dsimp; rw [← map_smul, smul_eq_mul, mul_assoc]
-
-/-- Coercing `LinearMap.jacquetLanglandsThetaPairing hJL f g` to $S_{\mathrm{Hilb}}$ yields
-$j_{\mathrm{JL}}(f \cdot g)$. -/
-@[simp, grind =] theorem jacquetLanglandsThetaPairing_apply_coe {α K SHilb : Type*} [CommSemiring K]
-    [AddCommMonoid SHilb] [Module (α → K) SHilb] {SNew : Submodule (α → K) SHilb}
-    {jJL : (α → K) →ₗ[α → K] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL)
-    (f g : α → K) :
-    (jacquetLanglandsThetaPairing hJL f g : SHilb) = jJL (f * g) := rfl
-
-/-- `LinearMap.jacquetLanglandsThetaPairing` factors as `hJL.equiv` composed with
-`LinearMap.mul (α → K) (α → K)`. -/
-theorem jacquetLanglandsThetaPairing_apply_eq_mul {α K SHilb : Type*} [CommSemiring K]
-    [AddCommMonoid SHilb] [Module (α → K) SHilb] {SNew : Submodule (α → K) SHilb}
-    {jJL : (α → K) →ₗ[α → K] SHilb} (hJL : IsJacquetLanglandsEmbedding SNew jJL)
-    (f g : α → K) :
-    jacquetLanglandsThetaPairing hJL f g = hJL.equiv (LinearMap.mul (α → K) (α → K) f g) := rfl
+/-- Over any nontrivial semiring $K$, an injective map onto $S^{\mathrm{new}}$ that fails to
+intertwine the Hecke operators on $S$ is not a Jacquet–Langlands embedding. -/
+theorem not_isJacquetLanglandsEmbedding_of_not_intertwines {K : Type*} [Semiring K] [Nontrivial K] :
+    ¬ IsJacquetLanglandsEmbedding (fun _ : ℤ ↦ (0 : K →ₗ[K] K))
+        (fun _ : ℤ ↦ (LinearMap.id : K × K →ₗ[K] K × K)) ({0} : Set ℤ)
+        (LinearMap.ker (LinearMap.snd K K K)) (LinearMap.inl K K K) := by
+  intro hJL
+  have h0 := hJL.map_hecke (Set.mem_singleton (0 : ℤ)) (1 : K)
+  have h1 : (0 : K) = 1 := congrArg Prod.fst h0
+  exact one_ne_zero h1.symm
 
 /-- Indicator-basis double-sum expansion of any $K$-bilinear map
 $B : (\alpha \to K) \to_K (\alpha \to K) \to_K M$ over a finite index type $\alpha$:
@@ -803,6 +858,202 @@ theorem bilinear_pi_apply_eq_sum {α K M : Type*} [Fintype α] [DecidableEq α] 
     simp only [map_sum, map_smul]
   rw [hg, Finset.smul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ (mul_smul (f i) (g j) _).symm
+
+/-- Induced $K$-bilinear Jacquet–Langlands theta pairing
+$\Theta_{\mathrm{JL}}(f, g) = \sum_{i, j \in \alpha} (f(i) g(j)) \cdot e_{\mathrm{JL}}(\theta_{i,j})
+\in S^{\mathrm{new}}$ associated to a Jacquet–Langlands embedding $j_{\mathrm{JL}}$ and a
+quaternionic theta kernel $\theta : \alpha \to \alpha \to S_{\mathrm{Quat}}$. -/
+def jacquetLanglandsThetaPairing {ι α K SQuat SHilb : Type*} [Fintype α] [CommSemiring K]
+    [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat] [Module K SHilb]
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat) :
+    (α → K) →ₗ[K] (α → K) →ₗ[K] SNew where
+  toFun f :=
+    { toFun g := ⟨jJL (∑ i : α, ∑ j : α, (f i * g j) • θ i j), hJL.apply_mem _⟩
+      map_add' g₁ g₂ := Subtype.ext <| by
+        simp [mul_add, add_smul, Finset.sum_add_distrib, map_sum, map_add]
+      map_smul' c g := Subtype.ext <| by
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, SetLike.val_smul]
+        rw [← map_smul, Finset.smul_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [smul_smul, mul_left_comm] }
+  map_add' f₁ f₂ := LinearMap.ext fun g ↦ Subtype.ext <| by
+    simp [add_mul, add_smul, Finset.sum_add_distrib, map_sum, map_add]
+  map_smul' c f := LinearMap.ext fun g ↦ Subtype.ext <| by
+    simp only [Pi.smul_apply, smul_eq_mul, LinearMap.coe_mk, AddHom.coe_mk,
+      LinearMap.smul_apply, RingHom.id_apply, SetLike.val_smul]
+    rw [← map_smul, Finset.smul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [smul_smul, mul_assoc]
+
+/-- Coercing `LinearMap.jacquetLanglandsThetaPairing hJL θ f g` to $S_{\mathrm{Hilb}}$ yields
+$j_{\mathrm{JL}}(\sum_{i, j} (f(i) g(j)) \cdot \theta(i, j))$. -/
+@[simp, grind =] theorem jacquetLanglandsThetaPairing_apply_coe {ι α K SQuat SHilb : Type*}
+    [Fintype α] [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat]
+    [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat)
+    (f g : α → K) :
+    (jacquetLanglandsThetaPairing hJL θ f g : SHilb) =
+      jJL (∑ i : α, ∑ j : α, (f i * g j) • θ i j) := rfl
+
+/-- `LinearMap.jacquetLanglandsThetaPairing` factors through `hJL.equiv` on the double-sum
+quaternionic pairing. -/
+theorem jacquetLanglandsThetaPairing_apply_eq_equiv {ι α K SQuat SHilb : Type*} [Fintype α]
+    [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat] [Module K SHilb]
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat)
+    (f g : α → K) :
+    jacquetLanglandsThetaPairing hJL θ f g =
+      hJL.equiv (∑ i : α, ∑ j : α, (f i * g j) • θ i j) := rfl
+
+/-- Evaluating `LinearMap.jacquetLanglandsThetaPairing hJL θ` on indicator basis elements
+$(\delta_i, \delta_j)$ recovers $e_{\mathrm{JL}}(\theta(i, j))$ without killing off-diagonal
+pairs. -/
+@[simp] theorem jacquetLanglandsThetaPairing_single {ι α K SQuat SHilb : Type*} [Fintype α]
+    [DecidableEq α] [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat]
+    [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat) (i j : α) :
+    jacquetLanglandsThetaPairing hJL θ (Pi.single i 1) (Pi.single j 1) =
+      hJL.equiv (θ i j) := by
+  apply Subtype.ext
+  rw [jacquetLanglandsThetaPairing_apply_coe, IsJacquetLanglandsEmbedding.equiv_apply_coe]
+  congr 1
+  simp [Pi.single_apply]
+
+/-- Indicator-basis double-sum expansion of `LinearMap.jacquetLanglandsThetaPairing` via
+`LinearMap.bilinear_pi_apply_eq_sum`. -/
+theorem jacquetLanglandsThetaPairing_eq_sum {ι α K SQuat SHilb : Type*} [Fintype α]
+    [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat]
+    [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat)
+    (f g : α → K) :
+    jacquetLanglandsThetaPairing hJL θ f g =
+      ∑ i : α, ∑ j : α, (f i * g j) • hJL.equiv (θ i j) := by
+  classical
+  rw [bilinear_pi_apply_eq_sum (jacquetLanglandsThetaPairing hJL θ) f g]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [jacquetLanglandsThetaPairing_single]
+
+/-- Every $K$-bilinear pairing $B : (\alpha \to K) \to_K (\alpha \to K) \to_K S^{\mathrm{new}}$
+arises as `LinearMap.jacquetLanglandsThetaPairing hJL` for the theta kernel
+$\theta(i, j) = e_{\mathrm{JL}}^{-1}(B(\delta_i, \delta_j))$. -/
+theorem eq_jacquetLanglandsThetaPairing_of_bilinear {ι α K SQuat SHilb : Type*} [Fintype α]
+    [DecidableEq α] [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat]
+    [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    (B : (α → K) →ₗ[K] (α → K) →ₗ[K] SNew) :
+    B = jacquetLanglandsThetaPairing hJL
+      (fun i j ↦ hJL.equiv.symm (B (Pi.single i 1) (Pi.single j 1))) := by
+  refine LinearMap.ext fun f ↦ LinearMap.ext fun g ↦ ?_
+  rw [bilinear_pi_apply_eq_sum B f g, jacquetLanglandsThetaPairing_eq_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp
+
+/-- Action of a Hilbert Hecke operator $T^{\mathrm{hilb}}_v$ ($v \in S$) on the Jacquet–Langlands
+theta pairing applies $T^{\mathrm{quat}}_v$ entrywise to the theta kernel $\theta$. -/
+theorem jacquetLanglandsThetaPairing_map_hecke {ι α K SQuat SHilb : Type*} [Fintype α]
+    [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat] [Module K SHilb]
+    {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL) (θ : α → α → SQuat)
+    {v : ι} (hv : v ∈ S) (f g : α → K) :
+    THilb v (jacquetLanglandsThetaPairing hJL θ f g : SHilb) =
+      (jacquetLanglandsThetaPairing hJL (fun i j ↦ TQuat v (θ i j)) f g : SHilb) := by
+  rw [jacquetLanglandsThetaPairing_apply_coe, jacquetLanglandsThetaPairing_apply_coe,
+    ← hJL.map_hecke hv, map_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [map_smul]
+
+/-- Left Hecke equivariance of the Jacquet–Langlands theta pairing: if the theta kernel $\theta$
+satisfies the Brandt–Hecke relation $T^{\mathrm{quat}}_v(\theta_{i, j}) = \sum_k
+(B^{\mathrm{quat}}_v \delta_i)(k) \cdot \theta_{k, j}$ on $S$, then
+$T^{\mathrm{hilb}}_v(\Theta_{\mathrm{JL}}(f, g)) = \Theta_{\mathrm{JL}}(B^{\mathrm{quat}}_v f,
+g)$ for all $v \in S$ and $f, g : \alpha \to K$. -/
+theorem jacquetLanglandsThetaPairing_hecke_left {ι α K SQuat SHilb : Type*} [Fintype α]
+    [DecidableEq α] [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb] [Module K SQuat]
+    [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat} {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι}
+    {SNew : Submodule K SHilb} {jJL : SQuat →ₗ[K] SHilb}
+    (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    {BQuat : ι → (α → K) →ₗ[K] (α → K)} {θ : α → α → SQuat}
+    (hcompat : ∀ v ∈ S, ∀ i j : α,
+      TQuat v (θ i j) = ∑ k : α, BQuat v (Pi.single i 1) k • θ k j)
+    {v : ι} (hv : v ∈ S) (f g : α → K) :
+    THilb v (jacquetLanglandsThetaPairing hJL θ f g : SHilb) =
+      (jacquetLanglandsThetaPairing hJL θ (BQuat v f) g : SHilb) := by
+  rw [jacquetLanglandsThetaPairing_map_hecke hJL θ hv f g, jacquetLanglandsThetaPairing_apply_coe,
+    jacquetLanglandsThetaPairing_apply_coe]
+  congr 1
+  have hBf : ∀ k : α, BQuat v f k = ∑ i : α, f i * BQuat v (Pi.single i 1) k := fun k ↦ by
+    have hexp : f = ∑ i : α, f i • Pi.single i (1 : K) := by
+      simpa only [Pi.basisFun_repr, Pi.basisFun_apply] using ((Pi.basisFun K α).sum_repr f).symm
+    conv_lhs => rw [hexp]
+    simp [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  calc ∑ i : α, ∑ j : α, (f i * g j) • TQuat v (θ i j)
+      = ∑ i : α, ∑ j : α, ∑ k : α,
+          ((f i * BQuat v (Pi.single i 1) k) * g j) • θ k j := by
+        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [hcompat v hv i j, Finset.smul_sum]
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        rw [smul_smul, mul_right_comm]
+    _ = ∑ i : α, ∑ k : α, ∑ j : α,
+          ((f i * BQuat v (Pi.single i 1) k) * g j) • θ k j := by
+        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
+    _ = ∑ k : α, ∑ i : α, ∑ j : α,
+          ((f i * BQuat v (Pi.single i 1) k) * g j) • θ k j := Finset.sum_comm
+    _ = ∑ k : α, ∑ j : α, ∑ i : α,
+          ((f i * BQuat v (Pi.single i 1) k) * g j) • θ k j := by
+        refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_comm
+    _ = ∑ k : α, ∑ j : α, (BQuat v f k * g j) • θ k j := by
+        refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [hBf k, Finset.sum_mul, Finset.sum_smul]
+
+/-- Eichler–Shimizu theta eigenform transfer: pairing a simultaneous $B^{\mathrm{quat}}$-eigenvector
+$f$ against any $g$ with nonvanishing $\Theta_{\mathrm{JL}}(f, g)$ produces a simultaneous
+$T^{\mathrm{hilb}}$-eigenvector in $S^{\mathrm{new}}$ with the same Hecke eigenvalues. -/
+theorem isSimultaneousEigenvector_jacquetLanglandsThetaPairing {ι α K SQuat SHilb : Type*}
+    [Fintype α] [DecidableEq α] [CommSemiring K] [AddCommMonoid SQuat] [AddCommMonoid SHilb]
+    [Module K SQuat] [Module K SHilb] {TQuat : ι → SQuat →ₗ[K] SQuat}
+    {THilb : ι → SHilb →ₗ[K] SHilb} {S : Set ι} {SNew : Submodule K SHilb}
+    {jJL : SQuat →ₗ[K] SHilb} (hJL : IsJacquetLanglandsEmbedding TQuat THilb S SNew jJL)
+    {BQuat : ι → (α → K) →ₗ[K] (α → K)} {θ : α → α → SQuat}
+    (hcompat : ∀ v ∈ S, ∀ i j : α,
+      TQuat v (θ i j) = ∑ k : α, BQuat v (Pi.single i 1) k • θ k j)
+    {f g : α → K} {a : ι → K}
+    (hf : IsSimultaneousEigenvector BQuat S f a)
+    (hne : (jacquetLanglandsThetaPairing hJL θ f g : SHilb) ≠ 0) :
+    IsSimultaneousEigenvector THilb S (jacquetLanglandsThetaPairing hJL θ f g : SHilb) a := by
+  refine ⟨hne, fun v hv ↦ ?_⟩
+  rw [jacquetLanglandsThetaPairing_hecke_left hJL hcompat hv, hf.apply_eq_smul hv,
+    map_smul, LinearMap.smul_apply, SetLike.val_smul]
+
+/-- Explicit off-diagonal nonvanishing witness on `Fin 2`: over any nontrivial commutative semiring
+$K$, `LinearMap.jacquetLanglandsThetaPairing` preserves off-diagonal indicator pairs
+$(\delta_0, \delta_1)$. -/
+theorem jacquetLanglandsThetaPairing_finTwo_offDiagonal_ne_zero {K : Type*} [CommSemiring K]
+    [Nontrivial K] :
+    jacquetLanglandsThetaPairing (isJacquetLanglandsEmbedding_inl K)
+        (fun i j : Fin 2 ↦ if i ≠ j then (1 : K) else 0)
+        (Pi.single (0 : Fin 2) 1) (Pi.single (1 : Fin 2) 1) ≠ 0 := by
+  rw [jacquetLanglandsThetaPairing_single]
+  intro h
+  have h1 : (1 : K) = 0 := by
+    simpa using congrArg (fun x : LinearMap.ker (LinearMap.snd K K K) ↦ x.1.1) h
+  exact one_ne_zero h1
 
 end JacquetLanglandsWitnessesAndTheta
 

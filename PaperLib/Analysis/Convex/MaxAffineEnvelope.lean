@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.Variational.BrezisChainRule
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
@@ -767,11 +768,6 @@ private lemma lowerSemicontinuous_coe_of_continuous {X : Type*} [TopologicalSpac
   (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-theorem moreauEnvelope_le_toReal {φ : H → EReal} (hφ : IsProper φ)
-    (hconv : Convex ℝ {p : H × ℝ | φ p.1 ≤ p.2}) (hlsc : LowerSemicontinuous φ) {τ : ℝ≥0}
-    (hτ : 0 < τ) {x : H} (hx : φ x ≠ ⊤) : moreauEnvelope φ τ x ≤ (φ x).toReal := by
-  simpa using moreauEnvelope_le_toReal_add_div hφ hconv hlsc hτ x hx
 
 /-- **Beck–Teboulle single-subgradient approximation bound.** -/
 theorem toReal_sub_moreauEnvelope_le_mul_norm_sq {φ : H → EReal} (hφ : IsProper φ)

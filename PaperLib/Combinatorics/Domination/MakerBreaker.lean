@@ -115,13 +115,13 @@ theorem isDominatingSet_iff_not_isStallerWinningSet_compl (G : SimpleGraph V) (D
   simp only [isDominatingSet_iff, isStallerWinningSet_iff, Set.subset_def, mem_closedNeighborSet,
     Set.mem_compl_iff]
   push Not
-  refine forall_congr' fun u ↦ ⟨fun h ↦ ?_, fun h huD ↦ ?_⟩
-  · by_cases huD : u ∈ D
+  refine forall_congr' fun u ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rcases h with huD | ⟨v, hvD, hadj⟩
     · exact ⟨u, Or.inl rfl, huD⟩
-    · obtain ⟨v, hvD, hadj⟩ := h huD; exact ⟨v, Or.inr hadj, hvD⟩
+    · exact ⟨v, Or.inr hadj, hvD⟩
   · obtain ⟨v, rfl | hadj, hvD⟩ := h
-    · exact absurd hvD huD
-    · exact ⟨v, hvD, hadj⟩
+    · exact Or.inl hvD
+    · exact Or.inr ⟨v, hvD, hadj⟩
 
 /-- Dual transversal characterization: `S` is a Staller winning set iff `Sᶜ` does not dominate
 `G`. -/

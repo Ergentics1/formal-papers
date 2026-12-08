@@ -523,7 +523,7 @@ theorem laplaceTransform_def (g : PowerSeries R) :
 
 end Laplace
 
-section EGFAndBorel
+section EGF
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
@@ -597,6 +597,12 @@ theorem egf_mul (a b : ℕ → R) :
     rw [← map_mul, hbinom_rat, map_mul, map_natCast]
   linear_combination (a ij.1 * b ij.2) * hbinom_R
 
+end EGF
+
+section Borel
+
+variable {R : Type*} [CommSemiring R] [Algebra ℚ R]
+
 /-- The formal Borel transform `f ↦ ∑_{n ≥ 0} (1 / n!) [X^n] f · X^n` as an `R`-linear endomorphism
 of `PowerSeries R` over a commutative `ℚ`-algebra `R`. -/
 noncomputable def borelTransform : PowerSeries R →ₗ[R] PowerSeries R where
@@ -619,22 +625,11 @@ theorem borelTransform_def (f : PowerSeries R) :
     constantCoeff (borelTransform f) = constantCoeff f := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_borelTransform]; simp
 
-/-- Applying `borelTransform` to `PowerSeries.mk a` produces `egf a`. -/
-@[simp, grind =] theorem borelTransform_mk_eq_egf (a : ℕ → R) :
-    borelTransform (PowerSeries.mk a) = egf a := by ext; simp
-
 private lemma factorial_mul_inv_factorial (n : ℕ) :
     (n.factorial : R) * algebraMap ℚ R (1 / n.factorial) = 1 := by
   rw [← map_natCast (algebraMap ℚ R) n.factorial, ← map_mul]
   have hnf : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   rw [mul_one_div_cancel hnf, map_one]
-
-/-- `laplaceTransform` inverts `egf`, recovering `PowerSeries.mk a`. -/
-@[simp, grind =] theorem laplaceTransform_egf (a : ℕ → R) :
-    laplaceTransform (egf a) = PowerSeries.mk a := by
-  ext n
-  rw [coeff_laplaceTransform, coeff_egf, coeff_mk, ← mul_assoc, factorial_mul_inv_factorial,
-    one_mul]
 
 /-- `laplaceTransform` is a left inverse to `borelTransform`. -/
 @[simp, grind =] theorem laplaceTransform_borelTransform (f : PowerSeries R) :
@@ -666,7 +661,24 @@ noncomputable def borelLaplaceLinearEquiv : PowerSeries R ≃ₗ[R] PowerSeries 
 @[simp, grind =] theorem borelLaplaceLinearEquiv_symm_apply (g : PowerSeries R) :
     borelLaplaceLinearEquiv.symm g = laplaceTransform g := by rfl
 
-end EGFAndBorel
+end Borel
+
+section EGFBorel
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
+/-- Applying `borelTransform` to `PowerSeries.mk a` produces `egf a`. -/
+@[simp, grind =] theorem borelTransform_mk_eq_egf (a : ℕ → R) :
+    borelTransform (PowerSeries.mk a) = egf a := by ext; simp
+
+/-- `laplaceTransform` inverts `egf`, recovering `PowerSeries.mk a`. -/
+@[simp, grind =] theorem laplaceTransform_egf (a : ℕ → R) :
+    laplaceTransform (egf a) = PowerSeries.mk a := by
+  ext n
+  rw [coeff_laplaceTransform, coeff_egf, coeff_mk, ← mul_assoc, factorial_mul_inv_factorial,
+    one_mul]
+
+end EGFBorel
 
 /-! ### Hadamard Product and Cauchy–Hadamard Radius Supermultiplicativity -/
 

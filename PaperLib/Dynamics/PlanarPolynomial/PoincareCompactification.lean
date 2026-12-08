@@ -8,8 +8,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-
-import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+public import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 
 /-!
 # Planar Polynomial Vector Fields, Pullbacks, Poincaré Compactification, and Root Bounds
@@ -560,16 +559,6 @@ theorem euler_bivariate_homogeneousComponent (d : ℕ) (P : MvPolynomial (Fin 2)
       (d : R) • homogeneousComponent d P := by
   simpa [Fin.sum_univ_two, nsmul_eq_mul, smul_eq_C_mul] using
     (homogeneousComponent_isHomogeneous d P).sum_X_mul_pderiv
-
-/-- Partial differentiation shifts the degree of a homogeneous component down by one. -/
-theorem homogeneousComponent_pderiv (m : ℕ) (i : Fin 2) (P : MvPolynomial (Fin 2) R) :
-    homogeneousComponent m (pderiv i P) = pderiv i (homogeneousComponent (m + 1) P) := by
-  classical
-  ext s
-  rw [coeff_homogeneousComponent, coeff_pderiv, coeff_pderiv, coeff_homogeneousComponent]
-  have hdeg : (s + Finsupp.single i 1).degree = s.degree + 1 := by
-    rw [map_add, Finsupp.degree_single]
-  by_cases h : s.degree = m <;> simp [h, hdeg]
 
 /-- Top homogeneous component of a product when total degrees are bounded by `n` and `m`. -/
 theorem homogeneousComponent_mul_of_totalDegree_le {n m : ℕ} {f g : MvPolynomial (Fin 2) R}

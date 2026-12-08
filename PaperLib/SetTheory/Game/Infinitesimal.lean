@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.SetTheory.Game.Dyadic
 public import PaperLib.SetTheory.Game.Impartial
 public import PaperLib.SetTheory.Game.Surreal
 
@@ -13,10 +14,11 @@ translation on surreal numbers, and Conway's partisan infinitesimals `up` (`↑`
 inside the partially ordered abelian group `SetTheory.Game`:
 
 1. **Integer and natural casts on `SetTheory.Game` and `SetTheory.Surreal`**: canonical
-   `AddCommGroupWithOne` instances extending the group and unit structures on `Game` and `Surreal`
-   without diamonds, ordinal successor equivalence `Ordinal.toPGame_natCast_succ_equiv`, cast
-   compatibility across `Ordinal.toGame`, `Ordinal.toSurreal`, and `Surreal.toGame`, and strict
-   order-embedding and injectivity characterizations for `ℕ` and `ℤ` casts in `Game`.
+   `AddCommGroupWithOne` instance extending the group and unit structures on `Game` without
+   diamonds (alongside `SetTheory.Surreal.instAddCommGroupWithOne`), ordinal successor equivalence
+   `Ordinal.toPGame_natCast_succ_equiv`, cast compatibility across `Ordinal.toGame`,
+   `Ordinal.toSurreal`, and `Surreal.toGame`, and strict order-embedding and injectivity
+   characterizations for `ℕ` and `ℤ` casts in `Game`.
 2. **Quotient Nim heaps (`SetTheory.Game.nim`)**: quotient projection of transfinite Nim heaps
    `PGame.nim`, evaluations at `0` and `1`, characteristic-`2` self-inverse laws, injectivity and
    mutual incomparability of distinct Nim heaps, and Bouton's finite XOR addition law in `Game`.
@@ -39,7 +41,7 @@ inside the partially ordered abelian group `SetTheory.Game`:
 
 ## Main declarations
 
-- `SetTheory.Game.instAddCommGroupWithOne`, `SetTheory.Surreal.instAddCommGroupWithOne`,
+- `SetTheory.Game.instAddCommGroupWithOne`,
   `Ordinal.toPGame_natCast_succ_equiv`, `Ordinal.toGame_natCast`, `Ordinal.toSurreal_natCast`,
   `SetTheory.Surreal.toGame_intCast`, `SetTheory.Game.intCast_le_intCast_iff`,
   `SetTheory.Game.intCast_lt_intCast_iff`: `ℕ` and `ℤ` casts and order embeddings on `Game` and
@@ -83,11 +85,6 @@ instance instAddCommGroupWithOne : AddCommGroupWithOne Game.{u} :=
 end Game
 
 namespace Surreal
-
-/-- Canonical `AddCommGroupWithOne` structure on `Surreal.{u}` extending `Surreal.instAddCommGroup`
-and `Surreal.instOne` with canonical `ℕ` and `ℤ` casts. -/
-instance instAddCommGroupWithOne : AddCommGroupWithOne Surreal.{u} :=
-  { Surreal.instAddCommGroup, Surreal.instOne with }
 
 /-- `Surreal.toGame` commutes with natural-number casts. -/
 @[simp, grind =] theorem toGame_natCast (n : ℕ) : toGame (n : Surreal.{u}) = (n : Game.{u}) :=

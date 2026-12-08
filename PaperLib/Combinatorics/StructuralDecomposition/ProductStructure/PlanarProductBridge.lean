@@ -34,6 +34,7 @@ public section
 namespace PaperLib.ProductStructure
 
 open SimpleGraph Equiv Equiv.Perm
+open PaperLib.GrundyDomination (strongProd_adj)
 
 universe u
 
@@ -671,7 +672,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
           rw [← Set.ncard_image_of_injective (X' t) Subtype.val_injective]
           exact Set.ncard_le_ncard himg (hsz t).1
         exact ⟨hfin', hnc.trans (hsz t).2⟩
-    exact treewidth_le_iff.mpr (HasTreewidthLe.of_finite hTD)
+    exact treewidth_le_iff_hasTreewidthLe.mpr (HasTreewidthLe.of_finite hTD)
   -- Choose the unique bag for each vertex `v : V`.
   let bagOf : V → W := fun v ↦
     ⟨Classical.choose (hcoverV v), (Classical.choose_spec (hcoverV v)).1⟩

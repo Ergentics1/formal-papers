@@ -389,7 +389,7 @@ variable {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [Comple
   isOperatorLipschitz_rep a := (S.isOperatorLipschitz_rep a).unitaryConj U
   isCompactOperator_rep_mul_resolvent a {z} hz := by
     rw [NonUnitalStarAlgHom.comp_apply, NonUnitalStarAlgHom.coe_ofClass,
-      LinearPMap.resolvent_unitaryConj U
+      LinearPMap.resolvent_unitaryConj_eq_conjStarAlgEquiv U
         (S.isSelfAdjoint_dirac.mem_resolventSet_of_im_ne_zero (z := z) hz), ← map_mul]
     exact (S.isCompactOperator_rep_mul_resolvent a hz).conjStarAlgEquiv U
 
@@ -407,7 +407,8 @@ theorem isCompact_conj_iff (U : H ≃ₗᵢ[ℂ] H') : (S.conj U).IsCompact ↔ 
     (LinearPMap.isSelfAdjoint_unitaryConj S.isSelfAdjoint_dirac)
       |>.hasCompactResolvent_iff_isCompactOperator_resolvent (z := I) (by simp),
     S.isSelfAdjoint_dirac.hasCompactResolvent_iff_isCompactOperator_resolvent (z := I) (by simp),
-    LinearPMap.resolvent_unitaryConj U S.isSelfAdjoint_dirac.I_mem_resolventSet]
+    LinearPMap.resolvent_unitaryConj_eq_conjStarAlgEquiv U
+      S.isSelfAdjoint_dirac.I_mem_resolventSet]
   refine ⟨fun h ↦ ?_, fun h ↦ h.conjStarAlgEquiv U⟩; have h' := h.conjStarAlgEquiv U.symm
   rwa [← LinearIsometryEquiv.symm_conjStarAlgEquiv, StarAlgEquiv.symm_apply_apply] at h'
 end Conj

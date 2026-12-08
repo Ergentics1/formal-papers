@@ -13,12 +13,12 @@ conjectures on Mathlib `SimpleGraph` carriers.
 
 ## Main declarations
 
-- **Strong product**: `SimpleGraph.strongProd` (`⊠`), `strongProd_def`, `strongProd_adj`,
-  `strongProd_adj_iff_three_cases`, `strongProd_eq_boxProd_sup_tensorProd`,
-  `closedNeighborSet_strongProd`, `ncard_closedNeighborSet_strongProd`,
-  `ncard_neighborSet_strongProd`, `Iso.strongProdComm`, `Iso.strongProdAssoc`,
-  `Iso.strongProdCongr`, `Iso.strongProdSumDistrib`, `bot_strongProd_adj`, `strongProd_bot_adj`,
-  `top_strongProd_top`.
+- **Strong product**: `PaperLib.GrundyDomination.strongProd` (`⊠`), `strongProd_def`,
+  `PaperLib.GrundyDomination.strongProd_adj`, `strongProd_adj_iff_three_cases`,
+  `strongProd_eq_boxProd_sup_tensorProd`, `closedNeighborSet_strongProd`,
+  `ncard_closedNeighborSet_strongProd`, `ncard_neighborSet_strongProd`, `Iso.strongProdComm`,
+  `Iso.strongProdAssoc`, `Iso.strongProdCongr`, `Iso.strongProdSumDistrib`, `bot_strongProd_adj`,
+  `strongProd_bot_adj`, `top_strongProd_top`.
 - **Grundy domination**: `SimpleGraph.grundyFootprint`, `IsGrundySeq`, `grundyDominationNumber`,
   `grundyDominationNumber_bot`/`top`/`sum`/`pathGraph`/`eq_natCard_iff_eq_bot`,
   `grundyDominationNumber_mul_le_strongProd`, `grundyDominationNumber_top_strongProd`,
@@ -36,7 +36,32 @@ conjectures on Mathlib `SimpleGraph` carriers.
 
 @[expose] public section
 
+namespace PaperLib.GrundyDomination
+
+section StrongProdDef
+
+variable {V W : Type*}
+
+/-- The **strong product** $G \boxtimes H$ of simple graphs `G` and `H`: two distinct pairs are
+adjacent iff each coordinate is equal or adjacent in its factor. -/
+def strongProd (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V × W) where
+  Adj x y := x ≠ y ∧ (x.1 = y.1 ∨ G.Adj x.1 y.1) ∧ (x.2 = y.2 ∨ H.Adj x.2 y.2)
+  symm := ⟨fun _ _ ⟨hne, h1, h2⟩ ↦
+    ⟨hne.symm, h1.imp Eq.symm G.adj_symm, h2.imp Eq.symm H.adj_symm⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
+
+/-- Adjacency characterization for `PaperLib.GrundyDomination.strongProd`. -/
+@[simp, grind =] lemma strongProd_adj {G : SimpleGraph V} {H : SimpleGraph W} {x y : V × W} :
+    (strongProd G H).Adj x y ↔
+      x ≠ y ∧ (x.1 = y.1 ∨ G.Adj x.1 y.1) ∧ (x.2 = y.2 ∨ H.Adj x.2 y.2) := Iff.rfl
+
+end StrongProdDef
+
+end PaperLib.GrundyDomination
+
 namespace SimpleGraph
+
+open PaperLib.GrundyDomination (strongProd strongProd_adj)
 
 /-! ### 1. Strong Product of Simple Graphs -/
 
@@ -46,22 +71,12 @@ variable {U V V' V₁ V₂ W W' : Type*} {G : SimpleGraph V} {G' : SimpleGraph V
   {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} {H : SimpleGraph W} {H' : SimpleGraph W'}
   {I : SimpleGraph U}
 
-/-- The **strong product** $G \boxtimes H$ of simple graphs `G` and `H`: two distinct pairs are
-adjacent iff each coordinate is equal or adjacent in its factor. -/
-def strongProd (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V × W) where
-  Adj x y := x ≠ y ∧ (x.1 = y.1 ∨ G.Adj x.1 y.1) ∧ (x.2 = y.2 ∨ H.Adj x.2 y.2)
-  symm := ⟨fun _ _ ⟨hne, h1, h2⟩ ↦ ⟨hne.symm, h1.imp Eq.symm G.adj_symm, h2.imp Eq.symm H.adj_symm⟩⟩
-  loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
-
-/-- Scoped infix notation `G ⊠ H` for the strong product `SimpleGraph.strongProd`. -/
-scoped infixl:70 " ⊠ " => SimpleGraph.strongProd
+/-- Scoped infix notation `G ⊠ H` for the strong product `PaperLib.GrundyDomination.strongProd`. -/
+scoped infixl:70 (name := paperLibStrongProd) " ⊠ " => PaperLib.GrundyDomination.strongProd
 
 lemma strongProd_def (G : SimpleGraph V) (H : SimpleGraph W) (x y : V × W) :
-    (G.strongProd H).Adj x y =
+    (PaperLib.GrundyDomination.strongProd G H).Adj x y =
       (x ≠ y ∧ (x.1 = y.1 ∨ G.Adj x.1 y.1) ∧ (x.2 = y.2 ∨ H.Adj x.2 y.2)) := rfl
-
-@[simp, grind =] lemma strongProd_adj {x y : V × W} :
-    (G ⊠ H).Adj x y ↔ x ≠ y ∧ (x.1 = y.1 ∨ G.Adj x.1 y.1) ∧ (x.2 = y.2 ∨ H.Adj x.2 y.2) := Iff.rfl
 
 /-- Three-case adjacency characterization of the strong product `G ⊠ H`. -/
 theorem strongProd_adj_iff_three_cases {p q : V × W} :
@@ -532,7 +547,7 @@ set. -/
 theorem IsGrundySeq.isDominatingSet_of_length_eq [Finite V] {G : SimpleGraph V} {S : List V}
     (hS : G.IsGrundySeq S) (hlen : S.length = G.grundyDominationNumber) :
     G.IsDominatingSet {v : V | v ∈ S} := by
-  intro v hv
+  refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
   by_contra hnot
   have hnot_mem : v ∉ G.setClosedNeighborSet {u : V | u ∈ S} := fun hm ↦ by
     rw [mem_setClosedNeighborSet] at hm

@@ -20,15 +20,12 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 
 /-!
-# Plancherel--Rotach Bulk Asymptotics and Dyson Sine-Kernel Limit for the GUE
+# Bulk Hermite Kernel Identities and Saddle-Point Setup
 
-Under standard Lean axioms, derivation of the bulk Plancherel--Rotach asymptotic for the Hermite
-functions
-`TauCeti.hermiteFunction` with `O(N^{-5/4})` absolute error, the resulting uniform `O(N^{-1/2})`
-diagonal convergence of the finite-`N` Hermite kernel `hermiteKernel N x x` to the Wigner
-semicircle density, and locally uniform convergence of the bulk-rescaled GUE correlation kernel and
-`k`-point determinantal correlations to Dyson's sine kernel `sineKernel` and
-`sineKernelCorrelation`.
+Exact Christoffel--Darboux and diagonal identities for the finite-`N` Hermite kernel
+`hermiteKernel`, together with the analytic estimates, contour-shifted integral representation,
+and uniform outer-tail decay needed for the bulk Plancherel--Rotach saddle-point expansion of
+`TauCeti.hermiteFunction`.
 
 ## Main declarations
 
@@ -37,17 +34,15 @@ semicircle density, and locally uniform convergence of the bulk-rescaled GUE cor
 * `ProbabilityTheory.hermiteKernel_diag_eq`: derivative-free exact formula for `hermiteKernel N x x`
   in terms of `ψ_N`, `ψ_{N - 1}`, `ψ_{N - 2}`.
 * `ProbabilityTheory.hermiteBulkPhase`: Plancherel--Rotach bulk phase
-  `Φ_N(θ) = (N / 2) (sin (2 θ) - 2 θ) + π / 4`.
-* `ProbabilityTheory.exists_abs_hermiteFunction_sub_plancherelRotach_le`: uniform bulk
-  Plancherel--Rotach asymptotic for `ψ_{N - k}(√(2 N) cos θ)` with `O(N^{-5/4})` absolute error.
-* `ProbabilityTheory.exists_abs_hermiteKernel_diag_sub_semicircle_le`: uniform bulk diagonal
-  convergence `|K_N(x, x) - √(2 N) ρ_sc(x / √(N / 2))| ≤ C / √N`.
-* `ProbabilityTheory.rescaledGueBulkKernel`: bulk-rescaled GUE Hermite correlation kernel around
-  `u ∈ (-2, 2)`.
-* `ProbabilityTheory.tendstoUniformlyOn_rescaledGueBulkKernel_sineKernel`: locally uniform
-  convergence of `rescaledGueBulkKernel (n + 1) u` to `sineKernel` on compact subsets of `ℝ × ℝ`.
-* `ProbabilityTheory.tendstoUniformlyOn_gueBulkDetCorrelation_sineKernel`: locally uniform
-  convergence of the `k × k` determinantal correlation functions to `sineKernelCorrelation k`.
+  `Φ_N(θ) = (N / 2) * sin (2 θ) - (N + 1 / 2) * θ + π / 4`.
+* `ProbabilityTheory.abs_inv_sqrt_stirlingSeq_sub_le`: quantitative Stirling bound
+  `|(stirlingSeq N)^(-1/2) - π^(-1/4)| ≤ C / N`.
+* `ProbabilityTheory.integral_gaussian_complex_bulk`: exact complex Gaussian saddle-point integral
+  for the bulk Hermite asymptotics.
+* `ProbabilityTheory.bulkIntegrand` and `ProbabilityTheory.hermiteFunction_bulk_shifted_eq`:
+  contour-shifted saddle-point integral representation for `ψ_{N - k}(√(2 N) cos θ)`.
+* `ProbabilityTheory.norm_outer_bulkIntegrand_integral_le`: uniform `O(N^{-3/2})` outer-tail decay
+  of `bulkIntegrand N k θ` outside `|u - sin θ| ≤ N^{-2/5}`.
 -/
 
 public section
@@ -390,7 +385,7 @@ theorem integral_gaussian_complex_bulk {θ : ℝ} (hθ0 : 0 < θ) (hθpi : θ < 
     rw [Complex.neg_re] at hre_neg
     linarith
 
-/-- Cubic remainder bound for `log (1 + z) - z + z^2 / 2` on `‖z‖ ≤ 1 / 2`. -/
+/-- Quartic remainder bound for `log (1 + z) - (z - z^2 / 2 + z^3 / 3)` on `‖z‖ ≤ 1 / 2`. -/
 theorem norm_log_one_add_sub_cubic_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
     ‖Complex.log (1 + z) - (z - z ^ 2 / 2 + z ^ 3 / 3)‖ ≤ ‖z‖ ^ 4 / 2 := by
   have hz1 : ‖z‖ < 1 := by linarith

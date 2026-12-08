@@ -11,7 +11,8 @@ import Mathlib.Topology.MetricSpace.Thickening
 
 This module proves under standard Lean axioms that the canonical counterclockwise angular
 `RotationScheme` (`SimpleGraph.geomCCWRotationScheme`) induced by any straight-line planar
-drawing of a finite simple graph in `ℂ` is a genus-0 planar map (`SimpleGraph.IsPlanarMap`).
+drawing of a finite simple graph in `ℂ` is a genus-0 planar map
+(`SimpleGraph.RotationScheme.IsPlanarMap`).
 
 The proof proceeds by strong induction on the number of edges: deleting a bridge preserves
 planarity algebraically, while deleting a chord uses a simple cycle in the edge-deleted graph,
@@ -614,9 +615,9 @@ private lemma exists_offset_facial_paths {V : Type u} [Finite V]
 
 private lemma isPlanarMap_of_deleteEdgeDart_bridge {V : Type u} [Finite V] {G : SimpleGraph V}
     {R : G.RotationScheme} (d₁ : G.Dart)
-    (hP : IsPlanarMap (R.deleteEdgeDart d₁))
+    (hP : (R.deleteEdgeDart d₁).IsPlanarMap)
     (hbr : ¬ (G.deleteEdges {d₁.edge}).Reachable d₁.fst d₁.snd) :
-    IsPlanarMap R := by
+    R.IsPlanarMap := by
   have hE := card_edgeSet_deleteEdgeDart d₁
   have hF := (R.faceCount_deleteEdgeDart d₁).1 (R.sameCycle_of_not_reachable_deleteEdge d₁ hbr)
   have hC := (compCount_deleteEdgeDart d₁).2 hbr
@@ -630,10 +631,10 @@ private lemma isPlanarMap_of_deleteEdgeDart_bridge {V : Type u} [Finite V] {G : 
 
 private lemma isPlanarMap_of_deleteEdgeDart_chord {V : Type u} [Finite V] {G : SimpleGraph V}
     {R : G.RotationScheme} (d₁ : G.Dart)
-    (hP : IsPlanarMap (R.deleteEdgeDart d₁))
+    (hP : (R.deleteEdgeDart d₁).IsPlanarMap)
     (hreach : (G.deleteEdges {d₁.edge}).Reachable d₁.fst d₁.snd)
     (hnot : ¬ R.facePerm.SameCycle d₁ d₁.symm) :
-    IsPlanarMap R := by
+    R.IsPlanarMap := by
   have hE := card_edgeSet_deleteEdgeDart d₁
   have hF := (R.faceCount_deleteEdgeDart d₁).2 hnot
   have hC := (compCount_deleteEdgeDart d₁).1 hreach
@@ -774,9 +775,9 @@ private lemma not_sameCycle_facePerm_of_reachable_deleteEdge {V : Type u} [Finit
 rotation scheme of any finite straight-line planar graph in `ℂ` is a genus-0 planar map. -/
 theorem isPlanarMap_geomCCWRotationScheme {V : Type u} [Finite V]
     (G : SimpleGraph V) (pos : V → ℂ) (hP : G.IsStraightLinePlanarDrawing pos) :
-    IsPlanarMap (geomCCWRotationScheme G pos hP) := by
+    (geomCCWRotationScheme G pos hP).IsPlanarMap := by
   suffices h : ∀ n : ℕ, ∀ (G : SimpleGraph V) (hP : G.IsStraightLinePlanarDrawing pos),
-      Nat.card G.edgeSet = n → IsPlanarMap (geomCCWRotationScheme G pos hP) from
+      Nat.card G.edgeSet = n → (geomCCWRotationScheme G pos hP).IsPlanarMap from
     h (Nat.card G.edgeSet) G hP rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -800,8 +801,8 @@ theorem isPlanarMap_geomCCWRotationScheme {V : Type u} [Finite V]
       have hHlt : Nat.card H.edgeSet < n := by
         have hcardH : Nat.card H.edgeSet + 1 = Nat.card G.edgeSet := card_edgeSet_deleteEdgeDart d₁
         omega
-      have hIH : IsPlanarMap (geomCCWRotationScheme H pos
-          (hP.mono (SimpleGraph.deleteEdges_le {d₁.edge}))) :=
+      have hIH : (geomCCWRotationScheme H pos
+          (hP.mono (SimpleGraph.deleteEdges_le {d₁.edge}))).IsPlanarMap :=
         ih (Nat.card H.edgeSet) hHlt H (hP.mono (SimpleGraph.deleteEdges_le {d₁.edge})) rfl
       rw [← geomCCWRotationScheme_deleteEdgeDart G pos hP d₁] at hIH
       by_cases hreach : H.Reachable d₁.fst d₁.snd

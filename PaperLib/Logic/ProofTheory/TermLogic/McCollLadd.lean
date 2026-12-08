@@ -38,10 +38,19 @@ $\mathrm{ML} < \mathrm{LC} < \mathrm{BL}$:
      with `@[simp]` normal forms `Set.mcCollLadd_sub`, `Set.mcCollLadd_conj`, and
      `Set.mcCollLadd_compl`.
 4. **Strict expressiveness hierarchy witnesses**:
-   - `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_conj_self_right`: finite witness on `Bool`
-     showing that `conj b c → conj c c` fails in general in `McCollLaddAlgebra`, whereas
-     `mul b c ≠ empty → c ≠ empty` holds in every `LeibnizCayleyAlgebra` ($\mathrm{ML} <
-     \mathrm{LC}$).
+   - `PaperLib.TermLogic.exists_mcCollLaddAlgebra_conj_and_forall_sub`,
+     `PaperLib.TermLogic.not_forall_exists_not_sub_of_conj`,
+     `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_from_leibnizCayleyAlgebra`, and
+     `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_iso_leibnizCayleyAlgebra`: finite witness on
+     `Bool` showing that `conj b c → ∃ d, ¬ sub c d` fails in general in `McCollLaddAlgebra` and
+     that this `McCollLaddAlgebra` is not isomorphic to `LeibnizCayleyAlgebra.toMcCollLaddAlgebra`
+     for any `LeibnizCayleyAlgebra`, whereas `conj b c → ∃ d, ¬ sub c d` holds in every
+     `LeibnizCayleyAlgebra` as the exact relational translation of `mul b c ≠ empty → c ≠ empty`
+     ($\mathrm{ML} < \mathrm{LC}$).
+   - `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_conj_self_right` and
+     `PaperLib.TermLogic.exists_leibnizCayleyAlgebra_not_conj_self_right`: finite witnesses showing
+     that self-conjointness `conj b c → conj c c` (which holds in every `BooleanAlgebra`) fails in
+     general in both `McCollLaddAlgebra` and non-idempotent `LeibnizCayleyAlgebra`.
    - `PaperLib.TermLogic.exists_nonInvolution_leibnizCayleyAlgebra`: 4-element witness on `Fin 4`
      showing that double complementation `compl (compl b) = b` and idempotence `mul b b = b` fail
      in general in `LeibnizCayleyAlgebra` ($\mathrm{LC} < \mathrm{BL}$).
@@ -74,8 +83,13 @@ $\mathrm{ML} < \mathrm{LC} < \mathrm{BL}$:
 - `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra`,
   `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_sub`,
   `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_conj`,
-  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_compl`: bridge from
-  `LeibnizCayleyAlgebra`.
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_compl`,
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_eq_empty_iff`,
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_not_sub_of_conj`,
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_not_conj_of_forall_sub`,
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_sub_antisymm`,
+  `PaperLib.TermLogic.LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_empty`: bridge from
+  `LeibnizCayleyAlgebra` and its characteristic relational laws.
 - `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra`,
   `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_sub`,
   `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj`,
@@ -85,15 +99,22 @@ $\mathrm{ML} < \mathrm{LC} < \mathrm{BL}$:
   `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj_iff_catI`,
   `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj_compl_iff_catO`,
   `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_sub_iff_toLeibnizCayleyAlgebra`,
-  `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj_iff_toLeibnizCayleyAlgebra`: bridge
-  from `BooleanAlgebra` and categorical relation compatibility.
+  `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj_iff_toLeibnizCayleyAlgebra`,
+  `PaperLib.TermLogic.BooleanAlgebra.toMcCollLaddAlgebra_conj_self_of_conj`: bridge from
+  `BooleanAlgebra` and categorical relation compatibility.
 - `PaperLib.TermLogic.Set.instMcCollLaddAlgebra`, `PaperLib.TermLogic.Set.mcCollLadd_sub`,
   `PaperLib.TermLogic.Set.mcCollLadd_conj`, `PaperLib.TermLogic.Set.mcCollLadd_compl`: power-set
   `Set α` instance and simplification lemmas.
 - `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_conj_self_right`,
+  `PaperLib.TermLogic.exists_mcCollLaddAlgebra_conj_and_forall_sub`,
+  `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_from_leibnizCayleyAlgebra`,
+  `PaperLib.TermLogic.exists_mcCollLaddAlgebra_not_iso_leibnizCayleyAlgebra`,
+  `PaperLib.TermLogic.exists_leibnizCayleyAlgebra_not_conj_self_right`,
   `PaperLib.TermLogic.exists_nonInvolution_leibnizCayleyAlgebra`,
   `PaperLib.TermLogic.exists_nonContradiction_leibnizCayleyAlgebra`,
   `PaperLib.TermLogic.not_forall_conj_self_of_conj`,
+  `PaperLib.TermLogic.not_forall_exists_not_sub_of_conj`,
+  `PaperLib.TermLogic.not_forall_leibnizCayley_conj_self_of_conj`,
   `PaperLib.TermLogic.not_forall_compl_compl_eq`, `PaperLib.TermLogic.not_forall_mul_self_eq`,
   `PaperLib.TermLogic.not_forall_mul_compl_eq_empty`: strict hierarchy separation witnesses and
   corollaries.
@@ -299,6 +320,50 @@ theorem toMcCollLaddAlgebra_conj {α : Type*} [LeibnizCayleyAlgebra α] (b c : �
 theorem toMcCollLaddAlgebra_compl {α : Type*} [LeibnizCayleyAlgebra α] (b : α) :
     @McCollLaddAlgebra.compl α toMcCollLaddAlgebra b = compl b := rfl
 
+/-- In the `McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra`, an element equals `empty` if
+and only if it is universally included in every element. -/
+theorem toMcCollLaddAlgebra_eq_empty_iff {α : Type*} [LeibnizCayleyAlgebra α] (c : α) :
+    c = empty ↔ ∀ d : α, @McCollLaddAlgebra.sub α toMcCollLaddAlgebra c d :=
+  ⟨fun hc d ↦ by rw [toMcCollLaddAlgebra_sub, hc, empty_mul],
+   fun h ↦ (mul_empty_eq_self_iff c).mp (h empty)⟩
+
+/-- In the `McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra`, right factor non-emptiness
+(`mul b c ≠ empty → c ≠ empty`) translates into the relational law
+`conj b c → ∃ d, ¬ sub c d`. -/
+theorem toMcCollLaddAlgebra_exists_not_sub_of_conj {α : Type*} [LeibnizCayleyAlgebra α]
+    {b c : α} (hbc : @McCollLaddAlgebra.conj α toMcCollLaddAlgebra b c) :
+    ∃ d : α, ¬ @McCollLaddAlgebra.sub α toMcCollLaddAlgebra c d :=
+  ⟨empty, fun h ↦ mul_ne_empty_right hbc ((mul_empty_eq_self_iff c).mp h)⟩
+
+/-- In the `McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra`, a bottom element
+(`∀ d, sub c d`) cannot be conjoint with any element. -/
+theorem toMcCollLaddAlgebra_not_conj_of_forall_sub {α : Type*} [LeibnizCayleyAlgebra α]
+    {b c : α} (hc : ∀ d : α, @McCollLaddAlgebra.sub α toMcCollLaddAlgebra c d) :
+    ¬ @McCollLaddAlgebra.conj α toMcCollLaddAlgebra b c :=
+  fun hbc ↦
+    let ⟨d, hd⟩ := toMcCollLaddAlgebra_exists_not_sub_of_conj hbc
+    hd (hc d)
+
+/-- In the `McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra`, universal inclusion `sub` is
+antisymmetric. -/
+theorem toMcCollLaddAlgebra_sub_antisymm {α : Type*} [LeibnizCayleyAlgebra α]
+    {b c : α} (hbc : @McCollLaddAlgebra.sub α toMcCollLaddAlgebra b c)
+    (hcb : @McCollLaddAlgebra.sub α toMcCollLaddAlgebra c b) : b = c := by
+  rw [toMcCollLaddAlgebra_sub] at hbc hcb
+  rw [← hbc, mul_comm, hcb]
+
+/-- In the `McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra`, `empty` is a bottom element
+for `sub` that is disjoint from every element under `conj`, and `compl empty` is a top element
+for `sub`. -/
+theorem toMcCollLaddAlgebra_exists_empty {α : Type*} [LeibnizCayleyAlgebra α] :
+    ∃ e : α,
+      (∀ d : α, @McCollLaddAlgebra.sub α toMcCollLaddAlgebra e d) ∧
+      (∀ d : α, @McCollLaddAlgebra.sub α toMcCollLaddAlgebra d
+        (@McCollLaddAlgebra.compl α toMcCollLaddAlgebra e)) ∧
+      (∀ b : α, ¬ @McCollLaddAlgebra.conj α toMcCollLaddAlgebra b e) :=
+  ⟨empty, fun d ↦ empty_mul d, fun d ↦ mul_compl_empty d,
+   fun b h ↦ h (mul_empty b)⟩
+
 end LeibnizCayleyAlgebra
 
 namespace BooleanAlgebra
@@ -380,6 +445,16 @@ theorem toMcCollLaddAlgebra_conj_iff_toLeibnizCayleyAlgebra {B : Type*}
         (@LeibnizCayleyAlgebra.toMcCollLaddAlgebra B toLeibnizCayleyAlgebra) b c :=
   Iff.rfl
 
+/-- On any `BooleanAlgebra B`, `conj b c` entails self-conjointness `conj c c` (via idempotence
+of meet). -/
+theorem toMcCollLaddAlgebra_conj_self_of_conj {B : Type*} [BooleanAlgebra B] {b c : B}
+    (hbc : @McCollLaddAlgebra.conj B toMcCollLaddAlgebra b c) :
+    @McCollLaddAlgebra.conj B toMcCollLaddAlgebra c c := by
+  rw [toMcCollLaddAlgebra_conj, PaperLib.BooleanAlgebra.conjoint_iff] at hbc ⊢
+  rw [inf_idem]
+  intro hc
+  exact hbc (by rw [hc, inf_bot_eq])
+
 end BooleanAlgebra
 
 namespace Set
@@ -427,6 +502,18 @@ end Set
 
 /-! ### Strict Expressiveness Hierarchy Witnesses -/
 
+@[instance_reducible]
+private def boolJoinConjMcCollLadd : McCollLaddAlgebra Bool where
+  subSet := {p | p.1 ≤ p.2}
+  conjSet := {p | p.1 = true ∨ p.2 = true}
+  compl := not
+  conj_symm := fun {b c} h ↦ by dsimp at h ⊢; revert b c h; decide
+  sub_iff_compl := by intro b c; dsimp; revert b c; decide
+  sub_compl_iff := by intro b c; dsimp; revert b c; decide
+  sub_trans := fun {b c d} hbc hcd ↦ by dsimp at hbc hcd ⊢; revert b c d hbc hcd; decide
+  conj_of_conj_of_sub := fun {b c d} hbc hcd ↦ by
+    dsimp at hbc hcd ⊢; revert b c d hbc hcd; decide
+
 private def fin4Mul : Fin 4 → Fin 4 → Fin 4
   | 3, c => c
   | b, 3 => b
@@ -438,29 +525,89 @@ private def fin4Compl : Fin 4 → Fin 4
   | 1 => 2
   | 2 => 2
 
-/-- Separation witness for $\mathrm{ML} < \mathrm{LC}$: on `Bool` equipped with standard
-inclusion `(· ≤ ·)`, complementation `not`, and join-nonemptiness
+@[instance_reducible]
+private def fin4LeibnizCayley : LeibnizCayleyAlgebra (Fin 4) where
+  mul := fin4Mul
+  compl := fin4Compl
+  empty := 0
+  mul_comm := by decide
+  mul_assoc := by decide
+  mul_ne_empty_right := fun {b c} h hc ↦ by revert b c h hc; decide
+  mul_eq_self_iff_compl := by decide
+  mul_compl_eq_self_iff := by decide
+
+/-- Failure of right self-conjointness `conj b c → conj c c` in `McCollLaddAlgebra`: on `Bool`
+equipped with standard inclusion `(· ≤ ·)`, complementation `not`, and join-nonemptiness
 `conj b c := (b = true ∨ c = true)`, all axioms of `McCollLaddAlgebra` hold while
-`conj true false` holds and `conj false false` fails. In contrast,
-`mul b c ≠ empty → c ≠ empty` holds in every `LeibnizCayleyAlgebra`. -/
+`conj true false` holds and `conj false false` fails. Note that `conj b c → conj c c` holds in
+every `BooleanAlgebra` (`BooleanAlgebra.toMcCollLaddAlgebra_conj_self_of_conj`), but already fails
+in non-idempotent `LeibnizCayleyAlgebra` (`exists_leibnizCayleyAlgebra_not_conj_self_right`). -/
 theorem exists_mcCollLaddAlgebra_not_conj_self_right :
     ∃ M : McCollLaddAlgebra Bool,
       ∃ b c : Bool,
-        @McCollLaddAlgebra.conj Bool M b c ∧ ¬ @McCollLaddAlgebra.conj Bool M c c := by
-  let M : McCollLaddAlgebra Bool :=
-    { subSet := {p | p.1 ≤ p.2}
-      conjSet := {p | p.1 = true ∨ p.2 = true}
-      compl := not
-      conj_symm := fun {b c} h ↦ by dsimp at h ⊢; revert b c h; decide
-      sub_iff_compl := by
-        intro b c; dsimp; revert b c; decide
-      sub_compl_iff := by
-        intro b c; dsimp; revert b c; decide
-      sub_trans := fun {b c d} hbc hcd ↦ by
-        dsimp at hbc hcd ⊢; revert b c d hbc hcd; decide
-      conj_of_conj_of_sub := fun {b c d} hbc hcd ↦ by
-        dsimp at hbc hcd ⊢; revert b c d hbc hcd; decide }
-  exact ⟨M, true, false, Or.inl rfl, by rintro (h | h) <;> cases h⟩
+        @McCollLaddAlgebra.conj Bool M b c ∧ ¬ @McCollLaddAlgebra.conj Bool M c c :=
+  ⟨boolJoinConjMcCollLadd, true, false, Or.inl rfl, by rintro (h | h) <;> cases h⟩
+
+/-- Separation witness for $\mathrm{ML} < \mathrm{LC}$: on `Bool` equipped with standard
+inclusion `(· ≤ ·)`, complementation `not`, and join-nonemptiness
+`conj b c := (b = true ∨ c = true)`, all axioms of `McCollLaddAlgebra` hold while
+`conj true false` holds and `∀ d, sub false d` holds (so `false` is a bottom element for `sub`
+that is nonetheless conjoint with `true`). In contrast, `conj b c → ∃ d, ¬ sub c d` holds in the
+`McCollLaddAlgebra` induced by every `LeibnizCayleyAlgebra`
+(`LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_not_sub_of_conj`). -/
+theorem exists_mcCollLaddAlgebra_conj_and_forall_sub :
+    ∃ M : McCollLaddAlgebra Bool,
+      ∃ b c : Bool,
+        @McCollLaddAlgebra.conj Bool M b c ∧
+        ∀ d : Bool, @McCollLaddAlgebra.sub Bool M c d :=
+  ⟨boolJoinConjMcCollLadd, true, false, Or.inl rfl, fun d ↦ Bool.false_le d⟩
+
+/-- Strict separation $\mathrm{ML} < \mathrm{LC}$ (non-realizability on `Bool`): there exists a
+finite `McCollLaddAlgebra` on `Bool` that is not equal to `L.toMcCollLaddAlgebra` for any
+`LeibnizCayleyAlgebra Bool` `L`. -/
+theorem exists_mcCollLaddAlgebra_not_from_leibnizCayleyAlgebra :
+    ∃ M : McCollLaddAlgebra Bool,
+      ∀ L : LeibnizCayleyAlgebra Bool, L.toMcCollLaddAlgebra ≠ M := by
+  refine ⟨boolJoinConjMcCollLadd, fun L hL ↦ ?_⟩
+  have hbc : @McCollLaddAlgebra.conj Bool L.toMcCollLaddAlgebra true false := by
+    rw [hL]
+    exact Or.inl rfl
+  obtain ⟨d, hd⟩ :=
+    @LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_not_sub_of_conj Bool L true false hbc
+  rw [hL] at hd
+  exact hd (Bool.false_le d)
+
+/-- Strict separation $\mathrm{ML} < \mathrm{LC}$ (non-realizability up to isomorphism): there
+exists a finite `McCollLaddAlgebra` on `Bool` whose `(sub, conj)` relational structure is not
+isomorphic to `LeibnizCayleyAlgebra.toMcCollLaddAlgebra` for any `LeibnizCayleyAlgebra` on any
+type `β`. -/
+theorem exists_mcCollLaddAlgebra_not_iso_leibnizCayleyAlgebra :
+    ∃ M : McCollLaddAlgebra Bool,
+      ∀ (β : Type*) [LeibnizCayleyAlgebra β] (e : β ≃ Bool),
+        ¬ ((∀ x y, @McCollLaddAlgebra.sub β LeibnizCayleyAlgebra.toMcCollLaddAlgebra x y ↔
+              @McCollLaddAlgebra.sub Bool M (e x) (e y)) ∧
+           (∀ x y, @McCollLaddAlgebra.conj β LeibnizCayleyAlgebra.toMcCollLaddAlgebra x y ↔
+              @McCollLaddAlgebra.conj Bool M (e x) (e y))) := by
+  refine ⟨boolJoinConjMcCollLadd, fun β _ e ⟨hsub, hconj⟩ ↦ ?_⟩
+  have hbc : @McCollLaddAlgebra.conj β LeibnizCayleyAlgebra.toMcCollLaddAlgebra
+      (e.symm true) (e.symm false) := by
+    rw [hconj, e.apply_symm_apply, e.apply_symm_apply]
+    exact Or.inl rfl
+  obtain ⟨d, hd⟩ := LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_not_sub_of_conj hbc
+  exact hd ((hsub _ _).mpr (by rw [e.apply_symm_apply]; exact Bool.false_le (e d)))
+
+/-- Separation witness for $\mathrm{LC} < \mathrm{BL}$ (failure of right self-conjointness): in
+the 4-element `LeibnizCayleyAlgebra` on `Fin 4`, `mul 3 1 = 1 ≠ 0` so `conj 3 1` holds in
+`toMcCollLaddAlgebra`, yet `mul 1 1 = 0` so `conj 1 1` fails. Thus `conj b c → conj c c` fails
+even in `LeibnizCayleyAlgebra` (separating `LC` from `BL`, not `ML` from `LC`). -/
+theorem exists_leibnizCayleyAlgebra_not_conj_self_right :
+    ∃ L : LeibnizCayleyAlgebra (Fin 4),
+      ∃ b c : Fin 4,
+        @McCollLaddAlgebra.conj (Fin 4) L.toMcCollLaddAlgebra b c ∧
+        ¬ @McCollLaddAlgebra.conj (Fin 4) L.toMcCollLaddAlgebra c c :=
+  ⟨fin4LeibnizCayley, 3, 1,
+    by rw [@LeibnizCayleyAlgebra.toMcCollLaddAlgebra_conj (Fin 4) fin4LeibnizCayley]; decide,
+    by rw [@LeibnizCayleyAlgebra.toMcCollLaddAlgebra_conj (Fin 4) fin4LeibnizCayley]; decide⟩
 
 /-- Separation witness for $\mathrm{LC} < \mathrm{BL}$ (failure of double complementation and
 idempotence): on `Fin 4` with absorbing `0`, identity `3`, `{1, 2}` product `0`, and
@@ -471,17 +618,8 @@ theorem exists_nonInvolution_leibnizCayleyAlgebra :
       (∃ b : Fin 4,
         @LeibnizCayleyAlgebra.compl (Fin 4) L
           (@LeibnizCayleyAlgebra.compl (Fin 4) L b) ≠ b) ∧
-      (∃ b : Fin 4, @LeibnizCayleyAlgebra.mul (Fin 4) L b b ≠ b) := by
-  let L : LeibnizCayleyAlgebra (Fin 4) :=
-    { mul := fin4Mul
-      compl := fin4Compl
-      empty := 0
-      mul_comm := by decide
-      mul_assoc := by decide
-      mul_ne_empty_right := fun {b c} h hc ↦ by revert b c h hc; decide
-      mul_eq_self_iff_compl := by decide
-      mul_compl_eq_self_iff := by decide }
-  refine ⟨L, ⟨1, by decide⟩, ⟨1, by decide⟩⟩
+      (∃ b : Fin 4, @LeibnizCayleyAlgebra.mul (Fin 4) L b b ≠ b) :=
+  ⟨fin4LeibnizCayley, ⟨1, by decide⟩, ⟨1, by decide⟩⟩
 
 /-- Separation witness for $\mathrm{LC} < \mathrm{BL}$ (failure of non-contradiction): on the
 three-element chain `Fin 3` with `mul := min`, `empty := 0`, and `compl b := 2 - b`, all axioms
@@ -503,13 +641,36 @@ theorem exists_nonContradiction_leibnizCayleyAlgebra :
       mul_compl_eq_self_iff := by decide }
   exact ⟨L, 1, by decide⟩
 
-/-- In a general `McCollLaddAlgebra`, `conj b c` does not entail `conj c c`. -/
+/-- In a general `McCollLaddAlgebra`, `conj b c` does not entail `conj c c` (a law that holds in
+every `BooleanAlgebra`, but fails already in `LeibnizCayleyAlgebra`). -/
 theorem not_forall_conj_self_of_conj :
     ¬ ∀ (α : Type) [McCollLaddAlgebra α] (b c : α),
       McCollLaddAlgebra.conj b c → McCollLaddAlgebra.conj c c := by
   intro h
   obtain ⟨M, b, c, hbc, hcc⟩ := exists_mcCollLaddAlgebra_not_conj_self_right
   exact hcc (@h Bool M b c hbc)
+
+/-- In a general `McCollLaddAlgebra`, `conj b c` does not entail `∃ d, ¬ sub c d` (whereas every
+`McCollLaddAlgebra` induced by a `LeibnizCayleyAlgebra` satisfies
+`LeibnizCayleyAlgebra.toMcCollLaddAlgebra_exists_not_sub_of_conj`), strictly separating
+$\mathrm{ML}$ from $\mathrm{LC}$. -/
+theorem not_forall_exists_not_sub_of_conj :
+    ¬ ∀ (α : Type) [McCollLaddAlgebra α] (b c : α),
+      McCollLaddAlgebra.conj b c → ∃ d : α, ¬ McCollLaddAlgebra.sub c d := by
+  intro h
+  obtain ⟨M, b, c, hbc, hc⟩ := exists_mcCollLaddAlgebra_conj_and_forall_sub
+  obtain ⟨d, hd⟩ := @h Bool M b c hbc
+  exact hd (hc d)
+
+/-- In the `McCollLaddAlgebra` induced by a general `LeibnizCayleyAlgebra`, `conj b c` does not
+entail `conj c c` (separating $\mathrm{LC}$ from $\mathrm{BL}$). -/
+theorem not_forall_leibnizCayley_conj_self_of_conj :
+    ¬ ∀ (α : Type) [LeibnizCayleyAlgebra α] (b c : α),
+      @McCollLaddAlgebra.conj α LeibnizCayleyAlgebra.toMcCollLaddAlgebra b c →
+      @McCollLaddAlgebra.conj α LeibnizCayleyAlgebra.toMcCollLaddAlgebra c c := by
+  intro h
+  obtain ⟨L, b, c, hbc, hcc⟩ := exists_leibnizCayleyAlgebra_not_conj_self_right
+  exact hcc (@h (Fin 4) L b c hbc)
 
 /-- In a general `LeibnizCayleyAlgebra`, double complementation `compl (compl b) = b` does not
 hold. -/

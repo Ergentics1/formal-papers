@@ -632,10 +632,11 @@ private lemma dist_eq_orderStatistic_of_injective_dist (X : κ → α) (x : α)
     (hinj : Function.Injective (fun i : κ ↦ dist x (X i))) (i : κ)
     (h_lt : knnCloserOrEqualCount X x i - 1 < Fintype.card κ) :
     dist x (X i) =
-      Fintype.orderStatistic ⟨knnCloserOrEqualCount X x i - 1, h_lt⟩ (fun l ↦ dist x (X l)) := by
+      PaperLib.Fintype.orderStatistic ⟨knnCloserOrEqualCount X x i - 1, h_lt⟩
+        (fun l ↦ dist x (X l)) := by
   classical
   let d : κ → ℝ := fun l ↦ dist x (X l)
-  symm; rw [Fintype.orderStatistic_eq_iff]
+  symm; rw [PaperLib.Fintype.orderStatistic_eq_iff]
   have h1 := one_le_knnCloserOrEqualCount X x i
   have hcard : (Finset.univ.filter fun l : κ ↦ d l ≤ d i).card = knnCloserOrEqualCount X x i := by
     rw [knnCloserOrEqualCount_def]
@@ -665,7 +666,7 @@ statistics. -/
 theorem sum_knnSet_eq_sum_orderStatistic {k : ℕ} (hk : k ≤ Fintype.card κ) (X : κ → α) (x : α)
     (hinj : Function.Injective (fun i : κ ↦ dist x (X i))) (f : ℝ → ℝ) :
     ∑ i ∈ knnSet k X x, f (dist x (X i)) =
-      ∑ j : Fin k, f (Fintype.orderStatistic (j.castLE hk) (fun i ↦ dist x (X i))) := by
+      ∑ j : Fin k, f (PaperLib.Fintype.orderStatistic (j.castLE hk) (fun i ↦ dist x (X i))) := by
   classical
   have hrank_lt : ∀ i ∈ knnSet k X x, knnCloserOrEqualCount X x i - 1 < k := fun i hi ↦ by
     have := one_le_knnCloserOrEqualCount X x i; have := mem_knnSet_iff.mp hi; omega
@@ -692,14 +693,14 @@ theorem sum_knnSet_eq_sum_orderStatistic {k : ℕ} (hk : k ≤ Fintype.card κ) 
 theorem sup'_knnSet_eq_orderStatistic {k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ Fintype.card κ)
     (X : κ → α) (x : α) (hinj : Function.Injective (fun i : κ ↦ dist x (X i))) :
     (knnSet k X x).sup' (knnSet_nonempty_of_injective_dist hk1 hkn hinj) (fun i ↦ dist x (X i)) =
-      Fintype.orderStatistic ⟨k - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hk1 zero_lt_one) hkn⟩
+      PaperLib.Fintype.orderStatistic ⟨k - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hk1 zero_lt_one) hkn⟩
         (fun i ↦ dist x (X i)) := by
   have hmem : k ∈ Finset.Icc 1 (Fintype.card κ) := Finset.mem_Icc.mpr ⟨hk1, hkn⟩
   rw [← image_knnCloserOrEqualCount_eq_Icc hinj] at hmem
   obtain ⟨i_max, -, hi_max⟩ := Finset.mem_image.mp hmem
   have hk_lt : k - 1 < Fintype.card κ := Nat.lt_of_lt_of_le (Nat.sub_lt hk1 zero_lt_one) hkn
   have hi_dist :
-      dist x (X i_max) = Fintype.orderStatistic ⟨k - 1, hk_lt⟩ (fun i ↦ dist x (X i)) := by
+      dist x (X i_max) = PaperLib.Fintype.orderStatistic ⟨k - 1, hk_lt⟩ (fun i ↦ dist x (X i)) := by
     simpa [hi_max] using dist_eq_orderStatistic_of_injective_dist X x hinj i_max (hi_max ▸ hk_lt)
   refine le_antisymm ?_
     (hi_dist ▸ Finset.le_sup' (fun i ↦ dist x (X i)) (mem_knnSet_iff.mpr hi_max.le))
@@ -722,10 +723,10 @@ private lemma nnRadius_empirical_eq_orderStatistic_aux (X : κ → α) (x : α)
     {j : ℕ} (hj : j < Fintype.card κ) {p : ℝ}
     (hp_lo : (j : ℝ) / Fintype.card κ < p) (hp_hi : p ≤ ((j : ℝ) + 1) / Fintype.card κ) :
     nnRadius (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α) p x =
-      Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) := by
+      PaperLib.Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) := by
   let P : Measure α := (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α)
   let n : ℕ := Fintype.card κ
-  let dj : ℝ := Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i))
+  let dj : ℝ := PaperLib.Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i))
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr Fintype.card_pos
   have h_iff : ∀ r : ℝ, ENNReal.ofReal p ≤ P (Metric.closedBall x r) ↔ dj ≤ r := fun r ↦ by
     rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top P _), hclosed r, ENNReal.toReal_mul,
@@ -738,9 +739,9 @@ private lemma nnRadius_empirical_eq_orderStatistic_aux (X : κ → α) (x : α)
     have hc_iff : p * n ≤ (c : ℝ) ↔ j < c :=
       ⟨fun h ↦ by exact_mod_cast lt_of_lt_of_le hpn_lo h,
        fun h ↦ hpn_hi.trans (by exact_mod_cast Nat.succ_le_of_lt h)⟩
-    rw [hc_iff, Fintype.orderStatistic_le_iff]
+    rw [hc_iff, PaperLib.Fintype.orderStatistic_le_iff]
   have hdj_nn : 0 ≤ dj := by
-    obtain ⟨i, hi⟩ := Fintype.exists_eq_orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i))
+    obtain ⟨i, hi⟩ := PaperLib.Fintype.exists_eq_orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i))
     dsimp only [dj]; rw [← hi]; exact dist_nonneg
   have hne : {r : ℝ | 0 < r ∧ ENNReal.ofReal p ≤ P (Metric.closedBall x r)}.Nonempty :=
     ⟨dj + 1, by linarith, (h_iff (dj + 1)).mpr (by linarith)⟩
@@ -754,7 +755,7 @@ theorem nnRadius_empirical_eq_orderStatistic [OpensMeasurableSpace α] (X : κ �
     {j : ℕ} (hj : j < Fintype.card κ) {p : ℝ}
     (hp_lo : (j : ℝ) / Fintype.card κ < p) (hp_hi : p ≤ ((j : ℝ) + 1) / Fintype.card κ) :
     nnRadius (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α) p x =
-      Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) :=
+      PaperLib.Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) :=
   nnRadius_empirical_eq_orderStatistic_aux X x (fun r ↦ by
     rw [TauCeti.Probability.empiricalMeasureOfFintype_apply
       Metric.isClosed_closedBall.measurableSet, sum_indicator_closedBall_eq_card]) hj hp_lo hp_hi
@@ -765,7 +766,7 @@ theorem nnRadius_empirical_eq_orderStatistic_of_singleton [MeasurableSingletonCl
     (X : κ → α) (x : α) {j : ℕ} (hj : j < Fintype.card κ) {p : ℝ}
     (hp_lo : (j : ℝ) / Fintype.card κ < p) (hp_hi : p ≤ ((j : ℝ) + 1) / Fintype.card κ) :
     nnRadius (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α) p x =
-      Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) := by
+      PaperLib.Fintype.orderStatistic ⟨j, hj⟩ (fun i ↦ dist x (X i)) := by
   refine nnRadius_empirical_eq_orderStatistic_aux X x (fun r ↦ ?_) hj hp_lo hp_hi
   rw [TauCeti.Probability.empiricalMeasureOfFintype_toMeasure]
   simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
@@ -804,7 +805,7 @@ theorem distanceToMeasure_empirical_eq_sum_of_mul [OpensMeasurableSpace α] (X :
     (hm_eq : (k : ℝ) = m * (Fintype.card κ : ℝ)) {q : ℝ≥0∞} (hq : 1 ≤ q) (hqtop : q ≠ ⊤) :
     distanceToMeasure (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α) m q x =
       ((k : ℝ)⁻¹ * ∑ j : Fin k,
-        Fintype.orderStatistic (j.castLE hkn.le) (fun i ↦ dist x (X i)) ^ q.toReal) ^
+        PaperLib.Fintype.orderStatistic (j.castLE hkn.le) (fun i ↦ dist x (X i)) ^ q.toReal) ^
           q.toReal⁻¹ := by
   let P : Measure α := (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α)
   let n : ℕ := Fintype.card κ
@@ -822,7 +823,7 @@ theorem distanceToMeasure_empirical_eq_sum_of_mul [OpensMeasurableSpace α] (X :
     simpa only [IntegrableOn, MeasureTheory.restrict_Ioo_eq_restrict_Ioc] using
       integrableOn_nnRadius_rpow hm1 ENNReal.toReal_nonneg x
   -- Step 2: Evaluate `nnRadius P p x` as a constant order statistic on each interval.
-  let g : ℕ → ℝ := fun j ↦ Fintype.orderStatistic
+  let g : ℕ → ℝ := fun j ↦ PaperLib.Fintype.orderStatistic
     ⟨min j (n - 1), lt_of_le_of_lt (Nat.min_le_right _ _) (Nat.pred_lt Fintype.card_ne_zero)⟩
     (fun i ↦ dist x (X i)) ^ q.toReal
   have hint_eq : ∫ p in Set.Ioo 0 m, nnRadius P p x ^ q.toReal =
@@ -864,7 +865,8 @@ theorem distanceToMeasure_empirical_top_of_mul [OpensMeasurableSpace α] (X : κ
     {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < Fintype.card κ) {m : ℝ}
     (hm_eq : (k : ℝ) = m * (Fintype.card κ : ℝ)) :
     distanceToMeasure (TauCeti.Probability.empiricalMeasureOfFintype X : Measure α) m ⊤ x =
-      Fintype.orderStatistic ⟨k - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hk1 zero_lt_one) hkn.le⟩
+      PaperLib.Fintype.orderStatistic
+        ⟨k - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hk1 zero_lt_one) hkn.le⟩
         (fun i ↦ dist x (X i)) := by
   have hn_pos : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
   have hm_val : m = (k : ℝ) / Fintype.card κ := (eq_div_iff hn_pos.ne').mpr hm_eq.symm
@@ -897,9 +899,9 @@ section Witnesses
 
 private lemma orderStatistic_eq_of_strictMono {n : ℕ} {d : Fin n → ℝ} (hd : StrictMono d)
     (j : Fin (Fintype.card (Fin n))) :
-    Fintype.orderStatistic j d = d (j.cast (Fintype.card_fin n)) := by
+    PaperLib.Fintype.orderStatistic j d = d (j.cast (Fintype.card_fin n)) := by
   let j' := j.cast (Fintype.card_fin n)
-  rw [Fintype.orderStatistic_eq_iff]
+  rw [PaperLib.Fintype.orderStatistic_eq_iff]
   have ha : (Finset.univ.filter fun i : Fin n ↦ d i ≤ d j') = Finset.Iic j' := by
     ext i; simp [hd.le_iff_le]
   have hb : (Finset.univ.filter fun i : Fin n ↦ d i < d j') = Finset.Iio j' := by

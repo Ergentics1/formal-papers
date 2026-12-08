@@ -87,8 +87,8 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
     [DecidablePred fun l ↦ l ∈ hT'.sector r u_B] [Fintype (hT'.splitSide u_B r)] :
     let B := hT'.splitTree u_B r
     let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
-    T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) =
-      B.edgeWeightSum (fun a b ↦ f (w_B a) (w_B b)) (fun _ _ ↦ hf.symm _ _) +
+    T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) =
+      B.symEdgeWeightSum (fun a b ↦ f (w_B a) (w_B b)) (fun _ _ ↦ hf.symm _ _) +
         ∑ k ∈ K, f q (T'.degree k) +
         ∑ l ∈ T'.leaves.filter (fun l ↦ l ∉ hT'.sector r u_B),
           f (leafNeighborDeg T' l) (w l) := by
@@ -117,7 +117,7 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
   let g : Sym2 V → ℝ := Sym2.lift ⟨fun a b ↦ f (w a) (w b), fun _ _ ↦ hf.symm _ _⟩
   have hsplit₁ := Finset.sum_filter_add_sum_filter_not T'.edgeFinset p_B g
   have hB_sum : ∑ e ∈ T'.edgeFinset.filter p_B, g e =
-      B.edgeWeightSum (fun a b ↦ f (w_B a) (w_B b)) (fun _ _ ↦ hf.symm _ _) := by
+      B.symEdgeWeightSum (fun a b ↦ f (w_B a) (w_B b)) (fun _ _ ↦ hf.symm _ _) := by
     refine (Finset.sum_bij (fun e _ ↦ Sym2.map proj e) (fun e he ↦ ?_)
       (fun _ _ _ _ h ↦ Sym2.map.injective hproj_inj h) (fun e he ↦ ?_) (fun e _ ↦ ?_)).symm
     · induction e using Sym2.ind with | _ a b =>
@@ -484,8 +484,8 @@ theorem leaf_swap_edgeWeightSum_le {W : Type*} [Fintype W] [DecidableEq W]
     {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f) :
     ∃ w_S' : W → ℕ,
       LeafWeighting S (q ::ₘ lw_B) w_S' ∧ w_S' v = q ∧ (S.leaves.erase v).val.map w_S' = lw_B ∧
-      S.edgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) ≤
-        S.edgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) := by
+      S.symEdgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) ≤
+        S.symEdgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) := by
   classical
   have hv_mem : v ∈ S.leaves := mem_leaves_iff.mpr hv
   have hq_mem : q ∈ S.leaves.val.map w_S := by
@@ -526,8 +526,8 @@ theorem leaf_swap_edgeWeightSum_le {W : Type*} [Fintype W] [DecidableEq W]
       rw [← Multiset.map_cons, ← Multiset.map_cons, ← hval]
       exact hw_S.2
     have hsum_le :
-        S.edgeWeightSum (fun a b ↦ f (w' a) (w' b)) (fun _ _ ↦ hf.symm _ _) ≤
-          S.edgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) := by
+        S.symEdgeWeightSum (fun a b ↦ f (w' a) (w' b)) (fun _ _ ↦ hf.symm _ _) ≤
+          S.symEdgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) := by
       have hlq_deg : S.degree lq = 1 := mem_leaves_iff.mp hlq_leaf
       obtain ⟨uv, huv_adj, huv_uniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hv
       obtain ⟨uq, huq_adj, huq_uniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hlq_deg
@@ -564,12 +564,12 @@ theorem leaf_swap_edgeWeightSum_le {W : Type*} [Fintype W] [DecidableEq W]
             rw [Sym2.eq_swap, (huq_uniq a hab.symm).trans (huq_uniq uq huq_adj).symm])
         change f (w' a) (w' b) = f (w_S a) (w_S b)
         simp [w', hav, hbv, haq, hbq]
-      have hs' : S.edgeWeightSum (fun a b ↦ f (w' a) (w' b)) (fun _ _ ↦ hf.symm _ _) =
+      have hs' : S.symEdgeWeightSum (fun a b ↦ f (w' a) (w' b)) (fun _ _ ↦ hf.symm _ _) =
           g' s(v, uv) + g' s(lq, uq) + ∑ e ∈ R_E, g' e := by
         rw [edgeWeightSum_def, ← Finset.add_sum_erase S.edgeFinset g' hv_memE,
           ← Finset.add_sum_erase E₁ g' hq_memE]
         ring
-      have hs₀ : S.edgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) =
+      have hs₀ : S.symEdgeWeightSum (fun a b ↦ f (w_S a) (w_S b)) (fun _ _ ↦ hf.symm _ _) =
           g₀ s(v, uv) + g₀ s(lq, uq) + ∑ e ∈ R_E, g₀ e := by
         rw [edgeWeightSum_def, ← Finset.add_sum_erase S.edgeFinset g₀ hv_memE,
           ← Finset.add_sum_erase E₁ g₀ hq_memE]
@@ -621,8 +621,8 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
     let lw := L_T.val.map w + lw_B
     ∃ w_G : W ⊕ {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀} → ℕ,
       LeafWeighting G lw w_G ∧
-      G.edgeWeightSum (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _) =
-        S.edgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) +
+      G.symEdgeWeightSum (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _) =
+        S.symEdgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) +
           ∑ k ∈ K, f q (T'.degree k) +
           ∑ l ∈ L_T, f (leafNeighborDeg T' l) (w l) := by
   classical
@@ -926,7 +926,7 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
       rw [Multiset.map_map]; rfl
     rw [Finset.sum_eq_multiset_sum, Finset.sum_eq_multiset_sum, h1, h2, hM_eq]
   have hT₀_sum :
-      T₀.edgeWeightSum (fun x y ↦ f (w_G (graftEmb v r₀ x)) (w_G (graftEmb v r₀ y)))
+      T₀.symEdgeWeightSum (fun x y ↦ f (w_G (graftEmb v r₀ x)) (w_G (graftEmb v r₀ y)))
           (fun _ _ ↦ hf.symm _ _) =
         ∑ k ∈ K, f q (T'.degree k) + ∑ l ∈ R_G, f (leafNeighborDeg G l) (w_G l) := by
     let g₀ : Sym2 (AltGreedyStarVert (q - 1) cs) → ℝ := Sym2.lift
@@ -1051,9 +1051,9 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
           (fun p _ ↦ by rw [hp_nd_G])
       exact h1.trans h2
     rw [edgeWeightSum_def, ← hsp, hK_T₀, hL_T₀]
-  have hS_eq : S.edgeWeightSum (fun a b ↦ f (w_G (.inl a)) (w_G (.inl b)))
+  have hS_eq : S.symEdgeWeightSum (fun a b ↦ f (w_G (.inl a)) (w_G (.inl b)))
       (fun _ _ ↦ hf.symm _ _) =
-      S.edgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) :=
+      S.symEdgeWeightSum (fun a b ↦ f (w_S' a) (w_S' b)) (fun _ _ ↦ hf.symm _ _) :=
     S.edgeWeightSum_congr _ _ fun a b _ ↦ by rw [hw_G_inl a, hw_G_inl b]
   refine ⟨w_G, hw_G_leaf, ?_⟩
   rw [edgeWeightSum_graftAtLeaf S v T₀ r₀ (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _),

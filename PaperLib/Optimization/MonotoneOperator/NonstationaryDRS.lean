@@ -51,8 +51,7 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `IsMaximalMonotone.resolvent_mem_zeroSet_of_mem_fixedPoints_drsOp`,
   `IsMaximalMonotone.exists_mem_fixedPoints_drsOp_of_mem_zeroSet`,
   `IsMaximalMonotone.fixedPoints_drsOp_nonempty_iff`.
-- `IsMaximalMonotone.norm_resolvent_sub_resolvent_le`,
-  `IsMaximalMonotone.norm_nonstatDrsShift_sub_sq_le`,
+- `IsMaximalMonotone.norm_nonstatDrsShift_sub_sq_le`,
   `IsMaximalMonotone.norm_nonstatDrsStep_sub_sq_le`.
 - `nonstationary_drs_tendsto_toWeakSpace`,
   `nonstationary_drs_existsUnique_tendsto_toWeakSpace`,
@@ -309,9 +308,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 /-- Step-size variation estimate for resolvents of maximally monotone operators: for $\gamma > 0$
 and $\gamma' > 0$,
 `‖resolvent C γ' w - resolvent C γ w‖ ≤ |γ' / γ - 1| * ‖w - resolvent C γ w‖`. -/
-private
-theorem IsMaximalMonotone.norm_resolvent_sub_resolvent_le {C : H → Set H} (hC : IsMaximalMonotone C)
-    {γ γ' : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ') (w : H) :
+private theorem IsMaximalMonotone.norm_resolvent_sub_resolvent_le_ratio {C : H → Set H}
+    (hC : IsMaximalMonotone C) {γ γ' : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ') (w : H) :
     ‖resolvent C γ' w - resolvent C γ w‖ ≤ |γ' / γ - 1| * ‖w - resolvent C γ w‖ := by
   set p := resolvent C γ w
   set p' := resolvent C γ' w
@@ -558,7 +556,7 @@ private lemma tendsto_res_drsOp_zero {A B : H → Set H} (hA : IsMaximalMonotone
       have hd := (hB_lip (hγ_pos k)).dist_le_mul (z k) 0
       simpa only [NNReal.coe_one, one_mul, dist_eq_norm, sub_zero] using hd
     have h2 : ‖resolvent B (γ k) 0 - x₀‖ ≤ |γ k / γLim - 1| * ‖0 - x₀‖ :=
-      hB.norm_resolvent_sub_resolvent_le hγLim_pos (hγ_pos k) 0
+      hB.norm_resolvent_sub_resolvent_le_ratio hγLim_pos (hγ_pos k) 0
     rw [zero_sub, norm_neg] at h2
     calc ‖resolvent B (γ k) (z k) - x₀‖
         ≤ ‖resolvent B (γ k) (z k) - resolvent B (γ k) 0‖ + ‖resolvent B (γ k) 0 - x₀‖ :=
@@ -604,7 +602,7 @@ private lemma tendsto_res_drsOp_zero {A B : H → Set H} (hA : IsMaximalMonotone
           simpa [div_self hγLim_pos.ne'] using
             (((hγ_lim.div_const γLim).sub_const 1).abs).mul_const (Cz + ‖x₀‖ + Cz)
         exact hq)
-    have hres := hB.norm_resolvent_sub_resolvent_le hγLim_pos (hγ_pos k) (z k)
+    have hres := hB.norm_resolvent_sub_resolvent_le_ratio hγLim_pos (hγ_pos k) (z k)
     refine hres.trans (mul_le_mul_of_nonneg_left ?_ (abs_nonneg _))
     have hzk0 : ‖resolvent B γLim (z k) - x₀‖ ≤ Cz := by
       have hd := (hB_lip hγLim_pos).dist_le_mul (z k) 0
@@ -667,7 +665,7 @@ private lemma tendsto_res_drsOp_zero {A B : H → Set H} (hA : IsMaximalMonotone
       simpa [dist_eq_norm] using hA_lip.dist_le_mul (w k) (wLim k)
     have hA_γ_diff : ∀ k, ‖resolvent A (γ (k + 1)) (w k) - resolvent A γLim (w k)‖ ≤
         |γ (k + 1) / γLim - 1| * (Cw + Cw + ‖resolvent A γLim 0‖) := fun k ↦ by
-      refine (hA.norm_resolvent_sub_resolvent_le hγLim_pos (hγ_pos (k + 1)) (w k)).trans
+      refine (hA.norm_resolvent_sub_resolvent_le_ratio hγLim_pos (hγ_pos (k + 1)) (w k)).trans
         (mul_le_mul_of_nonneg_left ?_ (abs_nonneg _))
       have h0 : ‖resolvent A γLim (w k) - resolvent A γLim 0‖ ≤ Cw := by
         have hd := hA_lip.dist_le_mul (w k) 0
@@ -739,7 +737,8 @@ private lemma tendsto_shadow_toWeakSpace {A B : H → Set H} (hA : IsMaximalMono
       rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_zero_right] at hd
       exact hd.trans (hCz (z k) (mem_range_self k))
     have h2 : ‖resolvent B (γ k) 0 - x₀‖ ≤ |γ k / γLim - 1| * ‖x₀‖ := by
-      simpa [x₀, zero_sub, norm_neg] using hB.norm_resolvent_sub_resolvent_le hγLim_pos (hγ_pos k) 0
+      simpa [x₀, zero_sub, norm_neg] using
+        hB.norm_resolvent_sub_resolvent_le_ratio hγLim_pos (hγ_pos k) 0
     have h3 : |γ k / γLim - 1| ≤ γMax / γMin + 1 := (abs_sub _ _).trans <| by
       rw [abs_of_pos (div_pos (hγ_pos k) hγLim_pos), abs_one]
       have hd1 : γ k / γLim ≤ γMax / γLim := div_le_div_of_nonneg_right (hγ_Icc k).2 hγLim_pos.le

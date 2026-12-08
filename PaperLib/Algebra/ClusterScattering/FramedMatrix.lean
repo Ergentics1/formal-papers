@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.ClusterScattering.TropicalSeed
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Compatibility
 
 /-!
 # Principal Framed Matrices, Green Sequences, and Tropical Alignment
@@ -12,9 +13,10 @@ $Y$-seeds, and sharpness counterexamples on top of
 
 1. **Extended matrices, principal extensions, and framed $c$-matrices**: `TauCeti.framedCMatrix`
    extracts the transposed bottom block of `M : Matrix (I ⊕ I) I ℤ`; `TauCeti.extendedMatrixAtWord`
-   evaluates arbitrary extended matrices left-to-right along `w`; `TauCeti.principalExtendedMatrix`,
-   `TauCeti.ExchangeMatrix.principalExtension`, and `TauCeti.principalExtendedAtWord` specialize to
-   principal-coefficients matrix mutation along `Function.Embedding.inl : I ↪ I ⊕ I`.
+   evaluates arbitrary extended matrices left-to-right along `w`; `TauCeti.principalExtendedMatrix`
+   (matching `TauCeti.ExchangeMatrix.principalExtension`) and `TauCeti.principalExtendedAtWord`
+   specialize to principal-coefficients matrix mutation along
+   `Function.Embedding.inl : I ↪ I ⊕ I`.
 2. **Green/red directions, step sequences, and Fomin–Zelevinsky alignment**:
    `TauCeti.IsGreenDirection`, `TauCeti.IsRedDirection`, `TauCeti.IsSignCoherentExtended`,
    `TauCeti.IsSignCoherentExtendedStepSeq`, `TauCeti.IsGreenExtendedStepSeq`,
@@ -35,8 +37,8 @@ $Y$-seeds, and sharpness counterexamples on top of
   `TauCeti.framedCMatrix_matrixMutation_apply_of_ne`
 - `TauCeti.IsGreenDirection`, `TauCeti.IsRedDirection`, `TauCeti.IsSignCoherentExtended`
 - `TauCeti.extendedMatrixAtWord`, `TauCeti.submatrix_inl_extendedMatrixAtWord`,
-  `TauCeti.principalExtendedMatrix`, `TauCeti.ExchangeMatrix.principalExtension`,
-  `TauCeti.principalExtendedAtWord`, `TauCeti.principalExtendedAtWord_eq_extendedMatrixAtWord`,
+  `TauCeti.principalExtendedMatrix`, `TauCeti.principalExtendedAtWord`,
+  `TauCeti.principalExtendedAtWord_eq_extendedMatrixAtWord`,
   `TauCeti.submatrix_inl_principalExtendedAtWord`
 - `TauCeti.IsSignCoherentExtendedStepSeq`, `TauCeti.IsGreenExtendedStepSeq`,
   `TauCeti.IsSignCoherentStepSeq`, `TauCeti.IsGreenStepSeq`,
@@ -72,8 +74,7 @@ $Y$-seeds, and sharpness counterexamples on top of
 
 - `def:cs-principal-framed-matrix`: `TauCeti.extendedMatrixAtWord`,
   `TauCeti.submatrix_inl_extendedMatrixAtWord`, `TauCeti.principalExtendedMatrix`,
-  `TauCeti.ExchangeMatrix.principalExtension`, `TauCeti.principalExtendedAtWord`,
-  `TauCeti.principalExtendedAtWord_eq_extendedMatrixAtWord`,
+  `TauCeti.principalExtendedAtWord`, `TauCeti.principalExtendedAtWord_eq_extendedMatrixAtWord`,
   `TauCeti.submatrix_inl_principalExtendedAtWord`, `TauCeti.framedCMatrix`,
   `TauCeti.IsGreenDirection`, `TauCeti.IsRedDirection`, `TauCeti.IsSignCoherentExtended`,
   `TauCeti.IsSignCoherentExtendedStepSeq`, `TauCeti.IsGreenExtendedStepSeq`,
@@ -196,11 +197,12 @@ variable {I : Type*} [DecidableEq I]
 
 /-- The `(I ⊕ I) × I` principal extended matrix stacking `B₀` above `1`. -/
 def principalExtendedMatrix (B₀ : Matrix I I ℤ) : Matrix (I ⊕ I) I ℤ :=
-  Matrix.of fun r j ↦ match r with | Sum.inl i => B₀ i j | Sum.inr i => (1 : Matrix I I ℤ) i j
+  Matrix.fromRows B₀ 1
 
 theorem principalExtendedMatrix_def (B₀ : Matrix I I ℤ) :
     principalExtendedMatrix B₀ = Matrix.of fun r j ↦
-      match r with | Sum.inl i => B₀ i j | Sum.inr i => (1 : Matrix I I ℤ) i j := rfl
+      match r with | Sum.inl i => B₀ i j | Sum.inr i => (1 : Matrix I I ℤ) i j := by
+  ext (i | i) j <;> rfl
 
 @[simp, grind =] theorem principalExtendedMatrix_inl (B₀ : Matrix I I ℤ) (i j : I) :
     principalExtendedMatrix B₀ (Sum.inl i) j = B₀ i j := rfl
@@ -222,27 +224,10 @@ theorem principalExtendedMatrix_def (B₀ : Matrix I I ℤ) :
     IsSignCoherentExtended (principalExtendedMatrix B₀) :=
   fun k ↦ Or.inl (isGreenDirection_principalExtendedMatrix B₀ k)
 
-/-- Principal framing extension of a square `TauCeti.ExchangeMatrix` along
-`Function.Embedding.inl : I ↪ I ⊕ I`. -/
-def ExchangeMatrix.principalExtension (B : ExchangeMatrix (Function.Embedding.refl I)) :
-    ExchangeMatrix (Function.Embedding.inl : I ↪ I ⊕ I) :=
-  ⟨principalExtendedMatrix B.matrix, B.symmetrizer, B.isSkewSymmetrizer⟩
-
 theorem ExchangeMatrix.principalExtension_def (B : ExchangeMatrix (Function.Embedding.refl I)) :
     B.principalExtension =
-      ⟨principalExtendedMatrix B.matrix, B.symmetrizer, B.isSkewSymmetrizer⟩ := rfl
-
-@[simp, grind =]
-theorem ExchangeMatrix.principalExtension_matrix (B : ExchangeMatrix (Function.Embedding.refl I)) :
-    B.principalExtension.matrix = principalExtendedMatrix B.matrix := rfl
-
-@[simp, grind =] theorem ExchangeMatrix.principalExtension_symmetrizer
-    (B : ExchangeMatrix (Function.Embedding.refl I)) :
-    B.principalExtension.symmetrizer = B.symmetrizer := rfl
-
-@[simp, grind =] theorem ExchangeMatrix.principal_principalExtension
-    (B : ExchangeMatrix (Function.Embedding.refl I)) : B.principalExtension.principal = B := by
-  ext : 1 <;> simp
+      ⟨principalExtendedMatrix B.matrix, B.symmetrizer, B.isSkewSymmetrizer⟩ := by
+  ext : 1 <;> simp [principalExtendedMatrix]
 
 /-- Left-to-right word evaluation of an initial extended matrix `M₀ : Matrix (I ⊕ I) I ℤ` along `w`
 via `TauCeti.matrixMutation` on `Function.Embedding.inl : I ↪ I ⊕ I`. -/

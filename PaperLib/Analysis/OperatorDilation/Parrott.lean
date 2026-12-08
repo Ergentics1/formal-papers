@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.InnerProductSpace.BlockOperator
+public import PaperLib.Analysis.InnerProductSpace.GramProjection
 public import PaperLib.Analysis.OperatorDilation.MonotoneLimit
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.Matrix.Block
@@ -44,11 +45,11 @@ interpolation theory over an arbitrary `RCLike 𝕜`:
      `Matrix.exists_fromBlocks_22_toEuclideanLin_opNorm_le_one`: finite-dimensional matrix
      specializations for `Matrix.fromBlocks` with respect to the `ℓ²` operator norm.
 2. **Orthogonal projection onto `M ⊔ 𝕜 ∙ v` and operator-norm continuity**:
-   - `Submodule.instHasOrthogonalProjectionSupSpanSingleton`,
-     `Submodule.isClosed_sup_span_singleton`, `Submodule.completeSpace_sup_span_singleton`,
+   - `Submodule.isClosed_sup_span_singleton`, `Submodule.completeSpace_sup_span_singleton`,
      `Submodule.starProjection_sup_span_singleton_eq_add`: for any subspace `M` admitting an
      orthogonal projection and any vector `v`, `M ⊔ 𝕜 ∙ v` is closed (hence complete in a complete
-     Hilbert space), admits an orthogonal projection, and satisfies
+     Hilbert space), admits an orthogonal projection (via
+     `PaperLib.Analysis.InnerProductSpace.GramProjection`), and satisfies
      `(M ⊔ 𝕜 ∙ v).starProjection = M.starProjection + (𝕜 ∙ Mᗮ.starProjection v).starProjection`.
    - `Submodule.tendsto_starProjection_sup_span_singleton`: if `γ` tends to `y ∉ M` along a
      filter `l`, then `(M ⊔ 𝕜 ∙ γ t).starProjection` converges to `(M ⊔ 𝕜 ∙ y).starProjection`
@@ -73,8 +74,7 @@ interpolation theory over an arbitrary `RCLike 𝕜`:
 * `Matrix.exists_fromBlocks_toEuclideanLin_opNorm_le_one`,
   `Matrix.exists_fromBlocks_22_toEuclideanLin_opNorm_le_one`: finite-dimensional matrix versions
   of Parrott's lemma.
-* `Submodule.instHasOrthogonalProjectionSupSpanSingleton`,
-  `Submodule.isClosed_sup_span_singleton`, `Submodule.completeSpace_sup_span_singleton`,
+* `Submodule.isClosed_sup_span_singleton`, `Submodule.completeSpace_sup_span_singleton`,
   `Submodule.starProjection_sup_span_singleton_eq_add`,
   `Submodule.tendsto_starProjection_sup_span_singleton`: orthogonal projection onto `M ⊔ 𝕜 ∙ v`
   and its operator-norm continuity away from `M`.
@@ -678,14 +678,6 @@ private lemma add_starProjection_mem_and_sub_mem_orthogonal (M : Submodule 𝕜 
       rw [show x - (M.starProjection x + (𝕜 ∙ u).starProjection x) =
           (x - (𝕜 ∙ u).starProjection x) - M.starProjection x by abel,
         inner_sub_left, h1, h2, sub_zero]
-
-/-- Extending a subspace `M` that admits an orthogonal projection by a single vector `v` yields a
-subspace `M ⊔ 𝕜 ∙ v` that also admits an orthogonal projection. -/
-scoped instance instHasOrthogonalProjectionSupSpanSingleton (M : Submodule 𝕜 H)
-    [M.HasOrthogonalProjection] (v : H) : (M ⊔ 𝕜 ∙ v).HasOrthogonalProjection where
-  exists_orthogonal x :=
-    ⟨M.starProjection x + (𝕜 ∙ Mᗮ.starProjection v).starProjection x,
-      add_starProjection_mem_and_sub_mem_orthogonal M v x⟩
 
 /-- If `M` admits an orthogonal projection, then `M ⊔ 𝕜 ∙ v` is closed in `H`. -/
 theorem isClosed_sup_span_singleton (M : Submodule 𝕜 H) [M.HasOrthogonalProjection] (v : H) :

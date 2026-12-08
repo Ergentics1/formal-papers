@@ -525,7 +525,8 @@ theorem Iso.isTypeKS_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) 
 theorem IsIndepSet.isDominatingSet_of_compl_of_no_isolated {G : SimpleGraph V} {K S : Set V}
     (hno : ∀ v : V, ¬ G.IsIsolated v) (hdisj : Disjoint K S) (huniv : K ∪ S = Set.univ)
     (hS : G.IsIndepSet S) : G.IsDominatingSet K := by
-  let _ := hdisj; rw [isDominatingSet_iff]; intro u huK
+  let _ := hdisj; rw [isDominatingSet_iff]; intro u
+  refine or_iff_not_imp_left.mpr fun huK ↦ ?_
   have huS : u ∈ S := (mem_or_of_union_eq_univ huniv u).resolve_left huK
   obtain ⟨v, hadj⟩ := exists_adj_iff_not_isIsolated.mpr (hno u)
   exact ⟨v, (mem_or_of_union_eq_univ huniv v).resolve_right fun hvS ↦ hS huS hvS hadj.ne hadj, hadj⟩
@@ -535,7 +536,8 @@ theorem IsIndepSet.isDominatingSet_of_compl_of_no_isolated {G : SimpleGraph V} {
 theorem Connected.isDominatingSet_of_disjoint_union_isIndepSet {G : SimpleGraph V} {K S : Set V}
     (hconn : G.Connected) (hdisj : Disjoint K S) (huniv : K ∪ S = Set.univ) (hK : K.Nonempty)
     (hS : G.IsIndepSet S) : G.IsDominatingSet K := by
-  let _ := hdisj; rw [isDominatingSet_iff]; intro u huK
+  let _ := hdisj; rw [isDominatingSet_iff]; intro u
+  refine or_iff_not_imp_left.mpr fun huK ↦ ?_
   have huS : u ∈ S := (mem_or_of_union_eq_univ huniv u).resolve_left huK
   obtain ⟨k₀, hk₀⟩ := hK; obtain ⟨p⟩ := hconn.preconnected u k₀
   cases p with
@@ -656,7 +658,7 @@ theorem not_exists_dominating_isConnBicliqueSet_of_le_cycleGraph_six {G : Simple
   obtain ⟨c, hc⟩ := hsub
   obtain ⟨w, hw⟩ := cycleGraph_six_closedNeighborSet_not_dominating c
   obtain ⟨x, hx, hadj⟩ :=
-    (isDominatingSet_iff _ _).mp ((hdom.of_le hle).mono hc) w (fun h ↦ (hw w h).1 rfl)
+    (isDominatingSet_iff.mp ((hdom.of_le hle).mono hc) w).resolve_left fun h ↦ (hw w h).1 rfl
   exact (hw x hx).2 hadj
 
 /-- `pathGraph 6` has no dominating connected biclique set. -/
@@ -845,7 +847,7 @@ theorem IsBipartite.exists_dominating_isConnBicliqueSet_of_connected [Finite V] 
   · have : Subsingleton V := not_nontrivial_iff_subsingleton.mp hnt
     obtain ⟨v₀⟩ := hconn.nonempty
     refine ⟨{v₀}, isConnBicliqueSet_singleton G v₀, ?_⟩
-    rw [isDominatingSet_iff]; intro u hu; exact absurd (Subsingleton.elim u v₀) hu
+    rw [isDominatingSet_iff]; intro u; exact Or.inl (Subsingleton.elim u v₀)
 
 /-- Converse direction of Liu–Zhou (without finiteness or bipartiteness assumptions): if every
 connected induced subgraph of `G` admits a dominating connected biclique set, then `G` is
@@ -909,7 +911,7 @@ theorem IsBipartite.not_hasInducedPath_six_and_not_hasInducedCycle_six_iff' [Fin
           ⟨x.1, x.2, y.1, y.2, Subtype.coe_ne_coe.mpr hxy⟩)⟩
       obtain ⟨v₀⟩ := hconn.nonempty
       refine ⟨{v₀}, isConnBicliqueSet_singleton _ v₀, ?_⟩
-      rw [isDominatingSet_iff]; intro u hu; exact absurd (hsub.elim u v₀) hu
+      rw [isDominatingSet_iff]; intro u; exact Or.inl (hsub.elim u v₀)
 
 /-- Three-way `List.TFAE` formulation of the **Liu–Zhou Dominating Biclique Theorem** on finite
 bipartite simple graphs. -/
@@ -962,7 +964,7 @@ private lemma ks_partition_aux :
       have hreach (y : P₀) : (G.induce P₀).Reachable r₀ y := by
         rcases y.2 with hyK | hyS
         · exact hreachK ⟨y.1, hyK⟩
-        · obtain ⟨k, hkK, hadj⟩ := (isDominatingSet_iff G K).mp hK_dom y.1 hyS.1
+        · obtain ⟨k, hkK, hadj⟩ := (isDominatingSet_iff.mp hK_dom y.1).resolve_left hyS.1
           exact (hreachK ⟨k, hkK⟩).trans
             (Adj.reachable (show (G.induce P₀).Adj ⟨k, Or.inl hkK⟩ y from hadj.symm))
       exact ⟨fun x y ↦ (hreach x).symm.trans (hreach y)⟩

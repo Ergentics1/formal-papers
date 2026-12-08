@@ -794,7 +794,7 @@ theorem countablyRectifiable_essentialBoundary_inter
     (hn : 2 ≤ finrank ℝ E) {Ω : Opens E} {s : Set E}
     (hs : HasLocallyFinitePerimeterOn volume Ω s) :
     CountablyRectifiable (finrank ℝ E - 1) (essentialBoundary volume s ∩ Ω) :=
-  (countablyRectifiable_reducedBoundary (μ := volume) Ω s).congr
+  (countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)).congr
     (hs.essentialBoundary_inter_ae_eq_reducedBoundary hn).symm
 
 /-- **Perimeter via the essential boundary.** When `2 ≤ Module.finrank ℝ E` and `s` has locally
@@ -1142,9 +1142,9 @@ theorem ae_approxTangentPlane_reducedBoundary (h1 : 1 ≤ finrank ℝ E) (Ω : O
           P = (ℝ ∙ outerNormal volume Ω s x)ᗮ) ∧
         MeasureTheory.approxTangentPlane (finrank ℝ E - 1) (reducedBoundary volume Ω s) x =
           (ℝ ∙ outerNormal volume Ω s x)ᗮ := by
-  filter_upwards
-    [(countablyRectifiable_reducedBoundary (μ := volume) Ω s).ae_unique_isApproximateTangentPlaneAt]
-    with x huniq hx
+  have hrect : CountablyRectifiable (finrank ℝ E - 1) (reducedBoundary volume Ω s) :=
+    countablyRectifiable_reducedBoundary
+  filter_upwards [hrect.ae_unique_isApproximateTangentPlaneAt] with x huniq hx
   have htan := isApproximateTangentPlaneAt_reducedBoundary h1 hx
   have hP : ∀ P, MeasureTheory.IsApproximateTangentPlaneAt (finrank ℝ E - 1)
       (reducedBoundary volume Ω s) x P → P = (ℝ ∙ outerNormal volume Ω s x)ᗮ :=

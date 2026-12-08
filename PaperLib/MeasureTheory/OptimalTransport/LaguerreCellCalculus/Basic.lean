@@ -141,6 +141,27 @@ theorem prod_sub_prod_fin {R : Type*} [CommRing R] {n : ℕ} (a b : Fin n → R)
 
 end ProductTelescope
 
+end MeasureTheory
+
+namespace PaperLib.OptimalTransport
+
+/-- On a finite-dimensional real inner product space, `x ↦ exp (-α * ‖x‖ ^ 2)` is integrable
+against Lebesgue measure for every `α > 0`. -/
+theorem integrable_exp_neg_mul_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {α : ℝ} (hα : 0 < α) :
+    Integrable (fun x : E ↦ Real.exp (-α * ‖x‖ ^ 2)) volume := by
+  have hc := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
+    (V := E) (b := (α : ℂ)) (show 0 < (α : ℂ).re from hα) 0 0
+  have hnorm : ∀ x : E, ‖Complex.exp (-(α : ℂ) * (‖x‖ : ℂ) ^ 2 + 0 * (⟪(0 : E), x⟫ : ℂ))‖ =
+      Real.exp (-α * ‖x‖ ^ 2) := fun x ↦ by
+    rw [zero_mul, add_zero, Complex.norm_exp]
+    simp [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, sq]
+  simpa only [hnorm] using hc.norm
+
+end PaperLib.OptimalTransport
+
+namespace MeasureTheory
+
 /-! ### Sub-Gaussian Positive Probability Densities -/
 
 section SubgaussianDensity
@@ -170,18 +191,6 @@ lemma isSubgaussianPositiveDensity_iff {f : E → ℝ} :
         ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ x, f x ≤ C * Real.exp (-α * ‖x‖ ^ 2) :=
   Iff.rfl
 
-/-- On a finite-dimensional real inner product space, `x ↦ exp (-α * ‖x‖ ^ 2)` is integrable
-against Lebesgue measure for every `α > 0`. -/
-theorem integrable_exp_neg_mul_norm_sq {α : ℝ} (hα : 0 < α) :
-    Integrable (fun x : E ↦ Real.exp (-α * ‖x‖ ^ 2)) volume := by
-  have hc := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
-    (V := E) (b := (α : ℂ)) (show 0 < (α : ℂ).re from hα) 0 0
-  have hnorm : ∀ x : E, ‖Complex.exp (-(α : ℂ) * (‖x‖ : ℂ) ^ 2 + 0 * (⟪(0 : E), x⟫ : ℂ))‖ =
-      Real.exp (-α * ‖x‖ ^ 2) := fun x ↦ by
-    rw [zero_mul, add_zero, Complex.norm_exp]
-    simp [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, sq]
-  simpa only [hnorm] using hc.norm
-
 /-- For any `k : ℕ` and `α > 0`, `x ↦ ‖x‖ ^ k * exp (-α * ‖x‖ ^ 2)` is integrable against
 Lebesgue measure on a finite-dimensional real inner product space. -/
 theorem integrable_norm_pow_mul_exp_neg_mul_norm_sq (k : ℕ) {α : ℝ} (hα : 0 < α) :
@@ -189,7 +198,7 @@ theorem integrable_norm_pow_mul_exp_neg_mul_norm_sq (k : ℕ) {α : ℝ} (hα : 
   have hhalf : 0 < α / 2 := half_pos hα
   have hdom : Integrable (fun x : E ↦ (1 + (k.factorial : ℝ) / (α / 2) ^ k) *
       Real.exp (-(α / 2) * ‖x‖ ^ 2)) volume :=
-    (integrable_exp_neg_mul_norm_sq hhalf).const_mul _
+    (PaperLib.OptimalTransport.integrable_exp_neg_mul_norm_sq hhalf).const_mul _
   have hcont : Continuous (fun x : E ↦ ‖x‖ ^ k * Real.exp (-α * ‖x‖ ^ 2)) :=
     (continuous_norm.pow k).mul
       (Real.continuous_exp.comp (continuous_const.mul (continuous_norm.pow 2)))
@@ -324,7 +333,8 @@ theorem of_strongConvexOn {V : E → ℝ} {κ : ℝ} (hκ : 0 < κ)
     linarith [hlin x]
   have hint_exp : Integrable (fun x : E ↦ Real.exp (-V x)) volume := by
     refine Integrable.mono'
-      ((integrable_exp_neg_mul_norm_sq (by positivity : 0 < κ / 4)).const_mul C₀)
+      ((PaperLib.OptimalTransport.integrable_exp_neg_mul_norm_sq
+        (by positivity : 0 < κ / 4)).const_mul C₀)
       (Real.continuous_exp.comp hV_cont.neg).aestronglyMeasurable
       (Eventually.of_forall fun x ↦ ?_)
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]

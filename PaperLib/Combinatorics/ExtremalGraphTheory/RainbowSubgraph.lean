@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.GraphMinor.ObstructionSet
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 public import Mathlib.Combinatorics.SimpleGraph.Matching
@@ -60,8 +61,7 @@ rainbow-triangle edge-product conjecture.
   `SimpleGraph.rainbowCliqueFree_map_iff`, `SimpleGraph.rainbowCliqueFree_of_natCard_lt_choose`,
   `SimpleGraph.rainbowCliqueFree_of_card_lt_choose`, `SimpleGraph.rainbowCliqueFree_of_cliqueFree`,
   `SimpleGraph.rainbowCliqueFree_const_of_cliqueFree`, `SimpleGraph.rainbowCliqueFree_turanGraph`
-- `SimpleGraph.ncard_edgeSet_eq_card_edgeFinset`, `SimpleGraph.Iso.ncard_edgeSet_eq`,
-  `SimpleGraph.ncard_edgeSet_map`
+- `SimpleGraph.ncard_edgeSet_eq_card_edgeFinset`, `SimpleGraph.ncard_edgeSet_map`
 - `SimpleGraph.RainbowTriangleFree`, `SimpleGraph.rainbowTriangleFree_def`,
   `SimpleGraph.rainbowTriangleFree_iff`, `SimpleGraph.hasRainbowCopy_top_three_iff`,
   `SimpleGraph.rainbowCliqueFree_three_iff`, `SimpleGraph.RainbowTriangleFree.swap₁₂`,
@@ -373,15 +373,6 @@ end RainbowCopy
 /-! ### 2. Three-Graph Rainbow Triangles -/
 
 section RainbowTriangle
-
-/-- Graph isomorphisms preserve `edgeSet.ncard` on arbitrary vertex types. -/
-theorem Iso.ncard_edgeSet_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.edgeSet.ncard = H.edgeSet.ncard := by
-  refine Set.ncard_congr (fun x _ ↦ Sym2.map e x) (fun x hx ↦ ?_)
-    (fun _ _ _ _ hxy ↦ Sym2.map.injective e.injective hxy) (fun y hy ↦ ⟨Sym2.map e.symm y, ?_, ?_⟩)
-  · induction x using Sym2.ind with | _ u v => exact e.map_rel_iff.mpr hx
-  · induction y using Sym2.ind with | _ u v => exact e.symm.map_rel_iff.mpr hy
-  · simp [Sym2.map_map]
 
 /-- Mapping a graph along an injective vertex embedding preserves `edgeSet.ncard`. -/
 @[simp, grind =]

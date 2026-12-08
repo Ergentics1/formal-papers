@@ -769,8 +769,10 @@ theorem effectiveDimension_eq_operatorTrace {Γ : H →L[ℝ] H} (hΓ : 0 ≤ Γ
   set A := (invSqrt S).comp (CFC.sqrt Γ)
   have hA : A.IsHilbertSchmidt :=
     isHilbertSchmidt_invSqrt_comp_cfcSqrt_of_mem_traceClass hΓ hΓ_tc hlam
-  have hnorm_inner : A.hilbertSchmidtNorm ^ 2 = A.hilbertSchmidtInner A := by
-    rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, RCLike.ofReal_real_eq_id, id_eq]
+  have hnorm_inner : A.hilbertSchmidtNorm ^ 2 =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner A A := by
+    rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+      RCLike.ofReal_real_eq_id, id_eq]
   have hAA : A ∘L A.adjoint = (invSqrt S ∘L Γ) ∘L invSqrt S := by
     rw [adjoint_comp, adjoint_cfcSqrt, adjoint_invSqrt, comp_assoc,
       ← comp_assoc (CFC.sqrt Γ), cfcSqrt_comp_cfcSqrt hΓ, comp_assoc]
@@ -783,7 +785,8 @@ theorem effectiveDimension_eq_operatorTrace {Γ : H →L[ℝ] H} (hΓ : 0 ≤ Γ
     rw [comp_id] at hle
     exact hle.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hΓ_fin) eNorm_lt_top)
   calc Γ.effectiveDimension lam
-      = A.hilbertSchmidtInner A := by rw [effectiveDimension_def, hnorm_inner]
+      = PaperLib.ContinuousLinearMap.hilbertSchmidtInner A A := by
+          rw [effectiveDimension_def, hnorm_inner]
     _ = (A.adjoint ∘L A).operatorTrace := (operatorTrace_adjoint_comp A A).symm
     _ = (A ∘L A.adjoint).operatorTrace := hA.adjoint.operatorTrace_comp_comm hA
     _ = ((invSqrt S ∘L Γ) ∘L invSqrt S).operatorTrace := by rw [hAA]
@@ -810,8 +813,9 @@ theorem effectiveDimension_le_operatorTrace_div {Γ : H →L[ℝ] H} (hΓ : 0 �
           rw [mul_pow, inv_pow, Real.sq_sqrt hlam.le]
   have htr : (CFC.sqrt Γ).hilbertSchmidtNorm ^ 2 = Γ.operatorTrace := by
     have hinner : (CFC.sqrt Γ).hilbertSchmidtNorm ^ 2 =
-        (CFC.sqrt Γ).hilbertSchmidtInner (CFC.sqrt Γ) := by
-      rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, RCLike.ofReal_real_eq_id, id_eq]
+        PaperLib.ContinuousLinearMap.hilbertSchmidtInner (CFC.sqrt Γ) (CFC.sqrt Γ) := by
+      rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+        RCLike.ofReal_real_eq_id, id_eq]
     rw [hinner, ← operatorTrace_adjoint_comp (CFC.sqrt Γ) (CFC.sqrt Γ), adjoint_cfcSqrt,
       cfcSqrt_comp_cfcSqrt hΓ]
   rwa [htr, inv_mul_eq_div] at hsq

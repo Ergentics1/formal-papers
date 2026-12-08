@@ -1,28 +1,32 @@
 module
 
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 
+import Mathlib.LinearAlgebra.QuadraticForm.Real
 import TauCeti.AlgebraicTopology.Cohomology.Cap.Associativity
 import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 import TauCeti.AlgebraicTopology.Cohomology.Cap.Unit
+import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.AlgebraicTopology.Cohomology.Sphere.Basic
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
 
 /-!
-# Singular Cap-Product Poincaré Duality, Betti Symmetry, and Intersection Parity
+# Singular Cap-Product Poincaré Duality, Betti Symmetry, and Intersection Signature Parity
 
 This module formulates Poincaré duality directly in terms of the singular Alexander–Whitney cap
 product on a topological space $M$ over a commutative ring $R$ and develops its unconditional
 homological, Betti-number, cohomological intersection-pairing, Euler-characteristic, and
-$4r$-dimensional signature-parity consequences, together with closed sphere witnesses across all
-positive dimensions and non-compact or wrong-dimension counterexamples.
+$4r$-dimensional Sylvester signature-parity consequences over linearly ordered fields (in
+particular $\mathbb{R}$), together with closed sphere and point witnesses across all dimensions
+and non-compact or wrong-dimension counterexamples.
 
 ## Main declarations
 
@@ -36,9 +40,12 @@ positive dimensions and non-compact or wrong-dimension counterexamples.
   capping with $\mu$ is bijective whenever $p + q = n$ and both $H_k(M; R)$ and $H^k(M; R)$ vanish
   for $k > n$, with `TopologicalSpace.fundamentalClass`, `TopologicalSpace.poincareCapEquiv`, and
   `TopologicalSpace.poincareCapSubEquiv`.
-- `TopCat.singularIntersectionPairing`: the cohomological intersection pairing
-  $\mathcal{I}_\mu(\alpha, \beta) = \langle \alpha \smile \beta, \mu \rangle$, together with Betti
-  symmetry (`TopologicalSpace.IsPoincareDualitySpace.bettiNumber_eq_of_add_eq`,
+- `TopCat.singularIntersectionPairing`, `TopCat.singularIntersectionQuadraticForm`, and
+  `TopCat.singularIntersectionSignature`: the cohomological intersection pairing
+  $\mathcal{I}_\mu(\alpha, \beta) = \langle \alpha \smile \beta, \mu \rangle$, its middle-degree
+  quadratic form $Q_\mu(\alpha) = \langle \alpha \smile \alpha, \mu \rangle$ on $H^{2r}(X; R)$,
+  and its Sylvester signature $\sigma(X, \mu) = b_{2r}^+ - b_{2r}^-$ over linearly ordered fields,
+  together with Betti symmetry (`TopologicalSpace.IsPoincareDualitySpace.bettiNumber_eq_of_add_eq`,
   `TopologicalSpace.IsPoincareDualitySpace.bettiNumber_eq_sub`), high-degree vanishing
   (`TopologicalSpace.IsPoincareDualitySpace.bettiNumber_eq_zero_of_gt`), and perfect-pairing
   unimodularity over fields (`TopCat.isPerfPair_singularIntersectionPairing`,
@@ -54,16 +61,24 @@ positive dimensions and non-compact or wrong-dimension counterexamples.
   decomposition and modulo-two congruence
   (`TopologicalSpace.IsPoincareDualitySpace.truncatedEulerChar_two_mul`,
   `TopologicalSpace.IsPoincareDualitySpace.truncatedEulerChar_two_mul_emod_two`), and
-  $4r$-dimensional signature parity
-  (`TopologicalSpace.IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar`,
-  `TopologicalSpace.IsPoincareDualitySpace.signature_emod_two_eq_eulerChar`).
+  $4r$-dimensional Sylvester signature theory
+  (`TopologicalSpace.IsPoincareDualitySpace.intersectionQuadraticForm`,
+  `TopologicalSpace.IsPoincareDualitySpace.signature`,
+  `TopologicalSpace.IsPoincareDualitySpace.radical_intersectionQuadraticForm_eq_bot`,
+  `TopologicalSpace.IsPoincareDualitySpace.sigPos_add_sigNeg_eq_bettiNumber`,
+  `TopologicalSpace.IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar`,
+  `TopologicalSpace.IsPoincareDualitySpace.signature_emod_two_eq_eulerChar`,
+  `TopologicalSpace.IsPoincareDualitySpace.exists_real_sylvester_diagonalization`).
 - `TopologicalSpace.isPoincareDualitySpace_punit`,
   `TopologicalSpace.isPoincareDualitySpace_sphere_succ`,
+  `TopologicalSpace.singularIntersectionSignature_punit_generator`,
+  `TopologicalSpace.IsPoincareDualitySpace.natAbs_signature_punit`,
+  `TopologicalSpace.IsPoincareDualitySpace.signature_sphere_four_mul_succ`,
   `TopologicalSpace.not_compactSpace_real`,
   `TopologicalSpace.not_isPoincareDualitySpace_one_real`,
   `TopologicalSpace.not_isPoincareDualitySpace_two_sphere_one`: positive witnesses over arbitrary
-  commutative rings on `PUnit` and `TopCat.sphere (m + 1)` and negative witnesses on $\mathbb{R}$
-  and on the compact nontrivial circle `TopCat.sphere 1`.
+  commutative rings and linearly ordered fields on `PUnit` and `TopCat.sphere (m + 1)` and negative
+  witnesses on $\mathbb{R}$ and on the compact nontrivial circle `TopCat.sphere 1`.
 -/
 
 @[expose] public section
@@ -244,6 +259,73 @@ theorem singularIntersectionPairing_eq_singularKronecker_singularCapWith
       X.singularKronecker R q β (X.singularCapWith R p q n h μ α) :=
   (X.singularKronecker_singularCapWith R p q n h μ α β).symm
 
+/-- **Middle-degree cohomological intersection quadratic form**
+$Q_\mu(\alpha) = \langle \alpha \smile \alpha, \mu \rangle$ on $H^{2r}(X; R)$ associated to a
+singular homology class $\mu \in H_{4r}(X; R)$. -/
+def singularIntersectionQuadraticForm (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X) :
+    QuadraticForm R
+      (X.singularCohomology (ModuleCat.of R R) R (ModuleCat.of R R) (2 * r)) :=
+  LinearMap.BilinMap.toQuadraticMap
+    (X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) (by omega) μ)
+
+/-- Definitional expansion of `TopCat.singularIntersectionQuadraticForm`. -/
+theorem singularIntersectionQuadraticForm_def (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X) :
+    X.singularIntersectionQuadraticForm R r μ =
+      LinearMap.BilinMap.toQuadraticMap
+        (X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) (by omega) μ) :=
+  rfl
+
+/-- Evaluation formula for `TopCat.singularIntersectionQuadraticForm` on a cohomology class. -/
+@[simp, grind =]
+theorem singularIntersectionQuadraticForm_apply (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X)
+    (α : X.singularCohomology (ModuleCat.of R R) R (ModuleCat.of R R) (2 * r)) :
+    X.singularIntersectionQuadraticForm R r μ α =
+      X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) (by omega) μ α α :=
+  rfl
+
+/-- Negating the homology class negates `TopCat.singularIntersectionQuadraticForm`. -/
+@[simp, grind =]
+theorem singularIntersectionQuadraticForm_neg (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X) :
+    X.singularIntersectionQuadraticForm R r (-μ) =
+      -X.singularIntersectionQuadraticForm R r μ := by
+  ext α
+  simp [singularIntersectionPairing_apply]
+
+private lemma singularIntersectionPairing_even_symm (r : ℕ) (h : 2 * r + 2 * r = 4 * r)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X)
+    (α β : X.singularCohomology (ModuleCat.of R R) R (ModuleCat.of R R) (2 * r)) :
+    X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) h μ α β =
+      X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) h μ β α := by
+  have hbraid :
+      (β_ (𝟙_ (ModuleCat.{w} R)) (𝟙_ (ModuleCat.{w} R))).hom ≫
+          (λ_ (𝟙_ (ModuleCat.{w} R))).hom = (λ_ (𝟙_ (ModuleCat.{w} R))).hom := by
+    rw [braiding_tensorUnit_left, Category.assoc, ← unitors_inv_equal, Iso.inv_hom_id,
+      Category.comp_id]
+  have hcup : X.singularCup R (λ_ (ModuleCat.of R R)).inv (λ_ (ModuleCat.of R R)).hom
+        (2 * r) (2 * r) (4 * r) h α β =
+      ((-1 : ℤ) ^ ((2 * r) * (2 * r))) •
+        X.singularCup R (λ_ (ModuleCat.of R R)).inv (λ_ (ModuleCat.of R R)).hom
+          (2 * r) (2 * r) (4 * r) h β α :=
+    X.singularCup_gradedComm_tensorUnit R hbraid h β α
+  have heven : ((-1 : ℤ) ^ ((2 * r) * (2 * r))) = 1 :=
+    ((even_two_mul r).mul_left (2 * r)).neg_one_pow
+  rw [heven, one_zsmul] at hcup
+  simp only [singularIntersectionPairing_apply, hcup]
+
+/-- When $2$ is invertible in $R$, the symmetric bilinear form associated to
+`TopCat.singularIntersectionQuadraticForm` recovers `TopCat.singularIntersectionPairing` in degree
+$2r + 2r = 4r$. -/
+theorem associated_singularIntersectionQuadraticForm [Invertible (2 : R)] (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} R) (4 * r)).obj (ModuleCat.of R R)).obj X) :
+    QuadraticMap.associated (R := R) (X.singularIntersectionQuadraticForm R r μ) =
+      X.singularIntersectionPairing R (2 * r) (2 * r) (4 * r) (by omega) μ := by
+  rw [singularIntersectionQuadraticForm_def]
+  exact QuadraticMap.associated_left_inverse R (X.singularIntersectionPairing_even_symm R r _ μ)
+
 end CapWith
 
 section FieldPerfPair
@@ -280,6 +362,41 @@ theorem isPerfPair_singularIntersectionPairing (p q n : ℕ) (h : p + q = n)
   rw [h1, h2, Module.Dual.eval_apply]
 
 end FieldPerfPair
+
+section OrderedFieldSignature
+
+variable (X : TopCat.{w}) (K : Type w) [Field K] [LinearOrder K]
+
+/-- **Signature of the middle-degree cohomological intersection form** on $H^{2r}(X; K)$
+associated to a singular homology class $\mu \in H_{4r}(X; K)$ over a linearly ordered field $K$:
+$\sigma(X, \mu) := b_{2r}^+(X, \mu) - b_{2r}^-(X, \mu) \in \mathbb{Z}$, where $b_{2r}^+$ and
+$b_{2r}^-$ are the positive and negative Sylvester inertia indices (`sigPos` and `sigNeg`) of
+`TopCat.singularIntersectionQuadraticForm`. -/
+def singularIntersectionSignature (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} K) (4 * r)).obj (ModuleCat.of K K)).obj X) : ℤ :=
+  (sigPos (X.singularIntersectionQuadraticForm K r μ) : ℤ) -
+    (sigNeg (X.singularIntersectionQuadraticForm K r μ) : ℤ)
+
+/-- Definitional expansion of `TopCat.singularIntersectionSignature` as the difference of positive
+and negative Sylvester inertia indices of `TopCat.singularIntersectionQuadraticForm`. -/
+theorem singularIntersectionSignature_def (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} K) (4 * r)).obj (ModuleCat.of K K)).obj X) :
+    X.singularIntersectionSignature K r μ =
+      (sigPos (X.singularIntersectionQuadraticForm K r μ) : ℤ) -
+        (sigNeg (X.singularIntersectionQuadraticForm K r μ) : ℤ) :=
+  rfl
+
+/-- Negating the homology class $\mu \mapsto -\mu$ negates
+`TopCat.singularIntersectionSignature`. -/
+@[simp, grind =]
+theorem singularIntersectionSignature_neg (r : ℕ)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} K) (4 * r)).obj (ModuleCat.of K K)).obj X) :
+    X.singularIntersectionSignature K r (-μ) = -X.singularIntersectionSignature K r μ := by
+  simp only [singularIntersectionSignature, singularIntersectionQuadraticForm_neg,
+    sigPos_neg, sigNeg_neg]
+  ring
+
+end OrderedFieldSignature
 
 end TopCat
 
@@ -636,29 +753,163 @@ theorem IsPoincareDualitySpace.truncatedEulerChar_two_mul_emod_two (m : ℕ) (M 
   · rw [hm.neg_one_pow]
     omega
 
-/-- **Signature parity in formal dimensions $4r$**: if $M$ is a $K$-oriented Poincaré duality space
-of formal dimension $4r$ and $p_+ + p_- = b_{2r}(M; K)$, then the signature $\sigma = p_+ - p_-$
-satisfies $\sigma \equiv \chi_{4r}(M; K) \pmod 2$. -/
-theorem IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar (r : ℕ) (M : Type w)
-    [TopologicalSpace M] [h : IsPoincareDualitySpace K (4 * r) M] {pPos pNeg : ℕ}
-    (hp : pPos + pNeg = TauCeti.bettiNumber K M (2 * r)) :
-    ((pPos : ℤ) - (pNeg : ℤ)) % 2 = truncatedEulerChar K (4 * r) M % 2 := by
+end EvenAndSignatureParity
+
+/-- **Middle-degree intersection quadratic form** on $H^{2r}(M; R)$ of a $4r$-dimensional
+Poincaré duality space $M$, defined as $Q(\alpha) = \langle \alpha \smile \alpha, [M] \rangle$
+from `TopCat.singularIntersectionQuadraticForm` and `TopologicalSpace.fundamentalClass`. -/
+def IsPoincareDualitySpace.intersectionQuadraticForm (R : Type w) [CommRing R] (r : ℕ)
+    (M : Type w) [TopologicalSpace M] [IsPoincareDualitySpace R (4 * r) M] :
+    QuadraticForm R
+      ((TopCat.of M).singularCohomology (ModuleCat.of R R) R (ModuleCat.of R R) (2 * r)) :=
+  (TopCat.of M).singularIntersectionQuadraticForm R r (fundamentalClass R (4 * r) M)
+
+/-- Definitional expansion of
+`TopologicalSpace.IsPoincareDualitySpace.intersectionQuadraticForm`. -/
+theorem IsPoincareDualitySpace.intersectionQuadraticForm_def (R : Type w) [CommRing R] (r : ℕ)
+    (M : Type w) [TopologicalSpace M] [IsPoincareDualitySpace R (4 * r) M] :
+    IsPoincareDualitySpace.intersectionQuadraticForm R r M =
+      (TopCat.of M).singularIntersectionQuadraticForm R r (fundamentalClass R (4 * r) M) :=
+  rfl
+
+section Signature
+
+variable (K : Type w) [Field K] [LinearOrder K]
+
+/-- **Signature of a $4r$-dimensional Poincaré duality space** over a linearly ordered field $K$:
+$\sigma(M; K) := b_{2r}^+(M; K) - b_{2r}^-(M; K) \in \mathbb{Z}$, defined as the difference of
+Sylvester positive and negative inertia indices (`sigPos` and `sigNeg`) of the middle-degree
+cohomological intersection quadratic form `IsPoincareDualitySpace.intersectionQuadraticForm`. -/
+def IsPoincareDualitySpace.signature (r : ℕ) (M : Type w) [TopologicalSpace M]
+    [IsPoincareDualitySpace K (4 * r) M] : ℤ :=
+  (TopCat.of M).singularIntersectionSignature K r (fundamentalClass K (4 * r) M)
+
+/-- Definitional expansion of `TopologicalSpace.IsPoincareDualitySpace.signature`. -/
+theorem IsPoincareDualitySpace.signature_def (r : ℕ) (M : Type w) [TopologicalSpace M]
+    [IsPoincareDualitySpace K (4 * r) M] :
+    IsPoincareDualitySpace.signature K r M =
+      (sigPos (IsPoincareDualitySpace.intersectionQuadraticForm K r M) : ℤ) -
+        (sigNeg (IsPoincareDualitySpace.intersectionQuadraticForm K r M) : ℤ) :=
+  rfl
+
+/-- **Nondegeneracy (trivial radical) of the middle intersection quadratic form**: on a
+$4r$-dimensional $K$-oriented Poincaré duality space $M$ over a linearly ordered field $K$ with
+finite-dimensional middle homology $H_{2r}(M; K)$, the radical of
+`IsPoincareDualitySpace.intersectionQuadraticForm` is trivial. -/
+theorem IsPoincareDualitySpace.radical_intersectionQuadraticForm_eq_bot [IsStrictOrderedRing K]
+    (r : ℕ) (M : Type w) [TopologicalSpace M] [IsPoincareDualitySpace K (4 * r) M]
+    [Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) (2 * r)).obj
+      (ModuleCat.of K K)).obj (TopCat.of M))] :
+    (IsPoincareDualitySpace.intersectionQuadraticForm K r M).radical = ⊥ := by
+  have : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
+  rw [QuadraticMap.radical_eq_ker_associated, IsPoincareDualitySpace.intersectionQuadraticForm,
+    TopCat.associated_singularIntersectionQuadraticForm]
+  have hperf := IsPoincareDualitySpace.isPerfPair_singularIntersectionPairing K (4 * r) M
+    (show 2 * r + 2 * r = 4 * r by omega)
+  exact LinearMap.separatingLeft_iff_ker_eq_bot.mp hperf.separatingLeft
+
+/-- **Sylvester inertia sum equals the middle Betti number**: on a $4r$-dimensional $K$-oriented
+Poincaré duality space $M$ over a linearly ordered field $K$ with finite-dimensional
+$H_{2r}(M; K)$, the positive and negative Sylvester inertia indices of the middle intersection
+quadratic form sum to $b_{2r}(M; K)$. -/
+theorem IsPoincareDualitySpace.sigPos_add_sigNeg_eq_bettiNumber [IsStrictOrderedRing K]
+    (r : ℕ) (M : Type w) [TopologicalSpace M] [IsPoincareDualitySpace K (4 * r) M]
+    [Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) (2 * r)).obj
+      (ModuleCat.of K K)).obj (TopCat.of M))] :
+    sigPos (IsPoincareDualitySpace.intersectionQuadraticForm K r M) +
+        sigNeg (IsPoincareDualitySpace.intersectionQuadraticForm K r M) =
+      TauCeti.bettiNumber K M (2 * r) := by
+  let eCap := poincareCapEquiv K (4 * r) M (show 2 * r + 2 * r = 4 * r by omega)
+  have : FiniteDimensional K
+      ((TopCat.of M).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (2 * r)) :=
+    Module.Finite.equiv eCap.symm
+  have hsum := QuadraticForm.sigPos_add_sigNeg_add_radical
+    (Q := IsPoincareDualitySpace.intersectionQuadraticForm K r M)
+  have hrad := IsPoincareDualitySpace.radical_intersectionQuadraticForm_eq_bot K r M
+  rw [hrad, finrank_bot, add_zero] at hsum
+  rw [hsum, eCap.finrank_eq, TauCeti.bettiNumber_def]
+
+/-- **Signature parity in formal dimensions $4r$**: on a $4r$-dimensional $K$-oriented Poincaré
+duality space $M$ over a linearly ordered field $K$ (for instance $K = \mathbb{R}$) with
+finite-dimensional middle homology $H_{2r}(M; K)$, the signature
+$\sigma(M; K) = b_{2r}^+ - b_{2r}^-$ of the middle-degree cohomological intersection pairing
+satisfies $\sigma(M; K) \equiv \chi_{4r}(M; K) \pmod 2$. -/
+theorem IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar [IsStrictOrderedRing K]
+    (r : ℕ) (M : Type w) [TopologicalSpace M] [h : IsPoincareDualitySpace K (4 * r) M]
+    [Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) (2 * r)).obj
+      (ModuleCat.of K K)).obj (TopCat.of M))] :
+    IsPoincareDualitySpace.signature K r M % 2 = truncatedEulerChar K (4 * r) M % 2 := by
   have h4 : 4 * r = 2 * (2 * r) := by omega
   have h' : IsPoincareDualitySpace K (2 * (2 * r)) M := h4 ▸ h
-  rw [h4, IsPoincareDualitySpace.truncatedEulerChar_two_mul_emod_two K (2 * r) M, ← hp]
+  have hsum := IsPoincareDualitySpace.sigPos_add_sigNeg_eq_bettiNumber K r M
+  rw [IsPoincareDualitySpace.signature_def, h4,
+    IsPoincareDualitySpace.truncatedEulerChar_two_mul_emod_two K (2 * r) M, ← hsum]
   omega
 
 /-- **Topological Euler characteristic signature parity in formal dimensions $4r$**: on a
-$K$-oriented Poincaré duality space $M$ of formal dimension $4r$ having finite CW type, any split
-$p_+ + p_- = b_{2r}(M; K)$ satisfies $p_+ - p_- \equiv \chi(M) \pmod 2$. -/
-theorem IsPoincareDualitySpace.signature_emod_two_eq_eulerChar (r : ℕ) (M : Type w)
-    [TopologicalSpace M] [TauCeti.FiniteCWType M] [IsPoincareDualitySpace K (4 * r) M]
-    {pPos pNeg : ℕ} (hp : pPos + pNeg = TauCeti.bettiNumber K M (2 * r)) :
-    ((pPos : ℤ) - (pNeg : ℤ)) % 2 = TauCeti.eulerChar M % 2 := by
+$4r$-dimensional $K$-oriented Poincaré duality space $M$ of finite CW type over a linearly ordered
+field $K$ (for instance $K = \mathbb{R}$), the signature $\sigma(M; K)$ of the middle-degree
+cohomological intersection pairing satisfies $\sigma(M; K) \equiv \chi(M) \pmod 2$. -/
+theorem IsPoincareDualitySpace.signature_emod_two_eq_eulerChar [IsStrictOrderedRing K]
+    (r : ℕ) (M : Type w) [TopologicalSpace M] [TauCeti.FiniteCWType M]
+    [IsPoincareDualitySpace K (4 * r) M] :
+    IsPoincareDualitySpace.signature K r M % 2 = TauCeti.eulerChar M % 2 := by
+  have : Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) (2 * r)).obj
+      (ModuleCat.of K K)).obj (TopCat.of M)) :=
+    TauCeti.finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) (2 * r)
   rw [IsPoincareDualitySpace.eulerChar_eq_truncatedEulerChar K (4 * r) M]
-  exact IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar K r M hp
+  exact IsPoincareDualitySpace.signature_emod_two_eq_truncatedEulerChar K r M
 
-end EvenAndSignatureParity
+end Signature
+
+/-- **Real Sylvester $\pm 1$-diagonalization of the middle intersection form**: on a
+$4r$-dimensional $\mathbb{R}$-oriented Poincaré duality space $M$ with finite-dimensional
+$H_{2r}(M; \mathbb{R})$, the middle cohomological intersection quadratic form is isometric to a
+diagonal sum of $b_{2r}(M; \mathbb{R})$ squares with weights $\pm 1$, whose counts of $+1$ and
+$-1$ weights equal `sigPos` and `sigNeg` and whose difference equals
+`IsPoincareDualitySpace.signature ℝ r M`. -/
+theorem IsPoincareDualitySpace.exists_real_sylvester_diagonalization (r : ℕ) (M : Type)
+    [TopologicalSpace M] [IsPoincareDualitySpace ℝ (4 * r) M]
+    [Module.Finite ℝ (((singularHomologyFunctor (ModuleCat.{0} ℝ) (2 * r)).obj
+      (ModuleCat.of ℝ ℝ)).obj (TopCat.of M))] :
+    ∃ w : Fin (TauCeti.bettiNumber ℝ M (2 * r)) → ℝ,
+      (∀ i, w i = -1 ∨ w i = 1) ∧
+      QuadraticMap.Equivalent (IsPoincareDualitySpace.intersectionQuadraticForm ℝ r M)
+        (QuadraticMap.weightedSumSquares ℝ w) ∧
+      sigPos (IsPoincareDualitySpace.intersectionQuadraticForm ℝ r M) =
+        {i | w i = 1}.ncard ∧
+      sigNeg (IsPoincareDualitySpace.intersectionQuadraticForm ℝ r M) =
+        {i | w i = -1}.ncard ∧
+      IsPoincareDualitySpace.signature ℝ r M =
+        ({i | w i = 1}.ncard : ℤ) - ({i | w i = -1}.ncard : ℤ) := by
+  let eCap := poincareCapEquiv ℝ (4 * r) M (show 2 * r + 2 * r = 4 * r by omega)
+  have : FiniteDimensional ℝ
+      ((TopCat.of M).singularCohomology (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℝ) (2 * r)) :=
+    Module.Finite.equiv eCap.symm
+  have hdim : Module.finrank ℝ
+      ((TopCat.of M).singularCohomology (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℝ) (2 * r)) =
+      TauCeti.bettiNumber ℝ M (2 * r) := by
+    rw [eCap.finrank_eq, TauCeti.bettiNumber_def]
+  have hsep : (QuadraticMap.associated (R := ℝ)
+      (IsPoincareDualitySpace.intersectionQuadraticForm ℝ r M)).SeparatingLeft := by
+    rw [IsPoincareDualitySpace.intersectionQuadraticForm,
+      TopCat.associated_singularIntersectionQuadraticForm]
+    exact (IsPoincareDualitySpace.isPerfPair_singularIntersectionPairing ℝ (4 * r) M
+      (show 2 * r + 2 * r = 4 * r by omega)).separatingLeft
+  rw [← hdim]
+  let Q := IsPoincareDualitySpace.intersectionQuadraticForm ℝ r M
+  obtain ⟨w, hw, heq⟩ := Q.equivalent_one_neg_one_weighted_sum_squared hsep
+  have hpos : {i | (0 : ℝ) < w i} = {i | w i = 1} := by
+    ext i
+    rcases hw i with h | h <;> simp only [Set.mem_ofPred_eq, h] <;> norm_num
+  have hneg : {i | w i < (0 : ℝ)} = {i | w i = -1} := by
+    ext i
+    rcases hw i with h | h <;> simp only [Set.mem_ofPred_eq, h] <;> norm_num
+  have hsp : sigPos Q = {i | w i = 1}.ncard :=
+    (QuadraticForm.sigPos_of_equiv_weightedSumSquares heq).trans (congrArg Set.ncard hpos)
+  have hsn : sigNeg Q = {i | w i = -1}.ncard :=
+    (QuadraticForm.sigNeg_of_equiv_weightedSumSquares heq).trans (congrArg Set.ncard hneg)
+  exact ⟨w, hw, heq, hsp, hsn, by rw [IsPoincareDualitySpace.signature_def, hsp, hsn]⟩
 
 end TopologicalSpace
 
@@ -873,6 +1124,135 @@ theorem eulerChar_sphere_odd_eq_zero (m : ℕ) :
     TauCeti.eulerChar (TopCat.sphere.{w} (2 * m + 1)) = 0 :=
   IsPoincareDualitySpace.eulerChar_eq_zero_of_odd (ULift.{w} ℚ) (2 * m + 1)
     (TopCat.sphere.{w} (2 * m + 1)) ⟨m, rfl⟩
+
+/-- **Positive signature witness on the one-point $0$-manifold**: over every linearly ordered field
+$K$, the canonical degree-$0$ fundamental generator $\mu_0 = [\mathrm{pt}] \in H_0(\mathrm{pt}; K)$
+gives intersection signature $+1$. -/
+theorem singularIntersectionSignature_punit_generator (K : Type w) [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] :
+    (TopCat.of PUnit.{w + 1}).singularIntersectionSignature K 0
+      (TauCeti.singularHomology₀Section (X := TopCat.of PUnit.{w + 1}) (ModuleCat.of K K)
+        PUnit.unit 1) = 1 := by
+  let X := TopCat.of PUnit.{w + 1}
+  let x₀ : X := PUnit.unit
+  let μ₀ := TauCeti.singularHomology₀Section (ModuleCat.of K K) x₀ 1
+  let Q := X.singularIntersectionQuadraticForm K 0 μ₀
+  let one₀ := (X.singularCochainComplex (ModuleCat.of K K) K (ModuleCat.of K K)).homologyπ 0
+    (X.constSingularCocycle K (𝟙 (ModuleCat.of K K)))
+  have hQ1 : Q one₀ = 1 := by
+    change X.singularIntersectionQuadraticForm K 0 μ₀ one₀ = 1
+    rw [TopCat.singularIntersectionQuadraticForm_apply,
+      TopCat.singularIntersectionPairing_eq_singularKronecker_singularCapWith,
+      TopCat.singularCapWith_constSingularCocycle_one,
+      singularKronecker_constSingularCocycle_one]
+    exact ConcreteCategory.congr_hom
+      (TauCeti.singularHomology₀Section_singularHomology₀ε (ModuleCat.of K K) x₀) 1
+  let sIso₀ : ModuleCat.of K K ≅
+      ((singularHomologyFunctor (ModuleCat.{w} K) 0).obj (ModuleCat.of K K)).obj X :=
+    { hom := TauCeti.singularHomology₀Section (ModuleCat.of K K) x₀
+      inv := X.singularHomology₀ε (ModuleCat.of K K)
+      hom_inv_id := TauCeti.singularHomology₀Section_singularHomology₀ε _ x₀
+      inv_hom_id := TauCeti.singularHomology₀ε_singularHomology₀Section _ x₀ }
+  let eH0 : X.singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) 0 ≃ₗ[K] K :=
+    (LinearEquiv.ofBijective (X.singularKronecker K 0) (X.singularKronecker_bijective_zero K)).trans
+      ((Linear.homCongr K sIso₀.symm (Iso.refl (ModuleCat.of K K))).trans
+        (ModuleCat.homLinearEquiv.trans (LinearMap.ringLmapEquivSelf K K K)))
+  have : Module.Finite K
+      (X.singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) 0) :=
+    Module.Finite.equiv eH0.symm
+  have hfin : Module.finrank K
+      (X.singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) 0) = 1 := by
+    rw [eH0.finrank_eq, Module.finrank_self]
+  have he1 : eH0 one₀ = 1 := by
+    simp only [eH0, one₀, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+      Linear.homCongr_apply, Iso.symm_inv, Iso.refl_hom, Category.comp_id, sIso₀,
+      singularKronecker_constSingularCocycle_one,
+      TauCeti.singularHomology₀Section_singularHomology₀ε]
+    rfl
+  have hpos : (Q.restrict ⊤).PosDef := by
+    intro ⟨α, _⟩ hα
+    have hαne : α ≠ 0 := fun h ↦ hα (Subtype.ext h)
+    have hαeq : α = (eH0 α) • one₀ :=
+      eH0.injective (by rw [map_smul, he1, smul_eq_mul, mul_one])
+    have hc : eH0 α ≠ 0 := fun h ↦ hαne (by rw [hαeq, h, zero_smul])
+    rw [QuadraticMap.restrict_apply, hαeq, QuadraticMap.map_smul, hQ1, smul_eq_mul, mul_one]
+    exact mul_self_pos.mpr hc
+  have hsp_ge : 1 ≤ sigPos Q := by
+    have hle := le_sigPos_of_posDef Q hpos
+    rwa [finrank_top, hfin] at hle
+  have hsp_le : sigPos Q ≤ 1 := hfin ▸ sigPos_le_finrank Q
+  have hsp : sigPos Q = 1 := le_antisymm hsp_le hsp_ge
+  have hsn : sigNeg Q = 0 := by
+    by_contra hne
+    obtain ⟨V, hVrank, hVneg⟩ := exists_finrank_eq_sigNeg_and_negDef Q
+    have hVne : V ≠ ⊥ := by
+      intro hbot
+      rw [hbot, finrank_bot] at hVrank
+      exact hne hVrank.symm
+    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hVne
+    have hlt : Q v < 0 := by
+      have h := hVneg ⟨v, hv⟩ (fun h ↦ hv0 (congrArg Subtype.val h))
+      simpa [QuadraticMap.restrict_apply] using h
+    have hgt : 0 < Q v := by
+      have h := hpos ⟨v, Submodule.mem_top⟩ (fun h ↦ hv0 (congrArg Subtype.val h))
+      simpa [QuadraticMap.restrict_apply] using h
+    exact lt_asymm hlt hgt
+  change (sigPos Q : ℤ) - (sigNeg Q : ℤ) = 1
+  rw [hsp, hsn]
+  norm_num
+
+/-- **Nontrivial signature witness on `PUnit`**: over every linearly ordered field $K$, the
+$0$-dimensional Poincaré duality space `PUnit` has $|\sigma(\mathrm{pt}; K)| = 1$. -/
+theorem IsPoincareDualitySpace.natAbs_signature_punit (K : Type w) [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] :
+    ((TopCat.of PUnit.{w + 1}).singularIntersectionSignature K 0
+      (fundamentalClass K 0 PUnit.{w + 1})).natAbs = 1 := by
+  have : IsPoincareDualitySpace K (4 * 0) PUnit.{w + 1} := isPoincareDualitySpace_punit K
+  let x₀ : TopCat.of PUnit.{w + 1} := PUnit.unit
+  let sIso : ModuleCat.of K K ≅
+      ((singularHomologyFunctor (ModuleCat.{w} K) 0).obj (ModuleCat.of K K)).obj
+        (TopCat.of PUnit.{w + 1}) :=
+    { hom := TauCeti.singularHomology₀Section (ModuleCat.of K K) x₀
+      inv := (TopCat.of PUnit.{w + 1}).singularHomology₀ε (ModuleCat.of K K)
+      hom_inv_id := TauCeti.singularHomology₀Section_singularHomology₀ε _ x₀
+      inv_hom_id := TauCeti.singularHomology₀ε_singularHomology₀Section _ x₀ }
+  have : Module.Finite K
+      (((singularHomologyFunctor (ModuleCat.{w} K) 0).obj (ModuleCat.of K K)).obj
+        (TopCat.of PUnit.{w + 1})) :=
+    Module.Finite.equiv sIso.toLinearEquiv
+  have hb0 : TauCeti.bettiNumber K PUnit.{w + 1} 0 = 1 := by
+    rw [TauCeti.bettiNumber_def, ← sIso.toLinearEquiv.finrank_eq, Module.finrank_self]
+  have hsum := IsPoincareDualitySpace.sigPos_add_sigNeg_eq_bettiNumber K 0 PUnit.{w + 1}
+  change sigPos ((TopCat.of PUnit.{w + 1}).singularIntersectionQuadraticForm K 0
+      (fundamentalClass K 0 PUnit.{w + 1})) +
+    sigNeg ((TopCat.of PUnit.{w + 1}).singularIntersectionQuadraticForm K 0
+      (fundamentalClass K 0 PUnit.{w + 1})) = TauCeti.bettiNumber K PUnit.{w + 1} 0 at hsum
+  rw [hb0] at hsum
+  rw [TopCat.singularIntersectionSignature_def]
+  omega
+
+/-- **Vanishing signature on $4(r + 1)$-spheres**: over every linearly ordered field $K$, the
+sphere $S^{4(r + 1)}$ has vanishing middle Betti number and hence intersection signature $0$. -/
+theorem IsPoincareDualitySpace.signature_sphere_four_mul_succ (K : Type w) [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] (r : ℕ) :
+    IsPoincareDualitySpace.signature K (r + 1) (TopCat.sphere.{w} (4 * (r + 1))) = 0 := by
+  have : Module.Finite K
+      (((singularHomologyFunctor (ModuleCat.{w} K) (2 * (r + 1))).obj (ModuleCat.of K K)).obj
+        (TopCat.sphere.{w} (4 * (r + 1)))) :=
+    TauCeti.finite_singularHomology_of_finiteCWType (TopCat.sphere.{w} (4 * (r + 1)))
+      (ModuleCat.of K K) (2 * (r + 1))
+  have hb : TauCeti.bettiNumber K (TopCat.sphere.{w} (4 * (r + 1))) (2 * (r + 1)) = 0 := by
+    rw [TauCeti.bettiNumber_def]
+    refine (ModuleCat.finrank_singularHomology_sphere (ModuleCat.of K K)
+      (4 * (r + 1)) (2 * (r + 1))).trans ?_
+    have h1 : 2 * (r + 1) ≠ 0 := by omega
+    have h2 : 2 * (r + 1) ≠ 4 * (r + 1) := by omega
+    simp [h1, h2]
+  have hsum := IsPoincareDualitySpace.sigPos_add_sigNeg_eq_bettiNumber K (r + 1)
+    (TopCat.sphere.{w} (4 * (r + 1)))
+  rw [hb] at hsum
+  rw [IsPoincareDualitySpace.signature_def]
+  omega
 
 /-- The real line $\mathbb{R}$ is not a compact topological space. -/
 theorem not_compactSpace_real : ¬ CompactSpace ℝ := by

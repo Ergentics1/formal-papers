@@ -604,13 +604,11 @@ private lemma genCloseness_pathGraph_succ (n : ℕ) (α : ℝ) :
     rw [edist_pathGraph, dist_pathGraph]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : Int.natAbs ((i.val : ℤ) - (j.val : ℤ)) ≠ 0 := by
-        have : i.val ≠ j.val := Fin.val_ne_of_ne hij
-        omega
+    · have hne : i.val ≠ j.val := Fin.val_ne_of_ne hij
       rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hij h)]
       refine ite_eq_right_iff.mpr ?_
       rintro (h0 | htop)
-      · exact False.elim (hne (Nat.cast_eq_zero.mp h0))
+      · have := Nat.cast_eq_zero.mp h0; omega
       · exact False.elim (ENat.natCast_ne_top _ htop)
   simp only [genCloseness_def, vertexGenCloseness_def, hterm]
   rw [Fin.sum_univ_castSucc]

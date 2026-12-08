@@ -39,7 +39,7 @@ the generalized apolarity lemma.
 - `MvPolynomial.binaryMonomialEquiv`, `MvPolynomial.binaryMonomialEquiv_apply`,
   `MvPolynomial.binaryMonomialEquiv_symm_apply_coe`, `MvPolynomial.eq_sum_binaryMonomialEquiv`.
 - `MvPolynomial.binaryNormalizedCoeff`, `MvPolynomial.eq_sum_choose_mul_binaryNormalizedCoeff`,
-  `MvPolynomial.catalecticant`, `MvPolynomial.catalecticant_apply_coe`,
+  `MvPolynomial.binaryCatalecticant`, `MvPolynomial.catalecticant_apply_coe`,
   `MvPolynomial.mem_ker_catalecticant_iff`, `MvPolynomial.catalecticantMatrix`,
   `MvPolynomial.mem_ker_catalecticant_iff_mulVec_eq_zero`,
   `MvPolynomial.mem_apolarAnnihilator_iff_mulVec_eq_zero`.
@@ -356,7 +356,7 @@ private lemma diffOp_mem_homogeneousSubmodule {f : MvPolynomial (Fin 2) R} {d : 
 
 /-- The `s`-th catalecticant linear map `φ ↦ diffOp φ.1 f` from degree-`s` binary forms to
 degree-`(d - s)` binary forms for a degree-`d` binary form `f`. -/
-noncomputable def catalecticant {f : MvPolynomial (Fin 2) R} {d : ℕ} (hf : f.IsHomogeneous d)
+noncomputable def binaryCatalecticant {f : MvPolynomial (Fin 2) R} {d : ℕ} (hf : f.IsHomogeneous d)
     (s : ℕ) : homogeneousSubmodule (Fin 2) R s →ₗ[R] homogeneousSubmodule (Fin 2) R (d - s) where
   toFun φ := ⟨diffOp φ.1 f, by exact diffOp_mem_homogeneousSubmodule hf φ⟩
   map_add' _ _ := Subtype.ext (by simp)
@@ -364,19 +364,19 @@ noncomputable def catalecticant {f : MvPolynomial (Fin 2) R} {d : ℕ} (hf : f.I
 
 @[simp, grind =] theorem catalecticant_apply_coe {f : MvPolynomial (Fin 2) R} {d : ℕ}
     (hf : f.IsHomogeneous d) (s : ℕ) (φ : homogeneousSubmodule (Fin 2) R s) :
-    ((catalecticant hf s φ : homogeneousSubmodule (Fin 2) R (d - s)) : MvPolynomial (Fin 2) R) =
-      diffOp φ.1 f := rfl
+    ((binaryCatalecticant hf s φ : homogeneousSubmodule (Fin 2) R (d - s)) :
+      MvPolynomial (Fin 2) R) = diffOp φ.1 f := rfl
 
 end Catalecticant
 
 section CatalecticantField
 variable {K : Type*} [Field K]
 
-/-- A degree-`s` binary form `φ` lies in `ker (catalecticant hf s)` iff `φ.1 ∈ apolarAnnihilator f`.
--/
+/-- A degree-`s` binary form `φ` lies in `ker (binaryCatalecticant hf s)` iff
+`φ.1 ∈ apolarAnnihilator f`. -/
 theorem mem_ker_catalecticant_iff {f : MvPolynomial (Fin 2) K} {d : ℕ} (hf : f.IsHomogeneous d)
     (s : ℕ) (φ : homogeneousSubmodule (Fin 2) K s) :
-    φ ∈ LinearMap.ker (catalecticant hf s) ↔ φ.1 ∈ apolarAnnihilator f := by
+    φ ∈ LinearMap.ker (binaryCatalecticant hf s) ↔ φ.1 ∈ apolarAnnihilator f := by
   rw [LinearMap.mem_ker, mem_apolarAnnihilator_iff, Subtype.ext_iff, catalecticant_apply_coe,
     Submodule.coe_zero]
 
@@ -414,11 +414,11 @@ noncomputable def catalecticantMatrix (f : MvPolynomial (Fin 2) K) (d s : ℕ) :
     (i : Fin (d - s + 1)) (j : Fin (s + 1)) :
     catalecticantMatrix f d s i j = binaryNormalizedCoeff d f (i.1 + j.1) := rfl
 
-/-- Coordinate formula expressing `catalecticant` as a nonzero row-scaling of
+/-- Coordinate formula expressing `binaryCatalecticant` as a nonzero row-scaling of
 `catalecticantMatrix`. -/
 theorem binaryMonomialEquiv_catalecticant [CharZero K] {f : MvPolynomial (Fin 2) K} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hsd : s ≤ d) (φ : homogeneousSubmodule (Fin 2) K s)
-    (i : Fin (d - s + 1)) : binaryMonomialEquiv K (d - s) (catalecticant hf s φ) i =
+    (i : Fin (d - s + 1)) : binaryMonomialEquiv K (d - s) (binaryCatalecticant hf s φ) i =
       ((d.factorial : K) / ((d - s - i.1).factorial * i.1.factorial : K)) *
         (catalecticantMatrix f d s *ᵥ binaryMonomialEquiv K s φ) i := by
   classical
@@ -479,11 +479,11 @@ theorem binaryMonomialEquiv_catalecticant [CharZero K] {f : MvPolynomial (Fin 2)
         (d.choose (i.1 + j.1) : K)) *
         (binaryNormalizedCoeff d f (i.1 + j.1) * binaryMonomialEquiv K s φ j) by ring, hidK]
 
-/-- For `s ≤ d` in characteristic zero, `φ ∈ ker (catalecticant hf s)` iff its monomial coordinate
-vector lies in the kernel of `catalecticantMatrix f d s`. -/
+/-- For `s ≤ d` in characteristic zero, `φ ∈ ker (binaryCatalecticant hf s)` iff its monomial
+coordinate vector lies in the kernel of `catalecticantMatrix f d s`. -/
 theorem mem_ker_catalecticant_iff_mulVec_eq_zero [CharZero K] {f : MvPolynomial (Fin 2) K}
     {d s : ℕ} (hf : f.IsHomogeneous d) (hsd : s ≤ d) (φ : homogeneousSubmodule (Fin 2) K s) :
-    φ ∈ LinearMap.ker (catalecticant hf s) ↔
+    φ ∈ LinearMap.ker (binaryCatalecticant hf s) ↔
       catalecticantMatrix f d s *ᵥ binaryMonomialEquiv K s φ = 0 := by
   rw [LinearMap.mem_ker, ← (binaryMonomialEquiv K (d - s)).map_eq_zero_iff]
   simp only [funext_iff, Pi.zero_apply]; refine forall_congr' fun i ↦ ?_
@@ -559,8 +559,8 @@ private lemma X_zero_mul_eq_X_one_mul {g h : MvPolynomial (Fin 2) K} {s : ℕ}
 
 private lemma finrank_range_catalecticant_symm [CharZero K] {f : MvPolynomial (Fin 2) K} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hsd : s ≤ d) :
-    Module.finrank K (LinearMap.range (catalecticant hf s)) =
-      Module.finrank K (LinearMap.range (catalecticant hf (d - s))) := by
+    Module.finrank K (LinearMap.range (binaryCatalecticant hf s)) =
+      Module.finrank K (LinearMap.range (binaryCatalecticant hf (d - s))) := by
   let Φ : homogeneousSubmodule (Fin 2) K (d - s) →ₗ[K]
       Module.Dual K (homogeneousSubmodule (Fin 2) K (d - s)) :=
     { toFun := fun g ↦
@@ -576,8 +576,8 @@ private lemma finrank_range_catalecticant_symm [CharZero K] {f : MvPolynomial (F
     ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (Subspace.dual_finrank_eq (K := K)
         (V := homogeneousSubmodule (Fin 2) K (d - s))).symm).mp hinj⟩
-  let W := LinearMap.range (catalecticant hf s)
-  have hker : LinearMap.ker (catalecticant hf (d - s)) =
+  let W := LinearMap.range (binaryCatalecticant hf s)
+  have hker : LinearMap.ker (binaryCatalecticant hf (d - s)) =
       W.dualAnnihilator.comap Φe.toLinearMap := by
     ext g; rw [Submodule.mem_comap, Submodule.mem_dualAnnihilator, mem_ker_catalecticant_iff,
       mem_apolarAnnihilator_iff]
@@ -593,16 +593,17 @@ private lemma finrank_range_catalecticant_symm [CharZero K] {f : MvPolynomial (F
       change fischerBilin (Fin 2) K g.1 (diffOp p f) = 0 at hp'
       rwa [← constantCoeff_diffOp_eq_fischerBilin, ← mul_apply_eq_comp, ← diffOp_mul, mul_comm,
         diffOp_mul, mul_apply_eq_comp, constantCoeff_diffOp_eq_fischerBilin]
-  have hfin_ker : Module.finrank K (LinearMap.ker (catalecticant hf (d - s))) =
+  have hfin_ker : Module.finrank K (LinearMap.ker (binaryCatalecticant hf (d - s))) =
       Module.finrank K W.dualAnnihilator := by
     rw [hker, show W.dualAnnihilator.comap Φe.toLinearMap =
       W.dualAnnihilator.map Φe.symm.toLinearMap from by ext x; simp]
     exact (Submodule.equivMapOfInjective Φe.symm.toLinearMap Φe.symm.injective _).finrank_eq.symm
-  have h1 := LinearMap.finrank_range_add_finrank_ker (catalecticant hf (d - s))
+  have h1 := LinearMap.finrank_range_add_finrank_ker (binaryCatalecticant hf (d - s))
   have h2 := Subspace.finrank_add_finrank_dualAnnihilator_eq W
   change Module.finrank K ↥W + Module.finrank K ↥W.dualAnnihilator =
     Module.finrank K ↥(homogeneousSubmodule (Fin 2) K (d - s)) at h2
-  have hW_eq : Module.finrank K ↥W = Module.finrank K (LinearMap.range (catalecticant hf s)) := rfl
+  have hW_eq : Module.finrank K ↥W =
+      Module.finrank K (LinearMap.range (binaryCatalecticant hf s)) := rfl
   omega
 
 private lemma isRelPrime_of_X_pow_mem_span_two {ψ₁ ψ₂ : MvPolynomial (Fin 2) K} {N : ℕ}
@@ -638,23 +639,23 @@ private noncomputable def mulX01Hom (s : ℕ) (hs : 1 ≤ s) :
 
 private lemma binary_apolar_sup_spec [CharZero K] {f : MvPolynomial (Fin 2) K} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hs1 : 1 ≤ s) (hsd : s ≤ d) :
-    (LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-        (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s) ≤
-      LinearMap.ker (catalecticant hf (s + 1)) ∧
-    Module.finrank K ↥((LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-        (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s)) +
-      Module.finrank K (LinearMap.ker (catalecticant hf (s - 1))) =
-      2 * Module.finrank K (LinearMap.ker (catalecticant hf s)) := by
-  have hU_le : (LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-      (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s) ≤
-      LinearMap.ker (catalecticant hf (s + 1)) := sup_le
+    (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+        (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s) ≤
+      LinearMap.ker (binaryCatalecticant hf (s + 1)) ∧
+    Module.finrank K ↥((LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+        (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s)) +
+      Module.finrank K (LinearMap.ker (binaryCatalecticant hf (s - 1))) =
+      2 * Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) := by
+  have hU_le : (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+      (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s) ≤
+      LinearMap.ker (binaryCatalecticant hf (s + 1)) := sup_le
     (by rintro _ ⟨φ, hφ, rfl⟩; rw [SetLike.mem_coe, mem_ker_catalecticant_iff] at hφ
         rw [mem_ker_catalecticant_iff]; exact Ideal.mul_mem_left _ _ hφ)
     (by rintro _ ⟨φ, hφ, rfl⟩; rw [SetLike.mem_coe, mem_ker_catalecticant_iff] at hφ
         rw [mem_ker_catalecticant_iff]; exact Ideal.mul_mem_left _ _ hφ)
-  have hinf_eq : (LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊓
-        (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s) =
-      (LinearMap.ker (catalecticant hf (s - 1))).map (mulX01Hom s hs1) := by
+  have hinf_eq : (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊓
+        (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s) =
+      (LinearMap.ker (binaryCatalecticant hf (s - 1))).map (mulX01Hom s hs1) := by
     ext z; constructor
     · rintro ⟨⟨g, hg, rfl⟩, ⟨h', hh', heq⟩⟩
       rw [SetLike.mem_coe, mem_ker_catalecticant_iff] at hg hh'
@@ -685,8 +686,8 @@ private lemma binary_apolar_sup_spec [CharZero K] {f : MvPolynomial (Fin 2) K} {
     mul_left_cancel₀ (X_ne_zero (1 : Fin 2))
       (mul_left_cancel₀ (X_ne_zero (0 : Fin 2)) (congrArg Subtype.val h))
   have hadd := Submodule.finrank_sup_add_finrank_inf_eq
-    ((LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s))
-    ((LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s))
+    ((LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s))
+    ((LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s))
   rw [(Submodule.equivMapOfInjective _ (hmulX_inj 0) _).finrank_eq.symm,
     (Submodule.equivMapOfInjective _ (hmulX_inj 1) _).finrank_eq.symm, hinf_eq,
     (Submodule.equivMapOfInjective _ hmulX01_inj _).finrank_eq.symm, ← two_mul] at hadd
@@ -735,10 +736,10 @@ private lemma binary_apolar_mid_finrank {c h : ℕ → ℕ} {d d₁ d₂ : ℕ}
 
 private lemma binary_apolar_sup_eq_of_gt_deg {f : MvPolynomial (Fin 2) K} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hds : d < s) :
-    (LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-        (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s) =
-      LinearMap.ker (catalecticant hf (s + 1)) := by
-  have hker_top : ∀ t, d < t → LinearMap.ker (catalecticant hf t) = ⊤ := fun t ht ↦ by
+    (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+        (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s) =
+      LinearMap.ker (binaryCatalecticant hf (s + 1)) := by
+  have hker_top : ∀ t, d < t → LinearMap.ker (binaryCatalecticant hf t) = ⊤ := fun t ht ↦ by
     rw [Submodule.eq_top_iff']; intro φ; rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff]
     exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule t φ.1).mp φ.2) hf ht
   rw [hker_top (s + 1) (by omega), eq_top_iff]; intro φ _
@@ -765,27 +766,27 @@ private lemma binary_apolar_sup_eq_of_gt_deg {f : MvPolynomial (Fin 2) K} {d s :
 
 private lemma binary_apolar_step_ge_d2 [CharZero K] {f : MvPolynomial (Fin 2) K} {d d₁ d₂ : ℕ}
     (hf : f.IsHomogeneous d) {ψ₁ ψ₂ : MvPolynomial (Fin 2) K}
-    (hc_lt : ∀ s, s < d₁ → Module.finrank K (LinearMap.ker (catalecticant hf s)) = 0)
+    (hc_lt : ∀ s, s < d₁ → Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) = 0)
     (hc_mid : ∀ s, d₁ ≤ s → s ≤ d₂ - 1 →
-      Module.finrank K (LinearMap.ker (catalecticant hf s)) = s - d₁ + 1)
+      Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) = s - d₁ + 1)
     (hcd_tail : ∀ s, d₂ - 1 ≤ s → s ≤ d + 1 →
-      Module.finrank K (LinearMap.ker (catalecticant hf s)) = 2 * s - d)
+      Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) = 2 * s - d)
     (hd₁_pos : 1 ≤ d₁) (hd₁_le_d₂ : d₁ ≤ d₂) (hd₁d₂ : d₁ + d₂ = d + 2)
-    (hbase : ∀ φ ∈ LinearMap.ker (catalecticant hf d₂),
+    (hbase : ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf d₂),
       φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K))) :
-    ∀ s : ℕ, d₂ ≤ s → ∀ φ ∈ LinearMap.ker (catalecticant hf s),
+    ∀ s : ℕ, d₂ ≤ s → ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf s),
       φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
   intro s hs; induction s, hs using Nat.le_induction with
   | base => exact hbase
   | succ s hs ih =>
-    have hsup_eq : (LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-        (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s) =
-        LinearMap.ker (catalecticant hf (s + 1)) := by
+    have hsup_eq : (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+        (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s) =
+        LinearMap.ker (binaryCatalecticant hf (s + 1)) := by
       by_cases hsd : s ≤ d
       · obtain ⟨hU_le, hsum⟩ := binary_apolar_sup_spec hf (by omega) hsd
         refine Submodule.eq_of_le_of_finrank_eq hU_le ?_
         have := hcd_tail (s + 1) (by omega) (by omega); have := hcd_tail s (by omega) (by omega)
-        have hc_sm1 : Module.finrank K (LinearMap.ker (catalecticant hf (s - 1))) =
+        have hc_sm1 : Module.finrank K (LinearMap.ker (binaryCatalecticant hf (s - 1))) =
             if s = d₁ then 0 else 2 * (s - 1) - d := by
           split_ifs with hsd₁
           · rw [hsd₁]; exact hc_lt (d₁ - 1) (by omega)
@@ -804,26 +805,26 @@ private lemma binary_apolar_span_d2 {f : MvPolynomial (Fin 2) K} {d d₁ d₂ : 
     (hf : f.IsHomogeneous d) {ψ₁ : MvPolynomial (Fin 2) K}
     (hψ₁_hom : ψ₁.IsHomogeneous d₁) (hψ₁_ne : ψ₁ ≠ 0) (hψ₁_apolar : ψ₁ ∈ apolarAnnihilator f)
     (hd₁_le_d₂ : d₁ ≤ d₂)
-    (hcd₂ : Module.finrank K (LinearMap.ker (catalecticant hf d₂)) = d₂ - d₁ + 2) :
+    (hcd₂ : Module.finrank K (LinearMap.ker (binaryCatalecticant hf d₂)) = d₂ - d₁ + 2) :
     ∃ ψ₂ : MvPolynomial (Fin 2) K, ψ₂.IsHomogeneous d₂ ∧ ψ₂ ∈ apolarAnnihilator f ∧
-      ∀ φ ∈ LinearMap.ker (catalecticant hf d₂),
+      ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf d₂),
         φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
   let mulΨ₁ := mulRightHom ψ₁ hψ₁_hom (by omega : (d₂ - d₁) + d₁ = d₂)
   have hmul_inj : Function.Injective mulΨ₁ := fun _ _ hab ↦
     Subtype.ext (mul_right_cancel₀ hψ₁_ne (congrArg Subtype.val hab))
-  have hle : LinearMap.range mulΨ₁ ≤ LinearMap.ker (catalecticant hf d₂) := by
+  have hle : LinearMap.range mulΨ₁ ≤ LinearMap.ker (binaryCatalecticant hf d₂) := by
     rintro _ ⟨q, rfl⟩; rw [mem_ker_catalecticant_iff]; exact Ideal.mul_mem_left _ _ hψ₁_apolar
   have hfr : Module.finrank K (LinearMap.range mulΨ₁) = d₂ - d₁ + 1 := by
     rw [(LinearEquiv.ofInjective _ hmul_inj).finrank_eq.symm,
       TauCeti.finrank_homogeneousSubmodule_fin_two K]
-  have hnot_le : ¬ LinearMap.ker (catalecticant hf d₂) ≤ LinearMap.range mulΨ₁ := fun hle' ↦
+  have hnot_le : ¬ LinearMap.ker (binaryCatalecticant hf d₂) ≤ LinearMap.range mulΨ₁ := fun hle' ↦
     (by rw [hfr, hcd₂]; omega : Module.finrank K (LinearMap.range mulΨ₁) <
-      Module.finrank K (LinearMap.ker (catalecticant hf d₂))).ne
+      Module.finrank K (LinearMap.ker (binaryCatalecticant hf d₂))).ne
       (congrArg (fun M : Submodule K _ ↦ Module.finrank K ↥M) (le_antisymm hle hle'))
   rw [IsConcreteLE.not_le_iff_exists] at hnot_le; obtain ⟨φ₂, hφ₂_mem, hφ₂_not⟩ := hnot_le
   refine ⟨φ₂.1, (mem_homogeneousSubmodule d₂ φ₂.1).mp φ₂.2,
     (mem_ker_catalecticant_iff hf d₂ φ₂).mp hφ₂_mem, fun φ hφ ↦ ?_⟩
-  let Kker := LinearMap.ker (catalecticant hf d₂)
+  let Kker := LinearMap.ker (binaryCatalecticant hf d₂)
   let M₁ := (LinearMap.range mulΨ₁).comap Kker.subtype
   have hv₀_not : (⟨φ₂, hφ₂_mem⟩ : Kker) ∉ M₁ := fun hv ↦ hφ₂_not hv
   have hM₁_fr : Module.finrank K ↥M₁ = d₂ - d₁ + 1 := by
@@ -857,8 +858,8 @@ private lemma binary_apolar_unique_deg_lt [CharZero K] {f : MvPolynomial (Fin 2)
     (hf : f.IsHomogeneous d) {ψ₁ : MvPolynomial (Fin 2) K}
     (hψ₁_hom : ψ₁.IsHomogeneous d₁) (hψ₁_apolar : ψ₁ ∈ apolarAnnihilator f)
     (hψ₁_ne : ψ₁ ≠ 0) (hc_lt : ∀ s, s < d₁ →
-      Module.finrank K (LinearMap.ker (catalecticant hf s)) = 0)
-    (hker_d₁ : Module.finrank K (LinearMap.ker (catalecticant hf d₁)) = 1) :
+      Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) = 0)
+    (hker_d₁ : Module.finrank K (LinearMap.ker (binaryCatalecticant hf d₁)) = 1) :
     ∀ d₁' d₂' ψ₁' ψ₂', ψ₁'.IsHomogeneous d₁' → ψ₂'.IsHomogeneous d₂' →
       IsRelPrime ψ₁' ψ₂' → d₁' + d₂' = d + 2 → apolarAnnihilator f = Ideal.span {ψ₁', ψ₂'} →
       d₁' < d₂' → ∃ c : K, c ≠ 0 ∧ ψ₁' = C c * ψ₁ := by
@@ -872,10 +873,11 @@ private lemma binary_apolar_unique_deg_lt [CharZero K] {f : MvPolynomial (Fin 2)
   have hψ₁'_mem : ψ₁' ∈ apolarAnnihilator f := hspan' ▸ Ideal.subset_span (Set.mem_insert _ _)
   have hd₁_le' : d₁ ≤ d₁' := by
     by_contra hlt
-    have hker_bot : LinearMap.ker (catalecticant hf d₁') = ⊥ := by
+    have hker_bot : LinearMap.ker (binaryCatalecticant hf d₁') = ⊥ := by
       rw [← Submodule.finrank_eq_zero]; exact hc_lt d₁' (by omega)
     have hmem : (⟨ψ₁', hψ₁'⟩ : homogeneousSubmodule (Fin 2) K d₁') ∈
-        LinearMap.ker (catalecticant hf d₁') := (mem_ker_catalecticant_iff hf d₁' _).mpr hψ₁'_mem
+        LinearMap.ker (binaryCatalecticant hf d₁') :=
+      (mem_ker_catalecticant_iff hf d₁' _).mpr hψ₁'_mem
     rw [hker_bot, Submodule.mem_bot] at hmem; exact hψ₁'_ne (congrArg Subtype.val hmem)
   have hd₁_eq' : d₁' = d₁ := by
     by_contra hne
@@ -887,15 +889,15 @@ private lemma binary_apolar_unique_deg_lt [CharZero K] {f : MvPolynomial (Fin 2)
     exact hψ₁_ne hc.symm
   have hspan_top : Submodule.span K
       ({⟨⟨ψ₁, hψ₁_hom⟩, (mem_ker_catalecticant_iff hf d₁ _).mpr hψ₁_apolar⟩} :
-        Set (LinearMap.ker (catalecticant hf d₁))) = ⊤ := Submodule.eq_top_of_finrank_eq (by
+        Set (LinearMap.ker (binaryCatalecticant hf d₁))) = ⊤ := Submodule.eq_top_of_finrank_eq (by
     rw [finrank_span_singleton fun h0 ↦
       hψ₁_ne (congrArg Subtype.val (congrArg Subtype.val h0)), hker_d₁])
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hspan_top ▸ Submodule.mem_top :
     (⟨⟨ψ₁', hd₁_eq' ▸ hψ₁'⟩, (mem_ker_catalecticant_iff hf d₁ _).mpr hψ₁'_mem⟩ :
-      LinearMap.ker (catalecticant hf d₁)) ∈ _)
+      LinearMap.ker (binaryCatalecticant hf d₁)) ∈ _)
   have hψ₁'_eq : ψ₁' = C c * ψ₁ := by
     simpa only [SetLike.val_smul, smul_eq_C_mul] using
-      (congrArg (fun x : LinearMap.ker (catalecticant hf d₁) ↦ x.1.1) hc).symm
+      (congrArg (fun x : LinearMap.ker (binaryCatalecticant hf d₁) ↦ x.1.1) hc).symm
   exact ⟨c, fun hc0 ↦ hψ₁'_ne (by rw [hψ₁'_eq, hc0, map_zero, zero_mul]), hψ₁'_eq⟩
 
 /-- Ordered **Structure Theorem of Binary Apolar Ideals**: for any homogeneous binary form `f` of
@@ -933,13 +935,13 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
     have hc := congrArg constantCoeff huv
     rw [map_one, map_add, map_mul, map_mul, map_zero, mul_zero, zero_add,
       hψ₂'.constantCoeff_eq_zero (by omega), mul_zero] at hc; exact one_ne_zero hc.symm
-  let c : ℕ → ℕ := fun s ↦ Module.finrank K (LinearMap.ker (catalecticant hf s))
-  let h : ℕ → ℕ := fun s ↦ Module.finrank K (LinearMap.range (catalecticant hf s))
+  let c : ℕ → ℕ := fun s ↦ Module.finrank K (LinearMap.ker (binaryCatalecticant hf s))
+  let h : ℕ → ℕ := fun s ↦ Module.finrank K (LinearMap.range (binaryCatalecticant hf s))
   have hdimS := TauCeti.finrank_homogeneousSubmodule_fin_two K
   have hhc : ∀ s, h s + c s = s + 1 := fun s ↦ by
-    rw [← hdimS s]; exact LinearMap.finrank_range_add_finrank_ker (catalecticant hf s)
+    rw [← hdimS s]; exact LinearMap.finrank_range_add_finrank_ker (binaryCatalecticant hf s)
   have hc0 : c 0 = 0 := by
-    have hker0 : LinearMap.ker (catalecticant hf 0) = ⊥ := by
+    have hker0 : LinearMap.ker (binaryCatalecticant hf 0) = ⊥ := by
       rw [Submodule.eq_bot_iff]; intro φ hφ
       rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff] at hφ
       have ha := totalDegree_eq_zero_iff_eq_C.mp
@@ -948,7 +950,7 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
       exact Subtype.ext (by rw [ha, hφ.resolve_right hf0, map_zero, Submodule.coe_zero])
     dsimp only [c]; rw [hker0, finrank_bot]
   have hc_gt : ∀ s, d < s → c s = s + 1 := fun s hs ↦ by
-    have htop : LinearMap.ker (catalecticant hf s) = ⊤ := by
+    have htop : LinearMap.ker (binaryCatalecticant hf s) = ⊤ := by
       rw [Submodule.eq_top_iff']; intro φ; rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff]
       exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule s φ.1).mp φ.2) hf hs
     dsimp only [c]; rw [htop, finrank_top, hdimS s]
@@ -982,13 +984,14 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
     · exact binary_apolar_mid_finrank hhc hh_symm hc_lt_d₁ hcd₁_pos (fun s h1 h2 ↦ by
         obtain ⟨hU_le, hsum⟩ := binary_apolar_sup_spec hf h1 h2
         have hle := Submodule.finrank_mono hU_le
-        change Module.finrank K ↥((LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-          (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s)) ≤ c (s + 1) at hle
-        change Module.finrank K ↥((LinearMap.ker (catalecticant hf s)).map (mulXHom 0 s) ⊔
-          (LinearMap.ker (catalecticant hf s)).map (mulXHom 1 s)) + c (s - 1) = 2 * c s at hsum
+        change Module.finrank K ↥((LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+          (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s)) ≤ c (s + 1) at hle
+        change Module.finrank K ↥((LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 0 s) ⊔
+          (LinearMap.ker (binaryCatalecticant hf s)).map (mulXHom 1 s)) + c (s - 1) =
+            2 * c s at hsum
         omega) hd₁_pos hd₁d₂ h_lt
   have hcd₂ : c d₂ = d₂ - d₁ + 2 := by have := hcd_tail d₂ (by omega) (by omega); omega
-  have hker_d₁_ne : LinearMap.ker (catalecticant hf d₁) ≠ ⊥ := fun hbot ↦ by
+  have hker_d₁_ne : LinearMap.ker (binaryCatalecticant hf d₁) ≠ ⊥ := fun hbot ↦ by
     have : c d₁ = 0 := by dsimp only [c]; rw [hbot, finrank_bot]
     omega
   obtain ⟨φ₁, hφ₁_mem, hφ₁_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_d₁_ne
@@ -1002,7 +1005,7 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
     binary_apolar_step_ge_d2 hf hc_lt_d₁ hc_mid hcd_tail hd₁_pos hd₁_le_d₂ hd₁d₂ hbase_d₂
   let mulΨ₁ := fun s (hs : d₁ ≤ s) ↦ mulRightHom ψ₁ hψ₁_hom (by omega : (s - d₁) + d₁ = s)
   have hker_eq_mulΨ₁ : ∀ s (hs1 : d₁ ≤ s), s < d₂ →
-      LinearMap.ker (catalecticant hf s) = LinearMap.range (mulΨ₁ s hs1) := fun s hs1 hs2 ↦ by
+      LinearMap.ker (binaryCatalecticant hf s) = LinearMap.range (mulΨ₁ s hs1) := fun s hs1 hs2 ↦ by
     refine (Submodule.eq_of_le_of_finrank_eq (by
       rintro _ ⟨q, rfl⟩; rw [mem_ker_catalecticant_iff]; exact Ideal.mul_mem_left _ _ hψ₁_apolar)
       ?_).symm
@@ -1017,14 +1020,15 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
     have hgs_hom := homogeneousComponent_isHomogeneous s g
     have hgs_mem := homogeneousComponent_mem_of_mem (isHomogeneous_apolarAnnihilator hf) hg s
     by_cases hsd₁ : s < d₁
-    · have hker_bot : LinearMap.ker (catalecticant hf s) = ⊥ := by
+    · have hker_bot : LinearMap.ker (binaryCatalecticant hf s) = ⊥ := by
         rw [← Submodule.finrank_eq_zero]; exact hc_lt_d₁ s hsd₁
       have hzero : (⟨homogeneousComponent s g, hgs_hom⟩ : homogeneousSubmodule (Fin 2) K s) = 0 :=
         (Submodule.mem_bot (R := K)).mp (hker_bot ▸ (mem_ker_catalecticant_iff hf s _).mpr hgs_mem)
       rw [show homogeneousComponent s g = 0 from congrArg Subtype.val hzero]; exact Ideal.zero_mem _
     · by_cases hsd₂ : s < d₂
       · have hmem : (⟨homogeneousComponent s g, hgs_hom⟩ : homogeneousSubmodule (Fin 2) K s) ∈
-            LinearMap.ker (catalecticant hf s) := (mem_ker_catalecticant_iff hf s _).mpr hgs_mem
+            LinearMap.ker (binaryCatalecticant hf s) :=
+          (mem_ker_catalecticant_iff hf s _).mpr hgs_mem
         rw [hker_eq_mulΨ₁ s (by omega) hsd₂] at hmem; obtain ⟨q, hq⟩ := hmem
         have hq' : q.1 * ψ₁ = homogeneousComponent s g := congrArg Subtype.val hq
         rw [← hq']; exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_insert _ _))

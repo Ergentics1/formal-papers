@@ -163,7 +163,7 @@ $g : X \to Z$ of Alice's input alone by transmitting the binary expansion of
 `Fintype.equivFin X x`. -/
 noncomputable def InteractiveProtocol.ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X)) where
-  aliceSpeaks _ := true
+  aliceSpeaks _ _ := true
   aliceBit t x _ := (Fintype.equivFin X x).1.testBit t.1
   bobBit _ _ _ := false
   out τ :=
@@ -174,7 +174,7 @@ noncomputable def InteractiveProtocol.ofAliceFun [Fintype X] [Nonempty Z] (g : X
 /-- Definitional equality unfolding `InteractiveProtocol.ofAliceFun`. -/
 lemma InteractiveProtocol.ofAliceFun_def [Fintype X] [Nonempty Z] (g : X → Z) :
     InteractiveProtocol.ofAliceFun (Y := Y) g =
-      { aliceSpeaks := fun _ ↦ true
+      { aliceSpeaks := fun _ _ ↦ true
         aliceBit := fun t x _ ↦ (Fintype.equivFin X x).1.testBit t.1
         bobBit := fun _ _ _ ↦ false
         out := fun τ ↦
@@ -217,7 +217,7 @@ private lemma partialTranscript_ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z
 private lemma twoPhase_partial_lt {c₁ c₂ : ℕ}
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool)
-    (haSpeak : ∀ t : Fin (c₁ + c₂), P.aliceSpeaks t = decide (t.1 < c₁))
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
     (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
       P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
     (x : X) (y : Y) :
@@ -237,7 +237,7 @@ private lemma twoPhase_partial_lt {c₁ c₂ : ℕ}
 private lemma twoPhase_partial_ge {c₁ c₂ : ℕ}
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool) (bBit : Y → (Fin c₁ → Bool) → Fin c₂ → Bool)
-    (haSpeak : ∀ t : Fin (c₁ + c₂), P.aliceSpeaks t = decide (t.1 < c₁))
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
     (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
       P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
     (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.1) y hist,
@@ -277,7 +277,7 @@ private lemma twoPhase_partial_ge {c₁ c₂ : ℕ}
 private lemma twoPhase_run (c₁ c₂ : ℕ)
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool) (bBit : Y → (Fin c₁ → Bool) → Fin c₂ → Bool)
-    (haSpeak : ∀ t : Fin (c₁ + c₂), P.aliceSpeaks t = decide (t.1 < c₁))
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
     (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
       P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
     (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.1) y hist,
@@ -310,7 +310,7 @@ decoder reconstructs $(x, y)$ and evaluates $g(x, y)$. -/
 noncomputable def InteractiveProtocol.ofFiniteFun [Fintype X] [Fintype Y] [Nonempty Z]
     (g : X → Y → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X) + Nat.clog 2 (Fintype.card Y)) where
-  aliceSpeaks t := decide (t.1 < Nat.clog 2 (Fintype.card X))
+  aliceSpeaks t _ := decide (t.1 < Nat.clog 2 (Fintype.card X))
   aliceBit t x _ :=
     if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
     else false
@@ -332,7 +332,7 @@ noncomputable def InteractiveProtocol.ofFiniteFun [Fintype X] [Fintype Y] [Nonem
 /-- Definitional equality unfolding `InteractiveProtocol.ofFiniteFun`. -/
 lemma InteractiveProtocol.ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z] (g : X → Y → Z) :
     InteractiveProtocol.ofFiniteFun g =
-      { aliceSpeaks := fun t ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
+      { aliceSpeaks := fun t _ ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
         aliceBit := fun t x _ ↦
           if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
           else false
@@ -360,7 +360,7 @@ lemma InteractiveProtocol.ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z] (
     (InteractiveProtocol.ofFiniteFun g)
     (fun x i ↦ (Fintype.equivFin X x).1.testBit i.1)
     (fun y _ j ↦ (Fintype.equivFin Y y).1.testBit j.1)
-    (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl)
     (fun t ht x _ ↦ by simp [InteractiveProtocol.ofFiniteFun, ht])
     (fun t ht y _ ↦ by simp [InteractiveProtocol.ofFiniteFun, ht])]
   dsimp only [InteractiveProtocol.ofFiniteFun]
@@ -392,7 +392,7 @@ remaining $\lceil \log_2 |Z| \rceil$ rounds, and the decoder recovers $g(x, y)$.
 noncomputable def InteractiveProtocol.ofAliceBobFun [Fintype X] [Fintype Z] [Nonempty Z]
     (g : X → Y → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X) + Nat.clog 2 (Fintype.card Z)) where
-  aliceSpeaks t := decide (t.1 < Nat.clog 2 (Fintype.card X))
+  aliceSpeaks t _ := decide (t.1 < Nat.clog 2 (Fintype.card X))
   aliceBit t x _ :=
     if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
     else false
@@ -415,7 +415,7 @@ noncomputable def InteractiveProtocol.ofAliceBobFun [Fintype X] [Fintype Z] [Non
 /-- Definitional equality unfolding `InteractiveProtocol.ofAliceBobFun`. -/
 lemma InteractiveProtocol.ofAliceBobFun_def [Fintype X] [Fintype Z] [Nonempty Z] (g : X → Y → Z) :
     InteractiveProtocol.ofAliceBobFun g =
-      { aliceSpeaks := fun t ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
+      { aliceSpeaks := fun t _ ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
         aliceBit := fun t x _ ↦
           if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
           else false
@@ -451,7 +451,7 @@ lemma InteractiveProtocol.ofAliceBobFun_def [Fintype X] [Fintype Z] [Nonempty Z]
   rw [twoPhase_run (Nat.clog 2 (Fintype.card X)) (Nat.clog 2 (Fintype.card Z))
     (InteractiveProtocol.ofAliceBobFun g)
     (fun x i ↦ (Fintype.equivFin X x).1.testBit i.1) bFn
-    (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl)
     (fun t ht x _ ↦ by simp [InteractiveProtocol.ofAliceBobFun, ht])
     (fun t ht y hist ↦ by simp [InteractiveProtocol.ofAliceBobFun, ht, hcx, bFn])]
   have hmX :
@@ -610,7 +610,7 @@ theorem commComplexity_eq_zero_of_const {f : X × Y → Z} (z₀ : Z)
     (hf : ∀ p, f p = z₀) :
     commComplexity f = 0 := by
   let P₀ : InteractiveProtocol X Y Z 0 :=
-    ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ z₀⟩
+    ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ z₀⟩
   have hP₀ : P₀.Computes f := fun x y ↦ (hf (x, y)).symm
   exact Nat.eq_zero_of_le_zero (commComplexity_le_of_computes hP₀)
 
@@ -813,7 +813,7 @@ theorem distCommComplexity_eq_zero_of_one_le [Fintype X] [Fintype Y] [DecidableE
     distCommComplexity μ ε f = 0 := by
   obtain ⟨p₀, _⟩ := μ.support_nonempty
   let P₀ : InteractiveProtocol X Y Z 0 :=
-    ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ f p₀⟩
+    ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ f p₀⟩
   exact Nat.eq_zero_of_le_zero
     (distCommComplexity_le_of_distError_le ((distError_le_one μ P₀ f).trans hε))
 
@@ -932,7 +932,7 @@ indicator bits $\mathbf{1}_{i \in A}$ for $i \in [n]$, Bob reconstructs $A$ and 
 answer bit $\mathbf{1}_{A \cap B = \emptyset}$ at round $n$, and the decoder outputs that bit. -/
 def disjProtocol (n : ℕ) :
     InteractiveProtocol (Finset (Fin n)) (Finset (Fin n)) Bool (n + 1) where
-  aliceSpeaks t := decide (t.1 < n)
+  aliceSpeaks t _ := decide (t.1 < n)
   aliceBit t A _ := if ht : t.1 < n then decide (⟨t.1, ht⟩ ∈ A) else false
   bobBit t B hist :=
     if ht : n ≤ t.1 then
@@ -944,7 +944,7 @@ def disjProtocol (n : ℕ) :
 /-- Definitional equality unfolding `disjProtocol`. -/
 lemma disjProtocol_def (n : ℕ) :
     disjProtocol n =
-      { aliceSpeaks := fun t ↦ decide (t.1 < n)
+      { aliceSpeaks := fun t _ ↦ decide (t.1 < n)
         aliceBit := fun t A _ ↦ if ht : t.1 < n then decide (⟨t.1, ht⟩ ∈ A) else false
         bobBit := fun t B hist ↦
           if ht : n ≤ t.1 then
@@ -959,7 +959,7 @@ theorem computes_disjProtocol (n : ℕ) : (disjProtocol n).Computes (disjFn n) :
   rw [twoPhase_run n 1 (disjProtocol n)
     (fun A i ↦ decide (i ∈ A))
     (fun B τ₁ _ ↦ decide (Disjoint (Finset.univ.filter fun i : Fin n ↦ τ₁ i = true) B))
-    (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl)
     (fun t ht A _ ↦ by simp [disjProtocol, ht])
     (fun t ht B hist ↦ by simp [disjProtocol, ht])]
   dsimp only [disjProtocol]
@@ -1100,7 +1100,7 @@ private lemma zero_bit_protocol_const {X Y Z : Type*} (P : InteractiveProtocol X
 private lemma one_bit_protocol_const_row_or_col (P : InteractiveProtocol Bool Bool Bool 1) :
     (∀ x : Bool, P.run x false = P.run x true) ∨
       (∀ y : Bool, P.run false y = P.run true y) := by
-  cases hspeak : P.aliceSpeaks 0
+  cases hspeak : P.aliceSpeaks 0 Fin.elim0
   · refine Or.inr fun y ↦ ?_
     rw [InteractiveProtocol.run_eq, InteractiveProtocol.run_eq]
     congr 1
@@ -1145,7 +1145,7 @@ private lemma half_le_distError_unifBoolProd_eqFun_one (P : InteractiveProtocol 
         ↓reduceIte] <;> norm_num
 
 private def eqBoolTwoBitProtocol : InteractiveProtocol Bool Bool Bool 2 where
-  aliceSpeaks t := decide (t.1 < 1)
+  aliceSpeaks t _ := decide (t.1 < 1)
   aliceBit _ x _ := x
   bobBit _ y _ := y
   out τ := decide (τ 0 = τ 1)
@@ -1153,7 +1153,7 @@ private def eqBoolTwoBitProtocol : InteractiveProtocol Bool Bool Bool 2 where
 private lemma computes_eqBoolTwoBitProtocol : eqBoolTwoBitProtocol.Computes (eqFun Bool) := by
   intro x y
   rw [twoPhase_run 1 1 eqBoolTwoBitProtocol (fun x _ ↦ x) (fun y _ _ ↦ y)
-    (fun _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)]
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)]
   simp [eqBoolTwoBitProtocol, eqFun_apply]
 
 /-- Deterministic blackboard communication complexity of Boolean equality `eqFun Bool` is $2$. -/
@@ -1168,7 +1168,7 @@ theorem commComplexity_eqFun_bool : commComplexity (eqFun Bool) = 2 := by
   linarith
 
 private def fstBoolOneBitProtocol : InteractiveProtocol Bool Bool Bool 1 where
-  aliceSpeaks _ := true
+  aliceSpeaks _ _ := true
   aliceBit _ x _ := x
   bobBit _ _ _ := false
   out τ := τ 0
@@ -1177,7 +1177,7 @@ private lemma computes_fstBoolOneBitProtocol :
     fstBoolOneBitProtocol.Computes (Prod.fst : Bool × Bool → Bool) := by
   intro x y
   rw [twoPhase_run 1 0 fstBoolOneBitProtocol (fun x _ ↦ x) (fun _ _ j ↦ Fin.elim0 j)
-    (fun _ ↦ by simp [fstBoolOneBitProtocol])
+    (fun _ _ ↦ by simp [fstBoolOneBitProtocol])
     (fun _ _ _ _ ↦ rfl) (fun t ht _ _ ↦ by omega)]
   simp [fstBoolOneBitProtocol]
 
@@ -1210,7 +1210,7 @@ theorem exists_distCommComplexity_witness :
       distCommComplexity μ (1 / 4) (Prod.fst : Bool × Bool → Bool) = 1 := by
   refine ⟨unifBoolProd, commComplexity_eqFun_bool, ?_, ?_, commComplexity_fst_bool, ?_, ?_⟩
   · let P₀ : InteractiveProtocol Bool Bool Bool 0 :=
-      ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
+      ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
     exact Nat.eq_zero_of_le_zero
       (distCommComplexity_le_of_distError_le (distError_unifBoolProd_eqFun_zero P₀).le)
   · refine le_antisymm ?_ ?_
@@ -1223,7 +1223,7 @@ theorem exists_distCommComplexity_witness :
       have hge := half_le_distError_unifBoolProd_eqFun_one P
       linarith
   · let P₀ : InteractiveProtocol Bool Bool Bool 0 :=
-      ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
+      ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
     have herr : distError unifBoolProd P₀ (Prod.fst : Bool × Bool → Bool) = 1 / 2 := by
       rw [distError_def, sum_bool_prod]
       have hrun : ∀ x y : Bool, P₀.run x y = true := fun _ _ ↦ rfl
@@ -1289,7 +1289,7 @@ theorem exists_distCommComplexity_eqFun_bool_three_values :
   obtain ⟨hw00, hw01, hw10, hw11⟩ := weightedBoolProd_toReal
   refine ⟨weightedBoolProd, ?_, ?_, ?_⟩
   · let P₀ : InteractiveProtocol Bool Bool Bool 0 :=
-      ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
+      ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ ↦ true⟩
     have herr : distError weightedBoolProd P₀ (eqFun Bool) = 3 / 8 := by
       rw [distError_def, sum_bool_prod]
       have hrun : ∀ x y : Bool, P₀.run x y = true := fun _ _ ↦ rfl
@@ -1298,12 +1298,12 @@ theorem exists_distCommComplexity_eqFun_bool_three_values :
     exact Nat.eq_zero_of_le_zero (distCommComplexity_le_of_distError_le herr.le)
   · refine le_antisymm ?_ ?_
     · let P₁ : InteractiveProtocol Bool Bool Bool 1 :=
-        ⟨fun _ ↦ true, fun _ x _ ↦ x, fun _ _ _ ↦ false, fun τ ↦ !(τ 0)⟩
+        ⟨fun _ _ ↦ true, fun _ x _ ↦ x, fun _ _ _ ↦ false, fun τ ↦ !(τ 0)⟩
       have herr : distError weightedBoolProd P₁ (eqFun Bool) = 1 / 4 := by
         rw [distError_def, sum_bool_prod]
         have hrun : ∀ x y : Bool, P₁.run x y = !x := fun x y ↦ by
           rw [twoPhase_run 1 0 P₁ (fun x _ ↦ x) (fun _ _ j ↦ Fin.elim0 j)
-            (fun _ ↦ by simp [P₁])
+            (fun _ _ ↦ by simp [P₁])
             (fun _ _ _ _ ↦ rfl) (fun t ht _ _ ↦ by omega)]
           simp [P₁]
         simp only [hrun, hw00, hw01, hw10, hw11, eqFun_apply]

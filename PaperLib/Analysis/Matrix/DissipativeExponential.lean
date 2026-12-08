@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.Matrix.ContinuumStrain
 public import PaperLib.Analysis.Matrix.NumericalRange
+public import CslibFrontier.Foundations.Analysis.ODE.LinearFlow
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -51,7 +52,7 @@ Finite-dimensional dissipative matrix theory over `ℝ`, bridging
 
 - `Real.softplus`, `softplus_pos`, `lt_softplus`, `strictMono_softplus`, `lipschitzWith_softplus`,
   `convexOn_softplus`, `range_softplus`, `tendsto_softplus_atBot`, `tendsto_softplus_atTop`.
-- `Matrix.toEuclideanCLM_exp`, `Matrix.toEuclideanCLM_exp_smul`, `Matrix.exp_smul_pow_eq`.
+- `Matrix.toEuclideanCLM_exp_smul`, `Matrix.exp_smul_pow_eq`.
 - `Matrix.IsDissipative`, equivalences, cone theorems, `hasDerivAt_norm_sq_exp_smul`,
   Lumer–Phillips characterizations, and exponential norm bounds.
 - Duhamel, Taylor remainder, and Euler comparison bounds (`norm_toEuclideanCLM_exp_smul_sub_*`).
@@ -149,18 +150,6 @@ namespace Matrix
 
 section ExponentialBridge
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- `toEuclideanCLM` intertwines matrix and operator exponentials. -/
-theorem toEuclideanCLM_exp (A : Matrix ι ι ℝ) :
-    toEuclideanCLM (𝕜 := ℝ) (exp A) = exp (toEuclideanCLM (𝕜 := ℝ) A) := by
-  have h1 : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : ℝ) • A ^ k) (exp A) := by
-    open scoped Matrix.Norms.Operator in exact exp_series_hasSum_exp' (𝕂 := ℝ) A
-  have h2 := h1.map (toEuclideanCLM (n := ι) (𝕜 := ℝ)).toAddMonoidHom
-    (Matrix.continuous_toEuclideanCLM (ι := ι) (𝕜 := ℝ))
-  refine (h2.congr_fun fun k ↦ ?_).unique (exp_series_hasSum_exp' (𝕂 := ℝ) _)
-  change (k.factorial⁻¹ : ℝ) • toEuclideanCLM (𝕜 := ℝ) A ^ k =
-    toEuclideanCLM (𝕜 := ℝ) ((k.factorial⁻¹ : ℝ) • A ^ k)
-  rw [map_smul, map_pow]
 
 @[simp] theorem toEuclideanCLM_exp_smul (t : ℝ) (A : Matrix ι ι ℝ) :
     toEuclideanCLM (𝕜 := ℝ) (exp (t • A)) = exp (t • toEuclideanCLM (𝕜 := ℝ) A) := by

@@ -825,7 +825,8 @@ private lemma complexMongeAmpere_c3alpha {n : ℕ} (hn : 0 < n) {α : ℝ≥0}
             (isHermitian_leviMatrix (hu.1.contDiffAt (hU.mem_nhds hxhV)))
             (hloew x hx4) (hloew (x + h • e) hxh4)
           rw [hsum_lhs, hJ, heq _ hxhV, heq _ hxV, div_eq_inv_mul]; rfl
-        have hGq := diffQuot_holder_and_bound he hh0 hhr ((hGR.of_le (by simp)).mono h4rV) hBG hHG
+        have hGq := PaperLib.Geometry.ComplexGeometricAnalysis.diffQuot_holder_and_bound he hh0 hhr
+          ((hGR.of_le (by simp)).mono h4rV) hBG hHG
         exact HolderOnWith.of_dist_le fun y hy z hz ↦ by
           rw [hid y hy, hid z hz]; exact hGq.2.dist_le hy hz
   refine ⟨r / 4, by positivity, (closedBall_subset_ball (by linarith)).trans h4rV,
@@ -1207,7 +1208,7 @@ is `C^∞` on `M`. -/
 theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     {φ : M → ℝ} (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hφ_reg : ∀ x₀ : M, IsCkAlphaLoc 2 α (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm)

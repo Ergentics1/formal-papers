@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
@@ -13,16 +14,9 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.MetricSpace.Cauchy
 import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -30,8 +24,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Reg
 /-!
 # Eikonal Gradient Descent, 2D Ricci–Scalar Identity, and Complete Local Isometries
 
-This module develops three reusable Riemannian geometry results on canonical Mathlib and
-TauCeti manifold types:
+This module develops reusable Riemannian geometry results on canonical Mathlib and TauCeti
+manifold types:
 
 1. **Eikonal gradient descent on complete Riemannian manifolds**: If `u : M → ℝ` is a smooth
    nonnegative function on a complete Riemannian manifold satisfying the degenerate eikonal
@@ -44,11 +38,10 @@ TauCeti manifold types:
    of dimension `2`, the Ricci tensor is proportional to the metric with factor `R / 2`, where
    `R` is the scalar curvature, and the sectional curvature of any orthonormal tangent frame
    equals `R / 2`.
-3. **Surjectivity of local Riemannian isometries from complete manifolds**: Any local Riemannian
-   isometry from a nonempty complete Riemannian manifold into a connected Hausdorff Riemannian
-   manifold is surjective.
-
-We also provide concrete positive and negative sharpness witnesses on `ℝ`.
+3. **Surjectivity of local Riemannian isometries from complete manifolds**: Re-exported from
+   `TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion`
+   (`TauCeti.IsLocalRiemannianIsometry.surjective_of_completeSpace`), together with concrete
+   positive and negative sharpness witnesses on `ℝ`.
 
 ## Main declarations
 
@@ -61,9 +54,10 @@ We also provide concrete positive and negative sharpness witnesses on `ℝ`.
   `2`-dimensional smooth Riemannian manifold, `Ric = (R / 2) g`.
 * `CovariantDerivative.sectionalCurvature_eq_half_scalarCurvature_of_finrank_two`: on a
   `2`-dimensional smooth Riemannian manifold, `K(e₁, e₂) = R / 2` for any orthonormal pair.
-* `TauCeti.IsLocalRiemannianIsometry.surjective_of_completeSpace`: a local Riemannian isometry
-  from a nonempty complete Riemannian manifold into a connected Hausdorff smooth Riemannian
-  manifold is surjective.
+* `TauCeti.IsLocalRiemannianIsometry.isLocalRiemannianIsometry_id_real_and_surjective`,
+  `TauCeti.IsLocalRiemannianIsometry.isLocalRiemannianIsometry_Ioi_val_and_not_surjective`:
+  positive and sharpness witnesses for
+  `TauCeti.IsLocalRiemannianIsometry.surjective_of_completeSpace`.
 -/
 
 public section
@@ -486,127 +480,7 @@ end TwoDimCurvature
 
 end CovariantDerivative
 
-/-! ### Section 3: Surjectivity of local Riemannian isometries from complete manifolds -/
-
-namespace TauCeti.IsLocalRiemannianIsometry
-
-section Surjectivity
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [I.Boundaryless]
-  [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [J.Boundaryless]
-  [T2Space N] [IsManifold J ∞ N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
-
-/-- **Surjectivity of local Riemannian isometries from complete manifolds.**
-Every local Riemannian isometry from a nonempty complete Riemannian manifold into a connected
-Hausdorff smooth Riemannian manifold is surjective. -/
-theorem surjective_of_completeSpace [CompleteSpace M] [Nonempty M] [ConnectedSpace N]
-    {f : M → N} (hf : IsLocalRiemannianIsometry I J f) :
-    Function.Surjective f := by
-  have hloc : IsLocalDiffeomorph I J ∞ f :=
-    isLocalDiffeomorph_of_mfderiv_eq hf.contMDiff (by simp) fun x ↦ by
-      obtain ⟨e, he⟩ := hf.isInvertible_mfderiv x
-      exact ⟨e, he⟩
-  have hopen : IsOpen (range f) := by
-    simpa [image_univ] using hloc.isOpenMap univ isOpen_univ
-  have hclosed : IsClosed (range f) := by
-    rw [← closure_subset_iff_isClosed]
-    intro y hy
-    obtain ⟨r, hr, hnorm⟩ := Manifold.exists_isNormalDomain_ball (I := J) (M := N) y
-    have hV_nhds : Manifold.riemannianExp J N y '' Metric.ball 0 r ∈ 𝓝 y :=
-      hnorm.image_mem_nhds
-    obtain ⟨_, ⟨w, hw, rfl⟩, ⟨x, hfx⟩⟩ :=
-      mem_closure_iff_nhds.mp hy _ hV_nhds
-    -- Consider the radial geodesic `c(t) = maximalGeodesic J N y w (1 - t)` from `f x` to `y`.
-    let c₀ : ℝ → N := Manifold.maximalGeodesic J N y w
-    have hc₀_from := Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := J) (M := N) y w
-    have hIcc_sub : Icc (0 : ℝ) 1 ⊆ Manifold.geodesicInterval J N y w :=
-      fun t ht ↦ hnorm.mem_geodesicInterval hw ht.1 ht.2
-    have hmaps : MapsTo (fun t : ℝ ↦ (-1 : ℝ) * t + 1) (Icc 0 1)
-        (Manifold.geodesicInterval J N y w) :=
-      fun t ht ↦ hIcc_sub ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    let c : ℝ → N := c₀ ∘ fun t : ℝ ↦ (-1 : ℝ) * t + 1
-    have hc_geo : Manifold.IsGeodesicCurveOn J c (Icc 0 1) :=
-      hc₀_from.isGeodesicCurveOn.comp_affine (-1) 1 (uniqueDiffOn_Icc zero_lt_one) hmaps
-    have hc0 : c 0 = f x := by
-      simp [c, c₀, ← Manifold.riemannianExp_def, hfx]
-    have hc1 : c 1 = y := by
-      simp [c, c₀]
-    -- Lift the initial velocity of `c` at `0` through `df_x`.
-    let w_init : TangentSpace J (f x) :=
-      cast (congrArg (TangentSpace J) hc0) (Manifold.curveVelocityWithin J c (Icc 0 1) 0)
-    obtain ⟨v, hv⟩ := hf.mfderiv_surjective x w_init
-    -- Form the all-time maximal geodesic in `M` with initial data `(x, v)`.
-    let γ : ℝ → M := Manifold.maximalGeodesic I M x v
-    have hγ_from := Manifold.isGeodesicCurveOnFrom_maximalGeodesic_univ (I := I) (M := M) x v
-    have hγ_Icc : Manifold.IsGeodesicCurveOn I γ (Icc 0 1) :=
-      hγ_from.isGeodesicCurveOn.mono (uniqueDiffOn_Icc zero_lt_one) (subset_univ _)
-    have hfγ_geo : Manifold.IsGeodesicCurveOn J (f ∘ γ) (Icc 0 1) :=
-      hf.isGeodesicCurveOn_comp hγ_Icc
-    -- Show `f ∘ γ` and `c` have the same initial position and velocity at `0`.
-    have hfγ0 : (f ∘ γ) 0 = f x := by simp [γ]
-    have hfγ_vel : Manifold.curveVelocityWithin J (f ∘ γ) (Icc 0 1) 0 =
-        cast (congrArg (TangentSpace J) hfγ0.symm) (mfderiv I J f x v) := by
-      have hγ_md0 : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ (Icc 0 1) 0 :=
-        hγ_Icc.mdifferentiableOn 0 ⟨le_rfl, zero_le_one⟩
-      have hf_md0 : MDifferentiableAt I J f (γ 0) := hf.mdifferentiableAt (γ 0)
-      have hcomp := (hf_md0.hasMFDerivAt.comp_hasMFDerivWithinAt 0
-        hγ_md0.hasMFDerivWithinAt).mfderivWithin
-        (uniqueDiffOn_Icc zero_lt_one 0 ⟨le_rfl, zero_le_one⟩).uniqueMDiffWithinAt
-      have hv_eq : Manifold.curveVelocityWithin I γ (Icc 0 1) 0 =
-          cast (congrArg (TangentSpace I) (Manifold.maximalGeodesic_zero x v).symm) v := by
-        have h1 :=
-          hγ_from.mono (uniqueDiffOn_Icc zero_lt_one) (subset_univ _) ⟨le_rfl, zero_le_one⟩
-        exact eq_of_heq (h1.velocity_heq.trans (cast_heq _ _).symm)
-      have hmf : Manifold.curveVelocityWithin J (f ∘ γ) (Icc 0 1) 0 =
-          mfderiv I J f (γ 0) (Manifold.curveVelocityWithin I γ (Icc 0 1) 0) := by
-        rw [Manifold.curveVelocityWithin_apply, Manifold.curveVelocityWithin_apply, hcomp]
-        rfl
-      rw [hmf]
-      have hγ0 : γ 0 = x := Manifold.maximalGeodesic_zero x v
-      refine eq_of_heq ?_
-      have hvel_heq : HEq (Manifold.curveVelocityWithin I γ (Icc 0 1) 0) v := by
-        rw [hv_eq]
-        exact cast_heq _ _
-      have hcast_heq : HEq (cast (congrArg (TangentSpace J) hfγ0.symm) (mfderiv I J f x v))
-          (mfderiv I J f x v) := cast_heq _ _
-      have hmf_heq : ∀ (x' : M) (_ : x' = x) (w' : TangentSpace I x'),
-          HEq w' v → HEq (mfderiv I J f x' w') (mfderiv I J f x v) := by
-        rintro _ rfl _ hw'
-        cases eq_of_heq hw'
-        rfl
-      exact (hmf_heq (γ 0) hγ0 _ hvel_heq).trans hcast_heq.symm
-    have hlift_eq :
-        Manifold.curveVelocityLiftWithin J (f ∘ γ) (Icc 0 1) 0 =
-          Manifold.curveVelocityLiftWithin J c (Icc 0 1) 0 := by
-      simp only [Manifold.curveVelocityLiftWithin_apply]
-      refine TotalSpace.ext (hfγ0.trans hc0.symm) ?_
-      change HEq (Manifold.curveVelocityWithin J (f ∘ γ) (Icc 0 1) 0)
-        (Manifold.curveVelocityWithin J c (Icc 0 1) 0)
-      rw [hfγ_vel, hv]
-      exact (cast_heq _ _).trans (cast_heq _ _)
-    have heqOn : EqOn (f ∘ γ) c (Icc 0 1) :=
-      hfγ_geo.eqOn_of_curveVelocityLiftWithin_eq hc_geo isPreconnected_Icc
-        ⟨le_rfl, zero_le_one⟩ hlift_eq
-    exact ⟨γ 1, (heqOn ⟨zero_le_one, le_rfl⟩).trans hc1⟩
-  have hclopen : IsClopen (range f) := ⟨hclosed, hopen⟩
-  have hne : (range f).Nonempty := range_nonempty f
-  exact range_eq_univ.mp ((isClopen_iff.mp hclopen).resolve_left hne.ne_empty)
-
-end Surjectivity
-
-end TauCeti.IsLocalRiemannianIsometry
-
-/-! ### Section 4: Non-vacuity and sharpness witnesses -/
+/-! ### Section 3: Non-vacuity and sharpness witnesses -/
 
 namespace TauCeti.Manifold
 

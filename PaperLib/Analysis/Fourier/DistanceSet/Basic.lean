@@ -501,6 +501,8 @@ end UpperBallCountingDensity
 
 section DensityTransfer
 
+open PaperLib.Analysis.TranslationalTiling
+
 /-- If `Λ` has uniform density `D`, then every closed Euclidean ball meets `Λ` finitely. -/
 theorem HasUniformDensity.finite_inter_closedBall {d : ℕ}
     {Λ : Set (EuclideanSpace ℝ (Fin d))} {D : ℝ} (hΛ : HasUniformDensity Λ D)

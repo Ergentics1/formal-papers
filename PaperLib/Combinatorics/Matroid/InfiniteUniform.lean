@@ -1,23 +1,27 @@
 module
 
+public import PaperLib.Combinatorics.InfiniteMatroid.AugmentingPath
+public import PaperLib.Combinatorics.InfiniteMatroid.Finitarization
 public import PaperLib.Combinatorics.Matroid.BasisExchange
 public import PaperLib.Combinatorics.Matroid.Connectivity
 public import Mathlib.Combinatorics.Matroid.Minor.Order
 
-import PaperLib.Combinatorics.Matroid.Intersection
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Infinite Uniform Matroids, Partitional Matroids, and the Intersection Property
 
-This module develops cofinitary B-matroids, Bowler–Geschke general (possibly infinite) uniform
-matroids, the closure/separator/minor calculus of arbitrary pairwise-disjoint direct sums
-`Matroid.disjointSigma`, Bowler–Carmesin partitional matroids, and the Bowler–Carmesin Intersection
-property together with Nash-Williams's Matroid Intersection Conjecture.
+This module develops cofinitary B-matroid lemmas (building on `Matroid.Cofinitary` from
+`PaperLib.Combinatorics.InfiniteMatroid.Finitarization`), Bowler–Geschke general (possibly
+infinite) uniform matroids, the closure/separator/minor calculus of arbitrary pairwise-disjoint
+direct sums `Matroid.disjointSigma`, Bowler–Carmesin partitional matroids, and uniform/finite
+instances of the Bowler–Carmesin Intersection property (`Matroid.HasIntersectionProperty` from
+`PaperLib.Combinatorics.InfiniteMatroid.AugmentingPath`) together with Nash-Williams's Matroid
+Intersection Conjecture.
 
 ## Main declarations
-- `Matroid.Cofinitary`, `Matroid.dual_cofinitary_iff`, `Matroid.dual_finitary_iff`: cofinitary
-  B-matroids (`M✶.Finitary`) and Whitney duality with `Matroid.Finitary`.
+- `Matroid.dual_finitary_iff`, `Matroid.unifOn_finitary`, `Matroid.unifOn_dual_cofinitary`:
+  additional cofinitary/finitary duality and uniform-matroid lemmas.
 - `Matroid.IsUniform`, `Matroid.isUniform_iff_indep_or_spanning`,
   `Matroid.IsUniform.exists_isBase_indep_or_isBase_indep`,
   `Matroid.IsUniform.eq_freeOn_or_exists_eq_unifOn`, `Matroid.isUniform_and_finitary_iff`,
@@ -28,7 +32,7 @@ property together with Nash-Williams's Matroid Intersection Conjecture.
   `Matroid.disjointSigma_restrict_biUnion`, `Matroid.disjointSigma_delete_biUnion`,
   `Matroid.disjointSigma_contract_biUnion`, `Matroid.IsPartitional`,
   `Matroid.IsPartitional.of_disjointSigma`, `Matroid.isPartitional_partitionMatroid`.
-- `Matroid.HasIntersectionProperty`, `Matroid.IsUniform.hasIntersectionProperty_right`,
+- `Matroid.Iso.hasIntersectionProperty_iff`, `Matroid.IsUniform.hasIntersectionProperty_right`,
   `Matroid.hasIntersectionProperty_of_finite`, `Matroid.MatroidIntersectionConjectureFor`,
   `Matroid.MatroidIntersectionConjecture`, `Matroid.FinitaryMatroidIntersectionConjectureFor`,
   `Matroid.FinitaryMatroidIntersectionConjecture`.
@@ -48,47 +52,11 @@ namespace Matroid
 section Cofinitary
 variable {α : Type*} {M : Matroid α}
 
-/-- A matroid `M` is *cofinitary* if its dual matroid `M✶` is finitary. -/
-@[mk_iff]
-class Cofinitary (M : Matroid α) : Prop where
-  /-- The dual matroid `M✶` is finitary. -/
-  dual_finitary : M✶.Finitary
-
-/-- The dual of a cofinitary matroid is finitary. -/
-instance instFinitaryDualOfCofinitary [Cofinitary M] : M✶.Finitary := Cofinitary.dual_finitary
-
-/-- The dual of a finitary matroid is cofinitary. -/
-instance instCofinitaryDualOfFinitary [M.Finitary] : M✶.Cofinitary :=
-  ⟨by simpa only [dual_dual] using ‹M.Finitary›⟩
-
-/-- `M✶` is cofinitary if and only if `M` is finitary. -/
-@[simp] theorem dual_cofinitary_iff : M✶.Cofinitary ↔ M.Finitary := by
-  rw [cofinitary_iff, dual_dual]
-
 /-- `M✶` is finitary if and only if `M` is cofinitary. -/
 @[simp] theorem dual_finitary_iff : M✶.Finitary ↔ M.Cofinitary := (cofinitary_iff M).symm
 
-/-- Every finite matroid is cofinitary. -/
-instance instCofinitaryOfFinite [M.Finite] : M.Cofinitary := ⟨inferInstance⟩
-
-/-- The free matroid `freeOn E` on any set `E` is cofinitary. -/
-instance instCofinitaryFreeOn (E : Set α) : (freeOn E).Cofinitary :=
-  ⟨by rw [freeOn_dual_eq]; infer_instance⟩
-
-/-- The loopy matroid `loopyOn E` on any set `E` is cofinitary. -/
-instance instCofinitaryLoopyOn (E : Set α) : (loopyOn E).Cofinitary :=
-  ⟨by rw [loopyOn_dual_eq]; infer_instance⟩
-
 /-- The empty matroid `emptyOn α` is cofinitary. -/
 instance instCofinitaryEmptyOn (α : Type*) : (emptyOn α).Cofinitary := inferInstance
-
-/-- Deleting any set `D` from a cofinitary matroid preserves cofinitariness. -/
-instance instCofinitaryDelete [M.Cofinitary] (D : Set α) : (M ＼ D).Cofinitary :=
-  ⟨by rw [dual_delete]; infer_instance⟩
-
-/-- Contracting any set `C` in a cofinitary matroid preserves cofinitariness. -/
-instance instCofinitaryContract [M.Cofinitary] (C : Set α) : (M ／ C).Cofinitary :=
-  ⟨by rw [dual_contract]; infer_instance⟩
 
 /-- Every natural-rank uniform matroid `unifOn E k` is finitary (via `RankFinite`). -/
 theorem unifOn_finitary (E : Set α) (k : ℕ) : (unifOn E k).Finitary := inferInstance
@@ -743,51 +711,24 @@ end DisjointSigmaPartitional
 section IntersectionProperty
 variable {α β : Type*}
 
-/-- Bowler–Carmesin *Intersection property*: `M.E = N.E` and there exist disjoint `I_M, I_N` with
-`I_M ∪ I_N` independent in both `M` and `N` and `M.closure I_M ∪ N.closure I_N = M.E`. -/
-def HasIntersectionProperty (M N : Matroid α) : Prop :=
-  M.E = N.E ∧ ∃ I_M I_N : Set α,
-    Disjoint I_M I_N ∧ M.Indep (I_M ∪ I_N) ∧ N.Indep (I_M ∪ I_N) ∧
-      M.closure I_M ∪ N.closure I_N = M.E
-
-/-- Unfolded definition of `Matroid.HasIntersectionProperty`. -/
-lemma hasIntersectionProperty_def {M N : Matroid α} :
-    M.HasIntersectionProperty N ↔
-      M.E = N.E ∧ ∃ I_M I_N : Set α,
-        Disjoint I_M I_N ∧ M.Indep (I_M ∪ I_N) ∧ N.Indep (I_M ∪ I_N) ∧
-          M.closure I_M ∪ N.closure I_N = M.E := Iff.rfl
-
-/-- Two matroids satisfying `HasIntersectionProperty` share the same ground set. -/
-lemma HasIntersectionProperty.ground_eq {M N : Matroid α} (h : M.HasIntersectionProperty N) :
-    M.E = N.E := h.1
-
-/-- Symmetry of the Bowler–Carmesin Intersection property. -/
-@[symm] theorem HasIntersectionProperty.symm {M N : Matroid α}
-    (h : M.HasIntersectionProperty N) : N.HasIntersectionProperty M := by
-  obtain ⟨hE, I_M, I_N, hdisj, hIM, hIN, hcl⟩ := h
-  exact ⟨hE.symm, I_N, I_M, hdisj.symm, union_comm I_M I_N ▸ hIN, union_comm I_M I_N ▸ hIM,
-    by rw [union_comm, hcl, hE]⟩
-
-/-- Commutativity equivalence for `Matroid.HasIntersectionProperty`. -/
-theorem hasIntersectionProperty_comm {M N : Matroid α} :
-    M.HasIntersectionProperty N ↔ N.HasIntersectionProperty M :=
-  ⟨HasIntersectionProperty.symm, HasIntersectionProperty.symm⟩
-
 private lemma Iso.hasIntersectionProperty_of_iso {M₁ N₁ : Matroid α} {M₂ N₂ : Matroid β}
     (hE₁ : M₁.E = N₁.E) (eM : M₁.Iso M₂) (eN : N₁.Iso N₂)
     (himg : ∀ ⦃X : Set α⦄, X ⊆ M₁.E → eM.image X = eN.image X)
     (h : M₁.HasIntersectionProperty N₁) : M₂.HasIntersectionProperty N₂ := by
-  obtain ⟨_, I_M, I_N, hdisj, hIM, hIN, hcl⟩ := h
-  have hIME : I_M ⊆ M₁.E := subset_union_left.trans hIM.subset_ground
-  have hINE : I_N ⊆ M₁.E := subset_union_right.trans hIM.subset_ground
+  obtain ⟨_, I, E_M, E_N, hIM, hIN, hdisj, hunion, hclM, hclN⟩ := h
+  have hEN : E_N ⊆ M₁.E := hunion ▸ subset_union_right
   have hE₂ : M₂.E = N₂.E := by rw [← eM.image_ground, himg Subset.rfl, hE₁, eN.image_ground]
-  refine ⟨hE₂, eM.image I_M, eM.image I_N, ?_, ?_, ?_, ?_⟩
-  · rw [disjoint_iff_inter_eq_empty, ← eM.image_inter, hdisj.inter_eq, eM.image_empty]
-  · rw [← eM.image_union, eM.indep_image_iff hIM.subset_ground]; exact hIM
-  · rw [← eM.image_union, himg hIM.subset_ground, eN.indep_image_iff (hE₁ ▸ hIM.subset_ground)]
+  refine ⟨hE₂, eM.image I, eM.image E_M, eM.image E_N, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact (eM.indep_image_iff hIM.subset_ground).mpr hIM
+  · rw [himg hIM.subset_ground, eN.indep_image_iff (hE₁ ▸ hIM.subset_ground)]
     exact hIN
-  · rw [eM.closure_image hIME, himg hINE, eN.closure_image (hE₁ ▸ hINE),
-      ← himg (hE₁.symm ▸ N₁.closure_subset_ground I_N), ← eM.image_union, hcl, eM.image_ground]
+  · rw [disjoint_iff_inter_eq_empty, ← eM.image_inter, hdisj.inter_eq, eM.image_empty]
+  · rw [← eM.image_union, hunion, eM.image_ground]
+  · rw [← eM.image_inter, eM.closure_image (inter_subset_left.trans hIM.subset_ground)]
+    exact eM.image_mono hclM
+  · rw [← eM.image_inter, himg hEN, himg (inter_subset_left.trans hIM.subset_ground),
+      eN.closure_image (hE₁ ▸ inter_subset_left.trans hIM.subset_ground)]
+    exact eN.image_mono hclN
 
 /-- Invariance of `HasIntersectionProperty` under compatible bundled matroid isomorphisms. -/
 theorem Iso.hasIntersectionProperty_iff {M₁ N₁ : Matroid α} {M₂ N₂ : Matroid β}
@@ -803,30 +744,11 @@ theorem Iso.hasIntersectionProperty_iff {M₁ N₁ : Matroid α} {M₂ N₂ : Ma
         (eN.symm_image_image (hE₁ ▸ hpreM)).symm
     _ = eN.symm.image Y := by rw [himgY]
 
-private lemma hasIntersectionProperty_mapEquiv {M N : Matroid α} (f : α ≃ β)
-    (h : M.HasIntersectionProperty N) : (M.mapEquiv f).HasIntersectionProperty (N.mapEquiv f) := by
-  obtain ⟨hMN, I_M, I_N, hdisj, hIM, hIN, hcl⟩ := h
-  refine ⟨by simp [hMN], f '' I_M, f '' I_N, disjoint_image_of_injective f.injective hdisj,
-    ?_, ?_, ?_⟩
-  · rw [← image_union, mapEquiv_indep_iff, f.symm_image_image]; exact hIM
-  · rw [← image_union, mapEquiv_indep_iff, f.symm_image_image]; exact hIN
-  · simp only [mapEquiv_eq_map, map_closure_eq, preimage_image_eq _ f.injective, map_ground,
-      ← image_union, hcl]
-
-/-- Transporting a pair of matroids along `f : α ≃ β` preserves `HasIntersectionProperty`. -/
-@[simp] theorem mapEquiv_hasIntersectionProperty_iff {M N : Matroid α} (f : α ≃ β) :
-    (M.mapEquiv f).HasIntersectionProperty (N.mapEquiv f) ↔ M.HasIntersectionProperty N := by
-  have hsymm (K : Matroid α) : (K.mapEquiv f).mapEquiv f.symm = K :=
-    ext_indep (by simp) fun I _ ↦ by simp
-  exact ⟨fun h ↦ by simpa only [hsymm] using hasIntersectionProperty_mapEquiv f.symm h,
-    hasIntersectionProperty_mapEquiv f⟩
-
 /-- **Trivial-bipartition sufficiency (right)**: an `M`-independent `N`-base `B` gives `∅ ⊔ B`. -/
 theorem HasIntersectionProperty.of_isBase_indep_right {M N : Matroid α} {B : Set α}
-    (hMN : M.E = N.E) (hBN : N.IsBase B) (hBM : M.Indep B) : M.HasIntersectionProperty N :=
-  ⟨hMN, ∅, B, (disjoint_empty B).symm, by simpa only [empty_union] using hBM,
-    by simpa only [empty_union] using hBN.indep,
-    by rw [hBN.closure_eq, ← hMN, union_eq_self_of_subset_left (M.closure_subset_ground ∅)]⟩
+    (hMN : M.E = N.E) (hBN : N.IsBase B) (hBM : M.Indep B) : M.HasIntersectionProperty N := by
+  refine ⟨hMN, B, ∅, M.E, hBM, hBN.indep, empty_disjoint M.E, empty_union M.E, empty_subset _, ?_⟩
+  rw [inter_eq_self_of_subset_left hBM.subset_ground, hBN.closure_eq, hMN]
 
 /-- **Trivial-bipartition sufficiency (left)**: an `N`-independent `M`-base `B` gives `B ⊔ ∅`. -/
 theorem HasIntersectionProperty.of_isBase_indep_left {M N : Matroid α} {B : Set α}
@@ -850,33 +772,8 @@ theorem IsUniform.hasIntersectionProperty_left {M N : Matroid α}
 /-- **Finite matroid intersection property**: whenever `M` is finite and `M.E = N.E`,
 `M.HasIntersectionProperty N` holds (via Edmonds' matroid intersection min–max theorem). -/
 theorem hasIntersectionProperty_of_finite {M N : Matroid α} [M.Finite] (hMN : M.E = N.E) :
-    M.HasIntersectionProperty N := by
-  obtain ⟨I, X, hIM, hIN, _, heq⟩ := exists_common_indep_ncard_eq_rk_add_rk_compl M N
-  set I_M := I ∩ X; set I_N := I \ X
-  have hIfin : I.Finite := M.set_finite I hIM.subset_ground
-  have hIN_sub : I_N ⊆ M.E \ X := sdiff_subset_sdiff_left hIM.subset_ground
-  have hN_rkfin : N.IsRkFinite (M.E \ X) := N.isRkFinite_of_finite M.ground_finite.sdiff
-  have hsum : I_M.ncard + I_N.ncard = I.ncard := ncard_inter_add_ncard_sdiff_eq_ncard I X hIfin
-  have hle_M : M.rk I_M ≤ M.rk X := M.rk_mono inter_subset_right
-  have hle_N : N.rk I_N ≤ N.rk (M.E \ X) := rk_mono_of_isRkFinite hN_rkfin hIN_sub
-  have hrk_IM : M.rk I_M = I_M.ncard := (hIM.inter_right X).rk_eq_ncard
-  have hrk_IN : N.rk I_N = I_N.ncard := (hIN.sdiff X).rk_eq_ncard
-  have heq_M : M.rk I_M = M.rk X := by omega
-  have heq_N : N.rk I_N = N.rk (M.E \ X) := by omega
-  refine ⟨hMN, I_M, I_N, disjoint_sdiff_right.mono_left inter_subset_right,
-    by rwa [inter_union_sdiff], by rwa [inter_union_sdiff], ?_⟩
-  refine Subset.antisymm (union_subset (M.closure_subset_ground I_M)
-    (hMN.symm ▸ N.closure_subset_ground I_N)) fun e heE ↦ ?_
-  by_cases heX : e ∈ X
-  · refine Or.inl ((mem_closure_iff_rk_insert_eq (M.isRkFinite_set I_M) heE).mpr ?_)
-    exact le_antisymm
-      ((M.rk_mono (insert_subset heX inter_subset_right)).trans_eq heq_M.symm)
-      (M.rk_mono (subset_insert e I_M))
-  · refine Or.inr ((mem_closure_iff_rk_insert_eq (N.isRkFinite_of_finite hIfin.sdiff)
-      (hMN ▸ heE)).mpr ?_)
-    exact le_antisymm
-      ((rk_mono_of_isRkFinite hN_rkfin (insert_subset ⟨heE, heX⟩ hIN_sub)).trans_eq heq_N.symm)
-      (rk_mono_of_isRkFinite (N.isRkFinite_of_finite (hIfin.sdiff.insert e)) (subset_insert e I_N))
+    M.HasIntersectionProperty N :=
+  HasIntersectionProperty.of_finite hMN
 
 /-! #### Canonical Open Conjecture Statements -/
 

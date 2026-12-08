@@ -43,8 +43,8 @@ polynomials.
   disc to `Metric.ball (0 : ℂ) (1 / 2)`, or dropping $f(0) = 0$ at $n = 0$.
 * `Complex.norm_iteratedDeriv_zero_div_factorial_le_of_isSchlicht`: de Branges' theorem (1985):
   $|f^{(n)}(0) / n!| \le n$ for every $f \in \mathcal{S}$ and $n \ge 1$.
-* `Complex.norm_iteratedDeriv_zero_div_factorial_le`: `@[megatheorem_corollary]` extending the bound
-  to all $n \in \mathbb{N}$.
+* `Complex.IsSchlicht.norm_iteratedDeriv_zero_div_factorial_le`: `@[megatheorem_corollary]`
+  extending the bound to all $n \in \mathbb{N}$.
 * `Complex.norm_iteratedDeriv_zero_div_factorial_le_mul_norm_deriv`: `@[megatheorem_corollary]` for
   arbitrary holomorphic injections on `Metric.ball (0 : ℂ) 1` without normalization:
   $|f^{(n)}(0) / n!| \le n |f'(0)|$ for all $n \ge 1$.
@@ -270,7 +270,8 @@ theorem norm_iteratedDeriv_zero_div_factorial_le_of_isSchlicht
 
 /-- Extension of de Branges' coefficient bound $|f^{(n)}(0) / n!| \le n$ to all $n \in \mathbb{N}$
 for $f \in \mathcal{S}$ (covering $n = 0$ via $f(0) = 0$). -/
-theorem norm_iteratedDeriv_zero_div_factorial_le {f : ℂ → ℂ} (hf : IsSchlicht f) (n : ℕ) :
+theorem IsSchlicht.norm_iteratedDeriv_zero_div_factorial_le
+    {f : ℂ → ℂ} (hf : IsSchlicht f) (n : ℕ) :
     ‖iteratedDeriv n f 0 / (n.factorial : ℂ)‖ ≤ (n : ℝ) := by
   rcases n with _ | n
   · simp [hf.map_zero]

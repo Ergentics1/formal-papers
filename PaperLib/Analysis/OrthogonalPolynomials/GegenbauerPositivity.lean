@@ -26,8 +26,9 @@ sum-of-squares identities, general positivity, and sharpness witnesses.
   `sphericalGegenbauerPoly_three_two`, `sphericalGegenbauerPoly_two_two`).
 * `Polynomial.homogSphericalGegenbauer` (`_def`, `_zero`, `_one`, `_add_two`, `_two`, `_symm`,
   `map_homogSphericalGegenbauer`, `homogSphericalGegenbauer_diag`,
-  `homogSphericalGegenbauer_eq_zero_of_zero_mul`, `homogSphericalGegenbauer_eq_mul_eval`,
-  `homogSphericalGegenbauer_eq_sqrt_pow_mul_eval`, `homogSphericalGegenbauer_eq_sum`).
+  `homogSphericalGegenbauer_mul_sq`, `homogSphericalGegenbauer_eq_zero_of_zero_mul`,
+  `homogSphericalGegenbauer_eq_mul_eval`, `homogSphericalGegenbauer_eq_sqrt_pow_mul_eval`,
+  `homogSphericalGegenbauer_eq_sum`).
 * `InnerProductSpace.zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly`,
   `InnerProductSpace.sum_sphericalGegenbauerPoly_nonneg`,
   `InnerProductSpace.projectedGegenbauerKernel` (`_def`, `_zero`, `_one`, `_two`, `_symm`,
@@ -42,7 +43,8 @@ sum-of-squares identities, general positivity, and sharpness witnesses.
   `InnerProductSpace.sum_projectedGegenbauerKernel_nonneg`,
   `InnerProductSpace.posSemidef_projectedGegenbauerKernel`,
   `InnerProductSpace.exists_neg_sum_sphericalGegenbauerPoly_off_sphere`,
-  `InnerProductSpace.exists_neg_sum_projectedGegenbauerKernel_dim_one`.
+  `InnerProductSpace.harmonicSubmodule_fin_one_eq_bot`,
+  `InnerProductSpace.exists_neg_sum_homogSphericalGegenbauer_of_lt_finrank`.
 -/
 
 @[expose] public section
@@ -342,9 +344,10 @@ end SphericalGegenbauer
 section HomogSphericalGegenbauer
 
 /-- Homogeneous spherical Gegenbauer kernel $K_\ell^{(D)}(z, \eta, \eta')$ in ambient dimension
-`D` over a characteristic-zero field `K`, extending
+`D ≥ 2` over a characteristic-zero field `K`, extending
 $(\sqrt{\eta\eta'})^\ell P_\ell^{(D)}(z / \sqrt{\eta\eta'})$ polynomially across $\eta\eta' = 0$.
--/
+(Totalized for `D < 2` via field division; the recurrence denominator `k + D - 1` vanishes at
+`D = 1, k = 0` and `D = 0, k = 1`.) -/
 def homogSphericalGegenbauer (K : Type*) [Field K] [CharZero K] (D : ℕ) :
     ℕ → K → K → K → K
   | 0, _, _, _ => 1
@@ -416,6 +419,17 @@ theorem map_homogSphericalGegenbauer {L : Type*} [Field L] [CharZero L]
 /-- Diagonal evaluation `K_l^{(D)}(η, η, η) = η ^ l` for `2 ≤ D` and all `l : ℕ`, `η : K`. -/
 theorem homogSphericalGegenbauer_diag {D : ℕ} (hD : 2 ≤ D) (l : ℕ) (η : K) :
     homogSphericalGegenbauer K D l η η η = η ^ l := by
+  induction l using Nat.strongRecOn with | ind l ih =>
+  match l with
+  | 0 | 1 => simp
+  | k + 2 =>
+    rw [homogSphericalGegenbauer_add_two, ih (k + 1) (by omega), ih k (by omega)]
+    field_simp [denom_ne_zero K hD k]; ring
+
+/-- Rank-one (collinear) evaluation `K_l^{(D)}(α * β, α ^ 2, β ^ 2) = (α * β) ^ l` for every
+`2 ≤ D`, independent of `D`. -/
+theorem homogSphericalGegenbauer_mul_sq {D : ℕ} (hD : 2 ≤ D) (l : ℕ) (α β : K) :
+    homogSphericalGegenbauer K D l (α * β) (α ^ 2) (β ^ 2) = (α * β) ^ l := by
   induction l using Nat.strongRecOn with | ind l ih =>
   match l with
   | 0 | 1 => simp
@@ -1061,7 +1075,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Musin's projected Gegenbauer kernel** $K_{\ell, W}(x, y)$ relative to a subspace
 `W : Submodule ℝ E`, defined via `Polynomial.homogSphericalGegenbauer` on the orthogonal
 projections `Wᗮ.starProjection x` and `Wᗮ.starProjection y` in residual dimension
-`D = Module.finrank ℝ Wᗮ`. -/
+`D = Module.finrank ℝ Wᗮ` (mathematically well-defined for `2 ≤ Module.finrank ℝ Wᗮ`). -/
 def projectedGegenbauerKernel (W : Submodule ℝ E) (l : ℕ) (x y : E) : ℝ :=
   homogSphericalGegenbauer ℝ (Module.finrank ℝ Wᗮ) l
     ⟪Wᗮ.starProjection x, Wᗮ.starProjection y⟫
@@ -1357,31 +1371,89 @@ theorem exists_neg_sum_sphericalGegenbauerPoly_off_sphere :
     RCLike.conj_to_real, EuclideanSpace.inner_single_left]
   norm_num
 
-/-- Sharpness witness: Musin positivity fails when `2 ≤ Module.finrank ℝ Wᗮ` is violated
-(`W = ℝ ∙ e_0 ⊂ ℝ^2` has `finrank ℝ Wᗮ = 1` and `K_{3, W}(e_1, e_1) = -2 < 0`). -/
-theorem exists_neg_sum_projectedGegenbauerKernel_dim_one :
-    ∃ (W : Submodule ℝ (EuclideanSpace ℝ (Fin 2)))
-      (p : Fin 1 → EuclideanSpace ℝ (Fin 2)) (a : Fin 1 → ℝ),
-      Module.finrank ℝ Wᗮ = 1 ∧
-      ∑ i : Fin 1, ∑ j : Fin 1, a i * a j * projectedGegenbauerKernel W 3 (p i) (p j) < 0 := by
-  let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-  let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
-  let W : Submodule ℝ (EuclideanSpace ℝ (Fin 2)) := ℝ ∙ e₀
-  have hfin : Module.finrank ℝ Wᗮ = 1 := by
-    have hsum := Submodule.finrank_add_finrank_orthogonal W
-    rw [finrank_euclideanSpace_fin, finrank_span_singleton (fun h ↦ by
-      have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h; norm_num [e₀] at h0)] at hsum
-    omega
-  have hproj : Wᗮ.starProjection e₁ = e₁ := Submodule.starProjection_eq_self_iff.mpr <|
-    (Submodule.mem_orthogonal_singleton_iff_inner_right).mpr (by
-      simp [e₀, e₁, EuclideanSpace.inner_single_left])
-  refine ⟨W, fun _ ↦ e₁, fun _ ↦ 1, hfin, ?_⟩
-  simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, one_mul,
-    projectedGegenbauerKernel_def, hfin, hproj]
-  have hnorm : ‖e₁‖ = 1 := by simp [e₁]
-  rw [show ⟪e₁, e₁⟫ = 1 by rw [real_inner_self_eq_norm_sq, hnorm, one_pow], hnorm, one_pow,
-    homogSphericalGegenbauer_add_two, homogSphericalGegenbauer_two, homogSphericalGegenbauer_one]
-  norm_num
+/-- Sharpness of `2 ≤ D` for spherical harmonics: in dimension `1`, there are no nonzero
+homogeneous harmonic polynomials of degree `l ≥ 2` (`H_l(ℝ^1) = ⊥`), in contrast to `2 ≤ D`
+where `0 < finrank ℝ (H_l(ℝ^D))` for every `l`. -/
+theorem harmonicSubmodule_fin_one_eq_bot {l : ℕ} (hl : 2 ≤ l) :
+    harmonicSubmodule (Fin 1) ℝ l = ⊥ := by
+  rw [Submodule.eq_bot_iff]
+  intro p hp
+  obtain ⟨hphom, hΔ⟩ := mem_harmonicSubmodule_iff.mp hp
+  ext d
+  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  by_cases hd : d 0 = l
+  · set d' : Fin 1 →₀ ℕ := Finsupp.single 0 (l - 2)
+    set d'' : Fin 1 →₀ ℕ := d' + Finsupp.single 0 1
+    have hd_eq : d'' + Finsupp.single 0 1 = d := Finsupp.ext fun i ↦ by
+      rw [Fin.eq_zero i]
+      simp [d'', d', hd]; omega
+    have hlap0 : (MvPolynomial.laplacian p).coeff d' = 0 := by rw [hΔ]; simp
+    rw [MvPolynomial.laplacian_apply, Fin.sum_univ_one] at hlap0
+    have hc1 : (MvPolynomial.pderiv 0 (MvPolynomial.pderiv 0 p)).coeff d' =
+        ((l - 1 : ℕ) : ℝ) * (l : ℝ) * p.coeff d := by
+      rw [MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv]
+      change p.coeff (d'' + Finsupp.single 0 1) * ((d'' 0 : ℝ) + 1) * ((d' 0 : ℝ) + 1) = _
+      rw [hd_eq]
+      have h1 : (d' 0 : ℝ) + 1 = ((l - 1 : ℕ) : ℝ) := by
+        simp only [d', Finsupp.single_eq_same]
+        rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
+      have h2 : (d'' 0 : ℝ) + 1 = (l : ℝ) := by
+        simp only [d'', d', Finsupp.add_apply, Finsupp.single_eq_same]
+        rw [Nat.cast_add, Nat.cast_sub (by omega)]; push_cast; ring
+      rw [h1, h2]; ring
+    rw [hc1] at hlap0
+    have hne : ((l - 1 : ℕ) : ℝ) * (l : ℝ) ≠ 0 :=
+      mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (Nat.cast_ne_zero.mpr (by omega))
+    exact (mul_eq_zero.mp hlap0).resolve_left hne
+  · by_contra hne
+    have hdeg : d.sum (fun _ n ↦ n) = l := by
+      simpa [Finsupp.weight_apply, Finsupp.linearCombination_apply] using hphom hne
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_one] at hdeg
+    exact hd hdeg
+
+/-- Sharpness of the residual dimension `D = Module.finrank ℝ Wᗮ` in Musin positivity:
+for every `2 ≤ D'` strictly below `Module.finrank ℝ Wᗮ`, evaluating the lower-dimensional
+degree-`2` homogeneous kernel `K_2^{(D')}` (whose denominator `D' - 1 ≥ 1` is nonzero) on
+orthogonal projections onto `Wᗮ` fails to be positive semidefinite. -/
+theorem exists_neg_sum_homogSphericalGegenbauer_of_lt_finrank
+    (W : Submodule ℝ E) {D' : ℕ} (hD' : 2 ≤ D') (hlt : D' < Module.finrank ℝ Wᗮ) :
+    ∃ (p : Fin (D' + 1) → E) (a : Fin (D' + 1) → ℝ),
+      ∑ i : Fin (D' + 1), ∑ j : Fin (D' + 1), a i * a j *
+        homogSphericalGegenbauer ℝ D' 2
+          ⟪Wᗮ.starProjection (p i), Wᗮ.starProjection (p j)⟫
+          (‖Wᗮ.starProjection (p i)‖ ^ 2) (‖Wᗮ.starProjection (p j)‖ ^ 2) < 0 := by
+  let e := stdOrthonormalBasis ℝ Wᗮ
+  let p : Fin (D' + 1) → E := fun i ↦ (e ⟨i.1, by omega⟩ : E)
+  refine ⟨p, fun _ ↦ 1, ?_⟩
+  have hproj (i : Fin (D' + 1)) : Wᗮ.starProjection (p i) = p i :=
+    Submodule.starProjection_eq_self_iff.mpr (e ⟨i.1, by omega⟩).2
+  have hnorm (i : Fin (D' + 1)) : ‖p i‖ = 1 := e.orthonormal.1 ⟨i.1, by omega⟩
+  have hinner (i j : Fin (D' + 1)) : ⟪p i, p j⟫ = if i = j then 1 else 0 := by
+    by_cases hij : i = j
+    · subst hij; simp [hnorm]
+    · simp only [hij, ↓reduceIte]
+      exact e.orthonormal.2 (fun h ↦ hij (Fin.ext (by simpa using congrArg Fin.val h)))
+  have hterm (i j : Fin (D' + 1)) :
+      (1 : ℝ) * 1 * homogSphericalGegenbauer ℝ D' 2
+        ⟪Wᗮ.starProjection (p i), Wᗮ.starProjection (p j)⟫
+        (‖Wᗮ.starProjection (p i)‖ ^ 2) (‖Wᗮ.starProjection (p j)‖ ^ 2) =
+      ((D' : ℝ) * (if i = j then (1 : ℝ) else 0) - 1) / ((D' : ℝ) - 1) := by
+    rw [one_mul, one_mul, hproj i, hproj j, homogSphericalGegenbauer_two, hinner i j,
+      hnorm i, hnorm j]
+    split_ifs <;> ring
+  simp_rw [hterm, ← Finset.sum_div]
+  have hnum : ∑ i : Fin (D' + 1), ∑ j : Fin (D' + 1),
+        ((D' : ℝ) * (if i = j then (1 : ℝ) else 0) - 1) = -((D' : ℝ) + 1) := by
+    simp only [Finset.sum_sub_distrib, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
+      Finset.mem_univ, ↓reduceIte, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
+    ring
+  rw [hnum]
+  have hD'_pos : (0 : ℝ) < (D' : ℝ) - 1 := by
+    have h2 : (2 : ℝ) ≤ (D' : ℝ) := by exact_mod_cast hD'
+    linarith
+  have hneg : -((D' : ℝ) + 1) < 0 := neg_lt_zero.mpr (by positivity)
+  exact div_neg_of_neg_of_pos hneg hD'_pos
 
 end ProjectedGegenbauerKernel
 

@@ -21,10 +21,10 @@ theories:
    `FirstOrder.Language.Theory.InterpretsVia.restrictCut_paCut`,
    `FirstOrder.Language.Theory.IsSequentialVia.restrictCut_paCut`, and
    `FirstOrder.Language.SyntacticInterpretation.IsDefinableCut.of_restrictCut`.
-3. **Cantor pairing and syntax-code formulas in $\mathsf{PA}^-$**: totality, uniqueness,
-   injectivity, and strict subterm/subformula bounds for `pairFormula`, together with bounded
-   arithmetic formulas for Gödel syntax constructors (`varCodeF`, `funcCodeF`, `falsumCodeF`,
-   `equalCodeF`, `relCodeF`, `impCodeF`, `allCodeF`, `listCodeF`).
+3. **Cantor pairing and fixed-length list coding in $\mathsf{PA}^-$**: totality, uniqueness,
+   injectivity, and strict bounds for `pairFormula`, together with the fixed-length list coding
+   formula `FirstOrder.Arithmetic.listCodeFormula` and its element bounds, standard-model
+   characterization, and injectivity over $\mathsf{PA}^-$.
 -/
 
 @[expose] public section
@@ -1209,7 +1209,7 @@ theorem SyntacticInterpretation.IsDefinableCut.of_restrictCut {L : Language.{u, 
 end RobinsonQToPaMinusPart2
 end FirstOrder.Language
 
-/-! ### 3. Cantor Pairing and Arithmetic Code Formulas in `paMinusTheory` -/
+/-! ### 3. Cantor Pairing and Fixed-Length List Coding in `paMinusTheory` -/
 
 namespace FirstOrder.Arithmetic
 

@@ -834,7 +834,7 @@ theorem hasSum_degenerateExp {lam x t : ℝ} (h : |lam * t| < 1) :
     rw [← Real.exp_eq_exp_ℝ] at hexp
     exact hexp.congr_fun fun k ↦ by rw [mul_pow]; ring
   · rw [degenerateExp_of_ne_zero hlam]
-    refine (Real.hasSum_choose_mul_pow (x / lam) h).congr_fun fun k ↦ ?_
+    refine (Real.hasSum_choose_mul_pow (a := x / lam) h).congr_fun fun k ↦ ?_
     have hch : (k.factorial : ℝ) * Ring.choose (x / lam) k =
         (descPochhammer ℝ k).eval (x / lam) := by
       rw [← nsmul_eq_mul, ← Ring.descPochhammer_eq_factorial_smul_choose]

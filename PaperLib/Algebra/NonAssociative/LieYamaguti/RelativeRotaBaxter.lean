@@ -13,12 +13,15 @@ products, and relative Rota-Baxter operators of arbitrary weight on the bundled 
 
 1. **Nijenhuis operators**: `LieYamaguti.IsNijenhuisOp`, combining binary Nijenhuis torsion
    vanishing (`LinearMap.nijenhuisTorsion`) with the cubic ternary Nijenhuis identity.
-2. **Actions**: `LieYamaguti.Action`, representations of `LYG` on `H` landing in `LYH.center` and
-   annihilating both brackets of `LYH`, including `Action.ofIsAbelian`, `Action.adjointAction`,
-   and the equivalence `Action.adjoint_isAction_iff_derived_le_center`.
+2. **Actions**: `LieYamaguti.Action`, representations of `LYG` on `H` where `rho x` acts by
+   derivations of `LYH.bracket` with ternary compatibility (`triple (rho x u) v w +
+   triple u (rho x v) w = 0` and `rho x (triple u v w) = triple u v (rho x w)`), while `theta`
+   lands in `LYH.center` and annihilates both brackets of `LYH`, including `Action.ofIsAbelian`,
+   `Action.adjointAction`, `Action.adjointActionOfLie`, and `Action.adjoint_isAction_iff`.
 3. **Semidirect products**: `Action.semidirect` and `Representation.semidirect` directly on
-   `G × H` and `G × V`, together with `Representation.semidirect_exists_algebra_iff`
-   characterizing representations via semidirect product Lie-Yamaguti structures.
+   `G × H` and `G × V`, together with `Action.semidirect_exists_algebra_iff` and
+   `Representation.semidirect_exists_algebra_iff` characterizing actions and representations via
+   semidirect product Lie-Yamaguti structures.
 4. **Relative Rota-Baxter operators and morphisms**: `LieYamaguti.IsRelativeRotaBaxterOp` of
    arbitrary weight `wt : R`, together with `LieYamaguti.RBOHom` (including automatic `derivOp`
    equivariance `RBOHom.map_derivOp`) and `LieYamaguti.RBOEquiv`.
@@ -35,8 +38,9 @@ All results are proved under standard Lean axioms.
 - `LieYamaguti.IsNijenhuisOp`, `LieYamaguti.isNijenhuisOp_iff_nijenhuisTorsion`,
   `LieYamaguti.isNijenhuisOp_zero`, `LieYamaguti.isNijenhuisOp_id`.
 - `LieYamaguti.Action`, `LieYamaguti.Action.ofIsAbelian`, `LieYamaguti.Action.adjointAction`,
-  `LieYamaguti.Action.adjoint_isAction_iff_derived_le_center`.
-- `LieYamaguti.Action.semidirect`, `LieYamaguti.Representation.semidirect`,
+  `LieYamaguti.Action.adjointActionOfLie`, `LieYamaguti.Action.adjoint_isAction_iff`.
+- `LieYamaguti.Action.semidirect`, `LieYamaguti.Action.semidirect_exists_algebra_iff`,
+  `LieYamaguti.Representation.semidirect`,
   `LieYamaguti.Representation.semidirect_exists_algebra_iff`.
 - `LieYamaguti.IsRelativeRotaBaxterOp`, `LieYamaguti.RBOHom`, `LieYamaguti.RBOHom.map_derivOp`,
   `LieYamaguti.RBOEquiv`, `LieYamaguti.RBOEquiv.ofBijective`.
@@ -134,21 +138,27 @@ end Nijenhuis
 /-! ### 2. Actions of a Lie-Yamaguti algebra on another -/
 
 /-- An *action* of a Lie-Yamaguti algebra `LYG : Algebra R G` on a Lie-Yamaguti algebra
-`LYH : Algebra R H` is a representation of `LYG` on `H` whose operators land in `LYH.center` and
-annihilate both the binary and ternary brackets of `LYH`. -/
+`LYH : Algebra R H` is a representation of `LYG` on `H` such that each `rho x` is a derivation of
+`LYH.bracket` satisfying ternary compatibility (`triple (rho x u) v w + triple u (rho x v) w = 0`
+and `rho x (triple u v w) = triple u v (rho x w)`), while `theta x y` lands in `LYH.center` and
+annihilates both brackets of `LYH`. These are the exact necessary and sufficient conditions for
+the semidirect product `Action.semidirect` on `G × H` to be a Lie-Yamaguti algebra. -/
 structure Action {R : Type u} {G : Type v} {H : Type w} [CommRing R]
     [AddCommGroup G] [Module R G] [AddCommGroup H] [Module R H]
     (LYG : Algebra R G) (LYH : Algebra R H) extends Representation LYG H where
-  /-- Image of `rho x` lies in `LYH.center`. -/
-  rho_mem_center' : ∀ (x : G) (u : H), rho x u ∈ LYH.center
+  /-- `rho x` is a derivation of the binary bracket `LYH.bracket`. -/
+  rho_bracket' : ∀ (x : G) (u v : H),
+    rho x (LYH.bracket u v) = LYH.bracket (rho x u) v + LYH.bracket u (rho x v)
+  /-- Left-slot ternary skew-compatibility for `rho x` on `LYH.triple`. -/
+  triple_rho_left_add' : ∀ (x : G) (u v w : H),
+    LYH.triple (rho x u) v w + LYH.triple u (rho x v) w = 0
+  /-- Right-slot commutation of `rho x` with `LYH.triple`. -/
+  rho_triple' : ∀ (x : G) (u v w : H),
+    rho x (LYH.triple u v w) = LYH.triple u v (rho x w)
   /-- Image of `theta x y` lies in `LYH.center`. -/
   theta_mem_center' : ∀ (x y : G) (u : H), theta x y u ∈ LYH.center
-  /-- `rho x` annihilates binary brackets on `LYH`. -/
-  rho_bracket_eq_zero' : ∀ (x : G) (u v : H), rho x (LYH.bracket u v) = 0
   /-- `theta x y` annihilates binary brackets on `LYH`. -/
   theta_bracket_eq_zero' : ∀ (x y : G) (u v : H), theta x y (LYH.bracket u v) = 0
-  /-- `rho x` annihilates ternary brackets on `LYH`. -/
-  rho_triple_eq_zero' : ∀ (x : G) (u v w : H), rho x (LYH.triple u v w) = 0
   /-- `theta x y` annihilates ternary brackets on `LYH`. -/
   theta_triple_eq_zero' : ∀ (x y : G) (u v w : H), theta x y (LYH.triple u v w) = 0
 
@@ -166,133 +176,110 @@ variable {LYG : Algebra R G} {LYH : Algebra R H}
   have hrep : act₁.toRepresentation = act₂.toRepresentation := Representation.ext hρ hθ
   cases act₁; cases act₂; congr
 
-/-- Image of `act.rho x` lies in `LYH.center`. -/
-theorem rho_mem_center (act : Action LYG LYH) (x : G) (u : H) : act.rho x u ∈ LYH.center :=
-  act.rho_mem_center' x u
-
+/-- `act.rho x` is a derivation of `LYH.bracket`. -/
+theorem rho_bracket (act : Action LYG LYH) (x : G) (u v : H) :
+    act.rho x (LYH.bracket u v) = LYH.bracket (act.rho x u) v + LYH.bracket u (act.rho x v) :=
+  act.rho_bracket' x u v
+/-- Left-slot ternary skew-compatibility for `act.rho x` on `LYH.triple`. -/
+theorem triple_rho_left_add (act : Action LYG LYH) (x : G) (u v w : H) :
+    LYH.triple (act.rho x u) v w + LYH.triple u (act.rho x v) w = 0 :=
+  act.triple_rho_left_add' x u v w
+/-- Right-slot commutation of `act.rho x` with `LYH.triple`. -/
+theorem rho_triple (act : Action LYG LYH) (x : G) (u v w : H) :
+    act.rho x (LYH.triple u v w) = LYH.triple u v (act.rho x w) :=
+  act.rho_triple' x u v w
+/-- `act.rho x` is a derivation of `LYH.triple`. -/
+theorem rho_triple_deriv (act : Action LYG LYH) (x : G) (u v w : H) :
+    act.rho x (LYH.triple u v w) =
+      LYH.triple (act.rho x u) v w + LYH.triple u (act.rho x v) w +
+        LYH.triple u v (act.rho x w) := by
+  rw [act.triple_rho_left_add x u v w, zero_add, act.rho_triple x u v w]
 /-- Image of `act.theta x y` lies in `LYH.center`. -/
 theorem theta_mem_center (act : Action LYG LYH) (x y : G) (u : H) :
     act.theta x y u ∈ LYH.center :=
   act.theta_mem_center' x y u
-
-/-- Image of `act.derivOp x y` lies in `LYH.center`. -/
-theorem derivOp_mem_center (act : Action LYG LYH) (x y : G) (u : H) :
-    act.derivOp x y u ∈ LYH.center := by
-  rw [act.derivOp_apply]
-  refine add_mem (sub_mem (sub_mem (act.theta_mem_center y x u) (act.theta_mem_center x y u))
-    (act.rho_mem_center _ u)) (sub_mem (act.rho_mem_center x _) (act.rho_mem_center y _))
-
-/-- `act.rho x` annihilates binary brackets on `LYH`. -/
-@[simp] theorem rho_bracket_eq_zero (act : Action LYG LYH) (x : G) (u v : H) :
-    act.rho x (LYH.bracket u v) = 0 := act.rho_bracket_eq_zero' x u v
-
 /-- `act.theta x y` annihilates binary brackets on `LYH`. -/
 @[simp] theorem theta_bracket_eq_zero (act : Action LYG LYH) (x y : G) (u v : H) :
     act.theta x y (LYH.bracket u v) = 0 := act.theta_bracket_eq_zero' x y u v
-
-/-- `act.derivOp x y` annihilates binary brackets on `LYH`. -/
-@[simp] theorem derivOp_bracket_eq_zero (act : Action LYG LYH) (x y : G) (u v : H) :
-    act.derivOp x y (LYH.bracket u v) = 0 := by
-  rw [act.derivOp_apply]; simp
-
-/-- `act.rho x` annihilates ternary brackets on `LYH`. -/
-@[simp] theorem rho_triple_eq_zero (act : Action LYG LYH) (x : G) (u v w : H) :
-    act.rho x (LYH.triple u v w) = 0 := act.rho_triple_eq_zero' x u v w
-
 /-- `act.theta x y` annihilates ternary brackets on `LYH`. -/
 @[simp] theorem theta_triple_eq_zero (act : Action LYG LYH) (x y : G) (u v w : H) :
     act.theta x y (LYH.triple u v w) = 0 := act.theta_triple_eq_zero' x y u v w
-
-/-- `act.derivOp x y` annihilates ternary brackets on `LYH`. -/
-@[simp] theorem derivOp_triple_eq_zero (act : Action LYG LYH) (x y : G) (u v w : H) :
-    act.derivOp x y (LYH.triple u v w) = 0 := by
-  rw [act.derivOp_apply]; simp
-
-/-- Binary bracket with `act.rho x u` on the left vanishes. -/
-@[simp] theorem bracket_rho_left (act : Action LYG LYH) (x : G) (u v : H) :
-    LYH.bracket (act.rho x u) v = 0 :=
-  LYH.bracket_eq_zero_of_mem_center (act.rho_mem_center x u) v
-
-/-- Binary bracket with `act.rho x v` on the right vanishes. -/
-@[simp] theorem bracket_rho_right (act : Action LYG LYH) (x : G) (u v : H) :
-    LYH.bracket u (act.rho x v) = 0 :=
-  LYH.bracket_eq_zero_right_of_mem_center (act.rho_mem_center x v) u
-
 /-- Binary bracket with `act.theta x y u` on the left vanishes. -/
 @[simp] theorem bracket_theta_left (act : Action LYG LYH) (x y : G) (u v : H) :
     LYH.bracket (act.theta x y u) v = 0 :=
   LYH.bracket_eq_zero_of_mem_center (act.theta_mem_center x y u) v
-
 /-- Binary bracket with `act.theta x y v` on the right vanishes. -/
 @[simp] theorem bracket_theta_right (act : Action LYG LYH) (x y : G) (u v : H) :
     LYH.bracket u (act.theta x y v) = 0 :=
   LYH.bracket_eq_zero_right_of_mem_center (act.theta_mem_center x y v) u
-
-/-- Binary bracket with `act.derivOp x y u` on the left vanishes. -/
-@[simp] theorem bracket_derivOp_left (act : Action LYG LYH) (x y : G) (u v : H) :
-    LYH.bracket (act.derivOp x y u) v = 0 :=
-  LYH.bracket_eq_zero_of_mem_center (act.derivOp_mem_center x y u) v
-
-/-- Binary bracket with `act.derivOp x y v` on the right vanishes. -/
-@[simp] theorem bracket_derivOp_right (act : Action LYG LYH) (x y : G) (u v : H) :
-    LYH.bracket u (act.derivOp x y v) = 0 :=
-  LYH.bracket_eq_zero_right_of_mem_center (act.derivOp_mem_center x y v) u
-
-/-- Ternary bracket with `act.rho x u` in the first slot vanishes. -/
-@[simp] theorem triple_rho_left (act : Action LYG LYH) (x : G) (u v w : H) :
-    LYH.triple (act.rho x u) v w = 0 :=
-  LYH.triple_eq_zero_left_of_mem_center (act.rho_mem_center x u) v w
-
-/-- Ternary bracket with `act.rho x v` in the middle slot vanishes. -/
-@[simp] theorem triple_rho_mid (act : Action LYG LYH) (x : G) (u v w : H) :
-    LYH.triple u (act.rho x v) w = 0 :=
-  LYH.triple_eq_zero_mid_of_mem_center (act.rho_mem_center x v) u w
-
-/-- Ternary bracket with `act.rho x w` in the third slot vanishes. -/
-@[simp] theorem triple_rho_right (act : Action LYG LYH) (x : G) (u v w : H) :
-    LYH.triple u v (act.rho x w) = 0 :=
-  LYH.triple_eq_zero_right_of_mem_center (act.rho_mem_center x w) u v
-
 /-- Ternary bracket with `act.theta x y u` in the first slot vanishes. -/
 @[simp] theorem triple_theta_left (act : Action LYG LYH) (x y : G) (u v w : H) :
     LYH.triple (act.theta x y u) v w = 0 :=
   LYH.triple_eq_zero_left_of_mem_center (act.theta_mem_center x y u) v w
-
 /-- Ternary bracket with `act.theta x y v` in the middle slot vanishes. -/
 @[simp] theorem triple_theta_mid (act : Action LYG LYH) (x y : G) (u v w : H) :
     LYH.triple u (act.theta x y v) w = 0 :=
   LYH.triple_eq_zero_mid_of_mem_center (act.theta_mem_center x y v) u w
-
 /-- Ternary bracket with `act.theta x y w` in the third slot vanishes. -/
 @[simp] theorem triple_theta_right (act : Action LYG LYH) (x y : G) (u v w : H) :
     LYH.triple u v (act.theta x y w) = 0 :=
   LYH.triple_eq_zero_right_of_mem_center (act.theta_mem_center x y w) u v
 
-/-- Ternary bracket with `act.derivOp x y u` in the first slot vanishes. -/
-@[simp] theorem triple_derivOp_left (act : Action LYG LYH) (x y : G) (u v w : H) :
-    LYH.triple (act.derivOp x y u) v w = 0 :=
-  LYH.triple_eq_zero_left_of_mem_center (act.derivOp_mem_center x y u) v w
+/-- `act.derivOp x y` is a derivation of `LYH.bracket`. -/
+theorem derivOp_bracket (act : Action LYG LYH) (x y : G) (u v : H) :
+    act.derivOp x y (LYH.bracket u v) =
+      LYH.bracket (act.derivOp x y u) v + LYH.bracket u (act.derivOp x y v) := by
+  simp only [act.derivOp_apply, act.theta_bracket_eq_zero, act.rho_bracket, map_add, map_sub,
+    LinearMap.add_apply, LinearMap.sub_apply, act.bracket_theta_left, act.bracket_theta_right]
+  abel
 
-/-- Ternary bracket with `act.derivOp x y v` in the middle slot vanishes. -/
-@[simp] theorem triple_derivOp_mid (act : Action LYG LYH) (x y : G) (u v w : H) :
-    LYH.triple u (act.derivOp x y v) w = 0 :=
-  LYH.triple_eq_zero_mid_of_mem_center (act.derivOp_mem_center x y v) u w
+/-- Left-slot ternary skew-compatibility for `act.derivOp x y` on `LYH.triple`. -/
+theorem triple_derivOp_left_add (act : Action LYG LYH) (x y : G) (u v w : H) :
+    LYH.triple (act.derivOp x y u) v w + LYH.triple u (act.derivOp x y v) w = 0 := by
+  have hxy : LYH.triple (act.rho x (act.rho y u)) v w =
+      LYH.triple u (act.rho y (act.rho x v)) w := by
+    have h1 := act.triple_rho_left_add x (act.rho y u) v w
+    have h2 := act.triple_rho_left_add y u (act.rho x v) w
+    apply eq_of_sub_eq_zero
+    convert sub_eq_zero.mpr (h1.trans h2.symm) using 1
+    abel
+  have hyx : LYH.triple (act.rho y (act.rho x u)) v w =
+      LYH.triple u (act.rho x (act.rho y v)) w := by
+    have h1 := act.triple_rho_left_add y (act.rho x u) v w
+    have h2 := act.triple_rho_left_add x u (act.rho y v) w
+    apply eq_of_sub_eq_zero
+    convert sub_eq_zero.mpr (h1.trans h2.symm) using 1
+    abel
+  have hbr := act.triple_rho_left_add (LYG.bracket x y) u v w
+  simp only [act.derivOp_apply, map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
+    act.triple_theta_left, act.triple_theta_mid, hxy, hyx]
+  apply eq_of_sub_eq_zero
+  convert neg_eq_zero.mpr hbr using 1
+  abel
 
-/-- Ternary bracket with `act.derivOp x y w` in the third slot vanishes. -/
-@[simp] theorem triple_derivOp_right (act : Action LYG LYH) (x y : G) (u v w : H) :
-    LYH.triple u v (act.derivOp x y w) = 0 :=
-  LYH.triple_eq_zero_right_of_mem_center (act.derivOp_mem_center x y w) u v
+/-- Right-slot commutation of `act.derivOp x y` with `LYH.triple`. -/
+theorem derivOp_triple (act : Action LYG LYH) (x y : G) (u v w : H) :
+    act.derivOp x y (LYH.triple u v w) = LYH.triple u v (act.derivOp x y w) := by
+  simp only [act.derivOp_apply, act.theta_triple_eq_zero, act.rho_triple, map_add, map_sub,
+    act.triple_theta_right]
+
+/-- `act.derivOp x y` is a derivation of `LYH.triple`. -/
+theorem derivOp_triple_deriv (act : Action LYG LYH) (x y : G) (u v w : H) :
+    act.derivOp x y (LYH.triple u v w) =
+      LYH.triple (act.derivOp x y u) v w + LYH.triple u (act.derivOp x y v) w +
+        LYH.triple u v (act.derivOp x y w) := by
+  rw [act.triple_derivOp_left_add x y u v w, zero_add, act.derivOp_triple x y u v w]
 
 /-- Any representation of `LYG` on an abelian Lie-Yamaguti algebra `LYH` is an action. -/
 def ofIsAbelian (hH : LYH.IsAbelian) (rep : Representation LYG H) : Action LYG LYH where
   toRepresentation := rep
-  rho_mem_center' _ _ := by
-    rw [LYH.isAbelian_iff_center_eq_top.mp hH]; exact Ideal.mem_top _
+  rho_bracket' _ u v := by
+    rw [hH.bracket_eq_zero u v, hH.bracket_eq_zero, hH.bracket_eq_zero, map_zero, add_zero]
+  triple_rho_left_add' _ _ _ _ := by rw [hH.triple_eq_zero, hH.triple_eq_zero, add_zero]
+  rho_triple' _ u v w := by rw [hH.triple_eq_zero u v w, hH.triple_eq_zero, map_zero]
   theta_mem_center' _ _ _ := by
     rw [LYH.isAbelian_iff_center_eq_top.mp hH]; exact Ideal.mem_top _
-  rho_bracket_eq_zero' _ u v := by rw [hH.bracket_eq_zero u v, map_zero]
   theta_bracket_eq_zero' _ _ u v := by rw [hH.bracket_eq_zero u v, map_zero]
-  rho_triple_eq_zero' _ u v w := by rw [hH.triple_eq_zero u v w, map_zero]
   theta_triple_eq_zero' _ _ u v w := by rw [hH.triple_eq_zero u v w, map_zero]
 
 /-- The underlying representation of `Action.ofIsAbelian hH rep` is `rep`. -/
@@ -303,19 +290,24 @@ def ofIsAbelian (hH : LYH.IsAbelian) (rep : Representation LYG H) : Action LYG L
 `LY.derived ≤ LY.center`. -/
 def adjointAction {LY : Algebra R G} (h : LY.derived ≤ LY.center) : Action LY LY where
   toRepresentation := Representation.adjoint LY
-  rho_mem_center' x u := by
-    rw [Representation.adjoint_rho_apply]; exact h (LY.bracket_mem_derived x u)
+  rho_bracket' x u v := by
+    simp only [Representation.adjoint_rho_apply]
+    rw [LY.bracket_eq_zero_right_of_mem_center (h (LY.bracket_mem_derived u v)) x,
+      LY.bracket_eq_zero_of_mem_center (h (LY.bracket_mem_derived x u)) v,
+      LY.bracket_eq_zero_right_of_mem_center (h (LY.bracket_mem_derived x v)) u, add_zero]
+  triple_rho_left_add' x u v w := by
+    simp only [Representation.adjoint_rho_apply]
+    rw [LY.triple_eq_zero_left_of_mem_center (h (LY.bracket_mem_derived x u)) v w,
+      LY.triple_eq_zero_mid_of_mem_center (h (LY.bracket_mem_derived x v)) u w, add_zero]
+  rho_triple' x u v w := by
+    simp only [Representation.adjoint_rho_apply]
+    rw [LY.bracket_eq_zero_right_of_mem_center (h (LY.triple_mem_derived u v w)) x,
+      LY.triple_eq_zero_right_of_mem_center (h (LY.bracket_mem_derived x w)) u v]
   theta_mem_center' x y u := by
     rw [Representation.adjoint_theta_apply]; exact h (LY.triple_mem_derived u x y)
-  rho_bracket_eq_zero' x u v := by
-    rw [Representation.adjoint_rho_apply]
-    exact LY.bracket_eq_zero_right_of_mem_center (h (LY.bracket_mem_derived u v)) x
   theta_bracket_eq_zero' x y u v := by
     rw [Representation.adjoint_theta_apply]
     exact LY.triple_eq_zero_left_of_mem_center (h (LY.bracket_mem_derived u v)) x y
-  rho_triple_eq_zero' x u v w := by
-    rw [Representation.adjoint_rho_apply]
-    exact LY.bracket_eq_zero_right_of_mem_center (h (LY.triple_mem_derived u v w)) x
   theta_triple_eq_zero' x y u v w := by
     rw [Representation.adjoint_theta_apply]
     exact LY.triple_eq_zero_left_of_mem_center (h (LY.triple_mem_derived u v w)) x y
@@ -323,34 +315,96 @@ def adjointAction {LY : Algebra R G} (h : LY.derived ≤ LY.center) : Action LY 
 /-- The underlying representation of `Action.adjointAction h` is `Representation.adjoint LY`. -/
 @[simp] theorem adjointAction_toRepresentation {LY : Algebra R G} (h : LY.derived ≤ LY.center) :
     (adjointAction h).toRepresentation = Representation.adjoint LY := by rfl
-
 /-- Evaluating `(Action.adjointAction h).rho` gives `LY.bracket`. -/
 theorem adjointAction_rho_apply {LY : Algebra R G} (h : LY.derived ≤ LY.center) (x y : G) :
     (adjointAction h).rho x y = LY.bracket x y := by simp
-
 /-- Evaluating `(Action.adjointAction h).theta` gives `LY.triple z x y`. -/
 theorem adjointAction_theta_apply {LY : Algebra R G} (h : LY.derived ≤ LY.center)
     (x y z : G) : (adjointAction h).theta x y z = LY.triple z x y := by simp
-
 /-- Evaluating `(Action.adjointAction h).derivOp` gives `LY.triple x y z`. -/
 theorem adjointAction_derivOp_apply {LY : Algebra R G} (h : LY.derived ≤ LY.center)
     (x y z : G) : (adjointAction h).derivOp x y z = LY.triple x y z := by simp
 
+/-- On any Lie algebra (a Lie-Yamaguti algebra with vanishing ternary bracket), the adjoint
+representation `Representation.adjoint LY` is an `Action LY LY`, with no centrality assumption. -/
+def adjointActionOfLie {LY : Algebra R G} (h : ∀ x y z : G, LY.triple x y z = 0) :
+    Action LY LY where
+  toRepresentation := Representation.adjoint LY
+  rho_bracket' x u v := by
+    simp only [Representation.adjoint_rho_apply]
+    have hj := LY.jacobi_add_triple x u v
+    rw [h x u v, h u v x, h v x u, add_zero, add_zero, add_zero,
+      LY.bracket_skew (LY.bracket u v) x, LY.bracket_skew (LY.bracket v x) u,
+      LY.bracket_skew v x, map_neg] at hj
+    apply eq_of_sub_eq_zero
+    convert neg_eq_zero.mpr hj using 1
+    abel
+  triple_rho_left_add' _ _ _ _ := by rw [h, h, add_zero]
+  rho_triple' _ u v w := by rw [h u v w, h, map_zero]
+  theta_mem_center' x y u := by
+    rw [Representation.adjoint_theta_apply, h u x y]
+    exact zero_mem _
+  theta_bracket_eq_zero' x y u v := by rw [Representation.adjoint_theta_apply, h]
+  theta_triple_eq_zero' x y u v w := by rw [Representation.adjoint_theta_apply, h]
+
+/-- The underlying representation of `Action.adjointActionOfLie h` is
+`Representation.adjoint LY`. -/
+@[simp] theorem adjointActionOfLie_toRepresentation {LY : Algebra R G}
+    (h : ∀ x y z : G, LY.triple x y z = 0) :
+    (adjointActionOfLie h).toRepresentation = Representation.adjoint LY := by rfl
+
 /-- The adjoint representation `Representation.adjoint LY` extends to an `Action LY LY` if and
-only if `LY.derived ≤ LY.center`. -/
-theorem adjoint_isAction_iff_derived_le_center (LY : Algebra R G) :
+only if every ternary bracket lies in `LY.center`, ternary brackets annihilate binary brackets in
+the first slot, and the cyclic ternary sum vanishes (equivalently `LY.bracket` satisfies the
+Jacobi identity). -/
+theorem adjoint_isAction_iff (LY : Algebra R G) :
     (∃ act : Action LY LY, act.toRepresentation = Representation.adjoint LY) ↔
-      LY.derived ≤ LY.center := by
+      (∀ u v w : G, LY.triple u v w ∈ LY.center) ∧
+      (∀ u v x y : G, LY.triple (LY.bracket u v) x y = 0) ∧
+      (∀ u v w : G, LY.triple u v w + LY.triple v w u + LY.triple w u v = 0) := by
   constructor
   · rintro ⟨act, hrep⟩
-    rw [LY.derived_le_iff]
-    refine ⟨fun x y ↦ ?_, fun x y z ↦ ?_⟩
-    · have h := act.rho_mem_center x y
-      rwa [hrep, Representation.adjoint_rho_apply] at h
-    · have h := act.theta_mem_center y z x
+    refine ⟨fun u v w ↦ ?_, fun u v x y ↦ ?_, fun u v w ↦ ?_⟩
+    · have h := act.theta_mem_center v w u
       rwa [hrep, Representation.adjoint_theta_apply] at h
-  · intro h
-    exact ⟨adjointAction h, adjointAction_toRepresentation h⟩
+    · have h := act.theta_bracket_eq_zero x y u v
+      rwa [hrep, Representation.adjoint_theta_apply] at h
+    · have h := act.rho_bracket u v w
+      simp only [hrep, Representation.adjoint_rho_apply] at h
+      have hj := LY.jacobi_add_triple u v w
+      rw [LY.bracket_skew (LY.bracket v w) u, LY.bracket_skew (LY.bracket w u) v,
+        LY.bracket_skew w u, map_neg, h] at hj
+      convert hj using 1
+      abel
+  · rintro ⟨hc, htb, hcyc⟩
+    refine ⟨{
+      toRepresentation := Representation.adjoint LY
+      rho_bracket' := fun x u v ↦ by
+        simp only [Representation.adjoint_rho_apply]
+        have hj := LY.jacobi_add_triple x u v
+        rw [hcyc x u v, add_zero, LY.bracket_skew (LY.bracket u v) x,
+          LY.bracket_skew (LY.bracket v x) u, LY.bracket_skew v x, map_neg] at hj
+        apply eq_of_sub_eq_zero
+        convert neg_eq_zero.mpr hj using 1
+        abel
+      triple_rho_left_add' := fun x u v w ↦ by
+        simp only [Representation.adjoint_rho_apply]
+        have hc2 := LY.triple_bracket_cycle x u v w
+        rw [htb u v x w, add_zero, LY.triple_skew_left (LY.bracket v x) u w,
+          LY.bracket_skew v x, map_neg] at hc2
+        simpa [neg_neg] using hc2
+      rho_triple' := fun x u v w ↦ by
+        simp only [Representation.adjoint_rho_apply]
+        have h3 := LY.triple_bracket_right u v x w
+        rw [LY.bracket_eq_zero_of_mem_center (hc u v x) w, zero_add] at h3
+        exact h3.symm
+      theta_mem_center' := fun x y u ↦ by
+        rw [Representation.adjoint_theta_apply]; exact hc u x y
+      theta_bracket_eq_zero' := fun x y u v ↦ by
+        rw [Representation.adjoint_theta_apply]; exact htb u v x y
+      theta_triple_eq_zero' := fun x y u v w ↦ by
+        rw [Representation.adjoint_theta_apply]
+        exact LY.triple_eq_zero_left_of_mem_center (hc u v w) x y }, rfl⟩
 
 end Basic
 
@@ -464,9 +518,9 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
         LYH.triple q.2 r.2 p.2) +
       (act.derivOp r.1 p.1 q.2 + act.theta p.1 q.1 r.2 - act.theta r.1 q.1 p.2 +
         LYH.triple r.2 p.2 q.2)) = 0
-    simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
-      act.rho_bracket_eq_zero, act.bracket_rho_left, add_zero, sub_zero, zero_add]
-    rw [hr1, hr2, hr3]
+    simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, act.rho_bracket]
+    rw [hr1, hr2, hr3, LYH.bracket_skew (act.rho q.1 p.2) r.2,
+      LYH.bracket_skew (act.rho r.1 q.2) p.2, LYH.bracket_skew (act.rho p.1 r.2) q.2]
     convert hlH using 1
     abel)
   triple_bracket_cycle p q r s := Prod.ext (LYG.triple_bracket_cycle p.1 q.1 r.1 s.1) (by
@@ -477,6 +531,12 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
     simp only [LinearMap.add_apply, LinearMap.zero_apply, LinearMap.sub_apply,
       LinearMap.comp_apply] at h1 h2 h3 h4
     have hlH := LYH.triple_bracket_cycle p.2 q.2 r.2 s.2
+    have ht1 : LYH.triple (act.rho p.1 q.2) r.2 s.2 = -LYH.triple q.2 (act.rho p.1 r.2) s.2 :=
+      eq_neg_of_add_eq_zero_left (act.triple_rho_left_add p.1 q.2 r.2 s.2)
+    have ht2 : LYH.triple (act.rho q.1 r.2) p.2 s.2 = -LYH.triple r.2 (act.rho q.1 p.2) s.2 :=
+      eq_neg_of_add_eq_zero_left (act.triple_rho_left_add q.1 r.2 p.2 s.2)
+    have ht3 : LYH.triple (act.rho r.1 p.2) q.2 s.2 = -LYH.triple p.2 (act.rho r.1 q.2) s.2 :=
+      eq_neg_of_add_eq_zero_left (act.triple_rho_left_add r.1 p.2 q.2 s.2)
     change (act.derivOp (LYG.bracket p.1 q.1) r.1 s.2 +
         act.theta r.1 s.1 (act.rho p.1 q.2 - act.rho q.1 p.2 + LYH.bracket p.2 q.2) -
         act.theta (LYG.bracket p.1 q.1) s.1 r.2 +
@@ -490,12 +550,15 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
         act.theta (LYG.bracket r.1 p.1) s.1 q.2 +
         LYH.triple (act.rho r.1 p.2 - act.rho p.1 r.2 + LYH.bracket r.2 p.2) q.2 s.2) = 0
     simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
-      act.theta_bracket_eq_zero, act.triple_rho_left, add_zero, sub_zero, zero_add]
+      act.theta_bracket_eq_zero, add_zero]
     have h1' : act.derivOp (LYG.bracket p.1 q.1) r.1 s.2 =
         -act.derivOp (LYG.bracket q.1 r.1) p.1 s.2 -
           act.derivOp (LYG.bracket r.1 p.1) q.1 s.2 := by
       apply eq_of_sub_eq_zero; convert h1 using 1; abel
-    rw [h1', h2, h3, h4]
+    rw [h1', h2, h3, h4, ht1, ht2, ht3,
+      LYH.triple_skew_left (act.rho p.1 r.2) q.2 s.2,
+      LYH.triple_skew_left (act.rho q.1 p.2) r.2 s.2,
+      LYH.triple_skew_left (act.rho r.1 q.2) p.2 s.2]
     convert hlH using 1
     abel)
   triple_bracket_right p q r s := Prod.ext (LYG.triple_bracket_right p.1 q.1 r.1 s.1) (by
@@ -519,10 +582,8 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
         LYH.bracket r.2 (act.derivOp p.1 q.1 s.2 + act.theta q.1 s.1 p.2 - act.theta p.1 s.1 q.2 +
           LYH.triple p.2 q.2 s.2))
     simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
-      act.rho_triple_eq_zero, act.derivOp_bracket_eq_zero,
-      act.bracket_theta_left, act.bracket_theta_right,
-      act.bracket_derivOp_left, act.bracket_derivOp_right,
-      act.triple_rho_right, add_zero, sub_zero, zero_add]
+      act.derivOp_bracket, act.rho_triple, act.bracket_theta_left, act.bracket_theta_right,
+      add_zero, sub_zero]
     rw [← hr, ← hs, hm1, hm2, hlH]
     abel)
   triple_triple p q r s t := Prod.ext (LYG.triple_triple p.1 q.1 r.1 s.1 t.1) (by
@@ -534,6 +595,9 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
     have he := congrArg (fun f : Module.End R H ↦ f r.2) (act.r6 p.1 q.1 s.1 t.1)
     simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply] at hd ha hb hc he
     have hlH := LYH.triple_triple p.2 q.2 r.2 s.2 t.2
+    have htD : LYH.triple (act.derivOp p.1 q.1 r.2) s.2 t.2 =
+        -LYH.triple r.2 (act.derivOp p.1 q.1 s.2) t.2 :=
+      eq_neg_of_add_eq_zero_left (act.triple_derivOp_left_add p.1 q.1 r.2 s.2 t.2)
     change act.derivOp p.1 q.1 (act.derivOp r.1 s.1 t.2 + act.theta s.1 t.1 r.2 -
           act.theta r.1 t.1 s.2 + LYH.triple r.2 s.2 t.2) +
         act.theta q.1 (LYG.triple r.1 s.1 t.1) p.2 -
@@ -559,10 +623,9 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
         LYH.triple r.2 s.2 (act.derivOp p.1 q.1 t.2 + act.theta q.1 t.1 p.2 -
           act.theta p.1 t.1 q.2 + LYH.triple p.2 q.2 t.2))
     simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
-      act.theta_triple_eq_zero, act.derivOp_triple_eq_zero,
+      act.theta_triple_eq_zero, act.derivOp_triple,
       act.triple_theta_left, act.triple_theta_mid, act.triple_theta_right,
-      act.triple_derivOp_left, act.triple_derivOp_mid, act.triple_derivOp_right,
-      add_zero, sub_zero, zero_add]
+      add_zero, sub_zero]
     have hd' : act.derivOp (LYG.triple p.1 q.1 r.1) s.1 t.2 =
         act.derivOp p.1 q.1 (act.derivOp r.1 s.1 t.2) -
           act.derivOp r.1 s.1 (act.derivOp p.1 q.1 t.2) -
@@ -575,7 +638,7 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
         act.derivOp p.1 q.1 (act.theta s.1 t.1 r.2) -
           act.theta s.1 t.1 (act.derivOp p.1 q.1 r.2) -
           act.theta s.1 (LYG.triple p.1 q.1 t.1) r.2 := eq_sub_of_add_eq he.symm
-    rw [hd', ha, hb, hc', he', hlH]
+    rw [hd', ha, hb, hc', he', hlH, htD]
     abel)
 
 /-- Evaluating the binary bracket of `act.semidirect`. -/
@@ -589,6 +652,102 @@ def semidirect (act : Action LYG LYH) : Algebra R (G × H) where
       (LYG.triple p.1 q.1 r.1,
         act.derivOp p.1 q.1 r.2 + act.theta q.1 r.1 p.2 - act.theta p.1 r.1 q.2 +
           LYH.triple p.2 q.2 r.2) := by rfl
+
+/-- **Semidirect product characterization of actions**: given `R`-linear
+`rho : G →ₗ[R] Module.End R H` and `theta : G →ₗ[R] G →ₗ[R] Module.End R H`, setting
+`d x y = theta y x - theta x y - rho [x, y] + [rho x, rho y]`, the semidirect product brackets
+on `G × H` define a Lie-Yamaguti algebra structure `Algebra R (G × H)` if and only if
+`(rho, theta)` extends to an `Action LYG LYH`. -/
+theorem semidirect_exists_algebra_iff (LYG : Algebra R G) (LYH : Algebra R H)
+    (rho : G →ₗ[R] Module.End R H) (theta : G →ₗ[R] G →ₗ[R] Module.End R H) :
+    let d : G →ₗ[R] G →ₗ[R] Module.End R H :=
+      LinearMap.mk₂ R
+        (fun x y ↦ theta y x - theta x y - rho (LYG.bracket x y) +
+          (rho x ∘ₗ rho y - rho y ∘ₗ rho x))
+        (fun _ _ _ ↦ by ext _; simp; abel)
+        (fun _ _ _ ↦ by ext _; simp [smul_add, smul_sub])
+        (fun _ _ _ ↦ by ext _; simp; abel)
+        (fun _ _ _ ↦ by ext _; simp [smul_add, smul_sub])
+    (∃ LY : Algebra R (G × H),
+      (∀ p q : G × H, LY.bracket p q =
+        (LYG.bracket p.1 q.1, rho p.1 q.2 - rho q.1 p.2 + LYH.bracket p.2 q.2)) ∧
+      (∀ p q r : G × H, LY.triple p q r =
+        (LYG.triple p.1 q.1 r.1,
+          d p.1 q.1 r.2 + theta q.1 r.1 p.2 - theta p.1 r.1 q.2 + LYH.triple p.2 q.2 r.2))) ↔
+      ∃ act : Action LYG LYH, act.rho = rho ∧ act.theta = theta := by
+  intro d
+  constructor
+  · rintro ⟨LY, hbr, htr⟩
+    have hth_r : ∀ (x y : G) (u v w : H), LYH.triple v w (theta x y u) = 0 := fun x y u v w ↦ by
+      simpa [htr] using congrArg Prod.snd (LY.triple_triple (x, 0) (0, u) (0, v) (0, w) (y, 0))
+    refine ⟨{
+      rho := rho, theta := theta, derivOp := d
+      r1 := fun x y ↦ by ext v; simp [d]; abel
+      r2 := fun x y z ↦ by
+        ext v; simpa [hbr, htr] using
+          congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (y, 0) (z, 0) (0, v))
+      r3 := fun x y z ↦ by
+        ext v
+        have h := congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (y, 0) (0, v) (z, 0))
+        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
+          zero_add, Prod.snd_add, Prod.snd_zero, map_neg] at h
+        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
+        apply eq_of_sub_eq_zero; convert neg_eq_zero.mpr h using 1; abel
+      r4 := fun x y z ↦ by
+        ext v
+        have h := congrArg Prod.snd (LY.triple_bracket_right (x, 0) (y, 0) (z, 0) (0, v))
+        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, add_zero, Prod.snd_add] at h
+        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
+        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel
+      r5 := fun x y z ↦ by
+        ext v
+        have h := congrArg Prod.snd (LY.triple_bracket_right (0, v) (x, 0) (y, 0) (z, 0))
+        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
+          zero_add, Prod.snd_add] at h
+        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
+        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel
+      r6 := fun u v x y ↦ by
+        ext w
+        have h := congrArg Prod.snd (LY.triple_triple (u, 0) (v, 0) (x, 0) (0, w) (y, 0))
+        simp only [htr, map_zero, map_neg, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
+          Prod.snd_add] at h
+        simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply]
+        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h.symm using 1; abel
+      r7 := fun u x y z ↦ by
+        ext w
+        have h := congrArg Prod.snd (LY.triple_triple (0, w) (u, 0) (x, 0) (y, 0) (z, 0))
+        simp only [htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero, zero_add,
+          Prod.snd_add] at h
+        simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply]
+        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel
+      rho_bracket' := fun x u v ↦ by
+        have h := congrArg Prod.snd (LY.jacobi_add_triple (x, 0) (0, u) (0, v))
+        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
+          zero_add, Prod.snd_add, Prod.snd_zero, map_neg, LinearMap.neg_apply,
+          LYH.bracket_skew (rho x v) u, neg_neg] at h
+        apply eq_of_sub_eq_zero; convert neg_eq_zero.mpr h using 1; abel
+      triple_rho_left_add' := fun x u v w ↦ by
+        simpa [hbr, htr, LYH.triple_skew_left (rho x v) u w] using
+          congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (0, u) (0, v) (0, w))
+      rho_triple' := fun x u v w ↦ by
+        simpa [hbr, htr] using
+          (congrArg Prod.snd (LY.triple_bracket_right (0, u) (0, v) (x, 0) (0, w))).symm
+      theta_mem_center' := fun x y u ↦ LYH.mem_center_iff.mpr ⟨fun v ↦ by
+        simpa [hbr, htr] using
+          congrArg Prod.snd (LY.triple_bracket_right (x, 0) (0, u) (y, 0) (0, v)), fun v w ↦ by
+        simpa [htr] using
+          congrArg Prod.snd (LY.triple_triple (x, 0) (0, u) (y, 0) (0, v) (0, w)),
+        fun v w ↦ hth_r x y u v w⟩
+      theta_bracket_eq_zero' := fun x y u v ↦ by
+        simpa [hbr, htr] using
+          congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (0, u) (0, v) (y, 0))
+      theta_triple_eq_zero' := fun x y u v w ↦ by
+        simpa [htr, hth_r x y w u v] using
+          congrArg Prod.snd (LY.triple_triple (0, u) (0, v) (x, 0) (0, w) (y, 0)) }, rfl, rfl⟩
+  · rintro ⟨act, rfl, rfl⟩
+    refine ⟨act.semidirect, fun p q ↦ act.semidirect_bracket_apply p q, fun p q r ↦ ?_⟩
+    rw [act.semidirect_triple_apply, act.derivOp_eq p.1 q.1]
+    rfl
 
 end Semidirect
 
@@ -646,56 +805,11 @@ theorem semidirect_exists_algebra_iff (LYG : Algebra R G)
       (∀ p q r : G × V, LY.triple p q r =
         (LYG.triple p.1 q.1 r.1, d p.1 q.1 r.2 + theta q.1 r.1 p.2 - theta p.1 r.1 q.2))) ↔
       ∃ rep : Representation LYG V, rep.rho = rho ∧ rep.theta = theta := by
-  intro d
-  constructor
-  · rintro ⟨LY, hbr, htr⟩
-    refine ⟨{
-      rho := rho
-      theta := theta
-      derivOp := d
-      r1 := fun x y ↦ by ext v; simp [d]; abel
-      r2 := fun x y z ↦ by
-        ext v
-        have h := congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (y, 0) (z, 0) (0, v))
-        simpa [hbr, htr] using h
-      r3 := fun x y z ↦ by
-        ext v
-        have h := congrArg Prod.snd (LY.triple_bracket_cycle (x, 0) (y, 0) (0, v) (z, 0))
-        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
-          zero_add, Prod.snd_add, Prod.snd_zero, map_neg] at h
-        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
-        apply eq_of_sub_eq_zero; convert neg_eq_zero.mpr h using 1; abel
-      r4 := fun x y z ↦ by
-        ext v
-        have h := congrArg Prod.snd (LY.triple_bracket_right (x, 0) (y, 0) (z, 0) (0, v))
-        simp only [hbr, htr, map_zero, sub_zero, add_zero, Prod.snd_add] at h
-        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
-        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel
-      r5 := fun x y z ↦ by
-        ext v
-        have h := congrArg Prod.snd (LY.triple_bracket_right (0, v) (x, 0) (y, 0) (z, 0))
-        simp only [hbr, htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, zero_add,
-          Prod.snd_add] at h
-        simp only [LinearMap.sub_apply, LinearMap.comp_apply]
-        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel
-      r6 := fun u v x y ↦ by
-        ext w
-        have h := congrArg Prod.snd (LY.triple_triple (u, 0) (v, 0) (x, 0) (0, w) (y, 0))
-        simp only [htr, map_zero, map_neg, LinearMap.zero_apply, sub_zero, zero_sub, add_zero,
-          Prod.snd_add] at h
-        simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply]
-        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h.symm using 1; abel
-      r7 := fun u x y z ↦ by
-        ext w
-        have h := congrArg Prod.snd (LY.triple_triple (0, w) (u, 0) (x, 0) (y, 0) (z, 0))
-        simp only [htr, map_zero, LinearMap.zero_apply, sub_zero, zero_sub, add_zero, zero_add,
-          Prod.snd_add] at h
-        simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply]
-        apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h using 1; abel }, rfl, rfl⟩
-  · rintro ⟨rep, rfl, rfl⟩
-    refine ⟨rep.semidirect, fun p q ↦ rep.semidirect_bracket_apply p q, fun p q r ↦ ?_⟩
-    rw [rep.semidirect_triple_apply, rep.derivOp_eq p.1 q.1]
-    rfl
+  have h := Action.semidirect_exists_algebra_iff LYG (Algebra.trivial R V) rho theta
+  simp only [Algebra.trivial_bracket_apply, Algebra.trivial_triple_apply, add_zero] at h
+  exact h.trans ⟨fun ⟨act, hρ, hθ⟩ ↦ ⟨act.toRepresentation, hρ, hθ⟩,
+    fun ⟨rep, hρ, hθ⟩ ↦ ⟨Action.ofIsAbelian (Algebra.isAbelian_trivial (R := R) (G := V)) rep,
+      hρ, hθ⟩⟩
 
 end SemidirectRep
 
@@ -750,7 +864,6 @@ theorem IsRelativeRotaBaxterOp.map_bracket {act : Action LYG LYH} {wt : R} {T : 
     (hT : IsRelativeRotaBaxterOp act wt T) (u v : H) :
     LYG.bracket (T u) (T v) = T (act.rho (T u) v - act.rho (T v) u + wt • LYH.bracket u v) :=
   hT.1 u v
-
 /-- Ternary relative Rota-Baxter identity for `T`. -/
 theorem IsRelativeRotaBaxterOp.map_triple {act : Action LYG LYH} {wt : R} {T : H →ₗ[R] G}
     (hT : IsRelativeRotaBaxterOp act wt T) (u v w : H) :
@@ -758,7 +871,6 @@ theorem IsRelativeRotaBaxterOp.map_triple {act : Action LYG LYH} {wt : R} {T : H
       T (act.derivOp (T u) (T v) w + act.theta (T v) (T w) u - act.theta (T u) (T w) v +
         (wt * wt) • LYH.triple u v w) :=
   hT.2 u v w
-
 /-- When `LYH` is abelian, the relative Rota-Baxter condition is independent of the weight. -/
 theorem isRelativeRotaBaxterOp_iff_of_isAbelian {act : Action LYG LYH} (hH : LYH.IsAbelian)
     (wt₁ wt₂ : R) (T : H →ₗ[R] G) :
@@ -787,17 +899,14 @@ namespace RBOHom
 @[simp, grind =] theorem comm_op_apply {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (φ : RBOHom act T' T) (u : H) : φ.psiG (T' u) = T (φ.psiH u) :=
   LinearMap.congr_fun φ.comm_op u
-
 /-- Equivariance of `φ : RBOHom act T' T` with respect to `act.rho`. -/
 @[simp, grind =] theorem map_rho {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (φ : RBOHom act T' T) (x : G) (u : H) :
     φ.psiH (act.rho x u) = act.rho (φ.psiG x) (φ.psiH u) := φ.map_rho' x u
-
 /-- Equivariance of `φ : RBOHom act T' T` with respect to `act.theta`. -/
 @[simp, grind =] theorem map_theta {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (φ : RBOHom act T' T) (x y : G) (u : H) :
     φ.psiH (act.theta x y u) = act.theta (φ.psiG x) (φ.psiG y) (φ.psiH u) := φ.map_theta' x y u
-
 /-- Equivariance of `φ : RBOHom act T' T` with respect to `act.derivOp` follows automatically
 from (R1) together with `map_rho`, `map_theta`, and `psiG.map_bracket`. -/
 @[simp, grind =] theorem map_derivOp {act : Action LYG LYH} {T' T : H →ₗ[R] G}
@@ -816,11 +925,9 @@ def id (act : Action LYG LYH) (T : H →ₗ[R] G) : RBOHom act T T where
 /-- First component of `RBOHom.id`. -/
 @[simp] theorem id_psiG (act : Action LYG LYH) (T : H →ₗ[R] G) :
     (id act T).psiG = Hom.id := by rfl
-
 /-- Second component of `RBOHom.id`. -/
 @[simp] theorem id_psiH (act : Action LYG LYH) (T : H →ₗ[R] G) :
     (id act T).psiH = Hom.id := by rfl
-
 /-- `RBOHom act T T` is inhabited by `RBOHom.id`. -/
 instance instInhabited (act : Action LYG LYH) (T : H →ₗ[R] G) : Inhabited (RBOHom act T T) :=
   ⟨id act T⟩
@@ -838,20 +945,16 @@ def comp {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
 @[simp] theorem comp_psiG {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
     (φ : RBOHom act T₂ T₃) (ψ : RBOHom act T₁ T₂) :
     (φ.comp ψ).psiG = φ.psiG.comp ψ.psiG := by rfl
-
 /-- Second component of `φ.comp ψ`. -/
 @[simp] theorem comp_psiH {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
     (φ : RBOHom act T₂ T₃) (ψ : RBOHom act T₁ T₂) :
     (φ.comp ψ).psiH = φ.psiH.comp ψ.psiH := by rfl
-
 /-- Right identity law for `RBOHom.comp`. -/
 @[simp] theorem comp_id {act : Action LYG LYH} {T' T : H →ₗ[R] G} (φ : RBOHom act T' T) :
     φ.comp (id act T') = φ := by ext <;> simp
-
 /-- Left identity law for `RBOHom.comp`. -/
 @[simp] theorem id_comp {act : Action LYG LYH} {T' T : H →ₗ[R] G} (φ : RBOHom act T' T) :
     (id act T).comp φ = φ := by ext <;> simp
-
 /-- Associativity of `RBOHom.comp`. -/
 theorem comp_assoc {act : Action LYG LYH} {T₁ T₂ T₃ T₄ : H →ₗ[R] G}
     (φ : RBOHom act T₃ T₄) (ψ : RBOHom act T₂ T₃) (χ : RBOHom act T₁ T₂) :
@@ -881,17 +984,14 @@ namespace RBOEquiv
 @[simp, grind =] theorem comm_op_apply {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) (u : H) : e.psiG (T' u) = T (e.psiH u) :=
   LinearMap.congr_fun e.comm_op u
-
 /-- Equivariance of `e : RBOEquiv act T' T` with respect to `act.rho`. -/
 @[simp, grind =] theorem map_rho {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) (x : G) (u : H) :
     e.psiH (act.rho x u) = act.rho (e.psiG x) (e.psiH u) := e.map_rho' x u
-
 /-- Equivariance of `e : RBOEquiv act T' T` with respect to `act.theta`. -/
 @[simp, grind =] theorem map_theta {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) (x y : G) (u : H) :
     e.psiH (act.theta x y u) = act.theta (e.psiG x) (e.psiG y) (e.psiH u) := e.map_theta' x y u
-
 /-- Equivariance of `e : RBOEquiv act T' T` with respect to `act.derivOp`. -/
 @[simp, grind =] theorem map_derivOp {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) (x y : G) (u : H) :
@@ -910,7 +1010,6 @@ def toRBOHom {act : Action LYG LYH} {T' T : H →ₗ[R] G} (e : RBOEquiv act T' 
 /-- First component of `e.toRBOHom`. -/
 @[simp] theorem toRBOHom_psiG {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) : e.toRBOHom.psiG = e.psiG.toHom := by rfl
-
 /-- Second component of `e.toRBOHom`. -/
 @[simp] theorem toRBOHom_psiH {act : Action LYG LYH} {T' T : H →ₗ[R] G}
     (e : RBOEquiv act T' T) : e.toRBOHom.psiH = e.psiH.toHom := by rfl
@@ -926,11 +1025,9 @@ def refl (act : Action LYG LYH) (T : H →ₗ[R] G) : RBOEquiv act T T where
 /-- First component of `RBOEquiv.refl`. -/
 @[simp] theorem refl_psiG (act : Action LYG LYH) (T : H →ₗ[R] G) :
     (refl act T).psiG = Equiv.refl := by rfl
-
 /-- Second component of `RBOEquiv.refl`. -/
 @[simp] theorem refl_psiH (act : Action LYG LYH) (T : H →ₗ[R] G) :
     (refl act T).psiH = Equiv.refl := by rfl
-
 /-- `RBOEquiv act T T` is inhabited by `RBOEquiv.refl`. -/
 instance instInhabited (act : Action LYG LYH) (T : H →ₗ[R] G) : Inhabited (RBOEquiv act T T) :=
   ⟨refl act T⟩
@@ -959,11 +1056,9 @@ def symm {act : Action LYG LYH} {T' T : H →ₗ[R] G} (e : RBOEquiv act T' T) :
 /-- First component of `e.symm`. -/
 @[simp] theorem symm_psiG {act : Action LYG LYH} {T' T : H →ₗ[R] G} (e : RBOEquiv act T' T) :
     e.symm.psiG = e.psiG.symm := by rfl
-
 /-- Second component of `e.symm`. -/
 @[simp] theorem symm_psiH {act : Action LYG LYH} {T' T : H →ₗ[R] G} (e : RBOEquiv act T' T) :
     e.symm.psiH = e.psiH.symm := by rfl
-
 /-- Double inversion of `RBOEquiv`. -/
 @[simp] theorem symm_symm {act : Action LYG LYH} {T' T : H →ₗ[R] G} (e : RBOEquiv act T' T) :
     e.symm.symm = e := by ext <;> simp
@@ -982,7 +1077,6 @@ def trans {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
 @[simp] theorem trans_psiG {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
     (e₁ : RBOEquiv act T₁ T₂) (e₂ : RBOEquiv act T₂ T₃) :
     (e₁.trans e₂).psiG = e₁.psiG.trans e₂.psiG := by rfl
-
 /-- Second component of `e₁.trans e₂`. -/
 @[simp] theorem trans_psiH {act : Action LYG LYH} {T₁ T₂ T₃ : H →ₗ[R] G}
     (e₁ : RBOEquiv act T₁ T₂) (e₂ : RBOEquiv act T₂ T₃) :
@@ -1185,22 +1279,8 @@ private lemma nijTorTer_add_right (act : Action LYG LYH) (wt : R) (T : H →ₗ[
 private lemma nijTorTer_inl_left (act : Action LYG LYH) (wt : R) (T : H →ₗ[R] G)
     (x : G) (q r : G × H) : nijTorTer act wt T (x, 0) q r = 0 := by
   dsimp only [nijTorTer]
-  set N := act.nijenhuisLift wt T
-  set S := act.semidirect
-  set p : G × H := (x, 0)
+  set N := act.nijenhuisLift wt T; set S := act.semidirect; set p : G × H := (x, 0)
   have hNp : N p = -(wt • p) := nijenhuisLift_inl act wt T x
-  have hcomm : S.triple (N p) (N q) (N r) = -(wt • S.triple p (N q) (N r)) := by
-    rw [hNp, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply,
-      LinearMap.neg_apply, LinearMap.smul_apply]
-  have hA1 : S.triple (N p) (N q) r = -(wt • S.triple p (N q) r) := by
-    rw [hNp, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply,
-      LinearMap.neg_apply, LinearMap.smul_apply]
-  have hA2 : S.triple (N p) q (N r) = -(wt • S.triple p q (N r)) := by
-    rw [hNp, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply,
-      LinearMap.neg_apply, LinearMap.smul_apply]
-  have hB1 : S.triple (N p) q r = -(wt • S.triple p q r) := by
-    rw [hNp, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply,
-      LinearMap.neg_apply, LinearMap.smul_apply]
   have hPN : N (S.triple p (N q) (N r)) = -(wt • S.triple p (N q) (N r)) := by
     ext <;> simp [p, N, S]
   have hsplit :
@@ -1210,25 +1290,17 @@ private lemma nijTorTer_inl_left (act : Action LYG LYH) (wt : R) (T : H →ₗ[R
       S.triple p (N q) (N r) + (-(wt • S.triple p (N q) r) - N (S.triple p (N q) r)) +
         (-(wt • S.triple p q (N r)) - N (S.triple p q (N r))) -
         N (-(wt • S.triple p q r) - N (S.triple p q r)) := by
-    rw [hA1, hA2, hB1, map_add, map_add, map_sub]; abel
+    simp only [hNp, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, map_add, map_sub]
+    abel
   rw [hsplit, map_sub, map_add, map_add, hPN, nijenhuisLift_self_aux, nijenhuisLift_self_aux,
-    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hcomm, sub_self]
+    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hNp, map_neg, map_smul,
+    LinearMap.neg_apply, LinearMap.smul_apply, LinearMap.neg_apply, LinearMap.smul_apply, sub_self]
 
 private lemma nijTorTer_inl_mid (act : Action LYG LYH) (wt : R) (T : H →ₗ[R] G)
     (p : G × H) (y : G) (r : G × H) : nijTorTer act wt T p (y, 0) r = 0 := by
   dsimp only [nijTorTer]
-  set N := act.nijenhuisLift wt T
-  set S := act.semidirect
-  set q : G × H := (y, 0)
+  set N := act.nijenhuisLift wt T; set S := act.semidirect; set q : G × H := (y, 0)
   have hNq : N q = -(wt • q) := nijenhuisLift_inl act wt T y
-  have hcomm : S.triple (N p) (N q) (N r) = -(wt • S.triple (N p) q (N r)) := by
-    rw [hNq, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply]
-  have hA1 : S.triple (N p) (N q) r = -(wt • S.triple (N p) q r) := by
-    rw [hNq, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply]
-  have hA3 : S.triple p (N q) (N r) = -(wt • S.triple p q (N r)) := by
-    rw [hNq, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply]
-  have hB2 : S.triple p (N q) r = -(wt • S.triple p q r) := by
-    rw [hNq, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply]
   have hPN : N (S.triple (N p) q (N r)) = -(wt • S.triple (N p) q (N r)) := by
     ext <;> simp [q, N, S]
   have hsplit :
@@ -1238,25 +1310,17 @@ private lemma nijTorTer_inl_mid (act : Action LYG LYH) (wt : R) (T : H →ₗ[R]
       S.triple (N p) q (N r) + (-(wt • S.triple (N p) q r) - N (S.triple (N p) q r)) +
         (-(wt • S.triple p q (N r)) - N (S.triple p q (N r))) -
         N (-(wt • S.triple p q r) - N (S.triple p q r)) := by
-    rw [hA1, hA3, hB2, map_add, map_add, map_sub]; abel
+    simp only [hNq, map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, map_add, map_sub]
+    abel
   rw [hsplit, map_sub, map_add, map_add, hPN, nijenhuisLift_self_aux, nijenhuisLift_self_aux,
-    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hcomm, sub_self]
+    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hNq, map_neg, map_smul,
+    LinearMap.neg_apply, LinearMap.smul_apply, sub_self]
 
 private lemma nijTorTer_inl_right (act : Action LYG LYH) (wt : R) (T : H →ₗ[R] G)
     (p q : G × H) (z : G) : nijTorTer act wt T p q (z, 0) = 0 := by
   dsimp only [nijTorTer]
-  set N := act.nijenhuisLift wt T
-  set S := act.semidirect
-  set r : G × H := (z, 0)
+  set N := act.nijenhuisLift wt T; set S := act.semidirect; set r : G × H := (z, 0)
   have hNr : N r = -(wt • r) := nijenhuisLift_inl act wt T z
-  have hcomm : S.triple (N p) (N q) (N r) = -(wt • S.triple (N p) (N q) r) := by
-    rw [hNr, map_neg, map_smul]
-  have hA2 : S.triple (N p) q (N r) = -(wt • S.triple (N p) q r) := by
-    rw [hNr, map_neg, map_smul]
-  have hA3 : S.triple p (N q) (N r) = -(wt • S.triple p (N q) r) := by
-    rw [hNr, map_neg, map_smul]
-  have hB3 : S.triple p q (N r) = -(wt • S.triple p q r) := by
-    rw [hNr, map_neg, map_smul]
   have hPN : N (S.triple (N p) (N q) r) = -(wt • S.triple (N p) (N q) r) := by
     ext <;> simp [r, N, S]
   have hsplit :
@@ -1266,9 +1330,10 @@ private lemma nijTorTer_inl_right (act : Action LYG LYH) (wt : R) (T : H →ₗ[
       S.triple (N p) (N q) r + (-(wt • S.triple (N p) q r) - N (S.triple (N p) q r)) +
         (-(wt • S.triple p (N q) r) - N (S.triple p (N q) r)) -
         N (-(wt • S.triple p q r) - N (S.triple p q r)) := by
-    rw [hA2, hA3, hB3, map_add, map_add, map_sub]; abel
+    simp only [hNr, map_neg, map_smul, map_add, map_sub]; abel
   rw [hsplit, map_sub, map_add, map_add, hPN, nijenhuisLift_self_aux, nijenhuisLift_self_aux,
-    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hcomm, sub_self]
+    nijenhuisLift_self_aux, map_zero, sub_zero, add_zero, add_zero, hNr, map_neg, map_smul,
+    sub_self]
 
 private lemma nijenhuisLift_binary_inr (act : Action LYG LYH) (wt : R) (T : H →ₗ[R] G)
     (u v : H) :

@@ -18,8 +18,10 @@ Core definitions and algebraic identities for complementary matrix code families
    $Z < N$ for the Tang-Fan-Matsufuji optimality bound $K = \lfloor MN / (Z + 1) \rfloor$).
 2. **Complete complementary codes (CCC) and multiple CCCs (MCCC)**:
    `PaperLib.InformationTheory.IsCCC` and `PaperLib.InformationTheory.IsMultipleCCC`, together with
-   injectivity of CCCs and MCCCs, and the non-degenerate optimal symmetrical ZCCS property of any
-   $(M, N)$-CCC at $Z = N - 1$.
+   injectivity of non-degenerate CCCs ($M, N > 0$) and MCCCs ($M, N, Z > 0$), and the
+   non-degenerate optimal symmetrical ZCCS property of any $(M, N)$-CCC with $N > 0$ at
+   $Z = N - 1$ (`PaperLib.InformationTheory.IsCCC.isNondegenerateOptimalSymmetricalZCCS`,
+   `PaperLib.InformationTheory.IsCCC.isOptimalSymmetricalZCCS`).
 3. **Horizontal block concatenation and scalar-scaled block concatenation**:
    `PaperLib.Matrix.horizConcatMatrix` (for arbitrary entry types),
    `PaperLib.Matrix.horizConcatBlocks` (complex specialization),
@@ -42,6 +44,9 @@ Core definitions and algebraic identities for complementary matrix code families
   `PaperLib.InformationTheory.IsNondegenerateOptimalSymmetricalZCCS`,
   `PaperLib.InformationTheory.IsCCC`, `PaperLib.InformationTheory.IsMultipleCCC`:
   complementary code set predicates and properties.
+* `PaperLib.InformationTheory.IsCCC.isNondegenerateOptimalSymmetricalZCCS`,
+  `PaperLib.InformationTheory.IsCCC.isOptimalSymmetricalZCCS`: optimality of CCCs as symmetrical
+  ZCCSs at $Z = N - 1$.
 * `PaperLib.Matrix.horizConcatMatrix`, `PaperLib.Matrix.horizConcatBlocks`,
   `PaperLib.Matrix.kroneckerScalar`, `PaperLib.Matrix.kroneckerConcat`:
   horizontal block concatenation and scalar-scaled block concatenation.
@@ -54,6 +59,7 @@ Core definitions and algebraic identities for complementary matrix code families
   `PaperLib.InformationTheory.isNondegenerateOptimalSymmetricalZCCS_golayTwoByTwo`,
   `PaperLib.InformationTheory.isOptimalSymmetricalZCCS_golayTwoByTwo`,
   `PaperLib.InformationTheory.not_isCCC_constOneTwoByTwo`,
+  `PaperLib.InformationTheory.not_isSymmetricalZCCS_constOneTwoByTwo`,
   `PaperLib.InformationTheory.not_isNondegenerateSymmetricalZCCS_zero`: positive and negative
   witnesses.
 -/
@@ -179,6 +185,98 @@ theorem IsSymmetricalZCCS.card_range {K M N : ℕ} {C : Fin K → Matrix (Fin M)
   classical
   rw [Finset.card_image_of_injective Finset.univ hC.injective, Finset.card_fin]
 
+/-- A family `C : Fin K → Matrix (Fin M) (Fin N) ℂ` of $K$ codes of order $M \times N$ is a
+*non-degenerate symmetrical $(K, M, N, Z)$-ZCCS* if every code has non-zero energy
+$\mathcal{C}(C_k)(0) \neq 0$ and satisfies the symmetrical ZCZ correlation conditions (C1) and
+(C2). Pairwise distinctness (`Function.Injective C`) follows automatically from non-zero energy
+and zero-lag cross-correlation orthogonality. -/
+def IsNondegenerateSymmetricalZCCS {K M N : ℕ}
+    (C : Fin K → Matrix (Fin M) (Fin N) ℂ) (Z : ℕ) : Prop :=
+  (∀ k : Fin K, Matrix.aperiodicAutoCorrSum (C k) 0 ≠ 0) ∧
+    (∀ k : Fin K, ∀ τ : ℤ, τ.natAbs ∈ symmZCZSet N Z →
+      Matrix.aperiodicAutoCorrSum (C k) τ = 0) ∧
+    (∀ k₁ k₂ : Fin K, k₁ ≠ k₂ → ∀ τ : ℤ, τ.natAbs ∈ insert 0 (symmZCZSet N Z) →
+      Matrix.aperiodicCrossCorrSum (C k₁) (C k₂) τ = 0)
+
+/-- Definitional formula for `PaperLib.InformationTheory.IsNondegenerateSymmetricalZCCS`. -/
+theorem isNondegenerateSymmetricalZCCS_def {K M N : ℕ}
+    (C : Fin K → Matrix (Fin M) (Fin N) ℂ) (Z : ℕ) :
+    IsNondegenerateSymmetricalZCCS C Z =
+      ((∀ k : Fin K, Matrix.aperiodicAutoCorrSum (C k) 0 ≠ 0) ∧
+        (∀ k : Fin K, ∀ τ : ℤ, τ.natAbs ∈ symmZCZSet N Z →
+          Matrix.aperiodicAutoCorrSum (C k) τ = 0) ∧
+        (∀ k₁ k₂ : Fin K, k₁ ≠ k₂ → ∀ τ : ℤ, τ.natAbs ∈ insert 0 (symmZCZSet N Z) →
+          Matrix.aperiodicCrossCorrSum (C k₁) (C k₂) τ = 0)) := by
+  rfl
+
+/-- Equivalence characterizing `PaperLib.InformationTheory.IsNondegenerateSymmetricalZCCS`. -/
+theorem isNondegenerateSymmetricalZCCS_iff {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ} :
+    IsNondegenerateSymmetricalZCCS C Z ↔
+      (∀ k : Fin K, Matrix.aperiodicAutoCorrSum (C k) 0 ≠ 0) ∧
+        (∀ k : Fin K, ∀ τ : ℤ, τ.natAbs ∈ symmZCZSet N Z →
+          Matrix.aperiodicAutoCorrSum (C k) τ = 0) ∧
+        (∀ k₁ k₂ : Fin K, k₁ ≠ k₂ → ∀ τ : ℤ, τ.natAbs ∈ insert 0 (symmZCZSet N Z) →
+          Matrix.aperiodicCrossCorrSum (C k₁) (C k₂) τ = 0) := by
+  rfl
+
+/-- Non-zero code energy of each code in a non-degenerate symmetrical ZCCS. -/
+theorem IsNondegenerateSymmetricalZCCS.aperiodicAutoCorrSum_zero_ne_zero {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) (k : Fin K) :
+    Matrix.aperiodicAutoCorrSum (C k) 0 ≠ 0 :=
+  hC.1 k
+
+/-- Every code in a non-degenerate symmetrical ZCCS is non-zero. -/
+theorem IsNondegenerateSymmetricalZCCS.ne_zero {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) (k : Fin K) :
+    C k ≠ 0 := by
+  intro h0
+  apply hC.aperiodicAutoCorrSum_zero_ne_zero k
+  rw [h0, Matrix.aperiodicAutoCorrSum_apply, Matrix.aperiodicCrossCorrSum_zero_left]
+
+/-- Zero-autocorrelation-zone property (C1) of a non-degenerate symmetrical ZCCS. -/
+theorem IsNondegenerateSymmetricalZCCS.aperiodicAutoCorrSum_eq_zero {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) (k : Fin K)
+    {τ : ℤ} (hτ : τ.natAbs ∈ symmZCZSet N Z) :
+    Matrix.aperiodicAutoCorrSum (C k) τ = 0 :=
+  hC.2.1 k τ hτ
+
+/-- Zero-cross-correlation-zone property (C2) of a non-degenerate symmetrical ZCCS. -/
+theorem IsNondegenerateSymmetricalZCCS.aperiodicCrossCorrSum_eq_zero {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) {k₁ k₂ : Fin K}
+    (hk : k₁ ≠ k₂) {τ : ℤ} (hτ : τ.natAbs ∈ insert 0 (symmZCZSet N Z)) :
+    Matrix.aperiodicCrossCorrSum (C k₁) (C k₂) τ = 0 :=
+  hC.2.2 k₁ k₂ hk τ hτ
+
+/-- Non-zero code energy and zero-lag cross-correlation orthogonality automatically imply
+pairwise distinctness of codes in a non-degenerate symmetrical ZCCS. -/
+theorem IsNondegenerateSymmetricalZCCS.injective {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) : Function.Injective C := by
+  intro k₁ k₂ heq
+  by_contra hne
+  have hzero := hC.aperiodicCrossCorrSum_eq_zero hne (τ := 0) (Finset.mem_insert_self 0 _)
+  rw [heq, ← Matrix.aperiodicAutoCorrSum_apply] at hzero
+  exact hC.aperiodicAutoCorrSum_zero_ne_zero k₂ hzero
+
+/-- Every non-degenerate symmetrical ZCCS is a symmetrical ZCCS. -/
+theorem IsNondegenerateSymmetricalZCCS.isSymmetricalZCCS {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateSymmetricalZCCS C Z) : IsSymmetricalZCCS C Z :=
+  ⟨hC.injective, hC.2.1, hC.2.2⟩
+
+/-- A family is a non-degenerate symmetrical ZCCS iff it is a symmetrical ZCCS whose codes all
+have non-zero energy. -/
+theorem isNondegenerateSymmetricalZCCS_iff_isSymmetricalZCCS {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ} :
+    IsNondegenerateSymmetricalZCCS C Z ↔
+      IsSymmetricalZCCS C Z ∧ ∀ k : Fin K, Matrix.aperiodicAutoCorrSum (C k) 0 ≠ 0 :=
+  ⟨fun hC ↦ ⟨hC.isSymmetricalZCCS, hC.1⟩, fun ⟨hC, hE⟩ ↦ ⟨hE, hC.2.1, hC.2.2⟩⟩
+
 /-- A symmetrical $(K, M, N, Z)$-ZCCS is *optimal* if $K = \lfloor MN / (Z + 1) \rfloor$. -/
 def IsOptimalSymmetricalZCCS {K M N : ℕ} (C : Fin K → Matrix (Fin M) (Fin N) ℂ) (Z : ℕ) : Prop :=
   IsSymmetricalZCCS C Z ∧ K = (M * N) / (Z + 1)
@@ -204,6 +302,57 @@ theorem IsOptimalSymmetricalZCCS.isSymmetricalZCCS {K M N : ℕ}
 theorem IsOptimalSymmetricalZCCS.card_eq {K M N : ℕ} {C : Fin K → Matrix (Fin M) (Fin N) ℂ}
     {Z : ℕ} (hC : IsOptimalSymmetricalZCCS C Z) : K = (M * N) / (Z + 1) :=
   hC.2
+
+/-- A non-degenerate symmetrical $(K, M, N, Z)$-ZCCS is *non-degenerate optimal* if $Z < N$ and
+$K = \lfloor MN / (Z + 1) \rfloor$, matching the Tang-Fan-Matsufuji optimality bound. -/
+def IsNondegenerateOptimalSymmetricalZCCS {K M N : ℕ}
+    (C : Fin K → Matrix (Fin M) (Fin N) ℂ) (Z : ℕ) : Prop :=
+  IsNondegenerateSymmetricalZCCS C Z ∧ Z < N ∧ K = (M * N) / (Z + 1)
+
+/-- Definitional formula for
+`PaperLib.InformationTheory.IsNondegenerateOptimalSymmetricalZCCS`. -/
+theorem isNondegenerateOptimalSymmetricalZCCS_def {K M N : ℕ}
+    (C : Fin K → Matrix (Fin M) (Fin N) ℂ) (Z : ℕ) :
+    IsNondegenerateOptimalSymmetricalZCCS C Z =
+      (IsNondegenerateSymmetricalZCCS C Z ∧ Z < N ∧ K = (M * N) / (Z + 1)) := by
+  rfl
+
+/-- Equivalence characterizing
+`PaperLib.InformationTheory.IsNondegenerateOptimalSymmetricalZCCS`. -/
+@[grind =]
+theorem isNondegenerateOptimalSymmetricalZCCS_iff {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ} :
+    IsNondegenerateOptimalSymmetricalZCCS C Z ↔
+      IsNondegenerateSymmetricalZCCS C Z ∧ Z < N ∧ K = (M * N) / (Z + 1) := by
+  rfl
+
+/-- Projection from `IsNondegenerateOptimalSymmetricalZCCS` to
+`IsNondegenerateSymmetricalZCCS`. -/
+theorem IsNondegenerateOptimalSymmetricalZCCS.isNondegenerateSymmetricalZCCS {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateOptimalSymmetricalZCCS C Z) :
+    IsNondegenerateSymmetricalZCCS C Z :=
+  hC.1
+
+/-- Strict zone bound $Z < N$ of a non-degenerate optimal symmetrical ZCCS. -/
+theorem IsNondegenerateOptimalSymmetricalZCCS.zone_lt {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateOptimalSymmetricalZCCS C Z) : Z < N :=
+  hC.2.1
+
+/-- Set-size equality $K = \lfloor MN / (Z + 1) \rfloor$ of a non-degenerate optimal symmetrical
+ZCCS. -/
+theorem IsNondegenerateOptimalSymmetricalZCCS.card_eq {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateOptimalSymmetricalZCCS C Z) : K = (M * N) / (Z + 1) :=
+  hC.2.2
+
+/-- Every non-degenerate optimal symmetrical ZCCS is an optimal symmetrical ZCCS. -/
+theorem IsNondegenerateOptimalSymmetricalZCCS.isOptimalSymmetricalZCCS {K M N : ℕ}
+    {C : Fin K → Matrix (Fin M) (Fin N) ℂ} {Z : ℕ}
+    (hC : IsNondegenerateOptimalSymmetricalZCCS C Z) :
+    IsOptimalSymmetricalZCCS C Z :=
+  ⟨hC.1.isSymmetricalZCCS, hC.2.2⟩
 
 /-- A family `C : Fin M → Matrix (Fin M) (Fin N) ℂ` is an *$(M, N)$-complete complementary code*
 (CCC) if $\mathcal{C}(C_{k_1}, C_{k_2})(\tau) = MN$ when $k_1 = k_2$ and $\tau = 0$, and $0$
@@ -261,6 +410,26 @@ theorem IsCCC.injective {M N : ℕ} {C : Fin M → Matrix (Fin M) (Fin N) ℂ}
   rw [h2] at h1
   have hne0 : (M * N : ℂ) ≠ 0 := by exact_mod_cast (Nat.mul_pos hM hN).ne'
   exact hne0 h1.symm
+
+/-- Any $(M, N)$-CCC with $N > 0$ is a non-degenerate optimal symmetrical
+$(M, M, N, N - 1)$-ZCCS. -/
+theorem IsCCC.isNondegenerateOptimalSymmetricalZCCS {M N : ℕ}
+    {C : Fin M → Matrix (Fin M) (Fin N) ℂ} (hC : IsCCC C) (hN : 0 < N) :
+    IsNondegenerateOptimalSymmetricalZCCS C (N - 1) := by
+  refine ⟨⟨?_, ?_, ?_⟩, Nat.sub_lt hN Nat.one_pos, ?_⟩
+  · intro k
+    have hM : 0 < M := Nat.zero_lt_of_lt k.isLt
+    rw [hC.aperiodicAutoCorrSum_zero k]
+    exact_mod_cast (Nat.mul_pos hM hN).ne'
+  · intro k τ hτ
+    have hτ0 : τ ≠ 0 := by
+      rintro rfl
+      simp at hτ
+    exact hC.aperiodicAutoCorrSum_eq_zero k hτ0
+  · intro k₁ k₂ hk τ _
+    exact hC.aperiodicCrossCorrSum_eq_zero hk τ
+  · have hN1 : N - 1 + 1 = N := Nat.sub_add_cancel hN
+    rw [hN1, Nat.mul_div_cancel _ hN]
 
 /-- Any non-degenerate $(M, N)$-CCC ($M > 0$, $N > 0$) is an optimal symmetrical
 $(M, M, N, N - 1)$-ZCCS. -/
@@ -375,11 +544,46 @@ theorem kroneckerScalar_eq_smul {M N : ℕ} (b : ℂ) (C : Matrix (Fin M) (Fin N
   simp
 
 /-- Horizontal concatenation $[A_0 \Vert A_1 \Vert \cdots \Vert A_{P-1}]$ of $P$ matrices of size
-$M \times N$ into an $M \times (PN)$ matrix, indexed via `finProdFinEquiv : Fin P × Fin N ≃
-Fin (P * N)`. -/
+$M \times N$ over an arbitrary entry type `α` into an $M \times (PN)$ matrix, indexed via
+`finProdFinEquiv : Fin P × Fin N ≃ Fin (P * N)`. -/
+def horizConcatMatrix {α : Type*} {P M N : ℕ} (A : Fin P → Matrix (Fin M) (Fin N) α) :
+    Matrix (Fin M) (Fin (P * N)) α :=
+  _root_.Matrix.of fun i c ↦ A (finProdFinEquiv.symm c).1 i (finProdFinEquiv.symm c).2
+
+/-- Definitional formula for `PaperLib.Matrix.horizConcatMatrix`. -/
+theorem horizConcatMatrix_def {α : Type*} {P M N : ℕ} (A : Fin P → Matrix (Fin M) (Fin N) α) :
+    horizConcatMatrix A =
+      _root_.Matrix.of fun i c ↦ A (finProdFinEquiv.symm c).1 i (finProdFinEquiv.symm c).2 := by
+  rfl
+
+/-- Pointwise entry formula for `PaperLib.Matrix.horizConcatMatrix`. -/
+@[grind =]
+theorem horizConcatMatrix_apply {α : Type*} {P M N : ℕ} (A : Fin P → Matrix (Fin M) (Fin N) α)
+    (i : Fin M) (c : Fin (P * N)) :
+    horizConcatMatrix A i c = A (finProdFinEquiv.symm c).1 i (finProdFinEquiv.symm c).2 := by
+  rfl
+
+/-- Block-coordinate evaluation of `PaperLib.Matrix.horizConcatMatrix` at
+`finProdFinEquiv (γ, r)`. -/
+@[simp]
+theorem horizConcatMatrix_apply_finProdFinEquiv {α : Type*} {P M N : ℕ}
+    (A : Fin P → Matrix (Fin M) (Fin N) α) (i : Fin M) (γ : Fin P) (r : Fin N) :
+    horizConcatMatrix A i (finProdFinEquiv (γ, r)) = A γ i r := by
+  simp [horizConcatMatrix_apply]
+
+/-- Horizontal concatenation $[A_0 \Vert A_1 \Vert \cdots \Vert A_{P-1}]$ of $P$ complex matrices
+of size $M \times N$ into an $M \times (PN)$ matrix, indexed via `finProdFinEquiv : Fin P × Fin N ≃
+Fin (P * N)` (complex specialization of `PaperLib.Matrix.horizConcatMatrix`). -/
 def horizConcatBlocks {P M N : ℕ} (A : Fin P → Matrix (Fin M) (Fin N) ℂ) :
     Matrix (Fin M) (Fin (P * N)) ℂ :=
-  _root_.Matrix.of fun i c ↦ A (finProdFinEquiv.symm c).1 i (finProdFinEquiv.symm c).2
+  horizConcatMatrix A
+
+/-- `PaperLib.Matrix.horizConcatBlocks` is the complex specialization of
+`PaperLib.Matrix.horizConcatMatrix`. -/
+theorem horizConcatBlocks_eq_horizConcatMatrix {P M N : ℕ}
+    (A : Fin P → Matrix (Fin M) (Fin N) ℂ) :
+    horizConcatBlocks A = horizConcatMatrix A := by
+  rfl
 
 /-- Definitional formula for `PaperLib.Matrix.horizConcatBlocks`. -/
 theorem horizConcatBlocks_def {P M N : ℕ} (A : Fin P → Matrix (Fin M) (Fin N) ℂ) :
@@ -673,13 +877,19 @@ theorem isCCC_golayTwoByTwo : IsCCC golayTwoByTwo := by
     fin_cases k₁ <;> fin_cases k₂ <;> rcases hsmall with rfl | rfl | rfl <;>
       simp [Matrix.aperiodicCrossCorrSum_apply, golayTwoByTwo, Fin.sum_univ_two] <;> norm_num
 
+/-- `PaperLib.InformationTheory.golayTwoByTwo` is a non-degenerate optimal symmetrical
+`(2, 2, 2, 1)`-ZCCS. -/
+theorem isNondegenerateOptimalSymmetricalZCCS_golayTwoByTwo :
+    IsNondegenerateOptimalSymmetricalZCCS golayTwoByTwo 1 :=
+  isCCC_golayTwoByTwo.isNondegenerateOptimalSymmetricalZCCS (by decide)
+
 /-- `PaperLib.InformationTheory.golayTwoByTwo` is an optimal symmetrical `(2, 2, 2, 1)`-ZCCS. -/
 theorem isOptimalSymmetricalZCCS_golayTwoByTwo :
     IsOptimalSymmetricalZCCS golayTwoByTwo 1 :=
-  isCCC_golayTwoByTwo.isOptimalSymmetricalZCCS (by decide) (by decide)
+  isNondegenerateOptimalSymmetricalZCCS_golayTwoByTwo.isOptimalSymmetricalZCCS
 
-/-- Negative witness: the constant all-ones family of two `2 × 2` matrices fails both `IsCCC`
-and `IsSymmetricalZCCS` with `Z = 1`. -/
+/-- Negative witness: the constant all-ones family of two `2 × 2` matrices is not a
+`(2, 2)`-CCC. -/
 theorem not_isCCC_constOneTwoByTwo :
     ¬ IsCCC (fun (_ : Fin 2) ↦ _root_.Matrix.of fun (_ _ : Fin 2) ↦ (1 : ℂ)) := by
   intro hC
@@ -700,6 +910,15 @@ theorem not_isSymmetricalZCCS_constOneTwoByTwo :
   intro hC
   have h := hC.injective (a₁ := (0 : Fin 2)) (a₂ := (1 : Fin 2)) rfl
   exact absurd h (by decide)
+
+/-- Negative witness: any non-empty family of zero matrices fails
+`PaperLib.InformationTheory.IsNondegenerateSymmetricalZCCS`. -/
+theorem not_isNondegenerateSymmetricalZCCS_zero {K M N Z : ℕ} (hK : 0 < K) :
+    ¬ IsNondegenerateSymmetricalZCCS
+      (fun (_ : Fin K) ↦ (0 : Matrix (Fin M) (Fin N) ℂ)) Z := by
+  intro hC
+  exact hC.aperiodicAutoCorrSum_zero_ne_zero ⟨0, hK⟩
+    (by simp [Matrix.aperiodicAutoCorrSum_apply])
 
 end Witnesses
 

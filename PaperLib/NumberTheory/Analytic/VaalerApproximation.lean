@@ -19,7 +19,9 @@ $0 \le \delta \le 1/2$).
 ## Main declarations
 
 - `CircleMethod.vaalerWeight`, `CircleMethod.vaalerWeight_nonneg`,
-  `CircleMethod.vaalerWeight_le_one`: Vaaler's smoothing weight $W(t) \in [0, 1]$ on $[-1, 1]$.
+  `CircleMethod.vaalerWeight_le_one`, `CircleMethod.vaalerWeight_add_one_sub`,
+  `CircleMethod.continuous_vaalerWeight`: Vaaler's compactly supported continuous smoothing weight
+  $W(t) \in [0, 1]$ on $\mathbb{R}$ ($W(0) = 1$, $W(t) = 0$ for $|t| \ge 1$).
 - `CircleMethod.vaalerSawtooth`, `CircleMethod.vaalerError`, `CircleMethod.vaalerCoeff`,
   `CircleMethod.vaalerErrorCoeff`: trigonometric approximants and complex Fourier coefficients.
 - `CircleMethod.vaalerError_nonneg`, `CircleMethod.abs_vaalerSawtooth_sub_periodicBernoulli_le`:
@@ -37,12 +39,17 @@ namespace CircleMethod
 
 /-! ### 1. Vaaler Weight -/
 
-/-- Vaaler's smoothing weight $W(t) = \pi |t| (1 - |t|) \cot(\pi |t|) + |t|$ ($W(0) = 1$). -/
+/-- Vaaler's smoothing weight $W(t) = \pi |t| (1 - |t|) \cot(\pi |t|) + |t|$ for $0 < |t| < 1$,
+extended continuously by $W(0) = 1$ and $W(t) = 0$ for $|t| \ge 1$. -/
 noncomputable def vaalerWeight (t : ℝ) : ℝ :=
-  if t = 0 then 1 else Real.pi * |t| * (1 - |t|) * (Real.tan (Real.pi * |t|))⁻¹ + |t|
+  if t = 0 then 1
+  else if 1 ≤ |t| then 0
+  else Real.pi * |t| * (1 - |t|) * Real.cot (Real.pi * |t|) + |t|
 
 theorem vaalerWeight_def (t : ℝ) : vaalerWeight t =
-    if t = 0 then 1 else Real.pi * |t| * (1 - |t|) * (Real.tan (Real.pi * |t|))⁻¹ + |t| := by
+    if t = 0 then 1
+    else if 1 ≤ |t| then 0
+    else Real.pi * |t| * (1 - |t|) * Real.cot (Real.pi * |t|) + |t| := by
   rfl
 
 @[simp, grind =] theorem vaalerWeight_zero : vaalerWeight 0 = 1 := by simp [vaalerWeight]
@@ -50,20 +57,133 @@ theorem vaalerWeight_def (t : ℝ) : vaalerWeight t =
 @[simp, grind =] theorem vaalerWeight_neg (t : ℝ) : vaalerWeight (-t) = vaalerWeight t := by
   simp [vaalerWeight]
 
-@[simp, grind =] theorem vaalerWeight_one : vaalerWeight 1 = 1 := by simp [vaalerWeight]
+@[simp, grind =] theorem vaalerWeight_one : vaalerWeight 1 = 0 := by simp [vaalerWeight]
+
+/-- Vanishing `W(t) = 0` for `|t| ≥ 1`. -/
+theorem vaalerWeight_of_one_le_abs {t : ℝ} (ht : 1 ≤ |t|) : vaalerWeight t = 0 := by
+  have ht0 : t ≠ 0 := by rintro rfl; norm_num at ht
+  simp [vaalerWeight_def, ht0, ht]
 
 /-- Evaluation `W(1/2) = 1/2`. -/
 theorem vaalerWeight_half : vaalerWeight (1 / 2) = 1 / 2 := by
-  have htan : Real.tan (Real.pi * |(1 / 2 : ℝ)|) = 0 := by
+  have hcot : Real.cot (Real.pi * |(1 / 2 : ℝ)|) = 0 := by
     rw [abs_of_pos (by positivity), show Real.pi * (1 / 2 : ℝ) = Real.pi / 2 by ring,
-      Real.tan_pi_div_two]
-  simp only [vaalerWeight_def, show ¬((1 / 2 : ℝ) = 0) by norm_num, ↓reduceIte, htan, inv_zero]
+      Real.cot_eq_cos_div_sin, Real.cos_pi_div_two, zero_div]
+  have hlt : ¬ (1 ≤ |(1 / 2 : ℝ)|) := by norm_num
+  simp only [vaalerWeight_def, show ¬((1 / 2 : ℝ) = 0) by norm_num, hlt, ↓reduceIte, hcot]
   norm_num
 
-/-- Explicit formula for `vaalerWeight t` when `t ≠ 0`. -/
-theorem vaalerWeight_of_ne_zero {t : ℝ} (ht : t ≠ 0) :
-    vaalerWeight t = Real.pi * |t| * (1 - |t|) * (Real.tan (Real.pi * |t|))⁻¹ + |t| := by
-  simp [vaalerWeight_def, ht]
+/-- Explicit cotangent formula for `vaalerWeight t` when `0 < |t| < 1`. -/
+theorem vaalerWeight_of_ne_zero {t : ℝ} (ht : t ≠ 0) (ht1 : |t| < 1) :
+    vaalerWeight t = Real.pi * |t| * (1 - |t|) * Real.cot (Real.pi * |t|) + |t| := by
+  simp [vaalerWeight_def, ht, not_le.mpr ht1]
+
+private lemma cot_pi_one_sub (t : ℝ) :
+    Real.cot (Real.pi * (1 - t)) = -Real.cot (Real.pi * t) := by
+  rw [show Real.pi * (1 - t) = Real.pi - Real.pi * t by ring, Real.cot_eq_cos_div_sin,
+    Real.cos_pi_sub, Real.sin_pi_sub, neg_div, ← Real.cot_eq_cos_div_sin]
+
+/-- Complementary symmetry `W(t) + W(1 - t) = 1` for `t ∈ [0, 1]`. -/
+theorem vaalerWeight_add_one_sub {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    vaalerWeight t + vaalerWeight (1 - t) = 1 := by
+  rcases eq_or_lt_of_le ht0 with rfl | hpos
+  · simp
+  rcases eq_or_lt_of_le ht1 with rfl | hlt
+  · simp
+  have h1 : |t| < 1 := by rwa [abs_of_pos hpos]
+  have h2 : |1 - t| < 1 := by rw [abs_of_pos (sub_pos.mpr hlt)]; linarith
+  rw [vaalerWeight_of_ne_zero hpos.ne' h1, vaalerWeight_of_ne_zero (sub_pos.mpr hlt).ne' h2,
+    abs_of_pos hpos, abs_of_pos (sub_pos.mpr hlt), cot_pi_one_sub]
+  ring
+
+private lemma continuousAt_vaalerWeight_zero : ContinuousAt vaalerWeight 0 := by
+  rw [continuousAt_iff_punctured_nhds, vaalerWeight_zero]
+  have hsin_deriv : Filter.Tendsto (fun y : ℝ ↦ Real.sin y / y) (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+    have h := (Real.hasDerivAt_sin 0).tendsto_slope_zero
+    simpa [div_eq_inv_mul, Real.sin_zero, Real.cos_zero] using h
+  have hpi_abs : Filter.Tendsto (fun x : ℝ ↦ Real.pi * |x|) (nhdsWithin 0 {0}ᶜ)
+      (nhdsWithin 0 {0}ᶜ) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hc : Continuous (fun x : ℝ ↦ Real.pi * |x|) := by fun_prop
+      simpa using (hc.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with x hx
+      exact mul_ne_zero Real.pi_ne_zero (abs_ne_zero.mpr hx)
+  have hquot : Filter.Tendsto (fun x : ℝ ↦ (Real.pi * |x|) / Real.sin (Real.pi * |x|))
+      (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+    have h := (hsin_deriv.comp hpi_abs).inv₀ one_ne_zero
+    simpa [Function.comp_def, inv_div] using h
+  have hmain : Filter.Tendsto
+      (fun x : ℝ ↦ (1 - |x|) * ((Real.pi * |x|) / Real.sin (Real.pi * |x|)) *
+        Real.cos (Real.pi * |x|) + |x|)
+      (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+    have h1 : Filter.Tendsto (fun x : ℝ ↦ 1 - |x|) (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+      have hc : Continuous (fun x : ℝ ↦ 1 - |x|) := by fun_prop
+      simpa using (hc.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+    have h2 : Filter.Tendsto (fun x : ℝ ↦ Real.cos (Real.pi * |x|))
+        (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+      have hc : Continuous (fun x : ℝ ↦ Real.cos (Real.pi * |x|)) := by fun_prop
+      simpa using (hc.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+    have h3 : Filter.Tendsto (fun x : ℝ ↦ |x|) (nhdsWithin 0 {0}ᶜ) (nhds 0) := by
+      have hc : Continuous (fun x : ℝ ↦ |x|) := by fun_prop
+      simpa using (hc.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+    simpa using ((h1.mul hquot).mul h2).add h3
+  refine hmain.congr' ?_
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)] with x hx0 hx1
+  have hlt1 : |x| < 1 := by simpa [Real.dist_eq] using hx1
+  rw [vaalerWeight_of_ne_zero hx0 hlt1, Real.cot_eq_cos_div_sin]
+  ring
+
+/-- Continuity of Vaaler's smoothing weight `W : ℝ → ℝ` on all of `ℝ`. -/
+@[fun_prop] theorem continuous_vaalerWeight : Continuous vaalerWeight := by
+  have hnonneg : ∀ t : ℝ, 0 ≤ t → ContinuousAt vaalerWeight t := by
+    intro t ht0
+    rcases eq_or_lt_of_le ht0 with rfl | ht_pos
+    · exact continuousAt_vaalerWeight_zero
+    rcases lt_trichotomy t 1 with ht_lt | rfl | ht_gt
+    · have hEq : vaalerWeight =ᶠ[nhds t]
+          fun x ↦ Real.pi * x * (1 - x) *
+            (Real.cos (Real.pi * x) / Real.sin (Real.pi * x)) + x := by
+        filter_upwards [Ioo_mem_nhds ht_pos ht_lt] with x hx
+        have hlt1 : |x| < 1 := by rw [abs_of_pos hx.1]; exact hx.2
+        rw [vaalerWeight_of_ne_zero hx.1.ne' hlt1, abs_of_pos hx.1, Real.cot_eq_cos_div_sin]
+      have hsin : Real.sin (Real.pi * t) ≠ 0 :=
+        (Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht_pos)
+          (mul_lt_of_lt_one_right Real.pi_pos ht_lt)).ne'
+      have hc : ContinuousAt
+          (fun x ↦ Real.pi * x * (1 - x) * (Real.cos (Real.pi * x) / Real.sin (Real.pi * x)) + x)
+          t := by
+        fun_prop (disch := assumption)
+      exact hc.congr hEq.symm
+    · rw [continuousAt_iff_continuous_left_right]
+      constructor
+      · have hleft : ContinuousWithinAt (fun x ↦ 1 - vaalerWeight (1 - x)) (Set.Iic 1) 1 := by
+          have hsub : ContinuousAt (fun x : ℝ ↦ 1 - x) 1 := by fun_prop
+          have hcomp : ContinuousAt (fun x : ℝ ↦ 1 - vaalerWeight (1 - x)) 1 :=
+            continuousAt_const.sub
+              (ContinuousAt.comp (g := vaalerWeight) (f := fun x : ℝ ↦ 1 - x)
+                (by simpa using continuousAt_vaalerWeight_zero) hsub)
+          exact hcomp.continuousWithinAt
+        refine hleft.congr_of_eventuallyEq ?_ (by simp)
+        filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds zero_lt_one), self_mem_nhdsWithin]
+          with x hx0 hx1
+        linarith [vaalerWeight_add_one_sub (le_of_lt hx0) hx1]
+      · have hright : ContinuousWithinAt (fun _ : ℝ ↦ (0 : ℝ)) (Set.Ici 1) 1 :=
+          continuousWithinAt_const
+        refine hright.congr_of_eventuallyEq ?_ (by simp)
+        filter_upwards [self_mem_nhdsWithin] with x hx
+        exact vaalerWeight_of_one_le_abs (le_trans hx (le_abs_self x))
+    · have hEq : vaalerWeight =ᶠ[nhds t] fun _ ↦ (0 : ℝ) := by
+        filter_upwards [Ioi_mem_nhds ht_gt] with x hx
+        exact vaalerWeight_of_one_le_abs (le_trans (le_of_lt hx) (le_abs_self x))
+      exact continuousAt_const.congr hEq.symm
+  rw [continuous_iff_continuousAt]
+  intro t
+  rcases le_or_gt 0 t with ht | ht
+  · exact hnonneg t ht
+  · have hEq : vaalerWeight = fun x ↦ vaalerWeight (-x) := funext fun x ↦ (vaalerWeight_neg x).symm
+    rw [hEq]
+    exact (hnonneg (-t) (by linarith)).comp continuousAt_neg
 
 private lemma mul_cos_le_sin_of_mem_Icc {θ : ℝ} (hθ : θ ∈ Set.Icc 0 Real.pi) :
     θ * Real.cos θ ≤ Real.sin θ := by
@@ -89,7 +209,7 @@ theorem vaalerWeight_nonneg {t : ℝ} (ht : |t| ≤ 1) : 0 ≤ vaalerWeight t :=
     mul_le_of_le_one_right Real.pi_pos.le (by linarith [abs_nonneg t])⟩
   rw [show Real.pi * (1 - |t|) = Real.pi - Real.pi * |t| by ring, Real.sin_pi_sub,
     Real.cos_pi_sub] at hineq
-  rw [vaalerWeight_of_ne_zero ht0, Real.tan_eq_sin_div_cos, inv_div,
+  rw [vaalerWeight_of_ne_zero ht0 hlt1, Real.cot_eq_cos_div_sin,
     show Real.pi * |t| * (1 - |t|) * (Real.cos (Real.pi * |t|) / Real.sin (Real.pi * |t|)) + |t| =
       |t| * (Real.sin (Real.pi * |t|) + (Real.pi - Real.pi * |t|) * Real.cos (Real.pi * |t|)) /
         Real.sin (Real.pi * |t|) by field_simp [hsin.ne']; ring]
@@ -105,7 +225,7 @@ theorem vaalerWeight_le_one {t : ℝ} (ht : |t| ≤ 1) : vaalerWeight t ≤ 1 :=
   have hp1 : Real.pi * |t| < Real.pi := mul_lt_of_lt_one_right Real.pi_pos hlt1
   have hsin := Real.sin_pos_of_pos_of_lt_pi hp0 hp1
   have hineq := mul_cos_le_sin_of_mem_Icc ⟨hp0.le, hp1.le⟩
-  rw [vaalerWeight_of_ne_zero ht0, Real.tan_eq_sin_div_cos, inv_div, ← sub_nonneg,
+  rw [vaalerWeight_of_ne_zero ht0 hlt1, Real.cot_eq_cos_div_sin, ← sub_nonneg,
     show 1 - (Real.pi * |t| * (1 - |t|) *
       (Real.cos (Real.pi * |t|) / Real.sin (Real.pi * |t|)) + |t|) =
       (1 - |t|) * (Real.sin (Real.pi * |t|) - Real.pi * |t| * Real.cos (Real.pi * |t|)) /
@@ -484,11 +604,6 @@ private lemma sum_Icc_pair_symm {M : Type*} [AddCommMonoid M] (J : ℕ) (f : ℕ
       (fun _ _ ↦ rfl)
   rw [Finset.sum_add_distrib, hrev]
 
-private lemma tan_pi_one_sub (t : ℝ) :
-    Real.tan (Real.pi * (1 - t)) = -Real.tan (Real.pi * t) := by
-  rw [show Real.pi * (1 - t) = Real.pi - Real.pi * t by ring, Real.tan_eq_sin_div_cos,
-    Real.sin_pi_sub, Real.cos_pi_sub, div_neg, ← Real.tan_eq_sin_div_cos]
-
 private lemma sin_mul_sum_cos_eq (θ : ℝ) (k : ℕ) :
     Real.sin θ * ∑ m ∈ Finset.range k,
         (Real.cos (2 * ((m : ℝ) + 1) * θ) + Real.cos (2 * (m : ℝ) * θ)) =
@@ -537,15 +652,17 @@ private lemma vaalerSawtooth_div_natCast_succ {J k : ℕ} (hk1 : 1 ≤ k) (hkJ :
     have hNh : N - h ≠ 0 := by
       have : (h : ℝ) < N := by simp only [N]; exact_mod_cast (by omega : h < J + 1)
       linarith
+    have habs1 : |(h : ℝ) / N| < 1 := by rwa [abs_of_pos ht0]
+    have habs2 : |1 - (h : ℝ) / N| < 1 := by rw [abs_of_pos (sub_pos.mpr ht1)]; linarith
     dsimp only [u]
     rw [show Real.sin (2 * Real.pi * ((J + 1 - h : ℕ) : ℝ) * ((k : ℝ) / N)) =
         -Real.sin (2 * Real.pi * (h : ℝ) * ((k : ℝ) / N)) by
           simpa [N] using sin_nat_sub_div_natCast_succ (J := J) (k := k) (by omega : h ≤ J + 1),
       show ((J + 1 - h : ℕ) : ℝ) / N = 1 - (h : ℝ) / N by
         rw [Nat.cast_sub (by omega : h ≤ J + 1), hN_cast]; field_simp [hN_pos.ne'],
-      vaalerWeight_of_ne_zero ht0.ne', vaalerWeight_of_ne_zero (sub_pos.mpr ht1).ne',
-      abs_of_pos ht0, abs_of_pos (sub_pos.mpr ht1), tan_pi_one_sub, inv_neg,
-      Real.tan_eq_sin_div_cos, inv_div, Nat.cast_sub (by omega : h ≤ J + 1), hN_cast]
+      vaalerWeight_of_ne_zero ht0.ne' habs1, vaalerWeight_of_ne_zero (sub_pos.mpr ht1).ne' habs2,
+      abs_of_pos ht0, abs_of_pos (sub_pos.mpr ht1), cot_pi_one_sub,
+      Real.cot_eq_cos_div_sin, Nat.cast_sub (by omega : h ≤ J + 1), hN_cast]
     field_simp [hN_pos.ne', hNh, hsin, (by exact_mod_cast hh.1 : (0 : ℝ) < h).ne']; ring
   have hcot (h : ℕ) (hh : h ∈ Finset.Icc 1 J) :
       (Real.cos (Real.pi * ((h : ℝ) / N)) / Real.sin (Real.pi * ((h : ℝ) / N))) *
@@ -668,9 +785,8 @@ private lemma vaalerUpperDeriv_div_natCast_succ {J k : ℕ} (hk1 : 1 ≤ k) (hkJ
           -(2 * Real.pi * (h : ℝ) * ((k : ℝ) / N)) + (k : ℕ) * (2 * Real.pi) by
             rw [hN_cast]; field_simp [hN_pos.ne']; ring,
         Real.cos_add_nat_mul_two_pi, Real.cos_neg]
-    have hW : vaalerWeight ((h : ℝ) / N) + vaalerWeight (1 - (h : ℝ) / N) = 1 := by
-      rw [vaalerWeight_of_ne_zero ht0.ne', vaalerWeight_of_ne_zero (sub_pos.mpr ht1).ne',
-        abs_of_pos ht0, abs_of_pos (sub_pos.mpr ht1), tan_pi_one_sub, inv_neg]; ring
+    have hW : vaalerWeight ((h : ℝ) / N) + vaalerWeight (1 - (h : ℝ) / N) = 1 :=
+      vaalerWeight_add_one_sub ht0.le ht1.le
     rw [show ((J + 1 - h : ℕ) : ℝ) / N = 1 - (h : ℝ) / N by
         rw [Nat.cast_sub (by omega : h ≤ J + 1), hN_cast]; field_simp [hN_pos.ne'],
       hcos, ← add_mul, hW, one_mul]

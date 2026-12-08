@@ -33,6 +33,12 @@ matrices `(A, B)` sharing a column dimension (`A : Matrix (Fin m) (Fin n) ℝ`,
   `Matrix.VanLoanGSVD.sigmaMat`, `Matrix.VanLoanGSVD.IsGSVD`, `Matrix.FullVanLoanGSVD`,
   `Matrix.FullVanLoanGSVD.Y`, `Matrix.FullVanLoanGSVD.gammaRect`,
   `Matrix.FullVanLoanGSVD.sigmaRect`, `Matrix.FullVanLoanGSVD.IsFullGSVD`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.isUnit_Y`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_gammaRect_mul_self`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_sigmaRect_mul_self`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_gamma`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_sigma`,
+  `Matrix.FullVanLoanGSVD.IsFullGSVD.rank_stackRows_eq`,
   `Matrix.FullVanLoanGSVD.toReduced`, `Matrix.FullVanLoanGSVD.IsFullGSVD.toReduced`: reduced and
   full Van Loan GSVD structures, predicates, algebraic properties, and thin reduction.
 * `Matrix.exists_fullVanLoanGSVD`, `Matrix.exists_vanLoanGSVD`,
@@ -63,7 +69,9 @@ matrices `(A, B)` sharing a column dimension (`A : Matrix (Fin m) (Fin n) ℝ`,
   `Matrix.VanLoanGSVD.IsGSVD.spectralNorm_sub_le_gamma_mul_spectralNorm_Y`: truncated GSVD
   extraction and spectral error bounds.
 * `Matrix.exists_vanLoanGSVD_fin_two`, `Matrix.exists_fullVanLoanGSVD_fin_two`,
-  `Matrix.not_exists_vanLoanGSVD_zero_fin_one`: `Fin 2` non-vacuity and `Fin 1` sharpness.
+  `Matrix.exists_fullVanLoanGSVD_fin_one_two`,
+  `Matrix.not_exists_vanLoanGSVD_zero_fin_one`: `Fin 2` and `m < n` non-vacuity and `Fin 1`
+  sharpness.
 -/
 
 @[expose] public section
@@ -449,6 +457,7 @@ def FullVanLoanGSVD.IsFullGSVD {m d n : ℕ} (D : FullVanLoanGSVD m d n)
   D.U ∈ Matrix.orthogonalGroup (Fin m) ℝ ∧ D.V ∈ Matrix.orthogonalGroup (Fin d) ℝ ∧
     IsUnit D.X ∧ (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
     (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
+    (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
     A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ
 
 /-- Definitional expansion of `FullVanLoanGSVD.IsFullGSVD`. -/
@@ -458,6 +467,7 @@ theorem FullVanLoanGSVD.isFullGSVD_def {m d n : ℕ} (D : FullVanLoanGSVD m d n)
       D.V ∈ Matrix.orthogonalGroup (Fin d) ℝ ∧ IsUnit D.X ∧
       (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
       (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
+      (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
       A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ := Iff.rfl
 
 /-- Characterization of `FullVanLoanGSVD.IsFullGSVD` via orthogonal Gram equations. -/
@@ -467,8 +477,111 @@ theorem FullVanLoanGSVD.isFullGSVD_iff {m d n : ℕ} (D : FullVanLoanGSVD m d n)
     D.IsFullGSVD A B ↔ D.Uᵀ * D.U = 1 ∧ D.Vᵀ * D.V = 1 ∧ IsUnit D.X ∧
       (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
       (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
+      (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
       A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ := by
   simp only [FullVanLoanGSVD.isFullGSVD_def, Matrix.mem_orthogonalGroup_iff']
+
+private lemma transpose_rect_diag_mul_self {p n : ℕ} (w : Fin n → ℝ)
+    (hw : ∀ j : Fin n, p ≤ j.1 → w j = 0) :
+    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ if i.1 = j.1 then w j else 0)ᵀ *
+        Matrix.of (fun (i : Fin p) (j : Fin n) ↦ if i.1 = j.1 then w j else 0) =
+      Matrix.diagonal fun j ↦ w j ^ 2 := by
+  ext a b; rw [Matrix.mul_apply, Matrix.diagonal_apply]
+  by_cases hab : a = b
+  · subst hab; simp only [↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
+    by_cases hap : a.1 < p
+    · rw [Finset.sum_eq_single ⟨a.1, hap⟩]
+      · simp [sq]
+      · intro i _ hi; simp [show i.1 ≠ a.1 from fun h ↦ hi (Fin.ext h)]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    · rw [hw a (Nat.le_of_not_lt hap), zero_pow two_ne_zero]
+      exact Finset.sum_eq_zero fun i _ ↦ by simp [show i.1 ≠ a.1 by omega]
+  · simp only [hab, ↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      by_cases hia : i.1 = a.1
+      · simp [show i.1 ≠ b.1 from fun h ↦ hab (Fin.ext (hia.symm.trans h))]
+      · simp [hia]
+
+private lemma transpose_mul_self_of_orth_rect {p n : ℕ} {Q : Matrix (Fin p) (Fin p) ℝ}
+    (hQ : Q ∈ Matrix.orthogonalGroup (Fin p) ℝ) {R : Matrix (Fin p) (Fin n) ℝ}
+    {S Y : Matrix (Fin n) (Fin n) ℝ} (hR : Rᵀ * R = S) :
+    (Q * R * Yᵀ)ᵀ * (Q * R * Yᵀ) = Y * S * Yᵀ := by
+  have hQtQ : Qᵀ * Q = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin p) ℝ).mp hQ
+  calc (Q * R * Yᵀ)ᵀ * (Q * R * Yᵀ)
+      = Y * Rᵀ * (Qᵀ * Q) * R * Yᵀ := by
+        simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+    _ = Y * (Rᵀ * R) * Yᵀ := by rw [hQtQ, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+    _ = Y * S * Yᵀ := by rw [hR]
+
+private lemma rank_stackRows_eq_of_gram_diag {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
+    {B : Matrix (Fin d) (Fin n) ℝ} {Y : Matrix (Fin n) (Fin n) ℝ} {γ σ : Fin n → ℝ}
+    (hY : IsUnit Y) (hgs : ∀ i, γ i ^ 2 + σ i ^ 2 = 1)
+    (hAA : Aᵀ * A = Y * Matrix.diagonal (fun i ↦ γ i ^ 2) * Yᵀ)
+    (hBB : Bᵀ * B = Y * Matrix.diagonal (fun i ↦ σ i ^ 2) * Yᵀ) :
+    (stackRows A B).rank = n := by
+  have hsum : Matrix.diagonal (fun i ↦ γ i ^ 2) + Matrix.diagonal (fun i ↦ σ i ^ 2) = 1 := by
+    ext i j
+    rw [Matrix.add_apply, Matrix.diagonal_apply, Matrix.diagonal_apply, Matrix.one_apply]
+    by_cases hij : i = j
+    · subst hij; simpa only [↓reduceIte] using hgs i
+    · simp [hij]
+  have hgram : (stackRows A B)ᵀ * stackRows A B = Y * Yᵀ := by
+    rw [transpose_stackRows_mul_stackRows, hAA, hBB]
+    calc Y * Matrix.diagonal (fun i ↦ γ i ^ 2) * Yᵀ + Y * Matrix.diagonal (fun i ↦ σ i ^ 2) * Yᵀ
+        = Y * (Matrix.diagonal (fun i ↦ γ i ^ 2) + Matrix.diagonal (fun i ↦ σ i ^ 2)) * Yᵀ := by
+          simp only [Matrix.mul_add, Matrix.add_mul]
+      _ = Y * Yᵀ := by rw [hsum, Matrix.mul_one]
+  have hunit_gram : IsUnit ((stackRows A B)ᵀ * stackRows A B) :=
+    hgram ▸ hY.mul (isUnit_transpose_of hY)
+  have hinj : Function.Injective (stackRows A B).mulVec := fun x y hxy ↦
+    (Matrix.mulVec_injective_iff_isUnit.mpr hunit_gram) <| by
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hxy]
+  simpa only [Fintype.card_fin] using
+    (Matrix.rank_eq_card_iff_mulVec_injective (stackRows A B)).mpr hinj
+
+/-- In a valid full Van Loan GSVD, the dual mixing matrix `D.Y = (D.X⁻¹)ᵀ` is invertible. -/
+theorem FullVanLoanGSVD.IsFullGSVD.isUnit_Y {m d n : ℕ} {D : FullVanLoanGSVD m d n}
+    {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ} (h : D.IsFullGSVD A B) :
+    IsUnit D.Y :=
+  FullVanLoanGSVD.Y_def D ▸ isUnit_transpose_of (Matrix.isUnit_nonsing_inv_iff.mpr h.2.2.1)
+
+/-- Gram identity `D.gammaRectᵀ * D.gammaRect = Matrix.diagonal (fun i ↦ D.γ i ^ 2)` for a full
+Van Loan GSVD. -/
+theorem FullVanLoanGSVD.IsFullGSVD.transpose_gammaRect_mul_self {m d n : ℕ}
+    {D : FullVanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
+    (h : D.IsFullGSVD A B) :
+    D.gammaRectᵀ * D.gammaRect = Matrix.diagonal fun i ↦ D.γ i ^ 2 :=
+  transpose_rect_diag_mul_self D.γ h.2.2.2.2.2.2.2.2.1
+
+/-- Gram identity `D.sigmaRectᵀ * D.sigmaRect = Matrix.diagonal (fun i ↦ D.σ i ^ 2)` for a full
+Van Loan GSVD. -/
+theorem FullVanLoanGSVD.IsFullGSVD.transpose_sigmaRect_mul_self {m d n : ℕ}
+    {D : FullVanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
+    (h : D.IsFullGSVD A B) :
+    D.sigmaRectᵀ * D.sigmaRect = Matrix.diagonal fun i ↦ D.σ i ^ 2 :=
+  transpose_rect_diag_mul_self D.σ h.2.2.2.2.2.2.2.2.2.1
+
+/-- Congruence factorization `Aᵀ * A = D.Y * diag(γ²) * D.Yᵀ` for a full Van Loan GSVD. -/
+theorem FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_gamma {m d n : ℕ}
+    {D : FullVanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
+    (h : D.IsFullGSVD A B) :
+    Aᵀ * A = D.Y * Matrix.diagonal (fun i ↦ D.γ i ^ 2) * D.Yᵀ :=
+  h.2.2.2.2.2.2.2.2.2.2.1 ▸ transpose_mul_self_of_orth_rect h.1 h.transpose_gammaRect_mul_self
+
+/-- Congruence factorization `Bᵀ * B = D.Y * diag(σ²) * D.Yᵀ` for a full Van Loan GSVD. -/
+theorem FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_sigma {m d n : ℕ}
+    {D : FullVanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
+    (h : D.IsFullGSVD A B) :
+    Bᵀ * B = D.Y * Matrix.diagonal (fun i ↦ D.σ i ^ 2) * D.Yᵀ :=
+  h.2.2.2.2.2.2.2.2.2.2.2 ▸ transpose_mul_self_of_orth_rect h.2.1 h.transpose_sigmaRect_mul_self
+
+/-- Any pair admitting a full Van Loan GSVD `D : FullVanLoanGSVD m d n` necessarily has stacked
+rank `(stackRows A B).rank = n`. -/
+theorem FullVanLoanGSVD.IsFullGSVD.rank_stackRows_eq {m d n : ℕ} {D : FullVanLoanGSVD m d n}
+    {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ} (h : D.IsFullGSVD A B) :
+    (stackRows A B).rank = n :=
+  rank_stackRows_eq_of_gram_diag h.isUnit_Y h.2.2.2.2.2.1 h.transpose_mul_self_eq_Y_gamma
+    h.transpose_mul_self_eq_Y_sigma
 
 /-- Extract the leading `n` columns of `D.U` and `D.V` from a `FullVanLoanGSVD m d n` when
 `n ≤ m` and `n ≤ d` to form a reduced `VanLoanGSVD m d n`. -/
@@ -526,7 +639,7 @@ theorem FullVanLoanGSVD.IsFullGSVD.toReduced {m d n : ℕ} {D : FullVanLoanGSVD 
     {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
     (h : D.IsFullGSVD A B) (hnm : n ≤ m) (hnd : n ≤ d) :
     (D.toReduced hnm hnd).IsGSVD A B := by
-  rcases h with ⟨hU, hV, hX, hγ_b, hσ_b, hgs, hγ_anti, hσ_mono, hA, hB⟩
+  rcases h with ⟨hU, hV, hX, hγ_b, hσ_b, hgs, hγ_anti, hσ_mono, _, _, hA, hB⟩
   have hU_orth := isOrthonormalCols_submatrix_cols
     (Matrix.isOrthonormalCols_iff.mpr ((Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp hU))
     (Fin.castLE_injective hnm)
@@ -610,7 +723,7 @@ private lemma submatrix_padColsZero_gsvdSigmaC_eq {d n k r s : ℕ} (hk : k = n)
 theorem exists_fullVanLoanGSVD {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     {B : Matrix (Fin d) (Fin n) ℝ} (hnd : n ≤ d) (hrank : (stackRows A B).rank = n) :
     ∃ D : FullVanLoanGSVD m d n, D.IsFullGSVD A B := by
-  obtain ⟨hk_le_n, r, s, β, γs, U, V₀, M, hU_mem, hV₀_mem, hM_unit, _, _, _, hbg,
+  obtain ⟨hk_le_n, r, s, β, γs, U, V₀, M, hU_mem, hV₀_mem, hM_unit, _, hrs_m, _, hbg,
     hβ_anti, hγ_mono, hA_eq, hB_eq⟩ := exists_paigeSaundersGSVD_equivM A Bᵀ
   have hk_eq : (stackRows A Bᵀᵀ).rank = n := by simpa only [Matrix.transpose_transpose] using hrank
   let γ : Fin n → ℝ := fun j ↦
@@ -670,6 +783,12 @@ theorem exists_fullVanLoanGSVD {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
       · have hb1 : ¬ b.1 < r := by omega
         have hb2 : ¬ b.1 < r + s := by omega
         simp [ha1, ha2, hb1, hb2]
+  have hγ_zero : ∀ j : Fin n, m ≤ j.1 → γ j = 0 := fun j hj ↦ by
+    dsimp only [γ]
+    have h1 : ¬ j.1 < r := by omega
+    have h2 : ¬ j.1 < r + s := by omega
+    simp [h1, h2]
+  have hσ_zero : ∀ j : Fin n, d ≤ j.1 → σ j = 0 := fun j hj ↦ by omega
   have hU_mul_t : U * Uᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin m) ℝ).mp hU_mem
   have hV_mul_t : V * Vᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin d) ℝ).mp hV_mem
   have hM_mul_inv : M * M⁻¹ = 1 :=
@@ -695,7 +814,8 @@ theorem exists_fullVanLoanGSVD {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
           rw [hV_mul_t, hM_mul_inv, Matrix.one_mul, Matrix.mul_one]
       _ = V * (Vᵀ * B * M) * M⁻¹ := by simp only [Matrix.mul_assoc]
       _ = D.V * D.sigmaRect * D.Yᵀ := by rw [hVBM, hB_eq, ← hrect, FullVanLoanGSVD.transpose_Y]
-  exact ⟨D, hU_mem, hV_mem, hM_unit, hγ_b, hσ_b, hgs_sq, hγ_anti, hσ_mono, hD_A, hD_B⟩
+  exact ⟨D, hU_mem, hV_mem, hM_unit, hγ_b, hσ_b, hgs_sq, hγ_anti, hσ_mono, hγ_zero, hσ_zero,
+    hD_A, hD_B⟩
 
 /-- **Unconditional existence of the reduced Van Loan GSVD**: if `n ≤ m`, `n ≤ d`, and
 `(stackRows A B).rank = n`, then `(A, B)` admits a `VanLoanGSVD m d n`. -/
@@ -806,30 +926,9 @@ private lemma VanLoanGSVD.IsGSVD.transpose_mul_self_eq_Y_diag_sq {m d n : ℕ}
 `(stackRows A B).rank = n`. -/
 theorem VanLoanGSVD.IsGSVD.rank_stackRows_eq {m d n : ℕ} {D : VanLoanGSVD m d n}
     {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ} (h : D.IsGSVD A B) :
-    (stackRows A B).rank = n := by
-  have hgram : (stackRows A B)ᵀ * stackRows A B = D.Y * D.Yᵀ := by
-    rw [transpose_stackRows_mul_stackRows, h.transpose_mul_self_eq_Y_gamma,
-      h.transpose_mul_self_eq_Y_sigma]
-    have hsum : D.gammaMatᵀ * D.gammaMat + D.sigmaMatᵀ * D.sigmaMat = 1 := by
-      ext i j
-      rw [Matrix.add_apply, VanLoanGSVD.transpose_gammaMat, VanLoanGSVD.transpose_sigmaMat,
-        VanLoanGSVD.gammaMat_def, VanLoanGSVD.sigmaMat_def, Matrix.diagonal_mul_diagonal,
-        Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply, Matrix.diagonal_apply,
-        Matrix.one_apply]
-      by_cases hij : i = j
-      · subst hij; simpa only [↓reduceIte, ← sq] using h.2.2.2.2.2.1 i
-      · simp [hij]
-    calc D.Y * (D.gammaMatᵀ * D.gammaMat) * D.Yᵀ + D.Y * (D.sigmaMatᵀ * D.sigmaMat) * D.Yᵀ
-        = D.Y * (D.gammaMatᵀ * D.gammaMat + D.sigmaMatᵀ * D.sigmaMat) * D.Yᵀ := by
-          simp only [Matrix.mul_add, Matrix.add_mul]
-      _ = D.Y * D.Yᵀ := by rw [hsum, Matrix.mul_one]
-  have hunit_gram : IsUnit ((stackRows A B)ᵀ * stackRows A B) :=
-    hgram ▸ h.isUnit_Y.mul (isUnit_transpose_of h.isUnit_Y)
-  have hinj : Function.Injective (stackRows A B).mulVec := fun x y hxy ↦
-    (Matrix.mulVec_injective_iff_isUnit.mpr hunit_gram) <| by
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hxy]
-  simpa only [Fintype.card_fin] using
-    (Matrix.rank_eq_card_iff_mulVec_injective (stackRows A B)).mpr hinj
+    (stackRows A B).rank = n :=
+  rank_stackRows_eq_of_gram_diag h.isUnit_Y h.2.2.2.2.2.1 h.transpose_mul_self_eq_Y_diag_sq.1
+    h.transpose_mul_self_eq_Y_diag_sq.2
 
 /-- The first matrix `A` has full column rank `n` if and only if every `D.γ i` is positive. -/
 theorem VanLoanGSVD.IsGSVD.rank_left_eq_iff_forall_gamma_pos {m d n : ℕ} {D : VanLoanGSVD m d n}
@@ -1353,8 +1452,31 @@ theorem exists_fullVanLoanGSVD_fin_two :
   exact ⟨F, (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mpr (Matrix.isOrthonormalCols_iff.mp hD.1),
     (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mpr (Matrix.isOrthonormalCols_iff.mp hD.2.1),
     hD.2.2.1, hD.2.2.2.1, hD.2.2.2.2.1, hD.2.2.2.2.2.1, hD.2.2.2.2.2.2.1,
-    hD.2.2.2.2.2.2.2.1, hrect_γ.symm ▸ hD.2.2.2.2.2.2.2.2.1,
-    hrect_σ.symm ▸ hD.2.2.2.2.2.2.2.2.2⟩
+    hD.2.2.2.2.2.2.2.1, fun _ hj ↦ absurd hj (by omega), fun _ hj ↦ absurd hj (by omega),
+    hrect_γ.symm ▸ hD.2.2.2.2.2.2.2.2.1, hrect_σ.symm ▸ hD.2.2.2.2.2.2.2.2.2⟩
+
+/-- Concrete `m < n` witness for `FullVanLoanGSVD.IsFullGSVD` on `A = !![1, 0]` (`1 × 2`) and
+`B = 1` (`2 × 2`): a full Van Loan GSVD exists, and every full Van Loan GSVD of `(A, B)` must
+satisfy `D.γ 1 = 0` and `D.σ 1 = 1`. -/
+theorem exists_fullVanLoanGSVD_fin_one_two :
+    let A : Matrix (Fin 1) (Fin 2) ℝ := !![1, 0]
+    let B : Matrix (Fin 2) (Fin 2) ℝ := 1
+    (∃ D : FullVanLoanGSVD 1 2 2, D.IsFullGSVD A B) ∧
+      ∀ D : FullVanLoanGSVD 1 2 2, D.IsFullGSVD A B → D.γ 1 = 0 ∧ D.σ 1 = 1 := by
+  intro A B
+  have hB_eq : B = (stackRows A B).submatrix (Fin.natAdd 1) id := by
+    ext i j; simp [stackRows_apply]
+  have hB_rank : B.rank = 2 := by
+    simpa only [Fintype.card_fin] using (Matrix.rank_one (R := ℝ) (n := Fin 2))
+  have hle : B.rank ≤ (stackRows A B).rank := by
+    conv_lhs => rw [hB_eq]
+    exact Matrix.rank_submatrix_le (stackRows A B) (Fin.natAdd 1) id
+  refine ⟨exists_fullVanLoanGSVD (le_refl 2)
+      (le_antisymm (rank_stackRows_le_right A B) (by omega)), fun D hD ↦ ?_⟩
+  have hγ1 : D.γ 1 = 0 := hD.2.2.2.2.2.2.2.2.1 1 (by decide)
+  have hsq := hD.2.2.2.2.2.1 1
+  rw [hγ1, zero_pow two_ne_zero, zero_add] at hsq
+  exact ⟨hγ1, by nlinarith [(hD.2.2.2.2.1 1).1]⟩
 
 /-- Rank-deficiency sharpness witness: `(0 : Matrix (Fin 1) (Fin 1) ℝ, 0)` has stacked rank
 `(stackRows 0 0).rank = 0 ≠ 1` and admits no `VanLoanGSVD 1 1 1`. -/

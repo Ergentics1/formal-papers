@@ -50,6 +50,9 @@ This module defines and studies the Giles--Lumer semi-inner product on complex S
 noncomputable section
 
 open Filter Finset InnerProductSpace Topology
+open PaperLib.ContinuousLinearMap (hilbertSchmidtInner
+  hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm hilbertSchmidtInner_smul_left
+  hilbertSchmidtInner_smul_right)
 open scoped BigOperators ComplexConjugate ENNReal InnerProduct InnerProductSpace NNReal
 
 namespace TauCeti.SchattenEnd
@@ -250,7 +253,8 @@ theorem semiInner_smul_right {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
 /-- **Coincidence with the Hilbert--Schmidt inner product at `p = 2`:**
 `[Y, X]_2 = X.hilbertSchmidtInner Y = tr(X† Y)`. -/
 theorem semiInner_two_eq_hilbertSchmidtInner (Y X : SchattenEnd ℂ H 2 one_le_two) :
-    semiInner Y X = X.toContinuousLinearMap.hilbertSchmidtInner Y.toContinuousLinearMap := by
+    semiInner Y X =
+      hilbertSchmidtInner X.toContinuousLinearMap Y.toContinuousLinearMap := by
   obtain ⟨-, -, -, h3, -⟩ := ContinuousLinearMap.polar_decomp_identities
     X.toContinuousLinearMap.isPartialIsometry_polarFactor
     X.toContinuousLinearMap.polarFactor_comp_modulus
@@ -273,8 +277,8 @@ theorem semiInner_nonneg_eq_operatorTrace {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
   rw [semiInner_def, hmod, ← ContinuousLinearMap.comp_assoc, hpf]
 
 private lemma ofReal_hilbertSchmidtNorm_sq (T : H →L[ℂ] H) :
-    ((T.hilbertSchmidtNorm : ℝ) : ℂ) ^ 2 = T.hilbertSchmidtInner T :=
-  (ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) T).symm
+    ((T.hilbertSchmidtNorm : ℝ) : ℂ) ^ 2 = hilbertSchmidtInner T T :=
+  (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) T).symm
 
 private lemma rpow_modulus_half_comp_self {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     (X : SchattenEnd ℂ H p hp) :
@@ -304,8 +308,9 @@ theorem hilbertSchmidtInner_rpow_modulus_eq {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < 
     (hXU : U ∘L X.toContinuousLinearMap.modulus = X.toContinuousLinearMap)
     (hYV : V ∘L Y.toContinuousLinearMap.modulus = Y.toContinuousLinearMap) :
     semiInner Y X = ((‖X‖ ^ (2 - p) : ℝ) : ℂ) *
-      ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L
-        (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))).hilbertSchmidtInner
+      hilbertSchmidtInner
+        ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L
+          (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ)))
         ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L U† ∘L V ∘L
           (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))) := by
   have hp0 : 0 < p := zero_lt_one.trans hp1
@@ -621,7 +626,7 @@ theorem norm_semiInner_sq_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
   obtain ⟨-, hmod1⟩ := hilbertSchmidtNorm_sq_rpow_modulus_eq hp1 X Y
   obtain ⟨-, hmod2⟩ := hilbertSchmidtNorm_sq_rpow_modulus_polar_eq hp1 X Y hU hXU hV hYV
   rw [SchattenSpace.norm_adjoint] at hmod2
-  have hcs : ‖A₁.hilbertSchmidtInner A₂‖ ^ 2 ≤
+  have hcs : ‖hilbertSchmidtInner A₁ A₂‖ ^ 2 ≤
       A₁.hilbertSchmidtNorm ^ 2 * A₂.hilbertSchmidtNorm ^ 2 := by
     rw [← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _)
@@ -637,7 +642,7 @@ theorem norm_semiInner_sq_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     exact h.symm
   rw [hrep, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg X) _),
     mul_pow, hr1, hr2]
-  calc (‖X‖ ^ (2 - p)) ^ 2 * ‖A₁.hilbertSchmidtInner A₂‖ ^ 2
+  calc (‖X‖ ^ (2 - p)) ^ 2 * ‖hilbertSchmidtInner A₁ A₂‖ ^ 2
       ≤ (‖X‖ ^ (2 - p)) ^ 2 * (A₁.hilbertSchmidtNorm ^ 2 * A₂.hilbertSchmidtNorm ^ 2) :=
         mul_le_mul_of_nonneg_left hcs (sq_nonneg _)
     _ = (‖X‖ ^ (2 - p) * A₂.hilbertSchmidtNorm ^ 2) *
@@ -654,12 +659,13 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     (hV : V.IsPartialIsometry)
     (hYV : V ∘L Y.toContinuousLinearMap.modulus = Y.toContinuousLinearMap)
     {Z : H →L[ℂ] H} (hZ : Z.IsHilbertSchmidt) (hZ_norm : Z.hilbertSchmidtNorm = 1)
-    (hZ_orth : Z.hilbertSchmidtInner
+    (hZ_orth : hilbertSchmidtInner Z
       ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L
         (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))) = 0) :
     ‖semiInner Y X‖ ^ 2 +
-      ‖((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L U† ∘L V ∘L
-        (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))).hilbertSchmidtInner Z‖ ^ 2 *
+      ‖hilbertSchmidtInner
+        ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L U† ∘L V ∘L
+          (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))) Z‖ ^ 2 *
       ((X.toContinuousLinearMap.modulus ^ ((p - 1) / 2)) ∘L
         (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))).hilbertSchmidtNorm ^ 2 *
       ‖X‖ ^ (4 - 2 * p) ≤
@@ -671,12 +677,12 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     (Y.toContinuousLinearMap.modulus ^ (1 / 2 : ℝ))
   have hA₁ : A₁.IsHilbertSchmidt := rpow_modulus_comp_isHilbertSchmidt hp1 X Y 1
   have hA₂ : A₂.IsHilbertSchmidt := rpow_modulus_comp_isHilbertSchmidt hp1 X Y (U† ∘L V)
-  set c : ℂ := Z.hilbertSchmidtInner A₂
-  have hproj_orth : (A₂ - c • Z).hilbertSchmidtInner A₁ = A₂.hilbertSchmidtInner A₁ := by
+  set c : ℂ := hilbertSchmidtInner Z A₂
+  have hproj_orth : hilbertSchmidtInner (A₂ - c • Z) A₁ = hilbertSchmidtInner A₂ A₁ := by
     rw [ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c) hA₁,
-      ContinuousLinearMap.hilbertSchmidtInner_smul_left c Z A₁, hZ_orth, mul_zero, sub_zero]
+      hilbertSchmidtInner_smul_left c Z A₁, hZ_orth, mul_zero, sub_zero]
   have hnorm_proj : (A₂ - c • Z).hilbertSchmidtNorm ^ 2 =
-      A₂.hilbertSchmidtNorm ^ 2 - ‖A₂.hilbertSchmidtInner Z‖ ^ 2 := by
+      A₂.hilbertSchmidtNorm ^ 2 - ‖hilbertSchmidtInner A₂ Z‖ ^ 2 := by
     rw [← Complex.ofReal_inj]
     simp only [Complex.ofReal_sub, Complex.ofReal_pow,
       ofReal_hilbertSchmidtNorm_sq (A₂ - c • Z),
@@ -684,10 +690,10 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
       ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₂ (hZ.smul c) (hA₂.sub (hZ.smul c)),
       ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₂ hA₂ (hZ.smul c),
       ContinuousLinearMap.hilbertSchmidtInner_sub_right (hZ.smul c) hA₂ (hZ.smul c),
-      ContinuousLinearMap.hilbertSchmidtInner_smul_left c Z A₂,
-      ContinuousLinearMap.hilbertSchmidtInner_smul_right c A₂ Z,
-      ContinuousLinearMap.hilbertSchmidtInner_smul_right c (c • Z) Z,
-      ContinuousLinearMap.hilbertSchmidtInner_smul_left c Z Z,
+      hilbertSchmidtInner_smul_left c Z A₂,
+      hilbertSchmidtInner_smul_right c A₂ Z,
+      hilbertSchmidtInner_smul_right c (c • Z) Z,
+      hilbertSchmidtInner_smul_left c Z Z,
       ← ofReal_hilbertSchmidtNorm_sq Z,
       hZ_norm, Complex.ofReal_one, one_pow, mul_one,
       ← ContinuousLinearMap.hilbertSchmidtInner_conj_symm A₂ Z, Complex.norm_conj]
@@ -695,21 +701,21 @@ theorem norm_semiInner_sq_add_le_modulus {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
     rw [mul_comm ((starRingEnd ℂ) _), Complex.mul_conj, Complex.normSq_eq_norm_sq,
       Complex.ofReal_pow]
     ring
-  have hcs_hs : ‖A₁.hilbertSchmidtInner A₂‖ ^ 2 +
-      ‖A₂.hilbertSchmidtInner Z‖ ^ 2 * A₁.hilbertSchmidtNorm ^ 2 ≤
+  have hcs_hs : ‖hilbertSchmidtInner A₁ A₂‖ ^ 2 +
+      ‖hilbertSchmidtInner A₂ Z‖ ^ 2 * A₁.hilbertSchmidtNorm ^ 2 ≤
       A₂.hilbertSchmidtNorm ^ 2 * A₁.hilbertSchmidtNorm ^ 2 := by
-    have h1 : ‖A₁.hilbertSchmidtInner A₂‖ = ‖(A₂ - c • Z).hilbertSchmidtInner A₁‖ := by
+    have h1 : ‖hilbertSchmidtInner A₁ A₂‖ = ‖hilbertSchmidtInner (A₂ - c • Z) A₁‖ := by
       rw [hproj_orth, ← ContinuousLinearMap.hilbertSchmidtInner_conj_symm A₂ A₁,
         Complex.norm_conj]
-    have h1sq : ‖A₁.hilbertSchmidtInner A₂‖ ^ 2 = ‖(A₂ - c • Z).hilbertSchmidtInner A₁‖ ^ 2 := by
+    have h1sq : ‖hilbertSchmidtInner A₁ A₂‖ ^ 2 = ‖hilbertSchmidtInner (A₂ - c • Z) A₁‖ ^ 2 := by
       rw [h1]
-    have h2 : ‖(A₂ - c • Z).hilbertSchmidtInner A₁‖ ^ 2 ≤
+    have h2 : ‖hilbertSchmidtInner (A₂ - c • Z) A₁‖ ^ 2 ≤
         (A₂ - c • Z).hilbertSchmidtNorm ^ 2 * A₁.hilbertSchmidtNorm ^ 2 := by
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _)
         (ContinuousLinearMap.norm_hilbertSchmidtInner_le (hA₂.sub (hZ.smul c)) hA₁) 2
-    have h2' : ‖A₁.hilbertSchmidtInner A₂‖ ^ 2 ≤
-        (A₂.hilbertSchmidtNorm ^ 2 - ‖A₂.hilbertSchmidtInner Z‖ ^ 2) *
+    have h2' : ‖hilbertSchmidtInner A₁ A₂‖ ^ 2 ≤
+        (A₂.hilbertSchmidtNorm ^ 2 - ‖hilbertSchmidtInner A₂ Z‖ ^ 2) *
           A₁.hilbertSchmidtNorm ^ 2 := by
       simpa only [← h1sq, ← hnorm_proj] using h2
     linarith

@@ -5,15 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
+public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 import PaperLib.Combinatorics.SimpleGraph.Energy
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -29,7 +28,7 @@ graph closed form, and concrete two-vertex witnesses.
 ## Main declarations
 
 - **Matrix exponential trace, spectral formula, and monotonicity (`Matrix`)**:
-  `Matrix.hasSum_trace_exp`, `Matrix.trace_exp_eq_tsum`, `Matrix.IsHermitian.cfc_exp`,
+  `Matrix.hasSum_trace_exp`, `Matrix.trace_exp_eq_tsum`,
   `Matrix.IsHermitian.trace_exp_eq_sum_exp_eigenvalues`,
   `Matrix.IsHermitian.trace_exp_eq_sum_exp_eigenvalues₀`,
   `Matrix.IsHermitian.trace_exp_nonneg`, `Matrix.IsHermitian.trace_exp_pos_estrada_index`,
@@ -87,13 +86,6 @@ theorem hasSum_trace_exp (A : Matrix n n ℝ) :
 theorem trace_exp_eq_tsum (A : Matrix n n ℝ) :
     (NormedSpace.exp A).trace = ∑' k : ℕ, (k.factorial : ℝ)⁻¹ * (A ^ k).trace :=
   (hasSum_trace_exp A).tsum_eq.symm
-
-/-- For a Hermitian matrix `A` over `𝕜` (`ℝ` or `ℂ`) equipped with the Euclidean `ℓ²` operator
-norm, the continuous functional calculus `cfc Real.exp A` coincides with `NormedSpace.exp A`. -/
-theorem IsHermitian.cfc_exp {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    cfc Real.exp A = NormedSpace.exp A := by
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  exact CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint
 
 /-- For a real symmetric (`IsHermitian`) matrix `A`, the trace of `NormedSpace.exp A` equals the sum
 of `Real.exp` evaluated at its real eigenvalues `hA.eigenvalues`. -/

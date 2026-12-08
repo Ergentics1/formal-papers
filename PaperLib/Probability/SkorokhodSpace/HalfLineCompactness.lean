@@ -2,15 +2,16 @@ module
 
 public import PaperLib.Probability.SkorokhodSpace.Convergence
 public import PaperLib.Probability.SkorokhodSpace.HalfLine
-public import Mathlib.Topology.Metrizable.Uniformity
+public import PaperLib.Probability.SkorokhodSpace.SeparableMetric
 
 import PaperLib.Probability.SkorokhodSpace.Compactness
 
 /-!
 # Relative Compactness and Step-Partition Moduli on $D([0, \infty), \mathbb{R})$
 
-This module establishes Hausdorff separation and metrizability of
-`ProbabilityTheory.SkorokhodSpace E` for a metric space `E`, introduces Billingsley's half-line
+This module establishes Hausdorff separation of `ProbabilityTheory.SkorokhodSpace E` for a metric
+space `E` (building on $T_0$ separation and metrizability from
+`PaperLib.Probability.SkorokhodSpace.SeparableMetric`), introduces Billingsley's half-line
 $\delta$-sparse step-partition modulus `ProbabilityTheory.SkorokhodSpace.stepModulusAt`, proves
 countability of discontinuities and Lebesgue-a.e. pointwise convergence along $J_1$-convergent
 sequences, proves Billingsley's Arzelà–Ascoli relative compactness theorem on
@@ -20,9 +21,7 @@ proved under standard Lean axioms.
 
 ## Main declarations
 
-- **Separation and metrizability**: `ProbabilityTheory.SkorokhodSpace.instT0Space`,
-  `ProbabilityTheory.SkorokhodSpace.instT2Space`,
-  `ProbabilityTheory.SkorokhodSpace.instMetrizableSpace`.
+- **Hausdorff separation**: `ProbabilityTheory.SkorokhodSpace.instT2Space`.
 - **Half-line step-partition modulus**: `ProbabilityTheory.SkorokhodSpace.stepModulusAt`,
   `ProbabilityTheory.SkorokhodSpace.stepModulusAt_def`,
   `ProbabilityTheory.SkorokhodSpace.stepModulusAt_le_of_osc_le`,
@@ -46,50 +45,16 @@ open scoped ENNReal NNReal Topology Uniformity unitInterval
 
 namespace ProbabilityTheory.SkorokhodSpace
 
-/-! ### 1. Separation and Metrizability of `SkorokhodSpace E` -/
+/-! ### 1. Hausdorff Separation of `SkorokhodSpace E` -/
 
-section SeparationAndMetrizability
+section Separation
 
 variable {E : Type*} [MetricSpace E]
-
-/-- When `E` is a metric space, the Skorokhod $J_1$ topology on `SkorokhodSpace E` is $T_0$. -/
-instance instT0Space : T0Space (SkorokhodSpace E) := by
-  rw [t0Space_iff_uniformity]
-  intro x y hxy; ext t; refine eq_of_forall_dist_le fun η hη ↦ ?_
-  rcases Metric.tendsto_nhdsWithin_nhds.mp (x.isRightContinuous t) (η / 3) (by positivity) with
-    ⟨δ₁, hδ₁, hxδ⟩
-  rcases Metric.tendsto_nhdsWithin_nhds.mp (y.isRightContinuous t) (η / 3) (by positivity) with
-    ⟨δ₂, hδ₂, hyδ⟩
-  let δ : ℝ := min δ₁ δ₂
-  have hδ : 0 < δ := lt_min hδ₁ hδ₂
-  let r : ℝ≥0 := t + Real.toNNReal (δ / 2)
-  rcases mem_skorokhodEntourage_iff.mp (hxy (skorokhodEntourage r (min (δ / 4) (η / 3)))
-    (uniformity_hasBasis.mem_of_mem (i := (r, min (δ / 4) (η / 3)))
-      (lt_min (by positivity) (by positivity)))) with ⟨γ, hγ⟩
-  have hr_coe : (r : ℝ) = (t : ℝ) + δ / 2 := by
-    dsimp only [r]; rw [NNReal.coe_add, Real.coe_toNNReal _ (by positivity)]
-  have htd : |(γ r : ℝ) - (r : ℝ)| < δ / 4 := ((abs_coe_sub_le_timeDistortion γ le_rfl).trans
-    (timeDistortion_le_skorokhodCostAt x y r γ)).trans_lt (hγ.trans_le (min_le_left _ _))
-  have ht_lt_γr : t < γ r := NNReal.coe_lt_coe.mp (by linarith [(abs_lt.mp htd).1, hr_coe])
-  have hγr_dist : dist (γ r) t < δ₁ := by
-    rw [NNReal.dist_eq, abs_of_pos (sub_pos.mpr (NNReal.coe_lt_coe.mpr ht_lt_γr))]
-    linarith [(abs_lt.mp htd).2, hr_coe, min_le_left δ₁ δ₂]
-  have ht_lt_r : t < r := NNReal.coe_lt_coe.mp (by linarith [hr_coe])
-  have hr_dist : dist r t < δ₂ := by
-    rw [NNReal.dist_eq, hr_coe, add_sub_cancel_left, abs_of_pos (half_pos hδ)]
-    linarith [min_le_right δ₁ δ₂]
-  have hxy_lt : dist (x (γ r)) (y r) < η / 3 := ((dist_le_distSupAt x y γ le_rfl).trans
-    (distSupAt_le_skorokhodCostAt x y r γ)).trans_lt (hγ.trans_le (min_le_right _ _))
-  linarith [hxδ ht_lt_γr hγr_dist, hyδ ht_lt_r hr_dist,
-    dist_triangle4 (x t) (x (γ r)) (y r) (y t), dist_comm (x t) (x (γ r))]
 
 /-- When `E` is a metric space, `SkorokhodSpace E` is Hausdorff ($T_2$). -/
 instance instT2Space : T2Space (SkorokhodSpace E) := inferInstance
 
-/-- When `E` is a metric space, `SkorokhodSpace E` is metrizable in its Skorokhod $J_1$ topology. -/
-instance instMetrizableSpace : MetrizableSpace (SkorokhodSpace E) := UniformSpace.metrizableSpace
-
-end SeparationAndMetrizability
+end Separation
 
 /-! ### 2. Billingsley's Half-Line Step-Partition Modulus -/
 

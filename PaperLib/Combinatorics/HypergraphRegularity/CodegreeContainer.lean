@@ -165,7 +165,7 @@ private def induce [DecidableEq V] (w : WGraph r V) (U : Finset V) : WGraph r V 
   weight_nonneg e := by split_ifs; exacts [w.weight_nonneg e, le_rfl]
   weight_eq_zero_of_card_ne e he := by split_ifs; exacts [w.weight_eq_zero_of_card_ne e he, rfl]
 
-private def IsStrongIndep (w : WGraph r V) (I : Finset V) : Prop :=
+private def IsWeakIndep (w : WGraph r V) (I : Finset V) : Prop :=
   ∀ e, 0 < w.weight e → ¬ e ⊆ I
 
 private noncomputable def vertexMaxCodegree [Fintype V] [DecidableEq V]
@@ -346,10 +346,10 @@ private lemma codegreeSum_ofUniform [Fintype V] [DecidableEq V]
   exact sum_congr rfl fun j _ ↦ congrArg ((1 / τ ^ (j - 1)) * ·) <|
     sum_congr rfl fun v _ ↦ vertexMaxCodegree_ofUniform H j v
 
-private lemma isStrongIndep_ofUniform_iff [DecidableEq V]
+private lemma isWeakIndep_ofUniform_iff [DecidableEq V]
     (H : UniformHypergraph r V) (I : Finset V) :
-    (ofUniform H).IsStrongIndep I ↔ H.IsStrongIndep I := by
-  simp only [IsStrongIndep, ofUniform, isStrongIndep_iff]
+    (ofUniform H).IsWeakIndep I ↔ H.IsWeakIndep I := by
+  simp only [IsWeakIndep, ofUniform, isWeakIndep_iff]
   refine ⟨fun h e he ↦ h e (by simp [he]), fun h e hpos ↦ ?_⟩
   by_cases he : e ∈ H.edges
   · exact h e he
@@ -360,7 +360,7 @@ end WGraph
 private def HasReplayableStep {r : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
     (w : WGraph r V) (C τ ε : ℝ) : Prop :=
   ∃ f g : Finset V → Finset V,
-    ∀ I : Finset V, w.IsStrongIndep I →
+    ∀ I : Finset V, w.IsWeakIndep I →
       f I ⊆ I ∧ (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧ I ⊆ g I ∧
       (w.induce (g I)).totalWeight ≤ ε * w.totalWeight ∧
       (∀ T : Finset V, f I ⊆ T → T ⊆ I → f T = f I ∧ g T = g I)
@@ -703,7 +703,7 @@ private structure DegScytheIndepInv (w : WGraph (r + 1) V) (I : Finset V)
   a_indep : ∀ e', 0 < st.aWeight e' → ¬ e' ⊆ I
 
 private lemma degScytheIndepInv_loop (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} (D : Finset V → ℝ) {I : Finset V} (hI : w.IsStrongIndep I) :
+    {w : WGraph (r + 1) V} (D : Finset V → ℝ) {I : Finset V} (hI : w.IsWeakIndep I) :
     ∀ (k : ℕ) (st : DegScytheState V), (∀ e', 0 ≤ st.aWeight e') →
       DegScytheIndepInv w I st → DegScytheIndepInv w I (degScytheLoop hVne w D I k st)
   | 0, _, _, hind => hind
@@ -1153,7 +1153,7 @@ private lemma sum_choose_le_exp_mul_log {C τ : ℝ} (hC : 0 < C) (hτ0 : 0 < τ
 for every uniformity `r ≥ 2`, there exists `δ₀ > 0` such that for every `0 < δ < δ₀`, every
 nonempty `r`-uniform hypergraph `H` on a finite vertex type `V`, and every `0 < τ < 1 / 2`
 satisfying `H.unscaledCodegreeFunctional τ ≤ δ`, there exists a family `𝒞 : Finset (Finset V)` of
-containers covering all strong independent sets of `H` such that
+containers covering all weak independent sets of `H` such that
 `#𝒞 ≤ exp (τ * log (1 / τ) * |V| / δ)` and `#(H.induce C).edges ≤ (1 - δ) * #H.edges` for every
 `C ∈ 𝒞`. -/
 theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr : 2 ≤ r) :
@@ -1165,7 +1165,7 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
           H.unscaledCodegreeFunctional τ ≤ δ →
           ∃ 𝒞 : Finset (Finset V),
             (#𝒞 : ℝ) ≤ Real.exp (τ * Real.log (1 / τ) * (Fintype.card V : ℝ) / δ) ∧
-            (∀ I : Finset V, H.IsStrongIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
+            (∀ I : Finset V, H.IsWeakIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
             (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ (1 - δ) * (#H.edges : ℝ)) := by
   obtain ⟨C, δ₀w, δ₁, hC, hδ₀w, hδ₁, _, hstep⟩ := exists_weighted_codegree_step.{u} r (by omega)
   set δ₀ : ℝ := min δ₀w (min δ₁ (1 / (C + 2)))
@@ -1178,14 +1178,14 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
     rw [WGraph.codegreeSum_ofUniform (card_pos.mpr hne).ne' τ, WGraph.totalWeight_ofUniform]
     nlinarith [show (0 : ℝ) ≤ (#H.edges : ℝ) from Nat.cast_nonneg _]
   obtain ⟨f, g, hfg⟩ := hstep (WGraph.ofUniform H) hτ0 (by linarith) hcsum_le
-  let 𝒮 : Finset (Finset V) := (univ.filter fun I : Finset V ↦ H.IsStrongIndep I).image f
+  let 𝒮 : Finset (Finset V) := (univ.filter fun I : Finset V ↦ H.IsWeakIndep I).image f
   refine ⟨𝒮.image g, ?_, ?_, ?_⟩
   · let k : ℕ := ⌊C * τ * (Fintype.card V : ℝ)⌋₊
     have h𝒮sub : 𝒮 ⊆ (Finset.range (k + 1)).biUnion fun j ↦ (univ : Finset V).powersetCard j :=
       fun S hS ↦ by
         rcases mem_image.mp hS with ⟨I, hI, rfl⟩
         have hk := Nat.le_floor
-          (hfg I ((WGraph.isStrongIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)).2.1
+          (hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)).2.1
         exact mem_biUnion.mpr ⟨#(f I), mem_range.mpr (Nat.lt_succ_of_le hk),
           mem_powersetCard.mpr ⟨subset_univ _, rfl⟩⟩
     have hcard_nat : #(𝒮.image g) ≤ ∑ j ∈ Finset.range (k + 1), (Fintype.card V).choose j :=
@@ -1202,14 +1202,14 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
       (C + 2) * (τ * Real.log (1 / τ) * (Fintype.card V : ℝ))).trans_le <|
       (mul_le_mul_of_nonneg_right hC2_le hterm_nn).trans_eq (by ring)
   · intro I hI
-    obtain ⟨hfsub, _, hIg, _, hrep⟩ := hfg I ((WGraph.isStrongIndep_ofUniform_iff H I).mpr hI)
+    obtain ⟨hfsub, _, hIg, _, hrep⟩ := hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr hI)
     exact ⟨g (f I), mem_image_of_mem g (mem_image_of_mem f (mem_filter.mpr ⟨mem_univ I, hI⟩)),
       (hrep (f I) Subset.rfl hfsub).2 ▸ hIg⟩
   · intro A hA
     rcases mem_image.mp hA with ⟨S, hS, rfl⟩
     rcases mem_image.mp hS with ⟨I, hI, rfl⟩
     obtain ⟨hfsub, _, _, hgwt, hrep⟩ :=
-      hfg I ((WGraph.isStrongIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)
+      hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)
     rw [(hrep (f I) Subset.rfl hfsub).2]
     rw [WGraph.totalWeight_induce_ofUniform, WGraph.totalWeight_ofUniform] at hgwt
     nlinarith [show (0 : ℝ) ≤ (#H.edges : ℝ) from Nat.cast_nonneg _]
@@ -1226,7 +1226,7 @@ theorem exists_container_family_four_uniform.{u} :
           H.unscaledCodegreeFunctional τ ≤ δ →
           ∃ 𝒞 : Finset (Finset V),
             (#𝒞 : ℝ) ≤ Real.exp (τ * Real.log (1 / τ) * (Fintype.card V : ℝ) / δ) ∧
-            (∀ I : Finset V, H.IsStrongIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
+            (∀ I : Finset V, H.IsWeakIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
             (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ (1 - δ) * (#H.edges : ℝ)) :=
   exists_container_family_of_unscaledCodegreeFunctional.{u} (r := 4) (by omega)
 

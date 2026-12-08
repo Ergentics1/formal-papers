@@ -33,6 +33,8 @@ open scoped ENNReal NNReal InnerProductSpace Matrix
 
 namespace ProbabilityTheory
 
+open PaperLib.Probability.RandomMatrixUniversality
+
 /-! ### Continuity, decay, and translation identification of Airy Fredholm terms -/
 
 private lemma integral_exp_neg_mul_Ioi_zero {a : ℝ} (ha : 0 < a) :

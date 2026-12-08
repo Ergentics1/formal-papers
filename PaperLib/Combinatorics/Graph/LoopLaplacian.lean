@@ -518,14 +518,15 @@ private lemma adjugate_reducedLaplacian_apply_mvPoly [Fintype V(G)] [Finite E(G)
   have hdiag : ∀ x : {v : V(G) // v ≠ v₀}, L.adjugate x x =
       ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable v₀.1 x.1.1},
         ∏ᶠ e ∈ F, cX e := fun x ↦ by
-    have hvx := hpair v₀.2 x.1.2; rw [Matrix.det_add_vecMulVec, hind_v₀, zero_sub] at hvx
+    have hvx := hpair v₀.2 x.1.2
+    rw [Matrix.det_add_vecMulVec_adjugate_sum, hind_v₀, zero_sub] at hvx
     rw [show ∑ i, ∑ j, L.adjugate j i * (-ind x.1.1) i * (-ind x.1.1) j = L.adjugate x x from by
       simp_rw [Pi.neg_apply, mul_neg, neg_mul, Finset.sum_neg_distrib, neg_neg, hsum_ind]] at hvx
     exact add_left_cancel hvx
   have hab : L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b =
       ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable a.1.1 b.1.1},
         ∏ᶠ e ∈ F, cX e := by
-    have h_ab := hpair a.1.2 b.1.2; rw [Matrix.det_add_vecMulVec] at h_ab
+    have h_ab := hpair a.1.2 b.1.2; rw [Matrix.det_add_vecMulVec_adjugate_sum] at h_ab
     rw [show ∑ i, ∑ j, L.adjugate j i * (ind a.1.1 - ind b.1.1) i * (ind a.1.1 - ind b.1.1) j =
         L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b from by
       simp_rw [Pi.sub_apply, mul_sub, Finset.sum_sub_distrib, hsum_ind, Finset.sum_sub_distrib,

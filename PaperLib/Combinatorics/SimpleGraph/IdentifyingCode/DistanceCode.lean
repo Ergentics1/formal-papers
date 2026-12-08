@@ -191,15 +191,15 @@ theorem isBallIdentifyingCode_zero_iff (G : SimpleGraph V) (S : Set V) :
 private lemma isDominatingSet_iff_forall_closedNeighborSet_inter_nonempty
     (G : SimpleGraph V) (S : Set V) :
     G.IsDominatingSet S ↔ ∀ x : V, (G.closedNeighborSet x ∩ S).Nonempty := by
-  refine ⟨fun h x ↦ ?_, fun h u hu ↦ ?_⟩
-  · by_cases hx : x ∈ S
+  rw [isDominatingSet_iff]
+  refine ⟨fun h x ↦ ?_, fun h u ↦ ?_⟩
+  · rcases h x with hx | ⟨v, hv, hadj⟩
     · exact ⟨x, G.self_mem_closedNeighborSet x, hx⟩
-    · obtain ⟨v, hv, hadj⟩ := h x hx
-      exact ⟨v, (G.mem_closedNeighborSet x v).mpr (Or.inr hadj), hv⟩
+    · exact ⟨v, (G.mem_closedNeighborSet x v).mpr (Or.inr hadj), hv⟩
   · obtain ⟨v, hvN, hvS⟩ := h u
     rcases (G.mem_closedNeighborSet u v).mp hvN with rfl | hadj
-    · exact absurd hvS hu
-    · exact ⟨v, hvS, hadj⟩
+    · exact Or.inl hvS
+    · exact Or.inr ⟨v, hvS, hadj⟩
 
 /-- A set `S` is a radius-$1$ identifying code of `G` if and only if `S` is a dominating set of `G`
 such that distinct vertices have distinct intersections `G.closedNeighborSet x ∩ S`. -/
@@ -607,12 +607,12 @@ private lemma ne_of_mem_inter {V : Type*} {G : SimpleGraph V} {x y k : V} {S : S
 /-- Positive nontrivial witness: `{0, 2}` is a radius-$1$ identifying code of `pathGraph 3`. -/
 theorem isBallIdentifyingCode_pathGraph_three :
     (pathGraph 3).IsBallIdentifyingCode 1 ({0, 2} : Set (Fin 3)) := by
-  rw [isBallIdentifyingCode_one_iff]
-  refine ⟨fun u hu ↦ ?_, fun x y hne ↦ ?_⟩
+  rw [isBallIdentifyingCode_one_iff, isDominatingSet_iff]
+  refine ⟨fun u ↦ ?_, fun x y hne ↦ ?_⟩
   · fin_cases u
-    · exact absurd (by simp) hu
-    · exact ⟨0, by simp, by simp [pathGraph_adj]⟩
-    · exact absurd (by simp) hu
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by simp [pathGraph_adj]⟩
+    · exact Or.inl (by simp)
   · fin_cases x <;> fin_cases y
     · exact absurd rfl hne
     · exact (ne_of_mem_inter (k := (2 : Fin 3)) (by decide) (by decide) (by simp)).symm
@@ -633,11 +633,11 @@ radius-$1$ identifying code (since `0` and `1` have the same intersection `{0, 1
 theorem not_isBallIdentifyingCode_pathGraph_three_zero_one :
     (pathGraph 3).IsDominatingSet ({0, 1} : Set (Fin 3)) ∧
       ¬ (pathGraph 3).IsBallIdentifyingCode 1 ({0, 1} : Set (Fin 3)) := by
-  refine ⟨fun u hu ↦ ?_, fun h ↦ ?_⟩
+  refine ⟨isDominatingSet_iff.mpr fun u ↦ ?_, fun h ↦ ?_⟩
   · fin_cases u
-    · exact absurd (by simp) hu
-    · exact absurd (by simp) hu
-    · exact ⟨1, by simp, by simp [pathGraph_adj]⟩
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨1, by simp, by simp [pathGraph_adj]⟩
   · apply h.2 0 1 (by decide)
     ext v
     fin_cases v <;> simp [mem_closedNeighborSet, pathGraph_adj]
@@ -691,13 +691,13 @@ theorem not_isBallIdentifiable_completeGraph_fin_two :
 `cycleGraph 4`. -/
 theorem isBallIdentifyingCode_cycleGraph_four_one :
     (cycleGraph 4).IsBallIdentifyingCode 1 ({0, 1, 2} : Set (Fin 4)) := by
-  rw [isBallIdentifyingCode_one_iff]
-  refine ⟨fun u hu ↦ ?_, fun x y hne ↦ ?_⟩
+  rw [isBallIdentifyingCode_one_iff, isDominatingSet_iff]
+  refine ⟨fun u ↦ ?_, fun x y hne ↦ ?_⟩
   · fin_cases u
-    · exact absurd (by simp) hu
-    · exact absurd (by simp) hu
-    · exact absurd (by simp) hu
-    · exact ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by decide⟩
   · fin_cases x <;> fin_cases y
     · exact absurd rfl hne
     · exact (ne_of_mem_inter (k := (2 : Fin 4)) (by decide) (by decide) (by simp)).symm

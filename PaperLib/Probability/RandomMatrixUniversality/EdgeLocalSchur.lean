@@ -3,12 +3,23 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeLocalLdi
 
 /-!
-# Uniform Weak Edge Local Semicircle Law for Truncated Block-Sparse Ensembles
+# Block Schur Complement Algebra and Residual Bounds for Edge Ensembles
 
-This file proves the uniform weak edge local semicircle law on the edge spectral domain
-`3 / 2 ≤ z.re`, `(N : ℝ) ^ (-1 + γ) ≤ z.im ≤ 2` for any ensemble satisfying `EdgeEnsembleHyp`
-(from `EdgeStability.lean`), using the conditional LDI tail bounds from `EdgeLocalLdi.lean`,
-block Schur complement reduction, Dobrushin stability, and a 3-zone continuity bootstrap.
+This file develops the stability, Schur complement, and single-point large deviation ingredients
+for truncated block-sparse ensembles satisfying `EdgeEnsembleHyp` (from `EdgeStability.lean`),
+using the conditional LDI tail bounds from `EdgeLocalLdi.lean`.
+
+## Main results
+
+- `norm_scStabDenom_mono_im`, `quadratic_stability_step`: monotonicity of the semicircle stability
+  denominator in `z.im` and an elementary quadratic stability step.
+- `res_offblock_eq_neg_mul`, `minorBdd_of_entrywise_close`: off-block resolvent identity and
+  uniform minor resolvent bounds from entrywise proximity to `blockResolvent`.
+- `RowL2Bdd`, `prob_compl_rowL2Bdd_le`, `PointGoodLdi`, `prob_compl_pointGoodLdi_le`:
+  measurability and tail probability bounds for the off-block row `ℓ²` event and the single-point
+  LDI event.
+- `block_schur_residual_le`: combined deterministic and LDI bound on the block Schur complement
+  residual and off-block resolvent entries.
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability

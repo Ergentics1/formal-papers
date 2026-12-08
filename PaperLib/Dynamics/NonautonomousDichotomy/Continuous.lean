@@ -1041,26 +1041,30 @@ section Dichotomy
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
+lemma max_exp_inv_exp (s : ℝ) : max (Real.exp s) (Real.exp s)⁻¹ = Real.exp |s| := by
+  rw [← Real.exp_neg, ← Real.exp_monotone.map_max, ← abs_eq_max_neg]
+
+lemma max_exp_inv_exp_rpow (s ε : ℝ) :
+    (max (Real.exp s) (Real.exp s)⁻¹) ^ ε = Real.exp (ε * |s|) := by
+  rw [max_exp_inv_exp, ← Real.exp_mul, mul_comm]
+
 /-- Continuous-time nonuniform $\mu$-dichotomy on $I \subseteq \mathbb{R}$ with projections $P$,
 growth rate $\mu$, exponents $(\nu, \varepsilon)$ ($\nu > 0$, $\varepsilon \ge 0$), and constant
-$N \ge 1$:
-- $P(t)$ is idempotent for $t \in I$;
-- $T(t, s) P(s) = P(t) T(t, s)$ for $s \le t$ in $I$;
-- $T(t, s)$ restricts to a continuous linear equivalence $\ker P(s) \simeq_L \ker P(t)$ for
-  $s \le t$ in $I$;
-- $\|T(t, s) P(s)\| \le N (\mu(t) / \mu(s))^{-\nu} \mu(s)^\varepsilon$ for $s \le t$ in $I$;
-- $\|T_{\mathrm{back}}(t, s) (\mathrm{Id} - P(s))\| \le N (\mu(s) / \mu(t))^{-\nu}
-  \mu(s)^\varepsilon$ for $t \le s$ in $I$. -/
+$N \ge 1$: $P(t)$ is idempotent for $t \in I$; $T(t, s) P(s) = P(t) T(t, s)$ and
+$T(t, s)|_{\ker P(s)} : \ker P(s) \simeq_L \ker P(t)$ for $s \le t$ in $I$;
+$\|T(t, s) P(s)\| \le N (\mu(t) / \mu(s))^{-\nu} \max(\mu(s), \mu(s)^{-1})^\varepsilon$ ($s \le t$);
+$\|T_{\mathrm{back}}(t, s) (\mathrm{Id} - P(s))\| \le N (\mu(s) / \mu(t))^{-\nu}
+\max(\mu(s), \mu(s)^{-1})^\varepsilon$ ($t \le s$). -/
 def HasContMuDichotomyOnWith (I : Set ℝ) (T : ℝ → ℝ → X →L[ℝ] X) (P : ℝ → X →L[ℝ] X)
     (μ : ℝ → ℝ) (ν ε N : ℝ) : Prop :=
   0 < ν ∧ 0 ≤ ε ∧ 1 ≤ N ∧ (∀ t ∈ I, IsIdempotentElem (P t)) ∧
     (∀ t ∈ I, ∀ s ∈ I, s ≤ t → (T t s).comp (P s) = (P t).comp (T t s)) ∧
     (∀ t ∈ I, ∀ s ∈ I, s ≤ t → RestrictsToKerEquiv (T t s) (P s) (P t)) ∧
     (∀ t ∈ I, ∀ s ∈ I, s ≤ t →
-      ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * μ s ^ ε) ∧
+      ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε) ∧
     (∀ t ∈ I, ∀ s ∈ I, t ≤ s →
       ‖(contEvolBack T P t s).comp (ContinuousLinearMap.id ℝ X - P s)‖ ≤
-        N * (μ s / μ t) ^ (-ν) * μ s ^ ε)
+        N * (μ s / μ t) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε)
 
 lemma hasContMuDichotomyOnWith_def (I : Set ℝ) (T : ℝ → ℝ → X →L[ℝ] X) (P : ℝ → X →L[ℝ] X)
     (μ : ℝ → ℝ) (ν ε N : ℝ) :
@@ -1069,10 +1073,10 @@ lemma hasContMuDichotomyOnWith_def (I : Set ℝ) (T : ℝ → ℝ → X →L[ℝ
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t → (T t s).comp (P s) = (P t).comp (T t s)) ∧
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t → RestrictsToKerEquiv (T t s) (P s) (P t)) ∧
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t →
-          ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * μ s ^ ε) ∧
+          ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε) ∧
         (∀ t ∈ I, ∀ s ∈ I, t ≤ s →
           ‖(contEvolBack T P t s).comp (ContinuousLinearMap.id ℝ X - P s)‖ ≤
-            N * (μ s / μ t) ^ (-ν) * μ s ^ ε)) :=
+            N * (μ s / μ t) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε)) :=
   rfl
 
 @[simp, grind =]
@@ -1083,10 +1087,10 @@ lemma hasContMuDichotomyOnWith_iff {I : Set ℝ} {T : ℝ → ℝ → X →L[ℝ
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t → (T t s).comp (P s) = (P t).comp (T t s)) ∧
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t → RestrictsToKerEquiv (T t s) (P s) (P t)) ∧
         (∀ t ∈ I, ∀ s ∈ I, s ≤ t →
-          ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * μ s ^ ε) ∧
+          ‖(T t s).comp (P s)‖ ≤ N * (μ t / μ s) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε) ∧
         (∀ t ∈ I, ∀ s ∈ I, t ≤ s →
           ‖(contEvolBack T P t s).comp (ContinuousLinearMap.id ℝ X - P s)‖ ≤
-            N * (μ s / μ t) ^ (-ν) * μ s ^ ε) :=
+            N * (μ s / μ t) ^ (-ν) * (max (μ s) (μ s)⁻¹) ^ ε) :=
   Iff.rfl
 
 /-- Continuous-time nonuniform $\mu$-dichotomy on $I \subseteq \mathbb{R}$ with exponents
@@ -1436,9 +1440,11 @@ theorem not_hasContMuDichotomyOn_id_of_lt [Nontrivial X] {ν ε : ℝ} (hlt : ε
         ((ContinuousLinearMap.id ℝ X - P 0).comp (ContinuousLinearMap.id ℝ X - P 0)) v
       simp only [ContinuousLinearMap.comp_apply, sub_apply,
         ContinuousLinearMap.id_apply, hPv, sub_zero] at hle
-      have hrhs : N * (Real.exp s / Real.exp 0) ^ (-ν) * Real.exp s ^ ε =
+      have hrhs : N * (Real.exp s / Real.exp 0) ^ (-ν) *
+          (max (Real.exp s) (Real.exp s)⁻¹) ^ ε =
           N * Real.exp ((ε - ν) * s) := by
-        rw [Real.exp_zero, div_one, ← Real.exp_mul, ← Real.exp_mul, mul_assoc, ← Real.exp_add]
+        rw [Real.exp_zero, div_one, ← Real.exp_mul, max_exp_inv_exp_rpow, abs_of_nonneg hs,
+          mul_assoc, ← Real.exp_add]
         congr 2; ring
       rw [hrhs] at hb
       exact hle.trans (mul_le_mul_of_nonneg_right hb (norm_nonneg v))
@@ -1450,8 +1456,8 @@ theorem not_hasContMuDichotomyOn_id_of_lt [Nontrivial X] {ν ε : ℝ} (hlt : ε
     linarith [norm_pos_iff.mpr hv]
   · have hbound : ∀ t ≥ 0, ‖P 0 v‖ ≤ N * Real.exp (-ν * t) * ‖v‖ := fun t ht ↦ by
       have hf := hfwd t ht 0 le_rfl ht
-      rw [ContinuousLinearMap.id_comp, Real.exp_zero, div_one, Real.one_rpow, mul_one,
-        ← Real.exp_mul, mul_comm t (-ν)] at hf
+      rw [ContinuousLinearMap.id_comp, Real.exp_zero, div_one, inv_one, max_self, Real.one_rpow,
+        mul_one, ← Real.exp_mul, mul_comm t (-ν)] at hf
       exact (ContinuousLinearMap.le_opNorm (P 0) v).trans
         (mul_le_mul_of_nonneg_right hf (norm_nonneg v))
     have hlim : Tendsto (fun t : ℝ ↦ N * Real.exp (-ν * t) * ‖v‖) atTop (𝓝 0) := by
@@ -1460,6 +1466,31 @@ theorem not_hasContMuDichotomyOn_id_of_lt [Nontrivial X] {ν ε : ℝ} (hlt : ε
     have hle0 : ‖P 0 v‖ ≤ 0 :=
       ge_of_tendsto hlim ((eventually_ge_atTop 0).mono fun t ht ↦ hbound t ht)
     linarith [norm_pos_iff.mpr hPv]
+
+/-- Strictly nonuniform whole-line witness ($\varepsilon = 1 > 0$):
+$T(t, s) = e^{-2(t - s) + |s|\sin^2 s - |t|\sin^2 t}\,\mathrm{Id}$ on $\mathbb{R}$. -/
+theorem exists_hasContMuDichotomyOn_univ_pos_eps :
+    ∃ T : ℝ → ℝ → X →L[ℝ] X,
+      IsWholeLineEvolutionFamily T ∧ HasContMuDichotomyOn univ T Real.exp 2 1 := by
+  let T : ℝ → ℝ → X →L[ℝ] X := fun t s ↦
+    Real.exp (-2 * (t - s) + (|s| * Real.sin s ^ 2 - |t| * Real.sin t ^ 2)) •
+      ContinuousLinearMap.id ℝ X
+  refine ⟨T, ⟨fun t _ ↦ by simp [T], fun t _ s _ r _ _ _ ↦ by
+      ext v; simp only [T, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
+        smul_smul, ← Real.exp_add]; congr 2; ring,
+    fun s _ v ↦ (Continuous.smul (by fun_prop) continuous_const).continuousOn⟩,
+    1, fun _ ↦ ContinuousLinearMap.id ℝ X, by norm_num, by norm_num, le_rfl,
+    fun _ _ ↦ ContinuousLinearMap.id_comp _, fun _ _ _ _ _ ↦ by simp,
+    fun t _ s _ _ ↦ ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ by
+      have hv : (v : X) = 0 := by simpa using v.2
+      change (v : X) = T t s (v : X); simp [T, hv]⟩, fun t _ s _ _ ↦ ?_,
+    fun _ _ _ _ _ ↦ by rw [sub_self, ContinuousLinearMap.comp_zero, norm_zero]; positivity⟩
+  rw [ContinuousLinearMap.comp_id, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), one_mul,
+    ← Real.exp_sub, ← Real.exp_mul, max_exp_inv_exp_rpow, ← Real.exp_add]
+  exact (mul_le_of_le_one_right (Real.exp_nonneg _) ContinuousLinearMap.norm_id_le).trans
+    (Real.exp_le_exp.mpr <| by
+      linarith [mul_nonneg (abs_nonneg t) (sq_nonneg (Real.sin t)),
+        mul_le_of_le_one_right (abs_nonneg s) (Real.sin_sq_le_one s)])
 
 end NonVacuityWitnesses
 

@@ -6,6 +6,8 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.CrossedInjectivity
 public import TauCeti.GroupTheory.Amenable.Abelian
+public import TauCeti.GroupTheory.Amenable.Complex
+public import TauCeti.GroupTheory.Amenable.DiscreteFoelner
 
 /-!
 # Injectivity of Discrete Amenable and Dyadic Crossed Products

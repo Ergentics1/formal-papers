@@ -150,7 +150,7 @@ theorem eckartYoung_isLeast_l2OpNorm_sub {m n : ℕ} (A : Matrix (Fin m) (Fin n)
     rw [A.l2_opNorm_sub_truncatedSVD k, matrixSingularValue_eq_singularValues]
   · rintro r ⟨B, hBrank, rfl⟩
     rw [matrixSingularValue_eq_singularValues]
-    exact singularValues_le_l2_opNorm_sub_of_rank_le A hBrank
+    exact singularValues_le_l2_opNorm_self_sub_of_rank_le A hBrank
 
 /-- Extracting an injective subset of columns cannot increase any singular value. -/
 theorem matrixSingularValue_submatrix_cols_le {m n q : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)

@@ -43,7 +43,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(�
 complex basis `b'`: given uniform bounds on `∂_{\bar k} ∂_k G̃_{i i}(0)`, `|Δ_{g_σ} f|`, and
 `S ≥ S_min`, `(1/4) Δ_{g_τ} (log S)(x₀) ≥ -C₁ - C₂ ∑_k μ_k⁻¹`. -/
 theorem aubinYau_pointwise_laplacian_logS
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     (φ f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
     (hτ_eq : τ = σ.perturbedForm φ)
     (hpde : ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x)

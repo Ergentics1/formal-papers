@@ -2,22 +2,23 @@ module
 
 public import PaperLib.Analysis.Asymptotics.KaramataInverse
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Probability.Distributions.Beta
 
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
-# Composition, Primitive, and Convolution Asymptotics for Regularly Varying Functions
+# Composition and Primitive Asymptotics for Regularly Varying Functions
 
 This module extends Karamata's regular variation theory in
 `PaperLib.Analysis.Asymptotics.RegularVariation`,
 `PaperLib.Analysis.Asymptotics.Karamata`, and
-`PaperLib.Analysis.Asymptotics.KaramataInverse` to composition, primitive integration across all
-index regimes, and Karamata uniform convolution asymptotics for non-monotone measurable kernels.
+`PaperLib.Analysis.Asymptotics.KaramataInverse` to composition and primitive integration across all
+index regimes, supplying the analytic primitives used by
+`PaperLib.Probability.MarkovBranching.ConvolutionAsymptotics` (unparameterized Karamata convolution
+asymptotics and Euler's Beta reflection identity) and
+`PaperLib.Probability.MarkovBranching.ParameterizedConvolutions` (parameterized convolution
+asymptotics).
 
 ## Main declarations
 
@@ -35,24 +36,12 @@ index regimes, and Karamata uniform convolution asymptotics for non-monotone mea
   `Asymptotics.isEquivalent_integral_of_lt_one`,
   `Asymptotics.isRegularlyVarying_integral_of_lt_one`,
   `Asymptotics.tendsto_integral_atTop_of_lt_one`.
-- **Convolution asymptotics for $\int_0^t r(t - u) q(u)\,\mathrm{d}u$**:
-  `Asymptotics.convolution_isEquivalent_of_ge_one_ge_one`,
-  `Asymptotics.convolution_isEquivalent_of_ge_one_lt_one`,
-  `Asymptotics.convolution_isEquivalent_of_lt_one_ge_one`,
-  `Asymptotics.convolution_isEquivalent_of_lt_one_lt_one`,
-  `Asymptotics.beta_one_sub_eq_pi_div_sin` (and `_of_antitone` companions).
-- **Parameterized convolution asymptotics for $\int_0^t r(t - u) h(t, u)\,\mathrm{d}u$**:
-  `Asymptotics.convolution_tail_isEquivalent_of_integrable`,
-  `Asymptotics.convolution_tail_isEquivalent_of_divergent`,
-  `Asymptotics.tendsto_convolution_div_of_ge_one`,
-  `Asymptotics.tendsto_convolution_div_of_lt_one`,
-  `Asymptotics.tendsto_convolution_stable_regime`.
 -/
 
 @[expose] public section
 
 open Filter MeasureTheory Set
-open scoped Topology Asymptotics NNReal
+open scoped Topology Asymptotics
 
 namespace Asymptotics
 
@@ -400,47 +389,6 @@ private lemma tendsto_rpow_mul_atTop_of_aemeasurable {L : ℝ → ℝ} (hL : IsS
         rw [show x ^ ε = x ^ (ε / 2) * x ^ (ε / 2) by rw [← Real.rpow_add hx_pos, add_halves]]
         field_simp [(Real.rpow_pos_of_pos hx_pos (ε / 2)).ne']
     _ ≤ x ^ ε * L x := mul_le_mul_of_nonneg_left h_low (Real.rpow_nonneg hx_pos.le ε)
-
-private lemma antitoneOn_Ici_zero_exists_measurable {q : ℝ → ℝ}
-    (hq_anti : AntitoneOn q (Ici 0)) (hq_nn : ∀ t ≥ 0, 0 ≤ q t) :
-    ∃ q' : ℝ → ℝ, Measurable q' ∧ LocallyIntegrable q' volume ∧
-      (∀ t, 0 ≤ q' t) ∧ (∀ t ≥ 0, q' t = q t) := by
-  let q' : ℝ → ℝ := fun t ↦ if 0 ≤ t then q t else q 0
-  have h_anti : Antitone q' := fun x y hxy ↦ by
-    dsimp only [q']
-    split_ifs with hy hx hx
-    · exact hq_anti hx hy hxy
-    · exact hq_anti le_rfl hy hy
-    · exact absurd (hx.trans hxy) hy
-    · exact le_rfl
-  have h_meas : Measurable q' := h_anti.measurable
-  have h_nn : ∀ t, 0 ≤ q' t := fun t ↦ by
-    dsimp only [q']; split_ifs with ht
-    · exact hq_nn t ht
-    · exact hq_nn 0 le_rfl
-  have h_eq : ∀ t ≥ 0, q' t = q t := fun t ht ↦ ite_eq_left ht
-  have h_int : LocallyIntegrable q' volume := by
-    refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
-    refine (integrableOn_const (C := q 0) (hs := hK.measure_lt_top.ne)).mono'
-      h_meas.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem hK.measurableSet] with t _
-    rw [Real.norm_eq_abs, abs_of_nonneg (h_nn t)]
-    dsimp only [q']; split_ifs with ht
-    · exact hq_anti le_rfl ht ht
-    · exact le_rfl
-  exact ⟨q', h_meas, h_int, h_nn, h_eq⟩
-
-private lemma locallyIntegrableOn_of_antitoneOn {q : ℝ → ℝ}
-    (hq_anti : AntitoneOn q (Ici 0)) (hq_nn : ∀ t ≥ 0, 0 ≤ q t) :
-    LocallyIntegrableOn q (Ici 0) volume := by
-  obtain ⟨q', _, h_int, _, h_eq⟩ := antitoneOn_Ici_zero_exists_measurable hq_anti hq_nn
-  intro x hx
-  have h_on : IntegrableOn q (Icc 0 (x + 1)) volume :=
-    (h_int.integrableOn_isCompact isCompact_Icc).congr_fun
-      (fun t ht ↦ h_eq t ht.1) measurableSet_Icc
-  exact ⟨Icc 0 (x + 1), (mem_nhdsWithin (t := Icc 0 (x + 1))).mpr
-    ⟨Ioo (x - 1) (x + 1), isOpen_Ioo, ⟨by linarith, by linarith⟩, fun y hy ↦ ⟨hy.2, hy.1.2.le⟩⟩,
-    h_on⟩
 
 /-- Strict positivity of $\int_0^t r(u)\,\mathrm{d}u$ for every $t > 0$ when $r$ is locally
 integrable on $[0, \infty)$ and strictly positive on $(0, \infty)$. -/

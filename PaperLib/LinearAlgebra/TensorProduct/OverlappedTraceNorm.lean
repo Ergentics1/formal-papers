@@ -19,7 +19,7 @@ This module develops three reusable primitives in multilinear and numerical line
    `Matrix.modeUnfold`, linear equivalence and real Frobenius inner-product/norm preservation, and
    disjoint mode-$k$ fiber partitions of multi-index arrays.
 2. **Overlapped tensor trace (nuclear) norm** (`Matrix.tensorTraceNorm`): weighted sum
-   `∑ k, α k * (modeUnfold k X).traceNorm` of mode-$k$ matrix trace norms, proved to be a
+   `∑ k, α k * (modeUnfold k X).kyFanTraceNorm` of mode-$k$ matrix trace norms, proved to be a
    continuous, convex, coercive norm for `0 < d` and `∀ k, 0 < α k` (`frobeniusNorm_le_traceNorm`,
    `frobeniusNorm_le_tensorTraceNorm`), guaranteeing global minimizer existence on nonempty closed
    affine subspaces (`exists_min_tensorTraceNorm_on_affine`).
@@ -328,9 +328,9 @@ section OverlappedTraceNorm
 variable {ι κ 𝕜 : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜]
 
 /-- The matrix Frobenius norm `√(∑ i, ∑ j, ‖M i j‖²)` is bounded above by the matrix trace norm
-`M.traceNorm`. -/
+`M.kyFanTraceNorm`. -/
 theorem frobeniusNorm_le_traceNorm (M : Matrix ι κ 𝕜) :
-    Real.sqrt (∑ i : ι, ∑ j : κ, ‖M i j‖ ^ 2) ≤ M.traceNorm := by
+    Real.sqrt (∑ i : ι, ∑ j : κ, ‖M i j‖ ^ 2) ≤ M.kyFanTraceNorm := by
   classical
   let b := EuclideanSpace.basisFun κ 𝕜
   have hsq : ∑ i : ι, ∑ j : κ, ‖M i j‖ ^ 2 =
@@ -351,9 +351,9 @@ theorem frobeniusNorm_le_traceNorm (M : Matrix ι κ 𝕜) :
   exact Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
     (fun s _ ↦ (toEuclideanLin M).singularValues_nonneg s)
 
-/-- Upper bound `M.traceNorm ≤ √(card ι) * √(∑ i, ∑ j, ‖M i j‖²)`. -/
+/-- Upper bound `M.kyFanTraceNorm ≤ √(card ι) * √(∑ i, ∑ j, ‖M i j‖²)`. -/
 theorem traceNorm_le_sqrt_card_mul_frobeniusNorm (M : Matrix ι κ 𝕜) :
-    M.traceNorm ≤ Real.sqrt (Fintype.card ι) * Real.sqrt (∑ i : ι, ∑ j : κ, ‖M i j‖ ^ 2) := by
+    M.kyFanTraceNorm ≤ Real.sqrt (Fintype.card ι) * Real.sqrt (∑ i : ι, ∑ j : κ, ‖M i j‖ ^ 2) := by
   classical
   let b := EuclideanSpace.basisFun κ 𝕜
   have hnucl := M.traceNorm_eq_nuclear
@@ -382,25 +382,25 @@ section TensorTraceNorm
 
 variable {d : ℕ} {n : Fin d → ℕ}
 
-/-- For any real matrix `M`, the Frobenius norm of `Matrix.modeFold k M` is at most `M.traceNorm`.
--/
+/-- For any real matrix `M`, the Frobenius norm of `Matrix.modeFold k M` is at most
+`M.kyFanTraceNorm`. -/
 theorem frobeniusNorm_modeFold_le_traceNorm (k : Fin d)
     (M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j)) ℝ) :
-    frobeniusNorm (modeFold k M) ≤ M.traceNorm := by
+    frobeniusNorm (modeFold k M) ≤ M.kyFanTraceNorm := by
   rw [frobeniusNorm_modeFold_eq]
   simpa only [Real.norm_eq_abs, sq_abs] using frobeniusNorm_le_traceNorm M
 
-/-- For any real coordinate tensor `X`, its Frobenius norm is at most `(modeUnfold k X).traceNorm`.
--/
+/-- For any real coordinate tensor `X`, its Frobenius norm is at most
+`(modeUnfold k X).kyFanTraceNorm`. -/
 theorem frobeniusNorm_le_traceNorm_modeUnfold (k : Fin d)
     (X : ((j : Fin d) → Fin (n j)) → ℝ) :
-    frobeniusNorm X ≤ (modeUnfold k X).traceNorm := by
+    frobeniusNorm X ≤ (modeUnfold k X).kyFanTraceNorm := by
   simpa only [modeFold_modeUnfold] using frobeniusNorm_modeFold_le_traceNorm k (modeUnfold k X)
 
-/-- Upper bound `(modeUnfold k X).traceNorm ≤ √(n k) * frobeniusNorm X`. -/
+/-- Upper bound `(modeUnfold k X).kyFanTraceNorm ≤ √(n k) * frobeniusNorm X`. -/
 theorem traceNorm_modeUnfold_le_sqrt_mul_frobeniusNorm (k : Fin d)
     (X : ((j : Fin d) → Fin (n j)) → ℝ) :
-    (modeUnfold k X).traceNorm ≤ Real.sqrt (n k) * frobeniusNorm X := by
+    (modeUnfold k X).kyFanTraceNorm ≤ Real.sqrt (n k) * frobeniusNorm X := by
   have h := traceNorm_le_sqrt_card_mul_frobeniusNorm (modeUnfold k X)
   rw [Fintype.card_fin] at h
   have hfrob : Real.sqrt (∑ i : Fin (n k),
@@ -411,22 +411,22 @@ theorem traceNorm_modeUnfold_le_sqrt_mul_frobeniusNorm (k : Fin d)
   rwa [hfrob] at h
 
 /-- The **overlapped tensor trace (nuclear) norm**
-`‖X‖_* = ∑ k : Fin d, α k * (modeUnfold k X).traceNorm` of a `d`-way coordinate tensor `X`
+`‖X‖_* = ∑ k : Fin d, α k * (modeUnfold k X).kyFanTraceNorm` of a `d`-way coordinate tensor `X`
 with mode weights `α : Fin d → ℝ`. -/
 noncomputable def tensorTraceNorm {𝕜 : Type*} [RCLike 𝕜] (α : Fin d → ℝ)
     (X : ((j : Fin d) → Fin (n j)) → 𝕜) : ℝ :=
-  ∑ k : Fin d, α k * (modeUnfold k X).traceNorm
+  ∑ k : Fin d, α k * (modeUnfold k X).kyFanTraceNorm
 
 /-- Definitional expansion of `Matrix.tensorTraceNorm`. -/
 theorem tensorTraceNorm_def {𝕜 : Type*} [RCLike 𝕜] (α : Fin d → ℝ)
     (X : ((j : Fin d) → Fin (n j)) → 𝕜) :
-    tensorTraceNorm α X = ∑ k : Fin d, α k * (modeUnfold k X).traceNorm := rfl
+    tensorTraceNorm α X = ∑ k : Fin d, α k * (modeUnfold k X).kyFanTraceNorm := rfl
 
 /-- Nonnegativity of `Matrix.tensorTraceNorm` when all mode weights are nonnegative. -/
 theorem tensorTraceNorm_nonneg {𝕜 : Type*} [RCLike 𝕜] {α : Fin d → ℝ}
     (hα : ∀ k, 0 ≤ α k) (X : ((j : Fin d) → Fin (n j)) → 𝕜) :
     0 ≤ tensorTraceNorm α X :=
-  Finset.sum_nonneg fun k _ ↦ mul_nonneg (hα k) (traceNorm_nonneg _)
+  Finset.sum_nonneg fun k _ ↦ mul_nonneg (hα k) (kyFanTraceNorm_nonneg _)
 
 /-- The overlapped tensor trace norm of `0` is `0`. -/
 @[simp, grind =]
@@ -450,7 +450,7 @@ theorem tensorTraceNorm_smul {𝕜 : Type*} [RCLike 𝕜] (α : Fin d → ℝ) (
     (X : ((j : Fin d) → Fin (n j)) → 𝕜) :
     tensorTraceNorm α (c • X) = ‖c‖ * tensorTraceNorm α X := by
   have hunf : ∀ k : Fin d, modeUnfold k (c • X) = c • modeUnfold k X := fun k ↦ by ext; simp
-  simp_rw [tensorTraceNorm_def, hunf, traceNorm_smul, Finset.mul_sum]
+  simp_rw [tensorTraceNorm_def, hunf, kyFanTraceNorm_smul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   ring
 
@@ -464,7 +464,7 @@ theorem tensorTraceNorm_add_le {𝕜 : Type*} [RCLike 𝕜] {α : Fin d → ℝ}
   simp_rw [tensorTraceNorm_def, hunf, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun k _ ↦ ?_
   rw [← mul_add]
-  exact mul_le_mul_of_nonneg_left (traceNorm_add_le _ _) (hα k)
+  exact mul_le_mul_of_nonneg_left (kyFanTraceNorm_add_le _ _) (hα k)
 
 /-- Definiteness of `Matrix.tensorTraceNorm`: for positive tensor order `0 < d` and strictly
 positive weights `∀ k, 0 < α k`, `tensorTraceNorm α X = 0 ↔ X = 0`. -/
@@ -473,11 +473,11 @@ theorem tensorTraceNorm_eq_zero_iff {𝕜 : Type*} [RCLike 𝕜] (hd : 0 < d) {�
     tensorTraceNorm α X = 0 ↔ X = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ tensorTraceNorm_zero α⟩
   rw [tensorTraceNorm_def, Finset.sum_eq_zero_iff_of_nonneg
-    (fun k _ ↦ mul_nonneg (hα k).le (traceNorm_nonneg _))] at h
+    (fun k _ ↦ mul_nonneg (hα k).le (kyFanTraceNorm_nonneg _))] at h
   let k₀ : Fin d := ⟨0, hd⟩
   have hk₀ := mul_eq_zero.mp (h k₀ (Finset.mem_univ k₀))
-  have htr : (modeUnfold k₀ X).traceNorm = 0 := hk₀.resolve_left (hα k₀).ne'
-  have hunf0 : modeUnfold k₀ X = 0 := traceNorm_eq_zero_iff.mp htr
+  have htr : (modeUnfold k₀ X).kyFanTraceNorm = 0 := hk₀.resolve_left (hα k₀).ne'
+  have hunf0 : modeUnfold k₀ X = 0 := kyFanTraceNorm_eq_zero_iff.mp htr
   rw [← modeFold_modeUnfold k₀ X, hunf0, modeFold_zero]
 
 /-- Convexity of `Matrix.tensorTraceNorm α` on the full tensor space when `∀ k, 0 ≤ α k`. -/
@@ -1059,13 +1059,13 @@ theorem not_tensorTraceNorm_eq_zero_iff_dim_zero :
 
 /-- Sharpness counterexample for vanishing mode weight: on `2 × 2` matrices (`d = 2`), if
 `α = ![1, 0]` (`α 1 = 0`), then there exists a nonzero tensor with
-`α 1 * (modeUnfold 1 X).traceNorm = 0 < (modeUnfold 1 X).traceNorm`, showing strict positivity
-`∀ k, 0 < α k` is required to control all mode unfoldings. -/
+`α 1 * (modeUnfold 1 X).kyFanTraceNorm = 0 < (modeUnfold 1 X).kyFanTraceNorm`, showing strict
+positivity `∀ k, 0 < α k` is required to control all mode unfoldings. -/
 theorem exists_ne_zero_mode_unweighted_of_weight_zero :
     let n : Fin 2 → ℕ := fun _ ↦ 2
     let α : Fin 2 → ℝ := ![1, 0]
     let X : ((j : Fin 2) → Fin (n j)) → ℝ := outerProd (fun _ _ ↦ (1 : ℝ))
-    X ≠ 0 ∧ α 1 * (modeUnfold 1 X).traceNorm = 0 ∧ 0 < (modeUnfold 1 X).traceNorm := by
+    X ≠ 0 ∧ α 1 * (modeUnfold 1 X).kyFanTraceNorm = 0 ∧ 0 < (modeUnfold 1 X).kyFanTraceNorm := by
   intro n α X
   have hX_ne : X ≠ 0 := fun h ↦ by
     have h0 := congr_fun h (fun _ ↦ (0 : Fin 2))

@@ -9,7 +9,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
-import PaperLib.Combinatorics.RamseyTuran.Defs
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
@@ -296,6 +295,19 @@ theorem excessSensitivity_mono_left [Fintype V] {G : SimpleGraph V} {t₁ t₂ :
   rw [← hmax]
   exact excessSensitivity_le_of_card_ge (by omega)
 
+private lemma Iso.exists_isNIndepSet {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) {n : ℕ} : (∃ s, G.IsNIndepSet n s) → ∃ t, H.IsNIndepSet n t := by
+  rintro ⟨s, hs, hc⟩
+  refine ⟨s.map e.toEquiv.toEmbedding, fun x hx y hy hxy ↦ ?_, (Finset.card_map _).trans hc⟩
+  simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe] at hx hy
+  rcases hx with ⟨u, hu, rfl⟩; rcases hy with ⟨v, hv, rfl⟩
+  exact fun hadj ↦ hs hu hv (fun huv ↦ hxy (congrArg e huv)) (e.map_adj_iff.mp hadj)
+
+private lemma Iso.indepNum_eq_of_iso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    G.indepNum = H.indepNum := by
+  unfold indepNum; congr 1; ext n
+  exact ⟨fun h ↦ e.exists_isNIndepSet h, fun h ↦ e.symm.exists_isNIndepSet h⟩
+
 /-- Graph isomorphisms preserve `SimpleGraph.excessSensitivity`. -/
 theorem Iso.excessSensitivity_eq {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (t : ℕ) :
@@ -313,10 +325,10 @@ theorem Iso.excessSensitivity_eq {G : SimpleGraph V} {H : SimpleGraph W}
     ext d
     constructor
     · rintro ⟨U, hU, rfl⟩
-      refine ⟨U.map e.toEquiv.toEmbedding, by simp [hU, e.indepNum_eq],
+      refine ⟨U.map e.toEquiv.toEmbedding, by simp [hU, e.indepNum_eq_of_iso],
         (e.induceMaxDegree_eq U).symm⟩
     · rintro ⟨U', hU', rfl⟩
-      refine ⟨U'.map e.symm.toEquiv.toEmbedding, by simp [hU', e.indepNum_eq],
+      refine ⟨U'.map e.symm.toEquiv.toEmbedding, by simp [hU', e.indepNum_eq_of_iso],
         (e.symm.induceMaxDegree_eq U').symm⟩
   rw [excessSensitivity_def, excessSensitivity_def]
   change sInf {d : ℕ | ∃ U : Finset V,

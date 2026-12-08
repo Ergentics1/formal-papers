@@ -974,7 +974,7 @@ theorem dyslectic_condensation_of_neg_char {M : ModularFusionRing I}
   let M_cond := M_sub.reindex eJ.symm
   refine ⟨M_cond, ?_, (hM.restrict hunitJ hdualJ hfusionJ horthogJ).of_equiv
     (M_sub.reindexEquiv eJ.symm)⟩
-  refine ⟨?_, fun y ↦ ?_, fun y ↦ ?_⟩
+  refine ⟨?_, fun y ↦ ?_, fun y ↦ ?_, fun u v ↦ ?_, fun _ p ↦ ?_, fun p _ ↦ ?_⟩
   · change eJ.symm ⟨M.unit, hunitJ⟩ = Sum.inl ⟨M.unit, hunit⟩
     rw [Equiv.symm_apply_eq]
     symm
@@ -990,6 +990,18 @@ theorem dyslectic_condensation_of_neg_char {M : ModularFusionRing I}
       · rfl
       · exact (mem_dyslecticLocus_iff_twist_act hb u.1).mp (horb_sub_dys u.1 u.2)
     · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
+  · change M.sMatrix (toJ (Sum.inl u)).1 (toJ (Sum.inl v)).1 = M.sMatrix u.1 v.1
+    have hu_dys : u.1 ∈ M.dyslecticLocus b := horb_sub_dys u.1 u.2
+    have hv_dys : v.1 ∈ M.dyslecticLocus b := horb_sub_dys v.1 v.2
+    dsimp only [toJ]
+    split_ifs
+    · rfl
+    · exact hb.sMatrix_act_right hu_dys v.1
+    · exact hb.sMatrix_act_left u.1 hv_dys
+    · rw [hb.sMatrix_act_left u.1 ((act_mem_dyslecticLocus_iff hb v.1).mpr hv_dys),
+        hb.sMatrix_act_right hu_dys v.1]
+  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
+  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
 
 end BosonGrading
 
@@ -1444,8 +1456,7 @@ theorem exists_orderTwoBoson_squareIso (h : IsModularRealization M C e) {b : I}
       Linear.comp_smul, Linear.smul_comp, Linear.comp_smul, smul_smul, hs_sq, one_smul,
       id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at hhex
     have hcancel : (α_ B B B).hom ≫ (β_ B (B ⊗ B)).hom = 𝟙 ((B ⊗ B) ⊗ B) :=
-      (cancel_mono (α_ B B B).hom).mp (by
-        simpa only [Category.id_comp, Category.assoc] using hhex)
+      (cancel_mono (α_ B B B).hom).mp (by simpa only [Category.id_comp, Category.assoc] using hhex)
     have hpost := congrArg (· ≫ m.hom ▷ B ≫ (λ_ B).hom) hcancel
     rw [Category.id_comp, Category.assoc, ← braiding_naturality_right_assoc,
       braiding_tensorUnit_right_assoc, Iso.inv_hom_id, Category.comp_id] at hpost
@@ -1475,13 +1486,11 @@ theorem exists_orderTwoBoson_squareIso (h : IsModularRealization M C e) {b : I}
       j.inv_hom_id, id_whiskerRight, Category.id_comp, ← hs, Linear.smul_comp, Linear.comp_smul,
       Category.id_comp, m.inv_hom_id]
   have hs1 : s = 1 := by
-    have hq := h.map_qdim b
-    rw [hb.2.1, Complex.ofReal_one] at hq
+    have hq := h.map_qdim b; rw [hb.2.1, Complex.ofReal_one] at hq
     change TauCeti.endAlgEquivOfSimple ℂ (𝟙_ C) (End.of (TauCeti.quantumDim B)) = 1 at hq
     rw [hqdim, End.of_smul, map_smul, End.of_id, map_one, smul_eq_mul, mul_one] at hq
     exact hq
-  refine ⟨m, hassoc, ?_⟩
-  rw [← hs, hs1, one_smul]
+  exact ⟨m, hassoc, by rw [← hs, hs1, one_smul]⟩
 
 end PositiveBranchWitness
 

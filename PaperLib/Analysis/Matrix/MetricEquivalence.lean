@@ -693,24 +693,26 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Comparison between the Euclidean `ℓ₂` operator norm (`Matrix.instL2OpNormedAddCommGroup`)
-and the Frobenius norm (`Matrix.Norms.Frobenius`) on `Matrix ι ι ℝ`. -/
-theorem l2_opNorm_le_frobenius (A : Matrix ι ι ℝ) :
-    @Norm.norm (Matrix ι ι ℝ) instL2OpNormedAddCommGroup.toNorm A ≤ ‖A‖ := by
-  have hop : @Norm.norm (Matrix ι ι ℝ) instL2OpNormedAddCommGroup.toNorm A =
-      ‖toEuclideanCLM (𝕜 := ℝ) A‖ := by
-    let _ := instL2OpNormedAddCommGroup (m := ι) (n := ι) (𝕜 := ℝ)
-    exact (l2_opNorm_toEuclideanCLM A).symm
+and the Frobenius norm (`Matrix.Norms.Frobenius`) on `Matrix m n ℝ`. -/
+theorem l2_opNorm_le_frobenius {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix m n ℝ) :
+    @Norm.norm (Matrix m n ℝ) instL2OpNormedAddCommGroup.toNorm A ≤ ‖A‖ := by
+  have hop : @Norm.norm (Matrix m n ℝ) instL2OpNormedAddCommGroup.toNorm A =
+      ‖A.toEuclideanLin.toContinuousLinearMap‖ := by
+    open scoped Matrix.Norms.L2Operator in
+    exact Matrix.l2_opNorm_def A
   rw [hop]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ ?_
-  have hfrob : ‖A‖ ^ 2 = ∑ i : ι, ∑ j : ι, A i j ^ 2 := by
+  have hfrob : ‖A‖ ^ 2 = ∑ i : m, ∑ j : n, A i j ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, frobenius_real_inner_eq_sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ (sq (A i j)).symm
   refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg A) (norm_nonneg x))).mp ?_
   rw [mul_pow, hfrob, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Finset.sum_mul]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [Real.norm_eq_abs, sq_abs, toEuclideanCLM_apply_apply]
-  simpa only [Real.norm_eq_abs, sq_abs] using
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ A i j) (fun j ↦ x j)
+  rw [Real.norm_eq_abs, sq_abs]
+  change (A *ᵥ x.ofLp) i ^ 2 ≤ (∑ j : n, A i j ^ 2) * ∑ j : n, ‖x.ofLp j‖ ^ 2
+  simpa only [Matrix.mulVec, dotProduct, Real.norm_eq_abs, sq_abs] using
+    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ A i j) (fun j ↦ x.ofLp j)
 
 open scoped Matrix.Norms.L2Operator in
 private lemma abs_inner_sub_le_ratio_mul [Nonempty ι] {M N : Matrix ι ι ℝ} (hM : M.PosDef)

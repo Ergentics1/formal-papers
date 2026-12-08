@@ -10,10 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 This module develops the algebraic and operator-norm theory of the Gohberg--Semencul inversion
 formula for Toeplitz matrices:
 
-1. **Toeplitz closure and inverse persymmetry**: `1`, `-A`, and `A - B` preserve
-   `Matrix.IsToeplitz`; every Toeplitz matrix satisfies `T.antitranspose = T`; and every invertible
-   Toeplitz matrix over a commutative ring satisfies `(T⁻¹).antitranspose = T⁻¹`, identifying its
-   top/bottom rows with reversed boundary columns `T⁻¹ *ᵥ e₀` and `T⁻¹ *ᵥ e_{n-1}`.
+1. **Toeplitz inverse persymmetry**: every Toeplitz matrix satisfies `T.antitranspose = T`; and
+   every invertible Toeplitz matrix over a commutative ring satisfies `(T⁻¹).antitranspose = T⁻¹`,
+   identifying its top/bottom rows with reversed boundary columns `T⁻¹ *ᵥ e₀` and `T⁻¹ *ᵥ e_{n-1}`.
 2. **Gohberg--Semencul triangular factors and inversion theorem**: `Matrix.gsfLower`,
    `Matrix.gsfUpper`, `Matrix.gsfStrictLower`, `Matrix.gsfStrictUpper`, `Matrix.gsfCore`, and
    `Matrix.gsfInv`, together with transpose duality via `Fin.rev`, Toeplitz closure, and the
@@ -28,8 +27,7 @@ formula for Toeplitz matrices:
 
 ## Main declarations
 
-- `Matrix.isToeplitz_one`, `Matrix.IsToeplitz.neg`, `Matrix.IsToeplitz.sub`,
-  `Matrix.IsToeplitz.antitranspose_eq`, `Matrix.IsToeplitz.antitranspose_inv_eq`,
+- `Matrix.IsToeplitz.antitranspose_eq`, `Matrix.IsToeplitz.antitranspose_inv_eq`,
   `Matrix.IsToeplitz.inv_apply_rev`, `Matrix.IsToeplitz.inv_mulVec_single_zero_apply_zero_eq_last`.
 - `Matrix.gsfLower`, `Matrix.gsfUpper`, `Matrix.gsfStrictLower`, `Matrix.gsfStrictUpper`,
   `Matrix.gsfCore`, `Matrix.gsfInv`, `Matrix.gsfUpper_eq_transpose_gsfLower`,
@@ -52,32 +50,11 @@ open scoped Matrix
 
 namespace Matrix
 
-/-! ### 1. Toeplitz Closure and Inverse Persymmetry -/
+/-! ### 1. Toeplitz Inverse Persymmetry -/
 
 section ToeplitzPersymmetry
 
 variable {n : ℕ} {R : Type*}
-
-/-- The identity matrix is Toeplitz. -/
-theorem isToeplitz_one [Zero R] [One R] : (1 : Matrix (Fin n) (Fin n) R).IsToeplitz := by
-  rw [isToeplitz_def]
-  intro i₁ j₁ i₂ j₂ h
-  by_cases hij₁ : i₁ = j₁
-  · have hij₂ : i₂ = j₂ := Fin.ext (by omega)
-    subst hij₁; subst hij₂
-    rw [one_apply_eq, one_apply_eq]
-  · have hij₂ : i₂ ≠ j₂ := fun h2 ↦ hij₁ (Fin.ext (by rw [h2] at h; omega))
-    rw [one_apply_ne hij₁, one_apply_ne hij₂]
-
-/-- Negating a Toeplitz matrix preserves the Toeplitz property. -/
-theorem IsToeplitz.neg [Neg R] {A : Matrix (Fin n) (Fin n) R} (hA : A.IsToeplitz) :
-    (-A).IsToeplitz :=
-  fun i₁ j₁ i₂ j₂ h ↦ by simp [hA i₁ j₁ i₂ j₂ h]
-
-/-- The difference of two Toeplitz matrices is Toeplitz. -/
-theorem IsToeplitz.sub [Sub R] {A B : Matrix (Fin n) (Fin n) R} (hA : A.IsToeplitz)
-    (hB : B.IsToeplitz) : (A - B).IsToeplitz :=
-  fun i₁ j₁ i₂ j₂ h ↦ by simp [hA i₁ j₁ i₂ j₂ h, hB i₁ j₁ i₂ j₂ h]
 
 /-- Every Toeplitz matrix is invariant under `Matrix.antitranspose` (persymmetric). -/
 theorem IsToeplitz.antitranspose_eq {A : Matrix (Fin n) (Fin n) R} (hA : A.IsToeplitz) :

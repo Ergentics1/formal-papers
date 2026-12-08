@@ -1439,7 +1439,7 @@ theorem laurentBiSpecialization_univRationalBi_ones_one_ne_schurLaurent [Nontriv
       univRationalTupleMatrixBi_inr_inr, Fin.val_zero, hrow0, Nat.cast_one,
       Nat.cast_zero, sub_zero, add_zero, sub_self, hsymmZ_zero, map_one, one_mul,
       laurentBiSpecialization_inlX, laurentBiSpecialization_inrY, specialization_hsymmZ]
-    have hh1 : toLaurentAlgHom (R := R) (hsymmInt (Fin 1) R 1) = laurentVar 0 1 := by
+    have hh1 : toLaurentAlgHom (R := R) (TauCeti.hsymmInt (Fin 1) R 1) = laurentVar 0 1 := by
       rw [← hsymmLaurent_eq_toLaurentAlgHom_hsymmInt (by omega), hsymmLaurent_def,
         show (Finset.univ : Finset (Fin 1)) = {0} by ext i; fin_cases i; simp,
         hsymmFinset_singleton]

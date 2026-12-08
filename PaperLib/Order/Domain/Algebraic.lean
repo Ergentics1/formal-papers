@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Order.Domain.IdealCompletion
 public import PaperLib.Topology.Order.ScottLawson
 
 import Mathlib.Analysis.Real.Cardinality
@@ -46,10 +47,11 @@ preorder-general version as `Order.Ideal.isCompactElement_principal_of_preorder`
 - `Topology.IsScott.isScottRetract_iff_exists_continuousMap`,
   `Topology.IsScott.isScottRetract_iff_exists_continuousMap_withScott`: topological
   characterizations of Scott-continuous retracts via bundled continuous maps.
-- `Order.Ideal.instIsDirectedComplete`, `Order.Ideal.isCompactElement_principal_of_preorder`,
+- `Order.Ideal.isCompactElement_principal_of_preorder`,
   `Order.Ideal.isCompactElement_iff_exists_principal_of_preorder`,
   `Order.Ideal.instIsAlgebraicPreorder`, `Order.Ideal.isScottRetract_of_isContinuousPreorder`:
-  directed completeness and algebraicity of `Order.Ideal P` for any preorder `P`, and the
+  algebraicity of `Order.Ideal P` for any preorder `P` (reusing directed completeness
+  `Order.Ideal.instIsDirectedComplete` from `PaperLib.Order.Domain.IdealCompletion`), and the
   canonical Scott-continuous retraction from `Order.Ideal P` onto any continuous dcpo `P`.
 - `unitInterval.wayBelow_iff`, `unitInterval.isCompactElement_iff`,
   `unitInterval.not_isAlgebraicPreorder`, `unitInterval.not_countable`: exact characterization of
@@ -376,38 +378,10 @@ namespace Order
 
 namespace Ideal
 
-/-- For any preorder `P`, the ideal poset `Order.Ideal P` is directed-complete: the least upper
-bound of a nonempty directed family `D` of ideals is its set-theoretic union. -/
-instance instIsDirectedComplete {P : Type*} [Preorder P] : IsDirectedComplete (Ideal P) where
-  exists_isLUB D hne hdir := by
-    let C : Set (Set P) := (SetLike.coe : Ideal P → Set P) '' D
-    have hidl : ∀ s ∈ C, IsIdeal s := by
-      rintro _ ⟨I, _, rfl⟩
-      exact I.isIdeal
-    have hCdir : DirectedOn (· ⊆ ·) C := directedOn_image.mpr (hdir.mono fun _ _ h ↦ h)
-    have hCne : C.Nonempty := hne.image _
-    refine ⟨(isIdeal_sUnion_of_directedOn hidl hCdir hCne).toIdeal, ?_, ?_⟩
-    · intro I hI x hx
-      exact mem_toIdeal _ |>.mpr ⟨(I : Set P), ⟨I, hI, rfl⟩, hx⟩
-    · rintro B hB x ⟨s, ⟨I, hI, rfl⟩, hx⟩
-      exact hB hI hx
-
 private lemma mem_iff_exists_mem_of_isLUB {P : Type*} [Preorder P] {D : Set (Ideal P)}
     {U : Ideal P} (hne : D.Nonempty) (hdir : DirectedOn (· ≤ ·) D) (hlub : IsLUB D U) (x : P) :
     x ∈ U ↔ ∃ I ∈ D, x ∈ I := by
-  let C : Set (Set P) := (SetLike.coe : Ideal P → Set P) '' D
-  have hidl : ∀ s ∈ C, IsIdeal s := by
-    rintro _ ⟨I, _, rfl⟩
-    exact I.isIdeal
-  have hCdir : DirectedOn (· ⊆ ·) C := directedOn_image.mpr (hdir.mono fun _ _ h ↦ h)
-  let U₀ : Ideal P := (isIdeal_sUnion_of_directedOn hidl hCdir (hne.image _)).toIdeal
-  have hU₀ : IsLUB D U₀ :=
-    ⟨fun I hI _ hx ↦ ⟨(I : Set P), ⟨I, hI, rfl⟩, hx⟩,
-      fun _ hB _ ⟨_, ⟨I, hI, rfl⟩, hx⟩ ↦ hB hI hx⟩
-  have hUU₀ : U = U₀ := hlub.unique hU₀
-  rw [hUU₀]
-  exact ⟨fun ⟨_, ⟨I, hI, rfl⟩, hx⟩ ↦ ⟨I, hI, hx⟩,
-    fun ⟨I, hI, hx⟩ ↦ ⟨(I : Set P), ⟨I, hI, rfl⟩, hx⟩⟩
+  rw [hlub.unique (isLUB_sUnionIdeal hne hdir), mem_sUnionIdeal_iff]
 
 /-- In `Order.Ideal P` of any preorder `P`, every principal ideal `Order.Ideal.principal p` is a
 compact element. (Named `isCompactElement_principal_of_preorder` to avoid colliding with the bounded

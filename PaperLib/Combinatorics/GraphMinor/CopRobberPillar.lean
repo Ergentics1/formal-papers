@@ -250,15 +250,17 @@ theorem isHomDistinguishingClosed_isVertexPlacementCopWin
     exact iff_false_intro (h a b)
   obtain ⟨u₀, _, _⟩ := hF₀_adj
   let _ : Fintype C₀ := Fintype.ofFinite C₀
-  let G₀ := cfiGraph F₀ (0 : C₀ → ZMod 2)
-  let H₀ := cfiGraph F₀ (Pi.single u₀ (1 : ZMod 2))
+  let G₀ := PaperLib.SimpleGraph.cfiGraph F₀ (0 : C₀ → ZMod 2)
+  let H₀ := PaperLib.SimpleGraph.cfiGraph F₀ (Pi.single u₀ (1 : ZMod 2))
   let N : ℕ := Nat.card U
   let K : SimpleGraph (Fin N) := completeGraph (Fin N)
-  let V : Type u := CFIVertex F₀ (0 : C₀ → ZMod 2) ⊕ Fin N
-  let W : Type u := CFIVertex F₀ (Pi.single u₀ (1 : ZMod 2)) ⊕ Fin N
-  have _ : Finite V := inferInstanceAs (Finite (CFIVertex F₀ (0 : C₀ → ZMod 2) ⊕ Fin N))
+  let V : Type u := PaperLib.SimpleGraph.CFIVertex F₀ (0 : C₀ → ZMod 2) ⊕ Fin N
+  let W : Type u := PaperLib.SimpleGraph.CFIVertex F₀ (Pi.single u₀ (1 : ZMod 2)) ⊕ Fin N
+  have _ : Finite V :=
+    inferInstanceAs (Finite (PaperLib.SimpleGraph.CFIVertex F₀ (0 : C₀ → ZMod 2) ⊕ Fin N))
   have _ : Finite W :=
-    inferInstanceAs (Finite (CFIVertex F₀ (Pi.single u₀ (1 : ZMod 2)) ⊕ Fin N))
+    inferInstanceAs
+      (Finite (PaperLib.SimpleGraph.CFIVertex F₀ (Pi.single u₀ (1 : ZMod 2)) ⊕ Fin N))
   let G : SimpleGraph V := G₀ ⊕g K
   let H : SimpleGraph W := H₀ ⊕g K
   have hInd₀ : IsHomIndistinguishable

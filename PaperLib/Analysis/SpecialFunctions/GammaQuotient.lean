@@ -477,6 +477,94 @@ theorem exists_abs_gammaQuotientLogCoeff_le (ι κ : Type*) [Fintype ι] [Fintyp
       _ ≤ ∑ k ∈ Finset.range (M + 1), Bs k :=
           Finset.single_le_sum (fun k _ ↦ hBs_nn k) hmem
 
+/-- **Uniform multiplicative expansion for general unequal-scaling Gamma quotients (ratio form)**:
+for finite index types `ι, κ`, truncation order `M : ℕ`, compact shift set `H ⊆ ℝ`, and lower
+scaling bound `0 < c`, there exist `x₀ > 0` and `C ≥ 0` such that for all `x ≥ x₀`, `lam j ≥ c`,
+`mu k ≥ c`, and `u j, v k ∈ H`,
+`gammaQuotient lam u mu v x / (exp K * exp (Λ * x * log x) * exp (Θ * x) * x ^ U)` differs from
+`∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n` by at most
+`C / x ^ (M + 1)`. -/
+theorem exists_abs_gammaQuotient_div_leading_unbalanced_sub_le (ι κ : Type*) [Fintype ι] [Fintype κ]
+    (M : ℕ) {H : Set ℝ} (hH : IsCompact H) {c : ℝ} (hc : 0 < c) :
+    ∃ x₀ C : ℝ, 0 < x₀ ∧ 0 ≤ C ∧
+      ∀ x : ℝ, x₀ ≤ x → ∀ (lam u : ι → ℝ) (mu v : κ → ℝ),
+        (∀ j, c ≤ lam j) → (∀ k, c ≤ mu k) → (∀ j, u j ∈ H) → (∀ k, v k ∈ H) →
+        |gammaQuotient lam u mu v x /
+            (exp (gammaQuotientK lam u mu v) *
+              exp (gammaQuotientLambda lam mu * x * log x) *
+              exp (gammaQuotientTheta lam mu * x) *
+              x ^ gammaQuotientU u v) -
+          ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n| ≤
+          C / x ^ (M + 1) := by
+  obtain ⟨x₁, C₁, hx₁, hC₁, hlog⟩ := exists_abs_log_gammaQuotient_sub_le ι κ M hH hc
+  obtain ⟨B₀, hB₀, hcoeff⟩ := exists_abs_gammaQuotientLogCoeff_le ι κ M hH hc
+  set B : ℝ := max B₀ C₁
+  have hB : 0 ≤ B := le_trans hB₀ (le_max_left B₀ C₁)
+  obtain ⟨x₂, C, hx₂, hC, hexp⟩ := exists_abs_exp_sub_sum_expSeriesCoeff_le M hB
+  refine ⟨max x₁ x₂, C, lt_of_lt_of_le hx₁ (le_max_left x₁ x₂), hC,
+    fun x hx lam u mu v hlam hmu hu hv ↦ ?_⟩
+  have hx1 : x₁ ≤ x := (le_max_left x₁ x₂).trans hx
+  have hx2 : x₂ ≤ x := (le_max_right x₁ x₂).trans hx
+  have hx_pos : 0 < x := lt_of_lt_of_le hx₁ hx1
+  obtain ⟨hF_pos, hlog_bd⟩ := hlog x hx1 lam u mu v hlam hmu hu hv
+  set S : ℝ := ∑ n ∈ Finset.Icc 1 M, gammaQuotientLogCoeff lam u mu v n / x ^ n
+  set base : ℝ := gammaQuotientLambda lam mu * x * log x + gammaQuotientTheta lam mu * x +
+    gammaQuotientU u v * log x + gammaQuotientK lam u mu v
+  set r : ℝ := log (gammaQuotient lam u mu v x) - (base + S)
+  have hr_bd : |r| ≤ B / x ^ (M + 1) :=
+    hlog_bd.trans (div_le_div_of_nonneg_right (le_max_right B₀ C₁) (by positivity))
+  have ha_bd : ∀ k ∈ Finset.Icc 1 M, |gammaQuotientLogCoeff lam u mu v k| ≤ B := fun k hk ↦
+    (hcoeff lam u mu v hlam hmu hu hv k (Finset.mem_Icc.mp hk).2).trans (le_max_left B₀ C₁)
+  have hlead_eq :
+      exp (gammaQuotientK lam u mu v) * exp (gammaQuotientLambda lam mu * x * log x) *
+          exp (gammaQuotientTheta lam mu * x) * x ^ gammaQuotientU u v = exp base := by
+    rw [rpow_def_of_pos hx_pos, ← exp_add, ← exp_add, ← exp_add]
+    congr 1; dsimp only [base]; ring
+  have hdiv_eq :
+      gammaQuotient lam u mu v x /
+          (exp (gammaQuotientK lam u mu v) * exp (gammaQuotientLambda lam mu * x * log x) *
+            exp (gammaQuotientTheta lam mu * x) * x ^ gammaQuotientU u v) = exp (S + r) := by
+    rw [hlead_eq, ← exp_log hF_pos, ← exp_sub]
+    congr 1; dsimp only [r]; ring
+  rw [hdiv_eq]
+  simpa only [gammaQuotientMultCoeff_def] using
+    hexp (gammaQuotientLogCoeff lam u mu v) ha_bd x hx2 r hr_bd
+
+/-- **Uniform multiplicative expansion for general unequal-scaling Gamma quotients (product form)**:
+for finite index types `ι, κ`, truncation order `M : ℕ`, compact shift set `H ⊆ ℝ`, and lower
+scaling bound `0 < c`, there exist `x₀ > 0` and `C ≥ 0` such that for all `x ≥ x₀`, `lam j ≥ c`,
+`mu k ≥ c`, and `u j, v k ∈ H`, `gammaQuotient lam u mu v x` equals
+`exp K * exp (Λ * x * log x) * exp (Θ * x) * x ^ U * ∑ n ∈ Finset.range (M + 1), P_n / x ^ n`
+up to an error bounded by `exp K * exp (Λ * x * log x) * exp (Θ * x) * x ^ U * (C / x ^ (M + 1))`.
+-/
+theorem exists_abs_gammaQuotient_sub_leading_unbalanced_mul_le (ι κ : Type*) [Fintype ι] [Fintype κ]
+    (M : ℕ) {H : Set ℝ} (hH : IsCompact H) {c : ℝ} (hc : 0 < c) :
+    ∃ x₀ C : ℝ, 0 < x₀ ∧ 0 ≤ C ∧
+      ∀ x : ℝ, x₀ ≤ x → ∀ (lam u : ι → ℝ) (mu v : κ → ℝ),
+        (∀ j, c ≤ lam j) → (∀ k, c ≤ mu k) → (∀ j, u j ∈ H) → (∀ k, v k ∈ H) →
+        |gammaQuotient lam u mu v x -
+            exp (gammaQuotientK lam u mu v) *
+              exp (gammaQuotientLambda lam mu * x * log x) *
+              exp (gammaQuotientTheta lam mu * x) *
+              x ^ gammaQuotientU u v *
+              ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n| ≤
+          exp (gammaQuotientK lam u mu v) *
+            exp (gammaQuotientLambda lam mu * x * log x) *
+            exp (gammaQuotientTheta lam mu * x) *
+            x ^ gammaQuotientU u v * (C / x ^ (M + 1)) := by
+  obtain ⟨x₀, C, hx₀, hC, hdiv⟩ :=
+    exists_abs_gammaQuotient_div_leading_unbalanced_sub_le ι κ M hH hc
+  refine ⟨x₀, C, hx₀, hC, fun x hx lam u mu v hlam hmu hu hv ↦ ?_⟩
+  have hx_pos : 0 < x := lt_of_lt_of_le hx₀ hx
+  set L : ℝ := exp (gammaQuotientK lam u mu v) * exp (gammaQuotientLambda lam mu * x * log x) *
+    exp (gammaQuotientTheta lam mu * x) * x ^ gammaQuotientU u v
+  have hL_pos : 0 < L := by positivity
+  set P : ℝ := ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n
+  have hmul : gammaQuotient lam u mu v x - L * P = L * (gammaQuotient lam u mu v x / L - P) := by
+    field_simp [hL_pos.ne']
+  rw [hmul, abs_mul, abs_of_pos hL_pos]
+  exact mul_le_mul_of_nonneg_left (hdiv x hx lam u mu v hlam hmu hu hv) hL_pos.le
+
 /-- **Uniform multiplicative expansion for balanced Gamma quotients (ratio form)**: under the
 balance condition `gammaQuotientLambda lam mu = 0`, for finite index types `ι, κ`, truncation
 order `M : ℕ`, compact shift set `H ⊆ ℝ`, and lower scaling bound `0 < c`, there exist `x₀ > 0`
@@ -495,40 +583,10 @@ theorem exists_abs_gammaQuotient_div_leading_sub_le (ι κ : Type*) [Fintype ι]
               x ^ gammaQuotientU u v) -
           ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n| ≤
           C / x ^ (M + 1) := by
-  obtain ⟨x₁, C₁, hx₁, hC₁, hlog⟩ := exists_abs_log_gammaQuotient_sub_le ι κ M hH hc
-  obtain ⟨B₀, hB₀, hcoeff⟩ := exists_abs_gammaQuotientLogCoeff_le ι κ M hH hc
-  set B : ℝ := max B₀ C₁
-  have hB : 0 ≤ B := le_trans hB₀ (le_max_left B₀ C₁)
-  obtain ⟨x₂, C, hx₂, hC, hexp⟩ := exists_abs_exp_sub_sum_expSeriesCoeff_le M hB
-  refine ⟨max x₁ x₂, C, lt_of_lt_of_le hx₁ (le_max_left x₁ x₂), hC,
-    fun x hx lam u mu v hlam hmu hu hv hΛ ↦ ?_⟩
-  have hx1 : x₁ ≤ x := (le_max_left x₁ x₂).trans hx
-  have hx2 : x₂ ≤ x := (le_max_right x₁ x₂).trans hx
-  have hx_pos : 0 < x := lt_of_lt_of_le hx₁ hx1
-  obtain ⟨hF_pos, hlog_bd⟩ := hlog x hx1 lam u mu v hlam hmu hu hv
-  rw [hΛ, zero_mul, zero_mul, zero_add] at hlog_bd
-  set S : ℝ := ∑ n ∈ Finset.Icc 1 M, gammaQuotientLogCoeff lam u mu v n / x ^ n
-  set base : ℝ := gammaQuotientTheta lam mu * x + gammaQuotientU u v * log x +
-    gammaQuotientK lam u mu v
-  set r : ℝ := log (gammaQuotient lam u mu v x) - (base + S)
-  have hr_bd : |r| ≤ B / x ^ (M + 1) :=
-    hlog_bd.trans (div_le_div_of_nonneg_right (le_max_right B₀ C₁) (by positivity))
-  have ha_bd : ∀ k ∈ Finset.Icc 1 M, |gammaQuotientLogCoeff lam u mu v k| ≤ B := fun k hk ↦
-    (hcoeff lam u mu v hlam hmu hu hv k (Finset.mem_Icc.mp hk).2).trans (le_max_left B₀ C₁)
-  have hlead_eq :
-      exp (gammaQuotientK lam u mu v) * exp (gammaQuotientTheta lam mu * x) *
-          x ^ gammaQuotientU u v = exp base := by
-    rw [rpow_def_of_pos hx_pos, ← exp_add, ← exp_add]
-    congr 1; dsimp only [base]; ring
-  have hdiv_eq :
-      gammaQuotient lam u mu v x /
-          (exp (gammaQuotientK lam u mu v) * exp (gammaQuotientTheta lam mu * x) *
-            x ^ gammaQuotientU u v) = exp (S + r) := by
-    rw [hlead_eq, ← exp_log hF_pos, ← exp_sub]
-    congr 1; dsimp only [r]; ring
-  rw [hdiv_eq]
-  simpa only [gammaQuotientMultCoeff_def] using
-    hexp (gammaQuotientLogCoeff lam u mu v) ha_bd x hx2 r hr_bd
+  obtain ⟨x₀, C, hx₀, hC, hdiv⟩ :=
+    exists_abs_gammaQuotient_div_leading_unbalanced_sub_le ι κ M hH hc
+  refine ⟨x₀, C, hx₀, hC, fun x hx lam u mu v hlam hmu hu hv hΛ ↦ ?_⟩
+  simpa only [hΛ, zero_mul, exp_zero, mul_one] using hdiv x hx lam u mu v hlam hmu hu hv
 
 /-- **Uniform multiplicative expansion for balanced Gamma quotients (product form)**: under the
 balance condition `gammaQuotientLambda lam mu = 0`, for finite index types `ι, κ`, truncation
@@ -549,17 +607,9 @@ theorem exists_abs_gammaQuotient_sub_leading_mul_le (ι κ : Type*) [Fintype ι]
               ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n| ≤
           exp (gammaQuotientK lam u mu v) * exp (gammaQuotientTheta lam mu * x) *
             x ^ gammaQuotientU u v * (C / x ^ (M + 1)) := by
-  obtain ⟨x₀, C, hx₀, hC, hdiv⟩ :=
-    exists_abs_gammaQuotient_div_leading_sub_le ι κ M hH hc
+  obtain ⟨x₀, C, hx₀, hC, hmul⟩ :=
+    exists_abs_gammaQuotient_sub_leading_unbalanced_mul_le ι κ M hH hc
   refine ⟨x₀, C, hx₀, hC, fun x hx lam u mu v hlam hmu hu hv hΛ ↦ ?_⟩
-  have hx_pos : 0 < x := lt_of_lt_of_le hx₀ hx
-  set L : ℝ := exp (gammaQuotientK lam u mu v) * exp (gammaQuotientTheta lam mu * x) *
-    x ^ gammaQuotientU u v
-  have hL_pos : 0 < L := by positivity
-  set P : ℝ := ∑ n ∈ Finset.range (M + 1), gammaQuotientMultCoeff lam u mu v n / x ^ n
-  have hmul : gammaQuotient lam u mu v x - L * P = L * (gammaQuotient lam u mu v x / L - P) := by
-    field_simp [hL_pos.ne']
-  rw [hmul, abs_mul, abs_of_pos hL_pos]
-  exact mul_le_mul_of_nonneg_left (hdiv x hx lam u mu v hlam hmu hu hv hΛ) hL_pos.le
+  simpa only [hΛ, zero_mul, exp_zero, mul_one] using hmul x hx lam u mu v hlam hmu hu hv
 
 end Real

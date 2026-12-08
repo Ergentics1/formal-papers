@@ -198,7 +198,7 @@ def InteractiveProtocol.toCommTreeFrom {c : ℕ} (P : InteractiveProtocol X Y Z 
   | r + 1, m, hm, hist =>
     let t : Fin c := ⟨m, by omega⟩
     let ext b (i : Fin (m + 1)) := if hi : i.1 < m then hist ⟨i.1, hi⟩ else b
-    if P.aliceSpeaks t then .alice (fun x ↦ P.aliceBit t x hist)
+    if P.aliceSpeaks t hist then .alice (fun x ↦ P.aliceBit t x hist)
       (P.toCommTreeFrom r (m + 1) (by omega) (ext false))
       (P.toCommTreeFrom r (m + 1) (by omega) (ext true))
     else .bob (fun y ↦ P.bobBit t y hist) (P.toCommTreeFrom r (m + 1) (by omega) (ext false))
@@ -234,11 +234,11 @@ private lemma InteractiveProtocol.reachLabel_toCommTreeFrom {c : ℕ}
         exact hb.symm
     split_ifs with hs
     · have hb0 : P.aliceBit ⟨m, hm1⟩ x hist = P.stepBit x y ⟨m, hm1⟩ prev := by
-        simp [hs, hhist, prev]
+        rw [hhist] at hs; simp [hs, hhist, prev]
       rw [CommTree.reachLabel_alice, hb0]; cases hb : P.stepBit x y ⟨m, hm1⟩ prev <;>
         simp [P.reachLabel_toCommTreeFrom x y r (m + 1) (by omega) _ (hnext _ hb)]
     · have hb0 : P.bobBit ⟨m, hm1⟩ y hist = P.stepBit x y ⟨m, hm1⟩ prev := by
-        simp [hs, hhist, prev]
+        rw [hhist] at hs; simp [hs, hhist, prev]
       rw [CommTree.reachLabel_bob, hb0]; cases hb : P.stepBit x y ⟨m, hm1⟩ prev <;>
         simp [P.reachLabel_toCommTreeFrom x y r (m + 1) (by omega) _ (hnext _ hb)]
 
@@ -1003,7 +1003,7 @@ theorem hasLocalClassicalComplexity_partialDiag (α : Type*) [DecidableEq α] :
 
 private def sendVecProtocol (n : ℕ) :
     InteractiveProtocol (Fin n → Bool) (Fin n → Bool) (Fin n → Bool) n where
-  aliceSpeaks _ := true; aliceBit t x _ := x t; bobBit _ _ _ := false; out τ := τ
+  aliceSpeaks _ _ := true; aliceBit t x _ := x t; bobBit _ _ _ := false; out τ := τ
 
 private lemma partialTranscript_sendVecProtocol (n : ℕ) (x y : Fin n → Bool) :
     ∀ (m : ℕ) (hm : m ≤ n) (i : Fin m),

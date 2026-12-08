@@ -135,7 +135,8 @@ private lemma coordinateDeriv_singleton_adjSlice
   have hderiv : HasFDerivAt (adjSlice φ c a s ξ)
       (∫ z, fderiv ℝ (fun θ' ↦ F (θ', z)) θ) θ := by
     rw [heq]
-    exact hasFDerivAt_integral_of_compact_support hφs (hF_cd.of_le (by simp)) hKF θ
+    exact PaperLib.PseudodifferentialHyperbolic.hasFDerivAt_integral_of_compact_support
+      hφs (hF_cd.of_le (by simp)) hKF θ
   have hF'_cd : ContDiff ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
       fderiv ℝ (fun θ' ↦ F (θ', q.2)) q.1) := by
     have hcomp : ContDiff ℝ ∞ (fun r : (CoordinateSpace n × CoordinateSpace n) ×

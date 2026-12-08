@@ -553,7 +553,7 @@ theorem isNDistIndepSet_tupleSupport_of_mem_circularGapTuples {m s d : ℕ} [NeZ
   simp only [Finset.mem_coe, mem_tupleSupport_iff] at hu hv
   obtain ⟨j₁, rfl⟩ := hu
   obtain ⟨j₂, rfl⟩ := hv
-  rw [SimpleGraph.edist_cycleGraph, Nat.cast_lt]
+  rw [SimpleGraph.edist_cycleGraph_eq_min, Nat.cast_lt]
   wlog hlt : j₁ < j₂ generalizing j₁ j₂
   · have hjne : j₁ ≠ j₂ := fun h ↦ hne (congrArg _ h)
     have hgt : j₂ < j₁ := lt_of_le_of_ne (not_lt.mp hlt) hjne.symm
@@ -643,7 +643,7 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
   have hgap : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → d ≤ min (u - v).val (v - u).val := by
     intro u hu v hv hne
     have hlt := hSindep hu hv hne
-    rw [SimpleGraph.edist_cycleGraph, Nat.cast_lt] at hlt
+    rw [SimpleGraph.edist_cycleGraph_eq_min, Nat.cast_lt] at hlt
     omega
   let T := S.image (· - a)
   have hTcard : T.card = s := by
@@ -1163,9 +1163,9 @@ theorem isDistIndepSet_cycleGraph_iff {m d : ℕ} (hd : 1 ≤ d) {S : Set (Fin m
   rw [isDistIndepSet_iff]
   refine ⟨fun h u hu v hv hne ↦ ?_, fun h u hu v hv hne ↦ ?_⟩
   · have hlt := h hu hv hne
-    rw [edist_cycleGraph, Nat.cast_lt] at hlt
+    rw [edist_cycleGraph_eq_min, Nat.cast_lt] at hlt
     omega
-  · rw [edist_cycleGraph, Nat.cast_lt]
+  · rw [edist_cycleGraph_eq_min, Nat.cast_lt]
     have hg := h hu hv hne
     omega
 

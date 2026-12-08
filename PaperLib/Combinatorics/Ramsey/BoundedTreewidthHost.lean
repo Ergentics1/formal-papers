@@ -956,7 +956,8 @@ theorem not_exists_linear_diagSizeRamseyNumber_zero.{u} :
         H.treewidth ≤ 0 →
         diagSizeRamseyNumber 0 H ≤ C * Nat.card V := by
   rintro ⟨C, hlin⟩
-  have hle := hlin (⊥ : SimpleGraph (ULift.{u} (Fin 0))) (fun u ↦ u.down.elim0) (by simp)
+  have hle := hlin (⊥ : SimpleGraph (ULift.{u} (Fin 0))) (fun u ↦ u.down.elim0)
+    (by simp [treewidth_bot])
   simp at hle
 
 /-- **Sharpness 2c under standard Lean axioms (clique treewidth and Chvátal's formula)**: the

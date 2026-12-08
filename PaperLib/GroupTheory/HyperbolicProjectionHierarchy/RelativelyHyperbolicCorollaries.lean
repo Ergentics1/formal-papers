@@ -392,12 +392,16 @@ theorem AdmitsMackaySistoHierarchy.exists_embedding_of_dist_eq.{u}
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -413,15 +417,15 @@ theorem AdmitsMackaySistoHierarchy.exists_embedding_of_dist_eq.{u}
             (@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
               (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)
           (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace) L_G C_G Φ := by
-  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, hΦ⟩
+  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ⟩
   let instProd := @Prod.pseudoMetricSpaceMax _ _
     (@pseudoMetricSpacePi A _ instFinA fun a ↦
       (@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
         (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)
     (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace
-  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, ?_⟩
+  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, ?_⟩
   rw [@Metric.isQuasiIsometricEmbedding_iff G _ (wordMetricSpace hS).toPseudoMetricSpace instProd]
     at hΦ
   rw [@Metric.isQuasiIsometricEmbedding_iff G _ inferInstance instProd]
@@ -442,12 +446,16 @@ theorem AdmitsMackaySistoHierarchy.exists_conedOff_vertex_embedding.{u}
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -463,16 +471,16 @@ theorem AdmitsMackaySistoHierarchy.exists_conedOff_vertex_embedding.{u}
             (@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
               (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)
           instΓ) L_G C_G Φ := by
-  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, hΦ⟩
+  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ⟩
   let instPi := @pseudoMetricSpacePi A _ instFinA fun a ↦
     (@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
       (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace
   let instProd₁ := @Prod.pseudoMetricSpaceMax _ _ instPi
     (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace
   let instProd₂ := @Prod.pseudoMetricSpaceMax _ _ instPi instΓ
-  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, ?_⟩
+  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, ?_⟩
   rw [@Metric.isQuasiIsometricEmbedding_iff G _ (wordMetricSpace hS).toPseudoMetricSpace instProd₁]
     at hΦ
   rw [@Metric.isQuasiIsometricEmbedding_iff G _ (wordMetricSpace hS).toPseudoMetricSpace instProd₂]
@@ -502,13 +510,17 @@ theorem AdmitsMackaySistoHierarchy.exists_uniform_piece_treeProduct.{u}
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k))
       (l : ℕ) (L' C' : ℝ),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -529,8 +541,8 @@ theorem AdmitsMackaySistoHierarchy.exists_uniform_piece_treeProduct.{u}
         (wordMetricSpace (hSH k)).toPseudoMetricSpace) ∧
       (∀ (a : A) (i : I a), @Metric.AdmitsTreeProductEmbeddingWith.{u} l L' C' (X a i)
         (instX a i).toPseudoMetricSpace) := by
-  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, hΦ⟩
+  rcases hadm with ⟨_, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ⟩
   let _ : ∀ k : κ, PseudoMetricSpace (H k) := fun k ↦ (wordMetricSpace (hSH k)).toPseudoMetricSpace
   let _ : ∀ p : Σ a : A, I a, PseudoMetricSpace (X p.1 p.2) :=
     fun p ↦ (instX p.1 p.2).toPseudoMetricSpace
@@ -540,9 +552,9 @@ theorem AdmitsMackaySistoHierarchy.exists_uniform_piece_treeProduct.{u}
       (L₀ := L₀) (C₀ := C₀) (g := fun p ↦ pieceEmb p.1 p.2) hH fun p ↦ hpiece p.1 p.2
   have hL₁_le : L₁ ≤ L₁ * L₀ := le_mul_of_one_le_right (by linarith) hL₀
   have hC₁_le : C₁ ≤ L₁ * C₀ + C₁ := le_add_of_nonneg_left (mul_nonneg (by linarith) hC₀)
-  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
+  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
     L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, l, L₁ * L₀, L₁ * C₀ + C₁,
-    hgeod, hL₀, hC₀, hpiece, hΦ, hl, hL₁.trans hL₁_le, hC₁.trans hC₁_le,
+    hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ, hl, hL₁.trans hL₁_le, hC₁.trans hC₁_le,
     fun k ↦ (hH_emb k).mono_params hL₁_le hC₁_le, fun a i ↦ hP_emb ⟨a, i⟩⟩
 
 private lemma mulEquiv_signedWordLength_image {G₁ G₂ : Type*} [Group G₁] [Group G₂]
@@ -591,8 +603,8 @@ private lemma push_admitsMackaySistoHierarchy.{u}
   have heH_dist : ∀ (k : κ) (x y : H₁ k),
       signedWordDist (S_H₂ k) (eH k x) (eH k y) = signedWordDist (S_H₁ k) x y := fun k x y ↦
     mulEquiv_signedWordDist_image (eH k) (hSH₁ k) (hSH_img k) (hSH₂ k) x y
-  rcases hadm with ⟨hundist, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, hΦ⟩
+  rcases hadm with ⟨hundist, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ⟩
   have hundist₂ : ∀ k : κ, (H₂ k).IsUndistortedWRT (hSH₂ k) hS₂ := fun k ↦ by
     obtain ⟨Lu, Cu, hq⟩ := hundist k
     rw [@Metric.isQuasiIsometricEmbedding_iff (H₁ k) G₁
@@ -623,10 +635,10 @@ private lemma push_admitsMackaySistoHierarchy.{u}
   let instCone₂ := (connected_conedOffCayleyGraph hS₂ H₂).metricSpace.toPseudoMetricSpace
   let instProd₁ := @Prod.pseudoMetricSpaceMax _ _ instPi instCone₁
   let instProd₂ := @Prod.pseudoMetricSpaceMax _ _ instPi instCone₂
-  refine ⟨hundist₂, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
+  refine ⟨hundist₂, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
     L₀, C₀, μ, fun a i ↦ (eH (μ a i)) ∘ pieceEmb a i, L_G, C_G,
     fun g₂ ↦ ((Φ (e.symm g₂)).1, isoCone (Φ (e.symm g₂)).2),
-    hgeod, hL₀, hC₀, fun a i ↦ ?_, ?_⟩
+    hKL, hQT, hgeod, hL₀, hC₀, fun a i ↦ ?_, ?_⟩
   · have hp := hpiece a i
     rw [@Metric.isQuasiIsometricEmbedding_iff (X a i) (H₁ (μ a i))
       (instX a i).toPseudoMetricSpace (wordMetricSpace (hSH₁ (μ a i))).toPseudoMetricSpace] at hp
@@ -840,12 +852,16 @@ theorem IsRelativelyHyperbolic.exists_mackaySistoHierarchy_of_dist_eq.{u}
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -880,12 +896,16 @@ theorem IsRelativelyHyperbolic.exists_mackaySistoHierarchy_conedOff_of_dist_eq.{
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -923,13 +943,17 @@ theorem IsRelativelyHyperbolic.exists_simultaneous_piece_and_conedOff_treeProduc
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k))
       (l : ℕ) (L' C' : ℝ),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -954,17 +978,17 @@ theorem IsRelativelyHyperbolic.exists_simultaneous_piece_and_conedOff_treeProduc
         (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace := by
   have _ : Finite κ := hRH.finite_index
   have hadm := hRH.admitsMackaySistoHierarchy_of_finite_gen hS_fin hS hSH_fin hSH
-  obtain ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, l₁, L₁, C₁, hgeod, hL₀, hC₀, hpiece, hΦ,
+  obtain ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, l₁, L₁, C₁, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ,
     hl₁, hL₁, hC₁, hH_emb, hX_emb⟩ := hadm.exists_uniform_piece_treeProduct hH
   obtain ⟨l₂, L₂, C₂, _, _, _, hCone_emb⟩ :=
     hRH.exists_conedOff_treeProductWith_of_finite_gen hS_fin hS
   let _ : ∀ k : κ, PseudoMetricSpace (H k) := fun k ↦ (wordMetricSpace (hSH k)).toPseudoMetricSpace
   let _ : PseudoMetricSpace (G ⊕ Σ k : κ, G ⧸ H k) :=
     (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace
-  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
+  refine ⟨A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
     L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, max l₁ l₂, max L₁ L₂, max C₁ C₂,
-    hgeod, hL₀, hC₀, hpiece, hΦ, lt_of_lt_of_le hl₁ (le_max_left l₁ l₂),
+    hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ, lt_of_lt_of_le hl₁ (le_max_left l₁ l₂),
     hL₁.trans (le_max_left L₁ L₂), hC₁.trans (le_max_left C₁ C₂),
     fun k ↦ ((hH_emb k).mono (le_max_left l₁ l₂)).mono_params
       (le_max_left L₁ L₂) (le_max_left C₁ C₂),

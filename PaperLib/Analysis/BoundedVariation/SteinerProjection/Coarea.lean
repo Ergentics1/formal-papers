@@ -220,7 +220,7 @@ theorem ae_approxTangentialCojacobian_orthogonalProjection_reducedBoundary
   have hloc : IsLocallyFiniteMeasure (μHE[k].restrict M) :=
     isLocallyFiniteMeasure_restrict_reducedBoundary s
   have hMm : MeasurableSet M := measurableSet_reducedBoundary_measurability
-  have hMrect : CountablyRectifiable k M := countablyRectifiable_reducedBoundary ⊤ s
+  have hMrect : CountablyRectifiable k M := countablyRectifiable_reducedBoundary
   have hπLip : LipschitzOnWith 1 π M :=
     (π.lipschitzWith.weaken (by exact_mod_cast
       Submodule.orthogonalProjectionOnto_norm_le (ℝ ∙ e)ᗮ)).lipschitzOnWith
@@ -422,7 +422,7 @@ theorem lintegral_mul_abs_inner_outerNormal_reducedBoundary_eq_count {e : E} (he
   have hloc : IsLocallyFiniteMeasure (μHE[k].restrict M) :=
     isLocallyFiniteMeasure_restrict_reducedBoundary s
   have hMm : MeasurableSet M := measurableSet_reducedBoundary_measurability
-  have hMrect : CountablyRectifiable k M := countablyRectifiable_reducedBoundary ⊤ s
+  have hMrect : CountablyRectifiable k M := countablyRectifiable_reducedBoundary
   have hdim : finrank ℝ (ℝ ∙ e)ᗮ ≤ k := (finrank_orthogonal_span_unit he).le
   have hπLip : LipschitzOnWith 1 π M :=
     (π.lipschitzWith.weaken (by exact_mod_cast

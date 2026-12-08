@@ -831,6 +831,8 @@ end Hypergraph
 
 namespace SimpleGraph
 
+open PaperLib.GrundyDomination (strongProd_adj)
+
 section GrundyZeroForcingBound
 
 variable {V : Type*}

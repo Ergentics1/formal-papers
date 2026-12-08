@@ -715,7 +715,8 @@ variable {V : Type*}
 /-- Every edgeless nonempty finite simple graph `(⊥ : SimpleGraph V)` has bramble number `1`. -/
 @[simp, grind =]
 theorem brambleNumber_bot [Finite V] [Nonempty V] : brambleNumber (⊥ : SimpleGraph V) = 1 :=
-  le_antisymm (by simpa using brambleNumber_le_treewidth_add_one (⊥ : SimpleGraph V))
+  le_antisymm
+    (by simpa [treewidth_bot] using brambleNumber_le_treewidth_add_one (⊥ : SimpleGraph V))
     (one_le_brambleNumber (⊥ : SimpleGraph V))
 
 /-- Every finite complete graph `(⊤ : SimpleGraph V)` has bramble number `Nat.card V`. -/
@@ -809,7 +810,7 @@ private lemma three_le_brambleNumber_cycleGraph_five : 3 ≤ brambleNumber (cycl
   exact hge.trans hℬ.brambleOrder_le_brambleNumber
 
 private lemma treewidth_cycleGraph_five_le_two : (cycleGraph 5).treewidth ≤ 2 := by
-  rw [treewidth_le_iff]
+  rw [treewidth_le_iff_hasTreewidthLe]
   let X : Fin 3 → Set (Fin 5) := fun
     | 0 => {0, 1, 2}
     | 1 => {0, 2, 3}
@@ -985,7 +986,7 @@ theorem treewidth_eq_brambleNumber_sub_one_iff_forall_hasTreewidthLe
   have hweak : brambleNumber G - 1 ≤ G.treewidth := brambleNumber_sub_one_le_treewidth G
   constructor
   · intro heq k
-    rw [← G.treewidth_le_iff]
+    rw [← G.treewidth_le_iff_hasTreewidthLe]
     constructor
     · intro htw ℬ hℬ
       have hle : brambleOrder ℬ ≤ brambleNumber G := hℬ.brambleOrder_le_brambleNumber
@@ -1000,7 +1001,7 @@ theorem treewidth_eq_brambleNumber_sub_one_iff_forall_hasTreewidthLe
       intro ℬ hℬ
       have hle : brambleOrder ℬ ≤ brambleNumber G := hℬ.brambleOrder_le_brambleNumber
       omega
-    exact le_antisymm (G.treewidth_le_iff.mpr htw) hweak
+    exact le_antisymm (G.treewidth_le_iff_hasTreewidthLe.mpr htw) hweak
 
 /-- Verification of `tw(G) = bn(G) - 1` on every nonempty finite edgeless graph. -/
 theorem treewidth_eq_brambleNumber_sub_one_bot [Finite V] [Nonempty V] :
@@ -1011,7 +1012,7 @@ theorem treewidth_eq_brambleNumber_sub_one_bot [Finite V] [Nonempty V] :
 /-- Verification of `tw(G) = bn(G) - 1` on every finite complete graph. -/
 theorem treewidth_eq_brambleNumber_sub_one_top [Finite V] :
     (⊤ : SimpleGraph V).treewidth = brambleNumber (⊤ : SimpleGraph V) - 1 := by
-  rw [treewidth_top, brambleNumber_top]
+  rw [treewidth_top_eq_natCard_sub_one, brambleNumber_top]
 
 /-- Verification of `tw(G) = bn(G) - 1` on the $5$-cycle `cycleGraph 5`. -/
 theorem treewidth_eq_brambleNumber_sub_one_cycleGraph_five :

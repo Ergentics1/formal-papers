@@ -14,11 +14,13 @@ import TauCeti.MeasureTheory.Integral.Prod
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
-# Cavity Splitting and Finite-Volume Free-Energy Increments
+# Cavity Fields, Step Size, and One-Step SK Free-Energy Bounds
 
-Establishes the one-step unperturbed SK free-energy Lipschitz bound, the mesoscopic block step
-size `cavStepSize N = ⌊N^(7/8)⌋`, Gaussian field splitting for `N + m + 1` vs `N + m`, and the
-telescoping cavity polynomial lower bound for `log Z_{N+M} - log Z_N`.
+Provides Gaussian field helper lemmas, the one-step unperturbed SK free-energy Lipschitz bound
+(`abs_integral_log_skPartition_succ_sub_le`), the mesoscopic block step size
+`cavStepSize N = ⌊N^(7/8)⌋` and its asymptotics, and the finite-volume and limiting cavity
+Gaussian fields (`pertCavityZ`, `pertCavityY`, `pertLimZ`, `pertLimY`) with covariance error
+bounds against the `N`-spin overlap.
 -/
 
 @[expose] public section

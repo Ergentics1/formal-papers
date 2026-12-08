@@ -52,6 +52,7 @@ capacity upper bound $I(\mu, \kappa_{\mathrm{AWGN}}) \le \frac{q}{2}\log(1 + P/\
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo)
 open scoped ENNReal NNReal
 
 namespace InformationTheory

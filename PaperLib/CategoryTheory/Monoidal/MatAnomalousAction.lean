@@ -66,12 +66,27 @@ namespace CategoryTheory.MonoidalCategory
 
 section MatHelpers
 
+private theorem dite_eq_of_eq {α : Type*} {P : Prop} [Decidable P]
+    {f g : P → α} {z : α} (h : ∀ hp : P, f hp = g hp) :
+    (if hp : P then f hp else z) = (if hp : P then g hp else z) := by
+  split_ifs with hp
+  · exact h hp
+  · rfl
+
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-- Entry of a composite `f ≫ g` over a subsingleton middle index type with unique element `u`. -/
 private theorem mat_comp_unit {M N P : Mat_ C} (f : M ⟶ N) (g : N ⟶ P)
     (u : N.ι) (hu : ∀ x : N.ι, x = u) (i : M.ι) (k : P.ι) : (f ≫ g) i k = f i u ≫ g u k :=
   (Mat_.comp_apply f g i k).trans (Fintype.sum_eq_single u fun x hx ↦ absurd (hu x) hx)
+
+/-- Entry of a composite `f ≫ g` when the middle index type is definitionally `PUnit × PUnit`. -/
+private theorem mat_comp_punit2 {M N P : Mat_ C} (f : M ⟶ N) (g : N ⟶ P)
+    (u : N.ι) (i : M.ι) (k : P.ι) (hN : N.ι = (PUnit × PUnit) := by rfl) :
+    (f ≫ g) i k = f i u ≫ g u k :=
+  mat_comp_unit f g u (fun x ↦ by
+    have : Subsingleton N.ι := hN ▸ inferInstanceAs (Subsingleton (PUnit × PUnit))
+    exact Subsingleton.elim x u) i k
 
 /-- Left congruence on matrix entries of a composite `f₁ ≫ g`. -/
 private theorem mat_comp_congr_left {M N P : Mat_ C} {f₁ f₂ : M ⟶ N} (h : f₁ = f₂) (g : N ⟶ P)
@@ -140,6 +155,27 @@ private theorem mat_associator_inv_ne (M N P : Mat_ C) (p : M.ι × N.ι × P.ι
     (isoOfEquiv_inv_apply_of_ne (M := (M ⊗ N) ⊗ P) (N := M ⊗ N ⊗ P)
       (Equiv.prodAssoc M.ι N.ι P.ι) (fun r ↦ α_ (M.X r.1.1) (N.X r.1.2) (P.X r.2)) p q h)
 
+private theorem mat_associator_inv_dite (M₁ M₂ M₃ : Mat_ C)
+    (u₁ : M₁.ι) (u₂ : M₂.ι) (i j : M₃.ι) [Decidable (i = j)] :
+    (α_ M₁ M₂ M₃).inv (u₁, (u₂, i)) ((u₁, u₂), j) =
+      if h : i = j then
+        (α_ (M₁.X u₁) (M₂.X u₂) (M₃.X i)).inv ≫
+          (eqToHom (by subst h; rfl) :
+            ((M₁.X u₁ ⊗ M₂.X u₂) ⊗ M₃.X i) ⟶ ((M₁.X u₁ ⊗ M₂.X u₂) ⊗ M₃.X j))
+      else 0 := by
+  by_cases h : i = j
+  · subst h; simp only [↓reduceDIte, eqToHom_refl]
+    exact (mat_associator_inv_self M₁ M₂ M₃ ((u₁, u₂), i)).trans (Category.comp_id _).symm
+  · have hne : (u₁, (u₂, j)) ≠ (u₁, (u₂, i)) := fun heq ↦ h (congrArg (·.2.2) heq).symm
+    simp only [h, ↓reduceDIte]
+    exact mat_associator_inv_ne M₁ M₂ M₃ (u₁, (u₂, i)) ((u₁, u₂), j) hne
+
+private theorem mat_rightUnitor_hom_unit (M : Mat_ C) (p : M.ι) :
+    (ρ_ M).hom (p, PUnit.unit) p = (ρ_ (M.X p)).hom :=
+  (congrArg (fun e ↦ e.hom (p, PUnit.unit) p) (Mat_.rightUnitor_eq M)).trans
+    (Mat_.isoOfEquiv_hom_apply_self (M := M ⊗ 𝟙_ (Mat_ C)) (N := M)
+      (Equiv.prodPUnit M.ι) (fun r ↦ ρ_ (M.X r.1)) (p, PUnit.unit))
+
 omit [Preadditive C] in
 /-- Distribute a triple composition over right whiskering and reassociate rightward. -/
 private theorem comp3_whiskerRight_comp {W X Y Z A B : C}
@@ -166,6 +202,64 @@ private theorem assoc_lhs_reassoc_tail {X₀ X₁ X₂ X₃ X₄ X₅ X₆ X₇ 
       a ≫ (b ▷ A) ≫ (c ▷ A) ≫ (d ▷ A) ≫ f ≫ g ≫ h ≫ i ≫ j ≫ k := by
   simp only [comp_whiskerRight, Category.assoc]
 
+omit [Preadditive C] [MonoidalCategory C] in
+private theorem comp4_reassoc {X₀ X₁ X₂ X₃ X₄ : C}
+    (a : X₀ ⟶ X₁) (b : X₁ ⟶ X₂) (c : X₂ ⟶ X₃) (d : X₃ ⟶ X₄) :
+    a ≫ b ≫ c ≫ d = ((a ≫ b) ≫ c) ≫ d := by
+  simp only [Category.assoc]
+
+omit [Preadditive C] [MonoidalCategory C] in
+private theorem comp8_reassoc {X₀ X₁ X₂ X₃ X₄ X₅ X₆ X₇ X₈ : C}
+    (a : X₀ ⟶ X₁) (b : X₁ ⟶ X₂) (c : X₂ ⟶ X₃) (d : X₃ ⟶ X₄)
+    (e : X₄ ⟶ X₅) (f : X₅ ⟶ X₆) (g : X₆ ⟶ X₇) (k : X₇ ⟶ X₈) :
+    a ≫ b ≫ c ≫ d ≫ e ≫ f ≫ g ≫ k = (a ≫ b ≫ c ≫ d ≫ (e ≫ f) ≫ g) ≫ k := by
+  simp only [Category.assoc]
+
+omit [Preadditive C] in
+private theorem rightUnitor_rhs_reassoc {X₀ X₁ X₂ X₃ X₄ X₅ X₆ X₇ X₈ X₉ A : C}
+    (a : X₀ ⟶ X₁) (b : X₁ ⟶ X₂ ⊗ A) (c : X₂ ⟶ X₃) (d : X₃ ⟶ X₄) (e : X₄ ⟶ X₅)
+    (f : X₅ ⊗ A ⟶ X₆) (g : X₆ ⟶ X₇) (h : X₇ ⟶ X₈) (k : X₈ ⟶ X₉) :
+    a ≫ b ≫ ((c ≫ d ≫ e) ▷ A) ≫ f ≫ g ≫ h ≫ k =
+      a ≫ b ≫ (c ▷ A) ≫ (d ▷ A) ≫ (e ▷ A) ≫ f ≫ g ≫ h ≫ k := by
+  simp only [comp_whiskerRight, Category.assoc]
+
+omit [Preadditive C] in
+private theorem rightUnitor_rhs_reassoc_tail {X₀ X₁ X₂ X₃ X₄ X₅ X₆ X₇ X₈ X₉ X₁₀ A : C}
+    (a : X₀ ⟶ X₁) (b : X₁ ⟶ X₂ ⊗ A) (c : X₂ ⟶ X₃) (d : X₃ ⟶ X₄) (e : X₄ ⟶ X₅)
+    (f : X₅ ⊗ A ⟶ X₆) (g : X₆ ⟶ X₇) (h : X₇ ⟶ X₈) (k : X₈ ⟶ X₉) (l : X₉ ⟶ X₁₀) :
+    a ≫ b ≫ (c ▷ A) ≫ (d ▷ A) ≫ (e ▷ A) ≫ f ≫ g ≫ h ≫ k ≫ l =
+      (a ≫ b ≫ ((c ≫ d ≫ e) ▷ A) ≫ f ≫ (g ≫ h) ≫ k) ≫ l := by
+  simp only [comp_whiskerRight, Category.assoc]
+
+variable [MonoidalPreadditive C]
+
+private theorem whiskerLeft_rightUnitor_hom_comp_apply (M N : Mat_ C) {Q : Mat_ C}
+    (g : M ⊗ N ⟶ Q) (p : (M ⊗ N ⊗ 𝟙_ (Mat_ C)).ι) (k : Q.ι) :
+    ((M ◁ (ρ_ N).hom) ≫ g) p k = (M.X p.1 ◁ (ρ_ (N.X p.2.1)).hom) ≫ g (p.1, p.2.1) k :=
+  Mat_.whiskerLeft_isoOfEquiv_hom_comp_apply M (N₁ := N ⊗ 𝟙_ (Mat_ C)) (N₂ := N)
+    (Equiv.prodPUnit N.ι) (fun r ↦ ρ_ (N.X r.1)) g p k
+
+private theorem whiskerLeft_leftUnitor_inv_comp_apply (M N : Mat_ C) {Q : Mat_ C}
+    (g : M ⊗ (𝟙_ (Mat_ C) ⊗ N) ⟶ Q) (p : (M ⊗ N).ι) (k : Q.ι) :
+    ((M ◁ (λ_ N).inv) ≫ g) p k =
+      (M.X p.1 ◁ (λ_ (N.X p.2)).inv) ≫ g (p.1, (PUnit.unit, p.2)) k := by
+  rw [Mat_.comp_apply]
+  refine (Fintype.sum_eq_single (p.1, (PUnit.unit, p.2)) fun ⟨i, ⟨⟨⟩, j⟩⟩ h ↦ ?_).trans ?_
+  · by_cases hi : p.1 = i
+    · subst hi
+      have hj : j ≠ p.2 := fun h' ↦ h (by subst h'; rfl)
+      have h0 : (λ_ N).inv p.2 (PUnit.unit, j) = 0 :=
+        (congrArg (fun e ↦ e.inv p.2 (PUnit.unit, j)) (Mat_.leftUnitor_eq N)).trans
+          (isoOfEquiv_inv_apply_of_ne (M := 𝟙_ (Mat_ C) ⊗ N) (N := N)
+            (Equiv.punitProd N.ι) (fun r ↦ λ_ (N.X r.2)) p.2 (PUnit.unit, j) hj)
+      simp [Mat_.whiskerLeft_apply, h0]
+    · simp [Mat_.whiskerLeft_apply, hi]
+  · have hs : (λ_ N).inv p.2 (PUnit.unit, p.2) = (λ_ (N.X p.2)).inv :=
+      (congrArg (fun e ↦ e.inv p.2 (PUnit.unit, p.2)) (Mat_.leftUnitor_eq N)).trans
+        (Mat_.isoOfEquiv_inv_apply_self (M := 𝟙_ (Mat_ C) ⊗ N) (N := N)
+          (Equiv.punitProd N.ι) (fun r ↦ λ_ (N.X r.2)) (PUnit.unit, p.2))
+    simp [Mat_.whiskerLeft_apply, hs, id_tensorHom]
+
 end MatHelpers
 
 section MatAnomalousActionLift
@@ -182,6 +276,19 @@ private theorem mapMatComp_iso_hom_app {F G H : LinearMonoidalAutoequiv k C}
     σ.mapMatComp.iso.hom.app M =
       (matSwapIso (F.comp G).equiv.functor H.equiv.functor M σ.obj
         (fun i ↦ σ.iso.app (M.X i))).hom := by
+  change (𝟙 _ ⊗ₘ 𝟙 _) ≫ (matSwapIso _ _ _ _ _).hom ≫ (𝟙 _ ⊗ₘ 𝟙 _) = _
+  simp
+
+private theorem mapMatUnit_obj {F : LinearMonoidalAutoequiv k C}
+    (σ : LinearPseudonaturalIso F (LinearMonoidalAutoequiv.id k C)) :
+    σ.mapMatUnit.obj = (Mat_.embedding C).obj σ.obj := rfl
+
+private theorem mapMatUnit_iso_hom_app {F : LinearMonoidalAutoequiv k C}
+    (σ : LinearPseudonaturalIso F (LinearMonoidalAutoequiv.id k C)) (M : Mat_ C) :
+    σ.mapMatUnit.iso.hom.app M =
+      (matSwapIso F.equiv.functor (LinearMonoidalAutoequiv.id k C).equiv.functor M σ.obj
+        (fun i ↦ σ.iso.app (M.X i))).hom := by
+  cases M
   change (𝟙 _ ⊗ₘ 𝟙 _) ≫ (matSwapIso _ _ _ _ _).hom ≫ (𝟙 _ ⊗ₘ 𝟙 _) = _
   simp
 
@@ -755,6 +862,481 @@ private theorem mapMat_pentagonator {Q : Type uQ} [Group Q] {π : NormalizedFour
       ((Mat_.embedding C).obj (α.comp ((q * r) * s) t).obj)
       ((PUnit.unit, PUnit.unit), PUnit.unit)
 
+/-- Diagonal monomial isomorphism lifting a left-unitor modification iso in `C` to `Mat_ C`. -/
+@[expose]
+def mapMatLeftUnitorIso {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q : Q) :
+    (((α.comp 1 q).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (one_mul q))).obj ≅
+    (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerRight α.unit.mapMatUnit (α.act q).mapMat)
+      (LinearPseudonaturalIso.leftUnitorAuto (α.act q).mapMat)).obj :=
+  Mat_.isoOfEquiv
+    (M := (((α.comp 1 q).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (one_mul q))).obj)
+    (N := (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerRight α.unit.mapMatUnit (α.act q).mapMat)
+      (LinearPseudonaturalIso.leftUnitorAuto (α.act q).mapMat)).obj)
+    (Equiv.prodPUnit PUnit).symm fun _ ↦ (α.leftUnitor q).hom
+
+private theorem mapMatLeftUnitorIso_hom_apply {Q : Type uQ} [Group Q]
+    {π : NormalizedFourCocycle Q k} (α : AnomalousAction k Q C π) (q : Q) :
+    (mapMatLeftUnitorIso α q).hom PUnit.unit (PUnit.unit, PUnit.unit) =
+      (α.leftUnitor q).hom.hom :=
+  Mat_.isoOfEquiv_hom_apply_self
+    (M := (((α.comp 1 q).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (one_mul q))).obj)
+    (N := (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerRight α.unit.mapMatUnit (α.act q).mapMat)
+      (LinearPseudonaturalIso.leftUnitorAuto (α.act q).mapMat)).obj)
+    (Equiv.prodPUnit PUnit).symm (fun _ ↦ (α.leftUnitor q).hom) PUnit.unit
+
+private theorem mapMatLeftUnitor_comp_rightUnitor_apply {Q : Type uQ} [Group Q]
+    {π : NormalizedFourCocycle Q k} (α : AnomalousAction k Q C π) (q : Q) :
+    ((mapMatLeftUnitorIso α q).hom ≫ (ρ_ α.unit.mapMatUnit.obj).hom) PUnit.unit PUnit.unit =
+      (α.leftUnitor q).hom.hom ≫ (ρ_ α.unit.obj).hom :=
+  (mat_comp_unit (mapMatLeftUnitorIso α q).hom (ρ_ α.unit.mapMatUnit.obj).hom
+    (PUnit.unit, PUnit.unit) (fun ⟨⟨⟩, ⟨⟩⟩ ↦ rfl) PUnit.unit PUnit.unit).trans
+    (congrArg₂ (· ≫ ·) (mapMatLeftUnitorIso_hom_apply α q)
+      (mat_rightUnitor_hom_unit α.unit.mapMatUnit.obj PUnit.unit))
+
+/-- Shared diagonal tail lemma for left- and right-unitor modification naturality. -/
+private theorem mat_castTarget_unitor_tail {Q : Type uQ} [Group Q]
+    {π : NormalizedFourCocycle Q k} (α : AnomalousAction k Q C π)
+    {X : C} {Y : Mat_ C} (u : Y.ι) (f : (Mat_.embedding C).obj X ⟶ Y)
+    (f' : X ⟶ Y.X u) (hf : f PUnit.unit u = f')
+    {a b : Q} (hab : a = b) (M : Mat_ C) (i j : M.ι) [Decidable (i = j)] :
+    (((Mat_.embedding C).obj X ◁
+        eqToHom (congrArg (fun E ↦ E.equiv.functor.obj M)
+          (congrArg (fun x ↦ (α.act x).mapMat) hab))) ≫
+      (f ▷ (α.act b).mapMat.equiv.functor.obj M)) (PUnit.unit, i) (u, j) =
+    if h : i = j then
+      (X ◁ eqToHom (congrArg (fun E ↦ E.equiv.functor.obj (M.X i)) (congrArg α.act hab))) ≫
+        ((f' ▷ (α.act b).equiv.functor.obj (M.X i)) ≫
+          (eqToHom (by subst h; rfl) :
+            (Y.X u ⊗ (α.act b).equiv.functor.obj (M.X i)) ⟶
+            (Y.X u ⊗ (α.act b).equiv.functor.obj (M.X j))))
+    else 0 := by
+  subst hab
+  have h1 : (((Mat_.embedding C).obj X ◁
+        eqToHom (congrArg (fun E ↦ E.equiv.functor.obj M)
+          (congrArg (fun x ↦ (α.act x).mapMat) (rfl : a = a)))) ≫
+      (f ▷ (α.act a).mapMat.equiv.functor.obj M)) =
+      (f ▷ (α.act a).mapMat.equiv.functor.obj M) := by
+    rw [eqToHom_refl, MonoidalCategory.whiskerLeft_id, Category.id_comp]
+  refine (congrFun (congrFun h1 (PUnit.unit, i)) (u, j)).trans ?_
+  change (f PUnit.unit u ⊗ₘ (𝟙 ((α.act a).mapMat.equiv.functor.obj M)) i j) = _
+  by_cases h : i = j
+  · subst h
+    simp only [↓reduceDIte, eqToHom_refl, MonoidalCategory.whiskerLeft_id, Category.id_comp]
+    refine ((congrArg (· ⊗ₘ _) hf).trans ?_).trans (Category.comp_id _).symm
+    exact (congrArg (_ ⊗ₘ ·)
+      (Mat_.id_apply_self ((α.act a).mapMat.equiv.functor.obj M) i)).trans (tensorHom_id _ _)
+  · simp only [h, ↓reduceDIte]
+    exact (congrArg (_ ⊗ₘ ·)
+      (Mat_.id_apply_of_ne ((α.act a).mapMat.equiv.functor.obj M) i j h)).trans
+      (MonoidalPreadditive.tensor_zero _)
+
+/-- Entrywise left-unitor modification naturality for the matrix-envelope lift
+`AnomalousAction.mapMat`. -/
+private theorem mapMatLeftUnitor_comm {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q : Q) (M : Mat_ C) :
+    (((α.comp 1 q).mapMatComp).castTarget
+        (congrArg (fun x ↦ (α.act x).mapMat) (one_mul q))).iso.hom.app M ≫
+      ((mapMatLeftUnitorIso α q).hom ▷ (α.act q).mapMat.equiv.functor.obj M) =
+    (((α.act 1).mapMat.comp (α.act q).mapMat).equiv.functor.obj M ◁
+        (mapMatLeftUnitorIso α q).hom) ≫
+      (LinearPseudonaturalIso.vcomp
+        (LinearPseudonaturalIso.whiskerRight α.unit.mapMatUnit (α.act q).mapMat)
+        (LinearPseudonaturalIso.leftUnitorAuto (α.act q).mapMat)).iso.hom.app M := by
+  classical
+  simp only [LinearPseudonaturalIso.castTarget_iso_hom_app,
+    LinearPseudonaturalIso.vcomp_iso_hom_app,
+    LinearPseudonaturalIso.whiskerRight_iso_hom_app,
+    LinearPseudonaturalIso.leftUnitorAuto_iso_hom_app,
+    LinearPseudonaturalIso.whiskerRight_obj,
+    LinearPseudonaturalIso.leftUnitorAuto_obj,
+    LinearMonoidalAutoequiv.comp_functor_obj,
+    LinearMonoidalAutoequiv.id_functor_obj,
+    mapMatComp_iso_hom_app, mapMatComp_obj,
+    mapMatUnit_iso_hom_app, mapMatUnit_obj,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  refine (Category.assoc _ _ _).trans ?_
+  apply Mat_.hom_ext
+  intro p q'
+  rcases p with ⟨(i : M.ι), ⟨⟩⟩; rcases q' with ⟨⟨⟨⟩, ⟨⟩⟩, (j : M.ι)⟩
+  let eij (h : i = j) :
+      ((α.unit.obj ⊗ 𝟙_ C) ⊗ (α.act q).equiv.functor.obj (M.X i)) ⟶
+      ((α.unit.obj ⊗ 𝟙_ C) ⊗ (α.act q).equiv.functor.obj (M.X j)) :=
+    eqToHom (by subst h; rfl)
+  have hMid :
+      (if h : i = j then
+        (((α.comp 1 q).castTarget (congrArg α.act (one_mul q))).iso.hom.app (M.X i) ≫
+          ((α.leftUnitor q).hom.hom ▷ (α.act q).equiv.functor.obj (M.X i))) ≫ eij h
+      else 0) =
+      if h : i = j then
+        ((((α.act 1).comp (α.act q)).equiv.functor.obj (M.X i) ◁ (α.leftUnitor q).hom.hom) ≫
+          (LinearPseudonaturalIso.vcomp
+            (LinearPseudonaturalIso.whiskerRight α.unit (α.act q))
+            (LinearPseudonaturalIso.leftUnitorAuto (α.act q))).iso.hom.app (M.X i)) ≫ eij h
+      else 0 :=
+    dite_eq_of_eq fun h ↦ by
+      subst h; exact congrArg (· ≫ eij rfl) ((α.leftUnitor q).comm (M.X i))
+  let tgtM : Mat_ C :=
+    (((Mat_.embedding C).obj α.unit.obj ⊗ 𝟙_ (Mat_ C)) ⊗
+      (α.act q).mapMat.equiv.functor.obj M)
+  refine Eq.trans ?_ (hMid.trans (Eq.symm ?_))
+  · exact ((Mat_.isoOfEquiv_hom_comp_apply
+        (M := ((α.act 1).comp (α.act q)).equiv.functor.mapMat_.obj M ⊗
+          (Mat_.embedding C).obj (α.comp 1 q).obj)
+        (N := (Mat_.embedding C).obj (α.comp 1 q).obj ⊗
+          (α.act (1 * q)).equiv.functor.mapMat_.obj M)
+        (Equiv.prodComm M.ι PUnit) (fun r' ↦ (α.comp 1 q).iso.app (M.X r'.1)) (P := tgtM) _
+        (i, PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans
+      (comp_if_zero _ (mat_castTarget_unitor_tail α (PUnit.unit, PUnit.unit)
+        (mapMatLeftUnitorIso α q).hom (α.leftUnitor q).hom.hom
+        (mapMatLeftUnitorIso_hom_apply α q) (one_mul q) M i j))).trans
+      (dite_eq_of_eq fun h ↦ by
+        simp only [LinearPseudonaturalIso.castTarget_iso_hom_app]
+        exact comp4_reassoc _ _ _ _)
+  · exact ((Mat_.whiskerLeft_isoOfEquiv_hom_comp_apply
+        (((α.act 1).mapMat.comp (α.act q).mapMat).equiv.functor.obj M)
+        (N₁ := (((α.comp 1 q).mapMatComp).castTarget
+          (congrArg (fun x ↦ (α.act x).mapMat) (one_mul q))).obj)
+        (N₂ := (LinearPseudonaturalIso.vcomp
+          (LinearPseudonaturalIso.whiskerRight α.unit.mapMatUnit (α.act q).mapMat)
+          (LinearPseudonaturalIso.leftUnitorAuto (α.act q).mapMat)).obj)
+        (Equiv.prodPUnit PUnit).symm (fun _ ↦ (α.leftUnitor q).hom) (Q := tgtM) _
+        (i, PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (associator_inv_comp_apply
+        (((α.act 1).mapMat.comp (α.act q).mapMat).equiv.functor.obj M)
+        ((Mat_.embedding C).obj α.unit.obj) (𝟙_ (Mat_ C)) (Q := tgtM) _
+        (i, (PUnit.unit, PUnit.unit)) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (Mat_.isoOfEquiv_hom_whiskerRight_comp_apply
+        (M₁ := (α.act 1).equiv.functor.mapMat_.obj ((α.act q).mapMat.equiv.functor.obj M) ⊗
+          (Mat_.embedding C).obj α.unit.obj)
+        (M₂ := (Mat_.embedding C).obj α.unit.obj ⊗
+          (LinearMonoidalAutoequiv.id k C).equiv.functor.mapMat_.obj
+            ((α.act q).mapMat.equiv.functor.obj M))
+        (Equiv.prodComm M.ι PUnit)
+        (fun r' ↦ α.unit.iso.app ((α.act q).equiv.functor.obj (M.X r'.1)))
+        (𝟙_ (Mat_ C)) (Q := tgtM) _
+        ((i, PUnit.unit), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (Mat_.associator_hom_comp_apply ((Mat_.embedding C).obj α.unit.obj)
+        ((α.act q).mapMat.equiv.functor.obj M) (𝟙_ (Mat_ C)) (Q := tgtM) _
+        ((PUnit.unit, i), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (whiskerLeft_rightUnitor_hom_comp_apply ((Mat_.embedding C).obj α.unit.obj)
+        ((α.act q).mapMat.equiv.functor.obj M) (Q := tgtM) _
+        (PUnit.unit, (i, PUnit.unit)) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (whiskerLeft_leftUnitor_inv_comp_apply ((Mat_.embedding C).obj α.unit.obj)
+        ((α.act q).mapMat.equiv.functor.obj M) (Q := tgtM) _
+        (PUnit.unit, i) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _
+      (mat_associator_inv_dite ((Mat_.embedding C).obj α.unit.obj) (𝟙_ (Mat_ C))
+        ((α.act q).mapMat.equiv.functor.obj M) PUnit.unit PUnit.unit i j))))))))))))).trans
+      (dite_eq_of_eq fun h ↦ by
+        simp only [LinearPseudonaturalIso.vcomp_iso_hom_app,
+          LinearPseudonaturalIso.whiskerRight_iso_hom_app,
+          LinearPseudonaturalIso.leftUnitorAuto_iso_hom_app,
+          LinearPseudonaturalIso.whiskerRight_obj,
+          LinearPseudonaturalIso.leftUnitorAuto_obj,
+          LinearMonoidalAutoequiv.comp_functor_obj,
+          LinearMonoidalAutoequiv.id_functor_obj,
+          MonoidalCategory.whiskerLeft_comp]
+        exact comp8_reassoc _ _ _ _ _ _ _ _)
+
+/-- Diagonal monomial isomorphism lifting a right-unitor modification iso in `C` to `Mat_ C`. -/
+@[expose]
+def mapMatRightUnitorIso {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q : Q) :
+    (((α.comp q 1).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (mul_one q))).obj ≅
+    (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerLeft (α.act q).mapMat α.unit.mapMatUnit)
+      (LinearPseudonaturalIso.rightUnitorAuto (α.act q).mapMat)).obj :=
+  Mat_.isoOfEquiv
+    (M := (((α.comp q 1).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (mul_one q))).obj)
+    (N := (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerLeft (α.act q).mapMat α.unit.mapMatUnit)
+      (LinearPseudonaturalIso.rightUnitorAuto (α.act q).mapMat)).obj)
+    (Equiv.prodPUnit PUnit).symm fun _ ↦ (α.rightUnitor q).hom
+
+private theorem mapMatRightUnitorIso_hom_apply {Q : Type uQ} [Group Q]
+    {π : NormalizedFourCocycle Q k} (α : AnomalousAction k Q C π) (q : Q) :
+    (mapMatRightUnitorIso α q).hom PUnit.unit (PUnit.unit, PUnit.unit) =
+      (α.rightUnitor q).hom.hom :=
+  Mat_.isoOfEquiv_hom_apply_self
+    (M := (((α.comp q 1).mapMatComp).castTarget
+      (congrArg (fun x ↦ (α.act x).mapMat) (mul_one q))).obj)
+    (N := (LinearPseudonaturalIso.vcomp
+      (LinearPseudonaturalIso.whiskerLeft (α.act q).mapMat α.unit.mapMatUnit)
+      (LinearPseudonaturalIso.rightUnitorAuto (α.act q).mapMat)).obj)
+    (Equiv.prodPUnit PUnit).symm (fun _ ↦ (α.rightUnitor q).hom) PUnit.unit
+
+private theorem mapMatRightUnitor_comp_rightUnitor_apply {Q : Type uQ} [Group Q]
+    {π : NormalizedFourCocycle Q k} (α : AnomalousAction k Q C π) (q : Q) :
+    ((mapMatRightUnitorIso α q).hom ≫
+        (ρ_ ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)).hom) PUnit.unit PUnit.unit =
+      (α.rightUnitor q).hom.hom ≫ (ρ_ ((α.act q).equiv.functor.obj α.unit.obj)).hom :=
+  (mat_comp_unit (mapMatRightUnitorIso α q).hom
+    (ρ_ ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)).hom
+    (PUnit.unit, PUnit.unit) (fun ⟨⟨⟩, ⟨⟩⟩ ↦ rfl) PUnit.unit PUnit.unit).trans
+    (congrArg₂ (· ≫ ·) (mapMatRightUnitorIso_hom_apply α q)
+      (mat_rightUnitor_hom_unit ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)
+        PUnit.unit))
+
+/-- Entrywise right-unitor modification naturality for the matrix-envelope lift
+`AnomalousAction.mapMat`. -/
+private theorem mapMatRightUnitor_comm {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q : Q) (M : Mat_ C) :
+    (((α.comp q 1).mapMatComp).castTarget
+        (congrArg (fun x ↦ (α.act x).mapMat) (mul_one q))).iso.hom.app M ≫
+      ((mapMatRightUnitorIso α q).hom ▷ (α.act q).mapMat.equiv.functor.obj M) =
+    (((α.act q).mapMat.comp (α.act 1).mapMat).equiv.functor.obj M ◁
+        (mapMatRightUnitorIso α q).hom) ≫
+      (LinearPseudonaturalIso.vcomp
+        (LinearPseudonaturalIso.whiskerLeft (α.act q).mapMat α.unit.mapMatUnit)
+        (LinearPseudonaturalIso.rightUnitorAuto (α.act q).mapMat)).iso.hom.app M := by
+  classical
+  simp only [LinearPseudonaturalIso.castTarget_iso_hom_app,
+    LinearPseudonaturalIso.vcomp_iso_hom_app,
+    LinearPseudonaturalIso.whiskerLeft_iso_hom_app,
+    LinearPseudonaturalIso.rightUnitorAuto_iso_hom_app,
+    LinearPseudonaturalIso.whiskerLeft_obj,
+    LinearPseudonaturalIso.rightUnitorAuto_obj,
+    LinearMonoidalAutoequiv.comp_functor_obj,
+    LinearMonoidalAutoequiv.id_functor_obj,
+    mapMatComp_iso_hom_app, mapMatComp_obj,
+    mapMatUnit_iso_hom_app, mapMatUnit_obj,
+    LinearMonoidalAutoequiv.mapMat_μ, LinearMonoidalAutoequiv.mapMat_δ,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (rightUnitor_rhs_reassoc _ _ _ _ _ _ _ _ _).symm)
+  apply Mat_.hom_ext
+  intro p q'
+  rcases p with ⟨(i : M.ι), ⟨⟩⟩; rcases q' with ⟨⟨⟨⟩, ⟨⟩⟩, (j : M.ι)⟩
+  let eij (h : i = j) :
+      (((α.act q).equiv.functor.obj α.unit.obj ⊗ 𝟙_ C) ⊗ (α.act q).equiv.functor.obj (M.X i)) ⟶
+      (((α.act q).equiv.functor.obj α.unit.obj ⊗ 𝟙_ C) ⊗ (α.act q).equiv.functor.obj (M.X j)) :=
+    eqToHom (by subst h; rfl)
+  have hMid :
+      (if h : i = j then
+        (((α.comp q 1).castTarget (congrArg α.act (mul_one q))).iso.hom.app (M.X i) ≫
+          ((α.rightUnitor q).hom.hom ▷ (α.act q).equiv.functor.obj (M.X i))) ≫ eij h
+      else 0) =
+      if h : i = j then
+        ((((α.act q).comp (α.act 1)).equiv.functor.obj (M.X i) ◁ (α.rightUnitor q).hom.hom) ≫
+          (LinearPseudonaturalIso.vcomp
+            (LinearPseudonaturalIso.whiskerLeft (α.act q) α.unit)
+            (LinearPseudonaturalIso.rightUnitorAuto (α.act q))).iso.hom.app (M.X i)) ≫ eij h
+      else 0 :=
+    dite_eq_of_eq fun h ↦ by
+      subst h; exact congrArg (· ≫ eij rfl) ((α.rightUnitor q).comm (M.X i))
+  let tgtM : Mat_ C :=
+    (((α.act q).mapMat.equiv.functor.obj ((Mat_.embedding C).obj α.unit.obj) ⊗ 𝟙_ (Mat_ C)) ⊗
+      (α.act q).mapMat.equiv.functor.obj M)
+  refine Eq.trans ?_ (hMid.trans (Eq.symm ?_))
+  · exact ((Mat_.isoOfEquiv_hom_comp_apply
+        (M := ((α.act q).comp (α.act 1)).equiv.functor.mapMat_.obj M ⊗
+          (Mat_.embedding C).obj (α.comp q 1).obj)
+        (N := (Mat_.embedding C).obj (α.comp q 1).obj ⊗
+          (α.act (q * 1)).equiv.functor.mapMat_.obj M)
+        (Equiv.prodComm M.ι PUnit) (fun r' ↦ (α.comp q 1).iso.app (M.X r'.1)) (P := tgtM) _
+        (i, PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans
+      (comp_if_zero _ (mat_castTarget_unitor_tail α (PUnit.unit, PUnit.unit)
+        (mapMatRightUnitorIso α q).hom (α.rightUnitor q).hom.hom
+        (mapMatRightUnitorIso_hom_apply α q) (mul_one q) M i j))).trans
+      (dite_eq_of_eq fun h ↦ by
+        simp only [LinearPseudonaturalIso.castTarget_iso_hom_app]
+        exact comp4_reassoc _ _ _ _)
+  · have h3eq : (α.act q).equiv.functor.mapMat_.map
+        (matSwapIso (α.act 1).equiv.functor (LinearMonoidalAutoequiv.id k C).equiv.functor M
+          α.unit.obj (fun k ↦ α.unit.iso.app (M.X k))).hom =
+        (Mat_.isoOfEquiv
+          (M := (α.act q).equiv.functor.mapMat_.obj
+            ((α.act 1).equiv.functor.mapMat_.obj M ⊗ (Mat_.embedding C).obj α.unit.obj))
+          (N := (α.act q).equiv.functor.mapMat_.obj
+            ((Mat_.embedding C).obj α.unit.obj ⊗
+              (LinearMonoidalAutoequiv.id k C).equiv.functor.mapMat_.obj M))
+          (Equiv.prodComm M.ι PUnit)
+          (fun r' ↦ (α.act q).equiv.functor.mapIso (α.unit.iso.app (M.X r'.1)))).hom :=
+      mapMat_map_isoOfEquiv (α.act q).equiv.functor
+        (M := (α.act 1).equiv.functor.mapMat_.obj M ⊗ (Mat_.embedding C).obj α.unit.obj)
+        (N := (Mat_.embedding C).obj α.unit.obj ⊗
+          (LinearMonoidalAutoequiv.id k C).equiv.functor.mapMat_.obj M)
+        (Equiv.prodComm M.ι PUnit) (fun r' ↦ α.unit.iso.app (M.X r'.1))
+    exact ((Mat_.whiskerLeft_isoOfEquiv_hom_comp_apply
+        (((α.act q).mapMat.comp (α.act 1).mapMat).equiv.functor.obj M)
+        (N₁ := (((α.comp q 1).mapMatComp).castTarget
+          (congrArg (fun x ↦ (α.act x).mapMat) (mul_one q))).obj)
+        (N₂ := (LinearPseudonaturalIso.vcomp
+          (LinearPseudonaturalIso.whiskerLeft (α.act q).mapMat α.unit.mapMatUnit)
+          (LinearPseudonaturalIso.rightUnitorAuto (α.act q).mapMat)).obj)
+        (Equiv.prodPUnit PUnit).symm (fun _ ↦ (α.rightUnitor q).hom) (Q := tgtM) _
+        (i, PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (associator_inv_comp_apply
+        (((α.act q).mapMat.comp (α.act 1).mapMat).equiv.functor.obj M)
+        ((α.act q).mapMat.equiv.functor.obj ((Mat_.embedding C).obj α.unit.obj))
+        (𝟙_ (Mat_ C)) (Q := tgtM) _
+        (i, (PUnit.unit, PUnit.unit)) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (Mat_.isoOfEquiv_hom_whiskerRight_comp_apply
+        (M₁ := (α.act q).equiv.functor.mapMat_.obj ((α.act 1).equiv.functor.mapMat_.obj M) ⊗
+          (α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj))
+        (M₂ := (α.act q).equiv.functor.mapMat_.obj
+          ((α.act 1).equiv.functor.mapMat_.obj M ⊗ (Mat_.embedding C).obj α.unit.obj))
+        (Equiv.refl (M.ι × PUnit)) (fun _ ↦ Functor.Monoidal.μIso (α.act q).equiv.functor _ _)
+        (𝟙_ (Mat_ C)) (Q := tgtM) _
+        ((i, PUnit.unit), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (mat_comp_congr_left (P := tgtM) (congrArg (· ▷ 𝟙_ (Mat_ C)) h3eq) _
+        ((i, PUnit.unit), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (
+      (Mat_.isoOfEquiv_hom_whiskerRight_comp_apply
+        (M₁ := (α.act q).equiv.functor.mapMat_.obj
+          ((α.act 1).equiv.functor.mapMat_.obj M ⊗ (Mat_.embedding C).obj α.unit.obj))
+        (M₂ := (α.act q).equiv.functor.mapMat_.obj
+          ((Mat_.embedding C).obj α.unit.obj ⊗
+            (LinearMonoidalAutoequiv.id k C).equiv.functor.mapMat_.obj M))
+        (Equiv.prodComm M.ι PUnit)
+        (fun r' ↦ (α.act q).equiv.functor.mapIso (α.unit.iso.app (M.X r'.1)))
+        (𝟙_ (Mat_ C)) (Q := tgtM) _
+        ((i, PUnit.unit), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (isoOfEquiv_inv_whiskerRight_comp_apply
+        (M₁ := (α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj) ⊗
+          (α.act q).equiv.functor.mapMat_.obj M)
+        (M₂ := (α.act q).equiv.functor.mapMat_.obj
+          ((Mat_.embedding C).obj α.unit.obj ⊗ M))
+        (Equiv.refl (PUnit × M.ι)) (fun _ ↦ Functor.Monoidal.μIso (α.act q).equiv.functor _ _)
+        (𝟙_ (Mat_ C)) (Q := tgtM) _
+        (PUnit.unit, i) PUnit.unit ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (Mat_.associator_hom_comp_apply
+        ((α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj))
+        ((α.act q).equiv.functor.mapMat_.obj M) (𝟙_ (Mat_ C)) (Q := tgtM) _
+        ((PUnit.unit, i), PUnit.unit) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (whiskerLeft_rightUnitor_hom_comp_apply
+        ((α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj))
+        ((α.act q).equiv.functor.mapMat_.obj M) (Q := tgtM) _
+        (PUnit.unit, (i, PUnit.unit)) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _ (
+      (whiskerLeft_leftUnitor_inv_comp_apply
+        ((α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj))
+        ((α.act q).equiv.functor.mapMat_.obj M) (Q := tgtM) _
+        (PUnit.unit, i) ((PUnit.unit, PUnit.unit), j)).trans (comp_if_zero _
+      (mat_associator_inv_dite
+        ((α.act q).equiv.functor.mapMat_.obj ((Mat_.embedding C).obj α.unit.obj)) (𝟙_ (Mat_ C))
+        ((α.act q).equiv.functor.mapMat_.obj M) PUnit.unit PUnit.unit i j)))))))))))))))))).trans
+      (dite_eq_of_eq fun h ↦ by
+        simp only [LinearPseudonaturalIso.vcomp_iso_hom_app,
+          LinearPseudonaturalIso.whiskerLeft_iso_hom_app,
+          LinearPseudonaturalIso.rightUnitorAuto_iso_hom_app,
+          LinearPseudonaturalIso.whiskerLeft_obj,
+          LinearPseudonaturalIso.rightUnitorAuto_obj,
+          LinearMonoidalAutoequiv.comp_functor_obj,
+          LinearMonoidalAutoequiv.id_functor_obj,
+          MonoidalCategory.whiskerLeft_comp]
+        exact rightUnitor_rhs_reassoc_tail _ _ _ _ _ _ _ _ _ _)
+
+/-- Middle triangle coherence for the matrix-envelope lift `AnomalousAction.mapMat`. -/
+private theorem mapMat_triangle {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q r : Q) :
+    ((α.act q).mapMat.equiv.functor.map
+        ((mapMatLeftUnitorIso α r).hom ≫ (ρ_ α.unit.mapMatUnit.obj).hom) ▷
+        (α.comp q (1 * r)).mapMatComp.obj) ≫
+      ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj ◁
+        eqToHom (congrArg (fun x ↦ (α.comp q x).mapMatComp.obj) (one_mul r))) =
+    (mapMatAssocIso α q 1 r).hom ≫
+      (((mapMatRightUnitorIso α q).hom ≫
+          (ρ_ ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)).hom) ▷
+        (α.comp (q * 1) r).mapMatComp.obj) ≫
+      ((α.act q).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj ◁
+        eqToHom (congrArg (fun x ↦ (α.comp x r).mapMatComp.obj) (mul_one q))) := by
+  apply Mat_.hom_ext
+  intro p q'
+  rcases p with ⟨⟨⟩, ⟨⟩⟩; rcases q' with ⟨⟨⟩, ⟨⟩⟩
+  refine Eq.trans ?_ ((α.triangle q r).trans (Eq.symm ?_))
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · refine (mat_whiskerRight_diag_apply _ _ _ _).trans ?_
+      exact congrArg (· ▷ _)
+        (congrArg (α.act q).equiv.functor.map (mapMatLeftUnitor_comp_rightUnitor_apply α r))
+    · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+      exact congrArg (_ ◁ ·) (mat_embedding_eqToHom _)
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · exact mapMatAssocIso_hom_apply α q 1 r
+    · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+      · refine (mat_whiskerRight_diag_apply _ _ _ _).trans ?_
+        exact congrArg (· ▷ _) (mapMatRightUnitor_comp_rightUnitor_apply α q)
+      · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+        exact congrArg (_ ◁ ·) (mat_embedding_eqToHom _)
+
+/-- Left triangle coherence for the matrix-envelope lift `AnomalousAction.mapMat`. -/
+private theorem mapMat_leftTriangle {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q r : Q) :
+    ((α.act 1).mapMat.equiv.functor.obj (α.comp q r).mapMatComp.obj ◁
+        ((mapMatLeftUnitorIso α (q * r)).hom ≫ (ρ_ α.unit.mapMatUnit.obj).hom)) ≫
+      α.unit.mapMatUnit.iso.hom.app (α.comp q r).mapMatComp.obj =
+    (mapMatAssocIso α 1 q r).hom ≫
+      (((mapMatLeftUnitorIso α q).hom ≫ (ρ_ α.unit.mapMatUnit.obj).hom) ▷
+        (α.comp (1 * q) r).mapMatComp.obj) ≫
+      (α.unit.mapMatUnit.obj ◁
+        eqToHom (congrArg (fun x ↦ (α.comp x r).mapMatComp.obj) (one_mul q))) := by
+  apply Mat_.hom_ext
+  intro p q'
+  rcases p with ⟨⟨⟩, ⟨⟩⟩; rcases q' with ⟨⟨⟩, ⟨⟩⟩
+  refine Eq.trans ?_ ((α.leftTriangle q r).trans (Eq.symm ?_))
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+      exact congrArg (_ ◁ ·) (mapMatLeftUnitor_comp_rightUnitor_apply α (q * r))
+    · rw [mapMatUnit_iso_hom_app]
+      exact Mat_.isoOfEquiv_hom_apply_self
+        (M := (α.act 1).equiv.functor.mapMat_.obj (α.comp q r).mapMatComp.obj ⊗
+          (Mat_.embedding C).obj α.unit.obj)
+        (N := (Mat_.embedding C).obj α.unit.obj ⊗
+          (LinearMonoidalAutoequiv.id k C).equiv.functor.mapMat_.obj (α.comp q r).mapMatComp.obj)
+        (Equiv.prodComm PUnit PUnit) (fun _ ↦ α.unit.iso.app (α.comp q r).obj)
+        (PUnit.unit, PUnit.unit)
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · exact mapMatAssocIso_hom_apply α 1 q r
+    · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+      · refine (mat_whiskerRight_diag_apply _ _ _ _).trans ?_
+        exact congrArg (· ▷ _) (mapMatLeftUnitor_comp_rightUnitor_apply α q)
+      · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+        exact congrArg (_ ◁ ·) (mat_embedding_eqToHom _)
+
+/-- Right triangle coherence for the matrix-envelope lift `AnomalousAction.mapMat`. -/
+private theorem mapMat_rightTriangle {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}
+    (α : AnomalousAction k Q C π) (q r : Q) :
+    ((α.act q).mapMat.equiv.functor.map
+        ((mapMatRightUnitorIso α r).hom ≫
+          (ρ_ ((α.act r).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)).hom) ▷
+        (α.comp q (r * 1)).mapMatComp.obj) ≫
+      ((α.act q).mapMat.equiv.functor.obj
+          ((α.act r).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj) ◁
+        eqToHom (congrArg (fun x ↦ (α.comp q x).mapMatComp.obj) (mul_one r))) ≫
+      (α.comp q r).mapMatComp.iso.hom.app α.unit.mapMatUnit.obj =
+    (mapMatAssocIso α q r 1).hom ≫
+      ((α.comp q r).mapMatComp.obj ◁
+        ((mapMatRightUnitorIso α (q * r)).hom ≫
+          (ρ_ ((α.act (q * r)).mapMat.equiv.functor.obj α.unit.mapMatUnit.obj)).hom)) := by
+  apply Mat_.hom_ext
+  intro p q'
+  rcases p with ⟨⟨⟩, ⟨⟩⟩; rcases q' with ⟨⟨⟩, ⟨⟩⟩
+  refine Eq.trans ?_ ((α.rightTriangle q r).trans (Eq.symm ?_))
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · refine (mat_whiskerRight_diag_apply _ _ _ _).trans ?_
+      exact congrArg (· ▷ _)
+        (congrArg (α.act q).equiv.functor.map (mapMatRightUnitor_comp_rightUnitor_apply α r))
+    · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+      · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+        exact congrArg (_ ◁ ·) (mat_embedding_eqToHom _)
+      · rw [mapMatComp_iso_hom_app]
+        exact Mat_.isoOfEquiv_hom_apply_self
+          (M := ((α.act q).comp (α.act r)).equiv.functor.mapMat_.obj α.unit.mapMatUnit.obj ⊗
+            (Mat_.embedding C).obj (α.comp q r).obj)
+          (N := (Mat_.embedding C).obj (α.comp q r).obj ⊗
+            (α.act (q * r)).equiv.functor.mapMat_.obj α.unit.mapMatUnit.obj)
+          (Equiv.prodComm PUnit PUnit) (fun _ ↦ (α.comp q r).iso.app α.unit.obj)
+          (PUnit.unit, PUnit.unit)
+  · refine Eq.trans (mat_comp_punit2 _ _ (PUnit.unit, PUnit.unit) _ _) (congrArg₂ (· ≫ ·) ?_ ?_)
+    · exact mapMatAssocIso_hom_apply α q r 1
+    · refine (mat_whiskerLeft_diag_apply _ _ _ _).trans ?_
+      exact congrArg (_ ◁ ·) (mapMatRightUnitor_comp_rightUnitor_apply α (q * r))
+
 /-- Lift a `π`-anomalous action `α` of a group `Q` on `C` to a `π`-anomalous action of `Q` on
 the additive matrix envelope `Mat_ C`. -/
 @[expose]
@@ -766,7 +1348,16 @@ def AnomalousAction.mapMat {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q
   assoc q r s :=
     { hom := mapMatAssocIso α q r s
       comm M := by exact mapMatAssoc_comm α q r s M }
+  leftUnitor q :=
+    { hom := mapMatLeftUnitorIso α q
+      comm M := by exact mapMatLeftUnitor_comm α q M }
+  rightUnitor q :=
+    { hom := mapMatRightUnitorIso α q
+      comm M := by exact mapMatRightUnitor_comm α q M }
   pentagonator q r s t := by exact mapMat_pentagonator α q r s t
+  triangle q r := by exact mapMat_triangle α q r
+  leftTriangle q r := by exact mapMat_leftTriangle α q r
+  rightTriangle q r := by exact mapMat_rightTriangle α q r
 
 @[simp]
 theorem AnomalousAction.mapMat_act {Q : Type uQ} [Group Q] {π : NormalizedFourCocycle Q k}

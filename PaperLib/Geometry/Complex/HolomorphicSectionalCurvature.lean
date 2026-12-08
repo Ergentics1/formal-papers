@@ -768,13 +768,13 @@ end DimOneBridge
 
 section Witnesses
 
-private lemma isKahler_onePoint_fubiniStudyForm : OnePoint.fubiniStudyForm.IsKahler ℂ :=
-  SmoothTwoForm.isKahler_iff.mpr
+private lemma isKahler_onePoint_fubiniStudyForm : OnePoint.fubiniStudyForm.IsKahlerForm ℂ :=
+  SmoothTwoForm.isKahlerForm_iff.mpr
     ⟨OnePoint.isSymplectic_fubiniStudyForm.isClosed, OnePoint.compatible_fubiniStudyForm⟩
 
 /-- **Positive Kähler witness on `(OnePoint ℂ, 2π • ω_FS)`**: constant `H = 2` everywhere. -/
 theorem onePoint_two_pi_fubiniStudy_hsc_eq_two :
-    let hFS : OnePoint.fubiniStudyForm.IsKahler ℂ := SmoothTwoForm.isKahler_iff.mpr
+    let hFS : OnePoint.fubiniStudyForm.IsKahlerForm ℂ := SmoothTwoForm.isKahlerForm_iff.mpr
       ⟨OnePoint.isSymplectic_fubiniStudyForm.isClosed, OnePoint.compatible_fubiniStudyForm⟩
     let hσ₂ := hFS.smul_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)
     let M₂ := WithMetric hσ₂.toContMDiffRiemannianMetric
@@ -784,7 +784,7 @@ theorem onePoint_two_pi_fubiniStudy_hsc_eq_two :
     Nontrivial M₂ ∧ CompactSpace M₂ ∧ ConnectedSpace M₂ ∧ J₂.IsKahlerStructure ∧
       ∀ (x : M₂) (v : TangentSpace 𝓘(ℝ, ℂ) x), v ≠ 0 →
         holomorphicSectionalCurvature J₂ x v = 2 := by
-  let hFS : OnePoint.fubiniStudyForm.IsKahler ℂ := isKahler_onePoint_fubiniStudyForm
+  let hFS : OnePoint.fubiniStudyForm.IsKahlerForm ℂ := isKahler_onePoint_fubiniStudyForm
   let hσ₂ := hFS.smul_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)
   let hσ₄ := hFS.smul_of_pos (by positivity : (0 : ℝ) < 4 * Real.pi)
   let g₂ := hσ₂.toContMDiffRiemannianMetric; let g₄ := hσ₄.toContMDiffRiemannianMetric

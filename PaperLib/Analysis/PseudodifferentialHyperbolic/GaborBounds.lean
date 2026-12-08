@@ -17,7 +17,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Decay
 
 /-!
-# Gabor Transform, Anti-Wick Positivity, and Uniform `S^0_{0,0}` Calderón–Vaillancourt Bounds
+# Gabor Transform, Moyal Identity, and Anti-Wick Positivity
 
 This file develops the phase-space Gaussian / Gabor toolkit for `wignerTau` and `quadTau`:
 
@@ -26,10 +26,8 @@ This file develops the phase-space Gaussian / Gabor toolkit for `wignerTau` and 
 2. General Moyal identity for `wignerTau τ` at every `τ : ℝ`.
 3. Closed Gaussian formula for `wignerTau τ (gaborWindow n) (gaborWindow n)`, specializing at
    `τ = 1/2` to the positive normalized kernel `gaussianKernel n z = 2^n exp(-2π ‖z‖²)`.
-4. Gabor Parseval identity, anti-Wick positivity for `gaussianConvolve`, and order-2 / order-4
-   Gaussian convolution Taylor bounds with all derivative estimates.
-5. Universal phase-space shift identity, Gabor reproducing identity for `quadTau τ`, and the
-   quantitative `S^0_{0,0}` Calderón–Vaillancourt theorem uniform in `τ ∈ [0, 1]`.
+4. Rapid decay of `gaborTransform`, the anti-Wick identity for `gaussianConvolve`, the Gabor
+   Parseval / `L²` isometry identities, and anti-Wick positivity.
 -/
 
 public section
@@ -607,7 +605,7 @@ theorem integrable_gaussianKernel (n : ℕ) :
 
 end GaussianWigner
 
-/-! ### Section 4: Gabor Parseval, Anti-Wick Positivity, and Gaussian Convolution Bounds -/
+/-! ### Section 4: Gabor Parseval and Anti-Wick Positivity -/
 
 section AntiWick
 

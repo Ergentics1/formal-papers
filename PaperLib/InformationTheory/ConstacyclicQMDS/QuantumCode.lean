@@ -14,20 +14,23 @@ finite coordinate sets:
    `QuantumInformation.IsSupportedOn`): the finite-dimensional complex Hilbert space
    `EuclideanSpace ℂ (ι → Q)` with computational basis `|x⟩` and local operator support predicates.
 2. **Knill–Laflamme error detection and error correction**
-   (`QuantumInformation.DetectsQuantumErrors`, `QuantumInformation.CorrectsQuantumErrors`,
-   `QuantumInformation.IsQuantumCode`, `QuantumInformation.IsQuantumCodeQary`,
-   `QuantumInformation.IsQuantumMDS`,
+   (`QuantumInformation.DetectsQuantumErrors`, `QuantumInformation.DetectsQuantumErrorsPure`,
+   `QuantumInformation.CorrectsQuantumErrors`, `QuantumInformation.IsQuantumCode`,
+   `QuantumInformation.IsQuantumCodeQary`, `QuantumInformation.IsQuantumMDS`,
    `QuantumInformation.detectsQuantumErrors_two_mul_iff_correctsQuantumErrors`): equivalence of
-   detecting `2 e` quantum errors and correcting `e` quantum errors.
+   detecting `2 e` quantum errors and correcting `e` quantum errors, and `((n, K, d))_q` quantum
+   codes with purity enforced in the one-dimensional case `K = 1`.
 
 ## Main declarations
 
 - `QuantumInformation.QuditSpace`, `QuantumInformation.quditKet`
 - `QuantumInformation.IsSupportedOn`
-- `QuantumInformation.DetectsQuantumErrors`, `QuantumInformation.CorrectsQuantumErrors`
+- `QuantumInformation.DetectsQuantumErrors`, `QuantumInformation.DetectsQuantumErrorsPure`,
+  `QuantumInformation.CorrectsQuantumErrors`
 - `QuantumInformation.IsQuantumCode`, `QuantumInformation.IsQuantumCodeQary`,
   `QuantumInformation.IsQuantumMDS`
 - `QuantumInformation.detectsQuantumErrors_two_mul_iff_correctsQuantumErrors`
+- `QuantumInformation.not_isQuantumCode_span_quditKet_of_two_le`
 -/
 
 @[expose] public section
@@ -481,6 +484,26 @@ theorem DetectsQuantumErrors.mono {C : Submodule ℂ (QuditSpace Q ι)} {t₁ t�
     (h : DetectsQuantumErrors C t₂) (hle : t₁ ≤ t₂) : DetectsQuantumErrors C t₁ :=
   fun S hS E hE ↦ h S (hS.trans hle) E hE
 
+/-- **Pure Knill–Laflamme error detection**: `C ≤ QuditSpace Q ι` purely detects `t` quantum errors
+if every operator `E` supported on at most `t` coordinates acts on `C` as the normalized global
+trace `(|Q| ^ |ι|)⁻¹ * Tr(E)` times the identity. -/
+def DetectsQuantumErrorsPure (C : Submodule ℂ (QuditSpace Q ι)) (t : ℕ) : Prop :=
+  ∀ S : Finset ι, S.card ≤ t →
+    ∀ E : QuditSpace Q ι →ₗ[ℂ] QuditSpace Q ι, IsSupportedOn S E →
+      ∀ ψ ∈ C, ∀ φ ∈ C,
+        ⟪ψ, E φ⟫_ℂ =
+          (((Fintype.card Q : ℂ) ^ Fintype.card ι)⁻¹ * ∑ x : ι → Q, opMat E x x) * ⟪ψ, φ⟫_ℂ
+
+/-- Monotonicity of `DetectsQuantumErrorsPure` in the error weight bound `t`. -/
+theorem DetectsQuantumErrorsPure.mono {C : Submodule ℂ (QuditSpace Q ι)} {t₁ t₂ : ℕ}
+    (h : DetectsQuantumErrorsPure C t₂) (hle : t₁ ≤ t₂) : DetectsQuantumErrorsPure C t₁ :=
+  fun S hS E hE ↦ h S (hS.trans hle) E hE
+
+/-- Pure quantum error detection implies Knill–Laflamme quantum error detection. -/
+theorem DetectsQuantumErrorsPure.detectsQuantumErrors {C : Submodule ℂ (QuditSpace Q ι)} {t : ℕ}
+    (h : DetectsQuantumErrorsPure C t) : DetectsQuantumErrors C t :=
+  fun S hS E hE ↦ ⟨_, h S hS E hE⟩
+
 /-- **Knill–Laflamme error correction**: `C ≤ QuditSpace Q ι` corrects `e` quantum errors if every
 pair of operators `E₁, E₂` supported on at most `e` coordinates satisfies
 `⟪E₁ ψ, E₂ φ⟫_ℂ = c * ⟪ψ, φ⟫_ℂ` on `C`. -/
@@ -543,10 +566,12 @@ theorem detectsQuantumErrors_two_mul_iff_correctsQuantumErrors
     rw [hc u v ψ hψ φ hφ, mul_assoc]
 
 /-- **`((n, K, d))_q` quantum error-correcting code** on `QuditSpace Q ι` (`n = Fintype.card ι`,
-`q = Fintype.card Q`): complex dimension `K ≥ 1`, distance parameter `d ≥ 1`, detecting `d - 1`
-quantum errors. -/
+`q = Fintype.card Q`): complex dimension `K ≥ 1`, distance parameter `1 ≤ d ≤ n + 1`, detecting
+`d - 1` quantum errors, and purely detecting `d - 1` quantum errors in the one-dimensional case
+`K = 1` (Rains / Ketkar–Klappenecker–Kumar–Sarvepalli convention). -/
 def IsQuantumCode (C : Submodule ℂ (QuditSpace Q ι)) (K d : ℕ) : Prop :=
-  1 ≤ K ∧ 1 ≤ d ∧ Module.finrank ℂ C = K ∧ DetectsQuantumErrors C (d - 1)
+  1 ≤ K ∧ 1 ≤ d ∧ Module.finrank ℂ C = K ∧ DetectsQuantumErrors C (d - 1) ∧
+    d ≤ Fintype.card ι + 1 ∧ (K = 1 → DetectsQuantumErrorsPure C (d - 1))
 
 /-- **`[[n, k, d]]_q` `q`-ary quantum code**: an `((n, q^k, d))_q` quantum code. -/
 def IsQuantumCodeQary (C : Submodule ℂ (QuditSpace Q ι)) (k d : ℕ) : Prop :=
@@ -567,10 +592,10 @@ theorem isQuantumMDS_iff_add_eq (C : Submodule ℂ (QuditSpace Q ι)) (k d : ℕ
     IsQuantumMDS C k d ↔ IsQuantumCodeQary C k d ∧ k + 2 * d = Fintype.card ι + 2 := by
   unfold IsQuantumMDS IsQuantumCodeQary IsQuantumCode
   constructor
-  · rintro ⟨⟨hK, hd, hdim, hdet⟩, h2d, hk⟩
-    exact ⟨⟨hK, hd, hdim, hdet⟩, by omega⟩
-  · rintro ⟨⟨hK, hd, hdim, hdet⟩, hadd⟩
-    exact ⟨⟨hK, hd, hdim, hdet⟩, by omega, by omega⟩
+  · rintro ⟨⟨hK, hd, hdim, hdet, hdn, hpure⟩, h2d, hk⟩
+    exact ⟨⟨hK, hd, hdim, hdet, hdn, hpure⟩, by omega⟩
+  · rintro ⟨⟨hK, hd, hdim, hdet, hdn, hpure⟩, hadd⟩
+    exact ⟨⟨hK, hd, hdim, hdet, hdn, hpure⟩, by omega, by omega⟩
 
 
 /-- Monotonicity of `N.choose` on the lower half `a ≤ b` with `2 * b ≤ N`. -/
@@ -654,6 +679,83 @@ theorem splitComplEquiv_apply_of_notMem {Q ι : Type*} [Fintype ι] [DecidableEq
     (u : S → Q) (w : (↥Sᶜ) → Q) {i : ι} (hi : i ∉ S) :
     splitComplEquiv S (u, w) i = w ⟨i, Finset.mem_compl.mpr hi⟩ := by
   simp [splitComplEquiv, hi]
+
+/-- Global trace of an operator `E` supported on `S` via local kernel `M`:
+`∑ x : ι → Q, opMat E x x = |Q|^(|ι| - |S|) * ∑ u : S → Q, M u u`. -/
+theorem sum_diag_opMat_of_localKernel {S : Finset ι} {E : QuditSpace Q ι →ₗ[ℂ] QuditSpace Q ι}
+    {M : (S → Q) → (S → Q) → ℂ}
+    (hM : ∀ x y : ι → Q,
+      opMat E x y = if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.1) (fun i ↦ y i.1) else 0) :
+    (∑ x : ι → Q, opMat E x x) =
+      (Fintype.card Q : ℂ) ^ (Fintype.card ι - S.card) * ∑ u : S → Q, M u u := by
+  rw [← Equiv.sum_comp (splitComplEquiv S), Fintype.sum_prod_type]
+  have hterm : ∀ (u : S → Q) (w : (↥Sᶜ) → Q),
+      opMat E (splitComplEquiv S (u, w)) (splitComplEquiv S (u, w)) = M u u := fun u w ↦ by
+    rw [hM]
+    simp only [implies_true, ↓reduceIte]
+    congr 1 <;> ext ⟨i, hi⟩ <;> simp [hi]
+  simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_coe,
+    Finset.card_compl, nsmul_eq_mul, ← Finset.mul_sum, Nat.cast_pow]
+
+/-- No computational basis product state `ℂ • |x⟩` is an `((n, 1, d))_q` quantum code with
+`q ≥ 2`, `n ≥ 1`, and `d ≥ 2` (in particular, product states such as `|0000⟩` cannot be
+`[[4, 0, 3]]_2` quantum MDS codes). -/
+theorem not_isQuantumCode_span_quditKet_of_two_le [Nonempty ι] (hq : 2 ≤ Fintype.card Q)
+    (x : ι → Q) {d : ℕ} (hd : 2 ≤ d) :
+    ¬ IsQuantumCode (Submodule.span ℂ {quditKet x}) 1 d := by
+  intro hC
+  have hpure : DetectsQuantumErrorsPure (Submodule.span ℂ {quditKet x}) (d - 1) :=
+    hC.2.2.2.2.2 rfl
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  let S : Finset ι := {i₀}
+  let u₀ : S → Q := fun _ ↦ x i₀
+  let E := localKetBra S u₀ u₀
+  have hmem : quditKet x ∈ Submodule.span ℂ {quditKet x} := Submodule.subset_span rfl
+  have heval := hpure S (by simp [S]; omega) E (isSupportedOn_localKetBra S u₀ u₀)
+    (quditKet x) hmem (quditKet x) hmem
+  have hlhs : ⟪quditKet x, E (quditKet x)⟫_ℂ = 1 := by
+    change opMat E x x = 1
+    dsimp only [E]
+    rw [localKetBra, opMat_matOp]
+    have hcond : (∀ i ∉ S, x i = x i) ∧ (fun i : S ↦ x i.1) = u₀ ∧
+        (fun i : S ↦ x i.1) = u₀ := by
+      refine ⟨fun _ _ ↦ rfl, ?_, ?_⟩ <;>
+        exact funext fun ⟨i, hi⟩ ↦ by dsimp only [u₀]; rw [Finset.mem_singleton.mp hi]
+    simp [hcond]
+  have hnorm : ⟪quditKet x, quditKet x⟫_ℂ = 1 := by
+    rw [inner_quditKet_left, quditKet_apply]
+    simp
+  have htr : (∑ y : ι → Q, opMat E y y) = (Fintype.card Q : ℂ) ^ (Fintype.card ι - 1) := by
+    let M : (S → Q) → (S → Q) → ℂ := fun u v ↦ if u = u₀ ∧ v = u₀ then 1 else 0
+    have hM : ∀ y z : ι → Q, opMat E y z =
+        if ∀ i ∉ S, y i = z i then M (fun i ↦ y i.1) (fun i ↦ z i.1) else 0 := fun y z ↦ by
+      dsimp only [E, M]
+      rw [localKetBra, opMat_matOp]
+      by_cases h : ∀ i ∉ S, y i = z i
+      · simp only [eq_true h, true_and, ↓reduceIte]
+      · simp only [eq_false h, false_and, ↓reduceIte]
+    rw [sum_diag_opMat_of_localKernel (M := M) hM, Finset.card_singleton]
+    have hsum1 : (∑ u : S → Q, M u u) = 1 := by
+      rw [Finset.sum_eq_single_of_mem u₀ (Finset.mem_univ u₀)]
+      · simp [M]
+      · intro u _ hu; simp [M, hu]
+    rw [hsum1, mul_one]
+  rw [hlhs, hnorm, htr, mul_one] at heval
+  have hq_ne : (Fintype.card Q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hpow_eq : (Fintype.card Q : ℂ) ^ Fintype.card ι =
+      (Fintype.card Q : ℂ) * (Fintype.card Q : ℂ) ^ (Fintype.card ι - 1) := by
+    rw [← pow_succ']
+    congr 1
+    have hpos : 0 < Fintype.card ι := Fintype.card_pos
+    omega
+  have hq1 : (Fintype.card Q : ℂ) = 1 := by
+    have hmul : (Fintype.card Q : ℂ) ^ Fintype.card ι * 1 =
+        (Fintype.card Q : ℂ) ^ (Fintype.card ι - 1) := by
+      rw [heval, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hq_ne), one_mul]
+    rw [mul_one, hpow_eq] at hmul
+    exact mul_right_cancel₀ (pow_ne_zero _ hq_ne) (by simpa using hmul)
+  have hq1_nat : Fintype.card Q = 1 := by exact_mod_cast hq1
+  omega
 
 end QuditSpaceAndLocalOperators
 

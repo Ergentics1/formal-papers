@@ -290,7 +290,7 @@ private lemma picard_iterate_bound (S : StronglyContinuousSemigroup X) {F : X �
     have hclamp_cont : Continuous clamp :=
       ((continuous_id.max continuous_const).min continuous_const).subtype_mk _
     let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
-      ⟨fun t ↦ S.duhamel (fun s ↦ F (g (clamp s))) u₀ t.1,
+      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
         ((S.continuousOn_duhamel ((continuous_of_norm_sub_le hL hF).comp
           (g.continuous.comp hclamp_cont)).continuousOn u₀).mono
           Icc_subset_Ici_self).comp_continuous continuous_subtype_val fun t ↦ t.2⟩
@@ -311,8 +311,8 @@ private lemma picard_iterate_bound (S : StronglyContinuousSemigroup X) {F : X �
   | succ k ih =>
     intro g₁ g₂ t
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    change ‖S.duhamel (fun s ↦ F ((Φ^[k] g₁) (clamp s))) u₀ t.1 -
-        S.duhamel (fun s ↦ F ((Φ^[k] g₂) (clamp s))) u₀ t.1‖ ≤ _
+    change ‖S.duhamelFlow (fun s ↦ F ((Φ^[k] g₁) (clamp s))) u₀ t.1 -
+        S.duhamelFlow (fun s ↦ F ((Φ^[k] g₂) (clamp s))) u₀ t.1‖ ≤ _
     rw [S.duhamel_apply, S.duhamel_apply, add_sub_add_left_eq_sub]
     have hg1_cont : ContinuousOn (fun s ↦ F ((Φ^[k] g₁) (clamp s))) (Icc 0 T) :=
       (hF_cont.comp ((Φ^[k] g₁).continuous.comp hclamp_cont)).continuousOn
@@ -387,7 +387,7 @@ theorem exists_unique_semilinearMildSolutionOn_of_lipschitz
   have hclamp_cont : Continuous clamp :=
     ((continuous_id.max continuous_const).min continuous_const).subtype_mk _
   let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
-    ⟨fun t ↦ S.duhamel (fun s ↦ F (g (clamp s))) u₀ t.1,
+    ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
       ((S.continuousOn_duhamel (hF_cont.comp (g.continuous.comp hclamp_cont)).continuousOn u₀).mono
         Icc_subset_Ici_self).comp_continuous continuous_subtype_val fun t ↦ t.2⟩
   have hiter := picard_iterate_bound S hb hL hF hT u₀
@@ -540,9 +540,9 @@ theorem semilinearMildFlow_add (S : StronglyContinuousSemigroup X) (F : X → X)
     rw [FractionalEvolution.isSemilinearMildSolutionOn_iff]
     refine ⟨hu_cont.comp (continuous_const.add continuous_id).continuousOn
       fun r hr ↦ add_nonneg ht hr.1, fun r hr ↦ ?_⟩
-    have hut : u t = S.duhamel (F ∘ u) u₀ t :=
+    have hut : u t = S.duhamelFlow (F ∘ u) u₀ t :=
       hsol_ts.eqOn_duhamel ⟨ht, le_add_of_nonneg_right hs⟩
-    have hutr : u (t + r) = S.duhamel (F ∘ u) u₀ (t + r) :=
+    have hutr : u (t + r) = S.duhamelFlow (F ∘ u) u₀ (t + r) :=
       hsol_ts.eqOn_duhamel ⟨add_nonneg ht hr.1, by linarith [hr.2]⟩
     rw [hutr, S.duhamel_add_right hFu_cont u₀ ht hr.1, ← hut, intervalIntegral.integral_of_le hr.1]
     rfl
@@ -612,7 +612,7 @@ theorem hasDerivWithinAt_semilinearMildFlow_ofBounded (B : X →L[ℝ] X) {F : X
         rw [LinearPMap.congr_fun (StronglyContinuousSemigroup.ofBounded_generator B) _
           Submodule.mem_top]
         rfl⟩⟩
-  have heq : EqOn (S.duhamel f u₀) u (Ici 0) := fun s hs ↦
+  have heq : EqOn (S.duhamelFlow f u₀) u (Ici 0) := fun s hs ↦
     ((isSemilinearMildSolutionOn_semilinearMildFlow S F ⟨L, hL, hFL⟩ u₀ hs).eqOn_duhamel
       (right_mem_Icc.mpr hs)).symm
   have hd := (hcl.congr (eqOn_refl f _) heq).hasDerivWithinAt ht
@@ -1211,9 +1211,9 @@ theorem semilinearLocalBoundedFlow_add {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
     rw [FractionalEvolution.isSemilinearMildSolutionOn_iff]
     refine ⟨hu_cont.comp (continuous_const.add continuous_id).continuousOn
       fun r hr ↦ add_nonneg ht hr.1, fun r hr ↦ ?_⟩
-    have hut : u t = S.duhamel (F ∘ u) u₀ t :=
+    have hut : u t = S.duhamelFlow (F ∘ u) u₀ t :=
       hsol_ts.eqOn_duhamel ⟨ht, le_add_of_nonneg_right hs⟩
-    have hutr : u (t + r) = S.duhamel (F ∘ u) u₀ (t + r) :=
+    have hutr : u (t + r) = S.duhamelFlow (F ∘ u) u₀ (t + r) :=
       hsol_ts.eqOn_duhamel ⟨add_nonneg ht hr.1, by linarith [hr.2]⟩
     rw [hutr, S.duhamel_add_right hFu_cont u₀ ht hr.1, ← hut, intervalIntegral.integral_of_le hr.1]
     rfl

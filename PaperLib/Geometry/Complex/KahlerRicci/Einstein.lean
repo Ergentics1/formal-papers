@@ -59,34 +59,34 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
 /-- A Kähler form `σ` is **Kähler–Einstein** with constant `lam : ℝ` if `ρ_σ = lam • σ`. -/
-def IsKahlerEinstein (hσ : σ.IsKahler E) (lam : ℝ) : Prop := hσ.ricciForm = lam • σ
+def IsKahlerEinstein (hσ : σ.IsKahlerForm E) (lam : ℝ) : Prop := hσ.ricciForm = lam • σ
 
 /-- Definitional unfolding of `PaperLib.Geometry.Complex.IsKahlerEinstein`. -/
-theorem isKahlerEinstein_def (hσ : σ.IsKahler E) (lam : ℝ) :
+theorem isKahlerEinstein_def (hσ : σ.IsKahlerForm E) (lam : ℝ) :
     IsKahlerEinstein hσ lam = (hσ.ricciForm = lam • σ) := (rfl)
 
 /-- Characterization of `PaperLib.Geometry.Complex.IsKahlerEinstein`. -/
 @[simp, grind =]
-theorem isKahlerEinstein_iff (hσ : σ.IsKahler E) (lam : ℝ) :
+theorem isKahlerEinstein_iff (hσ : σ.IsKahlerForm E) (lam : ℝ) :
     IsKahlerEinstein hσ lam ↔ hσ.ricciForm = lam • σ := Iff.rfl
 
 /-- A Kähler form `σ` is **Ricci-flat** if its Ricci form vanishes (`ρ_σ = 0`). -/
-def IsRicciFlat (hσ : σ.IsKahler E) : Prop := hσ.ricciForm = 0
+def IsRicciFlat (hσ : σ.IsKahlerForm E) : Prop := hσ.ricciForm = 0
 
 /-- Definitional unfolding of `PaperLib.Geometry.Complex.IsRicciFlat`. -/
-theorem isRicciFlat_def (hσ : σ.IsKahler E) : IsRicciFlat hσ = (hσ.ricciForm = 0) := (rfl)
+theorem isRicciFlat_def (hσ : σ.IsKahlerForm E) : IsRicciFlat hσ = (hσ.ricciForm = 0) := (rfl)
 
 /-- Characterization of `PaperLib.Geometry.Complex.IsRicciFlat`. -/
 @[simp, grind =]
-theorem isRicciFlat_iff (hσ : σ.IsKahler E) : IsRicciFlat hσ ↔ hσ.ricciForm = 0 := Iff.rfl
+theorem isRicciFlat_iff (hσ : σ.IsKahlerForm E) : IsRicciFlat hσ ↔ hσ.ricciForm = 0 := Iff.rfl
 
 /-- A Kähler form is Ricci-flat if and only if it is Kähler–Einstein with constant `0`. -/
-theorem isRicciFlat_iff_isKahlerEinstein_zero (hσ : σ.IsKahler E) :
+theorem isRicciFlat_iff_isKahlerEinstein_zero (hσ : σ.IsKahlerForm E) :
     IsRicciFlat hσ ↔ IsKahlerEinstein hσ 0 := by simp [IsRicciFlat, IsKahlerEinstein]
 
 /-- Pointwise tensor characterization:
 `ρ_σ = lam • σ ↔ ∀ x u v, Ric_σ(u, v) = lam * g_σ(u, v)`. -/
-theorem isKahlerEinstein_iff_ricciTensor_eq (hσ : σ.IsKahler E) (lam : ℝ) :
+theorem isKahlerEinstein_iff_ricciTensor_eq (hσ : σ.IsKahlerForm E) (lam : ℝ) :
     IsKahlerEinstein hσ lam ↔
       ∀ x u v, hσ.ricciTensor x u v = lam * hσ.toContMDiffRiemannianMetric.inner x u v := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
@@ -99,25 +99,25 @@ theorem isKahlerEinstein_iff_ricciTensor_eq (hσ : σ.IsKahler E) (lam : ℝ) :
   linarith [hσ.ricciTensor_apply_apply x u v]
 
 /-- Positive rescaling transforms Kähler–Einstein constant `lam` to `c⁻¹ * lam`. -/
-theorem isKahlerEinstein_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) (lam : ℝ) :
+theorem isKahlerEinstein_smul_of_pos (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 < c) (lam : ℝ) :
     IsKahlerEinstein (hσ.smul_of_pos hc) (c⁻¹ * lam) ↔ IsKahlerEinstein hσ lam := by
   rw [isKahlerEinstein_iff, isKahlerEinstein_iff, hσ.ricciForm_smul_of_pos hc, smul_smul,
     mul_comm c⁻¹ lam, mul_assoc, inv_mul_cancel₀ hc.ne', mul_one]
 
 /-- Positive rescaling preserves and reflects Ricci-flatness. -/
-theorem isRicciFlat_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) :
+theorem isRicciFlat_smul_of_pos (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 < c) :
     IsRicciFlat (hσ.smul_of_pos hc) ↔ IsRicciFlat hσ := by
   rw [isRicciFlat_iff, isRicciFlat_iff, hσ.ricciForm_smul_of_pos hc]
 
 /-- For a Kähler–Einstein metric `ρ_σ = lam • σ`, the Ricci cohomology class is `lam • [σ]`. -/
-theorem IsKahlerEinstein.ricciClass_eq {hσ : σ.IsKahler E} {lam : ℝ}
+theorem IsKahlerEinstein.ricciClass_eq {hσ : σ.IsKahlerForm E} {lam : ℝ}
     (hKE : IsKahlerEinstein hσ lam) :
     hσ.ricciClass = lam • deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩ := by
   rw [SmoothTwoForm.IsKahler.ricciClass_def, ← map_smul]; congr 1; ext1; exact hKE
 
 /-- A Ricci-flat Kähler metric has vanishing first Chern class in de Rham cohomology. -/
-theorem IsRicciFlat.firstChernClass_eq_zero {hσ : σ.IsKahler E} (hRF : IsRicciFlat hσ) :
+theorem IsRicciFlat.firstChernClass_eq_zero {hσ : σ.IsKahlerForm E} (hRF : IsRicciFlat hσ) :
     hσ.firstChernClass = 0 := by
   rw [SmoothTwoForm.IsKahler.firstChernClass_def,
     ((isRicciFlat_iff_isKahlerEinstein_zero hσ).mp hRF).ricciClass_eq, zero_smul, smul_zero]
@@ -125,14 +125,14 @@ theorem IsRicciFlat.firstChernClass_eq_zero {hσ : σ.IsKahler E} (hRF : IsRicci
 /-- Biholomorphic pullback preserves the Kähler–Einstein property with the same constant. -/
 theorem IsKahlerEinstein.mpullback {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
     [FiniteDimensional ℂ E'] [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
-    [T2Space N] {τ : SmoothTwoForm 𝓘(ℝ, E') N} {hτ : τ.IsKahler E'} {lam : ℝ}
+    [T2Space N] {τ : SmoothTwoForm 𝓘(ℝ, E') N} {hτ : τ.IsKahlerForm E'} {lam : ℝ}
     (hKE : IsKahlerEinstein hτ lam) (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) :
     IsKahlerEinstein (hτ.mpullback_diffeomorph Φ) lam := by
   rw [isKahlerEinstein_iff, hτ.ricciForm_mpullback Φ, hKE, SmoothForm.mpullback_smul]
 
 /-- A Kähler–Einstein metric with constant `lam` has constant scalar curvature
 `dim_ℝ(E) * lam`. -/
-theorem IsKahlerEinstein.scalarCurvature_eq {hσ : σ.IsKahler E} {lam : ℝ}
+theorem IsKahlerEinstein.scalarCurvature_eq {hσ : σ.IsKahlerForm E} {lam : ℝ}
     (hKE : IsKahlerEinstein hσ lam) (x : M) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     hσ.toContMDiffRiemannianMetric.scalarCurvature x = (Module.finrank ℝ E : ℝ) * lam := by

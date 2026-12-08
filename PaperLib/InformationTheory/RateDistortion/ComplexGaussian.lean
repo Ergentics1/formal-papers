@@ -1156,7 +1156,7 @@ theorem infoRateDistortion_properComplexGaussianMeasure {ι : Type*} [Fintype ι
   · exact le_antisymm
       (infoRateDistortion_diagonal_achievability hlam hDq hDq_lt)
       (infoRateDistortion_diagonal_converse hlam hDq hDq_lt)
-  · rw [gaussianRateDistortion_eq_zero_of_sum_le hDq_ge, zero_mul, ENNReal.ofReal_zero]
+  · rw [gaussianRateDistortion_eq_zero_of_sum_le hlam hDq_ge, zero_mul, ENNReal.ofReal_zero]
     refine le_antisymm ?_ bot_le
     obtain ⟨hint₀, hdist₀⟩ := diagonal_dirac_zero_dist hlam
     let ρ₀ : Measure ((ι → ℂ) × (ι → ℂ)) :=

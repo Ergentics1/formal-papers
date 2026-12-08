@@ -2,37 +2,33 @@ module
 
 public import PaperLib.Probability.Permuton.BrownianSeparable
 public import PaperLib.Probability.Permuton.Empirical
+public import PaperLib.Probability.Permuton.Wasserstein
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Weak Convergence, Convergence in Probability, and Second-Moment Criteria for Permutons
 
-This module shows that the Giry measurable structure `Permuton.instMeasurableSpace` (from
-`PaperLib.Probability.Permuton.BrownianSeparable`) coincides with the Borel measurable
-structure of the weak topology and equips `Permuton` with second countability, defines convergence
-in probability of random permutons (`Permuton.TendstoInProb`), proves the bounded-continuous
-test-integral characterization of convergence in probability via separability of
-`C(unitSquare, ℝ)` and compactness of `Permuton`, establishes uniform cell-point approximation for
-empirical permuton integrals, derives the second-moment and two-point expectation criteria for
-convergence in probability of random empirical permutons, and verifies weak and in-probability
-convergence of the identity empirical permutons to `Permuton.id`.
+Building on the Borel measurable structure and second countability of `Permuton` from
+`PaperLib.Probability.Permuton.Wasserstein` (together with `Permuton.instMeasurableSpace` from
+`PaperLib.Probability.Permuton.BrownianSeparable`), this module defines convergence in probability
+of random permutons (`Permuton.TendstoInProb`), proves the bounded-continuous test-integral
+characterization of convergence in probability via separability of `C(unitSquare, ℝ)` and
+compactness of `Permuton`, establishes uniform cell-point approximation for empirical permuton
+integrals, derives the second-moment and two-point expectation criteria for convergence in
+probability of random empirical permutons, and verifies weak and in-probability convergence of the
+identity empirical permutons to `Permuton.id`.
 
 ## Main declarations
 
-* `ProbabilityTheory.Permuton.instSecondCountableTopology`,
-  `ProbabilityTheory.Permuton.instBorelSpace`,
-  `ProbabilityTheory.measurable_empiricalPermuton`,
-  `ProbabilityTheory.continuous_integral_boundedContinuousFunction_permuton`: second countability,
-  Borel space identification, measurability of `empiricalPermuton`, and weak continuity of bounded
-  continuous test integrals.
+* `ProbabilityTheory.measurable_empiricalPermuton`,
+  `ProbabilityTheory.continuous_integral_boundedContinuousFunction_permuton`: measurability of
+  `empiricalPermuton` and weak continuity of bounded continuous test integrals.
 * `ProbabilityTheory.unitSquare`, `ProbabilityTheory.projUnitSquare`,
   `ProbabilityTheory.Permuton.TendstoInProb`,
   `ProbabilityTheory.Permuton.tendstoInProb_of_forall_integral_tendstoInMeasure`: unit-square
@@ -63,35 +59,7 @@ open scoped BoundedContinuousFunction ENNReal NNReal
 
 namespace ProbabilityTheory
 
-/-! ### 1. Measurable Structure on `Permuton` and Convergence in Probability -/
-
-namespace Permuton
-
-/-- `Permuton` has a second-countable weak topology, inherited from
-`MeasureTheory.ProbabilityMeasure (ℝ × ℝ)`. -/
-instance instSecondCountableTopology : SecondCountableTopology Permuton :=
-  isClosedEmbedding_toProbMeasure.isEmbedding.secondCountableTopology
-
-/-- `Permuton` is a Borel space with respect to its weak topology (the Giry σ-algebra
-`Permuton.instMeasurableSpace` coincides with `borel Permuton`). -/
-instance instBorelSpace : BorelSpace Permuton :=
-  have h2 : Measurable toProbMeasure := by
-    let emb : Permuton → ProbabilityMeasure (ℝ × ℝ) := fun ν ↦ ⟨ν.toMeasure, inferInstance⟩
-    have hemb : Measurable emb := measurable_toMeasure.subtype_mk
-    rwa [show toProbMeasure = emb from funext fun ν ↦ Subtype.ext (toMeasure_toProbMeasure ν)]
-  isClosedEmbedding_toProbMeasure.isInducing.borelSpace_probabilityMeasure <| by
-    refine le_antisymm ?_ h2.comap_le
-    rw [instMeasurableSpace]
-    have h1 : @Measurable Permuton (Measure (ℝ × ℝ))
-        (MeasurableSpace.comap toProbMeasure inferInstance) inferInstance toMeasure := by
-      let _ : MeasurableSpace Permuton := MeasurableSpace.comap toProbMeasure inferInstance
-      have hsub : Measurable (fun μ : Permuton ↦ (μ.toProbMeasure : Measure (ℝ × ℝ))) :=
-        measurable_subtype_coe.comp (measurable_iff_comap_le.mpr le_rfl)
-      simpa only [show (fun μ : Permuton ↦ (μ.toProbMeasure : Measure (ℝ × ℝ))) = toMeasure from
-        funext toMeasure_toProbMeasure] using hsub
-    exact h1.comap_le
-
-end Permuton
+/-! ### 1. Measurability and Convergence in Probability on `Permuton` -/
 
 /-- The empirical permuton embedding `Equiv.Perm (Fin n) → Permuton` is measurable when
 `Equiv.Perm (Fin n)` carries the discrete σ-algebra `⊤`. -/

@@ -6,15 +6,21 @@ public import PaperLib.Probability.Percolation.CorrelationInequality
 /-!
 # Russo–Seymour–Welsh Theory on the Triangular Lattice
 
-This module establishes critical site percolation RSW crossing lower bounds on the triangular
-lattice at $p_c = 1/2$:
+This module establishes the probabilistic and geometric foundation for critical site percolation
+RSW crossing lower bounds on the triangular lattice at $p_c = 1/2$:
 1. Finite-support Bernoulli($1/2$) probability bridge (`DependsOnlyOn`, `walkEvent`, `critProb`,
    measurability, disjoint-support factorization, spin-flip and automorphism invariance, FKG).
 2. Rhombus self-duality (`critProb_hexRhombus_eq_half`) and square-rectangle base bound
    `critProb_hexRect_square_ge_half` ($P_H(m, m) \ge 1/2$ for $m \ge 1$).
-3. Russo–Seymour–Welsh width-doubling inequality
-   $P_H(2w, m) \ge \frac{1}{4} P_H(w, m)^2$ (`critProb_hexRect_double_ge`) for all $w, m \ge 1$,
-   yielding the uniform $8:1$ aspect-ratio crossing bound `critProb_hexRect_eight_ge`.
+3. RSW reflection geometry, lowest-crossing locality (`dependsOnlyOn_lowestCrossingWalk_fiber`),
+   rectangle folding (`foldRect`, `exists_folded_walk`), and exploration disjointness
+   (`disjoint_rswComp_exploredFaces`).
+4. Symmetric upper-component domain `rswComp` (`isHexJordanDomain_rswComp`,
+   `disjoint_rswComp_rectBottom`, `rswComp_bdry_symm`).
+
+The Russo–Seymour–Welsh width-doubling inequality (`critProb_hexRect_double_ge`) and uniform
+`8 : 1` aspect-ratio crossing bound (`critProb_hexRect_eight_ge`) are proved from this
+infrastructure in `PaperLib.Probability.SpinGlassConformalKPZ.TriangularDoubling`.
 -/
 
 @[expose] public section
@@ -780,9 +786,9 @@ theorem disjoint_rswComp_exploredFaces {w : ℕ} (hw : 1 ≤ w) (m : ℕ) {σ : 
 
 end RSWGeometry
 
-/-! ### Section 4: RSW Doubling Inequality and `8m × m` Crossing Lower Bound -/
+/-! ### Section 4: Symmetric Upper Component `rswComp` and Boundary Symmetry -/
 
-section RSWDoubling
+section RSWComponent
 
 /-- Left half of the top side of `hexRect (2 * w) m`. -/
 def rectTopLeft (w m : ℕ) : Finset (ℤ × ℤ) :=
@@ -1232,6 +1238,6 @@ theorem rswComp_bdry_symm {w m : ℕ} (hw : 1 ≤ w)
     omega
   exact ⟨he₀, heN1, hcor0, hrefl, hN_even, hfaces_le⟩
 
-end RSWDoubling
+end RSWComponent
 
 end ProbabilityTheory

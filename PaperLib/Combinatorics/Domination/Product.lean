@@ -52,20 +52,20 @@ theorem isDominatingSet_sum_iff (G : SimpleGraph V) (H : SimpleGraph W) (S : Set
     (G ⊕g H).IsDominatingSet S ↔
       G.IsDominatingSet (Sum.inl ⁻¹' S) ∧ H.IsDominatingSet (Sum.inr ⁻¹' S) := by
   simp only [isDominatingSet_iff]
-  refine ⟨fun h ↦ ⟨fun u hu ↦ ?_, fun w hw ↦ ?_⟩, fun ⟨hG, hH⟩ x hx ↦ ?_⟩
-  · obtain ⟨y, hy, hadj⟩ := h (.inl u) hu
-    rcases y with v | v
-    · exact ⟨v, hy, sum_adj_inl.mp hadj⟩
-    · simp at hadj
-  · obtain ⟨y, hy, hadj⟩ := h (.inr w) hw
-    rcases y with v | v
-    · simp at hadj
-    · exact ⟨v, hy, sum_adj_inr.mp hadj⟩
+  refine ⟨fun h ↦ ⟨fun u ↦ ?_, fun w ↦ ?_⟩, fun ⟨hG, hH⟩ x ↦ ?_⟩
+  · rcases h (.inl u) with hu | ⟨y, hy, hadj⟩
+    · exact Or.inl hu
+    · rcases y with v | v
+      · exact Or.inr ⟨v, hy, sum_adj_inl.mp hadj⟩
+      · simp at hadj
+  · rcases h (.inr w) with hw | ⟨y, hy, hadj⟩
+    · exact Or.inl hw
+    · rcases y with v | v
+      · simp at hadj
+      · exact Or.inr ⟨v, hy, sum_adj_inr.mp hadj⟩
   · rcases x with u | w
-    · obtain ⟨v, hv, hadj⟩ := hG u hx
-      exact ⟨.inl v, hv, sum_adj_inl.mpr hadj⟩
-    · obtain ⟨v, hv, hadj⟩ := hH w hx
-      exact ⟨.inr v, hv, sum_adj_inr.mpr hadj⟩
+    · exact (hG u).imp id fun ⟨v, hv, hadj⟩ ↦ ⟨.inl v, hv, sum_adj_inl.mpr hadj⟩
+    · exact (hH w).imp id fun ⟨v, hv, hadj⟩ ↦ ⟨.inr v, hv, sum_adj_inr.mpr hadj⟩
 
 private lemma preimage_inl_coe_disjSum (s : Finset V) (t : Finset W) :
     Sum.inl ⁻¹' ((s.disjSum t : Finset (V ⊕ W)) : Set (V ⊕ W)) = (s : Set V) := by ext; simp
@@ -341,13 +341,13 @@ theorem isDominatingSet_sigmaGraph_iff {ι : Type*} {W : ι → Type*}
     (G : ∀ i, SimpleGraph (W i)) (S : Set (Σ i, W i)) :
     (sigmaGraph G).IsDominatingSet S ↔ ∀ i, (G i).IsDominatingSet (Sigma.mk i ⁻¹' S) := by
   simp only [isDominatingSet_iff]
-  refine ⟨fun h i u hu ↦ ?_, fun h x hx ↦ ?_⟩
-  · obtain ⟨⟨j, v⟩, hv, hadj⟩ := h ⟨i, u⟩ hu
-    obtain ⟨rfl, hadj'⟩ := (sigmaGraph_adj_mk G u v).mp hadj
-    exact ⟨v, hv, hadj'⟩
+  refine ⟨fun h i u ↦ ?_, fun h x ↦ ?_⟩
+  · rcases h ⟨i, u⟩ with hu | ⟨⟨j, v⟩, hv, hadj⟩
+    · exact Or.inl hu
+    · obtain ⟨rfl, hadj'⟩ := (sigmaGraph_adj_mk G u v).mp hadj
+      exact Or.inr ⟨v, hv, hadj'⟩
   · rcases x with ⟨i, u⟩
-    obtain ⟨v, hv, hadj⟩ := h i u hx
-    exact ⟨⟨i, v⟩, hv, ⟨rfl, hadj⟩⟩
+    exact (h i u).imp id fun ⟨v, hv, hadj⟩ ↦ ⟨⟨i, v⟩, hv, ⟨rfl, hadj⟩⟩
 
 private lemma preimage_sigmaMk_coe_finset {ι : Type*} {W : ι → Type*}
     (S : Finset (Σ i, W i)) (i : ι) :
@@ -522,8 +522,8 @@ theorem dominationPolynomial_bot {V : Type*} [Fintype V] :
     ext S
     simp only [mem_dominatingFinsets, isDominatingSet_iff, Finset.mem_singleton,
       Finset.eq_univ_iff_forall]
-    exact ⟨fun h u ↦ by_contra fun hu ↦ let ⟨_, _, hadj⟩ := h u hu; hadj,
-      fun h u hu ↦ absurd (h u) hu⟩
+    exact ⟨fun h u ↦ (h u).elim id fun ⟨_, _, hadj⟩ ↦ False.elim hadj,
+      fun h u ↦ Or.inl (h u)⟩
   rw [dominationPolynomial_eq_sum_dominatingFinsets, hdom, Finset.sum_singleton, Finset.card_univ]
 
 /-- Nontrivial witness for edgeless graphs: $D(\overline{K_2}, x) = x^2$. -/
@@ -554,10 +554,14 @@ theorem dominationPolynomial_top_fin_two :
           omega
         obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp h1
         fin_cases a <;> simp
-    · rintro (rfl | rfl | rfl) u hu
-      · exact absurd (Finset.mem_univ u) hu
-      · exact ⟨0, by simp, by simpa using hu⟩
-      · exact ⟨1, by simp, by simpa using hu⟩
+    · rintro (rfl | rfl | rfl) u
+      · exact Or.inl (Finset.mem_univ u)
+      · by_cases hu : u = 0
+        · exact Or.inl (by simp [hu])
+        · exact Or.inr ⟨0, by simp, by simpa using hu⟩
+      · by_cases hu : u = 1
+        · exact Or.inl (by simp [hu])
+        · exact Or.inr ⟨1, by simp, by simpa using hu⟩
   rw [dominationPolynomial_eq_sum_dominatingFinsets, hdom, Finset.sum_insert (by decide),
     Finset.sum_insert (by decide), Finset.sum_singleton]
   simp only [Finset.card_univ, Fintype.card_fin, Finset.card_singleton, pow_one]

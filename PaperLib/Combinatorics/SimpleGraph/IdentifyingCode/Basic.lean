@@ -129,12 +129,12 @@ theorem IsIdentifyingCode.injective_identifyingSet {G : SimpleGraph V} {C : Set 
 theorem IsIdentifyingCode.isDominatingSet {G : SimpleGraph V} {C : Set V}
     (h : G.IsIdentifyingCode C) : G.IsDominatingSet C := by
   rw [isDominatingSet_iff]
-  intro u hu
+  intro u
   obtain ⟨v, hv⟩ := h.identifyingSet_nonempty u
   rw [mem_identifyingSet] at hv
   rcases hv with ⟨rfl | hadj, hvC⟩
-  · exact absurd hvC hu
-  · exact ⟨v, hvC, hadj⟩
+  · exact Or.inl hvC
+  · exact Or.inr ⟨v, hvC, hadj⟩
 
 /-- Symmetric-difference characterization of identifying codes: `C` is an identifying code of `G`
 iff every `I_C(v)` is nonempty and `(N[u] ∆ N[v]) ∩ C` is nonempty whenever `u ≠ v`. -/

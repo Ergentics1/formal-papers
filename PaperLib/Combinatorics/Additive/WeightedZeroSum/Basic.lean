@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.NumberTheory.Primality.Witness
 public import Mathlib.Data.List.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Data.ZMod.Units
@@ -50,8 +51,8 @@ divisor and Chinese Remainder Theorem lifting for residue rings $\mathbb{Z}/n\ma
   `AddCommMonoid.IsCExtremalSeq.of_subset_of_weightedConsecZeroSumConst_eq`,
   `AddCommMonoid.weightedZeroSum_zmod_four_witness`.
 * **Modular divisibility, coprime-divisor lifting, and Chinese Remainder decoupling**:
-  `ZMod.natCast_dvd_iff_castHom_eq_zero`, `ZMod.chineseRemainder_apply`,
-  `ZMod.chineseRemainderUnits`, `ZMod.isWeightedZeroSumSeq_of_dvd_of_coprime`,
+  `ZMod.natCast_dvd_iff_castHom_eq_zero`, `ZMod.chineseRemainderUnits`,
+  `ZMod.isWeightedZeroSumSeq_of_dvd_of_coprime`,
   `ZMod.hasWeightedZeroSumSubseq_of_dvd_of_coprime`,
   `ZMod.hasWeightedZeroSumInfix_of_dvd_of_coprime`,
   `ZMod.isWeightedZeroSumSeq_of_dvd_div_of_coprime`, `ZMod.isWeightedZeroSumSeq_of_coprime_mul`,
@@ -1078,17 +1079,6 @@ theorem natCast_dvd_iff_castHom_eq_zero {d n : ℕ} (hd : d ∣ n) (x : ZMod n) 
     obtain ⟨q, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd k d).mp (by simpa using hx)
     exact ⟨(q : ZMod n), by push_cast; rfl⟩
 
-/-- Both components of `ZMod.chineseRemainder` agree with `ZMod.castHom`. -/
-theorem chineseRemainder_apply {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂)
-    {hm₁ : m₁ ∣ m₁ * m₂} {hm₂ : m₂ ∣ m₁ * m₂} (x : ZMod (m₁ * m₂)) :
-    ZMod.chineseRemainder hcop x =
-      (ZMod.castHom hm₁ (ZMod m₁) x, ZMod.castHom hm₂ (ZMod m₂) x) :=
-  Prod.ext
-    (RingHom.congr_fun (RingHom.ext_zmod ((RingHom.fst _ _).comp
-      (ZMod.chineseRemainder hcop).toRingHom) (ZMod.castHom hm₁ (ZMod m₁))) x)
-    (RingHom.congr_fun (RingHom.ext_zmod ((RingHom.snd _ _).comp
-      (ZMod.chineseRemainder hcop).toRingHom) (ZMod.castHom hm₂ (ZMod m₂))) x)
-
 private lemma crtCongr_apply {n m₁ m₂ : ℕ} (hn : n = m₁ * m₂) (hcop : m₁.Coprime m₂)
     {hm₁ : m₁ ∣ n} {hm₂ : m₂ ∣ n} (x : ZMod n) :
     ((ZMod.ringEquivCongr hn).trans (ZMod.chineseRemainder hcop)) x =
@@ -1113,13 +1103,13 @@ theorem chineseRemainderUnits_def {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂) :
     {hm₁ : m₁ ∣ m₁ * m₂} (u : (ZMod (m₁ * m₂))ˣ) :
     ((chineseRemainderUnits hcop u).1 : ZMod m₁) =
       ZMod.castHom hm₁ (ZMod m₁) (u : ZMod (m₁ * m₂)) :=
-  congrArg Prod.fst (chineseRemainder_apply hcop (hm₁ := hm₁) (hm₂ := dvd_mul_left m₂ m₁) u)
+  congrArg Prod.fst (chineseRemainder_apply hcop u)
 
 @[simp, grind =] theorem snd_chineseRemainderUnits_val {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂)
     {hm₂ : m₂ ∣ m₁ * m₂} (u : (ZMod (m₁ * m₂))ˣ) :
     ((chineseRemainderUnits hcop u).2 : ZMod m₂) =
       ZMod.castHom hm₂ (ZMod m₂) (u : ZMod (m₁ * m₂)) :=
-  congrArg Prod.snd (chineseRemainder_apply hcop (hm₁ := dvd_mul_right m₁ m₂) (hm₂ := hm₂) u)
+  congrArg Prod.snd (chineseRemainder_apply hcop u)
 
 /-- Unit criterion across coprime factors $n = m_1 m_2$. -/
 theorem isUnit_iff_castHom_and_castHom_of_coprime_mul {n m₁ m₂ : ℕ} (hn : n = m₁ * m₂)

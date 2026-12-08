@@ -113,7 +113,7 @@ theorem exists_linear_bound_smoothBeltrami_small {S : ℝ} (_hS : 0 ≤ S) :
   change ‖w z - z‖ ≤ C * ε
   rw [hw_eq]
   -- Extract the cutoff factorization at `p₀`.
-  obtain ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, hμt_norm, hlam_norm,
+  obtain ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, _, hμt_norm, hlam_norm,
     hF_out_disp, hF_out_up, hF_out_lo, ⟨hH1_lo, _⟩, hfwd, _⟩ := hfac hR hμ hμ_sm hsupp
   let F_out := principalBeltramiHomeomorph (p := p₀) hp₀2 (by norm_num : (0 : ℝ) ≤ 2)
     hμt hsupp_t hcontr₀
@@ -146,9 +146,8 @@ theorem exists_linear_bound_smoothBeltrami_small {S : ℝ} (_hS : 0 ≤ S) :
       simp [G_out, sub_eq_add_neg]; ring
     rw [heq]
     linarith [norm_sub_le (F_out ζ - ζ) (F_out 0 - 0), hF_out_lin ζ, hF_out_lin 0]
-  have hlam_le : ∀ᵐ η ∂volume, ‖lam η‖ ≤ ε := Eventually.of_forall fun η ↦ by
-    obtain ⟨x, hx⟩ := hlam_norm η
-    exact hx.trans (hμ_le x)
+  have hlam_le : ∀ᵐ η ∂volume, ‖lam η‖ ≤ ε :=
+    Eventually.of_forall fun η ↦ (hlam_norm η).trans (hμ_le _)
   have hF_in_lin : ∀ η, ‖F_in η - η‖ ≤ K_in * ε := fun η ↦ by
     have heq : F_in η - η =
         TauCeti.cauchyTransform

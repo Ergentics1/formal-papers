@@ -508,8 +508,7 @@ theorem exists_finite_mvPowerSeries_subalgebra_of_section {R : Type u} [CommRing
   have hA_prec : IsPrecomplete (maximalIdeal A) (Fin t → A) :=
     isPrecomplete_fin_pi (maximalIdeal A) t
   have hmap_q : (maximalIdeal A).map (algebraMap A R) = q := by
-    rw [MvPowerSeries.maximalIdeal_eq_span_range_X (ResidueField R) (Fin d), Ideal.map_span,
-      ← Set.range_comp]
+    rw [MvPowerSeries.maximalIdeal_eq_span_range_X, Ideal.map_span, ← Set.range_comp]
     have hcomp : ((algebraMap A R) ∘ MvPowerSeries.X) = x := funext hψX
     rw [hcomp]
   have hq_le_max : q ≤ maximalIdeal R := hq_prim.le_maximalIdeal

@@ -9,25 +9,29 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
-# Strebel Ring-Domain Rigidity and Canonical Cone Spherical Metrics
+# Strebel Ring-Domain Rigidity and Spherical Density Identities
 
 Uniqueness of unit-circumference Jenkins--Strebel ring domains on `OnePoint ℂ` (for at least `3`
-poles), local half-disk `cosh²` density representation away from poles and zeros, and construction
-of the canonical Möbius-equivariant `(3π, 3π, 3π, 3π)` cone spherical metric `strebelConeMetric`
-associated to every unit-residue four-simple-zero Strebel quadratic differential.
+poles), non-extendability of ring-domain charts past the unit circle, and the local coordinate
+ODE, primitive-chart, and `cosh²` spherical-density identities used downstream in
+`PaperLib.Geometry.StrebelDessinModuli.StrebelConeMetric` to establish the local half-disk
+spherical-pullback representation and construct the canonical Möbius-equivariant
+`(3π, 3π, 3π, 3π)` cone spherical metric `strebelConeMetric`.
 
 ## Main declarations
 
-* `TauCeti.RiemannSurface.RingAtlas`: packaged Strebel ring-domain charts `(U, φ, ψ)` on
-  `OnePoint ℂ` with unit circumferences.
-* `TauCeti.RiemannSurface.ringDomain_unique`: uniqueness of `(U, |ψ|)` for `3 ≤ P.card`.
+* `TauCeti.RiemannSurface.RingAtlas`, `TauCeti.RiemannSurface.RingAtlas.ofIsStrebelOn`: packaged
+  Strebel ring-domain charts `(U, φ, ψ)` on `OnePoint ℂ` with unit circumferences.
+* `TauCeti.RiemannSurface.RingAtlas.roundSphereDensity_pullback_eq`,
+  `TauCeti.RiemannSurface.RingAtlas.four_mul_exp_div_eq_inv_cosh_sq`: pulled-back round spherical
+  density and `cosh²` identities on ring domains.
+* `TauCeti.RiemannSurface.exists_local_primitive_chart`: local biholomorphic primitive chart for
+  `-4π² q_aff` around any finite regular point where `q` is holomorphic and nonvanishing.
+* `TauCeti.RiemannSurface.ringDomain_unique`: uniqueness of `(U, |ψ|)` (up to a unit-modulus
+  rotation of `ψ`) for `3 ≤ P.card`.
 * `TauCeti.RiemannSurface.not_holomorphic_extension_past_unitDisk`: a unit-circumference ring
-  domain chart cannot extend injectively across the unit circle into the holomorphic locus.
-* `TauCeti.RiemannSurface.strebelConeMetric`: canonical `(3π, 3π, 3π, 3π)` cone spherical metric
-  for a unit-residue four-simple-zero Strebel differential.
-* `TauCeti.RiemannSurface.strebelConeMetric_divisor`,
-  `TauCeti.RiemannSurface.strebelConeMetric_pullback`: divisor identity and exact Möbius
-  equivariance.
+  domain chart (for `3 ≤ P.card`) cannot extend injectively across the unit circle while pulling
+  back `q` to `-1/(4π²) dw²/w²`.
 -/
 
 @[expose] public noncomputable section

@@ -23,8 +23,8 @@ identities over `ℚ` using `Polynomial ℚ` and `Polynomial.derivative`:
 
 ## Main declarations
 
-- `TauCeti.expPoly`, `TauCeti.logPoly`, `TauCeti.logPolyDivX`, `TauCeti.polyModEq`,
-  `TauCeti.descBinom`
+- `PaperLib.Algebra.ClusterScattering.expPoly`, `TauCeti.logPoly`, `TauCeti.logPolyDivX`,
+  `TauCeti.polyModEq`, `TauCeti.descBinom`
 - `TauCeti.descBinom_add_one`, `TauCeti.mul_descBinom_sub_one`, `TauCeti.descBinom_natCast`,
   `TauCeti.descBinom_eq_zero_of_gt`, `TauCeti.descBinom_symm`, `TauCeti.descBinom_add`
 - `TauCeti.logPoly_eq_X_mul_logPolyDivX`, `TauCeti.coeff_expPoly`, `TauCeti.coeff_logPoly`
@@ -40,22 +40,28 @@ identities over `ℚ` using `Polynomial ℚ` and `Polynomial.derivative`:
 
 @[expose] public section
 
-namespace TauCeti
-
-section PolyExpLog
+namespace PaperLib.Algebra.ClusterScattering
 
 /-- Degree-`L` truncated exponential polynomial `∑_{r=0}^L X^r / r!` over `ℚ`. -/
 noncomputable def expPoly (L : ℕ) : Polynomial ℚ :=
   ∑ r ∈ Finset.range (L + 1), Polynomial.C ((r.factorial : ℚ)⁻¹) * Polynomial.X ^ r
 
-/-- Degree-`L` truncated logarithm polynomial `∑_{r=1}^L (-1)^(r-1) X^r / r` over `ℚ`. -/
-noncomputable def logPoly (L : ℕ) : Polynomial ℚ :=
-  ∑ r ∈ Finset.Ico 1 (L + 1), Polynomial.C (((-1 : ℚ) ^ (r - 1)) / (r : ℚ)) * Polynomial.X ^ r
-
 /-- Definitional expansion of `expPoly`. -/
 theorem expPoly_def (L : ℕ) :
     expPoly L =
       ∑ r ∈ Finset.range (L + 1), Polynomial.C ((r.factorial : ℚ)⁻¹) * Polynomial.X ^ r := rfl
+
+end PaperLib.Algebra.ClusterScattering
+
+namespace TauCeti
+
+open PaperLib.Algebra.ClusterScattering
+
+section PolyExpLog
+
+/-- Degree-`L` truncated logarithm polynomial `∑_{r=1}^L (-1)^(r-1) X^r / r` over `ℚ`. -/
+noncomputable def logPoly (L : ℕ) : Polynomial ℚ :=
+  ∑ r ∈ Finset.Ico 1 (L + 1), Polynomial.C (((-1 : ℚ) ^ (r - 1)) / (r : ℚ)) * Polynomial.X ^ r
 
 /-- Definitional expansion of `logPoly`. -/
 theorem logPoly_def (L : ℕ) :

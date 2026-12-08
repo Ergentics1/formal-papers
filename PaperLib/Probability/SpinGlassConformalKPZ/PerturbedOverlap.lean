@@ -9,12 +9,16 @@ import TauCeti.MeasureTheory.Integral.Bind
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
-# Perturbed SK Overlap Law and Asymptotic Ghirlanda–Guerra Identities
+# Perturbed SK Replica Overlap Law
 
-Constructs the quenched perturbed SK Gibbs measure `pertGibbsMeasure` and its `(g, z)`-averaged
-replica overlap law `pertBaseOverlapLawAt N β h u` for fixed perturbation `u : Fin N → ℝ`,
-proves `IsReplicaOverlapLaw`, `unitPsdOverlapCone` support, Gaussian integration by parts in `z`,
-and `u`-averaged `L¹` convergence of all Ghirlanda–Guerra defects as `N → ∞`.
+Constructs the quenched extended perturbed SK Gibbs measure `pertExtGibbsMeasure` on the closed
+unit ball of `EuclideanSpace ℝ (Fin N)` and its `(g, z)`-averaged replica overlap law
+`pertExtOverlapLawAt N m β_eff h u` for fixed perturbation `u : Fin N → ℝ`.
+
+Proves `IsReplicaOverlapLaw` (`isReplicaOverlapLaw_pertExtOverlapLawAt`), support on
+`unitPsdOverlapCone` (`pertExtOverlapLawAt_unitPsdOverlapCone_eq_one`), the finite-replica
+integral formula (`integral_pertExtOverlapLawAt_principal`), and continuity in `u`
+(`continuous_pertExtOverlapLawAt`).
 -/
 
 @[expose] public section

@@ -6,42 +6,48 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.CommutantInjectivity
 public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupCrossed
-public import TauCeti.GroupTheory.Amenable.Complex
-public import TauCeti.GroupTheory.Amenable.DiscreteFoelner
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
-# Injectivity of Discrete Amenable Crossed Products
+# Crossed-Product Operators and Block-Matrix Injectivity
 
-This module proves that if `M : VonNeumannAlgebra K` is injective and `G` is a discrete amenable
-group acting on `K` by unitaries `U : G → (K →L[ℂ] K)` normalizing `M`, then the crossed-product
-von Neumann algebra `unitaryCrossedVNA M U` on `CrossedSpace G K = lp (fun _ : G ↦ K) 2` is
-injective (`VonNeumannAlgebra.IsInjective.unitaryCrossedVNA`).
+This module develops the operator-theoretic infrastructure for discrete unitary crossed products
+`unitaryCrossedVNA M U` acting on `CrossedSpace G K = lp (fun _ : G ↦ K) 2` and proves that the
+entrywise block von Neumann algebra `crossedBlockVNA M` preserves injectivity
+(`VonNeumannAlgebra.IsInjective.crossedBlockVNA`).
 
-As an immediate specialization, `VonNeumannAlgebra.IsInjective.crossedVNA` shows that Haagerup's
-dyadic crossed product `HaagerupCrossed.crossedVNA` preserves injectivity.
+The invariant-mean averaging step proving injectivity of discrete amenable unitary crossed
+products (`VonNeumannAlgebra.IsInjective.unitaryCrossedVNA`) and Haagerup's dyadic crossed
+product (`VonNeumannAlgebra.IsInjective.crossedVNA`) is completed in the companion module
+`PaperLib.Analysis.OperatorAlgebraClassification.AmenableCrossedInjectivity`.
 
 ## Main declarations
 
 - `VonNeumannAlgebra.CrossedSpace`: $\ell^2(G, K)$.
 - `VonNeumannAlgebra.crossedIncl`, `VonNeumannAlgebra.crossedCoord`,
   `VonNeumannAlgebra.crossedEntry`: coordinate inclusions, projections, and matrix entries.
+- `VonNeumannAlgebra.crossedDiagConst`, `VonNeumannAlgebra.crossedDiag`:
+  diagonal operators on `CrossedSpace G K`.
 - `VonNeumannAlgebra.crossedLeftShift`, `VonNeumannAlgebra.unitaryCrossedRep`,
   `VonNeumannAlgebra.unitaryCrossedVNA`: discrete unitary crossed product $M \rtimes_U G$.
-- `VonNeumannAlgebra.crossedRightAct`: right-regular conjugate action commuting with
-  `unitaryCrossedVNA`.
-- `VonNeumannAlgebra.crossedBlockVNA`: entrywise block von Neumann algebra $M_G(M)$.
-- `VonNeumannAlgebra.IsInjective.unitaryCrossedVNA`, `VonNeumannAlgebra.IsInjective.crossedVNA`:
-  injectivity permanence under discrete amenable and dyadic crossed products.
+- `VonNeumannAlgebra.crossedRightAct`,
+  `VonNeumannAlgebra.crossedRightAct_mem_commutant_unitaryCrossedVNA`: right-regular conjugate
+  action commuting with `unitaryCrossedVNA`.
+- `VonNeumannAlgebra.crossedBlockVNA`, `VonNeumannAlgebra.mem_crossedBlockVNA_iff`,
+  `VonNeumannAlgebra.unitaryCrossedVNA_le_crossedBlockVNA`,
+  `VonNeumannAlgebra.crossedRightAct_conj_mem_crossedBlockVNA`: entrywise block von Neumann
+  algebra $M_G(M)$ containing $M \rtimes_U G$ and normalized by `crossedRightAct`.
+- `VonNeumannAlgebra.IsInjective.crossedBlockVNA`: injectivity permanence for
+  `crossedBlockVNA M`.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open scoped CStarAlgebra ComplexOrder ENNReal InnerProductSpace Pointwise symmDiff Topology
-open Filter TauCeti TopologicalSpace
+open scoped CStarAlgebra ComplexOrder ENNReal InnerProductSpace Topology
+open Filter
 
 namespace VonNeumannAlgebra
 

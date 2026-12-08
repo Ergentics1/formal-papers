@@ -16,7 +16,7 @@ import Mathlib.Tactic.Positivity
 General foundations of Turán `(k, r)`-covering systems on `TauCeti.UniformHypergraph`:
 
 1. **Turán covering predicate (`IsTuranSystem`) and complementation duality**: every `k`-subset of
-   vertices contains a hyperedge, characterized equivalently via strong independent sets and via
+   vertices contains a hyperedge, characterized equivalently via weak independent sets and via
    non-embeddability of `complete r (Fin k)` in the complement hypergraph `H.edgeCompl`.
 2. **Turán covering numbers (`turanSystemNumber`) and densities (`turanSystemDensity`)**: exact
    finite complement duality `T(n, k, r) + ex(n, K_k^{(r)}) = n.choose r`, exact small-uniformity
@@ -76,27 +76,27 @@ lemma isTuranSystem_def (H : UniformHypergraph r V) (k : ℕ) :
 @[grind =] lemma isTuranSystem_iff {H : UniformHypergraph r V} {k : ℕ} :
     IsTuranSystem H k ↔ ∀ S : Finset V, #S = k → ∃ e ∈ H.edges, e ⊆ S := Iff.rfl
 
-/-- `IsTuranSystem H k` holds iff no `k`-subset of `V` is strongly independent in `H`. -/
-lemma isTuranSystem_iff_forall_not_isStrongIndep {H : UniformHypergraph r V} {k : ℕ} :
-    IsTuranSystem H k ↔ ∀ I : Finset V, #I = k → ¬ H.IsStrongIndep I := by
-  simp only [isTuranSystem_iff, isStrongIndep_iff, not_forall, not_not, exists_prop]
+/-- `IsTuranSystem H k` holds iff no `k`-subset of `V` is weakly independent in `H`. -/
+lemma isTuranSystem_iff_forall_not_isWeakIndep {H : UniformHypergraph r V} {k : ℕ} :
+    IsTuranSystem H k ↔ ∀ I : Finset V, #I = k → ¬ H.IsWeakIndep I := by
+  simp only [isTuranSystem_iff, isWeakIndep_iff, not_forall, not_not, exists_prop]
 
-/-- `IsTuranSystem H k` holds iff there is no strongly independent `k`-subset in `H`. -/
-lemma isTuranSystem_iff_not_exists_isStrongIndep {H : UniformHypergraph r V} {k : ℕ} :
-    IsTuranSystem H k ↔ ¬ ∃ I : Finset V, #I = k ∧ H.IsStrongIndep I := by
-  rw [isTuranSystem_iff_forall_not_isStrongIndep]; push Not; rfl
+/-- `IsTuranSystem H k` holds iff there is no weakly independent `k`-subset in `H`. -/
+lemma isTuranSystem_iff_not_exists_isWeakIndep {H : UniformHypergraph r V} {k : ℕ} :
+    IsTuranSystem H k ↔ ¬ ∃ I : Finset V, #I = k ∧ H.IsWeakIndep I := by
+  rw [isTuranSystem_iff_forall_not_isWeakIndep]; push Not; rfl
 
-/-- `IsTuranSystem H k` holds iff every strongly independent subset of `H` has cardinality `< k`.
+/-- `IsTuranSystem H k` holds iff every weakly independent subset of `H` has cardinality `< k`.
 -/
-theorem isTuranSystem_iff_forall_isStrongIndep_card_lt {H : UniformHypergraph r V} {k : ℕ} :
-    IsTuranSystem H k ↔ ∀ I : Finset V, H.IsStrongIndep I → #I < k := by
+theorem isTuranSystem_iff_forall_isWeakIndep_card_lt {H : UniformHypergraph r V} {k : ℕ} :
+    IsTuranSystem H k ↔ ∀ I : Finset V, H.IsWeakIndep I → #I < k := by
   refine ⟨fun h I hI ↦ ?_, fun h S hS ↦ by
     by_contra! hmiss
-    exact absurd (h S (isStrongIndep_iff.mpr hmiss)) (by omega)⟩
+    exact absurd (h S (isWeakIndep_iff.mpr hmiss)) (by omega)⟩
   by_contra! hkI
   rcases Finset.exists_subset_card_eq hkI with ⟨S, hSI, hSk⟩
   rcases h S hSk with ⟨e, he, heS⟩
-  exact isStrongIndep_iff.mp hI e he (heS.trans hSI)
+  exact isWeakIndep_iff.mp hI e he (heS.trans hSI)
 
 /-- Adding hyperedges preserves the Turán covering system property. -/
 lemma IsTuranSystem.mono_edges {H₁ H₂ : UniformHypergraph r V} {k : ℕ}
@@ -275,12 +275,12 @@ theorem isTuranSystem_tfae [Fintype V] [DecidableEq V] (H : UniformHypergraph r 
       [ IsTuranSystem H k,
         ¬ (complete r (Fin k)).Embeds H.edgeCompl,
         H.edgeCompl.IsFree (singletonFamily (complete r (Fin k))),
-        ∀ I : Finset V, #I = k → ¬ H.IsStrongIndep I,
-        ∀ I : Finset V, H.IsStrongIndep I → #I < k ] := by
+        ∀ I : Finset V, #I = k → ¬ H.IsWeakIndep I,
+        ∀ I : Finset V, H.IsWeakIndep I → #I < k ] := by
   tfae_have 1 ↔ 2 := isTuranSystem_iff_not_embeds_compl H k
   tfae_have 1 ↔ 3 := isTuranSystem_iff_isFree_compl H k
-  tfae_have 1 ↔ 4 := isTuranSystem_iff_forall_not_isStrongIndep
-  tfae_have 1 ↔ 5 := isTuranSystem_iff_forall_isStrongIndep_card_lt
+  tfae_have 1 ↔ 4 := isTuranSystem_iff_forall_not_isWeakIndep
+  tfae_have 1 ↔ 5 := isTuranSystem_iff_forall_isWeakIndep_card_lt
   tfae_finish
 
 end IsTuranSystem

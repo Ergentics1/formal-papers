@@ -70,6 +70,8 @@ open scoped ContDiff Distributions ENNReal InnerProductSpace NNReal Real Topolog
 
 namespace PaperLib
 
+open FirstOrderElliptic
+
 /-! ### Section 1: Constant-Coefficient $k$-th Order Quasiconvexification -/
 
 section ConstantCoefficient

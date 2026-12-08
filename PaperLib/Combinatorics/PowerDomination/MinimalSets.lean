@@ -69,10 +69,12 @@ variable {V : Type*}
 theorem isDominatingSet_compl_singleton_of_not_isIsolated {G : SimpleGraph V} {v : V}
     (hv : ¬ G.IsIsolated v) : G.IsDominatingSet ({v}ᶜ : Set V) := by
   obtain ⟨u, huv⟩ := exists_adj_iff_not_isIsolated.mpr hv
-  intro w hw
-  have hwv : w = v := by simpa using hw
-  subst hwv
-  exact ⟨u, fun humem ↦ (G.ne_of_adj huv) (Set.mem_singleton_iff.mp humem).symm, huv⟩
+  rw [isDominatingSet_iff]
+  intro w
+  by_cases hwv : w = v
+  · subst hwv
+    exact Or.inr ⟨u, fun humem ↦ (G.ne_of_adj huv) (Set.mem_singleton_iff.mp humem).symm, huv⟩
+  · exact Or.inl hwv
 
 /-- If `v` is not an isolated vertex of `G`, then `{v}ᶜ` is a power dominating set of `G`. -/
 theorem isPowerDominatingSet_compl_singleton_of_not_isIsolated {G : SimpleGraph V} {v : V}
@@ -457,9 +459,11 @@ theorem powerDomNumber_pathGraph {n : ℕ} (hn : 1 ≤ n) :
 dominating set. -/
 theorem isPowerDominatingSet_starGraph_center (c : V) :
     (starGraph c).IsPowerDominatingSet ({c} : Set V) := by
-  have hdom : (starGraph c).IsDominatingSet ({c} : Set V) := fun u hu ↦
-    ⟨c, Set.mem_singleton c,
-      starGraph_center_adj' fun hcu ↦ hu (Set.mem_singleton_iff.mpr hcu.symm)⟩
+  have hdom : (starGraph c).IsDominatingSet ({c} : Set V) :=
+    isDominatingSet_iff.mpr fun u ↦ by
+      by_cases huc : u = c
+      · exact Or.inl huc
+      · exact Or.inr ⟨c, Set.mem_singleton c, starGraph_center_adj' (Ne.symm huc)⟩
   exact hdom.isPowerDominatingSet
 
 /-- Every finite star graph `starGraph c` has power domination number `1`. -/
@@ -527,7 +531,7 @@ theorem exists_isMinimalDominatingSet_mem [Finite V] (G : SimpleGraph V) (v : V)
     hind (({v}ᶜ : Set V).ncard) {v} (Set.pairwise_singleton _ _) (Set.mem_singleton v) rfl
   refine ⟨S, hSdom, fun T hTS hTdom ↦ ?_, hvS⟩
   obtain ⟨u, huS, huT⟩ := Set.exists_of_ssubset hTS
-  obtain ⟨z, hzT, hadj⟩ := hTdom u huT
+  obtain ⟨z, hzT, hadj⟩ := (isDominatingSet_iff.mp hTdom u).resolve_left huT
   exact hSindep huS (hTS.subset hzT) (G.ne_of_adj hadj) hadj
 
 end Evaluations

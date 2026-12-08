@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.MetricSpace.AssouadDimension
+public import PaperLib.Topology.MetricSpace.UniformPorosity
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
@@ -32,11 +33,10 @@ Heisenberg space from Euclidean spaces up to bi-Lipschitz maps.
 - `TauCeti.HeisenbergGroup.dist_zAxis`,
   `TauCeti.HeisenbergGroup.eVariationOn_eq_top_of_mapsTo_zAxis`: square-root vertical metric and
   infinite total variation of nonconstant continuous vertical curves.
-- `Metric.assouadDim_univ_euclideanSpace`,
-  `TauCeti.HeisenbergGroup.assouadDim_univ_withKoranyiMetric`,
+- `TauCeti.HeisenbergGroup.assouadDim_univ_withKoranyiMetric`,
   `TauCeti.HeisenbergGroup.isDoubling_withKoranyiMetric`,
   `TauCeti.HeisenbergGroup.not_exists_biLipschitzWith_withKoranyiMetric_euclideanSpace`: Assouad
-  dimensions `d` and `4`, metric doubling, and bi-Lipschitz non-embeddability into `ℝ^d` (`d ≤ 3`).
+  dimension `4`, metric doubling, and bi-Lipschitz non-embeddability into `ℝ^d` (`d ≤ 3`).
 -/
 
 @[expose] public section
@@ -44,7 +44,7 @@ Heisenberg space from Euclidean spaces up to bi-Lipschitz maps.
 open Filter Set
 open scoped ENNReal NNReal Topology
 
-/-! ### Multi-Scale Packing Lower Bound and Exact Assouad Dimension of Euclidean Spaces -/
+/-! ### Multi-Scale Packing Lower Bound for Assouad Dimension -/
 
 namespace Metric
 
@@ -105,92 +105,6 @@ private lemma natCast_le_assouadDim_univ_of_packing {X : Type*} [PseudoMetricSpa
     (Real.rpow_pos_of_pos hN_pos (s : ℝ))
   rw [← Real.rpow_add hN_pos, sub_add_cancel, Real.rpow_natCast] at hmul_gt
   linarith
-
-private lemma isAssouadHomogeneous_univ_pi_fin (d : ℕ) :
-    IsAssouadHomogeneous ((2 : ℝ≥0) ^ d) d (univ : Set (Fin d → ℝ)) := by
-  intro x _ r R hr hrR
-  rw [univ_inter]
-  have hr_pos : (0 : ℝ) < r := hr
-  let n : ℕ := ⌊(R : ℝ) / r⌋₊
-  let s : Fin d → Finset ℝ := fun i ↦
-    (Finset.range (n + 1)).image fun j : ℕ ↦ x i - R + (2 * (j : ℝ) + 1) * r
-  let D : Finset (Fin d → ℝ) := Fintype.piFinset s
-  have hcov_D : IsCover r (closedBall x R) (D : Set (Fin d → ℝ)) := by
-    rw [isCover_iff_subset_iUnion_closedBall]; intro z hz
-    rw [closedBall_pi _ R.coe_nonneg] at hz
-    have h2r : (0 : ℝ) < 2 * r := by linarith
-    let j : Fin d → ℕ := fun i ↦ min ⌊(z i - (x i - R)) / (2 * r)⌋₊ n
-    refine mem_iUnion₂.mpr ⟨fun i ↦ x i - R + (2 * (j i : ℝ) + 1) * r, Finset.mem_coe.mpr
-      (Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_image_of_mem _
-        (Finset.mem_range.mpr (Nat.lt_succ_of_le (min_le_right _ _)))), ?_⟩
-    rw [closedBall_pi _ r.coe_nonneg]; intro i _
-    have hzi : z i ∈ closedBall (x i) R := hz i (mem_univ i)
-    dsimp; rw [Real.closedBall_eq_Icc] at hzi ⊢
-    have hnn : 0 ≤ (z i - (x i - R)) / (2 * r) := div_nonneg (by linarith [hzi.1]) h2r.le
-    rcases le_total ⌊(z i - (x i - R)) / (2 * r)⌋₊ n with hle | hge
-    · have hj_eq : j i = ⌊(z i - (x i - R)) / (2 * r)⌋₊ := min_eq_left hle
-      exact ⟨by linarith [(le_div_iff₀ h2r).mp (hj_eq ▸ Nat.floor_le hnn)],
-        by linarith [(div_lt_iff₀ h2r).mp (hj_eq ▸ Nat.lt_floor_add_one _)]⟩
-    · have hj_eq : j i = n := min_eq_right hge
-      have hn_le : (n : ℝ) ≤ (z i - (x i - R)) / (2 * r) :=
-        (by exact_mod_cast hge : (n : ℝ) ≤ _).trans (Nat.floor_le hnn)
-      rw [hj_eq]
-      exact ⟨by linarith [(le_div_iff₀ h2r).mp hn_le],
-        by linarith [(div_lt_iff₀ hr_pos).mp (Nat.lt_floor_add_one ((R : ℝ) / r)), hzi.2]⟩
-  have hcard_D : (D.card : ℝ≥0) ≤ (2 : ℝ≥0) ^ d * (R / r) ^ (d : ℝ) := by
-    rw [Fintype.card_piFinset, Nat.cast_prod, NNReal.rpow_natCast]
-    have hs_le : ∀ i : Fin d, ((s i).card : ℝ≥0) ≤ 2 * (R / r) := fun i ↦ by
-      have hc : ((s i).card : ℝ) ≤ (n : ℝ) + 1 := by
-        exact_mod_cast (Finset.card_image_le.trans_eq (Finset.card_range (n + 1)))
-      have hn_le : (n : ℝ) ≤ (R : ℝ) / r := Nat.floor_le (by positivity)
-      have h1_le : (1 : ℝ) ≤ (R : ℝ) / r := (one_le_div hr_pos).mpr hrR
-      rw [← NNReal.coe_le_coe]; push_cast; linarith
-    calc (∏ i : Fin d, ((s i).card : ℝ≥0))
-      _ ≤ ∏ _i : Fin d, (2 * (R / r) : ℝ≥0) := Finset.prod_le_prod fun i _ ↦ hs_le i
-      _ = (2 : ℝ≥0) ^ d * (R / r) ^ d := by rw [Finset.prod_const, Finset.card_fin, mul_pow]
-  have hext_le : externalCoveringNumber r (closedBall x R) ≤ D.card :=
-    hcov_D.externalCoveringNumber_le_encard.trans_eq (Set.encard_coe_eq_coe_finsetCard D)
-  exact (ENat.toENNReal_mono hext_le).trans (by simpa using ENNReal.coe_le_coe.mpr hcard_D)
-
-private lemma d_le_assouadDim_univ_pi_fin (d : ℕ) :
-    (d : ℝ≥0∞) ≤ assouadDim (univ : Set (Fin d → ℝ)) := by
-  refine natCast_le_assouadDim_univ_of_packing (x₀ := 0) (α := 2) (by norm_num) fun N _ ↦ ?_
-  let g : (Fin d → Fin N) → (Fin d → ℝ) := fun f i ↦ 2 * ((f i : ℕ) : ℝ)
-  refine ⟨Fin d → Fin N, inferInstance, g, by simp, ?_, ?_, ?_⟩
-  · intro f₁ f₂ hf; ext i; have hi := congrFun hf i; dsimp [g] at hi
-    exact Nat.cast_injective (R := ℝ) (by linarith)
-  · rintro _ ⟨f, rfl⟩
-    rw [closedBall_pi _ (by positivity)]; intro i _
-    change g f i ∈ closedBall (0 : ℝ) ((2 : ℝ≥0) * N : ℝ)
-    rw [Real.closedBall_eq_Icc]
-    have hfi_le : ((f i : ℕ) : ℝ) ≤ N := by exact_mod_cast (f i).isLt.le
-    have hfi_nn : (0 : ℝ) ≤ ((f i : ℕ) : ℝ) := Nat.cast_nonneg _
-    dsimp [g]; exact ⟨by linarith, by linarith⟩
-  · intro f₁ f₂ hne
-    have hex_i : ∃ i : Fin d, f₁ i ≠ f₂ i := by by_contra! hall; exact hne (funext hall)
-    obtain ⟨i, hi⟩ := hex_i
-    have hdiff := one_le_abs_sub_natCast_of_ne (Fin.val_ne_of_ne hi)
-    have hcoord : (2 : ℝ) ≤ dist (g f₁ i) (g f₂ i) := by
-      dsimp [g]
-      rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]; linarith
-    exact hcoord.trans (dist_le_pi_dist (g f₁) (g f₂) i)
-
-/-- For every natural number `d : ℕ`, the global Assouad dimension of `d`-dimensional Euclidean
-space `EuclideanSpace ℝ (Fin d)` equals `d`. -/
-theorem assouadDim_univ_euclideanSpace (d : ℕ) :
-    assouadDim (univ : Set (EuclideanSpace ℝ (Fin d))) = d := by
-  have h_pi : assouadDim (univ : Set (Fin d → ℝ)) = d :=
-    le_antisymm
-      (by simpa using assouadDim_le_of_isAssouadHomogeneous (isAssouadHomogeneous_univ_pi_fin d))
-      (d_le_assouadDim_univ_pi_fin d)
-  let L : ℝ≥0 := (Fintype.card (Fin d) : ℝ≥0) ^ (1 / (2 : ℝ≥0∞)).toReal
-  have hbi : BiLipschitzWith L 1
-      (WithLp.ofLp : EuclideanSpace ℝ (Fin d) → (Fin d → ℝ)) :=
-    ⟨(PiLp.lipschitzWith_toLp 2 (fun _ : Fin d ↦ ℝ)).to_rightInverse fun _ ↦ rfl,
-      PiLp.lipschitzWith_ofLp 2 (fun _ : Fin d ↦ ℝ)⟩
-  have hrange : range (WithLp.ofLp : EuclideanSpace ℝ (Fin d) → (Fin d → ℝ)) = univ :=
-    (WithLp.equiv 2 (Fin d → ℝ)).surjective.range_eq
-  rw [← hbi.assouadDim_range, hrange, h_pi]
 
 end Metric
 

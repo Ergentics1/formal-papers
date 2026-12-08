@@ -117,14 +117,14 @@ vertex dominating set of the line graph `G.lineGraph`. -/
 theorem isEdgeDominatingSet_iff_isDominatingSet_lineGraph (G : SimpleGraph V) (Γ : Set G.edgeSet) :
     G.IsEdgeDominatingSet (Subtype.val '' Γ) ↔ G.lineGraph.IsDominatingSet Γ := by
   rw [isEdgeDominatingSet_iff, isDominatingSet_iff]
-  refine ⟨fun ⟨_, hdom⟩ u hu ↦ ?_, fun hdom ↦ ⟨Subtype.coe_image_subset G.edgeSet Γ, fun e he ↦ ?_⟩⟩
+  refine ⟨fun ⟨_, hdom⟩ u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+    fun hdom ↦ ⟨Subtype.coe_image_subset G.edgeSet Γ, fun e he ↦ ?_⟩⟩
   · obtain ⟨_, ⟨w, hw, rfl⟩, v, hvu, hvw⟩ := hdom u.1 u.2
     exact ⟨w, hw, lineGraph_adj_iff_exists.mpr ⟨fun h ↦ hu (h ▸ hw), v, hvu, hvw⟩⟩
-  · by_cases hu : (⟨e, he⟩ : G.edgeSet) ∈ Γ
+  · rcases hdom ⟨e, he⟩ with hu | ⟨w, hw, hadj⟩
     · refine ⟨e, ⟨⟨e, he⟩, hu, rfl⟩, ?_⟩
       induction e using Sym2.ind with | _ a b => exact ⟨a, by simp, by simp⟩
-    · obtain ⟨w, hw, hadj⟩ := hdom ⟨e, he⟩ hu
-      obtain ⟨_, v, hve, hvw⟩ := lineGraph_adj_iff_exists.mp hadj
+    · obtain ⟨_, v, hve, hvw⟩ := lineGraph_adj_iff_exists.mp hadj
       exact ⟨w.1, ⟨w, hw, rfl⟩, v, hve, hvw⟩
 
 /-- Positive witness for `SimpleGraph.IsEdgeDominatingSet`: the full edge set of `⊤` on a

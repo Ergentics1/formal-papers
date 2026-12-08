@@ -19,8 +19,9 @@ characterization.
 
 ## Main declarations
 
-* `InformationTheory.channelMutualInfo`, `InformationTheory.channelMutualInfo_def`: mutual
-  information $I(\mu, \kappa) = I(\mu \otimes_m \kappa)$ of an input measure $\mu$ and channel
+* `PaperLib.InformationTheory.channelMutualInfo`,
+  `PaperLib.InformationTheory.channelMutualInfo_def`: mutual information
+  $I(\mu, \kappa) = I(\mu \otimes_m \kappa)$ of an input measure $\mu$ and channel
   kernel $\kappa$.
 * `InformationTheory.channelMutualInfo_zero_left`,
   `InformationTheory.channelMutualInfo_zero_right`, `InformationTheory.channelMutualInfo_dirac`,
@@ -71,11 +72,13 @@ public section
 open Filter MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal NNReal Topology
 
-namespace InformationTheory
+namespace PaperLib.InformationTheory
 
 /-! ### Markov channel mutual information -/
 
 section ChannelMutualInfo
+
+open _root_.InformationTheory (mutualInfo)
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
@@ -89,6 +92,18 @@ noncomputable def channelMutualInfo (μ : Measure α) (κ : Kernel α β) : ℝ�
 theorem channelMutualInfo_def (μ : Measure α) (κ : Kernel α β) :
     channelMutualInfo μ κ = mutualInfo (μ ⊗ₘ κ) := by
   rfl
+
+end ChannelMutualInfo
+
+end PaperLib.InformationTheory
+
+namespace InformationTheory
+
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
+
+section ChannelMutualInfo
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- Channel mutual information vanishes when the input measure is zero. -/
 @[simp, grind =]

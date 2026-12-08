@@ -306,53 +306,103 @@ theorem cvar_def {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ε : ℝ) (
     cvar P ε L = sInf (Set.range fun β : ℝ ↦ β + ε⁻¹ * ∫ ω, max (L ω - β) 0 ∂P) := rfl
 
 /-- Worst-Case Conditional Value-at-Risk at tail level `ε > 0` of a real-valued loss function `L`
-over a family of probability measures `ℱ`. -/
+over a family of probability measures `ℱ`, defined as `sup_{P ∈ ℱ} cvar P ε L`. -/
 @[expose] def wcCvar {Ω : Type*} [MeasurableSpace Ω] (ℱ : Set (Measure Ω)) (ε : ℝ) (L : Ω → ℝ) :
     ℝ :=
-  sInf (Set.range fun β : ℝ ↦
-    β + ε⁻¹ * sSup ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ))
+  sSup ((fun P : Measure Ω ↦ cvar P ε L) '' ℱ)
 
 /-- Definitional expansion of `ProbabilityTheory.wcCvar`. -/
 theorem wcCvar_def {Ω : Type*} [MeasurableSpace Ω] (ℱ : Set (Measure Ω)) (ε : ℝ) (L : Ω → ℝ) :
-    wcCvar ℱ ε L =
-      sInf (Set.range fun β : ℝ ↦
-        β + ε⁻¹ * sSup ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ)) := rfl
+    wcCvar ℱ ε L = sSup ((fun P : Measure Ω ↦ cvar P ε L) '' ℱ) := rfl
 
 private lemma integrable_posPart_sub_const {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {L : Ω → ℝ} (hL : Integrable L P) (β : ℝ) :
     Integrable (fun ω ↦ max (L ω - β) 0) P :=
   (hL.sub (integrable_const β)).sup (integrable_const 0)
 
-private lemma bddBelow_wcCvarRange {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measure Ω)}
-    (hℱ : ℱ.Nonempty) (hprob : ∀ P ∈ ℱ, IsProbabilityMeasure P)
-    {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L : Ω → ℝ}
-    (hL : ∀ P ∈ ℱ, Integrable L P)
-    (hbdd : ∀ β : ℝ, BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ)) :
-    BddBelow (Set.range fun β : ℝ ↦
-      β + ε⁻¹ * sSup ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ)) := by
-  obtain ⟨P₀, hP₀⟩ := hℱ
-  have : IsProbabilityMeasure P₀ := hprob P₀ hP₀
-  refine ⟨∫ ω, L ω ∂P₀, ?_⟩
-  rintro _ ⟨β, rfl⟩
-  set Sβ := (fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ
-  have hle_sup : ∫ ω, max (L ω - β) 0 ∂P₀ ≤ sSup Sβ := le_csSup (hbdd β) ⟨P₀, hP₀, rfl⟩
-  have hnonneg : 0 ≤ sSup Sβ := (integral_nonneg fun _ ↦ le_max_right _ _).trans hle_sup
-  have hsub_le : (∫ ω, L ω ∂P₀) - β ≤ sSup Sβ := by
-    have hint_sub : ∫ ω, (L ω - β) ∂P₀ = (∫ ω, L ω ∂P₀) - β := by
-      rw [integral_sub (hL P₀ hP₀) (integrable_const β), integral_const, probReal_univ, one_smul]
-    rw [← hint_sub]
-    exact (integral_mono ((hL P₀ hP₀).sub (integrable_const β))
-      (integrable_posPart_sub_const (hL P₀ hP₀) β) fun ω ↦ le_max_left _ _).trans hle_sup
+private lemma bddBelow_cvarRange {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L : Ω → ℝ}
+    (hL : Integrable L P) :
+    BddBelow (Set.range fun β : ℝ ↦ β + ε⁻¹ * ∫ ω, max (L ω - β) 0 ∂P) := by
+  refine ⟨∫ ω, L ω ∂P, ?_⟩; rintro _ ⟨β, rfl⟩
+  have hnonneg : 0 ≤ ∫ ω, max (L ω - β) 0 ∂P := integral_nonneg fun _ ↦ le_max_right _ _
+  have hsub_le : (∫ ω, L ω ∂P) - β ≤ ∫ ω, max (L ω - β) 0 ∂P := by
+    rw [← show ∫ ω, (L ω - β) ∂P = (∫ ω, L ω ∂P) - β by
+      rw [integral_sub hL (integrable_const β), integral_const, probReal_univ, one_smul]]
+    exact integral_mono (hL.sub (integrable_const β)) (integrable_posPart_sub_const hL β)
+      fun _ ↦ le_max_left _ _
   have hεinv_ge_one : 1 ≤ ε⁻¹ := (one_le_inv₀ hε₀).mpr hε₁
   have hεinv_pos : 0 < ε⁻¹ := inv_pos.mpr hε₀
-  by_cases hsign : 0 ≤ (∫ ω, L ω ∂P₀) - β
-  · have hmul : (∫ ω, L ω ∂P₀) - β ≤ ε⁻¹ * sSup Sβ := by
-      calc (∫ ω, L ω ∂P₀) - β = 1 * ((∫ ω, L ω ∂P₀) - β) := (one_mul _).symm
-        _ ≤ ε⁻¹ * sSup Sβ := mul_le_mul hεinv_ge_one hsub_le hsign hεinv_pos.le
+  by_cases hsign : 0 ≤ (∫ ω, L ω ∂P) - β
+  · have hmul : (∫ ω, L ω ∂P) - β ≤ ε⁻¹ * ∫ ω, max (L ω - β) 0 ∂P :=
+      (one_mul _).symm.trans_le (mul_le_mul hεinv_ge_one hsub_le hsign hεinv_pos.le)
     linarith
-  · push Not at hsign
-    have hmul : 0 ≤ ε⁻¹ * sSup Sβ := mul_nonneg hεinv_pos.le hnonneg
-    linarith
+  · push Not at hsign; linarith [mul_nonneg hεinv_pos.le hnonneg]
+
+private lemma cvar_le_eval {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L : Ω → ℝ}
+    (hL : Integrable L P) (β : ℝ) :
+    cvar P ε L ≤ β + ε⁻¹ * ∫ ω, max (L ω - β) 0 ∂P :=
+  csInf_le (bddBelow_cvarRange hε₀ hε₁ hL) ⟨β, rfl⟩
+
+private lemma bddAbove_cvar_image {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measure Ω)}
+    (hprob : ∀ P ∈ ℱ, IsProbabilityMeasure P) {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
+    {L : Ω → ℝ} (hL : ∀ P ∈ ℱ, Integrable L P)
+    (hbdd : BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L ω - 0) 0 ∂P) '' ℱ)) :
+    BddAbove ((fun P : Measure Ω ↦ cvar P ε L) '' ℱ) := by
+  obtain ⟨M, hM⟩ := hbdd; refine ⟨ε⁻¹ * M, ?_⟩; rintro _ ⟨P, hP, rfl⟩
+  have : IsProbabilityMeasure P := hprob P hP
+  have hle := cvar_le_eval hε₀ hε₁ (hL P hP) 0; rw [zero_add] at hle
+  exact hle.trans (mul_le_mul_of_nonneg_left (hM ⟨P, hP, rfl⟩) (inv_nonneg.mpr hε₀.le))
+
+private lemma cvar_mono_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L₁ L₂ : Ω → ℝ}
+    (hle : L₁ ≤ᵐ[P] L₂) (hL₁ : Integrable L₁ P) (hL₂ : Integrable L₂ P) :
+    cvar P ε L₁ ≤ cvar P ε L₂ := by
+  rw [cvar_def, cvar_def]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+  refine (cvar_le_eval hε₀ hε₁ hL₁ β).trans
+    (add_le_add_right (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hε₀.le)) β)
+  refine integral_mono_ae (integrable_posPart_sub_const hL₁ β)
+    (integrable_posPart_sub_const hL₂ β) ?_
+  filter_upwards [hle] with ω hω; exact max_le_max_right 0 (sub_le_sub_right hω β)
+
+private lemma cvar_add_const {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L : Ω → ℝ}
+    (hL : Integrable L P) (c : ℝ) :
+    cvar P ε (fun ω ↦ L ω + c) = cvar P ε L + c := by
+  have hLc : Integrable (fun ω ↦ L ω + c) P := hL.add (integrable_const c)
+  have hshift (β : ℝ) : ∫ ω, max ((L ω + c) - β) 0 ∂P = ∫ ω, max (L ω - (β - c)) 0 ∂P :=
+    integral_congr_ae (Eventually.of_forall fun _ ↦ by ring_nf)
+  rw [cvar_def, cvar_def]
+  apply le_antisymm
+  · rw [← sub_le_iff_le_add]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+    have hle := cvar_le_eval hε₀ hε₁ hLc (β + c)
+    rw [cvar_def, hshift, add_sub_cancel_right] at hle; linarith
+  · refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+    have hle := cvar_le_eval hε₀ hε₁ hL (β - c)
+    rw [cvar_def] at hle; dsimp only; rw [hshift β]; linarith
+
+private lemma cvar_const_mul {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {L : Ω → ℝ}
+    (hL : Integrable L P) {a : ℝ} (ha : 0 < a) :
+    cvar P ε (fun ω ↦ a * L ω) = a * cvar P ε L := by
+  have hpt_int (β : ℝ) : ∫ ω, max (a * L ω - β) 0 ∂P = a * ∫ ω, max (L ω - β / a) 0 ∂P := by
+    rw [← integral_const_mul]; refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
+    dsimp only; rw [mul_max_of_nonneg _ _ ha.le, mul_sub, mul_div_cancel₀ _ ha.ne', mul_zero]
+  have hLa : Integrable (fun ω ↦ a * L ω) P := hL.const_mul a
+  rw [cvar_def, cvar_def]
+  apply le_antisymm
+  · rw [← div_le_iff₀' ha]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+    have hle := cvar_le_eval hε₀ hε₁ hLa (a * β)
+    rw [cvar_def, hpt_int (a * β), mul_div_cancel_left₀ _ ha.ne'] at hle
+    rw [div_le_iff₀' ha]; linarith
+  · refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+    have hle := cvar_le_eval hε₀ hε₁ hL (β / a)
+    rw [cvar_def] at hle; dsimp only; rw [hpt_int β]
+    have heq : β + ε⁻¹ * (a * ∫ ω, max (L ω - β / a) 0 ∂P) =
+        a * ((β / a) + ε⁻¹ * ∫ ω, max (L ω - β / a) 0 ∂P) := by
+      rw [mul_add, mul_div_cancel₀ β ha.ne']; ring
+    rw [heq]; exact mul_le_mul_of_nonneg_left hle ha.le
 
 /-- Monotonicity of `wcCvar` with respect to almost-everywhere loss domination across `ℱ`. -/
 theorem wcCvar_mono_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measure Ω)}
@@ -362,25 +412,11 @@ theorem wcCvar_mono_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measu
     (hL₁ : ∀ P ∈ ℱ, Integrable L₁ P) (hL₂ : ∀ P ∈ ℱ, Integrable L₂ P)
     (hbdd₂ : ∀ β : ℝ, BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L₂ ω - β) 0 ∂P) '' ℱ)) :
     wcCvar ℱ ε L₁ ≤ wcCvar ℱ ε L₂ := by
-  have hint_mono (P : Measure Ω) (hP : P ∈ ℱ) (β : ℝ) :
-      ∫ ω, max (L₁ ω - β) 0 ∂P ≤ ∫ ω, max (L₂ ω - β) 0 ∂P := by
-    have : IsProbabilityMeasure P := hprob P hP
-    refine integral_mono_ae (integrable_posPart_sub_const (hL₁ P hP) β)
-      (integrable_posPart_sub_const (hL₂ P hP) β) ?_
-    filter_upwards [hle P hP] with ω hω
-    exact max_le_max_right 0 (sub_le_sub_right hω β)
-  have hbdd₁ : ∀ β : ℝ, BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L₁ ω - β) 0 ∂P) '' ℱ) := by
-    intro β; obtain ⟨M, hM⟩ := hbdd₂ β
-    exact ⟨M, by rintro _ ⟨P, hP, rfl⟩; exact (hint_mono P hP β).trans (hM ⟨P, hP, rfl⟩)⟩
-  rw [wcCvar_def, wcCvar_def]
-  refine le_csInf (Set.range_nonempty _) ?_
-  rintro _ ⟨β, rfl⟩
-  refine (csInf_le (bddBelow_wcCvarRange hℱ hprob hε₀ hε₁ hL₁ hbdd₁) ⟨β, rfl⟩).trans ?_
-  dsimp only
-  refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hε₀.le)) β
-  refine csSup_le (hℱ.image _) ?_
-  rintro _ ⟨P, hP, rfl⟩
-  exact (hint_mono P hP β).trans (le_csSup (hbdd₂ β) ⟨P, hP, rfl⟩)
+  have hbdd_cvar₂ := bddAbove_cvar_image hprob hε₀ hε₁ hL₂ (hbdd₂ 0)
+  rw [wcCvar_def, wcCvar_def]; refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
+  have : IsProbabilityMeasure P := hprob P hP
+  exact (cvar_mono_of_ae_le hε₀ hε₁ (hle P hP) (hL₁ P hP) (hL₂ P hP)).trans
+    (le_csSup hbdd_cvar₂ ⟨P, hP, rfl⟩)
 
 /-- Translation equivariance of `wcCvar` under additive constants:
 `wcCvar ℱ ε (L + c) = wcCvar ℱ ε L + c`. -/
@@ -391,26 +427,19 @@ theorem wcCvar_add_const {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measure �
     (hbdd : ∀ β : ℝ, BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ))
     (c : ℝ) :
     wcCvar ℱ ε (fun ω ↦ L ω + c) = wcCvar ℱ ε L + c := by
-  have hLc : ∀ P ∈ ℱ, Integrable (fun ω ↦ L ω + c) P := fun P hP ↦ by
-    have : IsProbabilityMeasure P := hprob P hP; exact (hL P hP).add (integrable_const c)
-  have hshift (β : ℝ) :
-      ((fun P : Measure Ω ↦ ∫ ω, max ((L ω + c) - β) 0 ∂P) '' ℱ) =
-        ((fun P : Measure Ω ↦ ∫ ω, max (L ω - (β - c)) 0 ∂P) '' ℱ) := by
-    ext r; simp only [mem_image, show ∀ ω : Ω, L ω + c - β = L ω - (β - c) from fun _ ↦ by ring]
-  have hbdd_c : ∀ β : ℝ, BddAbove
-      ((fun P : Measure Ω ↦ ∫ ω, max ((L ω + c) - β) 0 ∂P) '' ℱ) := fun β ↦
-    hshift β ▸ hbdd (β - c)
+  have hpt (P : Measure Ω) (hP : P ∈ ℱ) : cvar P ε (fun ω ↦ L ω + c) = cvar P ε L + c := by
+    have := hprob P hP; exact cvar_add_const hε₀ hε₁ (hL P hP) c
+  have hbdd_cvar := bddAbove_cvar_image hprob hε₀ hε₁ hL (hbdd 0)
+  have hbdd_cvar_c : BddAbove ((fun P : Measure Ω ↦ cvar P ε (fun ω ↦ L ω + c)) '' ℱ) := by
+    obtain ⟨M, hM⟩ := hbdd_cvar
+    exact ⟨M + c, by
+      rintro _ ⟨P, hP, rfl⟩; dsimp only; rw [hpt P hP]; linarith [hM ⟨P, hP, rfl⟩]⟩
   rw [wcCvar_def, wcCvar_def]
   apply le_antisymm
-  · rw [← sub_le_iff_le_add]
-    refine le_csInf (Set.range_nonempty _) ?_
-    rintro _ ⟨β, rfl⟩
-    have hle := csInf_le (bddBelow_wcCvarRange hℱ hprob hε₀ hε₁ hLc hbdd_c) ⟨β + c, rfl⟩
-    dsimp only at hle; rw [hshift, add_sub_cancel_right] at hle; linarith
-  · refine le_csInf (Set.range_nonempty _) ?_
-    rintro _ ⟨β, rfl⟩
-    have hle := csInf_le (bddBelow_wcCvarRange hℱ hprob hε₀ hε₁ hL hbdd) ⟨β - c, rfl⟩
-    dsimp only; rw [hshift β]; linarith
+  · refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
+    dsimp only; rw [hpt P hP]; linarith [le_csSup hbdd_cvar ⟨P, hP, rfl⟩]
+  · rw [← le_sub_iff_add_le]; refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
+    dsimp only; rw [le_sub_iff_add_le, ← hpt P hP]; exact le_csSup hbdd_cvar_c ⟨P, hP, rfl⟩
 
 /-- Positive homogeneity of `wcCvar` under positive scalar multiplication:
 `wcCvar ℱ ε (a * L) = a * wcCvar ℱ ε L` for `a > 0`. -/
@@ -421,43 +450,21 @@ theorem wcCvar_const_mul {Ω : Type*} [MeasurableSpace Ω] {ℱ : Set (Measure �
     (hbdd : ∀ β : ℝ, BddAbove ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β) 0 ∂P) '' ℱ))
     {a : ℝ} (ha : 0 < a) :
     wcCvar ℱ ε (fun ω ↦ a * L ω) = a * wcCvar ℱ ε L := by
-  have hpt_int (β : ℝ) (P : Measure Ω) :
-      ∫ ω, max (a * L ω - β) 0 ∂P = a * ∫ ω, max (L ω - β / a) 0 ∂P := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
-    dsimp only; rw [mul_max_of_nonneg _ _ ha.le, mul_sub, mul_div_cancel₀ _ ha.ne', mul_zero]
-  have hbdd_a : ∀ β : ℝ, BddAbove
-      ((fun P : Measure Ω ↦ ∫ ω, max (a * L ω - β) 0 ∂P) '' ℱ) := by
-    intro β; obtain ⟨M, hM⟩ := hbdd (β / a)
-    refine ⟨a * M, ?_⟩; rintro _ ⟨P, hP, rfl⟩
-    dsimp only; rw [hpt_int β P]; exact mul_le_mul_of_nonneg_left (hM ⟨P, hP, rfl⟩) ha.le
-  have hscale_sup (β : ℝ) :
-      sSup ((fun P : Measure Ω ↦ ∫ ω, max (a * L ω - β) 0 ∂P) '' ℱ) =
-        a * sSup ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β / a) 0 ∂P) '' ℱ) := by
-    apply le_antisymm
-    · refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
-      dsimp only; rw [hpt_int β P]
-      exact mul_le_mul_of_nonneg_left (le_csSup (hbdd (β / a)) ⟨P, hP, rfl⟩) ha.le
-    · rw [← le_div_iff₀' ha]; refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
-      rw [le_div_iff₀' ha, ← hpt_int β P]; exact le_csSup (hbdd_a β) ⟨P, hP, rfl⟩
-  have hLa : ∀ P ∈ ℱ, Integrable (fun ω ↦ a * L ω) P := fun P hP ↦ (hL P hP).const_mul a
+  have hpt (P : Measure Ω) (hP : P ∈ ℱ) : cvar P ε (fun ω ↦ a * L ω) = a * cvar P ε L := by
+    have := hprob P hP; exact cvar_const_mul hε₀ hε₁ (hL P hP) ha
+  have hbdd_cvar := bddAbove_cvar_image hprob hε₀ hε₁ hL (hbdd 0)
+  have hbdd_cvar_a : BddAbove ((fun P : Measure Ω ↦ cvar P ε (fun ω ↦ a * L ω)) '' ℱ) := by
+    obtain ⟨M, hM⟩ := hbdd_cvar
+    exact ⟨a * M, by
+      rintro _ ⟨P, hP, rfl⟩; dsimp only; rw [hpt P hP]
+      exact mul_le_mul_of_nonneg_left (hM ⟨P, hP, rfl⟩) ha.le⟩
   rw [wcCvar_def, wcCvar_def]
   apply le_antisymm
-  · rw [← div_le_iff₀' ha]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
-    have hle := csInf_le (bddBelow_wcCvarRange hℱ hprob hε₀ hε₁ hLa hbdd_a) ⟨a * β, rfl⟩
-    dsimp only at hle; rw [hscale_sup (a * β), mul_div_cancel_left₀ _ ha.ne'] at hle
-    rw [div_le_iff₀' ha]; linarith
-  · refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
-    have hle := csInf_le (bddBelow_wcCvarRange hℱ hprob hε₀ hε₁ hL hbdd) ⟨β / a, rfl⟩
-    dsimp only; rw [hscale_sup β]
-    have heq : β + ε⁻¹ * (a * sSup
-        ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β / a) 0 ∂P) '' ℱ)) =
-        a * ((β / a) + ε⁻¹ * sSup
-          ((fun P : Measure Ω ↦ ∫ ω, max (L ω - β / a) 0 ∂P) '' ℱ)) := by
-      have hba : a * (β / a) = β := mul_div_cancel₀ β ha.ne'
-      calc β + ε⁻¹ * (a * sSup _) = a * (β / a) + a * (ε⁻¹ * sSup _) := by rw [hba]; ring
-        _ = a * ((β / a) + ε⁻¹ * sSup _) := by ring
-    rw [heq]; exact mul_le_mul_of_nonneg_left hle ha.le
+  · refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
+    dsimp only; rw [hpt P hP]
+    exact mul_le_mul_of_nonneg_left (le_csSup hbdd_cvar ⟨P, hP, rfl⟩) ha.le
+  · rw [← le_div_iff₀' ha]; refine csSup_le (hℱ.image _) ?_; rintro _ ⟨P, hP, rfl⟩
+    dsimp only; rw [le_div_iff₀' ha, ← hpt P hP]; exact le_csSup hbdd_cvar_a ⟨P, hP, rfl⟩
 
 private lemma quadForm_le_sum_abs_mul_sum_sq {n : Type*} [Fintype n] (M : Matrix n n ℝ)
     (z : n → ℝ) : z ⬝ᵥ M *ᵥ z ≤ (∑ p : n × n, |M p.1 p.2|) * (∑ a : n, z a ^ 2) := by
@@ -632,16 +639,12 @@ theorem wcCvar_quadForm_le_sdp [Fintype ι] {μ : EuclideanSpace ℝ ι} {S : Ma
       β + ε⁻¹ * (augmentedMomentMatrix μ S * N).trace := by
   let L : EuclideanSpace ℝ ι → ℝ := fun x ↦ x.ofLp ⬝ᵥ A *ᵥ x.ofLp + 2 * (θ ⬝ᵥ x.ofLp) + ρ
   have hℱ : (momentAmbiguitySet μ S).Nonempty := nonempty_momentAmbiguitySet hS
-  have hbdd_range := bddBelow_wcCvarRange hℱ (fun _ hP ↦ hP.1) hε₀ hε₁
-    (fun _ hP ↦ integrable_quadForm_of_mem_momentAmbiguitySet hP A θ ρ)
-    (bddAbove_integral_posPart_quadForm_momentAmbiguitySet μ S A θ ρ)
   rw [wcCvar_def]
-  refine (csInf_le hbdd_range ⟨β, rfl⟩).trans ?_
-  dsimp only
-  refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hε₀.le)) β
   refine csSup_le (hℱ.image _) ?_
   rintro _ ⟨P, hP, rfl⟩
   have hprob := hP.1; have hmem := hP.2.1
+  refine (cvar_le_eval hε₀ hε₁ (integrable_quadForm_of_mem_momentAmbiguitySet hP A θ ρ) β).trans ?_
+  refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hε₀.le)) β
   let xbar : EuclideanSpace ℝ ι → ι ⊕ Unit → ℝ := fun x ↦ Sum.elim x.ofLp (fun _ : Unit ↦ (1 : ℝ))
   have hint_dom : Integrable (fun x : EuclideanSpace ℝ ι ↦ xbar x ⬝ᵥ N *ᵥ xbar x) P := by
     have hpt : (fun x : EuclideanSpace ℝ ι ↦ xbar x ⬝ᵥ N *ᵥ xbar x) =
@@ -760,66 +763,118 @@ private lemma sum_smul_symSingle_eq {n : Type*} [Fintype n] [DecidableEq n] (y :
   simp_rw [mul_add, Finset.sum_add_distrib]
   simp [mul_ite, ite_and]; ring
 
-private def wccvarSDP [DecidableEq ι]
-    (Ω M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
-    Optimization.SymmSDP ((ι ⊕ Unit) × (ι ⊕ Unit)) ((ι ⊕ Unit) ⊕ (ι ⊕ Unit)) where
-  cost := Matrix.fromBlocks Ω 0 0 0
-  constraint p := Matrix.fromBlocks (symSingle p.1 p.2) 0 0 (-symSingle p.1 p.2)
-  rhs p := M p.1 p.2
+private abbrev Off22 (ι : Type*) :=
+  {p : (ι ⊕ Unit) × (ι ⊕ Unit) // p ≠ (Sum.inr (), Sum.inr ())}
 
-private lemma wccvarSDP_isSymm [DecidableEq ι]
+private def e22Mat {ι : Type*} [DecidableEq ι] : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ :=
+  Matrix.single (Sum.inr ()) (Sum.inr ()) 1
+
+private lemma isSymm_e22Mat {ι : Type*} [DecidableEq ι] : (e22Mat (ι := ι)).IsSymm := by
+  ext a b
+  simp only [e22Mat, Matrix.transpose_apply, Matrix.single_apply]
+  by_cases ha : Sum.inr () = a <;> by_cases hb : Sum.inr () = b <;> simp_all
+
+private def extendOff22 {ι : Type*} [DecidableEq ι] (y : Off22 ι → ℝ) :
+    (ι ⊕ Unit) × (ι ⊕ Unit) → ℝ :=
+  fun p ↦ if h : p = (Sum.inr (), Sum.inr ()) then 0 else y ⟨p, h⟩
+
+private def symOfOff22 {ι : Type*} [DecidableEq ι] (y : Off22 ι → ℝ) :
+    Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ :=
+  symOfPairs (extendOff22 y)
+
+private lemma sum_off22_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [AddCommMonoid α]
+    (f : (ι ⊕ Unit) × (ι ⊕ Unit) → α) (hf : f (Sum.inr (), Sum.inr ()) = 0) :
+    (∑ p : Off22 ι, f p.1) = ∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), f p := by
+  classical
+  have h1 := Fintype.sum_subtype_add_sum_subtype
+    (fun p : (ι ⊕ Unit) × (ι ⊕ Unit) ↦ p ≠ (Sum.inr (), Sum.inr ())) f
+  have h2 :
+      (∑ p : {p : (ι ⊕ Unit) × (ι ⊕ Unit) // ¬p ≠ (Sum.inr (), Sum.inr ())}, f p.1) = 0 := by
+    refine Finset.sum_eq_zero fun p _ ↦ ?_
+    have hp : p.1 = (Sum.inr (), Sum.inr ()) := not_not.mp p.2
+    rw [hp, hf]
+  rw [h2, add_zero] at h1
+  exact h1
+
+private lemma sum_smul_symSingle_off22_eq [Fintype ι] [DecidableEq ι] (y : Off22 ι → ℝ) :
+    (∑ p : Off22 ι, y p • symSingle p.1.1 p.1.2) = symOfOff22 y := by
+  have h1 : (∑ p : Off22 ι, y p • symSingle p.1.1 p.1.2) =
+      ∑ p : Off22 ι, extendOff22 y p.1 • symSingle p.1.1 p.1.2 :=
+    Finset.sum_congr rfl fun p _ ↦ by simp [extendOff22, p.2]
+  rw [h1, sum_off22_eq (fun p ↦ extendOff22 y p • symSingle p.1 p.2) (by simp [extendOff22])]
+  exact sum_smul_symSingle_eq (extendOff22 y)
+
+private def wccvarSDP [DecidableEq ι] (ε : ℝ)
+    (Ω M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
+    Optimization.SymmSDP (Off22 ι) ((ι ⊕ Unit) ⊕ (ι ⊕ Unit)) where
+  cost := Matrix.fromBlocks (ε⁻¹ • Ω - e22Mat) 0 0 e22Mat
+  constraint p := Matrix.fromBlocks (symSingle p.1.1 p.1.2) 0 0 (-symSingle p.1.1 p.1.2)
+  rhs p := M₀ p.1.1 p.1.2
+
+private lemma wccvarSDP_isSymm [DecidableEq ι] (ε : ℝ)
     {Ω : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ} (hΩ : Ω.IsSymm)
-    (M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) : (wccvarSDP Ω M).IsSymm := by
+    (M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) : (wccvarSDP ε Ω M₀).IsSymm := by
   refine ⟨?_, fun p ↦ ?_⟩
-  · ext (a | a) (b | b) <;> simp [wccvarSDP, hΩ.apply]
-  · ext (a | a) (b | b) <;> simp [wccvarSDP, (isSymm_symSingle p.1 p.2).apply]
+  · ext (a | a) (b | b) <;> simp [wccvarSDP, hΩ.apply, isSymm_e22Mat.apply]
+  · ext (a | a) (b | b) <;> simp [wccvarSDP, (isSymm_symSingle p.1.1 p.1.2).apply]
 
-private lemma wccvarSDP_dualSlack_eq [Fintype ι] [DecidableEq ι]
-    (Ω M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) (y : (ι ⊕ Unit) × (ι ⊕ Unit) → ℝ) :
-    (wccvarSDP Ω M).dualSlack y =
-      Matrix.fromBlocks (Ω - symOfPairs y) 0 0 (symOfPairs y) := by
+private lemma wccvarSDP_dualSlack_eq [Fintype ι] [DecidableEq ι] (ε : ℝ)
+    (Ω M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) (y : Off22 ι → ℝ) :
+    (wccvarSDP ε Ω M₀).dualSlack y =
+      Matrix.fromBlocks (ε⁻¹ • Ω - (e22Mat + symOfOff22 y)) 0 0 (e22Mat + symOfOff22 y) := by
   rw [Optimization.SymmSDP.dualSlack_def]; dsimp only [wccvarSDP]
-  have hsum : (∑ p : (ι ⊕ Unit) × (ι ⊕ Unit),
-      y p • Matrix.fromBlocks (symSingle p.1 p.2) 0 0 (-symSingle p.1 p.2)) =
-      Matrix.fromBlocks (symOfPairs y) 0 0 (-symOfPairs y) := by
-    rw [← sum_smul_symSingle_eq y]; ext (a | a) (b | b) <;> simp [Matrix.sum_apply]
-  rw [hsum]; ext (a | a) (b | b) <;> simp
+  have hsum : (∑ p : Off22 ι,
+      y p • Matrix.fromBlocks (symSingle p.1.1 p.1.2) 0 0 (-symSingle p.1.1 p.1.2)) =
+      Matrix.fromBlocks (symOfOff22 y) 0 0 (-symOfOff22 y) := by
+    rw [← sum_smul_symSingle_off22_eq y]; ext (a | a) (b | b) <;> simp [Matrix.sum_apply]
+  rw [hsum]; ext (a | a) (b | b) <;> simp [sub_sub]
 
-private lemma wccvarSDP_primalFeasible_exists [Fintype ι] [DecidableEq ι]
-    (Ω : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) {M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ}
-    (hM : M.IsSymm) :
-    ∃ X₀, (wccvarSDP Ω M).IsPrimalFeasible X₀ := by
-  let t : ℝ := (∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), |M p.1 p.2|) + 1
+private lemma wccvarSDP_primalFeasible_exists [Fintype ι] [DecidableEq ι] (ε : ℝ)
+    (Ω : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) {M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ}
+    (hM₀ : M₀.IsSymm) :
+    ∃ X₀, (wccvarSDP ε Ω M₀).IsPrimalFeasible X₀ := by
+  let t : ℝ := (∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), |M₀ p.1 p.2|) + 1
   have ht_pos : 0 < t := by
-    have hnn : 0 ≤ ∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), |M p.1 p.2| :=
+    have hnn : 0 ≤ ∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), |M₀ p.1 p.2| :=
       Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
     linarith
   have ht1_pd : (t • (1 : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ)).PosDef :=
     diag_add_diag_posDef t ht_pos
-  have htM_pd : (t • (1 : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) - M).PosDef :=
-    diag_sub_posDef_of_sum_abs_lt hM (by dsimp only [t]; linarith)
-  refine ⟨Matrix.fromBlocks (t • 1) 0 0 (t • 1 - M),
+  have htM_pd : (t • (1 : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) - M₀).PosDef :=
+    diag_sub_posDef_of_sum_abs_lt hM₀ (by dsimp only [t]; linarith)
+  refine ⟨Matrix.fromBlocks (t • 1) 0 0 (t • 1 - M₀),
     (fromBlocks_diag_posDef ht1_pd htM_pd).posSemidef, fun p ↦ ?_⟩
   dsimp only [wccvarSDP]
   rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_neg_left,
     symmTraceInner_symSingle, symmTraceInner_symSingle]
   simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₂]
-  rw [ht1_pd.isHermitian.isSymm.apply p.2 p.1, htM_pd.isHermitian.isSymm.apply p.2 p.1,
-    hM.apply p.2 p.1]
+  rw [ht1_pd.isHermitian.isSymm.apply p.1.2 p.1.1, htM_pd.isHermitian.isSymm.apply p.1.2 p.1.1,
+    hM₀.apply p.1.2 p.1.1]
   simp only [Matrix.sub_apply]; ring
 
 private lemma wccvarSDP_strictlyDualFeasible [Fintype ι] [DecidableEq ι]
+    {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 1)
     {Ω : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ} (hΩ : Ω.PosDef)
-    (M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
-    ∃ y₀ : (ι ⊕ Unit) × (ι ⊕ Unit) → ℝ, (wccvarSDP Ω M).IsStrictlyDualFeasible y₀ := by
-  refine ⟨fun p ↦ (1 / 2 : ℝ) * Ω p.1 p.2, ?_⟩
+    (hΩ22 : Ω (Sum.inr ()) (Sum.inr ()) = 1)
+    (M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
+    ∃ y₀ : Off22 ι → ℝ, (wccvarSDP ε Ω M₀).IsStrictlyDualFeasible y₀ := by
+  refine ⟨fun p ↦ Ω p.1.1 p.1.2, ?_⟩
   rw [Optimization.SymmSDP.isStrictlyDualFeasible_iff, wccvarSDP_dualSlack_eq]
-  have hsym : symOfPairs (fun p : (ι ⊕ Unit) × (ι ⊕ Unit) ↦ (1 / 2 : ℝ) * Ω p.1 p.2) =
-      (1 / 2 : ℝ) • Ω := by
-    ext i j; simp only [symOfPairs, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [hΩ.isHermitian.isSymm.apply j i]; ring
-  rw [hsym, show Ω - (1 / 2 : ℝ) • Ω = (1 / 2 : ℝ) • Ω by module]
-  exact fromBlocks_diag_posDef (hΩ.smul (by norm_num)) (hΩ.smul (by norm_num))
+  have hZ : e22Mat + symOfOff22 (fun p : Off22 ι ↦ Ω p.1.1 p.1.2) = Ω := by
+    ext a b
+    simp only [Matrix.add_apply, e22Mat, Matrix.single_apply, symOfOff22, symOfPairs,
+      Matrix.of_apply, extendOff22]
+    by_cases h : (a, b) = (Sum.inr (), Sum.inr ())
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h; simp [hΩ22]
+    · have h' : (b, a) ≠ (Sum.inr (), Sum.inr ()) := fun hba ↦
+        h (Prod.ext (Prod.mk.inj hba).2 (Prod.mk.inj hba).1)
+      have hne : ¬(Sum.inr () = a ∧ Sum.inr () = b) := fun ⟨ha, hb⟩ ↦
+        h (Prod.ext ha.symm hb.symm)
+      simp only [hne, h, h', ↓reduceIte, ↓reduceDIte, zero_add]
+      rw [hΩ.isHermitian.isSymm.apply b a]; ring
+  rw [hZ, show ε⁻¹ • Ω - Ω = (ε⁻¹ - 1) • Ω by module]
+  have hpos : 0 < ε⁻¹ - 1 := sub_pos.mpr ((one_lt_inv₀ hε₀).mpr hε₁)
+  exact fromBlocks_diag_posDef (hΩ.smul hpos) hΩ
 
 private lemma memLp_id_dirac [Fintype ι] (x : EuclideanSpace ℝ ι) :
     MemLp id 2 (Measure.dirac x) :=
@@ -1004,37 +1059,35 @@ private lemma exists_discrete_augMom_realization [Fintype ι]
         exact (hY.isHermitian.isSymm.apply (Sum.inl j) (Sum.inr ())).symm
       | inr v => simp only [hcard, hY22]
 
-private lemma trace_le_sSup_of_interior_split [Fintype ι]
-    {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} (A : Matrix ι ι ℝ) (θ : ι → ℝ) (ρ β : ℝ)
-    {X₁ X₂ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ}
-    (hX₁ : X₁.PosSemidef) (hX₂ : X₂.PosSemidef) (hsum : X₁ + X₂ = augmentedMomentMatrix μ S)
-    (hα₀ : 0 < X₂ (Sum.inr ()) (Sum.inr ())) (hα₁ : X₂ (Sum.inr ()) (Sum.inr ()) < 1) :
-    (quadLossMatrix A θ ρ β * X₂).trace ≤
-      sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦
-        ∫ x, max (x.ofLp ⬝ᵥ A *ᵥ x.ofLp + 2 * (θ ⬝ᵥ x.ofLp) + ρ - β) 0 ∂P) ''
-        momentAmbiguitySet μ S) := by
+private lemma trace_le_wcCvar_of_dualFeasible [Fintype ι]
+    {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 1)
+    (A : Matrix ι ι ℝ) (θ : ι → ℝ) (ρ : ℝ)
+    {Z : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ}
+    (hZ : Z.PosSemidef) (hSlack : (ε⁻¹ • augmentedMomentMatrix μ S - Z).PosSemidef)
+    (hZ22 : Z (Sum.inr ()) (Sum.inr ()) = 1) :
+    (quadLossMatrix A θ ρ 0 * Z).trace ≤
+      wcCvar (momentAmbiguitySet μ S) ε
+        (fun x ↦ x.ofLp ⬝ᵥ A *ᵥ x.ofLp + 2 * (θ ⬝ᵥ x.ofLp) + ρ) := by
   classical
-  let α : ℝ := X₂ (Sum.inr ()) (Sum.inr ())
-  have h1α_pos : 0 < 1 - α := sub_pos.mpr hα₁
-  let Y₁ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := (1 - α)⁻¹ • X₁
-  let Y₂ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := α⁻¹ • X₂
+  have h1ε_pos : 0 < 1 - ε := sub_pos.mpr hε₁
+  let Ω := augmentedMomentMatrix μ S
+  let X₁ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := ε • (ε⁻¹ • Ω - Z)
+  have hX₁_eq : X₁ = Ω - ε • Z := by
+    dsimp only [X₁]
+    rw [smul_sub, smul_smul, mul_inv_cancel₀ hε₀.ne', one_smul]
+  have hX₁ : X₁.PosSemidef := hSlack.smul hε₀.le
+  let Y₁ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := (1 - ε)⁻¹ • X₁
   have hY₁_22 : Y₁ (Sum.inr ()) (Sum.inr ()) = 1 := by
-    have hΩ22 : (X₁ + X₂) (Sum.inr ()) (Sum.inr ()) = 1 := by
-      rw [hsum]; simp [augmentedMomentMatrix_def]
-    simp only [Matrix.add_apply] at hΩ22
-    simp only [Y₁, Matrix.smul_apply, smul_eq_mul]
-    have hX₁22 : X₁ (Sum.inr ()) (Sum.inr ()) = 1 - α := by dsimp only [α]; linarith
-    rw [hX₁22, inv_mul_cancel₀ h1α_pos.ne']
-  have hY₂_22 : Y₂ (Sum.inr ()) (Sum.inr ()) = 1 := by
-    simp only [Y₂, Matrix.smul_apply, smul_eq_mul]; exact inv_mul_cancel₀ hα₀.ne'
+    simp only [Y₁, hX₁_eq, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul, Ω,
+      augmentedMomentMatrix_def, Matrix.fromBlocks_apply₂₂, Matrix.one_apply_eq, hZ22, mul_one]
+    exact inv_mul_cancel₀ h1ε_pos.ne'
   obtain ⟨Q₁, hprob₁, hmem₁, hmom₁⟩ :=
-    exists_discrete_augMom_realization (hX₁.smul (inv_nonneg.mpr h1α_pos.le)) hY₁_22
-  obtain ⟨Q₂, hprob₂, hmem₂, hmom₂⟩ :=
-    exists_discrete_augMom_realization (hX₂.smul (inv_nonneg.mpr hα₀.le)) hY₂_22
-  let P : Measure (EuclideanSpace ℝ ι) := ENNReal.ofReal (1 - α) • Q₁ + ENNReal.ofReal α • Q₂
+    exists_discrete_augMom_realization (hX₁.smul (inv_nonneg.mpr h1ε_pos.le)) hY₁_22
+  obtain ⟨Q₂, hprob₂, hmem₂, hmom₂⟩ := exists_discrete_augMom_realization hZ hZ22
+  let P : Measure (EuclideanSpace ℝ ι) := ENNReal.ofReal (1 - ε) • Q₁ + ENNReal.ofReal ε • Q₂
   have hP_univ : P Set.univ = 1 := by
     simp only [P, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
-    rw [← ENNReal.ofReal_add h1α_pos.le hα₀.le, sub_add_cancel, ENNReal.ofReal_one]
+    rw [← ENNReal.ofReal_add h1ε_pos.le hε₀.le, sub_add_cancel, ENNReal.ofReal_one]
   have hP_prob : IsProbabilityMeasure P := ⟨hP_univ⟩
   have hP_mem : MemLp id 2 P :=
     (hmem₁.smul_measure ENNReal.ofReal_ne_top).add_measure
@@ -1045,47 +1098,56 @@ private lemma trace_le_sSup_of_interior_split [Fintype ι]
       ((integrable_augBasisProd hmem₁ a b).smul_measure ENNReal.ofReal_ne_top)
       ((integrable_augBasisProd hmem₂ a b).smul_measure ENNReal.ofReal_ne_top),
       integral_smul_measure, integral_smul_measure, hmom₁ a b, hmom₂ a b,
-      ENNReal.toReal_ofReal h1α_pos.le, ENNReal.toReal_ofReal hα₀.le]
+      ENNReal.toReal_ofReal h1ε_pos.le, ENNReal.toReal_ofReal hε₀.le]
     simp only [smul_eq_mul, Matrix.smul_apply]
-    rw [mul_inv_cancel_left₀ h1α_pos.ne', mul_inv_cancel_left₀ hα₀.ne']
-    change (X₁ + X₂) a b = augmentedMomentMatrix μ S a b; rw [hsum]
-  let m₂ : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ Y₂ (Sum.inl i) (Sum.inr ())
-  let S₂ : Matrix ι ι ℝ := Y₂.submatrix Sum.inl Sum.inl -
-    Matrix.vecMulVec (fun i ↦ Y₂ (Sum.inl i) (Sum.inr ())) (fun i ↦ Y₂ (Sum.inl i) (Sum.inr ()))
-  have hY₂_symm : Y₂.IsSymm := (hX₂.smul (inv_nonneg.mpr hα₀.le)).isHermitian.isSymm
-  have haug_Y₂ : augmentedMomentMatrix m₂ S₂ = Y₂ := by
-    ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [augmentedMomentMatrix_def, m₂, S₂, hY₂_22, hY₂_symm.apply]
+    rw [mul_inv_cancel_left₀ h1ε_pos.ne', hX₁_eq]
+    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]; ring
+  let m₂ : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ Z (Sum.inl i) (Sum.inr ())
+  let S₂ : Matrix ι ι ℝ := Z.submatrix Sum.inl Sum.inl -
+    Matrix.vecMulVec (fun i ↦ Z (Sum.inl i) (Sum.inr ())) (fun i ↦ Z (Sum.inl i) (Sum.inr ()))
+  have hZ_symm : Z.IsSymm := hZ.isHermitian.isSymm
+  have haug_Z : augmentedMomentMatrix m₂ S₂ = Z := by
+    ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [augmentedMomentMatrix_def, m₂, S₂, hZ22, hZ_symm.apply]
   have hQ₂_in : Q₂ ∈ momentAmbiguitySet m₂ S₂ :=
-    mem_momentAmbiguitySet_of_augMom hprob₂ hmem₂ fun a b ↦ (hmom₂ a b).trans (by rw [haug_Y₂])
+    mem_momentAmbiguitySet_of_augMom hprob₂ hmem₂ fun a b ↦ (hmom₂ a b).trans (by rw [haug_Z])
   let L : EuclideanSpace ℝ ι → ℝ := fun x ↦ x.ofLp ⬝ᵥ A *ᵥ x.ofLp + 2 * (θ ⬝ᵥ x.ofLp) + ρ
-  have hint_Q₁ := integrable_posPart_sub_const (integrable_quadForm_of_memLp_id hmem₁ A θ ρ) β
-  have hint_Q₂ := integrable_posPart_sub_const (integrable_quadForm_of_memLp_id hmem₂ A θ ρ) β
-  have hQ₂_ge : (quadLossMatrix A θ ρ β * Y₂).trace ≤ ∫ x, max (L x - β) 0 ∂Q₂ := by
-    have htr_Q₂ : ∫ x, (L x - β) ∂Q₂ = (quadLossMatrix A θ ρ β * Y₂).trace := by
-      have hpt : (fun x : EuclideanSpace ℝ ι ↦ L x - β) =
-          fun x ↦ (Sum.elim x.ofLp (fun _ : Unit ↦ (1 : ℝ))) ⬝ᵥ
-            quadLossMatrix A θ ρ β *ᵥ (Sum.elim x.ofLp (fun _ : Unit ↦ (1 : ℝ))) :=
-        funext fun x ↦ (augQuadForm_quadLossMatrix_eq A θ ρ β x).symm
-      rw [hpt, integral_quadForm_eq_trace_augmentedMomentMatrix hQ₂_in, haug_Y₂,
-        Matrix.trace_mul_comm]
-    rw [← htr_Q₂]
-    exact integral_mono ((integrable_quadForm_of_memLp_id hmem₂ A θ ρ).sub (integrable_const β))
-      hint_Q₂ fun x ↦ le_max_left _ _
-  have hP_ge : (quadLossMatrix A θ ρ β * X₂).trace ≤ ∫ x, max (L x - β) 0 ∂P := by
-    rw [integral_add_measure (hint_Q₁.smul_measure ENNReal.ofReal_ne_top)
-      (hint_Q₂.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
-      ENNReal.toReal_ofReal h1α_pos.le, ENNReal.toReal_ofReal hα₀.le]
-    simp only [smul_eq_mul]
-    have h1_nn : 0 ≤ (1 - α) * ∫ x, max (L x - β) 0 ∂Q₁ :=
-      mul_nonneg h1α_pos.le (integral_nonneg fun _ ↦ le_max_right _ _)
-    have h2_ge : (quadLossMatrix A θ ρ β * X₂).trace ≤ α * ∫ x, max (L x - β) 0 ∂Q₂ := by
-      have hX₂_eq : X₂ = α • Y₂ := by
-        dsimp only [Y₂]; rw [smul_smul, mul_inv_cancel₀ hα₀.ne', one_smul]
-      rw [hX₂_eq, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
-      exact mul_le_mul_of_nonneg_left hQ₂_ge hα₀.le
-    linarith
-  exact hP_ge.trans (le_csSup (bddAbove_integral_posPart_quadForm_momentAmbiguitySet μ S A θ ρ β)
-    ⟨P, hP_in, rfl⟩)
+  have htr_Q₂ : ∫ x, L x ∂Q₂ = (quadLossMatrix A θ ρ 0 * Z).trace := by
+    have hpt : L = fun x ↦ (Sum.elim x.ofLp (fun _ : Unit ↦ (1 : ℝ))) ⬝ᵥ
+        quadLossMatrix A θ ρ 0 *ᵥ (Sum.elim x.ofLp (fun _ : Unit ↦ (1 : ℝ))) :=
+      funext fun x ↦ by simpa [L] using (augQuadForm_quadLossMatrix_eq A θ ρ 0 x).symm
+    rw [hpt, integral_quadForm_eq_trace_augmentedMomentMatrix hQ₂_in, haug_Z, Matrix.trace_mul_comm]
+  have hcvar_ge : (quadLossMatrix A θ ρ 0 * Z).trace ≤ cvar P ε L := by
+    rw [cvar_def]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+    have hint_Q₁ := integrable_posPart_sub_const (integrable_quadForm_of_memLp_id hmem₁ A θ ρ) β
+    have hint_Q₂ := integrable_posPart_sub_const (integrable_quadForm_of_memLp_id hmem₂ A θ ρ) β
+    have hQ₂_sub : (∫ x, L x ∂Q₂) - β ≤ ∫ x, max (L x - β) 0 ∂Q₂ := by
+      have hint_sub : ∫ x, (L x - β) ∂Q₂ = (∫ x, L x ∂Q₂) - β := by
+        rw [integral_sub (integrable_quadForm_of_memLp_id hmem₂ A θ ρ) (integrable_const β),
+          integral_const, probReal_univ, one_smul]
+      rw [← hint_sub]
+      exact integral_mono ((integrable_quadForm_of_memLp_id hmem₂ A θ ρ).sub (integrable_const β))
+        hint_Q₂ fun _ ↦ le_max_left _ _
+    have hP_int : ∫ x, max (L x - β) 0 ∂P =
+        (1 - ε) * ∫ x, max (L x - β) 0 ∂Q₁ + ε * ∫ x, max (L x - β) 0 ∂Q₂ := by
+      rw [integral_add_measure (hint_Q₁.smul_measure ENNReal.ofReal_ne_top)
+        (hint_Q₂.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure,
+        integral_smul_measure, ENNReal.toReal_ofReal h1ε_pos.le, ENNReal.toReal_ofReal hε₀.le]
+      simp only [smul_eq_mul, L]
+    have h1_nn : 0 ≤ (1 - ε) * ∫ x, max (L x - β) 0 ∂Q₁ :=
+      mul_nonneg h1ε_pos.le (integral_nonneg fun _ ↦ le_max_right _ _)
+    have hmul_ge : ∫ x, max (L x - β) 0 ∂Q₂ ≤ ε⁻¹ * ∫ x, max (L x - β) 0 ∂P := by
+      rw [hP_int]
+      have hge_term : ε * ∫ x, max (L x - β) 0 ∂Q₂ ≤
+          (1 - ε) * ∫ x, max (L x - β) 0 ∂Q₁ + ε * ∫ x, max (L x - β) 0 ∂Q₂ := by linarith
+      calc ∫ x, max (L x - β) 0 ∂Q₂ = ε⁻¹ * (ε * ∫ x, max (L x - β) 0 ∂Q₂) := by
+            rw [← mul_assoc, inv_mul_cancel₀ hε₀.ne', one_mul]
+        _ ≤ ε⁻¹ * ((1 - ε) * ∫ x, max (L x - β) 0 ∂Q₁ + ε * ∫ x, max (L x - β) 0 ∂Q₂) :=
+            mul_le_mul_of_nonneg_left hge_term (inv_nonneg.mpr hε₀.le)
+    rw [← htr_Q₂]; linarith
+  have hbdd_cvar := bddAbove_cvar_image (ℱ := momentAmbiguitySet μ S) (fun _ hP ↦ hP.1) hε₀ hε₁.le
+    (fun _ hP ↦ integrable_quadForm_of_mem_momentAmbiguitySet hP A θ ρ)
+    (bddAbove_integral_posPart_quadForm_momentAmbiguitySet μ S A θ ρ 0)
+  rw [wcCvar_def]; exact hcvar_ge.trans (le_csSup hbdd_cvar ⟨P, hP_in, rfl⟩)
 
 /-- **Strong duality for quadratic `WC-CVaR`**: when `S ≻ 0`, `ε ∈ (0, 1)`, and `A` is symmetric,
 `WC-CVaR_{𝒫(μ, S), ε}(L)` equals the semidefinite program infimum
@@ -1127,134 +1189,100 @@ theorem wcCvar_quadForm_eq_sdp [Fintype ι]
     rintro v ⟨β, N, hN, hNM, rfl⟩
     exact wcCvar_quadForm_le_sdp hS.posSemidef hε₀ hε₁.le A θ ρ β hN hNM
   have hge : sInf DualSet ≤ wcCvar (momentAmbiguitySet μ S) ε L := by
-    rw [wcCvar_def]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
-    let M := quadLossMatrix A θ ρ β
+    let M₀ := quadLossMatrix A θ ρ 0
     let Ω := augmentedMomentMatrix μ S
     have hΩ_pd : Ω.PosDef := (posDef_augmentedMomentMatrix_iff μ S).mpr hS
-    let P_sdp := wccvarSDP Ω M
-    have hPsymm : P_sdp.IsSymm := wccvarSDP_isSymm hΩ_pd.isHermitian.isSymm M
-    obtain ⟨X₀, hX₀⟩ := wccvarSDP_primalFeasible_exists Ω (isSymm_quadLossMatrix hA θ ρ β)
-    obtain ⟨y₀, hy₀⟩ := wccvarSDP_strictlyDualFeasible hΩ_pd M
+    have hΩ22 : Ω (Sum.inr ()) (Sum.inr ()) = 1 := by simp [Ω, augmentedMomentMatrix_def]
+    let P_sdp := wccvarSDP ε Ω M₀
+    have hPsymm : P_sdp.IsSymm := wccvarSDP_isSymm ε hΩ_pd.isHermitian.isSymm M₀
+    obtain ⟨X₀, hX₀⟩ := wccvarSDP_primalFeasible_exists ε Ω (isSymm_quadLossMatrix hA θ ρ 0)
+    obtain ⟨y₀, hy₀⟩ := wccvarSDP_strictlyDualFeasible hε₀ hε₁ hΩ_pd hΩ22 M₀
     obtain ⟨hd_eq_p, X, hX_feas, hX_opt⟩ :=
       Optimization.SymmSDP.dualValue_eq_primalValue_of_slater hPsymm hX₀ hy₀
     let N : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := X.submatrix Sum.inl Sum.inl
     let S₂ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := X.submatrix Sum.inr Sum.inr
     have hN_psd : N.PosSemidef := hX_feas.1.submatrix Sum.inl
     have hS₂_psd : S₂.PosSemidef := hX_feas.1.submatrix Sum.inr
-    have hN_sub_eq : N - M = S₂ := by
+    let β : ℝ := ρ - (N (Sum.inr ()) (Sum.inr ()) - S₂ (Sum.inr ()) (Sum.inr ()))
+    have hN_sub_eq : N - quadLossMatrix A θ ρ β = S₂ := by
       ext a b
-      have hp := hX_feas.2 (a, b)
-      dsimp only [P_sdp, wccvarSDP] at hp
-      rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_neg_left,
-        symmTraceInner_symSingle, symmTraceInner_symSingle] at hp
-      change (N b a + N a b) / 2 - (S₂ b a + S₂ a b) / 2 = M a b at hp
-      rw [hN_psd.isHermitian.isSymm.apply a b, hS₂_psd.isHermitian.isSymm.apply a b] at hp
-      simp only [Matrix.sub_apply]; linarith
+      by_cases h : (a, b) = (Sum.inr (), Sum.inr ())
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+        simp only [Matrix.sub_apply, quadLossMatrix, Matrix.fromBlocks_apply₂₂,
+          Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, β]
+        ring
+      · have hp := hX_feas.2 ⟨(a, b), h⟩
+        dsimp only [P_sdp, wccvarSDP] at hp
+        rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_neg_left,
+          symmTraceInner_symSingle, symmTraceInner_symSingle] at hp
+        change (N b a + N a b) / 2 - (S₂ b a + S₂ a b) / 2 = M₀ a b at hp
+        rw [hN_psd.isHermitian.isSymm.apply a b, hS₂_psd.isHermitian.isSymm.apply a b] at hp
+        have hM_eq : quadLossMatrix A θ ρ β a b = M₀ a b := by
+          cases a with
+          | inl i => cases b <;> simp [quadLossMatrix, M₀]
+          | inr u => cases b with
+            | inl j => simp [quadLossMatrix, M₀]
+            | inr v => exact False.elim (h rfl)
+        simp only [Matrix.sub_apply, hM_eq]; linarith
     have hN_in : β + ε⁻¹ * (Ω * N).trace ∈ DualSet :=
-      ⟨β, N, hN_psd, by change (N - M).PosSemidef; rw [hN_sub_eq]; exact hS₂_psd, rfl⟩
-    have hprimal_val : P_sdp.primalObjective X = (Ω * N).trace := by
+      ⟨β, N, hN_psd, by rw [hN_sub_eq]; exact hS₂_psd, rfl⟩
+    have hprimal_val : P_sdp.primalObjective X + ρ = β + ε⁻¹ * (Ω * N).trace := by
       simp only [Optimization.SymmSDP.primalObjective_def, P_sdp, wccvarSDP]
-      rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_zero_left, add_zero,
+      rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_sub_left,
+        Matrix.symmTraceInner_smul_left, Matrix.symmTraceInner_def, Matrix.symmTraceInner_def,
         Matrix.symmTraceInner_def]
-    have hSDP_bound : sInf DualSet ≤ β + ε⁻¹ * P_sdp.dualValue := by
-      have heq : (Ω * N).trace = P_sdp.dualValue := by rw [← hprimal_val, hX_opt, ← hd_eq_p]
-      exact (csInf_le hDualBdd hN_in).trans (by rw [heq])
-    have hdual_le_sup : P_sdp.dualValue ≤
-        sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦
-          ∫ x, max (L x - β) 0 ∂P) '' momentAmbiguitySet μ S) := by
+      have he22_N : (e22Mat * N).trace = N (Sum.inr ()) (Sum.inr ()) := by
+        simp [e22Mat, Matrix.trace_single_mul]
+      have he22_S₂ : (e22Mat * S₂).trace = S₂ (Sum.inr ()) (Sum.inr ()) := by
+        simp [e22Mat, Matrix.trace_single_mul]
+      rw [he22_N, he22_S₂]; dsimp only [β]; ring
+    have hSDP_bound : sInf DualSet ≤ P_sdp.dualValue + ρ := by
+      have heq : β + ε⁻¹ * (Ω * N).trace = P_sdp.dualValue + ρ := by
+        rw [← hprimal_val, hX_opt, ← hd_eq_p]
+      exact (csInf_le hDualBdd hN_in).trans (le_of_eq heq)
+    have hdual_le : P_sdp.dualValue ≤ wcCvar (momentAmbiguitySet μ S) ε L - ρ := by
       rw [Optimization.SymmSDP.dualValue_le_iff
         (Optimization.SymmSDP.bddAbove_dualObjectiveSet hX_feas) hy₀.isDualFeasible]
       intro y hy
-      let X₂ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := symOfPairs y
-      let X₁ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := Ω - X₂
-      have hblocks_psd : (Matrix.fromBlocks X₁ 0 0 X₂).PosSemidef := by
-        rw [← wccvarSDP_dualSlack_eq Ω M y]; exact hy
-      have hX₁ : X₁.PosSemidef := hblocks_psd.submatrix Sum.inl
-      have hX₂ : X₂.PosSemidef := hblocks_psd.submatrix Sum.inr
-      have hsum : X₁ + X₂ = Ω := by dsimp only [X₁]; abel
-      have hobj_eq : P_sdp.dualObjective y = (M * X₂).trace := by
-        simp only [Optimization.SymmSDP.dualObjective_def, P_sdp, wccvarSDP,
-          Fintype.sum_prod_type, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, X₂,
-          symOfPairs, Matrix.of_apply]
-        have hswap : (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M a b * y (b, a)) =
-            ∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M a b * y (a, b) := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-          have hMsymm := (isSymm_quadLossMatrix hA θ ρ β).apply b a
-          change M a b = M b a at hMsymm; rw [hMsymm]
-        have hsplit :
-            (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M a b * ((y (b, a) + y (a, b)) / 2)) =
-              (1 / 2 : ℝ) * (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M a b * y (b, a)) +
-                (1 / 2 : ℝ) * (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M a b * y (a, b)) := by
-          simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
-        rw [hsplit, hswap]; ring
-      rw [hobj_eq]
-      let α : ℝ := X₂ (Sum.inr ()) (Sum.inr ())
-      have hα_nn : 0 ≤ α := hX₂.diag_nonneg
-      have hX₁22_nn : 0 ≤ X₁ (Sum.inr ()) (Sum.inr ()) := hX₁.diag_nonneg
-      have hsum22 : X₁ (Sum.inr ()) (Sum.inr ()) + α = 1 := by
-        simpa [α, Ω, augmentedMomentMatrix_def] using
-          congrFun (congrFun hsum (Sum.inr ())) (Sum.inr ())
-      have hα_le : α ≤ 1 := by linarith
-      let SupVal : ℝ :=
-        sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, max (L x - β) 0 ∂P) ''
-          momentAmbiguitySet μ S)
-      by_cases hα₀ : α = 0
-      · refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-        let C : ℝ := |(M * X₁).trace| + 1
-        let s : ℝ := min (1 / 2) (δ / C)
-        have hs_pos : 0 < s := lt_min (by norm_num) (div_pos hδ (by positivity))
-        have hs_lt : s < 1 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
-        have hs_bound : s * |(M * X₁).trace| ≤ δ :=
-          (mul_le_mul (min_le_right _ _) (by dsimp only [C]; linarith)
-            (abs_nonneg _) (div_nonneg hδ.le (by positivity))).trans_eq
-            (div_mul_cancel₀ δ (by positivity))
-        have hsum_s : (1 - s) • X₁ + (s • X₁ + X₂) = Ω := by
-          calc (1 - s) • X₁ + (s • X₁ + X₂) = ((1 - s) + s) • X₁ + X₂ := by module
-            _ = Ω := by simp [hsum]
-        have h22_s : (s • X₁ + X₂) (Sum.inr ()) (Sum.inr ()) = s := by
-          have h1 : X₁ (Sum.inr ()) (Sum.inr ()) = 1 := by linarith
-          have h2 : X₂ (Sum.inr ()) (Sum.inr ()) = 0 := hα₀
-          simp [h1, h2]
-        have hint := trace_le_sSup_of_interior_split A θ ρ β
-          (hX₁.smul (sub_nonneg.mpr hs_lt.le)) ((hX₁.smul hs_pos.le).add hX₂) hsum_s
-          (by rw [h22_s]; exact hs_pos) (by rw [h22_s]; exact hs_lt)
-        change (M * (s • X₁ + X₂)).trace ≤ SupVal at hint
-        rw [Matrix.mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul,
-          smul_eq_mul] at hint
-        have hneg_le : -(s * (M * X₁).trace) ≤ δ :=
-          (by ring : -(s * (M * X₁).trace) = s * -(M * X₁).trace) ▸
-            (mul_le_mul_of_nonneg_left (neg_le_abs _) hs_pos.le).trans hs_bound
-        linarith
-      · by_cases hα₁ : α = 1
-        · refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-          let C : ℝ := |(M * X₂).trace| + 1
-          let s : ℝ := min (1 / 2) (δ / C)
-          have hs_pos : 0 < s := lt_min (by norm_num) (div_pos hδ (by positivity))
-          have hs_lt : s < 1 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
-          have hs_bound : s * |(M * X₂).trace| ≤ δ :=
-            (mul_le_mul (min_le_right _ _) (by dsimp only [C]; linarith)
-              (abs_nonneg _) (div_nonneg hδ.le (by positivity))).trans_eq
-              (div_mul_cancel₀ δ (by positivity))
-          have hsum_s : (X₁ + s • X₂) + (1 - s) • X₂ = Ω := by
-            calc (X₁ + s • X₂) + (1 - s) • X₂ = X₁ + (s + (1 - s)) • X₂ := by module
-              _ = Ω := by simp [hsum]
-          have h22_s : ((1 - s) • X₂) (Sum.inr ()) (Sum.inr ()) = 1 - s := by
-            have h2 : X₂ (Sum.inr ()) (Sum.inr ()) = 1 := hα₁
-            simp [h2]
-          have hint := trace_le_sSup_of_interior_split A θ ρ β
-            (hX₁.add (hX₂.smul hs_pos.le)) (hX₂.smul (sub_nonneg.mpr hs_lt.le)) hsum_s
-            (by rw [h22_s]; exact sub_pos.mpr hs_lt) (by rw [h22_s]; linarith)
-          change (M * ((1 - s) • X₂)).trace ≤ SupVal at hint
-          rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul] at hint
-          have hpos_le : s * (M * X₂).trace ≤ δ :=
-            (mul_le_mul_of_nonneg_left (le_abs_self _) hs_pos.le).trans hs_bound
-          linarith
-        · exact trace_le_sSup_of_interior_split A θ ρ β hX₁ hX₂ hsum
-            (lt_of_le_of_ne hα_nn (Ne.symm hα₀)) (lt_of_le_of_ne hα_le hα₁)
-    refine hSDP_bound.trans ?_; dsimp only
-    exact add_le_add_right (mul_le_mul_of_nonneg_left hdual_le_sup (inv_nonneg.mpr hε₀.le)) β
+      let Z : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := e22Mat + symOfOff22 y
+      have hblocks_psd : (Matrix.fromBlocks (ε⁻¹ • Ω - Z) 0 0 Z).PosSemidef := by
+        rw [← wccvarSDP_dualSlack_eq ε Ω M₀ y]; exact hy
+      have hSlack : (ε⁻¹ • Ω - Z).PosSemidef := hblocks_psd.submatrix Sum.inl
+      have hZ_psd : Z.PosSemidef := hblocks_psd.submatrix Sum.inr
+      have hZ22 : Z (Sum.inr ()) (Sum.inr ()) = 1 := by
+        simp [Z, e22Mat, symOfOff22, symOfPairs, extendOff22]
+      have hobj_eq : P_sdp.dualObjective y + ρ = (M₀ * Z).trace := by
+        have htr_e22 : (M₀ * e22Mat).trace = ρ := by
+          rw [Matrix.trace_mul_comm]; simp [e22Mat, Matrix.trace_single_mul, M₀, quadLossMatrix]
+        have htr_off : (M₀ * symOfOff22 y).trace = P_sdp.dualObjective y := by
+          simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, symOfOff22, symOfPairs,
+            Matrix.of_apply]
+          have hswap : (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M₀ a b * extendOff22 y (b, a)) =
+              ∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M₀ a b * extendOff22 y (a, b) := by
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+            have hMsymm := (isSymm_quadLossMatrix hA θ ρ 0).apply b a
+            change M₀ a b = M₀ b a at hMsymm; rw [hMsymm]
+          have hsplit :
+              (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit,
+                M₀ a b * ((extendOff22 y (b, a) + extendOff22 y (a, b)) / 2)) =
+                (1 / 2 : ℝ) * (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M₀ a b * extendOff22 y (b, a)) +
+                  (1 / 2 : ℝ) *
+                    (∑ a : ι ⊕ Unit, ∑ b : ι ⊕ Unit, M₀ a b * extendOff22 y (a, b)) := by
+            simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+            refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+          rw [hsplit, hswap, show ∀ r : ℝ, (1 / 2 : ℝ) * r + (1 / 2 : ℝ) * r = r from fun _ ↦ by
+            ring, ← Fintype.sum_prod_type']
+          rw [← sum_off22_eq (fun p : (ι ⊕ Unit) × (ι ⊕ Unit) ↦ M₀ p.1 p.2 * extendOff22 y p)
+            (by simp [extendOff22])]
+          simp only [Optimization.SymmSDP.dualObjective_def, P_sdp, wccvarSDP]
+          refine Finset.sum_congr rfl fun p _ ↦ ?_
+          simp [extendOff22, p.2]
+        rw [show M₀ * Z = M₀ * e22Mat + M₀ * symOfOff22 y by simp [Z, Matrix.mul_add],
+          Matrix.trace_add, htr_e22, htr_off]; ring
+      have htr_le := trace_le_wcCvar_of_dualFeasible hε₀ hε₁ A θ ρ hZ_psd hSlack hZ22
+      linarith
+    linarith
   exact le_antisymm hle hge
 
 end QuadraticSDP
@@ -1425,43 +1453,41 @@ theorem wcCvar_inv_cov_quadForm_eq {ι : Type*} [Fintype ι] [Nonempty ι] [Deci
       (fun x ↦ x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp) := by
     obtain ⟨P_star, hP_in, hP_hi, _⟩ := exists_twoRadius_extremal_measure hS hε₀ hε₁
     have := hP_in.1
-    rw [wcCvar_def]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
-    let Ehi : Set (EuclideanSpace ℝ ι) :=
-      {x : EuclideanSpace ℝ ι | x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp = d / ε}
-    let f : EuclideanSpace ℝ ι → ℝ := fun x ↦ max (x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp - β) 0
-    have hint_f : Integrable f P_star := integrable_posPart_sub_const
-      (by simpa using integrable_quadForm_of_mem_momentAmbiguitySet hP_in S⁻¹ 0 0) β
-    have hEhi_meas : MeasurableSet Ehi := by
-      have hcont : Continuous fun x : EuclideanSpace ℝ ι ↦ x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp := by
-        simp only [dotProduct, mulVec]; fun_prop
-      exact (isClosed_singleton.preimage hcont).measurableSet
-    have hset_int : ∫ x in Ehi, f x ∂P_star = ε * max (d / ε - β) 0 := by
-      have hcongr : ∫ x in Ehi, f x ∂P_star = ∫ _ in Ehi, max (d / ε - β) 0 ∂P_star :=
-        setIntegral_congr_fun hEhi_meas fun x hx ↦ by
-          simp only [Ehi, Set.mem_ofPred_eq] at hx; simp [f, hx]
-      rw [hcongr, setIntegral_const, Measure.real_def, hP_hi, ENNReal.toReal_ofReal hε₀.le,
-        smul_eq_mul]
-    have hbdd : BddAbove ((fun P : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, f x ∂P) ''
+    have hcvar_ge : d / ε ≤ cvar P_star ε (fun x ↦ x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp) := by
+      rw [cvar_def]; refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨β, rfl⟩
+      let Ehi : Set (EuclideanSpace ℝ ι) :=
+        {x : EuclideanSpace ℝ ι | x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp = d / ε}
+      let f : EuclideanSpace ℝ ι → ℝ := fun x ↦ max (x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp - β) 0
+      have hint_f : Integrable f P_star := integrable_posPart_sub_const
+        (by simpa using integrable_quadForm_of_mem_momentAmbiguitySet hP_in S⁻¹ 0 0) β
+      have hEhi_meas : MeasurableSet Ehi := by
+        have hcont : Continuous fun x : EuclideanSpace ℝ ι ↦ x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp := by
+          simp only [dotProduct, mulVec]; fun_prop
+        exact (isClosed_singleton.preimage hcont).measurableSet
+      have hset_int : ∫ x in Ehi, f x ∂P_star = ε * max (d / ε - β) 0 := by
+        have hcongr : ∫ x in Ehi, f x ∂P_star = ∫ _ in Ehi, max (d / ε - β) 0 ∂P_star :=
+          setIntegral_congr_fun hEhi_meas fun x hx ↦ by
+            simp only [Ehi, Set.mem_ofPred_eq] at hx; simp [f, hx]
+        rw [hcongr, setIntegral_const, Measure.real_def, hP_hi, ENNReal.toReal_ofReal hε₀.le,
+          smul_eq_mul]
+      have hint_ge : ε * max (d / ε - β) 0 ≤ ∫ x, f x ∂P_star :=
+        hset_int.symm.trans_le (setIntegral_le_integral hint_f
+          (Filter.Eventually.of_forall fun _ ↦ le_max_right _ _))
+      have hmul_ge : max (d / ε - β) 0 ≤ ε⁻¹ * ∫ x, f x ∂P_star := by
+        calc max (d / ε - β) 0 = ε⁻¹ * (ε * max (d / ε - β) 0) := by
+              rw [← mul_assoc, inv_mul_cancel₀ hε₀.ne', one_mul]
+          _ ≤ ε⁻¹ * ∫ x, f x ∂P_star := mul_le_mul_of_nonneg_left hint_ge (inv_nonneg.mpr hε₀.le)
+      have hmax_ge : d / ε - β ≤ max (d / ε - β) 0 := le_max_left _ _
+      dsimp only [f] at hmul_ge; linarith
+    have hbdd_pos : BddAbove ((fun P : Measure (EuclideanSpace ℝ ι) ↦
+        ∫ x, max (x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp - 0) 0 ∂P) ''
         momentAmbiguitySet (0 : EuclideanSpace ℝ ι) S) := by
-      simpa [f] using bddAbove_integral_posPart_quadForm_momentAmbiguitySet
-        (0 : EuclideanSpace ℝ ι) S S⁻¹ 0 0 β
-    have hsup_ge : ε * max (d / ε - β) 0 ≤
-        sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, f x ∂P) ''
-          momentAmbiguitySet (0 : EuclideanSpace ℝ ι) S) :=
-      hset_int.symm.trans_le ((setIntegral_le_integral hint_f
-        (Filter.Eventually.of_forall fun _ ↦ le_max_right _ _)).trans
-        (le_csSup hbdd ⟨P_star, hP_in, rfl⟩))
-    have hmul_ge : max (d / ε - β) 0 ≤
-        ε⁻¹ * sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, f x ∂P) ''
-          momentAmbiguitySet (0 : EuclideanSpace ℝ ι) S) := by
-      calc max (d / ε - β) 0
-          = ε⁻¹ * (ε * max (d / ε - β) 0) := by
-            rw [← mul_assoc, inv_mul_cancel₀ hε₀.ne', one_mul]
-        _ ≤ ε⁻¹ * sSup ((fun P : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, f x ∂P) ''
-              momentAmbiguitySet (0 : EuclideanSpace ℝ ι) S) :=
-            mul_le_mul_of_nonneg_left hsup_ge (inv_nonneg.mpr hε₀.le)
-    have hmax_ge : d / ε - β ≤ max (d / ε - β) 0 := le_max_left _ _
-    dsimp only [f] at hmul_ge; linarith
+      simpa using bddAbove_integral_posPart_quadForm_momentAmbiguitySet
+        (0 : EuclideanSpace ℝ ι) S S⁻¹ 0 0 0
+    have hbdd_cvar := bddAbove_cvar_image (ℱ := momentAmbiguitySet (0 : EuclideanSpace ℝ ι) S)
+      (fun _ hP ↦ hP.1) hε₀ hε₁.le
+      (fun _ hP ↦ by simpa using integrable_quadForm_of_mem_momentAmbiguitySet hP S⁻¹ 0 0) hbdd_pos
+    rw [wcCvar_def]; exact hcvar_ge.trans (le_csSup hbdd_cvar ⟨P_star, hP_in, rfl⟩)
   exact le_antisymm hle hge
 
 end InverseCovariance

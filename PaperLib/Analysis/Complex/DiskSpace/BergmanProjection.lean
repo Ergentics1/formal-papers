@@ -20,7 +20,7 @@ structure (`InnerProductSpace ℂ (DiskBergmanSpace 2)`) induced by the canonica
 `Complex.DiskBergmanSpace.toLpTwo : DiskBergmanSpace 2 →ₗᵢ[ℂ] Lp ℂ 2 diskAreaMeasure`,
 constructs the explicit monomial orthonormal Hilbert basis
 `Complex.DiskBergmanSpace.orthonormalBasis` and Parseval identity, develops the Bergman
-reproducing kernel `Complex.bergmanKernel` / `Complex.DiskBergmanSpace.reproducingKernel`,
+reproducing kernel `Complex.diskBergmanKernel` / `Complex.DiskBergmanSpace.reproducingKernel`,
 defines the closed $L^2$ Bergman subspace `Complex.bergmanSubmodule` and orthogonal Bergman
 projections `Complex.bergmanProj` and `Complex.bergmanProjSpace`, and establishes the
 $L^1(\mathbb{D}, \mathrm{d}A)$ integral Bergman projection `Complex.bergmanProjL1Fun` /
@@ -45,7 +45,8 @@ expansion, monomial action $P(z^p \bar{z}^q)$, and agreement with the $L^2$ orth
   `Complex.DiskBergmanSpace.summable_norm_sq_taylorCoeffCLM`,
   `Complex.DiskBergmanSpace.tsum_norm_sq_taylorCoeffCLM`:
   Hilbert basis $\{ \sqrt{n + 1}\, z^n \}_{n \ge 0}$ and Parseval identity.
-* `Complex.bergmanKernel`, `Complex.bergmanKernel_def`, `Complex.bergmanKernel_conj_symm`,
+* `Complex.diskBergmanKernel`, `Complex.diskBergmanKernel_def`,
+  `Complex.diskBergmanKernel_conj_symm`,
   `Complex.norm_one_sub_mul_star_ge`, `Complex.norm_one_sub_star_mul_ge`,
   `Complex.differentiableOn_bergmanKernel`, `Complex.memLp_bergmanKernel`,
   `Complex.DiskBergmanSpace.reproducingKernel`,
@@ -373,17 +374,17 @@ section BergmanKernel
 
 /-- The Bergman kernel function $K(z, w) = (1 - \bar{z} w)^{-2}$ on
 $\mathbb{C} \times \mathbb{C}$. -/
-def bergmanKernel (z w : ℂ) : ℂ := (1 - star z * w)⁻¹ ^ 2
+def diskBergmanKernel (z w : ℂ) : ℂ := (1 - star z * w)⁻¹ ^ 2
 
-/-- Definitional expansion of `Complex.bergmanKernel`. -/
-theorem bergmanKernel_def (z w : ℂ) : bergmanKernel z w = (1 - star z * w)⁻¹ ^ 2 :=
+/-- Definitional expansion of `Complex.diskBergmanKernel`. -/
+theorem diskBergmanKernel_def (z w : ℂ) : diskBergmanKernel z w = (1 - star z * w)⁻¹ ^ 2 :=
   rfl
 
-/-- Conjugate symmetry of `Complex.bergmanKernel`:
-`star (bergmanKernel z w) = bergmanKernel w z`. -/
-theorem bergmanKernel_conj_symm (z w : ℂ) :
-    star (bergmanKernel z w) = bergmanKernel w z := by
-  simp only [bergmanKernel_def, star_pow, star_inv₀, star_sub, star_one, star_mul', star_star]
+/-- Conjugate symmetry of `Complex.diskBergmanKernel`:
+`star (diskBergmanKernel z w) = diskBergmanKernel w z`. -/
+theorem diskBergmanKernel_conj_symm (z w : ℂ) :
+    star (diskBergmanKernel z w) = diskBergmanKernel w z := by
+  simp only [diskBergmanKernel_def, star_pow, star_inv₀, star_sub, star_one, star_mul', star_star]
   ring
 
 /-- Lower bound `1 - ρ ≤ ‖1 - z * star w‖` whenever `‖z‖ ≤ ρ` and `‖w‖ < 1`. -/
@@ -406,20 +407,20 @@ theorem norm_one_sub_star_mul_ge {z w : ℂ} {ρ : ℝ} (hz : ‖z‖ ≤ ρ) (h
   rw [norm_one] at h
   linarith
 
-/-- For fixed `z ∈ Metric.ball (0 : ℂ) 1`, `w ↦ bergmanKernel z w` is holomorphic on
+/-- For fixed `z ∈ Metric.ball (0 : ℂ) 1`, `w ↦ diskBergmanKernel z w` is holomorphic on
 `Metric.ball (0 : ℂ) 1`. -/
 theorem differentiableOn_bergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    DifferentiableOn ℂ (bergmanKernel z) (ball (0 : ℂ) 1) := by
+    DifferentiableOn ℂ (diskBergmanKernel z) (ball (0 : ℂ) 1) := by
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   refine (((differentiableOn_const (1 : ℂ)).sub
     ((differentiableOn_const (star z)).mul differentiableOn_id)).inv fun w hw ↦ ?_).pow 2
   exact norm_pos_iff.mp (lt_of_lt_of_le (sub_pos.mpr hz1)
     (norm_one_sub_star_mul_ge (z := z) le_rfl (mem_ball_zero_iff.mp hw)))
 
-/-- For fixed `z ∈ Metric.ball (0 : ℂ) 1`, `w ↦ bergmanKernel z w` lies in
+/-- For fixed `z ∈ Metric.ball (0 : ℂ) 1`, `w ↦ diskBergmanKernel z w` lies in
 `MemLp _ (ENNReal.ofReal 2) diskAreaMeasure`. -/
 theorem memLp_bergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    MemLp (bergmanKernel z) (ENNReal.ofReal 2) diskAreaMeasure := by
+    MemLp (diskBergmanKernel z) (ENNReal.ofReal 2) diskAreaMeasure := by
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hpos : 0 < 1 - ‖z‖ := sub_pos.mpr hz1
   refine MemLp.of_bound
@@ -428,7 +429,7 @@ theorem memLp_bergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     ((1 - ‖z‖)⁻¹ ^ 2) ?_
   filter_upwards [ae_norm_lt_one_diskAreaMeasure] with w hw
   have hge := norm_one_sub_star_mul_ge (z := z) le_rfl hw
-  rw [bergmanKernel_def, norm_pow, norm_inv]
+  rw [diskBergmanKernel_def, norm_pow, norm_inv]
   exact pow_le_pow_left₀ (inv_nonneg.mpr (hpos.le.trans hge)) (inv_anti₀ hpos hge) 2
 
 end BergmanKernel
@@ -516,26 +517,26 @@ private lemma hasSum_succ_mul_pow {u : ℂ} (hu : ‖u‖ < 1) :
 /-- Reproducing kernel element $K_z(w) = (1 - \bar{z} w)^{-2}$ in `DiskBergmanSpace 2`
 for `z ∈ Metric.ball (0 : ℂ) 1`. -/
 def reproducingKernel (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : DiskBergmanSpace 2 :=
-  mkOfDifferentiableOn 2 (bergmanKernel z) (differentiableOn_bergmanKernel hz)
+  mkOfDifferentiableOn 2 (diskBergmanKernel z) (differentiableOn_bergmanKernel hz)
     (memLp_bergmanKernel hz)
 
 /-- Definitional expansion of `DiskBergmanSpace.reproducingKernel`. -/
 theorem reproducingKernel_def (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) (w : ℂ) :
-    reproducingKernel z hz w = (ball (0 : ℂ) 1).indicator (bergmanKernel z) w :=
+    reproducingKernel z hz w = (ball (0 : ℂ) 1).indicator (diskBergmanKernel z) w :=
   rfl
 
 @[simp, grind =]
 theorem reproducingKernel_apply_of_mem (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) {w : ℂ}
     (hw : w ∈ ball (0 : ℂ) 1) :
-    reproducingKernel z hz w = bergmanKernel z w :=
-  mkOfDifferentiableOn_apply_of_mem 2 (bergmanKernel z) _ _ hw
+    reproducingKernel z hz w = diskBergmanKernel z w :=
+  mkOfDifferentiableOn_apply_of_mem 2 (diskBergmanKernel z) _ _ hw
 
 /-- Outside `Metric.ball (0 : ℂ) 1`, `reproducingKernel z hz` vanishes. -/
 @[grind =]
 theorem reproducingKernel_apply_of_notMem (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) {w : ℂ}
     (hw : w ∉ ball (0 : ℂ) 1) :
     reproducingKernel z hz w = 0 :=
-  mkOfDifferentiableOn_apply_of_notMem 2 (bergmanKernel z) _ _ hw
+  mkOfDifferentiableOn_apply_of_notMem 2 (diskBergmanKernel z) _ _ hw
 
 private lemma sum_smul_monomial_two_apply (s : Finset ℕ) (c : ℕ → ℂ) {w : ℂ}
     (hw : w ∈ ball (0 : ℂ) 1) :
@@ -576,7 +577,7 @@ theorem hasSum_reproducingKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
       rw [norm_mul, norm_star]
       exact (mul_le_mul_of_nonneg_left hw1.le (norm_nonneg z)).trans_eq (mul_one _)
     rw [sub_apply, sum_smul_monomial_two_apply _ _ hw, reproducingKernel_apply_of_mem z hz hw,
-      bergmanKernel_def]
+      diskBergmanKernel_def]
     have hsum_eq : ∑ n ∈ Finset.range N, ((n + 1 : ℕ) : ℂ) * star z ^ n * w ^ n =
         ∑ n ∈ Finset.range N, (n + 1 : ℂ) * (star z * w) ^ n := by
       refine Finset.sum_congr rfl fun n _ ↦ ?_
@@ -641,7 +642,7 @@ theorem reproducingKernel_eq_toDual_symm {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
 theorem norm_reproducingKernel_sq {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     ‖reproducingKernel z hz‖ ^ 2 = (1 - ‖z‖ ^ 2)⁻¹ ^ 2 := by
   rw [norm_sq_eq_re_inner (𝕜 := ℂ), inner_reproducingKernel,
-    reproducingKernel_apply_of_mem z hz hz, bergmanKernel_def]
+    reproducingKernel_apply_of_mem z hz hz, diskBergmanKernel_def]
   have hmul : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
   rw [hmul, show (1 : ℂ) - ((‖z‖ ^ 2 : ℝ) : ℂ) = ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) by push_cast; ring,
@@ -785,7 +786,7 @@ theorem bergmanProjSpace_apply_of_mem (f : Lp ℂ 2 diskAreaMeasure) {z : ℂ}
   filter_upwards [DiskBergmanSpace.toLpTwo_coeFn_ae (DiskBergmanSpace.reproducingKernel z hz),
     ae_mem_ball_diskAreaMeasure] with w hkw hw
   rw [hkw, RCLike.inner_apply, mul_comm, Complex.star_def,
-    DiskBergmanSpace.reproducingKernel_apply_of_mem z hz hw, bergmanKernel_def]
+    DiskBergmanSpace.reproducingKernel_apply_of_mem z hz hw, diskBergmanKernel_def]
   simp [div_eq_mul_inv, inv_pow, mul_comm]
 
 end BergmanProjectionL2

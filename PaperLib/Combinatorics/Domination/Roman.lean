@@ -292,7 +292,7 @@ theorem isKRomanDomFn_one_iff [Fintype V] {G : SimpleGraph V} {f : V → ℕ} :
 theorem IsKRomanDomFn.isDominatingSet_activeSet [Fintype V] {G : SimpleGraph V} {k : ℕ}
     {f : V → ℕ} (hk : 1 ≤ k) (hf : G.IsKRomanDomFn k f) :
     G.IsDominatingSet (activeSet f) := by
-  intro u hu
+  refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
   have hu0 : f u = 0 := notMem_activeSet.mp hu
   have hne : (G.activeNeighborFinset f u).Nonempty := by
     by_contra hemp

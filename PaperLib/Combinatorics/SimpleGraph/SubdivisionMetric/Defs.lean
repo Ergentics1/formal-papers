@@ -726,13 +726,13 @@ section CompleteBipartiteMetric
 /-- Distinct left vertices of `completeBipartiteGraph α β` are false twins (hence twins). -/
 theorem isTwin_completeBipartiteGraph_inl_inl {α β : Type*} {a₁ a₂ : α} (h : a₁ ≠ a₂) :
     (completeBipartiteGraph α β).IsTwin (.inl a₁) (.inl a₂) := by
-  refine Or.inl ⟨Sum.inl_injective.ne h, Set.ext fun w ↦ ?_⟩
+  refine Or.inl (isFalseTwin_iff_neighborSet_eq.mpr ⟨Sum.inl_injective.ne h, Set.ext fun w ↦ ?_⟩)
   cases w <;> simp
 
 /-- Distinct right vertices of `completeBipartiteGraph α β` are false twins (hence twins). -/
 theorem isTwin_completeBipartiteGraph_inr_inr {α β : Type*} {b₁ b₂ : β} (h : b₁ ≠ b₂) :
     (completeBipartiteGraph α β).IsTwin (.inr b₁) (.inr b₂) := by
-  refine Or.inl ⟨Sum.inr_injective.ne h, Set.ext fun w ↦ ?_⟩
+  refine Or.inl (isFalseTwin_iff_neighborSet_eq.mpr ⟨Sum.inr_injective.ne h, Set.ext fun w ↦ ?_⟩)
   cases w <;> simp
 
 /-- Removing one vertex from each part of `completeBipartiteGraph α β` leaves a metric generator

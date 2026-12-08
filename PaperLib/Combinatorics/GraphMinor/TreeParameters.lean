@@ -379,7 +379,7 @@ theorem two_le_treeChromaticNum_of_adj [Finite V] {G : SimpleGraph V} {u v : V}
 `treeChromaticNum = 1`. -/
 theorem treeChromaticNum_bot [Finite V] [Nonempty V] : (⊥ : SimpleGraph V).treeChromaticNum = 1 :=
   le_antisymm
-    ((⊥ : SimpleGraph V).treeChromaticNum_le_treewidth_add_one.trans_eq (by simp))
+    ((⊥ : SimpleGraph V).treeChromaticNum_le_treewidth_add_one.trans_eq (by simp [treewidth_bot]))
     (⊥ : SimpleGraph V).one_le_treeChromaticNum
 
 /-- The complete graph `(⊤ : SimpleGraph V)` on a finite vertex type has
@@ -547,7 +547,7 @@ theorem treeTreewidth_bot [Finite V] : (⊥ : SimpleGraph V).treeTreewidth = 0 :
 `treeTreewidth = Nat.card V - 1`. -/
 theorem treeTreewidth_top [Finite V] : (⊤ : SimpleGraph V).treeTreewidth = Nat.card V - 1 := by
   refine le_antisymm
-    ((⊤ : SimpleGraph V).treeTreewidth_le_treewidth.trans_eq treewidth_top) ?_
+    ((⊤ : SimpleGraph V).treeTreewidth_le_treewidth.trans_eq treewidth_top_eq_natCard_sub_one) ?_
   have hcl := (⊤ : SimpleGraph V).cliqueNum_sub_one_le_treeTreewidth
   rwa [cliqueNum_top] at hcl
 

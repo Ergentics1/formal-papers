@@ -1199,12 +1199,16 @@ theorem AnisoOrliczSpace.integrableOn_of_measure_ne_top (u : AnisoOrliczSpace E 
     _ < ⊤ :=
         ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.add_lt_top.2 ⟨by norm_num, hμs.lt_top⟩)
 
-/-- Quantitative `L¹(s)` norm bound for `u : AnisoOrliczSpace E φ μ` on a finite-measure set `s`. -/
-theorem AnisoOrliczSpace.setIntegral_norm_le (u : AnisoOrliczSpace E φ μ)
-    {s : Set α} (hμs : μ s ≠ (∞ : ℝ≥0∞)) :
-    ∃ K > (0 : ℝ), ∫ x in s, ‖u x‖ ∂μ ≤ K * (1 + μ.real s) * ‖u‖ := by
+/-- Quantitative `L¹(s)` norm bound for `AnisoOrliczSpace E φ μ` on finite-measure sets:
+there exists a constant `K > 0` depending only on `φ` such that for every measure space `(α, μ)`,
+every `u : AnisoOrliczSpace E φ μ`, and every finite-measure set `s : Set α`,
+`∫ x in s, ‖u x‖ ∂μ ≤ K * (1 + μ.real s) * ‖u‖`. -/
+theorem AnisoOrliczSpace.setIntegral_norm_le :
+    ∃ K > (0 : ℝ), ∀ {α : Type*} [MeasurableSpace α] {μ : Measure α}
+      (u : AnisoOrliczSpace E φ μ) {s : Set α}, μ s ≠ (∞ : ℝ≥0∞) →
+      ∫ x in s, ‖u x‖ ∂μ ≤ K * (1 + μ.real s) * ‖u‖ := by
   obtain ⟨C, hC_pos, hP5⟩ := hφ.out.exists_pos_mul_norm_le_add_one
-  refine ⟨C⁻¹, inv_pos.2 hC_pos, ?_⟩
+  refine ⟨C⁻¹, inv_pos.2 hC_pos, fun {α} _ {μ} u {s} hμs ↦ ?_⟩
   rcases eq_or_ne ‖u‖ 0 with hu0 | hu_ne
   · have hu_eq : u = 0 := norm_eq_zero.1 hu0
     subst hu_eq

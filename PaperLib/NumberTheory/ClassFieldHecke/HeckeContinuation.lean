@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.VonMangoldt
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.Hecke.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.FiniteOrder
+public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 
 import PaperLib.NumberTheory.ClassFieldHecke.RayClassDensity
 import PaperLib.NumberTheory.NumberField.RootDiscriminant
@@ -16,8 +17,6 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.IdealZetaSum
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Quadratic
-import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
-import TauCeti.NumberTheory.LSeries.MellinGrowth
 
 /-!
 # Foundations for Global Hecke–Tate Continuation and Größencharacter Prime Sums
@@ -45,7 +44,7 @@ corollaries are exported by `PaperLib.NumberTheory.ClassFieldHecke.HeckeZeroExpl
   `TauCeti.GlobalNumberFields.primeIdealHeckeSum`,
   `TauCeti.GlobalNumberFields.not_eq_normPow_of_trivial_on_ideleNormSection`,
   `TauCeti.GlobalNumberFields.isLittleO_primeIdealHeckeSum_ofRayClassCharacter`.
-- `TauCeti.LFunctions.riemannZetaData_isFiniteOrder`, `TauCeti.LFunctions.heckeTate_witness_rat`,
+- `TauCeti.LFunctions.heckeTate_witness_rat`,
   `TauCeti.LFunctions.analyticOnNhd_dedekindZetaC_compl_one_of_finrank_eq_two`,
   `TauCeti.LFunctions.not_analyticAt_dedekindZetaC_rat_one`.
 -/
@@ -445,57 +444,6 @@ end TauCeti.GlobalNumberFields
 namespace TauCeti.LFunctions
 
 open PaperLib.LSeries
-
-private theorem norm_cosKernel_zero_sub_one_le {u : ℝ} (hu : 1 < u) :
-    ‖(HurwitzZeta.cosKernel 0 u : ℂ) - 1‖ ≤
-      (2 / (1 - Real.exp (-Real.pi))) * Real.exp (-Real.pi * u) := by
-  have hgeom := (hasSum_geometric_of_lt_one (Real.exp_pos (-Real.pi * u)).le
-    (Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos]))).mul_left (2 * Real.exp (-Real.pi * u))
-  have hsum : HasSum (fun n : ℕ ↦ 2 * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * u))
-      (HurwitzZeta.cosKernel 0 u - 1) := by
-    simpa only [mul_zero, zero_mul, Real.cos_zero, mul_one, QuotientAddGroup.mk_zero] using
-      HurwitzZeta.hasSum_nat_cosKernel₀ 0 (zero_lt_one.trans hu)
-  rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
-    ← hsum.tsum_eq, abs_of_nonneg (tsum_nonneg fun _ ↦ by positivity)]
-  have hle : ∑' n : ℕ, 2 * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * u) ≤
-      2 * Real.exp (-Real.pi * u) * (1 - Real.exp (-Real.pi * u))⁻¹ := by
-    rw [← hgeom.tsum_eq]
-    refine hsum.summable.tsum_le_tsum (fun n ↦ ?_) hgeom.summable
-    have hpu : 0 < Real.pi * u := mul_pos Real.pi_pos (zero_lt_one.trans hu)
-    have hsq : ((n : ℝ) + 1) ≤ ((n : ℝ) + 1) ^ 2 := by nlinarith
-    rw [mul_assoc (2 : ℝ), ← pow_succ', ← Real.exp_nat_mul]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by
-      rw [show (n + 1 : ℕ) * (-Real.pi * u) = -Real.pi * ((n : ℝ) + 1) * u by push_cast; ring]
-      nlinarith)) zero_le_two
-  have h1 : 0 < 1 - Real.exp (-Real.pi) :=
-    sub_pos.mpr (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr Real.pi_pos))
-  exact hle.trans ((mul_le_mul_of_nonneg_left
-    (inv_anti₀ h1 (by gcongr; nlinarith [Real.pi_pos])) (by positivity)).trans_eq (by ring))
-
-/-- **Under standard Lean axioms, finite order of `riemannZetaData`**: `zetaEntireCompletion` has
-finite order. -/
-theorem riemannZetaData_isFiniteOrder : riemannZetaData.IsFiniteOrder := by
-  have hC : 0 ≤ 2 / (1 - Real.exp (-Real.pi)) :=
-    div_nonneg zero_le_two (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith [Real.pi_pos])))
-  have hpair : TauCeti.OrderLE (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ 1 :=
-    (HurwitzZeta.hurwitzEvenFEPair 0).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow hC Real.pi_pos
-      one_pos hC Real.pi_pos one_pos
-      (fun _ hu ↦ by simpa [HurwitzZeta.hurwitzEvenFEPair,
-        HurwitzZeta.evenKernel_eq_cosKernel_of_zero] using norm_cosKernel_zero_sub_one_le hu)
-      (fun _ hu ↦ by simpa [HurwitzZeta.hurwitzEvenFEPair] using norm_cosKernel_zero_sub_one_le hu)
-  have hΛ₀ : TauCeti.IsFiniteOrder completedRiemannZeta₀ :=
-    ((TauCeti.isFiniteOrder_const (1 / 2 : ℂ)).mul
-      (hpair.isFiniteOrder.comp_mul_add (1 / 2) 0)).of_isBigO
-      (Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun s ↦ by
-        rw [show completedRiemannZeta₀ s =
-          (1 / 2 : ℂ) * (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ ((1 / 2 : ℂ) * s + 0) by
-            rw [completedRiemannZeta₀, HurwitzZeta.completedHurwitzZetaEven₀]; ring_nf, one_mul]))
-  change TauCeti.IsFiniteOrder riemannZetaData.entireCompletion
-  rw [riemannZetaData_entireCompletion, show zetaEntireCompletion =
-    fun s : ℂ ↦ s * (s - 1) * completedRiemannZeta₀ s + 1 from funext zetaEntireCompletion_def]
-  have hpoly : TauCeti.IsFiniteOrder (fun s : ℂ ↦ s * (s - 1)) := by
-    convert (Polynomial.X * (Polynomial.X - 1 : Polynomial ℂ)).isFiniteOrder_eval using 1; ext; simp
-  exact (hpoly.mul hΛ₀).add (TauCeti.isFiniteOrder_const 1)
 
 /-- **Under standard Lean axioms, identification of `dedekindZetaC ℚ` with
 `riemannZetaData.lFunction`**. -/

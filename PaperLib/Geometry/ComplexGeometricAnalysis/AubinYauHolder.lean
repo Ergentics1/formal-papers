@@ -244,7 +244,7 @@ near `ξ ∈ ball (𝒜.center k) (𝒜.rad k)` and any complex basis `b'` of `E
 operator `∑ p q, chartInvRealCoeff 𝒜 τ k ξ p q * ∂_p ∂_q w(ξ)` equals the Wirtinger trace
 in `b'`. -/
 public lemma chartInv_laplacian_eq_wirtinger_basis
-    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (b' : Basis (Fin (m + 1)) ℂ E) (k : Fin 𝒜.N) {ξ : RealModel m}
     (hξ : ξ ∈ ball (𝒜.center k) (𝒜.rad k)) {w : RealModel m → ℝ}
     (hw : ContDiffAt ℝ 2 w ξ) :
@@ -323,7 +323,7 @@ lower Hermitian ellipticity bound `lam₀ > 0`, there exists `C_sub ≥ 0` (inde
 directional metric entry `w_v(ξ) = (vᴴ H_τ(ξ) v).re` is `C²` on `ball (𝒜.center k) (r k)` and
 satisfies `-C_sub ≤ L_τ w_v(ξ)` on `ball (𝒜.center k) (r k)`. -/
 public theorem exists_uniform_directional_subsolution_bound
-    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {r : Fin 𝒜.N → ℝ} (hr : ∀ k, r k ≤ 𝒜.rad k)
     {M_g lam₀ : ℝ} (hM_g : 0 ≤ M_g) (hlam₀ : 0 < lam₀) :
     ∃ C_sub : ℝ, 0 ≤ C_sub ∧
@@ -331,7 +331,7 @@ public theorem exists_uniform_directional_subsolution_bound
         (∀ k : Fin 𝒜.N, ∀ ξ ∈ ball (𝒜.center k) (r k),
           ‖fderiv ℝ (fderiv ℝ (fun w ↦ g ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm w)))
             ((realCoordEquiv b).symm ξ)‖ ≤ M_g) →
-        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E),
+        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E),
           τ = σ.perturbedForm φ →
           (∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + g x) →
           (∀ k : Fin 𝒜.N, ∀ ξ ∈ ball (𝒜.center k) (r k),

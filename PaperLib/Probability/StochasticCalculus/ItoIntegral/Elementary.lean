@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
+public import TauCeti.Probability.BrownianMotion.Integral.Stopping
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 
@@ -11,7 +12,6 @@ import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
-import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Elementary Brownian Calculus, `L²` Helpers, and Simple Holding Algebra
@@ -35,8 +35,8 @@ continuous-time Brownian Itô integral on raw filtrations:
 * `ProbabilityTheory.indist_iff_forall_ae_eq`, `ProbabilityTheory.continuous_stoppedProcess`,
   `MeasureTheory.ae_eq_of_tendsto_eLpNorm_two`, `MeasureTheory.eLpNorm_two_eq_iff_integral_sq_eq`,
   `MeasureTheory.integral_mul_eq_of_sq`
-* `TauCeti.BrownianIntegrable.memLp_timeMeasure`, `TauCeti.BrownianIntegrable.ite_le`,
-  `TauCeti.BrownianIntegrable.ite_le_const`, `TauCeti.BrownianIntegrable.sub`
+* `TauCeti.BrownianIntegrable.memLp_timeMeasure`, `TauCeti.BrownianIntegrable.ite_le_const`,
+  `TauCeti.BrownianIntegrable.sub`
 * `TauCeti.Finance.simpleGains_congr_of_eq_on_Ioc`,
   `TauCeti.Finance.simpleGains_eq_sub_of_simpleHolding_eq_sub`,
   `TauCeti.Finance.simpleHolding_min_horizon`, `TauCeti.Finance.simpleGains_min_horizon`,
@@ -156,21 +156,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
 theorem memLp_timeMeasure (hH : BrownianIntegrable ℱ P H) (t : ℝ≥0) :
     MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P) := by
   simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using hH.memLp t
-
-/-- Cutting a `BrownianIntegrable` process off after a stopping time `τ` preserves it. -/
-theorem ite_le (hH : BrownianIntegrable ℱ P H) {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) :
-    BrownianIntegrable ℱ P (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) := by
-  classical
-  refine ⟨hH.isStronglyPredictable.ite_le hτ, fun T ↦ ?_⟩
-  rw [show Function.uncurry (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) =
-      {p : ℝ≥0 × Ω | (p.1 : WithTop ℝ≥0) ≤ τ p.2}.indicator (Function.uncurry H) by
-    ext ⟨t, ω⟩; by_cases ht : (t : WithTop ℝ≥0) ≤ τ ω
-    · rw [Function.uncurry_apply_pair, indicator_of_mem ht, Function.uncurry_apply_pair,
-        ite_eq_left_iff.mpr fun h ↦ absurd ht h]
-    · rw [Function.uncurry_apply_pair, indicator_of_notMem ht,
-        ite_eq_right_iff.mpr fun h ↦ absurd h ht]]
-  exact (hH.memLp T).indicator
-    (ℱ.predictable_le_prod _ hτ.measurableSet_predictable_ge).nullMeasurableSet
 
 /-- Cutting a `BrownianIntegrable` process off after a horizon `S : ℝ≥0` preserves it. -/
 theorem ite_le_const (hH : BrownianIntegrable ℱ P H) (S : ℝ≥0) :

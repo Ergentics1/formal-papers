@@ -77,7 +77,7 @@ private lemma pos_cast_degree_of_adj {V : Type*} (G : SimpleGraph V) [Fintype V]
 
 private lemma two_mul_edgeWeightSum {V : Type*} (G : SimpleGraph V) [Fintype V]
     [DecidableRel G.Adj] (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
-    2 * G.edgeWeightSum w hw = ∑ u : V, ∑ v : V, if G.Adj u v then w u v else 0 := by
+    2 * G.symEdgeWeightSum w hw = ∑ u : V, ∑ v : V, if G.Adj u v then w u v else 0 := by
   classical
   let f : Sym2 V → ℝ := Sym2.lift ⟨w, hw⟩
   have hdouble :
@@ -86,7 +86,7 @@ private lemma two_mul_edgeWeightSum {V : Type*} (G : SimpleGraph V) [Fintype V]
     exact Finset.sum_bij (fun p hp ↦ (⟨p, (Finset.mem_filter.mp hp).2⟩ : G.Dart))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Dart.toProd h)
       (fun d _ ↦ ⟨d.toProd, Finset.mem_filter.mpr ⟨Finset.mem_univ _, d.adj⟩, rfl⟩) fun _ _ ↦ rfl
-  have hfiber : ∑ d : G.Dart, f d.edge = 2 * G.edgeWeightSum w hw := by
+  have hfiber : ∑ d : G.Dart, f d.edge = 2 * G.symEdgeWeightSum w hw := by
     rw [edgeWeightSum_def, ← Finset.sum_fiberwise_of_maps_to (g := Dart.edge)
       (t := G.edgeFinset) (fun d _ ↦ G.mem_edgeFinset.mpr d.edge_mem), Finset.mul_sum]
     refine Finset.sum_congr rfl fun e he ↦ ?_
@@ -515,11 +515,11 @@ private lemma edgeWeightSum_splitThreePart_aux {A B C : Finset V}
     {f : V → V → ℝ} (hf : ∀ u v, f u v = f v u) {cAA cAB cBB cAC : ℝ}
     (hfAA : ∀ u ∈ A, ∀ v ∈ A, u ≠ v → f u v = cAA) (hfAB : ∀ u ∈ A, ∀ v ∈ B, f u v = cAB)
     (hfBB : ∀ u ∈ B, ∀ v ∈ B, u ≠ v → f u v = cBB) (hfAC : ∀ u ∈ A, ∀ v ∈ C, f u v = cAC) :
-    G.edgeWeightSum f hf = ((#A).choose 2 : ℝ) * cAA + (#A : ℝ) * (#B : ℝ) * cAB +
+    G.symEdgeWeightSum f hf = ((#A).choose 2 : ℝ) * cAA + (#A : ℝ) * (#B : ℝ) * cAB +
       ((#B).choose 2 : ℝ) * cBB + (#C : ℝ) * (#A : ℝ) * cAC := by
   have hABC : Disjoint (A ∪ B) C := Finset.disjoint_union_left.mpr ⟨hAC, hBC⟩
   have hdouble := G.two_mul_edgeWeightSum f hf
-  change 2 * G.edgeWeightSum f hf =
+  change 2 * G.symEdgeWeightSum f hf =
     ∑ u ∈ Finset.univ, ∑ v ∈ Finset.univ, if G.Adj u v then f u v else 0 at hdouble
   rw [← huniv] at hdouble
   simp only [Finset.sum_union hABC, Finset.sum_union hAB, Finset.sum_add_distrib] at hdouble

@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.CoprodI
+public import TauCeti.GroupTheory.Coprod.Conj
 
 import Mathlib.Algebra.Group.Int.Defs
 
@@ -12,7 +13,7 @@ import Mathlib.Algebra.Group.Int.Defs
 
 This module equips the binary free product `G ∗ H` (`Monoid.Coprod G H`) of two groups with a
 canonical reduced-word representation, left/right factor word lengths, alternating normal forms, and
-factor conjugacy characterizations:
+factor non-conjugacy witnesses:
 
 1. **Indexed free-product equivalence and reduced words**: `BoolFactor G H` lifts `G` (at `true`)
    and `H` (at `false`) to `Type (max u v)` via `ULift`, yielding a universe-polymorphic
@@ -29,8 +30,8 @@ factor conjugacy characterizations:
    $b_1 g_1 b_2 g_2 \cdots g_n b_{n+1}$ from `(b₁ : H)` and `[(g₁, b₂), ..., (gₙ, b_{n+1})]`
    (with symmetric `Monoid.Coprod.evalAltLeft`), achieving exactness of `leftWordLength` on reduced
    alternating sequences, existence, and uniqueness of alternating normal forms.
-4. **Conjugacy characterizations**: `Monoid.Coprod.isConj_inl_iff`, `Monoid.Coprod.isConj_inr_iff`,
-   and `Monoid.Coprod.not_isConj_inl_inr`, together with concrete nontrivial witnesses on
+4. **Conjugacy non-overlap and witnesses**: `Monoid.Coprod.not_isConj_inl_inr` (via `TauCeti`'s
+   factor conjugacy characterizations), together with concrete nontrivial witnesses on
    `Multiplicative ℤ ∗ Equiv.Perm (Fin 3)`.
 
 ## Main declarations
@@ -51,9 +52,7 @@ factor conjugacy characterizations:
   `Monoid.Coprod.rightWordLength_evalAltLeft_le`, `Monoid.Coprod.rightWordLength_evalAltLeft`,
   `Monoid.Coprod.exists_evalAltLeft`: alternating normal form evaluation, length exactness,
   existence, and uniqueness
-- `Monoid.Coprod.isConj_inl_iff`, `Monoid.Coprod.isConj_inr_iff`,
-  `Monoid.Coprod.isConj_inl_inr_iff`, `Monoid.Coprod.not_isConj_inl_inr`: conjugacy preservation
-  for factor embeddings and non-conjugacy between distinct factors
+- `Monoid.Coprod.not_isConj_inl_inr`: non-conjugacy between nontrivial elements of distinct factors
 -/
 
 @[expose] public section
@@ -1137,39 +1136,6 @@ end WordLengthInv
 section ConjugacyAndWitnesses
 
 variable {G : Type u} {H : Type v} [Group G] [Group H]
-
-/-- Two elements `inl g` and `inl k` are conjugate in `G ∗ H` if and only if `g` and `k` are
-conjugate in `G`. -/
-@[grind =]
-theorem isConj_inl_iff {g k : G} : IsConj (inl g : G ∗ H) (inl k) ↔ IsConj g k := by
-  constructor
-  · intro h
-    simpa only [fst_apply_inl] using (fst : G ∗ H →* G).map_isConj h
-  · exact (inl : G →* G ∗ H).map_isConj
-
-/-- Two elements `inr g` and `inr k` are conjugate in `G ∗ H` if and only if `g` and `k` are
-conjugate in `H`. -/
-@[grind =]
-theorem isConj_inr_iff {g k : H} : IsConj (inr g : G ∗ H) (inr k) ↔ IsConj g k := by
-  constructor
-  · intro h
-    simpa only [snd_apply_inr] using (snd : G ∗ H →* H).map_isConj h
-  · exact (inr : H →* G ∗ H).map_isConj
-
-/-- An element `inl g` from the left factor and `inr h` from the right factor are conjugate in
-`G ∗ H` if and only if `g = 1` and `h = 1`. -/
-@[grind =]
-theorem isConj_inl_inr_iff {g : G} {h : H} :
-    IsConj (inl g : G ∗ H) (inr h) ↔ g = 1 ∧ h = 1 := by
-  constructor
-  · intro hc
-    have hg : IsConj g 1 := by
-      simpa only [fst_apply_inl, fst_apply_inr] using (fst : G ∗ H →* G).map_isConj hc
-    have hh : IsConj 1 h := by
-      simpa only [snd_apply_inl, snd_apply_inr] using (snd : G ∗ H →* H).map_isConj hc
-    exact ⟨isConj_one_left.mp hg, isConj_one_right.mp hh⟩
-  · rintro ⟨rfl, rfl⟩
-    simp
 
 /-- Whenever at least one of `g : G` or `h : H` is nontrivial, `inl g` and `inr h` are not
 conjugate in `G ∗ H`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
@@ -36,9 +37,12 @@ Barros--Romero (1982), built directly on `TauCeti.Manifold.ContMDiffNondegenerat
    fundamental forms `h^l, h^s`, shape operators `A_N, A_Z`, transversal connections
    `∇^l, D^s, D^l, ∇^s`, screen connection and second fundamental form `∇^*, h^*`, radical shape
    operator `A^*_ξ` and transversal connection `∇^{*t}`, fundamental metric identities, and the
-   characterization of metricity of `∇`.
-4. **Canonical flat models**: standard indefinite Kaehler structures on Euclidean product spaces
-   with explicit examples and counterexamples.
+   characterization of metricity of `∇` (`∇` is metric ↔ `h^l = 0` ↔ `Rad(TN)` is parallel).
+4. **Canonical flat models**: constant nondegenerate metrics on finite-dimensional normed spaces,
+   identification of their Levi-Civita connections with Fréchet differentiation, the flat negative-
+   definite plane `(ℝ², negPlaneMetric)` and signature-`(2, 2)` indefinite Kaehler model
+   `stdIndefiniteKaehlerPair` on `ℝ⁴₂` with explicit positive and negative `IsIndefiniteKaehler`
+   witnesses.
 
 ## Main declarations
 
@@ -49,9 +53,14 @@ Barros--Romero (1982), built directly on `TauCeti.Manifold.ContMDiffNondegenerat
   `PseudoRiemannian.IsCoisotropic`, `PseudoRiemannian.IsIsotropic`,
   `PseudoRiemannian.IsTotallyLightlike`
 - `PseudoRiemannian.AmbientDerivAlong`, `PseudoRiemannian.LightlikeGaussWeingarten`,
-  `PseudoRiemannian.LightlikeGaussWeingarten.isMetricConnection_of_hL_eq_zero`,
-  `PseudoRiemannian.LightlikeGaussWeingarten.rad_parallel_iff_hL_screen_eq_zero`
-- `PseudoRiemannian.stdIndefiniteKaehlerPair`,
+  `PseudoRiemannian.LightlikeGaussWeingarten.rad_parallel_iff_hL_screen_eq_zero`,
+  `PseudoRiemannian.LightlikeGaussWeingarten.isMetricConnection_iff_hL_eq_zero`,
+  `PseudoRiemannian.LightlikeGaussWeingarten.rad_parallel_iff_hL_eq_zero`,
+  `PseudoRiemannian.LightlikeGaussWeingarten.isMetricConnection_iff_rad_parallel`,
+  `PseudoRiemannian.LightlikeGaussWeingarten.isMetricConnection_of_hL_eq_zero`
+- `PseudoRiemannian.constNondegenerateMetric`, `PseudoRiemannian.isIndefiniteKaehler_const`,
+  `PseudoRiemannian.negPlaneMetric`, `PseudoRiemannian.isIndefiniteKaehler_negPlane`,
+  `PseudoRiemannian.stdIndefiniteMetric`, `PseudoRiemannian.stdIndefiniteKaehlerPair`,
   `PseudoRiemannian.isIndefiniteKaehler_stdIndefiniteKaehlerPair`,
   `PseudoRiemannian.not_isIndefiniteKaehler_antiHermitian`
 -/
@@ -107,32 +116,24 @@ variable {g : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I) (M := M)}
   {J : TauCeti.SmoothAlmostComplexStructure I M}
 
 @[simp] theorem apply_J_apply_J (hK : IsIndefiniteKaehler g cov J)
-    (x : M) (u v : TangentSpace I x) :
-    g x (J x u) (J x v) = g x u v :=
-  hK.hermitian x u v
+    (x : M) (u v : TangentSpace I x) : g x (J x u) (J x v) = g x u v := hK.hermitian x u v
 
 theorem apply_J_left (hK : IsIndefiniteKaehler g cov J)
-    (x : M) (u v : TangentSpace I x) :
-    g x (J x u) v = -g x u (J x v) := by
-  have h := hK.hermitian x (J x u) v
-  rw [J.apply_apply, map_neg, neg_apply] at h
-  linarith
+    (x : M) (u v : TangentSpace I x) : g x (J x u) v = -g x u (J x v) := by
+  have h := hK.hermitian x (J x u) v; rw [J.apply_apply, map_neg, neg_apply] at h; linarith
 
 theorem apply_J_right (hK : IsIndefiniteKaehler g cov J)
-    (x : M) (u v : TangentSpace I x) :
-    g x u (J x v) = -g x (J x u) v := by
+    (x : M) (u v : TangentSpace I x) : g x u (J x v) = -g x (J x u) v := by
   linarith [hK.apply_J_left x u v]
 
 theorem apply_J_self (hK : IsIndefiniteKaehler g cov J)
-    (x : M) (u : TangentSpace I x) :
-    g x (J x u) u = 0 := by
+    (x : M) (u : TangentSpace I x) : g x (J x u) u = 0 := by
   have h := hK.apply_J_left x u u
   have hcomm : g x (J x u) u = g x u (J x u) := g.apply_comm x (J x u) u
   linarith
 
 theorem cov_neg_J_apply (hK : IsIndefiniteKaehler g cov J)
-    {x : M} {X Y : Π y : M, TangentSpace I y}
-    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
+    {x : M} {X Y : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
     cov Y x (X x) = -J x (cov (fun y ↦ J y (Y y)) x (X x)) := by
   rw [hK.parallel_J hX hY, J.apply_apply, neg_neg]
 
@@ -308,14 +309,12 @@ theorem transversal_def (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
 
 /-- The differential `dι_x : T_x N → T_{ι(x)} M` is injective at every point `x : N`. -/
 theorem mfderiv_injective (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
-    Function.Injective (mfderiv I' I ι x) :=
-  L.isImmersion.mfderiv_injective (by simp) x
+    Function.Injective (mfderiv I' I ι x) := L.isImmersion.mfderiv_injective (by simp) x
 
 /-- `Rad(T_x N)` and `S(T_x N)` are `ρ_x`-orthogonal. -/
 theorem ortho_rad_screen (L : LightlikeSubmanifold (I' := I') g ι) (x : N)
     {ξ v : TangentSpace I' x} (hξ : ξ ∈ radicalDistribution (I' := I') g ι x)
-    (_hv : v ∈ L.screen x) :
-    inducedMetric (I' := I') g ι x ξ v = 0 :=
+    (_hv : v ∈ L.screen x) : inducedMetric (I' := I') g ι x ξ v = 0 :=
   (mem_radicalDistribution_iff g ι x ξ).mp hξ v
 
 /-- `dι(S(T_x N))` and `S(T_x N^⊥)` are `g`-orthogonal. -/
@@ -323,41 +322,31 @@ theorem ortho_screen_screenTransversal (L : LightlikeSubmanifold (I' := I') g ι
     {v : TangentSpace I' x} (_hv : v ∈ L.screen x)
     {Z : TangentSpace I (ι x)} (hZ : Z ∈ L.screenTransversal x) :
     g (ι x) (mfderiv I' I ι x v) Z = 0 := by
-  rw [g.apply_comm]
-  exact L.screenTransversal_le_normal x hZ v
+  rw [g.apply_comm]; exact L.screenTransversal_le_normal x hZ v
 
 /-- `ltr(T_x N)` and `S(T_x N^⊥)` are `g`-orthogonal. -/
 theorem ortho_ltr_screenTransversal' (L : LightlikeSubmanifold (I' := I') g ι) (x : N)
     {N₁ Z : TangentSpace I (ι x)} (hN : N₁ ∈ L.lightlikeTransversal x)
-    (hZ : Z ∈ L.screenTransversal x) :
-    g (ι x) N₁ Z = 0 :=
+    (hZ : Z ∈ L.screenTransversal x) : g (ι x) N₁ Z = 0 :=
   L.ortho_ltr_screenTransversal x hN hZ
 
 /-- Any vector in `ltr(T_x N)` that is `g`-orthogonal to all of `T_x N` vanishes. -/
 theorem eq_zero_of_mem_ltr_of_ortho_tangent (L : LightlikeSubmanifold (I' := I') g ι) (x : N)
     {N₁ : TangentSpace I (ι x)} (hN : N₁ ∈ L.lightlikeTransversal x)
     (hortho : ∀ v : TangentSpace I' x, g (ι x) N₁ (mfderiv I' I ι x v) = 0) : N₁ = 0 :=
-  L.nondegenerate_rad_ltr_right x hN fun ξ hξ ↦ by
-    rw [g.apply_comm]
-    exact hortho ξ
+  L.nondegenerate_rad_ltr_right x hN fun ξ _ ↦ by rw [g.apply_comm]; exact hortho ξ
 
 /-- Any vector in `S(T_x N^⊥)` that is `g`-orthogonal to all of `S(T_x N^⊥)` vanishes. -/
 theorem eq_zero_of_mem_screenTransversal_of_ortho (L : LightlikeSubmanifold (I' := I') g ι) (x : N)
     {Z : TangentSpace I (ι x)} (hZ : Z ∈ L.screenTransversal x)
-    (hortho : ∀ E₁ ∈ L.screenTransversal x, g (ι x) Z E₁ = 0) : Z = 0 := by
-  have hnd := L.nondegenerate_screenTransversal x
-  have hsub : (⟨Z, hZ⟩ : L.screenTransversal x) = 0 :=
-    hnd.1 ⟨Z, hZ⟩ fun w ↦ hortho w.1 w.2
-  exact congrArg Subtype.val hsub
+    (hortho : ∀ E₁ ∈ L.screenTransversal x, g (ι x) Z E₁ = 0) : Z = 0 :=
+  congrArg Subtype.val ((L.nondegenerate_screenTransversal x).1 ⟨Z, hZ⟩ fun w ↦ hortho w.1 w.2)
 
 /-- Any vector in `S(T_x N)` that is `ρ_x`-orthogonal to all of `S(T_x N)` vanishes. -/
 theorem eq_zero_of_mem_screen_of_ortho (L : LightlikeSubmanifold (I' := I') g ι) (x : N)
     {v : TangentSpace I' x} (hv : v ∈ L.screen x)
-    (hortho : ∀ w ∈ L.screen x, inducedMetric (I' := I') g ι x v w = 0) : v = 0 := by
-  have hnd := L.nondegenerate_screen x
-  have hsub : (⟨v, hv⟩ : L.screen x) = 0 :=
-    hnd.1 ⟨v, hv⟩ fun w ↦ hortho w.1 w.2
-  exact congrArg Subtype.val hsub
+    (hortho : ∀ w ∈ L.screen x, inducedMetric (I' := I') g ι x v w = 0) : v = 0 :=
+  congrArg Subtype.val ((L.nondegenerate_screen x).1 ⟨v, hv⟩ fun w ↦ hortho w.1 w.2)
 
 /-- Canonical linear projection `P_rad : T_x N →ₗ[ℝ] Rad(T_x N)` along `S(T_x N)`. -/
 def radProj (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
@@ -370,36 +359,6 @@ def screenProj (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
     TangentSpace I' x →ₗ[ℝ] L.screen x :=
   Submodule.projectionOnto (L.screen x) (radicalDistribution (I' := I') g ι x)
     (L.isCompl_rad_screen x).symm
-
-@[simp] theorem radProj_add_screenProj (L : LightlikeSubmanifold (I' := I') g ι)
-    (x : N) (v : TangentSpace I' x) :
-    (L.radProj x v : TangentSpace I' x) + (L.screenProj x v : TangentSpace I' x) = v := by
-  have hmem : v ∈ radicalDistribution (I' := I') g ι x ⊔ L.screen x := by
-    rw [(L.isCompl_rad_screen x).sup_eq_top]
-    trivial
-  rcases Submodule.mem_sup.mp hmem with ⟨u, hu, w, hw, rfl⟩
-  have h1 : (L.radProj x (u + w) : TangentSpace I' x) = u := by
-    simp only [radProj, map_add, Submodule.coe_add]
-    have ha : (Submodule.projectionOnto (radicalDistribution (I' := I') g ι x) (L.screen x)
-        (L.isCompl_rad_screen x) u : TangentSpace I' x) = u :=
-      congrArg Subtype.val (Submodule.projectionOnto_apply_of_mem_left (L.isCompl_rad_screen x) hu)
-    have hb : (Submodule.projectionOnto (radicalDistribution (I' := I') g ι x) (L.screen x)
-        (L.isCompl_rad_screen x) w : TangentSpace I' x) = 0 :=
-      congrArg Subtype.val
-        (Submodule.projectionOnto_apply_right (L.isCompl_rad_screen x) ⟨w, hw⟩)
-    rw [ha, hb, add_zero]
-  have h2 : (L.screenProj x (u + w) : TangentSpace I' x) = w := by
-    simp only [screenProj, map_add, Submodule.coe_add]
-    have ha : (Submodule.projectionOnto (L.screen x) (radicalDistribution (I' := I') g ι x)
-        (L.isCompl_rad_screen x).symm u : TangentSpace I' x) = 0 :=
-      congrArg Subtype.val
-        (Submodule.projectionOnto_apply_right (L.isCompl_rad_screen x).symm ⟨u, hu⟩)
-    have hb : (Submodule.projectionOnto (L.screen x) (radicalDistribution (I' := I') g ι x)
-        (L.isCompl_rad_screen x).symm w : TangentSpace I' x) = w :=
-      congrArg Subtype.val
-        (Submodule.projectionOnto_apply_of_mem_left (L.isCompl_rad_screen x).symm hw)
-    rw [ha, zero_add, hb]
-  rw [h1, h2]
 
 @[simp] theorem radProj_apply_of_mem_rad (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {ξ : TangentSpace I' x} (hξ : ξ ∈ radicalDistribution (I' := I') g ι x) :
@@ -423,6 +382,13 @@ def screenProj (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
     (L.radProj x v : TangentSpace I' x) = 0 :=
   congrArg Subtype.val (Submodule.projectionOnto_apply_right (L.isCompl_rad_screen x) ⟨v, hv⟩)
 
+@[simp] theorem radProj_add_screenProj (L : LightlikeSubmanifold (I' := I') g ι)
+    (x : N) (v : TangentSpace I' x) :
+    (L.radProj x v : TangentSpace I' x) + (L.screenProj x v : TangentSpace I' x) = v := by
+  have hmem : v ∈ radicalDistribution (I' := I') g ι x ⊔ L.screen x :=
+    (L.isCompl_rad_screen x).sup_eq_top ▸ trivial
+  rcases Submodule.mem_sup.mp hmem with ⟨u, hu, w, hw, rfl⟩; simp [hu, hw]
+
 /-- Uniqueness of the three-part decomposition
 `T_{ι(x)} M = dι(T_x N) ⊕ ltr(T_x N) ⊕ S(T_x N^⊥)`. -/
 theorem decomp_unique (L : LightlikeSubmanifold (I' := I') g ι) {x : N}
@@ -431,37 +397,28 @@ theorem decomp_unique (L : LightlikeSubmanifold (I' := I') g ι) {x : N}
     (hZ₁ : Z₁ ∈ L.screenTransversal x) (hZ₂ : Z₂ ∈ L.screenTransversal x)
     (heq : mfderiv I' I ι x v₁ + N₁ + Z₁ = mfderiv I' I ι x v₂ + N₂ + Z₂) :
     v₁ = v₂ ∧ N₁ = N₂ ∧ Z₁ = Z₂ := by
-  have htr₁ : N₁ + Z₁ ∈ L.lightlikeTransversal x ⊔ L.screenTransversal x :=
-    Submodule.add_mem _ (Submodule.mem_sup_left hN₁) (Submodule.mem_sup_right hZ₁)
-  have htr₂ : N₂ + Z₂ ∈ L.lightlikeTransversal x ⊔ L.screenTransversal x :=
-    Submodule.add_mem _ (Submodule.mem_sup_left hN₂) (Submodule.mem_sup_right hZ₂)
+  have htr₁ := Submodule.add_mem _ (Submodule.mem_sup_left hN₁) (Submodule.mem_sup_right hZ₁)
+  have htr₂ := Submodule.add_mem _ (Submodule.mem_sup_left hN₂) (Submodule.mem_sup_right hZ₂)
   have hdiff_tan : mfderiv I' I ι x (v₁ - v₂) = (N₂ + Z₂) - (N₁ + Z₁) := by
     rw [map_sub]
     calc mfderiv I' I ι x v₁ - mfderiv I' I ι x v₂
         = (mfderiv I' I ι x v₁ + N₁ + Z₁) - (mfderiv I' I ι x v₂ + N₂ + Z₂) +
             ((N₂ + Z₂) - (N₁ + Z₁)) := by abel
       _ = (N₂ + Z₂) - (N₁ + Z₁) := by rw [heq, sub_self, zero_add]
-  have hmem_inter : mfderiv I' I ι x (v₁ - v₂) ∈
-      LinearMap.range (mfderiv I' I ι x).toLinearMap ⊓
-        (L.lightlikeTransversal x ⊔ L.screenTransversal x) :=
+  have hmem_inter : mfderiv I' I ι x (v₁ - v₂) ∈ LinearMap.range (mfderiv I' I ι x).toLinearMap ⊓
+      (L.lightlikeTransversal x ⊔ L.screenTransversal x) :=
     ⟨⟨v₁ - v₂, rfl⟩, hdiff_tan ▸ Submodule.sub_mem _ htr₂ htr₁⟩
   rw [(L.isCompl_tangent_transversal x).inf_eq_bot, Submodule.mem_bot] at hmem_inter
   have hv : v₁ = v₂ :=
     sub_eq_zero.mp (L.mfderiv_injective x (hmem_inter.trans (map_zero _).symm))
-  have hNZ : N₁ + Z₁ = N₂ + Z₂ := by
-    have h0 : (N₂ + Z₂) - (N₁ + Z₁) = 0 := hdiff_tan.symm.trans hmem_inter
-    exact (sub_eq_zero.mp h0).symm
+  have hNZ : N₁ + Z₁ = N₂ + Z₂ := (sub_eq_zero.mp (hdiff_tan.symm.trans hmem_inter)).symm
   have hNdiff : N₁ - N₂ = Z₂ - Z₁ := by
     calc N₁ - N₂ = (N₁ + Z₁) - (N₂ + Z₂) + (Z₂ - Z₁) := by abel
       _ = Z₂ - Z₁ := by rw [hNZ, sub_self, zero_add]
   have hmem_NZ : N₁ - N₂ ∈ L.lightlikeTransversal x ⊓ L.screenTransversal x :=
     ⟨Submodule.sub_mem _ hN₁ hN₂, hNdiff ▸ Submodule.sub_mem _ hZ₂ hZ₁⟩
   rw [(L.disjoint_ltr_screenTransversal x).eq_bot, Submodule.mem_bot] at hmem_NZ
-  have hN : N₁ = N₂ := sub_eq_zero.mp hmem_NZ
-  have hZ : Z₁ = Z₂ := by
-    have h0 : Z₂ - Z₁ = 0 := hNdiff.symm.trans hmem_NZ
-    exact (sub_eq_zero.mp h0).symm
-  exact ⟨hv, hN, hZ⟩
+  exact ⟨hv, sub_eq_zero.mp hmem_NZ, (sub_eq_zero.mp (hNdiff.symm.trans hmem_NZ)).symm⟩
 
 /-- `ltr(T_x N)` is complementary to `dι(T_x N) ⊕ S(T_x N^⊥)` in `T_{ι(x)} M`. -/
 theorem isCompl_ltr_tangent_sup_screenTransversal
@@ -469,22 +426,13 @@ theorem isCompl_ltr_tangent_sup_screenTransversal
     IsCompl (L.lightlikeTransversal x)
       (LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.screenTransversal x) := by
   refine ⟨disjoint_iff.mpr ?_, codisjoint_iff.mpr ?_⟩
-  · ext w
-    simp only [Submodule.mem_inf, Submodule.mem_bot]
+  · ext w; simp only [Submodule.mem_inf, Submodule.mem_bot]
     refine ⟨fun ⟨hN, hTZ⟩ ↦ ?_, fun h ↦ h ▸ ⟨Submodule.zero_mem _, Submodule.zero_mem _⟩⟩
     rcases Submodule.mem_sup.mp hTZ with ⟨_, ⟨v, rfl⟩, Z, hZ, hsum⟩
-    have heq : mfderiv I' I ι x 0 + w + 0 = mfderiv I' I ι x v + 0 + Z := by
-      simpa using hsum.symm
+    have heq : mfderiv I' I ι x 0 + w + 0 = mfderiv I' I ι x v + 0 + Z := by simpa using hsum.symm
     exact (L.decomp_unique hN (Submodule.zero_mem _) (Submodule.zero_mem _) hZ heq).2.1
-  · calc L.lightlikeTransversal x ⊔
-          (LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.screenTransversal x)
-        = (L.lightlikeTransversal x ⊔ LinearMap.range (mfderiv I' I ι x).toLinearMap) ⊔
-            L.screenTransversal x := (sup_assoc _ _ _).symm
-      _ = (LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.lightlikeTransversal x) ⊔
-            L.screenTransversal x := by rw [sup_comm (L.lightlikeTransversal x)]
-      _ = LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔
-            (L.lightlikeTransversal x ⊔ L.screenTransversal x) := sup_assoc _ _ _
-      _ = ⊤ := (L.isCompl_tangent_transversal x).sup_eq_top
+  · rw [← sup_assoc, sup_comm (L.lightlikeTransversal x), sup_assoc,
+      (L.isCompl_tangent_transversal x).sup_eq_top]
 
 /-- `S(T_x N^⊥)` is complementary to `dι(T_x N) ⊕ ltr(T_x N)` in `T_{ι(x)} M`. -/
 theorem isCompl_screenTransversal_tangent_sup_ltr
@@ -492,12 +440,10 @@ theorem isCompl_screenTransversal_tangent_sup_ltr
     IsCompl (L.screenTransversal x)
       (LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.lightlikeTransversal x) := by
   refine ⟨disjoint_iff.mpr ?_, codisjoint_iff.mpr ?_⟩
-  · ext w
-    simp only [Submodule.mem_inf, Submodule.mem_bot]
+  · ext w; simp only [Submodule.mem_inf, Submodule.mem_bot]
     refine ⟨fun ⟨hZ, hTN⟩ ↦ ?_, fun h ↦ h ▸ ⟨Submodule.zero_mem _, Submodule.zero_mem _⟩⟩
     rcases Submodule.mem_sup.mp hTN with ⟨_, ⟨v, rfl⟩, N₁, hN₁, hsum⟩
-    have heq : mfderiv I' I ι x 0 + 0 + w = mfderiv I' I ι x v + N₁ + 0 := by
-      simpa using hsum.symm
+    have heq : mfderiv I' I ι x 0 + 0 + w = mfderiv I' I ι x v + N₁ + 0 := by simpa using hsum.symm
     exact (L.decomp_unique (Submodule.zero_mem _) hN₁ hZ (Submodule.zero_mem _) heq).2.2
   · rw [sup_comm, sup_assoc, (L.isCompl_tangent_transversal x).sup_eq_top]
 
@@ -533,46 +479,33 @@ def screenTransvProj (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
     (x : N) (w : TangentSpace I (ι x)) :
     mfderiv I' I ι x (L.tanProj x w) = (L.tanRangeProj x w : TangentSpace I (ι x)) := by
   simp only [tanProj, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  exact congrArg Subtype.val
-    ((LinearEquiv.ofInjective (mfderiv I' I ι x).toLinearMap
-      (L.mfderiv_injective x)).apply_symm_apply
-      (L.tanRangeProj x w))
+  exact congrArg Subtype.val ((LinearEquiv.ofInjective (mfderiv I' I ι x).toLinearMap
+    (L.mfderiv_injective x)).apply_symm_apply (L.tanRangeProj x w))
 
 @[simp] theorem tanProj_mfderiv (L : LightlikeSubmanifold (I' := I') g ι)
-    (x : N) (v : TangentSpace I' x) :
-    L.tanProj x (mfderiv I' I ι x v) = v := by
-  apply L.mfderiv_injective x
-  rw [L.mfderiv_tanProj]
-  have hv : mfderiv I' I ι x v ∈ LinearMap.range (mfderiv I' I ι x).toLinearMap := ⟨v, rfl⟩
+    (x : N) (v : TangentSpace I' x) : L.tanProj x (mfderiv I' I ι x v) = v := by
+  apply L.mfderiv_injective x; rw [L.mfderiv_tanProj]
   exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_of_mem_left (L.isCompl_tangent_transversal x) hv)
+    (Submodule.projectionOnto_apply_of_mem_left (L.isCompl_tangent_transversal x) ⟨v, rfl⟩)
 
 @[simp] theorem ltrProj_mfderiv (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) (v : TangentSpace I' x) :
-    (L.ltrProj x (mfderiv I' I ι x v) : TangentSpace I (ι x)) = 0 := by
-  have hv : mfderiv I' I ι x v ∈
-      LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.screenTransversal x :=
-    Submodule.mem_sup_left ⟨v, rfl⟩
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_ltr_tangent_sup_screenTransversal x) ⟨_, hv⟩)
+    (L.ltrProj x (mfderiv I' I ι x v) : TangentSpace I (ι x)) = 0 :=
+  congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_ltr_tangent_sup_screenTransversal x) ⟨_, Submodule.mem_sup_left ⟨v, rfl⟩⟩)
 
 @[simp] theorem screenTransvProj_mfderiv (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) (v : TangentSpace I' x) :
-    (L.screenTransvProj x (mfderiv I' I ι x v) : TangentSpace I (ι x)) = 0 := by
-  have hv : mfderiv I' I ι x v ∈
-      LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.lightlikeTransversal x :=
-    Submodule.mem_sup_left ⟨v, rfl⟩
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_screenTransversal_tangent_sup_ltr x) ⟨_, hv⟩)
+    (L.screenTransvProj x (mfderiv I' I ι x v) : TangentSpace I (ι x)) = 0 :=
+  congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_screenTransversal_tangent_sup_ltr x) ⟨_, Submodule.mem_sup_left ⟨v, rfl⟩⟩)
 
 @[simp] theorem tanProj_of_mem_ltr (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {N₁ : TangentSpace I (ι x)} (hN : N₁ ∈ L.lightlikeTransversal x) :
     L.tanProj x N₁ = 0 := by
-  apply L.mfderiv_injective x
-  rw [L.mfderiv_tanProj, map_zero]
-  have hN' : N₁ ∈ L.lightlikeTransversal x ⊔ L.screenTransversal x := Submodule.mem_sup_left hN
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_tangent_transversal x) ⟨N₁, hN'⟩)
+  apply L.mfderiv_injective x; rw [L.mfderiv_tanProj, map_zero]
+  exact congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_tangent_transversal x) ⟨N₁, Submodule.mem_sup_left hN⟩)
 
 @[simp] theorem ltrProj_of_mem_ltr (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {N₁ : TangentSpace I (ι x)} (hN : N₁ ∈ L.lightlikeTransversal x) :
@@ -582,28 +515,22 @@ def screenTransvProj (L : LightlikeSubmanifold (I' := I') g ι) (x : N) :
 
 @[simp] theorem screenTransvProj_of_mem_ltr (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {N₁ : TangentSpace I (ι x)} (hN : N₁ ∈ L.lightlikeTransversal x) :
-    (L.screenTransvProj x N₁ : TangentSpace I (ι x)) = 0 := by
-  have hN' : N₁ ∈ LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.lightlikeTransversal x :=
-    Submodule.mem_sup_right hN
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_screenTransversal_tangent_sup_ltr x) ⟨N₁, hN'⟩)
+    (L.screenTransvProj x N₁ : TangentSpace I (ι x)) = 0 :=
+  congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_screenTransversal_tangent_sup_ltr x) ⟨N₁, Submodule.mem_sup_right hN⟩)
 
 @[simp] theorem tanProj_of_mem_screenTransversal (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {Z : TangentSpace I (ι x)} (hZ : Z ∈ L.screenTransversal x) :
     L.tanProj x Z = 0 := by
-  apply L.mfderiv_injective x
-  rw [L.mfderiv_tanProj, map_zero]
-  have hZ' : Z ∈ L.lightlikeTransversal x ⊔ L.screenTransversal x := Submodule.mem_sup_right hZ
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_tangent_transversal x) ⟨Z, hZ'⟩)
+  apply L.mfderiv_injective x; rw [L.mfderiv_tanProj, map_zero]
+  exact congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_tangent_transversal x) ⟨Z, Submodule.mem_sup_right hZ⟩)
 
 @[simp] theorem ltrProj_of_mem_screenTransversal (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {Z : TangentSpace I (ι x)} (hZ : Z ∈ L.screenTransversal x) :
-    (L.ltrProj x Z : TangentSpace I (ι x)) = 0 := by
-  have hZ' : Z ∈ LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔ L.screenTransversal x :=
-    Submodule.mem_sup_right hZ
-  exact congrArg Subtype.val
-    (Submodule.projectionOnto_apply_right (L.isCompl_ltr_tangent_sup_screenTransversal x) ⟨Z, hZ'⟩)
+    (L.ltrProj x Z : TangentSpace I (ι x)) = 0 :=
+  congrArg Subtype.val (Submodule.projectionOnto_apply_right
+    (L.isCompl_ltr_tangent_sup_screenTransversal x) ⟨Z, Submodule.mem_sup_right hZ⟩)
 
 @[simp] theorem screenTransvProj_of_mem_screenTransversal (L : LightlikeSubmanifold (I' := I') g ι)
     (x : N) {Z : TangentSpace I (ι x)} (hZ : Z ∈ L.screenTransversal x) :
@@ -619,23 +546,14 @@ theorem eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj
       (L.ltrProj x w : TangentSpace I (ι x)) +
       (L.screenTransvProj x w : TangentSpace I (ι x)) := by
   have hmem : w ∈ LinearMap.range (mfderiv I' I ι x).toLinearMap ⊔
-      (L.lightlikeTransversal x ⊔ L.screenTransversal x) := by
-    rw [(L.isCompl_tangent_transversal x).sup_eq_top]
-    trivial
+      (L.lightlikeTransversal x ⊔ L.screenTransversal x) :=
+    (L.isCompl_tangent_transversal x).sup_eq_top ▸ trivial
   rcases Submodule.mem_sup.mp hmem with ⟨_, ⟨v, rfl⟩, tr, htr, rfl⟩
   rcases Submodule.mem_sup.mp htr with ⟨N₁, hN₁, Z₁, hZ₁, rfl⟩
-  have h1 : L.tanProj x (mfderiv I' I ι x v + (N₁ + Z₁)) = v := by
-    rw [map_add, map_add, L.tanProj_mfderiv, L.tanProj_of_mem_ltr x hN₁,
-      L.tanProj_of_mem_screenTransversal x hZ₁, add_zero, add_zero]
-  have h2 : (L.ltrProj x (mfderiv I' I ι x v + (N₁ + Z₁)) : TangentSpace I (ι x)) = N₁ := by
-    rw [map_add, map_add, Submodule.coe_add, Submodule.coe_add, L.ltrProj_mfderiv,
-      L.ltrProj_of_mem_ltr x hN₁, L.ltrProj_of_mem_screenTransversal x hZ₁, zero_add, add_zero]
-  have h3 :
-      (L.screenTransvProj x (mfderiv I' I ι x v + (N₁ + Z₁)) : TangentSpace I (ι x)) = Z₁ := by
-    rw [map_add, map_add, Submodule.coe_add, Submodule.coe_add, L.screenTransvProj_mfderiv,
-      L.screenTransvProj_of_mem_ltr x hN₁, L.screenTransvProj_of_mem_screenTransversal x hZ₁,
-      zero_add, zero_add]
-  simp only [ContinuousLinearMap.coe_coe, h1, h2, h3, add_assoc]
+  simp [L.tanProj_of_mem_ltr x hN₁, L.tanProj_of_mem_screenTransversal x hZ₁,
+    L.ltrProj_of_mem_ltr x hN₁, L.ltrProj_of_mem_screenTransversal x hZ₁,
+    L.screenTransvProj_of_mem_ltr x hN₁, L.screenTransvProj_of_mem_screenTransversal x hZ₁,
+    add_assoc]
 
 end LightlikeSubmanifold
 
@@ -667,30 +585,20 @@ def IsTotallyLightlike (L : LightlikeSubmanifold (I' := I') g ι) : Prop :=
   ∀ x : N, L.screen x = ⊥ ∧ L.screenTransversal x = ⊥
 
 theorem IsIsotropic.tangent_eq_rad {L : LightlikeSubmanifold (I' := I') g ι}
-    (h : IsIsotropic L) (x : N) :
-    radicalDistribution (I' := I') g ι x = ⊤ := by
-  have hc := L.isCompl_rad_screen x
-  rw [(h x).1] at hc
-  exact eq_top_iff.mpr fun v _ ↦ by
-    have hv : v ∈ radicalDistribution (I' := I') g ι x ⊔ ⊥ := hc.sup_eq_top ▸ trivial
-    simpa using hv
+    (h : IsIsotropic L) (x : N) : radicalDistribution (I' := I') g ι x = ⊤ := by
+  have hc := L.isCompl_rad_screen x; rw [(h x).1] at hc
+  simpa using hc.sup_eq_top
 
 theorem IsTotallyLightlike.tangent_eq_rad {L : LightlikeSubmanifold (I' := I') g ι}
-    (h : IsTotallyLightlike L) (x : N) :
-    radicalDistribution (I' := I') g ι x = ⊤ := by
-  have hc := L.isCompl_rad_screen x
-  rw [(h x).1] at hc
-  exact eq_top_iff.mpr fun v _ ↦ by
-    have hv : v ∈ radicalDistribution (I' := I') g ι x ⊔ ⊥ := hc.sup_eq_top ▸ trivial
-    simpa using hv
+    (h : IsTotallyLightlike L) (x : N) : radicalDistribution (I' := I') g ι x = ⊤ := by
+  have hc := L.isCompl_rad_screen x; rw [(h x).1] at hc
+  simpa using hc.sup_eq_top
 
 theorem IsCoisotropic.normal_eq_rad {L : LightlikeSubmanifold (I' := I') g ι}
     (h : IsCoisotropic L) (x : N) :
     Submodule.map (mfderiv I' I ι x).toLinearMap (radicalDistribution (I' := I') g ι x) =
       normalSubspace (I' := I') g ι x := by
-  have hs := L.sup_rad_screenTransversal_eq_normal x
-  rw [(h x).1, sup_bot_eq] at hs
-  exact hs
+  simpa [(h x).1] using L.sup_rad_screenTransversal_eq_normal x
 
 end LightlikeClasses
 
@@ -846,57 +754,43 @@ def radTransvConn (GW : LightlikeGaussWeingarten cov L Damb)
 
 @[simp] theorem hL_mem_ltr (GW : LightlikeGaussWeingarten cov L Damb)
     (X Y : Π x : N, TangentSpace I' x) (x : N) :
-    GW.hL X Y x ∈ L.lightlikeTransversal x :=
-  (L.ltrProj x _).2
+    GW.hL X Y x ∈ L.lightlikeTransversal x := (L.ltrProj x _).2
 
 @[simp] theorem hS_mem_screenTransversal (GW : LightlikeGaussWeingarten cov L Damb)
     (X Y : Π x : N, TangentSpace I' x) (x : N) :
-    GW.hS X Y x ∈ L.screenTransversal x :=
-  (L.screenTransvProj x _).2
+    GW.hS X Y x ∈ L.screenTransversal x := (L.screenTransvProj x _).2
 
 @[simp] theorem connLtr_mem_ltr (GW : LightlikeGaussWeingarten cov L Damb)
-    (N_sec : Π x : N, TangentSpace I (ι x))
-    (X : Π x : N, TangentSpace I' x) (x : N) :
-    GW.connLtr N_sec X x ∈ L.lightlikeTransversal x :=
-  (L.ltrProj x _).2
+    (N_sec : Π x : N, TangentSpace I (ι x)) (X : Π x : N, TangentSpace I' x) (x : N) :
+    GW.connLtr N_sec X x ∈ L.lightlikeTransversal x := (L.ltrProj x _).2
 
 @[simp] theorem mixedTransvDS_mem_screenTransversal (GW : LightlikeGaussWeingarten cov L Damb)
-    (X : Π x : N, TangentSpace I' x)
-    (N_sec : Π x : N, TangentSpace I (ι x)) (x : N) :
-    GW.mixedTransvDS X N_sec x ∈ L.screenTransversal x :=
-  (L.screenTransvProj x _).2
+    (X : Π x : N, TangentSpace I' x) (N_sec : Π x : N, TangentSpace I (ι x)) (x : N) :
+    GW.mixedTransvDS X N_sec x ∈ L.screenTransversal x := (L.screenTransvProj x _).2
 
 @[simp] theorem mixedTransvDL_mem_ltr (GW : LightlikeGaussWeingarten cov L Damb)
-    (X : Π x : N, TangentSpace I' x)
-    (Z_sec : Π x : N, TangentSpace I (ι x)) (x : N) :
-    GW.mixedTransvDL X Z_sec x ∈ L.lightlikeTransversal x :=
-  (L.ltrProj x _).2
+    (X : Π x : N, TangentSpace I' x) (Z_sec : Π x : N, TangentSpace I (ι x)) (x : N) :
+    GW.mixedTransvDL X Z_sec x ∈ L.lightlikeTransversal x := (L.ltrProj x _).2
 
 @[simp] theorem connScreen_mem_screenTransversal (GW : LightlikeGaussWeingarten cov L Damb)
-    (Z_sec : Π x : N, TangentSpace I (ι x))
-    (X : Π x : N, TangentSpace I' x) (x : N) :
-    GW.connScreen Z_sec X x ∈ L.screenTransversal x :=
-  (L.screenTransvProj x _).2
+    (Z_sec : Π x : N, TangentSpace I (ι x)) (X : Π x : N, TangentSpace I' x) (x : N) :
+    GW.connScreen Z_sec X x ∈ L.screenTransversal x := (L.screenTransvProj x _).2
 
 @[simp] theorem screenConn_mem_screen (GW : LightlikeGaussWeingarten cov L Damb)
     (X Y : Π x : N, TangentSpace I' x) (x : N) :
-    GW.screenConn X Y x ∈ L.screen x :=
-  (L.screenProj x _).2
+    GW.screenConn X Y x ∈ L.screen x := (L.screenProj x _).2
 
 theorem screenSecondFF_mem_rad (GW : LightlikeGaussWeingarten cov L Damb)
     (X Y : Π x : N, TangentSpace I' x) (x : N) :
-    GW.screenSecondFF X Y x ∈ radicalDistribution (I' := I') g ι x :=
-  (L.radProj x _).2
+    GW.screenSecondFF X Y x ∈ radicalDistribution (I' := I') g ι x := (L.radProj x _).2
 
 @[simp] theorem radShape_mem_screen (GW : LightlikeGaussWeingarten cov L Damb)
     (ξ X : Π x : N, TangentSpace I' x) (x : N) :
-    GW.radShape ξ X x ∈ L.screen x :=
-  Submodule.neg_mem _ (L.screenProj x _).2
+    GW.radShape ξ X x ∈ L.screen x := Submodule.neg_mem _ (L.screenProj x _).2
 
 theorem radTransvConn_mem_rad (GW : LightlikeGaussWeingarten cov L Damb)
     (ξ X : Π x : N, TangentSpace I' x) (x : N) :
-    GW.radTransvConn ξ X x ∈ radicalDistribution (I' := I') g ι x :=
-  (L.radProj x _).2
+    GW.radTransvConn ξ X x ∈ radicalDistribution (I' := I') g ι x := (L.radProj x _).2
 
 /-- **Gauss formula**: `∇̄_X (dι Y) = dι(∇_X Y) + h^l(X, Y) + h^s(X, Y)`. -/
 theorem gauss_formula (GW : LightlikeGaussWeingarten cov L Damb)
@@ -905,42 +799,36 @@ theorem gauss_formula (GW : LightlikeGaussWeingarten cov L Damb)
       mfderiv I' I ι x (GW.inducedConn X Y x) + GW.hL X Y x + GW.hS X Y x :=
   L.eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj x _
 
-/-- **Weingarten formula along `ltr(TN)`**:
-`∇̄_X N = -dι(A_N X) + ∇^l_X N + D^s(X, N)`. -/
+/-- **Weingarten formula along `ltr(TN)`**: `∇̄_X N = -dι(A_N X) + ∇^l_X N + D^s(X, N)`. -/
 theorem weingarten_ltr (GW : LightlikeGaussWeingarten cov L Damb)
-    (N_sec : Π x : N, TangentSpace I (ι x))
-    (X : Π x : N, TangentSpace I' x) (x : N) :
+    (N_sec : Π x : N, TangentSpace I (ι x)) (X : Π x : N, TangentSpace I' x) (x : N) :
     Damb.deriv N_sec X x =
       -(mfderiv I' I ι x (GW.shapeLtr N_sec X x)) +
         GW.connLtr N_sec X x + GW.mixedTransvDS X N_sec x := by
-  have hd := L.eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj x (Damb.deriv N_sec X x)
-  simpa only [shapeLtr, connLtr, mixedTransvDS, map_neg, neg_neg] using hd
+  simpa only [shapeLtr, connLtr, mixedTransvDS, map_neg, neg_neg] using
+    L.eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj x (Damb.deriv N_sec X x)
 
-/-- **Weingarten formula along `S(TN^⊥)`**:
-`∇̄_X Z = -dι(A_Z X) + D^l(X, Z) + ∇^s_X Z`. -/
+/-- **Weingarten formula along `S(TN^⊥)`**: `∇̄_X Z = -dι(A_Z X) + D^l(X, Z) + ∇^s_X Z`. -/
 theorem weingarten_screenTransversal (GW : LightlikeGaussWeingarten cov L Damb)
-    (Z_sec : Π x : N, TangentSpace I (ι x))
-    (X : Π x : N, TangentSpace I' x) (x : N) :
+    (Z_sec : Π x : N, TangentSpace I (ι x)) (X : Π x : N, TangentSpace I' x) (x : N) :
     Damb.deriv Z_sec X x =
       -(mfderiv I' I ι x (GW.shapeScreen Z_sec X x)) +
         GW.mixedTransvDL X Z_sec x + GW.connScreen Z_sec X x := by
-  have hd := L.eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj x (Damb.deriv Z_sec X x)
-  simpa only [shapeScreen, mixedTransvDL, connScreen, map_neg, neg_neg] using hd
+  simpa only [shapeScreen, mixedTransvDL, connScreen, map_neg, neg_neg] using
+    L.eq_mfderiv_tanProj_add_ltrProj_add_screenTransvProj x (Damb.deriv Z_sec X x)
 
 /-- **Screen Gauss formula**: `∇_X (Q Y) = ∇^*_X (Q Y) + h^*(X, Q Y)`. -/
 theorem screen_gauss (GW : LightlikeGaussWeingarten cov L Damb)
     (X Y : Π x : N, TangentSpace I' x) (x : N) :
     GW.inducedConn X (fun y ↦ (L.screenProj y (Y y) : TangentSpace I' y)) x =
       GW.screenConn X Y x + GW.screenSecondFF X Y x := by
-  rw [add_comm]
-  exact (L.radProj_add_screenProj x _).symm
+  rw [add_comm]; exact (L.radProj_add_screenProj x _).symm
 
 /-- **Radical Weingarten formula**: `∇_X ξ = -A^*_ξ X + ∇^{*t}_X ξ`. -/
 theorem rad_weingarten (GW : LightlikeGaussWeingarten cov L Damb)
     (ξ X : Π x : N, TangentSpace I' x) (x : N) :
     GW.inducedConn X ξ x = -GW.radShape ξ X x + GW.radTransvConn ξ X x := by
-  simp only [radShape, radTransvConn, neg_neg]
-  rw [add_comm]
+  simp only [radShape, radTransvConn, neg_neg]; rw [add_comm]
   exact (L.radProj_add_screenProj x _).symm
 
 private theorem torsion_decomp (GW : LightlikeGaussWeingarten cov L Damb)
@@ -1098,77 +986,196 @@ theorem rad_parallel_iff_hL_screen_eq_zero (GW : LightlikeGaussWeingarten cov L 
     (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
       ∃ Y_ext : Π z : M, TangentSpace I z,
         MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y))
-    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x,
-      ∃ Y : Π y : N, TangentSpace I' y,
-        MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
-    (hscr_ext : ∀ w₀ ∈ L.screen x,
-      ∃ Z : Π y : N, TangentSpace I' y,
-        MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀) :
+    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x, ∃ Y : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
+    (hscr_ext : ∀ w₀ ∈ L.screen x, ∃ Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀) :
     (∀ (X Y : Π y : N, TangentSpace I' y), MDiffAt (T% X) x → MDiffAt (T% Y) x →
       (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) →
         GW.inducedConn X Y x ∈ radicalDistribution (I' := I') g ι x) ↔
       (∀ (X Z : Π y : N, TangentSpace I' y), MDiffAt (T% X) x → MDiffAt (T% Z) x →
         (∀ y, Z y ∈ L.screen y) → GW.hL X Z x = 0) := by
-  have hkey : ∀ (X Y Z : Π y : N, TangentSpace I' y),
-      MDiffAt (T% Y) x → MDiffAt (T% Z) x →
-      (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) →
-      (∀ y, Z y ∈ L.screen y) →
+  have hkey (X Y Z : Π y : N, TangentSpace I' y) (hYd : MDiffAt (T% Y) x) (hZd : MDiffAt (T% Z) x)
+      (hY : ∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) (hZ : ∀ y, Z y ∈ L.screen y) :
       inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (Z x) +
         g (ι x) (mfderiv I' I ι x (Y x)) (GW.hL X Z x) = 0 := by
-    intro X Y Z hY_diff hZ_diff hY hZ
-    have h0 : (fun y ↦ inducedMetric (I' := I') g ι y (Y y) (Z y)) = fun _ ↦ 0 := by
-      ext y
-      exact (mem_radicalDistribution_iff g ι y (Y y)).mp (hY y) (Z y)
-    have hnm := GW.non_metricity_identity (X := X) (Y := Y) (Z := Z)
-      (hdiff Y hY_diff) (hdiff Z hZ_diff)
-    rw [h0, mvfderiv_const, zero_apply, zero_sub] at hnm
+    have h0 : (fun y ↦ inducedMetric (I' := I') g ι y (Y y) (Z y)) = fun _ ↦ 0 :=
+      funext fun y ↦ (mem_radicalDistribution_iff g ι y (Y y)).mp (hY y) (Z y)
+    have hnm := GW.non_metricity_identity (X := X) (Y := Y) (Z := Z) (hdiff Y hYd) (hdiff Z hZd)
     have hYZ : inducedMetric (I' := I') g ι x (Y x) (GW.inducedConn X Z x) = 0 :=
       (mem_radicalDistribution_iff g ι x (Y x)).mp (hY x) _
-    have hL_Z : g (ι x) (GW.hL X Y x) (mfderiv I' I ι x (Z x)) = 0 :=
+    have hLZ : g (ι x) (GW.hL X Y x) (mfderiv I' I ι x (Z x)) = 0 :=
       L.ortho_ltr_screen x (GW.hL_mem_ltr X Y x) (hZ x)
-    rw [hYZ, sub_zero, hL_Z, zero_add, g.apply_comm] at hnm
+    rw [h0, mvfderiv_const, zero_apply, zero_sub, hYZ, sub_zero, hLZ, zero_add, g.apply_comm] at hnm
     linarith
-  refine ⟨fun hrad X Z hX_diff hZ_diff hZ ↦ ?_, fun hhL X Y hX_diff hY_diff hY ↦ ?_⟩
+  refine ⟨fun hrad X Z hXd hZd hZ ↦ ?_, fun hhL X Y hXd hYd hY ↦ ?_⟩
   · refine L.nondegenerate_rad_ltr_right x (GW.hL_mem_ltr X Z x) fun ξ₀ hξ₀ ↦ ?_
-    rcases hrad_ext ξ₀ hξ₀ with ⟨Y, hY_diff, hY_mem, hYx⟩
-    have h1 := hkey X Y Z hY_diff hZ_diff hY_mem hZ
+    rcases hrad_ext ξ₀ hξ₀ with ⟨Y, hYd, hYm, hYx⟩
+    have h1 := hkey X Y Z hYd hZd hYm hZ
     have h2 : inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (Z x) = 0 :=
-      (mem_radicalDistribution_iff g ι x _).mp (hrad X Y hX_diff hY_diff hY_mem) (Z x)
-    rw [h2, zero_add, hYx] at h1
-    exact h1
-  · rw [mem_radicalDistribution_iff]
-    intro W
-    have hW := (L.radProj_add_screenProj x W).symm
+      (mem_radicalDistribution_iff g ι x _).mp (hrad X Y hXd hYd hYm) (Z x)
+    rwa [h2, zero_add, hYx] at h1
+  · rw [mem_radicalDistribution_iff]; intro W
     rcases hscr_ext (L.screenProj x W : TangentSpace I' x) (L.screenProj x W).2 with
-      ⟨Z, hZ_diff, hZ_mem, hZx⟩
-    have h1 := hkey X Y Z hY_diff hZ_diff hY hZ_mem
-    rw [hhL X Z hX_diff hZ_diff hZ_mem, map_zero, add_zero, hZx] at h1
-    calc inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) W
-        = inducedMetric (I' := I') g ι x (GW.inducedConn X Y x)
-            ((L.radProj x W : TangentSpace I' x) + (L.screenProj x W : TangentSpace I' x)) := by
-            conv_lhs => rw [hW]
-      _ = inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (L.radProj x W) +
-            inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (L.screenProj x W) := by
-            exact map_add _ _ _
-      _ = 0 := by
-            have hradW :
-                inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (L.radProj x W) = 0 := by
-              rw [(inducedMetric_symm g ι x).eq]
-              exact (mem_radicalDistribution_iff g ι x _).mp (L.radProj x W).2 _
-            rw [hradW, h1, add_zero]
+      ⟨Z, hZd, hZm, hZx⟩
+    have h1 := hkey X Y Z hYd hZd hY hZm
+    rw [hhL X Z hXd hZd hZm, map_zero, add_zero, hZx] at h1
+    have hradW : inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (L.radProj x W) = 0 := by
+      rw [(inducedMetric_symm g ι x).eq]
+      exact (mem_radicalDistribution_iff g ι x _).mp (L.radProj x W).2 _
+    rw [← L.radProj_add_screenProj x W, map_add, hradW, h1, add_zero]
+
+private theorem hL_eq_zero_of_rad_pairing_antisymm (GW : LightlikeGaussWeingarten cov L Damb)
+    {x : N} {X Y : Π y : N, TangentSpace I' y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
+    (hstep : ∀ ζ₀ ∈ radicalDistribution (I' := I') g ι x,
+      ∃ Z : Π y : N, TangentSpace I' y, MDiffAt (T% Z) x ∧ Z x = ζ₀ ∧
+        (g (ι x) (GW.hL X Y x) (mfderiv I' I ι x (Z x)) +
+          g (ι x) (GW.hL X Z x) (mfderiv I' I ι x (Y x)) = 0) ∧
+        (g (ι x) (GW.hL Z X x) (mfderiv I' I ι x (Y x)) +
+          g (ι x) (GW.hL Z Y x) (mfderiv I' I ι x (X x)) = 0) ∧
+        (g (ι x) (GW.hL Y Z x) (mfderiv I' I ι x (X x)) +
+          g (ι x) (GW.hL Y X x) (mfderiv I' I ι x (Z x)) = 0)) :
+    GW.hL X Y x = 0 := by
+  refine L.nondegenerate_rad_ltr_right x (GW.hL_mem_ltr X Y x) fun ζ₀ hζ₀ ↦ ?_
+  rcases hstep ζ₀ hζ₀ with ⟨Z, hZ, hZx, e1, e2, e3⟩
+  rw [GW.hL_symm hX hZ] at e1; rw [GW.hL_symm hZ hY] at e2; rw [GW.hL_symm hY hX] at e3
+  rw [← hZx, g.apply_comm]; linarith
+
+/-- **Vanishing of `h^l` on radical vector fields**: for any differentiable sections
+`ξ, η ∈ Γ(Rad(TN))`, `h^l(ξ, η) = 0`. -/
+theorem hL_eq_zero_on_rad (GW : LightlikeGaussWeingarten cov L Damb) (x : N)
+    (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
+      ∃ Y_ext : Π z : M, TangentSpace I z,
+        MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y))
+    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x, ∃ Y : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
+    {ξ η : Π y : N, TangentSpace I' y} (hξ : MDiffAt (T% ξ) x) (hη : MDiffAt (T% η) x)
+    (hξ_mem : ∀ y, ξ y ∈ radicalDistribution (I' := I') g ι y)
+    (hη_mem : ∀ y, η y ∈ radicalDistribution (I' := I') g ι y) : GW.hL ξ η x = 0 := by
+  have hanti (A B C : Π y : N, TangentSpace I' y) (hB : MDiffAt (T% B) x) (hC : MDiffAt (T% C) x)
+      (hBm : ∀ y, B y ∈ radicalDistribution (I' := I') g ι y)
+      (hCm : ∀ y, C y ∈ radicalDistribution (I' := I') g ι y) :
+      g (ι x) (GW.hL A B x) (mfderiv I' I ι x (C x)) +
+        g (ι x) (GW.hL A C x) (mfderiv I' I ι x (B x)) = 0 := by
+    have h0 : (fun y ↦ inducedMetric (I' := I') g ι y (B y) (C y)) = fun _ ↦ 0 :=
+      funext fun y ↦ (mem_radicalDistribution_iff g ι y (B y)).mp (hBm y) (C y)
+    have hnm := GW.non_metricity_identity (X := A) (Y := B) (Z := C) (hdiff B hB) (hdiff C hC)
+    have h1 : inducedMetric (I' := I') g ι x (GW.inducedConn A B x) (C x) = 0 := by
+      rw [(inducedMetric_symm g ι x).eq]
+      exact (mem_radicalDistribution_iff g ι x (C x)).mp (hCm x) _
+    have h2 : inducedMetric (I' := I') g ι x (B x) (GW.inducedConn A C x) = 0 :=
+      (mem_radicalDistribution_iff g ι x (B x)).mp (hBm x) _
+    rw [h0, mvfderiv_const, zero_apply, h1, h2] at hnm; linarith
+  refine GW.hL_eq_zero_of_rad_pairing_antisymm hξ hη fun ζ₀ hζ₀ ↦ ?_
+  rcases hrad_ext ζ₀ hζ₀ with ⟨ζ, hζ, hζm, hζx⟩
+  exact ⟨ζ, hζ, hζx, hanti ξ η ζ hη hζ hη_mem hζm, hanti ζ ξ η hξ hη hξ_mem hη_mem,
+    hanti η ζ ξ hζ hξ hζm hξ_mem⟩
+
+/-- **Metricity characterization (Duggal--Bejancu Theorem 4.1)**: `∇` is compatible with the
+degenerate induced metric `ρ` at `x` iff `h^l` vanishes on all differentiable vector fields. -/
+theorem isMetricConnection_iff_hL_eq_zero (GW : LightlikeGaussWeingarten cov L Damb) (x : N)
+    (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
+      ∃ Y_ext : Π z : M, TangentSpace I z,
+        MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y)) :
+    (∀ X Y Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% X) x → MDiffAt (T% Y) x → MDiffAt (T% Z) x →
+      mvfderiv I' (fun y ↦ inducedMetric (I' := I') g ι y (Y y) (Z y)) x (X x) =
+        inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (Z x) +
+          inducedMetric (I' := I') g ι x (Y x) (GW.inducedConn X Z x)) ↔
+      (∀ X Y : Π y : N, TangentSpace I' y,
+        MDiffAt (T% X) x → MDiffAt (T% Y) x → GW.hL X Y x = 0) := by
+  refine ⟨fun hmet X Y hX hY ↦ ?_, fun hhL X Y Z hX hY hZ ↦ ?_⟩
+  · have hanti (A B C : Π y : N, TangentSpace I' y)
+        (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) (hC : MDiffAt (T% C) x) :
+        g (ι x) (GW.hL A B x) (mfderiv I' I ι x (C x)) +
+          g (ι x) (GW.hL A C x) (mfderiv I' I ι x (B x)) = 0 := by
+      linarith [GW.non_metricity_identity (X := A) (Y := B) (Z := C) (hdiff B hB) (hdiff C hC),
+        hmet A B C hA hB hC]
+    refine GW.hL_eq_zero_of_rad_pairing_antisymm hX hY fun ξ₀ _ ↦ ?_
+    have hZ : MDiffAt (T% (extend E' ξ₀)) x := mdifferentiableAt_extend I' E' ξ₀
+    exact ⟨extend E' ξ₀, hZ, extend_apply_self E' ξ₀, hanti X Y _ hX hY hZ,
+      hanti _ X Y hZ hX hY, hanti Y _ X hY hZ hX⟩
+  · have h1 := GW.non_metricity_identity (X := X) (Y := Y) (Z := Z) (hdiff Y hY) (hdiff Z hZ)
+    simp only [hhL X Y hX hY, hhL X Z hX hZ, map_zero, zero_apply, add_zero] at h1; linarith
+
+/-- **Radical parallelism vs. vanishing of `h^l` (Duggal--Bejancu Theorem 4.1)**: `Rad(TN)` is
+parallel with respect to `∇` at `x` iff `h^l` vanishes on all differentiable vector fields. -/
+theorem rad_parallel_iff_hL_eq_zero (GW : LightlikeGaussWeingarten cov L Damb) (x : N)
+    (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
+      ∃ Y_ext : Π z : M, TangentSpace I z,
+        MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y))
+    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x, ∃ Y : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
+    (hscr_ext : ∀ w₀ ∈ L.screen x, ∃ Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀) :
+    (∀ (X Y : Π y : N, TangentSpace I' y), MDiffAt (T% X) x → MDiffAt (T% Y) x →
+      (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) →
+        GW.inducedConn X Y x ∈ radicalDistribution (I' := I') g ι x) ↔
+      (∀ X Y : Π y : N, TangentSpace I' y,
+        MDiffAt (T% X) x → MDiffAt (T% Y) x → GW.hL X Y x = 0) := by
+  have hcongr_l {X₁ X₂ Y : Π y : N, TangentSpace I' y} (hY : MDiffAt (T% Y) x)
+      (hXeq : X₁ x = X₂ x) : GW.hL X₁ Y x = GW.hL X₂ Y x := by
+    rcases hdiff Y hY with ⟨Y_ext, hYe, hYev⟩; simp only [hL, Damb.deriv_comp_eq hYe hYev, hXeq]
+  have hadd_l (X₁ X₂ Y : Π y : N, TangentSpace I' y) :
+      GW.hL (X₁ + X₂) Y x = GW.hL X₁ Y x + GW.hL X₂ Y x := by
+    simp only [hL, Damb.deriv_dir_add, map_add, Submodule.coe_add]
+  have hadd_r (X Y₁ Y₂ : Π y : N, TangentSpace I' y) :
+      GW.hL X (Y₁ + Y₂) x = GW.hL X Y₁ x + GW.hL X Y₂ x := by
+    have hf : (fun y ↦ mfderiv I' I ι y ((Y₁ + Y₂) y)) =
+        (fun y ↦ mfderiv I' I ι y (Y₁ y)) + (fun y ↦ mfderiv I' I ι y (Y₂ y)) :=
+      funext fun y ↦ by simp only [Pi.add_apply, map_add]
+    simp only [hL, hf, Damb.deriv_add, map_add, Submodule.coe_add]
+  refine ⟨fun hrad X Y hX hY ↦ ?_, fun hhL ↦
+    (GW.rad_parallel_iff_hL_screen_eq_zero x hdiff hrad_ext hscr_ext).mpr
+      fun X Z hX hZ _ ↦ hhL X Z hX hZ⟩
+  have hscr := (GW.rad_parallel_iff_hL_screen_eq_zero x hdiff hrad_ext hscr_ext).mp hrad
+  rcases hrad_ext _ (L.radProj x (X x)).2 with ⟨Xr, hXr, hXrm, hXrx⟩
+  rcases hscr_ext _ (L.screenProj x (X x)).2 with ⟨Xs, hXs, hXsm, hXsx⟩
+  rcases hrad_ext _ (L.radProj x (Y x)).2 with ⟨Yr, hYr, hYrm, hYrx⟩
+  rcases hscr_ext _ (L.screenProj x (Y x)).2 with ⟨Ys, hYs, hYsm, hYsx⟩
+  have hX' := mdifferentiableAt_add_section hXr hXs
+  have hY' := mdifferentiableAt_add_section hYr hYs
+  calc GW.hL X Y x = GW.hL (Xr + Xs) Y x := hcongr_l hY (by simp [hXrx, hXsx])
+    _ = GW.hL Y (Xr + Xs) x := GW.hL_symm hX' hY
+    _ = GW.hL (Yr + Ys) (Xr + Xs) x := hcongr_l hX' (by simp [hYrx, hYsx])
+    _ = GW.hL (Xr + Xs) (Yr + Ys) x := GW.hL_symm hY' hX'
+    _ = GW.hL Xr Yr x + GW.hL Xr Ys x + (GW.hL Xs Yr x + GW.hL Xs Ys x) := by
+          rw [hadd_l, hadd_r, hadd_r]
+    _ = 0 := by
+          rw [GW.hL_eq_zero_on_rad x hdiff hrad_ext hXr hYr hXrm hYrm, hscr Xr Ys hXr hYs hYsm,
+            GW.hL_symm hXs hYr, hscr Yr Xs hYr hXs hXsm, hscr Xs Ys hXs hYs hYsm]; simp
+
+/-- **Metricity vs. radical parallelism (Duggal--Bejancu Theorem 4.1)**: `∇` is compatible with
+`ρ` at `x` iff `Rad(TN)` is parallel with respect to `∇` at `x`. -/
+theorem isMetricConnection_iff_rad_parallel (GW : LightlikeGaussWeingarten cov L Damb) (x : N)
+    (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
+      ∃ Y_ext : Π z : M, TangentSpace I z,
+        MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y))
+    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x, ∃ Y : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
+    (hscr_ext : ∀ w₀ ∈ L.screen x, ∃ Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀) :
+    (∀ X Y Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% X) x → MDiffAt (T% Y) x → MDiffAt (T% Z) x →
+      mvfderiv I' (fun y ↦ inducedMetric (I' := I') g ι y (Y y) (Z y)) x (X x) =
+        inducedMetric (I' := I') g ι x (GW.inducedConn X Y x) (Z x) +
+          inducedMetric (I' := I') g ι x (Y x) (GW.inducedConn X Z x)) ↔
+      (∀ (X Y : Π y : N, TangentSpace I' y), MDiffAt (T% X) x → MDiffAt (T% Y) x →
+        (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) →
+          GW.inducedConn X Y x ∈ radicalDistribution (I' := I') g ι x) :=
+  (GW.isMetricConnection_iff_hL_eq_zero x hdiff).trans
+    (GW.rad_parallel_iff_hL_eq_zero x hdiff hrad_ext hscr_ext).symm
 
 /-- **Vanishing of `h^l` implies metricity of `∇` and parallelism of `Rad(TN)`**
-(Duggal--Bejancu Theorem 4.1, part 2). -/
+(Duggal--Bejancu Theorem 4.1, sufficiency direction). -/
 theorem isMetricConnection_of_hL_eq_zero (GW : LightlikeGaussWeingarten cov L Damb) (x : N)
     (hdiff : ∀ (Y : Π y : N, TangentSpace I' y), MDiffAt (T% Y) x →
       ∃ Y_ext : Π z : M, TangentSpace I z,
         MDiffAt (T% Y_ext) (ι x) ∧ ∀ᶠ y in 𝓝 x, mfderiv I' I ι y (Y y) = Y_ext (ι y))
-    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x,
-      ∃ Y : Π y : N, TangentSpace I' y,
-        MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
-    (hscr_ext : ∀ w₀ ∈ L.screen x,
-      ∃ Z : Π y : N, TangentSpace I' y,
-        MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀)
+    (hrad_ext : ∀ ξ₀ ∈ radicalDistribution (I' := I') g ι x, ∃ Y : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Y) x ∧ (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) ∧ Y x = ξ₀)
+    (hscr_ext : ∀ w₀ ∈ L.screen x, ∃ Z : Π y : N, TangentSpace I' y,
+      MDiffAt (T% Z) x ∧ (∀ y, Z y ∈ L.screen y) ∧ Z x = w₀)
     (hhL : ∀ X Y : Π y : N, TangentSpace I' y,
       MDiffAt (T% X) x → MDiffAt (T% Y) x → GW.hL X Y x = 0) :
     (∀ X Y Z : Π y : N, TangentSpace I' y,
@@ -1178,29 +1185,131 @@ theorem isMetricConnection_of_hL_eq_zero (GW : LightlikeGaussWeingarten cov L Da
           inducedMetric (I' := I') g ι x (Y x) (GW.inducedConn X Z x)) ∧
       (∀ (X Y : Π y : N, TangentSpace I' y), MDiffAt (T% X) x → MDiffAt (T% Y) x →
         (∀ y, Y y ∈ radicalDistribution (I' := I') g ι y) →
-          GW.inducedConn X Y x ∈ radicalDistribution (I' := I') g ι x) := by
-  refine ⟨fun X Y Z _ hY hZ ↦ ?_, ?_⟩
-  · have h1 := GW.non_metricity_identity (X := X) (Y := Y) (Z := Z)
-      (hdiff Y hY) (hdiff Z hZ)
-    simp only [hhL X Y ‹_› hY, hhL X Z ‹_› hZ, map_zero, zero_apply, add_zero] at h1
-    linarith
-  · exact (GW.rad_parallel_iff_hL_screen_eq_zero x hdiff hrad_ext hscr_ext).mpr
-      fun X Z hX hZ _ ↦ hhL X Z hX hZ
+          GW.inducedConn X Y x ∈ radicalDistribution (I' := I') g ι x) :=
+  ⟨(GW.isMetricConnection_iff_hL_eq_zero x hdiff).mpr hhL,
+    (GW.rad_parallel_iff_hL_eq_zero x hdiff hrad_ext hscr_ext).mpr hhL⟩
 
 end LightlikeGaussWeingarten
-
 end GaussWeingarten
+end LightlikeDefs
 
-/-! ### 5. Flat Indefinite Kaehler Model Witnesses -/
+/-! ### 5. Flat Indefinite Kaehler Models and Witnesses -/
 
 section FlatWitness
 
+/-- A constant continuous symmetric nondegenerate bilinear form `B` on a normed space `V` defines
+a smooth nondegenerate pseudo-Riemannian metric on the model manifold `V`. -/
+def constNondegenerateMetric {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) (hB_symm : B.toBilinForm.IsSymm)
+    (hB_nondeg : B.toBilinForm.Nondegenerate) :
+    TauCeti.Manifold.ContMDiffNondegenerateMetric (I := 𝓘(ℝ, V)) (M := V) where
+  toContMDiffSection :=
+    let B' (y : V) : TangentSpace 𝓘(ℝ, V) y →L[ℝ] TangentSpace 𝓘(ℝ, V) y →L[ℝ] ℝ := B
+    ⟨B', fun x ↦ by
+      rw [contMDiffAt_hom_bundle]
+      refine ⟨contMDiffAt_id, ?_⟩
+      have hsymm (y v : V) :
+          (trivializationAt V (fun z : V ↦ TangentSpace 𝓘(ℝ, V) z) x).symm y v = v := by
+        have hmem : y ∈ (trivializationAt V (fun z : V ↦ TangentSpace 𝓘(ℝ, V) z) x).baseSet := by
+          simp [TangentBundle.trivializationAt_baseSet]
+        rw [← Trivialization.symmL_apply (R := ℝ) _ hmem, TangentBundle.symmL_model_space]; rfl
+      have hcoord : (fun y : V ↦ ContinuousLinearMap.inCoordinates V (TangentSpace 𝓘(ℝ, V))
+          (V →L[ℝ] ℝ) (fun z : V ↦ TangentSpace 𝓘(ℝ, V) z →L[ℝ] ℝ) x y x y (B' y)) = fun _ ↦ B := by
+        funext y; ext u v
+        rw [← TauCeti.Manifold.tangentBilinFormInCoordinates_def (I := 𝓘(ℝ, V)) (M := V) x y (B' y),
+          TauCeti.Manifold.tangentBilinFormInCoordinates_apply (I := 𝓘(ℝ, V)) (M := V) x (x := y)
+            (by simp [TangentBundle.trivializationAt_baseSet]) (B' y) u v, hsymm, hsymm]; rfl
+      rw [hcoord]; exact contMDiffAt_const⟩
+  symm _ := hB_symm
+  nondegenerate _ := hB_nondeg
+
+@[simp] theorem constNondegenerateMetric_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) (hB_symm : B.toBilinForm.IsSymm)
+    (hB_nondeg : B.toBilinForm.Nondegenerate) (x u v : V) :
+    constNondegenerateMetric B hB_symm hB_nondeg x u v = B u v := rfl
+
+/-- On a finite-dimensional real normed space `V`, the Levi-Civita connection of a constant
+nondegenerate metric agrees with ordinary Fréchet differentiation on differentiable fields. -/
+theorem constNondegenerateMetric_leviCivitaConnection_apply {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) (hB_symm : B.toBilinForm.IsSymm)
+    (hB_nondeg : B.toBilinForm.Nondegenerate)
+    {x : V} {Y : Π y : V, TangentSpace 𝓘(ℝ, V) y} (hY : MDiffAt (T% Y) x)
+    (u : TangentSpace 𝓘(ℝ, V) x) :
+    (constNondegenerateMetric B hB_symm hB_nondeg).leviCivitaConnection Y x u =
+      fderiv ℝ (fun y : V ↦ (Y y : V)) x u := by
+  let g := constNondegenerateMetric B hB_symm hB_nondeg
+  let uV : V := u
+  let W : V → V := fun y ↦ Y y
+  have hY' : DifferentiableAt ℝ W x :=
+    TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.mp hY
+  let Cu : Π y : V, TangentSpace 𝓘(ℝ, V) y := fun _ ↦ uV
+  have hCu : MDiffAt (T% Cu) x :=
+    TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (differentiableAt_const uV)
+  exact sub_eq_zero.mp (hB_nondeg.1 _ fun w ↦ by
+    let Cw : Π y : V, TangentSpace 𝓘(ℝ, V) y := fun _ ↦ w
+    have hCw : MDiffAt (T% Cw) x :=
+      TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (differentiableAt_const w)
+    have hkos := g.two_apply_leviCivitaConnection_eq_koszul (X := Cu) (Y := Y) (Z := Cw) hCu hY hCw
+    rw [g.koszul_apply] at hkos
+    have hfd_r : mvfderiv 𝓘(ℝ, V) (fun y : V ↦ B (W y) w) x uV = B (fderiv ℝ W x uV) w := by
+      rw [mvfderiv_eq_fderiv]
+      exact congrArg (fun f : V →L[ℝ] ℝ ↦ f uV)
+        ((B.flip w).hasFDerivAt.comp x hY'.hasFDerivAt).fderiv
+    have hfd_l : mvfderiv 𝓘(ℝ, V) (fun y : V ↦ B uV (W y)) x w = B uV (fderiv ℝ W x w) := by
+      rw [mvfderiv_eq_fderiv]
+      exact congrArg (fun f : V →L[ℝ] ℝ ↦ f w) ((B uV).hasFDerivAt.comp x hY'.hasFDerivAt).fderiv
+    have hfd_c : mvfderiv 𝓘(ℝ, V) (fun _ : V ↦ B w uV) x (W x) = 0 := by
+      rw [mvfderiv_const, zero_apply]
+    have hb1 : B (mlieBracket 𝓘(ℝ, V) Cu Y x : V) w = B (fderiv ℝ W x uV) w :=
+      congrArg (fun v : V ↦ B v w) (mlieBracket_const_left_model_space uV Y x)
+    have hb2 : B (mlieBracket 𝓘(ℝ, V) Cu Cw x : V) (W x) = 0 := by
+      have h0 : (mlieBracket 𝓘(ℝ, V) Cu Cw x : V) = (0 : V) := mlieBracket_const_model_space uV w x
+      rw [h0, map_zero, zero_apply]
+    have hb3 : B (mlieBracket 𝓘(ℝ, V) Y Cw x : V) uV = -B (fderiv ℝ W x w) uV := by
+      have h3 : (mlieBracket 𝓘(ℝ, V) Y Cw x : V) = -(fderiv ℝ W x w : V) :=
+        mlieBracket_const_right_model_space Y w x
+      rw [h3, map_neg, neg_apply]
+    let L : V := g.leviCivitaConnection Y x u
+    change 2 * B L w = mvfderiv 𝓘(ℝ, V) (fun y : V ↦ B (W y) w) x uV +
+      mvfderiv 𝓘(ℝ, V) (fun _ : V ↦ B w uV) x (W x) -
+      mvfderiv 𝓘(ℝ, V) (fun y : V ↦ B uV (W y)) x w +
+      B (mlieBracket 𝓘(ℝ, V) Cu Y x : V) w - B (mlieBracket 𝓘(ℝ, V) Cu Cw x : V) (W x) -
+      B (mlieBracket 𝓘(ℝ, V) Y Cw x : V) uV at hkos
+    rw [hfd_r, hfd_l, hfd_c, hb1, hb2, hb3] at hkos
+    have hsym : B (fderiv ℝ W x w) uV = B uV (fderiv ℝ W x w) := hB_symm.eq _ _
+    change B (L - fderiv ℝ W x uV) w = 0; rw [map_sub, sub_apply]; linarith)
+
+/-- Any constant Hermitian linear complex structure `(B, J₀)` on a finite-dimensional real normed
+space `V` yields a genuine flat indefinite Kaehler manifold with respect to its Levi-Civita
+connection. -/
+theorem isIndefiniteKaehler_const {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) (hB_symm : B.toBilinForm.IsSymm)
+    (hB_nondeg : B.toBilinForm.Nondegenerate) (J₀ : V →L[ℝ] V) (hJ₀ : ∀ v, J₀ (J₀ v) = -v)
+    (hHerm : ∀ u v : V, B (J₀ u) (J₀ v) = B u v) :
+    IsIndefiniteKaehler (constNondegenerateMetric B hB_symm hB_nondeg)
+      (constNondegenerateMetric B hB_symm hB_nondeg).leviCivitaConnection
+      (TauCeti.SmoothAlmostComplexStructure.const J₀ hJ₀) where
+  hermitian x u v := by
+    rw [TauCeti.SmoothAlmostComplexStructure.const_apply J₀ hJ₀ x u,
+      TauCeti.SmoothAlmostComplexStructure.const_apply J₀ hJ₀ x v]
+    exact hHerm u v
+  parallel_J {x} {X Y} _ hY := by
+    let W : V → V := fun y ↦ Y y
+    have hY' : DifferentiableAt ℝ W x :=
+      TauCeti.mdifferentiableAt_vectorSpace_iff_differentiableAt.mp hY
+    have hJY := (TauCeti.SmoothAlmostComplexStructure.const J₀ hJ₀).mdifferentiableAt_apply hY
+    rw [constNondegenerateMetric_leviCivitaConnection_apply B hB_symm hB_nondeg hJY (X x),
+      constNondegenerateMetric_leviCivitaConnection_apply B hB_symm hB_nondeg hY (X x)]
+    have hfun : (fun y : V ↦ (TauCeti.SmoothAlmostComplexStructure.const J₀ hJ₀ y (Y y) : V)) =
+        J₀ ∘ W := funext fun y ↦ TauCeti.SmoothAlmostComplexStructure.const_apply J₀ hJ₀ y (Y y)
+    have hcomp := (J₀.hasFDerivAt.comp x hY'.hasFDerivAt).fderiv
+    rw [hfun, hcomp, TauCeti.SmoothAlmostComplexStructure.const_apply]; rfl
+
 /-- The negative-definite bilinear form `((x₁, y₁), (x₂, y₂)) ↦ -x₁ * x₂ - y₁ * y₂` on `ℝ × ℝ`. -/
 def negPlaneBilin : LinearMap.BilinForm ℝ (ℝ × ℝ) where
-  toFun u :=
-    { toFun := fun v ↦ -u.1 * v.1 - u.2 * v.2
-      map_add' := fun _ _ ↦ by simp; ring
-      map_smul' := fun _ _ ↦ by simp; ring }
+  toFun u := ⟨⟨fun v ↦ -u.1 * v.1 - u.2 * v.2, fun _ _ ↦ by simp; ring⟩, fun _ _ ↦ by simp; ring⟩
   map_add' _ _ := LinearMap.ext fun _ ↦ by simp; ring
   map_smul' _ _ := LinearMap.ext fun _ ↦ by simp; ring
 
@@ -1208,18 +1317,48 @@ theorem negPlaneBilin_isSymm : negPlaneBilin.IsSymm := ⟨fun _ _ ↦ by simp [n
 
 theorem negPlaneBilin_nondegenerate : negPlaneBilin.Nondegenerate := by
   apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
-  intro u hu
-  have h1 := hu (1, 0); have h2 := hu (0, 1)
+  intro u hu; have h1 := hu (1, 0); have h2 := hu (0, 1)
   simp only [negPlaneBilin, LinearMap.coe_mk, AddHom.coe_mk] at h1 h2
   apply Prod.ext <;> simp <;> linarith
+
+/-- Continuous bilinear form version of `negPlaneBilin` on `ℝ × ℝ`. -/
+def negPlaneCLM : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun u ↦ LinearMap.toContinuousLinearMap (negPlaneBilin u)
+      map_add' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp [negPlaneBilin]; ring
+      map_smul' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp [negPlaneBilin] }
+
+@[simp] theorem negPlaneCLM_apply (u v : ℝ × ℝ) : negPlaneCLM u v = -u.1 * v.1 - u.2 * v.2 := rfl
+
+/-- The flat negative-definite smooth nondegenerate metric on `ℝ × ℝ` induced by
+`negPlaneBilin`. -/
+def negPlaneMetric :
+    TauCeti.Manifold.ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × ℝ)) (M := ℝ × ℝ) :=
+  constNondegenerateMetric negPlaneCLM negPlaneBilin_isSymm negPlaneBilin_nondegenerate
+
+/-- **Negative-definite flat Kaehler model**: `(ℝ × ℝ, negPlaneMetric)` with the standard product
+complex structure `(x, y) ↦ (-y, x)` satisfies `IsIndefiniteKaehler`. -/
+theorem isIndefiniteKaehler_negPlane :
+    IsIndefiniteKaehler negPlaneMetric negPlaneMetric.leviCivitaConnection
+      (TauCeti.SmoothAlmostComplexStructure.product ℝ) := by
+  let Jp : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
+    (-ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)
+  have hJp : ∀ v : ℝ × ℝ, Jp (Jp v) = -v := fun v ↦ by ext <;> simp [Jp]
+  have heq : TauCeti.SmoothAlmostComplexStructure.product ℝ =
+      TauCeti.SmoothAlmostComplexStructure.const Jp hJp :=
+    TauCeti.SmoothAlmostComplexStructure.ext fun x v ↦ by
+      let v' : ℝ × ℝ := v
+      exact (TauCeti.SmoothAlmostComplexStructure.product_apply x v').trans
+        (TauCeti.SmoothAlmostComplexStructure.const_apply Jp hJp x v').symm
+  rw [heq]
+  exact isIndefiniteKaehler_const negPlaneCLM negPlaneBilin_isSymm negPlaneBilin_nondegenerate
+    Jp hJp fun u v ↦ by simp [Jp, negPlaneCLM_apply]; ring
 
 /-- Constant bilinear form `-p₀ q₀ - p₁ q₁ + p₂ q₂ + p₃ q₃` on `EuclideanSpace ℝ (Fin 4)`. -/
 def stdIndefiniteBilin : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ :=
   let B₀ : LinearMap.BilinForm ℝ (EuclideanSpace ℝ (Fin 4)) :=
-    { toFun := fun p ↦
-        { toFun := fun q ↦ -p 0 * q 0 - p 1 * q 1 + p 2 * q 2 + p 3 * q 3
-          map_add' := fun _ _ ↦ by simp; ring
-          map_smul' := fun _ _ ↦ by simp; ring }
+    { toFun := fun p ↦ ⟨⟨fun q ↦ -p 0 * q 0 - p 1 * q 1 + p 2 * q 2 + p 3 * q 3,
+        fun _ _ ↦ by simp; ring⟩, fun _ _ ↦ by simp; ring⟩
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp; ring
       map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp; ring }
   LinearMap.toContinuousLinearMap
@@ -1229,6 +1368,36 @@ def stdIndefiniteBilin : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ
 
 @[simp] theorem stdIndefiniteBilin_apply (p q : EuclideanSpace ℝ (Fin 4)) :
     stdIndefiniteBilin p q = -p 0 * q 0 - p 1 * q 1 + p 2 * q 2 + p 3 * q 3 := rfl
+
+theorem stdIndefiniteBilin_isSymm : stdIndefiniteBilin.toBilinForm.IsSymm :=
+  ⟨fun _ _ ↦ by simp [stdIndefiniteBilin_apply]; ring⟩
+
+theorem stdIndefiniteBilin_nondegenerate : stdIndefiniteBilin.toBilinForm.Nondegenerate := by
+  apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
+  intro p hp
+  have h0 := hp (EuclideanSpace.single 0 1); have h1 := hp (EuclideanSpace.single 1 1)
+  have h2 := hp (EuclideanSpace.single 2 1); have h3 := hp (EuclideanSpace.single 3 1)
+  simp [stdIndefiniteBilin_apply] at h0 h1 h2 h3
+  ext i; fin_cases i <;> simp <;> linarith
+
+/-- The canonical flat signature-`(2, 2)` smooth nondegenerate metric on
+`ℝ⁴₂ = EuclideanSpace ℝ (Fin 4)`. -/
+def stdIndefiniteMetric :
+    TauCeti.Manifold.ContMDiffNondegenerateMetric
+      (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) (M := EuclideanSpace ℝ (Fin 4)) :=
+  constNondegenerateMetric stdIndefiniteBilin stdIndefiniteBilin_isSymm
+    stdIndefiniteBilin_nondegenerate
+
+@[simp] theorem stdIndefiniteMetric_apply (x p q : EuclideanSpace ℝ (Fin 4)) :
+    stdIndefiniteMetric x p q = -p 0 * q 0 - p 1 * q 1 + p 2 * q 2 + p 3 * q 3 := rfl
+
+/-- `stdIndefiniteMetric` is genuinely indefinite: at every point it admits both timelike
+(`g(u, u) < 0`) and spacelike (`g(v, v) > 0`) tangent vectors. -/
+theorem stdIndefiniteMetric_indefinite (x : EuclideanSpace ℝ (Fin 4)) :
+    ∃ u v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x,
+      stdIndefiniteMetric x u u < 0 ∧ 0 < stdIndefiniteMetric x v v := by
+  refine ⟨EuclideanSpace.single 0 1, EuclideanSpace.single 2 1, ?_, ?_⟩ <;>
+    simp [stdIndefiniteMetric_apply]
 
 /-- Linear complex structure `(x₀, x₁, x₂, x₃) ↦ (-x₁, x₀, -x₃, x₂)` on
 `EuclideanSpace ℝ (Fin 4)`. -/
@@ -1245,15 +1414,57 @@ def stdIndefiniteJ₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ 
 `EuclideanSpace ℝ (Fin 4)`. -/
 def stdIndefiniteJ : TauCeti.SmoothAlmostComplexStructure
     𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4)) :=
-  TauCeti.SmoothAlmostComplexStructure.const stdIndefiniteJ₀ (fun p ↦ by
-    ext i; fin_cases i <;> simp)
+  TauCeti.SmoothAlmostComplexStructure.const stdIndefiniteJ₀ fun p ↦ by
+    ext i; fin_cases i <;> simp
 
 /-- **Positive witness**: `stdIndefiniteJ₀` is `stdIndefiniteBilin`-Hermitian
 (`B(J₀ u, J₀ v) = B(u, v)`) on `ℝ⁴₂`. -/
 theorem stdIndefiniteBilin_hermitian_stdIndefiniteJ₀ (p q : EuclideanSpace ℝ (Fin 4)) :
     stdIndefiniteBilin (stdIndefiniteJ₀ p) (stdIndefiniteJ₀ q) = stdIndefiniteBilin p q := by
-  simp [stdIndefiniteBilin_apply, stdIndefiniteJ₀_apply]
-  ring
+  simp [stdIndefiniteBilin_apply, stdIndefiniteJ₀_apply]; ring
+
+/-- The canonical flat signature-`(2, 2)` indefinite Kaehler pair `(g, J)` on
+`ℝ⁴₂ = EuclideanSpace ℝ (Fin 4)`. -/
+def stdIndefiniteKaehlerPair :
+    TauCeti.Manifold.ContMDiffNondegenerateMetric
+        (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) (M := EuclideanSpace ℝ (Fin 4)) ×
+      TauCeti.SmoothAlmostComplexStructure
+        𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4)) :=
+  (stdIndefiniteMetric, stdIndefiniteJ)
+
+/-- The Levi-Civita connection of `stdIndefiniteKaehlerPair.1` satisfies
+`IsLeviCivitaConnection`. -/
+theorem isLeviCivitaConnection_stdIndefiniteKaehlerPair :
+    stdIndefiniteKaehlerPair.1.IsLeviCivitaConnection
+      stdIndefiniteKaehlerPair.1.leviCivitaConnection :=
+  stdIndefiniteKaehlerPair.1.isLeviCivitaConnection_leviCivitaConnection
+
+/-- **Positive indefinite Kaehler model witness**: `stdIndefiniteKaehlerPair` on `ℝ⁴₂` satisfies
+`IsIndefiniteKaehler` with respect to its Levi-Civita connection. -/
+theorem isIndefiniteKaehler_stdIndefiniteKaehlerPair :
+    IsIndefiniteKaehler stdIndefiniteKaehlerPair.1
+      stdIndefiniteKaehlerPair.1.leviCivitaConnection stdIndefiniteKaehlerPair.2 :=
+  isIndefiniteKaehler_const stdIndefiniteBilin stdIndefiniteBilin_isSymm
+    stdIndefiniteBilin_nondegenerate stdIndefiniteJ₀ (fun p ↦ by ext i; fin_cases i <;> simp)
+    stdIndefiniteBilin_hermitian_stdIndefiniteJ₀
+
+/-- Plane-swapping linear complex structure `(x₀, x₁, x₂, x₃) ↦ (-x₂, -x₃, x₀, x₁)` on
+`EuclideanSpace ℝ (Fin 4)`. -/
+def stdAntiHermitianJ₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun p ↦ (WithLp.equiv 2 (Fin 4 → ℝ)).symm ![-p 2, -p 3, p 0, p 1]
+      map_add' := fun _ _ ↦ by ext i; fin_cases i <;> simp <;> ring
+      map_smul' := fun _ _ ↦ by ext i; fin_cases i <;> simp }
+
+@[simp] theorem stdAntiHermitianJ₀_apply (p : EuclideanSpace ℝ (Fin 4)) :
+    stdAntiHermitianJ₀ p = (WithLp.equiv 2 (Fin 4 → ℝ)).symm ![-p 2, -p 3, p 0, p 1] := rfl
+
+/-- Constant smooth almost complex structure `(x₀, x₁, x₂, x₃) ↦ (-x₂, -x₃, x₀, x₁)` on
+`EuclideanSpace ℝ (Fin 4)`, which swaps the timelike and spacelike coordinate planes. -/
+def stdAntiHermitianJ : TauCeti.SmoothAlmostComplexStructure
+    𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4)) :=
+  TauCeti.SmoothAlmostComplexStructure.const stdAntiHermitianJ₀ fun p ↦ by
+    ext i; fin_cases i <;> simp
 
 /-- **Negative witness**: swapping the two coordinate planes via
 `(x₀, x₁, x₂, x₃) ↦ (-x₂, -x₃, x₀, x₁)` satisfies `(J'₀)² = -Id` on `ℝ⁴₂`
@@ -1262,17 +1473,24 @@ theorem not_stdIndefiniteBilin_hermitian_antiHermitian :
     ∃ J'₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4),
       (∀ p, J'₀ (J'₀ p) = -p) ∧
       ¬ ∀ p q, stdIndefiniteBilin (J'₀ p) (J'₀ q) = stdIndefiniteBilin p q := by
-  let J'₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
-    LinearMap.toContinuousLinearMap
-      { toFun := fun p ↦ (WithLp.equiv 2 (Fin 4 → ℝ)).symm ![-p 2, -p 3, p 0, p 1]
-        map_add' := fun _ _ ↦ by ext i; fin_cases i <;> simp <;> ring
-        map_smul' := fun _ _ ↦ by ext i; fin_cases i <;> simp }
-  have hJ'₀ : ∀ p, J'₀ p =
-      (WithLp.equiv 2 (Fin 4 → ℝ)).symm ![-p 2, -p 3, p 0, p 1] := fun _ ↦ rfl
-  refine ⟨J'₀, fun p ↦ by ext i; fin_cases i <;> simp [hJ'₀], fun hH ↦ ?_⟩
+  refine ⟨stdAntiHermitianJ₀, fun p ↦ by ext i; fin_cases i <;> simp, fun hH ↦ ?_⟩
   have h := hH (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1)
-  simp [hJ'₀, stdIndefiniteBilin_apply] at h
-  norm_num at h
+  simp [stdAntiHermitianJ₀_apply, stdIndefiniteBilin_apply] at h; norm_num at h
+
+/-- **Negative indefinite Kaehler witness**: `stdAntiHermitianJ` on `ℝ⁴₂` cannot make
+`(stdIndefiniteKaehlerPair.1, cov, stdAntiHermitianJ)` an indefinite Kaehler manifold for any
+covariant derivative `cov`. -/
+theorem not_isIndefiniteKaehler_antiHermitian
+    (cov : CovariantDerivative 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4))
+      (fun x : EuclideanSpace ℝ (Fin 4) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x)) :
+    ¬ IsIndefiniteKaehler stdIndefiniteKaehlerPair.1 cov stdAntiHermitianJ := by
+  intro hK
+  have h := hK.hermitian (0 : EuclideanSpace ℝ (Fin 4))
+    (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1)
+  simp only [stdIndefiniteKaehlerPair, stdIndefiniteMetric_apply, stdAntiHermitianJ,
+    TauCeti.SmoothAlmostComplexStructure.const_apply] at h
+  simp [stdAntiHermitianJ₀_apply] at h; norm_num at h
+
 end FlatWitness
-end LightlikeDefs
+
 end PseudoRiemannian

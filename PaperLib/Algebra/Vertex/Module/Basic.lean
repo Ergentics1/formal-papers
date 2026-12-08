@@ -402,7 +402,7 @@ def FormalVertexAxioms.selfModule (A : FormalVertexAxioms R V) : FormalVertexMod
     rw [A.ncoeff_field_vacuum, ncoeff_scalarField, map_one]
   field_translation := A.field_translation
   exists_isLocalOfOrder := A.exists_isLocalOfOrder
-  field_ncoeff_apply := A.field_ncoeff_apply
+  field_ncoeff_apply := FormalVertexAxioms.field_ncoeff_apply A
 
 /-- The state--field map of `FormalVertexAxioms.selfModule A` is `A.field`. -/
 @[simp, grind =] theorem FormalVertexAxioms.selfModule_field (A : FormalVertexAxioms R V) :

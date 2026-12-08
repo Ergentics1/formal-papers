@@ -37,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from urllib import parse as urllib_parse
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -250,17 +251,75 @@ def _collect_auto(repo_root: Path) -> ChangeSet:
   return ChangeSet((), frozenset(), frozenset(), base or ("HEAD" if has_head else ""), mode="clean")
 
 
+_AUDIT_SKIP_PREFIXES = (
+    ".git/", ".lake/", ".source/", ".agents/", ".gemini/", ".beam/", "__pycache__/",
+)
+_AUDIT_SKIP_EXACT = frozenset({".agents", ".source", "AGENTS.md"})
+_APACHE2_LICENSE_RE = re.compile(
+    r"(?i)Apache\s+Licen[cs]e[\s,]*Version\s+2\.0|apache\.org/licenses/LICENSE-2\.0"
+)
+
+
+def _collect_package_all(repo_root: Path) -> ChangeSet:
+  """Collects every file in a standalone work package for full pre-audit gating."""
+  present: set[str] = set()
+  res = _git(repo_root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".")
+  if res.returncode == 0:
+    candidates = _paths_z(res.stdout)
+  else:
+    candidates = {
+        sub.resolve().relative_to(repo_root).as_posix()
+        for sub in repo_root.rglob("*")
+        if sub.is_file() and not sub.is_symlink()
+    }
+  for rel in candidates:
+    if rel in _AUDIT_SKIP_EXACT or rel.startswith(_AUDIT_SKIP_PREFIXES):
+      continue
+    p = repo_root / rel
+    if p.is_file() and not p.is_symlink():
+      present.add(rel)
+  return ChangeSet(
+      tuple(sorted(present)),
+      frozenset(present),
+      frozenset(),
+      "",
+      mode="audit-package",
+  )
+
+
+def check_standalone_license(repo_root: Path) -> list[str]:
+  """Verifies root `LICENSE` exists and is valid Apache-2.0 in standalone packages."""
+  lic_path = repo_root / "LICENSE"
+  if not lic_path.is_file() or lic_path.is_symlink():
+    return [
+        "LICENSE: missing root `LICENSE` file in standalone work package "
+        "(include the Apache License 2.0 text)."
+    ]
+  try:
+    text = lic_path.read_text(encoding="utf-8", errors="replace")
+  except OSError as exc:
+    return [f"LICENSE: cannot read `LICENSE`: {exc}"]
+  if len(text.strip()) < 100 or not _APACHE2_LICENSE_RE.search(text):
+    return [
+        "LICENSE: root `LICENSE` must contain the Apache License, Version 2.0 text "
+        "(matching `project.license: Apache-2.0` in `formalization.yaml`)."
+    ]
+  return []
+
+
 def _expand_explicit_targets(
     repo_root: Path, raw_targets: Sequence[str], *, diff_base: str = ""
 ) -> ChangeSet:
   present: set[str] = set()
 
   def add_tree(directory: Path) -> None:
-    present.update(
-        sub.resolve().relative_to(repo_root).as_posix()
-        for sub in sorted(directory.rglob("*"))
-        if sub.is_file() and "/.git/" not in f"/{sub.as_posix()}/"
-    )
+    for sub in sorted(directory.rglob("*")):
+      if not sub.is_file() or sub.is_symlink():
+        continue
+      rel_sub = sub.resolve().relative_to(repo_root).as_posix()
+      if rel_sub in _AUDIT_SKIP_EXACT or rel_sub.startswith(_AUDIT_SKIP_PREFIXES):
+        continue
+      present.add(rel_sub)
 
   for raw in raw_targets:
     if not (spec := raw.strip()):
@@ -303,8 +362,136 @@ def _expand_explicit_targets(
   return ChangeSet(tuple(sorted(present)), frozenset(added), frozenset(), eff_base, mode="explicit")
 
 
-def check_forbidden_paths(rel_paths: Sequence[str], *, standalone: bool = False) -> list[str]:
-  """Returns policy errors for retired central indices, duplicates, or cache artifacts."""
+def _fold_path(text: str) -> str:
+  """Returns an NFC-normalized casefolded key matching APFS/NTFS path folding."""
+  if text.isascii():
+    return text.lower()
+  return unicodedata.normalize("NFC", text).casefold()
+
+
+def check_case_collisions(
+    rel_paths: Sequence[str],
+    *,
+    repo_paths: Sequence[str] | None = None,
+) -> list[str]:
+  """Returns errors for paths that collide on case-insensitive filesystems.
+
+  Detects file/file collisions, file/directory collisions, case-variant
+  directory segments (e.g. `NAry/` vs `Nary/`), and Lean module stems whose
+  casing differs from a sibling submodule directory (e.g. `DPColoring.lean` vs
+  `DpColoring/`). When `repo_paths` is supplied, checks `rel_paths` against the
+  combined path set while reporting errors only on `rel_paths`.
+  """
+  targets = sorted(set(rel_paths))
+  if not targets:
+    return []
+  universe = (
+      targets
+      if repo_paths is None
+      else sorted(set(repo_paths) | set(targets))
+  )
+
+  files_by_fold: dict[str, list[str]] = {}
+  dirs_by_fold: dict[str, set[str]] = {}
+  lean_stems_by_fold: dict[str, list[tuple[str, str]]] = {}
+
+  for rel in universe:
+    if not rel:
+      continue
+    folded = _fold_path(rel)
+    files_by_fold.setdefault(folded, []).append(rel)
+    if "/" in rel:
+      parts = rel.split("/")
+      prefix = parts[0]
+      fprefix = _fold_path(prefix)
+      dirs_by_fold.setdefault(fprefix, set()).add(prefix)
+      for seg in parts[1:-1]:
+        prefix = f"{prefix}/{seg}"
+        fprefix = f"{fprefix}/{_fold_path(seg)}"
+        dirs_by_fold.setdefault(fprefix, set()).add(prefix)
+    if rel.endswith(".lean"):
+      stem = rel[:-5]
+      lean_stems_by_fold.setdefault(_fold_path(stem), []).append((stem, rel))
+
+  # Restrict directory collisions to minimal divergent segments so nested paths
+  # report the exact colliding directory rather than a redundant child prefix.
+  dir_variants: dict[str, list[str]] = {}
+  for fdir, variants in dirs_by_fold.items():
+    if len(variants) > 1 and len({v.rsplit("/", 1)[-1] for v in variants}) > 1:
+      dir_variants[fdir] = sorted(variants)
+
+  errors: list[str] = []
+  for rel in targets:
+    if not rel:
+      continue
+    folded = _fold_path(rel)
+    other_files = [p for p in files_by_fold.get(folded, ()) if p != rel]
+    if other_files:
+      errors.append(
+          f"{rel}: case-insensitive path collision with `{other_files[0]}`."
+      )
+      continue
+    if folded in dirs_by_fold:
+      other_dir = sorted(dirs_by_fold[folded])[0]
+      errors.append(
+          f"{rel}: case-insensitive file/directory collision with `{other_dir}/`."
+      )
+      continue
+
+    reported_dir = False
+    if "/" in rel:
+      parts = rel.split("/")
+      prefix = ""
+      fprefix = ""
+      for seg in parts[:-1]:
+        prefix = f"{prefix}/{seg}" if prefix else seg
+        fprefix = f"{fprefix}/{_fold_path(seg)}" if fprefix else _fold_path(seg)
+        if hit_files := files_by_fold.get(fprefix):
+          errors.append(
+              f"{rel}: case-insensitive file/directory collision"
+              f" (`{prefix}/` vs `{hit_files[0]}`)."
+          )
+          reported_dir = True
+          break
+        if variants := dir_variants.get(fprefix):
+          other_dir = next(v for v in variants if v != prefix)
+          errors.append(
+              f"{rel}: case-insensitive directory collision"
+              f" (`{prefix}/` vs `{other_dir}/`)."
+          )
+          reported_dir = True
+          break
+        if stem_hits := lean_stems_by_fold.get(fprefix):
+          if bad_stem := next((r for s, r in stem_hits if s != prefix), None):
+            errors.append(
+                f"{rel}: case-insensitive directory/module mismatch"
+                f" (`{prefix}/` vs `{bad_stem}`)."
+            )
+            reported_dir = True
+            break
+    if reported_dir:
+      continue
+
+    if rel.endswith(".lean"):
+      stem = rel[:-5]
+      fstem = _fold_path(stem)
+      if bad_dir := next(
+          (d for d in sorted(dirs_by_fold.get(fstem, ())) if d != stem), None
+      ):
+        errors.append(
+            f"{rel}: case-insensitive module/directory mismatch with `{bad_dir}/`."
+        )
+
+  return errors
+
+
+def check_forbidden_paths(
+    rel_paths: Sequence[str],
+    *,
+    standalone: bool = False,
+    repo_paths: Sequence[str] | None = None,
+) -> list[str]:
+  """Returns policy errors for retired central indices, duplicates, collisions, or cache artifacts."""
   errors: list[str] = []
   for rel in sorted(set(rel_paths)):
     if rel in FORBIDDEN_EXACT_PATHS:
@@ -313,6 +500,13 @@ def check_forbidden_paths(rel_paths: Sequence[str], *, standalone: bool = False)
       errors.append(f"{rel}: repo-wide `catalog/` artifact is forbidden.")
     elif rel == ".beam" or rel.startswith(".beam/") or "/.beam/" in rel:
       errors.append(f"{rel}: local `.beam/` cache artifact must not be committed.")
+    elif (
+        rel == ".gemini"
+        or rel.startswith(".gemini/")
+        or "/.gemini/" in rel
+        or rel.endswith("/.gemini")
+    ):
+      errors.append(f"{rel}: local `.gemini/` harness state must not be committed.")
     elif ERRATA_MD_RE.match(rel):
       errors.append(
           f"{rel}: standalone `ERRATA*.md` is forbidden; fold notes into "
@@ -328,6 +522,8 @@ def check_forbidden_paths(rel_paths: Sequence[str], *, standalone: bool = False)
       )
     elif rel == "PROGRESS.md" or rel.endswith("/PROGRESS.md"):
       errors.append(f"{rel}: scratch `PROGRESS.md` file must not be committed.")
+    elif rel == "probe.lean" or rel.endswith("/probe.lean"):
+      errors.append(f"{rel}: scratch `probe.lean` file must not be committed.")
     elif rel.startswith("source/PaperLib/") and rel.endswith("/main.tex"):
       errors.append(
           f"{rel}: retired `source/PaperLib/<Area>/main.tex` index is forbidden; "
@@ -338,6 +534,7 @@ def check_forbidden_paths(rel_paths: Sequence[str], *, standalone: bool = False)
           f"{rel}: duplicate `.tex` under `PaperLib/` is forbidden; place "
           "companion TeX under `source/PaperLib/`."
       )
+  errors.extend(check_case_collisions(rel_paths, repo_paths=repo_paths))
   return errors
 
 
@@ -857,9 +1054,13 @@ def _lake_bin_cmd(
   return ["lake", "exe", target_exe, *extra_args]
 
 
-def _compute_dag_and_targets(
-    repo_root: Path, changes: ChangeSet, *, standalone: bool = False
-) -> tuple[list[str], list[str]]:
+def _compute_dag_targets_and_seeds(
+    repo_root: Path,
+    changes: ChangeSet,
+    *,
+    standalone: bool = False,
+    lock_existing: bool = False,
+) -> tuple[list[str], list[str], set[str] | None]:
   has_build_cfg = any(p in reverse_cone_ci.BUILD_CONFIG_FILES for p in changes.all_touched)
   if not standalone and not has_build_cfg:
     present_lean = [p for p in changes.present if _is_project_lean(p, standalone=False)]
@@ -873,22 +1074,49 @@ def _compute_dag_and_targets(
     if fast is not None:
       dag_errors, cone = fast
       if dag_errors:
-        return dag_errors, []
-      return [], [reverse_cone_ci.module_name_from_rel(r) for r in cone if r != "PaperLib.lean"]
+        return dag_errors, [], set()
+      targets = [reverse_cone_ci.module_name_from_rel(r) for r in cone if r != "PaperLib.lean"]
+      seed_mods = {
+          reverse_cone_ci.module_name_from_rel(r)
+          for r in present_lean
+          if r != "PaperLib.lean"
+      }
+      return [], targets, seed_mods
   file_set, fwd, rev, dag_errors = reverse_cone_ci._scan_project_imports(repo_root)
   dag_errors.extend(reverse_cone_ci._detect_cycles(fwd))
   if dag_errors:
-    return dag_errors, []
-  if has_build_cfg:
-    if standalone:
-      return [], [reverse_cone_ci.module_name_from_rel(r) for r in sorted(file_set)]
-    return [], (["PaperLib"] if (repo_root / "PaperLib.lean").is_file() else [])
+    return dag_errors, [], set()
+  if (
+      standalone
+      and changes.mode != "explicit"
+      and not lock_existing
+      and (repo_root / "formalization.yaml").is_file()
+  ):
+    return [], [reverse_cone_ci.module_name_from_rel(r) for r in sorted(file_set)], None
   seeds = {p for p in changes.present if _is_project_lean(p, standalone=standalone)}
-  for d in changes.deleted:
-    if _is_project_lean(d, standalone=standalone):
-      seeds.update(rev.get(d, ()))
-  cone = reverse_cone_ci._reverse_cone_from_graph(file_set, rev, sorted(seeds))
-  return [], [reverse_cone_ci.module_name_from_rel(r) for r in cone if r != "PaperLib.lean"]
+  deleted_lean = [d for d in sorted(changes.deleted) if _is_project_lean(d, standalone=standalone)]
+  targets, seed_mods = reverse_cone_ci.compute_targets(
+      repo_root,
+      file_set,
+      rev,
+      sorted(seeds),
+      config_touched=has_build_cfg,
+      deleted_lean=deleted_lean,
+  )
+  return [], targets, seed_mods
+
+
+def _compute_dag_and_targets(
+    repo_root: Path,
+    changes: ChangeSet,
+    *,
+    standalone: bool = False,
+    lock_existing: bool = False,
+) -> tuple[list[str], list[str]]:
+  dag_errors, targets, _ = _compute_dag_targets_and_seeds(
+      repo_root, changes, standalone=standalone, lock_existing=lock_existing
+  )
+  return dag_errors, targets
 
 
 def _run_kernel_audit(
@@ -940,6 +1168,73 @@ def _run_kernel_audit(
   return True, "".join(outs), "".join(errs)
 
 
+def _sync_standalone_status_axioms(
+    repo_root: Path,
+    scripts_dir: Path,
+    axiom_audit_stdout: str,
+    *,
+    check_only: bool = False,
+) -> tuple[bool, str, str]:
+  """Machine-stamps (or parity-checks) paper `status.axioms` from `Axioms.lean`."""
+  yaml_path = repo_root / "formalization.yaml"
+  if not yaml_path.is_file():
+    return True, "", ""
+  if str(scripts_dir) not in sys.path:
+    sys.path.insert(0, str(scripts_dir))
+  import formalization_yaml as _fyaml  # noqa: PLC0415
+  try:
+    used = _fyaml.parse_axioms_used_output(axiom_audit_stdout)
+  except ValueError as exc:
+    return False, "", f"  - formalization.yaml: failed to parse `axioms-used`: {exc}\n"
+  if used is None:
+    return True, "", ""
+  raw_text = yaml_path.read_text(encoding="utf-8")
+  try:
+    doc = _fyaml.load_formalization_yaml(raw_text)
+  except Exception as exc:  # noqa: BLE001
+    return False, "", f"  - formalization.yaml: {exc}\n"
+  st = doc.get("status") if isinstance(doc, dict) else None
+  cur = st.get("axioms") if isinstance(st, dict) and "axioms" in st else None
+  has_copybara_fmt = bool(_fyaml.COPYBARA_STATUS_AXIOMS_RE.search(raw_text))
+  if check_only:
+    if cur is None:
+      return (
+          False,
+          "",
+          f"  - formalization.yaml: missing paper-level `status.axioms` "
+          f"(built `.olean`s use {used!r}; run `python3 scripts/pre_commit.py` to stamp).\n",
+      )
+    if cur != used:
+      return (
+          False,
+          "",
+          f"  - formalization.yaml: `status.axioms` mismatch "
+          f"(manifest has {cur!r}, built `.olean`s use {used!r}).\n",
+      )
+    if not has_copybara_fmt:
+      return (
+          False,
+          "",
+          "  - formalization.yaml: `status.axioms` is not in canonical Copybara "
+          "`  axioms: []` / 4-space block-list format.\n",
+      )
+    return True, f"Verified `status.axioms` matches built `.olean`s ({used}).\n", ""
+
+  try:
+    stamped = _fyaml.stamp_status_axioms_text(raw_text, used)
+  except ValueError as exc:
+    return False, "", f"  - formalization.yaml: failed to stamp `status.axioms`: {exc}\n"
+  changed = stamped != raw_text
+  if changed:
+    yaml_path.write_text(stamped, encoding="utf-8")
+  _, val_errs = _fyaml.validate_formalization_yaml_file(yaml_path, repo_root=repo_root)
+  if val_errs:
+    detail = "\n".join(f"  - formalization.yaml: {e}" for e in val_errs)
+    return False, "", f"{detail}\n"
+  verb = "Stamped" if changed else "Verified"
+  return True, f"{verb} `status.axioms` from built `.olean`s ({used}).\n", ""
+
+
 def _run_lean_verification(
     repo_root: Path,
     scripts_dir: Path,
@@ -950,6 +1245,8 @@ def _run_lean_verification(
     diff_base: str = "",
     lock_existing: bool = False,
     standalone: bool = False,
+    check_axioms_only: bool = False,
+    stamp_axioms: bool = False,
 ) -> list[tuple[str, bool]]:
   env = _lean_tool_env(repo_root)
   if shutil.which("lake", path=env.get("PATH")) is None:
@@ -977,8 +1274,13 @@ def _run_lean_verification(
       for w in reverse_cone_ci._chunked(compile_targets, _LAKE_BATCH_SIZE)
   )
   results: list[tuple[str, bool]] = [("Lean build", build_ok)]
-  audit_targets = [t for t in targets if not t.startswith("PaperLib.Meta") and t != "PaperLib"]
+  audit_targets = [t for t in targets if reverse_cone_ci._is_lintable_module(t)]
   if not build_ok or not audit_targets:
+    if build_ok and not audit_targets:
+      print(
+          "pre-commit: no non-Meta content modules in scope for Lean lint/module-system/axiom audits.",
+          flush=True,
+      )
     return results
 
   linter_bin = _find_prebuilt_bin(repo_root, "runLinter", standalone=standalone)
@@ -1041,30 +1343,86 @@ def _run_lean_verification(
           _run_linter_step,
       ),
   ]
-  for step_name, make_cmd, bisect in (
+  axiom_stdout_box: list[str] = []
+
+  def _run_axiom_step() -> tuple[bool, str, str]:
+    ok, out, err = _run_waves(
+        lambda w: _lake_bin_cmd(
+            repo_root, "axioms", [a for t in w for a in ("--module", t)], standalone=standalone
+        ),
+        waves,
+        cwd=repo_root,
+        env=env,
+        bisect_collisions=True,
+    )
+    if ok and out:
+      axiom_stdout_box.append(out)
+    return ok, out, err
+
+  audit_specs.extend((
       (
           "Module-system audit",
-          lambda w: _lake_bin_cmd(repo_root, "module-system", w, standalone=standalone),
-          False,
+          f"Module-system audit ({len(audit_targets)} target(s))",
+          lambda: _run_waves(
+              lambda w: _lake_bin_cmd(repo_root, "module-system", w, standalone=standalone),
+              waves,
+              cwd=repo_root,
+              env=env,
+              bisect_collisions=False,
+          ),
       ),
       (
           "Axiom audit",
-          lambda w: _lake_bin_cmd(
-              repo_root, "axioms", [a for t in w for a in ("--module", t)], standalone=standalone
-          ),
-          True,
+          f"Axiom audit ({len(audit_targets)} target(s))",
+          _run_axiom_step,
       ),
-  ):
-    audit_specs.append((
-        step_name,
-        f"{step_name} ({len(audit_targets)} target(s))",
-        lambda fn=make_cmd, b=bisect: _run_waves(
-            fn, waves, cwd=repo_root, env=env, bisect_collisions=b
-        ),
-    ))
+  ))
   # Cap concurrent full-environment Lean audits at 2 and run `Kernel audit`
   # sequentially afterward so multi-module papers do not OOM 32 GiB sandboxes.
-  results.extend(_run_parallel_steps(audit_specs, max_workers=2))
+  audit_results = _run_parallel_steps(audit_specs, max_workers=2)
+  results.extend(audit_results)
+  if (
+      standalone
+      and (stamp_axioms or check_axioms_only)
+      and dict(audit_results).get("Axiom audit")
+  ):
+    joined_ax = "\n".join(axiom_stdout_box)
+    ax_script = scripts_dir / "Axioms.lean"
+    if (
+        "axioms-used:" not in joined_ax
+        and "axioms: audited " in joined_ax
+        and ax_script.is_file()
+    ):
+      fb_ok, fb_out, _ = _run_waves(
+          lambda w: [
+              "lake", "env", "lean", "--run", str(ax_script),
+              *(a for t in w for a in ("--module", t)),
+          ],
+          waves,
+          cwd=repo_root,
+          env=env,
+          bisect_collisions=True,
+      )
+      if fb_ok and fb_out:
+        joined_ax = fb_out
+    if "axioms-used:" in joined_ax:
+      step_label = (
+          "formalization.yaml status.axioms parity"
+          if check_axioms_only
+          else "formalization.yaml status.axioms stamp"
+      )
+      print(f"\n==> {step_label}", flush=True)
+      ax_ok, ax_out, ax_err = _sync_standalone_status_axioms(
+          repo_root,
+          scripts_dir,
+          joined_ax,
+          check_only=check_axioms_only,
+      )
+      if ax_out:
+        print(ax_out.rstrip(), flush=True)
+      if ax_err:
+        print(ax_err.rstrip(), file=sys.stderr)
+      results.append((step_label, ax_ok))
   kernel_step_name = "Kernel & declaration-lock audit" if lock_existing else "Kernel audit"
   if touched_content:
     if (scripts_dir / "KernelCheck.lean").is_file():
@@ -1143,7 +1501,31 @@ def run_checks(
   results: list[tuple[str, bool]] = []
   present = changes.present
 
-  if path_errs := check_forbidden_paths(present, standalone=standalone):
+  full_standalone = (
+      standalone
+      and not lock_existing
+      and (
+          changes.mode == "audit-package" or (repo_root / "formalization.yaml").is_file()
+      )
+  )
+  scan_present = list(present)
+  if full_standalone and changes.mode != "audit-package":
+    pkg_all = _collect_package_all(repo_root).present
+    seen_p = set(scan_present)
+    for rel_p in pkg_all:
+      if rel_p not in seen_p:
+        scan_present.append(rel_p)
+        seen_p.add(rel_p)
+
+  ls_res = _git(repo_root, "ls-files", "--cached", "-z")
+  repo_paths: set[str] | None = (
+      (_paths_z(ls_res.stdout) - set(changes.deleted)) | set(scan_present)
+      if ls_res.returncode == 0
+      else None
+  )
+  if path_errs := check_forbidden_paths(
+      scan_present, standalone=standalone, repo_paths=repo_paths
+  ):
     print("\n==> Forbidden / retired path guard", flush=True)
     for err in path_errs:
       print(f"  - {err}", file=sys.stderr)
@@ -1160,9 +1542,24 @@ def run_checks(
       for err in link_errs:
         print(f"  - {err}", file=sys.stderr)
     results.append(("README link check", not link_errs))
+  elif standalone and (repo_root / "README.md").is_file():
+    link_errs = check_readme_links(repo_root, label="README.md", allow_git_head_fallback=True)
+    if link_errs:
+      print("\n==> README link check", flush=True)
+      for err in link_errs:
+        print(f"  - {err}", file=sys.stderr)
+    results.append(("README link check", not link_errs))
 
-  project_lean = [p for p in present if _is_project_lean(p, standalone=standalone)]
-  content_lean = [p for p in present if _is_content_lean(p, standalone=standalone)]
+  if full_standalone:
+    lic_errs = check_standalone_license(repo_root)
+    if lic_errs:
+      print("\n==> Standalone LICENSE check", flush=True)
+      for err in lic_errs:
+        print(f"  - {err}", file=sys.stderr)
+    results.append(("Standalone LICENSE check", not lic_errs))
+
+  project_lean = [p for p in scan_present if _is_project_lean(p, standalone=standalone)]
+  content_lean = [p for p in scan_present if _is_content_lean(p, standalone=standalone)]
   paperlib_leaves = (
       [] if standalone else [p for p in content_lean if p != "PaperLib/SmokeTest.lean"]
   )
@@ -1173,7 +1570,7 @@ def run_checks(
   )
   lqi_exact = frozenset({"formalization.yaml", "README.md"}) if standalone else frozenset()
   lqi_files = [
-      p for p in present
+      p for p in scan_present
       if (
           _is_project_lean(p, standalone=standalone)
           or p in lqi_exact
@@ -1249,12 +1646,16 @@ def run_checks(
   if content_lean:
     step("Syntactic Lean lint", "fix_lean_lint.py", ["--check", *content_lean], count=len(content_lean))
 
-  if project_lean:
+  source_opt_lean = [
+      p for p in project_lean
+      if standalone or (p != "PaperLib/Meta.lean" and not p.startswith("PaperLib/Meta/"))
+  ]
+  if source_opt_lean:
     step(
         "Source options & metaprogramming check",
         "check_source_options.py",
-        ["--repo-root", str(repo_root), *project_lean],
-        count=len(project_lean),
+        ["--repo-root", str(repo_root), *source_opt_lean],
+        count=len(source_opt_lean),
     )
 
   if lqi_files or deleted_lean:
@@ -1270,14 +1671,29 @@ def run_checks(
       ))
 
   missing_manifest = False
-  if "formalization.yaml" in present:
+  if "formalization.yaml" in scan_present:
     step(
         "formalization.yaml validation",
         "formalization_yaml.py",
         ["validate", "--repo-root", str(repo_root), "formalization.yaml"],
     )
-  elif standalone and project_lean and not (repo_root / "formalization.yaml").is_file():
+  elif standalone and (project_lean or changes.mode == "audit-package") and not (repo_root / "formalization.yaml").is_file():
     missing_manifest = True
+  if (
+      standalone
+      and changes.mode == "audit-package"
+      and fast
+      and (repo_root / "formalization.yaml").is_file()
+  ):
+    raw_fy = (repo_root / "formalization.yaml").read_text(encoding="utf-8", errors="replace")
+    if not re.search(r"(?m)^  axioms:(?: \[\]$|\r?\n    - )", raw_fy):
+      print("\n==> formalization.yaml status.axioms parity", flush=True)
+      print(
+          "  - formalization.yaml: missing or non-canonical paper-level `status.axioms` "
+          "(run `python3 scripts/pre_commit.py` to machine-stamp from built `.olean`s).",
+          file=sys.stderr,
+      )
+      results.append(("formalization.yaml status.axioms parity", False))
   if annot_targets := _annotation_check_targets(
       repo_root, present, touched, paperlib_lean=changed_paperlib
   ):
@@ -1292,6 +1708,8 @@ def run_checks(
     chk_args = ["--repo-root", str(repo_root)]
     if changes.diff_base:
       chk_args.extend(("--diff-base", changes.diff_base))
+    if any(p in changes.added for p in paperlib_leaves):
+      chk_args.append("--strict-l2")
     chk_args.extend(("--check-file", *paperlib_leaves))
     step(
         "PaperLib declaration & taxonomy check",
@@ -1309,12 +1727,29 @@ def run_checks(
     )
     results.append(("formalization.yaml validation", False))
 
-  if project_lean or deleted_lean or any(p in reverse_cone_ci.BUILD_CONFIG_FILES for p in touched):
+  has_build_cfg = any(p in reverse_cone_ci.BUILD_CONFIG_FILES for p in touched)
+  if project_lean or deleted_lean or has_build_cfg:
     print("\n==> Import DAG & layer boundaries", flush=True)
-    dag_errs, targets = _compute_dag_and_targets(repo_root, changes, standalone=standalone)
+    dag_errs, targets, seed_mods = _compute_dag_targets_and_seeds(
+        repo_root, changes, standalone=standalone, lock_existing=lock_existing
+    )
     for err in dag_errs:
       print(f"  - {err}", file=sys.stderr)
     results.append(("Import DAG & layer boundaries", not dag_errs))
+    # Kernel audit needs touched_content in present (for --lock-existing baseline safety).
+    touched_for_kernel = (
+        [p for p in present if _is_content_lean(p, standalone=standalone)]
+        if (full_standalone and changes.mode != "audit-package" and lock_existing)
+        else content_lean
+    )
+    if has_build_cfg and not touched_for_kernel and not lock_existing:
+      kernel_mods = [
+          t
+          for t in targets
+          if reverse_cone_ci._is_lintable_module(t)
+          and (seed_mods is None or t in seed_mods)
+      ]
+      touched_for_kernel = [reverse_cone_ci.rel_from_module_name(t) for t in kernel_mods]
     if not dag_errs:
       print(f"Import DAG clean (0 cycles, 0 layer violations; {len(targets)} affected module(s)).")
       if not fast and targets and all(ok for _, ok in results):
@@ -1323,11 +1758,18 @@ def run_checks(
                 repo_root,
                 scripts_dir,
                 targets,
-                touched_content=content_lean,
+                touched_content=touched_for_kernel,
                 added=changes.added,
                 diff_base=changes.diff_base,
                 lock_existing=lock_existing,
                 standalone=standalone,
+                check_axioms_only=(changes.mode == "audit-package"),
+                stamp_axioms=(
+                    standalone
+                    and not lock_existing
+                    and changes.mode not in ("audit-package", "explicit")
+                    and (repo_root / "formalization.yaml").is_file()
+                ),
             )
         )
 
@@ -1364,6 +1806,11 @@ def build_parser() -> argparse.ArgumentParser:
   mode = parser.add_mutually_exclusive_group()
   mode.add_argument("--staged", action="store_true", help="Check files staged in the Git index.")
   mode.add_argument("--diff-base", default="", metavar="REV", help="Check files changed since REV.")
+  mode.add_argument(
+      "--audit-package",
+      action="store_true",
+      help="Run full-package deterministic verification across all files in a work package.",
+  )
   mode.add_argument("--install-hook", action="store_true", help="Install `.githooks/pre-commit`.")
   parser.add_argument(
       "--lock-existing",
@@ -1385,12 +1832,14 @@ def main(argv: Sequence[str] | None = None) -> int:
   repo_root = args.repo_root.resolve()
   if args.install_hook:
     return install_hook(repo_root)
-  if args.staged and args.targets:
-    print("ERROR: cannot combine `--staged` with positional targets.", file=sys.stderr)
+  if (args.staged or args.audit_package) and args.targets:
+    print("ERROR: cannot combine `--staged`/`--audit-package` with positional targets.", file=sys.stderr)
     return 2
 
   try:
-    if args.targets:
+    if args.audit_package:
+      changes = _collect_package_all(repo_root)
+    elif args.targets:
       changes = _expand_explicit_targets(repo_root, args.targets, diff_base=args.diff_base)
     elif args.staged:
       changes = _collect_staged(repo_root)

@@ -17,13 +17,14 @@ import Mathlib.Tactic.Ring
 # Tournament Matrices, Moon's 3-Cycle Bounds, and Shader's Determinant Inequality
 
 This module develops tournament matrices (`Matrix.IsTournamentMatrix`), their correspondence with
-`Digraph.IsTournament` via `Matrix.toDigraph` and `Digraph.adjMatrix`, Moon's sharp upper bounds
-and equality characterizations for `Digraph.cyclicTriangleCount`, and Shader's determinant
+`Digraph.IsTournament` via `Matrix.toDigraph` and `PaperLib.Digraph.adjMatrix`, Moon's sharp upper
+bounds and equality characterizations for `Digraph.cyclicTriangleCount`, and Shader's determinant
 inequality together with singularity and nonsingularity criteria for transitive, regular, and
 almost regular tournaments. All results are proved under standard Lean axioms.
 -/
 
 public section
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### 1. Tournament Matrices and Equivalence with `Digraph.IsTournament` -/
 
@@ -89,15 +90,15 @@ theorem IsTournamentMatrix.isTournament_toDigraph {V R : Type*} [DecidableEq V] 
 
 /-- The adjacency matrix of `M.toDigraph` equals `M`. -/
 theorem IsTournamentMatrix.adjMatrix_toDigraph {V R : Type*} [DecidableEq V] [Ring R]
-    {M : Matrix V V R} (hM : M.IsTournamentMatrix) : M.toDigraph.adjMatrix R = M := by
-  classical ext i j; rw [Digraph.adjMatrix_apply]
+    {M : Matrix V V R} (hM : M.IsTournamentMatrix) : adjMatrix M.toDigraph R = M := by
+  classical ext i j; rw [PaperLib.Digraph.adjMatrix_apply]
   split_ifs with hij <;> [exact hij.symm; exact (hM.1 i j).resolve_right hij |>.symm]
 
 /-- Taking `toDigraph` of `D.adjMatrix R` over a nontrivial ring recovers `D`. -/
 @[simp]
 theorem toDigraph_adjMatrix {V R : Type*} [Ring R] [Nontrivial R] (D : Digraph V) :
-    (D.adjMatrix R).toDigraph = D := by
-  classical ext u v; simp only [toDigraph_adj, Digraph.adjMatrix_apply]
+    (adjMatrix D R).toDigraph = D := by
+  classical ext u v; simp only [toDigraph_adj, PaperLib.Digraph.adjMatrix_apply]
   split_ifs with h <;> simp [h]
 
 end Matrix
@@ -106,7 +107,7 @@ namespace Digraph
 
 /-- The adjacency matrix of any tournament is a tournament matrix. -/
 theorem IsTournament.isTournamentMatrix_adjMatrix {V R : Type*} [DecidableEq V] [Ring R]
-    {D : Digraph V} (hD : D.IsTournament) : (D.adjMatrix R).IsTournamentMatrix := by
+    {D : Digraph V} (hD : D.IsTournament) : (adjMatrix D R).IsTournamentMatrix := by
   classical
   refine ⟨fun i j ↦ by rw [adjMatrix_apply]; split_ifs <;> simp, funext fun i ↦ funext fun j ↦ ?_⟩
   simp only [Matrix.add_apply, Matrix.transpose_apply, Matrix.sub_apply, Matrix.of_apply,
@@ -117,11 +118,11 @@ theorem IsTournament.isTournamentMatrix_adjMatrix {V R : Type*} [DecidableEq V] 
       simp [hij, hadj, hD.isOriented.not_adj_symm, (hD.adj_or_adj hij).resolve_left]
 
 /-- Over any characteristic-`0` commutative ring `R`, `D.adjMatrix R` is singular iff
-`D.adjMatrix ℤ` is singular. -/
+`adjMatrix D ℤ` is singular. -/
 theorem det_adjMatrix_map_eq_zero_iff {V R : Type*} [Fintype V] [DecidableEq V]
     [CommRing R] [CharZero R] (D : Digraph V) :
-    (D.adjMatrix R).det = 0 ↔ (D.adjMatrix ℤ).det = 0 := by
-  have hmap : D.adjMatrix R = (D.adjMatrix ℤ).map (Int.castRingHom R) := by
+    (adjMatrix D R).det = 0 ↔ (adjMatrix D ℤ).det = 0 := by
+  have hmap : adjMatrix D R = (adjMatrix D ℤ).map (Int.castRingHom R) := by
     ext i j; classical simp only [adjMatrix_apply, Matrix.map_apply]; split_ifs <;> simp
   rw [hmap, ← (Int.castRingHom R).mapMatrix_apply, ← RingHom.map_det]; simp
 
@@ -132,7 +133,7 @@ namespace Matrix
 /-- Equivalence between tournament matrices (`2 ≠ 0`) and adjacency matrices of tournaments. -/
 theorem isTournamentMatrix_iff_exists_isTournament {V R : Type*} [DecidableEq V] [Ring R]
     (h2 : (2 : R) ≠ 0) {M : Matrix V V R} :
-    M.IsTournamentMatrix ↔ ∃ D : Digraph V, D.IsTournament ∧ M = D.adjMatrix R :=
+    M.IsTournamentMatrix ↔ ∃ D : Digraph V, D.IsTournament ∧ M = adjMatrix D R :=
   ⟨fun hM ↦ ⟨M.toDigraph, hM.isTournament_toDigraph h2, hM.adjMatrix_toDigraph.symm⟩,
    by rintro ⟨D, hD, rfl⟩; exact hD.isTournamentMatrix_adjMatrix⟩
 
@@ -512,7 +513,7 @@ end Matrix
 namespace Digraph
 
 private lemma det_adjMatrix_eq_zero_of_outDegree_eq_zero {V R : Type*} [Fintype V] [DecidableEq V]
-    [CommRing R] {D : Digraph V} {v : V} (hv : D.outDegree v = 0) : (D.adjMatrix R).det = 0 := by
+    [CommRing R] {D : Digraph V} {v : V} (hv : D.outDegree v = 0) : (adjMatrix D R).det = 0 := by
   classical
   exact Matrix.det_eq_zero_of_row_eq_zero v fun j ↦ by
     rw [adjMatrix_apply]; simp [outDegree_eq_zero_iff.mp hv j]
@@ -520,7 +521,7 @@ private lemma det_adjMatrix_eq_zero_of_outDegree_eq_zero {V R : Type*} [Fintype 
 /-- **Shader's Inequality (integer form)**: any singular tournament satisfies
 `4 * C₃(D) ≤ n.choose 3`. -/
 theorem IsTournament.four_mul_cyclicTriangleCount_le_of_det_eq_zero {V : Type*} [Fintype V]
-    [DecidableEq V] {D : Digraph V} (hD : D.IsTournament) (hsing : (D.adjMatrix ℤ).det = 0) :
+    [DecidableEq V] {D : Digraph V} (hD : D.IsTournament) (hsing : (adjMatrix D ℤ).det = 0) :
     4 * D.cyclicTriangleCount ≤ (Fintype.card V).choose 3 := by
   set n : ℕ := Fintype.card V
   by_cases hn : n ≤ 1
@@ -530,7 +531,7 @@ theorem IsTournament.four_mul_cyclicTriangleCount_le_of_det_eq_zero {V : Type*} 
   have hnm1_pos : (0 : ℚ) < (n : ℚ) - 1 := by
     have : (1 : ℚ) < n := by exact_mod_cast (by omega : 1 < n)
     linarith
-  let M : Matrix V V ℚ := D.adjMatrix ℚ
+  let M : Matrix V V ℚ := adjMatrix D ℚ
   have hM := hD.isTournamentMatrix_adjMatrix (R := ℚ)
   obtain ⟨v, hv0, hMv⟩ :=
     (Matrix.exists_mulVec_eq_zero_iff (M := M)).mpr ((det_adjMatrix_map_eq_zero_iff D).mpr hsing)
@@ -627,7 +628,7 @@ theorem IsTournament.four_mul_cyclicTriangleCount_le_of_det_eq_zero {V : Type*} 
 
 /-- **Shader's Inequality (rational form)**: `C₃(D) ≤ (1 / 4) * n.choose 3`. -/
 theorem IsTournament.cyclicTriangleCount_le_rat_of_det_eq_zero {V : Type*} [Fintype V]
-    [DecidableEq V] {D : Digraph V} (hD : D.IsTournament) (hsing : (D.adjMatrix ℤ).det = 0) :
+    [DecidableEq V] {D : Digraph V} (hD : D.IsTournament) (hsing : (adjMatrix D ℤ).det = 0) :
     (D.cyclicTriangleCount : ℚ) ≤ ((Fintype.card V).choose 3 : ℚ) / 4 := by
   have h : (4 : ℚ) * D.cyclicTriangleCount ≤ (Fintype.card V).choose 3 := by
     exact_mod_cast hD.four_mul_cyclicTriangleCount_le_of_det_eq_zero hsing
@@ -637,7 +638,7 @@ theorem IsTournament.cyclicTriangleCount_le_rat_of_det_eq_zero {V : Type*} [Fint
 theorem IsTournament.det_adjMatrix_ne_zero_of_cyclicTriangleCount_gt {V R : Type*} [Fintype V]
     [DecidableEq V] [CommRing R] [CharZero R] {D : Digraph V} (hD : D.IsTournament)
     (hgt : (Fintype.card V).choose 3 < 4 * D.cyclicTriangleCount) :
-    (D.adjMatrix R).det ≠ 0 := fun hsing ↦ by
+    (adjMatrix D R).det ≠ 0 := fun hsing ↦ by
   have :=
     hD.four_mul_cyclicTriangleCount_le_of_det_eq_zero ((det_adjMatrix_map_eq_zero_iff D).mp hsing)
   omega
@@ -645,7 +646,7 @@ theorem IsTournament.det_adjMatrix_ne_zero_of_cyclicTriangleCount_gt {V R : Type
 /-- Any transitive tournament of order `n ≥ 1` has singular adjacency matrix over `R`. -/
 theorem IsTournament.det_adjMatrix_eq_zero_of_isTrans {V R : Type*} [Fintype V] [DecidableEq V]
     [CommRing R] {D : Digraph V} (hD : D.IsTournament) (htrans : IsTrans V D.Adj)
-    (hn : 1 ≤ Fintype.card V) : (D.adjMatrix R).det = 0 := by
+    (hn : 1 ≤ Fintype.card V) : (adjMatrix D R).det = 0 := by
   have _ : Nonempty V := Fintype.card_pos_iff.mp hn
   obtain ⟨v, hv⟩ := (hD.isTrans_iff_isAcyclic.mp htrans).exists_isSink
   exact det_adjMatrix_eq_zero_of_outDegree_eq_zero (isSink_iff_outDegree_eq_zero.mp hv)
@@ -653,7 +654,7 @@ theorem IsTournament.det_adjMatrix_eq_zero_of_isTrans {V R : Type*} [Fintype V] 
 /-- Regular tournaments of order `n ≥ 3` have nonsingular adjacency matrix over `[CharZero R]`. -/
 theorem IsRegularTournament.det_adjMatrix_ne_zero {V R : Type*} [Fintype V] [DecidableEq V]
     [CommRing R] [CharZero R] {D : Digraph V} (hreg : D.IsRegularTournament)
-    (hn : 3 ≤ Fintype.card V) : (D.adjMatrix R).det ≠ 0 := by
+    (hn : 3 ≤ Fintype.card V) : (adjMatrix D R).det ≠ 0 := by
   have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   have hT := hreg.isTournament
   have heq := (hT.four_mul_cyclicTriangleCount_eq_iff_isRegularTournament hreg.odd_card).mpr hreg
@@ -667,7 +668,7 @@ theorem IsRegularTournament.det_adjMatrix_ne_zero {V R : Type*} [Fintype V] [Dec
 theorem IsAlmostRegularTournament.det_adjMatrix_ne_zero {V R : Type*} [Fintype V]
     [DecidableEq V] [CommRing R] [CharZero R] {D : Digraph V}
     (halm : D.IsAlmostRegularTournament) (hn : 3 ≤ Fintype.card V) :
-    (D.adjMatrix R).det ≠ 0 := by
+    (adjMatrix D R).det ≠ 0 := by
   have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨m, _, hm', _⟩ := halm.exists_card_eq_two_mul_and_degree_count
   have hm_z : (2 : ℤ) ≤ m := by exact_mod_cast (by omega : 2 ≤ m)
@@ -690,7 +691,7 @@ theorem IsTournamentMatrix.four_mul_cyclicTriangleCount_le_of_det_eq_zero {V R :
     [DecidableEq V] [CommRing R] [CharZero R] {M : Matrix V V R} (hM : M.IsTournamentMatrix)
     (hsing : M.det = 0) :
     4 * M.toDigraph.cyclicTriangleCount ≤ (Fintype.card V).choose 3 := by
-  have hdet : (M.toDigraph.adjMatrix ℤ).det = 0 := by
+  have hdet : (adjMatrix M.toDigraph ℤ).det = 0 := by
     rwa [← Digraph.det_adjMatrix_map_eq_zero_iff M.toDigraph (R := R), hM.adjMatrix_toDigraph]
   exact (hM.isTournament_toDigraph (by
     norm_num : (2 : R) ≠ 0)).four_mul_cyclicTriangleCount_le_of_det_eq_zero hdet
@@ -745,13 +746,13 @@ theorem exists_fin_three_four_isTournamentMatrix_nonsingular_and_singular_witnes
   let T₃ := ofLinearOrder (inferInstance : LinearOrder (Fin 3))
   have hT₃ : T₃.IsTournament := isTournament_ofLinearOrder _
   have htr₃ : IsTrans (Fin 3) T₃.Adj := isTrans_ofLinearOrder _
-  refine ⟨⟨cycTournamentFinThree.adjMatrix ℤ, T₃.adjMatrix ℤ,
+  refine ⟨⟨adjMatrix cycTournamentFinThree ℤ, adjMatrix T₃ ℤ,
     isTournament_cycTournamentFinThree.isTournamentMatrix_adjMatrix,
     by simpa using isRegularTournament_cycTournamentFinThree,
     isRegularTournament_cycTournamentFinThree.det_adjMatrix_ne_zero (by simp),
     hT₃.isTournamentMatrix_adjMatrix, by simpa using htr₃,
     hT₃.det_adjMatrix_eq_zero_of_isTrans htr₃ (by simp)⟩,
-    ⟨almostRegularFinFour.adjMatrix ℤ, finFourSourceOverCycThree.adjMatrix ℤ,
+    ⟨adjMatrix almostRegularFinFour ℤ, adjMatrix finFourSourceOverCycThree ℤ,
     isAlmostRegularTournament_almostRegularFinFour.isTournament.isTournamentMatrix_adjMatrix,
     by simpa using isAlmostRegularTournament_almostRegularFinFour,
     isAlmostRegularTournament_almostRegularFinFour.det_adjMatrix_ne_zero (by simp),

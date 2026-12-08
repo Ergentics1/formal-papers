@@ -220,7 +220,7 @@ theorem isTypeII1Factor_cornerVonNeumannAlgebra_of_lt_top {M : VonNeumannAlgebra
     · exact Or.inl (by rw [← hιq', hι_zero])
     · exact Or.inr hιq'.symm
   · rw [StarProjection.isDimensionFunction_iff]
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · rw [hD_corner 0, hι_zero, hD.apply_zero, mul_zero]
     · intro q hq hq0
       rw [hD_corner q]
@@ -234,6 +234,11 @@ theorem isTypeII1Factor_cornerVonNeumannAlgebra_of_lt_top {M : VonNeumannAlgebra
     · intro q₁ q₂ hq₁ hq₂ heq
       rw [hD_corner q₁, hD_corner q₂,
         hD.congr_of_murrayVonNeumannEquiv (hq₁.map ι) (hq₂.map ι) (heq.map ι)]
+    · intro q hq
+      rw [hD_corner q]
+      exact lt_of_le_of_lt ((mul_le_mul_of_nonneg_left
+        (hD.mono_of_projLe hp (hq.isStarProjection.map ι) (hι_projLe q)) zero_le).trans hinv.le)
+        ENNReal.one_lt_top
   · ext t
     rw [StarProjection.mem_dimensionRange_iff, StarProjection.mem_typeII1Range_iff]
     refine ⟨fun ⟨q, hq, ht⟩ ↦ ?_, fun ht ↦ ?_⟩

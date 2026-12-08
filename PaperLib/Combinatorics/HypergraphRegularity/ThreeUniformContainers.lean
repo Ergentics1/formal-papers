@@ -19,7 +19,7 @@ codegree-functional container step theorem
    there exists an absolute constant `c > 0` such that for any `3`-uniform hypergraph `H` on a
    finite vertex type `V` and any `ε, τ ∈ (0, 1 / 2)` satisfying
    `(H.maxCodegree 2 : ℝ) / (H.avgDegree * τ) + 1 / (2 * H.avgDegree * τ ^ 2) ≤ ε`, there
-   exists a family `𝒞 : Finset (Finset V)` covering all strong independent sets of `H`, with
+   exists a family `𝒞 : Finset (Finset V)` covering all weak independent sets of `H`, with
    `#(H.induce C).edges ≤ ε * #H.edges` for all `C ∈ 𝒞` and
    `Real.log (#𝒞 : ℝ) ≤ c * (Fintype.card V : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ)`.
 2. **Exponential and base-`2` corollaries**:
@@ -117,10 +117,10 @@ private lemma card_restrictSub_induce_edges (H : UniformHypergraph r V) (A : Fin
     have : (⟨x, hxA⟩ : ↥A) = ⟨y, hyA⟩ := Subtype.ext hxy.symm
     rwa [this]
 
-private lemma restrictSub_isStrongIndep (H : UniformHypergraph r V) (A I : Finset V)
-    (hI : H.IsStrongIndep I) (hIA : I ⊆ A) :
-    (restrictSub H A).IsStrongIndep (I.subtype (· ∈ A)) := by
-  rw [isStrongIndep_iff] at hI ⊢
+private lemma restrictSub_isWeakIndep (H : UniformHypergraph r V) (A I : Finset V)
+    (hI : H.IsWeakIndep I) (hIA : I ⊆ A) :
+    (restrictSub H A).IsWeakIndep (I.subtype (· ∈ A)) := by
+  rw [isWeakIndep_iff] at hI ⊢
   intro e' he' hsub
   refine hI (e'.map (subtypeEmb A)) ((mem_restrictSub_edges_iff H A e').mp he') ?_
   calc e'.map (subtypeEmb A) ⊆ (I.subtype (· ∈ A)).map (subtypeEmb A) := map_subset_map.mpr hsub
@@ -258,8 +258,8 @@ private noncomputable def iterContainers {V : Type*} [Fintype V] [DecidableEq V]
 private lemma iterContainers_covers {V : Type*} [Fintype V] [DecidableEq V]
     (H : UniformHypergraph 3 V) (ε : ℝ)
     (step : ∀ A : Finset V, ε * (#H.edges : ℝ) < (#(H.induce A).edges : ℝ) → Finset (Finset V))
-    (hstep_cov : ∀ A hA (I : Finset V), H.IsStrongIndep I → I ⊆ A → ∃ C ∈ step A hA, I ⊆ C) :
-    ∀ (k : ℕ) (I : Finset V), H.IsStrongIndep I → ∃ C ∈ iterContainers H ε step k, I ⊆ C
+    (hstep_cov : ∀ A hA (I : Finset V), H.IsWeakIndep I → I ⊆ A → ∃ C ∈ step A hA, I ⊆ C) :
+    ∀ (k : ℕ) (I : Finset V), H.IsWeakIndep I → ∃ C ∈ iterContainers H ε step k, I ⊆ C
   | 0, I, _ => ⟨Finset.univ, mem_singleton_self _, subset_univ I⟩
   | k + 1, I, hI => by
     obtain ⟨A, hA_mem, hIA⟩ := iterContainers_covers H ε step hstep_cov k I hI
@@ -333,7 +333,7 @@ section ThreeUniformContainerTheorem
 there exists an absolute constant `c > 0` such that for any finite vertex type `V`, any
 `3`-uniform hypergraph `H` on `V`, and any `ε, τ ∈ (0, 1 / 2)` satisfying
 `(H.maxCodegree 2 : ℝ) / (H.avgDegree * τ) + 1 / (2 * H.avgDegree * τ ^ 2) ≤ ε`, there
-exists a family `𝒞 : Finset (Finset V)` covering all strong independent sets of `H`, with
+exists a family `𝒞 : Finset (Finset V)` covering all weak independent sets of `H`, with
 `#(H.induce C).edges ≤ ε * #H.edges` for all `C ∈ 𝒞` and
 `Real.log (#𝒞 : ℝ) ≤ c * (Fintype.card V : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ)`. -/
 theorem exists_three_uniform_container_family.{u} :
@@ -344,7 +344,7 @@ theorem exists_three_uniform_container_family.{u} :
         (H.maxCodegree 2 : ℝ) / (H.avgDegree * τ) +
           1 / (2 * H.avgDegree * τ ^ 2) ≤ ε →
         ∃ 𝒞 : Finset (Finset V),
-          (∀ A : Finset V, H.IsStrongIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
+          (∀ A : Finset V, H.IsWeakIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
           (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
           Real.log (#𝒞 : ℝ) ≤
             c * (Fintype.card V : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ) := by
@@ -393,7 +393,7 @@ theorem exists_three_uniform_container_family.{u} :
           rw [eq_empty_iff_forall_notMem]
           intro e he
           rcases mem_induce_edges_iff.mp he with ⟨heH, heA⟩
-          exact (isStrongIndep_iff.mp hA) e heH heA
+          exact (isWeakIndep_iff.mp hA) e heH heA
         rw [hind_emp, card_empty, Nat.cast_zero]
         exact mul_nonneg hε0.le (Nat.cast_nonneg _)
       · have hcard_le : (#𝒞 : ℝ) ≤ (2 : ℝ) ^ Fintype.card V := by
@@ -449,7 +449,7 @@ theorem exists_three_uniform_container_family.{u} :
       have hex_step : ∀ A : Finset V, ε * (#H.edges : ℝ) < (#(H.induce A).edges : ℝ) →
           ∃ 𝒞_A : Finset (Finset V),
             (#𝒞_A : ℝ) ≤ Real.exp (τ' * Real.log (1 / τ') * (Fintype.card V : ℝ) / δ) ∧
-            (∀ I : Finset V, H.IsStrongIndep I → I ⊆ A → ∃ C ∈ 𝒞_A, I ⊆ C) ∧
+            (∀ I : Finset V, H.IsWeakIndep I → I ⊆ A → ∃ C ∈ 𝒞_A, I ⊆ C) ∧
             (∀ C ∈ 𝒞_A, (#(H.induce C).edges : ℝ) ≤ (1 - δ) * (#(H.induce A).edges : ℝ)) := by
         intro A hA
         have hEpos : (0 : ℝ) < (#H.edges : ℝ) := Nat.cast_pos.mpr (card_pos.mpr hne)
@@ -484,7 +484,7 @@ theorem exists_three_uniform_container_family.{u} :
           exact ((Nat.cast_le.mpr card_image_le).trans hcard').trans hexp_le
         · intro I hI hIA
           obtain ⟨C', hC'𝒞, hIC'⟩ := hcov' (I.subtype (· ∈ A))
-            (restrictSub_isStrongIndep H A I hI hIA)
+            (restrictSub_isWeakIndep H A I hI hIA)
           refine ⟨C'.map (subtypeEmb A), mem_image_of_mem _ hC'𝒞, ?_⟩
           rw [← map_subtypeEmb_subtype A I hIA]
           exact map_subset_map.mpr hIC'
@@ -530,7 +530,7 @@ theorem exists_three_uniform_container_family.{u} :
       · have h𝒞_pos : (0 : ℝ) < (#𝒞 : ℝ) := by
           obtain ⟨C₀, hC₀, _⟩ := iterContainers_covers H ε step
             (fun A hA ↦ (hex_step A hA).choose_spec.2.1) m ∅ (by
-              rw [isStrongIndep_iff]; intro e he hsub
+              rw [isWeakIndep_iff]; intro e he hsub
               have := card_le_card hsub
               rw [H.edge_card e he, card_empty] at this
               omega)
@@ -588,7 +588,7 @@ theorem exists_three_uniform_container_family_exp.{u} :
         (H.maxCodegree 2 : ℝ) / (H.avgDegree * τ) +
           1 / (2 * H.avgDegree * τ ^ 2) ≤ ε →
         ∃ 𝒞 : Finset (Finset V),
-          (∀ A : Finset V, H.IsStrongIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
+          (∀ A : Finset V, H.IsWeakIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
           (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
           (#𝒞 : ℝ) ≤
             Real.exp (c * (Fintype.card V : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ)) := by
@@ -613,7 +613,7 @@ theorem exists_three_uniform_container_family_rpow_two.{u} :
         (H.maxCodegree 2 : ℝ) / (H.avgDegree * τ) +
           1 / (2 * H.avgDegree * τ ^ 2) ≤ ε →
         ∃ 𝒞 : Finset (Finset V),
-          (∀ A : Finset V, H.IsStrongIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
+          (∀ A : Finset V, H.IsWeakIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
           (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
           (#𝒞 : ℝ) ≤
             (2 : ℝ) ^ (c * (Fintype.card V : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ)) := by
@@ -635,7 +635,7 @@ section Witnesses
 -- Base-case witness on `empty 3 (Fin 4)`: `{Finset.univ}` satisfies all container conditions.
 example {ε τ : ℝ} (hε0 : 0 < ε) (hεhalf : ε < 1 / 2) (hτ0 : 0 < τ) (hτhalf : τ < 1 / 2) :
     ∃ 𝒞 : Finset (Finset (Fin 4)),
-      (∀ A : Finset (Fin 4), (empty 3 (Fin 4)).IsStrongIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
+      (∀ A : Finset (Fin 4), (empty 3 (Fin 4)).IsWeakIndep A → ∃ C ∈ 𝒞, A ⊆ C) ∧
       (∀ C ∈ 𝒞, (#((empty 3 (Fin 4)).induce C).edges : ℝ) ≤ ε * (#(empty 3 (Fin 4)).edges : ℝ)) ∧
       Real.log (#𝒞 : ℝ) ≤
         1 * (Fintype.card (Fin 4) : ℝ) * τ * Real.log (1 / ε) * Real.log (1 / τ) := by

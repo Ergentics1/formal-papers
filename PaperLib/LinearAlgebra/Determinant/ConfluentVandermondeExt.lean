@@ -40,12 +40,14 @@ determinant formula for arbitrary complete monic polynomial families:
 * **Hasse confluent Vandermonde determinants** (`Polynomial.IsCompleteMonicFamily`,
   `Matrix.hasseConfluentVandermonde`, `Matrix.det_hasseConfluentVandermonde_of_natDegree_le`,
   `Matrix.det_hasseConfluentVandermonde_eq_of_isCompleteMonicFamily`,
-  `Matrix.det_hasseConfluentVandermonde`, `Matrix.det_confluentVandermonde`):
+  `Matrix.det_hasseConfluentVandermonde`, `PaperLib.NumericalAnalysis.det_confluentVandermonde`):
   for every complete monic family `p : Fin (M * L) → R[X]` (`(p n).Monic ∧ (p n).natDegree = n`)
   and every node vector `x : Fin M → R`,
   `(hasseConfluentVandermonde p x).det = ∏ j : Fin M, ∏ k ∈ Finset.Ioi j, (x k - x j) ^ (L ^ 2)`.
-  Scaling by column factorials bridges directly to `Matrix.confluentVandermonde`:
-  `(confluentVandermonde L x).det = (∏ l : Fin L, (l.1.factorial : R)) ^ M * ∏ j < k, (x k-x j)^L²`.
+  Scaling by column factorials bridges directly to
+  `PaperLib.NumericalAnalysis.confluentVandermonde`:
+  `(PaperLib.NumericalAnalysis.confluentVandermonde L x).det =`
+  `(∏ l : Fin L, (l.1.factorial : R)) ^ M * ∏ j < k, (x k - x j) ^ L²`.
 * **Concrete non-vacuity and sharpness witnesses**: explicit evaluations for `t = ![1, 3, 5]`,
   `L = 2, M = 2`, `L = 3, M = 2`, and a non-monic sharpness witness showing that scaling leading
   coefficients scales the confluent Vandermonde determinant by their product.
@@ -72,7 +74,7 @@ determinant formula for arbitrary complete monic polynomial families:
   `Matrix.hasseConfluentVandermonde_eq_coeff_mul_X_pow`,
   `Matrix.det_hasseConfluentVandermonde_of_natDegree_le`,
   `Matrix.det_hasseConfluentVandermonde_eq_of_isCompleteMonicFamily`,
-  `Matrix.det_hasseConfluentVandermonde`, `Matrix.det_confluentVandermonde`
+  `Matrix.det_hasseConfluentVandermonde`, `PaperLib.NumericalAnalysis.det_confluentVandermonde`
 * `Polynomial.monomialWronskianCoeff_witness_one_three_five`,
   `Polynomial.hasseWronskian_monomial_witness_one_three_five`,
   `Matrix.det_hasseConfluentVandermonde_witness_two_two`,
@@ -770,23 +772,24 @@ theorem det_hasseConfluentVandermonde {L M : ℕ} {p : Fin (M * L) → R[X]}
     (Polynomial.isCompleteMonicFamily_X_pow (M * L)) x]
   exact det_hasseConfluentVandermonde_X_pow x
 
-/-- **Closed-form determinant of `Matrix.confluentVandermonde`.** Over every commutative ring `R`,
-for any jet order `L : ℕ` and node vector `x : Fin M → R`,
-`(confluentVandermonde L x).det = (∏ l : Fin L, (l.1.factorial : R)) ^ M * ∏ j < k, (x k-x j)^L²`.
--/
-theorem det_confluentVandermonde {M : ℕ} (L : ℕ) (x : Fin M → R) :
-    (confluentVandermonde L x).det =
+/-- **Closed-form determinant of `PaperLib.NumericalAnalysis.confluentVandermonde`.** Over every
+commutative ring `R`, for any jet order `L : ℕ` and node vector `x : Fin M → R`,
+`(PaperLib.NumericalAnalysis.confluentVandermonde L x).det =`
+`(∏ l : Fin L, (l.1.factorial : R)) ^ M * ∏ j < k, (x k - x j) ^ L²`. -/
+theorem _root_.PaperLib.NumericalAnalysis.det_confluentVandermonde {M : ℕ} (L : ℕ)
+    (x : Fin M → R) :
+    (PaperLib.NumericalAnalysis.confluentVandermonde L x).det =
       (∏ l : Fin L, (l.1.factorial : R)) ^ M *
         ∏ j : Fin M, ∏ k ∈ Finset.Ioi j, (x k - x j) ^ (L ^ 2) := by
   have hmat :
-      confluentVandermonde L x =
+      PaperLib.NumericalAnalysis.confluentVandermonde L x =
         Matrix.of fun n q : Fin (M * L) ↦
           (((finProdFinEquiv.symm q).2.1.factorial : R) *
             hasseConfluentVandermonde
               (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.1) x n q) := by
     ext n q
-    rw [Matrix.of_apply, confluentVandermonde_apply, jetVandermonde_apply,
-      hasseConfluentVandermonde_apply, Polynomial.iterDeriv_def]
+    rw [Matrix.of_apply, PaperLib.NumericalAnalysis.confluentVandermonde_apply,
+      jetVandermonde_apply, hasseConfluentVandermonde_apply, Polynomial.iterDeriv_def]
     have hfac := congrFun (Polynomial.factorial_smul_hasseDeriv (R := R)
       (finProdFinEquiv.symm q).2.1) ((Polynomial.X : R[X]) ^ n.1)
     rw [← hfac, LinearMap.smul_apply, nsmul_eq_mul, Polynomial.eval_mul, Polynomial.eval_natCast]
@@ -839,8 +842,9 @@ theorem det_hasseConfluentVandermonde_witness_two_two :
 /-- Concrete `L = 3, M = 2` classical confluent Vandermonde witness at `x = ![0, 2]` over `ℤ`:
 the determinant equals `(0! * 1! * 2!) ^ 2 * (2 - 0) ^ 9 = 4 * 512 = 2048`. -/
 theorem det_confluentVandermonde_witness_three_two :
-    (confluentVandermonde (n := 2) 3 (![0, 2] : Fin 2 → ℤ)).det = 2048 := by
-  rw [det_confluentVandermonde]
+    (PaperLib.NumericalAnalysis.confluentVandermonde (n := 2) 3 (![0, 2] : Fin 2 → ℤ)).det =
+      2048 := by
+  rw [PaperLib.NumericalAnalysis.det_confluentVandermonde]
   decide
 
 /-- **Monicity sharpness witness**: replacing a complete monic family by a non-monic family

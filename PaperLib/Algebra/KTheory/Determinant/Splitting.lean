@@ -17,9 +17,9 @@ identities and explicit calculations on `TauCeti.AlgebraicK1` and
   `PaperLib.Algebra.KTheory.AlgebraicK1.det C`, and the canonical determinant splitting isomorphism
   `TauCeti.AlgebraicK1.detProdSpecialK1Equiv : K₁(C) ≃* Cˣ × SK₁(C)`;
 * explicit calculations over `ℤ` and fields (`TauCeti.mem_elementarySubgroup_int_of_det_eq_one`,
-  `TauCeti.mem_elementarySubgroup_of_field_of_det_eq_one`, `TauCeti.AlgebraicK1.detEquivInt`,
-  `TauCeti.AlgebraicK1.detEquivOfField`, `TauCeti.instSubsingletonReducedK1Int`,
-  `TauCeti.instNontrivialReducedK1Rat`).
+  `TauCeti.mem_elementarySubgroup_of_field_of_det_eq_one`,
+  `PaperLib.Algebra.KTheory.AlgebraicK1.detEquivInt`, `TauCeti.AlgebraicK1.detEquivOfField`,
+  `TauCeti.instSubsingletonReducedK1Int`, `TauCeti.instNontrivialReducedK1Rat`).
 
 ## Main declarations
 
@@ -30,7 +30,7 @@ identities and explicit calculations on `TauCeti.AlgebraicK1` and
   `K̃₁`.
 * `TauCeti.AlgebraicK1.map_eq_id_of_conj`, `TauCeti.ReducedK1.map_eq_id_of_conj`: inner
   automorphisms act trivially on `K₁` and `K̃₁`.
-* `TauCeti.AlgebraicK1.detProdSpecialK1Equiv`, `TauCeti.AlgebraicK1.detEquivInt`,
+* `TauCeti.AlgebraicK1.detProdSpecialK1Equiv`, `PaperLib.Algebra.KTheory.AlgebraicK1.detEquivInt`,
   `TauCeti.AlgebraicK1.detEquivOfField`: determinant splitting and isomorphisms over `ℤ` and
   fields.
 -/
@@ -271,12 +271,6 @@ theorem AlgebraicK1.ofUnits_injective (C : Type*) [CommRing C] :
     Function.Injective (AlgebraicK1.ofUnits C) :=
   Function.LeftInverse.injective (PaperLib.Algebra.KTheory.AlgebraicK1.det_ofUnits C)
 
-/-- Over a commutative ring `C`, the stabilized determinant
-`PaperLib.Algebra.KTheory.AlgebraicK1.det C` is surjective. -/
-theorem AlgebraicK1.det_surjective (C : Type*) [CommRing C] :
-    Function.Surjective (PaperLib.Algebra.KTheory.AlgebraicK1.det C) :=
-  Function.RightInverse.surjective (PaperLib.Algebra.KTheory.AlgebraicK1.det_ofUnits C)
-
 /-- Twisting any class `x ∈ K₁(C)` by the inverse of `j₁(det_C x)` produces an element of
 `SpecialK1 C`. -/
 theorem AlgebraicK1.mul_inv_ofUnits_det_mem_specialK1 {C : Type*} [CommRing C]
@@ -408,23 +402,6 @@ private def detEquivOfSubsingletonSpecialK1 (C : Type*) [CommRing C] [Subsinglet
   right_inv := PaperLib.Algebra.KTheory.AlgebraicK1.det_ofUnits C
   map_mul' := map_mul (PaperLib.Algebra.KTheory.AlgebraicK1.det C)
 
-/-- The stabilized determinant induces a group isomorphism `K₁(ℤ) ≃* ℤˣ`, with inverse
-`AlgebraicK1.ofUnits ℤ`. -/
-def AlgebraicK1.detEquivInt : AlgebraicK1 ℤ ≃* ℤˣ :=
-  detEquivOfSubsingletonSpecialK1 ℤ
-
-/-- `AlgebraicK1.detEquivInt` evaluates as `PaperLib.Algebra.KTheory.AlgebraicK1.det ℤ`. -/
-@[simp, grind =]
-theorem AlgebraicK1.detEquivInt_apply (x : AlgebraicK1 ℤ) :
-    AlgebraicK1.detEquivInt x = PaperLib.Algebra.KTheory.AlgebraicK1.det ℤ x := by
-  rfl
-
-/-- The inverse of `AlgebraicK1.detEquivInt` is `AlgebraicK1.ofUnits ℤ`. -/
-@[simp, grind =]
-theorem AlgebraicK1.detEquivInt_symm_apply (u : ℤˣ) :
-    AlgebraicK1.detEquivInt.symm u = AlgebraicK1.ofUnits ℤ u := by
-  rfl
-
 /-- Over any field `F`, the stabilized determinant induces a group isomorphism `K₁(F) ≃* Fˣ`,
 with inverse `AlgebraicK1.ofUnits F`. -/
 def AlgebraicK1.detEquivOfField (F : Type*) [Field F] : AlgebraicK1 F ≃* Fˣ :=
@@ -442,12 +419,47 @@ theorem AlgebraicK1.detEquivOfField_symm_apply (F : Type*) [Field F] (u : Fˣ) :
     (AlgebraicK1.detEquivOfField F).symm u = AlgebraicK1.ofUnits F u := by
   rfl
 
+end DetSplittingAndEuclidean
+
+end TauCeti
+
+namespace PaperLib.Algebra.KTheory
+
+/-- Over a commutative ring `C`, the stabilized determinant
+`PaperLib.Algebra.KTheory.AlgebraicK1.det C` is surjective. -/
+theorem AlgebraicK1.det_surjective (C : Type*) [CommRing C] :
+    Function.Surjective (AlgebraicK1.det C) :=
+  Function.RightInverse.surjective (AlgebraicK1.det_ofUnits C)
+
+/-- The stabilized determinant induces a group isomorphism `K₁(ℤ) ≃* ℤˣ`, with inverse
+`TauCeti.AlgebraicK1.ofUnits ℤ`. -/
+def AlgebraicK1.detEquivInt : TauCeti.AlgebraicK1 ℤ ≃* ℤˣ :=
+  TauCeti.detEquivOfSubsingletonSpecialK1 ℤ
+
+/-- `AlgebraicK1.detEquivInt` evaluates as `PaperLib.Algebra.KTheory.AlgebraicK1.det ℤ`. -/
+@[simp, grind =]
+theorem AlgebraicK1.detEquivInt_apply (x : TauCeti.AlgebraicK1 ℤ) :
+    AlgebraicK1.detEquivInt x = AlgebraicK1.det ℤ x := by
+  rfl
+
+/-- The inverse of `AlgebraicK1.detEquivInt` is `TauCeti.AlgebraicK1.ofUnits ℤ`. -/
+@[simp, grind =]
+theorem AlgebraicK1.detEquivInt_symm_apply (u : ℤˣ) :
+    AlgebraicK1.detEquivInt.symm u = TauCeti.AlgebraicK1.ofUnits ℤ u := by
+  rfl
+
+end PaperLib.Algebra.KTheory
+
+namespace TauCeti
+
+section ReducedK1Calculations
+
 /-- The reduced `K₁`-group of `ℤ` vanishes: `K̃₁(ℤ) = 1`. -/
 instance instSubsingletonReducedK1Int : Subsingleton (ReducedK1 ℤ) := by
   refine subsingleton_of_forall_eq 1 fun y ↦ ?_
   obtain ⟨x, rfl⟩ := PaperLib.Algebra.KTheory.ReducedK1.mk_surjective ℤ y
   have hx : x = AlgebraicK1.ofUnits ℤ (PaperLib.Algebra.KTheory.AlgebraicK1.det ℤ x) := by
-    simpa using (AlgebraicK1.detEquivInt.symm_apply_apply x).symm
+    simpa using (PaperLib.Algebra.KTheory.AlgebraicK1.detEquivInt.symm_apply_apply x).symm
   rw [hx]
   rcases Int.units_eq_one_or (PaperLib.Algebra.KTheory.AlgebraicK1.det ℤ x) with h | h <;>
     simp [h]
@@ -471,7 +483,7 @@ instance instNontrivialReducedK1Rat : Nontrivial (ReducedK1 ℚ) := by
   have hval := congrArg Units.val hsq
   norm_num at hval
 
-end DetSplittingAndEuclidean
+end ReducedK1Calculations
 
 end TauCeti
 

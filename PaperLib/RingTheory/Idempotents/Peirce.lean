@@ -2,6 +2,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.RingTheory.Idempotents.Triangular
 
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.RingTheory.Idempotents.Hom
@@ -11,9 +12,10 @@ import TauCeti.RingTheory.Idempotents.Hom
 
 Let `k` be a semiring and `A` be a semiring or ring with a compatible `k`-module action
 (`[SMulCommClass k A A] [IsScalarTower k A A]`). Building on `TauCeti.cornerSubmodule`,
-`IsIdempotentElem.Corner`, and `TauCeti.cornerToSpanSingletonHom`, this module develops bilinear
-multiplication of Peirce corners, corner bimodules, two-sided Peirce direct-sum decompositions,
-triangularity and centrality criteria, matrix units, and Lam's matrix ring reconstruction theorem.
+`IsIdempotentElem.Corner`, `TauCeti.cornerToSpanSingletonHom`, and
+`CompleteOrthogonalIdempotents.mul_mul_mul_eq_sum`, this module develops bilinear multiplication of
+Peirce corners, corner bimodules, two-sided Peirce direct-sum decompositions, triangularity and
+centrality criteria, matrix units, and Lam's matrix ring reconstruction theorem.
 
 ## Main declarations
 
@@ -24,7 +26,6 @@ triangularity and centrality criteria, matrix units, and Lam's matrix ring recon
   `IsIdempotentElem.instModuleCornerOpCornerSubmodule`,
   `IsIdempotentElem.instSMulCommClassCornerCornerOp`
 * `CompleteOrthogonalIdempotents.sum_sum_mul_mul`,
-  `CompleteOrthogonalIdempotents.mul_mul_mul_eq_sum`,
   `CompleteOrthogonalIdempotents.peirceLinearEquiv`,
   `CompleteOrthogonalIdempotents.peirceProdLinearEquiv`,
   `CompleteOrthogonalIdempotents.isInternal_cornerSubmodule`,
@@ -289,20 +290,6 @@ theorem sum_sum_mul_mul (he : CompleteOrthogonalIdempotents e) (x : A) :
       = ∑ i, (e i * x) * (∑ j, e j) := Finset.sum_congr rfl fun i _ ↦ (Finset.mul_sum _ _ _).symm
     _ = (∑ i, e i) * x := by rw [Finset.sum_mul]; simp only [he.complete, mul_one]
     _ = x := by rw [he.complete, one_mul]
-
-/-- Block matrix multiplication identity in Peirce corner coordinates:
-`e i * (x * y) * e l = ∑ j, (e i * x * e j) * (e j * y * e l)`. -/
-theorem mul_mul_mul_eq_sum (he : CompleteOrthogonalIdempotents e) (x y : A) (i l : I) :
-    e i * (x * y) * e l = ∑ j, (e i * x * e j) * (e j * y * e l) := by
-  calc
-    e i * (x * y) * e l
-      = e i * x * (∑ j, e j) * y * e l := by rw [he.complete, mul_one]; simp only [mul_assoc]
-    _ = ∑ j, (e i * x * e j) * (e j * y * e l) := by
-          rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          calc
-            e i * x * e j * y * e l = e i * x * (e j * e j) * y * e l := by rw [(he.idem j).eq]
-            _ = (e i * x * e j) * (e j * y * e l) := by simp only [mul_assoc]
 end SumIdentities
 
 section PeirceDecomposition

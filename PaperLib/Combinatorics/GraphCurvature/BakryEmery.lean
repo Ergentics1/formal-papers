@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.MetricBall
 public import PaperLib.Combinatorics.WeightedGraph.Metric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Prod
@@ -24,9 +25,8 @@ on `⊤ : SimpleGraph (Fin 2)`.
 
 ## Main declarations
 
-- `SimpleGraph.metricBall`, `SimpleGraph.metricSphere`, `SimpleGraph.incompleteTwoBall`:
-  combinatorial closed balls and spheres via `SimpleGraph.edist`, and the incomplete $2$-ball
-  subgraph obtained by deleting edges inside the $2$-sphere.
+- `SimpleGraph.incompleteTwoBall`: the incomplete $2$-ball subgraph obtained by deleting edges
+  inside the $2$-sphere (building on `SimpleGraph.metricBall` and `SimpleGraph.metricSphere`).
 - `SimpleGraph.pLaplacian`, `SimpleGraph.weightedLaplacian`, `SimpleGraph.pGammaBilin`,
   `SimpleGraph.pGamma`, `SimpleGraph.pGamma2`, `SimpleGraph.gammaBilin`, `SimpleGraph.gamma`,
   `SimpleGraph.gamma2`: discrete $p$-Laplacian and $p$-Bakry–Émery operators together with their
@@ -80,30 +80,6 @@ namespace SimpleGraph
 section MetricBalls
 
 variable {V : Type*}
-
-/-- The closed combinatorial metric ball of radius `i : ℕ` centered at `u` in `G`, defined via
-extended graph distance `G.edist` so vertices in other connected components are excluded. -/
-def metricBall (G : SimpleGraph V) (u : V) (i : ℕ) : Set V :=
-  {v | G.edist u v ≤ i}
-
-lemma metricBall_def (G : SimpleGraph V) (u : V) (i : ℕ) :
-    G.metricBall u i = {v | G.edist u v ≤ i} := rfl
-
-@[simp, grind =]
-lemma mem_metricBall_iff (G : SimpleGraph V) (u v : V) (i : ℕ) :
-    v ∈ G.metricBall u i ↔ G.edist u v ≤ i := Iff.rfl
-
-/-- The combinatorial metric sphere of radius `i : ℕ` centered at `u` in `G`, consisting of all
-vertices at extended distance exactly `i` from `u`. -/
-def metricSphere (G : SimpleGraph V) (u : V) (i : ℕ) : Set V :=
-  {v | G.edist u v = i}
-
-lemma metricSphere_def (G : SimpleGraph V) (u : V) (i : ℕ) :
-    G.metricSphere u i = {v | G.edist u v = i} := rfl
-
-@[simp, grind =]
-lemma mem_metricSphere_iff (G : SimpleGraph V) (u v : V) (i : ℕ) :
-    v ∈ G.metricSphere u i ↔ G.edist u v = i := Iff.rfl
 
 /-- The incomplete $2$-ball subgraph `B_2^{inc}(u)` of `G` centered at `u`, keeping every edge of
 `G` incident to at least one vertex at extended distance at most `1` from `u`. -/

@@ -730,31 +730,36 @@ noncomputable instance instBoundedQuasiImplicationAlgebraSum {κ : Type*} :
   ComplOrthomodularLattice.toBoundedQuasiImplicationAlgebra (ModularM (κ ⊕ κ))
 
 /-- Whenever `[Nontrivial κ]`, the horizontal sum `ModularM (κ ⊕ κ)` fails the classical
-exchange identity `(x · y) · z = (x · z) · y` (separating bounded quasi-implication algebras
+exchange identity `x · (y · z) = y · (x · z)` (separating bounded quasi-implication algebras
 from Boolean implication / Hilbert algebras). -/
 theorem not_qImp_exchange_of_nontrivial {κ : Type*} [Nontrivial κ] :
     ¬ ∀ x y z : ModularM (κ ⊕ κ),
-      QuasiImplicationAlgebra.qImp (QuasiImplicationAlgebra.qImp x y) z =
-        QuasiImplicationAlgebra.qImp (QuasiImplicationAlgebra.qImp x z) y := by
+      QuasiImplicationAlgebra.qImp x (QuasiImplicationAlgebra.qImp y z) =
+        QuasiImplicationAlgebra.qImp y (QuasiImplicationAlgebra.qImp x z) := by
   intro hex
   obtain ⟨i, j, hij⟩ := exists_pair_ne κ
   let a : ModularM (κ ⊕ κ) := atom (Sum.inl i)
   let b : ModularM (κ ⊕ κ) := atom (Sum.inl j)
-  have h := hex a b a
-  have hab : QuasiImplicationAlgebra.qImp a b = atom (Sum.inr i) := by
-    change Ortholattice.sasakiHook a b = atom (Sum.inr i)
-    rw [Ortholattice.sasakiHook_def, compl_atom_inl,
-      atom_inf_atom_of_ne (Sum.inl_injective.ne hij), sup_bot]
-  have haa : QuasiImplicationAlgebra.qImp a a = top :=
-    BoundedQuasiImplicationAlgebra.qImp_self a
-  have h1 : QuasiImplicationAlgebra.qImp (atom (Sum.inr i) : ModularM (κ ⊕ κ)) a = a := by
-    change Ortholattice.sasakiHook (atom (Sum.inr i)) a = a
+  have h := hex a b bot
+  have ha0 : QuasiImplicationAlgebra.qImp a bot = atom (Sum.inr i) := by
+    change Ortholattice.sasakiHook a bot = atom (Sum.inr i)
+    exact Ortholattice.sasakiHook_bot a
+  have hb0 : QuasiImplicationAlgebra.qImp b bot = atom (Sum.inr j) := by
+    change Ortholattice.sasakiHook b bot = atom (Sum.inr j)
+    exact Ortholattice.sasakiHook_bot b
+  have h1 : QuasiImplicationAlgebra.qImp a (atom (Sum.inr j) : ModularM (κ ⊕ κ)) =
+      atom (Sum.inr i) := by
+    change Ortholattice.sasakiHook a (atom (Sum.inr j)) = atom (Sum.inr i)
     dsimp only [a]
-    rw [Ortholattice.sasakiHook_def, compl_atom_inr,
-      atom_inf_atom_of_ne Sum.inr_ne_inl, sup_bot]
-  have h2 : QuasiImplicationAlgebra.qImp (top : ModularM (κ ⊕ κ)) b = b :=
-    BoundedQuasiImplicationAlgebra.one_qImp b
-  rw [hab, haa, h1, h2] at h
-  exact Sum.inl_injective.ne hij (atom.inj h)
+    rw [Ortholattice.sasakiHook_def, compl_atom_inl,
+      atom_inf_atom_of_ne Sum.inl_ne_inr, sup_bot]
+  have h2 : QuasiImplicationAlgebra.qImp b (atom (Sum.inr i) : ModularM (κ ⊕ κ)) =
+      atom (Sum.inr j) := by
+    change Ortholattice.sasakiHook b (atom (Sum.inr i)) = atom (Sum.inr j)
+    dsimp only [b]
+    rw [Ortholattice.sasakiHook_def, compl_atom_inl,
+      atom_inf_atom_of_ne Sum.inl_ne_inr, sup_bot]
+  rw [hb0, ha0, h1, h2] at h
+  exact hij (Sum.inr.inj (atom.inj h))
 
 end ModularM

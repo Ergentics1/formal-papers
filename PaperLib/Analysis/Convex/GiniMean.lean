@@ -472,42 +472,72 @@ theorem weightedGiniMean_le_of_sum_giniChi_nonpos {ι : Type*} [Fintype ι] [Non
     have hrpow := Real.rpow_le_rpow (div_pos hA_pos hB_pos).le hratio hq_pos.le
     rwa [← Real.rpow_mul hc.le, mul_one_div_cancel (sub_ne_zero.mpr hrs), Real.rpow_one] at hrpow
 
-private lemma giniMean_le_add_of_giniChi_convex {ι : Type*} [Fintype ι] [Nonempty ι]
-    (r s : ℝ)
-    (hconv : ∀ {u v a b : ℝ}, 0 < u → 0 < v → 0 ≤ a → 0 ≤ b → a + b = 1 →
-      giniChi r s (a * u + b * v) ≤ a * giniChi r s u + b * giniChi r s v)
-    {x y : ι → ℝ} (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
-    giniMean r s (fun i ↦ x i + y i) ≤ giniMean r s x + giniMean r s y := by
-  set A : ℝ := giniMean r s x
-  set B : ℝ := giniMean r s y
-  have hA : 0 < A := giniMean_pos hx
-  have hB : 0 < B := giniMean_pos hy
+/-- General Minkowski subadditivity criterion for `Convex.weightedGiniMean`: if the deviation
+kernel `Convex.giniChi r s` is convex on `(0, ∞)`, then `Convex.weightedGiniMean r s w` is
+subadditive on strictly positive vectors with strictly positive weights. -/
+theorem weightedGiniMean_le_add_of_giniChi_convex {ι : Type*} [Fintype ι] [Nonempty ι]
+    (r s : ℝ) (hconv : ConvexOn ℝ (Set.Ioi 0) (giniChi r s))
+    {w x y : ι → ℝ} (hw : ∀ i, 0 < w i) (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
+    weightedGiniMean r s w (fun i ↦ x i + y i) ≤
+      weightedGiniMean r s w x + weightedGiniMean r s w y := by
+  set A : ℝ := weightedGiniMean r s w x
+  set B : ℝ := weightedGiniMean r s w y
+  have hA : 0 < A := weightedGiniMean_pos hw hx
+  have hB : 0 < B := weightedGiniMean_pos hw hy
   have hAB : 0 < A + B := add_pos hA hB
   set a : ℝ := A / (A + B)
   set b : ℝ := B / (A + B)
   have ha : 0 ≤ a := div_nonneg hA.le hAB.le
   have hb : 0 ≤ b := div_nonneg hB.le hAB.le
   have hab : a + b = 1 := by dsimp [a, b]; rw [← add_div, div_self hAB.ne']
-  have hchi_x : ∑ i, (1 : ℝ) * giniChi r s (x i / A) = 0 :=
-    sum_giniChi_div_weightedGiniMean r s (fun _ ↦ zero_lt_one) hx
-  have hchi_y : ∑ i, (1 : ℝ) * giniChi r s (y i / B) = 0 :=
-    sum_giniChi_div_weightedGiniMean r s (fun _ ↦ zero_lt_one) hy
-  have hsum : ∑ i, (1 : ℝ) * giniChi r s ((x i + y i) / (A + B)) ≤ 0 := by
-    calc ∑ i, (1 : ℝ) * giniChi r s ((x i + y i) / (A + B))
-        ≤ ∑ i, (a * ((1 : ℝ) * giniChi r s (x i / A)) +
-            b * ((1 : ℝ) * giniChi r s (y i / B))) := by
+  have hchi_x : ∑ i, w i * giniChi r s (x i / A) = 0 :=
+    sum_giniChi_div_weightedGiniMean r s hw hx
+  have hchi_y : ∑ i, w i * giniChi r s (y i / B) = 0 :=
+    sum_giniChi_div_weightedGiniMean r s hw hy
+  have hsum : ∑ i, w i * giniChi r s ((x i + y i) / (A + B)) ≤ 0 := by
+    calc ∑ i, w i * giniChi r s ((x i + y i) / (A + B))
+        ≤ ∑ i, (a * (w i * giniChi r s (x i / A)) +
+            b * (w i * giniChi r s (y i / B))) := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
           have hcomb : (x i + y i) / (A + B) = a * (x i / A) + b * (y i / B) := by
             dsimp [a, b]; field_simp
-          rw [hcomb, one_mul, one_mul, one_mul]
-          exact hconv (div_pos (hx i) hA) (div_pos (hy i) hB) ha hb hab
-      _ = a * (∑ i, (1 : ℝ) * giniChi r s (x i / A)) +
-            b * (∑ i, (1 : ℝ) * giniChi r s (y i / B)) := by
+          have hle := hconv.2 (div_pos (hx i) hA) (div_pos (hy i) hB) ha hb hab
+          simp only [smul_eq_mul] at hle
+          rw [hcomb]
+          have hmul := mul_le_mul_of_nonneg_left hle (hw i).le
+          linarith
+      _ = a * (∑ i, w i * giniChi r s (x i / A)) +
+            b * (∑ i, w i * giniChi r s (y i / B)) := by
           rw [Finset.sum_add_distrib]
           congr 1 <;> rw [← Finset.mul_sum]
       _ = 0 := by rw [hchi_x, hchi_y, mul_zero, mul_zero, add_zero]
-  exact weightedGiniMean_le_of_sum_giniChi_nonpos r s (fun _ ↦ zero_lt_one)
+  exact weightedGiniMean_le_of_sum_giniChi_nonpos r s hw
     (fun i ↦ add_pos (hx i) (hy i)) hAB hsum
+
+/-- General Minkowski subadditivity criterion for `Convex.giniMean`: if the deviation kernel
+`Convex.giniChi r s` is convex on `(0, ∞)`, then `Convex.giniMean r s` is subadditive on strictly
+positive vectors. -/
+theorem giniMean_le_add_of_giniChi_convex {ι : Type*} [Fintype ι] [Nonempty ι]
+    (r s : ℝ) (hconv : ConvexOn ℝ (Set.Ioi 0) (giniChi r s))
+    {x y : ι → ℝ} (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
+    giniMean r s (fun i ↦ x i + y i) ≤ giniMean r s x + giniMean r s y :=
+  weightedGiniMean_le_add_of_giniChi_convex r s hconv (fun _ ↦ zero_lt_one) hx hy
+
+/-- Exact additivity of `Convex.weightedGiniMean 1 0` (the weighted arithmetic mean). -/
+theorem weightedGiniMean_one_zero_add {ι : Type*} [Fintype ι] (w x y : ι → ℝ) :
+    weightedGiniMean 1 0 w (fun i ↦ x i + y i) =
+      weightedGiniMean 1 0 w x + weightedGiniMean 1 0 w y := by
+  simp only [weightedGiniMean_apply_of_ne one_ne_zero, Real.rpow_one, Real.rpow_zero, mul_one,
+    sub_zero, div_one]
+  have hadd : ∑ i, w i * (x i + y i) = (∑ i, w i * x i) + ∑ i, w i * y i := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_add (w i) (x i) (y i)
+  rw [hadd, add_div]
+
+/-- Exact additivity of `Convex.giniMean 1 0` (the unweighted arithmetic mean). -/
+theorem giniMean_one_zero_add {ι : Type*} [Fintype ι] (x y : ι → ℝ) :
+    giniMean 1 0 (fun i ↦ x i + y i) = giniMean 1 0 x + giniMean 1 0 y :=
+  weightedGiniMean_one_zero_add (fun _ ↦ 1) x y
 
 /-- Minkowski subadditivity of `Convex.giniMean 1 0` on strictly positive vectors over a nonempty
 finite index type. -/
@@ -515,30 +545,46 @@ theorem giniMean_one_zero_le_add {ι : Type*} [Fintype ι] [Nonempty ι] {x y : 
     (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
     giniMean 1 0 (fun i ↦ x i + y i) ≤ giniMean 1 0 x + giniMean 1 0 y := by
   refine giniMean_le_add_of_giniChi_convex 1 0 ?_ hx hy
-  intro u v a b _ _ _ _ hab
-  simp only [giniChi_apply_of_ne one_ne_zero, Real.rpow_one, Real.rpow_zero, sub_zero, div_one]
+  refine ⟨convex_Ioi 0, fun u _ v _ a b _ _ hab ↦ ?_⟩
+  simp only [giniChi_apply_of_ne one_ne_zero, Real.rpow_one, Real.rpow_zero, sub_zero, div_one,
+    smul_eq_mul]
   linarith
+
+private lemma convexOn_giniChi_two_zero : ConvexOn ℝ (Set.Ioi 0) (giniChi 2 0) := by
+  refine ⟨convex_Ioi 0, fun u _ v _ a b ha hb hab ↦ ?_⟩
+  have h20 : (2 : ℝ) ≠ 0 := by norm_num
+  simp only [giniChi_apply_of_ne h20, Real.rpow_two, Real.rpow_zero, sub_zero, smul_eq_mul]
+  have hb' : b = 1 - a := by linarith
+  have hdiff : a * ((u ^ 2 - 1) / 2) + b * ((v ^ 2 - 1) / 2) -
+      (((a * u + b * v) ^ 2 - 1) / 2) = a * b * (u - v) ^ 2 / 2 := by
+    rw [hb']; ring
+  linarith [div_nonneg (mul_nonneg (mul_nonneg ha hb) (sq_nonneg (u - v)))
+    (by norm_num : (0 : ℝ) ≤ 2)]
+
+/-- Minkowski subadditivity of `Convex.weightedGiniMean 2 0` on strictly positive vectors with
+strictly positive weights over a nonempty finite index type. -/
+theorem weightedGiniMean_two_zero_le_add {ι : Type*} [Fintype ι] [Nonempty ι]
+    {w x y : ι → ℝ} (hw : ∀ i, 0 < w i) (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
+    weightedGiniMean 2 0 w (fun i ↦ x i + y i) ≤
+      weightedGiniMean 2 0 w x + weightedGiniMean 2 0 w y :=
+  weightedGiniMean_le_add_of_giniChi_convex 2 0 convexOn_giniChi_two_zero hw hx hy
+
+/-- Minkowski subadditivity of `Convex.giniMean 2 0` on strictly positive vectors over a nonempty
+finite index type. -/
+theorem giniMean_two_zero_le_add {ι : Type*} [Fintype ι] [Nonempty ι]
+    {x y : ι → ℝ} (hx : ∀ i, 0 < x i) (hy : ∀ i, 0 < y i) :
+    giniMean 2 0 (fun i ↦ x i + y i) ≤ giniMean 2 0 x + giniMean 2 0 y :=
+  weightedGiniMean_two_zero_le_add (fun _ ↦ zero_lt_one) hx hy
 
 /-- Minkowski subadditivity of `Convex.giniMean 2 0` on strictly positive pairs in `Fin 2 → ℝ`. -/
 theorem giniMean_two_zero_le_add_fin2 {x₀ x₁ y₀ y₁ : ℝ}
     (hx₀ : 0 < x₀) (hx₁ : 0 < x₁) (hy₀ : 0 < y₀) (hy₁ : 0 < y₁) :
     giniMean 2 0 ![x₀ + y₀, x₁ + y₁] ≤ giniMean 2 0 ![x₀, x₁] + giniMean 2 0 ![y₀, y₁] := by
-  have hconv : ∀ {u v a b : ℝ}, 0 < u → 0 < v → 0 ≤ a → 0 ≤ b → a + b = 1 →
-      giniChi 2 0 (a * u + b * v) ≤ a * giniChi 2 0 u + b * giniChi 2 0 v := by
-    intro u v a b _ _ ha hb hab
-    have h20 : (2 : ℝ) ≠ 0 := by norm_num
-    simp only [giniChi_apply_of_ne h20, Real.rpow_two, Real.rpow_zero, sub_zero]
-    have hb' : b = 1 - a := by linarith
-    have hdiff : a * ((u ^ 2 - 1) / 2) + b * ((v ^ 2 - 1) / 2) -
-        (((a * u + b * v) ^ 2 - 1) / 2) = a * b * (u - v) ^ 2 / 2 := by
-      rw [hb']; ring
-    linarith [div_nonneg (mul_nonneg (mul_nonneg ha hb) (sq_nonneg (u - v)))
-      (by norm_num : (0 : ℝ) ≤ 2)]
   have hx : ∀ i : Fin 2, 0 < (![x₀, x₁] : Fin 2 → ℝ) i := fun i ↦ by fin_cases i <;> assumption
   have hy : ∀ i : Fin 2, 0 < (![y₀, y₁] : Fin 2 → ℝ) i := fun i ↦ by fin_cases i <;> assumption
   have hsum_eq : (fun i : Fin 2 ↦ ![x₀, x₁] i + ![y₀, y₁] i) = ![x₀ + y₀, x₁ + y₁] := by
     ext i; fin_cases i <;> rfl
-  simpa only [hsum_eq] using giniMean_le_add_of_giniChi_convex 2 0 hconv hx hy
+  simpa only [hsum_eq] using giniMean_two_zero_le_add hx hy
 
 /-- Sharpness counterexample showing that the cross-parameter Gini-mean Minkowski inequality
 `giniMean 1 0 ![x 0 + x 1, y 0 + y 1] ≤ giniMean (-1) 0 ![x 0, y 0] + giniMean 1 0 ![x 1, y 1]`

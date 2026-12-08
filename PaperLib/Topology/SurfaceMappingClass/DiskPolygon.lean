@@ -11,13 +11,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Topology.Maps.Basic
 
 /-!
-# Closed-Disk Polygon Quotients and Cut-and-Paste Homeomorphisms
+# Closed-Disk Polygon Quotients and Disk Gluing Maps
 
-Constructs the closed-disk `n`-gon side-pairing quotient `DiskPolyQuotient n p`, its polar
-homeomorphism `diskToRegularPolygon` onto `regularPolygon n` (`n ≥ 3`), the cyclic rotation,
-adjacent-pair cancellation, two-disk gluing, and chord cut-and-reglue homeomorphisms, as well as
-explicit base-case homeomorphisms onto `S²` (`n = 2`), `T² = Circle × Circle` (`n = 4`), and
-`CommPolygonQuotient g` (`n = 4g`).
+Constructs the closed-disk `n`-gon side-pairing quotient `DiskPolyQuotient n p`, together with
+quotient-map homeomorphism helpers, polar coordinates (`diskPolarMap`), radial piecewise-linear
+angular homeomorphisms (`diskAngularHomeo`), the cyclic rotation homeomorphism
+`diskPolyQuotientRotate`, half-disk maps (`diskToUpperHalf`, `diskToLowerHalf`), and the
+two-disk gluing quotient map `diskGlueMap`.
 -/
 
 public section
@@ -531,7 +531,7 @@ def diskPolyQuotientRotate (n : ℕ) [NeZero n] (p : Equiv.Perm (Fin n)) (k : Fi
 
 end DiskPoly
 
-/-! ### Section 3: Half-Disk Maps, Two-Disk Gluing, and Adjacent Cancellation -/
+/-! ### Section 3: Half-Disk Maps and Two-Disk Gluing -/
 
 section CutAndPaste
 

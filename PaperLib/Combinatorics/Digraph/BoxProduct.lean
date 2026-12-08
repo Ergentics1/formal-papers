@@ -10,10 +10,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Prod
 
 This module develops the Cartesian box product of directed graphs (`Digraph.boxProd`), $k$-step
 directed walk out-neighborhoods (`Digraph.walkOutSet`, `Digraph.walkOutFinset`), their walk
-multiplicity interpretation via powers of the $(0, 1)$-adjacency matrix (`Digraph.adjMatrix`), the
-binomial Kronecker-sum power expansion on box products, exact $k$-step reachability formulas on
-directed paths and directed grids, and an explicit separation witness showing that box products do
-not preserve walk uniqueness or unweighted matrix-vector neighborhood sums:
+multiplicity interpretation via powers of the $(0, 1)$-adjacency matrix
+(`PaperLib.Digraph.adjMatrix`), the binomial Kronecker-sum power expansion on box products, exact
+$k$-step reachability formulas on directed paths and directed grids, and an explicit separation
+witness showing that box products do not preserve walk uniqueness or unweighted matrix-vector
+neighborhood sums:
 
 1. **Cartesian box product of digraphs**:
    `Digraph.boxProd`, compatibility with bidirected simple graphs (`SimpleGraph.toDigraph_boxProd`)
@@ -38,7 +39,7 @@ not preserve walk uniqueness or unweighted matrix-vector neighborhood sums:
 4. **Box-product walk decomposition, binomial matrix powers, directed grids, and separation**:
    coordinate step-splitting `Digraph.mem_walkOutSet_boxProd_iff`, binomial matrix-power formula
    `Digraph.adjMatrix_boxProd_pow_apply` when at least one factor is loopless, exact reachability on
-   `Digraph.orientedPath` and its box products with `⊥` and `Digraph.orientedPath`, and the concrete
+   `Digraph.directedPath` and its box products with `⊥` and `Digraph.directedPath`, and the concrete
    `Fin 3 × Fin 2` witness
    `Digraph.orientedPath_three_boxProd_top_adjMatrix_sq_and_walkOutFinset`.
 
@@ -70,6 +71,7 @@ not preserve walk uniqueness or unweighted matrix-vector neighborhood sums:
 
 open Finset Function
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -519,16 +521,16 @@ section FintypeDecidableEq
 variable [Fintype V] [DecidableEq V]
 
 /-- Casting the `(u, v)`-entry of `D.adjMatrix ℕ ^ k` into any semiring `R` recovers
-`(D.adjMatrix R ^ k) u v`. -/
+`(adjMatrix D R ^ k) u v`. -/
 theorem natCast_adjMatrix_pow_apply {R : Type*} [Semiring R] (D : Digraph V) (k : ℕ) (u v : V) :
-    (((D.adjMatrix ℕ ^ k) u v : ℕ) : R) = (D.adjMatrix R ^ k) u v := by
-  have hmap : ((D.adjMatrix ℕ) ^ k).map (Nat.castRingHom R) = (D.adjMatrix R) ^ k := by
+    (((adjMatrix D ℕ ^ k) u v : ℕ) : R) = (adjMatrix D R ^ k) u v := by
+  have hmap : ((adjMatrix D ℕ) ^ k).map (Nat.castRingHom R) = (adjMatrix D R) ^ k := by
     rw [← RingHom.mapMatrix_apply, map_pow, RingHom.mapMatrix_apply,
       map_adjMatrix D _ (map_zero _) (map_one _)]
   simpa using congrArg (fun M : Matrix V V R ↦ M u v) hmap
 
 private lemma adjMatrix_nat_pow_apply_eq_natCard (D : Digraph V) (k : ℕ) (u v : V) :
-    (D.adjMatrix ℕ ^ k) u v =
+    (adjMatrix D ℕ ^ k) u v =
       Nat.card {w : TauCeti.ArrowWalk D.AdjHom u v // w.length = k} := by
   induction k generalizing u v with
   | zero =>
@@ -543,12 +545,12 @@ private lemma adjMatrix_nat_pow_apply_eq_natCard (D : Digraph V) (k : ℕ) (u v 
     classical
     have _ := fun z : {z : V // D.Adj z v} ↦ finite_arrowWalk_length_eq D k u z.1
     let _ : Fintype {z : V // D.Adj z v} := Subtype.fintype (fun z ↦ D.Adj z v)
-    let f : V → ℕ := fun z ↦ (D.adjMatrix ℕ ^ k) u z
+    let f : V → ℕ := fun z ↦ (adjMatrix D ℕ ^ k) u z
     have hcard : Nat.card {w : TauCeti.ArrowWalk D.AdjHom u v // w.length = k + 1} =
-        ∑ z : V, f z * D.adjMatrix ℕ z v := by
+        ∑ z : V, f z * adjMatrix D ℕ z v := by
       rw [Nat.card_congr (arrowWalkLengthSuccEquiv D k u v), Nat.card_sigma]
       simp_rw [← ih]
-      change ∑ x : {z : V // D.Adj z v}, f x.1 = ∑ z : V, f z * D.adjMatrix ℕ z v
+      change ∑ x : {z : V // D.Adj z v}, f x.1 = ∑ z : V, f z * adjMatrix D ℕ z v
       have hbij : ∑ x : {z : V // D.Adj z v}, f x.1 =
           ∑ z ∈ univ.filter (fun z : V ↦ D.Adj z v), f z :=
         Finset.sum_bij (fun x _ ↦ x.1)
@@ -565,7 +567,7 @@ private lemma adjMatrix_nat_pow_apply_eq_natCard (D : Digraph V) (k : ℕ) (u v 
 /-- The `(u, v)`-entry of `D.adjMatrix ℕ ^ k` equals the number `Set.ncard` of length-`k` directed
 walks from `u` to `v` in `D`. -/
 theorem adjMatrix_nat_pow_apply_eq_ncard_arrowWalk (D : Digraph V) (k : ℕ) (u v : V) :
-    (D.adjMatrix ℕ ^ k) u v = {w : TauCeti.ArrowWalk D.AdjHom u v | w.length = k}.ncard := by
+    (adjMatrix D ℕ ^ k) u v = {w : TauCeti.ArrowWalk D.AdjHom u v | w.length = k}.ncard := by
   rw [adjMatrix_nat_pow_apply_eq_natCard, ← Nat.card_coe_set_eq]
   exact Nat.card_congr (Equiv.refl _)
 
@@ -573,14 +575,14 @@ theorem adjMatrix_nat_pow_apply_eq_ncard_arrowWalk (D : Digraph V) (k : ℕ) (u 
 directed walks from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_apply_eq_ncard_arrowWalk {R : Type*} [Semiring R] (D : Digraph V) (k : ℕ)
     (u v : V) :
-    (D.adjMatrix R ^ k) u v =
+    (adjMatrix D R ^ k) u v =
       ({w : TauCeti.ArrowWalk D.AdjHom u v | w.length = k}.ncard : R) := by
   rw [← natCast_adjMatrix_pow_apply, adjMatrix_nat_pow_apply_eq_ncard_arrowWalk]
 
 /-- A vertex `v` lies in `D.walkOutFinset k u` if and only if `(D.adjMatrix ℕ ^ k) u v` is strictly
 positive. -/
 theorem mem_walkOutFinset_iff_adjMatrix_pow_pos (D : Digraph V) (k : ℕ) (u v : V) :
-    v ∈ D.walkOutFinset k u ↔ 0 < (D.adjMatrix ℕ ^ k) u v := by
+    v ∈ D.walkOutFinset k u ↔ 0 < (adjMatrix D ℕ ^ k) u v := by
   have hfin : {w : TauCeti.ArrowWalk D.AdjHom u v | w.length = k}.Finite :=
     finite_arrowWalk_length_eq D k u v
   rw [mem_walkOutFinset_iff, adjMatrix_nat_pow_apply_eq_ncard_arrowWalk, Set.ncard_pos hfin]
@@ -588,13 +590,13 @@ theorem mem_walkOutFinset_iff_adjMatrix_pow_pos (D : Digraph V) (k : ℕ) (u v :
 
 /-- Every entry of `D.adjMatrix ℕ ^ 0` is at most `1`. -/
 theorem adjMatrix_pow_zero_le_one (D : Digraph V) (u v : V) :
-    (D.adjMatrix ℕ ^ 0) u v ≤ 1 := by
+    (adjMatrix D ℕ ^ 0) u v ≤ 1 := by
   rw [pow_zero, Matrix.one_apply]
   split_ifs <;> omega
 
 /-- Every entry of `D.adjMatrix ℕ ^ 1` is at most `1`. -/
 theorem adjMatrix_pow_one_le_one (D : Digraph V) (u v : V) :
-    (D.adjMatrix ℕ ^ 1) u v ≤ 1 := by
+    (adjMatrix D ℕ ^ 1) u v ≤ 1 := by
   classical
   rw [pow_one, adjMatrix_apply]
   split_ifs <;> omega
@@ -602,20 +604,20 @@ theorem adjMatrix_pow_one_le_one (D : Digraph V) (u v : V) :
 /-- In any finite out-forest `D`, every entry of `D.adjMatrix ℕ ^ k` is at most `1` (at most one
 directed walk of length `k` connects any pair of vertices). -/
 theorem IsOutForest.adjMatrix_pow_le_one {D : Digraph V} (hF : D.IsOutForest) (k : ℕ) (u v : V) :
-    (D.adjMatrix ℕ ^ k) u v ≤ 1 := by
+    (adjMatrix D ℕ ^ k) u v ≤ 1 := by
   have _ : Subsingleton (TauCeti.ArrowWalk D.AdjHom u v) := hF.arrowWalk_subsingleton u v
   rw [adjMatrix_nat_pow_apply_eq_ncard_arrowWalk]
   exact Set.ncard_le_one_of_subsingleton _
 
 /-- Over any semiring `R`, if every vertex `v` is reached from `u` by at most one walk of length
-`k`, then `((D.adjMatrix R ^ k) *ᵥ x) u` equals the unweighted sum of `x` over
+`k`, then `((adjMatrix D R ^ k) *ᵥ x) u` equals the unweighted sum of `x` over
 `D.walkOutFinset k u`. -/
 theorem adjMatrix_pow_mulVec_eq_sum_walkOutFinset_semiring {R : Type*} [Semiring R]
     (D : Digraph V) (x : V → R) (k : ℕ) (u : V)
-    (huniq : ∀ v, (D.adjMatrix ℕ ^ k) u v ≤ 1) :
-    ((D.adjMatrix R ^ k) *ᵥ x) u = ∑ v ∈ D.walkOutFinset k u, x v := by
+    (huniq : ∀ v, (adjMatrix D ℕ ^ k) u v ≤ 1) :
+    ((adjMatrix D R ^ k) *ᵥ x) u = ∑ v ∈ D.walkOutFinset k u, x v := by
   classical
-  have hsum : ∑ v ∈ D.walkOutFinset k u, x v = ∑ v : V, (D.adjMatrix R ^ k) u v * x v := by
+  have hsum : ∑ v ∈ D.walkOutFinset k u, x v = ∑ v : V, (adjMatrix D R ^ k) u v * x v := by
     have hflt : D.walkOutFinset k u = univ.filter (fun v ↦ v ∈ D.walkOutFinset k u) := by
       ext v
       simp
@@ -624,22 +626,22 @@ theorem adjMatrix_pow_mulVec_eq_sum_walkOutFinset_semiring {R : Type*} [Semiring
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [← natCast_adjMatrix_pow_apply (R := R) D k u v]
     by_cases hv : v ∈ D.walkOutFinset k u
-    · have hpos : 0 < (D.adjMatrix ℕ ^ k) u v :=
+    · have hpos : 0 < (adjMatrix D ℕ ^ k) u v :=
         (mem_walkOutFinset_iff_adjMatrix_pow_pos D k u v).mp hv
-      have heq : (D.adjMatrix ℕ ^ k) u v = 1 := Nat.le_antisymm (huniq v) hpos
+      have heq : (adjMatrix D ℕ ^ k) u v = 1 := Nat.le_antisymm (huniq v) hpos
       simp [hv, heq]
-    · have hnp : ¬ 0 < (D.adjMatrix ℕ ^ k) u v :=
+    · have hnp : ¬ 0 < (adjMatrix D ℕ ^ k) u v :=
         mt (mem_walkOutFinset_iff_adjMatrix_pow_pos D k u v).mpr hv
-      have heq : (D.adjMatrix ℕ ^ k) u v = 0 := Nat.eq_zero_of_not_pos hnp
+      have heq : (adjMatrix D ℕ ^ k) u v = 0 := Nat.eq_zero_of_not_pos hnp
       simp [hv, heq]
   exact hsum.symm
 
 /-- Real specialization of `adjMatrix_pow_mulVec_eq_sum_walkOutFinset_semiring`: when every vertex
-`v` is reached from `u` by at most one walk of length `k`, `((D.adjMatrix ℝ ^ k) *ᵥ x) u` equals
+`v` is reached from `u` by at most one walk of length `k`, `((adjMatrix D ℝ ^ k) *ᵥ x) u` equals
 `∑ v ∈ D.walkOutFinset k u, x v`. -/
 theorem adjMatrix_pow_mulVec_eq_sum_walkOutFinset (D : Digraph V) (x : V → ℝ) (k : ℕ) (u : V)
-    (huniq : ∀ v, (D.adjMatrix ℕ ^ k) u v ≤ 1) :
-    ((D.adjMatrix ℝ ^ k) *ᵥ x) u = ∑ v ∈ D.walkOutFinset k u, x v :=
+    (huniq : ∀ v, (adjMatrix D ℕ ^ k) u v ≤ 1) :
+    ((adjMatrix D ℝ ^ k) *ᵥ x) u = ∑ v ∈ D.walkOutFinset k u, x v :=
   adjMatrix_pow_mulVec_eq_sum_walkOutFinset_semiring D x k u huniq
 
 end FintypeDecidableEq
@@ -727,13 +729,13 @@ semiring `R` when at least one of `D₁, D₂` is loopless. -/
 theorem adjMatrix_boxProd_pow_apply [Fintype V₁] [Fintype V₂] [DecidableEq V₁] [DecidableEq V₂]
     {R : Type*} [CommSemiring R] {D₁ : Digraph V₁} {D₂ : Digraph V₂}
     (hloop : D₁.IsLoopless ∨ D₂.IsLoopless) (k : ℕ) (u₁ v₁ : V₁) (u₂ v₂ : V₂) :
-    ((D₁.boxProd D₂).adjMatrix R ^ k) (u₁, u₂) (v₁, v₂) =
+    (adjMatrix (D₁.boxProd D₂) R ^ k) (u₁, u₂) (v₁, v₂) =
       ∑ r ∈ Finset.range (k + 1),
-        k.choose r • ((D₁.adjMatrix R ^ r) u₁ v₁ * (D₂.adjMatrix R ^ (k - r)) u₂ v₂) := by
+        k.choose r • ((adjMatrix D₁ R ^ r) u₁ v₁ * (adjMatrix D₂ R ^ (k - r)) u₂ v₂) := by
   classical
-  let M₁ : Matrix (V₁ × V₂) (V₁ × V₂) R := prodFactorMatrix (D₁.adjMatrix R) 1
-  let M₂ : Matrix (V₁ × V₂) (V₁ × V₂) R := prodFactorMatrix 1 (D₂.adjMatrix R)
-  have hsum : (D₁.boxProd D₂).adjMatrix R = M₁ + M₂ := by
+  let M₁ : Matrix (V₁ × V₂) (V₁ × V₂) R := prodFactorMatrix (adjMatrix D₁ R) 1
+  let M₂ : Matrix (V₁ × V₂) (V₁ × V₂) R := prodFactorMatrix 1 (adjMatrix D₂ R)
+  have hsum : adjMatrix (D₁.boxProd D₂) R = M₁ + M₂ := by
     ext ⟨x₁, x₂⟩ ⟨y₁, y₂⟩
     simp only [M₁, M₂, prodFactorMatrix, Matrix.add_apply, Matrix.of_apply, Matrix.one_apply,
       adjMatrix_apply, boxProd_adj]
@@ -755,7 +757,7 @@ theorem adjMatrix_boxProd_pow_apply [Fintype V₁] [Fintype V₂] [DecidableEq V
   rw [hsum, hcomm.add_pow k, Matrix.sum_apply]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hterm : (M₁ ^ r * M₂ ^ (k - r)) (u₁, u₂) (v₁, v₂) =
-      (D₁.adjMatrix R ^ r) u₁ v₁ * (D₂.adjMatrix R ^ (k - r)) u₂ v₂ := by
+      (adjMatrix D₁ R ^ r) u₁ v₁ * (adjMatrix D₂ R ^ (k - r)) u₂ v₂ := by
     dsimp only [M₁, M₂]
     rw [prodFactorMatrix_pow, prodFactorMatrix_pow, prodFactorMatrix_mul]
     simp only [one_pow, Matrix.mul_one, Matrix.one_mul, prodFactorMatrix, Matrix.of_apply]
@@ -763,10 +765,10 @@ theorem adjMatrix_boxProd_pow_apply [Fintype V₁] [Fintype V₂] [DecidableEq V
 
 end BinomialMatrixPow
 
-/-- In `orientedPath n` on `Fin n`, vertex `j` lies in the $k$-step walk out-neighborhood of `i` if
+/-- In `directedPath n` on `Fin n`, vertex `j` lies in the $k$-step walk out-neighborhood of `i` if
 and only if `i.val + k = j.val`. -/
 theorem mem_walkOutSet_orientedPath_iff (n k : ℕ) (i j : Fin n) :
-    j ∈ (orientedPath n).walkOutSet k i ↔ i.val + k = j.val := by
+    j ∈ (directedPath n).walkOutSet k i ↔ i.val + k = j.val := by
   induction k generalizing j with
   | zero =>
     simp [Fin.ext_iff, eq_comm]
@@ -775,26 +777,26 @@ theorem mem_walkOutSet_orientedPath_iff (n k : ℕ) (i j : Fin n) :
     constructor
     · rintro ⟨z, hz, hzj⟩
       rw [ih z] at hz
-      rw [orientedPath_adj] at hzj
+      rw [directedPath_adj] at hzj
       omega
     · intro h
       have hlt : i.val + k < n := by omega
-      exact ⟨⟨i.val + k, hlt⟩, (ih ⟨i.val + k, hlt⟩).mpr rfl, by rw [orientedPath_adj]; omega⟩
+      exact ⟨⟨i.val + k, hlt⟩, (ih ⟨i.val + k, hlt⟩).mpr rfl, by rw [directedPath_adj]; omega⟩
 
-/-- Every directed path `orientedPath n` is an out-forest. -/
-theorem isOutForest_orientedPath (n : ℕ) : (orientedPath n).IsOutForest :=
+/-- Every directed path `directedPath n` is an out-forest. -/
+theorem isOutForest_orientedPath (n : ℕ) : (directedPath n).IsOutForest :=
   isOutForest_iff.mpr ⟨(isRootedForest_orientedPath n).isAcyclic,
     fun _ _ _ h₁ h₂ ↦ (isRootedForest_orientedPath n).eq_of_adj_right h₁ h₂⟩
 
-/-- Every entry of `(orientedPath n).adjMatrix ℕ ^ k` is at most `1`. -/
+/-- Every entry of `(directedPath n).adjMatrix ℕ ^ k` is at most `1`. -/
 theorem adjMatrix_orientedPath_pow_le_one (n k : ℕ) (i j : Fin n) :
-    ((orientedPath n).adjMatrix ℕ ^ k) i j ≤ 1 :=
+    (adjMatrix (directedPath n) ℕ ^ k) i j ≤ 1 :=
   (isOutForest_orientedPath n).adjMatrix_pow_le_one k i j
 
-/-- Reachability in `k` directed steps in `(orientedPath n).boxProd ⊥` shifts the first coordinate
+/-- Reachability in `k` directed steps in `(directedPath n).boxProd ⊥` shifts the first coordinate
 by `k` while keeping the second coordinate fixed. -/
 theorem mem_walkOutSet_orientedPath_boxProd_bot_iff (n k : ℕ) (p q : Fin n × V₂) :
-    q ∈ ((orientedPath n).boxProd (⊥ : Digraph V₂)).walkOutSet k p ↔
+    q ∈ ((directedPath n).boxProd (⊥ : Digraph V₂)).walkOutSet k p ↔
       p.1.val + k = q.1.val ∧ p.2 = q.2 := by
   rw [mem_walkOutSet_boxProd_iff]
   constructor
@@ -810,11 +812,11 @@ theorem mem_walkOutSet_orientedPath_boxProd_bot_iff (n k : ℕ) (p q : Fin n × 
       by simp [h₂]⟩
 
 /-- Reachability in `k` directed steps in the two-dimensional directed grid
-`(orientedPath n).boxProd (orientedPath p)`: `y` is reachable from `x` in `k` steps iff `x` is
+`(directedPath n).boxProd (directedPath p)`: `y` is reachable from `x` in `k` steps iff `x` is
 coordinatewise at most `y` and the coordinatewise `ℓ¹` displacement equals `k`. -/
 theorem mem_walkOutSet_orientedPath_boxProd_orientedPath_iff (n p k : ℕ)
     (x y : Fin n × Fin p) :
-    y ∈ ((orientedPath n).boxProd (orientedPath p)).walkOutSet k x ↔
+    y ∈ ((directedPath n).boxProd (directedPath p)).walkOutSet k x ↔
       x.1.val ≤ y.1.val ∧ x.2.val ≤ y.2.val ∧
         (y.1.val - x.1.val) + (y.2.val - x.2.val) = k := by
   rw [mem_walkOutSet_boxProd_iff]
@@ -826,24 +828,24 @@ theorem mem_walkOutSet_orientedPath_boxProd_orientedPath_iff (n p k : ℕ)
     exact ⟨y.1.val - x.1.val, by omega, by omega, by omega⟩
 
 /-- Explicit separation witness on `Fin 3 × Fin 2` for
-`D := (orientedPath 3).boxProd (⊤ : SimpleGraph (Fin 2)).toDigraph`: vertex `(1, 1)` is reached from
+`D := (directedPath 3).boxProd (⊤ : SimpleGraph (Fin 2)).toDigraph`: vertex `(1, 1)` is reached from
 `(0, 0)` by two distinct $2$-step walks, `#(D.walkOutFinset 2 (0, 0)) = 3`, and therefore
-`((D.adjMatrix ℝ ^ 2) *ᵥ 1) (0, 0) ≠ ∑ v ∈ D.walkOutFinset 2 (0, 0), 1`. -/
+`((adjMatrix D ℝ ^ 2) *ᵥ 1) (0, 0) ≠ ∑ v ∈ D.walkOutFinset 2 (0, 0), 1`. -/
 theorem orientedPath_three_boxProd_top_adjMatrix_sq_and_walkOutFinset :
-    let D := (orientedPath 3).boxProd (⊤ : SimpleGraph (Fin 2)).toDigraph
-    (D.adjMatrix ℕ ^ 2) (0, 0) (1, 1) = 2 ∧
+    let D := (directedPath 3).boxProd (⊤ : SimpleGraph (Fin 2)).toDigraph
+    (adjMatrix D ℕ ^ 2) (0, 0) (1, 1) = 2 ∧
       #(D.walkOutFinset 2 (0, 0)) = 3 ∧
-      ((D.adjMatrix ℝ ^ 2) *ᵥ (fun _ ↦ (1 : ℝ))) (0, 0) ≠
+      ((adjMatrix D ℝ ^ 2) *ᵥ (fun _ ↦ (1 : ℝ))) (0, 0) ≠
         ∑ _ ∈ D.walkOutFinset 2 (0, 0), (1 : ℝ) := by
   intro D
   classical
   have hentry : ∀ p : Fin 3 × Fin 2,
-      (D.adjMatrix ℕ ^ 2) (0, 0) p =
+      (adjMatrix D ℕ ^ 2) (0, 0) p =
         if p = (0, 0) then 1 else if p = (1, 1) then 2 else if p = (2, 0) then 1 else 0 := by
     rintro ⟨a, b⟩
     fin_cases a <;> fin_cases b <;>
       simp [D, sq, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two, Fintype.sum_prod_type]
-  have h11 : (D.adjMatrix ℕ ^ 2) (0, 0) (1, 1) = 2 := by
+  have h11 : (adjMatrix D ℕ ^ 2) (0, 0) (1, 1) = 2 := by
     rw [hentry (1, 1)]
     decide
   have hfinset : D.walkOutFinset 2 (0, 0) = {(0, 0), (1, 1), (2, 0)} := by
@@ -854,7 +856,7 @@ theorem orientedPath_three_boxProd_top_adjMatrix_sq_and_walkOutFinset :
     rw [hfinset]
     decide
   refine ⟨h11, hcard, ?_⟩
-  have hlhs : ((D.adjMatrix ℝ ^ 2) *ᵥ (fun _ ↦ (1 : ℝ))) (0, 0) = 4 := by
+  have hlhs : ((adjMatrix D ℝ ^ 2) *ᵥ (fun _ ↦ (1 : ℝ))) (0, 0) = 4 := by
     simp only [Matrix.mulVec, dotProduct, mul_one, ← natCast_adjMatrix_pow_apply (R := ℝ), hentry,
       Fintype.sum_prod_type, Fin.sum_univ_three, Fin.sum_univ_two]
     norm_num

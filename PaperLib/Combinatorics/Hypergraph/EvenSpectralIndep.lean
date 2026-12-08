@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Hypergraph.SpectralTensor
 public import PaperLib.Combinatorics.Hypergraph.Transversal
+public import PaperLib.LinearAlgebra.NonnegativeTensor.Primitivity
 public import PaperLib.LinearAlgebra.StructuredTensor.Eigenvalue
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
@@ -213,13 +214,6 @@ end RealHEigenvalues
 section OrderTwoMatrixBridge
 variable {V : Type*} {R : Type*}
 
-/-- View a matrix `M : Matrix V V R` as an order-`2` hypermatrix `Hypermatrix 2 V R`. -/
-def ofMatrix (M : Matrix V V R) : Hypermatrix 2 V R := fun idx ↦ M (idx 0) (idx 1)
-lemma ofMatrix_def (M : Matrix V V R) : ofMatrix M = fun idx ↦ M (idx 0) (idx 1) := rfl
-
-@[simp, grind =] theorem ofMatrix_apply (M : Matrix V V R) (idx : Fin 2 → V) :
-    ofMatrix M idx = M (idx 0) (idx 1) := rfl
-
 /-- `ofMatrix M` is symmetric as an order-`2` hypermatrix if and only if `M` is symmetric. -/
 theorem isSymmetric_ofMatrix_iff (M : Matrix V V R) : (ofMatrix M).IsSymmetric ↔ M.IsSymm := by
   rw [isSymmetric_iff]; refine ⟨fun h ↦ ?_, fun h σ idx ↦ ?_⟩
@@ -231,13 +225,6 @@ theorem isSymmetric_ofMatrix_iff (M : Matrix V V R) : (ofMatrix M).IsSymmetric �
     · rw [show σ 0 = 0 from Fin.ext hv, show σ 1 = 1 from Fin.ext (by omega)]
     · rw [show σ 0 = 1 from Fin.ext hv, show σ 1 = 0 from Fin.ext (by omega)]
       exact Matrix.IsSymm.apply h (idx 0) (idx 1)
-
-/-- Contracting `ofMatrix M` with `x` equals matrix-vector multiplication `M *ᵥ x`. -/
-@[simp] theorem contract_ofMatrix [Fintype V] [CommSemiring R] (M : Matrix V V R) (x : V → R) :
-    contract (ofMatrix M) x = M *ᵥ x := by
-  funext i; rw [contract_apply_succ, Matrix.mulVec, dotProduct]
-  simp only [ofMatrix_apply, Fin.cons_zero, Fin.cons_one, Fin.prod_univ_one]
-  exact Equiv.sum_comp (Equiv.funUnique (Fin 1) V) fun j : V ↦ M i j * x j
 
 /-- Evaluating `ofMatrix M` on `x` equals the quadratic form `x ⬝ᵥ (M *ᵥ x)`. -/
 @[simp] theorem eval_ofMatrix [Fintype V] [CommSemiring R] (M : Matrix V V R) (x : V → R) :
@@ -360,11 +347,12 @@ theorem exists_isTIndepSet_ncard_eq_tIndepNum {H : Hypergraph V} (hV : V(H).Fini
     ⟨H.order, fun _ ⟨_, hT, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hT.subset_vertexSet hV⟩
 
 /-- Every `1`-independent set of a `k`-uniform hypergraph (`2 ≤ k`) is a strong independent set. -/
-theorem IsTIndepSet.isStrongIndep {H : Hypergraph V} {k : ℕ} (hk : 2 ≤ k) (hU : H.IsUniform k)
+theorem IsTIndepSet.isStrongIndep {H : Hypergraph V} {k : ℕ} (_hk : 2 ≤ k) (hU : H.IsUniform k)
     {S : Set V} (hS : H.IsTIndepSet 1 S) : H.IsStrongIndep S := by
-  rw [isStrongIndep_iff]; intro e he heS
+  rw [isStrongIndep_iff]; intro e he
+  have : Finite (e ∩ S : Set V) := ((hU.finite_of_mem he).subset Set.inter_subset_left).to_subtype
   have hc := hS.ncard_inter_eq_zero_or he
-  rw [Set.inter_eq_left.mpr heS, hU.ncard_eq he] at hc; omega
+  exact Set.ncard_le_one_iff_subsingleton.mp (by omega)
 
 /-- For `2`-uniform hypergraphs, `1`-independent sets contained in `V(H)` coincide with strong
 independent sets. -/
@@ -372,10 +360,9 @@ theorem isTIndepSet_one_iff_isStrongIndep_of_isUniform_two {H : Hypergraph V}
     (hU : H.IsUniform 2) {S : Set V} (hSV : S ⊆ V(H)) :
     H.IsTIndepSet 1 S ↔ H.IsStrongIndep S := by
   refine ⟨fun hS ↦ hS.isStrongIndep le_rfl hU, fun hS ↦ ⟨hSV, fun e he ↦ ?_⟩⟩
-  have hlt : (e ∩ S).ncard < e.ncard := Set.ncard_lt_ncard
-    (Set.inter_subset_left.ssubset_of_ne fun heq ↦ hS e he (heq ▸ Set.inter_subset_right))
-    (hU.finite_of_mem he)
-  rw [hU.ncard_eq he] at hlt; omega
+  have : Finite (e ∩ S : Set V) := ((hU.finite_of_mem he).subset Set.inter_subset_left).to_subtype
+  have hle : (e ∩ S).ncard ≤ 1 := Set.ncard_le_one_iff_subsingleton.mpr (hS e he)
+  omega
 
 /-- For a finite simple graph `G`, `1`-independent sets of `(G.toUniformHypergraph).toHypergraph`
 are exactly the independent sets of `G`. -/
@@ -383,8 +370,9 @@ theorem isTIndepSet_toUniformHypergraph_one_iff [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {S : Set V} :
     (G.toUniformHypergraph.toHypergraph).IsTIndepSet 1 S ↔ G.IsIndepSet S := by
   rw [isTIndepSet_one_iff_isStrongIndep_of_isUniform_two
-    G.toUniformHypergraph.isUniform_toHypergraph (by simp), isStrongIndep_iff,
-    SimpleGraph.isIndepSet_iff]
+    G.toUniformHypergraph.isUniform_toHypergraph (by simp),
+    (G.toUniformHypergraph.isUniform_toHypergraph).isStrongIndep_iff_isWeakIndep,
+    isWeakIndep_iff, SimpleGraph.isIndepSet_iff]
   refine ⟨fun h u hu v hv huv hadj ↦ ?_, fun h s hs heS ↦ ?_⟩
   · have hmem : (({u, v} : Finset V) : Set V) ∈ E(G.toUniformHypergraph.toHypergraph) := by
       rw [TauCeti.UniformHypergraph.coe_mem_toHypergraph_edgeSet]

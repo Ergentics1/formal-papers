@@ -1,11 +1,11 @@
 module
 
 public import PaperLib.Geometry.Lorentzian.WickMetric
+public import PaperLib.Geometry.PseudoRiemannian.Conformal.WeylCurvature
 public import PaperLib.Geometry.PseudoRiemannian.Curvature
 public import PaperLib.Geometry.PseudoRiemannian.Geodesic
 
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -22,12 +22,10 @@ Einstein, and gradient $m$-quasi-Einstein solitons on smooth pseudo-Riemannian m
 
 ## Main declarations
 
-- `TauCeti.Manifold.lorentzGrad_const`,
-  `ContMDiffNondegenerateMetric.instContMDiffCovariantDerivativeLeviCivita`,
-  `ContMDiffNondegenerateMetric.hessianOp`, `ContMDiffNondegenerateMetric.hessian`,
-  `ContMDiffNondegenerateMetric.dalembertian`: pseudo-Riemannian Hessian operator, Hessian bilinear
-  form, d'Alembertian, directional-derivative formula, symmetry, self-adjointness, metric
-  Lie-derivative bridge, and `metricTrace` bridge.
+- `TauCeti.Manifold.lorentzGrad_const`, `ContMDiffNondegenerateMetric.hessianOp`,
+  `ContMDiffNondegenerateMetric.hessian`, `ContMDiffNondegenerateMetric.dalembertian`:
+  pseudo-Riemannian Hessian operator, Hessian bilinear form, d'Alembertian, directional-derivative
+  formula, symmetry, self-adjointness, metric Lie-derivative bridge, and `metricTrace` bridge.
 - `ContMDiffNondegenerateMetric.ricciOpCLM`, `ContMDiffNondegenerateMetric.contMDiff_ricciOpCLM`:
   the Ricci operator as a smooth continuous-linear-map bundle section.
 - `TauCeti.Manifold.IsSteadySoliton`, `TauCeti.Manifold.IsShrinkingSoliton`,
@@ -116,11 +114,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-
-/-- The Levi-Civita connection of a smooth nondegenerate metric is `C^∞`. -/
-instance instContMDiffCovariantDerivativeLeviCivita :
-    ContMDiffCovariantDerivative g.leviCivitaConnection ∞ :=
-  g.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl
 
 /-- The **pseudo-Riemannian Hessian operator** `H_g ψ(x) : T_x M →L[ℝ] T_x M` sending `u` to
 `∇_u (grad_g ψ)(x)`. -/

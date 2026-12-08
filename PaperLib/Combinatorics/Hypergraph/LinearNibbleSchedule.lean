@@ -107,6 +107,7 @@ lemma edges_restrictFinset (H : UniformHypergraph k V) (S : Finset V) :
 /-- Restricting a linear `k`-uniform hypergraph `H` to `↥S` preserves linearity. -/
 theorem restrictFinset_isLinear {H : UniformHypergraph k V} (hlin : H.IsLinear) (S : Finset V) :
     (H.restrictFinset S).IsLinear := by
+  rw [isLinear_iff]
   intro e₁ he₁ e₂ he₂ hne
   have h1 : e₁.image Subtype.val ∈ H.edges := mem_edges_restrictFinset_iff.mp he₁
   have h2 : e₂.image Subtype.val ∈ H.edges := mem_edges_restrictFinset_iff.mp he₂
@@ -117,7 +118,7 @@ theorem restrictFinset_isLinear {H : UniformHypergraph k V} (hlin : H.IsLinear) 
           (Finset.card_image_of_injective _ Subtype.val_injective).symm
     _ ≤ #(e₁.image Subtype.val ∩ e₂.image Subtype.val) :=
           Finset.card_le_card (Finset.image_inter_subset Subtype.val e₁ e₂)
-    _ ≤ 1 := hlin h1 h2 hne'
+    _ ≤ 1 := hlin.card_inter_le_one h1 h2 hne'
 
 /-- For every `v : ↥S`, the degree of `v` in `H.restrictFinset S` equals the degree of `v.1` in
 `H.induce S`. -/
@@ -292,7 +293,7 @@ theorem card_vertices_ge_of_isLinear [Fintype V] {H : UniformHypergraph k V} (hl
       · exact Finset.mem_inter.mpr ⟨hxe₁, (Finset.mem_erase.mp hx₂).2⟩
       · rw [Finset.mem_singleton.mp hy']; exact Finset.mem_inter.mpr ⟨hv₀e₁, hv₀e₂⟩
     have h2 : 2 ≤ #(e₁ ∩ e₂) := (Finset.card_pair hxne).symm ▸ Finset.card_le_card hsub
-    have h1 := hlin he₁H he₂H hne
+    have h1 := hlin.card_inter_le_one he₁H he₂H hne
     omega
   have hcard_links : #links = (k - 1) * H.degree v₀ := by
     dsimp only [links]; rw [Finset.card_biUnion hdisj]

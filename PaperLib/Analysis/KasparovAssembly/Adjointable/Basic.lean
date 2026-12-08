@@ -6,6 +6,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Analysis.CStarAlgebra.Module.Basic
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.NonUnital
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
@@ -20,8 +21,8 @@ and complex Hilbert spaces (`A = ℂ`).
 
 ## Main declarations
 
-* `CStarModule.norm_op_smul_le` and `CStarModule.norm_right_smul_le`: scalar action norm bounds
-  `‖a • x‖ ≤ ‖a‖ * ‖x‖` and `‖op b • x‖ ≤ ‖x‖ * ‖b‖`, plus automatic module identities.
+* `CStarModule.inner_op_smul_self_le` and `CStarModule.norm_right_smul_le`: scalar action
+  positivity and right-module norm bound `‖op b • x‖ ≤ ‖x‖ * ‖b‖`, plus automatic module identities.
 * `CStarModule.IsAdjointPair` and `CStarModule.IsAdjointable`: unbundled adjointness predicates on
   arbitrary maps between `CStarModule`s, with automatic `ℂ`-linearity, automatic `A`-linearity,
   uniqueness of adjoints, automatic continuity via the closed graph theorem on complete modules,
@@ -72,40 +73,32 @@ lemma eq_zero_of_forall_inner_right {x : E} (h : ∀ y : E, ⟪x, y⟫_A = 0) : 
 section StarModule
 variable [StarModule ℂ A]
 
-/-- Extensionality on a Hilbert `C*`-module via left `A`-inner products. -/
-lemma ext_inner_left {x₁ x₂ : E} (h : ∀ y : E, ⟪y, x₁⟫_A = ⟪y, x₂⟫_A) : x₁ = x₂ :=
-  sub_eq_zero.mp <| eq_zero_of_forall_inner_left A fun y ↦ by rw [inner_sub_right, h y, sub_self]
-
-/-- Extensionality on a Hilbert `C*`-module via right `A`-inner products. -/
-lemma ext_inner_right {x₁ x₂ : E} (h : ∀ y : E, ⟪x₁, y⟫_A = ⟪x₂, y⟫_A) : x₁ = x₂ :=
-  sub_eq_zero.mp <| eq_zero_of_forall_inner_right A fun y ↦ by rw [inner_sub_left, h y, sub_self]
-
 section OpSMul
 variable {A}
 include A
 
 /-- Right distributivity `(a + b) • x = a • x + b • x` of the `A`-action on a `CStarModule A E`. -/
 lemma add_op_smul (a b : A) (x : E) : (a + b) • x = a • x + b • x :=
-  ext_inner_left A fun _ ↦ by simp [add_mul]
+  ext_inner_left (A := A) fun _ ↦ by simp [add_mul]
 
 /-- Left distributivity `a • (x + y) = a • x + a • y` of the `A`-action on a `CStarModule A E`. -/
 lemma op_smul_add (a : A) (x y : E) : a • (x + y) = a • x + a • y :=
-  ext_inner_left A fun _ ↦ by simp [mul_add]
+  ext_inner_left (A := A) fun _ ↦ by simp [mul_add]
 
 @[simp, grind =] lemma op_smul_zero (a : A) : a • (0 : E) = 0 :=
-  ext_inner_left A fun _ ↦ by simp
+  ext_inner_left (A := A) fun _ ↦ by simp
 
 /-- Associativity `(a * b) • x = a • (b • x)` of the `A`-action on a `CStarModule A E`. -/
 lemma mul_op_smul (a b : A) (x : E) : (a * b) • x = a • (b • x) :=
-  ext_inner_left A fun _ ↦ by simp [mul_assoc]
+  ext_inner_left (A := A) fun _ ↦ by simp [mul_assoc]
 
 /-- The `A`-action commutes with complex scalar multiplication on a `CStarModule A E`. -/
 lemma op_smul_comm_complex [SMulCommClass ℂ A A] (a : A) (c : ℂ) (x : E) :
-    a • (c • x) = c • (a • x) := ext_inner_left A fun _ ↦ by simp [mul_smul_comm]
+    a • (c • x) = c • (a • x) := ext_inner_left (A := A) fun _ ↦ by simp [mul_smul_comm]
 
 /-- Compatibility `(c • a) • x = c • (a • x)` of complex and `A`-scalar actions on `E`. -/
 lemma complex_smul_op_smul [IsScalarTower ℂ A A] (c : ℂ) (a : A) (x : E) :
-    (c • a) • x = c • (a • x) := ext_inner_left A fun _ ↦ by simp [smul_mul_assoc]
+    (c • a) • x = c • (a • x) := ext_inner_left (A := A) fun _ ↦ by simp [smul_mul_assoc]
 end OpSMul
 
 end StarModule
@@ -121,18 +114,6 @@ lemma inner_op_smul_self_le (a : A) (x : E) :
   rw [inner_op_smul_right, inner_op_smul_left, ← mul_assoc, norm_sq_eq A]
   exact CStarAlgebra.star_right_conjugate_le_norm_smul a ⟪x, x⟫_A
 
-/-- Scalar action norm inequality `‖a • x‖ ≤ ‖a‖ * ‖x‖` in a Hilbert `C*`-module. -/
-lemma norm_op_smul_le (a : A) (x : E) : ‖a • x‖ ≤ ‖a‖ * ‖x‖ := by
-  have hsq : ‖a • x‖ ^ 2 ≤ (‖a‖ * ‖x‖) ^ 2 := by
-    calc ‖a • x‖ ^ 2 = ‖⟪a • x, a • x⟫_A‖ := norm_sq_eq A
-      _ ≤ ‖‖x‖ ^ 2 • (a * star a)‖ :=
-          CStarAlgebra.norm_le_norm_of_le_of_nonneg (inner_op_smul_self_le a x) inner_self_nonneg
-      _ = ‖x‖ ^ 2 * ‖a * star a‖ := by simp [norm_smul]
-      _ = ‖x‖ ^ 2 * ‖a‖ ^ 2 := by rw [CStarRing.norm_self_mul_star, ← sq]
-      _ = (‖a‖ * ‖x‖) ^ 2 := by ring
-  refine (pow_le_pow_iff_left₀ (CStarModule.norm_nonneg A) ?_ two_ne_zero).mp hsq
-  exact mul_nonneg (norm_nonneg a) (CStarModule.norm_nonneg A)
-
 end NormOpSMul
 
 section RightModuleNorm
@@ -140,8 +121,8 @@ variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRi
   [AddCommGroup E] [Module ℂ E] [SMul Bᵐᵒᵖ E] [Norm E] [CStarModule Bᵐᵒᵖ E]
 
 /-- Right Hilbert `B`-module norm bound `‖op b • x‖ ≤ ‖x‖ * ‖b‖`. -/
-lemma norm_right_smul_le (b : B) (x : E) : ‖op b • x‖ ≤ ‖x‖ * ‖b‖ := by
-  rw [mul_comm, ← MulOpposite.norm_op b]; exact norm_op_smul_le (op b) x
+lemma norm_right_smul_le (b : B) (x : E) : ‖op b • x‖ ≤ ‖x‖ * ‖b‖ :=
+  CStarModule.norm_op_smul_le b x
 
 end RightModuleNorm
 
@@ -187,22 +168,22 @@ variable [StarModule ℂ A]
 /-- Uniqueness of adjoints: any two maps `S, S' : F → E` adjoint to `T : E → F` are equal. -/
 theorem IsAdjointPair.unique {T : E → F} {S S' : F → E} (h : IsAdjointPair A T S)
     (h' : IsAdjointPair A T S') : S = S' :=
-  funext fun y ↦ ext_inner_left A fun x ↦ by rw [← h x y, ← h' x y]
+  funext fun y ↦ ext_inner_left (A := A) fun x ↦ by rw [← h x y, ← h' x y]
 
 /-- Automatic additivity of any map admitting an `A`-adjoint. -/
 theorem IsAdjointPair.map_add {T : E → F} {S : F → E} (h : IsAdjointPair A T S) (x₁ x₂ : E) :
     T (x₁ + x₂) = T x₁ + T x₂ :=
-  ext_inner_right A fun y ↦ by rw [h, inner_add_left, ← h, ← h, inner_add_left]
+  ext_inner_right (A := A) fun y ↦ by rw [h, inner_add_left, ← h, ← h, inner_add_left]
 
 /-- Automatic `ℂ`-homogeneity of any map admitting an `A`-adjoint. -/
 theorem IsAdjointPair.map_smul_complex {T : E → F} {S : F → E} (h : IsAdjointPair A T S)
     (c : ℂ) (x : E) : T (c • x) = c • T x :=
-  ext_inner_right A fun y ↦ by rw [h, inner_smul_left_complex, ← h, inner_smul_left_complex]
+  ext_inner_right (A := A) fun y ↦ by rw [h, inner_smul_left_complex, ← h, inner_smul_left_complex]
 
 /-- Automatic `A`-linearity (`T (a • x) = a • T x`) of any map admitting an `A`-adjoint. -/
 theorem IsAdjointPair.map_op_smul {T : E → F} {S : F → E} (h : IsAdjointPair A T S)
     (a : A) (x : E) : T (a • x) = a • T x :=
-  ext_inner_right A fun y ↦ by rw [h, inner_op_smul_left, ← h, inner_op_smul_left]
+  ext_inner_right (A := A) fun y ↦ by rw [h, inner_op_smul_left, ← h, inner_op_smul_left]
 
 /-- Automatic `ℂ`-linear map bundled from an `A`-adjoint pair. -/
 def IsAdjointPair.linearMap {T : E → F} {S : F → E} (h : IsAdjointPair A T S) : E →ₗ[ℂ] F :=
@@ -253,7 +234,8 @@ variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 theorem IsAdjointPair.continuous {T : E → F} {S : F → E} (h : IsAdjointPair A T S) :
     Continuous T := by
   change Continuous h.linearMap
-  refine h.linearMap.continuous_of_seq_closed_graph fun u x y hu hy ↦ ext_inner_right A fun z ↦ ?_
+  refine h.linearMap.continuous_of_seq_closed_graph fun u x y hu hy ↦
+    ext_inner_right (A := A) fun z ↦ ?_
   have hlim₁ : Tendsto (fun n ↦ ⟪T (u n), z⟫_A) atTop (𝓝 ⟪y, z⟫_A) :=
     (continuous_inner.tendsto (y, z)).comp (hy.prodMk_nhds tendsto_const_nhds)
   have hlim₂ : Tendsto (fun n ↦ ⟪u n, S z⟫_A) atTop (𝓝 ⟪x, S z⟫_A) :=
@@ -309,7 +291,8 @@ instance instFunLike : FunLike (AdjointableMap A E F) E F where
     have hclm : T₁.toContinuousLinearMap = T₂.toContinuousLinearMap := DFunLike.coe_injective h
     have hadj : T₁.adjoint = T₂.adjoint := by
       ext y
-      exact ext_inner_left A fun x ↦ by rw [← T₁.inner_map_left', ← T₂.inner_map_left', hclm]
+      exact ext_inner_left (A := A) fun x ↦ by
+        rw [← T₁.inner_map_left', ← T₂.inner_map_left', hclm]
     cases T₁; cases T₂; congr
 
 /-- `AdjointableMap A E F` is a class of continuous `ℂ`-linear maps. -/

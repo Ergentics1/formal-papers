@@ -30,19 +30,22 @@ $L$-functions:
    asymptotic constant $c_F$, Riemann–von Mangoldt main term, generalized von Mangoldt function
    $\Lambda_F(n) = b_F(n)\log n$, Chebyshev function $\psi_F(x)$, Gamma factor $\gamma_F(s)$, and
    desingularized completions $\Phi_F(s)$ and $\xi_F(s)$.
-3. **Axioms and predicates**: `IsSelbergClass` formalizes the Selberg axioms (analytic
-   continuation, entirety and finite order of $\xi_F$, pole-order minimality via divergence to
-   $+\infty$, functional equations for $\xi_F$ and $\Phi_F$, Ramanujan bound, and Euler product)
-   and yields zero reflection symmetry and critical-strip confinement $0 \le \mathrm{Re}(\rho)
-   \le 1$. Additional predicates define zero-free regions (`HasZeroFreeRegion`), the Smajlović
-   subclass (`IsSmajlovicClass`), the generalized Riemann hypothesis (`SelbergRiemannHypothesis`),
-   half-plane zero bounds (`HasZeroHalfPlaneBound`), zero-counting asymptotics
-   (`HasZeroCountAsymptotic`), and zero-set parameterizations (`IsSelbergZeroSet`).
+3. **Axioms and predicates**: `IsSelbergClass` formalizes the Selberg axioms (holomorphy on
+   $\mathbb{C} \setminus \{1\}$, analytic continuation, entirety and finite order of $\xi_F$,
+   pole-order minimality via divergence to $+\infty$, functional equations for $\xi_F$ and
+   $\Phi_F$, Ramanujan bound, and Euler product) and yields zero reflection symmetry, agreement
+   of zeros of $F$ and $\xi_F$ on $\mathrm{Re}(s) > 0$ ($s \ne 1$), and critical-strip confinement
+   $0 \le \mathrm{Re}(\rho) \le 1$. Additional predicates define zero-free regions
+   (`HasZeroFreeRegion`), the Smajlović subclass (`IsSmajlovicClass`), the generalized Riemann
+   hypothesis (`SelbergRiemannHypothesis`), half-plane zero bounds (`HasZeroHalfPlaneBound`),
+   zero-counting asymptotics (`HasZeroCountAsymptotic`), and zero-set parameterizations
+   (`IsSelbergZeroSet`).
 4. **Canonical witnesses and non-vacuity**: instantiates $1 \in \mathcal{S}$ (`one`) and the
    Riemann zeta function $\zeta \in \mathcal{S}$ (`riemannZeta`), proves global agreement
    `riemannZeta.xiFunction = TauCeti.LFunctions.zetaEntireCompletion`, establishes the exact
    equivalence `selbergRiemannHypothesis_riemannZeta_iff` with `_root_.RiemannHypothesis`, and
-   provides negative witnesses (`zeroConductor`, `zeroRootNumber`, `identicallyZero`).
+   provides negative witnesses (`zeroConductor`, `zeroRootNumber`, `identicallyZero`,
+   `puncturedOne`).
 
 ## Main declarations
 
@@ -366,9 +369,10 @@ theorem xiFunction_eq_raw_of_continuousAt {F : SelbergLFunction} {s : ℂ}
 
 /-! ### 4. Selberg class axioms and canonical predicates -/
 
-/-- The Selberg class axioms for `F : SelbergLFunction`, stated without relying on totalized junk
-values at poles (`desingularizedEval` for analytic continuation / $\Phi_F$ / $\xi_F$, and
-divergence to $+\infty$ along `𝓝[≠] 1` for pole-order minimality). -/
+/-- The Selberg class axioms for `F : SelbergLFunction`: `F.funVal` is holomorphic on
+$\mathbb{C} \setminus \{1\}$ (matching its analytic continuation away from $s = 1$), while
+totalized junk values at poles are bypassed via `desingularizedEval` for analytic continuation,
+$\Phi_F$, and $\xi_F$, and via divergence to $+\infty$ along `𝓝[≠] 1` for pole-order minimality. -/
 structure IsSelbergClass (F : SelbergLFunction) : Prop where
   /-- Positivity of the conductor parameter $Q_F > 0$. -/
   conductor_pos : 0 < F.conductor
@@ -384,6 +388,8 @@ structure IsSelbergClass (F : SelbergLFunction) : Prop where
   dirichlet_summable : ∀ s : ℂ, 1 < s.re → LSeriesSummable F.coeff s
   /-- Agreement of the Dirichlet series with $F(s)$ on $\mathrm{Re}(s) > 1$. -/
   dirichlet_eq : ∀ s : ℂ, 1 < s.re → LSeries F.coeff s = F.funVal s
+  /-- Analyticity of $F$ away from $s = 1$. -/
+  differentiableOn : DifferentiableOn ℂ F.funVal {1}ᶜ
   /-- Analytic continuation: the desingularized product $(z - 1)^{m_F} F(z)$ is entire. -/
   analyticContinuation :
     Differentiable ℂ (fun s ↦ desingularizedEval (fun z ↦ (z - 1) ^ F.poleOrder * F.funVal z) s)
@@ -601,18 +607,29 @@ theorem gammaFactor_ne_zero_of_re_pos (hF : F.IsSelbergClass) {s : ℂ} (hs : 0 
     rw [hre]
     exact add_pos_of_pos_of_nonneg (mul_pos (hF.gammaScale_pos j) hs) (hF.gammaShift_re_nonneg j)
 
+/-- Complex differentiability of $F$ away from $s = 1$. -/
+theorem differentiableAt_funVal_of_ne_one (hF : F.IsSelbergClass) {s : ℂ} (hs : s ≠ 1) :
+    DifferentiableAt ℂ F.funVal s :=
+  hF.differentiableOn.differentiableAt (isOpen_compl_singleton.mem_nhds hs)
+
+/-- Continuity of $F$ away from $s = 1$. -/
+theorem continuousAt_funVal_of_ne_one (hF : F.IsSelbergClass) {s : ℂ} (hs : s ≠ 1) :
+    ContinuousAt F.funVal s :=
+  (hF.differentiableAt_funVal_of_ne_one hs).continuousAt
+
+/-- Away from $s = 1$, the desingularized pole-cleared product agrees with
+$(s - 1)^{m_F} F(s)$. -/
+theorem desingularizedEval_poleCleared_eq_of_ne_one (hF : F.IsSelbergClass) {s : ℂ} (hs : s ≠ 1) :
+    desingularizedEval (fun z ↦ (z - 1) ^ F.poleOrder * F.funVal z) s =
+      (s - 1) ^ F.poleOrder * F.funVal s :=
+  desingularizedEval_eq_of_continuousAt
+    ((by fun_prop : ContinuousAt (fun z : ℂ ↦ (z - 1) ^ F.poleOrder) s).mul
+      (hF.continuousAt_funVal_of_ne_one hs))
+
 /-- Continuity of $F$ on $\mathrm{Re}(s) > 1$. -/
 theorem continuousAt_funVal_of_one_lt_re (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 < s.re) :
-    ContinuousAt F.funVal s := by
-  have habs : LSeries.abscissaOfAbsConv F.coeff ≤ 1 :=
-    LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun x hx ↦
-      hF.dirichlet_summable x (by simpa using hx)
-  have hdiff : DifferentiableOn ℂ (LSeries F.coeff) {z : ℂ | 1 < z.re} :=
-    (LSeries_differentiableOn F.coeff).mono fun z hz ↦
-      lt_of_le_of_lt habs (by exact_mod_cast hz)
-  have hopen : IsOpen {z : ℂ | 1 < z.re} := isOpen_lt continuous_const Complex.continuous_re
-  refine (hdiff.differentiableAt (hopen.mem_nhds hs)).continuousAt.congr ?_
-  filter_upwards [hopen.mem_nhds hs] with z hz using hF.dirichlet_eq z hz
+    ContinuousAt F.funVal s :=
+  hF.continuousAt_funVal_of_ne_one (fun h ↦ by rw [h, one_re] at hs; linarith)
 
 /-- Continuity of $\gamma_F$ on $\mathrm{Re}(s) > 0$. -/
 theorem continuousAt_gammaFactor_of_re_pos (hF : F.IsSelbergClass) {s : ℂ} (hs : 0 < s.re) :
@@ -636,32 +653,49 @@ theorem continuousAt_gammaFactor_of_re_pos (hF : F.IsSelbergClass) {s : ℂ} (hs
         (f := fun z : ℂ ↦ (F.gammaScale j : ℂ) * z + F.gammaShift j) (by fun_prop)
   exact hcQ.mul hcp
 
+/-- On $\mathrm{Re}(s) > 0$ with $s \ne 1$, $\Phi_F(s) = \gamma_F(s) F(s)$. -/
+theorem phiFunction_eq_raw_of_re_pos (hF : F.IsSelbergClass) {s : ℂ} (hs0 : 0 < s.re)
+    (hs1 : s ≠ 1) : F.phiFunction s = F.rawPhiFunction s :=
+  phiFunction_eq_raw_of_continuousAt
+    ((hF.continuousAt_gammaFactor_of_re_pos hs0).mul (hF.continuousAt_funVal_of_ne_one hs1))
+
 /-- On $\mathrm{Re}(s) > 1$, $\Phi_F(s) = \gamma_F(s) F(s)$. -/
 theorem phiFunction_eq_raw_of_one_lt_re (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 < s.re) :
     F.phiFunction s = F.rawPhiFunction s :=
-  phiFunction_eq_raw_of_continuousAt
-    ((hF.continuousAt_gammaFactor_of_re_pos (zero_lt_one.trans hs)).mul
-      (hF.continuousAt_funVal_of_one_lt_re hs))
+  hF.phiFunction_eq_raw_of_re_pos (zero_lt_one.trans hs)
+    (fun h ↦ by rw [h, one_re] at hs; linarith)
+
+/-- On $\mathrm{Re}(s) > 0$ with $s \ne 1$,
+$\xi_F(s) = s^{m_F}(s - 1)^{m_F}\gamma_F(s) F(s)$. -/
+theorem xiFunction_eq_raw_of_re_pos (hF : F.IsSelbergClass) {s : ℂ} (hs0 : 0 < s.re)
+    (hs1 : s ≠ 1) : F.xiFunction s = F.rawXiFunction s :=
+  xiFunction_eq_raw_of_continuousAt
+    ((by fun_prop : ContinuousAt (fun z : ℂ ↦ z ^ F.poleOrder * (z - 1) ^ F.poleOrder) s).mul
+      ((hF.continuousAt_gammaFactor_of_re_pos hs0).mul (hF.continuousAt_funVal_of_ne_one hs1)))
 
 /-- On $\mathrm{Re}(s) > 1$, $\xi_F(s) = s^{m_F}(s - 1)^{m_F}\gamma_F(s) F(s)$. -/
 theorem xiFunction_eq_raw_of_one_lt_re (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 < s.re) :
     F.xiFunction s = F.rawXiFunction s :=
-  xiFunction_eq_raw_of_continuousAt
-    ((by fun_prop : ContinuousAt (fun z : ℂ ↦ z ^ F.poleOrder * (z - 1) ^ F.poleOrder) s).mul
-      ((hF.continuousAt_gammaFactor_of_re_pos (zero_lt_one.trans hs)).mul
-        (hF.continuousAt_funVal_of_one_lt_re hs)))
+  hF.xiFunction_eq_raw_of_re_pos (zero_lt_one.trans hs)
+    (fun h ↦ by rw [h, one_re] at hs; linarith)
+
+/-- On $\mathrm{Re}(s) > 0$ with $s \ne 1$, zeros of $\xi_F$ coincide with zeros of $F$. -/
+theorem xiFunction_eq_zero_iff_funVal_eq_zero_of_re_pos (hF : F.IsSelbergClass) {s : ℂ}
+    (hs0 : 0 < s.re) (hs1 : s ≠ 1) : F.xiFunction s = 0 ↔ F.funVal s = 0 := by
+  rw [hF.xiFunction_eq_raw_of_re_pos hs0 hs1, rawXiFunction_def, rawPhiFunction_def]
+  have hs0' : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs0; linarith
+  have hs1' : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
+  have hpre : s ^ F.poleOrder * (s - 1) ^ F.poleOrder ≠ 0 :=
+    mul_ne_zero (pow_ne_zero _ hs0') (pow_ne_zero _ hs1')
+  have hγ : F.gammaFactor s ≠ 0 := hF.gammaFactor_ne_zero_of_re_pos hs0
+  simp only [mul_eq_zero, hpre, hγ, false_or]
 
 /-- Nonvanishing of $\xi_F(s)$ on $\mathrm{Re}(s) > 1$. -/
 theorem xiFunction_ne_zero_of_one_lt_re (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 < s.re) :
     F.xiFunction s ≠ 0 := by
-  rw [hF.xiFunction_eq_raw_of_one_lt_re hs, rawXiFunction_def, rawPhiFunction_def]
-  have hs0 : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs; linarith
-  have hs1 : s - 1 ≠ 0 := fun h ↦ by
-    have hre : (s - 1).re = 0 := by rw [h, zero_re]
-    simp only [sub_re, one_re] at hre; linarith
-  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ hs0) (pow_ne_zero _ hs1))
-    (mul_ne_zero (hF.gammaFactor_ne_zero_of_re_pos (zero_lt_one.trans hs))
-      (hF.funVal_ne_zero_of_one_lt_re hs))
+  have hs1 : s ≠ 1 := fun h ↦ by rw [h, one_re] at hs; linarith
+  rw [ne_eq, hF.xiFunction_eq_zero_iff_funVal_eq_zero_of_re_pos (zero_lt_one.trans hs) hs1]
+  exact hF.funVal_ne_zero_of_one_lt_re hs
 
 /-- Nonvanishing of $\xi_F(s)$ on $\mathrm{Re}(s) < 0$ by the functional equation. -/
 theorem xiFunction_ne_zero_of_re_lt_zero (hF : F.IsSelbergClass) {s : ℂ} (hs : s.re < 0) :
@@ -679,6 +713,33 @@ theorem re_mem_Icc_of_xiFunction_eq_zero (hF : F.IsSelbergClass) {ρ : ℂ}
 /-- Every Selberg-class $L$-function satisfies `HasZeroHalfPlaneBound 1`. -/
 theorem hasZeroHalfPlaneBound_one (hF : F.IsSelbergClass) : F.HasZeroHalfPlaneBound 1 :=
   fun _ hρ ↦ (hF.re_mem_Icc_of_xiFunction_eq_zero hρ).2
+
+/-- A Selberg-class $L$-function with a zero-free region has a zero-free region for $\xi_F$. -/
+theorem exists_xiFunction_zeroFreeRegion (hF : F.IsSelbergClass) (hZ : F.HasZeroFreeRegion) :
+    ∃ c > 0, ∀ s : ℂ,
+      1 - c / Real.log (F.conductor + 1 + |s.im|) ≤ s.re → s ≠ 1 → F.xiFunction s ≠ 0 := by
+  obtain ⟨c, hc, hfree⟩ := hZ
+  have hlog_pos : 0 < Real.log (F.conductor + 1) :=
+    Real.log_pos (by linarith [hF.conductor_pos])
+  refine ⟨min c (Real.log (F.conductor + 1) / 2), lt_min hc (half_pos hlog_pos), fun s hre hs1 ↦ ?_⟩
+  have hlog_le : Real.log (F.conductor + 1) ≤ Real.log (F.conductor + 1 + |s.im|) :=
+    Real.log_le_log (by linarith [hF.conductor_pos]) (le_add_of_nonneg_right (abs_nonneg _))
+  have hlog_s : 0 < Real.log (F.conductor + 1 + |s.im|) := hlog_pos.trans_le hlog_le
+  have hdiv_le : min c (Real.log (F.conductor + 1) / 2) / Real.log (F.conductor + 1 + |s.im|) ≤
+      1 / 2 := by
+    rw [div_le_iff₀ hlog_s]
+    calc min c (Real.log (F.conductor + 1) / 2)
+        ≤ Real.log (F.conductor + 1) / 2 := min_le_right _ _
+      _ ≤ 1 / 2 * Real.log (F.conductor + 1 + |s.im|) := by linarith
+  have hs_pos : 0 < s.re := by linarith
+  have hre_c : 1 - c / Real.log (F.conductor + 1 + |s.im|) ≤ s.re := by
+    have hdiv_c :
+        min c (Real.log (F.conductor + 1) / 2) / Real.log (F.conductor + 1 + |s.im|) ≤
+          c / Real.log (F.conductor + 1 + |s.im|) :=
+      div_le_div_of_nonneg_right (min_le_left _ _) hlog_s.le
+    linarith
+  rw [ne_eq, hF.xiFunction_eq_zero_iff_funVal_eq_zero_of_re_pos hs_pos hs1]
+  exact hfree s hre_c hs1
 
 /-- For a Selberg-class $L$-function, `SelbergRiemannHypothesis` is equivalent to
 `HasZeroHalfPlaneBound (1 / 2)`. -/
@@ -698,6 +759,18 @@ theorem genVonMangoldt_eq_zero_of_not_isPrimePow (hF : F.IsSelbergClass) {n : �
     hn (hF.eulerProduct_support n hne))
 
 end IsSelbergClass
+
+/-- Nonvanishing of $\xi_F$ on the punctured line $\mathrm{Re}(s) = 1$ for elements of
+`IsSmajlovicClass`. -/
+theorem IsSmajlovicClass.xiFunction_ne_zero_on_line_one {F : SelbergLFunction}
+    (h : F.IsSmajlovicClass) {t : ℝ} (ht : t ≠ 0) :
+    F.xiFunction (1 + (t : ℂ) * Complex.I) ≠ 0 := by
+  have hre : 0 < (1 + (t : ℂ) * Complex.I).re := by simp
+  have hne1 : 1 + (t : ℂ) * Complex.I ≠ 1 := fun h1 ↦ by
+    have h0 : (t : ℂ) * Complex.I = 0 := by linear_combination h1
+    exact ht (Complex.ofReal_eq_zero.mp ((mul_eq_zero.mp h0).resolve_right Complex.I_ne_zero))
+  rw [ne_eq, h.isSelbergClass.xiFunction_eq_zero_iff_funVal_eq_zero_of_re_pos hre hne1]
+  exact h.funVal_ne_zero_on_line_one ht
 
 /-! ### 6. Canonical witness `SelbergLFunction.one` ($F \equiv 1$) -/
 
@@ -782,6 +855,9 @@ theorem isSelbergClass_one : one.IsSelbergClass where
     rw [LSeries, tsum_eq_single 1]
     · simp [LSeries.term]
     · intro n hn; simp [LSeries.term, hn]
+  differentiableOn := by
+    rw [show one.funVal = fun _ ↦ (1 : ℂ) from funext one_funVal]
+    exact (differentiable_const (1 : ℂ)).differentiableOn
   analyticContinuation := by
     have heq : (fun s : ℂ ↦ desingularizedEval (fun z ↦ (z - 1) ^ one.poleOrder * one.funVal z) s) =
         fun _ ↦ (1 : ℂ) := funext fun s ↦ by simp
@@ -1118,6 +1194,9 @@ theorem isSelbergClass_riemannZeta : riemannZeta.IsSelbergClass where
   dirichlet_eq s hs := by
     rw [LSeries_congr (g := 1) (fun {n} hn ↦ by simp [riemannZeta_coeff, hn]) s,
       LSeries_one_eq_riemannZeta hs, riemannZeta_funVal]
+  differentiableOn := fun s hs ↦ by
+    rw [show riemannZeta.funVal = _root_.riemannZeta from funext riemannZeta_funVal]
+    exact (differentiableAt_riemannZeta hs).differentiableWithinAt
   analyticContinuation := by
     have heq : (fun s : ℂ ↦
         desingularizedEval (fun z ↦ (z - 1) ^ riemannZeta.poleOrder * riemannZeta.funVal z) s) =
@@ -1308,6 +1387,28 @@ theorem not_hasZeroFreeRegion_identicallyZero : ¬ identicallyZero.HasZeroFreeRe
 /-- `identicallyZero` fails `IsSmajlovicClass`. -/
 theorem not_isSmajlovicClass_identicallyZero : ¬ identicallyZero.IsSmajlovicClass :=
   fun h ↦ not_isSelbergClass_identicallyZero h.isSelbergClass
+
+open Classical in
+/-- A concrete `SelbergLFunction` obtained from `one` by altering `funVal` at the isolated point
+$s = 0$ (leaving `desingularizedEval` and `xiFunction` unchanged everywhere). -/
+noncomputable def puncturedOne : SelbergLFunction :=
+  { one with funVal := fun s ↦ if s = 0 then 0 else 1 }
+
+/-- `puncturedOne` fails `IsSelbergClass` because `funVal` is discontinuous at $0 \ne 1$. -/
+theorem not_isSelbergClass_puncturedOne : ¬ puncturedOne.IsSelbergClass := fun h ↦ by
+  classical
+  have hc : ContinuousAt puncturedOne.funVal 0 :=
+    h.continuousAt_funVal_of_ne_one (by norm_num)
+  have hev : puncturedOne.funVal =ᶠ[𝓝[≠] (0 : ℂ)] fun _ ↦ (1 : ℂ) := by
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    have hz0 : z ≠ 0 := hz
+    simp [puncturedOne, hz0]
+  have h1 : desingularizedEval puncturedOne.funVal 0 = 1 :=
+    desingularizedEval_eq_of_eventuallyEq_continuousAt hev continuousAt_const
+  have h0 : desingularizedEval puncturedOne.funVal 0 = 0 := by
+    rw [desingularizedEval_eq_of_continuousAt hc]
+    simp [puncturedOne]
+  exact zero_ne_one (h0.symm.trans h1)
 
 /-- Non-vacuity witness: `IsSelbergClass` admits a nontrivial degree-$1$ element (`riemannZeta`). -/
 theorem exists_isSelbergClass_degree_one :

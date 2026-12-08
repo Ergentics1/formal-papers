@@ -244,7 +244,7 @@ theorem not_hasFiniteTreewidth_top_nat : ¬ (⊤ : SimpleGraph ℕ).HasFiniteTre
   rintro ⟨k, hk⟩
   have hbw : (completeGraph (Fin (k + 2))).HasBoundedTreewidth k :=
     (isMinor_top_nat_of_finite (completeGraph (Fin (k + 2)))).hasBoundedTreewidth hk
-  rw [hasBoundedTreewidth_iff_hasTreewidthLe, ← treewidth_le_iff,
+  rw [hasBoundedTreewidth_iff_hasTreewidthLe, ← treewidth_le_iff_hasTreewidthLe,
     treewidth_completeGraph_fin (k + 2)] at hbw; omega
 
 end ArbitraryIndexTreewidth

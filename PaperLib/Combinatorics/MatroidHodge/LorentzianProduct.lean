@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.MvPolynomial.FischerInner.Discriminant
 public import PaperLib.Combinatorics.MatroidHodge.LorentzianSupport
 public import Mathlib.Basic.Real.Basic
 
@@ -17,9 +18,10 @@ Develops the Brändén–Huh closure theorems for Lorentzian polynomials:
 2. **$\mathrm{M}$-convexity closure** under arbitrary coordinate aggregation
    (`IsMConvex.image_mapDomain_any`), Minkowski sums (`IsMConvex.add`), and nonnegative
    directional derivatives (`IsMConvex.support_dirDeriv`).
-3. **Directional derivatives** (`MvPolynomial.dirDeriv`, `MvPolynomial.IsLorentzian.dirDeriv`)
-   over `ℝ`, proved in degree `3` via Lorentzian reverse Cauchy–Schwarz, spectral decomposition
-   of `D^{-1/2} M D^{-1/2}`, harmonicity on the support graph, and lower semicontinuity of `sigPos`.
+3. **Directional derivatives** (`MvPolynomial.IsHomogeneous.dirDeriv`,
+   `MvPolynomial.IsLorentzian.dirDeriv`) over `ℝ` (using `MvPolynomial.dirDeriv`), proved in
+   degree `3` via Lorentzian reverse Cauchy–Schwarz, spectral decomposition of
+   `D^{-1/2} M D^{-1/2}`, harmonicity on the support graph, and lower semicontinuity of `sigPos`.
 4. **External products, arbitrary variable renaming, and products**
    (`MvPolynomial.IsLorentzian.externalMul`, `MvPolynomial.IsLorentzian.rename`,
    `MvPolynomial.IsLorentzian.mul`, `MvPolynomial.isLorentzian_finset_prod`,
@@ -28,8 +30,7 @@ Develops the Brändén–Huh closure theorems for Lorentzian polynomials:
 ## Main declarations
 - `MvPolynomial.IsLorentzian.normalizePoly`.
 - `IsMConvex.image_mapDomain_any`, `IsMConvex.add`, `IsMConvex.support_dirDeriv`.
-- `MvPolynomial.dirDeriv`, `MvPolynomial.dirDeriv_def`, `MvPolynomial.IsHomogeneous.dirDeriv`,
-  `MvPolynomial.IsLorentzian.dirDeriv`.
+- `MvPolynomial.IsHomogeneous.dirDeriv`, `MvPolynomial.IsLorentzian.dirDeriv`.
 - `MvPolynomial.IsLorentzian.externalMul`, `MvPolynomial.IsLorentzian.rename`,
   `MvPolynomial.IsLorentzian.mul`, `MvPolynomial.isLorentzian_finset_prod`,
   `Matroid.isLorentzian_finset_prod_basisGenPoly`.
@@ -128,8 +129,8 @@ theorem IsLorentzian.normalizePoly {I K : Type*} [Field K] [LinearOrder K]
   obtain ⟨φ, hφ⟩ := hH
   let D : (I → K) →ₗ[K] (I → K) :=
     { toFun := fun w i ↦ w i / ((α i : K) + 1)
-      map_add' := fun _ _ ↦ funext fun _ ↦ add_div _ _ _
-      map_smul' := fun _ _ ↦ funext fun _ ↦ by
+      map_add' := fun _ _ ↦ _root_.funext fun _ ↦ add_div _ _ _
+      map_smul' := fun _ _ ↦ _root_.funext fun _ ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_div_assoc] }
   refine ⟨φ.comp D, fun w hw ↦ ?_⟩
   let cα : K := α.prod fun _ k ↦ (k.factorial : K)
@@ -468,48 +469,27 @@ namespace MvPolynomial
 section DirDerivBasic
 variable {I R : Type*} [CommSemiring R] [Fintype I]
 
-/-- Directional derivative $D_v f = \sum_{i \in I} v_i \partial_{x_i} f$ along $v : I \to R$. -/
-noncomputable def dirDeriv (v : I → R) (f : MvPolynomial I R) : MvPolynomial I R :=
-  ∑ i : I, C (v i) * MvPolynomial.pderiv i f
-
-/-- Definitional unfolding of `MvPolynomial.dirDeriv`. -/
-lemma dirDeriv_def (v : I → R) (f : MvPolynomial I R) :
-    dirDeriv v f = ∑ i : I, C (v i) * MvPolynomial.pderiv i f := rfl
-
-@[simp] theorem dirDeriv_zero (v : I → R) : dirDeriv v (0 : MvPolynomial I R) = 0 := by
-  simp [dirDeriv_def]
-
-@[simp] theorem dirDeriv_add (v : I → R) (f g : MvPolynomial I R) :
-    dirDeriv v (f + g) = dirDeriv v f + dirDeriv v g := by
-  simp [dirDeriv_def, map_add, mul_add, Finset.sum_add_distrib]
-
-@[simp] theorem dirDeriv_smul (v : I → R) (c : R) (f : MvPolynomial I R) :
-    dirDeriv v (c • f) = c • dirDeriv v f := by simp [dirDeriv_def, Finset.smul_sum]
-
-theorem dirDeriv_comm (v w : I → R) (f : MvPolynomial I R) :
-    dirDeriv v (dirDeriv w f) = dirDeriv w (dirDeriv v f) := by
-  simp only [dirDeriv_def, map_sum, Finset.mul_sum, pderiv_C_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [pderiv_comm]; ring
+theorem dirDeriv_add (v : I → R) (f g : MvPolynomial I R) :
+    dirDeriv v (f + g) = dirDeriv v f + dirDeriv v g :=
+  map_add (dirDeriv v) f g
 
 theorem pderiv_dirDeriv_comm (v : I → R) (i : I) (f : MvPolynomial I R) :
     MvPolynomial.pderiv i (dirDeriv v f) = dirDeriv v (MvPolynomial.pderiv i f) := by
-  simp only [dirDeriv_def, map_sum, pderiv_C_mul]
+  simp only [dirDeriv_apply, smul_eq_C_mul, map_sum, pderiv_C_mul]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [pderiv_comm]
 
 theorem coeff_dirDeriv (v : I → R) (f : MvPolynomial I R) (m : I →₀ ℕ) :
     (dirDeriv v f).coeff m =
       ∑ i : I, v i * (f.coeff (m + Finsupp.single i 1) * ((m i : R) + 1)) := by
-  rw [dirDeriv_def, coeff_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [coeff_C_mul, coeff_pderiv]
+  rw [dirDeriv_apply, coeff_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_C_mul, coeff_C_mul, coeff_pderiv]
 
 /-- Directional differentiation lowers homogeneity degree by $1$. -/
 theorem IsHomogeneous.dirDeriv (v : I → R) {d : ℕ} {f : MvPolynomial I R}
     (hf : f.IsHomogeneous d) : (MvPolynomial.dirDeriv v f).IsHomogeneous (d - 1) := by
-  rw [dirDeriv_def, ← mem_homogeneousSubmodule]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [← smul_eq_C_mul]
-  exact Submodule.smul_mem _ _ ((mem_homogeneousSubmodule _ _).mpr (hf.pderiv (i := i)))
+  rw [dirDeriv_apply, ← mem_homogeneousSubmodule]
+  exact Submodule.sum_mem _ fun i _ ↦
+    Submodule.smul_mem _ _ ((mem_homogeneousSubmodule _ _).mpr (hf.pderiv (i := i)))
 
 theorem coeff_dirDeriv_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {v : I → K} (hv : ∀ i, 0 ≤ v i) {f : MvPolynomial I K} (hf : ∀ m, 0 ≤ f.coeff m)
@@ -559,8 +539,8 @@ private lemma scalarHessian_dirDeriv {I : Type*} [Fintype I] (v : I → ℝ)
     (f : MvPolynomial I ℝ) :
     scalarHessian (dirDeriv v f) = ∑ i : I, v i • scalarHessian (MvPolynomial.pderiv i f) := by
   ext j k
-  simp only [scalarHessian_apply, dirDeriv_def, map_sum, pderiv_C_mul, Matrix.sum_apply,
-    Matrix.smul_apply, smul_eq_mul]
+  simp only [scalarHessian_apply, dirDeriv_apply, smul_eq_C_mul, map_sum, pderiv_C_mul,
+    Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [map_mul, constantCoeff_C]
 
 private lemma scalarHessian_pderiv_nonneg {I : Type*} {f : MvPolynomial I ℝ}
@@ -746,7 +726,7 @@ private lemma hasLorentzianSignature_of_spectral_data {I : Type*} [Fintype I] [D
       have hMw_eq : ∀ i : S, (M *ᵥ w) i.1 = (MS *ᵥ u) i := fun i ↦ (hMS_mulVec u i).symm
       have hw_quad : M.toQuadraticForm' w = lam * (y ⬝ᵥ y) := by
         rw [hM_quad_eq]
-        have hsub : (fun i : S ↦ w i.1) = u := funext fun i ↦ by simp [w, i.2]
+        have hsub : (fun i : S ↦ w i.1) = u := _root_.funext fun i ↦ by simp [w, i.2]
         rw [hsub, Matrix.toQuadraticForm'_apply, dotProduct, dotProduct]
         simp_rw [hMSu, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -802,7 +782,7 @@ private lemma hasLorentzianSignature_of_spectral_data {I : Type*} [Fintype I] [D
           simpa [r, div_mul_cancel₀ _ (hv i₀.1).ne'] using mul_pos hr_pos (hv i₀.1)
         exact (le_abs_self lam).trans
           (le_of_mul_le_mul_right (by simpa [one_mul] using habs) (mul_pos (hd_pos i₀) hu_pos))
-      · exact absurd (funext fun i ↦ False.elim (hne ⟨i⟩)) hy
+      · exact absurd (_root_.funext fun i ↦ False.elim (hne ⟨i⟩)) hy
   have heig_one_unique : ∀ (y : S → ℝ), A *ᵥ y = y →
       ∃ c : ℝ, ∀ i : S, y i = c * (Real.sqrt (d i) * v i.1) := fun y hAy ↦ by
     by_cases hne : Nonempty S
@@ -865,9 +845,9 @@ private lemma hasLorentzianSignature_of_spectral_data {I : Type*} [Fintype I] [D
           (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₁))
     rcases mul_eq_zero.mp ((mul_eq_zero.mp hsum0).resolve_right hpos_sum.ne') with hc10 | hc20
     · exact (WithLp.ofLp_eq_zero 2).ne.2 (hA_herm.eigenvectorBasis.orthonormal.ne_zero i₁)
-        (funext fun k ↦ by change evec i₁ k = 0; rw [hc₁ k, hc10, zero_mul])
+        (_root_.funext fun k ↦ by change evec i₁ k = 0; rw [hc₁ k, hc10, zero_mul])
     · exact (WithLp.ofLp_eq_zero 2).ne.2 (hA_herm.eigenvectorBasis.orthonormal.ne_zero i₂)
-        (funext fun k ↦ by change evec i₂ k = 0; rw [hc₂ k, hc20, zero_mul])
+        (_root_.funext fun k ↦ by change evec i₂ k = 0; rw [hc₂ k, hc20, zero_mul])
   let U : Matrix S S ℝ := hA_herm.eigenvectorUnitary
   have hA_spec : A = U * Matrix.diagonal eig * Uᵀ := by
     simpa [U, eig, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
@@ -1371,20 +1351,14 @@ private lemma pderiv_rename_eq_dirDeriv {W I : Type*} [Fintype W] [DecidableEq I
       MvPolynomial.rename π (dirDeriv (fun w : W ↦ if π w = i then (1 : ℝ) else 0) f) := by
   classical
   induction f using MvPolynomial.induction_on with
-  | C a => simp [dirDeriv_def]
+  | C a => simp [dirDeriv_C]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p w hp =>
     rw [map_mul, rename_X, pderiv_mul, hp]
     have hdir : dirDeriv (fun u : W ↦ if π u = i then (1 : ℝ) else 0) (p * X w) =
         dirDeriv (fun u : W ↦ if π u = i then (1 : ℝ) else 0) p * X w +
           p * C (if π w = i then (1 : ℝ) else 0) := by
-      simp only [dirDeriv_def, pderiv_mul, mul_add, Finset.sum_add_distrib, Finset.sum_mul]
-      congr 1
-      · exact Finset.sum_congr rfl fun u _ ↦ by ring
-      · rw [Finset.sum_eq_single w]
-        · rw [pderiv_X_self, mul_one, mul_comm]
-        · intro u _ huw; rw [pderiv_X_of_ne (Ne.symm huw), mul_zero, mul_zero]
-        · intro hnot; exact absurd (Finset.mem_univ w) hnot
+      rw [dirDeriv_mul, dirDeriv_X]
     rw [hdir, map_add, map_mul, map_mul, rename_X, rename_C]
     by_cases hwi : π w = i
     · subst hwi; simp
@@ -1443,8 +1417,8 @@ theorem IsLorentzian.mul {I : Type*} [Fintype I] {d₁ d₂ : ℕ} {f g : MvPoly
       (MvPolynomial.rename (Sum.inl : I → I ⊕ I) f *
         MvPolynomial.rename (Sum.inr : I → I ⊕ I) g) := by
     rw [map_mul, rename_rename, rename_rename]
-    have h1 : (Sum.elim id id ∘ Sum.inl : I → I) = id := funext fun _ ↦ rfl
-    have h2 : (Sum.elim id id ∘ Sum.inr : I → I) = id := funext fun _ ↦ rfl
+    have h1 : (Sum.elim id id ∘ Sum.inl : I → I) = id := _root_.funext fun _ ↦ rfl
+    have h2 : (Sum.elim id id ∘ Sum.inr : I → I) = id := _root_.funext fun _ ↦ rfl
     rw [h1, h2]; simp [rename_id]
   rw [heq]; exact (hf.externalMul hg).rename (Sum.elim id id)
 

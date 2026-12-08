@@ -6,6 +6,7 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.Order.CompleteBooleanAlgebra
 public import Mathlib.Order.Heyting.Basic
 public import Mathlib.Order.Hom.Lattice
+public import Mathlib.Order.Irreducible
 
 import Mathlib.Order.Zorn
 
@@ -33,12 +34,12 @@ Alarc\'on--Anderson--Jayaram, building directly on Mathlib's `CompleteLattice`, 
 - `MultiplicativeLattice.IsProper`, `MultiplicativeLattice.IsMaximal`,
   `MultiplicativeLattice.IsPrime`, `MultiplicativeLattice.IsMinimalPrime`,
   `MultiplicativeLattice.IsMinimalPrimeOver`, `MultiplicativeLattice.IsSemiprime`,
-  `MultiplicativeLattice.IsMeetIrreducible`, `MultiplicativeLattice.IsZeroDivisor`,
-  `MultiplicativeLattice.IsDomain`, `MultiplicativeLattice.radical`,
-  `MultiplicativeLattice.IsRadical`, `MultiplicativeLattice.jacobsonRadical`,
-  `MultiplicativeLattice.IsSemisimple`: spectral notions, existence of maximal elements above
-  every proper element, existence of minimal primes below a prime above an element, and the
-  prime/minimal-prime intersection formula for `radical`.
+  `MultiplicativeLattice.IsMeetIrreducible`, `MultiplicativeLattice.IsMeetPrime`,
+  `MultiplicativeLattice.IsZeroDivisor`, `MultiplicativeLattice.IsDomain`,
+  `MultiplicativeLattice.radical`, `MultiplicativeLattice.IsRadical`,
+  `MultiplicativeLattice.jacobsonRadical`, `MultiplicativeLattice.IsSemisimple`: spectral notions,
+  existence of maximal elements above every proper element, existence of minimal primes below a
+  prime above an element, and the prime/minimal-prime intersection formula for `radical`.
 - `MultiplicativeLattice.MulLatticeHom`: bundled multiplicative lattice homomorphisms preserving
   order, binary joins, binary meets, and multiplication.
 - `MultiplicativeLattice.OfFrame`: canonical multiplicative lattice view of any `Order.Frame`
@@ -662,16 +663,54 @@ lemma IsMaximal.sup_eq_top_of_not_le {m x : L} (hm : IsMaximal m) (hx : ¬ x ≤
   have heq : m = x ⊔ m := hm.2 (x ⊔ m) le_sup_right hlt
   exact hx (heq ▸ le_sup_left)
 
-/-- An element `s` is *meet-irreducible* (meet-prime) if `x ⊓ y ≤ s` implies `x ≤ s` or `y ≤ s`. -/
-def IsMeetIrreducible (s : L) : Prop := ∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s
+/-- An element `s` is *meet-irreducible* if `x ⊓ y = s` implies `x = s` or `y = s`. -/
+def IsMeetIrreducible (s : L) : Prop := ∀ x y : L, x ⊓ y = s → x = s ∨ y = s
 
 /-- Unfolding equation for `MultiplicativeLattice.IsMeetIrreducible`. -/
 lemma isMeetIrreducible_def (s : L) :
-    IsMeetIrreducible s = (∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s) := rfl
+    IsMeetIrreducible s = (∀ x y : L, x ⊓ y = s → x = s ∨ y = s) := rfl
 
 @[simp, grind =]
 lemma isMeetIrreducible_iff {s : L} :
-    IsMeetIrreducible s ↔ ∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s := Iff.rfl
+    IsMeetIrreducible s ↔ ∀ x y : L, x ⊓ y = s → x = s ∨ y = s := Iff.rfl
+
+/-- Mathlib's `InfIrred s` is equivalent to `IsProper s ∧ IsMeetIrreducible s`. -/
+lemma infIrred_iff_isProper_and_isMeetIrreducible {s : L} :
+    InfIrred s ↔ IsProper s ∧ IsMeetIrreducible s := by
+  simp [InfIrred, IsProper, IsMeetIrreducible, isMax_iff_eq_top, lt_top_iff_ne_top]
+
+/-- An element `s` is *meet-prime* if `x ⊓ y ≤ s` implies `x ≤ s` or `y ≤ s`. -/
+def IsMeetPrime (s : L) : Prop := ∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s
+
+/-- Unfolding equation for `MultiplicativeLattice.IsMeetPrime`. -/
+lemma isMeetPrime_def (s : L) :
+    IsMeetPrime s = (∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s) := rfl
+
+@[simp, grind =]
+lemma isMeetPrime_iff {s : L} :
+    IsMeetPrime s ↔ ∀ x y : L, x ⊓ y ≤ s → x ≤ s ∨ y ≤ s := Iff.rfl
+
+/-- Mathlib's `InfPrime s` is equivalent to `IsProper s ∧ IsMeetPrime s`. -/
+lemma infPrime_iff_isProper_and_isMeetPrime {s : L} :
+    InfPrime s ↔ IsProper s ∧ IsMeetPrime s := by
+  simp [InfPrime, IsProper, IsMeetPrime, isMax_iff_eq_top, lt_top_iff_ne_top]
+
+/-- Every meet-prime element is meet-irreducible. -/
+lemma IsMeetPrime.isMeetIrreducible {s : L} (hs : IsMeetPrime s) : IsMeetIrreducible s :=
+  fun x y hxy ↦ (hs x y hxy.le).imp
+    (fun hx ↦ le_antisymm hx (hxy ▸ inf_le_left))
+    (fun hy ↦ le_antisymm hy (hxy ▸ inf_le_right))
+
+/-- In a frame (in particular, any complete distributive lattice), meet-irreducibility and
+meet-primality coincide. -/
+lemma isMeetIrreducible_iff_isMeetPrime {M : Type*} [Order.Frame M] {s : M} :
+    IsMeetIrreducible s ↔ IsMeetPrime s := by
+  refine ⟨fun hs x y hxy ↦ ?_, IsMeetPrime.isMeetIrreducible⟩
+  have hmeet : (s ⊔ x) ⊓ (s ⊔ y) = s := by
+    rw [← sup_inf_left, sup_of_le_left hxy]
+  rcases hs (s ⊔ x) (s ⊔ y) hmeet with hx | hy
+  · exact Or.inl (le_sup_right.trans hx.le)
+  · exact Or.inr (le_sup_right.trans hy.le)
 
 /-- Existence of maximal elements (Krull's lemma): if `⊤` is compact in `L`, then every proper
 element `a < ⊤` lies below some maximal element `m`. -/

@@ -12,45 +12,52 @@ import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.FinCases
 
 /-!
-# Closed $H_v$-Subgroups, Commutative $H_v$-Groups, and Separation Witnesses
+# $H_v$-Subgroups, Closed $H_v$-Subgroups, Commutative $H_v$-Groups, and Separation Witnesses
 
 This module complements `PaperLib.Algebra.Hyperstructure.HvGroup` and
-`PaperLib.Algebra.Group.CanonicalHypergroup.Defs` with the theory of closed $H_v$-subgroups,
-commutative $H_v$-groups, restricted hyperoperations, multiplicative $H_v$-group typeclasses, and
-finite separation witnesses on `Fin 3`. All results are proved unconditionally under standard Lean
-axioms (`propext`, `Classical.choice`, `Quot.sound`).
+`PaperLib.Algebra.Group.CanonicalHypergroup.Defs` with the theory of $H_v$-subgroups (internal
+reproduction `a ∘ K = K = K ∘ a`), closed $H_v$-subgroups (additionally closed under two-sided
+hyperdivision `a \ b ⊆ K` and `b / a ⊆ K`), commutative $H_v$-groups, restricted hyperoperations,
+multiplicative $H_v$-group typeclasses, and finite separation witnesses. All results are proved
+unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
 
 - `Hyperop.IsSemihypergroup`: predicate for a total, associative binary hyperoperation.
 - `Hyperop.IsCommHvGroup`: predicate for a commutative $H_v$-group hyperoperation.
-- `Hyperop.IsHvSubgroup`: predicate for a closed $H_v$-subgroup (nonempty subset closed under
-  `hop`).
+- `Hyperop.IsHvSubgroup`: predicate for an $H_v$-subgroup (nonempty subset `K` satisfying internal
+  two-sided reproduction `a ∘ K = K = K ∘ a` for all `a ∈ K`, matching `Hyperop.IsSubhypergroup`).
 - `Hyperop.restrictHop`: restricted binary hyperoperation on a subtype `↥K`.
-- `Hyperop.IsReproductiveHvSubgroup`: predicate for a closed $H_v$-subgroup satisfying internal
-  two-sided reproduction `a ∘ K = K = K ∘ a`.
+- `Hyperop.IsClosedHvSubgroup`: predicate for a closed $H_v$-subgroup (an $H_v$-subgroup closed
+  under left and right hyperdivision `b ∈ a ∘ x → x ∈ K` and `b ∈ x ∘ a → x ∈ K`).
 - `Hyperop.HvGroup`, `Hyperop.CommHvGroup`: multiplicative $H_v$-group and commutative $H_v$-group
   typeclasses extending `Hypergroupoid`, with `Hyperop.HvGroup.toAddHvGroup`.
-- `Hyperop.HvSubgroup`: `SetLike` structure of bundled closed $H_v$-subgroups with
-  `Hyperop.HvSubgroup.ofIsHvSubgroup`, `Hyperop.HvSubgroup.toAddHvSubgroup`, and
-  `Hyperop.HvSubgroup.toHvGroup`.
+- `Hyperop.HvSubgroup`: `SetLike` structure of bundled $H_v$-subgroups with
+  `Hyperop.HvSubgroup.ofIsHvSubgroup`, `Hyperop.HvSubgroup.toAddHvSubgroup`,
+  `Hyperop.HvSubgroup.toHvGroup`, and `Hyperop.HvSubgroup.instHvGroup`.
+- `Hyperop.ClosedHvSubgroup`: `SetLike` structure of bundled closed $H_v$-subgroups extending
+  `Hyperop.HvSubgroup`, with binary intersection `Hyperop.ClosedHvSubgroup.inter`.
 
 ## Main results
 
 - `Hyperop.IsMartyHypergroup.isSemihypergroup`, `Hyperop.IsWeakAssoc.hopSet_inter_nonempty`:
   semihypergroup inclusion for Marty hypergroups and setwise weak associativity.
-- `Hyperop.isHvSubgroup_iff_nonempty_subset`, `Hyperop.IsHvSubgroup.hopSet_subset`,
-  `Hyperop.isHvSubgroup_univ`, `Hyperop.IsHvSubgroup.inter`,
-  `Hyperop.IsHvSubgroup.image_of_isGoodHom`, `Hyperop.IsHvSubgroup.preimage_of_isGoodHom`:
-  closure, intersection, and good-homomorphism image/preimage calculus for closed $H_v$-subgroups.
+- `Hyperop.isHvSubgroup_iff_isSubhypergroup`, `Hyperop.IsHvSubgroup.hop_subset`,
+  `Hyperop.IsHvSubgroup.hopSet_self`, `Hyperop.IsHvSubgroup.hopSet_subset`,
+  `Hyperop.isHvSubgroup_univ`, `Hyperop.IsHvSubgroup.image_of_isGoodHom`:
+  closure, idempotence, and good-homomorphism direct-image calculus for $H_v$-subgroups.
 - `Hyperop.IsHvSubgroup.isTotal_restrict`, `Hyperop.IsHvSubgroup.isWeakAssoc_restrict`,
-  `Hyperop.IsComm.restrictHop`, `Hyperop.IsReproductiveHvSubgroup.isSubhypergroup`,
-  `Hyperop.isReproductiveHvSubgroup_iff_isSubhypergroup`,
-  `Hyperop.IsReproductiveHvSubgroup.isHvGroup_restrict`: restricted hyperoperation inheritance and
-  induced $H_v$-group structure on reproductive $H_v$-subgroups.
+  `Hyperop.IsComm.restrictHop`, `Hyperop.IsHvSubgroup.isHvGroup_restrict`: restricted
+  hyperoperation inheritance and induced $H_v$-group structure on every $H_v$-subgroup.
+- `Hyperop.isClosedHvSubgroup_iff_disjoint`, `Hyperop.isClosedHvSubgroup_iff_of_isReproductive`,
+  `Hyperop.isClosedHvSubgroup_univ`, `Hyperop.IsClosedHvSubgroup.inter`,
+  `Hyperop.IsClosedHvSubgroup.preimage_of_isGoodHom`: characterizations, intersection closure, and
+  good-homomorphism preimage closure for closed $H_v$-subgroups.
 - `Hyperop.instHvGroupOfMartyHypergroup`: canonical `HvGroup` instance on every `MartyHypergroup`.
 - `Hyperop.exists_isHvGroup_not_isAssoc`, `Hyperop.exists_isHvGroup_not_isComm`,
-  `Hyperop.exists_isHvSubgroup_not_reproductive`: strict finite separation witnesses on `Fin 3`.
+  `Hyperop.exists_subsemihypergroup_not_isHvSubgroup`,
+  `Hyperop.exists_isHvSubgroup_not_isClosedHvSubgroup`,
+  `Hyperop.exists_isHvSubgroup_inter_not_isHvSubgroup`: strict finite separation witnesses.
 
 ## References
 
@@ -63,7 +70,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Tags
 
-hyperstructure, Hv-group, closed Hv-subgroup, reproductive subhypergroup, weak associativity
+hyperstructure, Hv-group, Hv-subgroup, closed Hv-subgroup, hyperdivision, weak associativity
 -/
 
 public section
@@ -122,81 +129,94 @@ theorem IsCommHvGroup.isHvGroup {hop : H → H → Set H} (h : IsCommHvGroup hop
 theorem IsCommHvGroup.isComm {hop : H → H → Set H} (h : IsCommHvGroup hop) :
     IsComm hop := h.2
 
-/-- A closed $H_v$-subgroup of `(H, hop)` is a nonempty subset `K ⊆ H` closed under `hop`
-(`∀ a ∈ K, ∀ b ∈ K, hop a b ⊆ K`). -/
+/-- An $H_v$-subgroup (subhypergroup) of `(H, hop)` is a nonempty subset `K ⊆ H` satisfying
+internal two-sided reproduction `a ∘ K = K = K ∘ a` for all `a ∈ K`. -/
 @[expose] def IsHvSubgroup (hop : H → H → Set H) (K : Set H) : Prop :=
-  K.Nonempty ∧ ∀ a ∈ K, ∀ b ∈ K, hop a b ⊆ K
+  K.Nonempty ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K
 
 /-- Definitional unfolding of `Hyperop.IsHvSubgroup`. -/
 lemma isHvSubgroup_def (hop : H → H → Set H) (K : Set H) :
-    IsHvSubgroup hop K = (K.Nonempty ∧ ∀ a ∈ K, ∀ b ∈ K, hop a b ⊆ K) := rfl
+    IsHvSubgroup hop K =
+      (K.Nonempty ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K) := rfl
 
 /-- Characterization of `Hyperop.IsHvSubgroup`. -/
 @[grind =] lemma isHvSubgroup_iff {hop : H → H → Set H} {K : Set H} :
-    IsHvSubgroup hop K ↔ K.Nonempty ∧ ∀ a ∈ K, ∀ b ∈ K, hop a b ⊆ K := Iff.rfl
+    IsHvSubgroup hop K ↔
+      K.Nonempty ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K := Iff.rfl
 
-/-- A closed $H_v$-subgroup is nonempty. -/
+/-- `Hyperop.IsHvSubgroup` coincides with `Hyperop.IsSubhypergroup`. -/
+theorem isHvSubgroup_iff_isSubhypergroup {hop : H → H → Set H} {K : Set H} :
+    IsHvSubgroup hop K ↔ IsSubhypergroup hop K := Iff.rfl
+
+/-- An $H_v$-subgroup is nonempty. -/
 theorem IsHvSubgroup.nonempty {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K) :
     K.Nonempty := hK.1
 
-/-- A closed $H_v$-subgroup is closed under `hop`. -/
-theorem IsHvSubgroup.hop_subset {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K)
-    {a b : H} (ha : a ∈ K) (hb : b ∈ K) : hop a b ⊆ K := hK.2 a ha b hb
+/-- Left reproduction `a ∘ K = K` inside an $H_v$-subgroup `K`. -/
+theorem IsHvSubgroup.hopLeft_eq {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K)
+    {a : H} (ha : a ∈ K) : hopLeft hop a K = K := (hK.2 a ha).1
 
-/-- Every reproductive subhypergroup `IsSubhypergroup hop K` is a closed $H_v$-subgroup. -/
+/-- Right reproduction `K ∘ a = K` inside an $H_v$-subgroup `K`. -/
+theorem IsHvSubgroup.hopRight_eq {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K)
+    {a : H} (ha : a ∈ K) : hopRight hop K a = K := (hK.2 a ha).2
+
+/-- Every $H_v$-subgroup satisfies `Hyperop.IsSubhypergroup`. -/
+theorem IsHvSubgroup.isSubhypergroup {hop : H → H → Set H} {K : Set H}
+    (hK : IsHvSubgroup hop K) : IsSubhypergroup hop K := hK
+
+/-- Every `IsSubhypergroup hop K` is an $H_v$-subgroup. -/
 theorem IsSubhypergroup.isHvSubgroup {hop : H → H → Set H} {K : Set H}
-    (hK : IsSubhypergroup hop K) : IsHvSubgroup hop K :=
-  ⟨hK.nonempty, fun _ ha _ hb ↦ hK.hop_subset ha hb⟩
+    (hK : IsSubhypergroup hop K) : IsHvSubgroup hop K := hK
 
-/-- When `hop` is total, `IsHvSubgroup hop K` is equivalent to `K.Nonempty` together with
-`(hop a b).Nonempty ∧ hop a b ⊆ K` for all `a, b ∈ K`. -/
-theorem isHvSubgroup_iff_nonempty_subset {hop : H → H → Set H} (htot : IsTotal hop)
-    {K : Set H} :
-    IsHvSubgroup hop K ↔ K.Nonempty ∧ ∀ a ∈ K, ∀ b ∈ K, (hop a b).Nonempty ∧ hop a b ⊆ K :=
-  ⟨fun ⟨hne, hcl⟩ ↦ ⟨hne, fun a ha b hb ↦ ⟨htot a b, hcl a ha b hb⟩⟩,
-    fun ⟨hne, hcl⟩ ↦ ⟨hne, fun a ha b hb ↦ (hcl a ha b hb).2⟩⟩
+/-- An $H_v$-subgroup is closed under `hop`: `hop a b ⊆ K` for all `a, b ∈ K`. -/
+theorem IsHvSubgroup.hop_subset {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K)
+    {a b : H} (ha : a ∈ K) (hb : b ∈ K) : hop a b ⊆ K :=
+  hK.isSubhypergroup.hop_subset ha hb
 
-/-- Setwise closure of a closed $H_v$-subgroup: `hopSet hop A B ⊆ K` whenever `A ⊆ K` and
-`B ⊆ K`. -/
+/-- Every $H_v$-subgroup is setwise idempotent: `hopSet hop K K = K`. -/
+theorem IsHvSubgroup.hopSet_self {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K) :
+    hopSet hop K K = K := hK.isSubhypergroup.hopSet_self
+
+/-- Setwise closure of an $H_v$-subgroup: `hopSet hop A B ⊆ K` whenever `A ⊆ K` and `B ⊆ K`. -/
 theorem IsHvSubgroup.hopSet_subset {hop : H → H → Set H} {K : Set H} (hK : IsHvSubgroup hop K)
     {A B : Set H} (hA : A ⊆ K) (hB : B ⊆ K) : hopSet hop A B ⊆ K := fun _ hz ↦ by
   rcases mem_hopSet_iff.mp hz with ⟨a, ha, b, hb, hzab⟩
-  exact hK.2 a (hA ha) b (hB hb) hzab
+  exact hK.hop_subset (hA ha) (hB hb) hzab
 
-/-- The whole carrier `Set.univ` is a closed $H_v$-subgroup whenever `H` is nonempty. -/
-theorem isHvSubgroup_univ (hop : H → H → Set H) [Nonempty H] :
-    IsHvSubgroup hop Set.univ :=
-  ⟨Set.univ_nonempty, fun _ _ _ _ ↦ Set.subset_univ _⟩
-
-/-- Binary intersection of two closed $H_v$-subgroups is a closed $H_v$-subgroup whenever
-nonempty. -/
-theorem IsHvSubgroup.inter {hop : H → H → Set H} {K₁ K₂ : Set H}
-    (h₁ : IsHvSubgroup hop K₁) (h₂ : IsHvSubgroup hop K₂) (hne : (K₁ ∩ K₂).Nonempty) :
-    IsHvSubgroup hop (K₁ ∩ K₂) :=
-  ⟨hne, fun _ ha _ hb _ hz ↦ ⟨h₁.2 _ ha.1 _ hb.1 hz, h₂.2 _ ha.2 _ hb.2 hz⟩⟩
-
-/-- Direct image of a closed $H_v$-subgroup under a good homomorphism is a closed
+/-- For any reproductive hyperoperation on a nonempty carrier `H`, `Set.univ` is an
 $H_v$-subgroup. -/
+theorem isHvSubgroup_univ {hop : H → H → Set H} [Nonempty H] (hr : IsReproductive hop) :
+    IsHvSubgroup hop Set.univ := hr.isSubhypergroup_univ
+
+/-- Direct image of an $H_v$-subgroup under a good homomorphism is an $H_v$-subgroup. -/
 theorem IsHvSubgroup.image_of_isGoodHom {hop : H → H → Set H} {hop' : H' → H' → Set H'}
     {f : H → H'} (hf : IsGoodHom hop hop' f) {K : Set H} (hK : IsHvSubgroup hop K) :
     IsHvSubgroup hop' (f '' K) := by
   refine ⟨hK.1.image f, ?_⟩
-  rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ y hy
-  rw [← hf a b] at hy
-  rcases hy with ⟨z, hz, rfl⟩
-  exact ⟨z, hK.2 a ha b hb hz, rfl⟩
-
-/-- Preimage of a closed $H_v$-subgroup under a good homomorphism is a closed $H_v$-subgroup
-whenever nonempty. -/
-theorem IsHvSubgroup.preimage_of_isGoodHom {hop : H → H → Set H} {hop' : H' → H' → Set H'}
-    {f : H → H'} (hf : IsGoodHom hop hop' f) {K' : Set H'} (hK' : IsHvSubgroup hop' K')
-    (hne : (f ⁻¹' K').Nonempty) :
-    IsHvSubgroup hop (f ⁻¹' K') := by
-  refine ⟨hne, fun a ha b hb z hz ↦ ?_⟩
-  change f z ∈ K'
-  apply hK'.2 (f a) ha (f b) hb
-  rw [← hf a b]
-  exact ⟨z, hz, rfl⟩
+  rintro _ ⟨a, ha, rfl⟩
+  refine ⟨?_, ?_⟩
+  · ext y
+    simp only [mem_hopLeft_iff, Set.mem_image]
+    constructor
+    · rintro ⟨_, ⟨b, hb, rfl⟩, hy⟩
+      rw [← hf a b] at hy
+      rcases hy with ⟨z, hz, rfl⟩
+      exact ⟨z, hK.hop_subset ha hb hz, rfl⟩
+    · rintro ⟨z, hz, rfl⟩
+      have hz' : z ∈ hopLeft hop a K := (hK.hopLeft_eq ha).symm ▸ hz
+      rcases mem_hopLeft_iff.mp hz' with ⟨b, hb, hzab⟩
+      exact ⟨f b, ⟨b, hb, rfl⟩, hf a b ▸ ⟨z, hzab, rfl⟩⟩
+  · ext y
+    simp only [mem_hopRight_iff, Set.mem_image]
+    constructor
+    · rintro ⟨_, ⟨b, hb, rfl⟩, hy⟩
+      rw [← hf b a] at hy
+      rcases hy with ⟨z, hz, rfl⟩
+      exact ⟨z, hK.hop_subset hb ha hz, rfl⟩
+    · rintro ⟨z, hz, rfl⟩
+      have hz' : z ∈ hopRight hop K a := (hK.hopRight_eq ha).symm ▸ hz
+      rcases mem_hopRight_iff.mp hz' with ⟨b, hb, hzab⟩
+      exact ⟨f b, ⟨b, hb, rfl⟩, hf b a ▸ ⟨z, hzab, rfl⟩⟩
 
 /-- Restricted binary hyperoperation on a subtype `↥K`. -/
 @[expose] def restrictHop (hop : H → H → Set H) (K : Set H) (x y : K) : Set K :=
@@ -210,22 +230,22 @@ lemma restrictHop_def (hop : H → H → Set H) (K : Set H) (x y : K) :
 @[simp, grind =] lemma mem_restrictHop_iff {hop : H → H → Set H} {K : Set H} {x y z : K} :
     z ∈ restrictHop hop K x y ↔ (z : H) ∈ hop x.1 y.1 := Iff.rfl
 
-/-- If `hop` is total and `K` is a closed $H_v$-subgroup, then `restrictHop hop K` is total. -/
+/-- If `hop` is total and `K` is an $H_v$-subgroup, then `restrictHop hop K` is total. -/
 theorem IsHvSubgroup.isTotal_restrict {hop : H → H → Set H} (htot : IsTotal hop)
     {K : Set H} (hK : IsHvSubgroup hop K) : IsTotal (restrictHop hop K) := fun x y ↦ by
   obtain ⟨z, hz⟩ := htot x.1 y.1
-  exact ⟨⟨z, hK.2 x.1 x.2 y.1 y.2 hz⟩, hz⟩
+  exact ⟨⟨z, hK.hop_subset x.2 y.2 hz⟩, hz⟩
 
-/-- If `hop` is weakly associative and `K` is a closed $H_v$-subgroup, then `restrictHop hop K`
+/-- If `hop` is weakly associative and `K` is an $H_v$-subgroup, then `restrictHop hop K`
 is weakly associative on `↥K`. -/
 theorem IsHvSubgroup.isWeakAssoc_restrict {hop : H → H → Set H} (hw : IsWeakAssoc hop)
     {K : Set H} (hK : IsHvSubgroup hop K) : IsWeakAssoc (restrictHop hop K) := fun a b c ↦ by
   obtain ⟨z, hzL, hzR⟩ := hw a.1 b.1 c.1
   rcases mem_hopLeft_iff.mp hzL with ⟨v, hv, hzv⟩
   rcases mem_hopRight_iff.mp hzR with ⟨u, hu, hzu⟩
-  have hvK : v ∈ K := hK.2 b.1 b.2 c.1 c.2 hv
-  have hzK : z ∈ K := hK.2 a.1 a.2 v hvK hzv
-  have huK : u ∈ K := hK.2 a.1 a.2 b.1 b.2 hu
+  have hvK : v ∈ K := hK.hop_subset b.2 c.2 hv
+  have hzK : z ∈ K := hK.hop_subset a.2 hvK hzv
+  have huK : u ∈ K := hK.hop_subset a.2 b.2 hu
   exact ⟨⟨z, hzK⟩, mem_hopLeft_iff.mpr ⟨⟨v, hvK⟩, hv, hzv⟩,
     mem_hopRight_iff.mpr ⟨⟨u, huK⟩, hu, hzu⟩⟩
 
@@ -236,51 +256,206 @@ theorem IsComm.restrictHop {hop : H → H → Set H} (hc : IsComm hop) (K : Set 
   simp only [mem_restrictHop_iff]
   rw [hc x.1 y.1]
 
-/-- A reproductive $H_v$-subgroup of `(H, hop)` is a closed $H_v$-subgroup `K` satisfying
-`a ∘ K = K = K ∘ a` for every `a ∈ K`. -/
+/-- Every $H_v$-subgroup `K` of an $H_v$-group forms an $H_v$-group on `↥K` under the restricted
+hyperoperation `restrictHop hop K`. -/
+theorem IsHvSubgroup.isHvGroup_restrict {hop : H → H → Set H}
+    (htot : IsTotal hop) (hw : IsWeakAssoc hop) {K : Set H}
+    (hK : IsHvSubgroup hop K) : IsHvGroup (restrictHop hop K) := by
+  refine ⟨hK.isTotal_restrict htot, hK.isWeakAssoc_restrict hw, fun a ↦ ⟨?_, ?_⟩⟩
+  · ext b
+    simp only [mem_hopLeft_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
+    have hb : b.1 ∈ hopLeft hop a.1 K := (hK.hopLeft_eq a.2).symm ▸ b.2
+    rcases mem_hopLeft_iff.mp hb with ⟨u, hu, hbu⟩
+    exact ⟨⟨u, hu⟩, trivial, hbu⟩
+  · ext b
+    simp only [mem_hopRight_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
+    have hb : b.1 ∈ hopRight hop K a.1 := (hK.hopRight_eq a.2).symm ▸ b.2
+    rcases mem_hopRight_iff.mp hb with ⟨v, hv, hbv⟩
+    exact ⟨⟨v, hv⟩, trivial, hbv⟩
+
+/-- Synonym for `Hyperop.IsHvSubgroup`: every $H_v$-subgroup satisfies internal two-sided
+reproduction `a ∘ K = K = K ∘ a`. -/
 @[expose] def IsReproductiveHvSubgroup (hop : H → H → Set H) (K : Set H) : Prop :=
-  IsHvSubgroup hop K ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K
+  IsHvSubgroup hop K
 
 /-- Definitional unfolding of `Hyperop.IsReproductiveHvSubgroup`. -/
 lemma isReproductiveHvSubgroup_def (hop : H → H → Set H) (K : Set H) :
-    IsReproductiveHvSubgroup hop K =
-      (IsHvSubgroup hop K ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K) := rfl
+    IsReproductiveHvSubgroup hop K = IsHvSubgroup hop K := rfl
 
 /-- Characterization of `Hyperop.IsReproductiveHvSubgroup`. -/
 @[grind =] lemma isReproductiveHvSubgroup_iff {hop : H → H → Set H} {K : Set H} :
-    IsReproductiveHvSubgroup hop K ↔
-      IsHvSubgroup hop K ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K := Iff.rfl
+    IsReproductiveHvSubgroup hop K ↔ IsHvSubgroup hop K := Iff.rfl
 
 /-- Every reproductive $H_v$-subgroup satisfies `Hyperop.IsSubhypergroup`. -/
 theorem IsReproductiveHvSubgroup.isSubhypergroup {hop : H → H → Set H} {K : Set H}
-    (hK : IsReproductiveHvSubgroup hop K) : IsSubhypergroup hop K :=
-  ⟨hK.1.1, hK.2⟩
+    (hK : IsReproductiveHvSubgroup hop K) : IsSubhypergroup hop K := hK
 
 /-- Equivalence between `IsReproductiveHvSubgroup` and `IsSubhypergroup`. -/
 theorem isReproductiveHvSubgroup_iff_isSubhypergroup {hop : H → H → Set H} {K : Set H} :
-    IsReproductiveHvSubgroup hop K ↔ IsSubhypergroup hop K :=
-  ⟨IsReproductiveHvSubgroup.isSubhypergroup, fun h ↦ ⟨h.isHvSubgroup, h.2⟩⟩
+    IsReproductiveHvSubgroup hop K ↔ IsSubhypergroup hop K := Iff.rfl
 
 /-- Every reproductive $H_v$-subgroup `K` of an $H_v$-group forms an $H_v$-group on `↥K`
 under the restricted hyperoperation `restrictHop hop K`. -/
 theorem IsReproductiveHvSubgroup.isHvGroup_restrict {hop : H → H → Set H}
     (htot : IsTotal hop) (hw : IsWeakAssoc hop) {K : Set H}
-    (hK : IsReproductiveHvSubgroup hop K) : IsHvGroup (restrictHop hop K) := by
-  refine ⟨hK.1.isTotal_restrict htot, hK.1.isWeakAssoc_restrict hw, fun a ↦ ⟨?_, ?_⟩⟩
+    (hK : IsReproductiveHvSubgroup hop K) : IsHvGroup (restrictHop hop K) :=
+  IsHvSubgroup.isHvGroup_restrict htot hw hK
+
+/-- A closed $H_v$-subgroup of `(H, hop)` is an $H_v$-subgroup `K` that is also closed under
+two-sided hyperdivision: for all `a, b ∈ K` and `x : H`, `b ∈ hop a x → x ∈ K` (right closedness,
+`a \ b ⊆ K`) and `b ∈ hop x a → x ∈ K` (left closedness, `b / a ⊆ K`). -/
+@[expose] def IsClosedHvSubgroup (hop : H → H → Set H) (K : Set H) : Prop :=
+  IsHvSubgroup hop K ∧
+    ∀ a ∈ K, ∀ b ∈ K, ∀ x : H, (b ∈ hop a x → x ∈ K) ∧ (b ∈ hop x a → x ∈ K)
+
+/-- Definitional unfolding of `Hyperop.IsClosedHvSubgroup`. -/
+lemma isClosedHvSubgroup_def (hop : H → H → Set H) (K : Set H) :
+    IsClosedHvSubgroup hop K =
+      (IsHvSubgroup hop K ∧
+        ∀ a ∈ K, ∀ b ∈ K, ∀ x : H, (b ∈ hop a x → x ∈ K) ∧ (b ∈ hop x a → x ∈ K)) := rfl
+
+/-- Characterization of `Hyperop.IsClosedHvSubgroup`. -/
+@[grind =] lemma isClosedHvSubgroup_iff {hop : H → H → Set H} {K : Set H} :
+    IsClosedHvSubgroup hop K ↔
+      IsHvSubgroup hop K ∧
+        ∀ a ∈ K, ∀ b ∈ K, ∀ x : H, (b ∈ hop a x → x ∈ K) ∧ (b ∈ hop x a → x ∈ K) := Iff.rfl
+
+/-- Every closed $H_v$-subgroup is an $H_v$-subgroup. -/
+theorem IsClosedHvSubgroup.isHvSubgroup {hop : H → H → Set H} {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) : IsHvSubgroup hop K := hK.1
+
+/-- Every closed $H_v$-subgroup is nonempty. -/
+theorem IsClosedHvSubgroup.nonempty {hop : H → H → Set H} {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) : K.Nonempty := hK.1.nonempty
+
+/-- Every closed $H_v$-subgroup is closed under `hop`. -/
+theorem IsClosedHvSubgroup.hop_subset {hop : H → H → Set H} {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) {a b : H} (ha : a ∈ K) (hb : b ∈ K) : hop a b ⊆ K :=
+  hK.1.hop_subset ha hb
+
+/-- Right closedness (closure under left hyperdivision `a \ b ⊆ K`):
+if `a, b ∈ K` and `b ∈ hop a x`, then `x ∈ K`. -/
+theorem IsClosedHvSubgroup.mem_of_mem_hop_left {hop : H → H → Set H} {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) {a b x : H} (ha : a ∈ K) (hb : b ∈ K)
+    (h : b ∈ hop a x) : x ∈ K := (hK.2 a ha b hb x).1 h
+
+/-- Left closedness (closure under right hyperdivision `b / a ⊆ K`):
+if `a, b ∈ K` and `b ∈ hop x a`, then `x ∈ K`. -/
+theorem IsClosedHvSubgroup.mem_of_mem_hop_right {hop : H → H → Set H} {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) {a b x : H} (ha : a ∈ K) (hb : b ∈ K)
+    (h : b ∈ hop x a) : x ∈ K := (hK.2 a ha b hb x).2 h
+
+/-- Set-intersection characterization of closed $H_v$-subgroups (Corsini–Leoreanu): an
+$H_v$-subgroup `K` is closed iff `(K ∘ x) ∩ K ≠ ∅ → x ∈ K` and `(x ∘ K) ∩ K ≠ ∅ → x ∈ K` for
+every `x : H`. -/
+theorem isClosedHvSubgroup_iff_disjoint {hop : H → H → Set H} {K : Set H} :
+    IsClosedHvSubgroup hop K ↔
+      IsHvSubgroup hop K ∧
+        ∀ x : H, ((hopRight hop K x ∩ K).Nonempty → x ∈ K) ∧
+          ((hopLeft hop x K ∩ K).Nonempty → x ∈ K) := by
+  refine ⟨fun hK ↦ ⟨hK.1, fun x ↦ ⟨?_, ?_⟩⟩, fun ⟨hsub, hdisj⟩ ↦ ⟨hsub, fun a ha b hb x ↦ ⟨?_, ?_⟩⟩⟩
+  · rintro ⟨b, hbR, hbK⟩
+    rcases mem_hopRight_iff.mp hbR with ⟨a, haK, hbax⟩
+    exact hK.mem_of_mem_hop_left haK hbK hbax
+  · rintro ⟨b, hbL, hbK⟩
+    rcases mem_hopLeft_iff.mp hbL with ⟨a, haK, hbxa⟩
+    exact hK.mem_of_mem_hop_right haK hbK hbxa
+  · intro hbax
+    exact (hdisj x).1 ⟨b, mem_hopRight_iff.mpr ⟨a, ha, hbax⟩, hb⟩
+  · intro hbxa
+    exact (hdisj x).2 ⟨b, mem_hopLeft_iff.mpr ⟨a, ha, hbxa⟩, hb⟩
+
+/-- Fundamental characterization of closed $H_v$-subgroups in a reproductive hypergroupoid (in
+particular any $H_v$-group): `K` is a closed $H_v$-subgroup iff `K` is nonempty, closed under
+`hop`, and closed under two-sided hyperdivision; internal reproduction `a ∘ K = K = K ∘ a` follows
+automatically from ambient reproduction and hyperdivision closure. -/
+theorem isClosedHvSubgroup_iff_of_isReproductive {hop : H → H → Set H}
+    (hr : IsReproductive hop) {K : Set H} :
+    IsClosedHvSubgroup hop K ↔
+      K.Nonempty ∧ (∀ a ∈ K, ∀ b ∈ K, hop a b ⊆ K) ∧
+        ∀ a ∈ K, ∀ b ∈ K, ∀ x : H, (b ∈ hop a x → x ∈ K) ∧ (b ∈ hop x a → x ∈ K) := by
+  refine ⟨fun hK ↦ ⟨hK.nonempty, fun _ ha _ hb ↦ hK.hop_subset ha hb, hK.2⟩,
+    fun ⟨hne, hcl, hdiv⟩ ↦ ⟨⟨hne, fun a ha ↦ ⟨?_, ?_⟩⟩, hdiv⟩⟩
   · ext b
-    simp only [mem_hopLeft_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
-    have hb : b.1 ∈ hopLeft hop a.1 K := (hK.2 a.1 a.2).1.symm ▸ b.2
-    rcases mem_hopLeft_iff.mp hb with ⟨u, hu, hbu⟩
-    exact ⟨⟨u, hu⟩, trivial, hbu⟩
+    constructor
+    · intro hb
+      rcases mem_hopLeft_iff.mp hb with ⟨u, hu, hbu⟩
+      exact hcl a ha u hu hbu
+    · intro hb
+      have hbu : b ∈ hopLeft hop a Set.univ := (hr a).1.symm ▸ Set.mem_univ b
+      rcases mem_hopLeft_iff.mp hbu with ⟨x, _, hbx⟩
+      exact mem_hopLeft_iff.mpr ⟨x, (hdiv a ha b hb x).1 hbx, hbx⟩
   · ext b
-    simp only [mem_hopRight_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
-    have hb : b.1 ∈ hopRight hop K a.1 := (hK.2 a.1 a.2).2.symm ▸ b.2
-    rcases mem_hopRight_iff.mp hb with ⟨v, hv, hbv⟩
-    exact ⟨⟨v, hv⟩, trivial, hbv⟩
+    constructor
+    · intro hb
+      rcases mem_hopRight_iff.mp hb with ⟨u, hu, hbu⟩
+      exact hcl u hu a ha hbu
+    · intro hb
+      have hbu : b ∈ hopRight hop Set.univ a := (hr a).2.symm ▸ Set.mem_univ b
+      rcases mem_hopRight_iff.mp hbu with ⟨x, _, hbx⟩
+      exact mem_hopRight_iff.mpr ⟨x, (hdiv a ha b hb x).2 hbx, hbx⟩
+
+/-- The whole carrier `Set.univ` is a closed $H_v$-subgroup whenever `H` is nonempty and `hop` is
+reproductive. -/
+theorem isClosedHvSubgroup_univ {hop : H → H → Set H} [Nonempty H] (hr : IsReproductive hop) :
+    IsClosedHvSubgroup hop Set.univ :=
+  ⟨isHvSubgroup_univ hr, fun _ _ _ _ _ ↦ ⟨fun _ ↦ trivial, fun _ ↦ trivial⟩⟩
+
+/-- Binary intersection of two closed $H_v$-subgroups is a closed $H_v$-subgroup whenever
+nonempty (unlike general $H_v$-subgroups, whose nonempty intersection may fail reproduction). -/
+theorem IsClosedHvSubgroup.inter {hop : H → H → Set H} {K₁ K₂ : Set H}
+    (h₁ : IsClosedHvSubgroup hop K₁) (h₂ : IsClosedHvSubgroup hop K₂)
+    (hne : (K₁ ∩ K₂).Nonempty) :
+    IsClosedHvSubgroup hop (K₁ ∩ K₂) := by
+  refine ⟨⟨hne, fun a ha ↦ ⟨?_, ?_⟩⟩,
+    fun a ha b hb x ↦ ⟨fun h ↦ ⟨h₁.mem_of_mem_hop_left ha.1 hb.1 h,
+      h₂.mem_of_mem_hop_left ha.2 hb.2 h⟩,
+      fun h ↦ ⟨h₁.mem_of_mem_hop_right ha.1 hb.1 h,
+      h₂.mem_of_mem_hop_right ha.2 hb.2 h⟩⟩⟩
+  · ext b
+    constructor
+    · intro hb
+      rcases mem_hopLeft_iff.mp hb with ⟨u, hu, hbu⟩
+      exact ⟨h₁.hop_subset ha.1 hu.1 hbu, h₂.hop_subset ha.2 hu.2 hbu⟩
+    · intro hb
+      have hb₁ : b ∈ hopLeft hop a K₁ := (h₁.isHvSubgroup.hopLeft_eq ha.1).symm ▸ hb.1
+      rcases mem_hopLeft_iff.mp hb₁ with ⟨x, hx₁, hbx⟩
+      exact mem_hopLeft_iff.mpr ⟨x, ⟨hx₁, h₂.mem_of_mem_hop_left ha.2 hb.2 hbx⟩, hbx⟩
+  · ext b
+    constructor
+    · intro hb
+      rcases mem_hopRight_iff.mp hb with ⟨u, hu, hbu⟩
+      exact ⟨h₁.hop_subset hu.1 ha.1 hbu, h₂.hop_subset hu.2 ha.2 hbu⟩
+    · intro hb
+      have hb₁ : b ∈ hopRight hop K₁ a := (h₁.isHvSubgroup.hopRight_eq ha.1).symm ▸ hb.1
+      rcases mem_hopRight_iff.mp hb₁ with ⟨x, hx₁, hbx⟩
+      exact mem_hopRight_iff.mpr ⟨x, ⟨hx₁, h₂.mem_of_mem_hop_right ha.2 hb.2 hbx⟩, hbx⟩
+
+/-- Preimage of a closed $H_v$-subgroup under a good homomorphism from a reproductive
+hypergroupoid is a closed $H_v$-subgroup whenever nonempty. -/
+theorem IsClosedHvSubgroup.preimage_of_isGoodHom {hop : H → H → Set H} {hop' : H' → H' → Set H'}
+    (hr : IsReproductive hop) {f : H → H'} (hf : IsGoodHom hop hop' f) {K' : Set H'}
+    (hK' : IsClosedHvSubgroup hop' K') (hne : (f ⁻¹' K').Nonempty) :
+    IsClosedHvSubgroup hop (f ⁻¹' K') := by
+  rw [isClosedHvSubgroup_iff_of_isReproductive hr]
+  refine ⟨hne, fun a ha b hb z hz ↦ ?_, fun a ha b hb x ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · change f z ∈ K'
+    exact hK'.hop_subset ha hb (hf a b ▸ ⟨z, hz, rfl⟩)
+  · change f x ∈ K'
+    exact hK'.mem_of_mem_hop_left ha hb (hf a x ▸ ⟨b, h, rfl⟩)
+  · change f x ∈ K'
+    exact hK'.mem_of_mem_hop_right ha hb (hf x a ▸ ⟨b, h, rfl⟩)
+
+/-- Every closed $H_v$-subgroup `K` of an $H_v$-group forms an $H_v$-group on `↥K` under
+`restrictHop hop K`. -/
+theorem IsClosedHvSubgroup.isHvGroup_restrict {hop : H → H → Set H}
+    (htot : IsTotal hop) (hw : IsWeakAssoc hop) {K : Set H}
+    (hK : IsClosedHvSubgroup hop K) : IsHvGroup (restrictHop hop K) :=
+  hK.isHvSubgroup.isHvGroup_restrict htot hw
 
 end PredicatesAndSubgroups
 
-/-! ### Section 2: Bundled `HvGroup`, `CommHvGroup`, and `HvSubgroup` on `Hypergroupoid` -/
+/-! ### Section 2: Bundled `HvGroup`, `CommHvGroup`, `HvSubgroup`, and `ClosedHvSubgroup` -/
 
 /-- A Vougiouklis $H_v$-group extending `Hypergroupoid`: a carrier `H` with a nonempty, weakly
 associative, two-sided reproductive binary hyperoperation `Hypergroupoid.hop`. -/
@@ -350,15 +525,17 @@ theorem isCommHvGroup : IsCommHvGroup (Hypergroupoid.hop (H := H)) :=
 
 end CommHvGroup
 
-/-- A bundled closed $H_v$-subgroup of `(H, Hypergroupoid.hop)`: a nonempty subset closed under
-`Hypergroupoid.hop`. -/
+/-- A bundled $H_v$-subgroup (subhypergroup) of `(H, Hypergroupoid.hop)`: a nonempty subset
+satisfying internal two-sided reproduction `a ∘ K = K = K ∘ a` for all `a ∈ K`. -/
 @[ext] structure HvSubgroup (H : Type*) [Hypergroupoid H] where
   /-- Underlying subset of elements of `H`. -/
   carrier : Set H
   /-- Nonemptiness of the underlying subset. -/
   nonempty' : carrier.Nonempty
-  /-- Closure under binary hypermultiplication `a ∘ b ⊆ carrier`. -/
-  hop_subset' : ∀ {a b : H}, a ∈ carrier → b ∈ carrier → Hypergroupoid.hop a b ⊆ carrier
+  /-- Internal left reproduction `a ∘ K = K` for all `a ∈ K`. -/
+  hopLeft_eq' : ∀ a ∈ carrier, hopLeft Hypergroupoid.hop a carrier = carrier
+  /-- Internal right reproduction `K ∘ a = K` for all `a ∈ K`. -/
+  hopRight_eq' : ∀ a ∈ carrier, hopRight Hypergroupoid.hop carrier a = carrier
 
 namespace HvSubgroup
 
@@ -379,20 +556,37 @@ instance instPartialOrder : PartialOrder (HvSubgroup H) := PartialOrder.ofSetLik
 /-- Coercion to `Set H` is injective on `HvSubgroup H`. -/
 theorem coe_eq_coe : (K₁ : Set H) = K₂ ↔ K₁ = K₂ := SetLike.coe_set_eq
 
-/-- Every closed $H_v$-subgroup is nonempty. -/
+/-- Every $H_v$-subgroup is nonempty. -/
 theorem nonempty (K : HvSubgroup H) : (K : Set H).Nonempty := K.nonempty'
 
 /-- Every `HvSubgroup H` is nonempty as a subtype. -/
 instance instNonempty (K : HvSubgroup H) : Nonempty K := K.nonempty.to_subtype
 
-/-- Every closed $H_v$-subgroup is closed under `Hypergroupoid.hop`. -/
-theorem hop_subset (K : HvSubgroup H) {a b : H} (ha : a ∈ K) (hb : b ∈ K) :
-    Hypergroupoid.hop a b ⊆ (K : Set H) := K.hop_subset' ha hb
+/-- Left reproduction `a ∘ K = K` inside a bundled `HvSubgroup H`. -/
+theorem hopLeft_eq (K : HvSubgroup H) {a : H} (ha : a ∈ K) :
+    hopLeft Hypergroupoid.hop a (K : Set H) = K := K.hopLeft_eq' a ha
+
+/-- Right reproduction `K ∘ a = K` inside a bundled `HvSubgroup H`. -/
+theorem hopRight_eq (K : HvSubgroup H) {a : H} (ha : a ∈ K) :
+    hopRight Hypergroupoid.hop (K : Set H) a = K := K.hopRight_eq' a ha
 
 /-- Every `HvSubgroup H` satisfies `Hyperop.IsHvSubgroup` on its carrier. -/
 theorem isHvSubgroup (K : HvSubgroup H) :
     IsHvSubgroup Hypergroupoid.hop (K : Set H) :=
-  ⟨K.nonempty, fun _ ha _ hb ↦ K.hop_subset ha hb⟩
+  ⟨K.nonempty, fun _ ha ↦ ⟨K.hopLeft_eq ha, K.hopRight_eq ha⟩⟩
+
+/-- Every `HvSubgroup H` satisfies `Hyperop.IsSubhypergroup` on its carrier. -/
+theorem isSubhypergroup (K : HvSubgroup H) :
+    IsSubhypergroup Hypergroupoid.hop (K : Set H) :=
+  K.isHvSubgroup.isSubhypergroup
+
+/-- Every $H_v$-subgroup is closed under `Hypergroupoid.hop`. -/
+theorem hop_subset (K : HvSubgroup H) {a b : H} (ha : a ∈ K) (hb : b ∈ K) :
+    Hypergroupoid.hop a b ⊆ (K : Set H) := K.isHvSubgroup.hop_subset ha hb
+
+/-- Every `HvSubgroup H` is setwise idempotent: `hopSet Hypergroupoid.hop K K = K`. -/
+theorem hopSet_self (K : HvSubgroup H) :
+    hopSet Hypergroupoid.hop (K : Set H) K = K := K.isHvSubgroup.hopSet_self
 
 /-- Every `HvSubgroup H` satisfies `Hypergroupoid.IsSubsemihypergroup` on its carrier. -/
 theorem isSubsemihypergroup (K : HvSubgroup H) :
@@ -403,8 +597,9 @@ theorem isSubsemihypergroup (K : HvSubgroup H) :
 @[expose] def ofIsHvSubgroup (K : Set H) (hK : IsHvSubgroup Hypergroupoid.hop K) :
     HvSubgroup H where
   carrier := K
-  nonempty' := hK.1
-  hop_subset' ha hb := hK.2 _ ha _ hb
+  nonempty' := hK.nonempty
+  hopLeft_eq' _ ha := hK.hopLeft_eq ha
+  hopRight_eq' _ ha := hK.hopRight_eq ha
 
 /-- Coercion of `HvSubgroup.ofIsHvSubgroup K hK` recovers `K`. -/
 @[simp] theorem coe_ofIsHvSubgroup (K : Set H)
@@ -416,7 +611,7 @@ theorem isSubsemihypergroup (K : HvSubgroup H) :
     {hK : IsHvSubgroup Hypergroupoid.hop K} {x : H} :
     x ∈ ofIsHvSubgroup K hK ↔ x ∈ K := Iff.rfl
 
-/-- Restricted `Hypergroupoid` structure on any closed $H_v$-subgroup `K : HvSubgroup H`. -/
+/-- Restricted `Hypergroupoid` structure on any $H_v$-subgroup `K : HvSubgroup H`. -/
 instance instHypergroupoid (K : HvSubgroup H) : Hypergroupoid K where
   hop := restrictHop Hypergroupoid.hop (K : Set H)
   hop_nonempty := K.isHvSubgroup.isTotal_restrict Hypergroupoid.hop_nonempty
@@ -431,39 +626,163 @@ lemma hop_def (K : HvSubgroup H) (x y : K) :
 
 end Basic
 
-/-- View a reproductive `HvSubgroup H` as an `AddHvSubgroup H` under `HvGroup.toAddHvGroup H`. -/
-@[expose] def toAddHvSubgroup {H : Type*} [HvGroup H] (K : HvSubgroup H)
-    (hrep : IsReproductiveHvSubgroup Hypergroupoid.hop (K : Set H)) :
+/-- View any `HvSubgroup H` as an `AddHvSubgroup H` under `HvGroup.toAddHvGroup H`. -/
+@[expose] def toAddHvSubgroup {H : Type*} [HvGroup H] (K : HvSubgroup H) :
     @AddHvSubgroup H (HvGroup.toAddHvGroup H).toHyperAdd :=
   let _ : HyperAdd H := (HvGroup.toAddHvGroup H).toHyperAdd
   @AddHvSubgroup.ofIsAddSubhypergroup H _ (K : Set H)
-    ((isAddSubhypergroup_def (H := H) (K : Set H)).mpr hrep.isSubhypergroup)
+    ((isAddSubhypergroup_def (H := H) (K : Set H)).mpr K.isSubhypergroup)
 
-/-- The improper top $H_v$-subgroup `⊤ = Set.univ` of any nonempty `Hypergroupoid H`. -/
-instance instTop {H : Type*} [Hypergroupoid H] [Nonempty H] : Top (HvSubgroup H) where
-  top := ofIsHvSubgroup Set.univ (isHvSubgroup_univ Hypergroupoid.hop)
+/-- The improper top $H_v$-subgroup `⊤ = Set.univ` of any nonempty `HvGroup H`. -/
+instance instTop {H : Type*} [HvGroup H] [Nonempty H] : Top (HvSubgroup H) where
+  top := ofIsHvSubgroup Set.univ (isHvSubgroup_univ (HvGroup.isReproductive H))
 
 /-- The underlying set of the improper top $H_v$-subgroup `⊤` is `Set.univ`. -/
-@[simp] theorem coe_top {H : Type*} [Hypergroupoid H] [Nonempty H] :
+@[simp] theorem coe_top {H : Type*} [HvGroup H] [Nonempty H] :
     ((⊤ : HvSubgroup H) : Set H) = Set.univ := rfl
 
-/-- Every element of a nonempty `Hypergroupoid H` belongs to `⊤`. -/
-@[simp] theorem mem_top {H : Type*} [Hypergroupoid H] [Nonempty H] (x : H) :
+/-- Every element of a nonempty `HvGroup H` belongs to `⊤`. -/
+@[simp] theorem mem_top {H : Type*} [HvGroup H] [Nonempty H] (x : H) :
     x ∈ (⊤ : HvSubgroup H) := trivial
 
-/-- Every reproductive `HvSubgroup H` of an `HvGroup H` inherits a bundled `HvGroup` structure. -/
-@[expose, instance_reducible] def toHvGroup {H : Type*} [HvGroup H] (K : HvSubgroup H)
-    (hrep : IsReproductiveHvSubgroup Hypergroupoid.hop (K : Set H)) :
+/-- Every `HvSubgroup H` of an `HvGroup H` inherits a bundled `HvGroup` structure. -/
+@[expose, instance_reducible] def toHvGroup {H : Type*} [HvGroup H] (K : HvSubgroup H) :
     HvGroup K where
   toHypergroupoid := K.instHypergroupoid
   hop_weak_assoc :=
-    (hrep.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.1
+    (K.isHvSubgroup.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.1
   reprod_left a :=
-    ((hrep.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).1
+    ((K.isHvSubgroup.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).1
   reprod_right a :=
-    ((hrep.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).2
+    ((K.isHvSubgroup.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).2
+
+/-- Canonical `HvGroup` instance on any `HvSubgroup H` of an `HvGroup H`. -/
+instance instHvGroup {H : Type*} [HvGroup H] (K : HvSubgroup H) : HvGroup K :=
+  K.toHvGroup
 
 end HvSubgroup
+
+/-- A bundled closed $H_v$-subgroup of `(H, Hypergroupoid.hop)`: an $H_v$-subgroup closed under
+left and right hyperdivision (`b ∈ a ∘ x → x ∈ K` and `b ∈ x ∘ a → x ∈ K`). -/
+@[ext] structure ClosedHvSubgroup (H : Type*) [Hypergroupoid H] extends HvSubgroup H where
+  /-- Right closedness (closure under left hyperdivision `a \ b ⊆ K`). -/
+  mem_of_mem_hop_left' : ∀ {a b x : H}, a ∈ carrier → b ∈ carrier →
+    b ∈ Hypergroupoid.hop a x → x ∈ carrier
+  /-- Left closedness (closure under right hyperdivision `b / a ⊆ K`). -/
+  mem_of_mem_hop_right' : ∀ {a b x : H}, a ∈ carrier → b ∈ carrier →
+    b ∈ Hypergroupoid.hop x a → x ∈ carrier
+
+namespace ClosedHvSubgroup
+
+section Basic
+variable {H : Type*} [Hypergroupoid H] {K K₁ K₂ : ClosedHvSubgroup H} {x : H}
+
+/-- `SetLike` coercion from `ClosedHvSubgroup H` to `Set H`. -/
+instance instSetLike : SetLike (ClosedHvSubgroup H) H where
+  coe K := K.carrier
+  coe_injective K₁ K₂ h := by
+    cases K₁ with | mk s₁ _ _ => cases K₂ with | mk s₂ _ _ =>
+      congr
+      exact SetLike.coe_injective h
+
+/-- Partial order on `ClosedHvSubgroup H` by subset inclusion. -/
+instance instPartialOrder : PartialOrder (ClosedHvSubgroup H) := PartialOrder.ofSetLike _
+
+/-- Membership in `K.toHvSubgroup` equals membership in `K`. -/
+@[simp, grind =] theorem mem_toHvSubgroup : x ∈ K.toHvSubgroup ↔ x ∈ K := Iff.rfl
+
+/-- Membership in `K.carrier` equals membership in `K`. -/
+theorem mem_carrier : x ∈ K.carrier ↔ x ∈ K := Iff.rfl
+
+/-- Coercion to `Set H` is injective on `ClosedHvSubgroup H`. -/
+theorem coe_eq_coe : (K₁ : Set H) = K₂ ↔ K₁ = K₂ := SetLike.coe_set_eq
+
+/-- Coercion of `K.toHvSubgroup` to `Set H` agrees with `(K : Set H)`. -/
+@[simp] theorem coe_toHvSubgroup (K : ClosedHvSubgroup H) :
+    (K.toHvSubgroup : Set H) = K := rfl
+
+/-- Every closed $H_v$-subgroup is nonempty. -/
+theorem nonempty (K : ClosedHvSubgroup H) : (K : Set H).Nonempty := K.nonempty'
+
+/-- Every `ClosedHvSubgroup H` is nonempty as a subtype. -/
+instance instNonempty (K : ClosedHvSubgroup H) : Nonempty K := K.nonempty.to_subtype
+
+/-- Right closedness (closure under left hyperdivision `a \ b ⊆ K`). -/
+theorem mem_of_mem_hop_left (K : ClosedHvSubgroup H) {a b x : H}
+    (ha : a ∈ K) (hb : b ∈ K) (h : b ∈ Hypergroupoid.hop a x) : x ∈ K :=
+  K.mem_of_mem_hop_left' ha hb h
+
+/-- Left closedness (closure under right hyperdivision `b / a ⊆ K`). -/
+theorem mem_of_mem_hop_right (K : ClosedHvSubgroup H) {a b x : H}
+    (ha : a ∈ K) (hb : b ∈ K) (h : b ∈ Hypergroupoid.hop x a) : x ∈ K :=
+  K.mem_of_mem_hop_right' ha hb h
+
+/-- Every `ClosedHvSubgroup H` satisfies `Hyperop.IsClosedHvSubgroup` on its carrier. -/
+theorem isClosedHvSubgroup (K : ClosedHvSubgroup H) :
+    IsClosedHvSubgroup Hypergroupoid.hop (K : Set H) :=
+  ⟨K.toHvSubgroup.isHvSubgroup, fun _ ha _ hb _ ↦
+    ⟨K.mem_of_mem_hop_left ha hb, K.mem_of_mem_hop_right ha hb⟩⟩
+
+/-- Construct a `ClosedHvSubgroup H` from a subset `K` satisfying
+`Hyperop.IsClosedHvSubgroup`. -/
+@[expose] def ofIsClosedHvSubgroup (K : Set H)
+    (hK : IsClosedHvSubgroup Hypergroupoid.hop K) : ClosedHvSubgroup H where
+  toHvSubgroup := HvSubgroup.ofIsHvSubgroup K hK.isHvSubgroup
+  mem_of_mem_hop_left' ha hb h := hK.mem_of_mem_hop_left ha hb h
+  mem_of_mem_hop_right' ha hb h := hK.mem_of_mem_hop_right ha hb h
+
+/-- Coercion of `ClosedHvSubgroup.ofIsClosedHvSubgroup K hK` recovers `K`. -/
+@[simp] theorem coe_ofIsClosedHvSubgroup (K : Set H)
+    (hK : IsClosedHvSubgroup Hypergroupoid.hop K) :
+    (ofIsClosedHvSubgroup K hK : Set H) = K := rfl
+
+/-- Membership in `ClosedHvSubgroup.ofIsClosedHvSubgroup K hK` agrees with membership in `K`. -/
+@[simp, grind =] theorem mem_ofIsClosedHvSubgroup {K : Set H}
+    {hK : IsClosedHvSubgroup Hypergroupoid.hop K} {x : H} :
+    x ∈ ofIsClosedHvSubgroup K hK ↔ x ∈ K := Iff.rfl
+
+/-- Binary intersection of two closed $H_v$-subgroups whenever their intersection is nonempty. -/
+@[expose] def inter (K₁ K₂ : ClosedHvSubgroup H) (hne : ((K₁ : Set H) ∩ K₂).Nonempty) :
+    ClosedHvSubgroup H :=
+  ofIsClosedHvSubgroup ((K₁ : Set H) ∩ K₂)
+    (K₁.isClosedHvSubgroup.inter K₂.isClosedHvSubgroup hne)
+
+/-- Underlying carrier of `ClosedHvSubgroup.inter`. -/
+@[simp] theorem coe_inter (K₁ K₂ : ClosedHvSubgroup H) (hne : ((K₁ : Set H) ∩ K₂).Nonempty) :
+    (K₁.inter K₂ hne : Set H) = (K₁ : Set H) ∩ K₂ := rfl
+
+/-- Restricted `Hypergroupoid` structure on any `ClosedHvSubgroup H`. -/
+instance instHypergroupoid (K : ClosedHvSubgroup H) : Hypergroupoid K where
+  hop := restrictHop Hypergroupoid.hop (K : Set H)
+  hop_nonempty := K.toHvSubgroup.isHvSubgroup.isTotal_restrict Hypergroupoid.hop_nonempty
+
+end Basic
+
+/-- The improper top closed $H_v$-subgroup `⊤ = Set.univ` of any nonempty `HvGroup H`. -/
+instance instTop {H : Type*} [HvGroup H] [Nonempty H] : Top (ClosedHvSubgroup H) where
+  top := ofIsClosedHvSubgroup Set.univ (isClosedHvSubgroup_univ (HvGroup.isReproductive H))
+
+/-- The underlying set of the improper top closed $H_v$-subgroup `⊤` is `Set.univ`. -/
+@[simp] theorem coe_top {H : Type*} [HvGroup H] [Nonempty H] :
+    ((⊤ : ClosedHvSubgroup H) : Set H) = Set.univ := rfl
+
+/-- Every element of a nonempty `HvGroup H` belongs to `⊤ : ClosedHvSubgroup H`. -/
+@[simp] theorem mem_top {H : Type*} [HvGroup H] [Nonempty H] (x : H) :
+    x ∈ (⊤ : ClosedHvSubgroup H) := trivial
+
+/-- Canonical `HvGroup` instance on any `ClosedHvSubgroup H` of an `HvGroup H`. -/
+instance instHvGroup {H : Type*} [HvGroup H] (K : ClosedHvSubgroup H) : HvGroup K where
+  toHypergroupoid := K.instHypergroupoid
+  hop_weak_assoc :=
+    (K.isClosedHvSubgroup.isHvGroup_restrict Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.1
+  reprod_left a :=
+    ((K.isClosedHvSubgroup.isHvGroup_restrict
+      Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).1
+  reprod_right a :=
+    ((K.isClosedHvSubgroup.isHvGroup_restrict
+      Hypergroupoid.hop_nonempty HvGroup.hop_weak_assoc).2.2 a).2
+
+end ClosedHvSubgroup
 
 /-! ### Section 3: Nontrivial Finite Separation Witnesses -/
 
@@ -569,26 +888,162 @@ private lemma nonReprodSubOp_reprod (a : Fin 3) :
     (fun a x ↦ by fin_cases a <;> fin_cases x <;> simp [nonReprodSubOp])
     (fun a x ↦ by fin_cases a <;> fin_cases x <;> simp [nonReprodSubOp]) a
 
-/-- Nontrivial separation between closed $H_v$-subgroups and reproductive subhypergroups:
-on `Fin 3`, there exists a commutative Marty hypergroup (hence $H_v$-group) and a closed
-$H_v$-subgroup `K = {0, 1}` failing internal reproduction (`0 ∘ K = {0} ≠ K`). -/
-theorem exists_isHvSubgroup_not_reproductive :
+/-- Strict separation between nonempty subsemihypergroups and $H_v$-subgroups: on `Fin 3`, there
+exists a commutative Marty hypergroup (hence $H_v$-group) and a nonempty subsemihypergroup
+`K = {0, 1}` (closed under `op`) that is not an $H_v$-subgroup (`0 ∘ K = {0} ≠ K`). -/
+theorem exists_subsemihypergroup_not_isHvSubgroup :
     ∃ (op : Fin 3 → Fin 3 → Set (Fin 3)) (K : Set (Fin 3)),
-      IsMartyHypergroup op ∧ IsComm op ∧ IsHvSubgroup op K ∧
-        ¬ IsReproductiveHvSubgroup op K ∧ ¬ IsSubhypergroup op K := by
-  have hnotSub : ¬ IsSubhypergroup nonReprodSubOp ({0, 1} : Set (Fin 3)) := by
-    intro hsub
-    have h1 : (1 : Fin 3) ∈ hopLeft nonReprodSubOp 0 ({0, 1} : Set (Fin 3)) :=
-      (hsub.2 0 (by simp)).1.symm ▸ (by simp)
-    rcases mem_hopLeft_iff.mp h1 with ⟨b, hb, h1b⟩
-    rcases hb with rfl | rfl <;> simp [nonReprodSubOp] at h1b
+      IsMartyHypergroup op ∧ IsComm op ∧
+        K.Nonempty ∧ (∀ a ∈ K, ∀ b ∈ K, op a b ⊆ K) ∧
+        ¬ IsHvSubgroup op K := by
   refine ⟨nonReprodSubOp, {0, 1},
     ⟨nonReprodSubOp_total, nonReprodSubOp_assoc, nonReprodSubOp_reprod⟩,
-    fun a b ↦ by fin_cases a <;> fin_cases b <;> simp [nonReprodSubOp], ?_,
-    fun hrep ↦ hnotSub hrep.isSubhypergroup, hnotSub⟩
-  refine ⟨⟨0, by simp⟩, fun a ha b hb z hz ↦ ?_⟩
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    simp [nonReprodSubOp] at hz <;> simp [hz]
+    fun a b ↦ by fin_cases a <;> fin_cases b <;> simp [nonReprodSubOp],
+    ⟨0, by simp⟩, fun a ha b hb z hz ↦ ?_, ?_⟩
+  · rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+      simp [nonReprodSubOp] at hz <;> simp [hz]
+  · intro hsub
+    have h1 : (1 : Fin 3) ∈ hopLeft nonReprodSubOp 0 ({0, 1} : Set (Fin 3)) :=
+      (hsub.hopLeft_eq (a := 0) (by simp)).symm ▸ (by simp)
+    rcases mem_hopLeft_iff.mp h1 with ⟨b, hb, h1b⟩
+    rcases hb with rfl | rfl <;> simp [nonReprodSubOp] at h1b
+
+private def nonClosedSubOp (a b : Fin 3) : Set (Fin 3) :=
+  if a = 0 ∧ b = 0 then {0} else {0, 1, 2}
+
+private lemma nonClosedSubOp_total (a b : Fin 3) : (nonClosedSubOp a b).Nonempty := by
+  fin_cases a <;> fin_cases b <;> simp [nonClosedSubOp]
+
+private lemma nonClosedSubOp_assoc (a b c : Fin 3) :
+    hopRight nonClosedSubOp (nonClosedSubOp a b) c =
+      hopLeft nonClosedSubOp a (nonClosedSubOp b c) := by
+  ext z
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases z <;>
+    simp [nonClosedSubOp, hopRight_def, hopLeft_def]
+
+private lemma nonClosedSubOp_reprod (a : Fin 3) :
+    hopLeft nonClosedSubOp a Set.univ = Set.univ ∧
+      hopRight nonClosedSubOp Set.univ a = Set.univ :=
+  reprod_of_fin3_mem nonClosedSubOp
+    (fun a x ↦ by fin_cases a <;> fin_cases x <;> simp [nonClosedSubOp])
+    (fun a x ↦ by fin_cases a <;> fin_cases x <;> simp [nonClosedSubOp]) a
+
+/-- Strict separation between $H_v$-subgroups and closed $H_v$-subgroups: on `Fin 3`, there
+exists a commutative Marty hypergroup (hence $H_v$-group) possessing an $H_v$-subgroup `K = {0}`
+that is not closed (since `0 ∈ 0 ∘ 1` with `0 ∈ K` while `1 ∉ K`). -/
+theorem exists_isHvSubgroup_not_isClosedHvSubgroup :
+    ∃ (op : Fin 3 → Fin 3 → Set (Fin 3)) (K : Set (Fin 3)),
+      IsMartyHypergroup op ∧ IsComm op ∧ IsHvSubgroup op K ∧ ¬ IsClosedHvSubgroup op K := by
+  refine ⟨nonClosedSubOp, {0},
+    ⟨nonClosedSubOp_total, nonClosedSubOp_assoc, nonClosedSubOp_reprod⟩,
+    fun a b ↦ by fin_cases a <;> fin_cases b <;> simp [nonClosedSubOp], ?_, ?_⟩
+  · refine ⟨⟨0, rfl⟩, fun a ha ↦ ?_⟩
+    rcases ha with rfl
+    exact ⟨by simp [nonClosedSubOp], by simp [nonClosedSubOp]⟩
+  · intro hcl
+    have h1 : (1 : Fin 3) ∈ ({0} : Set (Fin 3)) :=
+      hcl.mem_of_mem_hop_left (a := 0) (b := 0) rfl rfl (by simp [nonClosedSubOp])
+    simp at h1
+
+private def fin4Level : Fin 4 → Set (Fin 4)
+  | 0 => {0}
+  | 1 => {0}
+  | 2 => {0, 1, 2}
+  | 3 => {0, 1, 3}
+
+private lemma zero_mem_fin4Level (x : Fin 4) : (0 : Fin 4) ∈ fin4Level x := by
+  fin_cases x <;> simp [fin4Level]
+
+private lemma biUnion_fin4Level (x : Fin 4) :
+    (⋃ v ∈ fin4Level x, fin4Level v) = fin4Level x := by
+  ext z
+  fin_cases x <;> fin_cases z <;> simp [fin4Level]
+
+private def nonInterSubOp (a b : Fin 4) : Set (Fin 4) :=
+  fin4Level a ∪ fin4Level b
+
+private lemma nonInterSubOp_total (a b : Fin 4) : (nonInterSubOp a b).Nonempty :=
+  ⟨0, Or.inl (zero_mem_fin4Level a)⟩
+
+private lemma hopLeft_nonInterSubOp (a : Fin 4) {B : Set (Fin 4)} (hB : B.Nonempty) :
+    hopLeft nonInterSubOp a B = fin4Level a ∪ ⋃ v ∈ B, fin4Level v := by
+  ext z
+  simp only [mem_hopLeft_iff, nonInterSubOp, Set.mem_union, Set.mem_iUnion, exists_prop]
+  constructor
+  · rintro ⟨v, hv, hz | hz⟩
+    · exact Or.inl hz
+    · exact Or.inr ⟨v, hv, hz⟩
+  · rintro (hz | ⟨v, hv, hz⟩)
+    · rcases hB with ⟨v, hv⟩
+      exact ⟨v, hv, Or.inl hz⟩
+    · exact ⟨v, hv, Or.inr hz⟩
+
+private lemma hopRight_nonInterSubOp {A : Set (Fin 4)} (hA : A.Nonempty) (c : Fin 4) :
+    hopRight nonInterSubOp A c = (⋃ u ∈ A, fin4Level u) ∪ fin4Level c := by
+  ext z
+  simp only [mem_hopRight_iff, nonInterSubOp, Set.mem_union, Set.mem_iUnion, exists_prop]
+  constructor
+  · rintro ⟨u, hu, hz | hz⟩
+    · exact Or.inl ⟨u, hu, hz⟩
+    · exact Or.inr hz
+  · rintro (⟨u, hu, hz⟩ | hz)
+    · exact ⟨u, hu, Or.inl hz⟩
+    · rcases hA with ⟨u, hu⟩
+      exact ⟨u, hu, Or.inr hz⟩
+
+private lemma nonInterSubOp_assoc (a b c : Fin 4) :
+    hopRight nonInterSubOp (nonInterSubOp a b) c =
+      hopLeft nonInterSubOp a (nonInterSubOp b c) := by
+  rw [hopRight_nonInterSubOp (nonInterSubOp_total a b),
+    hopLeft_nonInterSubOp a (nonInterSubOp_total b c)]
+  simp only [nonInterSubOp, Set.biUnion_union, biUnion_fin4Level, Set.union_assoc]
+
+private lemma nonInterSubOp_reprod (a : Fin 4) :
+    hopLeft nonInterSubOp a Set.univ = Set.univ ∧
+      hopRight nonInterSubOp Set.univ a = Set.univ := by
+  refine ⟨Set.eq_univ_iff_forall.mpr fun x ↦ ?_, Set.eq_univ_iff_forall.mpr fun x ↦ ?_⟩
+  · fin_cases x
+    · exact mem_hopLeft_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopLeft_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopLeft_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopLeft_iff.mpr ⟨3, trivial, by simp [nonInterSubOp, fin4Level]⟩
+  · fin_cases x
+    · exact mem_hopRight_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopRight_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopRight_iff.mpr ⟨2, trivial, by simp [nonInterSubOp, fin4Level]⟩
+    · exact mem_hopRight_iff.mpr ⟨3, trivial, by simp [nonInterSubOp, fin4Level]⟩
+
+/-- Strict separation of intersection closure: on `Fin 4`, there exists a commutative Marty
+hypergroup (hence $H_v$-group) with two $H_v$-subgroups `K₁ = {0, 1, 2}` and `K₂ = {0, 1, 3}`
+whose nonempty intersection `{0, 1}` is not an $H_v$-subgroup (contrasting with
+`IsClosedHvSubgroup.inter`). -/
+theorem exists_isHvSubgroup_inter_not_isHvSubgroup :
+    ∃ (op : Fin 4 → Fin 4 → Set (Fin 4)) (K₁ K₂ : Set (Fin 4)),
+      IsMartyHypergroup op ∧ IsComm op ∧
+        IsHvSubgroup op K₁ ∧ IsHvSubgroup op K₂ ∧
+        (K₁ ∩ K₂).Nonempty ∧ ¬ IsHvSubgroup op (K₁ ∩ K₂) := by
+  refine ⟨nonInterSubOp, {0, 1, 2}, {0, 1, 3},
+    ⟨nonInterSubOp_total, nonInterSubOp_assoc, nonInterSubOp_reprod⟩,
+    fun a b ↦ by simp [nonInterSubOp, Set.union_comm], ?_, ?_, ⟨0, by simp⟩, ?_⟩
+  · refine ⟨⟨0, by simp⟩, fun a ha ↦ ⟨?_, ?_⟩⟩
+    · ext z
+      rcases ha with rfl | rfl | rfl <;> fin_cases z <;>
+        simp [nonInterSubOp, fin4Level, hopLeft_def]
+    · ext z
+      rcases ha with rfl | rfl | rfl <;> fin_cases z <;>
+        simp [nonInterSubOp, fin4Level, hopRight_def]
+  · refine ⟨⟨0, by simp⟩, fun a ha ↦ ⟨?_, ?_⟩⟩
+    · ext z
+      rcases ha with rfl | rfl | rfl <;> fin_cases z <;>
+        simp [nonInterSubOp, fin4Level, hopLeft_def]
+    · ext z
+      rcases ha with rfl | rfl | rfl <;> fin_cases z <;>
+        simp [nonInterSubOp, fin4Level, hopRight_def]
+  · intro hsub
+    have h1 : (1 : Fin 4) ∈ hopLeft nonInterSubOp 0 (({0, 1, 2} : Set (Fin 4)) ∩ {0, 1, 3}) :=
+      (hsub.hopLeft_eq (a := 0) (by simp)).symm ▸ (by simp)
+    rcases mem_hopLeft_iff.mp h1 with ⟨b, hb, h1b⟩
+    fin_cases b <;> simp [nonInterSubOp, fin4Level] at hb h1b
 
 end Hyperop
 

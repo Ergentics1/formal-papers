@@ -1086,7 +1086,7 @@ theorem isClosed_fubiniStudyKahlerForm (d : ℕ) : (fubiniStudyKahlerForm d).IsC
 
 /-- **`fubiniStudyKahlerForm d` is a Kähler form** on `ℙ ℂ (Fin (d + 1) → ℂ)`. -/
 theorem isKahler_fubiniStudyKahlerForm (d : ℕ) :
-    (fubiniStudyKahlerForm d).IsKahler (Fin d → ℂ) := by
+    (fubiniStudyKahlerForm d).IsKahlerForm (Fin d → ℂ) := by
   have hcomp_chart (U : Matrix.unitaryGroup (Fin (d + 1)) ℂ) :
       IsLocalDiffeomorph 𝓘(ℂ, Fin d → ℂ) 𝓘(ℂ, Fin d → ℂ) ∞
         (unitaryBiholomorph d U ∘ (affineChart (K := ℂ) 0).symm) := fun z ↦
@@ -1097,7 +1097,7 @@ theorem isKahler_fubiniStudyKahlerForm (d : ℕ) :
       (unitaryBiholomorph d U ∘ (affineChart (K := ℂ) 0).symm) 0 =
         unitaryBiholomorph d U (fubiniStudyBasepoint d) := by
     rw [Function.comp_apply, affineChart_symm_zero_eq_basepoint]
-  rw [SmoothTwoForm.isKahler_iff]
+  rw [SmoothTwoForm.isKahlerForm_iff]
   refine ⟨isClosed_fubiniStudyKahlerForm d, ⟨?_, ?_⟩⟩
   · rw [SmoothTwoForm.invariant_iff]
     intro x

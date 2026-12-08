@@ -600,7 +600,7 @@ theorem exists_short_time_smooth_ricciDeTurck
         ∀ t ∈ Icc 0 T, ∀ (x : M) (v w : TangentSpace I x),
           HasDerivWithinAt (fun τ ↦ (g_D τ).inner x v w)
             (-2 * metricRicciCLM (g_D t) x v w +
-              lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x v w) (Icc 0 T) t := by
+              metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x v w) (Icc 0 T) t := by
   classical
   obtain ⟨A⟩ := exists_deTurckAtlas g₀
   obtain ⟨T, hT, hTd, w, hw, heq⟩ := A.exists_fixedPoint_L0_eq_Nop
@@ -840,7 +840,7 @@ theorem exists_short_time_smooth_ricciDeTurck
   have hframe_pde (j k : Fin A.n) :
       HasDerivWithinAt (fun τ ↦ (g_D τ).inner x (A.frame s j x) (A.frame s k x))
         ((-2 : ℝ) * metricRicciCLM (g_D t) x (A.frame s j x) (A.frame s k x) +
-          lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x))
+          metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x))
         (Icc 0 T) t := by
     have hfun : (fun τ ↦ (g_D τ).inner x (A.frame s j x) (A.frame s k x)) =
         fun τ ↦ A.Gext hT w s j k (slabMk (A.φ s x) (projIcc 0 T hT.le τ)) := by
@@ -851,7 +851,7 @@ theorem exists_short_time_smooth_ricciDeTurck
       h0m h1m h2m j k
     have htd : ParabolicC2HolderSpace.timeDerivL (A.Gext hT w s j k) (slabMk (A.φ s x) ⟨t, ht⟩) =
         (-2 : ℝ) * metricRicciCLM (g_D t) x (A.frame s j x) (A.frame s k x) +
-          lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x) :=
+          metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x) :=
       sub_eq_zero.mp (hRg.symm.trans hR0)
     rw [hfun, ← htd]
     have hd := (A.Gext hT w s j k).hasTimeDerivWithinAt (A.φ s x) ⟨t, ht⟩
@@ -878,10 +878,10 @@ theorem exists_short_time_smooth_ricciDeTurck
     simp only [map_sum, sum_apply, map_smul, smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
-  have hlie_bilin : lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x v u =
+  have hlie_bilin : metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x v u =
       ∑ j : Fin A.n, ∑ k : Fin A.n,
         (cv j * cu k) *
-          lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x) := by
+          metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x) := by
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g_D t).toRiemannianMetric⟩
     have hW_md : MDiffAt (T% (deTurckField (g_D t) g₀)) x :=
       (contMDiff_deTurckField (g_D t) g₀ x).mdifferentiableAt (by simp)
@@ -894,10 +894,10 @@ theorem exists_short_time_smooth_ricciDeTurck
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
   have hrhs_eq :
       (-2 : ℝ) * metricRicciCLM (g_D t) x v u +
-        lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x v u =
+        metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x v u =
       ∑ j : Fin A.n, ∑ k : Fin A.n,
         (cv j * cu k) * ((-2 : ℝ) * metricRicciCLM (g_D t) x (A.frame s j x) (A.frame s k x) +
-          lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x)) := by
+          metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x (A.frame s j x) (A.frame s k x)) := by
     rw [hric_bilin, hlie_bilin]
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring

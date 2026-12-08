@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import PaperLib.Combinatorics.Ramsey.DiagonalBounds
@@ -19,8 +20,8 @@ nontrivial positive and negative witnesses.
 
 - `SimpleGraph.homogNum`, `SimpleGraph.homogNum_compl`, `SimpleGraph.homogNum_eq_zero_iff`,
   `SimpleGraph.homogNum_pos`, `SimpleGraph.homogNum_le_indepNum_mul_cliqueNum`,
-  `SimpleGraph.indepNum_congr`, `SimpleGraph.indepNum_sum`, `SimpleGraph.Embedding.indepNum_le`,
-  `SimpleGraph.homogNum_congr`, `SimpleGraph.compl_induce`, `SimpleGraph.homogNum_induce_le`.
+  `SimpleGraph.indepNum_congr`, `SimpleGraph.indepNum_sum`, `SimpleGraph.homogNum_congr`,
+  `SimpleGraph.compl_induce`, `SimpleGraph.homogNum_induce_le`.
 - `SimpleGraph.IsInducedSubgraphFree`, `SimpleGraph.indCopyCount`, `SimpleGraph.indCopyCount_compl`.
 - `SimpleGraph.HasErdosHajnalProperty`, `SimpleGraph.hasErdosHajnalProperty_def`,
   `SimpleGraph.HasErdosHajnalProperty.mono`, `SimpleGraph.hasErdosHajnalProperty_compl_iff`,
@@ -125,13 +126,6 @@ lemma homogNum_congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
 @[simp] theorem indepNum_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊕g H).indepNum = G.indepNum + H.indepNum := by
   rw [← cliqueNum_compl, compl_sum_eq_join_compl, cliqueNum_join, cliqueNum_compl, cliqueNum_compl]
-
-/-- An induced embedding cannot increase the independence number. -/
-lemma Embedding.indepNum_le [Finite W] {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) :
-    G.indepNum ≤ H.indepNum := by
-  rw [indepNum_congr (⟨Equiv.ofInjective f f.injective, fun {a b} ↦ f.map_rel_iff'⟩ :
-    G ≃g H.induce (Set.range f)), ← cliqueNum_compl, ← cliqueNum_compl, compl_induce]
-  exact Hᶜ.cliqueNum_induce_le (Set.range f)
 
 /-- Passing to an induced subgraph cannot increase the homogeneous number. -/
 lemma homogNum_induce_le [Finite V] (G : SimpleGraph V) (s : Set V) :

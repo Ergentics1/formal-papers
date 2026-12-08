@@ -21,7 +21,7 @@ transposition walks, and right-multiplication cut--join orbit alternation:
    ($L_k$), `stanleyBianeLabel`, `stanleyBianeEdgeLabel`, equivalences between monotone graph walks,
    step lists, and tuples, and `monotoneWalkCount`, `monotoneWalkPowerSeries`, `monotoneWalkSeries`.
 2. **Cut--join orbit alternation and contiguous cycle cuts**: right-multiplication orbit merging and
-   splitting for `σ * Equiv.swap a b`, contiguous increasing cycles `contiguousCycle`, and the
+   splitting for `σ * Equiv.swap a b`, contiguous increasing cycles `contiguousCycle'`, and the
    $(n + 1)$-cycle cut factorization `finRotate_mul_swap_last`.
 3. **Regularity, cycle grading, and geodesic distance**: $\binom{d}{2}$-regularity and connectedness
    of $\Gamma_d$, cycle-level decomposition of $S_d$, $\pm 1$ orbit alternation along edges, and
@@ -37,7 +37,7 @@ transposition walks, and right-multiplication cut--join orbit alternation:
   Stanley--Biane labels and monotone walk equivalences.
 - `Equiv.Perm.monotoneWalkCount`, `Equiv.Perm.monotoneWalkPowerSeries`,
   `Equiv.Perm.monotoneWalkSeries`: walk counts and generating series on $S_d$.
-- `Equiv.Perm.contiguousCycle`, `Equiv.Perm.finRotate_mul_swap_last`: contiguous increasing cycles
+- `Equiv.Perm.contiguousCycle'`, `Equiv.Perm.finRotate_mul_swap_last`: contiguous increasing cycles
   and the canonical $(n + 1)$-cycle cut identity.
 - `Equiv.Perm.transpositionCayleyGraph_isRegularOfDegree`,
   `Equiv.Perm.transpositionCayleyGraph_connected`, `Equiv.Perm.transpositionCayleyGraph_dist`:
@@ -764,12 +764,12 @@ def contiguousCycle' {d : ℕ} (a len : ℕ) (h : a + len ≤ d) : Equiv.Perm (F
   left_inv x := by ext; rw [val_contiguousCyclePrev, val_contiguousCycleNext]; split_ifs <;> omega
   right_inv x := by ext; rw [val_contiguousCycleNext, val_contiguousCyclePrev]; split_ifs <;> omega
 
-/-- Explicit value formula for `Equiv.Perm.contiguousCycle`. -/
+/-- Explicit value formula for `Equiv.Perm.contiguousCycle'`. -/
 private theorem contiguousCycle_def {d : ℕ} (a len : ℕ) (h : a + len ≤ d) (x : Fin d) :
     contiguousCycle' a len h x = if hx : a ≤ x.val ∧ x.val < a + len then
       if hx2 : x.val + 1 < a + len then ⟨x.val + 1, by omega⟩ else ⟨a, by omega⟩ else x := (rfl)
 
-/-- Natural-number coordinate formula for `(contiguousCycle a len h x).val`. -/
+/-- Natural-number coordinate formula for `(contiguousCycle' a len h x).val`. -/
 theorem val_contiguousCycle {d : ℕ} (a len : ℕ) (h : a + len ≤ d) (x : Fin d) :
     (contiguousCycle' a len h x).val = if a ≤ x.val ∧ x.val < a + len then
       if x.val + 1 < a + len then x.val + 1 else a else x.val := val_contiguousCycleNext a len h x
@@ -803,7 +803,7 @@ theorem contiguousCycle_apply_end {d : ℕ} {a len : ℕ} (h : a + len ≤ d) (h
     {x : Fin d} (hx : x.val = a + len - 1) :
     (contiguousCycle' a len h x).val = a := by rw [val_contiguousCycle]; split_ifs <;> omega
 
-/-- Disjoint intervals yield disjoint `Equiv.Perm.contiguousCycle` permutations. -/
+/-- Disjoint intervals yield disjoint `Equiv.Perm.contiguousCycle'` permutations. -/
 theorem disjoint_contiguousCycle {d : ℕ} {a₁ len₁ a₂ len₂ : ℕ}
     (h₁ : a₁ + len₁ ≤ d) (h₂ : a₂ + len₂ ≤ d) (hdisj : a₁ + len₁ ≤ a₂ ∨ a₂ + len₂ ≤ a₁) :
     Equiv.Perm.Disjoint (contiguousCycle' a₁ len₁ h₁) (contiguousCycle' a₂ len₂ h₂) := fun x ↦
@@ -811,7 +811,7 @@ theorem disjoint_contiguousCycle {d : ℕ} {a₁ len₁ a₂ len₂ : ℕ}
     Or.inr (contiguousCycle_apply_of_notMem h₂ (by omega))
   else Or.inl (contiguousCycle_apply_of_notMem h₁ hx₁)
 
-/-- Disjoint `Equiv.Perm.contiguousCycle` permutations commute. -/
+/-- Disjoint `Equiv.Perm.contiguousCycle'` permutations commute. -/
 theorem commute_contiguousCycle {d : ℕ} {a₁ len₁ a₂ len₂ : ℕ}
     (h₁ : a₁ + len₁ ≤ d) (h₂ : a₂ + len₂ ≤ d) (hdisj : a₁ + len₁ ≤ a₂ ∨ a₂ + len₂ ≤ a₁) :
     Commute (contiguousCycle' a₁ len₁ h₁) (contiguousCycle' a₂ len₂ h₂) :=
@@ -826,7 +826,7 @@ theorem finRotate_mul_swap_last {n m : ℕ} (hm : m < n) :
   simp only [Equiv.Perm.mul_apply, val_contiguousCycle, Equiv.swap_apply_def, Fin.ext_iff]
   split_ifs <;> (try dsimp only at *) <;> omega
 
-/-- Orbit count of a nonempty contiguous increasing cycle `contiguousCycle a len h` (`1 ≤ len`)
+/-- Orbit count of a nonempty contiguous increasing cycle `contiguousCycle' a len h` (`1 ≤ len`)
 on `Fin d`: its single `len`-cycle plus `d - len` fixed points give `d + 1 - len` orbits. -/
 theorem orbitCount_contiguousCycle {d : ℕ} {a len : ℕ} (h : a + len ≤ d) (hlen : 1 ≤ len) :
     TauCeti.orbitCount (contiguousCycle' a len h) = d + 1 - len := by
@@ -885,7 +885,7 @@ theorem cycleLevel_zero (d : ℕ) : cycleLevel d 0 = {1} := by
   refine ⟨fun h ↦ by_contra fun hne ↦ ?_, fun h ↦ by simp [h]⟩
   have hlt := TauCeti.orbitCount_lt_card_of_ne_one hne; rw [Nat.card_fin] at hlt; omega
 
-/-- Every cycle-count level $L_k$ (`k < d`) is nonempty, witnessed by `contiguousCycle 0 (k+1)`. -/
+/-- Every cycle-count level $L_k$ (`k < d`) is nonempty, witnessed by `contiguousCycle' 0 (k+1)`. -/
 theorem cycleLevel_nonempty {d k : ℕ} (hk : k < d) : (cycleLevel d k).Nonempty :=
   ⟨contiguousCycle' 0 (k + 1) (by omega), by
     rw [mem_cycleLevel_iff, orbitCount_contiguousCycle (by omega) (by omega)]; omega⟩
@@ -919,13 +919,12 @@ theorem orbitCount_eq_of_transpositionCayleyGraph_adj {d : ℕ} {ρ σ : Equiv.P
 (when $k \ge 1$) or in $L_{k+1}$; in particular, $\Gamma_d$ has no edges internal to $L_k$. -/
 theorem mem_cycleLevel_of_transpositionCayleyGraph_adj {d k : ℕ} {ρ σ : Equiv.Perm (Fin d)}
     (hadj : (transpositionCayleyGraph d).Adj ρ σ) (hρ : ρ ∈ cycleLevel d k) :
-    (k = 0 ∨ σ ∈ cycleLevel d (k - 1)) ∨ σ ∈ cycleLevel d (k + 1) := by
+    (0 < k ∧ σ ∈ cycleLevel d (k - 1)) ∨ σ ∈ cycleLevel d (k + 1) := by
   rw [mem_cycleLevel_iff] at hρ
   rcases orbitCount_eq_of_transpositionCayleyGraph_adj hadj with hjoin | hsplit
   · right; rw [mem_cycleLevel_iff]; omega
-  · left; rcases Nat.eq_zero_or_pos k with rfl | hkpos
-    · exact Or.inl rfl
-    · right; rw [mem_cycleLevel_iff]; omega
+  · have hle : TauCeti.orbitCount σ ≤ d := by simpa [Nat.card_fin] using σ.orbitCount_le_card
+    left; refine ⟨by omega, ?_⟩; rw [mem_cycleLevel_iff]; omega
 
 /-- **Exact geodesic distance:** `dist ρ σ = d - orbitCount (ρ⁻¹ * σ)` on $\Gamma_d$. -/
 @[simp, grind =]

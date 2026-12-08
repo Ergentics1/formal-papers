@@ -798,7 +798,7 @@ private lemma awgn_mutualInfoRV_eq_ofReal {α Ω ι : Type*} [MeasurableSpace α
       ring
     rw [hdet_ratio]; linarith
   rw [InformationTheory.mutualInfoRV_comm hY_aemeas hU, InformationTheory.mutualInfoRV_def, hjoint,
-    ← InformationTheory.channelMutualInfo_def,
+    ← PaperLib.InformationTheory.channelMutualInfo_def,
     InformationTheory.channelMutualInfo_eq_lintegral_klDiv]
   simp_rw [hkl_eq]
   have hlint : ∫⁻ a, ENNReal.ofReal (φ (g a)) ∂μ_U =

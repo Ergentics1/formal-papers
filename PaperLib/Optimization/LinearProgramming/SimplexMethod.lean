@@ -22,12 +22,9 @@ standard-form maximization linear programs $\max \{c^\top x \mid A x = b,\; x \g
    `IsLPBasis.transpose_mulVecLin_bijective`, `simplexDual`, `simplexReducedCost`, and
    `IsFeasibleBasis.isPrimalOptimal_neg_of_forall_le_zero`.
 3. **Entering variables, pivot directions, and nondegenerate uniqueness**: `IsEnteringVar`,
-   `pivotDirection`, `IsSimplexPivot`, `IsPrimalSimplexPivot`,
-   `IsNondegenerateBasis.isPrimalSimplexPivot_iff_isSimplexPivot`,
-   `IsNondegenerateBasis.dotProduct_lt_of_isSimplexPivot`, and
+   `pivotDirection`, `IsSimplexPivot`, `IsNondegenerateBasis.dotProduct_lt_of_isSimplexPivot`, and
    `eq_of_isSimplexPivot_of_isNondegenerateBasis`.
-4. **Classical pivot rules and execution traces**: `IsBlandSimplexPivot`,
-   `IsFullBlandSimplexPivot`, `IsFullBlandSimplexPivot.unique`, `IsDantzigSimplexPivot`,
+4. **Classical pivot rules and execution traces**: `IsBlandSimplexPivot`, `IsDantzigSimplexPivot`,
    `IsLargestIncreaseSimplexPivot`, `IsCombinedSimplexPivot`, and `IsSimplexRun`.
 5. **Concrete `Fin 1` / `Fin 2` witnesses**: `exists_nondegenerate_simplex_pivot_witness_fin2` and
    `exists_not_isLPBasis_fin2`.

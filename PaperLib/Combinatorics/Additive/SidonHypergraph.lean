@@ -19,16 +19,16 @@ the Cauchy–Schwarz induced hyperedge lower bound, and the resulting upper boun
 
 ## Main declarations
 - `Nat.sidonQuadHypergraph`, `Nat.sidonQuadHypergraph_def`,
-  `Nat.mem_sidonQuadHypergraph_edges_iff`, `Nat.isStrongIndep_sidonQuadHypergraph_of_isAddSidon`
+  `Nat.mem_sidonQuadHypergraph_edges_iff`, `Nat.isWeakIndep_sidonQuadHypergraph_of_isAddSidon`
 - `Nat.sidonQuadSubHypergraph`, `Nat.sidonQuadSubHypergraph_def`,
   `Nat.mem_sidonQuadSubHypergraph_edges_iff`, `Nat.card_edges_sidonQuadSubHypergraph_eq`,
-  `Nat.isStrongIndep_sidonQuadSubHypergraph`
+  `Nat.isWeakIndep_sidonQuadSubHypergraph`
 - `Nat.maxCodegree_two_sidonQuadSubHypergraph_le`,
   `Nat.maxCodegree_three_sidonQuadSubHypergraph_le`,
   `Nat.maxCodegree_four_sidonQuadSubHypergraph_le`
 - `Nat.card_edges_sidonQuadSubHypergraph_ge`,
   `Nat.unscaledCodegreeFunctional_sidonQuadSubHypergraph_le`
-- `Nat.sidonQuadHypergraph_five_edge_witness`, `Nat.sidonQuadHypergraph_five_strongIndep_witness`
+- `Nat.sidonQuadHypergraph_five_edge_witness`, `Nat.sidonQuadHypergraph_five_weakIndep_witness`
 -/
 
 @[expose] public section
@@ -63,12 +63,12 @@ theorem mem_sidonQuadHypergraph_edges_iff {n : ℕ} {e : Finset (Fin n)} :
   rw [sidonQuadHypergraph_def]
   simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
 
-/-- Additive Sidon sets (shifted by `+ 1` into `ℕ`) are strongly independent in
+/-- Additive Sidon sets (shifted by `+ 1` into `ℕ`) are weakly independent in
 `Nat.sidonQuadHypergraph n`. -/
-theorem isStrongIndep_sidonQuadHypergraph_of_isAddSidon {n : ℕ} {I : Finset (Fin n)}
+theorem isWeakIndep_sidonQuadHypergraph_of_isAddSidon {n : ℕ} {I : Finset (Fin n)}
     (hI : Set.IsAddSidon ((I.image fun i : Fin n ↦ (i : ℕ) + 1 : Finset ℕ) : Set ℕ)) :
-    (sidonQuadHypergraph n).IsStrongIndep I := by
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff]
+    (sidonQuadHypergraph n).IsWeakIndep I := by
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff]
   intro e he heI
   rcases mem_sidonQuadHypergraph_edges_iff.mp he with ⟨hcard, a, b, c, d, rfl, hsum⟩
   have haI : a ∈ I := heI (by simp)
@@ -149,12 +149,12 @@ theorem card_edges_sidonQuadSubHypergraph_eq (n : ℕ) (C : Finset (Fin n)) :
     refine ⟨e.subtype (· ∈ C), mem_sidonQuadSubHypergraph_edges_iff.mpr ⟨hcard, ?_⟩, hmap⟩
     rw [hmap]; exact heH
 
-/-- Strong independence of `I` in `Nat.sidonQuadHypergraph n` transfers to strong
+/-- Weak independence of `I` in `Nat.sidonQuadHypergraph n` transfers to strong
 independence of `I.subtype (· ∈ C)` in `Nat.sidonQuadSubHypergraph n C`. -/
-theorem isStrongIndep_sidonQuadSubHypergraph {n : ℕ} {C I : Finset (Fin n)}
-    (hI : (sidonQuadHypergraph n).IsStrongIndep I) :
-    (sidonQuadSubHypergraph n C).IsStrongIndep (I.subtype (· ∈ C)) := by
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff] at hI ⊢
+theorem isWeakIndep_sidonQuadSubHypergraph {n : ℕ} {C I : Finset (Fin n)}
+    (hI : (sidonQuadHypergraph n).IsWeakIndep I) :
+    (sidonQuadSubHypergraph n C).IsWeakIndep (I.subtype (· ∈ C)) := by
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff] at hI ⊢
   intro e' he' he'sub
   rcases mem_sidonQuadSubHypergraph_edges_iff.mp he' with ⟨_, hmem⟩
   refine hI (e'.map ⟨Subtype.val, Subtype.val_injective⟩) hmem fun x hx ↦ ?_
@@ -632,10 +632,10 @@ theorem sidonQuadHypergraph_five_edge_witness :
   rw [mem_sidonQuadHypergraph_edges_iff]; exact ⟨by decide, 0, 4, 1, 3, by decide, by decide⟩
 
 /-- Concrete strong-independence witness on `Fin 5`: `{0, 1, 3}` (corresponding to `{1, 2, 4}`)
-is strongly independent in `Nat.sidonQuadHypergraph 5`. -/
-theorem sidonQuadHypergraph_five_strongIndep_witness :
-    (sidonQuadHypergraph 5).IsStrongIndep ({0, 1, 3} : Finset (Fin 5)) := by
-  apply isStrongIndep_sidonQuadHypergraph_of_isAddSidon
+is weakly independent in `Nat.sidonQuadHypergraph 5`. -/
+theorem sidonQuadHypergraph_five_weakIndep_witness :
+    (sidonQuadHypergraph 5).IsWeakIndep ({0, 1, 3} : Finset (Fin 5)) := by
+  apply isWeakIndep_sidonQuadHypergraph_of_isAddSidon
   have himg : (({0, 1, 3} : Finset (Fin 5)).image fun i : Fin 5 ↦ (i : ℕ) + 1) =
       ({1, 2, 4} : Finset ℕ) := by decide
   rw [himg]; intro a ha b hb c hc d hd hsum

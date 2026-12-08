@@ -2,9 +2,9 @@ module
 
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.IdentDistrib
+public import PaperLib.Probability.Concentration.PenroseChernoff
 
 import PaperLib.Probability.LargeDeviations.Cramer
-import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -14,7 +14,9 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 
 Non-asymptotic Cramér–Chernoff concentration under local exponential moments, explicit tail,
 maximum, open-box, and block-concentration bounds for unit-exponential (`expMeasure 1`) sums, and
-infinite-product positivity criteria for summable stretched-exponential error sequences.
+infinite-product positivity criteria for summable error sequences (re-exporting
+stretched-exponential summability `summable_exp_neg_mul_rpow` from
+`PaperLib.Probability.Concentration.PenroseChernoff`).
 
 ## Main declarations
 
@@ -27,7 +29,7 @@ infinite-product positivity criteria for summable stretched-exponential error se
   `iIndepFun.measureReal_forall_expMeasure_mem_Ioo_pos`,
   `exists_pos_measureReal_expMeasure_block_ge`.
 - `multipliable_of_pos_le_one_of_summable_one_sub`, `tprod_le_prod_of_pos_le_one`,
-  `tprod_le_prod_range_of_pos_le_one`, `summable_exp_neg_mul_rpow`.
+  `tprod_le_prod_range_of_pos_le_one`.
 -/
 
 public section
@@ -444,7 +446,7 @@ theorem exists_pos_measureReal_expMeasure_block_ge.{u} {ε κ : ℝ}
 
 end UnitExponential
 
-/-! ### Infinite product positivity and stretched-exponential summability -/
+/-! ### Infinite product positivity -/
 
 section InfiniteProducts
 
@@ -491,31 +493,6 @@ theorem tprod_le_prod_range_of_pos_le_one {p : ℕ → ℝ}
     (hsum : Summable (fun j ↦ 1 - p j)) (n : ℕ) :
     ∏' j, p j ≤ ∏ j ∈ Finset.range n, p j :=
   tprod_le_prod_of_pos_le_one hp_pos hp_le hsum (Finset.range n)
-
-/-- **Summability of stretched-exponential decay**: for `c > 0` and `α > 0`,
-`fun j : ℕ ↦ exp (-c * (j : ℝ) ^ α)` is summable. -/
-theorem summable_exp_neg_mul_rpow {c α : ℝ} (hc : 0 < c) (hα : 0 < α) :
-    Summable (fun j : ℕ ↦ Real.exp (-c * (j : ℝ) ^ α)) := by
-  let k : ℕ := ⌈2 / α⌉₊ + 1
-  have hk_mul : (2 : ℝ) ≤ (k : ℝ) * α :=
-    (div_le_iff₀ hα).mp ((Nat.le_ceil (2 / α)).trans (by exact_mod_cast Nat.le_succ _))
-  refine Summable.of_norm_bounded_eventually
-    ((Real.summable_one_div_nat_pow.mpr one_lt_two).mul_left ((k ! : ℝ) / c ^ k)) ?_
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [eventually_ge_atTop 1] with j hj
-  have hj1 : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj
-  have hj0 : (0 : ℝ) < (j : ℝ) := lt_of_lt_of_le zero_lt_one hj1
-  rw [Real.norm_of_nonneg (Real.exp_nonneg _), neg_mul, Real.exp_neg, inv_eq_one_div,
-    div_mul_div_comm, mul_one, div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
-  have hrpow : (j : ℝ) ^ 2 ≤ ((j : ℝ) ^ α) ^ k := by
-    rw [← Real.rpow_natCast, ← Real.rpow_natCast ((j : ℝ) ^ α), ← Real.rpow_mul hj0.le, mul_comm]
-    exact Real.rpow_le_rpow_of_exponent_le hj1 (by exact_mod_cast hk_mul)
-  have hpow : c ^ k * (j : ℝ) ^ 2 ≤ (c * (j : ℝ) ^ α) ^ k :=
-    (mul_le_mul_of_nonneg_left hrpow (by positivity)).trans_eq (mul_pow _ _ _).symm
-  have hkf : (0 : ℝ) < (k ! : ℝ) := by positivity
-  have hmul := mul_le_mul_of_nonneg_right ((div_le_div_of_nonneg_right hpow hkf.le).trans
-    (Real.pow_div_factorial_le_exp (c * (j : ℝ) ^ α) (by positivity) k)) hkf.le
-  rw [div_mul_cancel₀ _ hkf.ne'] at hmul; linarith
 
 end InfiniteProducts
 

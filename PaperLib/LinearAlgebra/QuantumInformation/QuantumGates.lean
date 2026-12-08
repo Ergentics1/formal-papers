@@ -12,16 +12,16 @@ import TauCeti.Data.ZMod.Pow
 # Multi-Qubit Controlled-X Gates, Qudit SUM/DFT Operators, and Ripple-Carry Adders
 
 This module formalizes multi-qubit controlled-$X$ gates on `QubitSpace n`, qudit Hilbert spaces,
-modular SUM gates, and the discrete Fourier transform (DFT) on `QuditSpace d`, and a typed
+modular SUM gates, and the discrete Fourier transform (DFT) on `ZModQuditSpace d`, and a typed
 quantum gate circuit representation with gate-counting and functional verification of an $n$-bit
 quantum ripple-carry adder (`rcaCircuit`):
 1. Multi-qubit positive/negative controlled-$X$ bitstring involutions (`ctrlCond`,
    `ctrlFlipEquiv`) and unitary operators (`multiControlledX`), with specializations `cnotOp`
    ($\mathrm{CX}$), `zeroCnotOp` ($0$-controlled $\mathrm{CX}$), `toffoliOp` ($\mathrm{CCX}$), and
    `ckxOp` ($\mathrm{C}^k X$).
-2. Qudit Hilbert spaces `QuditSpace d = EuclideanSpace ℂ (ZMod d)`, computational basis kets
-   `quditKet`, modular addition gates `quditSumEquiv` and `quditSumOp`, and the discrete Fourier
-   transform `quditDFTOp` with inner-product preservation and basis ket evaluation.
+2. Qudit Hilbert spaces `ZModQuditSpace d = EuclideanSpace ℂ (ZMod d)`, computational basis kets
+   `zmodQuditKet`, modular addition gates `quditSumEquiv` and `quditSumOp`, and the discrete
+   Fourier transform `quditDFTOp` with inner-product preservation and basis ket evaluation.
 3. Concrete gate syntax `QuantumGateOp n`, unitary semantics `gateOpUnitary` and
    `circuitUnitary`, gate counters `countCX`, `countToffoli`, and `countMCX`, and the $3k$-qubit
    quantum ripple-carry adder `rcaCircuit k` with exact Toffoli, $\mathrm{CX}$, and decomposed
@@ -32,7 +32,7 @@ quantum ripple-carry adder (`rcaCircuit`):
 - `QuantumInformation.ctrlCond`, `QuantumInformation.ctrlFlipEquiv`,
   `QuantumInformation.multiControlledX`, `QuantumInformation.cnotOp`,
   `QuantumInformation.zeroCnotOp`, `QuantumInformation.toffoliOp`, `QuantumInformation.ckxOp`.
-- `QuantumInformation.QuditSpace`, `QuantumInformation.quditKet`,
+- `QuantumInformation.ZModQuditSpace`, `QuantumInformation.zmodQuditKet`,
   `QuantumInformation.quditSumEquiv`, `QuantumInformation.quditSumOp`,
   `QuantumInformation.quditDFTOp`, `QuantumInformation.quditDFTOp_quditKet`,
   `QuantumInformation.quditDFTOp_quditKet_zero`.
@@ -253,26 +253,27 @@ end MultiControlledX
 section QuditSpaceAndDFT
 
 /-- The $d$-dimensional qudit Hilbert space $\ell^2(\mathrm{ZMod}\,d, \mathbb{C})$. -/
-abbrev QuditSpace (d : ℕ) : Type := EuclideanSpace ℂ (ZMod d)
+abbrev ZModQuditSpace (d : ℕ) : Type := EuclideanSpace ℂ (ZMod d)
 
-/-- Computational basis ket $|x\rangle \in \mathrm{QuditSpace}(d)$ for $x \in \mathrm{ZMod}\,d$. -/
-noncomputable def quditKet {d : ℕ} (x : ZMod d) : QuditSpace d :=
+/-- Computational basis ket $|x\rangle \in \mathrm{ZModQuditSpace}(d)$ for
+$x \in \mathrm{ZMod}\,d$. -/
+noncomputable def zmodQuditKet {d : ℕ} (x : ZMod d) : ZModQuditSpace d :=
   EuclideanSpace.single x 1
 
-/-- Definitional expansion of `quditKet`. -/
-lemma quditKet_def {d : ℕ} (x : ZMod d) : quditKet x = EuclideanSpace.single x 1 := rfl
+/-- Definitional expansion of `zmodQuditKet`. -/
+lemma zmodQuditKet_def {d : ℕ} (x : ZMod d) : zmodQuditKet x = EuclideanSpace.single x 1 := rfl
 
-/-- Coordinate evaluation of `quditKet x`. -/
-@[simp, grind =] lemma quditKet_apply {d : ℕ} (x y : ZMod d) :
-    (quditKet x).ofLp y = if y = x then 1 else 0 := by simp [quditKet_def]
+/-- Coordinate evaluation of `zmodQuditKet x`. -/
+@[simp, grind =] lemma zmodQuditKet_apply {d : ℕ} (x y : ZMod d) :
+    (zmodQuditKet x).ofLp y = if y = x then 1 else 0 := by simp [zmodQuditKet_def]
 
-/-- Norm of a computational basis ket `quditKet x`. -/
-@[simp] lemma norm_quditKet {d : ℕ} [NeZero d] (x : ZMod d) : ‖quditKet x‖ = 1 := by
-  simp [quditKet_def]
+/-- Norm of a computational basis ket `zmodQuditKet x`. -/
+@[simp] lemma norm_quditKet {d : ℕ} [NeZero d] (x : ZMod d) : ‖zmodQuditKet x‖ = 1 := by
+  simp [zmodQuditKet_def]
 
-/-- Every computational basis ket `quditKet x` is a normalized state. -/
+/-- Every computational basis ket `zmodQuditKet x` is a normalized state. -/
 lemma isNormalizedState_quditKet {d : ℕ} [NeZero d] (x : ZMod d) :
-    IsNormalizedState (quditKet x) := by rw [isNormalizedState_iff, norm_quditKet]
+    IsNormalizedState (zmodQuditKet x) := by rw [isNormalizedState_iff, norm_quditKet]
 
 /-- Modular addition bijection $(a, b) \mapsto (a, a + b)$ on
 $\mathrm{ZMod}\,d \times \mathrm{ZMod}\,d$ with inverse $(a, b) \mapsto (a, b - a)$. -/
@@ -379,7 +380,7 @@ private lemma sum_dft_orthog (d : ℕ) [NeZero d] (f g : ZMod d → ℂ) :
   exact Finset.sum_congr rfl fun x _ ↦ by
     rw [mul_comm (f x * g x) (d : ℂ), ← mul_assoc, one_div_mul_cancel hd_ne, one_mul]
 
-private lemma dft_left_inv (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
+private lemma dft_left_inv (d : ℕ) [NeZero d] (ψ : ZModQuditSpace d) :
     (WithLp.toLp 2 fun x : ZMod d ↦ ((1 : ℂ) / (√(d : ℝ) : ℂ)) *
       ∑ y : ZMod d, star (stdPrimitiveRoot d ^ (x.val * y.val)) *
         (((1 : ℂ) / (√(d : ℝ) : ℂ)) *
@@ -393,7 +394,7 @@ private lemma dft_left_inv (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
           ∑ x' : ZMod d, stdPrimitiveRoot d ^ (x'.val * y.val) * ψ.ofLp x') = ψ.ofLp x₀
   rw [← h, Finset.mul_sum]; exact Finset.sum_congr rfl fun y _ ↦ (mul_assoc _ _ _).symm
 
-private lemma dft_right_inv (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
+private lemma dft_right_inv (d : ℕ) [NeZero d] (ψ : ZModQuditSpace d) :
     (WithLp.toLp 2 fun y : ZMod d ↦ ((1 : ℂ) / (√(d : ℝ) : ℂ)) *
       ∑ x : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) *
         (((1 : ℂ) / (√(d : ℝ) : ℂ)) *
@@ -407,7 +408,7 @@ private lemma dft_right_inv (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
   rw [← h, Finset.mul_sum]; refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [mul_comm x.val y₀.val]; simp only [mul_assoc, mul_left_comm, mul_comm]
 
-private lemma dft_inner_eq (d : ℕ) [NeZero d] (φ ψ : QuditSpace d) :
+private lemma dft_inner_eq (d : ℕ) [NeZero d] (φ ψ : ZModQuditSpace d) :
     ⟪WithLp.toLp 2 fun y : ZMod d ↦ ((1 : ℂ) / (√(d : ℝ) : ℂ)) *
         ∑ x : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) * φ.ofLp x,
       WithLp.toLp 2 fun y : ZMod d ↦ ((1 : ℂ) / (√(d : ℝ) : ℂ)) *
@@ -422,10 +423,11 @@ private lemma dft_inner_eq (d : ℕ) [NeZero d] (φ ψ : QuditSpace d) :
   rw [← sum_dft_orthog d (fun x ↦ star (φ.ofLp x)) ψ.ofLp]
   refine Finset.sum_congr rfl fun y _ ↦ ?_; rw [mul_comm]; congr 1; simp
 
-/-- The discrete Fourier transform ($\mathrm{DFT}_d$) on `QuditSpace d` ($d \ne 0$), mapping
+/-- The discrete Fourier transform ($\mathrm{DFT}_d$) on `ZModQuditSpace d` ($d \ne 0$), mapping
 $\psi \mapsto \frac{1}{\sqrt{d}} \sum_{x \in \mathrm{ZMod}\,d} \omega_d^{x y} \psi(x)$ as a
 $\mathbb{C}$-linear isometric equivalence. -/
-noncomputable def quditDFTOp (d : ℕ) [NeZero d] : QuditSpace d ≃ₗᵢ[ℂ] QuditSpace d where
+noncomputable def quditDFTOp (d : ℕ) [NeZero d] :
+    ZModQuditSpace d ≃ₗᵢ[ℂ] ZModQuditSpace d where
   toFun ψ := WithLp.toLp 2 fun y : ZMod d ↦
     ((1 : ℂ) / (√(d : ℝ) : ℂ)) * ∑ x : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) * ψ.ofLp x
   invFun ψ := WithLp.toLp 2 fun x : ZMod d ↦
@@ -443,20 +445,20 @@ noncomputable def quditDFTOp (d : ℕ) [NeZero d] : QuditSpace d ≃ₗᵢ[ℂ] 
     rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), dft_inner_eq d ψ ψ, ← norm_eq_sqrt_re_inner (𝕜 := ℂ)]
 
 /-- Coordinate evaluation of `quditDFTOp d`. -/
-@[simp, grind =] lemma quditDFTOp_apply (d : ℕ) [NeZero d] (ψ : QuditSpace d) (y : ZMod d) :
+@[simp, grind =] lemma quditDFTOp_apply (d : ℕ) [NeZero d] (ψ : ZModQuditSpace d) (y : ZMod d) :
     (quditDFTOp d ψ).ofLp y = ((1 : ℂ) / (√(d : ℝ) : ℂ)) *
       ∑ x : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) * ψ.ofLp x := rfl
 
 /-- `quditDFTOp d` preserves complex inner products. -/
-lemma inner_quditDFTOp (d : ℕ) [NeZero d] (φ ψ : QuditSpace d) :
+lemma inner_quditDFTOp (d : ℕ) [NeZero d] (φ ψ : ZModQuditSpace d) :
     ⟪quditDFTOp d φ, quditDFTOp d ψ⟫_ℂ = ⟪φ, ψ⟫_ℂ := (quditDFTOp d).inner_map_map φ ψ
 
 /-- `quditDFTOp d` preserves the $\ell^2$ norm. -/
-lemma norm_quditDFTOp (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
+lemma norm_quditDFTOp (d : ℕ) [NeZero d] (ψ : ZModQuditSpace d) :
     ‖quditDFTOp d ψ‖ = ‖ψ‖ := (quditDFTOp d).norm_map ψ
 
 /-- `quditDFTOp d` preserves and reflects normalized states. -/
-lemma isNormalizedState_quditDFTOp_iff (d : ℕ) [NeZero d] (ψ : QuditSpace d) :
+lemma isNormalizedState_quditDFTOp_iff (d : ℕ) [NeZero d] (ψ : ZModQuditSpace d) :
     IsNormalizedState (quditDFTOp d ψ) ↔ IsNormalizedState ψ := by
   simp only [isNormalizedState_iff, norm_quditDFTOp]
 
@@ -464,14 +466,15 @@ lemma isNormalizedState_quditDFTOp_iff (d : ℕ) [NeZero d] (ψ : QuditSpace d) 
 $\mathrm{DFT}_d |x\rangle = \frac{1}{\sqrt{d}} \sum_{y \in \mathrm{ZMod}\,d}
 \omega_d^{x y} |y\rangle$. -/
 @[simp, grind =] lemma quditDFTOp_quditKet (d : ℕ) [NeZero d] (x : ZMod d) :
-    quditDFTOp d (quditKet x) = ((1 : ℂ) / (√(d : ℝ) : ℂ)) •
-      ∑ y : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) • quditKet y := by
-  ext z; simp [quditDFTOp_apply, quditKet_apply]
+    quditDFTOp d (zmodQuditKet x) = ((1 : ℂ) / (√(d : ℝ) : ℂ)) •
+      ∑ y : ZMod d, stdPrimitiveRoot d ^ (x.val * y.val) • zmodQuditKet y := by
+  ext z; simp [quditDFTOp_apply, zmodQuditKet_apply]
 
 /-- Action of `quditDFTOp d` on the zero ket $|0\rangle$:
 $\mathrm{DFT}_d |0\rangle = \frac{1}{\sqrt{d}} \sum_{y \in \mathrm{ZMod}\,d} |y\rangle$. -/
 theorem quditDFTOp_quditKet_zero (d : ℕ) [NeZero d] :
-    quditDFTOp d (quditKet 0) = ((1 : ℂ) / (√(d : ℝ) : ℂ)) • ∑ y : ZMod d, quditKet y := by
+    quditDFTOp d (zmodQuditKet 0) =
+      ((1 : ℂ) / (√(d : ℝ) : ℂ)) • ∑ y : ZMod d, zmodQuditKet y := by
   simp [quditDFTOp_quditKet]
 
 end QuditSpaceAndDFT

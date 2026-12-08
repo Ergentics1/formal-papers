@@ -7,11 +7,12 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupModDisint
 
 /-!
-# Haagerup Exponential and Crossed-Product Disintegration
+# Haagerup Generator and Exponential Disintegration
 
-This module extends `haagerupDisint` to the Haagerup generators (`haagerupB`, `haagerupA`,
-`haagerupH`, `haagerupV`), the Haagerup conditional expectation (`haagerupExp`), and membership
-in `crossedVNA` on each fiber `fiberSubspace sk x`.
+This module extends `haagerupDisint` to continuous functional calculus (`unitaryRep`), operator
+exponentials (`NormedSpace.exp`), and the Haagerup generators (`haagerupB`, `haagerupA`,
+`haagerupH`, `haagerupV`) on fibers `fiberSubspace sk x`. It also provides Riemann-sum convergence
+and commutativity results for `haagerupExp` with central projections (`lpDiagConst`).
 -/
 
 @[expose] public section

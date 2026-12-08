@@ -15,8 +15,7 @@ Foundational theory of generalized (Koliha--Drazin) inverses in seminormed, norm
 normed rings (including unital Banach algebras): Koliha--Drazin inverses and spectral idempotents,
 bridges to algebraic Drazin inverses and bounded linear operators, uniqueness, double-commutant
 and biduality theorems, Koliha's unit-plus-spectral-idempotent characterization, Cline's product
-formula, square characterization, Peirce corner decompositions, additive formulas for products
-with vanishing square/cubic conditions, and opposite-ring dualization.
+formula, and the square characterization.
 
 ## Main declarations
 
@@ -32,14 +31,8 @@ with vanishing square/cubic conditions, and opposite-ring dualization.
   `IsGDrazinInvertible.isUnit_add_gDrazinSpectralIdempotent`,
   `isGDrazinInvertible_of_isUnit_add`.
 * Algebraic closure laws: `IsGDrazinInvertible.mul_swap`, `isGDrazinInvertible_mul_comm`,
-  `gDrazinInverse_mul_swap`, `isGDrazinInvertible_of_sq`, `isGDrazinInvertible_sq_iff`,
-  `IsGDrazinInvertible.add_of_mul_eq_zero`, `gDrazinInverse_add_of_mul_eq_zero`,
-  `IsGDrazinInvertible.corner_of_mul_one_sub_eq_zero`,
-  `IsGDrazinInvertible.corner_of_one_sub_mul_eq_zero`,
-  `isGDrazinInvertible_of_idempotent_mul_one_sub_eq_zero`,
-  `isGDrazinInvertible_of_idempotent_one_sub_mul_eq_zero`,
-  `IsGDrazinInvertible.add_of_mul_sq_eq_zero_of_mul_mul_eq_zero`,
-  `MulOpposite.isGDrazinInvertible_op_iff`, `MulOpposite.gDrazinInverse_op`.
+  `gDrazinInverse_mul_swap`, `isGDrazinInvertible_of_sq`, `IsGDrazinInvertible.pow_two`,
+  `isGDrazinInvertible_sq_iff`.
 * Concrete witnesses on `ℂ` and bounded operators on `ℂ × ℂ` and `ℕ →ᵇ ℂ`.
 -/
 
@@ -846,8 +839,7 @@ theorem IsGDrazinInvertible.isUnit_add_gDrazinSpectralIdempotent [CompleteSpace 
         _ = 1 := add_sub_cancel _ _
 
 /-- **Koliha's unit-plus-spectral-idempotent criterion (converse)**: if $p = p^2$ commutes with $a$,
-$a p$ is quasinilpotent, and $a + p \in A^\times$, then $a \in A^d$ with $a^d = (a + p)^{-1}(1 - p)$
-and $a^\pi = p$. -/
+$a p$ is quasinilpotent, and $a + p \in A^\times$, then $a \in A^d$. -/
 theorem isGDrazinInvertible_of_isUnit_add {a p : A} (hp : IsIdempotentElem p)
     (hcp : Commute a p) (hqn : IsQuasinilpotent (a * p)) (hu : IsUnit (a + p)) :
     IsGDrazinInvertible a := by
@@ -970,8 +962,7 @@ theorem gDrazinInverse_mul_swap {a b : A} (hab : IsGDrazinInvertible (a * b)) :
     gDrazinInverse (b * a) = b * gDrazinInverse (a * b) ^ 2 * a :=
   hab.isGDrazinInverseOf_gDrazinInverse.mul_swap.eq_gDrazinInverse.symm
 
-/-- **Square characterization (converse)**: if $a^2 \in A^d$, then $a \in A^d$ with
-$a^d = a (a^2)^d$. -/
+/-- **Square characterization (converse)**: if $a^2 \in A^d$, then $a \in A^d$. -/
 theorem isGDrazinInvertible_of_sq {a : A} (ha2 : IsGDrazinInvertible (a ^ 2)) :
     IsGDrazinInvertible a := by
   let z := gDrazinInverse (a ^ 2)
@@ -993,8 +984,7 @@ theorem isGDrazinInvertible_of_sq {a : A} (ha2 : IsGDrazinInvertible (a ^ 2)) :
     rw [h1, hcomm1.mul_pow, hsq_idem, ← hz.mul_one_sub_mul_eq]
   exact ⟨x, hcomm, hxax, isQuasinilpotent_of_sq (hsq ▸ hz.2.2)⟩
 
-/-- **Square characterization (forward)**: if $a \in A^d$, then $a^2 \in A^d$ with
-$(a^2)^d = (a^d)^2$. -/
+/-- **Square characterization (forward)**: if $a \in A^d$, then $a^2 \in A^d$. -/
 theorem IsGDrazinInvertible.pow_two {a : A} (ha : IsGDrazinInvertible a) :
     IsGDrazinInvertible (a ^ 2) := by
   let x := gDrazinInverse a

@@ -18,9 +18,11 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 /-!
 # Simons's Inequality and James's Norm-Attainment Theorem
 
-This module proves Simons's convergence inequality with boundary (Simons, 1972) and James's
-norm-attainment characterization of reflexivity for real and complex Banach spaces (James, 1957,
-1964, 1972).
+This module proves Simons's convergence inequality with a distinct boundary `B ⊆ Z`
+(Simons, 1972), the forward direction of James's norm-attainment theorem for arbitrary real and
+complex seminormed spaces, and James's full norm-attainment characterization (`iff`) of
+reflexivity for separable real and complex Banach spaces (James, 1957; Simons, 1972).
+(The non-separable converse of James (1964, 1972) is not formalized in this module.)
 -/
 
 public section
@@ -203,17 +205,18 @@ theorem bddAbove_range_limsup {Z : Type u} {f : ℕ → Z → ℝ} {M : ℝ}
   exact isCoboundedUnder_le_of_eventually_le atTop
     (Eventually.of_forall fun n ↦ (abs_le.mp (hM n z)).1)
 
-/-- **Simons's Inequality (quantitative `ε`-form with strictly positive weights).**
-Given a nonempty type `Z` and a uniformly bounded sequence `f : ℕ → Z → ℝ` such that every
-strictly positive convex series `∑' n, c n * f n z` (`0 < c n`, `HasSum c 1`) attains its
-maximum on `Z`, for every `ε > 0` there exists `z₀ : Z` whose `limsup` is within `ε` of the
-infimum of `sSup (range g)` over `g ∈ convexHull ℝ (range f)`. -/
-theorem exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Nonempty Z]
-    {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
+/-- **Simons's Inequality with Boundary (quantitative `ε`-form with strictly positive weights).**
+Given a nonempty type `Z`, a boundary `B : Set Z`, and a uniformly bounded sequence
+`f : ℕ → Z → ℝ` such that every strictly positive convex series `∑' n, c n * f n z` (`0 < c n`,
+`HasSum c 1`) attains its maximum over `Z` at a point of `B`, for every `ε > 0` there exists
+`z₀ ∈ B` whose `limsup` is within `ε` of the infimum of `sSup (range g)` over
+`g ∈ convexHull ℝ (range f)`. -/
+theorem exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Nonempty Z]
+    {B : Set Z} {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
     (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
-      ∃ z₀ : Z, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀)
+      ∃ z₀ ∈ B, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ z₀ : Z,
+    ∃ z₀ ∈ B,
       sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) - ε ≤
         limsup (fun n ↦ f n z₀) atTop := by
   classical
@@ -385,8 +388,8 @@ theorem exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Non
       _ = ∑' k, c k * f k z := by
         congr 1; ext k
         rw [tsum_mul_right]
-  -- Pick `z₀ : Z` maximizing `G 0`.
-  obtain ⟨z₀, hz₀⟩ := hmax c hc_pos hc_sum
+  -- Pick `z₀ ∈ B` maximizing `G 0` over `Z`.
+  obtain ⟨z₀, hz₀B, hz₀⟩ := hmax c hc_pos hc_sum
   have hz₀_max (z : Z) : G 0 z ≤ G 0 z₀ := by rw [hG0_eq z, hG0_eq z₀]; exact hz₀ z
   -- Decomposition `G 0 z = S n z + 2^{-n} * G n z` and recurrence `G n = 2⁻¹ w n + 2⁻¹ G (n+1)`.
   have hG_rec (n : ℕ) (z : Z) :
@@ -570,7 +573,7 @@ theorem exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Non
     exact csInf_le (bddBelow_image_sSup_convexHull hM)
       ⟨evalTail f v, evalTail_mem_convexHull f hv, rfl⟩
   -- Conclude `sInf ... - ε ≤ limsup (fun k ↦ f k z₀) atTop` via `le_limsup_iff'`.
-  refine ⟨z₀, ?_⟩
+  refine ⟨z₀, hz₀B, ?_⟩
   rw [le_limsup_iff'
     (isCoboundedUnder_le_of_eventually_le atTop
       (Eventually.of_forall fun n ↦ (abs_le.mp (hM n z₀)).1))
@@ -600,6 +603,64 @@ theorem exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Non
       _ = y := by rw [tsum_mul_right, hasSum_half_pow_succ.tsum_eq, one_mul]
   linarith [hG0_le N]
 
+/-- **Simons's Inequality with Boundary (quantitative `ε`-form with nonnegative weights).** -/
+theorem exists_mem_sub_le_limsup_of_forall_hasSum_exists_isMax {Z : Type u} [Nonempty Z]
+    {B : Set Z} {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
+      ∃ z₀ ∈ B, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ z₀ ∈ B,
+      sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) - ε ≤
+        limsup (fun n ↦ f n z₀) atTop :=
+  exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax hM
+    (fun c hc ↦ hmax c fun n ↦ (hc n).le) hε
+
+/-- **Simons's Inequality with Boundary (supremum-infimum form with strictly positive weights).**
+If every strictly positive convex series `∑' n, c n * f n` attains its maximum over `Z` at a point
+of the boundary `B : Set Z`, then the infimum of `sSup (range g)` over `g ∈ convexHull ℝ (range f)`
+is at most the supremum over `z ∈ B` of `limsup (fun n ↦ f n z) atTop`. -/
+theorem csInf_sSup_convexHull_le_sSup_limsup_of_pos {Z : Type u} [Nonempty Z]
+    {B : Set Z} {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
+      ∃ z₀ ∈ B, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
+    sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) ≤
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) := by
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨z₀, hz₀B, hz₀⟩ :=
+    exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax hM hmax hε
+  have hbdd : BddAbove ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) :=
+    (bddAbove_range_limsup hM).mono (image_subset_range _ _)
+  have hle : limsup (fun n ↦ f n z₀) atTop ≤
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) :=
+    le_csSup hbdd (mem_image_of_mem _ hz₀B)
+  linarith
+
+/-- **Simons's Inequality with Boundary (supremum-infimum form).** -/
+theorem csInf_sSup_convexHull_le_sSup_limsup {Z : Type u} [Nonempty Z]
+    {B : Set Z} {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
+      ∃ z₀ ∈ B, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
+    sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) ≤
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) :=
+  csInf_sSup_convexHull_le_sSup_limsup_of_pos hM fun c hc ↦ hmax c fun n ↦ (hc n).le
+
+/-- **Simons's Inequality (quantitative `ε`-form with strictly positive weights).**
+Given a nonempty type `Z` and a uniformly bounded sequence `f : ℕ → Z → ℝ` such that every
+strictly positive convex series `∑' n, c n * f n z` (`0 < c n`, `HasSum c 1`) attains its
+maximum on `Z`, for every `ε > 0` there exists `z₀ : Z` whose `limsup` is within `ε` of the
+infimum of `sSup (range g)` over `g ∈ convexHull ℝ (range f)`. -/
+theorem exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax {Z : Type u} [Nonempty Z]
+    {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
+      ∃ z₀ : Z, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ z₀ : Z,
+      sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) - ε ≤
+        limsup (fun n ↦ f n z₀) atTop := by
+  obtain ⟨z₀, -, hz₀⟩ := exists_mem_sub_le_limsup_of_forall_pos_hasSum_exists_isMax
+    (B := univ) hM (fun c hc hsum ↦ let ⟨z₀, hz₀⟩ := hmax c hc hsum; ⟨z₀, trivial, hz₀⟩) hε
+  exact ⟨z₀, hz₀⟩
+
 /-- **Simons's Inequality (quantitative `ε`-form with nonnegative weights).** -/
 theorem exists_sub_le_limsup_of_forall_hasSum_exists_isMax {Z : Type u} [Nonempty Z]
     {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n z, |f n z| ≤ M)
@@ -622,11 +683,8 @@ theorem csInf_sSup_convexHull_le_iSup_limsup_of_pos {Z : Type u} [Nonempty Z]
       ∃ z₀ : Z, ∀ z : Z, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
     sInf ((fun g : Z → ℝ ↦ sSup (range g)) '' convexHull ℝ (range f)) ≤
       ⨆ z : Z, limsup (fun n ↦ f n z) atTop := by
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨z₀, hz₀⟩ := exists_sub_le_limsup_of_forall_pos_hasSum_exists_isMax hM hmax hε
-  have hle : limsup (fun n ↦ f n z₀) atTop ≤ ⨆ z : Z, limsup (fun n ↦ f n z) atTop :=
-    le_ciSup (bddAbove_range_limsup hM) z₀
-  linarith
+  simpa [image_univ, sSup_range] using csInf_sSup_convexHull_le_sSup_limsup_of_pos
+    (B := univ) hM (fun c hc hsum ↦ let ⟨z₀, hz₀⟩ := hmax c hc hsum; ⟨z₀, trivial, hz₀⟩)
 
 /-- **Simons's Inequality (supremum-infimum form).** -/
 theorem csInf_sSup_convexHull_le_iSup_limsup {Z : Type u} [Nonempty Z]
@@ -637,25 +695,29 @@ theorem csInf_sSup_convexHull_le_iSup_limsup {Z : Type u} [Nonempty Z]
       ⨆ z : Z, limsup (fun n ↦ f n z) atTop :=
   csInf_sSup_convexHull_le_iSup_limsup_of_pos hM fun c hc ↦ hmax c fun n ↦ (hc n).le
 
-/-- **Simons's Inequality on a nonempty subset `s : Set Z`.** -/
-theorem csInf_sSup_image_convexHull_le_sSup_limsup {Z : Type u} {s : Set Z} (hs : s.Nonempty)
+/-- **Simons's Inequality on a nonempty subset `s : Set Z` with distinct boundary `B ⊆ s`
+(strictly positive weights).** -/
+theorem csInf_sSup_image_convexHull_le_sSup_limsup_of_subset_of_pos {Z : Type u}
+    {s B : Set Z} (hBs : B ⊆ s) (hs : s.Nonempty)
     {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n, ∀ z ∈ s, |f n z| ≤ M)
-    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
-      ∃ z₀ ∈ s, ∀ z ∈ s, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
+      ∃ z₀ ∈ B, ∀ z ∈ s, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
     sInf ((fun g : Z → ℝ ↦ sSup (g '' s)) '' convexHull ℝ (range f)) ≤
-      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' s) := by
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) := by
   have : Nonempty s := hs.to_subtype
   let f' : ℕ → s → ℝ := fun n z ↦ f n z.1
+  let B' : Set s := ((↑) : s → Z) ⁻¹' B
   have hM' : ∀ n (z : s), |f' n z| ≤ M := fun n z ↦ hM n z.1 z.2
-  have hmax' : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
-      ∃ z₀ : s, ∀ z : s, (∑' n, c n * f' n z) ≤ ∑' n, c n * f' n z₀ := by
+  have hmax' : ∀ c : ℕ → ℝ, (∀ n, 0 < c n) → HasSum c 1 →
+      ∃ z₀ ∈ B', ∀ z : s, (∑' n, c n * f' n z) ≤ ∑' n, c n * f' n z₀ := by
     intro c hc hsum
-    obtain ⟨z₀, hz₀s, hz₀⟩ := hmax c hc hsum
-    exact ⟨⟨z₀, hz₀s⟩, fun z ↦ hz₀ z.1 z.2⟩
-  have hmain := csInf_sSup_convexHull_le_iSup_limsup hM' hmax'
-  have hrhs : (⨆ z : s, limsup (fun n ↦ f' n z) atTop) =
-      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' s) := by
-    rw [sSup_image']
+    obtain ⟨z₀, hz₀B, hz₀⟩ := hmax c hc hsum
+    exact ⟨⟨z₀, hBs hz₀B⟩, hz₀B, fun z ↦ hz₀ z.1 z.2⟩
+  have hmain := csInf_sSup_convexHull_le_sSup_limsup_of_pos (B := B') hM' hmax'
+  have hrhs : ((fun z : s ↦ limsup (fun n ↦ f' n z) atTop) '' B') =
+      (fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B := by
+    change ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) ∘ ((↑) : s → Z)) '' B' = _
+    rw [image_comp, Subtype.image_preimage_coe, inter_eq_right.mpr hBs]
   rw [hrhs] at hmain
   refine le_trans ?_ hmain
   have hne : (convexHull ℝ (range f')).Nonempty :=
@@ -705,6 +767,26 @@ theorem csInf_sSup_image_convexHull_le_sSup_limsup {Z : Type u} {s : Set Z} (hs 
         rw [← hm]
         exact neg_le_of_abs_le (hM m z₀ hz₀)
   exact csInf_le hbdd ⟨g, hg, rfl⟩
+
+/-- **Simons's Inequality on a nonempty subset `s : Set Z` with distinct boundary `B ⊆ s`.** -/
+theorem csInf_sSup_image_convexHull_le_sSup_limsup_of_subset {Z : Type u}
+    {s B : Set Z} (hBs : B ⊆ s) (hs : s.Nonempty)
+    {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n, ∀ z ∈ s, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
+      ∃ z₀ ∈ B, ∀ z ∈ s, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
+    sInf ((fun g : Z → ℝ ↦ sSup (g '' s)) '' convexHull ℝ (range f)) ≤
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' B) :=
+  csInf_sSup_image_convexHull_le_sSup_limsup_of_subset_of_pos hBs hs hM
+    fun c hc ↦ hmax c fun n ↦ (hc n).le
+
+/-- **Simons's Inequality on a nonempty subset `s : Set Z`.** -/
+theorem csInf_sSup_image_convexHull_le_sSup_limsup {Z : Type u} {s : Set Z} (hs : s.Nonempty)
+    {f : ℕ → Z → ℝ} {M : ℝ} (hM : ∀ n, ∀ z ∈ s, |f n z| ≤ M)
+    (hmax : ∀ c : ℕ → ℝ, (∀ n, 0 ≤ c n) → HasSum c 1 →
+      ∃ z₀ ∈ s, ∀ z ∈ s, (∑' n, c n * f n z) ≤ ∑' n, c n * f n z₀) :
+    sInf ((fun g : Z → ℝ ↦ sSup (g '' s)) '' convexHull ℝ (range f)) ≤
+      sSup ((fun z : Z ↦ limsup (fun n ↦ f n z) atTop) '' s) :=
+  csInf_sSup_image_convexHull_le_sSup_limsup_of_subset Subset.rfl hs hM hmax
 
 end Simons
 
@@ -822,6 +904,25 @@ theorem surjective_inclusionInDoubleDual_of_real
     rw [RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re] at h0
     exact h0
   exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
+
+/-- If every continuous `𝕜`-linear functional on `E` attains its operator norm on `closedBall 0 1`,
+then every continuous `ℝ`-linear functional on `E` also attains its operator norm on
+`closedBall 0 1`. -/
+theorem forall_exists_norm_eq_real_of_forall_exists_norm_eq
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    (hNA : ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, ‖f x‖ = ‖f‖)
+    (g : StrongDual ℝ E) :
+    ∃ x ∈ closedBall (0 : E) 1, ‖g x‖ = ‖g‖ := by
+  obtain ⟨x, hx, hgx⟩ :=
+    exists_mem_closedBall_apply_eq_norm_of_norm_eq (hNA (g.extendRCLike (𝕜 := 𝕜)))
+  refine ⟨x, hx, ?_⟩
+  have hre : g x = ‖g‖ := by
+    calc
+      g x = re ((g.extendRCLike (𝕜 := 𝕜)) x) := by simp
+      _ = re (‖(g.extendRCLike : StrongDual 𝕜 E)‖ : 𝕜) := by rw [hgx]
+      _ = ‖(g.extendRCLike : StrongDual 𝕜 E)‖ := RCLike.ofReal_re _
+      _ = ‖g‖ := StrongDual.norm_extendRCLike g
+  rw [hre, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg g)]
 
 end Forward
 
@@ -979,6 +1080,66 @@ theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm
     ciSup_le hF_lim
   have hpos_lhs : 0 < d / (‖φ‖ + 1) := div_pos hd hφ_pos
   linarith
+
+/-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces (converse).**
+If every continuous `𝕜`-linear functional on a separable real or complex Banach space `E` attains
+its operator norm on the closed unit ball, then `E` is reflexive. -/
+theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm_eq
+    {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E]
+    (hNA : ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, ‖f x‖ = ‖f‖) :
+    Surjective (inclusionInDoubleDual 𝕜 E) := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  exact surjective_inclusionInDoubleDual_of_real
+    (surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm_eq_real
+      (forall_exists_norm_eq_real_of_forall_exists_norm_eq hNA))
+
+/-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces
+(`IsNormAttaining` converse).** -/
+theorem surjective_inclusionInDoubleDual_of_separableSpace_of_forall_isNormAttaining
+    {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E]
+    (hNA : ∀ f : StrongDual 𝕜 E, IsNormAttaining f) :
+    Surjective (inclusionInDoubleDual 𝕜 E) :=
+  surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm_eq fun f ↦
+    (isNormAttaining_def f).mp (hNA f)
+
+/-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces
+(norm-attaining `iff` characterization).** A separable real or complex Banach space is reflexive
+if and only if every continuous linear functional attains its norm on `closedBall 0 1`. -/
+theorem surjective_inclusionInDoubleDual_iff_forall_exists_norm_eq
+    {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E] :
+    Surjective (inclusionInDoubleDual 𝕜 E) ↔
+      ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, ‖f x‖ = ‖f‖ :=
+  ⟨exists_mem_closedBall_norm_eq_of_surjective_inclusionInDoubleDual,
+    surjective_inclusionInDoubleDual_of_separableSpace_of_forall_exists_norm_eq⟩
+
+/-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces
+(exact evaluation `iff` characterization).** A separable real or complex Banach space is reflexive
+if and only if every continuous linear functional attains its norm as a nonnegative real scalar
+value on `closedBall 0 1`. -/
+theorem surjective_inclusionInDoubleDual_iff_forall_exists_apply_eq_norm
+    {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E] :
+    Surjective (inclusionInDoubleDual 𝕜 E) ↔
+      ∀ f : StrongDual 𝕜 E, ∃ x ∈ closedBall (0 : E) 1, f x = (‖f‖ : 𝕜) := by
+  rw [surjective_inclusionInDoubleDual_iff_forall_exists_norm_eq]
+  refine ⟨fun h f ↦ exists_mem_closedBall_apply_eq_norm_of_norm_eq (h f), fun h f ↦ ?_⟩
+  obtain ⟨x, hx, hfx⟩ := h f
+  exact ⟨x, hx, by rw [hfx, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg f)]⟩
+
+/-- **James's Norm-Attainment Theorem for separable real or complex Banach spaces
+(`IsNormAttaining` `iff` characterization).** A separable real or complex Banach space is
+reflexive if and only if every continuous linear functional satisfies
+`PaperLib.ContinuousLinearMap.IsNormAttaining`. -/
+theorem surjective_inclusionInDoubleDual_iff_forall_isNormAttaining
+    {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E] :
+    Surjective (inclusionInDoubleDual 𝕜 E) ↔ ∀ f : StrongDual 𝕜 E, IsNormAttaining f := by
+  simp_rw [isNormAttaining_def]
+  exact surjective_inclusionInDoubleDual_iff_forall_exists_norm_eq
 
 end Separable
 

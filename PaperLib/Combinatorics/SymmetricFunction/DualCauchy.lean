@@ -1,9 +1,9 @@
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
+public import TauCeti.RepresentationTheory.Symmetric.Specht.ConjugateTable
 
 import TauCeti.GroupTheory.Perm.Partition
-import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
@@ -81,14 +81,12 @@ dual-basis reproducing kernel expansions across all classical symmetric-function
   `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_mul_lt`,
   `TauCeti.prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`: the dual Cauchy
   identity in degree $n$, in formal power series, and as a finite rectangular sum in $S$.
-- `TauCeti.spechtCharValue_conjugate`,
-  `TauCeti.sum_aeval_hsymmPart_mul_aeval_msymm`,
+- `TauCeti.sum_aeval_hsymmPart_mul_aeval_msymm`,
   `TauCeti.sum_aeval_esymmPart_mul_aeval_msymm`,
   `TauCeti.sum_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`,
-  `TauCeti.sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`: sign-transpose
-  character identity and dual-basis Cauchy and dual Cauchy reproducing kernels for
-  $(h_\lambda, m_\lambda)$, $(e_\lambda, m_\lambda)$, and weighted power sums
-  $(p_\lambda, p_\lambda)$.
+  `TauCeti.sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`: dual-basis Cauchy
+  and dual Cauchy reproducing kernels for $(h_\lambda, m_\lambda)$, $(e_\lambda, m_\lambda)$, and
+  weighted power sums $(p_\lambda, p_\lambda)$.
 - `TauCeti.aeval_one_dual_cauchy_fin_two_deg_two`,
   `TauCeti.exists_dual_cauchy_active_and_vanishing_fin_two`: concrete evaluations and non-vacuity
   witnesses on $\sigma = \tau = \mathrm{Fin}\,2$.
@@ -527,29 +525,6 @@ end SemiringKernels
 
 section PowerSumKernels
 
-/-- The character of the conjugate Specht module `S^{ν'}` at cycle type `λ ⊢ n` equals
-`(-1)^{n - ℓ(λ)}` times the character of `S^ν` at `λ`. -/
-theorem spechtCharValue_conjugate {n : ℕ} (nu lam : n.Partition) :
-    spechtCharValue nu.conjugate lam =
-      (-1 : ℤ) ^ (n - lam.parts.card) * spechtCharValue nu lam := by
-  obtain ⟨π, hπ⟩ := ConjClasses.exists_rep (partitionEquivConjClasses n lam)
-  have hparts : π.partition.parts = lam.parts := by
-    have hp := parts_partitionEquivConjClasses_symm_mk n π
-    rw [hπ, Equiv.symm_apply_apply] at hp
-    exact hp.symm
-  have hle : lam.parts.card ≤ n := lam.card_parts_le
-  have hcard : π.partition.parts.card = lam.parts.card := congrArg Multiset.card hparts
-  have hpar : Fintype.card (Fin n) + π.partition.parts.card =
-      n - lam.parts.card + 2 * lam.parts.card := by
-    have hfn : Fintype.card (Fin n) = n := Fintype.card_fin n
-    omega
-  have hsign : (Equiv.Perm.sign π : ℤ) = (-1 : ℤ) ^ (n - lam.parts.card) := by
-    rw [Equiv.Perm.sign_of_parts_partition, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
-      hpar, pow_add, pow_mul]
-    norm_num
-  rw [spechtCharValue_eq_spechtChar _ _ hπ, spechtCharValue_eq_spechtChar _ _ hπ,
-    spechtChar_conjugate, hsign]
-
 /-- Row orthogonality of `S_n` characters weighted by `z_λ⁻¹` inside any `ℚ`-algebra `R`. -/
 private theorem sum_zPart_inv_mul_spechtCharValue {R : Type*} [CommRing R] [Algebra ℚ R]
     {n : ℕ} (mu nu : n.Partition) :
@@ -641,8 +616,11 @@ theorem sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart
     refine sum_congr rfl fun nu _ ↦ ?_
     have hconj : (spechtCharValue nu.conjugate lam : R) =
         (-1 : R) ^ (n - lam.parts.card) * (spechtCharValue nu lam : R) := by
-      have hc := congrArg (Int.cast : ℤ → R) (spechtCharValue_conjugate nu lam)
-      simpa using hc
+      have hle : lam.parts.card ≤ n := lam.card_parts_le
+      have hpow : (-1 : R) ^ (n + lam.parts.card) = (-1 : R) ^ (n - lam.parts.card) := by
+        rw [show n + lam.parts.card = n - lam.parts.card + 2 * lam.parts.card by omega,
+          pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
+      simp [hpow]
     simp only [← Int.cast_smul_eq_zsmul R, Algebra.smul_def, map_mul, AlgHom.commutes, hconj]
     ring
   have h1 :

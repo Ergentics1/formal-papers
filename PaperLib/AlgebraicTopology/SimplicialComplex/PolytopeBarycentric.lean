@@ -433,7 +433,7 @@ private lemma bruggesserMani_of_subspace.{u} {m : ℕ} (hIH : FullDimBruggesserM
     rw [← himg_proper, faceOrderComplex_image_eq_map hφ_inj hφ_sub]
   refine ⟨?_, fun hm ↦ ?_⟩
   · rw [hmap_faces]
-    exact (isCombinatorialBall_map_iff hφ_inj).mpr hres.1
+    exact hres.1.map φ hφ_inj
   · obtain ⟨hS', hB', -⟩ := hres.2 hm
     refine ⟨?_, ?_⟩
     · rw [hmap_proper]
@@ -1085,7 +1085,7 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                     exact ⟨Set.mem_iUnion₂.mpr ⟨j.1.1, hjT', hG_Fj⟩, hG_Fr⟩
                 have hB12 : IsCombinatorialBall (B₁ ⊓ B₂) k'' := by
                   rw [hinf_eq_map]
-                  exact (isCombinatorialBall_map_iff hφr_inj).mpr hvis_Fr'
+                  exact hvis_Fr'.map φr hφr_inj
                 -- Verify `B₁ ⊓ B₂ ≤ ∂B₁` and `B₁ ⊓ B₂ ≤ ∂B₂`.
                 have hle2 : B₁ ⊓ B₂ ≤ B₂.pseudomanifoldBoundary d := by
                   rw [(hfacet_props π r).2]

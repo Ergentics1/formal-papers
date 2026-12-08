@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Normed.BanachLattice.LpOrder
 public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
@@ -15,15 +16,15 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 /-!
 # Linear Lattice Isomorphisms on $C_0(X, \mathbb{R})$ and $C(X, \mathbb{R})$
 
-This module develops ordered-module/separability infrastructure and the representation theorem for
-linear lattice isomorphisms on spaces of real-valued continuous functions vanishing at infinity and
-on compact Hausdorff spaces:
+This module develops separability infrastructure and the representation theorem for linear lattice
+isomorphisms on spaces of real-valued continuous functions vanishing at infinity and on compact
+Hausdorff spaces:
 
-1. **Separability and ordered-module instances**: `OnePoint.instSecondCountableTopology` for
-   second-countable locally compact Hausdorff spaces;
-   `ZeroAtInftyContinuousMap.instSecondCountableTopology` and
+1. **Separability instances**: `OnePoint.instSecondCountableTopology` for second-countable locally
+   compact Hausdorff spaces; `ZeroAtInftyContinuousMap.instSecondCountableTopology` and
    `ZeroAtInftyContinuousMap.instSeparableSpace` via the isometric one-point embedding
-   $C_0(X, E) \hookrightarrow C(X^+, E)$; and `BoundedContinuousFunction.instPosSMulMono` (reusing
+   $C_0(X, E) \hookrightarrow C(X^+, E)$ (reusing `BoundedContinuousFunction.instPosSMulMono` from
+   `PaperLib.Analysis.Normed.BanachLattice.LpOrder`, and
    `ZeroAtInftyContinuousMap.instHasSolidNorm` and `ZeroAtInftyContinuousMap.instPosSMulMono` from
    `PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples`).
 2. **Lattice functionals and isomorphisms on $C_0(X, \mathbb{R})$**: Automatic continuity
@@ -39,7 +40,7 @@ on compact Hausdorff spaces:
 
 ## Main declarations
 
-- `BoundedContinuousFunction.instPosSMulMono`, `OnePoint.instSecondCountableTopology`,
+- `OnePoint.instSecondCountableTopology`,
   `ZeroAtInftyContinuousMap.instSecondCountableTopology`,
   `ZeroAtInftyContinuousMap.instSeparableSpace`
 - `LinearEquiv.map_sup_symm`, `ZeroAtInftyContinuousMap.continuous_of_map_sup`,
@@ -62,19 +63,7 @@ public section
 open Filter Metric Set TopologicalSpace
 open scoped Topology ZeroAtInfty CompactlySupported BoundedContinuousFunction
 
-/-! ### Ordered-module and separability infrastructure -/
-
-namespace BoundedContinuousFunction
-
-/-- Pointwise `PosSMulMono` instance on `α →ᵇ β`. -/
-scoped instance instPosSMulMono {𝕜 α β : Type*} [TopologicalSpace α]
-    [PseudoMetricSpace 𝕜] [Zero 𝕜] [Preorder 𝕜]
-    [NormedAddCommGroup β] [Lattice β]
-    [SMul 𝕜 β] [IsBoundedSMul 𝕜 β] [PosSMulMono 𝕜 β] :
-    PosSMulMono 𝕜 (α →ᵇ β) where
-  smul_le_smul_of_nonneg_left _ hc _ _ hfg x := smul_le_smul_of_nonneg_left (hfg x) hc
-
-end BoundedContinuousFunction
+/-! ### Separability infrastructure -/
 
 namespace OnePoint
 
@@ -144,17 +133,12 @@ section Separability
 
 open scoped OnePoint
 
-private lemma isometry_toOnePoint {X E : Type*} [TopologicalSpace X] [R1Space X]
-    [NormedAddCommGroup E] : Isometry (toOnePoint : C₀(X, E) → C(OnePoint X, E)) :=
-  Isometry.of_dist_eq fun f g ↦ by
-    rw [dist_eq_norm, dist_eq_norm, ← toOnePoint_sub, norm_toOnePoint]
-
 /-- `C₀(X, E)` is second countable whenever `X` is second countable locally compact Hausdorff and
 `E` is a second-countable normed group. -/
 scoped instance instSecondCountableTopology {X E : Type*} [TopologicalSpace X]
     [LocallyCompactSpace X] [T2Space X] [SecondCountableTopology X] [NormedAddCommGroup E]
     [SecondCountableTopology E] : SecondCountableTopology C₀(X, E) :=
-  (isometry_toOnePoint (X := X) (E := E)).isUniformInducing.isInducing.secondCountableTopology
+  (isometry_toOnePoint (X := X) (β := E)).isUniformInducing.isInducing.secondCountableTopology
 
 /-- `C₀(X, E)` is separable whenever `X` is second countable locally compact Hausdorff and `E` is
 a second-countable normed group. -/

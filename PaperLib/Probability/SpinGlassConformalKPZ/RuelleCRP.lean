@@ -9,11 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 # Chinese Restaurant Process Distribution for Finite-`B` Ruelle Cascades
 
 Defines discrete ultrametric depth arrays `IsUltrametricOn`, nested equivalence-class partitions
-`level0Blocks`, the recursive Chinese Restaurant Process (CRP) probability `crpProb`, proves the
-one-step Ghirlanda–Guerra insertion ratio `crpProb_insert`, the leaf-block decomposition
-`leafBlockWeight`, the Schwinger limit `𝔼[leafBlockWeight / Z^n] → crpProb` along
-`IteratedLim k`, and simultaneous finite-branching approximation of the Parisi functional and
-CRP probabilities.
+`level0Blocks`, and the recursive Chinese Restaurant Process (CRP) weights `crpRaw` and
+probabilities `crpProb`, establishes their nonnegativity and continuity in the cascade weights,
+and proves the one-step Ghirlanda–Guerra insertion identities `crpRaw_insert` and `crpProb_insert`.
 -/
 
 @[expose] public section

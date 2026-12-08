@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Asymptotics.GevreyBorel.Resummation
+public import PaperLib.Combinatorics.Analytic.GeneratingSeries
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Radius
@@ -12,25 +13,24 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 /-!
 # Directional Borel Summability, Sectorial Gluing, and Stokes Phenomenon
 
-Formal Borel transform on power series rings (`PowerSeries.borelTransform`) and Borel radius
-blowup, complex directional rays (`Asymptotics.directionalRay`,
-`Asymptotics.directionalRayAngle`), directional Borel–Laplace sums
-(`Asymptotics.directionalBorelSum`), holomorphy and sectorial gluing, directional and global
-$1$-summability (`Asymptotics.HasDirectionalOneSum`, `Asymptotics.IsOneSummableInDir`,
-`Asymptotics.IsOneSummable`) with algebraic closure and Gevrey-$1$ necessity, Stokes phenomenon
-via Riemann's removable singularity theorem, and concrete Euler and squared-factorial witnesses.
-Circle-boundary singularities and $m$-summability / multi-summability live in the companion
-module `MultiSummability`.
+Radius-blowup and evaluation lemmas for the formal Borel transform on power series rings
+(`PowerSeries.borelTransform`, defined in `PaperLib.Combinatorics.Analytic.GeneratingSeries`),
+complex directional rays (`Asymptotics.directionalRay`, `Asymptotics.directionalRayAngle`),
+directional Borel–Laplace sums (`Asymptotics.directionalBorelSum`), holomorphy and sectorial gluing,
+directional and global $1$-summability (`Asymptotics.HasDirectionalOneSum`,
+`Asymptotics.IsOneSummableInDir`, `Asymptotics.IsOneSummable`) with algebraic closure and Gevrey-$1$
+necessity, Stokes phenomenon via Riemann's removable singularity theorem, and concrete Euler and
+squared-factorial witnesses. Circle-boundary singularities and $m$-summability / multi-summability
+live in the companion module `MultiSummability`.
 
 ## Main declarations
 
-- `PowerSeries.borelTransform`, `PowerSeries.borelTransform_def`,
-  `PowerSeries.coeff_borelTransform`, `PowerSeries.borelTransform_zero`,
-  `PowerSeries.borelTransform_add`, `PowerSeries.borelTransform_smul`,
-  `PowerSeries.coeff_borelTransform_eq_div`, `PowerSeries.evalAt_borelTransform_ofReal`,
-  `PowerSeries.le_radius_borelTransform_of_bound`,
-  `PowerSeries.ofReal_inv_le_radius_borelTransform_of_bound`: formal Borel transform and
-  radius-blowup comparison under Gevrey-$1$ coefficient bounds.
+- `PowerSeries.borelTransform_zero`, `PowerSeries.borelTransform_add`,
+  `PowerSeries.borelTransform_smul`, `PowerSeries.coeff_borelTransform_eq_div`,
+  `PowerSeries.evalAt_borelTransform_ofReal`, `PowerSeries.le_radius_borelTransform_of_bound`,
+  `PowerSeries.ofReal_inv_le_radius_borelTransform_of_bound`: algebraic, evaluation, and
+  radius-blowup comparison lemmas for `PowerSeries.borelTransform` under Gevrey-$1$ coefficient
+  bounds.
 - `Asymptotics.directionalRay`, `Asymptotics.directionalRay_def`,
   `Asymptotics.mem_directionalRay_iff`, `Asymptotics.zero_mem_directionalRay`,
   `Asymptotics.directionalRay_neg_one`, `Asymptotics.directionalRayAngle`,
@@ -80,35 +80,18 @@ section AlgebraRat
 
 variable {R : Type*} [CommSemiring R] [Algebra ℚ R]
 
-/-- The *formal Borel transform* $\mathcal{B}(\sum c_k X^k) = \sum (k!)^{-1} c_k X^k$ on formal
-power series over a $\mathbb{Q}$-algebra. -/
-noncomputable def borelTransform (f : R⟦X⟧) : R⟦X⟧ :=
-  PowerSeries.mk fun k ↦ (k.factorial : ℚ)⁻¹ • coeff k f
-
-/-- Definitional unfolding of `PowerSeries.borelTransform`. -/
-lemma borelTransform_def :
-    borelTransform (R := R) = fun f ↦ PowerSeries.mk fun k ↦ (k.factorial : ℚ)⁻¹ • coeff k f :=
-  rfl
-
-/-- Coefficient formula for the formal Borel transform of a power series. -/
-@[simp, grind =]
-lemma coeff_borelTransform (f : R⟦X⟧) (k : ℕ) :
-    coeff k (borelTransform f) = (k.factorial : ℚ)⁻¹ • coeff k f :=
-  coeff_mk k _
-
 /-- The formal Borel transform sends zero to zero. -/
-@[simp]
-lemma borelTransform_zero : borelTransform (0 : R⟦X⟧) = 0 := by ext k; simp
+lemma borelTransform_zero : borelTransform (0 : R⟦X⟧) = 0 := map_zero _
 
 /-- The formal Borel transform is additive. -/
-@[simp]
 lemma borelTransform_add (f g : R⟦X⟧) :
-    borelTransform (f + g) = borelTransform f + borelTransform g := by ext k; simp [smul_add]
+    borelTransform (f + g) = borelTransform f + borelTransform g := map_add _ _ _
 
 /-- The formal Borel transform commutes with scalar multiplication compatible with $\mathbb{Q}$. -/
 lemma borelTransform_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass ℚ S R] (a : S)
     (f : R⟦X⟧) : borelTransform (a • f) = a • borelTransform f := by
-  ext k; simp [coeff_smul, smul_comm]
+  ext k
+  simp only [coeff_borelTransform, coeff_smul, ← Algebra.smul_def, smul_comm]
 
 end AlgebraRat
 
@@ -120,7 +103,7 @@ variable {K : Type*} [Field K] [CharZero K]
 `coeff k f / (k.factorial : K)`. -/
 lemma coeff_borelTransform_eq_div (f : K⟦X⟧) (k : ℕ) :
     coeff k (borelTransform f) = coeff k f / (k.factorial : K) := by
-  rw [coeff_borelTransform, Algebra.smul_def, map_inv₀, map_natCast, inv_mul_eq_div]
+  rw [coeff_borelTransform, one_div, map_inv₀, map_natCast, inv_mul_eq_div]
 
 end FieldCharZero
 
@@ -772,40 +755,54 @@ section OneSummable
 /-- A formal coefficient sequence $c : \mathbb{N} \to \mathbb{C}$ admits *directional Borel sum*
 $f : \mathbb{C} \to \mathbb{C}$ in direction $\theta \in \mathbb{R}$ if its formal Borel
 transform converges on some open disk `ball 0 r` ($r > 0$), extends holomorphically to an open
-neighborhood $U$ of `directionalRayAngle θ` with exponential growth bound
-$\|B(t e^{i\theta})\| \le M e^{\sigma t}$ ($t \ge 0$), and $f(z) = \mathcal{L}_\theta B(z)$
-on $\{z \ne 0 : \sigma < \mathrm{Re}(e^{i\theta} / z)\}$. -/
+neighborhood $U$ of an infinite closed sector
+$\{t e^{i\alpha} : t \ge 0,\; \alpha \in [\theta - \varepsilon, \theta + \varepsilon]\}$
+($\varepsilon > 0$) with uniform sectorial exponential growth bound
+$\|B(t e^{i\alpha})\| \le M e^{\sigma t}$ ($t \ge 0$,
+$\alpha \in [\theta - \varepsilon, \theta + \varepsilon]$), and $f(z) = \mathcal{L}_\alpha B(z)$
+on $\{z \ne 0 : \sigma < \mathrm{Re}(e^{i\alpha} / z)\}$ for every
+$\alpha \in [\theta - \varepsilon, \theta + \varepsilon]$. -/
 def HasDirectionalOneSum (c : ℕ → ℂ) (θ : ℝ) (f : ℂ → ℂ) : Prop :=
-  ∃ (r : ℝ) (_ : 0 < r) (U : Set ℂ) (_ : IsOpen U) (_ : directionalRayAngle θ ⊆ U)
+  ∃ (r ε : ℝ) (_ : 0 < r) (_ : 0 < ε) (U : Set ℂ) (_ : IsOpen U)
+    (_ : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+      (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) ∈ U)
     (B : ℂ → ℂ) (_ : DifferentiableOn ℂ B U) (M σ : ℝ),
     (∀ w ∈ Metric.ball (0 : ℂ) r,
       Summable (fun k : ℕ ↦ (c k / (k.factorial : ℂ)) * w ^ k) ∧
         B w = (PowerSeries.borelTransform (PowerSeries.mk c)).evalAt w) ∧
-    (∀ t : ℝ, 0 ≤ t → ‖B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) ∧
-    (∀ z : ℂ, z ≠ 0 → σ < (Complex.exp ((θ : ℂ) * Complex.I) / z).re →
+    (∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+      ‖B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) ∧
+    (∀ α ∈ Icc (θ - ε) (θ + ε), ∀ z : ℂ, z ≠ 0 →
+      σ < (Complex.exp ((α : ℂ) * Complex.I) / z).re →
       IntegrableOn
-        (fun t : ℝ ↦ Complex.exp (-((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) / z)) •
-          B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))) (Ioi 0) volume ∧
-      f z = directionalBorelSum B θ z)
+        (fun t : ℝ ↦ Complex.exp (-((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) / z)) •
+          B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))) (Ioi 0) volume ∧
+      f z = directionalBorelSum B α z)
 
 /-- Definitional unfolding of `HasDirectionalOneSum`. -/
 lemma hasDirectionalOneSum_def :
     HasDirectionalOneSum = fun (c : ℕ → ℂ) (θ : ℝ) (f : ℂ → ℂ) ↦
-      ∃ (r : ℝ) (_ : 0 < r) (U : Set ℂ) (_ : IsOpen U) (_ : directionalRayAngle θ ⊆ U)
+      ∃ (r ε : ℝ) (_ : 0 < r) (_ : 0 < ε) (U : Set ℂ) (_ : IsOpen U)
+        (_ : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+          (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) ∈ U)
         (B : ℂ → ℂ) (_ : DifferentiableOn ℂ B U) (M σ : ℝ),
         (∀ w ∈ Metric.ball (0 : ℂ) r,
           Summable (fun k : ℕ ↦ (c k / (k.factorial : ℂ)) * w ^ k) ∧
             B w = (PowerSeries.borelTransform (PowerSeries.mk c)).evalAt w) ∧
-        (∀ t : ℝ, 0 ≤ t →
-          ‖B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) ∧
-        (∀ z : ℂ, z ≠ 0 → σ < (Complex.exp ((θ : ℂ) * Complex.I) / z).re →
+        (∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+          ‖B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) ∧
+        (∀ α ∈ Icc (θ - ε) (θ + ε), ∀ z : ℂ, z ≠ 0 →
+          σ < (Complex.exp ((α : ℂ) * Complex.I) / z).re →
           IntegrableOn
-            (fun t : ℝ ↦ Complex.exp (-((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) / z)) •
-              B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))) (Ioi 0) volume ∧
-          f z = directionalBorelSum B θ z) := rfl
+            (fun t : ℝ ↦
+              Complex.exp (-((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) / z)) •
+                B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))) (Ioi 0) volume ∧
+          f z = directionalBorelSum B α z) := rfl
 
 /-- A formal coefficient sequence $c : \mathbb{N} \to \mathbb{C}$ is *$1$-summable in direction
-$\theta$* if it admits a directional Borel sum in direction $\theta$. -/
+$\theta$* if it admits a directional Borel sum in direction $\theta$ (equivalently, its Borel
+transform continues analytically to an infinite sector bisected by $\theta$ with uniform sectorial
+exponential growth of order $1$). -/
 def IsOneSummableInDir (c : ℕ → ℂ) (θ : ℝ) : Prop :=
   ∃ f : ℂ → ℂ, HasDirectionalOneSum c θ f
 
@@ -815,32 +812,66 @@ lemma isOneSummableInDir_iff {c : ℕ → ℂ} {θ : ℝ} :
     IsOneSummableInDir c θ ↔ ∃ f : ℂ → ℂ, HasDirectionalOneSum c θ f := Iff.rfl
 
 /-- Sufficient continuation criterion yielding `IsOneSummableInDir c θ` from an analytic Borel
-continuation along `directionalRayAngle θ` with exponential growth. -/
-theorem isOneSummableInDir_of_continuation {c : ℕ → ℂ} {θ r M σ : ℝ} {U : Set ℂ} {B : ℂ → ℂ}
-    (hr : 0 < r) (hU : IsOpen U) (hray : directionalRayAngle θ ⊆ U)
+continuation on an open neighborhood of an infinite closed sector bisected by angle $\theta$ with
+uniform sectorial exponential growth. -/
+theorem isOneSummableInDir_of_continuation {c : ℕ → ℂ} {θ r ε M σ : ℝ} {U : Set ℂ}
+    {B : ℂ → ℂ} (hr : 0 < r) (hε : 0 < ε) (hU : IsOpen U)
+    (hsector : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+      (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) ∈ U)
     (hB_diff : DifferentiableOn ℂ B U)
     (hB_eq : ∀ w ∈ Metric.ball (0 : ℂ) r,
       Summable (fun k : ℕ ↦ (c k / (k.factorial : ℂ)) * w ^ k) ∧
         B w = (PowerSeries.borelTransform (PowerSeries.mk c)).evalAt w)
-    (hB_exp : ∀ t : ℝ, 0 ≤ t →
-      ‖B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) :
-    IsOneSummableInDir c θ :=
-  ⟨directionalBorelSum B θ, r, hr, U, hU, hray, B, hB_diff, M, σ, hB_eq, hB_exp,
-    fun _ _ hz_re ↦ ⟨integrableOn_directionalBorelSum_integrand
-      (aestronglyMeasurable_ray_of_differentiableOn hray hB_diff) hB_exp hz_re, rfl⟩⟩
+    (hB_exp : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε) (θ + ε),
+      ‖B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ * t)) :
+    IsOneSummableInDir c θ := by
+  let ε' : ℝ := min ε (Real.pi / 2)
+  let σ' : ℝ := max σ 0
+  have hε' : 0 < ε' := lt_min hε (half_pos Real.pi_pos)
+  have hε'_le : ε' ≤ ε := min_le_left _ _
+  have hwidth : (θ + ε') - (θ - ε') ≤ Real.pi := by linarith [min_le_right ε (Real.pi / 2)]
+  have hM0 : 0 ≤ M := by
+    simpa using (norm_nonneg _).trans (hB_exp 0 le_rfl θ ⟨by linarith, by linarith⟩)
+  have hsub : ∀ α ∈ Icc (θ - ε') (θ + ε'), α ∈ Icc (θ - ε) (θ + ε) := fun α hα ↦
+    ⟨by linarith [hα.1], by linarith [hα.2]⟩
+  have hsector' : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε') (θ + ε'),
+      (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) ∈ U := fun t ht α hα ↦
+    hsector t ht α (hsub α hα)
+  have hB_exp' : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - ε') (θ + ε'),
+      ‖B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖ ≤ M * Real.exp (σ' * t) :=
+    fun t ht α hα ↦
+      (hB_exp t ht α (hsub α hα)).trans (mul_le_mul_of_nonneg_left
+        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left σ 0) ht)) hM0)
+  obtain ⟨F, _, hF⟩ :=
+    exists_differentiableOn_sector_directionalBorelSum hwidth (le_max_right σ 0)
+      hU hsector' hB_diff hB_exp'
+  exact ⟨F, r, ε', hr, hε', U, hU, hsector', B, hB_diff, M, σ', hB_eq, hB_exp',
+    fun α hα z hz0 hz_re ↦ ⟨integrableOn_directionalBorelSum_integrand
+      (aestronglyMeasurable_ray_of_differentiableOn
+        (fun _ ⟨t, ht, hw⟩ ↦ hw ▸ hsector' t ht α hα) hB_diff)
+      (fun t ht ↦ hB_exp' t ht α hα) hz_re, hF α hα z hz0 hz_re⟩⟩
 
 /-- Congruence of `IsOneSummableInDir` under angle shifts leaving $e^{i\theta}$ unchanged. -/
 theorem IsOneSummableInDir.congr_exp {c : ℕ → ℂ} {θ₁ θ₂ : ℝ}
     (hexp : Complex.exp ((θ₁ : ℂ) * Complex.I) = Complex.exp ((θ₂ : ℂ) * Complex.I))
     (h : IsOneSummableInDir c θ₁) : IsOneSummableInDir c θ₂ := by
-  obtain ⟨_, r, hr, U, hU, hray, B, hB_diff, M, σ, hB_eq, hB_exp, _⟩ := h
-  exact isOneSummableInDir_of_continuation hr hU
-    (by simpa [directionalRayAngle_def, ← hexp] using hray) hB_diff hB_eq fun t ht ↦ by
-    simpa [← hexp] using hB_exp t ht
+  obtain ⟨_, r, ε, hr, hε, U, hU, hsector, B, hB_diff, M, σ, hB_eq, hB_exp, _⟩ := h
+  have hshift : ∀ α : ℝ,
+      Complex.exp ((α : ℂ) * Complex.I) =
+        Complex.exp (((α + (θ₁ - θ₂) : ℝ) : ℂ) * Complex.I) := fun α ↦ by
+    have hdiff : Complex.exp (((θ₁ - θ₂ : ℝ) : ℂ) * Complex.I) = 1 := by
+      rw [Complex.ofReal_sub, sub_mul, Complex.exp_sub, hexp, div_self (Complex.exp_ne_zero _)]
+    rw [Complex.ofReal_add, add_mul, Complex.exp_add, hdiff, mul_one]
+  refine isOneSummableInDir_of_continuation (M := M) (σ := σ) hr hε hU (fun t ht α hα ↦ ?_)
+    hB_diff hB_eq (fun t ht α hα ↦ ?_)
+  · rw [hshift α]
+    exact hsector t ht (α + (θ₁ - θ₂)) ⟨by linarith [hα.1], by linarith [hα.2]⟩
+  · rw [hshift α]
+    exact hB_exp t ht (α + (θ₁ - θ₂)) ⟨by linarith [hα.1], by linarith [hα.2]⟩
 
 /-- A formal coefficient sequence $c : \mathbb{N} \to \mathbb{C}$ is *$1$-summable* if its formal
-Borel transform has positive radius of convergence and $c$ is $1$-summable in all unit directions
-$u \in S^1$ outside a finite set of exceptional directions $F$. -/
+Borel transform has positive radius of convergence and $c$ is sectorially $1$-summable in all unit
+directions $u \in S^1$ outside a finite set of exceptional directions $F$. -/
 def IsOneSummable (c : ℕ → ℂ) : Prop :=
   0 < (PowerSeries.borelTransform (PowerSeries.mk c)).radius ∧
     ∃ F : Finset (Metric.sphere (0 : ℂ) 1),
@@ -865,7 +896,7 @@ private lemma evalAt_borelTransform_mk (c : ℕ → ℂ) (w : ℂ) :
 /-- Every directionally $1$-summable series is a Gevrey-$1$ formal series. -/
 theorem IsOneSummableInDir.isGevreySeries {c : ℕ → ℂ} {θ : ℝ} (h : IsOneSummableInDir c θ) :
     IsGevreySeries 1 c := by
-  obtain ⟨_, r, hr, _, _, _, _, _, _, _, hB_eq, _⟩ := h
+  obtain ⟨_, r, _, hr, _, _, _, _, _, _, _, _, hB_eq, _⟩ := h
   have hr2 : 0 < r / 2 := half_pos hr
   have hw : ((r / 2 : ℝ) : ℂ) ∈ Metric.ball (0 : ℂ) r := by
     rw [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr2]
@@ -949,21 +980,32 @@ theorem IsOneSummable.isGevreySeries {c : ℕ → ℂ} (h : IsOneSummable c) : I
 
 /-- The zero series is $1$-summable in every direction. -/
 theorem IsOneSummableInDir.zero (θ : ℝ) : IsOneSummableInDir 0 θ :=
-  isOneSummableInDir_of_continuation (r := 1) (U := univ) (B := 0) (M := 0) (σ := 0)
-    zero_lt_one isOpen_univ (subset_univ _) (differentiableOn_const (0 : ℂ))
-    (fun _ _ ↦ ⟨by simp, by simp [evalAt_borelTransform_mk]⟩) (fun _ _ ↦ by simp)
+  isOneSummableInDir_of_continuation (r := 1) (ε := 1) (U := univ) (B := 0) (M := 0) (σ := 0)
+    zero_lt_one zero_lt_one isOpen_univ (fun _ _ _ _ ↦ trivial) (differentiableOn_const (0 : ℂ))
+    (fun _ _ ↦ ⟨by simp, by simp⟩) (fun _ _ _ _ ↦ by simp)
 
 /-- Pointwise addition preserves directional $1$-summability. -/
 theorem IsOneSummableInDir.add {c₁ c₂ : ℕ → ℂ} {θ : ℝ}
     (h₁ : IsOneSummableInDir c₁ θ) (h₂ : IsOneSummableInDir c₂ θ) :
     IsOneSummableInDir (c₁ + c₂) θ := by
-  obtain ⟨_, r₁, hr₁, U₁, hU₁, hray₁, B₁, hB₁_diff, M₁, σ₁, hB₁_eq, hB₁_exp, _⟩ := h₁
-  obtain ⟨_, r₂, hr₂, U₂, hU₂, hray₂, B₂, hB₂_diff, M₂, σ₂, hB₂_eq, hB₂_exp, _⟩ := h₂
-  refine isOneSummableInDir_of_continuation (r := min r₁ r₂) (U := U₁ ∩ U₂) (B := B₁ + B₂)
-    (M := max M₁ 0 + max M₂ 0) (σ := max σ₁ σ₂) (lt_min hr₁ hr₂) (hU₁.inter hU₂)
-    (subset_inter hray₁ hray₂) ((hB₁_diff.mono inter_subset_left).add
-      (hB₂_diff.mono inter_subset_right))
-    (fun w hw ↦ ?_) (fun t ht ↦ ?_)
+  obtain ⟨_, r₁, ε₁, hr₁, hε₁, U₁, hU₁, hsec₁, B₁, hB₁_diff,
+    M₁, σ₁, hB₁_eq, hB₁_exp, _⟩ := h₁
+  obtain ⟨_, r₂, ε₂, hr₂, hε₂, U₂, hU₂, hsec₂, B₂, hB₂_diff,
+    M₂, σ₂, hB₂_eq, hB₂_exp, _⟩ := h₂
+  have hsub₁ :
+      ∀ α ∈ Icc (θ - min ε₁ ε₂) (θ + min ε₁ ε₂), α ∈ Icc (θ - ε₁) (θ + ε₁) :=
+    fun α hα ↦ ⟨by linarith [hα.1, min_le_left ε₁ ε₂],
+      by linarith [hα.2, min_le_left ε₁ ε₂]⟩
+  have hsub₂ :
+      ∀ α ∈ Icc (θ - min ε₁ ε₂) (θ + min ε₁ ε₂), α ∈ Icc (θ - ε₂) (θ + ε₂) :=
+    fun α hα ↦ ⟨by linarith [hα.1, min_le_right ε₁ ε₂],
+      by linarith [hα.2, min_le_right ε₁ ε₂]⟩
+  refine isOneSummableInDir_of_continuation (r := min r₁ r₂) (ε := min ε₁ ε₂)
+    (U := U₁ ∩ U₂) (B := B₁ + B₂) (M := max M₁ 0 + max M₂ 0) (σ := max σ₁ σ₂)
+    (lt_min hr₁ hr₂) (lt_min hε₁ hε₂) (hU₁.inter hU₂)
+    (fun t ht α hα ↦ ⟨hsec₁ t ht α (hsub₁ α hα), hsec₂ t ht α (hsub₂ α hα)⟩)
+    ((hB₁_diff.mono inter_subset_left).add (hB₂_diff.mono inter_subset_right))
+    (fun w hw ↦ ?_) (fun t ht α hα ↦ ?_)
   · have hw₁ := Metric.ball_subset_ball (min_le_left _ _) hw
     have hw₂ := Metric.ball_subset_ball (min_le_right _ _) hw
     have hs₁ := (hB₁_eq w hw₁).1
@@ -976,9 +1018,10 @@ theorem IsOneSummableInDir.add {c₁ c₂ : ℕ → ℂ} {θ : ℝ}
       Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) ht)
     have hexp₂ : Real.exp (σ₂ * t) ≤ Real.exp (max σ₁ σ₂ * t) :=
       Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) ht)
-    calc ‖(B₁ + B₂) ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖
+    calc ‖(B₁ + B₂) ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖
         ≤ M₁ * Real.exp (σ₁ * t) + M₂ * Real.exp (σ₂ * t) :=
-          (norm_add_le _ _).trans (add_le_add (hB₁_exp t ht) (hB₂_exp t ht))
+          (norm_add_le _ _).trans
+            (add_le_add (hB₁_exp t ht α (hsub₁ α hα)) (hB₂_exp t ht α (hsub₂ α hα)))
       _ ≤ max M₁ 0 * Real.exp (max σ₁ σ₂ * t) + max M₂ 0 * Real.exp (max σ₁ σ₂ * t) :=
           add_le_add
             ((mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le).trans
@@ -990,19 +1033,19 @@ theorem IsOneSummableInDir.add {c₁ c₂ : ℕ → ℂ} {θ : ℝ}
 /-- Constant scalar multiplication preserves directional $1$-summability. -/
 theorem IsOneSummableInDir.const_smul (a : ℂ) {c : ℕ → ℂ} {θ : ℝ}
     (h : IsOneSummableInDir c θ) : IsOneSummableInDir (fun k ↦ a * c k) θ := by
-  obtain ⟨_, r, hr, U, hU, hray, B, hB_diff, M, σ, hB_eq, hB_exp, _⟩ := h
-  refine isOneSummableInDir_of_continuation (r := r) (U := U) (B := fun w ↦ a * B w)
-    (M := ‖a‖ * max M 0) (σ := σ) hr hU hray (hB_diff.const_mul a)
-    (fun w hw ↦ ?_) (fun t ht ↦ ?_)
+  obtain ⟨_, r, ε, hr, hε, U, hU, hsector, B, hB_diff, M, σ, hB_eq, hB_exp, _⟩ := h
+  refine isOneSummableInDir_of_continuation (r := r) (ε := ε) (U := U) (B := fun w ↦ a * B w)
+    (M := ‖a‖ * max M 0) (σ := σ) hr hε hU hsector (hB_diff.const_mul a)
+    (fun w hw ↦ ?_) (fun t ht α hα ↦ ?_)
   · have hs := (hB_eq w hw).1
     refine ⟨(hs.mul_left a).congr fun k ↦ by simp [mul_div_assoc, mul_assoc], ?_⟩
     rw [(hB_eq w hw).2, evalAt_borelTransform_mk, evalAt_borelTransform_mk, ← tsum_mul_left]
     exact tsum_congr fun k ↦ by ring
-  · calc ‖a * B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖
-        = ‖a‖ * ‖B ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ := norm_mul _ _
+  · calc ‖a * B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖
+        = ‖a‖ * ‖B ((t : ℂ) * Complex.exp ((α : ℂ) * Complex.I))‖ := norm_mul _ _
       _ ≤ ‖a‖ * (max M 0 * Real.exp (σ * t)) :=
           mul_le_mul_of_nonneg_left
-            ((hB_exp t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+            ((hB_exp t ht α hα).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
               (Real.exp_pos _).le)) (norm_nonneg a)
       _ = ‖a‖ * max M 0 * Real.exp (σ * t) := by ring
 
@@ -1108,8 +1151,9 @@ theorem radius_pos_of_differentiableOn_punctured_ball_of_bounded {f : ℂ → �
     refine hcomp.trans (Asymptotics.isBigO_iff.mpr ⟨1, Eventually.of_forall fun x ↦ ?_⟩)
     simp [norm_pow]
   have hscale : IsAsymptoticScale (𝓝[>] (0 : ℝ)) (fun k (x : ℝ) ↦ (x : ℂ) ^ k) :=
-    isAsymptoticScale_iff.mpr fun k ↦ (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ) k).comp_tendsto
-      ((Complex.continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds)
+    isAsymptoticScale_iff.mpr fun k ↦
+      (isAsymptoticScale_iff.mp (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ)) k).comp_tendsto
+        ((Complex.continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds)
   have hne : ∀ k : ℕ, ∀ᶠ x : ℝ in 𝓝[>] (0 : ℝ), (x : ℂ) ^ k ≠ 0 := fun k ↦
     Filter.eventually_of_mem (self_mem_nhdsWithin (s := Ioi (0 : ℝ))) fun x hx ↦
       pow_ne_zero k (Complex.ofReal_ne_zero.mpr (show 0 < x from hx).ne')
@@ -1165,32 +1209,43 @@ theorem isOneSummableInDir_eulerCoeff {θ : ℝ}
       by nlinarith [sq_nonneg u.im]⟩
     refine lt_of_le_of_ne (by linarith [(abs_le.mp hle).1]) fun heq ↦ hu_ne ?_
     exact Complex.ext heq.symm (by simpa using (by nlinarith : u.im = 0))
-  let s : ℂ := u⁻¹
-  let c : ℝ := (1 + u.re) / 2
+  have hcos_gt : -1 < Real.cos θ := by simpa [u, Complex.exp_ofReal_mul_I_re] using hu_re_gt
+  let c : ℝ := (1 + Real.cos θ) / 4
   have hc_pos : 0 < c := by dsimp [c]; linarith
-  have hc_le : c ≤ 1 := by
-    have hre_le : u.re ≤ 1 := (Complex.re_le_norm u).trans_eq hu_norm
-    dsimp [c]; linarith
-  have hs_norm : ‖s‖ = 1 := by simp [s, hu_norm]
-  have hs_re : s.re = u.re := by
-    have hnsq : Complex.normSq u = 1 := by rw [Complex.normSq_eq_norm_sq, hu_norm, one_pow]
-    simp [s, Complex.inv_def, hnsq]
-  have hlower : ∀ t : ℝ, 0 ≤ t → c ≤ ‖(1 : ℂ) + (t : ℂ) * u‖ := fun t ht ↦ by
+  have hc_le : c ≤ 1 := by dsimp [c]; linarith [Real.cos_le_one θ]
+  have hlower : ∀ t : ℝ, 0 ≤ t → ∀ α ∈ Icc (θ - c) (θ + c),
+      c ≤ ‖(1 : ℂ) + (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I)‖ := by
+    intro t ht α hα
+    let uα : ℂ := Complex.exp ((α : ℂ) * Complex.I)
+    let s : ℂ := uα⁻¹
+    have huα_norm : ‖uα‖ = 1 := Complex.norm_exp_ofReal_mul_I α
+    have hs_norm : ‖s‖ = 1 := by simp [s, huα_norm]
+    have hs_re : s.re = Real.cos α := by
+      have hnsq : Complex.normSq uα = 1 := by rw [Complex.normSq_eq_norm_sq, huα_norm, one_pow]
+      simp [s, uα, Complex.inv_def, hnsq, Complex.exp_ofReal_mul_I_re]
+    have hcos_diff : |Real.cos α - Real.cos θ| ≤ c :=
+      (Real.abs_cos_sub_cos_le α θ).trans
+        (abs_le.mpr ⟨by linarith [hα.1], by linarith [hα.2]⟩)
+    have hcosα : 2 * c - 1 ≤ Real.cos α := by
+      have h1 : Real.cos θ - c ≤ Real.cos α := by linarith [(abs_le.mp hcos_diff).1]
+      dsimp [c] at h1 ⊢
+      linarith
     have hbound : c * (1 + t) ≤ ‖s + (t : ℂ)‖ := by
-      have hs_ineq : (2 * c - 1) * ‖s‖ ≤ s.re := by rw [hs_norm, hs_re]; dsimp [c]; linarith
+      have hs_ineq : (2 * c - 1) * ‖s‖ ≤ s.re := by rw [hs_norm, hs_re, mul_one]; exact hcosα
       simpa [hs_norm] using Complex.mul_norm_add_le_norm_add_ofReal hc_pos.le hc_le ht hs_ineq
-    have hu0 : u ≠ 0 := fun h0 ↦ by simp [h0] at hu_norm
-    have hprod : (1 : ℂ) + (t : ℂ) * u = u * (s + (t : ℂ)) := by
-      dsimp [s]; rw [mul_add, mul_inv_cancel₀ hu0, mul_comm u]
+    have huα0 : uα ≠ 0 := Complex.exp_ne_zero _
+    have hprod : (1 : ℂ) + (t : ℂ) * uα = uα * (s + (t : ℂ)) := by
+      dsimp [s]; rw [mul_add, mul_inv_cancel₀ huα0, mul_comm uα]
     calc c ≤ c * (1 + t) := le_mul_of_one_le_right hc_pos.le (by linarith)
       _ ≤ ‖s + (t : ℂ)‖ := hbound
-      _ = ‖(1 : ℂ) + (t : ℂ) * u‖ := by rw [hprod, norm_mul, hu_norm, one_mul]
-  refine isOneSummableInDir_of_continuation (r := 1) (U := {(-1 : ℂ)}ᶜ)
-    (B := fun w ↦ (1 + w)⁻¹) (M := c⁻¹) (σ := 0) zero_lt_one isOpen_compl_singleton
-    (fun w ⟨t, ht, hw⟩ hneg ↦ ?_) ?_ (fun w hw ↦ ?_) (fun t ht ↦ ?_)
-  · have hpos : 0 < ‖(1 : ℂ) + (t : ℂ) * u‖ := lt_of_lt_of_le hc_pos (hlower t ht)
-    have hw_neg : w = -1 := hneg
-    have h10 : (1 : ℂ) + (t : ℂ) * u = 0 := by rw [← hw, hw_neg]; norm_num
+      _ = ‖(1 : ℂ) + (t : ℂ) * uα‖ := by rw [hprod, norm_mul, huα_norm, one_mul]
+  refine isOneSummableInDir_of_continuation (r := 1) (ε := c) (U := {(-1 : ℂ)}ᶜ)
+    (B := fun w ↦ (1 + w)⁻¹) (M := c⁻¹) (σ := 0) zero_lt_one hc_pos isOpen_compl_singleton
+    (fun t ht α hα hneg ↦ ?_) ?_ (fun w hw ↦ ?_) (fun t ht α hα ↦ ?_)
+  · have hpos : 0 < ‖(1 : ℂ) + (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I)‖ :=
+      lt_of_lt_of_le hc_pos (hlower t ht α hα)
+    have h10 : (1 : ℂ) + (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) = 0 := by
+      rw [show (t : ℂ) * Complex.exp ((α : ℂ) * Complex.I) = -1 from hneg]; norm_num
     simp [h10] at hpos
   · exact ((differentiableOn_const (1 : ℂ)).add differentiableOn_id).inv fun w hw h0 ↦
       hw (add_eq_zero_iff_neg_eq.mp (show (1 : ℂ) + w = 0 from h0)).symm
@@ -1201,7 +1256,7 @@ theorem isOneSummableInDir_eulerCoeff {θ : ℝ}
     refine ⟨(summable_geometric_of_norm_lt_one hw1).congr fun k ↦ (hterm k).symm, ?_⟩
     rw [evalAt_borelTransform_mk, tsum_congr hterm, tsum_geometric_of_norm_lt_one hw1]; ring_nf
   · rw [zero_mul, Real.exp_zero, mul_one, norm_inv]
-    exact inv_anti₀ hc_pos (hlower t ht)
+    exact inv_anti₀ hc_pos (hlower t ht α hα)
 
 /-- Euler's alternating factorial series $c_k = (-1)^k k!$ is $1$-summable in all unit directions
 except $-1 \in S^1$ (corresponding to the negative real axis $\mathbb{R}_{\le 0}$). -/
@@ -1216,7 +1271,10 @@ theorem isOneSummable_eulerCoeff : IsOneSummable eulerCoeff := by
 /-- Euler's alternating factorial series fails to be $1$-summable in the negative-real direction
 $\theta = \pi$ because $(1 + w)^{-1}$ has a pole at $w = -1$. -/
 theorem not_isOneSummableInDir_eulerCoeff_pi : ¬ IsOneSummableInDir eulerCoeff Real.pi := by
-  rintro ⟨_, r, hr, U, hU, hray, B, hB_diff, _, _, hB_eq, _⟩
+  rintro ⟨_, r, ε, hr, hε, U, hU, hsector, B, hB_diff, _, _, hB_eq, _⟩
+  have hray : directionalRayAngle Real.pi ⊆ U := by
+    rintro w ⟨t, ht, rfl⟩
+    exact hsector t ht Real.pi ⟨by linarith, by linarith⟩
   let S : Set ℂ := {w : ℂ | ∀ᶠ z in 𝓝 w, B z = (1 + z)⁻¹}
   have hS_open : IsOpen S := isOpen_iff_eventually.mpr fun _ hz ↦ hz.eventually_nhds
   let W : Set ℝ := (fun t : ℝ ↦ -(t : ℂ)) ⁻¹' S

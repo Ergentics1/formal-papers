@@ -495,12 +495,12 @@ noncomputable instance instCommKrasnerMnHyperring (A : NaryHyperideal G m n) :
         (NaryHyper.comp_outerSlice n k (mk A) _ u).symm, nmul_mk]
     rw [hside i, hside j, NarySemigroup.nmul_assoc i j u]
   two_le_n := NaryMonoidWithZero.two_le_n (G := G) (n := n)
-  nmul_one_pad a := by
+  nmul_one i a := by
     induction a using HyperQuotient.ind with
     | _ a =>
-      rw [← mk_one, show NaryHyper.singlePad (n := n) (mk A 1) (mk A a) =
-          fun j ↦ mk A (NaryHyper.singlePad (n := n) 1 a j) from
-        (NaryHyper.comp_singlePad (mk A) 1 a).symm, nmul_mk, NaryMonoidWithZero.nmul_one_pad]
+      rw [← mk_one, show Function.update (fun _ ↦ mk A 1) i (mk A a) =
+          fun j ↦ mk A (Function.update (fun _ ↦ (1 : G)) i a j) from by
+        ext k; by_cases hk : k = i <;> simp [hk], nmul_mk, NaryMonoidWithZero.nmul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := by
     obtain ⟨u, rfl⟩ := lift_tuple v
     rw [nmul_mk, mk_eq_zero_iff]; rw [mk_eq_zero_iff] at hi; exact A.nmul_mem ⟨i, hi⟩

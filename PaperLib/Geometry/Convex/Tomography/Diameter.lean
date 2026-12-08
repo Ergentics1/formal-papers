@@ -188,7 +188,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   rw [innerWidth_def, innerSupportFun_singleton, innerSupportFun_singleton, inner_neg_right,
     add_neg_cancel]
 
-@[simp, grind =] theorem innerSupportFun_vadd_eq (a : E) (K : ConvexBody E) (u : E) :
+@[grind =] theorem innerSupportFun_vadd_eq (a : E) (K : ConvexBody E) (u : E) :
     (a +ᵥ K).innerSupportFun u = inner ℝ a u + K.innerSupportFun u := by
   rw [vadd_eq_singleton_add, innerSupportFun_add, innerSupportFun_singleton]
 

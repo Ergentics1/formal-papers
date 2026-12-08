@@ -11,7 +11,8 @@ import Mathlib.Data.Nat.Choose.Sum
 This module extends `TauCeti.UniformHypergraph` (`TauCeti.Combinatorics.Hypergraph.Basic`) with
 degrees, extremal degrees, codegrees, pair links, vertex-induced subhypergraphs, injective and
 induced embeddings, bundled hypergraph isomorphisms and equivalence relabellings, edit distance and
-`s`-closeness, strong independent sets, averaging supersaturation, and Alon–Spencer alteration:
+`s`-closeness, weak and strong independent sets, averaging supersaturation, and Alon–Spencer
+alteration:
 
 1. **Degrees, codegrees, pair links, and induced subhypergraphs**: `incEdges`, `degree`,
    `minDegree`, `maxDegree`, `codegree`, `pairLink`, `induce`, handshaking
@@ -23,18 +24,21 @@ induced embeddings, bundled hypergraph isomorphisms and equivalence relabellings
    `IsInducedEmbed`, `mapEquiv`, `Iso`, `IsIso`, `editDist`, `IsClose`, isomorphism invariance,
    metric axioms, the rational density Lipschitz bound
    (`abs_edgeDensity_sub_mul_choose_le_editDist`), `isClose_zero_iff_isIso`, and `IsClose.trans`.
-3. **Strong independent sets and Alon–Spencer alteration**: `IsStrongIndep`, `bernoulliWeight`,
-   superset marginals and first-moment identities (`sum_bernoulliWeight_superset`,
-   `sum_bernoulliWeight_eq_one`, `sum_bernoulliWeight_mul_card`,
-   `sum_bernoulliWeight_mul_card_edges_induce`), and `exists_isStrongIndep_card_ge`.
+3. **Weak and strong independent sets and Alon–Spencer alteration**: `IsWeakIndep`,
+   `IsStrongIndep`, `bernoulliWeight`, superset marginals and first-moment identities
+   (`sum_bernoulliWeight_superset`, `sum_bernoulliWeight_eq_one`, `sum_bernoulliWeight_mul_card`,
+   `sum_bernoulliWeight_mul_card_edges_induce`, `sum_bernoulliWeight_mul_sum_card_inter_sub_one`),
+   `exists_isWeakIndep_card_ge`, `exists_isStrongIndep_card_ge`, and
+   `exists_isStrongIndep_card_ge_choose_two`.
 4. **Non-vacuity and separation witnesses**: positive and negative witnesses on `Fin 3` and `Fin 4`
-   for `IsEmbed`, `IsInducedEmbed`, `IsIso`, and `IsStrongIndep`.
+   for `IsEmbed`, `IsInducedEmbed`, `IsIso`, `IsWeakIndep`, and `IsStrongIndep`, including a
+   `3`-uniform witness separating `IsWeakIndep` from `IsStrongIndep`.
 
 ## Main declarations
 
 - `TauCeti.UniformHypergraph.incEdges`, `degree`, `minDegree`, `maxDegree`, `codegree`, `pairLink`,
   `induce`, `IsEmbed`, `Embeds`, `IsInducedEmbed`, `mapEquiv`, `Iso`, `IsIso`, `isoMapEquiv`,
-  `editDist`, `IsClose`, `IsStrongIndep`, `bernoulliWeight`
+  `editDist`, `IsClose`, `IsWeakIndep`, `IsStrongIndep`, `bernoulliWeight`
 - `TauCeti.UniformHypergraph.sum_degree_eq_mul_card_edges`, `card_pairLink_eq_codegree`,
   `codegree_pair_le_choose`, `sum_card_edges_induce_powersetCard`,
   `choose_mul_le_sum_card_edges_induce`, `choose_mul_le_card_edges_induce_mul_choose`
@@ -42,7 +46,8 @@ induced embeddings, bundled hypergraph isomorphisms and equivalence relabellings
   `isClose_zero_iff_isIso`, `IsClose.trans`
 - `TauCeti.UniformHypergraph.sum_bernoulliWeight_superset`, `sum_bernoulliWeight_eq_one`,
   `sum_bernoulliWeight_mul_card`, `sum_bernoulliWeight_mul_card_edges_induce`,
-  `exists_isStrongIndep_card_ge`
+  `sum_bernoulliWeight_mul_sum_card_inter_sub_one`, `exists_isWeakIndep_card_ge`,
+  `exists_isStrongIndep_card_ge`, `exists_isStrongIndep_card_ge_choose_two`
 -/
 
 public section
@@ -740,41 +745,113 @@ theorem IsClose.trans {U V W : Type*} [DecidableEq V] [DecidableEq W] {s₁ s₂
 
 end EditDistance
 
-/-! ### Strong independent sets and Alon–Spencer probabilistic alteration -/
+/-! ### Weak and strong independent sets and Alon–Spencer probabilistic alteration -/
 
-section StrongIndep
+section Indep
 
 variable {r : ℕ} {V : Type*}
 
-/-- A finite vertex subset `I : Finset V` is a **strong independent set** of `H` if no hyperedge
-`e ∈ H.edges` satisfies `e ⊆ I`. -/
-def IsStrongIndep (H : UniformHypergraph r V) (I : Finset V) : Prop := ∀ e ∈ H.edges, ¬ e ⊆ I
+/-- A finite vertex subset `I : Finset V` is a **weak independent set** (or simply an independent
+set) of `H` if no hyperedge `e ∈ H.edges` satisfies `e ⊆ I`. -/
+def IsWeakIndep (H : UniformHypergraph r V) (I : Finset V) : Prop := ∀ e ∈ H.edges, ¬ e ⊆ I
 
-/-- Definitional unfolding of `H.IsStrongIndep I`. -/
-lemma isStrongIndep_def (H : UniformHypergraph r V) (I : Finset V) :
-    H.IsStrongIndep I = ∀ e ∈ H.edges, ¬ e ⊆ I := by rfl
+/-- Definitional unfolding of `H.IsWeakIndep I`. -/
+lemma isWeakIndep_def (H : UniformHypergraph r V) (I : Finset V) :
+    H.IsWeakIndep I = ∀ e ∈ H.edges, ¬ e ⊆ I := by rfl
 
-/-- Characterization of `H.IsStrongIndep I`. -/
-@[simp, grind =] lemma isStrongIndep_iff {H : UniformHypergraph r V} {I : Finset V} :
-    H.IsStrongIndep I ↔ ∀ e ∈ H.edges, ¬ e ⊆ I := Iff.rfl
+/-- Characterization of `H.IsWeakIndep I`. -/
+@[simp, grind =] lemma isWeakIndep_iff {H : UniformHypergraph r V} {I : Finset V} :
+    H.IsWeakIndep I ↔ ∀ e ∈ H.edges, ¬ e ⊆ I := Iff.rfl
 
-/-- When `1 ≤ r`, `∅` is a strong independent set of every `r`-uniform hypergraph. -/
-lemma isStrongIndep_empty (H : UniformHypergraph r V) (hr : 1 ≤ r) : H.IsStrongIndep ∅ := by
+/-- When `1 ≤ r`, `∅` is a weak independent set of every `r`-uniform hypergraph. -/
+lemma isWeakIndep_empty (H : UniformHypergraph r V) (hr : 1 ≤ r) : H.IsWeakIndep ∅ := by
   intro e he hsub
   have hcard : #e = r := H.edge_card e he
   rw [subset_empty.mp hsub, card_empty] at hcard; omega
 
+/-- Weak independent sets are closed downwards under subset inclusion. -/
+lemma IsWeakIndep.subset {H : UniformHypergraph r V} {I J : Finset V}
+    (hJ : H.IsWeakIndep J) (hIJ : I ⊆ J) : H.IsWeakIndep I :=
+  fun e he heI ↦ hJ e he (heI.trans hIJ)
+
+/-- The induced subhypergraph `H.induce I` has no hyperedges iff `I` is weakly independent. -/
+@[simp] lemma isWeakIndep_induce_edges_eq_empty_iff [DecidableEq V] {H : UniformHypergraph r V}
+    {I : Finset V} : (H.induce I).edges = ∅ ↔ H.IsWeakIndep I := by
+  simp [eq_empty_iff_forall_notMem, IsWeakIndep]
+
+/-- A finite vertex subset `I : Finset V` is a **strong independent set** of `H` if every hyperedge
+`e ∈ H.edges` meets `I` in at most one vertex (`((e : Set V) ∩ (I : Set V)).Subsingleton`,
+equivalently `#(e ∩ I) ≤ 1`). -/
+def IsStrongIndep (H : UniformHypergraph r V) (I : Finset V) : Prop :=
+  ∀ e ∈ H.edges, ((e : Set V) ∩ (I : Set V)).Subsingleton
+
+/-- Definitional unfolding of `H.IsStrongIndep I`. -/
+lemma isStrongIndep_def (H : UniformHypergraph r V) (I : Finset V) :
+    H.IsStrongIndep I = ∀ e ∈ H.edges, ((e : Set V) ∩ (I : Set V)).Subsingleton := by rfl
+
+/-- Characterization of `H.IsStrongIndep I`. -/
+@[simp, grind =] lemma isStrongIndep_iff {H : UniformHypergraph r V} {I : Finset V} :
+    H.IsStrongIndep I ↔ ∀ e ∈ H.edges, ((e : Set V) ∩ (I : Set V)).Subsingleton := Iff.rfl
+
+/-- Cardinality characterization of `H.IsStrongIndep I`: every hyperedge `e ∈ H.edges` satisfies
+`#(e ∩ I) ≤ 1`. -/
+lemma isStrongIndep_iff_card_inter_le_one [DecidableEq V] {H : UniformHypergraph r V}
+    {I : Finset V} : H.IsStrongIndep I ↔ ∀ e ∈ H.edges, #(e ∩ I) ≤ 1 := by
+  rw [isStrongIndep_iff]
+  refine forall₂_congr fun e _ ↦ ?_
+  rw [Finset.card_le_one]
+  exact ⟨fun h u hu v hv ↦ h ⟨(mem_inter.mp hu).1, (mem_inter.mp hu).2⟩
+      ⟨(mem_inter.mp hv).1, (mem_inter.mp hv).2⟩,
+    fun h u hu v hv ↦ h u (mem_inter.mpr ⟨hu.1, hu.2⟩) v (mem_inter.mpr ⟨hv.1, hv.2⟩)⟩
+
+/-- `∅` is a strong independent set of every `r`-uniform hypergraph. -/
+lemma isStrongIndep_empty (H : UniformHypergraph r V) : H.IsStrongIndep ∅ := by
+  intro e _ u hu
+  exact False.elim (notMem_empty u hu.2)
+
+/-- Every singleton `{v}` is a strong independent set of every `r`-uniform hypergraph. -/
+lemma isStrongIndep_singleton (H : UniformHypergraph r V) (v : V) : H.IsStrongIndep {v} := by
+  intro e _ u hu w hw
+  have hu' : u = v := mem_singleton.mp hu.2
+  have hw' : w = v := mem_singleton.mp hw.2
+  exact hu'.trans hw'.symm
+
 /-- Strong independent sets are closed downwards under subset inclusion. -/
 lemma IsStrongIndep.subset {H : UniformHypergraph r V} {I J : Finset V}
     (hJ : H.IsStrongIndep J) (hIJ : I ⊆ J) : H.IsStrongIndep I :=
-  fun e he heI ↦ hJ e he (heI.trans hIJ)
+  fun e he _ hu _ hv ↦ hJ e he ⟨hu.1, hIJ hu.2⟩ ⟨hv.1, hIJ hv.2⟩
 
-/-- The induced subhypergraph `H.induce I` has no hyperedges iff `I` is strongly independent. -/
-@[simp] lemma isStrongIndep_induce_edges_eq_empty_iff [DecidableEq V] {H : UniformHypergraph r V}
-    {I : Finset V} : (H.induce I).edges = ∅ ↔ H.IsStrongIndep I := by
-  simp [eq_empty_iff_forall_notMem, IsStrongIndep]
+/-- When `2 ≤ r`, every strong independent set of an `r`-uniform hypergraph is weakly
+independent. -/
+lemma IsStrongIndep.isWeakIndep {H : UniformHypergraph r V} {I : Finset V}
+    (hr : 2 ≤ r) (hI : H.IsStrongIndep I) : H.IsWeakIndep I := by
+  classical
+  intro e he heI
+  have hcard : #e ≤ 1 := by
+    have hle := (isStrongIndep_iff_card_inter_le_one.mp hI) e he
+    rwa [inter_eq_left.mpr heI] at hle
+  have hre := H.edge_card e he
+  omega
 
-end StrongIndep
+/-- For `2`-uniform hypergraphs (simple graphs), strong independence and weak independence
+coincide. -/
+lemma isStrongIndep_iff_isWeakIndep {H : UniformHypergraph 2 V} {I : Finset V} :
+    H.IsStrongIndep I ↔ H.IsWeakIndep I := by
+  classical
+  refine ⟨fun hI ↦ hI.isWeakIndep (by decide), fun hI ↦ ?_⟩
+  rw [isStrongIndep_iff_card_inter_le_one]
+  intro e he
+  by_contra! hgt
+  have heq : e ∩ I = e := eq_of_subset_of_card_le inter_subset_left
+    (by rw [H.edge_card e he]; omega)
+  exact hI e he (heq ▸ inter_subset_right)
+
+/-- When `2 ≤ r`, the induced subhypergraph on any strong independent set has no hyperedges. -/
+lemma IsStrongIndep.induce_edges_eq_empty [DecidableEq V] {H : UniformHypergraph r V}
+    {I : Finset V} (hr : 2 ≤ r) (hI : H.IsStrongIndep I) : (H.induce I).edges = ∅ :=
+  isWeakIndep_induce_edges_eq_empty_iff.mpr (hI.isWeakIndep hr)
+
+end Indep
 
 section Alteration
 
@@ -792,6 +869,13 @@ lemma bernoulliWeight_def (q : ℝ) (Q : Finset V) :
 lemma bernoulliWeight_nonneg {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (Q : Finset V) :
     0 ≤ bernoulliWeight q Q := by
   rw [bernoulliWeight_def]; exact mul_nonneg (pow_nonneg hq0 _) (pow_nonneg (sub_nonneg.mpr hq1) _)
+
+/-- Complement symmetry of Bernoulli weights:
+`bernoulliWeight q (univ \ Q) = bernoulliWeight (1 - q) Q`. -/
+lemma bernoulliWeight_sdiff_univ (q : ℝ) (Q : Finset V) :
+    bernoulliWeight q (univ \ Q) = bernoulliWeight (1 - q) Q := by
+  have hcompl : univ \ (univ \ Q) = Q := by ext x; simp
+  rw [bernoulliWeight_def, bernoulliWeight_def, hcompl, sub_sub_cancel, mul_comm]
 
 /-- **Superset marginal identity**: for any fixed subset `A : Finset V` and any `q : ℝ`, summing
 `bernoulliWeight q Q` over all `Q : Finset V` containing `A` equals `q ^ #A`. -/
@@ -857,40 +941,138 @@ theorem sum_bernoulliWeight_mul_card_edges_induce {r : ℕ} (H : UniformHypergra
     rw [← sum_filter, sum_bernoulliWeight_superset, H.edge_card e heH]
   rw [sum_congr rfl he, sum_const, nsmul_eq_mul, mul_comm]
 
+/-- **First-moment strong-independence excess**: for an `r`-uniform hypergraph `H` on `V`, the
+Bernoulli-weighted expectation of `∑ e ∈ H.edges, (#(e ∩ Q) - 1)` is
+`(r * q - 1 + (1 - q) ^ r) * #H.edges`. -/
+theorem sum_bernoulliWeight_mul_sum_card_inter_sub_one {r : ℕ} (H : UniformHypergraph r V)
+    (q : ℝ) :
+    (∑ Q : Finset V, bernoulliWeight q Q * ∑ e ∈ H.edges, ((#(e ∩ Q) - 1 : ℕ) : ℝ)) =
+      ((r : ℝ) * q - 1 + (1 - q) ^ r) * (#H.edges : ℝ) := by
+  simp_rw [mul_sum]
+  rw [sum_comm]
+  have he : ∀ e ∈ H.edges,
+      (∑ Q : Finset V, bernoulliWeight q Q * ((#(e ∩ Q) - 1 : ℕ) : ℝ)) =
+        (r : ℝ) * q - 1 + (1 - q) ^ r := fun e heH ↦ by
+    have hexcess (Q : Finset V) :
+        ((#(e ∩ Q) - 1 : ℕ) : ℝ) =
+          (#(e ∩ Q) : ℝ) - 1 + if e ⊆ univ \ Q then (1 : ℝ) else 0 := by
+      by_cases hne : (e ∩ Q).Nonempty
+      · have hpos : 1 ≤ #(e ∩ Q) := card_pos.mpr hne
+        have hnot : ¬ e ⊆ univ \ Q := by
+          rcases hne with ⟨v, hv⟩
+          intro hsub
+          exact (mem_sdiff.mp (hsub (mem_inter.mp hv).1)).2 (mem_inter.mp hv).2
+        simp [hnot, Nat.cast_sub hpos]
+      · have hemp : e ∩ Q = ∅ := not_nonempty_iff_eq_empty.mp hne
+        have hsub : e ⊆ univ \ Q := fun v hv ↦ mem_sdiff.mpr ⟨mem_univ v, fun hvQ ↦ by
+          have : v ∈ e ∩ Q := mem_inter.mpr ⟨hv, hvQ⟩
+          rw [hemp] at this; exact notMem_empty v this⟩
+        simp [hsub, hemp]
+    have hinter :
+        (∑ Q : Finset V, bernoulliWeight q Q * (#(e ∩ Q) : ℝ)) = (r : ℝ) * q := by
+      have hcard (Q : Finset V) :
+          (#(e ∩ Q) : ℝ) = ∑ v ∈ e, if ({v} : Finset V) ⊆ Q then (1 : ℝ) else 0 := by
+        have hflt : e ∩ Q = e.filter (fun v ↦ ({v} : Finset V) ⊆ Q) := by
+          ext v; simp [singleton_subset_iff]
+        rw [hflt, card_eq_sum_ones, sum_filter]; push_cast; rfl
+      simp_rw [hcard, mul_sum, mul_ite, mul_one, mul_zero]; rw [sum_comm]
+      have hv (v : V) :
+          (∑ Q : Finset V, if ({v} : Finset V) ⊆ Q then bernoulliWeight q Q else 0) = q := by
+        rw [← sum_filter, sum_bernoulliWeight_superset]; simp
+      simp_rw [hv, sum_const, nsmul_eq_mul, H.edge_card e heH]
+    have hdisj :
+        (∑ Q : Finset V, bernoulliWeight q Q * if e ⊆ univ \ Q then (1 : ℝ) else 0) =
+          (1 - q) ^ r := by
+      calc (∑ Q : Finset V, bernoulliWeight q Q * if e ⊆ univ \ Q then (1 : ℝ) else 0)
+          = ∑ Q : Finset V, if e ⊆ univ \ Q then bernoulliWeight q Q else 0 := by
+            refine sum_congr rfl fun Q _ ↦ by split_ifs <;> ring
+        _ = ∑ R : Finset V, if e ⊆ R then bernoulliWeight (1 - q) R else 0 := by
+            refine sum_bij (fun Q _ ↦ univ \ Q) (fun _ _ ↦ mem_univ _) ?_ ?_ fun Q _ ↦ ?_
+            · intro Q₁ _ Q₂ _ hEq
+              have h1 : univ \ (univ \ Q₁) = Q₁ := by ext x; simp
+              have h2 : univ \ (univ \ Q₂) = Q₂ := by ext x; simp
+              rw [← h1, ← h2, hEq]
+            · intro R _
+              exact ⟨univ \ R, mem_univ _, by ext x; simp⟩
+            · have hcompl : univ \ (univ \ Q) = Q := by ext x; simp
+              rw [← bernoulliWeight_sdiff_univ, hcompl]
+        _ = (1 - q) ^ r := by
+            rw [← sum_filter, sum_bernoulliWeight_superset, H.edge_card e heH]
+    calc (∑ Q : Finset V, bernoulliWeight q Q * ((#(e ∩ Q) - 1 : ℕ) : ℝ))
+        = (∑ Q : Finset V, bernoulliWeight q Q * (#(e ∩ Q) : ℝ)) -
+            (∑ Q : Finset V, bernoulliWeight q Q) +
+            (∑ Q : Finset V, bernoulliWeight q Q * if e ⊆ univ \ Q then (1 : ℝ) else 0) := by
+          simp_rw [hexcess, mul_add, mul_sub, mul_one, sum_add_distrib, sum_sub_distrib]
+      _ = (r : ℝ) * q - 1 + (1 - q) ^ r := by
+          rw [hinter, sum_bernoulliWeight_eq_one, hdisj]
+  rw [sum_congr rfl he, sum_const, nsmul_eq_mul, mul_comm]
+
 end Alteration
 
-/-- **Alon–Spencer probabilistic hypergraph alteration**: for every `r`-uniform hypergraph `H` on a
-finite vertex type `V` with `1 ≤ r` and every parameter `q ∈ [0, 1]`, there exists a strong
-independent set `I : Finset V` of `H` satisfying `q * |V| - q ^ r * #H.edges ≤ #I`. -/
-theorem exists_isStrongIndep_card_ge {r : ℕ} {V : Type*} [Fintype V] (H : UniformHypergraph r V)
+private lemma exists_bernoulliWeight_ge {V : Type*} [Fintype V] [DecidableEq V]
+    {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (f : Finset V → ℝ) :
+    ∃ Q₀ : Finset V, (∑ Q : Finset V, bernoulliWeight q Q * f Q) ≤ f Q₀ := by
+  by_contra! hlt
+  have hex_pos : ∃ Q ∈ (univ : Finset (Finset V)), 0 < bernoulliWeight q Q := by
+    by_contra! hnonpos
+    have h1 : (∑ Q : Finset V, bernoulliWeight q Q) = 0 := sum_eq_zero fun Q _ ↦
+      le_antisymm (hnonpos Q (mem_univ Q)) (bernoulliWeight_nonneg hq0 hq1 Q)
+    rw [sum_bernoulliWeight_eq_one] at h1; linarith
+  rcases hex_pos with ⟨Q₁, hQ₁, hpos⟩
+  have hstrict := calc
+    (∑ Q : Finset V, bernoulliWeight q Q * f Q)
+        < ∑ Q : Finset V, bernoulliWeight q Q * (∑ Q' : Finset V, bernoulliWeight q Q' * f Q') :=
+          sum_lt_sum (fun Q _ ↦ mul_le_mul_of_nonneg_left (hlt Q).le
+            (bernoulliWeight_nonneg hq0 hq1 Q)) ⟨Q₁, hQ₁, mul_lt_mul_of_pos_left (hlt Q₁) hpos⟩
+    _ = ∑ Q : Finset V, bernoulliWeight q Q * f Q := by
+          rw [← sum_mul, sum_bernoulliWeight_eq_one, one_mul]
+  linarith
+
+private lemma one_sub_mul_le_one_sub_pow (r : ℕ) {q : ℝ} (hq1 : q ≤ 1) :
+    1 - (r : ℝ) * q ≤ (1 - q) ^ r := by
+  induction r with
+  | zero => simp
+  | succ k ih =>
+      rw [pow_succ, Nat.cast_succ]
+      have h1 : (1 - (k : ℝ) * q) * (1 - q) ≤ (1 - q) ^ k * (1 - q) :=
+        mul_le_mul_of_nonneg_right ih (sub_nonneg.mpr hq1)
+      have hsq : 0 ≤ (k : ℝ) * q ^ 2 := by positivity
+      nlinarith
+
+private lemma mul_sub_one_add_one_sub_pow_le_choose_two (r : ℕ) {q : ℝ}
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
+    (r : ℝ) * q - 1 + (1 - q) ^ r ≤ (r.choose 2 : ℝ) * q ^ 2 := by
+  induction r with
+  | zero => simp
+  | succ k ih =>
+      have hbern : 1 - (1 - q) ^ k ≤ (k : ℝ) * q := by
+        linarith [one_sub_mul_le_one_sub_pow k hq1]
+      have hqmul : q * (1 - (1 - q) ^ k) ≤ (k : ℝ) * q ^ 2 := by
+        have := mul_le_mul_of_nonneg_left hbern hq0
+        linarith
+      have hcho : ((k + 1).choose 2 : ℝ) = (k.choose 2 : ℝ) + (k : ℝ) := by
+        have hnat : (k + 1).choose 2 = k.choose 2 + k := by
+          rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
+        exact_mod_cast hnat
+      rw [hcho, Nat.cast_succ, pow_succ]
+      linarith
+
+/-- **Alon–Spencer probabilistic hypergraph alteration (weak independence)**: for every
+`r`-uniform hypergraph `H` on a finite vertex type `V` with `1 ≤ r` and every parameter
+`q ∈ [0, 1]`, there exists a weak independent set `I : Finset V` of `H` satisfying
+`q * |V| - q ^ r * #H.edges ≤ #I`. -/
+theorem exists_isWeakIndep_card_ge {r : ℕ} {V : Type*} [Fintype V] (H : UniformHypergraph r V)
     (hr : 1 ≤ r) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
-    ∃ I : Finset V, H.IsStrongIndep I ∧
+    ∃ I : Finset V, H.IsWeakIndep I ∧
       q * (Fintype.card V : ℝ) - q ^ r * (#H.edges : ℝ) ≤ (#I : ℝ) := by
   classical
   have hexp : (∑ Q : Finset V, bernoulliWeight q Q * ((#Q : ℝ) - (#(H.induce Q).edges : ℝ))) =
       q * (Fintype.card V : ℝ) - q ^ r * (#H.edges : ℝ) := by
     simp_rw [mul_sub]
     rw [sum_sub_distrib, sum_bernoulliWeight_mul_card, sum_bernoulliWeight_mul_card_edges_induce]
-  have hQ0 : ∃ Q₀ : Finset V,
-      q * (Fintype.card V : ℝ) - q ^ r * (#H.edges : ℝ) ≤
-        (#Q₀ : ℝ) - (#(H.induce Q₀).edges : ℝ) := by
-    by_contra! hlt
-    have hex_pos : ∃ Q ∈ (univ : Finset (Finset V)), 0 < bernoulliWeight q Q := by
-      by_contra! hnonpos
-      have h1 : (∑ Q : Finset V, bernoulliWeight q Q) = 0 := sum_eq_zero fun Q _ ↦
-        le_antisymm (hnonpos Q (mem_univ Q)) (bernoulliWeight_nonneg hq0 hq1 Q)
-      rw [sum_bernoulliWeight_eq_one] at h1; linarith
-    rcases hex_pos with ⟨Q₁, hQ₁, hpos⟩
-    have hstrict := calc
-      (∑ Q : Finset V, bernoulliWeight q Q * ((#Q : ℝ) - (#(H.induce Q).edges : ℝ)))
-          < ∑ Q : Finset V,
-              bernoulliWeight q Q * (q * (Fintype.card V : ℝ) - q ^ r * (#H.edges : ℝ)) :=
-            sum_lt_sum (fun Q _ ↦ mul_le_mul_of_nonneg_left (hlt Q).le
-              (bernoulliWeight_nonneg hq0 hq1 Q)) ⟨Q₁, hQ₁, mul_lt_mul_of_pos_left (hlt Q₁) hpos⟩
-      _ = q * (Fintype.card V : ℝ) - q ^ r * (#H.edges : ℝ) := by
-            rw [← sum_mul, sum_bernoulliWeight_eq_one, one_mul]
-    linarith
-  rcases hQ0 with ⟨Q₀, hQ₀⟩
+  obtain ⟨Q₀, hQ₀⟩ := exists_bernoulliWeight_ge hq0 hq1
+    fun Q : Finset V ↦ (#Q : ℝ) - (#(H.induce Q).edges : ℝ)
+  rw [hexp] at hQ₀
   have hne_edge : ∀ e ∈ (H.induce Q₀).edges, e.Nonempty := fun e he ↦ by
     rw [← card_pos, H.edge_card e (mem_induce_edges_iff.mp he).1]; omega
   let pick : (e : Finset V) → e ∈ (H.induce Q₀).edges → V := fun e he ↦ (hne_edge e he).choose
@@ -909,6 +1091,79 @@ theorem exists_isStrongIndep_card_ge {r : ℕ} {V : Type*} [Fintype V] (H : Unif
     have hle_nat : (#Q₀ : ℝ) - (#(H.induce Q₀).edges : ℝ) ≤ (#(Q₀ \ D) : ℝ) := by
       rw [card_sdiff_of_subset hDQ₀, Nat.cast_sub (card_le_card hDQ₀)]; linarith
     exact hQ₀.trans hle_nat
+
+/-- **Probabilistic hypergraph alteration (strong independence)**: for every `r`-uniform hypergraph
+`H` on a finite vertex type `V` and every parameter `q ∈ [0, 1]`, there exists a strong independent
+set `I : Finset V` of `H` satisfying
+`q * |V| - (r * q - 1 + (1 - q) ^ r) * #H.edges ≤ #I`. -/
+theorem exists_isStrongIndep_card_ge {r : ℕ} {V : Type*} [Fintype V] (H : UniformHypergraph r V)
+    {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
+    ∃ I : Finset V, H.IsStrongIndep I ∧
+      q * (Fintype.card V : ℝ) - ((r : ℝ) * q - 1 + (1 - q) ^ r) * (#H.edges : ℝ) ≤ (#I : ℝ) := by
+  classical
+  have hexp :
+      (∑ Q : Finset V,
+        bernoulliWeight q Q * ((#Q : ℝ) - ∑ e ∈ H.edges, ((#(e ∩ Q) - 1 : ℕ) : ℝ))) =
+      q * (Fintype.card V : ℝ) - ((r : ℝ) * q - 1 + (1 - q) ^ r) * (#H.edges : ℝ) := by
+    simp_rw [mul_sub]
+    rw [sum_sub_distrib, sum_bernoulliWeight_mul_card,
+      sum_bernoulliWeight_mul_sum_card_inter_sub_one]
+  obtain ⟨Q₀, hQ₀⟩ := exists_bernoulliWeight_ge hq0 hq1
+    fun Q : Finset V ↦ (#Q : ℝ) - ∑ e ∈ H.edges, ((#(e ∩ Q) - 1 : ℕ) : ℝ)
+  rw [hexp] at hQ₀
+  let del : Finset V → Finset V := fun e ↦
+    if h : (e ∩ Q₀).Nonempty then (e ∩ Q₀).erase h.choose else ∅
+  let D : Finset V := H.edges.biUnion del
+  have hdel_sub : ∀ e, del e ⊆ Q₀ := fun e v hv ↦ by
+    dsimp [del] at hv
+    split_ifs at hv with h
+    · exact (mem_inter.mp (mem_of_mem_erase hv)).2
+    · exact False.elim (notMem_empty v hv)
+  have hDQ₀ : D ⊆ Q₀ := fun v hv ↦ by
+    rcases mem_biUnion.mp hv with ⟨e, _, hve⟩
+    exact hdel_sub e hve
+  have hdel_card : ∀ e, #(del e) = #(e ∩ Q₀) - 1 := fun e ↦ by
+    dsimp [del]
+    split_ifs with h
+    · exact card_erase_of_mem h.choose_spec
+    · rw [not_nonempty_iff_eq_empty.mp h, card_empty]
+  refine ⟨Q₀ \ D, ?_, ?_⟩
+  · intro e he u hu v hv
+    have huQ : u ∈ e ∩ Q₀ := mem_inter.mpr ⟨hu.1, (mem_sdiff.mp hu.2).1⟩
+    have hvQ : v ∈ e ∩ Q₀ := mem_inter.mpr ⟨hv.1, (mem_sdiff.mp hv.2).1⟩
+    have hne : (e ∩ Q₀).Nonempty := ⟨u, huQ⟩
+    have hu_not_del : u ∉ del e := fun hmem ↦
+      (mem_sdiff.mp hu.2).2 (mem_biUnion.mpr ⟨e, he, hmem⟩)
+    have hv_not_del : v ∉ del e := fun hmem ↦
+      (mem_sdiff.mp hv.2).2 (mem_biUnion.mpr ⟨e, he, hmem⟩)
+    have hu_eq : u = hne.choose := by
+      by_contra hne_u
+      exact hu_not_del (by simp only [del, hne, ↓reduceDIte, mem_erase]; exact ⟨hne_u, huQ⟩)
+    have hv_eq : v = hne.choose := by
+      by_contra hne_v
+      exact hv_not_del (by simp only [del, hne, ↓reduceDIte, mem_erase]; exact ⟨hne_v, hvQ⟩)
+    exact hu_eq.trans hv_eq.symm
+  · have hcardD_nat : #D ≤ ∑ e ∈ H.edges, (#(e ∩ Q₀) - 1) := by
+      calc #D ≤ ∑ e ∈ H.edges, #(del e) := card_biUnion_le
+        _ = ∑ e ∈ H.edges, (#(e ∩ Q₀) - 1) := sum_congr rfl fun e _ ↦ hdel_card e
+    have hcardD : (#D : ℝ) ≤ ∑ e ∈ H.edges, ((#(e ∩ Q₀) - 1 : ℕ) : ℝ) := by
+      exact_mod_cast hcardD_nat
+    have hle_nat : (#Q₀ : ℝ) - (∑ e ∈ H.edges, ((#(e ∩ Q₀) - 1 : ℕ) : ℝ)) ≤ (#(Q₀ \ D) : ℝ) := by
+      rw [card_sdiff_of_subset hDQ₀, Nat.cast_sub (card_le_card hDQ₀)]; linarith
+    exact hQ₀.trans hle_nat
+
+/-- **Primal-pair alteration bound for strong independent sets**: for every `r`-uniform hypergraph
+`H` on a finite vertex type `V` and every `q ∈ [0, 1]`, there exists a strong independent set
+`I : Finset V` of `H` satisfying `q * |V| - r.choose 2 * q ^ 2 * #H.edges ≤ #I`. -/
+theorem exists_isStrongIndep_card_ge_choose_two {r : ℕ} {V : Type*} [Fintype V]
+    (H : UniformHypergraph r V) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
+    ∃ I : Finset V, H.IsStrongIndep I ∧
+      q * (Fintype.card V : ℝ) - (r.choose 2 : ℝ) * q ^ 2 * (#H.edges : ℝ) ≤ (#I : ℝ) := by
+  obtain ⟨I, hI, hcard⟩ := H.exists_isStrongIndep_card_ge hq0 hq1
+  refine ⟨I, hI, ?_⟩
+  have hle := mul_le_mul_of_nonneg_right
+    (mul_sub_one_add_one_sub_pow_le_choose_two r hq0 hq1) (Nat.cast_nonneg (#H.edges))
+  linarith
 
 /-! ### Non-vacuity and separation witnesses on `Fin 3` and `Fin 4` -/
 
@@ -1004,13 +1259,40 @@ theorem exists_nontrivial_isClose_and_isEmbed_witnesses :
       rw [card_edges_complete]; decide
     omega
 
-/-- Positive and negative witnesses on `Fin 3` for `IsStrongIndep`. -/
-theorem exists_nontrivial_isStrongIndep_and_not_isStrongIndep :
-    singleEdgeFin3.IsStrongIndep {0, 2} ∧ ¬ singleEdgeFin3.IsStrongIndep {0, 1} := by
+/-- Positive and negative witnesses on `Fin 3` for `IsWeakIndep`. -/
+theorem exists_nontrivial_isWeakIndep_and_not_isWeakIndep :
+    singleEdgeFin3.IsWeakIndep {0, 2} ∧ ¬ singleEdgeFin3.IsWeakIndep {0, 1} := by
   refine ⟨fun e he hsub ↦ ?_, fun h ↦ h {0, 1} (by simp) Subset.rfl⟩
   rw [edges_singleEdgeFin3, mem_singleton] at he; rw [he] at hsub
   have h1 : (1 : Fin 3) ∈ ({0, 2} : Finset (Fin 3)) := hsub (by decide)
   revert h1; decide
+
+/-- Positive and negative witnesses on `Fin 3` for `IsStrongIndep`. -/
+theorem exists_nontrivial_isStrongIndep_and_not_isStrongIndep :
+    singleEdgeFin3.IsStrongIndep {0, 2} ∧ ¬ singleEdgeFin3.IsStrongIndep {0, 1} := by
+  rw [isStrongIndep_iff_isWeakIndep, isStrongIndep_iff_isWeakIndep]
+  exact exists_nontrivial_isWeakIndep_and_not_isWeakIndep
+
+/-- The single-edge `3`-uniform hypergraph `{{0, 1, 2}}` on `Fin 3`. -/
+def singleTripleFin3 : UniformHypergraph 3 (Fin 3) :=
+  ⟨{{0, 1, 2}}, fun e he ↦ by rw [mem_singleton.mp he]; decide⟩
+
+/-- The hyperedge finset of `singleTripleFin3` is `{{0, 1, 2}}`. -/
+@[simp] lemma edges_singleTripleFin3 : singleTripleFin3.edges = {{0, 1, 2}} := by rfl
+
+/-- Separation witness on `Fin 3`: in the single `3`-edge hypergraph `{{0, 1, 2}}`, `{0, 1}` is
+weakly independent but not strongly independent, while `{0}` is strongly independent. -/
+theorem exists_isWeakIndep_and_not_isStrongIndep_fin3 :
+    singleTripleFin3.IsWeakIndep {0, 1} ∧
+      ¬ singleTripleFin3.IsStrongIndep {0, 1} ∧
+      singleTripleFin3.IsStrongIndep {0} := by
+  refine ⟨fun e he hsub ↦ ?_, fun h ↦ ?_, singleTripleFin3.isStrongIndep_singleton 0⟩
+  · rw [edges_singleTripleFin3, mem_singleton] at he; rw [he] at hsub
+    have h2 : (2 : Fin 3) ∈ ({0, 1} : Finset (Fin 3)) := hsub (by decide)
+    revert h2; decide
+  · have hle := (isStrongIndep_iff_card_inter_le_one.mp h) {0, 1, 2} (by simp)
+    have hcard : #( ({0, 1, 2} : Finset (Fin 3)) ∩ {0, 1} ) = 2 := by decide
+    omega
 
 end Witnesses
 

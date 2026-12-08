@@ -27,7 +27,8 @@ Courant-Fischer min-max and max-min functionals with exact pullback along inject
   duality, ascending Courant-Fischer identities, subspace monotonicity, injective-map pullback,
   and variational Rayleigh interlacing (`Interlaces.of_rayleighQuotient_bounds`).
 - `exists_tightlyInterlaces_fin_two`, `exists_interlaces_and_not_tightlyInterlaces_fin_two`,
-  `exists_not_interlaces_fin_two`: explicit `Fin 2` non-vacuity and separation witnesses.
+  `exists_not_interlaces_fin_two`, `exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three`:
+  explicit non-vacuity and separation witnesses.
 
 ## Source correspondence
 
@@ -57,7 +58,8 @@ Courant-Fischer min-max and max-min functionals with exact pullback along inject
   `maxMinSubspaceFunctional_range`, `minMaxSubspaceFunctional_map_linearEquiv`,
   `maxMinSubspaceFunctional_map_linearEquiv`, `Interlaces.of_rayleighQuotient_bounds`.
 - `\label{prop:matrix-interlacing-witnesses}`: `exists_tightlyInterlaces_fin_two`,
-  `exists_interlaces_and_not_tightlyInterlaces_fin_two`, `exists_not_interlaces_fin_two`.
+  `exists_interlaces_and_not_tightlyInterlaces_fin_two`, `exists_not_interlaces_fin_two`,
+  `exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three`.
 -/
 
 @[expose] public section
@@ -158,13 +160,16 @@ def Interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     hA.eigenvaluesInc (Fin.castLE hcard i) ≤ hB.eigenvaluesInc i ∧
     hB.eigenvaluesInc i ≤ hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩
 
-/-- Tight eigenvalue interlacing: `|m| ≤ |n|` and every ascending eigenvalue of `B` equals either
-the lower or upper interlacing bound of `A`. -/
+/-- Tight eigenvalue interlacing (Haemers): `|m| ≤ |n|` and there exists a threshold `k ≤ |m|`
+such that `λᵢ(B) = λᵢ(A)` for `i < k` and `λᵢ(B) = λ_{i + (|n| - |m|)}(A)` for `k ≤ i`. -/
 def TightlyInterlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) : Prop :=
-  ∃ hcard : Fintype.card m ≤ Fintype.card n, ∀ i : Fin (Fintype.card m),
-    hA.eigenvaluesInc (Fin.castLE hcard i) = hB.eigenvaluesInc i ∨
-    hB.eigenvaluesInc i = hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩
+  ∃ hcard : Fintype.card m ≤ Fintype.card n, ∃ k ≤ Fintype.card m,
+    (∀ i : Fin (Fintype.card m), i.1 < k →
+      hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
+    (∀ i : Fin (Fintype.card m), k ≤ i.1 →
+      hB.eigenvaluesInc i =
+        hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩)
 
 /-- Single-step (codimension-one) eigenvalue interlacing: `|m| + 1 = |n|` and
 `λᵢ(A) ≤ λᵢ(B) ≤ λ_{i+1}(A)` for all `i : Fin |m|`. -/
@@ -315,11 +320,13 @@ theorem Interlaces.reindex {m' n' : Type*} [Fintype m'] [DecidableEq m']
 @[simp, grind =]
 theorem tightlyInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) :
-    TightlyInterlaces hB hA ↔ ∃ hcard : Fintype.card m ≤ Fintype.card n,
-      ∀ i : Fin (Fintype.card m),
-        hA.eigenvaluesInc (Fin.castLE hcard i) = hB.eigenvaluesInc i ∨
+    TightlyInterlaces hB hA ↔ ∃ hcard : Fintype.card m ≤ Fintype.card n, ∃ k ≤ Fintype.card m,
+      (∀ i : Fin (Fintype.card m), i.1 < k →
+        hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
+      (∀ i : Fin (Fintype.card m), k ≤ i.1 →
         hB.eigenvaluesInc i =
-          hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩ := Iff.rfl
+          hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩) :=
+  Iff.rfl
 
 theorem TightlyInterlaces.card_le {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     {hB : B.IsHermitian} {hA : A.IsHermitian} (h : TightlyInterlaces hB hA) :
@@ -329,18 +336,22 @@ theorem TightlyInterlaces.card_le {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
 theorem TightlyInterlaces.interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     {hB : B.IsHermitian} {hA : A.IsHermitian} (h : TightlyInterlaces hB hA) :
     Interlaces hB hA := by
-  refine ⟨h.card_le, fun i ↦ ?_⟩
-  have hmono : hA.eigenvaluesInc (Fin.castLE h.card_le i) ≤
+  rcases h with ⟨hcard, k, _, hbot, htop⟩
+  refine ⟨hcard, fun i ↦ ?_⟩
+  have hmono : hA.eigenvaluesInc (Fin.castLE hcard i) ≤
       hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by
-        have := i.2; have := h.card_le; omega⟩ :=
+        have := i.2; omega⟩ :=
     hA.eigenvaluesInc_mono (by simp only [Fin.le_def, Fin.val_castLE]; omega)
-  rcases h.2 i with hlow | hhigh
-  · exact ⟨hlow.le, hlow ▸ hmono⟩
-  · exact ⟨hhigh.symm ▸ hmono, hhigh.le⟩
+  rcases lt_or_ge i.1 k with hik | hki
+  · have hlow := hbot i hik
+    exact ⟨hlow.symm.le, hlow.symm ▸ hmono⟩
+  · have hhigh := htop i hki
+    exact ⟨hhigh.symm ▸ hmono, hhigh.le⟩
 
 /-- Every Hermitian matrix tightly interlaces itself. -/
 theorem TightlyInterlaces.refl {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    TightlyInterlaces hA hA := ⟨le_rfl, fun _ ↦ Or.inl rfl⟩
+    TightlyInterlaces hA hA :=
+  ⟨le_rfl, Fintype.card n, le_rfl, fun _ _ ↦ rfl, fun i hi ↦ absurd i.2 (not_lt.mpr hi)⟩
 
 @[simp, grind =]
 theorem stepInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
@@ -882,7 +893,7 @@ theorem Interlaces.of_rayleighQuotient_bounds [Fintype m] [DecidableEq m]
 
 end MinMaxFunctionals
 
-/-! ### Non-Vacuity and Separation Witnesses on `Fin 2` -/
+/-! ### Non-Vacuity and Separation Witnesses -/
 
 section Witnesses
 
@@ -900,9 +911,12 @@ theorem exists_tightlyInterlaces_fin_two :
       TightlyInterlaces hB hA ∧ StepInterlaces hB hA := by
   have hA : (diagonal (![0, 1] : Fin 2 → ℝ)).IsHermitian := isHermitian_diagonal _
   have hB : (diagonal (![0] : Fin 1 → ℝ)).IsHermitian := isHermitian_diagonal _
-  have ht : TightlyInterlaces hB hA := ⟨by simp, fun i ↦ Or.inl <| by
-    rw [hA.eigenvaluesInc_diagonal mono_zero_one, hB.eigenvaluesInc_diagonal (mono_one 0)]
-    fin_cases i; rfl⟩
+  have ht : TightlyInterlaces hB hA :=
+    ⟨by simp, 1, by simp,
+      fun i _ ↦ by
+        rw [hB.eigenvaluesInc_diagonal (mono_one 0), hA.eigenvaluesInc_diagonal mono_zero_one]
+        fin_cases i; rfl,
+      fun i hi ↦ by have := i.2; simp only [Fintype.card_fin] at this; omega⟩
   exact ⟨_, _, hB, hA, ht, (stepInterlaces_iff_card_succ_eq_and_interlaces hB hA).mpr
     ⟨by simp, ht.interlaces⟩⟩
 
@@ -918,13 +932,16 @@ theorem exists_interlaces_and_not_tightlyInterlaces_fin_two :
     rw [hA.eigenvaluesInc_diagonal mono_zero_one, hB.eigenvaluesInc_diagonal (mono_one (1 / 2)),
       hA.eigenvaluesInc_diagonal mono_zero_one]
     fin_cases i; exact ⟨by change (0 : ℝ) ≤ 1 / 2; norm_num, by change (1 / 2 : ℝ) ≤ 1; norm_num⟩⟩
-  refine ⟨_, _, hB, hA, hs, hs.interlaces, fun ⟨_, h⟩ ↦ ?_⟩
-  have h0 := h ⟨0, by simp⟩
-  rw [hA.eigenvaluesInc_diagonal mono_zero_one, hB.eigenvaluesInc_diagonal (mono_one (1 / 2)),
-    hA.eigenvaluesInc_diagonal mono_zero_one] at h0
-  rcases h0 with h1 | h2
-  · change (0 : ℝ) = 1 / 2 at h1; norm_num at h1
-  · change (1 / 2 : ℝ) = 1 at h2; norm_num at h2
+  refine ⟨_, _, hB, hA, hs, hs.interlaces, fun ⟨_, k, _, hbot, htop⟩ ↦ ?_⟩
+  rcases lt_or_ge 0 k with hk | hk
+  · have h1 := hbot ⟨0, by simp⟩ hk
+    rw [hB.eigenvaluesInc_diagonal (mono_one (1 / 2)),
+      hA.eigenvaluesInc_diagonal mono_zero_one] at h1
+    change (1 / 2 : ℝ) = 0 at h1; norm_num at h1
+  · have h2 := htop ⟨0, by simp⟩ hk
+    rw [hB.eigenvaluesInc_diagonal (mono_one (1 / 2)),
+      hA.eigenvaluesInc_diagonal mono_zero_one] at h2
+    change (1 / 2 : ℝ) = 1 at h2; norm_num at h2
 
 /-- Non-tautology witness on `Fin 2`: `diag ![2]` does not interlace `diag ![0, 1]`. -/
 theorem exists_not_interlaces_fin_two :
@@ -936,6 +953,53 @@ theorem exists_not_interlaces_fin_two :
   have hup := h.eigenvaluesInc_le ⟨0, by simp⟩
   rw [hB.eigenvaluesInc_diagonal (mono_one 2), hA.eigenvaluesInc_diagonal mono_zero_one] at hup
   change (2 : ℝ) ≤ 1 at hup; norm_num at hup
+
+/-- Separation witness on `Fin 3`: `diag ![1, 1]` interlaces `diag ![0, 1, 2]` and hits an
+interlacing endpoint at every index, yet does not tightly interlace `diag ![0, 1, 2]` because
+no Haemers threshold `k ≤ 2` exists. -/
+theorem exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three :
+    ∃ (B : Matrix (Fin 2) (Fin 2) ℝ) (A : Matrix (Fin 3) (Fin 3) ℝ)
+      (hB : B.IsHermitian) (hA : A.IsHermitian),
+      Interlaces hB hA ∧
+      (∀ i : Fin (Fintype.card (Fin 2)),
+        hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE (by simp) i) ∨
+        hB.eigenvaluesInc i =
+          hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+            by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
+      ¬ TightlyInterlaces hB hA := by
+  have hmonoA : Monotone (![0, 1, 2] : Fin 3 → ℝ) := fun i j hij ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all
+  have hmonoB : Monotone (![1, 1] : Fin 2 → ℝ) := fun i j _ ↦ by
+    fin_cases i <;> fin_cases j <;> simp
+  have hA : (diagonal (![0, 1, 2] : Fin 3 → ℝ)).IsHermitian := isHermitian_diagonal _
+  have hB : (diagonal (![1, 1] : Fin 2 → ℝ)).IsHermitian := isHermitian_diagonal _
+  have hpw : ∀ i : Fin (Fintype.card (Fin 2)),
+      hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE (by simp) i) ∨
+      hB.eigenvaluesInc i =
+        hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
+    rw [hB.eigenvaluesInc_diagonal hmonoB, hA.eigenvaluesInc_diagonal hmonoA,
+      hA.eigenvaluesInc_diagonal hmonoA]
+    fin_cases i
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  have hinter : Interlaces hB hA := ⟨by simp, fun i ↦ by
+    have hmono := hA.eigenvaluesInc_mono
+      (show (Fin.castLE (by simp) i : Fin (Fintype.card (Fin 3))) ≤
+        ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ by
+        simp only [Fin.le_def, Fin.val_castLE]; omega)
+    rcases hpw i with hlow | hhigh
+    · exact ⟨hlow.symm.le, hlow ▸ hmono⟩
+    · exact ⟨hhigh.symm ▸ hmono, hhigh.le⟩⟩
+  refine ⟨_, _, hB, hA, hinter, hpw, fun ⟨_, k, _, hbot, htop⟩ ↦ ?_⟩
+  rcases lt_or_ge 0 k with hk0 | hk0
+  · have h0 := hbot ⟨0, by simp⟩ hk0
+    rw [hB.eigenvaluesInc_diagonal hmonoB, hA.eigenvaluesInc_diagonal hmonoA] at h0
+    change (1 : ℝ) = 0 at h0; norm_num at h0
+  · have h1 := htop ⟨1, by simp⟩ (by omega)
+    rw [hB.eigenvaluesInc_diagonal hmonoB, hA.eigenvaluesInc_diagonal hmonoA] at h1
+    change (1 : ℝ) = 2 at h1; norm_num at h1
 
 end Witnesses
 

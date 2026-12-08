@@ -633,7 +633,7 @@ theorem exists_uniform_interior_sphere_of_isC2AlphaDomain {n : ℕ} {hn : 0 < n}
     rcases eq_or_eq_neg_of_unit_orth hν_norm hν₀_norm horth with hpos | hneg
     · exfalso
       obtain ⟨ε, hε, hspec⟩ :=
-        (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hC1)).2 z hz
+        (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hC1)).2.1 z hz
       let t : ℝ := min (min (r₀ / 2) (1 / (2 * K))) (ε / 2)
       have ht_pos : 0 < t := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
       have ht_r₀ : t < r₀ :=

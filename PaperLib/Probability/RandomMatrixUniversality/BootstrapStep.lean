@@ -5,15 +5,17 @@ public import PaperLib.Probability.RandomMatrixUniversality.WeakLocalLaw
 /-!
 # Single Bootstrap Step Helpers on the Spectral Lattice
 
-Implements the Benaych-Georges--Knowles / Erdős--Yau--Yin iterative bootstrap on the finite
-spectral lattice `gridPt`: starting from the weak local semicircle law (`bootScale N δ₁ 0 =
-weakScale N δ₁`), each bootstrap step (`strong_bootstrap_step`) combines row/column linear-form
-bounds, individual Schur fluctuation bounds, fluctuation averaging
-(`measureReal_gt_avg_rowColFluct_invDiag_le`), and vertical continuity
-(`vertical_grid_continuity_dichotomy`) to halve the deficit exponent in `bootScale`. After finitely
-many iterations (`bootstrap_iter_on_grid`) and one final optimal step with
-`averaged_bound_of_dichotomy`, we obtain the optimal strong local semicircle law on the lattice
-(`strong_local_law_on_grid`).
+Provides the building blocks for the Benaych-Georges--Knowles / Erdős--Yau--Yin iterative bootstrap
+on the finite spectral lattice `gridPt`:
+
+- The iterative bootstrap error scale `bootScale` (with `bootScale N δ₁ 0 = weakScale N δ₁`),
+  along with positivity, monotonicity in `Im z`, and uniform polynomial decay on `gridPt`.
+- Pointwise probabilistic tail bounds at a lattice point for the row/column linear form
+  (`strong_step_lin_prob`), individual Schur fluctuations (`strong_step_fluct_prob`), and
+  fluctuation averaging (`strong_step_avg_prob`, via `measureReal_gt_avg_rowColFluct_invDiag_le`).
+- Deterministic entrywise upgrades to `diagOffGoodEvent` (`diag_and_offdiag_of_in_lin`) and
+  vertical-line bootstrap propagation (`strong_step_on_line`, via
+  `vertical_grid_continuity_dichotomy`) along fixed `Re z = gridE N E₀ a`.
 -/
 
 @[expose] public section

@@ -19,6 +19,8 @@ $\mathcal{R}_2$-connected graphs (`SimpleGraph.IsMConnected`):
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 section MConnPreservation
 
 variable {V : Type*} [Fintype V]
@@ -350,11 +352,11 @@ theorem isRigidityConnected_sup_of_card_inter_ge_two [DecidableEq V] {H₁ H₂ 
 /-- **Cleavage Lemma** for `IsMConnected`: if `G` is `IsMConnected` and `(A, B, p, q)` is a
 $2$-separator of `G`, then `(G + pq)[A]` and `(G + pq)[B]` are both `IsMConnected`. -/
 theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
-    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     ((G.addEdge p q).induce (A : Set V)).IsMConnected ∧
       ((G.addEdge p q).induce (B : Set V)).IsMConnected := by
   classical
-  have hcleave_left : ∀ {A B : Finset V} {p q : V}, G.IsTwoSep A B p q →
+  have hcleave_left : ∀ {A B : Finset V} {p q : V}, IsTwoSep G A B p q →
       ((G.addEdge p q).induce (A : Set V)).IsMConnected := by
     intro A B p q ⟨hAB_u, hAB_i, hpq, hA3, hB3, hno_cross⟩
     have hpA : p ∈ A := (Finset.mem_inter.mp (hAB_i.symm ▸ Finset.mem_insert_self p {q})).1
@@ -566,7 +568,7 @@ theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
 /-- **2-Sum Lemma** for `IsMConnected`: if `(A, B, p, q)` is a $2$-separator of `G` and both
 `(G + pq)[A]` and `(G + pq)[B]` are `IsMConnected`, then `G` is `IsMConnected`. -/
 theorem isMConnected_of_twoSum [DecidableEq V] {G : SimpleGraph V} {A B : Finset V} {p q : V}
-    (hsep : G.IsTwoSep A B p q)
+    (hsep : IsTwoSep G A B p q)
     (hA : ((G.addEdge p q).induce (A : Set V)).IsMConnected)
     (hB : ((G.addEdge p q).induce (B : Set V)).IsMConnected) :
     G.IsMConnected := by

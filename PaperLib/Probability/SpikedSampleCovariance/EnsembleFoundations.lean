@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.LogMajorization
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
@@ -41,7 +42,7 @@ Marchenko–Pastur asymptotic regime:
 
 ## Main declarations
 
-* `Matrix.IsHermitian.nthEigenvalue`, `Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq`,
+* `Matrix.IsHermitian.nthEigenvalue`,
   `Matrix.IsHermitian.nthEigenvalue_eq_of_charpoly_eq`, `Matrix.PosSemidef.nthEigenvalue_nonneg`,
   `Matrix.PosSemidef.nthEigenvalue_sq`, `Matrix.PosSemidef.l2_opNorm_eq_nthEigenvalue_zero`,
   `Matrix.PosSemidef.l2_opNorm_le_of_nthEigenvalue_zero_le`,
@@ -153,13 +154,6 @@ theorem PosSemidef.nthEigenvalue_antitone {A : Matrix q q ℝ} (hA : A.PosSemide
   by_cases hj : j < Fintype.card q
   · exact hA.isHermitian.nthEigenvalue_le_nthEigenvalue hij hj
   · rw [hA.isHermitian.nthEigenvalue_of_le (not_lt.mp hj)]; exact hA.nthEigenvalue_nonneg i
-
-/-- Two Hermitian matrices with the same characteristic polynomial have identical decreasingly
-ordered eigenvalue lists. -/
-theorem IsHermitian.eigenvalues₀_eq_of_charpoly_eq {𝕜 : Type*} [RCLike 𝕜] {A B : Matrix q q 𝕜}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) (hchar : A.charpoly = B.charpoly) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  simp_rw [← List.ofFn_inj, ← IsHermitian.sort_roots_charpoly_eq_eigenvalues₀, hchar]
 
 /-- Two real Hermitian matrices with the same characteristic polynomial have the same `j`-th
 eigenvalue for every `j : ℕ`. -/

@@ -211,7 +211,7 @@ private def affineFSKahlerForm (d : ℕ) : SmoothTwoForm 𝓘(ℝ, Fin d → ℂ
     (fubiniStudyKahlerForm d)
 
 private theorem isKahler_affineFSKahlerForm (d : ℕ) :
-    (affineFSKahlerForm d).IsKahler (Fin d → ℂ) :=
+    (affineFSKahlerForm d).IsKahlerForm (Fin d → ℂ) :=
   (isKahler_fubiniStudyKahlerForm d).mpullback_of_isLocalDiffeomorph
     (isLocalDiffeomorph_affineChartZeroMap d)
 

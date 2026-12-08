@@ -37,10 +37,9 @@ positivity of C⋆-conditional expectations.
 - `LinearMap.map_star_of_cstarMatrix_fin_two`,
   `LinearMap.star_map_mul_map_le_of_cstarMatrix_fin_two`,
   `CompletelyPositiveMap.star_map_mul_map_le`,
-  `CompletelyPositiveMap.star_map_mul_map_le_norm_map_one_smul`,
-  `CompletelyPositiveMapClass.star_map_mul_map_le`: adjoint preservation and the Kadison–Schwarz
-  inequality $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$ for unital $2$-positive and completely
-  positive linear maps, together with unnormalized $\|\varphi(1)\|$-scaled forms.
+  `CompletelyPositiveMap.star_map_mul_map_le_norm_map_one_smul`: adjoint preservation and the
+  Kadison–Schwarz inequality $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$ for unital $2$-positive
+  and completely positive linear maps, together with unnormalized $\|\varphi(1)\|$-scaled forms.
 - `TauCeti.CStarConditionalExpectation.instCompletelyPositiveMapClass`,
   `TauCeti.CStarConditionalExpectation.toCompletelyPositiveMap`,
   `TauCeti.CStarConditionalExpectation.map_cstarMatrix_nonneg`: complete positivity of
@@ -740,21 +739,6 @@ theorem star_map_mul_map_le_norm_map_one_smul_of_cstarMatrix_fin_two (φ : A →
 end Unital
 
 end LinearMap
-
-namespace CompletelyPositiveMapClass
-
-variable {F A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [FunLike F A B] [LinearMapClass F ℂ A B] [CompletelyPositiveMapClass F A B]
-
-/-- **Kadison–Schwarz inequality** for any unital completely positive map class:
-$\varphi(a)^* \varphi(a) \le \varphi(a^* a)$. -/
-theorem star_map_mul_map_le [OneHomClass F A B] (φ : F) (a : A) :
-    star (φ a) * φ a ≤ φ (star a * a) :=
-  LinearMap.star_map_mul_map_le_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B) (map_one φ)
-    (CompletelyPositiveMapClass.map_cstarMatrix_nonneg' φ 2) a
-
-end CompletelyPositiveMapClass
 
 namespace CompletelyPositiveMap
 

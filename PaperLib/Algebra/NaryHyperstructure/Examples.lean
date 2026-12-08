@@ -749,12 +749,12 @@ noncomputable instance instCommKrasnerHyperring : CommKrasnerHyperring (IciOrZer
 noncomputable instance instNaryMonoidWithZero {n : ℕ} [n.AtLeastTwo] :
     NaryMonoidWithZero (IciOrZero 1) n where
   toNarySemigroup := @instNarySemigroup 1 ⟨le_rfl⟩ n _; two_le_n := Nat.AtLeastTwo.prop
-  nmul_one_pad a := ext (by
-    change ∏ i : Fin n, (NaryHyper.singlePad (n := n) (1 : IciOrZero 1) a i).val = a.val
-    have hc : (fun i ↦ (NaryHyper.singlePad (n := n) (1 : IciOrZero 1) a i).val) =
-        NaryHyper.singlePad (n := n) 1 a.val := by
-      ext i; simp only [NaryHyper.singlePad_apply]; split_ifs <;> simp
-    rw [hc, prod_singlePad_real (by have := Nat.AtLeastTwo.prop (n := n); omega), one_pow, mul_one])
+  nmul_one i a := ext (by
+    change ∏ j : Fin n, (Function.update (fun _ ↦ (1 : IciOrZero 1)) i a j).val = a.val
+    rw [Finset.prod_eq_single i]
+    · simp
+    · intro j _ hji; simp [Function.update_of_ne hji]
+    · intro hi; exact absurd (Finset.mem_univ i) hi)
   nmul_eq_zero_of_eq_zero {v i} hi := ext (by
     change ∏ j : Fin n, (v j).val = 0
     exact Finset.prod_eq_zero (Finset.mem_univ i) (congrArg val hi))
@@ -1295,12 +1295,12 @@ noncomputable instance instCommKrasnerHyperring : CommKrasnerHyperring (IccUnit 
 noncomputable instance instNaryMonoidWithZero {n : ℕ} [n.AtLeastTwo] :
     NaryMonoidWithZero (IccUnit 1) n where
   toNarySemigroup := @instNarySemigroup 1 ⟨le_rfl⟩ n _; two_le_n := Nat.AtLeastTwo.prop
-  nmul_one_pad p := ext (by
-    change ∏ i : Fin n, (NaryHyper.singlePad (n := n) (1 : IccUnit 1) p i).val = p.val
-    have hc : (fun i ↦ (NaryHyper.singlePad (n := n) (1 : IccUnit 1) p i).val) =
-        NaryHyper.singlePad (n := n) 1 p.val := by
-      ext i; simp only [NaryHyper.singlePad_apply]; split_ifs <;> simp
-    rw [hc, prod_singlePad_real (by have := Nat.AtLeastTwo.prop (n := n); omega), one_pow, mul_one])
+  nmul_one i p := ext (by
+    change ∏ j : Fin n, (Function.update (fun _ ↦ (1 : IccUnit 1)) i p j).val = p.val
+    rw [Finset.prod_eq_single i]
+    · simp
+    · intro j _ hji; simp [Function.update_of_ne hji]
+    · intro hi; exact absurd (Finset.mem_univ i) hi)
   nmul_eq_zero_of_eq_zero {v i} hi := ext (by
     change ∏ j : Fin n, (v j).val = 0
     exact Finset.prod_eq_zero (Finset.mem_univ i) (congrArg val hi))

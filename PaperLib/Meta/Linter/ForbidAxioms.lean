@@ -50,13 +50,41 @@ public initialize constructiveZfAttr : TagAttribute ←
 public def hasConstructiveZfTag (env : Environment) (declName : Name) : Bool :=
   constructiveZfAttr.hasTag env declName
 
+/-- Returns forbidden global automation attributes (`simp`, `sr_*`, `push_cast` and other
+forbidden `SimpExtension`s, `norm_cast`, `ext`, `csimp`, `grind`, `instance`) attached to
+`declName` in `env`. -/
+private def forbiddenAutomationAttrsOn (env : Environment) (declName : Name) : CoreM (Array Name) := do
+  let mut bad : Array Name := #[]
+  if (Meta.simpExtension.getState env).isLemma (.decl declName) then
+    bad := bad.push `simp
+  let simpMap ← Meta.simpExtensionMapRef.get
+  for (attrName, ext) in simpMap.toList do
+    if isForbiddenMegatheoremAttr attrName && !bad.contains attrName &&
+        (ext.getState env).isLemma (.decl declName) then
+      bad := bad.push attrName
+  if (Meta.NormCast.normCastExt.up.getState env).isLemma (.decl declName) ||
+      (Meta.NormCast.normCastExt.down.getState env).isLemma (.decl declName) ||
+      (Meta.NormCast.normCastExt.squash.getState env).isLemma (.decl declName) then
+    bad := bad.push `norm_cast
+  if (Meta.Ext.extExtension.getState env).contains declName then
+    bad := bad.push `ext
+  if Compiler.hasCSimpAttribute env declName then
+    bad := bad.push `csimp
+  let gs := Meta.Grind.grindExt.getState env
+  if gs.ematch.contains (.decl declName) || gs.inj.contains (.decl declName)
+      || gs.extThms.contains declName then
+    bad := bad.push `grind
+  if Meta.isInstanceCore env declName then
+    bad := bad.push `instance
+  return bad
+
 open Batteries.Tactic.Lint in
 /-- Checks the transitive axioms of every declaration against `allowedAxioms`,
 `constructiveZfAllowedAxioms`, and the `PaperLib` megatheorem anti-contagion rules. -/
 @[env_linter, simp] public def forbidExtraAxioms : Batteries.Tactic.Lint.Linter where
   noErrorsFound := "No constants with extra axioms"
   errorsFound := "FOUND constants with extra axioms"
-  test declName := do
+  test declName := withoutExporting do
     let env ← getEnv
     let declMod := declOwningModule env declName
     if !isAllowedMegatheoremModule declMod &&
@@ -64,6 +92,12 @@ open Batteries.Tactic.Lint in
       return m!"`{declName}` in `{declMod}` carries `@[megatheorem]` or \
         `@[megatheorem_corollary]`; canonical megatheorems and corollaries must live in \
         non-`Meta` `PaperLib.*` modules, never `{declMod}`"
+    if isAllowedMegatheoremModule declMod && hasMegatheoremTag env declName then
+      let badAttrs ← forbiddenAutomationAttrsOn env declName
+      unless badAttrs.isEmpty do
+        return m!"`{declName}` in `{declMod}` carries `@[megatheorem]` together with \
+          forbidden automation attribute(s) `{badAttrs.toList}`; remove them to prevent \
+          silent megatheorem contagion"
     let c ← getConstInfo declName
     match c with
     | .axiomInfo _ =>
@@ -73,7 +107,10 @@ open Batteries.Tactic.Lint in
         `megatheorem` declarations in non-`Meta` `PaperLib.*` modules are permitted"
     | .thmInfo _
     | .defnInfo _
-    | .opaqueInfo _ =>
+    | .opaqueInfo _
+    | .inductInfo _
+    | .ctorInfo _
+    | .recInfo _ =>
       let axs ← Lean.collectAxioms declName
       if hasConstructiveZfTag env declName then
         unless !axs.all (constructiveZfAllowedAxioms.contains ·) do return none

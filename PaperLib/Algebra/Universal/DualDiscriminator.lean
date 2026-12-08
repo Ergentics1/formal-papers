@@ -60,7 +60,7 @@ axioms, built directly on `Cslib.Logic.IsPolymorphism`:
 * `PaperLib.Polymorphism.IsDualDiscriminatorOp.isBinaryPolymorphism_iff`: exact equivalence between
   dual-discriminator preservation of a binary relation and being a permutation, complete, or
   two-fan relation.
-* `PaperLib.Polymorphism.IsMajorityOp.isBinaryPolymorphism_relComp`: preservation of majority
+* `PaperLib.Polymorphism.IsBinaryPolymorphism.relComp`: preservation of polymorphism
   closure under relational composition.
 * `PaperLib.Polymorphism.IsMajorityOp.exists_solution_extending_pair`: in a finite path-consistent
   majority-closed binary network, every consistent pair `(a, b) ∈ B p q` extends to a global

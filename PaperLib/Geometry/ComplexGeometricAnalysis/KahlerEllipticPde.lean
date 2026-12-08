@@ -992,7 +992,7 @@ omit [T2Space M] in
 /-- **Maximum-principle `C⁰` bound** for `c Δ_{g_σ} v - V v` with `V > 0`: if `0 ≤ c` and
 `|c Δ_{g_σ} v x - V x * v x| ≤ K * V x` everywhere on compact `M`, then `|v x| ≤ K`. -/
 public theorem abs_le_of_kahlerLaplacian_sub_mul {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 ≤ c) {V : M → ℝ} (hV : ∀ x : M, 0 < V x)
+    (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 ≤ c) {V : M → ℝ} (hV : ∀ x : M, 0 < V x)
     {v : M → ℝ} (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) {K : ℝ}
     (hK : ∀ x : M, |c * hσ.kahlerLaplacian v x - V x * v x| ≤ K * V x) (x : M) :
     |v x| ≤ K := by
@@ -1030,7 +1030,7 @@ omit [T2Space M] in
 /-- **Maximum-principle `C⁰` bound** for `c Δ_{g_σ} v - V v` with `0 < m ≤ V`: if `0 ≤ c` and
 `|c Δ_{g_σ} v x - V x * v x| ≤ K` everywhere on compact `M`, then `|v x| ≤ K / m`. -/
 public theorem abs_le_of_kahlerLaplacian_sub {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 ≤ c) {V : M → ℝ} {m : ℝ} (hm : 0 < m)
+    (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 ≤ c) {V : M → ℝ} {m : ℝ} (hm : 0 < m)
     (hV : ∀ x : M, m ≤ V x) {v : M → ℝ} (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) {K : ℝ}
     (hK : ∀ x : M, |c * hσ.kahlerLaplacian v x - V x * v x| ≤ K) (x : M) :
     |v x| ≤ K / m := by
@@ -1044,7 +1044,7 @@ public theorem abs_le_of_kahlerLaplacian_sub {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 /-- **Global smooth solver for `c Δ_{g_σ} u - V u = f`** on a compact connected Kähler
 manifold for any scalar `c > 0` and smooth positive potential `V > 0`. -/
 public theorem existsUnique_smooth_kahlerLaplacian_sub_eq [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c : ℝ} (hc : 0 < c) (V : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hV : ∀ x : M, 0 < V x)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∃! u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,

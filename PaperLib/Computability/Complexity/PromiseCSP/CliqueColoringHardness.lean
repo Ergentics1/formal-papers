@@ -73,6 +73,7 @@ public section
 namespace PaperLib.Computability
 
 open _root_.Computability
+open _root_.PaperLib.Complexity.PromiseCSP
 
 /-! ### Section 1: Canonical Complete-Graph Relational Templates -/
 

@@ -543,12 +543,12 @@ theorem rowTwist_colTwist_comm (q : Matrix I I R) (i k : I) (u : FreeAlgebra R I
 
 @[simp, grind =]
 theorem coeff_rowTwist (q : Matrix I I R) (i : I) (w : FreeMonoid I) (u : FreeAlgebra R I) :
-    FreeAlgebra.coeff R w (rowTwist q i u) =
-      (w.toList.map (q i ·)).prod * FreeAlgebra.coeff R w u := by
+    FreeAlgebra.coeff w (rowTwist q i u) =
+      (w.toList.map (q i ·)).prod * FreeAlgebra.coeff w u := by
   classical
   refine LinearMap.congr_fun
-    (f := (FreeAlgebra.coeff R w).comp (rowTwist q i).toLinearMap)
-    (g := (w.toList.map (q i ·)).prod • FreeAlgebra.coeff R w)
+    (f := (FreeAlgebra.coeff w).comp (rowTwist q i).toLinearMap)
+    (g := (w.toList.map (q i ·)).prod • FreeAlgebra.coeff w)
     ((FreeAlgebra.basisFreeMonoid R I).ext fun v ↦ ?_) u
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, TauCeti.basisFreeMonoid_apply,
     rowTwist_list_prod_map_ι, map_smul, FreeAlgebra.coeff_list_prod_map_ι, LinearMap.smul_apply,
@@ -559,8 +559,8 @@ theorem coeff_rowTwist (q : Matrix I I R) (i : I) (w : FreeMonoid I) (u : FreeAl
 
 @[simp, grind =]
 theorem coeff_colTwist (q : Matrix I I R) (k : I) (w : FreeMonoid I) (u : FreeAlgebra R I) :
-    FreeAlgebra.coeff R w (colTwist q k u) =
-      (w.toList.map (q · k)).prod * FreeAlgebra.coeff R w u := by
+    FreeAlgebra.coeff w (colTwist q k u) =
+      (w.toList.map (q · k)).prod * FreeAlgebra.coeff w u := by
   rw [colTwist_eq_rowTwist_transpose, coeff_rowTwist]; rfl
 
 /-- `rowTwist` preserves the augmentation counit `FreeAlgebra.algebraMapInv`. -/

@@ -16,7 +16,7 @@ predictor-form Kalman filtering, built directly on `Matrix.lqrControlHessian`, `
 
 1. **Vector raw second moments, cross-covariance, and quadratic expectations**: raw second-moment
    matrix `ProbabilityTheory.vecSecondMoment`, algebraic mean-covariance decomposition
-   `ProbabilityTheory.secondMomentMatrix`, the expectation identity
+   `ProbabilityTheory.algSecondMomentMatrix`, the expectation identity
    $\mathbb{E}[X^\top Q X] = \mathrm{tr}(Q\,\mathrm{Cov}(X)) + \mathbb{E}[X]^\top Q \mathbb{E}[X]$,
    and cross-covariance `ProbabilityTheory.vecCrossCov` with block-matrix assembly.
 2. **Unbiasedness of Bessel-corrected ensemble moments**: mean unbiasedness
@@ -37,8 +37,8 @@ predictor-form Kalman filtering, built directly on `Matrix.lqrControlHessian`, `
 
 ## Main declarations
 
-- `ProbabilityTheory.vecSecondMoment`, `ProbabilityTheory.secondMomentMatrix`,
-  `ProbabilityTheory.vecSecondMoment_eq_secondMomentMatrix`,
+- `ProbabilityTheory.vecSecondMoment`, `ProbabilityTheory.algSecondMomentMatrix`,
+  `ProbabilityTheory.vecSecondMoment_eq_algSecondMomentMatrix`,
   `ProbabilityTheory.integral_dotProduct_mulVec_eq_trace_vecSecondMoment`,
   `ProbabilityTheory.integral_dotProduct_mulVec_eq_trace_add`,
   `ProbabilityTheory.vecCrossCov`, `ProbabilityTheory.vecCov_sum_eq_fromBlocks`.
@@ -155,44 +155,45 @@ theorem vecSecondMoment_mulVec [Fintype ι] {P : Measure Ω} (A : Matrix ι' ι 
   rw [integral_mul_const, integral_const_mul]
 
 /-- Algebraic second-moment matrix $\Omega + m m^\top$ for mean `m` and covariance `Ωm`. -/
-def secondMomentMatrix (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+def algSecondMomentMatrix (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   Ωm + Matrix.vecMulVec m m
 
-/-- Definitional formula for `secondMomentMatrix m Ωm`. -/
-lemma secondMomentMatrix_def (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) :
-    secondMomentMatrix m Ωm = Ωm + Matrix.vecMulVec m m := rfl
+/-- Definitional formula for `algSecondMomentMatrix m Ωm`. -/
+lemma algSecondMomentMatrix_def (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) :
+    algSecondMomentMatrix m Ωm = Ωm + Matrix.vecMulVec m m := rfl
 
-/-- Entry `(i, j)` of `secondMomentMatrix m Ωm`. -/
-@[simp, grind =] lemma secondMomentMatrix_apply (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) (i j : ι) :
-    secondMomentMatrix m Ωm i j = Ωm i j + m i * m j := rfl
+/-- Entry `(i, j)` of `algSecondMomentMatrix m Ωm`. -/
+@[simp, grind =] lemma algSecondMomentMatrix_apply (m : ι → ℝ) (Ωm : Matrix ι ι ℝ) (i j : ι) :
+    algSecondMomentMatrix m Ωm i j = Ωm i j + m i * m j := rfl
 
-/-- Symmetry of `secondMomentMatrix m Ωm` whenever `Ωm` is symmetric. -/
-theorem isSymm_secondMomentMatrix (m : ι → ℝ) {Ωm : Matrix ι ι ℝ} (hΩ : Ωm.IsSymm) :
-    (secondMomentMatrix m Ωm).IsSymm :=
+/-- Symmetry of `algSecondMomentMatrix m Ωm` whenever `Ωm` is symmetric. -/
+theorem isSymm_algSecondMomentMatrix (m : ι → ℝ) {Ωm : Matrix ι ι ℝ} (hΩ : Ωm.IsSymm) :
+    (algSecondMomentMatrix m Ωm).IsSymm :=
   hΩ.add (Matrix.IsSymm.ext fun i j ↦ by simp only [Matrix.vecMulVec_apply, mul_comm])
 
-/-- Positive semidefiniteness of `secondMomentMatrix m Ωm` when `Ωm` is positive semidefinite. -/
-theorem posSemidef_secondMomentMatrix [Finite ι] (m : ι → ℝ) {Ωm : Matrix ι ι ℝ}
-    (hΩ : Ωm.PosSemidef) : (secondMomentMatrix m Ωm).PosSemidef := by
-  rw [secondMomentMatrix_def]
+/-- Positive semidefiniteness of `algSecondMomentMatrix m Ωm` when `Ωm` is positive
+semidefinite. -/
+theorem posSemidef_algSecondMomentMatrix (m : ι → ℝ) {Ωm : Matrix ι ι ℝ}
+    (hΩ : Ωm.PosSemidef) : (algSecondMomentMatrix m Ωm).PosSemidef := by
+  rw [algSecondMomentMatrix_def]
   exact hΩ.add (by simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star m)
 
 /-- Trace identity $\mathrm{tr}(Q(\Omega + m m^\top)) = \mathrm{tr}(Q \Omega) + m^\top Q m$. -/
-theorem trace_mul_secondMomentMatrix [Fintype ι] (Q : Matrix ι ι ℝ) (m : ι → ℝ)
+theorem trace_mul_algSecondMomentMatrix [Fintype ι] (Q : Matrix ι ι ℝ) (m : ι → ℝ)
     (Ωm : Matrix ι ι ℝ) :
-    (Q * secondMomentMatrix m Ωm).trace = (Q * Ωm).trace + m ⬝ᵥ (Q *ᵥ m) := by
-  rw [secondMomentMatrix_def, Matrix.mul_add, Matrix.trace_add]; congr 1
+    (Q * algSecondMomentMatrix m Ωm).trace = (Q * Ωm).trace + m ⬝ᵥ (Q *ᵥ m) := by
+  rw [algSecondMomentMatrix_def, Matrix.mul_add, Matrix.trace_add]; congr 1
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.vecMulVec_apply,
     dotProduct, Matrix.mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- Second-moment decomposition $\mathbb{E}[X X^\top] = \mathrm{Cov}(X) +
 \mathbb{E}[X]\mathbb{E}[X]^\top$ on a probability space. -/
-theorem vecSecondMoment_eq_secondMomentMatrix {P : Measure Ω} [IsProbabilityMeasure P]
+theorem vecSecondMoment_eq_algSecondMomentMatrix {P : Measure Ω} [IsProbabilityMeasure P]
     {X : Ω → ι → ℝ} (hX : ∀ i, MemLp (fun ω ↦ X ω i) 2 P) :
-    vecSecondMoment P X = secondMomentMatrix (vecMean P X) (vecCov P X) := by
+    vecSecondMoment P X = algSecondMomentMatrix (vecMean P X) (vecCov P X) := by
   ext i j
-  rw [vecSecondMoment_apply, secondMomentMatrix_apply, vecCov_apply, vecMean_apply,
+  rw [vecSecondMoment_apply, algSecondMomentMatrix_apply, vecCov_apply, vecMean_apply,
     vecMean_apply, covariance_eq_sub (hX i) (hX j)]
   simp only [Pi.mul_apply]; ring
 
@@ -222,7 +223,7 @@ theorem integral_dotProduct_mulVec_eq_trace_add [Fintype ι] {P : Measure Ω}
     (hX : ∀ i, MemLp (fun ω ↦ X ω i) 2 P) :
     ∫ ω, X ω ⬝ᵥ (Q *ᵥ X ω) ∂P = (Q * vecCov P X).trace + vecMean P X ⬝ᵥ (Q *ᵥ vecMean P X) := by
   rw [integral_dotProduct_mulVec_eq_trace_vecSecondMoment Q hX,
-    vecSecondMoment_eq_secondMomentMatrix hX, trace_mul_secondMomentMatrix]
+    vecSecondMoment_eq_algSecondMomentMatrix hX, trace_mul_algSecondMomentMatrix]
 
 /-- Coordinatewise cross-covariance matrix
 $\mathrm{Cov}_P(X, Y)_{i,j} = \mathrm{cov}_P(X_i, Y_j)$. -/
@@ -1111,11 +1112,11 @@ open MeasureTheory
 
 /-- Non-vacuity witness on `Bool` and `Fin 2`: there exists a probability measure and a random
 vector with both nonzero mean and nonzero covariance realizing
-`vecSecondMoment_eq_secondMomentMatrix` nontrivially. -/
+`vecSecondMoment_eq_algSecondMomentMatrix` nontrivially. -/
 theorem exists_vecSecondMoment_nontrivial_fin_two :
     ∃ (P : Measure Bool) (_ : IsProbabilityMeasure P) (X : Bool → Fin 2 → ℝ),
       vecMean P X ≠ 0 ∧ vecCov P X ≠ 0 ∧
-        vecSecondMoment P X = secondMomentMatrix (vecMean P X) (vecCov P X) := by
+        vecSecondMoment P X = algSecondMomentMatrix (vecMean P X) (vecCov P X) := by
   let P : Measure Bool := (1 / 2 : ENNReal) • (Measure.dirac true + Measure.dirac false)
   have hP : IsProbabilityMeasure P := by
     refine ⟨?_⟩
@@ -1131,7 +1132,7 @@ theorem exists_vecSecondMoment_nontrivial_fin_two :
     rw [integral_add_measure Integrable.of_finite Integrable.of_finite,
       integral_dirac, integral_dirac]
   have hLp : ∀ i : Fin 2, MemLp (fun ω ↦ X ω i) 2 P := fun _ ↦ MemLp.of_discrete
-  refine ⟨P, hP, X, ?_, ?_, vecSecondMoment_eq_secondMomentMatrix hLp⟩
+  refine ⟨P, hP, X, ?_, ?_, vecSecondMoment_eq_algSecondMomentMatrix hLp⟩
   · intro hm; have h0 := congrFun hm 0
     rw [vecMean_apply, Pi.zero_apply, hP_eval] at h0; simp only [X] at h0; norm_num at h0
   · intro hc; have h00 := congrFun (congrFun hc 0) 0

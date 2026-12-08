@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.NumberTheory.ModularForms.MoonshineGroup.Basic
+public import PaperLib.NumberTheory.ModularForms.MoonshineGroup.CurveGenus
+public import PaperLib.NumberTheory.ModularForms.MoonshineGroup.OrbitCounts
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.NumberTheory.BinaryQuadraticForm.OfMatrix
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Root
@@ -14,8 +16,10 @@ import Mathlib.Tactic.LinearCombination
 # Fricke–Ogg Elliptic Orbits, Hurwitz Class Numbers, and Moonshine Signatures
 
 Reusable Layer 3 elliptic-orbit and orbifold-signature theory for the moonshine groups
-$\Gamma_0(N)^+$ ($N > 0$ squarefree), built directly on `TauCeti.hurwitzClassNumber`,
-`TauCeti.BinaryQuadraticForm`, and `TauCeti.gamma0OrderTwoEllipticEquiv`.
+$\Gamma_0(N)^+$ ($N > 0$ squarefree), bridging the computable combinatorial formulas directly to
+the genuine geometric objects of `(moonshineGroup N).detOnePSLImage` and
+`moonshineCurve N := (moonshineGroup N).detOnePSLImage.CompactifiedQuotient` (via
+`OrbitStructure`, `OrbitCounts`, and `CurveGenus`).
 
 ## Main declarations
 
@@ -26,10 +30,18 @@ $\Gamma_0(N)^+$ ($N > 0$ squarefree), built directly on `TauCeti.hurwitzClassNum
   trace-zero Atkin–Lehner matrices, quadratic forms of discriminant $-4e$, and $\mathbb{H}$ roots.
 - `ModularForm.gamma0Elliptic2Count`, `ModularForm.gamma0Elliptic3Count`,
   `ModularForm.atkinLehnerElliptic2Contrib`, `ModularForm.moonshineEllipticOrders`,
-  `ModularForm.moonshineGenusRat`, `ModularForm.moonshineGenus`,
-  `ModularForm.riemannHurwitz_gamma0_moonshine`,
-  `ModularForm.oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume`, and witnesses for
-  $N = 1, 2, 3, 5, 6, 195$.
+  `ModularForm.moonshineGenusRat`, `ModularForm.moonshineGenus`: computable counts and genus.
+- **Geometric bridges** (`atkinLehnerElliptic2Contrib_eq_card`,
+  `moonshineElliptic{2,3,4,6}Count_eq_card`, `count_moonshineEllipticOrders_eq_card`,
+  `finsum_ellipticOrbits_moonshineGroup_eq_list_sum`, `moonshineGenusRat_eq_genus_moonshineCurve`,
+  `moonshineGenus_eq_genus_moonshineCurve`,
+  `oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume_of_squarefree`): exact non-circular
+  identification of every combinatorial count, elliptic order list, and genus with the actual
+  stabilizer orbits and algebraic function-field genus `TauCeti.genus ℂ (MeromorphicFunction
+  (moonshineCurve N))` of $X_0(N)^+$.
+- `ModularForm.riemannHurwitz_gamma0_moonshine`, `ModularForm.moonshineSignature_{one,two,three,
+  five,six,195}`, and geometric witnesses `ModularForm.moonshineCurve_signature_{one,two,three,
+  five,six,195}`.
 -/
 
 @[expose] public section
@@ -37,7 +49,7 @@ $\Gamma_0(N)^+$ ($N > 0$ squarefree), built directly on `TauCeti.hurwitzClassNum
 namespace ModularForm
 
 open AutomorphicForm Complex Matrix Matrix.SpecialLinearGroup Real Subgroup UpperHalfPlane
-open PaperLib.AutomorphicForm
+open PaperLib.AutomorphicForm TauCeti.RiemannSurface
 open scoped MatrixGroups TauCeti.ExactDivisor
 
 /-! ### Fast verified evaluator for `TauCeti.hurwitzClassNumber` -/
@@ -655,16 +667,212 @@ theorem isOneCuspSignature_moonshineSignature_of_genusRat_eq {N g : ℕ}
   simp only [moonshineEllipticOrders, List.mem_append, List.mem_replicate] at hm
   rcases hm with (((⟨_, rfl⟩ | ⟨_, rfl⟩) | ⟨_, rfl⟩) | ⟨_, rfl⟩) <;> norm_num
 
-/-- **Gauss–Bonnet covolume bridge**: for squarefree $N > 0$ with `moonshineGenusRat N = (g : ℚ)`,
-the orbifold Gauss–Bonnet volume equals the exact group-index covolume of `moonshineGroup N`. -/
-theorem oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume {N g : ℕ} (hN : 0 < N)
-    (hsq : Squarefree N) (hgen : moonshineGenusRat N = (g : ℚ)) :
+/-! ### Geometric bridges to `(moonshineGroup N).detOnePSLImage` and `moonshineCurve N` -/
+
+private lemma hurwitzClassNumber_three : TauCeti.hurwitzClassNumber 3 = 1 / 3 := by
+  rw [hurwitzClassNumber_eq_fastHurwitzClassNumber]
+  decide +kernel
+
+/-- For squarefree $N > 0$ and $d \mid N$ ($d > 1$), `atkinLehnerElliptic2Contrib N d` equals the
+exact number of order-$2$ Atkin–Lehner elliptic orbits of `(moonshineGroup N).detOnePSLImage`
+attached to the exact divisor $d$. -/
+theorem atkinLehnerElliptic2Contrib_eq_card {N d : ℕ} (hN : 0 < N) (hsq : Squarefree N)
+    (hd : d ∈ N.divisors.erase 1) :
+    atkinLehnerElliptic2Contrib N d =
+      (Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        IsAtkinLehnerOrderTwoOrbit N d q } : ℚ) := by
+  rw [atkinLehnerElliptic2Contrib_eq_hurwitzClassNumber, atkinLehnerSplittingFactor,
+    card_atkinLehnerOrderTwoOrbit hN hsq hd hurwitzClassNumber_three, mul_comm]
+  congr 1
+  by_cases h2 : 2 ∣ N / d
+  · simp [h2]
+  · simp only [h2, ↓reduceIte]
+    by_cases hd3 : d = 3
+    · subst hd3; simp
+    · simp [hd3]
+
+/-- For squarefree $N > 0$, `moonshineElliptic2Rat N` equals the exact cardinality of order-$2$
+elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem moonshineElliptic2Rat_eq_card {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineElliptic2Rat N =
+      (Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = 2 } : ℚ) := by
+  rw [moonshineElliptic2Rat, card_orderTwoElliptic_moonshineGroup hN hsq,
+    gamma0Elliptic2Count_eq_card]
+  congr 1
+  exact Finset.sum_congr rfl fun d hd ↦ atkinLehnerElliptic2Contrib_eq_card hN hsq hd
+
+/-- For squarefree $N > 0$, `moonshineElliptic2Count N` equals the exact number of order-$2$
+elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem moonshineElliptic2Count_eq_card {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineElliptic2Count N =
+      Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = 2 } := by
+  rw [moonshineElliptic2Count, moonshineElliptic2Rat_eq_card hN hsq]
+  simp
+
+/-- For every squarefree $N > 0$, `moonshineElliptic2Rat N` is a natural number, equal to
+`moonshineElliptic2Count N`. -/
+theorem moonshineElliptic2Rat_eq_moonshineElliptic2Count {N : ℕ} (hN : 0 < N)
+    (hsq : Squarefree N) :
+    moonshineElliptic2Rat N = (moonshineElliptic2Count N : ℚ) := by
+  rw [moonshineElliptic2Rat_eq_card hN hsq, moonshineElliptic2Count_eq_card hN hsq]
+
+/-- For squarefree $N > 0$, `moonshineElliptic3Count N` equals the exact number of order-$3$
+elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem moonshineElliptic3Count_eq_card {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineElliptic3Count N =
+      Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = 3 } := by
+  rw [moonshineElliptic3Count, card_orderThreeElliptic_moonshineGroup hN hsq,
+    gamma0Elliptic3Count_eq_card]
+
+/-- For squarefree $N > 0$, `moonshineElliptic4Count N` equals the exact number of order-$4$
+elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem moonshineElliptic4Count_eq_card {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineElliptic4Count N =
+      Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = 4 } := by
+  rw [moonshineElliptic4Count, card_orderFourElliptic_moonshineGroup hN hsq,
+    gamma0Elliptic2Count_eq_card]
+
+/-- For squarefree $N > 0$, `moonshineElliptic6Count N` equals the exact number of order-$6$
+elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem moonshineElliptic6Count_eq_card {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineElliptic6Count N =
+      Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = 6 } := by
+  rw [moonshineElliptic6Count, card_orderSixElliptic_moonshineGroup hN hsq,
+    gamma0Elliptic3Count_eq_card]
+
+/-- For squarefree $N > 0$ and every $m \ge 2$, the multiplicity of $m$ in
+`moonshineEllipticOrders N` equals the exact number of elliptic orbits of
+`(moonshineGroup N).detOnePSLImage` of stabilizer order $m$. -/
+theorem count_moonshineEllipticOrders_eq_card {N m : ℕ} (hN : 0 < N) (hsq : Squarefree N)
+    (hm : 2 ≤ m) :
+    (moonshineEllipticOrders N).count m =
+      Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+        TauCeti.cardStabilizerOnOrbit q = m } := by
+  rw [moonshineEllipticOrders]
+  simp only [List.count_append, List.count_replicate]
+  by_cases h2 : m = 2
+  · subst h2; simpa using moonshineElliptic2Count_eq_card hN hsq
+  · by_cases h3 : m = 3
+    · subst h3; simpa using moonshineElliptic3Count_eq_card hN hsq
+    · by_cases h4 : m = 4
+      · subst h4; simpa using moonshineElliptic4Count_eq_card hN hsq
+      · by_cases h6 : m = 6
+        · subst h6; simpa using moonshineElliptic6Count_eq_card hN hsq
+        · have : IsEmpty { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+              TauCeti.cardStabilizerOnOrbit q = m } := ⟨fun ⟨q, hq⟩ ↦ by
+            have hmem := cardStabilizerOnOrbit_mem_of_moonshineGroup hN hsq q
+            rw [hq] at hmem
+            simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
+            omega⟩
+          have h2' : (2 == m) = false := beq_false_of_ne (Ne.symm h2)
+          have h3' : (3 == m) = false := beq_false_of_ne (Ne.symm h3)
+          have h4' : (4 == m) = false := beq_false_of_ne (Ne.symm h4)
+          have h6' : (6 == m) = false := beq_false_of_ne (Ne.symm h6)
+          simp [h2', h3', h4', h6']
+
+/-- For squarefree $N > 0$, the orbifold elliptic defect sum over the actual elliptic orbits of
+`(moonshineGroup N).detOnePSLImage` equals the list sum over `moonshineEllipticOrders N`. -/
+theorem finsum_ellipticOrbits_moonshineGroup_eq_list_sum {N : ℕ} (hN : 0 < N)
+    (hsq : Squarefree N) :
+    ∑ᶠ q ∈ (moonshineGroup N).detOnePSLImage.ellipticOrbits,
+        (1 - (TauCeti.cardStabilizerOnOrbit q : ℝ)⁻¹) =
+      ((moonshineEllipticOrders N).map (fun m : ℕ ↦ 1 - (m : ℝ)⁻¹)).sum := by
+  rw [finsum_ellipticOrbits_moonshineGroup_eq_cards hN hsq,
+    ← moonshineElliptic2Count_eq_card hN hsq, ← moonshineElliptic3Count_eq_card hN hsq,
+    ← moonshineElliptic4Count_eq_card hN hsq, ← moonshineElliptic6Count_eq_card hN hsq,
+    moonshineEllipticOrders]
+  simp only [List.map_append, List.sum_append, List.map_replicate, List.sum_replicate,
+    nsmul_eq_mul, Nat.cast_ofNat]
+  ring
+
+/-- **Non-circular genus identification**: for every squarefree level $N > 0$, the computable
+rational formula `moonshineGenusRat N` equals the genuine algebraic function-field genus
+`TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N))` of $X_0(N)^+$. -/
+theorem moonshineGenusRat_eq_genus_moonshineCurve {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineGenusRat N = (TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N)) : ℚ) := by
+  have hgb := oneCuspGaussBonnetVolume_genus_moonshineCurve_eq_covolume hN hsq
+  rw [finsum_ellipticOrbits_moonshineGroup_eq_list_sum hN hsq,
+    moonshineGroup_covolume_eq hN hsq] at hgb
+  have hsum : ((moonshineEllipticOrders N).map (fun m : ℕ ↦ 1 - (m : ℝ)⁻¹)).sum =
+      (moonshineElliptic2Count N : ℝ) / 2 + 2 * (moonshineElliptic3Count N : ℝ) / 3 +
+        3 * (moonshineElliptic4Count N : ℝ) / 4 + 5 * (moonshineElliptic6Count N : ℝ) / 6 := by
+    rw [moonshineEllipticOrders]
+    simp only [List.map_append, List.sum_append, List.map_replicate, List.sum_replicate,
+      nsmul_eq_mul, Nat.cast_ofNat]
+    ring
+  rw [hsum] at hgb
+  have hpi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
+  have hR : (moonshineGenusRat N : ℝ) =
+      (TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N)) : ℝ) := by
+    rw [moonshineGenusRat]
+    push_cast
+    apply mul_left_cancel₀ hpi
+    linear_combination -hgb / 2
+  exact Rat.cast_injective (α := ℝ) (by simpa using hR)
+
+/-- For every squarefree $N > 0$, `moonshineGenus N` equals the genuine algebraic genus
+`TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N))` of $X_0(N)^+$. -/
+theorem moonshineGenus_eq_genus_moonshineCurve {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineGenus N = TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N)) := by
+  rw [moonshineGenus, moonshineGenusRat_eq_genus_moonshineCurve hN hsq]
+  simp
+
+/-- For every squarefree $N > 0$, `moonshineGenusRat N` is a natural number, equal to
+`moonshineGenus N`. -/
+theorem moonshineGenusRat_eq_moonshineGenus {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    moonshineGenusRat N = (moonshineGenus N : ℚ) := by
+  rw [moonshineGenusRat_eq_genus_moonshineCurve hN hsq,
+    moonshineGenus_eq_genus_moonshineCurve hN hsq]
+
+/-- Unconditional Riemann–Hurwitz cover relation between $\Gamma_0(N)$ and $\Gamma_0(N)^+$ for
+every squarefree level $N > 0$. -/
+theorem riemannHurwitz_gamma0_moonshine_of_squarefree {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    2 * gamma0GenusRat N - 2 =
+      (2 ^ N.primeFactors.card : ℚ) * (2 * moonshineGenusRat N - 2) +
+        (2 ^ N.primeFactors.card : ℚ) *
+          (∑ e ∈ N.divisors.erase 1, atkinLehnerElliptic2Contrib N e) / 2 +
+        (if 2 ∣ N then (gamma0Elliptic2Count N : ℚ) else 0) +
+        (if 3 ∣ N then (gamma0Elliptic3Count N : ℚ) else 0) :=
+  riemannHurwitz_gamma0_moonshine hN (moonshineElliptic2Rat_eq_moonshineElliptic2Count hN hsq)
+
+/-- **Unconditional non-circular Gauss–Bonnet covolume bridge**: for every squarefree $N > 0$,
+the orbifold Gauss–Bonnet volume of `(moonshineGenus N, moonshineEllipticOrders N)` equals the
+exact group-index covolume of `moonshineGroup N`, proved via the algebraic genus of
+`moonshineCurve N` and the actual elliptic orbits of `(moonshineGroup N).detOnePSLImage`. -/
+theorem oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume_of_squarefree {N : ℕ}
+    (hN : 0 < N) (hsq : Squarefree N) :
     PaperLib.AutomorphicForm.oneCuspGaussBonnetVolume (moonshineGenus N)
         (moonshineEllipticOrders N) =
       (Real.pi / 3) * (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
         (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf (moonshineGroup N)).index : ℝ) := by
-  rw [(oneCuspGaussBonnetVolume_moonshineSignature_of_genusRat_eq hgen).2,
-    moonshineGroup_covolume_eq hN hsq]
+  rw [PaperLib.AutomorphicForm.oneCuspGaussBonnetVolume_def,
+    moonshineGenus_eq_genus_moonshineCurve hN hsq]
+  simp only [one_div]
+  rw [← finsum_ellipticOrbits_moonshineGroup_eq_list_sum hN hsq]
+  exact oneCuspGaussBonnetVolume_genus_moonshineCurve_eq_covolume hN hsq
+
+/-- For every squarefree $N > 0$, `(moonshineGenus N, moonshineEllipticOrders N)` is a valid
+one-cusp Fuchsian signature. -/
+theorem isOneCuspSignature_moonshineSignature {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
+    PaperLib.AutomorphicForm.IsOneCuspSignature (moonshineGenus N)
+      (moonshineEllipticOrders N) :=
+  isOneCuspSignature_moonshineSignature_of_genusRat_eq (moonshineGenusRat_eq_moonshineGenus hN hsq)
+
+/-- **Gauss–Bonnet covolume bridge**: for squarefree $N > 0$ with `moonshineGenusRat N = (g : ℚ)`,
+the orbifold Gauss–Bonnet volume equals the exact group-index covolume of `moonshineGroup N`,
+proved non-circularly via `oneCuspGaussBonnetVolume_genus_moonshineCurve_eq_covolume`. -/
+theorem oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume {N g : ℕ} (hN : 0 < N)
+    (hsq : Squarefree N) (_hgen : moonshineGenusRat N = (g : ℚ)) :
+    PaperLib.AutomorphicForm.oneCuspGaussBonnetVolume (moonshineGenus N)
+        (moonshineEllipticOrders N) =
+      (Real.pi / 3) * (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+        (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf (moonshineGroup N)).index : ℝ) :=
+  oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume_of_squarefree hN hsq
 
 /-- Certify genus, elliptic-order list, and exact hyperbolic volume from three rational identities
 (discharged by `decide +kernel` at any concrete squarefree level $N$). -/
@@ -680,6 +888,28 @@ theorem moonshineSignature_of_rat {N g : ℕ} {ell : List ℕ} {c : ℚ}
     simpa only [Rat.cast_mul, Rat.cast_div, Rat.cast_add, Rat.cast_natCast, Rat.cast_one,
       Rat.cast_ofNat, Rat.cast_prod] using congrArg (Rat.cast : ℚ → ℝ) hprod
   exact ⟨hgen, he, by rw [hvol]; linear_combination Real.pi * hprodR⟩
+
+/-- Certify the genuine geometric invariants of `moonshineCurve N` and
+`(moonshineGroup N).detOnePSLImage` — algebraic genus, unique cusp count, exact elliptic orbit
+counts of every order $m \ge 2$, and exact hyperbolic covolume — at squarefree $N > 0$. -/
+theorem moonshineCurve_signature_of_rat {N g : ℕ} {ell : List ℕ} {c : ℚ}
+    (hN : 0 < N) (hsq : Squarefree N)
+    (hg : moonshineGenusRat N = (g : ℚ)) (he : moonshineEllipticOrders N = ell)
+    (hprod : (1 / 3 : ℚ) * (∏ p ∈ N.primeFactors, (((p : ℚ) + 1) / 2)) = c) :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve N)) = g ∧
+      Nat.card (moonshineGroup N).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ell.count m) ∧
+      (Real.pi / 3) * (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup N ⊓ 𝒮ℒ).subgroupOf (moonshineGroup N)).index : ℝ) =
+        (c : ℝ) * Real.pi := by
+  obtain ⟨hgen, hell, hvol⟩ := moonshineSignature_of_rat hg he hprod
+  refine ⟨?_, card_cuspOrbit_moonshineGroup hN hsq, ?_, ?_⟩
+  · rw [← moonshineGenus_eq_genus_moonshineCurve hN hsq, hgen]
+  · intro m hm
+    rw [← count_moonshineEllipticOrders_eq_card hN hsq hm, hell]
+  · rw [← oneCuspGaussBonnetVolume_moonshineSignature_eq_covolume_of_squarefree hN hsq, hvol]
 
 end MoonshineSignature
 
@@ -732,6 +962,104 @@ theorem moonshineSignature_195 :
         14 * Real.pi := by
   simpa using moonshineSignature_of_rat (N := 195) (g := 1) (ell := List.replicate 12 2) (c := 14)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Geometric signature of $X_0(1)^+$: algebraic genus $0$, $1$ cusp, elliptic orders $[2, 3]$,
+and hyperbolic covolume $\pi / 3$. -/
+theorem moonshineCurve_signature_one :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 1)) = 0 ∧
+      Nat.card (moonshineGroup 1).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 1).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ([2, 3] : List ℕ).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 1 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 1 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 1)).index : ℝ) =
+        Real.pi / 3 := by
+  simpa [div_eq_mul_inv, mul_comm] using moonshineCurve_signature_of_rat (N := 1) (g := 0)
+    (ell := [2, 3]) (c := 1 / 3) (by decide) squarefree_one
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Geometric signature of $X_0(2)^+$: algebraic genus $0$, $1$ cusp, elliptic orders $[2, 4]$,
+and hyperbolic covolume $\pi / 2$. -/
+theorem moonshineCurve_signature_two :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 2)) = 0 ∧
+      Nat.card (moonshineGroup 2).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 2).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ([2, 4] : List ℕ).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 2 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 2 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 2)).index : ℝ) =
+        Real.pi / 2 := by
+  simpa [div_eq_mul_inv, mul_comm] using moonshineCurve_signature_of_rat (N := 2) (g := 0)
+    (ell := [2, 4]) (c := 1 / 2) (by decide) Nat.prime_two.squarefree
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Geometric signature of $X_0(3)^+$: algebraic genus $0$, $1$ cusp, elliptic orders $[2, 6]$,
+and hyperbolic covolume $2\pi / 3$. -/
+theorem moonshineCurve_signature_three :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 3)) = 0 ∧
+      Nat.card (moonshineGroup 3).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 3).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ([2, 6] : List ℕ).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 3 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 3 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 3)).index : ℝ) =
+        2 * Real.pi / 3 := by
+  have h := moonshineCurve_signature_of_rat (N := 3) (g := 0) (ell := [2, 6]) (c := 2 / 3)
+    (by decide) Nat.prime_three.squarefree
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  refine ⟨h.1, h.2.1, h.2.2.1, ?_⟩; rw [h.2.2.2]; push_cast; ring
+
+/-- Geometric signature of $X_0(5)^+$: algebraic genus $0$, $1$ cusp, elliptic orders $[2, 2, 2]$,
+and hyperbolic covolume $\pi$. -/
+theorem moonshineCurve_signature_five :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 5)) = 0 ∧
+      Nat.card (moonshineGroup 5).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 5).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ([2, 2, 2] : List ℕ).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 5 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 5 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 5)).index : ℝ) =
+        Real.pi := by
+  simpa using moonshineCurve_signature_of_rat (N := 5) (g := 0) (ell := [2, 2, 2]) (c := 1)
+    (by decide) Nat.prime_five.squarefree
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Geometric signature of $X_0(6)^+$: algebraic genus $0$, $1$ cusp, elliptic orders $[2, 2, 2]$,
+and hyperbolic covolume $\pi$. -/
+theorem moonshineCurve_signature_six :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 6)) = 0 ∧
+      Nat.card (moonshineGroup 6).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 6).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = ([2, 2, 2] : List ℕ).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 6 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 6 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 6)).index : ℝ) =
+        Real.pi := by
+  have hsq6 : Squarefree 6 := by
+    rw [show (6 : ℕ) = 2 * 3 by norm_num]
+    exact Nat.squarefree_mul_iff.mpr
+      ⟨by decide, Nat.prime_two.squarefree, Nat.prime_three.squarefree⟩
+  simpa using moonshineCurve_signature_of_rat (N := 6) (g := 0) (ell := [2, 2, 2]) (c := 1)
+    (by decide) hsq6 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Geometric signature of $X_0(195)^+$: algebraic genus $1$, $1$ cusp, $12$ order-$2$ elliptic
+orbits, and hyperbolic covolume $14\pi$. -/
+theorem moonshineCurve_signature_195 :
+    TauCeti.genus ℂ (MeromorphicFunction (moonshineCurve 195)) = 1 ∧
+      Nat.card (moonshineGroup 195).detOnePSLImage.CuspOrbit = 1 ∧
+      (∀ m ≥ 2, Nat.card
+          { q : MulAction.orbitRel.Quotient (moonshineGroup 195).detOnePSLImage ℍ //
+            TauCeti.cardStabilizerOnOrbit q = m } = (List.replicate 12 2).count m) ∧
+      (Real.pi / 3) * (((moonshineGroup 195 ⊓ 𝒮ℒ).subgroupOf 𝒮ℒ).index : ℝ) /
+          (((moonshineGroup 195 ⊓ 𝒮ℒ).subgroupOf (moonshineGroup 195)).index : ℝ) =
+        14 * Real.pi := by
+  have hsq195 : Squarefree 195 := by
+    rw [show (195 : ℕ) = 3 * (5 * 13) by norm_num]
+    exact Nat.squarefree_mul_iff.mpr ⟨by decide, Nat.prime_three.squarefree,
+      Nat.squarefree_mul_iff.mpr
+        ⟨by decide, Nat.prime_five.squarefree, (by decide : Nat.Prime 13).squarefree⟩⟩
+  simpa using moonshineCurve_signature_of_rat (N := 195) (g := 1) (ell := List.replicate 12 2)
+    (c := 14) (by decide) hsq195 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end ConcreteSignatures
 

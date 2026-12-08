@@ -8,13 +8,14 @@ module
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeLaplacian
 
 /-!
-# Quadratic Holomorphic Normal Coordinates and Global Yau `C²` A Priori Estimate
+# Quadratic Holomorphic Normal Coordinates
 
 Builds quadratic holomorphic normal coordinates `quadCoord` killing the first derivatives of a
-Kähler background metric at any point, derives the exact normal-coordinate curvature formula
-`Δ_i Gn_{aa}(0) = Δ_i A_{aa}(0) - 4 ∑_r ‖Γ^r_{ia}‖²` and its polynomial upper bound `K_G`, and
-assembles the global Yau `C²` a priori estimate for `(σ + i∂∂̄ φ)^n = e^{lam φ + t F} σ^n`
-(`lam > 0`, `t ∈ [0, 1]`) over a fixed finite holomorphic atlas on compact `M`.
+Kähler background metric at a point, establishes Kähler symmetry preservation for `christoffel`
+and the Levi-matrix pullback formula `leviMatrix_comp_mulVec_quadCoord`, and derives the exact
+normal-coordinate curvature formula `Δ_i Gn_{aa}(0) = Δ_i A_{aa}(0) - 4 ∑_r ‖Γ^r_{ia}‖²`
+(`quadNormal_deriv_and_laplacian`) together with its polynomial upper bound
+(`quadNormal_curvature_bound`).
 -/
 
 public section
@@ -26,7 +27,7 @@ open scoped ComplexConjugate ComplexOrder ContDiff Manifold MatrixOrder
 
 namespace TauCeti.MongeAmpere
 
-/-! ### Section 1: Quadratic Holomorphic Normal Coordinates -/
+/-! ### Quadratic Holomorphic Normal Coordinates -/
 
 section QuadraticNormalCoords
 

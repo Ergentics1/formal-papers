@@ -836,9 +836,8 @@ private lemma alt_I_symm {α : E [⋀^Fin 2]→L[ℝ] ℝ}
   have h1 := hinv w (Complex.I • v)
   rw [smul_smul, Complex.I_mul_I, neg_one_smul, alt_neg_right] at h1
   linarith [alt_swap α v (Complex.I • w)]
-omit [FiniteDimensional ℂ E] in
 /-- The coordinate expression of a Kähler form in a holomorphic chart is `I`-invariant. -/
-theorem inChartAt_kahler_invariant {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (x₀ : M)
+theorem inChartAt_kahler_invariant {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (a b : E) :
     RoughForm.inChartAt τ.1 x₀ z ![Complex.I • a, Complex.I • b] =
       RoughForm.inChartAt τ.1 x₀ z ![a, b] := by
@@ -944,11 +943,10 @@ theorem kahlerHermMat_eval {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {α : E [
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
-omit [FiniteDimensional ℂ E] in
 /-- For a Kähler form `τ`, `kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z)` is positive definite
 on the chart target. -/
 theorem kahlerHermMat_inChartAt_posDef {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (x₀ : M)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z)).PosDef := by
   have hinv := inChartAt_kahler_invariant hτ x₀ hz
@@ -1018,10 +1016,10 @@ theorem kahlerHermMat_inChartAt_realIDelDelBar {n : ℕ} (e : (Fin n → ℂ) �
       leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) (e y) (e (eVec i)) (e (eVec j)) := hL
   rw [hcomp]; apply Complex.ext <;> simp
 
-private abbrev kahlerRiem {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) :
+private abbrev kahlerRiem {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) :
     RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
   ⟨hτ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
-private abbrev kahlerSmooth {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) :=
+private abbrev kahlerSmooth {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) :=
   Bundle.instIsContMDiffRiemannianBundle hτ.toContMDiffRiemannianMetric
 omit [FiniteDimensional ℂ E] in
 private lemma kahlerRiem_c1 [RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y)]
@@ -1030,7 +1028,7 @@ private lemma kahlerRiem_c1 [RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(�
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
 /-- The Riemannian Laplace–Beltrami operator `Δ_τ = div_{g_τ} ∘ grad_{g_τ}` associated to a
 Kähler form `τ`. -/
-def kahlerLaplacian {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (f : M → ℝ) (x : M) : ℝ :=
+def kahlerLaplacian {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (f : M → ℝ) (x : M) : ℝ :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.of_le (m := 2) (n := ∞) (by simp)
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -1040,20 +1038,21 @@ def kahlerLaplacian {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (f
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   TauCeti.Manifold.laplaceBeltrami 𝓘(ℝ, E) f x
 /-- The Kähler Laplacian of a constant function vanishes. -/
-theorem kahlerLaplacian_const {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (c : ℝ) (x : M) :
+theorem kahlerLaplacian_const {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
+    (c : ℝ) (x : M) :
     kahlerLaplacian hτ (fun _ ↦ c) x = 0 :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let _ := kahlerRiem hτ; let _ := kahlerSmooth hτ; let _ := kahlerRiem_c1 (E := E) (M := M)
   laplaceBeltrami_const 𝓘(ℝ, E) c x
 /-- Additivity of `kahlerLaplacian` on `C²` functions. -/
-theorem kahlerLaplacian_add {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+theorem kahlerLaplacian_add {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u v : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) (x : M) :
     kahlerLaplacian hτ (u + v) x = kahlerLaplacian hτ u x + kahlerLaplacian hτ v x :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let _ := kahlerRiem hτ; let _ := kahlerSmooth hτ; let _ := kahlerRiem_c1 (E := E) (M := M)
   laplaceBeltrami_add 𝓘(ℝ, E) hu hv x
 /-- Scaling linearity of `kahlerLaplacian` on `C²` functions. -/
-theorem kahlerLaplacian_smul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+theorem kahlerLaplacian_smul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (c : ℝ) (x : M) :
     kahlerLaplacian hτ (c • u) x = c * kahlerLaplacian hτ u x :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -1062,7 +1061,7 @@ theorem kahlerLaplacian_smul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKah
 /-- A `C²` function with vanishing `kahlerLaplacian` on a compact connected Hausdorff Kähler
 manifold is constant. -/
 theorem apply_eq_of_kahlerLaplacian_eq_zero [CompactSpace M] [ConnectedSpace M] [T2Space M]
-    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (hΔ : ∀ x, kahlerLaplacian hτ u x = 0)
     (x y : M) : u x = u y :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -1071,7 +1070,7 @@ theorem apply_eq_of_kahlerLaplacian_eq_zero [CompactSpace M] [ConnectedSpace M] 
 /-- The integral of `kahlerLaplacian hτ u` against `hτ.kahlerVolMeasure` vanishes for every `C²`
 function `u` on a compact Hausdorff Kähler manifold. -/
 theorem integral_kahlerLaplacian_eq_zero [CompactSpace M] [T2Space M]
-    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) :
     ∫ x, kahlerLaplacian hτ u x ∂hτ.kahlerVolMeasure = 0 := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -1087,7 +1086,7 @@ theorem integral_kahlerLaplacian_eq_zero [CompactSpace M] [T2Space M]
 `(M, τ)`, every smooth `τ`-zero-mean function `f` admits a unique smooth `τ`-zero-mean solution `u`
 of `kahlerLaplacian hτ u = f`. -/
 theorem existsUnique_smooth_kahlerLaplacian_eq [CompactSpace M] [ConnectedSpace M] [T2Space M]
-    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    [MeasurableSpace M] [BorelSpace M] {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hf : ∫ x, f x ∂hτ.kahlerVolMeasure = 0) :
     ∃! u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       ∫ x, u x ∂hτ.kahlerVolMeasure = 0 ∧ ∀ x, kahlerLaplacian hτ u x = f x := by
@@ -1104,7 +1103,7 @@ theorem existsUnique_smooth_kahlerLaplacian_eq [CompactSpace M] [ConnectedSpace 
 /-- On a Kähler manifold, for any `C²` function `f` and tangent vector `u` at `x`,
 `Hess_{g_τ} f(u, u) + Hess_{g_τ} f(J u, J u) = 4 Re (leviForm (f ∘ extChartAt⁻¹)(x)(u, u))`. -/
 private theorem kahler_hessian_pair_eq_four_mul_re_leviForm {τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hτ : τ.IsKahler E) {f : M → ℝ} {x : M} (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x)
+    (hτ : τ.IsKahlerForm E) {f : M → ℝ} {x : M} (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x)
     (u : TangentSpace 𝓘(ℝ, E) x) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     let _ := kahlerRiem hτ; let _ := kahlerSmooth hτ; let _ := kahlerRiem_c1 (E := E) (M := M)
@@ -1220,7 +1219,7 @@ private theorem kahler_hessian_pair_eq_four_mul_re_leviForm {τ : SmoothTwoForm 
 `x = (extChartAt 𝓘(ℂ, E) x₀).symm (e y)` with `e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target`:
 `kahlerLaplacian hτ u x = 2 * ((H_τ(y))⁻¹ * leviMat (u ∘ chart⁻¹ ∘ e) y).trace.re`. -/
 theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {u : M → ℝ}
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {u : M → ℝ}
     (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (x₀ : M) {y : Fin n → ℂ}
     (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     kahlerLaplacian hτ u ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =

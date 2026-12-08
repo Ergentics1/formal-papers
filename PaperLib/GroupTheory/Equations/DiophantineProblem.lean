@@ -40,7 +40,7 @@ private lemma computablePred_formula_iff {α : Type*} [Primcodable α] {P : α �
     ComputablePred P ↔ ComputablePred fun f : List α ↦ ∃ c ∈ f, P c := by
   constructor
   · intro h
-    exact ComputablePred.exists_mem_list Computable.id
+    exact PaperLib.ComputablePred.exists_mem_list Computable.id
       (ComputablePred.computable_of_manyOneReducible ⟨Prod.snd, Computable.snd, fun _ ↦ Iff.rfl⟩ h)
   · intro h
     refine ComputablePred.computable_of_manyOneReducible

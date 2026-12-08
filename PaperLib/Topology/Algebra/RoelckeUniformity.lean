@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.ZMod
+public import PaperLib.Topology.Circle.MapDegree
 
 /-!
 # Bilateral and Roelcke Uniformities, SIN Groups, and Roelcke Precompactness
@@ -881,13 +882,6 @@ theorem isRoelckePrecompact_iff {G H : Type*} [Group G] [TopologicalSpace G] [Is
      e.symm.surjective⟩
 
 end ContinuousMulEquiv
-
-namespace Circle
-
-/-- `Circle` is a nontrivial topological group. -/
-instance instNontrivial : Nontrivial Circle := ⟨Circle.exp Real.pi, 1, Circle.exp_pi_ne_one⟩
-
-end Circle
 
 namespace TopologicalGroup
 

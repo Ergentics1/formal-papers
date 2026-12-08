@@ -23,7 +23,7 @@ Motzkin–Straus upper bounds for residue weightings:
    - `ZMod.residueDiffGraph`: simple graph on `ZMod q` joining distinct `r ≠ s` with `s = r + h`
      or `r = s + h`, together with its decidability, zero/negation, and degree-at-most-two API.
    - `ZMod.residuePairSum`: unordered adjacent pair sum `E_h(x)` defined via
-     `SimpleGraph.edgeWeightSum` on `residueDiffGraph h`.
+     `SimpleGraph.symEdgeWeightSum` on `residueDiffGraph h`.
    - `ZMod.residueKappa`: prime-dependent threshold `κ_p = 1 / 3` (`p = 3`) or `1 / 4` (`p ≠ 3`).
 2. **Cycle-telescoping matching bound**:
    `ZMod.residueMatchingSum_le_sum`, `ZMod.residueMatchingSum_le_addOrderOf_mul_residueExcess`, and
@@ -307,12 +307,12 @@ theorem residueDiffGraph_degree_le_two {q : ℕ} [NeZero q] (h r : ZMod q) :
 shift `h : ZMod q`, defined as the edge-weighted sum of `ZMod.residueDiffGraph h` with weight
 `(r, s) ↦ x r * x s`. -/
 noncomputable def residuePairSum {q : ℕ} [NeZero q] (h : ZMod q) (x : ZMod q → ℝ) : ℝ :=
-  (residueDiffGraph h).edgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v))
+  (residueDiffGraph h).symEdgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v))
 
 /-- Definitional unfolding of `ZMod.residuePairSum`. -/
 theorem residuePairSum_def {q : ℕ} [NeZero q] (h : ZMod q) (x : ZMod q → ℝ) :
     residuePairSum h x =
-      (residueDiffGraph h).edgeWeightSum (fun u v ↦ x u * x v)
+      (residueDiffGraph h).symEdgeWeightSum (fun u v ↦ x u * x v)
         (fun u v ↦ mul_comm (x u) (x v)) := rfl
 
 /-- At shift `h = 0`, `ZMod.residuePairSum 0 x = 0`. -/
@@ -714,7 +714,7 @@ theorem residueDiffGraph_cliqueFree_three {p k : ℕ} (hp : p.Prime) (hk : 1 ≤
 
 private lemma two_mul_edgeWeightSum_eq_sum_neighborFinset {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (x : V → ℝ) :
-    2 * G.edgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v)) =
+    2 * G.symEdgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v)) =
       ∑ u : V, ∑ v ∈ G.neighborFinset u, x u * x v := by
   rw [← G.dotProduct_adjMatrix_mulVec_eq_two_mul_edgeWeightSum x]
   simp only [dotProduct, SimpleGraph.adjMatrix_mulVec_apply, Finset.mul_sum]

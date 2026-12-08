@@ -10,8 +10,9 @@ This module builds on `RotationMap` to establish:
 1. **Facial walks** (`RotationScheme.HasFiniteFace`, `RotationScheme.faceLen`,
    `RotationScheme.faceWalk`, `RotationScheme.finiteFaceWalks`), uniform for finite and locally
    finite infinite rotation schemes.
-2. **Facial cycle-space generation** (`IsPlanarMap.generatesClosedWalks_faces`): in any finite
-   genus-0 planar map `(G, R)`, facial walks and singletons generate all closed walks of `G`.
+2. **Facial cycle-space generation** (`RotationScheme.IsPlanarMap.generatesClosedWalks_faces`):
+   in any finite genus-0 planar map `(G, R)`, facial walks and singletons generate all closed walks
+   of `G`.
 -/
 
 @[expose] public section
@@ -868,12 +869,12 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
 
 /-- **Facial Cycle-Space Generation for Finite Planar Maps**: in any finite genus-0 planar map
 `(G, R)`, the facial walks together with singletons generate all closed sequential walks of `G`. -/
-theorem IsPlanarMap.generatesClosedWalks_faces [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) :
+theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) :
     G.GeneratesClosedWalks (R.finiteFaceWalks ∪ {L | ∃ v : V, L = [v]}) G.closedSeqWalks := by
   classical
   suffices ∀ (n : ℕ) (H : SimpleGraph V) (RH : H.RotationScheme),
-      IsPlanarMap RH → Nat.card H.edgeSet = n →
+      RH.IsPlanarMap → Nat.card H.edgeSet = n →
       H.GeneratesClosedWalks (RH.finiteFaceWalks ∪ {L | ∃ v : V, L = [v]}) H.closedSeqWalks by
     exact this (Nat.card G.edgeSet) G R hP rfl
   intro n
@@ -896,7 +897,7 @@ theorem IsPlanarMap.generatesClosedWalks_faces [Finite V] {G : SimpleGraph V}
       let H' := H.deleteEdges {d₁.edge}
       let RH' := RH.deleteEdgeDart d₁
       have hdel := hPH.deleteEdgeDart d₁
-      have hPH' : IsPlanarMap RH' := hdel.1
+      have hPH' : RH'.IsPlanarMap := hdel.1
       have hnotsc : ¬ RH.facePerm.SameCycle d₁ d₁.symm := mt hdel.2.mp (not_not.mpr hreach)
       have hrot1 : RH.rot d₁ ≠ d₁ := fun h ↦ hnotsc (by
         have h1 : RH.facePerm d₁.symm = d₁ := h

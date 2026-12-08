@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Spectral.DirichletMaxMin.Basic
+public import TauCeti.Analysis.PDE.Spectrum.Box
 
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
@@ -22,7 +23,7 @@ radial-gradient smooth approximation.
 ## Main declarations
 
 * `TauCeti.PDE.sharp_slab_poincare_w1p0`, `TauCeti.PDE.sharp_slab_poincare_w1p0_energy`
-* `TauCeti.PDE.boxDomain`, `TauCeti.PDE.dirichletVariationalEigenvalue_box_one_ge`,
+* `TauCeti.PDE.nonempty_boxDomain_iff`, `TauCeti.PDE.dirichletVariationalEigenvalue_box_one_ge`,
   `TauCeti.PDE.dirichletVariationalEigenvalue_box_one`,
   `TauCeti.PDE.dirichletVariationalEigenvalue_rect_one`
 * `TauCeti.PDE.coordReflect`, `TauCeti.PDE.upperHalfOpen`,
@@ -260,22 +261,11 @@ theorem sharp_slab_poincare_w1p0_energy {d : ℕ} {Omega : Opens (EuclideanSpace
   exact integral_mono (integrable_grad_coord_sq u i) (integrable_norm_gradient_sq _)
     fun _ ↦ sq_coord_le_norm_sq _ i
 
-/-- The open axis-aligned box `∏ᵢ (aᵢ, bᵢ)` in `EuclideanSpace ℝ (Fin d)`. -/
-def boxDomain {d : ℕ} (a b : Fin d → ℝ) : Opens (EuclideanSpace ℝ (Fin d)) :=
-  ⟨{x | ∀ i, x i ∈ Set.Ioo (a i) (b i)}, by
-    rw [show {x : EuclideanSpace ℝ (Fin d) | ∀ i, x i ∈ Set.Ioo (a i) (b i)} =
-      ⋂ i : Fin d, (EuclideanSpace.proj i) ⁻¹' Set.Ioo (a i) (b i) by ext; simp]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_Ioo.preimage (EuclideanSpace.proj i).continuous⟩
-
-@[simp, grind =]
-theorem mem_boxDomain {d : ℕ} {a b : Fin d → ℝ} {x : EuclideanSpace ℝ (Fin d)} :
-    x ∈ boxDomain a b ↔ ∀ i, x i ∈ Set.Ioo (a i) (b i) := by rfl
-
 /-- `boxDomain a b` is nonempty iff `a i < b i` for every coordinate `i`. -/
 theorem nonempty_boxDomain_iff {d : ℕ} {a b : Fin d → ℝ} :
     (boxDomain a b : Set (EuclideanSpace ℝ (Fin d))).Nonempty ↔ ∀ i, a i < b i :=
-  ⟨fun ⟨_, hx⟩ i ↦ (hx i).1.trans (hx i).2, fun h ↦
-    ⟨WithLp.toLp 2 fun i ↦ (a i + b i) / 2, fun i ↦
+  ⟨fun ⟨_, hx⟩ i ↦ (mem_boxDomain.1 hx i).1.trans (mem_boxDomain.1 hx i).2, fun h ↦
+    ⟨WithLp.toLp 2 fun i ↦ (a i + b i) / 2, mem_boxDomain.2 fun i ↦
       ⟨by dsimp; linarith [h i], by dsimp; linarith [h i]⟩⟩⟩
 
 /-- Lower bound for the first variational Dirichlet eigenvalue on a `d`-dimensional box. -/
@@ -371,25 +361,15 @@ theorem dirichletVariationalEigenvalue_box_one {d : ℕ} {a b : Fin d → ℝ}
   let w : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ ∏ i : Fin d, s i (x i)
   have hwc : ContDiff ℝ (2 : ℕ∞) w := contDiff_prod_sin a b
   have hbd : IsBounded (boxDomain a b : Set (EuclideanSpace ℝ (Fin d))) :=
-    (Metric.isBounded_iff_subset_closedBall 0).2
-      ⟨Real.sqrt (∑ i : Fin d, (max |a i| |b i|) ^ 2), fun x hx ↦ by
-        rw [mem_closedBall_zero_iff, ← Real.sqrt_sq (norm_nonneg x)]
-        refine Real.sqrt_le_sqrt ?_; rw [EuclideanSpace.norm_sq_eq]
-        exact Finset.sum_le_sum fun i _ ↦ by
-          simpa [Real.norm_eq_abs] using pow_le_pow_left₀ (abs_nonneg (x i)) (abs_le.2
-            ⟨by linarith [(hx i).1, neg_le_abs (a i), le_max_left |a i| |b i|],
-             by linarith [(hx i).2, le_abs_self (b i), le_max_right |a i| |b i|]⟩) 2⟩
+    isBounded_boxDomain a b
   have hclos : closure (boxDomain a b : Set (EuclideanSpace ℝ (Fin d))) ⊆
       {x | ∀ i, x i ∈ Set.Icc (a i) (b i)} :=
-    closure_minimal (fun _ hx i ↦ Ioo_subset_Icc_self (hx i)) <| by
-      rw [show {x : EuclideanSpace ℝ (Fin d) | ∀ i, x i ∈ Set.Icc (a i) (b i)} =
-        ⋂ i : Fin d, (EuclideanSpace.proj i) ⁻¹' Set.Icc (a i) (b i) by ext; simp]
-      exact isClosed_iInter fun i ↦ isClosed_Icc.preimage (EuclideanSpace.proj i).continuous
+    closure_boxDomain_subset a b
   have hw0 : ∀ x ∈ frontier (boxDomain a b : Set (EuclideanSpace ℝ (Fin d))), w x = 0 :=
     fun x hx ↦ by
       have hxcl := hclos hx.1
       have hxnot : ¬ ∀ i, x i ∈ Set.Ioo (a i) (b i) :=
-        fun h ↦ hx.2 ((boxDomain a b).isOpen.interior_eq.symm ▸ h)
+        fun h ↦ hx.2 ((boxDomain a b).isOpen.interior_eq.symm ▸ mem_boxDomain.2 h)
       push Not at hxnot; obtain ⟨i, hi⟩ := hxnot
       refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
       rcases (hxcl i).1.eq_or_lt with h1 | h1
@@ -410,7 +390,7 @@ theorem dirichletVariationalEigenvalue_box_one {d : ℕ} {a b : Fin d → ℝ}
       dsimp only [s, mid]
       rw [show Real.pi * ((a i + b i) / 2 - a i) / (b i - a i) = Real.pi / 2 by field_simp; ring,
         Real.sin_pi_div_two]
-    have hwmid : w mid = (0 : ℝ) := heq0 (show mid ∈ boxDomain a b from fun i ↦
+    have hwmid : w mid = (0 : ℝ) := heq0 (mem_boxDomain.2 fun i ↦
       ⟨by dsimp [mid]; linarith [hab i], by dsimp [mid]; linarith [hab i]⟩)
     exact one_ne_zero (h1.symm.trans hwmid)
   exact (dirichletVariationalEigenvalue_one_le hu0).trans_eq <| by

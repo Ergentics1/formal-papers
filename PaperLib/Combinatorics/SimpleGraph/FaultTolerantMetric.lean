@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.MetricDimension
 public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Combinatorics.StructuralDecomposition.Twin
 
 /-!
 # Fault-Tolerant Metric Dimension, Edge Metric Dimension, and Twin Bounds
@@ -37,7 +38,7 @@ edge-metric dimension bounds.
   `SimpleGraph.Connected.isFaultTolerantEdgeMetricGenerator_of_isBipartite`,
   `SimpleGraph.Connected.edgeMetricDim_le_metricDim_of_isBipartite`,
   `SimpleGraph.Connected.faultTolerantEdgeMetricDim_le_faultTolerantMetricDim_of_isBipartite`.
-* `SimpleGraph.IsFalseTwin`, `SimpleGraph.IsTrueTwin`, `SimpleGraph.IsTwin`,
+* `SimpleGraph.IsTwin`,
   `SimpleGraph.twinSwapIso`, `SimpleGraph.IsTwinVertex`, `SimpleGraph.twinVertices`,
   `SimpleGraph.twinSetoid`, `SimpleGraph.IsTwinSet`, `SimpleGraph.twinSets`,
   `SimpleGraph.isTwinSet_iff_maximal`, `SimpleGraph.pairwiseDisjoint_twinSets`,
@@ -646,35 +647,6 @@ section Twins
 
 variable {V W : Type*}
 
-/-- Two vertices `u` and `v` are *false twins* if `u ≠ v` and
-`G.neighborSet u = G.neighborSet v`. -/
-def IsFalseTwin (G : SimpleGraph V) (u v : V) : Prop :=
-  u ≠ v ∧ G.neighborSet u = G.neighborSet v
-theorem isFalseTwin_def (G : SimpleGraph V) (u v : V) :
-    G.IsFalseTwin u v ↔ u ≠ v ∧ G.neighborSet u = G.neighborSet v := Iff.rfl
-@[grind =] theorem isFalseTwin_iff (G : SimpleGraph V) (u v : V) :
-    G.IsFalseTwin u v ↔ u ≠ v ∧ G.neighborSet u = G.neighborSet v := Iff.rfl
-theorem IsFalseTwin.ne {G : SimpleGraph V} {u v : V} (h : G.IsFalseTwin u v) : u ≠ v := h.1
-theorem IsFalseTwin.symm {G : SimpleGraph V} {u v : V} (h : G.IsFalseTwin u v) :
-    G.IsFalseTwin v u := ⟨h.1.symm, h.2.symm⟩
-theorem IsFalseTwin.not_adj {G : SimpleGraph V} {u v : V} (h : G.IsFalseTwin u v) :
-    ¬ G.Adj u v := fun hadj ↦ G.irrefl ((Set.ext_iff.mp h.2 v).mp hadj)
-
-/-- Two vertices `u` and `v` are *true twins* if `u ≠ v` and
-`G.closedNeighborSet u = G.closedNeighborSet v`. -/
-def IsTrueTwin (G : SimpleGraph V) (u v : V) : Prop :=
-  u ≠ v ∧ G.closedNeighborSet u = G.closedNeighborSet v
-theorem isTrueTwin_def (G : SimpleGraph V) (u v : V) :
-    G.IsTrueTwin u v ↔ u ≠ v ∧ G.closedNeighborSet u = G.closedNeighborSet v := Iff.rfl
-@[grind =] theorem isTrueTwin_iff (G : SimpleGraph V) (u v : V) :
-    G.IsTrueTwin u v ↔ u ≠ v ∧ G.closedNeighborSet u = G.closedNeighborSet v := Iff.rfl
-theorem IsTrueTwin.ne {G : SimpleGraph V} {u v : V} (h : G.IsTrueTwin u v) : u ≠ v := h.1
-theorem IsTrueTwin.symm {G : SimpleGraph V} {u v : V} (h : G.IsTrueTwin u v) :
-    G.IsTrueTwin v u := ⟨h.1.symm, h.2.symm⟩
-theorem IsTrueTwin.adj {G : SimpleGraph V} {u v : V} (h : G.IsTrueTwin u v) : G.Adj u v := by
-  have hv : v ∈ G.closedNeighborSet u := (Set.ext_iff.mp h.2 v).mpr (by simp)
-  rw [mem_closedNeighborSet] at hv; exact hv.resolve_left h.1.symm
-
 /-- Two vertices `u` and `v` are *twins* in `G` if they are either false twins or true twins. -/
 def IsTwin (G : SimpleGraph V) (u v : V) : Prop := G.IsFalseTwin u v ∨ G.IsTrueTwin u v
 theorem isTwin_def (G : SimpleGraph V) (u v : V) :
@@ -689,28 +661,8 @@ theorem IsTwin.symm {G : SimpleGraph V} {u v : V} (h : G.IsTwin u v) : G.IsTwin 
 /-- Two distinct vertices `u` and `v` are twins iff they have identical adjacencies to every
 third vertex `w ∉ {u, v}`. -/
 theorem isTwin_iff_forall_adj_of_ne (G : SimpleGraph V) (u v : V) :
-    G.IsTwin u v ↔ u ≠ v ∧ ∀ w : V, w ≠ u → w ≠ v → (G.Adj u w ↔ G.Adj v w) := by
-  constructor
-  · rintro (h | h)
-    · exact ⟨h.ne, fun w _ _ ↦ by simpa [mem_neighborSet] using Set.ext_iff.mp h.2 w⟩
-    · exact ⟨h.ne, fun w hwu hwv ↦ by
-        simpa [mem_closedNeighborSet, hwu, hwv] using Set.ext_iff.mp h.2 w⟩
-  · rintro ⟨hne, hall⟩
-    by_cases hadj : G.Adj u v
-    · refine Or.inr ⟨hne, Set.ext fun w ↦ ?_⟩
-      rw [mem_closedNeighborSet, mem_closedNeighborSet]
-      by_cases hwu : w = u
-      · rw [hwu]; simp [hadj.symm]
-      · by_cases hwv : w = v
-        · rw [hwv]; simp [hadj]
-        · simp [hwu, hwv, hall w hwu hwv]
-    · refine Or.inl ⟨hne, Set.ext fun w ↦ ?_⟩
-      rw [mem_neighborSet, mem_neighborSet]
-      by_cases hwu : w = u
-      · rw [hwu]; simp [show ¬ G.Adj v u from fun h ↦ hadj h.symm]
-      · by_cases hwv : w = v
-        · rw [hwv]; simp [hadj]
-        · exact hall w hwu hwv
+    G.IsTwin u v ↔ u ≠ v ∧ ∀ w : V, w ≠ u → w ≠ v → (G.Adj u w ↔ G.Adj v w) :=
+  areTwins_iff_isFalseTwin_or_isTrueTwin.symm
 
 /-- In a triangle-free graph, any vertex `u` with at least two distinct neighbors can only have
 false twins. -/
@@ -913,17 +865,6 @@ theorem ncard_twinSets_le_ncard_twinVertices [Finite V] (G : SimpleGraph V) :
   rw [← hpart, Set.ncard_coe_finset, ← hsum]
   simpa [Finset.sum_const, smul_eq_mul, mul_one] using Finset.sum_le_sum h1
 
-theorem Iso.isFalseTwin_iff {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) (u v : V) :
-    H.IsFalseTwin (f u) (f v) ↔ G.IsFalseTwin u v := by
-  simp only [isFalseTwin_def, f.injective.ne_iff, Set.ext_iff, mem_neighborSet]
-  refine and_congr Iff.rfl ⟨fun h w ↦ ?_, fun h w ↦ ?_⟩
-  · simpa [f.map_adj_iff] using h (f w)
-  · simpa [← f.map_adj_iff] using h (f.symm w)
-theorem Iso.isTrueTwin_iff {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) (u v : V) :
-    H.IsTrueTwin (f u) (f v) ↔ G.IsTrueTwin u v := by
-  simp only [isTrueTwin_def, f.injective.ne_iff]
-  refine and_congr Iff.rfl ?_
-  rw [← f.image_closedNeighborSet u, ← f.image_closedNeighborSet v, Set.image_eq_image f.injective]
 theorem Iso.isTwin_iff {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) (u v : V) :
     H.IsTwin (f u) (f v) ↔ G.IsTwin u v := by
   simp only [isTwin_def, f.isFalseTwin_iff, f.isTrueTwin_iff]
@@ -1315,8 +1256,8 @@ private lemma subsingleton_edgeSet_completeGraph_fin_two :
       have h2 : (completeGraph (Fin 2)).Adj c d := by simpa using he₂
       dsimp only; rw [hs a b h1.ne, hs c d h2.ne]
 
-theorem isTwin_completeGraph_fin_two_zero_one : (completeGraph (Fin 2)).IsTwin (0 : Fin 2) 1 := by
-  refine Or.inr ⟨by decide, Set.ext fun w ↦ ?_⟩; fin_cases w <;> simp
+theorem isTwin_completeGraph_fin_two_zero_one : (completeGraph (Fin 2)).IsTwin (0 : Fin 2) 1 :=
+  Or.inr (isTrueTwin_top_iff.mpr (by decide))
 theorem edgeMetricDim_completeGraph_fin_two : (completeGraph (Fin 2)).edgeMetricDim = 0 :=
   let _ := subsingleton_edgeSet_completeGraph_fin_two
   edgeMetricDim_eq_zero_of_subsingleton_edgeSet _
@@ -1335,8 +1276,9 @@ theorem completeGraph_fin_two_witness :
 
 private lemma isTwin_starGraph_fin_four {u v : Fin 4} (hu : u ≠ 0 := by decide)
     (hv : v ≠ 0 := by decide) (huv : u ≠ v := by decide) :
-    (starGraph (0 : Fin 4)).IsTwin u v := Or.inl ⟨huv, Set.ext fun w ↦ by
-  by_cases hw0 : w = 0 <;> simp [mem_neighborSet, starGraph_adj, hu, hv, hw0]⟩
+    (starGraph (0 : Fin 4)).IsTwin u v :=
+  Or.inl (isFalseTwin_iff_neighborSet_eq.mpr ⟨huv, Set.ext fun w ↦ by
+    by_cases hw0 : w = 0 <;> simp [mem_neighborSet, starGraph_adj, hu, hv, hw0]⟩)
 
 private lemma isMetricGenerator_starGraph_fin_four_pair {u v : Fin 4}
     (hu : u ≠ 0 := by decide) (hv : v ≠ 0 := by decide) (huv : u ≠ v := by decide) :

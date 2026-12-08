@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 /-!
@@ -16,10 +17,10 @@ Diophantine approximation:
    the five Baker–Smart exponent reduction theorems (general error, nearest-integer, floor,
    logarithmic linear form, and multiplicative proximity).
 4. Canonical Gram–Schmidt decomposition and LLL-reduced basis predicates on real inner product
-   spaces (`InnerProductSpace.gramSchmidtCoeff`, `InnerProductSpace.IsGramSchmidtDecomposition`,
-   `InnerProductSpace.IsLLLReducedWith`, `InnerProductSpace.IsLLLReducedBasisWith`,
-   `InnerProductSpace.IsLLLReducedBasis`), bridging directly to Mathlib's
-   `InnerProductSpace.gramSchmidt`.
+   spaces (`InnerProductSpace.IsGramSchmidtDecomposition`, `InnerProductSpace.IsLLLReducedWith`,
+   `InnerProductSpace.IsLLLReducedBasisWith`, `InnerProductSpace.IsLLLReducedBasis`), bridging
+   directly to Mathlib's `InnerProductSpace.gramSchmidt` and CslibFrontier's
+   `InnerProductSpace.gramSchmidtCoeff`.
 
 ## Main declarations
 
@@ -45,7 +46,7 @@ Diophantine approximation:
   `Real.le_div_log_sub_log_smartT_of_linearFormInLog`,
   `Real.le_div_log_sub_log_smartT_of_abs_mul_prod_zpow_sub_one_lt`: Smart's approximation lattice
   and Baker–Smart exponent reduction theorems.
-- `InnerProductSpace.gramSchmidtCoeff`, `InnerProductSpace.IsGramSchmidtDecomposition`,
+- `InnerProductSpace.gramSchmidtCoeff_def`, `InnerProductSpace.IsGramSchmidtDecomposition`,
   `InnerProductSpace.isGramSchmidtDecomposition_gramSchmidt`,
   `InnerProductSpace.IsLLLReducedWith`, `InnerProductSpace.IsLLLReducedBasisWith`,
   `InnerProductSpace.IsLLLReducedBasis`, `InnerProductSpace.isLLLReducedBasis_of_orthogonal`:
@@ -746,15 +747,9 @@ section GramSchmidtAndLLL
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {k : ℕ}
 
-/-- The Gram–Schmidt coefficient $\mu_{i,j} = \langle b^*_j, b_i \rangle / \|b^*_j\|^2$ along
-Mathlib's `InnerProductSpace.gramSchmidt`. -/
-@[expose]
-noncomputable def gramSchmidtCoeff (b : Fin k → V) (i j : Fin k) : ℝ :=
-  inner ℝ (gramSchmidt ℝ b j) (b i) / ‖gramSchmidt ℝ b j‖ ^ 2
-
-/-- Definitional expansion of `InnerProductSpace.gramSchmidtCoeff`. -/
+/-- Definitional expansion of `InnerProductSpace.gramSchmidtCoeff` over `ℝ`. -/
 lemma gramSchmidtCoeff_def (b : Fin k → V) (i j : Fin k) :
-    gramSchmidtCoeff b i j =
+    gramSchmidtCoeff ℝ b i j =
       inner ℝ (gramSchmidt ℝ b j) (b i) / ‖gramSchmidt ℝ b j‖ ^ 2 := rfl
 
 /-- A triple $(b, b^*, \mu)$ is a Gram–Schmidt decomposition if $b^*$ is pairwise orthogonal and
@@ -777,12 +772,11 @@ lemma isGramSchmidtDecomposition_iff {b bStar : Fin k → V} {μ : Fin k → Fin
         ∀ i : Fin k, b i = bStar i + ∑ j ∈ Finset.Iio i, μ i j • bStar j := Iff.rfl
 
 /-- Bridge to Mathlib's `InnerProductSpace.gramSchmidt`: for any tuple $b : \mathrm{Fin}\,k \to V$,
-$(b, \mathrm{gramSchmidt}\,\mathbb{R}\,b, \mathrm{gramSchmidtCoeff}\,b)$ forms a Gram–Schmidt
-decomposition. -/
+$(b, \mathrm{gramSchmidt}\,\mathbb{R}\,b, \mathrm{gramSchmidtCoeff}\,\mathbb{R}\,b)$ forms a
+Gram–Schmidt decomposition. -/
 theorem isGramSchmidtDecomposition_gramSchmidt (b : Fin k → V) :
-    IsGramSchmidtDecomposition b (gramSchmidt ℝ b) (gramSchmidtCoeff b) :=
-  ⟨fun _ _ hne ↦ gramSchmidt_orthogonal ℝ b hne, fun i ↦ by
-    simpa [gramSchmidtCoeff_def] using gramSchmidt_def'' ℝ b i⟩
+    IsGramSchmidtDecomposition b (gramSchmidt ℝ b) (gramSchmidtCoeff ℝ b) :=
+  ⟨fun _ _ hne ↦ gramSchmidt_orthogonal ℝ b hne, fun i ↦ gramSchmidt_add_sum_coeff b i⟩
 
 /-- A Gram–Schmidt pair $(b^*, \mu)$ is LLL-reduced with Lovász parameter $y \in \mathbb{R}$ if
 $|\mu_{i,j}| \le 1 / 2$ for all $j < i$ and
@@ -821,17 +815,17 @@ $y \in \mathbb{R}$ if its Gram–Schmidt orthogonalization satisfies
 `InnerProductSpace.IsLLLReducedWith`. -/
 @[expose]
 def IsLLLReducedBasisWith (y : ℝ) (b : Fin k → V) : Prop :=
-  IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff b)
+  IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff ℝ b)
 
 /-- Definitional equality for `InnerProductSpace.IsLLLReducedBasisWith`. -/
 lemma isLLLReducedBasisWith_def (y : ℝ) (b : Fin k → V) :
     IsLLLReducedBasisWith y b =
-      IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff b) := rfl
+      IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff ℝ b) := rfl
 
 /-- Unfolding equivalence for `InnerProductSpace.IsLLLReducedBasisWith`. -/
 lemma isLLLReducedBasisWith_iff {y : ℝ} {b : Fin k → V} :
     IsLLLReducedBasisWith y b ↔
-      IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff b) := Iff.rfl
+      IsLLLReducedWith y (gramSchmidt ℝ b) (gramSchmidtCoeff ℝ b) := Iff.rfl
 
 /-- Antitonicity of `InnerProductSpace.IsLLLReducedBasisWith` in the Lovász parameter $y$. -/
 theorem IsLLLReducedBasisWith.mono {y₁ y₂ : ℝ} {b : Fin k → V}
@@ -889,7 +883,7 @@ lemma exists_isGramSchmidtDecomposition_fin_two :
       IsGramSchmidtDecomposition b bStar μ :=
   ⟨fun i ↦ EuclideanSpace.single i 1,
     gramSchmidt ℝ (fun i : Fin 2 ↦ EuclideanSpace.single i (1 : ℝ)),
-    gramSchmidtCoeff (fun i : Fin 2 ↦ EuclideanSpace.single i (1 : ℝ)),
+    gramSchmidtCoeff ℝ (fun i : Fin 2 ↦ EuclideanSpace.single i (1 : ℝ)),
     isGramSchmidtDecomposition_gramSchmidt _⟩
 
 /-- On $\mathbb{R}^2$, repeating a nonzero vector does not form a Gram–Schmidt decomposition. -/
@@ -919,7 +913,7 @@ lemma exists_not_isLLLReducedBasis_fin_two :
   have hle := h.1 1 0 (by decide : (0 : Fin 2) < 1)
   have hgs0 : gramSchmidt ℝ ![e₀, (2 : ℝ) • e₀ + e₁] 0 = e₀ := by
     change gramSchmidt ℝ ![e₀, (2 : ℝ) • e₀ + e₁] ⊥ = e₀; rw [gramSchmidt_bot]; rfl
-  have hcoeff : gramSchmidtCoeff ![e₀, (2 : ℝ) • e₀ + e₁] 1 0 = 2 := by
+  have hcoeff : gramSchmidtCoeff ℝ ![e₀, (2 : ℝ) • e₀ + e₁] 1 0 = 2 := by
     rw [gramSchmidtCoeff_def, hgs0]
     have h_in0 : inner ℝ e₀ e₀ = 1 := by simp [e₀]
     have h_in1 : inner ℝ e₀ e₁ = 0 := by simp [e₀, e₁, EuclideanSpace.inner_single_right]

@@ -81,13 +81,13 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- The first Chern class of a Kähler manifold vanishes in `H²_dR(M, ℝ)` if and only if its Ricci
 cohomology class vanishes. -/
-theorem firstChernClass_eq_zero_iff_ricciClass_eq_zero [T2Space M] (hσ : σ.IsKahler E) :
+theorem firstChernClass_eq_zero_iff_ricciClass_eq_zero [T2Space M] (hσ : σ.IsKahlerForm E) :
     hσ.firstChernClass = 0 ↔ hσ.ricciClass = 0 := by
   rw [firstChernClass_def, smul_eq_zero]
   exact or_iff_right (inv_ne_zero (by positivity))
 
 /-- Constant positive rescaling of a Kähler form leaves its Ricci cohomology class unchanged. -/
-theorem ricciClass_smul_of_pos [T2Space M] (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) :
+theorem ricciClass_smul_of_pos [T2Space M] (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 < c) :
     (hσ.smul_of_pos hc).ricciClass = hσ.ricciClass := by
   rw [ricciClass_def, ricciClass_def]
   congr 1; ext1
@@ -96,7 +96,7 @@ theorem ricciClass_smul_of_pos [T2Space M] (hσ : σ.IsKahler E) {c : ℝ} (hc :
 /-- Perturbing a Kähler form `σ` by any smooth real potential `φ` preserves its normalized total
 Monge–Ampère volume `mongeAmpereTotalVolume`. -/
 theorem mongeAmpereTotalVolume_perturbedForm_eq [CompactSpace M] [T2Space M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     (σ.perturbedForm φ).mongeAmpereTotalVolume hn = σ.mongeAmpereTotalVolume hn := by
   rw [SmoothTwoForm.mongeAmpereTotalVolume_def, SmoothTwoForm.mongeAmpereTotalVolume_def]
@@ -122,7 +122,7 @@ every smooth `d`-closed `J_M`-invariant real two-form `ρ` representing the Ricc
 `[ρ_σ] ∈ H²_dR(M, ℝ)` is the Ricci form of a unique Kähler form `τ` in the `i∂∂̄`-perturbation
 class of `σ`. -/
 theorem yau_calabi_prescribed_ricciForm [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E)
+    (hσ : σ.IsKahlerForm E)
     {ρ : SmoothTwoForm 𝓘(ℝ, E) M} (hρ_closed : ρ.IsClosed)
     (hρ_inv : ρ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (hρ_class : deRhamCohomology.mk 𝓘(ℝ, E) 2
@@ -130,7 +130,7 @@ theorem yau_calabi_prescribed_ricciForm [T2Space M] [CompactSpace M] [ConnectedS
       hσ.ricciClass) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        ∃ hτ : τ.IsKahler E, hτ.ricciForm = ρ :=
+        ∃ hτ : τ.IsKahlerForm E, hτ.ricciForm = ρ :=
   yau_calabi_prescribed_ricciForm_proof hσ hρ_closed hρ_inv hρ_class
 
 /-- **Aubin–Yau Theorem for Negative First Chern Class** (T. Aubin 1976, *C. R. Acad. Sci. Paris
@@ -140,12 +140,12 @@ on a compact connected Hausdorff complex manifold `M` admitting a Kähler form `
 exists a unique Kähler–Einstein form `τ` with Einstein constant `-1` on `M`, and it lies in the
 `i∂∂̄`-perturbation class of `σ`. -/
 theorem aubinYau_existsUnique_kahlerEinstein_neg_one
-    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahler E)
+    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahlerForm E)
     (hσ_class : hσ.ricciClass = -(deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩)) :
-    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahler E, IsKahlerEinstein hτ (-1)) ∧
+    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahlerForm E, IsKahlerEinstein hτ (-1)) ∧
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E, IsKahlerEinstein hτ (-1) :=
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsKahlerEinstein hτ (-1) :=
   aubinYau_existsUnique_kahlerEinstein_neg_one_proof hσ hσ_class
 
 /-! ### Part 3: Standard corollaries of Yau's Calabi–Yau and Aubin–Yau theorems -/
@@ -155,11 +155,11 @@ variable [T2Space M] [CompactSpace M] [ConnectedSpace M]
 /-- **Ricci-flat Kähler existence and uniqueness from `[ρ_σ] = 0`**: when the Ricci de Rham class
 of a Kähler form `σ` vanishes on a compact connected complex manifold `M`, there is a unique
 Ricci-flat Kähler form `τ` in the `i∂∂̄`-perturbation class of `σ`. -/
-theorem yau_calabi_existsUnique_ricciFlat_of_ricciClass_eq_zero (hσ : σ.IsKahler E)
+theorem yau_calabi_existsUnique_ricciFlat_of_ricciClass_eq_zero (hσ : σ.IsKahlerForm E)
     (hric : hσ.ricciClass = 0) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        ∃ hτ : τ.IsKahler E, IsRicciFlat hτ := by
+        ∃ hτ : τ.IsKahlerForm E, IsRicciFlat hτ := by
   have h0_closed : (0 : SmoothTwoForm 𝓘(ℝ, E) M).IsClosed :=
     (SmoothForm.isClosed_def _).mpr (by rw [← mem_closedForms 𝓘(ℝ, E)]; exact Submodule.zero_mem _)
   have h0_inv : (0 : SmoothTwoForm 𝓘(ℝ, E) M).Invariant
@@ -176,11 +176,11 @@ theorem yau_calabi_existsUnique_ricciFlat_of_ricciClass_eq_zero (hσ : σ.IsKahl
 /-- **Calabi–Yau Ricci-flat existence and uniqueness (`c₁(M) = 0`)**: on a compact connected
 Hausdorff complex manifold `M` with a Kähler form `σ` satisfying `c₁(M) = 0` in `H²_dR(M, ℝ)`,
 there exists a unique Ricci-flat Kähler form `τ` in the `i∂∂̄`-perturbation class of `σ`. -/
-theorem yau_calabi_existsUnique_ricciFlat (hσ : σ.IsKahler E)
+theorem yau_calabi_existsUnique_ricciFlat (hσ : σ.IsKahlerForm E)
     (hc1 : hσ.firstChernClass = 0) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        ∃ hτ : τ.IsKahler E, IsRicciFlat hτ :=
+        ∃ hτ : τ.IsKahlerForm E, IsRicciFlat hτ :=
   hσ.yau_calabi_existsUnique_ricciFlat_of_ricciClass_eq_zero
     (hσ.firstChernClass_eq_zero_iff_ricciClass_eq_zero.mp hc1)
 
@@ -188,14 +188,14 @@ theorem yau_calabi_existsUnique_ricciFlat (hσ : σ.IsKahler E)
 `M` of complex dimension `n ≥ 1` with a Kähler form `σ` satisfying `c₁(M) = 0`, there exists a
 smooth Kähler potential `φ ∈ σ.kahlerPotentials` normalized to zero Monge–Ampère mean
 `∫_M φ σ^n = 0` whose perturbed Kähler form `σ_φ` is Ricci-flat. -/
-theorem yau_calabi_exists_zeroMean_ricciFlat_potential (hσ : σ.IsKahler E)
+theorem yau_calabi_exists_zeroMean_ricciFlat_potential (hσ : σ.IsKahlerForm E)
     (hc1 : hσ.firstChernClass = 0) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) :
     ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0 ∧
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E, IsRicciFlat hτ := by
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsRicciFlat hτ := by
   obtain ⟨τ, ⟨⟨φ₀, rfl⟩, ⟨hτ, hRF⟩⟩, _⟩ := hσ.yau_calabi_existsUnique_ricciFlat hc1
   have hφ₀ : φ₀ ∈ σ.kahlerPotentials := (hσ.isKahler_perturbedForm_iff φ₀).mp hτ
   obtain ⟨c, ⟨hφc, hint⟩, _⟩ := hσ.existsUnique_add_const_integral_eq_zero hn hn1 hφ₀
@@ -206,11 +206,11 @@ theorem yau_calabi_exists_zeroMean_ricciFlat_potential (hσ : σ.IsKahler E)
 /-- **Volume preservation of the Calabi–Yau Ricci-flat metric**: when `c₁(M) = 0`, the unique
 Ricci-flat Kähler form `τ` in the `i∂∂̄`-perturbation class of `σ` has the same normalized total
 Monge–Ampère volume `mongeAmpereTotalVolume` as `σ`. -/
-theorem yau_calabi_ricciFlat_mongeAmpereTotalVolume_eq (hσ : σ.IsKahler E)
+theorem yau_calabi_ricciFlat_mongeAmpereTotalVolume_eq (hσ : σ.IsKahlerForm E)
     (hc1 : hσ.firstChernClass = 0) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        (∃ hτ : τ.IsKahler E, IsRicciFlat hτ) ∧
+        (∃ hτ : τ.IsKahlerForm E, IsRicciFlat hτ) ∧
         τ.mongeAmpereTotalVolume hn = σ.mongeAmpereTotalVolume hn := by
   obtain ⟨τ, ⟨⟨φ, rfl⟩, ⟨hτ, hRF⟩⟩, huniq⟩ := hσ.yau_calabi_existsUnique_ricciFlat hc1
   refine ⟨σ.perturbedForm φ,
@@ -220,12 +220,12 @@ theorem yau_calabi_ricciFlat_mongeAmpereTotalVolume_eq (hσ : σ.IsKahler E)
 /-- **Vanishing scalar curvature of the Calabi–Yau Ricci-flat metric**: when `c₁(M) = 0`, the
 unique Ricci-flat Kähler form `τ` in the `i∂∂̄`-perturbation class of `σ` has identically zero
 Riemannian scalar curvature. -/
-theorem yau_calabi_ricciFlat_scalarCurvature_eq_zero (hσ : σ.IsKahler E)
+theorem yau_calabi_ricciFlat_scalarCurvature_eq_zero (hσ : σ.IsKahlerForm E)
     (hc1 : hσ.firstChernClass = 0) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        ∃ hτ : τ.IsKahler E, IsRicciFlat hτ ∧
+        ∃ hτ : τ.IsKahlerForm E, IsRicciFlat hτ ∧
           ∀ x : M, hτ.toContMDiffRiemannianMetric.scalarCurvature x = 0 := by
   dsimp only
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -238,8 +238,8 @@ theorem yau_calabi_ricciFlat_scalarCurvature_eq_zero (hσ : σ.IsKahler E)
 /-- **Uniqueness of Ricci-flat metrics in a Kähler class**: on a compact connected Hausdorff
 complex manifold `M`, if `σ` is already Ricci-flat and `σ_φ = σ + i∂∂̄ φ` is also Ricci-flat, then
 `σ_φ = σ`. -/
-theorem yau_calabi_eq_of_isRicciFlat (hσ : σ.IsKahler E) (hσ_rf : IsRicciFlat hσ)
-    {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {hτ : (σ.perturbedForm φ).IsKahler E}
+theorem yau_calabi_eq_of_isRicciFlat (hσ : σ.IsKahlerForm E) (hσ_rf : IsRicciFlat hσ)
+    {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {hτ : (σ.perturbedForm φ).IsKahlerForm E}
     (hτ_rf : IsRicciFlat hτ) :
     σ.perturbedForm φ = σ := by
   obtain ⟨η, _, huniq⟩ := hσ.yau_calabi_existsUnique_ricciFlat hσ_rf.firstChernClass_eq_zero
@@ -250,14 +250,14 @@ theorem yau_calabi_eq_of_isRicciFlat (hσ : σ.IsKahler E) (hσ_rf : IsRicciFlat
 if `[ρ_σ] = lam • [σ]` with `lam < 0`, there is a unique Kähler–Einstein form `τ` on `M` with
 constant `lam`, realized as `σ.perturbedForm φ`, and its Riemannian scalar curvature is constantly
 `dim_ℝ(E) * lam`. -/
-theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahler E)
+theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0)
     (hσ_class : hσ.ricciClass = lam • deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
-    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahler E, IsKahlerEinstein hτ lam) ∧
+    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahlerForm E, IsKahlerEinstein hτ lam) ∧
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
           IsKahlerEinstein hτ lam ∧
             ∀ x : M, hτ.toContMDiffRiemannianMetric.scalarCurvature x =
               (Module.finrank ℝ E : ℝ) * lam := by
@@ -268,7 +268,7 @@ theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahler E)
   have hcinv : 0 < c⁻¹ := inv_pos.mpr hc
   have hcl : c⁻¹ * lam = -1 := by
     rw [show lam = -c by simp [c], mul_neg, inv_mul_cancel₀ hc.ne']
-  have hσ' : (c • σ).IsKahler E := hσ.smul_of_pos hc
+  have hσ' : (c • σ).IsKahlerForm E := hσ.smul_of_pos hc
   have hσ'_class : hσ'.ricciClass = -(deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨c • σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ'.isClosed)⟩) := by
     rw [hσ.ricciClass_smul_of_pos hc, hσ_class]
@@ -280,7 +280,7 @@ theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahler E)
     rw [hmk_smul, show c = -lam from rfl, neg_smul, _root_.neg_neg]
   obtain ⟨⟨τ', ⟨hτ', hKE'⟩, huniq'⟩, ⟨φ', hτφ', hKEφ'⟩⟩ :=
     hσ'.aubinYau_existsUnique_kahlerEinstein_neg_one hσ'_class
-  have hke_iff : ∀ {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahler E),
+  have hke_iff : ∀ {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahlerForm E),
       IsKahlerEinstein hη lam ↔ IsKahlerEinstein (hη.smul_of_pos hc) (-1) := fun {η} hη ↦ by
     rw [← hcl]; exact (isKahlerEinstein_smul_of_pos hη hc lam).symm
   refine ⟨⟨c⁻¹ • τ', ⟨hτ'.smul_of_pos hcinv, ?_⟩, fun η ⟨hη, hKEη⟩ ↦ ?_⟩, ?_⟩
@@ -294,7 +294,7 @@ theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahler E)
     have hpert : σ.perturbedForm (c⁻¹ • φ') = c⁻¹ • (c • σ).perturbedForm φ' := by
       rw [SmoothTwoForm.perturbedForm_def, SmoothTwoForm.perturbedForm_def, map_smul, smul_add,
         inv_smul_smul₀ hc.ne']
-    have hτφ : (σ.perturbedForm (c⁻¹ • φ')).IsKahler E := by
+    have hτφ : (σ.perturbedForm (c⁻¹ • φ')).IsKahlerForm E := by
       rw [hpert]; exact hτφ'.smul_of_pos hcinv
     have hKEφ : IsKahlerEinstein hτφ lam := by
       rw [hke_iff hτφ]
@@ -306,7 +306,7 @@ theorem aubinYau_existsUnique_kahlerEinstein_of_neg (hσ : σ.IsKahler E)
 /-- **Biholomorphic isometry rigidity of Aubin–Yau metrics**: every biholomorphism `Φ` of a compact
 connected Hausdorff complex manifold `M` preserves any Kähler–Einstein form `τ` with negative
 Einstein constant `lam < 0` (`Φ^* τ = τ`). -/
-theorem aubinYau_kahlerEinstein_mpullback_eq {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+theorem aubinYau_kahlerEinstein_mpullback_eq {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam)
     (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M) :
     SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff τ = τ := by
@@ -318,7 +318,8 @@ theorem aubinYau_kahlerEinstein_mpullback_eq {τ : SmoothTwoForm 𝓘(ℝ, E) M}
 /-- **Riemannian isometry rigidity of Aubin–Yau metrics**: every biholomorphism `Φ` of a compact
 connected Hausdorff complex manifold `M` is a Riemannian isometry of the Kähler metric induced by
 any negative-constant Kähler–Einstein form `τ`. -/
-theorem aubinYau_kahlerEinstein_inner_mfderiv_eq {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+theorem aubinYau_kahlerEinstein_inner_mfderiv_eq {τ : SmoothTwoForm 𝓘(ℝ, E) M}
+    (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam)
     (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     hτ.toContMDiffRiemannianMetric.inner (Φ x)
@@ -382,7 +383,7 @@ Hausdorff Kähler manifold whose first Chern class is nonzero (`firstChernClass 
 Kähler form on `OnePoint ℂ` is Ricci-flat. -/
 theorem onePoint_firstChernClass_ne_zero_and_not_exists_ricciFlat :
     OnePoint.isKahler_fubiniStudyForm.firstChernClass ≠ 0 ∧
-      ¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) (hσ : σ.IsKahler ℂ), IsRicciFlat hσ :=
+      ¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) (hσ : σ.IsKahlerForm ℂ), IsRicciFlat hσ :=
   ⟨PaperLib.Geometry.Complex.OnePoint.firstChernClass_fubiniStudyForm_ne_zero,
     fun ⟨_, hσ, hRF⟩ ↦ PaperLib.Geometry.Complex.OnePoint.not_isRicciFlat_of_isKahler hσ hRF⟩
 
@@ -390,9 +391,9 @@ theorem onePoint_firstChernClass_ne_zero_and_not_exists_ricciFlat :
 (`c₁ = 0`) nor `OnePoint ℂ` (`c₁ > 0`) admits any Kähler–Einstein form with negative Einstein
 constant `lam < 0`. -/
 theorem not_exists_kahlerEinstein_neg_gaussianComplexTorus_and_onePoint :
-    (¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) GaussianComplexTorus) (hσ : σ.IsKahler ℂ) (lam : ℝ),
+    (¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) GaussianComplexTorus) (hσ : σ.IsKahlerForm ℂ) (lam : ℝ),
       lam < 0 ∧ IsKahlerEinstein hσ lam) ∧
-    (¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) (hσ : σ.IsKahler ℂ) (lam : ℝ),
+    (¬ ∃ (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) (hσ : σ.IsKahlerForm ℂ) (lam : ℝ),
       lam < 0 ∧ IsKahlerEinstein hσ lam) :=
   ⟨fun ⟨_, hσ, _, hlam, hKE⟩ ↦
       not_isKahlerEinstein_gaussianComplexTorus_of_ne_zero hσ hlam.ne hKE,
@@ -527,7 +528,7 @@ theorem complexPlane_noncompact_not_unique_ricciFlat :
       ∃ φ : C^∞⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ, ℝ), ℝ⟯,
         complexPlaneKahlerForm.perturbedForm φ = (2 : ℝ) • complexPlaneKahlerForm ∧
         (2 : ℝ) • complexPlaneKahlerForm ≠ complexPlaneKahlerForm ∧
-        ∃ hτ : (complexPlaneKahlerForm.perturbedForm φ).IsKahler ℂ, IsRicciFlat hτ := by
+        ∃ hτ : (complexPlaneKahlerForm.perturbedForm φ).IsKahlerForm ℂ, IsRicciFlat hτ := by
   refine ⟨not_compactSpace_iff.mpr inferInstance, isRicciFlat_complexPlaneKahlerForm,
     (-(2⁻¹ : ℝ)) • complexPlaneNegNormSq,
     complexPlaneKahlerForm_perturbedForm_neg_half_negNormSq, ?_, ?_⟩

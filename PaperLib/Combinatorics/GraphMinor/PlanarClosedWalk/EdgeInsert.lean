@@ -8,26 +8,32 @@ public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.PlanarEmbed
 This module implements explicit genus-0 planar map surgery for adding a single edge to a finite
 planar map:
 
-* `SimpleGraph.addEdgeGraph`: adds the edge `s(u, v)` to `M`.
+* `PaperLib.PlanarClosedWalk.addEdgeGraph`: adds the edge `s(u, v)` to `M`.
 * `SimpleGraph.addPendantRot` and `SimpleGraph.addPendantRot_isPlanarMap`: attaches a pendant edge
   to an isolated vertex `v` inside a chosen face corner immediately after `d_in`, preserving
-  `IsPlanarMap` with exact `rot` and `facePerm` formulas.
+  `RotationScheme.IsPlanarMap` with exact `rot` and `facePerm` formulas.
 * `SimpleGraph.addFaceChordRot` and `SimpleGraph.addFaceChordRot_isPlanarMap`: inserts a chord
-  connecting two distinct corners on the same face of `(M, R)`, preserving `IsPlanarMap` with exact
-  `rot` and `facePerm` formulas.
+  connecting two distinct corners on the same face of `(M, R)`, preserving
+  `RotationScheme.IsPlanarMap` with exact `rot` and `facePerm` formulas.
 -/
 
 @[expose] public section
 
+namespace PaperLib.PlanarClosedWalk
+
+/-- Graph obtained from `M` by adding the single edge `s(u, v)`. -/
+def addEdgeGraph {U : Type*} (M : SimpleGraph U) (u v : U) : SimpleGraph U :=
+  M ⊔ SimpleGraph.fromEdgeSet {s(u, v)}
+
+end PaperLib.PlanarClosedWalk
+
 namespace SimpleGraph
+
+open PaperLib.PlanarClosedWalk (addEdgeGraph)
 
 section EdgeInsertion
 
 variable {U : Type*}
-
-/-- Graph obtained from `M` by adding the single edge `s(u, v)`. -/
-def addEdgeGraph (M : SimpleGraph U) (u v : U) : SimpleGraph U :=
-  M ⊔ SimpleGraph.fromEdgeSet {s(u, v)}
 
 @[simp] lemma addEdgeGraph_adj_iff (M : SimpleGraph U) {u v : U} (hne : u ≠ v) (a b : U) :
     (addEdgeGraph M u v).Adj a b ↔ M.Adj a b ∨ (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
@@ -363,9 +369,9 @@ lemma addPendantRot_facePerm_old_ne {M : SimpleGraph U} (R : M.RotationScheme)
 
 /-- Inserting a pendant edge into a finite genus-0 planar map yields a genus-0 planar map. -/
 theorem addPendantRot_isPlanarMap [Finite U] {M : SimpleGraph U} {R : M.RotationScheme}
-    (hP : IsPlanarMap R) {u v : U} (hne : u ≠ v) (hv_iso : ∀ w : U, ¬ M.Adj v w)
+    (hP : R.IsPlanarMap) {u v : U} (hne : u ≠ v) (hv_iso : ∀ w : U, ¬ M.Adj v w)
     (d_in : M.Dart) (hdin : d_in.snd = u) :
-    IsPlanarMap (addPendantRot R hne hv_iso d_in hdin) := by
+    (addPendantRot R hne hv_iso d_in hdin).IsPlanarMap := by
   classical
   have hnadj : ¬ M.Adj u v := fun h ↦ hv_iso u h.symm
   let R' := addPendantRot R hne hv_iso d_in hdin
@@ -661,9 +667,9 @@ lemma addFaceChordRot_facePerm_old_ne {M : SimpleGraph U} (R : M.RotationScheme)
 /-- Inserting a chord between two corners on the same face of a finite planar map yields a finite
 genus-0 planar map. -/
 theorem addFaceChordRot_isPlanarMap [Finite U] {M : SimpleGraph U} {R : M.RotationScheme}
-    (hP : IsPlanarMap R) (d₁ d₂ : M.Dart) (hne : d₁.snd ≠ d₂.snd)
+    (hP : R.IsPlanarMap) (d₁ d₂ : M.Dart) (hne : d₁.snd ≠ d₂.snd)
     (hnadj : ¬ M.Adj d₁.snd d₂.snd) (hcyc : R.facePerm.SameCycle d₁ d₂) :
-    IsPlanarMap (addFaceChordRot R d₁ d₂ hne hnadj) := by
+    (addFaceChordRot R d₁ d₂ hne hnadj).IsPlanarMap := by
   classical
   have _ : Finite M.Dart :=
     Finite.of_injective (fun d : M.Dart ↦ d.toProd) (fun _ _ h ↦ Dart.ext _ _ h)

@@ -1,8 +1,8 @@
 module
 
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 public import TauCeti.Analysis.Matrix.Frobenius
 
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 
 /-!
@@ -11,8 +11,10 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 This module constructs the finite-dimensional real Hilbert space `Matrix.SymmFrobenius n` of
 symmetric `n × n` real matrices $\mathbb{S}^n = \{X \in \mathbb{R}^{n \times n} : X^\top = X\}$
 equipped with the Frobenius inner product $\langle X, Y \rangle_F = \mathrm{tr}(X Y)$ and Frobenius
-norm $\lVert X \rVert_F = \sqrt{\mathrm{tr}(X^2)}$, together with trace nonnegativity, zero-trace
-product orthogonality, and Fejér's trace characterization of positive semidefinite matrices.
+norm $\lVert X \rVert_F = \sqrt{\mathrm{tr}(X^2)}$, together with product orthogonality and
+Fejér's trace characterization of positive semidefinite matrices (re-exporting
+`Matrix.PosSemidef.trace_mul_nonneg` and `Matrix.PosSemidef.trace_mul_eq_zero_iff` from
+`CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace`).
 
 ## Main declarations
 
@@ -20,8 +22,7 @@ product orthogonality, and Fejér's trace characterization of positive semidefin
   `Matrix.SymmFrobenius.outerSelf`, `Matrix.SymmFrobenius.symmSingle`.
 - `Matrix.SymmFrobenius.inner_eq_trace_mul`, `Matrix.SymmFrobenius.inner_eq_sum`,
   `Matrix.SymmFrobenius.norm_sq_eq_trace_sq`, `Matrix.SymmFrobenius.norm_sq_eq_sum_sq`.
-- `Matrix.IsSymm.mul_eq_zero_comm`, `Matrix.PosSemidef.trace_mul_nonneg`,
-  `Matrix.PosSemidef.trace_mul_eq_zero_iff`, `Matrix.PosSemidef.mul_eq_zero_comm`,
+- `Matrix.IsSymm.mul_eq_zero_comm`, `Matrix.PosSemidef.mul_eq_zero_comm`,
   `Matrix.IsSymm.posSemidef_iff_forall_trace_mul_nonneg`.
 -/
 
@@ -306,12 +307,12 @@ instance instNontrivial [Nonempty n] : Nontrivial (SymmFrobenius n) :=
   ⟨⟨symmSingle i i, 0, symmSingle_ne_zero i i⟩⟩
 
 /-- Every rank-one symmetric outer product `outerSelf v` is positive semidefinite. -/
-theorem posSemidef_toMatrix_outerSelf [Finite n] (v : EuclideanSpace ℝ n) :
+theorem posSemidef_toMatrix_outerSelf (v : EuclideanSpace ℝ n) :
     (outerSelf v).toMatrix.PosSemidef := by
   simpa only [toMatrix_outerSelf, star_trivial] using Matrix.posSemidef_vecMulVec_self_star v.ofLp
 
 /-- Every diagonal symmetric unit `symmSingle i i` is positive semidefinite. -/
-theorem posSemidef_toMatrix_symmSingle_self [Finite n] (i : n) :
+theorem posSemidef_toMatrix_symmSingle_self (i : n) :
     (symmSingle i i).toMatrix.PosSemidef := by
   classical
   have h : (symmSingle i i).toMatrix =
@@ -520,48 +521,6 @@ opposite order. -/
 theorem IsSymm.mul_eq_zero_comm {X S : Matrix n n ℝ} (hX : X.IsSymm) (hS : S.IsSymm) :
     X * S = 0 ↔ S * X = 0 :=
   (SymmFrobenius.ofIsSymm X hX).toMatrix_mul_eq_zero_comm (SymmFrobenius.ofIsSymm S hS)
-
-/-- The trace of the product of two real positive semidefinite matrices is nonnegative. -/
-theorem PosSemidef.trace_mul_nonneg {X S : Matrix n n ℝ} (hX : X.PosSemidef) (hS : S.PosSemidef) :
-    0 ≤ (X * S).trace := by
-  classical
-  open scoped MatrixOrder in
-  let RX := CFC.sqrt X
-  let RS := CFC.sqrt S
-  have hRX : RX.IsHermitian := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg X)).isHermitian
-  have hRS : RS.IsHermitian := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian
-  have htr : ((RX * RS)ᴴ * (RX * RS)).trace = (X * S).trace := by
-    rw [Matrix.conjTranspose_mul, hRX.eq, hRS.eq, Matrix.mul_assoc,
-      ← Matrix.mul_assoc RX RX RS, CFC.sqrt_mul_sqrt_self X hX.nonneg,
-      ← Matrix.mul_assoc RS X RS, Matrix.trace_mul_cycle, CFC.sqrt_mul_sqrt_self S hS.nonneg,
-      Matrix.trace_mul_comm]
-  rw [← htr]
-  exact (Matrix.posSemidef_conjTranspose_mul_self (RX * RS)).trace_nonneg
-
-/-- For real positive semidefinite matrices `X` and `S`, `(X * S).trace = 0` holds if and only if
-the matrix product `X * S` vanishes. -/
-theorem PosSemidef.trace_mul_eq_zero_iff {X S : Matrix n n ℝ}
-    (hX : X.PosSemidef) (hS : S.PosSemidef) :
-    (X * S).trace = 0 ↔ X * S = 0 := by
-  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, Matrix.trace_zero]⟩
-  classical
-  open scoped MatrixOrder in
-  let RX := CFC.sqrt X
-  let RS := CFC.sqrt S
-  have hRX : RX.IsHermitian := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg X)).isHermitian
-  have hRS : RS.IsHermitian := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian
-  have htr : ((RX * RS)ᴴ * (RX * RS)).trace = (X * S).trace := by
-    rw [Matrix.conjTranspose_mul, hRX.eq, hRS.eq, Matrix.mul_assoc,
-      ← Matrix.mul_assoc RX RX RS, CFC.sqrt_mul_sqrt_self X hX.nonneg,
-      ← Matrix.mul_assoc RS X RS, Matrix.trace_mul_cycle, CFC.sqrt_mul_sqrt_self S hS.nonneg,
-      Matrix.trace_mul_comm]
-  have hM : RX * RS = 0 :=
-    Matrix.trace_conjTranspose_mul_self_eq_zero_iff.mp (htr.trans h0)
-  calc X * S
-    _ = (RX * RX) * (RS * RS) := by
-        rw [CFC.sqrt_mul_sqrt_self X hX.nonneg, CFC.sqrt_mul_sqrt_self S hS.nonneg]
-    _ = RX * (RX * RS) * RS := by simp only [Matrix.mul_assoc]
-    _ = 0 := by rw [hM, Matrix.mul_zero, Matrix.zero_mul]
 
 /-- For real positive semidefinite matrices `X` and `S`, `X * S = 0` iff `S * X = 0`. -/
 theorem PosSemidef.mul_eq_zero_comm {X S : Matrix n n ℝ}

@@ -223,52 +223,53 @@ section ExponentialShiftDuhamel
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- **Exponentially shifted inhomogeneous mild solution:** for forcing `f` continuous on `[0, ∞)`,
-`u := S.duhamel f x` is also an inhomogeneous mild solution for `(S.expShift γ).generator` with
+`u := S.duhamelFlow f x` is also an inhomogeneous mild solution for `(S.expShift γ).generator` with
 compensated forcing `s ↦ γ • u s + f s`. -/
 theorem StronglyContinuousSemigroup.duhamel_isInhomogeneousMildSolution_expShift [CompleteSpace X]
     (S : StronglyContinuousSemigroup X) {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0))
     (x : X) (γ : ℝ) :
     IsInhomogeneousMildSolution (S.expShift γ).generator
-      (fun s ↦ γ • S.duhamel f x s + f s) x (S.duhamel f x) := by
+      (fun s ↦ γ • S.duhamelFlow f x s + f s) x (S.duhamelFlow f x) := by
   have hm := S.isInhomogeneousMildSolution_duhamel hf x
-  have hcont_u : ContinuousOn (S.duhamel f x) (Ici 0) := hm.continuousOn
-  have hcont_f : ContinuousOn (fun s ↦ γ • S.duhamel f x s + f s) (Ici 0) :=
+  have hcont_u : ContinuousOn (S.duhamelFlow f x) (Ici 0) := hm.continuousOn
+  have hcont_f : ContinuousOn (fun s ↦ γ • S.duhamelFlow f x s + f s) (Ici 0) :=
     (continuousOn_const.smul hcont_u).add hf
   rw [isInhomogeneousMildSolution_iff]
   refine ⟨inferInstance, hcont_f, hcont_u, hm.apply_zero, fun t ht ↦ ?_⟩
-  have hdomS : (∫ s in Ioc 0 t, S.duhamel f x s) ∈ S.generator.domain := hm.integral_mem_domain ht
-  have hdom_shift : (∫ s in Ioc 0 t, S.duhamel f x s) ∈ (S.expShift γ).generator.domain := by
+  have hdomS : (∫ s in Ioc 0 t, S.duhamelFlow f x s) ∈ S.generator.domain :=
+    hm.integral_mem_domain ht
+  have hdom_shift : (∫ s in Ioc 0 t, S.duhamelFlow f x s) ∈ (S.expShift γ).generator.domain := by
     rw [S.generator_expShift γ, LinearPMap.subScalar_domain]
     exact hdomS
-  have hu_int : IntegrableOn (S.duhamel f x) (Ioc 0 t) volume :=
+  have hu_int : IntegrableOn (S.duhamelFlow f x) (Ioc 0 t) volume :=
     ((hcont_u.mono Icc_subset_Ici_self).integrableOn_compact isCompact_Icc).mono_set
       Ioc_subset_Icc_self
-  have hgu_int : IntegrableOn (fun s ↦ γ • S.duhamel f x s) (Ioc 0 t) volume := hu_int.smul γ
+  have hgu_int : IntegrableOn (fun s ↦ γ • S.duhamelFlow f x s) (Ioc 0 t) volume := hu_int.smul γ
   have hf_int : IntegrableOn f (Ioc 0 t) volume :=
     ((hf.mono Icc_subset_Ici_self).integrableOn_compact isCompact_Icc).mono_set
       Ioc_subset_Icc_self
   have hmap_shift :
-      (S.expShift γ).generator ⟨∫ s in Ioc 0 t, S.duhamel f x s, hdom_shift⟩ =
-        S.generator ⟨∫ s in Ioc 0 t, S.duhamel f x s, hdomS⟩ -
-          γ • ∫ s in Ioc 0 t, S.duhamel f x s := by
-    have hdom_sub : (∫ s in Ioc 0 t, S.duhamel f x s) ∈ (S.generator.subScalar γ).domain := by
+      (S.expShift γ).generator ⟨∫ s in Ioc 0 t, S.duhamelFlow f x s, hdom_shift⟩ =
+        S.generator ⟨∫ s in Ioc 0 t, S.duhamelFlow f x s, hdomS⟩ -
+          γ • ∫ s in Ioc 0 t, S.duhamelFlow f x s := by
+    have hdom_sub : (∫ s in Ioc 0 t, S.duhamelFlow f x s) ∈ (S.generator.subScalar γ).domain := by
       rw [LinearPMap.subScalar_domain]
       exact hdomS
     have hcongr := (LinearPMap.ext_iff.mp (S.generator_expShift γ)).2 (hf := hdom_shift)
       (hg := hdom_sub)
     exact hcongr.trans (LinearPMap.subScalar_apply S.generator γ ⟨_, hdom_sub⟩)
   refine ⟨hdom_shift, ?_⟩
-  rw [hmap_shift, hm.map_integral_eq ht, ← integral_smul γ (S.duhamel f x),
+  rw [hmap_shift, hm.map_integral_eq ht, ← integral_smul γ (S.duhamelFlow f x),
     integral_add hgu_int hf_int]
   abel
 
 /-- **Exponentially shifted Duhamel identity on `[0, ∞)`**: shifting `S` by `γ` replaces `f(s)`
-by `γ • S.duhamel f x s + f s`. -/
+by `γ • S.duhamelFlow f x s + f s`. -/
 theorem StronglyContinuousSemigroup.duhamel_eq_expShift_duhamel [CompleteSpace X]
     (S : StronglyContinuousSemigroup X) {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0))
     (x : X) (γ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    S.duhamel f x t =
-      (S.expShift γ).duhamel (fun s ↦ γ • S.duhamel f x s + f s) x t :=
+    S.duhamelFlow f x t =
+      (S.expShift γ).duhamelFlow (fun s ↦ γ • S.duhamelFlow f x s + f s) x t :=
   (S.duhamel_isInhomogeneousMildSolution_expShift hf x γ).eq_duhamel ht
 
 end ExponentialShiftDuhamel
@@ -310,7 +311,7 @@ theorem IsEmbeddedMildSolutionOn.expShift {Y : Type*} [NormedAddCommGroup Y] [No
   let ftilde : ℝ → X := fun r ↦ g (clamp r) (u (clamp r))
   have hftilde_cont : ContinuousOn ftilde (Ici 0) :=
     hu.continuousOn_forcing.comp hclamp_cont.continuousOn fun r _ ↦ hclamp_mem r
-  have hw_eq_duhamel : ∀ r ∈ Icc 0 d, w r = S.duhamel ftilde (ι (u t₀)) r := fun r hr ↦ by
+  have hw_eq_duhamel : ∀ r ∈ Icc 0 d, w r = S.duhamelFlow ftilde (ι (u t₀)) r := fun r hr ↦ by
     have htr : t₀ + r ∈ Icc t₀ t₁ := hclamp_eq hr ▸ hclamp_mem r
     have hsol := hu.eq_add_integral htr
     have htr_sub : t₀ + r - t₀ = r := by ring
@@ -341,7 +342,7 @@ theorem IsEmbeddedMildSolutionOn.expShift {Y : Type*} [NormedAddCommGroup Y] [No
   have hint_back :
       ∫ s in Ioc 0 (t - t₀),
           (S.expShift γ).realOperator (t - t₀ - s)
-            (γ • S.duhamel ftilde (ι (u t₀)) s + ftilde s) =
+            (γ • S.duhamelFlow ftilde (ι (u t₀)) s + ftilde s) =
         ∫ ξ in Ioc t₀ t,
           (S.expShift γ).realOperator (t - ξ) (γ • ι (u ξ) + g ξ (u ξ)) := by
     rw [← intervalIntegral.integral_of_le hs_mem.1, ← intervalIntegral.integral_of_le ht.1]
@@ -401,9 +402,9 @@ theorem StronglyContinuousSemigroup.IsPositive.duhamel_nonneg
     {S : StronglyContinuousSemigroup X} (hclosed : IsClosed {x : X | 0 ≤ x})
     (hS : S.IsPositive) {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0))
     (hf_nonneg : ∀ s ∈ Set.Ici 0, 0 ≤ f s) {x : X} (hx : 0 ≤ x) (t : ℝ) :
-    0 ≤ S.duhamel f x t := by
+    0 ≤ S.duhamelFlow f x t := by
   rcases le_or_gt t 0 with ht | ht
-  · rwa [S.duhamel_of_nonpos f x ht]
+  · rwa [S.duhamelFlow_of_nonpos f x ht]
   · rw [S.duhamel_apply]
     have hcont : ContinuousOn (fun s ↦ S.realOperator (t - s) (f s)) (Icc 0 t) :=
       S.continuousOn_realOperator_apply (continuous_const.sub continuous_id).continuousOn
@@ -435,7 +436,7 @@ theorem duhamel_nonneg_of_resolvent_nonneg {S : StronglyContinuousSemigroup X}
     (hres : ∀ μ : ℝ, ω < μ → ∀ x : X, 0 ≤ x → 0 ≤ S.generator.resolvent μ x)
     {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0)) (hf_nonneg : ∀ s ∈ Set.Ici 0, 0 ≤ f s)
     {x : X} (hx : 0 ≤ x) (t : ℝ) :
-    0 ≤ S.duhamel f x t :=
+    0 ≤ S.duhamelFlow f x t :=
   (S.isPositive_of_resolvent_nonneg hclosed hb hres).duhamel_nonneg hclosed hf hf_nonneg hx t
 
 omit [CompleteSpace X] in

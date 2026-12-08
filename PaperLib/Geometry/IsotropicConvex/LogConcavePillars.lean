@@ -29,11 +29,12 @@ measures and convex bodies on finite-dimensional real inner product spaces:
    Gaussian evaluation `MeasureTheory.poincareConstant_stdGaussian`, and Klartag's
    Lichnerowicz–KLS bridge predicate `MeasureTheory.HasKlartagKLSFromKappa`.
 3. **Affine Banach–Mazur distance and Khinchine flatness**:
-   `ConvexBody.banachMazurDist` (with reflexivity `ConvexBody.banachMazurDist_self` and lower bound
-   `ConvexBody.one_le_banachMazurDist`), `ConvexBody.latticeWidth`, `ConvexBody.flatnessConstant`,
-   and the canonical (under standard Lean axioms) external-pillar interfaces
-   `ConvexBody.HasBizeulKlartagBanachMazurBound` and `ConvexBody.HasBLPSFlatnessFromMMStar`,
-   accompanied by unconditional 1D witnesses.
+   `PaperLib.IsotropicConvex.affineBanachMazurDist` (with reflexivity
+   `PaperLib.IsotropicConvex.affineBanachMazurDist_self` and lower bound
+   `PaperLib.IsotropicConvex.one_le_affineBanachMazurDist`), `ConvexBody.latticeWidth`,
+   `ConvexBody.flatnessConstant`, and the canonical (under standard Lean axioms) external-pillar
+   interfaces `ConvexBody.HasBizeulKlartagBanachMazurBound` and
+   `ConvexBody.HasBLPSFlatnessFromMMStar`, accompanied by unconditional 1D witnesses.
 
 ## Main declarations
 
@@ -43,8 +44,10 @@ measures and convex bodies on finite-dimensional real inner product spaces:
 - `MeasureTheory.poincareConstant_stdGaussian`,
   `MeasureTheory.klsConstantSq`, `MeasureTheory.le_klsConstantSq`,
   `MeasureTheory.HasKlartagKLSFromKappa`.
-- `ConvexBody.banachMazurDist`, `ConvexBody.banachMazurDist_self`,
-  `ConvexBody.one_le_banachMazurDist`, `ConvexBody.latticeWidth`, `ConvexBody.flatnessConstant`.
+- `PaperLib.IsotropicConvex.affineBanachMazurDist`,
+  `PaperLib.IsotropicConvex.affineBanachMazurDist_self`,
+  `PaperLib.IsotropicConvex.one_le_affineBanachMazurDist`,
+  `ConvexBody.latticeWidth`, `ConvexBody.flatnessConstant`.
 - `ConvexBody.HasBizeulKlartagBanachMazurBound`,
   `ConvexBody.HasBLPSFlatnessFromMMStar`.
 - Witness: `ConvexBody.latticeWidth_Icc_finOne`.
@@ -418,7 +421,7 @@ end MeasureTheory
 
 /-! ### 3. Affine Banach–Mazur Distance and Khinchine Flatness -/
 
-namespace ConvexBody
+namespace PaperLib.IsotropicConvex
 
 section BanachMazurGeneral
 
@@ -428,32 +431,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 bodies $K, L \subseteq E$:
 $$d_{\mathrm{BM}}(K, L) = \inf\{\lambda \ge 1 \mid \exists T \in \mathrm{GL}(E),\ x, y \in E,\
   x + T(K) \subseteq y + L \subseteq \lambda \cdot (x + T(K))\}.$$ -/
-def banachMazurDist (K L : ConvexBody E) : ℝ≥0∞ :=
+def affineBanachMazurDist (K L : ConvexBody E) : ℝ≥0∞ :=
   ⨅ (lam : ℝ) (_ : 1 ≤ lam) (T : E ≃ₗ[ℝ] E) (x : E) (y : E)
     (_ : x +ᵥ ((T : E → E) '' (K : Set E)) ⊆ y +ᵥ (L : Set E))
     (_ : y +ᵥ (L : Set E) ⊆ lam • (x +ᵥ ((T : E → E) '' (K : Set E)))),
     ENNReal.ofReal lam
 
-/-- Definitional unfolding of `ConvexBody.banachMazurDist`. -/
-theorem banachMazurDist_def (K L : ConvexBody E) :
-    banachMazurDist K L =
+/-- Definitional unfolding of `PaperLib.IsotropicConvex.affineBanachMazurDist`. -/
+theorem affineBanachMazurDist_def (K L : ConvexBody E) :
+    affineBanachMazurDist K L =
       ⨅ (lam : ℝ) (_ : 1 ≤ lam) (T : E ≃ₗ[ℝ] E) (x : E) (y : E)
         (_ : x +ᵥ ((T : E → E) '' (K : Set E)) ⊆ y +ᵥ (L : Set E))
         (_ : y +ᵥ (L : Set E) ⊆ lam • (x +ᵥ ((T : E → E) '' (K : Set E)))),
         ENNReal.ofReal lam := rfl
 
 /-- The affine Banach–Mazur distance is always at least $1$. -/
-theorem one_le_banachMazurDist (K L : ConvexBody E) : 1 ≤ banachMazurDist K L := by
-  rw [banachMazurDist_def]
+theorem one_le_affineBanachMazurDist (K L : ConvexBody E) :
+    1 ≤ affineBanachMazurDist K L := by
+  rw [affineBanachMazurDist_def]
   refine le_iInf₂ fun lam hlam ↦ le_iInf fun _ ↦ le_iInf fun _ ↦ le_iInf fun _ ↦
     le_iInf fun _ ↦ le_iInf fun _ ↦ ?_
   simpa using ENNReal.ofReal_le_ofReal hlam
 
-/-- Reflexivity of the affine Banach–Mazur distance: `banachMazurDist K K = 1`. -/
+/-- Reflexivity of the affine Banach–Mazur distance: `affineBanachMazurDist K K = 1`. -/
 @[simp, grind =]
-theorem banachMazurDist_self (K : ConvexBody E) : banachMazurDist K K = 1 := by
-  refine le_antisymm ?_ (one_le_banachMazurDist K K)
-  rw [banachMazurDist_def]
+theorem affineBanachMazurDist_self (K : ConvexBody E) :
+    affineBanachMazurDist K K = 1 := by
+  refine le_antisymm ?_ (one_le_affineBanachMazurDist K K)
+  rw [affineBanachMazurDist_def]
   have himg : ((LinearEquiv.refl ℝ E : E ≃ₗ[ℝ] E) : E → E) '' (K : Set E) = (K : Set E) := by
     ext x; simp
   have h1 : (0 : E) +ᵥ (((LinearEquiv.refl ℝ E : E ≃ₗ[ℝ] E) : E → E) '' (K : Set E)) ⊆
@@ -466,6 +471,10 @@ theorem banachMazurDist_self (K : ConvexBody E) : banachMazurDist K K = 1 := by
       (iInf_le_of_le h1 (iInf_le_of_le h2 le_rfl))))))).trans_eq ENNReal.ofReal_one
 
 end BanachMazurGeneral
+
+end PaperLib.IsotropicConvex
+
+namespace ConvexBody
 
 /-- The **lattice width** of a subset $K \subseteq \mathbb{R}^n$:
 $$\mathrm{width}_{\mathbb{Z}^n}(K) = \inf_{z \in \mathbb{Z}^n \setminus \{0\}}
@@ -568,7 +577,7 @@ def HasBizeulKlartagBanachMazurBound : Prop :=
     ∀ K L : ConvexBody (EuclideanSpace ℝ (Fin n)),
       Convex.IsProbIsotropic (K : Set (EuclideanSpace ℝ (Fin n))) →
       Convex.IsProbIsotropic (L : Set (EuclideanSpace ℝ (Fin n))) →
-        banachMazurDist K L ≤
+        PaperLib.IsotropicConvex.affineBanachMazurDist K L ≤
           ENNReal.ofReal (C * ((n : ℝ) * max K.meanNorm L.meanNorm +
             max K.meanRadius L.meanRadius) ^ 2)
 
@@ -579,7 +588,7 @@ theorem hasBizeulKlartagBanachMazurBound_def :
         ∀ K L : ConvexBody (EuclideanSpace ℝ (Fin n)),
           Convex.IsProbIsotropic (K : Set (EuclideanSpace ℝ (Fin n))) →
           Convex.IsProbIsotropic (L : Set (EuclideanSpace ℝ (Fin n))) →
-            banachMazurDist K L ≤
+            PaperLib.IsotropicConvex.affineBanachMazurDist K L ≤
               ENNReal.ofReal (C * ((n : ℝ) * max K.meanNorm L.meanNorm +
                 max K.meanRadius L.meanRadius) ^ 2) := Iff.rfl
 

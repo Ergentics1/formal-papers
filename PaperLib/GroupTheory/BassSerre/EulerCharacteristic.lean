@@ -533,46 +533,46 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
     hne (isoK.injective ((isoK.toMonoidHom.isOfFinOrder hfin).eq_one'.trans (map_one isoK).symm))
   let T_BS := 𝔸.bassSerreGTree a
   have horbV : ∀ z₁ z₂ : T_BS.V, MulAction.orbitRel (π₁ 𝔸 a) T_BS.V z₁ z₂ ↔
-      (𝔸.bassSerreProj a).mapV z₁ = (𝔸.bassSerreProj a).mapV z₂ := fun z₁ z₂ ↦
+      (𝔸.bassSerrePathProj a).mapV z₁ = (𝔸.bassSerrePathProj a).mapV z₂ := fun z₁ z₂ ↦
     MulAction.orbitRel_apply.trans <| MulAction.mem_orbit_iff.trans <|
       (exists_congr fun γ ↦ Iff.of_eq (congrArg (· = z₁)
         (𝔸.bassSerreToAut_smul_vertex a γ z₂))).trans
         ((𝔸.orbit_bassSerreVertex_eq_iff a z₂ z₁).trans eq_comm)
   have horbE : ∀ d₁ d₂ : T_BS.E, MulAction.orbitRel (π₁ 𝔸 a) T_BS.E d₁ d₂ ↔
-      (𝔸.bassSerreProj a).mapE d₁ = (𝔸.bassSerreProj a).mapE d₂ := fun d₁ d₂ ↦
+      (𝔸.bassSerrePathProj a).mapE d₁ = (𝔸.bassSerrePathProj a).mapE d₂ := fun d₁ d₂ ↦
     MulAction.orbitRel_apply.trans <| MulAction.mem_orbit_iff.trans <|
       (exists_congr fun γ ↦ Iff.of_eq (congrArg (· = d₁)
         (𝔸.bassSerreToAut_smul_dart a γ d₂))).trans
         ((𝔸.orbit_bassSerreDart_eq_iff a d₂ d₁).trans eq_comm)
   let eqV : (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).V ≃ Γ.V := Equiv.ofBijective
-    (Quotient.liftOn' · (𝔸.bassSerreProj a).mapV fun _ _ h ↦ (horbV _ _).mp h)
+    (Quotient.liftOn' · (𝔸.bassSerrePathProj a).mapV fun _ _ h ↦ (horbV _ _).mp h)
     ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbV _ _).mpr h),
      fun v ↦ let ⟨z, hz⟩ := 𝔸.bassSerreProj_mapV_surjective a hpre v; ⟨Quotient.mk'' z, hz⟩⟩
   let eqE : (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).E ≃ Γ.E := Equiv.ofBijective
-    (Quotient.liftOn' · (𝔸.bassSerreProj a).mapE fun _ _ h ↦ (horbE _ _).mp h)
+    (Quotient.liftOn' · (𝔸.bassSerrePathProj a).mapE fun _ _ h ↦ (horbE _ _).mp h)
     ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbE _ _).mpr h),
      fun d₀ ↦ let ⟨d, hd⟩ := 𝔸.bassSerreProj_mapE_surjective a hpre d₀; ⟨Quotient.mk'' d, hd⟩⟩
   have : Finite (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).V := Finite.of_equiv _ eqV.symm
   have : Finite (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).E := Finite.of_equiv _ eqE.symm
   have : ∀ x : T_BS.V, Finite (MulAction.stabilizer (π₁ 𝔸 a) x) := fun x ↦
-    have hfin : Finite (@MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).V _
+    have hfin : Finite (@MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).V _
         (𝔸.instMulActionBassSerreVertex a) x) := by
-      let x₀ : (𝔸.bassSerreGraph a).V := x; change Finite (MulAction.stabilizer (π₁ 𝔸 a) x₀)
+      let x₀ : (𝔸.bassSerrePathGraph a).V := x; change Finite (MulAction.stabilizer (π₁ 𝔸 a) x₀)
       induction x₀ using 𝔸.bassSerreVertex_induction_on a with | @h v p =>
       exact Finite.of_equiv (𝔸.vertexGroup v) (𝔸.stabilizerVertexEquiv a p).toEquiv
     @Finite.of_equiv _ _ hfin (Equiv.subtypeEquivRight fun γ ↦
       (𝔸.mem_stabilizer_bassSerreGTree_vertex_iff a x γ).symm)
   have : ∀ d : T_BS.E, Finite (MulAction.stabilizer (π₁ 𝔸 a) d) := fun d ↦
-    have hfin : Finite (@MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).E _
+    have hfin : Finite (@MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).E _
         (𝔸.instMulActionBassSerreDart a) d) := by
-      let d₀ : (𝔸.bassSerreGraph a).E := d; change Finite (MulAction.stabilizer (π₁ 𝔸 a) d₀)
+      let d₀ : (𝔸.bassSerrePathGraph a).E := d; change Finite (MulAction.stabilizer (π₁ 𝔸 a) d₀)
       induction d₀ using 𝔸.bassSerreDart_induction_on a with | h e₀ p =>
       exact Finite.of_equiv (𝔸.edgeGroup (Γ.toGeomEdge e₀)) (𝔸.stabilizerDartEquiv a e₀ p).toEquiv
     @Finite.of_equiv _ _ hfin (Equiv.subtypeEquivRight fun γ ↦
       (𝔸.mem_stabilizer_bassSerreGTree_dart_iff a d γ).symm)
   let Δ := T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)
   have hrev : ∀ q : Δ.E, eqE (Δ.rev q) = Γ.rev (eqE q) := fun q ↦
-    Quotient.inductionOn' q fun d ↦ (𝔸.bassSerreProj a).map_rev d
+    Quotient.inductionOn' q fun d ↦ (𝔸.bassSerrePathProj a).map_rev d
   let eqGE : Δ.GeomEdge ≃ Γ.GeomEdge :=
     { toFun := SerreGraph.GeomEdge.lift Δ (fun q ↦ Γ.toGeomEdge (eqE q)) fun q ↦ by
         rw [hrev, Γ.toGeomEdge_rev]
@@ -603,9 +603,9 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       rw [TauCeti.cardStabilizerOnOrbit_mk]; congr 2
       rw [← Nat.card_congr (Equiv.subtypeEquivRight fun γ ↦
         (𝔸.mem_stabilizer_bassSerreGTree_vertex_iff a x γ).symm)]
-      let x₀ : (𝔸.bassSerreGraph a).V := x
+      let x₀ : (𝔸.bassSerrePathGraph a).V := x
       change Nat.card (MulAction.stabilizer (π₁ 𝔸 a) x₀) =
-        Nat.card (𝔸.vertexGroup ((𝔸.bassSerreProj a).mapV x₀))
+        Nat.card (𝔸.vertexGroup ((𝔸.bassSerrePathProj a).mapV x₀))
       induction x₀ using 𝔸.bassSerreVertex_induction_on a with | @h v p =>
       rw [GraphOfGroups.bassSerreProj_mapV_mk]
       exact Nat.card_congr (𝔸.stabilizerVertexEquiv a p).symm.toEquiv
@@ -613,13 +613,14 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       obtain ⟨q, rfl⟩ := Δ.toGeomEdge_surjective y
       induction q using Quotient.inductionOn' with | h d =>
       have hmk : eqGE (Δ.toGeomEdge (Quotient.mk'' d)) =
-          Γ.toGeomEdge ((𝔸.bassSerreProj a).mapE d) := SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ _
+          Γ.toGeomEdge ((𝔸.bassSerrePathProj a).mapE d) :=
+        SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ _
       rw [hmk, ← SerreGraph.quotientHom_mapE_def, T_BS.cardGeomEdgeStabilizer_toGeomEdge]; congr 2
       rw [← Nat.card_congr (Equiv.subtypeEquivRight fun γ ↦
         (𝔸.mem_stabilizer_bassSerreGTree_dart_iff a d γ).symm)]
-      let d₀ : (𝔸.bassSerreGraph a).E := d
+      let d₀ : (𝔸.bassSerrePathGraph a).E := d
       change Nat.card (MulAction.stabilizer (π₁ 𝔸 a) d₀) =
-        Nat.card (𝔸.edgeGroup (Γ.toGeomEdge ((𝔸.bassSerreProj a).mapE d₀)))
+        Nat.card (𝔸.edgeGroup (Γ.toGeomEdge ((𝔸.bassSerrePathProj a).mapE d₀)))
       induction d₀ using 𝔸.bassSerreDart_induction_on a with | h e₀ p =>
       rw [GraphOfGroups.bassSerreProj_mapE_mk]
       exact Nat.card_congr (𝔸.stabilizerDartEquiv a e₀ p).symm.toEquiv

@@ -8,30 +8,29 @@ public import Mathlib.SetTheory.Cardinal.Regular
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
-# Chain-Below Approximation, Chain-Continuous Posets, and Cofinality Comparisons
+# Chain-Below Approximation, Chain-Continuous Posets, and Cofinality Lemmas
 
 This module develops chain-based approximation (`Order.ChainBelow`) on preorders and
-directed-complete partial orders, chain-continuous and strongly chain-continuous preorders
-(`Order.IsChainContinuous`, `Order.IsStronglyChainContinuous`), domain bases and countable bases
-(`Order.IsDomainBasis`, `Order.HasCountableBasis`), cofinality regularity and mismatch lemmas for
-posets admitting a cofinal chain, cofinality comparison lemmas on chain-continuous posets, and
-
-The $(\aleph_0, \aleph_1)$ cofinality obstruction for non-interpolating chain-below pairs and the
+directed-complete partial orders, chain-generated ideals (`Order.IsChainIdeal`), domain bases and
+countable bases (`Order.IsDomainBasis`, `Order.HasCountableBasis`), chain-continuous and strongly
+chain-continuous preorders (`Order.IsChainContinuous`, `Order.IsStronglyChainContinuous`), and
+cofinality regularity and mismatch lemmas for posets admitting a cofinal chain.
 
 ## Main declarations
 
-  its relational powers, with `_def`, `_iff`, `@[simp]` power equations, auxiliary properties, and
-  diagonal coincidence on dcpos `Order.chainBelow_self_iff_wayBelow_self`.
+- `Order.ChainBelow`: the chain-below approximation relation, with `_def`, `_iff`, auxiliary
+  properties, coincidence with `Order.WayBelow` on the diagonal of a dcpo
+  (`Order.chainBelow_self_iff_wayBelow_self`), and coincidence with `Order.WayBelow` on countable
+  preorders (`Order.chainBelow_iff_wayBelow_of_countable`).
 - `Order.IsChainIdeal`, `Order.IsDomainBasis`, `Order.IsChainContinuous`,
   `Order.IsStronglyChainContinuous`, `Order.HasCountableBasis`: chain-generated ideals, domain
-  bases, and chain-continuity classes with `_def` and `@[simp, grind =]` `_iff` characterizations.
-- `Order.cof_eq_one_or_isRegular_of_exists_cofinal_chain`,
-  `Order.bddAbove_of_cof_ne_of_exists_cofinal_chain`: cofinality regularity and mismatch lemmas for
-  nonempty posets admitting a cofinal chain.
-  posets.
-  precontinuity predicates, their coincidence on countable preorders
-  `Order.chainBelow_iff_wayBelow_of_countable`), and `[Nontrivial]` positive (`Bool`) and negative
-  (`WithTop (ℕ ⊕ Unit)`) witnesses.
+  bases, and chain-continuity classes with `_def` and `_iff` characterizations.
+- `Order.cof_eq_cof_of_isCofinal_chain`,
+  `Order.cof_eq_one_or_isRegular_of_exists_cofinal_chain`,
+  `Order.bddAbove_of_cof_ne_of_exists_cofinal_chain`: cofinality equality, regularity, and mismatch
+  lemmas for nonempty posets admitting a cofinal chain.
+- `Order.isStronglyChainContinuous_bool`: `[Nontrivial]` witness that `Bool` is strongly
+  chain-continuous.
 -/
 
 @[expose] public section

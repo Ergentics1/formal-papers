@@ -18,13 +18,15 @@ principles $\Diamond_\alpha$ (`Order.HasDiamond`), $\Phi_\alpha$ (`Order.HasWeak
 $\Psi_\alpha$ (`Order.HasVeryWeakDiamond`), and $\clubsuit_\alpha$ (`Order.HasClubPrinciple`) with
 the Devlin–Shelah continuum jump.
 
-Existence of `[Nontrivial]` linear orders satisfying `Order.HasDiamond`, `Order.HasWeakDiamond`, or
-`Order.HasVeryWeakDiamond` on $\omega_1$ is independent of ZFC since $\Psi_\alpha$ forces
-$2^\theta < 2^{\#\alpha}$ for every $\theta < \#\alpha$
+Existence of `[Nontrivial]` linear orders satisfying `Order.HasDiamond`, `Order.HasWeakDiamond`,
+`Order.HasVeryWeakDiamond`, or `Order.HasClubPrinciple` on $\omega_1$ is independent of ZFC:
+$\Psi_\alpha$ forces $2^\theta < 2^{\#\alpha}$ for every $\theta < \#\alpha$
 (`Order.HasVeryWeakDiamond.two_power_lt_two_power_of_lt`), failing on $\omega_1$ under
-$2^{\aleph_0} = 2^{\aleph_1}$ (`Order.not_hasVeryWeakDiamond_aleph_one_of_two_power_eq`). Concrete
-`[Nontrivial]` witnesses for `Order.HasClubPrinciple` on `Bool ×ₗ ℕ` and refutations on `ℕ`,
-`[OrderTop α]`, and `WithTop ℕ` are established.
+$2^{\aleph_0} = 2^{\aleph_1}$ (`Order.not_hasVeryWeakDiamond_aleph_one_of_two_power_eq`), while
+$\clubsuit_\alpha$ follows from $\Diamond_\alpha$ on well-founded linear orders of uncountable
+cofinality (`Order.HasDiamond.hasClubPrinciple`) and requires uncountable cofinality
+(`Order.HasClubPrinciple.aleph0_lt_cof`), failing on `[OrderTop α]`, `ℕ`, `Bool ×ₗ ℕ`, and
+`WithTop ℕ`.
 
 ## Main declarations
 
@@ -684,23 +686,26 @@ theorem hasVeryWeakDiamond_iff : HasVeryWeakDiamond α ↔ ∀ F : (a : α) → 
 variable (α) in
 /-- Ostaszewski's club principle $\clubsuit_\alpha$ on a linear order `α`: there exists
 `S : (a : α) → Set (Set.Iio a)` cofinal at limit elements such that
-`{a : α | ∀ x ∈ S a, (x : α) ∈ A}` is stationary for every cofinal `A ⊆ α`. -/
+`{a : α | IsLimitElement a ∧ ∀ x ∈ S a, (x : α) ∈ A}` is stationary for every cofinal `A ⊆ α`. -/
 def HasClubPrinciple : Prop :=
   ∃ S : (a : α) → Set (Set.Iio a),
     (∀ a : α, IsLimitElement a → IsCofinal (S a)) ∧
-      ∀ A : Set α, IsCofinal A → IsStationary {a : α | ∀ x ∈ S a, (x : α) ∈ A}
+      ∀ A : Set α, IsCofinal A →
+        IsStationary {a : α | IsLimitElement a ∧ ∀ x ∈ S a, (x : α) ∈ A}
 
 variable (α) in
 /-- Unfolding equation for `Order.HasClubPrinciple`. -/
 theorem hasClubPrinciple_def : HasClubPrinciple α = (∃ S : (a : α) → Set (Set.Iio a),
     (∀ a : α, IsLimitElement a → IsCofinal (S a)) ∧
-      ∀ A : Set α, IsCofinal A → IsStationary {a : α | ∀ x ∈ S a, (x : α) ∈ A}) := rfl
+      ∀ A : Set α, IsCofinal A →
+        IsStationary {a : α | IsLimitElement a ∧ ∀ x ∈ S a, (x : α) ∈ A}) := rfl
 
 /-- Characterization of `Order.HasClubPrinciple`. -/
 @[simp, grind =]
 theorem hasClubPrinciple_iff : HasClubPrinciple α ↔ ∃ S : (a : α) → Set (Set.Iio a),
     (∀ a : α, IsLimitElement a → IsCofinal (S a)) ∧
-      ∀ A : Set α, IsCofinal A → IsStationary {a : α | ∀ x ∈ S a, (x : α) ∈ A} := Iff.rfl
+      ∀ A : Set α, IsCofinal A →
+        IsStationary {a : α | IsLimitElement a ∧ ∀ x ∈ S a, (x : α) ∈ A} := Iff.rfl
 
 private lemma isCofinal_of_isStationary {S : Set α} (hS : IsStationary S) : IsCofinal S :=
   fun a ↦ let ⟨c, hcS, hac⟩ := hS (isClub_Ici_of_linearOrder a); ⟨c, hcS, hac⟩
@@ -722,6 +727,82 @@ theorem HasWeakDiamond.hasVeryWeakDiamond (h : HasWeakDiamond α) : HasVeryWeakD
 /-- Jensen's diamond $\Diamond_\alpha$ implies the very weak diamond $\Psi_\alpha$. -/
 theorem HasDiamond.hasVeryWeakDiamond (h : HasDiamond α) : HasVeryWeakDiamond α :=
   h.hasWeakDiamond.hasVeryWeakDiamond
+
+private lemma isClub_limitPoints_of_isCofinal [WellFoundedLT α] (hα : ℵ₀ < Order.cof α)
+    {A : Set α} (hA : IsCofinal A) :
+    IsClub {a : α | IsLimitElement a ∧ IsCofinal (Subtype.val ⁻¹' A : Set (Set.Iio a))} := by
+  refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun s hs hsne b hb ↦ ?_, fun x₀ ↦ ?_⟩
+  · by_cases hbs : b ∈ s
+    · exact hs hbs
+    · have hlt : ∀ a ∈ s, a < b := fun a ha ↦
+        (hb.1 ha).lt_of_ne fun heq ↦ hbs (heq ▸ ha)
+      obtain ⟨a₀, ha₀⟩ := hsne
+      refine ⟨⟨⟨a₀, hlt a₀ ha₀⟩, fun x hx ↦ ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+      · obtain ⟨a, has, hxa, _⟩ := hb.exists_between hx
+        exact ⟨a, hxa, hlt a has⟩
+      · obtain ⟨a, has, hxa, _⟩ := hb.exists_between hx
+        obtain ⟨⟨y, hya⟩, hyA, hxy⟩ := (hs has).2 ⟨x, hxa⟩
+        exact ⟨⟨y, hya.trans (hlt a has)⟩, hyA, hxy⟩
+  · have : Nonempty α := ⟨x₀⟩
+    let := WellFoundedLT.toOrderBot α
+    let := WellFoundedLT.conditionallyCompleteLinearOrderBot α
+    have : NoMaxOrder α :=
+      (noTopOrder_iff_noMaxOrder α).mp (Order.one_lt_cof_iff.mp (Cardinal.one_lt_aleph0.trans hα))
+    have hstep : ∀ x : α, ∃ a ∈ A, x < a := fun x ↦ by
+      obtain ⟨y, hxy⟩ := exists_gt x
+      obtain ⟨a, haA, hya⟩ := hA y
+      exact ⟨a, haA, hxy.trans_le hya⟩
+    classical
+    let step : α → α := fun x ↦ (hstep x).choose
+    let f : ℕ → α := fun n ↦ step^[n + 1] x₀
+    have hfA : ∀ n, f n ∈ A := fun n ↦ by
+      dsimp only [f]; rw [Function.iterate_succ_apply']; exact (hstep _).choose_spec.1
+    have hflt : ∀ n, f n < f (n + 1) := fun n ↦ by
+      change f n < step^[n + 1 + 1] x₀
+      rw [Function.iterate_succ_apply']
+      exact (hstep (f n)).choose_spec.2
+    have hbdd : BddAbove (Set.range f) :=
+      BddAbove.of_not_isCofinal fun hcof ↦ (Order.cof_le hcof).not_gt
+        (hα.trans_le' (by simpa using mk_range_le_lift (f := f)))
+    have hblub : IsLUB (Set.range f) (⨆ n, f n) := isLUB_ciSup hbdd
+    have hf_lt_sup : ∀ n, f n < ⨆ m, f m := fun n ↦
+      (hflt n).trans_le (hblub.1 ⟨n + 1, rfl⟩)
+    refine ⟨⨆ n, f n, ⟨⟨⟨f 0, hf_lt_sup 0⟩, fun x hx ↦ ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩,
+      (hstep x₀).choose_spec.2.le.trans (hblub.1 ⟨0, rfl⟩)⟩
+    · obtain ⟨_, ⟨n, rfl⟩, hxn, _⟩ := hblub.exists_between hx
+      exact ⟨f n, hxn, hf_lt_sup n⟩
+    · obtain ⟨_, ⟨n, rfl⟩, hxn, _⟩ := hblub.exists_between hx
+      exact ⟨⟨f n, hf_lt_sup n⟩, hfA n, hxn.le⟩
+
+/-- On a well-founded linear order `α` of uncountable cofinality (`ℵ₀ < Order.cof α`),
+Jensen's diamond $\Diamond_\alpha$ implies Ostaszewski's club principle $\clubsuit_\alpha$. -/
+theorem HasDiamond.hasClubPrinciple [WellFoundedLT α] (hα : ℵ₀ < Order.cof α)
+    (h : HasDiamond α) : HasClubPrinciple α := by
+  classical
+  obtain ⟨S, hS⟩ := h
+  refine ⟨fun a ↦ if IsCofinal (S a) then S a else Set.univ, fun a _ ↦ ?_, fun A hA C hC ↦ ?_⟩
+  · dsimp only
+    split_ifs with hcof
+    · exact hcof
+    · exact IsCofinal.univ
+  · have hclub : IsClub (C ∩ {a : α | IsLimitElement a ∧
+        IsCofinal (Subtype.val ⁻¹' A : Set (Set.Iio a))}) :=
+      hC.inter hα.ne' (isClub_limitPoints_of_isCofinal hα hA)
+    obtain ⟨a, ha_eq, haC, ha_lim, ha_cof⟩ := hS A hclub
+    have ha_eq' : Subtype.val ⁻¹' A = S a := ha_eq
+    have hSa_cof : IsCofinal (S a) := ha_eq' ▸ ha_cof
+    refine ⟨a, ⟨ha_lim, fun x hx ↦ ?_⟩, haC⟩
+    dsimp only at hx
+    simp only [hSa_cof, ↓reduceIte] at hx
+    rw [← ha_eq'] at hx
+    exact hx
+
+/-- Ostaszewski's club principle $\clubsuit_\alpha$ implies that the set of limit elements is
+stationary in `α`. -/
+theorem HasClubPrinciple.isStationary_isLimitElement (h : HasClubPrinciple α) :
+    IsStationary {a : α | IsLimitElement a} := by
+  obtain ⟨_, _, hS_stat⟩ := h
+  exact (hS_stat Set.univ IsCofinal.univ).mono fun _ ha ↦ ha.1
 
 private def orderIsoIio (e : α ≃o β) (a : α) : Set.Iio a ≃o Set.Iio (e a) where
   toFun x := ⟨e x.1, Set.mem_Iio.mpr (e.lt_iff_lt.mpr x.2)⟩
@@ -798,8 +879,8 @@ private lemma _root_.OrderIso.hasClubPrinciple_of_symm (e : α ≃o β) (hβ : H
   refine ⟨fun a ↦ (orderIsoIio e a).symm '' S (e a),
     fun a ha ↦ (orderIsoIio e a).symm.map_isCofinal (hS_cof (e a) (e.isLimitElement_iff.mpr ha)),
     fun A hA ↦ (e.isStationary_preimage
-      (hS_stat (e.symm ⁻¹' A) (e.symm.isCofinal_preimage hA))).mono fun a ha ↦ by
-      rintro _ ⟨y, hy, rfl⟩; exact ha y hy⟩
+      (hS_stat (e.symm ⁻¹' A) (e.symm.isCofinal_preimage hA))).mono fun a ⟨hlim, ha⟩ ↦
+      ⟨e.isLimitElement_iff.mp hlim, by rintro _ ⟨y, hy, rfl⟩; exact ha y hy⟩⟩
 
 /-- Order-isomorphism invariance of Ostaszewski's club principle $\clubsuit_\alpha$. -/
 theorem _root_.OrderIso.hasClubPrinciple_iff (e : α ≃o β) :
@@ -835,6 +916,17 @@ theorem not_hasWeakDiamond_of_orderTop [OrderTop α] [Nontrivial α] : ¬ HasWea
 /-- On any nontrivial linear order `α` with a top element `⊤`, $\Diamond_\alpha$ fails. -/
 theorem not_hasDiamond_of_orderTop [OrderTop α] [Nontrivial α] : ¬ HasDiamond α :=
   fun h ↦ not_hasWeakDiamond_of_orderTop h.hasWeakDiamond
+
+/-- On any linear order `α` with a top element `⊤`, $\clubsuit_\alpha$ fails. -/
+theorem not_hasClubPrinciple_of_orderTop [OrderTop α] : ¬ HasClubPrinciple α := by
+  rintro ⟨S, hS_cof, hS_stat⟩
+  have hA : IsCofinal ({(⊤ : α)} : Set α) := fun _ ↦ ⟨⊤, rfl, le_top⟩
+  obtain ⟨c, ⟨hlim, hc_sub⟩, hc_top⟩ := hS_stat {⊤} hA (isClub_Ici_of_linearOrder ⊤)
+  have hc_eq : c = ⊤ := top_unique hc_top
+  subst hc_eq
+  obtain ⟨x₀, hx₀⟩ := hlim.1
+  obtain ⟨y₀, hy₀, _⟩ := hS_cof ⊤ hlim ⟨x₀, hx₀⟩
+  exact y₀.2.ne (hc_sub y₀ hy₀)
 
 end GuessingLinearOrder
 
@@ -903,32 +995,69 @@ theorem not_hasDiamond_aleph_one_of_two_power_eq.{u}
     ¬ HasDiamond (ℵ₁ : Cardinal.{u}).ord.ToType :=
   fun h ↦ not_hasWeakDiamond_aleph_one_of_two_power_eq heq h.hasWeakDiamond
 
-/-- Concrete `[Nontrivial]` positive witness: Ostaszewski's club principle $\clubsuit$ holds
-unconditionally on `Bool ×ₗ ℕ` (order type $\omega + \omega$). -/
-theorem hasClubPrinciple_bool_lex_nat : HasClubPrinciple (Bool ×ₗ ℕ) := by
-  classical
-  refine ⟨fun a ↦ if IsLimitElement a then Set.univ else ∅,
-    fun a ha x ↦ ⟨x, by simp only [ha, ↓reduceIte, Set.mem_univ], le_rfl⟩,
-    fun A _ C hC ↦ ?_⟩
-  obtain ⟨c, hcC, hle⟩ := hC.2 (toLex (true, 1))
-  refine ⟨c, ?_, hcC⟩
-  have hnot : ¬ IsLimitElement c := by
-    rintro ⟨_, hdens⟩
-    rcases Prod.Lex.le_iff.mp hle with hlt | ⟨heq, hnc⟩
-    · exact (Bool.le_true (ofLex c).1).not_gt hlt
-    · rcases h : (ofLex c).2 with _ | m
-      · rw [ofLex_toLex] at hnc; omega
-      · have hc_eq : c = toLex (true, m + 1) := by
-          rw [← toLex_ofLex c]; exact congr_arg toLex (Prod.ext heq.symm h)
-        rw [hc_eq] at hdens
-        obtain ⟨y, hy1, hy2⟩ := hdens (toLex (true, m)) (Prod.Lex.right true (Nat.lt_succ_self m))
-        rcases Prod.Lex.lt_iff.mp hy1 with hlt1 | ⟨heq1, hlt1⟩
-        · exact (Bool.le_true (ofLex y).1).not_gt hlt1
-        · rcases Prod.Lex.lt_iff.mp hy2 with hlt2 | ⟨_, hlt2⟩
-          · rw [← heq1] at hlt2; exact lt_irrefl true hlt2
-          · dsimp only [ofLex_toLex] at hlt1 hlt2; omega
-  intro x hx
-  simp only [hnot, ↓reduceIte, Set.mem_empty_iff_false] at hx
+/-- On `(ℵ₁ : Cardinal.{u}).ord.ToType`, Jensen's diamond $\Diamond_{\omega_1}$ implies
+Ostaszewski's club principle $\clubsuit_{\omega_1}$. -/
+theorem HasDiamond.hasClubPrinciple_aleph_one.{u}
+    (h : HasDiamond (ℵ₁ : Cardinal.{u}).ord.ToType) :
+    HasClubPrinciple (ℵ₁ : Cardinal.{u}).ord.ToType := by
+  have := isRegularCardinalOrder_aleph_one_ord_toType.{u}
+  have hα : ℵ₀ < Order.cof (ℵ₁ : Cardinal.{u}).ord.ToType := by
+    rw [Order.cof_eq_cardinalMk, mk_ord_toType]
+    exact aleph0_lt_aleph_one
+  exact h.hasClubPrinciple hα
+
+/-- Ostaszewski's club principle $\clubsuit_\alpha$ requires uncountable cofinality:
+`ℵ₀ < Order.cof α` on any linear order `α`. -/
+theorem HasClubPrinciple.aleph0_lt_cof {α : Type*} [LinearOrder α]
+    (h : HasClubPrinciple α) : ℵ₀ < Order.cof α := by
+  by_contra! hcof
+  have hne : Nonempty α := by
+    obtain ⟨a, _⟩ := h.isStationary_isLimitElement.nonempty
+    exact ⟨a⟩
+  obtain ⟨S, hS_cof, hS_stat⟩ := h
+  by_cases htop : ∃ m : α, IsTop m
+  · obtain ⟨m, hm⟩ := htop
+    let : OrderTop α := { top := m, le_top := hm }
+    exact not_hasClubPrinciple_of_orderTop ⟨S, hS_cof, hS_stat⟩
+  · have : NoMaxOrder α :=
+      (noTopOrder_iff_noMaxOrder α).mp (noTopOrder_iff.mpr (by simpa using htop))
+    obtain ⟨B, hB_cof, hB_mk⟩ := Order.exists_cof_eq α
+    have hB_cnt : B.Countable := Cardinal.le_aleph0_iff_set_countable.mp (hB_mk.le.trans hcof)
+    obtain ⟨g, hg⟩ := hB_cnt.exists_eq_range hB_cof.nonempty
+    classical
+    let f : ℕ → α := Nat.rec (g 0) fun n y ↦ (exists_gt (max y (g (n + 1)))).choose
+    have hf_lt : ∀ n, f n < f (n + 1) := fun n ↦
+      (le_max_left (f n) (g (n + 1))).trans_lt (exists_gt (max (f n) (g (n + 1)))).choose_spec
+    have hf_mono : StrictMono f := strictMono_nat_of_lt_succ hf_lt
+    have hgf : ∀ n, g n ≤ f n := fun n ↦ by
+      cases n with
+      | zero => exact le_rfl
+      | succ n =>
+        exact (le_max_right (f n) (g (n + 1))).trans
+          (exists_gt (max (f n) (g (n + 1)))).choose_spec.le
+    have hf_cof : IsCofinal (Set.range f) := fun x ↦ by
+      obtain ⟨b, hbB, hxb⟩ := hB_cof x
+      rw [hg] at hbB
+      obtain ⟨n, rfl⟩ := hbB
+      exact ⟨f n, ⟨n, rfl⟩, hxb.trans (hgf n)⟩
+    obtain ⟨a, ha_lim, ha_sub⟩ := (hS_stat (Set.range f) hf_cof).nonempty
+    obtain ⟨_, ⟨N, rfl⟩, haN⟩ := hf_cof a
+    have hfin : (Subtype.val '' S a).Finite := by
+      refine ((Set.finite_lt_nat N).image f).subset ?_
+      rintro _ ⟨x, hx, rfl⟩
+      obtain ⟨n, hn⟩ := ha_sub x hx
+      exact ⟨n, hf_mono.lt_iff_lt.mp (hn.trans_lt (x.2.trans_le haN)), hn⟩
+    obtain ⟨x₀, hx₀⟩ := ha_lim.1
+    obtain ⟨y₀, hy₀, _⟩ := hS_cof a ha_lim ⟨x₀, hx₀⟩
+    have hFne : hfin.toFinset.Nonempty := ⟨y₀.1, hfin.mem_toFinset.mpr ⟨y₀, hy₀, rfl⟩⟩
+    let m := hfin.toFinset.max' hFne
+    have hm_mem : m ∈ Subtype.val '' S a := hfin.mem_toFinset.mp (Finset.max'_mem _ hFne)
+    obtain ⟨⟨m', hm'lt⟩, _, hm'_eq⟩ := hm_mem
+    obtain ⟨z, hmz, hza⟩ := ha_lim.2 m' hm'lt
+    obtain ⟨w, hwS, hzw⟩ := hS_cof a ha_lim ⟨z, hza⟩
+    have hwm : w.1 ≤ m := Finset.le_max' _ w.1 (hfin.mem_toFinset.mpr ⟨w, hwS, rfl⟩)
+    rw [← hm'_eq] at hwm
+    exact (hmz.trans_le hzw).not_ge hwm
 
 /-- On `ℕ`, the very weak diamond principle $\Psi_{\mathbb{N}}$ fails. -/
 theorem not_hasVeryWeakDiamond_nat : ¬ HasVeryWeakDiamond ℕ := by
@@ -951,17 +1080,21 @@ theorem not_hasWeakDiamond_nat : ¬ HasWeakDiamond ℕ :=
 theorem not_hasDiamond_nat : ¬ HasDiamond ℕ :=
   fun h ↦ not_hasWeakDiamond_nat h.hasWeakDiamond
 
+/-- On `ℕ`, Ostaszewski's club principle $\clubsuit_{\mathbb{N}}$ fails. -/
+theorem not_hasClubPrinciple_nat : ¬ HasClubPrinciple ℕ :=
+  fun h ↦ h.aleph0_lt_cof.ne' Order.cof_nat
+
+/-- On `Bool ×ₗ ℕ` (order type $\omega + \omega$), Ostaszewski's club principle fails. -/
+theorem not_hasClubPrinciple_bool_lex_nat : ¬ HasClubPrinciple (Bool ×ₗ ℕ) := by
+  have : NoMaxOrder (Bool ×ₗ ℕ) := ⟨fun x ↦
+    ⟨toLex ((ofLex x).1, (ofLex x).2 + 1), Prod.Lex.right _ (Nat.lt_succ_self _)⟩⟩
+  have : Countable (Bool ×ₗ ℕ) := (Equiv.countable_iff (ofLex (α := Bool × ℕ))).mpr inferInstance
+  exact fun h ↦ h.aleph0_lt_cof.ne' Order.cof_eq_aleph0
+
 /-- Concrete `[Nontrivial]` negative witness: on `WithTop ℕ` (order type $\omega + 1$),
 Ostaszewski's club principle $\clubsuit_{\mathrm{WithTop}\;\mathbb{N}}$ fails. -/
-theorem not_hasClubPrinciple_withTop_nat : ¬ HasClubPrinciple (WithTop ℕ) := by
-  rintro ⟨S, hS_cof, hS_stat⟩
-  obtain ⟨y₀, hy₀, _⟩ := hS_cof ⊤ isLimitElement_top_withTop_nat
-    ⟨((0 : ℕ) : WithTop ℕ), WithTop.coe_lt_top 0⟩
-  have hA : IsCofinal ({(⊤ : WithTop ℕ)} : Set (WithTop ℕ)) := fun _ ↦ ⟨⊤, rfl, le_top⟩
-  obtain ⟨c, hc_sub, hc_top⟩ := hS_stat {(⊤ : WithTop ℕ)} hA (isClub_Ici_of_linearOrder ⊤)
-  have hc_eq : c = ⊤ := top_unique hc_top
-  subst hc_eq
-  exact y₀.2.ne (hc_sub y₀ hy₀)
+theorem not_hasClubPrinciple_withTop_nat : ¬ HasClubPrinciple (WithTop ℕ) :=
+  not_hasClubPrinciple_of_orderTop
 
 end ContinuumJumpAndWitnesses
 

@@ -588,7 +588,8 @@ theorem mul_dominationNumber_le_strongRomanDominationNumber (G : SimpleGraph V) 
     let S : Finset V := Finset.univ.filter fun v : V ↦ 0 < f v
     have hdom : G.IsDominatingSet (S : Set V) := by
       rw [isDominatingSet_iff]
-      intro u hu
+      intro u
+      refine or_iff_not_imp_left.mpr fun hu ↦ ?_
       have hfu0 : f u = 0 := by simpa [S] using hu
       have hu_lt : 2 * f u < k := by omega
       rw [isStrongRomanDomFunc_iff] at hf
@@ -626,7 +627,7 @@ theorem strongRomanDominationNumber_le_mul_dominationNumber (G : SimpleGraph V) 
     rw [isStrongRomanDomFunc_iff]
     refine ⟨fun v ↦ by dsimp [f]; split_ifs <;> omega, fun u hu ↦ ?_⟩
     have huS : u ∉ S := fun hm ↦ by simp [f, hm] at hu; omega
-    obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff G S).mp hS u huS
+    obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff.mp hS u).resolve_left huS
     rw [Finset.mem_coe] at hvS
     have hk0 : 0 < k := by
       have hfu0 : f u = 0 := by simp [f, huS]

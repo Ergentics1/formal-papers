@@ -27,7 +27,7 @@ law, maximum-degree edge-inclusion lower bounds, and concrete `Fin 2` / `Fin 3` 
   `SimpleGraph.spanningTreePartitionFun`, `SimpleGraph.wustEdgeProb`, `SimpleGraph.wustPathProb`,
   `SimpleGraph.wustPathEdgeProb`, `SimpleGraph.wustPathEdgeProb_eq_sum_wustPathProb`: WUST
   combinatorial and marginal probability API on `SimpleGraph V`.
-- `SimpleGraph.weightedLapMatrix`, `SimpleGraph.groundedLapMatrix`,
+- `SimpleGraph.edgeWeightedLapMatrix`, `SimpleGraph.setGroundedLapMatrix`,
   `SimpleGraph.groundedLapMatrix_det_congr`, `SimpleGraph.det_groundedLapMatrix_path`,
   `SimpleGraph.det_groundedLapMatrix_singleton`, `SimpleGraph.det_groundedLapMatrix_insert`,
   `SimpleGraph.det_groundedLapMatrix_pos`: grounded Laplacian Matrix--Tree and Cramer--escape
@@ -309,43 +309,43 @@ section PrincipalMinorMatrixTree
 variable {V : Type*}
 
 /-- Weighted graph Laplacian matrix `L_{G, w} : Matrix V V ℝ` of `(G, w)`. -/
-noncomputable def weightedLapMatrix [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ) :
+noncomputable def edgeWeightedLapMatrix [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ) :
     Matrix V V ℝ := by
   classical exact fun x y ↦ if x = y then ∑ z ∈ (G.neighborSet x).toFinset, w s(x, z)
     else if G.Adj x y then -w s(x, y) else 0
 
-theorem weightedLapMatrix_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+theorem edgeWeightedLapMatrix_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (w : Sym2 V → ℝ) (x y : V) :
-    G.weightedLapMatrix w x y = @ite ℝ (x = y) (Classical.propDecidable _)
+    G.edgeWeightedLapMatrix w x y = @ite ℝ (x = y) (Classical.propDecidable _)
       (∑ z ∈ G.neighborFinset x, w s(x, z)) (if G.Adj x y then -w s(x, y) else 0) := by
-  unfold weightedLapMatrix; by_cases hxy : x = y
+  unfold edgeWeightedLapMatrix; by_cases hxy : x = y
   · subst hxy; simp only [↓reduceIte]
     exact Finset.sum_congr (by ext z; simp [mem_neighborFinset]) fun _ _ ↦ rfl
   · simp only [hxy, ↓reduceIte]; by_cases hadj : G.Adj x y <;> simp [hadj]
 
 @[simp, grind =] theorem weightedLapMatrix_apply_self [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (w : Sym2 V → ℝ) (x : V) :
-    G.weightedLapMatrix w x x = ∑ z ∈ G.neighborFinset x, w s(x, z) := by
-  rw [weightedLapMatrix_def]; simp
+    G.edgeWeightedLapMatrix w x x = ∑ z ∈ G.neighborFinset x, w s(x, z) := by
+  rw [edgeWeightedLapMatrix_def]; simp
 
-theorem weightedLapMatrix_apply_of_ne [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+theorem edgeWeightedLapMatrix_apply_of_ne [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (w : Sym2 V → ℝ) {x y : V} (hxy : x ≠ y) :
-    G.weightedLapMatrix w x y = if G.Adj x y then -w s(x, y) else 0 := by
-  rw [weightedLapMatrix_def]; simp [hxy]
+    G.edgeWeightedLapMatrix w x y = if G.Adj x y then -w s(x, y) else 0 := by
+  rw [edgeWeightedLapMatrix_def]; simp [hxy]
 
 /-- Principal submatrix `L_{G, w}[Sᶜ]` obtained by grounding boundary vertices `S : Set V`. -/
-noncomputable def groundedLapMatrix [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
+noncomputable def setGroundedLapMatrix [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (S : Set V) : Matrix {x : V // x ∉ S} {x : V // x ∉ S} ℝ :=
-  (G.weightedLapMatrix w).submatrix Subtype.val Subtype.val
+  (G.edgeWeightedLapMatrix w).submatrix Subtype.val Subtype.val
 
-theorem groundedLapMatrix_def [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ) (S : Set V) :
-    G.groundedLapMatrix w S = (G.weightedLapMatrix w).submatrix Subtype.val Subtype.val := by
-  unfold groundedLapMatrix; rfl
+theorem setGroundedLapMatrix_def [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ) (S : Set V) :
+    G.setGroundedLapMatrix w S = (G.edgeWeightedLapMatrix w).submatrix Subtype.val Subtype.val := by
+  unfold setGroundedLapMatrix; rfl
 
 @[simp, grind =] theorem groundedLapMatrix_apply [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (S : Set V) (x y : {x : V // x ∉ S}) :
-    G.groundedLapMatrix w S x y = G.weightedLapMatrix w x.1 y.1 := by
-  unfold groundedLapMatrix; rfl
+    G.setGroundedLapMatrix w S x y = G.edgeWeightedLapMatrix w x.1 y.1 := by
+  unfold setGroundedLapMatrix; rfl
 
 private lemma ofSimpleGraph_restrict_eq {G H : SimpleGraph V} (hHG : H ≤ G) :
     (Graph.ofSimpleGraph G).restrict H.edgeSet = Graph.ofSimpleGraph H :=
@@ -399,7 +399,7 @@ private lemma ofSimpleGraph_spanningTreeSets_iff [Fintype V] {G : SimpleGraph V}
 
 private lemma ofSimpleGraph_weightedLaplacian_eq [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (x y : V(Graph.ofSimpleGraph G)) :
-    (Graph.ofSimpleGraph G).weightedLaplacian w x y = G.weightedLapMatrix w x.1 y.1 := by
+    (Graph.ofSimpleGraph G).weightedLaplacian w x y = G.edgeWeightedLapMatrix w x.1 y.1 := by
   classical
   let hfinE : G.edgeSet.Finite := Set.toFinite G.edgeSet; by_cases hxy : x = y
   · subst hxy
@@ -415,7 +415,7 @@ private lemma ofSimpleGraph_weightedLaplacian_eq [Fintype V] (G : SimpleGraph V)
       obtain ⟨_, z, _, hez, heG⟩ := he
       exact ⟨z, (G.mem_neighborFinset x.1 z).mpr (G.mem_edgeSet.mp (hez ▸ heG)), hez.symm⟩
   · have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    rw [Graph.weightedLaplacian_apply_of_ne _ _ hxy, weightedLapMatrix_apply_of_ne G w hxy',
+    rw [Graph.weightedLaplacian_apply_of_ne _ _ hxy, edgeWeightedLapMatrix_apply_of_ne G w hxy',
       Graph.edgeSet_ofSimpleGraph, finsum_mem_eq_finite_toFinset_sum _ hfinE]
     by_cases hadj : G.Adj x.1 y.1
     · rw [ite_eq_left hadj, Finset.sum_eq_single s(x.1, y.1)
@@ -463,7 +463,7 @@ private lemma isForest_restrict_path (G : SimpleGraph V) {u v : V} {p : G.Walk u
 
 private lemma det_groundedLapMatrix_path_eq_contract [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (w : Sym2 V → ℝ) {u v : V} (p : G.Walk u v) :
-    (G.groundedLapMatrix w {x | x ∈ p.support}).det =
+    (G.setGroundedLapMatrix w {x | x ∈ p.support}).det =
       ∑ᶠ S ∈ ((Graph.ofSimpleGraph G).contractEdges p.edgeSet).spanningTreeSets, ∏ᶠ e ∈ S, w e := by
   classical
   let H := Graph.ofSimpleGraph G; let C : Set (Sym2 V) := p.edgeSet; let Hc := H.contractEdges C
@@ -523,9 +523,9 @@ private lemma det_groundedLapMatrix_path_eq_contract [Fintype V] [DecidableEq V]
     exact hx (Walk.fst_mem_support_of_mem_edges p
       (((Graph.ofSimpleGraph_isLink G e x b).mp hlk).1 ▸ p.mem_edgeSet.mp heC))
   have hmemV : ∀ a : V, a ∈ V(H) := fun a ↦ (Graph.vertexSet_ofSimpleGraph G).symm ▸ Set.mem_univ a
-  have hmat_eq : G.groundedLapMatrix w {x | x ∈ p.support} =
+  have hmat_eq : G.setGroundedLapMatrix w {x | x ∈ p.support} =
       (Hc.reducedLaplacian w vc).submatrix eV eV := Matrix.ext fun x y ↦ by
-    change G.weightedLapMatrix w x.1 y.1 = Hc.weightedLaplacian w (eV x).1 (eV y).1
+    change G.edgeWeightedLapMatrix w x.1 y.1 = Hc.weightedLaplacian w (eV x).1 (eV y).1
     rw [← ofSimpleGraph_weightedLaplacian_eq G w ⟨x.1, hmemV x.1⟩ ⟨y.1, hmemV y.1⟩]
     by_cases hxy : x = y
     · subst hxy
@@ -560,7 +560,7 @@ private lemma det_groundedLapMatrix_path_eq_contract [Fintype V] [DecidableEq V]
 /-- **Path-contracted Matrix--Tree identity** for any simple path `p : G.Walk u v` (`p.IsPath`). -/
 theorem det_groundedLapMatrix_path [Fintype V] [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     {u v : V} {p : G.Walk u v} (hp : p.IsPath) :
-    (∏ e ∈ p.edges.toFinset, w e) * (G.groundedLapMatrix w {x | x ∈ p.support}).det =
+    (∏ e ∈ p.edges.toFinset, w e) * (G.setGroundedLapMatrix w {x | x ∈ p.support}).det =
       ∑ T ∈ G.spanningTrees,
         @ite ℝ (p.edgeSet ⊆ T.edgeSet) (Classical.propDecidable _) (T.spanningTreeWeight w) 0 := by
   classical
@@ -623,16 +623,16 @@ theorem det_groundedLapMatrix_path [Fintype V] [DecidableEq V] (G : SimpleGraph 
 /-- Extensional congruence for grounded Laplacian determinants along equal boundary sets `S = T`. -/
 theorem groundedLapMatrix_det_congr [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (w : Sym2 V → ℝ) {S T : Set V} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)] (h : S = T) :
-    (G.groundedLapMatrix w S).det = (G.groundedLapMatrix w T).det := by
+    (G.setGroundedLapMatrix w S).det = (G.setGroundedLapMatrix w T).det := by
   let e : {x : V // x ∉ S} ≃ {x : V // x ∉ T} :=
     ⟨fun x ↦ ⟨x.1, h ▸ x.2⟩, fun x ↦ ⟨x.1, h.symm ▸ x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  rw [show G.groundedLapMatrix w S = (G.groundedLapMatrix w T).submatrix e e from
+  rw [show G.setGroundedLapMatrix w S = (G.setGroundedLapMatrix w T).submatrix e e from
     Matrix.ext fun _ _ ↦ rfl, Matrix.det_submatrix_equiv_self e]
 
 /-- **Kirchhoff's weighted Matrix--Tree theorem** at root vertex `r : V`. -/
 theorem det_groundedLapMatrix_singleton [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (w : Sym2 V → ℝ) (r : V) :
-    (G.groundedLapMatrix w {r}).det = G.spanningTreePartitionFun w := by
+    (G.setGroundedLapMatrix w {r}).det = G.spanningTreePartitionFun w := by
   have hp := det_groundedLapMatrix_path G w (Walk.IsPath.nil : (Walk.nil : G.Walk r r).IsPath)
   have hsupp : {x : V | x ∈ (Walk.nil : G.Walk r r).support} = {r} := by ext x; simp
   rw [Walk.edges_nil, List.toFinset_nil, Finset.prod_empty, one_mul,
@@ -786,7 +786,7 @@ private lemma groundedLapMatrix_mulVec_hitBefore [DecidableEq V] {G : SimpleGrap
     let κ := conductanceKernel (G.weightedConductance w)
     let esc := (markovChainLaw (Measure.dirac a.1) κ).real
       {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a.1} 1 ω}
-    (G.groundedLapMatrix w B) *ᵥ
+    (G.setGroundedLapMatrix w B) *ᵥ
         (fun x : {x : V // x ∉ B} ↦
           κ.hitBeforeProb {a.1} B x.1 / (vertexConductance (G.weightedConductance w) a.1 * esc)) =
       Pi.single a 1 := by
@@ -806,12 +806,12 @@ private lemma groundedLapMatrix_mulVec_hitBefore [DecidableEq V] {G : SimpleGrap
         Real.coe_toNNReal _ (hw0 _ (G.mem_edgeSet.mpr hxz))] at hle
       linarith [hw _ (G.mem_edgeSet.mpr hxz)]
   let f : V → ℝ := fun y ↦ κ.hitBeforeProb {a.1} B y
-  have hrow : (∑ y : {y : V // y ∉ B}, G.weightedLapMatrix w x.1 y.1 * f y.1) =
+  have hrow : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) =
       vertexConductance (G.weightedConductance w) x.1 *
         (f x.1 - ∑ y : V, (κ x.1).real {y} * f y) := by
-    have hfull : (∑ y : {y : V // y ∉ B}, G.weightedLapMatrix w x.1 y.1 * f y.1) =
-        ∑ y : V, G.weightedLapMatrix w x.1 y * f y := by
-      let g : V → ℝ := fun y ↦ G.weightedLapMatrix w x.1 y * f y
+    have hfull : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) =
+        ∑ y : V, G.edgeWeightedLapMatrix w x.1 y * f y := by
+      let g : V → ℝ := fun y ↦ G.edgeWeightedLapMatrix w x.1 y * f y
       change (∑ y : {y : V // y ∉ B}, g y.1) = ∑ y : V, g y
       rw [← Finset.sum_subtype (Finset.univ.filter (fun y : V ↦ y ∉ B)) (by simp)]
       refine Finset.sum_subset (Finset.subset_univ _) fun y _ hy ↦ ?_
@@ -829,20 +829,20 @@ private lemma groundedLapMatrix_mulVec_hitBefore [DecidableEq V] {G : SimpleGrap
       weightedLapMatrix_apply_self, ← vertexConductance_weightedConductance G hw0 x.1,
       sub_eq_add_neg, ← Finset.sum_neg_distrib]
     congr 1; refine Finset.sum_congr rfl fun y hy ↦ ?_
-    rw [weightedLapMatrix_apply_of_ne G w (Finset.mem_erase.mp hy).1.symm,
+    rw [edgeWeightedLapMatrix_apply_of_ne G w (Finset.mem_erase.mp hy).1.symm,
       conductanceKernel_real_singleton_of_pos hdegx, ← mul_assoc, mul_div_cancel₀ _ hdegx.ne']
     by_cases hadj : G.Adj x.1 y
     · rw [ite_eq_left hadj, weightedConductance_of_adj hadj,
         Real.coe_toNNReal _ (hw0 _ (G.mem_edgeSet.mpr hadj))]; ring
     · rw [ite_eq_right hadj, weightedConductance_of_not_adj hadj, NNReal.coe_zero]; ring
-  have hmul : (G.groundedLapMatrix w B *ᵥ
+  have hmul : (G.setGroundedLapMatrix w B *ᵥ
       (fun y : {y : V // y ∉ B} ↦
         f y.1 / (vertexConductance (G.weightedConductance w) a.1 * esc))) x =
-      (∑ y : {y : V // y ∉ B}, G.weightedLapMatrix w x.1 y.1 * f y.1) /
+      (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) /
         (vertexConductance (G.weightedConductance w) a.1 * esc) := by
     rw [Matrix.mulVec, dotProduct, Finset.sum_div]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [mul_div_assoc]
-  change (G.groundedLapMatrix w B *ᵥ (fun y : {y : V // y ∉ B} ↦
+  change (G.setGroundedLapMatrix w B *ᵥ (fun y : {y : V // y ∉ B} ↦
     f y.1 / (vertexConductance (G.weightedConductance w) a.1 * esc))) x = _
   rw [hmul, hrow]; by_cases hxa : x = a
   · subst hxa
@@ -861,16 +861,16 @@ private lemma groundedLapMatrix_mulVec_hitBefore [DecidableEq V] {G : SimpleGrap
 theorem det_groundedLapMatrix_insert [DecidableEq V] {G : SimpleGraph V} (hG : G.Connected)
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) {B : Set V} [DecidablePred (· ∈ B)]
     (hB : B.Nonempty) {a : V} (haB : a ∉ B) :
-    (G.groundedLapMatrix w B).det =
+    (G.setGroundedLapMatrix w B).det =
       vertexConductance (G.weightedConductance w) a *
         (markovChainLaw (Measure.dirac a) (conductanceKernel (G.weightedConductance w))).real
           {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} *
-        (G.groundedLapMatrix w (insert a B)).det := by
+        (G.setGroundedLapMatrix w (insert a B)).det := by
   let c := G.weightedConductance w; let κ := conductanceKernel c
   let a' : {x : V // x ∉ B} := ⟨a, haB⟩
   let esc := (markovChainLaw (Measure.dirac a) κ).real
     {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω}
-  let M := G.groundedLapMatrix w B
+  let M := G.setGroundedLapMatrix w B
   let u : {x : V // x ∉ B} → ℝ := fun x ↦ κ.hitBeforeProb {a} B x.1 / (vertexConductance c a * esc)
   have hMu : M *ᵥ u = Pi.single a' 1 := groundedLapMatrix_mulVec_hitBefore hG hw hB a'
   have hcoord : M.det * u a' = M.adjugate a' a' := by
@@ -887,10 +887,10 @@ theorem det_groundedLapMatrix_insert [DecidableEq V] {G : SimpleGraph V} (hG : G
      fun x ↦ ⟨⟨x.1, fun hxB ↦ x.2 (Set.mem_insert_of_mem a hxB)⟩,
         fun h ↦ x.2 (Set.mem_insert_iff.mpr (Or.inl (congrArg Subtype.val h)))⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
-  rw [hua', show M.adjugate a' a' = (G.groundedLapMatrix w (insert a B)).det by
+  rw [hua', show M.adjugate a' a' = (G.setGroundedLapMatrix w (insert a B)).det by
     rw [Matrix.adjugate_apply, det_updateRow_single_self,
       show M.submatrix (Subtype.val : {x : {y : V // y ∉ B} // x ≠ a'} → {y : V // y ∉ B})
-        Subtype.val = (G.groundedLapMatrix w (insert a B)).submatrix eIns eIns from
+        Subtype.val = (G.setGroundedLapMatrix w (insert a B)).submatrix eIns eIns from
         Matrix.ext fun _ _ ↦ rfl, Matrix.det_submatrix_equiv_self eIns]] at hcoord
   have hEq := congrArg (fun t ↦ (vertexConductance c a * esc) * t) hcoord
   rwa [mul_left_comm, mul_inv_cancel₀ hpos.ne', mul_one] at hEq
@@ -898,7 +898,7 @@ theorem det_groundedLapMatrix_insert [DecidableEq V] {G : SimpleGraph V} (hG : G
 /-- Every grounded Laplacian determinant `det(L_{G, w}[Bᶜ])` for nonempty `B ⊆ V` is positive. -/
 theorem det_groundedLapMatrix_pos [DecidableEq V] {G : SimpleGraph V} (hG : G.Connected)
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) {B : Set V} [DecidablePred (· ∈ B)]
-    (hB : B.Nonempty) : 0 < (G.groundedLapMatrix w B).det := by
+    (hB : B.Nonempty) : 0 < (G.setGroundedLapMatrix w B).det := by
   obtain ⟨r, hr⟩ := hB; let S : Finset V := Finset.univ.filter fun x ↦ x ∈ B ∧ x ≠ r
   rw [groundedLapMatrix_det_congr G w (by
     ext x; simp only [S, Set.mem_insert_iff, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
@@ -942,7 +942,7 @@ theorem wustEdgeProb_eq_div_escape {G : SimpleGraph V} (hG : G.Connected) {w : S
   rw [show (∏ e ∈ huv.toWalk.edges.toFinset, w e) = w s(u, v) by simp [Walk.edges_cons],
     groundedLapMatrix_det_congr G w (by ext x; simp :
       ({x : V | x ∈ huv.toWalk.support} : Set V) = insert u {v}), hsum_eq] at hpath
-  have hdet_pos : 0 < (G.groundedLapMatrix w (insert u {v})).det :=
+  have hdet_pos : 0 < (G.setGroundedLapMatrix w (insert u {v})).det :=
     det_groundedLapMatrix_pos hG hw ⟨v, Or.inr rfl⟩
   have hfac := det_groundedLapMatrix_insert hG hw (Set.singleton_nonempty v)
     (Set.mem_singleton_iff.not.mpr huv.ne)
@@ -984,7 +984,7 @@ theorem spanningTrees_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).spanningTrees = 
     obtain ⟨p⟩ := h.preconnected 0 1; cases p with | cons hadj _ => exact hadj
 
 private lemma weightedLapMatrix_top_fin_three_self (x : Fin 3) :
-    (⊤ : SimpleGraph (Fin 3)).weightedLapMatrix (fun _ ↦ 1) x x = 2 := by
+    (⊤ : SimpleGraph (Fin 3)).edgeWeightedLapMatrix (fun _ ↦ 1) x x = 2 := by
   rw [weightedLapMatrix_apply_self, Finset.sum_const, nsmul_eq_mul, mul_one]
   exact_mod_cast (by fin_cases x <;> decide : ((⊤ : SimpleGraph (Fin 3)).neighborFinset x).card = 2)
 
@@ -997,14 +997,14 @@ theorem spanningTrees_top_fin_three_card : (⊤ : SimpleGraph (Fin 3)).spanningT
      fun i ↦ by fin_cases i <;> rfl,
      fun ⟨x, hx⟩ ↦ by fin_cases x <;> [exact absurd (Set.mem_singleton 0) hx; rfl; rfl]⟩
   let A : Matrix (Fin 2) (Fin 2) ℝ :=
-    ((⊤ : SimpleGraph (Fin 3)).groundedLapMatrix (fun _ ↦ 1) {0}).submatrix e2 e2
+    ((⊤ : SimpleGraph (Fin 3)).setGroundedLapMatrix (fun _ ↦ 1) {0}).submatrix e2 e2
   have hA : A.det = ((⊤ : SimpleGraph (Fin 3)).spanningTrees.card : ℝ) := by
     rw [Matrix.det_submatrix_equiv_self e2, hdet]
   rw [Matrix.det_fin_two] at hA; have h00 : A 0 0 = 2 := weightedLapMatrix_top_fin_three_self 1
   have h11 : A 1 1 = 2 := weightedLapMatrix_top_fin_three_self 2
   have hoff : ∀ {x y : Fin 3}, x ≠ y →
-      (⊤ : SimpleGraph (Fin 3)).weightedLapMatrix (fun _ ↦ 1) x y = -1 := fun h ↦ by
-    rw [weightedLapMatrix_apply_of_ne _ _ h]; simp [h]
+      (⊤ : SimpleGraph (Fin 3)).edgeWeightedLapMatrix (fun _ ↦ 1) x y = -1 := fun h ↦ by
+    rw [edgeWeightedLapMatrix_apply_of_ne _ _ h]; simp [h]
   have h01 : A 0 1 = -1 := hoff (by decide); have h10 : A 1 0 = -1 := hoff (by decide)
   rw [h00, h11, h01, h10] at hA
   exact_mod_cast (by linarith : ((⊤ : SimpleGraph (Fin 3)).spanningTrees.card : ℝ) = 3)
@@ -1019,7 +1019,7 @@ theorem wustEdgeProb_top_fin_three :
     { default := ⟨1, by simp [Walk.support_cons]⟩
       uniq := fun ⟨x, hx⟩ ↦ by fin_cases x <;> simp [Walk.support_cons] at hx ⊢ }
   rw [wustEdgeProb_eq_wustPathProb_adj _ hadj, wustPathProb_def, ← hp, Matrix.det_unique,
-    show ((⊤ : SimpleGraph (Fin 3)).groundedLapMatrix (fun _ ↦ 1)
+    show ((⊤ : SimpleGraph (Fin 3)).setGroundedLapMatrix (fun _ ↦ 1)
       {x | x ∈ hadj.toWalk.support}) default default = 2 from
         weightedLapMatrix_top_fin_three_self 1,
     spanningTreePartitionFun_one, spanningTrees_top_fin_three_card]; simp

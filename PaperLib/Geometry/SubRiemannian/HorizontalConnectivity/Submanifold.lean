@@ -26,8 +26,8 @@ tangent distributions on finite-dimensional real normed spaces:
   chart centered at `p ∈ U` for `m` vector fields linearly independent at `p`.
 - `Manifold.exists_submanifold_horizontalConnected` and
   `Manifold.exists_submanifold_carnotCaratheodoryEDist_lt_top`: local `m`-dimensional `C^(n+1)`
-  embedded submanifold `V_p^m ⊆ U` tangent to `span(X₁, ..., Xₘ)` at `p` on which any two points
-  are piecewise-`C¹` horizontally joined in `U` (and at finite Carnot–Carathéodory distance).
+  embedded submanifold `V_p^m ⊆ U` containing `p` on which any two points are piecewise-`C¹`
+  horizontally joined in `U` (and at finite Carnot–Carathéodory distance).
 - `Manifold.heisenbergFrame`, `Manifold.heisenbergDistribution`, and
   `Manifold.heisenbergFoliatedChart_witness`: concrete 3D Heisenberg / contact distribution witness.
 
@@ -453,9 +453,8 @@ theorem exists_foliatedHorizontalChart
         (hΨ_step c hc' ξ₂ hξ₂').2.2.2.2.piecewiseHorizontalJoinedIn }, ?_⟩
   simp [FoliatedHorizontalChart.basePoint, hΨ_zero 0 h0_par, hg0]
 
-/-- Local `m`-dimensional `C^(n+1)` embedded submanifold `V_p^m ⊆ U` tangent to
-`span(X_1, ..., X_m)` at `p` on which any two points are piecewise-`C¹` horizontally joined
-in `U`. -/
+/-- Local `m`-dimensional `C^(n+1)` embedded submanifold `V_p^m ⊆ U` containing `p` on which any
+two points are piecewise-`C¹` horizontally joined in `U` for the distribution spanned by `X`. -/
 theorem exists_submanifold_horizontalConnected
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (n : ℕ∞) {U : Set E} (hU : IsOpen U) {p : E} (hp : p ∈ U)

@@ -82,7 +82,8 @@ theorem isMinimalDominatingSet_iff_forall_privateNeighborSet_nonempty {G : Simpl
       ⟨?_, fun hwD ↦ ?_, fun u hu huv ↦ ?_⟩⟩
     · by_cases hwv : w = v
       · exact Or.inl hwv
-      · obtain ⟨z, hzD, hadj⟩ := hD w fun hmem ↦ hw_not ⟨hmem, hwv⟩
+      · obtain ⟨z, hzD, hadj⟩ :=
+          (isDominatingSet_iff.mp hD w).resolve_left fun hmem ↦ hw_not ⟨hmem, hwv⟩
         by_cases hzv : z = v
         · exact Or.inr (hzv ▸ hadj.symm)
         · exact absurd hadj (hno_adj z ⟨hzD, hzv⟩)
@@ -93,7 +94,7 @@ theorem isMinimalDominatingSet_iff_forall_privateNeighborSet_nonempty {G : Simpl
     rw [PaperLib.SimpleGraph.mem_privateNeighborSet] at hw
     by_cases hw_diff : w ∈ D \ {v}
     · exact hw_diff.2 (hw.2.1 hw_diff.1)
-    · obtain ⟨u, hu_diff, hadj⟩ := hdel w hw_diff
+    · obtain ⟨u, hu_diff, hadj⟩ := (isDominatingSet_iff.mp hdel w).resolve_left hw_diff
       exact hw.2.2 u hu_diff.1 hu_diff.2 hadj.symm
 
 /-- If `D` is a minimal dominating set of `G` and `v ∈ D` has a neighbor in `D`, then `v` has at
@@ -139,7 +140,8 @@ theorem dominationNumber_eq_card_iff_eq_bot [Fintype V] (G : SimpleGraph V) :
       exact hne (SimpleGraph.ext (funext₂ fun u v ↦ propext (iff_false_intro (hno u v))))
     obtain ⟨u, v, huv⟩ := hex
     let S : Finset V := Finset.univ.erase u
-    have hS : G.IsDominatingSet (S : Set V) := fun w hw ↦ by
+    have hS : G.IsDominatingSet (S : Set V) := by
+      refine isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_
       have hwu : w = u := by
         by_contra hne_u
         exact hw (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hne_u, Finset.mem_univ w⟩))
@@ -169,7 +171,8 @@ theorem dominationNumber_le_card_sub_maxDegree [Fintype V] (G : SimpleGraph V)
     let S : Finset V := Finset.univ \ G.neighborFinset v
     have hvS : v ∈ (S : Set V) := Finset.mem_coe.mpr
       (Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, G.notMem_neighborFinset_self v⟩)
-    have hS : G.IsDominatingSet (S : Set V) := fun u hu ↦ by
+    have hS : G.IsDominatingSet (S : Set V) := by
+      refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
       have huN : u ∈ G.neighborFinset v := by
         by_contra hu_not
         exact hu (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu_not⟩))
@@ -393,7 +396,8 @@ private lemma jaeger_payan_three_sublemma_a [Fintype V] (G : SimpleGraph V)
     by_contra hwP_not
     exact hwT (Finset.mem_insert_of_mem (Finset.mem_sdiff.mpr ⟨hwA, hwP_not⟩))
   obtain ⟨⟨x, hxR⟩, _, hwx⟩ := Finset.mem_image.mp hwP
-  have hdom_pair : G.IsDominatingSet (({w, x} : Finset V) : Set V) := fun v hv ↦ by
+  have hdom_pair : G.IsDominatingSet (({w, x} : Finset V) : Set V) := by
+    refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
     have hvw : v ≠ w := fun h ↦ hv (by simp [h])
     have hvx : v ≠ x := fun h ↦ hv (by simp [h])
     rcases hpart v with rfl | hvA | hvR
@@ -554,7 +558,8 @@ private lemma jaeger_payan_three_sublemma_b_k3 [Fintype V] (G : SimpleGraph V)
       exact Gᶜ.loopless.irrefl u huu
     · exact ((Gᶜ.mem_neighborFinset u v).mp hvR).2
         ((G.mem_neighborFinset u v).mp (Finset.erase_subset b A hv'))
-  have hdom_er : G.IsDominatingSet ((A.erase b : Finset V) : Set V) := fun v hv ↦ by
+  have hdom_er : G.IsDominatingSet ((A.erase b : Finset V) : Set V) := by
+    refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
     by_cases hvu : v = u
     · obtain ⟨a, ha⟩ := Finset.card_pos.mp (by rw [Finset.card_erase_of_mem hbA, hAcard]; decide)
       exact ⟨a, Finset.mem_coe.mpr ha,
@@ -736,8 +741,9 @@ theorem dominationNumber_mul_compl_le_card [Fintype V] (G : SimpleGraph V) :
         refine two_mul_dominationNumber_le_card (G := Gᶜ) fun v ↦ ?_
         by_contra hno; push Not at hno
         have hvuniv := G.isIsolated_compl_iff_isUniversal.mp hno
-        have hdom : G.IsDominatingSet (({v} : Finset V) : Set V) := fun u hu ↦
-          ⟨v, by simp, (hvuniv (fun heq ↦ hu (by simp [heq]))).symm⟩
+        have hdom : G.IsDominatingSet (({v} : Finset V) : Set V) :=
+          isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+            ⟨v, by simp, (hvuniv (fun heq ↦ hu (by simp [heq]))).symm⟩
         have hle1 := (G.dominationNumber_le_of_isDominatingSet hdom).trans_eq
           (Finset.card_singleton v)
         omega
@@ -746,8 +752,9 @@ theorem dominationNumber_mul_compl_le_card [Fintype V] (G : SimpleGraph V) :
           refine two_mul_dominationNumber_le_card (G := G) fun v ↦ ?_
           by_contra hno; push Not at hno
           have hvuniv := G.isUniversal_compl_iff_isIsolated.mpr hno
-          have hdom : Gᶜ.IsDominatingSet (({v} : Finset V) : Set V) := fun u hu ↦
-            ⟨v, by simp, (hvuniv (fun heq ↦ hu (by simp [heq]))).symm⟩
+          have hdom : Gᶜ.IsDominatingSet (({v} : Finset V) : Set V) :=
+            isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+              ⟨v, by simp, (hvuniv (fun heq ↦ hu (by simp [heq]))).symm⟩
           have hle1 :=
             (Gᶜ.dominationNumber_le_of_isDominatingSet hdom).trans_eq (Finset.card_singleton v)
           omega

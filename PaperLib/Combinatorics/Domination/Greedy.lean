@@ -1375,8 +1375,9 @@ private lemma pathFiveCenterFirstIso_apply (x : Fin 5) :
 /-- Domination number of the $5$-vertex path $P_5$ is $2$. -/
 theorem dominationNumber_pathGraph_five : (pathGraph 5).dominationNumber = 2 := by
   refine le_antisymm ?_ ?_
-  · refine (pathGraph 5).dominationNumber_le_of_isDominatingSet (S := {1, 3}) fun u hu ↦ ?_
-    fin_cases u <;> simp_all [pathGraph_adj]
+  · refine (pathGraph 5).dominationNumber_le_of_isDominatingSet (S := {1, 3})
+      (isDominatingSet_iff.mpr fun u ↦ ?_)
+    fin_cases u <;> simp [pathGraph_adj]
   · obtain ⟨S, hS, hcard⟩ := (pathGraph 5).exists_isDominatingSet_card_eq_dominationNumber
     rw [← hcard]; by_contra! hlt
     rcases (by omega : S.card = 0 ∨ S.card = 1) with hc0 | hc1
@@ -1385,7 +1386,8 @@ theorem dominationNumber_pathGraph_five : (pathGraph 5).dominationNumber = 2 := 
     · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc1
       have hbad : ∃ u : Fin 5, u ∉ ({v} : Finset (Fin 5)) ∧ ¬ (pathGraph 5).Adj u v := by
         fin_cases v <;> decide
-      obtain ⟨u, hu, hnot⟩ := hbad; obtain ⟨w, hw, hadj⟩ := hS u hu
+      obtain ⟨u, hu, hnot⟩ := hbad
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hS u).resolve_left hu
       exact hnot ((Finset.mem_singleton.mp hw) ▸ hadj)
 
 /-- Under the standard linear order on `Fin 5`, $\gamma_g(P_5) = 2 = \gamma(P_5)$. -/

@@ -136,7 +136,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
 
 /-- The Laplace–Beltrami operator `Δ_{g_σ} f` of a Kähler form `σ` on `M`. -/
-def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (f : M → ℝ) (x : M) : ℝ :=
+def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (f : M → ℝ) (x : M) : ℝ :=
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let g := hσ.toContMDiffRiemannianMetric
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨g.toRiemannianMetric⟩
@@ -147,7 +147,7 @@ def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (f
 omit [T2Space M] in
 /-- Definitional bridge equating `hσ.kahlerLaplacian` with `laplaceBeltrami` for the installed
 Kähler metric `hσ.toContMDiffRiemannianMetric`. -/
-theorem kahlerLaplacian_eq_laplaceBeltrami {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem kahlerLaplacian_eq_laplaceBeltrami {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : M → ℝ) (x : M) :
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let g := hσ.toContMDiffRiemannianMetric
@@ -164,7 +164,7 @@ private lemma hessian_add_I_smul_eq_fderiv_add
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     (x₀ : M) {y : M} (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source)
@@ -257,7 +257,7 @@ omit [T2Space M] in
 /-- **Kähler Laplacian in holomorphic coordinates**: for any `C²` function `f` at `y`,
 `Δ_{g_σ} f y = 4 ∑ α, ∑ β, ((H_σ(z)⁻¹)_{β α} * ∂_α ∂_{\bar β} f_c(z)).re`. -/
 theorem kahlerLaplacian_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x₀ : M) {y : M}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x₀ : M) {y : M}
     (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source) {f : M → ℝ}
     (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f y) :
     let z := extChartAt 𝓘(ℝ, E) x₀ y
@@ -450,7 +450,7 @@ omit [T2Space M] in
 /-- **Kähler Laplacian as Hermitian matrix trace**: for any smooth `f`,
 `Δ_{g_σ} f x = 2 * ((H_σ⁻¹ * H_{i∂∂̄ f}).trace).re` in any chart at `x₀` with `x ∈ source`. -/
 theorem kahlerLaplacian_eq_two_mul_trace {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℂ E) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (b : Basis ι ℂ E) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M) {y : M}
     (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source) :
     let z := extChartAt 𝓘(ℝ, E) x₀ y
@@ -482,7 +482,7 @@ theorem kahlerLaplacian_eq_two_mul_trace {ι : Type*} [Fintype ι] [DecidableEq 
 omit [T2Space M] in
 /-- **Pointwise top-form identity for `σ^{n-1} ∧ i∂∂̄ f`**: for `n = finrank ℂ E` with `n = k + 1`,
 `σ^k ∧ (i∂∂̄ f) = ((2 * (k + 1))⁻¹ * Δ_{g_σ} f) • σ^{k + 1}`. -/
-theorem pairedWedge_realIDelDelBar_wedgePow {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem pairedWedge_realIDelDelBar_wedgePow {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {k : ℕ} (hn : finrank ℂ E = k + 1) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
     ((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x =
       (((2 * (k + 1 : ℝ))⁻¹ * hσ.kahlerLaplacian f x)) • ((σ.wedgePow (k + 1)).1 x) := by
@@ -728,7 +728,7 @@ omit [T2Space M] in
 /-- **Monge–Ampère maximum principle**: if `τ = σ + i∂∂̄ u` are Kähler and `u` attains a local
 maximum at `x`, then `mongeAmpereRatio hσ hτ x ≤ 1`. -/
 theorem mongeAmpereRatio_le_one_of_isLocalMax {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hτ_eq : τ = σ + realIDelDelBar E u) {x : M} (hmax : IsLocalMax u x) :
     mongeAmpereRatio hσ hτ x ≤ 1 := by
   let b := Module.finBasis ℂ E
@@ -822,7 +822,7 @@ omit [T2Space M] in
 /-- **Monge–Ampère minimum principle**: if `τ = σ + i∂∂̄ u` are Kähler and `u` attains a local
 minimum at `x`, then `1 ≤ mongeAmpereRatio hσ hτ x`. -/
 theorem mongeAmpereRatio_ge_one_of_isLocalMin {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hτ_eq : τ = σ + realIDelDelBar E u) {x : M} (hmin : IsLocalMin u x) :
     1 ≤ mongeAmpereRatio hσ hτ x := by
   have hσ_eq : σ = τ + realIDelDelBar E (-u) := by
@@ -862,7 +862,7 @@ theorem mongeAmpereRatio_ge_one_of_isLocalMin {σ τ : SmoothTwoForm 𝓘(ℝ, E
 /-- **Global uniqueness of Kähler–Einstein metrics with `Ric = -g`** on a compact complex
 manifold `M`: any two Kähler–Einstein forms with Einstein constant `-1` coincide. -/
 theorem kahlerEinstein_neg_one_unique [CompactSpace M]
-    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahler E) (hτ₂ : τ₂.IsKahler E)
+    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahlerForm E) (hτ₂ : τ₂.IsKahlerForm E)
     (hKE₁ : PaperLib.Geometry.Complex.IsKahlerEinstein hτ₁ (-1))
     (hKE₂ : PaperLib.Geometry.Complex.IsKahlerEinstein hτ₂ (-1)) :
     τ₁ = τ₂ := by

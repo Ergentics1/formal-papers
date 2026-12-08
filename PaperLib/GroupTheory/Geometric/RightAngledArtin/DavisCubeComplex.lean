@@ -885,7 +885,9 @@ cube of `Γ.davisCubeComplex.cubicalBall 2 w₀` if and only if its projection t
 `Γ.davisTwoNeighborhood w₀`. -/
 theorem mem_cubicalBall_two_davisCubeComplex_iff {w₀ : Γ.RightAngledCoxeterGroup}
     {σ : Finset
-      { u : Γ.RightAngledCoxeterGroup // Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 }} :
+      { u : Γ.RightAngledCoxeterGroup //
+        Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
+          Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 }} :
     σ ∈ Γ.davisCubeComplex.cubicalBall 2 w₀ ↔
       (by classical exact σ.image Subtype.val) ∈ Γ.davisTwoNeighborhood w₀ := by
   classical
@@ -896,7 +898,7 @@ theorem mem_cubicalBall_two_davisCubeComplex_iff {w₀ : Γ.RightAngledCoxeterGr
   obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv
   obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hu
   have h2 := Γ.cubicalDist_davisCubeComplex_mul_left w₀ 1 (w₀⁻¹ * x.1)
-  rw [mul_one, mul_inv_cancel_left] at h2; exact h2 ▸ x.2
+  rw [mul_one, mul_inv_cancel_left] at h2; exact h2 ▸ x.2.2
 
 private lemma cubicalDist_le_two_of_mem_davisTwoNeighborhood {w₀ : Γ.RightAngledCoxeterGroup}
     {τ : Finset Γ.RightAngledCoxeterGroup} (hτ : τ ∈ Γ.davisTwoNeighborhood w₀)
@@ -922,21 +924,27 @@ private lemma cubicalDist_le_two_of_mem_davisTwoNeighborhood {w₀ : Γ.RightAng
 `{τ // τ ∈ Γ.davisTwoNeighborhood w₀}`. -/
 def davisCubeComplexCubicalBallTwoOrderIso (w₀ : Γ.RightAngledCoxeterGroup) :
     { σ : Finset
-        { u : Γ.RightAngledCoxeterGroup // Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } //
+        { u : Γ.RightAngledCoxeterGroup //
+          Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
+            Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } //
       σ ∈ Γ.davisCubeComplex.cubicalBall 2 w₀ } ≃o
       { τ : Finset Γ.RightAngledCoxeterGroup // τ ∈ Γ.davisTwoNeighborhood w₀ } := by
   classical
   let toBall
       (τ : { τ : Finset Γ.RightAngledCoxeterGroup // τ ∈ Γ.davisTwoNeighborhood w₀ }) :
-      Finset { u : Γ.RightAngledCoxeterGroup // Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } :=
+      Finset { u : Γ.RightAngledCoxeterGroup //
+        Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
+          Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } :=
     τ.1.attach.image fun x ↦
-      ⟨x.1, Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 x.2⟩
+      ⟨x.1, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x.1,
+        Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 x.2⟩
   have himg : ∀ τ, (toBall τ).image Subtype.val = τ.1 := fun τ ↦ Finset.ext fun x ↦
     ⟨fun h ↦ by
       obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp h
       obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hy; exact hyx ▸ z.2,
      fun hx ↦ Finset.mem_image.mpr
-       ⟨⟨x, Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 hx⟩,
+       ⟨⟨x, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x,
+         Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 hx⟩,
         Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩⟩
   exact
     { toFun := fun σ ↦
@@ -1038,7 +1046,9 @@ theorem length_inv_mul_le_two_card_of_cubicalDist_le_two [Finite V]
     simpa using (Γ.mem_cubicalBall_two_davisCubeComplex_iff).mp (by
       rw [AbstractCubeComplex.mem_cubicalBall_iff, mem_davisCubeComplex_iff]
       simpa using Γ.singleton_mem_davisCubes x :
-        ({⟨x, hx⟩} : Finset { u // Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 }) ∈
+        ({⟨x, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x, hx⟩} :
+          Finset { u // Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
+            Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 }) ∈
           Γ.davisCubeComplex.cubicalBall 2 w₀)
   obtain ⟨_, τ₁, hτ₁, τ₂, hτ₂, hw₀, ⟨v, hv₁, hv₂⟩, hsub⟩ := htwo
   have h1 := Γ.length_inv_mul_le_card_of_mem_davisCube hτ₁ hw₀ hv₁

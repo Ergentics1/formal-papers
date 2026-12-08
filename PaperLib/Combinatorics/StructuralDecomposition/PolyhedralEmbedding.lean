@@ -1048,14 +1048,14 @@ private theorem exists_polyhedralMap_of_fin :
         obtain ⟨hi3, heq3⟩ := hw_L c₃
         rcases hmem with ⟨h0A, h1B, h2A, h3B⟩ | ⟨h0B, h1A, h2B, h3A⟩
         · exact hplan.not_isMinor_completeBipartiteGraph_fin3
-            (isMinor_completeBipartiteGraph_fin3_of_cycle_alternating hxy hL_nodup hL_disj hL_cyc
-              (hidx_mono h01) (hidx_mono h12) (hidx_mono h23) hi3
+            (isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating hxy hL_nodup hL_disj
+              hL_cyc (hidx_mono h01) (hidx_mono h12) (hidx_mono h23) hi3
               (heq0.symm ▸ (Finset.mem_filter.mp h0A).2)
               (heq1.symm ▸ (Finset.mem_filter.mp h1B).2)
               (heq2.symm ▸ (Finset.mem_filter.mp h2A).2)
               (heq3.symm ▸ (Finset.mem_filter.mp h3B).2))
         · exact hplan.not_isMinor_completeBipartiteGraph_fin3
-            (isMinor_completeBipartiteGraph_fin3_of_cycle_alternating hxy.symm hL_nodup
+            (isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating hxy.symm hL_nodup
               (fun z hz ↦ ⟨(hL_disj z hz).2, (hL_disj z hz).1⟩) hL_cyc
               (hidx_mono h01) (hidx_mono h12) (hidx_mono h23) hi3
               (heq0.symm ▸ (Finset.mem_filter.mp h0B).2)

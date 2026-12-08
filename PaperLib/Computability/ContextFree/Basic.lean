@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Computability.ContextFreeGrammar
 public import Mathlib.Computability.ContextFreeGrammar
 public import Mathlib.Data.Finset.Lattice.Fold
 
@@ -174,10 +175,6 @@ private lemma Derives.of_rule {g : ContextFreeGrammar T} {r : ContextFreeRule T 
     (hr : r ∈ g.rules) : g.Derives [.nonterminal r.input] r.output :=
   Produces.single ⟨r, hr, ContextFreeRule.Rewrites.input_output⟩
 
-private lemma Derives.append {g : ContextFreeGrammar T} {u₁ v₁ u₂ v₂ : List (Symbol T g.NT)}
-    (h₁ : g.Derives u₁ v₁) (h₂ : g.Derives u₂ v₂) : g.Derives (u₁ ++ u₂) (v₁ ++ v₂) :=
-  (h₁.append_right u₂).trans (h₂.append_left v₁)
-
 /-- An epsilon rule `⟨A, []⟩ ∈ g.rules` implies `[] ∈ g.languageAt A`. -/
 theorem nil_mem_languageAt_of_rule {g : ContextFreeGrammar T} {A : g.NT}
     (hr : ⟨A, []⟩ ∈ g.rules) : [] ∈ g.languageAt A := by
@@ -245,22 +242,6 @@ theorem produces_append_iff {g : ContextFreeGrammar T} {s₁ s₂ w : List (Symb
         · rw [List.nil_append] at h2; rw [h2] at hw; simpa [List.append_assoc] using hw
         · simpa [List.append_assoc] using ContextFreeRule.rewrites_of_exists_parts r p a'
   · rintro (⟨_, rfl, h⟩ | ⟨_, rfl, h⟩); exacts [h.append_right s₂, h.append_left s₁]
-
-private lemma derives_append_aux {g : ContextFreeGrammar T} {u t : List (Symbol T g.NT)}
-    (h : g.Derives u t) : ∀ {s₁ s₂ : List (Symbol T g.NT)}, u = s₁ ++ s₂ →
-      ∃ t₁ t₂, t = t₁ ++ t₂ ∧ g.Derives s₁ t₁ ∧ g.Derives s₂ t₂ := by
-  induction h with
-  | refl => intro s₁ s₂ hu; exact ⟨s₁, s₂, hu, .refl _, .refl _⟩
-  | @tail b c _ hbc ih =>
-    intro s₁ s₂ hu; obtain ⟨t₁, t₂, rfl, h₁, h₂⟩ := ih hu
-    rcases produces_append_iff.mp hbc with ⟨t₁', rfl, hp⟩ | ⟨t₂', rfl, hp⟩
-    · exact ⟨t₁', t₂, rfl, h₁.trans_produces hp, h₂⟩
-    · exact ⟨t₁, t₂', rfl, h₁, h₂.trans_produces hp⟩
-
-/-- A multi-step derivation from a concatenation splits into derivations on its two factors. -/
-theorem derives_append_iff {g : ContextFreeGrammar T} {s₁ s₂ t : List (Symbol T g.NT)} :
-    g.Derives (s₁ ++ s₂) t ↔ ∃ t₁ t₂, t = t₁ ++ t₂ ∧ g.Derives s₁ t₁ ∧ g.Derives s₂ t₂ :=
-  ⟨fun h => derives_append_aux h rfl, fun ⟨_, _, h, h₁, h₂⟩ => h ▸ Derives.append h₁ h₂⟩
 
 private lemma derives_terminal_of_isEssential {g : ContextFreeGrammar T} (hess : g.IsEssential) :
     ∀ s : List (Symbol T g.NT), ∃ w : List T, g.Derives s (w.map .terminal)

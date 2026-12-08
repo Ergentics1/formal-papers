@@ -17,11 +17,10 @@ intersection closure.
   `mul`, equivalently that `(S, f|_S, g|_S)` is a $t$-$(m, n)$-seminearring.
 - `PaperLib.MNSeminearring.IsSubseminearring.toMNSeminearring`:
   induced $t$-$(m, n)$-seminearring structure on the subtype `S`.
-- `PaperLib.MNSeminearring.IsSlotIdeal`, `PaperLib.MNSeminearring.IsLeftAbsorbingIdeal`,
-  `PaperLib.MNSeminearring.IsRightAbsorbingIdeal`, `PaperLib.MNSeminearring.IsIdeal`:
-  $i$-$(m, n)$-ideals, left-absorbing (slot `n - 1`) and right-absorbing (slot `0`) ideals, and
-  two-sided $(m, n)$-ideals (alongside legacy slot-position aliases `IsLeftIdeal` and
-  `IsRightIdeal`).
+- `PaperLib.MNSeminearring.IsSlotIdeal`, `PaperLib.MNSeminearring.IsLeftIdeal`,
+  `PaperLib.MNSeminearring.IsRightIdeal`, `PaperLib.MNSeminearring.IsIdeal`:
+  $i$-$(m, n)$-ideals, left (left-absorbing, slot `n - 1`) and right (right-absorbing,
+  slot `0`) $(m, n)$-ideals, and two-sided $(m, n)$-ideals.
 
 ## Main results
 
@@ -275,13 +274,17 @@ theorem isSlotIdeal_iff_insertAt (i : Fin n) (I : Set R) :
     rw [hEq]
     exact habs b' x hx
 
-/-- A *left $(m, n)$-ideal* of `S` is a $1$-$(m, n)$-ideal (0-based slot `0 : Fin n`). -/
+/-- A *left $(m, n)$-ideal* of `S` is an $n$-$(m, n)$-ideal (0-based slot `⟨n - 1, _⟩`),
+absorbing multiplication on the left: `S.mul (replaceAt b ⟨n - 1, _⟩ x) ∈ I` for all
+`b : Fin n → R` and `x ∈ I` (so `R · I ⊆ I` when `n = 2`, matching `IsLeftDistributive`). -/
 @[expose] def IsLeftIdeal [NeZero n] (I : Set R) : Prop :=
-  S.IsSlotIdeal 0 I
-
-/-- A *right $(m, n)$-ideal* of `S` is an $n$-$(m, n)$-ideal (0-based slot `⟨n - 1, _⟩`). -/
-@[expose] def IsRightIdeal [NeZero n] (I : Set R) : Prop :=
   S.IsSlotIdeal ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (NeZero.ne n)) Nat.one_pos⟩ I
+
+/-- A *right $(m, n)$-ideal* of `S` is a $1$-$(m, n)$-ideal (0-based slot `0 : Fin n`),
+absorbing multiplication on the right: `S.mul (replaceAt b 0 x) ∈ I` for all
+`b : Fin n → R` and `x ∈ I` (so `I · R ⊆ I` when `n = 2`, matching `IsRightDistributive`). -/
+@[expose] def IsRightIdeal [NeZero n] (I : Set R) : Prop :=
+  S.IsSlotIdeal 0 I
 
 /-- A two-sided *$(m, n)$-ideal* of `S` is a subset that is an $i$-$(m, n)$-ideal for every
 slot `i : Fin n`. -/
@@ -289,12 +292,12 @@ slot `i : Fin n`. -/
   ∀ i : Fin n, S.IsSlotIdeal i I
 
 theorem isLeftIdeal_def [NeZero n] (I : Set R) :
-    S.IsLeftIdeal I ↔ S.IsSlotIdeal 0 I :=
+    S.IsLeftIdeal I ↔
+      S.IsSlotIdeal ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (NeZero.ne n)) Nat.one_pos⟩ I :=
   Iff.rfl
 
 theorem isRightIdeal_def [NeZero n] (I : Set R) :
-    S.IsRightIdeal I ↔
-      S.IsSlotIdeal ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (NeZero.ne n)) Nat.one_pos⟩ I :=
+    S.IsRightIdeal I ↔ S.IsSlotIdeal 0 I :=
   Iff.rfl
 
 theorem isIdeal_def (I : Set R) :
@@ -413,7 +416,74 @@ theorem isIdeal_sInter (C : Set (Set R))
   intro I hI
   exact (hC I hI).mul_replaceAt_mem i b (Set.mem_sInter.mp hx I hI)
 
+/-- Every two-sided $(m, n)$-ideal is a left $(m, n)$-ideal. -/
+theorem IsIdeal.isLeftIdeal [NeZero n] {I : Set R} (hI : S.IsIdeal I) :
+    S.IsLeftIdeal I :=
+  hI _
+
+/-- Every two-sided $(m, n)$-ideal is a right $(m, n)$-ideal. -/
+theorem IsIdeal.isRightIdeal [NeZero n] {I : Set R} (hI : S.IsIdeal I) :
+    S.IsRightIdeal I :=
+  hI 0
+
+/-- Any nonempty indexed intersection of left $(m, n)$-ideals is a left $(m, n)$-ideal. -/
+theorem isLeftIdeal_iInter [NeZero n] {ι : Type*} (F : ι → Set R)
+    (hF : ∀ α : ι, S.IsLeftIdeal (F α))
+    (hne : (⋂ α : ι, F α).Nonempty) :
+    S.IsLeftIdeal (⋂ α : ι, F α) :=
+  isSlotIdeal_iInter _ F hF hne
+
+/-- Any nonempty indexed intersection of right $(m, n)$-ideals is a right $(m, n)$-ideal. -/
+theorem isRightIdeal_iInter [NeZero n] {ι : Type*} (F : ι → Set R)
+    (hF : ∀ α : ι, S.IsRightIdeal (F α))
+    (hne : (⋂ α : ι, F α).Nonempty) :
+    S.IsRightIdeal (⋂ α : ι, F α) :=
+  isSlotIdeal_iInter 0 F hF hne
+
 end Ideal
+
+/-- For binary multiplication (`n = 2`), a subset is a two-sided $(m, 2)$-ideal if and only if it
+is both a left $(m, 2)$-ideal and a right $(m, 2)$-ideal. -/
+theorem isIdeal_two_iff {R : Type u} {m : ℕ} {t : Fin 2} (S : MNSeminearring R m 2 t)
+    (I : Set R) :
+    S.IsIdeal I ↔ S.IsLeftIdeal I ∧ S.IsRightIdeal I := by
+  constructor
+  · intro hI
+    exact ⟨hI.isLeftIdeal, hI.isRightIdeal⟩
+  · rintro ⟨hL, hR⟩ ⟨i, hi⟩
+    match i, hi with
+    | 0, _ => exact hR
+    | 1, _ => exact hL
+
+/-- In `ofSemiring R m 2 t`, a subset `I` is a left $(m, 2)$-ideal if and only if it is a
+subseminearring closed under left multiplication by `R` (`r * x ∈ I` for all `r ∈ R`, `x ∈ I`). -/
+theorem isLeftIdeal_ofSemiring_two_iff {R : Type u} [Semiring R] {m : ℕ} {t : Fin 2}
+    (I : Set R) :
+    (ofSemiring R m 2 t).IsLeftIdeal I ↔
+      (ofSemiring R m 2 t).IsSubseminearring I ∧ ∀ r x : R, x ∈ I → r * x ∈ I := by
+  constructor
+  · rintro ⟨hsub, habs⟩
+    refine ⟨hsub, fun r x hx => ?_⟩
+    have h := habs (fun _ => r) x hx
+    simpa [ofSemiring_mul, List.ofFn_succ, PolyadicOp.replaceAt] using h
+  · rintro ⟨hsub, hmul⟩
+    refine ⟨hsub, fun b x hx => ?_⟩
+    simpa [ofSemiring_mul, List.ofFn_succ, PolyadicOp.replaceAt] using hmul (b 0) x hx
+
+/-- In `ofSemiring R m 2 t`, a subset `I` is a right $(m, 2)$-ideal if and only if it is a
+subseminearring closed under right multiplication by `R` (`x * r ∈ I` for all `x ∈ I`, `r ∈ R`). -/
+theorem isRightIdeal_ofSemiring_two_iff {R : Type u} [Semiring R] {m : ℕ} {t : Fin 2}
+    (I : Set R) :
+    (ofSemiring R m 2 t).IsRightIdeal I ↔
+      (ofSemiring R m 2 t).IsSubseminearring I ∧ ∀ x r : R, x ∈ I → x * r ∈ I := by
+  constructor
+  · rintro ⟨hsub, habs⟩
+    refine ⟨hsub, fun x r hx => ?_⟩
+    have h := habs (fun _ => r) x hx
+    simpa [ofSemiring_mul, List.ofFn_succ, PolyadicOp.replaceAt] using h
+  · rintro ⟨hsub, hmul⟩
+    refine ⟨hsub, fun b x hx => ?_⟩
+    simpa [ofSemiring_mul, List.ofFn_succ, PolyadicOp.replaceAt] using hmul x (b 1) hx
 
 end MNSeminearring
 

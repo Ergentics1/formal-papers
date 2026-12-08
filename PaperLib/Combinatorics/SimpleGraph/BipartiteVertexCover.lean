@@ -34,10 +34,10 @@ admitting a finite vertex cover:
    (minimum vertex covers `{0, 2}`, `{1, 2}`, `{1, 3}` and canonical cover `{1, 3}`, plus
    non-invariance under the part-swapping reversal automorphism), nontrivial `A`/`B`-preserving
    automorphism invariance on `completeBipartiteGraph (Fin 2) (Fin 2)`, an infinite bipartite
-   witness `SimpleGraph.infiniteStarGraph` on `ℕ`, non-existence of any automorphism-invariant
-   minimum vertex cover on non-bipartite `K₃ = (⊤ : SimpleGraph (Fin 3))`, and failure of
-   finiteness when `0 < w v` is dropped (`w = 0` on `(⊥ : SimpleGraph ℕ)` gives the infinite set
-   of odd naturals).
+   witness `PaperLib.Combinatorics.BipartiteVertexCover.infiniteStarGraph` on `ℕ`, non-existence
+   of any automorphism-invariant minimum vertex cover on non-bipartite
+   `K₃ = (⊤ : SimpleGraph (Fin 3))`, and failure of finiteness when `0 < w v` is dropped (`w = 0`
+   on `(⊥ : SimpleGraph ℕ)` gives the infinite set of odd naturals).
 
 ## Main declarations
 
@@ -72,7 +72,8 @@ admitting a finite vertex cover:
   `SimpleGraph.image_pathGraphFourRev_canonicalBipartiteVertexCover`,
   `SimpleGraph.canonicalBipartiteVertexCover_completeBipartite_fin2`,
   `SimpleGraph.image_swap_canonicalBipartiteVertexCover_completeBipartite_fin2`,
-  `SimpleGraph.infiniteStarGraph`, `SimpleGraph.canonicalBipartiteVertexCover_infiniteStarGraph`,
+  `PaperLib.Combinatorics.BipartiteVertexCover.infiniteStarGraph`,
+  `SimpleGraph.canonicalBipartiteVertexCover_infiniteStarGraph`,
   `SimpleGraph.not_exists_aut_invariant_isMinWeightVertexCover_top_fin3`,
   `SimpleGraph.canonicalBipartiteVertexCover_bot_zero`,
   `SimpleGraph.infinite_canonicalBipartiteVertexCover_bot_zero`,
@@ -1004,17 +1005,34 @@ theorem image_swap_canonicalBipartiteVertexCover_completeBipartite_fin2 :
       simp [φ]
   exact ⟨φ, hne, hA, hB, IsBipartiteWith.image_canonicalBipartiteVertexCover_one φ hA hB⟩
 
+end Witnesses
+
+end SimpleGraph
+
+namespace PaperLib.Combinatorics.BipartiteVertexCover
+
 /-- Infinite star graph on `ℕ` centered at `0` (`0` is adjacent to every `n ≥ 1`). -/
 def infiniteStarGraph : SimpleGraph ℕ where
   Adj u v := (u = 0 ∧ 0 < v) ∨ (v = 0 ∧ 0 < u)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨rfl, hpos⟩ | ⟨rfl, hpos⟩ <;> exact Nat.lt_irrefl 0 hpos⟩
 
-/-- Adjacency characterization of `SimpleGraph.infiniteStarGraph`. -/
+/-- Adjacency characterization of
+`PaperLib.Combinatorics.BipartiteVertexCover.infiniteStarGraph`. -/
 @[simp]
 theorem infiniteStarGraph_adj {u v : ℕ} :
     infiniteStarGraph.Adj u v ↔ (u = 0 ∧ 0 < v) ∨ (v = 0 ∧ 0 < u) :=
   Iff.rfl
+
+end PaperLib.Combinatorics.BipartiteVertexCover
+
+namespace SimpleGraph
+
+section Witnesses
+
+section
+
+open PaperLib.Combinatorics.BipartiteVertexCover
 
 /-- Infinite bipartite witness: `infiniteStarGraph` is bipartite with `{0}` and `{n : ℕ | 0 < n}`,
 admits the finite vertex cover `{0}`, and has canonical bipartite vertex cover `{0}`. -/
@@ -1080,6 +1098,8 @@ theorem canonicalBipartiteVertexCover_infiniteStarGraph :
       exact hxC
   · rintro rfl
     exact Or.inl ⟨rfl, fun C hC ↦ by rw [huniq C hC]; rfl⟩
+
+end
 
 /-- Negative sharpness witness 1 (necessity of bipartiteness): the non-bipartite complete graph
 `K₃ = (⊤ : SimpleGraph (Fin 3))` admits no minimum vertex cover invariant under all graph

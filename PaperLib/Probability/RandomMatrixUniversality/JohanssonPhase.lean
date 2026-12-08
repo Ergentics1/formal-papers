@@ -15,11 +15,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Steepest-Descent Phase Analysis and Ellipse Contour Representation for `johanssonKernel`
+# Steepest-Descent Phase Analysis for `johanssonKernel`
 
-Under standard Lean axioms, analytic machinery for the soft-edge steepest-descent limit of the
-finite-`N`
-Johansson / Brézin--Hikami kernel `johanssonKernel` for `A + √t GUE(N)` at `t ∈ (0, 1/8]`:
+Analytic machinery for the soft-edge steepest-descent limit of the finite-`N` Johansson /
+Brézin--Hikami kernel `johanssonKernel` for `A + √t GUE(N)` at `t ∈ (0, 1/8]`:
 
 1. **Joukowsky ellipse and scaled semicircle Cauchy transform**: exact closed form
    `scaledSemicircleCauchy t (joukowskyEllipse t α θ) = (α e^{iθ})⁻¹`, quadratic equation
@@ -28,10 +27,6 @@ Johansson / Brézin--Hikami kernel `johanssonKernel` for `A + √t GUE(N)` at `t
 2. **Exact global steepest-descent phase inequalities**: exact identity for
    `semicircleRePhase` on the Joukowsky ellipse, quartic vertical-line descent on `c_w + i y`
    for `|y| ≤ √(2t)`, and unconditional empirical Gaussian tail on `|y| ≥ √(2t)`.
-3. **Branch-cut-free path-integral factorization, Cauchy derivative estimates, and
-   4-point finite-difference bounds**.
-4. **Ellipse Cauchy residue formula, exact ellipse double-contour identity for
-   `johanssonKernel`, and gauged Airy-scale rescaling `gaugedJohanssonKernel`**.
 -/
 
 public section
@@ -527,7 +522,7 @@ theorem scaledSemicircleCauchy_joukowskyEllipse {t α : ℝ} (ht : t < 1)
       = u / (r : ℂ) := by field_simp [hrc0, hpic, h1u2]
     _ = w⁻¹ := by dsimp only [u]; field_simp [hrc0, hw_ne]
 
-/-- Every point `ζ ∈ ℂ \ [-2 √(1 - t), 2 √(1 - t)]` lies on a unique Joukowsky ellipse with
+/-- Every point `ζ ∈ ℂ \ [-2 √(1 - t), 2 √(1 - t)]` lies on a Joukowsky ellipse with
 `α > √(1 - t)`. -/
 theorem exists_joukowskyEllipse_eq {t : ℝ} (ht : t < 1) {ζ : ℂ}
     (hζ : ∀ x ∈ Set.Icc (-(2 * Real.sqrt (1 - t))) (2 * Real.sqrt (1 - t)), ζ ≠ (x : ℂ)) :
@@ -937,7 +932,7 @@ private lemma hasDerivAt_semicircleLogPotential {t : ℝ} {γ : ℝ → ℂ} {γ
 
 /-- **Exact global phase identity on any Joukowsky ellipse**: for `t ∈ (0, 1)`, `α > √(1 - t)`,
 and `θ : ℝ`, `semicircleRePhase t (joukowskyEllipse t α θ) - semicircleRePhase t (joukowskyA t α)`
-is a positive quadratic polynomial in `1 - cos θ`. -/
+is an explicit quadratic polynomial in `1 - cos θ`. -/
 theorem semicircleRePhase_joukowskyEllipse_sub {t α : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
     (hα : Real.sqrt (1 - t) < α) (θ : ℝ) :
     semicircleRePhase t (joukowskyEllipse t α θ) -

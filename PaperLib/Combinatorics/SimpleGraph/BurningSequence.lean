@@ -47,6 +47,8 @@ and extended-distance / factor-burning lower bounds for strong products `G ⊠ H
 
 namespace SimpleGraph
 
+open PaperLib.GrundyDomination (strongProd_adj)
+
 /-! ### Round-by-Round Graph Burning Process -/
 
 section RoundBurning

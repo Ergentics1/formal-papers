@@ -378,9 +378,10 @@ theorem AbsInftyOrthogonal.isInftyOrthogonal {V : Type*} [NormedAddCommGroup V] 
     [PartialOrder V] {u v : V} (h : u ⊥∞ᵃ v) (hu : 0 ≤ u) (hv : 0 ≤ v) :
     u ⊥∞ v := h u ⟨hu, le_rfl⟩ v ⟨hv, le_rfl⟩
 
-/-- An *absolute order-unit space* is an order-unit space `(V, e)` equipped with an absolute value
-operation `abs : V → V` fixing `V⁺`, satisfying `-abs v ≤ v ≤ abs v` and `‖abs v‖ = ‖v‖`, and
-preserving absolute $\infty$-orthogonality under `abs (u₁ - u₂)`. -/
+/-- An *absolute order-unit space* (Karn–Kumar) is an order-unit space `(V, e)` equipped with an
+absolute value operation `abs : V → V` fixing `V⁺`, satisfying `-abs v ≤ v ≤ abs v`,
+`abs (c • v) = |c| • abs v`, `(abs v + v) ⊥∞ᵃ (abs v - v)`, and preserving absolute
+$\infty$-orthogonality under both `u₁ + u₂` and `abs (u₁ - u₂)` for nonnegative elements. -/
 class IsAbsoluteOrderUnitSpace (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
     [PartialOrder V] [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] (e : V)
     extends IsOrderUnitSpace V e where
@@ -392,9 +393,15 @@ class IsAbsoluteOrderUnitSpace (V : Type*) [NormedAddCommGroup V] [NormedSpace �
   neg_abs_le : ∀ v : V, -(abs v) ≤ v
   /-- Upper bound `v ≤ abs v`. -/
   le_abs : ∀ v : V, v ≤ abs v
-  /-- Isometry of `abs`: `‖abs v‖ = ‖v‖`. -/
-  norm_abs : ∀ v : V, ‖abs v‖ = ‖v‖
-  /-- Stability of `AbsInftyOrthogonal` under `abs (u₁ - u₂)`. -/
+  /-- Absolute homogeneity of `abs`: `abs (c • v) = |c| • abs v`. -/
+  abs_smul : ∀ (c : ℝ) (v : V), abs (c • v) = |c| • abs v
+  /-- Absolute $\infty$-orthogonality of the positive and negative parts:
+  `(abs v + v) ⊥∞ᵃ (abs v - v)`. -/
+  absInftyOrthogonal_add_sub : ∀ v : V, AbsInftyOrthogonal (abs v + v) (abs v - v)
+  /-- Stability of `AbsInftyOrthogonal` under addition `u₁ + u₂` in `V⁺`. -/
+  absInftyOrthogonal_add : ∀ {u₁ u₂ w : V}, 0 ≤ u₁ → 0 ≤ u₂ → 0 ≤ w →
+    AbsInftyOrthogonal u₁ w → AbsInftyOrthogonal u₂ w → AbsInftyOrthogonal (u₁ + u₂) w
+  /-- Stability of `AbsInftyOrthogonal` under `abs (u₁ - u₂)` in `V⁺`. -/
   absInftyOrthogonal_abs_sub : ∀ {u₁ u₂ w : V}, 0 ≤ u₁ → 0 ≤ u₂ → 0 ≤ w →
     AbsInftyOrthogonal u₁ w → AbsInftyOrthogonal u₂ w → AbsInftyOrthogonal (abs (u₁ - u₂)) w
 
@@ -422,10 +429,55 @@ theorem abs_nonneg {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Parti
     IsAbsoluteOrderUnitSpace.abs e e = e :=
   IsAbsoluteOrderUnitSpace.abs_of_nonneg (IsOrderUnitSpace.unit_nonneg (e := e))
 
+/-- `IsAbsoluteOrderUnitSpace.abs e (-v) = IsAbsoluteOrderUnitSpace.abs e v`. -/
+@[simp] theorem IsAbsoluteOrderUnitSpace.abs_neg {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [PartialOrder V] [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] {e : V}
+    [IsAbsoluteOrderUnitSpace V e] (v : V) :
+    IsAbsoluteOrderUnitSpace.abs e (-v) = IsAbsoluteOrderUnitSpace.abs e v := by
+  simpa [neg_one_smul] using IsAbsoluteOrderUnitSpace.abs_smul (e := e) (-1 : ℝ) v
+
+/-- Idempotence of `abs`: `abs (abs v) = abs v`. -/
+@[simp] theorem IsAbsoluteOrderUnitSpace.abs_abs {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [PartialOrder V] [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] {e : V}
+    [IsAbsoluteOrderUnitSpace V e] (v : V) :
+    IsAbsoluteOrderUnitSpace.abs e (IsAbsoluteOrderUnitSpace.abs e v) =
+      IsAbsoluteOrderUnitSpace.abs e v :=
+  IsAbsoluteOrderUnitSpace.abs_of_nonneg (abs_nonneg (e := e) v)
+
+/-- Isometry of `abs`: `‖IsAbsoluteOrderUnitSpace.abs e v‖ = ‖v‖`, deduced from
+`(abs v + v) ⊥∞ᵃ (abs v - v)`. -/
+theorem IsAbsoluteOrderUnitSpace.norm_abs {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [PartialOrder V] [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] {e : V}
+    [IsAbsoluteOrderUnitSpace V e] (v : V) :
+    ‖IsAbsoluteOrderUnitSpace.abs e v‖ = ‖v‖ := by
+  set a : V := IsAbsoluteOrderUnitSpace.abs e v
+  have hp : 0 ≤ a + v := by
+    have h := IsAbsoluteOrderUnitSpace.neg_abs_le (e := e) v
+    rwa [← sub_nonneg, sub_neg_eq_add, add_comm] at h
+  have hq : 0 ≤ a - v := sub_nonneg.mpr (IsAbsoluteOrderUnitSpace.le_abs (e := e) v)
+  have horth : (a + v) ⊥∞ (a - v) :=
+    (IsAbsoluteOrderUnitSpace.absInftyOrthogonal_add_sub (e := e) v).isInftyOrthogonal hp hq
+  have h2 : ‖(2 : ℝ) • a‖ = ‖(2 : ℝ) • v‖ := by
+    calc ‖(2 : ℝ) • a‖ = ‖(a + v) + (a - v)‖ := by rw [two_smul]; congr 1; abel
+      _ = max ‖a + v‖ ‖a - v‖ := horth.norm_add_eq_max
+      _ = ‖(a + v) - (a - v)‖ := horth.norm_sub_eq_max.symm
+      _ = ‖(2 : ℝ) • v‖ := by rw [two_smul]; congr 1; abel
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg zero_le_two] at h2
+  exact mul_left_cancel₀ two_ne_zero h2
+
 /-- `‖IsAbsoluteOrderUnitSpace.abs e v‖ = ‖v‖`. -/
 @[simp] theorem norm_abs_eq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [PartialOrder V]
     [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] (e : V) [IsAbsoluteOrderUnitSpace V e] (v : V) :
     ‖IsAbsoluteOrderUnitSpace.abs e v‖ = ‖v‖ := IsAbsoluteOrderUnitSpace.norm_abs v
+
+private lemma real_mul_eq_zero_of_absInftyOrthogonal {u w : ℝ} (hu : 0 ≤ u) (hw : 0 ≤ w)
+    (h : u ⊥∞ᵃ w) : u * w = 0 := by
+  have h0 := (h.isInftyOrthogonal hu hw) 1
+  rw [one_smul, Real.norm_of_nonneg (add_nonneg hu hw), Real.norm_of_nonneg hu,
+    Real.norm_of_nonneg hw] at h0
+  rcases le_total u w with hle | hle
+  · rw [max_eq_right hle] at h0; exact mul_eq_zero_of_left (by linarith) w
+  · rw [max_eq_left hle] at h0; exact mul_eq_zero_of_right u (by linarith)
 
 /-- Absolute order-unit space structure on `ℝ` with order unit `1` and standard `abs`. -/
 instance instIsAbsoluteOrderUnitSpaceReal : IsAbsoluteOrderUnitSpace ℝ (1 : ℝ) where
@@ -434,17 +486,19 @@ instance instIsAbsoluteOrderUnitSpaceReal : IsAbsoluteOrderUnitSpace ℝ (1 : �
   abs_of_nonneg hv := abs_of_nonneg hv
   neg_abs_le v := neg_abs_le v
   le_abs v := le_abs_self v
-  norm_abs v := abs_abs v
+  abs_smul c v := abs_mul c v
+  absInftyOrthogonal_add_sub v := by
+    rcases le_total 0 v with hv | hv
+    · rw [abs_of_nonneg hv, sub_self]; exact absInftyOrthogonal_zero_right _
+    · rw [abs_of_nonpos hv, neg_add_cancel]; exact absInftyOrthogonal_zero_left _
+  absInftyOrthogonal_add {u₁ u₂ w} hu₁ _ hw h1 h2 := fun x hx y hy ↦ by
+    rcases mul_eq_zero.mp (real_mul_eq_zero_of_absInftyOrthogonal hu₁ hw h1) with rfl | rfl
+    · rw [zero_add] at hx; exact h2 x hx y hy
+    · rw [Set.Icc_self, Set.mem_singleton_iff] at hy; rw [hy]
+      exact isInftyOrthogonal_zero_right x
   absInftyOrthogonal_abs_sub {u₁ u₂ w} hu₁ hu₂ hw h1 h2 := fun x hx y hy ↦ by
-    have hu1w : u₁ * w = 0 := by
-      have h0 := (h1.isInftyOrthogonal hu₁ hw) 1
-      rw [one_smul, Real.norm_of_nonneg (add_nonneg hu₁ hw), Real.norm_of_nonneg hu₁,
-        Real.norm_of_nonneg hw] at h0
-      rcases le_total u₁ w with hle | hle
-      · rw [max_eq_right hle] at h0; exact mul_eq_zero_of_left (by linarith) w
-      · rw [max_eq_left hle] at h0; exact mul_eq_zero_of_right u₁ (by linarith)
-    rcases mul_eq_zero.mp hu1w with rfl | rfl
-    · rw [zero_sub, abs_neg, abs_of_nonneg hu₂] at hx; exact h2 x hx y hy
+    rcases mul_eq_zero.mp (real_mul_eq_zero_of_absInftyOrthogonal hu₁ hw h1) with rfl | rfl
+    · rw [zero_sub, _root_.abs_neg, _root_.abs_of_nonneg hu₂] at hx; exact h2 x hx y hy
     · rw [Set.Icc_self, Set.mem_singleton_iff] at hy; rw [hy]
       exact isInftyOrthogonal_zero_right x
 
@@ -722,9 +776,30 @@ instance instIsAbsoluteOrderUnitSpaceSelfAdjoint {A : Type*} [CStarAlgebra A]
   le_abs a := (by rw [← sub_eq_add_neg]; exact (CFC.posPart_sub_negPart (a : A) a.2).symm :
       (a : A) = (a : A)⁺ + -((a : A)⁻)).trans_le
     (add_le_add_right (neg_le_self (CFC.negPart_nonneg _)) _)
-  norm_abs a := by
-    change ‖(a : A)⁺ + (a : A)⁻‖ = ‖(a : A)‖
-    rw [CFC.posPart_add_negPart (a : A) a.2, CFC.norm_abs]
+  abs_smul c a := Subtype.ext (by
+    change (c • (a : A))⁺ + (c • (a : A))⁻ = |c| • ((a : A)⁺ + (a : A)⁻)
+    rw [CFC.posPart_add_negPart (c • (a : A)) (IsSelfAdjoint.smul (star_trivial c) a.2),
+      CFC.posPart_add_negPart (a : A) a.2, CFC.abs_smul (𝕜 := ℝ) c (a : A), Real.norm_eq_abs])
+  absInftyOrthogonal_add_sub a := by
+    refine (selfAdjoint_absInftyOrthogonal_iff _ _).mpr
+      (cstar_absInftyOrthogonal_of_mul_eq_zero ?_)
+    have hadd : ((a : A)⁺ + (a : A)⁻) + (a : A) = (a : A)⁺ + (a : A)⁺ := by
+      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.2]
+      abel
+    have hsub : ((a : A)⁺ + (a : A)⁻) - (a : A) = (a : A)⁻ + (a : A)⁻ := by
+      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.2]
+      abel
+    change (((a : A)⁺ + (a : A)⁻) + (a : A)) * (((a : A)⁺ + (a : A)⁻) - (a : A)) = 0
+    rw [hadd, hsub, add_mul, mul_add, CFC.posPart_mul_negPart (a : A), add_zero, add_zero]
+  absInftyOrthogonal_add {u₁ u₂ w} hu₁ hu₂ hw h1 h2 := by
+    have hmul1 : (u₁ : A) * (w : A) = 0 := (cstar_absInftyOrthogonal_iff_mul_eq_zero hu₁ hw).mp
+      ((selfAdjoint_absInftyOrthogonal_iff u₁ w).mp h1)
+    have hmul2 : (u₂ : A) * (w : A) = 0 := (cstar_absInftyOrthogonal_iff_mul_eq_zero hu₂ hw).mp
+      ((selfAdjoint_absInftyOrthogonal_iff u₂ w).mp h2)
+    refine (selfAdjoint_absInftyOrthogonal_iff _ w).mpr
+      ((cstar_absInftyOrthogonal_iff_mul_eq_zero (add_nonneg hu₁ hu₂) hw).mpr ?_)
+    change ((u₁ : A) + (u₂ : A)) * (w : A) = 0
+    rw [add_mul, hmul1, hmul2, add_zero]
   absInftyOrthogonal_abs_sub {u₁ u₂ w} hu₁ hu₂ hw h1 h2 := by
     have hmul1 : (u₁ : A) * (w : A) = 0 := (cstar_absInftyOrthogonal_iff_mul_eq_zero hu₁ hw).mp
       ((selfAdjoint_absInftyOrthogonal_iff u₁ w).mp h1)

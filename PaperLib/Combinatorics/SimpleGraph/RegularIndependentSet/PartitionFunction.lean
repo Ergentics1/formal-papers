@@ -96,10 +96,10 @@ theorem merrifieldSimmonsIndex_top [Fintype V] :
     Finset.card_image_of_injective _ Finset.singleton_injective, Finset.card_univ, add_comm]
 
 /-- The degree-`k` coefficient of `SimpleGraph.independencePolynomial` is
-`(G.indepSetCount k : ℤ)`. -/
+`(G.nIndepSetCount k : ℤ)`. -/
 @[simp, grind =]
 theorem coeff_independencePolynomial [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    G.independencePolynomial.coeff k = (G.indepSetCount k : ℤ) := by
+    G.independencePolynomial.coeff k = (G.nIndepSetCount k : ℤ) := by
   rw [G.independencePolynomial_eq_sum_indepSetCount, ← Polynomial.lcoeff_apply (R := ℤ), map_sum]
   simp only [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite,
     mul_one, mul_zero]
@@ -109,7 +109,7 @@ theorem coeff_independencePolynomial [Fintype V] (G : SimpleGraph V) (k : ℕ) :
   · simp only [Finset.mem_range, hk, ↓reduceIte]
     have hle := G.indepSetCount_le_choose k
     rw [Nat.choose_eq_zero_of_lt (by omega)] at hle
-    have h0 : G.indepSetCount k = 0 := Nat.eq_zero_of_le_zero hle
+    have h0 : G.nIndepSetCount k = 0 := Nat.eq_zero_of_le_zero hle
     simp [h0]
 
 /-- Subset-sum expansion $P(\lambda, G) = \sum_{I \in \mathcal{I}(G)} \lambda^{|I|}$ of
@@ -125,7 +125,7 @@ theorem aeval_independencePolynomial_eq_sum_indepFinsets [Fintype V] (G : Simple
 theorem aeval_independencePolynomial_eq_sum_indepSetCount [Fintype V] (G : SimpleGraph V)
     (lam : ℝ) :
     Polynomial.aeval lam G.independencePolynomial =
-      ∑ k ∈ Finset.range (Fintype.card V + 1), (G.indepSetCount k : ℝ) * lam ^ k := by
+      ∑ k ∈ Finset.range (Fintype.card V + 1), (G.nIndepSetCount k : ℝ) * lam ^ k := by
   rw [G.independencePolynomial_eq_sum_indepSetCount, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp
@@ -164,7 +164,7 @@ theorem one_le_aeval_independencePolynomial [Fintype V] (G : SimpleGraph V) {lam
     1 ≤ Polynomial.aeval lam G.independencePolynomial := by
   rw [aeval_independencePolynomial_eq_sum_indepSetCount, Finset.sum_range_succ']
   have hnn : 0 ≤ ∑ k ∈ Finset.range (Fintype.card V),
-      (G.indepSetCount (k + 1) : ℝ) * lam ^ (k + 1) :=
+      (G.nIndepSetCount (k + 1) : ℝ) * lam ^ (k + 1) :=
     Finset.sum_nonneg fun k _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hlam _)
   simp only [indepSetCount_zero, Nat.cast_one, pow_zero, mul_one]
   linarith

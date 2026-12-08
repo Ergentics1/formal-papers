@@ -8,7 +8,7 @@ module
 public import PaperLib.Analysis.UnboundedOperator.SpectralPowers
 
 /-!
-# Spectral Fractional Power Composition, Semigroup Law, and Lower-Bound Calculus
+# Spectral Fractional Power Composition and Spectral Square Laws
 
 This module extends `PaperLib.Analysis.UnboundedOperator.SpectralPowers` with:
 * Composition law `LinearPMap.borelFunc_borelFunc` for the unbounded Borel functional calculus
@@ -17,24 +17,15 @@ This module extends `PaperLib.Analysis.UnboundedOperator.SpectralPowers` with:
 * Iterated-domain characterization `LinearPMap.mem_rpow_two_domain_iff`, action
   `LinearPMap.rpow_two_apply`, and lower-bound squaring `LinearPMap.hasLowerBound_rpow_two` for
   the spectral square `L^2`.
-* Spectral support lower bound `LinearPMap.HasLowerBound.spectralPVM_ae_ge` for strictly positive
-  self-adjoint operators (`L.HasLowerBound c₀` with `0 < c₀`), yielding:
-  - domain monotonicity `LinearPMap.rpow_domain_le_of_le_of_hasLowerBound` for all `q ≤ p` in `ℝ`;
-  - boundedness and full domain `LinearPMap.rpow_domain_eq_top_of_nonpos` and
-    `LinearPMap.norm_rpow_apply_le_of_le` for `p ≤ 0` and `q ≤ p`;
-  - lower-bound scaling `LinearPMap.hasLowerBound_rpow` for all `p ≥ 0`;
-  - additive semigroup law `LinearPMap.rpow_add_apply` (`L^p (L^q u) = L^{p + q} u`) for all
-    `p, q : ℝ`.
+* Full domain `LinearPMap.rpow_zero_domain` and identity action `LinearPMap.rpow_zero_apply`
+  for the zeroth spectral power `L^0`.
 
 ## Main declarations
 
 * `LinearPMap.borelFunc_borelFunc`, `LinearPMap.rpow_rpow`
 * `LinearPMap.mem_rpow_two_domain_iff`, `LinearPMap.rpow_two_apply`,
   `LinearPMap.hasLowerBound_rpow_two`
-* `LinearPMap.HasLowerBound.spectralPVM_ae_ge`, `LinearPMap.rpow_zero_domain`,
-  `LinearPMap.rpow_zero_apply`, `LinearPMap.rpow_domain_eq_top_of_nonpos`,
-  `LinearPMap.rpow_domain_le_of_le_of_hasLowerBound`, `LinearPMap.norm_rpow_apply_le_of_le`,
-  `LinearPMap.hasLowerBound_rpow`, `LinearPMap.rpow_add_apply`
+* `LinearPMap.rpow_zero_domain`, `LinearPMap.rpow_zero_apply`
 -/
 
 @[expose] public section

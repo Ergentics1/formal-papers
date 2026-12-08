@@ -21,7 +21,8 @@ theory over commutative rings on top of `Mathlib.LinearAlgebra.Matrix.Kronecker`
   isomorphism, Kronecker commutation permutation matrix, and Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B`.
 * `Matrix.submatrix_prodComm_kronecker`, `Matrix.kroneckerComm_mul_kronecker_mul`,
   `Matrix.mulVec_kronecker_injective`, `Matrix.mulVec_kronecker_surjective`,
-  `Matrix.rank_kronecker`: rectangular Kronecker commutation and rank multiplicativity over fields.
+  `PaperLib.LinearAlgebra.Matrix.rank_kronecker`: rectangular Kronecker commutation and rank
+  multiplicativity over fields.
 * `Matrix.commute_kronecker_one_one_kronecker`, `Matrix.trace_kroneckerSum`,
   `Matrix.transpose_kroneckerSum`, `Matrix.conjTranspose_kroneckerSum`,
   `Matrix.IsSymm.kroneckerSum`, `Matrix.IsHermitian.kroneckerSum`,
@@ -43,9 +44,9 @@ theory over commutative rings on top of `Mathlib.LinearAlgebra.Matrix.Kronecker`
 
 public section
 
-namespace Matrix
-
 open scoped Kronecker
+
+namespace Matrix
 
 /-! ### 1. Vectorization equivalence, Kronecker commutation matrix, and Kronecker sum -/
 
@@ -332,6 +333,12 @@ theorem mulVec_kronecker_bijective {A : Matrix m n R} {B : Matrix p q R}
 
 end KroneckerRank
 
+end Matrix
+
+namespace PaperLib.LinearAlgebra.Matrix
+
+open _root_.Matrix
+
 /-- **Rank multiplicativity of Kronecker products.** Over any field `K`, for arbitrary row index
 types `m`, `p` and finite column index types `n`, `q`, `(A ⊗ₖ B).rank = A.rank * B.rank`. -/
 @[simp, grind =]
@@ -361,6 +368,10 @@ theorem rank_kronecker {K m n p q : Type*} [Field K] [Fintype n] [Fintype q]
   rw [hAB, Matrix.rank, mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hR_surj,
     ← (LinearEquiv.ofInjective (LA ⊗ₖ LB).mulVecLin hL_inj).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+
+end PaperLib.LinearAlgebra.Matrix
+
+namespace Matrix
 
 /-! ### 3. Kronecker sum calculus, tensor eigenvectors, and Sylvester vectorization -/
 
@@ -422,11 +433,14 @@ theorem IsHermitian.kroneckerSum {R m n : Type*} [Semiring R] [StarRing R]
 
 end KroneckerSumCalculus
 
-section TensorEigenvectors
-variable {R l m n p q : Type*} [CommSemiring R]
+end Matrix
+
+namespace PaperLib.LinearAlgebra.Matrix
+
+open _root_.Matrix
 
 /-- Action of `A ⊗ₖ B` on a decomposable vector `ij ↦ u ij.1 * v ij.2`. -/
-theorem kronecker_mulVec_mul [Fintype m] [Fintype q]
+theorem kronecker_mulVec_mul {R l m p q : Type*} [CommSemiring R] [Fintype m] [Fintype q]
     (A : Matrix l m R) (B : Matrix p q R) (u : m → R) (v : q → R) :
     (A ⊗ₖ B) *ᵥ (fun ij ↦ u ij.1 * v ij.2) = fun ij ↦ (A *ᵥ u) ij.1 * (B *ᵥ v) ij.2 := by
   ext ⟨i, k⟩
@@ -434,13 +448,20 @@ theorem kronecker_mulVec_mul [Fintype m] [Fintype q]
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun r _ ↦
     mul_mul_mul_comm (A i j) (B k r) (u j) (v r)
 
+end PaperLib.LinearAlgebra.Matrix
+
+namespace Matrix
+
+section TensorEigenvectors
+variable {R m n : Type*} [CommSemiring R]
+
 /-- Action of `kroneckerSum A B` on a decomposable vector `ij ↦ u ij.1 * v ij.2`. -/
 theorem kroneckerSum_mulVec_mul [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     (A : Matrix m m R) (B : Matrix n n R) (u : m → R) (v : n → R) :
     kroneckerSum A B *ᵥ (fun ij ↦ u ij.1 * v ij.2) =
       fun ij ↦ (A *ᵥ u) ij.1 * v ij.2 + u ij.1 * (B *ᵥ v) ij.2 := by
-  rw [kroneckerSum_def, add_mulVec, kronecker_mulVec_mul, kronecker_mulVec_mul, one_mulVec,
-    one_mulVec]
+  rw [kroneckerSum_def, add_mulVec, PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul,
+    PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, one_mulVec, one_mulVec]
   rfl
 
 /-- Tensor eigenvector identity for `A ⊗ₖ B` with eigenvalue `a * b`. -/
@@ -448,7 +469,8 @@ theorem kronecker_mulVec_mul_of_mulVec_eq_smul [Fintype m] [Fintype n]
     {A : Matrix m m R} {B : Matrix n n R} {u : m → R} {v : n → R} {a b : R}
     (hA : A *ᵥ u = a • u) (hB : B *ᵥ v = b • v) :
     (A ⊗ₖ B) *ᵥ (fun ij ↦ u ij.1 * v ij.2) = (a * b) • fun ij ↦ u ij.1 * v ij.2 := by
-  rw [kronecker_mulVec_mul, hA, hB]; ext ij; simp [smul_eq_mul, mul_mul_mul_comm]
+  rw [PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, hA, hB]
+  ext ij; simp [smul_eq_mul, mul_mul_mul_comm]
 
 /-- Tensor eigenvector identity for `kroneckerSum A B` with eigenvalue `a + b`. -/
 theorem kroneckerSum_mulVec_mul_of_mulVec_eq_smul
@@ -952,7 +974,7 @@ theorem rank_kronecker_single_fin_two (K : Type*) [Field K] :
       intro h0
       have hv := congr_fun (LinearMap.congr_fun h0 (Pi.single 0 1)) 0
       simp [mulVec, dotProduct] at hv
-  rw [rank_kronecker, hsingle, rank_one, Fintype.card_fin, one_mul]
+  rw [PaperLib.LinearAlgebra.Matrix.rank_kronecker, hsingle, rank_one, Fintype.card_fin, one_mul]
 
 end Witnesses
 

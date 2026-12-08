@@ -407,6 +407,47 @@ theorem unconditionalRankSumProb_single_pattern (N n₁ : ℕ) (k₀ : Fin (2 ^ 
   · intro k _ hk; simp [hk]
   · intro hmem; exact absurd (Finset.mem_univ k₀) hmem
 
+/-- For the all-ties pattern `fun _ ↦ false`, every canonical midrank on `Fin N` equals
+`(N + 1) / 2`. -/
+theorem canonicalRankOfPattern_const_false (N : ℕ) (i : Fin N) :
+    canonicalRankOfPattern N (fun _ ↦ false) i = ((N : ℝ) + 1) / 2 := by
+  have hc : canonicalSampleOfPattern N (fun _ ↦ false) = fun _ ↦ 0 := by
+    ext j
+    simp [canonicalSampleOfPattern]
+  rw [canonicalRankOfPattern, hc, midrank_const, Fintype.card_fin]
+
+/-- For the untied pattern `fun _ ↦ true`, the canonical midrank of `i : Fin N` equals `i + 1`. -/
+theorem canonicalRankOfPattern_const_true (N : ℕ) (i : Fin N) :
+    canonicalRankOfPattern N (fun _ ↦ true) i = (i.1 : ℝ) + 1 := by
+  have hs : canonicalSampleOfPattern N (fun _ ↦ true) = fun j : Fin N ↦ (j.1 : ℝ) := by
+    ext j
+    simp only [canonicalSampleOfPattern, ite_true, Finset.sum_const, nsmul_eq_mul, mul_one]
+    have hcard : (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < j.1).card = j.1 := by
+      have hbij :
+          (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < j.1).card = (Finset.range j.1).card := by
+        refine Finset.card_bij (fun k _ ↦ k.1) ?_ ?_ ?_
+        · intro k hk
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
+          exact Finset.mem_range.mpr hk
+        · intro k₁ _ k₂ _ h
+          exact Fin.ext h
+        · intro m hm
+          rw [Finset.mem_range] at hm
+          have hlt : m < N - 1 := by have := j.isLt; omega
+          exact ⟨⟨m, hlt⟩, by simp [hm], rfl⟩
+      rw [hbij, Finset.card_range]
+    rw [hcard]
+  have hinj : Function.Injective (canonicalSampleOfPattern N (fun _ ↦ true)) := by
+    intro a b hab
+    rw [hs] at hab
+    exact Fin.ext (Nat.cast_injective hab)
+  rw [canonicalRankOfPattern, midrank_eq_add_one_of_injective hinj, hs]
+  have heq : (Finset.univ.filter fun j : Fin N ↦ (j.1 : ℝ) < (i.1 : ℝ)) = Finset.Iio i := by
+    ext j
+    rw [Finset.mem_filter, Finset.mem_Iio, Fin.lt_def]
+    exact ⟨fun h ↦ Nat.cast_lt.mp h.2, fun h ↦ ⟨Finset.mem_univ j, Nat.cast_lt.mpr h⟩⟩
+  rw [heq, Fin.card_Iio]
+
 end TiePatterns
 
 /-! ### Concrete finite-sample witnesses -/
@@ -495,9 +536,7 @@ theorem wilcoxonRankSum_mannWhitneyU_fin3_fin2_witness :
 theorem canonicalRankOfPattern_fin5_all_ties (i : Fin 5) :
     canonicalRankOfPattern 5 (patternOfFin 5 0) i = 3 := by
   have h0 : patternOfFin 5 0 = fun _ ↦ false := by ext k; fin_cases k <;> decide
-  have hc : canonicalSampleOfPattern 5 (patternOfFin 5 0) = fun _ ↦ 0 := by
-    ext j; simp [canonicalSampleOfPattern, h0]
-  rw [canonicalRankOfPattern, hc, midrank_const, Fintype.card_fin]
+  rw [h0, canonicalRankOfPattern_const_false]
   norm_num
 
 /-- Concrete `N = 5` pattern `1` (`0001`): canonical midranks are `2.5, 2.5, 2.5, 2.5, 5`. -/
@@ -528,22 +567,7 @@ theorem canonicalRankOfPattern_fin5_one_four :
 theorem canonicalRankOfPattern_fin5_strict (i : Fin 5) :
     canonicalRankOfPattern 5 (patternOfFin 5 15) i = (i.1 : ℝ) + 1 := by
   have h15 : patternOfFin 5 15 = fun _ ↦ true := by ext k; fin_cases k <;> decide
-  have hs : canonicalSampleOfPattern 5 (patternOfFin 5 15) = fun j : Fin 5 ↦ (j.1 : ℝ) := by
-    ext j
-    simp only [canonicalSampleOfPattern, h15, ite_true, Finset.sum_const, nsmul_eq_mul, mul_one]
-    have hcard : (Finset.univ.filter fun k : Fin 4 ↦ k.1 < j.1).card = j.1 := by
-      fin_cases j <;> decide
-    rw [hcard]
-  have hinj : Function.Injective (canonicalSampleOfPattern 5 (patternOfFin 5 15)) := by
-    intro a b hab
-    rw [hs] at hab
-    exact Fin.ext (Nat.cast_injective hab)
-  rw [canonicalRankOfPattern, midrank_eq_add_one_of_injective hinj, hs]
-  have heq : (Finset.univ.filter fun j : Fin 5 ↦ (j.1 : ℝ) < (i.1 : ℝ)) = Finset.Iio i := by
-    ext j
-    rw [Finset.mem_filter, Finset.mem_Iio, Fin.lt_def]
-    exact ⟨fun h ↦ Nat.cast_lt.mp h.2, fun h ↦ ⟨Finset.mem_univ j, Nat.cast_lt.mpr h⟩⟩
-  rw [heq, Fin.card_Iio]
+  rw [h15, canonicalRankOfPattern_const_true]
 
 /-- Concrete `N = 5, n₁ = 2` untied null probability witness: `P(W = 3) = 1 / 10`. -/
 theorem nullRankSumProb_fin5_strict_witness :

@@ -339,6 +339,14 @@ theorem conjTranspose_blockCirculant_eq_conjTranspose_posDFTMatrix_mul_blockDiag
     show blockCirculantFreq (fun k ↦ (B (-k))ᴴ) = fun k ↦ (blockCirculantFreq B k)ᴴ from
       funext (blockCirculantFreq_conjTranspose_neg B)]
 
+end KroneckerDFT
+
+end Matrix
+
+namespace PaperLib.LinearAlgebra.Matrix
+
+open _root_.Matrix
+
 /-- Action of `M ⊗ₖ 1` on a block vector acts componentwise by `M`. -/
 theorem kronecker_one_mulVec_apply {m n β R : Type*} [Fintype n] [Fintype β] [DecidableEq β]
     [Semiring R] (M : Matrix m n R) (x : n × β → R) (i : m) (b : β) :
@@ -349,6 +357,12 @@ theorem kronecker_one_mulVec_apply {m n β R : Type*} [Fintype n] [Fintype β] [
   · simp
   · intro b' _ hb'; simp [Matrix.one_apply_ne hb'.symm]
   · exact fun hm ↦ absurd (Finset.mem_univ b) hm
+
+end PaperLib.LinearAlgebra.Matrix
+
+namespace Matrix
+
+section KroneckerDFT
 
 /-- Matrix-vector Kronecker FFT form for `blockCirculant B *ᵥ x`. -/
 theorem mulVec_blockCirculant_eq_kronecker_fft {N : ℕ} [NeZero N] {α β : Type*}
@@ -371,7 +385,7 @@ theorem mulVec_blockCirculant_eq_fft {N : ℕ} [NeZero N] {α β : Type*} [Finty
   classical
   let B' : Fin N → Matrix Unit β ℂ := fun d ↦ Matrix.of fun _ b ↦ B d a b
   have hkr := congrFun (mulVec_blockCirculant_eq_kronecker_fft B' x) (i, ())
-  rw [kronecker_one_mulVec_apply] at hkr
+  rw [PaperLib.LinearAlgebra.Matrix.kronecker_one_mulVec_apply] at hkr
   have hfreq (k : Fin N) (b : β) : blockCirculantFreq B' k () b = blockCirculantFreq B k a b := by
     simp [blockCirculantFreq_apply, B']
   have hmul : (blockCirculant B *ᵥ x) (i, a) = (blockCirculant B' *ᵥ x) (i, ()) := by
@@ -380,7 +394,7 @@ theorem mulVec_blockCirculant_eq_fft {N : ℕ} [NeZero N] {α β : Type*} [Finty
   congr 1; ext k
   rw [blockDiagRect_mulVec, Matrix.mulVec, dotProduct]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [hfreq k b, kronecker_one_mulVec_apply]
+  rw [hfreq k b, PaperLib.LinearAlgebra.Matrix.kronecker_one_mulVec_apply]
 
 /-- Matrix-vector Kronecker FFT form for `(blockCirculant B)ᴴ *ᵥ y`. -/
 theorem conjTranspose_mulVec_blockCirculant_eq_kronecker_fft {N : ℕ} [NeZero N] {α β : Type*}

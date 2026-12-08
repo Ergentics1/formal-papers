@@ -22,28 +22,20 @@ import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
-# Flowbox lift and $C^1$ flow stability for the closing lemma
+# Flowbox bump perturbations and $C^1$-closeness for the closing lemma
 
 This module provides the analytic and manifold-level building blocks for smooth flowbox
-perturbations and $C^1$ stability of flows and their differentials on finite-dimensional
-boundaryless manifolds:
+perturbations on finite-dimensional boundaryless manifolds:
 
 1. **Scale-invariant flowbox bumps on $\mathbb{R} \times E'$**: smooth temporal and spatial
    cutoff bumps `temporalBump` and `spatialBump`, the perturbed coordinate field `perturbedField`,
-   exact integration along `[0, a]`, vanishing outside `Ioo 0 a ×ˢ Metric.ball c ρ` together
-   with its Fréchet derivative, and scale-invariant $C^1$ norm bounds in terms of `‖w‖` and
-   `‖w‖ / ρ`.
+   exact integration along `[0, a]` (`hasDerivAt_perturbedField_integral`), vanishing outside
+   `Ioo 0 a ×ˢ Metric.ball c ρ` together with its Fréchet derivative, and scale-invariant $C^1$
+   norm bounds (`exists_norm_perturbedField_le`) in terms of `‖w‖` and `‖w‖ / ρ`.
 2. **Intrinsic $C^1$-closeness on manifolds**: `chartVecField`, `openChartField`,
    `IsC1CloseOnChart`, and `IsC1Close` on finite chart covers, chart-change invariance on compact
-   overlaps, and completeness preservation under compactly supported perturbations.
-3. **Flowbox lifts**: straightening charts via `TauCeti.exists_chart_mfderiv_eq_const` and
-   linear splitting `E ≃L[ℝ] ℝ × E'`, single-box lift (`exists_flowbox_perturbation_lift`),
-   and disjoint multi-box superposition (`exists_disjoint_multi_flowbox_perturbation_lift`).
-4. **$C^1$ continuous dependence of flows and differentials**: Gronwall estimates in chart
-   coordinates (`exists_c1_perturbation_flow_mfderiv_close`).
-5. **Nontrivial witnesses**: positive and negative witnesses for `IsC1CloseOnChart`, `IsC1Close`,
-   `perturbedField`, `chartVecField`, an explicit flowbox lift on $\mathbb{R} \times \mathbb{R}$,
-   and a $C^1$ blow-up witness when `‖w‖ / ρ → ∞`.
+   overlaps (`exists_c1Close_of_isC1CloseOnChart`), and completeness preservation under compactly
+   supported perturbations (`isCompleteVectorField_of_eqOn_of_isCompact`).
 -/
 
 public section

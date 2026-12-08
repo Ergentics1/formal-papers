@@ -28,7 +28,7 @@ and hypergraphs*, IMRN 2020, 378–402) in Lean under standard Lean axioms over
    at any sufficiently large record-breaking scale `n` and for any `d`-uniform hypergraph `G` on
    `Fin n` with `#G.edges ≥ 2 ^ (d + 2) * ex(n, F)`, a greedy maximal copy-hypergraph `ℋ` on
    `↥G.edges` is `(2 ^ (#F.edges + d + 2), τ)`-codegree bounded, nonempty, and encodes all
-   `F`-free subhypergraphs of `G` as strong independent sets.
+   `F`-free subhypergraphs of `G` as weak independent sets.
 4. **Main enumeration (`exists_frequently_card_freeHypergraphs_le_two_pow_singleTuranNumber`)**:
    applying `TauCeti.UniformHypergraph.exists_container_family` and strong induction on `#G.edges`
    with an energy potential yields a constant `C > 0` such that infinitely many `n` satisfy
@@ -606,7 +606,7 @@ at a record-breaking scale `n ≥ 1` with `(singleTuranNumber F n : ℝ)` large 
 `max (2 * d) |W| ≤ m ≤ n`, every `d`-uniform hypergraph `G` on `Fin n` with
 `2 ^ (d + 2) * ex(n, F) ≤ #G.edges` supports a nonempty `e_F`-uniform hypergraph `ℋ` on `↥G.edges`
 (`e_F = #F.edges`) that is `(2 ^ (e_F + d + 2), τ)`-codegree bounded with
-`τ = ((m : ℝ) / n) ^ (1 / F.maxUniformDensity) ∈ (0, 1]` and whose strong independent sets
+`τ = ((m : ℝ) / n) ^ (1 / F.maxUniformDensity) ∈ (0, 1]` and whose weak independent sets
 correspond to `F`-free edge subsets of `G`. -/
 theorem exists_balanced_copy_hypergraph {d : ℕ} (_hd : 2 ≤ d) {W : Type*} [Fintype W]
     [DecidableEq W] (F : UniformHypergraph d W) (hF : 2 ≤ #F.edges)
@@ -630,7 +630,7 @@ theorem exists_balanced_copy_hypergraph {d : ℕ} (_hd : 2 ≤ d) {W : Type*} [F
         ∀ I : Finset ↥G.edges,
           ¬ F.Embeds ⟨I.image Subtype.val, fun _ he ↦
             let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩ →
-          ℋ.IsStrongIndep I := by
+          ℋ.IsWeakIndep I := by
   classical
   dsimp only; set eF := #F.edges
   set m := ⌈(n : ℝ) * ((2 : ℝ) ^ (d + 1) * (singleTuranNumber F n : ℝ) / (#G.edges : ℝ)) ^
@@ -829,7 +829,7 @@ theorem exists_balanced_copy_hypergraph {d : ℕ} (_hd : 2 ≤ d) {W : Type*} [F
       _ ≤ τ ^ (ℓ - 1) * ((2 : ℝ) ^ (eF + d + 2) * (#ℋ.edges : ℝ)) :=
           mul_le_mul_of_nonneg_left hDM (pow_nonneg hτ0.le _)
       _ = (2 : ℝ) ^ (eF + d + 2) * τ ^ (ℓ - 1) * (#ℋ.edges : ℝ) := by ring
-  refine ⟨ℋ, hℋ_ne, hℋ_bdd, fun I hIfree ↦ isStrongIndep_iff.mpr fun E₀ hE₀ hEI ↦ ?_⟩
+  refine ⟨ℋ, hℋ_ne, hℋ_bdd, fun I hIfree ↦ isWeakIndep_iff.mpr fun E₀ hE₀ hEI ↦ ?_⟩
   rcases (mem_copySetFin_iff.mp (hℋsub hE₀)).2 with ⟨φ, hφinj, hFimg⟩
   refine hIfree (embeds_iff.mpr ⟨φ, isEmbed_iff.mpr ⟨hφinj, isHom_iff.mpr fun e he ↦ ?_⟩⟩)
   exact image_subset_image hEI (by rw [← hFimg]; exact mem_image_of_mem _ he)
@@ -1122,7 +1122,7 @@ private lemma freeSubhypergraphs_card_induction_bound {d : ℕ} (hd : 2 ≤ d)
     (hcont : ∀ {V : Type} [Fintype V] [DecidableEq V] (H : UniformHypergraph (#F.edges) V)
       {τ : ℝ}, 0 < τ → τ ≤ 1 → H.IsCodegreeBounded ((2 : ℝ) ^ (#F.edges + d + 2)) τ →
       ∃ 𝒞 : Finset (Finset V),
-        (∀ I : Finset V, H.IsStrongIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
+        (∀ I : Finset V, H.IsWeakIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
         (∀ A ∈ 𝒞, (#(H.induce A).edges : ℝ) ≤ (1 / 2 : ℝ) * (#H.edges : ℝ)) ∧
         #𝒞 ≤ ∑ j ∈ Finset.range (⌊Cc * τ * (Fintype.card V : ℝ)⌋₊ + 1),
           (Fintype.card V).choose j)

@@ -3,6 +3,7 @@ module
 public import PaperLib.Topology.ContinuousMap.Ideals.Basic
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.Spaces.CharacterSpace
+public import TauCeti.Analysis.Normed.Algebra.Character.ZeroAtInfty
 
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
 import PaperLib.Topology.ContinuousMap.Cocompact.Order
@@ -42,7 +43,7 @@ locally compact Hausdorff space $X$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C
   `WeakDual.CharacterSpace.zeroAtInftyEval`,
   `WeakDual.CharacterSpace.opNorm_toCLM_zeroAtInftyEval`,
   `WeakDual.CharacterSpace.zeroAtInftyEval_bijective`,
-  `WeakDual.CharacterSpace.zeroAtInftyHomeoEval`:
+  `WeakDual.CharacterSpace.zeroAtInftyHomeoEval_def`:
   automatic continuity, norm $1$, and point-evaluation homeomorphism
   $X \simeq_{\mathrm{top}} \Omega(C_0(X, \mathbb{K}))$ for the non-unital character spectrum.
 - `WeakDual.CharacterSpace.zeroAtInftyCharacterComap`,
@@ -302,61 +303,23 @@ theorem zeroAtInftyEval_bijective : Function.Bijective (zeroAtInftyEval X 𝕜) 
     obtain ⟨x, hx, -⟩ := ZeroAtInftyContinuousMap.existsUnique_eval_of_nonUnitalAlgHom hne
     exact ⟨x, CharacterSpace.ext fun f ↦ (zeroAtInftyEval_apply_apply x f).trans (hx f).symm⟩
 
-variable (X 𝕜) in
-/-- Point evaluation defines a homeomorphism $X \simeq_{\mathrm{top}} \Omega(C_0(X, \mathbb{K}))$
-from any locally compact Hausdorff space $X$ onto the weak-$\star$ character spectrum of
-$C_0(X, \mathbb{K})$. -/
-noncomputable def zeroAtInftyHomeoEval : X ≃ₜ WeakDual.characterSpace 𝕜 C₀(X, 𝕜) :=
-  let e : X ≃ WeakDual.characterSpace 𝕜 C₀(X, 𝕜) :=
-    { Equiv.ofBijective _ (zeroAtInftyEval_bijective X 𝕜) with
-      toFun := zeroAtInftyEval X 𝕜 }
-  { toEquiv := e
-    continuous_toFun := map_continuous (zeroAtInftyEval X 𝕜)
-    continuous_invFun := by
-      refine continuous_iff_continuousAt.mpr fun φ ↦ ?_
-      set x₀ : X := e.symm φ
-      have hx₀ : zeroAtInftyEval X 𝕜 x₀ = φ := e.apply_symm_apply φ
-      refine (nhds_basis_opens x₀).tendsto_right_iff.mpr ?_
-      rintro U ⟨hx₀U, hU_open⟩
-      obtain ⟨f_real, hfx₀, hfU, -⟩ :=
-        ZeroAtInftyContinuousMap.exists_eqOn_one_of_isCompact_subset_isOpen
-          (isCompact_singleton (x := x₀)) hU_open (Set.singleton_subset_iff.mpr hx₀U)
-      let f : C₀(X, 𝕜) := ZeroAtInftyContinuousMap.ofRealLI X 𝕜 f_real
-      have hW_open : IsOpen {χ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜) | χ f ≠ 0} :=
-        isOpen_ne_fun ((WeakDual.eval_continuous f).comp continuous_subtype_val) continuous_const
-      have hφW : φ ∈ {χ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜) | χ f ≠ 0} := by
-        have hfx₀1 : f_real x₀ = 1 := hfx₀ (Set.mem_singleton x₀)
-        have hval : φ f = 1 := by
-          rw [← hx₀, zeroAtInftyEval_apply_apply, ZeroAtInftyContinuousMap.ofRealLI_apply,
-            hfx₀1, RCLike.ofReal_one]
-        simp [hval]
-      filter_upwards [hW_open.mem_nhds hφW] with χ hχ
-      have hne : f (e.symm χ) ≠ 0 := by
-        have hEq : zeroAtInftyEval X 𝕜 (e.symm χ) = χ := e.apply_symm_apply χ
-        have hval : f (e.symm χ) = χ f := by
-          rw [← zeroAtInftyEval_apply_apply (e.symm χ) f, hEq]
-        rwa [hval]
-      have hreal_ne : f_real (e.symm χ) ≠ 0 := by
-        intro h0
-        apply hne
-        rw [ZeroAtInftyContinuousMap.ofRealLI_apply, h0, RCLike.ofReal_zero]
-      exact hfU hreal_ne }
-
 /-- Coercion of `zeroAtInftyHomeoEval X 𝕜` to a function agrees with `zeroAtInftyEval X 𝕜`. -/
 theorem zeroAtInftyHomeoEval_def :
-    ⇑(zeroAtInftyHomeoEval X 𝕜) = zeroAtInftyEval X 𝕜 := rfl
+    ⇑(zeroAtInftyHomeoEval X 𝕜) = zeroAtInftyEval X 𝕜 := by
+  ext x f
+  simp
 
 /-- Applying `zeroAtInftyHomeoEval X 𝕜 x` to `f` evaluates `f x`. -/
-@[simp, grind =]
+@[grind =]
 theorem zeroAtInftyHomeoEval_apply_apply (x : X) (f : C₀(X, 𝕜)) :
     zeroAtInftyHomeoEval X 𝕜 x f = f x :=
-  zeroAtInftyEval_apply_apply x f
+  zeroAtInftyHomeoEval_apply X 𝕜 x f
 
 /-- Evaluating `f` at `(zeroAtInftyHomeoEval X 𝕜).symm φ` equals `φ f`. -/
 @[simp, grind =]
 theorem apply_zeroAtInftyHomeoEval_symm (φ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜)) (f : C₀(X, 𝕜)) :
     f ((zeroAtInftyHomeoEval X 𝕜).symm φ) = φ f := by
-  simpa using (zeroAtInftyHomeoEval_apply_apply ((zeroAtInftyHomeoEval X 𝕜).symm φ) f).symm
+  simpa using (zeroAtInftyHomeoEval_apply X 𝕜 ((zeroAtInftyHomeoEval X 𝕜).symm φ) f).symm
 
 /-- On a nonempty locally compact Hausdorff space $X$, the character space of $C_0(X, \mathbb{K})$
 is nonempty. -/

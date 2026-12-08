@@ -709,7 +709,7 @@ theorem IsPLTriangulation.stellarSubdivision
     (hΔ : IsPLTriangulation Δ I d M)
     {σ : Finset ι} {v : ι} (hσ : σ ∈ Δ) (hv : ({v} : Finset ι) ∉ Δ) :
     IsPLTriangulation (PreAbstractSimplicialComplex.stellarSubdivision Δ σ v) I d M :=
-  isPLTriangulation_of_plHomeomorphic hΔ (hΔ.2.2.2.1.stellarSubdivision hσ hv)
+  isPLTriangulation_of_plHomeomorphic hΔ (hΔ.2.2.2.1.stellarSubdivision hv)
     (IsStellarMove.plHomeomorphic (isStellarMove_iff.mpr ⟨σ, v, hσ, hv, rfl⟩)).symm
 
 /-- Forward stellar moves (`Relation.ReflTransGen IsStellarMove`) preserve finite PL

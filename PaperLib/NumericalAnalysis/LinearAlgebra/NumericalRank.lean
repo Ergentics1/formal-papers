@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
+public import PaperLib.NumericalAnalysis.LinearAlgebra.WeightedMinNorm
 public import TauCeti.Analysis.Matrix.Frobenius
 
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -44,12 +45,12 @@ This module develops four interconnected topics in numerical linear algebra insi
 
 ## Main declarations
 
-- `Matrix.numericalRank`, `Matrix.singularValues_le_l2_opNorm_sub_of_rank_le`,
+- `Matrix.numericalRank`, `Matrix.singularValues_le_l2_opNorm_self_sub_of_rank_le`,
   `Matrix.numericalRank_of_neg`, `Matrix.numericalRank_zero`, `Matrix.numericalRank_anti`,
   `Matrix.numericalRank_eq_card_singularValues_gt`, `Matrix.numericalRank_diagonal_of_antitone`.
 - `Matrix.linearIndependent_transpose_iff_mulVec_injective`,
   `Matrix.isUnit_conjTranspose_mul_self_iff_linearIndependent_transpose`,
-  `Matrix.pinv_conjTranspose_mul_self`, `Matrix.mul_pinv_conjTranspose_mul_self_mul_conjTranspose`,
+  `Matrix.pinv_conjTranspose_mul_self`, `Matrix.pinv_self_mul_conjTranspose`,
   `Matrix.pinv_mul_mul_of_full_rank`, `Matrix.pinv_conjTranspose_mul_diagonal_mul_of_isUnit`.
 - `Matrix.twoSidedApprox`, `Matrix.sketchNystromApprox`, `Matrix.gramCore`,
   `Matrix.gramLowRankApprox`, `Matrix.gramLowRankApprox_eq_rangeProj_mul`,
@@ -91,7 +92,7 @@ theorem numericalRank_def (A : Matrix m n 𝕜) (ε : ℝ) :
 open scoped Matrix.Norms.L2Operator in
 /-- **Spectral Mirsky–Eckart–Young lower bound.** For every `Q` with `Q.rank ≤ k`,
 `(toEuclideanLin A).singularValues k ≤ ‖A - Q‖`. -/
-theorem singularValues_le_l2_opNorm_sub_of_rank_le (A : Matrix m n 𝕜) {Q : Matrix m n 𝕜}
+theorem singularValues_le_l2_opNorm_self_sub_of_rank_le (A : Matrix m n 𝕜) {Q : Matrix m n 𝕜}
     {k : ℕ} (hQ : Q.rank ≤ k) : (toEuclideanLin A).singularValues k ≤ ‖A - Q‖ := by
   have hQ0 : (toEuclideanLin Q).singularValues k = 0 := by
     rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range,
@@ -108,7 +109,7 @@ open scoped Matrix.Norms.L2Operator in
 theorem exists_rank_le_and_l2_opNorm_sub_le_iff (A : Matrix m n 𝕜) (k : ℕ) (ε : ℝ) :
     (∃ Q : Matrix m n 𝕜, Q.rank ≤ k ∧ ‖A - Q‖ ≤ ε) ↔
       (toEuclideanLin A).singularValues k ≤ ε :=
-  ⟨fun ⟨_, hQr, hQn⟩ ↦ (singularValues_le_l2_opNorm_sub_of_rank_le A hQr).trans hQn,
+  ⟨fun ⟨_, hQr, hQn⟩ ↦ (singularValues_le_l2_opNorm_self_sub_of_rank_le A hQr).trans hQn,
     fun h ↦ ⟨A.truncatedSVD k, A.rank_truncatedSVD_le k,
       (A.l2_opNorm_sub_truncatedSVD k).trans_le h⟩⟩
 
@@ -422,17 +423,6 @@ theorem pinv_self_mul_conjTranspose {m n : Type*} [Fintype m] [Fintype n] (Z : M
     (Z * Zᴴ).pinv = Z.pinvᴴ * Z.pinv := by
   simpa only [conjTranspose_conjTranspose, pinv_conjTranspose] using
     pinv_conjTranspose_mul_self Zᴴ
-
-/-- **Orthogonal range projector identity:** `Z * (Zᴴ * Z).pinv * Zᴴ = Z * Z.pinv`. -/
-@[simp]
-theorem mul_pinv_conjTranspose_mul_self_mul_conjTranspose {m n : Type*} [Fintype m] [Fintype n]
-    (Z : Matrix m n R) : Z * (Zᴴ * Z).pinv * Zᴴ = Z * Z.pinv := by
-  calc Z * (Zᴴ * Z).pinv * Zᴴ
-      = (Z * Z.pinv) * (Z * Z.pinv)ᴴ := by
-          rw [pinv_conjTranspose_mul_self, conjTranspose_mul]; simp only [Matrix.mul_assoc]
-    _ = (Z * Z.pinv * Z) * Z.pinv := by
-          rw [(isHermitian_mul_pinv Z).eq]; simp only [Matrix.mul_assoc]
-    _ = Z * Z.pinv := by rw [mul_pinv_mul_self]
 
 /-- **Triple-product reverse-order law for the Moore–Penrose pseudoinverse.** If `L.mulVec` is
 injective, `IsUnit S`, and `R₀.vecMul` is injective, then

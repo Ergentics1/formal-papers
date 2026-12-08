@@ -16,9 +16,9 @@ import Mathlib.MeasureTheory.Constructions.Pi
 
 Canonical finite-tuple sorting `PaperLib.ProbabilityTheory.sortTuple` and one-based sequence
 prefix order statistics `PaperLib.ProbabilityTheory.seqOrderStatistic`, bridged directly to
-`TauCeti.orderStatistic` (`TauCeti.Data.Fin.Tuple.OrderStatistic`) and `Fintype.orderStatistic`
-(`PaperLib.Data.Fintype.OrderStatistic`), all proved under standard Lean axioms (`propext`,
-`Classical.choice`, `Quot.sound`).
+`TauCeti.orderStatistic` (`TauCeti.Data.Fin.Tuple.OrderStatistic`) and
+`PaperLib.Fintype.orderStatistic` (`PaperLib.Data.Fintype.OrderStatistic`), all proved under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
 
@@ -92,11 +92,11 @@ theorem sortTuple_eq_comp_sort (n : ℕ) (x : Fin n → ℝ) :
     sortTuple n x = x ∘ Tuple.sort x :=
   funext fun i ↦ TauCeti.orderStatistic_def i x
 
-/-- Identification of `PaperLib.ProbabilityTheory.sortTuple` with `Fintype.orderStatistic` on
-`Fin n`. -/
+/-- Identification of `PaperLib.ProbabilityTheory.sortTuple` with
+`PaperLib.Fintype.orderStatistic` on `Fin n`. -/
 theorem sortTuple_eq_fintype_orderStatistic (n : ℕ) (x : Fin n → ℝ) (i : Fin n) :
-    sortTuple n x i = Fintype.orderStatistic (i.cast (Fintype.card_fin n).symm) x := by
-  rw [sortTuple_apply, Fintype.orderStatistic_fin]
+    sortTuple n x i = PaperLib.Fintype.orderStatistic (i.cast (Fintype.card_fin n).symm) x := by
+  rw [sortTuple_apply, PaperLib.Fintype.orderStatistic_fin]
 
 /-- Every sorted tuple `sortTuple n x` is monotone nondecreasing on `Fin n`. -/
 theorem monotone_sortTuple (n : ℕ) (x : Fin n → ℝ) : Monotone (sortTuple n x) := by
@@ -155,12 +155,12 @@ theorem seqOrderStatistic_of_not_mem (s : ℕ → ℝ) {n k : ℕ} (h : ¬ (0 < 
   exact dite_eq_right h
 
 /-- For valid one-based ranks `0 < k ∧ k ≤ n`, `seqOrderStatistic s n k` agrees with
-`Fintype.orderStatistic` on `Fin n`. -/
+`PaperLib.Fintype.orderStatistic` on `Fin n`. -/
 theorem seqOrderStatistic_eq_fintype_orderStatistic (s : ℕ → ℝ) {n k : ℕ} (h : 0 < k ∧ k ≤ n) :
     seqOrderStatistic s n k =
-      Fintype.orderStatistic ((⟨k - 1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
+      PaperLib.Fintype.orderStatistic ((⟨k - 1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
         (fun i : Fin n ↦ s i) := by
-  rw [seqOrderStatistic_of_mem s h, Fintype.orderStatistic_fin]
+  rw [seqOrderStatistic_of_mem s h, PaperLib.Fintype.orderStatistic_fin]
 
 /-- Counting characterization of `seqOrderStatistic s n k ≤ t` for `0 < k ∧ k ≤ n`. -/
 theorem seqOrderStatistic_le_iff (s : ℕ → ℝ) {n k : ℕ} (h : 0 < k ∧ k ≤ n) (t : ℝ) :
@@ -217,7 +217,7 @@ theorem seqOrderStatistic_nonneg_of_nonneg {s : ℕ → ℝ} {n : ℕ} (k : ℕ)
     (hs : ∀ i < n, 0 ≤ s i) : 0 ≤ seqOrderStatistic s n k := by
   by_cases h : 0 < k ∧ k ≤ n
   · rw [seqOrderStatistic_eq_fintype_orderStatistic s h]
-    exact Fintype.le_orderStatistic_of_forall_le _ fun i ↦ hs i.val i.isLt
+    exact PaperLib.Fintype.le_orderStatistic_of_forall_le _ fun i ↦ hs i.val i.isLt
   · rw [seqOrderStatistic_of_not_mem s h]
 
 end SeqOrderStatistic
@@ -339,13 +339,15 @@ example :
       seqOrderStatistic (fun _ ↦ (1 : ℝ)) 3 4 <
         seqOrderStatistic (fun _ ↦ (1 : ℝ)) 3 3 := by
   have ha1 : seqOrderStatistic (fun _ ↦ (-1 : ℝ)) 1 1 = -1 := by
-    rw [seqOrderStatistic_eq_fintype_orderStatistic _ (by decide), Fintype.orderStatistic_const]
+    rw [seqOrderStatistic_eq_fintype_orderStatistic _ (by decide),
+      PaperLib.Fintype.orderStatistic_const]
   have ha0 : seqOrderStatistic (fun _ ↦ (-1 : ℝ)) 1 0 = 0 :=
     seqOrderStatistic_zero_right _ 1
   have hb4 : seqOrderStatistic (fun _ ↦ (1 : ℝ)) 3 4 = 0 :=
     seqOrderStatistic_of_not_mem _ (by decide)
   have hb3 : seqOrderStatistic (fun _ ↦ (1 : ℝ)) 3 3 = 1 := by
-    rw [seqOrderStatistic_eq_fintype_orderStatistic _ (by decide), Fintype.orderStatistic_const]
+    rw [seqOrderStatistic_eq_fintype_orderStatistic _ (by decide),
+      PaperLib.Fintype.orderStatistic_const]
   rw [ha1, ha0, hb4, hb3]
   norm_num
 

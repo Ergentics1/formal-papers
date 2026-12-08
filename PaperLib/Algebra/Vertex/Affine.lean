@@ -181,7 +181,7 @@ private lemma field_quadratic_gen {R V : Type*} [CommRing R] [Algebra ℚ R] [Ad
     (h₁ : A.field s₁ = F₁) (h₂ : A.field s₂ = F₂)
     (hs₂ : (F₂[[-1]]) A.vacuum = s₂) :
     A.field ((F₁[[-1]]) ((F₂[[-1]]) A.vacuum)) = normalOrder F₁ F₂ := by
-  rw [hs₂, ← h₁, A.field_ncoeff_neg_one_apply, h₁, h₂]
+  rw [hs₂, ← h₁, PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_neg_one_apply, h₁, h₂]
 
 private lemma lie_ncoeff_sum_normalOrder_gen {K H ι V : Type*} [Field K] [CharZero K] [Fintype ι]
     [AddCommGroup H] [Module K H] [AddCommGroup V] [Module K V]

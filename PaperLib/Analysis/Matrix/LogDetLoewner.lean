@@ -574,25 +574,31 @@ theorem not_log_det_one_add_sub_nonneg_of_not_le_fin_two :
   rw [h1A, h1B, sub_lt_zero]
   exact Real.log_lt_log (by norm_num) (by norm_num)
 
-/-- Sharpness witness without `B ≤ A` for the upper bound: at `B = diagonal ![2, 0]` and `A = 1`,
-`B.PosSemidef`, `A.PosDef`, `¬ B ≤ A`, and
+/-- Sharpness witness without `B ≤ A` for the upper bound even while `(1 + (A - B)).PosDef`: at
+`B = diagonal ![3 / 2, 0]` and `A = 1`, `B.PosSemidef`, `A.PosDef`, `(1 + (A - B)).PosDef`,
+`¬ B ≤ A`, and
 `Real.log (1 + (A - B)).det < Real.log (1 + A).det - Real.log (1 + B).det`. -/
 theorem not_log_det_one_add_sub_le_of_not_le_fin_two :
-    let B : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![2, 0]
+    let B : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![(3 / 2 : ℝ), 0]
     let A : Matrix (Fin 2) (Fin 2) ℝ := 1
-    B.PosSemidef ∧ A.PosDef ∧ ¬ B ≤ A ∧
+    B.PosSemidef ∧ A.PosDef ∧ (1 + (A - B)).PosDef ∧ ¬ B ≤ A ∧
       Real.log (1 + (A - B)).det < Real.log (1 + A).det - Real.log (1 + B).det := by
   intro B A
-  have hB : B.PosSemidef := diagonal_fin_two_posSemidef 2 0 (by norm_num) (by norm_num)
-  have hnBA : ¬ B ≤ A := not_le_of_diag_gt 0 (by simp [A, B])
+  have hB : B.PosSemidef := diagonal_fin_two_posSemidef (3 / 2) 0 (by norm_num) (by norm_num)
+  have h1AB_pd : (1 + (A - B)).PosDef := by
+    rw [show 1 + (A - B) = diagonal ![(1 / 2 : ℝ), 2] by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [A, B] <;> norm_num,
+      posDef_diagonal_iff]
+    intro i; fin_cases i <;> norm_num
+  have hnBA : ¬ B ≤ A := not_le_of_diag_gt 0 (by simp [A, B]; norm_num)
   have h1A : (1 + A).det = 4 := by
     rw [det_fin_two]; simp [A]; norm_num
-  have h1B : (1 + B).det = 3 := by
+  have h1B : (1 + B).det = 5 / 2 := by
     rw [det_fin_two]; simp [B]; norm_num
-  have h1AB : (1 + (A - B)).det = 0 := by
+  have h1AB : (1 + (A - B)).det = 1 := by
     rw [det_fin_two]; simp [A, B]; norm_num
-  refine ⟨hB, PosDef.one, hnBA, ?_⟩
-  rw [h1AB, h1A, h1B, Real.log_zero, ← Real.log_div (by norm_num) (by norm_num)]
+  refine ⟨hB, PosDef.one, h1AB_pd, hnBA, ?_⟩
+  rw [h1AB, h1A, h1B, Real.log_one, ← Real.log_div (by norm_num) (by norm_num)]
   exact Real.log_pos (by norm_num)
 
 /-- Sharpness witness without `B.PosSemidef` even while `(1 + B).PosDef` and `B ≤ A`: at

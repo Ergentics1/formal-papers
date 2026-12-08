@@ -11,13 +11,12 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
-# Ruelle Cascade Schwinger Functions, CRP Limit, and Finite-`B` Approximation
+# Ruelle Cascade Schwinger Functions and Uniform Bounds
 
 Decomposes `ruelleTotalZ ^ n` into ultrametric leaf-block weights `leafBlockWeight`, establishes the
-product formula for `ruelleSchwingerLaplace`, proves uniform small- and large-`t` bounds, computes
-the `IteratedLim k` Schwinger Laplace and Gamma limits yielding `crpProb`, deduces
-`∑ d, crpProb k m Finset.univ d = 1`, and extracts simultaneous finite-branching approximations for
-the Parisi discrete functional and all CRP probabilities.
+product formula for `ruelleSchwingerLaplace`, bridges the weight-only Laplace transform to
+`RuelleTree` (`ruelleWeight_laplace_iteratedLim`), and proves uniform small- and large-`t` bounds
+for `ruelleSchwingerLaplace`.
 -/
 
 @[expose] public section

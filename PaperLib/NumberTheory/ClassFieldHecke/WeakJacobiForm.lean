@@ -14,14 +14,13 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
-# Weak Jacobi Forms and the Eichler–Zagier Generators
+# Weak Jacobi Forms
 
-This module develops holomorphic weak Jacobi forms on $\mathbb{H} \times \mathbb{C}$, establishes
-uniqueness of Fourier expansions (`weakJacobiCoeffMap`), proves closure properties for
-finite-support exponentially bounded Jacobi series (`HasJacobiSeries`), and constructs the two
-Eichler–Zagier ring generators $\varphi_{-2, 1}$ (`jacobiPhiNegTwo`) and $\varphi_{0, 1}$
-(`jacobiPhiZero`) together with their modular/elliptic transformation laws, holomorphicity along
-affine slices, and convergent Fourier expansions.
+This module develops holomorphic weak Jacobi forms on $\mathbb{H} \times \mathbb{C}$
+(`IsWeakJacobiFormZero`, `IsWeakJacobiForm`, `weakJacobiSubmodule`), establishes uniqueness of
+Fourier expansions (`IsWeakJacobiExpansion.unique`, `weakJacobiCoeffMap`), and proves closure and
+product-expansion properties for finite-support exponentially bounded Jacobi series
+(`HasJacobiSeries`).
 -/
 
 public section

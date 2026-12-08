@@ -34,7 +34,8 @@ row and column entry sets, and compatible ordering pairs for Archdeacon biembedd
 - **Predicates**: `IsQuasiHeffterArray`, `isQuasiHeffterArray_def`, `isQuasiHeffterArray_iff`,
   `IsHeffterArray`, `isHeffterArray_def`, `isHeffterArray_iff`, `IsSquareHeffterArray`,
   `isSquareHeffterArray_def`, `isSquareHeffterArray_iff`, `IsRankOne`, `isRankOne_def`,
-  `isRankOne_iff`, `isRankOne_ofMatrix_iff`.
+  `isRankOne_iff`, `isRankOne_ofMatrix_iff`, `IsRankOne.exists_ne_zero`, `IsRankOne.pos_dims`,
+  `not_isRankOne_zero`, `isRankOne_ofMatrix_iff_ne_zero`.
 - **Structural theorems**: `IsQuasiHeffterArray.card_entries_eq`, `IsQuasiHeffterArray.mul_eq_mul`,
   `IsQuasiHeffterArray.card_group_eq`, `IsQuasiHeffterArray.nodup_entries`,
   `IsQuasiHeffterArray.cell_inj`, `IsQuasiHeffterArray.zero_notMem_entrySet`,
@@ -335,29 +336,69 @@ lemma isSquareHeffterArray_def (A : PartiallyFilledArray m n G) :
 
 end GroupPredicates
 
-/-- A totally filled array `A` over a semiring `F` has rank one when there exists a nonzero row
-vector `X : Fin n → F` such that every row of `A` is a left scalar multiple of `X`. -/
+/-- A totally filled `m × n` array `A` over a semiring `F` has rank one when it is a nonzero outer
+product of a column vector `c : Fin m → F` and a row vector `X : Fin n → F`, i.e., there exist
+`c : Fin m → F` and `X : Fin n → F` with `c i * X j ≠ 0` for some `(i, j)` such that
+`A i j = some (c i * X j)` for all `(i, j)`. -/
 def IsRankOne {m n : ℕ} {F : Type*} [Semiring F] (A : PartiallyFilledArray m n F) : Prop :=
-  ∃ X : Fin n → F, X ≠ 0 ∧ ∀ i : Fin m, ∃ c : F, ∀ j : Fin n, A i j = some (c * X j)
+  ∃ (c : Fin m → F) (X : Fin n → F),
+    (∃ i : Fin m, ∃ j : Fin n, c i * X j ≠ 0) ∧ ∀ i j, A i j = some (c i * X j)
 
 /-- Definitional unfolding of `IsRankOne`. -/
 lemma isRankOne_def {m n : ℕ} {F : Type*} [Semiring F] (A : PartiallyFilledArray m n F) :
     IsRankOne A =
-      (∃ X : Fin n → F, X ≠ 0 ∧ ∀ i : Fin m, ∃ c : F, ∀ j : Fin n, A i j = some (c * X j)) :=
+      (∃ (c : Fin m → F) (X : Fin n → F),
+        (∃ i : Fin m, ∃ j : Fin n, c i * X j ≠ 0) ∧ ∀ i j, A i j = some (c i * X j)) :=
   rfl
 
 /-- Characterization of `IsRankOne`. -/
 @[simp, grind =] lemma isRankOne_iff {m n : ℕ} {F : Type*} [Semiring F]
     {A : PartiallyFilledArray m n F} :
     IsRankOne A ↔
-      ∃ X : Fin n → F, X ≠ 0 ∧ ∀ i : Fin m, ∃ c : F, ∀ j : Fin n, A i j = some (c * X j) :=
+      ∃ (c : Fin m → F) (X : Fin n → F),
+        (∃ i : Fin m, ∃ j : Fin n, c i * X j ≠ 0) ∧ ∀ i j, A i j = some (c i * X j) :=
   Iff.rfl
 
 /-- Matrix characterization of `IsRankOne (ofMatrix M)`. -/
 lemma isRankOne_ofMatrix_iff {m n : ℕ} {F : Type*} [Semiring F] (M : Fin m → Fin n → F) :
     IsRankOne (ofMatrix M) ↔
-      ∃ X : Fin n → F, X ≠ 0 ∧ ∀ i : Fin m, ∃ c : F, ∀ j : Fin n, M i j = c * X j := by
+      ∃ (c : Fin m → F) (X : Fin n → F),
+        (∃ i : Fin m, ∃ j : Fin n, c i * X j ≠ 0) ∧ ∀ i j, M i j = c i * X j := by
   simp [IsRankOne]
+
+/-- Every rank-one array has at least one nonzero filled entry. -/
+lemma IsRankOne.exists_ne_zero {m n : ℕ} {F : Type*} [Semiring F]
+    {A : PartiallyFilledArray m n F} (hA : IsRankOne A) :
+    ∃ (i : Fin m) (j : Fin n) (x : F), A i j = some x ∧ x ≠ 0 := by
+  rcases hA with ⟨c, X, ⟨i, j, hij⟩, hdef⟩
+  exact ⟨i, j, c i * X j, hdef i j, hij⟩
+
+/-- Every rank-one `m × n` array has positive dimensions `0 < m` and `0 < n`. -/
+lemma IsRankOne.pos_dims {m n : ℕ} {F : Type*} [Semiring F]
+    {A : PartiallyFilledArray m n F} (hA : IsRankOne A) : 0 < m ∧ 0 < n := by
+  rcases hA with ⟨_, _, ⟨i, j, _⟩, _⟩
+  exact ⟨i.pos, j.pos⟩
+
+/-- The zero matrix never has rank one. -/
+lemma not_isRankOne_zero {m n : ℕ} {F : Type*} [Semiring F] :
+    ¬ IsRankOne (ofMatrix (0 : Fin m → Fin n → F)) := by
+  rintro ⟨c, X, ⟨i, j, hij⟩, h0⟩
+  exact hij (Option.some.inj (h0 i j)).symm
+
+/-- Over a semiring with no zero divisors, `ofMatrix M` has rank one iff `M` is the outer product
+of a nonzero column vector `c` and a nonzero row vector `X`. -/
+lemma isRankOne_ofMatrix_iff_ne_zero {m n : ℕ} {F : Type*} [Semiring F] [NoZeroDivisors F]
+    (M : Fin m → Fin n → F) :
+    IsRankOne (ofMatrix M) ↔
+      ∃ (c : Fin m → F) (X : Fin n → F), c ≠ 0 ∧ X ≠ 0 ∧ ∀ i j, M i j = c i * X j := by
+  rw [isRankOne_ofMatrix_iff]
+  constructor
+  · rintro ⟨c, X, ⟨i, j, hij⟩, hM⟩
+    exact ⟨c, X, fun hc ↦ hij (by simp [hc]), fun hX ↦ hij (by simp [hX]), hM⟩
+  · rintro ⟨c, X, hc, hX, hM⟩
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hc
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp hX
+    exact ⟨c, X, ⟨i, j, mul_ne_zero hi hj⟩, hM⟩
 
 end Predicates
 

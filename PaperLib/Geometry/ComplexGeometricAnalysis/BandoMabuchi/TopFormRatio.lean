@@ -36,21 +36,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
 
 /-- Pointwise scalar ratio `η.1 x / (σ.volumeForm n).1 x` of a smooth top form `η` relative to
 the volume form of a Kähler form `σ`. -/
-def topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (_hσ : σ.IsKahler E)
+def topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (_hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) : ℝ :=
   let b : Module.Basis (Fin (2 * n)) ℝ E :=
     unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)
   η.1 x b / (σ.volumeForm n).1 x b
 
 /-- Definitional formula for `topFormRatio`. -/
-theorem topFormRatio_def {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem topFormRatio_def {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
     topFormRatio hσ hn η x =
       η.1 x (unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)) /
         (σ.volumeForm n).1 x (unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)) := rfl
 
 /-- Pointwise proportionality `η.1 x = topFormRatio hσ hn η x • (σ.volumeForm n).1 x`. -/
-theorem topFormRatio_smul_volumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem topFormRatio_smul_volumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
     η.1 x = topFormRatio hσ hn η x • (σ.volumeForm n).1 x := by
   let b : Module.Basis (Fin (2 * n)) ℝ E :=
@@ -78,7 +78,7 @@ theorem topFormRatio_smul_volumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : 
 
 /-- Relating `topFormRatio` of a wedge power `τ^n` to `volumeRatioFun σ τ`. -/
 @[simp]
-theorem topFormRatio_wedgePow {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem topFormRatio_wedgePow {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     topFormRatio hσ hn (τ.wedgePow n) x = (n.factorial : ℝ) * volumeRatioFun σ τ hn x := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -101,7 +101,7 @@ theorem topFormRatio_wedgePow {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
   exact sub_eq_zero.mp ((smul_eq_zero.mp hdiff).resolve_right hne)
 
 /-- The scalar ratio `topFormRatio hσ hn η` of any smooth top form `η` is smooth on `M`. -/
-theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (topFormRatio hσ hn η) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -145,14 +145,14 @@ theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsK
   rw [hsmul, mul_div_cancel_right₀ _ hy]
 
 /-- Continuity of `topFormRatio hσ hn η`. -/
-theorem continuous_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem continuous_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     Continuous (topFormRatio hσ hn η) :=
   (contMDiff_topFormRatio hσ hn η).continuous
 
 /-- Smoothness of `volumeRatioFun σ τ hn` for any smooth 2-form `τ` (without requiring `τ` to be
 Kähler). -/
-theorem contMDiff_volumeRatioFun_of_smooth {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem contMDiff_volumeRatioFun_of_smooth {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (volumeRatioFun σ τ hn) := by
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -348,7 +348,7 @@ private theorem abs_sub_altWedgeProd_le_of_bound {V : Type*} [NormedAddCommGroup
           simp only [Nat.add_sub_cancel]; ring
 
 private theorem abs_topFormRatio_eq_abs_eval_unitary {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : KahlerSpace hσ) :
     ∃ ob : OrthonormalBasis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x),
       |topFormRatio hσ hn η x.ofWithMetric| =
@@ -398,7 +398,7 @@ private theorem abs_topFormRatio_eq_abs_eval_unitary {σ : SmoothTwoForm 𝓘(�
   rw [hsmul, abs_mul, hvol_abs, mul_one]
 
 /-- Pointwise Riemannian norm bound on `topFormRatio` of a wedge product of `n` two-forms. -/
-theorem abs_topFormRatio_wedgeProd_le {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem abs_topFormRatio_wedgeProd_le {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (τ : Fin n → SmoothTwoForm 𝓘(ℝ, E) M) (x : KahlerSpace hσ) {M₁ : ℝ} (hM₁ : 0 ≤ M₁)
     (hτ : ∀ (i : Fin n) (u v : TangentSpace 𝓘(ℝ, E) x),
@@ -435,7 +435,7 @@ theorem abs_topFormRatio_wedgeProd_le {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ :
 
 /-- Pointwise Riemannian Lipschitz bound on `volumeRatioFun σ τ₁ - volumeRatioFun σ τ₂`. -/
 theorem abs_sub_volumeRatioFun_le_of_kahlerNorm {σ τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : KahlerSpace hσ)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : KahlerSpace hσ)
     {M₁ D : ℝ} (hM₁ : 0 ≤ M₁) (hD : 0 ≤ D)
     (h₁ : ∀ u v : TangentSpace 𝓘(ℝ, E) x,
       |τ₁.1 x.ofWithMetric
@@ -635,7 +635,7 @@ theorem continuousAt_eval₂_tangentBundle {N : Type*} [TopologicalSpace N]
 /-- Uniform pointwise Riemannian norm bound for any smooth 2-form `α` on a compact Kähler
 manifold `(M, σ)`. -/
 theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (α : SmoothTwoForm 𝓘(ℝ, E) M) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘(ℝ, E) M) :
     ∃ M₀ : ℝ, 0 ≤ M₀ ∧ ∀ (x : KahlerSpace hσ) (u v : TangentSpace 𝓘(ℝ, E) x),
       |α.1 x.ofWithMetric
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,

@@ -35,18 +35,18 @@ section UnsuppressVertex
 
 variable {V : Type u}
 
-/-- Adjacency characterization for `contractVertex`. -/
+/-- Adjacency characterization for `contractEdgeSubtype`. -/
 lemma contractVertex_adj_iff {G : SimpleGraph V} {x y : V} {a b : {v : V // v ≠ y}} :
-    (contractVertex G x y).Adj a b ↔
+    (contractEdgeSubtype G x y).Adj a b ↔
       a ≠ b ∧ (G.Adj a.1 b.1 ∨ (a.1 = x ∧ G.Adj y b.1) ∨ (b.1 = x ∧ G.Adj a.1 y)) :=
   Iff.rfl
 
 /-- Unsuppressing (subdividing) a degree-2 vertex `w` with non-adjacent neighbors `u ≠ v` lifts a
-rotation map on `contractVertex G v w` to a rotation map on `G`. -/
+rotation map on `contractEdgeSubtype G v w` to a rotation map on `G`. -/
 noncomputable def unsuppressVertexMap {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    (M' : RotationMap (contractVertex G v w)) : RotationMap G := by
+    (M' : RotationMap (contractEdgeSubtype G v w)) : RotationMap G := by
   classical
   let ψ := suppressDartIncl hu hv hdeg
   have hψ := suppressDartIncl_injective hu hv huv_ne hdeg
@@ -132,7 +132,7 @@ noncomputable def unsuppressVertexMap {G : SimpleGraph V} {w u v : V}
 lemma unsuppressVertexMap_rot_apply {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    (M' : RotationMap (contractVertex G v w)) (d : (contractVertex G v w).Dart) :
+    (M' : RotationMap (contractEdgeSubtype G v w)) (d : (contractEdgeSubtype G v w).Dart) :
     (unsuppressVertexMap hu hv huv_ne huv_nadj hdeg M').rot (suppressDartIncl hu hv hdeg d) =
       suppressDartIncl hu hv hdeg (M'.rot d) := by
   classical
@@ -155,7 +155,7 @@ lemma unsuppressVertexMap_rot_apply {G : SimpleGraph V} {w u v : V}
 lemma suppressVertexMap_unsuppressVertexMap {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    (M' : RotationMap (contractVertex G v w)) :
+    (M' : RotationMap (contractEdgeSubtype G v w)) :
     suppressVertexMap (unsuppressVertexMap hu hv huv_ne huv_nadj hdeg M')
       hu hv huv_ne huv_nadj hdeg = M' := by
   apply RotationMap.ext
@@ -228,7 +228,7 @@ lemma suppressVertexMap_reverse {G : SimpleGraph V} (M : RotationMap G) {w u v :
     Equiv.Perm.inv_def, Equiv.apply_symm_apply]
 
 /-- **Sphericity equivalence under degree-2 suppression**: a rotation map on a connected finite
-graph `G` is spherical iff its degree-2 suppression on `contractVertex G v w` is spherical. -/
+graph `G` is spherical iff its degree-2 suppression on `contractEdgeSubtype G v w` is spherical. -/
 theorem isSpherical_suppressVertexMap_iff {G : SimpleGraph V} [Finite V]
     (M : RotationMap G) (hconn : G.Connected)
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
@@ -240,7 +240,7 @@ theorem isSpherical_suppressVertexMap_iff {G : SimpleGraph V} [Finite V]
     exact hM.suppressVertex hconn hu hv huv_ne huv_nadj hdeg
   · intro hM'
     let _ : Finite G.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
-    let G' := contractVertex G v w
+    let G' := contractEdgeSubtype G v w
     let _ : Finite G'.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
     let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
     let ψ := suppressDartIncl hu hv hdeg
@@ -382,8 +382,8 @@ theorem isSpherical_suppressVertexMap_iff {G : SimpleGraph V} [Finite V]
 theorem RotationMap.IsSpherical.unsuppressVertex {G : SimpleGraph V} [Finite V]
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {M' : RotationMap (contractVertex G v w)}
-    (hconn' : (contractVertex G v w).Connected) (hM' : M'.IsSpherical) :
+    {M' : RotationMap (contractEdgeSubtype G v w)}
+    (hconn' : (contractEdgeSubtype G v w).Connected) (hM' : M'.IsSpherical) :
     (unsuppressVertexMap hu hv huv_ne huv_nadj hdeg M').IsSpherical := by
   have hconn : G.Connected :=
     (hv.symm.connected_contractEdge_iff).mp ((contractVertexIso hv.symm).connected_iff.mp hconn')
@@ -442,10 +442,10 @@ lemma contractVertex_degree_eq {G : SimpleGraph V} [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj]
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    [DecidableRel (contractVertex G v w).Adj] (x : {t : V // t ≠ w}) :
-    (contractVertex G v w).degree x = G.degree x.1 := by
+    [DecidableRel (contractEdgeSubtype G v w).Adj] (x : {t : V // t ≠ w}) :
+    (contractEdgeSubtype G v w).degree x = G.degree x.1 := by
   classical
-  let G' := contractVertex G v w
+  let G' := contractEdgeSubtype G v w
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   have himg_eq : (G'.neighborFinset x).image Subtype.val =
       if x.1 = u then insert v ((G.neighborFinset u).erase w)
@@ -531,7 +531,7 @@ lemma contractVertex_degree_eq {G : SimpleGraph V} [Fintype V] [DecidableEq V]
 lemma hasDegTwo_contractVertex_iff {G : SimpleGraph V} [Finite V]
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (x : {t : V // t ≠ w}) :
-    (contractVertex G v w).HasDegTwo x ↔ G.HasDegTwo x.1 := by
+    (contractEdgeSubtype G v w).HasDegTwo x ↔ G.HasDegTwo x.1 := by
   classical
   cases nonempty_fintype V
   rw [hasDegTwo_iff_degree_eq_two, hasDegTwo_iff_degree_eq_two,
@@ -539,18 +539,18 @@ lemma hasDegTwo_contractVertex_iff {G : SimpleGraph V} [Finite V]
 
 /-- Inductive characterization of a finite subdivision of a simple 3-vertex-connected graph:
 either `H` is 3-vertex-connected, or `H` contains a degree-2 vertex `w` with non-adjacent
-neighbors `u ≠ v` whose suppression `contractVertex H v w` is again `IsSubdivThreeConn`. -/
+neighbors `u ≠ v` whose suppression `contractEdgeSubtype H v w` is again `IsSubdivThreeConn`. -/
 inductive IsSubdivThreeConn : ∀ {W : Type u}, SimpleGraph W → Prop
   | base {W : Type u} {H : SimpleGraph W} (h3 : H.IsVertexConnected 3) : IsSubdivThreeConn H
   | subdiv {W : Type u} {H : SimpleGraph W} {w u v : W}
       (hu : H.Adj w u) (hv : H.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ H.Adj u v)
       (hdeg : ∀ x, H.Adj w x → x = u ∨ x = v)
-      (hprev : IsSubdivThreeConn (H.contractVertex v w)) : IsSubdivThreeConn H
+      (hprev : IsSubdivThreeConn (H.contractEdgeSubtype v w)) : IsSubdivThreeConn H
 
-/-- Graph isomorphism induced on `contractVertex` by an isomorphism `G ≃g H`. -/
+/-- Graph isomorphism induced on `contractEdgeSubtype` by an isomorphism `G ≃g H`. -/
 def contractVertexIsoOfIso {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (x y : V) :
-    contractVertex G x y ≃g contractVertex H (e x) (e y) where
+    contractEdgeSubtype G x y ≃g contractEdgeSubtype H (e x) (e y) where
   toEquiv := Equiv.subtypeEquiv e.toEquiv (fun v ↦ by
     change v ≠ y ↔ e v ≠ e y
     exact e.injective.ne_iff.symm)
@@ -627,7 +627,7 @@ lemma IsSubdivThreeConn.four_le_card_branch {H : SimpleGraph W} [hft : Fintype W
     intro hft hdec
     classical
     let S' := Finset.univ.filter fun x : {t : W // t ≠ w} ↦
-      3 ≤ (contractVertex H v w).degree x
+      3 ≤ (contractEdgeSubtype H v w).degree x
     let S := Finset.univ.filter fun x : W ↦ 3 ≤ H.degree x
     have hsub : S'.image Subtype.val ⊆ S := by
       intro x hx
@@ -682,7 +682,7 @@ lemma IsSubdivThreeConn.not_adj_of_deg_two {H : SimpleGraph W} [hfin : Finite W]
         · exact huv₀_nadj (h1 ▸ h2 ▸ hu)
         · exact huv₀_nadj (h2 ▸ h1 ▸ hu.symm)
         · exact hu.ne (h1.trans h2.symm)
-      let H' := H.contractVertex v₀ w₀
+      let H' := H.contractEdgeSubtype v₀ w₀
       have hu' : H'.Adj ⟨w, hww⟩ ⟨u, huw₀⟩ :=
         ⟨fun h ↦ hu.ne (congrArg Subtype.val h), Or.inl hu⟩
       have hv' : H'.Adj ⟨w, hww⟩ ⟨v, hvw₀⟩ :=
@@ -712,7 +712,7 @@ lemma IsSubdivThreeConn.not_adj_of_deg_two {H : SimpleGraph W} [hfin : Finite W]
 
 lemma contractVertex_swap_eq {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) :
-    contractVertex G u w = contractVertex G v w := by
+    contractEdgeSubtype G u w = contractEdgeSubtype G v w := by
   ext a b
   rw [contractVertex_adj_iff, contractVertex_adj_iff]
   refine and_congr_right fun hne ↦ ?_
@@ -740,7 +740,7 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
     (h : IsSubdivThreeConn H) {w u v : W}
     (hu : H.Adj w u) (hv : H.Adj w v) (huv_ne : u ≠ v)
     (hdeg : ∀ x, H.Adj w x → x = u ∨ x = v) :
-    IsSubdivThreeConn (H.contractVertex v w) := by
+    IsSubdivThreeConn (H.contractEdgeSubtype v w) := by
   revert hfin w u v
   induction h with
   | @base W H h3 =>
@@ -760,8 +760,8 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
     · have huv_nadj : ¬ H.Adj u v :=
         (IsSubdivThreeConn.subdiv hu₀ hv₀ huv₀_ne huv₀_nadj hdeg₀ hprev).not_adj_of_deg_two
           hu hv huv_ne hdeg
-      let H₀ := H.contractVertex v₀ w₀
-      let Hw := H.contractVertex v w
+      let H₀ := H.contractEdgeSubtype v₀ w₀
+      let Hw := H.contractEdgeSubtype v w
       -- Two cases: whether w and w₀ are adjacent
       by_cases hadj_ww₀ : H.Adj w w₀
       · -- w ~ w₀: let a be w's other neighbor (≠ w₀) and b be w₀'s other neighbor (≠ w)
@@ -778,7 +778,7 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
         have hab_ne : a ≠ b := by
           rintro rfl
           -- Then w, w₀ share the same other neighbor a; in H₀, w has only neighbor a (deg 1 < 2)!
-          have hH₀_eq : H₀ = H.contractVertex a w₀ := by
+          have hH₀_eq : H₀ = H.contractEdgeSubtype a w₀ := by
             rcases hdeg₀ a hb_adj with rfl | rfl
             · exact (contractVertex_swap_eq hu₀ hv₀ hdeg₀).symm
             · rfl
@@ -799,23 +799,23 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
               · exact Subtype.ext h1
             exact le_trans (Finset.card_le_card hsub) (by simp)
           omega
-        have hH₀_eq : H₀ = H.contractVertex b w₀ := by
+        have hH₀_eq : H₀ = H.contractEdgeSubtype b w₀ := by
           rcases hdeg₀ b hb_adj with rfl | rfl
           · exact (contractVertex_swap_eq hu₀ hv₀ hdeg₀).symm
           · rfl
-        have hHw_eq : Hw = H.contractVertex a w := by
+        have hHw_eq : Hw = H.contractEdgeSubtype a w := by
           rcases hdeg a ha_adj with rfl | rfl
           · exact (contractVertex_swap_eq hu hv hdeg).symm
           · rfl
-        have hH₀_prev : IsSubdivThreeConn (H.contractVertex b w₀) := hH₀_eq ▸ hprev
-        -- In H.contractVertex b w₀, w has degree 2 with neighbors a and b
-        have hwa' : (H.contractVertex b w₀).Adj ⟨w, hww⟩ ⟨a, haw₀⟩ :=
+        have hH₀_prev : IsSubdivThreeConn (H.contractEdgeSubtype b w₀) := hH₀_eq ▸ hprev
+        -- In H.contractEdgeSubtype b w₀, w has degree 2 with neighbors a and b
+        have hwa' : (H.contractEdgeSubtype b w₀).Adj ⟨w, hww⟩ ⟨a, haw₀⟩ :=
           ⟨fun h ↦ ha_adj.ne (congrArg Subtype.val h), Or.inl ha_adj⟩
-        have hwb' : (H.contractVertex b w₀).Adj ⟨w, hww⟩ ⟨b, hb_adj.ne.symm⟩ :=
+        have hwb' : (H.contractEdgeSubtype b w₀).Adj ⟨w, hww⟩ ⟨b, hb_adj.ne.symm⟩ :=
           ⟨fun h ↦ hbw.symm (congrArg Subtype.val h), Or.inr (Or.inr ⟨rfl, hadj_ww₀⟩)⟩
         have hab'_ne : (⟨a, haw₀⟩ : {t // t ≠ w₀}) ≠ ⟨b, hb_adj.ne.symm⟩ :=
           fun h ↦ hab_ne (congrArg Subtype.val h)
-        have hdeg'_w : ∀ x : {t // t ≠ w₀}, (H.contractVertex b w₀).Adj ⟨w, hww⟩ x →
+        have hdeg'_w : ∀ x : {t // t ≠ w₀}, (H.contractEdgeSubtype b w₀).Adj ⟨w, hww⟩ x →
             x = ⟨a, haw₀⟩ ∨ x = ⟨b, hb_adj.ne.symm⟩ := by
           intro x hx
           rw [contractVertex_adj_iff] at hx
@@ -825,26 +825,26 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
             · exact (x.2 h2).elim
           · exact (hbw h1.symm).elim
           · exact Or.inr (Subtype.ext h1)
-        have hab_nadj' : ¬ (H.contractVertex b w₀).Adj ⟨a, haw₀⟩ ⟨b, hb_adj.ne.symm⟩ :=
+        have hab_nadj' : ¬ (H.contractEdgeSubtype b w₀).Adj ⟨a, haw₀⟩ ⟨b, hb_adj.ne.symm⟩ :=
           hH₀_prev.not_adj_of_deg_two hwa' hwb' hab'_ne hdeg'_w
         have hab_nadj : ¬ H.Adj a b := fun h ↦ hab_nadj' ⟨hab'_ne, Or.inl h⟩
-        have hstep1 : IsSubdivThreeConn ((H.contractVertex b w₀).contractVertex
+        have hstep1 : IsSubdivThreeConn ((H.contractEdgeSubtype b w₀).contractEdgeSubtype
             ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩) := by
           have ih' : H₀.Adj ⟨w, hww⟩ ⟨a, haw₀⟩ → H₀.Adj ⟨w, hww⟩ ⟨b, hb_adj.ne.symm⟩ →
               (⟨a, haw₀⟩ : {t // t ≠ w₀}) ≠ ⟨b, hb_adj.ne.symm⟩ →
               (∀ x, H₀.Adj ⟨w, hww⟩ x → x = ⟨a, haw₀⟩ ∨ x = ⟨b, hb_adj.ne.symm⟩) →
-              IsSubdivThreeConn (H₀.contractVertex ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩) :=
+              IsSubdivThreeConn (H₀.contractEdgeSubtype ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩) :=
             fun h1 h2 h3 h4 ↦ ih h1 h2 h3 h4
           rw [hH₀_eq] at ih'
           exact ih' hwa' hwb' hab'_ne hdeg'_w
-        -- Now in Hw = H.contractVertex a w, w₀ has degree 2 with non-adjacent neighbors a, b
-        have hw₀a : (H.contractVertex a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨a, ha_adj.ne.symm⟩ :=
+        -- Now in Hw = H.contractEdgeSubtype a w, w₀ has degree 2 with non-adjacent neighbors a, b
+        have hw₀a : (H.contractEdgeSubtype a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨a, ha_adj.ne.symm⟩ :=
           ⟨fun h ↦ haw₀.symm (congrArg Subtype.val h), Or.inr (Or.inr ⟨rfl, hadj_ww₀.symm⟩)⟩
-        have hw₀b : (H.contractVertex a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨b, hbw⟩ :=
+        have hw₀b : (H.contractEdgeSubtype a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨b, hbw⟩ :=
           ⟨fun h ↦ hb_adj.ne (congrArg Subtype.val h), Or.inl hb_adj⟩
         have hab''_ne : (⟨a, ha_adj.ne.symm⟩ : {t // t ≠ w}) ≠ ⟨b, hbw⟩ :=
           fun h ↦ hab_ne (congrArg Subtype.val h)
-        have hab''_nadj : ¬ (H.contractVertex a w).Adj ⟨a, ha_adj.ne.symm⟩ ⟨b, hbw⟩ := by
+        have hab''_nadj : ¬ (H.contractEdgeSubtype a w).Adj ⟨a, ha_adj.ne.symm⟩ ⟨b, hbw⟩ := by
           intro h
           rw [contractVertex_adj_iff] at h
           rcases h.2 with h1 | ⟨_, hwb⟩ | ⟨hba, _⟩
@@ -853,7 +853,7 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
             · exact hab_ne h1.symm
             · exact hb_adj.ne h1.symm
           · exact hab_ne hba.symm
-        have hdeg_w₀' : ∀ x : {t // t ≠ w}, (H.contractVertex a w).Adj ⟨w₀, Ne.symm hww⟩ x →
+        have hdeg_w₀' : ∀ x : {t // t ≠ w}, (H.contractEdgeSubtype a w).Adj ⟨w₀, Ne.symm hww⟩ x →
             x = ⟨a, ha_adj.ne.symm⟩ ∨ x = ⟨b, hbw⟩ := by
           intro x hx
           rw [contractVertex_adj_iff] at hx
@@ -864,8 +864,8 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
           · exact (haw₀ h1.symm).elim
           · exact Or.inl (Subtype.ext h1)
         -- Commutativity iso between the two double contractions!
-        let e : ((H.contractVertex b w₀).contractVertex ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩) ≃g
-            ((H.contractVertex a w).contractVertex ⟨b, hbw⟩ ⟨w₀, Ne.symm hww⟩) :=
+        let e : ((H.contractEdgeSubtype b w₀).contractEdgeSubtype ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩) ≃g
+            ((H.contractEdgeSubtype a w).contractEdgeSubtype ⟨b, hbw⟩ ⟨w₀, Ne.symm hww⟩) :=
           { toEquiv :=
               { toFun := fun x ↦ ⟨⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩,
                   fun h ↦ x.1.2 (congrArg Subtype.val h)⟩
@@ -883,9 +883,10 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
                 constructor
                 · intro h hxy; exact h (by subst hxy; rfl)
                 · intro h hxy; exact h (Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) hxy)))
-              change ((H.contractVertex a w).contractVertex ⟨b, hbw⟩ ⟨w₀, Ne.symm hww⟩).Adj
-                ⟨⟨x.1.1, _⟩, _⟩ ⟨⟨y.1.1, _⟩, _⟩ ↔
-                ((H.contractVertex b w₀).contractVertex ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩).Adj x y
+              change ((H.contractEdgeSubtype a w).contractEdgeSubtype
+                  ⟨b, hbw⟩ ⟨w₀, Ne.symm hww⟩).Adj ⟨⟨x.1.1, _⟩, _⟩ ⟨⟨y.1.1, _⟩, _⟩ ↔
+                ((H.contractEdgeSubtype b w₀).contractEdgeSubtype
+                  ⟨b, hb_adj.ne.symm⟩ ⟨w, hww⟩).Adj x y
               rw [contractVertex_adj_iff, contractVertex_adj_iff, hne_iff]
               refine and_congr_right fun hne ↦ ?_
               have hne_val : x.1.1 ≠ y.1.1 := fun h ↦ hne (Subtype.ext (Subtype.ext h))
@@ -895,9 +896,9 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
               have hyw₀ : y.1.1 ≠ w₀ := y.1.2
               have hL : ∀ (p q : W) (hpw : p ≠ w) (hqw : q ≠ w),
                   p ≠ w₀ → q ≠ w₀ → p ≠ q →
-                  (((H.contractVertex a w).Adj ⟨p, hpw⟩ ⟨q, hqw⟩ ∨
-                    (p = b ∧ (H.contractVertex a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨q, hqw⟩) ∨
-                    (q = b ∧ (H.contractVertex a w).Adj ⟨p, hpw⟩ ⟨w₀, Ne.symm hww⟩)) ↔
+                  (((H.contractEdgeSubtype a w).Adj ⟨p, hpw⟩ ⟨q, hqw⟩ ∨
+                    (p = b ∧ (H.contractEdgeSubtype a w).Adj ⟨w₀, Ne.symm hww⟩ ⟨q, hqw⟩) ∨
+                    (q = b ∧ (H.contractEdgeSubtype a w).Adj ⟨p, hpw⟩ ⟨w₀, Ne.symm hww⟩)) ↔
                   (H.Adj p q ∨ (p = a ∧ q = b) ∨ (p = b ∧ q = a))) := by
                 intro p q hpw hqw hpw₀ hqw₀ hpq
                 rw [contractVertex_adj_iff, contractVertex_adj_iff, contractVertex_adj_iff]
@@ -929,9 +930,9 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
                       Or.inr (Or.inr ⟨rfl, hadj_ww₀.symm⟩)⟩)
               have hR : ∀ (p q : W), p ≠ w → q ≠ w →
                   ∀ (hpw₀ : p ≠ w₀) (hqw₀ : q ≠ w₀), p ≠ q →
-                  (((H.contractVertex b w₀).Adj ⟨p, hpw₀⟩ ⟨q, hqw₀⟩ ∨
-                    (p = b ∧ (H.contractVertex b w₀).Adj ⟨w, hww⟩ ⟨q, hqw₀⟩) ∨
-                    (q = b ∧ (H.contractVertex b w₀).Adj ⟨p, hpw₀⟩ ⟨w, hww⟩)) ↔
+                  (((H.contractEdgeSubtype b w₀).Adj ⟨p, hpw₀⟩ ⟨q, hqw₀⟩ ∨
+                    (p = b ∧ (H.contractEdgeSubtype b w₀).Adj ⟨w, hww⟩ ⟨q, hqw₀⟩) ∨
+                    (q = b ∧ (H.contractEdgeSubtype b w₀).Adj ⟨p, hpw₀⟩ ⟨w, hww⟩)) ↔
                   (H.Adj p q ∨ (p = a ∧ q = b) ∨ (p = b ∧ q = a))) := by
                 intro p q hpw hqw hpw₀ hqw₀ hpq
                 rw [contractVertex_adj_iff, contractVertex_adj_iff, contractVertex_adj_iff]
@@ -994,7 +995,7 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
           rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
           · exact huv'_nadj ⟨huv'_ne, Or.inr (Or.inr ⟨rfl, hu₀.symm⟩)⟩
           · exact huv'_nadj ⟨huv'_ne, Or.inr (Or.inl ⟨rfl, hu₀⟩)⟩
-        have hstep1 : IsSubdivThreeConn (H₀.contractVertex ⟨v, hvw₀⟩ ⟨w, hww⟩) :=
+        have hstep1 : IsSubdivThreeConn (H₀.contractEdgeSubtype ⟨v, hvw₀⟩ ⟨w, hww⟩) :=
           ih hu' hv' huv'_ne hdeg'
         have hu₀' : Hw.Adj ⟨w₀, Ne.symm hww⟩ ⟨u₀, hu₀w⟩ :=
           ⟨fun h ↦ hu₀.ne (congrArg Subtype.val h), Or.inl hu₀⟩
@@ -1023,8 +1024,8 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
             · exact Or.inr (Subtype.ext h2)
           · exact (hvw₀ hw₀v.symm).elim
           · exact (hadj_ww₀ hw₀w.symm).elim
-        let e : (H₀.contractVertex ⟨v, hvw₀⟩ ⟨w, hww⟩) ≃g
-            (Hw.contractVertex ⟨v₀, hv₀w⟩ ⟨w₀, Ne.symm hww⟩) :=
+        let e : (H₀.contractEdgeSubtype ⟨v, hvw₀⟩ ⟨w, hww⟩) ≃g
+            (Hw.contractEdgeSubtype ⟨v₀, hv₀w⟩ ⟨w₀, Ne.symm hww⟩) :=
           { toEquiv :=
               { toFun := fun x ↦ ⟨⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩,
                   fun h ↦ x.1.2 (congrArg Subtype.val h)⟩
@@ -1042,9 +1043,9 @@ theorem IsSubdivThreeConn.contractVertex_any {H : SimpleGraph W} [hfin : Finite 
                 constructor
                 · intro h hxy; exact h (by subst hxy; rfl)
                 · intro h hxy; exact h (Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) hxy)))
-              change (Hw.contractVertex ⟨v₀, hv₀w⟩ ⟨w₀, Ne.symm hww⟩).Adj
+              change (Hw.contractEdgeSubtype ⟨v₀, hv₀w⟩ ⟨w₀, Ne.symm hww⟩).Adj
                 ⟨⟨x.1.1, _⟩, _⟩ ⟨⟨y.1.1, _⟩, _⟩ ↔
-                (H₀.contractVertex ⟨v, hvw₀⟩ ⟨w, hww⟩).Adj x y
+                (H₀.contractEdgeSubtype ⟨v, hvw₀⟩ ⟨w, hww⟩).Adj x y
               rw [contractVertex_adj_iff, contractVertex_adj_iff, hne_iff]
               refine and_congr_right fun hne ↦ ?_
               have hne_val : x.1.1 ≠ y.1.1 := fun h ↦ hne (Subtype.ext (Subtype.ext h))
@@ -1271,8 +1272,8 @@ theorem IsSubdivThreeConn.isVertexConnected_two {H : SimpleGraph W} [hfin : Fini
         subst hs_eq
         by_cases hxw : x = w
         · subst hxw
-          -- H.induce {w}ᶜ is isomorphic to (contractVertex H v w).deleteEdges {s(u', v')}
-          let H' := H.contractVertex v x
+          -- H.induce {w}ᶜ is isomorphic to (contractEdgeSubtype H v w).deleteEdges {s(u', v')}
+          let H' := H.contractEdgeSubtype v x
           let u' : {t : W // t ≠ x} := ⟨u, hu.ne.symm⟩
           let v' : {t : W // t ≠ x} := ⟨v, hv.ne.symm⟩
           have hdel := connected_deleteEdge_of_isVertexConnected_two ih u' v'
@@ -1305,7 +1306,7 @@ theorem IsSubdivThreeConn.isVertexConnected_two {H : SimpleGraph W} [hfin : Fini
           obtain ⟨p⟩ := hdel ⟨a.1, a.2⟩ ⟨b.1, b.2⟩
           exact hdel_lift p
         · -- x ≠ w: H'.induce {⟨x, hxw⟩}ᶜ is connected, lift walks via u - w - v
-          let H' := H.contractVertex v w
+          let H' := H.contractEdgeSubtype v w
           have hconn' := connected_induce_compl_singleton_of_twoConnected ih ⟨x, hxw⟩
           have hw_not : w ∈ ({x}ᶜ : Set W) := fun h ↦ hxw h.symm
           have hstep_lift : ∀ (p q : {t : W // t ≠ w}) (hpx : p.1 ≠ x) (hqx : q.1 ≠ x),

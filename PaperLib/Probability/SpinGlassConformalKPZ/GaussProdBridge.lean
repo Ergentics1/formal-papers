@@ -9,18 +9,17 @@ import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
-# Cavity Truncation, Multivariate Gaussian Continuity, and Ruelle–CRP Overlap Bridge
+# Cavity Truncation and Multivariate Gaussian Product Continuity
 
 Provides:
-1. Symmetric truncation `satL` and uniform exponential-moment bounds for `log ∑ p_s 2 cosh(Z_s + h)`
-   and `log ∑ p_s exp(Y_s)` under arbitrary finite convex weights `p`.
-2. Hadamard product PSD closure (`posSemidef_hadamard`), weak continuity and compact uniform
-   continuity of multivariate Gaussian product expectations `gaussProdExpect f r S` on PSD
-   matrices, and law transfer `integral_prod_eq_gaussProdExpect`.
-3. Tietze-extended continuous cavity polynomial observables `cavityPolyMap β h L Pz Py` on
-   `OverlapArray`, finite-volume polynomial evaluation `integral_cavityPolyMap_eq_finite_poly`, and
-   the Ruelle–CRP Parisi lower bound `parisiInf_le_integral_cavityPolyMap_add` for every
-   exchangeable unit-diagonal PSD Ghirlanda–Guerra overlap law `μ`.
+1. Symmetric truncation `satL` and uniform exponential-moment bounds for
+   `log ∑ p_s 2 cosh(Z_s + h)` (`abs_integral_log_sum_two_cosh_sub_satL`) and
+   `log ∑ p_s exp(Y_s)` (`abs_integral_log_sum_exp_sub_satL`) under arbitrary finite convex
+   weights `p`.
+2. Hadamard product PSD closure (`posSemidef_hadamard`), weak continuity
+   (`tendsto_gaussProdExpect_of_tendsto`) and compact uniform continuity
+   (`exists_delta_gaussProdExpect`) of multivariate Gaussian product expectations
+   `gaussProdExpect f r S` on PSD matrices, and law transfer `integral_prod_eq_gaussProdExpect`.
 -/
 
 @[expose] public section

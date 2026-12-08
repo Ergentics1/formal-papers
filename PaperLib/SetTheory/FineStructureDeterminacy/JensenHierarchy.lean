@@ -38,14 +38,14 @@ Jensen's $\Sigma_n$-projecta $\rho_n(M)$ over `ZFSet.{u}` and `ZFClass.{u}`:
   `ZFSet.satisfiesPowerset_jensenClass`, `ZFSet.satisfiesReplacement_jensenClass`,
   `ZFSet.isZFModel_jensenClass`, `ZFSet.isInnerModel_jensenClass`,
   `ZFSet.jensenClass_notCMem_univ`, `ZFSet.not_isInnerModel_jensen`.
-* `FirstOrder.Language.BoundedFormula.IsLevySigma`,
-  `FirstOrder.Language.BoundedFormula.IsLevyPi`,
-  `FirstOrder.Language.BoundedFormula.isLevySigma_zero_iff`,
-  `FirstOrder.Language.BoundedFormula.isLevyPi_zero_iff`,
-  `FirstOrder.Language.BoundedFormula.isLevySigma_one_iff`,
-  `FirstOrder.Language.BoundedFormula.isLevyPi_one_iff`,
-  `FirstOrder.Language.BoundedFormula.IsLevySigma.mono`,
-  `FirstOrder.Language.BoundedFormula.IsLevyPi.mono`.
+* `PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.IsLevyPi`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.isLevySigma_zero_iff`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.isLevyPi_zero_iff`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.isLevySigma_one_iff`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.isLevyPi_one_iff`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma.mono`,
+  `PaperLib.SetTheory.FineStructureDeterminacy.IsLevyPi.mono`.
 * `ZFSet.IsBoldfaceSigmaDef`, `ZFSet.IsBoldfacePiDef`, `ZFSet.IsBoldfaceDeltaDef`,
   `ZFSet.IsBoldfaceSigmaDef.mono`, `ZFSet.sigmaProjectum`, `ZFSet.sigmaProjectum_def`,
   `ZFSet.sigmaProjectum_le_rank`, `ZFSet.sigmaProjectum_anti`, `ZFSet.sigmaProjectum_eq_rank_iff`,
@@ -504,7 +504,9 @@ end ZFSet
 
 /-! ### 2. Recursive Lévy $\Sigma_n / \Pi_n$ Syntactic Hierarchy -/
 
-namespace FirstOrder.Language.BoundedFormula
+namespace PaperLib.SetTheory.FineStructureDeterminacy
+
+open FirstOrder.Language.BoundedFormula
 
 /-- Positive existential bounded-quantifier closure step generating $\Sigma_{k+1}$ from $\Pi_k$. -/
 inductive IsLevySigmaStep {α : Type u'} (P : ∀ {n : ℕ}, Language.set.BoundedFormula α n → Prop) :
@@ -589,25 +591,26 @@ def IsLevyPi {α : Type u'} (k : ℕ) {n : ℕ} (φ : Language.set.BoundedFormul
   | 0 => φ.IsDelta0
   | m + 1 => IsLevyPiStep (fun ψ ↦ IsLevySigma m ψ) φ
 end
+
 /-- At level `0`, `IsLevySigma 0` coincides with `IsDelta0`. -/
 @[simp, grind =] theorem isLevySigma_zero_iff {α : Type u'} {n : ℕ}
-    {φ : Language.set.BoundedFormula α n} : φ.IsLevySigma 0 ↔ φ.IsDelta0 := Iff.rfl
+    {φ : Language.set.BoundedFormula α n} : IsLevySigma 0 φ ↔ φ.IsDelta0 := Iff.rfl
 
 /-- At level `0`, `IsLevyPi 0` coincides with `IsDelta0`. -/
 @[simp, grind =] theorem isLevyPi_zero_iff {α : Type u'} {n : ℕ}
-    {φ : Language.set.BoundedFormula α n} : φ.IsLevyPi 0 ↔ φ.IsDelta0 := Iff.rfl
+    {φ : Language.set.BoundedFormula α n} : IsLevyPi 0 φ ↔ φ.IsDelta0 := Iff.rfl
 
 /-- Recursive unfolding of `IsLevySigma (k + 1)`. -/
 theorem isLevySigma_succ_iff {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedFormula α n} :
-    φ.IsLevySigma (k + 1) ↔ IsLevySigmaStep (fun ψ ↦ ψ.IsLevyPi k) φ := Iff.rfl
+    IsLevySigma (k + 1) φ ↔ IsLevySigmaStep (fun ψ ↦ IsLevyPi k ψ) φ := Iff.rfl
 
 /-- Recursive unfolding of `IsLevyPi (k + 1)`. -/
 theorem isLevyPi_succ_iff {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedFormula α n} :
-    φ.IsLevyPi (k + 1) ↔ IsLevyPiStep (fun ψ ↦ ψ.IsLevySigma k) φ := Iff.rfl
+    IsLevyPi (k + 1) φ ↔ IsLevyPiStep (fun ψ ↦ IsLevySigma k ψ) φ := Iff.rfl
 
 /-- At level `1`, `IsLevySigma 1` coincides with `IsSigma1`. -/
 @[simp] theorem isLevySigma_one_iff {α : Type u'} {n : ℕ} {φ : Language.set.BoundedFormula α n} :
-    φ.IsLevySigma 1 ↔ φ.IsSigma1 := by
+    IsLevySigma 1 φ ↔ φ.IsSigma1 := by
   rw [isLevySigma_succ_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · induction h with
@@ -627,7 +630,7 @@ theorem isLevyPi_succ_iff {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedF
 
 /-- At level `1`, `IsLevyPi 1` coincides with `IsPi1`. -/
 @[simp] theorem isLevyPi_one_iff {α : Type u'} {n : ℕ} {φ : Language.set.BoundedFormula α n} :
-    φ.IsLevyPi 1 ↔ φ.IsPi1 := by
+    IsLevyPi 1 φ ↔ φ.IsPi1 := by
   rw [isLevyPi_succ_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · induction h with
@@ -647,69 +650,69 @@ theorem isLevyPi_succ_iff {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedF
 
 /-- Every `IsLevyPi k` formula is `IsLevySigma (k + 1)`. -/
 theorem IsLevyPi.isLevySigma_succ {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedFormula α n}
-    (h : φ.IsLevyPi k) : φ.IsLevySigma (k + 1) := .of_base h
+    (h : IsLevyPi k φ) : IsLevySigma (k + 1) φ := .of_base h
 
 /-- Every `IsLevySigma k` formula is `IsLevyPi (k + 1)`. -/
 theorem IsLevySigma.isLevyPi_succ {α : Type u'} {k n : ℕ} {φ : Language.set.BoundedFormula α n}
-    (h : φ.IsLevySigma k) : φ.IsLevyPi (k + 1) := .of_base h
+    (h : IsLevySigma k φ) : IsLevyPi (k + 1) φ := .of_base h
 
 /-- Closure of `IsLevySigma k` under conjunction `⊓` for every `k : ℕ`. -/
 theorem IsLevySigma.inf {α : Type u'} {k n : ℕ} {φ₁ φ₂ : Language.set.BoundedFormula α n}
-    (h₁ : φ₁.IsLevySigma k) (h₂ : φ₂.IsLevySigma k) : (φ₁ ⊓ φ₂).IsLevySigma k := by
+    (h₁ : IsLevySigma k φ₁) (h₂ : IsLevySigma k φ₂) : IsLevySigma k (φ₁ ⊓ φ₂) := by
   cases k; exacts [IsDelta0.inf h₁ h₂, IsLevySigmaStep.inf h₁ h₂]
 
 /-- Closure of `IsLevySigma k` under disjunction `⊔` for every `k : ℕ`. -/
 theorem IsLevySigma.sup {α : Type u'} {k n : ℕ} {φ₁ φ₂ : Language.set.BoundedFormula α n}
-    (h₁ : φ₁.IsLevySigma k) (h₂ : φ₂.IsLevySigma k) : (φ₁ ⊔ φ₂).IsLevySigma k := by
+    (h₁ : IsLevySigma k φ₁) (h₂ : IsLevySigma k φ₂) : IsLevySigma k (φ₁ ⊔ φ₂) := by
   cases k; exacts [IsDelta0.sup h₁ h₂, IsLevySigmaStep.sup h₁ h₂]
 
 /-- Closure of `IsLevySigma k` under bounded universal quantification `bdAll` for every `k : ℕ`. -/
 theorem IsLevySigma.bdAll {α : Type u'} {k n : ℕ} (b : Language.set.Term (α ⊕ Fin n))
-    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : ψ.IsLevySigma k) :
-    (BoundedFormula.bdAll b ψ).IsLevySigma k := by
+    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : IsLevySigma k ψ) :
+    IsLevySigma k (BoundedFormula.bdAll b ψ) := by
   cases k; exacts [IsDelta0.bdAll b hψ, IsLevySigmaStep.bdAll b hψ]
 
 /-- Closure of `IsLevySigma k` under bounded existential quantification `bdEx` for every `k : ℕ`. -/
 theorem IsLevySigma.bdEx {α : Type u'} {k n : ℕ} (b : Language.set.Term (α ⊕ Fin n))
-    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : ψ.IsLevySigma k) :
-    (BoundedFormula.bdEx b ψ).IsLevySigma k := by
+    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : IsLevySigma k ψ) :
+    IsLevySigma k (BoundedFormula.bdEx b ψ) := by
   cases k; exacts [IsDelta0.bdEx b hψ, IsLevySigmaStep.bdEx b hψ]
 
 /-- Closure of `IsLevySigma (k + 1)` under unbounded existential quantification `ex`. -/
 theorem IsLevySigma.ex {α : Type u'} {k n : ℕ} {ψ : Language.set.BoundedFormula α (n + 1)}
-    (hψ : ψ.IsLevySigma (k + 1)) : ψ.ex.IsLevySigma (k + 1) := IsLevySigmaStep.ex hψ
+    (hψ : IsLevySigma (k + 1) ψ) : IsLevySigma (k + 1) ψ.ex := IsLevySigmaStep.ex hψ
 
 /-- Closure of `IsLevyPi k` under conjunction `⊓` for every `k : ℕ`. -/
 theorem IsLevyPi.inf {α : Type u'} {k n : ℕ} {φ₁ φ₂ : Language.set.BoundedFormula α n}
-    (h₁ : φ₁.IsLevyPi k) (h₂ : φ₂.IsLevyPi k) : (φ₁ ⊓ φ₂).IsLevyPi k := by
+    (h₁ : IsLevyPi k φ₁) (h₂ : IsLevyPi k φ₂) : IsLevyPi k (φ₁ ⊓ φ₂) := by
   cases k; exacts [IsDelta0.inf h₁ h₂, IsLevyPiStep.inf h₁ h₂]
 
 /-- Closure of `IsLevyPi k` under disjunction `⊔` for every `k : ℕ`. -/
 theorem IsLevyPi.sup {α : Type u'} {k n : ℕ} {φ₁ φ₂ : Language.set.BoundedFormula α n}
-    (h₁ : φ₁.IsLevyPi k) (h₂ : φ₂.IsLevyPi k) : (φ₁ ⊔ φ₂).IsLevyPi k := by
+    (h₁ : IsLevyPi k φ₁) (h₂ : IsLevyPi k φ₂) : IsLevyPi k (φ₁ ⊔ φ₂) := by
   cases k; exacts [IsDelta0.sup h₁ h₂, IsLevyPiStep.sup h₁ h₂]
 
 /-- Closure of `IsLevyPi k` under bounded universal quantification `bdAll` for every `k : ℕ`. -/
 theorem IsLevyPi.bdAll {α : Type u'} {k n : ℕ} (b : Language.set.Term (α ⊕ Fin n))
-    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : ψ.IsLevyPi k) :
-    (BoundedFormula.bdAll b ψ).IsLevyPi k := by
+    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : IsLevyPi k ψ) :
+    IsLevyPi k (BoundedFormula.bdAll b ψ) := by
   cases k; exacts [IsDelta0.bdAll b hψ, IsLevyPiStep.bdAll b hψ]
 
 /-- Closure of `IsLevyPi k` under bounded existential quantification `bdEx` for every `k : ℕ`. -/
 theorem IsLevyPi.bdEx {α : Type u'} {k n : ℕ} (b : Language.set.Term (α ⊕ Fin n))
-    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : ψ.IsLevyPi k) :
-    (BoundedFormula.bdEx b ψ).IsLevyPi k := by
+    {ψ : Language.set.BoundedFormula α (n + 1)} (hψ : IsLevyPi k ψ) :
+    IsLevyPi k (BoundedFormula.bdEx b ψ) := by
   cases k; exacts [IsDelta0.bdEx b hψ, IsLevyPiStep.bdEx b hψ]
 
 /-- Closure of `IsLevyPi (k + 1)` under unbounded universal quantification `all`. -/
 theorem IsLevyPi.all {α : Type u'} {k n : ℕ} {ψ : Language.set.BoundedFormula α (n + 1)}
-    (hψ : ψ.IsLevyPi (k + 1)) : ψ.all.IsLevyPi (k + 1) := IsLevyPiStep.all hψ
+    (hψ : IsLevyPi (k + 1) ψ) : IsLevyPi (k + 1) ψ.all := IsLevyPiStep.all hψ
 
 private lemma isLevySigma_and_pi_succ {α : Type u'} :
     ∀ k : ℕ, (∀ {n : ℕ} {φ : Language.set.BoundedFormula α n},
-        φ.IsLevySigma k → φ.IsLevySigma (k + 1)) ∧
+        IsLevySigma k φ → IsLevySigma (k + 1) φ) ∧
       (∀ {n : ℕ} {φ : Language.set.BoundedFormula α n},
-        φ.IsLevyPi k → φ.IsLevyPi (k + 1))
+        IsLevyPi k φ → IsLevyPi (k + 1) φ)
   | 0 => ⟨fun h ↦ .of_base h, fun h ↦ .of_base h⟩
   | k + 1 =>
     let ⟨ihS, ihP⟩ := isLevySigma_and_pi_succ k
@@ -717,27 +720,31 @@ private lemma isLevySigma_and_pi_succ {α : Type u'} :
 
 /-- Monotonicity of `IsLevySigma`: if `m ≤ n`, every $\Sigma_m$ formula is $\Sigma_n$. -/
 theorem IsLevySigma.mono {α : Type u'} {m n k : ℕ} (hmn : m ≤ n)
-    {φ : Language.set.BoundedFormula α k} (hφ : φ.IsLevySigma m) : φ.IsLevySigma n := by
+    {φ : Language.set.BoundedFormula α k} (hφ : IsLevySigma m φ) : IsLevySigma n φ := by
   induction hmn with
   | refl => exact hφ
   | @step l _ ih => exact (isLevySigma_and_pi_succ l).1 ih
 
 /-- Monotonicity of `IsLevyPi`: if `m ≤ n`, every $\Pi_m$ formula is $\Pi_n$. -/
 theorem IsLevyPi.mono {α : Type u'} {m n k : ℕ} (hmn : m ≤ n)
-    {φ : Language.set.BoundedFormula α k} (hφ : φ.IsLevyPi m) : φ.IsLevyPi n := by
+    {φ : Language.set.BoundedFormula α k} (hφ : IsLevyPi m φ) : IsLevyPi n φ := by
   induction hmn with
   | refl => exact hφ
   | @step l _ ih => exact (isLevySigma_and_pi_succ l).2 ih
 
+end PaperLib.SetTheory.FineStructureDeterminacy
+
+namespace FirstOrder.Language.BoundedFormula
+
 /-- Every `IsDelta0` formula belongs to `IsLevySigma k` for every `k : ℕ`. -/
 theorem IsDelta0.isLevySigma {α : Type u'} {n : ℕ} {φ : Language.set.BoundedFormula α n}
-    (hφ : φ.IsDelta0) (k : ℕ) : φ.IsLevySigma k :=
-  IsLevySigma.mono (Nat.zero_le k) hφ
+    (hφ : φ.IsDelta0) (k : ℕ) : PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma k φ :=
+  PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma.mono (Nat.zero_le k) hφ
 
 /-- Every `IsDelta0` formula belongs to `IsLevyPi k` for every `k : ℕ`. -/
 theorem IsDelta0.isLevyPi {α : Type u'} {n : ℕ} {φ : Language.set.BoundedFormula α n}
-    (hφ : φ.IsDelta0) (k : ℕ) : φ.IsLevyPi k :=
-  IsLevyPi.mono (Nat.zero_le k) hφ
+    (hφ : φ.IsDelta0) (k : ℕ) : PaperLib.SetTheory.FineStructureDeterminacy.IsLevyPi k φ :=
+  PaperLib.SetTheory.FineStructureDeterminacy.IsLevyPi.mono (Nat.zero_le k) hφ
 
 end FirstOrder.Language.BoundedFormula
 
@@ -745,25 +752,29 @@ end FirstOrder.Language.BoundedFormula
 
 namespace ZFSet
 
+open PaperLib.SetTheory.FineStructureDeterminacy
+
 /-- A subset `A ⊆ M` is *boldface $\boldsymbol{\Sigma}_n(M)$-definable* (`IsBoldfaceSigmaDef n M A`)
 if it is defined over `(M, ∈)` by a Lévy $\Sigma_n$ formula `φ` with parameters in `M`. -/
 def IsBoldfaceSigmaDef (n : ℕ) (M A : ZFSet.{u}) : Prop :=
   A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
     (φ : Language.set.BoundedFormula Empty (k + 1)),
-    φ.IsLevySigma n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
+    IsLevySigma n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
 
 /-- Definitional unfolding of `ZFSet.IsBoldfaceSigmaDef`. -/
 theorem isBoldfaceSigmaDef_def (n : ℕ) (M A : ZFSet.{u}) :
     IsBoldfaceSigmaDef n M A = (A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
-      φ.IsLevySigma n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) :=
+      IsLevySigma n φ ∧
+        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) :=
   rfl
 
 /-- Characterization of `ZFSet.IsBoldfaceSigmaDef`. -/
 @[simp, grind =] theorem isBoldfaceSigmaDef_iff {n : ℕ} {M A : ZFSet.{u}} :
     IsBoldfaceSigmaDef n M A ↔ A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
-      φ.IsLevySigma n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
+      IsLevySigma n φ ∧
+        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
   Iff.rfl
 
 /-- A subset `A ⊆ M` is *boldface $\boldsymbol{\Pi}_n(M)$-definable* (`IsBoldfacePiDef n M A`)
@@ -771,19 +782,20 @@ if it is defined over `(M, ∈)` by a Lévy $\Pi_n$ formula `φ` with parameters
 def IsBoldfacePiDef (n : ℕ) (M A : ZFSet.{u}) : Prop :=
   A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
     (φ : Language.set.BoundedFormula Empty (k + 1)),
-    φ.IsLevyPi n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
+    IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
 
 /-- Definitional unfolding of `ZFSet.IsBoldfacePiDef`. -/
 theorem isBoldfacePiDef_def (n : ℕ) (M A : ZFSet.{u}) :
     IsBoldfacePiDef n M A = (A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
-      φ.IsLevyPi n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) := rfl
+      IsLevyPi n φ ∧
+        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) := rfl
 
 /-- Characterization of `ZFSet.IsBoldfacePiDef`. -/
 @[simp, grind =] theorem isBoldfacePiDef_iff {n : ℕ} {M A : ZFSet.{u}} :
     IsBoldfacePiDef n M A ↔ A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
-      φ.IsLevyPi n ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
+      IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
   Iff.rfl
 
 /-- A subset `A ⊆ M` is *boldface $\boldsymbol{\Delta}_n(M)$-definable* (`IsBoldfaceDeltaDef n M A`)
@@ -879,7 +891,7 @@ theorem sigmaProjectum_eq_rank_iff_of_isTransitive {n : ℕ} {M : ZFSet.{u}}
     sigmaProjectum n M = M.rank ↔
       ∀ γ < M.rank, ∀ A : ZFSet.{u}, A ⊆ γ.toZFSet →
         (∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u})) (φ : Language.set.BoundedFormula Empty (k + 1)),
-          φ.IsLevySigma n ∧
+          IsLevySigma n φ ∧
             ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) →
         A ∈ M := by
   rw [sigmaProjectum_eq_rank_iff]
@@ -903,7 +915,7 @@ theorem sigmaProjectum_eq_rank_iff_of_isTransitive {n : ℕ} {M : ZFSet.{u}}
     have hγ_mem : γ.toZFSet ∈ jensen α := toZFSet_mem_jensen_iff.mpr hγ
     have hγ_sub : γ.toZFSet ⊆ jensen α := (isTransitive_jensen α).subset_of_mem hγ_mem
     obtain ⟨_, k, ps, φ, hφ_sigma0, hrel⟩ := hdef
-    have hφ_d0 : φ.IsDelta0 := BoundedFormula.isLevySigma_zero_iff.mp hφ_sigma0
+    have hφ_d0 : φ.IsDelta0 := isLevySigma_zero_iff.mp hφ_sigma0
     have htrans_cls : ZFClass.IsTransitiveClass (jensen α : ZFClass.{u}) :=
       ZFClass.isTransitiveClass_coe_iff.mpr (isTransitive_jensen α)
     have hA_eq : A = γ.toZFSet.sep

@@ -17,11 +17,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
-# Uniform Zero Spacing, Boundary-Factor Equivalence, and Gauss–Jacobi Weight Asymptotics
+# Uniform Zero Spacing and Boundary-Factor Equivalence
 
-Establishes the uniform zero-spacing, boundary-factor comparison, and Gauss–Jacobi quadrature
-weight asymptotics for classical Jacobi weights `jacobiWeight γ δ` (`-1 < γ`, `-1 < δ`), together
-with their specializations to Gauss–Jacobi–Lobatto nodes and weights.
+Establishes uniform angular and algebraic zero-spacing bounds, extreme-zero boundary-gap
+estimates, and uniform two-sided boundary-factor and `jacobiWeight` comparisons across
+consecutive zero intervals for classical Jacobi polynomials (`-1 < γ`, `-1 < δ`).
 
 ## Main declarations
 

@@ -54,10 +54,9 @@ Frobenius decomposition:
 
 * `LinearMap.singularValues_add_index_le`, `LinearMap.singularValues_add_le_of_rank_le`:
   operator singular-value index shift and rank-perturbation lower bound.
-* `Matrix.singularValues_add_le_of_rank_le`, `Matrix.singularValues_sub_le_of_rank_le`,
-  `Matrix.singularValues_sub_truncatedSVD`, `Matrix.kyFanSum_sub_truncatedSVD_le`,
-  `Matrix.mirsky_unitarilyInvariantSeminorm`: Mirsky's low-rank approximation theorem in every
-  unitarily invariant seminorm.
+* `Matrix.singularValues_sub_le_of_rank_le`, `Matrix.singularValues_sub_truncatedSVD`,
+  `Matrix.kyFanSum_sub_truncatedSVD_le`, `Matrix.mirsky_unitarilyInvariantSeminorm`: Mirsky's
+  low-rank approximation theorem in every unitarily invariant seminorm.
 * `Matrix.PosSemidef.col_U_eq_col_V_of_pos`, `Matrix.PosSemidef.mul_diagonal_mul_transpose_eq`,
   `Matrix.projCompress`, `Matrix.symmPosSemidefTruncSVD`,
   `Matrix.posSemidef_symmPosSemidefTruncSVD`, `Matrix.posSemidef_sub_symmPosSemidefTruncSVD`,
@@ -126,8 +125,8 @@ variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n
 
 /-- Additive rank-perturbation tail shift for matrices: if `B.rank ≤ r`, then
 `(toEuclideanLin (A + B)).singularValues (j + r) ≤ (toEuclideanLin A).singularValues j`. -/
-private
-theorem singularValues_add_le_of_rank_le (A B : Matrix m n 𝕜) {r : ℕ} (hB : B.rank ≤ r) (j : ℕ) :
+private theorem singularValues_add_le_of_rank_le (A B : Matrix m n 𝕜) {r : ℕ}
+    (hB : B.rank ≤ r) (j : ℕ) :
     (toEuclideanLin (A + B)).singularValues (j + r) ≤ (toEuclideanLin A).singularValues j := by
   rw [LinearEquiv.map_add]
   refine LinearMap.singularValues_add_le_of_rank_le _ _ ?_ j

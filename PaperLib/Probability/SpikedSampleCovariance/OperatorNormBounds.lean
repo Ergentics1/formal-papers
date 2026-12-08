@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Probability.SpikedSampleCovariance.ProductSpiked.SpikedTruncation
 public import PaperLib.Probability.SpikedSampleCovariance.SecularReduction
 public import PaperLib.Probability.SpikedSampleCovariance.WalkCounting
 
@@ -13,9 +14,9 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 This module collects two foundational operator-norm tools for spiked sample covariance matrices:
 
 1. **Deterministic matrix operator-norm bounds** (`namespace Matrix`): Schur's test
-   (`l2_opNorm_le_sqrt_mul_of_row_col_sum`), Frobenius upper bound (`l2_opNorm_le_frobenius`),
-   constant-matrix bound (`l2_opNorm_const_le`), and bilinear perturbation inequalities for
-   `companionSampleCovariance` and `anisotropicSampleCovariance`.
+   (`l2_opNorm_le_sqrt_mul_of_row_col_sum`), constant-matrix bound (`l2_opNorm_const_le`), and
+   bilinear perturbation inequalities for `companionSampleCovariance` and
+   `anisotropicSampleCovariance`.
 2. **High-moment trace and tail operator-norm bounds** (`namespace ProbabilityTheory`): combining
    the bipartite closed-walk counting bounds in `WalkCounting` with entrywise independence gives
    `integral_trace_sampleCovariance_pow_le` and `measure_l2_opNorm_sampleCovariance_gt_le`.
@@ -96,34 +97,10 @@ theorem l2_opNorm_le_of_row_col_sum {p n : ℕ}
   calc ‖M‖ ≤ Real.sqrt (R * R) := l2_opNorm_le_sqrt_mul_of_row_col_sum M hR0 hR0 hrow hcol
     _ = R := Real.sqrt_mul_self hR0
 
-/-- The Euclidean operator norm of a real rectangular matrix is bounded by its Frobenius norm. -/
-theorem l2_opNorm_le_frobenius {p n : ℕ} (M : Matrix (Fin p) (Fin n) ℝ) :
-    ‖M‖ ≤ Real.sqrt (∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2) := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
-  have hsq : ‖(Matrix.toEuclideanLin M) x‖ ^ 2 ≤
-      (∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2) * ‖x‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    calc ∑ i : Fin p, ‖((Matrix.toEuclideanLin M) x).ofLp i‖ ^ 2
-        ≤ ∑ i : Fin p, (∑ j : Fin n, (M i j) ^ 2) * ∑ j : Fin n, ‖x.ofLp j‖ ^ 2 := by
-          refine Finset.sum_le_sum fun i _ ↦ ?_
-          have hval : ((Matrix.toEuclideanLin M) x).ofLp i = ∑ j : Fin n, M i j * x.ofLp j := rfl
-          rw [hval, Real.norm_eq_abs, sq_abs]
-          simpa [Real.norm_eq_abs, sq_abs] using
-            Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ M i j) (fun j ↦ x.ofLp j)
-      _ = (∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2) * ∑ j : Fin n, ‖x.ofLp j‖ ^ 2 := by
-          rw [Finset.sum_mul]
-  have hf_nn : 0 ≤ ∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hle_sq : ‖(Matrix.toEuclideanLin M) x‖ ^ 2 ≤
-      (Real.sqrt (∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2) * ‖x‖) ^ 2 := by
-    rwa [mul_pow, Real.sq_sqrt hf_nn]
-  exact le_of_sq_le_sq hle_sq (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
-
 /-- Operator-norm bound for a constant `p × n` real matrix. -/
 theorem l2_opNorm_const_le {p n : ℕ} (c : ℝ) :
     ‖Matrix.of (fun (_ : Fin p) (_ : Fin n) ↦ c)‖ ≤ Real.sqrt ((p : ℝ) * (n : ℝ)) * |c| := by
-  refine (l2_opNorm_le_frobenius _).trans ?_
+  refine (l2_opNorm_le_sqrt_sum_sq _).trans ?_
   simp only [Matrix.of_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   rw [← mul_assoc, Real.sqrt_mul (by positivity), Real.sqrt_sq_eq_abs]
 

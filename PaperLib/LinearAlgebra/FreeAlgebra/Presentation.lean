@@ -451,8 +451,8 @@ variable (R) in
 `w : X → ℕ`, consisting of elements supported on words of weighted length `n`. -/
 @[expose] noncomputable def weightedGrade (w : X → ℕ) (n : ℕ) :
     Submodule R (FreeAlgebra R X) where
-  carrier := {x | ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff R u x = 0}
-  zero_mem' u _ := map_zero (coeff R u)
+  carrier := {x | ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff u x = 0}
+  zero_mem' u _ := map_zero (coeff (R := R) u)
   add_mem' hx hy u hu := by rw [map_add, hx u hu, hy u hu, add_zero]
   smul_mem' r x hx u hu := by rw [map_smul, hx u hu, smul_zero]
 
@@ -460,13 +460,13 @@ variable (R) in
 /-- Definitional characterization of `FreeAlgebra.weightedGrade R w n`. -/
 theorem weightedGrade_def (w : X → ℕ) (n : ℕ) :
     (weightedGrade R w n : Set (FreeAlgebra R X)) =
-      {x | ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff R u x = 0} :=
+      {x | ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff u x = 0} :=
   rfl
 
 @[simp, grind =]
 theorem mem_weightedGrade_iff {w : X → ℕ} {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ weightedGrade R w n ↔
-      ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff R u x = 0 :=
+      ∀ u : FreeMonoid X, FreeMonoid.weightedLength w u ≠ n → coeff u x = 0 :=
   Iff.rfl
 
 variable (R) in
@@ -492,7 +492,7 @@ variable (R) in
 theorem algebraMap_mem_weightedGrade_zero (w : X → ℕ) (r : R) :
     algebraMap R (FreeAlgebra R X) r ∈ weightedGrade R w 0 := by
   intro u hu
-  rw [coeff_algebraMap]
+  rw [coeff_algebraMap_eq_ite]
   refine ite_eq_right_iff.mpr fun hnil ↦ False.elim (hu ?_)
   rw [FreeMonoid.weightedLength_def, hnil, List.map_nil, List.sum_nil]
 
@@ -536,12 +536,12 @@ noncomputable def weightedProj (w : X → ℕ) (n : ℕ) :
 kills all others. -/
 @[simp, grind =]
 theorem coeff_weightedProj (w : X → ℕ) (n : ℕ) (u : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R u (weightedProj R w n x) =
-      if FreeMonoid.weightedLength w u = n then coeff R u x else 0 := by
+    coeff u (weightedProj R w n x) =
+      if FreeMonoid.weightedLength w u = n then coeff u x else 0 := by
   classical
   have h := LinearMap.congr_fun
-    (f := (coeff R u).comp (weightedProj R w n))
-    (g := if FreeMonoid.weightedLength w u = n then coeff R u else 0)
+    (f := (coeff u).comp (weightedProj R w n))
+    (g := if FreeMonoid.weightedLength w u = n then coeff u else 0)
     ((basisFreeMonoid R X).ext fun v ↦ by
       simp only [LinearMap.comp_apply, weightedProj, Module.Basis.constr_basis]
       by_cases hv : FreeMonoid.weightedLength w v = n <;>
@@ -628,29 +628,29 @@ noncomputable instance instGradedAlgebraWeightedGrade (w : X → ℕ) :
       dsimp only [Subtype.coe_mk]
       change weightedDecomposeHom R w x = _
       have hrepr : x = ∑ u ∈ ((basisFreeMonoid R X).repr x).support,
-          coeff R u x • basisFreeMonoid R X u := by
+          coeff u x • basisFreeMonoid R X u := by
         conv_lhs => rw [← (basisFreeMonoid R X).linearCombination_repr x]
         rw [Finsupp.linearCombination_apply, Finsupp.sum]
-        rfl
+        simp only [repr_basisFreeMonoid_apply]
       have hlen : ∀ u ∈ ((basisFreeMonoid R X).repr x).support,
           FreeMonoid.weightedLength w u = n := fun u hu ↦ by
         by_contra hne
-        exact (Finsupp.mem_support_iff.mp hu) (hx u hne)
+        exact (Finsupp.mem_support_iff.mp hu) (by rw [repr_basisFreeMonoid_apply]; exact hx u hne)
       conv_lhs => rw [hrepr]
       rw [map_sum]
       let g : FreeMonoid X → ↥(weightedGrade R w n) := fun u ↦
         if hu : FreeMonoid.weightedLength w u = n then
-          ⟨coeff R u x • basisFreeMonoid R X u,
+          ⟨coeff u x • basisFreeMonoid R X u,
             Submodule.smul_mem _ _ (basisFreeMonoid_mem_weightedGrade R w hu)⟩
         else 0
       have hterm : ∀ u ∈ ((basisFreeMonoid R X).repr x).support,
-          weightedDecomposeHom R w (coeff R u x • basisFreeMonoid R X u) =
+          weightedDecomposeHom R w (coeff u x • basisFreeMonoid R X u) =
             DirectSum.of (fun k : ℕ ↦ ↥(weightedGrade R w k)) n (g u) := by
         intro u hu
         have hlu : FreeMonoid.weightedLength w u = n := hlen u hu
         rw [map_smul, weightedDecomposeHom_basisFreeMonoid, ← DirectSum.of_smul]
         refine DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext hlu ?_)
-        change coeff R u x • basisFreeMonoid R X u = (g u : FreeAlgebra R X)
+        change coeff u x • basisFreeMonoid R X u = (g u : FreeAlgebra R X)
         simp only [g, hlu, ↓reduceDIte]
       rw [Finset.sum_congr rfl hterm, ← map_sum]
       congr 1
@@ -664,8 +664,8 @@ has the same word coordinates as `weightedProj R w n x`. -/
 @[simp]
 theorem coeff_decompose_weightedGrade (w : X → ℕ) (n : ℕ) (u : FreeMonoid X)
     (x : FreeAlgebra R X) :
-    coeff R u ((DirectSum.decompose (weightedGrade R w) x n : weightedGrade R w n) :
-      FreeAlgebra R X) = if FreeMonoid.weightedLength w u = n then coeff R u x else 0 := by
+    coeff u ((DirectSum.decompose (weightedGrade R w) x n : weightedGrade R w n) :
+      FreeAlgebra R X) = if FreeMonoid.weightedLength w u = n then coeff u x else 0 := by
   classical
   have hproj : ((DirectSum.decompose (weightedGrade R w) x n : weightedGrade R w n) :
       FreeAlgebra R X) = weightedProj R w n x := by
@@ -697,8 +697,8 @@ consists precisely of the scalar multiples `algebraMap R (FreeAlgebra R X) r`. -
 theorem mem_weightedGrade_zero_iff_of_pos {w : X → ℕ} (hw : ∀ i, 0 < w i)
     {x : FreeAlgebra R X} :
     x ∈ weightedGrade R w 0 ↔ ∃ r : R, x = algebraMap R (FreeAlgebra R X) r := by
-  refine ⟨fun hx ↦ ⟨coeff R (1 : FreeMonoid X) x, ext_coeff fun u ↦ ?_⟩, ?_⟩
-  · rw [coeff_algebraMap]
+  refine ⟨fun hx ↦ ⟨coeff (1 : FreeMonoid X) x, ext_coeff fun u ↦ ?_⟩, ?_⟩
+  · rw [coeff_algebraMap_eq_ite]
     by_cases hu : u.toList = []
     · have hu1 : u = 1 := FreeMonoid.ext hu
       simp [hu1]
@@ -720,8 +720,8 @@ variable (R) in
 elements supported on words of weighted length at most `n`. -/
 @[expose] noncomputable def weightedFiltration (w : X → ℕ) (n : ℕ) :
     Submodule R (FreeAlgebra R X) where
-  carrier := {x | ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff R u x = 0}
-  zero_mem' u _ := map_zero (coeff R u)
+  carrier := {x | ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff u x = 0}
+  zero_mem' u _ := map_zero (coeff (R := R) u)
   add_mem' hx hy u hu := by rw [map_add, hx u hu, hy u hu, add_zero]
   smul_mem' r x hx u hu := by rw [map_smul, hx u hu, smul_zero]
 
@@ -729,13 +729,13 @@ variable (R) in
 /-- Definitional characterization of `FreeAlgebra.weightedFiltration R w n`. -/
 theorem weightedFiltration_def (w : X → ℕ) (n : ℕ) :
     (weightedFiltration R w n : Set (FreeAlgebra R X)) =
-      {x | ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff R u x = 0} :=
+      {x | ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff u x = 0} :=
   rfl
 
 @[simp, grind =]
 theorem mem_weightedFiltration_iff {w : X → ℕ} {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ weightedFiltration R w n ↔
-      ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff R u x = 0 :=
+      ∀ u : FreeMonoid X, n < FreeMonoid.weightedLength w u → coeff u x = 0 :=
   Iff.rfl
 
 variable (R) in
@@ -787,7 +787,7 @@ instance instIsExhaustiveWeightedFiltration (w : X → ℕ) :
   let S := ((basisFreeMonoid R X).repr x).support
   refine ⟨S.sup (FreeMonoid.weightedLength w), fun u hu ↦ ?_⟩
   by_contra hne
-  have huS : u ∈ S := Finsupp.mem_support_iff.mpr hne
+  have huS : u ∈ S := Finsupp.mem_support_iff.mpr (by rwa [repr_basisFreeMonoid_apply])
   have hle : FreeMonoid.weightedLength w u ≤ S.sup (FreeMonoid.weightedLength w) :=
     Finset.le_sup (f := FreeMonoid.weightedLength w) huS
   omega
@@ -842,25 +842,25 @@ private theorem weightedAssociatedGradedTo_of_mem_weightedGrade {w : X → ℕ} 
       Algebra.Filtration.symbol (weightedFiltration R w) n
         ⟨x, weightedGrade_le_weightedFiltration R w le_rfl hx⟩ := by
   have hrepr : x = ∑ u ∈ ((basisFreeMonoid R X).repr x).support,
-      coeff R u x • basisFreeMonoid R X u := by
+      coeff u x • basisFreeMonoid R X u := by
     conv_lhs => rw [← (basisFreeMonoid R X).linearCombination_repr x]
     rw [Finsupp.linearCombination_apply, Finsupp.sum]
-    rfl
+    simp only [repr_basisFreeMonoid_apply]
   have hlen : ∀ u ∈ ((basisFreeMonoid R X).repr x).support,
       FreeMonoid.weightedLength w u = n := fun u hu ↦ by
     by_contra hne
-    exact (Finsupp.mem_support_iff.mp hu) (hx u hne)
+    exact (Finsupp.mem_support_iff.mp hu) (by rw [repr_basisFreeMonoid_apply]; exact hx u hne)
   conv_lhs => rw [hrepr]
   rw [map_sum]
   let g : FreeMonoid X → ↥(weightedFiltration R w n) := fun u ↦
     if hu : FreeMonoid.weightedLength w u = n then
-      ⟨coeff R u x • basisFreeMonoid R X u,
+      ⟨coeff u x • basisFreeMonoid R X u,
         Submodule.smul_mem _ _
           (weightedGrade_le_weightedFiltration R w le_rfl
             (basisFreeMonoid_mem_weightedGrade R w hu))⟩
     else 0
   have hterm : ∀ u ∈ ((basisFreeMonoid R X).repr x).support,
-      weightedAssociatedGradedTo R w (coeff R u x • basisFreeMonoid R X u) =
+      weightedAssociatedGradedTo R w (coeff u x • basisFreeMonoid R X u) =
         Algebra.Filtration.symbol (weightedFiltration R w) n (g u) := by
     intro u hu
     have hlu : FreeMonoid.weightedLength w u = n := hlen u hu
@@ -873,7 +873,7 @@ private theorem weightedAssociatedGradedTo_of_mem_weightedGrade {w : X → ℕ} 
       intro m k hmk a b ha hb hab
       subst hmk; subst hab; rfl
     refine hcongr hlu _ _ ?_
-    change coeff R u x • basisFreeMonoid R X u = (g u : FreeAlgebra R X)
+    change coeff u x • basisFreeMonoid R X u = (g u : FreeAlgebra R X)
     simp only [g, hlu, ↓reduceDIte]
   rw [Finset.sum_congr rfl hterm, ← map_sum]
   congr 1
@@ -1083,11 +1083,11 @@ noncomputable def rightLetterCoord (i : X) : FreeAlgebra R X →ₗ[R] FreeAlgeb
 `(v * FreeMonoid.of i)`-coordinate of `x`. -/
 @[simp, grind =]
 theorem coeff_rightLetterCoord (i : X) (v : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R v (rightLetterCoord R i x) = coeff R (v * FreeMonoid.of i) x := by
+    coeff v (rightLetterCoord R i x) = coeff (v * FreeMonoid.of i) x := by
   classical
   refine LinearMap.congr_fun
-    (f := (coeff R v).comp (rightLetterCoord R i))
-    (g := coeff R (v * FreeMonoid.of i))
+    (f := (coeff v).comp (rightLetterCoord R i))
+    (g := coeff (v * FreeMonoid.of i))
     ((basisFreeMonoid R X).ext fun u ↦ ?_) x
   simp only [LinearMap.comp_apply, rightLetterCoord, Module.Basis.constr_basis,
     coeff_basisFreeMonoid]
@@ -1117,7 +1117,7 @@ theorem coeff_rightLetterCoord (i : X) (v : FreeMonoid X) (x : FreeAlgebra R X) 
 theorem rightLetterCoord_algebraMap (i : X) (r : R) :
     rightLetterCoord R i (algebraMap R (FreeAlgebra R X) r) = 0 := by
   refine ext_coeff fun v ↦ ?_
-  rw [coeff_rightLetterCoord, coeff_algebraMap, map_zero]
+  rw [coeff_rightLetterCoord, coeff_algebraMap_eq_ite, map_zero]
   refine ite_eq_right_iff.mpr fun hnil ↦ ?_
   have hlen := congrArg List.length hnil
   simp [FreeMonoid.toList_mul] at hlen
@@ -1131,13 +1131,13 @@ theorem rightLetterCoord_one (i : X) :
 theorem rightLetterCoord_ι [DecidableEq X] (j i : X) :
     rightLetterCoord R j (ι R i) = if i = j then 1 else 0 := by
   refine ext_coeff fun v ↦ ?_
-  rw [coeff_rightLetterCoord, coeff_ι]
+  rw [coeff_rightLetterCoord, coeff_ι_eq_ite]
   have hvj : (v * FreeMonoid.of j).toList = v.toList ++ [j] := by
     simp [FreeMonoid.toList_mul]
   rw [hvj]
   by_cases hij : i = j
   · subst hij
-    rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h rfl), coeff_one]
+    rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h rfl), coeff_one_eq_ite]
     by_cases hv : v.toList = []
     · simp [hv]
     · have hne : v.toList ++ [i] ≠ [i] := by
@@ -1154,16 +1154,16 @@ theorem rightLetterCoord_ι [DecidableEq X] (j i : X) :
     exact hrev.1.symm
 
 /-- Left-module linearity of `rightLetterCoord R i` on products whose right factor has zero constant
-term: if `coeff R 1 b = 0`, then `rightLetterCoord R i (a * b) = a * rightLetterCoord R i b`. -/
+term: if `coeff 1 b = 0`, then `rightLetterCoord R i (a * b) = a * rightLetterCoord R i b`. -/
 theorem rightLetterCoord_mul_of_coeff_one_eq_zero (i : X) {a b : FreeAlgebra R X}
-    (hb : coeff R (1 : FreeMonoid X) b = 0) :
+    (hb : coeff (1 : FreeMonoid X) b = 0) :
     rightLetterCoord R i (a * b) = a * rightLetterCoord R i b := by
   refine ext_coeff fun v ↦ ?_
   rw [coeff_rightLetterCoord, coeff_mul, coeff_mul]
   have hvlen : (v * FreeMonoid.of i).toList.length = v.toList.length + 1 := by
     simp [FreeMonoid.toList_mul]
   rw [hvlen, Finset.sum_range_succ]
-  have hlast : coeff R (FreeMonoid.ofList ((v * FreeMonoid.of i).toList.drop
+  have hlast : coeff (FreeMonoid.ofList ((v * FreeMonoid.of i).toList.drop
       (v.toList.length + 1))) b = 0 := by
     have hdrop : (v * FreeMonoid.of i).toList.drop (v.toList.length + 1) = [] := by
       rw [← hvlen, List.drop_length]
@@ -1188,7 +1188,7 @@ theorem rightLetterCoord_mul_of_coeff_one_eq_zero (i : X) {a b : FreeAlgebra R X
 @[simp, grind =]
 theorem rightLetterCoord_mul_ι [DecidableEq X] (j i : X) (a : FreeAlgebra R X) :
     rightLetterCoord R j (a * ι R i) = if i = j then a else 0 := by
-  have h1 : coeff R (1 : FreeMonoid X) (ι R i) = 0 := by
+  have h1 : coeff (1 : FreeMonoid X) (ι R i) = 0 := by
     simp
   rw [rightLetterCoord_mul_of_coeff_one_eq_zero j h1, rightLetterCoord_ι]
   split_ifs <;> simp
@@ -1197,7 +1197,7 @@ theorem rightLetterCoord_mul_ι [DecidableEq X] (j i : X) (a : FreeAlgebra R X) 
 `b : FreeAlgebra R X` with zero constant term decomposes as
 `∑ i : X, rightLetterCoord R i b * ι R i = b`. -/
 theorem sum_rightLetterCoord_mul_ι [Fintype X] {b : FreeAlgebra R X}
-    (hb : coeff R (1 : FreeMonoid X) b = 0) :
+    (hb : coeff (1 : FreeMonoid X) b = 0) :
     ∑ i : X, rightLetterCoord R i b * ι R i = b := by
   classical
   refine ext_coeff fun u ↦ ?_
@@ -1215,8 +1215,8 @@ theorem sum_rightLetterCoord_mul_ι [Fintype X] {b : FreeAlgebra R X}
       simpa [FreeMonoid.toList_mul, List.reverse_reverse, List.reverse_cons] using h
     rw [map_sum]
     have hterm : ∀ i : X,
-        coeff R u (rightLetterCoord R i b * ι R i) =
-          if i = a then coeff R u b else 0 := by
+        coeff u (rightLetterCoord R i b * ι R i) =
+          if i = a then coeff u b else 0 := by
       intro i
       rw [coeff_mul]
       have hulen : u.toList.length = l.reverse.length + 1 := by
@@ -1224,8 +1224,8 @@ theorem sum_rightLetterCoord_mul_ι [Fintype X] {b : FreeAlgebra R X}
         simp [FreeMonoid.toList_mul]
       rw [hulen, Finset.sum_range_succ, Finset.sum_range_succ]
       have hinit : ∑ k ∈ Finset.range l.reverse.length,
-          coeff R (FreeMonoid.ofList (u.toList.take k)) (rightLetterCoord R i b) *
-            coeff R (FreeMonoid.ofList (u.toList.drop k)) (ι R i) = 0 := by
+          coeff (FreeMonoid.ofList (u.toList.take k)) (rightLetterCoord R i b) *
+            coeff (FreeMonoid.ofList (u.toList.drop k)) (ι R i) = 0 := by
         refine Finset.sum_eq_zero fun k hk ↦ ?_
         rw [Finset.mem_range] at hk
         have hdrop_len : (u.toList.drop k).length ≠ 1 := by
@@ -1233,11 +1233,11 @@ theorem sum_rightLetterCoord_mul_ι [Fintype X] {b : FreeAlgebra R X}
           omega
         have hne : u.toList.drop k ≠ [i] := fun heq ↦
           hdrop_len (by rw [heq, List.length_singleton])
-        rw [coeff_ι, FreeMonoid.toList_ofList, ite_eq_right_iff.mpr fun h ↦ False.elim (hne h),
-          mul_zero]
-      have hlast : coeff R (FreeMonoid.ofList (u.toList.drop (l.reverse.length + 1))) (ι R i) =
+        rw [coeff_ι_eq_ite, FreeMonoid.toList_ofList,
+          ite_eq_right_iff.mpr fun h ↦ False.elim (hne h), mul_zero]
+      have hlast : coeff (FreeMonoid.ofList (u.toList.drop (l.reverse.length + 1))) (ι R i) =
           0 := by
-        rw [coeff_ι, FreeMonoid.toList_ofList, ← hulen, List.drop_length]
+        rw [coeff_ι_eq_ite, FreeMonoid.toList_ofList, ← hulen, List.drop_length]
         simp
       rw [hinit, zero_add, hlast, mul_zero, add_zero]
       have htake : FreeMonoid.ofList (u.toList.take l.reverse.length) =
@@ -1248,7 +1248,7 @@ theorem sum_rightLetterCoord_mul_ι [Fintype X] {b : FreeAlgebra R X}
       have hdrop : u.toList.drop l.reverse.length = [a] := by
         rw [hu, FreeMonoid.toList_mul, FreeMonoid.toList_ofList, FreeMonoid.toList_of,
           List.drop_left]
-      rw [htake, coeff_ι, FreeMonoid.toList_ofList, hdrop]
+      rw [htake, coeff_ι_eq_ite, FreeMonoid.toList_ofList, hdrop]
       by_cases hia : i = a
       · subst hia
         simp [coeff_rightLetterCoord, ← hu]
@@ -1286,7 +1286,7 @@ theorem weightedGrade_rat_fin2_witness :
     have h1 : ι ℚ (1 : Fin 2) ∈ weightedGrade ℚ w 2 := ι_mem_weightedGrade ℚ w 1
     exact (weightedGrade ℚ w 2).add_mem h0sq h1
   · intro hmem
-    have hzero : coeff ℚ (FreeMonoid.of (0 : Fin 2)) (ι ℚ (0 : Fin 2)) = 0 :=
+    have hzero : coeff (FreeMonoid.of (0 : Fin 2)) (ι ℚ (0 : Fin 2)) = 0 :=
       hmem (FreeMonoid.of 0) (by decide)
     rw [coeff_of_ι_self] at hzero
     exact one_ne_zero hzero
@@ -1307,7 +1307,7 @@ theorem rightLetterCoord_rat_fin2_witness :
   refine ⟨h1, h0, ?_⟩
   rw [h1, h0]
   intro heq
-  have hc := congrArg (coeff ℚ (FreeMonoid.of (0 : Fin 2))) heq
+  have hc := congrArg (coeff (R := ℚ) (FreeMonoid.of (0 : Fin 2))) heq
   simp at hc
 
 end SeparationWitnesses

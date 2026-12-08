@@ -282,17 +282,33 @@ private lemma not_areCollinear_of_isNoncollinearTriple {a b c : H₂}
 theorem isIncidenceGeometry_hyperboloidPlaneLines :
     IsIncidenceGeometry hyperboloidPlaneLines := by
   rw [isIncidenceGeometry_iff]
-  refine ⟨fun l ⟨n, hn, hln⟩ ↦ hln ▸ ⟨geodesicProj hn (parametrization 0),
-      geodesicProj_mem_hyperboloidGeodesic hn _⟩,
+  refine ⟨?_,
     fun p q hpq ↦ ⟨hyperboloidGeodesic (hyperboloidJoinNormal p q),
       ⟨⟨hyperboloidJoinNormal p q, isSpacelikeUnit_hyperboloidJoinNormal hpq, rfl⟩,
         (mem_hyperboloidGeodesic_joinNormal_iff hpq p).mpr (lorentzForm_lorentzCross_left p q),
         (mem_hyperboloidGeodesic_joinNormal_iff hpq q).mpr (lorentzForm_lorentzCross_right p q)⟩,
       fun l ⟨⟨n, hn, hln⟩, hp, hq⟩ ↦
         hln ▸ eq_hyperboloidGeodesic_joinNormal hpq hn (hln ▸ hp) (hln ▸ hq)⟩, ?_⟩
-  obtain ⟨a, b, c, hnc⟩ := exists_isNoncollinearTriple
-  exact ⟨a, b, c, ne_of_isNoncollinearTriple_pq hnc, ne_of_isNoncollinearTriple_qr hnc,
-    ne_of_isNoncollinearTriple_pr hnc, not_areCollinear_of_isNoncollinearTriple hnc⟩
+  · rintro l ⟨n, hn, rfl⟩
+    set p := geodesicProj hn (parametrization 0)
+    have hp : p ∈ hyperboloidGeodesic n := geodesicProj_mem_hyperboloidGeodesic hn _
+    have hpn : lorentzForm (p : ℝ × E₂) n = 0 := mem_hyperboloidGeodesic.mp hp
+    set v := lorentzCross (p : ℝ × E₂) n
+    have hvv : lorentzForm v v = 1 := by
+      rw [lorentzForm_lorentzCross_self, hpn, lorentzForm_self_eq_neg_one p,
+        isSpacelikeUnit_iff.mp hn]; ring
+    have hpv : lorentzForm (p : ℝ × E₂) v = 0 := lorentzForm_left_lorentzCross _ _
+    have hv_tan : v ∈ tangent p := by
+      rw [mem_tangent]; rw [lorentzForm_apply] at hpv; linarith
+    refine ⟨p, hp, perpGeodesicPoint p ⟨v, hv_tan⟩ hvv 1, ?_, fun heq ↦ ?_⟩
+    · rw [mem_hyperboloidGeodesic, coe_perpGeodesicPoint]
+      have hvn : lorentzForm v n = 0 := lorentzForm_lorentzCross_right _ _
+      simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hpn, hvn]; ring
+    · have hd := hyperboloidDist_perpGeodesicPoint p ⟨v, hv_tan⟩ hvv 1
+      rw [← heq, hyperboloidDist_self, abs_one] at hd; exact zero_ne_one hd
+  · obtain ⟨a, b, c, hnc⟩ := exists_isNoncollinearTriple
+    exact ⟨a, b, c, ne_of_isNoncollinearTriple_pq hnc, ne_of_isNoncollinearTriple_qr hnc,
+      ne_of_isNoncollinearTriple_pr hnc, not_areCollinear_of_isNoncollinearTriple hnc⟩
 
 /-- For distinct points $p \neq q$ in $\mathcal{H}^2$, the unique line in `hyperboloidPlaneLines`
 containing $p$ and $q$ is the geodesic cut orthogonal to `hyperboloidJoinNormal p q`. -/

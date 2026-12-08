@@ -15,8 +15,8 @@ group word-metric spaces (`Group.WithWordDist`), invariance of growth equivalenc
 `Group.HasSubexponentialGrowth`, `Group.HasIntermediateGrowth`, `Group.HasExponentialGrowth`) under
 quasi-isometries, finite-index subgroups, and abstract commensurability
 (`Group.IsAbstractlyCommensurable`), quotient-subgroup word-ball cardinality bounds, finite-kernel
-growth invariance, and the classification of finitely generated groups of polynomial growth of
-degrees `0` and `1`.
+growth invariance, the characterization of degree-`0` word growth (finite groups), and linear word
+growth for infinite virtually cyclic groups.
 
 ## Main declarations
 
@@ -50,8 +50,9 @@ degrees `0` and `1`.
   `Group.growthEquiv_wordGrowth_dihedralGroup_zero`,
   `Group.closure_dihedralGroup_zero_sr_pair`,
   `Group.growthEquiv_wordGrowth_dihedralGroup_zero_sr`: quotient-subgroup bounds, finite-kernel
-  extensions, and exact characterization of degrees `0` (finite groups) and `1` (infinite
-  virtually cyclic groups).
+  extensions, exact characterization of degree-`0` growth (finite groups), linear lower bounds for
+  infinite groups, and linear word growth for infinite virtually cyclic groups (including
+  `DihedralGroup 0`).
 -/
 
 public section
@@ -616,8 +617,8 @@ theorem growthEquiv_wordGrowth_int_singleton :
   rw [heq, hid]
   exact growthEquiv_two_mul_add_one_pow 1
 
-/-- **Degree-`1` word-growth characterization for infinite virtually cyclic groups**: if `G` is
-infinite and virtually cyclic and `S` generates `G`, then `wordGrowth S` is growth-equivalent to
+/-- **Linear (degree-`1`) word growth for infinite virtually cyclic groups**: if `G` is infinite
+and virtually cyclic and `S` generates `G`, then `wordGrowth S` is growth-equivalent to
 `fun n ↦ n`. -/
 theorem growthEquiv_wordGrowth_of_isVirtuallyCyclic_of_infinite {G : Type*} [Group G]
     [IsVirtuallyCyclic G] [Infinite G] {S : Finset G}

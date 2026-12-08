@@ -30,6 +30,7 @@ graphs whose adjacency matrix lies in a Bose--Mesner algebra.
 
 open scoped Matrix
 open AssociationScheme
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### Section 1: Commutativity of Association Schemes of Rank at Most 5 -/
 
@@ -1074,9 +1075,9 @@ variable {X I : Type*} [Fintype X] [DecidableEq X] [Fintype I] {i₀ : I} {A : I
 
 private lemma dsrg_disc_neg_false {D : Digraph X} (hloop : D.IsLoopless) (x₀ : X)
     {k t l μ : ℕ} (ht : 0 < t) (htk : t < k)
-    (hrow : D.adjMatrix ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
-    (hsq : D.adjMatrix ℝ * D.adjMatrix ℝ =
-      (t : ℝ) • 1 + (l : ℝ) • D.adjMatrix ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - D.adjMatrix ℝ))
+    (hrow : adjMatrix D ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
+    (hsq : adjMatrix D ℝ * adjMatrix D ℝ =
+      (t : ℝ) • 1 + (l : ℝ) • adjMatrix D ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - adjMatrix D ℝ))
     (htr_re : (k : ℝ) + ((Fintype.card X - 1 : ℕ) : ℝ) * (((l : ℝ) - (μ : ℝ)) / 2) = 0) :
     False := by
   classical
@@ -1084,7 +1085,7 @@ private lemma dsrg_disc_neg_false {D : Digraph X} (hloop : D.IsLoopless) (x₀ :
   have hparam : (k : ℝ) ^ 2 = (t : ℝ) - (μ : ℝ) + ((l : ℝ) - (μ : ℝ)) * (k : ℝ) +
       (μ : ℝ) * (Fintype.card X : ℝ) := by
     have h1 := congr_arg (· * allOnes X ℝ) hsq
-    have hA2J : (D.adjMatrix ℝ * D.adjMatrix ℝ) * allOnes X ℝ = ((k : ℝ) ^ 2) • allOnes X ℝ := by
+    have hA2J : (adjMatrix D ℝ * adjMatrix D ℝ) * allOnes X ℝ = ((k : ℝ) ^ 2) • allOnes X ℝ := by
       rw [Matrix.mul_assoc, hrow, Matrix.mul_smul, hrow, smul_smul, sq]
     have hJ2 : allOnes X ℝ * allOnes X ℝ = (Fintype.card X : ℝ) • allOnes X ℝ := by
       ext x y; simp [Matrix.mul_apply]
@@ -1098,12 +1099,12 @@ private lemma dsrg_disc_neg_false {D : Digraph X} (hloop : D.IsLoopless) (x₀ :
   have hk_le : k ≤ Fintype.card X - 1 := by
     have h1 := congr_fun (congr_fun hrow x₀) x₀
     simp only [Matrix.mul_apply, allOnes_apply, mul_one, Matrix.smul_apply, smul_eq_mul] at h1
-    have hle : ∑ y : X, D.adjMatrix ℝ x₀ y ≤ ((Fintype.card X - 1 : ℕ) : ℝ) := by
+    have hle : ∑ y : X, adjMatrix D ℝ x₀ y ≤ ((Fintype.card X - 1 : ℕ) : ℝ) := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x₀),
         Digraph.adjMatrix_apply_of_not_adj (hloop x₀), zero_add]
-      calc ∑ y ∈ Finset.univ.erase x₀, D.adjMatrix ℝ x₀ y
+      calc ∑ y ∈ Finset.univ.erase x₀, adjMatrix D ℝ x₀ y
           ≤ ∑ _y ∈ Finset.univ.erase x₀, (1 : ℝ) := Finset.sum_le_sum fun y _ ↦ by
-            simp only [Digraph.adjMatrix_apply]; split_ifs <;> norm_num
+            simp only [PaperLib.Digraph.adjMatrix_apply]; split_ifs <;> norm_num
         _ = ((Fintype.card X - 1 : ℕ) : ℝ) := by
             simp [Finset.card_erase_of_mem (Finset.mem_univ x₀)]
     rw [h1] at hle; exact_mod_cast hle
@@ -1140,19 +1141,19 @@ private lemma dsrg_disc_neg_false {D : Digraph X} (hloop : D.IsLoopless) (x₀ :
     nlinarith
 
 private lemma dsrg_normal_diag_data {D : Digraph X} [Nonempty X] {k t l μ : ℕ}
-    (hM_norm : IsStarNormal (D.adjMatrix ℂ))
-    (hrow : D.adjMatrix ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
-    (hcol : allOnes X ℝ * D.adjMatrix ℝ = (k : ℝ) • allOnes X ℝ)
-    (hsq : D.adjMatrix ℝ * D.adjMatrix ℝ =
-      (t : ℝ) • 1 + (l : ℝ) • D.adjMatrix ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - D.adjMatrix ℝ)) :
+    (hM_norm : IsStarNormal (adjMatrix D ℂ))
+    (hrow : adjMatrix D ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
+    (hcol : allOnes X ℝ * adjMatrix D ℝ = (k : ℝ) • allOnes X ℝ)
+    (hsq : adjMatrix D ℝ * adjMatrix D ℝ =
+      (t : ℝ) • 1 + (l : ℝ) • adjMatrix D ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - adjMatrix D ℝ)) :
     ∃ (U : Matrix X X ℂ) (_ : U ∈ Matrix.unitaryGroup X ℂ) (d : X → ℂ) (x₀ : X),
-      star U * D.adjMatrix ℂ * U = Matrix.diagonal d ∧
+      star U * adjMatrix D ℂ * U = Matrix.diagonal d ∧
       d x₀ = k ∧
       ∀ x ≠ x₀, d x * d x = ((t : ℂ) - (μ : ℂ)) + ((l : ℂ) - (μ : ℂ)) * d x := by
   classical
   have hXpos : 0 < Fintype.card X := Fintype.card_pos
   have hXne : (Fintype.card X : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hXpos.ne'
-  let M : Matrix X X ℂ := D.adjMatrix ℂ
+  let M : Matrix X X ℂ := adjMatrix D ℂ
   let e0 : Matrix X X ℂ := ((Fintype.card X : ℂ)⁻¹) • allOnes X ℂ
   have he0_norm : IsStarNormal e0 :=
     ⟨by rw [Matrix.star_eq_conjTranspose]; simp [e0, Matrix.conjTranspose_smul]⟩
@@ -1228,16 +1229,16 @@ satisfying $0 < t < k$ has its adjacency matrix inside the Bose--Mesner algebra 
 scheme $(A_i)_{i \in I}$, then the scheme cannot be commutative. -/
 theorem IsAssociationScheme.not_isCommAssociationScheme_of_dsrg
     (hA : IsAssociationScheme i₀ A) {D : Digraph X} (hloop : D.IsLoopless)
-    (hmem : D.adjMatrix ℂ ∈ hA.boseMesnerSubalgebra) {k t l μ : ℕ} (ht : 0 < t) (htk : t < k)
-    (hrow : D.adjMatrix ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
-    (hcol : allOnes X ℝ * D.adjMatrix ℝ = (k : ℝ) • allOnes X ℝ)
-    (hsq : D.adjMatrix ℝ * D.adjMatrix ℝ =
-      (t : ℝ) • 1 + (l : ℝ) • D.adjMatrix ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - D.adjMatrix ℝ)) :
+    (hmem : adjMatrix D ℂ ∈ hA.boseMesnerSubalgebra) {k t l μ : ℕ} (ht : 0 < t) (htk : t < k)
+    (hrow : adjMatrix D ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
+    (hcol : allOnes X ℝ * adjMatrix D ℝ = (k : ℝ) • allOnes X ℝ)
+    (hsq : adjMatrix D ℝ * adjMatrix D ℝ =
+      (t : ℝ) • 1 + (l : ℝ) • adjMatrix D ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - adjMatrix D ℝ)) :
     ¬ IsCommAssociationScheme i₀ A := by
   classical
   intro hcomm
   have _ : Nonempty X := hA.nonempty_vertex
-  let M : Matrix X X ℂ := D.adjMatrix ℂ
+  let M : Matrix X X ℂ := adjMatrix D ℂ
   have hM_norm : IsStarNormal M := ⟨by
     rw [Matrix.star_eq_conjTranspose]
     exact (hA.boseMesnerSubalgebra_comm_iff.mpr hcomm) _
@@ -1262,18 +1263,18 @@ theorem IsAssociationScheme.not_isCommAssociationScheme_of_dsrg
     have hM_herm : M.IsHermitian := by
       rw [show M = U * Matrix.diagonal d * star U from conj_unitary_symm hU hdM]
       exact isHermitian_of_conj_diagonal_real U hd_real
-    have hM_symm : ∀ y : X, D.adjMatrix ℝ y x₀ = D.adjMatrix ℝ x₀ y := fun y ↦ by
+    have hM_symm : ∀ y : X, adjMatrix D ℝ y x₀ = adjMatrix D ℝ x₀ y := fun y ↦ by
       have h := congr_fun (congr_fun hM_herm.eq x₀) y
       simp only [M, Matrix.conjTranspose_apply, ← Digraph.ofReal_adjMatrix_apply, Complex.star_def,
         Complex.conj_ofReal] at h
       exact Complex.ofReal_injective h
-    have hdiag_k : (D.adjMatrix ℝ * D.adjMatrix ℝ) x₀ x₀ = (k : ℝ) := by
+    have hdiag_k : (adjMatrix D ℝ * adjMatrix D ℝ) x₀ x₀ = (k : ℝ) := by
       have h1 := congr_fun (congr_fun hrow x₀) x₀
       simp only [Matrix.mul_apply, allOnes_apply, mul_one, Matrix.smul_apply, smul_eq_mul] at h1
       rw [Matrix.mul_apply, ← h1]
       exact Finset.sum_congr rfl fun y _ ↦ by
-        rw [hM_symm y]; simp only [Digraph.adjMatrix_apply]; split_ifs <;> ring
-    have hdiag_t : (D.adjMatrix ℝ * D.adjMatrix ℝ) x₀ x₀ = (t : ℝ) := by
+        rw [hM_symm y]; simp only [PaperLib.Digraph.adjMatrix_apply]; split_ifs <;> ring
+    have hdiag_t : (adjMatrix D ℝ * adjMatrix D ℝ) x₀ x₀ = (t : ℝ) := by
       have h := congr_fun (congr_fun hsq x₀) x₀
       simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq,
         allOnes_apply, smul_eq_mul, Digraph.adjMatrix_apply_of_not_adj (hloop x₀)] at h; linarith
@@ -1309,11 +1310,11 @@ Bose--Mesner algebra contains the adjacency matrix of a loopless directed strong
 with $0 < t < k$ has rank at least $6$. -/
 theorem IsAssociationScheme.six_le_card_of_dsrg
     (hA : IsAssociationScheme i₀ A) {D : Digraph X} (hloop : D.IsLoopless)
-    (hmem : D.adjMatrix ℂ ∈ hA.boseMesnerSubalgebra) {k t l μ : ℕ} (ht : 0 < t) (htk : t < k)
-    (hrow : D.adjMatrix ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
-    (hcol : allOnes X ℝ * D.adjMatrix ℝ = (k : ℝ) • allOnes X ℝ)
-    (hsq : D.adjMatrix ℝ * D.adjMatrix ℝ =
-      (t : ℝ) • 1 + (l : ℝ) • D.adjMatrix ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - D.adjMatrix ℝ)) :
+    (hmem : adjMatrix D ℂ ∈ hA.boseMesnerSubalgebra) {k t l μ : ℕ} (ht : 0 < t) (htk : t < k)
+    (hrow : adjMatrix D ℝ * allOnes X ℝ = (k : ℝ) • allOnes X ℝ)
+    (hcol : allOnes X ℝ * adjMatrix D ℝ = (k : ℝ) • allOnes X ℝ)
+    (hsq : adjMatrix D ℝ * adjMatrix D ℝ =
+      (t : ℝ) • 1 + (l : ℝ) • adjMatrix D ℝ + (μ : ℝ) • (allOnes X ℝ - 1 - adjMatrix D ℝ)) :
     6 ≤ Fintype.card I := by
   by_contra hlt
   exact hA.not_isCommAssociationScheme_of_dsrg hloop hmem ht htk hrow hcol hsq
@@ -1334,15 +1335,15 @@ scheme `completeSchemeAdj (Fin 3)`. -/
 theorem exists_looped_dsrg_in_comm_scheme :
     let hcomm := (isSymmAssociationScheme_completeSchemeAdj (Fin 3)).isCommAssociationScheme
     let D : Digraph (Fin 3) := ⊤
-    D.adjMatrix ℂ ∈ hcomm.1.boseMesnerSubalgebra ∧
-    D.adjMatrix ℝ * allOnes (Fin 3) ℝ = (3 : ℝ) • allOnes (Fin 3) ℝ ∧
-    allOnes (Fin 3) ℝ * D.adjMatrix ℝ = (3 : ℝ) • allOnes (Fin 3) ℝ ∧
-    D.adjMatrix ℝ * D.adjMatrix ℝ =
-      (1 : ℝ) • 1 + (3 : ℝ) • D.adjMatrix ℝ + (1 : ℝ) • (allOnes (Fin 3) ℝ - 1 - D.adjMatrix ℝ) ∧
+    adjMatrix D ℂ ∈ hcomm.1.boseMesnerSubalgebra ∧
+    adjMatrix D ℝ * allOnes (Fin 3) ℝ = (3 : ℝ) • allOnes (Fin 3) ℝ ∧
+    allOnes (Fin 3) ℝ * adjMatrix D ℝ = (3 : ℝ) • allOnes (Fin 3) ℝ ∧
+    adjMatrix D ℝ * adjMatrix D ℝ =
+      (1 : ℝ) • 1 + (3 : ℝ) • adjMatrix D ℝ + (1 : ℝ) • (allOnes (Fin 3) ℝ - 1 - adjMatrix D ℝ) ∧
     IsCommAssociationScheme (0 : Fin 2) (completeSchemeAdj (Fin 3)) := by
   refine ⟨?_, ?_, ?_, ?_,
     (isSymmAssociationScheme_completeSchemeAdj (Fin 3)).isCommAssociationScheme⟩
-  · have heq : (⊤ : Digraph (Fin 3)).adjMatrix ℂ = allOnes (Fin 3) ℂ := by ext x y; simp
+  · have heq : adjMatrix (⊤ : Digraph (Fin 3)) ℂ = allOnes (Fin 3) ℂ := by ext x y; simp
     rw [heq]
     exact (isSymmAssociationScheme_completeSchemeAdj (Fin 3)).1.allOnes_mem_boseMesnerSubmodule
   · ext x y; simp [Matrix.mul_apply]

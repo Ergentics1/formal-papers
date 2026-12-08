@@ -205,8 +205,8 @@ theorem quotientHom_surjective (D : Digraph V) (r : V → V → Prop) : Surjecti
 theorem quotient_reverse (D : Digraph V) (r : V → V → Prop) :
     (D.quotient r).reverse = D.reverse.quotient r := by
   ext a b; rw [reverse_adj, quotient_adj, quotient_adj]
-  exact ⟨fun ⟨u, v, hu, hv, hadj⟩ ↦ ⟨v, u, hv, hu, (D.reverse_adj v u).mpr hadj⟩,
-    fun ⟨v, u, hv, hu, hadj⟩ ↦ ⟨u, v, hu, hv, (D.reverse_adj v u).mp hadj⟩⟩
+  exact ⟨fun ⟨u, v, hu, hv, hadj⟩ ↦ ⟨v, u, hv, hu, reverse_adj.mpr hadj⟩,
+    fun ⟨v, u, hv, hu, hadj⟩ ↦ ⟨u, v, hu, hv, reverse_adj.mp hadj⟩⟩
 
 /-- Universal property of `Digraph.quotient`: `r`-invariant homomorphisms factor through it. -/
 def quotientLiftHom {D : Digraph V} {E : Digraph W} {r : V → V → Prop}

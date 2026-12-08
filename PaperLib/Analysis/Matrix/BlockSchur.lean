@@ -20,9 +20,8 @@ ordered fields `[Field K] [PartialOrder K] [StarRing K] [AddLeftMono K]`), this 
    `≤ 0` forms under `MatrixOrder`.
 3. **Negative-definite perturbation slack**:
    for any real matrix `M` with `(-M).PosDef`, existence of `ε > 0` with `(-(M + ε • 1)).PosDef`
-   (explicitly `ε = minEig (-M) / 2` on nonempty `n` and `ε = 1` on empty `n`), plus the
-   `[RCLike 𝕜]` spectral dual `PosDef.exists_pos_posDef_sub_smul_one` and Loewner slack bound
-   `posDef_neg_add_smul_one_of_smul_one_le`.
+   (explicitly `ε = minEig (-M) / 2` on nonempty `n` and `ε = 1` on empty `n`), plus the Loewner
+   slack bound `posDef_neg_add_smul_one_of_smul_one_le`.
 4. **Weighted matrix Young's inequality**:
    for `V : Matrix m m ℝ` with `V.PosDef`, completing the square on `V⁻¹` yields
    `2 * (ξ ⬝ᵥ (Γᵀ *ᵥ ftilde)) ≤ (Γ *ᵥ ξ) ⬝ᵥ (V⁻¹ *ᵥ (Γ *ᵥ ξ)) + ftilde ⬝ᵥ (V *ᵥ ftilde)`
@@ -62,8 +61,7 @@ ordered fields `[Field K] [PartialOrder K] [StarRing K] [AddLeftMono K]`), this 
   `Matrix.posDef_neg_fromBlocks_neg_inv_transpose_iff_of_posDef₂₂`,
   `Matrix.posDef_neg_fromBlocks_smul_one_transpose_iff₂₂`,
   `Matrix.posDef_neg_fromBlocks_neg_smul_one_transpose_iff₂₂`.
-- `Matrix.posDef_neg_add_smul_one_of_smul_one_le`, `Matrix.PosDef.exists_pos_posDef_sub_smul_one`,
-  `Matrix.exists_pos_posDef_neg_add_smul_one`.
+- `Matrix.posDef_neg_add_smul_one_of_smul_one_le`, `Matrix.exists_pos_posDef_neg_add_smul_one`.
 - `Matrix.PosDef.two_mul_dotProduct_le`, `Matrix.PosDef.two_mul_abs_dotProduct_le`,
   `Matrix.PosDef.two_mul_dotProduct_mulVec_le`, `Matrix.PosDef.two_mul_abs_dotProduct_mulVec_le`.
 - `Matrix.blockSchur_posDef_witness`, `Matrix.blockSchur_semidef_not_posDef_counterexample`.
@@ -241,6 +239,7 @@ variable {m n K : Type*} [Field K] [PartialOrder K] [StarRing K] [StarOrderedRin
 
 /-- **Positive-semidefinite `(1,1)` block Schur complement characterization** over a star-ordered
 field without an explicit `[Invertible A]` instance. -/
+@[nolint unusedArguments]
 theorem posSemidef_fromBlocks_iff_of_posDef₁₁ [Fintype m] [DecidableEq m]
     [Finite n] {A : Matrix m m K} (hA : A.PosDef) (B : Matrix m n K) (D : Matrix n n K) :
     (fromBlocks A B Bᴴ D).PosSemidef ↔ (D - Bᴴ * A⁻¹ * B).PosSemidef := by
@@ -249,6 +248,7 @@ theorem posSemidef_fromBlocks_iff_of_posDef₁₁ [Fintype m] [DecidableEq m]
 
 /-- **Positive-semidefinite `(2,2)` block Schur complement characterization** over a star-ordered
 field without an explicit `[Invertible D]` instance. -/
+@[nolint unusedArguments]
 theorem posSemidef_fromBlocks_iff_of_posDef₂₂ [Finite m] [Fintype n]
     [DecidableEq n] (A : Matrix m m K) (B : Matrix m n K) {D : Matrix n n K} (hD : D.PosDef) :
     (fromBlocks A B Bᴴ D).PosSemidef ↔ (A - B * D⁻¹ * Bᴴ).PosSemidef := by
@@ -464,58 +464,6 @@ theorem posDef_neg_add_smul_one_of_smul_one_le {𝕜 n : Type*} [RCLike 𝕜] [D
     abel
   rw [hdecomp]
   exact PosDef.posSemidef_add (Matrix.le_iff.mp hc) (PosDef.one.smul (sub_pos.mpr hε))
-
-/-- **Positive-definite spectral slack over `[RCLike 𝕜]`**: for any `A.PosDef`, there exists
-`ε > 0` such that `(A - ε • 1).PosDef`. -/
-private
-theorem PosDef.exists_pos_posDef_sub_smul_one {𝕜 n : Type*} [RCLike 𝕜] [Finite n] [DecidableEq n]
-    {A : Matrix n n 𝕜} (hA : A.PosDef) :
-    ∃ ε : ℝ, 0 < ε ∧ (A - ε • (1 : Matrix n n 𝕜)).PosDef := by
-  classical
-  rcases isEmpty_or_nonempty n with hempty | hnonempty
-  · exact ⟨1, one_pos, by
-      have heq : A - (1 : ℝ) • (1 : Matrix n n 𝕜) = A := Matrix.ext fun i ↦ isEmptyElim i
-      rwa [heq]⟩
-  · let _ := Fintype.ofFinite n
-    let μ : ℝ := Finset.univ.inf' Finset.univ_nonempty hA.isHermitian.eigenvalues
-    have hμ_pos : 0 < μ := (Finset.lt_inf'_iff _).mpr fun i _ ↦ hA.eigenvalues_pos i
-    refine ⟨μ / 2, half_pos hμ_pos, ?_⟩
-    let U := hA.isHermitian.eigenvectorUnitary
-    have hA_eq : A = Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U
-        (diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues)) :=
-      hA.isHermitian.spectral_theorem
-    have h1_eq : (μ / 2) • (1 : Matrix n n 𝕜) = Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U
-        (diagonal fun _ ↦ ((μ / 2 : ℝ) : 𝕜)) := by
-      have hdiag : (diagonal fun _ : n ↦ ((μ / 2 : ℝ) : 𝕜)) =
-          ((μ / 2 : ℝ) : 𝕜) • (1 : Matrix n n 𝕜) := by
-        ext i j; simp [diagonal_apply, Matrix.one_apply]
-      rw [hdiag, map_smul, map_one, ← RCLike.real_smul_eq_coe_smul]
-    have hdiff : A - (μ / 2) • (1 : Matrix n n 𝕜) =
-        (U : Matrix n n 𝕜) *
-          diagonal (fun i ↦ ((hA.isHermitian.eigenvalues i - μ / 2 : ℝ) : 𝕜)) *
-          star (U : Matrix n n 𝕜) := by
-      calc A - (μ / 2) • (1 : Matrix n n 𝕜)
-          = Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U
-              (diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues)) -
-              Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U (diagonal fun _ ↦ ((μ / 2 : ℝ) : 𝕜)) :=
-            congrArg₂ (· - ·) hA_eq h1_eq
-        _ = Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U
-              (diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues) -
-                diagonal fun _ ↦ ((μ / 2 : ℝ) : 𝕜)) :=
-            (map_sub _ _ _).symm
-        _ = (U : Matrix n n 𝕜) *
-              diagonal (fun i ↦ ((hA.isHermitian.eigenvalues i - μ / 2 : ℝ) : 𝕜)) *
-              star (U : Matrix n n 𝕜) := by
-            rw [Unitary.conjStarAlgAut_apply, diagonal_sub]
-            congr 2; ext i; simp [Function.comp_apply]
-    have hU : IsUnit (U : Matrix n n 𝕜) :=
-      ⟨⟨U, star (U : Matrix n n 𝕜), Unitary.coe_mul_star_self U, Unitary.coe_star_mul_self U⟩,
-        rfl⟩
-    rw [hdiff, Matrix.IsUnit.posDef_star_right_conjugate_iff (U := (U : Matrix n n 𝕜)) hU,
-      posDef_diagonal_iff]
-    intro i
-    have hle : μ ≤ hA.isHermitian.eigenvalues i := Finset.inf'_le _ (Finset.mem_univ i)
-    exact RCLike.ofReal_pos.mpr (by linarith)
 
 /-- **Strict negative-definite perturbation slack**: for any real matrix `M` with `(-M).PosDef`,
 there exists `ε > 0` such that `(-(M + ε • 1)).PosDef` (taking `ε = minEig (-M) / 2` when `n` is

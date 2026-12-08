@@ -168,7 +168,7 @@ private lemma card_incEdges_filter_not_disjoint_le (H : UniformHypergraph k V) (
         rcases Finset.mem_insert.mp hx with rfl | hx'
         · exact Finset.mem_inter.mpr ⟨Finset.erase_subset v e₁ hu₁, Finset.erase_subset v e₂ hu₂⟩
         · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨hv₁, hv₂⟩
-    by_contra hne; have h1 := hlin he₁ he₂ hne; omega
+    by_contra hne; have h1 := hlin.card_inter_le_one he₁ he₂ hne; omega
   exact (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans
     ((Finset.sum_le_sum hfib).trans_eq (by simp)))
 
@@ -795,7 +795,7 @@ private lemma nibble_Dt_le_card {H : UniformHypergraph k V} (hk3 : 3 ≤ k) (hli
         rcases Finset.mem_insert.mp hx with rfl | hx'
         · exact Finset.mem_inter.mpr ⟨Finset.erase_subset v₀ e₁ hu₁, Finset.erase_subset v₀ e₂ hu₂⟩
         · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨hv₁, hv₂⟩
-    have h1 := hlin he₁_edges he₂_edges hne_e; omega
+    have h1 := hlin.card_inter_le_one he₁_edges he₂_edges hne_e; omega
   have hnat : H.degree v₀ * (k - 1) ≤ Fintype.card V := by
     calc H.degree v₀ * (k - 1) = ∑ e ∈ H.incEdges v₀, #(e.erase v₀) := by
           rw [Finset.sum_congr rfl fun e he ↦ by

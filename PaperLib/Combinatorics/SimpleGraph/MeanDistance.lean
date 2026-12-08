@@ -776,7 +776,7 @@ theorem exists_simpleGraph_card_diam_div_meanDist_ge :
   let G : SimpleGraph (Fin n) := (cliquePathGraph k l).comap e.symm
   let φ : cliquePathGraph k l ≃g G := { toEquiv := e, map_rel_iff' := by simp [G] }
   have hconn : G.Connected := φ.connected_iff.mp (connected_cliquePathGraph (by omega) (by omega))
-  have hdiam : G.diam = l + 1 := by rw [← φ.diam_eq, diam_cliquePathGraph hk_ge (by omega)]
+  have hdiam : G.diam = l + 1 := by rw [φ.diam_eq, diam_cliquePathGraph hk_ge (by omega)]
   have hmean_pos : 0 < G.meanDist := hconn.meanDist_pos (by simp; omega)
   have hmean_le : G.meanDist ≤ 8 := by
     rw [φ.symm.meanDist_eq]

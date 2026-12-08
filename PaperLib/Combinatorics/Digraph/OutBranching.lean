@@ -42,9 +42,9 @@ DirectedPathCycle}`:
    a final out-branching either strictly increases level or is a back arc (and never joins two
    vertices of equal level).
 5. **Nontrivial witnesses on `Fin 3`**:
-   `orientedPath 3` as a final out-branching at `0` of `cycleFinThree`, and `outStar 2` as a
+   `directedPath 3` as a final out-branching at `0` of `cycleFinThree`, and `outStar 2` as a
    non-final out-branching at `0` of `cycleFinThree ⊔ ⟨fun u v ↦ u = 0 ∧ v = 2⟩` whose elementary
-   swap at `(1, 2)` yields `orientedPath 3`.
+   swap at `(1, 2)` yields `directedPath 3`.
 
 ### Boundary regimes (`\label{rem:digraph_out_branching_boundary}`)
 Because `IsRootedTree` implies connectivity and hence `Nonempty V`, no out-branching exists on an
@@ -1135,24 +1135,24 @@ end ElementarySwaps
 
 section Witnesses
 
-/-- Positive witness on `Fin 3`: `orientedPath 3` (`0 → 1 → 2`) is a final out-branching of
+/-- Positive witness on `Fin 3`: `directedPath 3` (`0 → 1 → 2`) is a final out-branching of
 `cycleFinThree` rooted at `0`. -/
 theorem isFinalOutBranchingAt_cycleFinThree_orientedPath :
-    cycleFinThree.IsFinalOutBranchingAt (orientedPath 3) 0 := by
-  have hle : orientedPath 3 ≤ cycleFinThree := by
+    cycleFinThree.IsFinalOutBranchingAt (directedPath 3) 0 := by
+  have hle : directedPath 3 ≤ cycleFinThree := by
     intro i j hij
-    rw [orientedPath_adj] at hij
+    rw [directedPath_adj] at hij
     rw [cycleFinThree_adj]
     fin_cases i <;> fin_cases j <;> simp_all
-  have hsrc : (orientedPath 3).IsSource 0 := (isSource_orientedPath_succ_iff 2 0).mpr rfl
-  have hOB : cycleFinThree.IsOutBranchingAt (orientedPath 3) 0 :=
+  have hsrc : (directedPath 3).IsSource 0 := (isSource_orientedPath_succ_iff 2 0).mpr rfl
+  have hOB : cycleFinThree.IsOutBranchingAt (directedPath 3) 0 :=
     ⟨⟨hle, isRootedTree_orientedPath (by omega)⟩, hsrc⟩
-  have h01 : (orientedPath 3).Adj 0 1 := by rw [orientedPath_adj]; decide
-  have h12 : (orientedPath 3).Adj 1 2 := by rw [orientedPath_adj]; decide
-  have hlvl0 : (orientedPath 3).outBranchingLevel 0 0 = 0 := outBranchingLevel_self _ _
-  have hlvl1 : (orientedPath 3).outBranchingLevel 0 1 = 1 := by
+  have h01 : (directedPath 3).Adj 0 1 := by rw [directedPath_adj]; decide
+  have h12 : (directedPath 3).Adj 1 2 := by rw [directedPath_adj]; decide
+  have hlvl0 : (directedPath 3).outBranchingLevel 0 0 = 0 := outBranchingLevel_self _ _
+  have hlvl1 : (directedPath 3).outBranchingLevel 0 1 = 1 := by
     rw [hOB.outBranchingLevel_of_adj h01, hlvl0]
-  have hlvl2 : (orientedPath 3).outBranchingLevel 0 2 = 2 := by
+  have hlvl2 : (directedPath 3).outBranchingLevel 0 2 = 2 := by
     rw [hOB.outBranchingLevel_of_adj h12, hlvl1]
   refine ⟨hOB, fun u v ⟨huv, hnot_back, hlevel⟩ ↦ ?_⟩
   rw [cycleFinThree_adj] at huv
@@ -1197,26 +1197,26 @@ theorem not_isFinalOutBranching_cycleFinThree_sup_outStar :
   have hr0 : r = 0 := hOB.isSource_iff.mp hr.isOutBranchingAt.isSource
   exact hr.not_canElementarySwap 1 2 (hr0 ▸ hswap)
 
-/-- Performing the elementary swap `(1, 2)` on `outStar 2` produces `orientedPath 3`, which IS a
+/-- Performing the elementary swap `(1, 2)` on `outStar 2` produces `directedPath 3`, which IS a
 final out-branching of `cycleFinThree ⊔ ⟨fun u v ↦ u = 0 ∧ v = 2⟩` rooted at `0`. -/
 theorem elementarySwap_outStar_two_eq_orientedPath :
-    (outStar 2).elementarySwap 1 2 = orientedPath 3 ∧
+    (outStar 2).elementarySwap 1 2 = directedPath 3 ∧
       (cycleFinThree ⊔ ⟨fun u v : Fin 3 ↦ u = 0 ∧ v = 2⟩).IsFinalOutBranchingAt
-        (orientedPath 3) 0 := by
-  have heq : (outStar 2).elementarySwap 1 2 = orientedPath 3 := by
+        (directedPath 3) 0 := by
+  have heq : (outStar 2).elementarySwap 1 2 = directedPath 3 := by
     ext i j
-    rw [elementarySwap_adj, outStar_adj, orientedPath_adj]
+    rw [elementarySwap_adj, outStar_adj, directedPath_adj]
     fin_cases i <;> fin_cases j <;> decide
   refine ⟨heq, ?_⟩
   have hOB : (cycleFinThree ⊔ ⟨fun u v : Fin 3 ↦ u = 0 ∧ v = 2⟩).IsOutBranchingAt
-      (orientedPath 3) 0 :=
+      (directedPath 3) 0 :=
     isFinalOutBranchingAt_cycleFinThree_orientedPath.isOutBranchingAt.mono le_sup_left
-  have h01 : (orientedPath 3).Adj 0 1 := by rw [orientedPath_adj]; decide
-  have h12 : (orientedPath 3).Adj 1 2 := by rw [orientedPath_adj]; decide
-  have hlvl0 : (orientedPath 3).outBranchingLevel 0 0 = 0 := outBranchingLevel_self _ _
-  have hlvl1 : (orientedPath 3).outBranchingLevel 0 1 = 1 := by
+  have h01 : (directedPath 3).Adj 0 1 := by rw [directedPath_adj]; decide
+  have h12 : (directedPath 3).Adj 1 2 := by rw [directedPath_adj]; decide
+  have hlvl0 : (directedPath 3).outBranchingLevel 0 0 = 0 := outBranchingLevel_self _ _
+  have hlvl1 : (directedPath 3).outBranchingLevel 0 1 = 1 := by
     rw [hOB.outBranchingLevel_of_adj h01, hlvl0]
-  have hlvl2 : (orientedPath 3).outBranchingLevel 0 2 = 2 := by
+  have hlvl2 : (directedPath 3).outBranchingLevel 0 2 = 2 := by
     rw [hOB.outBranchingLevel_of_adj h12, hlvl1]
   refine ⟨hOB, fun u v ⟨huv, hnot_back, hlevel⟩ ↦ ?_⟩
   rw [sup_adj, cycleFinThree_adj] at huv

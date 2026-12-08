@@ -472,40 +472,229 @@ theorem not_isLyapunovStable_nonlinearUnstable_finThree_witness :
     rwa [Matrix.charpoly_map, Polynomial.eval_map_algebraMap] at hpoly
   exact PaperLib.ODE.not_isLyapunovStable_of_contDiffAt_matrix_exists_re_pos hf0 hf_c1 hf' hpos
 
-/-- **Sharpness witness (necessity of radial unboundedness)**: on `ℝ`, `V(x) = x² / (1 + x²)` is
-positive definite and strictly decreasing along `f(x) = -x / (1 + x²)` yet fails to tend to `+∞`
-along `cobounded ℝ`; meanwhile `g(x) = x * (x - 1)` is locally exponentially stable at `0` yet not
-globally asymptotically stable in `Set.univ`. -/
+/-- **Sharpness witness (necessity of radial unboundedness)**: on `Fin 2 → ℝ`, for the smooth
+vector field
+`f(x₀, x₁) = (-x₀ + x₀² x₁, -x₀³ / (1 + x₀²)² - (1 - x₀⁴ / (2 (1 + x₀²)²)) x₁)`
+and Lyapunov function `V(x₀, x₁) = x₀² / (1 + x₀²) + x₁²`, every hypothesis of
+`ODE.isGloballyAsymptoticallyStableIn_univ_of_strictLyapunov` holds except radial unboundedness:
+`f` is locally Lipschitz on `Set.univ` with `f 0 = 0`, `V 0 = 0`, `V x > 0` for `x ≠ 0`, `V` is
+Fréchet differentiable everywhere with continuous strictly negative orbital derivative
+`V' x (f x) < 0` for `x ≠ 0`, and `0` is locally exponentially stable; yet `V` does not tend to
+`+∞` along `cobounded (Fin 2 → ℝ)` and `0` is not globally asymptotically stable in `Set.univ`
+(witnessed by the escaping global forward solution `t ↦ (eᵗ, 2 e⁻ᵗ)`). -/
 theorem not_isGloballyAsymptoticallyStableIn_without_cobounded_witness :
-    (¬ Tendsto (fun x : ℝ ↦ x ^ 2 / (1 + x ^ 2)) (cobounded ℝ) atTop) ∧
-      IsLocallyExpStable (fun x : ℝ ↦ x * (x - 1)) 0 ∧
-      ¬ IsGloballyAsymptoticallyStableIn (fun x : ℝ ↦ x * (x - 1)) Set.univ 0 := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro hrad
+    let f : (Fin 2 → ℝ) → (Fin 2 → ℝ) := fun x ↦
+      ![-(x 0) + (x 0) ^ 2 * x 1,
+        -((x 0) ^ 3 / (1 + (x 0) ^ 2) ^ 2) -
+          (1 - (x 0) ^ 4 / (2 * (1 + (x 0) ^ 2) ^ 2)) * x 1]
+    let V : (Fin 2 → ℝ) → ℝ := fun x ↦ (x 0) ^ 2 / (1 + (x 0) ^ 2) + (x 1) ^ 2
+    LocallyLipschitzOn Set.univ f ∧
+    f 0 = 0 ∧
+    V 0 = 0 ∧
+    (∀ x, x ≠ 0 → 0 < V x) ∧
+    (∃ V' : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] ℝ,
+      (∀ x, HasFDerivAt V (V' x) x) ∧
+      (Continuous fun x ↦ V' x (f x)) ∧
+      (∀ x, x ≠ 0 → V' x (f x) < 0)) ∧
+    ¬ Tendsto V (cobounded (Fin 2 → ℝ)) atTop ∧
+    IsLocallyExpStable f 0 ∧
+    ¬ IsGloballyAsymptoticallyStableIn f Set.univ 0 := by
+  intro f V
+  let p0 : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)
+  let p1 : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)
+  have hf_c1 : ContDiff ℝ 1 f := by
+    refine contDiff_pi.mpr fun i ↦ ?_
+    fin_cases i
+    · change ContDiff ℝ 1 fun x : Fin 2 → ℝ ↦ -(x 0) + (x 0) ^ 2 * x 1
+      fun_prop
+    · change ContDiff ℝ 1 fun x : Fin 2 → ℝ ↦
+        -((x 0) ^ 3 / (1 + (x 0) ^ 2) ^ 2) -
+          (1 - (x 0) ^ 4 / (2 * (1 + (x 0) ^ 2) ^ 2)) * x 1
+      have hden : ∀ x : Fin 2 → ℝ, (1 + (x 0) ^ 2) ^ 2 ≠ 0 := fun _ ↦ by positivity
+      have hden2 : ∀ x : Fin 2 → ℝ, 2 * (1 + (x 0) ^ 2) ^ 2 ≠ 0 := fun _ ↦ by positivity
+      have hc0 : ContDiff ℝ 1 (fun x : Fin 2 → ℝ ↦ x 0) := p0.contDiff
+      have hc1 : ContDiff ℝ 1 (fun x : Fin 2 → ℝ ↦ x 1) := p1.contDiff
+      have hq : ContDiff ℝ 1 (fun x : Fin 2 → ℝ ↦ (1 + (x 0) ^ 2) ^ 2) :=
+        (contDiff_const.add (hc0.pow 2)).pow 2
+      exact (((hc0.pow 3).div hq hden).neg).sub
+        ((contDiff_const.sub ((hc0.pow 4).div (contDiff_const.mul hq) hden2)).mul hc1)
+  have hf_lip : LocallyLipschitzOn Set.univ f := fun x _ ↦ by
+    obtain ⟨K, U, hU, hK⟩ := (hf_c1.contDiffAt (x := x)).exists_lipschitzOnWith
+    exact ⟨K, U, mem_nhdsWithin_of_mem_nhds hU, hK⟩
+  have hf0 : f 0 = 0 := by ext i; fin_cases i <;> simp [f]
+  have hV0 : V 0 = 0 := by simp [V]
+  have hVpos : ∀ x : Fin 2 → ℝ, x ≠ 0 → 0 < V x := fun x hx ↦ by
+    have h0_nn : 0 ≤ (x 0) ^ 2 / (1 + (x 0) ^ 2) := by positivity
+    have h1_nn : 0 ≤ (x 1) ^ 2 := sq_nonneg (x 1)
+    by_contra hle
+    push Not at hle
+    have h0_eq : (x 0) ^ 2 / (1 + (x 0) ^ 2) = 0 := by dsimp [V] at hle; linarith
+    have h1_eq : (x 1) ^ 2 = 0 := by dsimp [V] at hle; linarith
+    have hden : 1 + (x 0) ^ 2 ≠ 0 := by positivity
+    have hx0 : x 0 = 0 := sq_eq_zero_iff.mp ((div_eq_zero_iff.mp h0_eq).resolve_right hden)
+    have hx1 : x 1 = 0 := sq_eq_zero_iff.mp h1_eq
+    apply hx
+    ext i
+    fin_cases i <;> simp [hx0, hx1]
+  let V' : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] ℝ := fun x ↦
+    (2 * x 0 / (1 + (x 0) ^ 2) ^ 2) • p0 + (2 * x 1) • p1
+  have hV' : ∀ x : Fin 2 → ℝ, HasFDerivAt V (V' x) x := fun x ↦ by
+    have hrat : HasDerivAt (fun u : ℝ ↦ u ^ 2 / (1 + u ^ 2))
+        (2 * x 0 / (1 + (x 0) ^ 2) ^ 2) (x 0) := by
+      have hnum : HasDerivAt (fun u : ℝ ↦ u ^ 2) (2 * x 0) (x 0) := by
+        simpa using hasDerivAt_pow 2 (x 0)
+      have hden : HasDerivAt (fun u : ℝ ↦ 1 + u ^ 2) (2 * x 0) (x 0) := by
+        simpa using hnum.const_add (1 : ℝ)
+      have hne : 1 + (x 0) ^ 2 ≠ 0 := by positivity
+      exact (hnum.div hden hne).congr_deriv (by ring)
+    have h0 : HasFDerivAt (fun y : Fin 2 → ℝ ↦ (y 0) ^ 2 / (1 + (y 0) ^ 2))
+        ((2 * x 0 / (1 + (x 0) ^ 2) ^ 2) • p0) x := by
+      simpa only [Function.comp_def, ContinuousLinearMap.proj_apply, p0] using
+        hrat.comp_hasFDerivAt x p0.hasFDerivAt
+    have h1 : HasFDerivAt (fun y : Fin 2 → ℝ ↦ (y 1) ^ 2) ((2 * x 1) • p1) x := by
+      have hd := (hasDerivAt_pow 2 (x 1)).comp_hasFDerivAt x p1.hasFDerivAt
+      simpa only [Function.comp_def, ContinuousLinearMap.proj_apply, Nat.cast_ofNat,
+        Nat.add_one_sub_one, pow_one, p1] using hd
+    exact h0.add h1
+  have hVdot_eq : ∀ x : Fin 2 → ℝ,
+      V' x (f x) =
+        -(2 * (x 0) ^ 2 + (2 + 4 * (x 0) ^ 2 + (x 0) ^ 4) * (x 1) ^ 2) /
+          (1 + (x 0) ^ 2) ^ 2 := fun x ↦ by
+    have hne : 1 + (x 0) ^ 2 ≠ 0 := by positivity
+    simp only [V', f, p0, p1, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+    field_simp [hne]
+    ring
+  have hW_cont : Continuous fun x : Fin 2 → ℝ ↦ V' x (f x) := by
+    simp_rw [hVdot_eq]
+    refine Continuous.div ?_ ?_ (fun _ ↦ by positivity)
+    · fun_prop
+    · fun_prop
+  have hVdot : ∀ x : Fin 2 → ℝ, x ≠ 0 → V' x (f x) < 0 := fun x hx ↦ by
+    rw [hVdot_eq]
+    have hden : 0 < (1 + (x 0) ^ 2) ^ 2 := by positivity
+    have hsq_pos : 0 < (x 0) ^ 2 + (x 1) ^ 2 := by
+      by_contra hle
+      push Not at hle
+      have hx0 : x 0 = 0 := sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)])
+      have hx1 : x 1 = 0 := sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)])
+      apply hx
+      ext i
+      fin_cases i <;> simp [hx0, hx1]
+    have hnum : 0 < 2 * (x 0) ^ 2 + (2 + 4 * (x 0) ^ 2 + (x 0) ^ 4) * (x 1) ^ 2 := by
+      have h4 : 0 ≤ (4 * (x 0) ^ 2 + (x 0) ^ 4) * (x 1) ^ 2 := by positivity
+      linarith
+    exact div_neg_of_neg_of_pos (neg_lt_zero.mpr hnum) hden
+  have hnot_rad : ¬ Tendsto V (cobounded (Fin 2 → ℝ)) atTop := by
+    intro hrad
     obtain ⟨R, hR⟩ := tendsto_cobounded_atTop_iff.mp hrad 2
-    let x : ℝ := max R 0
-    have hx : R ≤ ‖x‖ := by
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right R 0)]
-      exact le_max_left R 0
-    have hge : 2 ≤ x ^ 2 / (1 + x ^ 2) := hR x hx
-    have hpos : 0 < 1 + x ^ 2 := by positivity
-    have hle : x ^ 2 / (1 + x ^ 2) < 1 := (div_lt_one hpos).mpr (by linarith)
+    let z : Fin 2 → ℝ := ![max R 0, 0]
+    have hz_norm : R ≤ ‖z‖ := by
+      have h0 : ‖z 0‖ ≤ ‖z‖ := norm_le_pi_norm z 0
+      have hmax : R ≤ ‖z 0‖ := by
+        simp only [z, Matrix.cons_val_zero, Real.norm_eq_abs, abs_of_nonneg (le_max_right R 0)]
+        exact le_max_left R 0
+      exact hmax.trans h0
+    have hge : 2 ≤ V z := hR z hz_norm
+    have hpos : 0 < 1 + (max R 0) ^ 2 := by positivity
+    have hlt : V z < 1 := by
+      simp only [V, z, Matrix.cons_val_zero, Matrix.cons_val_one, ne_eq, OfNat.ofNat_ne_zero,
+        not_false_eq_true, zero_pow, add_zero]
+      exact (div_lt_one hpos).mpr (by linarith)
     linarith
-  · have hd : HasDerivAt (fun x : ℝ ↦ x * (x - 1)) (-1 : ℝ) 0 := by
-      simpa using (hasDerivAt_id' (0 : ℝ)).fun_mul ((hasDerivAt_id' (0 : ℝ)).sub_const 1)
-    have hlin : ContinuousLinearMap.toSpanSingleton ℝ (-1 : ℝ) =
-        -(ContinuousLinearMap.id ℝ ℝ) := by ext; simp
-    exact isLocallyExpStable_of_hasFDerivAt_isHurwitzStable (by norm_num)
-      (by simpa [hlin] using hd.hasFDerivAt) ContinuousLinearMap.isHurwitzStable_neg_id
-  · intro hgas
-    have hconst : IsGlobalForwardODESol (fun x : ℝ ↦ x * (x - 1)) Set.univ (1 : ℝ)
-        (fun _ ↦ (1 : ℝ)) :=
-      ⟨rfl, fun _ _ ↦ mem_univ _, fun t _ ↦ by
-        simpa using (hasDerivAt_const t (1 : ℝ)).hasDerivWithinAt⟩
-    have hlim : Tendsto (fun _ : ℝ ↦ (1 : ℝ)) atTop (𝓝 (0 : ℝ)) :=
-      hgas.2.2 (fun _ ↦ 1) hconst (mem_univ 1)
-    have h10 : (1 : ℝ) = 0 := tendsto_nhds_unique tendsto_const_nhds hlim
-    norm_num at h10
+  have hloc : IsLocallyExpStable f 0 := by
+    have hf' : HasFDerivAt f (-(ContinuousLinearMap.id ℝ (Fin 2 → ℝ))) 0 := by
+      rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
+      intro ε hε
+      filter_upwards [Metric.ball_mem_nhds (0 : Fin 2 → ℝ) (lt_min (half_pos hε) one_pos)] with h hh
+      rw [Metric.mem_ball, dist_zero_right] at hh
+      have hh_eps : ‖h‖ < ε / 2 := hh.trans_le (min_le_left _ _)
+      have hh_one : ‖h‖ < 1 := hh.trans_le (min_le_right _ _)
+      rw [zero_add, hf0, sub_zero, neg_apply, ContinuousLinearMap.id_apply,
+        sub_neg_eq_add, pi_norm_le_iff_of_nonneg (mul_nonneg hε.le (norm_nonneg h))]
+      intro i
+      have h0 : |h 0| ≤ ‖h‖ := by simpa only [Real.norm_eq_abs] using norm_le_pi_norm h 0
+      have h1 : |h 1| ≤ ‖h‖ := by simpa only [Real.norm_eq_abs] using norm_le_pi_norm h 1
+      have hnn : 0 ≤ ‖h‖ := norm_nonneg h
+      have hsq : ‖h‖ ^ 2 ≤ ε / 2 * ‖h‖ := by nlinarith
+      have hcub : ‖h‖ ^ 3 ≤ ε / 2 * ‖h‖ := by nlinarith
+      fin_cases i
+      · have hval : (f h + h) 0 = (h 0) ^ 2 * h 1 := by
+          simp only [Pi.add_apply, f, Matrix.cons_val_zero]; ring
+        rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, hval, Real.norm_eq_abs, abs_mul, abs_pow]
+        have habs : |h 0| ^ 2 * |h 1| ≤ ‖h‖ ^ 3 := by
+          calc |h 0| ^ 2 * |h 1| ≤ ‖h‖ ^ 2 * ‖h‖ :=
+                mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) h0 2) h1 (abs_nonneg _) (by positivity)
+            _ = ‖h‖ ^ 3 := by ring
+        nlinarith
+      · have hden_ge : (1 : ℝ) ≤ (1 + (h 0) ^ 2) ^ 2 := by nlinarith [sq_nonneg (h 0)]
+        have hden_pos : (0 : ℝ) < (1 + (h 0) ^ 2) ^ 2 := by linarith
+        have hval : (f h + h) 1 =
+            -((h 0) ^ 3 / (1 + (h 0) ^ 2) ^ 2) +
+              (h 0) ^ 4 * h 1 / (2 * (1 + (h 0) ^ 2) ^ 2) := by
+          simp only [Pi.add_apply, f, Matrix.cons_val_one, Matrix.cons_val_zero]; ring
+        rw [show (⟨1, by omega⟩ : Fin 2) = 1 from rfl, hval, Real.norm_eq_abs]
+        have ht1 : |-((h 0) ^ 3 / (1 + (h 0) ^ 2) ^ 2)| ≤ ‖h‖ ^ 3 := by
+          rw [abs_neg, abs_div, abs_of_pos hden_pos, abs_pow]
+          exact (div_le_self (by positivity) hden_ge).trans (pow_le_pow_left₀ (abs_nonneg _) h0 3)
+        have ht2 : |(h 0) ^ 4 * h 1 / (2 * (1 + (h 0) ^ 2) ^ 2)| ≤ ‖h‖ ^ 5 := by
+          rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * (1 + (h 0) ^ 2) ^ 2),
+            abs_mul, abs_pow]
+          have h2ge : (1 : ℝ) ≤ 2 * (1 + (h 0) ^ 2) ^ 2 := by linarith
+          calc |h 0| ^ 4 * |h 1| / (2 * (1 + (h 0) ^ 2) ^ 2)
+              ≤ |h 0| ^ 4 * |h 1| := div_le_self (by positivity) h2ge
+            _ ≤ ‖h‖ ^ 4 * ‖h‖ :=
+                mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) h0 4) h1 (abs_nonneg _) (by positivity)
+            _ = ‖h‖ ^ 5 := by ring
+        have h5 : ‖h‖ ^ 5 ≤ ‖h‖ ^ 3 := pow_le_pow_of_le_one hnn hh_one.le (by norm_num)
+        linarith [abs_add_le (-((h 0) ^ 3 / (1 + (h 0) ^ 2) ^ 2))
+          ((h 0) ^ 4 * h 1 / (2 * (1 + (h 0) ^ 2) ^ 2))]
+    exact isLocallyExpStable_of_hasFDerivAt_isHurwitzStable hf0 hf'
+      ContinuousLinearMap.isHurwitzStable_neg_id
+  have hnot_gas : ¬ IsGloballyAsymptoticallyStableIn f Set.univ 0 := by
+    intro hgas
+    let γ : ℝ → Fin 2 → ℝ := fun t ↦ ![Real.exp t, 2 * Real.exp (-t)]
+    have hγ_sol : IsGlobalForwardODESol f Set.univ (γ 0) γ := by
+      refine ⟨rfl, fun _ _ ↦ mem_univ _, fun t _ ↦ ?_⟩
+      refine HasDerivAt.hasDerivWithinAt ?_
+      rw [hasDerivAt_iff_hasFDerivAt]
+      have hsmul : ContinuousLinearMap.toSpanSingleton ℝ (f (γ t)) =
+          ContinuousLinearMap.pi fun i : Fin 2 ↦
+            ContinuousLinearMap.toSpanSingleton ℝ (f (γ t) i) := by
+        ext i
+        simp
+      rw [hsmul, hasFDerivAt_pi]
+      intro i
+      rw [← hasDerivAt_iff_hasFDerivAt]
+      fin_cases i
+      · have hval : f (γ t) 0 = Real.exp t := by
+          simp only [f, γ, Matrix.cons_val_zero, Matrix.cons_val_one, Real.exp_neg]
+          have hexp : Real.exp t ≠ 0 := Real.exp_ne_zero t
+          field_simp [hexp]
+          ring
+        simpa only [Fin.zero_eta, γ, Matrix.cons_val_zero, hval] using Real.hasDerivAt_exp t
+      · have hval : f (γ t) 1 = -(2 * Real.exp (-t)) := by
+          simp only [f, γ, Matrix.cons_val_zero, Matrix.cons_val_one, Real.exp_neg]
+          have hexp : Real.exp t ≠ 0 := Real.exp_ne_zero t
+          have hden : 1 + (Real.exp t) ^ 2 ≠ 0 := by positivity
+          field_simp [hexp, hden]
+          ring
+        have hd : HasDerivAt (fun s : ℝ ↦ 2 * Real.exp (-s)) (-(2 * Real.exp (-t))) t := by
+          have hneg : HasDerivAt (fun s : ℝ ↦ Real.exp (-s)) (-Real.exp (-t)) t := by
+            simpa using (hasDerivAt_id' t).neg.exp
+          simpa [mul_neg] using hneg.const_mul 2
+        simpa only [Fin.mk_one, γ, Matrix.cons_val_one, Matrix.cons_val_zero, hval] using hd
+    have hlim : Tendsto γ atTop (𝓝 0) := hgas.2.2 γ hγ_sol (mem_univ _)
+    have hlim0 : Tendsto (fun t : ℝ ↦ Real.exp t) atTop (𝓝 (0 : ℝ)) := by
+      simpa only [Function.comp_def, γ, Matrix.cons_val_zero, Pi.zero_apply] using
+        ((continuous_apply (0 : Fin 2)).tendsto 0).comp hlim
+    have hev : ∀ᶠ t : ℝ in atTop, Real.exp t < 1 :=
+      hlim0.eventually (Iio_mem_nhds one_pos)
+    obtain ⟨T, hT⟩ := eventually_atTop.mp hev
+    have hge1 : 1 ≤ Real.exp (max T 0) := Real.one_le_exp (le_max_right T 0)
+    have hlt1 : Real.exp (max T 0) < 1 := hT (max T 0) (le_max_left T 0)
+    linarith
+  exact ⟨hf_lip, hf0, hV0, hVpos, ⟨V', hV', hW_cont, hVdot⟩, hnot_rad, hloc, hnot_gas⟩
 
 /-- **Sharpness witness (necessity of strict dissipation)**: for the zero vector field `f ≡ 0` on
 `ℝ`, `V(x) = x²` tends to `+∞` along `cobounded ℝ` and is positive definite with

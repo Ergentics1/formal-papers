@@ -28,10 +28,12 @@ resonance; Henrard–Lemaître 1983, Borderies–Goldreich 1984, Ferraz-Mello 20
 the $k = 2$ mean-motion resonance model in action-angle and canonical Cartesian coordinates:
 
 1. **General and $k = 2$ Andoyer Hamiltonians**: `Dynamics.andoyerHamiltonian`,
-   `Dynamics.andoyerHamiltonianTwo`, and `Dynamics.andoyerCartesian`, with specialization
-   `Dynamics.andoyerHamiltonian_two_eq` and canonical polar-to-Cartesian equivalence
-   `Dynamics.andoyerCartesian_polar` (matching `TauCeti.oscillatorActionAngle 1 1`, which preserves
-   `TauCeti.stdSymplecticForm (V := ℝ)`).
+   `Dynamics.andoyerHamiltonianTwo`, and `Dynamics.andoyerCartesian`, with general-$k$ symmetries,
+   nonvanishing resonant modulation (`Dynamics.andoyerHamiltonian_resonant_oscillation_pos`),
+   low-order specializations ($k = 1, 2, 3, 4$, including `Dynamics.andoyerHamiltonian_two_eq` and
+   fourth-order coercivity `Dynamics.andoyerHamiltonian_four_ge`), and canonical polar-to-Cartesian
+   equivalence `Dynamics.andoyerCartesian_polar` (matching `TauCeti.oscillatorActionAngle 1 1`,
+   which preserves `TauCeti.stdSymplecticForm (V := ℝ)`).
 2. **Smoothness, Hamiltonian vector field, and Hessian classification**: `C^∞` regularity
    (`Dynamics.contDiff_andoyerCartesian`), Fréchet derivatives, Hamilton's equations for
    `TauCeti.stdSymplecticForm (V := ℝ)` (`Dynamics.hamiltonianVectorField_andoyerCartesian`),
@@ -51,8 +53,10 @@ the $k = 2$ mean-motion resonance model in action-angle and canonical Cartesian 
 - `Dynamics.andoyerHamiltonian`, `Dynamics.andoyerHamiltonianTwo`, `Dynamics.andoyerCartesian`:
   general $k$-th order Andoyer Hamiltonian, $k = 2$ action-angle form, and Cartesian polynomial
   form.
-- `Dynamics.andoyerHamiltonian_two_eq`, `Dynamics.andoyerCartesian_polar`: $k = 2$ algebraic
-  specialization and canonical polar-to-Cartesian equivalence.
+- `Dynamics.andoyerHamiltonian_resonant_oscillation`, `Dynamics.andoyerHamiltonian_two_eq`,
+  `Dynamics.andoyerHamiltonian_four_ge`, `Dynamics.andoyerCartesian_polar`: general-$k$ resonant
+  modulation, $k = 1, 2, 3, 4$ specializations, fourth-order coercivity, and canonical
+  polar-to-Cartesian equivalence.
 - `Dynamics.contDiff_andoyerCartesian`, `Dynamics.hasFDerivAt_andoyerCartesian`,
   `Dynamics.hamiltonianVectorField_andoyerCartesian`, `Dynamics.andoyerCartesian_critical_iff`:
   smoothness, Hamilton's equations on $(\mathbb{R} \times \mathbb{R}, \omega_0)$, and equilibrium
@@ -80,24 +84,27 @@ open scoped ContDiff InnerProductSpace
 section Hamiltonians
 
 /-- The general $k$-th order Andoyer resonance Hamiltonian in action-angle coordinates
-$(\gamma, \Gamma)$ with detuning parameter $\delta \in \mathbb{R}$. -/
+$(\gamma, \Gamma)$ (with resonance order $k \ge 1$ and detuning parameter $\delta \in \mathbb{R}$):
+$\mathcal{H}_{k,\delta}(\gamma, \Gamma) = -(1 + 2\delta)\Gamma + 2\Gamma^2 +
+\Gamma^{k/2}\cos(k\gamma)$.
+This normalization places the quadratic term at $2\Gamma^2 = \frac{1}{2}(u^2 + p_u^2)^2$ in
+canonical polar coordinates, keeps the resonant coupling nonvanishing ($= 1$) for every $k \ge 1$
+(strictly inside the bounded elliptic regime $|\varepsilon/\beta| = \frac{1}{2} < 1$ at $k = 4$),
+and specializes verbatim at $k = 2$ to `Dynamics.andoyerHamiltonianTwo`. -/
 noncomputable def andoyerHamiltonian (k : ℕ) (δ γ Γ : ℝ) : ℝ :=
-  (2 * (k : ℝ) - 5) * (1 + (k : ℝ) * δ) * Γ + (k : ℝ) * Γ ^ 2 +
-    (3 - (k : ℝ)) ^ (1 + (k : ℝ) / 2) * Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ)
+  -(1 + 2 * δ) * Γ + 2 * Γ ^ 2 + Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ)
 
 /-- Definitional equation for `Dynamics.andoyerHamiltonian`. -/
 lemma andoyerHamiltonian_def (k : ℕ) (δ γ Γ : ℝ) :
     andoyerHamiltonian k δ γ Γ =
-      (2 * (k : ℝ) - 5) * (1 + (k : ℝ) * δ) * Γ + (k : ℝ) * Γ ^ 2 +
-        (3 - (k : ℝ)) ^ (1 + (k : ℝ) / 2) * Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ) := by
+      -(1 + 2 * δ) * Γ + 2 * Γ ^ 2 + Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ) := by
   rfl
 
 /-- Pointwise evaluation of `Dynamics.andoyerHamiltonian`. -/
 @[simp, grind =]
 lemma andoyerHamiltonian_apply (k : ℕ) (δ γ Γ : ℝ) :
     andoyerHamiltonian k δ γ Γ =
-      (2 * (k : ℝ) - 5) * (1 + (k : ℝ) * δ) * Γ + (k : ℝ) * Γ ^ 2 +
-        (3 - (k : ℝ)) ^ (1 + (k : ℝ) / 2) * Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ) := by
+      -(1 + 2 * δ) * Γ + 2 * Γ ^ 2 + Γ ^ ((k : ℝ) / 2) * Real.cos ((k : ℝ) * γ) := by
   rfl
 
 /-- The $k = 2$ Andoyer resonance Hamiltonian in action-angle coordinates $(\gamma, \Gamma)$:
@@ -127,11 +134,95 @@ theorem andoyerHamiltonian_two_eq (δ γ Γ : ℝ) (hΓ : 0 ≤ Γ) :
     rcases hΓ.eq_or_lt with rfl | _
     · simp
     · exact Real.rpow_one Γ
-  have hc1 : (3 : ℝ) - 2 = 1 := by norm_num
-  have hc2 : (1 : ℝ) + (2 : ℝ) / 2 = 2 := by norm_num
   simp only [Nat.cast_ofNat]
-  rw [hc1, hc2, hrpow]
-  norm_num
+  rw [hrpow]
+
+/-- For every resonance order $k \ge 1$, `Dynamics.andoyerHamiltonian` vanishes at $\Gamma = 0$. -/
+theorem andoyerHamiltonian_zero_action {k : ℕ} (hk : k ≠ 0) (δ γ : ℝ) :
+    andoyerHamiltonian k δ γ 0 = 0 := by
+  rw [andoyerHamiltonian_apply]
+  have hkpos : (0 : ℝ) < (k : ℝ) / 2 := by positivity
+  rw [Real.zero_rpow hkpos.ne']
+  ring
+
+/-- Angle-reflection symmetry $\gamma \mapsto -\gamma$ of `Dynamics.andoyerHamiltonian`. -/
+theorem andoyerHamiltonian_neg_angle (k : ℕ) (δ γ Γ : ℝ) :
+    andoyerHamiltonian k δ (-γ) Γ = andoyerHamiltonian k δ γ Γ := by
+  simp only [andoyerHamiltonian_apply, mul_neg, Real.cos_neg]
+
+/-- $k$-fold rotational symmetry $\gamma \mapsto \gamma + 2\pi / k$ of
+`Dynamics.andoyerHamiltonian` for $k \ge 1$. -/
+theorem andoyerHamiltonian_add_two_pi_div {k : ℕ} (hk : k ≠ 0) (δ γ Γ : ℝ) :
+    andoyerHamiltonian k δ (γ + 2 * Real.pi / (k : ℝ)) Γ = andoyerHamiltonian k δ γ Γ := by
+  rw [andoyerHamiltonian_apply, andoyerHamiltonian_apply]
+  have hkR : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hang : (k : ℝ) * (γ + 2 * Real.pi / (k : ℝ)) = (k : ℝ) * γ + 2 * Real.pi := by
+    field_simp [hkR]
+  rw [hang, Real.cos_add_two_pi]
+
+/-- Exact resonant peak-to-trough modulation amplitude of `Dynamics.andoyerHamiltonian` for any
+order $k \ge 1$: $\mathcal{H}_{k,\delta}(0, \Gamma) - \mathcal{H}_{k,\delta}(\pi/k, \Gamma) =
+2\Gamma^{k/2}$. -/
+theorem andoyerHamiltonian_resonant_oscillation {k : ℕ} (hk : k ≠ 0) (δ Γ : ℝ) :
+    andoyerHamiltonian k δ 0 Γ - andoyerHamiltonian k δ (Real.pi / (k : ℝ)) Γ =
+      2 * Γ ^ ((k : ℝ) / 2) := by
+  rw [andoyerHamiltonian_apply, andoyerHamiltonian_apply]
+  have hkR : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hpi : (k : ℝ) * (Real.pi / (k : ℝ)) = Real.pi := mul_div_cancel₀ Real.pi hkR
+  rw [mul_zero, Real.cos_zero, hpi, Real.cos_pi]
+  ring
+
+/-- For every resonance order $k \ge 1$ and positive action $\Gamma > 0$, the resonant harmonic in
+`Dynamics.andoyerHamiltonian` is strictly nonvanishing. -/
+theorem andoyerHamiltonian_resonant_oscillation_pos {k : ℕ} (hk : k ≠ 0) (δ : ℝ) {Γ : ℝ}
+    (hΓ : 0 < Γ) :
+    0 < andoyerHamiltonian k δ 0 Γ - andoyerHamiltonian k δ (Real.pi / (k : ℝ)) Γ := by
+  rw [andoyerHamiltonian_resonant_oscillation hk]
+  have hrpow : 0 < Γ ^ ((k : ℝ) / 2) := Real.rpow_pos_of_pos hΓ _
+  linarith
+
+/-- Specialization of `Dynamics.andoyerHamiltonian` at $k = 1$ (first-order resonance). -/
+theorem andoyerHamiltonian_one_eq (δ γ Γ : ℝ) :
+    andoyerHamiltonian 1 δ γ Γ = -(1 + 2 * δ) * Γ + 2 * Γ ^ 2 + Real.sqrt Γ * Real.cos γ := by
+  rw [andoyerHamiltonian_apply]
+  simp only [Nat.cast_one, one_mul]
+  rw [← Real.sqrt_eq_rpow]
+
+/-- Specialization of `Dynamics.andoyerHamiltonian` at $k = 3$ (third-order resonance) for
+$\Gamma \ge 0$. -/
+theorem andoyerHamiltonian_three_eq (δ γ Γ : ℝ) (hΓ : 0 ≤ Γ) :
+    andoyerHamiltonian 3 δ γ Γ =
+      -(1 + 2 * δ) * Γ + 2 * Γ ^ 2 + Γ * Real.sqrt Γ * Real.cos (3 * γ) := by
+  rw [andoyerHamiltonian_apply]
+  simp only [Nat.cast_ofNat]
+  have hrpow : Γ ^ ((3 : ℝ) / 2) = Γ * Real.sqrt Γ := by
+    have hsplit : (3 : ℝ) / 2 = 1 + 1 / 2 := by norm_num
+    rw [hsplit]
+    rcases hΓ.eq_or_lt with rfl | hpos
+    · have hne : (1 : ℝ) + 1 / 2 ≠ 0 := by norm_num
+      rw [Real.zero_rpow hne]
+      simp
+    · rw [Real.rpow_add hpos, Real.rpow_one, ← Real.sqrt_eq_rpow]
+  rw [hrpow]
+
+/-- Specialization of `Dynamics.andoyerHamiltonian` at $k = 4$ (fourth-order resonance). -/
+theorem andoyerHamiltonian_four_eq (δ γ Γ : ℝ) :
+    andoyerHamiltonian 4 δ γ Γ = -(1 + 2 * δ) * Γ + (2 + Real.cos (4 * γ)) * Γ ^ 2 := by
+  rw [andoyerHamiltonian_apply]
+  simp only [Nat.cast_ofNat]
+  have hrpow : Γ ^ ((4 : ℝ) / 2) = Γ ^ 2 := by
+    have hdiv : (4 : ℝ) / 2 = (2 : ℕ) := by norm_num
+    rw [hdiv, Real.rpow_natCast]
+  rw [hrpow]
+  ring
+
+/-- Coercivity lower bound at $k = 4$: since $2 + \cos(4\gamma) \ge 1$, the fourth-order
+`Dynamics.andoyerHamiltonian` lies in the bounded elliptic regime for all $\delta, \gamma, \Gamma$
+in $\mathbb{R}$. -/
+theorem andoyerHamiltonian_four_ge (δ γ Γ : ℝ) :
+    -(1 + 2 * δ) * Γ + Γ ^ 2 ≤ andoyerHamiltonian 4 δ γ Γ := by
+  rw [andoyerHamiltonian_four_eq]
+  nlinarith [Real.neg_one_le_cos (4 * γ), sq_nonneg Γ]
 
 /-- The $k = 2$ Andoyer Hamiltonian in canonical Cartesian coordinates $z = (u, p_u) \in
 \mathbb{R} \times \mathbb{R}$:

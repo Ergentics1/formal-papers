@@ -361,13 +361,30 @@ theorem mem_delSubBall_def {n : ℕ} {A : Type*} [DecidableEq A] (x : Fin n → 
 `ℓ` if every word in `Fin (n - t) → A` lies in the `(t, s)` error ball of at most `ℓ` codewords. -/
 def IsListDecodableDelSub {n : ℕ} {A : Type*} [DecidableEq A] (C : Set (Fin n → A)) (t s ℓ : ℕ) :
     Prop :=
-  ∀ y : Fin (n - t) → A, {x ∈ C | y ∈ delSubBall x t s}.ncard ≤ ℓ
+  ∀ y : Fin (n - t) → A, {x ∈ C | y ∈ delSubBall x t s}.encard ≤ ℓ
 
 theorem isListDecodableDelSub_def {n : ℕ} {A : Type*} [DecidableEq A] (C : Set (Fin n → A))
     (t s ℓ : ℕ) :
     IsListDecodableDelSub C t s ℓ ↔
-      ∀ y : Fin (n - t) → A, {x ∈ C | y ∈ delSubBall x t s}.ncard ≤ ℓ :=
+      ∀ y : Fin (n - t) → A, {x ∈ C | y ∈ delSubBall x t s}.encard ≤ ℓ :=
   Iff.rfl
+
+/-- List-decodability is equivalent to every decoding list being finite of `Set.ncard` at most
+`ℓ`. -/
+theorem isListDecodableDelSub_iff_finite_and_ncard {n : ℕ} {A : Type*} [DecidableEq A]
+    (C : Set (Fin n → A)) (t s ℓ : ℕ) :
+    IsListDecodableDelSub C t s ℓ ↔
+      ∀ y : Fin (n - t) → A,
+        {x ∈ C | y ∈ delSubBall x t s}.Finite ∧ {x ∈ C | y ∈ delSubBall x t s}.ncard ≤ ℓ := by
+  simp only [isListDecodableDelSub_def, Set.encard_le_coe_iff_finite_ncard_le]
+
+/-- Over a finite alphabet `A`, list-decodability reduces to the `Set.ncard` bound on each decoding
+list. -/
+theorem isListDecodableDelSub_iff_ncard {n : ℕ} {A : Type*} [DecidableEq A] [Finite A]
+    (C : Set (Fin n → A)) (t s ℓ : ℕ) :
+    IsListDecodableDelSub C t s ℓ ↔
+      ∀ y : Fin (n - t) → A, {x ∈ C | y ∈ delSubBall x t s}.ncard ≤ ℓ := by
+  simp only [isListDecodableDelSub_iff_finite_and_ncard, Set.toFinite, true_and]
 
 private lemma orderEmb_succ_eq_succAbove {m : ℕ} (ι : Fin m ↪o Fin (m + 1)) :
     ∃ d : Fin (m + 1), ∀ i : Fin m, ι i = d.succAbove i := by

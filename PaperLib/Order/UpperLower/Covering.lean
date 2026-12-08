@@ -21,9 +21,9 @@ lattice `LowerSet P` of lower sets of a partially ordered set `P`:
    covering relations in `LowerSet P` are characterized precisely as deleting a maximal element
    (`LowerSet.covBy_iff_of_wellFoundedGT`, `LowerSet.covBy_iff`).
 2. **Prefix chains and composition series of `LowerSet P`**: every linear extension
-   `e : Fin (Fintype.card P) ≃ P` (`Order.exists_linearExtension`) of a finite poset `P` induces
-   a strict covering chain `LowerSet.prefixChain` from `⊥` to `⊤` whose `k`-th step adjoins the
-   maximal element `e k` (`LowerSet.maximal_apply_mem_prefixChain_succ`,
+   `e : Fin (Fintype.card P) ≃ P` (`PaperLib.Order.UpperLower.exists_linearExtension`) of a finite
+   poset `P` induces a strict covering chain `LowerSet.prefixChain` from `⊥` to `⊤` whose `k`-th
+   step adjoins the maximal element `e k` (`LowerSet.maximal_apply_mem_prefixChain_succ`,
    `LowerSet.prefixChain_castSucc_eq_eraseMax`, `LowerSet.prefixChain_covBy`), packaged both as
    an existential maximal chain (`LowerSet.exists_maximalChain`) and as a
    `CompositionSeries (LowerSet P)` of length `Fintype.card P` (`LowerSet.prefixCompositionSeries`,
@@ -52,7 +52,7 @@ lattice `LowerSet P` of lower sets of a partially ordered set `P`:
   `LowerSet.prefixCompositionSeries_length`, `LowerSet.prefixCompositionSeries_apply`,
   `LowerSet.prefixCompositionSeries_head`, `LowerSet.prefixCompositionSeries_last`:
   `CompositionSeries (LowerSet P)` induced by a linear extension.
-- `Order.exists_linearExtension`, `LowerSet.exists_maximalChain`,
+- `PaperLib.Order.UpperLower.exists_linearExtension`, `LowerSet.exists_maximalChain`,
   `LowerSet.exists_compositionSeries`, `LowerSet.length_eq_card_of_compositionSeries`: existence of
   linear extensions, maximal chains, and Jordan–Hölder length equality for `LowerSet P`.
 - `LowerSet.natCard_boolProd`, `LowerSet.boolProd_covBy_witness`,
@@ -299,7 +299,7 @@ end Chains
 
 end LowerSet
 
-namespace Order
+namespace PaperLib.Order.UpperLower
 
 /-- Every finite partial order `P` admits a linear extension `e : Fin (Fintype.card P) ≃ P` with
 `Monotone e.symm`. -/
@@ -311,7 +311,7 @@ theorem exists_linearExtension (P : Type*) [PartialOrder P] [Fintype P] :
   refine ⟨iso.toEquiv, fun x y hxy ↦ ?_⟩
   exact iso.symm.monotone (toLinearExtension.monotone hxy)
 
-end Order
+end PaperLib.Order.UpperLower
 
 namespace LowerSet
 
@@ -329,7 +329,7 @@ theorem exists_maximalChain (P : Type*) [PartialOrder P] [Fintype P] :
         ∃ hk : Maximal (· ∈ I k.succ) (e k),
           I k.castSucc = eraseMax (I k.succ) hk ∧
           I k.castSucc ⋖ I k.succ := by
-  obtain ⟨e, he⟩ := Order.exists_linearExtension P
+  obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension P
   refine ⟨prefixChain he, e, prefixChain_zero he, prefixChain_last he, fun k ↦
     ⟨maximal_apply_mem_prefixChain_succ he k,
       prefixChain_castSucc_eq_eraseMax he k,
@@ -347,7 +347,7 @@ theorem exists_compositionSeries (P : Type*) [PartialOrder P] [Fintype P] :
       ∀ k : Fin s.length,
         ∃ hk : Maximal (· ∈ s k.succ) (e k),
           s k.castSucc = eraseMax (s k.succ) hk := by
-  obtain ⟨e, he⟩ := Order.exists_linearExtension P
+  obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension P
   refine ⟨prefixCompositionSeries he, e, rfl, prefixCompositionSeries_head he,
     prefixCompositionSeries_last he, fun k ↦
       ⟨maximal_apply_mem_prefixChain_succ he k, prefixChain_castSucc_eq_eraseMax he k⟩⟩

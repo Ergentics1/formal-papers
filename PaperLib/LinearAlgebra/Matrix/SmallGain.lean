@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.MMatrix
+public import PaperLib.LinearAlgebra.Matrix.PerronPrimitive
 public import PaperLib.LinearAlgebra.Matrix.Substochastic
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Group.Constructions
@@ -20,8 +21,7 @@ This module develops spectral-radius characterizations for nonnegative gain matr
 Z-matrix criteria, Perron-weighted block maximum and diagonal Hilbert-product quadratic Lyapunov
 contractions for finite block maps, and the Collatz–Wielandt optimal diagonal scaling formula:
 
-1. **Spectral-radius comparisons and domination**: invariance of `Matrix.perronRoot` under
-   transposition (`Matrix.perronRoot_transpose`), entrywise monotonicity
+1. **Spectral-radius comparisons and domination**: entrywise monotonicity
    (`Matrix.perronRoot_le_of_entrywise_le`), strict Perron–Frobenius monotonicity under
    irreducibility (`Matrix.perronRoot_lt_of_entrywise_le_of_isIrreducible`), exact diagonal-maximum
    formula for lower-triangular nonnegative matrices (`Matrix.perronRoot_of_isLowerTriangular`),
@@ -55,7 +55,7 @@ contractions for finite block maps, and the Collatz–Wielandt optimal diagonal 
 
 ## Main declarations
 
-* `Matrix.perronRoot_transpose`, `Matrix.perronRoot_le_of_entrywise_le`,
+* `Matrix.perronRoot_le_of_entrywise_le`,
   `Matrix.perronRoot_lt_of_entrywise_le_of_isIrreducible`,
   `Matrix.perronRoot_of_isLowerTriangular`, `Matrix.spectralRadius_le_of_norm_le`,
   `Matrix.toReal_spectralRadius_le_perronRoot_of_norm_le`.
@@ -88,16 +88,7 @@ namespace Matrix
 
 section SpectralComparisons
 
-private lemma map_ofReal_transpose {ι : Type*} (A : Matrix ι ι ℝ) :
-    Aᵀ.map Complex.ofReal = (A.map Complex.ofReal)ᵀ := by
-  ext i j; rfl
-
 variable {ι : Type*} [Fintype ι]
-
-/-- The Perron root (real spectral radius) is invariant under transposition. -/
-@[simp]
-theorem perronRoot_transpose (A : Matrix ι ι ℝ) : perronRoot Aᵀ = perronRoot A := by
-  rw [perronRoot_def, perronRoot_def, map_ofReal_transpose, Matrix.spectralRadius_transpose]
 
 private lemma norm_pow_le_of_norm_le [DecidableEq ι] {M : Matrix ι ι ℂ} {L : Matrix ι ι ℝ}
     (hML : ∀ i j, ‖M i j‖ ≤ L i j) : ∀ k : ℕ, ∀ i j : ι, ‖(M ^ k) i j‖ ≤ (L ^ k) i j

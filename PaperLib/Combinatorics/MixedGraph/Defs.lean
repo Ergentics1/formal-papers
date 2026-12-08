@@ -289,14 +289,14 @@ def reverse (G : MixedGraph V) : MixedGraph V where
   dir := G.dir.reverse
   isOriented_dir := Digraph.isOriented_reverse_iff.mpr G.isOriented_dir
   disjoint_undir_dir _ _ huv hrev :=
-    G.disjoint_undir_dir huv.symm ((Digraph.reverse_adj G.dir _ _).mp hrev)
+    G.disjoint_undir_dir huv.symm (Digraph.reverse_adj.mp hrev)
 
 /-- Definitional unfolding of `MixedGraph.reverse`. -/
 lemma reverse_def (G : MixedGraph V) :
     G.reverse =
       ⟨G.undir, G.dir.reverse, Digraph.isOriented_reverse_iff.mpr G.isOriented_dir,
         fun _ _ huv hrev ↦
-          G.disjoint_undir_dir huv.symm ((Digraph.reverse_adj G.dir _ _).mp hrev)⟩ := rfl
+          G.disjoint_undir_dir huv.symm (Digraph.reverse_adj.mp hrev)⟩ := rfl
 
 /-- Arc reversal preserves the undirected simple graph of `G`. -/
 @[simp, grind =] theorem reverse_undir (G : MixedGraph V) : G.reverse.undir = G.undir := rfl

@@ -109,10 +109,10 @@ theorem isIndepDominatingSet_iff_maximal_isIndepSet (G : SimpleGraph V) (S : Set
   · rintro ⟨hInd, hDom⟩
     refine ⟨hInd, fun T hT hST u huT ↦ ?_⟩
     by_contra huS
-    obtain ⟨v, hvS, hadj⟩ := hDom u huS
+    obtain ⟨v, hvS, hadj⟩ := (hDom u).resolve_left huS
     exact hT huT (hST hvS) (G.ne_of_adj hadj) hadj
   · rintro ⟨hInd, hMax⟩
-    refine ⟨hInd, fun u huS ↦ ?_⟩
+    refine ⟨hInd, fun u ↦ or_iff_not_imp_left.mpr fun huS ↦ ?_⟩
     by_contra! hno
     have hins : G.IsIndepSet (insert u S) := by
       rintro a (rfl | ha) b (rfl | hb) hab hadj
@@ -482,10 +482,9 @@ theorem indepDominationNumber_bot [Finite V] :
     (⊥ : SimpleGraph V).exists_isIndepDominatingSet_card_eq_indepDominationNumber
   have : Fintype V := Fintype.ofFinite V
   have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu
-    obtain ⟨v, _, hadj⟩ := ((⊥ : SimpleGraph V).isDominatingSet_iff (S : Set V)).mp
-      hS.isDominatingSet u hu
-    exact (bot_adj u v).mp hadj
+    rcases isDominatingSet_iff.mp hS.isDominatingSet u with hu | ⟨v, _, hadj⟩
+    · exact hu
+    · exact False.elim ((bot_adj u v).mp hadj)
   rw [← hcard, huniv, Finset.card_univ, Nat.card_eq_fintype_card]
 
 /-- The independent domination number of a nonempty finite complete graph is `1`. -/

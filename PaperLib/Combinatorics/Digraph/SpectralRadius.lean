@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 # Adjacency Spectral Radius of Finite Directed Graphs
 
 This module develops the adjacency spectral radius `Digraph.spectralRadius` of finite directed
-graphs (`Digraph V`, permitting self-loops) via `Matrix.perronRoot (D.adjMatrix ℝ)`, together
+graphs (`Digraph V`, permitting self-loops) via `Matrix.perronRoot (adjMatrix D ℝ)`, together
 with nonnegative Perron root monotonicity and nilpotency criteria, strong-connectivity bridges to
 matrix irreducibility, Perron–Frobenius positivity and uniqueness, directed acyclicity and the
 `[0, 1)` spectral gap, degree bounds, regular digraphs, canonical families, and sharp witnesses:
@@ -30,7 +30,7 @@ matrix irreducibility, Perron–Frobenius positivity and uniqueness, directed ac
    (`Digraph.spectralRadius_reverse`), isomorphism invariance (`Digraph.Iso.spectralRadius_eq`),
    and Perron eigenvector existence and recognition.
 3. **Strong connectivity and matrix irreducibility**:
-   exact support-digraph identification `(D.adjMatrix ℝ).supportDigraph = D`, irreducibility
+   exact support-digraph identification `(adjMatrix D ℝ).supportDigraph = D`, irreducibility
    characterizations (`Digraph.isIrreducible_adjMatrix_iff`,
    `Digraph.isIrreducible_adjMatrix_iff_isStronglyConnected` under `[Nontrivial V]`), and Perron
    eigenvector positivity and spectral-radius uniqueness for strongly connected digraphs.
@@ -40,10 +40,10 @@ matrix irreducibility, Perron–Frobenius positivity and uniqueness, directed ac
    `Digraph.IsStronglyConnected.spectralRadius_lt_of_lt_left`), and induced-subdigraph bounds
    (`Digraph.spectralRadius_induce_le`, `Digraph.IsStronglyConnected.spectralRadius_induce_lt`).
 5. **Directed acyclicity, nilpotency, and the `[0, 1)` spectral gap**:
-   exact topological-numbering nilpotency `(D.adjMatrix R) ^ (Fintype.card V) = 0`, the lower
+   exact topological-numbering nilpotency `(adjMatrix D R) ^ (Fintype.card V) = 0`, the lower
    bound `1 ≤ D.spectralRadius` for non-acyclic digraphs, the dichotomy
    `D.spectralRadius = 0 ∨ 1 ≤ D.spectralRadius`, and equivalences between `D.IsAcyclic`,
-   `D.spectralRadius = 0`, and nilpotency of `D.adjMatrix ℝ`.
+   `D.spectralRadius = 0`, and nilpotency of `adjMatrix D ℝ`.
 6. **Degree bounds, regularity, canonical families, and concrete witnesses**:
    sandwiching between `minOutDegree`/`maxOutDegree` and `minInDegree`/`maxInDegree`, strict degree
    inequalities for non-regular strongly connected digraphs, exact spectral radii of out-regular,
@@ -107,6 +107,7 @@ matrix irreducibility, Perron–Frobenius positivity and uniqueness, directed ac
 
 open Finset Function Relation
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### 1. Nonnegative Matrix Perron Root Bounds, Monotonicity, and Nilpotency -/
 
@@ -256,21 +257,21 @@ section BasicSpectralRadius
 variable {V W : Type*}
 
 /-- The adjacency spectral radius of a finite directed graph `D`, defined as `Matrix.perronRoot`
-of its real `(0, 1)`-adjacency matrix `D.adjMatrix ℝ`. -/
+of its real `(0, 1)`-adjacency matrix `adjMatrix D ℝ`. -/
 noncomputable def spectralRadius [Fintype V] (D : Digraph V) : ℝ :=
-  Matrix.perronRoot (D.adjMatrix ℝ)
+  Matrix.perronRoot (adjMatrix D ℝ)
 
 lemma spectralRadius_def [Fintype V] (D : Digraph V) :
-    D.spectralRadius = Matrix.perronRoot (D.adjMatrix ℝ) := rfl
+    D.spectralRadius = Matrix.perronRoot (adjMatrix D ℝ) := rfl
 
 /-- Nonnegativity of `Digraph.spectralRadius`. -/
 theorem spectralRadius_nonneg [Fintype V] (D : Digraph V) : 0 ≤ D.spectralRadius :=
-  Matrix.perronRoot_nonneg (D.adjMatrix ℝ)
+  Matrix.perronRoot_nonneg (adjMatrix D ℝ)
 
 /-- On an empty vertex type, the adjacency spectral radius of any digraph is `0`. -/
 @[simp] theorem spectralRadius_isEmpty [Fintype V] [IsEmpty V] (D : Digraph V) :
     D.spectralRadius = 0 :=
-  Matrix.perronRoot_eq_zero_of_isEmpty (D.adjMatrix ℝ)
+  Matrix.perronRoot_eq_zero_of_isEmpty (adjMatrix D ℝ)
 
 /-- The empty digraph `⊥` on any finite vertex type has adjacency spectral radius `0`. -/
 @[simp] theorem spectralRadius_bot [Fintype V] : (⊥ : Digraph V).spectralRadius = 0 := by
@@ -287,7 +288,7 @@ D.spectralRadius`. -/
 /-- Simultaneously reindexing the real adjacency matrix of `E` along a digraph isomorphism
 `φ : D.Iso E` recovers the real adjacency matrix of `D`. -/
 theorem Iso.adjMatrix_submatrix {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
-    (E.adjMatrix ℝ).submatrix φ φ = D.adjMatrix ℝ := by
+    (adjMatrix E ℝ).submatrix φ φ = adjMatrix D ℝ := by
   classical
   ext u v
   simp only [Matrix.submatrix_apply, adjMatrix_apply, φ.map_rel_iff]
@@ -296,24 +297,24 @@ theorem Iso.adjMatrix_submatrix {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
 theorem Iso.spectralRadius_eq [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) : D.spectralRadius = E.spectralRadius := by
   rw [spectralRadius_def, spectralRadius_def, ← φ.adjMatrix_submatrix]
-  exact Matrix.perronRoot_reindex φ.toEquiv (E.adjMatrix ℝ)
+  exact Matrix.perronRoot_reindex φ.toEquiv (adjMatrix E ℝ)
 
-private lemma adjMatrix_nonneg (D : Digraph V) (i j : V) : 0 ≤ D.adjMatrix ℝ i j := by
+private lemma adjMatrix_nonneg (D : Digraph V) (i j : V) : 0 ≤ adjMatrix D ℝ i j := by
   classical
   simp only [adjMatrix_apply]
   split_ifs <;> norm_num
 
 /-- On a nonempty finite vertex type, the eigenvalue `r` of any strictly positive eigenvector of
-`D.adjMatrix ℝ` equals `D.spectralRadius`. -/
+`adjMatrix D ℝ` equals `D.spectralRadius`. -/
 theorem spectralRadius_eq_of_pos_mulVec [Fintype V] [Nonempty V] {D : Digraph V} {r : ℝ}
-    {v : V → ℝ} (hv : ∀ i, 0 < v i) (hDv : D.adjMatrix ℝ *ᵥ v = r • v) :
+    {v : V → ℝ} (hv : ∀ i, 0 < v i) (hDv : adjMatrix D ℝ *ᵥ v = r • v) :
     D.spectralRadius = r :=
   Matrix.perronRoot_eq_of_pos_mulVec D.adjMatrix_nonneg hv hDv
 
 /-- Every finite digraph on a nonempty vertex type admits a nonzero nonnegative eigenvector for
 `D.spectralRadius`. -/
 theorem exists_nonneg_eigenvector_spectralRadius [Fintype V] [Nonempty V] (D : Digraph V) :
-    ∃ v : V → ℝ, (∀ i, 0 ≤ v i) ∧ v ≠ 0 ∧ D.adjMatrix ℝ *ᵥ v = D.spectralRadius • v := by
+    ∃ v : V → ℝ, (∀ i, 0 ≤ v i) ∧ v ≠ 0 ∧ adjMatrix D ℝ *ᵥ v = D.spectralRadius • v := by
   obtain ⟨r, hr, hspec, v, hv, hv0, hDv⟩ :=
     Matrix.exists_mulVec_eq_smul_of_nonneg D.adjMatrix_nonneg
   have hr_eq : D.spectralRadius = r := by
@@ -343,7 +344,7 @@ section StrongConnectivityPerron
 variable {V : Type*}
 
 private lemma supportDigraph_adjMatrix (D : Digraph V) :
-    (D.adjMatrix ℝ).supportDigraph = D := by
+    (adjMatrix D ℝ).supportDigraph = D := by
   classical
   ext u v
   simp only [Matrix.supportDigraph_adj, adjMatrix_apply]
@@ -352,7 +353,7 @@ private lemma supportDigraph_adjMatrix (D : Digraph V) :
 /-- Exact irreducibility criterion for `D.adjMatrix ℝ`: irreducibility holds iff `D` is strongly
 connected and every vertex has at least one out-neighbor. -/
 theorem isIrreducible_adjMatrix_iff (D : Digraph V) :
-    (D.adjMatrix ℝ).IsIrreducible ↔ D.IsStronglyConnected ∧ ∀ u : V, ∃ v : V, D.Adj u v := by
+    (adjMatrix D ℝ).IsIrreducible ↔ D.IsStronglyConnected ∧ ∀ u : V, ∃ v : V, D.Adj u v := by
   rw [Matrix.isIrreducible_iff_isStronglyConnected_and_exists_pos D.adjMatrix_nonneg,
     supportDigraph_adjMatrix]
   refine and_congr_right fun _ ↦ forall_congr' fun u ↦ exists_congr fun v ↦ ?_
@@ -361,9 +362,9 @@ theorem isIrreducible_adjMatrix_iff (D : Digraph V) :
   by_cases hadj : D.Adj u v <;> simp [hadj]
 
 /-- On a nontrivial vertex type (`|V| ≥ 2`), strong connectivity implies irreducibility of
-`D.adjMatrix ℝ`. -/
+`adjMatrix D ℝ`. -/
 theorem IsStronglyConnected.isIrreducible_adjMatrix [Nontrivial V] {D : Digraph V}
-    (hD : D.IsStronglyConnected) : (D.adjMatrix ℝ).IsIrreducible := by
+    (hD : D.IsStronglyConnected) : (adjMatrix D ℝ).IsIrreducible := by
   rw [Matrix.isIrreducible_iff_isStronglyConnected_supportDigraph D.adjMatrix_nonneg,
     supportDigraph_adjMatrix]
   exact hD
@@ -371,7 +372,7 @@ theorem IsStronglyConnected.isIrreducible_adjMatrix [Nontrivial V] {D : Digraph 
 /-- On a nontrivial vertex type (`|V| ≥ 2`), `D.adjMatrix ℝ` is irreducible if and only if `D`
 is strongly connected. -/
 theorem isIrreducible_adjMatrix_iff_isStronglyConnected [Nontrivial V] (D : Digraph V) :
-    (D.adjMatrix ℝ).IsIrreducible ↔ D.IsStronglyConnected := by
+    (adjMatrix D ℝ).IsIrreducible ↔ D.IsStronglyConnected := by
   rw [Matrix.isIrreducible_iff_isStronglyConnected_supportDigraph D.adjMatrix_nonneg,
     supportDigraph_adjMatrix]
 
@@ -385,7 +386,7 @@ theorem IsStronglyConnected.spectralRadius_pos [Fintype V] [Nontrivial V] {D : D
 digraph has strictly positive entries. -/
 theorem IsStronglyConnected.pos_of_adjMatrix_mulVec_eq_smul [Fintype V] {D : Digraph V}
     (hD : D.IsStronglyConnected) {w : V → ℝ} (hw : ∀ i, 0 ≤ w i) (hw0 : w ≠ 0) {r : ℝ}
-    (hDw : D.adjMatrix ℝ *ᵥ w = r • w) (i : V) : 0 < w i := by
+    (hDw : adjMatrix D ℝ *ᵥ w = r • w) (i : V) : 0 < w i := by
   rcases subsingleton_or_nontrivial V with hsub | hnt
   · obtain ⟨j, hj⟩ := Function.ne_iff.mp hw0
     exact Subsingleton.elim i j ▸ (hw j).lt_of_ne' hj
@@ -395,7 +396,7 @@ theorem IsStronglyConnected.pos_of_adjMatrix_mulVec_eq_smul [Fintype V] {D : Dig
 digraph has eigenvalue equal to `D.spectralRadius`. -/
 theorem IsStronglyConnected.eq_spectralRadius_of_nonneg_mulVec_eq_smul [Fintype V] {D : Digraph V}
     (hD : D.IsStronglyConnected) {w : V → ℝ} (hw : ∀ i, 0 ≤ w i) (hw0 : w ≠ 0) {r : ℝ}
-    (hDw : D.adjMatrix ℝ *ᵥ w = r • w) : r = D.spectralRadius := by
+    (hDw : adjMatrix D ℝ *ᵥ w = r • w) : r = D.spectralRadius := by
   obtain ⟨i₀, _⟩ := Function.ne_iff.mp hw0
   have _ : Nonempty V := ⟨i₀⟩
   exact (spectralRadius_eq_of_pos_mulVec
@@ -405,7 +406,7 @@ theorem IsStronglyConnected.eq_spectralRadius_of_nonneg_mulVec_eq_smul [Fintype 
 right eigenvector for `D.spectralRadius`. -/
 theorem IsStronglyConnected.exists_pos_eigenvector_spectralRadius [Fintype V] [Nonempty V]
     {D : Digraph V} (hD : D.IsStronglyConnected) :
-    ∃ v : V → ℝ, (∀ i, 0 < v i) ∧ D.adjMatrix ℝ *ᵥ v = D.spectralRadius • v := by
+    ∃ v : V → ℝ, (∀ i, 0 < v i) ∧ adjMatrix D ℝ *ᵥ v = D.spectralRadius • v := by
   obtain ⟨v, hv_nn, hv0, hDv⟩ := D.exists_nonneg_eigenvector_spectralRadius
   exact ⟨v, hD.pos_of_adjMatrix_mulVec_eq_smul hv_nn hv0 hDv, hDv⟩
 
@@ -413,7 +414,7 @@ theorem IsStronglyConnected.exists_pos_eigenvector_spectralRadius [Fintype V] [N
 left eigenvector for `D.spectralRadius`. -/
 theorem IsStronglyConnected.exists_pos_left_eigenvector_spectralRadius [Fintype V] [Nonempty V]
     {D : Digraph V} (hD : D.IsStronglyConnected) :
-    ∃ u : V → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* D.adjMatrix ℝ = D.spectralRadius • u := by
+    ∃ u : V → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* adjMatrix D ℝ = D.spectralRadius • u := by
   obtain ⟨u, hu, hrev⟩ := hD.reverse.exists_pos_eigenvector_spectralRadius
   refine ⟨u, hu, ?_⟩
   rwa [← adjMatrix_transpose, Matrix.mulVec_transpose, spectralRadius_reverse] at hrev
@@ -427,7 +428,7 @@ section Monotonicity
 variable {V : Type*}
 
 private lemma adjMatrix_le_of_le {D₁ D₂ : Digraph V} (hD : D₁ ≤ D₂) (i j : V) :
-    D₁.adjMatrix ℝ i j ≤ D₂.adjMatrix ℝ i j := by
+    adjMatrix D₁ ℝ i j ≤ adjMatrix D₂ ℝ i j := by
   classical
   simp only [adjMatrix_apply]
   split_ifs with h1 h2 h2
@@ -437,7 +438,7 @@ private lemma adjMatrix_le_of_le {D₁ D₂ : Digraph V} (hD : D₁ ≤ D₂) (i
   · exact le_rfl
 
 private lemma adjMatrix_ne_of_ne {D₁ D₂ : Digraph V} (hne : D₁ ≠ D₂) :
-    D₁.adjMatrix ℝ ≠ D₂.adjMatrix ℝ := by
+    adjMatrix D₁ ℝ ≠ adjMatrix D₂ ℝ := by
   classical
   intro hmat
   apply hne
@@ -490,7 +491,7 @@ theorem IsStronglyConnected.spectralRadius_eq_iff_eq_of_le_left [Fintype V] [Non
 `(D.induce S).spectralRadius ≤ D.spectralRadius`. -/
 theorem spectralRadius_induce_le [Fintype V] (D : Digraph V) (S : Set V) [Fintype S] :
     (D.induce S).spectralRadius ≤ D.spectralRadius := by
-  have hsub : (D.induce S).adjMatrix ℝ = Matrix.submatrixClass (D.adjMatrix ℝ) S := by
+  have hsub : adjMatrix (D.induce S) ℝ = Matrix.submatrixClass (adjMatrix D ℝ) S := by
     classical
     ext u v
     simp [Matrix.submatrixClass_apply, adjMatrix_apply]
@@ -502,8 +503,8 @@ subdigraph (`S ≠ Finset.univ`) has strictly smaller spectral radius. -/
 theorem IsStronglyConnected.spectralRadius_induce_lt [Fintype V] [Nontrivial V] {D : Digraph V}
     (hD : D.IsStronglyConnected) {S : Finset V} (hS : S ≠ Finset.univ) :
     (D.induce (S : Set V)).spectralRadius < D.spectralRadius := by
-  have hsub : (D.induce (S : Set V)).adjMatrix ℝ =
-      Matrix.submatrixClass (D.adjMatrix ℝ) (S : Set V) := by
+  have hsub : adjMatrix (D.induce (S : Set V)) ℝ =
+      Matrix.submatrixClass (adjMatrix D ℝ) (S : Set V) := by
     classical
     ext u v
     simp [Matrix.submatrixClass_apply, adjMatrix_apply]
@@ -519,14 +520,14 @@ section AcyclicityAndSpectralGap
 variable {V : Type*}
 
 /-- **Nilpotent adjacency matrix of a finite DAG**: if `D` is acyclic, then
-`(D.adjMatrix R) ^ (Fintype.card V) = 0` over any semiring `R`. -/
+`(adjMatrix D R) ^ (Fintype.card V) = 0` over any semiring `R`. -/
 theorem IsAcyclic.adjMatrix_pow_card_eq_zero [Fintype V] [DecidableEq V] {D : Digraph V}
     (hD : D.IsAcyclic) (R : Type*) [Semiring R] :
-    (D.adjMatrix R) ^ (Fintype.card V) = 0 := by
+    (adjMatrix D R) ^ (Fintype.card V) = 0 := by
   classical
   obtain ⟨σ, hσ⟩ := isAcyclic_iff_exists_equiv_fin.mp hD
   have hstep : ∀ (k : ℕ) (u v : V),
-      ((D.adjMatrix R) ^ k) u v ≠ 0 → (σ u).val + k ≤ (σ v).val := by
+      ((adjMatrix D R) ^ k) u v ≠ 0 → (σ u).val + k ≤ (σ v).val := by
     intro k
     induction k with
     | zero =>
@@ -537,13 +538,13 @@ theorem IsAcyclic.adjMatrix_pow_card_eq_zero [Fintype V] [DecidableEq V] {D : Di
     | succ k ih =>
       intro u v hne
       rw [pow_succ, Matrix.mul_apply] at hne
-      have hex : ∃ w : V, ((D.adjMatrix R) ^ k) u w * D.adjMatrix R w v ≠ 0 := by
+      have hex : ∃ w : V, ((adjMatrix D R) ^ k) u w * adjMatrix D R w v ≠ 0 := by
         by_contra hall
         push Not at hall
         exact hne (Finset.sum_eq_zero fun w _ ↦ hall w)
       obtain ⟨w, hw⟩ := hex
-      have h1 : ((D.adjMatrix R) ^ k) u w ≠ 0 := fun h0 ↦ hw (by rw [h0, zero_mul])
-      have h2 : D.adjMatrix R w v ≠ 0 := fun h0 ↦ hw (by rw [h0, mul_zero])
+      have h1 : ((adjMatrix D R) ^ k) u w ≠ 0 := fun h0 ↦ hw (by rw [h0, zero_mul])
+      have h2 : adjMatrix D R w v ≠ 0 := fun h0 ↦ hw (by rw [h0, mul_zero])
       have hadj : D.Adj w v := by
         by_contra hn
         exact h2 (adjMatrix_apply_of_not_adj hn)
@@ -567,17 +568,17 @@ private lemma one_le_spectralRadius_of_subset_closed [Fintype V] {D : Digraph V}
     [Nonempty S] (hclosed : ∀ u : S, ∃ w : S, D.Adj u.1 w.1) :
     1 ≤ D.spectralRadius := by
   have _ : Fintype S := Fintype.ofFinite S
-  have hrow : ∀ u : S, (1 : ℝ) ≤ ∑ w : S, Matrix.submatrixClass (D.adjMatrix ℝ) S u w := by
+  have hrow : ∀ u : S, (1 : ℝ) ≤ ∑ w : S, Matrix.submatrixClass (adjMatrix D ℝ) S u w := by
     intro u
     obtain ⟨w, huw⟩ := hclosed u
-    have hterm : Matrix.submatrixClass (D.adjMatrix ℝ) S u w = 1 := by
+    have hterm : Matrix.submatrixClass (adjMatrix D ℝ) S u w = 1 := by
       rw [Matrix.submatrixClass_apply]
       exact adjMatrix_apply_of_adj huw
-    calc (1 : ℝ) = Matrix.submatrixClass (D.adjMatrix ℝ) S u w := hterm.symm
-      _ ≤ ∑ y : S, Matrix.submatrixClass (D.adjMatrix ℝ) S u y :=
+    calc (1 : ℝ) = Matrix.submatrixClass (adjMatrix D ℝ) S u w := hterm.symm
+      _ ≤ ∑ y : S, Matrix.submatrixClass (adjMatrix D ℝ) S u y :=
         Finset.single_le_sum (fun y _ ↦ D.adjMatrix_nonneg u.1 y.1) (Finset.mem_univ w)
-  have hsub_ge : 1 ≤ Matrix.perronRoot (Matrix.submatrixClass (D.adjMatrix ℝ) S) :=
-    Matrix.le_perronRoot_of_le_rowSum (A := Matrix.submatrixClass (D.adjMatrix ℝ) S)
+  have hsub_ge : 1 ≤ Matrix.perronRoot (Matrix.submatrixClass (adjMatrix D ℝ) S) :=
+    Matrix.le_perronRoot_of_le_rowSum (A := Matrix.submatrixClass (adjMatrix D ℝ) S)
       (fun a b ↦ D.adjMatrix_nonneg a.1 b.1) zero_le_one hrow
   exact hsub_ge.trans (Matrix.perronRoot_submatrixClass_le D.adjMatrix_nonneg S)
 
@@ -627,13 +628,13 @@ theorem not_isAcyclic_iff_spectralRadius_pos [Fintype V] {D : Digraph V} :
 
 /-- A finite digraph is acyclic if and only if `(D.adjMatrix ℝ) ^ (Fintype.card V) = 0`. -/
 theorem isAcyclic_iff_adjMatrix_pow_card_eq_zero [Fintype V] [DecidableEq V] {D : Digraph V} :
-    D.IsAcyclic ↔ (D.adjMatrix ℝ) ^ (Fintype.card V) = 0 :=
+    D.IsAcyclic ↔ (adjMatrix D ℝ) ^ (Fintype.card V) = 0 :=
   ⟨fun hD ↦ hD.adjMatrix_pow_card_eq_zero ℝ, fun hpow ↦
     isAcyclic_iff_spectralRadius_eq_zero.mpr (Matrix.perronRoot_eq_zero_of_pow_eq_zero hpow)⟩
 
 /-- A finite digraph is acyclic if and only if its real adjacency matrix is nilpotent. -/
 theorem isAcyclic_iff_exists_adjMatrix_pow_eq_zero [Fintype V] [DecidableEq V] {D : Digraph V} :
-    D.IsAcyclic ↔ ∃ k : ℕ, (D.adjMatrix ℝ) ^ k = 0 :=
+    D.IsAcyclic ↔ ∃ k : ℕ, (adjMatrix D ℝ) ^ k = 0 :=
   ⟨fun hD ↦ ⟨Fintype.card V, hD.adjMatrix_pow_card_eq_zero ℝ⟩, fun ⟨_, hk⟩ ↦
     isAcyclic_iff_spectralRadius_eq_zero.mpr (Matrix.perronRoot_eq_zero_of_pow_eq_zero hk)⟩
 
@@ -891,7 +892,7 @@ section Witnesses
 nilpotent adjacency matrix `(A ^ 3 = 0)`, and has spectral radius `0`. -/
 theorem exists_fin_three_isAcyclic_spectralRadius_zero :
     ∃ D : Digraph (Fin 3), D ≠ ⊥ ∧ D.IsAcyclic ∧
-      (D.adjMatrix ℝ) ^ 3 = 0 ∧ D.spectralRadius = 0 := by
+      (adjMatrix D ℝ) ^ 3 = 0 ∧ D.spectralRadius = 0 := by
   let D : Digraph (Fin 3) := ⟨fun u v ↦ u.val + 1 = v.val⟩
   have hne : D ≠ ⊥ := fun h ↦ by
     have hadj : D.Adj 0 1 := rfl
@@ -1032,9 +1033,9 @@ theorem fin_one_bot_stronglyConnected_not_isIrreducible :
     (⊥ : Digraph (Fin 1)).IsStronglyConnected ∧
       (⊥ : Digraph (Fin 1)).IsLoopless ∧
       (⊥ : Digraph (Fin 1)).IsAcyclic ∧
-      ((⊥ : Digraph (Fin 1)).adjMatrix ℝ) ^ 1 = 0 ∧
+      (adjMatrix (⊥ : Digraph (Fin 1)) ℝ) ^ 1 = 0 ∧
       (⊥ : Digraph (Fin 1)).spectralRadius = 0 ∧
-      ¬ ((⊥ : Digraph (Fin 1)).adjMatrix ℝ).IsIrreducible := by
+      ¬ (adjMatrix (⊥ : Digraph (Fin 1)) ℝ).IsIrreducible := by
   refine ⟨isStronglyConnected_of_subsingleton ⊥, isLoopless_bot, isAcyclic_bot, ?_,
     spectralRadius_bot, ?_⟩
   · simp [adjMatrix_bot]

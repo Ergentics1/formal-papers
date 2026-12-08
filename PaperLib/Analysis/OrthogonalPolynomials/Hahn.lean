@@ -23,11 +23,12 @@ built on `Hypergeometric.terminatingGeneralized`, `Hypergeometric.generalized`, 
   `Polynomial.hahnPoly_ne_zero`, `Polynomial.eval_hahnPoly_eq_terminatingGeneralized`,
   `Polynomial.eval_hahnPoly_eq_generalized`, `Polynomial.map_hahnPoly`.
 * `Polynomial.hahnPoly_degree_le`, `Polynomial.hahnPoly_natDegree_le`,
-  `Polynomial.hahnPoly_degree_le_grid`, `Polynomial.coeff_hahnPoly_self`,
-  `Polynomial.hahnPoly_degree`, `Polynomial.hahnPoly_natDegree`, `Polynomial.hahnPoly_leadingCoeff`,
-  `Polynomial.hahnMonicFactor`, `Polynomial.hahnMonicFactor_def`,
-  `Polynomial.hahnMonicFactor_zero`, `Polynomial.hahnMonicFactor_ne_zero`,
-  `Polynomial.monic_hahnMonicFactor_mul_hahnPoly`.
+  `Polynomial.coeff_hahnPoly_self`, `Polynomial.hahnPoly_degree`,
+  `Polynomial.hahnPoly_degree_eq_iff`, `Polynomial.hahnPoly_degree_lt_of_pochhammer_eq_zero`,
+  `Polynomial.hahnPoly_degree_of_add_eq_neg_natCast`, `Polynomial.hahnPoly_natDegree`,
+  `Polynomial.hahnPoly_leadingCoeff`, `Polynomial.hahnMonicFactor`,
+  `Polynomial.hahnMonicFactor_def`, `Polynomial.hahnMonicFactor_zero`,
+  `Polynomial.hahnMonicFactor_ne_zero`, `Polynomial.monic_hahnMonicFactor_mul_hahnPoly`.
 * `Polynomial.hahnWeight`, `Polynomial.hahnWeight_def`, `Polynomial.hahnWeight_eq_zero_of_lt`,
   `Polynomial.hahnWeight_zero_right`, `Polynomial.hahnWeight_self`, `Polynomial.sum_hahnWeight`,
   `Polynomial.hahnNormSq`, `Polynomial.hahnNormSq_def`, `Polynomial.hahnNormSq_eq_kls`,
@@ -39,8 +40,7 @@ built on `Hypergeometric.terminatingGeneralized`, `Hypergeometric.generalized`, 
   `Polynomial.sum_hahnWeight_mul_hahnPoly_sq`.
 * `Polynomial.eval_neg_hahnPoly_sub_one`, `Polynomial.hahnPoly_christoffel`,
   `Polynomial.hahnPoly_christoffel_eval_ratio`, `Polynomial.hahnPoly_christoffelDarboux`.
-* `Polynomial.hahnPoly_witness_ortho_rat`, `Polynomial.not_hahnPoly_degree_of_gt`,
-  `Polynomial.not_hahnPoly_degree_witness_rat`.
+* `Polynomial.hahnPoly_witness_ortho_rat`, `Polynomial.not_hahnPoly_degree_witness_rat`.
 -/
 
 @[expose] public section
@@ -83,6 +83,23 @@ private lemma ascPochhammer_comp_neg_X_degree {K : Type*} [Field K] (k : ℕ) :
     have hlc := ascPochhammer_comp_neg_X_leadingCoeff (K := K) k
     rw [h0, leadingCoeff_zero] at hlc; exact pow_ne_zero k (by norm_num) hlc.symm
   rw [degree_eq_natDegree hne, ascPochhammer_comp_neg_X_natDegree]
+
+private lemma degree_sum_C_mul_ascPochhammer_comp_neg_X_le {K : Type*} [Field K] (c : ℕ → K)
+    (m : ℕ) : (∑ k ∈ range (m + 1), C (c k) * (ascPochhammer K k).comp (-X)).degree ≤ m :=
+  (degree_sum_le (range (m + 1)) _).trans (Finset.sup_le fun k hk ↦ (degree_mul_le _ _).trans (by
+    rw [ascPochhammer_comp_neg_X_degree]; exact (add_le_add degree_C_le le_rfl).trans
+      (by simpa using WithBot.coe_le_coe.mpr (Nat.lt_succ_iff.mp (mem_range.mp hk)))))
+
+private lemma coeff_sum_C_mul_ascPochhammer_comp_neg_X {K : Type*} [Field K] (c : ℕ → K) (m : ℕ) :
+    (∑ k ∈ range (m + 1), C (c k) * (ascPochhammer K k).comp (-X)).coeff m =
+      c m * (-1 : K) ^ m := by
+  rw [finsetSum_coeff, sum_eq_single m]
+  · have hlc := ascPochhammer_comp_neg_X_leadingCoeff (K := K) m
+    rw [leadingCoeff, ascPochhammer_comp_neg_X_natDegree] at hlc; rw [coeff_C_mul, hlc]
+  · intro k hk hkm; rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt (by
+      rw [ascPochhammer_comp_neg_X_natDegree]
+      exact lt_of_le_of_ne (Nat.lt_succ_iff.mp (mem_range.mp hk)) hkm), mul_zero]
+  · simp
 
 private lemma neg_one_pow_sq {R : Type*} [CommRing R] (k : ℕ) : ((-1 : R) ^ k) ^ 2 = 1 := by
   rw [← pow_mul, mul_comm, pow_mul]; norm_num
@@ -209,8 +226,7 @@ private lemma exists_sum_C_mul_of_degree_le {K : Type*} [Field K] {P : ℕ → K
       ∃ c : ℕ → K, q = ∑ k ∈ range (m + 1), C (c k) * P k := by
   induction m with
   | zero =>
-    intro q hq
-    have hP0 := hdeg 0 le_rfl
+    intro q hq; have hP0 := hdeg 0 le_rfl
     have hP0_ne : P 0 ≠ 0 := degree_ne_bot.mp (by rw [hP0]; exact WithBot.coe_ne_bot)
     have hP0_eq : P 0 = C ((P 0).coeff 0) := eq_C_of_degree_le_zero (le_of_eq hP0)
     have hq_eq : q = C (q.coeff 0) := eq_C_of_degree_le_zero hq
@@ -219,17 +235,13 @@ private lemma exists_sum_C_mul_of_degree_le {K : Type*} [Field K] {P : ℕ → K
     rw [range_one, sum_singleton]; conv_rhs => rhs; rw [hP0_eq]
     rw [← map_mul, div_mul_cancel₀ _ hP0c, ← hq_eq]
   | succ m ih =>
-    intro q hq
-    have hPm := hdeg (m + 1) le_rfl
+    intro q hq; have hPm := hdeg (m + 1) le_rfl
     have hPm_ne : P (m + 1) ≠ 0 := degree_ne_bot.mp (by rw [hPm]; exact WithBot.coe_ne_bot)
     let α : K := q.coeff (m + 1) / (P (m + 1)).leadingCoeff
     let r : K[X] := q - C α * P (m + 1)
     have hCα_deg : (C α * P (m + 1)).degree ≤ ((m + 1 : ℕ) : WithBot ℕ) := by
-      by_cases hα : α = 0
-      · simp [hα]
-      · rw [degree_C_mul hα, hPm]
-    have hr_le : r.degree ≤ ((m + 1 : ℕ) : WithBot ℕ) :=
-      (degree_sub_le _ _).trans (max_le hq hCα_deg)
+      by_cases hα : α = 0 <;> [simp [hα]; rw [degree_C_mul hα, hPm]]
+    have hr_le : r.degree ≤ (m + 1 : ℕ) := (degree_sub_le _ _).trans (max_le hq hCα_deg)
     have hr_coeff : r.coeff (m + 1) = 0 := by
       have hPmc : (P (m + 1)).coeff (m + 1) = (P (m + 1)).leadingCoeff := by
         rw [leadingCoeff, natDegree_eq_of_degree_eq_some hPm]
@@ -239,13 +251,10 @@ private lemma exists_sum_C_mul_of_degree_le {K : Type*} [Field K] {P : ℕ → K
       rcases lt_or_eq_of_le hr_le with hlt | heq
       · cases hr : r.degree with
         | bot => exact bot_le
-        | coe d =>
-          rw [hr] at hlt
-          exact WithBot.coe_le_coe.mpr (Nat.lt_succ_iff.mp (WithBot.coe_lt_coe.mp hlt))
-      · exfalso
-        have hr0 : r ≠ 0 := fun h0 ↦ by rw [h0, degree_zero] at heq; exact WithBot.bot_ne_coe heq
-        have hlc := leadingCoeff_ne_zero.mpr hr0
-        rw [leadingCoeff, natDegree_eq_of_degree_eq_some heq] at hlc; exact hlc hr_coeff
+        | coe _ =>
+          exact WithBot.coe_le_coe.mpr (Nat.lt_succ_iff.mp (WithBot.coe_lt_coe.mp (hr ▸ hlt)))
+      · have hlc : r.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr (degree_ne_bot.mp (by simp [heq]))
+        rw [leadingCoeff, natDegree_eq_of_degree_eq_some heq] at hlc; exact absurd hr_coeff hlc
     obtain ⟨c, hc⟩ := ih (fun k hk ↦ hdeg k (Nat.le_succ_of_le hk)) hr_lt
     refine ⟨fun k ↦ if k = m + 1 then α else c k, ?_⟩
     rw [sum_range_succ]; simp only [ite_true]
@@ -373,30 +382,12 @@ section Degree
 variable {K : Type*} [Field K]
 
 /-- The degree of `hahnPoly ξ η N n` is at most `n`. -/
-theorem hahnPoly_degree_le (ξ η : K) (N n : ℕ) : (hahnPoly ξ η N n).degree ≤ n := by
-  rw [hahnPoly_def]; refine (degree_sum_le (range (n + 1)) _).trans (Finset.sup_le fun k hk ↦ ?_)
-  refine (degree_mul_le _ _).trans ?_; rw [ascPochhammer_comp_neg_X_degree]
-  exact (add_le_add degree_C_le le_rfl).trans
-    (by simpa using WithBot.coe_le_coe.mpr (Nat.lt_succ_iff.mp (mem_range.mp hk)))
+theorem hahnPoly_degree_le (ξ η : K) (N n : ℕ) : (hahnPoly ξ η N n).degree ≤ n :=
+  degree_sum_C_mul_ascPochhammer_comp_neg_X_le _ n
 
 /-- The `natDegree` of `hahnPoly ξ η N n` is at most `n`. -/
 theorem hahnPoly_natDegree_le (ξ η : K) (N n : ℕ) : (hahnPoly ξ η N n).natDegree ≤ n :=
   natDegree_le_iff_degree_le.mpr (hahnPoly_degree_le ξ η N n)
-
-/-- The degree of `hahnPoly ξ η N n` never exceeds the grid size `N` (because `(-N)_k = 0` kills
-all terms with `k > N`). -/
-theorem hahnPoly_degree_le_grid (ξ η : K) (N n : ℕ) : (hahnPoly ξ η N n).degree ≤ N := by
-  rw [hahnPoly_def]; refine (degree_sum_le (range (n + 1)) _).trans (Finset.sup_le fun k _ ↦ ?_)
-  by_cases hk : k ≤ N
-  · refine (degree_mul_le _ _).trans ?_; rw [ascPochhammer_comp_neg_X_degree]
-    exact (add_le_add degree_C_le le_rfl).trans (by simpa using WithBot.coe_le_coe.mpr hk)
-  · simp [ascPochhammer_eval_neg_natCast_of_lt (Nat.lt_of_not_ge hk)]
-
-/-- Negative sharpness result: when `N < n`, `hahnPoly ξ η N n` cannot have degree `n`. -/
-theorem not_hahnPoly_degree_of_gt (ξ η : K) {N n : ℕ} (hn : N < n) :
-    (hahnPoly ξ η N n).degree ≠ n := fun heq ↦ by
-  have hle := hahnPoly_degree_le_grid ξ η N n; rw [heq] at hle
-  exact Nat.not_le_of_lt hn (WithBot.coe_le_coe.mp hle)
 
 /-- The `X ^ n`-coefficient of `hahnPoly ξ η N n` over a characteristic-zero field `K` equals
 `(n + ξ + η + 1)_n / ((-N)_n * (ξ + 1)_n)`. -/
@@ -404,23 +395,14 @@ theorem coeff_hahnPoly_self [CharZero K] (ξ η : K) (N n : ℕ) :
     (hahnPoly ξ η N n).coeff n =
       (ascPochhammer K n).eval ((n : K) + ξ + η + 1) /
         ((ascPochhammer K n).eval (-(N : K)) * (ascPochhammer K n).eval (ξ + 1)) := by
-  rw [hahnPoly_def, finsetSum_coeff, sum_eq_single n]
-  · rw [coeff_C_mul]
-    have hcoeff : ((ascPochhammer K n).comp (-X)).coeff n = (-1 : K) ^ n := by
-      have hlc := ascPochhammer_comp_neg_X_leadingCoeff (K := K) n
-      rwa [leadingCoeff, ascPochhammer_comp_neg_X_natDegree] at hlc
-    have hneg : (ascPochhammer K n).eval (-(n : K)) = (-1 : K) ^ n * (n ! : K) := by
-      rw [ascPochhammer_eval_neg_natCast_eq, Nat.choose_self, Nat.cast_one, mul_one]
-    have hnf : (n ! : K) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-    rw [hcoeff, hneg]
-    by_cases hden : (ascPochhammer K n).eval (-(N : K)) * (ascPochhammer K n).eval (ξ + 1) = 0
-    · rw [mul_assoc ((n ! : K)), hden, mul_zero, div_zero, zero_mul, div_zero]
-    · field_simp [hnf, hden]; rw [neg_one_pow_sq]; ring
-  · intro k hk hkn
-    have hlt : k < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp (mem_range.mp hk)) hkn
-    rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt
-      (by rwa [ascPochhammer_comp_neg_X_natDegree]), mul_zero]
-  · simp
+  rw [hahnPoly_eq_sum_hahnCoeff, coeff_sum_C_mul_ascPochhammer_comp_neg_X]
+  have hneg : (ascPochhammer K n).eval (-(n : K)) = (-1 : K) ^ n * (n ! : K) := by
+    rw [ascPochhammer_eval_neg_natCast_eq, Nat.choose_self, Nat.cast_one, mul_one]
+  have hnf : (n ! : K) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+  dsimp only [hahnCoeff]; rw [hneg]
+  by_cases hden : (ascPochhammer K n).eval (-(N : K)) * (ascPochhammer K n).eval (ξ + 1) = 0
+  · rw [mul_assoc ((n ! : K)), hden, mul_zero, div_zero, zero_mul, div_zero]
+  · field_simp [hnf, hden]; rw [neg_one_pow_sq]; ring
 
 /-- Over a characteristic-zero field, when `n ≤ N`, `(ξ + 1)_n ≠ 0`, and `(n + ξ + η + 1)_n ≠ 0`,
 `hahnPoly ξ η N n` has exact degree `n`. -/
@@ -431,6 +413,48 @@ theorem hahnPoly_degree [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤ N)
   refine le_antisymm (hahnPoly_degree_le ξ η N n) (le_degree_of_ne_zero ?_)
   rw [coeff_hahnPoly_self]
   exact div_ne_zero hξη (mul_ne_zero (ascPochhammer_eval_neg_natCast_ne_zero_of_le hn) hξ)
+
+/-- Over a characteristic-zero field, in the pole-free regime `n ≤ N` and `(ξ + 1)_n ≠ 0`,
+`hahnPoly ξ η N n` has exact degree `n` if and only if `(n + ξ + η + 1)_n ≠ 0`. -/
+theorem hahnPoly_degree_eq_iff [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤ N)
+    (hξ : (ascPochhammer K n).eval (ξ + 1) ≠ 0) :
+    (hahnPoly ξ η N n).degree = n ↔ (ascPochhammer K n).eval ((n : K) + ξ + η + 1) ≠ 0 := by
+  refine ⟨fun hdeg h0 ↦ ?_, hahnPoly_degree ξ η hn hξ⟩
+  have hlc := leadingCoeff_ne_zero.mpr (hahnPoly_ne_zero ξ η N n)
+  rw [leadingCoeff, natDegree_eq_of_degree_eq_some hdeg, coeff_hahnPoly_self, h0, zero_div] at hlc
+  exact hlc rfl
+
+/-- Sharpness of the numerator nonvanishing hypothesis: over a characteristic-zero field, when
+`n ≤ N`, `(ξ + 1)_n ≠ 0`, and `(n + ξ + η + 1)_n = 0`, `(hahnPoly ξ η N n).degree < n`. -/
+theorem hahnPoly_degree_lt_of_pochhammer_eq_zero [CharZero K] (ξ η : K) {N n : ℕ} (hn : n ≤ N)
+    (hξ : (ascPochhammer K n).eval (ξ + 1) ≠ 0)
+    (hξη : (ascPochhammer K n).eval ((n : K) + ξ + η + 1) = 0) :
+    (hahnPoly ξ η N n).degree < n :=
+  lt_of_le_of_ne (hahnPoly_degree_le ξ η N n)
+    (mt (hahnPoly_degree_eq_iff ξ η hn hξ).mp (not_not.mpr hξη))
+
+/-- Exact degree drop at a pole-free numerator zero: over a characteristic-zero field, when
+`m ≤ n ≤ N`, `(ξ + 1)_n ≠ 0`, and `n + ξ + η + 1 = -m`, `(hahnPoly ξ η N n).degree = m`. -/
+theorem hahnPoly_degree_of_add_eq_neg_natCast [CharZero K] (ξ η : K) {N n m : ℕ}
+    (hmn : m ≤ n) (hn : n ≤ N) (hξ : (ascPochhammer K n).eval (ξ + 1) ≠ 0)
+    (hξη : (n : K) + ξ + η + 1 = -(m : K)) : (hahnPoly ξ η N n).degree = m := by
+  have htrunc : hahnPoly ξ η N n =
+      ∑ k ∈ range (m + 1), C (hahnCoeff ξ η N n k) * (ascPochhammer K k).comp (-X) := by
+    rw [hahnPoly_eq_sum_hahnCoeff]
+    refine (sum_subset (range_mono (Nat.succ_le_succ hmn)) fun k _ hk ↦ ?_).symm
+    simp [hahnCoeff, hξη, ascPochhammer_eval_neg_natCast_of_lt
+      (by rw [mem_range, Nat.lt_succ_iff, not_le] at hk; exact hk)]
+  refine le_antisymm (htrunc ▸ degree_sum_C_mul_ascPochhammer_comp_neg_X_le _ m)
+    (le_degree_of_ne_zero ?_)
+  rw [htrunc, coeff_sum_C_mul_ascPochhammer_comp_neg_X]
+  dsimp only [hahnCoeff]; rw [hξη]
+  exact mul_ne_zero (div_ne_zero
+    (mul_ne_zero (ascPochhammer_eval_neg_natCast_ne_zero_of_le hmn)
+      (ascPochhammer_eval_neg_natCast_ne_zero_of_le le_rfl))
+    (mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.mpr m.factorial_ne_zero)
+      (ascPochhammer_eval_neg_natCast_ne_zero_of_le (hmn.trans hn)))
+      (Hypergeometric.ascPochhammer_eval_ne_zero_of_le hmn hξ)))
+    (pow_ne_zero m (by norm_num))
 
 /-- Over a characteristic-zero field, when `n ≤ N`, `(ξ + 1)_n ≠ 0`, and `(n + ξ + η + 1)_n ≠ 0`,
 `hahnPoly ξ η N n` has exact `natDegree` equal to `n`. -/
@@ -1428,6 +1452,9 @@ end Christoffel
 
 section Witnesses
 
+private lemma hahnPoly_witness_xi2_ne_zero : (ascPochhammer ℚ 2).eval ((1 / 2 : ℚ) + 1) ≠ 0 := by
+  rw [ascPochhammer_succ_eval, ascPochhammer_one, eval_X]; norm_num
+
 /-- Concrete non-vacuity witness over `ℚ` (`N = 2`, `ξ = 1 / 2`, `η = 1 / 3`):
 exact degree-`1` and degree-`2` formulas, discrete orthogonality `⟨H_1, H_2⟩ = 0`, and exact
 squared norm `‖H_2‖² = 9338 / 1215 = hahnNormSq (1 / 2) (1 / 3) 2 2`. -/
@@ -1439,24 +1466,32 @@ theorem hahnPoly_witness_ortho_rat :
           (hahnPoly (1 / 2 : ℚ) (1 / 3) 2 2).eval (x : ℚ) = 0 ∧
       ∑ x ∈ range 3, hahnWeight (1 / 2 : ℚ) (1 / 3) 2 x *
           ((hahnPoly (1 / 2 : ℚ) (1 / 3) 2 2).eval (x : ℚ)) ^ 2 = 9338 / 1215 := by
-  have hξ1 : (ascPochhammer ℚ 1).eval ((1 / 2 : ℚ) + 1) ≠ 0 := by
-    simp only [ascPochhammer_one, eval_X]; norm_num
-  have hξ2 : (ascPochhammer ℚ 2).eval ((1 / 2 : ℚ) + 1) ≠ 0 := by
-    rw [ascPochhammer_succ_eval, ascPochhammer_one, eval_X]; norm_num
   have hξη2 : (ascPochhammer ℚ 2).eval ((2 : ℚ) + 1 / 2 + 1 / 3 + 1) ≠ 0 := by
     rw [ascPochhammer_succ_eval, ascPochhammer_one, eval_X]; norm_num
-  refine ⟨by rw [hahnPoly_one]; norm_num,
-    hahnPoly_natDegree (1 / 2 : ℚ) (1 / 3) (le_refl 2) hξ2 hξη2,
-    sum_hahnWeight_mul_hahnPoly_mul_eq_zero (1 / 2 : ℚ) (1 / 3) (by omega) (le_refl 2)
-      (by omega) hξ1 hξ2, ?_⟩
-  rw [sum_hahnWeight_mul_hahnPoly_sq (1 / 2 : ℚ) (1 / 3) (le_refl 2) hξ2, hahnNormSq_def]
+  refine ⟨by rw [hahnPoly_one]; norm_num, hahnPoly_natDegree (1 / 2 : ℚ) (1 / 3) (le_refl 2)
+    hahnPoly_witness_xi2_ne_zero hξη2, sum_hahnWeight_mul_hahnPoly_mul_eq_zero (1 / 2 : ℚ) (1 / 3)
+    (by omega) (le_refl 2) (by omega) (by simp; norm_num) hahnPoly_witness_xi2_ne_zero, ?_⟩
+  rw [sum_hahnWeight_mul_hahnPoly_sq (1 / 2 : ℚ) (1 / 3) (le_refl 2) hahnPoly_witness_xi2_ne_zero,
+    hahnNormSq_def]
   simp only [ascPochhammer_succ_eval, ascPochhammer_one, eval_X]; norm_num
 
-/-- Concrete negative sharpness witnesses over `ℚ`: exceeding the grid size (`n = N + 1 = 3 > 2`)
-or hitting a parameter pole (`ξ = -1`) drops the degree strictly below `n`. -/
+/-- Concrete pole-free degree-drop sharpness witnesses over `ℚ` (`n ≤ N = 2`, `(ξ + 1)_n ≠ 0`):
+at `n = 1, η = -5 / 2`, `H_1 = 1` (`degree ≠ 1`); at `n = 2, η = -9 / 2`, `H_2 = 1 + (2 / 3) X`
+(`degree = 1 ≠ 2`). -/
 theorem not_hahnPoly_degree_witness_rat :
-    (hahnPoly (1 / 2 : ℚ) (1 / 3) 2 3).degree ≠ 3 ∧ (hahnPoly (-1 : ℚ) (1 / 3) 2 1).degree ≠ 1 :=
-  ⟨not_hahnPoly_degree_of_gt (1 / 2 : ℚ) (1 / 3) (by omega : 2 < 3), by rw [hahnPoly_one]; norm_num⟩
+    hahnPoly (1 / 2 : ℚ) (-5 / 2) 2 1 = 1 ∧ (hahnPoly (1 / 2 : ℚ) (-5 / 2) 2 1).degree ≠ 1 ∧
+      hahnPoly (1 / 2 : ℚ) (-9 / 2) 2 2 = 1 + C (2 / 3 : ℚ) * X ∧
+      (hahnPoly (1 / 2 : ℚ) (-9 / 2) 2 2).degree = 1 ∧
+      (hahnPoly (1 / 2 : ℚ) (-9 / 2) 2 2).degree ≠ 2 := by
+  have hdeg2 := hahnPoly_degree_of_add_eq_neg_natCast (1 / 2 : ℚ) (-9 / 2) (N := 2) (n := 2)
+    (m := 1) (by omega) (by omega) hahnPoly_witness_xi2_ne_zero (by norm_num)
+  refine ⟨by rw [hahnPoly_one]; norm_num, (hahnPoly_degree_lt_of_pochhammer_eq_zero (1 / 2 : ℚ)
+    (-5 / 2) (by omega) (by simp; norm_num) (by simp; norm_num)).ne, ?_, hdeg2,
+    by rw [hdeg2]; decide⟩
+  rw [hahnPoly_def, sum_range_succ, sum_range_succ, sum_range_one]
+  simp only [ascPochhammer_succ_right, ascPochhammer_zero, eval_mul, eval_add, eval_one, eval_X,
+    eval_natCast, mul_comp, add_comp, one_comp, X_comp, natCast_comp, Nat.factorial_zero,
+    Nat.factorial_one, Nat.factorial_two, Nat.cast_one, Nat.cast_ofNat]; norm_num
 
 end Witnesses
 

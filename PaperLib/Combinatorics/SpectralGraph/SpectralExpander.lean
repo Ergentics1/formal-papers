@@ -238,7 +238,7 @@ private lemma toDigraph_isRegularOfDegree {V : Type*} [Fintype V] {G : SimpleGra
 
 private lemma toDigraph_adjMatrix_transpose {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
     (R : Type*) [Zero R] [One R] :
-    (G.toDigraph.adjMatrix R)ᵀ = G.adjMatrix R := by
+    (PaperLib.Digraph.adjMatrix G.toDigraph R)ᵀ = G.adjMatrix R := by
   classical
   ext u v
   simp [SimpleGraph.adjMatrix_apply, G.adj_comm]

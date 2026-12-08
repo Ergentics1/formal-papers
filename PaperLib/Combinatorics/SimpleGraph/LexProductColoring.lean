@@ -59,6 +59,8 @@ open scoped Finset
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (IsProperColoring)
+
 /-! ### 1. Chromatic Number Relations for Lexicographic Products -/
 
 section ChromaticNumbers
@@ -68,14 +70,14 @@ variable {V W C : Type*}
 /-- Restricting a proper coloring of `G.lexProd H` to a single fiber `{u} × W` yields a proper
 coloring of `H`. -/
 theorem IsProperColoring.lexProd_fiber {G : SimpleGraph V} {H : SimpleGraph W} {c : V × W → C}
-    (hc : (G.lexProd H).IsProperColoring c) (u : V) :
-    H.IsProperColoring (fun w ↦ c (u, w)) := fun _ _ hadj ↦
+    (hc : IsProperColoring (G.lexProd H) c) (u : V) :
+    IsProperColoring H (fun w ↦ c (u, w)) := fun _ _ hadj ↦
   hc (lexProd_adj.mpr (Or.inr ⟨rfl, hadj⟩))
 
 /-- Adjacent base vertices in `G` receive disjoint color images across their fibers in a proper
 coloring of `G.lexProd H`. -/
 theorem IsProperColoring.lexProd_disjoint_image_of_adj {G : SimpleGraph V} {H : SimpleGraph W}
-    {c : V × W → C} (hc : (G.lexProd H).IsProperColoring c) {u v : V} (huv : G.Adj u v) :
+    {c : V × W → C} (hc : IsProperColoring (G.lexProd H) c) {u v : V} (huv : G.Adj u v) :
     Disjoint (c '' ({u} ×ˢ Set.univ)) (c '' ({v} ×ˢ Set.univ)) := by
   rw [Set.disjoint_iff_forall_ne]
   rintro _ ⟨⟨u', w₁⟩, ⟨hu, _⟩, rfl⟩ _ ⟨⟨v', w₂⟩, ⟨hv, _⟩, rfl⟩
@@ -279,7 +281,7 @@ theorem chromaticNumber_add_two_mul_le_lexProd_add_two {G : SimpleGraph V} {H : 
       let a := (S u ∩ A).min' h
       Sum.inl ⟨a.val, (Finset.mem_filter.mp (Finset.mem_inter.mp (Finset.min'_mem _ h)).2).2⟩
     else Sum.inr ()
-  have hgCol : G.IsProperColoring gCol := by
+  have hgCol : IsProperColoring G gCol := by
     intro u v huv heq
     by_cases hu : (S u ∩ A).Nonempty <;> by_cases hv : (S v ∩ A).Nonempty
     · simp only [gCol, hu, hv, ↓reduceDIte, Sum.inl.injEq] at heq
@@ -378,7 +380,7 @@ theorem mem_fiberColors_iff [Fintype W] [DecidableEq C] {c : V × W → C} {u : 
 /-- Adjacent base vertices in `G` have disjoint fiber color sets under any proper coloring of
 `G.lexProd H`. -/
 theorem disjoint_fiberColors_of_adj [Fintype W] [DecidableEq C] {G : SimpleGraph V}
-    {H : SimpleGraph W} {c : V × W → C} (hc : (G.lexProd H).IsProperColoring c)
+    {H : SimpleGraph W} {c : V × W → C} (hc : IsProperColoring (G.lexProd H) c)
     {u v : V} (huv : G.Adj u v) : Disjoint (fiberColors c u) (fiberColors c v) := by
   rw [Finset.disjoint_left]
   intro a hau hav
@@ -389,7 +391,7 @@ theorem disjoint_fiberColors_of_adj [Fintype W] [DecidableEq C] {G : SimpleGraph
 /-- Each fiber color set under a proper coloring of `G.lexProd H` has cardinality at least
 `χ(H)`. -/
 theorem card_fiberColors_ge_chromaticNumber [Fintype W] [DecidableEq C] {G : SimpleGraph V}
-    {H : SimpleGraph W} {c : V × W → C} (hc : (G.lexProd H).IsProperColoring c) (u : V) :
+    {H : SimpleGraph W} {c : V × W → C} (hc : IsProperColoring (G.lexProd H) c) (u : V) :
     H.chromaticNumber ≤ (fiberColors c u).card := by
   have hcol : H.Colorable (fiberColors c u).card := by
     let e := (Fintype.equivFin (fiberColors c u)).trans
@@ -423,7 +425,7 @@ theorem image_neighborFinset_lexProd (G : SimpleGraph V) (H : SimpleGraph W)
 disjoint from same-fiber neighbor colors at `(u, w)`. -/
 theorem disjoint_cross_same_fiberColors {G : SimpleGraph V} {H : SimpleGraph W}
     [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableEq C]
-    {c : V × W → C} (hc : (G.lexProd H).IsProperColoring c) (u : V) (w : W) :
+    {c : V × W → C} (hc : IsProperColoring (G.lexProd H) c) (u : V) (w : W) :
     Disjoint ((G.neighborFinset u).biUnion (fiberColors c))
       ((H.neighborFinset w).image (fun w' ↦ c (u, w'))) := by
   rw [Finset.disjoint_left]
@@ -437,7 +439,7 @@ theorem disjoint_cross_same_fiberColors {G : SimpleGraph V} {H : SimpleGraph W}
 theorem card_image_neighborFinset_lexProd {G : SimpleGraph V} {H : SimpleGraph W}
     [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
     [DecidableRel (G.lexProd H).Adj] [DecidableEq C] {c : V × W → C}
-    (hc : (G.lexProd H).IsProperColoring c) (u : V) (w : W) :
+    (hc : IsProperColoring (G.lexProd H) c) (u : V) (w : W) :
     (((G.lexProd H).neighborFinset (u, w)).image c).card =
       ((G.neighborFinset u).biUnion (fiberColors c)).card +
         ((H.neighborFinset w).image (fun w' ↦ c (u, w'))).card := by
@@ -449,7 +451,7 @@ same-fiber neighbor color cardinalities. -/
 theorem isRDynamicAt_lexProd_iff {G : SimpleGraph V} {H : SimpleGraph W}
     [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
     [DecidableEq C] {r : ℕ} {c : V × W → C}
-    (hc : (G.lexProd H).IsProperColoring c) (u : V) (w : W) :
+    (hc : IsProperColoring (G.lexProd H) c) (u : V) (w : W) :
     (G.lexProd H).IsRDynamicAt r c (u, w) ↔
       min r (Fintype.card W * G.degree u + H.degree w) ≤
         ((G.neighborFinset u).biUnion (fiberColors c)).card +

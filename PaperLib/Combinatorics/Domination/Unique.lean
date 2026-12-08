@@ -235,10 +235,9 @@ theorem card_le_dominationNumber_of_pairwiseDisjoint_closedNeighborSet [Fintype 
   obtain ⟨K, hK, hcard⟩ := G.exists_isDominatingSet_card_eq_dominationNumber
   rw [← hcard]
   have hmem : ∀ d ∈ D, ∃ k ∈ K, k ∈ G.closedNeighborSet d := fun d _ ↦ by
-    by_cases hd : d ∈ K
+    rcases isDominatingSet_iff.mp hK d with hd | ⟨k, hkK, hdk⟩
     · exact ⟨d, hd, G.self_mem_closedNeighborSet d⟩
-    · obtain ⟨k, hkK, hdk⟩ := hK d hd
-      exact ⟨k, hkK, Or.inr hdk⟩
+    · exact ⟨k, hkK, Or.inr hdk⟩
   choose f hfK hfn using hmem
   refine Finset.card_le_card_of_injOn (fun d ↦ if hd : d ∈ D then f d hd else d)
     (fun d hd ↦ by
@@ -261,10 +260,9 @@ theorem existsUnique_mem_closedNeighborSet_of_isDominatingSet_of_card_eq
     ∃! k, k ∈ K ∧ k ∈ G.closedNeighborSet d := by
   classical
   have hnonempty : ∀ x ∈ D, (K.filter fun k ↦ k ∈ G.closedNeighborSet x).Nonempty := fun x _ ↦ by
-    by_cases hx : x ∈ K
+    rcases isDominatingSet_iff.mp hK x with hx | ⟨k, hkK, hxk⟩
     · exact ⟨x, Finset.mem_filter.mpr ⟨hx, G.self_mem_closedNeighborSet x⟩⟩
-    · obtain ⟨k, hkK, hxk⟩ := hK x hx
-      exact ⟨k, Finset.mem_filter.mpr ⟨hkK, Or.inr hxk⟩⟩
+    · exact ⟨k, Finset.mem_filter.mpr ⟨hkK, Or.inr hxk⟩⟩
   have hdisj : (D : Set V).PairwiseDisjoint (fun x ↦ K.filter fun k ↦ k ∈ G.closedNeighborSet x) :=
     fun x₁ hx₁ x₂ hx₂ hne ↦ Finset.disjoint_left.mpr fun k hk₁ hk₂ ↦
       Set.disjoint_left.mp (hD hx₁ hx₂ hne) (Finset.mem_filter.mp hk₁).2
@@ -350,13 +348,15 @@ theorem two_le_card_extPrivateNeighborFinset_of_isUniqueMinDominatingSet [Fintyp
   have hdom_swap : ∀ u : V, u ∉ D → G.Adj u v →
       (∀ w ∈ G.extPrivateNeighborFinset v D, w = u) →
       G.IsDominatingSet ((insert u (D.erase v) : Finset V) : Set V) := by
-    intro u huD huv hcov x hx
+    intro u huD huv hcov
+    refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
     simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_erase, not_or, not_and] at hx
     obtain ⟨hxu, hxD'⟩ := hx
     by_cases hxv : x = v
     · exact ⟨u, by simp, hxv ▸ huv.symm⟩
     · have hxD : x ∉ D := fun h ↦ hxD' hxv h
-      obtain ⟨w, hwD, hxw⟩ := hD.isMinDominatingSet.isDominatingSet x hxD
+      obtain ⟨w, hwD, hxw⟩ :=
+        (isDominatingSet_iff.mp hD.isMinDominatingSet.isDominatingSet x).resolve_left hxD
       by_cases hwv : w = v
       · have hnotepn : x ∉ G.extPrivateNeighborFinset v D := fun hxepn ↦ hxu (hcov x hxepn)
         rw [mem_extPrivateNeighborFinset] at hnotepn
@@ -382,12 +382,13 @@ theorem two_le_card_extPrivateNeighborFinset_of_isUniqueMinDominatingSet [Fintyp
     obtain ⟨u, hvu⟩ := hnoiso v
     by_cases huD : u ∈ D
     · have hdom_erase : G.IsDominatingSet ((D.erase v : Finset V) : Set V) := by
-        intro x hx
+        refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
         simp only [Finset.mem_coe, Finset.mem_erase, not_and] at hx
         by_cases hxv : x = v
         · exact ⟨u, by simp [(G.ne_of_adj hvu).symm, huD], hxv ▸ hvu⟩
         · have hxD : x ∉ D := fun h ↦ hx hxv h
-          obtain ⟨w, hwD, hxw⟩ := hD.isMinDominatingSet.isDominatingSet x hxD
+          obtain ⟨w, hwD, hxw⟩ :=
+            (isDominatingSet_iff.mp hD.isMinDominatingSet.isDominatingSet x).resolve_left hxD
           by_cases hwv : w = v
           · have hnotepn : x ∉ G.extPrivateNeighborFinset v D := by simp [hempty]
             rw [mem_extPrivateNeighborFinset] at hnotepn
@@ -480,7 +481,7 @@ theorem isPerfectDominatingSet_iff_pairwiseDisjoint_closedNeighborSet
   · intro x₁ hx₁ x₂ hx₂ hne hadj
     exact Set.disjoint_left.mp (hdisj hx₁ hx₂ hne) (Or.inr hadj) (G.self_mem_closedNeighborSet x₂)
   · intro y hyD
-    obtain ⟨x, hxD, hyx⟩ := hdom y hyD
+    obtain ⟨x, hxD, hyx⟩ := (isDominatingSet_iff.mp hdom y).resolve_left hyD
     refine ⟨x, ⟨hxD, hyx.symm⟩, fun x' ⟨hx'D, hx'y⟩ ↦ ?_⟩
     by_contra hne
     exact Set.disjoint_left.mp (hdisj hx'D hxD hne) (Or.inr hx'y) (Or.inr hyx.symm)
@@ -703,21 +704,22 @@ lemma uniqueDomPathThreeGraph_adj (u v : Fin 3) :
 private lemma uniqueDomPathThreeGraph_dominationNumber :
     uniqueDomPathThreeGraph.dominationNumber = 1 := by
   refine le_antisymm ?_ uniqueDomPathThreeGraph.one_le_dominationNumber_of_nonempty
-  refine uniqueDomPathThreeGraph.dominationNumber_le_of_isDominatingSet (S := {1}) fun u hu ↦ ?_
+  refine uniqueDomPathThreeGraph.dominationNumber_le_of_isDominatingSet (S := {1})
+    (isDominatingSet_iff.mpr fun u ↦ ?_)
   fin_cases u
-  · exact ⟨1, by simp, by simp⟩
-  · exact absurd (by simp) hu
-  · exact ⟨1, by simp, by simp⟩
+  · exact Or.inr ⟨1, by simp, by simp⟩
+  · exact Or.inl (by simp)
+  · exact Or.inr ⟨1, by simp, by simp⟩
 
 /-- Positive witness: `{1}` is a perfect dominating set of $P_3$. -/
 theorem uniqueDomPathThreeGraph_isPerfectDominatingSet_one :
     uniqueDomPathThreeGraph.IsPerfectDominatingSet {1} := by
   rw [isPerfectDominatingSet_iff_pairwiseDisjoint_closedNeighborSet]
-  refine ⟨fun u hu ↦ ?_, by simp⟩
+  refine ⟨isDominatingSet_iff.mpr fun u ↦ ?_, by simp⟩
   fin_cases u
-  · exact ⟨1, by simp, by simp⟩
-  · exact absurd (by simp) hu
-  · exact ⟨1, by simp, by simp⟩
+  · exact Or.inr ⟨1, by simp, by simp⟩
+  · exact Or.inl (by simp)
+  · exact Or.inr ⟨1, by simp, by simp⟩
 
 /-- Positive witness: the unique minimum dominating set of $P_3$ is `{1}`, so $P_3$ is uniquely
 dominatable. -/
@@ -729,13 +731,13 @@ theorem uniqueDomPathThreeGraph_hasUniqueMinDominatingSet :
   obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hcard
   fin_cases v
   · exfalso
-    obtain ⟨w, hw, hadj⟩ := hK.isDominatingSet 2 (by simp)
+    obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hK.isDominatingSet 2).resolve_left (by simp)
     simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
     subst hw
     simp at hadj
   · rfl
   · exfalso
-    obtain ⟨w, hw, hadj⟩ := hK.isDominatingSet 0 (by simp)
+    obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hK.isDominatingSet 0).resolve_left (by simp)
     simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
     subst hw
     simp at hadj
@@ -757,10 +759,12 @@ theorem not_hasUniqueMinDominatingSet_top_fin_two :
   rw [hasUniqueMinDominatingSet_iff_exists_isUniqueMinDominatingSet]
   rintro ⟨D, hD⟩
   have h0 : (⊤ : SimpleGraph (Fin 2)).IsMinDominatingSet {0} := by
-    refine ⟨fun u hu ↦ ⟨0, by simp, ?_⟩, by simp [dominationNumber_top_fin_two]⟩
+    refine ⟨isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ⟨0, by simp, ?_⟩,
+      by simp [dominationNumber_top_fin_two]⟩
     simpa [top_adj] using (show u ≠ 0 from by simpa using hu)
   have h1 : (⊤ : SimpleGraph (Fin 2)).IsMinDominatingSet {1} := by
-    refine ⟨fun u hu ↦ ⟨1, by simp, ?_⟩, by simp [dominationNumber_top_fin_two]⟩
+    refine ⟨isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ⟨1, by simp, ?_⟩,
+      by simp [dominationNumber_top_fin_two]⟩
     simpa [top_adj] using (show u ≠ 1 from by simpa using hu)
   have h01 : ({0} : Finset (Fin 2)) = {1} := (hD.unique h0).trans (hD.unique h1).symm
   have : (0 : Fin 2) ∈ ({1} : Finset (Fin 2)) := h01 ▸ Finset.mem_singleton_self 0

@@ -886,16 +886,21 @@ theorem fderiv_output_eq_zero_iff_pleiotropic_or_coincidental
       (coincidentalFactors : ParamIdx → Multiset (MvPolynomial (FormalMISOEntryVar G ι S) ℤ)),
       (∀ p ∈ pleiotropicFactors, Irreducible p) ∧
       (∀ M : ParamIdx, ∀ q ∈ coincidentalFactors M, Irreducible q) ∧
+      (∀ p ∈ pleiotropicFactors, ∀ M : ParamIdx, p ∣ misoVectorDet G ι S o M) ∧
+      (∀ M : ParamIdx, ∀ q ∈ coincidentalFactors M, q ∣ misoVectorDet G ι S o M) ∧
       (∀ q : MvPolynomial (FormalMISOEntryVar G ι S) ℤ,
         ¬ ∀ M : ParamIdx, ∃ q' ∈ coincidentalFactors M, Associated q q') ∧
+      (∀ M : ParamIdx, ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+        misoVectorDet G ι S o M =
+          ε * pleiotropicFactors.prod * (coincidentalFactors M).prod) ∧
       (fderiv ℝ (fun I ↦ X I o) I₀ = 0 ↔
         (∃ p ∈ pleiotropicFactors, MvPolynomial.aeval (misoEvalVal G ι S F X₀ I₀) p = 0) ∨
           (∀ M : ParamIdx, ∃ q ∈ coincidentalFactors M,
             MvPolynomial.aeval (misoEvalVal G ι S F X₀ I₀) q = 0)) := by
   classical
-  obtain ⟨pleio, coinc, hP_irr, hC_irr, _, _, hno_common, hfac⟩ :=
+  obtain ⟨pleio, coinc, hP_irr, hC_irr, hP_dvd, hC_dvd, hno_common, hfac⟩ :=
     exists_pleiotropic_coincidental_factors_misoVectorDet G ι S o hNonempty
-  refine ⟨pleio, coinc, hP_irr, hC_irr, hno_common, ?_⟩
+  refine ⟨pleio, coinc, hP_irr, hC_irr, hP_dvd, hC_dvd, hno_common, hfac, ?_⟩
   rw [fderiv_output_eq_zero_iff_forall_det_generalizedHomeostasisMatrix o hAdm hStab hX₀ hFX hDiff,
     ← misoVectorDet_eval_eq_zero_iff_pleiotropic_or_coincidental G ι S o pleio coinc hfac
       (misoEvalVal G ι S F X₀ I₀)]

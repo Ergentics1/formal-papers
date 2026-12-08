@@ -847,25 +847,29 @@ theorem measureReal_norm_weightedTraceOfCols_sub_mean_ge_le {Ω : Type*} [Measur
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
         hre_int, him_int, sq, sq]
     linarith [hsq _ hlt.1, hsq _ hlt.2, sq_le_sq' (by linarith) hω]
-  let c : Fin n → ℝ := fun _ ↦ 2 * C / ((n : ℝ) * z.im)
+  let c : Fin n → ℝ≥0 := fun _ ↦ (2 * C / ((n : ℝ) * z.im)).toNNReal
+  have hc_coe (j : Fin n) : (c j : ℝ) = 2 * C / ((n : ℝ) * z.im) :=
+    Real.coe_toNNReal _ (by positivity)
   have hre_bd : ∀ (j : Fin n) (x x' : Fin n → Fin p → ℝ), (∀ l, l ≠ j → x l = x' l) →
       |(weightedTraceOfCols B Aℂ z x).re - (weightedTraceOfCols B Aℂ z x').re| ≤ c j :=
     fun j x x' h ↦ by
-      rw [← Complex.sub_re]
+      rw [← Complex.sub_re, hc_coe j]
       exact (Complex.abs_re_le_norm _).trans (norm_weightedTraceOfCols_sub_le' B Aℂ hz hAℂ h)
   have him_bd : ∀ (j : Fin n) (x x' : Fin n → Fin p → ℝ), (∀ l, l ≠ j → x l = x' l) →
       |(weightedTraceOfCols B Aℂ z x).im - (weightedTraceOfCols B Aℂ z x').im| ≤ c j :=
     fun j x x' h ↦ by
-      rw [← Complex.sub_im]
+      rw [← Complex.sub_im, hc_coe j]
       exact (Complex.abs_im_le_norm _).trans (norm_weightedTraceOfCols_sub_le' B Aℂ hz hAℂ h)
   have hre := hcol.measureReal_abs_sub_integral_ge_le_of_bounded_differences hcol_meas
+    (Complex.re ∘ weightedTraceOfCols B Aℂ z)
     (Complex.continuous_re.measurable.comp (measurable_weightedTraceOfCols B Aℂ z)) c hre_bd hδ
   have him := hcol.measureReal_abs_sub_integral_ge_le_of_bounded_differences hcol_meas
+    (Complex.im ∘ weightedTraceOfCols B Aℂ z)
     (Complex.continuous_im.measurable.comp (measurable_weightedTraceOfCols B Aℂ z)) c him_bd hδ
-  have hexp : -δ ^ 2 / (2 * ∑ j : Fin n, (c j / 2) ^ 2) =
+  have hexp : -2 * δ ^ 2 / (∑ j : Fin n, (c j : ℝ) ^ 2) =
       -(n : ℝ) * z.im ^ 2 * ε ^ 2 / (4 * C ^ 2) := by
     have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    dsimp only [δ, c]
+    simp only [hc_coe, δ]
     rw [div_pow, Real.sq_sqrt (by positivity), Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul]
     field_simp [hn0, hz.ne', hC.ne']

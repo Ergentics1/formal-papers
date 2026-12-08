@@ -12,7 +12,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 # Hilbert–Schmidt Geometry, Trace Norm, Hockey–Stick Divergence, and Trace Contraction
 
 Finite-dimensional Hilbert–Schmidt geometry, spectral positive part `Matrix.posPart`, trace-norm
-bridges to `Matrix.traceNorm` (`DaySo`), closed-form qubit trace norm, Hockey–Stick divergence
+bridges to `Matrix.kyFanTraceNorm` (`DaySo`), closed-form qubit trace norm, Hockey–Stick divergence
 `Matrix.hockeyStick` with data processing and pure-state extremality, and the trace-distance
 contraction coefficient `InformationTheory.traceContractCoeff` for quantum channels.
 
@@ -174,31 +174,32 @@ theorem posPart_smul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (A : Matrix n n ℂ) :
       have hcA' : ¬ IsSelfAdjoint (c • A) := by rwa [← isHermitian_iff_isSelfAdjoint]
       simp [posPart_def, cfc_apply_of_not_predicate _ hA', cfc_apply_of_not_predicate _ hcA']
 
-/-- For a Hermitian matrix, `traceNorm A` equals `Matrix.schattenNorm 1 A`. -/
+/-- For a Hermitian matrix, `kyFanTraceNorm A` equals `Matrix.schattenNorm 1 A`. -/
 theorem IsHermitian.traceNorm_eq_schattenNorm_one {A : Matrix n n ℂ} (_hA : A.IsHermitian) :
-    traceNorm A = schattenNorm 1 A := by
+    kyFanTraceNorm A = schattenNorm 1 A := by
   rw [traceNorm_eq_sum_singularValues, schattenNorm_one]
 
 omit [DecidableEq n] in
-/-- Real scalar homogeneity of `Matrix.traceNorm`: `traceNorm (c • A) = |c| * traceNorm A`. -/
+/-- Real scalar homogeneity of `Matrix.kyFanTraceNorm`:
+`kyFanTraceNorm (c • A) = |c| * kyFanTraceNorm A`. -/
 theorem traceNorm_smul_real (c : ℝ) (A : Matrix n n ℂ) :
-    traceNorm (c • A) = |c| * traceNorm A := by
+    kyFanTraceNorm (c • A) = |c| * kyFanTraceNorm A := by
   have hsmul : c • A = (c : ℂ) • A := by ext i j; simp [Complex.real_smul]
-  rw [hsmul, traceNorm_smul, Complex.norm_real, Real.norm_eq_abs]
+  rw [hsmul, kyFanTraceNorm_smul, Complex.norm_real, Real.norm_eq_abs]
 
 private lemma IsHermitian.traceNorm_eq_re_trace_cfc_abs {A : Matrix n n ℂ} (hA : A.IsHermitian) :
-    traceNorm A = RCLike.re (cfc (abs : ℝ → ℝ) A).trace := by
-  rw [hA.traceNorm_eq_sum_abs_eigenvalues, hA.trace_cfc (abs : ℝ → ℝ), map_sum]
+    kyFanTraceNorm A = RCLike.re (cfc (abs : ℝ → ℝ) A).trace := by
+  rw [hA.kyFanTraceNorm_eq_sum_abs_eigenvalues, hA.trace_cfc (abs : ℝ → ℝ), map_sum]
   simp only [RCLike.ofReal_re]
 
-/-- For a Hermitian matrix, `traceNorm A` splits into positive and negative part traces. -/
+/-- For a Hermitian matrix, `kyFanTraceNorm A` splits into positive and negative part traces. -/
 theorem IsHermitian.traceNorm_eq_add_trace_posPart {A : Matrix n n ℂ} (hA : A.IsHermitian) :
-    traceNorm A = RCLike.re (posPart A).trace + RCLike.re (posPart (-A)).trace := by
+    kyFanTraceNorm A = RCLike.re (posPart A).trace + RCLike.re (posPart (-A)).trace := by
   rw [hA.traceNorm_eq_re_trace_cfc_abs, ← hA.posPart_add_posPart_neg, trace_add, map_add]
 
-/-- For a traceless Hermitian matrix, `traceNorm A = 2 * RCLike.re (posPart A).trace`. -/
+/-- For a traceless Hermitian matrix, `kyFanTraceNorm A = 2 * RCLike.re (posPart A).trace`. -/
 theorem IsHermitian.traceNorm_eq_two_mul_trace_posPart {A : Matrix n n ℂ} (hA : A.IsHermitian)
-    (htr : A.trace = 0) : traceNorm A = 2 * RCLike.re (posPart A).trace := by
+    (htr : A.trace = 0) : kyFanTraceNorm A = 2 * RCLike.re (posPart A).trace := by
   have hsub : RCLike.re (posPart A).trace - RCLike.re (posPart (-A)).trace = 0 := by
     rw [← map_sub, ← trace_sub, hA.posPart_sub_posPart_neg, htr, map_zero]
   rw [hA.traceNorm_eq_add_trace_posPart]
@@ -220,10 +221,10 @@ theorem abs_re_trace_conjTranspose_mul_le_schattenNorm_two (A B : Matrix n n ℂ
     _ ≤ ‖A‖ * ‖B‖ := norm_inner_le_norm A B
     _ = schattenNorm 2 A * schattenNorm 2 B := by rw [hnorm A, hnorm B]
 
-/-- For a Hermitian matrix, `traceNorm A ≤ √(card n) * schattenNorm 2 A`. -/
+/-- For a Hermitian matrix, `kyFanTraceNorm A ≤ √(card n) * schattenNorm 2 A`. -/
 theorem IsHermitian.traceNorm_le_sqrt_card_mul_schattenNorm_two {A : Matrix n n ℂ}
-    (hA : A.IsHermitian) : traceNorm A ≤ √(Fintype.card n : ℝ) * schattenNorm 2 A := by
-  have h1 := hA.traceNorm_eq_sum_abs_eigenvalues
+    (hA : A.IsHermitian) : kyFanTraceNorm A ≤ √(Fintype.card n : ℝ) * schattenNorm 2 A := by
+  have h1 := hA.kyFanTraceNorm_eq_sum_abs_eigenvalues
   have h2 : schattenNorm 2 A ^ 2 = ∑ i : n, hA.eigenvalues i ^ 2 := by
     rw [schattenNorm_two_sq_eq_re_trace_conjTranspose_mul, hA.eq, ← sq,
       hA.trace_pow_eq_sum_eigenvalues_pow 2, map_sum]
@@ -324,7 +325,7 @@ section FinTwoTraceNorm
 /-- Exact closed form for the trace norm of a traceless $2 \times 2$ Hermitian matrix:
 $\left\|\begin{pmatrix} x & z \\ \bar z & -x \end{pmatrix}\right\|_1 = 2\sqrt{x^2 + |z|^2}$. -/
 theorem traceNorm_fin_two_traceless_hermitian (x : ℝ) (z : ℂ) :
-    traceNorm !![(x : ℂ), z; star z, -(x : ℂ)] = 2 * √(x ^ 2 + ‖z‖ ^ 2) := by
+    kyFanTraceNorm !![(x : ℂ), z; star z, -(x : ℂ)] = 2 * √(x ^ 2 + ‖z‖ ^ 2) := by
   let M : Matrix (Fin 2) (Fin 2) ℂ := !![(x : ℂ), z; star z, -(x : ℂ)]
   have hM : M.IsHermitian := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [M]
@@ -425,7 +426,7 @@ theorem hockeyStick_le_trace_left {s : ℝ} (hs : 0 ≤ s) {ρ σ : Matrix n n �
 $E_1(\rho \| \sigma) = \frac{1}{2}\|\rho - \sigma\|_1$. -/
 theorem hockeyStick_one_eq_half_traceNorm {ρ σ : Matrix n n ℂ} (hρ : ρ.IsHermitian)
     (hσ : σ.IsHermitian) (htr : ρ.trace = σ.trace) :
-    hockeyStick 1 ρ σ = (1 / 2 : ℝ) * traceNorm (ρ - σ) := by
+    hockeyStick 1 ρ σ = (1 / 2 : ℝ) * kyFanTraceNorm (ρ - σ) := by
   have htr0 : (ρ - σ).trace = 0 := by rw [trace_sub, htr, sub_self]
   rw [hockeyStick_def, one_smul, (hρ.sub hσ).traceNorm_eq_two_mul_trace_posPart htr0]
   ring
@@ -434,7 +435,7 @@ theorem hockeyStick_one_eq_half_traceNorm {ρ σ : Matrix n n ℂ} (hρ : ρ.IsH
 $E_s(\rho \| \sigma) \le \frac{1}{2}\|\rho - \sigma\|_1$. -/
 theorem hockeyStick_le_half_traceNorm {s : ℝ} (hs : 1 ≤ s) {ρ σ : Matrix n n ℂ}
     (hρ : ρ.IsHermitian) (hσ : σ.PosSemidef) (htr : ρ.trace = σ.trace) :
-    hockeyStick s ρ σ ≤ (1 / 2 : ℝ) * traceNorm (ρ - σ) :=
+    hockeyStick s ρ σ ≤ (1 / 2 : ℝ) * kyFanTraceNorm (ρ - σ) :=
   (hockeyStick_le_of_le hs hρ hσ).trans_eq (hockeyStick_one_eq_half_traceNorm hρ hσ.isHermitian htr)
 
 /-- **Data processing inequality for the Hockey–Stick divergence**: for any quantum channel
@@ -586,7 +587,7 @@ theorem hockeyStick_le_mul_of_pure {m : Type*} [Fintype m] [DecidableEq m]
   · change 0 = a at ha0
     rw [← ha0, mul_zero]
     have hpos0 : posPart X = 0 := by
-      refine Matrix.traceNorm_eq_zero_iff.mp ?_
+      refine Matrix.kyFanTraceNorm_eq_zero_iff.mp ?_
       rw [(posPart_posSemidef X).traceNorm_eq_re_trace]
       exact ha0.symm
     have hX_le : X ≤ 0 := by
@@ -673,7 +674,7 @@ $E_s(\mathcal{N}(\rho) \| \mathcal{N}(\sigma)) \le C \, E_s(\rho \| \sigma)$. -/
 theorem hockeyStick_le_mul_of_traceNorm_le {m : Type*} [Fintype m] [DecidableEq m]
     (N : InformationTheory.QuantumChannel m n) {C : ℝ}
     (hN : ∀ ρ' σ' : Matrix m m ℂ, ρ'.IsDensityMatrix → σ'.IsDensityMatrix →
-      traceNorm (N (ρ' - σ')) ≤ C * traceNorm (ρ' - σ'))
+      kyFanTraceNorm (N (ρ' - σ')) ≤ C * kyFanTraceNorm (ρ' - σ'))
     {s : ℝ} (hs : 1 ≤ s) {ρ σ : Matrix m m ℂ} (hρ : ρ.IsDensityMatrix) (hσ : σ.IsDensityMatrix) :
     hockeyStick s (N ρ) (N σ) ≤ C * hockeyStick s ρ σ := by
   rcases le_or_gt 0 C with hC | hC
@@ -686,12 +687,12 @@ theorem hockeyStick_le_mul_of_traceNorm_le {m : Type*} [Fintype m] [DecidableEq 
         ≤ hockeyStick 1 (N (vecMulVec ψ (star ψ))) (N (vecMulVec φ (star φ))) :=
           hockeyStick_le_of_le hs (N.map_isHermitian hPψ.isHermitian)
             (N.map_posSemidef hPφ.posSemidef)
-      _ = (1 / 2 : ℝ) * traceNorm (N (vecMulVec ψ (star ψ) - vecMulVec φ (star φ))) := by
+      _ = (1 / 2 : ℝ) * kyFanTraceNorm (N (vecMulVec ψ (star ψ) - vecMulVec φ (star φ))) := by
           rw [N.map_sub]
           exact hockeyStick_one_eq_half_traceNorm (N.map_isHermitian hPψ.isHermitian)
             (N.map_isHermitian hPφ.isHermitian)
             (by rw [N.map_trace, N.map_trace, hPψ.trace, hPφ.trace])
-      _ ≤ (1 / 2 : ℝ) * (C * traceNorm (vecMulVec ψ (star ψ) - vecMulVec φ (star φ))) := by
+      _ ≤ (1 / 2 : ℝ) * (C * kyFanTraceNorm (vecMulVec ψ (star ψ) - vecMulVec φ (star φ))) := by
           gcongr; exact hN _ _ hPψ hPφ
       _ = C * hockeyStick 1 (vecMulVec ψ (star ψ)) (vecMulVec φ (star φ)) := by
           rw [hockeyStick_one_eq_half_traceNorm hPψ.isHermitian hPφ.isHermitian
@@ -702,12 +703,12 @@ theorem hockeyStick_le_mul_of_traceNorm_le {m : Type*} [Fintype m] [DecidableEq 
           exact (hockeyStick_le_trace_left zero_le_one hPψ.posSemidef hPφ.posSemidef).trans_eq
             hPψ.re_trace
       _ = C := mul_one C
-  · have h0 : traceNorm (ρ - σ) = 0 := by
+  · have h0 : kyFanTraceNorm (ρ - σ) = 0 := by
       have h1 := hN ρ σ hρ hσ
-      have hnn := traceNorm_nonneg (N (ρ - σ))
-      have htn := traceNorm_nonneg (ρ - σ)
+      have hnn := kyFanTraceNorm_nonneg (N (ρ - σ))
+      have htn := kyFanTraceNorm_nonneg (ρ - σ)
       nlinarith
-    have heq : ρ = σ := sub_eq_zero.mp (Matrix.traceNorm_eq_zero_iff.mp h0)
+    have heq : ρ = σ := sub_eq_zero.mp (Matrix.kyFanTraceNorm_eq_zero_iff.mp h0)
     subst heq
     rw [hockeyStick_self_of_one_le hs (N.map_posSemidef hρ.posSemidef),
       hockeyStick_self_of_one_le hs hρ.posSemidef, mul_zero]
@@ -731,19 +732,19 @@ $\rho \ne \sigma$. -/
 def traceContractCoeff (N : QuantumChannel m n) : ℝ :=
   sSup { r : ℝ | ∃ ρ σ : Matrix m m ℂ,
     ρ.IsDensityMatrix ∧ σ.IsDensityMatrix ∧ ρ ≠ σ ∧
-      r = Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) }
+      r = Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) }
 
 /-- Definitional expansion of `InformationTheory.traceContractCoeff`. -/
 theorem traceContractCoeff_def (N : QuantumChannel m n) :
     traceContractCoeff N = sSup { r : ℝ | ∃ ρ σ : Matrix m m ℂ,
       ρ.IsDensityMatrix ∧ σ.IsDensityMatrix ∧ ρ ≠ σ ∧
-        r = Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) } := by rfl
+        r = Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) } := by rfl
 
 /-- Quantum channels do not increase the trace norm of differences of equal-trace Hermitian
 matrices: $\|\mathcal{N}(\rho - \sigma)\|_1 \le \|\rho - \sigma\|_1$. -/
 theorem QuantumChannel.traceNorm_map_sub_le (N : QuantumChannel m n) {ρ σ : Matrix m m ℂ}
     (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian) (htr : ρ.trace = σ.trace) :
-    Matrix.traceNorm (N (ρ - σ)) ≤ Matrix.traceNorm (ρ - σ) := by
+    Matrix.kyFanTraceNorm (N (ρ - σ)) ≤ Matrix.kyFanTraceNorm (ρ - σ) := by
   have h1 := Matrix.hockeyStick_map_le N 1 hρ hσ
   rw [Matrix.hockeyStick_one_eq_half_traceNorm (N.map_isHermitian hρ) (N.map_isHermitian hσ)
       (by rw [N.map_trace, N.map_trace, htr]),
@@ -753,12 +754,12 @@ theorem QuantumChannel.traceNorm_map_sub_le (N : QuantumChannel m n) {ρ σ : Ma
 private lemma bddAbove_traceContractSet (N : QuantumChannel m n) :
     BddAbove { r : ℝ | ∃ ρ σ : Matrix m m ℂ,
       ρ.IsDensityMatrix ∧ σ.IsDensityMatrix ∧ ρ ≠ σ ∧
-        r = Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) } := by
+        r = Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) } := by
   refine ⟨1, ?_⟩
   rintro r ⟨ρ, σ, hρ, hσ, hne, rfl⟩
-  have hpos : 0 < Matrix.traceNorm (ρ - σ) :=
-    lt_of_le_of_ne (Matrix.traceNorm_nonneg _) (Ne.symm fun h0 ↦
-      hne (sub_eq_zero.mp (Matrix.traceNorm_eq_zero_iff.mp h0)))
+  have hpos : 0 < Matrix.kyFanTraceNorm (ρ - σ) :=
+    lt_of_le_of_ne (Matrix.kyFanTraceNorm_nonneg _) (Ne.symm fun h0 ↦
+      hne (sub_eq_zero.mp (Matrix.kyFanTraceNorm_eq_zero_iff.mp h0)))
   rw [div_le_one hpos]
   exact N.traceNorm_map_sub_le hρ.isHermitian hσ.isHermitian (hρ.trace.trans hσ.trace.symm)
 
@@ -767,19 +768,19 @@ theorem traceContractCoeff_nonneg (N : QuantumChannel m n) : 0 ≤ traceContract
   rw [traceContractCoeff_def]
   refine Real.sSup_nonneg ?_
   rintro r ⟨ρ, σ, -, -, -, rfl⟩
-  exact div_nonneg (Matrix.traceNorm_nonneg _) (Matrix.traceNorm_nonneg _)
+  exact div_nonneg (Matrix.kyFanTraceNorm_nonneg _) (Matrix.kyFanTraceNorm_nonneg _)
 
 /-- The trace-distance contraction coefficient is at most $1$. -/
 theorem traceContractCoeff_le_one (N : QuantumChannel m n) : traceContractCoeff N ≤ 1 := by
   rw [traceContractCoeff_def]
   by_cases hne : ({ r : ℝ | ∃ ρ σ : Matrix m m ℂ,
       ρ.IsDensityMatrix ∧ σ.IsDensityMatrix ∧ ρ ≠ σ ∧
-        r = Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) }).Nonempty
+        r = Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) }).Nonempty
   · refine csSup_le hne ?_
     rintro r ⟨ρ, σ, hρ, hσ, hne', rfl⟩
-    have hpos : 0 < Matrix.traceNorm (ρ - σ) :=
-      lt_of_le_of_ne (Matrix.traceNorm_nonneg _) (Ne.symm fun h0 ↦
-        hne' (sub_eq_zero.mp (Matrix.traceNorm_eq_zero_iff.mp h0)))
+    have hpos : 0 < Matrix.kyFanTraceNorm (ρ - σ) :=
+      lt_of_le_of_ne (Matrix.kyFanTraceNorm_nonneg _) (Ne.symm fun h0 ↦
+        hne' (sub_eq_zero.mp (Matrix.kyFanTraceNorm_eq_zero_iff.mp h0)))
     rw [div_le_one hpos]
     exact N.traceNorm_map_sub_le hρ.isHermitian hσ.isHermitian (hρ.trace.trans hσ.trace.symm)
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, Real.sSup_empty]
@@ -788,7 +789,7 @@ theorem traceContractCoeff_le_one (N : QuantumChannel m n) : traceContractCoeff 
 /-- Lower bound on `traceContractCoeff N` from any pair of distinct density matrices. -/
 theorem le_traceContractCoeff_of_witness (N : QuantumChannel m n) {ρ σ : Matrix m m ℂ}
     (hρ : ρ.IsDensityMatrix) (hσ : σ.IsDensityMatrix) (hne : ρ ≠ σ) :
-    Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) ≤ traceContractCoeff N :=
+    Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) ≤ traceContractCoeff N :=
   le_csSup (bddAbove_traceContractSet N) ⟨ρ, σ, hρ, hσ, hne, rfl⟩
 
 /-- Upper bound criterion for `traceContractCoeff N`: if $C \ge 0$ and
@@ -796,17 +797,17 @@ $\|\mathcal{N}(\rho - \sigma)\|_1 \le C \|\rho - \sigma\|_1$ for all distinct de
 then $\eta_{\mathrm{tr}}(\mathcal{N}) \le C$. -/
 theorem traceContractCoeff_le_of_bound (N : QuantumChannel m n) {C : ℝ} (hC : 0 ≤ C)
     (hbound : ∀ ρ σ : Matrix m m ℂ, ρ.IsDensityMatrix → σ.IsDensityMatrix → ρ ≠ σ →
-      Matrix.traceNorm (N (ρ - σ)) ≤ C * Matrix.traceNorm (ρ - σ)) :
+      Matrix.kyFanTraceNorm (N (ρ - σ)) ≤ C * Matrix.kyFanTraceNorm (ρ - σ)) :
     traceContractCoeff N ≤ C := by
   rw [traceContractCoeff_def]
   by_cases hne : ({ r : ℝ | ∃ ρ σ : Matrix m m ℂ,
       ρ.IsDensityMatrix ∧ σ.IsDensityMatrix ∧ ρ ≠ σ ∧
-        r = Matrix.traceNorm (N (ρ - σ)) / Matrix.traceNorm (ρ - σ) }).Nonempty
+        r = Matrix.kyFanTraceNorm (N (ρ - σ)) / Matrix.kyFanTraceNorm (ρ - σ) }).Nonempty
   · refine csSup_le hne ?_
     rintro r ⟨ρ, σ, hρ, hσ, hne', rfl⟩
-    have hpos : 0 < Matrix.traceNorm (ρ - σ) :=
-      lt_of_le_of_ne (Matrix.traceNorm_nonneg _) (Ne.symm fun h0 ↦
-        hne' (sub_eq_zero.mp (Matrix.traceNorm_eq_zero_iff.mp h0)))
+    have hpos : 0 < Matrix.kyFanTraceNorm (ρ - σ) :=
+      lt_of_le_of_ne (Matrix.kyFanTraceNorm_nonneg _) (Ne.symm fun h0 ↦
+        hne' (sub_eq_zero.mp (Matrix.kyFanTraceNorm_eq_zero_iff.mp h0)))
     exact (div_le_iff₀ hpos).mpr (hbound ρ σ hρ hσ hne')
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, Real.sSup_empty]
     exact hC
@@ -815,12 +816,12 @@ theorem traceContractCoeff_le_of_bound (N : QuantumChannel m n) {C : ℝ} (hC : 
 $\|\mathcal{N}(\rho - \sigma)\|_1 \le \eta_{\mathrm{tr}}(\mathcal{N}) \, \|\rho - \sigma\|_1$. -/
 theorem traceNorm_map_sub_le_traceContractCoeff (N : QuantumChannel m n) {ρ σ : Matrix m m ℂ}
     (hρ : ρ.IsDensityMatrix) (hσ : σ.IsDensityMatrix) :
-    Matrix.traceNorm (N (ρ - σ)) ≤ traceContractCoeff N * Matrix.traceNorm (ρ - σ) := by
+    Matrix.kyFanTraceNorm (N (ρ - σ)) ≤ traceContractCoeff N * Matrix.kyFanTraceNorm (ρ - σ) := by
   rcases eq_or_ne ρ σ with rfl | hne
   · simp
-  · have hpos : 0 < Matrix.traceNorm (ρ - σ) :=
-      lt_of_le_of_ne (Matrix.traceNorm_nonneg _) (Ne.symm fun h0 ↦
-        hne (sub_eq_zero.mp (Matrix.traceNorm_eq_zero_iff.mp h0)))
+  · have hpos : 0 < Matrix.kyFanTraceNorm (ρ - σ) :=
+      lt_of_le_of_ne (Matrix.kyFanTraceNorm_nonneg _) (Ne.symm fun h0 ↦
+        hne (sub_eq_zero.mp (Matrix.kyFanTraceNorm_eq_zero_iff.mp h0)))
     exact (div_le_iff₀ hpos).mp (le_traceContractCoeff_of_witness N hρ hσ hne)
 
 /-- **Hockey–Stick contraction under `traceContractCoeff`**: for every $s \ge 1$ and all density
@@ -840,15 +841,15 @@ theorem traceContractCoeff_comp_le (N : QuantumChannel n k) (M : QuantumChannel 
     (mul_nonneg (traceContractCoeff_nonneg N) (traceContractCoeff_nonneg M))
     fun ρ σ hρ hσ _ ↦ ?_
   rw [QuantumChannel.comp_apply, M.map_sub]
-  calc Matrix.traceNorm (N (M ρ - M σ))
-      ≤ traceContractCoeff N * Matrix.traceNorm (M ρ - M σ) :=
+  calc Matrix.kyFanTraceNorm (N (M ρ - M σ))
+      ≤ traceContractCoeff N * Matrix.kyFanTraceNorm (M ρ - M σ) :=
         traceNorm_map_sub_le_traceContractCoeff N (M.map_isDensityMatrix hρ)
           (M.map_isDensityMatrix hσ)
-    _ = traceContractCoeff N * Matrix.traceNorm (M (ρ - σ)) := by rw [M.map_sub]
-    _ ≤ traceContractCoeff N * (traceContractCoeff M * Matrix.traceNorm (ρ - σ)) :=
+    _ = traceContractCoeff N * Matrix.kyFanTraceNorm (M (ρ - σ)) := by rw [M.map_sub]
+    _ ≤ traceContractCoeff N * (traceContractCoeff M * Matrix.kyFanTraceNorm (ρ - σ)) :=
         mul_le_mul_of_nonneg_left (traceNorm_map_sub_le_traceContractCoeff M hρ hσ)
           (traceContractCoeff_nonneg N)
-    _ = (traceContractCoeff N * traceContractCoeff M) * Matrix.traceNorm (ρ - σ) := by ring
+    _ = (traceContractCoeff N * traceContractCoeff M) * Matrix.kyFanTraceNorm (ρ - σ) := by ring
 
 /-- **Dobrushin–Ruskai pure-state formula for `traceContractCoeff`**:
 $\eta_{\mathrm{tr}}(\mathcal{N}) = \sup_{\psi, \varphi} \frac{1}{2}
@@ -858,11 +859,12 @@ theorem traceContractCoeff_eq_pure [Nontrivial m] (N : QuantumChannel m n) :
     traceContractCoeff N = sSup { r : ℝ | ∃ ψ φ : m → ℂ,
       star ψ ⬝ᵥ ψ = 1 ∧ star φ ⬝ᵥ φ = 1 ∧
         r = (1 / 2 : ℝ) *
-          Matrix.traceNorm (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) } := by
+          Matrix.kyFanTraceNorm
+            (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) } := by
   let S := { r : ℝ | ∃ ψ φ : m → ℂ,
     star ψ ⬝ᵥ ψ = 1 ∧ star φ ⬝ᵥ φ = 1 ∧
       r = (1 / 2 : ℝ) *
-        Matrix.traceNorm (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) }
+        Matrix.kyFanTraceNorm (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) }
   obtain ⟨i₀⟩ : Nonempty m := inferInstance
   let e₀ : m → ℂ := fun i ↦ if i = i₀ then 1 else 0
   have he₀ : star e₀ ⬝ᵥ e₀ = 1 := by simp [e₀, dotProduct]
@@ -872,9 +874,9 @@ theorem traceContractCoeff_eq_pure [Nontrivial m] (N : QuantumChannel m n) :
     have hPψ := (Matrix.isPureState_vecMulVec hψ).isDensityMatrix
     have hPφ := (Matrix.isPureState_vecMulVec hφ).isDensityMatrix
     calc (1 / 2 : ℝ) *
-            Matrix.traceNorm (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ)))
+            Matrix.kyFanTraceNorm (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ)))
         ≤ (1 / 2 : ℝ) * (traceContractCoeff N *
-            Matrix.traceNorm (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) := by
+            Matrix.kyFanTraceNorm (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) := by
           gcongr; exact traceNorm_map_sub_le_traceContractCoeff N hPψ hPφ
       _ = traceContractCoeff N *
             Matrix.hockeyStick 1 (Matrix.vecMulVec ψ (star ψ)) (Matrix.vecMulVec φ (star φ)) := by
@@ -890,13 +892,13 @@ theorem traceContractCoeff_eq_pure [Nontrivial m] (N : QuantumChannel m n) :
   have hS_bdd : BddAbove S := ⟨traceContractCoeff N, hle_pure⟩
   have hsSup_nn : 0 ≤ sSup S :=
     Real.sSup_nonneg fun r ⟨_, _, _, _, hr⟩ ↦
-      hr ▸ mul_nonneg (by norm_num) (Matrix.traceNorm_nonneg _)
+      hr ▸ mul_nonneg (by norm_num) (Matrix.kyFanTraceNorm_nonneg _)
   refine le_antisymm ?_ (csSup_le hS_ne hle_pure)
   refine traceContractCoeff_le_of_bound N hsSup_nn fun ρ σ hρ hσ _ ↦ ?_
   have hhs := Matrix.hockeyStick_le_mul_of_pure N le_rfl (C := sSup S) (fun ψ φ hψ hφ ↦ by
     have hPψ := (Matrix.isPureState_vecMulVec hψ).isDensityMatrix
     have hPφ := (Matrix.isPureState_vecMulVec hφ).isDensityMatrix
-    have hmem : (1 / 2 : ℝ) * Matrix.traceNorm
+    have hmem : (1 / 2 : ℝ) * Matrix.kyFanTraceNorm
         (N (Matrix.vecMulVec ψ (star ψ) - Matrix.vecMulVec φ (star φ))) ∈ S :=
       ⟨ψ, φ, hψ, hφ, rfl⟩
     rw [Matrix.hockeyStick_one_eq_half_traceNorm (N.map_isHermitian hPψ.isHermitian)
@@ -934,7 +936,7 @@ theorem traceContractCoeff_id_fin_two :
     simp [ρ, σ] at h00
   have hdiff : ρ - σ = !![((1 : ℝ) : ℂ), 0; star (0 : ℂ), -((1 : ℝ) : ℂ)] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [ρ, σ]
-  have htn : Matrix.traceNorm (ρ - σ) = 2 := by
+  have htn : Matrix.kyFanTraceNorm (ρ - σ) = 2 := by
     rw [hdiff, Matrix.traceNorm_fin_two_traceless_hermitian]; norm_num
   have hw := le_traceContractCoeff_of_witness (QuantumChannel.id (Fin 2)) hρ hσ hne
   simpa [htn] using hw
@@ -947,7 +949,7 @@ theorem traceContractCoeff_replacer_fin_two {τ : Matrix (Fin 2) (Fin 2) ℂ}
   refine traceContractCoeff_le_of_bound _ le_rfl fun ρ σ hρ hσ _ ↦ ?_
   have htr : (ρ - σ).trace = 0 := by
     rw [Matrix.trace_sub, hρ.trace, hσ.trace, sub_self]
-  rw [QuantumChannel.replacer_apply, htr, zero_smul, Matrix.traceNorm_zero, zero_mul]
+  rw [QuantumChannel.replacer_apply, htr, zero_smul, Matrix.kyFanTraceNorm_zero, zero_mul]
 
 /-- Non-tautology witness on `Fin 2`: there exists a qubit quantum channel whose trace-distance
 contraction coefficient is strictly less than $1$. -/

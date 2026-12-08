@@ -460,10 +460,12 @@ theorem isMetricCocoercive_id_iff {β : ℝ} {f : H → H} :
     IsMetricCocoercive (ContinuousLinearMap.id ℝ H) β f ↔ IsCocoercive β f := by
   simp [isMetricCocoercive_iff, isCocoercive_iff]
 
-/-- $1$-cocoercivity in the $M$-metric coincides with `IsMetricFirmlyNonexpansive`. -/
-theorem isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive {M : H →L[ℝ] H} {f : H → H} :
+/-- $1$-cocoercivity in the $M$-metric coincides with `IsMetricFirmlyNonexpansive` for
+$M \succeq 0$. -/
+theorem isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive {M : H →L[ℝ] H}
+    (hM : M.IsPositive) {f : H → H} :
     IsMetricCocoercive M 1 f ↔ IsMetricFirmlyNonexpansive M f := by
-  simp [isMetricCocoercive_iff, isMetricFirmlyNonexpansive_iff]
+  simp [isMetricCocoercive_iff, isMetricFirmlyNonexpansive_iff, metricNorm_sq_of_isPositive hM]
 
 /-- Monotonicity of `IsMetricCocoercive` in $\beta$: smaller $\beta'$ gives a weaker condition. -/
 theorem IsMetricCocoercive.mono {M : H →L[ℝ] H} {β β' : ℝ} {f : H → H}
@@ -587,7 +589,8 @@ theorem isMetricAveragedIoc_one_half_iff {P : H →L[ℝ] H} (hP : P.IsPositive)
     IsMetricAveragedIoc P (1 / 2) T ↔ IsMetricFirmlyNonexpansive P T := by
   rw [isMetricAveragedIoc_iff_isMetricCocoercive_id_sub hP (by norm_num) (by norm_num),
     show (1 : ℝ) / (2 * (1 / 2)) = 1 by norm_num,
-    isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive, isMetricFirmlyNonexpansive_sub_id_iff hP]
+    isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive hP,
+    isMetricFirmlyNonexpansive_sub_id_iff hP]
 
 /-- If `IsMetricAveragedIoc P θ T` with $P \succeq 0$, then $\mathrm{Id} - T$ is
 $(1 / (2\theta))$-cocoercive in the $P$-metric. -/
@@ -641,10 +644,12 @@ theorem IsMetricCocoercive.isMetricNonexpansive_of_id_sub {P : H →L[ℝ] H} (h
     simpa [mul_one] using hT.mono hc
   exact havg.isMetricNonexpansive hP
 
-/-- Every $P$-firmly nonexpansive operator is $1$-cocoercive in the $P$-metric. -/
-theorem IsMetricFirmlyNonexpansive.isMetricCocoercive_one {P : H →L[ℝ] H} {T : H → H}
-    (hT : IsMetricFirmlyNonexpansive P T) : IsMetricCocoercive P 1 T :=
-  isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive.mpr hT
+/-- Every $P$-firmly nonexpansive operator (for $P \succeq 0$) is $1$-cocoercive in the
+$P$-metric. -/
+theorem IsMetricFirmlyNonexpansive.isMetricCocoercive_one {P : H →L[ℝ] H}
+    (hP : P.IsPositive) {T : H → H} (hT : IsMetricFirmlyNonexpansive P T) :
+    IsMetricCocoercive P 1 T :=
+  (isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive hP).mpr hT
 
 end InnerSpace
 

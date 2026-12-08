@@ -29,7 +29,7 @@ of robust feasibility (RRF) formula for uncertain linear inequality systems
    `√(‖z.1‖ ^ 2 + z.2 ^ 2)`), SOCP reformulation, and `EuclideanSpace ℝ (Fin n)` specialization.
 4. **Non-vacuity and sharpness witnesses**: unit-interval RRF (`1`), asymmetric box RRF (`1 / 2`,
    unattained at the supremum), `EuclideanSpace ℝ (Fin 2)` triangle RRF (`2 / √17`), infeasible
-   nominal system (`x ≤ 0`, `-x ≤ -1`) with `radiusRobustFeas = 0 = sInf`, and strict separations
+   nominal system (`x ≤ 0`, `-x ≤ -1`) with `radiusRobustFeas = 0 = sInf`, and sharpness witnesses
    for `0 ∈ interior Z` and `IsCompact Z`.
 
 ## Main declarations
@@ -57,7 +57,7 @@ of robust feasibility (RRF) formula for uncertain linear inequality systems
   `LinearProgramming.robustCounterpartFeasible_asymmetricBox_half_eq_empty`,
   `LinearProgramming.radiusRobustFeas_euclideanTriangle_eq`,
   `LinearProgramming.radiusRobustFeas_infeasibleNominal_eq_zero`,
-  `LinearProgramming.sInf_gauge_lt_radiusRobustFeas_of_notMem_interior`,
+  `LinearProgramming.extendedGauge_lt_extendedRRF_of_notMem_interior`,
   `LinearProgramming.radiusRobustFeas_lt_sInf_gauge_of_not_isCompact`.
 -/
 
@@ -871,48 +871,92 @@ theorem radiusRobustFeas_infeasibleNominal_eq_zero :
   simpa [gauge_zero] using
     csInf_le (bddBelow_image_gauge Z (hypographSet a b)) (mem_image_of_mem (gauge Z) hzero_hyp)
 
-/-- **Sharpness of `0 ∈ interior Z`:** for `Z = {0} × [-1, 1]` (convex, compact, containing `0`,
-but `0 ∉ interior Z`) and the feasible interval system `x ≤ 1`, `-x ≤ 1`, one has
-`sInf (gauge Z '' hypographSet a b) = 0 < 1 = radiusRobustFeas a b Z`. -/
-theorem sInf_gauge_lt_radiusRobustFeas_of_notMem_interior :
-    let a : Fin 2 → ℝ := ![1, -1]
-    let b : Fin 2 → ℝ := ![1, 1]
-    let Z : Set (ℝ × ℝ) := {(0 : ℝ)} ×ˢ Icc (-1 : ℝ) 1
+/-- **Sharpness of `0 ∈ interior Z`:** for the compact convex box `Z = [-1, 1] × [0, 1]`
+(containing `0`, with `0 ∉ interior Z`) and the feasible constraint `x ≤ 0`, every perturbation
+radius `α ≥ 0` is robust feasible (extended-real RRF `= ∞`), whereas `(-1, 0) ∈ hypographSet a b`
+has nonempty gauge set `{r > 0 | (-1, 0) ∈ r • Z} = [1, ∞)` with `gauge Z (-1, 0) = 1` and the
+extended-real gauge infimum over `hypographSet a b` is `1 < ∞`. In particular, both
+`le_gauge_of_mem_robustCounterpartFeasible` (at any `α > 1`) and the extended-real
+Chuong–Jeyakumar RRF formula fail without `0 ∈ interior Z`. -/
+theorem extendedGauge_lt_extendedRRF_of_notMem_interior :
+    let a : Fin 1 → ℝ := fun _ ↦ 1
+    let b : Fin 1 → ℝ := fun _ ↦ 0
+    let Z : Set (ℝ × ℝ) := Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
     Convex ℝ Z ∧ IsCompact Z ∧ (0 : ℝ × ℝ) ∈ Z ∧ (0 : ℝ × ℝ) ∉ interior Z ∧
-      sInf (gauge Z '' hypographSet a b) = 0 ∧ radiusRobustFeas a b Z = 1 ∧
-      sInf (gauge Z '' hypographSet a b) < radiusRobustFeas a b Z := by
+      (∀ α : ℝ, 0 ≤ α → (robustCounterpartFeasible a b Z α).Nonempty) ∧
+      ((-1 : ℝ), (0 : ℝ)) ∈ hypographSet a b ∧
+      {r : ℝ | 0 < r ∧ ((-1 : ℝ), (0 : ℝ)) ∈ r • Z} = Set.Ici 1 ∧
+      gauge Z ((-1 : ℝ), (0 : ℝ)) = 1 ∧
+      (⨅ y ∈ hypographSet a b,
+        ⨅ (r : ℝ) (_ : 0 < r) (_ : y ∈ r • Z), ENNReal.ofReal r) = 1 ∧
+      (⨆ (α : ℝ) (_ : 0 ≤ α) (_ : (robustCounterpartFeasible a b Z α).Nonempty),
+        ENNReal.ofReal α) = ⊤ := by
   intro a b Z
-  have hZc : Convex ℝ Z := (convex_singleton (0 : ℝ)).prod (convex_Icc (-1 : ℝ) 1)
-  have hZk : IsCompact Z := isCompact_singleton.prod isCompact_Icc
-  have hZ0 : (0 : ℝ × ℝ) ∈ Z := ⟨rfl, by norm_num, by norm_num⟩
+  have hZc : Convex ℝ Z := (convex_Icc (-1 : ℝ) 1).prod (convex_Icc (0 : ℝ) 1)
+  have hZk : IsCompact Z := isCompact_Icc.prod isCompact_Icc
+  have hZ0 : (0 : ℝ × ℝ) ∈ Z := ⟨⟨by norm_num, by norm_num⟩, ⟨le_rfl, by norm_num⟩⟩
   have hZ0_not_int : (0 : ℝ × ℝ) ∉ interior Z := by
-    rw [interior_prod_eq, interior_singleton, Set.empty_prod]; exact Set.notMem_empty _
-  have h_sInf : sInf (gauge Z '' hypographSet a b) = 0 := by
-    refine le_antisymm ?_ (Real.sInf_nonneg fun _ ⟨w, _, hw⟩ ↦ hw ▸ gauge_nonneg w)
-    have hy : (-1 : ℝ × ℝ) ∈ hypographSet a b := by
-      simpa [a, b] using neg_pair_mem_hypographSet a b 0
-    have hgauge0 : gauge Z (-1 : ℝ × ℝ) = 0 := by
-      rw [gauge_def]
-      suffices h_emp : {r : ℝ | 0 < r ∧ (-1 : ℝ × ℝ) ∈ r • Z} = ∅ by simp [h_emp]
-      ext r; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      rintro ⟨_, z, hz, hrz⟩
+    rw [interior_prod_eq, interior_Icc, interior_Icc]
+    rintro ⟨_, h0, _⟩
+    exact lt_irrefl _ h0
+  have hfeas : ∀ α : ℝ, 0 ≤ α → (robustCounterpartFeasible a b Z α).Nonempty := by
+    intro α hα
+    refine ⟨0, fun _ z hz ↦ ?_⟩
+    simp only [a, b, inner_zero_right, zero_add]
+    exact mul_nonneg hα hz.2.1
+  have hy0 : ((-1 : ℝ), (0 : ℝ)) ∈ hypographSet a b := by
+    simp [a, b]
+  have hlower : ∀ y ∈ hypographSet a b, ∀ r : ℝ, 0 < r → y ∈ r • Z → 1 ≤ r := by
+    rintro y hy r hr ⟨z, hz, hrz⟩
+    have hy1 : y.1 = -1 := fst_eq_of_mem_hypographSet (fun _ ↦ by simp [a]) hy
+    have hr1 : r * z.1 = -1 := by
       have hfst := congrArg Prod.fst hrz
-      simp only [Prod.smul_fst, smul_eq_mul, Set.mem_singleton_iff.mp hz.1, mul_zero,
-        Prod.fst_neg] at hfst
-      norm_num at hfst
-    exact (csInf_le (bddBelow_image_gauge Z (hypographSet a b))
-      (mem_image_of_mem _ hy)).trans_eq hgauge0
-  have h_rrf : radiusRobustFeas a b Z = 1 := by
-    have h1 : 1 ∈ {α : ℝ | 0 ≤ α ∧ (robustCounterpartFeasible a b Z α).Nonempty} :=
-      ⟨zero_le_one, 0, fun i z hz ↦ by fin_cases i <;> simp [a, b] <;> linarith [hz.2.1]⟩
-    have h_upper : ∀ α ∈ {α : ℝ | 0 ≤ α ∧ (robustCounterpartFeasible a b Z α).Nonempty},
-        α ≤ 1 := by
-      rintro α ⟨_, x, hx⟩
-      have h0 := hx 0 (0, -1) ⟨rfl, le_rfl, by norm_num⟩
-      have h1' := hx 1 (0, -1) ⟨rfl, le_rfl, by norm_num⟩
-      simp [a, b] at h0 h1'; linarith
-    exact le_antisymm (csSup_le ⟨1, h1⟩ h_upper) (le_csSup ⟨1, h_upper⟩ h1)
-  refine ⟨hZc, hZk, hZ0, hZ0_not_int, h_sInf, h_rrf, by linarith⟩
+      simpa [Prod.smul_fst, smul_eq_mul, hy1] using hfst
+    have hz1 : -1 ≤ z.1 := hz.1.1
+    nlinarith
+  have hset : {r : ℝ | 0 < r ∧ ((-1 : ℝ), (0 : ℝ)) ∈ r • Z} = Set.Ici 1 := by
+    ext r
+    simp only [Set.mem_ofPred_eq, Set.mem_Ici]
+    constructor
+    · rintro ⟨hr, hmem⟩
+      exact hlower _ hy0 r hr hmem
+    · intro hr1
+      have hr_pos : 0 < r := lt_of_lt_of_le zero_lt_one hr1
+      refine ⟨hr_pos, (-r⁻¹, 0), ⟨⟨?_, ?_⟩, ⟨le_rfl, by norm_num⟩⟩, ?_⟩
+      · have hinv : r⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hr1
+        linarith
+      · have hinv : 0 ≤ r⁻¹ := inv_nonneg.mpr hr_pos.le
+        linarith
+      · ext
+        · simp [smul_eq_mul, mul_neg, mul_inv_cancel₀ hr_pos.ne']
+        · simp
+  have hgauge : gauge Z ((-1 : ℝ), (0 : ℝ)) = 1 := by
+    rw [gauge_def]
+    change sInf {r : ℝ | 0 < r ∧ ((-1 : ℝ), (0 : ℝ)) ∈ r • Z} = 1
+    rw [hset, csInf_Ici]
+  have hiInf : (⨅ y ∈ hypographSet a b,
+      ⨅ (r : ℝ) (_ : 0 < r) (_ : y ∈ r • Z), ENNReal.ofReal r) = 1 := by
+    refine le_antisymm ?_ ?_
+    · refine iInf₂_le_of_le ((-1 : ℝ), (0 : ℝ)) hy0 ?_
+      refine iInf_le_of_le (1 : ℝ) <| iInf_le_of_le zero_lt_one <| iInf_le_of_le ?_ ?_
+      · exact ⟨((-1 : ℝ), (0 : ℝ)), ⟨⟨le_rfl, by norm_num⟩, ⟨le_rfl, by norm_num⟩⟩, by simp⟩
+      · simp
+    · refine le_iInf₂ fun y hy ↦ le_iInf fun r ↦ le_iInf fun hr ↦ le_iInf fun hmem ↦ ?_
+      simpa using ENNReal.ofReal_le_ofReal (hlower y hy r hr hmem)
+  have hiSup : (⨆ (α : ℝ) (_ : 0 ≤ α) (_ : (robustCounterpartFeasible a b Z α).Nonempty),
+      ENNReal.ofReal α) = ⊤ := by
+    set S : ENNReal :=
+      ⨆ (α : ℝ) (_ : 0 ≤ α) (_ : (robustCounterpartFeasible a b Z α).Nonempty), ENNReal.ofReal α
+    by_contra hne
+    let α : ℝ := S.toReal + 1
+    have hα : 0 ≤ α := by positivity
+    have hle : ENNReal.ofReal α ≤ S :=
+      le_iSup_of_le α <| le_iSup_of_le hα <| le_iSup_of_le (hfeas α hα) le_rfl
+    have hlt : S < ENNReal.ofReal α := by
+      rw [← ENNReal.ofReal_toReal hne]
+      exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr (lt_add_one S.toReal)
+    exact not_le_of_gt hlt hle
+  exact ⟨hZc, hZk, hZ0, hZ0_not_int, hfeas, hy0, hset, hgauge, hiInf, hiSup⟩
 
 /-- **Sharpness of `IsCompact Z`:** for the unbounded closed convex strip `Z = {z | -1 ≤ z.1}`
 (with `0 ∈ interior Z`) and the feasible nominal constraint `x ≤ 0`, one has

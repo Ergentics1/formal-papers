@@ -29,7 +29,7 @@ domination in the Loewner order.
 - `SimpleGraph.resistorNetworkOfWeight`,
   `SimpleGraph.laplacianMatrix_resistorNetworkOfWeight_eq_weightedLapMatrix`: canonical
   `ElectricalNetwork.ResistorNetwork V` induced by `(G, w)` whose matrix Laplacian coincides with
-  `G.weightedLapMatrix w`.
+  `G.edgeWeightedLapMatrix w`.
 - `SimpleGraph.edgeSrc`, `SimpleGraph.edgeDst`: deterministic orientation of unordered edges
   `e ∈ G.edgeFinset` (from `(Quot.out e).1` to `(Quot.out e).2`).
 - `SimpleGraph.slackEdgeIncidence`, `SimpleGraph.groundedLapMatrix_eq_incidence_mul`:
@@ -65,10 +65,7 @@ section ResistorNetworkBridge
 variable {V : Type*}
 
 /-- Resistor network on `V` induced by `(G, w)` with nonnegative-clamped symmetric conductances
-`if G.Adj x y then max 0 (w s(x, y)) else 0`. Kept self-contained alongside `Kirchhoff` because
-`PaperLib.Probability.Kemeny.TwoForest` privately imports
-`PaperLib.Combinatorics.MatrixTree.Laplacian`, whose `SimpleGraph.groundedLapMatrix` collides
-with `Kirchhoff`'s under `importAll` checks (`axioms` / `runLinter`). -/
+`if G.Adj x y then max 0 (w s(x, y)) else 0`. Kept self-contained alongside `Kirchhoff`. -/
 noncomputable def resistorNetworkOfWeight (G : SimpleGraph V) (w : Sym2 V → ℝ) :
     ResistorNetwork V where
   conductance x y := @ite ℝ (G.Adj x y) (Classical.propDecidable _) (max 0 (w s(x, y))) 0
@@ -119,10 +116,10 @@ theorem connected_resistorNetworkOfWeight_iff (G : SimpleGraph V) {w : Sym2 V �
     exact iff_of_false (lt_irrefl 0) h
 
 /-- For nonnegative weights on `G.edgeSet`, `(G.resistorNetworkOfWeight w).laplacianMatrix` equals
-`G.weightedLapMatrix w`. -/
+`G.edgeWeightedLapMatrix w`. -/
 theorem laplacianMatrix_resistorNetworkOfWeight_eq_weightedLapMatrix [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 ≤ w e) :
-    (G.resistorNetworkOfWeight w).laplacianMatrix = G.weightedLapMatrix w := by
+    (G.resistorNetworkOfWeight w).laplacianMatrix = G.edgeWeightedLapMatrix w := by
   classical
   ext a b
   rw [ResistorNetwork.laplacianMatrix_apply]
@@ -137,7 +134,7 @@ theorem laplacianMatrix_resistorNetworkOfWeight_eq_weightedLapMatrix [Fintype V]
     · intro k _ hk
       have hnadj : ¬ G.Adj a k := fun h ↦ hk ((G.mem_neighborFinset a k).mpr h)
       exact resistorNetworkOfWeight_conductance_of_not_adj w hnadj
-  · simp only [hab, ↓reduceIte, weightedLapMatrix_apply_of_ne G w hab]
+  · simp only [hab, ↓reduceIte, edgeWeightedLapMatrix_apply_of_ne G w hab]
     by_cases hadj : G.Adj a b
     · simp only [hadj, ↓reduceIte, resistorNetworkOfWeight_conductance_of_adj hadj,
         max_eq_right (hw _ (G.mem_edgeSet.mpr hadj))]
@@ -251,10 +248,10 @@ theorem mulVec_slackEdgeIncidence_eq_zero {G : SimpleGraph V} [Fintype G.edgeSet
     rw [← slackEdgeIncidence_def]; exact hφ)
 
 /-- Factoring the weighted Laplacian of `G` via `B` and `w`:
-`G.weightedLapMatrix w = B * diagonal (fun e ↦ w e.1) * Bᵀ`. -/
+`G.edgeWeightedLapMatrix w = B * diagonal (fun e ↦ w e.1) * Bᵀ`. -/
 theorem weightedLapMatrix_eq_edgeIncidence_mul (G : SimpleGraph V) [Fintype G.edgeSet]
     (w : Sym2 V → ℝ) :
-    G.weightedLapMatrix w =
+    G.edgeWeightedLapMatrix w =
       G.edgeIncidenceMatrix * Matrix.diagonal (fun e : G.edgeFinset ↦ w e.1) *
         G.edgeIncidenceMatrixᵀ := by
   classical
@@ -280,7 +277,7 @@ theorem weightedLapMatrix_eq_edgeIncidence_mul (G : SimpleGraph V) [Fintype G.ed
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [h2 e x y, ← rankOnePairSym2_mk (edgeDst e.1) (edgeSrc e.1), Sym2.eq_swap,
       s_edgeSrc_edgeDst]
-  have hL : G.weightedLapMatrix w = ∑ e ∈ G.edgeFinset, w e • rankOnePairSym2 e := by
+  have hL : G.edgeWeightedLapMatrix w = ∑ e ∈ G.edgeFinset, w e • rankOnePairSym2 e := by
     ext x y
     by_cases hxy : x = y
     · subst hxy
@@ -351,7 +348,7 @@ theorem weightedLapMatrix_eq_edgeIncidence_mul (G : SimpleGraph V) [Fintype G.ed
           subst hx
           simp only [hne, ↓reduceIte]
           rw [Sym2.eq_swap, s_edgeSrc_edgeDst]
-    · rw [weightedLapMatrix_apply_of_ne G w hxy, Matrix.sum_apply]
+    · rw [edgeWeightedLapMatrix_apply_of_ne G w hxy, Matrix.sum_apply]
       have hterm : ∀ e ∈ G.edgeFinset, (w e • rankOnePairSym2 e) x y =
           if e = s(x, y) then -w e else 0 := by
         intro e he
@@ -406,10 +403,10 @@ theorem neEquivNotMem_symm_apply (r : V) (x : {x : V // x ∉ ({r} : Set V)}) :
     ((neEquivNotMem r).symm x).1 = x.1 := rfl
 
 /-- Normal-form factorization of the singleton-grounded Laplacian:
-`G.groundedLapMatrix w {r} = (B_redᵀ * diagonal w * B_red).submatrix ...`. -/
+`G.setGroundedLapMatrix w {r} = (B_redᵀ * diagonal w * B_red).submatrix ...`. -/
 theorem groundedLapMatrix_eq_incidence_mul (G : SimpleGraph V) [Fintype G.edgeSet]
     (w : Sym2 V → ℝ) (r : V) :
-    G.groundedLapMatrix w {r} =
+    G.setGroundedLapMatrix w {r} =
       ((G.slackEdgeIncidence r)ᵀ * Matrix.diagonal (fun e : G.edgeFinset ↦ w e.1) *
         G.slackEdgeIncidence r).submatrix (neEquivNotMem r).symm (neEquivNotMem r).symm := by
   ext x y
@@ -424,7 +421,7 @@ omit [DecidableEq V] in
 /-- When `0 ≤ w` on `G.edgeSet`, the singleton-grounded Laplacian is positive semidefinite. -/
 theorem posSemidef_groundedLapMatrix_singleton {G : SimpleGraph V}
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 ≤ w e) (r : V) :
-    (G.groundedLapMatrix w {r}).PosSemidef := by
+    (G.setGroundedLapMatrix w {r}).PosSemidef := by
   classical
   rw [groundedLapMatrix_eq_incidence_mul G w r]
   have hd : (Matrix.diagonal (fun e : G.edgeFinset ↦ w e.1)).PosSemidef :=
@@ -440,7 +437,7 @@ omit [DecidableEq V] in
 definite. -/
 theorem posDef_groundedLapMatrix_singleton {G : SimpleGraph V} (hG : G.Connected)
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) (r : V) :
-    (G.groundedLapMatrix w {r}).PosDef := by
+    (G.setGroundedLapMatrix w {r}).PosDef := by
   classical
   rw [groundedLapMatrix_eq_incidence_mul G w r]
   have hpd : ((G.slackEdgeIncidence r)ᵀ * Matrix.diagonal (fun e : G.edgeFinset ↦ w e.1) *
@@ -459,7 +456,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- Reindexing helper for `L_red⁻¹` along `{x // x ≠ r} ≃ {x // x ∉ ({r} : Set V)}`. -/
 private noncomputable def groundedLapInvReindexed (G : SimpleGraph V) (w : Sym2 V → ℝ) (r : V) :
     Matrix {x : V // x ≠ r} {x : V // x ≠ r} ℝ :=
-  (G.groundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)
+  (G.setGroundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)
 
 private lemma groundedLapInvReindexed_isHermitian {G : SimpleGraph V} (hG : G.Connected)
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) (r : V) :
@@ -482,33 +479,33 @@ private lemma groundedLapInvReindexed_eq_submatrix_inv (G : SimpleGraph V) [Fint
   let K : Matrix {x : V // x ≠ r} {x : V // x ≠ r} ℝ :=
     (G.slackEdgeIncidence r)ᵀ * Matrix.diagonal (fun e : G.edgeFinset ↦ w e.1) *
       G.slackEdgeIncidence r
-  have hLpd : (G.groundedLapMatrix w {r}).PosDef := posDef_groundedLapMatrix_singleton hG hw r
-  let _ : Invertible (G.groundedLapMatrix w {r}) := hLpd.isUnit.invertible
+  have hLpd : (G.setGroundedLapMatrix w {r}).PosDef := posDef_groundedLapMatrix_singleton hG hw r
+  let _ : Invertible (G.setGroundedLapMatrix w {r}) := hLpd.isUnit.invertible
   have hKpd : K.PosDef := posDef_transpose_mul_diagonal_mul
     (fun φ hφ ↦ mulVec_slackEdgeIncidence_eq_zero hG r hφ)
     (fun e ↦ hw e.1 (Set.mem_toFinset.mp e.2))
   let _ : Invertible K := hKpd.isUnit.invertible
-  have hLK : G.groundedLapMatrix w {r} =
+  have hLK : G.setGroundedLapMatrix w {r} =
       K.submatrix (neEquivNotMem r).symm (neEquivNotMem r).symm :=
     groundedLapMatrix_eq_incidence_mul G w r
   have hmul : K * groundedLapInvReindexed G w r = 1 := by
     ext a b
-    have h1 := congrFun (congrFun (Matrix.mul_inv_of_invertible (G.groundedLapMatrix w {r}))
+    have h1 := congrFun (congrFun (Matrix.mul_inv_of_invertible (G.setGroundedLapMatrix w {r}))
       (neEquivNotMem r a)) (neEquivNotMem r b)
     rw [Matrix.mul_apply, Matrix.one_apply] at h1 ⊢
     have hsum := Equiv.sum_comp (neEquivNotMem r) (fun c ↦
-      (G.groundedLapMatrix w {r}) (neEquivNotMem r a) c * (G.groundedLapMatrix w {r})⁻¹ c
+      (G.setGroundedLapMatrix w {r}) (neEquivNotMem r a) c * (G.setGroundedLapMatrix w {r})⁻¹ c
         (neEquivNotMem r b))
     rw [← hsum] at h1
     simp only [groundedLapInvReindexed, Matrix.submatrix_apply] at h1 ⊢
     have hKa : ∀ c : {x : V // x ≠ r},
-        (G.groundedLapMatrix w {r}) (neEquivNotMem r a) (neEquivNotMem r c) = K a c := by
+        (G.setGroundedLapMatrix w {r}) (neEquivNotMem r a) (neEquivNotMem r c) = K a c := by
       intro c; rw [hLK]; rfl
     have hLHS : (∑ c : {x : V // x ≠ r}, K a c *
-          (G.groundedLapMatrix w {r})⁻¹ (neEquivNotMem r c) (neEquivNotMem r b)) =
+          (G.setGroundedLapMatrix w {r})⁻¹ (neEquivNotMem r c) (neEquivNotMem r b)) =
         ∑ c : {x : V // x ≠ r},
-          (G.groundedLapMatrix w {r}) (neEquivNotMem r a) (neEquivNotMem r c) *
-            (G.groundedLapMatrix w {r})⁻¹ (neEquivNotMem r c) (neEquivNotMem r b) :=
+          (G.setGroundedLapMatrix w {r}) (neEquivNotMem r a) (neEquivNotMem r c) *
+            (G.setGroundedLapMatrix w {r})⁻¹ (neEquivNotMem r c) (neEquivNotMem r b) :=
       Finset.sum_congr rfl fun c _ ↦ by rw [hKa c]
     rw [hLHS, h1]
     have hiff : neEquivNotMem r a = neEquivNotMem r b ↔ a = b := (neEquivNotMem r).apply_eq_iff_eq
@@ -533,7 +530,7 @@ theorem transferCurrentMatrix_def (G : SimpleGraph V) [Fintype G.edgeSet]
     G.transferCurrentMatrix w r =
       Matrix.diagonal (fun e : G.edgeFinset ↦ Real.sqrt (w e.1)) *
         G.slackEdgeIncidence r *
-        ((G.groundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)) *
+        ((G.setGroundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)) *
         (G.slackEdgeIncidence r)ᵀ *
         Matrix.diagonal (fun e : G.edgeFinset ↦ Real.sqrt (w e.1)) := by
   rw [transferCurrentMatrix]; rfl
@@ -577,7 +574,7 @@ theorem isHermitian_transferCurrentMatrix {G : SimpleGraph V} [Fintype G.edgeSet
           Matrix.diagonal (fun e : G.edgeFinset ↦ Real.sqrt (w e.1)))))) =
       Matrix.diagonal (fun e : G.edgeFinset ↦ Real.sqrt (w e.1)) *
         G.slackEdgeIncidence r *
-        ((G.groundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)) *
+        ((G.setGroundedLapMatrix w {r})⁻¹.submatrix (neEquivNotMem r) (neEquivNotMem r)) *
         (G.slackEdgeIncidence r)ᵀ *
         Matrix.diagonal (fun e : G.edgeFinset ↦ Real.sqrt (w e.1)) := by
     rw [hLt]
@@ -614,7 +611,7 @@ private lemma groundedLapMatrix_inv_mulVec_eq_pseudoInverse (G : SimpleGraph V) 
   intro d' N x
   have hw0 : ∀ e ∈ G.edgeSet, 0 ≤ w e := fun e he ↦ (hw e he).le
   have hconnN : N.Connected := (connected_resistorNetworkOfWeight_iff G hw).mpr hG
-  have hLN : N.laplacianMatrix = G.weightedLapMatrix w :=
+  have hLN : N.laplacianMatrix = G.edgeWeightedLapMatrix w :=
     laplacianMatrix_resistorNetworkOfWeight_eq_weightedLapMatrix hw0
   let φ : V → ℝ := N.laplacianMatrix.hermitianPseudoInverse.mulVec d
   have hLφ_full : N.laplacianMatrix.mulVec φ = d := by
@@ -628,31 +625,31 @@ private lemma groundedLapMatrix_inv_mulVec_eq_pseudoInverse (G : SimpleGraph V) 
     exact h1
   let ψ : {v : V // v ∉ ({r} : Set V)} → ℝ := fun v ↦ φ v.1 - φ r
   let dsub : {v : V // v ∉ ({r} : Set V)} → ℝ := fun v ↦ d v.1
-  have hLψ : (G.groundedLapMatrix w {r}) *ᵥ ψ = dsub := by
+  have hLψ : (G.setGroundedLapMatrix w {r}) *ᵥ ψ = dsub := by
     ext v
-    have hfull : (G.weightedLapMatrix w *ᵥ (fun y : V ↦ φ y - φ r)) v.1 = d v.1 := by
+    have hfull : (G.edgeWeightedLapMatrix w *ᵥ (fun y : V ↦ φ y - φ r)) v.1 = d v.1 := by
       have h1 : (fun y : V ↦ φ y - φ r) = φ - fun _ ↦ φ r := rfl
       rw [h1, Matrix.mulVec_sub, ← hLN, N.laplacianMatrix_mulVec_const, sub_zero]
       exact congrFun hLφ_full v.1
-    change (G.groundedLapMatrix w {r} *ᵥ ψ) v = d v.1
+    change (G.setGroundedLapMatrix w {r} *ᵥ ψ) v = d v.1
     rw [← hfull]
     simp only [Matrix.mulVec, dotProduct, groundedLapMatrix_apply, ψ]
-    change ∑ y : {y : V // y ∉ ({r} : Set V)}, G.weightedLapMatrix w v.1 y.1 * (φ y.1 - φ r) =
-      ∑ y : V, G.weightedLapMatrix w v.1 y * (φ y - φ r)
+    change ∑ y : {y : V // y ∉ ({r} : Set V)}, G.edgeWeightedLapMatrix w v.1 y.1 * (φ y.1 - φ r) =
+      ∑ y : V, G.edgeWeightedLapMatrix w v.1 y * (φ y - φ r)
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r)]
     simp only [sub_self, mul_zero, zero_add]
     exact (Finset.sum_subtype (Finset.univ.erase r) (fun y ↦ by simp)
-      (fun y ↦ G.weightedLapMatrix w v.1 y * (φ y - φ r))).symm
+      (fun y ↦ G.edgeWeightedLapMatrix w v.1 y * (φ y - φ r))).symm
   have hLpd := posDef_groundedLapMatrix_singleton hG hw r
-  let _ : Invertible (G.groundedLapMatrix w {r}) := hLpd.isUnit.invertible
-  have hinv := congrArg (fun u ↦ (G.groundedLapMatrix w {r})⁻¹ *ᵥ u) hLψ
+  let _ : Invertible (G.setGroundedLapMatrix w {r}) := hLpd.isUnit.invertible
+  have hinv := congrArg (fun u ↦ (G.setGroundedLapMatrix w {r})⁻¹ *ᵥ u) hLψ
   rw [Matrix.mulVec_mulVec, Matrix.inv_mul_of_invertible, Matrix.one_mulVec] at hinv
   have hx' := congrFun hinv.symm (neEquivNotMem r x)
   rw [show (groundedLapInvReindexed G w r *ᵥ d') x =
-      ((G.groundedLapMatrix w {r})⁻¹ *ᵥ dsub) (neEquivNotMem r x) from by
+      ((G.setGroundedLapMatrix w {r})⁻¹ *ᵥ dsub) (neEquivNotMem r x) from by
     simp only [Matrix.mulVec, dotProduct, groundedLapInvReindexed, Matrix.submatrix_apply]
     exact Equiv.sum_comp (neEquivNotMem r)
-      (fun y ↦ (G.groundedLapMatrix w {r})⁻¹ (neEquivNotMem r x) y * d y.1)]
+      (fun y ↦ (G.setGroundedLapMatrix w {r})⁻¹ (neEquivNotMem r x) y * d y.1)]
   exact hx'
 
 /-- Entrywise transfer-current formula:
@@ -731,15 +728,15 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 private lemma groundedLapMatrix_deleteEdges_eq_sub (G : SimpleGraph V) [Fintype G.edgeSet]
     (w : Sym2 V → ℝ) (r : V) (S : Finset G.edgeFinset) :
     let E_S : Set (Sym2 V) := (S : Set G.edgeFinset).image Subtype.val
-    (G.deleteEdges E_S).groundedLapMatrix w {r} =
-      G.groundedLapMatrix w {r} -
+    (G.deleteEdges E_S).setGroundedLapMatrix w {r} =
+      G.setGroundedLapMatrix w {r} -
         (∑ e ∈ S, w e.1 • Matrix.vecMulVec (fun x : {v : V // v ≠ r} ↦ G.slackEdgeIncidence r e x)
           (fun x : {v : V // v ≠ r} ↦ G.slackEdgeIncidence r e x)).submatrix
             (neEquivNotMem r).symm (neEquivNotMem r).symm := by
   classical
   intro E_S
   let G' := G.deleteEdges E_S
-  have hL_G : G.weightedLapMatrix w = ∑ e ∈ G.edgeFinset, w e • rankOnePairSym2 e := by
+  have hL_G : G.edgeWeightedLapMatrix w = ∑ e ∈ G.edgeFinset, w e • rankOnePairSym2 e := by
     have h1 := weightedLapMatrix_eq_edgeIncidence_mul G w
     ext x y
     rw [h1]
@@ -754,7 +751,7 @@ private lemma groundedLapMatrix_deleteEdges_eq_sub (G : SimpleGraph V) [Fintype 
         rw [← rankOnePairSym2_mk, Sym2.eq_swap, s_edgeSrc_edgeDst]
       rw [heq, rankOnePair_apply, edgeIncidenceMatrix_apply, edgeIncidenceMatrix_apply]
     rw [← hmul]; ring
-  have hL_G' : G'.weightedLapMatrix w = ∑ e ∈ G'.edgeFinset, w e • rankOnePairSym2 e := by
+  have hL_G' : G'.edgeWeightedLapMatrix w = ∑ e ∈ G'.edgeFinset, w e • rankOnePairSym2 e := by
     have h1 := weightedLapMatrix_eq_edgeIncidence_mul G' w
     ext x y
     rw [h1]
@@ -788,7 +785,7 @@ private lemma groundedLapMatrix_deleteEdges_eq_sub (G : SimpleGraph V) [Fintype 
     intro e he
     rcases Finset.mem_image.mp he with ⟨f, _, rfl⟩
     exact f.2
-  have hdiff_sum : G.weightedLapMatrix w - G'.weightedLapMatrix w =
+  have hdiff_sum : G.edgeWeightedLapMatrix w - G'.edgeWeightedLapMatrix w =
       ∑ e ∈ S, w e.1 • rankOnePairSym2 e.1 := by
     rw [hL_G, hL_G', hE']
     have hadd := Finset.sum_sdiff hsub_fin (f := fun e : Sym2 V ↦ w e • rankOnePairSym2 e)
@@ -800,9 +797,9 @@ private lemma groundedLapMatrix_deleteEdges_eq_sub (G : SimpleGraph V) [Fintype 
   have hent := congrFun (congrFun hdiff_sum x.1) y.1
   simp only [Matrix.sub_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at hent
   rw [Matrix.sub_apply, Matrix.submatrix_apply, groundedLapMatrix_apply, groundedLapMatrix_apply]
-  have hsub2 : G'.weightedLapMatrix w x.1 y.1 =
-      G.weightedLapMatrix w x.1 y.1 - (∑ e ∈ S, w e.1 • rankOnePairSym2 e.1) x.1 y.1 := by
-    have hent' : G.weightedLapMatrix w x.1 y.1 - G'.weightedLapMatrix w x.1 y.1 =
+  have hsub2 : G'.edgeWeightedLapMatrix w x.1 y.1 =
+      G.edgeWeightedLapMatrix w x.1 y.1 - (∑ e ∈ S, w e.1 • rankOnePairSym2 e.1) x.1 y.1 := by
+    have hent' : G.edgeWeightedLapMatrix w x.1 y.1 - G'.edgeWeightedLapMatrix w x.1 y.1 =
         (∑ e ∈ S, w e.1 • rankOnePairSym2 e.1) x.1 y.1 := by
       simpa only [Matrix.sub_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] using hent
     linarith
@@ -895,11 +892,11 @@ theorem transferCurrentMatrix_diag_eq_wustEdgeProb {G : SimpleGraph V} [Fintype 
           rw [Real.mul_self_sqrt hwe]
   have hdel := groundedLapMatrix_deleteEdges_eq_sub G w r ({e} : Finset G.edgeFinset)
   simp only [Finset.coe_singleton, Set.image_singleton, Finset.sum_singleton] at hdel
-  have hdel' : (G.deleteEdges {e.1}).groundedLapMatrix w {r} =
+  have hdel' : (G.deleteEdges {e.1}).setGroundedLapMatrix w {r} =
       (K - U * Uᵀ).submatrix (neEquivNotMem r).symm (neEquivNotMem r).symm := by
     rw [hdel, groundedLapMatrix_eq_incidence_mul G w r, ← hUU]
     ext x y; rfl
-  have hdet1 : ((G.deleteEdges {e.1}).groundedLapMatrix w {r}).det =
+  have hdet1 : ((G.deleteEdges {e.1}).setGroundedLapMatrix w {r}).det =
       K.det * (1 - Uᵀ * K⁻¹ * U).det := by
     rw [hdel', Matrix.det_submatrix_equiv_self]
     exact det_sub_mul_transpose_eq_det_mul_one_sub hKpd U
@@ -1085,12 +1082,12 @@ theorem wustPairProb_eq_det {G : SimpleGraph V} [Fintype G.edgeSet] (hG : G.Conn
     rfl
   rw [hsum_pair] at hdel
   have hdel' : (G.deleteEdges ((({e, f} : Finset G.edgeFinset) : Set G.edgeFinset).image
-      Subtype.val)).groundedLapMatrix w {r} =
+      Subtype.val)).setGroundedLapMatrix w {r} =
       (K - U * Uᵀ).submatrix (neEquivNotMem r).symm (neEquivNotMem r).symm := by
     rw [hdel, groundedLapMatrix_eq_incidence_mul G w r]
     ext x y; rfl
   have hdet2 : ((G.deleteEdges ((({e, f} : Finset G.edgeFinset) : Set G.edgeFinset).image
-      Subtype.val)).groundedLapMatrix w {r}).det = K.det * (1 - Uᵀ * K⁻¹ * U).det := by
+      Subtype.val)).setGroundedLapMatrix w {r}).det = K.det * (1 - Uᵀ * K⁻¹ * U).det := by
     rw [hdel', Matrix.det_submatrix_equiv_self]
     exact det_sub_mul_transpose_eq_det_mul_one_sub hKpd U
   have hKinv : groundedLapInvReindexed G w r = K⁻¹ :=
@@ -1374,7 +1371,7 @@ theorem transferCurrent_top_fin_three_witness :
     rw [show (∏ e ∈ h01adj.toWalk.edges.toFinset, w e) = 1 by simp [w],
       one_mul, groundedLapMatrix_det_congr G w hsupp_eq, hsum_eq,
       ← Matrix.det_submatrix_equiv_self eqv.symm, Matrix.det_unique] at hpath
-    have hdiag : ((G.groundedLapMatrix w {0, 1}).submatrix eqv.symm eqv.symm) default default =
+    have hdiag : ((G.setGroundedLapMatrix w {0, 1}).submatrix eqv.symm eqv.symm) default default =
         2 := by
       simp only [Matrix.submatrix_apply, groundedLapMatrix_apply, weightedLapMatrix_apply_self,
         eqv, Finset.sum_const, nsmul_eq_mul, mul_one, w]
@@ -1395,7 +1392,7 @@ theorem transferCurrent_top_fin_three_witness :
       ext x; fin_cases x <;> simp [p, Walk.support_cons]
     have hIsEmpty : IsEmpty {x : Fin 3 // x ∉ ({x | x ∈ p.support} : Set (Fin 3))} :=
       ⟨fun ⟨x, hx⟩ ↦ hx (hsupp ▸ Set.mem_univ x)⟩
-    have hdet0 : (G.groundedLapMatrix w {x : Fin 3 | x ∈ p.support}).det = 1 :=
+    have hdet0 : (G.setGroundedLapMatrix w {x : Fin 3 | x ∈ p.support}).det = 1 :=
       Matrix.det_isEmpty
     have hprod : (∏ e ∈ p.edges.toFinset, w e) = 1 := by simp [w]
     have hsum_eq :

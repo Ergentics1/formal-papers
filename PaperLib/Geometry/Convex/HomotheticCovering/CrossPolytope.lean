@@ -41,6 +41,7 @@ octant $(d - 1)$-simplex facets $F_\sigma$ with their vertices and extreme point
 @[expose] public section
 
 open Metric Set
+open EuclideanSpace (l1Norm l1Norm_def l1Norm_zero l1Norm_neg l1Norm_smul l1Norm_nonneg)
 open scoped Affine Pointwise Topology
 
 namespace Convex
@@ -97,25 +98,23 @@ theorem abs_sub_mul_signVal_decide (x c : ℝ) :
   · simp [hx, abs_of_nonneg hx]
   · rw [decide_eq_false hx, signVal_false, abs_of_neg (not_le.mp hx), ← abs_neg]; congr 1; ring
 
-/-- Subadditivity of `Convex.l1Norm` on `EuclideanSpace ℝ (Fin d)`. -/
+/-- Subadditivity of `EuclideanSpace.l1Norm` on `EuclideanSpace ℝ (Fin d)`. -/
 theorem l1Norm_subadd {d : ℕ} (x y : EuclideanSpace ℝ (Fin d)) :
-    l1Norm (x + y) ≤ l1Norm x + l1Norm y := by
-  rw [l1Norm_def, l1Norm_def, l1Norm_def, ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun i _ ↦ abs_add_le (x i) (y i)
+    l1Norm (x + y) ≤ l1Norm x + l1Norm y :=
+  EuclideanSpace.l1Norm_add_le x y
 
-/-- Symmetry of `Convex.l1Norm` on differences. -/
+/-- Symmetry of `EuclideanSpace.l1Norm` on differences. -/
 theorem l1Norm_sub_comm {d : ℕ} (x y : EuclideanSpace ℝ (Fin d)) :
     l1Norm (x - y) = l1Norm (y - x) := by rw [← neg_sub, l1Norm_neg]
 
-/-- Triangle inequality for `Convex.l1Norm` on differences. -/
+/-- Triangle inequality for `EuclideanSpace.l1Norm` on differences. -/
 theorem l1Norm_triangle {d : ℕ} (x y z : EuclideanSpace ℝ (Fin d)) :
     l1Norm (x - z) ≤ l1Norm (x - y) + l1Norm (y - z) := by
   simpa only [sub_add_sub_cancel] using l1Norm_subadd (x - y) (y - z)
 
-/-- Continuity of `Convex.l1Norm` on `EuclideanSpace ℝ (Fin d)`. -/
-theorem continuous_l1Norm {d : ℕ} : Continuous (l1Norm (d := d)) := by
-  rw [show (l1Norm (d := d)) = fun x : EuclideanSpace ℝ (Fin d) ↦ ∑ i : Fin d, |x i| from
-    funext l1Norm_def]; fun_prop
+/-- Continuity of `EuclideanSpace.l1Norm` on `EuclideanSpace ℝ (Fin d)`. -/
+theorem continuous_l1Norm {d : ℕ} : Continuous (l1Norm (ι := Fin d)) :=
+  EuclideanSpace.continuous_l1Norm
 
 /-- Every signed coordinate sum `∑ i, signVal (σ i) * x i` is bounded above by `l1Norm x`. -/
 theorem sum_signVal_mul_le_l1Norm {d : ℕ} (σ : Fin d → Bool) (x : EuclideanSpace ℝ (Fin d)) :
@@ -129,7 +128,7 @@ noncomputable def lpCoordNorm {d : ℕ} (s : ℝ) (p : EuclideanSpace ℝ (Fin d
 theorem lpCoordNorm_def {d : ℕ} (s : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     lpCoordNorm s p = (∑ i : Fin d, |p i| ^ s) ^ (1 / s) := rfl
 
-/-- At exponent `s = 1`, `Convex.lpCoordNorm` coincides with `Convex.l1Norm`. -/
+/-- At exponent `s = 1`, `Convex.lpCoordNorm` coincides with `EuclideanSpace.l1Norm`. -/
 theorem lpCoordNorm_one_eq_l1Norm {d : ℕ} (p : EuclideanSpace ℝ (Fin d)) :
     lpCoordNorm 1 p = l1Norm p := by simp [lpCoordNorm_def, l1Norm_def]
 

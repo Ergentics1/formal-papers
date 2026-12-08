@@ -30,10 +30,10 @@ extending `PaperLib.Algebra.Vertex.Hasse`, `PaperLib.Algebra.Vertex.Dong`, and
 
 - `TauCeti.FormalVertexAxioms.isTranslationCovariant_field`,
   `TauCeti.FormalVertexAxioms.eq_field_of_isTranslationCovariant`,
-  `TauCeti.FormalVertexAxioms.field_ncoeff_apply`,
-  `TauCeti.FormalVertexAxioms.field_ncoeff_natCast_apply`,
-  `TauCeti.FormalVertexAxioms.field_ncoeff_zero_apply`,
-  `TauCeti.FormalVertexAxioms.field_ncoeff_neg_one_apply`,
+  `PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply`,
+  `PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_natCast_apply`,
+  `PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_zero_apply`,
+  `PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_neg_one_apply`,
   `TauCeti.FormalVertexAxioms.field_ncoeff_neg_succ_apply`.
 - `TauCeti.FormalVertexAxioms.commute_ncoeff_of_mem_center`,
   `TauCeti.FormalVertexAxioms.mem_center_iff_forall_commute_ncoeff`,
@@ -117,10 +117,17 @@ theorem eq_field_of_isTranslationCovariant [Algebra ℚ R] (A : FormalVertexAxio
     rw [hcov.factorial_smul_ncoeff_apply_eq A.translation_vacuum r, hneg1,
       A.factorial_smul_ncoeff_field_apply_vacuum b r]
 
+end StateFieldProduct
+end TauCeti.FormalVertexAxioms
+
+namespace PaperLib.Algebra.Vertex.FormalVertexAxioms
+section StateFieldProduct
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
 /-- **State--Field Product Identity**: over a $\mathbb{Q}$-algebra `R`, the vertex field of any
 normalized product $a_{(n)} b$ ($n \in \mathbb{Z}$) equals
 `PaperLib.Algebra.Vertex.VertexOperator.nthProduct n (A.field a) (A.field b)`. -/
-theorem field_ncoeff_apply [Algebra ℚ R] (A : FormalVertexAxioms R V) (a b : V) (n : ℤ) :
+theorem field_ncoeff_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) (a b : V) (n : ℤ) :
     A.field (((A.field a)[[n]]) b) = nthProduct n (A.field a) (A.field b) := by
   symm
   refine A.eq_field_of_isTranslationCovariant ?_
@@ -134,26 +141,33 @@ theorem field_ncoeff_apply [Algebra ℚ R] (A : FormalVertexAxioms R V) (a b : V
   obtain ⟨N₁, h₁⟩ := A.exists_isLocalOfOrder a b
   obtain ⟨N₂, h₂⟩ := A.exists_isLocalOfOrder a c
   obtain ⟨N₃, h₃⟩ := A.exists_isLocalOfOrder b c
-  exact ⟨_, h₁.nthProduct_left h₂ h₃ n⟩
+  exact ⟨_, IsLocalOfOrder.nthProduct_left h₁ h₂ h₃ n⟩
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(k)} b$ ($k \in \mathbb{N}$) is
 `nonnegResidueProduct k (A.field a) (A.field b)`. -/
-theorem field_ncoeff_natCast_apply [Algebra ℚ R] (A : FormalVertexAxioms R V)
+theorem field_ncoeff_natCast_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V)
     (a b : V) (k : ℕ) :
     A.field (((A.field a)[[k]]) b) = nonnegResidueProduct k (A.field a) (A.field b) := by
-  rw [A.field_ncoeff_apply, nthProduct_natCast]
+  rw [field_ncoeff_apply, nthProduct_natCast]
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(0)} b$ is
 `nonnegResidueProduct 0 (A.field a) (A.field b)`. -/
-theorem field_ncoeff_zero_apply [Algebra ℚ R] (A : FormalVertexAxioms R V) (a b : V) :
+theorem field_ncoeff_zero_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) (a b : V) :
     A.field (((A.field a)[[0]]) b) = nonnegResidueProduct 0 (A.field a) (A.field b) := by
-  simpa using A.field_ncoeff_natCast_apply a b 0
+  simpa using field_ncoeff_natCast_apply A a b 0
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(-1)} b$ is
 `normalOrder (A.field a) (A.field b)`. -/
-theorem field_ncoeff_neg_one_apply [Algebra ℚ R] (A : FormalVertexAxioms R V) (a b : V) :
+theorem field_ncoeff_neg_one_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) (a b : V) :
     A.field (((A.field a)[[-1]]) b) = normalOrder (A.field a) (A.field b) := by
-  rw [A.field_ncoeff_apply, nthProduct_neg_one]
+  rw [field_ncoeff_apply, nthProduct_neg_one]
+
+end StateFieldProduct
+end PaperLib.Algebra.Vertex.FormalVertexAxioms
+
+namespace TauCeti.FormalVertexAxioms
+section StateFieldProductNegSucc
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(-k-1)} b$ ($k \in \mathbb{N}$) is
 `normalOrder (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k (A.field a)) (A.field b)`. -/
@@ -161,9 +175,9 @@ theorem field_ncoeff_neg_succ_apply [Algebra ℚ R] (A : FormalVertexAxioms R V)
     (a b : V) (k : ℕ) :
     A.field (((A.field a)[[-(k : ℤ) - 1]]) b) =
       normalOrder (hasseDeriv k (A.field a)) (A.field b) := by
-  rw [A.field_ncoeff_apply, nthProduct_neg_succ]
+  rw [field_ncoeff_apply, nthProduct_neg_succ]
 
-end StateFieldProduct
+end StateFieldProductNegSucc
 
 /-! ### 2. Commutativity characterization and subalgebra structure of the vertex center -/
 
@@ -256,7 +270,7 @@ theorem ncoeff_neg_one_field_ncoeff_neg_one_of_mem_center (A : FormalVertexAxiom
     {a b : V} (ha : a ∈ center A) (hb : b ∈ center A) :
     (A.field (((A.field a)[[-1]]) b))[[-1]] = (A.field a)[[-1]] * (A.field b)[[-1]] := by
   ext c
-  rw [A.field_ncoeff_neg_one_apply, ncoeff_normalOrder,
+  rw [field_ncoeff_neg_one_apply, ncoeff_normalOrder,
     normalOrderCoeff_eq_sum (A.field a) (A.field b) (-1) c (P := 1) (Q := 0)
       (fun i hi ↦ by rw [mem_center_iff.mp hb (-1 + i) (by omega), LinearMap.zero_apply])
       (fun i _ ↦ by rw [mem_center_iff.mp ha i (Nat.cast_nonneg i), LinearMap.zero_apply])]
@@ -585,7 +599,7 @@ theorem borcherds_iterate (A : FormalVertexAxioms R V) (a b c : V) (q n : ℤ) :
         ((A.field a)[[q - i]]) (((A.field b)[[n + i]]) c)) -
       ∑ᶠ i : ℕ, (-1 : ℤ) ^ i • Ring.choose q i • (q.negOnePow : ℤ) •
         ((A.field b)[[n + q - i]]) (((A.field a)[[(i : ℤ)]]) c) := by
-  rw [A.field_ncoeff_apply, ncoeff_nthProduct_apply]
+  rw [field_ncoeff_apply, ncoeff_nthProduct_apply]
 
 /-- Finite-cutoff form of the **Borcherds Iterate Formula** over `Finset.range M`. -/
 theorem borcherds_iterate_eq_sum (A : FormalVertexAxioms R V) (a b c : V) (q n : ℤ)
@@ -617,7 +631,7 @@ theorem borcherds_identity (A : FormalVertexAxioms R V) (a b c : V) (m n q : ℤ
       ∑ᶠ i : ℕ, (-1 : ℤ) ^ i • Ring.choose q i • (q.negOnePow : ℤ) •
         ((A.field b)[[n + q - i]]) (((A.field a)[[m + i]]) c) := by
   obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder a b
-  simpa only [A.field_ncoeff_apply] using VertexOperator.borcherds_identity hN c m n q
+  simpa only [field_ncoeff_apply] using VertexOperator.borcherds_identity hN c m n q
 
 /-- Finite-cutoff form of the **Full Borcherds / Cauchy--Jacobi Identity**. -/
 theorem borcherds_identity_eq_sum (A : FormalVertexAxioms R V) (a b c : V) (m n q : ℤ)
@@ -654,7 +668,7 @@ theorem lie_ncoeff_eq_sum_of_isLocalOfOrder (A : FormalVertexAxioms R V) {a b : 
     Finset.sum_apply n]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [FormalDistribution.deltaTerm_apply, residue_mulSub_pow_commutatorDistribution,
-    ← A.field_ncoeff_natCast_apply]
+    ← field_ncoeff_natCast_apply]
 
 /-- **Borcherds Commutator Formula (nonnegative mode form)**: over a $\mathbb{Q}$-algebra `R`, for
 all $a, b \in V$, $m \in \mathbb{N}$, and $n \in \mathbb{Z}$,
@@ -684,7 +698,7 @@ theorem lie_ncoeff_apply_eq_finsum (A : FormalVertexAxioms R V) (a b c : V) (m n
   rw [A.lie_ncoeff_eq_sum_of_isLocalOfOrder hN m n, LinearMap.sum_apply,
     finsum_eq_sum_of_support_subset _ (s := range N) fun j hj ↦ by
       rw [mem_coe, mem_range]; by_contra! hge
-      exact hj (by dsimp only; rw [A.field_ncoeff_natCast_apply,
+      exact hj (by dsimp only; rw [field_ncoeff_natCast_apply,
         hN.nonnegResidueProduct_eq_zero hge, map_zero, Pi.zero_apply, LinearMap.zero_apply,
         smul_zero])]
   exact sum_congr rfl fun _ _ ↦ LinearMap.smul_apply _ _ _

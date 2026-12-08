@@ -379,7 +379,7 @@ complex manifold `M`, every Kähler form `σ` admits a smooth local potential `�
 `RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re` for all `z` in that
 ball and all `v, w : E`. -/
 theorem SmoothTwoForm.IsKahler.exists_local_kahlerPotential [FiniteDimensional ℂ E]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x₀ : M) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x₀ : M) :
     ∃ (R : ℝ) (ρ : E → ℝ), 0 < R ∧
       closedBall (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R) ⊆ (extChartAt 𝓘(ℂ, E) x₀).target ∧
       ContDiff ℝ ∞ ρ ∧

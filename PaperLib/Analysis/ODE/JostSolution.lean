@@ -1014,15 +1014,20 @@ theorem jostDecay_zero_pot {κ : ℝ} (hκ : 0 < κ) (x : ℝ) :
   exact (congrFun (eq_jostDecay_of_tendsto_exp_mul hκ continuous_zero integrableOn_zero
     (by dsimp [y]; fun_prop) hode hlim) x).symm
 
-/-- Non-integrable potential counterexample (`q ≡ -3`, `κ = 1`): `y(x) = exp (-2 * x)` is `C^2`,
-solves `y'' = (1^2 - q) y`, and belongs to `L²([0, ∞))`, yet `exp (1 * x) * y x → 0 ≠ 1`,
-demonstrating that `IntegrableOn q (Ici 0)` cannot be omitted. -/
+/-- Non-integrable potential counterexample (`q ≡ -3`, `κ = 1`): `q` is continuous on `ℝ` and
+not integrable on `[0, ∞)`, admits a strictly positive `C^2` solution `y(x) = exp (-2 * x)` of
+`y'' = (1^2 - q) y` in `L²([0, ∞))`, and yet no `C^2` solution `y` of `y'' = (1^2 - q) y`
+satisfies `exp (1 * x) * y x → c` for any `c ≠ 0` (in particular, none satisfies
+`exp (1 * x) * y x → 1`), demonstrating that `IntegrableOn q (Ici 0)` cannot be omitted. -/
 theorem jostDecay_nonintegrable_pot_counterexample :
-    ∃ (q y : ℝ → ℝ), Continuous q ∧ ¬IntegrableOn q (Ici 0) ∧ ContDiff ℝ 2 y ∧
-      (∀ x, deriv (deriv y) x = (1 ^ 2 - q x) * y x) ∧
-      MemLp y 2 (volume.restrict (Ici 0)) ∧
-      ¬Tendsto (fun x ↦ exp (1 * x) * y x) atTop (𝓝 1) := by
-  let q : ℝ → ℝ := fun _ ↦ -3; let y : ℝ → ℝ := fun x ↦ exp (-2 * x)
+    ∃ q : ℝ → ℝ, Continuous q ∧ ¬IntegrableOn q (Ici 0) ∧
+      (∀ y : ℝ → ℝ, ContDiff ℝ 2 y →
+        (∀ x, deriv (deriv y) x = (1 ^ 2 - q x) * y x) →
+        ∀ c ≠ 0, ¬Tendsto (fun x ↦ exp (1 * x) * y x) atTop (𝓝 c)) ∧
+      (∃ y : ℝ → ℝ, ContDiff ℝ 2 y ∧
+        (∀ x, deriv (deriv y) x = (1 ^ 2 - q x) * y x) ∧
+        (∀ x, 0 < y x) ∧ MemLp y 2 (volume.restrict (Ici 0))) := by
+  let q : ℝ → ℝ := fun _ ↦ -3
   have hnot_int : ¬IntegrableOn q (Ici 0) := fun hi ↦ by
     obtain ⟨N, hN⟩ := exists_nat_gt (∫ t in Ici (0 : ℝ), |q t|)
     have hmono := setInt_mono measurableSet_Ici (Icc_subset_Ici_self : Icc (0 : ℝ) N ⊆ Ici 0)
@@ -1035,23 +1040,63 @@ theorem jostDecay_nonintegrable_pot_counterexample :
       have hN1 : 0 < N := by exact_mod_cast lt_of_le_of_lt hint_nn hN
       exact_mod_cast hN1
     linarith
-  have hd1 : ∀ x, HasDerivAt y (-2 * y x) x := fun x ↦ hd_expMul (-2) x
-  have hd2 : ∀ x, HasDerivAt (fun s ↦ -2 * y s) ((1 ^ 2 - q x) * y x) x := fun x ↦
+  have hno_jost : ∀ y : ℝ → ℝ, ContDiff ℝ 2 y →
+      (∀ x, deriv (deriv y) x = (1 ^ 2 - q x) * y x) →
+      ∀ c ≠ 0, ¬Tendsto (fun x ↦ exp (1 * x) * y x) atTop (𝓝 c) := by
+    intro y hy hode c hc hlim
+    let A : ℝ := (2 * y 0 + deriv y 0) / 4
+    let B : ℝ := (2 * y 0 - deriv y 0) / 4
+    let w : ℝ → ℝ := fun x ↦ A * exp (2 * x) + B * exp (-2 * x)
+    have hwd1 : ∀ x, HasDerivAt w (2 * A * exp (2 * x) - 2 * B * exp (-2 * x)) x := fun x ↦
+      (((hd_expMul 2 x).const_mul A).add ((hd_expMul (-2) x).const_mul B)).congr_deriv (by ring)
+    have hwd2 : ∀ x, HasDerivAt (fun s ↦ 2 * A * exp (2 * s) - 2 * B * exp (-2 * s))
+        ((1 ^ 2 - q x) * w x) x := fun x ↦
+      (((hd_expMul 2 x).const_mul (2 * A)).sub
+        ((hd_expMul (-2) x).const_mul (2 * B))).congr_deriv (by dsimp [q, w]; ring)
+    have hw_ode : ∀ x, deriv (deriv w) x = (1 ^ 2 - q x) * w x := fun x ↦ by
+      rw [show deriv w = fun s ↦ 2 * A * exp (2 * s) - 2 * B * exp (-2 * s) from
+        funext fun s ↦ (hwd1 s).deriv]
+      exact (hwd2 x).deriv
+    have hw0 : w 0 = y 0 := by dsimp [w, A, B]; simp; ring
+    have hwd0 : deriv w 0 = deriv y 0 := by
+      rw [(hwd1 0).deriv]; dsimp [A, B]; simp; ring
+    have hy_eq : ∀ x, y x = w x := fun x ↦ by
+      have hQ : Continuous fun s ↦ 1 ^ 2 - q s := continuous_const.sub continuous_const
+      rw [(eq_ext2_of_global hQ hy hode 0 x).1, ← hw0, ← hwd0,
+        ← (eq_ext2_of_global hQ (by dsimp [w]; fun_prop) hw_ode 0 x).1]
+    have hB_lim : Tendsto (fun x ↦ B * exp (-1 * x)) atTop (𝓝 0) := by
+      simpa using (tendsto_expNeg_atTop (by norm_num : (0 : ℝ) < 1)).const_mul B
+    have hA_lim : Tendsto (fun x ↦ A * exp (3 * x)) atTop (𝓝 c) := by
+      refine (by simpa using hlim.sub hB_lim :
+        Tendsto (fun x ↦ exp (1 * x) * y x - B * exp (-1 * x)) atTop (𝓝 c)).congr fun x ↦ ?_
+      rw [hy_eq x]; dsimp [w]
+      have h1 : exp (1 * x) * exp (2 * x) = exp (3 * x) := by rw [expAddMul]; norm_num
+      have h2 : exp (1 * x) * exp (-2 * x) = exp (-1 * x) := by rw [expAddMul]; norm_num
+      linear_combination A * h1 + B * h2
+    have hA_zero : A = 0 := by
+      have hprod : Tendsto (fun x ↦ (A * exp (3 * x)) * exp (-3 * x)) atTop (𝓝 0) := by
+        simpa using hA_lim.mul (tendsto_expNeg_atTop (by norm_num : (0 : ℝ) < 3))
+      have hconst : (fun x ↦ (A * exp (3 * x)) * exp (-3 * x)) = fun _ ↦ A :=
+        funext fun x ↦ by rw [mul_assoc, expMul_cancel, mul_one]
+      rw [hconst] at hprod
+      exact tendsto_nhds_unique tendsto_const_nhds hprod
+    rw [hA_zero] at hA_lim
+    exact hc (tendsto_nhds_unique hA_lim (by simp))
+  let y₀ : ℝ → ℝ := fun x ↦ exp (-2 * x)
+  have hd1 : ∀ x, HasDerivAt y₀ (-2 * y₀ x) x := fun x ↦ hd_expMul (-2) x
+  have hd2 : ∀ x, HasDerivAt (fun s ↦ -2 * y₀ s) ((1 ^ 2 - q x) * y₀ x) x := fun x ↦
     ((hd1 x).const_mul (-2)).congr_deriv (by dsimp [q]; ring)
-  have hode : ∀ x, deriv (deriv y) x = (1 ^ 2 - q x) * y x := fun x ↦ by
-    rw [show deriv y = fun s ↦ -2 * y s from funext fun s ↦ (hd1 s).deriv]; exact (hd2 x).deriv
-  have hl2 : MemLp y 2 (volume.restrict (Ici 0)) := by
-    rw [memLp_two_iff_integrable_sq ((by dsimp [y]; fun_prop : Continuous y
+  have hode₀ : ∀ x, deriv (deriv y₀) x = (1 ^ 2 - q x) * y₀ x := fun x ↦ by
+    rw [show deriv y₀ = fun s ↦ -2 * y₀ s from funext fun s ↦ (hd1 s).deriv]
+    exact (hd2 x).deriv
+  have hl2 : MemLp y₀ 2 (volume.restrict (Ici 0)) := by
+    rw [memLp_two_iff_integrable_sq ((by dsimp [y₀]; fun_prop : Continuous y₀
       ).aestronglyMeasurable.mono_measure Measure.restrict_le_self)]
-    rw [show (fun x ↦ y x ^ 2) = fun x ↦ exp (-4 * x) from funext fun x ↦ by
-      dsimp [y]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+    rw [show (fun x ↦ y₀ x ^ 2) = fun x ↦ exp (-4 * x) from funext fun x ↦ by
+      dsimp [y₀]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
     exact (integrableOn_exp_mul_Ioi (by norm_num : (-4 : ℝ) < 0) 0).congr_set_ae
       Ioi_ae_eq_Ici.symm
-  have hnot_lim : ¬Tendsto (fun x ↦ exp (1 * x) * y x) atTop (𝓝 1) := fun h1 ↦ by
-    have h0 : Tendsto (fun x ↦ exp (1 * x) * y x) atTop (𝓝 0) :=
-      (tendsto_expNeg_atTop (by norm_num : (0 : ℝ) < 1)).congr fun x ↦ by
-        dsimp [y]; rw [← Real.exp_add]; congr 1; ring
-    linarith [tendsto_nhds_unique h1 h0]
-  exact ⟨q, y, continuous_const, hnot_int, by dsimp [y]; fun_prop, hode, hl2, hnot_lim⟩
+  exact ⟨q, continuous_const, hnot_int, hno_jost,
+    ⟨y₀, by dsimp [y₀]; fun_prop, hode₀, fun x ↦ Real.exp_pos _, hl2⟩⟩
 
 end ODE

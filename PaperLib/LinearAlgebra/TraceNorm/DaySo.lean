@@ -20,16 +20,17 @@ matrices, variational trace rigidity, and the Day–So singular-value triangle e
   `Matrix.PosSemidef.apply_eq_zero_of_diag_eq_zero_left`, and
   `Matrix.PosSemidef.apply_eq_zero_of_diag_eq_zero_right` over commutative star-ordered rings with
   proper star.
-* **Matrix trace norm (`Matrix.traceNorm`)**: nuclear Ky Fan singular-value sum for rectangular
+* **Matrix trace norm (`Matrix.kyFanTraceNorm`)**: nuclear Ky Fan singular-value sum for rectangular
   matrices `Matrix ι κ 𝕜`, with API `Matrix.traceNorm_def`, `Matrix.traceNorm_eq_nuclear`,
   `Matrix.traceNorm_eq_sum_singularValues`, `Matrix.traceNorm_eq_sum_singularValues_fin`,
-  `Matrix.traceNorm_zero`, `Matrix.traceNorm_neg`, `Matrix.traceNorm_smul`,
-  `Matrix.traceNorm_nonneg`, `Matrix.traceNorm_eq_zero_iff`, `Matrix.traceNorm_pos_iff_ne_zero`,
-  `Matrix.traceNorm_isEmpty`, `Matrix.traceNorm_isEmpty_right`, `Matrix.traceNorm_conjTranspose`,
+  `Matrix.kyFanTraceNorm_zero`, `Matrix.kyFanTraceNorm_neg`, `Matrix.kyFanTraceNorm_smul`,
+  `Matrix.kyFanTraceNorm_nonneg`, `Matrix.kyFanTraceNorm_eq_zero_iff`,
+  `Matrix.traceNorm_pos_iff_ne_zero`, `Matrix.traceNorm_isEmpty`,
+  `Matrix.traceNorm_isEmpty_right`, `Matrix.kyFanTraceNorm_conjTranspose`,
   `Matrix.traceNorm_unitary_mul`, `Matrix.traceNorm_mul_unitary`,
   `Matrix.traceNorm_submatrix_equiv`, `Matrix.traceNorm_reindex`, `Matrix.traceNorm_diagonal`,
-  `Matrix.traceNorm_one`, `Matrix.traceNorm_add_le`, `Matrix.sum_singularValues_add_le`,
-  `Matrix.IsHermitian.traceNorm_eq_sum_abs_eigenvalues`,
+  `Matrix.traceNorm_one`, `Matrix.kyFanTraceNorm_add_le`, `Matrix.sum_singularValues_add_le`,
+  `Matrix.IsHermitian.kyFanTraceNorm_eq_sum_abs_eigenvalues`,
   `Matrix.IsHermitian.traceNorm_eq_sum_abs_eigenvalues₀`,
   `Matrix.PosSemidef.traceNorm_eq_re_trace`, and `Matrix.PosSemidef.traceNorm_eq_trace_real`.
 * **Variational trace inequality and positive-semidefinite equality characterization**:
@@ -92,7 +93,7 @@ theorem PosSemidef.apply_eq_zero_of_diag_eq_zero_right {A : Matrix ι ι R} (hA 
 
 end ZeroDiag
 
-/-! ### 2. Matrix trace norm (`traceNorm`) and spectral formulas -/
+/-! ### 2. Matrix trace norm (`kyFanTraceNorm`) and spectral formulas -/
 
 section TraceNormBasic
 
@@ -101,64 +102,65 @@ variable {ι κ ι' κ' 𝕜 : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [F
 /-- The **trace norm** (or **nuclear norm**) `‖A‖₁ = ∑ᵢ σᵢ(A)` of a rectangular matrix
 `A : Matrix ι κ 𝕜`, defined as the Ky Fan `(Fintype.card κ)`-sum of the associated Euclidean linear
 map `toEuclideanLin A`. -/
-noncomputable def traceNorm (A : Matrix ι κ 𝕜) : ℝ :=
+noncomputable def kyFanTraceNorm (A : Matrix ι κ 𝕜) : ℝ :=
   let := Classical.decEq κ
   (toEuclideanLin A).kyFanSum (Fintype.card κ)
 
 theorem traceNorm_def [DecidableEq κ] (A : Matrix ι κ 𝕜) :
-    A.traceNorm = (toEuclideanLin A).kyFanSum (Fintype.card κ) := by
-  unfold traceNorm
+    A.kyFanTraceNorm = (toEuclideanLin A).kyFanSum (Fintype.card κ) := by
+  unfold kyFanTraceNorm
   congr 1
 
 /-- The matrix trace norm equals the `TauCeti` nuclear unitarily invariant seminorm of
 `toEuclideanLin A`. -/
 theorem traceNorm_eq_nuclear [DecidableEq κ] (A : Matrix ι κ 𝕜) :
-    A.traceNorm = TauCeti.UnitarilyInvariantSeminorm.nuclear 𝕜
+    A.kyFanTraceNorm = TauCeti.UnitarilyInvariantSeminorm.nuclear 𝕜
       (EuclideanSpace 𝕜 κ) (EuclideanSpace 𝕜 ι) (toEuclideanLin A) := by
   rw [traceNorm_def, LinearMap.kyFanSum_eq_nuclear]
   exact (LinearMap.finrank_range_le (toEuclideanLin A)).trans_eq finrank_euclideanSpace
 
 /-- The trace norm of `A : Matrix ι κ 𝕜` is the sum of its first `Fintype.card κ` singular values;
-in particular, for `A : Matrix ι ι 𝕜`, `A.traceNorm = ∑ i : Fin (Fintype.card ι), σᵢ(A)`. -/
+in particular, for `A : Matrix ι ι 𝕜`, `A.kyFanTraceNorm = ∑ i : Fin (Fintype.card ι), σᵢ(A)`. -/
 theorem traceNorm_eq_sum_singularValues [DecidableEq κ] (A : Matrix ι κ 𝕜) :
-    A.traceNorm = ∑ i : Fin (Fintype.card κ), (toEuclideanLin A).singularValues i := by
+    A.kyFanTraceNorm = ∑ i : Fin (Fintype.card κ), (toEuclideanLin A).singularValues i := by
   rw [traceNorm_def, LinearMap.kyFanSum_def, ← Fin.sum_univ_eq_sum_range]
 
 /-- For an `n × n` matrix indexed by `Fin n`, the trace norm is the sum of its `n` singular
 values. -/
 @[simp low]
 theorem traceNorm_eq_sum_singularValues_fin {n : ℕ} (A : Matrix (Fin n) (Fin n) 𝕜) :
-    A.traceNorm = ∑ i : Fin n, (toEuclideanLin A).singularValues i := by
+    A.kyFanTraceNorm = ∑ i : Fin n, (toEuclideanLin A).singularValues i := by
   rw [traceNorm_def, Fintype.card_fin, LinearMap.kyFanSum_def, ← Fin.sum_univ_eq_sum_range]
 
 @[simp, grind =]
-theorem traceNorm_zero : (0 : Matrix ι κ 𝕜).traceNorm = 0 := by
+theorem kyFanTraceNorm_zero : (0 : Matrix ι κ 𝕜).kyFanTraceNorm = 0 := by
   classical
   simp [traceNorm_def]
 
 @[simp, grind =]
-theorem traceNorm_neg (A : Matrix ι κ 𝕜) : (-A).traceNorm = A.traceNorm := by
+theorem kyFanTraceNorm_neg (A : Matrix ι κ 𝕜) : (-A).kyFanTraceNorm = A.kyFanTraceNorm := by
   classical
   simp [traceNorm_def]
 
-/-- Absolute homogeneity of the matrix trace norm: `(c • A).traceNorm = ‖c‖ * A.traceNorm`. -/
+/-- Absolute homogeneity of the matrix trace norm:
+`(c • A).kyFanTraceNorm = ‖c‖ * A.kyFanTraceNorm`. -/
 @[simp, grind =]
-theorem traceNorm_smul (c : 𝕜) (A : Matrix ι κ 𝕜) :
-    (c • A).traceNorm = ‖c‖ * A.traceNorm := by
+theorem kyFanTraceNorm_smul (c : 𝕜) (A : Matrix ι κ 𝕜) :
+    (c • A).kyFanTraceNorm = ‖c‖ * A.kyFanTraceNorm := by
   classical
   simp [traceNorm_def]
 
 /-- Nonnegativity of the matrix trace norm. -/
-theorem traceNorm_nonneg (A : Matrix ι κ 𝕜) : 0 ≤ A.traceNorm := by
+theorem kyFanTraceNorm_nonneg (A : Matrix ι κ 𝕜) : 0 ≤ A.kyFanTraceNorm := by
   classical
   rw [traceNorm_def]
   exact (toEuclideanLin A).kyFanSum_nonneg _
 
 /-- The trace norm of a matrix vanishes if and only if the matrix is zero. -/
 @[simp, grind =]
-theorem traceNorm_eq_zero_iff {A : Matrix ι κ 𝕜} : A.traceNorm = 0 ↔ A = 0 := by
+theorem kyFanTraceNorm_eq_zero_iff {A : Matrix ι κ 𝕜} : A.kyFanTraceNorm = 0 ↔ A = 0 := by
   classical
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ traceNorm_zero⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ kyFanTraceNorm_zero⟩
   rw [traceNorm_eq_sum_singularValues] at h
   have h0 := (Finset.sum_eq_zero_iff_of_nonneg
     (fun i : Fin (Fintype.card κ) ↦ fun _ ↦ (toEuclideanLin A).singularValues_nonneg i)).mp h
@@ -173,20 +175,21 @@ theorem traceNorm_eq_zero_iff {A : Matrix ι κ 𝕜} : A.traceNorm = 0 ↔ A = 
   simpa using norm_eq_zero.mp hj
 
 /-- Positivity of the matrix trace norm on nonzero matrices. -/
-theorem traceNorm_pos_iff_ne_zero {A : Matrix ι κ 𝕜} : 0 < A.traceNorm ↔ A ≠ 0 := by
-  rw [lt_iff_le_and_ne, and_iff_right A.traceNorm_nonneg, ne_comm, Ne, traceNorm_eq_zero_iff]
+theorem traceNorm_pos_iff_ne_zero {A : Matrix ι κ 𝕜} : 0 < A.kyFanTraceNorm ↔ A ≠ 0 := by
+  rw [lt_iff_le_and_ne, and_iff_right A.kyFanTraceNorm_nonneg, ne_comm, Ne,
+    kyFanTraceNorm_eq_zero_iff]
 
 @[simp, grind =]
-theorem traceNorm_isEmpty [IsEmpty ι] (A : Matrix ι κ 𝕜) : A.traceNorm = 0 := by
-  rw [Subsingleton.elim A 0, traceNorm_zero]
+theorem traceNorm_isEmpty [IsEmpty ι] (A : Matrix ι κ 𝕜) : A.kyFanTraceNorm = 0 := by
+  rw [Subsingleton.elim A 0, kyFanTraceNorm_zero]
 
 @[simp, grind =]
-theorem traceNorm_isEmpty_right [IsEmpty κ] (A : Matrix ι κ 𝕜) : A.traceNorm = 0 := by
-  rw [Subsingleton.elim A 0, traceNorm_zero]
+theorem traceNorm_isEmpty_right [IsEmpty κ] (A : Matrix ι κ 𝕜) : A.kyFanTraceNorm = 0 := by
+  rw [Subsingleton.elim A 0, kyFanTraceNorm_zero]
 
 /-- Conjugate transposition preserves the trace norm of any rectangular matrix. -/
 @[simp, grind =]
-theorem traceNorm_conjTranspose (A : Matrix ι κ 𝕜) : Aᴴ.traceNorm = A.traceNorm := by
+theorem kyFanTraceNorm_conjTranspose (A : Matrix ι κ 𝕜) : Aᴴ.kyFanTraceNorm = A.kyFanTraceNorm := by
   classical
   have hrk_κ : Module.finrank 𝕜 (LinearMap.range (toEuclideanLin A)) ≤ Fintype.card κ :=
     (LinearMap.finrank_range_le _).trans_eq finrank_euclideanSpace
@@ -200,7 +203,7 @@ theorem traceNorm_conjTranspose (A : Matrix ι κ 𝕜) : Aᴴ.traceNorm = A.tra
 /-- Left multiplication by a unitary matrix preserves the trace norm. -/
 @[simp, grind =]
 theorem traceNorm_unitary_mul [DecidableEq ι] (U : unitaryGroup ι 𝕜) (A : Matrix ι κ 𝕜) :
-    ((U : Matrix ι ι 𝕜) * A).traceNorm = A.traceNorm := by
+    ((U : Matrix ι ι 𝕜) * A).kyFanTraceNorm = A.kyFanTraceNorm := by
   classical
   rw [traceNorm_def, traceNorm_def, LinearMap.kyFanSum_def, LinearMap.kyFanSum_def,
     singularValues_toEuclideanLin_unitary_mul]
@@ -208,14 +211,14 @@ theorem traceNorm_unitary_mul [DecidableEq ι] (U : unitaryGroup ι 𝕜) (A : M
 /-- Right multiplication by a unitary matrix preserves the trace norm. -/
 @[simp, grind =]
 theorem traceNorm_mul_unitary [DecidableEq κ] (A : Matrix ι κ 𝕜) (U : unitaryGroup κ 𝕜) :
-    (A * (U : Matrix κ κ 𝕜)).traceNorm = A.traceNorm := by
+    (A * (U : Matrix κ κ 𝕜)).kyFanTraceNorm = A.kyFanTraceNorm := by
   rw [traceNorm_def, traceNorm_def, LinearMap.kyFanSum_def, LinearMap.kyFanSum_def,
     singularValues_toEuclideanLin_mul_unitary]
 
 /-- Reindexing rows and columns along equivalences via `submatrix` preserves the trace norm. -/
 @[simp, grind =]
 theorem traceNorm_submatrix_equiv (e₁ : ι' ≃ ι) (e₂ : κ' ≃ κ) (A : Matrix ι κ 𝕜) :
-    (A.submatrix e₁ e₂).traceNorm = A.traceNorm := by
+    (A.submatrix e₁ e₂).kyFanTraceNorm = A.kyFanTraceNorm := by
   classical
   let U : EuclideanSpace 𝕜 ι ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 ι' :=
     LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 e₁.symm
@@ -235,12 +238,12 @@ theorem traceNorm_submatrix_equiv (e₁ : ι' ≃ ι) (e₂ : κ' ≃ κ) (A : M
 /-- Reindexing a matrix along row and column equivalences preserves its trace norm. -/
 @[grind =]
 theorem traceNorm_reindex (e₁ : ι ≃ ι') (e₂ : κ ≃ κ') (A : Matrix ι κ 𝕜) :
-    (reindex e₁ e₂ A).traceNorm = A.traceNorm :=
+    (reindex e₁ e₂ A).kyFanTraceNorm = A.kyFanTraceNorm :=
   traceNorm_submatrix_equiv e₁.symm e₂.symm A
 
 /-- **Triangle inequality** for the matrix trace norm. -/
-theorem traceNorm_add_le (A B : Matrix ι κ 𝕜) :
-    (A + B).traceNorm ≤ A.traceNorm + B.traceNorm := by
+theorem kyFanTraceNorm_add_le (A B : Matrix ι κ 𝕜) :
+    (A + B).kyFanTraceNorm ≤ A.kyFanTraceNorm + B.kyFanTraceNorm := by
   classical
   rw [traceNorm_def, traceNorm_def, traceNorm_def, map_add]
   exact LinearMap.kyFanSum_add_le _ _ _
@@ -250,12 +253,12 @@ theorem sum_singularValues_add_le {n : ℕ} (A B : Matrix (Fin n) (Fin n) 𝕜) 
     ∑ i : Fin n, (toEuclideanLin (A + B)).singularValues i ≤
       ∑ i : Fin n, (toEuclideanLin A).singularValues i +
         ∑ i : Fin n, (toEuclideanLin B).singularValues i := by
-  simpa only [← traceNorm_eq_sum_singularValues_fin] using traceNorm_add_le A B
+  simpa only [← traceNorm_eq_sum_singularValues_fin] using kyFanTraceNorm_add_le A B
 
 /-- The trace norm of a diagonal matrix is the sum of the norms of its diagonal entries. -/
 @[simp, grind =]
 theorem traceNorm_diagonal [DecidableEq ι] (d : ι → 𝕜) :
-    (diagonal d).traceNorm = ∑ i : ι, ‖d i‖ := by
+    (diagonal d).kyFanTraceNorm = ∑ i : ι, ‖d i‖ := by
   let e₀ : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let f : Fin (Fintype.card ι) → OrderDual ℝ := fun k ↦ OrderDual.toDual ‖d (e₀.symm k)‖
   let σ : Equiv.Perm (Fin (Fintype.card ι)) := Tuple.sort f
@@ -273,14 +276,14 @@ theorem traceNorm_diagonal [DecidableEq ι] (d : ι → 𝕜) :
 /-- The trace norm of the `ι × ι` identity matrix equals `Fintype.card ι`. -/
 @[simp, grind =]
 theorem traceNorm_one [DecidableEq ι] :
-    (1 : Matrix ι ι 𝕜).traceNorm = Fintype.card ι := by
+    (1 : Matrix ι ι 𝕜).kyFanTraceNorm = Fintype.card ι := by
   rw [← diagonal_one, traceNorm_diagonal]
   simp
 
 /-- For a Hermitian matrix `A`, the trace norm equals the sum of the absolute values of its
 eigenvalues `∑ i, |hA.eigenvalues i|`. -/
-theorem IsHermitian.traceNorm_eq_sum_abs_eigenvalues [DecidableEq ι] {A : Matrix ι ι 𝕜}
-    (hA : A.IsHermitian) : A.traceNorm = ∑ i : ι, |hA.eigenvalues i| := by
+theorem IsHermitian.kyFanTraceNorm_eq_sum_abs_eigenvalues [DecidableEq ι] {A : Matrix ι ι 𝕜}
+    (hA : A.IsHermitian) : A.kyFanTraceNorm = ∑ i : ι, |hA.eigenvalues i| := by
   conv_lhs => rw [hA.spectral_theorem, Unitary.conjStarAlgAut_apply, ← Unitary.coe_star]
   rw [traceNorm_mul_unitary, traceNorm_unitary_mul, traceNorm_diagonal]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -290,24 +293,24 @@ theorem IsHermitian.traceNorm_eq_sum_abs_eigenvalues [DecidableEq ι] {A : Matri
 eigenvalues `∑ i : Fin (Fintype.card ι), |hA.eigenvalues₀ i|`. -/
 theorem IsHermitian.traceNorm_eq_sum_abs_eigenvalues₀ [DecidableEq ι] {A : Matrix ι ι 𝕜}
     (hA : A.IsHermitian) :
-    A.traceNorm = ∑ i : Fin (Fintype.card ι), |hA.eigenvalues₀ i| := by
-  rw [hA.traceNorm_eq_sum_abs_eigenvalues]
+    A.kyFanTraceNorm = ∑ i : Fin (Fintype.card ι), |hA.eigenvalues₀ i| := by
+  rw [hA.kyFanTraceNorm_eq_sum_abs_eigenvalues]
   exact Equiv.sum_comp (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).symm
     fun i ↦ |hA.eigenvalues₀ i|
 
 /-- For a positive-semidefinite matrix `A` over `𝕜` (`ℝ` or `ℂ` with `ComplexOrder`), the trace
-norm equals the real part of its trace: `A.traceNorm = RCLike.re A.trace`. -/
+norm equals the real part of its trace: `A.kyFanTraceNorm = RCLike.re A.trace`. -/
 theorem PosSemidef.traceNorm_eq_re_trace {A : Matrix ι ι 𝕜} (hA : A.PosSemidef) :
-    A.traceNorm = RCLike.re A.trace := by
+    A.kyFanTraceNorm = RCLike.re A.trace := by
   classical
-  rw [hA.isHermitian.traceNorm_eq_sum_abs_eigenvalues, hA.isHermitian.trace_eq_sum_eigenvalues,
+  rw [hA.isHermitian.kyFanTraceNorm_eq_sum_abs_eigenvalues, hA.isHermitian.trace_eq_sum_eigenvalues,
     map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [RCLike.ofReal_re, abs_of_nonneg (hA.eigenvalues_nonneg i)]
 
 /-- For a real positive-semidefinite matrix `A`, the trace norm equals its trace. -/
 theorem PosSemidef.traceNorm_eq_trace_real {A : Matrix ι ι ℝ} (hA : A.PosSemidef) :
-    A.traceNorm = A.trace :=
+    A.kyFanTraceNorm = A.trace :=
   hA.traceNorm_eq_re_trace
 
 end TraceNormBasic
@@ -366,7 +369,7 @@ private theorem posSemidef_mul_diagonal_ofReal_conjTranspose [DecidableEq ι] (M
 
 /-- `Fin n` core of `norm_trace_le_traceNorm`. -/
 private theorem norm_trace_le_traceNorm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n) 𝕜) :
-    ‖A.trace‖ ≤ A.traceNorm := by
+    ‖A.trace‖ ≤ A.kyFanTraceNorm := by
   obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
   let Q : unitaryGroup (Fin n) 𝕜 := V * U
   have hcycle : A.trace = ∑ i : Fin n,
@@ -393,8 +396,8 @@ private theorem norm_trace_le_traceNorm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n
   exact mul_le_of_le_one_right ((toEuclideanLin A).singularValues_nonneg i) hnorm
 
 /-- The norm of the trace of any square matrix is bounded above by its trace norm:
-`‖A.trace‖ ≤ A.traceNorm`. -/
-theorem norm_trace_le_traceNorm (A : Matrix ι ι 𝕜) : ‖A.trace‖ ≤ A.traceNorm := by
+`‖A.trace‖ ≤ A.kyFanTraceNorm`. -/
+theorem norm_trace_le_traceNorm (A : Matrix ι ι 𝕜) : ‖A.trace‖ ≤ A.kyFanTraceNorm := by
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   have htr : (A.submatrix e.symm e.symm).trace = A.trace := by
     simp only [trace, diag_apply, submatrix_apply]
@@ -402,30 +405,30 @@ theorem norm_trace_le_traceNorm (A : Matrix ι ι 𝕜) : ‖A.trace‖ ≤ A.tr
   rw [← htr, ← traceNorm_submatrix_equiv e.symm e.symm A]
   exact norm_trace_le_traceNorm_fin (A.submatrix e.symm e.symm)
 
-/-- **Variational trace inequality**: `RCLike.re A.trace ≤ A.traceNorm` for every square matrix `A`.
--/
-theorem re_trace_le_traceNorm (A : Matrix ι ι 𝕜) : RCLike.re A.trace ≤ A.traceNorm :=
+/-- **Variational trace inequality**: `RCLike.re A.trace ≤ A.kyFanTraceNorm` for every square
+matrix `A`. -/
+theorem re_trace_le_traceNorm (A : Matrix ι ι 𝕜) : RCLike.re A.trace ≤ A.kyFanTraceNorm :=
   (RCLike.re_le_norm A.trace).trans (norm_trace_le_traceNorm A)
 
-/-- Real specialization of the variational trace inequality: `A.trace ≤ A.traceNorm`. -/
-theorem trace_le_traceNorm (A : Matrix ι ι ℝ) : A.trace ≤ A.traceNorm :=
+/-- Real specialization of the variational trace inequality: `A.trace ≤ A.kyFanTraceNorm`. -/
+theorem trace_le_traceNorm (A : Matrix ι ι ℝ) : A.trace ≤ A.kyFanTraceNorm :=
   re_trace_le_traceNorm A
 
-/-- For any unitary matrix `P ∈ unitaryGroup ι 𝕜`, `RCLike.re (P * A).trace ≤ A.traceNorm`. -/
+/-- For any unitary matrix `P ∈ unitaryGroup ι 𝕜`, `RCLike.re (P * A).trace ≤ A.kyFanTraceNorm`. -/
 theorem re_trace_unitary_mul_le_traceNorm [DecidableEq ι] (A : Matrix ι ι 𝕜) {P : Matrix ι ι 𝕜}
-    (hP : P ∈ unitaryGroup ι 𝕜) : RCLike.re (P * A).trace ≤ A.traceNorm := by
-  calc RCLike.re (P * A).trace ≤ (P * A).traceNorm := re_trace_le_traceNorm (P * A)
-    _ = A.traceNorm := traceNorm_unitary_mul ⟨P, hP⟩ A
+    (hP : P ∈ unitaryGroup ι 𝕜) : RCLike.re (P * A).trace ≤ A.kyFanTraceNorm := by
+  calc RCLike.re (P * A).trace ≤ (P * A).kyFanTraceNorm := re_trace_le_traceNorm (P * A)
+    _ = A.kyFanTraceNorm := traceNorm_unitary_mul ⟨P, hP⟩ A
 
-/-- For any real orthogonal matrix `P ∈ orthogonalGroup ι ℝ`, `(P * A).trace ≤ A.traceNorm`. -/
+/-- For any real orthogonal matrix `P ∈ orthogonalGroup ι ℝ`, `(P * A).trace ≤ A.kyFanTraceNorm`. -/
 theorem trace_orthogonal_mul_le_traceNorm [DecidableEq ι] (A : Matrix ι ι ℝ) {P : Matrix ι ι ℝ}
-    (hP : P ∈ orthogonalGroup ι ℝ) : (P * A).trace ≤ A.traceNorm :=
+    (hP : P ∈ orthogonalGroup ι ℝ) : (P * A).trace ≤ A.kyFanTraceNorm :=
   re_trace_unitary_mul_le_traceNorm A hP
 
-/-- `Fin n` core of `posSemidef_iff_re_trace_eq_traceNorm`: if `RCLike.re A.trace = A.traceNorm`,
-then `A` is positive semidefinite. -/
+/-- `Fin n` core of `posSemidef_iff_re_trace_eq_traceNorm`: if
+`RCLike.re A.trace = A.kyFanTraceNorm`, then `A` is positive semidefinite. -/
 private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
-    (h : RCLike.re A.trace = A.traceNorm) : A.PosSemidef := by
+    (h : RCLike.re A.trace = A.kyFanTraceNorm) : A.PosSemidef := by
   obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
   let σ : Fin n → ℝ := fun i ↦ (toEuclideanLin A).singularValues i
   let D : Matrix (Fin n) (Fin n) 𝕜 := diagonal fun i ↦ (σ i : 𝕜)
@@ -439,7 +442,7 @@ private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (F
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [D, diagonal_mul]
   have hsum : ∑ i : Fin n, σ i * (1 - RCLike.re ((Q : Matrix (Fin n) (Fin n) 𝕜) i i)) = 0 := by
-    have htn : A.traceNorm = ∑ i : Fin n, σ i := traceNorm_eq_sum_singularValues_fin A
+    have htn : A.kyFanTraceNorm = ∑ i : Fin n, σ i := traceNorm_eq_sum_singularValues_fin A
     have hsub : ∑ i : Fin n, σ i * (1 - RCLike.re ((Q : Matrix (Fin n) (Fin n) 𝕜) i i)) =
         (∑ i : Fin n, σ i) -
           ∑ i : Fin n, σ i * RCLike.re ((Q : Matrix (Fin n) (Fin n) 𝕜) i i) := by
@@ -494,9 +497,9 @@ private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (F
 
 /-- **Positive-semidefinite trace equality characterization**: a square matrix `A : Matrix ι ι 𝕜`
 (`𝕜` satisfying `RCLike 𝕜`, e.g. `ℂ` with `ComplexOrder` or `ℝ`) is positive semidefinite if and
-only if `RCLike.re A.trace = A.traceNorm`. -/
+only if `RCLike.re A.trace = A.kyFanTraceNorm`. -/
 theorem posSemidef_iff_re_trace_eq_traceNorm {A : Matrix ι ι 𝕜} :
-    A.PosSemidef ↔ RCLike.re A.trace = A.traceNorm := by
+    A.PosSemidef ↔ RCLike.re A.trace = A.kyFanTraceNorm := by
   refine ⟨fun hA ↦ hA.traceNorm_eq_re_trace.symm, fun h ↦ ?_⟩
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   rw [← posSemidef_submatrix_equiv e.symm]
@@ -507,9 +510,9 @@ theorem posSemidef_iff_re_trace_eq_traceNorm {A : Matrix ι ι 𝕜} :
   rw [htr, traceNorm_submatrix_equiv, h]
 
 /-- **Real positive-semidefinite trace equality characterization**: a real square matrix
-`A : Matrix ι ι ℝ` is positive semidefinite if and only if `A.trace = A.traceNorm`. -/
+`A : Matrix ι ι ℝ` is positive semidefinite if and only if `A.trace = A.kyFanTraceNorm`. -/
 theorem posSemidef_iff_trace_eq_traceNorm {A : Matrix ι ι ℝ} :
-    A.PosSemidef ↔ A.trace = A.traceNorm :=
+    A.PosSemidef ↔ A.trace = A.kyFanTraceNorm :=
   posSemidef_iff_re_trace_eq_traceNorm
 
 end VariationalTrace
@@ -654,34 +657,34 @@ theorem IsSymm.exists_isSymm_orthogonal_mul_posSemidef {C : Matrix ι ι ℝ} (h
   exact ⟨P, hP, hPHerm.isSymm, hPC⟩
 
 /-- Core trace-sandwich step for Day–So: if `P ∈ unitaryGroup ι 𝕜` makes `P * (A + B)` positive
-semidefinite and `(A + B).traceNorm = A.traceNorm + B.traceNorm`, then both `P * A` and `P * B` are
-positive semidefinite. -/
+semidefinite and `(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm`, then both `P * A`
+and `P * B` are positive semidefinite. -/
 private theorem posSemidef_mul_of_posSemidef_mul_add_of_traceNorm_add_eq {A B P : Matrix ι ι 𝕜}
     (hP : P ∈ unitaryGroup ι 𝕜) (hPAB : (P * (A + B)).PosSemidef)
-    (heq : (A + B).traceNorm = A.traceNorm + B.traceNorm) :
+    (heq : (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm) :
     (P * A).PosSemidef ∧ (P * B).PosSemidef := by
   let Pu : unitaryGroup ι 𝕜 := ⟨P, hP⟩
   have hsum : RCLike.re (P * A).trace + RCLike.re (P * B).trace =
-      (P * A).traceNorm + (P * B).traceNorm := by
+      (P * A).kyFanTraceNorm + (P * B).kyFanTraceNorm := by
     calc RCLike.re (P * A).trace + RCLike.re (P * B).trace
         = RCLike.re (P * (A + B)).trace := by
           rw [mul_add, trace_add, map_add]
-      _ = (P * (A + B)).traceNorm := hPAB.traceNorm_eq_re_trace.symm
-      _ = (A + B).traceNorm := traceNorm_unitary_mul Pu (A + B)
-      _ = A.traceNorm + B.traceNorm := heq
-      _ = (P * A).traceNorm + (P * B).traceNorm := by
+      _ = (P * (A + B)).kyFanTraceNorm := hPAB.traceNorm_eq_re_trace.symm
+      _ = (A + B).kyFanTraceNorm := traceNorm_unitary_mul Pu (A + B)
+      _ = A.kyFanTraceNorm + B.kyFanTraceNorm := heq
+      _ = (P * A).kyFanTraceNorm + (P * B).kyFanTraceNorm := by
           rw [← traceNorm_unitary_mul Pu A, ← traceNorm_unitary_mul Pu B]
-  have hleA : RCLike.re (P * A).trace ≤ (P * A).traceNorm := re_trace_le_traceNorm (P * A)
-  have hleB : RCLike.re (P * B).trace ≤ (P * B).traceNorm := re_trace_le_traceNorm (P * B)
+  have hleA : RCLike.re (P * A).trace ≤ (P * A).kyFanTraceNorm := re_trace_le_traceNorm (P * A)
+  have hleB : RCLike.re (P * B).trace ≤ (P * B).kyFanTraceNorm := re_trace_le_traceNorm (P * B)
   exact ⟨posSemidef_iff_re_trace_eq_traceNorm.mpr (by linarith),
     posSemidef_iff_re_trace_eq_traceNorm.mpr (by linarith)⟩
 
 /-- **Day–So singular-value triangle equality theorem** (unitary form over `RCLike 𝕜`, covering both
-`ℂ` and `ℝ`): `(A + B).traceNorm = A.traceNorm + B.traceNorm` holds if and only if there exists a
-unitary matrix `P ∈ unitaryGroup ι 𝕜` such that both `P * A` and `P * B` are positive semidefinite.
--/
+`ℂ` and `ℝ`): `(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm` holds if and only if
+there exists a unitary matrix `P ∈ unitaryGroup ι 𝕜` such that both `P * A` and `P * B` are
+positive semidefinite. -/
 theorem traceNorm_add_eq_iff_exists_unitary_posSemidef (A B : Matrix ι ι 𝕜) :
-    (A + B).traceNorm = A.traceNorm + B.traceNorm ↔
+    (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm ↔
       ∃ P ∈ unitaryGroup ι 𝕜, (P * A).PosSemidef ∧ (P * B).PosSemidef := by
   constructor
   · intro heq
@@ -692,13 +695,14 @@ theorem traceNorm_add_eq_iff_exists_unitary_posSemidef (A B : Matrix ι ι 𝕜)
     have hPAB : (P * (A + B)).PosSemidef := by
       rw [mul_add]
       exact hPA.add hPB
-    calc (A + B).traceNorm = (P * (A + B)).traceNorm := (traceNorm_unitary_mul Pu (A + B)).symm
+    calc (A + B).kyFanTraceNorm
+        = (P * (A + B)).kyFanTraceNorm := (traceNorm_unitary_mul Pu (A + B)).symm
       _ = RCLike.re (P * (A + B)).trace := hPAB.traceNorm_eq_re_trace
       _ = RCLike.re (P * A).trace + RCLike.re (P * B).trace := by
           rw [mul_add, trace_add, map_add]
-      _ = (P * A).traceNorm + (P * B).traceNorm := by
+      _ = (P * A).kyFanTraceNorm + (P * B).kyFanTraceNorm := by
           rw [← hPA.traceNorm_eq_re_trace, ← hPB.traceNorm_eq_re_trace]
-      _ = A.traceNorm + B.traceNorm := by
+      _ = A.kyFanTraceNorm + B.kyFanTraceNorm := by
           rw [traceNorm_unitary_mul Pu A, traceNorm_unitary_mul Pu B]
 
 /-- **Day–So singular-value triangle equality theorem** in `Fin n` singular-value sum form over
@@ -713,11 +717,11 @@ theorem sum_singularValues_add_eq_iff_exists_unitary_posSemidef {n : ℕ}
     traceNorm_add_eq_iff_exists_unitary_posSemidef A B
 
 /-- **Day–So singular-value triangle equality theorem** (real orthogonal form): for real `ι × ι`
-matrices `A, B`, `(A + B).traceNorm = A.traceNorm + B.traceNorm` holds if and only if there exists a
-real orthogonal matrix `P ∈ orthogonalGroup ι ℝ` such that both `P * A` and `P * B` are positive
-semidefinite. -/
+matrices `A, B`, `(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm` holds if and only if
+there exists a real orthogonal matrix `P ∈ orthogonalGroup ι ℝ` such that both `P * A` and `P * B`
+are positive semidefinite. -/
 theorem traceNorm_add_eq_iff_exists_orthogonal_posSemidef (A B : Matrix ι ι ℝ) :
-    (A + B).traceNorm = A.traceNorm + B.traceNorm ↔
+    (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm ↔
       ∃ P ∈ orthogonalGroup ι ℝ, (P * A).PosSemidef ∧ (P * B).PosSemidef :=
   traceNorm_add_eq_iff_exists_unitary_posSemidef A B
 
@@ -732,11 +736,12 @@ theorem sum_singularValues_add_eq_iff_exists_orthogonal_posSemidef {n : ℕ}
   sum_singularValues_add_eq_iff_exists_unitary_posSemidef A B
 
 /-- **Hermitian-unitary refinement of the Day–So theorem**: when `A + B` is Hermitian and
-`(A + B).traceNorm = A.traceNorm + B.traceNorm`, there exists a simultaneously Hermitian and unitary
-matrix `P ∈ unitaryGroup ι 𝕜` such that `P * (A + B)`, `P * A`, and `P * B` are all positive
-semidefinite. -/
+`(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm`, there exists a simultaneously
+Hermitian and unitary matrix `P ∈ unitaryGroup ι 𝕜` such that `P * (A + B)`, `P * A`, and `P * B`
+are all positive semidefinite. -/
 theorem IsHermitian.exists_isHermitian_unitary_posSemidef_of_traceNorm_add_eq {A B : Matrix ι ι 𝕜}
-    (hAB : (A + B).IsHermitian) (heq : (A + B).traceNorm = A.traceNorm + B.traceNorm) :
+    (hAB : (A + B).IsHermitian)
+    (heq : (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm) :
     ∃ P ∈ unitaryGroup ι 𝕜, P.IsHermitian ∧ (P * (A + B)).PosSemidef ∧
       (P * A).PosSemidef ∧ (P * B).PosSemidef := by
   obtain ⟨P, hP, hPHerm, hPAB⟩ := hAB.exists_isHermitian_unitary_mul_posSemidef
@@ -744,11 +749,11 @@ theorem IsHermitian.exists_isHermitian_unitary_posSemidef_of_traceNorm_add_eq {A
   exact ⟨P, hP, hPHerm, hPAB, hPA, hPB⟩
 
 /-- **Symmetric-orthogonal refinement of the Day–So theorem**: when `A + B` is real symmetric and
-`(A + B).traceNorm = A.traceNorm + B.traceNorm`, there exists a simultaneously symmetric and
-orthogonal matrix `P ∈ orthogonalGroup ι ℝ` such that `P * (A + B)`, `P * A`, and `P * B` are all
-positive semidefinite. -/
+`(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm`, there exists a simultaneously
+symmetric and orthogonal matrix `P ∈ orthogonalGroup ι ℝ` such that `P * (A + B)`, `P * A`, and
+`P * B` are all positive semidefinite. -/
 theorem IsSymm.exists_isSymm_orthogonal_posSemidef_of_traceNorm_add_eq {A B : Matrix ι ι ℝ}
-    (hAB : (A + B).IsSymm) (heq : (A + B).traceNorm = A.traceNorm + B.traceNorm) :
+    (hAB : (A + B).IsSymm) (heq : (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm) :
     ∃ P ∈ orthogonalGroup ι ℝ, P.IsSymm ∧ (P * (A + B)).PosSemidef ∧
       (P * A).PosSemidef ∧ (P * B).PosSemidef := by
   obtain ⟨P, hP, hPHerm, hPAB, hPA, hPB⟩ :=
@@ -762,17 +767,18 @@ end DaySo
 section Witnesses
 
 /-- Benchmark check: the trace norm of the `2 × 2` real identity matrix is `2`. -/
-theorem traceNorm_one_fin_two : (1 : Matrix (Fin 2) (Fin 2) ℝ).traceNorm = 2 := by
+theorem traceNorm_one_fin_two : (1 : Matrix (Fin 2) (Fin 2) ℝ).kyFanTraceNorm = 2 := by
   simp
 
 /-- Indefinite equality witness on `2 × 2` real matrices: `diagonal ![1, -2]` and
 `diagonal ![3, -1]` are neither positive semidefinite nor negative semidefinite, yet achieve
-trace-norm additivity `(A + B).traceNorm = A.traceNorm + B.traceNorm = 7`. -/
+trace-norm additivity `(A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm = 7`. -/
 theorem traceNorm_add_eq_indefinite_fin_two :
     let A : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![1, -2]
     let B : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![3, -1]
     ¬ A.PosSemidef ∧ ¬ B.PosSemidef ∧
-      (A + B).traceNorm = A.traceNorm + B.traceNorm ∧ (A + B).traceNorm = 7 := by
+      (A + B).kyFanTraceNorm = A.kyFanTraceNorm + B.kyFanTraceNorm ∧
+      (A + B).kyFanTraceNorm = 7 := by
   dsimp only
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [posSemidef_diagonal_iff]
@@ -791,11 +797,11 @@ theorem traceNorm_add_eq_indefinite_fin_two :
     norm_num
 
 /-- Strict triangle-inequality witness on `2 × 2` real matrices: for `A = diagonal ![1, 0]` and
-`B = diagonal ![-1, 1]`, `(A + B).traceNorm = 1 < 3 = A.traceNorm + B.traceNorm`. -/
+`B = diagonal ![-1, 1]`, `(A + B).kyFanTraceNorm = 1 < 3 = A.kyFanTraceNorm + B.kyFanTraceNorm`. -/
 theorem traceNorm_add_lt_fin_two :
     let A : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![1, 0]
     let B : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![-1, 1]
-    (A + B).traceNorm < A.traceNorm + B.traceNorm := by
+    (A + B).kyFanTraceNorm < A.kyFanTraceNorm + B.kyFanTraceNorm := by
   dsimp only
   rw [diagonal_add, traceNorm_diagonal, traceNorm_diagonal, traceNorm_diagonal]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]

@@ -470,7 +470,7 @@ variable {X Y Z : Type*} {c k : ℕ}
 protocol where Alice outputs the public transcript value `P.out τ`. -/
 @[expose] def InteractiveProtocol.toPrivateOutputProtocol (P : InteractiveProtocol X Y Z c) :
     PrivateOutputProtocol X Y Z c where
-  aliceSpeaks t _ := P.aliceSpeaks t
+  aliceSpeaks := P.aliceSpeaks
   aliceBit := P.aliceBit
   bobBit := P.bobBit
   aliceOutputs _ := true
@@ -480,7 +480,7 @@ protocol where Alice outputs the public transcript value `P.out τ`. -/
 /-- Definitional equality unfolding `InteractiveProtocol.toPrivateOutputProtocol`. -/
 lemma InteractiveProtocol.toPrivateOutputProtocol_def (P : InteractiveProtocol X Y Z c) :
     P.toPrivateOutputProtocol =
-      { aliceSpeaks := fun t _ ↦ P.aliceSpeaks t, aliceBit := P.aliceBit, bobBit := P.bobBit,
+      { aliceSpeaks := P.aliceSpeaks, aliceBit := P.aliceBit, bobBit := P.bobBit,
         aliceOutputs := fun _ ↦ true, outAlice := fun _ τ ↦ P.out τ,
         outBob := fun _ τ ↦ P.out τ } := rfl
 

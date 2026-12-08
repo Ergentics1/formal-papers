@@ -103,7 +103,8 @@ theorem invariant_coe_apply {τ : SmoothTwoForm 𝓘(ℝ, E) M}
   exact h
 
 /-- Extract pointwise taming of a Kähler 2-form on the model space `E`. -/
-theorem isKahler_tames_coe_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem isKahler_tames_coe_apply [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x : M) {u : E} (hu : u ≠ 0) : 0 < smoothTwoFormAt σ x ![u, Complex.I • u] := by
   let u' : TangentSpace 𝓘(ℝ, E) x := u
   have h := SmoothTwoForm.tames_iff.mp hσ.tames x u' hu
@@ -112,8 +113,9 @@ theorem isKahler_tames_coe_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
 
 /-- For a Kähler form `σ`, its Hermitian matrix `twoFormMatrix b (smoothTwoFormAt σ x)` is positive
 definite. -/
-theorem posDef_twoFormMatrix_of_isKahler {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) :
+theorem posDef_twoFormMatrix_of_isKahler [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
     (twoFormMatrix b (smoothTwoFormAt σ x)).PosDef :=
   (posDef_twoFormMatrix_iff b (invariant_coe_apply hσ.invariant x)).mpr
     fun _ hu ↦ isKahler_tames_coe_apply hσ x hu
@@ -278,8 +280,9 @@ theorem twoFormMatrix_perturbedForm {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
 /-- **Pointwise Monge–Ampère wedge-power formula on a complex manifold**:
 for Kähler `σ`, any `J_M`-invariant 2-form `τ`, and any `ℂ`-basis `b` of `E`,
 `(τ.wedgePow n).1 x = (det(M_τ) / det(M_σ)) • (σ.wedgePow n).1 x`. -/
-theorem wedgePow_eq_det_div_det_smul {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem wedgePow_eq_det_div_det_smul [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : τ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (x : M) :
     (τ.wedgePow n).1 x =
       ((twoFormMatrix b (smoothTwoFormAt τ x)).det.re /
@@ -291,8 +294,9 @@ theorem wedgePow_eq_det_div_det_smul {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
 
 /-- For Kähler `σ` (`Module.finrank ℂ E = n`), the top wedge power `(σ.wedgePow n).1 x` is
 nonzero at every point `x : M`. -/
-theorem wedgePow_ne_zero_of_isKahler {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) :
+theorem wedgePow_ne_zero_of_isKahler [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
     (σ.wedgePow n).1 x ≠ 0 := by
   have hA := posDef_twoFormMatrix_of_isKahler b hσ x
   let S := posDefInvSqrt hA
@@ -323,8 +327,9 @@ theorem wedgePow_ne_zero_of_isKahler {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
 
 /-- Pointwise equivalence between the global Monge–Ampère wedge-power equation and the scalar
 determinant equation in any `ℂ`-basis `b` of `E`. -/
-theorem mongeAmpere_eq_iff_det {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem mongeAmpere_eq_iff_det [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ G : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     (σ.perturbedForm φ).wedgePow n = SmoothForm.funSMulₗ G (σ.wedgePow n) ↔
       ∀ x : M,
@@ -354,7 +359,7 @@ theorem mongeAmpere_eq_iff_det {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
 for any Kähler form `σ` on `M` and smooth `φ`,
 `Hess_{g_σ} φ(u, u) + Hess_{g_σ} φ(J u, J u) = 2 * (realIDelDelBar E φ).eval₂ x u (J u)`. -/
 theorem kahler_hessian_pair_eq_two_realIDelDelBar [FiniteDimensional ℂ E] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) (u : TangentSpace 𝓘(ℝ, E) x) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -458,7 +463,7 @@ theorem kahler_hessian_pair_eq_two_realIDelDelBar [FiniteDimensional ℂ E] [T2S
 /-- **Kähler Laplacian–`i∂∂̄` complex trace identity**:
 `Δ_{g_σ} φ(x) = 2 * Re tr_ℂ(M_σ(x)⁻¹ * (2 L_φ(x)))` in any `ℂ`-basis `b` of `E`. -/
 theorem laplaceBeltrami_eq_two_trace_inv_mul_two_levi [FiniteDimensional ℂ E] [T2Space M] {n : ℕ}
-    (b : Module.Basis (Fin n) ℂ E) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (b : Module.Basis (Fin n) ℂ E) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -654,7 +659,7 @@ if `φ₁, φ₂ ∈ σ.kahlerPotentials` solve `(σ_{φ_i})^n = G_i σ^n` with
 `G_i x = exp(lam * φ_i x + F_i x)` and `lam > 0` on compact `M`, then `φ₁ x - φ₂ x ≤ C / lam`
 whenever `∀ y, F₂ y - F₁ y ≤ C`. -/
 theorem mongeAmpere_sub_le_of_pos [FiniteDimensional ℂ E] [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {lam : ℝ} (hlam : 0 < lam)
     {φ₁ φ₂ G₁ G₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {F₁ F₂ : M → ℝ}
     (hφ₁ : φ₁ ∈ σ.kahlerPotentials) (hφ₂ : φ₂ ∈ σ.kahlerPotentials)
@@ -717,7 +722,7 @@ theorem mongeAmpere_sub_le_of_pos [FiniteDimensional ℂ E] [CompactSpace M]
 equation
 `(σ + i∂∂̄ φ)^n = e^{lam • φ + F} σ^n` (`lam > 0`) on a compact complex manifold. -/
 theorem mongeAmpere_unique_of_pos [FiniteDimensional ℂ E] [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {lam : ℝ} (hlam : 0 < lam)
     {φ₁ φ₂ G₁ G₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {F : M → ℝ}
     (hφ₁ : φ₁ ∈ σ.kahlerPotentials) (hφ₂ : φ₂ ∈ σ.kahlerPotentials)
@@ -738,7 +743,7 @@ theorem mongeAmpere_unique_of_pos [FiniteDimensional ℂ E] [CompactSpace M]
 if `|F x| ≤ M_F` for all `x` and `φ ∈ σ.kahlerPotentials` solves `(σ_φ)^n = e^{lam • φ + F} σ^n`,
 then `|φ x| ≤ M_F / lam` for all `x`. -/
 theorem mongeAmpere_c0_bound [FiniteDimensional ℂ E] [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {lam M_F : ℝ} (hlam : 0 < lam)
     {φ G : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {F : M → ℝ}
     (hφ : φ ∈ σ.kahlerPotentials)

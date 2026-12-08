@@ -471,11 +471,11 @@ private lemma continuous_eval_mvPolynomial {I : Type*} (f : MvPolynomial I ℝ) 
   | C a => simpa using continuous_const
   | add p q hp hq =>
     have : (fun z : I → ℝ ↦ eval z (p + q)) = fun z ↦ eval z p + eval z q :=
-      funext fun z ↦ map_add _ _ _
+      _root_.funext fun z ↦ map_add _ _ _
     rw [this]; exact hp.add hq
   | mul_X p i hp =>
     have : (fun z : I → ℝ ↦ eval z (p * X i)) = fun z ↦ eval z p * z i :=
-      funext fun z ↦ by simp [map_mul]
+      _root_.funext fun z ↦ by simp [map_mul]
     rw [this]; exact hp.mul (continuous_apply i)
 
 private lemma hasDerivAt_eval_line {I : Type*} [Fintype I] (f : MvPolynomial I ℝ)
@@ -485,11 +485,11 @@ private lemma hasDerivAt_eval_line {I : Type*} [Fintype I] (f : MvPolynomial I �
   classical
   induction f using MvPolynomial.induction_on with
   | C a =>
-    simp only [eval_C, dirDeriv_def, pderiv_C, mul_zero, Finset.sum_const_zero, map_zero]
+    simp only [eval_C, dirDeriv_C, map_zero]
     exact hasDerivAt_const t a
   | add p q hp hq =>
     rw [show (fun s : ℝ ↦ eval (x + s • v) (p + q)) =
-        fun s ↦ eval (x + s • v) p + eval (x + s • v) q from funext fun s ↦ map_add _ _ _,
+        fun s ↦ eval (x + s • v) p + eval (x + s • v) q from _root_.funext fun s ↦ map_add _ _ _,
       dirDeriv_add, map_add]
     exact hp.add hq
   | mul_X p i hp =>
@@ -498,21 +498,17 @@ private lemma hasDerivAt_eval_line {I : Type*} [Fintype I] (f : MvPolynomial I �
       simpa using ((hasDerivAt_id t).mul_const (v i)).const_add (x i)
     have hdir : MvPolynomial.dirDeriv v (p * X i) =
         MvPolynomial.dirDeriv v p * X i + C (v i) * p := by
-      simp only [dirDeriv_def, pderiv_mul, mul_add, Finset.sum_add_distrib, Finset.sum_mul]
-      congr 1
-      · exact Finset.sum_congr rfl fun j _ ↦ by ring
-      · rw [Finset.sum_eq_single i (fun j _ hji ↦ by rw [pderiv_X_of_ne hji.symm]; ring)
-          (fun h ↦ absurd (Finset.mem_univ i) h), pderiv_X_self, mul_one]
+      rw [dirDeriv_mul, dirDeriv_X, mul_comm p]
     rw [show (fun s : ℝ ↦ eval (x + s • v) (p * X i)) =
         fun s ↦ eval (x + s • v) p * eval (x + s • v) (X i : MvPolynomial I ℝ) from
-          funext fun s ↦ map_mul _ _ _, hdir, map_add, map_mul, map_mul, eval_C]
+          _root_.funext fun s ↦ map_mul _ _ _, hdir, map_add, map_mul, map_mul, eval_C]
     convert hp.mul hX using 1; ring
 
 private lemma eval_dirDeriv_self_eq {I : Type*} [Fintype I] {d : ℕ} {f : MvPolynomial I ℝ}
     (hf : f.IsHomogeneous d) (z : I → ℝ) :
     eval z (MvPolynomial.dirDeriv z f) = (d : ℝ) * eval z f := by
-  simpa only [dirDeriv_def, map_sum, map_mul, eval_C, eval_X, nsmul_eq_mul, map_natCast] using
-    congrArg (eval z) (sum_X_mul_pderiv_eq hf)
+  simpa only [dirDeriv_apply, smul_eq_C_mul, map_sum, map_mul, eval_C, eval_X, nsmul_eq_mul,
+    map_natCast] using congrArg (eval z) (sum_X_mul_pderiv_eq hf)
 
 private lemma iterDirDeriv_isHomogeneous {I : Type*} [Fintype I] (z : I → ℝ) (k : ℕ) :
     ∀ {m : ℕ} {f : MvPolynomial I ℝ}, f.IsHomogeneous m →
@@ -567,21 +563,24 @@ private lemma pderiv_pderiv_eq_C_scalarHessian {I : Type*} {q : MvPolynomial I �
 private lemma eval_dirDeriv_deg_two_eq_toBilin' {I : Type*} [Fintype I] [DecidableEq I]
     {q : MvPolynomial I ℝ} (hq : q.IsHomogeneous 2) (v w : I → ℝ) :
     eval w (MvPolynomial.dirDeriv v q) = Matrix.toBilin' (scalarHessian q) v w := by
-  rw [dirDeriv_def, map_sum, Matrix.toBilin'_apply', dotProduct]
+  rw [dirDeriv_apply, map_sum, Matrix.toBilin'_apply', dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have he := congrArg (eval w) (sum_X_mul_pderiv_eq (show (MvPolynomial.pderiv i q).IsHomogeneous 1
     from hq.pderiv (i := i)))
   simp only [one_smul, map_sum, map_mul, eval_X, pderiv_pderiv_eq_C_scalarHessian hq, eval_C] at he
-  rw [map_mul, eval_C, ← he, Matrix.mulVec, dotProduct, Finset.mul_sum, Finset.mul_sum]
+  rw [smul_eq_C_mul, map_mul, eval_C, ← he, Matrix.mulVec, dotProduct, Finset.mul_sum,
+    Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [(scalarHessian_isSymm q).apply j i]; ring
 
 private lemma eval_dirDeriv_dirDeriv_deg_two_eq_toBilin' {I : Type*} [Fintype I] [DecidableEq I]
     {q : MvPolynomial I ℝ} (hq : q.IsHomogeneous 2) (z v : I → ℝ) :
     eval z (MvPolynomial.dirDeriv v (MvPolynomial.dirDeriv v q)) =
       Matrix.toBilin' (scalarHessian q) v v := by
-  simp only [dirDeriv_def, map_sum, pderiv_C_mul, pderiv_pderiv_eq_C_scalarHessian hq, map_mul,
-    eval_C, Finset.mul_sum, Matrix.toBilin'_apply', dotProduct, Matrix.mulVec]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  simp only [dirDeriv_apply, smul_eq_C_mul, map_sum, pderiv_C_mul,
+    pderiv_pderiv_eq_C_scalarHessian hq, map_mul, eval_C, Finset.mul_sum, Matrix.toBilin'_apply',
+    dotProduct, Matrix.mulVec]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [(scalarHessian_isSymm q).apply j i]; ring
 
 private lemma lorentzian_hessian_log_nonpos {I : Type*} [Fintype I] {d : ℕ}
     {f : MvPolynomial I ℝ} (hf : f.IsLorentzian d) {z : I → ℝ} (hz : ∀ i, 0 < z i) (v : I → ℝ) :
@@ -592,13 +591,13 @@ private lemma lorentzian_hessian_log_nonpos {I : Type*} [Fintype I] {d : ℕ}
   · have h0 : ∀ i, MvPolynomial.pderiv i f = 0 := fun i ↦ by
       ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
       rw [hf.isHomogeneous.coeff_eq_zero (by rw [map_add, Finsupp.degree_single]; omega), zero_mul]
-    simp [dirDeriv_def, h0]
+    simp [dirDeriv_apply, h0]
   · have h0 : MvPolynomial.dirDeriv v (MvPolynomial.dirDeriv v f) = 0 := by
       have hdeg0 : (MvPolynomial.dirDeriv v f).IsHomogeneous 0 := hf.isHomogeneous.dirDeriv v
       have hp0 : ∀ i, MvPolynomial.pderiv i (MvPolynomial.dirDeriv v f) = 0 := fun i ↦ by
         ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
         rw [hdeg0.coeff_eq_zero (by rw [map_add, Finsupp.degree_single]; omega), zero_mul]
-      rw [dirDeriv_def]; simp [hp0]
+      rw [dirDeriv_apply]; simp [hp0]
     rw [h0, map_zero, mul_zero]; exact sq_nonneg _
   · let q : MvPolynomial I ℝ := (MvPolynomial.dirDeriv z)^[n] f
     have hq_lor : q.IsLorentzian 2 := by
@@ -1441,11 +1440,12 @@ theorem IsStronglyLogConcave.eval_le_pow_sum_pderiv_one {I : Type*} [Fintype I] 
       dsimp only [ψ]; rw [show u + (1 : ℝ) • v = w by ext i; simp [v]]
     rw [slope_def_field, sub_zero, div_one, hψ1, show ψ 0 = 1 by simp [ψ, u, h1]] at hslope
     have heuler : ∑ i : I, eval u (MvPolynomial.pderiv i f) = (d : ℝ) := by
-      simpa [dirDeriv_def, u, h1] using eval_dirDeriv_self_eq hdeg u
+      simpa [dirDeriv_apply, smul_eq_C_mul, u, h1] using eval_dirDeriv_self_eq hdeg u
     have hdir_v : eval u (MvPolynomial.dirDeriv v f) =
         (∑ i : I, eval u (MvPolynomial.pderiv i f) * w i) - (d : ℝ) := by
-      rw [dirDeriv_def, map_sum, ← heuler, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp only [v, u, Pi.sub_apply, map_mul, eval_C]; ring
+      rw [dirDeriv_apply, map_sum, ← heuler, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ by
+        simp only [v, u, Pi.sub_apply, smul_eq_C_mul, map_mul, eval_C]; ring
     have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
     have hroot_le : (eval w f) ^ ((d : ℝ)⁻¹) ≤
         (d : ℝ)⁻¹ * ∑ i : I, eval u (MvPolynomial.pderiv i f) * w i := by

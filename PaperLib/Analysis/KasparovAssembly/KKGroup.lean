@@ -609,7 +609,7 @@ noncomputable def opposite (c : EquivariantKasparovCycle α β) : EquivariantKas
     grading := -c.grading, grading_involutive := fun x ↦ by simp [c.grading_involutive x]
     grading_smul := fun b x ↦ by
       change -c.grading (op b • x) = op (β.grading b) • (-c.grading x)
-      rw [c.grading_smul b x]; exact CStarModule.ext_inner_left Bᵐᵒᵖ fun _ ↦ by simp
+      rw [c.grading_smul b x]; exact CStarModule.ext_inner_left (A := Bᵐᵒᵖ) fun _ ↦ by simp
     grading_inner := fun x y ↦ by
       change unop (inner Bᵐᵒᵖ (-c.grading x) (-c.grading y)) = β.grading (unop (inner Bᵐᵒᵖ x y))
       rw [CStarModule.inner_neg_left, CStarModule.inner_neg_right, neg_neg, c.grading_inner]

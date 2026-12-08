@@ -181,9 +181,9 @@ private noncomputable def indepSuccEquivSum (G : SimpleGraph V) (v : V) (k : ℕ
 containing `v` gives $i_{k+1}(G) = i_{k+1}(G - v) + i_k(G - N[v])$. -/
 theorem indepSetCount_succ_eq_deleteVertex_add_deleteClosedNeighborhood [Finite V]
     (G : SimpleGraph V) (v : V) (k : ℕ) :
-    G.indepSetCount (k + 1) =
-      (G.deleteVertex v).indepSetCount (k + 1) +
-        (G.deleteClosedNeighborhood v).indepSetCount k := by
+    G.nIndepSetCount (k + 1) =
+      (G.deleteVertex v).nIndepSetCount (k + 1) +
+        (G.deleteClosedNeighborhood v).nIndepSetCount k := by
   classical
   let : Fintype V := Fintype.ofFinite V
   rw [indepSetCount_def, indepSetCount_def, indepSetCount_def,
@@ -214,7 +214,7 @@ variable {V : Type*}
 /-- Every size `k ≤ G.indepNum` is realized by at least one independent set in a finite graph `G`.
 -/
 theorem indepSetCount_pos_of_le_indepNum [Finite V] {G : SimpleGraph V} {k : ℕ}
-    (hk : k ≤ G.indepNum) : 0 < G.indepSetCount k := by
+    (hk : k ≤ G.indepNum) : 0 < G.nIndepSetCount k := by
   classical
   let : Fintype V := Fintype.ofFinite V
   obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
@@ -226,7 +226,7 @@ theorem indepSetCount_pos_of_le_indepNum [Finite V] {G : SimpleGraph V} {k : ℕ
 
 /-- No independent set in a finite graph `G` has size strictly exceeding `G.indepNum`. -/
 theorem indepSetCount_eq_zero_of_indepNum_lt [Finite V] {G : SimpleGraph V} {k : ℕ}
-    (hk : G.indepNum < k) : G.indepSetCount k = 0 := by
+    (hk : G.indepNum < k) : G.nIndepSetCount k = 0 := by
   classical
   let : Fintype V := Fintype.ofFinite V
   have : IsEmpty {S : Finset V // G.IsNIndepSet k S} :=
@@ -235,19 +235,19 @@ theorem indepSetCount_eq_zero_of_indepNum_lt [Finite V] {G : SimpleGraph V} {k :
 
 /-- A finite graph `G` has a `k`-independent set iff `k ≤ G.indepNum`. -/
 theorem indepSetCount_pos_iff_le_indepNum [Finite V] {G : SimpleGraph V} {k : ℕ} :
-    0 < G.indepSetCount k ↔ k ≤ G.indepNum :=
+    0 < G.nIndepSetCount k ↔ k ≤ G.indepNum :=
   ⟨fun hpos ↦ by_contra fun hk ↦
     (Nat.pos_iff_ne_zero.mp hpos) (indepSetCount_eq_zero_of_indepNum_lt (not_le.mp hk)),
     indepSetCount_pos_of_le_indepNum⟩
 
-/-- Every finite graph has at least one maximum independent set (`0 < G.indepSetCount G.indepNum`).
+/-- Every finite graph has at least one maximum independent set (`0 < G.nIndepSetCount G.indepNum`).
 -/
 theorem indepSetCount_indepNum_pos [Finite V] (G : SimpleGraph V) :
-    0 < G.indepSetCount G.indepNum :=
+    0 < G.nIndepSetCount G.indepNum :=
   indepSetCount_pos_of_le_indepNum le_rfl
 
-/-- Every singleton vertex subset is a `1`-independent set, so `G.indepSetCount 1 = Nat.card V`. -/
-theorem indepSetCount_one (G : SimpleGraph V) : G.indepSetCount 1 = Nat.card V := by
+/-- Every singleton vertex subset is a `1`-independent set, so `G.nIndepSetCount 1 = Nat.card V`. -/
+theorem indepSetCount_one (G : SimpleGraph V) : G.nIndepSetCount 1 = Nat.card V := by
   classical
   rw [indepSetCount_def]
   refine Nat.card_congr
@@ -324,19 +324,19 @@ private lemma isLogConcaveFin_congr_len {a b : ℕ} {f g : ℕ → ℕ} (hab : a
   rfl
 
 /-- A simple graph `G` has a **unimodal independent-set sequence** if the sequence
-`k ↦ G.indepSetCount k` on `0, ..., G.indepNum` satisfies `IsUnimodalFin`. -/
+`k ↦ G.nIndepSetCount k` on `0, ..., G.indepNum` satisfies `IsUnimodalFin`. -/
 @[expose] def IsUnimodalIndepSeq (G : SimpleGraph V) : Prop :=
-  IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i)
+  IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i)
 
 /-- Definitional equation for `PaperLib.SimpleGraph.IsUnimodalIndepSeq`. -/
 lemma isUnimodalIndepSeq_def (G : SimpleGraph V) :
-    IsUnimodalIndepSeq G = IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i) :=
+    IsUnimodalIndepSeq G = IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i) :=
   rfl
 
 /-- Characterization of `PaperLib.SimpleGraph.IsUnimodalIndepSeq`. -/
 @[simp, grind =]
 lemma isUnimodalIndepSeq_iff {G : SimpleGraph V} :
-    IsUnimodalIndepSeq G ↔ IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i) :=
+    IsUnimodalIndepSeq G ↔ IsUnimodalFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i) :=
   Iff.rfl
 
 /-- Graph isomorphisms preserve unimodality of the independent-set sequence. -/
@@ -345,19 +345,19 @@ theorem Iso.isUnimodalIndepSeq_iff {G : SimpleGraph V} {H : SimpleGraph W}
   isUnimodalFin_congr_len (congrArg (· + 1) (indepNum_congr e)) e.indepSetCount_eq
 
 /-- A simple graph `G` has a **log-concave independent-set sequence** if the sequence
-`k ↦ G.indepSetCount k` on `0, ..., G.indepNum` satisfies `IsLogConcaveFin`. -/
+`k ↦ G.nIndepSetCount k` on `0, ..., G.indepNum` satisfies `IsLogConcaveFin`. -/
 @[expose] def IsLogConcaveIndepSeq (G : SimpleGraph V) : Prop :=
-  IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i)
+  IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i)
 
 /-- Definitional equation for `PaperLib.SimpleGraph.IsLogConcaveIndepSeq`. -/
 lemma isLogConcaveIndepSeq_def (G : SimpleGraph V) :
-    IsLogConcaveIndepSeq G = IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i) :=
+    IsLogConcaveIndepSeq G = IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i) :=
   rfl
 
 /-- Characterization of `PaperLib.SimpleGraph.IsLogConcaveIndepSeq`. -/
 @[simp, grind =]
 lemma isLogConcaveIndepSeq_iff {G : SimpleGraph V} :
-    IsLogConcaveIndepSeq G ↔ IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.indepSetCount i) :=
+    IsLogConcaveIndepSeq G ↔ IsLogConcaveFin (fun i : Fin (G.indepNum + 1) ↦ G.nIndepSetCount i) :=
   Iff.rfl
 
 /-- Graph isomorphisms preserve log-concavity of the independent-set sequence. -/
@@ -369,20 +369,20 @@ theorem Iso.isLogConcaveIndepSeq_iff {G : SimpleGraph V} {H : SimpleGraph W}
 `1 ≤ k`, `k + 1 ≤ G.indepNum`, and $i_k(G)^2 < i_{k - 1}(G)\,i_{k + 1}(G)$. -/
 @[expose] def IsLogConcaveBrokenAt (G : SimpleGraph V) (k : ℕ) : Prop :=
   1 ≤ k ∧ k + 1 ≤ G.indepNum ∧
-    G.indepSetCount k ^ 2 < G.indepSetCount (k - 1) * G.indepSetCount (k + 1)
+    G.nIndepSetCount k ^ 2 < G.nIndepSetCount (k - 1) * G.nIndepSetCount (k + 1)
 
 /-- Definitional equation for `PaperLib.SimpleGraph.IsLogConcaveBrokenAt`. -/
 lemma isLogConcaveBrokenAt_def (G : SimpleGraph V) (k : ℕ) :
     IsLogConcaveBrokenAt G k =
       (1 ≤ k ∧ k + 1 ≤ G.indepNum ∧
-        G.indepSetCount k ^ 2 < G.indepSetCount (k - 1) * G.indepSetCount (k + 1)) := rfl
+        G.nIndepSetCount k ^ 2 < G.nIndepSetCount (k - 1) * G.nIndepSetCount (k + 1)) := rfl
 
 /-- Characterization of `PaperLib.SimpleGraph.IsLogConcaveBrokenAt`. -/
 @[grind =]
 lemma isLogConcaveBrokenAt_iff {G : SimpleGraph V} {k : ℕ} :
     IsLogConcaveBrokenAt G k ↔
       1 ≤ k ∧ k + 1 ≤ G.indepNum ∧
-        G.indepSetCount k ^ 2 < G.indepSetCount (k - 1) * G.indepSetCount (k + 1) := Iff.rfl
+        G.nIndepSetCount k ^ 2 < G.nIndepSetCount (k - 1) * G.nIndepSetCount (k + 1) := Iff.rfl
 
 /-- Graph isomorphisms preserve broken log-concavity indices. -/
 theorem Iso.isLogConcaveBrokenAt_iff {G : SimpleGraph V}
@@ -392,13 +392,13 @@ theorem Iso.isLogConcaveBrokenAt_iff {G : SimpleGraph V}
     PaperLib.SimpleGraph.isLogConcaveBrokenAt_iff,
     indepNum_congr e, e.indepSetCount_eq, e.indepSetCount_eq, e.indepSetCount_eq]
 
-/-- Breaking log-concavity at `k` is equivalent to strict log-convexity of `G.indepSetCount` at
+/-- Breaking log-concavity at `k` is equivalent to strict log-convexity of `G.nIndepSetCount` at
 `k` (since positive `i_{k + 1}(G)` forces `k + 1 ≤ G.indepNum`). -/
 theorem isLogConcaveBrokenAt_iff_isStrictLogConvexAt [Finite V] (G : SimpleGraph V) (k : ℕ) :
-    IsLogConcaveBrokenAt G k ↔ IsStrictLogConvexAt G.indepSetCount k := by
+    IsLogConcaveBrokenAt G k ↔ IsStrictLogConvexAt G.nIndepSetCount k := by
   refine ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, ?_, h.2⟩⟩
   by_contra hnot
-  have h0 : G.indepSetCount (k + 1) = 0 := indepSetCount_eq_zero_of_indepNum_lt (not_le.mp hnot)
+  have h0 : G.nIndepSetCount (k + 1) = 0 := indepSetCount_eq_zero_of_indepNum_lt (not_le.mp hnot)
   have hlt := h.2
   rw [h0, mul_zero] at hlt
   exact Nat.not_lt_zero _ hlt
@@ -422,14 +422,14 @@ theorem isLogConcaveIndepSeq_iff_not_exists_isLogConcaveBrokenAt (G : SimpleGrap
   simpa using not_le.mp hnot
 
 /-- For a finite graph `G`, log-concavity on `0, ..., G.indepNum` is equivalent to global
-log-concavity of `G.indepSetCount : ℕ → ℕ`. -/
+log-concavity of `G.nIndepSetCount : ℕ → ℕ`. -/
 theorem isLogConcaveIndepSeq_iff_isLogConcaveSeq [Finite V] (G : SimpleGraph V) :
-    IsLogConcaveIndepSeq G ↔ IsLogConcaveSeq G.indepSetCount := by
+    IsLogConcaveIndepSeq G ↔ IsLogConcaveSeq G.nIndepSetCount := by
   refine ⟨fun h n hn ↦ ?_, fun h ↦ h.isLogConcaveFin (G.indepNum + 1)⟩
   by_cases hn_le : n + 1 ≤ G.indepNum
-  · exact (isLogConcaveFin_iff_forall_isLogConcaveAt G.indepSetCount (G.indepNum + 1)).mp h n hn
+  · exact (isLogConcaveFin_iff_forall_isLogConcaveAt G.nIndepSetCount (G.indepNum + 1)).mp h n hn
       (by omega)
-  · have h0 : G.indepSetCount (n + 1) = 0 :=
+  · have h0 : G.nIndepSetCount (n + 1) = 0 :=
       indepSetCount_eq_zero_of_indepNum_lt (not_le.mp hn_le)
     rw [isLogConcaveAt_iff, h0, mul_zero]
     exact ⟨hn, Nat.zero_le _⟩
@@ -438,7 +438,7 @@ theorem isLogConcaveIndepSeq_iff_isLogConcaveSeq [Finite V] (G : SimpleGraph V) 
 sequence. -/
 theorem IsLogConcaveIndepSeq.isUnimodalIndepSeq [Finite V] {G : SimpleGraph V}
     (hG : IsLogConcaveIndepSeq G) : IsUnimodalIndepSeq G := by
-  let a : Fin (G.indepNum + 1) → ℤ := fun i ↦ (G.indepSetCount i : ℤ)
+  let a : Fin (G.indepNum + 1) → ℤ := fun i ↦ (G.nIndepSetCount i : ℤ)
   have ha0 : ∀ i, 0 ≤ a i := fun i ↦ Nat.cast_nonneg _
   have hnoz : HasNoInternalZerosFin a := hasNoInternalZerosFin_of_pos fun i ↦
     Nat.cast_pos.mpr (indepSetCount_pos_of_le_indepNum (Nat.lt_succ_iff.mp i.2))
@@ -616,7 +616,7 @@ section Witnesses
 
 /-- In an edgeless finite graph on `V`, `indepSetCount k = (Nat.card V).choose k`. -/
 theorem indepSetCount_bot {V : Type*} [Finite V] (k : ℕ) :
-    (⊥ : SimpleGraph V).indepSetCount k = (Nat.card V).choose k := by
+    (⊥ : SimpleGraph V).nIndepSetCount k = (Nat.card V).choose k := by
   classical
   let : Fintype V := Fintype.ofFinite V
   rw [indepSetCount_def, Nat.card_eq_fintype_card]
@@ -690,7 +690,7 @@ private lemma brokenLogConcaveGraph_subset_inr_of_two_le {I : Finset (Fin 7 ⊕ 
   · exact ⟨j, rfl⟩
 
 private lemma brokenLogConcaveGraph_indepSetCount_of_two_le {k : ℕ} (hk : 2 ≤ k) :
-    brokenLogConcaveGraph.indepSetCount k = (3 : ℕ).choose k := by
+    brokenLogConcaveGraph.nIndepSetCount k = (3 : ℕ).choose k := by
   classical
   let f : Fin 3 ↪ Fin 7 ⊕ Fin 3 := ⟨Sum.inr, Sum.inr_injective⟩
   rw [indepSetCount_def, Nat.card_eq_fintype_card]
@@ -730,7 +730,7 @@ theorem brokenLogConcaveGraph_indepNum : brokenLogConcaveGraph.indepNum = 3 := b
       rw [Nat.choose_eq_zero_of_lt (not_le.mp hgt)] at hpos
       exact Nat.lt_irrefl 0 hpos
     · omega
-  · have hpos : 0 < brokenLogConcaveGraph.indepSetCount 3 := by
+  · have hpos : 0 < brokenLogConcaveGraph.nIndepSetCount 3 := by
       rw [brokenLogConcaveGraph_indepSetCount_of_two_le (by decide)]; decide
     exact indepSetCount_pos_iff_le_indepNum.mp hpos
 
@@ -752,10 +752,10 @@ at index `1`. -/
 theorem isUnimodalIndepSeq_brokenLogConcaveGraph :
     IsUnimodalIndepSeq brokenLogConcaveGraph := by
   rw [isUnimodalIndepSeq_iff]
-  have h1 : brokenLogConcaveGraph.indepSetCount 1 = 10 := by rw [indepSetCount_one]; simp
-  have h2 : brokenLogConcaveGraph.indepSetCount 2 = 3 := by
+  have h1 : brokenLogConcaveGraph.nIndepSetCount 1 = 10 := by rw [indepSetCount_one]; simp
+  have h2 : brokenLogConcaveGraph.nIndepSetCount 2 = 3 := by
     rw [brokenLogConcaveGraph_indepSetCount_of_two_le (by decide)]; decide
-  have h3 : brokenLogConcaveGraph.indepSetCount 3 = 1 := by
+  have h3 : brokenLogConcaveGraph.nIndepSetCount 3 = 1 := by
     rw [brokenLogConcaveGraph_indepSetCount_of_two_le (by decide)]; decide
   refine ⟨⟨1, by rw [brokenLogConcaveGraph_indepNum]; decide⟩,
     IsModeOfFin.of_adjacent (fun i hi him ↦ ?_) (fun j hj hmj ↦ ?_)⟩

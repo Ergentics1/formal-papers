@@ -173,7 +173,7 @@ theorem isVeryAmpleOver_pullback_baseChangeFst
     rw [hpb_P.lift_snd, hf_over]; exact hpb_A
   have hpb_top : IsPullback (baseChangeFst A L) fL f πP :=
     IsPullback.of_bot hpb_paste (hpb_P.lift_fst _ _ _).symm hpb_P
-  have hfL_closed : IsClosedImmersion fL := MorphismProperty.of_isPullback hpb_top hfC
+  have hfL_imm : IsImmersion fL := MorphismProperty.of_isPullback hpb_top hfC
   have hfL_over : fL.IsOver (Spec (.of L)) := ⟨hpb_P.lift_snd _ _ _⟩
   have htwist : LineBundleClass.pullback πP
       (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒜K 1, inferInstance⟩) =
@@ -184,7 +184,7 @@ theorem isVeryAmpleOver_pullback_baseChangeFst
     exact LineBundleClass.mk_eq_mk_iff.mpr
       ⟨@asIso _ _ _ _ (Proj.pullbackTwistingSheafMap F hF 1) hisoF⟩
   refine (LineBundleClass.isVeryAmpleOver_iff L).mpr
-    ⟨L ⊗[K] V, inferInstance, inferInstance, inferInstance, fL, hfL_closed, hfL_over, ?_⟩
+    ⟨L ⊗[K] V, inferInstance, inferInstance, inferInstance, fL, hfL_imm, hfL_over, ?_⟩
   rw [← htwist, LineBundleClass.pullback_comp, LineBundleClass.pullback_comp, hpb_P.lift_fst]
 
 end BaseChangePermanence
@@ -1274,7 +1274,9 @@ private lemma exists_closedImmersion_projectiveSpace_of_isVeryAmpleOver (A : Abe
     ∃ (n : ℕ) (i : A.toScheme ⟶ projectiveSpace K n),
       IsClosedImmersion i ∧ i.IsOver (Spec (.of K)) ∧
         M = LineBundleClass.pullback i (LineBundleClass.mk (projectiveSpaceTwistingOne K n)) := by
-  obtain ⟨N, f, hfC, hfO, rfl⟩ := (LineBundleClass.isVeryAmpleOver_iff_exists_fin K).mp hM
+  have _ : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
+  obtain ⟨N, f, hfC, hfO, rfl⟩ :=
+    (LineBundleClass.isVeryAmpleOver_iff_exists_fin_isClosedImmersion K).mp hM
   cases N with
   | zero =>
     exfalso
@@ -1345,9 +1347,7 @@ private lemma exists_logHeight_le_of_mk_eq [Height.AdmissibleAbsValues K] {X : S
     intro x; obtain ⟨k, hk⟩ := hs x
     exact ⟨k, by dsimp only [s']; rwa [Scheme.Modules.nonvanishingLocus_hom_app e]⟩
   obtain ⟨C, hC⟩ := exists_logHeight_le_of_isFinite_toProjectiveSpace (K := K) L₂ t ht s' hs'
-  refine ⟨C, fun P hP ↦ ?_⟩
-  rw [sectionProjPoint_iso φ hs hs' (fun _ ↦ rfl) P]
-  exact hC P hP
+  exact ⟨C, fun P hP ↦ by rw [sectionProjPoint_iso φ hs hs' (fun _ ↦ rfl) P]; exact hC P hP⟩
 
 end HeightDescent
 
@@ -1362,9 +1362,9 @@ theorem addGroup_fg_of_veryAmple_symmetric_cube_weak
     AddGroup.FG (RationalPoints A) := by
   classical
   have _ : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
+  have _ : CompactSpace A.toScheme := (quasiCompact_iff_compactSpace A.toOver.hom).mp inferInstance
   -- Step 1: Realize `M` by a closed immersion `i : A ⟶ ℙⁿ_K` and generating sections `(L, t)`.
-  obtain ⟨n, i, hiC, hiO, rfl⟩ :=
-    exists_closedImmersion_projectiveSpace_of_isVeryAmpleOver A hM_va
+  obtain ⟨n, i, hiC, hiO, rfl⟩ := exists_closedImmersion_projectiveSpace_of_isVeryAmpleOver A hM_va
   let S := (projectiveSpaceUniversalFamily K n).pullback i
   let L : InvertibleSheaf A.toScheme := S.lineBundle
   let t : Fin (n + 1) → Γ(L.obj, ⊤) := S.sections

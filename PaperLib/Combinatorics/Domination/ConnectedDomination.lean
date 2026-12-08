@@ -81,7 +81,7 @@ theorem isConnectedDominatingSet_top_fin_two_univ :
 /-- Negative witness: `{0}` is not a connected dominating set of `pathGraph 3`. -/
 theorem not_isConnectedDominatingSet_pathGraph_three_singleton :
     ¬ (pathGraph 3).IsConnectedDominatingSet ({0} : Set (Fin 3)) := fun h ↦ by
-  obtain ⟨v, hv, hadj⟩ := h.isDominatingSet 2 (by decide)
+  obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp h.isDominatingSet 2).resolve_left (by decide)
   exact absurd ((by simpa using hv : v = 0) ▸ hadj) (by decide)
 
 /-- Separation witness: `{0, 2}` dominates `pathGraph 3` without being connected dominating. -/
@@ -128,7 +128,7 @@ theorem IsCutVertex.mem_of_isConnectedDominatingSet {G : SimpleGraph V} {S : Set
   have hwalkToS : ∀ x : V, x ≠ v → ∃ x' ∈ S, ∃ q : G.Walk x x', v ∉ q.support := fun x hxv ↦ by
     by_cases hxS : x ∈ S
     · exact ⟨x, hxS, Walk.nil, by simp [hxv.symm]⟩
-    · obtain ⟨x', hx'S, hadj⟩ := hS.isDominatingSet x hxS
+    · obtain ⟨x', hx'S, hadj⟩ := (isDominatingSet_iff.mp hS.isDominatingSet x).resolve_left hxS
       refine ⟨x', hx'S, hadj.toWalk, fun hmem ↦ ?_⟩
       simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
         or_false] at hmem
@@ -184,7 +184,7 @@ private lemma exists_connectedDominating_super_of_dominating [Finite V] {G : Sim
         obtain ⟨s, hsS, hws⟩ : ∃ s ∈ S, G.dist w s ≤ 1 := by
           by_cases hwS : w ∈ S
           · exact ⟨w, hwS, by simp⟩
-          · obtain ⟨s, hsS, hadj⟩ := hS_dom w hwS
+          · obtain ⟨s, hsS, hadj⟩ := (isDominatingSet_iff.mp hS_dom w).resolve_left hwS
             exact ⟨s, hsS, (dist_eq_one_iff_adj.mpr hadj).le⟩
         have hus : G.dist u s < G.dist u v := by
           have := hG.dist_triangle (u := u) (v := w) (w := s); omega
@@ -304,8 +304,9 @@ theorem connectedDominationNumber_top [Nonempty V] :
   refine le_antisymm ?_ (⊤ : SimpleGraph V).one_le_connectedDominationNumber
   obtain ⟨v₀⟩ := ‹Nonempty V›
   have hS : (⊤ : SimpleGraph V).IsConnectedDominatingSet ({v₀} : Set V) :=
-    ⟨(⊤ : SimpleGraph V).connected_induce_singleton v₀, fun u hu ↦
-      ⟨v₀, Set.mem_singleton v₀, by simpa [Set.mem_singleton_iff] using hu⟩⟩
+    ⟨(⊤ : SimpleGraph V).connected_induce_singleton v₀, isDominatingSet_iff.mpr fun u ↦
+      (eq_or_ne u v₀).imp Set.mem_singleton_iff.mpr
+        fun hne ↦ ⟨v₀, Set.mem_singleton v₀, hne⟩⟩
   simpa using hS.connectedDominationNumber_le
 
 private lemma card_closedNeighborFinset_pathGraph_le_three (n : ℕ) (v : Fin n) :
@@ -451,7 +452,7 @@ theorem le_dominationNumber_pendantCliqueGraph (n : ℕ) :
     (fun _ _ h ↦ by cases h) fun i ↦ ?_
   by_cases h : Sum.inr i ∈ S
   · exact Or.inr h
-  · obtain ⟨v, hvS, hadj⟩ := hS (Sum.inr i) h
+  · obtain ⟨v, hvS, hadj⟩ := (isDominatingSet_iff.mp hS (Sum.inr i)).resolve_left h
     rcases v with j | j
     · simp only [pendantCliqueGraph_adj_inr_inl] at hadj
       exact Or.inl (hadj ▸ Finset.mem_coe.mp hvS)
@@ -561,7 +562,7 @@ theorem le_dominationNumber_pendantStarGraph (n : ℕ) :
     (fun _ _ h ↦ by simpa using h) (fun _ _ h ↦ by cases h) fun i ↦ ?_
   by_cases h : Sum.inr (Sum.inr i) ∈ S
   · exact Or.inr h
-  · obtain ⟨v, hvS, hadj⟩ := hS (Sum.inr (Sum.inr i)) h
+  · obtain ⟨v, hvS, hadj⟩ := (isDominatingSet_iff.mp hS (Sum.inr (Sum.inr i))).resolve_left h
     rcases v with _ | (j | j)
     · simp at hadj
     · simp only [pendantStarGraph_adj_inr_inr_inr_inl] at hadj

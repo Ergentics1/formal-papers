@@ -353,7 +353,7 @@ noncomputable def pathEquiv (k : ℕ) (r : ℤ) (hr : r ≠ 0) :
 universal covering tree along `AscendingGBS.pathEquiv`. -/
 noncomputable def bassSerreGTree (k : ℕ) (r : ℤ) (hr : r ≠ 0) :
     TauCeti.GTree (AscendingGBS k r hr) where
-  toSerreGraph := (ascendingGBSGraphOfGroups k r hr).bassSerreGraph default
+  toSerreGraph := (ascendingGBSGraphOfGroups k r hr).bassSerrePathGraph default
   isTree := (ascendingGBSGraphOfGroups k r hr).bassSerreGraph_isTree default
   action := ((ascendingGBSGraphOfGroups k r hr).bassSerreToAut default).comp
     (pathEquiv k r hr).symm.toMonoidHom
@@ -372,13 +372,13 @@ theorem isElliptic_bassSerreGTree_iff (k : ℕ) (r : ℤ) (hr : r ≠ 0) (g : As
   rw [TauCeti.GTree.isElliptic_iff, TauCeti.GTree.isElliptic_iff]
   refine exists_congr fun v ↦ ?_
   have h1 : @HSMul.hSMul _ (bassSerreGTree k r hr).V _ _ g v =
-      @HSMul.hSMul _ ((ascendingGBSGraphOfGroups k r hr).bassSerreGraph default).V _ _
+      @HSMul.hSMul _ ((ascendingGBSGraphOfGroups k r hr).bassSerrePathGraph default).V _ _
         ((pathEquiv k r hr).symm g) v := by
     rw [TauCeti.GTree.smul_vertex_def (bassSerreGTree k r hr) g v]
     exact (ascendingGBSGraphOfGroups k r hr).bassSerreToAut_smul_vertex default _ v
   have h2 : @HSMul.hSMul _ ((ascendingGBSGraphOfGroups k r hr).bassSerreGTree default).V _ _
       ((pathEquiv k r hr).symm g) v =
-      @HSMul.hSMul _ ((ascendingGBSGraphOfGroups k r hr).bassSerreGraph default).V _ _
+      @HSMul.hSMul _ ((ascendingGBSGraphOfGroups k r hr).bassSerrePathGraph default).V _ _
         ((pathEquiv k r hr).symm g) v := by
     rw [TauCeti.GTree.smul_vertex_def ((ascendingGBSGraphOfGroups k r hr).bassSerreGTree default)
       ((pathEquiv k r hr).symm g) v]
@@ -771,11 +771,11 @@ section TreeHelpers
 variable {k : ℕ} {r : ℤ} {hr : r ≠ 0}
 
 private theorem gtree_smul_vertex (γ : G[k, r, hr]) (v : T[k, r, hr].V) :
-    γ • v = @HSMul.hSMul G[k, r, hr] (𝔸[k, r, hr].bassSerreGraph v₀[k]).V _ _ γ v :=
+    γ • v = @HSMul.hSMul G[k, r, hr] (𝔸[k, r, hr].bassSerrePathGraph v₀[k]).V _ _ γ v :=
   (TauCeti.GTree.smul_vertex_def T[k, r, hr] γ v).trans
     (𝔸[k, r, hr].bassSerreToAut_smul_vertex v₀[k] γ v)
 private theorem gtree_smul_dart (γ : G[k, r, hr]) (d : T[k, r, hr].E) :
-    γ • d = @HSMul.hSMul G[k, r, hr] (𝔸[k, r, hr].bassSerreGraph v₀[k]).E _ _ γ d :=
+    γ • d = @HSMul.hSMul G[k, r, hr] (𝔸[k, r, hr].bassSerrePathGraph v₀[k]).E _ _ γ d :=
   (TauCeti.GTree.smul_dart_def T[k, r, hr] γ d).trans
     (𝔸[k, r, hr].bassSerreToAut_smul_dart v₀[k] γ d)
 private theorem gtree_src_mk (e : (TauCeti.SerreGraph.rose (Fin k)).E)
@@ -859,7 +859,7 @@ private theorem vertexGen_smul (γ : G[k, r, hr]) (v : T[k, r, hr].V) :
   simp only [Quiver.Path.comp_assoc]
 
 private theorem vertexGen_src_of_ascending (D : T[k, r, hr].E)
-    (hD : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = true) :
+    (hD : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = true) :
     vertexGen (T[k, r, hr].src D) = (vertexGen (T[k, r, hr].tgt D)) ^ r := by
   induction D using bassSerreDart_induction_on with | h e p =>
   rw [bassSerreProj_mapE_mk] at hD; rcases e with ⟨i, _ | _⟩
@@ -890,13 +890,13 @@ private theorem vertexGen_src_of_ascending (D : T[k, r, hr].E)
       rw [MonoidHom.comp_apply, hω]
     exact hL.symm.trans (h1.trans hR)
 private theorem bassSerreProj_rev_snd (D : T[k, r, hr].E) :
-    ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (T[k, r, hr].rev D)).2 =
-      !(((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2) :=
-  congrArg Prod.snd ((𝔸[k, r, hr].bassSerreProj v₀[k]).map_rev D)
+    ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (T[k, r, hr].rev D)).2 =
+      !(((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2) :=
+  congrArg Prod.snd ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).map_rev D)
 private theorem vertexGen_tgt_of_descending (D : T[k, r, hr].E)
-    (hD : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = false) :
+    (hD : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = false) :
     vertexGen (T[k, r, hr].tgt D) = (vertexGen (T[k, r, hr].src D)) ^ r := by
-  have hrev : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
+  have hrev : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
     rw [bassSerreProj_rev_snd, hD]; rfl
   simpa only [src_rev, tgt_rev] using vertexGen_src_of_ascending (T[k, r, hr].rev D) hrev
 
@@ -912,15 +912,15 @@ private theorem tgt_ne_of_src_eq_of_ne {Γ : TauCeti.SerreGraph} (hT : Γ.IsTree
   cases hT.eq_nil_of_isReduced Γ _ hred
 private theorem exists_ascending_dart (hk : 1 ≤ k) (v : T[k, r, hr].V) :
     ∃ D : T[k, r, hr].E, T[k, r, hr].src D = v ∧
-      ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = true := by
+      ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = true := by
   induction v using bassSerreVertex_induction_on with | @h u p =>
   let e : (TauCeti.SerreGraph.rose (Fin k)).E := (⟨0, by omega⟩, true)
   obtain rfl : u = (TauCeti.SerreGraph.rose (Fin k)).src e := Subsingleton.elim _ _
   exact ⟨𝔸[k, r, hr].bassSerreDartMk v₀[k] e p, gtree_src_mk e p, by rw [bassSerreProj_mapE_mk]⟩
 private theorem exists_two_ascending_darts (hk : 2 ≤ k) (v : T[k, r, hr].V) :
     ∃ D₀ D₁ : T[k, r, hr].E, T[k, r, hr].src D₀ = v ∧ T[k, r, hr].src D₁ = v ∧ D₀ ≠ D₁ ∧
-      ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D₀).2 = true ∧
-      ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D₁).2 = true := by
+      ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D₀).2 = true ∧
+      ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D₁).2 = true := by
   induction v using bassSerreVertex_induction_on with | @h u p =>
   let e₀ : (TauCeti.SerreGraph.rose (Fin k)).E := (⟨0, by omega⟩, true)
   let e₁ : (TauCeti.SerreGraph.rose (Fin k)).E := (⟨1, by omega⟩, true)
@@ -931,11 +931,11 @@ private theorem exists_two_ascending_darts (hk : 2 ≤ k) (v : T[k, r, hr].V) :
     𝔸[k, r, hr].bassSerreDartMk v₀[k] e₁ (hsrc1.symm ▸ p),
     gtree_src_mk e₀ p, by rw [gtree_src_mk]; cases hsrc1; rfl, fun h ↦ ?_,
     by rw [bassSerreProj_mapE_mk], by rw [bassSerreProj_mapE_mk]⟩
-  have h01 := congrArg (fun d ↦ ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE d).1.val) h
+  have h01 := congrArg (fun d ↦ ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE d).1.val) h
   rw [bassSerreProj_mapE_mk, bassSerreProj_mapE_mk] at h01; exact Nat.zero_ne_one h01
 private theorem exists_descending_dart (hk : 1 ≤ k) (v : T[k, r, hr].V) :
     ∃ D : T[k, r, hr].E, T[k, r, hr].src D = v ∧
-      ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = false := by
+      ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = false := by
   induction v using bassSerreVertex_induction_on with | @h u p =>
   let e : (TauCeti.SerreGraph.rose (Fin k)).E := (⟨0, by omega⟩, false)
   obtain rfl : u = (TauCeti.SerreGraph.rose (Fin k)).src e := Subsingleton.elim _ _
@@ -990,7 +990,7 @@ private theorem vertexGen_zpow_mem_iff (H : Subgroup G[k, r, hr]) [H.FiniteIndex
   · rw [hq, zpow_mul]; exact H.zpow_mem hc_mem q
 
 private theorem vertexIndex_tgt_eq_mul_gcd (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr]) [H.FiniteIndex]
-    (D : T[k, r, hr].E) (hD : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = true) :
+    (D : T[k, r, hr].E) (hD : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = true) :
     vertexIndex H (T[k, r, hr].tgt D) =
       vertexIndex H (T[k, r, hr].src D) * Nat.gcd (vertexIndex H (T[k, r, hr].tgt D)) r.toNat := by
   set cv := vertexIndex H (T[k, r, hr].src D); set cw := vertexIndex H (T[k, r, hr].tgt D)
@@ -1038,8 +1038,8 @@ private theorem vertexIndex_coprime (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup
 private theorem vertexIndex_eq_of_dart (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr])
     [H.FiniteIndex] (D : T[k, r, hr].E) :
     vertexIndex H (T[k, r, hr].src D) = vertexIndex H (T[k, r, hr].tgt D) := by
-  cases hdir : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2
-  · have hrev : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
+  cases hdir : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2
+  · have hrev : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
       rw [bassSerreProj_rev_snd, hdir]; rfl
     have h := vertexIndex_tgt_eq_mul_gcd hr2 H (T[k, r, hr].rev D) hrev
     rwa [src_rev, tgt_rev, (vertexIndex_coprime hk hr2 H _).gcd_eq_one, mul_one] at h
@@ -1071,16 +1071,16 @@ private theorem mem_stabilizer_H_iff (H : Subgroup G[k, r, hr]) [H.FiniteIndex] 
   exact ⟨n, Subtype.ext (by simp only [hGen, Subgroup.coe_zpow, ← zpow_mul, hm])⟩
 private theorem hGen_src_of_ascending (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr])
     [H.FiniteIndex] (D : T[k, r, hr].E)
-    (hD : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = true) :
+    (hD : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = true) :
     hGen H (T[k, r, hr].src D) = (hGen H (T[k, r, hr].tgt D)) ^ r := by
   apply Subtype.ext; simp only [hGen, Subgroup.coe_zpow]
   rw [vertexGen_src_of_ascending D hD, vertexIndex_eq_of_dart hk hr2 H D, ← zpow_mul, ← zpow_mul,
     mul_comm]
 private theorem hGen_tgt_of_descending (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr])
     [H.FiniteIndex] (D : T[k, r, hr].E)
-    (hD : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D).2 = false) :
+    (hD : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D).2 = false) :
     hGen H (T[k, r, hr].tgt D) = (hGen H (T[k, r, hr].src D)) ^ r := by
-  have hrev : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
+  have hrev : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (T[k, r, hr].rev D)).2 = true := by
     rw [bassSerreProj_rev_snd, hD]; rfl
   simpa only [src_rev, tgt_rev] using hGen_src_of_ascending hk hr2 H (T[k, r, hr].rev D) hrev
 private theorem hGen_conj (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr]) [H.FiniteIndex]
@@ -1095,7 +1095,7 @@ private theorem exists_common_zpow_hGen (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subg
   | nil => exact ⟨1, 1, one_ne_zero, one_ne_zero, rfl⟩
   | cons _ e ih =>
     obtain ⟨a, b, ha, hb, heq⟩ := ih
-    cases hdir : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE e.1).2
+    cases hdir : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE e.1).2
     · have hd := hGen_tgt_of_descending hk hr2 H e.1 hdir; rw [e.2.1, e.2.2] at hd
       refine ⟨a * r, b, mul_ne_zero ha hr, hb, ?_⟩
       rw [zpow_mul, heq, ← zpow_mul, mul_comm b r, zpow_mul, ← hd]
@@ -1125,7 +1125,7 @@ private theorem baseLoopDart_tgt (i : Fin k) :
       ((TauCeti.SerreGraph.rose (Fin k)).dart (loopDart i))).symm.trans (Quiver.Path.nil_comp _)
   exact congrArg (𝔸[k, r, hr].bassSerreVertexMk v₀[k]) hpath
 private theorem baseLoopDart_proj (i : Fin k) :
-    (𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (baseLoopDart (hr := hr) i) = loopDart i :=
+    (𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (baseLoopDart (hr := hr) i) = loopDart i :=
   𝔸[k, r, hr].bassSerreProj_mapE_mk v₀[k] (loopDart i) .nil
 private theorem isHyperbolic_loopElem (i : Fin k) :
     T[k, r, hr].IsHyperbolic (loopElem (hr := hr) i) := by
@@ -1165,28 +1165,30 @@ private theorem minSet_loopElem_ne (hk : 2 ≤ k) :
     rw [TauCeti.SerreGraph.src_rev, tgt_smul, baseLoopDart_tgt i₀, inv_smul_smul]
   have htgtu : T[k, r, hr].tgt Du = γ₀⁻¹ • vb := by
     rw [TauCeti.SerreGraph.tgt_rev, src_smul, baseLoopDart_src i₀]
-  have hDu_proj : ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE Du).2 = false := by
+  have hDu_proj : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE Du).2 = false := by
     rw [bassSerreProj_rev_snd]
-    have hsm : (𝔸[k, r, hr].bassSerreProj v₀[k]).mapE (γ₀⁻¹ • D₀) =
-        (𝔸[k, r, hr].bassSerreProj v₀[k]).mapE D₀ := by
+    have hsm : (𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE (γ₀⁻¹ • D₀) =
+        (𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE D₀ := by
       rw [gtree_smul_dart]; exact 𝔸[k, r, hr].bassSerreProj_mapE_smul v₀[k] γ₀⁻¹ D₀
     rw [hsm, baseLoopDart_proj]; rfl
   have hne01 : γ₀ • vb ≠ γ₁ • vb := by
     rw [← baseLoopDart_tgt i₀, ← baseLoopDart_tgt i₁]
     exact tgt_ne_of_src_eq_of_ne T[k, r, hr].isTree
       ((baseLoopDart_src i₀).trans (baseLoopDart_src i₁).symm) fun h ↦ by
-      have h01 := congrArg (fun d ↦ ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE d).1.val) h
+      have h01 := congrArg (fun d ↦ ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE d).1.val) h
       rw [baseLoopDart_proj, baseLoopDart_proj] at h01; exact Nat.zero_ne_one h01
   have hneu0 : γ₀⁻¹ • vb ≠ γ₀ • vb := by
     rw [← htgtu, ← baseLoopDart_tgt i₀]
     exact tgt_ne_of_src_eq_of_ne T[k, r, hr].isTree (hsrcu.trans (baseLoopDart_src i₀).symm)
       fun h ↦ Bool.false_ne_true (hDu_proj ▸ congrArg (fun d ↦
-        ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE d).2) h |>.trans (by rw [baseLoopDart_proj]; rfl))
+        ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE d).2) h |>.trans
+          (by rw [baseLoopDart_proj]; rfl))
   have hneu1 : γ₀⁻¹ • vb ≠ γ₁ • vb := by
     rw [← htgtu, ← baseLoopDart_tgt i₁]
     exact tgt_ne_of_src_eq_of_ne T[k, r, hr].isTree (hsrcu.trans (baseLoopDart_src i₁).symm)
       fun h ↦ Bool.false_ne_true (hDu_proj ▸ congrArg (fun d ↦
-        ((𝔸[k, r, hr].bassSerreProj v₀[k]).mapE d).2) h |>.trans (by rw [baseLoopDart_proj]; rfl))
+        ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE d).2) h |>.trans
+          (by rw [baseLoopDart_proj]; rfl))
   have hv₀_mem : vb ∈ T[k, r, hr].minSet γ₀ := base_mem_minSet_loopElem i₀
   have hw₀_mem : γ₀ • vb ∈ T[k, r, hr].minSet γ₀ := g_smul_mem_minSet_iff.mpr hv₀_mem
   have hw₁_mem : γ₁ • vb ∈ T[k, r, hr].minSet γ₀ :=
@@ -1244,10 +1246,10 @@ private theorem path_isCommensurableConj_iff_isElliptic (hk : 2 ≤ k) (hr2 : 2 
       exists_pos_pow_mem_of_finiteIndex H (loopElem (hr := hr) ⟨0, by omega⟩)
     obtain ⟨n₁, hn₁, -, hg₁⟩ :=
       exists_pos_pow_mem_of_finiteIndex H (loopElem (hr := hr) ⟨1, by omega⟩)
-    have h0 := hmin_eq ⟨_, hg₀⟩ ((isHyperbolic_zpow_iff _ _).mpr
-      ⟨Int.natCast_ne_zero.mpr hn₀.ne', isHyperbolic_loopElem _⟩)
-    have h1 := hmin_eq ⟨_, hg₁⟩ ((isHyperbolic_zpow_iff _ _).mpr
-      ⟨Int.natCast_ne_zero.mpr hn₁.ne', isHyperbolic_loopElem _⟩)
+    have h0 := hmin_eq ⟨_, hg₀⟩ (isHyperbolic_zpow_iff.mpr
+      ⟨isHyperbolic_loopElem _, Int.natCast_ne_zero.mpr hn₀.ne'⟩)
+    have h1 := hmin_eq ⟨_, hg₁⟩ (isHyperbolic_zpow_iff.mpr
+      ⟨isHyperbolic_loopElem _, Int.natCast_ne_zero.mpr hn₁.ne'⟩)
     rw [(isHyperbolic_loopElem (hr := hr) ⟨0, by omega⟩).minSet_zpow
         (Int.natCast_ne_zero.mpr hn₀.ne')] at h0
     rw [(isHyperbolic_loopElem (hr := hr) ⟨1, by omega⟩).minSet_zpow
@@ -1345,7 +1347,7 @@ private theorem path_hasUniqueSquareRootElliptic_four {k : ℕ} (hk : 2 ≤ k)
       (zpow_natCast z.1 2).trans ((Subgroup.coe_pow H z 2).symm.trans (congrArg Subtype.val hz))
     rw [hcoe, hfix_x_v0]
   obtain ⟨u, hu⟩ := isElliptic_iff.mp
-    (((isElliptic_zpow_iff _ (2 : ℤ)).mp (isElliptic_iff.mpr ⟨vb, hz2_fix⟩)).resolve_left
+    ((isElliptic_zpow_iff.mp (isElliptic_iff.mpr ⟨vb, hz2_fix⟩)).resolve_right
       (by decide))
   have hfix_x_u : x.1 • u = u := by
     have h1 : x = z * z := by rw [← sq, hz]
@@ -1365,7 +1367,7 @@ private theorem path_hasUniqueSquareRootElliptic_four {k : ℕ} (hk : 2 ≤ k)
           rw [TauCeti.SerreGraph.Path.darts_cons]
           exact List.mem_append_right _ (List.mem_singleton_self _))
         rwa [e.2.2] at hfix
-      cases hdir : ((𝔸[k, 4, hr4].bassSerreProj v₀[k]).mapE e.1).2
+      cases hdir : ((𝔸[k, 4, hr4].bassSerrePathProj v₀[k]).mapE e.1).2
       · have hd := hGen_tgt_of_descending (by omega) (by decide) H e.1 hdir; rw [e.2.1, e.2.2] at hd
         obtain ⟨n', hn'⟩ := (mem_stabilizer_H_iff H w₂ x).mp hx_w2
         have h2b : 2 * ((4 : ℤ) ^ t * m) = 4 * n' := hGen_zpow_injective H w₁ (by

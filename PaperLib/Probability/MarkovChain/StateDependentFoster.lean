@@ -40,7 +40,7 @@ measures, and `[Nontrivial]` infinite-state positive and sharpness witnesses.
   `isPositiveRecurrent_of_stateDependentFoster_integral`,
   `existsUnique_invariant_probabilityMeasure_of_stateDependentFoster_integral`.
 * Closed-class transfer & transient nullity: `meanReturnTime_subtype_state_dependent_foster`,
-  `isPositiveRecurrent_subtype_iff`, `Invariant.apply_singleton_eq_zero_of_isTransient`.
+  `Invariant.apply_singleton_eq_zero_of_isTransient`.
 * Witnesses: `twoStepDecayTransition`, `twoStepDecayKernel`, `twoStepDecayKernel_apply_zero`,
   `twoStepDecayKernel_apply_odd`, `twoStepDecayKernel_apply_even`,
   `isIrreducible_twoStepDecayKernel`, `isPositiveRecurrent_twoStepDecayKernel_of_foster`,
@@ -611,14 +611,6 @@ theorem meanReturnTime_subtype_state_dependent_foster {s : Set S} (hs : Measurab
   have hl := lintegral_hittingAfter_markovChainLaw_subtype κ hs (Measure.dirac x)
     (measurableSet_singleton x.val) 1
   rwa [hpre, Measure.map_dirac (f := Subtype.val) x] at hl
-
-/-- Restricting a Markov kernel to a closed measurable set preserves and reflects positive
-recurrence of each state in the set. -/
-@[grind =]
-theorem isPositiveRecurrent_subtype_iff {s : Set S} (hs : MeasurableSet s)
-    [IsMarkovKernel (κ.subtype hs)] (x : s) :
-    (κ.subtype hs).IsPositiveRecurrent x ↔ κ.IsPositiveRecurrent x.val := by
-  simp only [isPositiveRecurrent_iff, meanReturnTime_subtype_state_dependent_foster]
 
 /-- Under any finite `κ`-invariant measure `π`, every transient state `y` has `π {y} = 0`. -/
 theorem Invariant.apply_singleton_eq_zero_of_isTransient {π : Measure S} [IsFiniteMeasure π]

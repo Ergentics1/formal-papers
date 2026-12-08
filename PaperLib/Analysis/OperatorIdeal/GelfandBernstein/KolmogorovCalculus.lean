@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Basic
+public import PaperLib.Analysis.OperatorIdeal.WeakSchatten.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -11,9 +12,6 @@ import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
-import TauCeti.Topology.Order.DecreasingRearrangement
 
 /-!
 # Kolmogorov-Number Calculus, Metric-Surjection Invariance, and Hilbert–Schmidt Spectral
@@ -29,8 +27,9 @@ This module develops three foundational operator-ideal tools:
    `W.mkQL` or a contractive split surjection `Q ∘L J = id`), then precomposition with `Q`
    preserves every Kolmogorov number: `(T ∘L Q).kolmogorovNumber n = T.kolmogorovNumber n`.
 3. **Hilbert–Schmidt vs. trace-class duality and compact SVD spectral extraction**:
-   * `(S ∘L S†)` and `(S† ∘L S)` have approximation numbers `aₙ(S)²`; hence `S` is
-     Hilbert–Schmidt iff `S ∘L S†` (equivalently `S† ∘L S`) is trace class, with
+   * Using `ContinuousLinearMap.singularValue_self_comp_adjoint` from
+     `PaperLib.Analysis.OperatorIdeal.WeakSchatten.Basic`, `S` is Hilbert–Schmidt iff
+     `S ∘L S†` (equivalently `S† ∘L S`) is trace class, with
      `‖S‖_{HS}² = ν(S ∘L S†) = ∑' i, ⟪bᵢ, (S ∘L S†) bᵢ⟫`.
    * For a Hilbert–Schmidt operator `S : H₁ →L[ℝ] H₂` between real Hilbert spaces,
      spectral diagonalization of `S ∘L S†` extracts a countable family of orthonormal
@@ -54,9 +53,7 @@ This module develops three foundational operator-ideal tools:
   `ContinuousLinearMap.kolmogorovNumber_comp_mkQL`,
   `ContinuousLinearMap.kolmogorovNumber_comp_of_comp_eq_id`: metric-surjection invariance for
   operator norms and Kolmogorov numbers.
-* `ContinuousLinearMap.singularValue_self_comp_adjoint`,
-  `ContinuousLinearMap.singularValue_adjoint_comp_self`,
-  `ContinuousLinearMap.mem_hilbertSchmidt_iff_comp_adjoint_mem_traceClass`,
+* `ContinuousLinearMap.mem_hilbertSchmidt_iff_comp_adjoint_mem_traceClass`,
   `ContinuousLinearMap.mem_hilbertSchmidt_iff_adjoint_comp_mem_traceClass`,
   `ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_nuclearENorm_self_comp_adjoint`,
   `ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_tsum_inner_self_comp_adjoint`: Hilbert–Schmidt vs.
@@ -244,106 +241,6 @@ variable {H₁ : Type v} {H₂ : Type w}
   [NormedAddCommGroup H₁] [InnerProductSpace 𝕜 H₁] [CompleteSpace H₁]
   [NormedAddCommGroup H₂] [InnerProductSpace 𝕜 H₂] [CompleteSpace H₂]
 
-private theorem isCompactOperator_self_comp_adjoint_of_singularValue_sq
-    {S : H₁ →L[𝕜] H₂} (hS : IsCompactOperator S) :
-    ∀ n, ((S ∘L S.adjoint).singularValue n : ℝ) = (S.singularValue n : ℝ) ^ 2 := by
-  intro n
-  have hT_comp : IsCompactOperator (S ∘L S.adjoint) := hS.comp_clm _
-  have hT_pos : (S ∘L S.adjoint).IsPositive := isPositive_self_comp_adjoint S
-  obtain ⟨s, b, ν, hb, hev⟩ :=
-    exists_hilbertBasis_forall_hasEigenvector hT_comp hT_pos.isSymmetric
-  have happly (i : s) : (S ∘L S.adjoint) (b i) = ν i • b i := by
-    have hbi : b i = (i : H₂) := congrFun hb i
-    rw [hbi]
-    exact (hev i).apply_eq_smul
-  have hb_inner (i : s) : ⟪b i, b i⟫_𝕜 = 1 := by
-    rw [inner_self_eq_norm_sq_to_K, b.orthonormal.1 i]
-    norm_num
-  have hν_nonneg (i : s) : 0 ≤ RCLike.re (ν i) := by
-    have hre : RCLike.re (ν i) = RCLike.re ⟪b i, (S ∘L S.adjoint) (b i)⟫_𝕜 := by
-      rw [happly i, inner_smul_right, hb_inner i, mul_one]
-    rw [hre]
-    exact hT_pos.re_inner_nonneg_right (b i)
-  have hν_real (i : s) : ν i = (RCLike.re (ν i) : 𝕜) := by
-    have hconj : starRingEnd 𝕜 (ν i) = ν i := hT_pos.isSymmetric.conj_eigenvalue_eq_self
-      (Module.End.hasEigenvalue_of_hasEigenvector (hev i))
-    exact (RCLike.conj_eq_iff_re.mp hconj).symm
-  have hnorm_adj_sq (i : s) : ‖S.adjoint (b i)‖ ^ 2 = RCLike.re (ν i) := by
-    have hin : ⟪b i, (S ∘L S.adjoint) (b i)⟫_𝕜 = ν i := by
-      rw [happly i, inner_smul_right, hb_inner i, mul_one]
-    have hsq : (‖S.adjoint (b i)‖ ^ 2 : 𝕜) = ν i := by
-      calc (‖S.adjoint (b i)‖ ^ 2 : 𝕜) = ⟪S.adjoint (b i), S.adjoint (b i)⟫_𝕜 := by
-            rw [inner_self_eq_norm_sq_to_K]
-        _ = ⟪b i, (S ∘L S.adjoint) (b i)⟫_𝕜 := by
-            rw [comp_apply, ← adjoint_inner_right, adjoint_adjoint]
-        _ = ν i := hin
-    have hre := congrArg RCLike.re hsq
-    simpa using hre
-  have hnorm_T (i : s) : ‖(S ∘L S.adjoint) (b i)‖ = RCLike.re (ν i) := by
-    rw [happly i, hν_real i, norm_smul, RCLike.norm_ofReal, b.orthonormal.1 i, mul_one,
-      abs_of_nonneg (hν_nonneg i), RCLike.ofReal_re]
-  have hpair_T :
-      Pairwise fun i j ↦ ⟪(S ∘L S.adjoint) (b i), (S ∘L S.adjoint) (b j)⟫_𝕜 = 0 := by
-    intro i j hij
-    rw [happly i, happly j, inner_smul_left, inner_smul_right, b.orthonormal.2 hij, mul_zero,
-      mul_zero]
-  have hpair_adj : Pairwise fun i j ↦ ⟪S.adjoint (b i), S.adjoint (b j)⟫_𝕜 = 0 := by
-    intro i j hij
-    rw [← adjoint_inner_right, adjoint_adjoint, ← comp_apply, happly j, inner_smul_right,
-      b.orthonormal.2 hij, mul_zero]
-  have hb_adj : (S.adjoint.singularValue n : ℝ) =
-      decreasingRearrangement (fun i ↦ ‖S.adjoint (b i)‖) n :=
-    b.singularValue_eq_decreasingRearrangement hpair_adj n
-  have hb_T : ((S ∘L S.adjoint).singularValue n : ℝ) =
-      decreasingRearrangement (fun i ↦ ‖(S ∘L S.adjoint) (b i)‖) n :=
-    b.singularValue_eq_decreasingRearrangement hpair_T n
-  have hS_eq : (S.singularValue n : ℝ) =
-      decreasingRearrangement (fun i ↦ ‖S.adjoint (b i)‖) n := by
-    rw [← singularValue_adjoint S n, hb_adj]
-  have hbdd₁ : BddAbove (Set.range fun i : s ↦ ‖S.adjoint (b i)‖) :=
-    ⟨‖S.adjoint‖, by
-      rintro _ ⟨i, rfl⟩
-      simpa [b.orthonormal.1 i] using S.adjoint.le_opNorm (b i)⟩
-  have hbdd₂ : BddAbove (Set.range fun i : s ↦ RCLike.re (ν i)) :=
-    ⟨‖S.adjoint‖ ^ 2, by
-      rintro _ ⟨i, rfl⟩
-      dsimp only
-      rw [← hnorm_adj_sq i]
-      exact pow_le_pow_left₀ (norm_nonneg _)
-        (by simpa [b.orthonormal.1 i] using S.adjoint.le_opNorm (b i)) 2⟩
-  rw [hb_T, hS_eq]
-  simp_rw [hnorm_T]
-  -- Compare `decreasingRearrangement (r · ^ 2) n` and `(decreasingRearrangement r n) ^ 2`.
-  have hr₀ : 0 ≤ decreasingRearrangement (fun i ↦ ‖S.adjoint (b i)‖) n :=
-    decreasingRearrangement_nonneg n
-  have hrearrange : ∀ a : ℝ, 0 ≤ a →
-      (a ^ 2 < decreasingRearrangement (fun i ↦ RCLike.re (ν i)) n ↔
-        a < decreasingRearrangement (fun i ↦ ‖S.adjoint (b i)‖) n) := by
-    intro a ha
-    rw [lt_decreasingRearrangement_iff hbdd₂ (sq_nonneg a) n,
-      lt_decreasingRearrangement_iff hbdd₁ ha n]
-    refine exists_congr fun u ↦ and_congr_right fun _ ↦ forall₂_congr fun i _ ↦ ?_
-    rw [← hnorm_adj_sq i]
-    exact pow_lt_pow_iff_left₀ ha (norm_nonneg _) two_ne_zero
-  have hsq_nonneg : 0 ≤ decreasingRearrangement (fun i ↦ RCLike.re (ν i)) n :=
-    decreasingRearrangement_nonneg n
-  have hsqrt_le : Real.sqrt (decreasingRearrangement (fun i ↦ RCLike.re (ν i)) n) =
-      decreasingRearrangement (fun i ↦ ‖S.adjoint (b i)‖) n := by
-    refine le_antisymm ?_ ?_
-    · refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ?_
-      rcases lt_or_ge a 0 with ha0 | ha0
-      · exact ha0.le.trans hr₀
-      · have ha2 : a ^ 2 < decreasingRearrangement (fun i ↦ RCLike.re (ν i)) n := by
-          rw [← Real.sqrt_lt_sqrt_iff (sq_nonneg a), Real.sqrt_sq ha0]
-          exact ha
-        exact ((hrearrange a ha0).mp ha2).le
-    · refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ?_
-      rcases lt_or_ge a 0 with ha0 | ha0
-      · exact ha0.le.trans (Real.sqrt_nonneg _)
-      · rw [← Real.sqrt_sq ha0]
-        exact Real.sqrt_le_sqrt ((hrearrange a ha0).mpr ha).le
-  rw [← hsqrt_le, Real.sq_sqrt hsq_nonneg]
-
 /-- If `S ∘L S†` has finite nuclear gauge (in particular, is trace class), then `S` has finite
 Hilbert–Schmidt energy. -/
 private theorem hilbertSchmidtEnergy_ne_top_of_self_comp_adjoint_nuclearENorm_ne_top
@@ -381,22 +278,6 @@ private theorem hilbertSchmidtEnergy_ne_top_of_self_comp_adjoint_nuclearENorm_ne
   rw [tsum_eq_iSup_sum]
   exact ne_top_of_le_ne_top hT (iSup_le hle)
 
-/-- **Singular values of `S ∘L S†`.** Whenever `S` is compact (e.g., Hilbert–Schmidt),
-`aₙ(S ∘L S†) = aₙ(S)²`. -/
-theorem singularValue_self_comp_adjoint {S : H₁ →L[𝕜] H₂}
-    (hS : IsCompactOperator S) (n : ℕ) :
-    ((S ∘L S.adjoint).singularValue n : ℝ) = (S.singularValue n : ℝ) ^ 2 :=
-  isCompactOperator_self_comp_adjoint_of_singularValue_sq hS n
-
-/-- **Singular values of `S† ∘L S`.** For any compact operator `S : H₁ →L[𝕜] H₂`,
-`aₙ(S† ∘L S) = aₙ(S)²`. -/
-theorem singularValue_adjoint_comp_self {S : H₁ →L[𝕜] H₂}
-    (hS : IsCompactOperator S) (n : ℕ) :
-    ((S.adjoint ∘L S).singularValue n : ℝ) = (S.singularValue n : ℝ) ^ 2 := by
-  have hSadj : IsCompactOperator S.adjoint := isCompactOperator_adjoint_iff.mpr hS
-  simpa [adjoint_adjoint, singularValue_adjoint] using
-    singularValue_self_comp_adjoint hSadj n
-
 /-- **Hilbert–Schmidt iff `S ∘L S†` is trace class.** An operator `S : H₁ →L[𝕜] H₂`
 belongs to the Hilbert–Schmidt ideal iff `S ∘L S†` belongs to the trace-class ideal. -/
 theorem mem_hilbertSchmidt_iff_comp_adjoint_mem_traceClass (S : H₁ →L[𝕜] H₂) :
@@ -408,11 +289,10 @@ theorem mem_hilbertSchmidt_iff_comp_adjoint_mem_traceClass (S : H₁ →L[𝕜] 
     OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff]
   constructor
   · intro hfin
-    have hScomp : IsCompactOperator S := isCompactOperator_of_hilbertSchmidtEnergy_ne_top hfin
     have hsum : Summable fun n ↦ (S.singularValue n : ℝ) ^ 2 :=
       (S.hilbertSchmidtEnergy_ne_top_iff_summable_singularValue_sq b).mp hfin
     rw [← NNReal.summable_coe]
-    simpa only [singularValue_self_comp_adjoint hScomp] using hsum
+    simpa only [singularValue_self_comp_adjoint, NNReal.coe_pow] using hsum
   · intro hsum
     have hnuc : (S ∘L S.adjoint).nuclearENorm ≠ ∞ :=
       (S ∘L S.adjoint).nuclearENorm_ne_top_iff_summable.mpr hsum
@@ -438,10 +318,10 @@ theorem sq_hilbertSchmidtNorm_eq_nuclearENorm_self_comp_adjoint {ι : Type*}
     (S : H₁ →L[𝕜] H₂) (b : HilbertBasis ι 𝕜 H₁)
     (hS : S.hilbertSchmidtEnergy b ≠ ∞) :
     S.hilbertSchmidtNorm ^ 2 = (S ∘L S.adjoint).nuclearENorm.toReal := by
-  have hScomp : IsCompactOperator S := isCompactOperator_of_hilbertSchmidtEnergy_ne_top hS
+  have _ := hS
   rw [S.sq_hilbertSchmidtNorm_eq_tsum_singularValue_sq]
   rw [nuclearENorm_def, ENNReal.tsum_toReal_eq fun _ ↦ ENNReal.coe_ne_top]
-  simp_rw [ENNReal.coe_toReal, singularValue_self_comp_adjoint hScomp]
+  simp_rw [ENNReal.coe_toReal, singularValue_self_comp_adjoint, NNReal.coe_pow]
 
 /-- **Diagonal trace formula for `‖S‖_{HS}²`.** For any Hilbert–Schmidt operator
 `S : H₁ →L[𝕜] H₂` and any Hilbert basis `(cⱼ)` of `H₂`,

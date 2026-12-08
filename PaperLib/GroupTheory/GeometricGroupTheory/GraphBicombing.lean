@@ -18,7 +18,7 @@ the sequential Gromov boundary), and Mineyev's bicombing predicate.
 
 ## Main declarations
 
-- `SimpleGraph.geodesicInterval`, `SimpleGraph.edgeNbhd`, `SimpleGraph.edgeBall`: graph geodesic
+- `SimpleGraph.geodesicInterval`, `SimpleGraph.edgeNbhd`, `SimpleGraph.edgeNbhdBall`: graph geodesic
   intervals $[x, y]$ and combinatorial $r$-edge neighborhoods $\mathcal{N}_r(A)$ and balls.
 - `SimpleGraph.IsRatBicombing`, `SimpleGraph.IsQuasigeodesicBicombingWith`,
   `SimpleGraph.IsQuasigeodesicBicombing`, `SimpleGraph.IsEquivariantBicombing`,
@@ -80,12 +80,12 @@ lemma edgeNbhd_def (r : ℕ) (A : Set V) :
     e ∈ X.edgeNbhd r A ↔ e ∈ X.edgeSet ∧ ∃ a ∈ A, ∀ v ∈ e, X.dist a v ≤ r := Iff.rfl
 
 /-- Combinatorial $r$-edge ball $\mathcal{N}_r(\{z\})$ centered at a vertex `z : V`. -/
-@[expose] def edgeBall (r : ℕ) (z : V) : Set (Sym2 V) := X.edgeNbhd r {z}
+@[expose] def edgeNbhdBall (r : ℕ) (z : V) : Set (Sym2 V) := X.edgeNbhd r {z}
 
-lemma edgeBall_def (r : ℕ) (z : V) : X.edgeBall r z = X.edgeNbhd r {z} := rfl
+lemma edgeNbhdBall_def (r : ℕ) (z : V) : X.edgeNbhdBall r z = X.edgeNbhd r {z} := rfl
 
-@[simp, grind =] theorem mem_edgeBall_iff {r : ℕ} {z : V} {e : Sym2 V} :
-    e ∈ X.edgeBall r z ↔ e ∈ X.edgeSet ∧ ∀ v ∈ e, X.dist z v ≤ r := by simp [edgeBall_def]
+@[simp, grind =] theorem mem_edgeNbhdBall_iff {r : ℕ} {z : V} {e : Sym2 V} :
+    e ∈ X.edgeNbhdBall r z ↔ e ∈ X.edgeSet ∧ ∀ v ∈ e, X.dist z v ≤ r := by simp [edgeNbhdBall_def]
 
 variable {X}
 
@@ -106,20 +106,20 @@ theorem edgeNbhd_union (r : ℕ) (A B : Set V) :
     fun h ↦ h.elim (fun ⟨he, a, ha, hv⟩ ↦ ⟨he, a, .inl ha, hv⟩)
       fun ⟨he, a, hb, hv⟩ ↦ ⟨he, a, .inr hb, hv⟩⟩
 
-/-- Graph automorphisms `f : X ≃g X` preserve `edgeBall r` via `Sym2.map f`. -/
+/-- Graph automorphisms `f : X ≃g X` preserve `edgeNbhdBall r` via `Sym2.map f`. -/
 theorem sym2_map_edgeBall (f : X ≃g X) (r : ℕ) (z : V) :
-    Sym2.map f '' X.edgeBall r z = X.edgeBall r (f z) := by
+    Sym2.map f '' X.edgeNbhdBall r z = X.edgeNbhdBall r (f z) := by
   ext e'; constructor
-  · rintro ⟨e, he_ball, rfl⟩; obtain ⟨he, hv⟩ := (X.mem_edgeBall_iff).mp he_ball
+  · rintro ⟨e, he_ball, rfl⟩; obtain ⟨he, hv⟩ := (X.mem_edgeNbhdBall_iff).mp he_ball
     induction e using Sym2.ind with | _ u v =>
-      change s(f u, f v) ∈ X.edgeBall r (f z)
-      refine (X.mem_edgeBall_iff).mpr ⟨f.map_rel_iff.mpr he, fun w hw ↦ ?_⟩
+      change s(f u, f v) ∈ X.edgeNbhdBall r (f z)
+      refine (X.mem_edgeNbhdBall_iff).mpr ⟨f.map_rel_iff.mpr he, fun w hw ↦ ?_⟩
       rcases Sym2.mem_iff.mp hw with rfl | rfl
       · simpa using hv u (Sym2.mem_mk_left u v)
       · simpa using hv v (Sym2.mem_mk_right u v)
-  · intro he'; obtain ⟨he'_ed, hv'⟩ := (X.mem_edgeBall_iff).mp he'
+  · intro he'; obtain ⟨he'_ed, hv'⟩ := (X.mem_edgeNbhdBall_iff).mp he'
     induction e' using Sym2.ind with | _ u' v' =>
-      refine ⟨s(f.symm u', f.symm v'), (X.mem_edgeBall_iff).mpr
+      refine ⟨s(f.symm u', f.symm v'), (X.mem_edgeNbhdBall_iff).mpr
         ⟨f.symm.map_rel_iff.mpr he'_ed, fun w hw ↦ ?_⟩, by simp⟩
       rcases Sym2.mem_iff.mp hw with rfl | rfl
       · simpa using (f.symm.dist_eq (f z) u').trans_le (hv' u' (Sym2.mem_mk_left u' v'))
@@ -208,29 +208,29 @@ theorem Connected.finite_edgeNbhd [LocallyFinite X] (hconn : X.Connected) {A : S
     exact ⟨(u, v), ⟨Set.mem_biUnion ha (hv u (Sym2.mem_mk_left u v)),
       Set.mem_biUnion ha (hv v (Sym2.mem_mk_right u v))⟩, rfl⟩
 
-/-- On a locally finite connected graph, every edge ball `X.edgeBall r z` is finite. -/
+/-- On a locally finite connected graph, every edge ball `X.edgeNbhdBall r z` is finite. -/
 theorem Connected.finite_edgeBall [LocallyFinite X] (hconn : X.Connected) (r : ℕ) (z : V) :
-    (X.edgeBall r z).Finite := hconn.finite_edgeNbhd (Set.finite_singleton z) r
+    (X.edgeNbhdBall r z).Finite := hconn.finite_edgeNbhd (Set.finite_singleton z) r
 
 /-- On a locally finite connected quasi-transitive graph, edge balls of any fixed radius `r` have
 uniformly bounded cardinality. -/
 theorem Connected.exists_ncard_edgeBall_le_of_isQuasiTransitive [LocallyFinite X]
     (hconn : X.Connected) (hqt : X.IsQuasiTransitive) (r : ℕ) :
-    ∃ M : ℕ, ∀ z : V, (X.edgeBall r z).ncard ≤ M := by
+    ∃ M : ℕ, ∀ z : V, (X.edgeNbhdBall r z).ncard ≤ M := by
   classical
   let Q := MulAction.orbitRel.Quotient (X ≃g X) V
   have : Finite Q := hqt
   let : Fintype Q := Fintype.ofFinite Q
-  refine ⟨Finset.univ.sup fun q : Q ↦ (X.edgeBall r q.out).ncard, fun z ↦ ?_⟩
+  refine ⟨Finset.univ.sup fun q : Q ↦ (X.edgeNbhdBall r q.out).ncard, fun z ↦ ?_⟩
   let qz : Q := Quotient.mk _ z
   obtain ⟨f, hf⟩ := Quotient.exact (Quotient.out_eq qz)
   have hf' : f z = qz.out := hf
   have hfz : f.symm qz.out = z := by rw [← hf', f.symm_apply_apply]
-  have himg : Sym2.map f.symm '' X.edgeBall r qz.out = X.edgeBall r z := by
+  have himg : Sym2.map f.symm '' X.edgeNbhdBall r qz.out = X.edgeNbhdBall r z := by
     rw [sym2_map_edgeBall, hfz]
-  have hcard : (X.edgeBall r z).ncard ≤ (X.edgeBall r qz.out).ncard := by
+  have hcard : (X.edgeNbhdBall r z).ncard ≤ (X.edgeNbhdBall r qz.out).ncard := by
     rw [← himg]; exact Set.ncard_image_le (hconn.finite_edgeBall r qz.out)
-  exact hcard.trans (Finset.le_sup (f := fun q : Q ↦ (X.edgeBall r q.out).ncard)
+  exact hcard.trans (Finset.le_sup (f := fun q : Q ↦ (X.edgeNbhdBall r q.out).ncard)
     (Finset.mem_univ qz))
 
 end IntervalsAndNeighborhoods
@@ -841,12 +841,12 @@ theorem exists_linfNorm_bound_of_bicombing (hconn : X.Connected) {q : V → V �
 
 /-- Local $\ell^1$ lower bound on edge balls of radius `ρ = 2 * δ₁ + 1`: for any
 `(δ₁, C₁)`-quasigeodesic rational bicombing `q` on a connected graph `X`, and all `x ≠ y` and
-`z ∈ X.geodesicInterval x y`, `1 ≤ ((q x y).restrictUnoriented (X.edgeBall ρ z)).l1Norm`. -/
+`z ∈ X.geodesicInterval x y`, `1 ≤ ((q x y).restrictUnoriented (X.edgeNbhdBall ρ z)).l1Norm`. -/
 theorem one_le_l1Norm_restrictUnoriented_edgeBall (hconn : X.Connected) {δ₁ : ℕ} {C₁ : ℝ}
     {q : V → V → X.RatOneChain} (hrat : X.IsRatBicombing q)
     (hqg : X.IsQuasigeodesicBicombingWith δ₁ C₁ q) {x y z : V} (hne : x ≠ y)
     (hz : z ∈ X.geodesicInterval x y) :
-    1 ≤ ((q x y).restrictUnoriented (X.edgeBall (2 * δ₁ + 1) z)).l1Norm := by
+    1 ≤ ((q x y).restrictUnoriented (X.edgeNbhdBall (2 * δ₁ + 1) z)).l1Norm := by
   classical
   let ρ : ℕ := 2 * δ₁ + 1
   obtain ⟨p₁, hp₁⟩ := hconn.exists_walk_length_eq_dist x z
@@ -855,7 +855,7 @@ theorem one_le_l1Norm_restrictUnoriented_edgeBall (hconn : X.Connected) {δ₁ :
   have hp : p.length = X.dist x y := by
     rw [Walk.length_append, hp₁, hp₂, (X.mem_geodesicInterval_iff).mp hz]
   let a := q x y
-  let E_z : Set (Sym2 V) := X.edgeBall ρ z
+  let E_z : Set (Sym2 V) := X.edgeNbhdBall ρ z
   let N₁ : Set (Sym2 V) := X.edgeNbhd δ₁ { w : V | w ∈ p₁.support }
   let N₂ : Set (Sym2 V) := X.edgeNbhd δ₁ { w : V | w ∈ p₂.support }
   let E_x : Set (Sym2 V) := N₁ \ E_z
@@ -882,7 +882,7 @@ theorem one_le_l1Norm_restrictUnoriented_edgeBall (hconn : X.Connected) {δ₁ :
       a.restrictUnoriented_union_of_disjoint disjoint_sdiff_self_right]
   have hball_of_le : ∀ {e : Sym2 V} {w : V}, e ∈ X.edgeSet → (∀ u ∈ e, X.dist w u ≤ δ₁) →
       X.dist z w ≤ δ₁ → e ∈ E_z := fun {e w} he hd hzw ↦
-    (X.mem_edgeBall_iff).mpr ⟨he, fun u hu ↦ by
+    (X.mem_edgeNbhdBall_iff).mpr ⟨he, fun u hu ↦ by
       have htri := hconn.dist_triangle (u := z) (v := w) (w := u)
       have := hd u hu; omega⟩
   have hsep_edges : ∀ ⦃e₁ e₂ : Sym2 V⦄, e₁ ∈ N₁ \ E_z → e₂ ∈ N₂ \ E_z →
@@ -974,13 +974,13 @@ theorem one_le_l1Norm_restrictUnoriented_edgeBall (hconn : X.Connected) {δ₁ :
 /-- **Corollary 3.7** (uniform ball-bound form): On a locally finite connected graph whose edge
 balls of radius `2 * δ₁ + 1` have uniformly bounded cardinality, there exist `ρ : ℕ` and `λ > 0`
 such that for all `x ≠ y` and `z ∈ X.geodesicInterval x y`, some oriented dart
-`d ∈ (q x y).orientedSupport` with `d.edge ∈ X.edgeBall ρ z` has weight
+`d ∈ (q x y).orientedSupport` with `d.edge ∈ X.edgeNbhdBall ρ z` has weight
 `λ⁻¹ ≤ (q x y).posCoeff d`. -/
 theorem exists_posCoeff_lower_bound_edgeBall [LocallyFinite X] (hconn : X.Connected)
     {q : V → V → X.RatOneChain} (hrat : X.IsRatBicombing q) (hqg : X.IsQuasigeodesicBicombing q)
-    (hball : ∀ r : ℕ, ∃ M : ℕ, ∀ z : V, (X.edgeBall r z).ncard ≤ M) :
+    (hball : ∀ r : ℕ, ∃ M : ℕ, ∀ z : V, (X.edgeNbhdBall r z).ncard ≤ M) :
     ∃ (ρ : ℕ) (lam : ℝ), 0 < lam ∧ ∀ x y z : V, x ≠ y → z ∈ X.geodesicInterval x y →
-      ∃ d ∈ (q x y).orientedSupport, d.edge ∈ X.edgeBall ρ z ∧
+      ∃ d ∈ (q x y).orientedSupport, d.edge ∈ X.edgeNbhdBall ρ z ∧
         lam⁻¹ ≤ ((q x y).posCoeff d : ℝ) := by
   obtain ⟨δ₁, C₁, hqg'⟩ := hqg
   let ρ : ℕ := 2 * δ₁ + 1
@@ -988,14 +988,14 @@ theorem exists_posCoeff_lower_bound_edgeBall [LocallyFinite X] (hconn : X.Connec
   let lam : ℝ := max (M : ℝ) 1
   have hlam_pos : 0 < lam := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   refine ⟨ρ, lam, hlam_pos, fun x y z hne hz ↦ ?_⟩
-  let a_z := (q x y).restrictUnoriented (X.edgeBall ρ z)
+  let a_z := (q x y).restrictUnoriented (X.edgeNbhdBall ρ z)
   have hl1 : 1 ≤ a_z.l1Norm := one_le_l1Norm_restrictUnoriented_edgeBall hconn hrat hqg' hne hz
   obtain ⟨d, hd_mem, hd_le⟩ := a_z.exists_mem_orientedSupport_l1Norm_le_card_mul_posCoeff
     (zero_lt_one.trans_le hl1)
   obtain ⟨hd_q, hd_ball⟩ := RatOneChain.mem_orientedSupport_restrictUnoriented_iff.mp hd_mem
   have hcard_le : (a_z.orientedSupport.card : ℝ) ≤ lam := by
     rw [← a_z.card_unorientedSupport_eq_card_orientedSupport]
-    have hsub : (a_z.unorientedSupport : Set (Sym2 V)) ⊆ X.edgeBall ρ z := fun e he ↦
+    have hsub : (a_z.unorientedSupport : Set (Sym2 V)) ⊆ X.edgeNbhdBall ρ z := fun e he ↦
       (RatOneChain.mem_unorientedSupport_restrictUnoriented_iff.mp he).2
     have hncard := (Set.ncard_le_ncard hsub (hconn.finite_edgeBall ρ z)).trans (hM z)
     rw [Set.ncard_coe_finset] at hncard
@@ -1009,12 +1009,12 @@ theorem exists_posCoeff_lower_bound_edgeBall [LocallyFinite X] (hconn : X.Connec
 /-- Uniform positive single-dart weight lower bound on edge balls (quasi-transitive form): on a
 locally finite connected quasi-transitive graph `X` carrying a globally stable rational bicombing
 `q`, there exist `ρ : ℕ` and `λ > 0` such that for all `x ≠ y` and `z ∈ X.geodesicInterval x y`,
-some `d ∈ (q x y).orientedSupport` in `X.edgeBall ρ z` satisfies `λ⁻¹ ≤ (q x y).posCoeff d`. -/
+some `d ∈ (q x y).orientedSupport` in `X.edgeNbhdBall ρ z` satisfies `λ⁻¹ ≤ (q x y).posCoeff d`. -/
 theorem exists_posCoeff_lower_bound_edgeBall_of_isQuasiTransitive [LocallyFinite X]
     (hconn : X.Connected) (hqt : X.IsQuasiTransitive) {q : V → V → X.RatOneChain}
     (hq : X.IsGloballyStableBicombing q) :
     ∃ (ρ : ℕ) (lam : ℝ), 0 < lam ∧ ∀ x y z : V, x ≠ y → z ∈ X.geodesicInterval x y →
-      ∃ d ∈ (q x y).orientedSupport, d.edge ∈ X.edgeBall ρ z ∧
+      ∃ d ∈ (q x y).orientedSupport, d.edge ∈ X.edgeNbhdBall ρ z ∧
         lam⁻¹ ≤ ((q x y).posCoeff d : ℝ) :=
   exists_posCoeff_lower_bound_edgeBall hconn hq.1 hq.2.1
     (hconn.exists_ncard_edgeBall_le_of_isQuasiTransitive hqt)

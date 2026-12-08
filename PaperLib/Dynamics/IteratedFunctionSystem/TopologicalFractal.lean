@@ -184,44 +184,53 @@ open scoped NNReal
 
 /-- A family $f : \iota \to X \to X$ on a pseudometric space $X$ is *topologically contractive* if
 for every $\varepsilon > 0$ there exists $n \ge 1$ such that every $n$-fold composition
-$f_{w_0} \circ \dots \circ f_{w_{n-1}}(X)$ has diameter strictly less than $\varepsilon$. -/
+$f_{w_0} \circ \dots \circ f_{w_{n-1}}(X)$ has extended diameter strictly less than
+$\varepsilon$. -/
 @[expose] def IsTopologicallyContractive {X : Type*} [PseudoMetricSpace X] {ι : Type*}
     (f : ι → X → X) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ n : ℕ, 1 ≤ n ∧
-    ∀ w : Fin n → ι, Metric.diam (Dynamics.evalUnaryWord f w '' Set.univ) < ε
+    ∀ w : Fin n → ι,
+      Metric.ediam (Dynamics.evalUnaryWord f w '' Set.univ) < ENNReal.ofReal ε
 
 lemma isTopologicallyContractive_def {X : Type*} [PseudoMetricSpace X] {ι : Type*}
     (f : ι → X → X) :
     IsTopologicallyContractive f =
       (∀ ε : ℝ, 0 < ε → ∃ n : ℕ, 1 ≤ n ∧
-        ∀ w : Fin n → ι, Metric.diam (Dynamics.evalUnaryWord f w '' Set.univ) < ε) := rfl
+        ∀ w : Fin n → ι,
+          Metric.ediam (Dynamics.evalUnaryWord f w '' Set.univ) < ENNReal.ofReal ε) := rfl
 
 @[simp, grind =] lemma isTopologicallyContractive_iff {X : Type*} [PseudoMetricSpace X]
     {ι : Type*} {f : ι → X → X} :
     IsTopologicallyContractive f ↔
       ∀ ε : ℝ, 0 < ε → ∃ n : ℕ, 1 ≤ n ∧
-        ∀ w : Fin n → ι, Metric.diam (Dynamics.evalUnaryWord f w '' Set.univ) < ε := Iff.rfl
+        ∀ w : Fin n → ι,
+          Metric.ediam (Dynamics.evalUnaryWord f w '' Set.univ) < ENNReal.ofReal ε := Iff.rfl
 
-/-- If the identity map from $(X, d_1)$ to $(X, d_2)$ is uniformly continuous and all word images
-are $d_1$-bounded, then topological contractivity transfers from $d_1$ to $d_2$. -/
+/-- If the identity map from $(X, d_1)$ to $(X, d_2)$ is uniformly continuous, then topological
+contractivity transfers from $d_1$ to $d_2$. -/
 theorem IsTopologicallyContractive.of_uniformContinuous_id {X : Type*} {ι : Type*}
     {f : ι → X → X} {d₁ d₂ : PseudoMetricSpace X}
     (huc : @UniformContinuous X X d₁.toUniformSpace d₂.toUniformSpace id)
-    (hb : ∀ {n : ℕ} (w : Fin n → ι),
-      @Bornology.IsBounded X d₁.toBornology (evalUnaryWord f w '' Set.univ))
     (h : @IsTopologicallyContractive X d₁ ι f) :
     @IsTopologicallyContractive X d₂ ι f := by
   intro ε hε
   obtain ⟨δ, hδ, hdist⟩ := (@Metric.uniformContinuous_iff X X d₁ d₂ id).mp huc (ε / 2) (half_pos hε)
   obtain ⟨n, hn, hdiam⟩ := h δ hδ
   refine ⟨n, hn, fun w ↦ ?_⟩
-  have hle : @Metric.diam X d₂ (evalUnaryWord f w '' Set.univ) ≤ ε / 2 := by
-    refine @Metric.diam_le_of_forall_dist_le X (evalUnaryWord f w '' Set.univ) d₂ (ε / 2)
-      (le_of_lt (half_pos hε)) fun a ha b hb_mem ↦ ?_
-    have hd1 : @dist X d₁.toDist a b ≤ @Metric.diam X d₁ (evalUnaryWord f w '' Set.univ) :=
-      @Metric.dist_le_diam_of_mem X (evalUnaryWord f w '' Set.univ) a b d₁ (hb w) ha hb_mem
-    exact le_of_lt (hdist (lt_of_le_of_lt hd1 (hdiam w)))
-  linarith
+  have hle : @Metric.ediam X d₂.toEDist (evalUnaryWord f w '' Set.univ) ≤
+      ENNReal.ofReal (ε / 2) := by
+    refine @Metric.ediam_le_of_forall_dist_le X (evalUnaryWord f w '' Set.univ) d₂ (ε / 2)
+      fun a ha b hb ↦ ?_
+    have hed1 : @edist X d₁.toEDist a b < ENNReal.ofReal δ :=
+      lt_of_le_of_lt
+        (@Metric.edist_le_ediam_of_mem X (evalUnaryWord f w '' Set.univ) a b
+          d₁.toUniformSpace.toTopologicalSpace
+          d₁.toPseudoEMetricSpace.toWeakPseudoEMetricSpace ha hb)
+        (hdiam w)
+    have hd1 : @dist X d₁.toDist a b < δ := by
+      rwa [@edist_dist X d₁, ENNReal.ofReal_lt_ofReal_iff hδ] at hed1
+    exact le_of_lt (hdist hd1)
+  exact lt_of_le_of_lt hle ((ENNReal.ofReal_lt_ofReal_iff hε).mpr (half_lt_self hε))
 
 private lemma lipschitzWith_evalUnaryWord {X : Type*} [PseudoEMetricSpace X] {ι : Type*}
     {f : ι → X → X} {r : ℝ≥0} (hf : ∀ i : ι, LipschitzWith r (f i)) :
@@ -246,11 +255,9 @@ theorem isTopologicallyContractive_of_lipschitzWith {X : Type*} [PseudoMetricSpa
       (Metric.diam (Set.univ : Set X))
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (htend.eventually (gt_mem_nhds hε))
   refine ⟨max N 1, le_max_right N 1, fun w ↦ ?_⟩
-  have hnonneg : 0 ≤ (r : ℝ) ^ max N 1 * Metric.diam (Set.univ : Set X) :=
-    mul_nonneg (pow_nonneg hr_nonneg _) Metric.diam_nonneg
-  have hdiam_le : Metric.diam (evalUnaryWord f w '' Set.univ) ≤
-      (r : ℝ) ^ max N 1 * Metric.diam (Set.univ : Set X) := by
-    refine Metric.diam_le_of_forall_dist_le hnonneg fun a ha b hb_mem ↦ ?_
+  have hdiam_le : Metric.ediam (evalUnaryWord f w '' Set.univ) ≤
+      ENNReal.ofReal ((r : ℝ) ^ max N 1 * Metric.diam (Set.univ : Set X)) := by
+    refine Metric.ediam_le_of_forall_dist_le fun a ha b hb_mem ↦ ?_
     obtain ⟨x, _, rfl⟩ := ha
     obtain ⟨y, _, rfl⟩ := hb_mem
     calc dist (evalUnaryWord f w x) (evalUnaryWord f w y)
@@ -260,7 +267,8 @@ theorem isTopologicallyContractive_of_lipschitzWith {X : Type*} [PseudoMetricSpa
           mul_le_mul_of_nonneg_left
             (Metric.dist_le_diam_of_mem hb (Set.mem_univ x) (Set.mem_univ y))
             (pow_nonneg hr_nonneg _)
-  exact lt_of_le_of_lt hdiam_le (hN (max N 1) (le_max_left N 1))
+  exact lt_of_le_of_lt hdiam_le
+    ((ENNReal.ofReal_lt_ofReal_iff hε).mpr (hN (max N 1) (le_max_left N 1)))
 
 end TopologicalContractivity
 
@@ -312,8 +320,6 @@ theorem isTopologicalFractal_of_metricSpace {X : Type*} [mX : MetricSpace X]
     @CompactSpace.uniformContinuous_of_continuous X X mX.toUniformSpace d.toUniformSpace hcomp id
       hcont_id
   exact hf_tc.of_uniformContinuous_id huc
-    (fun w ↦ @Metric.isBounded_of_compactSpace X (evalUnaryWord f w '' Set.univ)
-      mX.toPseudoMetricSpace hcomp)
 
 private lemma evalUnaryWord_conj {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
     (e : A ≃ₜ B) {ι : Type*} (f : ι → A → A) :
@@ -324,25 +330,22 @@ private lemma evalUnaryWord_conj {A B : Type*} [TopologicalSpace A] [Topological
     simp only [evalUnaryWord_succ]
     rw [evalUnaryWord_conj e f (Fin.tail w) y, e.symm_apply_apply]
 
-private lemma diam_induced_image {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (g : A ≃ₜ B) (dB : MetricSpace B) (S : Set A)
-    (hbA : @Bornology.IsBounded A (dB.induced g g.injective).toPseudoMetricSpace.toBornology S)
-    (hbB : @Bornology.IsBounded B dB.toPseudoMetricSpace.toBornology (g '' S)) :
-    @Metric.diam B dB.toPseudoMetricSpace (g '' S) =
-      @Metric.diam A (dB.induced g g.injective).toPseudoMetricSpace S := by
+private lemma ediam_induced_image {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    (g : A ≃ₜ B) (dB : MetricSpace B) (S : Set A) :
+    @Metric.ediam B dB.toEDist (g '' S) =
+      @Metric.ediam A (dB.induced g g.injective).toEDist S := by
   let dA := dB.induced g g.injective
   refine le_antisymm ?_ ?_
-  · refine @Metric.diam_le_of_forall_dist_le B (g '' S) dB.toPseudoMetricSpace
-      (@Metric.diam A dA.toPseudoMetricSpace S)
-      (@Metric.diam_nonneg A S dA.toPseudoMetricSpace) ?_
+  · refine @Metric.ediam_le B (g '' S) dB.toUniformSpace.toTopologicalSpace
+      dB.toPseudoEMetricSpace.toWeakPseudoEMetricSpace (@Metric.ediam A dA.toEDist S) ?_
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    exact @Metric.dist_le_diam_of_mem A S x y dA.toPseudoMetricSpace hbA hx hy
-  · refine @Metric.diam_le_of_forall_dist_le A S dA.toPseudoMetricSpace
-      (@Metric.diam B dB.toPseudoMetricSpace (g '' S))
-      (@Metric.diam_nonneg B (g '' S) dB.toPseudoMetricSpace) ?_
+    exact @Metric.edist_le_ediam_of_mem A S x y dA.toUniformSpace.toTopologicalSpace
+      dA.toPseudoEMetricSpace.toWeakPseudoEMetricSpace hx hy
+  · refine @Metric.ediam_le A S dA.toUniformSpace.toTopologicalSpace
+      dA.toPseudoEMetricSpace.toWeakPseudoEMetricSpace (@Metric.ediam B dB.toEDist (g '' S)) ?_
     intro x hx y hy
-    exact @Metric.dist_le_diam_of_mem B (g '' S) (g x) (g y) dB.toPseudoMetricSpace hbB
-      ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+    exact @Metric.edist_le_ediam_of_mem B (g '' S) (g x) (g y) dB.toUniformSpace.toTopologicalSpace
+      dB.toPseudoEMetricSpace.toWeakPseudoEMetricSpace ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
 
 private lemma isTopologicalFractal_of_homeomorph {A B : Type*} [tA : TopologicalSpace A]
     [tB : TopologicalSpace B] (g : A ≃ₜ B) (hA : IsTopologicalFractal A) :
@@ -378,19 +381,7 @@ private lemma isTopologicalFractal_of_homeomorph {A B : Type*} [tA : Topological
       · rintro ⟨_, ⟨a, _, rfl⟩, rfl⟩
         refine ⟨g a, Set.mem_univ _, ?_⟩
         rw [evalUnaryWord_conj, g.symm_apply_apply]
-    rw [himg]
-    have hbA : @Bornology.IsBounded A dA.toPseudoMetricSpace.toBornology
-        (evalUnaryWord f w '' Set.univ) := by
-      have hcompA : @CompactSpace A dA.toUniformSpace.toTopologicalSpace :=
-        hdA.symm ▸ ‹CompactSpace A›
-      exact @Metric.isBounded_of_compactSpace A (evalUnaryWord f w '' Set.univ)
-        dA.toPseudoMetricSpace hcompA
-    have hbB : @Bornology.IsBounded B dB.toPseudoMetricSpace.toBornology
-        (g '' (evalUnaryWord f w '' Set.univ)) := by
-      have hcompB' : @CompactSpace B dB.toUniformSpace.toTopologicalSpace := hdB.symm ▸ hcompB
-      exact @Metric.isBounded_of_compactSpace B (g '' (evalUnaryWord f w '' Set.univ))
-        dB.toPseudoMetricSpace hcompB'
-    rw [diam_induced_image g dB (evalUnaryWord f w '' Set.univ) hbA hbB]
+    rw [himg, ediam_induced_image g dB (evalUnaryWord f w '' Set.univ)]
     exact hdiam w
 
 /-- Being a topological fractal is invariant under homeomorphism. -/
@@ -461,8 +452,6 @@ private lemma witnessingNumber_le_of_homeomorph {A B : Type*} [tA : TopologicalS
   generalize Nat.find hA.2.2 = n at hspec hn_eq
   subst hn_eq
   obtain ⟨f, hn_pos, hf_cont, hf_cov, hf_tc⟩ := hspec
-  have := hA.2.1
-  have hcompB : CompactSpace B := g.compactSpace
   refine witnessingNumber_le_of_witness hn_pos (fun i y ↦ g (f i (g.symm y)))
     (fun i ↦ g.continuous.comp ((hf_cont i).comp g.symm.continuous)) ?_ fun dB hdB ↦ ?_
   · ext y; constructor
@@ -489,19 +478,7 @@ private lemma witnessingNumber_le_of_homeomorph {A B : Type*} [tA : TopologicalS
       · rintro ⟨_, ⟨a, _, rfl⟩, rfl⟩
         refine ⟨g a, Set.mem_univ _, ?_⟩
         rw [evalUnaryWord_conj, g.symm_apply_apply]
-    rw [himg]
-    have hbA : @Bornology.IsBounded A dA.toPseudoMetricSpace.toBornology
-        (evalUnaryWord f w '' Set.univ) := by
-      have hcompA : @CompactSpace A dA.toUniformSpace.toTopologicalSpace :=
-        hdA.symm ▸ ‹CompactSpace A›
-      exact @Metric.isBounded_of_compactSpace A (evalUnaryWord f w '' Set.univ)
-        dA.toPseudoMetricSpace hcompA
-    have hbB : @Bornology.IsBounded B dB.toPseudoMetricSpace.toBornology
-        (g '' (evalUnaryWord f w '' Set.univ)) := by
-      have hcompB' : @CompactSpace B dB.toUniformSpace.toTopologicalSpace := hdB.symm ▸ hcompB
-      exact @Metric.isBounded_of_compactSpace B (g '' (evalUnaryWord f w '' Set.univ))
-        dB.toPseudoMetricSpace hcompB'
-    rw [diam_induced_image g dB (evalUnaryWord f w '' Set.univ) hbA hbB]
+    rw [himg, ediam_induced_image g dB (evalUnaryWord f w '' Set.univ)]
     exact hdiam w
 
 /-- The witnessing number of a topological space is a homeomorphism invariant. -/
@@ -551,7 +528,6 @@ theorem two_le_witnessingNumber_of_nontrivial {X : Type*} [TopologicalSpace X]
     have hz : z ∈ ⋃ i : Fin 1, Set.range (f i) := hf_cov.symm ▸ Set.mem_univ z
     simpa using hz
   have := (isTopologicalFractal_iff.mp h).1
-  have hcomp : CompactSpace X := (isTopologicalFractal_iff.mp h).2.1
   let d : MetricSpace X := TopologicalSpace.metrizableSpaceMetric X
   have hd : d.toUniformSpace.toTopologicalSpace = ‹TopologicalSpace X› := rfl
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
@@ -559,12 +535,13 @@ theorem two_le_witnessingNumber_of_nontrivial {X : Type*} [TopologicalSpace X]
   obtain ⟨k, _, hdiam⟩ := hf_tc d hd (@dist X d.toDist x y) hdist_pos
   have hdiam_k := hdiam (fun _ : Fin k ↦ (0 : Fin 1))
   rw [image_evalUnaryWord_const_zero_eq_univ f hsurj k] at hdiam_k
-  have hcomp_d : @CompactSpace X d.toUniformSpace.toTopologicalSpace := hd.symm ▸ hcomp
-  have hd_le : @dist X d.toDist x y ≤ @Metric.diam X d.toPseudoMetricSpace Set.univ :=
-    @Metric.dist_le_diam_of_mem X Set.univ x y d.toPseudoMetricSpace
-      (@Metric.isBounded_of_compactSpace X Set.univ d.toPseudoMetricSpace hcomp_d)
-      (Set.mem_univ x) (Set.mem_univ y)
-  linarith
+  have hed_le : @edist X d.toEDist x y ≤ @Metric.ediam X d.toEDist Set.univ :=
+    @Metric.edist_le_ediam_of_mem X Set.univ x y d.toUniformSpace.toTopologicalSpace
+      d.toPseudoEMetricSpace.toWeakPseudoEMetricSpace (Set.mem_univ x) (Set.mem_univ y)
+  have hed_lt : @edist X d.toEDist x y < ENNReal.ofReal (@dist X d.toDist x y) :=
+    lt_of_le_of_lt hed_le hdiam_k
+  rw [@edist_dist X d.toPseudoMetricSpace] at hed_lt
+  exact lt_irrefl _ hed_lt
 
 end WitnessingNumber
 
@@ -731,10 +708,11 @@ private lemma nonexpandingDist_isOpen_iff {X : Type*} [MetricSpace X] [CompactSp
           ⟨evalUnaryWord f u₁ x, Set.mem_univ _, (evalUnaryWord_eq_prefix_suffix f hNw w.2 x).symm⟩
         have hy_mem_img : evalUnaryWord f w.2 y ∈ evalUnaryWord f u₀ '' Set.univ :=
           ⟨evalUnaryWord f u₁ y, Set.mem_univ _, (evalUnaryWord_eq_prefix_suffix f hNw w.2 y).symm⟩
-        have hd_le : dist (evalUnaryWord f w.2 x) (evalUnaryWord f w.2 y) ≤
-            Metric.diam (evalUnaryWord f u₀ '' Set.univ) :=
-          Metric.dist_le_diam_of_mem Metric.isBounded_of_compactSpace hx_mem hy_mem_img
-        exact le_of_lt (lt_of_le_of_lt hd_le (hdiam u₀))
+        have hed_lt : edist (evalUnaryWord f w.2 x) (evalUnaryWord f w.2 y) <
+            ENNReal.ofReal (ε / 2) :=
+          lt_of_le_of_lt (Metric.edist_le_ediam_of_mem hx_mem hy_mem_img) (hdiam u₀)
+        rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (half_pos hε)] at hed_lt
+        exact le_of_lt hed_lt
     linarith
 
 /-- Hata's topologically equivalent metric $d^*$ on a compact metric space $X$ making every

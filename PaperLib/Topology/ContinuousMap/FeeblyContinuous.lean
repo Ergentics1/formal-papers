@@ -74,7 +74,7 @@ namespace Topology
 
 section FeeblyContinuous
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- A map `f : X → Y` between topological spaces is *feebly continuous* if the preimage `f ⁻¹' U`
 of every nonempty open subset `U ⊆ Y` has nonempty interior.
@@ -137,20 +137,52 @@ theorem not_feeblyContinuous_of_dense_not_dense_image {f : X → Y} {D : Set X}
     (hD : Dense D) (hnot : ¬ Dense (f '' D)) : ¬ FeeblyContinuous f :=
   fun hf ↦ hnot (hf.dense_image hD)
 
+/-- Feeble continuity is closed under composition. -/
+theorem FeeblyContinuous.comp {g : Y → Z} {f : X → Y}
+    (hg : FeeblyContinuous g) (hf : FeeblyContinuous f) : FeeblyContinuous (g ∘ f) := by
+  rw [feeblyContinuous_iff_dense_image]
+  intro M hM
+  rw [image_comp]
+  exact hg.dense_image (hf.dense_image hM)
+
+/-- Every continuous map with dense range is feebly continuous. -/
+theorem feeblyContinuous_of_continuous_denseRange {f : X → Y}
+    (hcont : Continuous f) (hdense : DenseRange f) : FeeblyContinuous f := by
+  intro U hU hUne
+  obtain ⟨_, hyU, x, rfl⟩ := hdense.inter_open_nonempty U hU hUne
+  rw [(hU.preimage hcont).interior_eq]
+  exact ⟨x, hyU⟩
+
 end FeeblyContinuous
 
 section Witnesses
 
-/-- The identity map on `ℝ` is feebly continuous. -/
-theorem feeblyContinuous_id_real : FeeblyContinuous (id : ℝ → ℝ) := by
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The identity map on any topological space is feebly continuous. -/
+theorem feeblyContinuous_id : FeeblyContinuous (id : X → X) := by
   intro U hU hUne
   simpa [hU.interior_eq] using hUne
 
+/-- A constant map whose value does not form a dense singleton is not feebly continuous. -/
+theorem not_feeblyContinuous_const (c : Y) (hc : ¬ Dense ({c} : Set Y)) :
+    ¬ FeeblyContinuous (fun _ : X ↦ c) :=
+  fun hf ↦ hc (hf.denseRange.mono range_const_subset)
+
+/-- No constant map into a nontrivial `T₁` topological space is feebly continuous. -/
+theorem not_feeblyContinuous_const_of_t1 [T1Space Y] [Nontrivial Y] (c : Y) :
+    ¬ FeeblyContinuous (fun _ : X ↦ c) := by
+  refine not_feeblyContinuous_const c fun h ↦ ?_
+  obtain ⟨y, hy⟩ := exists_ne c
+  exact hy (by simpa [isClosed_singleton.closure_eq] using h y)
+
+/-- The identity map on `ℝ` is feebly continuous. -/
+theorem feeblyContinuous_id_real : FeeblyContinuous (id : ℝ → ℝ) :=
+  feeblyContinuous_id
+
 /-- No constant map `ℝ → ℝ` is feebly continuous. -/
-theorem not_feeblyContinuous_const_real (c : ℝ) : ¬ FeeblyContinuous (fun _ : ℝ ↦ c) := by
-  intro hf
-  obtain ⟨_, hx⟩ := hf (Ioi c) isOpen_Ioi nonempty_Ioi
-  exact lt_irrefl c (interior_subset hx)
+theorem not_feeblyContinuous_const_real (c : ℝ) : ¬ FeeblyContinuous (fun _ : ℝ ↦ c) :=
+  not_feeblyContinuous_const_of_t1 c
 
 end Witnesses
 
@@ -162,11 +194,8 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- Every continuous surjection is feebly continuous. -/
 theorem feeblyContinuous_of_continuous {f : X → Y}
-    (hsurj : Surjective f) (hcont : Continuous f) : Topology.FeeblyContinuous f := by
-  intro U hU ⟨y, hy⟩
-  obtain ⟨x, rfl⟩ := hsurj y
-  rw [(hU.preimage hcont).interior_eq]
-  exact ⟨x, hy⟩
+    (hsurj : Surjective f) (hcont : Continuous f) : Topology.FeeblyContinuous f :=
+  Topology.feeblyContinuous_of_continuous_denseRange hcont hsurj.denseRange
 
 end Function.Surjective
 

@@ -8,6 +8,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Integral.Hardy
 
 /-!
 # Off-Diagonal Restricted Weak-Type Interpolation (Stein–Weiss / Hunt)
@@ -540,7 +541,7 @@ private lemma eLorentzNorm_finite_of_calderon_rearrangement
   have hU₀_bd : eLpNorm (fun t : ℝ ↦ U₀ (t ^ m)) sr TauCeti.multHaar ≤
       ENNReal.ofReal d₀ * eLpNorm F sr TauCeti.multHaar := by
     rw [TauCeti.eLpNorm_rpow_multHaar hm hsr0 hU₀_meas.aestronglyMeasurable]
-    refine (mul_le_mul_right (TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hsr1 hα₀
+    refine (mul_le_mul_right (TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hα₀ hsr1
       (hmr p₀).aemeasurable) _).trans_eq ?_
     rw [eLpNorm_congr_ae (ofReal_rpow_mul_rpow_rearr_ae (μ := μ) f hr0 hp0_rel),
       ← mul_assoc, ← ENNReal.ofReal_mul hc_pow_pos.le]
@@ -554,7 +555,7 @@ private lemma eLorentzNorm_finite_of_calderon_rearrangement
       have h1 : eLpNorm (fun v : ℝ ↦ ENNReal.ofReal (p₁.toReal / r) * F v) sr TauCeti.multHaar =
           ENNReal.ofReal (p₁.toReal / r) * eLpNorm F sr TauCeti.multHaar :=
         eLpNorm_const_mul_ennreal hF_meas.aestronglyMeasurable
-      have h2 := (TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le hsr1 hα₁
+      have h2 := (TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le hα₁ hsr1
         (hmr p₁).aemeasurable).trans_eq
         (by rw [eLpNorm_congr_ae (ofReal_rpow_mul_rpow_rearr_ae (μ := μ) f hr0 hp1_rel)])
       refine (mul_le_mul_right ((eLpNorm_add_le hsr1).trans ((add_le_add h1.le h2).trans_eq

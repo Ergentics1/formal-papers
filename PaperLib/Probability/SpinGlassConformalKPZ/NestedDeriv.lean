@@ -16,8 +16,7 @@ Pure-proofs under standard Lean axioms of:
 - `nestedExpect` linearity and `nestedExpect2` scaling;
 - Lemma A (`hasDerivAt_nestedParisi_add_smul`): derivative of `nestedParisi` in a linear tilt;
 - Lemma B (`hasDerivAt_nestedExpect_add_smul`): derivative of `nestedExpect` in a linear tilt;
-- `zDerivTerm_eq`: Gaussian integration by parts in `z_p` for every level `p : Fin r`;
-- `hasDerivAt_nestedParisi_comp`: chain rule along differentiable `(a(s), F(s))` curves.
+- `zDerivTerm_eq`: Gaussian integration by parts in `z_p` for every level `p : Fin r`.
 -/
 
 @[expose] public section

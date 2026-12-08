@@ -95,6 +95,8 @@ open scoped Finset Kronecker Matrix Matrix.Norms.Frobenius Polynomial
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (lovaszTheta)
+
 /-! ### 1. Quantum Graph Homomorphisms and Mančinska–Roberson Monotonicity -/
 
 section QuantumHom
@@ -190,7 +192,7 @@ theorem IsQuantumHom.mono_right [Fintype W] {G : SimpleGraph V} {H H' : SimpleGr
     fun v₁ v₂ w₁ w₂ hadj hna ↦ hP.2.2.2 v₁ v₂ w₁ w₂ hadj fun h ↦ hna (hH h)⟩
 
 private lemma lovaszTheta_eq_zero_of_isEmpty {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [IsEmpty V] : G.lovaszTheta = 0 := by
+    [IsEmpty V] : lovaszTheta G = 0 := by
   have hempty : G.lovaszThetaSet = ∅ := by
     ext B
     simp only [mem_lovaszThetaSet_iff, Set.mem_empty_iff_false, iff_false]
@@ -252,11 +254,11 @@ private lemma trace_sum_matrix_weighted_eq [Fintype V] [Fintype W] {d : ℕ}
         push_cast; ring
 
 /-- **Mančinska–Roberson monotonicity**: if there is a quantum homomorphism `G →_q H` between
-finite simple graphs, then `Gᶜ.lovaszTheta ≤ Hᶜ.lovaszTheta`. -/
+finite simple graphs, then `lovaszTheta Gᶜ ≤ lovaszTheta Hᶜ`. -/
 theorem IsQuantumHom.lovaszTheta_compl_le [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} {d : ℕ} {P : V → W → Matrix (Fin d) (Fin d) ℂ}
     (hP : G.IsQuantumHom H d P) :
-    Gᶜ.lovaszTheta ≤ Hᶜ.lovaszTheta := by
+    lovaszTheta Gᶜ ≤ lovaszTheta Hᶜ := by
   classical
   rcases isEmpty_or_nonempty V with hV | hV
   · rw [Gᶜ.lovaszTheta_eq_zero_of_isEmpty]
@@ -411,7 +413,7 @@ theorem IsQuantumHom.lovaszTheta_compl_le [Fintype V] [Fintype W] {G : SimpleGra
         Finset.sum_eq_zero fun v₁ _ ↦ Finset.sum_eq_zero fun v₂ _ ↦ hterm v₁ v₂
       simp only [M, Matrix.of_apply, hsum0, Complex.zero_re, mul_zero]
     have hM_mem : M ∈ Hᶜ.lovaszThetaSet := (mem_lovaszThetaSet_iff).mpr ⟨hM_psd, hM_tr, hM_adj⟩
-    have hM_sum : (∑ w₁ : W, ∑ w₂ : W, M w₁ w₂) = Gᶜ.lovaszTheta := by
+    have hM_sum : (∑ w₁ : W, ∑ w₂ : W, M w₁ w₂) = lovaszTheta Gᶜ := by
       have hsum_eq : (∑ w₁ : W, ∑ w₂ : W, M w₁ w₂) =
           (d : ℝ)⁻¹ * Complex.re (∑ v₁ : V, ∑ v₂ : V, (B v₁ v₂ : ℂ) *
             ((∑ w₁ : W, P v₁ w₁) * (∑ w₂ : W, P v₂ w₂)).trace) := by
@@ -442,8 +444,8 @@ theorem IsQuantumHom.lovaszTheta_compl_le [Fintype V] [Fintype W] {G : SimpleGra
             congr 1
             simp only [Complex.re_sum, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
               Complex.ofReal_re, ← Finset.sum_mul]
-        _ = Gᶜ.lovaszTheta := by
-            rw [hB_eq, mul_comm Gᶜ.lovaszTheta, ← mul_assoc, inv_mul_cancel₀ hd_ne, one_mul]
+        _ = lovaszTheta Gᶜ := by
+            rw [hB_eq, mul_comm (lovaszTheta Gᶜ), ← mul_assoc, inv_mul_cancel₀ hd_ne, one_mul]
     exact hM_sum ▸ sum_le_lovaszTheta hM_mem
 
 end QuantumHom
@@ -616,9 +618,9 @@ theorem IsQuantumColorable.congr {G : SimpleGraph V} {H : SimpleGraph W} {c : �
     (e : G ≃g H) : G.IsQuantumColorable c ↔ H.IsQuantumColorable c :=
   ⟨fun h ↦ h.of_hom e.symm.toHom, fun h ↦ h.of_hom e.toHom⟩
 
-/-- Quantum colorability implies the Lovász sandwich lower bound `Gᶜ.lovaszTheta ≤ c`. -/
+/-- Quantum colorability implies the Lovász sandwich lower bound `lovaszTheta Gᶜ ≤ c`. -/
 theorem IsQuantumColorable.lovaszTheta_compl_le [Fintype V] {G : SimpleGraph V} {c : ℕ}
-    (h : G.IsQuantumColorable c) : Gᶜ.lovaszTheta ≤ (c : ℝ) := by
+    (h : G.IsQuantumColorable c) : lovaszTheta Gᶜ ≤ (c : ℝ) := by
   rcases isEmpty_or_nonempty V with hV | hV
   · rw [Gᶜ.lovaszTheta_eq_zero_of_isEmpty]
     exact Nat.cast_nonneg c
@@ -681,9 +683,9 @@ theorem cast_quantumChromaticNumber_le_chromaticNumber [Finite V] (G : SimpleGra
   rw [← ENat.natCast_toNat_eq_self.mpr hne, Nat.cast_le]
   exact G.quantumChromaticNumber_le_chromaticNumber_toNat
 
-/-- **Lovász lower bound on the quantum chromatic number**: `Gᶜ.lovaszTheta ≤ χ_q(G)`. -/
+/-- **Lovász lower bound on the quantum chromatic number**: `lovaszTheta Gᶜ ≤ χ_q(G)`. -/
 theorem lovaszTheta_compl_le_quantumChromaticNumber [Fintype V] (G : SimpleGraph V) :
-    Gᶜ.lovaszTheta ≤ (G.quantumChromaticNumber : ℝ) :=
+    lovaszTheta Gᶜ ≤ (G.quantumChromaticNumber : ℝ) :=
   G.isQuantumColorable_quantumChromaticNumber.lovaszTheta_compl_le
 
 /-- Pulling back along a graph homomorphism gives monotonicity of `quantumChromaticNumber`. -/
@@ -859,9 +861,9 @@ theorem cast_quantumDistChromaticNumber_le_chromaticNumber (G : SimpleGraph V) [
   (G.graphPower k).cast_quantumChromaticNumber_le_chromaticNumber
 
 /-- **Lovász lower bound for quantum distance-`k` coloring**:
-`(G.graphPower k)ᶜ.lovaszTheta ≤ G.quantumDistChromaticNumber k`. -/
+`lovaszTheta (G.graphPower k)ᶜ ≤ G.quantumDistChromaticNumber k`. -/
 theorem lovaszTheta_compl_graphPower_le_quantumDistChromaticNumber [Fintype V] (G : SimpleGraph V)
-    (k : ℕ) : (G.graphPower k)ᶜ.lovaszTheta ≤ (G.quantumDistChromaticNumber k : ℝ) :=
+    (k : ℕ) : lovaszTheta (G.graphPower k)ᶜ ≤ (G.quantumDistChromaticNumber k : ℝ) :=
   (G.graphPower k).lovaszTheta_compl_le_quantumChromaticNumber
 
 /-- Isomorphic finite simple graphs have equal quantum distance-`k` chromatic numbers. -/

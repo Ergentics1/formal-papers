@@ -74,6 +74,7 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 private lemma linftyOpNorm_eq_norm_linftyOp (A : Matrix m n ℝ) :
     A.linftyOpNorm = @Norm.norm (Matrix m n ℝ) Matrix.linftyOpSeminormedAddCommGroup.toNorm A := by
   let _ : SeminormedAddCommGroup (Matrix m n ℝ) := Matrix.linftyOpSeminormedAddCommGroup
+  rw [linftyOpNorm_def]
   exact (Matrix.linfty_opNorm_def A).symm
 
 /-- Every entry norm is bounded by `Matrix.linftyOpNorm`. -/
@@ -105,7 +106,9 @@ private theorem norm_mulVec_le_linftyOpNorm (A : Matrix m n ℝ) (v : n → ℝ)
   have hrow : ∑ j : n, ‖A i j‖ ≤ A.linftyOpNorm := by
     have h1 : (∑ j : n, ‖A i j‖₊) ≤ (Finset.univ : Finset m).sup fun k ↦ ∑ j : n, ‖A k j‖₊ :=
       Finset.le_sup (f := fun k ↦ ∑ j : n, ‖A k j‖₊) (Finset.mem_univ i)
-    have h2 : ((∑ j : n, ‖A i j‖₊ : ℝ≥0) : ℝ) ≤ A.linftyOpNorm := NNReal.coe_le_coe.mpr h1
+    have h2 : ((∑ j : n, ‖A i j‖₊ : ℝ≥0) : ℝ) ≤ A.linftyOpNorm := by
+      rw [linftyOpNorm_def]
+      exact NNReal.coe_le_coe.mpr h1
     simpa [NNReal.coe_sum] using h2
   exact hsum.trans (mul_le_mul_of_nonneg_right hrow (norm_nonneg v))
 

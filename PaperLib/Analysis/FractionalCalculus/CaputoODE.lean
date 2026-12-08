@@ -13,23 +13,17 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
-# Autonomous Caputo Fractional Differential Equations: Equivalence and Global Continuation
+# Autonomous Caputo Fractional Differential Equations: Regularity and Equivalence
 
-Develops interior $C^1$ regularity, Volterra-to-Caputo equivalence, local Picard–Lindelöf
-existence, continuation, maximal existence intervals, and compact-trapping / dissipative global
-continuation for autonomous Caputo fractional differential equations
+Develops interior $C^1$ regularity, singular derivative bounds, and Volterra-to-Caputo equivalence
+for autonomous Caputo fractional differential equations
 $({}^C D_{a^+}^\alpha x)(t) = f(x(t))$, $x(a) = x_0 \in \Omega \subseteq E$, of order
-$0 < \alpha < 1$:
+$0 < \alpha < 1$, on finite-dimensional real normed spaces with locally Lipschitz $f$:
 
-1. **Volterra-to-Caputo equivalence and interior $C^1$ regularity**: singular derivative bound
-   $\|\mathrm{deriv}\,x(t)\| \le C_T (t - a)^{\alpha - 1}$, pointwise Riemann–Liouville
-   norm-integrability of $\mathrm{deriv}\,x$, interior $C^1$ regularity on $I \setminus \{a\}$,
-   and exact equivalence between Caputo and Volterra solutions on $[a, T]$, $[a, T)$, and
-   $[a, \infty)$.
-2. **Local Picard–Lindelöf existence, maximal interval, and dissipative global continuation**:
-   contraction-mapping local existence and right-endpoint continuation, maximal existence dichotomy
-   with compact escape, compact-trapping global existence and uniqueness on $[a, \infty)$, and
-   dissipative norm-bound global continuation on finite-dimensional spaces.
+* singular derivative bound $\|\mathrm{deriv}\,x(t)\| \le C_T (t - a)^{\alpha - 1}$ and pointwise
+  Riemann–Liouville norm-integrability of $\mathrm{deriv}\,x$ on $(a, T]$;
+* interior $C^1$ regularity on $(a, T]$, $(a, T)$, and $I \setminus \{a\}$;
+* exact equivalence between Caputo and Volterra solutions on $[a, T]$, $[a, T)$, and $[a, \infty)$.
 
 ## Main declarations
 

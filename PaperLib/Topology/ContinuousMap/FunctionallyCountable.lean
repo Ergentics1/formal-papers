@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.Cardinal.Defs
+public import PaperLib.Topology.Compactness.Pseudocompact
 public import PaperLib.Topology.InfiniteDimensionalManifolds.DiscreteCells
 public import Mathlib.Topology.Separation.CompletelyRegular
 
@@ -52,7 +53,6 @@ axioms:
   `TopologicalSpace.IsFamilyLimitPoint.mono`,
   `TopologicalSpace.IsFamilyLimitPoint.of_homeomorph`,
   `Homeomorph.isFamilyLimitPoint_iff`,
-  `TopologicalSpace.IsDiscreteFamily.closure`,
   `TopologicalSpace.IsDiscreteFamily.pairwise_disjoint_closure`,
   `TopologicalSpace.IsDiscreteFamily.not_isFamilyLimitPoint`,
   `TopologicalSpace.exists_open_nhd_subsingleton_of_not_isFamilyLimitPoint`,
@@ -282,14 +282,6 @@ theorem _root_.Homeomorph.isFamilyLimitPoint_iff {X Y ι : Type*}
   refine ⟨fun h ↦ ?_, fun h ↦ h.of_homeomorph e⟩
   simpa only [Set.image_image, Homeomorph.symm_apply_apply, Set.image_id'] using
     h.of_homeomorph e.symm
-
-/-- Taking closures preserves `TopologicalSpace.IsDiscreteFamily`. -/
-theorem IsDiscreteFamily.closure {X ι : Type*} [TopologicalSpace X] {A : ι → Set X}
-    (hA : IsDiscreteFamily A) : IsDiscreteFamily (fun i ↦ _root_.closure (A i)) :=
-  (isDiscreteFamily_iff _).mpr fun x ↦ by
-    obtain ⟨V, hV, hxV, hsub⟩ := (isDiscreteFamily_iff A).mp hA x
-    refine ⟨V, hV, hxV, hsub.anti fun i ⟨y, hyV, hyc⟩ ↦ ?_⟩
-    exact mem_closure_iff.mp hyc V hV hyV
 
 /-- Every discrete family of subsets has pairwise disjoint closures. -/
 theorem IsDiscreteFamily.pairwise_disjoint_closure {X ι : Type*} [TopologicalSpace X]

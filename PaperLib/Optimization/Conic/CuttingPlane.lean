@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.OperatorInterpolation
 public import PaperLib.Optimization.Conic.SymmFrobenius
 public import Mathlib.Algebra.Order.Star.Real
 
@@ -30,8 +31,8 @@ sum-of-squares (SOS) primal certificates, and block-diagonal semidefinite decomp
    `Matrix.exists_unit_eigenvector_neg_eigenvalue_of_not_posSemidef`,
    `Matrix.exists_spectral_cut_of_not_isSdpDualFeasible`).
 3. **Dual-multiplier rank-one SOS certificates and block-diagonal helpers**:
-   `Matrix.posSemidef_vecMulVec_self`, `Matrix.trace_mul_vecMulVec`, weighted sum of rank-one outer
-   products `Matrix.sumOfOuter`, `Matrix.posSemidef_sumOfOuter`, `Matrix.trace_mul_sumOfOuter`,
+   `Matrix.posSemidef_vecMulVec_self`, weighted sum of rank-one outer products
+   `Matrix.sumOfOuter`, `Matrix.posSemidef_sumOfOuter`, `Matrix.trace_mul_sumOfOuter`,
    `Matrix.isSdpPrimalFeasible_sumOfOuter_of_eq`, `Matrix.sum_mul_quad_le_sdpDualObj_of_sumOfOuter`,
    `Matrix.sum_mul_quad_le_sdpDualObj_of_isCutFeasible`, and block-diagonal PSD / trace identities
    (`Matrix.posSemidef_blockDiagonal_iff`, `Matrix.posSemidef_blockDiagonal'_iff`,
@@ -55,8 +56,8 @@ sum-of-squares (SOS) primal certificates, and block-diagonal semidefinite decomp
   `Matrix.isSdpDualOptimal_of_isCutOptimal_and_posSemidef`,
   `Matrix.exists_unit_eigenvector_neg_eigenvalue_of_not_posSemidef`,
   `Matrix.exists_spectral_cut_of_not_isSdpDualFeasible`.
-- `Matrix.posSemidef_vecMulVec_self`, `Matrix.trace_mul_vecMulVec`, `Matrix.sumOfOuter`,
-  `Matrix.posSemidef_sumOfOuter`, `Matrix.trace_mul_sumOfOuter`,
+- `Matrix.posSemidef_vecMulVec_self`, `Matrix.sumOfOuter`, `Matrix.posSemidef_sumOfOuter`,
+  `Matrix.trace_mul_sumOfOuter`,
   `Matrix.isSdpPrimalFeasible_sumOfOuter_of_eq`, `Matrix.sum_mul_quad_le_sdpDualObj_of_sumOfOuter`,
   `Matrix.posSemidef_blockDiagonal_iff`, `Matrix.posSemidef_blockDiagonal'_iff`,
   `Matrix.trace_blockDiagonal_mul`, `Matrix.trace_blockDiagonal'_mul`.
@@ -526,7 +527,7 @@ section RankOneSosBasic
 variable {n ι : Type*}
 
 /-- Every real rank-one outer product `Matrix.vecMulVec v v` is positive semidefinite. -/
-theorem posSemidef_vecMulVec_self [Finite n] (v : n → ℝ) :
+theorem posSemidef_vecMulVec_self (v : n → ℝ) :
     (Matrix.vecMulVec v v).PosSemidef := by
   simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star v
 
@@ -555,7 +556,7 @@ theorem isSymm_sumOfOuter [Fintype ι] (μ : ι → ℝ) (v : ι → (n → ℝ)
 
 /-- A nonnegatively weighted sum of rank-one outer products `Matrix.sumOfOuter μ v` is positive
 semidefinite. -/
-theorem posSemidef_sumOfOuter [Finite n] [Fintype ι] {μ : ι → ℝ} (hμ : ∀ j, 0 ≤ μ j)
+theorem posSemidef_sumOfOuter [Fintype ι] {μ : ι → ℝ} (hμ : ∀ j, 0 ≤ μ j)
     (v : ι → (n → ℝ)) :
     (sumOfOuter μ v).PosSemidef := by
   rw [sumOfOuter_def]
@@ -565,12 +566,6 @@ end RankOneSosBasic
 
 section RankOneSosTrace
 variable {n m ι : Type*} [Fintype n]
-
-/-- Trace pairing of a matrix `M` with a rank-one outer product `Matrix.vecMulVec v v` equals
-the quadratic form `v ⬝ᵥ (M *ᵥ v)`. -/
-theorem trace_mul_vecMulVec (M : Matrix n n ℝ) (v : n → ℝ) :
-    (M * Matrix.vecMulVec v v).trace = dotProduct v (M.mulVec v) := by
-  rw [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec, dotProduct_comm]
 
 /-- Trace pairing of `M` with `Matrix.sumOfOuter μ v` equals the weighted sum of quadratic forms
 `∑ j, μ j * (v j ⬝ᵥ (M *ᵥ v j))`. -/

@@ -915,7 +915,7 @@ namespace TauCeti.HardySpace
 
 /-- Interior holomorphic evaluation `ContinuousLinearMap.pi diskEvaluation` realizes
 `TauCeti.HardySpace` as a complex scalar RKHS over `Metric.ball (0 : ℂ) 1`. -/
-scoped instance instRKHS : RKHS ℂ HardySpace (Metric.ball (0 : ℂ) 1) ℂ where
+instance instRKHS : RKHS ℂ HardySpace (Metric.ball (0 : ℂ) 1) ℂ where
   coeCLM := ContinuousLinearMap.pi diskEvaluation
   coeCLM_injective f₁ f₂ h := by
     have h0 : Set.EqOn (f₁ - f₂).diskFunction 0 (Metric.ball 0 1) := fun z hz ↦ by

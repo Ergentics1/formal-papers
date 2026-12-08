@@ -27,7 +27,7 @@ cograph theorem (`PaperLib.Combinatorics.StructuralDecomposition.Cograph`):
    a path), and `SimpleGraph.Connected.metricDim_eq_card_sub_one_iff` ($\dim(G) = n - 1$ iff
    $G = K_n$).
 2. **Metric dimension $n - 2$ classification**:
-   exact formulas for complete bipartite graphs `SimpleGraph.metricDim_completeBipartiteGraph`,
+   exact formulas for complete bipartite graphs,
    join graphs `SimpleGraph.metricDim_join_top_bot` ($K_{n_1} + \overline{K}_{n_2}$), and
    `SimpleGraph.metricDim_join_top_sum_top` ($K_{n_1} + (K_1 \cup K_{n_2})$), and the full
    Chartrand--Eroh--Johnson--Oellermann classification
@@ -41,8 +41,8 @@ cograph theorem (`PaperLib.Combinatorics.StructuralDecomposition.Cograph`):
 * `SimpleGraph.Connected.dist_lt_card`, `SimpleGraph.Connected.metricDim_le_card_sub_diam`,
   `SimpleGraph.metricDim_top`, `SimpleGraph.Connected.metricDim_eq_one_iff_nonempty_iso_pathGraph`,
   `SimpleGraph.Connected.metricDim_eq_card_sub_one_iff`.
-* `SimpleGraph.metricDim_completeBipartiteGraph`, `SimpleGraph.metricDim_join_top_bot`,
-  `SimpleGraph.metricDim_join_top_sum_top`, `SimpleGraph.Connected.metricDim_eq_card_sub_two_iff`.
+* `SimpleGraph.metricDim_join_top_bot`, `SimpleGraph.metricDim_join_top_sum_top`,
+  `SimpleGraph.Connected.metricDim_eq_card_sub_two_iff`.
 * `SimpleGraph.metricDim_pathGraph_four_witness`,
   `SimpleGraph.metricDim_completeBipartiteGraph_fin_two_two`,
   `SimpleGraph.metricDim_join_top_bot_fin_two_two`,
@@ -484,9 +484,8 @@ private lemma metricDim_join_le_card_sub_two_of_exists [Fintype V₁] [Fintype V
 
 /-- For nonempty finite types `V₁, V₂` with `3 ≤ |V₁| + |V₂|`, the complete bipartite graph
 `completeBipartiteGraph V₁ V₂` has metric dimension `|V₁| + |V₂| - 2`. -/
-private
-theorem metricDim_completeBipartiteGraph [Fintype V₁] [Fintype V₂] [Nonempty V₁] [Nonempty V₂]
-    (h3 : 3 ≤ Fintype.card V₁ + Fintype.card V₂) :
+private theorem metricDim_completeBipartiteGraph [Fintype V₁] [Fintype V₂]
+    [Nonempty V₁] [Nonempty V₂] (h3 : 3 ≤ Fintype.card V₁ + Fintype.card V₂) :
     (completeBipartiteGraph V₁ V₂).metricDim = Fintype.card V₁ + Fintype.card V₂ - 2 := by
   classical
   rw [completeBipartiteGraphIsoJoinBot.metricDim_eq]

@@ -40,7 +40,7 @@ of connected graphs with countable vertex neighborhoods.
 - `SimpleGraph.Connected.countable_of_forall_countable_neighborSet`: every connected graph in
   which every vertex has a countable neighborhood has a countable vertex type.
 - `SimpleGraph.not_isRayless_natRayGraph`, `SimpleGraph.not_isStar_natRayGraph`,
-  `SimpleGraph.optionStarGraph`, `SimpleGraph.isStar_optionStarGraph`,
+  `SimpleGraph.optionNatStarGraph`, `SimpleGraph.isStar_optionStarGraph`,
   `SimpleGraph.isRayless_optionStarGraph`, `SimpleGraph.infinite_neighborSet_optionStarGraph_none`:
   concrete nontrivial positive and negative witnesses.
 -/
@@ -602,33 +602,33 @@ theorem not_isStar_natRayGraph : ¬ natRayGraph.IsStar := by
 
 /-- The countably infinite star graph on `Option ℕ`, with center `none` adjacent to every leaf
 `some n`. -/
-def optionStarGraph : SimpleGraph (Option ℕ) where
+def optionNatStarGraph : SimpleGraph (Option ℕ) where
   Adj u v := u ≠ v ∧ (u = none ∨ v = none)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.symm⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
-/-- Adjacency characterization in `SimpleGraph.optionStarGraph`. -/
+/-- Adjacency characterization in `SimpleGraph.optionNatStarGraph`. -/
 @[simp, grind =]
-lemma optionStarGraph_adj (u v : Option ℕ) :
-    optionStarGraph.Adj u v ↔ u ≠ v ∧ (u = none ∨ v = none) := Iff.rfl
+lemma optionNatStarGraph_adj (u v : Option ℕ) :
+    optionNatStarGraph.Adj u v ↔ u ≠ v ∧ (u = none ∨ v = none) := Iff.rfl
 
-/-- Positive star witness: `SimpleGraph.optionStarGraph` is a star graph. -/
-theorem isStar_optionStarGraph : optionStarGraph.IsStar :=
+/-- Positive star witness: `SimpleGraph.optionNatStarGraph` is a star graph. -/
+theorem isStar_optionStarGraph : optionNatStarGraph.IsStar :=
   isStar_iff_exists_center_adj_iff.mpr ⟨none, fun _ _ ↦ Iff.rfl⟩
 
-/-- Positive rayless witness: `SimpleGraph.optionStarGraph` is rayless. -/
-theorem isRayless_optionStarGraph : optionStarGraph.IsRayless := by
+/-- Positive rayless witness: `SimpleGraph.optionNatStarGraph` is rayless. -/
+theorem isRayless_optionStarGraph : optionNatStarGraph.IsRayless := by
   rintro ⟨r, hinj, hadj⟩
-  obtain ⟨_, h0 | h1⟩ := (optionStarGraph_adj _ _).mp (hadj 0) <;>
-    obtain ⟨_, h2 | h3⟩ := (optionStarGraph_adj _ _).mp (hadj 2)
+  obtain ⟨_, h0 | h1⟩ := (optionNatStarGraph_adj _ _).mp (hadj 0) <;>
+    obtain ⟨_, h2 | h3⟩ := (optionNatStarGraph_adj _ _).mp (hadj 2)
   · have := hinj (h0.trans h2.symm); omega
   · have := hinj (h0.trans h3.symm); omega
   · have := hinj (h1.trans h2.symm); omega
   · have := hinj (h1.trans h3.symm); omega
 
-/-- The center `none` of `SimpleGraph.optionStarGraph` has infinitely many neighbors. -/
+/-- The center `none` of `SimpleGraph.optionNatStarGraph` has infinitely many neighbors. -/
 theorem infinite_neighborSet_optionStarGraph_none :
-    (optionStarGraph.neighborSet none).Infinite := by
+    (optionNatStarGraph.neighborSet none).Infinite := by
   refine (Set.infinite_range_of_injective (Option.some_injective ℕ)).mono ?_
   rintro _ ⟨n, rfl⟩
   exact ⟨by simp, Or.inl rfl⟩

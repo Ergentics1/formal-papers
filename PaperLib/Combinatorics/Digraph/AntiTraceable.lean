@@ -936,7 +936,7 @@ private lemma rotationalTournament_def (k : ℕ) :
 @[simp, grind =] theorem rotationalTournament_adj' (k : ℕ) (i j : ZMod (2 * k + 1)) :
     (rotationalTournament' k).Adj i j ↔ 1 ≤ (j - i).val ∧ (j - i).val ≤ k := .rfl
 
-instance instDecidableRelRotationalTournamentAdj (k : ℕ) :
+instance instDecidableRelRotationalTournamentAdj' (k : ℕ) :
     DecidableRel (rotationalTournament' k).Adj := fun i j ↦ by
   rw [rotationalTournament_adj']; infer_instance
 

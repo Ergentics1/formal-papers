@@ -146,7 +146,7 @@ theorem walkArcCount_reverseArrowWalk {G : Digraph V} {u v : V}
     rw [reverseArrowWalk_cons, walkArcCount_append, walkArcCount_cons, walkArcCount_nil, zero_add,
       ih, walkArcCount_cons, Nat.add_comm]
     congr 1
-    have heq : (er = ⟨(c, b), (G.reverse_adj c b).mpr hbc.down⟩) ↔
+    have heq : (er = ⟨(c, b), G.reverse_adj.mpr hbc.down⟩) ↔
         G.edgeRev.symm er = ⟨(b, c), hbc.down⟩ := by
       rcases er with ⟨⟨x, y⟩, hxy⟩
       rw [Subtype.ext_iff, Subtype.ext_iff]
@@ -889,7 +889,7 @@ theorem exists_pos_weights_map_timeRevEnv_dirichletEnvMeasure_ne :
   have h20 : G.Adj 2 0 := by decide
   have h21 : ¬ G.Adj 2 1 := by decide
   have h22 : ¬ G.Adj 2 2 := by decide
-  have hr21 : G.reverse.Adj 2 1 := (G.reverse_adj 2 1).mpr h12
+  have hr21 : G.reverse.Adj 2 1 := G.reverse_adj.mpr h12
   let e01 : G.OutEdge 0 := ⟨⟨(0, 1), h01⟩, rfl⟩
   let e02 : G.OutEdge 0 := ⟨⟨(0, 2), h02⟩, rfl⟩
   let e12 : G.OutEdge 1 := ⟨⟨(1, 2), h12⟩, rfl⟩

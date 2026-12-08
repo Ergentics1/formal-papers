@@ -40,7 +40,7 @@ axioms.
   `SimpleGraph.hasNontrivialPathCover_iff_exists_le_iso_sigmaGraph_pathGraph_two_or_three`,
   `SimpleGraph.hasNontrivialPathCover_of_isAcyclic_degree`,
   `SimpleGraph.hasNontrivialPathCover_iff_exists_isAcyclic_degree`.
-- **Isolated vertices and Lovász's criterion**: `SimpleGraph.isolatedVerts`,
+- **Isolated vertices and Lovász's criterion**: `SimpleGraph.isolatedVerts'`,
   `SimpleGraph.deletedIsolatedCard`, `SimpleGraph.deletedIsolatedCard_eq_ncard`,
   `SimpleGraph.deletedIsolatedCard_coe_eq_card`, `SimpleGraph.Iso.deletedIsolatedCard_preimage`,
   `SimpleGraph.HasNontrivialPathCover.deletedIsolatedCard_le`,
@@ -710,9 +710,6 @@ variable {V W : Type*}
 
 /-- The set of isolated vertices of `G`, i.e., vertices adjacent to no vertex in `G`. -/
 def isolatedVerts' (G : SimpleGraph V) : Set V := {v : V | ∀ w, ¬ G.Adj v w}
-
-private
-theorem isolatedVerts_def (G : SimpleGraph V) : G.isolatedVerts' = {v : V | ∀ w, ¬ G.Adj v w} := rfl
 
 @[simp, grind =]
 theorem mem_isolatedVerts {G : SimpleGraph V} {v : V} :

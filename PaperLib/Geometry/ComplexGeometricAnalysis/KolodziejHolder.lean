@@ -997,7 +997,7 @@ private structure ChartBackground
 private lemma exists_chart_background
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x₀ : M) (hn : 0 < Module.finrank ℂ E) :
     Nonempty (ChartBackground σ x₀) := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -1142,7 +1142,7 @@ right-hand side `F` solving `(σ + i∂∂̄ φ)^n = e^F σ^n` on `M` with
 theorem SmoothTwoForm.IsKahler.exists_chart_c2alpha_estimate_of_mongeAmpere
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x₀ : M) (hn : 0 < Module.finrank ℂ E)
     {c_lo c_hi : ℝ} (hc_lo : 0 < c_lo) (hc_le : c_lo ≤ c_hi) :
     let z₀ := extChartAt 𝓘(ℂ, E) x₀ x₀
@@ -1234,7 +1234,7 @@ only a `C⁰` bound `|φ ((extChartAt 𝓘(ℂ, E) x₀).symm z)| ≤ M₀` on `
 theorem SmoothTwoForm.IsKahler.exists_chart_c2alpha_estimate_of_mongeAmpere_c0
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x₀ : M) (hn : 0 < Module.finrank ℂ E)
     {c_lo c_hi : ℝ} (hc_lo : 0 < c_lo) (hc_le : c_lo ≤ c_hi) :
     let z₀ := extChartAt 𝓘(ℂ, E) x₀ x₀

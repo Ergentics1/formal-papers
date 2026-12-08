@@ -47,6 +47,8 @@ This module establishes the geometric properties of complex Schatten ideals
 noncomputable section
 
 open Filter Finset InnerProductSpace Topology
+open PaperLib.ContinuousLinearMap (hilbertSchmidtInner
+  hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm)
 open scoped BigOperators ComplexConjugate ENNReal InnerProduct InnerProductSpace NNReal
 
 namespace NormedSpace
@@ -321,7 +323,7 @@ private lemma semiInner_eq_zero_symm_of_nonneg {p : ℝ} {hp : 1 ≤ p} (hp1 : 1
     hW_hs.adjoint.comp_mem_traceClass hW_hs
   have hW_tr0 : (W† ∘L W).operatorTrace = 0 := by
     rw [ContinuousLinearMap.operatorTrace_adjoint_comp,
-      ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) W, hW_norm0]
+      hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) W, hW_norm0]
     simp
   have hW_gram0 : W† ∘L W = 0 :=
     (ContinuousLinearMap.isPositive_adjoint_comp_self W).eq_zero_of_operatorTrace_eq_zero
@@ -1040,7 +1042,7 @@ private lemma eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
   have hA₂_hs : A₂.IsHilbertSchmidt := by
     have h0 := rpow_modulus_comp_isHilbertSchmidt hp1 X X (U† ∘L V)
     simpa only [A₂, P, ContinuousLinearMap.comp_assoc] using h0
-  have hA_inner : A₁.hilbertSchmidtInner A₂ = 1 := by
+  have hA_inner : hilbertSchmidtInner A₁ A₂ = 1 := by
     have h1 := hilbertSchmidtInner_rpow_modulus_eq hp1 X Y
       X.toContinuousLinearMap.polarFactor_comp_modulus
       Y.toContinuousLinearMap.polarFactor_comp_modulus
@@ -1083,15 +1085,13 @@ private lemma eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
       ((OperatorIdealFamily.traceClass ℂ).operatorGauge H H).finiteSubmodule :=
     (hA₁_hs.sub hA₂_hs).adjoint.comp_mem_traceClass (hA₁_hs.sub hA₂_hs)
   have hdiff_tr0 : ((A₁ - A₂)† ∘L (A₁ - A₂)).operatorTrace = 0 := by
-    have h1 : A₁.hilbertSchmidtInner A₁ = 1 :=
-      (ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) A₁).trans
-        hA₁_norm
-    have h2 : A₂.hilbertSchmidtInner A₂ = 1 :=
-      (ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) A₂).trans
-        hA₂_norm
-    have hA_inner' : A₂.hilbertSchmidtInner A₁ = 1 := by
-      calc A₂.hilbertSchmidtInner A₁
-          = starRingEnd ℂ (A₁.hilbertSchmidtInner A₂) :=
+    have h1 : hilbertSchmidtInner A₁ A₁ = 1 :=
+      (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) A₁).trans hA₁_norm
+    have h2 : hilbertSchmidtInner A₂ A₂ = 1 :=
+      (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) A₂).trans hA₂_norm
+    have hA_inner' : hilbertSchmidtInner A₂ A₁ = 1 := by
+      calc hilbertSchmidtInner A₂ A₁
+          = starRingEnd ℂ (hilbertSchmidtInner A₁ A₂) :=
             (ContinuousLinearMap.hilbertSchmidtInner_conj_symm A₂ A₁).symm
         _ = 1 := by rw [hA_inner, map_one]
     rw [ContinuousLinearMap.operatorTrace_adjoint_comp,

@@ -179,8 +179,9 @@ theorem integral_hermite_eq_zero (h : IsStationaryCenteredGaussianSeq X P r) {m 
   have hcont : Continuous (fun z : ℝ ↦ Polynomial.aeval z (Polynomial.hermite m)) := by
     simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using
       ((Polynomial.hermite m).map (algebraMap ℤ ℝ)).continuous
-  rw [h.integral_comp hcont.aestronglyMeasurable i, ← hermiteCoeff_zero,
-    hermiteCoeff_hermite, ite_eq_right (by omega)]
+  rw [h.integral_comp hcont.aestronglyMeasurable i,
+    ← PaperLib.Probability.LongRangeDependence.hermiteCoeff_zero,
+    PaperLib.Probability.LongRangeDependence.hermiteCoeff_hermite, ite_eq_right (by omega)]
 
 /-- Bivariate Mehler–Hermite covariance formula for coordinates of a stationary centered Gaussian
 sequence: `∫ ω, H_m(X i ω) * H_q(X j ω) ∂P = if m = q then m! * r(|i - j|)^m else 0`. -/

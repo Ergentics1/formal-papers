@@ -64,7 +64,8 @@ theorem isHilbertSchmidt_rankOne [CompleteSpace E] (h : E) (y : F) :
   exact ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (ENNReal.pow_ne_top eNorm_ne_top)
 
 /-- The Hilbert–Schmidt norm of $x \mapsto \langle h, x \rangle y$ equals $\|h\| \|y\|$. -/
-@[simp] theorem hilbertSchmidtNorm_rankOne [CompleteSpace E] [CompleteSpace F] (h : E) (y : F) :
+@[simp, nolint unusedArguments]
+theorem hilbertSchmidtNorm_rankOne [CompleteSpace E] [CompleteSpace F] (h : E) (y : F) :
     ((innerSL 𝕜 h).smulRight y).hilbertSchmidtNorm = ‖h‖ * ‖y‖ := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   rw [hilbertSchmidtNorm_eq_sqrt _ b, hilbertSchmidtEnergy_rankOne, ENNReal.toReal_mul,
@@ -73,9 +74,11 @@ theorem isHilbertSchmidt_rankOne [CompleteSpace E] (h : E) (y : F) :
 
 /-- The Hilbert–Schmidt inner product of $h_1 \otimes y_1$ and $h_2 \otimes y_2$ equals
 $\langle h_2, h_1 \rangle \langle y_1, y_2 \rangle$. -/
+@[nolint unusedArguments]
 theorem hilbertSchmidtInner_rankOne [CompleteSpace E] [CompleteSpace F]
     (h₁ h₂ : E) (y₁ y₂ : F) :
-    ((innerSL 𝕜 h₁).smulRight y₁).hilbertSchmidtInner ((innerSL 𝕜 h₂).smulRight y₂) =
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        ((innerSL 𝕜 h₁).smulRight y₁) ((innerSL 𝕜 h₂).smulRight y₂) =
       ⟪h₂, h₁⟫_𝕜 * ⟪y₁, y₂⟫_𝕜 := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   rw [hilbertSchmidtInner_eq_tsum (isHilbertSchmidt_rankOne h₁ y₁)
@@ -109,7 +112,9 @@ variable {𝕜 : Type u} {E : Type v} {F : Type w} [RCLike 𝕜]
 /-- The Hilbert–Schmidt inner product on the Hilbert–Schmidt operator carrier. -/
 instance instInnerHilbertSchmidtCarrier :
     Inner 𝕜 ((OperatorIdealFamily.hilbertSchmidt.{u, v, w} 𝕜).operatorGauge E F).Carrier where
-  inner S T := S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap
+  inner S T :=
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+      S.toContinuousLinearMap T.toContinuousLinearMap
 
 /-- Every element of `HilbertSchmidtOp 𝕜 E F` has a Hilbert–Schmidt underlying operator. -/
 theorem HilbertSchmidtOp.isHilbertSchmidt_toContinuousLinearMap (T : HilbertSchmidtOp 𝕜 E F) :
@@ -118,25 +123,28 @@ theorem HilbertSchmidtOp.isHilbertSchmidt_toContinuousLinearMap (T : HilbertSchm
     T.toContinuousLinearMap (exists_hilbertBasis 𝕜 E).choose_spec.choose).1 T.mem_finiteSubmodule
 
 /-- The Hilbert–Schmidt operator carrier is a Hilbert space over $\mathbb{k}$ whose inner product
-`ContinuousLinearMap.hilbertSchmidtInner` induces the existing carrier norm. -/
+`PaperLib.ContinuousLinearMap.hilbertSchmidtInner` induces the existing carrier norm. -/
 instance instInnerProductSpaceHilbertSchmidtCarrier :
     InnerProductSpace 𝕜
       ((OperatorIdealFamily.hilbertSchmidt.{u, v, w} 𝕜).operatorGauge E F).Carrier where
   toNormedSpace := inferInstance
   norm_sq_eq_re_inner S := by
-    change ‖S‖ ^ 2 = RCLike.re (S.toContinuousLinearMap.hilbertSchmidtInner S.toContinuousLinearMap)
+    change ‖S‖ ^ 2 = RCLike.re
+      (PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        S.toContinuousLinearMap S.toContinuousLinearMap)
     rw [OperatorGauge.Carrier.norm_def, OperatorIdealFamily.operatorGauge_apply,
       OperatorIdealFamily.toReal_gauge_hilbertSchmidt,
-      ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, ← RCLike.ofReal_pow,
-      RCLike.ofReal_re]
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+      ← RCLike.ofReal_pow, RCLike.ofReal_re]
   conj_inner_symm S T :=
     S.toContinuousLinearMap.hilbertSchmidtInner_conj_symm T.toContinuousLinearMap
-  add_left S₁ S₂ T := ContinuousLinearMap.hilbertSchmidtInner_add_left
+  add_left S₁ S₂ T := PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_left
     (HilbertSchmidtOp.isHilbertSchmidt_toContinuousLinearMap S₁)
     (HilbertSchmidtOp.isHilbertSchmidt_toContinuousLinearMap S₂)
     (HilbertSchmidtOp.isHilbertSchmidt_toContinuousLinearMap T)
   smul_left S T c :=
-    S.toContinuousLinearMap.hilbertSchmidtInner_smul_left c T.toContinuousLinearMap
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_left
+      c S.toContinuousLinearMap T.toContinuousLinearMap
 
 end HilbertSchmidtCarrierInstances
 
@@ -168,7 +176,9 @@ theorem norm_eq_hilbertSchmidtNorm (T : HilbertSchmidtOp 𝕜 E F) :
 
 /-- Definitional formula for the inner product on `HilbertSchmidtOp 𝕜 E F`. -/
 theorem inner_def (S T : HilbertSchmidtOp 𝕜 E F) :
-    ⟪S, T⟫_𝕜 = S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap := rfl
+    ⟪S, T⟫_𝕜 =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        S.toContinuousLinearMap T.toContinuousLinearMap := rfl
 
 /-- Squared column norms $\|T(b_i)\|^2$ are summable for any Hilbert basis $b$ of $E$. -/
 theorem summable_norm_sq_apply (T : HilbertSchmidtOp 𝕜 E F) (b : HilbertBasis ι 𝕜 E) :

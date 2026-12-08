@@ -1179,13 +1179,104 @@ theorem anticomm_gPlus_gMinus (m n : ℤ) :
       (2 : 𝕜) • rep.L 0 - rep.J 0 := by
   have h := rep.anticomm_gPlus_gMinus (-1) 1; norm_num at h; simpa [sub_eq_add_neg] using h
 
-/-- An NS primary state `v : V` of weight `Δ : ℝ` and charge `Q : ℝ`. -/
+/-- An NS primary state `v : V` of weight `Δ : ℝ` and charge `Q : ℝ`: an `(L_0, J_0)`-eigenvector
+annihilated by all positive modes `L_n` (`n ≥ 1`), `J_n` (`n ≥ 1`), `G^+_{n + 1/2}` (`n ≥ 0`), and
+`G^-_{n - 1/2}` (`n ≥ 1`). -/
 def IsNSPrimary (v : V) (Δ Q : ℝ) : Prop :=
   rep.L 0 v = algebraMap ℝ 𝕜 Δ • v ∧ rep.J 0 v = algebraMap ℝ 𝕜 Q • v ∧
+    (∀ n : ℤ, 1 ≤ n → rep.L n v = 0) ∧ (∀ n : ℤ, 1 ≤ n → rep.J n v = 0) ∧
     (∀ n : ℤ, 0 ≤ n → rep.gPlus n v = 0) ∧ (∀ n : ℤ, 1 ≤ n → rep.gMinus n v = 0)
 theorem isNSPrimary_def (v : V) (Δ Q : ℝ) :
     rep.IsNSPrimary v Δ Q = (rep.L 0 v = algebraMap ℝ 𝕜 Δ • v ∧ rep.J 0 v = algebraMap ℝ 𝕜 Q • v ∧
+      (∀ n : ℤ, 1 ≤ n → rep.L n v = 0) ∧ (∀ n : ℤ, 1 ≤ n → rep.J n v = 0) ∧
       (∀ n : ℤ, 0 ≤ n → rep.gPlus n v = 0) ∧ (∀ n : ℤ, 1 ≤ n → rep.gMinus n v = 0)) := by rfl
+
+private lemma comm_J_gPlus (m n : ℤ) :
+    rep.J m ∘ₗ rep.gPlus n - rep.gPlus n ∘ₗ rep.J m = rep.gPlus (m + n) := by
+  have hbr := rep.map_bracket (J_mem_grading_zero 𝕜 (1 / 2) m) (gPlus_mem_grading_one 𝕜 (1 / 2) n)
+  rw [bracket_J_gPlus] at hbr
+  simp only [Superalgebra.koszulSign_zero_left, one_smul] at hbr
+  rw [J_def, gPlus_def, gPlus_def, ← hbr]
+
+private lemma comm_J_gMinus (m n : ℤ) :
+    rep.J m ∘ₗ rep.gMinus n - rep.gMinus n ∘ₗ rep.J m = -rep.gMinus (m + n) := by
+  have hbr := rep.map_bracket (J_mem_grading_zero 𝕜 (1 / 2) m) (gMinus_mem_grading_one 𝕜 (1 / 2) n)
+  rw [bracket_J_gMinus] at hbr
+  simp only [Superalgebra.koszulSign_zero_left, one_smul, map_neg] at hbr
+  rw [J_def, gMinus_def, gMinus_def, ← hbr]
+
+/-- A state `v : V` is NS primary of weight `Δ` and charge `Q` if and only if it is an
+`(L_0, J_0)`-eigenvector annihilated by the three generating positive modes `J_1`, `G^+_{1/2}`,
+and `G^-_{1/2}`. -/
+theorem isNSPrimary_iff_generators {v : V} {Δ Q : ℝ} :
+    rep.IsNSPrimary v Δ Q ↔
+      rep.L 0 v = algebraMap ℝ 𝕜 Δ • v ∧ rep.J 0 v = algebraMap ℝ 𝕜 Q • v ∧
+        rep.J 1 v = 0 ∧ rep.gPlus 0 v = 0 ∧ rep.gMinus 1 v = 0 := by
+  constructor
+  · rintro ⟨hL0, hJ0, _, hJ, hGp, hGm⟩
+    exact ⟨hL0, hJ0, hJ 1 le_rfl, hGp 0 le_rfl, hGm 1 le_rfl⟩
+  · rintro ⟨hL0, hJ0, hJ1, hGp0, hGm1⟩
+    have hGp_nat : ∀ k : ℕ, rep.gPlus k v = 0 := by
+      intro k; induction k with
+      | zero => simpa using hGp0
+      | succ k ih =>
+        have hc := LinearMap.congr_fun (comm_J_gPlus rep 1 k) v
+        simp only [LinearMap.sub_apply, LinearMap.comp_apply, ih, hJ1, map_zero, sub_self] at hc
+        simpa [add_comm] using hc.symm
+    have hGp : ∀ n : ℤ, 0 ≤ n → rep.gPlus n v = 0 := fun n hn ↦ by
+      obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn; exact hGp_nat k
+    have hGm_nat : ∀ k : ℕ, rep.gMinus (k + 1) v = 0 := by
+      intro k; induction k with
+      | zero => simpa using hGm1
+      | succ k ih =>
+        have hc := LinearMap.congr_fun (comm_J_gMinus rep 1 (k + 1)) v
+        simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.neg_apply,
+          ih, hJ1, map_zero, sub_self, zero_eq_neg] at hc
+        simpa [add_comm, add_left_comm] using hc
+    have hGm : ∀ n : ℤ, 1 ≤ n → rep.gMinus n v = 0 := fun n hn ↦ by
+      obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hn)
+      rw [show n = (k : ℤ) + 1 by omega]; exact hGm_nat k
+    have hLJ_ge2 : ∀ n : ℤ, 2 ≤ n → rep.L n v = 0 ∧ rep.J n v = 0 := fun n hn ↦ by
+      have hne0 : n ≠ 0 := by omega
+      have ha1 := LinearMap.congr_fun (rep.anticomm_gPlus_gMinus (n - 1) 1) v
+      have ha2 := LinearMap.congr_fun (rep.anticomm_gPlus_gMinus 0 n) v
+      have hsub1 : (n - 1) + 1 = n := by omega
+      simp only [hsub1, zero_add, hne0, ↓reduceIte, LinearMap.add_apply, LinearMap.comp_apply,
+        LinearMap.smul_apply, hGp (n - 1) (by omega), hGm 1 le_rfl, hGp 0 le_rfl,
+        hGm n (by omega), map_zero, add_zero] at ha1 ha2
+      rw [show (((n - 1 : ℤ) : ℚ) + 1 / 2 - ((1 : ℤ) - 1 / 2)) = (n : ℚ) - 1 by push_cast; ring]
+        at ha1
+      rw [show (((0 : ℤ) : ℚ) + 1 / 2 - ((n : ℤ) - 1 / 2)) = -((n : ℚ) - 1) by push_cast; ring,
+        map_neg, neg_smul] at ha2
+      have h4L : (4 : 𝕜) • rep.L n v = 0 := by
+        have hsum := congrArg₂ (· + ·) ha1.symm ha2.symm
+        simp only [add_zero] at hsum
+        rw [show (2 : 𝕜) • rep.L n v + algebraMap ℚ 𝕜 ((n : ℚ) - 1) • rep.J n v +
+            ((2 : 𝕜) • rep.L n v + -(algebraMap ℚ 𝕜 ((n : ℚ) - 1) • rep.J n v)) =
+            (4 : 𝕜) • rep.L n v by rw [show (4 : 𝕜) = 2 + 2 by norm_num, add_smul]; abel] at hsum
+        exact hsum
+      have hL : rep.L n v = 0 := (smul_eq_zero.mp h4L).resolve_left (by norm_num)
+      rw [hL, smul_zero, zero_add] at ha1
+      have hqne : ((n : ℚ) - 1) ≠ 0 := by
+        have : (2 : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn
+        linarith
+      have hJ : rep.J n v = 0 := (smul_eq_zero.mp ha1.symm).resolve_left
+        (by rw [map_eq_zero_iff _ (RingHom.injective (algebraMap ℚ 𝕜))]; exact hqne)
+      exact ⟨hL, hJ⟩
+    have hL1 : rep.L 1 v = 0 := by
+      have ha := LinearMap.congr_fun (rep.anticomm_gPlus_gMinus 0 1) v
+      simp only [zero_add, one_ne_zero, ↓reduceIte, LinearMap.add_apply, LinearMap.comp_apply,
+        LinearMap.smul_apply, hGp0, hGm1, map_zero, add_zero] at ha
+      norm_num at ha
+      exact (smul_eq_zero.mp ha.symm).resolve_left (by norm_num)
+    refine ⟨hL0, hJ0, fun n hn ↦ ?_, fun n hn ↦ ?_, hGp, hGm⟩
+    · rcases eq_or_lt_of_le hn with rfl | hlt
+      · exact hL1
+      · exact (hLJ_ge2 n (by omega)).1
+    · rcases eq_or_lt_of_le hn with rfl | hlt
+      · exact hJ1
+      · exact (hLJ_ge2 n (by omega)).2
+
 /-- A state `v : V` is chiral primary if it is NS primary and satisfies `G^+_{-1/2} v = 0`. -/
 def IsChiralPrimary (v : V) (Δ Q : ℝ) : Prop := rep.IsNSPrimary v Δ Q ∧ rep.gPlus (-1) v = 0
 @[simp, grind =] theorem isChiralPrimary_iff {v : V} {Δ Q : ℝ} :
@@ -1206,7 +1297,7 @@ private lemma norm_sq_gMinus_neg {v : V} {Δ Q : ℝ} (hp : rep.IsNSPrimary v Δ
       (2 * Δ + (2 * (k : ℝ) + 1) * Q + (((k : ℝ) ^ 2 + k) / 3) * rep.c) * ‖v‖ ^ 2 := by
   have hanti := LinearMap.congr_fun (rep.anticomm_gPlus_gMinus k (-k)) v
   simp only [add_neg_cancel, ↓reduceIte, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.smul_apply, LinearMap.id_apply, hp.2.2.1 k (Int.natCast_nonneg k), map_zero,
+    LinearMap.smul_apply, LinearMap.id_apply, hp.2.2.2.2.1 k (Int.natCast_nonneg k), map_zero,
     add_zero, hp.1, hp.2.1, Int.cast_neg, Int.cast_natCast] at hanti
   rw [show ((k : ℚ) + 1 / 2 - (-(k : ℚ) - 1 / 2)) = 2 * k + 1 by ring,
     show (((k : ℚ) + 1 / 2) ^ 2 - 1 / 4) / 3 = ((k : ℚ) ^ 2 + k) / 3 by ring] at hanti
@@ -1227,7 +1318,7 @@ theorem norm_sq_gPlus_neg_one_of_isNSPrimary {v : V} {Δ Q : ℝ} (hp : rep.IsNS
     ‖rep.gPlus (-1) v‖ ^ 2 = (2 * Δ - Q) * ‖v‖ ^ 2 := by
   have hanti := LinearMap.congr_fun rep.gPlus_neg_one_anticomm_gMinus_one v
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-    hp.2.2.2 1 le_rfl, map_zero, zero_add, hp.1, hp.2.1] at hanti
+    hp.2.2.2.2.2 1 le_rfl, map_zero, zero_add, hp.1, hp.2.1] at hanti
   refine norm_sq_of_inner_smul_left (𝕜 := 𝕜) ?_
   calc inner 𝕜 (rep.gPlus (-1) v) (rep.gPlus (-1) v)
       = inner 𝕜 v (rep.gMinus 1 (rep.gPlus (-1) v)) := by
@@ -1329,6 +1420,8 @@ noncomputable def vacuumNSUnitaryRepresentation (𝕜 : Type*) [RCLike 𝕜] :
 theorem isNSPrimary_vacuumNSUnitaryRepresentation_one (𝕜 : Type*) [RCLike 𝕜] :
     (vacuumNSUnitaryRepresentation 𝕜).IsNSPrimary (1 : 𝕜) 0 0 :=
   ⟨by simp [NSUnitaryRepresentation.L_def], by simp [NSUnitaryRepresentation.J_def],
+    fun _ _ ↦ by simp [NSUnitaryRepresentation.L_def],
+    fun _ _ ↦ by simp [NSUnitaryRepresentation.J_def],
     fun _ _ ↦ by simp [NSUnitaryRepresentation.gPlus_def],
     fun _ _ ↦ by simp [NSUnitaryRepresentation.gMinus_def]⟩
 /-- The unit vector `1 : 𝕜` in `vacuumNSUnitaryRepresentation 𝕜` is chiral and anti-chiral primary.

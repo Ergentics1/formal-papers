@@ -306,7 +306,8 @@ dominating set of `G`. -/
 theorem isFracDomination_indicator_iff [DecidableEq V] (G : SimpleGraph V) (S : Finset V) :
     G.IsFracDomination (fun v ↦ if v ∈ S then (1 : ℝ) else 0) ↔ G.IsDominatingSet (S : Set V) := by
   rw [isFracDomination_iff, isDominatingSet_iff]
-  refine ⟨fun ⟨_, hsum⟩ u hu ↦ ?_, fun hS ↦ ⟨fun v ↦ by split_ifs <;> norm_num, fun v ↦ ?_⟩⟩
+  refine ⟨fun ⟨_, hsum⟩ u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+    fun hS ↦ ⟨fun v ↦ by split_ifs <;> norm_num, fun v ↦ ?_⟩⟩
   · by_contra! hno
     have hzero : G.closedNeighborSum (fun v ↦ if v ∈ S then (1 : ℝ) else 0) u = 0 := by
       rw [closedNeighborSum_eq_sum_closedNeighborFinset]
@@ -318,12 +319,11 @@ theorem isFracDomination_indicator_iff [DecidableEq V] (G : SimpleGraph V) (S : 
         · exact fun hm ↦ hno w hm hadj
       simp [hwS]
     linarith [hsum u]
-  · by_cases hv : v ∈ S
+  · rcases hS v with hv | ⟨w, hwS, hadj⟩
     · have hle := apply_le_closedNeighborSum (G := G)
         (f := fun u ↦ if u ∈ S then (1 : ℝ) else 0) (v := v) (fun _ _ ↦ by split_ifs <;> norm_num)
-      simpa [hv] using hle
-    · obtain ⟨w, hwS, hadj⟩ := hS v hv
-      have hmem : w ∈ G.closedNeighborSet v := (G.mem_closedNeighborSet v w).mpr (Or.inr hadj)
+      simpa [Finset.mem_coe.mp hv] using hle
+    · have hmem : w ∈ G.closedNeighborSet v := (G.mem_closedNeighborSet v w).mpr (Or.inr hadj)
       have hle := le_closedNeighborSum_of_mem (G := G)
         (f := fun u ↦ if u ∈ S then (1 : ℝ) else 0) (v := v)
         (fun _ _ ↦ by split_ifs <;> norm_num) hmem
@@ -875,13 +875,14 @@ theorem fracDominationNumber_cycleGraph_five :
 /-- Integral domination number of $C_5$ is $2$. -/
 theorem dominationNumber_cycleGraph_five : (cycleGraph 5).dominationNumber = 2 := by
   refine le_antisymm ?_ ?_
-  · refine (cycleGraph 5).dominationNumber_le_of_isDominatingSet (S := {0, 2}) fun u hu ↦ ?_
+  · refine (cycleGraph 5).dominationNumber_le_of_isDominatingSet (S := {0, 2})
+      (isDominatingSet_iff.mpr fun u ↦ ?_)
     fin_cases u
-    · exact absurd (by simp) hu
-    · exact ⟨0, by simp, by decide⟩
-    · exact absurd (by simp) hu
-    · exact ⟨2, by simp, by decide⟩
-    · exact ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨2, by simp, by decide⟩
+    · exact Or.inr ⟨0, by simp, by decide⟩
   · obtain ⟨S, hS, hcard⟩ := (cycleGraph 5).exists_isDominatingSet_card_eq_dominationNumber
     rw [← hcard]
     by_contra! hlt
@@ -890,7 +891,7 @@ theorem dominationNumber_cycleGraph_five : (cycleGraph 5).dominationNumber = 2 :
     · rw [Finset.card_eq_zero.mp hc0, Finset.coe_empty, isDominatingSet_empty_iff] at hS
       exact hS.false 0
     · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc1
-      obtain ⟨w, hw, hadj⟩ := hS (v + 2) (by simp)
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hS (v + 2)).resolve_left (by simp)
       obtain rfl : v = w := (Finset.mem_singleton.mp hw).symm
       fin_cases v <;> revert hadj <;> decide
 

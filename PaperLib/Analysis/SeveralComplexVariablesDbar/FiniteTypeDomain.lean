@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Harmonic.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import PaperLib.Analysis.SeveralComplexVariablesDbar.FiniteTypeDomain.UnitBallSupportBumping
 
 /-!
 # Real-Analytic Finite-Type Domains, Normal Coordinate Splitting, and Support Bumping
@@ -666,22 +667,27 @@ theorem isLocallyBumpableAt_def (Ω : Set E) (p : E) :
     IsLocallyBumpableAt Ω p ↔ ∃ U Ω_star : Set E, IsBoundaryBumpingAt Ω p U Ω_star := Iff.rfl
 
 /-- A triple `(U, Ω_star, Φ)` is a **local support bumping** of `Ω` at `p` if `Ω_star` is a local
-boundary bumping of `Ω` at `p` on `U`, `‖Φ q‖` is comparable to `infDist q (frontier Ω_star)` on
-`frontier Ω ∩ U`, and `Φ` vanishes on `closure Ω_star ∩ U` precisely at `{p}`. -/
+boundary bumping of `Ω` at `p` on `U`, `Φ : E → ℂ` is a smooth (`C^∞` over `ℝ`) support barrier
+on `U` that is complex-differentiable at `p` with non-vanishing complex Fréchet derivative
+`fderiv ℂ Φ p ≠ 0`, `‖Φ q‖` is comparable to `infDist q (frontier Ω_star)` on `frontier Ω ∩ U`,
+and `Φ` vanishes on `closure Ω_star ∩ U` precisely at `{p}`. -/
 def HasLocalSupportBumpingAt (Ω : Set E) (p : E) (U Ω_star : Set E) (Φ : E → ℂ) : Prop :=
   IsBoundaryBumpingAt Ω p U Ω_star ∧
+    ContDiffOn ℝ ∞ Φ U ∧ DifferentiableAt ℂ Φ p ∧ fderiv ℂ Φ p ≠ 0 ∧
     IsComparableOn (frontier Ω ∩ U) (fun q ↦ ‖Φ q‖) (fun q ↦ infDist q (frontier Ω_star)) ∧
     {z ∈ closure Ω_star ∩ U | Φ z = 0} = {p}
 
 /-- Explicit unfolding of `Complex.HasLocalSupportBumpingAt`. -/
 theorem hasLocalSupportBumpingAt_def (Ω : Set E) (p : E) (U Ω_star : Set E) (Φ : E → ℂ) :
     HasLocalSupportBumpingAt Ω p U Ω_star Φ = (IsBoundaryBumpingAt Ω p U Ω_star ∧
+      ContDiffOn ℝ ∞ Φ U ∧ DifferentiableAt ℂ Φ p ∧ fderiv ℂ Φ p ≠ 0 ∧
       IsComparableOn (frontier Ω ∩ U) (fun q ↦ ‖Φ q‖) (fun q ↦ infDist q (frontier Ω_star)) ∧
       {z ∈ closure Ω_star ∩ U | Φ z = 0} = {p}) := rfl
 
 /-- Characterization of `HasLocalSupportBumpingAt`. -/
 @[simp, grind =] theorem hasLocalSupportBumpingAt_iff {Ω : Set E} {p : E} {U Ω_star : Set E}
     {Φ : E → ℂ} : HasLocalSupportBumpingAt Ω p U Ω_star Φ ↔ IsBoundaryBumpingAt Ω p U Ω_star ∧
+      ContDiffOn ℝ ∞ Φ U ∧ DifferentiableAt ℂ Φ p ∧ fderiv ℂ Φ p ≠ 0 ∧
       IsComparableOn (frontier Ω ∩ U) (fun q ↦ ‖Φ q‖) (fun q ↦ infDist q (frontier Ω_star)) ∧
       {z ∈ closure Ω_star ∩ U | Φ z = 0} = {p} := Iff.rfl
 
@@ -699,45 +705,69 @@ theorem HasLocalSupportBumpingAt.isLocallyBumpableAt {Ω : Set E} {p : E} {U Ω_
 theorem HasLocalSupportBumpingAt.shrink_nhd {Ω : Set E} {p : E} {U U' Ω_star : Set E} {Φ : E → ℂ}
     (h : HasLocalSupportBumpingAt Ω p U Ω_star Φ) (hU' : IsOpen U') (hpU' : p ∈ U')
     (hsub : U' ⊆ U) : HasLocalSupportBumpingAt Ω p U' Ω_star Φ := by
-  refine ⟨h.1.shrink_nhd hU' hpU' hsub, h.2.1.mono (inter_subset_inter_right _ hsub), ?_⟩
-  have hp_mem : p ∈ {z ∈ closure Ω_star ∩ U | Φ z = 0} := h.2.2.symm ▸ mem_singleton p
+  refine ⟨h.1.shrink_nhd hU' hpU' hsub, h.2.1.mono hsub, h.2.2.1, h.2.2.2.1,
+    h.2.2.2.2.1.mono (inter_subset_inter_right _ hsub), ?_⟩
+  have hp_mem : p ∈ {z ∈ closure Ω_star ∩ U | Φ z = 0} := h.2.2.2.2.2.symm ▸ mem_singleton p
   ext z; simp only [mem_ofPred_eq, mem_inter_iff, mem_singleton_iff]
   refine ⟨fun ⟨⟨hz_cl, hzU'⟩, hΦz⟩ ↦ ?_, ?_⟩
   · have hz_mem : z ∈ {w ∈ closure Ω_star ∩ U | Φ w = 0} := ⟨⟨hz_cl, hsub hzU'⟩, hΦz⟩
-    rwa [h.2.2, mem_singleton_iff] at hz_mem
+    rwa [h.2.2.2.2.2, mem_singleton_iff] at hz_mem
   · rintro rfl; exact ⟨⟨hp_mem.1.1, hpU'⟩, hp_mem.2⟩
 
-/-- Global uniform local support bumping across `frontier Ω`. -/
+/-- Global uniform local support bumping across `frontier Ω`: there exist a uniform neighborhood
+radius `r > 0` and uniform comparability constants `c₁, c₂ > 0` independent of `p ∈ frontier Ω`
+such that every boundary point `p` admits a local support bumping `(ball p r, Ω_star, Φ)` with
+`c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)` on
+`frontier Ω ∩ ball p r`. -/
 def HasUniformLocalSupportBumping (Ω : Set E) : Prop :=
-  ∀ p ∈ frontier Ω, ∃ (U Ω_star : Set E) (Φ : E → ℂ), HasLocalSupportBumpingAt Ω p U Ω_star Φ
+  ∃ r c₁ c₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧
+    ∀ p ∈ frontier Ω, ∃ (Ω_star : Set E) (Φ : E → ℂ),
+      HasLocalSupportBumpingAt Ω p (ball p r) Ω_star Φ ∧
+        ∀ q ∈ frontier Ω ∩ ball p r,
+          c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+            ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)
 
 /-- Explicit unfolding of `Complex.HasUniformLocalSupportBumping`. -/
 theorem hasUniformLocalSupportBumping_def (Ω : Set E) :
     HasUniformLocalSupportBumping Ω =
-      ∀ p ∈ frontier Ω, ∃ (U Ω_star : Set E) (Φ : E → ℂ),
-        HasLocalSupportBumpingAt Ω p U Ω_star Φ := rfl
+      (∃ r c₁ c₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧
+        ∀ p ∈ frontier Ω, ∃ (Ω_star : Set E) (Φ : E → ℂ),
+          HasLocalSupportBumpingAt Ω p (ball p r) Ω_star Φ ∧
+            ∀ q ∈ frontier Ω ∩ ball p r,
+              c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+                ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)) := rfl
 
 /-- Characterization of `HasUniformLocalSupportBumping`. -/
 @[simp, grind =] theorem hasUniformLocalSupportBumping_iff {Ω : Set E} :
     HasUniformLocalSupportBumping Ω ↔
-      ∀ p ∈ frontier Ω, ∃ (U Ω_star : Set E) (Φ : E → ℂ),
-        HasLocalSupportBumpingAt Ω p U Ω_star Φ := Iff.rfl
+      ∃ r c₁ c₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧
+        ∀ p ∈ frontier Ω, ∃ (Ω_star : Set E) (Φ : E → ℂ),
+          HasLocalSupportBumpingAt Ω p (ball p r) Ω_star Φ ∧
+            ∀ q ∈ frontier Ω ∩ ball p r,
+              c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+                ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star) := Iff.rfl
 
 /-- Nested local intermediate support bumping `(U, Ω_half, Ω_star, Φ)` of `Ω` at `p ∈ frontier Ω`:
-`(U, Ω_star, Φ)` is a local support bumping at `p`, `Ω_half ⊆ Ω_star` is an intermediate
-pseudoconvex boundary bumping of `Ω` at `p` on `U`, and the boundary distances to `frontier Ω_half`
-and `frontier Ω_star` are comparable on `frontier Ω ∩ U`. -/
+`(U, Ω_star, Φ)` is a local support bumping at `p`, `Ω_half` is a strictly intermediate
+pseudoconvex boundary bumping of `Ω` at `p` on `U` (`IsBoundaryBumpingAt Ω p U Ω_half`,
+`IsBoundaryBumpingAt Ω_half p U Ω_star`, `Ω_half ⊆ Ω_star`, and `p ∈ closure (Ω_star \ Ω_half)`),
+and the boundary distances to `frontier Ω_half` and `frontier Ω_star` are comparable on
+`frontier Ω ∩ U`. -/
 def HasIntermediateSupportBumpingAt (Ω : Set E) (p : E) (U Ω_half Ω_star : Set E) (Φ : E → ℂ) :
     Prop :=
   HasLocalSupportBumpingAt Ω p U Ω_star Φ ∧ IsBoundaryBumpingAt Ω p U Ω_half ∧
-    Ω_half ⊆ Ω_star ∧ IsComparableOn (frontier Ω ∩ U)
+    IsBoundaryBumpingAt Ω_half p U Ω_star ∧ Ω_half ⊆ Ω_star ∧
+    p ∈ closure (Ω_star \ Ω_half) ∧
+    IsComparableOn (frontier Ω ∩ U)
       (fun q ↦ infDist q (frontier Ω_half)) (fun q ↦ infDist q (frontier Ω_star))
 
 /-- Explicit unfolding of `Complex.HasIntermediateSupportBumpingAt`. -/
 theorem hasIntermediateSupportBumpingAt_def (Ω : Set E) (p : E) (U Ω_half Ω_star : Set E)
     (Φ : E → ℂ) : HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ =
       (HasLocalSupportBumpingAt Ω p U Ω_star Φ ∧ IsBoundaryBumpingAt Ω p U Ω_half ∧
-        Ω_half ⊆ Ω_star ∧ IsComparableOn (frontier Ω ∩ U)
+        IsBoundaryBumpingAt Ω_half p U Ω_star ∧ Ω_half ⊆ Ω_star ∧
+        p ∈ closure (Ω_star \ Ω_half) ∧
+        IsComparableOn (frontier Ω ∩ U)
           (fun q ↦ infDist q (frontier Ω_half)) (fun q ↦ infDist q (frontier Ω_star))) := rfl
 
 /-- Characterization of `HasIntermediateSupportBumpingAt`. -/
@@ -745,7 +775,9 @@ theorem hasIntermediateSupportBumpingAt_def (Ω : Set E) (p : E) (U Ω_half Ω_s
     {U Ω_half Ω_star : Set E} {Φ : E → ℂ} :
     HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ ↔
       HasLocalSupportBumpingAt Ω p U Ω_star Φ ∧ IsBoundaryBumpingAt Ω p U Ω_half ∧
-        Ω_half ⊆ Ω_star ∧ IsComparableOn (frontier Ω ∩ U)
+        IsBoundaryBumpingAt Ω_half p U Ω_star ∧ Ω_half ⊆ Ω_star ∧
+        p ∈ closure (Ω_star \ Ω_half) ∧
+        IsComparableOn (frontier Ω ∩ U)
           (fun q ↦ infDist q (frontier Ω_half)) (fun q ↦ infDist q (frontier Ω_star)) := Iff.rfl
 
 /-- Extract `HasLocalSupportBumpingAt` from `HasIntermediateSupportBumpingAt`. -/
@@ -759,37 +791,68 @@ theorem HasIntermediateSupportBumpingAt.isComparableOn_norm_infDist_half {Ω : S
     {U Ω_half Ω_star : Set E} {Φ : E → ℂ}
     (h : HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ) :
     IsComparableOn (frontier Ω ∩ U) (fun q ↦ ‖Φ q‖) (fun q ↦ infDist q (frontier Ω_half)) :=
-  h.1.2.1.trans h.2.2.2.symm
+  h.1.2.2.2.2.1.trans h.2.2.2.2.2.symm
 
 /-- Shrinking the neighborhood `U` preserves `Complex.HasIntermediateSupportBumpingAt`. -/
 theorem HasIntermediateSupportBumpingAt.shrink_nhd {Ω : Set E} {p : E}
     {U U' Ω_half Ω_star : Set E} {Φ : E → ℂ}
     (h : HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ) (hU' : IsOpen U') (hpU' : p ∈ U')
     (hsub : U' ⊆ U) : HasIntermediateSupportBumpingAt Ω p U' Ω_half Ω_star Φ :=
-  ⟨h.1.shrink_nhd hU' hpU' hsub, h.2.1.shrink_nhd hU' hpU' hsub, h.2.2.1,
-    h.2.2.2.mono (inter_subset_inter_right _ hsub)⟩
+  ⟨h.1.shrink_nhd hU' hpU' hsub, h.2.1.shrink_nhd hU' hpU' hsub,
+    h.2.2.1.shrink_nhd hU' hpU' hsub, h.2.2.2.1, h.2.2.2.2.1,
+    h.2.2.2.2.2.mono (inter_subset_inter_right _ hsub)⟩
 
-/-- Global uniform nested intermediate support bumping across `frontier Ω`. -/
+/-- Global uniform nested intermediate support bumping across `frontier Ω`: there exist a uniform
+neighborhood radius `r > 0` and uniform comparability constants `c₁, c₂, d₁, d₂ > 0` independent
+of `p ∈ frontier Ω` such that every boundary point `p` admits a nested intermediate support
+bumping `(ball p r, Ω_half, Ω_star, Φ)` with uniform bounds
+`c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)` and
+`d₁ * infDist q (frontier Ω_star) ≤ infDist q (frontier Ω_half) ≤ d₂ * infDist q (frontier Ω_star)`
+on `frontier Ω ∩ ball p r`. -/
 def HasUniformIntermediateSupportBumping (Ω : Set E) : Prop :=
-  ∀ p ∈ frontier Ω, ∃ (U Ω_half Ω_star : Set E) (Φ : E → ℂ),
-    HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ
+  ∃ r c₁ c₂ d₁ d₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧ 0 < d₁ ∧ 0 < d₂ ∧
+    ∀ p ∈ frontier Ω, ∃ (Ω_half Ω_star : Set E) (Φ : E → ℂ),
+      HasIntermediateSupportBumpingAt Ω p (ball p r) Ω_half Ω_star Φ ∧
+        (∀ q ∈ frontier Ω ∩ ball p r,
+          c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+            ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)) ∧
+        (∀ q ∈ frontier Ω ∩ ball p r,
+          d₁ * infDist q (frontier Ω_star) ≤ infDist q (frontier Ω_half) ∧
+            infDist q (frontier Ω_half) ≤ d₂ * infDist q (frontier Ω_star))
 
 /-- Explicit unfolding of `Complex.HasUniformIntermediateSupportBumping`. -/
 theorem hasUniformIntermediateSupportBumping_def (Ω : Set E) :
     HasUniformIntermediateSupportBumping Ω =
-      ∀ p ∈ frontier Ω, ∃ (U Ω_half Ω_star : Set E) (Φ : E → ℂ),
-        HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ := rfl
+      (∃ r c₁ c₂ d₁ d₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧ 0 < d₁ ∧ 0 < d₂ ∧
+        ∀ p ∈ frontier Ω, ∃ (Ω_half Ω_star : Set E) (Φ : E → ℂ),
+          HasIntermediateSupportBumpingAt Ω p (ball p r) Ω_half Ω_star Φ ∧
+            (∀ q ∈ frontier Ω ∩ ball p r,
+              c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+                ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)) ∧
+            (∀ q ∈ frontier Ω ∩ ball p r,
+              d₁ * infDist q (frontier Ω_star) ≤ infDist q (frontier Ω_half) ∧
+                infDist q (frontier Ω_half) ≤ d₂ * infDist q (frontier Ω_star))) := rfl
 
 /-- Characterization of `HasUniformIntermediateSupportBumping`. -/
 @[simp, grind =] theorem hasUniformIntermediateSupportBumping_iff {Ω : Set E} :
     HasUniformIntermediateSupportBumping Ω ↔
-      ∀ p ∈ frontier Ω, ∃ (U Ω_half Ω_star : Set E) (Φ : E → ℂ),
-        HasIntermediateSupportBumpingAt Ω p U Ω_half Ω_star Φ := Iff.rfl
+      ∃ r c₁ c₂ d₁ d₂ : ℝ, 0 < r ∧ 0 < c₁ ∧ 0 < c₂ ∧ 0 < d₁ ∧ 0 < d₂ ∧
+        ∀ p ∈ frontier Ω, ∃ (Ω_half Ω_star : Set E) (Φ : E → ℂ),
+          HasIntermediateSupportBumpingAt Ω p (ball p r) Ω_half Ω_star Φ ∧
+            (∀ q ∈ frontier Ω ∩ ball p r,
+              c₁ * infDist q (frontier Ω_star) ≤ ‖Φ q‖ ∧
+                ‖Φ q‖ ≤ c₂ * infDist q (frontier Ω_star)) ∧
+            (∀ q ∈ frontier Ω ∩ ball p r,
+              d₁ * infDist q (frontier Ω_star) ≤ infDist q (frontier Ω_half) ∧
+                infDist q (frontier Ω_half) ≤ d₂ * infDist q (frontier Ω_star)) := Iff.rfl
 
 /-- Uniform intermediate support bumping implies uniform local support bumping. -/
 theorem HasUniformIntermediateSupportBumping.hasUniformLocalSupportBumping {Ω : Set E}
-    (h : HasUniformIntermediateSupportBumping Ω) : HasUniformLocalSupportBumping Ω := fun p hp ↦ by
-  obtain ⟨U, _, Ω_star, Φ, hB⟩ := h p hp; exact ⟨U, Ω_star, Φ, hB.hasLocalSupportBumpingAt⟩
+    (h : HasUniformIntermediateSupportBumping Ω) : HasUniformLocalSupportBumping Ω := by
+  obtain ⟨r, c₁, c₂, _, _, hr, hc₁, hc₂, _, _, hU⟩ := h
+  refine ⟨r, c₁, c₂, hr, hc₁, hc₂, fun p hp ↦ ?_⟩
+  obtain ⟨_, Ω_star, Φ, hB, hΦ, _⟩ := hU p hp
+  exact ⟨Ω_star, Φ, hB.hasLocalSupportBumpingAt, hΦ⟩
 
 end BoundaryBumping
 
@@ -1170,161 +1233,28 @@ theorem not_isBoundedRealAnalyticFiniteTypeDomain_unitBall_one (n : ℕ) :
     ¬ IsBoundedRealAnalyticFiniteTypeDomain (ball (0 : EuclideanSpace ℂ (Fin (n + 2))) 1) 1 := by
   intro h; have heq := h.isDAngeloType.unique (isDAngeloType_unitBall_two n); norm_num at heq
 
-private lemma norm_sq_shifted_ball_eq {n : ℕ} {p : EuclideanSpace ℂ (Fin (n + 1))} (hp : ‖p‖ = 1)
-    {θ : ℝ} (hθ : θ < 1) (z : EuclideanSpace ℂ (Fin (n + 1))) :
-    ‖z - ((-(θ / (1 - θ)) : ℝ) : ℂ) • p‖ ^ 2 - (1 / (1 - θ)) ^ 2 =
-      (1 / (1 - θ)) * (‖z‖ ^ 2 - 1 - θ * ‖z - p‖ ^ 2) := by
-  have h1θ : 1 - θ ≠ 0 := by linarith
-  have hinner : ‖z - p‖ ^ 2 = ‖z‖ ^ 2 - 2 * (inner ℂ z p).re + 1 := by
-    have h := norm_sub_sq (𝕜 := ℂ) z p; rw [hp, one_pow] at h
-    simpa [RCLike.re_to_complex] using h
-  have hshift : ‖z - ((-(θ / (1 - θ)) : ℝ) : ℂ) • p‖ ^ 2 =
-      ‖z‖ ^ 2 + 2 * (θ / (1 - θ)) * (inner ℂ z p).re + (θ / (1 - θ)) ^ 2 := by
-    have h := norm_add_sq (𝕜 := ℂ) z (((θ / (1 - θ) : ℝ) : ℂ) • p)
-    have hrew : z - ((-(θ / (1 - θ)) : ℝ) : ℂ) • p = z + (((θ / (1 - θ) : ℝ) : ℂ) • p) := by
-      simp [sub_eq_add_neg, neg_smul]
-    rw [hrew, h, inner_smul_right, norm_smul, Complex.norm_real, Real.norm_eq_abs, hp, mul_one,
-      sq_abs]
-    simp only [RCLike.re_to_complex, Complex.re_ofReal_mul]; ring
-  rw [hshift, hinner]; field_simp [h1θ]; ring
-
-private lemma infDist_sphere_of_norm_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Nontrivial E] {c q : E} {R : ℝ} (hR : 0 < R) (hq : ‖q - c‖ ≤ R) :
-    infDist q (sphere c R) = R - ‖q - c‖ := by
-  have hne : (sphere c R).Nonempty := by
-    obtain ⟨u, hu⟩ := exists_ne (0 : E)
-    refine ⟨c + (R / ‖u‖) • u, ?_⟩
-    simp [norm_smul, div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hu), hR.le]
-  refine le_antisymm ?_ ?_
-  · by_cases hqc : q = c
-    · subst hqc; obtain ⟨x, hx⟩ := hne
-      have hle := infDist_le_dist_of_mem (x := q) hx
-      rw [mem_sphere, dist_comm] at hx; simpa [hx] using hle
-    · have hnorm_pos : 0 < ‖q - c‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hqc)
-      let x : E := c + (R / ‖q - c‖) • (q - c)
-      have hx : x ∈ sphere c R := by
-        simp [x, norm_smul, div_mul_cancel₀ _ hnorm_pos.ne', hR.le]
-      have hdist : dist q x = R - ‖q - c‖ := by
-        have hsub : q - x = (1 - R / ‖q - c‖) • (q - c) := by
-          dsimp only [x]; rw [sub_smul, one_smul]; abel
-        rw [dist_eq_norm, hsub, norm_smul, Real.norm_eq_abs]
-        have hle1 : 1 - R / ‖q - c‖ ≤ 0 := by rw [sub_nonpos, one_le_div hnorm_pos]; exact hq
-        rw [abs_of_nonpos hle1, neg_sub, sub_mul, div_mul_cancel₀ _ hnorm_pos.ne', one_mul]
-      exact (infDist_le_dist_of_mem hx).trans_eq hdist
-  · rw [le_infDist hne]; intro x hx; rw [mem_sphere, dist_eq_norm] at hx
-    have htri : ‖x - c‖ ≤ ‖x - q‖ + ‖q - c‖ := by
-      simpa [sub_add_sub_cancel] using norm_add_le (x - q) (q - c)
-    rw [dist_comm, dist_eq_norm]; linarith
-
-private lemma unitBall_shifted_bumping {n : ℕ} {p : EuclideanSpace ℂ (Fin (n + 1))}
-    (hp : p ∈ frontier (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1))
-    {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
-    let c : EuclideanSpace ℂ (Fin (n + 1)) := ((-(θ / (1 - θ)) : ℝ) : ℂ) • p
-    let R : ℝ := 1 / (1 - θ)
-    IsBoundaryBumpingAt (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) p univ (ball c R) ∧
-      ∀ q ∈ frontier (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1),
-        (θ / 2) * ‖q - p‖ ^ 2 ≤ infDist q (frontier (ball c R)) ∧
-          infDist q (frontier (ball c R)) ≤ θ * ‖q - p‖ ^ 2 := by
-  intro c R
-  have hp_norm : ‖p‖ = 1 := by
-    rwa [frontier_ball (0 : EuclideanSpace ℂ (Fin (n + 1))) one_ne_zero,
-      mem_sphere_zero_iff_norm] at hp
-  have h1θ_pos : 0 < 1 - θ := sub_pos.mpr hθ1
-  have hR_pos : 0 < R := div_pos zero_lt_one h1θ_pos
-  have hp_dist : ‖p - c‖ = R := by
-    have hsq := norm_sq_shifted_ball_eq hp_norm hθ1 p
-    rw [hp_norm, one_pow, sub_self, sub_self, norm_zero, zero_pow two_ne_zero, mul_zero, sub_zero,
-      mul_zero, sub_eq_zero] at hsq
-    nlinarith [norm_nonneg (p - c)]
-  have hp_fr : p ∈ frontier (ball c R) := by
-    rw [frontier_ball c hR_pos.ne', mem_sphere, dist_eq_norm]; exact hp_dist
-  refine ⟨⟨hp, isOpen_univ, mem_univ p, isPseudoconvex_ball_euclideanSpace c hR_pos, hp_fr, ?_⟩,
-    fun q hq ↦ ?_⟩
-  · rintro z ⟨⟨hz_cl, hzp⟩, _⟩
-    rw [closure_ball (0 : EuclideanSpace ℂ (Fin (n + 1))) one_ne_zero,
-      mem_closedBall_zero_iff] at hz_cl
-    have hnorm_le : ‖z‖ ^ 2 ≤ 1 := (sq_le_one_iff₀ (norm_nonneg z)).mpr hz_cl
-    have hzp_pos : 0 < ‖z - p‖ ^ 2 := sq_pos_of_pos (norm_sub_pos_iff.mpr hzp)
-    have hneg : ‖z - c‖ ^ 2 - R ^ 2 < 0 := by
-      rw [norm_sq_shifted_ball_eq hp_norm hθ1 z]; exact mul_neg_of_pos_of_neg hR_pos (by nlinarith)
-    rw [mem_ball, dist_eq_norm]; nlinarith [norm_nonneg (z - c)]
-  · have hq_norm : ‖q‖ = 1 := by
-      rwa [frontier_ball (0 : EuclideanSpace ℂ (Fin (n + 1))) one_ne_zero,
-        mem_sphere_zero_iff_norm] at hq
-    have hsq := norm_sq_shifted_ball_eq hp_norm hθ1 q
-    rw [hq_norm, one_pow, sub_self, zero_sub] at hsq
-    have hdiff_sq : R ^ 2 - ‖q - c‖ ^ 2 = θ * R * ‖q - p‖ ^ 2 := by
-      have : -(‖q - c‖ ^ 2 - R ^ 2) = -((1 / (1 - θ)) * -(θ * ‖q - p‖ ^ 2)) :=
-        congrArg Neg.neg hsq
-      dsimp only [R]; linarith [show (1 / (1 - θ)) * (θ * ‖q - p‖ ^ 2) =
-        θ * (1 / (1 - θ)) * ‖q - p‖ ^ 2 by ring]
-    have hqc_le : ‖q - c‖ ≤ R := by
-      have hnn : 0 ≤ R ^ 2 - ‖q - c‖ ^ 2 := by rw [hdiff_sq]; positivity
-      nlinarith [norm_nonneg (q - c)]
-    rw [frontier_ball c hR_pos.ne', infDist_sphere_of_norm_sub_le hR_pos hqc_le]
-    have hfac : (R + ‖q - c‖) * (R - ‖q - c‖) = θ * R * ‖q - p‖ ^ 2 := by linarith [hdiff_sq]
-    have hsub_nn : 0 ≤ R - ‖q - c‖ := sub_nonneg.mpr hqc_le
-    constructor
-    · have : (2 * R) * ((θ / 2) * ‖q - p‖ ^ 2) ≤ (2 * R) * (R - ‖q - c‖) := by
-        calc (2 * R) * ((θ / 2) * ‖q - p‖ ^ 2) = (R + ‖q - c‖) * (R - ‖q - c‖) := by linarith
-          _ ≤ (2 * R) * (R - ‖q - c‖) := mul_le_mul_of_nonneg_right (by linarith) hsub_nn
-      exact le_of_mul_le_mul_left this (by positivity)
-    · have : R * (R - ‖q - c‖) ≤ R * (θ * ‖q - p‖ ^ 2) := by
-        calc R * (R - ‖q - c‖) ≤ (R + ‖q - c‖) * (R - ‖q - c‖) :=
-              mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (norm_nonneg _)) hsub_nn
-          _ = R * (θ * ‖q - p‖ ^ 2) := by linarith
-      exact le_of_mul_le_mul_left this hR_pos
-
 /-- Positive witness: the Euclidean unit ball `ball 0 1 ⊆ ℂ^{n+1}` satisfies uniform intermediate
-support bumping (realized globally on `Set.univ` by nested tangent balls `B(-(1/3)p, 4/3) ⊆
-B(-p, 2)` and barrier `Φ(z) = ‖z - p‖ ^ 2`). -/
+support bumping, realized with uniform radius `1`, uniform comparability constants independent of
+`p ∈ frontier (ball 0 1)`, strictly nested pseudoconvex sectorial/slit-cone bumped domains
+`Ω_half ⊂ Ω_star`, and the entire holomorphic linear support function `Φ(z) = inner ℂ p (z - p)`. -/
 theorem hasUniformIntermediateSupportBumping_unitBall (n : ℕ) :
     HasUniformIntermediateSupportBumping (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) := by
-  intro p hp
-  have hp_norm : ‖p‖ = 1 := by
-    rwa [frontier_ball (0 : EuclideanSpace ℂ (Fin (n + 1))) one_ne_zero,
-      mem_sphere_zero_iff_norm] at hp
-  obtain ⟨hbump_s, hdist_s⟩ := unitBall_shifted_bumping hp (θ := 1 / 2) (by norm_num) (by norm_num)
-  obtain ⟨hbump_h, hdist_h⟩ := unitBall_shifted_bumping hp (θ := 1 / 4) (by norm_num) (by norm_num)
-  let c_s : EuclideanSpace ℂ (Fin (n + 1)) := ((-(1 / 2 / (1 - 1 / 2)) : ℝ) : ℂ) • p
-  let R_s : ℝ := 1 / (1 - 1 / 2 : ℝ)
-  let c_h : EuclideanSpace ℂ (Fin (n + 1)) := ((-(1 / 4 / (1 - 1 / 4)) : ℝ) : ℂ) • p
-  let R_h : ℝ := 1 / (1 - 1 / 4 : ℝ)
-  let Φ : EuclideanSpace ℂ (Fin (n + 1)) → ℂ := fun z ↦ ((‖z - p‖ ^ 2 : ℝ) : ℂ)
-  have hsub_hs : ball c_h R_h ⊆ ball c_s R_s := fun z hz ↦ by
-    rw [mem_ball, dist_eq_norm] at hz ⊢
-    have hdiff : z - c_s = (z - c_h) + (c_h - c_s) := by abel
-    have hcc : c_h - c_s = ((2 / 3 : ℝ) : ℂ) • p := by
-      dsimp only [c_h, c_s]; rw [← sub_smul]; congr 1; norm_num
-    have hnorm_cc : ‖c_h - c_s‖ = 2 / 3 := by
-      rw [hcc, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by norm_num), hp_norm, mul_one]
-    have hR : R_h + 2 / 3 = R_s := by dsimp only [R_h, R_s]; norm_num
-    calc ‖z - c_s‖ ≤ ‖z - c_h‖ + ‖c_h - c_s‖ := by rw [hdiff]; exact norm_add_le _ _
-      _ < R_h + 2 / 3 := by rw [hnorm_cc]; gcongr
-      _ = R_s := hR
-  have hcomp_Φ : IsComparableOn (frontier (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) ∩ univ)
-      (fun q ↦ ‖Φ q‖) (fun q ↦ infDist q (frontier (ball c_s R_s))) := by
-    refine ⟨2, 4, by norm_num, by norm_num, fun q ⟨hq, _⟩ ↦ ?_⟩
-    obtain ⟨hlo, hhi⟩ := hdist_s q hq
-    have hΦq : ‖Φ q‖ = ‖q - p‖ ^ 2 := by simp [Φ, Complex.norm_real]
-    change 2 * infDist q (frontier (ball c_s R_s)) ≤ ‖Φ q‖ ∧
-      ‖Φ q‖ ≤ 4 * infDist q (frontier (ball c_s R_s))
-    rw [hΦq]; dsimp only [c_s, R_s]; exact ⟨by linarith, by linarith⟩
-  have hzero : {z ∈ closure (ball c_s R_s) ∩ univ | Φ z = 0} = {p} := by
-    ext z
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_univ, and_true, mem_singleton_iff, Φ,
-      Complex.ofReal_eq_zero, sq_eq_zero_iff, norm_eq_zero, sub_eq_zero]
-    exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h ▸ hbump_s.2.2.2.2.1.1, h⟩⟩
-  have hcomp_dist : IsComparableOn (frontier (ball (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) ∩ univ)
-      (fun q ↦ infDist q (frontier (ball c_h R_h)))
-      (fun q ↦ infDist q (frontier (ball c_s R_s))) := by
-    refine ⟨1 / 4, 1, by norm_num, zero_lt_one, fun q ⟨hq, _⟩ ↦ ?_⟩
-    obtain ⟨hlo_s, hhi_s⟩ := hdist_s q hq; obtain ⟨hlo_h, hhi_h⟩ := hdist_h q hq
-    change 1 / 4 * infDist q (frontier (ball c_s R_s)) ≤ infDist q (frontier (ball c_h R_h)) ∧
-      infDist q (frontier (ball c_h R_h)) ≤ 1 * infDist q (frontier (ball c_s R_s))
-    dsimp only [c_s, R_s, c_h, R_h]; exact ⟨by linarith, by linarith⟩
-  exact ⟨univ, ball c_h R_h, ball c_s R_s, Φ, ⟨hbump_s, hcomp_Φ, hzero⟩, hbump_h, hsub_hs,
-    hcomp_dist⟩
+  refine ⟨1, 1, 100, 1 / 100, 100, zero_lt_one, zero_lt_one, by norm_num, by norm_num,
+    by norm_num, fun p hp ↦ ?_⟩
+  obtain ⟨hpsc_h, hpsc_s, hsub_hs, hp_fr_h, hp_fr_s, hcl_bh, hcl_hs, hp_diff, hΦ_cd, hΦ_da,
+    hΦ_fd_ne, hcl_zero, hdist⟩ := unitBall_slitCone_bumping_data hp
+  refine ⟨_, _, fun z ↦ inner ℂ p (z - p),
+    ⟨⟨⟨hp, isOpen_ball, mem_ball_self zero_lt_one, hpsc_s, hp_fr_s,
+        fun z hz ↦ hsub_hs (hcl_bh hz.1)⟩,
+      hΦ_cd, hΦ_da, hΦ_fd_ne, ⟨1, 100, zero_lt_one, by norm_num, fun q ⟨hq, _⟩ ↦ ?_⟩, hcl_zero⟩,
+      ⟨hp, isOpen_ball, mem_ball_self zero_lt_one, hpsc_h, hp_fr_h, fun z hz ↦ hcl_bh hz.1⟩,
+      ⟨hp_fr_h, isOpen_ball, mem_ball_self zero_lt_one, hpsc_s, hp_fr_s, fun z hz ↦ hcl_hs hz.1⟩,
+      hsub_hs, hp_diff, ⟨1 / 100, 100, by norm_num, by norm_num, fun q ⟨hq, _⟩ ↦ ?_⟩⟩,
+    fun q ⟨hq, _⟩ ↦ ?_, fun q ⟨hq, _⟩ ↦ ?_⟩
+  · obtain ⟨_, hlo_s, hhi_s⟩ := hdist q hq; exact ⟨by linarith, by linarith⟩
+  · obtain ⟨⟨hlo_h, hhi_h⟩, ⟨hlo_s, hhi_s⟩⟩ := hdist q hq; exact ⟨by linarith, by linarith⟩
+  · obtain ⟨_, hlo_s, hhi_s⟩ := hdist q hq; exact ⟨by linarith, by linarith⟩
+  · obtain ⟨⟨hlo_h, hhi_h⟩, ⟨hlo_s, hhi_s⟩⟩ := hdist q hq; exact ⟨by linarith, by linarith⟩
 
 /-- Negative witness (Kontinuitätssatz): in complex dimension `n + 2 ≥ 2`, the exterior of the
 closed unit ball `(closedBall 0 1)ᶜ ⊆ ℂ^{n+2}` is not locally bumpable at `e₀ = single 0 1`. -/
@@ -1430,7 +1360,8 @@ theorem not_hasUniformIntermediateSupportBumping_compl_closedBall (n : ℕ) :
     rw [frontier_compl, frontier_closedBall (0 : EuclideanSpace ℂ (Fin (n + 2))) one_ne_zero,
       mem_sphere_zero_iff_norm]
     simp [p]
-  obtain ⟨_, _, _, _, hB⟩ := h p hp
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, hU⟩ := h
+  obtain ⟨_, _, _, hB, _, _⟩ := hU p hp
   exact not_isLocallyBumpableAt_compl_closedBall n hB.hasLocalSupportBumpingAt.isLocallyBumpableAt
 
 /-- Negative witness (infinite D'Angelo type): in complex dimension `n + 2 ≥ 2`, the Levi-flat

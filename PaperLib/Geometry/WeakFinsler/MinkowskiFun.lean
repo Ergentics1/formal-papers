@@ -649,25 +649,25 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- An affine subspace $A \subseteq E$ is a *support hyperplane* of $\Omega \subseteq E$ if
 $\overline{\Omega} \cap A \ne \emptyset$ and $A = \{z \mid \langle a, z \rangle = b\}$ for some
-$a \ne 0$ and $b \in \mathbb{R}$ with $\langle a, y \rangle \le b$ for all
-$y \in \mathrm{ri}(\Omega)$. -/
+$a \ne 0$ and $b \in \mathbb{R}$ with $\langle a, y \rangle \le b$ for all $y \in \Omega$
+(equivalently, by continuity of $\langle a, \cdot \rangle$, for all $y \in \overline{\Omega}$). -/
 def IsSupportHyperplane (Ω : Set E) (A : AffineSubspace ℝ E) : Prop :=
   (closure Ω ∩ (A : Set E)).Nonempty ∧
     ∃ (a : E) (b : ℝ), a ≠ 0 ∧ A = innerEqHyperplane a b ∧
-      ∀ y ∈ intrinsicInterior ℝ Ω, ⟪a, y⟫ ≤ b
+      ∀ y ∈ Ω, ⟪a, y⟫ ≤ b
 
 lemma isSupportHyperplane_def (Ω : Set E) (A : AffineSubspace ℝ E) :
     IsSupportHyperplane Ω A =
       ((closure Ω ∩ (A : Set E)).Nonempty ∧
         ∃ (a : E) (b : ℝ), a ≠ 0 ∧ A = innerEqHyperplane a b ∧
-          ∀ y ∈ intrinsicInterior ℝ Ω, ⟪a, y⟫ ≤ b) := rfl
+          ∀ y ∈ Ω, ⟪a, y⟫ ≤ b) := rfl
 
 @[simp, grind =]
 lemma isSupportHyperplane_iff {Ω : Set E} {A : AffineSubspace ℝ E} :
     IsSupportHyperplane Ω A ↔
       (closure Ω ∩ (A : Set E)).Nonempty ∧
         ∃ (a : E) (b : ℝ), a ≠ 0 ∧ A = innerEqHyperplane a b ∧
-          ∀ y ∈ intrinsicInterior ℝ Ω, ⟪a, y⟫ ≤ b := Iff.rfl
+          ∀ y ∈ Ω, ⟪a, y⟫ ≤ b := Iff.rfl
 
 /-- Every support hyperplane of $\Omega$ meets $\overline{\Omega}$. -/
 lemma IsSupportHyperplane.closure_inter_nonempty {Ω : Set E} {A : AffineSubspace ℝ E}
@@ -717,7 +717,7 @@ theorem exists_isSupportHyperplaneAt_of_mem_frontier [FiniteDimensional ℝ E]
     have hx_mem : x ∈ closure Ω ∩ (innerEqHyperplane a ⟪a, x⟫ : Set E) :=
       ⟨hx.1, by simp⟩
     exact ⟨innerEqHyperplane a ⟪a, x⟫, ⟨⟨x, hx_mem⟩, a, ⟪a, x⟫, ha_ne, rfl,
-      fun y hy ↦ by rw [hfa y, hfa x]; exact hle y (intrinsicInterior_subset hy)⟩, hx_mem⟩
+      fun y hy ↦ by rw [hfa y, hfa x]; exact hle y hy⟩, hx_mem⟩
   · have hspan_ne : affineSpan ℝ Ω ≠ ⊤ :=
       fun htop ↦ hint (hconv.interior_nonempty_iff_affineSpan_eq_top.mpr htop)
     have hx_span : x ∈ affineSpan ℝ Ω :=
@@ -735,8 +735,7 @@ theorem exists_isSupportHyperplaneAt_of_mem_frontier [FiniteDimensional ℝ E]
       ⟨⟨x, hx_mem⟩, a, ⟪a, x⟫, ha_ne, rfl, fun y hy ↦ ?_⟩, hx_mem⟩
     have hyx : y - x ∈ W := by
       simpa [vsub_eq_sub] using
-        AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ Ω (intrinsicInterior_subset hy))
-          hx_span
+        AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ Ω hy) hx_span
     have horth : ⟪a, y - x⟫ = 0 := (Submodule.mem_orthogonal' W a).mp haW (y - x) hyx
     rw [inner_sub_right] at horth; linarith
 
@@ -760,15 +759,13 @@ private lemma closure_inter_eq_frontier_inter_of_isSupportHyperplane {Ω : Set E
     Set.mem_sdiff, hopen.interior_eq]
   refine ⟨fun ⟨hz_cl, hza⟩ ↦ ⟨⟨hz_cl, fun hzΩ ↦ ?_⟩, hza⟩, fun ⟨⟨hz_cl, _⟩, hza⟩ ↦ ⟨hz_cl, hza⟩⟩
   obtain ⟨t, ht_pos, hwΩ⟩ := exists_add_smul_mem_of_isOpen hopen hzΩ ha_ne
-  have hle_w := hle _ (interior_subset_intrinsicInterior (hopen.interior_eq.symm ▸ hwΩ))
+  have hle_w := hle _ hwΩ
   rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hza] at hle_w
   linarith [mul_pos ht_pos (sq_pos_of_pos (norm_pos_iff.mpr ha_ne))]
 
-private lemma inner_le_on_closure_of_isOpen {Ω : Set E} (hopen : IsOpen Ω) {a : E} {b : ℝ}
-    (hle : ∀ y ∈ intrinsicInterior ℝ Ω, ⟪a, y⟫ ≤ b) : ∀ y ∈ closure Ω, ⟪a, y⟫ ≤ b :=
-  closure_minimal
-    (fun y hy ↦ hle y (interior_subset_intrinsicInterior (hopen.interior_eq.symm ▸ hy)))
-    (isClosed_le (innerSL ℝ a).continuous continuous_const)
+private lemma inner_le_on_closure {Ω : Set E} {a : E} {b : ℝ}
+    (hle : ∀ y ∈ Ω, ⟪a, y⟫ ≤ b) : ∀ y ∈ closure Ω, ⟪a, y⟫ ≤ b :=
+  closure_minimal (fun y hy ↦ hle y hy) (isClosed_le (innerSL ℝ a).continuous continuous_const)
 
 /-- An open convex subset $\Omega \subseteq E$ is a *strictly convex domain* if its boundary
 $\partial\Omega$ contains no nontrivial open line segment. -/
@@ -824,11 +821,11 @@ theorem isStrictlyConvexDomain_iff_unique_frontier_inter [CompleteSpace E] {Ω :
       rw [← hfa z₀, ← hfa m, h0, inner_zero_left, inner_zero_left] at hlt
       exact lt_irrefl 0 hlt
     let A := innerEqHyperplane a ⟪a, m⟫
-    have hle_ri : ∀ z ∈ intrinsicInterior ℝ Ω, ⟪a, z⟫ ≤ ⟪a, m⟫ := fun z hz ↦ by
-      rw [hfa z, hfa m]; exact (hf z (intrinsicInterior_subset hz)).le
+    have hle_Ω : ∀ z ∈ Ω, ⟪a, z⟫ ≤ ⟪a, m⟫ := fun z hz ↦ by
+      rw [hfa z, hfa m]; exact (hf z hz).le
     have hA : IsSupportHyperplane Ω A :=
-      ⟨⟨m, hm_fr.1, by simp [A]⟩, a, ⟪a, m⟫, ha_ne, rfl, hle_ri⟩
-    have hle_cl := inner_le_on_closure_of_isOpen hopen hle_ri
+      ⟨⟨m, hm_fr.1, by simp [A]⟩, a, ⟪a, m⟫, ha_ne, rfl, hle_Ω⟩
+    have hle_cl := inner_le_on_closure hle_Ω
     have hxm : ⟪a, x⟫ ≤ ⟪a, m⟫ := hle_cl x hx.1
     have hym : ⟪a, y⟫ ≤ ⟪a, m⟫ := hle_cl y hy.1
     have hmid : ⟪a, m⟫ = (1 / 2 : ℝ) * ⟪a, x⟫ + (1 / 2 : ℝ) * ⟪a, y⟫ := by
@@ -893,15 +890,15 @@ theorem isStrictlyConvexDomain_iff_unique_max_on_frontier [FiniteDimensional ℝ
     let A := innerEqHyperplane a (f x₀)
     have hA : IsSupportHyperplane Ω A :=
       ⟨⟨x₀, hx₀_cl, by simp [A, hfa]⟩, a, f x₀, ha_ne, rfl,
-        fun y hy ↦ by rw [hfa y]; exact hx₀_max (subset_closure (intrinsicInterior_subset hy))⟩
+        fun y hy ↦ by rw [hfa y]; exact hx₀_max (subset_closure hy)⟩
     obtain ⟨z₀, _, hz₀_uniq⟩ := huniq A hA
     obtain rfl : z₀ = x₀ := (hz₀_uniq x₀ ⟨hx₀_fr, by simp [A, hfa]⟩).symm
     refine ⟨z₀, ⟨hx₀_fr, fun y hy ↦ hx₀_max hy.1⟩, fun y ⟨hy_fr, hy_max⟩ ↦ ?_⟩
     have hfy_eq : f y = f z₀ := le_antisymm (hx₀_max hy_fr.1) (hy_max z₀ hx₀_fr)
     exact hz₀_uniq y ⟨hy_fr, by simp [A, hfa, hfy_eq]⟩
   · have heq := closure_inter_eq_frontier_inter_of_isSupportHyperplane hopen hA
-    obtain ⟨⟨x₀, hx₀_cl, hx₀A⟩, a, b, ha_ne, rfl, hle_ri⟩ := hA
-    have hle_cl := inner_le_on_closure_of_isOpen hopen hle_ri
+    obtain ⟨⟨x₀, hx₀_cl, hx₀A⟩, a, b, ha_ne, rfl, hle_Ω⟩ := hA
+    have hle_cl := inner_le_on_closure hle_Ω
     have hx₀_eq : ⟪a, x₀⟫ = b := hx₀A
     have hx₀_fr : x₀ ∈ frontier Ω := ((Set.ext_iff.mp heq x₀).mp ⟨hx₀_cl, hx₀A⟩).1
     let f : E →L[ℝ] ℝ := innerSL ℝ a

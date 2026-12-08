@@ -390,7 +390,7 @@ theorem PosDef.mulEigenvalues₀_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB
   have hcongr : (isHermitian_sqrt_mul_mul_sqrt A⁻¹ hB.inv.isHermitian).eigenvalues₀ =
       hM.inv.isHermitian.eigenvalues₀ := by
     congr 1; exact hMinv.symm
-  rw [PosSemidef.mulEigenvalues₀_apply, hcongr, hM.eigenvalues₀_inv,
+  rw [PosSemidef.mulEigenvalues₀_apply, hcongr, hM.eigenvalues₀_inv_eq,
     PosSemidef.mulEigenvalues₀_apply]
 
 /-- Continuity of `B ↦ (CFC.sqrt A * B * CFC.sqrt A).eigenvalues₀` on Hermitian matrices for
@@ -1149,7 +1149,7 @@ theorem PosDef.le_prod_mulEigenvalues₀ {n k : ℕ} {A B : Matrix (Fin n) (Fin 
   have hR1_eq : (∏ t : Fin k, hA.inv.isHermitian.eigenvalues₀
         (Fin.cast (Fintype.card_fin n).symm (I' t))) =
       (∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)))⁻¹ := by
-    simp_rw [hA.eigenvalues₀_inv, hrev_idx, Finset.prod_inv_distrib]
+    simp_rw [hA.eigenvalues₀_inv_eq, hrev_idx, Finset.prod_inv_distrib]
     congr 1
     exact Fintype.prod_equiv Fin.revPerm _ _ fun _ ↦ rfl
   have hR2_eq : (∏ t : Fin k, hB.inv.isHermitian.eigenvalues₀
@@ -1157,7 +1157,7 @@ theorem PosDef.le_prod_mulEigenvalues₀ {n k : ℕ} {A B : Matrix (Fin n) (Fin 
           (Fin.castLE (by simpa using Fintype.card_le_of_injective I' I'.injective) t))) =
       (∏ t : Fin k,
         hB.isHermitian.eigenvalues₀ (Fin.rev (Fin.castLE (by simpa using hk) t)))⁻¹ := by
-    simp_rw [hB.eigenvalues₀_inv, hrev_idxB, Finset.prod_inv_distrib]
+    simp_rw [hB.eigenvalues₀_inv_eq, hrev_idxB, Finset.prod_inv_distrib]
   rw [hL_eq, hR1_eq, hR2_eq, ← mul_inv] at hup
   have hpos_L : 0 < (∏ t : Fin k, hA.isHermitian.eigenvalues₀
         (Fin.cast (Fintype.card_fin n).symm (I t))) *

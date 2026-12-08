@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Normed.BanachLattice.LpOrder
 public import PaperLib.Analysis.Normed.BanachLattice.Operators.Defs
 public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
@@ -14,9 +15,9 @@ Phillips's lemma together with the canonical separation between limitedness and 
 for the unit balls of $c_0 = C_0(\mathbb{N}, \mathbb{R})$ and $\ell^\infty = \mathbb{N} \to_b
 \mathbb{R}$ (`lem:blo-pl-dual-modulus`, `lem:blo-pl-rosenthal`, `thm:blo-pl-phillips`):
 
-1. **Ordered module instances on bounded continuous functions & dual modulus helpers**
-   (`lem:blo-pl-dual-modulus`):
-   - `BoundedContinuousFunction.instPosSMulMono`, `BoundedContinuousFunction.instSMulPosMono`.
+1. **Dual modulus helpers & `c0ToLinfty`** (`lem:blo-pl-dual-modulus`, reusing
+   `BoundedContinuousFunction.instPosSMulMono` and `BoundedContinuousFunction.instSMulPosMono` from
+   `LpOrder`):
    - `OrderedDual.abs_ofOrderedDual_apply_le`,
      `OrderedDual.exists_mem_Icc_add_lt_of_inf_eq_zero`,
      `OrderedDual.exists_mem_Icc_lt_of_lt_abs_apply`,
@@ -39,7 +40,6 @@ for the unit balls of $c_0 = C_0(\mathbb{N}, \mathbb{R})$ and $\ell^\infty = \ma
 
 ## Main declarations
 
-- `BoundedContinuousFunction.instPosSMulMono`, `BoundedContinuousFunction.instSMulPosMono`
 - `OrderedDual.abs_ofOrderedDual_apply_le`,
   `OrderedDual.exists_mem_Icc_add_lt_of_inf_eq_zero`,
   `OrderedDual.exists_mem_Icc_lt_of_lt_abs_apply`,
@@ -64,30 +64,7 @@ for the unit balls of $c_0 = C_0(\mathbb{N}, \mathbb{R})$ and $\ell^\infty = \ma
 open Bornology Filter Metric Set Topology
 open scoped BoundedContinuousFunction Pointwise ZeroAtInfty
 
-/-! ### 1. Ordered Module Instances on `α →ᵇ β`, Dual Modulus Helpers, and `c0ToLinfty` -/
-
-namespace BoundedContinuousFunction
-
-section OrderedSMulInstances
-
-variable {α R β : Type*} [TopologicalSpace α]
-  [NormedAddCommGroup β] [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β]
-
-/-- Pointwise `PosSMulMono` instance on `α →ᵇ β`. -/
-scoped instance instPosSMulMono [PseudoMetricSpace R] [Zero R] [Preorder R] [DistribSMul R β]
-    [IsBoundedSMul R β] [PosSMulMono R β] : PosSMulMono R (α →ᵇ β) where
-  smul_le_smul_of_nonneg_left _ hc _ _ hfg x :=
-    smul_le_smul_of_nonneg_left (hfg x) hc
-
-/-- Pointwise `SMulPosMono` instance on `α →ᵇ β`. -/
-scoped instance instSMulPosMono [PseudoMetricSpace R] [Zero R] [Preorder R] [DistribSMul R β]
-    [IsBoundedSMul R β] [SMulPosMono R β] : SMulPosMono R (α →ᵇ β) where
-  smul_le_smul_of_nonneg_right _ hf _ _ hcd x :=
-    smul_le_smul_of_nonneg_right hcd (hf x)
-
-end OrderedSMulInstances
-
-end BoundedContinuousFunction
+/-! ### 1. Dual Modulus Helpers and `c0ToLinfty` -/
 
 namespace OrderedDual
 

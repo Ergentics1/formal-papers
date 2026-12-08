@@ -14,7 +14,7 @@ This module implements (under standard Lean axioms) vertex contraction, vertex e
 degree-2 vertex
 suppression for finite spherical rotation maps:
 
-1. **Vertex contraction** (`contractVertex`, `contractVertexIso`, `contractVertex_isMinor`,
+1. **Vertex contraction** (`contractEdgeSubtype`, `contractVertexIso`, `contractVertex_isMinor`,
    `IsWagnerPlanar.contractVertex`): contracting an edge preserves Wagner-planarity.
 2. **Vertex expansion** (`permCycleDist`, `expandGraph`, `expandVertexMap`,
    `RotationMap.IsSpherical.expandVertex`, `expandVertexMap_faces_spec`): splitting a vertex
@@ -39,7 +39,7 @@ variable {V : Type u}
 
 /-- Concrete single-edge contraction `G / s(x, y)` on the vertex subtype `{v : V // v ≠ y}`,
 identifying `y` into `x`. -/
-def contractVertex (G : SimpleGraph V) (x y : V) : SimpleGraph {v : V // v ≠ y} where
+def contractEdgeSubtype (G : SimpleGraph V) (x y : V) : SimpleGraph {v : V // v ≠ y} where
   Adj u v := u ≠ v ∧ (G.Adj u.1 v.1 ∨ (u.1 = x ∧ G.Adj y v.1) ∨ (v.1 = x ∧ G.Adj u.1 y))
   symm := ⟨fun u v h ↦ by
     rcases h with ⟨hne, h | ⟨hu, hy⟩ | ⟨hv, hu⟩⟩
@@ -48,10 +48,10 @@ def contractVertex (G : SimpleGraph V) (x y : V) : SimpleGraph {v : V // v ≠ y
     · exact ⟨hne.symm, Or.inr (Or.inl ⟨hv, hu.symm⟩)⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
-/-- Canonical graph isomorphism `contractVertex G x y ≃g G.contractEdge s(x, y)` for any edge
+/-- Canonical graph isomorphism `contractEdgeSubtype G x y ≃g G.contractEdge s(x, y)` for any edge
 `G.Adj x y`. -/
 noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y) :
-    contractVertex G x y ≃g G.contractEdge s(x, y) := by
+    contractEdgeSubtype G x y ≃g G.contractEdge s(x, y) := by
   classical
   let f : {v : V // v ≠ y} → Quotient (edgeSetoid s(x, y)) := fun v ↦ contractProj s(x, y) v.1
   have hbij : Function.Bijective f := by
@@ -72,7 +72,7 @@ noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x
     { toEquiv := Equiv.ofBijective f hbij
       map_rel_iff' := by
         intro u v
-        change (G.contractEdge s(x, y)).Adj (f u) (f v) ↔ (contractVertex G x y).Adj u v
+        change (G.contractEdge s(x, y)).Adj (f u) (f v) ↔ (contractEdgeSubtype G x y).Adj u v
         rw [contractEdge_adj_iff]
         have hproj : ∀ (a : V) (w : {v : V // v ≠ y}),
             contractProj s(x, y) a = f w ↔ a = w.1 ∨ (w.1 = x ∧ a = y) := by
@@ -102,14 +102,14 @@ noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x
           · exact ⟨fun h ↦ hne (hbij.1 h), u.1, y, hu,
               rfl, (hproj y v).mpr (Or.inr ⟨hv, rfl⟩)⟩ }
 
-/-- `contractVertex G x y` is a minor of `G` whenever `G.Adj x y`. -/
+/-- `contractEdgeSubtype G x y` is a minor of `G` whenever `G.Adj x y`. -/
 theorem contractVertex_isMinor {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y) :
-    IsMinor (contractVertex G x y) G :=
+    IsMinor (contractEdgeSubtype G x y) G :=
   ((contractVertexIso hxy).toCopy.isMinor).trans hxy.isMinor_contractEdge
 
 /-- Contracting an edge preserves Wagner-planarity. -/
 theorem IsWagnerPlanar.contractVertex {G : SimpleGraph V} (hplan : G.IsWagnerPlanar)
-    {x y : V} (hxy : G.Adj x y) : (contractVertex G x y).IsWagnerPlanar :=
+    {x y : V} (hxy : G.Adj x y) : (contractEdgeSubtype G x y).IsWagnerPlanar :=
   hplan.of_isMinor (contractVertex_isMinor hxy)
 
 lemma natCard_subtype_ne_add_one [Finite V] (y : V) :
@@ -1074,12 +1074,12 @@ section SuppressVertex
 
 variable {V : Type u}
 
-/-- Canonical injection of darts from `contractVertex G v w` into `G` when `w` has degree 2 with
-non-adjacent neighbors `u ≠ v`. Its range is `{d : G.Dart | d.fst ≠ w}`. -/
+/-- Canonical injection of darts from `contractEdgeSubtype G v w` into `G` when `w` has degree 2
+with non-adjacent neighbors `u ≠ v`. Its range is `{d : G.Dart | d.fst ≠ w}`. -/
 noncomputable def suppressDartIncl {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) :
-    (contractVertex G v w).Dart → G.Dart := by
+    (contractEdgeSubtype G v w).Dart → G.Dart := by
   classical
   intro d
   by_cases h1 : d.fst.1 = u ∧ d.snd.1 = v
@@ -1098,7 +1098,7 @@ noncomputable def suppressDartIncl {G : SimpleGraph V} {w u v : V}
 
 lemma suppressDartIncl_toProd_uv {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {d : (contractVertex G v w).Dart} (h1 : d.fst.1 = u) (h2 : d.snd.1 = v) :
+    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.1 = u) (h2 : d.snd.1 = v) :
     (suppressDartIncl hu hv hdeg d).toProd = (u, w) := by
   classical
   unfold suppressDartIncl
@@ -1110,7 +1110,7 @@ lemma suppressDartIncl_toProd_uv {G : SimpleGraph V} {w u v : V}
 lemma suppressDartIncl_toProd_vu {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {d : (contractVertex G v w).Dart} (h1 : d.fst.1 = v) (h2 : d.snd.1 = u) :
+    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.1 = v) (h2 : d.snd.1 = u) :
     (suppressDartIncl hu hv hdeg d).toProd = (v, w) := by
   classical
   unfold suppressDartIncl
@@ -1121,7 +1121,7 @@ lemma suppressDartIncl_toProd_vu {G : SimpleGraph V} {w u v : V}
 
 lemma suppressDartIncl_toProd_other {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {d : (contractVertex G v w).Dart}
+    {d : (contractEdgeSubtype G v w).Dart}
     (h1 : ¬ (d.fst.1 = u ∧ d.snd.1 = v)) (h2 : ¬ (d.fst.1 = v ∧ d.snd.1 = u)) :
     (suppressDartIncl hu hv hdeg d).toProd = (d.fst.1, d.snd.1) := by
   classical
@@ -1131,7 +1131,7 @@ lemma suppressDartIncl_toProd_other {G : SimpleGraph V} {w u v : V}
 
 lemma suppressDartIncl_fst {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v)
-    (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (d : (contractVertex G v w).Dart) :
+    (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (d : (contractEdgeSubtype G v w).Dart) :
     (suppressDartIncl hu hv hdeg d).fst = d.fst.1 := by
   classical
   unfold suppressDartIncl
@@ -1151,7 +1151,7 @@ lemma suppressDartIncl_injective {G : SimpleGraph V} {w u v : V}
       ((congrArg (fun d ↦ d.fst) heq).trans (suppressDartIncl_fst hu hv hdeg d₂)))
   have hs : (suppressDartIncl hu hv hdeg d₁).snd =
       (suppressDartIncl hu hv hdeg d₂).snd := congrArg (fun d ↦ d.snd) heq
-  have hrec_snd : ∀ d : (contractVertex G v w).Dart,
+  have hrec_snd : ∀ d : (contractEdgeSubtype G v w).Dart,
       d.snd.1 = if (suppressDartIncl hu hv hdeg d).snd = w then
         (if d.fst.1 = u then v else u) else (suppressDartIncl hu hv hdeg d).snd := by
     intro d
@@ -1185,21 +1185,21 @@ lemma compl_range_suppressDartIncl {G : SimpleGraph V} {w u v : V}
     · exfalso
       by_cases hsw : d.snd = w
       · rcases hdeg d.fst (hsw ▸ d.adj).symm with hfu | hfv
-        · let d₀ : (contractVertex G v w).Dart :=
+        · let d₀ : (contractEdgeSubtype G v w).Dart :=
             ⟨(⟨u, hu.ne.symm⟩, ⟨v, hv.ne.symm⟩),
               ⟨fun h' ↦ huv_ne (congrArg Subtype.val h'),
                Or.inr (Or.inr ⟨rfl, hu.symm⟩)⟩⟩
           refine h ⟨d₀, Dart.ext _ _ ?_⟩
           rw [suppressDartIncl_toProd_uv hu hv hdeg rfl rfl]
           exact Prod.ext hfu.symm hsw.symm
-        · let d₀ : (contractVertex G v w).Dart :=
+        · let d₀ : (contractEdgeSubtype G v w).Dart :=
             ⟨(⟨v, hv.ne.symm⟩, ⟨u, hu.ne.symm⟩),
               ⟨fun h' ↦ huv_ne.symm (congrArg Subtype.val h'),
                Or.inr (Or.inl ⟨rfl, hu⟩)⟩⟩
           refine h ⟨d₀, Dart.ext _ _ ?_⟩
           rw [suppressDartIncl_toProd_vu hu hv huv_ne hdeg rfl rfl]
           exact Prod.ext hfv.symm hsw.symm
-      · let d₀ : (contractVertex G v w).Dart :=
+      · let d₀ : (contractEdgeSubtype G v w).Dart :=
           ⟨(⟨d.fst, hfw⟩, ⟨d.snd, hsw⟩),
             ⟨fun h' ↦ G.ne_of_adj d.adj (congrArg Subtype.val h'), Or.inl d.adj⟩⟩
         refine h ⟨d₀, Dart.ext _ _ ?_⟩
@@ -1215,12 +1215,12 @@ lemma compl_range_suppressDartIncl {G : SimpleGraph V} {w u v : V}
         ((suppressDartIncl_fst hu hv hdeg d').symm.trans (congrArg (fun d ↦ d.fst) hd'))
 
 /-- Suppressing a degree-2 vertex `w` with non-adjacent neighbors `u ≠ v` yields a rotation map
-on `contractVertex G v w` whose rotation at every vertex `x ≠ w` is the exact restriction of
+on `contractEdgeSubtype G v w` whose rotation at every vertex `x ≠ w` is the exact restriction of
 `M.rot`. -/
 noncomputable def suppressVertexMap {G : SimpleGraph V} (M : RotationMap G) {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) :
-    RotationMap (contractVertex G v w) := by
+    RotationMap (contractEdgeSubtype G v w) := by
   classical
   let ψ := suppressDartIncl hu hv hdeg
   have hψ := suppressDartIncl_injective hu hv huv_ne hdeg
@@ -1240,9 +1240,9 @@ noncomputable def suppressVertexMap {G : SimpleGraph V} (M : RotationMap G) {w u
   have hrot_range : ∀ d : G.Dart, M.rot d ∈ Set.range ψ ↔ d ∈ Set.range ψ := by
     intro d
     rw [hrange_iff, hrange_iff, M.fst_rot]
-  let eψ : (contractVertex G v w).Dart ≃ {d : G.Dart // d ∈ Set.range ψ} :=
+  let eψ : (contractEdgeSubtype G v w).Dart ≃ {d : G.Dart // d ∈ Set.range ψ} :=
     Equiv.ofInjective ψ hψ
-  let ρ' : Equiv.Perm (contractVertex G v w).Dart :=
+  let ρ' : Equiv.Perm (contractEdgeSubtype G v w).Dart :=
     eψ.symm.permCongr (M.rot.subtypePerm hrot_range)
   have hρ'_eq : ∀ d, ψ (ρ' d) = M.rot (ψ d) := by
     intro d
@@ -1278,7 +1278,7 @@ noncomputable def suppressVertexMap {G : SimpleGraph V} (M : RotationMap G) {w u
 
 lemma suppressVertexMap_rot_spec {G : SimpleGraph V} (M : RotationMap G) {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
-    (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (d : (contractVertex G v w).Dart) :
+    (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (d : (contractEdgeSubtype G v w).Dart) :
     suppressDartIncl hu hv hdeg ((suppressVertexMap M hu hv huv_ne huv_nadj hdeg).rot d) =
       M.rot (suppressDartIncl hu hv hdeg d) := by
   classical
@@ -1300,7 +1300,7 @@ theorem RotationMap.IsSpherical.suppressVertex {G : SimpleGraph V} [Finite V]
     (suppressVertexMap M hu hv huv_ne huv_nadj hdeg).IsSpherical := by
   classical
   let _ : Finite G.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
-  let G' := contractVertex G v w
+  let G' := contractEdgeSubtype G v w
   let _ : Finite G'.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
   let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
   let ψ := suppressDartIncl hu hv hdeg

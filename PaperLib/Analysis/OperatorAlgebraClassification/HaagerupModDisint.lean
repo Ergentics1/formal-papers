@@ -10,8 +10,8 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupSpaceDisin
 # Modular and Haagerup Disintegration on `HaagerupSpace (fiberSubspace sk x)`
 
 This module constructs `haagerupDisint`, establishes its $*$-homomorphism and SOT-continuity
-properties almost everywhere, and proves that it intertwines `lpDiagConst`, `lpShift`,
-`crossedRep`, `haagerupB`, `haagerupA`, `haagerupH`, `haagerupV`, and `haagerupExp`.
+properties almost everywhere, and proves that it intertwines `lpDiagConst`, `lpShift`, and
+`crossedRep`.
 -/
 
 @[expose] public section

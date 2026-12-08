@@ -26,7 +26,7 @@ equations, and worked calculations on the two-vertex directed cycle `directedCyc
   `Digraph.outLaplacianMatrix_apply_of_ne`, `Digraph.outLaplacianMatrix_eq_piecewise`,
   `Digraph.outLaplacianMatrix_eq_piecewise_of_isLoopless`,
   `Digraph.outLaplacianMatrix_mulVec_apply`, `Digraph.outLaplacianMatrix_mulVec_const`: the
-  combinatorial out-Laplacian `Matrix.diagonal (fun i ↦ (D.outDegree i : R)) - D.adjMatrix R` of a
+  combinatorial out-Laplacian `Matrix.diagonal (fun i ↦ (D.outDegree i : R)) - adjMatrix D R` of a
   finite digraph and its action on vectors.
 - `Digraph.randomWalkKernel`, `Digraph.randomWalkKernel_apply`, `Digraph.randomWalkKernel_def`,
   `Digraph.instIsMarkovKernelRandomWalkKernel`,
@@ -58,6 +58,7 @@ public section
 
 open Finset MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -68,15 +69,15 @@ section OutLaplacianMatrix
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The combinatorial **out-Laplacian matrix** `L_out(D) = D_out - A` of a finite digraph `D`
-with entries in `R`, defined as the matrix out-Laplacian `(D.adjMatrix R).outLaplacian`. -/
+with entries in `R`, defined as the matrix out-Laplacian `(adjMatrix D R).outLaplacian`. -/
 @[expose]
 noncomputable def outLaplacianMatrix (D : Digraph V) (R : Type*) [AddCommGroupWithOne R] :
     Matrix V V R :=
-  (D.adjMatrix R).outLaplacian
+  (adjMatrix D R).outLaplacian
 
 /-- Definitional expansion of `Digraph.outLaplacianMatrix` as `(D.adjMatrix R).outLaplacian`. -/
 theorem outLaplacianMatrix_def (D : Digraph V) (R : Type*) [AddCommGroupWithOne R] :
-    D.outLaplacianMatrix R = (D.adjMatrix R).outLaplacian :=
+    D.outLaplacianMatrix R = (adjMatrix D R).outLaplacian :=
   rfl
 
 /-- Entrywise evaluation of `D.outLaplacianMatrix R` at `(i, j)`. -/
@@ -84,19 +85,19 @@ theorem outLaplacianMatrix_def (D : Digraph V) (R : Type*) [AddCommGroupWithOne 
 theorem outLaplacianMatrix_apply (D : Digraph V) (R : Type*) [AddCommGroupWithOne R]
     (i j : V) :
     D.outLaplacianMatrix R i j =
-      (if i = j then (D.outDegree i : R) else 0) - D.adjMatrix R i j := by
+      (if i = j then (D.outDegree i : R) else 0) - adjMatrix D R i j := by
   rw [outLaplacianMatrix_def, Matrix.outLaplacian_apply, Matrix.outWeight_def, D.sum_adjMatrix_row]
 
 /-- Diagonal entry `(i, i)` of `D.outLaplacianMatrix R`. -/
 theorem outLaplacianMatrix_diag (D : Digraph V) (R : Type*) [AddCommGroupWithOne R]
     (i : V) :
-    D.outLaplacianMatrix R i i = (D.outDegree i : R) - D.adjMatrix R i i := by
+    D.outLaplacianMatrix R i i = (D.outDegree i : R) - adjMatrix D R i i := by
   simp
 
 /-- Off-diagonal entry `(i, j)` (`i ≠ j`) of `D.outLaplacianMatrix R`. -/
 theorem outLaplacianMatrix_apply_of_ne (D : Digraph V) (R : Type*) [AddCommGroupWithOne R]
     {i j : V} (hij : i ≠ j) :
-    D.outLaplacianMatrix R i j = -D.adjMatrix R i j := by
+    D.outLaplacianMatrix R i j = -adjMatrix D R i j := by
   simp [hij]
 
 /-- Piecewise formula for `D.outLaplacianMatrix R i j` separating diagonal and off-diagonal
@@ -104,7 +105,7 @@ entries. -/
 theorem outLaplacianMatrix_eq_piecewise (D : Digraph V) (R : Type*) [AddCommGroupWithOne R]
     (i j : V) :
     D.outLaplacianMatrix R i j =
-      if i = j then (D.outDegree i : R) - D.adjMatrix R i i else -D.adjMatrix R i j := by
+      if i = j then (D.outDegree i : R) - adjMatrix D R i i else -adjMatrix D R i j := by
   by_cases hij : i = j
   · subst hij; simp
   · simp [hij]
@@ -123,13 +124,13 @@ theorem outLaplacianMatrix_eq_piecewise_of_isLoopless {D : Digraph V} (hD : D.Is
 
 /-- Action of `D.outLaplacianMatrix R` on a vector `x : V → R`. -/
 theorem outLaplacianMatrix_mulVec_apply (D : Digraph V) (R : Type*) [Ring R] (x : V → R) (i : V) :
-    (D.outLaplacianMatrix R *ᵥ x) i = ∑ j : V, D.adjMatrix R i j * (x i - x j) :=
-  Matrix.outLaplacian_mulVec_apply (D.adjMatrix R) x i
+    (D.outLaplacianMatrix R *ᵥ x) i = ∑ j : V, adjMatrix D R i j * (x i - x j) :=
+  Matrix.outLaplacian_mulVec_apply (adjMatrix D R) x i
 
 /-- Constant vectors lie in the right kernel of `D.outLaplacianMatrix R`. -/
 theorem outLaplacianMatrix_mulVec_const (D : Digraph V) (R : Type*) [Ring R] (c : R) :
     D.outLaplacianMatrix R *ᵥ (fun _ ↦ c) = 0 :=
-  Matrix.outLaplacian_mulVec_const (D.adjMatrix R) c
+  Matrix.outLaplacian_mulVec_const (adjMatrix D R) c
 
 end OutLaplacianMatrix
 

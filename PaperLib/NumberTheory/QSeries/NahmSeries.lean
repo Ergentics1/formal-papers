@@ -32,11 +32,10 @@ $q$-series.
   summability and finite-partial-sum lower bounds for positive-definite matrices $A$, and
   divergence at $A = 0$.
 * `QSeries.rankTwoQuadMatrix`, `QSeries.rankTwoQuadMatrix_isSymm`,
-  `QSeries.rankTwoQuadMatrix_posDef`, `QSeries.rankTwoQuadMatrix_posDef_iff`,
-  `QSeries.nahmSeries_rankTwoQuadMatrix_eq_tsum_prod`,
-  `QSeries.nahmSeries_rankTwoQuadMatrix_eq_tsum_prod_real`: symmetric $2 \times 2$ quadratic-form
-  matrix, positive definiteness characterization $a_{11} > 0 \land a_{12}^2 < 4 a_{11} a_{22}$, and
-  explicit $\mathbb{N} \times \mathbb{N}$ double-sum formulas.
+  `QSeries.rankTwoQuadMatrix_posDef`, `QSeries.nahmSeries_rankTwoQuadMatrix_eq_tsum_prod`:
+  symmetric $2 \times 2$ quadratic-form matrix, positive definiteness criterion
+  $a_{11} > 0 \land a_{12}^2 < 4 a_{11} a_{22}$, and explicit $\mathbb{N} \times \mathbb{N}$
+  double-sum formula.
 -/
 
 public section

@@ -48,6 +48,8 @@ open scoped BigOperators
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph
+
 section MCSTCost
 
 variable {V : Type*}
@@ -56,16 +58,16 @@ variable {V : Type*}
 `w : Sym2 V → ℝ`. Defaults to `0` via `sInf ∅` when `G.induce U` has no spanning tree. -/
 noncomputable def mcstCost (G : SimpleGraph V) (w : Sym2 V → ℝ) (U : Finset V) : ℝ :=
   sInf {cost : ℝ | ∃ T : Finset (Sym2 ↥(U : Set V)),
-    (G.induce (U : Set V)).IsSpanningTree T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)}
+    IsSpanningTree (G.induce (U : Set V)) T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)}
 
 lemma mcstCost_def (G : SimpleGraph V) (w : Sym2 V → ℝ) (U : Finset V) :
     G.mcstCost w U = sInf {cost : ℝ | ∃ T : Finset (Sym2 ↥(U : Set V)),
-      (G.induce (U : Set V)).IsSpanningTree T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)} := by
+      IsSpanningTree (G.induce (U : Set V)) T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)} := by
   rfl
 
 private lemma bddBelow_mcstCost_set (G : SimpleGraph V) (w : Sym2 V → ℝ) (U : Finset V) :
     BddBelow {cost : ℝ | ∃ T : Finset (Sym2 ↥(U : Set V)),
-      (G.induce (U : Set V)).IsSpanningTree T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)} := by
+      IsSpanningTree (G.induce (U : Set V)) T ∧ cost = ∑ e ∈ T, w (e.map Subtype.val)} := by
   classical
   let _ : Fintype ↥(U : Set V) := inferInstance
   let S : Finset ℝ := Finset.univ.image fun T : Finset (Sym2 ↥(U : Set V)) ↦
@@ -77,7 +79,7 @@ private lemma bddBelow_mcstCost_set (G : SimpleGraph V) (w : Sym2 V → ℝ) (U 
 /-- The MCST cost of `U` is at most the weight of any spanning tree of `G.induce U`. -/
 theorem mcstCost_le_sum_of_isSpanningTree (G : SimpleGraph V) (w : Sym2 V → ℝ)
     {U : Finset V} {T : Finset (Sym2 ↥(U : Set V))}
-    (hT : (G.induce (U : Set V)).IsSpanningTree T) :
+    (hT : IsSpanningTree (G.induce (U : Set V)) T) :
     G.mcstCost w U ≤ ∑ e ∈ T, w (e.map Subtype.val) := by
   rw [mcstCost_def]
   exact csInf_le (bddBelow_mcstCost_set G w U) ⟨T, hT, rfl⟩
@@ -86,20 +88,20 @@ theorem mcstCost_le_sum_of_isSpanningTree (G : SimpleGraph V) (w : Sym2 V → �
 theorem exists_isSpanningTree_mcstCost (G : SimpleGraph V) (w : Sym2 V → ℝ) {U : Finset V}
     (hconn : (G.induce (U : Set V)).Connected) :
     ∃ T : Finset (Sym2 ↥(U : Set V)),
-      (G.induce (U : Set V)).IsSpanningTree T ∧
+      IsSpanningTree (G.induce (U : Set V)) T ∧
       ∑ e ∈ T, w (e.map Subtype.val) = G.mcstCost w U := by
   classical
   let H := G.induce (U : Set V)
   let _ : Fintype ↥(U : Set V) := inferInstance
   let _ : Fintype H.edgeSet := inferInstance
   let F : Finset (Finset (Sym2 ↥(U : Set V))) :=
-    Finset.univ.filter fun T ↦ H.IsSpanningTree (T : Set _)
+    Finset.univ.filter fun T ↦ IsSpanningTree H (T : Set _)
   have hFne : F.Nonempty := by
     let e0 : Fin H.edgeFinset.card ≃ ↥H.edgeFinset := H.edgeFinset.equivFin.symm
     exact ⟨H.kruskalFinset e0, Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, hconn.isSpanningTree_kruskalFinset e0⟩⟩
   obtain ⟨T₀, hT₀F, hT₀min⟩ := F.exists_min_image (fun T ↦ ∑ e ∈ T, w (e.map Subtype.val)) hFne
-  have hT₀ : H.IsSpanningTree (T₀ : Set _) := (Finset.mem_filter.mp hT₀F).2
+  have hT₀ : IsSpanningTree H (T₀ : Set _) := (Finset.mem_filter.mp hT₀F).2
   refine ⟨T₀, hT₀, le_antisymm ?_ (mcstCost_le_sum_of_isSpanningTree G w hT₀)⟩
   rw [mcstCost_def]
   refine le_csInf ⟨∑ e ∈ T₀, w (e.map Subtype.val), T₀, hT₀, rfl⟩ ?_
@@ -109,12 +111,12 @@ theorem exists_isSpanningTree_mcstCost (G : SimpleGraph V) (w : Sym2 V → ℝ) 
 private lemma isSpanningTree_of_connected_of_card {W : Type*} [Fintype W]
     {H : SimpleGraph W} (T : Finset (Sym2 W)) (hTH : (T : Set (Sym2 W)) ⊆ H.edgeSet)
     (hconn : (fromEdgeSet (T : Set (Sym2 W))).Connected) (hcard : T.card + 1 = Fintype.card W) :
-    H.IsSpanningTree (T : Set (Sym2 W)) := by
+    IsSpanningTree H (T : Set (Sym2 W)) := by
   classical
   let G_T := fromEdgeSet (T : Set (Sym2 W))
   let _ : Fintype G_T.edgeSet := inferInstance
   let e0 : Fin G_T.edgeFinset.card ≃ ↥G_T.edgeFinset := G_T.edgeFinset.equivFin.symm
-  have hB : G_T.IsSpanningTree (G_T.kruskalFinset e0 : Set (Sym2 W)) :=
+  have hB : IsSpanningTree G_T (G_T.kruskalFinset e0 : Set (Sym2 W)) :=
     hconn.isSpanningTree_kruskalFinset e0
   have hBsub : G_T.kruskalFinset e0 ⊆ T := by
     intro e he
@@ -275,7 +277,7 @@ theorem mcstCost_insert_le_add_of_adj [DecidableEq V] (G : SimpleGraph V) (w : S
       have hb : Fintype.card ↥(U : Set V) = U.card := by simp
       rw [ha, hb, Finset.card_insert_of_notMem hbU]
     omega
-  have hT' : (G.induce ((insert b U : Finset V) : Set V)).IsSpanningTree (T' : Set _) :=
+  have hT' : IsSpanningTree (G.induce ((insert b U : Finset V) : Set V)) (T' : Set _) :=
     isSpanningTree_of_connected_of_card T' hTH hTconn hTcard
   refine (mcstCost_le_sum_of_isSpanningTree G w hT').trans_eq ?_
   rw [Finset.sum_insert hnot, Finset.sum_map, Sym2.map_mk]
@@ -377,13 +379,13 @@ section GranotHubermanTheorem2
 
 private lemma exists_global_mst [Finite V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (hG : G.Connected) :
-    ∃ T₀ : Finset (Sym2 V), G.IsSpanningTree (T₀ : Set (Sym2 V)) ∧
-      ∀ T' : Finset (Sym2 V), G.IsSpanningTree (T' : Set (Sym2 V)) →
+    ∃ T₀ : Finset (Sym2 V), IsSpanningTree G (T₀ : Set (Sym2 V)) ∧
+      ∀ T' : Finset (Sym2 V), IsSpanningTree G (T' : Set (Sym2 V)) →
         ∑ e ∈ T₀, w e ≤ ∑ e ∈ T', w e := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
   let _ : Fintype G.edgeSet := inferInstance
-  let F : Finset (Finset (Sym2 V)) := Finset.univ.filter fun T ↦ G.IsSpanningTree (T : Set _)
+  let F : Finset (Finset (Sym2 V)) := Finset.univ.filter fun T ↦ IsSpanningTree G (T : Set _)
   have hFne : F.Nonempty := by
     let e0 : Fin G.edgeFinset.card ≃ ↥G.edgeFinset := G.edgeFinset.equivFin.symm
     exact ⟨G.kruskalFinset e0, Finset.mem_filter.mpr
@@ -394,7 +396,7 @@ private lemma exists_global_mst [Finite V] (G : SimpleGraph V) (w : Sym2 V → �
 
 private lemma isSpanningTree_induce_equiv {G : SimpleGraph V} (w : Sym2 V → ℝ)
     {U : Finset V} {T_sub : Finset (Sym2 ↥(U : Set V))}
-    (hT : (G.induce (U : Set V)).IsSpanningTree (T_sub : Set _)) :
+    (hT : IsSpanningTree (G.induce (U : Set V)) (T_sub : Set _)) :
     let T_V : Finset (Sym2 V) :=
       T_sub.map ⟨Sym2.map Subtype.val, Sym2.map.injective Subtype.val_injective⟩
     (T_V : Set (Sym2 V)) ⊆ G.edgeSet ∧ T_V.card = T_sub.card ∧
@@ -455,7 +457,7 @@ private lemma subtree_connected_of_parent_closed
       nonempty := ⟨⟨r, Finset.mem_coe.mpr hrU⟩⟩ }
 
 private lemma linearExtension_root_eq_zero [Fintype V] {G : SimpleGraph V} {r : V}
-    {T₀ : Finset (Sym2 V)} (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V)))
+    {T₀ : Finset (Sym2 V)} (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V)))
     (τ : V ≃ Fin (Fintype.card V))
     (hτ : ∀ x y : V, hT₀.2.IsAncestor r x y → τ x ≤ τ y) :
     (τ r : ℕ) = 0 := by
@@ -464,7 +466,7 @@ private lemma linearExtension_root_eq_zero [Fintype V] {G : SimpleGraph V} {r : 
   simpa [Fin.le_def] using hτ r (τ.symm ⟨0, hpos⟩) hanc
 
 private lemma prefixCoalition_ancestor_closed [Fintype V] {G : SimpleGraph V} {r : V}
-    {T₀ : Finset (Sym2 V)} (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V)))
+    {T₀ : Finset (Sym2 V)} (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V)))
     (τ : V ≃ Fin (Fintype.card V))
     (hτ : ∀ x y : V, hT₀.2.IsAncestor r x y → τ x ≤ τ y)
     {m : ℕ} ⦃x y : V⦄ (hyP : y ∈ GameTheory.prefixCoalition τ m)
@@ -474,7 +476,7 @@ private lemma prefixCoalition_ancestor_closed [Fintype V] {G : SimpleGraph V} {r
 
 private lemma tree_edgeFinset_eq {G : SimpleGraph V} {T₀ : Finset (Sym2 V)}
     [Fintype (fromEdgeSet (T₀ : Set (Sym2 V))).edgeSet]
-    (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V))) :
+    (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V))) :
     (fromEdgeSet (T₀ : Set (Sym2 V))).edgeFinset = T₀ := by
   have hdj : Disjoint (T₀ : Set (Sym2 V)) Sym2.diagSet :=
     Set.disjoint_left.mpr fun _ hx ↦ G.not_isDiag_of_mem_edgeSet (hT₀.1 hx)
@@ -486,7 +488,7 @@ private lemma tree_edgeFinset_eq {G : SimpleGraph V} {T₀ : Finset (Sym2 V)}
   rw [hedge]
 
 private lemma prefix_tree_edges_card [Fintype V] [DecidableEq V] {G : SimpleGraph V} {r : V}
-    {T₀ : Finset (Sym2 V)} (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V)))
+    {T₀ : Finset (Sym2 V)} (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V)))
     (τ : V ≃ Fin (Fintype.card V))
     (hτ : ∀ x y : V, hT₀.2.IsAncestor r x y → τ x ≤ τ y)
     {m : ℕ} (hm1 : 1 ≤ m) :
@@ -552,8 +554,8 @@ private lemma prefix_tree_edges_card [Fintype V] [DecidableEq V] {G : SimpleGrap
   omega
 
 private lemma prefix_mst_optimality [Fintype V] [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
-    {r : V} {T₀ : Finset (Sym2 V)} (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V)))
-    (hT₀min : ∀ T' : Finset (Sym2 V), G.IsSpanningTree (T' : Set (Sym2 V)) →
+    {r : V} {T₀ : Finset (Sym2 V)} (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V)))
+    (hT₀min : ∀ T' : Finset (Sym2 V), IsSpanningTree G (T' : Set (Sym2 V)) →
       ∑ e ∈ T₀, w e ≤ ∑ e ∈ T', w e)
     (τ : V ≃ Fin (Fintype.card V))
     (hτ : ∀ x y : V, hT₀.2.IsAncestor r x y → τ x ≤ τ y)
@@ -617,7 +619,7 @@ private lemma prefix_mst_optimality [Fintype V] [DecidableEq V] (G : SimpleGraph
     have hP_card : Fintype.card ↥(P : Set V) = P.card := by simp
     rw [← hcm, hP_card]
     exact hE_P_card
-  have hE_P_tree : (G.induce (P : Set V)).IsSpanningTree (E_P_sub : Set _) :=
+  have hE_P_tree : IsSpanningTree (G.induce (P : Set V)) (E_P_sub : Set _) :=
     isSpanningTree_of_connected_of_card E_P_sub hE_P_sub_H hE_P_sub_conn hE_P_sub_card
   have hle : G.mcstCost w P ≤ ∑ e ∈ E_P, w e := by
     refine (mcstCost_le_sum_of_isSpanningTree G w hE_P_tree).trans_eq ?_
@@ -711,7 +713,7 @@ private lemma prefix_mst_optimality [Fintype V] [DecidableEq V] (G : SimpleGraph
       exact
         { preconnected := fun u v ↦ (hreach_r _ u le_rfl).symm.trans (hreach_r _ v le_rfl)
           nonempty := ⟨r⟩ }
-    have hT'' : G.IsSpanningTree (T'' : Set (Sym2 V)) :=
+    have hT'' : IsSpanningTree G (T'' : Set (Sym2 V)) :=
       isSpanningTree_of_connected_of_card T'' hT''G hT''conn hT''card
     have hmin := hT₀min T'' hT''
     have hT₀_split : ∑ e ∈ T₀, w e = ∑ e ∈ E_P, w e + ∑ e ∈ T_rest, w e := by
@@ -725,8 +727,8 @@ private lemma prefix_mst_optimality [Fintype V] [DecidableEq V] (G : SimpleGraph
 private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (w : Sym2 V → ℝ) (r : V)
     (hconn : ∀ U : Finset V, r ∈ U → (G.induce (U : Set V)).Connected)
-    {T₀ : Finset (Sym2 V)} (hT₀ : G.IsSpanningTree (T₀ : Set (Sym2 V)))
-    (hT₀min : ∀ T' : Finset (Sym2 V), G.IsSpanningTree (T' : Set (Sym2 V)) →
+    {T₀ : Finset (Sym2 V)} (hT₀ : IsSpanningTree G (T₀ : Set (Sym2 V)))
+    (hT₀min : ∀ T' : Finset (Sym2 V), IsSpanningTree G (T' : Set (Sym2 V)) →
       ∑ e ∈ T₀, w e ≤ ∑ e ∈ T', w e)
     (τ : V ≃ Fin (Fintype.card V))
     (hτ : ∀ x y : V, hT₀.2.IsAncestor r x y → τ x ≤ τ y)
@@ -946,7 +948,7 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
             (hreach_r _ v.1 le_rfl (Finset.mem_coe.mp v.2))
         nonempty := ⟨⟨r, Finset.mem_coe.mpr (Finset.mem_union_left _ hrPk)⟩⟩ }
   have hT_comb :
-      (G.induce ((Pk ∪ S' : Finset V) : Set V)).IsSpanningTree (T_comb_sub : Set _) :=
+      IsSpanningTree (G.induce ((Pk ∪ S' : Finset V) : Set V)) (T_comb_sub : Set _) :=
     isSpanningTree_of_connected_of_card T_comb_sub hT_comb_H hT_comb_conn hT_comb_card
   have hle_comb := mcstCost_le_sum_of_isSpanningTree G w hT_comb
   have hsum_comb : ∑ e ∈ T_comb_sub, w (e.map Subtype.val) =
@@ -1247,7 +1249,7 @@ theorem exists_fin4_mcst_permutationallyConvex_not_submodular :
       decide
     have hT₁card : T₁.card + 1 = Fintype.card ↥(U₁ : Set (Fin 4)) := by
       rw [Finset.card_pair hne1, hcardU₁]
-    have hT₁ : (G.induce (U₁ : Set (Fin 4))).IsSpanningTree (T₁ : Set _) :=
+    have hT₁ : IsSpanningTree (G.induce (U₁ : Set (Fin 4))) (T₁ : Set _) :=
       isSpanningTree_of_connected_of_card T₁ hT₁H hT₁conn hT₁card
     rw [rootedMcstCost_def, hS_eq]
     refine (mcstCost_le_sum_of_isSpanningTree G w hT₁).trans ?_
@@ -1297,7 +1299,7 @@ theorem exists_fin4_mcst_permutationallyConvex_not_submodular :
       decide
     have hT₂card : T₂.card + 1 = Fintype.card ↥(U₂ : Set (Fin 4)) := by
       rw [Finset.card_pair hne2, hcardU₂]
-    have hT₂ : (G.induce (U₂ : Set (Fin 4))).IsSpanningTree (T₂ : Set _) :=
+    have hT₂ : IsSpanningTree (G.induce (U₂ : Set (Fin 4))) (T₂ : Set _) :=
       isSpanningTree_of_connected_of_card T₂ hT₂H hT₂conn hT₂card
     rw [rootedMcstCost_def, hT_eq]
     refine (mcstCost_le_sum_of_isSpanningTree G w hT₂).trans ?_

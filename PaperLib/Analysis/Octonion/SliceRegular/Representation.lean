@@ -411,44 +411,8 @@ $\mathbb{C}$. -/
 theorem isPreconnected_slicePreimage_of_isSliceDomain
     {U : Set DivisionOctonionReal} (hU_sym : IsAxiallySymmetric U)
     (hU_dom : IsSliceDomain U) {I : DivisionOctonionReal} (hI : I ∈ imaginaryUnitSphere) :
-    IsPreconnected (slicePreimage U I) := by
-  obtain ⟨_, hU_pre, _, ht₀U, t, rfl⟩ := hU_dom
-  set S : Set ℂ := slicePreimage U I
-  set Splus : Set ℂ := S ∩ {z : ℂ | 0 ≤ z.im}
-  have hSplus_eq : Splus = sliceCoord '' U := by
-    ext z
-    constructor
-    · rintro ⟨hzS, hzim⟩
-      refine ⟨sliceEmbed I z, hzS, ?_⟩
-      apply Complex.ext
-      · exact re_sliceEmbed hI z
-      · rw [sliceCoord_im, re_sliceEmbed hI z, sliceEmbed_def, add_sub_cancel_left, norm_smul,
-          Real.norm_of_nonneg hzim, hI.2, mul_one]
-    · rintro ⟨x, hxU, rfl⟩
-      refine ⟨hU_sym hxU (sliceEmbed_sliceCoord_mem_axialSphere hI x), norm_nonneg _⟩
-  have hSplus_pre : IsPreconnected Splus := by
-    rw [hSplus_eq]
-    exact hU_pre.image sliceCoord continuous_sliceCoord.continuousOn
-  have hS_conj : Complex.IsConjInvariant S :=
-    isConjInvariant_slicePreimage_of_isAxiallySymmetric hU_sym hI
-  have hS_eq : S = Splus ∪ star '' Splus := by
-    ext z
-    constructor
-    · intro hzS
-      rcases le_total 0 z.im with hzim | hzim
-      · exact Or.inl ⟨hzS, hzim⟩
-      · refine Or.inr ⟨star z, ⟨hS_conj hzS, by simp [hzim]⟩, star_star z⟩
-    · rintro (⟨hzS, _⟩ | ⟨w, ⟨hwS, _⟩, rfl⟩)
-      · exact hzS
-      · exact hS_conj hwS
-  have ht_mem : (t : ℂ) ∈ Splus := by
-    refine ⟨?_, by simp⟩
-    rw [mem_slicePreimage_iff, sliceEmbed_ofReal]
-    exact ht₀U
-  have ht_inter : (Splus ∩ star '' Splus).Nonempty :=
-    ⟨(t : ℂ), ht_mem, ⟨(t : ℂ), ht_mem, by simp⟩⟩
-  rw [hS_eq]
-  exact hSplus_pre.union' ht_inter (hSplus_pre.image star continuous_star.continuousOn)
+    IsPreconnected (slicePreimage U I) :=
+  (isSliceDomain_of_isAxiallySymmetric hU_sym hU_dom.1 hU_dom.2.1 hU_dom.2.2.1).2.2.2 I hI
 
 /-- **Octonionic Identity Principle**: if $f, g$ are left slice regular on an axially symmetric
 slice domain $U \subseteq \mathbb{O}$ and $\{t \in \mathbb{R} \mid t \cdot 1 \in U,\; t \ne x_0,\;
@@ -515,7 +479,7 @@ theorem eqOn_of_isLeftSliceRegularOn_of_eqOn_real
       f (t • (1 : DivisionOctonionReal)) = g (t • (1 : DivisionOctonionReal))) :
     Set.EqOn f g U := by
   have hU_open : IsOpen U := hU_dom.1
-  obtain ⟨_, ht₀U, x₀, rfl⟩ := hU_dom.2.2
+  obtain ⟨_, ht₀U, x₀, rfl⟩ := hU_dom.2.2.1
   have hcont_real : Continuous fun t : ℝ ↦ t • (1 : DivisionOctonionReal) :=
     continuous_id.smul continuous_const
   have hopen_real : IsOpen {t : ℝ | t • (1 : DivisionOctonionReal) ∈ U} :=

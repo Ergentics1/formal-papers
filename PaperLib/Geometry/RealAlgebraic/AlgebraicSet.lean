@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.Order.QuadraticModule.Basic
 public import PaperLib.Algebra.Order.QuadraticModule.RealRadical
+public import PaperLib.AlgebraicGeometry.Variety.AffineZariski
 public import PaperLib.Geometry.RealAnalytic.AnalyticSet
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
@@ -25,13 +26,13 @@ This module develops affine algebraic subsets `MvPolynomial.IsAlgebraicSet K V` 
   reduction to finite polynomial systems when `[Finite σ]`, and reduction of finite systems over
   linearly ordered fields to a single nonnegative sum-of-squares polynomial equation.
 - **Lattice, Zariski-topology, product, and polynomial-pullback closure**
-  (`MvPolynomial.zeroLocus_iSup`, `MvPolynomial.IsAlgebraicSet.iInter`,
-  `MvPolynomial.IsAlgebraicSet.sInter`, `MvPolynomial.isAlgebraicSet_singleton`,
-  `MvPolynomial.zeroLocus_mul`, `MvPolynomial.zeroLocus_inf`, `MvPolynomial.IsAlgebraicSet.union`,
-  `MvPolynomial.IsAlgebraicSet.biUnion`, `MvPolynomial.vanishingIdeal_union`,
-  `MvPolynomial.zariskiClosure_union`, `MvPolynomial.zariskiTopology`,
+  (`MvPolynomial.IsAlgebraicSet.iInter`, `MvPolynomial.IsAlgebraicSet.sInter`,
+  `MvPolynomial.isAlgebraicSet_singleton`, `MvPolynomial.IsAlgebraicSet.union`,
+  `MvPolynomial.IsAlgebraicSet.biUnion`, `MvPolynomial.zariskiTopology`,
   `MvPolynomial.IsAlgebraicSet.preimage_eval`,
-  `MvPolynomial.IsAlgebraicSet.preimage_sumArrowEquivProdArrow_prod`).
+  `MvPolynomial.IsAlgebraicSet.preimage_sumArrowEquivProdArrow_prod`, reusing the zero-locus,
+  vanishing-ideal, and Zariski-closure lattice identities from
+  `PaperLib.AlgebraicGeometry.Variety.AffineZariski`).
 - **Real ideal Galois correspondence and geometric hierarchy**
   (`MvPolynomial.vanishingIdeal_isReal`, `MvPolynomial.zeroLocus_realRadical`,
   `MvPolynomial.realIdealOrderIsoAlgebraicSet`, `MvPolynomial.IsAlgebraicSet.isSemialgebraic`,
@@ -285,21 +286,6 @@ theorem isAlgebraicSet_empty : IsAlgebraicSet k (∅ : Set (σ → K)) :=
 theorem isAlgebraicSet_univ : IsAlgebraicSet k (univ : Set (σ → K)) :=
   ⟨⊥, by simp⟩
 
-/-- The zero locus of a binary sum of ideals is the intersection of their zero loci. -/
-theorem zeroLocus_sup (I J : Ideal (MvPolynomial σ k)) :
-    zeroLocus K (I ⊔ J) = zeroLocus K I ∩ zeroLocus K J :=
-  zeroLocus_vanishingIdeal_galoisConnection.l_sup
-
-/-- The zero locus of an indexed supremum (sum) of ideals is the intersection of their zero loci. -/
-theorem zeroLocus_iSup {ι : Sort*} (I : ι → Ideal (MvPolynomial σ k)) :
-    zeroLocus K (⨆ i, I i) = ⋂ i, zeroLocus K (I i) :=
-  zeroLocus_vanishingIdeal_galoisConnection.l_iSup
-
-/-- The zero locus of a set supremum of ideals is the intersection of their zero loci. -/
-theorem zeroLocus_sSup (ℐ : Set (Ideal (MvPolynomial σ k))) :
-    zeroLocus K (sSup ℐ) = ⋂ I ∈ ℐ, zeroLocus K I :=
-  zeroLocus_vanishingIdeal_galoisConnection.l_sSup
-
 /-- Binary intersections of algebraic sets are algebraic sets. -/
 protected theorem IsAlgebraicSet.inter {V W : Set (σ → K)} (hV : IsAlgebraicSet k V)
     (hW : IsAlgebraicSet k W) : IsAlgebraicSet k (V ∩ W) := by
@@ -339,29 +325,6 @@ theorem zeroLocus_span_range_X_sub_C_eq_singleton (a : σ → K) :
 theorem isAlgebraicSet_singleton (a : σ → K) : IsAlgebraicSet K ({a} : Set (σ → K)) :=
   ⟨Ideal.span (range fun i : σ ↦ X i - C (a i)), (zeroLocus_span_range_X_sub_C_eq_singleton a).symm⟩
 
-/-- The zero locus of the product `I * J` of two ideals equals the union of their zero loci. -/
-theorem zeroLocus_mul (I J : Ideal (MvPolynomial σ k)) :
-    zeroLocus K (I * J) = zeroLocus K I ∪ zeroLocus K J := by
-  refine Subset.antisymm (fun x hx ↦ ?_) ?_
-  · by_cases hxI : x ∈ zeroLocus K I
-    · exact Or.inl hxI
-    · refine Or.inr (mem_zeroLocus_iff.mpr fun q hq ↦ ?_)
-      rw [mem_zeroLocus_iff] at hxI
-      push Not at hxI
-      obtain ⟨p, hp, hpx⟩ := hxI
-      have hpq : aeval x (p * q) = 0 := mem_zeroLocus_iff.mp hx (p * q) (Ideal.mul_mem_mul hp hq)
-      rw [map_mul] at hpq
-      exact (mul_eq_zero.mp hpq).resolve_left hpx
-  · exact union_subset (zeroLocus_anti_mono Ideal.mul_le_left)
-      (zeroLocus_anti_mono Ideal.mul_le_right)
-
-/-- The zero locus of the intersection `I ⊓ J` of two ideals equals the union of their zero loci. -/
-theorem zeroLocus_inf (I J : Ideal (MvPolynomial σ k)) :
-    zeroLocus K (I ⊓ J) = zeroLocus K I ∪ zeroLocus K J := by
-  refine Subset.antisymm ?_ (union_subset (zeroLocus_anti_mono inf_le_left)
-    (zeroLocus_anti_mono inf_le_right))
-  exact (zeroLocus_anti_mono Ideal.mul_le_inf).trans (zeroLocus_mul I J).subset
-
 /-- Binary unions of algebraic sets are algebraic sets. -/
 protected theorem IsAlgebraicSet.union {V W : Set (σ → K)} (hV : IsAlgebraicSet k V)
     (hW : IsAlgebraicSet k W) : IsAlgebraicSet k (V ∪ W) := by
@@ -392,19 +355,6 @@ theorem _root_.Set.Finite.isAlgebraicSet {S : Set (σ → K)} (hS : S.Finite) :
     IsAlgebraicSet K S := by
   simpa only [biUnion_of_singleton] using
     IsAlgebraicSet.biUnion hS fun a _ ↦ isAlgebraicSet_singleton a
-
-/-- The vanishing ideal of a binary union of sets is the intersection of their vanishing ideals. -/
-@[simp]
-theorem vanishingIdeal_union (S T : Set (σ → K)) :
-    vanishingIdeal k (S ∪ T) = vanishingIdeal k S ⊓ vanishingIdeal k T :=
-  zeroLocus_vanishingIdeal_galoisConnection.u_inf
-
-/-- `MvPolynomial.zariskiClosure` distributes over binary unions of subsets of `σ → K`. -/
-@[simp]
-theorem zariskiClosure_union (S T : Set (σ → K)) :
-    zariskiClosure k (S ∪ T) = zariskiClosure k S ∪ zariskiClosure k T := by
-  rw [zariskiClosure_apply, vanishingIdeal_union, zeroLocus_inf, ← zariskiClosure_apply,
-    ← zariskiClosure_apply]
 
 variable (K σ) in
 /-- The *Zariski topology* on `σ → K`, defined as a bundled `TopologicalSpace (σ → K)` (not a

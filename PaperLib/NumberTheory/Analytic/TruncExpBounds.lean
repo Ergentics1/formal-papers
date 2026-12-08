@@ -200,7 +200,60 @@ theorem truncExp_even_pos (m : ℕ) (x : ℝ) :
       lt_of_lt_of_le zero_lt_one (one_le_truncExp_even_mul_neg m x)
     exact pos_of_mul_pos_left hmul hpos_neg.le
 
-/-! ### Quantitative Taylor-Tail Remainder Bound -/
+/-! ### Quantitative Taylor-Tail Remainder Bounds -/
+
+/-- Quantitative complex Taylor-tail remainder bound for `AnalyticNumberTheory.truncExp`:
+whenever `2 * ‖z‖ ≤ K + 1`, we have `‖truncExp K z - Complex.exp z‖ ≤ ‖z‖ ^ K / K!`. -/
+theorem norm_truncExp_sub_exp_le_div_factorial {K : ℕ} {z : ℂ}
+    (hz : 2 * ‖z‖ ≤ (K : ℝ) + 1) :
+    ‖truncExp K z - Complex.exp z‖ ≤ ‖z‖ ^ K / (K.factorial : ℝ) := by
+  have hhalf : ‖z‖ / ((K + 1).succ : ℝ) ≤ 1 / 2 := by
+    refine (div_le_iff₀ (by positivity : (0 : ℝ) < ((K + 1).succ : ℝ))).mpr ?_
+    push_cast
+    linarith
+  have hbound := Complex.exp_bound' (x := z) (n := K + 1) hhalf
+  have hratio : 2 * ‖z‖ / ((K + 1 : ℕ) : ℝ) ≤ 1 := by
+    refine (div_le_iff₀ (by positivity : (0 : ℝ) < ((K + 1 : ℕ) : ℝ))).mpr ?_
+    push_cast
+    linarith
+  have hfac_ne : (K.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero K)
+  have hsucc_ne : ((K + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero K)
+  calc ‖truncExp K z - Complex.exp z‖
+      = ‖Complex.exp z - ∑ m ∈ Finset.range (K + 1), z ^ m / (m.factorial : ℂ)‖ := by
+        rw [truncExp_def, norm_sub_rev]
+    _ ≤ ‖z‖ ^ (K + 1) / ((K + 1).factorial : ℝ) * 2 := hbound
+    _ = (‖z‖ ^ K / (K.factorial : ℝ)) * (2 * ‖z‖ / ((K + 1 : ℕ) : ℝ)) := by
+        rw [pow_succ, Nat.factorial_succ]
+        push_cast
+        field_simp [hfac_ne, hsucc_ne]
+    _ ≤ (‖z‖ ^ K / (K.factorial : ℝ)) * 1 :=
+        mul_le_mul_of_nonneg_left hratio (by positivity)
+    _ = ‖z‖ ^ K / (K.factorial : ℝ) := mul_one _
+
+/-- Stirling-type upper bound on `‖z‖ ^ K / K!`: whenever `0 ≤ c` and `‖z‖ ≤ c * K`, we have
+`‖z‖ ^ K / K! ≤ (c * Real.exp 1) ^ K`. -/
+theorem pow_div_factorial_le_mul_exp_pow {K : ℕ} {c : ℝ} {z : ℂ}
+    (hc : 0 ≤ c) (hz : ‖z‖ ≤ c * (K : ℝ)) :
+    ‖z‖ ^ K / (K.factorial : ℝ) ≤ (c * Real.exp 1) ^ K := by
+  by_cases hK : K = 0
+  · subst hK; simp
+  · have hnum : ‖z‖ ^ K ≤ (c * (K : ℝ)) ^ K :=
+      pow_le_pow_left₀ (norm_nonneg z) hz K
+    have hden : ((K : ℝ) / Real.exp 1) ^ K ≤ (K.factorial : ℝ) :=
+      div_exp_pow_le_factorial K
+    have hden_pos : 0 < ((K : ℝ) / Real.exp 1) ^ K :=
+      pow_pos (div_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hK)) (Real.exp_pos 1)) K
+    have hnum_nn : 0 ≤ (c * (K : ℝ)) ^ K :=
+      pow_nonneg (mul_nonneg hc (Nat.cast_nonneg K)) K
+    calc ‖z‖ ^ K / (K.factorial : ℝ)
+        ≤ (c * (K : ℝ)) ^ K / (K.factorial : ℝ) :=
+          div_le_div_of_nonneg_right hnum (by positivity)
+      _ ≤ (c * (K : ℝ)) ^ K / ((K : ℝ) / Real.exp 1) ^ K :=
+          div_le_div_of_nonneg_left hnum_nn hden_pos hden
+      _ = (c * Real.exp 1) ^ K := by
+          rw [← div_pow]
+          congr 1
+          field_simp [Nat.cast_ne_zero.mpr hK]
 
 /-- Quantitative Taylor-tail bound for `AnalyticNumberTheory.truncExp`: if `0 < a ≤ 1` and
 `‖z‖ ≤ a * K / 10`, then `‖truncExp K z - Complex.exp z‖ ≤ ‖z‖ ^ K / K!` and
@@ -209,53 +262,12 @@ theorem norm_truncExp_sub_exp_le_of_norm_le {K : ℕ} {a : ℝ} {z : ℂ}
     (ha0 : 0 < a) (ha1 : a ≤ 1) (hz : ‖z‖ ≤ a * (K : ℝ) / 10) :
     ‖truncExp K z - Complex.exp z‖ ≤ ‖z‖ ^ K / (K.factorial : ℝ) ∧
       ‖z‖ ^ K / (K.factorial : ℝ) ≤ (a * Real.exp 1 / 10) ^ K := by
-  refine ⟨?_, ?_⟩
-  · -- Step 1: Bound the Taylor tail using Mathlib's `Complex.exp_bound'`.
-    have hz_le_succ : ‖z‖ ≤ ((K + 1 : ℕ) : ℝ) / 10 := by
-      calc ‖z‖ ≤ a * (K : ℝ) / 10 := hz
-        _ ≤ 1 * (K : ℝ) / 10 := by gcongr
-        _ ≤ ((K + 1 : ℕ) : ℝ) / 10 := by push_cast; linarith
-    have hhalf : ‖z‖ / ((K + 1).succ : ℝ) ≤ 1 / 2 := by
-      refine (div_le_iff₀ (by positivity : (0 : ℝ) < ((K + 1).succ : ℝ))).mpr ?_
-      push_cast at hz_le_succ ⊢
-      linarith
-    have hbound := Complex.exp_bound' (x := z) (n := K + 1) hhalf
-    have hratio : 2 * ‖z‖ / ((K + 1 : ℕ) : ℝ) ≤ 1 := by
-      refine (div_le_iff₀ (by positivity : (0 : ℝ) < ((K + 1 : ℕ) : ℝ))).mpr ?_
-      linarith
-    have hfac_ne : (K.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero K)
-    have hsucc_ne : ((K + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero K)
-    calc ‖truncExp K z - Complex.exp z‖
-        = ‖Complex.exp z - ∑ m ∈ Finset.range (K + 1), z ^ m / (m.factorial : ℂ)‖ := by
-          rw [truncExp_def, norm_sub_rev]
-      _ ≤ ‖z‖ ^ (K + 1) / ((K + 1).factorial : ℝ) * 2 := hbound
-      _ = (‖z‖ ^ K / (K.factorial : ℝ)) * (2 * ‖z‖ / ((K + 1 : ℕ) : ℝ)) := by
-          rw [pow_succ, Nat.factorial_succ]
-          push_cast
-          field_simp [hfac_ne, hsucc_ne]
-      _ ≤ (‖z‖ ^ K / (K.factorial : ℝ)) * 1 :=
-          mul_le_mul_of_nonneg_left hratio (by positivity)
-      _ = ‖z‖ ^ K / (K.factorial : ℝ) := mul_one _
-  · -- Step 2: Compare `‖z‖ ^ K / K!` against `(a * e / 10) ^ K` via `(K / e) ^ K ≤ K!`.
-    by_cases hK : K = 0
-    · subst hK; simp
-    · have hnum : ‖z‖ ^ K ≤ (a * (K : ℝ) / 10) ^ K :=
-        pow_le_pow_left₀ (norm_nonneg z) hz K
-      have hden : ((K : ℝ) / Real.exp 1) ^ K ≤ (K.factorial : ℝ) :=
-        div_exp_pow_le_factorial K
-      have hden_pos : 0 < ((K : ℝ) / Real.exp 1) ^ K :=
-        pow_pos (div_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hK)) (Real.exp_pos 1)) K
-      have hnum_nn : 0 ≤ (a * (K : ℝ) / 10) ^ K :=
-        pow_nonneg (div_nonneg (mul_nonneg ha0.le (Nat.cast_nonneg K)) (by norm_num)) K
-      calc ‖z‖ ^ K / (K.factorial : ℝ)
-          ≤ (a * (K : ℝ) / 10) ^ K / (K.factorial : ℝ) :=
-            div_le_div_of_nonneg_right hnum (by positivity)
-        _ ≤ (a * (K : ℝ) / 10) ^ K / ((K : ℝ) / Real.exp 1) ^ K :=
-            div_le_div_of_nonneg_left hnum_nn hden_pos hden
-        _ = (a * Real.exp 1 / 10) ^ K := by
-            rw [← div_pow]
-            congr 1
-            field_simp [Nat.cast_ne_zero.mpr hK]
+  refine ⟨norm_truncExp_sub_exp_le_div_factorial ?_, ?_⟩
+  · have hK : a * (K : ℝ) ≤ (K : ℝ) := by nlinarith [Nat.cast_nonneg (α := ℝ) K]
+    linarith
+  · have hz' : ‖z‖ ≤ (a / 10) * (K : ℝ) := by linarith
+    simpa [mul_div_right_comm] using
+      pow_div_factorial_le_mul_exp_pow (by positivity : 0 ≤ a / 10) hz'
 
 /-! ### Concrete Non-Vacuity and Sharpness Witnesses -/
 

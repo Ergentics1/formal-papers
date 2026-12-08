@@ -3,6 +3,8 @@ module
 public import PaperLib.Algebra.Cellular.Graded
 public import PaperLib.RepresentationTheory.BrauerBlock.SchurSplit
 public import PaperLib.RingTheory.QuasiFrobenius.Nakayama
+public import TauCeti.Algebra.Cellular.BaseChange
+public import TauCeti.Algebra.Cellular.Semisimple
 
 import TauCeti.RingTheory.Semisimple.HomDimension
 import TauCeti.RingTheory.Semisimple.Multiplicity
@@ -18,8 +20,8 @@ finite cell posets, and the four-way Graham--Lehrer semisimplicity criterion on 
 
 ## Main declarations
 
-* `TauCeti.CellularBasis.baseChange`, `TauCeti.CellularBasis.cellRep_baseChange_tmul`,
-  `TauCeti.CellularBasis.gramMatrix_baseChange`, `TauCeti.CellularBasis.cellModuleBaseChangeEquiv`,
+* `TauCeti.CellularBasis.cellRep_baseChange_includeRight`,
+  `TauCeti.CellularBasis.cellModuleBaseChangeEquiv`,
   `TauCeti.CellularBasis.includeRight_injective_of_algebraMap_injective`,
   `TauCeti.CellularBasis.tmul_one_mem_center_iff`: scalar extension and center intersection.
 * `TauCeti.CellularBasis.SimpleQuotient`, `TauCeti.CellularBasis.isSchurSplit_quotient_cellRadical`,
@@ -33,11 +35,7 @@ finite cell posets, and the four-way Graham--Lehrer semisimplicity criterion on 
   classification, algebra Schur splitting, and bijection with `Ring.SimpleModuleIsoClass`.
 * `TauCeti.CellularBasis.finrank_eq_sum_sq_finrank_quotient_cellRadical_of_isSemisimpleRing`,
   `TauCeti.CellularBasis.isSemisimpleRing_tfae`,
-  `TauCeti.CellularBasis.cellRadical_eq_bot_of_isSemisimpleRing`,
-  `TauCeti.CellularBasis.cellForm_ne_zero_of_isSemisimpleRing`,
-  `TauCeti.CellularBasis.isSimpleModule_cellModule_of_isSemisimpleRing`,
   `TauCeti.CellularBasis.isSchurSplit_cellModule_of_isSemisimpleRing`,
-  `TauCeti.CellularBasis.nonempty_cellModule_linearEquiv_iff_of_isSemisimpleRing`,
   `TauCeti.CellularBasis.existsUnique_nonempty_cellModule_linearEquiv_of_isSemisimpleRing`:
   Graham--Lehrer semisimplicity criterion and separating benchmarks.
 -/
@@ -55,108 +53,9 @@ section BaseChange
 variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
   {M : Λ → Type*} [∀ μ, Fintype (M μ)] (c : CellularBasis R A M)
 
-private noncomputable def baseChangeAntiHom (S : Type*) [CommRing S] [Algebra R S] :
-    S ⊗[R] A →ₐ[S] (S ⊗[R] A)ᵐᵒᵖ :=
-  let g : A →ₐ[R] (S ⊗[R] A)ᵐᵒᵖ :=
-    { toFun := fun a ↦ MulOpposite.op (1 ⊗ₜ[R] (c.antiInvolution a).unop)
-      map_one' := MulOpposite.unop_injective <| by simp [Algebra.TensorProduct.one_def]
-      map_mul' := fun a b ↦ MulOpposite.unop_injective <| by
-        simp [Algebra.TensorProduct.tmul_mul_tmul]
-      map_zero' := by simp
-      map_add' := fun a b ↦ MulOpposite.unop_injective <| by simp [TensorProduct.tmul_add]
-      commutes' := fun r ↦ MulOpposite.unop_injective <| by
-        rw [MulOpposite.unop_op, c.antiInvolution.commutes, MulOpposite.algebraMap_apply,
-          MulOpposite.unop_op]
-        change 1 ⊗ₜ[R] algebraMap R A r = algebraMap R (S ⊗[R] A) r
-        rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_eq_smul_one,
-          TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.algebraMap_eq_smul_one] }
-  Algebra.TensorProduct.lift (Algebra.ofId S (S ⊗[R] A)ᵐᵒᵖ) g fun s _ ↦
-    by simpa only [Algebra.ofId_apply] using Algebra.commute_algebraMap_left s _
-
-private theorem unop_baseChangeAntiHom_tmul (S : Type*) [CommRing S] [Algebra R S] (x : S) (a : A) :
-    (c.baseChangeAntiHom S (x ⊗ₜ[R] a)).unop = x ⊗ₜ[R] (c.antiInvolution a).unop := by
-  simp [baseChangeAntiHom, Algebra.ofId_apply, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, Algebra.TensorProduct.tmul_mul_tmul]
-
-private theorem baseChangeAntiHom_involutive (S : Type*) [CommRing S] [Algebra R S]
-    (z : S ⊗[R] A) : (c.baseChangeAntiHom S (c.baseChangeAntiHom S z).unop).unop = z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul x a => simp [unop_baseChangeAntiHom_tmul]
-  | add z₁ z₂ hz₁ hz₂ =>
-    rw [map_add, MulOpposite.unop_add, map_add, MulOpposite.unop_add, hz₁, hz₂]
-
-private noncomputable def baseChangeAntiInvolution (S : Type*) [CommRing S] [Algebra R S] :
-    S ⊗[R] A ≃ₐ[S] (S ⊗[R] A)ᵐᵒᵖ :=
-  { c.baseChangeAntiHom S with
-    invFun := fun y ↦ (c.baseChangeAntiHom S y.unop).unop
-    left_inv := c.baseChangeAntiHom_involutive S
-    right_inv := fun y ↦ MulOpposite.unop_injective (c.baseChangeAntiHom_involutive S y.unop) }
-
-/-- Scalar extension of a cellular basis `c : CellularBasis R A M` along a commutative `R`-algebra
-`S`, equipping `S ⊗[R] A` with basis `1 ⊗ₜ[R] C_{s, t}^μ` and anti-involution
-`x ⊗ₜ[R] a ↦ op (x ⊗ₜ[R] a*)`. -/
-noncomputable def baseChange (S : Type*) [CommRing S] [Algebra R S] :
-    CellularBasis S (S ⊗[R] A) M where
-  basis := c.basis.baseChange S
-  antiInvolution := c.baseChangeAntiInvolution S
-  unop_antiInvolution_basis μ s t := by
-    change (c.baseChangeAntiHom S ((c.basis.baseChange S) ⟨μ, s, t⟩)).unop =
-      (c.basis.baseChange S) ⟨μ, t, s⟩
-    simp [unop_baseChangeAntiHom_tmul]
-  exists_mul_basis z μ s := by
-    let bS := c.basis.baseChange S
-    induction z using TensorProduct.inductionOn with
-    | tmul x a =>
-      obtain ⟨r₀, hr₀⟩ := c.exists_mul_basis a μ s
-      refine ⟨fun u ↦ x * algebraMap R S (r₀ u), fun t ↦ ?_⟩
-      have hspan : ∀ w ∈ span R (c.basis '' {i | i.1 < μ}),
-          x ⊗ₜ[R] w ∈ span S (bS '' {i | i.1 < μ}) := fun w hw ↦ by
-        induction hw using Submodule.span_induction with
-        | mem _ hy =>
-          obtain ⟨i, hi, rfl⟩ := hy
-          rw [show x ⊗ₜ[R] c.basis i = x • bS i by simp [bS, TensorProduct.smul_tmul']]
-          exact smul_mem _ x (subset_span ⟨i, hi, rfl⟩)
-        | zero => simp
-        | add _ _ _ _ hw₁ hw₂ => rw [TensorProduct.tmul_add]; exact add_mem hw₁ hw₂
-        | smul r _ _ hw =>
-          rw [TensorProduct.tmul_smul, ← algebraMap_smul S r]; exact smul_mem _ _ hw
-      have heq : (x ⊗ₜ[R] a) * bS ⟨μ, s, t⟩ -
-          ∑ u, (x * algebraMap R S (r₀ u)) • bS ⟨μ, u, t⟩ =
-          x ⊗ₜ[R] (a * c.basis ⟨μ, s, t⟩ - ∑ u, r₀ u • c.basis ⟨μ, u, t⟩) := by
-        rw [TensorProduct.tmul_sub, TensorProduct.tmul_sum,
-          show (x ⊗ₜ[R] a) * bS ⟨μ, s, t⟩ = x ⊗ₜ[R] (a * c.basis ⟨μ, s, t⟩) by
-            simp [bS, Algebra.TensorProduct.tmul_mul_tmul]]
-        congr 1; refine Finset.sum_congr rfl fun u _ ↦ ?_
-        rw [show x * algebraMap R S (r₀ u) = r₀ u • x by rw [Algebra.smul_def, mul_comm],
-          show bS ⟨μ, u, t⟩ = 1 ⊗ₜ[R] c.basis ⟨μ, u, t⟩ from Basis.baseChange_apply _ _ _,
-          TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.smul_tmul]
-      rw [heq]; exact hspan _ (hr₀ t)
-    | add z₁ z₂ ih₁ ih₂ =>
-      obtain ⟨r₁, hr₁⟩ := ih₁; obtain ⟨r₂, hr₂⟩ := ih₂
-      refine ⟨fun u ↦ r₁ u + r₂ u, fun t ↦ ?_⟩
-      rw [show (z₁ + z₂) * bS ⟨μ, s, t⟩ - ∑ u, (r₁ u + r₂ u) • bS ⟨μ, u, t⟩ =
-        (z₁ * bS ⟨μ, s, t⟩ - ∑ u, r₁ u • bS ⟨μ, u, t⟩) +
-          (z₂ * bS ⟨μ, s, t⟩ - ∑ u, r₂ u • bS ⟨μ, u, t⟩) by
-        simp only [add_mul, add_smul, Finset.sum_add_distrib]; abel]
-      exact add_mem (hr₁ t) (hr₂ t)
-
-/-- Underlying `S`-basis of `c.baseChange S`. -/
-theorem baseChange_basis (S : Type*) [CommRing S] [Algebra R S] :
-    (c.baseChange S).basis = c.basis.baseChange S := (rfl)
-
-@[simp, grind =] theorem baseChange_basis_apply (S : Type*) [CommRing S] [Algebra R S] (μ : Λ)
-    (s t : M μ) : (c.baseChange S).basis ⟨μ, s, t⟩ = 1 ⊗ₜ[R] c.basis ⟨μ, s, t⟩ := by
-  rw [baseChange_basis, Basis.baseChange_apply]
-
-@[simp, grind =] theorem baseChange_basis_repr_tmul (S : Type*) [CommRing S] [Algebra R S] (x : S)
-    (a : A) (i : Σ μ, M μ × M μ) :
-    (c.baseChange S).basis.repr (x ⊗ₜ[R] a) i = x * algebraMap R S (c.basis.repr a i) := by
-  rw [baseChange_basis, Basis.baseChange_repr_tmul, Algebra.smul_def, mul_comm]
-
-@[simp, grind =] theorem unop_antiInvolution_baseChange_tmul (S : Type*) [CommRing S] [Algebra R S]
-    (x : S) (a : A) :
-    ((c.baseChange S).antiInvolution (x ⊗ₜ[R] a)).unop = x ⊗ₜ[R] (c.antiInvolution a).unop :=
-  c.unop_baseChangeAntiHom_tmul S x a
+@[grind =] theorem baseChange_basis_apply (S : Type*) [CommRing S] [Algebra R S] (μ : Λ)
+    (s t : M μ) : (c.baseChange S).basis ⟨μ, s, t⟩ = 1 ⊗ₜ[R] c.basis ⟨μ, s, t⟩ :=
+  c.baseChange_basis S ⟨μ, s, t⟩
 
 /-- Because `A` is free over `R` via `c.basis`, `Algebra.TensorProduct.includeRight` (`a ↦ 1 ⊗ₜ a`)
 is injective whenever `algebraMap R S` is injective. -/
@@ -166,7 +65,8 @@ theorem includeRight_injective_of_algebraMap_injective (c : CellularBasis R A M)
   have h0 : (1 : S) ⊗ₜ[R] (a₁ - a₂) = 0 := by rwa [TensorProduct.tmul_sub, sub_eq_zero]
   refine sub_eq_zero.mp (LinearEquiv.injective c.basis.repr (Finsupp.ext fun i ↦ ?_))
   rw [map_zero, Finsupp.zero_apply]
-  exact hS (by simpa using congrArg (fun z ↦ (c.baseChange S).basis.repr z i) h0)
+  exact hS (by
+    simpa [Algebra.smul_def] using congrArg (fun z ↦ (c.baseChange S).basis.repr z i) h0)
 
 /-- Faithful center intersection under injective scalar extension: `(1 : S) ⊗ₜ[R] a` lies in the
 center of `S ⊗[R] A` if and only if `a` lies in the center of `A`. -/
@@ -184,26 +84,10 @@ theorem tmul_one_mem_center_iff (c : CellularBasis R A M) {S : Type*} [CommRing 
 section DecidableBaseChange
 variable [∀ μ, DecidableEq (M μ)]
 
-@[simp, grind =]
-theorem cellRep_baseChange_tmul (S : Type*) [CommRing S] [Algebra R S] (μ : Λ) (x : S) (a : A)
-    (u s : M μ) :
-    (c.baseChange S).cellRep μ (x ⊗ₜ[R] a) u s = x * algebraMap R S (c.cellRep μ a u s) := by
-  rw [(c.baseChange S).cellRep_apply, baseChange_basis_apply, Algebra.TensorProduct.tmul_mul_tmul,
-    mul_one, baseChange_basis_repr_tmul, c.cellRep_apply]
-
 /-- Evaluation of the base-changed cell representation on `1 ⊗ₜ[R] a`. -/
 theorem cellRep_baseChange_includeRight (S : Type*) [CommRing S] [Algebra R S] (μ : Λ) (a : A) :
     (c.baseChange S).cellRep μ (1 ⊗ₜ[R] a) = (c.cellRep μ a).map (algebraMap R S) := by
-  ext u s; simp
-
-@[simp, grind =]
-theorem gramMatrix_baseChange (S : Type*) [CommRing S] [Algebra R S] (μ : Λ) :
-    (c.baseChange S).gramMatrix μ = (c.gramMatrix μ).map (algebraMap R S) := by
-  ext t u
-  have h₁ := (c.baseChange S).cellRep_basis μ t t u t
-  have h₂ := c.cellRep_basis μ t t u t
-  simp only [↓reduceIte] at h₁ h₂
-  rw [← h₁, baseChange_basis_apply, cellRep_baseChange_tmul, one_mul, h₂, Matrix.map_apply]
+  simp
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
 
@@ -702,32 +586,6 @@ section FiniteAssumption
 
 variable [Finite Λ]
 
-/-- **Graham--Lehrer semisimplicity necessity**: if `A` is semisimple over a field `K` and `Λ` is a
-finite poset, then every cell radical vanishes (`c.cellRadical μ = ⊥`). -/
-theorem cellRadical_eq_bot_of_isSemisimpleRing [IsSemisimpleRing A] (μ : Λ) :
-    c.cellRadical μ = ⊥ := by
-  let _ := Fintype.ofFinite Λ
-  have hsum_cells : Module.finrank K A = ∑ ν : Λ, Module.finrank K (c.CellModule ν) ^ 2 := by
-    rw [Module.finrank_eq_card_basis c.basis, Fintype.card_sigma]
-    refine Finset.sum_congr rfl fun ν _ ↦ ?_
-    rw [Fintype.card_prod, ← sq, Module.finrank_eq_card_basis (c.cellBasis ν)]
-  have hsum_eq := (c.finrank_eq_sum_sq_finrank_quotient_cellRadical_of_isSemisimpleRing).symm.trans
-    hsum_cells
-  have hle : ∀ ν ∈ (Finset.univ : Finset Λ),
-      Module.finrank K (c.CellModule ν ⧸ c.cellRadical ν) ^ 2 ≤
-        Module.finrank K (c.CellModule ν) ^ 2 := fun ν _ ↦
-    Nat.pow_le_pow_left ((c.cellRadical ν).restrictScalars K).finrank_quotient_le 2
-  have hdim_eq : Module.finrank K (c.CellModule μ ⧸ c.cellRadical μ) =
-      Module.finrank K (c.CellModule μ) :=
-    (Nat.pow_left_inj (by decide : 2 ≠ 0)).mp
-      ((Finset.sum_eq_sum_iff_of_le hle).mp hsum_eq μ (Finset.mem_univ μ))
-  have hrn : Module.finrank K (c.CellModule μ ⧸ c.cellRadical μ) +
-      Module.finrank K ((c.cellRadical μ).restrictScalars K) =
-      Module.finrank K (c.CellModule μ) :=
-    ((c.cellRadical μ).restrictScalars K).finrank_quotient_add_finrank
-  have hbot : (c.cellRadical μ).restrictScalars K = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
-  exact Submodule.restrictScalars_injective K _ _ (by rw [hbot, Submodule.restrictScalars_bot])
-
 /-- **Graham--Lehrer semisimplicity sufficiency**: over a field `K` and a finite poset `Λ`, if
 every cell radical vanishes (`∀ μ, c.cellRadical μ = ⊥`), then `A` is a semisimple ring. -/
 theorem isSemisimpleRing_of_forall_cellRadical_eq_bot (h : ∀ μ : Λ, c.cellRadical μ = ⊥) :
@@ -820,14 +678,6 @@ theorem isSemisimpleRing_tfae :
     c.nondegenerate_cellForm_iff_det_gramMatrix_ne_zero_simple_classification μ
   tfae_finish
 
-/-- Over a field `K` and a finite poset `Λ`, `A` is semisimple iff every cell radical is `⊥`. -/
-theorem isSemisimpleRing_iff_forall_cellRadical_eq_bot :
-    IsSemisimpleRing A ↔ ∀ μ : Λ, c.cellRadical μ = ⊥ := c.isSemisimpleRing_tfae.out 1 2
-
-/-- Over a field `K` and a finite poset `Λ`, `A` is semisimple iff every `det(Φ_μ) ≠ 0`. -/
-theorem isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero :
-    IsSemisimpleRing A ↔ ∀ μ : Λ, (c.gramMatrix μ).det ≠ 0 := c.isSemisimpleRing_tfae.out 1 4
-
 /-- Over a semisimple cellular algebra with finite cell poset `Λ`, every simple left `A`-module `S`
 (in any universe) is isomorphic to `c.CellModule μ` for a unique cell `μ : Λ`. -/
 theorem existsUnique_nonempty_cellModule_linearEquiv_of_isSemisimpleRing [IsSemisimpleRing A]
@@ -844,44 +694,17 @@ theorem existsUnique_nonempty_cellModule_linearEquiv_of_isSemisimpleRing [IsSemi
   exact (c.nonempty_quotient_cellRadical_linearEquiv_iff hν hμ).mp
     ⟨(eqv ν).trans (e'.symm.trans e)⟩
 
+end FiniteAssumption
+
 section SemisimpleNonempty
 variable [IsSemisimpleRing A] [∀ μ, Nonempty (M μ)]
-/-- Over a semisimple cellular algebra with finite poset `Λ` and nonempty index sets, `φ_μ ≠ 0`. -/
-theorem cellForm_ne_zero_of_isSemisimpleRing (μ : Λ) : c.cellForm μ ≠ 0 := by
-  obtain ⟨s₀⟩ := ‹∀ ν, Nonempty (M ν)› μ
-  have : Nontrivial (c.CellModule μ) := ⟨c.cellBasis μ s₀, 0, (c.cellBasis μ).ne_zero s₀⟩
-  exact mt (c.cellRadical_eq_top_iff μ).mpr
-    (by rw [c.cellRadical_eq_bot_of_isSemisimpleRing μ]; exact bot_ne_top)
 
-/-- Over a semisimple cellular algebra with finite poset `Λ` and nonempty index sets, `W(μ)` is
-simple. -/
-theorem isSimpleModule_cellModule_of_isSemisimpleRing (μ : Λ) :
-    IsSimpleModule A (c.CellModule μ) := by
-  have :=
-    (c.isSimpleModule_cellModule_quotient_iff μ).mpr (c.cellForm_ne_zero_of_isSemisimpleRing μ)
-  exact IsSimpleModule.congr
-    (Submodule.quotEquivOfEqBot (c.cellRadical μ) (c.cellRadical_eq_bot_of_isSemisimpleRing μ)).symm
-
-/-- Over a semisimple cellular algebra with finite poset `Λ` and nonempty index sets, `W(μ)` is
-Schur-split over `K`. -/
+/-- Over a semisimple cellular algebra with nonempty index sets, `W(μ)` is Schur-split over `K`. -/
 theorem isSchurSplit_cellModule_of_isSemisimpleRing (μ : Λ) :
     Module.IsSchurSplit K A (c.CellModule μ) :=
   (c.isSchurSplit_quotient_cellRadical (c.cellForm_ne_zero_of_isSemisimpleRing μ)).congr
     (Submodule.quotEquivOfEqBot (c.cellRadical μ) (c.cellRadical_eq_bot_of_isSemisimpleRing μ))
-
-/-- Over a semisimple cellular algebra with finite poset `Λ` and nonempty index sets,
-`W(ν) ≃ₗ[A] W(μ) ↔ ν = μ`. -/
-theorem nonempty_cellModule_linearEquiv_iff_of_isSemisimpleRing {ν μ : Λ} :
-    Nonempty (c.CellModule ν ≃ₗ[A] c.CellModule μ) ↔ ν = μ := by
-  let eν := Submodule.quotEquivOfEqBot (c.cellRadical ν)
-    (c.cellRadical_eq_bot_of_isSemisimpleRing ν)
-  let eμ := Submodule.quotEquivOfEqBot (c.cellRadical μ)
-    (c.cellRadical_eq_bot_of_isSemisimpleRing μ)
-  rw [← c.nonempty_quotient_cellRadical_linearEquiv_iff
-    (c.cellForm_ne_zero_of_isSemisimpleRing ν) (c.cellForm_ne_zero_of_isSemisimpleRing μ)]
-  exact ⟨fun ⟨f⟩ ↦ ⟨eν.trans (f.trans eμ.symm)⟩, fun ⟨g⟩ ↦ ⟨eν.symm.trans (g.trans eμ)⟩⟩
 end SemisimpleNonempty
-end FiniteAssumption
 end FinitePartialOrder
 end SemisimplicityCriterion
 

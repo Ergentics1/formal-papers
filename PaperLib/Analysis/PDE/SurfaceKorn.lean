@@ -52,28 +52,23 @@ variable {Ω : Opens ℝ²}
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
-private lemma module_half_diag_eq {M : Type*} [AddCommGroup M] [Module ℝ M]
+private lemma module_diag_eq {M : Type*} [AddCommGroup M] [Module ℝ M]
     (x s : M)
-    (h : ((1 / 2 : ℝ) • (x + x) - s) + ((1 / 2 : ℝ) • (x + x) - s) = 0) : x = s := by
+    (h : (x - s) + (x - s) = 0) : x = s := by
   have h1 : (2 : ℝ) • (x - s) = 0 := by
-    calc (2 : ℝ) • (x - s)
-        = ((1 / 2 : ℝ) • (x + x) - s) + ((1 / 2 : ℝ) • (x + x) - s) := by
-          rw [← two_smul ℝ x, smul_smul, show (1 / 2 : ℝ) * 2 = 1 by norm_num, one_smul,
-            sub_add_sub_comm, smul_sub, two_smul ℝ x, two_smul ℝ s]
-      _ = 0 := h
+    rw [two_smul]
+    exact h
   have h2 := congrArg ((1 / 2 : ℝ) • ·) h1
   rw [smul_smul, show (1 / 2 : ℝ) * 2 = 1 by norm_num, one_smul, smul_zero] at h2
   exact sub_eq_zero.mp h2
 
-private lemma module_half_sum_eq {M : Type*} [AddCommGroup M] [Module ℝ M]
+private lemma module_sum_eq {M : Type*} [AddCommGroup M]
     (x y s1 s2 s12 : M)
-    (h : ((1 / 2 : ℝ) • (x + y) - s1) + ((1 / 2 : ℝ) • (y + x) - s2) = 0)
+    (h : (y - s1) + (x - s2) = 0)
     (hs : s1 + s2 = s12) : x + y = s12 := by
   have h1 : (x + y) - (s1 + s2) = 0 := by
     calc (x + y) - (s1 + s2)
-        = ((1 / 2 : ℝ) • (x + y) - s1) + ((1 / 2 : ℝ) • (y + x) - s2) := by
-          rw [add_comm y x, sub_add_sub_comm, ← two_smul ℝ ((1 / 2 : ℝ) • (x + y)),
-            smul_smul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, one_smul]
+        = (y - s1) + (x - s2) := by abel
       _ = 0 := h
   rw [← hs]
   exact sub_eq_zero.mp h1
@@ -106,12 +101,12 @@ private lemma riemannianKorn_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
       ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ 0 0) (W1p.value (v σ : W1p volume Ω 2)) := by
     have h := hp 0 0
     rw [covariantDeriv2D_def] at h
-    exact module_half_diag_eq _ _ h
+    exact module_diag_eq _ _ h
   have h11 : w1pPartialDerivL 1 (v 1 : W1p volume Ω 2) =
       ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ 1 1) (W1p.value (v σ : W1p volume Ω 2)) := by
     have h := hp 1 1
     rw [covariantDeriv2D_def] at h
-    exact module_half_diag_eq _ _ h
+    exact module_diag_eq _ _ h
   have h01 : w1pPartialDerivL 0 (v 1 : W1p volume Ω 2) +
       w1pPartialDerivL 1 (v 0 : W1p volume Ω 2) =
       ∑ σ : Fin 2,
@@ -133,7 +128,7 @@ private lemma riemannianKorn_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
         continuousOnClosureMulL_apply_ae hb ((hΓ σ 0 1).add (hΓ σ 1 0))
           (W1p.value (v σ : W1p volume Ω 2))] with x hadd ha hb' hab
       rw [hadd, Pi.add_apply, ha, hb', hab, Pi.add_apply]; ring
-    exact module_half_sum_eq _ _ _ _ _ h hsum_Γ
+    exact module_sum_eq _ _ _ _ _ h hsum_Γ
   have hA₀_cd : ∀ j : Fin (2 + 0),
       ContDiffOn ℝ 1 (fun p ↦ christoffelSecond θ p j 0 0) V :=
     fun j ↦ contDiffOn_christoffelSecond_of_contDiffOn hV hθ hnc j 0 0
@@ -176,43 +171,13 @@ private lemma riemannianKorn_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
     u2 h00' h11' h01' (fun _ k ↦ Fin.elim0 k)
   exact PiLp.ext fun j ↦ congrFun h0 ⟨j.1, j.2⟩
 
-private lemma lp2_half_add_comm_sum {μ : Measure ℝ²} (d1 d2 f10 f11 f20 f21 : Lp ℝ 2 μ) :
+private lemma module_half_sub_add {M : Type*} [AddCommGroup M] [Module ℝ M]
+    (d1 d2 s1 s2 : M) :
     (1 / 2 : ℝ) • (d2 + d1) =
-      (1 / 2 : ℝ) • (((1 / 2 : ℝ) • (d1 + d2) - (f10 + f11)) +
-        ((1 / 2 : ℝ) • (d2 + d1) - (f20 + f21))) +
-        (1 / 2 : ℝ) • ((f10 + f20) + (f11 + f21)) := by
-  apply Lp.ext
-  filter_upwards [
-    Lp.coeFn_smul (1 / 2 : ℝ) (d2 + d1),
-    Lp.coeFn_add d2 d1,
-    Lp.coeFn_add
-      ((1 / 2 : ℝ) • (((1 / 2 : ℝ) • (d1 + d2) - (f10 + f11)) +
-        ((1 / 2 : ℝ) • (d2 + d1) - (f20 + f21))))
-      ((1 / 2 : ℝ) • ((f10 + f20) + (f11 + f21))),
-    Lp.coeFn_smul (1 / 2 : ℝ)
-      (((1 / 2 : ℝ) • (d1 + d2) - (f10 + f11)) +
-        ((1 / 2 : ℝ) • (d2 + d1) - (f20 + f21))),
-    Lp.coeFn_add
-      ((1 / 2 : ℝ) • (d1 + d2) - (f10 + f11))
-      ((1 / 2 : ℝ) • (d2 + d1) - (f20 + f21)),
-    Lp.coeFn_sub ((1 / 2 : ℝ) • (d1 + d2)) (f10 + f11),
-    Lp.coeFn_sub ((1 / 2 : ℝ) • (d2 + d1)) (f20 + f21),
-    Lp.coeFn_smul (1 / 2 : ℝ) (d1 + d2),
-    Lp.coeFn_add d1 d2,
-    Lp.coeFn_smul (1 / 2 : ℝ) ((f10 + f20) + (f11 + f21)),
-    Lp.coeFn_add (f10 + f11) (f20 + f21),
-    Lp.coeFn_add f10 f11,
-    Lp.coeFn_add f20 f21,
-    Lp.coeFn_add (f10 + f20) (f11 + f21),
-    Lp.coeFn_add f10 f20,
-    Lp.coeFn_add f11 f21]
-    with x h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16
-  rw [h1, Pi.smul_apply, h2, Pi.add_apply, h3, Pi.add_apply, h4, Pi.smul_apply,
-    h5, Pi.add_apply, h6, Pi.sub_apply, h7, Pi.sub_apply, h8, Pi.smul_apply, h9, Pi.add_apply,
-    h1, Pi.smul_apply, h2, Pi.add_apply, h10, Pi.smul_apply, h12, Pi.add_apply,
-    h13, Pi.add_apply, h14, Pi.add_apply, h15, Pi.add_apply, h16, Pi.add_apply]
-  simp only [smul_eq_mul]
-  ring
+      (1 / 2 : ℝ) • ((d2 - s1) + (d1 - s2)) + (1 / 2 : ℝ) • (s1 + s2) := by
+  rw [← smul_add]
+  congr 1
+  abel
 
 private lemma symmStrain_eq_covariantDeriv_add (hb : IsBounded (Ω : Set ℝ²))
     (θ : ℝ² → ℝ³)
@@ -234,38 +199,28 @@ private lemma symmStrain_eq_covariantDeriv_add (hb : IsBounded (Ω : Set ℝ²))
           (congrArg (w1pPartialDerivL α) (sobolevH10VecInclL_apply v β))))
   have hR : (1 / 2 : ℝ) • (covariantDeriv2D hb θ hΓ v α β + covariantDeriv2D hb θ hΓ v β α) =
       (1 / 2 : ℝ) •
-        (((1 / 2 : ℝ) • (w1pPartialDerivL α (v β : W1p volume Ω 2) +
-            w1pPartialDerivL β (v α : W1p volume Ω 2)) -
-          (continuousOnClosureMulL hb (hΓ 0 α β) (W1p.value (v 0 : W1p volume Ω 2)) +
-            continuousOnClosureMulL hb (hΓ 1 α β) (W1p.value (v 1 : W1p volume Ω 2)))) +
-          ((1 / 2 : ℝ) • (w1pPartialDerivL β (v α : W1p volume Ω 2) +
-            w1pPartialDerivL α (v β : W1p volume Ω 2)) -
-          (continuousOnClosureMulL hb (hΓ 0 β α) (W1p.value (v 0 : W1p volume Ω 2)) +
-            continuousOnClosureMulL hb (hΓ 1 β α) (W1p.value (v 1 : W1p volume Ω 2))))) :=
+        ((w1pPartialDerivL β (v α : W1p volume Ω 2) -
+            ∑ σ : Fin 2,
+              continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2))) +
+          (w1pPartialDerivL α (v β : W1p volume Ω 2) -
+            ∑ σ : Fin 2,
+              continuousOnClosureMulL hb (hΓ σ β α) (W1p.value (v σ : W1p volume Ω 2)))) :=
     congrArg ((1 / 2 : ℝ) • ·)
-      (congrArg₂ (· + ·)
-        ((covariantDeriv2D_def hb θ hΓ v α β).trans
-          (congrArg (((1 / 2 : ℝ) • (w1pPartialDerivL α (v β : W1p volume Ω 2) +
-            w1pPartialDerivL β (v α : W1p volume Ω 2))) - ·) (Fin.sum_univ_two _)))
-        ((covariantDeriv2D_def hb θ hΓ v β α).trans
-          (congrArg (((1 / 2 : ℝ) • (w1pPartialDerivL β (v α : W1p volume Ω 2) +
-            w1pPartialDerivL α (v β : W1p volume Ω 2))) - ·) (Fin.sum_univ_two _))))
+      (congrArg₂ (· + ·) (covariantDeriv2D_def hb θ hΓ v α β) (covariantDeriv2D_def hb θ hΓ v β α))
   have hS : (1 / 2 : ℝ) • ∑ σ : Fin 2,
         (continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2)) +
           continuousOnClosureMulL hb (hΓ σ β α) (W1p.value (v σ : W1p volume Ω 2))) =
       (1 / 2 : ℝ) •
-        ((continuousOnClosureMulL hb (hΓ 0 α β) (W1p.value (v 0 : W1p volume Ω 2)) +
-          continuousOnClosureMulL hb (hΓ 0 β α) (W1p.value (v 0 : W1p volume Ω 2))) +
-        (continuousOnClosureMulL hb (hΓ 1 α β) (W1p.value (v 1 : W1p volume Ω 2)) +
-          continuousOnClosureMulL hb (hΓ 1 β α) (W1p.value (v 1 : W1p volume Ω 2)))) :=
-    congrArg ((1 / 2 : ℝ) • ·) (Fin.sum_univ_two _)
-  exact hL.trans ((lp2_half_add_comm_sum
+        ((∑ σ : Fin 2,
+            continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2))) +
+          (∑ σ : Fin 2,
+            continuousOnClosureMulL hb (hΓ σ β α) (W1p.value (v σ : W1p volume Ω 2)))) :=
+    congrArg ((1 / 2 : ℝ) • ·) Finset.sum_add_distrib
+  exact hL.trans ((module_half_sub_add
     (w1pPartialDerivL α (v β : W1p volume Ω 2))
     (w1pPartialDerivL β (v α : W1p volume Ω 2))
-    (continuousOnClosureMulL hb (hΓ 0 α β) (W1p.value (v 0 : W1p volume Ω 2)))
-    (continuousOnClosureMulL hb (hΓ 1 α β) (W1p.value (v 1 : W1p volume Ω 2)))
-    (continuousOnClosureMulL hb (hΓ 0 β α) (W1p.value (v 0 : W1p volume Ω 2)))
-    (continuousOnClosureMulL hb (hΓ 1 β α) (W1p.value (v 1 : W1p volume Ω 2)))).trans
+    (∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2)))
+    (∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ β α) (W1p.value (v σ : W1p volume Ω 2)))).trans
     (congrArg₂ (· + ·) hR.symm hS.symm))
 
 private lemma lp2_norm_add_le {μ : Measure ℝ²} (f g : Lp ℝ 2 μ) :

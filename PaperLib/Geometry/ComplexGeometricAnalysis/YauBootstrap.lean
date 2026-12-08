@@ -283,7 +283,7 @@ private lemma locallyContDiffHolderOn_comp_cle {d₁ d₂ m : ℕ} {α : ℝ≥0
 open subset `W ⊆ ℂ^n`. -/
 theorem contDiffOn_infty_of_mongeAmpere_local {n : ℕ} (hn_pos : 1 ≤ n) {α : ℝ≥0}
     (hα : 0 < α) (hα1 : α < 1) {W : Opens (Fin n → ℂ)}
-    {σW : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W} (hσW : σW.IsKahler (Fin n → ℂ))
+    {σW : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W} (hσW : σW.IsKahlerForm (Fin n → ℂ))
     {g : W → ℝ} (hg : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ g)
     {u : (Fin n → ℂ) → ℝ}
     (hu : TauCeti.PDE.LocallyContDiffHolderOn 2 α (u ∘ euclidToComplex n)
@@ -468,7 +468,7 @@ strict positivity in every holomorphic atlas chart `atlasHoloChart A hn j`, then
 theorem contMDiff_of_mongeAmpere_holder [T2Space M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
     (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (u : TauCeti.Manifold.ManifoldCkHolder 2 A α)
     (hpos : ∀ (j : Fin A.count) (z : atlasHoloDom A hn j),
@@ -483,7 +483,7 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
       g (atlasHoloChart A hn j z)) :
     ∃ (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (u : M → ℝ)),
       let φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨u, hu⟩
-      (σ.perturbedForm φ).IsKahler E ∧
+      (σ.perturbedForm φ).IsKahlerForm E ∧
       ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (g x) • (σ.wedgePow n).1 x := by
   have hu_smooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (u : M → ℝ) := by
     intro x
@@ -516,7 +516,7 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
       rw [extZero_of_mem _ hy]
       rfl
     have hψ := atlasHoloChart_isLocalDiffeomorph A hn j
-    have hσj : (atlasPullbackForm A hn σ j).IsKahler (Fin n → ℂ) :=
+    have hσj : (atlasPullbackForm A hn σ j).IsKahlerForm (Fin n → ℂ) :=
       hσ.mpullback_of_isLocalDiffeomorph hψ
     have hgj : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞
         (fun w : atlasHoloDom A hn j ↦ g (atlasHoloChart A hn j w)) :=
@@ -561,7 +561,7 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
       rw [SmoothTwoForm.perturbedForm_def, map_add, mpullback_realIDelDelBar hψ.contMDiff φ]
     rw [hpull, hermMat_add, ← wirtHess_eq_hermMat_realIDelDelBar]
     rfl
-  have hτ_kahler : τ.IsKahler E := by
+  have hτ_kahler : τ.IsKahlerForm E := by
     rw [hσ.isKahler_perturbedForm_iff, SmoothTwoForm.mem_kahlerPotentials_iff,
       SmoothTwoForm.tames_iff]
     intro x v hv
@@ -641,9 +641,9 @@ theorem contMDiff_of_mongeAmpere_holder [T2Space M]
   have hψ := atlasHoloChart_isLocalDiffeomorph A hn j
   have hψR : IsLocalDiffeomorph 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, E) ∞ (atlasHoloChart A hn j) :=
     hψ.restrictScalars ℝ
-  have hσj : (atlasPullbackForm A hn σ j).IsKahler (Fin n → ℂ) :=
+  have hσj : (atlasPullbackForm A hn σ j).IsKahlerForm (Fin n → ℂ) :=
     hσ.mpullback_of_isLocalDiffeomorph hψ
-  have hτj : (atlasPullbackForm A hn τ j).IsKahler (Fin n → ℂ) :=
+  have hτj : (atlasPullbackForm A hn τ j).IsKahlerForm (Fin n → ℂ) :=
     hτ_kahler.mpullback_of_isLocalDiffeomorph hψ
   have hdet_eq : (hermMat (atlasPullbackForm A hn τ j) w₀).det.re =
       Real.exp (g (atlasHoloChart A hn j w₀)) *

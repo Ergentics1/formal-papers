@@ -437,7 +437,19 @@ theorem exists_w1p0_openBoxSineHilbertBasis [DecidableEq ι] {a b : ι → ℝ} 
           openBoxDirichletEigenvalue a b k *
             ⟪W1p.value (u : W1p volume (openBox a b) 2),
               W1p.value (v : W1p volume (openBox a b) 2)⟫_ℝ := by
-  obtain ⟨u₀, hu₀, heq₀⟩ := exists_value_ae_eq_boxSineMode_and_energyFormH1_eq hab (fun i ↦ k i + 1)
+  have hmode :
+      ∃ u : W1p0 volume (openBox a b) 2,
+        W1p.value (u : W1p volume (openBox a b) 2)
+          =ᵐ[volume.restrict (openBox a b : Set (EuclideanSpace ℝ ι))]
+            boxSineMode a b (fun i ↦ k i + 1) ∧
+        ∀ v : W1p0 volume (openBox a b) 2,
+          energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume (openBox a b) 2)
+              (v : W1p volume (openBox a b) 2) =
+            (∑ i : ι, (((k i + 1 : ℕ) : ℝ) * π / (b i - a i)) ^ 2) *
+              ⟪W1p.value (u : W1p volume (openBox a b) 2),
+                W1p.value (v : W1p volume (openBox a b) 2)⟫_ℝ :=
+    exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume) hab (fun i ↦ k i + 1)
+  obtain ⟨u₀, hu₀, heq₀⟩ := hmode
   let c : ℝ := ∏ i : ι, Real.sqrt (2 / (b i - a i))
   have hval : W1p.value ((c • u₀ : W1p0 volume (openBox a b) 2) : W1p volume (openBox a b) 2) =
       c • W1p.value (u₀ : W1p volume (openBox a b) 2) := by

@@ -13,7 +13,7 @@ import Mathlib.Tactic.Linarith
 This module establishes the order-invariance characterization of temporal relations over
 $(\mathbb{Q}; <)$ and the syntactic normal forms (`SNF`) for temporal relations preserved by the
 canonical binary operations $\mathrm{pp}$, $\min$, and $\mathrm{mi}$, together with reduced
-(tightened) conjunctive normal form witnesses for $\min$ and $\mathrm{mi}$:
+(tightened) conjunctive normal form witnesses for $\min$:
 
 1. **Order-invariance characterization of temporal relations**: a relation `R : Set (Fin n → ℚ)` is
    temporal (`IsTemporalRelation R`) if and only if membership in `R` depends only on the weak
@@ -21,9 +21,9 @@ canonical binary operations $\mathrm{pp}$, $\min$, and $\mathrm{mi}$, together w
 2. **Clause syntaxes (`PpClause`, `MinClause`, `MiClause`, `LlClause`)**: normal-form clause syntax
    types over `Fin n` and their temporal definability.
 3. **Syntactic normal forms for `opPp`, `opMin`, and `opMi`**: complete `↔` characterizations of
-   temporal relations of positive arity preserved by `opPp`, `opMin`, and `opMi`, plus tightened
-   CNF witnesses `exists_tightened_minClauses` and `exists_tightened_miClauses` in which no literal
-   can be removed or strengthened from $\ge$ to $>$.
+   temporal relations of positive arity preserved by `opPp`, `opMin`, and `opMi`, plus a tightened
+   CNF witness `exists_tightened_minClauses` for `opMin` in which no literal can be removed or
+   strengthened from $\ge$ to $>$.
 
 ## Main definitions
 

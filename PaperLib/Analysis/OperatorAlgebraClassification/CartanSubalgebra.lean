@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.OperatorAlgebraClassification.CartanSubalgebra.ConditionalExpectation
 public import PaperLib.Analysis.OperatorAlgebraClassification.GroupVonNeumann
 public import PaperLib.Analysis.VonNeumannAlgebra.FactorType
 public import Mathlib.Data.ZMod.Basic
@@ -22,10 +23,14 @@ discrete groups.
 * Abelian subalgebras, relative commutants, and diffuseness: `IsAbelian`, `relCommutant`,
   `not_finiteDimensional_of_isDiffuse`, `not_isDiffuse_bot`, `not_isDiffuse_top_euclideanSpace`,
   `not_isDiffuse_diagVonNeumannAlgebra` (plus `_def`/`_iff`, lattice, and spatial-transfer lemmas).
-* MASAs, unitary normalizers, and Cartan subalgebras: `IsMaximalAbelianSubalgebra`,
-  `unitaryNormalizer`, `normalizerVonNeumannAlgebra`, `normalizerVonNeumannAlgebra_le`,
-  `le_normalizerVonNeumannAlgebra_self`, `relCommutant_le_normalizerVonNeumannAlgebra`,
-  `le_normalizerVonNeumannAlgebra_of_commuting`, `IsCartanSubalgebra`, and concrete witnesses on
+* MASAs, unitary normalizers, faithful normal conditional expectations, and Cartan subalgebras:
+  `IsMaximalAbelianSubalgebra`, `unitaryNormalizer`, `normalizerVonNeumannAlgebra`,
+  `normalizerVonNeumannAlgebra_le`, `le_normalizerVonNeumannAlgebra_self`,
+  `relCommutant_le_normalizerVonNeumannAlgebra`, `le_normalizerVonNeumannAlgebra_of_commuting`,
+  `IsFaithfulConditionalExpectation`, `IsNormalConditionalExpectation`,
+  `HasFaithfulNormalConditionalExpectation`, `isNormalConditionalExpectation_of_finiteDimensional`,
+  `IsCartanSubalgebra`, `not_isFaithfulConditionalExpectation_top_of_isDiffuse`,
+  `not_isCartanSubalgebra_top_of_isDiffuse`, and concrete witnesses on
   `EuclideanSpace ℂ (Fin 2)` (`isMaximalAbelianSubalgebra_diagVonNeumannAlgebra_top`,
   `isCartanSubalgebra_diagVonNeumannAlgebra_top`,
   `not_isMaximalAbelianSubalgebra_bot_top_fin_two`, `not_isCartanSubalgebra_bot_top_fin_two`).
@@ -295,20 +300,26 @@ theorem le_normalizerVonNeumannAlgebra_of_commuting {M Q N : VonNeumannAlgebra H
     (hNM : N ≤ M) (hNQ : N ≤ Q.commutant) : N ≤ normalizerVonNeumannAlgebra M Q :=
   (le_inf hNM hNQ).trans (relCommutant_le_normalizerVonNeumannAlgebra M Q)
 
-/-- A von Neumann subalgebra `A` of `M` is a **Cartan subalgebra** if `A` is a MASA in `M` and its
-unitary normalizer generates `M` ($\mathcal{N}_M(A)'' = M$). -/
+/-- A von Neumann subalgebra `A` of `M` is a **Cartan subalgebra** (in the sense of
+Feldman–Moore) if `A` is a MASA in `M`, its unitary normalizer generates `M`
+($\mathcal{N}_M(A)'' = M$), and there exists a faithful normal conditional expectation
+$E : M \to A$. -/
 def IsCartanSubalgebra (M A : VonNeumannAlgebra H) : Prop :=
-  IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M
+  IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M ∧
+    HasFaithfulNormalConditionalExpectation M A
 
 /-- Definitional equality for `VonNeumannAlgebra.IsCartanSubalgebra`. -/
 theorem isCartanSubalgebra_def (M A : VonNeumannAlgebra H) :
     IsCartanSubalgebra M A =
-      (IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M) := rfl
+      (IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M ∧
+        HasFaithfulNormalConditionalExpectation M A) := rfl
 
-/-- A subalgebra `A` is Cartan in `M` iff it is a MASA whose normalizer generates `M`. -/
+/-- A subalgebra `A` is Cartan in `M` iff it is a MASA whose normalizer generates `M` and that
+admits a faithful normal conditional expectation from `M`. -/
 @[grind =] theorem isCartanSubalgebra_iff {M A : VonNeumannAlgebra H} :
     IsCartanSubalgebra M A ↔
-      IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M := Iff.rfl
+      IsMaximalAbelianSubalgebra M A ∧ normalizerVonNeumannAlgebra M A = M ∧
+        HasFaithfulNormalConditionalExpectation M A := Iff.rfl
 
 /-- Every Cartan subalgebra of `M` is a maximal abelian subalgebra of `M`. -/
 theorem IsCartanSubalgebra.isMaximalAbelianSubalgebra {M A : VonNeumannAlgebra H}
@@ -316,7 +327,11 @@ theorem IsCartanSubalgebra.isMaximalAbelianSubalgebra {M A : VonNeumannAlgebra H
 
 /-- The normalizer von Neumann algebra of a Cartan subalgebra equals `M`. -/
 theorem IsCartanSubalgebra.normalizer_eq {M A : VonNeumannAlgebra H}
-    (h : IsCartanSubalgebra M A) : normalizerVonNeumannAlgebra M A = M := h.2
+    (h : IsCartanSubalgebra M A) : normalizerVonNeumannAlgebra M A = M := h.2.1
+
+/-- Every Cartan subalgebra of `M` admits a faithful normal conditional expectation from `M`. -/
+theorem IsCartanSubalgebra.hasFaithfulNormalConditionalExpectation {M A : VonNeumannAlgebra H}
+    (h : IsCartanSubalgebra M A) : HasFaithfulNormalConditionalExpectation M A := h.2.2
 
 /-- On `EuclideanSpace ℂ (Fin 2)`, `diagVonNeumannAlgebra` is a MASA of
 $\mathcal{B}(\mathbb{C}^2) = \top$. -/
@@ -327,12 +342,142 @@ theorem isMaximalAbelianSubalgebra_diagVonNeumannAlgebra_top :
     top_inf_eq]
   exact ⟨le_top, rfl⟩
 
+private lemma diagTwoProj_mem (i : Fin 2) :
+    diagTwoStarAlgHom (Pi.single i (1 : ℂ)) ∈ diagVonNeumannAlgebra := ⟨Pi.single i 1, rfl⟩
+
+private lemma diagTwoProj_star (i : Fin 2) :
+    star (⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ :
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) =
+      ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ := Subtype.ext <| by
+  change star (diagTwoStarAlgHom (Pi.single i 1)) = diagTwoStarAlgHom (Pi.single i 1)
+  rw [← map_star]; congr 1; ext j; by_cases h : j = i <;> simp [h]
+
+private lemma diagTwoProj_sq (i : Fin 2) :
+    (⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ :
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) *
+      ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ =
+      ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ := Subtype.ext <| by
+  change diagTwoStarAlgHom (Pi.single i 1) * diagTwoStarAlgHom (Pi.single i 1) = _
+  rw [← map_mul]; congr 1; ext j; by_cases h : j = i <;> simp [h]
+
+private lemma diagTwoProj_sum :
+    (⟨diagTwoStarAlgHom (Pi.single 0 1), mem_top⟩ :
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) +
+      ⟨diagTwoStarAlgHom (Pi.single 1 1), mem_top⟩ = 1 := Subtype.ext <| by
+  change diagTwoStarAlgHom (Pi.single 0 1) + diagTwoStarAlgHom (Pi.single 1 1) = 1
+  rw [← map_add, ← map_one diagTwoStarAlgHom]; congr 1; ext j; fin_cases j <;> simp
+
+private lemma diagTwoProj_conj_mem (i : Fin 2)
+    (T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) :
+    ((⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ :
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) * T *
+      ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩).1 ∈ diagVonNeumannAlgebra := by
+  let e : EuclideanSpace ℂ (Fin 2) := PiLp.single 2 i (1 : ℂ)
+  refine mem_diagVonNeumannAlgebra_iff.mpr ⟨Pi.single i ((T.1 e) i), fun v j ↦ ?_⟩
+  have hPv (w : EuclideanSpace ℂ (Fin 2)) : diagTwoStarAlgHom (Pi.single i 1) w = w i • e := by
+    ext k; by_cases h : k = i <;> simp [e, h]
+  change (diagTwoStarAlgHom (Pi.single i 1) (T.1 (diagTwoStarAlgHom (Pi.single i 1) v))) j = _
+  rw [hPv v, map_smul, map_smul, hPv (T.1 e)]
+  by_cases h : j = i <;> simp [e, h, mul_comm]
+
+private lemma diagTwoProj_conj_nonneg (i : Fin 2)
+    {T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))} (hT : 0 ≤ T) :
+    0 ≤ (⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ :
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) * T *
+      ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩ := by
+  let P : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) :=
+    ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩
+  obtain ⟨s, hs⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hT
+  have hP_star : star P = P := diagTwoProj_star i
+  change 0 ≤ P * T * P
+  rw [hs, show P * (star s * s) * P = star (s * P) * (s * P) by
+    simp [star_mul, hP_star, mul_assoc]]
+  exact star_mul_self_nonneg (s * P)
+
+private lemma hasFaithfulNormalConditionalExpectation_diagVonNeumannAlgebra_top :
+    HasFaithfulNormalConditionalExpectation
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) diagVonNeumannAlgebra := by
+  let P (i : Fin 2) : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) :=
+    ⟨diagTwoStarAlgHom (Pi.single i 1), mem_top⟩
+  let pin : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) →ₗ[ℂ] diagVonNeumannAlgebra :=
+    { toFun := fun T ↦ ⟨(P 0 * T * P 0 + P 1 * T * P 1).1,
+        add_mem (diagTwoProj_conj_mem 0 T) (diagTwoProj_conj_mem 1 T)⟩
+      map_add' := fun T S ↦ Subtype.ext <| by
+        change (P 0 * (T + S) * P 0 + P 1 * (T + S) * P 1).1 =
+          (P 0 * T * P 0 + P 1 * T * P 1 + (P 0 * S * P 0 + P 1 * S * P 1)).1
+        congr 1; noncomm_ring
+      map_smul' := fun c T ↦ Subtype.ext <| by
+        change (P 0 * (c • T) * P 0 + P 1 * (c • T) * P 1).1 =
+          (c • (P 0 * T * P 0 + P 1 * T * P 1)).1
+        congr 1; simp [smul_add] }
+  have hP_comm (i : Fin 2) (b : diagVonNeumannAlgebra) :
+      P i * inclusion le_top b = inclusion le_top b * P i :=
+    Subtype.ext (isAbelian_diagVonNeumannAlgebra.comm (diagTwoProj_mem i) b.2)
+  have hml (b : diagVonNeumannAlgebra)
+      (a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) :
+      P 0 * (inclusion le_top b * a) * P 0 + P 1 * (inclusion le_top b * a) * P 1 =
+        inclusion le_top b * (P 0 * a * P 0 + P 1 * a * P 1) := by
+    rw [mul_add, ← mul_assoc (P 0), hP_comm 0 b, ← mul_assoc (P 1), hP_comm 1 b]
+    simp only [mul_assoc]
+  have hmr (a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))))
+      (b : diagVonNeumannAlgebra) :
+      P 0 * (a * inclusion le_top b) * P 0 + P 1 * (a * inclusion le_top b) * P 1 =
+        (P 0 * a * P 0 + P 1 * a * P 1) * inclusion le_top b := by
+    rw [add_mul, mul_assoc (P 0 * a), hP_comm 0 b, mul_assoc (P 1 * a), hP_comm 1 b]
+    simp only [mul_assoc]
+  have hpin_nonneg (T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) (hT : 0 ≤ T) :
+      0 ≤ pin T := by
+    rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]
+    have hsum' : (0 : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))).1 ≤
+        (P 0 * T * P 0 + P 1 * T * P 1).1 :=
+      Subtype.coe_le_coe.mpr
+        (add_nonneg (diagTwoProj_conj_nonneg 0 hT) (diagTwoProj_conj_nonneg 1 hT))
+    rw [ZeroMemClass.coe_zero] at hsum'
+    exact hsum'
+  let E : CStarConditionalExpectation (inclusion (le_top : diagVonNeumannAlgebra ≤ ⊤)) :=
+    { toPositiveLinearMap := PositiveLinearMap.mk₀ pin hpin_nonneg
+      map_one' := Subtype.ext <| by
+        change (P 0 * 1 * P 0 + P 1 * 1 * P 1).1 =
+          (1 : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))).1
+        rw [mul_one, mul_one, diagTwoProj_sq 0, diagTwoProj_sq 1, diagTwoProj_sum]
+      map_mul_left' := fun b a ↦ Subtype.ext <|
+        congrArg (fun T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ↦ T.1) (hml b a)
+      map_mul_right' := fun a b ↦ Subtype.ext <|
+        congrArg (fun T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ↦ T.1) (hmr a b) }
+  have hE_faith : IsFaithfulConditionalExpectation E := fun x hx ↦ by
+    have hsum0 : P 0 * (star x * x) * P 0 + P 1 * (star x * x) * P 1 = 0 :=
+      Subtype.ext (congrArg (fun T : diagVonNeumannAlgebra ↦ T.1) hx)
+    have h0 := diagTwoProj_conj_nonneg 0 (star_mul_self_nonneg x)
+    have h1 := diagTwoProj_conj_nonneg 1 (star_mul_self_nonneg x)
+    have hkill (i : Fin 2) (hi : P i * (star x * x) * P i = 0) : x * P i = 0 := by
+      have hst : star (x * P i).1 * (x * P i).1 = 0 := by
+        have hPi : star (P i) = P i := diagTwoProj_star i
+        have : star (x * P i) * (x * P i) = 0 := by
+          simpa [star_mul, hPi, mul_assoc] using hi
+        exact congrArg Subtype.val this
+      exact Subtype.ext <| ContinuousLinearMap.ext fun v ↦ by
+        rw [ZeroMemClass.coe_zero, zero_apply, ← inner_self_eq_zero (𝕜 := ℂ),
+          ← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint]
+        change ⟪v, (star (x * P i).1 * (x * P i).1) v⟫_ℂ = 0
+        rw [hst, zero_apply, inner_zero_right]
+    have hx0 := hkill 0 (le_antisymm ((le_add_of_nonneg_right h1).trans_eq hsum0) h0)
+    have hx1 := hkill 1 (le_antisymm ((le_add_of_nonneg_left h0).trans_eq hsum0) h1)
+    rw [← mul_one x, ← diagTwoProj_sum, mul_add, hx0, hx1, add_zero]
+  have : FiniteDimensional ℂ (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) :=
+    Module.Finite.of_injective (ContinuousLinearMap.coeLM ℂ) ContinuousLinearMap.coe_injective
+  have : FiniteDimensional ℂ (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) :=
+    Module.Finite.of_injective
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).toStarSubalgebra.toSubmodule.subtype
+      Subtype.val_injective
+  exact ⟨le_top, E, hE_faith, isNormalConditionalExpectation_of_finiteDimensional E⟩
+
 /-- On `EuclideanSpace ℂ (Fin 2)`, `diagVonNeumannAlgebra` is a Cartan subalgebra of
 $\mathcal{B}(\mathbb{C}^2) = \top$. -/
 theorem isCartanSubalgebra_diagVonNeumannAlgebra_top :
     IsCartanSubalgebra (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))
       diagVonNeumannAlgebra := by
-  refine ⟨isMaximalAbelianSubalgebra_diagVonNeumannAlgebra_top, ?_⟩
+  refine ⟨isMaximalAbelianSubalgebra_diagVonNeumannAlgebra_top, ?_,
+    hasFaithfulNormalConditionalExpectation_diagVonNeumannAlgebra_top⟩
   let σ : Fin 2 ≃ Fin 2 := Equiv.swap 0 1
   let S : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) :=
     ({ toFun := fun v ↦ WithLp.toLp 2 (fun i ↦ v (σ i)),
@@ -354,7 +499,8 @@ theorem isCartanSubalgebra_diagVonNeumannAlgebra_top :
       mem_diagVonNeumannAlgebra_iff.mpr ⟨fun i ↦ d (σ i), fun v i ↦ by
         simp [mul_apply_eq_comp, hS_apply, hd, σ]⟩
     rw [hS_star]; exact ⟨hconj, hconj⟩
-  have hcomm_le : (normalizerVonNeumannAlgebra (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))
+  have hcomm_le : (normalizerVonNeumannAlgebra
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))
       diagVonNeumannAlgebra).commutant ≤ ⊥ := fun T hT ↦ by
     have hT_diag : T ∈ diagVonNeumannAlgebra := by
       rw [← commutant_diagVonNeumannAlgebra]
@@ -385,6 +531,16 @@ $\mathcal{B}(\mathbb{C}^2) = \top$. -/
 theorem not_isCartanSubalgebra_bot_top_fin_two :
     ¬ IsCartanSubalgebra (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ⊥ :=
   fun h ↦ not_isMaximalAbelianSubalgebra_bot_top_fin_two h.1
+
+/-- On any nontrivial complex Hilbert space `H`, no diffuse von Neumann subalgebra `A` is a
+Cartan subalgebra of $\mathcal{B}(H) = \top$ (even when `A` is a regular MASA, such as
+$L^\infty(\mathbb{R}) \subset \mathcal{B}(L^2(\mathbb{R}))$). -/
+theorem not_isCartanSubalgebra_top_of_isDiffuse [Nontrivial H] {A : VonNeumannAlgebra H}
+    (hAdiff : StarProjection.IsDiffuse A) :
+    ¬ IsCartanSubalgebra (⊤ : VonNeumannAlgebra H) A := by
+  intro hC
+  obtain ⟨_, E, hfaith, _⟩ := hC.hasFaithfulNormalConditionalExpectation
+  exact not_isFaithfulConditionalExpectation_top_of_isDiffuse hAdiff E hfaith
 
 end MASAsAndCartan
 
@@ -474,7 +630,7 @@ concrete von Neumann algebra admits no diffuse injective Cartan subalgebra. -/
 theorem not_isCartanSubalgebra_of_isStronglySolid {M A : VonNeumannAlgebra H}
     (hss : M.IsStronglySolid) (hni : ¬ M.IsInjective) (hAdiff : StarProjection.IsDiffuse A)
     (hAinj : A.IsInjective) : ¬ IsCartanSubalgebra M A := fun hC ↦
-  hni (hC.2 ▸ hss A hC.1.le hAdiff hAinj)
+  hni (hC.normalizer_eq ▸ hss A hC.1.le hAdiff hAinj)
 
 /-- **Strongly solid obstruction to commuting decompositions (under standard Lean axioms).** A
 non-injective strongly
@@ -526,7 +682,12 @@ private lemma isTypeII1Factor_of_starAlgEquiv {A B : Type*} [Ring A] [StarRing A
         exact hdim.map_add_of_mul_eq_zero (hp.map e.symm) (hq.map e.symm)
           (by rw [← map_mul, hpq, map_zero]),
       fun p q hp hq heq ↦ hdim.congr_of_murrayVonNeumannEquiv (hp.map e.symm) (hq.map e.symm)
-        (heq.map e.symm)⟩, by
+        (heq.map e.symm),
+      fun p hp ↦ by
+        have hmem : D (e.symm p) ∈ StarProjection.dimensionRange A D :=
+          StarProjection.mem_dimensionRange_iff.mpr ⟨e.symm p, hp.isStarProjection.map e.symm, rfl⟩
+        rw [hrange, StarProjection.mem_typeII1Range_iff] at hmem
+        exact lt_of_le_of_lt hmem ENNReal.one_lt_top⟩, by
     rw [← hrange]; ext x; simp only [StarProjection.mem_dimensionRange_iff]
     exact ⟨fun ⟨p, hp, hpx⟩ ↦ ⟨e.symm p, hp.map e.symm, hpx⟩,
       fun ⟨q, hq, hqx⟩ ↦ ⟨e q, hq.map e, by simpa using hqx⟩⟩⟩
@@ -655,11 +816,101 @@ theorem normalizerVonNeumannAlgebra_mapLinearIsometryEquiv (U : H₁ ≃ₗᵢ[�
     exact ⟨by simpa only [map_mul, map_star, StarAlgEquiv.symm_apply_apply] using h1,
       by simpa only [map_mul, map_star, StarAlgEquiv.symm_apply_apply] using h2⟩
 
+private lemma starAlgEquiv_le_iff {A B : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (e : A ≃⋆ₐ[ℂ] B) {x y : A} : e x ≤ e y ↔ x ≤ y := by
+  have h0 (a : A) : 0 ≤ e a ↔ 0 ≤ a := by
+    simp only [CStarAlgebra.nonneg_iff_eq_star_mul_self]
+    refine ⟨fun ⟨b, hb⟩ ↦ ⟨e.symm b, e.injective ?_⟩,
+      fun ⟨c, hc⟩ ↦ ⟨e c, by rw [hc, map_mul, map_star]⟩⟩
+    calc e a = star b * b := hb
+      _ = star (e (e.symm b)) * e (e.symm b) := by rw [e.apply_symm_apply]
+      _ = e (star (e.symm b) * e.symm b) := by rw [map_mul, map_star]
+  rw [← sub_nonneg, ← map_sub, h0, sub_nonneg]
+
+/-- Spatial unitary conjugation preserves the existence of a faithful normal conditional
+expectation. -/
+theorem HasFaithfulNormalConditionalExpectation.mapLinearIsometryEquiv
+    {M A : VonNeumannAlgebra H₁} (h : HasFaithfulNormalConditionalExpectation M A)
+    (U : H₁ ≃ₗᵢ[ℂ] H₂) :
+    HasFaithfulNormalConditionalExpectation (M.mapLinearIsometryEquiv U)
+      (A.mapLinearIsometryEquiv U) := by
+  obtain ⟨hAM, E, hfaith, hnorm⟩ := h
+  have hAM' : A.mapLinearIsometryEquiv U ≤ M.mapLinearIsometryEquiv U :=
+    (mapLinearIsometryEquiv_le_iff U).mpr hAM
+  let eM := mapLinearIsometryEquivStarAlgEquiv U M
+  let eA := mapLinearIsometryEquivStarAlgEquiv U A
+  have hleM : ∀ x y : M, eM x ≤ eM y ↔ x ≤ y := fun _ _ ↦ starAlgEquiv_le_iff eM
+  have hleA : ∀ x y : A, eA x ≤ eA y ↔ x ≤ y := fun _ _ ↦ starAlgEquiv_le_iff eA
+  have hleM' (x y : M.mapLinearIsometryEquiv U) : eM.symm x ≤ eM.symm y ↔ x ≤ y := by
+    rw [← hleM, eM.apply_symm_apply, eM.apply_symm_apply]
+  have hM0 : eM.symm 0 = 0 := Subtype.ext (map_zero U.conjStarAlgEquiv.symm)
+  have hmulA (u v : A) : eA (u * v) = eA u * eA v :=
+    Subtype.ext (map_mul U.conjStarAlgEquiv u.1 v.1)
+  let fLin : (M.mapLinearIsometryEquiv U) →ₗ[ℂ] (A.mapLinearIsometryEquiv U) :=
+    { toFun := fun x ↦ eA (E (eM.symm x))
+      map_add' := fun x y ↦ by
+        have hadd : eM.symm (x + y) = eM.symm x + eM.symm y :=
+          Subtype.ext (map_add U.conjStarAlgEquiv.symm x.1 y.1)
+        rw [hadd, map_add]; exact Subtype.ext (map_add U.conjStarAlgEquiv _ _)
+      map_smul' := fun c x ↦ by
+        have hsmul : eM.symm (c • x) = c • eM.symm x :=
+          Subtype.ext (map_smul U.conjStarAlgEquiv.symm c x.1)
+        rw [hsmul, map_smul]; exact Subtype.ext (map_smul U.conjStarAlgEquiv c _) }
+  let E' : CStarConditionalExpectation (inclusion hAM') :=
+    { toPositiveLinearMap := PositiveLinearMap.mk₀ fLin fun x hx ↦ by
+        have hx0 : 0 ≤ eM.symm x := hM0 ▸ (hleM' 0 x).mpr hx
+        have h0 : eA 0 = 0 := Subtype.ext (map_zero U.conjStarAlgEquiv)
+        exact h0 ▸ (hleA 0 (E (eM.symm x))).mpr (map_nonneg E hx0)
+      map_one' := by
+        have h1 : eM.symm 1 = 1 := Subtype.ext (map_one U.conjStarAlgEquiv.symm)
+        change eA (E (eM.symm 1)) = 1
+        rw [h1, map_one]; exact Subtype.ext (map_one U.conjStarAlgEquiv)
+      map_mul_left' := fun b a ↦ by
+        change eA (E (eM.symm (inclusion hAM' b * a))) = b * eA (E (eM.symm a))
+        have hmul : eM.symm (inclusion hAM' b * a) = inclusion hAM (eA.symm b) * eM.symm a :=
+          Subtype.ext (map_mul U.conjStarAlgEquiv.symm b.1 a.1)
+        rw [hmul, E.map_mul_left, hmulA, eA.apply_symm_apply]
+      map_mul_right' := fun a b ↦ by
+        change eA (E (eM.symm (a * inclusion hAM' b))) = eA (E (eM.symm a)) * b
+        have hmul : eM.symm (a * inclusion hAM' b) = eM.symm a * inclusion hAM (eA.symm b) :=
+          Subtype.ext (map_mul U.conjStarAlgEquiv.symm a.1 b.1)
+        rw [hmul, E.map_mul_right, hmulA, eA.apply_symm_apply] }
+  have hE'_apply (t : M.mapLinearIsometryEquiv U) : E' t = eA (E (eM.symm t)) := rfl
+  refine ⟨hAM', E', fun x hx ↦ ?_, fun S x hne hpos hdir hlub ↦ ?_⟩
+  · have hst : eM.symm (star x * x) = star (eM.symm x) * eM.symm x := Subtype.ext <| by
+      change U.conjStarAlgEquiv.symm (star x.1 * x.1) =
+        star (U.conjStarAlgEquiv.symm x.1) * U.conjStarAlgEquiv.symm x.1
+      rw [map_mul, map_star]
+    have h0 : E (star (eM.symm x) * eM.symm x) = 0 := eA.injective <| by
+      rw [hE'_apply, hst] at hx; exact hx.trans (Subtype.ext (map_zero U.conjStarAlgEquiv)).symm
+    exact eM.symm.injective ((hfaith (eM.symm x) h0).trans hM0.symm)
+  · have hS_pos : ∀ s ∈ eM.symm '' S, 0 ≤ s := by
+      rintro _ ⟨t, htS, rfl⟩; exact hM0 ▸ (hleM' 0 t).mpr (hpos t htS)
+    have hS_dir : DirectedOn (· ≤ ·) (eM.symm '' S) := by
+      rintro _ ⟨a, haS, rfl⟩ _ ⟨b, hbS, rfl⟩
+      obtain ⟨c, hcS, hac, hbc⟩ := hdir a haS b hbS
+      exact ⟨eM.symm c, ⟨c, hcS, rfl⟩, (hleM' a c).mpr hac, (hleM' b c).mpr hbc⟩
+    have hS_lub : IsLUB (eM.symm '' S) (eM.symm x) :=
+      ⟨by rintro _ ⟨t, htS, rfl⟩; exact (hleM' t x).mpr (hlub.1 htS), fun b hb ↦ by
+        have hb' : eM b ∈ upperBounds S := fun t htS ↦
+          (hleM' t (eM b)).mp (by rw [eM.symm_apply_apply]; exact hb ⟨t, htS, rfl⟩)
+        exact (hleM (eM.symm x) b).mp (by rw [eM.apply_symm_apply]; exact hlub.2 hb')⟩
+    have hElub := hnorm (eM.symm '' S) (eM.symm x) (hne.image _) hS_pos hS_dir hS_lub
+    refine ⟨by
+      rintro _ ⟨t, htS, rfl⟩
+      exact (hleA _ _).mpr (hElub.1 ⟨eM.symm t, ⟨t, htS, rfl⟩, rfl⟩), fun b hb ↦ ?_⟩
+    have hb' : eA.symm b ∈ upperBounds (E '' (eM.symm '' S)) := by
+      rintro _ ⟨_, ⟨t, htS, rfl⟩, rfl⟩
+      exact (hleA _ _).mp (by rw [eA.apply_symm_apply]; exact hb ⟨t, htS, rfl⟩)
+    exact (eA.apply_symm_apply b) ▸ (hleA _ _).mpr (hElub.2 hb')
+
 /-- Spatial unitary conjugation preserves Cartan subalgebras. -/
 theorem IsCartanSubalgebra.mapLinearIsometryEquiv {M A : VonNeumannAlgebra H₁}
     (h : IsCartanSubalgebra M A) (U : H₁ ≃ₗᵢ[ℂ] H₂) :
     IsCartanSubalgebra (M.mapLinearIsometryEquiv U) (A.mapLinearIsometryEquiv U) :=
-  ⟨h.1.mapLinearIsometryEquiv U, by rw [normalizerVonNeumannAlgebra_mapLinearIsometryEquiv, h.2]⟩
+  ⟨h.1.mapLinearIsometryEquiv U, by rw [normalizerVonNeumannAlgebra_mapLinearIsometryEquiv, h.2.1],
+    h.2.2.mapLinearIsometryEquiv U⟩
 
 /-- Spatial unitary conjugation preserves strong solidity. -/
 theorem IsStronglySolid.mapLinearIsometryEquiv {M : VonNeumannAlgebra H₁} (hM : M.IsStronglySolid)

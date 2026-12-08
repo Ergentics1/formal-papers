@@ -17,8 +17,14 @@ explicit separation and `[Nontrivial]` witnesses:
   together with half-integer characterizations of `Real.distInt` (`Real.distInt_inv_two`,
   `Real.distInt_half`, `Real.distInt_intCast_add_half`, `Real.distInt_lt_half_iff`,
   `Irrational.distInt_lt_half`).
-- Structural properties of best approximations: coprimality (`Real.IsBestApproxSecondKind.coprime`),
-  nearest-integer identification (`Real.IsBestApproxSecondKind.abs_mul_sub_lt_half`,
+- Structural properties of best approximations: coprimality (`Real.IsBestApproxFirstKind.coprime`,
+  `Real.isBestApproxFirstKind_iff_coprime`, `Real.IsBestApproxSecondKind.coprime`),
+  strict error decrease and finiteness on rationals
+  (`Real.IsBestApproxFirstKind.abs_sub_div_lt_of_lt`,
+  `Real.IsBestApproxFirstKind.den_le_of_ratCast`,
+  `Real.finite_setOf_isBestApproxFirstKind_ratCast`), nearest-integer identification
+  (`Real.IsBestApproxFirstKind.abs_mul_sub_lt_half`, `Real.IsBestApproxFirstKind.eq_round`,
+  `Real.IsBestApproxSecondKind.abs_mul_sub_lt_half`,
   `Real.IsBestApproxSecondKind.eq_round`, `Real.IsBestApproxSecondKind.abs_mul_sub_eq_distInt`,
   `Real.IsBestApproxSecondKind.distInt_lt_half`), bridge to best approximation denominators
   (`Real.IsBestApproxSecondKind.isBestApproxDen`,
@@ -39,10 +45,11 @@ explicit separation and `[Nontrivial]` witnesses:
   rational approximations of the first and second kind and best approximation denominators.
 - `Real.distInt_lt_half_iff`, `Irrational.distInt_lt_half`: half-integer characterization of
   `Real.distInt ξ < 1 / 2`.
-- `Real.IsBestApproxSecondKind.coprime`, `Real.IsBestApproxSecondKind.eq_round`,
-  `Real.IsBestApproxDen.isBestApproxSecondKind_round`,
-  `Real.IsBestApproxSecondKind.isBestApproxFirstKind`: coprimality, nearest-integer identification,
-  and implication from second kind to first kind.
+- `Real.IsBestApproxFirstKind.coprime`, `Real.isBestApproxFirstKind_iff_coprime`,
+  `Real.finite_setOf_isBestApproxFirstKind_ratCast`, `Real.IsBestApproxSecondKind.coprime`,
+  `Real.IsBestApproxSecondKind.eq_round`, `Real.IsBestApproxDen.isBestApproxSecondKind_round`,
+  `Real.IsBestApproxSecondKind.isBestApproxFirstKind`: coprimality, finiteness on rationals,
+  nearest-integer identification, and implication from second kind to first kind.
 - `Real.isBestApproxFirstKind_sqrt_two_div_two_one_two`,
   `Real.not_isBestApproxSecondKind_sqrt_two_div_two_one_two`,
   `Real.exists_isBestApproxFirstKind_and_not_isBestApproxSecondKind`,
@@ -56,22 +63,24 @@ namespace Real
 /-! ### Definitions and basic properties of best approximations -/
 
 /-- A pair `(p, q) ∈ ℤ × ℕ` is a *best approximation of the first kind* to `ξ ∈ ℝ` if `1 ≤ q`
-and every rational `p' / q' ≠ p / q` with `1 ≤ q' ≤ q` satisfies `|ξ - p / q| < |ξ - p' / q'|`. -/
+and every pair `(p', q') ≠ (p, q)` with `1 ≤ q' ≤ q` satisfies
+`|ξ - p / q| < |ξ - p' / q'|`. Equivalently, `1 ≤ q`, `Nat.Coprime p.natAbs q`, and
+`|ξ - p / q| < |ξ - p' / q'|` for every `1 ≤ q' ≤ q` with `(p' : ℚ) / q' ≠ (p : ℚ) / q`. -/
 def IsBestApproxFirstKind (ξ : ℝ) (p : ℤ) (q : ℕ) : Prop :=
-  1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p' : ℚ) / q' ≠ (p : ℚ) / q →
+  1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p', q') ≠ (p, q) →
     |ξ - (p : ℝ) / q| < |ξ - (p' : ℝ) / q'|
 
 /-- Definitional equality for `Real.IsBestApproxFirstKind`. -/
 theorem isBestApproxFirstKind_def (ξ : ℝ) (p : ℤ) (q : ℕ) :
     IsBestApproxFirstKind ξ p q =
-      (1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p' : ℚ) / q' ≠ (p : ℚ) / q →
+      (1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p', q') ≠ (p, q) →
         |ξ - (p : ℝ) / q| < |ξ - (p' : ℝ) / q'|) := by rfl
 
 /-- Unfolding characterization of `Real.IsBestApproxFirstKind`. -/
 @[grind =]
 theorem isBestApproxFirstKind_iff {ξ : ℝ} {p : ℤ} {q : ℕ} :
     IsBestApproxFirstKind ξ p q ↔
-      1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p' : ℚ) / q' ≠ (p : ℚ) / q →
+      1 ≤ q ∧ ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p', q') ≠ (p, q) →
         |ξ - (p : ℝ) / q| < |ξ - (p' : ℝ) / q'| := by rfl
 
 /-- Every best approximation of the first kind has denominator at least `1`. -/
@@ -225,7 +234,117 @@ private lemma abs_sub_lt_of_abs_sub_lt_half {x : ℝ} {m p' : ℤ}
       _ = |x - m| + |x - p'| := add_comm _ _
   push_cast at h1; linarith
 
+private lemma abs_sub_lt_half_of_forall_ne {x : ℝ} {p : ℤ}
+    (h : ∀ p' : ℤ, p' ≠ p → |x - p| < |x - p'|) : |x - p| < 1 / 2 := by
+  rcases le_or_gt (p : ℝ) x with hle | hgt
+  · have hlt := h (p + 1) (by omega)
+    rw [abs_of_nonneg (by linarith)] at hlt ⊢; push_cast at hlt
+    rcases le_or_gt x (p + 1) with hle' | hgt'
+    · rw [abs_of_nonpos (by linarith)] at hlt; linarith
+    · rw [abs_of_nonneg (by linarith)] at hlt; linarith
+  · have hlt := h (p - 1) (by omega)
+    rw [abs_of_nonpos (by linarith)] at hlt ⊢; push_cast at hlt
+    rcases le_or_gt (p - 1 : ℝ) x with hle' | hgt'
+    · rw [abs_of_nonneg (by linarith)] at hlt; linarith
+    · rw [abs_of_nonpos (by linarith)] at hlt; linarith
+
 /-! ### Coprimality, nearest-integer identification, comparison of kinds, and separation -/
+
+/-- Every best approximation `(p, q)` of the first kind is reduced (`gcd(|p|, q) = 1`). -/
+theorem IsBestApproxFirstKind.coprime {ξ : ℝ} {p : ℤ} {q : ℕ}
+    (h : IsBestApproxFirstKind ξ p q) : Nat.Coprime p.natAbs q := by
+  rw [Nat.Coprime]
+  set d := Nat.gcd p.natAbs q
+  have hd_pos : 0 < d := Nat.gcd_pos_of_pos_right p.natAbs h.1
+  by_contra hd1
+  obtain ⟨q', hq'⟩ : d ∣ q := Nat.gcd_dvd_right p.natAbs q
+  obtain ⟨p', hp'⟩ : (d : ℤ) ∣ p := Int.natCast_dvd.mpr (Nat.gcd_dvd_left p.natAbs q)
+  have hq'1 : 1 ≤ q' := by
+    rcases eq_or_ne q' 0 with rfl | hne
+    · exact absurd (hq'.trans (mul_zero d)) (by have := h.1; omega)
+    · omega
+  have hq'lt : q' < q := by
+    calc q' = 1 * q' := (one_mul q').symm
+      _ < d * q' := Nat.mul_lt_mul_of_pos_right (by omega) hq'1
+      _ = q := hq'.symm
+  have hlt := h.2 p' q' hq'1 hq'lt.le (fun heq ↦ hq'lt.ne (congrArg Prod.snd heq))
+  have hdR : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
+  have heq : (p : ℝ) / q = (p' : ℝ) / q' := by
+    rw [hp', hq']; push_cast; exact mul_div_mul_left (p' : ℝ) (q' : ℝ) hdR
+  exact lt_irrefl _ (heq ▸ hlt)
+
+/-- Equivalent characterization of `Real.IsBestApproxFirstKind` via coprimality and strict
+comparison against all distinct rationals `(p' : ℚ) / q' ≠ (p : ℚ) / q` with `1 ≤ q' ≤ q`. -/
+theorem isBestApproxFirstKind_iff_coprime {ξ : ℝ} {p : ℤ} {q : ℕ} :
+    IsBestApproxFirstKind ξ p q ↔
+      1 ≤ q ∧ Nat.Coprime p.natAbs q ∧
+        ∀ p' : ℤ, ∀ q' : ℕ, 1 ≤ q' → q' ≤ q → (p' : ℚ) / q' ≠ (p : ℚ) / q →
+          |ξ - (p : ℝ) / q| < |ξ - (p' : ℝ) / q'| := by
+  refine ⟨fun h ↦ ⟨h.1, h.coprime, fun p' q' hq'1 hq'q hne ↦
+      h.2 p' q' hq'1 hq'q (fun heq ↦ hne (by cases heq; rfl))⟩,
+    fun ⟨hq1, hcop, h⟩ ↦ ⟨hq1, fun p' q' hq'1 hq'q hne ↦ h p' q' hq'1 hq'q fun hrat ↦ hne ?_⟩⟩
+  have hq_ne : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hq'_ne : (q' : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hcrossQ : (p' : ℚ) * q = (p : ℚ) * q' := by
+    have := (div_eq_div_iff hq'_ne hq_ne).mp hrat
+    exact this
+  have hcross : p' * (q : ℤ) = p * (q' : ℤ) := by exact_mod_cast hcrossQ
+  have habs : p'.natAbs * q = p.natAbs * q' := by
+    have := congrArg Int.natAbs hcross
+    simpa [Int.natAbs_mul] using this
+  have hdvd : q ∣ q' :=
+    hcop.symm.dvd_of_dvd_mul_left ⟨p'.natAbs, habs.symm.trans (mul_comm _ _)⟩
+  have hq_eq : q' = q := le_antisymm hq'q (Nat.le_of_dvd hq'1 hdvd)
+  subst hq_eq
+  have hp_eq : p' = p := mul_right_cancel₀ (Int.natCast_ne_zero.mpr (by omega)) hcross
+  exact Prod.ext hp_eq rfl
+
+/-- Strict error decrease for best approximations of the first kind: if `(p, q)` is a best
+approximation of the first kind to `ξ`, then `|ξ - p / q| < |ξ - p' / q'|` for every
+`1 ≤ q' < q` and every `p' ∈ ℤ`. -/
+theorem IsBestApproxFirstKind.abs_sub_div_lt_of_lt {ξ : ℝ} {p : ℤ} {q : ℕ}
+    (h : IsBestApproxFirstKind ξ p q) {p' : ℤ} {q' : ℕ} (hq'1 : 1 ≤ q') (hq'lt : q' < q) :
+    |ξ - (p : ℝ) / q| < |ξ - (p' : ℝ) / q'| :=
+  h.2 p' q' hq'1 hq'lt.le (fun heq ↦ hq'lt.ne (congrArg Prod.snd heq))
+
+/-- For every best approximation `(p, q)` of the first kind to `ξ`, the homogeneous error
+satisfies `|q * ξ - p| < 1 / 2`. -/
+theorem IsBestApproxFirstKind.abs_mul_sub_lt_half {ξ : ℝ} {p : ℤ} {q : ℕ}
+    (h : IsBestApproxFirstKind ξ p q) : |(q : ℝ) * ξ - p| < 1 / 2 := by
+  have hq_pos : (0 : ℝ) < q := by exact_mod_cast h.1
+  refine abs_sub_lt_half_of_forall_ne fun p' hp' ↦ ?_
+  have hlt := h.2 p' q h.1 le_rfl (fun heq ↦ hp' (congrArg Prod.fst heq))
+  have hmul := mul_lt_mul_of_pos_left hlt hq_pos
+  have heq : ∀ m : ℤ, (q : ℝ) * |ξ - (m : ℝ) / q| = |(q : ℝ) * ξ - m| := fun m ↦ by
+    calc (q : ℝ) * |ξ - (m : ℝ) / q|
+        = |(q : ℝ)| * |ξ - (m : ℝ) / q| := by rw [abs_of_pos hq_pos]
+      _ = |(q : ℝ) * (ξ - (m : ℝ) / q)| := (abs_mul _ _).symm
+      _ = |(q : ℝ) * ξ - m| := by rw [mul_sub, mul_div_cancel₀ _ hq_pos.ne']
+  rwa [heq p, heq p'] at hmul
+
+/-- For every best approximation `(p, q)` of the first kind to `ξ`, `p = round (q * ξ)`. -/
+theorem IsBestApproxFirstKind.eq_round {ξ : ℝ} {p : ℤ} {q : ℕ}
+    (h : IsBestApproxFirstKind ξ p q) : p = round ((q : ℝ) * ξ) :=
+  (round_eq_of_abs_sub_lt_half h.abs_mul_sub_lt_half).symm
+
+/-- Every best approximation `(p, q)` of the first kind to a rational number `r : ℚ` satisfies
+`q ≤ r.den`. -/
+theorem IsBestApproxFirstKind.den_le_of_ratCast {r : ℚ} {p : ℤ} {q : ℕ}
+    (h : IsBestApproxFirstKind (r : ℝ) p q) : q ≤ r.den := by
+  by_contra hlt
+  have herr := h.abs_sub_div_lt_of_lt (p' := r.num) r.pos (Nat.lt_of_not_le hlt)
+  rw [← Rat.cast_def, sub_self, abs_zero] at herr
+  exact herr.not_ge (abs_nonneg _)
+
+/-- Every rational number `r : ℚ` has only finitely many best approximations of the first kind. -/
+theorem finite_setOf_isBestApproxFirstKind_ratCast (r : ℚ) :
+    {x : ℤ × ℕ | IsBestApproxFirstKind (r : ℝ) x.1 x.2}.Finite := by
+  refine (((Finset.Icc 1 r.den).image fun q : ℕ ↦
+    (round ((q : ℝ) * r), q)).finite_toSet).subset ?_
+  rintro ⟨p, q⟩ h
+  change IsBestApproxFirstKind (r : ℝ) p q at h
+  simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_Icc]
+  exact ⟨q, ⟨h.1, h.den_le_of_ratCast⟩, Prod.ext h.eq_round.symm rfl⟩
 
 /-- Every best approximation `(p, q)` of the second kind is reduced (`gcd(|p|, q) = 1`). -/
 theorem IsBestApproxSecondKind.coprime {ξ : ℝ} {p : ℤ} {q : ℕ}
@@ -254,18 +373,8 @@ theorem IsBestApproxSecondKind.coprime {ξ : ℝ} {p : ℤ} {q : ℕ}
 /-- For every best approximation `(p, q)` of the second kind to `ξ`, the homogeneous error
 satisfies `|q * ξ - p| < 1 / 2`. -/
 theorem IsBestApproxSecondKind.abs_mul_sub_lt_half {ξ : ℝ} {p : ℤ} {q : ℕ}
-    (h : IsBestApproxSecondKind ξ p q) : |(q : ℝ) * ξ - p| < 1 / 2 := by
-  rcases le_or_gt (p : ℝ) ((q : ℝ) * ξ) with hle | hgt
-  · have hlt := h.2.1 (p + 1) (by omega)
-    rw [abs_of_nonneg (by linarith)] at hlt ⊢; push_cast at hlt
-    rcases le_or_gt ((q : ℝ) * ξ) (p + 1) with hle' | hgt'
-    · rw [abs_of_nonpos (by linarith)] at hlt; linarith
-    · rw [abs_of_nonneg (by linarith)] at hlt; linarith
-  · have hlt := h.2.1 (p - 1) (by omega)
-    rw [abs_of_nonpos (by linarith)] at hlt ⊢; push_cast at hlt
-    rcases le_or_gt (p - 1 : ℝ) ((q : ℝ) * ξ) with hle' | hgt'
-    · rw [abs_of_nonneg (by linarith)] at hlt; linarith
-    · rw [abs_of_nonpos (by linarith)] at hlt; linarith
+    (h : IsBestApproxSecondKind ξ p q) : |(q : ℝ) * ξ - p| < 1 / 2 :=
+  abs_sub_lt_half_of_forall_ne h.2.1
 
 /-- For every best approximation `(p, q)` of the second kind to `ξ`, `p = round (q * ξ)`. -/
 theorem IsBestApproxSecondKind.eq_round {ξ : ℝ} {p : ℤ} {q : ℕ}

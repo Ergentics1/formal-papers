@@ -351,11 +351,61 @@ theorem IsQuditQuantumCode.isQuantumCodeQary [DecidableEq ι] [DecidableEq A]
     IsQuantumCodeQary Q k d := by
   have hdet := h.detectsQuantumErrors
   rw [isQuditQuantumCode_def] at h
-  rcases h with ⟨hdim, hd1, _, _⟩
-  refine ⟨?_, hd1, hdim, hdet⟩
-  rcases hkA with rfl | hA
-  · simp
-  · exact Nat.one_le_pow k (Fintype.card A) Fintype.card_pos
+  rcases h with ⟨hdim, hd1, hdn, hkl⟩
+  refine ⟨?_, hd1, hdim, hdet, hdn, ?_⟩
+  · rcases hkA with rfl | hA
+    · simp
+    · exact Nat.one_le_pow k (Fintype.card A) Fintype.card_pos
+  · intro hpow1 S hS E hE ψ hψ φ hφ
+    obtain ⟨M, rfl⟩ := (isSupportedOn_iff_exists_quditLocalOp S E).mp hE
+    have hM_op : ∀ x y : ι → A,
+        opMat (Matrix.toEuclideanLin (quditLocalOp S M)) x y =
+          if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.1) (fun i ↦ y i.1) else 0 := fun x y ↦ by
+      rw [toEuclideanLin_quditLocalOp_eq_matOp, opMat_matOp (Q := A) (ι := ι)]
+    have htr : (∑ x : ι → A, opMat (Matrix.toEuclideanLin (quditLocalOp S M)) x x) =
+        (Fintype.card A : ℂ) ^ (Fintype.card ι - S.card) * M.trace := by
+      simpa [Matrix.trace, Matrix.diag] using
+        sum_diag_opMat_of_localKernel (M := fun u v ↦ M u v) hM_op
+    by_cases hk0 : k = 0
+    · obtain ⟨c, hc0, hc⟩ := hkl S (by omega) M
+      rw [hc ψ hψ φ hφ, hc0 hk0, htr]
+      by_cases hA0 : Fintype.card A = 0
+      · have hle : 1 ≤ Fintype.card A ^ Fintype.card ι := by
+          have := Submodule.finrank_le Q
+          rw [hdim, hpow1, finrank_quditSpace] at this
+          exact this
+        have hn0 : Fintype.card ι = 0 := by
+          by_contra hne
+          rw [hA0, zero_pow hne] at hle
+          omega
+        have hS0 : S.card = 0 := Nat.eq_zero_of_le_zero (hn0 ▸ Finset.card_le_univ S)
+        simp [hn0, hS0]
+      · have hq_ne : (Fintype.card A : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hA0
+        have hSn : S.card ≤ Fintype.card ι := Finset.card_le_univ S
+        have hpow_eq : (Fintype.card A : ℂ) ^ Fintype.card ι =
+            (Fintype.card A : ℂ) ^ S.card * (Fintype.card A : ℂ) ^ (Fintype.card ι - S.card) := by
+          rw [← pow_add, Nat.add_sub_of_le hSn]
+        congr 1
+        rw [hpow_eq, mul_inv, mul_comm ((Fintype.card A : ℂ) ^ S.card)⁻¹, ← mul_assoc,
+          mul_assoc _ ((Fintype.card A : ℂ) ^ (Fintype.card ι - S.card))⁻¹,
+          inv_mul_cancel₀ (pow_ne_zero _ hq_ne), mul_one]
+        ring
+    · have hA1 : Fintype.card A = 1 := (Nat.pow_eq_one.mp hpow1).resolve_right hk0
+      have : Unique A := (Fintype.card_eq_one_iff_nonempty_unique.mp hA1).some
+      have hM : quditLocalOp S M = M.trace • (1 : Matrix (ι → A) (ι → A) ℂ) := by
+        rw [show M.trace = M default default by
+          simp [Matrix.trace, Matrix.diag, Finset.univ_unique]]
+        ext x y
+        rw [quditLocalOp_apply, Matrix.smul_apply, Matrix.one_apply]
+        split_ifs with h1 h2
+        · simp [Subsingleton.elim (fun i : S ↦ x i) default,
+            Subsingleton.elim (fun i : S ↦ y i) default]
+        · exact False.elim (h2 (Subsingleton.elim x y))
+        · exact False.elim (h1 fun _ _ ↦ Subsingleton.elim _ _)
+        · simp
+      rw [htr, hM, map_smul, LinearMap.smul_apply, toEuclideanLin_one_apply, inner_smul_right,
+        hA1]
+      simp
 
 /-- Conversely, for `1 ≤ k` and `d ≤ |ι| + 1`, every `QuantumInformation.IsQuantumCodeQary Q k d`
 is an `IsQuditQuantumCode Q k d`. -/
@@ -363,7 +413,7 @@ theorem isQuditQuantumCode_of_isQuantumCodeQary_of_pos [DecidableEq ι] [Decidab
     {Q : Submodule ℂ (QuditSpace A ι)} {k d : ℕ} (hk : 1 ≤ k) (hdn : d ≤ Fintype.card ι + 1)
     (h : IsQuantumCodeQary Q k d) :
     IsQuditQuantumCode Q k d := by
-  rcases h with ⟨_, hd1, hdim, hdet⟩
+  rcases h with ⟨_, hd1, hdim, hdet, _, _⟩
   rw [isQuditQuantumCode_def]
   refine ⟨hdim, hd1, hdn, fun S hS M ↦ ?_⟩
   obtain ⟨c, hc⟩ := hdet S (by omega) (Matrix.toEuclideanLin (quditLocalOp S M))

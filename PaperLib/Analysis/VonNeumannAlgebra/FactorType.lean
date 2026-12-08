@@ -70,13 +70,15 @@ lemma IsProjectionCentral.eq_zero_or_eq_one [Mul M] [Star M] [Zero M] [One M]
 
 /-- A map $D \colon M \to [0, \infty]$ is a Murray–von Neumann dimension function on $M$ if
 $D(0) = 0$, $D(p) > 0$ for every nonzero $p \in \mathcal{P}(M)$, $D(p + q) = D(p) + D(q)$ whenever
-$p, q \in \mathcal{P}(M)$ satisfy $p q = 0$, and $D(p) = D(q)$ whenever
-$p, q \in \mathcal{P}(M)$ satisfy $p \sim_M q$. -/
+$p, q \in \mathcal{P}(M)$ satisfy $p q = 0$, $D(p) = D(q)$ whenever $p, q \in \mathcal{P}(M)$
+satisfy $p \sim_M q$, and $D(p) < \infty$ for every Murray–von Neumann finite projection
+$p \in \mathcal{P}(M)$. -/
 def IsDimensionFunction [Add M] [Mul M] [Star M] [Zero M] (D : M → ℝ≥0∞) : Prop :=
   D 0 = 0 ∧
     (∀ p : M, IsStarProjection p → p ≠ 0 → 0 < D p) ∧
     (∀ p q : M, IsStarProjection p → IsStarProjection q → p * q = 0 → D (p + q) = D p + D q) ∧
-    (∀ p q : M, IsStarProjection p → IsStarProjection q → MurrayVonNeumannEquiv p q → D p = D q)
+    (∀ p q : M, IsStarProjection p → IsStarProjection q → MurrayVonNeumannEquiv p q → D p = D q) ∧
+    (∀ p : M, IsFiniteProjection p → D p < ⊤)
 
 /-- Definitional unfolding of `StarProjection.IsDimensionFunction`. -/
 lemma isDimensionFunction_def [Add M] [Mul M] [Star M] [Zero M] (D : M → ℝ≥0∞) :
@@ -84,7 +86,8 @@ lemma isDimensionFunction_def [Add M] [Mul M] [Star M] [Zero M] (D : M → ℝ�
       (∀ p : M, IsStarProjection p → p ≠ 0 → 0 < D p) ∧
       (∀ p q : M, IsStarProjection p → IsStarProjection q → p * q = 0 → D (p + q) = D p + D q) ∧
       (∀ p q : M, IsStarProjection p → IsStarProjection q →
-        MurrayVonNeumannEquiv p q → D p = D q)) := rfl
+        MurrayVonNeumannEquiv p q → D p = D q) ∧
+      (∀ p : M, IsFiniteProjection p → D p < ⊤)) := rfl
 
 /-- Defining equivalence for `StarProjection.IsDimensionFunction`. -/
 @[grind =]
@@ -93,7 +96,8 @@ lemma isDimensionFunction_iff [Add M] [Mul M] [Star M] [Zero M] {D : M → ℝ�
       (∀ p : M, IsStarProjection p → p ≠ 0 → 0 < D p) ∧
       (∀ p q : M, IsStarProjection p → IsStarProjection q → p * q = 0 → D (p + q) = D p + D q) ∧
       (∀ p q : M, IsStarProjection p → IsStarProjection q →
-        MurrayVonNeumannEquiv p q → D p = D q) := Iff.rfl
+        MurrayVonNeumannEquiv p q → D p = D q) ∧
+      (∀ p : M, IsFiniteProjection p → D p < ⊤) := Iff.rfl
 
 section
 variable [Add M] [Mul M] [Star M] [Zero M] {D : M → ℝ≥0∞}
@@ -113,7 +117,11 @@ lemma IsDimensionFunction.map_add_of_mul_eq_zero (hD : IsDimensionFunction D) {p
 /-- Murray–von Neumann invariance $p \sim q \implies D(p) = D(q)$ of a dimension function. -/
 lemma IsDimensionFunction.congr_of_murrayVonNeumannEquiv (hD : IsDimensionFunction D) {p q : M}
     (hp : IsStarProjection p) (hq : IsStarProjection q) (heq : MurrayVonNeumannEquiv p q) :
-    D p = D q := hD.2.2.2 p q hp hq heq
+    D p = D q := hD.2.2.2.1 p q hp hq heq
+
+/-- Every Murray–von Neumann finite projection has finite dimension $D(p) < \infty$. -/
+lemma IsDimensionFunction.lt_top_of_isFiniteProjection (hD : IsDimensionFunction D) {p : M}
+    (hp : IsFiniteProjection p) : D p < ⊤ := hD.2.2.2.2 p hp
 
 end
 
@@ -258,20 +266,45 @@ lemma isTypeIIInftyFactor_def (D : M → ℝ≥0∞) :
       dimensionRange M D = typeIIInftyRange := Iff.rfl
 
 variable (M) in
-/-- A pair $(M, D)$ has Type $\mathrm{III}$ if $M$ is projection-central, $D$ is a Murray–von
-Neumann dimension function on $M$, and $\mathrm{ran}_{\mathcal{P}}(D) = \{0, \infty\}$. -/
+/-- A pair $(M, D)$ has Type $\mathrm{III}$ if $M$ is projection-central, every nonzero
+$*$-projection in $M$ is Murray–von Neumann infinite, $D$ is a Murray–von Neumann dimension function
+on $M$, and $\mathrm{ran}_{\mathcal{P}}(D) = \{0, \infty\}$. -/
 def IsTypeIIIFactor (D : M → ℝ≥0∞) : Prop :=
-  IsProjectionCentral M ∧ IsDimensionFunction D ∧ dimensionRange M D = typeIIIRange
+  IsProjectionCentral M ∧
+    (∀ p : M, IsStarProjection p → p ≠ 0 → IsInfiniteProjection p) ∧
+    IsDimensionFunction D ∧
+    dimensionRange M D = typeIIIRange
 
 /-- Definitional unfolding of `StarProjection.IsTypeIIIFactor`. -/
 lemma isTypeIIIFactor_def (D : M → ℝ≥0∞) :
-    IsTypeIIIFactor M D =
-      (IsProjectionCentral M ∧ IsDimensionFunction D ∧ dimensionRange M D = typeIIIRange) := rfl
+    IsTypeIIIFactor M D = (IsProjectionCentral M ∧
+      (∀ p : M, IsStarProjection p → p ≠ 0 → IsInfiniteProjection p) ∧
+      IsDimensionFunction D ∧
+      dimensionRange M D = typeIIIRange) := rfl
 
 /-- Defining equivalence for `StarProjection.IsTypeIIIFactor`. -/
 @[grind =] lemma isTypeIIIFactor_iff {D : M → ℝ≥0∞} :
-    IsTypeIIIFactor M D ↔
-      IsProjectionCentral M ∧ IsDimensionFunction D ∧ dimensionRange M D = typeIIIRange := Iff.rfl
+    IsTypeIIIFactor M D ↔ IsProjectionCentral M ∧
+      (∀ p : M, IsStarProjection p → p ≠ 0 → IsInfiniteProjection p) ∧
+      IsDimensionFunction D ∧
+      dimensionRange M D = typeIIIRange := Iff.rfl
+
+/-- Every nonzero $*$-projection in a Type $\mathrm{III}$ factor is Murray–von Neumann infinite. -/
+lemma IsTypeIIIFactor.isInfiniteProjection_of_ne_zero {D : M → ℝ≥0∞} (h : IsTypeIIIFactor M D)
+    {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) : IsInfiniteProjection p :=
+  h.2.1 p hp hp0
+
+/-- Any projection-central structure admitting a Murray–von Neumann dimension function with range
+$\{0, \infty\}$ automatically has every nonzero $*$-projection infinite, and is therefore a
+Type $\mathrm{III}$ factor. -/
+lemma isTypeIIIFactor_of_dimensionRange_eq {D : M → ℝ≥0∞} (hM : IsProjectionCentral M)
+    (hD : IsDimensionFunction D) (hrng : dimensionRange M D = typeIIIRange) :
+    IsTypeIIIFactor M D := by
+  refine ⟨hM, fun p hp hp0 ↦ ⟨hp, fun hfin ↦ ?_⟩, hD, hrng⟩
+  have hmem : D p ∈ dimensionRange M D := mem_dimensionRange_iff.mpr ⟨p, hp, rfl⟩
+  rw [hrng, mem_typeIIIRange_iff] at hmem
+  exact (hD.lt_top_of_isFiniteProjection hfin).ne
+    (hmem.resolve_left (hD.pos_of_ne_zero hp hp0).ne')
 
 end FactorTypes
 
@@ -323,6 +356,19 @@ theorem IsDimensionFunction.isFiniteProjection_of_lt_top (hD : IsDimensionFuncti
   isFiniteProjection_iff.mpr ⟨hp, fun _ hq hqp heq ↦
     hD.eq_of_projLe_of_eq hp hq hqp hfin (hD.congr_of_murrayVonNeumannEquiv hp hq heq).symm⟩
 
+/-- A $*$-projection has finite dimension $D(p) < \infty$ if and only if it is Murray–von Neumann
+finite. -/
+theorem IsDimensionFunction.lt_top_iff_isFiniteProjection (hD : IsDimensionFunction D) {p : M}
+    (hp : IsStarProjection p) : D p < ⊤ ↔ IsFiniteProjection p :=
+  ⟨hD.isFiniteProjection_of_lt_top hp, hD.lt_top_of_isFiniteProjection⟩
+
+/-- Every Murray–von Neumann infinite projection has dimension $D(p) = \infty$. -/
+theorem IsDimensionFunction.eq_top_of_isInfiniteProjection (hD : IsDimensionFunction D) {p : M}
+    (hp : IsInfiniteProjection p) : D p = ⊤ :=
+  Classical.byContradiction fun hne ↦
+    hp.not_isFiniteProjection
+      (hD.isFiniteProjection_of_lt_top hp.isStarProjection (lt_top_iff_ne_top.mpr hne))
+
 end RingCalculus
 
 /-- Every $*$-projection has dimension at most $D(1)$. -/
@@ -345,21 +391,8 @@ lemma IsTypeIIIFactor.apply_eq_top_of_ne_zero [Add M] [Mul M] [Star M] [Zero M] 
     {D : M → ℝ≥0∞} (h : IsTypeIIIFactor M D) {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
     D p = ⊤ := by
   have hmem : D p ∈ dimensionRange M D := mem_dimensionRange_iff.mpr ⟨p, hp, rfl⟩
-  rw [h.2.2, mem_typeIIIRange_iff] at hmem
-  exact hmem.resolve_left (h.2.1.pos_of_ne_zero hp hp0).ne'
-
-private lemma top_notMem_typeInRange (n : ℕ) : (⊤ : ℝ≥0∞) ∉ typeInRange n :=
-  fun ⟨k, _, hk⟩ ↦ ENNReal.natCast_ne_top k hk
-
-private lemma top_notMem_typeII1Range : (⊤ : ℝ≥0∞) ∉ typeII1Range := by simp [typeII1Range]
-
-private lemma natCast_ne_one_half (k : ℕ) : (k : ℝ≥0∞) ≠ 1 / 2 := by
-  intro hk
-  have hmul : ((k * 2 : ℕ) : ℝ≥0∞) = ((1 : ℕ) : ℝ≥0∞) := by
-    rw [Nat.cast_mul, hk, Nat.cast_two, Nat.cast_one, one_div]
-    exact ENNReal.inv_mul_cancel (by norm_num) (by simp)
-  have hk2 : k * 2 = 1 := Nat.cast_injective hmul
-  omega
+  rw [h.2.2.2, mem_typeIIIRange_iff] at hmem
+  exact hmem.resolve_left (h.2.2.1.pos_of_ne_zero hp hp0).ne'
 
 /-- Injectivity of the canonical Type $\mathrm{I}_n$ range family $n \mapsto \{0, \dots, n\}$. -/
 theorem typeInRange_injective : Function.Injective typeInRange := by
@@ -369,75 +402,191 @@ theorem typeInRange_injective : Function.Injective typeInRange := by
   exact le_antisymm ((hmem m n).mp (hmn ▸ (hmem m m).mpr le_rfl))
     ((hmem n m).mp (hmn.symm ▸ (hmem n n).mpr le_rfl))
 
-section Disjointness
-variable [Add M] [Mul M] [Star M] [Zero M] [One M] {D : M → ℝ≥0∞}
+section IntrinsicInvariants
+variable [NonAssocRing M] [StarRing M] {D : M → ℝ≥0∞}
 
-/-- Uniqueness of the Type $\mathrm{I}_n$ index: Type $\mathrm{I}_m$ and Type $\mathrm{I}_n$ imply
-$m = n$. -/
-theorem IsTypeInFactor.eq_of_isTypeInFactor {m n : ℕ} (hm : IsTypeInFactor M D m)
-    (hn : IsTypeInFactor M D n) : m = n :=
+/-- In a Type $\mathrm{I}_n$ factor $(M, D)$, the unit projection has dimension $D(1) = n$. -/
+lemma IsTypeInFactor.apply_one_eq {n : ℕ} (h : IsTypeInFactor M D n) : D 1 = n := by
+  have h1_mem : D 1 ∈ dimensionRange M D := mem_dimensionRange_iff.mpr ⟨1, .one M, rfl⟩
+  rw [h.2.2.2, mem_typeInRange_iff] at h1_mem
+  rcases h1_mem with ⟨k, hkn, hk⟩
+  have hn_in : (n : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2.2, mem_typeInRange_iff]; exact ⟨n, le_rfl, rfl⟩
+  rcases mem_dimensionRange_iff.mp hn_in with ⟨p, hp, hpn⟩
+  exact le_antisymm (hk ▸ Nat.cast_le.mpr hkn) (hpn ▸ h.2.1.apply_le_apply_one hp)
+
+/-- Every Type $\mathrm{I}_n$ factor is projection-finite. -/
+theorem IsTypeInFactor.isProjectionFinite {n : ℕ} (h : IsTypeInFactor M D n) :
+    IsProjectionFinite M :=
+  h.2.1.isFiniteProjection_of_lt_top (.one M) (h.apply_one_eq ▸ ENNReal.natCast_lt_top n)
+
+/-- Every Type $\mathrm{I}_n$ factor admits a minimal $*$-projection (realized at dimension $1$). -/
+theorem IsTypeInFactor.exists_isMinimalProjection {n : ℕ} (h : IsTypeInFactor M D n) :
+    ∃ p : M, IsMinimalProjection p := by
+  have h1_in : (1 : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2.2, mem_typeInRange_iff]; exact ⟨1, h.2.2.1, Nat.cast_one⟩
+  rcases mem_dimensionRange_iff.mp h1_in with ⟨p, hp, hp1⟩
+  refine ⟨p, ?_, hp, fun q hq hqp ↦ ?_⟩
+  · intro hp0; rw [hp0, h.2.1.apply_zero] at hp1; exact zero_ne_one hp1
+  · have hq_mem : D q ∈ dimensionRange M D := mem_dimensionRange_iff.mpr ⟨q, hq, rfl⟩
+    rw [h.2.2.2, mem_typeInRange_iff] at hq_mem
+    rcases hq_mem with ⟨k, _, hkq⟩
+    have hle : D q ≤ 1 := hp1 ▸ h.2.1.mono_of_projLe hp hq hqp
+    rw [← hkq] at hle
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by exact_mod_cast hle) with rfl | rfl
+    · exact Or.inl ((h.2.1.eq_zero_iff hq).mp (hkq.symm.trans Nat.cast_zero))
+    · exact Or.inr (h.2.1.eq_of_projLe_of_eq hp hq hqp (hp1 ▸ ENNReal.one_lt_top)
+        (hkq.symm.trans (Nat.cast_one.trans hp1.symm)))
+
+/-- No Type $\mathrm{I}_n$ factor is diffuse. -/
+theorem IsTypeInFactor.not_isDiffuse {n : ℕ} (h : IsTypeInFactor M D n) : ¬ IsDiffuse M := by
+  rcases h.exists_isMinimalProjection with ⟨p, hp⟩
+  exact not_isDiffuse_of_isMinimalProjection hp
+
+/-- Every Type $\mathrm{I}_\infty$ factor admits a minimal $*$-projection (at dimension $1$). -/
+theorem IsTypeIInftyFactor.exists_isMinimalProjection (h : IsTypeIInftyFactor M D) :
+    ∃ p : M, IsMinimalProjection p := by
+  have h1_in : (1 : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2, mem_typeIInftyRange_iff]; exact Or.inl ⟨1, Nat.cast_one⟩
+  rcases mem_dimensionRange_iff.mp h1_in with ⟨p, hp, hp1⟩
+  refine ⟨p, ?_, hp, fun q hq hqp ↦ ?_⟩
+  · intro hp0; rw [hp0, h.2.1.apply_zero] at hp1; exact zero_ne_one hp1
+  · have hle : D q ≤ 1 := hp1 ▸ h.2.1.mono_of_projLe hp hq hqp
+    have hq_mem : D q ∈ dimensionRange M D := mem_dimensionRange_iff.mpr ⟨q, hq, rfl⟩
+    rw [h.2.2, mem_typeIInftyRange_iff] at hq_mem
+    rcases hq_mem with ⟨k, hkq⟩ | htop
+    · rw [← hkq] at hle
+      rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by exact_mod_cast hle) with rfl | rfl
+      · exact Or.inl ((h.2.1.eq_zero_iff hq).mp (hkq.symm.trans Nat.cast_zero))
+      · exact Or.inr (h.2.1.eq_of_projLe_of_eq hp hq hqp (hp1 ▸ ENNReal.one_lt_top)
+          (hkq.symm.trans (Nat.cast_one.trans hp1.symm)))
+    · exact absurd (htop ▸ hle) (not_le_of_gt ENNReal.one_lt_top)
+
+/-- No Type $\mathrm{I}_\infty$ factor is diffuse. -/
+theorem IsTypeIInftyFactor.not_isDiffuse (h : IsTypeIInftyFactor M D) : ¬ IsDiffuse M := by
+  rcases h.exists_isMinimalProjection with ⟨p, hp⟩
+  exact not_isDiffuse_of_isMinimalProjection hp
+
+/-- Every Type $\mathrm{I}_\infty$ factor admits a nonzero finite projection. -/
+theorem IsTypeIInftyFactor.exists_isFiniteProjection_ne_zero (h : IsTypeIInftyFactor M D) :
+    ∃ p : M, IsFiniteProjection p ∧ p ≠ 0 := by
+  have h1_in : (1 : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2, mem_typeIInftyRange_iff]; exact Or.inl ⟨1, Nat.cast_one⟩
+  rcases mem_dimensionRange_iff.mp h1_in with ⟨p, hp, hp1⟩
+  refine ⟨p, h.2.1.isFiniteProjection_of_lt_top hp (hp1 ▸ ENNReal.one_lt_top), fun hp0 ↦ ?_⟩
+  rw [hp0, h.2.1.apply_zero] at hp1; exact zero_ne_one hp1
+
+/-- No Type $\mathrm{I}_\infty$ factor is projection-finite. -/
+theorem IsTypeIInftyFactor.not_isProjectionFinite (h : IsTypeIInftyFactor M D) :
+    ¬ IsProjectionFinite M := by
+  intro hfin
+  have htop_in : (⊤ : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2, mem_typeIInftyRange_iff]; exact Or.inr rfl
+  rcases mem_dimensionRange_iff.mp htop_in with ⟨p, hp, hptop⟩
+  have h1top : D 1 = ⊤ := top_unique (hptop ▸ h.2.1.apply_le_apply_one hp)
+  exact (h.2.1.lt_top_of_isFiniteProjection hfin).ne h1top
+
+/-- Every Type $\mathrm{II}_1$ factor is projection-finite. -/
+theorem IsTypeII1Factor.isProjectionFinite (h : IsTypeII1Factor M D) : IsProjectionFinite M :=
+  h.2.2.1.isFiniteProjection_of_lt_top (.one M) (h.apply_one_eq_one ▸ ENNReal.one_lt_top)
+
+/-- Every Type $\mathrm{II}_\infty$ factor admits a nonzero finite projection. -/
+theorem IsTypeIIInftyFactor.exists_isFiniteProjection_ne_zero (h : IsTypeIIInftyFactor M D) :
+    ∃ p : M, IsFiniteProjection p ∧ p ≠ 0 := by
+  have h1_in : (1 : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2.2]; exact mem_typeIIInftyRange 1
+  rcases mem_dimensionRange_iff.mp h1_in with ⟨p, hp, hp1⟩
+  refine ⟨p, h.2.2.1.isFiniteProjection_of_lt_top hp (hp1 ▸ ENNReal.one_lt_top), fun hp0 ↦ ?_⟩
+  rw [hp0, h.2.2.1.apply_zero] at hp1; exact zero_ne_one hp1
+
+/-- No Type $\mathrm{II}_\infty$ factor is projection-finite. -/
+theorem IsTypeIIInftyFactor.not_isProjectionFinite (h : IsTypeIIInftyFactor M D) :
+    ¬ IsProjectionFinite M := by
+  intro hfin
+  have htop_in : (⊤ : ℝ≥0∞) ∈ dimensionRange M D := by
+    rw [h.2.2.2]; exact mem_typeIIInftyRange ⊤
+  rcases mem_dimensionRange_iff.mp htop_in with ⟨p, hp, hptop⟩
+  have h1top : D 1 = ⊤ := top_unique (hptop ▸ h.2.2.1.apply_le_apply_one hp)
+  exact (h.2.2.1.lt_top_of_isFiniteProjection hfin).ne h1top
+
+/-- No Type $\mathrm{III}$ factor is projection-finite. -/
+theorem IsTypeIIIFactor.not_isProjectionFinite (h : IsTypeIIIFactor M D) :
+    ¬ IsProjectionFinite M :=
+  (h.isInfiniteProjection_of_ne_zero (.one M) h.1.one_ne_zero).not_isFiniteProjection
+
+end IntrinsicInvariants
+
+section Disjointness
+
+/-- Uniqueness of the Type $\mathrm{I}_n$ index for a given dimension function: Type $\mathrm{I}_m$
+and Type $\mathrm{I}_n$ imply $m = n$. -/
+theorem IsTypeInFactor.eq_of_isTypeInFactor [Add M] [Mul M] [Star M] [Zero M] [One M]
+    {D : M → ℝ≥0∞} {m n : ℕ} (hm : IsTypeInFactor M D m) (hn : IsTypeInFactor M D n) : m = n :=
   typeInRange_injective (hm.2.2.2.symm.trans hn.2.2.2)
 
-/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{I}_\infty$. -/
-theorem IsTypeInFactor.not_isTypeIInftyFactor {n : ℕ} (h : IsTypeInFactor M D n) :
-    ¬ IsTypeIInftyFactor M D := fun h' ↦
-  top_notMem_typeInRange n ((h.2.2.2.symm.trans h'.2.2) ▸ Or.inr rfl)
+section PairwiseDisjointness
+variable [NonAssocRing M] [StarRing M] {D₁ D₂ : M → ℝ≥0∞}
 
-/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{II}_1$. -/
-theorem IsTypeInFactor.not_isTypeII1Factor {n : ℕ} (h : IsTypeInFactor M D n) :
-    ¬ IsTypeII1Factor M D := fun h' ↦ by
-  rcases (h.2.2.2.symm.trans h'.2.2.2) ▸ (by simp [typeII1Range] : (1 / 2 : ℝ≥0∞) ∈ typeII1Range)
-    with ⟨k, _, hk⟩
-  exact natCast_ne_one_half k hk
+/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{I}_\infty$ (for any dimension functions).
+-/
+theorem IsTypeInFactor.not_isTypeIInftyFactor {n : ℕ} (h : IsTypeInFactor M D₁ n) :
+    ¬ IsTypeIInftyFactor M D₂ := fun h' ↦
+  h'.not_isProjectionFinite h.isProjectionFinite
 
-/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{II}_\infty$. -/
-theorem IsTypeInFactor.not_isTypeIIInftyFactor {n : ℕ} (h : IsTypeInFactor M D n) :
-    ¬ IsTypeIIInftyFactor M D := fun h' ↦
-  top_notMem_typeInRange n ((h.2.2.2.symm.trans h'.2.2.2) ▸ mem_typeIIInftyRange ⊤)
+/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{II}_1$ (for any dimension functions). -/
+theorem IsTypeInFactor.not_isTypeII1Factor {n : ℕ} (h : IsTypeInFactor M D₁ n) :
+    ¬ IsTypeII1Factor M D₂ := fun h' ↦
+  h.not_isDiffuse h'.2.1
 
-/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{III}$. -/
-theorem IsTypeInFactor.not_isTypeIIIFactor {n : ℕ} (h : IsTypeInFactor M D n) :
-    ¬ IsTypeIIIFactor M D := fun h' ↦
-  top_notMem_typeInRange n ((h.2.2.2.symm.trans h'.2.2) ▸ by simp)
+/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{II}_\infty$ (for any dimension functions).
+-/
+theorem IsTypeInFactor.not_isTypeIIInftyFactor {n : ℕ} (h : IsTypeInFactor M D₁ n) :
+    ¬ IsTypeIIInftyFactor M D₂ := fun h' ↦
+  h.not_isDiffuse h'.2.1
 
-/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{II}_1$. -/
-theorem IsTypeIInftyFactor.not_isTypeII1Factor (h : IsTypeIInftyFactor M D) :
-    ¬ IsTypeII1Factor M D := fun h' ↦
-  top_notMem_typeII1Range ((h.2.2.symm.trans h'.2.2.2) ▸ Or.inr rfl)
+/-- A Type $\mathrm{I}_n$ factor is not of Type $\mathrm{III}$ (for any dimension functions). -/
+theorem IsTypeInFactor.not_isTypeIIIFactor {n : ℕ} (h : IsTypeInFactor M D₁ n) :
+    ¬ IsTypeIIIFactor M D₂ := fun h' ↦
+  h'.not_isProjectionFinite h.isProjectionFinite
 
-/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{II}_\infty$. -/
-theorem IsTypeIInftyFactor.not_isTypeIIInftyFactor (h : IsTypeIInftyFactor M D) :
-    ¬ IsTypeIIInftyFactor M D := fun h' ↦ by
-  rcases (h.2.2.symm.trans h'.2.2.2) ▸ mem_typeIIInftyRange (1 / 2 : ℝ≥0∞) with ⟨k, hk⟩ | htop
-  · exact natCast_ne_one_half k hk
-  · rw [one_div] at htop; exact ENNReal.inv_ne_top.mpr (by norm_num) htop
+/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{II}_1$ (for any dimension functions).
+-/
+theorem IsTypeIInftyFactor.not_isTypeII1Factor (h : IsTypeIInftyFactor M D₁) :
+    ¬ IsTypeII1Factor M D₂ := fun h' ↦
+  h.not_isDiffuse h'.2.1
 
-/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{III}$. -/
-theorem IsTypeIInftyFactor.not_isTypeIIIFactor (h : IsTypeIInftyFactor M D) :
-    ¬ IsTypeIIIFactor M D := fun h' ↦ by
-  have h1 : (1 : ℝ≥0∞) ∈ typeIIIRange := (h.2.2.symm.trans h'.2.2) ▸ Or.inl ⟨1, Nat.cast_one⟩
-  rcases mem_typeIIIRange_iff.mp h1 with h0 | htop
-  · exact one_ne_zero h0
-  · exact ENNReal.one_ne_top htop
+/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{II}_\infty$ (for any dimension
+functions). -/
+theorem IsTypeIInftyFactor.not_isTypeIIInftyFactor (h : IsTypeIInftyFactor M D₁) :
+    ¬ IsTypeIIInftyFactor M D₂ := fun h' ↦
+  h.not_isDiffuse h'.2.1
 
-/-- A Type $\mathrm{II}_1$ factor is not of Type $\mathrm{II}_\infty$. -/
-theorem IsTypeII1Factor.not_isTypeIIInftyFactor (h : IsTypeII1Factor M D) :
-    ¬ IsTypeIIInftyFactor M D := fun h' ↦
-  top_notMem_typeII1Range ((h.2.2.2.symm.trans h'.2.2.2) ▸ mem_typeIIInftyRange ⊤)
+/-- A Type $\mathrm{I}_\infty$ factor is not of Type $\mathrm{III}$ (for any dimension functions).
+-/
+theorem IsTypeIInftyFactor.not_isTypeIIIFactor (h : IsTypeIInftyFactor M D₁) :
+    ¬ IsTypeIIIFactor M D₂ := fun h' ↦ by
+  rcases h.exists_isFiniteProjection_ne_zero with ⟨p, hpfin, hp0⟩
+  exact (h'.isInfiniteProjection_of_ne_zero hpfin.isStarProjection hp0).not_isFiniteProjection hpfin
 
-/-- A Type $\mathrm{II}_1$ factor is not of Type $\mathrm{III}$. -/
-theorem IsTypeII1Factor.not_isTypeIIIFactor (h : IsTypeII1Factor M D) :
-    ¬ IsTypeIIIFactor M D := fun h' ↦
-  top_notMem_typeII1Range ((h.2.2.2.symm.trans h'.2.2) ▸ by simp)
+/-- A Type $\mathrm{II}_1$ factor is not of Type $\mathrm{II}_\infty$ (for any dimension
+functions). -/
+theorem IsTypeII1Factor.not_isTypeIIInftyFactor (h : IsTypeII1Factor M D₁) :
+    ¬ IsTypeIIInftyFactor M D₂ := fun h' ↦
+  h'.not_isProjectionFinite h.isProjectionFinite
 
-/-- A Type $\mathrm{II}_\infty$ factor is not of Type $\mathrm{III}$. -/
-theorem IsTypeIIInftyFactor.not_isTypeIIIFactor (h : IsTypeIIInftyFactor M D) :
-    ¬ IsTypeIIIFactor M D := by
-  intro h'
-  rcases mem_typeIIIRange_iff.mp ((h.2.2.2.symm.trans h'.2.2) ▸ mem_typeIIInftyRange (1 / 2))
-    with h0 | htop <;> rw [one_div] at *
-  · exact ENNReal.inv_ne_zero.mpr (by simp) h0
-  · exact ENNReal.inv_ne_top.mpr (by norm_num) htop
+/-- A Type $\mathrm{II}_1$ factor is not of Type $\mathrm{III}$ (for any dimension functions). -/
+theorem IsTypeII1Factor.not_isTypeIIIFactor (h : IsTypeII1Factor M D₁) :
+    ¬ IsTypeIIIFactor M D₂ := fun h' ↦
+  h'.not_isProjectionFinite h.isProjectionFinite
+
+/-- A Type $\mathrm{II}_\infty$ factor is not of Type $\mathrm{III}$ (for any dimension
+functions). -/
+theorem IsTypeIIInftyFactor.not_isTypeIIIFactor (h : IsTypeIIInftyFactor M D₁) :
+    ¬ IsTypeIIIFactor M D₂ := fun h' ↦ by
+  rcases h.exists_isFiniteProjection_ne_zero with ⟨p, hpfin, hp0⟩
+  exact (h'.isInfiniteProjection_of_ne_zero hpfin.isStarProjection hp0).not_isFiniteProjection hpfin
+
+end PairwiseDisjointness
 
 end Disjointness
 
@@ -577,7 +726,8 @@ theorem traceDimension_of_isStarProjection {n : ℕ} {p : Matrix (Fin n) (Fin n)
 $M_n(\mathbb{C})$. -/
 theorem isDimensionFunction_traceDimension (n : ℕ) :
     IsDimensionFunction (traceDimension (n := n)) := by
-  refine ⟨traceDimension_zero n, fun p hp hp0 ↦ ?_, fun p q hp hq hpq ↦ ?_, fun p q _ _ heq ↦ ?_⟩
+  refine ⟨traceDimension_zero n, fun p hp hp0 ↦ ?_, fun p q hp hq hpq ↦ ?_,
+    fun p q _ _ heq ↦ ?_, fun _ _ ↦ ENNReal.ofReal_lt_top⟩
   · rw [traceDimension_of_isStarProjection hp, Nat.cast_pos, Module.finrank_pos_iff,
       Submodule.nontrivial_iff_ne_bot, ne_eq, LinearMap.range_eq_bot]
     exact fun h ↦ hp0 (Matrix.toLin'.injective (h.trans (map_zero _).symm))
@@ -776,6 +926,20 @@ theorem not_isDimensionFunction_const_one :
     ¬ IsDimensionFunction (fun _ : Matrix (Fin 2) (Fin 2) ℂ ↦ (1 : ℝ≥0∞)) :=
   fun h ↦ one_ne_zero h.apply_zero
 
+/-- Negative witness for the finiteness axiom of `IsDimensionFunction` on $M_2(\mathbb{C})$:
+the degenerate $\{0, \infty\}$-valued map fails to assign finite dimension to $E_{11}$. -/
+theorem not_isDimensionFunction_zero_top :
+    ¬ IsDimensionFunction
+      (fun A : Matrix (Fin 2) (Fin 2) ℂ ↦ if A = 0 then (0 : ℝ≥0∞) else ⊤) := fun h ↦ by
+  have hlt := h.lt_top_of_isFiniteProjection isFiniteProjection_projE11
+  simp [projE11_ne_zero] at hlt
+
+/-- For every $n \ge 1$, $M_n(\mathbb{C})$ is not a Type $\mathrm{III}$ factor for any map $D$. -/
+theorem not_isTypeIIIFactor (n : ℕ) [NeZero n]
+    (D : Matrix (Fin n) (Fin n) ℂ → ℝ≥0∞) :
+    ¬ IsTypeIIIFactor (Matrix (Fin n) (Fin n) ℂ) D :=
+  (isTypeInFactor_traceDimension n).not_isTypeIIIFactor
+
 end Matrix
 
 /-! ### Unilateral Right Shift and Type $\mathrm{I}_\infty$ Realization on $\ell^2(\mathbb{N})$ -/
@@ -948,13 +1112,157 @@ noncomputable def rangeAddEquivOfOrthogonal {p q : H →L[ℂ] H}
 
 end RangeEquiv
 
+private noncomputable def lpShift {ι : Type*} [Infinite ι] :
+    lp (fun _ : ι ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ι ↦ ℂ) 2 := by
+  classical
+  let e : ℕ ↪ ι := Infinite.natEmbedding ι
+  let f : ι → ι := fun i ↦ if h : ∃ n : ℕ, e n = i then e (h.choose + 1) else i
+  have hf_inj : Function.Injective f := by
+    intro i j hij
+    by_cases hi : ∃ n : ℕ, e n = i <;> by_cases hj : ∃ m : ℕ, e m = j
+    · simp only [f, hi, hj, ↓reduceDIte] at hij
+      rw [← hi.choose_spec, ← hj.choose_spec, Nat.succ.inj (e.injective hij)]
+    · simp only [f, hi, hj, ↓reduceDIte] at hij
+      exact absurd ⟨hi.choose + 1, hij⟩ hj
+    · simp only [f, hi, hj, ↓reduceDIte] at hij
+      exact absurd ⟨hj.choose + 1, hij.symm⟩ hi
+    · simpa only [f, hi, hj, ↓reduceDIte] using hij
+  let g (x : lp (fun _ : ι ↦ ℂ) 2) (i : ι) : ℂ :=
+    if h : ∃ k : ι, f k = i then x h.choose else 0
+  have hg_comp (x : lp (fun _ : ι ↦ ℂ) 2) (j : ι) : g x (f j) = x j := by
+    have hex : ∃ k : ι, f k = f j := ⟨j, rfl⟩
+    simp only [g, hex, ↓reduceDIte, hf_inj hex.choose_spec]
+  have hg_zero (x : lp (fun _ : ι ↦ ℂ) 2) {i : ι} (hi : i ∉ Set.range f) : g x i = 0 := by
+    have hne : ¬ ∃ k : ι, f k = i := hi
+    simp only [g, hne, ↓reduceDIte]
+  have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
+  have hg_mem (x : lp (fun _ : ι ↦ ℂ) 2) : Memℓp (g x) 2 := by
+    apply memℓp_gen
+    have h0 : ∀ i ∉ Set.range f, ‖g x i‖ ^ (2 : ℝ≥0∞).toReal = 0 := fun i hi ↦ by
+      rw [hg_zero x hi, norm_zero, Real.zero_rpow h2pos.ne']
+    rw [← Function.Injective.summable_iff hf_inj h0]
+    exact ((lp.memℓp x).summable h2pos).congr fun j ↦ by simp [hg_comp]
+  exact
+    { toFun := fun x ↦ ⟨g x, hg_mem x⟩
+      map_add' := fun x y ↦ Subtype.ext <| funext fun i ↦ by
+        change g (x + y) i = g x i + g y i
+        by_cases h : ∃ k : ι, f k = i
+        · simp only [g, h, ↓reduceDIte]; rfl
+        · simp only [g, h, ↓reduceDIte, add_zero]
+      map_smul' := fun c x ↦ Subtype.ext <| funext fun i ↦ by
+        change g (c • x) i = c * g x i
+        by_cases h : ∃ k : ι, f k = i
+        · simp only [g, h, ↓reduceDIte]; rfl
+        · simp only [g, h, ↓reduceDIte, mul_zero]
+      norm_map' := fun x ↦ by
+        rw [lp.norm_eq_tsum_rpow h2pos, lp.norm_eq_tsum_rpow h2pos]
+        congr 1
+        have h0 : ∀ i ∉ Set.range f, ‖g x i‖ ^ (2 : ℝ≥0∞).toReal = 0 := fun i hi ↦ by
+          rw [hg_zero x hi, norm_zero, Real.zero_rpow h2pos.ne']
+        have hsupp : Function.support (fun i ↦ ‖g x i‖ ^ (2 : ℝ≥0∞).toReal) ⊆ Set.range f :=
+          fun i hi ↦ Classical.byContradiction fun hnot ↦ hi (h0 i hnot)
+        have hts : ∑' j : ι, ‖g x (f j)‖ ^ (2 : ℝ≥0∞).toReal =
+            ∑' i : ι, ‖g x i‖ ^ (2 : ℝ≥0∞).toReal := Function.Injective.tsum_eq hf_inj hsupp
+        change ∑' i : ι, ‖g x i‖ ^ (2 : ℝ≥0∞).toReal = ∑' i : ι, ‖x i‖ ^ (2 : ℝ≥0∞).toReal
+        exact hts.symm.trans (tsum_congr fun j ↦ by rw [hg_comp]) }
+
+private lemma lpShift_apply_zero {ι : Type*} [Infinite ι] (x : lp (fun _ : ι ↦ ℂ) 2) :
+    lpShift x (Infinite.natEmbedding ι 0) = 0 := by
+  classical
+  dsimp only [lpShift]
+  have hne : ¬ ∃ k : ι,
+      (if h : ∃ n : ℕ, Infinite.natEmbedding ι n = k then
+        Infinite.natEmbedding ι (h.choose + 1) else k) = Infinite.natEmbedding ι 0 := by
+    rintro ⟨k, hk⟩
+    by_cases h : ∃ n : ℕ, Infinite.natEmbedding ι n = k
+    · simp only [h, ↓reduceDIte] at hk
+      exact Nat.succ_ne_zero _ ((Infinite.natEmbedding ι).injective hk)
+    · simp only [h, ↓reduceDIte] at hk
+      exact h ⟨0, hk.symm⟩
+  exact dite_eq_right hne
+
+private lemma finite_range_of_isFiniteProjection {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {p : H →L[ℂ] H}
+    (hp : IsFiniteProjection p) : Module.Finite ℂ (LinearMap.range p.toLinearMap) := by
+  classical
+  by_contra hinf
+  let K : Submodule ℂ H := LinearMap.range p.toLinearMap
+  have hK_mem (x : H) : x ∈ K ↔ p x = x :=
+    ⟨fun ⟨y, hy⟩ ↦ by
+        rw [← hy]; change p (p y) = p y
+        rw [← mul_apply_eq_comp, hp.isStarProjection.isIdempotentElem.eq],
+      fun hx ↦ ⟨x, hx⟩⟩
+  have hK_closed : IsClosed (K : Set H) := by
+    have hset : (K : Set H) = {x : H | p x = x} := Set.ext hK_mem
+    exact hset ▸ isClosed_eq p.continuous continuous_id
+  have : CompleteSpace K := hK_closed.completeSpace_coe
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis ℂ K
+  have : Infinite w := by
+    rw [← not_finite_iff_infinite]
+    intro hwfin
+    let _ : Fintype w := Fintype.ofFinite w
+    let coeLin : lp (fun _ : w ↦ ℂ) 2 →ₗ[ℂ] (w → ℂ) :=
+      { toFun := fun x ↦ x
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }
+    have : Module.Finite ℂ (lp (fun _ : w ↦ ℂ) 2) :=
+      Module.Finite.of_injective coeLin Subtype.val_injective
+    exact hinf (Module.Finite.equiv b.repr.toLinearEquiv.symm)
+  let U : K →ₗᵢ[ℂ] K :=
+    b.repr.symm.toLinearIsometry.comp (lpShift.comp b.repr.toLinearIsometry)
+  let pK : H →L[ℂ] K := p.codRestrict K fun x ↦ ⟨x, rfl⟩
+  let V : H →L[ℂ] H := K.subtypeL.comp (U.toContinuousLinearMap.comp pK)
+  have hV_src : star V * V = p := ext fun x ↦ ext_inner_right ℂ fun y ↦ by
+    rw [mul_def, comp_apply, star_eq_adjoint, adjoint_inner_left]
+    change ⟪U (pK x), U (pK y)⟫_ℂ = ⟪p x, y⟫_ℂ
+    rw [U.inner_map_map]
+    change ⟪p x, p y⟫_ℂ = ⟪p x, y⟫_ℂ
+    rw [← adjoint_inner_left, ← star_eq_adjoint, hp.isStarProjection.isSelfAdjoint.star_eq,
+      ← mul_apply_eq_comp, hp.isStarProjection.isIdempotentElem.eq]
+  have hV_right : V * p = V := ext fun x ↦ by
+    change (U (pK (p x)) : H) = (U (pK x) : H)
+    have hpx : pK (p x) = pK x := Subtype.ext <| by
+      change p (p x) = p x
+      rw [← mul_apply_eq_comp, hp.isStarProjection.isIdempotentElem.eq]
+    rw [hpx]
+  have hV_left : p * V = V := ext fun x ↦ by
+    rw [mul_def, comp_apply]
+    exact (hK_mem (V x)).mp (U (pK x)).2
+  let q : H →L[ℂ] H := V * star V
+  have hq : IsStarProjection q := ⟨by
+    change (V * star V) * (V * star V) = V * star V
+    calc (V * star V) * (V * star V) = V * ((star V * V) * star V) := by simp only [mul_assoc]
+      _ = (V * p) * star V := by rw [hV_src, mul_assoc]
+      _ = V * star V := by rw [hV_right],
+    IsSelfAdjoint.mul_star_self V⟩
+  have hqp : ProjLe q p := (projLe_iff_mul_eq_right hq hp.isStarProjection).mpr <| by
+    rw [← mul_assoc, hV_left]
+  have hqp_eq : q = p := hp.eq_of_projLe_of_equiv hq hqp ⟨V, hV_src, rfl⟩
+  let i₀ : w := Infinite.natEmbedding w 0
+  let v₀ : H := (b i₀ : H)
+  have hv₀_star : star V v₀ = 0 := ext_inner_left ℂ fun x ↦ by
+    rw [star_eq_adjoint, adjoint_inner_right, inner_zero_right]
+    change ⟪U (pK x), b i₀⟫_ℂ = 0
+    rw [← b.repr.inner_map_map]
+    have hU : b.repr (U (pK x)) = lpShift (b.repr (pK x)) := by simp [U]
+    rw [hU, b.repr_self, lp.inner_single_right, lpShift_apply_zero]
+    simp
+  have hqv₀ : q v₀ = 0 := by
+    rw [show q = V * star V from rfl, mul_def, comp_apply, hv₀_star, map_zero]
+  have hpv₀ : p v₀ = v₀ := (hK_mem v₀).mp (b i₀).2
+  have hv₀_eq : v₀ = 0 := by rw [← hpv₀, ← hqp_eq, hqv₀]
+  have hnorm : ‖b i₀‖ = 1 := b.orthonormal.1 i₀
+  have hnorm0 : ‖b i₀‖ = 0 := by change ‖v₀‖ = 0; rw [hv₀_eq, norm_zero]
+  exact one_ne_zero (hnorm.symm.trans hnorm0)
+
 /-- The Hilbert-space range dimension `ContinuousLinearMap.rangeDimension` is a Murray–von Neumann
 dimension function on $\mathcal{B}(\mathcal{H})$. -/
 theorem isDimensionFunction_rangeDimension {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] :
     IsDimensionFunction (rangeDimension (H := H)) := by
   refine ⟨rangeDimension_zero H, fun p _ hp0 ↦ ?_, fun p q hp hq hpq ↦ ?_,
-    fun p q hp hq heq ↦ Submodule.extendedDim_congr (rangeEquivOfMurrayVonNeumannEquiv hp hq heq)⟩
+    fun p q hp hq heq ↦ Submodule.extendedDim_congr (rangeEquivOfMurrayVonNeumannEquiv hp hq heq),
+    fun p hp ↦ ?_⟩
   · classical
     by_cases hfin : Module.Finite ℂ (LinearMap.range p.toLinearMap)
     · simp only [rangeDimension, Submodule.extendedDim, hfin, ↓reduceIte, Nat.cast_pos]
@@ -963,6 +1271,9 @@ theorem isDimensionFunction_rangeDimension {H : Type*} [NormedAddCommGroup H]
     · simp [rangeDimension, Submodule.extendedDim, hfin]
   · exact Submodule.extendedDim_prod_congr (rangeAddEquivOfOrthogonal hp.isIdempotentElem
       hq.isIdempotentElem hpq (mul_eq_zero_symm_of_isStarProjection hp hq hpq))
+  · have : Module.Finite ℂ (LinearMap.range p.toLinearMap) := finite_range_of_isFiniteProjection hp
+    rw [rangeDimension_def, Submodule.extendedDim_of_finite]
+    exact ENNReal.natCast_lt_top _
 
 private lemma rangeDimension_rankOne {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {u : H} (hu : ‖u‖ = 1) : rangeDimension (InnerProductSpace.rankOne ℂ u u) = 1 := by
@@ -1021,5 +1332,12 @@ theorem isTypeIInftyFactor_rangeDimension_lp_two :
         isInfiniteProjection_one_lp_two.not_isFiniteProjection <|
           isDimensionFunction_rangeDimension.isFiniteProjection_of_lt_top (.one _)
             (lt_top_iff_ne_top.mpr hne)⟩
+
+/-- $\mathcal{B}(\ell^2(\mathbb{N}, \mathbb{C}))$ is not a Type $\mathrm{III}$ factor for any
+map $D$. -/
+theorem not_isTypeIIIFactor_lp_two
+    (D : (lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) → ℝ≥0∞) :
+    ¬ IsTypeIIIFactor (lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) D :=
+  isTypeIInftyFactor_rangeDimension_lp_two.not_isTypeIIIFactor
 
 end ContinuousLinearMap

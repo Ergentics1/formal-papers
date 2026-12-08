@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.LatinSquare.Basic
+public import PaperLib.Combinatorics.LatinSquare.CriticalSet
 public import PaperLib.Combinatorics.MatchingEnumeration.RegularMatching
 public import Mathlib.NumberTheory.Harmonic.Defs
 
@@ -36,10 +37,10 @@ lower bound and the Brégman–Minc perfect-matching upper bound from
 - `LatinSquare.rectangleCount`, `LatinSquare.rectangleCount_def`,
   `LatinSquare.rectangleCount_zero_left`, `LatinSquare.rectangleCount_one_left`,
   `LatinSquare.rectangleCount_pos`: enumeration of `r × n` Latin rectangles.
-- `LatinSquare.equivSubtype`, `LatinSquare.instFinite`, `LatinSquare.count`,
-  `LatinSquare.count_def`, `LatinSquare.count_eq_rectangleCount`, `LatinSquare.count_pos`,
-  `LatinSquare.count_zero`, `LatinSquare.count_one`, `LatinSquare.count_two`: enumeration and
-  base cases for `LatinSquare (Fin n)`.
+- `LatinSquare.equivSubtype`, `LatinSquare.count`, `LatinSquare.count_def`,
+  `LatinSquare.count_eq_rectangleCount`, `LatinSquare.count_pos`, `LatinSquare.count_zero`,
+  `LatinSquare.count_one`, `LatinSquare.count_two`: enumeration and base cases for
+  `LatinSquare (Fin n)`.
 - `LatinSquare.extensionGraph`, `LatinSquare.isBipartiteWith_extensionGraph`,
   `LatinSquare.isRegularOfDegree_extensionGraph`,
   `LatinSquare.card_extension_fiber_eq_perfectMatchingCount`,
@@ -132,10 +133,6 @@ lemma equivSubtype_apply {α : Type*} (L : LatinSquare α) :
 lemma equivSubtype_symm_apply {α : Type*}
     (L : {L : α → α → α // IsLatinSquare L}) (i j : α) :
     (equivSubtype α).symm L i j = L.1 i j := rfl
-
-/-- The type `LatinSquare α` is finite whenever `α` is finite. -/
-instance instFinite {α : Type*} [Finite α] : Finite (LatinSquare α) :=
-  Finite.of_equiv _ (equivSubtype α).symm
 
 /-- The number `L(n)` of Latin squares of order `n` on `Fin n`. -/
 noncomputable def count (n : ℕ) : ℕ :=

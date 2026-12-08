@@ -24,8 +24,9 @@ are scoped (`open scoped PiTensorProduct` and `open scoped OrthonormalBasis`).
 * `PiTensorProduct.instInnerProductSpaceCore`, `PiTensorProduct.instNormedAddCommGroup`,
   `PiTensorProduct.instInnerProductSpace`: scoped core, normed group, and `𝕜`-inner product space
   instances on `⨂[𝕜] i, E i` for `[Fintype ι]`.
-* `PiTensorProduct.inner_tprod`, `PiTensorProduct.norm_tprod`, `PiTensorProduct.norm_tprod_eq_one`:
-  multiplicativity of inner products and norms on pure tensors `⨂ₜ[𝕜] i, x i`.
+* `PiTensorProduct.inner_tprod`, `PaperLib.InnerProductSpace.PiTensorProduct.norm_tprod`,
+  `PiTensorProduct.norm_tprod_eq_one`: multiplicativity of inner products and norms on pure
+  tensors `⨂ₜ[𝕜] i, x i`.
 * `PiTensorProduct.singleSlotInsertIsometry`, `PiTensorProduct.finTwoIsometry`,
   `PiTensorProduct.congrIsometry`: canonical linear isometric equivalences for single-slot
   extraction `E j ⊗[𝕜] (⨂[𝕜] i : ({j}ᶜ : Set ι), E i) ≃ₗᵢ[𝕜] ⨂[𝕜] i, E i`, binary `Fin 2` tensor
@@ -308,10 +309,10 @@ theorem inner_tprod (x y : ∀ i, E i) :
     ⟪⨂ₜ[𝕜] i, x i, ⨂ₜ[𝕜] i, y i⟫_𝕜 = ∏ i, ⟪x i, y i⟫_𝕜 :=
   piInner_tprod x y
 
-/-- The norm of a pure tensor `⨂ₜ[𝕜] i, x i` in `⨂[𝕜] i, E i` equals the product of the norms
-`∏ i, ‖x i‖`. -/
+/-- The inner-product norm of a pure tensor `⨂ₜ[𝕜] i, x i` in `⨂[𝕜] i, E i` equals the product
+of the norms `∏ i, ‖x i‖`. -/
 @[scoped simp]
-theorem norm_tprod (x : ∀ i, E i) :
+theorem _root_.PaperLib.InnerProductSpace.PiTensorProduct.norm_tprod (x : ∀ i, E i) :
     ‖⨂ₜ[𝕜] i, x i‖ = ∏ i, ‖x i‖ := by
   have hsq : ‖⨂ₜ[𝕜] i, x i‖ ^ 2 = (∏ i, ‖x i‖) ^ 2 := by
     rw [← Finset.prod_pow]
@@ -332,7 +333,7 @@ theorem norm_tprod (x : ∀ i, E i) :
 norm `‖⨂ₜ[𝕜] i, x i‖ = 1`. -/
 theorem norm_tprod_eq_one {x : ∀ i, E i} (hx : ∀ i, ‖x i‖ = 1) :
     ‖⨂ₜ[𝕜] i, x i‖ = 1 := by
-  rw [norm_tprod]
+  rw [PaperLib.InnerProductSpace.PiTensorProduct.norm_tprod]
   exact Finset.prod_eq_one fun i _ ↦ hx i
 
 /-- Extensionality of vectors in `⨂[𝕜] i, E i` against pure tensors: if `X` and `Y` have equal
@@ -525,7 +526,8 @@ theorem norm_slotContract_le [DecidableEq ι] (j : ι) (φ : ∀ i : ({j}ᶜ : S
         ‖⟪⨂ₜ[𝕜] i, Function.subtypeNeLift j φ v i, ψ⟫_𝕜‖
           ≤ ‖⨂ₜ[𝕜] i, Function.subtypeNeLift j φ v i‖ * ‖ψ‖ := norm_inner_le_norm _ _
         _ = (‖v‖ * ∏ i : ({j}ᶜ : Set ι), ‖φ i‖) * ‖ψ‖ := by
-          rw [norm_tprod, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
+          rw [PaperLib.InnerProductSpace.PiTensorProduct.norm_tprod,
+            ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
           congr 2
           · simp [Function.subtypeNeLift_compl_self]
           · refine Finset.prod_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)

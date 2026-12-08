@@ -14,12 +14,12 @@ import Mathlib.Tactic.TFAE
 
 This module develops the complementarity spectrum `Digraph.complSpectrum` of finite directed graphs
 (`Digraph V`, permitting self-loops unless looplessness is assumed explicitly) via the adjacency
-matrix complementarity spectrum `(D.adjMatrix ℝ).complSpectrum`, bridging `Matrix.complSpectrum`
+matrix complementarity spectrum `(adjMatrix D ℝ).complSpectrum`, bridging `Matrix.complSpectrum`
 with strongly connected induced subdigraphs, strongly connected components (`Digraph.SCC`), directed
 cycles (`Digraph.directedCycle`), and the `[0, 1)` spectral gap:
 
 1. **Complementarity spectrum of a digraph (`Digraph.complSpectrum`)**:
-   definition via `D.adjMatrix ℝ`, nonnegativity, finiteness, nonemptiness on `[Nonempty V]`,
+   definition via `adjMatrix D ℝ`, nonnegativity, finiteness, nonemptiness on `[Nonempty V]`,
    boundedness by `D.spectralRadius` with `sSup D.complSpectrum = D.spectralRadius`,
    isomorphism invariance (`Digraph.Iso.complSpectrum_eq`), converse invariance
    (`Digraph.complSpectrum_reverse`), and containment of `D.spectralRadius` and
@@ -76,6 +76,7 @@ cycles (`Digraph.directedCycle`), and the `[0, 1)` spectral gap:
 
 open Finset Function Relation
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -86,23 +87,23 @@ section BasicComplSpectrum
 variable {V W : Type*}
 
 /-- The complementarity spectrum of a finite directed graph `D`, defined as
-`(D.adjMatrix ℝ).complSpectrum`. -/
+`(adjMatrix D ℝ).complSpectrum`. -/
 noncomputable def complSpectrum [Fintype V] (D : Digraph V) : Set ℝ :=
-  (D.adjMatrix ℝ).complSpectrum
+  (adjMatrix D ℝ).complSpectrum
 
 lemma complSpectrum_def [Fintype V] (D : Digraph V) :
-    D.complSpectrum = (D.adjMatrix ℝ).complSpectrum := rfl
+    D.complSpectrum = (adjMatrix D ℝ).complSpectrum := rfl
 
 @[simp, grind =] theorem mem_complSpectrum_iff [Fintype V] (D : Digraph V) (r : ℝ) :
-    r ∈ D.complSpectrum ↔ r ∈ (D.adjMatrix ℝ).complSpectrum := Iff.rfl
+    r ∈ D.complSpectrum ↔ r ∈ (adjMatrix D ℝ).complSpectrum := Iff.rfl
 
-private lemma adjMatrix_nonneg' (D : Digraph V) (i j : V) : 0 ≤ D.adjMatrix ℝ i j := by
+private lemma adjMatrix_nonneg' (D : Digraph V) (i j : V) : 0 ≤ adjMatrix D ℝ i j := by
   classical
   simp only [adjMatrix_apply]
   split_ifs <;> norm_num
 
 private lemma adjMatrix_induce (D : Digraph V) (S : Set V) :
-    (D.induce S).adjMatrix ℝ = Matrix.submatrixClass (D.adjMatrix ℝ) S := by
+    adjMatrix (D.induce S) ℝ = Matrix.submatrixClass (adjMatrix D ℝ) S := by
   classical
   ext u v
   simp [Matrix.submatrixClass_apply, adjMatrix_apply]
@@ -110,7 +111,7 @@ private lemma adjMatrix_induce (D : Digraph V) (S : Set V) :
 /-- On an empty vertex type, `D.complSpectrum` is empty. -/
 @[simp] theorem complSpectrum_isEmpty [Fintype V] [IsEmpty V] (D : Digraph V) :
     D.complSpectrum = ∅ :=
-  Matrix.complSpectrum_isEmpty (D.adjMatrix ℝ)
+  Matrix.complSpectrum_isEmpty (adjMatrix D ℝ)
 
 /-- Every element of `D.complSpectrum` is nonnegative. -/
 theorem nonneg_of_mem_complSpectrum [Fintype V] {D : Digraph V} {r : ℝ} (hr : r ∈ D.complSpectrum) :
@@ -153,7 +154,7 @@ D.complSpectrum`. -/
 theorem Iso.complSpectrum_eq [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) : D.complSpectrum = E.complSpectrum := by
   rw [complSpectrum_def, complSpectrum_def, ← φ.adjMatrix_submatrix]
-  exact Matrix.complSpectrum_reindex φ.toEquiv (E.adjMatrix ℝ)
+  exact Matrix.complSpectrum_reindex φ.toEquiv (adjMatrix E ℝ)
 
 /-- The complementarity spectrum of any induced subdigraph `D.induce S` is contained in
 `D.complSpectrum`. -/

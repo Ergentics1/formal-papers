@@ -55,6 +55,7 @@ class FormalizationYamlManifestTest(unittest.TestCase):
         authors=["Ada Lovelace"],
         raw_license="CC-BY-4.0",
         arxiv_id="2501.00001",
+        arxiv_version="v1",
         submitted_date="2025-01-01",
         source_type="article",
     )
@@ -69,10 +70,40 @@ class FormalizationYamlManifestTest(unittest.TestCase):
         authors=["Emmy Noether"],
         raw_license="CC0-1.0",
         arxiv_id="2501.00002",
+        arxiv_version="v1",
         submitted_date="2025-01-02",
     )
     self.assertNotIn("axioms", base["status"])
     self.assertEqual(fy.validate_formalization_yaml(base), [])
+
+    # arXiv sources MUST carry `arxiv_version: "v<N>"` (and agree with any versioned URL/ID).
+    no_ver = copy.deepcopy(base)
+    del no_ver["sources"][0]["arxiv_version"]
+    no_ver_errs = fy.validate_formalization_yaml(no_ver)
+    self.assertTrue(any("sources[0].arxiv_version: required" in e for e in no_ver_errs), no_ver_errs)
+
+    cat_only_no_ver = copy.deepcopy(no_ver)
+    cat_only_no_ver["sources"][0].pop("arxiv", None)
+    cat_only_no_ver["sources"][0]["id"] = "paper-2501-00002"
+    cat_only_no_ver["sources"][0]["url"] = "https://example.org/paper"
+    cat_only_no_ver["sources"][0]["source_category"] = "arxiv"
+    cat_errs = fy.validate_formalization_yaml(cat_only_no_ver)
+    self.assertTrue(any("sources[0].arxiv_version: required" in e for e in cat_errs), cat_errs)
+
+    url_skew = copy.deepcopy(base)
+    url_skew["sources"][0]["url"] = "https://arxiv.org/abs/2501.00002v3"
+    skew_errs = fy.validate_formalization_yaml(url_skew)
+    self.assertTrue(any("sources[0].url" in e and "conflicts" in e for e in skew_errs), skew_errs)
+
+    with self.assertRaises(fy.FormalizationYamlError):
+      fy.build_formalization_record(
+          slug="arxiv-2501.00002",
+          title="Unversioned Attempt",
+          authors=["Emmy Noether"],
+          raw_license="CC0-1.0",
+          arxiv_id="2501.00002",
+          submitted_date="2025-01-02",
+      )
 
     for valid_axioms in (
         [],
@@ -160,6 +191,7 @@ class FormalizationYamlManifestTest(unittest.TestCase):
           authors=["Ada Lovelace"],
           raw_license="CC-BY-4.0",
           arxiv_id="2501.00102",
+          arxiv_version="v1",
           submitted_date="2025-01-09",
       )
       fyaml = work_dir / "formalization.yaml"
@@ -197,6 +229,7 @@ class FormalizationYamlManifestTest(unittest.TestCase):
           authors=["Carl Gauss"],
           raw_license="CC-BY-4.0",
           arxiv_id="2502.00001",
+          arxiv_version="v1",
           submitted_date="2025-02-01",
       )
       fyaml = pdir / "formalization.yaml"
@@ -223,6 +256,18 @@ class FormalizationYamlManifestTest(unittest.TestCase):
       _, nc_errs = fy.validate_formalization_yaml_file(fyaml, require_intake_license=True)
       self.assertTrue(any("disallowed" in e for e in nc_errs), nc_errs)
 
+
+  def test_doi_fallback_url_keeps_full_doi(self) -> None:
+    rec = fy.build_formalization_record(
+        slug="dusart-2018",
+        title="Explicit estimates of some functions over primes",
+        authors=["Pierre Dusart"],
+        raw_license="CC-BY-4.0",
+        source_category="journals",
+        year=2018,
+        doi="https://doi.org/10.1007/s11139-016-9839-4",
+    )
+    self.assertEqual(rec["sources"][0]["url"], "https://doi.org/10.1007/s11139-016-9839-4")
 
   def test_historical_bce_and_pre1500_years(self) -> None:
     rec = fy.build_formalization_record(
@@ -269,6 +314,70 @@ class FormalizationYamlManifestTest(unittest.TestCase):
       doc["project"]["description"] = bad_txt
       errs = fy.validate_formalization_yaml(doc)
       self.assertTrue(any("LEGACY_OR_INTERNAL_PROSE" in e for e in errs), (bad_txt, errs))
+
+  def test_stamp_and_parse_status_axioms_matches_copybara(self) -> None:
+    rec = fy.build_formalization_record(
+        slug="arxiv-2501.00099",
+        title="Axiom Stamp Test",
+        authors=["Ada Lovelace"],
+        raw_license="CC-BY-4.0",
+        arxiv_id="2501.00099",
+        arxiv_version="v1",
+        submitted_date="2025-01-10",
+    )
+    sample = fy.dump_formalization_yaml(rec)
+    # Empty axiom list -> `  axioms: []`.
+    empty_txt = fy.stamp_status_axioms_text(sample, [])
+    self.assertIn("\n  axioms: []\n  sorry_count: 0\n", empty_txt)
+    self.assertRegex(empty_txt, fy.COPYBARA_STATUS_AXIOMS_RE)
+    empty_doc = fy.load_formalization_yaml(empty_txt)
+    self.assertEqual(empty_doc["status"]["axioms"], [])
+    self.assertEqual(fy.validate_formalization_yaml(empty_doc), [])
+
+    # Multi-wave `axioms-used:` union orders foundational axioms first and strips `.megatheoremAx`.
+    used = fy.parse_axioms_used_output(
+        'axioms-used: ["Quot.sound","PaperLib.Analysis.Foo.mega_thm.megatheoremAx"]\n'
+        'axioms-used: ["propext","Classical.choice","Quot.sound"]\n'
+    )
+    self.assertEqual(
+        used,
+        ["propext", "Classical.choice", "Quot.sound", "PaperLib.Analysis.Foo.mega_thm"],
+    )
+    full_txt = fy.stamp_status_axioms_text(empty_txt, used or [])
+    self.assertIn(
+        "\n  axioms:\n    - propext\n    - Classical.choice\n"
+        "    - Quot.sound\n    - PaperLib.Analysis.Foo.mega_thm\n  sorry_count: 0\n",
+        full_txt,
+    )
+    self.assertRegex(full_txt, fy.COPYBARA_STATUS_AXIOMS_RE)
+    full_doc = fy.load_formalization_yaml(full_txt)
+    self.assertEqual(full_doc["status"]["axioms"], used)
+    self.assertEqual(fy.validate_formalization_yaml(full_doc), [])
+
+    # Rejects disallowed axioms.
+    for bad in (["sorryAx"], ["_private.Foo.0.bar"], ["Papers.demo.ax"]):
+      with self.assertRaises(ValueError):
+        fy.canonicalize_status_axioms(bad)
+
+  def test_arxiv_category_validation(self) -> None:
+    base = fy.build_formalization_record(
+        slug="arxiv-2106.01319",
+        title="Category Validation Test",
+        authors=["Example Author"],
+        raw_license="CC-BY-4.0",
+        arxiv_id="2106.01319",
+        arxiv_version="v1",
+        submitted_date="2021-05-29",
+        arxiv_categories=["math.GM", "quant-ph", "alg-geom"],
+    )
+    self.assertEqual(fy.validate_formalization_yaml(base), [])
+
+    for bad_cat in ("arxiv", "hep-th.XX"):
+      bad_cls = copy.deepcopy(base)
+      bad_cls["classification"] = {"arxiv": [bad_cat]}
+      cls_errs = fy.validate_formalization_yaml(bad_cls)
+      self.assertTrue(any("$.classification.arxiv[0]" in e for e in cls_errs), (bad_cat, cls_errs))
+
 
 if __name__ == "__main__":
   unittest.main()

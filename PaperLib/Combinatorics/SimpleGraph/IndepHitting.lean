@@ -14,7 +14,7 @@ Bollobás–Erdős–Tuza conjectures on canonical `SimpleGraph` carriers:
 
 1. **Maximum independent set finsets and counts**: `SimpleGraph.maxIndepFinsets` and
    `SimpleGraph.maxIndepCount`, bridges to `G.IsNIndepSet G.indepNum`, `G.indepSetFinset`,
-   `G.maximalIndepFinsets`, `G.misCount`, and `G.indepSetCount`, isomorphism invariance, and exact
+   `G.maximalIndepFinsets`, `G.misCount`, and `G.nIndepSetCount`, isomorphism invariance, and exact
    values on `⊥`, `⊤`, empty types, and `cycleGraph 4`.
 2. **Maximum-independent-set hitting sets and hitting number**: `SimpleGraph.IsMaxIndepHittingSet`
    and `SimpleGraph.hittingNum`, upward monotonicity, isomorphism transport, full-vertex and
@@ -192,9 +192,9 @@ theorem maxIndepCount_le_misCount [Finite V] (G : SimpleGraph V) :
   rw [maxIndepCount_def, misCount_def]
   exact Finset.card_le_card G.maxIndepFinsets_subset_maximalIndepFinsets
 
-/-- `G.maxIndepCount` agrees with `G.indepSetCount G.indepNum`. -/
+/-- `G.maxIndepCount` agrees with `G.nIndepSetCount G.indepNum`. -/
 theorem maxIndepCount_eq_indepSetCount_indepNum [Finite V] (G : SimpleGraph V) :
-    G.maxIndepCount = G.indepSetCount G.indepNum := by
+    G.maxIndepCount = G.nIndepSetCount G.indepNum := by
   classical
   have : Fintype V := Fintype.ofFinite V
   rw [indepSetCount_eq_card_indepSetFinset, ← maxIndepFinsets_eq_indepSetFinset, maxIndepCount_def]

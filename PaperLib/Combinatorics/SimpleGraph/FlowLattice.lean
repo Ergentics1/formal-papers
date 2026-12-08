@@ -12,12 +12,9 @@ import Mathlib.Tactic.Linarith
 
 This module develops the integral flow lattice $\mathcal{F}(G)$ of a finite simple graph $G$
 equipped with its canonical Euclidean bilinear pairing, proves acyclicity vanishing and
-simple-cycle spanning of integer flows, and establishes the Bacher–de la Harpe–Nagnibeda
-orthogonal decomposition / separability theorem (`[bhpn97, Proposition 4]`): if the flow lattice
-$\mathcal{F}(G)$ of a finite connected bridgeless simple graph decomposes as a nontrivial
-orthogonal direct sum $L_0 \oplus_\perp L_1$, then $G$ is separable (has a cut-vertex $v$ and
-admits a wedge decomposition $G = G_0 \cup G_1$ meeting only at $v$ with nontrivial flow spaces
-$\mathcal{F}(G) = \mathcal{F}(G_0) \oplus_\perp \mathcal{F}(G_1)$).
+simple-cycle spanning of integer flows, establishes simple-cycle indecomposability under
+orthogonal direct-sum splittings $\mathcal{F}(G) = L_0 \oplus_\perp L_1$, and defines extension
+by zero and flow submodules for subgraphs $H \le G$.
 
 ## Main declarations
 
@@ -39,16 +36,11 @@ $\mathcal{F}(G) = \mathcal{F}(G_0) \oplus_\perp \mathcal{F}(G_1)$).
   `SimpleGraph.IsOrthogonalFlowSplit.toFlow_mem_or_mem`:
   orthogonal direct-sum splittings $\mathcal{F}(G) = L_0 \oplus_\perp L_1$ and simple-cycle
   indecomposability (`γ.toFlow ∈ L₀ ∨ γ.toFlow ∈ L₁`).
-* `SimpleGraph.extendFlowOfLE`, `SimpleGraph.IsSeparableWedgeAt`,
-  `SimpleGraph.isSeparableWedgeAt_iff`,
-  `SimpleGraph.IsOrthogonalFlowSplit.exists_isCutVertex_of_connected`,
-  `SimpleGraph.IsOrthogonalFlowSplit.exists_isSeparableWedgeAt_of_connected_of_bridgeless`,
-  `SimpleGraph.exists_nontrivial_isOrthogonalFlowSplit_iff_exists_isCutVertex`:
-  Bacher–de la Harpe–Nagnibeda separability theorem (`[bhpn97, Proposition 4]`).
-* `[Nontrivial]` positive and negative witnesses:
-  `SimpleGraph.not_exists_nontrivial_isOrthogonalFlowSplit_completeGraph_fin_three`,
-  `SimpleGraph.not_exists_nontrivial_isOrthogonalFlowSplit_completeGraph_fin_four`,
-  `SimpleGraph.bowtieGraph`, `SimpleGraph.exists_nontrivial_isOrthogonalFlowSplit_bowtieGraph`.
+* `SimpleGraph.extendFlowOfLE`, `SimpleGraph.extendFlowOfLE_mem_flowSpace`,
+  `SimpleGraph.edgeBilin_extendFlowOfLE`, `SimpleGraph.subgraphFlowSubmodule`,
+  `SimpleGraph.subgraphFlowSubmodule_le_flowSpace`, `SimpleGraph.mem_subgraphFlowSubmodule_iff`:
+  extension by zero of edge 1-chains from a subgraph $H \le G$ and the resulting flow submodule
+  of $\mathcal{F}(G)$.
 -/
 
 @[expose] public section

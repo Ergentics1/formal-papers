@@ -263,7 +263,7 @@ public theorem treewidth_completeBipartiteGraph_eq_min_card
 `min n r ≤ k`. -/
 public theorem hasTreewidthLe_completeBipartiteGraph_iff {n r k : ℕ} :
     (completeBipartiteGraph (Fin n) (Fin r)).HasTreewidthLe k ↔ min n r ≤ k := by
-  rw [← treewidth_le_iff, treewidth_completeBipartiteGraph_fin]
+  rw [← treewidth_le_iff_hasTreewidthLe, treewidth_completeBipartiteGraph_fin]
 
 end BipartiteTreewidth
 

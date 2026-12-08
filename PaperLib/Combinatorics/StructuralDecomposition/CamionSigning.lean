@@ -9,21 +9,19 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
-# Binary and Real Matrix Pivoting, Camion's Lemma, and TU Signing Uniqueness
+# Binary and Real Matrix Pivoting and Camion's Lemma
 
 This module develops the matrix-theoretic core for Gerards's short proof of Tutte's excluded-minor
 characterization of regular (totally unimodular) matroids:
 
 - **Signings and pivoting**: `Matrix.IsSignMatrix`, `Matrix.IsSigning`, `Matrix.IsRegularBinary`,
   binary pivoting (`Matrix.binPivot`), real integer pivoting (`Matrix.realPivot`), Schur-complement
-  determinant formulas, and total-unimodularity preservation under `realPivot`.
+  determinant formulas, total-unimodularity preservation under `realPivot`, and regularity
+  preservation under `binPivot`.
 - **Camion's minimal non-TU lemma**: every minimal non-totally-unimodular `{0, ±1}` square matrix
-  has determinant `±2`, every `(k-1) × (k-1)` minor equal to `±1`, and even row/column supports.
-- **Uniqueness of TU signings**: any two totally unimodular signings of the same binary matrix
-  differ by row and column sign-scalings.
-- **Zero-corner `3 × 3` obstruction**: every minimal non-regular binary matrix is pivot-equivalent
-  to one admitting a signing `B` with `B 0 0 = 0`, `B \ row 0` and `B \ col 0` TU, and top-left
-  `3 × 3` block `[[0, 1, 1], [1, 1, 0], [1, 0, 1]]`.
+  (`Matrix.IsMinimalNonTU`) has determinant `±2`, every `(k - 1) × (k - 1)` minor equal to `±1`,
+  and even row and column supports (`Matrix.IsMinimalNonTU.abs_det_eq_two_and_minors`,
+  `Matrix.IsMinimalNonTU.row_sum_zmod_two`, `Matrix.IsMinimalNonTU.col_sum_zmod_two`).
 -/
 
 @[expose] public section

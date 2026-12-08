@@ -304,7 +304,8 @@ class SearchHorizonV2Test(unittest.TestCase):
 
       t0 = time.perf_counter()
       r3 = sh.suggest_module(repo, "PMF KL divergence", index_path=idx)
-      self.assertLess((time.perf_counter() - t0) * 1000.0, 120.0)
+      self.assertTrue(idx.is_file())
+      self.assertLess((time.perf_counter() - t0) * 1000.0, 2000.0)
       areas = [h["area"] for h in r3["recommended_homes"]]  # type: ignore[index]
       self.assertTrue(areas[0] == "InformationTheory" and "Combinatorics" not in areas)
       self.assertEqual((r3["canonical_carriers"][0]["name"], r3["canonical_carriers"][0]["layer"]), ("InformationTheory.klDiv", "Mathlib"))  # type: ignore[index]

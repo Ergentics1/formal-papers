@@ -7,11 +7,13 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.FiberDisintegration
 
 /-!
-# Fiber von Neumann Algebras and Factor Disintegration
+# Fiber von Neumann Algebras and Measurability
 
 This module constructs the bounded *-representation `fiberOp` of the countable skeleton `sk.a₀`
 on `fiberSubspace sk x` for `GoodFiber sk x`, defines the fiber von Neumann algebra
-`fiberAlg sk x`, and establishes its measurability and factoriality a.e.
+`fiberAlg sk x`, develops the Gram-Schmidt orthonormal sequence `fiberOrthoSeq` and its Parseval
+identity, and proves the measurability of `fiberKernel`, the Gram-Schmidt data, and the central
+matrix condition `IsFiberCentralMatrix`.
 -/
 
 @[expose] public section

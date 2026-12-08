@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Complex.BohrInequality.Basic
 public import PaperLib.Analysis.Complex.BohrPhenomenon.Basic
 
 import PaperLib.Analysis.Complex.DiskSpace.Bergman
@@ -165,15 +166,6 @@ theorem diskDirichletArea_eq_zero_of_nonpos (f : ℂ → ℂ) {r : ℝ} (hr : r 
 /-- At `r = 0`, `Complex.diskDirichletArea f 0 = 0`. -/
 @[simp] theorem diskDirichletArea_zero (f : ℂ → ℂ) : diskDirichletArea f 0 = 0 :=
   diskDirichletArea_eq_zero_of_nonpos f le_rfl
-
-/-- Square-integrability of `deriv f` on every subdisk `Metric.ball (0 : ℂ) r` (`r < 1`) for `f`
-holomorphic on `Metric.ball (0 : ℂ) 1`. -/
-theorem integrableOn_norm_deriv_sq_ball {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) {r : ℝ} (hr : r < 1) :
-    IntegrableOn (fun z : ℂ ↦ ‖deriv f z‖ ^ 2) (Metric.ball 0 r) volume := by
-  have hcont : ContinuousOn (fun z : ℂ ↦ ‖deriv f z‖ ^ 2) (Metric.closedBall 0 r) :=
-    (((hf.deriv isOpen_ball).continuousOn.mono (closedBall_subset_ball hr)).norm).pow 2
-  exact (hcont.integrableOn_compact (isCompact_closedBall 0 r)).mono_set ball_subset_closedBall
 
 end DefinitionsAndBasicAPI
 

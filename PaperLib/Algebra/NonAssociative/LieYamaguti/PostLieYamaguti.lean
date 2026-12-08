@@ -14,9 +14,10 @@ Lie–Yamaguti algebra from any weight-`1` relative Rota–Baxter operator.
 
 - `LieYamaguti.PostAlgebra`, `LieYamaguti.PostAlgebra.starAssoc`, `LieYamaguti.PostAlgebra.postD`,
   `LieYamaguti.PostAlgebra.subBracket`, `LieYamaguti.PostAlgebra.subTriple`,
-  `LieYamaguti.PostAlgebra.ofIsAbelian`, `LieYamaguti.PostAlgebra.trivial`: bundled
-  post-Lie–Yamaguti algebras over `R`, associated multilinear operations, and abelian-underlying
-  constructor.
+  `LieYamaguti.PostAlgebra.ofIsAbelian`, `LieYamaguti.PostAlgebra.ofPostLie`,
+  `LieYamaguti.PostAlgebra.ofLieNegBracket`, `LieYamaguti.PostAlgebra.exists_centerless_nontrivial`,
+  `LieYamaguti.PostAlgebra.trivial`: bundled post-Lie–Yamaguti algebras over `R`, associated
+  multilinear operations, abelian-underlying and post-Lie constructors, and centerless witness.
 - `LieYamaguti.PostHom`, `LieYamaguti.PostEquiv`: homomorphisms and equivalences preserving all
   four operations, with full `FunLike`/`LinearMapClass`/`EquivLike`/`LinearEquivClass`,
   extensionality, identity/reflexivity, composition/transitivity, and inversion APIs.
@@ -44,8 +45,9 @@ namespace LieYamaguti
 
 /-- A *post-Lie–Yamaguti algebra* over a commutative ring `R` is a bundled Lie–Yamaguti algebra
 `(A, bracket, triple)` equipped with an `R`-bilinear binary product `postMul` and an `R`-trilinear
-ternary product `postTriple` satisfying compatibility laws `(PLY1)`–`(PLY5)`, centrality `(PLY6)`
-in `toAlgebra.center`, and bracket annihilation `(PLY7)`–`(PLY8)`. -/
+ternary product `postTriple` satisfying compatibility laws `(PLY1)`–`(PLY5)`, derivation and
+ternary compatibility `(PLY6)`–`(PLY7)` for `postMul` (matching standard post-Lie algebras when
+`triple = 0` and `postTriple = 0`), and center/annihilation laws `(PLY8)` for `postTriple`. -/
 @[ext]
 structure PostAlgebra (R : Type u) (A : Type v) [CommRing R] [AddCommGroup A] [Module R A]
     extends Algebra R A where
@@ -83,17 +85,20 @@ structure PostAlgebra (R : Type u) (A : Type v) [CommRing R] [AddCommGroup A] [M
     let st := fun u ↦ d u + postTriple x y u - postTriple y x u + triple x y u
     d (postTriple z w t) =
       postTriple (d z) w t + postTriple z (st w) t + postTriple z w (st t)
-  /-- Axiom `(PLY6a)`: every product `postMul x y` lies in `toAlgebra.center`. -/
-  postMul_mem_center' : ∀ x y : A, postMul x y ∈ toAlgebra.center
-  /-- Axiom `(PLY6b)`: every product `postTriple x y z` lies in `toAlgebra.center`. -/
+  /-- Axiom `(PLY6)`: `postMul x` is a derivation of the underlying binary bracket `bracket`. -/
+  postMul_bracket' : ∀ x y z : A,
+    postMul x (bracket y z) = bracket (postMul x y) z + bracket y (postMul x z)
+  /-- Axiom `(PLY7a)`: left-slot ternary skew-compatibility for `postMul x` on `triple`. -/
+  triple_postMul_left_add' : ∀ x y z w : A,
+    triple (postMul x y) z w + triple y (postMul x z) w = 0
+  /-- Axiom `(PLY7b)`: right-slot commutation of `postMul x` with `triple`. -/
+  postMul_triple' : ∀ x y z w : A,
+    postMul x (triple y z w) = triple y z (postMul x w)
+  /-- Axiom `(PLY8a)`: every product `postTriple x y z` lies in `toAlgebra.center`. -/
   postTriple_mem_center' : ∀ x y z : A, postTriple x y z ∈ toAlgebra.center
-  /-- Axiom `(PLY7a)`: `postMul x` annihilates underlying binary brackets. -/
-  postMul_bracket' : ∀ x y z : A, postMul x (bracket y z) = 0
-  /-- Axiom `(PLY7b)`: `postTriple` annihilates underlying binary brackets in the first slot. -/
+  /-- Axiom `(PLY8b)`: `postTriple` annihilates underlying binary brackets in the first slot. -/
   postTriple_bracket_left' : ∀ x y z w : A, postTriple (bracket x y) z w = 0
-  /-- Axiom `(PLY8a)`: `postMul x` annihilates underlying ternary brackets. -/
-  postMul_triple' : ∀ x y z w : A, postMul x (triple y z w) = 0
-  /-- Axiom `(PLY8b)`: `postTriple` annihilates underlying ternary brackets in the first slot. -/
+  /-- Axiom `(PLY8c)`: `postTriple` annihilates underlying ternary brackets in the first slot. -/
   postTriple_triple_left' : ∀ x y z w t : A, postTriple (triple x y z) w t = 0
 
 namespace PostAlgebra
@@ -109,14 +114,10 @@ def starAssoc (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] A :=
       { toFun := fun z ↦ P.postMul (P.postMul x y) z - P.postMul x (P.postMul y z)
         map_add' := fun _ _ ↦ by simp only [map_add]; abel
         map_smul' := fun _ _ ↦ by simp only [map_smul, RingHom.id_apply, smul_sub] })
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_sub])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_sub])
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_sub])
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_sub])
 
 /-- Evaluation formula for the associator `P.starAssoc`. -/
 @[grind =] theorem starAssoc_apply (P : PostAlgebra R A) (x y z : A) :
@@ -130,19 +131,12 @@ def postD (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] Module.End R A :=
       { toFun := fun z ↦
           P.postTriple z y x - P.postTriple z x y + P.starAssoc y x z - P.starAssoc x y z -
             P.postMul (P.bracket x y) z
-        map_add' := fun _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel
-        map_smul' := fun _ _ ↦ by
-          simp only [map_smul, LinearMap.smul_apply, RingHom.id_apply, smul_add, smul_sub] })
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_add,
-        smul_sub])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_add,
-        smul_sub])
+        map_add' := fun _ _ ↦ by simp; abel
+        map_smul' := fun _ _ ↦ by simp [smul_add, smul_sub] })
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_add, smul_sub])
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_add, smul_sub])
 
 /-- Evaluation formula for the derived operator `P.postD`. -/
 @[grind =] theorem postD_apply (P : PostAlgebra R A) (x y z : A) :
@@ -153,10 +147,8 @@ def postD (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] Module.End R A :=
 /-- Sub-adjacent binary bracket `[x, y]_C = x * y - y * x + [x, y]`, as an `R`-bilinear map. -/
 def subBracket (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.mk₂ R (fun x y ↦ P.postMul x y - P.postMul y x + P.bracket x y)
-    (fun _ _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, smul_add, smul_sub])
-    (fun _ _ _ ↦ by simp only [map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, smul_add, smul_sub])
+    (fun _ _ _ ↦ by simp; abel) (fun _ _ _ ↦ by simp [smul_add, smul_sub])
+    (fun _ _ _ ↦ by simp; abel) (fun _ _ _ ↦ by simp [smul_add, smul_sub])
 
 /-- Evaluation formula for the sub-adjacent binary bracket `P.subBracket`. -/
 @[grind =] theorem subBracket_apply (P : PostAlgebra R A) (x y : A) :
@@ -169,18 +161,12 @@ def subTriple (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] A :=
     (fun x y ↦
       { toFun := fun z ↦
           P.postD x y z + P.postTriple x y z - P.postTriple y x z + P.triple x y z
-        map_add' := fun _ _ ↦ by simp only [map_add]; abel
-        map_smul' := fun _ _ ↦ by simp only [map_smul, RingHom.id_apply, smul_add, smul_sub] })
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_add,
-        smul_sub])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply]; abel)
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply, smul_add,
-        smul_sub])
+        map_add' := fun _ _ ↦ by simp; abel
+        map_smul' := fun _ _ ↦ by simp [smul_add, smul_sub] })
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_add, smul_sub])
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp; abel)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp [smul_add, smul_sub])
 
 /-- Evaluation formula for the sub-adjacent ternary bracket `P.subTriple`. -/
 @[grind =] theorem subTriple_apply (P : PostAlgebra R A) (x y z : A) :
@@ -192,16 +178,10 @@ def postRightTriple (P : PostAlgebra R A) : A →ₗ[R] A →ₗ[R] Module.End R
   LinearMap.mk₂ R
     (fun x y ↦
       { toFun := fun z ↦ P.postTriple z x y
-        map_add' := fun _ _ ↦ by simp only [map_add, LinearMap.add_apply]
-        map_smul' := fun _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, RingHom.id_apply] })
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply])
+        map_add' := fun _ _ ↦ by simp
+        map_smul' := fun _ _ ↦ by simp })
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp) (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp) (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp)
 
 /-- Evaluation formula for `P.postRightTriple`. -/
 @[simp, grind =] theorem postRightTriple_apply (P : PostAlgebra R A) (x y z : A) :
@@ -238,41 +218,34 @@ theorem postD_postTriple (P : PostAlgebra R A) (x y z w t : A) :
         P.postTriple z w (P.subTriple x y t) :=
   P.postD_postTriple' x y z w t
 
-/-- Axiom `(PLY6a)`: `P.postMul x y` belongs to `P.toAlgebra.center`. -/
-theorem postMul_mem_center (P : PostAlgebra R A) (x y : A) : P.postMul x y ∈ P.toAlgebra.center :=
-  P.postMul_mem_center' x y
-/-- Axiom `(PLY6b)`: `P.postTriple x y z` belongs to `P.toAlgebra.center`. -/
+/-- Axiom `(PLY6)`: `P.postMul x` is a derivation of `P.bracket`. -/
+theorem postMul_bracket (P : PostAlgebra R A) (x y z : A) :
+    P.postMul x (P.bracket y z) = P.bracket (P.postMul x y) z + P.bracket y (P.postMul x z) :=
+  P.postMul_bracket' x y z
+/-- Axiom `(PLY7a)`: left-slot ternary skew-compatibility for `P.postMul x` on `P.triple`. -/
+theorem triple_postMul_left_add (P : PostAlgebra R A) (x y z w : A) :
+    P.triple (P.postMul x y) z w + P.triple y (P.postMul x z) w = 0 :=
+  P.triple_postMul_left_add' x y z w
+/-- Axiom `(PLY7b)`: right-slot commutation of `P.postMul x` with `P.triple`. -/
+theorem postMul_triple (P : PostAlgebra R A) (x y z w : A) :
+    P.postMul x (P.triple y z w) = P.triple y z (P.postMul x w) :=
+  P.postMul_triple' x y z w
+/-- `P.postMul x` is a derivation of `P.triple`. -/
+theorem postMul_triple_deriv (P : PostAlgebra R A) (x y z w : A) :
+    P.postMul x (P.triple y z w) =
+      P.triple (P.postMul x y) z w + P.triple y (P.postMul x z) w +
+        P.triple y z (P.postMul x w) := by
+  rw [P.triple_postMul_left_add x y z w, zero_add, P.postMul_triple x y z w]
+
+/-- Axiom `(PLY8a)`: `P.postTriple x y z` belongs to `P.toAlgebra.center`. -/
 theorem postTriple_mem_center (P : PostAlgebra R A) (x y z : A) :
     P.postTriple x y z ∈ P.toAlgebra.center := P.postTriple_mem_center' x y z
-/-- `P.postD x y z` belongs to `P.toAlgebra.center`. -/
-theorem postD_mem_center (P : PostAlgebra R A) (x y z : A) :
-    P.postD x y z ∈ P.toAlgebra.center := by
-  rw [P.postD_apply, P.starAssoc_apply, P.starAssoc_apply]
-  exact sub_mem (sub_mem (add_mem (sub_mem (P.postTriple_mem_center z y x)
-    (P.postTriple_mem_center z x y)) (sub_mem (P.postMul_mem_center _ z)
-    (P.postMul_mem_center y _))) (sub_mem (P.postMul_mem_center _ z) (P.postMul_mem_center x _)))
-    (P.postMul_mem_center _ z)
-
-/-- Left binary bracket annihilation by `P.postMul x y`. -/
-@[simp] theorem bracket_postMul_left (P : PostAlgebra R A) (x y z : A) :
-    P.bracket (P.postMul x y) z = 0 :=
-  P.toAlgebra.bracket_eq_zero_of_mem_center (P.postMul_mem_center x y) z
-/-- Right binary bracket annihilation by `P.postMul x y`. -/
-@[simp] theorem bracket_postMul_right (P : PostAlgebra R A) (x y z : A) :
-    P.bracket z (P.postMul x y) = 0 :=
-  P.toAlgebra.bracket_eq_zero_right_of_mem_center (P.postMul_mem_center x y) z
-/-- Left ternary bracket annihilation by `P.postMul x y`. -/
-@[simp] theorem triple_postMul_left (P : PostAlgebra R A) (x y z w : A) :
-    P.triple (P.postMul x y) z w = 0 :=
-  P.toAlgebra.triple_eq_zero_left_of_mem_center (P.postMul_mem_center x y) z w
-/-- Middle ternary bracket annihilation by `P.postMul x y`. -/
-@[simp] theorem triple_postMul_mid (P : PostAlgebra R A) (x y z w : A) :
-    P.triple z (P.postMul x y) w = 0 :=
-  P.toAlgebra.triple_eq_zero_mid_of_mem_center (P.postMul_mem_center x y) z w
-/-- Right ternary bracket annihilation by `P.postMul x y`. -/
-@[simp] theorem triple_postMul_right (P : PostAlgebra R A) (x y z w : A) :
-    P.triple z w (P.postMul x y) = 0 :=
-  P.toAlgebra.triple_eq_zero_right_of_mem_center (P.postMul_mem_center x y) z w
+/-- Axiom `(PLY8b)`: `P.postTriple` annihilates underlying binary brackets in the first slot. -/
+@[simp] theorem postTriple_bracket_left (P : PostAlgebra R A) (x y z w : A) :
+    P.postTriple (P.bracket x y) z w = 0 := P.postTriple_bracket_left' x y z w
+/-- Axiom `(PLY8c)`: `P.postTriple` annihilates underlying ternary brackets in the first slot. -/
+@[simp] theorem postTriple_triple_left (P : PostAlgebra R A) (x y z w t : A) :
+    P.postTriple (P.triple x y z) w t = 0 := P.postTriple_triple_left' x y z w t
 
 /-- Left binary bracket annihilation by `P.postTriple x y z`. -/
 @[simp] theorem bracket_postTriple_left (P : PostAlgebra R A) (x y z w : A) :
@@ -295,45 +268,52 @@ theorem postD_mem_center (P : PostAlgebra R A) (x y z : A) :
     P.triple w t (P.postTriple x y z) = 0 :=
   P.toAlgebra.triple_eq_zero_right_of_mem_center (P.postTriple_mem_center x y z) w t
 
-/-- Left binary bracket annihilation by `P.postD x y z`. -/
-@[simp] theorem bracket_postD_left (P : PostAlgebra R A) (x y z w : A) :
-    P.bracket (P.postD x y z) w = 0 :=
-  P.toAlgebra.bracket_eq_zero_of_mem_center (P.postD_mem_center x y z) w
-/-- Right binary bracket annihilation by `P.postD x y z`. -/
-@[simp] theorem bracket_postD_right (P : PostAlgebra R A) (x y z w : A) :
-    P.bracket w (P.postD x y z) = 0 :=
-  P.toAlgebra.bracket_eq_zero_right_of_mem_center (P.postD_mem_center x y z) w
-/-- Left ternary bracket annihilation by `P.postD x y z`. -/
-@[simp] theorem triple_postD_left (P : PostAlgebra R A) (x y z w t : A) :
-    P.triple (P.postD x y z) w t = 0 :=
-  P.toAlgebra.triple_eq_zero_left_of_mem_center (P.postD_mem_center x y z) w t
-/-- Middle ternary bracket annihilation by `P.postD x y z`. -/
-@[simp] theorem triple_postD_mid (P : PostAlgebra R A) (x y z w t : A) :
-    P.triple w (P.postD x y z) t = 0 :=
-  P.toAlgebra.triple_eq_zero_mid_of_mem_center (P.postD_mem_center x y z) w t
-/-- Right ternary bracket annihilation by `P.postD x y z`. -/
-@[simp] theorem triple_postD_right (P : PostAlgebra R A) (x y z w t : A) :
-    P.triple w t (P.postD x y z) = 0 :=
-  P.toAlgebra.triple_eq_zero_right_of_mem_center (P.postD_mem_center x y z) w t
+/-- `P.postD x y` is a derivation of `P.bracket`. -/
+theorem postD_bracket (P : PostAlgebra R A) (x y z w : A) :
+    P.postD x y (P.bracket z w) =
+      P.bracket (P.postD x y z) w + P.bracket z (P.postD x y w) := by
+  simp only [P.postD_apply, P.starAssoc_apply, P.postTriple_bracket_left, P.postMul_bracket,
+    map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
+    P.bracket_postTriple_left, P.bracket_postTriple_right]
+  abel
 
-/-- Axiom `(PLY7a)`: `P.postMul x` annihilates underlying binary brackets. -/
-@[simp] theorem postMul_bracket (P : PostAlgebra R A) (x y z : A) :
-    P.postMul x (P.bracket y z) = 0 := P.postMul_bracket' x y z
-/-- Axiom `(PLY7b)`: `P.postTriple` annihilates underlying binary brackets in the first slot. -/
-@[simp] theorem postTriple_bracket_left (P : PostAlgebra R A) (x y z w : A) :
-    P.postTriple (P.bracket x y) z w = 0 := P.postTriple_bracket_left' x y z w
-/-- Axiom `(PLY8a)`: `P.postMul x` annihilates underlying ternary brackets. -/
-@[simp] theorem postMul_triple (P : PostAlgebra R A) (x y z w : A) :
-    P.postMul x (P.triple y z w) = 0 := P.postMul_triple' x y z w
-/-- Axiom `(PLY8b)`: `P.postTriple` annihilates underlying ternary brackets in the first slot. -/
-@[simp] theorem postTriple_triple_left (P : PostAlgebra R A) (x y z w t : A) :
-    P.postTriple (P.triple x y z) w t = 0 := P.postTriple_triple_left' x y z w t
-/-- `P.postD x y` annihilates underlying binary brackets. -/
-@[simp] theorem postD_bracket_right (P : PostAlgebra R A) (x y z w : A) :
-    P.postD x y (P.bracket z w) = 0 := by simp [P.postD_apply, P.starAssoc_apply]
-/-- `P.postD x y` annihilates underlying ternary brackets. -/
-@[simp] theorem postD_triple_right (P : PostAlgebra R A) (x y z w t : A) :
-    P.postD x y (P.triple z w t) = 0 := by simp [P.postD_apply, P.starAssoc_apply]
+/-- Left-slot ternary skew-compatibility for `P.postD x y` on `P.triple`. -/
+theorem triple_postD_left_add (P : PostAlgebra R A) (x y z w t : A) :
+    P.triple (P.postD x y z) w t + P.triple z (P.postD x y w) t = 0 := by
+  have hxy : P.triple (P.postMul x (P.postMul y z)) w t =
+      P.triple z (P.postMul y (P.postMul x w)) t := by
+    have h1 := P.triple_postMul_left_add x (P.postMul y z) w t
+    have h2 := P.triple_postMul_left_add y z (P.postMul x w) t
+    apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr (h1.trans h2.symm) using 1; abel
+  have hyx : P.triple (P.postMul y (P.postMul x z)) w t =
+      P.triple z (P.postMul x (P.postMul y w)) t := by
+    have h1 := P.triple_postMul_left_add y (P.postMul x z) w t
+    have h2 := P.triple_postMul_left_add x z (P.postMul y w) t
+    apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr (h1.trans h2.symm) using 1; abel
+  have h1 := P.triple_postMul_left_add (P.postMul y x) z w t
+  have h2 := P.triple_postMul_left_add (P.postMul x y) z w t
+  have h3 := P.triple_postMul_left_add (P.bracket x y) z w t
+  simp only [P.postD_apply, P.starAssoc_apply, map_add, map_sub, LinearMap.add_apply,
+    LinearMap.sub_apply, P.triple_postTriple_left, P.triple_postTriple_mid, hxy, hyx]
+  have hsum :
+      (P.triple (P.postMul (P.postMul y x) z) w t + P.triple z (P.postMul (P.postMul y x) w) t) -
+      (P.triple (P.postMul (P.postMul x y) z) w t + P.triple z (P.postMul (P.postMul x y) w) t) -
+      (P.triple (P.postMul (P.bracket x y) z) w t + P.triple z (P.postMul (P.bracket x y) w) t) =
+      0 := by rw [h1, h2, h3, sub_self, sub_self]
+  apply eq_of_sub_eq_zero; convert hsum using 1; abel
+
+/-- Right-slot commutation of `P.postD x y` with `P.triple`. -/
+theorem postD_triple (P : PostAlgebra R A) (x y z w t : A) :
+    P.postD x y (P.triple z w t) = P.triple z w (P.postD x y t) := by
+  simp only [P.postD_apply, P.starAssoc_apply, P.postTriple_triple_left, P.postMul_triple,
+    map_add, map_sub, P.triple_postTriple_right]
+
+/-- `P.postD x y` is a derivation of `P.triple`. -/
+theorem postD_triple_deriv (P : PostAlgebra R A) (x y z w t : A) :
+    P.postD x y (P.triple z w t) =
+      P.triple (P.postD x y z) w t + P.triple z (P.postD x y w) t +
+        P.triple z w (P.postD x y t) := by
+  rw [P.triple_postD_left_add x y z w t, zero_add, P.postD_triple x y z w t]
 
 /-! #### Skew-symmetry and sub-adjacent Lie–Yamaguti identities -/
 
@@ -368,10 +348,13 @@ theorem subBracket_jacobi_add_subTriple (P : PostAlgebra R A) (x y z : A) :
       (P.postMul a (P.postMul b c) - P.postMul b (P.postMul a c) -
         P.postMul c (P.postMul a b) + P.postMul c (P.postMul b a)) +
       (P.postTriple c b a - P.postTriple c a b + P.postTriple a b c - P.postTriple b a c) +
+      (P.bracket (P.postMul a b) c - P.bracket (P.postMul b a) c -
+        P.bracket (P.postMul c a) b + P.bracket (P.postMul c b) a) +
       P.bracket (P.bracket a b) c + P.triple a b c := fun a b c ↦ by
     simp only [P.subBracket_apply, P.subTriple_apply, P.postD_apply, P.starAssoc_apply,
       map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, P.postMul_bracket,
-      P.bracket_postMul_left, sub_zero, add_zero]; abel
+      P.bracket_skew a (P.postMul c b)]
+    abel
   have hsum : (P.subBracket (P.subBracket x y) z + P.subTriple x y z) +
       (P.subBracket (P.subBracket y z) x + P.subTriple y z x) +
       (P.subBracket (P.subBracket z x) y + P.subTriple z x y) =
@@ -416,13 +399,23 @@ theorem subTriple_subBracket_cycle (P : PostAlgebra R A) (x y z w : A) :
   have hp1 : ∀ a b c : A, P.postTriple (P.subBracket a b) c w =
       P.postTriple (P.postMul a b) c w - P.postTriple (P.postMul b a) c w := fun _ _ _ ↦ by
     simp [P.subBracket_apply]
-  have hp2 : ∀ a b c : A, P.triple (P.subBracket a b) c w = P.triple (P.bracket a b) c w :=
-    fun _ _ _ ↦ by simp [P.subBracket_apply]
+  have hp2 : ∀ a b c : A, P.triple (P.subBracket a b) c w =
+      P.triple (P.postMul a b) c w - P.triple (P.postMul b a) c w +
+        P.triple (P.bracket a b) c w := fun _ _ _ ↦ by
+    simp [P.subBracket_apply]
+  have ht1 : P.triple (P.postMul x y) z w = -P.triple y (P.postMul x z) w :=
+    eq_neg_of_add_eq_zero_left (P.triple_postMul_left_add x y z w)
+  have ht2 : P.triple (P.postMul y z) x w = -P.triple z (P.postMul y x) w :=
+    eq_neg_of_add_eq_zero_left (P.triple_postMul_left_add y z x w)
+  have ht3 : P.triple (P.postMul z x) y w = -P.triple x (P.postMul z y) w :=
+    eq_neg_of_add_eq_zero_left (P.triple_postMul_left_add z x y w)
   simp only [P.subTriple_apply, hp1, P.postTriple_subBracket_mid, hp2]
   have hd : P.postD (P.subBracket x y) z w =
       -P.postD (P.subBracket y z) x w - P.postD (P.subBracket z x) y w := by
     apply eq_of_sub_eq_zero; convert P.postD_subBracket_cyclic x y z w using 1; abel
-  rw [hd]; convert P.triple_bracket_cycle x y z w using 1; abel
+  rw [hd, ht1, ht2, ht3, P.triple_skew_left (P.postMul x z) y w,
+    P.triple_skew_left (P.postMul y x) z w, P.triple_skew_left (P.postMul z y) x w]
+  convert P.triple_bracket_cycle x y z w using 1; abel
 
 /-- Sub-adjacent Lie–Yamaguti identity `(LY3)` on a post-Lie–Yamaguti algebra. -/
 theorem subTriple_subBracket_right (P : PostAlgebra R A) (x y z w : A) :
@@ -433,17 +426,23 @@ theorem subTriple_subBracket_right (P : PostAlgebra R A) (x y z w : A) :
     apply eq_of_sub_eq_zero
     convert neg_eq_zero.mpr (sub_eq_zero.mpr (P.subTriple_postMul x y a b)) using 1; abel
   have hdzw : P.postD x y (P.subBracket z w) =
-      P.postD x y (P.postMul z w) - P.postD x y (P.postMul w z) := by
-    rw [P.subBracket_apply z w, map_add, map_sub, P.postD_bracket_right, add_zero]
+      P.postD x y (P.postMul z w) - P.postD x y (P.postMul w z) +
+        P.bracket (P.postD x y z) w + P.bracket z (P.postD x y w) := by
+    rw [P.subBracket_apply z w, map_add, map_sub, P.postD_bracket]; abel
   have hly : P.triple x y (P.subBracket z w) =
-      P.bracket (P.triple x y z) w + P.bracket z (P.triple x y w) := by
-    simp [P.subBracket_apply, P.triple_bracket_right]
+      P.postMul z (P.triple x y w) - P.postMul w (P.triple x y z) +
+        P.bracket (P.triple x y z) w + P.bracket z (P.triple x y w) := by
+    rw [P.subBracket_apply z w, map_add, map_sub, ← P.postMul_triple z x y w,
+      ← P.postMul_triple w x y z, P.triple_bracket_right]; abel
   have hpm_st : ∀ u a b c : A, P.postMul u (P.subTriple a b c) =
       P.postMul u (P.postD a b c) + P.postMul u (P.postTriple a b c) -
-        P.postMul u (P.postTriple b a c) := fun _ _ _ _ ↦ by simp [P.subTriple_apply]
-  have hbr1 : P.bracket (P.subTriple x y z) w = P.bracket (P.triple x y z) w := by
+        P.postMul u (P.postTriple b a c) + P.postMul u (P.triple a b c) := fun _ _ _ _ ↦ by
     simp [P.subTriple_apply]
-  have hbr2 : P.bracket z (P.subTriple x y w) = P.bracket z (P.triple x y w) := by
+  have hbr1 : P.bracket (P.subTriple x y z) w =
+      P.bracket (P.postD x y z) w + P.bracket (P.triple x y z) w := by
+    simp [P.subTriple_apply]
+  have hbr2 : P.bracket z (P.subTriple x y w) =
+      P.bracket z (P.postD x y w) + P.bracket z (P.triple x y w) := by
     simp [P.subTriple_apply]
   rw [P.subTriple_apply x y (P.subBracket z w), P.postTriple_subBracket_right x y z w,
     P.postTriple_subBracket_right y x z w, hly, hdzw, hd z w, hd w z,
@@ -485,28 +484,31 @@ theorem subTriple_subTriple (P : PostAlgebra R A) (x y z w t : A) :
       P.subTriple (P.subTriple x y z) w t + P.subTriple z (P.subTriple x y w) t +
         P.subTriple z w (P.subTriple x y t) := by
   have hd' := eq_sub_of_add_eq (P.postD_subTriple_add x y z w t)
+  have htD : P.triple (P.postD x y z) w t = -P.triple z (P.postD x y w) t :=
+    eq_neg_of_add_eq_zero_left (P.triple_postD_left_add x y z w t)
   have hdst : ∀ p q a b c : A, P.postD p q (P.subTriple a b c) =
       P.postD p q (P.postD a b c) + P.postD p q (P.postTriple a b c) -
-        P.postD p q (P.postTriple b a c) := fun p q a b c ↦ by
-    rw [P.subTriple_apply a b c, map_add, map_sub, map_add, P.postD_triple_right, add_zero]
+        P.postD p q (P.postTriple b a c) + P.triple a b (P.postD p q c) := fun p q a b c ↦ by
+    rw [P.subTriple_apply a b c, map_add, map_sub, map_add, P.postD_triple]
   have hpt_st : ∀ a b c u v : A, P.postTriple (P.subTriple a b c) u v =
       P.postTriple (P.postD a b c) u v + P.postTriple (P.postTriple a b c) u v -
         P.postTriple (P.postTriple b a c) u v := fun _ _ _ _ _ ↦ by simp [P.subTriple_apply]
-  have htr1 : P.triple (P.subTriple x y z) w t = P.triple (P.triple x y z) w t := by
+  have htr1 : P.triple (P.subTriple x y z) w t =
+      P.triple (P.postD x y z) w t + P.triple (P.triple x y z) w t := by simp [P.subTriple_apply]
+  have htr2 : P.triple z (P.subTriple x y w) t =
+      P.triple z (P.postD x y w) t + P.triple z (P.triple x y w) t := by simp [P.subTriple_apply]
+  have htr3 : ∀ a b c u v : A, P.triple u v (P.subTriple a b c) =
+      P.triple u v (P.postD a b c) + P.triple u v (P.triple a b c) := fun _ _ _ _ _ ↦ by
     simp [P.subTriple_apply]
-  have htr2 : P.triple z (P.subTriple x y w) t = P.triple z (P.triple x y w) t := by
-    simp [P.subTriple_apply]
-  have htr3 : ∀ a b c u v : A, P.triple u v (P.subTriple a b c) = P.triple u v (P.triple a b c) :=
-    fun _ _ _ _ _ ↦ by simp [P.subTriple_apply]
   rw [P.subTriple_apply x y (P.subTriple z w t), hdst x y z w t, P.postD_postTriple x y z w t,
     P.postD_postTriple x y w z t, P.postTriple_subTriple_right x y z w t,
     P.postTriple_subTriple_right y x z w t, htr3 z w t x y, P.triple_triple x y z w t,
     P.subTriple_apply (P.subTriple x y z) w t, P.subTriple_apply z (P.subTriple x y w) t,
     P.subTriple_apply z w (P.subTriple x y t), hdst z w x y t, hpt_st x y z w t, hpt_st x y w z t,
-    htr1, htr2, htr3 x y t z w, hd']
+    htr1, htr2, htr3 x y t z w, hd', htD]
   abel
 
-/-! #### Abelian-underlying specialization and trivial structure -/
+/-! #### Abelian-underlying, post-Lie, and trivial specializations -/
 
 /-- When the underlying Lie–Yamaguti algebra is abelian, `P.postD` drops `- P.postMul [x, y] z`. -/
 theorem postD_of_isAbelian (P : PostAlgebra R A) (hA : P.toAlgebra.IsAbelian) (x y z : A) :
@@ -574,12 +576,14 @@ def ofIsAbelian {LY : Algebra R A} (hLY : LY.IsAbelian)
     simp only [hLY.bracket_eq_zero x y, hLY.triple_eq_zero x y w, hLY.triple_eq_zero x y t,
       map_zero, LinearMap.zero_apply, sub_zero, add_zero]
     exact hply5 x y z w t
-  postMul_mem_center' _ _ := by rw [LY.isAbelian_iff_center_eq_top.mp hLY]; trivial
+  postMul_bracket' _ y z := by
+    rw [hLY.bracket_eq_zero y z, hLY.bracket_eq_zero, hLY.bracket_eq_zero, map_zero, add_zero]
+  triple_postMul_left_add' _ _ _ _ := by
+    rw [hLY.triple_eq_zero, hLY.triple_eq_zero, add_zero]
+  postMul_triple' _ y z w := by rw [hLY.triple_eq_zero y z w, hLY.triple_eq_zero, map_zero]
   postTriple_mem_center' _ _ _ := by rw [LY.isAbelian_iff_center_eq_top.mp hLY]; trivial
-  postMul_bracket' _ y z := by rw [hLY.bracket_eq_zero y z, map_zero]
   postTriple_bracket_left' x y _ _ := by
     rw [hLY.bracket_eq_zero x y, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
-  postMul_triple' _ y z w := by rw [hLY.triple_eq_zero y z w, map_zero]
   postTriple_triple_left' x y z _ _ := by
     rw [hLY.triple_eq_zero x y z, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
 
@@ -596,6 +600,93 @@ def ofIsAbelian {LY : Algebra R A} (hLY : LY.IsAbelian)
     (postMul postTriple hply1 hply2 hply3 hply4 hply5) :
     (ofIsAbelian hLY postMul postTriple hply1 hply2 hply3 hply4 hply5).postTriple =
       postTriple := by rfl
+
+/-- Every standard **post-Lie algebra** (a Lie algebra `LY` with `LY.triple = 0` and an `R`-bilinear
+product `postMul` satisfying the derivation law `x * [y, z] = [x * y, z] + [y, x * z]` and the
+associator identity `(y, x, z)_* - (x, y, z)_* = [x, y] * z`) is a `PostAlgebra R A` with
+`postTriple = 0`. -/
+def ofPostLie {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0)
+    (postMul : A →ₗ[R] A →ₗ[R] A)
+    (hderiv : ∀ x y z : A,
+      postMul x (LY.bracket y z) = LY.bracket (postMul x y) z + LY.bracket y (postMul x z))
+    (hassoc : ∀ x y z : A,
+      (postMul (postMul y x) z - postMul y (postMul x z)) -
+        (postMul (postMul x y) z - postMul x (postMul y z)) = postMul (LY.bracket x y) z) :
+    PostAlgebra R A where
+  toAlgebra := LY
+  postMul := postMul
+  postTriple := 0
+  postTriple_subBracket_mid' _ _ _ _ := by simp
+  postTriple_subBracket_right' _ _ _ _ := by simp
+  subTriple_postMul' x y z w := by
+    have hd : ∀ u : A, (postMul (postMul y x) u - postMul y (postMul x u)) -
+        (postMul (postMul x y) u - postMul x (postMul y u)) - postMul (LY.bracket x y) u = 0 :=
+      fun u ↦ sub_eq_zero.mpr (hassoc x y u)
+    dsimp only
+    simp only [LinearMap.zero_apply, sub_zero, zero_add, h_tr, add_zero, hd, map_zero]
+  postTriple_subTriple_right' _ _ _ _ _ := by simp
+  postD_postTriple' _ _ _ _ _ := by simp
+  postMul_bracket' := hderiv
+  triple_postMul_left_add' _ _ _ _ := by rw [h_tr, h_tr, add_zero]
+  postMul_triple' _ _ _ _ := by rw [h_tr, h_tr, map_zero]
+  postTriple_mem_center' _ _ _ := by simp
+  postTriple_bracket_left' _ _ _ _ := by simp
+  postTriple_triple_left' _ _ _ _ _ := by simp
+
+/-- Any Lie algebra (`LY.triple = 0`) carries a canonical post-Lie structure `x * y = -[x, y]`
+(without any centrality assumption on `LY`). -/
+def ofLieNegBracket {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0) :
+    PostAlgebra R A :=
+  ofPostLie h_tr (-LY.bracket)
+    (fun x y z ↦ by
+      simp only [LinearMap.neg_apply, map_neg]
+      have hj := LY.jacobi_add_triple x y z
+      rw [h_tr, h_tr, h_tr, add_zero, add_zero, add_zero, LY.bracket_skew (LY.bracket y z) x,
+        LY.bracket_skew (LY.bracket z x) y, LY.bracket_skew z x, map_neg] at hj
+      apply eq_of_sub_eq_zero; convert hj using 1; abel)
+    (fun x y z ↦ by
+      simp only [LinearMap.neg_apply, map_neg, LY.bracket_skew y x, neg_neg]
+      have hj := LY.jacobi_add_triple x y z
+      rw [h_tr, h_tr, h_tr, add_zero, add_zero, add_zero, LY.bracket_skew (LY.bracket y z) x,
+        LY.bracket_skew (LY.bracket z x) y, LY.bracket_skew z x, map_neg] at hj
+      apply eq_of_sub_eq_zero; convert neg_eq_zero.mpr hj using 1; abel)
+
+/-- Non-degeneracy witness: over any nontrivial commutative ring `R`, the 2-dimensional affine Lie
+algebra on `R × R` carries a `PostAlgebra R (R × R)` with trivial center (`center = ⊥`) and
+nonzero `postMul`. -/
+theorem exists_centerless_nontrivial [Nontrivial R] :
+    ∃ P : PostAlgebra R (R × R), P.toAlgebra.center = ⊥ ∧ P.postMul ≠ 0 := by
+  let br : (R × R) →ₗ[R] (R × R) →ₗ[R] (R × R) :=
+    LinearMap.mk₂ R (fun p q ↦ (0, p.1 * q.2 - p.2 * q.1))
+      (fun _ _ _ ↦ Prod.ext (by simp) (by dsimp; ring))
+      (fun _ _ _ ↦ Prod.ext (by simp) (by dsimp; ring))
+      (fun _ _ _ ↦ Prod.ext (by simp) (by dsimp; ring))
+      (fun _ _ _ ↦ Prod.ext (by simp) (by dsimp; ring))
+  let aff : Algebra R (R × R) :=
+    { bracket := br
+      triple := 0
+      bracket_skew := fun p q ↦ Prod.ext (by simp [br])
+        (by change p.1 * q.2 - p.2 * q.1 = -(q.1 * p.2 - q.2 * p.1); ring)
+      triple_skew_left := fun _ _ _ ↦ by simp
+      jacobi_add_triple := fun p q r ↦ Prod.ext (by simp [br])
+        (by change (0 * r.2 - (p.1 * q.2 - p.2 * q.1) * r.1) +
+              (0 * p.2 - (q.1 * r.2 - q.2 * r.1) * p.1) +
+              (0 * q.2 - (r.1 * p.2 - r.2 * p.1) * q.1) + (0 + 0 + 0) = 0; ring)
+      triple_bracket_cycle := fun _ _ _ _ ↦ by simp
+      triple_bracket_right := fun _ _ _ _ ↦ by simp
+      triple_triple := fun _ _ _ _ _ ↦ by simp }
+  refine ⟨ofLieNegBracket (LY := aff) (fun _ _ _ ↦ rfl), ?_, ?_⟩
+  · change aff.center = ⊥
+    ext ⟨a, b⟩
+    simp only [Ideal.mem_bot, aff.mem_center_iff, Prod.mk_eq_zero]
+    refine ⟨fun ⟨h, _, _⟩ ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by subst ha; subst hb; simp [aff, br]⟩
+    · have h1 := congrArg Prod.snd (h (0, 1))
+      simpa [aff, br] using h1
+    · have h2 := congrArg Prod.snd (h (1, 0))
+      simpa [aff, br] using h2
+  · intro h0
+    have hv := congrArg (fun f : (R × R) →ₗ[R] (R × R) →ₗ[R] (R × R) ↦ (f (1, 0) (0, 1)).2) h0
+    simp [ofLieNegBracket, ofPostLie, aff, br] at hv
 
 end BasicLaws
 
@@ -994,11 +1085,11 @@ def subAdjacentAction (P : PostAlgebra R A) : Action P.subAdjacent P.toAlgebra w
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply,
       P.postRightTriple_apply, P.subAdjacent_triple_apply]
     exact P.postTriple_subTriple_right w u x y z
-  rho_mem_center' := P.postMul_mem_center
+  rho_bracket' := P.postMul_bracket
+  triple_rho_left_add' := P.triple_postMul_left_add
+  rho_triple' := P.postMul_triple
   theta_mem_center' x y z := P.postTriple_mem_center z x y
-  rho_bracket_eq_zero' := P.postMul_bracket
   theta_bracket_eq_zero' x y u v := P.postTriple_bracket_left u v x y
-  rho_triple_eq_zero' := P.postMul_triple
   theta_triple_eq_zero' x y u v w := P.postTriple_triple_left u v w x y
 
 /-- Definitional equality for `rho` of `P.subAdjacentAction`. -/
@@ -1139,16 +1230,10 @@ private def rboPostTriple (act : Action LYG LYH) (T : H →ₗ[R] G) :
   LinearMap.mk₂ R
     (fun u v ↦
       { toFun := fun w ↦ act.theta (T v) (T w) u
-        map_add' := fun _ _ ↦ by simp only [map_add, LinearMap.add_apply]
-        map_smul' := fun _ _ ↦ by simp only [map_smul, LinearMap.smul_apply, RingHom.id_apply] })
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_add, LinearMap.add_apply])
-    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smul, LinearMap.smul_apply])
+        map_add' := fun _ _ ↦ by simp
+        map_smul' := fun _ _ ↦ by simp })
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp) (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp)
+    (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp) (fun _ _ _ ↦ LinearMap.ext fun _ ↦ by simp)
 
 private theorem rboPostTriple_apply (act : Action LYG LYH) (T : H →ₗ[R] G) (u v w : H) :
     rboPostTriple act T u v w = act.theta (T v) (T w) u := rfl
@@ -1186,11 +1271,11 @@ def rboPostAlgebra (act : Action LYG LYH) (T : H →ₗ[R] G)
     have h6 := congrArg (· z) (act.r6 (T x) (T y) (T w) (T t))
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply] at h6
     apply eq_of_sub_eq_zero; convert sub_eq_zero.mpr h6 using 1; abel
-  postMul_mem_center' x y := act.rho_mem_center (T x) y
+  postMul_bracket' x y z := act.rho_bracket (T x) y z
+  triple_postMul_left_add' x y z w := act.triple_rho_left_add (T x) y z w
+  postMul_triple' x y z w := act.rho_triple (T x) y z w
   postTriple_mem_center' x y z := act.theta_mem_center (T y) (T z) x
-  postMul_bracket' x y z := act.rho_bracket_eq_zero (T x) y z
   postTriple_bracket_left' x y z w := act.theta_bracket_eq_zero (T z) (T w) x y
-  postMul_triple' x y z w := act.rho_triple_eq_zero (T x) y z w
   postTriple_triple_left' x y z w t := act.theta_triple_eq_zero (T w) (T t) x y z
 
 /-- Underlying Lie–Yamaguti algebra of `act.rboPostAlgebra T hT` is `LYH`. -/

@@ -8,7 +8,7 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerCurvature
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 
 /-!
-# Kähler Normal Coordinates and Holomorphic Cover Bounds
+# Holomorphic Cover Bounds and Kähler Coordinate Identities
 
 This file develops the holomorphic coordinate geometry needed for Yau's `C⁰`, `C²`, and `C³`
 a priori estimates on compact Kähler manifolds:
@@ -23,11 +23,6 @@ a priori estimates on compact Kähler manifolds:
    finite cover by injective holomorphic charts defined on `closedBall 0 2` whose open unit balls
    cover `M`, giving uniform ellipticity and `C³` bounds for the background Kähler metric and
    for any smooth function.
-4. **Simultaneous quadratic Kähler normal coordinates**: at any point `x₀ ∈ M` and for any
-   second Kähler form `τ`, there is a local biholomorphism `Ψ : W → M` (`0 ∈ W`, `Ψ 0 = x₀`)
-   such that at `0`: `H_{Ψ^* σ}(0) = I`, `H_{Ψ^* τ}(0) = diag(λ)`, `∂ H_{Ψ^* σ}(0) = 0`,
-   `∂̄ H_{Ψ^* σ}(0) = 0`, `Γ_{Ψ^* σ}(0) = 0`, with `k ≤ 3` derivative bounds on `H_{Ψ^* σ}` and
-   `f ∘ Ψ` at `0` independent of `x₀` and `τ`.
 -/
 
 @[expose] public section
@@ -696,7 +691,7 @@ theorem contDiffAt_extZero_hermMat_entry {U : Opens (Fin n → ℂ)}
 
 /-- **Kähler symmetry of `∂ H`**: `∂_c H_{a b} = ∂_b H_{a c}` for every Kähler form `σ`. -/
 theorem wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (z : U) (a b c : Fin n) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) (a b c : Fin n) :
     wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.1 c =
       wirtDel (fun w ↦ extZero (hermMat σ) w a c) z.1 b := by
   have hunit : IsUnit (hermMat σ z).det := isUnit_iff_ne_zero.mpr (hermMat_posDef hσ z).det_pos.ne'
@@ -709,7 +704,7 @@ theorem wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm �
 
 /-- **Kähler symmetry of `∂̄ H`**: `∂_{c̄} H_{a b} = ∂_{ā} H_{c b}`. -/
 theorem wirtDelBar_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (z : U) (a b c : Fin n) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) (a b c : Fin n) :
     wirtDelBar (fun w ↦ extZero (hermMat σ) w a b) z.1 c =
       wirtDelBar (fun w ↦ extZero (hermMat σ) w c b) z.1 a := by
   have hsym (p q : Fin n) :
@@ -726,7 +721,7 @@ theorem wirtDelBar_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 
 
 /-- **Kähler 4-index symmetry of `∂̄ ∂ H`**: `∂_{d̄} ∂_c H_{a b} = ∂_{ā} ∂_b H_{d c}`. -/
 theorem wirtDelBar_wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)}
-    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahler (Fin n → ℂ))
+    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (z : U) (a b c d : Fin n) :
     wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a b) w c) z.1 d =
       wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u d c) w b) z.1 a := by
@@ -915,9 +910,10 @@ def HolomorphicCover.pullbackForm {n : ℕ} (cov : HolomorphicCover E M n)
     (by simpa using (cov.chart_isLocalDiffeomorph i).contMDiff.restrictScalars ℝ) α
 
 /-- Pulling back a Kähler form to any chart of a `HolomorphicCover` yields a Kähler form. -/
-theorem HolomorphicCover.pullbackForm_isKahler {n : ℕ} (cov : HolomorphicCover E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (i : Fin cov.count) :
-    (cov.pullbackForm σ i).IsKahler (Fin n → ℂ) :=
+theorem HolomorphicCover.pullbackForm_isKahler [FiniteDimensional ℂ E]
+    {n : ℕ} (cov : HolomorphicCover E M n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (i : Fin cov.count) :
+    (cov.pullbackForm σ i).IsKahlerForm (Fin n → ℂ) :=
   hσ.mpullback_of_isLocalDiffeomorph (cov.chart_isLocalDiffeomorph i)
 
 /-- Every compact complex manifold of complex dimension `n` admits a finite `HolomorphicCover`. -/
@@ -1002,8 +998,9 @@ theorem exists_holomorphicCover [FiniteDimensional ℂ E] [CompactSpace M] {n : 
 
 /-- Uniform Hermitian ellipticity and `C³` derivative bounds for a Kähler metric `σ` over
 `closedBall 0 (3/2)` in every chart of a `HolomorphicCover`. -/
-theorem HolomorphicCover.exists_metric_bounds {n : ℕ} (cov : HolomorphicCover E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
+    {n : ℕ} (cov : HolomorphicCover E M n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     ∃ c₀ C₀ C_H : ℝ, 0 < c₀ ∧ 0 < C₀ ∧ 1 ≤ C_H ∧
       ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
         (∀ v : Fin n → ℂ,
@@ -1032,7 +1029,7 @@ theorem HolomorphicCover.exists_metric_bounds {n : ℕ} (cov : HolomorphicCover 
             ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤
               Mi) := by
     let σi := cov.pullbackForm σ i
-    have hσi : σi.IsKahler (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
+    have hσi : σi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
     -- Derivative bound `Mi` from continuity of `iteratedFDeriv ℝ k` on `closedBall 0 (3/2)`.
     have hder (k : ℕ) (a b : Fin n) :
         ∃ B : ℝ, ∀ w ∈ Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2),

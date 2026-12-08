@@ -31,11 +31,29 @@ TAUCETI_MARKER="$REPO_ROOT/.lake/packages/TauCeti/.lake/build/lib/lean/TauCeti.o
 META_OLEAN="$REPO_ROOT/.lake/build/lib/lean/PaperLib/Meta.olean"
 LINTERS_OLEAN="$REPO_ROOT/.lake/build/lib/lean/PaperLib/Meta/Linters.olean"
 LINTER_BIN="$REPO_ROOT/.lake/build/bin/runLinter"
+DECL_INDEX="$REPO_ROOT/.lake/horizon_decl_index.tsv"
+
+ensure_decl_index() {
+  if [[ "${FORMAL_PAPERS_SKIP_DECL_INDEX:-0}" == "1" || -f "$DECL_INDEX" ]]; then
+    return 0
+  fi
+  if [[ "$(git -C "$REPO_ROOT" config --bool core.sparseCheckout 2>/dev/null || echo false)" == "true" ]]; then
+    return 0
+  fi
+  if [[ -d "$REPO_ROOT/PaperLib" && -f "$REPO_ROOT/scripts/search_paper_lib.py" ]] && command -v python3 >/dev/null 2>&1; then
+    echo "Building PaperLib declaration search index (.lake/horizon_decl_index.tsv)..."
+    python3 "$REPO_ROOT/scripts/search_paper_lib.py" --repo-root "$REPO_ROOT" --build-index
+  fi
+}
 
 is_ready() {
   [[ -f "$MATHLIB_MARKER" && -f "$OLEAN_MARKER" && -f "$META_OLEAN" && -f "$LINTERS_OLEAN" && -x "$LINTER_BIN" ]]
 }
-is_ready && { echo "Workspace ready: Mathlib cache, TauCeti, PaperLib.Meta, and runLinter verified."; exit 0; }
+if is_ready; then
+  ensure_decl_index
+  echo "Workspace ready: Mathlib cache, TauCeti, PaperLib.Meta, runLinter, and search index verified."
+  exit 0
+fi
 
 seed_from_donor() {
   local donor_lake="$1" donor_repo sub
@@ -64,6 +82,9 @@ seed_from_donor() {
     rm -rf "$REPO_ROOT/.lake/build/bin"
     [[ -d "$donor_lake/build/bin" ]] && cp -a "$donor_lake/build/bin" "$REPO_ROOT/.lake/build/bin"
   fi
+  for idx_f in horizon_decl_index.tsv horizon_decl_index.commit horizon_decl_index.delta.tsv; do
+    [[ -f "$donor_lake/$idx_f" && ! -e "$REPO_ROOT/.lake/$idx_f" ]] && cp -a "$donor_lake/$idx_f" "$REPO_ROOT/.lake/$idx_f"
+  done
 }
 
 seeded=0
@@ -94,4 +115,6 @@ if ! is_ready; then
   env -C "$REPO_ROOT" lake build --no-ansi -q +PaperLib.Meta +PaperLib.Meta.Linters runLinter module-system axioms kernel-check
 fi
 
-echo "Workspace ready: Mathlib cache, TauCeti, PaperLib.Meta, and runLinter verified."
+ensure_decl_index
+
+echo "Workspace ready: Mathlib cache, TauCeti, PaperLib.Meta, runLinter, and search index verified."

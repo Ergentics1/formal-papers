@@ -23,7 +23,8 @@ ${}^C D_0^\beta X = M X$ (`0 < β ≤ 1`) on finite-dimensional real spaces, ext
 1. **Matignon sectorial stability and saddle instability**: complexified characteristic polynomial
    characterization (`Matrix.isMatignonStable_iff_map_ofReal`), singularity obstruction
    (`Matrix.IsMatignonStable.det_ne_zero`), reindexing invariance, and the dual saddle predicate
-   `Matrix.IsMatignonSaddle` (`|arg μ| < β π / 2`) with order monotonicity and mutual exclusivity.
+   `Matrix.IsMatignonSaddle` (`μ ≠ 0` and `|arg μ| < β π / 2`) with order monotonicity, classical
+   `β = 1` equivalence, zero/nonpositive-diagonal non-saddle theorems, and mutual exclusivity.
 2. **Symmetric coupled block reduction**: exact sectorial stability and saddle equivalence for
    `fromBlocks A B B A` (`Matrix.isMatignonStable_fromBlocks_symm_iff`,
    `Matrix.isMatignonSaddle_fromBlocks_symm_iff`) and `Fin (m + m)` reindexings via
@@ -38,7 +39,8 @@ ${}^C D_0^\beta X = M X$ (`0 < β ≤ 1`) on finite-dimensional real spaces, ext
 4. **Concrete `2 × 2` and `4 × 4` stabilization witnesses**: an explicit `2 × 2` focus with
    `τ = 1`, `δ = 1`, and critical order `β* = 2 / 3` separating `β = 1 / 2` (Matignon-stable) from
    `β = 2 / 3` and `β = 1` (unstable), negative-determinant and zero-determinant sharpness
-   witnesses, and a `4 × 4` symmetric coupled block stabilization witness.
+   witnesses (including a fold witness that is neither Matignon-stable nor a Matignon saddle), and
+   a `4 × 4` symmetric coupled block stabilization witness.
 
 ## Main declarations
 
@@ -46,7 +48,9 @@ ${}^C D_0^\beta X = M X$ (`0 < β ≤ 1`) on finite-dimensional real spaces, ext
   `Matrix.not_isMatignonStable_of_det_eq_zero`, `Matrix.isMatignonStable_reindex_iff`.
 * `Matrix.IsMatignonSaddle`, `Matrix.isMatignonSaddle_def`, `Matrix.isMatignonSaddle_iff`,
   `Matrix.isMatignonSaddle_iff_map_ofReal`, `Matrix.IsMatignonSaddle.not_isMatignonStable`,
-  `Matrix.IsMatignonSaddle.mono`, `Matrix.isMatignonSaddle_reindex_iff`.
+  `Matrix.IsMatignonSaddle.mono`, `Matrix.isMatignonSaddle_one_iff`,
+  `Matrix.not_isMatignonSaddle_zero`, `Matrix.isMatignonSaddle_diagonal_iff`,
+  `Matrix.not_isMatignonSaddle_diagonal_of_nonpos`, `Matrix.isMatignonSaddle_reindex_iff`.
 * `Matrix.isMatignonStable_fromBlocks_symm_iff`, `Matrix.isMatignonSaddle_fromBlocks_symm_iff`,
   `Matrix.isMatignonStable_reindex_fromBlocks_symm_iff`,
   `Matrix.isMatignonSaddle_reindex_fromBlocks_symm_iff`.
@@ -58,6 +62,7 @@ ${}^C D_0^\beta X = M X$ (`0 < β ≤ 1`) on finite-dimensional real spaces, ext
   `Matrix.isMatignonStable_fin_two_iff_lt_criticalOrder`.
 * `Matrix.exists_fin_two_matignon_order_transition_witness`,
   `Matrix.exists_fin_two_matignon_saddle_and_fold_witnesses`,
+  `Matrix.exists_fin_two_matignon_fold_witness`,
   `Matrix.exists_fin_four_symm_block_matignon_witness`.
 -/
 
@@ -85,26 +90,27 @@ theorem isMatignonStable_iff_map_ofReal {M : Matrix ι ι ℝ} {β : ℝ} :
   simp_rw [isMatignonStable_iff, aeval_charpoly_eq_eval_map_ofReal, mul_comm Real.pi β]
 
 /-- A real square matrix `M` is a **Matignon saddle of fractional order `β`** if it admits a
-complex eigenvalue `μ` inside the open unstable sector `|Complex.arg μ| < β * Real.pi / 2`. -/
+nonzero complex eigenvalue `μ ≠ 0` inside the open unstable sector
+`|Complex.arg μ| < β * Real.pi / 2`. -/
 def IsMatignonSaddle (M : Matrix ι ι ℝ) (β : ℝ) : Prop :=
-  ∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ |Complex.arg μ| < β * Real.pi / 2
+  ∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ μ ≠ 0 ∧ |Complex.arg μ| < β * Real.pi / 2
 
 /-- Definitional unfolding of `Matrix.IsMatignonSaddle`. -/
 theorem isMatignonSaddle_def (M : Matrix ι ι ℝ) (β : ℝ) :
     IsMatignonSaddle M β =
-      (∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ |Complex.arg μ| < β * Real.pi / 2) := rfl
+      (∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ μ ≠ 0 ∧ |Complex.arg μ| < β * Real.pi / 2) := rfl
 
 /-- Equational characterization of `Matrix.IsMatignonSaddle`. -/
 @[grind =]
 theorem isMatignonSaddle_iff {M : Matrix ι ι ℝ} {β : ℝ} :
     IsMatignonSaddle M β ↔
-      ∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ |Complex.arg μ| < β * Real.pi / 2 := Iff.rfl
+      ∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ μ ≠ 0 ∧ |Complex.arg μ| < β * Real.pi / 2 := Iff.rfl
 
 /-- Characterization of `Matrix.IsMatignonSaddle` in terms of roots of
 `(M.map Complex.ofReal).charpoly`. -/
 theorem isMatignonSaddle_iff_map_ofReal {M : Matrix ι ι ℝ} {β : ℝ} :
     IsMatignonSaddle M β ↔
-      ∃ μ : ℂ, (M.map Complex.ofReal).charpoly.eval μ = 0 ∧
+      ∃ μ : ℂ, (M.map Complex.ofReal).charpoly.eval μ = 0 ∧ μ ≠ 0 ∧
         |Complex.arg μ| < β * Real.pi / 2 := by
   simp_rw [isMatignonSaddle_iff, aeval_charpoly_eq_eval_map_ofReal]
 
@@ -112,14 +118,87 @@ theorem isMatignonSaddle_iff_map_ofReal {M : Matrix ι ι ℝ} {β : ℝ} :
 theorem IsMatignonSaddle.not_isMatignonStable {M : Matrix ι ι ℝ} {β : ℝ}
     (h : M.IsMatignonSaddle β) : ¬ M.IsMatignonStable β := by
   intro hstab
-  obtain ⟨μ, hμ, hlt⟩ := h
+  obtain ⟨μ, hμ, _, hlt⟩ := h
   exact not_lt_of_gt hlt (by simpa [mul_comm Real.pi β] using hstab μ hμ)
 
 /-- Increasing the fractional order preserves Matignon saddle instability. -/
 theorem IsMatignonSaddle.mono {M : Matrix ι ι ℝ} {β₁ β₂ : ℝ} (hle : β₁ ≤ β₂)
     (h : M.IsMatignonSaddle β₁) : M.IsMatignonSaddle β₂ :=
-  let ⟨μ, hμ, hlt⟩ := h
-  ⟨μ, hμ, lt_of_lt_of_le hlt (by gcongr)⟩
+  let ⟨μ, hμ, hne, hlt⟩ := h
+  ⟨μ, hμ, hne, lt_of_lt_of_le hlt (by gcongr)⟩
+
+/-- At classical order `β = 1`, `M` is a Matignon saddle if and only if it admits a complex
+eigenvalue with strictly positive real part. -/
+theorem isMatignonSaddle_one_iff {M : Matrix ι ι ℝ} :
+    M.IsMatignonSaddle 1 ↔ ∃ μ : ℂ, aeval μ M.charpoly = 0 ∧ 0 < μ.re := by
+  rw [isMatignonSaddle_iff]
+  refine exists_congr fun μ ↦ and_congr_right fun _ ↦ ?_
+  rw [one_mul]
+  constructor
+  · rintro ⟨hne, hlt⟩
+    have hcos_pos : 0 < Real.cos (Complex.arg μ) :=
+      Real.cos_pos_of_mem_Ioo (abs_lt.mp hlt)
+    rw [Complex.cos_arg hne, div_pos_iff_of_pos_right (norm_pos_iff.mpr hne)] at hcos_pos
+    exact hcos_pos
+  · intro hre
+    have hne : μ ≠ 0 := fun h0 ↦ by simp [h0] at hre
+    refine ⟨hne, ?_⟩
+    have hcos_pos : 0 < Real.cos |Complex.arg μ| := by
+      rw [Real.cos_abs, Complex.cos_arg hne]
+      exact div_pos hre (norm_pos_iff.mpr hne)
+    by_contra hle
+    have hge : Real.pi / 2 ≤ |Complex.arg μ| := not_lt.mp hle
+    have hcos_le : Real.cos |Complex.arg μ| ≤ Real.cos (Real.pi / 2) :=
+      Real.antitoneOn_cos ⟨by positivity, by linarith [Real.pi_pos]⟩
+        ⟨abs_nonneg _, Complex.abs_arg_le_pi μ⟩ hge
+    rw [Real.cos_pi_div_two] at hcos_le
+    linarith
+
+/-- The zero matrix is never a Matignon saddle, since its only possible eigenvalue is `0`. -/
+theorem not_isMatignonSaddle_zero (β : ℝ) :
+    ¬ (0 : Matrix ι ι ℝ).IsMatignonSaddle β := by
+  rintro ⟨μ, hμ, hne, _⟩
+  have hzero : (0 : Matrix ι ι ℝ) = Matrix.diagonal (0 : ι → ℝ) := by simp
+  rw [hzero, Matrix.charpoly_diagonal, map_prod, Finset.prod_eq_zero_iff] at hμ
+  obtain ⟨i, _, hi⟩ := hμ
+  simp only [Pi.zero_apply, aeval_X, map_zero, sub_zero] at hi
+  exact hne hi
+
+/-- Diagonal matrix characterization of Matignon saddle instability for `0 < β ≤ 2`. -/
+theorem isMatignonSaddle_diagonal_iff {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) (d : ι → ℝ) :
+    (Matrix.diagonal d).IsMatignonSaddle β ↔ ∃ i, 0 < d i := by
+  rw [isMatignonSaddle_iff]
+  constructor
+  · rintro ⟨μ, hμ, hne, hlt⟩
+    rw [Matrix.charpoly_diagonal, map_prod, Finset.prod_eq_zero_iff] at hμ
+    obtain ⟨i, _, hi⟩ := hμ
+    simp only [map_sub, aeval_X, aeval_C, Complex.coe_algebraMap, sub_eq_zero] at hi
+    refine ⟨i, ?_⟩
+    subst hi
+    have hdi_ne : d i ≠ 0 := by simpa using hne
+    rcases lt_or_gt_of_ne hdi_ne with hneg | hpos
+    · rw [Complex.arg_ofReal_of_neg hneg, abs_of_pos Real.pi_pos] at hlt
+      nlinarith [Real.pi_pos]
+    · exact hpos
+  · rintro ⟨i, hpos⟩
+    refine ⟨(d i : ℂ), ?_, Complex.ofReal_ne_zero.mpr hpos.ne', ?_⟩
+    · rw [Matrix.charpoly_diagonal, map_prod, Finset.prod_eq_zero_iff]
+      exact ⟨i, Finset.mem_univ i, by simp⟩
+    · rw [Complex.arg_ofReal_of_nonneg hpos.le, abs_zero]
+      positivity
+
+/-- A diagonal matrix with nonpositive entries is not a Matignon saddle for any `β ≤ 2`. -/
+theorem not_isMatignonSaddle_diagonal_of_nonpos {d : ι → ℝ} (hd : ∀ i, d i ≤ 0)
+    {β : ℝ} (hβ : β ≤ 2) : ¬ (Matrix.diagonal d).IsMatignonSaddle β := by
+  rintro ⟨μ, hμ, hne, hlt⟩
+  rw [Matrix.charpoly_diagonal, map_prod, Finset.prod_eq_zero_iff] at hμ
+  obtain ⟨i, _, hi⟩ := hμ
+  simp only [map_sub, aeval_X, aeval_C, Complex.coe_algebraMap, sub_eq_zero] at hi
+  subst hi
+  have hdi_ne : d i ≠ 0 := by simpa using hne
+  have hneg : d i < 0 := lt_of_le_of_ne (hd i) hdi_ne
+  rw [Complex.arg_ofReal_of_neg hneg, abs_of_pos Real.pi_pos] at hlt
+  nlinarith [Real.pi_pos]
 
 /-- For any `β ≥ 0`, Matignon stability forces `M.det ≠ 0`. -/
 theorem IsMatignonStable.det_ne_zero {M : Matrix ι ι ℝ} {β : ℝ} (hβ : 0 ≤ β)
@@ -373,7 +452,8 @@ theorem isMatignonSaddle_fin_two_of_det_neg {M : Matrix (Fin 2) (Fin 2) ℝ} (hd
     {β : ℝ} (hβ : 0 < β) : M.IsMatignonSaddle β := by
   have hdet' : M 0 0 * M 1 1 - M 0 1 * M 1 0 < 0 := by rwa [← det_fin_two_eq]
   obtain ⟨r, hr_pos, hr_root⟩ := ODE.exists_pos_of_isPlanarCharRoot_of_det_neg hdet'
-  refine ⟨(r : ℂ), (isPlanarCharRoot_eq_charpoly_fin_two M (r : ℂ)).mpr hr_root, ?_⟩
+  refine ⟨(r : ℂ), (isPlanarCharRoot_eq_charpoly_fin_two M (r : ℂ)).mpr hr_root,
+    Complex.ofReal_ne_zero.mpr hr_pos.ne', ?_⟩
   rw [Complex.arg_ofReal_of_nonneg hr_pos.le, abs_zero]
   positivity
 
@@ -543,6 +623,22 @@ theorem exists_fin_two_matignon_saddle_and_fold_witnesses :
   have hdet_f : M_fold.det = 0 := by simp [M_fold, Matrix.det_fin_two]
   exact ⟨M_saddle, M_fold, hdet_s, hsaddle, hsaddle.not_isMatignonStable, hdet_f,
     not_isMatignonStable_of_det_eq_zero (by norm_num) hdet_f⟩
+
+/-- Concrete `2 × 2` zero-determinant Lyapunov-stable fold witness `diag(-1, 0)` that is
+neither Matignon-stable nor a Matignon saddle for any fractional order `β ∈ [0, 1]`. -/
+theorem exists_fin_two_matignon_fold_witness :
+    ∃ M_fold : Matrix (Fin 2) (Fin 2) ℝ,
+      M_fold.det = 0 ∧
+      ∀ β ∈ Set.Icc (0 : ℝ) 1,
+        ¬ M_fold.IsMatignonStable β ∧ ¬ M_fold.IsMatignonSaddle β := by
+  let d : Fin 2 → ℝ := ![-1, 0]
+  let M_fold : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal d
+  have hdet : M_fold.det = 0 := by
+    simp [M_fold, d, Matrix.det_diagonal]
+  have hd : ∀ i : Fin 2, d i ≤ 0 := by
+    intro i; fin_cases i <;> norm_num [d]
+  refine ⟨M_fold, hdet, fun β hβ ↦ ⟨not_isMatignonStable_of_det_eq_zero hβ.1 hdet,
+    not_isMatignonSaddle_diagonal_of_nonpos hd (by linarith [hβ.2])⟩⟩
 
 /-- Concrete `4 × 4` symmetric coupled block witness with nonzero coupling matrix `B`,
 demonstrating stabilization at `β = 1 / 2` despite instability at `β = 1`. -/

@@ -214,31 +214,31 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 @[instance_reducible]
-private def kahlerRiemannianBundleLocal {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+private def kahlerRiemannianBundleLocal {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
   ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
 
 private theorem kahlerContMDiffRiemannianBundleLocal {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) :
+    (hσ : σ.IsKahlerForm E) :
     let _ := kahlerRiemannianBundleLocal hσ
     IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
   let _ := kahlerRiemannianBundleLocal hσ
   Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
 
 /-- The copy `WithMetric hσ.toContMDiffRiemannianMetric` of `M` carrying the Kähler metric
-induced by `hσ : σ.IsKahler E`. -/
-abbrev KahlerSpace {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) : Type _ :=
+induced by `hσ : σ.IsKahlerForm E`. -/
+abbrev KahlerSpace {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) : Type _ :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   WithMetric hσ.toContMDiffRiemannianMetric
 
 /-- The Riemannian volume measure on `KahlerSpace hσ`. -/
-abbrev kahlerVolume {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) [CompactSpace M] :
+abbrev kahlerVolume {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) [CompactSpace M] :
     Measure (KahlerSpace hσ) :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   riemannianVolume 𝓘(ℝ, E) (KahlerSpace hσ)
 
 /-- Scalar Hessian of `u : M → ℝ` with respect to the Kähler metric `g_σ`. -/
-def kahlerHessian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u : M → ℝ) (x : M)
+def kahlerHessian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (u : M → ℝ) (x : M)
     (v w : TangentSpace 𝓘(ℝ, E) x) : ℝ :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E
@@ -250,7 +250,7 @@ def kahlerHessian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u :
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric) x w)
 
 @[simp]
-theorem kahlerHessian_zero_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem kahlerHessian_zero_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : M → ℝ) (x : M) (w : TangentSpace 𝓘(ℝ, E) x) :
     kahlerHessian hσ u x 0 w = 0 := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -263,7 +263,7 @@ theorem kahlerHessian_zero_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.Is
       (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric) x w)
 
 @[simp]
-theorem kahlerHessian_zero_right {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem kahlerHessian_zero_right {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : M → ℝ) (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
     kahlerHessian hσ u x v 0 = 0 := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -276,7 +276,7 @@ theorem kahlerHessian_zero_right {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
       (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric) x v)
 
 /-- Riemannian gradient of `u : M → ℝ` with respect to the Kähler metric `g_σ`. -/
-def kahlerGradient {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u : M → ℝ) (x : M) :
+def kahlerGradient {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (u : M → ℝ) (x : M) :
     TangentSpace 𝓘(ℝ, E) x :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric
@@ -285,14 +285,14 @@ def kahlerGradient {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u 
       (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric x))
 
 @[simp]
-theorem kahlerGradient_const {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem kahlerGradient_const {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (c : ℝ) (x : M) :
     kahlerGradient hσ (fun _ ↦ c) x = 0 := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   simp [kahlerGradient, Function.comp_def]
 
 /-- Laplace–Beltrami operator `Δ_σ u` with respect to the Kähler metric `g_σ`. -/
-def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u : M → ℝ) (x : M) : ℝ :=
+def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (u : M → ℝ) (x : M) : ℝ :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E
       (fun y : KahlerSpace hσ ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -301,8 +301,8 @@ def kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (u
     (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric x)
 
 /-- Orthonormality of `unitaryRealBasis c` in the tangent space of `KahlerSpace hσ` at `x`. -/
-theorem unitaryRealBasis_orthonormal_kahlerSpace {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    {n : ℕ} (x : M) {c : Module.Basis (Fin n) ℂ E}
+theorem unitaryRealBasis_orthonormal_kahlerSpace {σ : SmoothTwoForm 𝓘(ℝ, E) M}
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (x : M) {c : Module.Basis (Fin n) ℂ E}
     (hc00 : ∀ i j, σ.eval₂ x (c i) (c j) = 0)
     (hc11 : ∀ i j, σ.eval₂ x (Complex.I • c i) (Complex.I • c j) = 0)
     (hc01 : ∀ i j, σ.eval₂ x (c i) (Complex.I • c j) = if i = j then 1 else 0) :
@@ -366,7 +366,7 @@ theorem unitaryRealBasis_orthonormal_kahlerSpace {σ : SmoothTwoForm 𝓘(ℝ, E
 /-- Integrating `f • (σ^n / n!)` as a top form on compact `M` equals the Bochner integral of `f`
 against `riemannianVolume` on `KahlerSpace hσ`. -/
 theorem integralTopForm_smul_volumeForm_eq_integral_withMetric [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {f : M → ℝ} (hf : Continuous f) :
     integralTopForm (complexOrientationFin E M hn)
         (fun x ↦ f x • (σ.volumeForm n).1 x) =
@@ -389,7 +389,7 @@ theorem integralTopForm_smul_volumeForm_eq_integral_withMetric [CompactSpace M]
 
 /-- Smooth-function specialization of `integralTopForm_smul_volumeForm_eq_integral_withMetric`. -/
 theorem integralTopForm_funSMul_volumeForm_eq_integral_withMetric [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm (complexOrientationFin E M hn)
         (SmoothForm.funSMulₗ f (σ.volumeForm n)).1 =
@@ -400,7 +400,7 @@ theorem integralTopForm_funSMul_volumeForm_eq_integral_withMetric [CompactSpace 
 /-- The Monge–Ampère total volume `(1 / n!) ∫_M σ^n` equals the Riemannian total volume of
 `KahlerSpace hσ`. -/
 theorem mongeAmpereTotalVolume_eq_riemannianTotalVolume [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     σ.mongeAmpereTotalVolume hn = riemannianTotalVolume 𝓘(ℝ, E) (KahlerSpace hσ) := by
   intro _
@@ -416,7 +416,7 @@ theorem mongeAmpereTotalVolume_eq_riemannianTotalVolume [CompactSpace M]
 /-- On a nonempty compact complex manifold, every Kähler form has strictly positive total
 Monge–Ampère volume. -/
 theorem mongeAmpereTotalVolume_pos [CompactSpace M] [Nonempty M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     0 < σ.mongeAmpereTotalVolume hn := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : Nonempty (KahlerSpace hσ) := Nonempty.map
@@ -427,7 +427,7 @@ theorem mongeAmpereTotalVolume_pos [CompactSpace M] [Nonempty M]
 /-- Change-of-volume formula between two Kähler metrics `σ` and `τ`: integrating `f` against `dV_τ`
 equals integrating `volumeRatioFun σ τ hn * f` against `dV_σ`. -/
 theorem integral_withMetric_eq_integral_volumeRatioFun_mul [CompactSpace M]
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {f : M → ℝ} (hf : Continuous f) :
     ∫ x : KahlerSpace hτ, f x.ofWithMetric ∂kahlerVolume hτ =
       ∫ x : KahlerSpace hσ, volumeRatioFun σ τ hn x.ofWithMetric * f x.ofWithMetric
@@ -442,7 +442,7 @@ theorem integral_withMetric_eq_integral_volumeRatioFun_mul [CompactSpace M]
 /-- Coordinate-free pointwise identity relating `realIDelDelBar E u` and the Riemannian Hessian of
 `u` for any Kähler metric `g_σ`:
 `(i ∂ ∂̄ u)(v, J w) = (1/2) (Hess_σ u(v, w) + Hess_σ u(J v, J w))`. -/
-theorem realIDelDelBar_eval₂_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem realIDelDelBar_eval₂_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
     let J := SmoothAlmostComplexStructure.ofComplexManifold E M
     (realIDelDelBar E u).eval₂ x v (J x w) =
@@ -539,7 +539,7 @@ theorem realIDelDelBar_eval₂_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ 
   linarith
 
 /-- Specialization of `realIDelDelBar_eval₂_apply_J` to `v w : E` where `J x v = Complex.I • v`. -/
-theorem realIDelDelBar_eval₂_apply_I {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem realIDelDelBar_eval₂_apply_I {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) (v w : E) :
     (realIDelDelBar E u).eval₂ x v (Complex.I • w) =
       (2⁻¹ : ℝ) * (kahlerHessian hσ u x v w +
@@ -550,7 +550,7 @@ theorem realIDelDelBar_eval₂_apply_I {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ 
 /-- In any `σ`-unitary complex basis `c` at `x`, the trace of `realIDelDelBar E u` is
 `(1/2) Δ_σ u(x)`. -/
 theorem sum_realIDelDelBar_eval₂_eq_half_kahlerLaplacian {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {n : ℕ} (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M)
     {c : Module.Basis (Fin n) ℂ E}
     (hc00 : ∀ i j, σ.eval₂ x (c i) (c j) = 0)
     (hc11 : ∀ i j, σ.eval₂ x (Complex.I • c i) (Complex.I • c j) = 0)
@@ -603,7 +603,7 @@ theorem sum_realIDelDelBar_eval₂_eq_half_kahlerLaplacian {σ : SmoothTwoForm �
   exact realIDelDelBar_eval₂_apply_I hσ u x (c j) (c j)
 
 /-- Squared norm of `kahlerGradient hσ u x` in any `σ`-unitary complex basis `c`. -/
-theorem norm_sq_kahlerGradient_eq_sum {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem norm_sq_kahlerGradient_eq_sum {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (u : M → ℝ) (x : M) {c : Module.Basis (Fin n) ℂ E}
     (hc00 : ∀ i j, σ.eval₂ x (c i) (c j) = 0)
     (hc11 : ∀ i j, σ.eval₂ x (Complex.I • c i) (Complex.I • c j) = 0)

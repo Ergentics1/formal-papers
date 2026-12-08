@@ -18,11 +18,12 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
-# Principal Symbol and Chart Operators for the Hodge Laplacian
+# Principal Symbol and Fiber Algebra for the Hodge Laplacian
 
-This module develops the differential symbol algebra, pointwise principal symbol identity, fiber
-complexification, and chart-localized elliptic classical symbols for the Hodge Laplacian
-`Δ = d d* + d* d` on an oriented Riemannian manifold.
+This module develops order-1 and order-2 differential classical symbols (including quantization and
+commutators with scalar multipliers), the pointwise algebraic principal symbol identity for the
+Hodge Laplacian on an oriented finite-dimensional real inner product space, and coordinate-fiber
+complexification with an invertibility criterion for positive-definite operators.
 -/
 
 public section

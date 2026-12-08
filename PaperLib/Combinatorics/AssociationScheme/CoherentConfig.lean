@@ -36,6 +36,7 @@ digraphs, and orbital (Schurian) association schemes with permutation rank bound
 
 open scoped Matrix
 open AssociationScheme
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### Section 1: Coherent Configurations, Coherent Algebras, and Weisfeiler--Leman Rank -/
 
@@ -488,21 +489,21 @@ lemma IsAssociationScheme.boseMesnerCoherentAlgebra_def {X I : Type*} [Fintype X
 coherent closure of $\{A(D)\}$, i.e., the number of basis relations in the coarsest coherent
 configuration refining $D$. -/
 noncomputable def Digraph.wlRank {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V) : ℕ :=
-  Module.finrank ℂ (coherentClosure {D.adjMatrix ℂ}).toSubmodule
+  Module.finrank ℂ (coherentClosure {adjMatrix D ℂ}).toSubmodule
 
 lemma Digraph.wlRank_def {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V) :
-    D.wlRank = Module.finrank ℂ (coherentClosure {D.adjMatrix ℂ}).toSubmodule := rfl
+    D.wlRank = Module.finrank ℂ (coherentClosure {adjMatrix D ℂ}).toSubmodule := rfl
 
 /-- Any coherent algebra containing $A(D)$ has dimension at least `D.wlRank`. -/
 theorem Digraph.wlRank_le_finrank_of_mem {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
-    {W : CoherentAlgebra V} (hD : D.adjMatrix ℂ ∈ W) :
+    {W : CoherentAlgebra V} (hD : adjMatrix D ℂ ∈ W) :
     D.wlRank ≤ Module.finrank ℂ W.toSubmodule :=
   Submodule.finrank_mono (coherentClosure_le_iff.mpr (Set.singleton_subset_iff.mpr hD))
 
 /-- Any coherent configuration whose linear span contains $A(D)$ has rank at least `D.wlRank`. -/
 theorem Digraph.wlRank_le_card_of_isCoherentConfig {V I : Type*} [Fintype V] [DecidableEq V]
     [Fintype I] (D : Digraph V) {A : I → Matrix V V ℂ} (hC : IsCoherentConfig A)
-    (hD : D.adjMatrix ℂ ∈ Submodule.span ℂ (Set.range A)) : D.wlRank ≤ Fintype.card I := by
+    (hD : adjMatrix D ℂ ∈ Submodule.span ℂ (Set.range A)) : D.wlRank ≤ Fintype.card I := by
   simpa [CoherentAlgebra.finrank_ofIsCoherentConfig hC] using
     D.wlRank_le_finrank_of_mem (W := CoherentAlgebra.ofIsCoherentConfig hC)
       ((CoherentAlgebra.mem_ofIsCoherentConfig_iff hC).mpr hD)
@@ -511,17 +512,17 @@ theorem Digraph.wlRank_le_card_of_isCoherentConfig {V I : Type*} [Fintype V] [De
 `D.wlRank`. -/
 theorem Digraph.wlRank_le_card_of_isAssociationScheme {V I : Type*} [Fintype V] [DecidableEq V]
     [Fintype I] (D : Digraph V) {i₀ : I} {A : I → Matrix V V ℂ} (hA : IsAssociationScheme i₀ A)
-    (hD : D.adjMatrix ℂ ∈ hA.boseMesnerSubmodule) : D.wlRank ≤ Fintype.card I :=
+    (hD : adjMatrix D ℂ ∈ hA.boseMesnerSubmodule) : D.wlRank ≤ Fintype.card I :=
   D.wlRank_le_card_of_isCoherentConfig hA.isCoherentConfig hD
 
 /-- Every finite digraph $D$ is refined by a coherent configuration of rank exactly `D.wlRank`. -/
 theorem Digraph.exists_isCoherentConfig_card_eq_wlRank {V : Type u} [Fintype V] [DecidableEq V]
     (D : Digraph V) :
     ∃ (I : Type u) (_ : Fintype I) (A : I → Matrix V V ℂ),
-      IsCoherentConfig A ∧ D.adjMatrix ℂ ∈ Submodule.span ℂ (Set.range A) ∧
+      IsCoherentConfig A ∧ adjMatrix D ℂ ∈ Submodule.span ℂ (Set.range A) ∧
         Fintype.card I = D.wlRank := by
-  obtain ⟨I, hI, A, hC, hspan, hcard⟩ := (coherentClosure {D.adjMatrix ℂ}).exists_isCoherentConfig
-  exact ⟨I, hI, A, hC, hspan.symm ▸ subset_coherentClosure {D.adjMatrix ℂ} rfl, hcard⟩
+  obtain ⟨I, hI, A, hC, hspan, hcard⟩ := (coherentClosure {adjMatrix D ℂ}).exists_isCoherentConfig
+  exact ⟨I, hI, A, hC, hspan.symm ▸ subset_coherentClosure {adjMatrix D ℂ} rfl, hcard⟩
 
 end DigraphWLRank
 
@@ -670,7 +671,7 @@ theorem adjMatrix_mem_boseMesnerSubalgebra_orbital {G X : Type*} [Group G] [Fint
     [DecidableEq X] [MulAction G X] [MulAction.IsPretransitive G X] [Nonempty X]
     [Fintype (Orbital G X)] (D : Digraph X)
     (hinv : ∀ (g : G) (x y : X), D.Adj (g • x) (g • y) ↔ D.Adj x y) :
-    D.adjMatrix ℂ ∈ (isAssociationScheme_orbital G X).boseMesnerSubalgebra := by
+    adjMatrix D ℂ ∈ (isAssociationScheme_orbital G X).boseMesnerSubalgebra := by
   classical
   rw [(isAssociationScheme_orbital G X).mem_boseMesnerSubalgebra_iff]
   refine ⟨fun ω ↦ if D.Adj ω.out.1 ω.out.2 then 1 else 0, Matrix.ext fun x y ↦ ?_⟩
@@ -678,7 +679,7 @@ theorem adjMatrix_mem_boseMesnerSubalgebra_orbital {G X : Type*} [Group G] [Fint
   rw [Matrix.sum_apply, Finset.sum_eq_single q]
   · have h1 : orbitalAdjMatrix G X q x y = 1 :=
       relAdjMatrix_apply_of_mem (MulAction.orbitRel.Quotient.mem_orbit.mpr rfl)
-    simp only [Matrix.smul_apply, smul_eq_mul, h1, mul_one, Digraph.adjMatrix_apply]
+    simp only [Matrix.smul_apply, smul_eq_mul, h1, mul_one, PaperLib.Digraph.adjMatrix_apply]
     obtain ⟨g, hg⟩ := Quotient.exact (Quotient.out_eq q)
     have hiff : D.Adj q.out.1 q.out.2 ↔ D.Adj x y := by
       rw [← congr_arg Prod.fst hg, ← congr_arg Prod.snd hg]; exact hinv g x y
@@ -763,28 +764,28 @@ theorem Digraph.IsVertexTransitive.wlRank_le_permRank {V : Type*} [Fintype V] [D
   classical
   have _ : MulAction.IsPretransitive (D.Iso D) V := hvt.isPretransitive_iso
   let _ : Fintype (Orbital (D.Iso D) V) := Fintype.ofFinite _
-  have hmem : D.adjMatrix ℂ ∈ (isAssociationScheme_orbital (D.Iso D) V).boseMesnerSubmodule :=
+  have hmem : adjMatrix D ℂ ∈ (isAssociationScheme_orbital (D.Iso D) V).boseMesnerSubmodule :=
     adjMatrix_mem_boseMesnerSubalgebra_orbital D fun φ _ _ ↦ φ.map_rel_iff
   rw [permRank_def, Nat.card_eq_fintype_card]
   exact D.wlRank_le_card_of_isAssociationScheme (isAssociationScheme_orbital (D.Iso D) V) hmem
 
 /-- For any finite nonempty vertex-transitive digraph $D$, the canonical basis of
-`coherentClosure {D.adjMatrix ℂ}` forms a vertex-transitive association scheme of rank `D.wlRank`
+`coherentClosure {adjMatrix D ℂ}` forms a vertex-transitive association scheme of rank `D.wlRank`
 in which $A(D)$ is a $\{0, 1\}$-sum of basis relations. -/
 theorem Digraph.IsVertexTransitive.exists_isAssociationScheme_card_eq_wlRank.{u}
     {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : Digraph V}
     (hvt : D.IsVertexTransitive) :
     ∃ (I : Type u) (_ : Fintype I) (i₀ : I) (A : I → Matrix V V ℂ) (S : Finset I),
       IsAssociationScheme i₀ A ∧ IsVertexTransitiveScheme A ∧
-        D.adjMatrix ℂ = ∑ i ∈ S, A i ∧ Fintype.card I = D.wlRank := by
+        adjMatrix D ℂ = ∑ i ∈ S, A i ∧ Fintype.card I = D.wlRank := by
   classical
-  let W : CoherentAlgebra V := coherentClosure {D.adjMatrix ℂ}
+  let W : CoherentAlgebra V := coherentClosure {adjMatrix D ℂ}
   let _ : Fintype (Quotient W.pairSetoid) := Fintype.ofFinite _
   have hinv : ∀ (φ : D.Iso D) {M : Matrix V V ℂ}, M ∈ W → ∀ x y : V, M (φ x) (φ y) = M x y := by
     intro φ M hM x y
     refine coherentClosure_perm_invariant φ.toEquiv (fun N hN a b ↦ ?_) hM x y
     rw [Set.mem_singleton_iff.mp hN]
-    simp [Digraph.adjMatrix_apply, φ.map_rel_iff]
+    simp [PaperLib.Digraph.adjMatrix_apply, φ.map_rel_iff]
   have hC : IsCoherentConfig W.basisAdj := W.isCoherentConfig_basisAdj
   let x₀ : V := Classical.arbitrary V
   let i₀ : Quotient W.pairSetoid := Quotient.mk W.pairSetoid (x₀, x₀)
@@ -818,16 +819,16 @@ theorem Digraph.IsVertexTransitive.exists_isAssociationScheme_card_eq_wlRank.{u}
         relAdjMatrix_apply_of_notMem hm]
   let S : Finset (Quotient W.pairSetoid) :=
     Finset.univ.filter fun c ↦ D.Adj c.out.1 c.out.2
-  have hDmem : D.adjMatrix ℂ ∈ W := subset_coherentClosure {D.adjMatrix ℂ} rfl
-  have hsum : D.adjMatrix ℂ = ∑ c ∈ S, W.basisAdj c := by
+  have hDmem : adjMatrix D ℂ ∈ W := subset_coherentClosure {adjMatrix D ℂ} rfl
+  have hsum : adjMatrix D ℂ = ∑ c ∈ S, W.basisAdj c := by
     ext x y
     let q : Quotient W.pairSetoid := Quotient.mk W.pairSetoid (x, y)
-    rw [Matrix.sum_apply, Digraph.adjMatrix_apply]
-    have hq_eq : D.adjMatrix ℂ q.out.1 q.out.2 = D.adjMatrix ℂ x y :=
+    rw [Matrix.sum_apply, PaperLib.Digraph.adjMatrix_apply]
+    have hq_eq : adjMatrix D ℂ q.out.1 q.out.2 = adjMatrix D ℂ x y :=
       Quotient.exact (Quotient.out_eq q) _ hDmem
     have hiff : D.Adj q.out.1 q.out.2 ↔ D.Adj x y := by
       by_cases h1 : D.Adj q.out.1 q.out.2 <;> by_cases h2 : D.Adj x y <;>
-        simp [Digraph.adjMatrix_apply, h1, h2] at hq_eq ⊢
+        simp [PaperLib.Digraph.adjMatrix_apply, h1, h2] at hq_eq ⊢
     by_cases hadj : D.Adj x y
     · have hqS : q ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiff.mpr hadj⟩
       simp only [hadj, ↓reduceIte]

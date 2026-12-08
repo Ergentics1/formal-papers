@@ -826,7 +826,7 @@ theorem IsBipartite.isStar_of_radius_eq_one [Nontrivial V] {G : SimpleGraph V}
   obtain ⟨r, hr⟩ := G.exists_eccent_eq_radius
   have huniv : G.IsUniversal r := fun v hrv ↦ (G.eccent_eq_one_iff r).mp (hr.trans hrad) v hrv
   obtain ⟨c⟩ := hbip
-  refine ⟨r, ?_⟩
+  refine isStar_iff_exists_starGraph.mpr ⟨r, ?_⟩
   ext u v
   rw [starGraph_adj]
   refine ⟨fun hadj ↦ ⟨hadj.ne, ?_⟩, fun ⟨hne, hrv⟩ ↦ ?_⟩

@@ -800,10 +800,10 @@ theorem isRecognisable_iff_exists_normal_finiteIndex (P : Group.Generators G ι)
   · intro hL
     let L' : Language (ι × Bool) := {w | P.wordProd w ∈ L}
     have hreg : L'.IsRegular := hL
-    have hfin : Finite L'.NerodeQuotient :=
+    have hfin : Finite (PaperLib.Automata.NerodeQuotient L') :=
       (Language.isRegular_iff_finite_nerodeQuotient L').mp hreg
     let M₀ := L'.nerodeDFA
-    have hcong : ∀ q : L'.NerodeQuotient, ∀ u v : List (ι × Bool),
+    have hcong : ∀ q : PaperLib.Automata.NerodeQuotient L', ∀ u v : List (ι × Bool),
         P.wordProd u = P.wordProd v → M₀.evalFrom q u = M₀.evalFrom q v := by
       intro q u v huv
       obtain ⟨r, rfl⟩ := L'.nerodeQuotientMk_surjective q
@@ -812,22 +812,23 @@ theorem isRecognisable_iff_exists_normal_finiteIndex (P : Group.Generators G ι)
       intro z
       change P.wordProd ((r ++ u) ++ z) ∈ L ↔ P.wordProd ((r ++ v) ++ z) ∈ L
       rw [P.wordProd_append, P.wordProd_append, P.wordProd_append, P.wordProd_append, huv]
-    let act (g : G) (q : L'.NerodeQuotient) : L'.NerodeQuotient :=
+    let act (g : G) (q : PaperLib.Automata.NerodeQuotient L') :
+        PaperLib.Automata.NerodeQuotient L' :=
       M₀.evalFrom q (P.wordProd_surjective g).choose
-    have hact_word (w : List (ι × Bool)) (q : L'.NerodeQuotient) :
+    have hact_word (w : List (ι × Bool)) (q : PaperLib.Automata.NerodeQuotient L') :
         act (P.wordProd w) q = M₀.evalFrom q w :=
       hcong q _ w (P.wordProd_surjective (P.wordProd w)).choose_spec
-    have hact_one (q : L'.NerodeQuotient) : act 1 q = q := by
+    have hact_one (q : PaperLib.Automata.NerodeQuotient L') : act 1 q = q := by
       have h := hact_word [] q
       rw [P.wordProd_nil] at h
       exact h.trans (by simp)
-    have hact_mul (g₁ g₂ : G) (q : L'.NerodeQuotient) :
+    have hact_mul (g₁ g₂ : G) (q : PaperLib.Automata.NerodeQuotient L') :
         act (g₁ * g₂) q = act g₂ (act g₁ q) := by
       obtain ⟨w₁, rfl⟩ := P.wordProd_surjective g₁
       obtain ⟨w₂, rfl⟩ := P.wordProd_surjective g₂
       rw [← P.wordProd_append, hact_word (w₁ ++ w₂), DFA.evalFrom_of_append,
         ← hact_word w₁, ← hact_word w₂]
-    let φ : G →* Equiv.Perm L'.NerodeQuotient :=
+    let φ : G →* Equiv.Perm (PaperLib.Automata.NerodeQuotient L') :=
       { toFun := fun g ↦
           { toFun := act g⁻¹
             invFun := act g
@@ -849,7 +850,8 @@ theorem isRecognisable_iff_exists_normal_finiteIndex (P : Group.Generators G ι)
       rw [MonoidHom.mem_ker, map_mul, map_inv] at hker
       exact inv_mul_eq_one.mp hker
     have hact_eq : act g M₀.start = act h M₀.start := by
-      have hφinv := congrArg (fun p : Equiv.Perm L'.NerodeQuotient ↦ p M₀.start)
+      have hφinv := congrArg
+        (fun p : Equiv.Perm (PaperLib.Automata.NerodeQuotient L') ↦ p M₀.start)
         (congrArg Inv.inv hφeq)
       simpa [φ] using hφinv
     obtain ⟨w₁, rfl⟩ := P.wordProd_surjective g

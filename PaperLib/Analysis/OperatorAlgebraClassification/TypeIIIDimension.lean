@@ -529,7 +529,8 @@ lemma isDimensionFunction_dyadicDim [SeparableSpace H] {M : VonNeumannAlgebra H}
     (he_equiv : ∀ k i j, StarProjection.MurrayVonNeumannEquiv (e k i) (e k j))
     (he_sum : ∀ k, ∑ i : Fin (2 ^ k), e k i = 1) :
     StarProjection.IsDimensionFunction (dyadicDim e) := by
-  refine StarProjection.isDimensionFunction_iff.mpr ⟨?_, ?_, ?_, ?_⟩
+  refine StarProjection.isDimensionFunction_iff.mpr
+    ⟨?_, ?_, ?_, ?_, fun _ _ ↦ ENNReal.ofReal_lt_top⟩
   · dsimp [dyadicDim]
     rw [dyadicReal_zero hPC.one_ne_zero hfin1 he_proj he_orth he_equiv he_sum, ENNReal.ofReal_zero]
   · intro p hp hp0

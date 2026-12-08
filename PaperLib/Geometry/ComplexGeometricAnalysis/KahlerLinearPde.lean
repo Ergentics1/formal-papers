@@ -104,11 +104,11 @@ private lemma contDiffOn_matrix_inv_entry {X : Type*} [NormedAddCommGroup X] [No
   congr 1
   simp [Ring.inverse_eq_inv']
 
-omit [FiniteDimensional ℂ E] [T2Space M] in
+omit [T2Space M] in
 /-- Smoothness, uniform ellipticity, and `α`-Hölder bounds for `chartInvRealCoeff 𝒜 τ k` across
 all charts of `𝒜`. -/
 theorem chartInvRealCoeff_smooth_elliptic (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {α : ℝ≥0} (hα1 : α ≤ 1) :
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα1 : α ≤ 1) :
     ∃ lam Lam : ℝ, ∃ L : ℝ≥0,
       0 < lam ∧ lam ≤ Lam ∧
       ∀ k : Fin 𝒜.N,
@@ -314,7 +314,7 @@ theorem chartInvRealCoeff_smooth_elliptic (𝒜 : FiniteHolomorphicAtlas b M)
 omit [T2Space M] in
 /-- Chart-coordinate formula for `hτ.kahlerLaplacian u (𝒜.chartInv k ξ)` for any `C²` function. -/
 theorem kahlerLaplacian_chartInv_eq (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) (k : Fin 𝒜.N)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (k : Fin 𝒜.N)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) {ξ : RealModel m}
     (hξ : ξ ∈ ball (𝒜.center k) (𝒜.rad k)) :
     hτ.kahlerLaplacian u (𝒜.chartInv k ξ) =
@@ -336,7 +336,7 @@ theorem kahlerLaplacian_chartInv_eq (𝒜 : FiniteHolomorphicAtlas b M)
   simpa only [smul_eq_mul, chartInvRealCoeff] using h1
 
 private lemma halfLaplacianSub_chart_bounds (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) :
     ∃ B0 B1 : ℝ≥0, ∀ (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N),
       let S := ball (𝒜.center k) (3 * 𝒜.rad k / 4)
@@ -510,7 +510,7 @@ private lemma halfLaplacianSub_chart_bounds (𝒜 : FiniteHolomorphicAtlas b M)
 /-- The bounded linear operator `L_τ u = (1/2) Δ_{g_τ} u - u` from `ManifoldC2Holder 𝒜 α` to
 `ManifoldHolder 𝒜 α`. -/
 def halfLaplacianSubCLM (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) :
     ManifoldC2Holder 𝒜 α →L[ℝ] ManifoldHolder 𝒜 α :=
   have hB := halfLaplacianSub_chart_bounds 𝒜 hτ hα1
@@ -613,7 +613,7 @@ def halfLaplacianSubCLM (𝒜 : FiniteHolomorphicAtlas b M)
 
 @[simp]
 theorem halfLaplacianSubCLM_apply (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) (u : ManifoldC2Holder 𝒜 α) (x : M) :
     halfLaplacianSubCLM 𝒜 hτ hα0 hα1 u x = (2⁻¹ : ℝ) * hτ.kahlerLaplacian u x - u x :=
   ManifoldHolder.ofChartHolder_apply _ hα0 hα1 _ _ x
@@ -621,7 +621,7 @@ theorem halfLaplacianSubCLM_apply (𝒜 : FiniteHolomorphicAtlas b M)
 /-- **Global `C^{2,α}` coercivity** of `L_τ u = (1/2) Δ_{g_τ} u - u` on a compact Kähler
 manifold (`0 < α < 1`). -/
 theorem exists_norm_le_halfLaplacianSub [CompactSpace M] (𝒜 : FiniteHolomorphicAtlas b M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     ∃ C : ℝ≥0, ∀ u : ManifoldC2Holder 𝒜 α,
       ‖u‖ ≤ C * ‖halfLaplacianSubCLM 𝒜 hτ hα0 hα1.le u‖ := by
@@ -960,7 +960,7 @@ private lemma exists_smooth_mollify_seq (𝒜 : FiniteHolomorphicAtlas b M)
 `f_n`, solve `(1/2) Δ_{g_τ} u_n - u_n = f_n` smoothly, control `‖u_n‖_{C^{2,α}}` uniformly by
 coercivity, and pass to the `C^{2,α}` limit using interpolation and `HessianLimit`. -/
 theorem halfLaplacianSubCLM_surjective [CompactSpace M] [ConnectedSpace M]
-    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     Function.Surjective (halfLaplacianSubCLM 𝒜 hτ hα0 hα1.le) := by
   obtain ⟨Ccoer, hCcoer⟩ := exists_norm_le_halfLaplacianSub 𝒜 hτ hα0 hα1
@@ -1363,7 +1363,7 @@ theorem halfLaplacianSubCLM_surjective [CompactSpace M] [ConnectedSpace M]
 manifold, for any Kähler metric `τ` and `0 < α < 1`, the operator `u ↦ (1/2) Δ_{g_τ} u - u` is a
 continuous linear equivalence `ManifoldC2Holder 𝒜 α ≃L[ℝ] ManifoldHolder 𝒜 α`. -/
 def halfLaplacianSubEquiv [CompactSpace M] [ConnectedSpace M]
-    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     ManifoldC2Holder 𝒜 α ≃L[ℝ] ManifoldHolder 𝒜 α :=
   let L := halfLaplacianSubCLM 𝒜 hτ hα0 hα1.le
@@ -1391,7 +1391,7 @@ def halfLaplacianSubEquiv [CompactSpace M] [ConnectedSpace M]
 
 @[simp]
 theorem halfLaplacianSubEquiv_apply [CompactSpace M] [ConnectedSpace M]
-    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (𝒜 : FiniteHolomorphicAtlas b M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (u : ManifoldC2Holder 𝒜 α) (x : M) :
     halfLaplacianSubEquiv 𝒜 hτ hα0 hα1 u x = (2⁻¹ : ℝ) * hτ.kahlerLaplacian u x - u x :=
   halfLaplacianSubCLM_apply 𝒜 hτ hα0 hα1.le u x

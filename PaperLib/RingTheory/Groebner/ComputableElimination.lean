@@ -710,7 +710,7 @@ private lemma computable_expLt :
           (comp_getD (0 : ℕ) (Computable.snd.comp (Computable.fst.comp Computable.fst))
             Computable.snd)
           (comp_getD (0 : ℕ) (Computable.snd.comp Computable.fst) Computable.snd))
-    exact ComputablePred.exists_mem_list
+    exact PaperLib.ComputablePred.exists_mem_list
       ((Primrec.list_range.to_comp.comp (Computable.fst.comp Computable.fst)).of_eq fun _ ↦ rfl)
       (computablePred_and heq hlt)
   exact (computablePred_iff_computable_decide.1 hprop).of_eq fun p ↦

@@ -404,7 +404,7 @@ theorem ikehara_delange_add_analytic {S : ℝ → ℝ} {a l δ : ℝ} {G H : ℂ
       atTop (𝓝 (d 0)) := by
     have hsum_lim :=
       tendsto_sum_gamma_poles_div_rpow_aux (d := d) hl hR hm_pos hα_pos
-    have hrem1 := tendsto_oscillatory_cpow_remainder_div_rpow hR hl hδ₀ hlγ hGm
+    have hrem1 := tendsto_oscillatory_cpow_remainder_div_rpow hR hl hδ₀ (by linarith) hlγ hGm
     have hrem2 := tendsto_oscillatory_analytic_div_rpow hR hl hδ₀ hH₀_anal
     have htot := hsum_lim.add (hrem1.add hrem2)
     rw [add_zero, add_zero] at htot

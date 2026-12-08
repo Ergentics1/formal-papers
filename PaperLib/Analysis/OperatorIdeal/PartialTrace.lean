@@ -523,7 +523,8 @@ theorem hilbertSchmidtNorm_bipartiteToHS (Ψ : UniformSpace.Completion (H₁ ⊗
 `Φ, Ψ`, `⟪bipartiteToHS Φ, bipartiteToHS Ψ⟫_HS = ⟪Φ, Ψ⟫_𝕜`. -/
 @[simp]
 theorem hilbertSchmidtInner_bipartiteToHS (Φ Ψ : UniformSpace.Completion (H₁ ⊗[𝕜] H₂)) :
-    (bipartiteToHS (𝕜 := 𝕜) Φ).hilbertSchmidtInner (bipartiteToHS (𝕜 := 𝕜) Ψ) = ⟪Φ, Ψ⟫_𝕜 := by
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        (bipartiteToHS (𝕜 := 𝕜) Φ) (bipartiteToHS (𝕜 := 𝕜) Ψ) = ⟪Φ, Ψ⟫_𝕜 := by
   rw [bipartiteToHS_def, bipartiteToHS_def, ← TauCeti.HilbertSchmidtOp.inner_def,
     (bipartiteToHSCarrier (𝕜 := 𝕜)).inner_map_map]
 
@@ -715,7 +716,8 @@ theorem operatorTrace_comp_partialTraceSnd (A : H₁ →L[𝕜] H₁)
     ((A.rTensor H₂).completion Ψ)).operatorTrace_comp_comm
     (isHilbertSchmidt_bipartiteToHS (𝕜 := 𝕜) Φ).adjoint
   rw [htr, ← hilbertSchmidtInner_bipartiteToHS]
-  simp only [operatorTrace_def, comp_apply, adjoint_inner_right, hilbertSchmidtInner_def]
+  simp only [operatorTrace_def, comp_apply, adjoint_inner_right,
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
 
 /-- **Total trace identity for the partial trace.**
 `Tr_{H₁}(Tr_{H₂}(|Ψ⟩⟨Φ|)) = ⟪Φ, Ψ⟫_𝕜`. -/

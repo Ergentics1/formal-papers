@@ -172,7 +172,8 @@ section SpectralPoincare
 
 private lemma sum_toDigraph_adjMatrix_mul_eq_sum_neighborFinset {V : Type*} [Fintype V]
     (G : SimpleGraph V) [G.LocallyFinite] (u : V) (h : V → ℝ) :
-    ∑ v : V, G.toDigraph.adjMatrix ℝ u v * h v = ∑ v ∈ G.neighborFinset u, h v := by
+    ∑ v : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * h v =
+      ∑ v ∈ G.neighborFinset u, h v := by
   refine (sum_subset (subset_univ (G.neighborFinset u)) fun v _ hv ↦ ?_).symm.trans
     (sum_congr rfl fun v hv ↦ ?_)
   · have hadj : ¬ G.Adj u v := mt (G.mem_neighborFinset u v).mpr hv
@@ -188,7 +189,7 @@ theorem IsSpectralExpander.poincare_inequality_real_toDigraph {V : Type*} [Finty
     {G : SimpleGraph V} {d : ℕ} {μ : ℝ} (hG : G.IsSpectralExpander d μ) (g : V → ℝ) :
     ((d : ℝ) - μ) * ∑ u : V, ∑ v : V, (g u - g v) ^ 2 ≤
       (Fintype.card V : ℝ) *
-        ∑ u : V, ∑ v : V, G.toDigraph.adjMatrix ℝ u v * (g u - g v) ^ 2 := by
+        ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * (g u - g v) ^ 2 := by
   have : Nonempty V := hG.nonempty
   let n : ℕ := Fintype.card V
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
@@ -216,37 +217,40 @@ theorem IsSpectralExpander.poincare_inequality_real_toDigraph {V : Type*} [Finty
   let D := G.toDigraph
   have hD : D.IsSpectralExpander d μ := hG.toDigraph_isSpectralExpander
   have hreg : D.IsRegularOfDegree d := hD.isRegularOfDegree
-  have hrow : ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z u ^ 2 = (d : ℝ) * S := by
+  have hrow : ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z u ^ 2 = (d : ℝ) * S := by
     simp_rw [← sum_mul, hreg.sum_adjMatrix_row ℝ, ← mul_sum]
     rfl
-  have hcol : ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z v ^ 2 = (d : ℝ) * S := by
+  have hcol : ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z v ^ 2 = (d : ℝ) * S := by
     rw [sum_comm]
     simp_rw [← sum_mul, hreg.sum_adjMatrix_col ℝ, ← mul_sum]
     rfl
-  have hedge : ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * (g u - g v) ^ 2 =
-      2 * (d : ℝ) * S - 2 * ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z u * z v := by
-    have hexp : ∀ u v : V, D.adjMatrix ℝ u v * (g u - g v) ^ 2 =
-        (D.adjMatrix ℝ u v * z u ^ 2 + D.adjMatrix ℝ u v * z v ^ 2) -
-          2 * (D.adjMatrix ℝ u v * z u * z v) := fun u v ↦ by
+  have hedge : ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * (g u - g v) ^ 2 =
+      2 * (d : ℝ) * S -
+        2 * ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z u * z v := by
+    have hexp : ∀ u v : V, PaperLib.Digraph.adjMatrix D ℝ u v * (g u - g v) ^ 2 =
+        (PaperLib.Digraph.adjMatrix D ℝ u v * z u ^ 2 +
+            PaperLib.Digraph.adjMatrix D ℝ u v * z v ^ 2) -
+          2 * (PaperLib.Digraph.adjMatrix D ℝ u v * z u * z v) := fun u v ↦ by
       rw [hdiff u v]
       ring
     simp_rw [hexp, sum_sub_distrib, sum_add_distrib, ← mul_sum]
     rw [hrow, hcol]
     ring
   have hbil_abs := hD.bilinear_bound_real hz_sum hz_sum
-  have hbil : ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z u * z v ≤ μ * S := by
+  have hbil : ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z u * z v ≤ μ * S := by
     calc
-      ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z u * z v
-        ≤ |∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * z u * z v| := le_abs_self _
+      ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z u * z v
+        ≤ |∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * z u * z v| := le_abs_self _
       _ ≤ μ * Real.sqrt S * Real.sqrt S := hbil_abs
       _ = μ * S := by rw [mul_assoc, Real.mul_self_sqrt hS_nonneg]
   have hedge_lb : 2 * ((d : ℝ) - μ) * S ≤
-      ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * (g u - g v) ^ 2 := by linarith
+      ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * (g u - g v) ^ 2 := by linarith
   have hmul := mul_le_mul_of_nonneg_left hedge_lb hn_pos.le
   calc
     ((d : ℝ) - μ) * ∑ u : V, ∑ v : V, (g u - g v) ^ 2
       = (n : ℝ) * (2 * ((d : ℝ) - μ) * S) := by rw [hall]; ring
-    _ ≤ (n : ℝ) * ∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * (g u - g v) ^ 2 := hmul
+    _ ≤ (n : ℝ) *
+        ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix D ℝ u v * (g u - g v) ^ 2 := hmul
 
 /-- Scalar spectral Poincaré inequality on a finite `(d, μ)`-spectral expander `G`, expressed as
 a sum over neighbor sets `G.neighborFinset u`. -/
@@ -259,13 +263,13 @@ theorem IsSpectralExpander.poincare_inequality_real {V : Type*} [Fintype V]
     hG.poincare_inequality_real_toDigraph g
 
 /-- Spectral Poincaré inequality on a finite `(d, μ)`-spectral expander `G` for maps into any
-real inner product space `E`, stated via `G.toDigraph.adjMatrix ℝ`. -/
+real inner product space `E`, stated via `PaperLib.Digraph.adjMatrix G.toDigraph ℝ`. -/
 theorem IsSpectralExpander.poincare_inequality_toDigraph {V E : Type*} [Fintype V]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {G : SimpleGraph V} {d : ℕ} {μ : ℝ}
     (hG : G.IsSpectralExpander d μ) (f : V → E) :
     ((d : ℝ) - μ) * ∑ u : V, ∑ v : V, ‖f u - f v‖ ^ 2 ≤
       (Fintype.card V : ℝ) *
-        ∑ u : V, ∑ v : V, G.toDigraph.adjMatrix ℝ u v * ‖f u - f v‖ ^ 2 := by
+        ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * ‖f u - f v‖ ^ 2 := by
   let W : Submodule ℝ E := Submodule.span ℝ (Set.range f)
   have : FiniteDimensional ℝ W := FiniteDimensional.span_of_finite ℝ (Set.finite_range f)
   let b := stdOrthonormalBasis ℝ W
@@ -282,13 +286,14 @@ theorem IsSpectralExpander.poincare_inequality_toDigraph {V E : Type*} [Fintype 
       (sum_congr rfl fun u _ ↦ (sum_congr rfl fun v _ ↦ hnorm u v).trans sum_comm).trans sum_comm
     rw [hswap, mul_sum]
   have hrhs : (Fintype.card V : ℝ) *
-        ∑ u : V, ∑ v : V, G.toDigraph.adjMatrix ℝ u v * ‖f u - f v‖ ^ 2 =
+        ∑ u : V, ∑ v : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * ‖f u - f v‖ ^ 2 =
       ∑ i, (Fintype.card V : ℝ) *
         ∑ u : V, ∑ v : V,
-          G.toDigraph.adjMatrix ℝ u v * (⟪b i, fw u⟫ - ⟪b i, fw v⟫) ^ 2 := by
-    have hswap : (∑ u : V, ∑ v : V, G.toDigraph.adjMatrix ℝ u v * ‖f u - f v‖ ^ 2) =
+          PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * (⟪b i, fw u⟫ - ⟪b i, fw v⟫) ^ 2 := by
+    have hswap : (∑ u : V, ∑ v : V,
+          PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * ‖f u - f v‖ ^ 2) =
         ∑ i, ∑ u : V, ∑ v : V,
-          G.toDigraph.adjMatrix ℝ u v * (⟪b i, fw u⟫ - ⟪b i, fw v⟫) ^ 2 :=
+          PaperLib.Digraph.adjMatrix G.toDigraph ℝ u v * (⟪b i, fw u⟫ - ⟪b i, fw v⟫) ^ 2 :=
       (sum_congr rfl fun u _ ↦
         (sum_congr rfl fun v _ ↦ (congrArg _ (hnorm u v)).trans (mul_sum _ _ _)).trans
           sum_comm).trans sum_comm

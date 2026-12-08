@@ -3,7 +3,7 @@ module
 public import PaperLib.Combinatorics.FrameworkGlobalRigidity.CircuitFlower
 
 /-!
-# $1$-Pendants, Cleavage Transfer, and Triangle-Shrinking in Planar Circuits
+# $1$-Pendants and Triangle-Shrinking in Planar Circuits
 
 This module formalizes Berg–Jordán's $1$-pendant reduction machinery for $3$-connected planar
 circuits (`SimpleGraph.IsPlanarCircuit`):
@@ -15,14 +15,13 @@ circuits (`SimpleGraph.IsPlanarCircuit`):
    whose cleaved side `(G + pq)[B]` is $3$-connected.
 3. **Triangle-shrinking**: replacing `B` by a triangle on `{p, q, z}` produces a smaller
    $3$-connected planar circuit `shrinkGraph` on `|V| - |B| + 3` vertices (`5 ≤ |Ṽ| < |V|`).
-4. **Transfer lemmas**: $3$-admissibility transfers from `(G + pq)[B]` (for `w ∈ B \ {p, q, z}`,
-   covering both `|B| = 4` and `|B| ≥ 5`) and from `shrinkGraph` (for `w ∈ Bᶜ`, including `v`)
-   back to `G`.
 -/
 
 @[expose] public section
 
 namespace SimpleGraph
+
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
 
 variable {V : Type*}
 
@@ -161,7 +160,7 @@ variable [Fintype V] [DecidableEq V]
 /-- In a $2$-separation `(A, B, p, q)` of a planar circuit `G`, `p` has at least $2$ neighbors in
 `A \ B`. -/
 theorem IsPlanarCircuit.two_le_card_nbrs_sdiff {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     2 ≤ (G.neighborFinset p ∩ (A \ B)).card := by
   classical
   have ⟨hnadj, _, _, _, _, hGA, _⟩ := hG.cleave_twoSep hsep
@@ -203,9 +202,9 @@ theorem IsPlanarCircuit.two_le_card_nbrs_sdiff {G : SimpleGraph V} [DecidableRel
 
 /-- Every cut vertex in a $2$-separation of a planar circuit has degree at least $4$. -/
 theorem IsPlanarCircuit.four_le_degree_of_isTwoSep {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     4 ≤ G.degree p ∧ 4 ≤ G.degree q := by
-  have haux : ∀ {A' B' : Finset V} {a b : V}, G.IsTwoSep A' B' a b → 4 ≤ G.degree a := by
+  have haux : ∀ {A' B' : Finset V} {a b : V}, IsTwoSep G A' B' a b → 4 ≤ G.degree a := by
     intro A' B' a b hs
     have h1 := hG.two_le_card_nbrs_sdiff hs
     have h2 := hG.two_le_card_nbrs_sdiff hs.symm
@@ -219,7 +218,7 @@ theorem IsPlanarCircuit.four_le_degree_of_isTwoSep {G : SimpleGraph V} [Decidabl
     have hle := Finset.card_le_card hsub
     rw [Finset.card_union_of_disjoint hdisj, G.card_neighborFinset_eq_degree] at hle
     omega
-  have hswap : G.IsTwoSep A B q p := by
+  have hswap : IsTwoSep G A B q p := by
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hsep
     exact ⟨h1, by rwa [Finset.pair_comm], h3.symm, h4, h5, h6⟩
   exact ⟨haux hsep, haux hswap⟩
@@ -317,7 +316,7 @@ theorem IsPlanarCircuit.exists_isOnePendant_of_not_threeConn {G : SimpleGraph V}
       exact hsep₀.2.2.2.2.2 y' hyA hyB x' hxB hxA hxy_adj.symm
   obtain ⟨A', B', p', q', hsep, hxA', hyA'⟩ :
       ∃ A' B' : Finset {u : V // u ≠ v}, ∃ p' q' : {u : V // u ≠ v},
-        (G.oneReduce v x y).IsTwoSep A' B' p' q' ∧ x' ∈ A' ∧ y' ∈ A' := by
+        IsTwoSep (G.oneReduce v x y) A' B' p' q' ∧ x' ∈ A' ∧ y' ∈ A' := by
     rcases hor with ⟨hxA, hyA⟩ | ⟨hxB, hyB⟩
     · exact ⟨A₀', B₀', p₀', q₀', hsep₀, hxA, hyA⟩
     · exact ⟨B₀', A₀', p₀', q₀', hsep₀.symm, hxB, hyB⟩
@@ -463,7 +462,7 @@ theorem IsPlanarCircuit.exists_isOnePendant_of_not_threeConn {G : SimpleGraph V}
       · have hzpq : z ∈ ({p, q} : Finset V) := by
           by_contra hnpq; exact hz_not (Finset.mem_sdiff.mpr ⟨hB, hnpq⟩)
         exact (Finset.mem_inter.mp (hAB_inter.symm ▸ hzpq)).1
-    have hGsep : G.IsTwoSep (insert v A) B p q := by
+    have hGsep : IsTwoSep G (insert v A) B p q := by
       refine ⟨?_, ?_, hpq, ?_, by omega, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_univ, iff_true]
         by_cases huv : u = v
@@ -575,7 +574,7 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
       exact hsep₀.2.2.2.2.2 q' hqC hqD p' hpD hpC hpq_adj.symm
   obtain ⟨C', D', a', b', hsep, hpC', hqC'⟩ :
       ∃ C' D' : Finset ↥(B : Set V), ∃ a' b' : ↥(B : Set V),
-        ((G.addEdge p q).induce (B : Set V)).IsTwoSep C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
+        IsTwoSep ((G.addEdge p q).induce (B : Set V)) C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
     rcases hor with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨C₀', D₀', a₀', b₀', hsep₀, h1, h2⟩
     · exact ⟨D₀', C₀', a₀', b₀', hsep₀.symm, h1, h2⟩
@@ -652,7 +651,7 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
       w' hw' (fun h ↦ hwC (Finset.mem_map.mpr ⟨w', h, rfl⟩)) (Or.inl hadj)
   have hz_in_Dsdiff : z ∈ D \ {a, b} := by
     by_contra hz_not
-    have hGsep : G.IsTwoSep (Dᶜ ∪ {a, b}) D a b := by
+    have hGsep : IsTwoSep G (Dᶜ ∪ {a, b}) D a b := by
       refine ⟨?_, ?_, hab, ?_, by omega, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_compl, Finset.mem_univ, iff_true]; tauto
       · ext u; simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_compl]
@@ -1153,7 +1152,7 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
   obtain ⟨A', B', a', b', hsep, hpB', hqB', hzB'⟩ :
       ∃ A' B' : Finset ↥((shrinkSet B p q z : Finset V) : Set V),
       ∃ a' b' : ↥((shrinkSet B p q z : Finset V) : Set V),
-        (shrinkGraph G B p q z).IsTwoSep A' B' a' b' ∧ p' ∈ B' ∧ q' ∈ B' ∧ z' ∈ B' := by
+        IsTwoSep (shrinkGraph G B p q z) A' B' a' b' ∧ p' ∈ B' ∧ q' ∈ B' ∧ z' ∈ B' := by
     rcases htri with ⟨h1, h2, h3'⟩ | ⟨h1, h2, h3'⟩
     · exact ⟨B₀', A₀', a₀', b₀', hsep₀.symm, h1, h2, h3'⟩
     · exact ⟨A₀', B₀', a₀', b₀', hsep₀, h1, h2, h3'⟩
@@ -1202,7 +1201,7 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
     · exact hzb' h2
   let AV : Finset V := A'.map ⟨Subtype.val, Subtype.val_injective⟩
   let BV : Finset V := B'.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ B
-  have hGsep : G.IsTwoSep AV BV a'.1 b'.1 := by
+  have hGsep : IsTwoSep G AV BV a'.1 b'.1 := by
     refine ⟨?_, ?_, fun heq ↦ hsep.2.2.1 (Subtype.ext heq), ?_, ?_, ?_⟩
     · ext u; simp only [AV, BV, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
         Finset.mem_univ, iff_true]

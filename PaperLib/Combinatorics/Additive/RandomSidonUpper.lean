@@ -124,7 +124,7 @@ private lemma card_powersetCard_filter_maxAddSidonCard_le_of_container
     have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
     have hbinom : ((n - k).choose (m - k) : ℝ) / (n.choose m : ℝ) ≤ ((m : ℝ) / (n : ℝ)) ^ k := by
       rw [div_pow, div_le_div_iff₀ (Nat.cast_pos.mpr (Nat.choose_pos hmn)) (by positivity)]
-      exact Nat.choose_sub_mul_pow_le hkm hmn
+      exact PaperLib.Combinatorics.Additive.choose_sub_mul_pow_le hkm hmn
     have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
     calc (#F : ℝ) / (n.choose m : ℝ)
         ≤ ((#ℐ : ℝ) * ((n - k).choose (m - k) : ℝ)) / (n.choose m : ℝ) := by

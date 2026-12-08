@@ -102,7 +102,7 @@ lemma IsEfficientDominatingSet.existsUnique_adj {G : SimpleGraph V} {D : Set V}
 /-- Every efficient dominating set is a dominating set. -/
 theorem IsEfficientDominatingSet.isDominatingSet {G : SimpleGraph V} {D : Set V}
     (hD : G.IsEfficientDominatingSet D) : G.IsDominatingSet D :=
-  (G.isDominatingSet_iff D).mpr fun _ hv ↦ (hD.existsUnique_adj hv).exists
+  isDominatingSet_iff.mpr fun _ ↦ or_iff_not_imp_left.mpr fun hv ↦ (hD.existsUnique_adj hv).exists
 
 /-- `D` is an efficient dominating set of `G` iff every vertex `v` has a unique element of `D` in
 its closed neighborhood `G.closedNeighborSet v`. -/
@@ -215,7 +215,7 @@ lemma isEfficientOpenDominatingSet_def (G : SimpleGraph V) (D : Set V) :
 /-- Every efficient open dominating set is a dominating set. -/
 theorem IsEfficientOpenDominatingSet.isDominatingSet {G : SimpleGraph V} {D : Set V}
     (hD : G.IsEfficientOpenDominatingSet D) : G.IsDominatingSet D :=
-  (G.isDominatingSet_iff D).mpr fun v _ ↦ (hD v).exists
+  isDominatingSet_iff.mpr fun v ↦ Or.inr (hD v).exists
 
 /-- Graph isomorphisms preserve and reflect efficient open dominating sets. -/
 theorem Iso.isEfficientOpenDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W}

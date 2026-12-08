@@ -248,11 +248,13 @@ theorem isHermitian_iff :
     σ.IsHermitian E ↔ σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) := Iff.rfl
 
 /-- Every Kähler form on `M` is a Hermitian form. -/
-theorem IsKahler.isHermitian (hσ : σ.IsKahler E) : σ.IsHermitian E := hσ.compatible
+theorem IsKahler.isHermitian [FiniteDimensional ℂ E] (hσ : σ.IsKahlerForm E) :
+    σ.IsHermitian E := hσ.compatible
 
 /-- A smooth real `2`-form on `M` is Kähler if and only if it is `d`-closed and Hermitian. -/
-theorem isKahler_iff_isClosed_and_isHermitian : σ.IsKahler E ↔ σ.IsClosed ∧ σ.IsHermitian E := by
-  rw [isKahler_iff, isHermitian_iff]
+theorem isKahler_iff_isClosed_and_isHermitian [FiniteDimensional ℂ E] :
+    σ.IsKahlerForm E ↔ σ.IsClosed ∧ σ.IsHermitian E := by
+  rw [isKahlerForm_iff, isHermitian_iff]
 
 theorem IsHermitian.isRealOneOne (hσ : σ.IsHermitian E) : σ.IsRealOneOne E := hσ.invariant
 
@@ -726,7 +728,8 @@ private lemma d_dC_mapCoeff_of_mextDerivₗ_eq_zero {k : ℕ} {α : SmoothForm �
   rw [hmap, map_zero] at hdc; exact neg_eq_zero.mp hdc.symm
 
 /-- Every Kähler form on a complex manifold of complex dimension `n` is Gauduchon. -/
-theorem IsKahler.isGauduchon (hn : Module.finrank ℂ E = n) (hσ : σ.IsKahler E) :
+theorem IsKahler.isGauduchon [FiniteDimensional ℂ E] (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) :
     σ.IsGauduchon E hn :=
   (isGauduchon_iff).mpr ⟨hσ.isHermitian, d_dC_mapCoeff_of_mextDerivₗ_eq_zero <|
     (mem_closedForms_iff_mextDerivₗ_eq_zero 𝓘(ℝ, E) (σ.wedgePow (n - 1))).mp
@@ -835,7 +838,7 @@ def complexTwoSpaceNonKahlerHermitianForm : SmoothTwoForm 𝓘(ℝ, ℂ × ℂ) 
 `complexTwoSpaceNonKahlerHermitianForm` is Hermitian on `ℂ × ℂ` but not Kähler. -/
 theorem isHermitian_and_not_isKahler_complexTwoSpaceNonKahlerHermitianForm :
     complexTwoSpaceNonKahlerHermitianForm.IsHermitian (ℂ × ℂ) ∧
-      ¬ complexTwoSpaceNonKahlerHermitianForm.IsKahler (ℂ × ℂ) := by
+      ¬ complexTwoSpaceNonKahlerHermitianForm.IsKahlerForm (ℂ × ℂ) := by
   have hfst_eval (p : ℂ × ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ × ℂ) p) :
       (SmoothForm.mpullback Prod.fst contDiff_fst.contMDiff
           complexPlaneKahlerForm).eval₂ p v w =
@@ -953,7 +956,7 @@ theorem exists_nontrivial_hermitian_and_gauduchon_witnesses :
       (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsSemipositive ℂ ∧ ¬ σ.IsHermitian ℂ) ∧
       (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsRealOneOne ℂ ∧ ¬ σ.IsSemipositive ℂ) ∧
       (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ × ℂ) (ℂ × ℂ),
-        σ.IsHermitian (ℂ × ℂ) ∧ ¬ σ.IsKahler (ℂ × ℂ)) :=
+        σ.IsHermitian (ℂ × ℂ) ∧ ¬ σ.IsKahlerForm (ℂ × ℂ)) :=
   ⟨inferInstance, inferInstance,
     ⟨complexPlaneKahlerForm, isGauduchon_complexPlaneKahlerForm⟩,
     ⟨0, isSemipositive_and_not_isHermitian_zero_complex.2⟩,

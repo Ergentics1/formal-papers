@@ -1,21 +1,18 @@
 module
 
-public import PaperLib.Combinatorics.Enumerative.NonNestingRook.Basic
+public import PaperLib.Combinatorics.Chessboard.RookPolynomial
 
 import Mathlib.Data.Fintype.CardEmbedding
 
 /-!
 # Classical Rook Placements, Expansion Formulas, and Full Chessboards
 
-This module develops the classical enumerative theory of non-attacking rook placements on finite
-0-indexed boards `B : Finset (ℕ × ℕ)`, extending
-`PaperLib.Combinatorics.IsNonAttackingRookPlacement` from
-`PaperLib.Combinatorics.Enumerative.NonNestingRook.Basic`:
+This module extends the classical enumerative theory of non-attacking rook placements on finite
+0-indexed boards `B : Finset (ℕ × ℕ)` from `PaperLib.Combinatorics.Chessboard.RookPolynomial`
+(`Combinatorics.rookPlacements`, `Combinatorics.rookNumber`, `Combinatorics.rookPoly`):
 
-1. **Rook placements, rook numbers, and rook polynomials**: `Combinatorics.rookPlacements`,
-   `Combinatorics.rookNumber`, and `Combinatorics.rookPoly` over any semiring `R`, together with
-   monomial-basis expansion, coefficient extraction, empty/singleton evaluations, and base-change
-   functoriality along semiring homomorphisms.
+1. **Auxiliary rook-placement and base-change lemmas**: `Combinatorics.rookPlacements_empty` and
+   `Combinatorics.rookPoly_map`.
 2. **Single-cell deletion--contraction**: `Combinatorics.deleteCellRowCol` removes the row and
    column of a cell `c`, yielding the rook-number recurrence
    `Combinatorics.rookNumber_succ_eq_erase_add_deleteCellRowCol` and the polynomial expansion
@@ -33,14 +30,7 @@ This module develops the classical enumerative theory of non-attacking rook plac
 
 ## Main declarations
 
-- `Combinatorics.rookPlacements`, `Combinatorics.rookPlacements_def`,
-  `Combinatorics.mem_rookPlacements`, `Combinatorics.rookPlacements_empty`.
-- `Combinatorics.rookNumber`, `Combinatorics.rookNumber_def`, `Combinatorics.rookNumber_zero`,
-  `Combinatorics.rookNumber_eq_zero_of_card_lt`.
-- `Combinatorics.rookPoly`, `Combinatorics.rookPoly_def`,
-  `Combinatorics.rookPoly_eq_sum_rookNumber`, `Combinatorics.coeff_rookPoly`,
-  `Combinatorics.coeff_rookPoly_zero`, `Combinatorics.rookPoly_empty`,
-  `Combinatorics.rookPoly_singleton`, `Combinatorics.rookPoly_map`.
+- `Combinatorics.rookPlacements_empty`, `Combinatorics.rookPoly_map`.
 - `Combinatorics.deleteCellRowCol`, `Combinatorics.deleteCellRowCol_def`,
   `Combinatorics.mem_deleteCellRowCol`,
   `Combinatorics.rookNumber_succ_eq_erase_add_deleteCellRowCol`,
@@ -72,22 +62,7 @@ namespace Combinatorics
 
 open PaperLib.Combinatorics
 
-/-! ### Section 1: Classical rook placements, rook numbers, and rook polynomials -/
-
-/-- The finite set of all non-attacking rook placements on a finite board `B : Finset (ℕ × ℕ)`. -/
-def rookPlacements (B : Finset (ℕ × ℕ)) : Finset (Finset (ℕ × ℕ)) :=
-  B.powerset.filter (IsNonAttackingRookPlacement B)
-
-/-- Definitional unfolding of `Combinatorics.rookPlacements`. -/
-theorem rookPlacements_def (B : Finset (ℕ × ℕ)) :
-    rookPlacements B = B.powerset.filter (IsNonAttackingRookPlacement B) :=
-  rfl
-
-@[simp, grind =]
-theorem mem_rookPlacements {B ρ : Finset (ℕ × ℕ)} :
-    ρ ∈ rookPlacements B ↔ IsNonAttackingRookPlacement B ρ := by
-  rw [rookPlacements_def, Finset.mem_filter, Finset.mem_powerset]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨(isNonAttackingRookPlacement_iff.mp h).1, h⟩⟩
+/-! ### Section 1: Auxiliary rook-placement and base-change lemmas -/
 
 @[simp]
 theorem rookPlacements_empty : rookPlacements ∅ = {∅} := by
@@ -96,106 +71,11 @@ theorem rookPlacements_empty : rookPlacements ∅ = {∅} := by
     Finset.mem_singleton]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, by simp [h]⟩⟩
 
-/-- The `k`-th **rook number** of a finite board `B`: the number of `k`-rook non-attacking
-placements on `B`. -/
-def rookNumber (B : Finset (ℕ × ℕ)) (k : ℕ) : ℕ :=
-  ((rookPlacements B).filter fun ρ ↦ ρ.card = k).card
-
-/-- Definitional unfolding of `Combinatorics.rookNumber`. -/
-theorem rookNumber_def (B : Finset (ℕ × ℕ)) (k : ℕ) :
-    rookNumber B k = ((rookPlacements B).filter fun ρ ↦ ρ.card = k).card :=
-  rfl
-
-@[simp]
-theorem rookNumber_zero (B : Finset (ℕ × ℕ)) : rookNumber B 0 = 1 := by
-  rw [rookNumber_def]
-  have h : (rookPlacements B).filter (fun ρ ↦ ρ.card = 0) = {∅} := by
-    ext ρ
-    simp only [Finset.mem_filter, mem_rookPlacements, Finset.card_eq_zero, Finset.mem_singleton]
-    exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ isNonAttackingRookPlacement_empty B, h⟩⟩
-  rw [h, Finset.card_singleton]
-
-/-- There are no non-attacking placements of more than `B.card` rooks on `B`. -/
-theorem rookNumber_eq_zero_of_card_lt {B : Finset (ℕ × ℕ)} {k : ℕ} (hk : B.card < k) :
-    rookNumber B k = 0 := by
-  rw [rookNumber_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro ρ hρ hcard
-  have hle := Finset.card_le_card (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp hρ)).1
-  omega
-
-/-- The **rook polynomial** $r(B, X) = \sum_{\rho \in \mathcal{R}(B)} X^{|\rho|}$ of a finite board
-`B` over a semiring `R`. -/
-noncomputable def rookPoly (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) : R[X] :=
-  ∑ ρ ∈ rookPlacements B, Polynomial.X ^ ρ.card
-
-/-- Definitional unfolding of `Combinatorics.rookPoly`. -/
-theorem rookPoly_def (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) :
-    rookPoly R B = ∑ ρ ∈ rookPlacements B, Polynomial.X ^ ρ.card :=
-  rfl
-
-/-- Expansion of `rookPoly R B` in the monomial basis by rook cardinality. -/
-theorem rookPoly_eq_sum_rookNumber (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) :
-    rookPoly R B =
-      ∑ k ∈ Finset.range (B.card + 1), Polynomial.C (rookNumber B k : R) * Polynomial.X ^ k := by
-  rw [rookPoly_def]
-  have hmaps : ∀ ρ ∈ rookPlacements B, ρ.card ∈ Finset.range (B.card + 1) := fun ρ hρ ↦
-    Finset.mem_range.mpr
-      (Nat.lt_succ_iff.mpr
-        (Finset.card_le_card (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp hρ)).1))
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  calc
-    ∑ ρ ∈ (rookPlacements B).filter (fun ρ ↦ ρ.card = k), (Polynomial.X : R[X]) ^ ρ.card
-      = ∑ _ρ ∈ (rookPlacements B).filter (fun ρ ↦ ρ.card = k), (Polynomial.X : R[X]) ^ k :=
-        Finset.sum_congr rfl fun ρ hρ ↦ by rw [(Finset.mem_filter.mp hρ).2]
-    _ = Polynomial.C (rookNumber B k : R) * Polynomial.X ^ k := by
-        rw [Finset.sum_const, nsmul_eq_mul, rookNumber_def, map_natCast]
-
-@[simp]
-theorem coeff_rookPoly (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) (k : ℕ) :
-    (rookPoly R B).coeff k = (rookNumber B k : R) := by
-  rw [rookPoly_def]
-  change Polynomial.lcoeff R k (∑ ρ ∈ rookPlacements B, Polynomial.X ^ ρ.card) = _
-  rw [map_sum]
-  have hsum :
-      ∑ ρ ∈ rookPlacements B, Polynomial.lcoeff R k (Polynomial.X ^ ρ.card) =
-        ∑ ρ ∈ rookPlacements B, if ρ.card = k then (1 : R) else 0 := by
-    refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-    change (Polynomial.X ^ ρ.card : R[X]).coeff k = _
-    rw [Polynomial.coeff_X_pow]
-    by_cases h : k = ρ.card
-    · subst h; simp
-    · simp [h, Ne.symm h]
-  rw [hsum, Finset.sum_boole, rookNumber_def]
-
-/-- The constant term of `rookPoly R B` is `1`. -/
-theorem coeff_rookPoly_zero (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) :
-    (rookPoly R B).coeff 0 = 1 := by
-  rw [coeff_rookPoly, rookNumber_zero, Nat.cast_one]
-
-@[simp]
-theorem rookPoly_empty (R : Type*) [Semiring R] : rookPoly R ∅ = 1 := by
-  rw [rookPoly_def, rookPlacements_empty, Finset.sum_singleton, Finset.card_empty, pow_zero]
-
-@[simp]
-theorem rookPoly_singleton (R : Type*) [Semiring R] (c : ℕ × ℕ) :
-    rookPoly R {c} = 1 + Polynomial.X := by
-  rw [rookPoly_def]
-  have h : rookPlacements {c} = {∅, {c}} := by
-    ext ρ
-    simp only [mem_rookPlacements, isNonAttackingRookPlacement_iff, Finset.subset_singleton_iff,
-      Finset.mem_insert, Finset.mem_singleton]
-    refine ⟨fun hρ ↦ hρ.1, ?_⟩
-    rintro (rfl | rfl) <;> simp
-  rw [h, Finset.sum_pair (by simp), Finset.card_empty, pow_zero, Finset.card_singleton, pow_one]
-
 /-- Base-change functoriality of the rook polynomial under semiring homomorphisms. -/
 theorem rookPoly_map {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
     (B : Finset (ℕ × ℕ)) :
-    (rookPoly R B).map f = rookPoly S B := by
-  rw [rookPoly_def, rookPoly_def, Polynomial.map_sum]
-  refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-  rw [Polynomial.map_pow, Polynomial.map_X]
+    (rookPoly R B).map f = rookPoly S B :=
+  map_rookPoly f B
 
 /-! ### Section 2: Single-cell deletion--contraction expansion formula -/
 
@@ -213,61 +93,14 @@ theorem mem_deleteCellRowCol {B : Finset (ℕ × ℕ)} {c p : ℕ × ℕ} :
     p ∈ deleteCellRowCol B c ↔ p ∈ B ∧ p.1 ≠ c.1 ∧ p.2 ≠ c.2 := by
   rw [deleteCellRowCol_def, Finset.mem_filter]
 
-private theorem deleteCellRowCol_subset (B : Finset (ℕ × ℕ)) (c : ℕ × ℕ) :
-    deleteCellRowCol B c ⊆ B := by
-  rw [deleteCellRowCol_def]
-  exact Finset.filter_subset _ _
-
-private theorem sum_filter_mem_rookPlacements (R : Type*) [Semiring R]
-    {B : Finset (ℕ × ℕ)} {c : ℕ × ℕ} (hc : c ∈ B) :
-    ∑ ρ ∈ (rookPlacements B).filter (fun ρ ↦ c ∈ ρ), (Polynomial.X : R[X]) ^ ρ.card =
-      Polynomial.X * rookPoly R (deleteCellRowCol B c) := by
-  rw [rookPoly_def, Finset.mul_sum]
-  refine Finset.sum_nbij' (fun ρ ↦ ρ.erase c) (fun τ ↦ insert c τ) ?_ ?_ ?_ ?_ ?_
-  · intro ρ hρ
-    rw [Finset.mem_filter, mem_rookPlacements, isNonAttackingRookPlacement_iff] at hρ
-    rw [mem_rookPlacements, isNonAttackingRookPlacement_iff]
-    refine ⟨fun d hd ↦ ?_, fun d₁ hd₁ d₂ hd₂ hne ↦
-      hρ.1.2 d₁ (Finset.mem_of_mem_erase hd₁) d₂ (Finset.mem_of_mem_erase hd₂) hne⟩
-    obtain ⟨hne, hdρ⟩ := Finset.mem_erase.mp hd
-    exact mem_deleteCellRowCol.mpr ⟨hρ.1.1 hdρ, hρ.1.2 d hdρ c hρ.2 hne⟩
-  · intro τ hτ
-    rw [mem_rookPlacements, isNonAttackingRookPlacement_iff] at hτ
-    rw [Finset.mem_filter, mem_rookPlacements, isNonAttackingRookPlacement_iff]
-    refine ⟨⟨Finset.insert_subset hc (hτ.1.trans (deleteCellRowCol_subset B c)),
-      fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩, Finset.mem_insert_self c τ⟩
-    rcases Finset.mem_insert.mp hc₁ with rfl | h1 <;> rcases Finset.mem_insert.mp hc₂ with rfl | h2
-    · exact (hne rfl).elim
-    · have hmem := mem_deleteCellRowCol.mp (hτ.1 h2)
-      exact ⟨hmem.2.1.symm, hmem.2.2.symm⟩
-    · exact (mem_deleteCellRowCol.mp (hτ.1 h1)).2
-    · exact hτ.2 c₁ h1 c₂ h2 hne
-  · intro ρ hρ
-    exact Finset.insert_erase (Finset.mem_filter.mp hρ).2
-  · intro τ hτ
-    have hcnot : c ∉ τ := fun hcτ ↦
-      (mem_deleteCellRowCol.mp ((isNonAttackingRookPlacement_iff.mp
-        (mem_rookPlacements.mp hτ)).1 hcτ)).2.1 rfl
-    exact Finset.erase_insert hcnot
-  · intro ρ hρ
-    rw [← Finset.card_erase_add_one (Finset.mem_filter.mp hρ).2, pow_succ']
-
 /-- **Single-cell deletion--contraction formula for rook polynomials**: for any cell `c ∈ B`,
 `rookPoly R B = X * rookPoly R (deleteCellRowCol B c) + rookPoly R (B.erase c)`. -/
 theorem rookPoly_eq_erase_add_X_mul_deleteCellRowCol (R : Type*) [Semiring R]
     {B : Finset (ℕ × ℕ)} {c : ℕ × ℕ} (hc : c ∈ B) :
     rookPoly R B =
       Polynomial.X * rookPoly R (deleteCellRowCol B c) + rookPoly R (B.erase c) := by
-  rw [rookPoly_def, ← Finset.sum_filter_add_sum_filter_not _ (fun ρ ↦ c ∈ ρ),
-    sum_filter_mem_rookPlacements R hc]
-  congr 1
-  rw [rookPoly_def]
-  congr 1
-  ext ρ
-  simp only [Finset.mem_filter, mem_rookPlacements, isNonAttackingRookPlacement_iff,
-    Finset.subset_erase]
-  exact ⟨fun ⟨⟨hsub, hna⟩, hnot⟩ ↦ ⟨⟨hsub, hnot⟩, hna⟩,
-    fun ⟨⟨hsub, hnot⟩, hna⟩ ↦ ⟨⟨hsub, hna⟩, hnot⟩⟩
+  rw [deleteCellRowCol_def]
+  exact rookPoly_eq_X_mul_filter_add_erase R hc
 
 /-- **Single-cell deletion--contraction recurrence for rook numbers**: for any cell `c ∈ B` and
 `k : ℕ`,
@@ -474,7 +307,7 @@ theorem rookPoly_fullRectBoard (R : Type*) [Semiring R] (m n : ℕ) :
     exact le_trans (min_le_left m n) (Nat.le_mul_of_pos_right m hn)
   rw [← Finset.sum_subset hsub]
   · refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [rookNumber_fullRectBoard]
+    rw [rookNumber_fullRectBoard, map_natCast]
   · intro k _ hknot
     have hlt : min m n < k := by
       rw [Finset.mem_range, not_lt] at hknot

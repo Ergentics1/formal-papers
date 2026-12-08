@@ -107,7 +107,7 @@ theorem covDelBar_sub {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → �
   simp only [covDelBar, wirtDelBar_sub (hX k c b) (hY k c b) q]
 
 theorem contDiffAt_covDel {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ))
+    (hη : η.IsKahlerForm (Fin n → ℂ))
     {X : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
     (hX : ∀ k c b, ContDiffAt ℝ ∞ (fun u ↦ X u k c b) z.1) (p k c b : Fin n) :
     ContDiffAt ℝ ∞ (fun w ↦ covDel η X p w k c b) z.1 := by
@@ -124,7 +124,7 @@ theorem contDiffAt_covDelBar {X : (Fin n → ℂ) → Fin n → Fin n → Fin n 
 
 /-- Matrix identity `∂_p H_{l k} = ∑ m, H_{l m} Γ^m_{p k}`. -/
 theorem wirtDel_extZero_hermMat_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (l k p : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l k p : Fin n) :
     wirtDel (fun u ↦ extZero (hermMat η) u l k) z.1 p =
       ∑ m : Fin n, extZero (hermMat η) z.1 l m * chrExt η z.1 m p k := by
   have hunit : IsUnit (extZero (hermMat η) z.1).det := by
@@ -151,7 +151,7 @@ theorem wirtDel_extZero_hermMat_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin 
 
 /-- Inverse matrix identity `∂_p (H⁻¹)_{c c'} = -∑ m, Γ^c_{p m} (H⁻¹)_{m c'}`. -/
 theorem wirtDel_inv_extZero_hermMat_eq_neg_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (c c' p : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (c c' p : Fin n) :
     wirtDel (fun u ↦ (extZero (hermMat η) u)⁻¹ c c') z.1 p =
       -∑ m : Fin n, chrExt η z.1 c p m * (extZero (hermMat η) z.1)⁻¹ m c' := by
   have hunit : IsUnit (extZero (hermMat η) z.1).det := by
@@ -326,7 +326,7 @@ private lemma calabiInner_relabel_3 {n : ℕ}
 /-- Metric compatibility of `calabiInner` for `wirtDel`:
 `∂_p ⟨X, Y⟩_H = ⟨∇̄_p X, Y⟩_H + ⟨X, ∇_p Y⟩_H`. -/
 theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ))
+    (hη : η.IsKahlerForm (Fin n → ℂ))
     {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
     (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.1)
     (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.1) (p : Fin n) :
@@ -447,7 +447,7 @@ theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 /-- Metric compatibility of `calabiInner` for `wirtDelBar`:
 `∂̄_q ⟨X, Y⟩_H = ⟨∇_q X, Y⟩_H + ⟨X, ∇̄_q Y⟩_H`. -/
 theorem wirtDelBar_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ))
+    (hη : η.IsKahlerForm (Fin n → ℂ))
     {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
     (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.1)
     (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.1) (q : Fin n) :
@@ -485,7 +485,7 @@ theorem wirtDelBar_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 terms `‖∇̄_p D‖² + ‖∇_p D‖² ≥ 0` yields
 `(∂̄_p ∂_p S).re ≥ ⟨D, ∇_p (∇̄_p D) + ∇̄_p (∇_p D)⟩_{H̃}.re`. -/
 theorem wirtDelBar_wirtDel_calabiS_ge {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (z : U) (p : Fin n) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) (p : Fin n) :
     let D : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ := fun u k c b ↦
       chrExt τ u k c b - chrExt σ u k c b
     (calabiInner (hermMat τ z) (D z.1)
@@ -576,7 +576,7 @@ variable {n : ℕ} {U : Opens (Fin n → ℂ)}
 
 /-- Commutator identity `(∇̄_p ∇_p X - ∇_p ∇̄_p X)^k_{c b}` on `(1, 2)`-tensors. -/
 theorem covDelBar_covDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ))
+    (hη : η.IsKahlerForm (Fin n → ℂ))
     {X : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
     (hX : ∀ k c b, ContDiffAt ℝ 2 (fun u ↦ X u k c b) z.1) (p k c b : Fin n) :
     covDelBar (covDel η X p) p z.1 k c b - covDel η (covDelBar X p) p z.1 k c b =
@@ -631,7 +631,7 @@ theorem curvT_apply (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (w : Fin n �
       ∑ k : Fin n, extZero (hermMat η) w l k * wirtDelBar (fun u ↦ chrExt η u k c b) w q := by
   rw [curvT]
 
-theorem contDiffAt_curvT {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahler (Fin n → ℂ))
+theorem contDiffAt_curvT {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahlerForm (Fin n → ℂ))
     (z : U) (l b c q : Fin n) :
     ContDiffAt ℝ ∞ (fun w ↦ curvT η w l b c q) z.1 :=
   ContDiffAt.sum fun k _ ↦
@@ -640,7 +640,7 @@ theorem contDiffAt_curvT {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : 
 
 /-- Coordinate formula `curvT η z.1 l b c q = ∂̄_q ∂_c H_{l b} - ∑ s, (∂̄_q H_{l s}) Γ^s_{c b}`. -/
 theorem curvT_eq_wirtDelBar_wirtDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
     curvT η z.1 l b c q =
       wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) z.1 q -
         ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
@@ -665,7 +665,7 @@ theorem curvT_eq_wirtDelBar_wirtDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → 
   linear_combination -hbar
 
 theorem curvT_symm_bc {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
     curvT η z.1 l b c q = curvT η z.1 l c b q := by
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   congr 1
@@ -674,7 +674,7 @@ theorem curvT_symm_bc {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
   exact chrExt_comm hη ⟨u, hu⟩ k c b
 
 theorem curvT_symm_lq {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
     curvT η z.1 l b c q = curvT η z.1 q b c l := by
   rw [curvT_eq_wirtDelBar_wirtDel_sub hη z l b c q,
     curvT_eq_wirtDelBar_wirtDel_sub hη z q b c l]
@@ -700,7 +700,7 @@ theorem curvT_symm_lq {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 
 /-- Ricci trace of `curvT`: `∑ p q, (H⁻¹)_{p q} curvT_{l b p q} = ∑ p, ∂̄_l Γ^p_{b p}`. -/
 theorem sum_inv_curvT_eq_sum_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (l b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b : Fin n) :
     ∑ p : Fin n, ∑ q : Fin n, (extZero (hermMat η) z.1)⁻¹ p q * curvT η z.1 l b p q =
       ∑ p : Fin n, wirtDelBar (fun u ↦ chrExt η u p b p) z.1 l := by
   have hunit : IsUnit (extZero (hermMat η) z.1).det := by
@@ -732,7 +732,7 @@ theorem sum_inv_curvT_eq_sum_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin
 
 /-- Holomorphic log-determinant identity: `∂_b (log (det H).re) = ∑ p, Γ^p_{b p}`. -/
 private lemma wirtDel_log_det_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (b : Fin n) :
     wirtDel (fun u ↦ (Real.log (extZero (hermMat η) u).det.re : ℂ)) z.1 b =
       ∑ p : Fin n, chrExt η z.1 p b p := by
   have hH_eq : extZero (hermMat η) z.1 = hermMat η z := extZero_of_mem _ z.2
@@ -783,7 +783,7 @@ theorem rTarget_apply (σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (F₂ :
 /-- For a Monge–Ampère solution `det H̃ = exp(F₂) · det H`, the Ricci trace of `curvT τ₂` equals
 `rTarget σ₂ F₂` at every point of `U`. -/
 theorem sum_inv_curvT_eq_rTarget {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {F₂ : (Fin n → ℂ) → ℝ}
     (hMA : ∀ w : U, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re)
     (z : U) (l b : Fin n) :
@@ -870,7 +870,7 @@ theorem sum_inv_curvT_eq_rTarget {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n �
 `∑ k, H_{l k} (∇_p ∂̄_q Γ)^k_{c b} = ∂_p curvT_{l b c q} - ∑ m, Γ^m_{p c} curvT_{l b m q}
  - ∑ m, Γ^m_{p b} curvT_{l m c q}`. -/
 theorem sum_hermMat_covDel_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (p q l c b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (p q l c b : Fin n) :
     ∑ k : Fin n, extZero (hermMat η) z.1 l k *
         covDel η (covDelBar (chrExt η) q) p z.1 k c b =
       wirtDel (fun u ↦ curvT η u l b c q) z.1 p -
@@ -920,7 +920,7 @@ theorem sum_hermMat_covDel_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n
 /-- Symmetry of `∂_p Γ^s_{c b} + ∑ m, Γ^s_{p m} Γ^m_{c b}` in `(p, c)` from
 `∂_p ∂_c H = ∂_c ∂_p H`. -/
 private lemma wirtDel_chrExt_add_sum_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (s b p c : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (s b p c : Fin n) :
     wirtDel (fun u ↦ chrExt η u s c b) z.1 p +
         ∑ m : Fin n, chrExt η z.1 s p m * chrExt η z.1 m c b =
       wirtDel (fun u ↦ chrExt η u s p b) z.1 c +
@@ -978,7 +978,7 @@ private lemma wirtDel_chrExt_add_sum_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n �
 
 /-- **Kähler 2nd Bianchi identity**: `∑ k, H_{l k} (∇_p ∂̄_q Γ)^k_{c b}` is symmetric
 in `(p, c)`. -/
-theorem bianchi_symm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahler (Fin n → ℂ))
+theorem bianchi_symm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahlerForm (Fin n → ℂ))
     (z : U) (p q l c b : Fin n) :
     ∑ k : Fin n, extZero (hermMat η) z.1 l k *
         covDel η (covDelBar (chrExt η) q) p z.1 k c b =

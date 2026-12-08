@@ -831,11 +831,11 @@ theorem isUniversal_breadthLeSentence (n : ℕ) : (breadthLeSentence n).IsUniver
   | zero => exact isQF_bot.isUniversal.all
   | succ _ => exact (IsQF.iSup fun _ ↦ (IsAtomic.equal _ _).isQF).isUniversal.alls
 
-/-- Every sentence `breadthLeSentence n` is positive (`IsPositive`). -/
-theorem isPositive_breadthLeSentence (n : ℕ) : (breadthLeSentence n).IsPositive := by
+/-- Every sentence `breadthLeSentence n` is positive (`IsPositiveBotTop`). -/
+theorem isPositive_breadthLeSentence (n : ℕ) : (breadthLeSentence n).IsPositiveBotTop := by
   cases n with
-  | zero => exact IsPositive.bot.all
-  | succ _ => exact (IsPositive.iSup fun _ ↦ (IsAtomic.equal _ _).isPositive).alls
+  | zero => exact IsPositiveBotTop.bot.all
+  | succ _ => exact (IsPositiveBotTop.iSup fun _ ↦ (IsAtomic.equal _ _).isPositiveBotTop).alls
 
 /-- In any compatible lattice `L`, `L ⊨ breadthLeSentence n` iff `HasBreadthLe L n`. -/
 @[simp, grind =] theorem realize_breadthLeSentence_iff {L : Type*} [_root_.Lattice L]
@@ -941,13 +941,13 @@ theorem SameUniversalTheory.of_equiv {L : Language.{u, v}} {M : Type w₁} {N : 
     [L.Structure M] [L.Structure N] (e : M ≃[L] N) : L.SameUniversalTheory M N :=
   SameUniversalTheory.of_elementarilyEquivalent e.toElementaryEmbedding.elementarilyEquivalent
 
-/-- The *positive theory* of `M` is `{σ : L.Sentence | σ.IsPositive ∧ M ⊨ σ}`. -/
+/-- The *positive theory* of `M` is `{σ : L.Sentence | σ.IsPositiveBotTop ∧ M ⊨ σ}`. -/
 def positiveTheory (L : Language.{u, v}) (M : Type w) [L.Structure M] : L.Theory :=
-  {σ : L.Sentence | σ.IsPositive ∧ M ⊨ σ}
+  {σ : L.Sentence | σ.IsPositiveBotTop ∧ M ⊨ σ}
 
 /-- Membership characterization for `FirstOrder.Language.positiveTheory`. -/
 @[simp, grind =] theorem mem_positiveTheory {L : Language.{u, v}} {M : Type w} [L.Structure M]
-    {σ : L.Sentence} : σ ∈ L.positiveTheory M ↔ σ.IsPositive ∧ M ⊨ σ := Iff.rfl
+    {σ : L.Sentence} : σ ∈ L.positiveTheory M ↔ σ.IsPositiveBotTop ∧ M ⊨ σ := Iff.rfl
 
 /-- `L.positiveTheory M` is contained in `L.completeTheory M`. -/
 theorem positiveTheory_subset_completeTheory (L : Language.{u, v}) (M : Type w) [L.Structure M] :

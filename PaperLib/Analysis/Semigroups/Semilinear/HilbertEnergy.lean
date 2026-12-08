@@ -61,7 +61,7 @@ private lemma yosida_duhamel_energy_le (S : ContractionSemigroup H) {T : ℝ}
     {h : ℝ → H} (hh : Continuous h) (z : H) {μ : ℝ} (hμ : 0 < μ) :
     let A := S.toStronglyContinuousSemigroup.generator
     let Sμ := yosidaSemigroup A μ (S.isMDissipative_generator.mul_norm_resolvent_le_one hμ) hμ
-    let uμ : ℝ → H := Sμ.toStronglyContinuousSemigroup.duhamel h z
+    let uμ : ℝ → H := Sμ.toStronglyContinuousSemigroup.duhamelFlow h z
     ∀ t ∈ Set.Icc 0 T,
       ‖uμ t‖ ^ 2 ≤ ‖z‖ ^ 2 + 2 * ∫ s in Set.Ioc 0 t, ⟪h s, uμ s⟫_ℝ := by
   intro A Sμ uμ t ht
@@ -122,9 +122,9 @@ private lemma yosida_duhamel_energy_le (S : ContractionSemigroup H) {T : ℝ}
 private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T : ℝ}
     {h : ℝ → H} (hh : Continuous h) (z : H) :
     ∀ t ∈ Set.Icc 0 T,
-      ‖S.toStronglyContinuousSemigroup.duhamel h z t‖ ^ 2 ≤
+      ‖S.toStronglyContinuousSemigroup.duhamelFlow h z t‖ ^ 2 ≤
         ‖z‖ ^ 2 +
-          2 * ∫ s in Set.Ioc 0 t, ⟪h s, S.toStronglyContinuousSemigroup.duhamel h z s⟫_ℝ := by
+          2 * ∫ s in Set.Ioc 0 t, ⟪h s, S.toStronglyContinuousSemigroup.duhamelFlow h z s⟫_ℝ := by
   intro t ht
   let A := S.toStronglyContinuousSemigroup.generator
   let w : ℝ → ℝ → H := fun μ s ↦
@@ -132,7 +132,7 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
       ∫ r in Set.Ioc 0 s, NormedSpace.exp ((s - r) • LinearPMap.yosidaApproximation A μ) (h r)
   have hw_eq : ∀ (μ : ℝ) (hμ : 0 < μ) (s : ℝ), 0 ≤ s →
       w μ s = (yosidaSemigroup A μ (S.isMDissipative_generator.mul_norm_resolvent_le_one hμ)
-        hμ).toStronglyContinuousSemigroup.duhamel h z s := by
+        hμ).toStronglyContinuousSemigroup.duhamelFlow h z s := by
     intro μ hμ s hs
     let Sμ := yosidaSemigroup A μ (S.isMDissipative_generator.mul_norm_resolvent_le_one hμ) hμ
     have hSμ_op : ∀ {q : ℝ} (hq : 0 ≤ q) (y : H),
@@ -196,7 +196,7 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
               (Eventually.of_forall fun _ hr ↦ ⟨hr.1, hr.2.trans hs.2⟩)
     exact (norm_add_le _ _).trans (add_le_add h1 h2)
   have hw_tendsto : ∀ s ∈ Set.Icc 0 T,
-      Tendsto (fun μ ↦ w μ s) atTop (𝓝 (S.toStronglyContinuousSemigroup.duhamel h z s)) := by
+      Tendsto (fun μ ↦ w μ s) atTop (𝓝 (S.toStronglyContinuousSemigroup.duhamelFlow h z s)) := by
     intro s hs
     have h1 : Tendsto (fun μ ↦ NormedSpace.exp (s • LinearPMap.yosidaApproximation A μ) z)
         atTop (𝓝 (S.toStronglyContinuousSemigroup.realOperator s z)) := by
@@ -241,7 +241,7 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
           ⟨s - r, hsr⟩ (h r)
     simpa only [w, S.toStronglyContinuousSemigroup.duhamel_apply] using h1.add h2
   have hlhs_tendsto : Tendsto (fun μ ↦ ‖w μ t‖ ^ 2) atTop
-      (𝓝 (‖S.toStronglyContinuousSemigroup.duhamel h z t‖ ^ 2)) :=
+      (𝓝 (‖S.toStronglyContinuousSemigroup.duhamelFlow h z t‖ ^ 2)) :=
     (hw_tendsto t ht).norm.pow 2
   let B : ℝ := ‖z‖ + ∫ r in Set.Ioc 0 T, ‖h r‖
   have hB_int : IntegrableOn (fun s ↦ ‖h s‖ * B) (Set.Ioc 0 t) volume :=
@@ -249,17 +249,18 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
       Ioc_subset_Icc_self).mul_const B
   have hrhs_tendsto : Tendsto (fun μ ↦ ‖z‖ ^ 2 + 2 * ∫ s in Set.Ioc 0 t, ⟪h s, w μ s⟫_ℝ) atTop
       (𝓝 (‖z‖ ^ 2 + 2 * ∫ s in Set.Ioc 0 t,
-        ⟪h s, S.toStronglyContinuousSemigroup.duhamel h z s⟫_ℝ)) := by
+        ⟪h s, S.toStronglyContinuousSemigroup.duhamelFlow h z s⟫_ℝ)) := by
     refine tendsto_const_nhds.add (Tendsto.const_mul 2 ?_)
     refine tendsto_integral_filter_of_dominated_convergence (μ := volume.restrict (Set.Ioc 0 t))
       (fun s ↦ ‖h s‖ * B) ?_ ?_ hB_int ?_
     · filter_upwards [eventually_gt_atTop (0 : ℝ)] with μ hμ
       let Sμ := yosidaSemigroup A μ (S.isMDissipative_generator.mul_norm_resolvent_le_one hμ) hμ
-      have huμ_cont : ContinuousOn (Sμ.toStronglyContinuousSemigroup.duhamel h z) (Set.Ioc 0 t) :=
+      have huμ_cont :
+          ContinuousOn (Sμ.toStronglyContinuousSemigroup.duhamelFlow h z) (Set.Ioc 0 t) :=
         (Sμ.toStronglyContinuousSemigroup.continuousOn_duhamel hh.continuousOn z).mono
           (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)
       have hcongr : Set.EqOn (fun s ↦ ⟪h s, w μ s⟫_ℝ)
-          (fun s ↦ ⟪h s, Sμ.toStronglyContinuousSemigroup.duhamel h z s⟫_ℝ) (Set.Ioc 0 t) :=
+          (fun s ↦ ⟪h s, Sμ.toStronglyContinuousSemigroup.duhamelFlow h z s⟫_ℝ) (Set.Ioc 0 t) :=
         fun s hs ↦ by dsimp only; rw [hw_eq μ hμ s hs.1.le]
       exact ((hh.continuousOn.inner huμ_cont).congr hcongr).aestronglyMeasurable
         measurableSet_Ioc
@@ -277,7 +278,7 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
   let Sμ := yosidaSemigroup A μ (S.isMDissipative_generator.mul_norm_resolvent_le_one hμ) hμ
   have hε := yosida_duhamel_energy_le S hh z hμ t ht
   have hint_eq : (∫ s in Set.Ioc 0 t, ⟪h s, w μ s⟫_ℝ) =
-      ∫ s in Set.Ioc 0 t, ⟪h s, Sμ.toStronglyContinuousSemigroup.duhamel h z s⟫_ℝ :=
+      ∫ s in Set.Ioc 0 t, ⟪h s, Sμ.toStronglyContinuousSemigroup.duhamelFlow h z s⟫_ℝ :=
     setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by rw [hw_eq μ hμ s hs.1.le]
   rw [hw_eq μ hμ t ht.1, hint_eq]
   exact hε
@@ -285,21 +286,22 @@ private lemma norm_duhamel_sq_le_of_continuous (S : ContractionSemigroup H) {T :
 /-- **Yosida energy inequality for a single contraction Duhamel trajectory**: for a contraction
 semigroup `S` on a real Hilbert space `H`, `T ≥ 0`, forcing `f` continuous on `[0, T]`, and
 initial state `x : H`,
-`‖S.duhamel f x t‖² ≤ ‖x‖² + 2 ∫ s in (0, t], ⟪f s, S.duhamel f x s⟫` for all `t ∈ [0, T]`. -/
+`‖S.duhamelFlow f x t‖² ≤ ‖x‖² + 2 ∫ s in (0, t], ⟪f s, S.duhamelFlow f x s⟫` for all
+`t ∈ [0, T]`. -/
 theorem norm_duhamel_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 ≤ T)
     {f : ℝ → H} (hf : ContinuousOn f (Set.Icc 0 T)) (x : H) :
     ∀ t ∈ Set.Icc 0 T,
-      ‖S.toStronglyContinuousSemigroup.duhamel f x t‖ ^ 2 ≤
+      ‖S.toStronglyContinuousSemigroup.duhamelFlow f x t‖ ^ 2 ≤
         ‖x‖ ^ 2 +
-          2 * ∫ s in Set.Ioc 0 t, ⟪f s, S.toStronglyContinuousSemigroup.duhamel f x s⟫_ℝ := by
+          2 * ∫ s in Set.Ioc 0 t, ⟪f s, S.toStronglyContinuousSemigroup.duhamelFlow f x s⟫_ℝ := by
   intro t ht
   let ftilde : ℝ → H := fun s ↦ f (Set.projIcc 0 T hT s)
   have hftilde_cont : Continuous ftilde :=
     hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
       fun s ↦ (Set.projIcc 0 T hT s).property
   have hdu_eq : ∀ r ∈ Set.Icc 0 T,
-      S.toStronglyContinuousSemigroup.duhamel ftilde x r =
-        S.toStronglyContinuousSemigroup.duhamel f x r := fun r hr ↦ by
+      S.toStronglyContinuousSemigroup.duhamelFlow ftilde x r =
+        S.toStronglyContinuousSemigroup.duhamelFlow f x r := fun r hr ↦ by
     rw [StronglyContinuousSemigroup.duhamel_apply, StronglyContinuousSemigroup.duhamel_apply]
     congr 1
     refine setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
@@ -316,19 +318,19 @@ theorem norm_duhamel_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 ≤ T)
 
 /-- **Yosida energy inequality for the difference of two contraction Duhamel trajectories**:
 for a contraction semigroup `S` on a real Hilbert space `H`, `T ≥ 0`, continuous forcing terms
-`f, g` on `[0, T]`, and initial states `x, y : H`, writing `u = S.duhamel f x` and
-`v = S.duhamel g y`, we have for every `t ∈ [0, T]`
+`f, g` on `[0, T]`, and initial states `x, y : H`, writing `u = S.duhamelFlow f x` and
+`v = S.duhamelFlow g y`, we have for every `t ∈ [0, T]`
 `‖u(t) - v(t)‖² ≤ ‖x - y‖² + 2 ∫ s in (0, t], ⟪f(s) - g(s), u(s) - v(s)⟫`. -/
 theorem norm_duhamel_sub_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 ≤ T)
     {f g : ℝ → H} (hf : ContinuousOn f (Set.Icc 0 T)) (hg : ContinuousOn g (Set.Icc 0 T))
     (x y : H) :
     ∀ t ∈ Set.Icc 0 T,
-      ‖S.toStronglyContinuousSemigroup.duhamel f x t -
-          S.toStronglyContinuousSemigroup.duhamel g y t‖ ^ 2 ≤
+      ‖S.toStronglyContinuousSemigroup.duhamelFlow f x t -
+          S.toStronglyContinuousSemigroup.duhamelFlow g y t‖ ^ 2 ≤
         ‖x - y‖ ^ 2 +
           2 * ∫ s in Set.Ioc 0 t,
-            ⟪f s - g s, S.toStronglyContinuousSemigroup.duhamel f x s -
-              S.toStronglyContinuousSemigroup.duhamel g y s⟫_ℝ := by
+            ⟪f s - g s, S.toStronglyContinuousSemigroup.duhamelFlow f x s -
+              S.toStronglyContinuousSemigroup.duhamelFlow g y s⟫_ℝ := by
   intro t ht
   let ftilde : ℝ → H := fun s ↦ f (Set.projIcc 0 T hT s)
   let gtilde : ℝ → H := fun s ↦ g (Set.projIcc 0 T hT s)
@@ -339,19 +341,19 @@ theorem norm_duhamel_sub_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 �
     hg.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
       fun s ↦ (Set.projIcc 0 T hT s).property
   have hsub_eq : ∀ r ∈ Set.Icc 0 T,
-      S.toStronglyContinuousSemigroup.duhamel (ftilde - gtilde) (x - y) r =
-        S.toStronglyContinuousSemigroup.duhamel f x r -
-          S.toStronglyContinuousSemigroup.duhamel g y r := fun r hr ↦ by
-    rw [S.toStronglyContinuousSemigroup.duhamel_sub hftilde_cont.continuousOn
+      S.toStronglyContinuousSemigroup.duhamelFlow (ftilde - gtilde) (x - y) r =
+        S.toStronglyContinuousSemigroup.duhamelFlow f x r -
+          S.toStronglyContinuousSemigroup.duhamelFlow g y r := fun r hr ↦ by
+    rw [S.toStronglyContinuousSemigroup.duhamelFlow_sub hftilde_cont.continuousOn
       hgtilde_cont.continuousOn x y r]
-    have hcongr_f : S.toStronglyContinuousSemigroup.duhamel ftilde x r =
-        S.toStronglyContinuousSemigroup.duhamel f x r := by
+    have hcongr_f : S.toStronglyContinuousSemigroup.duhamelFlow ftilde x r =
+        S.toStronglyContinuousSemigroup.duhamelFlow f x r := by
       rw [StronglyContinuousSemigroup.duhamel_apply, StronglyContinuousSemigroup.duhamel_apply]
       congr 1
       exact setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
         simp only [ftilde, Set.projIcc_of_mem hT ⟨hs.1.le, hs.2.trans hr.2⟩]
-    have hcongr_g : S.toStronglyContinuousSemigroup.duhamel gtilde y r =
-        S.toStronglyContinuousSemigroup.duhamel g y r := by
+    have hcongr_g : S.toStronglyContinuousSemigroup.duhamelFlow gtilde y r =
+        S.toStronglyContinuousSemigroup.duhamelFlow g y r := by
       rw [StronglyContinuousSemigroup.duhamel_apply, StronglyContinuousSemigroup.duhamel_apply]
       congr 1
       exact setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
@@ -359,9 +361,9 @@ theorem norm_duhamel_sub_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 �
     rw [hcongr_f, hcongr_g]
   have hmain := norm_duhamel_sq_le S hT (hf.sub hg) (x - y) t ht
   have hfg_du : ∀ r ∈ Set.Icc 0 T,
-      S.toStronglyContinuousSemigroup.duhamel (f - g) (x - y) r =
-        S.toStronglyContinuousSemigroup.duhamel f x r -
-          S.toStronglyContinuousSemigroup.duhamel g y r := fun r hr ↦ by
+      S.toStronglyContinuousSemigroup.duhamelFlow (f - g) (x - y) r =
+        S.toStronglyContinuousSemigroup.duhamelFlow f x r -
+          S.toStronglyContinuousSemigroup.duhamelFlow g y r := fun r hr ↦ by
     rw [← hsub_eq r hr, StronglyContinuousSemigroup.duhamel_apply,
       StronglyContinuousSemigroup.duhamel_apply]
     congr 1
@@ -403,7 +405,7 @@ theorem norm_sub_sq_le_of_isSemilinearMildSolution (S : ContractionSemigroup H)
 /-- **Exponential decay under shifted Hilbert dissipativity**: let `S` be a contraction semigroup
 on a real Hilbert space `H` whose generator `A` satisfies `⟪A z, z⟫ ≤ -lam ‖z‖²` on `D(A)` for
 some `lam ≥ 0`, let `T ≥ 0`, let `x : H`, and let `f` be continuous on `[0, T]`. If
-`u(t) = S.duhamel f x t` satisfies `⟪f(s), u(s)⟫ ≤ 0` for all `s ∈ [0, T]`, then
+`u(t) = S.duhamelFlow f x t` satisfies `⟪f(s), u(s)⟫ ≤ 0` for all `s ∈ [0, T]`, then
 `‖u(t)‖ ≤ Real.exp (-lam * t) * ‖x‖` for all `t ∈ [0, T]`. -/
 theorem norm_duhamel_le_exp_neg (S : ContractionSemigroup H) {lam T : ℝ}
     (hlam : 0 ≤ lam) (hT : 0 ≤ T)
@@ -411,9 +413,9 @@ theorem norm_duhamel_le_exp_neg (S : ContractionSemigroup H) {lam T : ℝ}
       ⟪S.toStronglyContinuousSemigroup.generator z, (z : H)⟫_ℝ ≤ -lam * ‖(z : H)‖ ^ 2)
     {f : ℝ → H} (hf : ContinuousOn f (Set.Icc 0 T)) (x : H)
     (hf_diss : ∀ s ∈ Set.Icc 0 T,
-      ⟪f s, S.toStronglyContinuousSemigroup.duhamel f x s⟫_ℝ ≤ 0) :
+      ⟪f s, S.toStronglyContinuousSemigroup.duhamelFlow f x s⟫_ℝ ≤ 0) :
     ∀ t ∈ Set.Icc 0 T,
-      ‖S.toStronglyContinuousSemigroup.duhamel f x t‖ ≤ Real.exp (-lam * t) * ‖x‖ := by
+      ‖S.toStronglyContinuousSemigroup.duhamelFlow f x t‖ ≤ Real.exp (-lam * t) * ‖x‖ := by
   let A := S.toStronglyContinuousSemigroup.generator
   let B : H →ₗ.[ℝ] H := LinearPMap.subScalar A (-lam)
   have hB_dense : Dense (B.domain : Set H) := by
@@ -458,12 +460,13 @@ theorem norm_duhamel_le_exp_neg (S : ContractionSemigroup H) {lam T : ℝ}
     rw [StronglyContinuousSemigroup.generator_expShift, hTsh_gen, LinearPMap.subScalar_subScalar,
       neg_add_cancel, LinearPMap.subScalar_zero]
   intro t ht
-  let u := S.toStronglyContinuousSemigroup.duhamel f x
+  let u := S.toStronglyContinuousSemigroup.duhamelFlow f x
   let g : ℝ → H := fun s ↦ Real.exp (lam * s) • f s
   have hg_cont : ContinuousOn g (Set.Icc 0 T) :=
     (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn.smul hf
   have hdu_shift : ∀ r ∈ Set.Icc 0 T,
-      Real.exp (lam * r) • u r = Tsh.toStronglyContinuousSemigroup.duhamel g x r := fun r hr ↦ by
+      Real.exp (lam * r) • u r =
+        Tsh.toStronglyContinuousSemigroup.duhamelFlow g x r := fun r hr ↦ by
     dsimp only [u]
     rw [hS_shift, StronglyContinuousSemigroup.duhamel_apply,
       StronglyContinuousSemigroup.duhamel_apply, smul_add,
@@ -479,7 +482,7 @@ theorem norm_duhamel_le_exp_neg (S : ContractionSemigroup H) {lam T : ℝ}
     rw [hexp_eq, map_smul]
   have henergy := norm_duhamel_sq_le Tsh hT hg_cont x t ht
   have hint_nonpos : ∫ s in Set.Ioc 0 t,
-      ⟪g s, Tsh.toStronglyContinuousSemigroup.duhamel g x s⟫_ℝ ≤ 0 := by
+      ⟪g s, Tsh.toStronglyContinuousSemigroup.duhamelFlow g x s⟫_ℝ ≤ 0 := by
     refine setIntegral_nonpos measurableSet_Ioc fun s hs ↦ ?_
     have hs_mem : s ∈ Set.Icc 0 T := ⟨hs.1.le, hs.2.trans ht.2⟩
     rw [← hdu_shift s hs_mem]
@@ -491,7 +494,7 @@ theorem norm_duhamel_le_exp_neg (S : ContractionSemigroup H) {lam T : ℝ}
     calc (Real.exp (lam * t) * ‖u t‖) ^ 2
         = ‖Real.exp (lam * t) • u t‖ ^ 2 := by
           rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-      _ = ‖Tsh.toStronglyContinuousSemigroup.duhamel g x t‖ ^ 2 := by rw [hdu_shift t ht]
+      _ = ‖Tsh.toStronglyContinuousSemigroup.duhamelFlow g x t‖ ^ 2 := by rw [hdu_shift t ht]
       _ ≤ ‖x‖ ^ 2 := by linarith
   have hnorm_le : Real.exp (lam * t) * ‖u t‖ ≤ ‖x‖ := by
     nlinarith [mul_nonneg (Real.exp_nonneg (lam * t)) (norm_nonneg (u t)), norm_nonneg x]
@@ -844,13 +847,15 @@ theorem existsUnique_semilinearMildSolution_of_dissipative_approx (S : Contracti
         exact (S.toStronglyContinuousSemigroup.realOperator (t - s)).continuous.tendsto _ |>.comp
           hfn_to_f
     have hrhs_tendsto :
-        Tendsto (fun n ↦ S.toStronglyContinuousSemigroup.duhamel (fun s ↦ fn n s (uSeq n s)) x t)
+        Tendsto
+          (fun n ↦ S.toStronglyContinuousSemigroup.duhamelFlow (fun s ↦ fn n s (uSeq n s)) x t)
           atTop
-          (𝓝 (S.toStronglyContinuousSemigroup.duhamel (fun s ↦ f s (uStar s)) x t)) := by
+          (𝓝 (S.toStronglyContinuousSemigroup.duhamelFlow (fun s ↦ f s (uStar s)) x t)) := by
       simpa only [StronglyContinuousSemigroup.duhamel_apply] using
         tendsto_const_nhds.add hint_tendsto
     have hlhs_tendsto :
-        Tendsto (fun n ↦ S.toStronglyContinuousSemigroup.duhamel (fun s ↦ fn n s (uSeq n s)) x t)
+        Tendsto
+          (fun n ↦ S.toStronglyContinuousSemigroup.duhamelFlow (fun s ↦ fn n s (uSeq n s)) x t)
           atTop (𝓝 (uStar t)) := by
       refine (huSeq_tendsto t ht).congr fun n ↦ ?_
       exact (huSeq n).eq_duhamel ht
@@ -1000,7 +1005,7 @@ theorem shifted_decay_sharpness_witness {lam : ℝ} (hlam : 0 ≤ lam) (x : ℝ)
       (StronglyContinuousSemigroup.id ℝ).expShiftContraction lam hb
     (∀ z : S.toStronglyContinuousSemigroup.generator.domain,
       ⟪S.toStronglyContinuousSemigroup.generator z, (z : ℝ)⟫_ℝ ≤ -lam * ‖(z : ℝ)‖ ^ 2) ∧
-      ‖S.toStronglyContinuousSemigroup.duhamel 0 x t‖ = Real.exp (-lam * t) * ‖x‖ := by
+      ‖S.toStronglyContinuousSemigroup.duhamelFlow 0 x t‖ = Real.exp (-lam * t) * ‖x‖ := by
   intro hb S
   have hS_eq : S.toStronglyContinuousSemigroup = (StronglyContinuousSemigroup.id ℝ).expShift lam :=
     StronglyContinuousSemigroup.expShiftContraction_toStronglyContinuousSemigroup _ lam hb

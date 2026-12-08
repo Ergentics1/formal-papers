@@ -350,8 +350,8 @@ private def detRatioVal {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
   ((1 : Matrix (Fin n) (Fin n) ℂ) + (kahlerHermMat e (RoughForm.inChartAt τ.1 x (e y)))⁻¹ *
     leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x).symm (e z))) y).det.re
 
-private lemma detRatioVal_eq_chart {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+private lemma detRatioVal_eq_chart [FiniteDimensional ℂ E] {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {v : M → ℝ} (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 v)
     (x₀ : M) {y : Fin n → ℂ} (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     detRatioVal e τ v ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =
@@ -469,7 +469,7 @@ private lemma contDiffOn_kahlerHermMat_entry
   exact L.contDiff.comp_contDiffOn hτ_sm
 
 private lemma exists_hermInvHolder [FiniteDimensional ℂ E]
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {α : ℝ≥0} (hα : α ≤ 1)
     (i : Fin A.nCharts) (p q : Fin n) :
     ∃ h : HolderSpace α E ℂ, ∀ z ∈ tsupport (A.ρChart i),
@@ -496,7 +496,7 @@ private lemma exists_hermInvHolder [FiniteDimensional ℂ E]
   rw [contDiffCompactToHolder_apply]; simp only [F, hψ.2.2.2.1 z hz, Complex.ofReal_one, one_mul]
 
 private lemma exists_detRatioMap [FiniteDimensional ℂ E] [T2Space M]
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {α : ℝ≥0} (hα : α ≤ 1) :
     ∃ (Φ : ManifoldC2Alpha A α → ManifoldC0Alpha A α)
       (D : ManifoldC2Alpha A α →L[ℝ] ManifoldC0Alpha A α),
@@ -665,7 +665,7 @@ private lemma continuousOn_sum_fin {X : Type*} [TopologicalSpace X] {n : ℕ} {s
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 private lemma exists_small_norm_pos [T2Space M]
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) (hn0 : 0 < n) {α : ℝ≥0} (hα : α ≤ 1) :
     ∃ r_pos : ℝ, 0 < r_pos ∧ ∀ v : ManifoldC2Alpha A α, ‖v‖ < r_pos →
       ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.1 x + leviTwoForm E (v : M → ℝ) x)
@@ -965,7 +965,7 @@ private lemma leviTwoForm_add {φ ψ : M → ℝ} {x : M}
   simp only [im_leviForm_apply, hd2, add_apply]; ring
 
 private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {v : M → ℝ}
     (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 v)
     (hpos : ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.1 x + leviTwoForm E v x)
@@ -1118,10 +1118,10 @@ theorem isOpen_continuitySet_of_linear_equiv
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [T2Space M] [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
-    (hInv : ∀ (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (hInv : ∀ (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
       {α : ℝ≥0}, 0 < α → α < 1 → ∃ L : (ManifoldC2AlphaZero A hσ α × ℝ) ≃L[ℝ] ManifoldC0Alpha A α,
         ∀ (v : ManifoldC2AlphaZero A hσ α) (b : ℝ) (x : M), L (v, b) x =
             (1 / 2 : ℝ) * kahlerLaplacian hτ ((v : ManifoldC2Alpha A α) : M → ℝ) x - b) :
@@ -1131,7 +1131,7 @@ theorem isOpen_continuitySet_of_linear_equiv
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   rw [Metric.isOpen_iff]; rintro t₀ ⟨φ₀, c₀, hφ₀_pot, hφ₀_mean, hφ₀_ma⟩
   set τ : SmoothTwoForm 𝓘(ℝ, E) M := σ.perturbedForm φ₀
-  have hτ : τ.IsKahler E := (hσ.isKahler_perturbedForm_iff φ₀).mpr hφ₀_pot
+  have hτ : τ.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ₀).mpr hφ₀_pot
   obtain ⟨A⟩ := exists_holomorphicAtlas E M; let α : ℝ≥0 := ⟨1 / 2, by norm_num⟩
   have hα0 : 0 < α := by change (0 : ℝ) < 1 / 2; norm_num
   have hα1 : α < 1 := by change (1 / 2 : ℝ) < 1; norm_num

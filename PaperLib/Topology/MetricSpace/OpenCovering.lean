@@ -48,20 +48,28 @@ isometry transfer, and nontrivial witnesses on $\mathbb{R}$ and $\mathbb{N} \to_
   `Metric.totallyBounded_iff_forall_internalOpenCoveringNumber_lt_top`: covering bridges,
   separation bounds, isometry invariance, and total boundedness.
 * `Metric.localEntropyIntegrand`, `Metric.localEntropyIntegral`, `Metric.localEntropyLinteg`,
-  `Metric.localEntropyIntegral_eq_half_integral_zero_two`,
+  `Metric.localEntropyIntegral_eq_half_integral_zero_two`, `Metric.one_le_localEntropyLinteg`,
   `Metric.localEntropyLinteg_eq_top_of_not_totallyBounded`,
   `Metric.totallyBounded_of_localEntropyLinteg_lt_top`,
+  `Metric.intervalIntegrable_localEntropyIntegrand_of_localEntropyLinteg_lt_top`,
   `Metric.ofReal_localEntropyIntegral_eq_localEntropyLinteg`,
+  `Metric.localEntropyLinteg_le_ofReal_iff`,
   `Metric.mul_sqrt_one_add_log_le_localEntropyIntegral`, `Metric.HasBoundedLocalEntropy`,
-  `Metric.hasBoundedLocalEntropy_iff_exists`, `Metric.not_hasBoundedLocalEntropy_of_tendsto_atTop`,
-  `Isometry.localEntropyIntegral_eq`, `Isometry.hasBoundedLocalEntropy_iff`: local metric entropy
-  integrals and boundedness API.
+  `Metric.hasBoundedLocalEntropy_iff_exists`, `Metric.hasBoundedLocalEntropy_iff_limsup_lt_top`,
+  `Metric.hasBoundedLocalEntropy_iff_exists_localEntropyIntegral`,
+  `Metric.HasBoundedLocalEntropy.eventually_totallyBounded`,
+  `Metric.HasBoundedLocalEntropy.isBigO_localEntropyIntegral`,
+  `Metric.not_hasBoundedLocalEntropy_of_tendsto_atTop`,
+  `Metric.not_hasBoundedLocalEntropy_of_localEntropyLinteg_tendsto_top`,
+  `Isometry.localEntropyIntegral_eq`, `Isometry.localEntropyLinteg_eq`,
+  `Isometry.hasBoundedLocalEntropy_iff`: local metric entropy integrals and boundedness API.
 * `Metric.internalOpenCoveringNumber_ball_zero_real_le`,
   `Metric.intervalIntegrable_localEntropyIntegrand_ball_zero_real`,
   `Metric.localEntropyIntegral_zero_real_le`, `Metric.hasBoundedLocalEntropy_zero_real`,
   `Metric.internalOpenCoveringNumber_ball_boundedContinuousFunction_nat_real`,
   `Metric.not_totallyBounded_ball_boundedContinuousFunction_nat_real`,
-  `Metric.localEntropyLinteg_ball_boundedContinuousFunction_nat_real`: concrete witnesses.
+  `Metric.localEntropyLinteg_ball_boundedContinuousFunction_nat_real`,
+  `Metric.not_hasBoundedLocalEntropy_boundedContinuousFunction_nat_real`: concrete witnesses.
 -/
 
 @[expose] public section
@@ -468,6 +476,19 @@ lemma localEntropyLinteg_def (m : X) (δ : ℝ) :
         | ⊤ => ⊤
         | (n : ℕ) => ENNReal.ofReal √(1 + Real.log (n : ℝ)) := rfl
 
+/-- For every `m : X` and `δ : ℝ`, `1 ≤ localEntropyLinteg m δ`. -/
+lemma one_le_localEntropyLinteg (m : X) (δ : ℝ) : (1 : ℝ≥0∞) ≤ localEntropyLinteg m δ := by
+  rw [localEntropyLinteg_def]
+  have h1 : (1 : ℝ≥0∞) = ∫⁻ _ in Ioc (0 : ℝ) 1, (1 : ℝ≥0∞) := by
+    rw [setLIntegral_const, Real.volume_Ioc, sub_zero, ENNReal.ofReal_one, one_mul]
+  rw [h1]
+  refine lintegral_mono fun ε ↦ ?_
+  cases internalOpenCoveringNumber (ball m δ) (δ * ε) with
+  | top => exact le_top
+  | coe n =>
+    exact ENNReal.ofReal_one ▸
+      ENNReal.ofReal_le_ofReal (Real.one_le_sqrt.mpr (by linarith [Real.log_natCast_nonneg n]))
+
 /-- If `0 < δ` and `ball m δ` is not totally bounded, then `localEntropyLinteg m δ = ⊤`. -/
 theorem localEntropyLinteg_eq_top_of_not_totallyBounded {m : X} {δ : ℝ} (hδ : 0 < δ)
     (htb : ¬ TotallyBounded (ball m δ)) : localEntropyLinteg m δ = ⊤ := by
@@ -502,6 +523,34 @@ theorem totallyBounded_of_localEntropyLinteg_lt_top {m : X} {δ : ℝ} (hδ : 0 
     (hlt : localEntropyLinteg m δ < ⊤) : TotallyBounded (ball m δ) :=
   by_contra fun htb ↦ hlt.ne (localEntropyLinteg_eq_top_of_not_totallyBounded hδ htb)
 
+/-- Finiteness of `localEntropyLinteg m δ` at `0 < δ` implies interval integrability of
+`ε ↦ localEntropyIntegrand (ball m δ) (δ * ε)` on `[0, 1]`. -/
+theorem intervalIntegrable_localEntropyIntegrand_of_localEntropyLinteg_lt_top {m : X} {δ : ℝ}
+    (hδ : 0 < δ) (hlt : localEntropyLinteg m δ < ⊤) :
+    IntervalIntegrable (fun ε ↦ localEntropyIntegrand (ball m δ) (δ * ε)) volume 0 1 := by
+  have htb : TotallyBounded (ball m δ) := totallyBounded_of_localEntropyLinteg_lt_top hδ hlt
+  have hanti : AntitoneOn (fun ε ↦ localEntropyIntegrand (ball m δ) (δ * ε)) (Ioc (0 : ℝ) 1) :=
+    fun _ h₁ _ _ h₁₂ ↦ (localEntropyIntegrand_antiOn_Ioi htb) (mul_pos hδ h₁.1)
+      (mul_pos hδ (h₁.1.trans_le h₁₂)) (mul_le_mul_of_nonneg_left h₁₂ hδ.le)
+  have hmeas : AEStronglyMeasurable (fun ε ↦ localEntropyIntegrand (ball m δ) (δ * ε))
+      (volume.restrict (Ioc (0 : ℝ) 1)) :=
+    (aemeasurable_restrict_of_antitoneOn measurableSet_Ioc hanti).aestronglyMeasurable
+  have hcongr : ∀ ε ∈ Ioc (0 : ℝ) 1,
+      ‖localEntropyIntegrand (ball m δ) (δ * ε)‖ₑ =
+        match internalOpenCoveringNumber (ball m δ) (δ * ε) with
+        | ⊤ => ⊤
+        | (n : ℕ) => ENNReal.ofReal √(1 + Real.log (n : ℝ)) := fun ε hε ↦ by
+    have hfin := totallyBounded_iff_forall_internalOpenCoveringNumber_lt_top.mp htb (δ * ε)
+      (mul_pos hδ hε.1)
+    rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (localEntropyIntegrand_nonneg _ _)]
+    cases hcov : internalOpenCoveringNumber (ball m δ) (δ * ε) with
+    | top => exact False.elim (hfin.ne hcov)
+    | coe n => simp [localEntropyIntegrand_apply, hcov]
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine ⟨hmeas, ?_⟩
+  rw [HasFiniteIntegral, setLIntegral_congr_fun measurableSet_Ioc hcongr]
+  exact hlt
+
 /-- When `ball m δ` is totally bounded and the local entropy integrand is interval integrable on
 `0..1`, `ENNReal.ofReal (localEntropyIntegral m δ) = localEntropyLinteg m δ`. -/
 theorem ofReal_localEntropyIntegral_eq_localEntropyLinteg {m : X} {δ : ℝ}
@@ -526,6 +575,28 @@ theorem ofReal_localEntropyIntegral_eq_localEntropyLinteg {m : X} {δ : ℝ}
     ofReal_integral_eq_lintegral_ofReal hint_ioc
       (ae_of_all _ fun ε ↦ localEntropyIntegrand_nonneg _ _), localEntropyLinteg_def]
   exact setLIntegral_congr_fun measurableSet_Ioc hcongr
+
+/-- For `0 < δ`, `localEntropyLinteg m δ ≤ ENNReal.ofReal C` is equivalent to total boundedness of
+`ball m δ`, interval integrability of the local entropy integrand on `[0, 1]`, and
+`localEntropyIntegral m δ ≤ C`. -/
+theorem localEntropyLinteg_le_ofReal_iff {m : X} {δ C : ℝ} (hδ : 0 < δ) :
+    localEntropyLinteg m δ ≤ ENNReal.ofReal C ↔
+      TotallyBounded (ball m δ) ∧
+        IntervalIntegrable (fun ε ↦ localEntropyIntegrand (ball m δ) (δ * ε)) volume 0 1 ∧
+        localEntropyIntegral m δ ≤ C := by
+  constructor
+  · intro hle
+    have hlt : localEntropyLinteg m δ < ⊤ := hle.trans_lt ENNReal.ofReal_lt_top
+    have htb : TotallyBounded (ball m δ) := totallyBounded_of_localEntropyLinteg_lt_top hδ hlt
+    have hint := intervalIntegrable_localEntropyIntegrand_of_localEntropyLinteg_lt_top hδ hlt
+    have hC_pos : 0 < C := ENNReal.ofReal_pos.mp
+      (zero_lt_one.trans_le ((one_le_localEntropyLinteg m δ).trans hle))
+    rw [← ofReal_localEntropyIntegral_eq_localEntropyLinteg htb hint,
+      ENNReal.ofReal_le_ofReal_iff hC_pos.le] at hle
+    exact ⟨htb, hint, hle⟩
+  · rintro ⟨htb, hint, hle⟩
+    rw [← ofReal_localEntropyIntegral_eq_localEntropyLinteg htb hint]
+    exact ENNReal.ofReal_le_ofReal hle
 
 /-- Lower bound on `Metric.localEntropyIntegral` from a uniform separated-cover lower bound `L ≥ 1`
 at all small relative scales `ε ∈ (0, ε₀)`. -/
@@ -570,30 +641,69 @@ theorem mul_sqrt_one_add_log_le_localEntropyIntegral {m : X} {δ ε₀ : ℝ} {L
         Ioo_subset_Ioc_self) measurableSet_Ioo hpt
   rw [localEntropyIntegral_eq_half_integral_zero_two]; linarith [hset_le.trans hmono_int]
 
-/-- A point `m : X` has *bounded local entropy* if `localEntropyIntegral m δ = O(1)` as
-`δ → 0⁺`. -/
+/-- A point `m : X` has *bounded local entropy* if the extended-real local metric entropy integral
+`localEntropyLinteg m δ` is bounded by a finite constant as `δ → 0⁺`. -/
 def HasBoundedLocalEntropy (m : X) : Prop :=
-  Asymptotics.IsBigO (𝓝[>] (0 : ℝ)) (localEntropyIntegral m) (fun _ ↦ (1 : ℝ))
+  ∃ C : ℝ, ∀ᶠ δ in 𝓝[>] (0 : ℝ), localEntropyLinteg m δ ≤ ENNReal.ofReal C
 
 lemma hasBoundedLocalEntropy_def (m : X) :
     HasBoundedLocalEntropy m =
-      Asymptotics.IsBigO (𝓝[>] (0 : ℝ)) (localEntropyIntegral m) (fun _ ↦ (1 : ℝ)) :=
+      ∃ C : ℝ, ∀ᶠ δ in 𝓝[>] (0 : ℝ), localEntropyLinteg m δ ≤ ENNReal.ofReal C :=
   rfl
 
 /-- Concrete `∃`-characterization of `Metric.HasBoundedLocalEntropy`. -/
 theorem hasBoundedLocalEntropy_iff_exists {m : X} :
     HasBoundedLocalEntropy m ↔
-      ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Ioo 0 δ₀, localEntropyIntegral m δ ≤ C := by
-  rw [hasBoundedLocalEntropy_def, Asymptotics.isBigO_iff]
+      ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Ioo 0 δ₀, localEntropyLinteg m δ ≤ ENNReal.ofReal C := by
+  rw [hasBoundedLocalEntropy_def]
   constructor
   · rintro ⟨C, hC⟩
     rcases (nhdsGT_basis (0 : ℝ)).eventually_iff.mp hC with ⟨δ₀, hδ₀, hsub⟩
-    exact ⟨C, δ₀, hδ₀, fun δ hδ ↦ by
-      simpa [Real.norm_of_nonneg (localEntropyIntegral_nonneg m δ)] using hsub hδ⟩
+    exact ⟨C, δ₀, hδ₀, fun δ hδ ↦ hsub hδ⟩
   · rintro ⟨C, δ₀, hδ₀, hle⟩
-    refine ⟨max C 0, Eventually.mono (Ioo_mem_nhdsGT hδ₀) fun δ hδ ↦ ?_⟩
-    simpa [Real.norm_of_nonneg (localEntropyIntegral_nonneg m δ)] using
-      (hle δ hδ).trans (le_max_left C 0)
+    exact ⟨C, Eventually.mono (Ioo_mem_nhdsGT hδ₀) hle⟩
+
+/-- Equivalent characterization of `Metric.HasBoundedLocalEntropy` as
+`limsup (localEntropyLinteg m) (𝓝[>] 0) < ⊤`. -/
+theorem hasBoundedLocalEntropy_iff_limsup_lt_top {m : X} :
+    HasBoundedLocalEntropy m ↔ limsup (localEntropyLinteg m) (𝓝[>] (0 : ℝ)) < ⊤ := by
+  rw [hasBoundedLocalEntropy_def, Filter.limsup_eq, sInf_lt_iff]
+  constructor
+  · rintro ⟨C, hC⟩
+    exact ⟨ENNReal.ofReal C, hC, ENNReal.ofReal_lt_top⟩
+  · rintro ⟨a, ha, ha_lt⟩
+    exact ⟨a.toReal, by simpa [ENNReal.ofReal_toReal ha_lt.ne] using ha⟩
+
+/-- Real-integral characterization of `Metric.HasBoundedLocalEntropy`: on some small scale interval
+`(0, δ₀)`, every open ball `ball m δ` is totally bounded, its local entropy integrand is interval
+integrable on `[0, 1]`, and `localEntropyIntegral m δ` is uniformly bounded. -/
+theorem hasBoundedLocalEntropy_iff_exists_localEntropyIntegral {m : X} :
+    HasBoundedLocalEntropy m ↔
+      ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Ioo 0 δ₀,
+        TotallyBounded (ball m δ) ∧
+          IntervalIntegrable (fun ε ↦ localEntropyIntegrand (ball m δ) (δ * ε)) volume 0 1 ∧
+          localEntropyIntegral m δ ≤ C := by
+  rw [hasBoundedLocalEntropy_iff_exists]
+  exact exists₂_congr fun C δ₀ ↦ and_congr_right fun _ ↦
+    forall₂_congr fun δ hδ ↦ localEntropyLinteg_le_ofReal_iff hδ.1
+
+/-- If `m : X` has bounded local entropy, then `ball m δ` is eventually totally bounded as
+`δ → 0⁺`. -/
+theorem HasBoundedLocalEntropy.eventually_totallyBounded {m : X}
+    (h : HasBoundedLocalEntropy m) :
+    ∀ᶠ δ in 𝓝[>] (0 : ℝ), TotallyBounded (ball m δ) := by
+  obtain ⟨C, δ₀, hδ₀, hle⟩ := hasBoundedLocalEntropy_iff_exists_localEntropyIntegral.mp h
+  exact Eventually.mono (Ioo_mem_nhdsGT hδ₀) fun δ hδ ↦ (hle δ hδ).1
+
+/-- If `m : X` has bounded local entropy, then `localEntropyIntegral m δ = O(1)` as `δ → 0⁺`. -/
+theorem HasBoundedLocalEntropy.isBigO_localEntropyIntegral {m : X}
+    (h : HasBoundedLocalEntropy m) :
+    Asymptotics.IsBigO (𝓝[>] (0 : ℝ)) (localEntropyIntegral m) (fun _ ↦ (1 : ℝ)) := by
+  obtain ⟨C, δ₀, hδ₀, hle⟩ := hasBoundedLocalEntropy_iff_exists_localEntropyIntegral.mp h
+  rw [Asymptotics.isBigO_iff]
+  refine ⟨max C 0, Eventually.mono (Ioo_mem_nhdsGT hδ₀) fun δ hδ ↦ ?_⟩
+  simpa [Real.norm_of_nonneg (localEntropyIntegral_nonneg m δ)] using
+    (hle δ hδ).2.2.trans (le_max_left C 0)
 
 /-- If `localEntropyIntegral m δ → ∞` as `δ → 0⁺`, then `m` fails `Metric.HasBoundedLocalEntropy`.
 -/
@@ -601,9 +711,18 @@ theorem not_hasBoundedLocalEntropy_of_tendsto_atTop {m : X}
     (htend : Tendsto (localEntropyIntegral m) (𝓝[>] (0 : ℝ)) atTop) :
     ¬ HasBoundedLocalEntropy m := by
   intro hble
-  obtain ⟨C, δ₀, hδ₀, hle⟩ := hasBoundedLocalEntropy_iff_exists.mp hble
-  obtain ⟨δ, hδ1, hδ2⟩ := ((Eventually.mono (Ioo_mem_nhdsGT hδ₀) hle).and
+  obtain ⟨C, δ₀, hδ₀, hle⟩ := hasBoundedLocalEntropy_iff_exists_localEntropyIntegral.mp hble
+  obtain ⟨δ, hδ1, hδ2⟩ := ((Eventually.mono (Ioo_mem_nhdsGT hδ₀) fun δ hδ ↦ (hle δ hδ).2.2).and
     (htend.eventually_gt_atTop C)).exists
+  exact not_lt_of_ge hδ1 hδ2
+
+/-- If `localEntropyLinteg m δ → ⊤` as `δ → 0⁺`, then `m` fails `Metric.HasBoundedLocalEntropy`. -/
+theorem not_hasBoundedLocalEntropy_of_localEntropyLinteg_tendsto_top {m : X}
+    (htend : Tendsto (localEntropyLinteg m) (𝓝[>] (0 : ℝ)) (𝓝 ⊤)) :
+    ¬ HasBoundedLocalEntropy m := by
+  intro hble
+  obtain ⟨C, hC⟩ := hasBoundedLocalEntropy_def m ▸ hble
+  obtain ⟨δ, hδ1, hδ2⟩ := (hC.and (htend.eventually (Ioi_mem_nhds ENNReal.ofReal_lt_top))).exists
   exact not_lt_of_ge hδ1 hδ2
 
 private lemma isometry_image_ball_of_surjective {Y : Type*} [PseudoMetricSpace Y]
@@ -637,7 +756,7 @@ theorem _root_.Isometry.localEntropyLinteg_eq {Y : Type*} [PseudoMetricSpace Y]
 theorem _root_.Isometry.hasBoundedLocalEntropy_iff {Y : Type*} [PseudoMetricSpace Y]
     {f : X → Y} (hf : Isometry f) (hsurj : Function.Surjective f) (m : X) :
     HasBoundedLocalEntropy (f m) ↔ HasBoundedLocalEntropy m := by
-  simp only [hasBoundedLocalEntropy_iff_exists, hf.localEntropyIntegral_eq hsurj]
+  simp only [hasBoundedLocalEntropy_iff_exists, hf.localEntropyLinteg_eq hsurj]
 
 end LocalEntropy
 
@@ -776,8 +895,11 @@ theorem localEntropyIntegral_zero_real_le (δ : ℝ) :
 
 /-- Positive witness: `0 : ℝ` satisfies `Metric.HasBoundedLocalEntropy`. -/
 theorem hasBoundedLocalEntropy_zero_real : HasBoundedLocalEntropy (0 : ℝ) :=
-  hasBoundedLocalEntropy_iff_exists.mpr
-    ⟨2 * √3, 1, zero_lt_one, fun δ _ ↦ localEntropyIntegral_zero_real_le δ⟩
+  hasBoundedLocalEntropy_iff_exists_localEntropyIntegral.mpr
+    ⟨2 * √3, 1, zero_lt_one, fun δ _ ↦
+      ⟨(isCompact_closedBall (0 : ℝ) δ).totallyBounded.subset ball_subset_closedBall,
+        intervalIntegrable_localEntropyIntegrand_ball_zero_real δ,
+        localEntropyIntegral_zero_real_le δ⟩⟩
 
 /-- Negative witness on the Banach space `ℕ →ᵇ ℝ`: the open unit ball `ball (0 : ℕ →ᵇ ℝ) 1`
 has infinite internal open-ball covering number at radius `1 / 2`. -/
@@ -830,6 +952,21 @@ theorem localEntropyLinteg_ball_boundedContinuousFunction_nat_real :
     localEntropyLinteg (0 : ℕ →ᵇ ℝ) 1 = ⊤ :=
   localEntropyLinteg_eq_top_of_not_totallyBounded one_pos
     not_totallyBounded_ball_boundedContinuousFunction_nat_real
+
+/-- Negative witness: `0 : ℕ →ᵇ ℝ` fails `Metric.HasBoundedLocalEntropy`, since no open ball
+`ball (0 : ℕ →ᵇ ℝ) δ` (`0 < δ`) is totally bounded. -/
+theorem not_hasBoundedLocalEntropy_boundedContinuousFunction_nat_real :
+    ¬ HasBoundedLocalEntropy (0 : ℕ →ᵇ ℝ) := by
+  intro hble
+  obtain ⟨δ, htb, hδ_pos⟩ := (hble.eventually_totallyBounded.and self_mem_nhdsWithin).exists
+  have hsub : ball (0 : ℕ →ᵇ ℝ) 1 ⊆ (fun f : ℕ →ᵇ ℝ ↦ δ⁻¹ • f) '' ball (0 : ℕ →ᵇ ℝ) δ := by
+    intro f hf
+    refine ⟨δ • f, ?_, inv_smul_smul₀ hδ_pos.ne' f⟩
+    rw [mem_ball_zero_iff] at hf ⊢
+    rw [norm_smul, Real.norm_of_nonneg hδ_pos.le]
+    nlinarith
+  exact not_totallyBounded_ball_boundedContinuousFunction_nat_real
+    ((htb.image (uniformContinuous_const_smul (δ⁻¹ : ℝ))).subset hsub)
 
 end Witnesses
 

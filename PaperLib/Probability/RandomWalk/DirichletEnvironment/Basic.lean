@@ -160,9 +160,9 @@ lemma timeRevEnv_def (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) :
       (stationaryVec (envMatrix G ω) x / stationaryVec (envMatrix G ω) y) *
         envMatrix G ω x y := by
   by_cases h : G.Adj x y
-  · have hr : G.reverse.Adj y x := (G.reverse_adj y x).mpr h
+  · have hr : G.reverse.Adj y x := G.reverse_adj.mpr h
     rw [envMatrix_apply_of_adj G.reverse _ hr, envMatrix_apply_of_adj G _ h, timeRevEnv_apply]
-  · have hr : ¬ G.reverse.Adj y x := fun hyx ↦ h ((G.reverse_adj y x).mp hyx)
+  · have hr : ¬ G.reverse.Adj y x := fun hyx ↦ h (G.reverse_adj.mp hyx)
     rw [envMatrix_apply_of_not_adj G.reverse _ hr, envMatrix_apply_of_not_adj G _ h, mul_zero]
 
 /-- The time-reversal map `timeRevEnv G : Env G → Env G.reverse` is globally measurable. -/
@@ -259,8 +259,8 @@ variable {V : Type*}
 def reverseArrowWalk {G : Digraph V} {u : V} :
     ∀ {v : V}, TauCeti.ArrowWalk G.AdjHom u v → TauCeti.ArrowWalk G.reverse.AdjHom v u
   | _, @Quiver.Path.nil _ .(_) _ => TauCeti.ArrowWalk.nil _
-  | _, @Quiver.Path.cons _ .(_) _ b c p e =>
-    ((TauCeti.ArrowWalk.nil c).cons ⟨(G.reverse_adj c b).mpr e.down⟩).comp (reverseArrowWalk p)
+  | _, @Quiver.Path.cons _ .(_) _ _ c p e =>
+    ((TauCeti.ArrowWalk.nil c).cons ⟨G.reverse_adj.mpr e.down⟩).comp (reverseArrowWalk p)
 
 /-- Reversing the empty walk at `u` gives the empty walk at `u` in `G.reverse`. -/
 @[simp, grind =] theorem reverseArrowWalk_nil {G : Digraph V} (u : V) :
@@ -272,7 +272,7 @@ def reverseArrowWalk {G : Digraph V} {u : V} :
     (p : TauCeti.ArrowWalk G.AdjHom u b) (e : G.AdjHom b c) :
     reverseArrowWalk (p.cons e) =
       ((TauCeti.ArrowWalk.nil (Q := G.reverse.AdjHom) c).cons
-        ⟨(G.reverse_adj c b).mpr e.down⟩).comp (reverseArrowWalk p) := rfl
+        ⟨G.reverse_adj.mpr e.down⟩).comp (reverseArrowWalk p) := rfl
 
 /-- Reversing the concatenation of two directed walks reverses each and swaps their order. -/
 @[simp] theorem reverseArrowWalk_append {G : Digraph V} {u v z : V}
@@ -284,7 +284,7 @@ def reverseArrowWalk {G : Digraph V} {u : V} :
     exact (@Quiver.Path.nil_comp V ⟨G.reverse.AdjHom⟩ v u (reverseArrowWalk p)).symm
   | @cons b c q e ih =>
     let step : TauCeti.ArrowWalk G.reverse.AdjHom c b :=
-      (TauCeti.ArrowWalk.nil (Q := G.reverse.AdjHom) c).cons ⟨(G.reverse_adj c b).mpr e.down⟩
+      (TauCeti.ArrowWalk.nil (Q := G.reverse.AdjHom) c).cons ⟨G.reverse_adj.mpr e.down⟩
     change step.comp (reverseArrowWalk (p.comp q)) =
       (step.comp (reverseArrowWalk q)).comp (reverseArrowWalk p)
     rw [ih]

@@ -61,7 +61,7 @@ private lemma hasDerivAt_prod_one_add_mul {ι : Type*} (s : Finset ι) (lam : ι
 /-- **Eigenvalue product formula for `volumeRatioFun`**: if `c` is a `σ`-unitary basis at `x`
 diagonalizing a `J`-invariant two-form `η` with eigenvalues `lam`, then
 `volumeRatioFun σ η hn x = ∏ j, lam j`. -/
-theorem volumeRatioFun_eq_prod_eigenvalues {σ η : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem volumeRatioFun_eq_prod_eigenvalues {σ η : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M)
     {c : Module.Basis (Fin n) ℂ E} {lam : Fin n → ℝ}
     (hc00 : ∀ i j, σ.eval₂ x (c i) (c j) = 0)
@@ -98,8 +98,8 @@ theorem volumeRatioFun_eq_prod_eigenvalues {σ η : SmoothTwoForm 𝓘(ℝ, E) M
   exact hratio.symm
 
 /-- Multiplicativity of `volumeRatioFun` across three two-forms (`σ, τ` Kähler). -/
-theorem volumeRatioFun_mul {σ τ η : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
+theorem volumeRatioFun_mul {σ τ η : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     volumeRatioFun σ η hn x = volumeRatioFun σ τ hn x * volumeRatioFun τ η hn x := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have h1 : (η.volumeForm n).1 x =
@@ -121,7 +121,7 @@ theorem volumeRatioFun_mul {σ τ η : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
 
 /-- **First variation of the log Monge–Ampère volume ratio**:
 `d/ds|_{s=0} log (volRatio(σ, σ_{φ + s v})(x)) = (1/2) Δ_{σ_φ} v(x)`. -/
-theorem hasDerivAt_log_volumeRatioFun {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem hasDerivAt_log_volumeRatioFun {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
@@ -129,7 +129,7 @@ theorem hasDerivAt_log_volumeRatioFun {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ :
       (fun s : ℝ ↦ Real.log (volumeRatioFun σ (σ.perturbedForm (φ + s • v)) hn x))
       ((2⁻¹ : ℝ) * kahlerLaplacian ((hσ.isKahler_perturbedForm_iff φ).mpr hφ) v x) 0 := by
   let τ := σ.perturbedForm φ
-  let hτ : τ.IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  let hτ : τ.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   obtain ⟨c, lam, hc00, hc11, hc01, hη00, hη11, hη01⟩ :=
     exists_simultaneousUnitaryBasis hτ (invariant_realIDelDelBar v) hn x
   have hpert (s : ℝ) : σ.perturbedForm (φ + s • v) = τ + s • realIDelDelBar E v := by
@@ -248,7 +248,7 @@ theorem wedge_du_realHalfDC_eq_half_rankOneForm (v : C^∞⟮𝓘(ℝ, E), M; �
 complex bases when every `τ_i` is Kähler. -/
 theorem wedge_du_realHalfDC_wedgeProd_nonneg {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
     (v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (τ : Fin m → SmoothTwoForm 𝓘(ℝ, E) M)
-    (hτ : ∀ i, (τ i).IsKahler E) (x : M)
+    (hτ : ∀ i, (τ i).IsKahlerForm E) (x : M)
     (b : Module.Basis (Fin (2 * (m + 1))) ℝ (TangentSpace 𝓘(ℝ, E) x))
     (hb : b.orientation = (complexOrientationFin E M hm).orientationAt x) :
     0 ≤ (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
@@ -325,7 +325,7 @@ theorem wedge_du_realHalfDC_wedgeProd_nonneg {m : ℕ} (hm : Module.finrank ℂ 
 for every Kähler form `σ` on a compact Hausdorff complex manifold of ANY complex dimension `n`,
 `σ.IsArchimedeanVerticallySemipositive hn σ.kahlerPotentials`. -/
 theorem isArchimedeanVerticallySemipositive_kahlerPotentials [CompactSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     σ.IsArchimedeanVerticallySemipositive hn σ.kahlerPotentials := by
   rw [SmoothTwoForm.isArchimedeanVerticallySemipositive_def]
   intro hn1 v φ hφ
@@ -368,7 +368,7 @@ theorem isArchimedeanVerticallySemipositive_kahlerPotentials [CompactSpace M] [T
 /-- Pointwise wedge-trace identity for `(dv ∧ realHalfDC v) ∧ τ^m`:
 `(dv ∧ realHalfDC v) ∧ τ^m = ((m! / 2) * ‖∇_τ v‖_τ^2) • τ.volumeForm (m + 1)`. -/
 theorem wedge_du_realHalfDC_wedgePow_eq {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
@@ -455,7 +455,7 @@ theorem wedge_du_realHalfDC_wedgePow_eq {m : ℕ} (hm : Module.finrank ℂ E = m
   ring
 
 private theorem archimedeanAubinI_eq_sum_wedge [CompactSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
     {φ ψ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ σ.kahlerPotentials) (hψ : ψ ∈ σ.kahlerPotentials) :
     σ.archimedeanAubinI hm φ ψ =
@@ -471,8 +471,8 @@ private theorem archimedeanAubinI_eq_sum_wedge [CompactSpace M] [T2Space M]
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let τ₁ := σ.perturbedForm φ
   let τ₂ := σ.perturbedForm ψ
-  let hτ₁ : τ₁.IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
-  let hτ₂ : τ₂.IsKahler E := (hσ.isKahler_perturbedForm_iff ψ).mpr hψ
+  let hτ₁ : τ₁.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  let hτ₂ : τ₂.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff ψ).mpr hψ
   set v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := φ - ψ
   set o := complexOrientationFin E M hm
   let L := LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
@@ -626,7 +626,7 @@ private theorem archimedeanAubinI_eq_sum_wedge [CompactSpace M] [T2Space M]
 /-- **Energy coercivity of Aubin's `I_σ` functional**: for `n = m + 1` and
 `φ, ψ ∈ σ.kahlerPotentials`, `(1 / (2 n)) ∫ ‖∇_{σ_φ} (φ - ψ)‖² dV_{σ_φ} ≤ I_σ(φ, ψ)`. -/
 theorem integral_norm_sq_kahlerGradient_le_archimedeanAubinI [CompactSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
     {φ ψ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ σ.kahlerPotentials) (hψ : ψ ∈ σ.kahlerPotentials) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -638,8 +638,8 @@ theorem integral_norm_sq_kahlerGradient_le_archimedeanAubinI [CompactSpace M] [T
   intro _
   set τ₁ := σ.perturbedForm φ
   set τ₂ := σ.perturbedForm ψ
-  set hτ₁ : τ₁.IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
-  set hτ₂ : τ₂.IsKahler E := (hσ.isKahler_perturbedForm_iff ψ).mpr hψ
+  set hτ₁ : τ₁.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  set hτ₂ : τ₂.IsKahlerForm E := (hσ.isKahler_perturbedForm_iff ψ).mpr hψ
   set v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := φ - ψ
   set o := complexOrientationFin E M hm
   let L := LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
@@ -709,7 +709,7 @@ theorem integral_norm_sq_kahlerGradient_le_archimedeanAubinI [CompactSpace M] [T
 /-- **Strict positivity / equality case of `archimedeanAubinI`**: on a compact connected Hausdorff
 complex manifold, if `φ, ψ ∈ σ.kahlerPotentials` and `I_σ(φ, ψ) = 0`, then `φ - ψ` is constant. -/
 theorem eq_const_of_archimedeanAubinI_eq_zero [CompactSpace M] [ConnectedSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {φ ψ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ σ.kahlerPotentials) (hψ : ψ ∈ σ.kahlerPotentials)
     (hI : σ.archimedeanAubinI hn φ ψ = 0) :
@@ -770,7 +770,7 @@ theorem eq_const_of_archimedeanAubinI_eq_zero [CompactSpace M] [ConnectedSpace M
 if `φ ∈ σ.kahlerPotentials` satisfies `(σ_φ)^n = σ^n` (i.e. `volumeRatioFun = 1`), then `φ` is
 constant and `σ.perturbedForm φ = σ`. -/
 theorem eq_const_of_volumeRatioFun_eq_one [CompactSpace M] [ConnectedSpace M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hvol : ∀ x, volumeRatioFun σ (σ.perturbedForm φ) hn x = 1) :
     (∃ c : ℝ, ∀ x, φ x = c) ∧ σ.perturbedForm φ = σ := by

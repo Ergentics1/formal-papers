@@ -20,8 +20,9 @@ Exact closed-form evaluations of the normalized uniform sphere probability measu
 `TauCeti.Probability.uniformSphereMeasure E` and the unnormalized polar surface measure
 `(volume : Measure E).toSphere` on closed spherical caps `Metric.closedSphericalCap`, open
 spherical caps `Metric.openSphericalCap`, and intrinsic geodesic balls
-`{x | Metric.sphericalDist 1 x a ≤ δ}` and `{x | Metric.sphericalDist 1 x a < δ}` on the unit
-sphere `Metric.sphere (0 : E) 1` in dimensions `2` and `3`:
+`{x | PaperLib.Geometry.Sphere.sphericalDist 1 x a ≤ δ}` and
+`{x | PaperLib.Geometry.Sphere.sphericalDist 1 x a < δ}` on the unit sphere
+`Metric.sphere (0 : E) 1` in dimensions `2` and `3`:
 
 1. **Intrinsic geodesic balls and level-set nullity**: for any unit vector `a` and angular radius
    `δ ∈ [0, π]`, the closed and open geodesic balls of radius `δ` around `a` coincide with
@@ -87,7 +88,7 @@ Every declaration in this module uses only standard Lean axioms.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Metric Set TauCeti.Probability
+open MeasureTheory ProbabilityTheory Metric Set TauCeti.Probability PaperLib.Geometry.Sphere
 open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory
@@ -99,21 +100,21 @@ section GeodesicBallCap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private lemma cos_sphericalDist_one (x a : sphere (0 : E) 1) :
-    Real.cos (Metric.sphericalDist 1 x a) = ⟪(x : E), (a : E)⟫_ℝ := by
-  rw [Metric.sphericalDist_one, InnerProductGeometry.cos_angle, norm_eq_of_mem_sphere x,
+    Real.cos (sphericalDist 1 x a) = ⟪(x : E), (a : E)⟫_ℝ := by
+  rw [sphericalDist_one, InnerProductGeometry.cos_angle, norm_eq_of_mem_sphere x,
     norm_eq_of_mem_sphere a, mul_one, div_one]
 
 private lemma sphericalDist_one_mem_Icc (x a : sphere (0 : E) 1) :
-    Metric.sphericalDist 1 x a ∈ Set.Icc (0 : ℝ) Real.pi :=
-  ⟨Metric.sphericalDist_nonneg zero_le_one x a, by
-    simpa only [one_mul] using Metric.sphericalDist_le_mul_pi zero_le_one x a⟩
+    sphericalDist 1 x a ∈ Set.Icc (0 : ℝ) Real.pi :=
+  ⟨sphericalDist_nonneg zero_le_one x a, by
+    simpa only [one_mul] using sphericalDist_le_mul_pi zero_le_one x a⟩
 
 /-- On the unit sphere `Metric.sphere (0 : E) 1`, for `δ ∈ [0, π]`, a point `x` lies within
 intrinsic geodesic distance `δ` of `a` if and only if `x` belongs to the closed spherical cap
 `Metric.closedSphericalCap (a : E) (Real.cos δ)`. -/
 theorem sphericalDist_le_iff_mem_closedSphericalCap (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) (x : sphere (0 : E) 1) :
-    Metric.sphericalDist 1 x a ≤ δ ↔ x ∈ Metric.closedSphericalCap (a : E) (Real.cos δ) := by
+    sphericalDist 1 x a ≤ δ ↔ x ∈ Metric.closedSphericalCap (a : E) (Real.cos δ) := by
   rw [Metric.mem_closedSphericalCap, ← cos_sphericalDist_one x a]
   exact (Real.strictAntiOn_cos.le_iff_ge hδ (sphericalDist_one_mem_Icc x a)).symm
 
@@ -121,7 +122,7 @@ theorem sphericalDist_le_iff_mem_closedSphericalCap (a : sphere (0 : E) 1) {δ :
 around `a` equals `Metric.closedSphericalCap (a : E) (Real.cos δ)`. -/
 theorem setOf_sphericalDist_le_eq_closedSphericalCap (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} =
+    {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} =
       Metric.closedSphericalCap (a : E) (Real.cos δ) :=
   Set.ext fun x ↦ sphericalDist_le_iff_mem_closedSphericalCap a hδ x
 
@@ -130,7 +131,7 @@ intrinsic geodesic distance `< δ` from `a` if and only if `x` belongs to the op
 `Metric.openSphericalCap (a : E) (Real.cos δ)`. -/
 theorem sphericalDist_lt_iff_mem_openSphericalCap (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) (x : sphere (0 : E) 1) :
-    Metric.sphericalDist 1 x a < δ ↔ x ∈ Metric.openSphericalCap (a : E) (Real.cos δ) := by
+    sphericalDist 1 x a < δ ↔ x ∈ Metric.openSphericalCap (a : E) (Real.cos δ) := by
   rw [Metric.mem_openSphericalCap, ← cos_sphericalDist_one x a]
   exact (Real.strictAntiOn_cos.lt_iff_gt hδ (sphericalDist_one_mem_Icc x a)).symm
 
@@ -138,21 +139,21 @@ theorem sphericalDist_lt_iff_mem_openSphericalCap (a : sphere (0 : E) 1) {δ : �
 around `a` equals `Metric.openSphericalCap (a : E) (Real.cos δ)`. -/
 theorem setOf_sphericalDist_lt_eq_openSphericalCap (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} =
+    {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} =
       Metric.openSphericalCap (a : E) (Real.cos δ) :=
   Set.ext fun x ↦ sphericalDist_lt_iff_mem_openSphericalCap a hδ x
 
 /-- Ambient unit-vector form of `setOf_sphericalDist_le_eq_closedSphericalCap`. -/
 theorem setOf_sphericalDist_le_eq_closedSphericalCap_of_norm_eq_one {a : E} (ha : ‖a‖ = 1)
     {δ : ℝ} (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
+    {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
       Metric.closedSphericalCap a (Real.cos δ) :=
   setOf_sphericalDist_le_eq_closedSphericalCap ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
 /-- Ambient unit-vector form of `setOf_sphericalDist_lt_eq_openSphericalCap`. -/
 theorem setOf_sphericalDist_lt_eq_openSphericalCap_of_norm_eq_one {a : E} (ha : ‖a‖ = 1)
     {δ : ℝ} (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
+    {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
       Metric.openSphericalCap a (Real.cos δ) :=
   setOf_sphericalDist_lt_eq_openSphericalCap ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
@@ -220,8 +221,8 @@ theorem uniformSphereMeasure_openSphericalCap_eq_closedSphericalCap
 unit sphere have identical uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_lt_eq_le (hd : 2 ≤ Module.finrank ℝ E)
     (a : sphere (0 : E) 1) {δ : ℝ} (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} =
-      uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} := by
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} =
+      uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} := by
   have ha_ne : (a : E) ≠ 0 := ne_zero_of_mem_sphere one_ne_zero a
   rw [setOf_sphericalDist_lt_eq_openSphericalCap a hδ,
     setOf_sphericalDist_le_eq_closedSphericalCap a hδ]
@@ -255,7 +256,7 @@ theorem uniformSphereMeasure_closedSphericalCap_cos_pos (a : sphere (0 : E) 1) {
 around `a` has strictly positive uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_lt_pos (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} := by
   rw [setOf_sphericalDist_lt_eq_openSphericalCap a ⟨hδ.1.le, hδ.2⟩]
   exact uniformSphereMeasure_openSphericalCap_cos_pos a hδ
 
@@ -263,7 +264,7 @@ theorem uniformSphereMeasure_sphericalDist_lt_pos (a : sphere (0 : E) 1) {δ : �
 around `a` has strictly positive uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_le_pos (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a ⟨hδ.1.le, hδ.2⟩]
   exact uniformSphereMeasure_closedSphericalCap_cos_pos a hδ
 
@@ -390,22 +391,22 @@ theorem uniformSphereMeasure_openSphericalCap_finrank_two
   rw [uniformSphereMeasure_openSphericalCap_eq_closedSphericalCap (by omega) ha_ne (Real.cos δ)]
   exact uniformSphereMeasure_closedSphericalCap_finrank_two hd ha hδ
 
-/-- In dimension `2`, the closed intrinsic geodesic ball `{x | Metric.sphericalDist 1 x a ≤ δ}`
+/-- In dimension `2`, the closed intrinsic geodesic ball `{x | sphericalDist 1 x a ≤ δ}`
 for `a : sphere (0 : E) 1` and `δ ∈ [0, π]` has normalized uniform measure `δ / π`. -/
 theorem uniformSphereMeasure_sphericalDist_le_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} =
       ENNReal.ofReal (δ / Real.pi) := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a hδ]
   exact uniformSphereMeasure_closedSphericalCap_finrank_two hd (norm_eq_of_mem_sphere a) hδ
 
-/-- In dimension `2`, the open intrinsic geodesic ball `{x | Metric.sphericalDist 1 x a < δ}` for
+/-- In dimension `2`, the open intrinsic geodesic ball `{x | sphericalDist 1 x a < δ}` for
 `a : sphere (0 : E) 1` and `δ ∈ [0, π]` has normalized uniform measure `δ / π`. -/
 theorem uniformSphereMeasure_sphericalDist_lt_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} =
       ENNReal.ofReal (δ / Real.pi) := by
   rw [setOf_sphericalDist_lt_eq_openSphericalCap a hδ]
   exact uniformSphereMeasure_openSphericalCap_finrank_two hd (norm_eq_of_mem_sphere a) hδ
@@ -415,7 +416,7 @@ theorem uniformSphereMeasure_sphericalDist_le_finrank_two_of_norm_eq_one
     (hd : Module.finrank ℝ E = 2) {a : E} (ha : ‖a‖ = 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
     uniformSphereMeasure E
-        {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
+        {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
       ENNReal.ofReal (δ / Real.pi) :=
   uniformSphereMeasure_sphericalDist_le_finrank_two hd ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
@@ -424,7 +425,7 @@ theorem uniformSphereMeasure_sphericalDist_lt_finrank_two_of_norm_eq_one
     (hd : Module.finrank ℝ E = 2) {a : E} (ha : ‖a‖ = 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
     uniformSphereMeasure E
-        {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
+        {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
       ENNReal.ofReal (δ / Real.pi) :=
   uniformSphereMeasure_sphericalDist_lt_finrank_two hd ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
@@ -489,7 +490,7 @@ positive uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_le_pos_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} := by
   rw [uniformSphereMeasure_sphericalDist_le_finrank_two hd a ⟨hδ.1.le, hδ.2⟩]
   exact ENNReal.ofReal_pos.mpr (div_pos hδ.1 Real.pi_pos)
 
@@ -498,7 +499,7 @@ uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_lt_pos_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} := by
   rw [uniformSphereMeasure_sphericalDist_lt_finrank_two hd a ⟨hδ.1.le, hδ.2⟩]
   exact ENNReal.ofReal_pos.mpr (div_pos hδ.1 Real.pi_pos)
 
@@ -602,23 +603,23 @@ theorem uniformSphereMeasure_openSphericalCap_cos_finrank_three
   rw [uniformSphereMeasure_openSphericalCap_eq_closedSphericalCap (by omega) ha_ne (Real.cos δ)]
   exact uniformSphereMeasure_closedSphericalCap_cos_finrank_three hd ha hδ
 
-/-- In dimension `3`, the closed intrinsic geodesic ball `{x | Metric.sphericalDist 1 x a ≤ δ}`
+/-- In dimension `3`, the closed intrinsic geodesic ball `{x | sphericalDist 1 x a ≤ δ}`
 for `a : sphere (0 : E) 1` and `δ ∈ [0, π]` has normalized uniform measure
 `Real.sin (δ / 2) ^ 2`. -/
 theorem uniformSphereMeasure_sphericalDist_le_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} =
       ENNReal.ofReal (Real.sin (δ / 2) ^ 2) := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a hδ]
   exact uniformSphereMeasure_closedSphericalCap_cos_finrank_three hd (norm_eq_of_mem_sphere a) hδ
 
-/-- In dimension `3`, the open intrinsic geodesic ball `{x | Metric.sphericalDist 1 x a < δ}` for
+/-- In dimension `3`, the open intrinsic geodesic ball `{x | sphericalDist 1 x a < δ}` for
 `a : sphere (0 : E) 1` and `δ ∈ [0, π]` has normalized uniform measure `Real.sin (δ / 2) ^ 2`. -/
 theorem uniformSphereMeasure_sphericalDist_lt_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} =
       ENNReal.ofReal (Real.sin (δ / 2) ^ 2) := by
   rw [setOf_sphericalDist_lt_eq_openSphericalCap a hδ]
   exact uniformSphereMeasure_openSphericalCap_cos_finrank_three hd (norm_eq_of_mem_sphere a) hδ
@@ -628,7 +629,7 @@ theorem uniformSphereMeasure_sphericalDist_le_finrank_three_of_norm_eq_one
     (hd : Module.finrank ℝ E = 3) {a : E} (ha : ‖a‖ = 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
     uniformSphereMeasure E
-        {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
+        {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ ≤ δ} =
       ENNReal.ofReal (Real.sin (δ / 2) ^ 2) :=
   uniformSphereMeasure_sphericalDist_le_finrank_three hd ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
@@ -637,7 +638,7 @@ theorem uniformSphereMeasure_sphericalDist_lt_finrank_three_of_norm_eq_one
     (hd : Module.finrank ℝ E = 3) {a : E} (ha : ‖a‖ = 1) {δ : ℝ}
     (hδ : δ ∈ Set.Icc (0 : ℝ) Real.pi) :
     uniformSphereMeasure E
-        {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
+        {x : sphere (0 : E) 1 | sphericalDist 1 x ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ < δ} =
       ENNReal.ofReal (Real.sin (δ / 2) ^ 2) :=
   uniformSphereMeasure_sphericalDist_lt_finrank_three hd ⟨a, mem_sphere_zero_iff_norm.mpr ha⟩ hδ
 
@@ -699,7 +700,7 @@ positive uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_le_pos_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ δ} := by
   rw [uniformSphereMeasure_sphericalDist_le_finrank_three hd a ⟨hδ.1.le, hδ.2⟩]
   have hsin : 0 < Real.sin (δ / 2) :=
     Real.sin_pos_of_pos_of_lt_pi (half_pos hδ.1) (by linarith [hδ.2, Real.pi_pos])
@@ -710,7 +711,7 @@ uniform sphere measure. -/
 theorem uniformSphereMeasure_sphericalDist_lt_pos_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) {δ : ℝ}
     (hδ : δ ∈ Set.Ioc (0 : ℝ) Real.pi) :
-    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a < δ} := by
+    0 < uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a < δ} := by
   rw [uniformSphereMeasure_sphericalDist_lt_finrank_three hd a ⟨hδ.1.le, hδ.2⟩]
   have hsin : 0 < Real.sin (δ / 2) :=
     Real.sin_pos_of_pos_of_lt_pi (half_pos hδ.1) (by linarith [hδ.2, Real.pi_pos])
@@ -788,14 +789,14 @@ theorem closedSphericalCap_cos_pi_div_two_eq_closedHemisphere (a : E) :
 /-- In dimension `2`, the closed geodesic ball of radius `0` has uniform measure `0`. -/
 theorem uniformSphereMeasure_sphericalDist_le_zero_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ 0} = 0 := by
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ 0} = 0 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a ⟨le_rfl, Real.pi_pos.le⟩]
   exact uniformSphereMeasure_closedSphericalCap_cos_zero_finrank_two hd (norm_eq_of_mem_sphere a)
 
 /-- In dimension `2`, the closed geodesic ball of radius `π / 2` has uniform measure `1 / 2`. -/
 theorem uniformSphereMeasure_sphericalDist_le_pi_div_two_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ Real.pi / 2} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ Real.pi / 2} =
       1 / 2 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a
     ⟨half_pos Real.pi_pos |>.le, half_le_self Real.pi_pos.le⟩]
@@ -805,21 +806,21 @@ theorem uniformSphereMeasure_sphericalDist_le_pi_div_two_finrank_two
 /-- In dimension `2`, the closed geodesic ball of radius `π` has uniform measure `1`. -/
 theorem uniformSphereMeasure_sphericalDist_le_pi_finrank_two
     (hd : Module.finrank ℝ E = 2) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ Real.pi} = 1 := by
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ Real.pi} = 1 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a ⟨Real.pi_pos.le, le_rfl⟩]
   exact uniformSphereMeasure_closedSphericalCap_cos_pi_finrank_two hd (norm_eq_of_mem_sphere a)
 
 /-- In dimension `3`, the closed geodesic ball of radius `0` has uniform measure `0`. -/
 theorem uniformSphereMeasure_sphericalDist_le_zero_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ 0} = 0 := by
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ 0} = 0 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a ⟨le_rfl, Real.pi_pos.le⟩]
   exact uniformSphereMeasure_closedSphericalCap_cos_zero_finrank_three hd (norm_eq_of_mem_sphere a)
 
 /-- In dimension `3`, the closed geodesic ball of radius `π / 2` has uniform measure `1 / 2`. -/
 theorem uniformSphereMeasure_sphericalDist_le_pi_div_two_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ Real.pi / 2} =
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ Real.pi / 2} =
       1 / 2 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a
     ⟨half_pos Real.pi_pos |>.le, half_le_self Real.pi_pos.le⟩]
@@ -829,7 +830,7 @@ theorem uniformSphereMeasure_sphericalDist_le_pi_div_two_finrank_three
 /-- In dimension `3`, the closed geodesic ball of radius `π` has uniform measure `1`. -/
 theorem uniformSphereMeasure_sphericalDist_le_pi_finrank_three
     (hd : Module.finrank ℝ E = 3) (a : sphere (0 : E) 1) :
-    uniformSphereMeasure E {x : sphere (0 : E) 1 | Metric.sphericalDist 1 x a ≤ Real.pi} = 1 := by
+    uniformSphereMeasure E {x : sphere (0 : E) 1 | sphericalDist 1 x a ≤ Real.pi} = 1 := by
   rw [setOf_sphericalDist_le_eq_closedSphericalCap a ⟨Real.pi_pos.le, le_rfl⟩]
   exact uniformSphereMeasure_closedSphericalCap_cos_pi_finrank_three hd (norm_eq_of_mem_sphere a)
 

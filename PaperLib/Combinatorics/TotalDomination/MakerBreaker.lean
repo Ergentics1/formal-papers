@@ -553,7 +553,7 @@ theorem mbtdNumber_eq_two_of_mbdNumber_eq_one [Fintype V] {G : SimpleGraph V}
   · have huDom : G.IsDominatingSet ({u} : Set V) := by
       simpa using Combinatorics.makerWinsAfterBreaker_zero_iff.mp hu
     have huAdj : ∀ w : V, w ≠ u → G.Adj u w := fun w hwu ↦ by
-      obtain ⟨z, hz, hadj⟩ := huDom w (by simpa using hwu)
+      obtain ⟨z, hz, hadj⟩ := (isDominatingSet_iff.mp huDom w).resolve_left (by simpa using hwu)
       rw [Set.mem_singleton_iff.mp hz] at hadj
       exact hadj.symm
     have hIso : G.HasNoIsolatedVertices := fun x ↦ by
@@ -612,10 +612,10 @@ theorem mbtdSecondNumber_eq_two_of_mbdSecondNumber_eq_one [Fintype V] {G : Simpl
       intro x
       by_cases hxu : x = u
       · subst hxu; obtain ⟨v, hvx⟩ := Fintype.exists_ne_of_one_lt_card (by omega) x
-        obtain ⟨z, hz, hadj⟩ := huDom v (by simpa using hvx)
+        obtain ⟨z, hz, hadj⟩ := (isDominatingSet_iff.mp huDom v).resolve_left (by simpa using hvx)
         rw [Set.mem_singleton_iff.mp hz] at hadj
         exact ⟨v, hadj.symm⟩
-      · obtain ⟨z, hz, hadj⟩ := huDom x (by simpa using hxu)
+      · obtain ⟨z, hz, hadj⟩ := (isDominatingSet_iff.mp huDom x).resolve_left (by simpa using hxu)
         rw [Set.mem_singleton_iff.mp hz] at hadj
         exact ⟨u, hadj⟩
     have h2 : G.mbtdSecondNumber ≤ 2 := by
@@ -624,7 +624,7 @@ theorem mbtdSecondNumber_eq_two_of_mbdSecondNumber_eq_one [Fintype V] {G : Simpl
       refine Or.inr ⟨⟨Classical.arbitrary V, by simp⟩, fun s _ ↦ ?_⟩
       obtain ⟨u, hus, huDom⟩ := hUniversal s
       have huAdj : ∀ w : V, w ≠ u → G.Adj u w := fun w hwu ↦ by
-        obtain ⟨z, hz, hadj⟩ := huDom w (by simpa using hwu)
+        obtain ⟨z, hz, hadj⟩ := (isDominatingSet_iff.mp huDom w).resolve_left (by simpa using hwu)
         rw [Set.mem_singleton_iff.mp hz] at hadj
         exact hadj.symm
       refine Combinatorics.MakerWins.step u (by simp [hus])
@@ -742,16 +742,16 @@ private lemma one_lt_dominationNumber_cycleGraph_four :
     simp at hSdom
   · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp h1
     fin_cases v
-    · obtain ⟨w, hw, hadj⟩ := hSdom 2 (by decide)
+    · obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hSdom 2).resolve_left (by decide)
       obtain rfl : w = 0 := by simpa using hw
       exact absurd hadj (by decide)
-    · obtain ⟨w, hw, hadj⟩ := hSdom 3 (by decide)
+    · obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hSdom 3).resolve_left (by decide)
       obtain rfl : w = 1 := by simpa using hw
       exact absurd hadj (by decide)
-    · obtain ⟨w, hw, hadj⟩ := hSdom 0 (by decide)
+    · obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hSdom 0).resolve_left (by decide)
       obtain rfl : w = 2 := by simpa using hw
       exact absurd hadj (by decide)
-    · obtain ⟨w, hw, hadj⟩ := hSdom 1 (by decide)
+    · obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hSdom 1).resolve_left (by decide)
       obtain rfl : w = 3 := by simpa using hw
       exact absurd hadj (by decide)
 

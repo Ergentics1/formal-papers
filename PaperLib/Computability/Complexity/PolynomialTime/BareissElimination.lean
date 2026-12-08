@@ -120,6 +120,13 @@ def bareissRun (m n : ℕ) (aug : List ℕ) : List ℕ :=
   iterNatList (fun q ↦ bareissStep q.1.1.1.1 q.1.1.1.2 q.2)
     (fun x ↦ bareissInit x.1.1 x.1.2 x.2) ((m, n), aug) (min m n)
 
+/-- Unfolding equality for `bareissRun` in terms of `iterNatList`. -/
+theorem bareissRun_eq (m n : ℕ) (aug : List ℕ) :
+    bareissRun m n aug =
+      iterNatList (fun q ↦ bareissStep q.1.1.1.1 q.1.1.1.2 q.2)
+        (fun x ↦ bareissInit x.1.1 x.1.2 x.2) ((m, n), aug) (min m n) := by
+  simp [bareissRun]
+
 /-- Current pivot rank stored in a Bareiss working state. -/
 def bareissRank (st : List ℕ) : ℕ :=
   st.getD 0 0

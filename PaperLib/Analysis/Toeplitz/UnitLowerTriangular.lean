@@ -50,12 +50,12 @@ diagonal entries are `1`, subdiagonal entries at `(i, j)` with `j < i` are `α (
 superdiagonal entries are `0`. -/
 @[expose] def lowerUnitriangularToeplitz {R : Type*} [Zero R] [One R] (α : ℕ → R)
     (T : ℕ) : Matrix (Fin T) (Fin T) R :=
-  Matrix.toeplitz T fun d ↦ if d = 0 then 1 else if 0 < d then α (d.toNat + 1) else 0
+  Matrix.toeplitzOfInt T fun d ↦ if d = 0 then 1 else if 0 < d then α (d.toNat + 1) else 0
 
 /-- Definitional unfolding of `Matrix.lowerUnitriangularToeplitz`. -/
 lemma lowerUnitriangularToeplitz_def {R : Type*} [Zero R] [One R] (α : ℕ → R) (T : ℕ) :
     lowerUnitriangularToeplitz α T =
-      Matrix.toeplitz T fun d ↦
+      Matrix.toeplitzOfInt T fun d ↦
         if d = 0 then 1 else if 0 < d then α (d.toNat + 1) else 0 := rfl
 
 /-- Entry formula for `Matrix.lowerUnitriangularToeplitz`. -/
@@ -64,7 +64,7 @@ lemma lowerUnitriangularToeplitz_apply {R : Type*} [Zero R] [One R] (α : ℕ �
     (i j : Fin T) :
     lowerUnitriangularToeplitz α T i j =
       if i.1 = j.1 then 1 else if j.1 < i.1 then α (i.1 - j.1 + 1) else 0 := by
-  rw [lowerUnitriangularToeplitz_def, Matrix.toeplitz_apply]
+  rw [lowerUnitriangularToeplitz_def, Matrix.toeplitzOfInt_apply]
   rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
   · have h1 : (i : ℤ) - j ≠ 0 := by omega
     simp [hlt.ne, not_lt_of_gt hlt, h1]
@@ -76,7 +76,7 @@ lemma lowerUnitriangularToeplitz_apply {R : Type*} [Zero R] [One R] (α : ℕ �
 /-- `Matrix.lowerUnitriangularToeplitz α T` satisfies `Matrix.IsToeplitz`. -/
 lemma isToeplitz_lowerUnitriangularToeplitz {R : Type*} [Zero R] [One R] (α : ℕ → R) (T : ℕ) :
     (lowerUnitriangularToeplitz α T).IsToeplitz :=
-  Matrix.isToeplitz_toeplitz T _
+  Matrix.isToeplitz_toeplitzOfInt T _
 
 /-- Every diagonal entry of `Matrix.lowerUnitriangularToeplitz α T` equals `1`. -/
 lemma lowerUnitriangularToeplitz_diag {R : Type*} [Zero R] [One R] (α : ℕ → R) (T : ℕ)

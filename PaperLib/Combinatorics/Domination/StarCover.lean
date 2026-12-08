@@ -60,8 +60,7 @@ variable {V : Type*}
 
 private lemma isDominatingSet_of_maximal_isIndepSet {G : SimpleGraph V} {S : Set V}
     (hS : Maximal G.IsIndepSet S) : G.IsDominatingSet S := by
-  rw [G.isDominatingSet_iff]
-  intro u hu
+  refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
   by_contra hno
   push Not at hno
   have hins : G.IsIndepSet (insert u S) := by
@@ -80,7 +79,7 @@ theorem maximal_isIndepSet_iff_isIndepSet_and_isDominatingSet {G : SimpleGraph V
   rw [isMaximalIndepSet_iff]
   refine ⟨hI, fun T hT hST u huT ↦ ?_⟩
   by_contra huS
-  obtain ⟨v, hvS, huv⟩ := (G.isDominatingSet_iff S).mp hD u huS
+  obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff.mp hD u).resolve_left huS
   exact hT huT (hST hvS) huv.ne huv
 
 /-- The domination number of any finite simple graph is at most its independence number:
@@ -141,12 +140,11 @@ theorem HasNoIsolatedVertices.exists_adj_notMem_of_card_eq_dominationNumber [Fin
     exact hno w₀ hw₀ hvw₀
   have hw₀_erase : w₀ ∈ D.erase v := Finset.mem_erase.mpr ⟨hvw₀.ne.symm, hw₀D⟩
   have hdom_erase : G.IsDominatingSet ((D.erase v : Finset V) : Set V) := by
-    rw [G.isDominatingSet_iff]
-    intro z hz
+    refine isDominatingSet_iff.mpr fun z ↦ or_iff_not_imp_left.mpr fun hz ↦ ?_
     rw [Finset.mem_coe, Finset.mem_erase, not_and_or, not_not] at hz
     rcases hz with rfl | hzD
     · exact ⟨w₀, Finset.mem_coe.mpr hw₀_erase, hvw₀⟩
-    · obtain ⟨u, huD, hzu⟩ := (G.isDominatingSet_iff (D : Set V)).mp hD z hzD
+    · obtain ⟨u, huD, hzu⟩ := (isDominatingSet_iff.mp hD z).resolve_left hzD
       have huv : u ≠ v := fun heq ↦ hno z hzD (heq ▸ hzu.symm)
       exact ⟨u, Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨huv, huD⟩), hzu⟩
   have hle := G.dominationNumber_le_of_isDominatingSet hdom_erase
@@ -165,8 +163,7 @@ theorem HasNoIsolatedVertices.card_le_card_finsetNeighborFinset_sdiff [Fintype V
   set T : Finset V := G.finsetNeighborFinset S \ D
   set D' : Finset V := (D \ S) ∪ T
   have hdom' : G.IsDominatingSet (D' : Set V) := by
-    rw [G.isDominatingSet_iff]
-    intro z hz
+    refine isDominatingSet_iff.mpr fun z ↦ or_iff_not_imp_left.mpr fun hz ↦ ?_
     have hz_not_sdiff : z ∉ D \ S := fun h ↦ hz (Finset.mem_coe.mpr (Finset.mem_union_left T h))
     have hz_not_T : z ∉ T := fun h ↦ hz (Finset.mem_coe.mpr (Finset.mem_union_right (D \ S) h))
     by_cases hzD : z ∈ D
@@ -178,7 +175,7 @@ theorem HasNoIsolatedVertices.card_le_card_finsetNeighborFinset_sdiff [Fintype V
       have hwT : w ∈ T := Finset.mem_sdiff.mpr
         ⟨(G.mem_finsetNeighborFinset S w).mpr ⟨z, hzS, hzw⟩, hwD⟩
       exact ⟨w, Finset.mem_coe.mpr (Finset.mem_union_right (D \ S) hwT), hzw⟩
-    · obtain ⟨u, huD, hzu⟩ := (G.isDominatingSet_iff (D : Set V)).mp hD z hzD
+    · obtain ⟨u, huD, hzu⟩ := (isDominatingSet_iff.mp hD z).resolve_left hzD
       have huS : u ∉ S := fun huS ↦ hz_not_T <| Finset.mem_sdiff.mpr
         ⟨(G.mem_finsetNeighborFinset S z).mpr ⟨u, huS, hzu.symm⟩, hzD⟩
       exact ⟨u, Finset.mem_coe.mpr
@@ -305,8 +302,8 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
   let c : V → D := fun v ↦
     if hv : v ∈ D then ⟨v, hv⟩
     else if hex : ∃ d : D, f d = v then hex.choose
-    else ⟨((G.isDominatingSet_iff (D : Set V)).mp hD v hv).choose,
-      ((G.isDominatingSet_iff (D : Set V)).mp hD v hv).choose_spec.1⟩
+    else ⟨((isDominatingSet_iff.mp hD v).resolve_left hv).choose,
+      ((isDominatingSet_iff.mp hD v).resolve_left hv).choose_spec.1⟩
   have hc_coe : ∀ d : D, c d.1 = d := fun d ↦ by
     dsimp only [c]
     split_ifs with hv <;> first | rfl | exact absurd d.2 hv
@@ -324,7 +321,7 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
       have hfd : f d₀ = v := hd_eq ▸ hex.choose_spec
       rw [← hfd]
       exact (hf d₀).2
-    · exact ((G.isDominatingSet_iff (D : Set V)).mp hD v hv).choose_spec.2.symm
+    · exact ((isDominatingSet_iff.mp hD v).resolve_left hv).choose_spec.2.symm
   let H : SimpleGraph V :=
     { Adj := fun u v ↦ c u = c v ∧ u ≠ v ∧ (u = (c u).1 ∨ v = (c u).1)
       symm := ⟨fun u v ⟨hc, hne, hor⟩ ↦ ⟨hc.symm, hne.symm, hc ▸ hor.symm⟩⟩
@@ -840,8 +837,7 @@ theorem dominationNumber_lt_maxMatchingSize_completeGraph_fin_four :
   have hdom : (completeGraph (Fin 4)).dominationNumber = 1 := by
     refine le_antisymm ?_ (completeGraph (Fin 4)).one_le_dominationNumber_of_nonempty
     refine (completeGraph (Fin 4)).dominationNumber_le_of_isDominatingSet (S := {0}) ?_
-    rw [(completeGraph (Fin 4)).isDominatingSet_iff]
-    intro u hu
+    refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
     have hu0 : u ≠ 0 := by simpa using hu
     exact ⟨0, Finset.mem_singleton_self 0, hu0⟩
   have hmatch : (completeGraph (Fin 4)).maxMatchingSize = 2 := by
@@ -866,8 +862,7 @@ theorem dominationNumber_eq_maxMatchingSize_lt_indepNum_starGraph_fin_four :
   have hdom : (starGraph (0 : Fin 4)).dominationNumber = 1 := by
     refine le_antisymm ?_ (starGraph (0 : Fin 4)).one_le_dominationNumber_of_nonempty
     refine (starGraph (0 : Fin 4)).dominationNumber_le_of_isDominatingSet (S := {0}) ?_
-    rw [(starGraph (0 : Fin 4)).isDominatingSet_iff]
-    intro u hu
+    refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
     have hu0 : u ≠ 0 := by simpa using hu
     exact ⟨0, Finset.mem_singleton_self 0, starGraph_center_adj' hu0.symm⟩
   have hmatch : (starGraph (0 : Fin 4)).maxMatchingSize = 1 := by simp
@@ -920,7 +915,7 @@ theorem dominationNumber_eq_maxMatchingSize_pathGraph_four :
     obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp (show D.card = 1 by omega)
     rw [(pathGraph 4).isDominatingSet_iff] at hD
     have hnot : ∀ u : Fin 4, u ∉ ({v} : Finset (Fin 4)) → (pathGraph 4).Adj u v := fun u hu ↦ by
-      obtain ⟨w, hw, hadj⟩ := hD u hu
+      obtain ⟨w, hw, hadj⟩ := (hD u).resolve_left hu
       rw [Finset.mem_coe, Finset.mem_singleton] at hw
       exact hw ▸ hadj
     fin_cases v

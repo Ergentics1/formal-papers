@@ -42,7 +42,8 @@ compactly rooted polynomials on `[-1, 1]`.
 
 @[expose] public section
 
-open Filter MeasureTheory Metric Polynomial ProbabilityTheory Set Topology
+open Filter MeasureTheory Metric PaperLib.MeasureCauchyTransform Polynomial ProbabilityTheory Set
+  Topology
 open scoped BigOperators ENNReal NNReal Real BoundedContinuousFunction CompactlySupported
 
 /-! ### Part 1: Global continuity of the equilibrium arcsine logarithmic potential -/
@@ -796,35 +797,35 @@ private lemma pos_sSup_norm_eval_Icc_of_ne_zero {P : ℂ[X]} (hP : P ≠ 0) :
 private lemma log_norm_eval_eq_neg_extLogPotentialℂ_zeroCounting {P : ℂ[X]} (hP : P.Monic)
     {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : P.eval z ≠ 0) :
     ((s⁻¹ * Real.log ‖P.eval z‖ : ℝ) : EReal) =
-      -extLogPotentialℂ ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) z := by
-  have hfin : IsFiniteMeasure ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) := by
-    rw [Polynomial.zeroCountingMeasure_def]
+      -extLogPotentialℂ ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) z := by
+  have hfin : IsFiniteMeasure ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) := by
+    rw [zeroCountingMeasure_def]
     refine ⟨?_⟩
     rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
   have hK : IsCompact (P.roots.toFinset : Set ℂ) := P.roots.toFinset.finite_toSet.isCompact
-  have hsupp : ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) (P.roots.toFinset : Set ℂ)ᶜ = 0 := by
+  have hsupp : ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) (P.roots.toFinset : Set ℂ)ᶜ = 0 := by
     rw [smul_apply, smul_eq_mul]
-    have h0 : P.zeroCountingMeasure (P.roots.toFinset : Set ℂ)ᶜ = 0 := by
-      rw [Polynomial.zeroCountingMeasure_def, Multiset.sum_map_dirac_apply_eq_zero
+    have h0 : zeroCountingMeasure P (P.roots.toFinset : Set ℂ)ᶜ = 0 := by
+      rw [zeroCountingMeasure_def, Multiset.sum_map_dirac_apply_eq_zero
         hK.isClosed.isOpen_compl.measurableSet fun r hr ↦ notMem_compl_iff.mpr
           (Multiset.mem_toFinset.mpr hr)]
     rw [h0, mul_zero]
-  have hzero : ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) {z} = 0 := by
-    rw [smul_apply, smul_eq_mul, Polynomial.zeroCountingMeasure_def]
+  have hzero : ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) {z} = 0 := by
+    rw [smul_apply, smul_eq_mul, zeroCountingMeasure_def]
     have h0 : (P.roots.map Measure.dirac).sum {z} = 0 := by
       refine Multiset.sum_map_dirac_apply_eq_zero (measurableSet_singleton z) fun r hr heq ↦ ?_
       rw [Set.mem_singleton_iff.mp heq, mem_roots hP.ne_zero] at hr
       exact hz hr
     rw [h0, mul_zero]
   have hint : Integrable (fun w : ℂ ↦ -Real.log ‖z - w‖)
-      ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) := by
-    rw [Polynomial.zeroCountingMeasure_def]
+      ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) := by
+    rw [zeroCountingMeasure_def]
     exact (Multiset.integrable_sum_map_dirac _ _).smul_measure ENNReal.ofReal_lt_top.ne
   rw [extLogPotentialℂ_eq_bochner_of_integrable hK hsupp hzero hint, ← EReal.coe_neg,
     bochnerComplexLogPotential_def, integral_smul_measure,
     ENNReal.toReal_ofReal (inv_nonneg.mpr hs.le), smul_eq_mul,
-    Polynomial.integral_zeroCountingMeasure]
+    integral_zeroCountingMeasure]
   have hP_prod : P = (P.roots.map fun r : ℂ ↦ X - C r).prod :=
     (prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP
       (IsAlgClosed.splits P).natDegree_eq_card_roots.symm).symm
@@ -863,7 +864,7 @@ private lemma inv_mul_log_norm_eval_eq_integral_rescaled {P : ℂ[X]} (hP : P.Mo
     {s c δ : ℝ} (hs : 0 < s) (hδ : 0 < δ)
     (hc_lo : -1 ≤ c - δ) (hc_hi : c + δ ≤ 1) :
     -∫ w : ℂ, logPotential (rescaledArcsineMeasure c δ) w ∂
-        ((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) ≤
+        ((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) ≤
       s⁻¹ * Real.log (sSup ((fun x : ℝ ↦ ‖P.eval (x : ℂ)‖) '' Set.Icc (-1 : ℝ) 1)) := by
   let ω := rescaledArcsineMeasure c δ
   have hω_supp : ω (Set.Icc (-1 : ℝ) 1)ᶜ = 0 :=
@@ -941,10 +942,10 @@ private lemma inv_mul_log_norm_eval_eq_integral_rescaled {P : ℂ[X]} (hP : P.Mo
         exact integral_congr_ae (Eventually.of_forall fun x ↦ by
           simp only [neg_neg, norm_sub_rev])
     exact hind P.roots
-  have hRHS : ∫ w : ℂ, logPotential ω w ∂((ENNReal.ofReal s⁻¹) • P.zeroCountingMeasure) =
+  have hRHS : ∫ w : ℂ, logPotential ω w ∂((ENNReal.ofReal s⁻¹) • zeroCountingMeasure P) =
       s⁻¹ * (P.roots.map fun r : ℂ ↦ logPotential ω r).sum := by
     rw [integral_smul_measure, ENNReal.toReal_ofReal (inv_nonneg.mpr hs.le),
-      Polynomial.integral_zeroCountingMeasure, smul_eq_mul]
+      integral_zeroCountingMeasure, smul_eq_mul]
   have hneg_sum : (P.roots.map fun r : ℂ ↦ -logPotential ω r).sum =
       -(P.roots.map fun r : ℂ ↦ logPotential ω r).sum := by
     induction P.roots using Multiset.induction_on with
@@ -970,7 +971,7 @@ private lemma eventually_inv_mul_log_sSup_norm_eval_lt {ι : Type*} {l : Filter 
     (hP_roots : ∀ᶠ i in l, ∀ w ∈ (P i).roots, w ∈ K)
     (hs_pos : ∀ᶠ i in l, 0 < s i)
     (htend : ∀ f : C_c(ℂ, ℝ),
-      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure))
+      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)))
         l (𝓝 (∫ w, f w ∂μ)))
     {x₀ m₀ : ℝ}
     (hmin : IsMinOn (fun x : ℝ ↦ extLogPotentialℂ μ (x : ℂ)) (Set.Icc (-1 : ℝ) 1) x₀)
@@ -978,7 +979,7 @@ private lemma eventually_inv_mul_log_sSup_norm_eval_lt {ι : Type*} {l : Filter 
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ i in l, (s i)⁻¹ *
       Real.log (sSup ((fun x : ℝ ↦ ‖(P i).eval (x : ℂ)‖) '' Set.Icc (-1 : ℝ) 1)) < -m₀ + ε := by
-  let ν : ι → Measure ℂ := fun i ↦ (ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure
+  let ν : ι → Measure ℂ := fun i ↦ (ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)
   have hν_fin : ∀ᶠ i in l, IsFiniteMeasure (ν i) := Eventually.of_forall fun i ↦ ⟨by
     dsimp only [ν]
     rw [smul_apply, smul_eq_mul]
@@ -986,7 +987,7 @@ private lemma eventually_inv_mul_log_sSup_norm_eval_lt {ι : Type*} {l : Filter 
   have hν_supp : ∀ᶠ i in l, (ν i) Kᶜ = 0 := by
     filter_upwards [hP_roots] with i hi
     dsimp only [ν]
-    rw [smul_apply, smul_eq_mul, Polynomial.zeroCountingMeasure_def,
+    rw [smul_apply, smul_eq_mul, zeroCountingMeasure_def,
       Multiset.sum_map_dirac_apply_eq_zero hK.isClosed.isOpen_compl.measurableSet
         fun r hr ↦ notMem_compl_iff.mpr (hi r hr), mul_zero]
   by_contra hnot
@@ -1052,7 +1053,7 @@ theorem tendsto_inv_mul_log_sSup_norm_eval_of_isMinOn {ι : Type*} {l : Filter �
     (hP_roots : ∀ᶠ i in l, ∀ w ∈ (P i).roots, w ∈ K)
     (hs_pos : ∀ᶠ i in l, 0 < s i)
     (htend : ∀ f : C_c(ℂ, ℝ),
-      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure))
+      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)))
         l (𝓝 (∫ w, f w ∂μ)))
     {x₀ m₀ : ℝ} (hx₀ : x₀ ∈ Set.Icc (-1 : ℝ) 1)
     (hmin : IsMinOn (fun x : ℝ ↦ extLogPotentialℂ μ (x : ℂ)) (Set.Icc (-1 : ℝ) 1) x₀)
@@ -1060,11 +1061,11 @@ theorem tendsto_inv_mul_log_sSup_norm_eval_of_isMinOn {ι : Type*} {l : Filter �
     Tendsto (fun i ↦ (s i)⁻¹ *
         Real.log (sSup ((fun x : ℝ ↦ ‖(P i).eval (x : ℂ)‖) '' Set.Icc (-1 : ℝ) 1)))
       l (𝓝 (-m₀)) := by
-  let ν : ι → Measure ℂ := fun i ↦ (ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure
+  let ν : ι → Measure ℂ := fun i ↦ (ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)
   have hν_supp : ∀ᶠ i in l, (ν i) Kᶜ = 0 := by
     filter_upwards [hP_roots] with i hi
     dsimp only [ν]
-    rw [smul_apply, smul_eq_mul, Polynomial.zeroCountingMeasure_def,
+    rw [smul_apply, smul_eq_mul, zeroCountingMeasure_def,
       Multiset.sum_map_dirac_apply_eq_zero hK.isClosed.isOpen_compl.measurableSet
         fun r hr ↦ notMem_compl_iff.mpr (hi r hr), mul_zero]
   have hμK : μ Kᶜ = 0 := measure_compl_eq_zero_of_tendsto_compactlySupported hK hν_supp htend
@@ -1175,7 +1176,7 @@ theorem tendsto_inv_mul_log_sSup_norm_eval {ι : Type*} {l : Filter ι} [l.NeBot
     (hP_roots : ∀ᶠ i in l, ∀ w ∈ (P i).roots, w ∈ K)
     (hs_pos : ∀ᶠ i in l, 0 < s i)
     (htend : ∀ f : C_c(ℂ, ℝ),
-      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure))
+      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)))
         l (𝓝 (∫ w, f w ∂μ))) :
     ∃ (x₀ : ℝ) (m₀ : ℝ), x₀ ∈ Set.Icc (-1 : ℝ) 1 ∧
       IsMinOn (fun x : ℝ ↦ extLogPotentialℂ μ (x : ℂ)) (Set.Icc (-1 : ℝ) 1) x₀ ∧
@@ -1183,9 +1184,9 @@ theorem tendsto_inv_mul_log_sSup_norm_eval {ι : Type*} {l : Filter ι} [l.NeBot
       Tendsto (fun i ↦ (s i)⁻¹ *
           Real.log (sSup ((fun x : ℝ ↦ ‖(P i).eval (x : ℂ)‖) '' Set.Icc (-1 : ℝ) 1)))
         l (𝓝 (-m₀)) := by
-  have hν_supp : ∀ᶠ i in l, ((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure) Kᶜ = 0 := by
+  have hν_supp : ∀ᶠ i in l, ((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)) Kᶜ = 0 := by
     filter_upwards [hP_roots] with i hi
-    rw [smul_apply, smul_eq_mul, Polynomial.zeroCountingMeasure_def,
+    rw [smul_apply, smul_eq_mul, zeroCountingMeasure_def,
       Multiset.sum_map_dirac_apply_eq_zero hK.isClosed.isOpen_compl.measurableSet
         fun r hr ↦ notMem_compl_iff.mpr (hi r hr), mul_zero]
   have hμK : μ Kᶜ = 0 := measure_compl_eq_zero_of_tendsto_compactlySupported hK hν_supp htend
@@ -1201,7 +1202,7 @@ theorem tendsto_inv_mul_log_sSup_norm_eval_bcf {ι : Type*} {l : Filter ι} [l.N
     (hP_roots : ∀ᶠ i in l, ∀ w ∈ (P i).roots, w ∈ K)
     (hs_pos : ∀ᶠ i in l, 0 < s i)
     (htend : ∀ f : ℂ →ᵇ ℝ,
-      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure))
+      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)))
         l (𝓝 (∫ w, f w ∂μ))) :
     ∃ (x₀ : ℝ) (m₀ : ℝ), x₀ ∈ Set.Icc (-1 : ℝ) 1 ∧
       IsMinOn (fun x : ℝ ↦ extLogPotentialℂ μ (x : ℂ)) (Set.Icc (-1 : ℝ) 1) x₀ ∧
@@ -1241,7 +1242,7 @@ theorem tendsto_inv_mul_log_sSup_abs_eval_of_real {ι : Type*} {l : Filter ι} [
     obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hw
     exact ⟨r, hrt r hr, rfl⟩
   have htendC : ∀ f : C_c(ℂ, ℝ),
-      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure))
+      Tendsto (fun i ↦ ∫ w, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)))
         l (𝓝 (∫ w, f w ∂(μ.map Complex.ofReal))) := by
     intro f
     let fR : ℝ →ᵇ ℝ := f.toBoundedContinuousFunction.compContinuous
@@ -1250,12 +1251,12 @@ theorem tendsto_inv_mul_log_sSup_abs_eval_of_real {ι : Type*} {l : Filter ι} [
       integral_map Complex.measurable_ofReal.aemeasurable
         f.continuous.measurable.aestronglyMeasurable
     have hmap_ν (i : ι) (hsp : (p i).Splits) :
-        ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure) =
+        ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)) =
           ∫ x : ℝ, fR x ∂((ENNReal.ofReal (s i)⁻¹) • ((p i).roots.map Measure.dirac).sum) := by
       have hpush : ((ENNReal.ofReal (s i)⁻¹) • ((p i).roots.map Measure.dirac).sum).map
-          Complex.ofReal = (ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure := by
+          Complex.ofReal = (ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i) := by
         rw [Measure.map_smul _ Complex.measurable_ofReal.aemeasurable,
-          Polynomial.zeroCountingMeasure_def, hsp.roots_map (algebraMap ℝ ℂ), Multiset.map_map]
+          zeroCountingMeasure_def, hsp.roots_map (algebraMap ℝ ℂ), Multiset.map_map]
         congr 1
         induction (p i).roots using Multiset.induction_on with
         | empty => simp
@@ -1264,12 +1265,13 @@ theorem tendsto_inv_mul_log_sSup_abs_eval_of_real {ι : Type*} {l : Filter ι} [
             Measure.map_add _ _ Complex.measurable_ofReal, ih,
             Measure.map_dirac' Complex.measurable_ofReal]
           rfl
-      change ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure) =
+      change ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i)) =
         ∫ x : ℝ, f (x : ℂ) ∂((ENNReal.ofReal (s i)⁻¹) • ((p i).roots.map Measure.dirac).sum)
       rw [← hpush]
       exact integral_map Complex.measurable_ofReal.aemeasurable
         f.continuous.measurable.aestronglyMeasurable
-    have hev : (fun i ↦ ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • (P i).zeroCountingMeasure)) =ᶠ[l]
+    have hev :
+        (fun i ↦ ∫ w : ℂ, f w ∂((ENNReal.ofReal (s i)⁻¹) • zeroCountingMeasure (P i))) =ᶠ[l]
         fun i ↦ ∫ x : ℝ, fR x ∂((ENNReal.ofReal (s i)⁻¹) •
           ((p i).roots.map Measure.dirac).sum) :=
       hp_splits.mono fun i hsp ↦ hmap_ν i hsp

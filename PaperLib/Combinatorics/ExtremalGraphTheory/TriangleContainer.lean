@@ -37,7 +37,7 @@ theorem on finite simple graphs together with reusable binomial-tail and logarit
   `SimpleGraph.mem_topEdgesOfGraph_iff`, `SimpleGraph.topEdgesOfGraph_mono`,
   `SimpleGraph.graphOfTopEdges_topEdgesOfGraph`, `SimpleGraph.topEdgesOfGraph_graphOfTopEdges`,
   `SimpleGraph.card_edges_induce_triangleHypergraph`,
-  `SimpleGraph.isStrongIndep_triangleHypergraph_iff`.
+  `SimpleGraph.isWeakIndep_triangleHypergraph_iff`.
 - **Triangle graph container theorem**:
   `SimpleGraph.IsTriangleContainerFamily`, `SimpleGraph.isTriangleContainerFamily_def`,
   `SimpleGraph.isTriangleContainerFamily_iff`, `SimpleGraph.IsTriangleContainerFamily.mono_delta`,
@@ -649,12 +649,12 @@ theorem card_edges_induce_triangleHypergraph [Fintype V]
     rw [mem_triangleEdgeFinset_iff, Sym2.toFinset_mk_eq]
     exact Finset.insert_subset hu (Finset.singleton_subset_iff.mpr hv)
 
-/-- Strong independent sets of `triangleHypergraph V` are precisely the edge sets of triangle-free
+/-- Weak independent sets of `triangleHypergraph V` are precisely the edge sets of triangle-free
 simple graphs on `V`. -/
-theorem isStrongIndep_triangleHypergraph_iff [Fintype V]
+theorem isWeakIndep_triangleHypergraph_iff [Fintype V]
     (E : Finset (⊤ : SimpleGraph V).edgeSet) :
-    (triangleHypergraph V).IsStrongIndep E ↔ (graphOfTopEdges E).CliqueFree 3 := by
-  rw [← TauCeti.UniformHypergraph.isStrongIndep_induce_edges_eq_empty_iff,
+    (triangleHypergraph V).IsWeakIndep E ↔ (graphOfTopEdges E).CliqueFree 3 := by
+  rw [← TauCeti.UniformHypergraph.isWeakIndep_induce_edges_eq_empty_iff,
     ← Finset.card_eq_zero, card_edges_induce_triangleHypergraph, triangleCount_eq_zero_iff]
 
 end EdgeGraphCorrespondence
@@ -820,8 +820,8 @@ theorem exists_triangleContainerFamily_log.{u} {δ : ℝ} (hδ : 0 < δ) :
         _ = δ * ((n.choose 3 : ℕ) : ℝ) := by rw [card_edges_triangleHypergraph]
         _ ≤ δ * (n : ℝ) ^ 3 :=
             mul_le_mul_of_nonneg_left (by exact_mod_cast choose_le_pow n 3) hδ.le
-    · have hind : H.IsStrongIndep (topEdgesOfGraph G) := by
-        rwa [isStrongIndep_triangleHypergraph_iff, graphOfTopEdges_topEdgesOfGraph]
+    · have hind : H.IsWeakIndep (topEdgesOfGraph G) := by
+        rwa [isWeakIndep_triangleHypergraph_iff, graphOfTopEdges_topEdgesOfGraph]
       rcases hcov (topEdgesOfGraph G) hind with ⟨A, hA, hGA⟩
       refine ⟨graphOfTopEdges A, Finset.mem_image_of_mem graphOfTopEdges hA, ?_⟩
       simpa only [graphOfTopEdges_topEdgesOfGraph] using graphOfTopEdges_mono hGA

@@ -791,20 +791,21 @@ lemma isCompletelySimple_def (S : Type*) [Semigroup S] :
 @[simp, grind =] theorem isCompletelySimple_iff {S : Type*} [Semigroup S] :
     IsCompletelySimple S ↔ Nonempty S ∧ IsSimple S ∧ ∃ e : S, IsPrimitiveIdempotent e := Iff.rfl
 
-/-- A semigroup $S$ is *completely semisimple* if $\mathcal{D}$-classes have incomparable $E(S)$. -/
+/-- A semigroup $S$ is *completely semisimple* if it is regular and idempotents in the same
+$\mathcal{D}$-class are incomparable under the Rees idempotent order. -/
 def IsCompletelySemisimple (S : Type*) [Semigroup S] : Prop :=
-  ∀ ⦃e f : S⦄, IsIdempotentElem e → IsIdempotentElem f → GreenD e f →
+  IsRegular S ∧ ∀ ⦃e f : S⦄, IsIdempotentElem e → IsIdempotentElem f → GreenD e f →
     e * f = e → f * e = e → e = f
 
 /-- Definitional unfolding of `Semigroup.IsCompletelySemisimple`. -/
 lemma isCompletelySemisimple_def (S : Type*) [Semigroup S] :
-    IsCompletelySemisimple S = ∀ ⦃e f : S⦄, IsIdempotentElem e → IsIdempotentElem f →
-      GreenD e f → e * f = e → f * e = e → e = f := rfl
+    IsCompletelySemisimple S = (IsRegular S ∧ ∀ ⦃e f : S⦄, IsIdempotentElem e →
+      IsIdempotentElem f → GreenD e f → e * f = e → f * e = e → e = f) := rfl
 
 /-- Simp characterization of `Semigroup.IsCompletelySemisimple`. -/
 @[simp, grind =] theorem isCompletelySemisimple_iff {S : Type*} [Semigroup S] :
-    IsCompletelySemisimple S ↔ ∀ ⦃e f : S⦄, IsIdempotentElem e → IsIdempotentElem f →
-      GreenD e f → e * f = e → f * e = e → e = f := Iff.rfl
+    IsCompletelySemisimple S ↔ IsRegular S ∧ ∀ ⦃e f : S⦄, IsIdempotentElem e →
+      IsIdempotentElem f → GreenD e f → e * f = e → f * e = e → e = f := Iff.rfl
 
 /-- Every bisimple semigroup is simple. -/
 theorem IsBisimple.isSimple {S : Type*} [Semigroup S] (h : IsBisimple S) : IsSimple S :=
@@ -813,6 +814,10 @@ theorem IsBisimple.isSimple {S : Type*} [Semigroup S] (h : IsBisimple S) : IsSim
 /-- Every completely simple semigroup is simple. -/
 theorem IsCompletelySimple.isSimple {S : Type*} [Semigroup S] (h : IsCompletelySimple S) :
     IsSimple S := h.2.1
+
+/-- Every completely semisimple semigroup is regular. -/
+theorem IsCompletelySemisimple.isRegular {S : Type*} [Semigroup S]
+    (h : IsCompletelySemisimple S) : IsRegular S := h.1
 section GroupSemigroupProperties
 variable (G : Type*) [Group G]
 /-- Every group $G$ has unique semigroup inverses. -/
@@ -850,9 +855,10 @@ theorem Group.isCompletelySimple : IsCompletelySimple G :=
   ⟨⟨1⟩, Group.isSimple G, 1, Group.isPrimitiveIdempotent_one G⟩
 
 /-- Every group $G$ is completely semisimple. -/
-theorem Group.isCompletelySemisimple : IsCompletelySemisimple G := fun e f he hf _ _ _ ↦
-  (mul_left_cancel (he.eq.trans (mul_one e).symm)).trans
-    (mul_left_cancel (hf.eq.trans (mul_one f).symm)).symm
+theorem Group.isCompletelySemisimple : IsCompletelySemisimple G :=
+  ⟨Group.isRegular G, fun e f he hf _ _ _ ↦
+    (mul_left_cancel (he.eq.trans (mul_one e).symm)).trans
+      (mul_left_cancel (hf.eq.trans (mul_one f).symm)).symm⟩
 end GroupSemigroupProperties
 end RegularityUniqueInversesAndStructure
 end Semigroup
@@ -1147,6 +1153,10 @@ theorem isCombinatorial_multiplicative_nat : IsCombinatorial (Multiplicative ℕ
 theorem not_isEUnitary_int : ¬ IsEUnitary ℤ := fun h ↦ by
   have h0 : IsIdempotentElem (0 : ℤ) := zero_mul 0
   have h2 : (2 : ℤ) * 2 = 2 := (h h0 (by rwa [zero_mul])).eq; omega
+
+/-- The multiplicative semigroup of $\mathbb{Z}$ is not completely semisimple. -/
+theorem not_isCompletelySemisimple_int : ¬ IsCompletelySemisimple ℤ :=
+  fun h ↦ not_isRegular_int h.isRegular
 
 /-- Positive `[Nontrivial]` witness on `Multiplicative ℤ` for group-like semigroup predicates. -/
 theorem exists_nontrivial_group_semigroup_properties :

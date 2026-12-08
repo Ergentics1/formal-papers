@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Triple
 public import TauCeti.AlgebraicTopology.Singular.Triple
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
@@ -12,20 +13,21 @@ import TauCeti.Algebra.Homology.LinearYoneda
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
-# Topological triple cohomology long exact sequence and Kronecker compatibility
+# Topological triple cohomology naturality and Kronecker compatibility
 
-This module supplies the relative singular cohomology long exact sequence of a topological triple
-`B ⊆ A ⊆ X` (`TauCeti.TopTriple.singularCohomologyδ` and its exactness and naturality), together
+This module supplies naturality of the relative singular cohomology connecting homomorphism of a
+topological triple `B ⊆ A ⊆ X` (`TauCeti.TopTriple.singularCohomologyδ_naturality`), together
 with the general compatibility between the Kronecker pairing and the connecting homomorphisms of a
 degreewise split short exact sequence of chain complexes (`TauCeti.ChainComplex.kronecker_δ`).
 
 ## Main definitions and results
 
-- `TauCeti.TopTriple.singularCohomologyδ`: connecting homomorphism `Hⁿ(A, B; M) ⟶ Hⁿ⁺¹(X, A; M)`
-  for a topological triple `(X, A, B)`.
-- `TauCeti.TopTriple.singularCohomologyδ_naturality`: naturality of the connecting homomorphism.
+- `TauCeti.TopTriple.singularCohomologyδ_naturality`: naturality of the connecting homomorphism
+  `TauCeti.TopTriple.singularCohomologyδ`.
 - `TauCeti.ChainComplex.kronecker_δ`: compatibility of the Kronecker pairing with connecting
   morphisms for any degreewise split short exact sequence of chain complexes.
+- `TauCeti.TopTriple.singularCohomology_kronecker_δ`: compatibility of the Kronecker pairing with
+  the connecting homomorphism of a topological triple.
 -/
 
 public section
@@ -67,71 +69,15 @@ instance isSplitMono_singularChainComplexShortComplex_f [Module.Projective k R] 
       ((T.singularChainComplexShortComplex R).g.f i) hepi
   exact (ShortComplex.Splitting.ofExactOfSection _ hi s hs inferInstance).isSplitMono_f
 
-/-- The cochain sequence `0 ⟶ C*(X, A) ⟶ C*(X, B) ⟶ C*(A, B) ⟶ 0` of a topological triple
-`B ⊆ A ⊆ X` with projective chain coefficients `R`. -/
-abbrev TopTriple.singularCochainComplexShortComplex :
-    ShortComplex (CochainComplex (ModuleCat.{w} k) ℕ) :=
-  (T.singularChainComplexShortComplex R).op.map (TauCeti.ChainComplex.linearYonedaFunctor k M)
-
-lemma TopTriple.shortExact_singularCochainComplexShortComplex [Module.Projective k R] :
-    (T.singularCochainComplexShortComplex R M).ShortExact :=
-  TauCeti.ChainComplex.shortExact_map_linearYonedaFunctor k M
-    (T.shortExact_singularChainComplexShortComplex R)
-
-variable [Module.Projective k R]
-
-/-- Connecting homomorphism `Hⁿ(A, B) ⟶ Hᵐ(X, A)` (`n + 1 = m`) of a topological triple. -/
-def TopTriple.singularCohomologyδ (n m : ℕ) (h : n + 1 = m := by lia) :
-    (TopTriple.innerPair.obj T).singularCohomology R k M n ⟶
-      (TopTriple.outerPair.obj T).singularCohomology R k M m :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).δ n m (by simpa)
-
-@[reassoc (attr := simp)]
-lemma TopTriple.singularCohomologyδ_comp (n m : ℕ) (h : n + 1 = m := by lia) :
-    TopTriple.singularCohomologyδ T R M n m h ≫
-      TopPair.singularCohomologyMap (TopTriple.totalToOuter.app T) m = 0 :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).δ_comp n m (by simpa)
-
-@[reassoc (attr := simp)]
-lemma TopTriple.singularCohomologyMap_comp_δ (n m : ℕ) (h : n + 1 = m := by lia) :
-    TopPair.singularCohomologyMap (TopTriple.innerToTotal.app T) n ≫
-      TopTriple.singularCohomologyδ T R M n m h = 0 :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).comp_δ n m (by simpa)
-
-lemma TopTriple.singularCohomology_exact_outer (n m : ℕ) (h : n + 1 = m := by lia) :
-    (ShortComplex.mk _ _ (TopTriple.singularCohomologyδ_comp T R M n m h)).Exact :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).homology_exact₁ n m (by simpa)
-
-lemma TopTriple.singularCohomology_exact_total (n : ℕ) :
-    (ShortComplex.mk _ _ (by
-      have hz := (TopTriple.singularCochainComplexShortComplex T R M).zero
-      have h0 : TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
-          (TopTriple.totalToOuter.app T) n ≫
-          TopPair.singularCohomologyMap (TopTriple.innerToTotal.app T) n =
-          HomologicalComplex.homologyMap
-            ((TopTriple.singularCochainComplexShortComplex T R M).f ≫
-              (TopTriple.singularCochainComplexShortComplex T R M).g) n := by
-        rw [HomologicalComplex.homologyMap_comp]
-        rfl
-      rw [h0, hz, HomologicalComplex.homologyMap_zero]
-      rfl :
-      TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (TopTriple.totalToOuter.app T) n ≫
-        TopPair.singularCohomologyMap (TopTriple.innerToTotal.app T) n = 0)).Exact :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).homology_exact₂ n
-
-lemma TopTriple.singularCohomology_exact_inner (n m : ℕ) (h : n + 1 = m := by lia) :
-    (ShortComplex.mk _ _ (TopTriple.singularCohomologyMap_comp_δ T R M n m h)).Exact :=
-  (TopTriple.shortExact_singularCochainComplexShortComplex T R M).homology_exact₃ n m (by simpa)
-
 @[reassoc]
 lemma TopTriple.singularCohomologyδ_naturality {T' : TopTriple.{w}} (φ : T ⟶ T')
     (n m : ℕ) (h : n + 1 = m := by lia) :
-    TopTriple.singularCohomologyδ T' R M n m h ≫
+    TopTriple.singularCohomologyδ T' R k M n m h ≫
         TopPair.singularCohomologyMap (TopTriple.outerPair.map φ) m =
       TopPair.singularCohomologyMap (TopTriple.innerPair.map φ) n ≫
-        TopTriple.singularCohomologyδ T R M n m h := by
-  let Sφ : TopTriple.singularCochainComplexShortComplex T' R M ⟶
-      TopTriple.singularCochainComplexShortComplex T R M :=
+        TopTriple.singularCohomologyδ T R k M n m h := by
+  let Sφ : TopTriple.singularCochainComplexShortComplex T' R k M ⟶
+      TopTriple.singularCochainComplexShortComplex T R k M :=
     { τ₁ := TopPair.singularCochainComplexMap (TopTriple.outerPair.map φ)
       τ₂ := TopPair.singularCochainComplexMap (TopTriple.totalPair.map φ)
       τ₃ := TopPair.singularCochainComplexMap (TopTriple.innerPair.map φ)
@@ -144,8 +90,8 @@ lemma TopTriple.singularCohomologyδ_naturality {T' : TopTriple.{w}} (φ : T ⟶
           (TopTriple.innerToTotal.naturality φ).symm).trans
           (TopPair.singularCochainComplexMap_comp _ _)) }
   exact HomologicalComplex.HomologySequence.δ_naturality Sφ
-    (TopTriple.shortExact_singularCochainComplexShortComplex T' R M)
-    (TopTriple.shortExact_singularCochainComplexShortComplex T R M) n m (by simpa)
+    (TopTriple.shortExact_singularCochainComplexShortComplex T' R k M)
+    (TopTriple.shortExact_singularCochainComplexShortComplex T R k M) n m (by simpa)
 
 end TripleCohomology
 
@@ -330,13 +276,15 @@ theorem ChainComplex.kronecker_δ {k : Type w} [CommRing k]
 /-- **Compatibility of the Kronecker pairing with the connecting morphism of a topological triple**:
 `⟨δ* β, x⟩ = ⟨β, δ x⟩` for `β ∈ Hᵐ(A, B; R, M)` and `x ∈ H_{m+1}(X, A; R)`. -/
 theorem TopTriple.singularCohomology_kronecker_δ {k : Type w} [CommRing k] (T : TopTriple.{w})
-    (R M : ModuleCat.{w} k) [Module.Projective k R] (m : ℕ)
+    (R M : ModuleCat.{w} k) (m : ℕ)
     (β : (TopTriple.innerPair.obj T).singularCohomology R k M m) :
     T.singularHomologyδ R (m + 1) m rfl ≫
         (TopTriple.innerPair.obj T).singularKronecker k m β =
       (TopTriple.outerPair.obj T).singularKronecker k (m + 1)
-        (T.singularCohomologyδ R M m (m + 1) rfl β) := by
+        (T.singularCohomologyδ R k M m (m + 1) rfl β) := by
   have hS := T.shortExact_singularChainComplexShortComplex R
+  have : ∀ i, IsSplitMono ((T.singularChainComplexShortComplex R).f.f i) :=
+    T.isSplitMono_singularChainComplexMap_innerToTotal_f R
   rw [TopTriple.singularHomologyδ_def T R (m + 1) m rfl, TopPair.singularKronecker_def,
     TopPair.singularKronecker_def]
   exact ChainComplex.kronecker_δ hS M m β

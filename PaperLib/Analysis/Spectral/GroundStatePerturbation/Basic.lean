@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.UnboundedOperator.SpectralPowers
 public import PaperLib.Analysis.UnboundedOperator.SpectralTheorem
+public import PaperLib.Analysis.UnboundedOperator.TimeDependentPropagator.Bounded
 public import PaperLib.Analysis.UnboundedOperator.WeylSpectrum
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectralSeparation
 
@@ -22,8 +23,8 @@ unweighted, `D(A^{1/2})`, `D(A^{1/2}) → D(A^{1/2})`, and `D(A)` bounds.
 
 ## Main declarations
 
-* `LinearPMap.spectralPVM_eq_realSpectralPVM`, `LinearPMap.spectralPVM_proj_isOpen_eq_zero_iff`,
-  `LinearPMap.nonempty_realSpectrum`, `LinearPMap.hasLowerBound_iff_forall_realSpectrum`,
+* `LinearPMap.spectralPVM_proj_isOpen_eq_zero_iff`, `LinearPMap.nonempty_realSpectrum`,
+  `LinearPMap.hasLowerBound_iff_forall_realSpectrum`,
   `LinearPMap.hasLowerBound_iff_spectralPVM_proj_Iio_eq_zero`.
 * `LinearPMap.groundEnergy`, `LinearPMap.le_groundEnergy_of_hasLowerBound`,
   `LinearPMap.groundEnergy_mul_norm_sq_le`, `LinearPMap.shiftSub`,
@@ -94,12 +95,6 @@ theorem proj_mem_domain_of_subset_Icc {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint
   rw [show P.proj B hB x = P.proj (Set.Icc (-N) N) measurableSet_Icc (P.proj B hB x) by
     rw [← mul_apply_eq_comp, P.proj_mul_eq_right_of_subset hBN hB measurableSet_Icc]]
   exact spectralProj_Icc_mem_domain hT N _
-
-/-- `LinearPMap.spectralPVM` and `LinearPMap.realSpectralPVM` coincide. -/
-theorem spectralPVM_eq_realSpectralPVM {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) :
-    T.spectralPVM hT = T.realSpectralPVM hT := by
-  refine eq_realSpectralPVM_of_integral_resolvent hT (hz := neg_I_im_ne_zero) ?_
-  rw [← spectralPVM_resolvent hT neg_I_im_ne_zero]; congr 1; ext r; simp
 
 /-- For open `U ⊆ ℝ`, `(T.spectralPVM hT).proj U _ = 0` iff `Disjoint U T.realSpectrum`. -/
 theorem spectralPVM_proj_isOpen_eq_zero_iff {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {U : Set ℝ}

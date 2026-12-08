@@ -15,8 +15,8 @@ import Mathlib.Analysis.Subadditive
 
 This module develops the structural isomorphism algebra of strong graph powers and indexed strong
 products, Fekete's convergence theorem and product/power calculus for Shannon's zero-error
-capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycle `cycleGraph 5`
-(continuing `PaperLib.Combinatorics.SpectralGraph.ShannonCapacity`):
+capacity `PaperLib.SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycle
+`cycleGraph 5` (continuing `PaperLib.Combinatorics.SpectralGraph.ShannonCapacity`):
 
 1. **Strong-power, indexed strong-product, and disjoint-union isomorphism calculus**:
    Indexed strong products `strongProdPi G`, congruence and `Fin` recursion laws, zero-power,
@@ -26,15 +26,15 @@ capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycl
    decomposition `Iso.sumStrongPowFinset` and `indepNum_sum_strongPow`.
 2. **Fekete convergence and core Shannon capacity calculus**:
    Positivity of `indepNum` and `shannonCapacity` on nonempty finite graphs, supermultiplicativity
-   `(G.strongPow m).indepNum * (G.strongPow n).indepNum ≤ (G.strongPow (m + n)).indepNum`, Fekete's
+   `(strongPow G m).indepNum * (strongPow G n).indepNum ≤ (strongPow G (m + n)).indepNum`, Fekete's
    limit theorem `tendsto_indepNum_strongPow_rpow_shannonCapacity`, strong-product
    supermultiplicativity `shannonCapacity_mul_le_strongProd`, the power law
-   `(G.strongPow n).shannonCapacity = G.shannonCapacity ^ n` for all `n : ℕ` (including `n = 0`),
+   `shannonCapacity (strongPow G n) = shannonCapacity G ^ n` for all `n : ℕ` (including `n = 0`),
    and empty/edgeless boundary evaluations.
 3. **Concrete $C_5$ evaluations and witnesses**:
-   Exact evaluations `(cycleGraph 5).indepNum = 2`, `((cycleGraph 5).strongPow 2).indepNum = 5`,
-   `(cycleGraph 5).lovaszTheta = Real.sqrt 5` via Lovász's 3D umbrella orthonormal representation,
-   `(cycleGraph 5).shannonCapacity = Real.sqrt 5`, and strict supermultiplicativity
+   Exact evaluations `(cycleGraph 5).indepNum = 2`, `(strongPow (cycleGraph 5) 2).indepNum = 5`,
+   `lovaszTheta (cycleGraph 5) = Real.sqrt 5` via Lovász's 3D umbrella orthonormal representation,
+   `shannonCapacity (cycleGraph 5) = Real.sqrt 5`, and strict supermultiplicativity
    `(cycleGraph 5).indepNum * (cycleGraph 5).indepNum < (cycleGraph 5 ⊠ cycleGraph 5).indepNum`.
 
 ## Main declarations
@@ -42,7 +42,7 @@ capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycl
 * `SimpleGraph.strongProdPi`, `SimpleGraph.strongProdPi_def`, `SimpleGraph.strongProdPi_adj`,
   `SimpleGraph.Iso.strongProdPiCongr`, `SimpleGraph.Iso.strongProdPiFinZero`,
   `SimpleGraph.Iso.strongProdPiFinSucc`.
-* `SimpleGraph.Iso.strongPowZero`, `SimpleGraph.indepNum_strongPow_zero`,
+* `SimpleGraph.Iso.strongPowZero`, `PaperLib.SimpleGraph.indepNum_strongPow_zero`,
   `SimpleGraph.shannonCapacity_strongPow_zero`, `SimpleGraph.Iso.strongPowAdd`,
   `SimpleGraph.Iso.strongPowMul`, `SimpleGraph.Iso.strongProdStrongPow`,
   `SimpleGraph.Iso.strongProdSumDistribRight`, `SimpleGraph.Iso.strongProdUnitLeft`,
@@ -51,7 +51,7 @@ capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycl
 * `SimpleGraph.Iso.disjointUnionCongr`, `SimpleGraph.Iso.strongProdDisjointUnionDistribLeft`,
   `SimpleGraph.Iso.strongProdDisjointUnionDistribRight`, `SimpleGraph.Iso.disjointUnionStrongPow`,
   `SimpleGraph.Iso.sumStrongPowFinset`, `SimpleGraph.indepNum_sum_strongPow`.
-* `SimpleGraph.one_le_indepNum`, `SimpleGraph.one_le_shannonCapacity`,
+* `PaperLib.SimpleGraph.one_le_indepNum`, `SimpleGraph.one_le_shannonCapacity`,
   `SimpleGraph.indepNum_strongPow_mul_le`,
   `SimpleGraph.tendsto_indepNum_strongPow_rpow_shannonCapacity`,
   `SimpleGraph.shannonCapacity_mul_le_strongProd`, `SimpleGraph.shannonCapacity_strongPow`,
@@ -60,11 +60,12 @@ capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycl
   `SimpleGraph.shannonCapacity_strongProd_eq_zero_of_isEmpty_left`,
   `SimpleGraph.shannonCapacity_strongProd_eq_zero_of_isEmpty_right`,
   `SimpleGraph.shannonCapacity_bot_of_finite`.
-* `SimpleGraph.indepNum_cycleGraph_five`,
-  `SimpleGraph.five_le_indepNum_strongPow_two_cycleGraph_five`,
-  `SimpleGraph.lovaszTheta_cycleGraph_five_le`, `SimpleGraph.lovaszTheta_cycleGraph_five`,
+* `PaperLib.SimpleGraph.indepNum_cycleGraph_five`,
+  `PaperLib.SimpleGraph.five_le_indepNum_strongPow_two_cycleGraph_five`,
+  `PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five_le`,
+  `PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five`,
   `SimpleGraph.indepNum_strongPow_two_cycleGraph_five`,
-  `SimpleGraph.shannonCapacity_cycleGraph_five`,
+  `PaperLib.SimpleGraph.shannonCapacity_cycleGraph_five`,
   `SimpleGraph.indepNum_cycleGraph_five_sq_lt_strongProd`.
 -/
 
@@ -73,6 +74,11 @@ capacity `SimpleGraph.shannonCapacity`, and Lovász's evaluation of the $5$-cycl
 open scoped Finset Topology
 
 namespace SimpleGraph
+
+open PaperLib.GrundyDomination (strongProd_adj)
+open PaperLib.SimpleGraph (strongPow strongPow_adj shannonCapacity shannonCapacity_nonneg
+  shannonCapacity_eq_zero_of_isEmpty indepNum_le_shannonCapacity
+  shannonCapacity_le_lovaszTheta lovaszTheta indepNum_le_lovaszTheta)
 
 /-! ### 1. Strong-Power, Indexed Strong-Product, and Disjoint-Union Isomorphism Calculus -/
 
@@ -168,10 +174,10 @@ def Iso.strongProdPiFinSucc {n : ℕ} {W : Fin (n + 1) → Type*} (G : ∀ i, Si
       · exact Or.inl hteq
       · exact Or.inr ⟨hteq, fun j ↦ hcoord j.succ⟩
 
-/-- Canonical graph isomorphism `G.strongPow 0 ≃g (⊤ : SimpleGraph Unit)`. -/
+/-- Canonical graph isomorphism `strongPow G 0 ≃g (⊤ : SimpleGraph Unit)`. -/
 @[simps!, simps toEquiv]
 def Iso.strongPowZero {V : Type*} (G : SimpleGraph V) :
-    G.strongPow 0 ≃g (⊤ : SimpleGraph Unit) where
+    strongPow G 0 ≃g (⊤ : SimpleGraph Unit) where
   toFun _ := ()
   invFun _ := Fin.elim0
   left_inv u := funext fun i ↦ i.elim0
@@ -181,20 +187,20 @@ def Iso.strongPowZero {V : Type*} (G : SimpleGraph V) :
     simp [huv]
 
 /-- The zero-th strong power of any graph has independence number `1`. -/
-theorem indepNum_strongPow_zero {V : Type*} (G : SimpleGraph V) :
-    (G.strongPow 0).indepNum = 1 := by
+theorem _root_.PaperLib.SimpleGraph.indepNum_strongPow_zero {V : Type*} (G : SimpleGraph V) :
+    (strongPow G 0).indepNum = 1 := by
   rw [indepNum_eq_of_iso (Iso.strongPowZero G), indepNum_top_of_nonempty]
 
 /-- The zero-th strong power of any graph has Shannon capacity `1`. -/
 theorem shannonCapacity_strongPow_zero {V : Type*} (G : SimpleGraph V) :
-    (G.strongPow 0).shannonCapacity = 1 := by
+    shannonCapacity (strongPow G 0) = 1 := by
   rw [(Iso.strongPowZero G).shannonCapacity_eq, shannonCapacity_top]
 
 /-- Additive isomorphism law for strong powers:
-`G.strongPow (m + n) ≃g G.strongPow m ⊠ G.strongPow n`. -/
+`strongPow G (m + n) ≃g strongPow G m ⊠ strongPow G n`. -/
 @[simps!, simps toEquiv]
 def Iso.strongPowAdd {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
-    G.strongPow (m + n) ≃g G.strongPow m ⊠ G.strongPow n where
+    strongPow G (m + n) ≃g strongPow G m ⊠ strongPow G n where
   toFun u := (fun i ↦ u (Fin.castAdd n i), fun j ↦ u (Fin.natAdd m j))
   invFun p := Fin.append p.1 p.2
   left_inv u := funext (Fin.addCases (fun i ↦ Fin.append_left _ _ i) fun j ↦ Fin.append_right _ _ j)
@@ -231,10 +237,10 @@ def Iso.strongPowAdd {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
         · exact Or.inr ⟨hneq, fun j ↦ hcoord (Fin.natAdd m j)⟩
 
 /-- Multiplicative isomorphism law for strong powers:
-`G.strongPow (m * n) ≃g (G.strongPow m).strongPow n`. -/
+`strongPow G (m * n) ≃g strongPow (strongPow G m) n`. -/
 @[simps!, simps toEquiv]
 def Iso.strongPowMul {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
-    G.strongPow (m * n) ≃g (G.strongPow m).strongPow n where
+    strongPow G (m * n) ≃g strongPow (strongPow G m) n where
   toFun u j i := u (finProdFinEquiv (i, j))
   invFun U k := U (finProdFinEquiv.symm k).2 (finProdFinEquiv.symm k).1
   left_inv u := funext fun k ↦ congrArg u (finProdFinEquiv.apply_symm_apply k)
@@ -266,10 +272,10 @@ def Iso.strongPowMul {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
       · exact Or.inr ⟨heqj, fun i ↦ hcoord (finProdFinEquiv (i, j))⟩
 
 /-- Strong powers distribute over binary strong products:
-`(G ⊠ H).strongPow k ≃g G.strongPow k ⊠ H.strongPow k`. -/
+`strongPow (G ⊠ H) k ≃g strongPow G k ⊠ strongPow H k`. -/
 @[simps!, simps toEquiv]
 def Iso.strongProdStrongPow {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (k : ℕ) :
-    (G ⊠ H).strongPow k ≃g G.strongPow k ⊠ H.strongPow k where
+    strongPow (G ⊠ H) k ≃g strongPow G k ⊠ strongPow H k where
   toEquiv := Equiv.arrowProdEquivProdArrow (Fin k) (fun _ ↦ V) (fun _ ↦ W)
   map_rel_iff' {u v} := by
     simp only [strongProd_adj, strongPow_adj, Equiv.arrowProdEquivProdArrow_apply, ne_eq,
@@ -469,12 +475,12 @@ def Iso.strongProdDisjointUnionDistribRight {ι V : Type*} {W : ι → Type*}
 
 /-- Strong powers of an indexed disjoint union split as the disjoint union of indexed strong
 products along fiber-index profiles `φ : Fin k → ι`:
-`(disjointUnion A).strongPow k ≃g`
+`strongPow (disjointUnion A) k ≃g`
 `disjointUnion (fun φ : Fin k → ι ↦ strongProdPi (fun t ↦ A (φ t)))`. -/
 @[simps!, simps toEquiv]
 def Iso.disjointUnionStrongPow {ι : Type*} {W : ι → Type*} (A : ∀ i, SimpleGraph (W i))
     (k : ℕ) :
-    (disjointUnion A).strongPow k ≃g
+    strongPow (disjointUnion A) k ≃g
       disjointUnion (fun φ : Fin k → ι ↦ strongProdPi (fun t ↦ A (φ t))) where
   toFun f := ⟨fun t ↦ (f t).1, fun t ↦ (f t).2⟩
   invFun p t := ⟨p.1 t, p.2 t⟩
@@ -483,7 +489,7 @@ def Iso.disjointUnionStrongPow {ι : Type*} {W : ι → Type*} (A : ∀ i, Simpl
   map_rel_iff' {f g} := by
     have h_iff : ∀ p₁ p₂ : Σ φ : Fin k → ι, ∀ t : Fin k, W (φ t),
         (disjointUnion (fun φ : Fin k → ι ↦ strongProdPi (fun t ↦ A (φ t)))).Adj p₁ p₂ ↔
-          ((disjointUnion A).strongPow k).Adj (fun t ↦ ⟨p₁.1 t, p₁.2 t⟩)
+          (strongPow (disjointUnion A) k).Adj (fun t ↦ ⟨p₁.1 t, p₁.2 t⟩)
             (fun t ↦ ⟨p₂.1 t, p₂.2 t⟩) := by
       rintro ⟨φ₁, u₁⟩ ⟨φ₂, u₂⟩
       rw [disjointUnion_adj, strongPow_adj]
@@ -537,12 +543,12 @@ private lemma isLeft_eq_of_eq_or_sum_adj {V W : Type*} {G : SimpleGraph V} {H : 
     {x y : V ⊕ W} (h : x = y ∨ (G ⊕g H).Adj x y) : x.isLeft = y.isLeft := by
   rcases x with a | a <;> rcases y with b | b <;> simp_all
 
-/-- Binomial disjoint-union decomposition of `(G ⊕g H).strongPow n` indexed by the left-support
+/-- Binomial disjoint-union decomposition of `strongPow (G ⊕g H) n` indexed by the left-support
 subset `s = Finset.univ.filter (fun i ↦ (f i).isLeft) : Finset (Fin n)`. -/
 @[simps!, simps toEquiv]
 def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (n : ℕ) :
-    (G ⊕g H).strongPow n ≃g
-      disjointUnion (fun s : Finset (Fin n) ↦ G.strongPow s.card ⊠ H.strongPow (n - s.card)) where
+    strongPow (G ⊕g H) n ≃g
+      disjointUnion (fun s : Finset (Fin n) ↦ strongPow G s.card ⊠ strongPow H (n - s.card)) where
   toFun f :=
     let s : Finset (Fin n) := Finset.univ.filter fun i ↦ (f i).isLeft
     let eL := s.orderIsoOfFin rfl
@@ -658,8 +664,8 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         ⟨i, Finset.mem_compl.mpr hi⟩))
     have h_iff : ∀ p₁ p₂ : Σ s : Finset (Fin n), (Fin s.card → V) × (Fin (n - s.card) → W),
         (disjointUnion (fun s : Finset (Fin n) ↦
-          G.strongPow s.card ⊠ H.strongPow (n - s.card))).Adj p₁ p₂ ↔
-        ((G ⊕g H).strongPow n).Adj (inv p₁) (inv p₂) := by
+          strongPow G s.card ⊠ strongPow H (n - s.card))).Adj p₁ p₂ ↔
+        (strongPow (G ⊕g H) n).Adj (inv p₁) (inv p₂) := by
       rintro ⟨s₁, u₁, v₁⟩ ⟨s₂, u₂, v₂⟩
       constructor
       · rintro ⟨hs, hadj⟩
@@ -788,8 +794,8 @@ def Iso.sumStrongPowFinset {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
         · next w0 hw0 => rw [hsub] at hw0; cases hw0; rfl
         · next _ hw0 => rw [hsub] at hw0; cases hw0
     change (disjointUnion (fun s : Finset (Fin n) ↦
-      G.strongPow s.card ⊠ H.strongPow (n - s.card))).Adj (toF f) (toF g) ↔
-      ((G ⊕g H).strongPow n).Adj f g
+      strongPow G s.card ⊠ strongPow H (n - s.card))).Adj (toF f) (toF g) ↔
+      (strongPow (G ⊕g H) n).Adj f g
     rw [h_iff (toF f) (toF g), h_inv_toF f, h_inv_toF g]
 
 @[simp]
@@ -799,18 +805,18 @@ theorem Iso.sumStrongPowFinset_apply_fst {V W : Type*} (G : SimpleGraph V) (H : 
   rfl
 
 /-- Binomial independence-number formula for strong powers of a disjoint sum:
-`((G ⊕g H).strongPow n).indepNum` equals
-`∑ k ∈ Finset.range (n + 1), n.choose k * (G.strongPow k ⊠ H.strongPow (n - k)).indepNum`. -/
+`(strongPow (G ⊕g H) n).indepNum` equals
+`∑ k ∈ Finset.range (n + 1), n.choose k * (strongPow G k ⊠ strongPow H (n - k)).indepNum`. -/
 theorem indepNum_sum_strongPow {V W : Type*} [Finite V] [Finite W] (G : SimpleGraph V)
     (H : SimpleGraph W) (n : ℕ) :
-    ((G ⊕g H).strongPow n).indepNum =
-      ∑ k ∈ Finset.range (n + 1), n.choose k * (G.strongPow k ⊠ H.strongPow (n - k)).indepNum := by
+    (strongPow (G ⊕g H) n).indepNum =
+      ∑ k ∈ Finset.range (n + 1), n.choose k * (strongPow G k ⊠ strongPow H (n - k)).indepNum := by
   classical
   rw [indepNum_eq_of_iso (Iso.sumStrongPowFinset G H n), indepNum_disjointUnion]
   have hmap : ∀ s ∈ (Finset.univ : Finset (Finset (Fin n))), s.card ∈ Finset.range (n + 1) :=
     fun s _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (by simpa using s.card_le_univ))
   rw [← Finset.sum_fiberwise_of_maps_to' hmap
-    (fun k ↦ (G.strongPow k ⊠ H.strongPow (n - k)).indepNum)]
+    (fun k ↦ (strongPow G k ⊠ strongPow H (n - k)).indepNum)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.sum_const, smul_eq_mul]
   congr 1
@@ -829,36 +835,37 @@ end StrongPowerAlgebra
 section ShannonPowerCapacity
 
 /-- Any nonempty finite simple graph has independence number at least `1`. -/
-theorem one_le_indepNum {V : Type*} [Finite V] [Nonempty V] (G : SimpleGraph V) :
-    1 ≤ G.indepNum := by
+theorem _root_.PaperLib.SimpleGraph.one_le_indepNum {V : Type*} [Finite V] [Nonempty V]
+    (G : SimpleGraph V) : 1 ≤ G.indepNum := by
   obtain ⟨v⟩ := ‹Nonempty V›
   have hind : G.IsIndepSet (({v} : Finset V) : Set V) := by simp
   simpa using hind.card_le_indepNum
 
 /-- Any nonempty finite simple graph has Shannon capacity at least `1`. -/
 theorem one_le_shannonCapacity {V : Type*} [Finite V] [Nonempty V] (G : SimpleGraph V) :
-    1 ≤ G.shannonCapacity :=
-  (by exact_mod_cast G.one_le_indepNum : (1 : ℝ) ≤ G.indepNum).trans G.indepNum_le_shannonCapacity
+    1 ≤ shannonCapacity G :=
+  (by exact_mod_cast PaperLib.SimpleGraph.one_le_indepNum G : (1 : ℝ) ≤ G.indepNum).trans
+    (indepNum_le_shannonCapacity G)
 
 /-- Supermultiplicativity of independence numbers across strong powers:
-`(G.strongPow m).indepNum * (G.strongPow n).indepNum ≤ (G.strongPow (m + n)).indepNum`. -/
+`(strongPow G m).indepNum * (strongPow G n).indepNum ≤ (strongPow G (m + n)).indepNum`. -/
 theorem indepNum_strongPow_mul_le {V : Type*} [Finite V] (G : SimpleGraph V) (m n : ℕ) :
-    (G.strongPow m).indepNum * (G.strongPow n).indepNum ≤ (G.strongPow (m + n)).indepNum := by
+    (strongPow G m).indepNum * (strongPow G n).indepNum ≤ (strongPow G (m + n)).indepNum := by
   rw [indepNum_eq_of_iso (Iso.strongPowAdd G m n)]
-  exact (G.strongPow m).indepNum_mul_le_strongProd (G.strongPow n)
+  exact (strongPow G m).indepNum_mul_le_strongProd (strongPow G n)
 
 /-- **Fekete's limit theorem for Shannon capacity**: for every finite simple graph `G`,
-`((G.strongPow k).indepNum : ℝ) ^ (1 / (k : ℝ))` converges to `G.shannonCapacity` as `k → ∞`. -/
+`((strongPow G k).indepNum : ℝ) ^ (1 / (k : ℝ))` converges to `shannonCapacity G` as `k → ∞`. -/
 theorem tendsto_indepNum_strongPow_rpow_shannonCapacity {V : Type*} [Finite V] (G : SimpleGraph V) :
-    Filter.Tendsto (fun k : ℕ ↦ ((G.strongPow k).indepNum : ℝ) ^ (1 / (k : ℝ)))
-      Filter.atTop (𝓝 G.shannonCapacity) := by
+    Filter.Tendsto (fun k : ℕ ↦ ((strongPow G k).indepNum : ℝ) ^ (1 / (k : ℝ)))
+      Filter.atTop (𝓝 (shannonCapacity G)) := by
   by_cases hV : Nonempty V
   · have : Fintype V := Fintype.ofFinite V
-    let a : ℕ → ℝ := fun k ↦ ((G.strongPow k).indepNum : ℝ)
+    let a : ℕ → ℝ := fun k ↦ ((strongPow G k).indepNum : ℝ)
     have ha_ge : ∀ k : ℕ, 1 ≤ a k := fun k ↦ by
       have hne : Nonempty (Fin k → V) := ⟨fun _ ↦ Classical.choice hV⟩
       dsimp only [a]
-      exact_mod_cast (G.strongPow k).one_le_indepNum
+      exact_mod_cast (PaperLib.SimpleGraph.one_le_indepNum (strongPow G k))
     have ha_pos : ∀ k : ℕ, 0 < a k := fun k ↦ zero_lt_one.trans_le (ha_ge k)
     let u : ℕ → ℝ := fun k ↦ (a k)⁻¹
     have hu_nonneg : ∀ k : ℕ, 0 ≤ u k := fun k ↦ inv_nonneg.mpr (ha_pos k).le
@@ -896,14 +903,14 @@ theorem tendsto_indepNum_strongPow_rpow_shannonCapacity {V : Type*} [Finite V] (
     have hseq_eq : (fun k : ℕ ↦ (u k ^ (k : ℝ)⁻¹)⁻¹) = fun k : ℕ ↦ a k ^ (1 / (k : ℝ)) := by
       ext k
       simp only [u, Real.inv_rpow (ha_pos k).le, inv_inv, one_div]
-    have hcap_eq : hu_sub.lim⁻¹ = G.shannonCapacity := by
-      have hcap_pos : 0 < G.shannonCapacity := zero_lt_one.trans_le G.one_le_shannonCapacity
+    have hcap_eq : hu_sub.lim⁻¹ = shannonCapacity G := by
+      have hcap_pos : 0 < shannonCapacity G := zero_lt_one.trans_le G.one_le_shannonCapacity
       refine le_antisymm ?_ ?_
-      · rw [← inv_inv G.shannonCapacity]
+      · rw [← inv_inv (shannonCapacity G)]
         refine inv_anti₀ (inv_pos.mpr hcap_pos) ?_
         refine le_csInf ⟨u 1 ^ ((1 : ℕ) : ℝ)⁻¹, 1, Set.mem_Ici.mpr le_rfl, rfl⟩ ?_
         rintro _ ⟨k, hk, rfl⟩
-        have hle : a k ^ (k : ℝ)⁻¹ ≤ G.shannonCapacity := by
+        have hle : a k ^ (k : ℝ)⁻¹ ≤ shannonCapacity G := by
           simpa [one_div] using G.indepNum_rpow_le_shannonCapacity hk
         have harpow_pos : 0 < a k ^ (k : ℝ)⁻¹ := Real.rpow_pos_of_pos (ha_pos k) _
         dsimp only [u]
@@ -917,60 +924,60 @@ theorem tendsto_indepNum_strongPow_rpow_shannonCapacity {V : Type*} [Finite V] (
         simpa [u, Real.inv_rpow (ha_pos k).le, one_div] using hinv
     rwa [hseq_eq, hcap_eq] at hlim_inv
   · have : IsEmpty V := not_nonempty_iff.mp hV
-    rw [G.shannonCapacity_eq_zero_of_isEmpty]
+    rw [shannonCapacity_eq_zero_of_isEmpty G]
     refine tendsto_const_nhds.congr' (Filter.eventually_atTop.mpr ⟨1, fun k hk ↦ ?_⟩)
     have h_empty : IsEmpty (Fin k → V) := ⟨fun f ↦ IsEmpty.false (f ⟨0, hk⟩)⟩
     have hk_ne : (1 / (k : ℝ)) ≠ 0 :=
       one_div_ne_zero (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hk))
     dsimp only
-    rw [(G.strongPow k).indepNum_of_isEmpty, Nat.cast_zero, Real.zero_rpow hk_ne]
+    rw [(strongPow G k).indepNum_of_isEmpty, Nat.cast_zero, Real.zero_rpow hk_ne]
 
 /-- **Supermultiplicativity of Shannon capacity under strong products**:
-`G.shannonCapacity * H.shannonCapacity ≤ (G ⊠ H).shannonCapacity`. -/
+`shannonCapacity G * shannonCapacity H ≤ shannonCapacity (G ⊠ H)`. -/
 theorem shannonCapacity_mul_le_strongProd {V W : Type*} [Finite V] [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
-    G.shannonCapacity * H.shannonCapacity ≤ (G ⊠ H).shannonCapacity := by
+    shannonCapacity G * shannonCapacity H ≤ shannonCapacity (G ⊠ H) := by
   have hprod := G.tendsto_indepNum_strongPow_rpow_shannonCapacity.mul
     H.tendsto_indepNum_strongPow_rpow_shannonCapacity
   have hrhs := (G ⊠ H).tendsto_indepNum_strongPow_rpow_shannonCapacity
   refine le_of_tendsto_of_tendsto' hprod hrhs fun k ↦ ?_
-  have hle : (G.strongPow k).indepNum * (H.strongPow k).indepNum ≤
-      ((G ⊠ H).strongPow k).indepNum := by
+  have hle : (strongPow G k).indepNum * (strongPow H k).indepNum ≤
+      (strongPow (G ⊠ H) k).indepNum := by
     rw [indepNum_eq_of_iso (Iso.strongProdStrongPow G H k)]
-    exact (G.strongPow k).indepNum_mul_le_strongProd (H.strongPow k)
-  have hcast : ((G.strongPow k).indepNum : ℝ) * ((H.strongPow k).indepNum : ℝ) ≤
-      (((G ⊠ H).strongPow k).indepNum : ℝ) := by
+    exact (strongPow G k).indepNum_mul_le_strongProd (strongPow H k)
+  have hcast : ((strongPow G k).indepNum : ℝ) * ((strongPow H k).indepNum : ℝ) ≤
+      ((strongPow (G ⊠ H) k).indepNum : ℝ) := by
     exact_mod_cast hle
   rw [← Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
   exact Real.rpow_le_rpow (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) hcast (by positivity)
 
 /-- **Strong-power formula for Shannon capacity**: for every finite simple graph `G` and every
-`n : ℕ` (including `n = 0`), `(G.strongPow n).shannonCapacity = G.shannonCapacity ^ n`. -/
+`n : ℕ` (including `n = 0`), `shannonCapacity (strongPow G n) = shannonCapacity G ^ n`. -/
 theorem shannonCapacity_strongPow {V : Type*} [Finite V] (G : SimpleGraph V) (n : ℕ) :
-    (G.strongPow n).shannonCapacity = G.shannonCapacity ^ n := by
+    shannonCapacity (strongPow G n) = shannonCapacity G ^ n := by
   rcases n with _ | n
   · rw [pow_zero, shannonCapacity_strongPow_zero]
-  · have h_lower : ∀ m : ℕ, G.shannonCapacity ^ m ≤ (G.strongPow m).shannonCapacity := by
+  · have h_lower : ∀ m : ℕ, shannonCapacity G ^ m ≤ shannonCapacity (strongPow G m) := by
       intro m
       induction m with
       | zero => rw [pow_zero, shannonCapacity_strongPow_zero]
       | succ k ih =>
         rw [pow_succ', (Iso.strongPowSucc G k).shannonCapacity_eq]
-        exact (mul_le_mul_of_nonneg_left ih G.shannonCapacity_nonneg).trans
-          (G.shannonCapacity_mul_le_strongProd (G.strongPow k))
+        exact (mul_le_mul_of_nonneg_left ih (shannonCapacity_nonneg G)).trans
+          (G.shannonCapacity_mul_le_strongProd (strongPow G k))
     refine le_antisymm ?_ (h_lower (n + 1))
     refine csSup_le ⟨_, ⟨(1 : ℕ), by simp, rfl⟩⟩ ?_
     rintro _ ⟨k, hk, rfl⟩
     have hnk : 1 ≤ (n + 1) * k := Nat.mul_pos (Nat.succ_pos n) hk
     have hk_ne : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hk)
-    have hind_eq : ((G.strongPow (n + 1)).strongPow k).indepNum =
-        (G.strongPow ((n + 1) * k)).indepNum :=
+    have hind_eq : (strongPow (strongPow G (n + 1)) k).indepNum =
+        (strongPow G ((n + 1) * k)).indepNum :=
       (indepNum_eq_of_iso (Iso.strongPowMul G (n + 1) k)).symm
-    have hbase : ((G.strongPow ((n + 1) * k)).indepNum : ℝ) ^
-        (1 / (((n + 1) * k : ℕ) : ℝ)) ≤ G.shannonCapacity :=
+    have hbase : ((strongPow G ((n + 1) * k)).indepNum : ℝ) ^
+        (1 / (((n + 1) * k : ℕ) : ℝ)) ≤ shannonCapacity G :=
       G.indepNum_rpow_le_shannonCapacity hnk
-    have hrpow_eq : (((G.strongPow ((n + 1) * k)).indepNum : ℝ) ^ (1 / (k : ℝ))) =
-        (((G.strongPow ((n + 1) * k)).indepNum : ℝ) ^
+    have hrpow_eq : (((strongPow G ((n + 1) * k)).indepNum : ℝ) ^ (1 / (k : ℝ))) =
+        (((strongPow G ((n + 1) * k)).indepNum : ℝ) ^
           (1 / (((n + 1) * k : ℕ) : ℝ))) ^ ((n + 1 : ℕ) : ℝ) := by
       rw [← Real.rpow_mul (Nat.cast_nonneg _)]
       congr 1
@@ -978,38 +985,38 @@ theorem shannonCapacity_strongPow {V : Type*} [Finite V] (G : SimpleGraph V) (n 
       field_simp [hk_ne]
     dsimp only
     rw [hind_eq, hrpow_eq]
-    calc (((G.strongPow ((n + 1) * k)).indepNum : ℝ) ^
+    calc (((strongPow G ((n + 1) * k)).indepNum : ℝ) ^
           (1 / (((n + 1) * k : ℕ) : ℝ))) ^ ((n + 1 : ℕ) : ℝ)
-      _ ≤ G.shannonCapacity ^ ((n + 1 : ℕ) : ℝ) :=
+      _ ≤ shannonCapacity G ^ ((n + 1 : ℕ) : ℝ) :=
         Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg _) _) hbase (by positivity)
-      _ = G.shannonCapacity ^ (n + 1) := Real.rpow_natCast _ _
+      _ = shannonCapacity G ^ (n + 1) := Real.rpow_natCast _ _
 
-/-- When `W` is empty, `(G ⊕g H).shannonCapacity = G.shannonCapacity`. -/
+/-- When `W` is empty, `shannonCapacity (G ⊕g H) = shannonCapacity G`. -/
 theorem shannonCapacity_sum_eq_left_of_isEmpty {V W : Type*} [IsEmpty W] (G : SimpleGraph V)
-    (H : SimpleGraph W) : (G ⊕g H).shannonCapacity = G.shannonCapacity :=
+    (H : SimpleGraph W) : shannonCapacity (G ⊕g H) = shannonCapacity G :=
   (Iso.sumIsEmptyRight G H).shannonCapacity_eq
 
-/-- When `V` is empty, `(G ⊕g H).shannonCapacity = H.shannonCapacity`. -/
+/-- When `V` is empty, `shannonCapacity (G ⊕g H) = shannonCapacity H`. -/
 theorem shannonCapacity_sum_eq_right_of_isEmpty {V W : Type*} [IsEmpty V] (G : SimpleGraph V)
-    (H : SimpleGraph W) : (G ⊕g H).shannonCapacity = H.shannonCapacity :=
+    (H : SimpleGraph W) : shannonCapacity (G ⊕g H) = shannonCapacity H :=
   (Iso.sumIsEmptyLeft G H).shannonCapacity_eq
 
-/-- When `V` is empty, `(G ⊠ H).shannonCapacity = 0`. -/
+/-- When `V` is empty, `shannonCapacity (G ⊠ H) = 0`. -/
 theorem shannonCapacity_strongProd_eq_zero_of_isEmpty_left {V W : Type*} [IsEmpty V]
-    (G : SimpleGraph V) (H : SimpleGraph W) : (G ⊠ H).shannonCapacity = 0 := by
+    (G : SimpleGraph V) (H : SimpleGraph W) : shannonCapacity (G ⊠ H) = 0 := by
   have : IsEmpty (V × W) := ⟨fun p ↦ IsEmpty.false p.1⟩
-  exact (G ⊠ H).shannonCapacity_eq_zero_of_isEmpty
+  exact shannonCapacity_eq_zero_of_isEmpty (G ⊠ H)
 
-/-- When `W` is empty, `(G ⊠ H).shannonCapacity = 0`. -/
+/-- When `W` is empty, `shannonCapacity (G ⊠ H) = 0`. -/
 theorem shannonCapacity_strongProd_eq_zero_of_isEmpty_right {V W : Type*} [IsEmpty W]
-    (G : SimpleGraph V) (H : SimpleGraph W) : (G ⊠ H).shannonCapacity = 0 := by
+    (G : SimpleGraph V) (H : SimpleGraph W) : shannonCapacity (G ⊠ H) = 0 := by
   have : IsEmpty (V × W) := ⟨fun p ↦ IsEmpty.false p.2⟩
-  exact (G ⊠ H).shannonCapacity_eq_zero_of_isEmpty
+  exact shannonCapacity_eq_zero_of_isEmpty (G ⊠ H)
 
 /-- Exact Shannon capacity of a nonempty edgeless graph on a `[Finite V]` type:
-`(⊥ : SimpleGraph V).shannonCapacity = Nat.card V`. -/
+`shannonCapacity (⊥ : SimpleGraph V) = Nat.card V`. -/
 theorem shannonCapacity_bot_of_finite {V : Type*} [Finite V] [Nonempty V] :
-    (⊥ : SimpleGraph V).shannonCapacity = Nat.card V := by
+    shannonCapacity (⊥ : SimpleGraph V) = Nat.card V := by
   have : Fintype V := Fintype.ofFinite V
   rw [shannonCapacity_bot, Nat.card_eq_fintype_card]
 
@@ -1020,7 +1027,7 @@ end ShannonPowerCapacity
 section CycleFiveWitnesses
 
 /-- The `5`-cycle has independence number `2`. -/
-theorem indepNum_cycleGraph_five : (cycleGraph 5).indepNum = 2 := by
+theorem _root_.PaperLib.SimpleGraph.indepNum_cycleGraph_five : (cycleGraph 5).indepNum = 2 := by
   refine le_antisymm ?_ ?_
   · obtain ⟨S, hS⟩ := (cycleGraph 5).exists_isNIndepSet_indepNum
     rw [← hS.card_eq]
@@ -1046,16 +1053,16 @@ theorem indepNum_cycleGraph_five : (cycleGraph 5).indepNum = 2 := by
     simpa using hind.card_le_indepNum
 
 /-- Explicit `5`-vertex independent set `{(0,0), (1,2), (2,4), (3,1), (4,3)}` in
-`(cycleGraph 5).strongPow 2`, establishing `5 ≤ ((cycleGraph 5).strongPow 2).indepNum`. -/
-theorem five_le_indepNum_strongPow_two_cycleGraph_five :
-    5 ≤ ((cycleGraph 5).strongPow 2).indepNum := by
+`strongPow (cycleGraph 5) 2`, establishing `5 ≤ (strongPow (cycleGraph 5) 2).indepNum`. -/
+theorem _root_.PaperLib.SimpleGraph.five_le_indepNum_strongPow_two_cycleGraph_five :
+    5 ≤ (strongPow (cycleGraph 5) 2).indepNum := by
   let f : Fin 5 → (Fin 2 → Fin 5) := fun k ↦ ![k, 2 * k]
   have hf_inj : Function.Injective f := fun a b h ↦ by
     simpa [f] using congrFun h 0
   let S : Finset (Fin 2 → Fin 5) := Finset.univ.image f
   have hS_card : S.card = 5 := by
     rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin]
-  have hS_ind : ((cycleGraph 5).strongPow 2).IsIndepSet (S : Set (Fin 2 → Fin 5)) := by
+  have hS_ind : (strongPow (cycleGraph 5) 2).IsIndepSet (S : Set (Fin 2 → Fin 5)) := by
     intro u hu v hv huv hadj
     simp only [S, Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at hu hv
     obtain ⟨a, rfl⟩ := hu
@@ -1090,8 +1097,9 @@ private lemma cos_two_pi_mul_sub_div_five {j k : Fin 5} (hne : j ≠ k)
       Real.cos_neg, hcos_add_pi]
 
 /-- Lovász's 3-dimensional umbrella orthonormal representation gives
-`(cycleGraph 5).lovaszTheta ≤ Real.sqrt 5`. -/
-theorem lovaszTheta_cycleGraph_five_le : (cycleGraph 5).lovaszTheta ≤ Real.sqrt 5 := by
+`lovaszTheta (cycleGraph 5) ≤ Real.sqrt 5`. -/
+theorem _root_.PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five_le :
+    lovaszTheta (cycleGraph 5) ≤ Real.sqrt 5 := by
   have hsq5_pos : 0 < Real.sqrt 5 := Real.sqrt_pos.mpr (by norm_num)
   have h1_lt_sq5 : 1 < Real.sqrt 5 := Real.lt_sqrt_of_sq_lt (by norm_num)
   let a : ℝ := (Real.sqrt 5)⁻¹
@@ -1156,31 +1164,34 @@ theorem lovaszTheta_cycleGraph_five_le : (cycleGraph 5).lovaszTheta ≤ Real.sqr
   exact hbound.trans_eq hsup
 
 /-- Exact evaluation of Lovász's $\vartheta$-number on the `5`-cycle:
-`(cycleGraph 5).lovaszTheta = Real.sqrt 5`. -/
-theorem lovaszTheta_cycleGraph_five : (cycleGraph 5).lovaszTheta = Real.sqrt 5 := by
-  refine le_antisymm lovaszTheta_cycleGraph_five_le ?_
-  have h5 : (5 : ℝ) ≤ ((cycleGraph 5).strongPow 2).indepNum := by
-    exact_mod_cast five_le_indepNum_strongPow_two_cycleGraph_five
-  have hle : ((cycleGraph 5).strongPow 2).indepNum ≤ (cycleGraph 5).lovaszTheta ^ 2 := by
+`lovaszTheta (cycleGraph 5) = Real.sqrt 5`. -/
+theorem _root_.PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five :
+    lovaszTheta (cycleGraph 5) = Real.sqrt 5 := by
+  refine le_antisymm PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five_le ?_
+  have h5 : (5 : ℝ) ≤ (strongPow (cycleGraph 5) 2).indepNum := by
+    exact_mod_cast PaperLib.SimpleGraph.five_le_indepNum_strongPow_two_cycleGraph_five
+  have hle : (strongPow (cycleGraph 5) 2).indepNum ≤ lovaszTheta (cycleGraph 5) ^ 2 := by
     simpa [(cycleGraph 5).lovaszTheta_strongPow (by decide : 1 ≤ 2)] using
-      ((cycleGraph 5).strongPow 2).indepNum_le_lovaszTheta
-  have hsq : 5 ≤ (cycleGraph 5).lovaszTheta ^ 2 := h5.trans hle
+      indepNum_le_lovaszTheta (strongPow (cycleGraph 5) 2)
+  have hsq : 5 ≤ lovaszTheta (cycleGraph 5) ^ 2 := h5.trans hle
   exact Real.sqrt_le_iff.mpr ⟨(zero_le_one.trans (cycleGraph 5).one_le_lovaszTheta), hsq⟩
 
 /-- The square strong power of the `5`-cycle has independence number `5`. -/
-theorem indepNum_strongPow_two_cycleGraph_five : ((cycleGraph 5).strongPow 2).indepNum = 5 := by
-  refine le_antisymm ?_ five_le_indepNum_strongPow_two_cycleGraph_five
-  have hle : (((cycleGraph 5).strongPow 2).indepNum : ℝ) ≤ (cycleGraph 5).lovaszTheta ^ 2 := by
+theorem indepNum_strongPow_two_cycleGraph_five : (strongPow (cycleGraph 5) 2).indepNum = 5 := by
+  refine le_antisymm ?_ PaperLib.SimpleGraph.five_le_indepNum_strongPow_two_cycleGraph_five
+  have hle : ((strongPow (cycleGraph 5) 2).indepNum : ℝ) ≤ lovaszTheta (cycleGraph 5) ^ 2 := by
     simpa [(cycleGraph 5).lovaszTheta_strongPow (by decide : 1 ≤ 2)] using
-      ((cycleGraph 5).strongPow 2).indepNum_le_lovaszTheta
-  rw [lovaszTheta_cycleGraph_five, Real.sq_sqrt (by norm_num)] at hle
+      indepNum_le_lovaszTheta (strongPow (cycleGraph 5) 2)
+  rw [PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five, Real.sq_sqrt (by norm_num)] at hle
   exact_mod_cast hle
 
 /-- Lovász's celebrated evaluation of the Shannon capacity of the `5`-cycle:
-`(cycleGraph 5).shannonCapacity = Real.sqrt 5`. -/
-theorem shannonCapacity_cycleGraph_five : (cycleGraph 5).shannonCapacity = Real.sqrt 5 := by
+`shannonCapacity (cycleGraph 5) = Real.sqrt 5`. -/
+theorem _root_.PaperLib.SimpleGraph.shannonCapacity_cycleGraph_five :
+    shannonCapacity (cycleGraph 5) = Real.sqrt 5 := by
   refine le_antisymm ?_ ?_
-  · exact (cycleGraph 5).shannonCapacity_le_lovaszTheta.trans_eq lovaszTheta_cycleGraph_five
+  · exact (shannonCapacity_le_lovaszTheta (cycleGraph 5)).trans_eq
+      PaperLib.SimpleGraph.lovaszTheta_cycleGraph_five
   · have h := (cycleGraph 5).indepNum_rpow_le_shannonCapacity (k := 2) (by decide)
     rw [indepNum_strongPow_two_cycleGraph_five] at h
     norm_num at h
@@ -1191,11 +1202,11 @@ theorem shannonCapacity_cycleGraph_five : (cycleGraph 5).shannonCapacity = Real.
 theorem indepNum_cycleGraph_five_sq_lt_strongProd :
     (cycleGraph 5).indepNum * (cycleGraph 5).indepNum < (cycleGraph 5 ⊠ cycleGraph 5).indepNum := by
   have hprod : (cycleGraph 5 ⊠ cycleGraph 5).indepNum = 5 := by
-    have hiso : (cycleGraph 5).strongPow 2 ≃g cycleGraph 5 ⊠ cycleGraph 5 :=
+    have hiso : strongPow (cycleGraph 5) 2 ≃g cycleGraph 5 ⊠ cycleGraph 5 :=
       (Iso.strongPowSucc (cycleGraph 5) 1).trans
         (Iso.strongProdCongr Iso.refl (Iso.strongPowOne (cycleGraph 5)))
     rw [← indepNum_eq_of_iso hiso, indepNum_strongPow_two_cycleGraph_five]
-  rw [indepNum_cycleGraph_five, hprod]
+  rw [PaperLib.SimpleGraph.indepNum_cycleGraph_five, hprod]
   decide
 
 end CycleFiveWitnesses

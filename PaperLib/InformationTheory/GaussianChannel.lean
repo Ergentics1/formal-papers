@@ -75,6 +75,7 @@ variational identity and multivariate Gaussian relative entropy.
 @[expose] public section
 
 open Filter MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo)
 open scoped ENNReal NNReal ComplexOrder Matrix RealInnerProductSpace
 
 namespace InformationTheory

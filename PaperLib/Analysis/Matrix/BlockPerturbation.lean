@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Analysis.Matrix.OperatorNormFrobenius
+public import TauCeti.LinearAlgebra.Matrix.Hermitian
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
@@ -32,7 +33,7 @@ Ren-Cang Li and Ren-Jie Li (2005):
 ## Main declarations
 
 - `Matrix.IsHermitian.fromBlocks_zero`, `Matrix.IsHermitian.fromBlocks_conjTranspose`,
-  `Matrix.isHermitian_diagonal_ofReal`, `Matrix.charpoly_fromBlocks_zero`,
+  `Matrix.charpoly_fromBlocks_zero`,
   `Matrix.IsHermitian.eigenvalues₀_fromBlocks_zero_equiv`,
   `Matrix.IsHermitian.eigenvalues₀_fromBlocks_zero_mem`,
   `Matrix.IsHermitian.eigenvalues₀_fromBlocks_finOne_eq`,
@@ -72,11 +73,6 @@ theorem IsHermitian.fromBlocks_conjTranspose {α ι₁ ι₂ : Type*} [Involutiv
     {T₁ : Matrix ι₁ ι₁ α} {T₂ : Matrix ι₂ ι₂ α} (hT₁ : T₁.IsHermitian) (hT₂ : T₂.IsHermitian)
     (E : Matrix ι₂ ι₁ α) : (Matrix.fromBlocks T₁ Eᴴ E T₂).IsHermitian :=
   IsHermitian.fromBlocks hT₁ (conjTranspose_conjTranspose E) hT₂
-
-/-- A diagonal matrix with real entries embedded into `[RCLike 𝕜]` is Hermitian. -/
-theorem isHermitian_diagonal_ofReal {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι] (d : ι → ℝ) :
-    (diagonal fun i ↦ (d i : 𝕜)).IsHermitian :=
-  isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ RCLike.conj_ofReal (d i))
 
 /-- The characteristic polynomial of `fromBlocks T₁ 0 0 T₂` factors as
 `T₁.charpoly * T₂.charpoly`. -/

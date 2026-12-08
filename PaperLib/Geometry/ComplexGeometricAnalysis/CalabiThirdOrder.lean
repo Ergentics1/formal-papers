@@ -48,7 +48,7 @@ variable {n : ℕ}
 theorem sum_inv_covDel_wirtDelBar_chrExt_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
@@ -177,7 +177,7 @@ theorem sum_inv_covDel_wirtDelBar_chrExt_at_normal {W : Opens (Fin n → ℂ)} {
 `∑ p, (lam p)⁻¹ ∂̄_p Γ̃^k_{p m}(0) = (lam k)⁻¹ rTarget σ₂ F₂ 0 k m`. -/
 theorem sum_inv_wirtDelBar_chrExt_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
     {F₂ : (Fin n → ℂ) → ℝ}
@@ -257,7 +257,7 @@ theorem wirtDelBar_chrExt_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw�
 /-- At normal coordinates for `σ₂` (`H(0) = 1`, `∂H(0) = 0`, `∂̄H(0) = 0`),
 `∂_p ∂̄_q Γ^k_{c b}(0) = ∂_p ∂̄_q ∂_c H_{k b}(0)` with zero lower-order terms. -/
 theorem wirtDel_wirtDelBar_chrExt_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
-    {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W} (hσ₂ : σ₂.IsKahler (Fin n → ℂ))
+    {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W} (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hH0 : hermMat σ₂ w₀ = 1)
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
@@ -418,7 +418,7 @@ if `H(0) = 1`, `∂H(0) = ∂̄H(0) = 0`, `H̃(0) = diag(lam)` with `C_ell⁻¹ 
 `calabiLaplaceC2 n C_ell C_geom B_F) ≤ Δ_{τ₂} S(0)`. -/
 theorem laplaceBeltrami_calabiS_ge_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     {C_ell C_geom B_F : ℝ} (hCell_ge1 : 1 ≤ C_ell)
     (hlam_bd : ∀ j, C_ell⁻¹ ≤ lam j ∧ lam j ≤ C_ell)

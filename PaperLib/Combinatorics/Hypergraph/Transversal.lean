@@ -8,22 +8,30 @@ import Mathlib.Data.Set.Card.Arithmetic
 /-!
 # Vertex Covers, Matchings, LP Rounding, and Murakami–Uno Minimal Transversals
 
-This module develops vertex covers (transversals / hitting sets), strong independent sets,
+This module develops vertex covers (transversals / hitting sets), weak and strong independent sets,
 matchings, inclusion-maximal matchings, fractional linear-programming vertex-cover relaxations,
 threshold rounding, and the Murakami–Uno critical-hyperedge characterization of inclusion-minimal
 transversals for undirected set-based hypergraphs (`Hypergraph V`).
 
 ## Main declarations
 
-- `Hypergraph.IsVertexCover`, `Hypergraph.IsStrongIndep`, `Hypergraph.vertexCoverNum`:
-  vertex covers, strong independent sets, and the extended vertex-cover number `τ(H) : ℕ∞`.
+- `Hypergraph.IsVertexCover`, `Hypergraph.IsWeakIndep`, `Hypergraph.IsStrongIndep`,
+  `Hypergraph.vertexCoverNum`: vertex covers, weak independent sets (containing no hyperedge),
+  strong independent sets (intersecting every hyperedge in at most one vertex), and the extended
+  vertex-cover number `τ(H) : ℕ∞`.
 - `Hypergraph.IsMatching`, `Hypergraph.IsMaximalMatching`, `Hypergraph.matchingNum`:
   pairwise-disjoint hyperedge matchings, inclusion-maximal matchings, and the extended matching
   number `ν(H) : ℕ∞`.
 - `Hypergraph.IsFracVertexCover`, `Hypergraph.fracVertexCoverCost`,
   `Hypergraph.thresholdCover`: fractional vertex covers on finite ground types, their total weight,
   and `1/r`-threshold rounding sets.
-- `Hypergraph.isVertexCover_compl_iff_isStrongIndep`,
+- `Hypergraph.isStrongIndep_iff_primalGraph_isIndepSet`,
+  `Hypergraph.IsStrongIndep.isWeakIndep`,
+  `Hypergraph.IsUniform.isStrongIndep_iff_isWeakIndep`,
+  `Hypergraph.isVertexCover_compl_iff_isWeakIndep`,
+  `Hypergraph.isWeakIndep_compl_iff_isVertexCover`,
+  `Hypergraph.isVertexCover_compl_iff_isStrongIndep_of_isUniform_two`,
+  `Hypergraph.isStrongIndep_compl_iff_isVertexCover_of_isUniform_two`,
   `Hypergraph.exists_isVertexCover_iff_hasNonemptyEdges`,
   `Hypergraph.IsMatching.encard_le_of_isVertexCover`,
   `Hypergraph.matchingNum_le_vertexCoverNum`,
@@ -31,9 +39,9 @@ transversals for undirected set-based hypergraphs (`Hypergraph V`).
   `Hypergraph.IsMaximalMatching.vertexCoverNum_le_mul_encard`,
   `Hypergraph.IsMatching.ncard_le_fracVertexCoverCost`,
   `Hypergraph.IsFracVertexCover.isVertexCover_thresholdCover`,
-  `Hypergraph.IsFracVertexCover.ncard_thresholdCover_le`: complement duality, weak matching-cover
-  duality, maximal-matching `r`-approximation, fractional LP weak duality, and `1/r`-threshold
-  rounding bounds.
+  `Hypergraph.IsFracVertexCover.ncard_thresholdCover_le`: strong/weak independence comparisons,
+  complement duality, weak matching-cover duality, maximal-matching `r`-approximation, fractional
+  LP weak duality, and `1/r`-threshold rounding bounds.
 - `Hypergraph.IsMinimalVertexCover`, `Hypergraph.critEdges`,
   `Hypergraph.SatisfiesMurakamiUno`,
   `Hypergraph.isMinimalVertexCover_iff_isVertexCover_and_satisfiesMurakamiUno`,
@@ -95,19 +103,49 @@ theorem IsVertexCover.inter_vertexSet {H : Hypergraph V} {T : Set V} (hT : H.IsV
   rw [heq]
   exact hT e he
 
-/-- A subset `I : Set V` is a *strong independent set* of `H` if no hyperedge `e ∈ E(H)` is
-contained in `I`. -/
-def IsStrongIndep (H : Hypergraph V) (I : Set V) : Prop :=
+/-- A subset `I : Set V` is a *weak independent set* (or *independent set* / *stable set*) of `H`
+if no hyperedge `e ∈ E(H)` is contained in `I`. -/
+def IsWeakIndep (H : Hypergraph V) (I : Set V) : Prop :=
   ∀ e ∈ E(H), ¬ e ⊆ I
+
+/-- Definitional unfolding of `Hypergraph.IsWeakIndep`. -/
+lemma isWeakIndep_def (H : Hypergraph V) (I : Set V) :
+    H.IsWeakIndep I ↔ ∀ e ∈ E(H), ¬ e ⊆ I := Iff.rfl
+
+/-- Characterization of `Hypergraph.IsWeakIndep` via containing no hyperedge of `H`. -/
+@[grind =]
+theorem isWeakIndep_iff {H : Hypergraph V} {I : Set V} :
+    H.IsWeakIndep I ↔ ∀ e ∈ E(H), ¬ e ⊆ I := Iff.rfl
+
+/-- Every vertex subset `I` is vacuously a weak independent set of the empty hypergraph `⊥`. -/
+@[simp]
+theorem bot_isWeakIndep (I : Set V) : (⊥ : Hypergraph V).IsWeakIndep I := by
+  simp [isWeakIndep_iff]
+
+/-- Every vertex subset `I` is vacuously a weak independent set of `trivialOn s`. -/
+@[simp]
+theorem trivialOn_isWeakIndep (s I : Set V) : (trivialOn s).IsWeakIndep I := by
+  simp [isWeakIndep_iff]
+
+/-- Weak independent sets are downward-closed under set inclusion. -/
+theorem IsWeakIndep.anti {H : Hypergraph V} {I I' : Set V} (hsub : I' ⊆ I)
+    (hI : H.IsWeakIndep I) : H.IsWeakIndep I' :=
+  fun e he heI' ↦ hI e he (heI'.trans hsub)
+
+/-- A subset `I : Set V` is a *strong independent set* (or *strongly stable set*) of `H` if every
+hyperedge `e ∈ E(H)` intersects `I` in at most one vertex (`(e ∩ I).Subsingleton`). -/
+def IsStrongIndep (H : Hypergraph V) (I : Set V) : Prop :=
+  ∀ e ∈ E(H), (e ∩ I).Subsingleton
 
 /-- Definitional unfolding of `Hypergraph.IsStrongIndep`. -/
 lemma isStrongIndep_def (H : Hypergraph V) (I : Set V) :
-    H.IsStrongIndep I ↔ ∀ e ∈ E(H), ¬ e ⊆ I := Iff.rfl
+    H.IsStrongIndep I ↔ ∀ e ∈ E(H), (e ∩ I).Subsingleton := Iff.rfl
 
-/-- Characterization of `Hypergraph.IsStrongIndep` via containing no hyperedge of `H`. -/
+/-- Characterization of `Hypergraph.IsStrongIndep` via subsingleton intersection with every
+hyperedge of `H`. -/
 @[grind =]
 theorem isStrongIndep_iff {H : Hypergraph V} {I : Set V} :
-    H.IsStrongIndep I ↔ ∀ e ∈ E(H), ¬ e ⊆ I := Iff.rfl
+    H.IsStrongIndep I ↔ ∀ e ∈ E(H), (e ∩ I).Subsingleton := Iff.rfl
 
 /-- Every vertex subset `I` is vacuously a strong independent set of the empty hypergraph `⊥`. -/
 @[simp]
@@ -119,10 +157,51 @@ theorem bot_isStrongIndep (I : Set V) : (⊥ : Hypergraph V).IsStrongIndep I := 
 theorem trivialOn_isStrongIndep (s I : Set V) : (trivialOn s).IsStrongIndep I := by
   simp [isStrongIndep_iff]
 
+/-- The empty set `∅` is a strong independent set of every hypergraph `H`. -/
+@[simp]
+theorem isStrongIndep_empty (H : Hypergraph V) : H.IsStrongIndep ∅ := by
+  simp [isStrongIndep_iff]
+
+/-- Every singleton `{v}` is a strong independent set of every hypergraph `H`. -/
+@[simp]
+theorem isStrongIndep_singleton (H : Hypergraph V) (v : V) : H.IsStrongIndep {v} :=
+  fun _ _ ↦ Set.subsingleton_singleton.anti Set.inter_subset_right
+
 /-- Strong independent sets are downward-closed under set inclusion. -/
 theorem IsStrongIndep.anti {H : Hypergraph V} {I I' : Set V} (hsub : I' ⊆ I)
     (hI : H.IsStrongIndep I) : H.IsStrongIndep I' :=
-  fun e he heI' ↦ hI e he (heI'.trans hsub)
+  fun e he ↦ (hI e he).anti (Set.inter_subset_inter_right e hsub)
+
+/-- A subset `I : Set V` is a strong independent set of `H` if and only if `I` is an independent
+set of the Gaifman primal graph `H.primalGraph`. -/
+theorem isStrongIndep_iff_primalGraph_isIndepSet (H : Hypergraph V) (I : Set V) :
+    H.IsStrongIndep I ↔ H.primalGraph.IsIndepSet I := by
+  rw [isStrongIndep_iff, SimpleGraph.isIndepSet_iff]
+  constructor
+  · intro hI u hu v hv huv hadj
+    obtain ⟨_, e, he, hue, hve⟩ := hadj
+    exact huv (hI e he ⟨hue, hu⟩ ⟨hve, hv⟩)
+  · intro hI e he u hu v hv
+    by_contra huv
+    exact hI hu.2 hv.2 huv ⟨huv, e, he, hu.1, hv.1⟩
+
+/-- Every strong independent set of a hypergraph whose hyperedges all have cardinality at least `2`
+is a weak independent set. -/
+theorem IsStrongIndep.isWeakIndep {H : Hypergraph V} {I : Set V}
+    (h2 : ∀ e ∈ E(H), e.Nontrivial) (hI : H.IsStrongIndep I) : H.IsWeakIndep I :=
+  fun e he heI ↦ (h2 e he).not_subsingleton (Set.inter_eq_left.mpr heI ▸ hI e he)
+
+/-- On a `2`-uniform hypergraph, strong independent sets and weak independent sets coincide. -/
+theorem IsUniform.isStrongIndep_iff_isWeakIndep {H : Hypergraph V} (hU : H.IsUniform 2)
+    {I : Set V} : H.IsStrongIndep I ↔ H.IsWeakIndep I := by
+  refine ⟨fun hI ↦ hI.isWeakIndep (fun e he ↦ ?_), fun hI e he ↦ ?_⟩
+  · exact (Set.one_lt_ncard_iff_nontrivial_and_finite.mp (by rw [hU.ncard_eq he]; omega)).1
+  · have : Finite (e ∩ I : Set V) := ((hU.finite_of_mem he).subset Set.inter_subset_left).to_subtype
+    have hlt : (e ∩ I).ncard < e.ncard := Set.ncard_lt_ncard
+      (Set.inter_subset_left.ssubset_of_ne fun heq ↦ hI e he (heq ▸ Set.inter_subset_right))
+      (hU.finite_of_mem he)
+    rw [hU.ncard_eq he] at hlt
+    exact Set.ncard_le_one_iff_subsingleton.mp (by omega)
 
 /-- The *extended vertex-cover number* `τ(H) : ℕ∞`: the infimum of `T.encard` over all vertex covers
 `T` of `H` (equal to `⊤` when `H` admits no vertex cover, i.e., when `∅ ∈ E(H)`). -/
@@ -315,12 +394,12 @@ section DualityAndApproximation
 
 variable {V : Type*}
 
-/-- **Complement duality between vertex covers and strong independent sets.** For every `I : Set V`,
-the complement `Iᶜ` is a vertex cover of `H` if and only if `I` is a strong independent set of
+/-- **Complement duality between vertex covers and weak independent sets.** For every `I : Set V`,
+the complement `Iᶜ` is a vertex cover of `H` if and only if `I` is a weak independent set of
 `H`. -/
-theorem isVertexCover_compl_iff_isStrongIndep (H : Hypergraph V) (I : Set V) :
-    H.IsVertexCover Iᶜ ↔ H.IsStrongIndep I := by
-  simp only [isVertexCover_iff, isStrongIndep_iff]
+theorem isVertexCover_compl_iff_isWeakIndep (H : Hypergraph V) (I : Set V) :
+    H.IsVertexCover Iᶜ ↔ H.IsWeakIndep I := by
+  simp only [isVertexCover_iff, isWeakIndep_iff]
   refine forall₂_congr fun e _ ↦ ?_
   constructor
   · rintro ⟨x, hxe, hxI⟩ hsub
@@ -329,11 +408,32 @@ theorem isVertexCover_compl_iff_isStrongIndep (H : Hypergraph V) (I : Set V) :
     by_contra hemp
     exact hnsub fun x hxe ↦ by_contra fun hxI ↦ hemp ⟨x, hxe, hxI⟩
 
-/-- Dual complement equivalence: `Tᶜ` is a strong independent set of `H` if and only if `T` is a
+/-- Dual complement equivalence: `Tᶜ` is a weak independent set of `H` if and only if `T` is a
 vertex cover of `H`. -/
-theorem isStrongIndep_compl_iff_isVertexCover (H : Hypergraph V) (T : Set V) :
+theorem isWeakIndep_compl_iff_isVertexCover (H : Hypergraph V) (T : Set V) :
+    H.IsWeakIndep Tᶜ ↔ H.IsVertexCover T := by
+  rw [← isVertexCover_compl_iff_isWeakIndep, compl_compl]
+
+/-- When every hyperedge of `H` has cardinality at least `2`, the complement of any strong
+independent set is a vertex cover of `H`. (The converse fails on hyperedges of size `≥ 3`.) -/
+theorem IsStrongIndep.isVertexCover_compl {H : Hypergraph V} {I : Set V}
+    (h2 : ∀ e ∈ E(H), e.Nontrivial) (hI : H.IsStrongIndep I) : H.IsVertexCover Iᶜ :=
+  (isVertexCover_compl_iff_isWeakIndep H I).mpr (hI.isWeakIndep h2)
+
+/-- **Complement duality for strong independent sets on `2`-uniform hypergraphs.** When `H` is
+`2`-uniform, `Iᶜ` is a vertex cover of `H` if and only if `I` is a strong independent set of
+`H`. -/
+theorem isVertexCover_compl_iff_isStrongIndep_of_isUniform_two {H : Hypergraph V}
+    (hU : H.IsUniform 2) (I : Set V) :
+    H.IsVertexCover Iᶜ ↔ H.IsStrongIndep I :=
+  (isVertexCover_compl_iff_isWeakIndep H I).trans hU.isStrongIndep_iff_isWeakIndep.symm
+
+/-- Dual complement equivalence on `2`-uniform hypergraphs: `Tᶜ` is a strong independent set of `H`
+if and only if `T` is a vertex cover of `H`. -/
+theorem isStrongIndep_compl_iff_isVertexCover_of_isUniform_two {H : Hypergraph V}
+    (hU : H.IsUniform 2) (T : Set V) :
     H.IsStrongIndep Tᶜ ↔ H.IsVertexCover T := by
-  rw [← isVertexCover_compl_iff_isStrongIndep, compl_compl]
+  rw [← isVertexCover_compl_iff_isStrongIndep_of_isUniform_two hU, compl_compl]
 
 /-- The vertex set `V(H)` covers `H` if and only if every hyperedge of `H` is nonempty. -/
 theorem isVertexCover_vertexSet_iff_hasNonemptyEdges (H : Hypergraph V) :
@@ -846,11 +946,22 @@ theorem exists_isStrongIndep_isMaximalMatching_isFracVertexCover_fin_three :
         starHypergraphFinThree.IsFracVertexCover w ∧
         ¬ starHypergraphFinThree.IsFracVertexCover (fun _ ↦ 0) := by
   refine ⟨{1, 2}, {{0, 1}}, fun v ↦ if v = 0 then (1 : ℝ) else 0, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← isVertexCover_compl_iff_isStrongIndep, isVertexCover_starHypergraphFinThree_iff_mem]
-    exact Or.inl (by simp)
   · rw [isStrongIndep_iff]
-    push Not
-    exact ⟨{0, 1}, Or.inl rfl, Set.Subset.rfl⟩
+    rintro e (rfl | rfl) x hx y hy
+    · rcases hx.1 with rfl | rfl
+      · simp at hx
+      · rcases hy.1 with rfl | rfl
+        · simp at hy
+        · rfl
+    · rcases hx.1 with rfl | rfl
+      · simp at hx
+      · rcases hy.1 with rfl | rfl
+        · simp at hy
+        · rfl
+  · intro hstrong
+    have h01 : (0 : Fin 3) = 1 :=
+      hstrong {0, 1} (Or.inl rfl) ⟨Or.inl rfl, Or.inl rfl⟩ ⟨Or.inr rfl, Or.inr rfl⟩
+    exact absurd h01 (by decide)
   · rw [isMaximalMatching_iff]
     refine ⟨⟨Set.singleton_subset_iff.mpr (Or.inl rfl), Set.pairwise_singleton _ _⟩, ?_⟩
     intro M' hM' hsub
@@ -932,6 +1043,35 @@ theorem exists_isMaximalMatching_and_not_isMaximalMatching_fin_four :
     exact Set.mem_singleton_iff.mp hm
   have h2 : (2 : Fin 4) ∈ ({0, 1} : Set (Fin 4)) := h23 ▸ (by simp : (2 : Fin 4) ∈ ({2, 3} : Set _))
   simp at h2
+
+/-- **Strict separation between weak and strong independence on a `3`-uniform hypergraph.**
+On the single `3`-edge hypergraph `({0, 1, 2}, {{0, 1, 2}})`, `{0, 1}` is a weak independent set
+whose complement `{2}` is a vertex cover, yet `{0, 1}` is not a strong independent set (while
+`{0}` is strongly independent). -/
+theorem exists_isWeakIndep_and_not_isStrongIndep_fin_three :
+    ∃ (H : Hypergraph (Fin 3)),
+      H.IsUniform 3 ∧
+        H.IsWeakIndep {0, 1} ∧
+        H.IsVertexCover ({0, 1} : Set (Fin 3))ᶜ ∧
+        ¬ H.IsStrongIndep {0, 1} ∧
+        H.IsStrongIndep {0} := by
+  let H : Hypergraph (Fin 3) :=
+    { vertexSet := Set.univ
+      edgeSet := {Set.univ}
+      subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
+  have hweak : H.IsWeakIndep {0, 1} := by
+    rw [isWeakIndep_iff]
+    rintro _ rfl hsub
+    have h2 : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := hsub (Set.mem_univ 2)
+    simp at h2
+  refine ⟨H, ?_, hweak, (H.isVertexCover_compl_iff_isWeakIndep {0, 1}).mpr hweak, ?_,
+    H.isStrongIndep_singleton 0⟩
+  · rintro _ rfl
+    exact ⟨Set.finite_univ, by simp⟩
+  · intro hstrong
+    have h01 : (0 : Fin 3) = 1 :=
+      hstrong Set.univ rfl ⟨Set.mem_univ 0, Or.inl rfl⟩ ⟨Set.mem_univ 1, Or.inr rfl⟩
+    exact absurd h01 (by decide)
 
 end SeparationWitnesses
 

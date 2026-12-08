@@ -30,10 +30,12 @@ one-prong spine, and four-prong hyperbolic saddle models on `ℝ × ℝ` are for
   relation on transverse arcs.
 - `Dynamics.SingularFoliation.map`: functorial pushforward of singular foliations along
   homeomorphisms `S ≃ₜ S'`.
-- `Dynamics.FoliatedRectComplex`, `Dynamics.FoliatedRectComplex.eulerChar`,
-  `Dynamics.FoliatedRectComplex.two_mul_eulerChar_eq_eulerPoincareSum`: foliated rectangular
-  complexes adapted to `F`, combinatorial Euler characteristic, the Euler–Poincaré formula
-  `2 χ = I(F)`, and closed-surface genus corollaries for `g = 0`, `g = 1`, and `g ≥ 2`.
+- `Dynamics.RectSide`, `Dynamics.orientUnit`, `Dynamics.FoliatedRectComplex`,
+  `Dynamics.FoliatedRectComplex.eulerChar`, `Dynamics.FoliatedRectComplex.map`,
+  `Dynamics.FoliatedRectComplex.two_mul_eulerChar_eq_eulerPoincareSum`: rectangular cell complexes
+  with genuine edge and face maps, closed-surface side gluing, leaf/transverse adaptation, and
+  local plaque-separatrix matching at vertices, together with compactness, homeomorphism
+  pushforward, the Euler–Poincaré formula `2 χ = I(F)`, and Euler-characteristic corollaries.
 -/
 
 @[expose] public section
@@ -877,27 +879,149 @@ end Pushforward
 
 section FoliatedRectComplex
 
-/-- A foliated rectangular complex adapted to a singular foliation `F` on `S` consists of a
-nonempty finite vertex set `V ⊆ S` containing `Sing(F)`, `E` edges, `F ≥ 1` rectangular faces, a
-bijective side-gluing `Fin F × Fin 4 ≃ Fin E × Fin 2`, and a bijective corner-sector assignment
-`Fin F × Fin 4 ≃ Σ v : V, Fin (2 * P_F(v))`. -/
+/-- The four boundary sides of the unit rectangle `[0, 1] × [0, 1]`: two horizontal (leaf) sides
+and two vertical (transverse) sides. -/
+inductive RectSide where
+  /-- Bottom horizontal side `t ↦ (t, 0)`. -/
+  | bottom
+  /-- Top horizontal side `t ↦ (t, 1)`. -/
+  | top
+  /-- Left vertical side `t ↦ (0, t)`. -/
+  | left
+  /-- Right vertical side `t ↦ (1, t)`. -/
+  | right
+  deriving DecidableEq
+
+instance : Fintype RectSide where
+  elems := {.bottom, .top, .left, .right}
+  complete := by rintro (_ | _ | _ | _) <;> simp
+
+/-- `true` for the two horizontal (leaf) sides (`bottom`, `top`) and `false` for the two vertical
+(transverse) sides (`left`, `right`). -/
+def RectSide.isHoriz : RectSide → Bool
+  | .bottom | .top => true
+  | .left | .right => false
+
+/-- Parametrization of side `s` of the unit rectangle `[0, 1] × [0, 1]` for `t ∈ [0, 1]`. -/
+def RectSide.point : RectSide → ℝ → ℝ × ℝ
+  | .bottom, t => (t, 0)
+  | .top, t => (t, 1)
+  | .left, t => (0, t)
+  | .right, t => (1, t)
+
+/-- Orientation-preserving (`false`) or orientation-reversing (`true`) affine reparametrization of
+the unit interval `[0, 1]`. -/
+def orientUnit (rev : Bool) (t : ℝ) : ℝ :=
+  if rev then 1 - t else t
+
+/-- Pointwise evaluation of `orientUnit` for `rev = false`. -/
+@[simp, grind =] theorem orientUnit_false (t : ℝ) : orientUnit false t = t := rfl
+
+/-- Pointwise evaluation of `orientUnit` for `rev = true`. -/
+@[simp, grind =] theorem orientUnit_true (t : ℝ) : orientUnit true t = 1 - t := rfl
+
+/-- `orientUnit rev` is an involution on `ℝ`. -/
+@[simp, grind =] theorem orientUnit_involutive (rev : Bool) (t : ℝ) :
+    orientUnit rev (orientUnit rev t) = t := by
+  cases rev <;> simp [orientUnit]
+
+/-- `orientUnit rev` maps `[0, 1]` into `[0, 1]`. -/
+theorem orientUnit_mem_Icc (rev : Bool) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    orientUnit rev t ∈ Set.Icc (0 : ℝ) 1 := by
+  cases rev
+  · exact ht
+  · exact ⟨by simp only [orientUnit_true]; linarith [ht.2],
+      by simp only [orientUnit_true]; linarith [ht.1]⟩
+
+/-- `orientUnit rev` maps `(0, 1)` into `(0, 1)`. -/
+theorem orientUnit_mem_Ioo (rev : Bool) {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    orientUnit rev t ∈ Set.Ioo (0 : ℝ) 1 := by
+  cases rev
+  · exact ht
+  · exact ⟨by simp only [orientUnit_true]; linarith [ht.2],
+      by simp only [orientUnit_true]; linarith [ht.1]⟩
+
+/-- A foliated rectangular complex adapted to a singular foliation `F` on `S` is a finite closed
+rectangular cell decomposition of `S` whose `0`-cells contain `Sing(F)`, whose `1`-cells partition
+into horizontal (leaf) and vertical (transverse) open arcs, whose rectangular `2`-cells cover `S`
+and glue in pairs along their four boundary sides preserving horizontal/vertical type, and whose
+horizontal `1`-skeleton realizes the local plaque separatrices of `F` at every vertex. -/
 structure FoliatedRectComplex {S : Type*} [TopologicalSpace S] (F : SingularFoliation S) where
-  /-- The finite set `V ⊆ S` of vertices of the complex. -/
+  /-- The finite set `V ⊆ S` of `0`-cells (vertices) of the complex. -/
   vertices : Finset S
   /-- The vertex set `V` is nonempty. -/
   vertices_nonempty : vertices.Nonempty
   /-- Every singularity of `F` is a vertex of the complex. -/
   singularities_subset : F.singularities ⊆ (vertices : Set S)
-  /-- Number `E` of 1-dimensional edges. -/
+  /-- Number `E` of `1`-dimensional edges. -/
   numEdges : ℕ
-  /-- Number `F` of 2-dimensional rectangular faces. -/
+  /-- Classification of edges into horizontal (`true`, leaf) and vertical (`false`, transverse). -/
+  isHoriz : Fin numEdges → Bool
+  /-- Characteristic map `[0, 1] → S` of each edge. -/
+  edgeMap : Fin numEdges → ℝ → S
+  /-- Each edge characteristic map is continuous on `[0, 1]`. -/
+  edgeMap_continuousOn : ∀ e, ContinuousOn (edgeMap e) (Set.Icc 0 1)
+  /-- Each edge characteristic map is injective on the open interval `(0, 1)`. -/
+  edgeMap_injOn_Ioo : ∀ e, Set.InjOn (edgeMap e) (Set.Ioo 0 1)
+  /-- The initial endpoint of each edge lies in `vertices`. -/
+  edgeMap_zero_mem : ∀ e, edgeMap e 0 ∈ vertices
+  /-- The terminal endpoint of each edge lies in `vertices`. -/
+  edgeMap_one_mem : ∀ e, edgeMap e 1 ∈ vertices
+  /-- Open edge interiors are disjoint from `vertices`. -/
+  edgeMap_Ioo_disjoint_vertices : ∀ e, Disjoint (edgeMap e '' Set.Ioo 0 1) (vertices : Set S)
+  /-- Distinct edges have disjoint open interiors. -/
+  edgeMap_Ioo_pairwiseDisjoint :
+    Pairwise fun e₁ e₂ ↦ Disjoint (edgeMap e₁ '' Set.Ioo 0 1) (edgeMap e₂ '' Set.Ioo 0 1)
+  /-- Number `F` of `2`-dimensional rectangular faces. -/
   numFaces : ℕ
   /-- The complex has at least one rectangular face (`1 ≤ F`). -/
   numFaces_pos : 1 ≤ numFaces
-  /-- Bijective gluing of the `4 F` rectangle sides into `E` oriented edge pairs. -/
-  sideGlue : Fin numFaces × Fin 4 ≃ Fin numEdges × Fin 2
-  /-- Bijective assignment of the `4 F` rectangle corners to the `2 P_F(v)` sectors at `v ∈ V`. -/
-  cornerEquiv : Fin numFaces × Fin 4 ≃ Σ v : vertices, Fin (2 * F.prongs v.1)
+  /-- Characteristic map `[0, 1] × [0, 1] → S` of each rectangular face. -/
+  faceMap : Fin numFaces → ℝ × ℝ → S
+  /-- Each face characteristic map is continuous on `[0, 1] × [0, 1]`. -/
+  faceMap_continuousOn : ∀ f, ContinuousOn (faceMap f) (Set.Icc 0 1 ×ˢ Set.Icc 0 1)
+  /-- Each face characteristic map is injective on the open square `(0, 1) × (0, 1)`. -/
+  faceMap_injOn_Ioo : ∀ f, Set.InjOn (faceMap f) (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)
+  /-- Distinct faces have disjoint open interiors. -/
+  faceMap_Ioo_pairwiseDisjoint :
+    Pairwise fun f₁ f₂ ↦
+      Disjoint (faceMap f₁ '' (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))
+        (faceMap f₂ '' (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))
+  /-- Open face interiors are disjoint from the closed `1`-skeleton. -/
+  faceMap_Ioo_disjoint_edges : ∀ f e,
+    Disjoint (faceMap f '' (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)) (edgeMap e '' Set.Icc 0 1)
+  /-- The closed rectangular faces cover the entire space `S`. -/
+  cover : ⋃ f : Fin numFaces, faceMap f '' (Set.Icc 0 1 ×ˢ Set.Icc 0 1) = Set.univ
+  /-- Edge to which side `s` of face `f` attaches. -/
+  sideEdge : Fin numFaces → RectSide → Fin numEdges
+  /-- Whether side `s` of face `f` attaches to `sideEdge f s` with reversed orientation. -/
+  sideRev : Fin numFaces → RectSide → Bool
+  /-- Boundary attachment law: face `f` restricts along side `s` to `edgeMap (sideEdge f s)`. -/
+  faceMap_side : ∀ f s, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+    faceMap f (s.point t) = edgeMap (sideEdge f s) (orientUnit (sideRev f s) t)
+  /-- Horizontal sides attach to horizontal edges and vertical sides attach to vertical edges. -/
+  isHoriz_sideEdge : ∀ f s, isHoriz (sideEdge f s) = s.isHoriz
+  /-- Closed-surface gluing law: every edge is incident to exactly two rectangle sides. -/
+  card_incident_sides : ∀ e : Fin numEdges,
+    (Finset.univ.filter fun p : Fin numFaces × RectSide ↦ sideEdge p.1 p.2 = e).card = 2
+  /-- Foliation leaf alignment: horizontal segments in every rectangle lie in leaves of `F`. -/
+  faceMap_horiz_mem_leaf : ∀ f, ∀ y ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ Set.Icc (0 : ℝ) 1,
+    faceMap f (x, y) ∈ F.leaf (faceMap f (0, y))
+  /-- Foliation transversality: interior vertical sub-segments in every rectangle are transverse
+  arcs of `F`. -/
+  faceMap_vert_isTransverseArc : ∀ f, ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ a b : ℝ,
+    0 < a → a < b → b < 1 → F.IsTransverseArc (fun t ↦ faceMap f (x, a + (b - a) * t))
+  /-- Local separatrix matching at every vertex `v ∈ V`: there exist an open neighborhood `U` of
+  `v` and a radius `δ ∈ (0, 1 / 2)` such that `F.prongs v` counts the local plaque separatrices of
+  `F` at `v` in `U`, and those separatrices are precisely the radius-`δ` germs of horizontal
+  half-edges incident to `v`. -/
+  local_separatrices : ∀ v ∈ vertices,
+    ∃ U : Set S, IsOpen U ∧ v ∈ U ∧ (F.plaqueSeparatrices U v).ncard = F.prongs v ∧
+      ∃ δ : ℝ, 0 < δ ∧ δ < 1 / 2 ∧
+        F.plaqueSeparatrices U v =
+          (fun p : Fin numEdges × Bool ↦ edgeMap p.1 '' (orientUnit p.2 '' Set.Ioo 0 δ)) ''
+            {p : Fin numEdges × Bool |
+              isHoriz p.1 = true ∧ edgeMap p.1 (orientUnit p.2 0) = v}
 
 namespace FoliatedRectComplex
 
@@ -910,18 +1034,206 @@ def eulerChar : ℤ := (C.vertices.card : ℤ) - (C.numEdges : ℤ) + (C.numFace
 theorem eulerChar_def :
     C.eulerChar = (C.vertices.card : ℤ) - (C.numEdges : ℤ) + (C.numFaces : ℤ) := rfl
 
-/-- Double-counting rectangle sides and edge halves gives `2 E = 4 F`. -/
-theorem two_mul_numEdges_eq_four_mul_numFaces : 2 * C.numEdges = 4 * C.numFaces := by
-  have h := Fintype.card_congr C.sideGlue
-  simp only [Fintype.card_prod, Fintype.card_fin] at h; omega
+/-- The finset of horizontal (leaf) edges of `C`. -/
+def horizEdges : Finset (Fin C.numEdges) :=
+  Finset.univ.filter fun e ↦ C.isHoriz e = true
 
-/-- Double-counting rectangle corners and local vertex sectors gives `∑ v ∈ V, 2 P_F(v) = 4 F`. -/
+/-- The finset of vertical (transverse) edges of `C`. -/
+def vertEdges : Finset (Fin C.numEdges) :=
+  Finset.univ.filter fun e ↦ C.isHoriz e = false
+
+/-- The finset of horizontal half-edges `(e, isEnd)` incident to a vertex `v ∈ S`. -/
+noncomputable def horizHalfEdgesAt (v : S) : Finset (Fin C.numEdges × Bool) := by
+  classical
+  exact Finset.univ.filter fun p ↦
+    C.isHoriz p.1 = true ∧ C.edgeMap p.1 (orientUnit p.2 0) = v
+
+/-- Any topological space admitting a `FoliatedRectComplex` is compact, since it is covered by
+finitely many continuous images of the compact unit square `[0, 1] × [0, 1]`. -/
+theorem compactSpace (C : FoliatedRectComplex F) : CompactSpace S := by
+  refine ⟨?_⟩
+  rw [← C.cover]
+  exact isCompact_iUnion fun f ↦
+    (isCompact_Icc.prod isCompact_Icc).image_of_continuousOn (C.faceMap_continuousOn f)
+
+/-- Every horizontal edge of `C` lies inside a single leaf of `F`. -/
+theorem edgeMap_horiz_mem_leaf {e : Fin C.numEdges} (he : C.isHoriz e = true)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    C.edgeMap e t ∈ F.leaf (C.edgeMap e 0) := by
+  have hne : (Finset.univ.filter
+      fun p : Fin C.numFaces × RectSide ↦ C.sideEdge p.1 p.2 = e).Nonempty :=
+    Finset.card_pos.mp (by rw [C.card_incident_sides e]; omega)
+  obtain ⟨⟨f, s⟩, hfs⟩ := hne
+  have hs_eq : C.sideEdge f s = e := (Finset.mem_filter.mp hfs).2
+  have hs_horiz : s.isHoriz = true := by rw [← C.isHoriz_sideEdge f s, hs_eq, he]
+  have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have h1 : (1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  have hside : ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      C.edgeMap e u = C.faceMap f (s.point (orientUnit (C.sideRev f s) u)) := fun u hu ↦ by
+    rw [C.faceMap_side f s _ (orientUnit_mem_Icc _ hu), hs_eq, orientUnit_involutive]
+  rw [hside t ht, hside 0 h0]
+  cases s with
+  | bottom =>
+    have h0_mem := C.faceMap_horiz_mem_leaf f 0 h0 (orientUnit (C.sideRev f .bottom) 0)
+      (orientUnit_mem_Icc _ h0)
+    have ht_mem := C.faceMap_horiz_mem_leaf f 0 h0 (orientUnit (C.sideRev f .bottom) t)
+      (orientUnit_mem_Icc _ ht)
+    simpa [RectSide.point, F.leaf_eq_of_mem h0_mem] using ht_mem
+  | top =>
+    have h0_mem := C.faceMap_horiz_mem_leaf f 1 h1 (orientUnit (C.sideRev f .top) 0)
+      (orientUnit_mem_Icc _ h0)
+    have ht_mem := C.faceMap_horiz_mem_leaf f 1 h1 (orientUnit (C.sideRev f .top) t)
+      (orientUnit_mem_Icc _ ht)
+    simpa [RectSide.point, F.leaf_eq_of_mem h0_mem] using ht_mem
+  | left => simp [RectSide.isHoriz] at hs_horiz
+  | right => simp [RectSide.isHoriz] at hs_horiz
+
+/-- Double-counting horizontal rectangle sides against horizontal edges yields `|E_H| = F`. -/
+theorem card_horizEdges_eq_numFaces : C.horizEdges.card = C.numFaces := by
+  let H : Finset (Fin C.numFaces × RectSide) :=
+    Finset.univ.filter fun p ↦ p.2.isHoriz = true
+  have hH_card : H.card = 2 * C.numFaces := by
+    have hH_eq : H = Finset.univ ×ˢ ({RectSide.bottom, RectSide.top} : Finset RectSide) := by
+      ext ⟨f, s⟩
+      dsimp only [H]
+      rw [Finset.mem_filter, Finset.mem_product]
+      cases s <;> simp [RectSide.isHoriz]
+    rw [hH_eq, Finset.card_product, Finset.card_fin]
+    have h2 : ({RectSide.bottom, RectSide.top} : Finset RectSide).card = 2 := by decide
+    rw [h2, mul_comm]
+  have hfib : H.card = ∑ e ∈ C.horizEdges, 2 := by
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun p ↦ C.sideEdge p.1 p.2)
+      (t := C.horizEdges) (fun p hp ↦ by
+        rw [Finset.mem_coe, horizEdges, Finset.mem_filter]
+        exact ⟨Finset.mem_univ _,
+          by rw [C.isHoriz_sideEdge, (Finset.mem_filter.mp (Finset.mem_coe.mp hp)).2]⟩)]
+    refine Finset.sum_congr rfl fun e he ↦ ?_
+    have he_h : C.isHoriz e = true := (Finset.mem_filter.mp he).2
+    have hfilt : H.filter (fun p ↦ C.sideEdge p.1 p.2 = e) =
+        Finset.univ.filter (fun p ↦ C.sideEdge p.1 p.2 = e) := by
+      ext p
+      simp only [H, Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+      intro hpe
+      rw [← C.isHoriz_sideEdge p.1 p.2, hpe, he_h]
+    rw [hfilt, C.card_incident_sides e]
+  rw [Finset.sum_const, smul_eq_mul, mul_comm] at hfib
+  omega
+
+/-- Double-counting vertical rectangle sides against vertical edges yields `|E_V| = F`. -/
+theorem card_vertEdges_eq_numFaces : C.vertEdges.card = C.numFaces := by
+  let V : Finset (Fin C.numFaces × RectSide) :=
+    Finset.univ.filter fun p ↦ p.2.isHoriz = false
+  have hV_card : V.card = 2 * C.numFaces := by
+    have hV_eq : V = Finset.univ ×ˢ ({RectSide.left, RectSide.right} : Finset RectSide) := by
+      ext ⟨f, s⟩
+      dsimp only [V]
+      rw [Finset.mem_filter, Finset.mem_product]
+      cases s <;> simp [RectSide.isHoriz]
+    rw [hV_eq, Finset.card_product, Finset.card_fin]
+    have h2 : ({RectSide.left, RectSide.right} : Finset RectSide).card = 2 := by decide
+    rw [h2, mul_comm]
+  have hfib : V.card = ∑ e ∈ C.vertEdges, 2 := by
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun p ↦ C.sideEdge p.1 p.2)
+      (t := C.vertEdges) (fun p hp ↦ by
+        rw [Finset.mem_coe, vertEdges, Finset.mem_filter]
+        exact ⟨Finset.mem_univ _,
+          by rw [C.isHoriz_sideEdge, (Finset.mem_filter.mp (Finset.mem_coe.mp hp)).2]⟩)]
+    refine Finset.sum_congr rfl fun e he ↦ ?_
+    have he_v : C.isHoriz e = false := (Finset.mem_filter.mp he).2
+    have hfilt : V.filter (fun p ↦ C.sideEdge p.1 p.2 = e) =
+        Finset.univ.filter (fun p ↦ C.sideEdge p.1 p.2 = e) := by
+      ext p
+      simp only [V, Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+      intro hpe
+      rw [← C.isHoriz_sideEdge p.1 p.2, hpe, he_v]
+    rw [hfilt, C.card_incident_sides e]
+  rw [Finset.sum_const, smul_eq_mul, mul_comm] at hfib
+  omega
+
+/-- Double-counting rectangle sides and edge incidences gives `2 E = 4 F`. -/
+theorem two_mul_numEdges_eq_four_mul_numFaces : 2 * C.numEdges = 4 * C.numFaces := by
+  have hunion : C.horizEdges ∪ C.vertEdges = Finset.univ := by
+    ext e
+    simp only [horizEdges, vertEdges, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
+      true_and, iff_true]
+    cases C.isHoriz e <;> simp
+  have hdisj : Disjoint C.horizEdges C.vertEdges := by
+    rw [Finset.disjoint_left]
+    intro e he₁ he₂
+    simp only [horizEdges, vertEdges, Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+    rw [he₁] at he₂
+    exact Bool.noConfusion he₂
+  have hcard : C.numEdges = C.horizEdges.card + C.vertEdges.card := by
+    rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_fin]
+  rw [hcard, C.card_horizEdges_eq_numFaces, C.card_vertEdges_eq_numFaces]
+  omega
+
+/-- At every vertex `v ∈ V`, the number of incident horizontal half-edges equals `P_F(v)`,
+derived from local plaque-separatrix matching and open-edge disjointness. -/
+theorem card_horizHalfEdgesAt_eq_prongs {v : S} (hv : v ∈ C.vertices) :
+    (C.horizHalfEdgesAt v).card = F.prongs v := by
+  classical
+  obtain ⟨U, _, _, hprongs, δ, hδ0, hδ1, hsep⟩ := C.local_separatrices v hv
+  let g : Fin C.numEdges × Bool → Set S :=
+    fun p ↦ C.edgeMap p.1 '' (orientUnit p.2 '' Set.Ioo 0 δ)
+  have hset_eq : ({p : Fin C.numEdges × Bool |
+      C.isHoriz p.1 = true ∧ C.edgeMap p.1 (orientUnit p.2 0) = v}) =
+      (C.horizHalfEdgesAt v : Set (Fin C.numEdges × Bool)) := by
+    ext p
+    simp [horizHalfEdgesAt]
+  have hinj : Set.InjOn g (C.horizHalfEdgesAt v : Set (Fin C.numEdges × Bool)) := by
+    intro ⟨e₁, b₁⟩ _ ⟨e₂, b₂⟩ _ hEq
+    have ht : δ / 2 ∈ Set.Ioo (0 : ℝ) δ := ⟨by linarith, by linarith⟩
+    have ht_Ioo : orientUnit b₁ (δ / 2) ∈ Set.Ioo (0 : ℝ) 1 :=
+      orientUnit_mem_Ioo b₁ ⟨ht.1, by linarith⟩
+    have hmem : C.edgeMap e₁ (orientUnit b₁ (δ / 2)) ∈ g (e₂, b₂) := by
+      rw [← hEq]
+      exact ⟨orientUnit b₁ (δ / 2), ⟨δ / 2, ht, rfl⟩, rfl⟩
+    rcases hmem with ⟨u, ⟨t', ht', rfl⟩, hpt⟩
+    have ht'_Ioo : orientUnit b₂ t' ∈ Set.Ioo (0 : ℝ) 1 :=
+      orientUnit_mem_Ioo b₂ ⟨ht'.1, by linarith [ht'.2]⟩
+    have he : e₁ = e₂ := by
+      by_contra hne
+      exact Set.disjoint_left.mp (C.edgeMap_Ioo_pairwiseDisjoint hne)
+        ⟨orientUnit b₁ (δ / 2), ht_Ioo, rfl⟩ ⟨orientUnit b₂ t', ht'_Ioo, hpt⟩
+    subst he
+    have hu : orientUnit b₁ (δ / 2) = orientUnit b₂ t' :=
+      C.edgeMap_injOn_Ioo e₁ ht_Ioo ht'_Ioo hpt.symm
+    have hb : b₁ = b₂ := by
+      cases b₁ <;> cases b₂ <;> simp only [orientUnit_false, orientUnit_true] at hu
+      · rfl
+      · linarith [ht'.2]
+      · linarith [ht'.2]
+      · rfl
+    subst hb
+    rfl
+  rw [← hprongs, hsep, hset_eq,
+    (Set.ncard_image_iff (C.horizHalfEdgesAt v).finite_toSet).mpr hinj, Set.ncard_coe_finset]
+
+/-- Double-counting horizontal half-edges against vertices and horizontal edges gives
+`∑ v ∈ V, 2 P_F(v) = 4 F`. -/
 theorem sum_two_mul_prongs_eq_four_mul_numFaces :
     ∑ v ∈ C.vertices, 2 * F.prongs v = 4 * C.numFaces := by
   classical
-  have h := Fintype.card_congr C.cornerEquiv
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_sigma] at h
-  rw [Finset.sum_coe_sort C.vertices (fun v ↦ 2 * F.prongs v)] at h; omega
+  let Hhalf : Finset (Fin C.numEdges × Bool) := C.horizEdges ×ˢ (Finset.univ : Finset Bool)
+  have hHhalf_card : Hhalf.card = 2 * C.numFaces := by
+    rw [Finset.card_product, C.card_horizEdges_eq_numFaces, Finset.card_univ, Fintype.card_bool,
+      mul_comm]
+  have hfib : Hhalf.card = ∑ v ∈ C.vertices, F.prongs v := by
+    rw [Finset.card_eq_sum_card_fiberwise
+      (f := fun p : Fin C.numEdges × Bool ↦ C.edgeMap p.1 (orientUnit p.2 0))
+      (t := C.vertices) (fun ⟨e, b⟩ _ ↦ by
+        cases b
+        · simpa using C.edgeMap_zero_mem e
+        · simpa using C.edgeMap_one_mem e)]
+    refine Finset.sum_congr rfl fun v hv ↦ ?_
+    have hfilt : Hhalf.filter (fun p ↦ C.edgeMap p.1 (orientUnit p.2 0) = v) =
+        C.horizHalfEdgesAt v := by
+      ext ⟨e, b⟩
+      simp [Hhalf, horizEdges, horizHalfEdgesAt]
+    rw [hfilt, C.card_horizHalfEdgesAt_eq_prongs hv]
+  rw [← Finset.mul_sum, ← hfib, hHhalf_card]
+  omega
 
 /-- Cellular Euler–Poincaré formula: for every foliated rectangular complex `C` adapted to `F`,
 `2 χ(C) = I(F)`. -/
@@ -937,22 +1249,23 @@ theorem two_mul_eulerChar_eq_eulerPoincareSum :
     rw [← Nat.cast_sum, hprong_nat, Nat.cast_mul, Nat.cast_ofNat]
   omega
 
-/-- On a closed surface of genus `g ∈ ℕ` (`χ = 2 - 2 g`), `I(F) = 4 - 4 g`. -/
+/-- For a foliated rectangular complex `C` with Euler characteristic `χ(C) = 2 - 2 g` (as on a
+closed orientable surface of genus `g ∈ ℕ`), `I(F) = 4 - 4 g`. -/
 theorem eulerPoincareSum_eq_four_sub_four_mul_genus {g : ℕ}
     (hχ : C.eulerChar = 2 - 2 * (g : ℤ)) :
     F.eulerPoincareSum = 4 - 4 * (g : ℤ) := by
   rw [← C.two_mul_eulerChar_eq_eulerPoincareSum, hχ]; ring
 
-/-- On the sphere (`χ = 2`), every singular foliation admitting an adapted rectangular complex has
-nonempty singular set `Sing(F) ≠ ∅`. -/
+/-- If `F` admits an adapted foliated rectangular complex `C` with `χ(C) = 2` (as on the sphere),
+then its singular set `Sing(F)` is nonempty. -/
 theorem singularities_nonempty_of_eulerChar_eq_two (hχ : C.eulerChar = 2) :
     F.singularities.Nonempty := by
   refine Set.nonempty_iff_ne_empty.mpr fun hemp ↦ ?_
   have hsum := C.two_mul_eulerChar_eq_eulerPoincareSum
   rw [hχ, F.eulerPoincareSum_of_singularities_eq_empty hemp] at hsum; omega
 
-/-- On the sphere (`χ = 2`), if every singularity of `F` is a `1`-prong spine, then `F` has
-exactly `4` singularities. -/
+/-- If `F` admits an adapted foliated rectangular complex `C` with `χ(C) = 2` (as on the sphere)
+and every singularity is a `1`-prong spine, then `F` has exactly `4` singularities. -/
 theorem card_singularities_eq_four_of_eulerChar_eq_two (hχ : C.eulerChar = 2)
     (hsp : ∀ s ∈ F.singularities, F.prongs s = 1) :
     F.finite_singularities.toFinset.card = 4 := by
@@ -961,8 +1274,8 @@ theorem card_singularities_eq_four_of_eulerChar_eq_two (hχ : C.eulerChar = 2)
     simp [hsp s (F.finite_singularities.mem_toFinset.mp hs)]] at hsum
   simp only [Finset.sum_const, nsmul_eq_mul, mul_one] at hsum; omega
 
-/-- On the torus (`χ = 0`), any singular foliation admitting an adapted rectangular complex without
-`1`-prong singularities is nonsingular (`Sing(F) = ∅`). -/
+/-- If `F` admits an adapted foliated rectangular complex `C` with `χ(C) = 0` (as on the torus)
+and has no `1`-prong singularities, then `F` is nonsingular (`Sing(F) = ∅`). -/
 theorem singularities_eq_empty_of_eulerChar_eq_zero (hχ : C.eulerChar = 0)
     (hno : ∀ s ∈ F.singularities, F.prongs s ≠ 1) :
     F.singularities = ∅ := by
@@ -980,8 +1293,9 @@ theorem singularities_eq_empty_of_eulerChar_eq_zero (hχ : C.eulerChar = 0)
       have h3 := (F.prongs_of_mem hm).resolve_left (hno s hm); omega
   omega
 
-/-- On a closed surface of genus `g ≥ 2` (`χ = 2 - 2 g`), every singular foliation admitting an
-adapted rectangular complex possesses at least one singularity with `P_F(s) ≥ 3`. -/
+/-- If `F` admits an adapted foliated rectangular complex `C` with `χ(C) = 2 - 2 g` for `g ≥ 2`
+(as on a closed orientable surface of genus `g`), then `F` has at least one singularity with
+`P_F(s) ≥ 3`. -/
 theorem exists_three_le_prongs_of_two_le_genus {g : ℕ} (hg : 2 ≤ g)
     (hχ : C.eulerChar = 2 - 2 * (g : ℤ)) :
     ∃ s ∈ F.singularities, 3 ≤ F.prongs s := by
@@ -993,6 +1307,84 @@ theorem exists_three_le_prongs_of_two_le_genus {g : ℕ} (hg : 2 ≤ g)
       have h1 := (F.prongs_of_mem hm).resolve_right (not_le.mpr (hall s hm)); omega
   have hsum := C.eulerPoincareSum_eq_four_sub_four_mul_genus hχ
   omega
+
+/-- Pushforward of a foliated rectangular complex `C` adapted to `F` along a homeomorphism
+`h : S ≃ₜ S'`. -/
+def map {S' : Type*} [TopologicalSpace S'] (C : FoliatedRectComplex F) (h : S ≃ₜ S') :
+    FoliatedRectComplex (F.map h) where
+  vertices := C.vertices.map h.toEmbedding
+  vertices_nonempty := C.vertices_nonempty.map
+  singularities_subset := by
+    intro y hy
+    rcases hy with ⟨x, hx, rfl⟩
+    exact Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x, C.singularities_subset hx, rfl⟩)
+  numEdges := C.numEdges
+  isHoriz := C.isHoriz
+  edgeMap e := h ∘ C.edgeMap e
+  edgeMap_continuousOn e := h.continuous.comp_continuousOn (C.edgeMap_continuousOn e)
+  edgeMap_injOn_Ioo e := h.injective.comp_injOn (C.edgeMap_injOn_Ioo e)
+  edgeMap_zero_mem e := Finset.mem_map.mpr ⟨C.edgeMap e 0, C.edgeMap_zero_mem e, rfl⟩
+  edgeMap_one_mem e := Finset.mem_map.mpr ⟨C.edgeMap e 1, C.edgeMap_one_mem e, rfl⟩
+  edgeMap_Ioo_disjoint_vertices e := by
+    rw [Set.image_comp, Finset.coe_map]
+    change Disjoint (h '' _) (h '' _)
+    rw [Set.disjoint_image_iff h.injective]
+    exact C.edgeMap_Ioo_disjoint_vertices e
+  edgeMap_Ioo_pairwiseDisjoint _ _ hne := by
+    dsimp only
+    rw [Set.image_comp, Set.image_comp, Set.disjoint_image_iff h.injective]
+    exact C.edgeMap_Ioo_pairwiseDisjoint hne
+  numFaces := C.numFaces
+  numFaces_pos := C.numFaces_pos
+  faceMap f := h ∘ C.faceMap f
+  faceMap_continuousOn f := h.continuous.comp_continuousOn (C.faceMap_continuousOn f)
+  faceMap_injOn_Ioo f := h.injective.comp_injOn (C.faceMap_injOn_Ioo f)
+  faceMap_Ioo_pairwiseDisjoint _ _ hne := by
+    dsimp only
+    rw [Set.image_comp, Set.image_comp, Set.disjoint_image_iff h.injective]
+    exact C.faceMap_Ioo_pairwiseDisjoint hne
+  faceMap_Ioo_disjoint_edges f e := by
+    rw [Set.image_comp, Set.image_comp, Set.disjoint_image_iff h.injective]
+    exact C.faceMap_Ioo_disjoint_edges f e
+  cover := by
+    have hcov : (⋃ f : Fin C.numFaces, (h ∘ C.faceMap f) '' (Set.Icc 0 1 ×ˢ Set.Icc 0 1)) =
+        h '' (⋃ f : Fin C.numFaces, C.faceMap f '' (Set.Icc 0 1 ×ˢ Set.Icc 0 1)) := by
+      rw [Set.image_iUnion]
+      exact Set.iUnion_congr fun f ↦ Set.image_comp h (C.faceMap f) _
+    rw [hcov, C.cover, Set.image_univ, h.surjective.range_eq]
+  sideEdge := C.sideEdge
+  sideRev := C.sideRev
+  faceMap_side f s t ht := congr_arg h (C.faceMap_side f s t ht)
+  isHoriz_sideEdge := C.isHoriz_sideEdge
+  card_incident_sides := C.card_incident_sides
+  faceMap_horiz_mem_leaf f y hy x hx := by
+    simp only [Function.comp_apply, SingularFoliation.map_leaf, h.symm_apply_apply]
+    exact ⟨C.faceMap f (x, y), C.faceMap_horiz_mem_leaf f y hy x hx, rfl⟩
+  faceMap_vert_isTransverseArc f x hx a b ha hab hb :=
+    (C.faceMap_vert_isTransverseArc f x hx a b ha hab hb).map h
+  local_separatrices w hw := by
+    rcases Finset.mem_map.mp hw with ⟨v, hv, rfl⟩
+    obtain ⟨U, hU, hvU, hcard, δ, hδ0, hδ1, hsep⟩ := C.local_separatrices v hv
+    refine ⟨h '' U, h.isOpenMap U hU, ⟨v, hvU, rfl⟩, ?_, δ, hδ0, hδ1, ?_⟩
+    · change ((F.map h).plaqueSeparatrices (h '' U) (h v)).ncard = (F.map h).prongs (h v)
+      simp [F.ncard_plaqueSeparatrices_map h U v, hcard]
+    · change (F.map h).plaqueSeparatrices (h '' U) (h v) = _
+      rw [F.plaqueSeparatrices_map h U v, hsep, Set.image_image]
+      ext D
+      simp only [Set.mem_image, Set.mem_ofPred_eq, Function.comp_apply, Equiv.coe_toEmbedding,
+        Homeomorph.coe_toEquiv, h.injective.eq_iff]
+      simp_rw [Set.image_image]
+
+/-- Pushing a foliated rectangular complex forward along a homeomorphism preserves `numFaces`. -/
+@[simp, grind =] theorem map_numFaces {S' : Type*} [TopologicalSpace S']
+    (C : FoliatedRectComplex F) (h : S ≃ₜ S') :
+    (C.map h).numFaces = C.numFaces := rfl
+
+/-- Pushing a foliated rectangular complex forward along a homeomorphism preserves `eulerChar`. -/
+@[simp, grind =] theorem map_eulerChar {S' : Type*} [TopologicalSpace S']
+    (C : FoliatedRectComplex F) (h : S ≃ₜ S') :
+    (C.map h).eulerChar = C.eulerChar := by
+  simp [eulerChar_def, map]
 
 end FoliatedRectComplex
 end FoliatedRectComplex

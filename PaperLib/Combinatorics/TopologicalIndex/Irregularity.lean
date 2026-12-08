@@ -419,17 +419,17 @@ variable {V W : Type*}
 
 /-- The **total $\sigma$-irregularity**
 $\sigma_t(G) = \sum_{\{u, v\} \subseteq V,\, u \ne v} (d_u - d_v)^2$ of a finite simple graph `G`,
-defined without `[DecidableEq V]` via `(⊤ : SimpleGraph V).edgeWeightSum`. -/
+defined without `[DecidableEq V]` via `(⊤ : SimpleGraph V).symEdgeWeightSum`. -/
 noncomputable def sigmaTotalIrregularity [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : ℝ :=
   let _ := Classical.decEq V
-  (⊤ : SimpleGraph V).edgeWeightSum
+  (⊤ : SimpleGraph V).symEdgeWeightSum
     (fun u v ↦ ((G.degree u : ℝ) - (G.degree v : ℝ)) ^ 2) (fun _ _ ↦ by ring)
 
 theorem sigmaTotalIrregularity_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.sigmaTotalIrregularity =
       let _ := Classical.decEq V
-      (⊤ : SimpleGraph V).edgeWeightSum
+      (⊤ : SimpleGraph V).symEdgeWeightSum
         (fun u v ↦ ((G.degree u : ℝ) - (G.degree v : ℝ)) ^ 2) (fun _ _ ↦ by ring) := rfl
 
 theorem sigmaTotalIrregularity_congr_decidable [Fintype V] (G : SimpleGraph V)

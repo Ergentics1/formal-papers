@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomainGreen
+public import PaperLib.Analysis.ParabolicEllipticSchauder.DefiningBoundary
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
@@ -20,9 +21,9 @@ Standard Lean axioms integral-geometric boundary foundations on smooth bounded d
    total mass `2 π ^ (n / 2) / Γ(n / 2)` (`4 π` in `ℝ³`), isometric/antipodal invariance, equator
    nullity, full-sphere quadratic moment `|S^{n-1}| / n`, and hemisphere `0`th, `1`st, and `2`nd
    cosine moments (`|S^{n-1}| / 2`, `ω_{n-1}`, and `|S^{n-1}| / (2 n)`).
-2. **Canonical inward unit normal, inward sphere bundle, and Liouville boundary measure**
-   (`TauCeti.PDE.inwardUnitNormal`, `TauCeti.PDE.inwardSphereBundle`,
-   `TauCeti.PDE.inwardBundleMeasure`): canonical boundary inward normal, measurable inward bundle
+2. **Inward unit normal regularity, inward sphere bundle, and Liouville boundary measure**
+   (`TauCeti.PDE.inwardSphereBundle`, `TauCeti.PDE.inwardBundleMeasure`): regularity and explicit
+   formulas for `TauCeti.PDE.inwardUnitNormal` on smooth bounded domains, measurable inward bundle
    `U⁺ = {(x, σ) ∈ ∂Ω × S^{n-1} : ⟪σ, ν_Ω(x)⟫_ℝ > 0}`, cosine-weighted boundary measure, and
    boundary projection identities for unweighted, linear-cosine, and quadratic-cosine weights.
 
@@ -31,8 +32,8 @@ Standard Lean axioms integral-geometric boundary foundations on smooth bounded d
 * `TauCeti.PDE.unitSphereMeasure`, `TauCeti.PDE.unitSphereMeasure_univ`,
   `TauCeti.PDE.setIntegral_hemisphere_one`, `TauCeti.PDE.setIntegral_hemisphere_inner`,
   `TauCeti.PDE.integral_inner_sq_unitSphereMeasure`, `TauCeti.PDE.setIntegral_hemisphere_inner_sq`.
-* `TauCeti.PDE.inwardUnitNormal`, `TauCeti.PDE.inwardUnitNormal_ball`,
-  `TauCeti.PDE.inwardSphereBundle`, `TauCeti.PDE.nontrivial_inwardSphereBundle_ball`,
+* `TauCeti.PDE.inwardUnitNormal_ball`, `TauCeti.PDE.inwardSphereBundle`,
+  `TauCeti.PDE.nontrivial_inwardSphereBundle_ball`,
   `TauCeti.PDE.inwardBundleMeasure`, `TauCeti.PDE.integral_inwardBundleMeasure_fst`,
   `TauCeti.PDE.setIntegral_inwardSphereBundle_fst`,
   `TauCeti.PDE.setIntegral_inwardSphereBundle_mul_inner_sq`.
@@ -469,25 +470,10 @@ section InwardSphereBundle
 
 variable {n : ℕ}
 
-/-- Canonical inward unit normal vector field of `Ω ⊆ EuclideanSpace ℝ (Fin n)` (`0` off `∂Ω`). -/
-def inwardUnitNormal (Ω : Set (EuclideanSpace ℝ (Fin n)))
-    (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
-  @dite _ (∃ ν, HasInwardUnitNormalAt Ω ν x) (Classical.propDecidable _)
-    (fun h ↦ h.choose) (fun _ ↦ 0)
-
-/-- Definitional unfolding of `inwardUnitNormal`. -/
-theorem inwardUnitNormal_def (Ω : Set (EuclideanSpace ℝ (Fin n)))
-    (x : EuclideanSpace ℝ (Fin n)) :
-    inwardUnitNormal Ω x =
-      @dite _ (∃ ν, HasInwardUnitNormalAt Ω ν x) (Classical.propDecidable _)
-        (fun h ↦ h.choose) (fun _ ↦ 0) := by rw [inwardUnitNormal]
-
 /-- Outside `frontier Ω`, `inwardUnitNormal Ω` vanishes identically. -/
 theorem inwardUnitNormal_of_notMem_frontier {Ω : Set (EuclideanSpace ℝ (Fin n))}
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∉ frontier Ω) : inwardUnitNormal Ω x = 0 := by
-  rw [inwardUnitNormal_def]; split_ifs with h
-  · obtain ⟨ν, hν⟩ := h; exact (hx (hasInwardUnitNormalAt_iff.mp hν).1).elim
-  · rfl
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∉ frontier Ω) : inwardUnitNormal Ω x = 0 :=
+  inwardUnitNormal_of_not_mem_frontier hx
 
 /-- On a smooth bounded domain (`n ≥ 2`), any `ν` with `HasInwardUnitNormalAt Ω ν x` equals
 `inwardUnitNormal Ω x`. -/
@@ -497,10 +483,8 @@ theorem inwardUnitNormal_eq_of_hasInwardUnitNormalAt (hn : 2 ≤ n)
     inwardUnitNormal Ω x = ν := by
   obtain ⟨ρ, -, -, -, -, hρ_grad⟩ := exists_globalSmoothDefiningFunction hn hΩ
   have hxfr : x ∈ frontier Ω := (hasInwardUnitNormalAt_iff.mp h).1
-  rw [inwardUnitNormal_def]; split_ifs with hex
-  · exact (((hρ_grad x hxfr).2 hex.choose).mp hex.choose_spec).trans
-      (((hρ_grad x hxfr).2 ν).mp h).symm
-  · exact (hex ⟨ν, h⟩).elim
+  exact inwardUnitNormal_eq_of_unique h fun ν' hν' ↦
+    (((hρ_grad x hxfr).2 ν').mp hν').trans (((hρ_grad x hxfr).2 ν).mp h).symm
 
 /-- On `frontier Ω`, `inwardUnitNormal Ω` agrees with `gradient ρ` for any smooth global defining
 function `ρ` of `Ω` (`n ≥ 2`). -/
@@ -515,8 +499,8 @@ theorem inwardUnitNormal_eq_gradient_of_definingFunction (hn : 2 ≤ n)
 
 /-- At every `x ∈ frontier Ω` of a smooth bounded domain (`n ≥ 2`), `inwardUnitNormal Ω x`
 satisfies `HasInwardUnitNormalAt Ω (inwardUnitNormal Ω x) x`. -/
-theorem hasInwardUnitNormalAt_inwardUnitNormal (hn : 2 ≤ n)
-    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsSmoothBoundedDomain Ω)
+theorem IsSmoothBoundedDomain.hasInwardUnitNormalAt_inwardUnitNormal
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsSmoothBoundedDomain Ω) (hn : 2 ≤ n)
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ frontier Ω) :
     HasInwardUnitNormalAt Ω (inwardUnitNormal Ω x) x := by
   obtain ⟨ρ, -, -, -, -, hρ_grad⟩ := exists_globalSmoothDefiningFunction hn hΩ
@@ -528,7 +512,7 @@ theorem hasInwardUnitNormalAt_inwardUnitNormal (hn : 2 ≤ n)
 theorem norm_inwardUnitNormal (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : IsSmoothBoundedDomain Ω) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ frontier Ω) :
     ‖inwardUnitNormal Ω x‖ = 1 :=
-  (hasInwardUnitNormalAt_iff.mp (hasInwardUnitNormalAt_inwardUnitNormal hn hΩ hx)).2.1
+  (hasInwardUnitNormalAt_iff.mp (hΩ.hasInwardUnitNormalAt_inwardUnitNormal hn hx)).2.1
 
 /-- Norm of `inwardUnitNormal Ω x` is at most `1` at every `x ∈ ℝⁿ` (`n ≥ 2`). -/
 theorem norm_inwardUnitNormal_le_one (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin n))}
@@ -961,7 +945,7 @@ theorem inwardUnitNormal_ball (hn : 2 ≤ n) {c : EuclideanSpace ℝ (Fin n)} {R
     exact ⟨fun h ↦ by nlinarith [norm_nonneg (y - c)], fun h ↦ by nlinarith [norm_nonneg (y - c)]⟩
   have hchar := (hasInwardUnitNormalAt_iff_of_definingFunction hn Metric.isOpen_ball isOpen_univ
     (mem_univ x) hx_fr hφ_cd hgrad_ne hchart (inwardUnitNormal (Metric.ball c R) x)).mp
-    (hasInwardUnitNormalAt_inwardUnitNormal hn hΩ hx_fr)
+    (hΩ.hasInwardUnitNormalAt_inwardUnitNormal hn hx_fr)
   rw [hchar, hgrad_φ, norm_smul, Real.norm_of_nonneg zero_le_two, hx_norm, smul_smul]
   congr 1; rw [show (2 * R)⁻¹ * 2 = R⁻¹ by field_simp [hR.ne']]
 

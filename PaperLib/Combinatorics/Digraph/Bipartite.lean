@@ -170,7 +170,7 @@ theorem mono (h : D₂.IsBipartiteWith U W) (hle : D₁ ≤ D₂) : D₁.IsBipar
 /-- Reversing all arcs of a bipartite digraph preserves its bipartition `(U, W)`. -/
 theorem reverse (h : D.IsBipartiteWith U W) : D.reverse.IsBipartiteWith U W :=
   ⟨h.disjoint, h.union_eq,
-    fun _ _ hadj ↦ ((h.mem_of_adj ((reverse_adj D _ _).mp hadj)).symm).imp And.symm And.symm⟩
+    fun _ _ hadj ↦ ((h.mem_of_adj (reverse_adj.mp hadj)).symm).imp And.symm And.symm⟩
 
 /-- The inclusive underlying simple graph satisfies `SimpleGraph.IsBipartiteWith U W`. -/
 theorem toSimpleGraphInclusive (h : D.IsBipartiteWith U W) :

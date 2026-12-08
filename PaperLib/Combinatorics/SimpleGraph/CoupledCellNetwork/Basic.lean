@@ -308,35 +308,41 @@ theorem inputSetEquiv_apply (G : CoupledCellNetwork C) (c : C) (e : G.InputSet c
 theorem inputSetEquiv_symm_apply (G : CoupledCellNetwork C) (c : C) (d : {d : C // G.edge d c}) :
     ((G.inputSetEquiv c).symm d).1.1.1 = d.1 := rfl
 
-/-- An arrow-type preserving bijection `β : I(c) ≃ I(d)` between the input sets of `c` and `d`
-(elements of `B(c, d)`). -/
+/-- An input isomorphism `β ∈ B(c, d)` between cell-equivalent cells `c` and `d`, consisting of
+a bijection `I(c) ≃ I(d)` preserving arrow types together with `G.cellRel.r c d`. -/
 @[ext]
 structure InputEquiv (G : CoupledCellNetwork C) (c d : C) where
   /-- Underlying bijection between input sets `I(c)` and `I(d)`. -/
   toEquiv : G.InputSet c ≃ G.InputSet d
+  /-- The target cells `c` and `d` are cell-equivalent (`c ~_C d`). -/
+  rel_cell : G.cellRel.r c d
   /-- Each input edge `a ∈ I(c)` is edge-equivalent to `toEquiv a ∈ I(d)`. -/
   rel_edge : ∀ a : G.InputSet c, G.edgeRel.r (toEquiv a).1 a.1
 
-/-- Coercion of an input bijection `β ∈ B(c, d)` to a function `I(c) → I(d)`. -/
+/-- Coercion of an input isomorphism `β ∈ B(c, d)` to a function `I(c) → I(d)`. -/
 instance instCoeFunInputEquiv (G : CoupledCellNetwork C) (c d : C) :
     CoeFun (G.InputEquiv c d) (fun _ ↦ G.InputSet c → G.InputSet d) where coe β := β.toEquiv
 
-/-- The identity input-set bijection on `I(c)`. -/
+/-- The identity input isomorphism on `I(c)`. -/
 def InputEquiv.refl (G : CoupledCellNetwork C) (c : C) : G.InputEquiv c c where
-  toEquiv := Equiv.refl _; rel_edge a := G.edgeRel.iseqv.refl a.1
+  toEquiv := Equiv.refl _
+  rel_cell := G.cellRel.iseqv.refl c
+  rel_edge a := G.edgeRel.iseqv.refl a.1
 
-/-- The inverse of an input-set bijection `β ∈ B(c, d)`, lying in `B(d, c)`. -/
+/-- The inverse of an input isomorphism `β ∈ B(c, d)`, lying in `B(d, c)`. -/
 def InputEquiv.symm {G : CoupledCellNetwork C} {c d : C} (β : G.InputEquiv c d) :
     G.InputEquiv d c where
   toEquiv := β.toEquiv.symm
+  rel_cell := G.cellRel.iseqv.symm β.rel_cell
   rel_edge b := by
     have h := β.rel_edge (β.toEquiv.symm b); rw [Equiv.apply_symm_apply] at h
     exact G.edgeRel.iseqv.symm h
 
-/-- Composition of input-set bijections `β₁ ∈ B(c, d)` and `β₂ ∈ B(d, e)`. -/
+/-- Composition of input isomorphisms `β₁ ∈ B(c, d)` and `β₂ ∈ B(d, e)`. -/
 def InputEquiv.trans {G : CoupledCellNetwork C} {c d e : C}
     (β₁ : G.InputEquiv c d) (β₂ : G.InputEquiv d e) : G.InputEquiv c e where
   toEquiv := β₁.toEquiv.trans β₂.toEquiv
+  rel_cell := G.cellRel.iseqv.trans β₁.rel_cell β₂.rel_cell
   rel_edge a := G.edgeRel.iseqv.trans (β₂.rel_edge (β₁ a)) (β₁.rel_edge a)
 
 @[simp] theorem InputEquiv.refl_apply (G : CoupledCellNetwork C) (c : C) (a : G.InputSet c) :
@@ -361,14 +367,22 @@ def inputEquivRel (G : CoupledCellNetwork C) : Setoid C where
 @[simp] theorem inputEquivRel_iff (G : CoupledCellNetwork C) (c d : C) :
     G.inputEquivRel.r c d ↔ Nonempty (G.InputEquiv c d) := Iff.rfl
 
+/-- Input equivalence refines cell equivalence (`~_I ≤ ~_C`). -/
+theorem inputEquivRel_le_cellRel (G : CoupledCellNetwork C) :
+    G.inputEquivRel ≤ G.cellRel := fun _ _ ⟨β⟩ ↦ β.rel_cell
+
 /-- A coupled cell network is homogeneous if every pair of cells is input equivalent. -/
 def IsHomogeneous (G : CoupledCellNetwork C) : Prop := ∀ c d : C, Nonempty (G.InputEquiv c d)
 
 @[simp, grind =] theorem isHomogeneous_iff (G : CoupledCellNetwork C) :
     G.IsHomogeneous ↔ ∀ c d : C, Nonempty (G.InputEquiv c d) := Iff.rfl
 
+/-- All cells of a homogeneous coupled cell network are cell-equivalent. -/
+theorem IsHomogeneous.cellRel {G : CoupledCellNetwork C} (hhom : G.IsHomogeneous) (c d : C) :
+    G.cellRel.r c d := (hhom c d).elim InputEquiv.rel_cell
+
 /-- In a homogeneous network, any two edge-equivalent input arrows `e₁ ∈ I(c)` and `e₂ ∈ I(d)`
-are related by an input bijection `β ∈ B(c, d)` satisfying `β e₁ = e₂`. -/
+are related by an input isomorphism `β ∈ B(c, d)` satisfying `β e₁ = e₂`. -/
 theorem IsHomogeneous.exists_inputEquiv_eq_of_edgeRel {G : CoupledCellNetwork C}
     (hhom : G.IsHomogeneous) {c d : C} (e₁ : G.InputSet c) (e₂ : G.InputSet d)
     (hrel : G.edgeRel.r e₁.1 e₂.1) : ∃ β : G.InputEquiv c d, β e₁ = e₂ := by
@@ -377,6 +391,7 @@ theorem IsHomogeneous.exists_inputEquiv_eq_of_edgeRel {G : CoupledCellNetwork C}
   have hb : G.edgeRel.r (β₀ e₁).1 e₂.1 := G.edgeRel.iseqv.trans (β₀.rel_edge e₁) hrel
   let τ : G.InputEquiv d d :=
     { toEquiv := Equiv.swap (β₀ e₁) e₂
+      rel_cell := G.cellRel.iseqv.refl d
       rel_edge := fun a ↦ by
         by_cases h1 : a = β₀ e₁
         · subst h1; rw [Equiv.swap_apply_left]; exact G.edgeRel.iseqv.symm hb
@@ -450,7 +465,7 @@ theorem isRegular_ofSimpleGraph_iff (S : SimpleGraph C) [Fintype C] [DecidableRe
     have hc : Fintype.card (S.neighborSet c) = Fintype.card (S.neighborSet d) := by
       rw [S.card_neighborSet_eq_degree c, S.card_neighborSet_eq_degree d, hdeg c d]
     obtain ⟨e⟩ := Fintype.card_eq.mp hc
-    exact ⟨⟨(heq c).trans (e.trans (heq d).symm), fun _ ↦ trivial⟩⟩
+    exact ⟨⟨(heq c).trans (e.trans (heq d).symm), trivial, fun _ ↦ trivial⟩⟩
 
 /-- Construct a coupled cell network with identical cells from a loopless edge coloring
 `color : C → C → Option κ` (`none` encodes absence of an edge). -/
@@ -666,7 +681,8 @@ def polydiagonalSubmodule (R : Setoid C) (P : Type*) [AddCommGroup P] [Module �
 variable (G : CoupledCellNetwork C)
 
 /-- An equivalence relation `R` on cells is balanced for `G` if `R.r c d` implies the existence
-of an input-set bijection `β ∈ B(c, d)` matching `R`-classes of input tails. -/
+of an input isomorphism `β ∈ B(c, d)` (in particular `c ~_C d`) matching `R`-classes of input
+tails. -/
 def IsBalanced (R : Setoid C) : Prop :=
   ∀ c d, R.r c d → ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.1.1.1 (β e).1.1.1
 
@@ -674,6 +690,11 @@ def IsBalanced (R : Setoid C) : Prop :=
     G.IsBalanced R ↔
       ∀ c d, R.r c d → ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.1.1.1 (β e).1.1.1 :=
   Iff.rfl
+
+/-- Every balanced equivalence relation refines cell equivalence (`R ≤ ~_C`). -/
+theorem IsBalanced.le_cellRel {G : CoupledCellNetwork C} {R : Setoid C}
+    (hbal : G.IsBalanced R) : R ≤ G.cellRel :=
+  fun c d hcd ↦ (hbal c d hcd).elim fun β _ ↦ β.rel_cell
 
 /-- A subset `S ⊆ C → P` is a synchrony subspace of `G` if `S = polydiagonal R P` for some
 balanced equivalence relation `R` on `C`. -/
@@ -732,14 +753,18 @@ private lemma adjMatrix_mulVec_indicator_card {C : Type u} (G : CoupledCellNetwo
   rw [hsum, Finset.sum_boole]
 
 /-- Stewart–Golubitsky–Török characterization: an equivalence relation `R` is balanced for `G`
-if and only if every class adjacency matrix `G.adjMatrix ξ` leaves `polydiagonal R ℝ` invariant. -/
+if and only if `R` refines `G.cellRel` and every class adjacency matrix `G.adjMatrix ξ` leaves
+`polydiagonal R ℝ` invariant. -/
 theorem isBalanced_iff_adjMatrix_invariant [Fintype C] (R : Setoid C) :
     G.IsBalanced R ↔
-      ∀ ξ : Quotient G.edgeRel,
-        Set.MapsTo (G.adjMatrix ξ).mulVec (polydiagonal R ℝ) (polydiagonal R ℝ) := by
+      R ≤ G.cellRel ∧
+        ∀ ξ : Quotient G.edgeRel,
+          Set.MapsTo (G.adjMatrix ξ).mulVec (polydiagonal R ℝ) (polydiagonal R ℝ) := by
   constructor
-  · intro hbal ξ; exact hbal.mapsTo_of_isAdmissible (G.isAdmissible_adjMatrix_mulVec ξ)
-  · intro hinv c d hcd
+  · intro hbal
+    exact ⟨hbal.le_cellRel,
+      fun ξ ↦ hbal.mapsTo_of_isAdmissible (G.isAdmissible_adjMatrix_mulVec ξ)⟩
+  · rintro ⟨hR, hinv⟩ c d hcd
     classical
     let φ : ∀ x : C, G.InputSet x → Quotient G.edgeRel × Quotient R :=
       fun _ e ↦ (Quotient.mk G.edgeRel e.1, Quotient.mk R e.1.1.1)
@@ -774,7 +799,8 @@ theorem isBalanced_iff_adjMatrix_invariant [Fintype C] (R : Setoid C) :
       exact ⟨(heqSub c).trans (ecd.trans (heqSub d).symm)⟩
     let ψ := fun z ↦ (hfib z).some
     let eEquiv : G.InputSet c ≃ G.InputSet d := Equiv.ofFiberEquiv ψ
-    refine ⟨⟨eEquiv, fun a ↦ Quotient.exact (congrArg Prod.fst (Equiv.ofFiberEquiv_map ψ a))⟩,
+    refine ⟨⟨eEquiv, hR hcd,
+      fun a ↦ Quotient.exact (congrArg Prod.fst (Equiv.ofFiberEquiv_map ψ a))⟩,
       fun a ↦ R.iseqv.symm (Quotient.exact (congrArg Prod.snd (Equiv.ofFiberEquiv_map ψ a)))⟩
 
 /-- Stewart–Golubitsky–Török equivalence: on a finite cell type, `R` is balanced for `G`
@@ -784,7 +810,18 @@ theorem isBalanced_iff_isRobustlyPolysynchronous [Finite C] (R : Setoid C) :
   have : Fintype C := Fintype.ofFinite C
   refine ⟨fun h P f hf ↦ h.mapsTo_of_isAdmissible hf, fun h ↦ ?_⟩
   rw [G.isBalanced_iff_adjMatrix_invariant R]
-  exact fun ξ ↦ h ℝ (G.adjMatrix ξ).mulVec (G.isAdmissible_adjMatrix_mulVec ξ)
+  refine ⟨fun c d hcd ↦ ?_,
+    fun ξ ↦ h ℝ (G.adjMatrix ξ).mulVec (G.isAdmissible_adjMatrix_mulVec ξ)⟩
+  classical
+  let f : (C → Bool) → (C → Bool) := fun _ u ↦ decide (G.cellRel.r c u)
+  have hf : G.IsAdmissible f :=
+    ⟨fun _ _ _ _ _ ↦ rfl, fun u v β _ _ _ _ ↦ by
+      simp only [f, decide_eq_decide]
+      exact ⟨fun hcu ↦ G.cellRel.iseqv.trans hcu β.rel_cell,
+        fun hcv ↦ G.cellRel.iseqv.trans hcv (G.cellRel.iseqv.symm β.rel_cell)⟩⟩
+  have hmap := h Bool f hf (const_mem_polydiagonal R false) c d hcd
+  have htrue : decide (G.cellRel.r c c) = true := decide_eq_true (G.cellRel.iseqv.refl c)
+  exact of_decide_eq_true (hmap.symm.trans htrue)
 
 /-- Balancedness criterion for finite `ofEdgeColoring` networks in terms of color-and-class
 input counts. -/
@@ -852,7 +889,7 @@ theorem isBalanced_ofEdgeColoring_iff {κ : Type*} [Fintype C] [DecidableEq κ]
         exact ⟨(hfc c).trans (ecd.trans (hfc d).symm)⟩
     let ψ := fun z ↦ (hfib z).some
     let eEquiv : G.InputSet c ≃ G.InputSet d := Equiv.ofFiberEquiv ψ
-    refine ⟨⟨eEquiv, fun a ↦ ?_⟩, fun a ↦ ?_⟩
+    refine ⟨⟨eEquiv, trivial, fun a ↦ ?_⟩, fun a ↦ ?_⟩
     · have hmap := congrArg Prod.fst (Equiv.ofFiberEquiv_map ψ a)
       change color (eEquiv a).1.1.1 (eEquiv a).1.1.2 = color a.1.1.1 a.1.1.2
       rw [(eEquiv a).2, a.2]; exact hmap

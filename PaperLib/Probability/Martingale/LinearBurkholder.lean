@@ -775,7 +775,7 @@ private lemma linear_burkholder_gt_two [IsFiniteMeasure μ]
             hint_orth (hUV_int.const_mul _),
         horth_zero, integral_const_mul, integral_const_mul]
     linarith
-  have hdoob := hM.integral_rpow_partialSups_norm_le (one_lt_two.trans hp) (hLp N)
+  have hdoob := hM.integral_rpow_partialSups_norm_le N (one_lt_two.trans hp) (hLp N)
   simp only [Real.norm_eq_abs] at hdoob
   have hdoob_pow : (∫ ω, U ω ^ p ∂μ) ^ ((p - 2) / p) ≤
       Real.exp 1 * (∫ ω, |M N ω| ^ p ∂μ) ^ ((p - 2) / p) := by
@@ -981,7 +981,7 @@ theorem Martingale.integral_partialSups_abs_rpow_le_linear_mul_quadraticVariatio
   have hM'_mg := martingale_stoppedSubZero hM N
   have hquad' := integrable_quadraticVariation_stoppedSubZero N hquad
   have hM'_Lp := memLp_stoppedSubZero hM hp1 N hquad N
-  have hdoob := hM'_mg.integral_rpow_partialSups_norm_le (by linarith : 1 < p) hM'_Lp
+  have hdoob := hM'_mg.integral_rpow_partialSups_norm_le N (by linarith : 1 < p) hM'_Lp
   simp only [Real.norm_eq_abs] at hdoob
   have hterm := hM'_mg.integral_abs_rpow_le_linear_mul_quadraticVariation
     (.of_forall (stoppedSubZero_zero M N)) hp N hquad'

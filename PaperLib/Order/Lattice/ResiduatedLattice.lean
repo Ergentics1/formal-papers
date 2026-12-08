@@ -1061,27 +1061,31 @@ instance instResiduatedLattice {A B : Type*} [ResiduatedLattice A] [ResiduatedLa
   mul_le_iff_le_ldiv x y z := and_congr (ResiduatedLattice.mul_le_iff_le_ldiv x.1 y.1 z.1)
     (ResiduatedLattice.mul_le_iff_le_ldiv x.2 y.2 z.2)
 
+end Prod
+
+namespace ResiduatedLattice
+
 /-- First projection of left division in a binary product of residuated lattices. -/
 @[simp, grind =]
-lemma fst_ldiv {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (x z : A × B) :
+lemma prod_ldiv_fst {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (x z : A × B) :
     (ldiv x z).1 = ldiv x.1 z.1 := rfl
 
 /-- Second projection of left division in a binary product of residuated lattices. -/
 @[simp, grind =]
-lemma snd_ldiv {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (x z : A × B) :
+lemma prod_ldiv_snd {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (x z : A × B) :
     (ldiv x z).2 = ldiv x.2 z.2 := rfl
 
 /-- First projection of right division in a binary product of residuated lattices. -/
 @[simp, grind =]
-lemma fst_rdiv {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (z y : A × B) :
+lemma prod_rdiv_fst {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (z y : A × B) :
     (rdiv z y).1 = rdiv z.1 y.1 := rfl
 
 /-- Second projection of right division in a binary product of residuated lattices. -/
 @[simp, grind =]
-lemma snd_rdiv {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (z y : A × B) :
+lemma prod_rdiv_snd {A B : Type*} [ResiduatedLattice A] [ResiduatedLattice B] (z y : A × B) :
     (rdiv z y).2 = rdiv z.2 y.2 := rfl
 
-end Prod
+end ResiduatedLattice
 
 namespace Pi
 

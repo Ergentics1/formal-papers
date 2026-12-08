@@ -3,23 +3,25 @@ module
 public import PaperLib.Combinatorics.Digraph.Acyclic
 public import PaperLib.Combinatorics.Digraph.BipartiteCycle
 public import PaperLib.Combinatorics.Digraph.Copy
+public import PaperLib.Combinatorics.Digraph.KernelPerfect
 public import Mathlib.Data.ZMod.Defs
 
 import Batteries.Data.Nat.Bitwise
-import PaperLib.Combinatorics.Digraph.MetricGirth
 import Mathlib.Data.Nat.Bitwise
 import Mathlib.Data.ZMod.Basic
 
 /-!
-# Kernels, Semi-Kernels, Kernel-Perfection, Grundy Functions, and Digraph Sums and Products
+# Semi-Kernels, Grundy Functions, and Digraph Sums and Products
 
-Independent sets, kernels, semi-kernels, kernel-perfect digraphs, Grundy functions, Cartesian sums,
-and generalized dependent lexicographic products on directed graphs (`Digraph V`, permitting
-self-loops unless excluded explicitly) over arbitrary and finite vertex types:
+Semi-kernels, odd-cycle-free digraphs, Grundy functions, Cartesian sums, and generalized dependent
+lexicographic products on directed graphs (`Digraph V`, permitting self-loops unless excluded
+explicitly) over arbitrary and finite vertex types, building on `Digraph.IsIndepSet`,
+`Digraph.IsKernelSet`, and `Digraph.IsKernelPerfect` from
+`PaperLib.Combinatorics.Digraph.{QuasiKernel, KernelPerfect}`:
 
-1. **Independence, kernels, semi-kernels, and Neumann-Lara's theorem**:
-   `Digraph.IsIndepSet`, `Digraph.IsKernelSet`, `Digraph.IsSemiKernel`, `Digraph.IsKernelPerfect`,
-   and Neumann-Lara's theorem (`Digraph.isKernelPerfect_of_forall_induce_exists_isSemiKernel`).
+1. **Semi-kernels and Neumann-Lara's theorem**:
+   `Digraph.IsSemiKernel` and Neumann-Lara's theorem
+   (`Digraph.isKernelPerfect_of_forall_induce_exists_isSemiKernel`).
 2. **Odd-cycle-free digraphs and Richardson's theorem**:
    `Digraph.HasNoOddCycle`, `Digraph.IndexedCycle` characterization, semi-kernel existence
    (`Digraph.exists_isSemiKernel_of_hasNoOddCycle`), and Richardson's theorem
@@ -37,7 +39,7 @@ self-loops unless excluded explicitly) over arbitrary and finite vertex types:
 
 ## Main declarations
 
-- `Digraph.IsIndepSet`, `Digraph.IsKernelSet`, `Digraph.IsSemiKernel`, `Digraph.IsKernelPerfect`,
+- `Digraph.IsSemiKernel`,
   `Digraph.isKernelPerfect_of_forall_induce_exists_isSemiKernel`,
   `Digraph.exists_isKernelSet_of_forall_induce_exists_isSemiKernel`
 - `Digraph.HasNoOddCycle`,
@@ -45,7 +47,7 @@ self-loops unless excluded explicitly) over arbitrary and finite vertex types:
   `Digraph.exists_isSemiKernel_of_hasNoOddCycle`, `Digraph.isKernelPerfect_of_hasNoOddCycle`
 - `Digraph.IsGrundy`, `Digraph.IsGrundy.apply_eq_sInf`, `Digraph.isGrundy_iff_forall_eq_sInf`,
   `Digraph.IsGrundy.range_eq_Iic`, `Digraph.IsGrundy.isKernelSet_zeroFiber`,
-  `Digraph.IsKernelPerfect.exists_isGrundy`, `Digraph.IsAcyclic.isKernelPerfect`,
+  `Digraph.IsKernelPerfect.exists_isGrundy`,
   `Digraph.IsAcyclic.existsUnique_isGrundy`, `Digraph.exists_isGrundy_of_isLoopless_isTrans`,
   `Digraph.exists_isGrundy_of_hasNoOddCycle`
 - `Digraph.cartesianSum`, `Digraph.piCartesianSum`, `Digraph.IsGrundy.cartesianSum`,
@@ -53,7 +55,6 @@ self-loops unless excluded explicitly) over arbitrary and finite vertex types:
   `Digraph.exists_isGrundy_piCartesianSum`, `Digraph.sigmaLexProd`,
   `Digraph.sigmaLexProdConstIsoLexProd`
 - `Digraph.not_exists_isSemiKernel_cycTournamentFinThree`,
-  `Digraph.not_exists_isKernelSet_cycTournamentFinThree`,
   `Digraph.not_exists_isGrundy_cycTournamentFinThree`, `Digraph.directedCycleZModFour`,
   `Digraph.hasNoOddCycle_directedCycleZModFour`, `Digraph.isKernelPerfect_directedCycleZModFour`,
   `Digraph.isGrundy_directedCycleZModFour_mod_two`,
@@ -72,89 +73,24 @@ namespace Digraph
 section KernelsAndSemiKernels
 variable {V W : Type*}
 
-/-- A subset `I : Set V` is independent (internally stable) in a digraph `D` if no directed arc of
-`D` has both endpoints in `I` (including self-loops). -/
-def IsIndepSet (D : Digraph V) (I : Set V) : Prop :=
-  ∀ ⦃u : V⦄, u ∈ I → ∀ ⦃v : V⦄, v ∈ I → ¬ D.Adj u v
-
-/-- Definitional unfolding of `Digraph.IsIndepSet`. -/
-lemma isIndepSet_def (D : Digraph V) (I : Set V) :
-    D.IsIndepSet I = ∀ ⦃u : V⦄, u ∈ I → ∀ ⦃v : V⦄, v ∈ I → ¬ D.Adj u v := rfl
-
-@[simp, grind =] theorem isIndepSet_iff {D : Digraph V} {I : Set V} :
-    D.IsIndepSet I ↔ ∀ ⦃u : V⦄, u ∈ I → ∀ ⦃v : V⦄, v ∈ I → ¬ D.Adj u v := .rfl
-
 /-- No arc of `D` joins two vertices of an independent set `I`. -/
 theorem IsIndepSet.not_adj {D : Digraph V} {I : Set V} (hI : D.IsIndepSet I) {u v : V}
     (hu : u ∈ I) (hv : v ∈ I) : ¬ D.Adj u v := hI hu hv
 
-/-- The empty vertex set `∅` is independent in every digraph. -/
-theorem isIndepSet_empty (D : Digraph V) : D.IsIndepSet ∅ := fun _ hu ↦ False.elim hu
-
-/-- Independence in a digraph is downward closed under set inclusion. -/
-theorem IsIndepSet.mono {D : Digraph V} {I J : Set V} (hJ : D.IsIndepSet J) (hIJ : I ⊆ J) :
-    D.IsIndepSet I := fun _ hu _ hv ↦ hJ (hIJ hu) (hIJ hv)
-
-/-- A singleton `{v}` is independent in `D` if and only if `v` has no self-loop in `D`. -/
-theorem isIndepSet_singleton_iff {D : Digraph V} {v : V} : D.IsIndepSet {v} ↔ ¬ D.Adj v v :=
-  ⟨fun h ↦ h rfl rfl, fun h _ hu _ hv ↦ by
-    rw [Set.mem_singleton_iff] at hu hv; subst hu; subst hv; exact h⟩
-
 /-- A subset `I : Set X` is independent in `D.induce X` if and only if `Subtype.val '' I` is
 independent in `D`. -/
 theorem isIndepSet_induce_iff {D : Digraph V} {X : Set V} {I : Set X} :
-    (D.induce X).IsIndepSet I ↔ D.IsIndepSet (Subtype.val '' I) := by
-  refine ⟨?_, fun h u hu v hv huv ↦ h ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩ (induce_adj.mp huv)⟩
-  rintro h _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ huv; exact h hu hv (induce_adj.mpr huv)
-
-/-- Digraph isomorphisms preserve and reflect independent vertex sets. -/
-theorem Iso.isIndepSet_image_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {I : Set V} :
-    E.IsIndepSet (φ '' I) ↔ D.IsIndepSet I := by
-  refine ⟨fun h u hu v hv huv ↦ h ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩ (φ.map_rel_iff.mpr huv), ?_⟩
-  rintro h _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ huv; exact h hu hv (φ.map_rel_iff.mp huv)
-
-/-- A subset `N : Set V` is a kernel of a digraph `D` if `N` is independent in `D` and every vertex
-outside `N` has an outgoing arc into `N`. -/
-def IsKernelSet (D : Digraph V) (N : Set V) : Prop :=
-  D.IsIndepSet N ∧ ∀ ⦃z : V⦄, z ∉ N → ∃ y ∈ N, D.Adj z y
-
-/-- Definitional unfolding of `Digraph.IsKernelSet`. -/
-lemma isKernelSet_def (D : Digraph V) (N : Set V) :
-    D.IsKernelSet N = (D.IsIndepSet N ∧ ∀ ⦃z : V⦄, z ∉ N → ∃ y ∈ N, D.Adj z y) := rfl
-
-@[simp, grind =] theorem isKernelSet_iff {D : Digraph V} {N : Set V} :
-    D.IsKernelSet N ↔ D.IsIndepSet N ∧ ∀ ⦃z : V⦄, z ∉ N → ∃ y ∈ N, D.Adj z y := .rfl
-
-/-- Every kernel of `D` is an independent set in `D`. -/
-theorem IsKernelSet.isIndepSet {D : Digraph V} {N : Set V} (hN : D.IsKernelSet N) :
-    D.IsIndepSet N := hN.1
+    (D.induce X).IsIndepSet I ↔ D.IsIndepSet (Subtype.val '' I) :=
+  IsIndepSet.induce_iff
 
 /-- Every vertex outside a kernel `N` of `D` has an outgoing arc to some vertex in `N`. -/
 theorem IsKernelSet.exists_adj_of_notMem {D : Digraph V} {N : Set V} (hN : D.IsKernelSet N)
-    {z : V} (hz : z ∉ N) : ∃ y ∈ N, D.Adj z y := hN.2 hz
-
-/-- Every kernel of a digraph on a nonempty vertex type is nonempty. -/
-theorem IsKernelSet.nonempty [Nonempty V] {D : Digraph V} {N : Set V} (hN : D.IsKernelSet N) :
-    N.Nonempty := by
-  obtain ⟨v⟩ := ‹Nonempty V›; by_cases hv : v ∈ N
-  · exact ⟨v, hv⟩
-  · obtain ⟨y, hy, -⟩ := hN.exists_adj_of_notMem hv; exact ⟨y, hy⟩
+    {z : V} (hz : z ∉ N) : ∃ y ∈ N, D.Adj z y :=
+  (isKernelSet_iff_sdiff.mp hN).2 z hz
 
 /-- The empty set `∅` is a kernel of `D` if and only if the vertex type `V` is empty. -/
-theorem isKernelSet_empty_iff_isEmpty {D : Digraph V} : D.IsKernelSet ∅ ↔ IsEmpty V := by
-  refine ⟨fun h ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ ⟨isIndepSet_empty D, fun z _ ↦ isEmptyElim z⟩⟩
-  obtain ⟨_, hy, -⟩ := h.exists_adj_of_notMem (Set.notMem_empty v); exact hy
-
-/-- Digraph isomorphisms preserve and reflect kernels. -/
-theorem Iso.isKernelSet_image_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {N : Set V} :
-    E.IsKernelSet (φ '' N) ↔ D.IsKernelSet N := by
-  refine ⟨fun ⟨hind, habs⟩ ↦ ⟨(φ.isIndepSet_image_iff).mp hind, fun z hz ↦ ?_⟩,
-    fun ⟨hind, habs⟩ ↦ ⟨(φ.isIndepSet_image_iff).mpr hind, fun w hw ↦ ?_⟩⟩
-  · have hφz : φ z ∉ φ '' N := by rintro ⟨u, hu, heq⟩; exact hz (φ.injective heq ▸ hu)
-    obtain ⟨_, ⟨y, hy, rfl⟩, hadj⟩ := habs hφz; exact ⟨y, hy, φ.map_rel_iff.mp hadj⟩
-  · obtain ⟨z, rfl⟩ := φ.surjective w
-    obtain ⟨y, hy, hadj⟩ := habs (fun hzN ↦ hw ⟨z, hzN, rfl⟩)
-    exact ⟨φ y, ⟨y, hy, rfl⟩, φ.map_rel_iff.mpr hadj⟩
+theorem isKernelSet_empty_iff_isEmpty {D : Digraph V} : D.IsKernelSet ∅ ↔ IsEmpty V :=
+  isKernelSet_empty_iff
 
 /-- A subset `S : Set V` is a semi-kernel of a digraph `D` if `S` is nonempty, independent in `D`,
 and every out-neighbor of a vertex in `S` has an outgoing arc back into `S`. -/
@@ -206,63 +142,6 @@ theorem Iso.isSemiKernel_image_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E
     obtain ⟨y, hy, hzy⟩ := habs hx (φ.map_rel_iff.mp hxw)
     exact ⟨φ y, ⟨y, hy, rfl⟩, φ.map_rel_iff.mpr hzy⟩
 
-private noncomputable def induceInduceIso (D : Digraph V) (S : Set V) (Y : Set S) :
-    ((D.induce S).induce Y).Iso (D.induce (Subtype.val '' Y)) where
-  toFun u := ⟨u.1.1, ⟨u.1, u.2, rfl⟩⟩
-  invFun w := ⟨w.2.choose, w.2.choose_spec.1⟩
-  left_inv u := Subtype.ext (Subtype.ext (⟨u.1, u.2, rfl⟩ : ∃ x ∈ Y, x.1 = u.1.1).choose_spec.2)
-  right_inv w := Subtype.ext w.2.choose_spec.2
-  map_rel_iff' := by intro a b; simp [induce_adj]
-
-/-- A digraph `D` is kernel-perfect if every induced subdigraph `D.induce X` (`X : Set V`) possesses
-a kernel. -/
-def IsKernelPerfect (D : Digraph V) : Prop := ∀ X : Set V, ∃ N : Set X, (D.induce X).IsKernelSet N
-
-/-- Definitional unfolding of `Digraph.IsKernelPerfect`. -/
-lemma isKernelPerfect_def (D : Digraph V) :
-    D.IsKernelPerfect = ∀ X : Set V, ∃ N : Set X, (D.induce X).IsKernelSet N := rfl
-
-@[simp, grind =] theorem isKernelPerfect_iff {D : Digraph V} :
-    D.IsKernelPerfect ↔ ∀ X : Set V, ∃ N : Set X, (D.induce X).IsKernelSet N := .rfl
-
-/-- Every kernel-perfect digraph possesses a kernel on its full vertex set. -/
-theorem IsKernelPerfect.exists_isKernelSet {D : Digraph V} (hD : D.IsKernelPerfect) :
-    ∃ N : Set V, D.IsKernelSet N := by
-  obtain ⟨N, hN⟩ := hD Set.univ
-  let φ : (D.induce Set.univ).Iso D := ⟨Equiv.Set.univ V, by intro a b; simp [induce_adj]⟩
-  exact ⟨φ '' N, (φ.isKernelSet_image_iff).mpr hN⟩
-
-/-- Every induced subdigraph of a kernel-perfect digraph is kernel-perfect. -/
-theorem IsKernelPerfect.induce {D : Digraph V} (hD : D.IsKernelPerfect) (S : Set V) :
-    (D.induce S).IsKernelPerfect := by
-  intro Y; obtain ⟨N, hN⟩ := hD (Subtype.val '' Y)
-  let ψ : (D.induce (Subtype.val '' Y)).Iso ((D.induce S).induce Y) :=
-    (induceInduceIso D S Y).symm
-  exact ⟨ψ '' N, (ψ.isKernelSet_image_iff).mpr hN⟩
-
-/-- Every kernel-perfect digraph is loopless. -/
-theorem IsKernelPerfect.isLoopless {D : Digraph V} (hD : D.IsKernelPerfect) : D.IsLoopless := by
-  intro v hv; obtain ⟨N, hN⟩ := hD {v}
-  have : Nonempty ({v} : Set V) := ⟨⟨v, rfl⟩⟩
-  obtain ⟨⟨u, hu⟩, huN⟩ := hN.nonempty; rw [Set.mem_singleton_iff] at hu; subst hu
-  exact hN.isIndepSet huN huN (induce_adj.mpr hv)
-
-/-- Digraph isomorphisms preserve and reflect kernel-perfection. -/
-theorem Iso.isKernelPerfect_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
-    D.IsKernelPerfect ↔ E.IsKernelPerfect := by
-  refine ⟨fun hD Y ↦ ?_, fun hE X ↦ ?_⟩
-  · obtain ⟨N, hN⟩ := hD (φ.symm '' Y)
-    have himg : φ '' (φ.symm '' Y) = Y := by
-      ext y; refine ⟨?_, fun hy ↦ ⟨φ.symm y, ⟨y, hy, rfl⟩, φ.apply_symm_apply y⟩⟩
-      rintro ⟨x, ⟨y', hy', rfl⟩, rfl⟩; simpa using hy'
-    exact ⟨φ.induce himg '' N, ((φ.induce himg).isKernelSet_image_iff).mpr hN⟩
-  · obtain ⟨N, hN⟩ := hE (φ '' X)
-    have himg : φ.symm '' (φ '' X) = X := by
-      ext x; refine ⟨?_, fun hx ↦ ⟨φ x, ⟨x, hx, rfl⟩, φ.symm_apply_apply x⟩⟩
-      rintro ⟨y, ⟨x', hx', rfl⟩, rfl⟩; simpa using hx'
-    let φ' : E.Iso D := φ.symm
-    exact ⟨φ'.induce himg '' N, ((φ'.induce himg).isKernelSet_image_iff).mpr hN⟩
-
 /-- **Neumann-Lara's theorem (1971)**: a finite digraph `D` is kernel-perfect whenever every
 nonempty induced subdigraph of `D` possesses a semi-kernel. -/
 theorem isKernelPerfect_of_forall_induce_exists_isSemiKernel [Finite V] {D : Digraph V}
@@ -296,7 +175,8 @@ theorem isKernelPerfect_of_forall_induce_exists_isSemiKernel [Finite V] {D : Dig
       obtain ⟨y, hy, hzy⟩ :=
         hK₀.exists_adj_of_notMem (z := ⟨z, hzU⟩) (fun hm ↦ hzK ⟨⟨z, hzU⟩, hm, rfl⟩)
       exact ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
-    refine ⟨{x : X | x.1 ∈ S ∪ K}, fun a ha b hb hab ↦ ?_, fun z hzN ↦ ?_⟩
+    refine ⟨{x : X | x.1 ∈ S ∪ K},
+      isKernelSet_iff_sdiff.mpr ⟨fun a ha b hb hab ↦ ?_, fun z hzN ↦ ?_⟩⟩
     · have habD : D.Adj a.1 b.1 := induce_adj.mp hab
       rcases ha with haS | haK <;> rcases hb with hbS | hbK
       · exact hS_ind haS hbS habD
@@ -612,7 +492,8 @@ theorem Iso.isGrundy_comp_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {g 
 fiber `{x : V | g x = 0}` is a kernel of `D`. -/
 theorem IsGrundy.isKernelSet_zeroFiber {D : Digraph V} {g : V → ℕ} (hg : D.IsGrundy g) :
     D.IsKernelSet {x : V | g x = 0} := by
-  refine ⟨fun u hu v hv huv ↦ hg.ne_of_adj huv (hv.trans hu.symm), fun z hz ↦ ?_⟩
+  refine isKernelSet_iff_sdiff.mpr ⟨fun u hu v hv huv ↦ hg.ne_of_adj huv (hv.trans hu.symm),
+    fun z hz ↦ ?_⟩
   obtain ⟨y, hzy, hy0⟩ := hg.exists_adj_of_lt (Nat.pos_of_ne_zero hz); exact ⟨y, hy0, hzy⟩
 
 /-- **Berge's kernel-perfect-to-Grundy theorem**: every finite kernel-perfect digraph admits a
@@ -682,10 +563,6 @@ theorem IsKernelPerfect.exists_isGrundy [Finite V] {D : Digraph V} (hD : D.IsKer
     rw [hrem_succ] at hx_succ
     obtain ⟨y, hy, hxy⟩ := hker_abs (rem k) hx_succ.1 hx_succ.2
     exact ⟨y, hxy, hg_eq_of_mem hy⟩
-
-/-- Every finite acyclic digraph is kernel-perfect. -/
-theorem IsAcyclic.isKernelPerfect [Finite V] {D : Digraph V} (hD : D.IsAcyclic) :
-    D.IsKernelPerfect := isKernelPerfect_of_hasNoOddCycle hD.hasNoOddCycle
 
 /-- Any two Grundy functions on a finite acyclic digraph coincide. -/
 theorem IsAcyclic.eq_of_isGrundy [Finite V] {D : Digraph V} (hD : D.IsAcyclic) {g₁ g₂ : V → ℕ}
@@ -924,15 +801,6 @@ theorem not_exists_isSemiKernel_cycTournamentFinThree :
   have hyx : cycTournamentFinThree.Adj y x := by
     fin_cases x <;> fin_cases y <;> revert hzy <;> decide
   exact hind hy hx hyx
-
-/-- The cyclic `3`-tournament `cycTournamentFinThree` on `Fin 3` possesses no kernel. -/
-theorem not_exists_isKernelSet_cycTournamentFinThree :
-    ¬ ∃ N : Set (Fin 3), cycTournamentFinThree.IsKernelSet N :=
-  fun ⟨N, hN⟩ ↦ not_exists_isSemiKernel_cycTournamentFinThree ⟨N, hN.isSemiKernel⟩
-
-/-- The cyclic `3`-tournament `cycTournamentFinThree` is not kernel-perfect. -/
-theorem not_isKernelPerfect_cycTournamentFinThree : ¬ cycTournamentFinThree.IsKernelPerfect :=
-  fun h ↦ not_exists_isKernelSet_cycTournamentFinThree h.exists_isKernelSet
 
 /-- The cyclic `3`-tournament `cycTournamentFinThree` possesses no Grundy function. -/
 theorem not_exists_isGrundy_cycTournamentFinThree :

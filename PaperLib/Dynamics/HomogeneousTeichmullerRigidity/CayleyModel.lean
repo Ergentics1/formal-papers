@@ -17,7 +17,9 @@ This module constructs the explicit Cayley transform between `TauCeti.UpperHalfS
 1. **Householder reflections and spatial rotations**: `lorentzOfLinearIsometryEquiv` and
    `exists_linearIsometryEquiv_map_eq`.
 2. **Cayley homeomorphism and smooth derivative**: `cayleyToHyperboloid`,
-   `hyperboloidToUpperHalfSpace`, `cayleyHomeomorph`, smoothness `contDiffAt_cayleyAmbient` /
+   `hyperboloidToUpperHalfSpace`,
+   `PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph`,
+   smoothness `contDiffAt_cayleyAmbient` /
    `contDiffAt_cayleyInvAmbient`, and the exact Riemannian metric pullback
    `lorentzForm (cayleyDeriv p u) (cayleyDeriv p v) = (p.snd ^ 2)⁻¹ * ⟪u, v⟫_ℝ`.
 3. **Isometry group isomorphism**: `upperHalfSpaceIsomMulEquivLorentz` identifying
@@ -32,7 +34,8 @@ This module constructs the explicit Cayley transform between `TauCeti.UpperHalfS
 ## Main declarations
 
 - `TauCeti.lorentzOfLinearIsometryEquiv`, `TauCeti.exists_linearIsometryEquiv_map_eq`.
-- `TauCeti.cayleyToHyperboloid`, `TauCeti.hyperboloidToUpperHalfSpace`, `TauCeti.cayleyHomeomorph`.
+- `TauCeti.cayleyToHyperboloid`, `TauCeti.hyperboloidToUpperHalfSpace`,
+  `PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph`.
 - `TauCeti.lorentzToUpperHalfSpaceIsom`, `TauCeti.upperHalfSpaceIsomMulEquivLorentz`.
 - `TauCeti.stereoToSphere`, `TauCeti.sphereInfinity`, `TauCeti.sphereZero`,
   `TauCeti.neg_lorentzForm_cayley_stereo`.
@@ -274,8 +277,17 @@ theorem cayley_hyperboloidToUpperHalfSpace (q : hyperboloid (WithLp 2 (E × ℝ)
     field_simp [hu.ne']
     ring
 
+end CayleyTransform
+
+end TauCeti
+
+namespace PaperLib.Dynamics.HomogeneousTeichmullerRigidity
+
+open TauCeti
+
 /-- The Cayley transform as a homeomorphism `UpperHalfSpace E ≃ₜ hyperboloid (WithLp 2 (E × ℝ))`. -/
-def cayleyHomeomorph : UpperHalfSpace E ≃ₜ hyperboloid (WithLp 2 (E × ℝ)) where
+def cayleyHomeomorph {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    UpperHalfSpace E ≃ₜ hyperboloid (WithLp 2 (E × ℝ)) where
   toFun := cayleyToHyperboloid
   invFun := hyperboloidToUpperHalfSpace
   left_inv := hyperboloidToUpperHalfSpace_cayley
@@ -322,6 +334,14 @@ def cayleyHomeomorph : UpperHalfSpace E ≃ₜ hyperboloid (WithLp 2 (E × ℝ))
         ((q : ℝ × WithLp 2 (E × ℝ)).1 - (q : ℝ × WithLp 2 (E × ℝ)).2.snd)⁻¹) :=
       (hs.sub hz).inv₀ fun q ↦ (hyperboloid_sub_last_pos q).ne'
     exact (WithLp.homeomorphProd 2 E ℝ).symm.continuous.comp ((hinv.smul hy).prodMk hinv)
+
+end PaperLib.Dynamics.HomogeneousTeichmullerRigidity
+
+namespace TauCeti
+
+section CayleyTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Smoothness of `cayleyAmbient` at any point with strictly positive height. -/
 theorem contDiffAt_cayleyAmbient {p : WithLp 2 (E × ℝ)} (hp : 0 < p.snd) :
@@ -1215,7 +1235,7 @@ theorem riemannianEDist_upperHalfSpace_eq_hyperboloidDist (p q : UpperHalfSpace 
   let g₂ : OrthochronousLorentz (WithLp 2 (E × ℝ)) := lorentzOfLinearIsometryEquiv R
   let Φ₂ : Isom 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E) := lorentzToUpperHalfSpaceIsom g₂
   have hΦ₂_base : Φ₂ upperHalfSpaceBasePoint = upperHalfSpaceBasePoint := by
-    apply cayleyHomeomorph.injective
+    apply PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.injective
     change cayleyToHyperboloid (Φ₂ upperHalfSpaceBasePoint) =
       cayleyToHyperboloid upperHalfSpaceBasePoint
     rw [cayleyToHyperboloid_lorentzToUpperHalfSpaceIsom]

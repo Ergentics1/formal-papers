@@ -27,17 +27,21 @@ value-permutation automorphisms of cube-hypergraphs `Hypergraph.cubeHypergraph`.
   `Hypergraph.LoosePath.toTauCetiLoosePathIso`.
 - `Hypergraph.LooseCycle`, `Hypergraph.LooseCycle.ofWrappedVertices`,
   `Hypergraph.LooseCycle.vertexSet`, `Hypergraph.LooseCycle.edgeSet`,
-  `Hypergraph.LooseCycle.mapIso`.
+  `Hypergraph.LooseCycle.ncard_edge`, `Hypergraph.LooseCycle.edge_inter_next`,
+  `Hypergraph.LooseCycle.disjoint_edges_of_not_adj`,
+  `Hypergraph.LooseCycle.ncard_edge_inter_le_one`, `Hypergraph.LooseCycle.mapIso`.
 - `Hypergraph.HasLooseHamiltonPath`, `Hypergraph.HasLooseHamiltonCycle`,
   `Hypergraph.IsLooseHamiltonConnected`, `Hypergraph.IsLooseHamiltonConnected.hasLooseHamiltonPath`,
   `Hypergraph.HasLooseHamiltonPath.dvd_order_sub_one`,
   `Hypergraph.HasLooseHamiltonCycle.dvd_order`,
+  `Hypergraph.HasLooseHamiltonCycle.three_mul_le_order`,
   `Hypergraph.not_hasLooseHamiltonCycle_of_odd_order`,
   `Hypergraph.not_hasLooseHamiltonCycle_cubeHypergraph_three`.
 - `Hypergraph.cubeHypergraphCoordPermIso`, `Hypergraph.cubeHypergraphCoordValuePermIso`:
   coordinate-permutation and coordinatewise value-permutation automorphisms of
   `Hypergraph.cubeHypergraph k n`.
 - `Hypergraph.singleEdgeCube_three_isLooseHamiltonConnected`,
+  `Hypergraph.not_hasLooseHamiltonCycle_singleEdgeCube_pred`,
   `Hypergraph.cubeHypergraph_two_two_hasLooseHamiltonCycle`: non-vacuity and sharpness witnesses.
 -/
 
@@ -75,16 +79,26 @@ theorem loosePathVertIdx_le (k ℓ : ℕ) (hk : 1 ≤ k) (j : Fin ℓ) (t : Fin 
   omega
 
 /-- Cyclic vertex index `((k - 1) * j + t) % ((k - 1) * ℓ)` inside `Fin ((k - 1) * ℓ)` for a
-`k`-uniform loose cycle (`2 ≤ k`, `0 < ℓ`). -/
-def looseCycleVertIdx (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 0 < ℓ) (j : Fin ℓ) (t : Fin k) :
+`k`-uniform loose cycle (`2 ≤ k`, `3 ≤ ℓ`). -/
+def looseCycleVertIdx (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (j : Fin ℓ) (t : Fin k) :
     Fin ((k - 1) * ℓ) :=
   ⟨((k - 1) * j.1 + t.1) % ((k - 1) * ℓ),
-    Nat.mod_lt _ (Nat.mul_pos (by omega) hℓ)⟩
+    Nat.mod_lt _ (Nat.mul_pos (by omega) (by omega))⟩
 
 /-- Definitional value of `looseCycleVertIdx`. -/
-@[simp, grind =] theorem looseCycleVertIdx_val (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 0 < ℓ)
+@[simp, grind =] theorem looseCycleVertIdx_val (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ)
     (j : Fin ℓ) (t : Fin k) :
     (looseCycleVertIdx k ℓ hk hℓ j t).1 = ((k - 1) * j.1 + t.1) % ((k - 1) * ℓ) := by rfl
+
+/-- For fixed edge `j : Fin ℓ`, the `k` cyclic vertex indices along edge `j` are distinct. -/
+theorem looseCycleVertIdx_injective_right (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (j : Fin ℓ) :
+    Function.Injective (looseCycleVertIdx k ℓ hk hℓ j) := by
+  intro t₁ t₂ h
+  have hkm : k ≤ (k - 1) * ℓ := le_trans (by omega) (Nat.mul_le_mul_left _ (by omega : 2 ≤ ℓ))
+  have hm : t₁.1 ≡ t₂.1 [MOD (k - 1) * ℓ] := Nat.ModEq.add_left_cancel' _ (congrArg Fin.val h)
+  rw [Nat.ModEq, Nat.mod_eq_of_lt (by have := t₁.isLt; omega),
+    Nat.mod_eq_of_lt (by have := t₂.isLt; omega)] at hm
+  exact Fin.ext hm
 
 end Indices
 
@@ -844,16 +858,18 @@ section LooseCycleDef
 
 variable {V : Type*}
 
-/-- A *$k$-uniform loose cycle of length `ℓ`* in `H : Hypergraph V` (`2 ≤ k`, `0 < ℓ`): an
+/-- A *$k$-uniform loose cycle of length `ℓ`* in `H : Hypergraph V` (`2 ≤ k`, `3 ≤ ℓ`): an
 injective cyclic sequence of `(k - 1) * ℓ` vertices in `V(H)` and an injective sequence of `ℓ`
 hyperedges in `E(H)` where edge `j` covers the `k` consecutive cyclic indices
-`((k - 1) * j + t) % ((k - 1) * ℓ)`. -/
+`((k - 1) * j + t) % ((k - 1) * ℓ)`. The condition `3 ≤ ℓ` ensures that every edge has
+cardinality `k`, cyclically consecutive edges intersect in a single junction vertex, and
+non-consecutive edges are disjoint. -/
 @[ext]
 structure LooseCycle (H : Hypergraph V) (k ℓ : ℕ) where
   /-- Uniformity parameter satisfies `2 ≤ k`. -/
   two_le_k : 2 ≤ k
-  /-- A loose cycle must have positive length `0 < ℓ`. -/
-  length_pos : 0 < ℓ
+  /-- A loose cycle must have length at least `3` (`3 ≤ ℓ`). -/
+  three_le_length : 3 ≤ ℓ
   /-- Cyclic sequence of `(k - 1) * ℓ` vertices along the loose cycle. -/
   vertices : Fin ((k - 1) * ℓ) → V
   /-- All vertices visited by the loose cycle are pairwise distinct. -/
@@ -869,11 +885,14 @@ structure LooseCycle (H : Hypergraph V) (k ℓ : ℕ) where
   /-- Each traversed edge `edges j` equals the `j`-th cyclic `k`-element window. -/
   edge_eq' : ∀ j : Fin ℓ,
     edges j = Set.range (fun t : Fin k ↦
-      vertices (looseCycleVertIdx k ℓ two_le_k length_pos j t))
+      vertices (looseCycleVertIdx k ℓ two_le_k three_le_length j t))
 
 namespace LooseCycle
 
 variable {H : Hypergraph V} {k ℓ : ℕ}
+
+/-- Every loose cycle has positive length `0 < ℓ`. -/
+theorem length_pos (C : H.LooseCycle k ℓ) : 0 < ℓ := by have := C.three_le_length; omega
 
 theorem vertices_injective (C : H.LooseCycle k ℓ) : Function.Injective C.vertices :=
   C.vertices_injective'
@@ -881,26 +900,110 @@ theorem vertices_injective (C : H.LooseCycle k ℓ) : Function.Injective C.verti
 theorem vertices_mem (C : H.LooseCycle k ℓ) (i : Fin ((k - 1) * ℓ)) : C.vertices i ∈ V(H) :=
   C.vertices_mem' i
 
-theorem edges_injective (C : H.LooseCycle k ℓ) : Function.Injective C.edges :=
-  C.edges_injective'
+theorem edges_injective (C : H.LooseCycle k ℓ) : Function.Injective C.edges := C.edges_injective'
 
-theorem edges_mem (C : H.LooseCycle k ℓ) (j : Fin ℓ) : C.edges j ∈ E(H) :=
-  C.edges_mem' j
+theorem edges_mem (C : H.LooseCycle k ℓ) (j : Fin ℓ) : C.edges j ∈ E(H) := C.edges_mem' j
 
 theorem edge_eq (C : H.LooseCycle k ℓ) (j : Fin ℓ) :
     C.edges j = Set.range (fun t : Fin k ↦
-      C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.length_pos j t)) :=
-  C.edge_eq' j
+      C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.three_le_length j t)) := C.edge_eq' j
+
+/-- Every hyperedge traversed by a `k`-uniform loose cycle has cardinality `k`. -/
+@[simp] theorem ncard_edge (C : H.LooseCycle k ℓ) (j : Fin ℓ) : (C.edges j).ncard = k := by
+  have hi : Function.Injective (fun t ↦ C.vertices (looseCycleVertIdx k ℓ C.two_le_k
+      C.three_le_length j t)) :=
+    C.vertices_injective.comp (looseCycleVertIdx_injective_right k ℓ C.two_le_k C.three_le_length j)
+  rw [C.edge_eq j, ← Set.image_univ, Set.ncard_image_of_injective Set.univ hi]; simp
+
+private lemma looseCycleVertIdx_eq_of_lt {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ)
+    {a b : Fin ℓ} {t₁ t₂ : Fin k} (hab : a.1 < b.1)
+    (h : looseCycleVertIdx k ℓ hk hℓ a t₁ = looseCycleVertIdx k ℓ hk hℓ b t₂) :
+    (b.1 = a.1 + 1 ∧ t₁.1 = k - 1 ∧ t₂.1 = 0) ∨
+      (a.1 = 0 ∧ b.1 + 1 = ℓ ∧ t₁.1 = 0 ∧ t₂.1 = k - 1) := by
+  have hv := congrArg Fin.val h; simp only [looseCycleVertIdx_val] at hv
+  have h1 : (k - 1) * (a.1 + 1) < (k - 1) * ℓ :=
+    Nat.mul_lt_mul_of_pos_left (by have := b.isLt; omega) (by omega)
+  have h2 : (k - 1) * (b.1 + 1) ≤ (k - 1) * ℓ := Nat.mul_le_mul_left _ b.isLt
+  rw [Nat.mul_add, mul_one] at h1 h2
+  have ha : (k - 1) * a.1 + t₁.1 < (k - 1) * ℓ := by have := t₁.isLt; omega
+  have hb : (k - 1) * b.1 + t₂.1 ≤ (k - 1) * ℓ := by have := t₂.isLt; omega
+  rw [Nat.mod_eq_of_lt ha] at hv
+  rcases Nat.lt_or_eq_of_le hb with hlt | heq
+  · rw [Nat.mod_eq_of_lt hlt] at hv
+    have hs : (k - 1) * (a.1 + 1) ≤ (k - 1) * b.1 := Nat.mul_le_mul_left _ hab
+    have := t₁.isLt; rw [Nat.mul_add, mul_one] at hs
+    have heq' : (k - 1) * (a.1 + 1) = (k - 1) * b.1 := by rw [Nat.mul_add, mul_one]; omega
+    exact Or.inl ⟨(Nat.mul_left_cancel (by omega) heq').symm, by omega, by omega⟩
+  · rw [heq, Nat.mod_self] at hv
+    have ha0 : a.1 = 0 := by have := Nat.mul_eq_zero (n := k - 1) (m := a.1); omega
+    have heq' : (k - 1) * (b.1 + 1) = (k - 1) * ℓ := by
+      have := t₂.isLt; rw [Nat.mul_add, mul_one]; omega
+    exact Or.inr ⟨ha0, Nat.mul_left_cancel (by omega) heq', by omega, by omega⟩
+
+/-- Cyclically consecutive hyperedges `edges j` and `edges ((j + 1) % ℓ)` in a loose cycle
+intersect in the single junction vertex at the end of `edges j`. -/
+theorem edge_inter_next (C : H.LooseCycle k ℓ) (j : Fin ℓ) :
+    C.edges j ∩ C.edges ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ =
+      {C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.three_le_length j
+        ⟨k - 1, by have := C.two_le_k; omega⟩)} := by
+  have hk := C.two_le_k; have hℓ := C.three_le_length
+  set j' : Fin ℓ := ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩
+  ext x; rw [Set.mem_inter_iff, C.edge_eq j, C.edge_eq j', Set.mem_singleton_iff]
+  simp only [Set.mem_range]; constructor
+  · rintro ⟨⟨t₁, rfl⟩, ⟨t₂, ht₂⟩⟩
+    have hidx := C.vertices_injective ht₂
+    have ht₁_eq : t₁.1 = k - 1 := by
+      by_cases hj : j.1 + 1 < ℓ
+      · have hj' : j'.1 = j.1 + 1 := Nat.mod_eq_of_lt hj
+        have h := looseCycleVertIdx_eq_of_lt hk hℓ (by omega) hidx.symm; omega
+      · have hj_eq : j.1 + 1 = ℓ := by have := j.isLt; omega
+        have hj' : j'.1 = 0 := by simp [j', hj_eq]
+        have h := looseCycleVertIdx_eq_of_lt hk hℓ (by omega) hidx; omega
+    exact congrArg (fun t ↦ C.vertices (looseCycleVertIdx k ℓ hk hℓ j t)) (Fin.ext ht₁_eq)
+  · rintro rfl
+    refine ⟨⟨⟨k - 1, by omega⟩, rfl⟩, ⟨⟨0, by omega⟩, congrArg C.vertices (Fin.ext ?_)⟩⟩
+    simp only [looseCycleVertIdx_val, add_zero]
+    by_cases hj : j.1 + 1 < ℓ
+    · rw [show j'.1 = j.1 + 1 from Nat.mod_eq_of_lt hj, Nat.mul_add, mul_one]
+    · have hj_eq : j.1 + 1 = ℓ := by have := j.isLt; omega
+      rw [show j'.1 = 0 by simp [j', hj_eq], mul_zero, Nat.zero_mod,
+        show (k - 1) * j.1 + (k - 1) = (k - 1) * ℓ by rw [← Nat.mul_add_one, hj_eq], Nat.mod_self]
+
+/-- Non-consecutive distinct hyperedges in a loose cycle are disjoint. -/
+theorem disjoint_edges_of_not_adj (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne : i ≠ j)
+    (h1 : j.1 ≠ (i.1 + 1) % ℓ) (h2 : i.1 ≠ (j.1 + 1) % ℓ) : Disjoint (C.edges i) (C.edges j) := by
+  have haux : ∀ {a b : Fin ℓ}, a.1 < b.1 → b.1 ≠ (a.1 + 1) % ℓ → a.1 ≠ (b.1 + 1) % ℓ →
+      Disjoint (C.edges a) (C.edges b) := fun {a b} hab h1' h2' ↦
+    Set.disjoint_iff.mpr fun x ⟨hxa, hxb⟩ ↦ by
+      rw [C.edge_eq a] at hxa; rw [C.edge_eq b] at hxb
+      obtain ⟨t₁, rfl⟩ := hxa; obtain ⟨t₂, ht₂⟩ := hxb
+      rcases looseCycleVertIdx_eq_of_lt C.two_le_k C.three_le_length hab
+        (C.vertices_injective ht₂).symm with ⟨hb, _, _⟩ | ⟨ha, hb, _, _⟩
+      · exact h1' (by rw [Nat.mod_eq_of_lt (by have := b.isLt; omega)]; exact hb)
+      · exact h2' (by rw [ha, hb, Nat.mod_self])
+  rcases Nat.lt_trichotomy i.1 j.1 with hlt | heq | hgt
+  · exact haux hlt h1 h2
+  · exact (hne (Fin.ext heq)).elim
+  · exact (haux hgt h2 h1).symm
+
+/-- Any two distinct hyperedges of a loose cycle intersect in at most one vertex. -/
+theorem ncard_edge_inter_le_one (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne : i ≠ j) :
+    (C.edges i ∩ C.edges j).ncard ≤ 1 := by
+  by_cases h1 : j.1 = (i.1 + 1) % ℓ
+  · rw [show j = ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h1,
+      C.edge_inter_next i, Set.ncard_singleton]
+  · by_cases h2 : i.1 = (j.1 + 1) % ℓ
+    · rw [Set.inter_comm, show i = ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h2,
+        C.edge_inter_next j, Set.ncard_singleton]
+    · rw [(C.disjoint_edges_of_not_adj hne h1 h2).inter_eq, Set.ncard_empty]; exact Nat.zero_le 1
 
 /-- The set of vertices visited by a loose cycle `C`. -/
-def vertexSet (C : H.LooseCycle k ℓ) : Set V :=
-  Set.range C.vertices
+def vertexSet (C : H.LooseCycle k ℓ) : Set V := Set.range C.vertices
 
 lemma vertexSet_def (C : H.LooseCycle k ℓ) : C.vertexSet = Set.range C.vertices := by rfl
 
 /-- The set of hyperedges traversed by a loose cycle `C`. -/
-def edgeSet (C : H.LooseCycle k ℓ) : Set (Set V) :=
-  Set.range C.edges
+def edgeSet (C : H.LooseCycle k ℓ) : Set (Set V) := Set.range C.edges
 
 lemma edgeSet_def (C : H.LooseCycle k ℓ) : C.edgeSet = Set.range C.edges := by rfl
 
@@ -928,7 +1031,7 @@ theorem vertexSet_finite (C : H.LooseCycle k ℓ) : C.vertexSet.Finite := by
   rw [edgeSet_def, ← Set.image_univ, Set.ncard_image_of_injective Set.univ C.edges_injective]
   simp
 
-private lemma wrapped_idx_eq {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 0 < ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
+private lemma wrapped_idx_eq {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
     (hwrap : u ⟨0, by omega⟩ = u ⟨(k - 1) * ℓ, by omega⟩) (j : Fin ℓ) (t : Fin k) :
     u (loosePathVertIdx k ℓ j t) =
       u ⟨(looseCycleVertIdx k ℓ hk hℓ j t).1, by
@@ -948,9 +1051,9 @@ private lemma wrapped_idx_eq {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 0 < ℓ) (u : 
         ⟨0, by omega⟩ := Fin.ext (by simp [looseCycleVertIdx_val, hmod])
     rw [hlhs, hrhs, hwrap]
 
-/-- Construct a `LooseCycle` from a wrapped `(1 + (k - 1) * ℓ)`-vertex sequence with
-`u 0 = u ((k - 1) * ℓ)` whose prefix of length `(k - 1) * ℓ` is injective. -/
-def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 0 < ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
+/-- Construct a `LooseCycle` (`2 ≤ k`, `3 ≤ ℓ`) from a wrapped `(1 + (k - 1) * ℓ)`-vertex sequence
+with `u 0 = u ((k - 1) * ℓ)` whose prefix of length `(k - 1) * ℓ` is injective. -/
+def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
     (hwrap : u ⟨0, by omega⟩ = u ⟨(k - 1) * ℓ, by omega⟩)
     (hu_inj : Function.Injective (fun i : Fin ((k - 1) * ℓ) ↦ u ⟨i.1, by have := i.isLt; omega⟩))
     (hu_mem : ∀ i, u i ∈ V(H)) (edges : Fin ℓ → Set V) (he_inj : Function.Injective edges)
@@ -959,7 +1062,7 @@ def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 0 < ℓ) (u : Fin (1 + (k - 1) * �
       edges j = Set.range (fun t : Fin k ↦ u (loosePathVertIdx k ℓ j t))) :
     H.LooseCycle k ℓ where
   two_le_k := hk
-  length_pos := hℓ
+  three_le_length := hℓ
   vertices i := u ⟨i.1, by have := i.isLt; omega⟩
   vertices_injective' := hu_inj
   vertices_mem' i := hu_mem _
@@ -981,7 +1084,7 @@ variable {V : Type*} {W : Type*} {H : Hypergraph V} {H' : Hypergraph W} {k ℓ :
 `φ : H.Iso H'`. -/
 def LooseCycle.mapIso (φ : H.Iso H') (C : H.LooseCycle k ℓ) : H'.LooseCycle k ℓ where
   two_le_k := C.two_le_k
-  length_pos := C.length_pos
+  three_le_length := C.three_le_length
   vertices i := (φ.toEquiv ⟨C.vertices i, C.vertices_mem i⟩).1
   vertices_injective' := fun i₁ i₂ h ↦ C.vertices_injective (by
     have := φ.toEquiv.injective (Subtype.ext h)
@@ -1002,7 +1105,7 @@ def LooseCycle.mapIso (φ : H.Iso H') (C : H.LooseCycle k ℓ) : H'.LooseCycle k
     · rintro ⟨v, ⟨t, ht⟩, rfl⟩
       exact ⟨t, congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext ht)⟩
     · rintro ⟨t, rfl⟩
-      exact ⟨⟨C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.length_pos j t),
+      exact ⟨⟨C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.three_le_length j t),
         C.vertices_mem _⟩, ⟨t, rfl⟩, rfl⟩
 
 @[simp] theorem LooseCycle.mapIso_vertexSet (φ : H.Iso H') (C : H.LooseCycle k ℓ) :
@@ -1089,6 +1192,13 @@ theorem HasLooseHamiltonCycle.dvd_order {H : Hypergraph V} {k : ℕ}
   refine ⟨C.two_le_k, ?_⟩
   rw [order_def, ← hcov, C.ncard_vertexSet]
   exact dvd_mul_right (k - 1) ℓ
+
+/-- A hypergraph admitting a `k`-uniform loose Hamilton cycle has order at least `3 * (k - 1)`. -/
+theorem HasLooseHamiltonCycle.three_mul_le_order {H : Hypergraph V} {k : ℕ}
+    (h : H.HasLooseHamiltonCycle k) : 3 * (k - 1) ≤ H.order := by
+  obtain ⟨ℓ, C, hcov⟩ := h
+  rw [order_def, ← hcov, C.ncard_vertexSet, Nat.mul_comm 3]
+  exact Nat.mul_le_mul_left (k - 1) C.three_le_length
 
 /-- A hypergraph of odd order cannot contain a `3`-uniform loose Hamilton cycle. -/
 theorem not_hasLooseHamiltonCycle_of_odd_order {H : Hypergraph V} (hodd : Odd H.order) :
@@ -1311,75 +1421,52 @@ theorem singleEdgeCube_three_isLooseHamiltonConnected :
     simp
   · exact not_hasLooseHamiltonCycle_of_odd_order (by rw [singleEdgeCube_order]; decide)
 
+/-- Non-degeneracy witness: for any `2 ≤ k`, the single `(k - 1)`-edge hypergraph
+`singleEdgeCube (k - 1)` on `k - 1` vertices admits no `k`-uniform loose Hamilton cycle. -/
+theorem not_hasLooseHamiltonCycle_singleEdgeCube_pred {k : ℕ} (hk : 2 ≤ k) :
+    ¬ (singleEdgeCube (k - 1)).HasLooseHamiltonCycle k := fun hc ↦ by
+  have hle := hc.three_mul_le_order; rw [singleEdgeCube_order] at hle; omega
+
 private lemma mem_cubeLineEdge_two_two_iff (i : Fin 2) (u v : Fin 2 → Fin 2)
     (hdiff : ∀ j, j ≠ i → u j = v j) (hne : u i ≠ v i) (x : Fin 2 → Fin 2) :
     x ∈ cubeLineEdge 2 2 i u ↔ u = x ∨ v = x := by
   rw [mem_cubeLineEdge_iff]
-  fin_cases i
-  · constructor
-    · intro hx
-      have hx1 : x 1 = u 1 := hx 1 (by decide)
-      by_cases h0 : x 0 = u 0
-      · exact Or.inl (funext fun r ↦ by fin_cases r <;> simp [h0, hx1])
-      · have hv0 : x 0 = v 0 := by
-          dsimp at hne
-          have hne' : (u 0).1 ≠ (v 0).1 := fun h ↦ hne (Fin.ext h)
-          have h0' : (x 0).1 ≠ (u 0).1 := fun h ↦ h0 (Fin.ext h)
-          exact Fin.ext (by omega)
-        exact Or.inr (funext fun r ↦ by fin_cases r <;> simp [hv0, hx1, hdiff 1 (by decide)])
-    · rintro (rfl | rfl) j hj
-      · rfl
-      · exact (hdiff j hj).symm
-  · constructor
-    · intro hx
-      have hx0 : x 0 = u 0 := hx 0 (by decide)
-      by_cases h1 : x 1 = u 1
-      · exact Or.inl (funext fun r ↦ by fin_cases r <;> simp [hx0, h1])
-      · have hv1 : x 1 = v 1 := by
-          dsimp at hne
-          have hne' : (u 1).1 ≠ (v 1).1 := fun h ↦ hne (Fin.ext h)
-          have h1' : (x 1).1 ≠ (u 1).1 := fun h ↦ h1 (Fin.ext h)
-          exact Fin.ext (by omega)
-        exact Or.inr (funext fun r ↦ by fin_cases r <;> simp [hx0, hv1, hdiff 0 (by decide)])
-    · rintro (rfl | rfl) j hj
-      · rfl
-      · exact (hdiff j hj).symm
+  refine ⟨fun hx ↦ ?_, fun h j hj ↦ h.elim (fun h ↦ h ▸ rfl) (fun h ↦ h ▸ (hdiff j hj).symm)⟩
+  by_cases hxi : x i = u i
+  · exact Or.inl (funext fun r ↦ if hr : r = i then hr ▸ hxi.symm else (hx r hr).symm)
+  · have hxv : x i = v i := Fin.ext (by
+      have h1 : (u i).1 ≠ (v i).1 := fun h ↦ hne (Fin.ext h)
+      have h2 : (x i).1 ≠ (u i).1 := fun h ↦ hxi (Fin.ext h)
+      omega)
+    exact Or.inr (funext fun r ↦
+      if hr : r = i then hr ▸ hxv.symm else (hdiff r hr).symm.trans (hx r hr).symm)
 
 /-- Positive non-vacuity witness for `HasLooseHamiltonCycle`: `cubeHypergraph 2 2` (the `4`-cycle
 hypergraph) admits a `2`-uniform loose Hamilton cycle of length `4`. -/
 theorem cubeHypergraph_two_two_hasLooseHamiltonCycle :
     (cubeHypergraph 2 2).HasLooseHamiltonCycle 2 := by
-  let v0 : Fin 2 → Fin 2 := ![0, 0]
-  let v1 : Fin 2 → Fin 2 := ![0, 1]
-  let v2 : Fin 2 → Fin 2 := ![1, 1]
-  let v3 : Fin 2 → Fin 2 := ![1, 0]
+  let v0 : Fin 2 → Fin 2 := ![0, 0]; let v1 : Fin 2 → Fin 2 := ![0, 1]
+  let v2 : Fin 2 → Fin 2 := ![1, 1]; let v3 : Fin 2 → Fin 2 := ![1, 0]
   let vs : Fin 4 → (Fin 2 → Fin 2) := ![v0, v1, v2, v3]
   let es : Fin 4 → Set (Fin 2 → Fin 2) :=
-    ![cubeLineEdge 2 2 1 v0, cubeLineEdge 2 2 0 v1,
-      cubeLineEdge 2 2 1 v2, cubeLineEdge 2 2 0 v3]
-  have hvinj : Function.Injective vs := by
-    intro i j h
+    ![cubeLineEdge 2 2 1 v0, cubeLineEdge 2 2 0 v1, cubeLineEdge 2 2 1 v2, cubeLineEdge 2 2 0 v3]
+  have hvinj : Function.Injective vs := fun i j h ↦ by
     fin_cases i <;> fin_cases j <;> simp only [vs] at h
     all_goals first | rfl | exact absurd (congrFun h 0) (by decide) |
       exact absurd (congrFun h 1) (by decide)
-  have heinj : Function.Injective es := by
-    intro i j h
+  have heinj : Function.Injective es := fun i j h ↦ by
     fin_cases i <;> fin_cases j <;> simp only [es] at h
     all_goals first | rfl |
       (have h' := (cubeLineEdge_eq_iff (k := 2) (by decide)).mp h;
         first | exact absurd h'.1 (by decide) | exact absurd (h'.2 0 (by decide)) (by decide) |
           exact absurd (h'.2 1 (by decide)) (by decide))
   refine ⟨4, {
-    two_le_k := by decide
-    length_pos := by decide
-    vertices := vs
-    vertices_injective' := hvinj
+    two_le_k := by decide, three_le_length := by decide
+    vertices := vs, vertices_injective' := hvinj
     vertices_mem' := fun _ ↦ mem_cubeHypergraph_vertexSet 2 2 _
-    edges := es
-    edges_injective' := heinj
+    edges := es, edges_injective' := heinj
     edges_mem' := fun j ↦ by
-      fin_cases j <;>
-        first
+      fin_cases j <;> first
         | exact mem_cubeHypergraph_edgeSet_iff.mpr ⟨by decide, 1, v0, rfl⟩
         | exact mem_cubeHypergraph_edgeSet_iff.mpr ⟨by decide, 0, v1, rfl⟩
         | exact mem_cubeHypergraph_edgeSet_iff.mpr ⟨by decide, 1, v2, rfl⟩
@@ -1397,9 +1484,8 @@ theorem cubeHypergraph_two_two_hasLooseHamiltonCycle :
   }, ?_⟩
   ext x; simp only [LooseCycle.mem_vertexSet_iff, vs]; rw [cubeHypergraph_vertexSet]
   refine ⟨fun _ ↦ Set.mem_univ _, fun _ ↦ ?_⟩
-  have hx0 : x 0 = 0 ∨ x 0 = 1 := by omega
-  have hx1 : x 1 = 0 ∨ x 1 = 1 := by omega
-  rcases hx0 with h0 | h0 <;> rcases hx1 with h1 | h1
+  rcases (show x 0 = 0 ∨ x 0 = 1 by omega) with h0 | h0 <;>
+    rcases (show x 1 = 0 ∨ x 1 = 1 by omega) with h1 | h1
   · exact ⟨0, funext fun r ↦ by fin_cases r <;> simp [v0, h0, h1]⟩
   · exact ⟨1, funext fun r ↦ by fin_cases r <;> simp [v1, h0, h1]⟩
   · exact ⟨3, funext fun r ↦ by fin_cases r <;> simp [v3, h0, h1]⟩

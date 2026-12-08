@@ -54,7 +54,7 @@ namespace SetTheory.PGame
 
 /-- A pre-game `x` is *numeric* (or *surreal*) if every Left option of `x` is strictly less than
 every Right option of `x` and all Left and Right options of `x` are hereditarily numeric. -/
-class inductive IsNumeric : PGame.{u} → Prop
+@[class] inductive IsNumeric : PGame.{u} → Prop
   | mk {x : PGame.{u}} (hLR : ∀ i j, x.moveLeft i < x.moveRight j)
       (hL : ∀ i, IsNumeric (x.moveLeft i)) (hR : ∀ j, IsNumeric (x.moveRight j)) : IsNumeric x
 

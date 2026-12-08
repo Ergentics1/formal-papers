@@ -25,14 +25,21 @@ import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 
 /-!
-# Global Hölder Banach Spaces on Compact Complex Manifolds
+# Euclidean Hölder Helpers and Finite Holomorphic Atlases
 
-This module constructs global Banach spaces `ManifoldC0Alpha` ($C^{0,\alpha}(M)$),
-`ManifoldC2Alpha` ($C^{2,\alpha}(M)$), and `ManifoldC2AlphaZero` ($C^{2,\alpha}_0(M)$) on a
-compact complex manifold `M` equipped with a finite holomorphic atlas (`HolomorphicAtlas`) and
-subordinate smooth partition of unity, together with chart localization CLMs, pointwise algebra,
-strict Fréchet differentiability of `log`, uniform smooth mollification, local-to-global
-$C^{2,\alpha}$ norm control, global $C^1$/$C^2$ interpolation, and Arzelà–Ascoli $C^2$ compactness.
+This module provides Euclidean Hölder and $C^{2,\alpha}$ analytical helpers together with finite
+holomorphic atlases on compact complex manifolds:
+
+* **Part 1 (Euclidean helpers):** Pointwise multiplication (`holderMulCLM`), inversion and
+  logarithm (`holderLog`) with strict Fréchet differentiability (`hasStrictFDerivAt_holderLog`),
+  smooth compactly supported cutoffs (`exists_smooth_cutoff_on_open`), pullback-with-cutoff
+  continuous linear maps on `HolderSpace` (`compCutoffHolderCLM`) and `C2HolderSpace`
+  (`compCutoffC2HolderCLM`), and Arzelà–Ascoli $C^2$ compactness (`isCompact_c2_triple`).
+* **Part 2 (Finite holomorphic atlas):** The `HolomorphicAtlas` structure packaging a finite cover
+  by concentric coordinate balls and a subordinate smooth partition of unity, chart-level cutoffs
+  and bump functions (`ψChart`, `bump`), transition cutoffs (`transCutoffGen_props`), forward
+  push of compactly supported chart functions (`pushChart`), and existence on compact Hausdorff
+  complex manifolds (`exists_holomorphicAtlas`).
 -/
 
 public section

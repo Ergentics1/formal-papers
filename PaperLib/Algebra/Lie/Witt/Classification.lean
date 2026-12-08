@@ -9,19 +9,23 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
-# Classification of Irreducible Weight Modules over $A \rtimes \mathrm{Der}_K(A)$
+# Augmentation Quotients and Multivariate Finite-Jet Vanishing for $A \rtimes \mathrm{Der}_K(A)$
 
-Over an algebraically closed field $K$ of characteristic zero, every irreducible
-associative-compatible weight module $V$ over $A \rtimes \mathcal{W}_n$
-($A = K[t_1^{\pm 1}, \dots, t_n^{\pm 1}]$, $\mathcal{W}_n = \mathrm{Der}_K(A)$) with
-finite-dimensional Cartan weight spaces is isomorphic to Larsson's tensor field module
-$F^\alpha(L(\mu))$ for some $\alpha \in K^n$ and a unique dominant integral weight
-$\mu \in K^n$ of $\mathfrak{gl}_n(K)$.
+For $A = K[t_1^{\pm 1}, \dots, t_n^{\pm 1}]$ and $\mathcal{W}_n = \mathrm{Der}_K(A)$ over a field
+$K$ of characteristic zero, this module develops the structural prerequisites for Eswara Rao's
+classification of irreducible associative-compatible weight modules $V$ over
+$A \rtimes \mathcal{W}_n$: the augmentation quotient $V / \mathfrak{m}V$, the isomorphism
+$V_{\lambda_\alpha} \simeq_K V / \mathfrak{m}V$ and its irreducibility over
+$\mathfrak{m}\mathcal{W}_n$, and multivariate finite-jet annihilation and
+$\mathfrak{m}^2 \mathcal{W}_n$-vanishing. The headline classification $V \simeq F^\alpha(L(\mu))$
+with unique dominant integral $\mu \in K^n$ is completed in
+`PaperLib.Algebra.Lie.Witt.WeightClassification`.
 
 ## Main declarations
 
-* `Derivation.augActionSubmodule`, `Derivation.AugQuotient`, `Derivation.lie_mk_augQuotient`:
-  augmentation submodule $\mathfrak{m}V \le V$ and quotient $V / \mathfrak{m}V$.
+* `Derivation.augActionSubmodule`, `Derivation.AugQuotient`, `Derivation.lie_mk_augQuotient`,
+  `Derivation.augActionSubmodule_le_iff`: augmentation submodule $\mathfrak{m}V \le V$ and
+  quotient $V / \mathfrak{m}V$.
 * `Derivation.augQuotEquivWeightSpace`, `Derivation.isIrreducible_augQuotient`:
   identification $V_{\lambda_\alpha} \simeq_K V / \mathfrak{m}V$ and irreducibility.
 * `Derivation.exists_forall_mem_augIdealDerivIdeal_lie_eq_zero_general`,
@@ -35,16 +39,12 @@ $\mu \in K^n$ of $\mathfrak{gl}_n(K)$.
 -/
 
 public section
-
 namespace Derivation
-
 private abbrev LAlg (K : Type*) (n : ℕ) [CommSemiring K] := AddMonoidAlgebra K (Fin n → ℤ)
-
 private abbrev WDer (K : Type*) (n : ℕ) [CommRing K] :=
   Derivation K (AddMonoidAlgebra K (Fin n → ℤ)) (AddMonoidAlgebra K (Fin n → ℤ))
 
 section AugmentationQuotient
-
 variable (K : Type*) (n : ℕ) (V : Type*) [CommRing K] [AddCommGroup V] [Module K V]
   [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
   [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V]
@@ -65,6 +65,14 @@ omit [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V] in
 theorem single_sub_one_smul_mem_augActionSubmodule (r : Fin n → ℤ) (v : V) :
     (AddMonoidAlgebra.single r (1 : K) - 1) • v ∈ augActionSubmodule K n V :=
   Submodule.subset_span ⟨r, v, rfl⟩
+
+omit [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V] in
+/-- Characterization of submodules containing `augActionSubmodule K n V`. -/
+theorem augActionSubmodule_le_iff {S : Submodule K V} :
+    augActionSubmodule K n V ≤ S ↔
+      ∀ (r : Fin n → ℤ) (v : V), (AddMonoidAlgebra.single r (1 : K) - 1) • v ∈ S := by
+  rw [augActionSubmodule, Submodule.span_le]
+  exact ⟨fun h r v ↦ h ⟨r, v, rfl⟩, fun h _ ⟨r, v, hr⟩ ↦ hr ▸ h r v⟩
 
 /-- Every `f • v` with `f ∈ augIdealAtOne K n` belongs to `augActionSubmodule K n V`. -/
 theorem mem_augIdealAtOne_smul_mem_augActionSubmodule

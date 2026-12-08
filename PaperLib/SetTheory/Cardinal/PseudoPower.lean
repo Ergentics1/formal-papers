@@ -43,7 +43,7 @@ countable-subset poset `PaperLib.Order.CountableSubsetPoset` and the countable p
 
 ## Main declarations
 
-- `Order.Ideal.IdealLe`, `Order.Ideal.IdealLt`, `Order.Ideal.IsMaximal.mem_or_compl_mem`
+- `Order.Ideal.IdealLe`, `Order.Ideal.IdealLt`, `Order.Ideal.IsMaximal.idealLe_or_idealLt`
 - `Cardinal.IsTrueCofinality`, `Cardinal.IsTrueCofinality.eq`, `Cardinal.pseudoPower`,
   `Cardinal.ShelahStrongHypothesis`, `Cardinal.shelahStrongHypothesis_def`,
   `Cardinal.shelahStrongHypothesis_iff`, `Cardinal.shelahStrongHypothesis_of_gch`
@@ -209,9 +209,8 @@ theorem IdealLt.ne {J : Order.Ideal (Set ι)} (hJ : J.IsProper) {f g : ∀ i, α
 end Preorder
 
 /-- Every maximal ideal on `Set ι` contains either `s` or `sᶜ`. -/
-private
-theorem IsMaximal.mem_or_compl_mem {J : Order.Ideal (Set ι)} (hJ : J.IsMaximal) (s : Set ι) :
-    s ∈ J ∨ sᶜ ∈ J := by
+private theorem IsMaximal.mem_or_compl_mem {J : Order.Ideal (Set ι)} (hJ : J.IsMaximal)
+    (s : Set ι) : s ∈ J ∨ sᶜ ∈ J := by
   by_cases hs : s ∈ J
   · exact Or.inl hs
   · refine Or.inr ?_

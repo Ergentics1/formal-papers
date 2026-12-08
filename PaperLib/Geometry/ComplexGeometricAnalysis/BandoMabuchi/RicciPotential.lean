@@ -105,20 +105,22 @@ private lemma eval₂_apply_I_symm_of_invariant {η : SmoothTwoForm 𝓘(ℝ, E)
   rw [eval₂_swap_E η x (Complex.I • u) v] at h
   linarith
 
-private lemma eval₂_apply_I_pos_of_isKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+variable [FiniteDimensional ℂ E]
+
+private lemma eval₂_apply_I_pos_of_isKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x : M) {u : E} (hu : u ≠ 0) :
     0 < σ.eval₂ x u (Complex.I • u) := by
   have ht := SmoothTwoForm.tames_iff.mp hσ.tames x u hu
   rwa [SmoothAlmostComplexStructure.ofComplexManifold_apply] at ht
 
 /-- Wrapper type carrying the Hermitian inner product induced by a Kähler form `σ` at `x`. -/
-structure KahlerFiber {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) where
+structure KahlerFiber {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) where
   /-- Underlying vector in `E = TangentSpace 𝓘(ℝ, E) x`. -/
   val : E
 
 namespace KahlerFiber
 
-variable {σ : SmoothTwoForm 𝓘(ℝ, E) M} {hσ : σ.IsKahler E} {x : M}
+variable {σ : SmoothTwoForm 𝓘(ℝ, E) M} {hσ : σ.IsKahlerForm E} {x : M}
 
 @[ext]
 theorem ext {u v : KahlerFiber hσ x} (h : u.val = v.val) : u = v := by
@@ -177,13 +179,13 @@ def linearEquiv : KahlerFiber hσ x ≃ₗ[ℂ] E where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-instance [FiniteDimensional ℂ E] : FiniteDimensional ℂ (KahlerFiber hσ x) :=
+instance : FiniteDimensional ℂ (KahlerFiber hσ x) :=
   Module.Finite.equiv linearEquiv.symm
 
 /-- Hermitian inner product core on `KahlerFiber hσ x`:
 `⟪u, v⟫_ℂ = σ(u, i v) + i σ(u, v)` (antilinear in first slot, linear in second slot). -/
 @[instance_reducible]
-def hermitianCore (hσ : σ.IsKahler E) (x : M) :
+def hermitianCore (hσ : σ.IsKahlerForm E) (x : M) :
     InnerProductSpace.Core ℂ (KahlerFiber hσ x) where
   inner u v := ⟨σ.eval₂ x u.val (Complex.I • v.val), σ.eval₂ x u.val v.val⟩
   conj_inner_symm u v := by
@@ -235,7 +237,7 @@ instance : NormedAddCommGroup (KahlerFiber hσ x) :=
 instance : InnerProductSpace ℂ (KahlerFiber hσ x) :=
   InnerProductSpace.ofCore (hermitianCore hσ x).toCore
 
-instance [FiniteDimensional ℂ E] : CompleteSpace (KahlerFiber hσ x) :=
+instance : CompleteSpace (KahlerFiber hσ x) :=
   FiniteDimensional.completeSpace ℂ (KahlerFiber hσ x)
 
 @[simp]
@@ -248,11 +250,9 @@ lemma inner_im (u v : KahlerFiber hσ x) :
 
 end KahlerFiber
 
-variable [FiniteDimensional ℂ E]
-
 /-- Any Kähler form `σ` admits at every point `x` a complex basis `c : Basis (Fin n) ℂ E` that is
 simultaneously `g_σ`-orthonormal and a Darboux basis for `σ`. -/
-theorem exists_unitaryBasis {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem exists_unitaryBasis {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     ∃ c : Module.Basis (Fin n) ℂ E,
       (∀ i j, σ.eval₂ x (c i) (c j) = 0) ∧
@@ -295,7 +295,7 @@ theorem exists_unitaryBasis {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahl
 /-- Simultaneous unitary diagonalization: for any `J`-invariant smooth two-form `η` and Kähler form
 `σ` at a point `x`, there is a `σ`-unitary complex basis `c : Basis (Fin n) ℂ E` and real
 eigenvalues `lam : Fin n → ℝ` diagonalizing `η` simultaneously with `σ`. -/
-theorem exists_simultaneousUnitaryBasis {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem exists_simultaneousUnitaryBasis {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hη : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
@@ -481,7 +481,7 @@ lemma unitaryRealBasis_symm_eq {n : ℕ} (c : Module.Basis (Fin n) ℂ E) (k : F
 /-- For a Kähler form `σ` on a complex manifold of complex dimension `n`, its symplectic volume
 form `σ.volumeForm n = σ^n / n!` equals `riemannianVolumeForm` for the induced Kähler metric `g_σ`
 and the canonical complex orientation. -/
-theorem volumeForm_eq_riemannianVolumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem volumeForm_eq_riemannianVolumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -577,7 +577,7 @@ def volumeRatioFun (σ τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
   (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b
 
 /-- At every point `x`, `(τ.volumeForm n).1 x = volumeRatioFun σ τ hn x • (σ.volumeForm n).1 x`. -/
-theorem volumeForm_eq_volumeRatioFun_smul {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem volumeForm_eq_volumeRatioFun_smul {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     (τ.volumeForm n).1 x = volumeRatioFun σ τ hn x • (σ.volumeForm n).1 x := by
   have hnR : Module.finrank ℝ E = 2 * n :=
@@ -607,7 +607,7 @@ theorem volumeForm_eq_volumeRatioFun_smul {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
   field_simp [hne]
 
 /-- Evaluating `volumeRatioFun` on ANY basis of `T_x M`. -/
-theorem volumeRatioFun_eq_div_basis {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem volumeRatioFun_eq_div_basis {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {x : M}
     (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
     volumeRatioFun σ τ hn x = (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b := by
@@ -629,8 +629,8 @@ theorem volumeRatioFun_eq_div_basis {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ 
   rw [h, mul_div_cancel_right₀ _ hne]
 
 /-- The volume ratio of two Kähler forms is everywhere strictly positive. -/
-theorem volumeRatioFun_pos {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
+theorem volumeRatioFun_pos {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     0 < volumeRatioFun σ τ hn x := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have hnR : Module.finrank ℝ E = 2 * n :=
@@ -655,7 +655,7 @@ theorem volumeRatioFun_pos {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKa
 /-- In any chart `α`, `volumeRatioFun σ τ hn y` equals the ratio of Riemannian chart volume
 densities of `g_τ` and `g_σ`. -/
 theorem volumeRatioFun_eq_div_chartVolumeDensity {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (α : M) {y : M} (hy : y ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) α).baseSet) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     volumeRatioFun σ τ hn y =
@@ -671,7 +671,7 @@ theorem volumeRatioFun_eq_div_chartVolumeDensity {σ τ : SmoothTwoForm 𝓘(ℝ
     (Module.finBasis ℝ E).reindex (finCongr hnR)
   let b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) y) := e.basisAt b0 hy
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  have habs_for (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) :
+  have habs_for (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
       |(η.volumeForm n).1 y b| =
         (@chartVolumeDensity E _ _ _ E _ 𝓘(ℝ, E) M _ _ _
           ⟨hη.toContMDiffRiemannianMetric.toRiemannianMetric⟩ α y) := by
@@ -699,8 +699,8 @@ theorem volumeRatioFun_eq_div_chartVolumeDensity {σ τ : SmoothTwoForm 𝓘(ℝ
     _ = _ := by rw [habs_for τ hτ, habs_for σ hσ]
 
 /-- Smoothness of `volumeRatioFun σ τ hn`. -/
-theorem contMDiff_volumeRatioFun {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+theorem contMDiff_volumeRatioFun {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (volumeRatioFun σ τ hn) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : IsManifold 𝓘(ℝ, E) (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -735,30 +735,30 @@ theorem contMDiff_volumeRatioFun {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : �
   exact volumeRatioFun_eq_div_chartVolumeDensity hσ hτ hn x hy
 
 /-- The smooth volume ratio `τ^n / σ^n ∈ C^∞(M, ℝ)` of two Kähler forms `σ` and `τ`. -/
-def volumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+def volumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
   ⟨volumeRatioFun σ τ hn, contMDiff_volumeRatioFun hσ hτ hn⟩
 
 /-- The smooth log volume ratio `log(τ^n / σ^n) ∈ C^∞(M, ℝ)` of two Kähler forms `σ` and `τ`. -/
-def logVolumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+def logVolumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
   ⟨fun x ↦ Real.log (volumeRatioFun σ τ hn x), fun x ↦
     (Real.contDiffAt_log.mpr (volumeRatioFun_pos hσ hτ hn x).ne').contMDiffAt.comp x
       (contMDiff_volumeRatioFun hσ hτ hn x)⟩
 
 @[simp]
-theorem volumeRatio_apply {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
+theorem volumeRatio_apply {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     volumeRatio hσ hτ hn x = volumeRatioFun σ τ hn x := rfl
 
 @[simp]
-theorem logVolumeRatio_apply {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
+theorem logVolumeRatio_apply {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     logVolumeRatio hσ hτ hn x = Real.log (volumeRatioFun σ τ hn x) := rfl
 
 /-- `τ^n = (volumeRatio hσ hτ hn) • σ^n` as smooth top-degree forms. -/
-theorem wedgePow_eq_funSMul_volumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
-    (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+theorem wedgePow_eq_funSMul_volumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
+    (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     τ.wedgePow n = SmoothForm.funSMulₗ (volumeRatio hσ hτ hn) (σ.wedgePow n) := by
   ext x v
   have h := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A v)
@@ -783,7 +783,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 /-- The Levi-Civita connection on `M` associated to a Kähler form `σ`. -/
-def leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+def leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     CovariantDerivative 𝓘(ℝ, E) E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -793,18 +793,19 @@ def leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
   leviCivitaConnection 𝓘(ℝ, E) M
 
 @[instance_reducible]
-private def kahlerRiemannianBundle {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+private def kahlerRiemannianBundle {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
   ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
 
-private theorem kahlerContMDiffRiemannianBundle {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+private theorem kahlerContMDiffRiemannianBundle {σ : SmoothTwoForm 𝓘(ℝ, E) M}
+    (hσ : σ.IsKahlerForm E) :
     let _ := kahlerRiemannianBundle hσ
     IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
   let _ := kahlerRiemannianBundle hσ
   Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
 
 /-- On `M` equipped with the Kähler metric `g_σ`, `ofComplexManifold E M` is a Kähler structure. -/
-theorem isKahlerStructure_ofComplexManifold {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+theorem isKahlerStructure_ofComplexManifold {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -832,7 +833,7 @@ theorem isKahlerStructure_ofComplexManifold {σ : SmoothTwoForm 𝓘(ℝ, E) M} 
 
 /-- `leviCivitaOfKahler hσ` is smooth of class `C^∞`. -/
 theorem contMDiffCovariantDerivative_leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) :
+    (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     ContMDiffCovariantDerivative (leviCivitaOfKahler hσ) ∞ :=
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -841,7 +842,7 @@ theorem contMDiffCovariantDerivative_leviCivitaOfKahler {σ : SmoothTwoForm 𝓘
   (inferInstance : ContMDiffCovariantDerivative (leviCivitaConnection 𝓘(ℝ, E) M) ∞)
 
 /-- `leviCivitaOfKahler hσ` is torsion-free. -/
-theorem torsion_leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+theorem torsion_leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     (leviCivitaOfKahler hσ).torsion = 0 :=
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -850,7 +851,7 @@ theorem torsion_leviCivitaOfKahler {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ
   (isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, E) (M := M)).torsion
 
 /-- `leviCivitaOfKahler hσ` preserves the complex structure `J_M`. -/
-theorem leviCivitaOfKahler_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem leviCivitaOfKahler_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {W : Π y : M, TangentSpace 𝓘(ℝ, E) y} {x : M}
     (hW : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E).tangent (T% W) x)
     (v : TangentSpace 𝓘(ℝ, E) x) :
@@ -869,7 +870,7 @@ theorem leviCivitaOfKahler_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ
 /-- For two Kähler forms `σ, τ`, the difference tensor `A = ∇^τ - ∇^σ` has trace
 `tr_ℝ(z ↦ A(z, v)) = d(logVolumeRatio hσ hτ hn)(v)`. -/
 theorem trace_difference_eq_mvfderiv_logVolumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     LinearMap.trace ℝ (TangentSpace 𝓘(ℝ, E) x)
@@ -976,7 +977,7 @@ section Hausdorff
 variable [T2Space M]
 
 /-- On any Kähler manifold, `tr_ℝ(z ↦ J(R(u, v) z)) = 2 * ρ(u, v)`. -/
-theorem trace_J_comp_curvatureTensor {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem trace_J_comp_curvatureTensor {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     have : ContMDiffCovariantDerivative (leviCivitaOfKahler hσ) ∞ :=
@@ -1058,7 +1059,7 @@ theorem trace_J_comp_curvatureTensor {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : 
 Hausdorff complex manifold `M` of complex dimension `n`,
 `ρ_τ - ρ_σ = -i∂∂̄ log(τ^n / σ^n)`. -/
 theorem ricciForm_sub_eq_neg_realIDelDelBar_logVolumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) :
     hτ.ricciForm - hσ.ricciForm = -realIDelDelBar E (logVolumeRatio hσ hτ hn) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : ContMDiffCovariantDerivative (leviCivitaOfKahler hσ) ∞ :=
@@ -1302,7 +1303,7 @@ theorem ricciForm_sub_eq_neg_realIDelDelBar_logVolumeRatio {σ τ : SmoothTwoFor
 if `hσ.IsKahlerEinstein 1` and `hτ.IsKahlerEinstein 1`, then `φ := -logVolumeRatio hσ hτ hn`
 satisfies `τ = σ.perturbedForm φ` and `τ^n = exp(-φ) • σ^n`. -/
 theorem exists_potential_mongeAmpere_of_isKahlerEinstein_one {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (hKEσ : PaperLib.Geometry.Complex.IsKahlerEinstein hσ 1)
     (hKEτ : PaperLib.Geometry.Complex.IsKahlerEinstein hτ 1) :
     let φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := -logVolumeRatio hσ hτ hn
@@ -1334,13 +1335,13 @@ theorem exists_potential_mongeAmpere_of_isKahlerEinstein_one {σ τ : SmoothTwoF
 /-- **Continuity-path Ricci curvature formula**: if `IsKahlerEinstein hσ 1` and
 `φ ∈ σ.kahlerPotentials` satisfies `(σ_φ)^n = exp(-t φ) • σ^n`, then
 `ρ_{σ_φ} = t • σ_φ + (1 - t) • σ`. -/
-theorem ricciForm_of_continuity_mongeAmpere {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem ricciForm_of_continuity_mongeAmpere {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hKE : PaperLib.Geometry.Complex.IsKahlerEinstein hσ 1)
     {t : ℝ} {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hMA : ∀ x, volumeRatioFun σ (σ.perturbedForm φ) hn x = Real.exp (-t * φ x)) :
     ((hσ.isKahler_perturbedForm_iff φ).mpr hφ).ricciForm =
       t • σ.perturbedForm φ + (1 - t) • σ := by
-  let hτ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  let hτ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hlog : logVolumeRatio hσ hτ hn = (-t) • φ := by
     ext x
     rw [logVolumeRatio_apply, hMA x, Real.log_exp]

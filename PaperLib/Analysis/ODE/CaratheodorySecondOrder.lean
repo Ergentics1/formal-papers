@@ -32,12 +32,13 @@ This module develops global mild-solution theory on `ℝ` for scalar second-orde
 3. **Wronskian constancy & two-dimensional solution-space basis**: constancy of
    `TauCeti.scalarWronskian u (deriv u) v (deriv v)` for any two mild solutions and global linear
    combination decomposition `w = c₁ u + c₂ v` whenever the Wronskian is nonzero.
-4. **Comparison inequalities and Riccati quotient differentiation**: exponential integrating-factor
-   comparison for first-order mild differential inequalities `z'(t) ≥ k z(t)` and `z'(t) ≤ k z(t)`,
-   nonvanishing/positivity propagation for `y'' = q y` when `q ≥ 0` a.e. and `y(0) > 0, y'(0) ≥ 0`,
-   and the weak/a.e. Riccati identity `(y'/y)' = q - (y'/y)^2`.
-5. **Nontrivial witnesses**: `exp` for `q ≡ 1`, `sinh`/`cosh` basis, and failure of uniqueness for
-   the non-Carathéodory boundary case (zero Cauchy data forces zero only under mild solution).
+4. **Comparison inequalities and Riccati quotient regularity**: exponential integrating-factor
+   comparison for first-order AC differential inequalities (`z'(t) ≥ k z(t)`, `z'(t) ≤ k z(t)`,
+   and inhomogeneous `z' + k z` bounds), positivity propagation for `y'' = q y` when `q ≥ 0` a.e.
+   and `y(0) > 0, y'(0) ≥ 0`, and `W^{1,\infty}_{loc}(ℝ)` regularity of `y' / y` when `y > 0` and
+   `q ∈ L^\infty_{loc}(ℝ)`.
+5. **Nontrivial witnesses**: `exp` and `exp (-·)` as global mild solutions for `q ≡ 1`, together
+   with their constant nonzero Wronskian `-2`.
 
 ## Main declarations
 
@@ -816,8 +817,8 @@ theorem scalarWronskian_eq_of_isSecondOrderMildSol {q u v : ℝ → ℝ}
     linarith
 
 /-- **2D basis representation for mild solutions of `y'' = q y`**: if `u, v` are mild solutions
-with nonzero Wronskian `W := u(0) * v'(0) - u'(0) * v(0) ≠ 0`, then every mild solution `w` is
-uniquely a linear combination `w = c₁ • u + c₂ • v`. -/
+with nonzero Wronskian `W := u(0) * v'(0) - u'(0) * v(0) ≠ 0`, then every mild solution `w` is a
+linear combination `w t = c₁ * u t + c₂ * v t`. -/
 theorem exists_eq_add_smul_of_isSecondOrderMildSol {q u v w : ℝ → ℝ}
     (hq : LocallyIntegrable q volume) (hu : IsSecondOrderMildSol q u)
     (hv : IsSecondOrderMildSol q v) (hw : IsSecondOrderMildSol q w)
@@ -909,7 +910,7 @@ theorem le_mul_exp_of_deriv_le_mul {z z' : ℝ → ℝ} {a b k : ℝ} (hab : a �
   simp only [Pi.neg_apply] at h
   linarith
 
-/-- Lower exponential comparison for an AC inequality `m + k * z ≤ z'` integrated from `a` to
+/-- Lower exponential comparison for `c * exp(k (t - a)) ≤ z' + k * z` integrated from `a` to
 `x`. -/
 theorem add_exp_le_of_deriv_ge {z z' : ℝ → ℝ} {a x k c : ℝ} (hax : a ≤ x) (hk : 0 < k)
     (hz : AbsolutelyContinuousOnInterval z a x)
@@ -1092,9 +1093,8 @@ theorem isSecondOrderMildSol_pos_of_nonneg_of_initial_pos {q y : ℝ → ℝ}
     linarith
   exact ⟨hy_mono, hpos t ht, hdy⟩
 
-/-- Logarithmic-derivative Riccati regularity: for a positive mild solution `y` of `y'' = q y`
-with `q ∈ L^\infty_{loc}(ℝ)`, `deriv y / y` belongs to `W^{1,\infty}_{loc}(ℝ)` with weak
-derivative `q - (deriv y / y)^2`. -/
+/-- Logarithmic-derivative regularity: for a positive mild solution `y` of `y'' = q y` with
+`q ∈ L^\infty_{loc}(ℝ)`, `deriv y / y` belongs to `W^{1,\infty}_{loc}(ℝ)`. -/
 theorem memWkpLocReal_one_deriv_div_of_isSecondOrderMildSol {q y : ℝ → ℝ}
     (hy : IsSecondOrderMildSol q y) (hq : TauCeti.MemLpLocReal ⊤ univ q)
     (hy_pos : ∀ t : ℝ, 0 < y t) :

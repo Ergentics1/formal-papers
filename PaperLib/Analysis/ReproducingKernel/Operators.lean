@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Complex.HardySpace.ModelSpace
+public import PaperLib.Analysis.ReproducingKernel.Berezin
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 
@@ -50,16 +51,17 @@ continuity theorems, and operator benchmarks on `TauCeti.HardySpace`:
   `RKHS.intervalIntegrable_eval_of_continuousOn`, `RKHS.inner_bochnerOccupationKernel`,
   `RKHS.inner_bochnerOccupationKernel_right`, `RKHS.norm_intervalIntegral_le_of_continuousOn`,
   `RKHS.eq_bochnerOccupationKernel_iff_of_continuousOn`, `RKHS.bochnerOccupationKernel_const`.
-- Hardy space RKHS & continuity (`TauCeti.HardySpace`): `TauCeti.HardySpace.instRKHS`,
-  `TauCeti.HardySpace.coe_apply_ball`, `TauCeti.HardySpace.scalarKerFun_eq_reproducingKernel`,
-  `TauCeti.HardySpace.kernel_apply_one`, `TauCeti.HardySpace.continuous_genSzegoKernel`,
+- Hardy space RKHS & continuity (`TauCeti.HardySpace`): `TauCeti.HardySpace.coe_apply_ball`,
+  `TauCeti.HardySpace.scalarKerFun_eq_reproducingKernel`, `TauCeti.HardySpace.kernel_apply_one`,
+  `TauCeti.HardySpace.continuous_genSzegoKernel`,
   `TauCeti.HardySpace.continuous_reproducingKernel`,
   `TauCeti.HardySpace.bochnerOccupationKernel_const`, `TauCeti.HardySpace.compPMap_id_domain`,
   `TauCeti.HardySpace.compPMap_id_apply`, `TauCeti.HardySpace.mulPMap_subtypeVal_domain`,
   `TauCeti.HardySpace.mulPMap_subtypeVal_apply`,
   `TauCeti.HardySpace.sub_hardyBasis_mem_mulPMap_invOneSub_domain`,
   `TauCeti.HardySpace.hardyBasis_zero_notMem_mulPMap_invOneSub_domain`,
-  `TauCeti.HardySpace.mulPMap_invOneSub_domain_ne_top`.
+  `TauCeti.HardySpace.mulPMap_invOneSub_domain_ne_top` (using `TauCeti.HardySpace.instRKHS`
+  from `PaperLib.Analysis.ReproducingKernel.Berezin`).
 -/
 
 public noncomputable section
@@ -510,27 +512,12 @@ end RKHS
 
 namespace TauCeti.HardySpace
 
-/-- Canonical complex scalar `RKHS` structure on `TauCeti.HardySpace` over the open unit disc
-`Metric.ball (0 : ℂ) 1`, via holomorphic disk-function evaluation. -/
-instance instRKHS : RKHS ℂ TauCeti.HardySpace (Metric.ball (0 : ℂ) 1) ℂ where
-  coeCLM :=
-    { toFun := fun f w ↦ diskEvaluation w f
-      map_add' := fun f g ↦ funext fun w ↦ (diskEvaluation w).map_add f g
-      map_smul' := fun c f ↦ funext fun w ↦ (diskEvaluation w).map_smul c f
-      cont := continuous_pi fun w ↦ (diskEvaluation w).continuous }
-  coeCLM_injective := by
-    refine (injective_iff_map_eq_zero _).mpr fun f hf ↦ ?_
-    refine (eqOn_diskFunction_zero_iff f).mp fun z hz ↦ ?_
-    simpa only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
-      diskEvaluation_apply, Pi.zero_apply] using congrFun hf ⟨z, hz⟩
-
 /-- Coercing `f : TauCeti.HardySpace` to a function on `Metric.ball (0 : ℂ) 1` evaluates
 `f.diskFunction`. -/
 @[simp, grind =]
 theorem coe_apply_ball (f : TauCeti.HardySpace) (w : Metric.ball (0 : ℂ) 1) :
-    (f : Metric.ball (0 : ℂ) 1 → ℂ) w = f.diskFunction w := by
-  change (RKHS.coeCLM ℂ f) w = f.diskFunction w
-  exact diskEvaluation_apply w f
+    (f : Metric.ball (0 : ℂ) 1 → ℂ) w = f.diskFunction w :=
+  coe_rkhs_apply f w
 
 /-- On `TauCeti.HardySpace`, the abstract scalar reproducing kernel vector `RKHS.scalarKerFun`
 coincides with the Szegő reproducing kernel `TauCeti.HardySpace.reproducingKernel`. -/

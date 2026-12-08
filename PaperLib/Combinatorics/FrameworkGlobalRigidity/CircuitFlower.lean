@@ -8,7 +8,8 @@ public import PaperLib.Combinatorics.FrameworkGlobalRigidity.CircuitCleavage
 Pure-formalization under standard Lean axioms of the cleavage and flower machinery for planar
 $\mathcal{R}_2$-circuits
 (Berg–Jordán 2003, Lemmas 2.5 and 3.1):
-* `exists_isTwoSep_of_not_isVertexConnected_three` and `IsTwoSep.not_isVertexConnected_three`,
+* `exists_isTwoSep_of_not_isVertexConnected_three` and
+  `PaperLib.FrameworkGlobalRigidity.IsTwoSep.not_isVertexConnected_three`,
 * `SimpleGraph.IsPlanarCircuit.cleave_twoSep`: cleaving a planar circuit across a $2$-separation,
 * `SimpleGraph.IsPlanarCircuit.isCircuitAdmAt_iff_no_critical`: critical-set characterization of
   circuit-admissible reductions,
@@ -18,27 +19,21 @@ $\mathcal{R}_2$-circuits
 
 @[expose] public section
 
-namespace SimpleGraph
-
-variable {V : Type*}
-
-private lemma card_coe_set_finset (A : Finset V) :
-    Fintype.card ↥(A : Set V) = A.card :=
-  Fintype.card_of_subtype A fun _ ↦ Finset.mem_coe
-
-/-! ### 1. Two-Separations and Induced Subgraph Helpers -/
+namespace PaperLib.FrameworkGlobalRigidity
 
 section TwoSepHelpers
 
+variable {V : Type*}
+
 /-- Symmetry of a $2$-separation. -/
 theorem IsTwoSep.symm [Fintype V] [DecidableEq V] {G : SimpleGraph V} {A B : Finset V} {p q : V}
-    (h : G.IsTwoSep A B p q) : G.IsTwoSep B A p q :=
+    (h : IsTwoSep G A B p q) : IsTwoSep G B A p q :=
   ⟨Finset.union_comm B A ▸ h.1, Finset.inter_comm B A ▸ h.2.1, h.2.2.1, h.2.2.2.2.1, h.2.2.2.1,
     fun u huB huA v hvA hvB hadj ↦ h.2.2.2.2.2 v hvA hvB u huB huA hadj.symm⟩
 
 /-- A graph with a $2$-separation is not $3$-vertex-connected. -/
 theorem IsTwoSep.not_isVertexConnected_three [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    {A B : Finset V} {p q : V} (h : G.IsTwoSep A B p q) : ¬ G.IsVertexConnected 3 := by
+    {A B : Finset V} {p q : V} (h : IsTwoSep G A B p q) : ¬ G.IsVertexConnected 3 := by
   intro hconn
   rw [SimpleGraph.isVertexConnected_iff] at hconn
   let s : Finset V := {p, q}
@@ -88,11 +83,29 @@ theorem IsTwoSep.not_isVertexConnected_three [Fintype V] [DecidableEq V] {G : Si
       exact h.2.2.2.2.2 x.1 hxA hxB y.1 hyB hyA hxy
   exact hbA (hstay w haA)
 
+end TwoSepHelpers
+
+end PaperLib.FrameworkGlobalRigidity
+
+namespace SimpleGraph
+
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
+variable {V : Type*}
+
+private lemma card_coe_set_finset (A : Finset V) :
+    Fintype.card ↥(A : Set V) = A.card :=
+  Fintype.card_of_subtype A fun _ ↦ Finset.mem_coe
+
+/-! ### 1. Two-Separations and Induced Subgraph Helpers -/
+
+section TwoSepHelpers
+
 /-- A $2$-connected graph on at least $4$ vertices that is not $3$-connected has a $2$-sep. -/
 theorem exists_isTwoSep_of_not_isVertexConnected_three [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} (h4 : 4 ≤ Fintype.card V) (h2 : G.IsVertexConnected 2)
     (h3 : ¬ G.IsVertexConnected 3) :
-    ∃ A B : Finset V, ∃ p q : V, G.IsTwoSep A B p q := by
+    ∃ A B : Finset V, ∃ p q : V, IsTwoSep G A B p q := by
   classical
   rw [SimpleGraph.isVertexConnected_iff] at h2 h3
   have hcard4 : (3 : ℕ∞) + 1 ≤ ENat.card V := by
@@ -213,7 +226,7 @@ section CleaveTwoSep
 variable [Fintype V] [DecidableEq V]
 
 private lemma cleave_side_isPlanarCircuit {G : SimpleGraph V}
-    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q)
+    (hG : G.IsPlanarCircuit) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q)
     (hnadj : ¬ G.Adj p q) (hA4 : 4 ≤ A.card) (hAcrit : G.IsCritical A) (hBcrit : G.IsCritical B) :
     ((G.addEdge p q).induce (A : Set V)).IsPlanarCircuit := by
   classical
@@ -306,7 +319,7 @@ private lemma cleave_side_isPlanarCircuit {G : SimpleGraph V}
 of a planar circuit `G`, then `p` and `q` are non-adjacent, `|A|, |B| ≥ 4`, `A` and `B` are
 critical in `G`, and both `(G + pq)[A]` and `(G + pq)[B]` are planar circuits. -/
 theorem IsPlanarCircuit.cleave_twoSep {G : SimpleGraph V} (hG : G.IsPlanarCircuit)
-    {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     ¬ G.Adj p q ∧ 4 ≤ A.card ∧ 4 ≤ B.card ∧ G.IsCritical A ∧ G.IsCritical B ∧
       ((G.addEdge p q).induce (A : Set V)).IsPlanarCircuit ∧
       ((G.addEdge p q).induce (B : Set V)).IsPlanarCircuit := by
@@ -651,7 +664,7 @@ private lemma eq_pair_of_no_escape_threeConn [Finite V] [DecidableEq V] {G : Sim
     intro u hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
     rcases hu with rfl | rfl <;> assumption
   have hss : ({a, b} : Finset V) ⊂ X := lt_of_le_of_ne hsub (Ne.symm hne)
-  have hsep : G.IsTwoSep X (Xᶜ ∪ {a, b}) a b := by
+  have hsep : IsTwoSep G X (Xᶜ ∪ {a, b}) a b := by
     refine ⟨?_, ?_, hab, ?_, ?_, ?_⟩
     · ext u; simp only [Finset.mem_union, Finset.mem_compl, Finset.mem_univ, iff_true]; tauto
     · ext u

@@ -32,8 +32,9 @@ the Chen--Georgiou--Pavon controllability and conjugate-point non-escape theorem
   `Matrix.hasDerivAt_brockettLFT_dysonSeriesLeft_riccati`,
   `Matrix.hasDerivWithinAt_dualLFT_riccati`, `Matrix.hasDerivWithinAt_lyapunov_inv_sub`,
   `Matrix.hasDerivWithinAt_lyapunov_inv_sub_riccati`.
-* `Matrix.controllabilityGramian`, `Matrix.posSemidef_controllabilityGramian`,
-  `Matrix.controllabilityGramian_congr_Icc`,
+* `Matrix.timeVaryingControllabilityGramian`,
+  `Matrix.posSemidef_timeVaryingControllabilityGramian`,
+  `Matrix.timeVaryingControllabilityGramian_congr_Icc`,
   `Matrix.isUnit_hamiltonianSTM_toBlocks₁₂_of_controllabilityGramian_posDef`,
   `Matrix.isUnit_hamiltonian_state_Icc_of_neg_posDef`.
 * `Matrix.doubleIntegratorA`, `Matrix.doubleIntegratorB`, `Matrix.doubleIntegratorHamiltonian`,
@@ -386,7 +387,7 @@ theorem brockettLFT_sub_eq_of_isSymm_left {Φ : Matrix (n ⊕ n) (n ⊕ n) R} {Y
 
 /-- **Comparison identity with the boundary symplectic gain**:
 `Φ₂₂ * Φ₁₂⁻¹ - brockettLFT Φ Y = (Φ₁₂ᵀ)⁻¹ * (Φ₁₁ + Φ₁₂ * Y)⁻¹`. -/
-theorem toBlocks₂₂_mul_toBlocks₁₂_inv_sub_brockettLFT {Φ : Matrix (n ⊕ n) (n ⊕ n) R}
+theorem symplectic_boundary_sub_brockettLFT {Φ : Matrix (n ⊕ n) (n ⊕ n) R}
     {Y : Matrix n n R} (hΦ : Φ ∈ symplecticGroup n R) (h12 : IsUnit Φ.toBlocks₁₂)
     (hX : IsUnit (Φ.toBlocks₁₁ + Φ.toBlocks₁₂ * Y)) :
     Φ.toBlocks₂₂ * Φ.toBlocks₁₂⁻¹ - brockettLFT Φ Y =
@@ -823,29 +824,32 @@ end BrockettCalculus
 section ControllabilityGramian
 variable {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
 
-/-- The **finite-horizon controllability Gramian** of `(A, B)` on `[t₀, t₁]`. -/
-noncomputable def controllabilityGramian (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ)
+/-- The **finite-horizon time-varying controllability Gramian** of `(A, B)` on `[t₀, t₁]`. -/
+noncomputable def timeVaryingControllabilityGramian (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ)
     (t₀ t₁ : ℝ) : Matrix n n ℝ :=
   ∫ s in t₀..t₁,
     TauCeti.linearPropagator A t₁ s * B s * (B s)ᵀ * (TauCeti.linearPropagator A t₁ s)ᵀ
 
-/-- Unfolded integral formula for `Matrix.controllabilityGramian`. -/
-theorem controllabilityGramian_def (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ) (t₀ t₁ : ℝ) :
-    controllabilityGramian A B t₀ t₁ = ∫ s in t₀..t₁,
+/-- Unfolded integral formula for `Matrix.timeVaryingControllabilityGramian`. -/
+theorem timeVaryingControllabilityGramian_def (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ)
+    (t₀ t₁ : ℝ) :
+    timeVaryingControllabilityGramian A B t₀ t₁ = ∫ s in t₀..t₁,
       TauCeti.linearPropagator A t₁ s * B s * (B s)ᵀ * (TauCeti.linearPropagator A t₁ s)ᵀ := by rfl
 
-@[simp] theorem controllabilityGramian_self (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ) (t : ℝ) :
-    controllabilityGramian A B t t = 0 := by
-  rw [controllabilityGramian_def, intervalIntegral.integral_same]
+@[simp] theorem timeVaryingControllabilityGramian_self (A : ℝ → Matrix n n ℝ)
+    (B : ℝ → Matrix n m ℝ) (t : ℝ) :
+    timeVaryingControllabilityGramian A B t t = 0 := by
+  rw [timeVaryingControllabilityGramian_def, intervalIntegral.integral_same]
 
-/-- The controllability Gramian is symmetric for all `A, B, t₀, t₁`. -/
-theorem isSymm_controllabilityGramian (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ) (t₀ t₁ : ℝ) :
-    (controllabilityGramian A B t₀ t₁).IsSymm := by
+/-- The time-varying controllability Gramian is symmetric for all `A, B, t₀, t₁`. -/
+theorem isSymm_timeVaryingControllabilityGramian (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix n m ℝ)
+    (t₀ t₁ : ℝ) :
+    (timeVaryingControllabilityGramian A B t₀ t₁).IsSymm := by
   set f : ℝ → Matrix n n ℝ := fun s ↦
     TauCeti.linearPropagator A t₁ s * B s * (B s)ᵀ * (TauCeti.linearPropagator A t₁ s)ᵀ
   have hfT : ∀ s, (f s)ᵀ = f s := fun s ↦ by
     simp only [f, transpose_mul, transpose_transpose, Matrix.mul_assoc]
-  rw [Matrix.IsSymm, controllabilityGramian_def]
+  rw [Matrix.IsSymm, timeVaryingControllabilityGramian_def]
   by_cases hint : IntervalIntegrable f MeasureTheory.volume t₀ t₁
   · ext i j
     change evalMatrixCLM j i (∫ s in t₀..t₁, f s) = evalMatrixCLM i j (∫ s in t₀..t₁, f s)
@@ -855,10 +859,10 @@ theorem isSymm_controllabilityGramian (A : ℝ → Matrix n n ℝ) (B : ℝ → 
     change f s j i = f s i j; exact congrFun (congrFun (hfT s) i) j
   · rw [intervalIntegral.integral_undef hint, transpose_zero]
 
-/-- Quadratic-form integral identity for `Matrix.controllabilityGramian`. -/
-theorem dotProduct_controllabilityGramian_mulVec {A : ℝ → Matrix n n ℝ} {B : ℝ → Matrix n m ℝ}
-    (hA : Continuous A) (hB : Continuous B) (t₀ t₁ : ℝ) (v : n → ℝ) :
-    v ⬝ᵥ (controllabilityGramian A B t₀ t₁ *ᵥ v) =
+/-- Quadratic-form integral identity for `Matrix.timeVaryingControllabilityGramian`. -/
+theorem dotProduct_timeVaryingControllabilityGramian_mulVec {A : ℝ → Matrix n n ℝ}
+    {B : ℝ → Matrix n m ℝ} (hA : Continuous A) (hB : Continuous B) (t₀ t₁ : ℝ) (v : n → ℝ) :
+    v ⬝ᵥ (timeVaryingControllabilityGramian A B t₀ t₁ *ᵥ v) =
       ∫ s in t₀..t₁, ((B s)ᵀ *ᵥ ((TauCeti.linearPropagator A t₁ s)ᵀ *ᵥ v)) ⬝ᵥ
         ((B s)ᵀ *ᵥ ((TauCeti.linearPropagator A t₁ s)ᵀ *ᵥ v)) := by
   have hΦ_cont : Continuous (fun s ↦ TauCeti.linearPropagator A t₁ s) :=
@@ -867,7 +871,7 @@ theorem dotProduct_controllabilityGramian_mulVec {A : ℝ → Matrix n n ℝ} {B
       TauCeti.linearPropagator A t₁ s * B s * (B s)ᵀ * (TauCeti.linearPropagator A t₁ s)ᵀ) :=
     continuous_matrix_mul_op (continuous_matrix_mul_op (continuous_matrix_mul_op hΦ_cont hB)
       (continuous_matrix_transpose_op hB)) (continuous_matrix_transpose_op hΦ_cont)
-  rw [controllabilityGramian_def]
+  rw [timeVaryingControllabilityGramian_def]
   change quadFormCLM v (∫ s in t₀..t₁, _) = _
   rw [← (quadFormCLM v).intervalIntegral_comp_comm (hf_cont.intervalIntegrable t₀ t₁)]
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
@@ -876,23 +880,25 @@ theorem dotProduct_controllabilityGramian_mulVec {A : ℝ → Matrix n n ℝ} {B
   rw [Matrix.mul_assoc (TauCeti.linearPropagator A t₁ s * B s), ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, transpose_mul, ← Matrix.mulVec_mulVec]
 
-/-- For continuous `A, B` and `t₀ ≤ t₁`, `controllabilityGramian A B t₀ t₁` is positive
+/-- For continuous `A, B` and `t₀ ≤ t₁`, `timeVaryingControllabilityGramian A B t₀ t₁` is positive
 semidefinite. -/
-theorem posSemidef_controllabilityGramian {A : ℝ → Matrix n n ℝ} {B : ℝ → Matrix n m ℝ}
-    (hA : Continuous A) (hB : Continuous B) {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) :
-    (controllabilityGramian A B t₀ t₁).PosSemidef := by
+theorem posSemidef_timeVaryingControllabilityGramian {A : ℝ → Matrix n n ℝ}
+    {B : ℝ → Matrix n m ℝ} (hA : Continuous A) (hB : Continuous B) {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) :
+    (timeVaryingControllabilityGramian A B t₀ t₁).PosSemidef := by
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨by rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-             exact (isSymm_controllabilityGramian A B t₀ t₁).eq, fun v ↦ ?_⟩
-  simp only [star_trivial]; rw [dotProduct_controllabilityGramian_mulVec hA hB t₀ t₁ v]
+             exact (isSymm_timeVaryingControllabilityGramian A B t₀ t₁).eq, fun v ↦ ?_⟩
+  simp only [star_trivial]
+  rw [dotProduct_timeVaryingControllabilityGramian_mulVec hA hB t₀ t₁ v]
   exact intervalIntegral.integral_nonneg ht fun s _ ↦ Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _
 
-/-- Interval congruence of `Matrix.controllabilityGramian` on `Icc t₀ t₁`. -/
-theorem controllabilityGramian_congr_Icc {A₁ A₂ : ℝ → Matrix n n ℝ} {B₁ B₂ : ℝ → Matrix n m ℝ}
-    (hA₁ : Continuous A₁) (hA₂ : Continuous A₂) {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁)
-    (hAeq : Set.EqOn A₁ A₂ (Icc t₀ t₁)) (hBeq : Set.EqOn B₁ B₂ (Icc t₀ t₁)) :
-    controllabilityGramian A₁ B₁ t₀ t₁ = controllabilityGramian A₂ B₂ t₀ t₁ := by
-  rw [controllabilityGramian_def, controllabilityGramian_def]
+/-- Interval congruence of `Matrix.timeVaryingControllabilityGramian` on `Icc t₀ t₁`. -/
+theorem timeVaryingControllabilityGramian_congr_Icc {A₁ A₂ : ℝ → Matrix n n ℝ}
+    {B₁ B₂ : ℝ → Matrix n m ℝ} (hA₁ : Continuous A₁) (hA₂ : Continuous A₂) {t₀ t₁ : ℝ}
+    (ht : t₀ ≤ t₁) (hAeq : Set.EqOn A₁ A₂ (Icc t₀ t₁)) (hBeq : Set.EqOn B₁ B₂ (Icc t₀ t₁)) :
+    timeVaryingControllabilityGramian A₁ B₁ t₀ t₁ =
+      timeVaryingControllabilityGramian A₂ B₂ t₀ t₁ := by
+  rw [timeVaryingControllabilityGramian_def, timeVaryingControllabilityGramian_def]
   refine intervalIntegral.integral_congr fun s hs ↦ ?_
   rw [Set.uIcc_of_le ht] at hs
   have hprop : TauCeti.linearPropagator A₁ t₁ s = TauCeti.linearPropagator A₂ t₁ s := by
@@ -1008,7 +1014,7 @@ theorem isUnit_hamiltonianSTM_toBlocks₁₂_of_controllabilityGramian_posDef
     (hR_unit : ∀ t, IsUnit (R t))
     (hQ_psd : ∀ t ∈ Icc (0 : ℝ) 1, (Q t).PosSemidef)
     (hR_pd : ∀ t ∈ Icc (0 : ℝ) 1, (R t).PosDef)
-    (hW_pd : (controllabilityGramian A B 0 1).PosDef) :
+    (hW_pd : (timeVaryingControllabilityGramian A B 0 1).PosDef) :
     IsUnit (TauCeti.dysonSeriesLeft
       (fun t ↦ hamiltonianBlock (A t) (B t * (R t)⁻¹ * (B t)ᵀ) (Q t)) 1).toBlocks₁₂ := by
   let S : ℝ → Matrix n n ℝ := fun t ↦ B t * (R t)⁻¹ * (B t)ᵀ
@@ -1087,8 +1093,8 @@ theorem isUnit_hamiltonianSTM_toBlocks₁₂_of_controllabilityGramian_posDef
             rw [hinv_T, Matrix.one_mulVec]
       _ = (TauCeti.linearPropagator A 1 t)ᵀ *ᵥ y 1 := by rw [← Matrix.mulVec_mulVec, hwt]
   have hy1_zero : y 1 = 0 := by
-    have hquad : y 1 ⬝ᵥ (controllabilityGramian A B 0 1 *ᵥ y 1) = 0 := by
-      rw [dotProduct_controllabilityGramian_mulVec hA hB 0 1 (y 1)]
+    have hquad : y 1 ⬝ᵥ (timeVaryingControllabilityGramian A B 0 1 *ᵥ y 1) = 0 := by
+      rw [dotProduct_timeVaryingControllabilityGramian_mulVec hA hB 0 1 (y 1)]
       have hzero : ∀ s ∈ Set.uIcc (0 : ℝ) 1,
           ((B s)ᵀ *ᵥ ((TauCeti.linearPropagator A 1 s)ᵀ *ᵥ y 1)) ⬝ᵥ
             ((B s)ᵀ *ᵥ ((TauCeti.linearPropagator A 1 s)ᵀ *ᵥ y 1)) = 0 := fun s hs ↦ by
@@ -1198,7 +1204,7 @@ theorem isUnit_hamiltonian_state_Icc_of_neg_posDef
         nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hX1u), Matrix.mul_one]
     have hmat : (Φ 1).toBlocks₂₂ * (Φ 1).toBlocks₁₂⁻¹ - brockettLFT (Φ 1) Y₀ =
         (Φ 1).toBlocks₁₂ᵀ⁻¹ * N⁻¹ * (Φ 1).toBlocks₁₂⁻¹ := by
-      rw [toBlocks₂₂_mul_toBlocks₁₂_inv_sub_brockettLFT hΦ1_symp hΦ12 hX1u, hX1_eq,
+      rw [symplectic_boundary_sub_brockettLFT hΦ1_symp hΦ12 hX1u, hX1_eq,
         Matrix.mul_inv_rev, Matrix.mul_assoc]
     have hneg_inv : (-N)⁻¹ = -N⁻¹ := Matrix.inv_eq_right_inv <| by
       rw [neg_mul, mul_neg, neg_neg, mul_nonsing_inv _ ((isUnit_iff_isUnit_det N).1 hNu)]
@@ -1327,7 +1333,7 @@ theorem doubleIntegratorSTM_mem_symplecticGroup (t : ℝ) :
 
 /-- Positive-definiteness of the double-integrator controllability Gramian on `[0, 1]`. -/
 theorem posDef_controllabilityGramian_doubleIntegrator :
-    (controllabilityGramian (fun _ ↦ doubleIntegratorA)
+    (timeVaryingControllabilityGramian (fun _ ↦ doubleIntegratorA)
       (fun _ ↦ doubleIntegratorB) 0 1).PosDef := by
   let P : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦
     Matrix.of fun i j ↦ if i = j then (1 : ℝ) else if i = 0 ∧ j = 1 then t else 0
@@ -1358,9 +1364,9 @@ theorem posDef_controllabilityGramian_doubleIntegrator :
       mul_nonsing_inv _ hPs_det, Matrix.mul_one]
   rw [Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨by rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-             exact (isSymm_controllabilityGramian _ _ 0 1).eq, fun v hv ↦ ?_⟩
+             exact (isSymm_timeVaryingControllabilityGramian _ _ 0 1).eq, fun v hv ↦ ?_⟩
   simp only [star_trivial]
-  rw [dotProduct_controllabilityGramian_mulVec continuous_const continuous_const 0 1 v]
+  rw [dotProduct_timeVaryingControllabilityGramian_mulVec continuous_const continuous_const 0 1 v]
   have hsimp : ∀ s : ℝ,
       (doubleIntegratorBᵀ *ᵥ ((TauCeti.linearPropagator (fun _ ↦ doubleIntegratorA) 1 s)ᵀ *ᵥ v)) ⬝ᵥ
         (doubleIntegratorBᵀ *ᵥ ((TauCeti.linearPropagator (fun _ ↦ doubleIntegratorA) 1 s)ᵀ *ᵥ v)) =

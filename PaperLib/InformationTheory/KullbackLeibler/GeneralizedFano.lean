@@ -74,6 +74,7 @@ data processing inequality, minimax lower bound
 public section
 
 open MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
 open scoped BigOperators ENNReal NNReal
 
 namespace InformationTheory

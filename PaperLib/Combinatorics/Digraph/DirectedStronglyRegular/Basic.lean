@@ -161,7 +161,7 @@ theorem IsRegularOfDegree.looplessCompl [Fintype V] {D : _root_.Digraph V} {k : 
 
 /-- Adjacency matrix of the loopless complement of a loopless digraph: `Ā = J - I - A`. -/
 theorem adjMatrix_looplessCompl {D : _root_.Digraph V} (h : D.IsLoopless) (R : Type*) [Ring R]
-    [DecidableEq V] : (looplessCompl D).adjMatrix R = allOnes V R - 1 - D.adjMatrix R := by
+    [DecidableEq V] : adjMatrix (looplessCompl D) R = allOnes V R - 1 - adjMatrix D R := by
   classical
   ext u v; simp only [adjMatrix_apply, looplessCompl_adj, Matrix.sub_apply, allOnes_apply,
     Matrix.one_apply]
@@ -347,7 +347,7 @@ variable {V : Type*} [Fintype V]
 /-- Entry `(x, y)` of `A * A` counts directed `2`-walks from `x` to `y`, i.e.,
 `(D.outNeighborSet x ∩ D.inNeighborSet y).ncard`. -/
 theorem adjMatrix_mul_adjMatrix_apply (D : _root_.Digraph V) (R : Type*) [Semiring R] (x y : V) :
-    (D.adjMatrix R * D.adjMatrix R) x y =
+    (adjMatrix D R * adjMatrix D R) x y =
       ((D.outNeighborSet x ∩ D.inNeighborSet y).ncard : R) := by
   classical
   have hncard : (D.outNeighborSet x ∩ D.inNeighborSet y).ncard =
@@ -357,23 +357,23 @@ theorem adjMatrix_mul_adjMatrix_apply (D : _root_.Digraph V) (R : Type*) [Semiri
   exact sum_congr rfl fun z _ ↦ by simp only [adjMatrix_apply]; split_ifs <;> simp_all
 
 theorem adjMatrix_mul_allOnes_apply (D : _root_.Digraph V) (R : Type*) [Semiring R] (x y : V) :
-    (D.adjMatrix R * allOnes V R) x y = (D.outDegree x : R) := by
+    (adjMatrix D R * allOnes V R) x y = (D.outDegree x : R) := by
   simp only [Matrix.mul_apply, allOnes_apply, mul_one, sum_adjMatrix_row]
 
 theorem allOnes_mul_adjMatrix_apply (D : _root_.Digraph V) (R : Type*) [Semiring R] (x y : V) :
-    (allOnes V R * D.adjMatrix R) x y = (D.inDegree y : R) := by
+    (allOnes V R * adjMatrix D R) x y = (D.inDegree y : R) := by
   simp only [Matrix.mul_apply, allOnes_apply, one_mul, sum_adjMatrix_col]
 
 /-- For a `k`-regular digraph `D`, `A * J = k • J` over any semiring `R`. -/
 theorem IsRegularOfDegree.adjMatrix_mul_allOnes {D : _root_.Digraph V} {k : ℕ}
     (h : D.IsRegularOfDegree k) (R : Type*) [Semiring R] :
-    D.adjMatrix R * allOnes V R = (k : R) • allOnes V R := by
+    adjMatrix D R * allOnes V R = (k : R) • allOnes V R := by
   ext x y; simp [adjMatrix_mul_allOnes_apply, h.outDegree_eq x]
 
 /-- For a `k`-regular digraph `D`, `J * A = k • J` over any semiring `R`. -/
 theorem IsRegularOfDegree.allOnes_mul_adjMatrix {D : _root_.Digraph V} {k : ℕ}
     (h : D.IsRegularOfDegree k) (R : Type*) [Semiring R] :
-    allOnes V R * D.adjMatrix R = (k : R) • allOnes V R := by
+    allOnes V R * adjMatrix D R = (k : R) • allOnes V R := by
   ext x y; simp [allOnes_mul_adjMatrix_apply, h.inDegree_eq y]
 
 /-- Over a characteristic-zero semiring `R`, `k`-regularity is equivalent to `A * J = k • J` and
@@ -381,8 +381,8 @@ theorem IsRegularOfDegree.allOnes_mul_adjMatrix {D : _root_.Digraph V} {k : ℕ}
 theorem isRegularOfDegree_iff_adjMatrix_mul_allOnes {D : _root_.Digraph V} {k : ℕ} (R : Type*)
     [Semiring R] [CharZero R] :
     D.IsRegularOfDegree k ↔
-      D.adjMatrix R * allOnes V R = (k : R) • allOnes V R ∧
-        allOnes V R * D.adjMatrix R = (k : R) • allOnes V R := by
+      adjMatrix D R * allOnes V R = (k : R) • allOnes V R ∧
+        allOnes V R * adjMatrix D R = (k : R) • allOnes V R := by
   refine ⟨fun h ↦ ⟨IsRegularOfDegree.adjMatrix_mul_allOnes h R,
     IsRegularOfDegree.allOnes_mul_adjMatrix h R⟩, fun ⟨hL, hR⟩ x ↦ ?_⟩
   have h1 := congr_fun (congr_fun hL x) x; have h2 := congr_fun (congr_fun hR x) x
@@ -393,22 +393,22 @@ theorem isRegularOfDegree_iff_adjMatrix_mul_allOnes {D : _root_.Digraph V} {k : 
 /-- For a `(v, k, t, l, μ)`-DSRG `D`, `A * J = k • J` over any semiring `R`. -/
 theorem IsDSRGWith.adjMatrix_mul_allOnes {D : _root_.Digraph V} {v k t l μ : ℕ}
     (h : IsDSRGWith D v k t l μ) (R : Type*) [Semiring R] :
-    D.adjMatrix R * allOnes V R = (k : R) • allOnes V R :=
+    adjMatrix D R * allOnes V R = (k : R) • allOnes V R :=
   IsRegularOfDegree.adjMatrix_mul_allOnes h.isRegularOfDegree R
 
 /-- For a `(v, k, t, l, μ)`-DSRG `D`, `J * A = k • J` over any semiring `R`. -/
 theorem IsDSRGWith.allOnes_mul_adjMatrix {D : _root_.Digraph V} {v k t l μ : ℕ}
     (h : IsDSRGWith D v k t l μ) (R : Type*) [Semiring R] :
-    allOnes V R * D.adjMatrix R = (k : R) • allOnes V R :=
+    allOnes V R * adjMatrix D R = (k : R) • allOnes V R :=
   IsRegularOfDegree.allOnes_mul_adjMatrix h.isRegularOfDegree R
 
 /-- Quadratic adjacency matrix equation `A * A = t • I + l • A + μ • (J - I - A)` of a DSRG over
 any ring `R`. -/
 theorem IsDSRGWith.adjMatrix_sq [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ}
     (h : IsDSRGWith D v k t l μ) (R : Type*) [Ring R] :
-    D.adjMatrix R * D.adjMatrix R =
-      (t : R) • (1 : Matrix V V R) + (l : R) • D.adjMatrix R +
-        (μ : R) • (allOnes V R - 1 - D.adjMatrix R) := by
+    adjMatrix D R * adjMatrix D R =
+      (t : R) • (1 : Matrix V V R) + (l : R) • adjMatrix D R +
+        (μ : R) • (allOnes V R - 1 - adjMatrix D R) := by
   classical
   ext x y; rw [adjMatrix_mul_adjMatrix_apply]
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
@@ -422,14 +422,14 @@ theorem IsDSRGWith.adjMatrix_sq [DecidableEq V] {D : _root_.Digraph V} {v k t l 
 /-- Power-of-two form of the DSRG adjacency matrix equation over any ring `R`. -/
 theorem IsDSRGWith.adjMatrix_pow_two [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ}
     (h : IsDSRGWith D v k t l μ) (R : Type*) [Ring R] :
-    D.adjMatrix R ^ 2 = (t : R) • (1 : Matrix V V R) + (l : R) • D.adjMatrix R +
-      (μ : R) • (allOnes V R - 1 - D.adjMatrix R) := by rw [sq, h.adjMatrix_sq R]
+    adjMatrix D R ^ 2 = (t : R) • (1 : Matrix V V R) + (l : R) • adjMatrix D R +
+      (μ : R) • (allOnes V R - 1 - adjMatrix D R) := by rw [sq, h.adjMatrix_sq R]
 
 /-- Collected form `A * A = (t - μ) • I + (l - μ) • A + μ • J` of the DSRG matrix equation. -/
 theorem IsDSRGWith.adjMatrix_sq_eq_add_allOnes [DecidableEq V] {D : _root_.Digraph V}
     {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) (R : Type*) [Ring R] :
-    D.adjMatrix R * D.adjMatrix R = ((t : R) - (μ : R)) • (1 : Matrix V V R) +
-      ((l : R) - (μ : R)) • D.adjMatrix R + (μ : R) • allOnes V R := by
+    adjMatrix D R * adjMatrix D R = ((t : R) - (μ : R)) • (1 : Matrix V V R) +
+      ((l : R) - (μ : R)) • adjMatrix D R + (μ : R) • allOnes V R := by
   rw [h.adjMatrix_sq R]; ext x y
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]; noncomm_ring
 
@@ -438,10 +438,10 @@ characteristic-zero ring `R`. -/
 theorem isDSRGWith_iff_adjMatrix_sq_ring [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ}
     (hcard : Fintype.card V = v) (hloop : D.IsLoopless) (R : Type*) [Ring R] [CharZero R] :
     IsDSRGWith D v k t l μ ↔
-      D.adjMatrix R * allOnes V R = (k : R) • allOnes V R ∧
-        allOnes V R * D.adjMatrix R = (k : R) • allOnes V R ∧
-        D.adjMatrix R * D.adjMatrix R = (t : R) • (1 : Matrix V V R) + (l : R) • D.adjMatrix R +
-          (μ : R) • (allOnes V R - 1 - D.adjMatrix R) := by
+      adjMatrix D R * allOnes V R = (k : R) • allOnes V R ∧
+        allOnes V R * adjMatrix D R = (k : R) • allOnes V R ∧
+        adjMatrix D R * adjMatrix D R = (t : R) • (1 : Matrix V V R) + (l : R) • adjMatrix D R +
+          (μ : R) • (allOnes V R - 1 - adjMatrix D R) := by
   classical
   refine ⟨fun h ↦ ⟨h.adjMatrix_mul_allOnes R, h.allOnes_mul_adjMatrix R, h.adjMatrix_sq R⟩, ?_⟩
   rintro ⟨hAJ, hJA, hsq⟩
@@ -458,20 +458,20 @@ theorem isDSRGWith_iff_adjMatrix_sq_ring [DecidableEq V] {D : _root_.Digraph V} 
 theorem isDSRGWith_iff_adjMatrix_sq [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ}
     (hcard : Fintype.card V = v) (hloop : D.IsLoopless) :
     IsDSRGWith D v k t l μ ↔
-      D.adjMatrix ℝ * allOnes V ℝ = (k : ℝ) • allOnes V ℝ ∧
-        allOnes V ℝ * D.adjMatrix ℝ = (k : ℝ) • allOnes V ℝ ∧
-        D.adjMatrix ℝ * D.adjMatrix ℝ = (t : ℝ) • (1 : Matrix V V ℝ) + (l : ℝ) • D.adjMatrix ℝ +
-          (μ : ℝ) • (allOnes V ℝ - 1 - D.adjMatrix ℝ) :=
+      adjMatrix D ℝ * allOnes V ℝ = (k : ℝ) • allOnes V ℝ ∧
+        allOnes V ℝ * adjMatrix D ℝ = (k : ℝ) • allOnes V ℝ ∧
+        adjMatrix D ℝ * adjMatrix D ℝ = (t : ℝ) • (1 : Matrix V V ℝ) + (l : ℝ) • adjMatrix D ℝ +
+          (μ : ℝ) • (allOnes V ℝ - 1 - adjMatrix D ℝ) :=
   isDSRGWith_iff_adjMatrix_sq_ring hcard hloop ℝ
 
 /-- Matrix equation characterization of `PaperLib.Digraph.IsDSRGWith` over `ℂ`. -/
 theorem isDSRGWith_iff_adjMatrix_sq_complex [DecidableEq V] {D : _root_.Digraph V}
     {v k t l μ : ℕ} (hcard : Fintype.card V = v) (hloop : D.IsLoopless) :
     IsDSRGWith D v k t l μ ↔
-      D.adjMatrix ℂ * allOnes V ℂ = (k : ℂ) • allOnes V ℂ ∧
-        allOnes V ℂ * D.adjMatrix ℂ = (k : ℂ) • allOnes V ℂ ∧
-        D.adjMatrix ℂ * D.adjMatrix ℂ = (t : ℂ) • (1 : Matrix V V ℂ) + (l : ℂ) • D.adjMatrix ℂ +
-          (μ : ℂ) • (allOnes V ℂ - 1 - D.adjMatrix ℂ) :=
+      adjMatrix D ℂ * allOnes V ℂ = (k : ℂ) • allOnes V ℂ ∧
+        allOnes V ℂ * adjMatrix D ℂ = (k : ℂ) • allOnes V ℂ ∧
+        adjMatrix D ℂ * adjMatrix D ℂ = (t : ℂ) • (1 : Matrix V V ℂ) + (l : ℂ) • adjMatrix D ℂ +
+          (μ : ℂ) • (allOnes V ℂ - 1 - adjMatrix D ℂ) :=
   isDSRGWith_iff_adjMatrix_sq_ring hcard hloop ℂ
 
 private lemma mem_span_triple_iff {K E : Type*} [CommRing K] [AddCommGroup E] [Module K E]
@@ -493,28 +493,28 @@ theorem isDSRG_iff_subalgebra_span (K : Type*) [CommRing K] [CharZero K] [Decida
     {D : _root_.Digraph V} (hloop : D.IsLoopless) :
     IsDSRG D ↔
       let S : Submodule K (Matrix V V K) :=
-        Submodule.span K {(1 : Matrix V V K), allOnes V K, D.adjMatrix K}
+        Submodule.span K {(1 : Matrix V V K), allOnes V K, adjMatrix D K}
       ∀ M ∈ S, ∀ N ∈ S, M * N ∈ S := by
   dsimp only
   set S : Submodule K (Matrix V V K) :=
-    Submodule.span K {(1 : Matrix V V K), allOnes V K, D.adjMatrix K}
+    Submodule.span K {(1 : Matrix V V K), allOnes V K, adjMatrix D K}
   have h1S : (1 : Matrix V V K) ∈ S := Submodule.subset_span (by simp)
   have hJS : allOnes V K ∈ S := Submodule.subset_span (by simp)
-  have hAS : D.adjMatrix K ∈ S := Submodule.subset_span (by simp)
+  have hAS : adjMatrix D K ∈ S := Submodule.subset_span (by simp)
   constructor
   · rintro ⟨v, k, t, l, μ, hD⟩ M hM N hN
     obtain ⟨a₁, b₁, c₁, rfl⟩ := (mem_span_triple_iff _ _ _ M).mp hM
     obtain ⟨a₂, b₂, c₂, rfl⟩ := (mem_span_triple_iff _ _ _ N).mp hN
     have hJJ : allOnes V K * allOnes V K ∈ S := by rw [allOnes_mul_allOnes]; exact S.smul_mem _ hJS
-    have hAJ : D.adjMatrix K * allOnes V K ∈ S := by
+    have hAJ : adjMatrix D K * allOnes V K ∈ S := by
       rw [hD.adjMatrix_mul_allOnes K]; exact S.smul_mem _ hJS
-    have hJA : allOnes V K * D.adjMatrix K ∈ S := by
+    have hJA : allOnes V K * adjMatrix D K ∈ S := by
       rw [hD.allOnes_mul_adjMatrix K]; exact S.smul_mem _ hJS
-    have hAA : D.adjMatrix K * D.adjMatrix K ∈ S := by
+    have hAA : adjMatrix D K * adjMatrix D K ∈ S := by
       rw [hD.adjMatrix_sq_eq_add_allOnes K]
       exact S.add_mem (S.add_mem (S.smul_mem _ h1S) (S.smul_mem _ hAS)) (S.smul_mem _ hJS)
-    have hright : ∀ X : Matrix V V K, X * 1 ∈ S → X * allOnes V K ∈ S → X * D.adjMatrix K ∈ S →
-        X * (a₂ • (1 : Matrix V V K) + b₂ • allOnes V K + c₂ • D.adjMatrix K) ∈ S :=
+    have hright : ∀ X : Matrix V V K, X * 1 ∈ S → X * allOnes V K ∈ S → X * adjMatrix D K ∈ S →
+        X * (a₂ • (1 : Matrix V V K) + b₂ • allOnes V K + c₂ • adjMatrix D K) ∈ S :=
       fun X h1 h2 h3 ↦ by
         simp only [mul_add, mul_smul_comm]
         exact S.add_mem (S.add_mem (S.smul_mem _ h1) (S.smul_mem _ h2)) (S.smul_mem _ h3)
@@ -580,7 +580,7 @@ theorem isDSRG_iff_subalgebra_span_real [DecidableEq V] {D : _root_.Digraph V}
     (hloop : D.IsLoopless) :
     IsDSRG D ↔
       let S : Submodule ℝ (Matrix V V ℝ) :=
-        Submodule.span ℝ {(1 : Matrix V V ℝ), allOnes V ℝ, D.adjMatrix ℝ}
+        Submodule.span ℝ {(1 : Matrix V V ℝ), allOnes V ℝ, adjMatrix D ℝ}
       ∀ M ∈ S, ∀ N ∈ S, M * N ∈ S :=
   isDSRG_iff_subalgebra_span ℝ hloop
 
@@ -793,7 +793,7 @@ theorem IsDSRGWith.k_sq_eq [Nonempty V] (h : IsDSRGWith D v k t l μ) :
     k ^ 2 = t + k * l + (v - 1 - k) * μ := by
   classical
   obtain ⟨x⟩ := ‹Nonempty V›; have hkv : k + 1 ≤ v := h.k_lt_v
-  have hmat : (D.adjMatrix ℝ * D.adjMatrix ℝ) * allOnes V ℝ =
+  have hmat : (adjMatrix D ℝ * adjMatrix D ℝ) * allOnes V ℝ =
       ((t : ℝ) + (k : ℝ) * (l : ℝ) + ((v - 1 - k : ℕ) : ℝ) * (μ : ℝ)) • allOnes V ℝ := by
     rw [h.adjMatrix_sq ℝ, add_mul, add_mul, smul_mul_assoc, one_mul, smul_mul_assoc,
       h.adjMatrix_mul_allOnes ℝ, smul_mul_assoc, sub_mul, sub_mul, one_mul, allOnes_mul_allOnes,
@@ -803,7 +803,7 @@ theorem IsDSRGWith.k_sq_eq [Nonempty V] (h : IsDSRGWith D v k t l μ) :
       rw [Nat.cast_sub (by omega : k ≤ v - 1), Nat.cast_sub (by omega : 1 ≤ v), Nat.cast_one]
     simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, allOnes_apply,
       smul_eq_mul, mul_one, hcast]; ring
-  have hlhs : (D.adjMatrix ℝ * D.adjMatrix ℝ) * allOnes V ℝ = ((k ^ 2 : ℕ) : ℝ) • allOnes V ℝ := by
+  have hlhs : (adjMatrix D ℝ * adjMatrix D ℝ) * allOnes V ℝ = ((k ^ 2 : ℕ) : ℝ) • allOnes V ℝ := by
     rw [Matrix.mul_assoc, h.adjMatrix_mul_allOnes ℝ, Matrix.mul_smul, h.adjMatrix_mul_allOnes ℝ,
       smul_smul, Nat.cast_pow, sq]
   have heq := congr_fun (congr_fun (hlhs.symm.trans hmat) x) x

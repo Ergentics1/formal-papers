@@ -9,20 +9,18 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Outside-Support Eigenvalue Count Bound
 
-This module establishes deterministic Silverstein stability transfer and high-probability
-sublinear upper bounds on the number of eigenvalues of a standardized truncated bulk sample
+This module establishes the Stage-0 mean bias transfer and the Stage-1 high-probability
+sublinear upper bound on the number of eigenvalues of a standardized truncated bulk sample
 covariance matrix exceeding the generalized Marchenko–Pastur upper bulk edge:
 
-1. `PaperLib.ProbabilityTheory.norm_sub_generalizedCompanionMPStieltjes_le_of_residual_bound`:
-   deterministic stability transfer from any abstract Silverstein residual bound `R_bd` to
-   `‖m - generalizedCompanionMPStieltjes c H z‖ ≤ (2 * C_hi / η) * R_bd`.
-2. `PaperLib.ProbabilityTheory.eigCountGt_stdTruncMatrix_highProb_bound`: for any shift `ε > 0`,
-   sublinear exponent `γ > 1 / 2`, and polynomial tail exponent `D : ℕ`, with probability
-   `1 - O(n^(-D))` at most `C_N * n^γ` eigenvalues of the standardized truncated bulk sample
-   covariance matrix exceed `generalizedMPBulkEdge c H + ε`.
-3. Compatibility declarations in `ProbabilityTheory` (`exp_neg_le_factorial_div_pow`,
-   `exists_exp_neg_rpow_le`, `tendsto_rpow_neg_zero`, `stage0_mean_bias_le_of_residual_le`,
-   and `stage1_eigCount_highProb_bound`) derived from the canonical results above.
+1. Elementary tail and asymptotic helpers in `ProbabilityTheory`
+   (`exp_neg_le_factorial_div_pow`, `exists_exp_neg_rpow_le`, `tendsto_rpow_neg_zero`).
+2. `ProbabilityTheory.stage0_mean_bias_le_of_residual_le`: Stage-0 Silverstein stability transfer
+   from the Stage-0 residual bound `R_bd` to `‖E[m_n(z)] - m_k(z)‖ ≤ (2 * C_hi / η) * R_bd`.
+3. `ProbabilityTheory.stage1_eigCount_highProb_bound`: for any `ε > 0`, eventually with
+   probability at least `1 - C_p * (n k) ^ (-50)`, at most `C_N1 * (n k) ^ (13 / 20)` eigenvalues
+   of the standardized truncated bulk sample covariance matrix exceed
+   `generalizedMPBulkEdge c H + 3 * ε / 8`.
 -/
 
 public section

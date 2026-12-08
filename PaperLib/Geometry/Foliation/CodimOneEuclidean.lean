@@ -53,9 +53,9 @@ by a smooth unit normal vector field `N : E → E`:
    `EuclideanSpace ℝ (Fin (n + 1))` and a smooth non-minimal, non-CMC unit normal on `ℝ²`.
 
 ## Main declarations
-- `TauCeti.Manifold.shapeOp`, `TauCeti.Manifold.normalCurvatureVec`, `TauCeti.Manifold.divVec`,
-  `TauCeti.Manifold.leafMeanCurvature`, `TauCeti.Manifold.normalDeriv`,
-  `TauCeti.Manifold.leafGrad`, `TauCeti.Manifold.tangentialTrace`,
+- `TauCeti.Manifold.shapeOp`, `TauCeti.Manifold.normalCurvatureVec`,
+  `PaperLib.Geometry.Foliation.divVec`, `TauCeti.Manifold.leafMeanCurvature`,
+  `TauCeti.Manifold.normalDeriv`, `TauCeti.Manifold.leafGrad`, `TauCeti.Manifold.tangentialTrace`,
   `TauCeti.Manifold.shapeOpNormSq`, `TauCeti.Manifold.leafDiv`, `TauCeti.Manifold.leafLaplacian`.
 - `TauCeti.Manifold.IsLeafConstant`, `TauCeti.Manifold.IsCMCFoliation`,
   `TauCeti.Manifold.inner_shapeOp_comm`,
@@ -77,7 +77,24 @@ open scoped Bundle ContDiff Gradient InnerProductSpace Manifold RealInnerProduct
 
 noncomputable section
 
+namespace PaperLib.Geometry.Foliation
+
+section
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Ambient Euclidean divergence** `div X(x) = tr (D X(x))` of a vector field `X : E → E`. -/
+def divVec (X : E → E) (x : E) : ℝ := LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap
+
+theorem divVec_def (X : E → E) (x : E) :
+    divVec X x = LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap := (rfl)
+
+@[simp] theorem divVec_zero (x : E) : divVec (0 : E → E) x = 0 := by simp [divVec_def]
+end
+
+end PaperLib.Geometry.Foliation
+
 namespace TauCeti.Manifold
+open PaperLib.Geometry.Foliation (divVec divVec_def divVec_zero)
 
 /-! ### 1. Private linear-algebra and calculus helpers -/
 
@@ -269,14 +286,6 @@ theorem normalCurvatureVec_mem_distribution {r : ℕ∞ω} {k : ℕ}
 /-- Regularity of `normalCurvatureVec N` for a `C^(r+1)` vector field `N`. -/
 theorem contDiff_normalCurvatureVec {r : ℕ∞ω} {N : E → E} (hN : ContDiff ℝ (r + 1) N) :
     ContDiff ℝ r (normalCurvatureVec N) := (hN.fderiv_right le_rfl).clm_apply (hN.of_le le_self_add)
-
-/-- **Ambient Euclidean divergence** `div X(x) = tr (D X(x))` of a vector field `X : E → E`. -/
-def divVec (X : E → E) (x : E) : ℝ := LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap
-
-theorem divVec_def (X : E → E) (x : E) :
-    divVec X x = LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap := (rfl)
-
-@[simp] theorem divVec_zero (x : E) : divVec (0 : E → E) x = 0 := by simp [divVec_def]
 
 @[simp] theorem divVec_const (c x : E) : divVec (fun _ : E ↦ c) x = 0 := by simp [divVec_def]
 

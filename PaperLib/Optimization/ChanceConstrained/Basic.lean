@@ -21,9 +21,10 @@ infeasibility certificates and ALSO-X dominance.
 `ChanceConstrained.tightActivation`, `ChanceConstrained.IsMeasureBilevelLowerFeasible`,
 `ChanceConstrained.measureBilevelObj`, `ChanceConstrained.IsALSOXLowerFeasible`,
 `ChanceConstrained.alsoxLowerFeasibleSet`, `ChanceConstrained.alsoxObj`,
-`ChanceConstrained.IsALSOXFeasible`, `ChanceConstrained.alsoxBisectStep`,
-`ChanceConstrained.alsoxBisectIter`, `ChanceConstrained.alsoxBisectMid`,
-`ChanceConstrained.IsSampleCVaRFeasible`, `ChanceConstrained.IsStrictSampleCVaRFeasible`.
+`ChanceConstrained.IsALSOXLowerOptimal`, `ChanceConstrained.IsALSOXFeasible`,
+`ChanceConstrained.alsoxBisectStep`, `ChanceConstrained.alsoxBisectIter`,
+`ChanceConstrained.alsoxBisectMid`, `ChanceConstrained.IsSampleCVaRFeasible`,
+`ChanceConstrained.IsStrictSampleCVaRFeasible`.
 -/
 
 @[expose] public section
@@ -624,12 +625,24 @@ theorem alsoxObj_def : alsoxObj s = (n : ℝ)⁻¹ * ∑ i : Fin n, s i := rfl
 
 @[simp, grind =] theorem alsoxObj_zero (s : Fin 0 → ℝ) : alsoxObj s = 0 := by simp [alsoxObj_def]
 
-/-- Original ALSO-X feasibility at level `f`: lower-level feasibility and
-`1 - ε ≤ zeroSlackRate s`. -/
-def IsALSOXFeasible : Prop := IsALSOXLowerFeasible Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s
+/-- Optimality of `(x, s)` for the Original ALSO-X lower-level problem at level `f`:
+`(x, s)` is lower-level feasible and minimizes `alsoxObj` over all lower-level feasible pairs. -/
+def IsALSOXLowerOptimal : Prop :=
+  IsALSOXLowerFeasible Xset obj g ξ f x s ∧
+    ∀ x' s', IsALSOXLowerFeasible Xset obj g ξ f x' s' → alsoxObj s ≤ alsoxObj s'
+
+theorem isALSOXLowerOptimal_def : IsALSOXLowerOptimal Xset obj g ξ f x s ↔
+    IsALSOXLowerFeasible Xset obj g ξ f x s ∧
+      ∀ x' s', IsALSOXLowerFeasible Xset obj g ξ f x' s' → alsoxObj s ≤ alsoxObj s' :=
+  Iff.rfl
+
+/-- Original ALSO-X feasibility at level `f`: `(x, s)` is an optimal solution of the ALSO-X
+lower-level problem at level `f` and satisfies `1 - ε ≤ zeroSlackRate s`. -/
+def IsALSOXFeasible : Prop :=
+  IsALSOXLowerOptimal Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s
 
 theorem isALSOXFeasible_def : IsALSOXFeasible Xset obj g ξ ε f x s ↔
-    IsALSOXLowerFeasible Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s := Iff.rfl
+    IsALSOXLowerOptimal Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s := Iff.rfl
 end Defs
 
 section Props
@@ -643,8 +656,32 @@ variable {ε f fStar : ℝ} {x : X} {s : Fin n → ℝ} {p : X × (Fin n → ℝ
     p ∈ alsoxLowerFeasibleSet Xset obj g ξ f ↔ IsALSOXLowerFeasible Xset obj g ξ f p.1 p.2 :=
   Iff.rfl
 
+@[simp, grind =] theorem isALSOXLowerOptimal_iff : IsALSOXLowerOptimal Xset obj g ξ f x s ↔
+    IsALSOXLowerFeasible Xset obj g ξ f x s ∧
+      ∀ x' s', IsALSOXLowerFeasible Xset obj g ξ f x' s' → alsoxObj s ≤ alsoxObj s' :=
+  Iff.rfl
+
 @[simp, grind =] theorem isALSOXFeasible_iff : IsALSOXFeasible Xset obj g ξ ε f x s ↔
-    IsALSOXLowerFeasible Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s := Iff.rfl
+    IsALSOXLowerOptimal Xset obj g ξ f x s ∧ 1 - ε ≤ zeroSlackRate s := Iff.rfl
+
+/-- Characterization of `IsALSOXLowerOptimal` via `IsMinOn` on `alsoxLowerFeasibleSet`. -/
+theorem isALSOXLowerOptimal_iff_isMinOn :
+    IsALSOXLowerOptimal Xset obj g ξ f x s ↔
+      (x, s) ∈ alsoxLowerFeasibleSet Xset obj g ξ f ∧
+        IsMinOn (fun p ↦ alsoxObj p.2) (alsoxLowerFeasibleSet Xset obj g ξ f) (x, s) :=
+  ⟨fun ⟨hf, hmin⟩ ↦ ⟨hf, fun p hp ↦ hmin p.1 p.2 hp⟩,
+    fun ⟨hf, hmin⟩ ↦ ⟨hf, fun x' s' h' ↦ @hmin (x', s') h'⟩⟩
+
+/-- Characterization of `IsALSOXLowerOptimal` via `IsLeast` of lower-level objectives. -/
+theorem isALSOXLowerOptimal_iff_isLeast :
+    IsALSOXLowerOptimal Xset obj g ξ f x s ↔
+      IsALSOXLowerFeasible Xset obj g ξ f x s ∧
+        IsLeast
+          {r : ℝ | ∃ x' s', IsALSOXLowerFeasible Xset obj g ξ f x' s' ∧ r = alsoxObj s'}
+          (alsoxObj s) :=
+  ⟨fun ⟨hf, hmin⟩ ↦
+      ⟨hf, ⟨x, s, hf, rfl⟩, by rintro r ⟨x', s', h', rfl⟩; exact hmin x' s' h'⟩,
+    fun ⟨hf, _, hlb⟩ ↦ ⟨hf, fun x' s' h' ↦ hlb ⟨x', s', h', rfl⟩⟩⟩
 
 /-- Fixing `z ≡ 1` embeds any ALSO-X lower-feasible `(x, s)` into `IsBilevelLowerFeasible` (`0 < n`,
 `0 ≤ ε`). -/
@@ -671,6 +708,25 @@ theorem alsoxObj_tightSlack_le (h : IsALSOXLowerFeasible Xset obj g ξ f x s) :
   mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦
     (tightSlack_le_iff g x ξ i (s i)).mpr ⟨h.2.2.1 i, fun j ↦ h.2.2.2 i j⟩)
     (inv_nonneg.mpr (Nat.cast_nonneg n))
+
+/-- For `0 < n`, any ALSO-X lower-level optimal slack equals `tightSlack g x ξ`. -/
+theorem eq_tightSlack_of_isALSOXLowerOptimal (hn : 0 < n)
+    (h : IsALSOXLowerOptimal Xset obj g ξ f x s) : s = tightSlack g x ξ := by
+  have hle : ∀ i, tightSlack g x ξ i ≤ s i := fun i ↦
+    (tightSlack_le_iff g x ξ i (s i)).mpr ⟨h.1.2.2.1 i, fun j ↦ h.1.2.2.2 i j⟩
+  have hobj : alsoxObj s ≤ alsoxObj (tightSlack g x ξ) :=
+    h.2 x (tightSlack g x ξ) (isALSOXLowerFeasible_tightSlack h.1.1 h.1.2.1)
+  have hsum : ∑ i : Fin n, (s i - tightSlack g x ξ i) = 0 := by
+    have hnonneg : 0 ≤ ∑ i : Fin n, (s i - tightSlack g x ξ i) :=
+      Finset.sum_nonneg fun i _ ↦ sub_nonneg.mpr (hle i)
+    have hnonpos : ∑ i : Fin n, (s i - tightSlack g x ξ i) ≤ 0 := by
+      have hinv : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr hn)
+      rw [Finset.sum_sub_distrib]
+      exact sub_nonpos.mpr ((mul_le_mul_iff_right₀ hinv).mp hobj)
+    exact le_antisymm hnonpos hnonneg
+  funext i
+  exact sub_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦
+    sub_nonneg.mpr (hle k)).mp hsum i (Finset.mem_univ i))
 
 /-- Convexity of `alsoxLowerFeasibleSet` under convex `Xset`, `obj`, and `g j · (ξ i)`. -/
 theorem convex_alsoxLowerFeasibleSet [AddCommMonoid X] [Module ℝ X] (hX : Convex ℝ Xset)
@@ -701,14 +757,14 @@ theorem convexOn_alsoxObj [AddCommMonoid X] [Module ℝ X] (hX : Convex ℝ Xset
 /-- Any ALSO-X feasible solution is feasible for the sample-based SJCC at level `f`. -/
 theorem isSampleSJCCLevelFeasible_of_isALSOXFeasible (h : IsALSOXFeasible Xset obj g ξ ε f x s) :
     IsSampleSJCCLevelFeasible Xset obj g ξ ε f x :=
-  ⟨h.1.1, h.1.2.1, h.2.trans (zeroSlackRate_le_sampleJCCRate h.1.2.2.2)⟩
+  ⟨h.1.1.1, h.1.1.2.1, h.2.trans (zeroSlackRate_le_sampleJCCRate h.1.1.2.2.2)⟩
 
 /-- An ALSO-X feasible level `f` upper-bounds every lower bound `fStar` on sample-SJCC
 objectives at level `f`. -/
 theorem le_of_isALSOXFeasible_of_forall_isSampleSJCCLevelFeasible
     (h : IsALSOXFeasible Xset obj g ξ ε f x s)
     (hlb : ∀ y, IsSampleSJCCLevelFeasible Xset obj g ξ ε f y → fStar ≤ obj y) : fStar ≤ f :=
-  (hlb x (isSampleSJCCLevelFeasible_of_isALSOXFeasible h)).trans h.1.2.1
+  (hlb x (isSampleSJCCLevelFeasible_of_isALSOXFeasible h)).trans h.1.1.2.1
 end Props
 end ALSOX
 
@@ -984,18 +1040,160 @@ theorem zeroSlackRate_tightSlack_ge_of_isStrictSampleCVaRFeasible (hn : 0 < n)
     (h : IsStrictSampleCVaRFeasible g ξ ε x) : 1 - ε ≤ zeroSlackRate (tightSlack g x ξ) :=
   zeroSlackRate_tightSlack_ge_of_isSampleCVaRFeasible hn h.isSampleCVaRFeasible
 
+/-- Every sample CVaR-feasible point is sample JCC feasible (`0 < n`). -/
+theorem isSampleJCCFeasible_of_isSampleCVaRFeasible (hn : 0 < n)
+    (h : IsSampleCVaRFeasible g ξ ε x) : IsSampleJCCFeasible g ξ ε x := by
+  simpa [zeroSlackRate_tightSlack] using zeroSlackRate_tightSlack_ge_of_isSampleCVaRFeasible hn h
+
 /-- Every strictly sample CVaR-feasible point is sample JCC feasible (`0 < n`). -/
 theorem isSampleJCCFeasible_of_isStrictSampleCVaRFeasible (hn : 0 < n)
-    (h : IsStrictSampleCVaRFeasible g ξ ε x) : IsSampleJCCFeasible g ξ ε x := by
-  simpa [zeroSlackRate_tightSlack] using
-    zeroSlackRate_tightSlack_ge_of_isStrictSampleCVaRFeasible hn h
+    (h : IsStrictSampleCVaRFeasible g ξ ε x) : IsSampleJCCFeasible g ξ ε x :=
+  isSampleJCCFeasible_of_isSampleCVaRFeasible hn h.isSampleCVaRFeasible
 
-/-- Dominance of ALSO-X over sample CVaR (`0 < n`). -/
-theorem isALSOXFeasible_tightSlack_of_isStrictSampleCVaRFeasible (hn : 0 < n) (hx : x ∈ Xset)
-    (hf : obj x ≤ f) (h : IsStrictSampleCVaRFeasible g ξ ε x) :
-    IsALSOXFeasible Xset obj g ξ ε f x (tightSlack g x ξ) :=
-  ⟨isALSOXLowerFeasible_tightSlack hx hf,
-    zeroSlackRate_tightSlack_ge_of_isStrictSampleCVaRFeasible hn h⟩
+/-- **Convex dominance of ALSO-X over sample CVaR (Jiang–Xie 2022)**: when `0 < n`, `Xset` is
+convex, `obj` and each `y ↦ g j y (ξ i)` are convex on `Xset`, and some `xC ∈ Xset` with
+`obj xC ≤ f` is sample CVaR feasible, every optimal solution `(x, s)` of the ALSO-X lower-level
+problem at level `f` satisfies `1 - ε ≤ zeroSlackRate s` and is therefore ALSO-X feasible. -/
+theorem isALSOXFeasible_of_isALSOXLowerOptimal_of_isSampleCVaRFeasible
+    [AddCommMonoid X] [Module ℝ X] (hn : 0 < n)
+    (hX : Convex ℝ Xset) (hobj : ConvexOn ℝ Xset obj)
+    (hg : ∀ i j, ConvexOn ℝ Xset (fun y ↦ g j y (ξ i)))
+    {xC : X} (hxC : xC ∈ Xset) (hfC : obj xC ≤ f) (hcvar : IsSampleCVaRFeasible g ξ ε xC)
+    {s : Fin n → ℝ} (hopt : IsALSOXLowerOptimal Xset obj g ξ f x s) :
+    IsALSOXFeasible Xset obj g ξ ε f x s := by
+  refine ⟨hopt, ?_⟩
+  classical
+  obtain ⟨hε, β, hβ⟩ := hcvar
+  let S : Fin n → ℝ := fun i ↦
+    ((Finset.univ.sup fun j : Fin m ↦ (g j xC (ξ i) - β).toNNReal : ℝ≥0) : ℝ)
+  have hS0 : ∀ i, 0 ≤ S i := fun _ ↦ NNReal.coe_nonneg _
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have h1_avg : (n : ℝ)⁻¹ * ∑ _i : Fin n, (1 : ℝ) = 1 := by
+    rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one, inv_mul_cancel₀ hn0]
+  rcases lt_or_ge β 0 with hβlt | hβge
+  · set τ : ℝ := -β
+    have hτ : 0 < τ := neg_pos.mpr hβlt
+    let V : Finset (Fin n) := Finset.univ.filter fun i ↦ s i ≠ 0
+    by_cases hV : V.Nonempty
+    · let smin : ℝ := V.inf' hV s
+      have hsmin_pos : 0 < smin := by
+        rw [Finset.lt_inf'_iff]
+        intro i hi
+        exact lt_of_le_of_ne (hopt.1.2.2.1 i) (Ne.symm (Finset.mem_filter.mp hi).2)
+      let lam : ℝ := smin / (smin + τ)
+      have hden : 0 < smin + τ := add_pos hsmin_pos hτ
+      have hlam0 : 0 < lam := div_pos hsmin_pos hden
+      have h1mlam : 1 - lam = τ / (smin + τ) := by
+        dsimp [lam]; field_simp [hden.ne']; ring
+      have h1mlam_nonneg : 0 ≤ 1 - lam := by rw [h1mlam]; positivity
+      have hbal : lam * τ = (1 - lam) * smin := by
+        rw [h1mlam]; dsimp [lam]; ring
+      let xlam : X := (1 - lam) • x + lam • xC
+      let slam : Fin n → ℝ := tightSlack g xlam ξ
+      have hxlam_mem : xlam ∈ Xset := hX hopt.1.1 hxC h1mlam_nonneg hlam0.le (by ring)
+      have hxlam_obj : obj xlam ≤ f := by
+        calc obj xlam ≤ (1 - lam) * obj x + lam * obj xC :=
+              hobj.2 hopt.1.1 hxC h1mlam_nonneg hlam0.le (by ring)
+          _ ≤ (1 - lam) * f + lam * f := add_le_add
+              (mul_le_mul_of_nonneg_left hopt.1.2.1 h1mlam_nonneg)
+              (mul_le_mul_of_nonneg_left hfC hlam0.le)
+          _ = f := by ring
+      have hmin : alsoxObj s ≤ alsoxObj slam :=
+        hopt.2 xlam slam (isALSOXLowerFeasible_tightSlack hxlam_mem hxlam_obj)
+      have hpoint : ∀ i : Fin n,
+          slam i ≤ s i + lam * S i - lam * τ * (if s i = 0 then (0 : ℝ) else 1) := fun i ↦ by
+        have hg_le : ∀ j : Fin m,
+            g j xlam (ξ i) ≤ (1 - lam) * s i + lam * (S i - τ) := fun j ↦ by
+          have hgC : g j xC (ξ i) ≤ S i - τ := by
+            have := (Real.le_coe_toNNReal (g j xC (ξ i) - β)).trans (NNReal.coe_le_coe.mpr
+              (Finset.le_sup (f := fun k : Fin m ↦ (g k xC (ξ i) - β).toNNReal)
+                (Finset.mem_univ j)))
+            dsimp [S, τ]; linarith
+          calc g j xlam (ξ i) ≤ (1 - lam) * g j x (ξ i) + lam * g j xC (ξ i) :=
+                (hg i j).2 hopt.1.1 hxC h1mlam_nonneg hlam0.le (by ring)
+            _ ≤ (1 - lam) * s i + lam * (S i - τ) := add_le_add
+                (mul_le_mul_of_nonneg_left (hopt.1.2.2.2 i j) h1mlam_nonneg)
+                (mul_le_mul_of_nonneg_left hgC hlam0.le)
+        by_cases hsi : s i = 0
+        · simp only [hsi, ↓reduceIte, mul_zero, sub_zero, zero_add]
+          refine (tightSlack_le_iff g xlam ξ i (lam * S i)).mpr
+            ⟨mul_nonneg hlam0.le (hS0 i), fun j ↦ ?_⟩
+          have := hg_le j; rw [hsi, mul_zero, zero_add] at this
+          nlinarith [hlam0, hτ]
+        · simp only [hsi, ↓reduceIte, mul_one]
+          have hiV : i ∈ V := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hsi⟩
+          have hsmin_le : smin ≤ s i := Finset.inf'_le s hiV
+          have hnonneg : 0 ≤ (1 - lam) * s i + lam * (S i - τ) := by
+            have h1 : lam * τ ≤ (1 - lam) * s i :=
+              hbal.trans_le (mul_le_mul_of_nonneg_left hsmin_le h1mlam_nonneg)
+            nlinarith [mul_nonneg hlam0.le (hS0 i)]
+          have hts : slam i ≤ (1 - lam) * s i + lam * (S i - τ) :=
+            (tightSlack_le_iff g xlam ξ i _).mpr ⟨hnonneg, hg_le⟩
+          nlinarith [hopt.1.2.2.1 i, hlam0]
+      have hviol : 1 - zeroSlackRate s =
+          (n : ℝ)⁻¹ * ∑ i : Fin n, (if s i = 0 then (0 : ℝ) else 1) := by
+        rw [zeroSlackRate_def]; nth_rw 1 [← h1_avg]; rw [← mul_sub, ← Finset.sum_sub_distrib]
+        exact congrArg ((n : ℝ)⁻¹ * ·)
+          (Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring)
+      have havg : alsoxObj slam ≤
+          alsoxObj s + lam * ((n : ℝ)⁻¹ * ∑ i : Fin n, S i) -
+            lam * τ * (1 - zeroSlackRate s) := by
+        have hsum_le : ∑ i : Fin n, slam i ≤
+            ∑ i : Fin n, (s i + lam * S i - lam * τ * (if s i = 0 then (0 : ℝ) else 1)) :=
+          Finset.sum_le_sum fun i _ ↦ hpoint i
+        have hmul := mul_le_mul_of_nonneg_left hsum_le (inv_nonneg.mpr (Nat.cast_nonneg n))
+        rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+          at hmul
+        rw [alsoxObj_def, alsoxObj_def, hviol]
+        linarith
+      have hS_bound : (n : ℝ)⁻¹ * ∑ i : Fin n, S i ≤ ε * τ := by
+        have hle : ε⁻¹ * ((n : ℝ)⁻¹ * ∑ i : Fin n, S i) ≤ τ := by
+          dsimp [S, τ]; linarith
+        exact (inv_mul_le_iff₀ hε).mp hle
+      have hlam_bound : lam * τ * (1 - zeroSlackRate s) ≤ lam * τ * ε := by
+        have h1 : lam * ((n : ℝ)⁻¹ * ∑ i : Fin n, S i) ≤ lam * (ε * τ) :=
+          mul_le_mul_of_nonneg_left hS_bound hlam0.le
+        linarith
+      have hrate_le : 1 - zeroSlackRate s ≤ ε :=
+        (mul_le_mul_iff_right₀ (mul_pos hlam0 hτ)).mp hlam_bound
+      linarith
+    · have hs0 : ∀ i : Fin n, s i = 0 := fun i ↦ by
+        by_contra hne
+        exact hV ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩⟩
+      have hz1 : zeroSlackRate s = 1 := by rw [zeroSlackRate_def]; simp [hs0, inv_mul_cancel₀ hn0]
+      linarith
+  · have hmul0 : ε⁻¹ * ((n : ℝ)⁻¹ * ∑ i : Fin n, S i) = 0 := by
+      have := mul_nonneg (inv_nonneg.mpr hε.le) (inv_mul_sum_nonneg n S hS0); linarith
+    have hβ0 : β = 0 := by linarith
+    have hsum_eq : ∑ i : Fin n, S i = 0 :=
+      (mul_eq_zero.mp ((mul_eq_zero.mp hmul0).resolve_left (inv_ne_zero hε.ne'))).resolve_left
+        (inv_ne_zero hn0)
+    have htsC0 : ∀ i : Fin n, tightSlack g xC ξ i = 0 := fun i ↦ by
+      simpa [S, tightSlack_apply, hβ0] using
+        (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hS0 k).mp hsum_eq i (Finset.mem_univ i)
+    have hobj0 : alsoxObj s = 0 := le_antisymm
+      ((hopt.2 xC (tightSlack g xC ξ) (isALSOXLowerFeasible_tightSlack hxC hfC)).trans_eq
+        (by simp only [alsoxObj_def, htsC0, Finset.sum_const_zero, mul_zero]))
+      (inv_mul_sum_nonneg n s hopt.1.2.2.1)
+    have hs_sum : ∑ i : Fin n, s i = 0 :=
+      (mul_eq_zero.mp hobj0).resolve_left (inv_ne_zero hn0)
+    have hs0 : ∀ i : Fin n, s i = 0 := fun i ↦
+      (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hopt.1.2.2.1 k).mp hs_sum i (Finset.mem_univ i)
+    have hz1 : zeroSlackRate s = 1 := by rw [zeroSlackRate_def]; simp [hs0, inv_mul_cancel₀ hn0]
+    linarith
+
+/-- Strict-CVaR specialization of
+`isALSOXFeasible_of_isALSOXLowerOptimal_of_isSampleCVaRFeasible`. -/
+theorem isALSOXFeasible_of_isALSOXLowerOptimal_of_isStrictSampleCVaRFeasible
+    [AddCommMonoid X] [Module ℝ X] (hn : 0 < n)
+    (hX : Convex ℝ Xset) (hobj : ConvexOn ℝ Xset obj)
+    (hg : ∀ i j, ConvexOn ℝ Xset (fun y ↦ g j y (ξ i)))
+    {xC : X} (hxC : xC ∈ Xset) (hfC : obj xC ≤ f)
+    (hcvar : IsStrictSampleCVaRFeasible g ξ ε xC)
+    {s : Fin n → ℝ} (hopt : IsALSOXLowerOptimal Xset obj g ξ f x s) :
+    IsALSOXFeasible Xset obj g ξ ε f x s :=
+  isALSOXFeasible_of_isALSOXLowerOptimal_of_isSampleCVaRFeasible hn hX hobj hg hxC hfC
+    hcvar.isSampleCVaRFeasible hopt
 end Props
 end SampleCVaR
 
@@ -1060,7 +1258,7 @@ theorem exists_measure_and_drjcc_witnesses :
 
 /-- Positive and negative witnesses for `IsSampleJCCFeasible`, `IsSampleSJCCLevelFeasible`,
 `IsBilevelLowerFeasible`, `IsMeasureBilevelLowerFeasible`, `IsALSOXLowerFeasible`, and
-`IsALSOXFeasible`. -/
+`IsALSOXFeasible` (including genuine `alsoxObj` optimality). -/
 theorem exists_sample_bilevel_alsox_witnesses :
     ∃ (g : Fin 2 → ℝ → ℝ → ℝ) (ξ : Fin 2 → ℝ) (sNeg : Fin 2 → ℝ),
       (IsSampleJCCFeasible g ξ (1 / 2) 1 ∧ ¬ IsSampleJCCFeasible g ξ 0 1) ∧
@@ -1087,6 +1285,23 @@ theorem exists_sample_bilevel_alsox_witnesses :
       Set.indicator_of_notMem hnj4]; norm_num
   have hfeas : IsSampleSJCCLevelFeasible (Set.Ici (0 : ℝ)) id witnessG ξ (1 / 2) 1 1 :=
     ⟨by norm_num, by norm_num, by rw [isSampleJCCFeasible_iff, hrate]; norm_num⟩
+  have hopt : IsALSOXLowerOptimal (Set.Ici (0 : ℝ)) id witnessG ξ 1 1
+      (tightSlack witnessG 1 ξ) := by
+    refine ⟨isALSOXLowerFeasible_tightSlack (by norm_num) (by norm_num), fun x' s' h' ↦ ?_⟩
+    have hts0 : tightSlack witnessG 1 ξ 0 = 0 :=
+      (tightSlack_eq_zero_iff_jointSatisfied witnessG 1 ξ 0).mpr
+        ((jointSatisfied_witnessG_iff 1 1).mpr (by norm_num))
+    have hts1 : tightSlack witnessG 1 ξ 1 ≤ 3 :=
+      (tightSlack_le_iff witnessG 1 ξ 1 3).mpr ⟨by norm_num, fun j ↦ by
+        fin_cases j <;> simp [witnessG, ξ] <;> norm_num⟩
+    have hs'0 : 0 ≤ s' 0 := h'.2.2.1 0
+    have hs'1 : 3 ≤ s' 1 := by
+      have hg1 : witnessG 0 x' (ξ 1) ≤ s' 1 := h'.2.2.2 1 0
+      have hx' : x' ≤ 1 := h'.2.1
+      simp only [witnessG, ξ, Matrix.cons_val_one, Matrix.cons_val_fin_one, ↓reduceIte] at hg1
+      linarith
+    rw [alsoxObj_def, alsoxObj_def, Fin.sum_univ_two, Fin.sum_univ_two]
+    linarith
   refine ⟨witnessG, ξ, sNeg, ⟨hfeas.2.2, by rw [isSampleJCCFeasible_iff, hrate]; norm_num⟩,
     ⟨hfeas, fun ⟨_, hle, _⟩ ↦ by simp at hle; norm_num at hle⟩,
     ⟨isBilevelLowerFeasible_tightSlack hfeas,
@@ -1097,8 +1312,7 @@ theorem exists_sample_bilevel_alsox_witnesses :
       fun ⟨hx, _⟩ ↦ by simp at hx; norm_num at hx⟩,
     ⟨isALSOXLowerFeasible_tightSlack (by norm_num) (by norm_num),
       fun ⟨_, _, hs, _⟩ ↦ by have := hs 0; simp [sNeg] at this; norm_num at this⟩,
-    ⟨⟨isALSOXLowerFeasible_tightSlack (by norm_num) (by norm_num),
-        by rw [zeroSlackRate_tightSlack, hrate]; norm_num⟩,
+    ⟨⟨hopt, by rw [zeroSlackRate_tightSlack, hrate]; norm_num⟩,
       fun ⟨_, hz⟩ ↦ by rw [zeroSlackRate_tightSlack, hrate] at hz; norm_num at hz⟩⟩
 
 /-- Positive, negative, and weak-vs-strict separation witnesses for `IsSampleCVaRFeasible` and
@@ -1120,8 +1334,10 @@ theorem exists_isSampleCVaRFeasible_witnesses :
   · rw [max_eq_left (neg_nonneg.mpr h0)] at hβ; linarith
   · rw [max_eq_right (neg_nonpos.mpr h0.le)] at hβ; linarith
 
-/-- Separation witness: on samples `![1, 2, 3, 4, 5]` with `ξ_i ≤ x ≤ ξ_i + 2`, `x = 3` is
-ALSO-X feasible at `ε = 2 / 5`, whereas CVaR is infeasible for every `x : ℝ` and `ε ≤ 1`. -/
+/-- Separation witness: on samples `![1, 2, 3, 4, 5]` with affine constraints
+`ξ_i ≤ x ≤ ξ_i + 2`, `(3, tightSlack g 3 ξ)` minimizes `alsoxObj` over all lower-level
+feasible pairs at level `f = 3` and is genuinely ALSO-X feasible at `ε = 2 / 5`, whereas sample
+CVaR is infeasible for every `x : ℝ` and `ε ≤ 1`. -/
 theorem exists_isALSOXFeasible_and_not_isSampleCVaRFeasible :
     ∃ (g : Fin 2 → ℝ → ℝ → ℝ) (ξ : Fin 5 → ℝ),
       IsALSOXFeasible Set.univ id g ξ (2 / 5) 3 3 (tightSlack g 3 ξ) ∧
@@ -1140,8 +1356,39 @@ theorem exists_isALSOXFeasible_and_not_isSampleCVaRFeasible :
       linarith [(jointSatisfied_witnessG_iff 3 5).mp h]
     rw [sampleJCCRate_def, Fin.sum_univ_five, Set.indicator_of_mem h0, Set.indicator_of_mem h1,
       Set.indicator_of_mem h2, Set.indicator_of_notMem h3, Set.indicator_of_notMem h4]; norm_num
-  refine ⟨witnessG, ξ, ⟨isALSOXLowerFeasible_tightSlack (mem_univ _) le_rfl,
-      by rw [zeroSlackRate_tightSlack, hrate]; norm_num⟩, fun x ε hε1 ↦ ?_⟩
+  have hopt : IsALSOXLowerOptimal Set.univ id witnessG ξ 3 3 (tightSlack witnessG 3 ξ) := by
+    refine ⟨isALSOXLowerFeasible_tightSlack (mem_univ _) le_rfl, fun x' s' h' ↦ ?_⟩
+    have hts0 : tightSlack witnessG 3 ξ 0 = 0 :=
+      (tightSlack_eq_zero_iff_jointSatisfied witnessG 3 ξ 0).mpr
+        ((jointSatisfied_witnessG_iff 3 1).mpr (by norm_num))
+    have hts1 : tightSlack witnessG 3 ξ 1 = 0 :=
+      (tightSlack_eq_zero_iff_jointSatisfied witnessG 3 ξ 1).mpr
+        ((jointSatisfied_witnessG_iff 3 2).mpr (by norm_num))
+    have hts2 : tightSlack witnessG 3 ξ 2 = 0 :=
+      (tightSlack_eq_zero_iff_jointSatisfied witnessG 3 ξ 2).mpr
+        ((jointSatisfied_witnessG_iff 3 3).mpr (by norm_num))
+    have hts3 : tightSlack witnessG 3 ξ 3 ≤ 1 :=
+      (tightSlack_le_iff witnessG 3 ξ 3 1).mpr ⟨by norm_num, fun j ↦ by
+        fin_cases j <;> simp [witnessG, ξ] <;> norm_num⟩
+    have hts4 : tightSlack witnessG 3 ξ 4 ≤ 2 :=
+      (tightSlack_le_iff witnessG 3 ξ 4 2).mpr ⟨by norm_num, fun j ↦ by
+        fin_cases j <;> simp [witnessG, ξ] <;> norm_num⟩
+    have hs'0 : 0 ≤ s' 0 := h'.2.2.1 0
+    have hs'1 : 0 ≤ s' 1 := h'.2.2.1 1
+    have hs'2 : 0 ≤ s' 2 := h'.2.2.1 2
+    have hx' : x' ≤ 3 := h'.2.1
+    have hs'3 : 1 ≤ s' 3 := by
+      have hg3 : witnessG 0 x' (ξ 3) ≤ s' 3 := h'.2.2.2 3 0
+      simp only [witnessG, ξ, Matrix.cons_val, ↓reduceIte] at hg3
+      linarith
+    have hs'4 : 2 ≤ s' 4 := by
+      have hg4 : witnessG 0 x' (ξ 4) ≤ s' 4 := h'.2.2.2 4 0
+      simp only [witnessG, ξ, Matrix.cons_val, ↓reduceIte] at hg4
+      linarith
+    rw [alsoxObj_def, alsoxObj_def, Fin.sum_univ_five, Fin.sum_univ_five]
+    linarith
+  refine ⟨witnessG, ξ, ⟨hopt, by rw [zeroSlackRate_tightSlack, hrate]; norm_num⟩,
+    fun x ε hε1 ↦ ?_⟩
   rcases le_or_gt x 4 with hx | hx
   · let j : Fin 5 → Fin 2 := ![1, 1, 0, 0, 0]
     refine not_isSampleCVaRFeasible_of_pos_sample_avg (by norm_num)
@@ -1155,6 +1402,54 @@ theorem exists_isALSOXFeasible_and_not_isSampleCVaRFeasible :
     have : ∑ i : Fin 5, witnessG (j i) x (ξ i) = x - 3 := by
       simp [j, witnessG, ξ, Fin.sum_univ_five]; ring
     rw [this]; linarith
+
+/-- Strict conservativeness of true ALSO-X relative to sample-SJCC: on `Fin 3` with convex affine
+constraints `x - 1`, `x - 1`, `10 - 3 * x`, `x = 1` is sample-SJCC level-feasible at `ε = 1 / 3`
+and `f = 0`, whereas no pair `(x, s)` is ALSO-X feasible because `alsoxObj` optimality forces
+`s 0 ≠ 0` and `s 1 ≠ 0`, yielding `zeroSlackRate s ≤ 1 / 3 < 2 / 3`. -/
+theorem exists_isSampleSJCCLevelFeasible_and_not_exists_isALSOXFeasible :
+    ∃ (g : Fin 1 → ℝ → ℝ → ℝ) (ξ : Fin 3 → ℝ),
+      (∀ i j, ConvexOn ℝ Set.univ (fun x ↦ g j x (ξ i))) ∧
+      (∃ x : ℝ, IsSampleSJCCLevelFeasible Set.univ (fun _ ↦ 0) g ξ (1 / 3) 0 x) ∧
+      (∀ (x : ℝ) (s : Fin 3 → ℝ),
+        ¬ IsALSOXFeasible Set.univ (fun _ ↦ 0) g ξ (1 / 3) 0 x s) := by
+  let g : Fin 1 → ℝ → ℝ → ℝ := fun _ x y ↦ if y = 0 then x - 1 else 10 - 3 * x
+  let ξ : Fin 3 → ℝ := ![0, 0, 1]
+  refine ⟨g, ξ, fun i j ↦ ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ ?_⟩,
+    ⟨1, mem_univ _, le_rfl, ?_⟩, fun x s h ↦ ?_⟩
+  · dsimp only [g]; split_ifs <;> simp only [smul_eq_mul] <;> nlinarith
+  · have h0 : (ξ 0) ∈ jointSatisfiedEvent g 1 := fun j ↦ by simp [g, ξ]
+    have h1 : (ξ 1) ∈ jointSatisfiedEvent g 1 := fun j ↦ by simp [g, ξ]
+    have h2 : (ξ 2) ∉ jointSatisfiedEvent g 1 := fun hm ↦ by
+      have := hm 0; simp [g, ξ] at this; linarith
+    rw [isSampleJCCFeasible_iff, sampleJCCRate_def, Fin.sum_univ_three,
+      Set.indicator_of_mem h0, Set.indicator_of_mem h1, Set.indicator_of_notMem h2]
+    norm_num
+  · have hcomp : alsoxObj s ≤ alsoxObj (tightSlack g (10 / 3) ξ) :=
+      h.1.2 (10 / 3) (tightSlack g (10 / 3) ξ)
+        (isALSOXLowerFeasible_tightSlack (mem_univ _) le_rfl)
+    have hts0 : tightSlack g (10 / 3) ξ 0 ≤ 7 / 3 :=
+      (tightSlack_le_iff g (10 / 3) ξ 0 (7 / 3)).mpr ⟨by norm_num, fun j ↦ by
+        simp [g, ξ]; norm_num⟩
+    have hts1 : tightSlack g (10 / 3) ξ 1 ≤ 7 / 3 :=
+      (tightSlack_le_iff g (10 / 3) ξ 1 (7 / 3)).mpr ⟨by norm_num, fun j ↦ by
+        simp [g, ξ]; norm_num⟩
+    have hts2 : tightSlack g (10 / 3) ξ 2 ≤ 0 :=
+      (tightSlack_le_iff g (10 / 3) ξ 2 0).mpr ⟨le_rfl, fun j ↦ by simp [g, ξ]; norm_num⟩
+    have hsum_s : s 0 + s 1 + s 2 ≤ 14 / 3 := by
+      rw [alsoxObj_def, alsoxObj_def, Fin.sum_univ_three, Fin.sum_univ_three] at hcomp
+      linarith
+    have hs0_nn : 0 ≤ s 0 := h.1.1.2.2.1 0
+    have hs1_nn : 0 ≤ s 1 := h.1.1.2.2.1 1
+    have hg0 : x - 1 ≤ s 0 := by simpa [g, ξ] using h.1.1.2.2.2 0 0
+    have hg1 : x - 1 ≤ s 1 := by simpa [g, ξ] using h.1.1.2.2.2 1 0
+    have hg2 : 10 - 3 * x ≤ s 2 := by simpa [g, ξ] using h.1.1.2.2.2 2 0
+    have hs0_ne : s 0 ≠ 0 := fun h0 ↦ by linarith
+    have hs1_ne : s 1 ≠ 0 := fun h1 ↦ by linarith
+    have hz := h.2
+    rw [zeroSlackRate_def, Fin.sum_univ_three] at hz
+    simp only [hs0_ne, hs1_ne, ↓reduceIte, zero_add] at hz
+    split_ifs at hz <;> linarith
 end Witnesses
 
 end ChanceConstrained

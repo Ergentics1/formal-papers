@@ -643,9 +643,9 @@ theorem volume_map [Fintype W] (e : V ≃ W) (G : WeightedGraph V) (S : Finset V
   rw [volume_def, volume_def, Finset.sum_map]
   exact Finset.sum_congr rfl fun v _ ↦ by simp [weightedDegree_map]
 
-/-- Volume of `ofSimpleGraph H` agrees with `SimpleGraph.vol`. -/
+/-- Volume of `ofSimpleGraph H` agrees with `PaperLib.SimpleGraph.vol`. -/
 theorem volume_ofSimpleGraph (H : SimpleGraph V) [DecidableRel H.Adj] (S : Finset V) :
-    (ofSimpleGraph H).volume S = (H.vol S : ℝ) := by
+    (ofSimpleGraph H).volume S = (PaperLib.SimpleGraph.vol H S : ℝ) := by
   rw [volume_def, H.vol_def, Nat.cast_sum]
   exact Finset.sum_congr rfl fun v _ ↦ weightedDegree_ofSimpleGraph H v
 

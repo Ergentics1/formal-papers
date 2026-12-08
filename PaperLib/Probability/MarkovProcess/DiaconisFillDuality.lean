@@ -48,7 +48,8 @@ positive and negative witnesses on `Bool` and `Fin 2`.
   `ProbabilityTheory.exists_sharpSST_flipChainFinTwo`,
   `ProbabilityTheory.exists_discreteSepDist_ne_symm_bool`,
   `ProbabilityTheory.not_discreteSepDist_vecMul_le_of_not_stationary_fin_two`,
-  `ProbabilityTheory.discreteSepDist_dirac_bool_self_eq_one`:
+  `ProbabilityTheory.exists_discreteSepDist_neg_of_not_isProbDist_bool`,
+  `ProbabilityTheory.exists_discreteSepDist_eq_one_gt_half_l1_bool`:
   nontrivial positive and negative witnesses on `Bool` and `Fin 2`.
 -/
 
@@ -80,7 +81,10 @@ section DiscreteSeparation
 variable {S : Type*} [Fintype S] [Nonempty S]
 
 /-- Discrete separation discrepancy on a nonempty finite state space $S$:
-$s(p, q) = \max_{y \in S} \bigl(1 - p(y) / q(y)\bigr)$. -/
+$s(p, q) = \max_{y \in S} \bigl(1 - p(y) / q(y)\bigr)$. Intended for strictly positive target
+distributions $q > 0$, where it matches `ProbabilityTheory.separationDiscrepancy` (see
+`ProbabilityTheory.discreteSepDist_eq_separationDiscrepancy`); for general $q : S \to \mathbb{R}$
+it is totalized via real division in Lean. -/
 noncomputable def discreteSepDist (p q : S → ℝ) : ℝ :=
   Finset.univ.sup' Finset.univ_nonempty (fun y ↦ 1 - p y / q y)
 
@@ -1433,20 +1437,51 @@ theorem not_discreteSepDist_vecMul_le_of_not_stationary_fin_two :
                    rw [hμP_1] at h1; norm_num [π] at h1,
     by rw [discreteSepDist_self hπ_pos]; linarith⟩
 
-/-- Negative witness on `Bool`: without strict positivity $q > 0$, self-separation $s(q, q)$ need
-not vanish ($s(\delta_{\mathrm{true}}, \delta_{\mathrm{true}}) = 1$). -/
-theorem discreteSepDist_dirac_bool_self_eq_one :
-    let q : Bool → ℝ := fun b ↦ if b then 1 else 0
-    IsProbDist q ∧ discreteSepDist q q = 1 ∧ discreteSepDist q q ≠ 0 := by
-  intro q
-  have hsep : discreteSepDist q q = 1 :=
-    le_antisymm (by rw [discreteSepDist_apply]; exact Finset.sup'_le _ _ fun b _ ↦ by cases b <;>
-                    norm_num [q])
-      ((show (1 : ℝ) = 1 - q false / q false by norm_num [q]).trans_le
-        (one_sub_div_le_discreteSepDist q q false))
-  exact ⟨isProbDist_iff.mpr
-    ⟨fun b ↦ by cases b <;> norm_num [q], by norm_num [q, Fintype.sum_bool]⟩,
-    hsep, by rw [hsep]; norm_num⟩
+/-- Negative witness on `Bool`: without probability-distribution normalization on $p$,
+`ProbabilityTheory.discreteSepDist_nonneg` fails even when $p \ge 0$ and $q$ is a strictly positive
+probability distribution ($s(\mathbf{1}, \mathrm{unif}) = -1 < 0$). -/
+theorem exists_discreteSepDist_neg_of_not_isProbDist_bool :
+    ∃ p q : Bool → ℝ, (∀ y, 0 ≤ p y) ∧ ¬ IsProbDist p ∧ IsProbDist q ∧ (∀ y, 0 < q y) ∧
+      discreteSepDist p q < 0 := by
+  let p : Bool → ℝ := fun _ ↦ 1
+  let q : Bool → ℝ := fun _ ↦ 1 / 2
+  have hq : IsProbDist q :=
+    isProbDist_iff.mpr ⟨fun _ ↦ by norm_num [q], by norm_num [q, Fintype.sum_bool]⟩
+  have hp_not : ¬ IsProbDist p := fun hp ↦ by
+    have hsum := hp.sum_eq_one
+    norm_num [p, Fintype.sum_bool] at hsum
+  have hsep : discreteSepDist p q = -1 := by
+    refine le_antisymm ?_
+      ((show (-1 : ℝ) = 1 - p true / q true by norm_num [p, q]).trans_le
+        (one_sub_div_le_discreteSepDist p q true))
+    rw [discreteSepDist_apply]
+    exact Finset.sup'_le _ _ fun b _ ↦ by cases b <;> norm_num [p, q]
+  exact ⟨p, q, fun _ ↦ by norm_num [p], hp_not, hq, fun _ ↦ by norm_num [q],
+    by rw [hsep]; norm_num⟩
+
+/-- Witness on `Bool`: for a strictly positive target $q$, discrete separation discrepancy can
+attain $1$ and strictly exceed total variation distance even when $p$ and $q$ share support
+($p = \delta_{\mathrm{true}}$, $q = \mathrm{unif}$, where
+$\frac{1}{2}\sum_{b} |p(b) - q(b)| = 1/2 < 1 = s(p, q)$). -/
+theorem exists_discreteSepDist_eq_one_gt_half_l1_bool :
+    ∃ p q : Bool → ℝ, IsProbDist p ∧ IsProbDist q ∧ (∀ y, 0 < q y) ∧
+      (∃ y, 0 < p y ∧ 0 < q y) ∧
+      (1 / 2 : ℝ) * ∑ b : Bool, |p b - q b| < discreteSepDist p q ∧
+      discreteSepDist p q = 1 := by
+  let p : Bool → ℝ := fun b ↦ if b then 1 else 0
+  let q : Bool → ℝ := fun _ ↦ 1 / 2
+  have hp : IsProbDist p :=
+    isProbDist_iff.mpr ⟨fun b ↦ by cases b <;> norm_num [p], by norm_num [p, Fintype.sum_bool]⟩
+  have hq : IsProbDist q :=
+    isProbDist_iff.mpr ⟨fun _ ↦ by norm_num [q], by norm_num [q, Fintype.sum_bool]⟩
+  have hsep : discreteSepDist p q = 1 := by
+    refine le_antisymm (discreteSepDist_le_one hp.nonneg fun _ ↦ by norm_num [q])
+      ((show (1 : ℝ) = 1 - p false / q false by norm_num [p, q]).trans_le
+        (one_sub_div_le_discreteSepDist p q false))
+  have htv : (1 / 2 : ℝ) * ∑ b : Bool, |p b - q b| = 1 / 2 := by
+    norm_num [p, q, Fintype.sum_bool]
+  exact ⟨p, q, hp, hq, fun _ ↦ by norm_num [q], ⟨true, by norm_num [p, q]⟩,
+    by rw [htv, hsep]; norm_num, hsep⟩
 
 end Witnesses
 

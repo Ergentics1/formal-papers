@@ -267,12 +267,12 @@ lemma suppressVertexMap_faceOf_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W}
     (M : RotationMap H) {w u v : W}
     (hu : H.Adj w u) (hv : H.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ H.Adj u v)
     (hdeg : ∀ z, H.Adj w z → z = u ∨ z = v)
-    {x y : (H.contractVertex v w).Dart}
+    {x y : (H.contractEdgeSubtype v w).Dart}
     (heq : M.faceOf (suppressDartIncl hu hv hdeg x) = M.faceOf (suppressDartIncl hu hv hdeg y)) :
     (suppressVertexMap M hu hv huv_ne huv_nadj hdeg).faceOf x =
       (suppressVertexMap M hu hv huv_ne huv_nadj hdeg).faceOf y := by
   classical
-  let H' := H.contractVertex v w
+  let H' := H.contractEdgeSubtype v w
   let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
   let ψ : H'.Dart → H.Dart := suppressDartIncl hu hv hdeg
   have hψ : Function.Injective ψ := suppressDartIncl_injective hu hv huv_ne hdeg
@@ -444,7 +444,7 @@ theorem IsSubdivThreeConn.edge_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W} 
     have h1b_ne : d₁.snd ≠ w := fun h' ↦ hnd1b (h' ▸ hw_deg)
     have h2a_ne : d₂.fst ≠ w := fun h' ↦ hnd2a (h' ▸ hw_deg)
     have h2b_ne : d₂.snd ≠ w := fun h' ↦ hnd2b (h' ▸ hw_deg)
-    let H' := H.contractVertex v w
+    let H' := H.contractEdgeSubtype v w
     let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
     have hconn := (IsSubdivThreeConn.subdiv hu hv huv_ne huv_nadj hdeg hprev).connected
     have hM' : M'.IsSpherical := hM.suppressVertex hconn hu hv huv_ne huv_nadj hdeg

@@ -15,18 +15,20 @@ import PaperLib.Analysis.OperatorAlgebraClassification.TracialSlice
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
-# Semidiscreteness, Haagerup Reduction, and Injective Equivalence
+# Completely Positive Approximation Properties for von Neumann Algebras
 
-This module proves that on separable Hilbert spaces, injectivity (`VonNeumannAlgebra.IsInjective`)
-is equivalent to point-ultraweak matrix completely positive approximation (`HasUltraweakCPAP`,
-which matches `VonNeumannAlgebra.IsSemidiscrete`), via:
-* `VonNeumannAlgebra.HasStrongCPAP` and `VonNeumannAlgebra.HasUltraweakCPAP`: SOT and ultraweak
-  u.c.p. matrix factorization approximations, invariant under $*$-isomorphisms on separable spaces.
-* Abelian, matrix-amplification, central-partition, and diffuse finite-tracial injective algebras
-  satisfy `HasStrongCPAP`.
-* Haagerup reduction (`haagerup_reduction_of_tomita_data`) pushes `HasUltraweakCPAP` from `N_seq n`
-  up to `N_tilde` and down to `N`, yielding `IsInjective ↔ HasUltraweakCPAP` on all separable
-  Hilbert spaces.
+This module defines the point-ultraweak and point-SOT unital contractive completely positive
+matrix approximation properties for concrete von Neumann algebras and establishes their basic
+properties:
+* `VonNeumannAlgebra.HasUltraweakCPAP` and `VonNeumannAlgebra.HasStrongCPAP`: point-ultraweak
+  and point-SOT u.c.p. matrix factorization approximation properties, shown to be equivalent via
+  `HasStrongCPAP.hasUltraweakCPAP` and `HasUltraweakCPAP.hasStrongCPAP`.
+* `HasUltraweakCPAP.isInjective`: point-ultraweak matrix approximation implies injectivity
+  (`VonNeumannAlgebra.IsInjective`).
+* `HasStrongCPAP.of_starAlgEquiv` and `HasUltraweakCPAP.of_starAlgEquiv`: transfer along
+  $*$-isomorphisms when the source Hilbert space is separable.
+* `HasStrongCPAP.of_isAbelian`: every abelian concrete von Neumann algebra (`M ≤ M.commutant`)
+  satisfies `HasStrongCPAP`.
 -/
 
 @[expose] public section

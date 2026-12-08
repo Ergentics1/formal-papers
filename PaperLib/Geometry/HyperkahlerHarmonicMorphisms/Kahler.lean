@@ -18,7 +18,7 @@ Intrinsic real-manifold Riemannian-Hermitian and Kähler structures on smooth Ri
 fundamental differential two-forms, covariant derivative skew-symmetries, the cyclic exterior
 derivative identity, the fundamental Nijenhuis--exterior Kähler identity, equivalence of `∇ J = 0`
 with `dω_J = 0 ∧ N_J = 0`, naturality of the Nijenhuis tensor under diffeomorphisms, and the bridge
-to `SmoothTwoForm.IsKahler` on complex manifolds.
+to `SmoothTwoForm.IsKahlerForm` on complex manifolds.
 
 ## Main declarations
 
@@ -526,13 +526,13 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 /-- **Complex-manifold Kähler bridge**: when `ofComplexManifold E M` is Riemannian-Hermitian, it is
-a Kähler structure (`∇ J_ℂ = 0`) iff its fundamental two-form is `SmoothTwoForm.IsKahler E`. -/
+a Kähler structure (`∇ J_ℂ = 0`) iff its fundamental two-form is `SmoothTwoForm.IsKahlerForm E`. -/
 theorem isKahlerStructure_ofComplexManifold_iff
     (hHerm : (ofComplexManifold E M).IsRiemannianHermitian) :
     (ofComplexManifold E M).IsKahlerStructure ↔
-      (ofComplexManifold E M).fundamentalTwoForm.IsKahler E := by
+      (ofComplexManifold E M).fundamentalTwoForm.IsKahlerForm E := by
   have _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
-  rw [hHerm.isKahlerStructure_iff_isClosed_and_nijenhuis_eq_zero, SmoothTwoForm.isKahler_iff]
+  rw [hHerm.isKahlerStructure_iff_isClosed_and_nijenhuis_eq_zero, SmoothTwoForm.isKahlerForm_iff]
   exact ⟨fun ⟨hc, _⟩ ↦ ⟨hc, hHerm.compatible_fundamentalTwoForm⟩,
     fun ⟨hc, _⟩ ↦ ⟨hc, nijenhuis_ofComplexManifold⟩⟩
 end ComplexManifoldBridge

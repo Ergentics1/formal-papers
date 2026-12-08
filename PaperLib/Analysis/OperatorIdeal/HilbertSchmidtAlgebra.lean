@@ -142,10 +142,14 @@ theorem norm_eq_hilbertSchmidtNorm (T : HilbertSchmidtOp 𝕜 E F) :
 
 /-- The Hilbert–Schmidt inner product on `HilbertSchmidtOp 𝕜 E F`. -/
 instance instInner : Inner 𝕜 (HilbertSchmidtOp 𝕜 E F) where
-  inner S T := S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap
+  inner S T :=
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+      S.toContinuousLinearMap T.toContinuousLinearMap
 
 theorem inner_def (S T : HilbertSchmidtOp 𝕜 E F) :
-    ⟪S, T⟫_𝕜 = S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap := rfl
+    ⟪S, T⟫_𝕜 =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        S.toContinuousLinearMap T.toContinuousLinearMap := rfl
 
 /-- Evaluation of the Hilbert–Schmidt inner product in any Hilbert basis of `E`. -/
 theorem inner_eq_tsum {ι : Type*} (S T : HilbertSchmidtOp 𝕜 E F) (b : HilbertBasis ι 𝕜 E) :
@@ -156,7 +160,7 @@ theorem inner_eq_tsum {ι : Type*} (S T : HilbertSchmidtOp 𝕜 E F) (b : Hilber
 instance instInnerProductSpace : InnerProductSpace 𝕜 (HilbertSchmidtOp 𝕜 E F) where
   norm_sq_eq_re_inner S := by
     rw [norm_eq_hilbertSchmidtNorm, inner_def,
-      ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
     simp [RCLike.re_ofReal_pow]
   conj_inner_symm S T := by
     obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E

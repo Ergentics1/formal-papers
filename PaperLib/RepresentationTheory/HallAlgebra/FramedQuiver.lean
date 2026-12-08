@@ -2,25 +2,32 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.EulerForm
 public import TauCeti.RepresentationTheory.Quiver.Representation.DimensionVector
+public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # Framed Quiver Representations and Nakajima Quiver Variety Dimension Identities
 
-This module develops doubled framed quiver representations on `TauCeti.QuiverRep` together with the
+This module develops framed (and co-framed) quiver representations `Quiver.FramedQuiverRep` on
+`TauCeti.QuiverRep` and Nakajima's doubled framed quiver representations
+`Quiver.DoubledFramedQuiverRep` on the doubled quiver `Quiver.Symmetrify Q`, together with the
 representation, framing, gauge, cotangent doubled, weight-defect, and expected complex and real
 dimension invariants of Nakajima quiver varieties directly on `(Q : Type u) [Quiver.{v} Q]`,
 proves Hamiltonian symplectic-reduction, Cartan self-pairing, framing biadditivity, quadratic
 gauge-shift, and `Qᵒᵖ` orientation-invariance identities, establishes `Module.finrank` vector-space
-dimension bridges over fields, and evaluates the Kronecker quiver invariants on
-`TauCeti.Quiver.Kronecker Bool`.
+dimension bridges over fields (including the doubled cotangent space $\mathbf{M}(V, W)$), and
+evaluates the Kronecker quiver invariants on `TauCeti.Quiver.Kronecker Bool`.
 
 ## Main declarations
 
 - `Quiver.FramedQuiverRep`, `Quiver.FramedQuiverRep.zero`, `Quiver.FramedQuiverRep.gaugeDimVec`,
-  `Quiver.FramedQuiverRep.framingDimVec`: doubled framed quiver representations built on
+  `Quiver.FramedQuiverRep.framingDimVec`: framed and co-framed quiver representations built on
   `TauCeti.QuiverRep` and their integer gauge and framing dimension vectors.
+- `Quiver.DoubledFramedQuiverRep`, `Quiver.DoubledFramedQuiverRep.arrowMap`,
+  `Quiver.DoubledFramedQuiverRep.reverseArrowMap`, `Quiver.DoubledFramedQuiverRep.ofData`:
+  Nakajima's doubled framed quiver representations on `Quiver.Symmetrify Q` with forward and
+  reverse arrow maps together with incoming framing and outgoing co-framing maps.
 - `Quiver.repSpaceDim`, `Quiver.framingPairing`, `Quiver.framingBilinMap`, `Quiver.gaugeDim`,
   `Quiver.doubledRepDim`, `Quiver.nakajimaDefect`, `Quiver.nakajimaExpectedDim`,
   `Quiver.nakajimaRealDim`: Nakajima quiver variety dimension invariants.
@@ -36,8 +43,11 @@ dimension bridges over fields, and evaluates the Kronecker quiver invariants on
 - `Quiver.repSpaceDim_opposite`, `Quiver.titsForm_opposite`, `Quiver.doubledRepDim_opposite`,
   `Quiver.nakajimaDefect_opposite`, `Quiver.nakajimaExpectedDim_opposite`: orientation invariance
   under arrow reversal `Qᵒᵖ`.
-- `Quiver.repSpaceDim_dimVector_eq_finrank`, `Quiver.framingPairing_dimVec_eq_finrank`,
-  `Quiver.gaugeDim_dimVector_eq_finrank`: vector-space `Module.finrank` bridges over fields.
+- `Quiver.repSpaceDim_symmetrify`, `Quiver.doubledRepDim_eq_repSpaceDim_symmetrify_add`,
+  `Quiver.repSpaceDim_dimVector_eq_finrank`, `Quiver.framingPairing_dimVec_eq_finrank`,
+  `Quiver.gaugeDim_dimVector_eq_finrank`, `Quiver.doubledRepDim_dimVec_eq_finrank`,
+  `Quiver.doubledRepDim_dimVec_eq_finrank_split`: vector-space `Module.finrank` bridges over fields,
+  matching `Quiver.doubledRepDim` to Nakajima's doubled cotangent space $\mathbf{M}(V, W)$.
 -/
 
 @[expose] public section
@@ -51,11 +61,13 @@ namespace Quiver
 
 universe w u v t m
 
-/-- A *doubled framed quiver representation* of a quiver `Q` over a ring `k` with vertex framing
-modules `W : Q → Type m`, consisting of an unframed quiver representation
+/-- A *framed (and co-framed) quiver representation* of a quiver `Q` over a ring `k` with vertex
+framing modules `W : Q → Type m`, consisting of an unframed quiver representation
 `rep : TauCeti.QuiverRep.{w, u, v, t} k Q`, incoming framing linear maps
 `inMap i : W i →ₗ[k] vertexSpace i`, and outgoing co-framing linear maps
-`outMap i : vertexSpace i →ₗ[k] W i` modeling Nakajima's cotangent space $\mathbf{M}(V, W)$. -/
+`outMap i : vertexSpace i →ₗ[k] W i`. Applying `FramedQuiverRep` to the doubled quiver
+`Quiver.Symmetrify Q` yields Nakajima's doubled framed quiver representation
+`Quiver.DoubledFramedQuiverRep k Q W` modeling Nakajima's cotangent space $\mathbf{M}(V, W)$. -/
 @[ext]
 structure FramedQuiverRep (k : Type w) (Q : Type u) [Ring k] [Quiver.{v} Q]
     (W : Q → Type m) [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)] where
@@ -74,8 +86,8 @@ variable {k : Type w} {Q : Type u} [Ring k] [Quiver.{v} Q]
   {W : Q → Type m} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 
 variable (k Q W) in
-/-- The zero doubled framed quiver representation, with underlying zero functor `0` and zero
-incoming and outgoing framing maps. -/
+/-- The zero framed quiver representation, with underlying zero functor `0` and zero incoming and
+outgoing framing maps. -/
 noncomputable def zero : FramedQuiverRep.{w, u, v, w, m} k Q W where
   rep := 0
   inMap _ := 0
@@ -152,6 +164,153 @@ theorem gaugeDimVec_eq_natCast_dimVector (F : FramedQuiverRep.{w, u, v, t, m} K 
 end Field
 
 end FramedQuiverRep
+
+/-- A *doubled framed quiver representation* of a quiver `Q` over a ring `k` with vertex framing
+modules `W : Symmetrify Q → Type m`, defined as a framed and co-framed representation of the
+doubled quiver `Quiver.Symmetrify Q`. It carries a vertex module $V_i$ at each vertex $i \in Q$,
+forward arrow maps $B_e : V_a \to_k V_b$ and reverse arrow maps $B_{e^*} : V_b \to_k V_a$ for every
+arrow $e : a \to b$ of $Q$, incoming framing maps $I_i : W_i \to_k V_i$, and outgoing co-framing
+maps $J_i : V_i \to_k W_i$, modeling Nakajima's cotangent space $\mathbf{M}(V, W)$. -/
+abbrev DoubledFramedQuiverRep (k : Type w) (Q : Type u) [Ring k] [Quiver.{v + 1} Q]
+    (W : Symmetrify Q → Type m) [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)] :=
+  FramedQuiverRep.{w, u, v + 1, t, m} k (Symmetrify Q) W
+
+namespace DoubledFramedQuiverRep
+
+section Ring
+
+variable {k : Type w} {Q : Type u} [Ring k] [Quiver.{v + 1} Q]
+  {W : Symmetrify Q → Type m} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+
+/-- Forward arrow linear map $B_e : V_a \to_k V_b$ of a doubled framed quiver representation along
+an original arrow `e : a ⟶ b`. -/
+noncomputable def arrowMap (F : DoubledFramedQuiverRep.{w, u, v, t, m} k Q W) {a b : Q}
+    (e : a ⟶ b) :
+    TauCeti.QuiverRep.vertexSpace k (Symmetrify Q) F.rep (Symmetrify.of.obj a) →ₗ[k]
+      TauCeti.QuiverRep.vertexSpace k (Symmetrify Q) F.rep (Symmetrify.of.obj b) :=
+  TauCeti.QuiverRep.mapₗ k (Symmetrify Q) F.rep (Symmetrify.of.map e).toPath
+
+/-- Definitional unfolding of `Quiver.DoubledFramedQuiverRep.arrowMap`. -/
+theorem arrowMap_def (F : DoubledFramedQuiverRep.{w, u, v, t, m} k Q W) {a b : Q} (e : a ⟶ b) :
+    arrowMap F e =
+      TauCeti.QuiverRep.mapₗ k (Symmetrify Q) F.rep (Symmetrify.of.map e).toPath :=
+  rfl
+
+/-- Reverse arrow linear map $B_{e^*} : V_b \to_k V_a$ of a doubled framed quiver representation
+along the formal reverse of an original arrow `e : a ⟶ b`. -/
+noncomputable def reverseArrowMap (F : DoubledFramedQuiverRep.{w, u, v, t, m} k Q W) {a b : Q}
+    (e : a ⟶ b) :
+    TauCeti.QuiverRep.vertexSpace k (Symmetrify Q) F.rep (Symmetrify.of.obj b) →ₗ[k]
+      TauCeti.QuiverRep.vertexSpace k (Symmetrify Q) F.rep (Symmetrify.of.obj a) :=
+  TauCeti.QuiverRep.mapₗ k (Symmetrify Q) F.rep (Quiver.reverse (Symmetrify.of.map e)).toPath
+
+/-- Definitional unfolding of `Quiver.DoubledFramedQuiverRep.reverseArrowMap`. -/
+theorem reverseArrowMap_def (F : DoubledFramedQuiverRep.{w, u, v, t, m} k Q W) {a b : Q}
+    (e : a ⟶ b) :
+    reverseArrowMap F e =
+      TauCeti.QuiverRep.mapₗ k (Symmetrify Q) F.rep
+        (Quiver.reverse (Symmetrify.of.map e)).toPath :=
+  rfl
+
+/-- Underlying prefunctor `Symmetrify Q ⥤q ModuleCat.{t} k` built from vertex modules `V`, forward
+arrow maps `fwd`, and reverse arrow maps `rev`. -/
+noncomputable def ofDataPrefunctor (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a)) :
+    Symmetrify Q ⥤q ModuleCat.{t} k where
+  obj i := (fun j : Q ↦ ModuleCat.of k (V j)) i
+  map {x y} f :=
+    (fun (a b : Q) (g : (a ⟶ b) ⊕ (b ⟶ a)) ↦
+      (match g with
+      | Sum.inl e => ModuleCat.ofHom (fwd a b e)
+      | Sum.inr e => ModuleCat.ofHom (rev b a e) :
+        ModuleCat.of k (V a) ⟶ ModuleCat.of k (V b))) x y f
+
+/-- Construct a `DoubledFramedQuiverRep k Q W` directly from vertex modules `V`, forward arrow maps
+`fwd`, reverse arrow maps `rev`, incoming framing maps `inMap`, and outgoing co-framing maps
+`outMap`. -/
+noncomputable def ofData (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i)) :
+    DoubledFramedQuiverRep.{w, u, v, t, m} k Q W where
+  rep := Paths.lift (ofDataPrefunctor V fwd rev)
+  inMap := fun i : Symmetrify Q ↦ (fun j : Q ↦ inMap j) i
+  outMap := fun i : Symmetrify Q ↦ (fun j : Q ↦ outMap j) i
+
+/-- Identification of the vertex space of `DoubledFramedQuiverRep.ofData V fwd rev inMap outMap`
+at `i : Q` with `V i`. -/
+noncomputable def ofDataVertexEquiv (V : Q → Type t) [∀ i, AddCommGroup (V i)]
+    [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i)) (i : Q) :
+    TauCeti.QuiverRep.vertexSpace k (Symmetrify Q)
+      (ofData V fwd rev inMap outMap).rep (Symmetrify.of.obj i) ≃ₗ[k] V i :=
+  LinearEquiv.refl k (V i)
+
+/-- Forward arrow evaluation of `Quiver.DoubledFramedQuiverRep.ofData`. -/
+@[simp, grind =]
+theorem ofData_arrowMap (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i))
+    {a b : Q} (e : a ⟶ b)
+    (x : TauCeti.QuiverRep.vertexSpace k (Symmetrify Q)
+      (ofData V fwd rev inMap outMap).rep (Symmetrify.of.obj a)) :
+    ofDataVertexEquiv V fwd rev inMap outMap b (arrowMap (ofData V fwd rev inMap outMap) e x) =
+      fwd a b e (ofDataVertexEquiv V fwd rev inMap outMap a x) :=
+  congrArg (fun φ ↦ ofDataVertexEquiv V fwd rev inMap outMap b (ModuleCat.Hom.hom φ x))
+    (Paths.lift_toPath (ofDataPrefunctor V fwd rev) (Symmetrify.of.map e))
+
+/-- Reverse arrow evaluation of `Quiver.DoubledFramedQuiverRep.ofData`. -/
+@[simp, grind =]
+theorem ofData_reverseArrowMap (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i))
+    {a b : Q} (e : a ⟶ b)
+    (y : TauCeti.QuiverRep.vertexSpace k (Symmetrify Q)
+      (ofData V fwd rev inMap outMap).rep (Symmetrify.of.obj b)) :
+    ofDataVertexEquiv V fwd rev inMap outMap a
+        (reverseArrowMap (ofData V fwd rev inMap outMap) e y) =
+      rev a b e (ofDataVertexEquiv V fwd rev inMap outMap b y) :=
+  congrArg (fun φ ↦ ofDataVertexEquiv V fwd rev inMap outMap a (ModuleCat.Hom.hom φ y))
+    (Paths.lift_toPath (ofDataPrefunctor V fwd rev) (Quiver.reverse (Symmetrify.of.map e)))
+
+/-- Incoming framing evaluation of `Quiver.DoubledFramedQuiverRep.ofData`. -/
+@[simp, grind =]
+theorem ofData_inMap (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i)) (i : Q)
+    (w : W (Symmetrify.of.obj i)) :
+    ofDataVertexEquiv V fwd rev inMap outMap i
+        ((ofData V fwd rev inMap outMap).inMap (Symmetrify.of.obj i) w) =
+      inMap i w :=
+  rfl
+
+/-- Outgoing co-framing evaluation of `Quiver.DoubledFramedQuiverRep.ofData`. -/
+@[simp, grind =]
+theorem ofData_outMap (V : Q → Type t) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (fwd : ∀ (a b : Q), (a ⟶ b) → (V a →ₗ[k] V b))
+    (rev : ∀ (a b : Q), (a ⟶ b) → (V b →ₗ[k] V a))
+    (inMap : ∀ i : Q, W (Symmetrify.of.obj i) →ₗ[k] V i)
+    (outMap : ∀ i : Q, V i →ₗ[k] W (Symmetrify.of.obj i)) (i : Q)
+    (x : TauCeti.QuiverRep.vertexSpace k (Symmetrify Q)
+      (ofData V fwd rev inMap outMap).rep (Symmetrify.of.obj i)) :
+    (ofData V fwd rev inMap outMap).outMap (Symmetrify.of.obj i) x =
+      outMap i (ofDataVertexEquiv V fwd rev inMap outMap i x) :=
+  rfl
+
+end Ring
+
+end DoubledFramedQuiverRep
 
 section VertexOnlyInvariants
 
@@ -426,7 +585,7 @@ theorem repSpaceDim_dimVector_eq_finrank.{w', t'} {K : Type w'} [Field K]
   rfl
 
 omit [∀ a b : Q, Fintype (a ⟶ b)] in
-/-- Over a field $K$, for any vertexwise finite-dimensional doubled framed representation $F$ of a
+/-- Over a field $K$, for any vertexwise finite-dimensional framed quiver representation $F$ of a
 quiver $Q$ with finite vertex set and finite-dimensional framing spaces $W_i$,
 `Quiver.framingPairing F.gaugeDimVec F.framingDimVec` equals the `Module.finrank` of
 $\prod_{i \in Q} \mathrm{Hom}_K(W_i, V_i)$. -/
@@ -461,6 +620,165 @@ theorem gaugeDim_dimVector_eq_finrank.{w', t'} {K : Type w'} [Field K]
   rfl
 
 end NakajimaInvariants
+
+section DoubledQuiverBridges
+
+universe u' v'
+
+variable (Q : Type u') [Quiver.{v' + 1} Q] [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)]
+
+/-- The unframed representation space dimension of the doubled quiver `Quiver.Symmetrify Q` equals
+twice `Quiver.repSpaceDim Q v`. -/
+theorem repSpaceDim_symmetrify (v : Q → ℤ) :
+    repSpaceDim (Symmetrify Q) (fun i : Symmetrify Q ↦ v i) = 2 * repSpaceDim Q v := by
+  rw [repSpaceDim_apply, repSpaceDim_apply]
+  change (∑ a : Q, ∑ b : Q,
+      (Fintype.card (Symmetrify.of.obj a ⟶ Symmetrify.of.obj b) : ℤ) * (v a * v b)) = _
+  simp_rw [TauCeti.card_symmetrify_hom, Nat.cast_add, add_mul, Finset.sum_add_distrib]
+  have hrev : (∑ a : Q, ∑ b : Q, (Fintype.card (b ⟶ a) : ℤ) * (v a * v b)) =
+      ∑ a : Q, ∑ b : Q, (Fintype.card (a ⟶ b) : ℤ) * (v a * v b) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+  rw [hrev, two_mul]
+
+/-- `Quiver.doubledRepDim Q v w` equals the representation space dimension of the doubled quiver
+`Quiver.Symmetrify Q` plus twice the framing pairing $v \cdot w$ (counting incoming framing maps
+$W_i \to V_i$ and outgoing co-framing maps $V_i \to W_i$). -/
+theorem doubledRepDim_eq_repSpaceDim_symmetrify_add (v w : Q → ℤ) :
+    doubledRepDim Q v w =
+      repSpaceDim (Symmetrify Q) (fun i : Symmetrify Q ↦ v i) + 2 * framingPairing Q v w := by
+  rw [doubledRepDim_apply, repSpaceDim_symmetrify]
+  ring
+
+/-- Over a field $K$, for any vertexwise finite-dimensional doubled framed quiver representation
+`F : Quiver.DoubledFramedQuiverRep K Q W` of a finite quiver $Q$ with finite-dimensional framing
+spaces $W_i$, `Quiver.doubledRepDim` on its gauge and framing dimension vectors equals the
+`Module.finrank` of Nakajima's doubled cotangent space
+$\mathrm{Rep}_K(\overline{Q}, V) \times \prod_i \mathrm{Hom}_K(W_i, V_i) \times
+\prod_i \mathrm{Hom}_K(V_i, W_i)$. -/
+theorem doubledRepDim_dimVec_eq_finrank.{w', t', m'} {K : Type w'} [Field K]
+    (W : Symmetrify Q → Type m') [∀ i, AddCommGroup (W i)] [∀ i, Module K (W i)]
+    [∀ i, FiniteDimensional K (W i)]
+    (F : DoubledFramedQuiverRep.{w', u', v', t', m'} K Q W)
+    [∀ i : Symmetrify Q,
+      FiniteDimensional K (TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep i)] :
+    doubledRepDim Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        ((∀ (a b : Symmetrify Q) (_ : a ⟶ b),
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep a →ₗ[K]
+              TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep b) ×
+         (∀ i : Q, W (Symmetrify.of.obj i) →ₗ[K]
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i)) ×
+         (∀ i : Q,
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i) →ₗ[K]
+              W (Symmetrify.of.obj i))) : ℤ) := by
+  classical
+  have hrep : repSpaceDim (Symmetrify Q)
+        (fun i : Symmetrify Q ↦ F.gaugeDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ (a b : Symmetrify Q) (_ : a ⟶ b),
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep a →ₗ[K]
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep b) : ℤ) := by
+    have h := repSpaceDim_dimVector_eq_finrank (Symmetrify Q) F.rep
+    rw [← FramedQuiverRep.gaugeDimVec_eq_natCast_dimVector F] at h
+    exact h
+  have hin : framingPairing Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ i : Q, W (Symmetrify.of.obj i) →ₗ[K]
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, framingPairing_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Module.finrank_linearMap K K, Nat.cast_mul, mul_comm]
+    rfl
+  have hout : framingPairing Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ i : Q,
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i) →ₗ[K]
+            W (Symmetrify.of.obj i)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, framingPairing_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Module.finrank_linearMap K K, Nat.cast_mul]
+    rfl
+  rw [doubledRepDim_eq_repSpaceDim_symmetrify_add, Module.finrank_prod, Module.finrank_prod,
+    Nat.cast_add, Nat.cast_add, hrep, two_mul]
+  linarith [hin, hout]
+
+/-- Split-arrow form of `Quiver.doubledRepDim_dimVec_eq_finrank`: `Quiver.doubledRepDim` equals
+the `Module.finrank` of the product of forward arrow maps $V_a \to V_b$, reverse arrow maps
+$V_b \to V_a$, incoming framing maps $W_i \to V_i$, and outgoing co-framing maps $V_i \to W_i$. -/
+theorem doubledRepDim_dimVec_eq_finrank_split.{w', t', m'} {K : Type w'} [Field K]
+    (W : Symmetrify Q → Type m') [∀ i, AddCommGroup (W i)] [∀ i, Module K (W i)]
+    [∀ i, FiniteDimensional K (W i)]
+    (F : DoubledFramedQuiverRep.{w', u', v', t', m'} K Q W)
+    [∀ i : Symmetrify Q,
+      FiniteDimensional K (TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep i)] :
+    doubledRepDim Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        ((∀ (a b : Q) (_ : a ⟶ b),
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj a) →ₗ[K]
+              TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj b)) ×
+         (∀ (a b : Q) (_ : a ⟶ b),
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj b) →ₗ[K]
+              TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj a)) ×
+         (∀ i : Q, W (Symmetrify.of.obj i) →ₗ[K]
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i)) ×
+         (∀ i : Q,
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i) →ₗ[K]
+              W (Symmetrify.of.obj i))) : ℤ) := by
+  classical
+  have hfwd : repSpaceDim Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ (a b : Q) (_ : a ⟶ b),
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj a) →ₗ[K]
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj b)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, repSpaceDim_apply]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [Module.finrank_pi_fintype K, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+      Module.finrank_linearMap K K, Nat.cast_mul, Nat.cast_mul]
+    rfl
+  have hrev : repSpaceDim Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ (a b : Q) (_ : a ⟶ b),
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj b) →ₗ[K]
+            TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj a)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, repSpaceDim_apply]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [Module.finrank_pi_fintype K, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+      Module.finrank_linearMap K K, Nat.cast_mul, Nat.cast_mul]
+    simp only [FramedQuiverRep.gaugeDimVec_apply]
+    ring
+  have hin : framingPairing Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ i : Q, W (Symmetrify.of.obj i) →ₗ[K]
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, framingPairing_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Module.finrank_linearMap K K, Nat.cast_mul, mul_comm]
+    rfl
+  have hout : framingPairing Q (fun i : Q ↦ F.gaugeDimVec (Symmetrify.of.obj i))
+        (fun i : Q ↦ F.framingDimVec (Symmetrify.of.obj i)) =
+      (Module.finrank K
+        (∀ i : Q,
+          TauCeti.QuiverRep.vertexSpace K (Symmetrify Q) F.rep (Symmetrify.of.obj i) →ₗ[K]
+            W (Symmetrify.of.obj i)) : ℤ) := by
+    rw [Module.finrank_pi_fintype K, Nat.cast_sum, framingPairing_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Module.finrank_linearMap K K, Nat.cast_mul]
+    rfl
+  rw [doubledRepDim_apply, Module.finrank_prod, Module.finrank_prod, Module.finrank_prod,
+    Nat.cast_add, Nat.cast_add, Nat.cast_add]
+  linarith [hfwd, hrev, hin, hout]
+
+end DoubledQuiverBridges
 
 section KroneckerEvaluation
 
@@ -504,7 +822,7 @@ theorem kroneckerBool_nakajimaExpectedDim_single_zero :
   simp [Kronecker.src_ne_tgt.symm]
 
 /-- Non-degeneracy witness: over any nontrivial ring $k$ and nonempty quiver $Q$, there exist
-distinct doubled framed representations `F₁ ≠ F₀` of `Q` with vertex framing spaces `W _ := k`,
+distinct framed quiver representations `F₁ ≠ F₀` of `Q` with vertex framing spaces `W _ := k`,
 where `F₁` has non-zero incoming and outgoing framing maps. -/
 theorem exists_framedQuiverRep_ne {k : Type w} {Q : Type u} [Ring k] [Nontrivial k]
     [Quiver.{v} Q] [Nonempty Q] :
@@ -519,6 +837,70 @@ theorem exists_framedQuiverRep_ne {k : Type w} {Q : Type u} [Ring k] [Nontrivial
     (one_ne_zero : (1 : k) ≠ 0) (by simpa using LinearMap.congr_fun h (1 : k))
   refine ⟨F₀, F₁, fun h ↦ ?_, q, hid_ne, hid_ne⟩
   exact hid_ne (congrFun (eq_of_heq (by rw [h] : HEq F₁.inMap F₀.inMap)) q)
+
+/-- Non-degeneracy witness for `Quiver.DoubledFramedQuiverRep`: over any nontrivial ring $k$ and
+any quiver $Q$ carrying an arrow `e : a ⟶ b`, there exist distinct doubled framed quiver
+representations `F₀ ≠ F₁` sharing the same forward arrow maps and framing maps yet separated by
+their reverse arrow maps (`reverseArrowMap F₀ e = 0`, `reverseArrowMap F₁ e ≠ 0`), with all four
+cotangent-space components (forward arrow, reverse arrow, incoming framing, outgoing co-framing)
+simultaneously non-zero on `F₁`. -/
+theorem exists_doubledFramedQuiverRep_ne {k : Type w} {Q : Type u} [Ring k] [Nontrivial k]
+    [Quiver.{v + 1} Q] {a b : Q} (e : a ⟶ b) :
+    ∃ F₀ F₁ : DoubledFramedQuiverRep.{w, u, v, w, w} k Q (fun _ ↦ k),
+      F₁ ≠ F₀ ∧
+        DoubledFramedQuiverRep.arrowMap F₁ e ≠ 0 ∧
+        DoubledFramedQuiverRep.reverseArrowMap F₁ e ≠ 0 ∧
+        DoubledFramedQuiverRep.reverseArrowMap F₀ e = 0 ∧
+        F₁.inMap (Symmetrify.of.obj a) ≠ 0 ∧
+        F₁.outMap (Symmetrify.of.obj a) ≠ 0 := by
+  let Wk : Symmetrify Q → Type w := fun _ ↦ k
+  let Vk : Q → Type w := fun _ ↦ k
+  let idMap : k →ₗ[k] k := LinearMap.id
+  let F₀ : DoubledFramedQuiverRep.{w, u, v, w, w} k Q Wk :=
+    DoubledFramedQuiverRep.ofData (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ 0) (fun _ ↦ idMap) (fun _ ↦ idMap)
+  let F₁ : DoubledFramedQuiverRep.{w, u, v, w, w} k Q Wk :=
+    DoubledFramedQuiverRep.ofData (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap)
+  let e₀ := DoubledFramedQuiverRep.ofDataVertexEquiv (Q := Q) (W := Wk) Vk
+    (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ 0) (fun _ ↦ idMap) (fun _ ↦ idMap)
+  let e₁ := DoubledFramedQuiverRep.ofDataVertexEquiv (Q := Q) (W := Wk) Vk
+    (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap)
+  have hrev0 : DoubledFramedQuiverRep.reverseArrowMap F₀ e = 0 := by
+    refine LinearMap.ext fun y ↦ (e₀ a).injective ?_
+    rw [LinearMap.zero_apply, map_zero]
+    exact DoubledFramedQuiverRep.ofData_reverseArrowMap (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ 0) (fun _ ↦ idMap) (fun _ ↦ idMap) e y
+  have hrev1 : DoubledFramedQuiverRep.reverseArrowMap F₁ e ≠ 0 := by
+    intro h0
+    have hval := DoubledFramedQuiverRep.ofData_reverseArrowMap (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap) e ((e₁ b).symm 1)
+    rw [h0, LinearMap.zero_apply, map_zero, LinearMap.id_apply,
+      LinearEquiv.apply_symm_apply] at hval
+    exact one_ne_zero hval.symm
+  have hfwd1 : DoubledFramedQuiverRep.arrowMap F₁ e ≠ 0 := by
+    intro h0
+    have hval := DoubledFramedQuiverRep.ofData_arrowMap (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap) e ((e₁ a).symm 1)
+    rw [h0, LinearMap.zero_apply, map_zero, LinearMap.id_apply,
+      LinearEquiv.apply_symm_apply] at hval
+    exact one_ne_zero hval.symm
+  have hin1 : F₁.inMap (Symmetrify.of.obj a) ≠ 0 := by
+    intro h0
+    have hval := DoubledFramedQuiverRep.ofData_inMap (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap) a 1
+    rw [h0, LinearMap.zero_apply, map_zero, LinearMap.id_apply] at hval
+    exact one_ne_zero hval.symm
+  have hout1 : F₁.outMap (Symmetrify.of.obj a) ≠ 0 := by
+    intro h0
+    have hval := DoubledFramedQuiverRep.ofData_outMap (W := Wk) Vk
+      (fun _ _ _ ↦ idMap) (fun _ _ _ ↦ idMap) (fun _ ↦ idMap) (fun _ ↦ idMap) a ((e₁ a).symm 1)
+    rw [h0, LinearMap.zero_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply] at hval
+    exact one_ne_zero hval.symm
+  refine ⟨F₀, F₁, fun h ↦ ?_, hfwd1, hrev1, hrev0, hin1, hout1⟩
+  exact (show ∀ G : DoubledFramedQuiverRep.{w, u, v, w, w} k Q Wk,
+      F₁ = G → DoubledFramedQuiverRep.reverseArrowMap G e = 0 → False from by
+    rintro _ rfl; exact hrev1) F₀ h hrev0
 
 end KroneckerEvaluation
 

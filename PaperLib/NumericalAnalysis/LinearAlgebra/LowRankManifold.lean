@@ -530,8 +530,8 @@ theorem frobenius_norm_mul_le_of_isSymm_idempotent {P : Matrix m m ℝ}
     (hPs : P.IsSymm) (hPi : P * P = P) (Z : Matrix m n ℝ) :
     ‖P * Z‖ ≤ ‖Z‖ := by
   have horth : ⟪P * Z, Z - P * Z⟫_ℝ = 0 := by
-    rw [frobenius_inner_mul_left, hPs.eq, Matrix.mul_sub, ← Matrix.mul_assoc, hPi, sub_self,
-      inner_zero_right]
+    rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left, hPs.eq,
+      Matrix.mul_sub, ← Matrix.mul_assoc, hPi, sub_self, inner_zero_right]
   have hpyth : ‖Z‖ ^ 2 = ‖P * Z‖ ^ 2 + ‖Z - P * Z‖ ^ 2 := by
     conv_lhs => rw [show Z = P * Z + (Z - P * Z) by abel]
     rw [norm_add_sq_real, horth, mul_zero, add_zero]
@@ -544,8 +544,8 @@ theorem frobenius_norm_mul_right_le_of_isSymm_idempotent {Q : Matrix n n ℝ}
     (hQs : Q.IsSymm) (hQi : Q * Q = Q) (Z : Matrix m n ℝ) :
     ‖Z * Q‖ ≤ ‖Z‖ := by
   have horth : ⟪Z * Q, Z - Z * Q⟫_ℝ = 0 := by
-    rw [frobenius_inner_mul_right, hQs.eq, Matrix.sub_mul, Matrix.mul_assoc, hQi, sub_self,
-      inner_zero_right]
+    rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right, hQs.eq,
+      Matrix.sub_mul, Matrix.mul_assoc, hQi, sub_self, inner_zero_right]
   have hpyth : ‖Z‖ ^ 2 = ‖Z * Q‖ ^ 2 + ‖Z - Z * Q‖ ^ 2 := by
     conv_lhs => rw [show Z = Z * Q + (Z - Z * Q) by abel]
     rw [norm_add_sq_real, horth, mul_zero, add_zero]
@@ -736,8 +736,10 @@ private lemma frobenius_inner_proj_tangent_sub_eq_zero {P : Matrix m m ℝ} {Q :
   have hQ0 : (1 - P) * Z * (1 - Q) * Qᵀ = 0 := by
     rw [hQs.eq, Matrix.mul_assoc ((1 - P) * Z), hQ1, Matrix.mul_zero]
   rw [hres, Matrix.mul_assoc P Z Q, inner_add_left, inner_sub_left,
-    frobenius_inner_mul_left P Z, frobenius_inner_mul_left P (Z * Q),
-    frobenius_inner_mul_right Z Q ((1 - P) * Z * (1 - Q)),
+    PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left P Z,
+    PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left P (Z * Q),
+    PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right Z Q
+      ((1 - P) * Z * (1 - Q)),
     hP0, hQ0, inner_zero_right, inner_zero_right, sub_zero, add_zero]
 
 /-- If `U` has orthonormal columns, `U * Uᵀ` is symmetric. -/
@@ -1012,8 +1014,12 @@ theorem frobenius_norm_sub_twoSidedProj_sq_add_sq_eq {P_U : Matrix m m ℝ} {P_V
       simp only [Matrix.mul_assoc]
     rw [h1, hPU_idem, hPV_idem]
   have horth : ⟪Z - P_U * Z * P_V, W⟫_ℝ = 0 := by
-    rw [real_inner_comm, ← hW_fix, frobenius_inner_mul_right (P_U * W) P_V (Z - P_U * Z * P_V),
-      frobenius_inner_mul_left P_U W ((Z - P_U * Z * P_V) * P_Vᵀ), hPU_symm.eq, hPV_symm.eq]
+    rw [real_inner_comm, ← hW_fix,
+      PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right
+        (P_U * W) P_V (Z - P_U * Z * P_V),
+      PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left
+        P_U W ((Z - P_U * Z * P_V) * P_Vᵀ),
+      hPU_symm.eq, hPV_symm.eq]
     have hzero : P_U * ((Z - P_U * Z * P_V) * P_V) = 0 := by
       rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc (P_U * Z), hPV_idem]
       have h2 : P_U * (P_U * Z * P_V) = (P_U * P_U) * Z * P_V := by simp only [Matrix.mul_assoc]

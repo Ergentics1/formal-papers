@@ -154,9 +154,10 @@ private lemma summable_causalFilterExt_mul_shift (ψ : ℕ → ℝ) (hψ : Summa
   rw [hsub, mul_comm]
 
 private lemma posDef_toeplitz_normalized {γ : ℤ → ℝ} (n : ℕ)
-    (hpos : (Matrix.toeplitz n γ).PosDef) (hg0 : 0 < γ 0) :
-    (Matrix.toeplitz n fun h : ℤ ↦ γ h / γ 0).PosDef := by
-  have hmat : Matrix.toeplitz n (fun h : ℤ ↦ γ h / γ 0) = (γ 0)⁻¹ • Matrix.toeplitz n γ := by
+    (hpos : (Matrix.toeplitzOfInt n γ).PosDef) (hg0 : 0 < γ 0) :
+    (Matrix.toeplitzOfInt n fun h : ℤ ↦ γ h / γ 0).PosDef := by
+  have hmat :
+      Matrix.toeplitzOfInt n (fun h : ℤ ↦ γ h / γ 0) = (γ 0)⁻¹ • Matrix.toeplitzOfInt n γ := by
     ext i j
     simp [div_eq_inv_mul, mul_comm]
   rw [hmat]
@@ -168,24 +169,24 @@ $\sigma^2 > 0$ and $\psi_0 \neq 0$. -/
 theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → ℝ} {σSq : ℝ}
     (hZ : IsWhiteNoise Z σSq μ) (hσ : 0 < σSq) {ψ : ℕ → ℝ}
     (hψ : Summable (fun k : ℕ ↦ |ψ k|)) (hψ0 : ψ 0 ≠ 0) (n : ℕ) :
-    (Matrix.toeplitz n (autocovariance (causalLinearProcess ψ Z) μ)).PosDef := by
+    (Matrix.toeplitzOfInt n (autocovariance (causalLinearProcess ψ Z) μ)).PosDef := by
   let X := causalLinearProcess ψ Z
   have hX : IsWeaklyStationary X μ := hZ.isWeaklyStationary_causalLinearProcess hψ
   refine ⟨?_, fun v hv ↦ ?_⟩
   -- Step 1: Symmetry of the autocovariance Toeplitz matrix.
   · ext i j
-    simp only [Matrix.conjTranspose_apply, star_trivial, Matrix.toeplitz_apply]
+    simp only [Matrix.conjTranspose_apply, star_trivial, Matrix.toeplitzOfInt_apply]
     exact hX.autocovariance_sub_comm j i
   -- Step 2: Rewrite the quadratic form as `σSq * ∑' m, (∑ i, v i * causalFilterExt ψ (m - i)) ^ 2`.
   · have hquad_fintype :
         (v.sum fun i xi ↦ v.sum fun j xj ↦
-          star xi * Matrix.toeplitz n (autocovariance X μ) i j * xj) =
+          star xi * Matrix.toeplitzOfInt n (autocovariance X μ) i j * xj) =
         ∑ i : Fin n, ∑ j : Fin n, v i * (autocovariance X μ ((i : ℤ) - (j : ℤ)) * v j) := by
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [star_trivial, Matrix.toeplitz_apply]
+      simp only [star_trivial, Matrix.toeplitzOfInt_apply]
       ring
     have hentry : ∀ i j : Fin n,
         v i * (autocovariance X μ ((i : ℤ) - (j : ℤ)) * v j) =
@@ -221,7 +222,7 @@ theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → �
         fun m ↦ by ring
     have hquad :
         (v.sum fun i xi ↦ v.sum fun j xj ↦
-          star xi * Matrix.toeplitz n (autocovariance X μ) i j * xj) =
+          star xi * Matrix.toeplitzOfInt n (autocovariance X μ) i j * xj) =
         σSq * ∑' m : ℤ, (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.1 : ℤ))) ^ 2 := by
       rw [hquad_fintype]
       simp_rw [hentry, ← Finset.mul_sum]
@@ -286,7 +287,7 @@ causal linear process with $\sigma^2 > 0$ and $\psi_0 \neq 0$. -/
 theorem posDef_toeplitz_autocorrelation_causalLinearProcess {Z : ℤ → Ω → ℝ} {σSq : ℝ}
     (hZ : IsWhiteNoise Z σSq μ) (hσ : 0 < σSq) {ψ : ℕ → ℝ}
     (hψ : Summable (fun k : ℕ ↦ |ψ k|)) (hψ0 : ψ 0 ≠ 0) (n : ℕ) :
-    (Matrix.toeplitz n
+    (Matrix.toeplitzOfInt n
       (fun h : ℤ ↦
         autocovariance (causalLinearProcess ψ Z) μ h /
           autocovariance (causalLinearProcess ψ Z) μ 0)).PosDef := by
@@ -304,7 +305,7 @@ causal $\mathrm{AR}(p)$ process with $\sigma^2 > 0$. -/
 theorem IsCausalARPoly.posDef_toeplitz_autocovariance {p : ℕ} {ϕ : Fin p → ℝ}
     (hϕ : IsCausalARPoly (arCharPoly ϕ)) {Z : ℤ → Ω → ℝ} {σSq : ℝ}
     (hZ : IsWhiteNoise Z σSq μ) (hσ : 0 < σSq) (n : ℕ) :
-    (Matrix.toeplitz n
+    (Matrix.toeplitzOfInt n
       (autocovariance (causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z) μ)).PosDef := by
   have hψ0 : armaTransferCoeff (arCharPoly ϕ) 1 0 ≠ 0 := by
     rw [armaTransferCoeff_zero (coeff_arCharPoly_zero ϕ) 1, AddMonoidAlgebra.coeff_one_zero]
@@ -372,7 +373,7 @@ theorem IsCausalARPoly.posDef_toeplitz_sub_lag_one_autocovariance {p : ℕ} {ϕ 
     (hϕ : IsCausalARPoly (arCharPoly ϕ)) {Z : ℤ → Ω → ℝ} {σSq : ℝ}
     (hZ : IsWhiteNoise Z σSq μ) (hσ : 0 < σSq) (n : ℕ) :
     let ε := causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-    (Matrix.toeplitz n (autocovariance (fun t ω ↦ ε t ω - ε (t - 1) ω) μ)).PosDef := by
+    (Matrix.toeplitzOfInt n (autocovariance (fun t ω ↦ ε t ω - ε (t - 1) ω) μ)).PosDef := by
   intro ε
   obtain ⟨hψd, hψd0, hcov_eq⟩ := hϕ.sub_lag_one_autocovariance_eq_causalLinearProcess hZ
   rw [hcov_eq]
@@ -391,7 +392,7 @@ theorem IsCausalARPoly.autocovariance_sub_lag_one_zero_pos {p : ℕ} {ϕ : Fin p
   have hv : (Finsupp.single (0 : Fin 1) (1 : ℝ)) ≠ 0 := Finsupp.single_ne_zero.mpr one_ne_zero
   have hq := hpos.2 hv
   rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)] at hq
-  simp only [star_one, one_mul, mul_one, Matrix.toeplitz_apply, sub_self] at hq
+  simp only [star_one, one_mul, mul_one, Matrix.toeplitzOfInt_apply, sub_self] at hq
   exact hq
 
 /-- Strict positive definiteness of the $n \times n$ lag-$0$ normalized autocorrelation Toeplitz
@@ -402,7 +403,7 @@ theorem IsCausalARPoly.posDef_toeplitz_sub_lag_one_autocorrelation {p : ℕ} {ϕ
     (hZ : IsWhiteNoise Z σSq μ) (hσ : 0 < σSq) (n : ℕ) :
     let ε := causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
     let d := fun t ω ↦ ε t ω - ε (t - 1) ω
-    (Matrix.toeplitz n (fun h : ℤ ↦ autocovariance d μ h / autocovariance d μ 0)).PosDef := by
+    (Matrix.toeplitzOfInt n (fun h : ℤ ↦ autocovariance d μ h / autocovariance d μ 0)).PosDef := by
   intro ε d
   exact posDef_toeplitz_normalized n (hϕ.posDef_toeplitz_sub_lag_one_autocovariance hZ hσ n)
     (hϕ.autocovariance_sub_lag_one_zero_pos hZ hσ)
@@ -422,7 +423,7 @@ theorem exists_nontrivial_causalAR1_witness :
       (ϕ : Fin 1 → ℝ),
       Nontrivial Ω ∧ @IsProbabilityMeasure Ω mΩ μ ∧ IsWhiteNoise Z 1 μ ∧
         IsCausalARPoly (arCharPoly ϕ) ∧
-        (Matrix.toeplitz 2
+        (Matrix.toeplitzOfInt 2
           (autocovariance
             (causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z) μ)).PosDef := by
   let ϕ : Fin 1 → ℝ := ![1 / 2]

@@ -254,39 +254,13 @@ theorem IsSPackingColorable.of_fintype [Fintype V] (G : SimpleGraph V) (S : Pack
   intro u v hne heq
   exact False.elim (hne (e.injective heq))
 
-private lemma edist_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (u₁ u₂ : V) :
-    (G ⊕g H).edist (Sum.inl u₁) (Sum.inl u₂) = G.edist u₁ u₂ := by
-  refine le_antisymm ?_ ?_
-  · exact (Embedding.sumInl (G := G) (H := H)).toHom.edist_le u₁ u₂
-  · rw [edist_eq_sInf]
-    refine le_sInf ?_
-    rintro _ ⟨w, rfl⟩
-    have hwalk : ∀ {x y : V ⊕ W} (p : (G ⊕g H).Walk x y) (a : V),
-        x = Sum.inl a → ∃ b : V, y = Sum.inl b ∧ ∃ q : G.Walk a b, q.length = p.length := by
-      intro x y p
-      induction p with
-      | nil =>
-        intro a ha
-        exact ⟨a, ha, Walk.nil, rfl⟩
-      | @cons x z y hadj p' ih =>
-        intro a ha
-        subst ha
-        cases z with
-        | inr _ => simp at hadj
-        | inl c =>
-          obtain ⟨b, hy, q, hq⟩ := ih c rfl
-          exact ⟨b, hy, Walk.cons (sum_adj_inl.mp hadj) q, by simp [hq]⟩
-    obtain ⟨b, hb, q, hq⟩ := hwalk w u₁ rfl
-    obtain rfl : b = u₂ := Sum.inl.inj hb.symm
-    exact (edist_le q).trans_eq (by simp [hq])
-
 private lemma edist_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w₁ w₂ : W) :
     (G ⊕g H).edist (Sum.inr w₁) (Sum.inr w₂) = H.edist w₁ w₂ := by
   have hcomm : (G ⊕g H).edist (Sum.inr w₁) (Sum.inr w₂) =
       (H ⊕g G).edist (Sum.inl w₁) (Sum.inl w₂) :=
     ((Iso.sumComm (G := G) (H := H)).edist_eq (.inr w₁) (.inr w₂)).symm
   rw [hcomm]
-  exact edist_sum_inl (G := H) (H := G) w₁ w₂
+  exact edist_sum_inl H G w₁ w₂
 
 private lemma edist_sum_inl_inr {G : SimpleGraph V} {H : SimpleGraph W} (u : V) (w : W) :
     (G ⊕g H).edist (Sum.inl u) (Sum.inr w) = ⊤ := by
@@ -736,11 +710,10 @@ theorem not_isSPackingCritical_pathGraph_three_const_one :
     rw [edist_pathGraph]
     have hmod : u.val % 2 = v.val % 2 := congrArg Fin.val heq
     have hval : u.val ≠ v.val := Fin.val_injective.ne hne
-    have hge2 : 2 ≤ Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) := by omega
     have hS : S ((⟨u.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2).val) = 1 :=
       PackingSequence.const_apply 1 le_rfl _
     rw [hS]
-    exact_mod_cast (by omega : 1 < Int.natAbs ((u.val : ℤ) - (v.val : ℤ)))
+    exact_mod_cast (by omega : 1 < (v : ℕ) - u + (u - v))
   exact absurd (lt_of_lt_of_le hvc hle) (lt_irrefl 2)
 
 /-- Characterization of $\chi_S$-criticality of `cycleGraph 3`:
@@ -784,9 +757,9 @@ theorem isSPackingCritical_cycleGraph_three_iff (S : PackingSequence) :
           by_contra hne_uv
           have hdist := (isSPackingColoring_iff_edist.mp hc) hne_uv heq
           rw [edist_pathGraph] at hdist
-          have hle2 : Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) ≤ 2 := by omega
+          have hle2 : (v : ℕ) - u + (u - v) ≤ 2 := by omega
           have hleS : 2 ≤ S (c u).val := le_trans hge2 (S.mono_apply (Nat.zero_le _))
-          have : (Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) : ℕ∞) ≤ (S (c u).val : ℕ∞) :=
+          have : (((v : ℕ) - u + (u - v) : ℕ) : ℕ∞) ≤ (S (c u).val : ℕ∞) :=
             Nat.cast_le.mpr (le_trans hle2 hleS)
           exact absurd hdist (not_lt_of_ge this)
         have hcard := Fintype.card_le_of_injective c hinj
@@ -808,7 +781,7 @@ theorem isSPackingCritical_cycleGraph_three_iff (S : PackingSequence) :
         rcases h02 with ⟨hu, _⟩ | ⟨hu, _⟩ <;> simp [hu]
       change ((S (⟨u.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2).val : ℕ) : ℕ∞) < _
       rw [hidx, h1]
-      exact_mod_cast (by omega : 1 < Int.natAbs ((u.val : ℤ) - (v.val : ℤ)))
+      exact_mod_cast (by omega : 1 < (v : ℕ) - u + (u - v))
     exact lt_of_le_of_lt hp2 (by decide : (2 : ℕ∞) < 3)
 
 end Witnesses

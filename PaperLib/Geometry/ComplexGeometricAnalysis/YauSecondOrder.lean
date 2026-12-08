@@ -295,7 +295,7 @@ theorem hermMat_ellipticity_of_trace_le_and_det_ge {n : ℕ}
 (used in `YauThirdOrder` to obtain the `C³` bound via `S + B * Q`). -/
 theorem laplaceBeltrami_kahlerTrace_ge_coercive {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     {C_ell C_geom B_F : ℝ} (hCell_ge1 : 1 ≤ C_ell)
     (hlam_bd : ∀ j, C_ell⁻¹ ≤ lam j ∧ lam j ≤ C_ell)
@@ -418,7 +418,7 @@ bound on `kahlerTrace hσ₂ τ₂ w₀` from `Δ_{τ₂} (log Q₂) - A Δ_{τ�
 private lemma yau_c2_at_max_point {n : ℕ} (hn_pos : 1 ≤ n)
     {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
@@ -636,7 +636,7 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
     (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
@@ -647,7 +647,7 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {M_F C_F : ℝ} (hMF_nn : 0 ≤ M_F) (hCF_nn : 0 ≤ C_F) :
     ∃ C_Q : ℝ, 0 < C_Q ∧
       let C_ell : ℝ := max 1 (max C_Q (Real.exp M_F * C_Q ^ (n - 1)))
-      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahler E →
+      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahlerForm E →
         ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         (∀ x, |F x| ≤ M_F) →
         (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →

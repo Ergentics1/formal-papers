@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Analysis.SpecialFunctions.Hyperbolic
 public import PaperLib.Probability.Martingale.Concentration
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -35,7 +36,7 @@ dimension-free concentration inequalities in arbitrary real inner product spaces
 
 * `Real.sincosh`, `Real.sincosh_def`, `Real.sincosh_zero`, `Real.sincosh_of_ne_zero`,
   `Real.mul_sincosh`, `Real.sincosh_mul`, `Real.sincosh_neg`, `Real.sincosh_abs`,
-  `Real.one_le_sincosh`, `Real.sincosh_pos`, `Real.sincosh_nonneg`, `Real.sinh_le_mul_cosh`,
+  `Real.one_le_sincosh`, `Real.sincosh_pos`, `Real.sincosh_nonneg`,
   `Real.sincosh_le_cosh`, `Real.continuous_sincosh`, `Real.cosh_add_le_exp_abs_mul_cosh`.
 * `InnerProductSpace.exp_mul_norm_sub_one_sub_le_freedmanCumulant`,
   `InnerProductSpace.cosh_mul_norm_add_le`,
@@ -100,22 +101,6 @@ private lemma self_le_sinh_of_nonneg {u : ℝ} (hu : 0 ≤ u) : u ≤ Real.sinh 
     (fun t ↦ by rw [(hα_deriv t).deriv]; linarith [Real.one_le_cosh t])
   have h0 : α 0 ≤ α u := hmono hu
   simp only [α, Real.sinh_zero, sub_zero] at h0
-  linarith
-
-/-- For every nonnegative real `u`, `Real.sinh u ≤ u * Real.cosh u`. -/
-theorem sinh_le_mul_cosh {u : ℝ} (hu : 0 ≤ u) : Real.sinh u ≤ u * Real.cosh u := by
-  let β : ℝ → ℝ := fun t ↦ t * Real.cosh t - Real.sinh t
-  have hβ_deriv : ∀ t, HasDerivAt β (t * Real.sinh t) t := fun t ↦
-    (((hasDerivAt_id' t).fun_mul (Real.hasDerivAt_cosh t)).fun_sub
-      (Real.hasDerivAt_sinh t)).congr_deriv (by ring)
-  have hmono : Monotone β := monotone_of_deriv_nonneg
-    (fun t ↦ (hβ_deriv t).differentiableAt) fun t ↦ by
-      rw [(hβ_deriv t).deriv]
-      rcases le_total 0 t with ht | ht
-      · exact mul_nonneg ht (Real.sinh_nonneg_iff.mpr ht)
-      · exact mul_nonneg_of_nonpos_of_nonpos ht (Real.sinh_nonpos_iff.mpr ht)
-  have h0 : β 0 ≤ β u := hmono hu
-  simp only [β, zero_mul, Real.sinh_zero, sub_zero] at h0
   linarith
 
 /-- Lower bound `1 ≤ Real.sincosh u` for every real number `u`. -/

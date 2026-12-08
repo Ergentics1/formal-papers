@@ -264,13 +264,13 @@ theorem nicholsRadical_le_augFiltration_two (q : Matrix I I R) :
       rw [← Submodule.mem_bot (R := R), ← homogeneousSubmodule_zero_inf_nicholsRadical q]
       exact ⟨FreeAlgebra.homogeneousProj_mem_homogeneousSubmodule 0 u,
         homogeneousProj_mem_nicholsRadical 0 hu⟩
-    have hc := congrArg (FreeAlgebra.coeff R w) h0
+    have hc := congrArg (FreeAlgebra.coeff w) h0
     simpa [hlen] using hc
   · have h1 : FreeAlgebra.homogeneousProj R I 1 u = 0 := by
       rw [← Submodule.mem_bot (R := R), ← homogeneousSubmodule_one_inf_nicholsRadical q]
       exact ⟨FreeAlgebra.homogeneousProj_mem_homogeneousSubmodule 1 u,
         homogeneousProj_mem_nicholsRadical 1 hu⟩
-    have hc := congrArg (FreeAlgebra.coeff R w) h1
+    have hc := congrArg (FreeAlgebra.coeff w) h1
     simpa [hlen] using hc
   · omega
 
@@ -390,9 +390,9 @@ theorem linearIndependent_ι (q : Matrix I I R) : LinearIndependent R (ι q) := 
     rw [← Submodule.mem_bot (R := R), ← homogeneousSubmodule_one_inf_nicholsRadical q]
     exact Submodule.mem_inf.mpr ⟨hdeg1, hl⟩
   ext a; classical
-  have hc := congrArg (FreeAlgebra.coeff R (FreeMonoid.of a)) hzero
+  have hc := congrArg (FreeAlgebra.coeff (FreeMonoid.of a)) hzero
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul,
-    FreeAlgebra.coeff_ι, FreeMonoid.toList_of, smul_eq_mul, map_zero] at hc
+    FreeAlgebra.coeff_ι_eq_ite, FreeMonoid.toList_of, smul_eq_mul, map_zero] at hc
   by_cases ha : a ∈ l.support
   · rw [Finset.sum_eq_single a] at hc
     · simpa using hc

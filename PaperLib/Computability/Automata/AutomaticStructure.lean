@@ -1113,6 +1113,15 @@ instance instPrimcodableSigmaAutomaticPresentationCode :
   @Primcodable.ofEquiv { x // IsPresentationTableCode x } (Σ k : ℕ, AutomaticPresentationCode k)
     (Primcodable.subtype primrecPred_isPresentationTableCode) equivSigmaPresentationTable
 
+/-- Extracting the validated raw table code from a bundled `AutomaticPresentationCode` is
+primitive recursive. -/
+theorem primrec_equivSigmaPresentationTable_val :
+    Primrec fun s : Σ k : ℕ, AutomaticPresentationCode k ↦
+      (equivSigmaPresentationTable s).1 := by
+  let : Primcodable { x // IsPresentationTableCode x } :=
+    Primcodable.subtype primrecPred_isPresentationTableCode
+  exact Primrec.subtype_val.comp (Primrec.of_equiv (e := equivSigmaPresentationTable))
+
 /-- An automatic presentation of a `SimpleGraph V` over `Fin k` consists of a surjection `h`
 from `L(P.domainDFA)` onto `V` whose equality and adjacency fibers are recognized on `padPair`
 by `P.eqDFA` and `P.adjDFA`. -/

@@ -7,20 +7,23 @@ public import PaperLib.Algebra.LieSuperalgebra.Conformal
 
 This module develops conformal linear maps `Chom(M, N)` and conformal endomorphisms
 `Cend(R) = Chom(R, R)` over a characteristic-zero field `K`, the formal evaluation `f_λ(x)`, the
-general linear `λ`-bracket `[f_λ g]_μ` on `Cend(R)`, left and right composition with conformal
-automorphisms, and the spaces of conformal derivations `CDer(R)`, generalized conformal derivations
-`GDer(R)`, conformal quasiderivations `QDer(R)`, conformal centroids `C(R)`, conformal
-quasicentroids `QC(R)`, central conformal derivations `ZDer(R)`, and the adjoint representation
-`ad : R →ₗ[K[X]] Cend(R)`.
+modes `[f_{(m)} g]` of the general linear `λ`-bracket on `Cend(R)`, left and right composition
+with conformal automorphisms, the graded `K[X]`-submodule of conformal derivations `CDer(R)`,
+homogeneous degree-`θ` sets of generalized conformal derivations `GDer(R)`, conformal
+quasiderivations `QDer(R)`, conformal centroids `C(R)`, conformal quasicentroids `QC(R)`, and
+central conformal derivations `ZDer(R)`, and the adjoint representation `ad : R →ₗ[K[X]] Cend(R)`.
 
 ## Main declarations
 
 - `LieConformalSuperalgebra.ConformalLinearMap`: conformal linear maps `Chom(M, N)` equipped with
   their `ZMod 2`-grading `chomGrading`, `K[X]`-module structure, and formal evaluation `evalLambda`.
-- `LieConformalSuperalgebra.ConformalLinearMap.gcBracket`: general linear `λ`-bracket `[f_λ g]_μ`
-  on `Cend(R)`.
-- `LieConformalSuperalgebra.cderSubmodule`, `gderSubmodule`, `qderSubmodule`, `centroidSubmodule`,
-  `quasicentroidSubmodule`, `zderSubmodule`: graded `K[X]`-submodules of `Cend(R)`.
+- `LieConformalSuperalgebra.ConformalLinearMap.gcBracketMode`: the `m`-th mode `[f_{(m)} g]` of
+  the general linear `λ`-bracket on `Cend(R)`.
+- `LieConformalSuperalgebra.cderSubmodule`: the graded `K[X]`-submodule `CDer(R)` of conformal
+  derivations in `Cend(R)`.
+- `LieConformalSuperalgebra.gderAt`, `qderAt`, `centroidAt`, `quasicentroidAt`, `zderAt`:
+  homogeneous degree-`θ` sets of generalized conformal derivations, conformal quasiderivations,
+  conformal centroids, conformal quasicentroids, and central conformal derivations in `Cend(R)`.
 - `LieConformalSuperalgebra.adHom`, `LieConformalSuperalgebra.ker_adHom`: the `K[X]`-linear
   adjoint representation `ad : R →ₗ[K[X]] Cend(R)` and equality `ker ad = center ℛ`.
 -/

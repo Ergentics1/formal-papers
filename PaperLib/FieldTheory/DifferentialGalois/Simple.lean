@@ -17,7 +17,7 @@ algebraically closed constant field), and the polynomial constant subring charac
 
 ## Main declarations
 
-* `Derivation.toConstantSubring`, `Derivation.conjAlgEquiv`,
+* `Derivation.toConstantSubring`, `PaperLib.DifferentialGalois.conjAlgEquiv`,
   `Derivation.isSimpleDifferentialRing_of_field`.
 * `Derivation.constantRingHom`, `Derivation.constantAlgebra`, `Derivation.constantToRingLinearMap`,
   `Derivation.constantTensorMul`, `Derivation.linearIndependent_constants_of_extends`,
@@ -49,6 +49,10 @@ def toConstantSubring (D : Derivation k R R) : Derivation D.constantSubring R R 
 
 end ConstantRing
 
+end Derivation
+
+namespace PaperLib.DifferentialGalois
+
 section ConjAlgEquiv
 variable {k R₁ R₂ R₃ : Type*} [CommSemiring k] [CommSemiring R₁] [CommSemiring R₂]
   [CommSemiring R₃] [Algebra k R₁] [Algebra k R₂] [Algebra k R₃]
@@ -78,6 +82,10 @@ theorem conjAlgEquiv_trans (e₁ : R₁ ≃ₐ[k] R₂) (e₂ : R₂ ≃ₐ[k] R
   ext x; rfl
 
 end ConjAlgEquiv
+
+end PaperLib.DifferentialGalois
+
+namespace Derivation
 
 /-- Every field `K` equipped with any derivation `D : Derivation k K K` is simple differential. -/
 theorem isSimpleDifferentialRing_of_field {k K : Type*} [CommSemiring k] [Field K] [Algebra k K]

@@ -6,9 +6,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import PaperLib.Analysis.Matrix.LinearPerturbation
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Analysis.Convex.Gauge.Basic
-import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 
 /-!
@@ -48,7 +48,7 @@ formula for bordered-diagonal Gram matrices.
   `Matrix.covolume_euclideanColIsoLattice`, `Matrix.det_transpose_mul_self_pos`,
   `Matrix.exists_nonzero_int_norm_mulVec_le_two_mul_gh`,
   `Matrix.exists_nonzero_int_norm_mulVec_le_sqrt_mul_sqrt_det`.
-- **Sylvester determinant and bordered-diagonal Gram matrices**: `Matrix.det_one_add_vecMulVec`,
+- **Sylvester determinant and bordered-diagonal Gram matrices**:
   `Matrix.det_diagonal_add_vecMulVec`, `Matrix.det_diagonal_sq_add_vecMulVec`,
   `Matrix.borderedDiagonal`, `Matrix.borderedDiagonal_def`, `Matrix.borderedDiagonal_zero`,
   `Matrix.borderedDiagonal_succ`, `Matrix.borderedDiagonal_mulVec_zero`,
@@ -594,13 +594,6 @@ end RectangularLattice
 
 section SylvesterDeterminant
 
-/-- Sylvester's rank-one determinant identity: $\det(I + u v^\top) = 1 + v \cdot u$. -/
-@[simp]
-theorem det_one_add_vecMulVec {R α : Type*} [CommRing R] [Fintype α] [DecidableEq α]
-    (u v : α → R) : (1 + vecMulVec u v).det = 1 + v ⬝ᵥ u := by
-  have h := TauCeti.det_one_sub_vecMulVec (-u) v
-  simpa only [neg_vecMulVec, sub_neg_eq_add, dotProduct_neg] using h
-
 /-- Determinant of a nonsingular diagonal matrix plus a rank-one perturbation:
 $\det(\mathrm{diag}(d) + u v^\top) = (\prod_i d_i) (1 + \sum_i v_i u_i / d_i)$. -/
 theorem det_diagonal_add_vecMulVec {R α : Type*} [Field R] [Fintype α] [DecidableEq α]
@@ -612,7 +605,7 @@ theorem det_diagonal_add_vecMulVec {R α : Type*} [Field R] [Fintype α] [Decida
     rw [Matrix.add_apply, diagonal_mul, Matrix.add_apply, Matrix.one_apply, vecMulVec_apply,
       vecMulVec_apply, mul_add, ← mul_assoc, mul_div_cancel₀ _ (hd i)]
     by_cases hij : i = j <;> simp [hij]
-  rw [hfac, det_mul, det_diagonal, det_one_add_vecMulVec]
+  rw [hfac, det_mul, det_diagonal, det_one_add_vecMulVec, dotProduct_comm]
   congr 2
   simp only [dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

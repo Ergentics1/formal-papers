@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
-# Polydisc Cauchy Integral Formula, Taylor Expansions, and Completeness
+# Polydisc Cauchy Integral Formula and Taylor Expansions
 
 This module develops the complex-analytic infrastructure on `PolydiscHardy p d` (`0 < p ≤ 2`)
 needed to turn the $d$-dimensional wavelet estimates of `PolydiscTensor` into a full unconditional
@@ -16,13 +16,11 @@ basis:
    integral formula on `unitPolydisc d` and differentiates under the Cauchy integral via
    `hasFDerivAt_integral_of_dominated_of_fderiv_le`.
 2. **Dilation, Taylor polynomials, interior Poisson bound, and continuous Taylor functionals**:
-   shows that for every `f : PolydiscHardy p d` and `0 < ρ < s < 1`, the dilated Taylor
+   shows that for every `f : PolydiscHardy p d` and `0 ≤ ρ < s < 1`, the dilated Taylor
    polynomials converge to `dilate f hρ` in `PolydiscHardy p d` quasi-norm, deduces the exact
    interior Poisson bound `‖f z‖ ^ p ≤ (∏ i, (1 + ‖z i‖) / (1 - ‖z i‖)) * ‖f‖ ^ p`, constructs
    continuous linear Taylor coefficient functionals `taylorCoeff p d hp2 α`, and establishes their
    radius independence, monomial biorthogonality, and uniqueness.
-3. **Completeness**: proves `CompleteSpace (PolydiscHardy p d)` for `0 < p ≤ 2` via uniform
-   convergence on compact subpolydiscs and passage to the limit in the Cauchy integral formula.
 -/
 
 open scoped Topology

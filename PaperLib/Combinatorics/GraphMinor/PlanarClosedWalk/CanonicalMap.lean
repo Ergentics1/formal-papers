@@ -43,7 +43,7 @@ adjacency, then there is a genus-0 planar map `R₁` on `H₁` agreeing with `R�
 `x ∈ S` whose closed neighborhood has singleton `φ`-fibers. -/
 theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u₂}
     [Finite V₂]
-    {H₂ : SimpleGraph V₂} {R₂ : H₂.RotationScheme} (hP₂ : IsPlanarMap R₂)
+    {H₂ : SimpleGraph V₂} {R₂ : H₂.RotationScheme} (hP₂ : R₂.IsPlanarMap)
     (H₁ : SimpleGraph V₁) (φ : V₂ → V₁) (hsurj : Function.Surjective φ)
     (hfib : ∀ y : V₁, (H₂.induce (φ ⁻¹' {y})).Connected)
     (hadj : ∀ y₁ y₂ : V₁,
@@ -51,7 +51,7 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
     (S : Set V₂)
     (hsing : ∀ x ∈ S, (∀ u : V₂, φ u = φ x → u = x) ∧
       ∀ w : V₂, H₂.Adj x w → ∀ u : V₂, φ u = φ w → u = w) :
-    ∃ R₁ : H₁.RotationScheme, IsPlanarMap R₁ ∧
+    ∃ R₁ : H₁.RotationScheme, R₁.IsPlanarMap ∧
       ∀ (d : H₂.Dart) (hx : d.fst ∈ S),
         let d₁ : H₁.Dart := ⟨(φ d.fst, φ d.snd), (hadj _ _).mpr
           ⟨fun h ↦ d.adj.ne ((hsing d.fst hx).1 d.snd h.symm).symm,
@@ -59,7 +59,7 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
         (R₁.rot d₁).fst = φ d.fst ∧ (R₁.rot d₁).snd = φ (R₂.rot d).snd := by
   classical
   suffices hind : ∀ (n : ℕ) (W : Type u₂) [Finite W] (K : SimpleGraph W) (RK : K.RotationScheme),
-      IsPlanarMap RK → Nat.card W = n →
+      RK.IsPlanarMap → Nat.card W = n →
       ∀ (ψ : W → V₁), Function.Surjective ψ →
       (∀ y : V₁, (K.induce (ψ ⁻¹' {y})).Connected) →
       ∀ (hψ_adj : ∀ y₁ y₂ : V₁,
@@ -67,7 +67,7 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
       ∀ (T : Set W)
       (hT : ∀ x ∈ T, (∀ u : W, ψ u = ψ x → u = x) ∧
         ∀ w : W, K.Adj x w → ∀ u : W, ψ u = ψ w → u = w),
-      ∃ R₁ : H₁.RotationScheme, IsPlanarMap R₁ ∧
+      ∃ R₁ : H₁.RotationScheme, R₁.IsPlanarMap ∧
         ∀ (d : K.Dart) (hx : d.fst ∈ T),
           let d₁ : H₁.Dart := ⟨(ψ d.fst, ψ d.snd), (hψ_adj _ _).mpr
             ⟨fun h ↦ d.adj.ne ((hT d.fst hx).1 d.snd h.symm).symm,
@@ -238,8 +238,8 @@ theorem exists_isPlanarMap_componentContract_refine {G : SimpleGraph V} [G.Local
     (hB₁fin : B₁.Finite) (hB₂fin : B₂.Finite) (hB₁ne : B₁.Nonempty)
     (hsub : B₁ ⊆ B₂)
     (hS : ∀ v ∈ S, v ∈ B₁ ∧ ∀ w : V, G.Adj v w → w ∈ B₁)
-    {R₂ : (componentContract G B₂).RotationScheme} (hP₂ : IsPlanarMap R₂) :
-    ∃ R₁ : (componentContract G B₁).RotationScheme, IsPlanarMap R₁ ∧
+    {R₂ : (componentContract G B₂).RotationScheme} (hP₂ : R₂.IsPlanarMap) :
+    ∃ R₁ : (componentContract G B₁).RotationScheme, R₁.IsPlanarMap ∧
       ∀ (d : G.Dart) (hv : d.fst ∈ S),
         let hv1 : d.fst ∈ B₁ := (hS d.fst hv).1
         let hw1 : d.snd ∈ B₁ := (hS d.fst hv).2 d.snd d.adj
@@ -407,7 +407,7 @@ def IsLocalPlanarScheme (G : SimpleGraph V) (R : G.RotationScheme) : Prop :=
   ∀ (S B : Set V), S.Finite → B.Finite → 4 ≤ B.encard →
     (G.induce B).IsVertexConnected 2 →
     ∀ (hSB : ∀ v ∈ S, v ∈ B ∧ ∀ w : V, G.Adj v w → w ∈ B),
-    ∃ RB : (componentContract G B).RotationScheme, IsPlanarMap RB ∧
+    ∃ RB : (componentContract G B).RotationScheme, RB.IsPlanarMap ∧
       ∀ (d : G.Dart) (hv : d.fst ∈ S),
         let hvB : d.fst ∈ B := (hSB d.fst hv).1
         let hwB : d.snd ∈ B := (hSB d.fst hv).2 d.snd d.adj
@@ -507,7 +507,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
   -- Every valid `B ⊇ B₀` admits a unique planar map `RB` normalized to send `d₀ ↦ u₀`.
   have hex_norm : ∀ (B : Set V) (hB₀B : B₀ ⊆ B), B.Finite → 4 ≤ B.encard →
       (G.induce B).IsVertexConnected 2 →
-      ∃ RB : (componentContract G B).RotationScheme, IsPlanarMap RB ∧
+      ∃ RB : (componentContract G B).RotationScheme, RB.IsPlanarMap ∧
         let d₀B : (componentContract G B).Dart :=
           ⟨(.inl ⟨v₀, hB₀B hv₀B₀⟩, .inl ⟨w₀, hB₀B hw₀B₀⟩),
             (componentContract_adj_inl_inl _ _).mpr hvw₀⟩
@@ -560,8 +560,8 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
   have hcohere : ∀ (B₁ B₂ : Set V) (h1 : B₀ ⊆ B₁) (h2 : B₀ ⊆ B₂)
       (h1fin : B₁.Finite) (h2fin : B₂.Finite) (h14 : 4 ≤ B₁.encard) (h24 : 4 ≤ B₂.encard)
       (h12 : (G.induce B₁).IsVertexConnected 2) (h22 : (G.induce B₂).IsVertexConnected 2)
-      (R₁ : (componentContract G B₁).RotationScheme) (hPR₁ : IsPlanarMap R₁)
-      (R₂ : (componentContract G B₂).RotationScheme) (hPR₂ : IsPlanarMap R₂),
+      (R₁ : (componentContract G B₁).RotationScheme) (hPR₁ : R₁.IsPlanarMap)
+      (R₂ : (componentContract G B₂).RotationScheme) (hPR₂ : R₂.IsPlanarMap),
       (R₁.rot ⟨(.inl ⟨v₀, h1 hv₀B₀⟩, .inl ⟨w₀, h1 hw₀B₀⟩),
         (componentContract_adj_inl_inl _ _).mpr hvw₀⟩).snd = .inl ⟨u₀, h1 hu₀B₀⟩ →
       (R₂.rot ⟨(.inl ⟨v₀, h2 hv₀B₀⟩, .inl ⟨w₀, h2 hw₀B₀⟩),
@@ -586,7 +586,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
     obtain ⟨R₃, hPR₃, hnorm3⟩ := hex_norm B₃ h03 hB₃fin hB₃4 hB₃2
     have hstep_sub : ∀ (Bi : Set V) (hi0 : B₀ ⊆ Bi) (hi3 : Bi ⊆ B₃)
         (hifin : Bi.Finite) (hi4 : 4 ≤ Bi.encard) (hi2 : (G.induce Bi).IsVertexConnected 2)
-        (Ri : (componentContract G Bi).RotationScheme) (hPRi : IsPlanarMap Ri)
+        (Ri : (componentContract G Bi).RotationScheme) (hPRi : Ri.IsPlanarMap)
         (hnormi : (Ri.rot ⟨(.inl ⟨v₀, hi0 hv₀B₀⟩, .inl ⟨w₀, hi0 hw₀B₀⟩),
           (componentContract_adj_inl_inl _ _).mpr hvw₀⟩).snd = .inl ⟨u₀, hi0 hu₀B₀⟩)
         (hNi : closedNbhd G {d.fst} ⊆ Bi),
@@ -644,7 +644,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
   have hBv_2 (v : V) : (G.induce (Bv v)).IsVertexConnected 2 := (chooseB v).choose_spec.2.2.2
   let chooseR (v : V) := hex_norm (Bv v) (hBv_sub0 v) (hBv_fin v) (hBv_4 v) (hBv_2 v)
   let Rv (v : V) : (componentContract G (Bv v)).RotationScheme := (chooseR v).choose
-  have hPRv (v : V) : IsPlanarMap (Rv v) := (chooseR v).choose_spec.1
+  have hPRv (v : V) : (Rv v).IsPlanarMap := (chooseR v).choose_spec.1
   have hnormv (v : V) := (chooseR v).choose_spec.2
   have hrot_in_B : ∀ (v : V) (d : G.Dart) (hv : d.fst = v),
       ∃ (w : V) (hw : G.Adj v w) (hwB : w ∈ Bv v),

@@ -6,17 +6,19 @@ public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.PlanarFace
 # Finite Whitney Uniqueness for 3-Connected Planar Maps
 
 This module completes the proof of **Whitney's Unique Embedding Theorem** for finite 3-connected
-genus-0 planar maps (`SimpleGraph.IsPlanarMap.eq_or_eq_rev_of_threeConnected`): any two genus-0
-rotation schemes `R₁, R₂` on a finite 3-connected graph `G` satisfy `R₂ = R₁ ∨ R₂ = R₁.rev`.
+genus-0 planar maps (`SimpleGraph.RotationScheme.IsPlanarMap.eq_or_eq_rev_of_threeConnected`): any
+two genus-0 rotation schemes `R₁, R₂` on a finite 3-connected graph `G` satisfy
+`R₂ = R₁ ∨ R₂ = R₁.rev`.
 
 Building on `PlanarFace.lean`, we prove:
 1. **No 3 common neighbors** (`not_three_common_neighbors_of_components`) for two distinct
    components of `G - V(F)`.
-2. **Connected complement** (`IsPlanarMap.connected_induce_compl_faceWalk`): `G - V(F)` is
-   nonempty and connected.
-3. **Face preservation and sign propagation** (`IsPlanarMap.eq_or_eq_rev_of_threeConnected`):
-   every facial corner sequence of `R₁` is preserved or reversed in `R₂`, and minimum degree `≥ 3`
-   forces global agreement `R₂ = R₁` or `R₂ = R₁.rev`.
+2. **Connected complement** (`RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk`):
+   `G - V(F)` is nonempty and connected.
+3. **Face preservation and sign propagation**
+   (`RotationScheme.IsPlanarMap.eq_or_eq_rev_of_threeConnected`): every facial corner sequence of
+   `R₁` is preserved or reversed in `R₂`, and minimum degree `≥ 3` forces global agreement
+   `R₂ = R₁` or `R₂ = R₁.rev`.
 -/
 
 @[expose] public section
@@ -32,7 +34,7 @@ section ConnectedComplement
 /-- **No 3 Common Neighbors**: two distinct components of `G - V(F)` cannot share three distinct
 neighbors on a facial cycle `F = R.faceWalk d₀`. -/
 private lemma not_three_common_neighbors_of_components [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
     {C₁ C₂ : (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).ConnectedComponent} (hC : C₁ ≠ C₂)
     {i₁ i₂ i₃ : ℕ} (hi₁ : i₁ < (R.faceWalk d₀).length) (hi₂ : i₂ < (R.faceWalk d₀).length)
     (hi₃ : i₃ < (R.faceWalk d₀).length) (h12 : i₁ < i₂) (h13 : i₁ ≠ i₃) (h23 : i₂ ≠ i₃)
@@ -543,8 +545,8 @@ private lemma IsVertexConnected.exists_adj_ne_two [Finite V] {G : SimpleGraph V}
 
 /-- **Connected Complement of a Face**: in a finite 3-connected planar map `(G, R)`, removing the
 vertices of any facial cycle `F = R.faceWalk d₀` leaves a nonempty connected subgraph. -/
-theorem IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart) :
+theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart) :
     (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).Connected := by
   classical
   have h2 : G.IsVertexConnected 2 := h3.two_of_three
@@ -863,7 +865,7 @@ private lemma IsCycleSide.eq_of_walk_avoid {G : SimpleGraph V} {R : G.RotationSc
 agrees with `R₁.rot` on all corner backward darts of `F`, or `R₂.rev.rot` does. -/
 private lemma faceWalk_rot_eq_or_rev_eq [Finite V] {G : SimpleGraph V}
     (h3 : G.IsVertexConnected 3) {R₁ R₂ : G.RotationScheme}
-    (hP₁ : IsPlanarMap R₁) (hP₂ : IsPlanarMap R₂) (d₀ : G.Dart) :
+    (hP₁ : R₁.IsPlanarMap) (hP₂ : R₂.IsPlanarMap) (d₀ : G.Dart) :
     (∀ (i : ℕ), i < (R₁.faceWalk d₀).length →
       let j := (i + (R₁.faceWalk d₀).length - 1) % (R₁.faceWalk d₀).length
       R₂.rot ((R₁.facePerm ^ j) d₀).symm = R₁.rot ((R₁.facePerm ^ j) d₀).symm) ∨
@@ -987,9 +989,9 @@ private lemma RotationScheme.rot_rot_ne_self_of_threeConnected [Finite V] {G : S
 
 /-- **Finite Whitney Uniqueness Theorem**: any two genus-0 planar rotation schemes on a finite
 3-connected graph are either identical or global reversals of each other. -/
-theorem IsPlanarMap.eq_or_eq_rev_of_threeConnected [Finite V] {G : SimpleGraph V}
+theorem RotationScheme.IsPlanarMap.eq_or_eq_rev_of_threeConnected [Finite V] {G : SimpleGraph V}
     (h3 : G.IsVertexConnected 3) {R₁ R₂ : G.RotationScheme}
-    (hP₁ : IsPlanarMap R₁) (hP₂ : IsPlanarMap R₂) :
+    (hP₁ : R₁.IsPlanarMap) (hP₂ : R₂.IsPlanarMap) :
     R₂ = R₁ ∨ R₂ = R₁.rev := by
   have hface_pair : ∀ d : G.Dart,
       (R₂.rot d = R₁.rot d ∧ R₂.rot (R₁.facePerm d.symm).symm = R₁.rot (R₁.facePerm d.symm).symm) ∨

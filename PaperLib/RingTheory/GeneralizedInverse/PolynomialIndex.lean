@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.LinearAlgebra.Matrix.GroupInverse
 public import PaperLib.RingTheory.GeneralizedInverse.SpectralIdempotent
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
@@ -21,7 +22,9 @@ field:
    `Units.conjRingEquiv` and `Units.conjAlgEquiv` ($a \mapsto u a u^{-1}$), preserving Drazin
    invertibility, Drazin index, and minimal polynomial while transforming $a^d$ to $u a^d u^{-1}$,
    together with matrix unit-similarity (`Matrix.drazinInverse_conj`) and permutation reindexing
-   (`Matrix.minpoly_reindex`, `Matrix.drazinInverse_reindex`).
+   (`Matrix.isDrazinInvertible_reindex`, `Matrix.minpoly_reindex`; `Matrix.drazinIndex_reindex`
+   and `Matrix.drazinInverse_reindex` are re-exported from
+   `PaperLib.LinearAlgebra.Matrix.GroupInverse`).
 2. **One-sided power stabilization and annihilating polynomials**: the monoid stabilization formula
    `IsDrazinInverseOf.pow_mul_pow_succ_eq` ($a^k = a^{k+1} x \implies a^k x^{k+1} = a^d$ without
    assuming commutativity between $a$ and $x$), and the annihilating-polynomial criterion for
@@ -42,9 +45,8 @@ field:
 
 - `Units.conjRingEquiv`, `Units.conjAlgEquiv`, `isDrazinInvertible_conj`, `drazinIndex_conj`,
   `drazinInverse_conj`, `minpoly_conj`
-- `Matrix.isDrazinInvertible_reindex`, `Matrix.drazinIndex_reindex`, `Matrix.drazinInverse_reindex`,
-  `Matrix.minpoly_reindex`, `Matrix.isDrazinInvertible_conj`, `Matrix.drazinIndex_conj`,
-  `Matrix.drazinInverse_conj`, `Matrix.minpoly_conj`
+- `Matrix.isDrazinInvertible_reindex`, `Matrix.minpoly_reindex`, `Matrix.isDrazinInvertible_conj`,
+  `Matrix.drazinIndex_conj`, `Matrix.drazinInverse_conj`, `Matrix.minpoly_conj`
 - `IsDrazinInverseOf.pow_mul_pow_succ_eq`,
   `drazinInverse_eq_pow_mul_pow_succ_of_drazinIndex_le`,
   `pow_eq_pow_succ_mul_of_aeval_X_pow_mul_eq_zero`,
@@ -156,16 +158,6 @@ variable {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n
 theorem isDrazinInvertible_reindex (e : m ≃ n) (M : Matrix m m R) :
     IsDrazinInvertible (M.reindex e e) ↔ IsDrazinInvertible M :=
   (Matrix.reindexRingEquiv R e).isDrazinInvertible_iff
-
-/-- Permutation similarity (reindexing) preserves the Drazin index of matrices. -/
-theorem drazinIndex_reindex (e : m ≃ n) (M : Matrix m m R) :
-    drazinIndex (M.reindex e e) = drazinIndex M :=
-  (Matrix.reindexRingEquiv R e).drazinIndex_apply M
-
-/-- Permutation similarity (reindexing) commutes with the Drazin inverse of matrices. -/
-theorem drazinInverse_reindex (e : m ≃ n) (M : Matrix m m R) :
-    drazinInverse (M.reindex e e) = (drazinInverse M).reindex e e :=
-  ((Matrix.reindexRingEquiv R e).map_drazinInverse M).symm
 
 /-- Permutation similarity (reindexing) preserves the minimal polynomial of square matrices over any
 commutative ring. -/

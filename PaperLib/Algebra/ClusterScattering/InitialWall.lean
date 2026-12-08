@@ -50,6 +50,8 @@ public section
 
 namespace TauCeti
 
+open PaperLib.Algebra.ClusterScattering
+
 section InitialWallSection
 
 /-! ### 1. Basis-Vector Helpers and Box-Sum Collapse Along a Coordinate Ray -/

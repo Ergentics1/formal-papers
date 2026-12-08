@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.UnboundedOperator.EssentialSelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 import PaperLib.Analysis.UnboundedOperator.Friedrichs
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
@@ -29,8 +30,9 @@ von Neumann's first formula decomposing the adjoint domain into a graph-orthogon
   `LinearPMap.deficiencyMinus`, `LinearPMap.deficiencyMinus_def`,
   `LinearPMap.mem_deficiencyMinus_iff`, `LinearPMap.deficiencySubspace_le_adjoint_domain`,
   `LinearPMap.deficiencyPlus_le_adjoint_domain`, `LinearPMap.deficiencyMinus_le_adjoint_domain`,
-  `LinearPMap.isClosed_deficiencySubspace`, `LinearPMap.isClosed_deficiencyPlus`,
-  `LinearPMap.isClosed_deficiencyMinus`, `LinearPMap.deficiencySubspace_eq_range_orthogonal`,
+  `LinearPMap.isClosed_deficiencySubspace`, `LinearPMap.isClosed_deficiencySubspace_of_ne_zero`,
+  `LinearPMap.isClosed_deficiencyPlus`, `LinearPMap.isClosed_deficiencyMinus`,
+  `LinearPMap.deficiencySubspace_eq_range_orthogonal`,
   `LinearPMap.deficiencyPlus_eq_range_orthogonal`, `LinearPMap.deficiencyMinus_eq_range_orthogonal`:
   deficiency subspaces `ker(T† - z I)`, closedness, and orthogonal-complement characterizations.
 * `LinearPMap.IsFormalAdjoint.norm_sub_im_smul_sq`,
@@ -49,9 +51,13 @@ von Neumann's first formula decomposing the adjoint domain into a graph-orthogon
   explicit adjoint action.
 * `LinearPMap.deficiencyIndexPlus`, `LinearPMap.deficiencyIndexPlus_def`,
   `LinearPMap.deficiencyIndexMinus`, `LinearPMap.deficiencyIndexMinus_def`,
+  `LinearPMap.deficiencyIndexPlus_lt_aleph0_iff`, `LinearPMap.deficiencyIndexMinus_lt_aleph0_iff`,
+  `LinearPMap.deficiencyIndexPlus_eq_finrank`, `LinearPMap.deficiencyIndexMinus_eq_finrank`,
+  `LinearPMap.deficiencyIndexPlus_eq_deficiencyIndexMinus_iff`,
   `LinearPMap.isSelfAdjoint_iff_deficiency_eq_bot`,
   `LinearPMap.isSelfAdjoint_iff_deficiencyIndex_eq_zero`:
-  cardinal deficiency indices and the self-adjointness criterion.
+  Hilbert-space cardinal deficiency indices, unitary-equivalence characterization, and the
+  self-adjointness criterion.
 * `LinearPMap.deficiencyPlus_zero`, `LinearPMap.deficiencyMinus_zero`,
   `LinearPMap.exists_selfAdjoint_deficiency_eq_bot_euclideanSpace`,
   `LinearPMap.exists_closedSymmetric_deficiencyIndex_two_l2`:
@@ -160,6 +166,32 @@ theorem isClosed_deficiencyPlus {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : S
 /-- The negative deficiency subspace of a densely defined operator is closed in `H`. -/
 theorem isClosed_deficiencyMinus {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set H)) :
     _root_.IsClosed (T.deficiencyMinus : Set H) := isClosed_deficiencySubspace hd (-I)
+
+/-- For any nonzero `z : ℂ`, `T.deficiencySubspace z` is closed in `H` unconditionally: when
+`T.domain` is dense this follows from closedness of `T†`, and otherwise `T† = 0` forces
+`T.deficiencySubspace z = ⊥`. -/
+theorem isClosed_deficiencySubspace_of_ne_zero (T : H →ₗ.[ℂ] H) {z : ℂ} (hz : z ≠ 0) :
+    _root_.IsClosed (T.deficiencySubspace z : Set H) := by
+  by_cases hd : Dense (T.domain : Set H)
+  · exact isClosed_deficiencySubspace hd z
+  · have hbot : T.deficiencySubspace z = ⊥ := by
+      rw [Submodule.eq_bot_iff]
+      intro u hu
+      obtain ⟨hu_dom, hTu⟩ := (mem_deficiencySubspace_iff T z u).mp hu
+      have h0 : T† ⟨u, hu_dom⟩ = 0 := by
+        classical
+        change (if hT : Dense (T.domain : Set H) then adjointAux hT else 0) ⟨u, hu_dom⟩ = 0
+        simp [hd]
+      rw [h0] at hTu
+      exact (smul_eq_zero.mp hTu.symm).resolve_left hz
+    rw [hbot]
+    exact isClosed_singleton
+
+instance completeSpace_deficiencyPlus (T : H →ₗ.[ℂ] H) : CompleteSpace T.deficiencyPlus :=
+  (isClosed_deficiencySubspace_of_ne_zero T Complex.I_ne_zero).completeSpace_coe
+
+instance completeSpace_deficiencyMinus (T : H →ₗ.[ℂ] H) : CompleteSpace T.deficiencyMinus :=
+  (isClosed_deficiencySubspace_of_ne_zero T (neg_ne_zero.mpr Complex.I_ne_zero)).completeSpace_coe
 
 /-- **Orthogonal-complement characterization of deficiency subspaces.** For a densely defined
 operator `T` and any `z : ℂ`, `ker(T† - z I) = (ran(T - conj z I))⊥`, where the range of
@@ -472,29 +504,61 @@ theorem adjoint_apply_of_decomp {T : H →ₗ.[ℂ] H}
 
 /-! ### Deficiency indices and the self-adjointness criterion -/
 
-/-- The positive deficiency index `n_+(T) = dim_ℂ K_+(T)` as a cardinal. -/
-def deficiencyIndexPlus (T : H →ₗ.[ℂ] H) : Cardinal := Module.rank ℂ T.deficiencyPlus
+/-- The positive deficiency index `n_+(T) = dim_Hilb K_+(T)` as a cardinal, defined as the
+Hilbert-space (orthonormal-basis) dimension of `K_+(T)`. -/
+def deficiencyIndexPlus (T : H →ₗ.[ℂ] H) : Cardinal :=
+  TauCeti.hilbertDim ℂ T.deficiencyPlus
 
 /-- Definitional expansion of `LinearPMap.deficiencyIndexPlus`. -/
 theorem deficiencyIndexPlus_def (T : H →ₗ.[ℂ] H) :
-    T.deficiencyIndexPlus = Module.rank ℂ T.deficiencyPlus := rfl
+    T.deficiencyIndexPlus = TauCeti.hilbertDim ℂ T.deficiencyPlus := rfl
 
-/-- The negative deficiency index `n_-(T) = dim_ℂ K_-(T)` as a cardinal. -/
-def deficiencyIndexMinus (T : H →ₗ.[ℂ] H) : Cardinal := Module.rank ℂ T.deficiencyMinus
+/-- The negative deficiency index `n_-(T) = dim_Hilb K_-(T)` as a cardinal, defined as the
+Hilbert-space (orthonormal-basis) dimension of `K_-(T)`. -/
+def deficiencyIndexMinus (T : H →ₗ.[ℂ] H) : Cardinal :=
+  TauCeti.hilbertDim ℂ T.deficiencyMinus
 
 /-- Definitional expansion of `LinearPMap.deficiencyIndexMinus`. -/
 theorem deficiencyIndexMinus_def (T : H →ₗ.[ℂ] H) :
-    T.deficiencyIndexMinus = Module.rank ℂ T.deficiencyMinus := rfl
+    T.deficiencyIndexMinus = TauCeti.hilbertDim ℂ T.deficiencyMinus := rfl
 
 @[simp]
 theorem deficiencyIndexPlus_eq_zero_iff (T : H →ₗ.[ℂ] H) :
-    T.deficiencyIndexPlus = 0 ↔ T.deficiencyPlus = ⊥ := by
-  rw [deficiencyIndexPlus_def, rank_zero_iff, Submodule.subsingleton_iff_eq_bot]
+    T.deficiencyIndexPlus = 0 ↔ T.deficiencyPlus = ⊥ :=
+  Submodule.hilbertDim_eq_zero
 
 @[simp]
 theorem deficiencyIndexMinus_eq_zero_iff (T : H →ₗ.[ℂ] H) :
-    T.deficiencyIndexMinus = 0 ↔ T.deficiencyMinus = ⊥ := by
-  rw [deficiencyIndexMinus_def, rank_zero_iff, Submodule.subsingleton_iff_eq_bot]
+    T.deficiencyIndexMinus = 0 ↔ T.deficiencyMinus = ⊥ :=
+  Submodule.hilbertDim_eq_zero
+
+/-- The positive deficiency index is strictly less than `ℵ₀` iff `K_+(T)` is finite-dimensional. -/
+theorem deficiencyIndexPlus_lt_aleph0_iff (T : H →ₗ.[ℂ] H) :
+    T.deficiencyIndexPlus < Cardinal.aleph0 ↔ FiniteDimensional ℂ T.deficiencyPlus :=
+  TauCeti.hilbertDim_lt_aleph0_iff
+
+/-- The negative deficiency index is strictly less than `ℵ₀` iff `K_-(T)` is finite-dimensional. -/
+theorem deficiencyIndexMinus_lt_aleph0_iff (T : H →ₗ.[ℂ] H) :
+    T.deficiencyIndexMinus < Cardinal.aleph0 ↔ FiniteDimensional ℂ T.deficiencyMinus :=
+  TauCeti.hilbertDim_lt_aleph0_iff
+
+/-- When `K_+(T)` is finite-dimensional, `n_+(T) = Module.finrank ℂ K_+(T)`. -/
+theorem deficiencyIndexPlus_eq_finrank (T : H →ₗ.[ℂ] H) [FiniteDimensional ℂ T.deficiencyPlus] :
+    T.deficiencyIndexPlus = Module.finrank ℂ T.deficiencyPlus :=
+  TauCeti.hilbertDim_eq_finrank
+
+/-- When `K_-(T)` is finite-dimensional, `n_-(T) = Module.finrank ℂ K_-(T)`. -/
+theorem deficiencyIndexMinus_eq_finrank (T : H →ₗ.[ℂ] H) [FiniteDimensional ℂ T.deficiencyMinus] :
+    T.deficiencyIndexMinus = Module.finrank ℂ T.deficiencyMinus :=
+  TauCeti.hilbertDim_eq_finrank
+
+/-- **Unitary characterization of equal deficiency indices.** The positive and negative deficiency
+indices agree if and only if the deficiency subspaces `K_+(T)` and `K_-(T)` are unitarily
+isomorphic. -/
+theorem deficiencyIndexPlus_eq_deficiencyIndexMinus_iff (T : H →ₗ.[ℂ] H) :
+    T.deficiencyIndexPlus = T.deficiencyIndexMinus ↔
+      Nonempty (T.deficiencyPlus ≃ₗᵢ[ℂ] T.deficiencyMinus) :=
+  TauCeti.nonempty_linearIsometryEquiv_iff_hilbertDim_eq.symm
 
 /-- **Deficiency-subspace criterion for self-adjointness.** A densely defined closed symmetric
 operator `T` on a complex Hilbert space is self-adjoint if and only if both deficiency subspaces
@@ -921,13 +985,19 @@ theorem exists_closedSymmetric_deficiencyIndex_two_l2 :
       T.deficiencyIndexPlus = 2 ∧
       T.deficiencyIndexMinus = 2 := by
   have hplus : restrictedDiagOp.deficiencyIndexPlus = 2 := by
-    rw [deficiencyIndexPlus_def, deficiencyPlus_def,
-      ← (by simp : ((1 : ℝ) : ℂ) * I = I)]
-    exact rank_deficiency_restrictedDiagOp 1
+    have hr : Module.rank ℂ restrictedDiagOp.deficiencyPlus = 2 := by
+      rw [deficiencyPlus_def, ← (by simp : ((1 : ℝ) : ℂ) * I = I)]
+      exact rank_deficiency_restrictedDiagOp 1
+    have _ : FiniteDimensional ℂ restrictedDiagOp.deficiencyPlus :=
+      Module.rank_lt_aleph0_iff.mp (by rw [hr]; exact Cardinal.ofNat_lt_aleph0)
+    rw [deficiencyIndexPlus_def, TauCeti.hilbertDim_eq_rank_of_finiteDimensional, hr]
   have hminus : restrictedDiagOp.deficiencyIndexMinus = 2 := by
-    rw [deficiencyIndexMinus_def, deficiencyMinus_def,
-      ← (by simp : ((-1 : ℝ) : ℂ) * I = -I)]
-    exact rank_deficiency_restrictedDiagOp (-1)
+    have hr : Module.rank ℂ restrictedDiagOp.deficiencyMinus = 2 := by
+      rw [deficiencyMinus_def, ← (by simp : ((-1 : ℝ) : ℂ) * I = -I)]
+      exact rank_deficiency_restrictedDiagOp (-1)
+    have _ : FiniteDimensional ℂ restrictedDiagOp.deficiencyMinus :=
+      Module.rank_lt_aleph0_iff.mp (by rw [hr]; exact Cardinal.ofNat_lt_aleph0)
+    rw [deficiencyIndexMinus_def, TauCeti.hilbertDim_eq_rank_of_finiteDimensional, hr]
   have hnsa : ¬ IsSelfAdjoint restrictedDiagOp := by
     rw [isSelfAdjoint_iff_deficiencyIndex_eq_zero restrictedDiagOp_dense
       restrictedDiagOp_isFormalAdjoint restrictedDiagOp_isClosed, hplus]

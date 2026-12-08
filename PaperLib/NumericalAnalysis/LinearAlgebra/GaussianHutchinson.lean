@@ -1,5 +1,7 @@
 module
 
+public import PaperLib.Analysis.Matrix.MetricEquivalence
+public import PaperLib.Analysis.Matrix.OrthogonalProcrustes
 public import PaperLib.Probability.Concentration.HansonWright.Hutchinson
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -16,10 +18,10 @@ Sharp sub-gamma and Weierstrass MGF concentration inequalities for Gaussian quad
 multi-sample Gaussian Hutchinson stochastic trace estimation
 (`ProbabilityTheory.hutchinsonSampleEst`) on real symmetric and positive semidefinite matrices:
 
-1. **Frobenius–spectral–trace bridges**: squared Frobenius norm identity
-   `‖A‖_F ^ 2 = (Aᵀ * A).trace`, operator-to-Frobenius bound `‖A‖_2 ≤ ‖A‖_F`, positive semidefinite
-   Frobenius-to-trace inequality `‖A‖_F ≤ A.trace`, and Kronecker quadratic-form identity
-   `‖D₂ * G * W‖_F ^ 2 = ⟪vec(G), ((D₂ᵀ * D₂) ⊗ₖ (W * Wᵀ)) vec(G)⟫`.
+1. **Frobenius–spectral–trace bridges**: positive semidefinite Frobenius-to-trace inequality
+   `‖A‖_F ≤ A.trace` and Kronecker quadratic-form identity
+   `‖D₂ * G * W‖_F ^ 2 = ⟪vec(G), ((D₂ᵀ * D₂) ⊗ₖ (W * Wᵀ)) vec(G)⟫` (building on
+   `Matrix.frobenius_norm_sq_eq_trace_transpose_mul_self` and `Matrix.l2_opNorm_le_frobenius`).
 2. **Symmetric Gaussian Hutchinson concentration**: two-sided sub-gamma MGF bounds from
    `GaussianQuadraticForm` summed across `m` independent standard Gaussian probe vectors yield the
    sharp deviation quantile `2 * ‖A‖_F * √(u / m) + 2 * ‖A‖_2 * (u / m)` with failure probability
@@ -34,8 +36,7 @@ multi-sample Gaussian Hutchinson stochastic trace estimation
 
 ## Main declarations
 
-- `Matrix.frobenius_norm_sq_eq_trace_transpose_mul_self`,
-  `Matrix.l2_opNorm_le_frobenius`, `Matrix.PosSemidef.frobenius_norm_le_trace`,
+- `Matrix.PosSemidef.frobenius_norm_le_trace`,
   `Matrix.frobenius_norm_sq_mul_mul_eq_kronecker_quadForm`,
   `Matrix.posSemidef_diagonal_kronecker`.
 - `ProbabilityTheory.measureReal_abs_hutchinsonSampleEst_sub_trace_gt_le_gaussian_symm`,
@@ -60,32 +61,7 @@ namespace Matrix
 
 section FrobeniusSpectralBridge
 
-variable {m n : Type*} [Fintype m] [Fintype n]
-
-open scoped Matrix.Norms.Frobenius in
-/-- For any real matrix `A`, its squared Frobenius norm equals `(Aᵀ * A).trace`. -/
-theorem frobenius_norm_sq_eq_trace_transpose_mul_self (A : Matrix m n ℝ) :
-    ‖A‖ ^ 2 = (Aᵀ * A).trace :=
-  (trace_transpose_mul_self_eq_frobenius_norm_sq A).symm
-
-open scoped Matrix.Norms.Frobenius in
-/-- For any real matrix `A`, its Euclidean operator norm is bounded above by its Frobenius norm. -/
-theorem l2_opNorm_le_frobenius [DecidableEq n] (A : Matrix m n ℝ) :
-    (open scoped Matrix.Norms.L2Operator in ‖A‖) ≤ ‖A‖ := by
-  open scoped Matrix.Norms.L2Operator in
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun v ↦ ?_
-  have htr_eq : (Aᵀ * A).trace = ∑ i : m, ∑ j : n, A i j ^ 2 := by
-    rw [trace_transpose_mul_self_eq_sum_sq]
-  have hsq : ‖A.toEuclideanLin.toContinuousLinearMap v‖ ^ 2 ≤ (Aᵀ * A).trace * ‖v‖ ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, htr_eq, EuclideanSpace.real_norm_sq_eq, Finset.sum_mul]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    change (A *ᵥ v.ofLp) i ^ 2 ≤ (∑ j : n, A i j ^ 2) * ∑ j : n, v.ofLp j ^ 2
-    simpa [Matrix.mulVec, dotProduct] using
-      Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ A i j) (fun j ↦ v.ofLp j)
-  rw [← frobenius_norm_sq_eq_trace_transpose_mul_self] at hsq
-  exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg A) (norm_nonneg v))).mp
-    (hsq.trans_eq (by ring))
+variable {n : Type*} [Fintype n]
 
 open scoped Matrix.Norms.Frobenius in
 /-- For a real positive semidefinite matrix `A`, its Frobenius norm is at most its trace. -/

@@ -1130,7 +1130,8 @@ theorem hasSum_mFoldBinomialFun {m : ℕ} (hm : 1 ≤ m) {c : ℂ} (hc : ‖c‖
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : HasSum (fun k : ℕ ↦
       ((((ascPochhammer ℝ k).eval (1 / (m : ℝ)) / (k.factorial : ℝ) : ℝ) : ℂ) * c ^ k) *
         z ^ (m * k + 1)) (mFoldBinomialFun m c z) := by
-  have hs := hasSum_one_sub_cpow_neg (1 / (m : ℝ)) (mul_pow_mem_ball_of_norm_le_one hm hc hz)
+  have hs := hasSum_one_sub_cpow_neg_ofReal (1 / (m : ℝ))
+    (mul_pow_mem_ball_of_norm_le_one hm hc hz)
   rw [show -(((1 / (m : ℝ) : ℝ) : ℂ)) = -(1 / (m : ℂ)) by push_cast; rfl] at hs
   rw [mFoldBinomialFun_apply]
   exact (hs.mul_left z).congr_fun fun _ ↦ by rw [mul_pow, ← pow_mul, pow_succ]; ring

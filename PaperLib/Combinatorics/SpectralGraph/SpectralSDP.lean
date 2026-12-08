@@ -15,9 +15,9 @@ on top of `PaperLib.Combinatorics.AssociationScheme.LovaszTheta` and
 
 1. **Weighted adjacency space $\mathcal{W}(G)$** and extreme-eigenvalue Rayleigh quotient bounds.
 2. **Block-rescaling certificate** for `Gᶜ.lovaszThetaSet`.
-3. **Weighted Hoffman ratio characterization** of `Gᶜ.lovaszTheta` for `G ≠ ⊥`.
+3. **Weighted Hoffman ratio characterization** of `lovaszTheta Gᶜ` for `G ≠ ⊥`.
 4. **Complex orthogonal rank $\xi(G)$** (`HasOrthogonalRep`, `orthogonalRank`) and Lovász's bound
-   `Gᶜ.lovaszTheta ≤ (G.orthogonalRank : ℝ)`.
+   `lovaszTheta Gᶜ ≤ (G.orthogonalRank : ℝ)`.
 5. **Half-energy SDP characterization** of `G.energy / 2` over `0 ⪯ X ⪯ 1`.
 
 ## Main declarations
@@ -60,6 +60,8 @@ on top of `PaperLib.Combinatorics.AssociationScheme.LovaszTheta` and
 open scoped Finset Matrix
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (lovaszTheta)
 
 /-! ### 1. Weighted Adjacency Matrix Space and Extreme Eigenvalue Bounds -/
 
@@ -252,13 +254,13 @@ section WeightedHoffman
 variable {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
 
 /-- **Weighted Hoffman ratio lower bound for $\vartheta(\overline{G})$**: for every nonzero
-`W ∈ G.weightedAdjSet`, `1 + λ₁(W) / (-λₙ(W)) ≤ Gᶜ.lovaszTheta`. -/
+`W ∈ G.weightedAdjSet`, `1 + λ₁(W) / (-λₙ(W)) ≤ lovaszTheta Gᶜ`. -/
 theorem one_add_maxEig_div_neg_minEig_le_lovaszTheta_compl {G : SimpleGraph V} {W : Matrix V V ℝ}
     (hW : W ∈ G.weightedAdjSet) (hWne : W ≠ 0) :
     1 + hW.1.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ /
         (-hW.1.isHermitian.eigenvalues₀
           ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩) ≤
-      Gᶜ.lovaszTheta := by
+      lovaszTheta Gᶜ := by
   rcases hW with ⟨hW_symm, hW_diag, hW_off⟩
   let lamMax : ℝ := hW_symm.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩
   let lamMin : ℝ := hW_symm.isHermitian.eigenvalues₀
@@ -297,15 +299,15 @@ theorem one_add_maxEig_div_neg_minEig_le_lovaszTheta_compl {G : SimpleGraph V} {
   exact hX_sum ▸ sum_le_lovaszTheta hX_mem
 
 /-- **Attainment in the weighted Hoffman characterization**: whenever `G ≠ ⊥`, there exists a
-nonzero `W ∈ G.weightedAdjSet` attaining `1 + λ₁(W) / (-λₙ(W)) = Gᶜ.lovaszTheta`. -/
+nonzero `W ∈ G.weightedAdjSet` attaining `1 + λ₁(W) / (-λₙ(W)) = lovaszTheta Gᶜ`. -/
 theorem exists_weightedAdjSet_hoffman_ratio_eq_lovaszTheta_compl {G : SimpleGraph V}
     (hG : G ≠ ⊥) :
     ∃ (W : Matrix V V ℝ) (hW : W ∈ G.weightedAdjSet), W ≠ 0 ∧
       1 + hW.1.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ /
           (-hW.1.isHermitian.eigenvalues₀
             ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩) =
-        Gᶜ.lovaszTheta := by
-  have htheta_ge_two : (2 : ℝ) ≤ Gᶜ.lovaszTheta := by
+        lovaszTheta Gᶜ := by
+  have htheta_ge_two : (2 : ℝ) ≤ lovaszTheta Gᶜ := by
     obtain ⟨a, b, hab⟩ : ∃ a b : V, G.Adj a b := by
       by_contra hno; push Not at hno; exact hG (by ext a b; simp [hno a b])
     have hclq : G.IsClique ({a, b} : Finset V) := fun x hx y hy hxy ↦ by
@@ -329,15 +331,15 @@ theorem exists_weightedAdjSet_hoffman_ratio_eq_lovaszTheta_compl {G : SimpleGrap
   let x : V → ℝ := fun u ↦ Real.sqrt (Y.diag u)
   have hx_norm : x ⬝ᵥ x = 1 :=
     (Finset.sum_congr rfl fun _ _ ↦ Real.mul_self_sqrt hY_mem.1.diag_nonneg).trans hY_mem.2.1
-  have hx_W : x ⬝ᵥ (W *ᵥ x) = Gᶜ.lovaszTheta - 1 := by
-    have hx_C : x ⬝ᵥ (C *ᵥ x) = Gᶜ.lovaszTheta := by
+  have hx_W : x ⬝ᵥ (W *ᵥ x) = lovaszTheta Gᶜ - 1 := by
+    have hx_C : x ⬝ᵥ (C *ᵥ x) = lovaszTheta Gᶜ := by
       rw [← hY_sum, ← hC_quad]; simp only [x, dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc]
     simp only [W, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, hx_C, hx_norm]
   have hWne : W ≠ 0 := fun h0 ↦ by rw [h0, Matrix.zero_mulVec, dotProduct_zero] at hx_W; linarith
   let lamMax : ℝ := hW_mem.1.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩
   let lamMin : ℝ := hW_mem.1.isHermitian.eigenvalues₀
     ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
-  have hlamMax_ge : Gᶜ.lovaszTheta - 1 ≤ lamMax := by
+  have hlamMax_ge : lovaszTheta Gᶜ - 1 ≤ lamMax := by
     have hray := dotProduct_mulVec_le_eigenvalues₀_zero hW_mem.1 x
     rwa [hx_W, hx_norm, mul_one] at hray
   have hlamMin_ge : -1 ≤ lamMin := by
@@ -348,28 +350,28 @@ theorem exists_weightedAdjSet_hoffman_ratio_eq_lovaszTheta_compl {G : SimpleGrap
       dotProduct_add, hz_eig, dotProduct_smul, smul_eq_mul, hz_norm, mul_one] at hC_nn; linarith
   have hneg_pos : 0 < -lamMin := neg_pos.mpr (eigenvalues₀_last_lt_zero_of_trace_eq_zero hW_mem.1
     (Finset.sum_eq_zero fun u _ ↦ hW_mem.2.1 u) hWne)
-  have hge : Gᶜ.lovaszTheta ≤ 1 + lamMax / (-lamMin) := by
-    have hdiv : Gᶜ.lovaszTheta - 1 ≤ lamMax / (-lamMin) := by
+  have hge : lovaszTheta Gᶜ ≤ 1 + lamMax / (-lamMin) := by
+    have hdiv : lovaszTheta Gᶜ - 1 ≤ lamMax / (-lamMin) := by
       rw [le_div_iff₀ hneg_pos]
       have := mul_le_mul_of_nonneg_left (show -lamMin ≤ 1 by linarith)
-        (show 0 ≤ Gᶜ.lovaszTheta - 1 by linarith)
+        (show 0 ≤ lovaszTheta Gᶜ - 1 by linarith)
       linarith
     linarith
   exact ⟨W, hW_mem, hWne, le_antisymm
     (one_add_maxEig_div_neg_minEig_le_lovaszTheta_compl hW_mem hWne) hge⟩
 
 /-- **Weighted Hoffman ratio characterization of $\vartheta(\overline{G})$**: whenever `G ≠ ⊥`,
-`Gᶜ.lovaszTheta` equals the supremum of `1 + λ₁(W) / (-λₙ(W))` over nonzero
+`lovaszTheta Gᶜ` equals the supremum of `1 + λ₁(W) / (-λₙ(W))` over nonzero
 `W ∈ G.weightedAdjSet`. -/
 theorem lovaszTheta_compl_eq_sSup_hoffman_ratio {G : SimpleGraph V} (hG : G ≠ ⊥) :
-    Gᶜ.lovaszTheta =
+    lovaszTheta Gᶜ =
       sSup {r : ℝ | ∃ (W : Matrix V V ℝ) (hW : W ∈ G.weightedAdjSet), W ≠ 0 ∧
         r = 1 + hW.1.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ /
           (-hW.1.isHermitian.eigenvalues₀
             ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩)} := by
   obtain ⟨W₀, hW₀, hW₀_ne, hW₀_eq⟩ := exists_weightedAdjSet_hoffman_ratio_eq_lovaszTheta_compl hG
   refine le_antisymm
-    (le_csSup ⟨Gᶜ.lovaszTheta, fun _ ⟨_, hW, hWne, hr⟩ ↦
+    (le_csSup ⟨lovaszTheta Gᶜ, fun _ ⟨_, hW, hWne, hr⟩ ↦
       hr ▸ one_add_maxEig_div_neg_minEig_le_lovaszTheta_compl hW hWne⟩
       ⟨W₀, hW₀, hW₀_ne, hW₀_eq.symm⟩)
     (csSup_le ⟨_, ⟨W₀, hW₀, hW₀_ne, rfl⟩⟩ fun _ ⟨_, hW, hWne, hr⟩ ↦
@@ -583,9 +585,9 @@ private lemma zero_le_dim_mul_gramSq_sub_sq [Fintype V] {d : ℕ} (hd : 0 < d)
     (Nat.cast_pos.mpr hd)
 
 /-- **Lovász orthogonal rank bound**: for every finite simple graph `G`,
-`Gᶜ.lovaszTheta ≤ (G.orthogonalRank : ℝ)`. -/
+`lovaszTheta Gᶜ ≤ (G.orthogonalRank : ℝ)`. -/
 theorem lovaszTheta_compl_le_orthogonalRank [Fintype V] (G : SimpleGraph V) :
-    Gᶜ.lovaszTheta ≤ (G.orthogonalRank : ℝ) := by
+    lovaszTheta Gᶜ ≤ (G.orthogonalRank : ℝ) := by
   classical
   by_cases hV : IsEmpty V
   · have hemp : Gᶜ.lovaszThetaSet = ∅ := Set.ext fun B ↦ by

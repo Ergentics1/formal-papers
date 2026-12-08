@@ -625,6 +625,37 @@ private lemma quad_sqrt_cartesianRe {X : Matrix n n ℂ} (hX : X.cartesianRe.Pos
     rw [← X.inner_toEuclideanLin_cartesianIm x, ← hSBS,
       ← S.inner_toEuclideanLin_toEuclideanLin B x]⟩
 
+private lemma l2_opNorm_sqrt_cartesianRe_inv_mul_cartesianIm_le_tan {α : ℝ} (hα₀ : 0 ≤ α)
+    (hα : α < Real.pi / 2) {T : Matrix n n ℂ} (hH_pd : T.cartesianRe.PosDef)
+    (hT : T.IsSectorialIn α) :
+    ‖(CFC.sqrt T.cartesianRe)⁻¹ * T.cartesianIm * (CFC.sqrt T.cartesianRe)⁻¹‖ ≤ Real.tan α := by
+  have htan_nn : 0 ≤ Real.tan α := Real.tan_nonneg_of_nonneg_of_le_pi_div_two hα₀ hα.le
+  set S : Matrix n n ℂ := CFC.sqrt T.cartesianRe
+  set A : Matrix n n ℂ := S⁻¹ * T.cartesianIm * S⁻¹
+  obtain ⟨_, _, hS_unit, hA_herm, _⟩ := sqrt_cartesianRe_props hH_pd
+  let _ : Invertible S := hS_unit.invertible
+  rw [← hA_herm.numericalRadius_eq_l2_opNorm]
+  refine (numericalRadius_le_iff htan_nn).mpr fun w hw ↦ ?_
+  obtain ⟨y, hy, rfl⟩ := mem_numericalRange_iff.mp hw
+  let x : EuclideanSpace ℂ n := S⁻¹.toEuclideanLin y
+  have hSx : S.toEuclideanLin x = y := by
+    simpa only [x, toEuclideanLin, toLpLin_mul_same, toLpLin_one, LinearMap.comp_apply,
+      LinearMap.id_apply] using
+      congrArg (fun M : Matrix n n ℂ ↦ M.toEuclideanLin y) (Matrix.mul_inv_of_invertible S)
+  have hx0 : x ≠ 0 := fun hx_zero ↦ by rw [hx_zero, map_zero] at hSx; simp [← hSx] at hy
+  obtain ⟨hq_re, hq_im⟩ := quad_sqrt_cartesianRe hH_pd x; rw [hSx] at hq_re hq_im
+  have hre1 : (⟪x, T.toEuclideanLin x⟫_ℂ).re = 1 := by rw [← hq_re, hy, one_pow]
+  obtain ⟨hu, hscale⟩ := unit_scale_inner T hx0
+  set z : ℂ := ⟪(‖x‖ : ℂ)⁻¹ • x, T.toEuclideanLin ((‖x‖ : ℂ)⁻¹ • x)⟫_ℂ
+  have hz : z ∈ Complex.rightClosedSector α := hT (mem_numericalRange_iff.mpr ⟨_, hu, rfl⟩)
+  have hz_re : ‖x‖ ^ 2 * z.re = 1 := by rwa [hscale, Complex.re_ofReal_mul] at hre1
+  rw [← hq_im, show (⟪x, T.toEuclideanLin x⟫_ℂ).im = ‖x‖ ^ 2 * z.im by
+    rw [hscale, Complex.im_ofReal_mul], Complex.norm_real, Real.norm_eq_abs, abs_mul,
+    abs_of_nonneg (sq_nonneg _)]
+  calc ‖x‖ ^ 2 * |z.im| ≤ ‖x‖ ^ 2 * (Real.tan α * z.re) :=
+        mul_le_mul_of_nonneg_left hz.2 (sq_nonneg _)
+    _ = Real.tan α := by rw [← mul_assoc, mul_comm (‖x‖ ^ 2), mul_assoc, hz_re, mul_one]
+
 /-- If the `2 × 2` block matrix `Matrix.fromBlocks P Z Zᴴ P` is positive semidefinite, then
 `‖Z‖ ≤ ‖P‖` in the Euclidean `ℓ²` operator norm (without requiring `P` to be invertible). -/
 theorem l2_opNorm_le_of_posSemidef_fromBlocks {P Z : Matrix n n ℂ}
@@ -673,7 +704,6 @@ theorem IsSectorialIn.posSemidef_fromBlocks_sec {α : ℝ} (hα₀ : 0 ≤ α) (
     (Matrix.fromBlocks (((Real.cos α)⁻¹ : ℝ) • T.cartesianRe) T
       Tᴴ (((Real.cos α)⁻¹ : ℝ) • T.cartesianRe)).PosSemidef := by
   have hcos : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], hα⟩
-  have htan_nn : 0 ≤ Real.tan α := Real.tan_nonneg_of_nonneg_of_le_pi_div_two hα₀ hα.le
   have hH_pd : T.cartesianRe.PosDef := hT.posDef_cartesianRe
   let P : Matrix n n ℂ := ((Real.cos α)⁻¹ : ℝ) • T.cartesianRe
   have hP_pd : P.PosDef := hH_pd.smul (inv_pos.mpr hcos)
@@ -724,28 +754,8 @@ theorem IsSectorialIn.posSemidef_fromBlocks_sec {α : ℝ} (hα₀ : 0 ≤ α) (
             Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul]
       _ = S * ((Real.cos α : ℝ) • ((Real.tan α ^ 2 : ℝ) • (1 : Matrix n n ℂ) - A * A)) * S := by
           congr 2; rw [smul_add, sub_add_eq_sub_sub, ← sub_smul, htrig, smul_sub, smul_smul]
-  have hAnorm : ‖A‖ ≤ Real.tan α := by
-    rw [← hA_herm.numericalRadius_eq_l2_opNorm]
-    refine (numericalRadius_le_iff htan_nn).mpr fun w hw ↦ ?_
-    obtain ⟨y, hy, rfl⟩ := mem_numericalRange_iff.mp hw
-    let x : EuclideanSpace ℂ n := S⁻¹.toEuclideanLin y
-    have hSx : S.toEuclideanLin x = y := by
-      simpa only [x, toEuclideanLin, toLpLin_mul_same, toLpLin_one, LinearMap.comp_apply,
-        LinearMap.id_apply] using
-        congrArg (fun M : Matrix n n ℂ ↦ M.toEuclideanLin y) (Matrix.mul_inv_of_invertible S)
-    have hx0 : x ≠ 0 := fun hx_zero ↦ by rw [hx_zero, map_zero] at hSx; simp [← hSx] at hy
-    obtain ⟨hq_re, hq_im⟩ := quad_sqrt_cartesianRe hH_pd x; rw [hSx] at hq_re hq_im
-    have hre1 : (⟪x, T.toEuclideanLin x⟫_ℂ).re = 1 := by rw [← hq_re, hy, one_pow]
-    obtain ⟨hu, hscale⟩ := unit_scale_inner T hx0
-    set z : ℂ := ⟪(‖x‖ : ℂ)⁻¹ • x, T.toEuclideanLin ((‖x‖ : ℂ)⁻¹ • x)⟫_ℂ
-    have hz : z ∈ Complex.rightClosedSector α := hT (mem_numericalRange_iff.mpr ⟨_, hu, rfl⟩)
-    have hz_re : ‖x‖ ^ 2 * z.re = 1 := by rwa [hscale, Complex.re_ofReal_mul] at hre1
-    rw [← hq_im, show (⟪x, T.toEuclideanLin x⟫_ℂ).im = ‖x‖ ^ 2 * z.im by
-      rw [hscale, Complex.im_ofReal_mul], Complex.norm_real, Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg (sq_nonneg _)]
-    calc ‖x‖ ^ 2 * |z.im| ≤ ‖x‖ ^ 2 * (Real.tan α * z.re) :=
-          mul_le_mul_of_nonneg_left hz.2 (sq_nonneg _)
-      _ = Real.tan α := by rw [← mul_assoc, mul_comm (‖x‖ ^ 2), mul_assoc, hz_re, mul_one]
+  have hAnorm : ‖A‖ ≤ Real.tan α :=
+    l2_opNorm_sqrt_cartesianRe_inv_mul_cartesianIm_le_tan hα₀ hα hH_pd hT
   let t : ℝ := Real.tan α
   have hsmul1 : (t ^ 2 : ℝ) • (1 : Matrix n n ℂ) = ((t ^ 2 : ℝ) : ℂ) • 1 := by ext; simp
   have hmid_psd : ((t ^ 2 : ℝ) • (1 : Matrix n n ℂ) - A * A).PosSemidef := by
@@ -996,6 +1006,31 @@ theorem PosDef.isSectorialIn_accretiveSectorialAngle {X : Matrix n n ℂ}
     _ ≤ ‖y‖ * (‖B‖ * ‖y‖) := mul_le_mul_of_nonneg_left hBy (norm_nonneg y)
     _ = ‖B‖ * (⟪x, X.toEuclideanLin x⟫_ℂ).re := by rw [← hy_sq]; ring
 
+private lemma accretiveSectorialAngle_le_of_posDef {α : ℝ} {X : Matrix n n ℂ}
+    (hH_pd : X.cartesianRe.PosDef) (hX : X.IsSectorialIn α) (hα₀ : 0 ≤ α)
+    (hα : α < Real.pi / 2) : X.accretiveSectorialAngle ≤ α := by
+  have hle : (X.cartesianRe⁻¹ * X.cartesianIm).matSpectralRadius ≤ Real.tan α := by
+    rw [hH_pd.matSpectralRadius_cartesianRe_inv_mul_cartesianIm]
+    exact l2_opNorm_sqrt_cartesianRe_inv_mul_cartesianIm_le_tan hα₀ hα hH_pd hX
+  calc X.accretiveSectorialAngle
+      = Real.arctan (X.cartesianRe⁻¹ * X.cartesianIm).matSpectralRadius := rfl
+    _ ≤ Real.arctan (Real.tan α) := Real.arctan_mono hle
+    _ = α := Real.arctan_tan (by linarith [Real.pi_pos]) hα
+
+/-- Unrotated minimality of `Matrix.accretiveSectorialAngle`: if `X` is sectorial of half-angle
+`α ∈ [0, Real.pi / 2)`, then `X.accretiveSectorialAngle ≤ α`. -/
+theorem IsSectorialIn.accretiveSectorialAngle_le {α : ℝ} {X : Matrix n n ℂ}
+    (hX : X.IsSectorialIn α) (hα₀ : 0 ≤ α) (hα : α < Real.pi / 2) :
+    X.accretiveSectorialAngle ≤ α :=
+  accretiveSectorialAngle_le_of_posDef hX.posDef_cartesianRe hX hα₀ hα
+
+/-- `X.accretiveSectorialAngle` is the least half-angle in `[0, Real.pi / 2)` for which `X` is
+sectorial in `Complex.rightClosedSector α`. -/
+theorem PosDef.isLeast_accretiveSectorialAngle {X : Matrix n n ℂ} (hX : X.cartesianRe.PosDef) :
+    IsLeast {α ∈ Set.Ico 0 (Real.pi / 2) | X.IsSectorialIn α} X.accretiveSectorialAngle :=
+  ⟨⟨X.accretiveSectorialAngle_mem_Ico, hX.isSectorialIn_accretiveSectorialAngle⟩,
+    fun _ ⟨hα, hsec⟩ ↦ hsec.accretiveSectorialAngle_le hα.1 hα.2⟩
+
 /-- Every complex matrix with positive-definite `cartesianRe` is rotationally sectorial of
 half-angle `X.accretiveSectorialAngle`. -/
 theorem PosDef.isRotSectorial_accretiveSectorialAngle {X : Matrix n n ℂ}
@@ -1009,6 +1044,26 @@ theorem IsStrictlyDissipativeIm.isSectorialIn_neg_I_smul {X : Matrix n n ℂ}
     (-Complex.I • X).IsSectorialIn X.dissipativeSectorialAngle := by
   rw [← accretiveSectorialAngle_neg_I_smul]
   exact PosDef.isSectorialIn_accretiveSectorialAngle (by rwa [cartesianRe_neg_I_smul])
+
+/-- Unrotated minimality of `Matrix.dissipativeSectorialAngle`: if `X` is strictly dissipative in
+its imaginary part and `-Complex.I • X` is sectorial of half-angle `α ∈ [0, Real.pi / 2)`, then
+`X.dissipativeSectorialAngle ≤ α`. -/
+theorem IsStrictlyDissipativeIm.dissipativeSectorialAngle_le_of_isSectorialIn_neg_I_smul
+    {α : ℝ} {X : Matrix n n ℂ} (hX : X.IsStrictlyDissipativeIm)
+    (hsec : (-Complex.I • X).IsSectorialIn α) (hα₀ : 0 ≤ α) (hα : α < Real.pi / 2) :
+    X.dissipativeSectorialAngle ≤ α := by
+  rw [← accretiveSectorialAngle_neg_I_smul]
+  exact accretiveSectorialAngle_le_of_posDef (by rwa [cartesianRe_neg_I_smul]) hsec hα₀ hα
+
+/-- `X.dissipativeSectorialAngle` is the least half-angle in `[0, Real.pi / 2)` for which
+`-Complex.I • X` is sectorial in `Complex.rightClosedSector α`. -/
+theorem IsStrictlyDissipativeIm.isLeast_dissipativeSectorialAngle {X : Matrix n n ℂ}
+    (hX : X.IsStrictlyDissipativeIm) :
+    IsLeast {α ∈ Set.Ico 0 (Real.pi / 2) | (-Complex.I • X).IsSectorialIn α}
+      X.dissipativeSectorialAngle :=
+  ⟨⟨X.dissipativeSectorialAngle_mem_Ico, hX.isSectorialIn_neg_I_smul⟩,
+    fun _ ⟨hα, hsec⟩ ↦
+      hX.dissipativeSectorialAngle_le_of_isSectorialIn_neg_I_smul hsec hα.1 hα.2⟩
 
 /-- If `X` has strictly positive-definite imaginary part (`X.IsStrictlyDissipativeIm`), then `X`
 is rotationally sectorial of half-angle `X.dissipativeSectorialAngle`. -/

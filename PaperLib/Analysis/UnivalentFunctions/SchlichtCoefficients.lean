@@ -43,8 +43,8 @@ de Branges's theorem $|a_n| \le n$ on the normalized univalent (*schlicht*) clas
   vanishing-$a_2$ coefficient bounds and quantitative bounds on the second Hankel determinants
   $H_{2,2}(f) = a_2 a_4 - a_3^2$ and $H_{2,3}(f) = a_3 a_5 - a_4^2$.
 - `PaperLib.Complex.IsSchlicht.norm_taylorCoeffZero_le`:
-  specialization of `Complex.norm_iteratedDeriv_zero_div_factorial_le` ($|a_n| \le n$ on
-  $\mathcal{S}$) to `Complex.taylorCoeffZero`.
+  specialization of `Complex.IsSchlicht.norm_iteratedDeriv_zero_div_factorial_le` ($|a_n| \le n$
+  on $\mathcal{S}$) to `Complex.taylorCoeffZero`.
 -/
 
 public section
@@ -766,12 +766,12 @@ end AreaAndHankelBounds
 section DeBrangesCoefficients
 
 /-- `Complex.taylorCoeffZero` form of de Branges's theorem
-(`Complex.norm_iteratedDeriv_zero_div_factorial_le`): $|a_n(f)| \le n$ for every
+(`Complex.IsSchlicht.norm_iteratedDeriv_zero_div_factorial_le`): $|a_n(f)| \le n$ for every
 $f \in \mathcal{S}$ and $n \in \mathbb{N}$. -/
 theorem IsSchlicht.norm_taylorCoeffZero_le {f : ℂ → ℂ} (hf : IsSchlicht f) (n : ℕ) :
     ‖taylorCoeffZero f n‖ ≤ (n : ℝ) := by
   rw [taylorCoeffZero_def]
-  exact norm_iteratedDeriv_zero_div_factorial_le hf n
+  exact hf.norm_iteratedDeriv_zero_div_factorial_le n
 
 end DeBrangesCoefficients
 

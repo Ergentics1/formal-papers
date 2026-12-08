@@ -66,6 +66,8 @@ open scoped ContDiff ENNReal Laplacian
 
 namespace TauCeti.PDE
 
+open PaperLib.Analysis.PDE.ParabolicCapacity
+
 /-! ### 1. Laplacian Integral and Constant Witnesses -/
 
 section LaplacianAndConstWitnesses

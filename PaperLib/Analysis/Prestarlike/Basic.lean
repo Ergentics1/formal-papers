@@ -328,7 +328,7 @@ private lemma ring_choose_eq_ascPochhammer_div_factorial (a : ℝ) (n : ℕ) :
     mul_comm, ← nsmul_eq_mul, ← Ring.descPochhammer_eq_factorial_smul_choose, hdesc]
 
 /-- Binomial series expansion of `(1 - z) ^ (-a)` on `Metric.ball (0 : ℂ) 1`. -/
-theorem hasSum_one_sub_cpow_neg (a : ℝ) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+theorem hasSum_one_sub_cpow_neg_ofReal (a : ℝ) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     HasSum (fun n : ℕ ↦ (((ascPochhammer ℝ n).eval a / (n.factorial : ℝ) : ℝ) : ℂ) * z ^ n)
       ((1 - z) ^ (-(a : ℂ))) := by
   rw [← eball_zero_one_eq_ball] at hz
@@ -340,7 +340,7 @@ theorem hasSum_one_sub_cpow_neg (a : ℝ) {z : ℂ} (hz : z ∈ Metric.ball (0 :
 theorem hasSum_ruscheweyhKernel (a : ℝ) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     HasSum (fun n : ℕ ↦ (((ascPochhammer ℝ n).eval a / (n.factorial : ℝ) : ℝ) : ℂ) * z ^ (n + 1))
       (ruscheweyhKernel a z) :=
-  ((hasSum_one_sub_cpow_neg a hz).mul_left z).congr_fun fun n ↦ by rw [pow_succ]; ring
+  ((hasSum_one_sub_cpow_neg_ofReal a hz).mul_left z).congr_fun fun n ↦ by rw [pow_succ]; ring
 
 /-- Vanishing `0`-th Taylor coefficient of `Complex.ruscheweyhKernel a`. -/
 theorem taylorCoeffZero_ruscheweyhKernel_zero (a : ℝ) :
@@ -577,13 +577,13 @@ theorem ruscheweyhOp_integral_geometric (ν : Measure ℝ) [IsFiniteMeasure ν]
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   let coef : ℕ → ℂ := fun n ↦ (((ascPochhammer ℝ n).eval c / (n.factorial : ℝ) : ℝ) : ℂ)
   have hrad := le_radius_ofScalars_of_forall_summable fun _ hw ↦
-    (hasSum_one_sub_cpow_neg c hw).summable
+    (hasSum_one_sub_cpow_neg_ofReal c hw).summable
   have hcoef : Summable (fun n : ℕ ↦ ‖coef n‖ * ‖z‖ ^ n) := by
     simpa [FormalMultilinearSeries.ofScalars_norm] using
       (FormalMultilinearSeries.ofScalars ℂ coef).summable_norm_mul_pow
         ((show (‖z‖₊ : ℝ≥0∞) < 1 by exact_mod_cast hz1).trans_le hrad)
   have hswap := (hasSum_integral_coef_mul_pow ν hν hcoef).mul_left z
-  rw [integral_congr_ae (hny.mono fun _ hy ↦ (hasSum_one_sub_cpow_neg c (by
+  rw [integral_congr_ae (hny.mono fun _ hy ↦ (hasSum_one_sub_cpow_neg_ofReal c (by
     rw [mem_ball_zero_iff, norm_mul]
     exact (mul_le_of_le_one_right (norm_nonneg z) hy).trans_lt hz1)).tsum_eq)] at hswap
   exact (hasSum_ruscheweyhOp c hH_diff hz).unique (hswap.congr_fun fun n ↦ by
@@ -868,7 +868,7 @@ private lemma isPrestarlikeOfOrder_div_one_sub_mul {α : ℝ} (hα : α < 1) {w 
       fun _ ↦ by rw [mul_pow, pow_succ]; ring
   refine ⟨⟨hg_norm, hh_star.congr fun z hz ↦ ?_⟩, hh_star⟩
   exact ((hasSum_ruscheweyhOp c hg_diff hz).unique
-    (((hasSum_one_sub_cpow_neg c (mem_ball_zero_iff.mpr (hwz z hz))).mul_left z).congr_fun
+    (((hasSum_one_sub_cpow_neg_ofReal c (mem_ball_zero_iff.mpr (hwz z hz))).mul_left z).congr_fun
       fun n ↦ by rw [taylorCoeffZero_succ_of_hasSum_shift hg_sum n, mul_pow, pow_succ]; ring)).symm
 
 /-- Positive witness: `id` is starlike of every order `α < 1`. -/

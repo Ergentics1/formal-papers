@@ -1,12 +1,12 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.PrincipalMinorPower
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.List.TFAE
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -19,7 +19,8 @@ import TauCeti.Analysis.Matrix.GramFactorization
 
 Entrywise Hadamard powers (`Matrix.hadamardPow`), entrywise logarithms (`Matrix.entrywiseLog`),
 logarithmic cores (`Matrix.logCore`), Sylvester's leading-minor criterion, the all-principal-minors
-PSD criterion, adjugate PSD closure and Frobenius trace nonnegativity, Schur's strict Hadamard
+PSD criterion, adjugate PSD closure (re-exporting `Matrix.PosSemidef.trace_mul_nonneg` from
+`CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace`), Schur's strict Hadamard
 product theorem, the FitzGerald–Horn theorem (PSD and strict PD forms), conditionally PSD matrices,
 and the strict infinite divisibility TFAE, with `Fin 2` witnesses.
 
@@ -37,7 +38,7 @@ and the strict infinite divisibility TFAE, with `Fin 2` witnesses.
 * `Matrix.IsHermitian.posDef_iff_leadingPrincipalMinor_pos`,
   `Matrix.det_add_diagonal_eq_sum_principalMinor`,
   `Matrix.IsHermitian.posSemidef_iff_principalMinor_nonneg`
-* `Matrix.PosSemidef.adjugate`, `Matrix.PosSemidef.trace_mul_nonneg`
+* `Matrix.PosSemidef.adjugate`
 * `Matrix.PosSemidef.hadamard_posDef_of_diag_pos`, `Matrix.PosSemidef.hadamardPow`,
   `Matrix.PosDef.hadamardPow`
 * `Matrix.IsCondPosSemidef`, `Matrix.isCondPosSemidef_def`,
@@ -340,13 +341,6 @@ theorem PosSemidef.adjugate {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matr
         (A + ε • (1 : Matrix ι ι ℝ)).det • (A + ε • (1 : Matrix ι ι ℝ))⁻¹ := by
       rw [inv_def, smul_smul, Ring.inverse_eq_inv', mul_inv_cancel₀ hAε.det_pos.ne', one_smul]
     exact (hadj_eq ▸ hAε.inv.smul hAε.det_pos).posSemidef.dotProduct_mulVec_nonneg x)
-
-/-- The trace of the product of two real positive-semidefinite matrices is nonnegative. -/
-theorem PosSemidef.trace_mul_nonneg {ι : Type*} [Fintype ι] {A B : Matrix ι ι ℝ}
-    (hA : A.PosSemidef) (hB : B.PosSemidef) : 0 ≤ (A * B).trace := by
-  obtain ⟨X, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.mp hA
-  rw [Matrix.mul_assoc, Matrix.trace_mul_comm]
-  exact (hB.mul_mul_conjTranspose_same X).trace_nonneg
 
 end AdjugateAndTrace
 

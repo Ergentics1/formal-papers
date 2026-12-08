@@ -29,7 +29,7 @@ random multiplicative functions, proved completely under standard Lean axioms:
   of $g$ and $g'$ via the fundamental theorem of calculus;
 - product Radon–Nikodym tilting preserving prime-coordinate independence;
 - finite-prime-set Steinhaus and Rademacher Euler products, their derivatives with respect to the
-  vertical shift $t$, and second-moment bounds for both the products and their derivatives.
+  vertical shift $t$, and second-moment identities for the products.
 
 ## References
 

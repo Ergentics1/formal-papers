@@ -40,12 +40,25 @@ section ChainBlock
 one vertex in `A` and at most one vertex in `B`. -/
 def IsBipartitePrime (G : SimpleGraph V) (A B : Set V) : Prop :=
   ∀ U : Set V, U ≠ Set.univ → G.IsBipartiteBiModule A B U →
-    (A ∩ U).ncard ≤ 1 ∧ (B ∩ U).ncard ≤ 1
+    (A ∩ U).Subsingleton ∧ (B ∩ U).Subsingleton
 
 lemma isBipartitePrime_iff (G : SimpleGraph V) (A B : Set V) :
     IsBipartitePrime G A B ↔
       (∀ U : Set V, U ≠ Set.univ → G.IsBipartiteBiModule A B U →
-        (A ∩ U).ncard ≤ 1 ∧ (B ∩ U).ncard ≤ 1) := by rfl
+        (A ∩ U).Subsingleton ∧ (B ∩ U).Subsingleton) := by rfl
+
+/-- On finite parts `A` and `B`, bipartite primeness is equivalent to the `Set.ncard` bound on
+every proper bipartite bi-module. -/
+lemma isBipartitePrime_iff_ncard {G : SimpleGraph V} {A B : Set V}
+    (hA : A.Finite) (hB : B.Finite) :
+    IsBipartitePrime G A B ↔
+      (∀ U : Set V, U ≠ Set.univ → G.IsBipartiteBiModule A B U →
+        (A ∩ U).ncard ≤ 1 ∧ (B ∩ U).ncard ≤ 1) := by
+  refine forall₃_congr fun U _ _ ↦ and_congr ?_ ?_
+  · have := (hA.inter_of_left U).to_subtype
+    exact Set.ncard_le_one_iff_subsingleton.symm
+  · have := (hB.inter_of_left U).to_subtype
+    exact Set.ncard_le_one_iff_subsingleton.symm
 
 /-- Primeness is symmetric in the two bipartition sides. -/
 theorem IsBipartitePrime.symm {G : SimpleGraph V} {A B : Set V}
@@ -73,8 +86,8 @@ lemma finset_card_le_one_of_isBipartitePrime [DecidableEq V]
     have : v ∈ (U : Set V) := by rw [h]; trivial
     exact Finset.mem_coe.mp this)
   have ⟨hA, hB⟩ := hprime (U : Set V) hUne' hmod
-  rw [← Finset.coe_inter, Set.ncard_coe_finset] at hA hB
-  exact ⟨hA, hB⟩
+  rw [← Finset.coe_inter] at hA hB
+  exact ⟨Finset.card_le_one.mpr hA, Finset.card_le_one.mpr hB⟩
 
 /-- Constructor for `IsBipartiteBiModule` on `Finset` arguments. -/
 lemma exists_finset_biModule_of_finset {G : SimpleGraph V}

@@ -90,8 +90,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ, E) M}
 
-omit [FiniteDimensional ℂ E] in
-private lemma eval₂_neg_J_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M)
+private lemma eval₂_neg_J_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M)
     (u v : TangentSpace 𝓘(ℝ, E) x) :
     σ.eval₂ x (-(SmoothAlmostComplexStructure.ofComplexManifold E M x u)) v =
       σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v) := by
@@ -100,7 +99,7 @@ private lemma eval₂_neg_J_left {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
   rw [J.apply_apply, SmoothBundleForm.eval₂_neg_right] at h1
   rw [SmoothBundleForm.eval₂_neg_left, h1]
 
-private lemma inner_smul_of_isKahler (hσ : σ₁.IsKahler E) (x : M) (v₀ : E) (c₁ c₂ : ℂ) :
+private lemma inner_smul_of_isKahler (hσ : σ₁.IsKahlerForm E) (x : M) (v₀ : E) (c₁ c₂ : ℂ) :
     hσ.toContMDiffRiemannianMetric.inner x (c₁ • v₀ : E) (c₂ • v₀ : E) =
       (c₁.re * c₂.re + c₁.im * c₂.im) * hσ.toContMDiffRiemannianMetric.inner x v₀ v₀ := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
@@ -124,7 +123,7 @@ private lemma inner_smul_of_isKahler (hσ : σ₁.IsKahler E) (x : M) (v₀ : E)
 
 /-- On a complex 1-manifold, any two Kähler metrics are smoothly conformally equivalent. -/
 theorem exists_rescale_eq_of_finrank_eq_one (hE : Module.finrank ℂ E = 1)
-    (hσ₁ : σ₁.IsKahler E) (hσ₂ : σ₂.IsKahler E) :
+    (hσ₁ : σ₁.IsKahlerForm E) (hσ₂ : σ₂.IsKahlerForm E) :
     ∃ (f : M → ℝ) (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x),
       hσ₂.toContMDiffRiemannianMetric =
         hσ₁.toContMDiffRiemannianMetric.rescale f hf hf_pos := by
@@ -150,7 +149,7 @@ theorem exists_rescale_eq_of_finrank_eq_one (hE : Module.finrank ℂ E = 1)
       simpa only [TauCeti.Manifold.extend_eq_trivializationAt_symm (I := 𝓘(ℝ, E)) (x := x₀) e₀]
         using FiberBundle.contMDiffAt_extend (I := 𝓘(ℝ, E)) (k := ∞)
           (V := TangentSpace 𝓘(ℝ, E)) (x := x₀) E e₀
-    have hsm {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) :
+    have hsm {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) :
         ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞
           (fun y ↦ hτ.toContMDiffRiemannianMetric.inner y (X y) (X y)) x₀ := by
       refine ((Bundle.contMDiffAt_totalSpace_iff (IM := 𝓘(ℝ, E)) (IB := 𝓘(ℝ, E)) (n := ∞)).mp
@@ -181,7 +180,7 @@ theorem exists_rescale_eq_of_finrank_eq_one (hE : Module.finrank ℂ E = 1)
 /-- On a compact Hausdorff complex 1-manifold, the total scalar curvature `∫ Scal dV` is
 independent of the choice of Kähler form. -/
 theorem integral_scalarCurvature_eq_of_finrank_eq_one [CompactSpace M] [T2Space M]
-    (hE : Module.finrank ℂ E = 1) (hσ₁ : σ₁.IsKahler E) (hσ₂ : σ₂.IsKahler E) :
+    (hE : Module.finrank ℂ E = 1) (hσ₁ : σ₁.IsKahlerForm E) (hσ₂ : σ₂.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     ∫ x, hσ₂.toContMDiffRiemannianMetric.scalarCurvature x.ofWithMetric
         ∂riemannianVolume 𝓘(ℝ, E) (WithMetric hσ₂.toContMDiffRiemannianMetric) =
@@ -197,7 +196,7 @@ theorem integral_scalarCurvature_eq_of_finrank_eq_one [CompactSpace M] [T2Space 
 /-- On a compact Hausdorff complex 1-manifold, `lam * Vol(M, g_σ)` is the same for any two
 Kähler–Einstein metrics. -/
 theorem mul_riemannianTotalVolume_eq_of_isKahlerEinstein_of_finrank_eq_one [CompactSpace M]
-    [T2Space M] (hE : Module.finrank ℂ E = 1) {hσ₁ : σ₁.IsKahler E} {hσ₂ : σ₂.IsKahler E}
+    [T2Space M] (hE : Module.finrank ℂ E = 1) {hσ₁ : σ₁.IsKahlerForm E} {hσ₂ : σ₂.IsKahlerForm E}
     {lam₁ lam₂ : ℝ} (hKE₁ : IsKahlerEinstein hσ₁ lam₁) (hKE₂ : IsKahlerEinstein hσ₂ lam₂) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     lam₁ * riemannianTotalVolume 𝓘(ℝ, E) (WithMetric hσ₁.toContMDiffRiemannianMetric) =
@@ -212,7 +211,7 @@ theorem mul_riemannianTotalVolume_eq_of_isKahlerEinstein_of_finrank_eq_one [Comp
 /-- **Conformal sign obstruction on complex curves**: on a compact nonempty Hausdorff complex
 1-manifold, all Kähler–Einstein constants have the same sign. -/
 theorem sign_eq_of_isKahlerEinstein_of_finrank_eq_one [CompactSpace M] [Nonempty M] [T2Space M]
-    (hE : Module.finrank ℂ E = 1) {hσ₁ : σ₁.IsKahler E} {hσ₂ : σ₂.IsKahler E}
+    (hE : Module.finrank ℂ E = 1) {hσ₁ : σ₁.IsKahlerForm E} {hσ₂ : σ₂.IsKahlerForm E}
     {lam₁ lam₂ : ℝ} (hKE₁ : IsKahlerEinstein hσ₁ lam₁) (hKE₂ : IsKahlerEinstein hσ₂ lam₂) :
     (0 < lam₁ → 0 < lam₂) ∧ (lam₁ = 0 → lam₂ = 0) ∧ (lam₁ < 0 → lam₂ < 0) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -302,7 +301,7 @@ theorem mpullback_gaussianTorusKahlerForm :
   Classical.choose_spec exists_gaussianTorusKahlerForm
 
 /-- `gaussianTorusKahlerForm` is a Kähler form on `GaussianComplexTorus`. -/
-theorem isKahler_gaussianTorusKahlerForm : gaussianTorusKahlerForm.IsKahler ℂ := by
+theorem isKahler_gaussianTorusKahlerForm : gaussianTorusKahlerForm.IsKahlerForm ℂ := by
   have hqℂ : IsLocalDiffeomorph 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ) ∞ qTorus := TauCeti.isLocalDiffeomorph_addQuotientMk
   rw [← hqℂ.isKahler_mpullback_iff Quotient.mk_surjective, mpullback_gaussianTorusKahlerForm]
   exact isKahler_complexPlaneKahlerForm
@@ -351,7 +350,7 @@ theorem firstChernClass_gaussianTorusKahlerForm_eq_zero :
 
 /-- No Kähler form on `GaussianComplexTorus` is Kähler–Einstein with nonzero Einstein constant. -/
 theorem not_isKahlerEinstein_gaussianComplexTorus_of_ne_zero
-    {σ : SmoothTwoForm 𝓘(ℝ, ℂ) GaussianComplexTorus} (hσ : σ.IsKahler ℂ) {lam : ℝ}
+    {σ : SmoothTwoForm 𝓘(ℝ, ℂ) GaussianComplexTorus} (hσ : σ.IsKahlerForm ℂ) {lam : ℝ}
     (hlam : lam ≠ 0) : ¬ IsKahlerEinstein hσ lam := fun hKE ↦
   hlam ((sign_eq_of_isKahlerEinstein_of_finrank_eq_one
     (Module.finrank_self ℂ) isKahlerEinstein_gaussianTorusKahlerForm_zero hKE).2.1 rfl)
@@ -412,13 +411,13 @@ theorem OnePoint.isKahlerEinstein_fubiniStudyForm :
 /-- No Kähler form on `OnePoint ℂ` is Kähler–Einstein with nonpositive Einstein constant. -/
 theorem OnePoint.not_isKahlerEinstein_of_nonpos
     {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (_root_.OnePoint ℂ)}
-    (hσ : σ.IsKahler ℂ) {lam : ℝ} (hlam : lam ≤ 0) : ¬ IsKahlerEinstein hσ lam := fun hKE ↦
+    (hσ : σ.IsKahlerForm ℂ) {lam : ℝ} (hlam : lam ≤ 0) : ¬ IsKahlerEinstein hσ lam := fun hKE ↦
   not_lt_of_ge hlam ((sign_eq_of_isKahlerEinstein_of_finrank_eq_one
     (Module.finrank_self ℂ) OnePoint.isKahlerEinstein_fubiniStudyForm hKE).1 (by positivity))
 
 /-- No Kähler form on `OnePoint ℂ` is Ricci-flat. -/
 theorem OnePoint.not_isRicciFlat_of_isKahler {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (_root_.OnePoint ℂ)}
-    (hσ : σ.IsKahler ℂ) : ¬ IsRicciFlat hσ := fun hRF ↦
+    (hσ : σ.IsKahlerForm ℂ) : ¬ IsRicciFlat hσ := fun hRF ↦
   OnePoint.not_isKahlerEinstein_of_nonpos hσ le_rfl
     ((isRicciFlat_iff_isKahlerEinstein_zero hσ).mp hRF)
 

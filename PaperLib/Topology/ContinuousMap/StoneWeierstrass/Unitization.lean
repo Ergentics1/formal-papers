@@ -3,9 +3,9 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
 
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Point Separation, Separated Products, and Isometric One-Point Unitization on $C_0$
@@ -32,8 +32,8 @@ $C_0(X, E)$:
 
 - `ZeroAtInftyContinuousMap.SeparatesPoints`, `ZeroAtInftyContinuousMap.VanishesNowhere`,
   `ZeroAtInftyContinuousMap.zeroLocus`, `ZeroAtInftyContinuousMap.prodMul`
-- `ZeroAtInftyContinuousMap.range_toOnePoint`, `ZeroAtInftyContinuousMap.isClosed_range_toOnePoint`,
-  `ZeroAtInftyContinuousMap.norm_toOnePoint`, `ZeroAtInftyContinuousMap.toOnePointLinearIsometry`
+- `ZeroAtInftyContinuousMap.isClosed_range_toOnePoint`,
+  `ZeroAtInftyContinuousMap.toOnePointLinearIsometry`
 - `ContinuousMap.toZeroAtInfty_toOnePoint`, `ContinuousMap.norm_toZeroAtInfty_le`,
   `ContinuousMap.toZeroAtInftyCLM`, `ContinuousMap.opNorm_toZeroAtInftyCLM_le`
 - `ZeroAtInftyContinuousMap.norm_unitizationEquiv`,
@@ -267,23 +267,6 @@ section Topological
 
 variable {E : Type*} [TopologicalSpace E] [Zero E]
 
-/-- On an `R₁` space `X`, the range of `toOnePoint : C₀(X, E) → C(OnePoint X, E)` is the kernel
-`{g : C(OnePoint X, E) | g ∞ = 0}` of evaluation at infinity. -/
-theorem range_toOnePoint :
-    Set.range (toOnePoint : C₀(X, E) → C(OnePoint X, E)) = {g : C(OnePoint X, E) | g ∞ = 0} := by
-  ext g
-  refine ⟨?_, fun hg ↦ ?_⟩
-  · rintro ⟨f, rfl⟩
-    exact toOnePoint_infty f
-  · have hzero : Tendsto (fun x : X ↦ g x) (cocompact X) (𝓝 0) := by
-      rw [← coclosedCompact_eq_cocompact, ← hg]
-      exact (g.continuous.tendsto ∞).comp OnePoint.tendsto_coe_infty
-    let f : C₀(X, E) := ⟨⟨fun x ↦ g x, g.continuous.comp OnePoint.continuous_coe⟩, hzero⟩
-    refine ⟨f, ContinuousMap.ext fun p ↦ ?_⟩
-    induction p using OnePoint.rec with
-    | infty => exact (toOnePoint_infty f).trans hg.symm
-    | coe x => exact toOnePoint_coe f x
-
 /-- When `E` is `T₁`, the range of `toOnePoint : C₀(X, E) → C(OnePoint X, E)` is closed. -/
 theorem isClosed_range_toOnePoint [T1Space E] :
     IsClosed (Set.range (toOnePoint : C₀(X, E) → C(OnePoint X, E))) := by
@@ -291,27 +274,6 @@ theorem isClosed_range_toOnePoint [T1Space E] :
   exact isClosed_singleton.preimage (continuous_eval_const ∞)
 
 end Topological
-
-section Seminormed
-
-variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- Extending `f : C₀(X, E)` by `0` at `∞` preserves the supremum norm. -/
-@[simp, grind =]
-theorem norm_toOnePoint (f : C₀(X, E)) : ‖f.toOnePoint‖ = ‖f‖ := by
-  refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun p ↦ ?_)
-    ((norm_le (norm_nonneg f.toOnePoint)).mpr fun x ↦ ?_)
-  · induction p using OnePoint.rec with
-    | infty =>
-      rw [toOnePoint_infty, norm_zero]
-      exact norm_nonneg f
-    | coe x =>
-      rw [toOnePoint_coe]
-      exact norm_coe_le_norm f x
-  · rw [← toOnePoint_coe f x]
-    exact f.toOnePoint.norm_coe_le_norm x
-
-end Seminormed
 
 variable (X) in
 /-- One-point extension by zero `C₀(X, E) →ₗᵢ[𝕜] C(OnePoint X, E)` bundled as a `𝕜`-linear

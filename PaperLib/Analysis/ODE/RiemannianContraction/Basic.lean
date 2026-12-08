@@ -61,12 +61,14 @@ periodicity, global exponential stability, and entrainment predicates:
   `PaperLib.ODE.IsUniformlyContractiveOn`, `PaperLib.ODE.IsTimeUniformlyContractiveOn`,
   `PaperLib.ODE.PeriodicFromZero`, `PaperLib.ODE.PeriodicFromZero.of_periodic`,
   `PaperLib.ODE.PeriodicFromZero.nat_mul`, `PaperLib.ODE.IsGloballyExpStable`,
-  `PaperLib.ODE.EntrainsToPeriodicInputs`, `PaperLib.ODE.EntrainsToPeriodicInputs.mono`,
+  `PaperLib.ODE.IsGloballyExpStable.conj`, `PaperLib.ODE.EntrainsToPeriodicInputs`,
+  `PaperLib.ODE.EntrainsToPeriodicInputs.mono`,
   `PaperLib.ODE.entrainsToPeriodicInputs_neg_smul_add`,
   `PaperLib.ODE.entrainsToPeriodicInputs_neg_id_add`.
 - `PaperLib.ODE.isContractionMetric_neg_id_fin_two`,
   `PaperLib.ODE.not_isContractionMetric_id_fin_two`,
   `PaperLib.ODE.isGloballyExpStable_neg_id_fin_two`,
+  `PaperLib.ODE.isGloballyExpStable_hurwitz_shear_fin_two`,
   `PaperLib.ODE.not_isGloballyExpStable_id_fin_two`,
   `PaperLib.ODE.not_entrainsToPeriodicInputs_id_add_fin_two`.
 -/
@@ -702,27 +704,59 @@ theorem PeriodicFromZero.nat_mul {E : Type*} {T : ℝ} {v : ℝ → E}
       hv.2 _ (add_nonneg ht (mul_nonneg (Nat.cast_nonneg k) hv.1.le)), ih]
 
 /-- A nonautonomous vector field `f : ℝ → E → E` is **globally exponentially stable (GES)** at
-the origin if `f t 0 = 0` for all `t` and there exists `lam > 0` such that every forward solution
-`x` on `[t₀, ∞)` satisfies `‖x t‖ ≤ Real.exp (-lam * (t - t₀)) * ‖x t₀‖` for `t₀ ≤ t`. -/
+the origin if `f t 0 = 0` for all `t` and there exist constants `C > 0` and `lam > 0` such that
+every forward solution `x` on `[t₀, ∞)` satisfies
+`‖x t‖ ≤ C * Real.exp (-lam * (t - t₀)) * ‖x t₀‖` for `t₀ ≤ t`. -/
 def IsGloballyExpStable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E → E) : Prop :=
-  (∀ t, f t 0 = 0) ∧ ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
+  (∀ t, f t 0 = 0) ∧ ∃ C > 0, ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
     IsNonautODESolOn f x (Set.Ici t₀) → ∀ t, t₀ ≤ t →
-      ‖x t‖ ≤ Real.exp (-lam * (t - t₀)) * ‖x t₀‖
+      ‖x t‖ ≤ C * Real.exp (-lam * (t - t₀)) * ‖x t₀‖
 
 /-- Definitional unfolding of `PaperLib.ODE.IsGloballyExpStable`. -/
 theorem isGloballyExpStable_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E → E) :
-    IsGloballyExpStable f = ((∀ t, f t 0 = 0) ∧ ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
+    IsGloballyExpStable f = ((∀ t, f t 0 = 0) ∧ ∃ C > 0, ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
       IsNonautODESolOn f x (Set.Ici t₀) → ∀ t, t₀ ≤ t →
-        ‖x t‖ ≤ Real.exp (-lam * (t - t₀)) * ‖x t₀‖) := by rfl
+        ‖x t‖ ≤ C * Real.exp (-lam * (t - t₀)) * ‖x t₀‖) := by rfl
 
 @[grind =]
 theorem isGloballyExpStable_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℝ → E → E} :
-    IsGloballyExpStable f ↔ (∀ t, f t 0 = 0) ∧ ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
+    IsGloballyExpStable f ↔ (∀ t, f t 0 = 0) ∧ ∃ C > 0, ∃ lam > 0, ∀ (t₀ : ℝ) (x : ℝ → E),
       IsNonautODESolOn f x (Set.Ici t₀) → ∀ t, t₀ ≤ t →
-        ‖x t‖ ≤ Real.exp (-lam * (t - t₀)) * ‖x t₀‖ := by exact Iff.rfl
+        ‖x t‖ ≤ C * Real.exp (-lam * (t - t₀)) * ‖x t₀‖ := by exact Iff.rfl
+
+/-- Global exponential stability is invariant under conjugation by a continuous linear equivalence
+`e : E ≃L[ℝ] F` (in particular, under passing to any equivalent norm). -/
+theorem IsGloballyExpStable.conj {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E → E}
+    (hf : IsGloballyExpStable f) (e : E ≃L[ℝ] F) :
+    IsGloballyExpStable (fun t y ↦ e (f t (e.symm y))) := by
+  obtain ⟨hf0, C, hC, lam, hlam, hbound⟩ := hf
+  let C' : ℝ := max 1 (‖(e : E →L[ℝ] F)‖ * C * ‖(e.symm : F →L[ℝ] E)‖)
+  refine ⟨fun t ↦ by simp [hf0 t], C', lt_of_lt_of_le zero_lt_one (le_max_left _ _),
+    lam, hlam, fun t₀ y hy t ht ↦ ?_⟩
+  let x : ℝ → E := fun s ↦ e.symm (y s)
+  have hx : IsNonautODESolOn f x (Set.Ici t₀) := fun s hs ↦ by
+    simpa [x, Function.comp_def] using
+      (e.symm : F →L[ℝ] E).hasFDerivAt.comp_hasDerivWithinAt s (hy s hs)
+  have hxb := hbound t₀ x hx t ht
+  have he_y : ‖y t‖ ≤ ‖(e : E →L[ℝ] F)‖ * ‖x t‖ := by
+    simpa [x] using (e : E →L[ℝ] F).le_opNorm (x t)
+  have he_x0 : ‖x t₀‖ ≤ ‖(e.symm : F →L[ℝ] E)‖ * ‖y t₀‖ :=
+    (e.symm : F →L[ℝ] E).le_opNorm (y t₀)
+  have hC'_ge : ‖(e : E →L[ℝ] F)‖ * C * ‖(e.symm : F →L[ℝ] E)‖ ≤ C' := le_max_right _ _
+  calc ‖y t‖
+      ≤ ‖(e : E →L[ℝ] F)‖ * ‖x t‖ := he_y
+    _ ≤ ‖(e : E →L[ℝ] F)‖ * (C * Real.exp (-lam * (t - t₀)) * ‖x t₀‖) :=
+        mul_le_mul_of_nonneg_left hxb (norm_nonneg _)
+    _ ≤ ‖(e : E →L[ℝ] F)‖ * (C * Real.exp (-lam * (t - t₀)) *
+          (‖(e.symm : F →L[ℝ] E)‖ * ‖y t₀‖)) := by
+        gcongr
+    _ = (‖(e : E →L[ℝ] F)‖ * C * ‖(e.symm : F →L[ℝ] E)‖) *
+          Real.exp (-lam * (t - t₀)) * ‖y t₀‖ := by ring
+    _ ≤ C' * Real.exp (-lam * (t - t₀)) * ‖y t₀‖ := by gcongr
 
 /-- An input-driven system `x' = f x u` **entrains to periodic inputs** in `Admissible` if for
 every `u ∈ Admissible` with `PeriodicFromZero T u`, the forced ODE admits a `T`-periodic
@@ -769,7 +803,7 @@ theorem entrainsToPeriodicInputs_iff {E U : Type*} [NormedAddCommGroup E] [Norme
 real normed space. -/
 theorem isGloballyExpStable_neg_id {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     IsGloballyExpStable (fun (_ : ℝ) (x : E) ↦ -x) := by
-  refine ⟨fun _ ↦ neg_zero, 1, zero_lt_one, fun t₀ x hx t ht ↦ ?_⟩
+  refine ⟨fun _ ↦ neg_zero, 1, zero_lt_one, 1, zero_lt_one, fun t₀ x hx t ht ↦ ?_⟩
   let g : ℝ → E := fun s ↦ Real.exp (s - t₀) • x s
   have hg_deriv : ∀ s ∈ Set.Ici t₀, HasDerivWithinAt g 0 (Set.Ici t₀) s := fun s hs ↦ by
     have hexp :
@@ -975,21 +1009,181 @@ theorem isGloballyExpStable_neg_id_fin_two :
     IsGloballyExpStable (fun (_ : ℝ) (x : EuclideanSpace ℝ (Fin 2)) ↦ -x) :=
   isGloballyExpStable_neg_id
 
+/-- Positive overshoot witness on `EuclideanSpace ℝ (Fin 2)`: the non-normal Hurwitz linear
+system `x₀' = -x₀ + 4 x₁`, `x₁' = -x₁` is globally exponentially stable, even though its solution
+from `(0, 1)` exhibits transient norm overshoot `‖x 0‖ < ‖x (1 / 2)‖`. -/
+theorem isGloballyExpStable_hurwitz_shear_fin_two :
+    let f : ℝ → EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) :=
+      fun _ x ↦ WithLp.toLp 2 ![-x.ofLp 0 + 4 * x.ofLp 1, -x.ofLp 1]
+    IsGloballyExpStable f ∧
+      ∃ x : ℝ → EuclideanSpace ℝ (Fin 2), IsNonautODESolOn f x (Set.Ici 0) ∧
+        ‖x 0‖ < ‖x (1 / 2)‖ := by
+  dsimp only
+  let f : ℝ → EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) :=
+    fun _ x ↦ WithLp.toLp 2 ![-x.ofLp 0 + 4 * x.ofLp 1, -x.ofLp 1]
+  refine ⟨⟨fun _ ↦ by ext i; fin_cases i <;> simp, 10, by norm_num, 1 / 2, by norm_num,
+    fun t₀ x hx t ht ↦ ?_⟩, ?_⟩
+  · let x₀ : ℝ → ℝ := fun s ↦ (x s).ofLp 0
+    let x₁ : ℝ → ℝ := fun s ↦ (x s).ofLp 1
+    have hx₀_deriv : ∀ s ∈ Set.Ici t₀, HasDerivWithinAt x₀ (-x₀ s + 4 * x₁ s) (Set.Ici t₀) s :=
+      fun s hs ↦ by
+        have h := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).hasFDerivAt.comp_hasDerivWithinAt s
+          (hx s hs)
+        simpa [x₀, x₁, f, Function.comp_def] using h
+    have hx₁_deriv : ∀ s ∈ Set.Ici t₀, HasDerivWithinAt x₁ (-x₁ s) (Set.Ici t₀) s :=
+      fun s hs ↦ by
+        have h := (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt.comp_hasDerivWithinAt s
+          (hx s hs)
+        simpa [x₁, f, Function.comp_def] using h
+    let g₁ : ℝ → ℝ := fun s ↦ Real.exp (s - t₀) * x₁ s
+    have hg₁_deriv : ∀ s ∈ Set.Ici t₀, HasDerivWithinAt g₁ 0 (Set.Ici t₀) s := fun s hs ↦ by
+      have hexp : HasDerivWithinAt (fun r ↦ Real.exp (r - t₀)) (Real.exp (s - t₀)) (Set.Ici t₀) s :=
+        (((hasDerivAt_id' s).sub_const t₀).exp).hasDerivWithinAt.congr_deriv (mul_one _)
+      convert hexp.mul (hx₁_deriv s hs) using 1
+      ring
+    have hg₁_eq : ∀ s ∈ Set.Ici t₀, g₁ s = x₁ t₀ := fun s hs ↦ by
+      have hd : ‖g₁ s - g₁ t₀‖ ≤ 0 * ‖s - t₀‖ :=
+        (convex_Ici t₀).norm_image_sub_le_of_norm_hasDerivWithin_le hg₁_deriv
+          (fun _ _ ↦ by simp) le_rfl hs
+      rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at hd
+      simpa [g₁] using hd
+    let g₀ : ℝ → ℝ := fun s ↦ Real.exp (s - t₀) * x₀ s - 4 * (s - t₀) * x₁ t₀
+    have hg₀_deriv : ∀ s ∈ Set.Ici t₀, HasDerivWithinAt g₀ 0 (Set.Ici t₀) s := fun s hs ↦ by
+      have hexp : HasDerivWithinAt (fun r ↦ Real.exp (r - t₀)) (Real.exp (s - t₀)) (Set.Ici t₀) s :=
+        (((hasDerivAt_id' s).sub_const t₀).exp).hasDerivWithinAt.congr_deriv (mul_one _)
+      have hlin : HasDerivWithinAt (fun r ↦ 4 * (r - t₀) * x₁ t₀) (4 * x₁ t₀) (Set.Ici t₀) s := by
+        have h1 := (((hasDerivAt_id' s).sub_const t₀).const_mul (4 : ℝ)).mul_const (x₁ t₀)
+        convert h1.hasDerivWithinAt using 1
+        ring
+      have hsub := (hexp.mul (hx₀_deriv s hs)).sub hlin
+      convert hsub using 1
+      have hg₁s : Real.exp (s - t₀) * x₁ s = x₁ t₀ := hg₁_eq s hs
+      linarith
+    have hg₀_eq : g₀ t = x₀ t₀ := by
+      have hd : ‖g₀ t - g₀ t₀‖ ≤ 0 * ‖t - t₀‖ :=
+        (convex_Ici t₀).norm_image_sub_le_of_norm_hasDerivWithin_le hg₀_deriv
+          (fun _ _ ↦ by simp) le_rfl ht
+      rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at hd
+      simpa [g₀] using hd
+    set u : ℝ := t - t₀
+    have hu : 0 ≤ u := sub_nonneg.mpr ht
+    have hx₁_t : x₁ t = Real.exp (-u) * x₁ t₀ := by
+      have h := hg₁_eq t ht
+      dsimp only [g₁] at h
+      calc x₁ t = Real.exp (-u) * (Real.exp u * x₁ t) := by
+            rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+        _ = Real.exp (-u) * x₁ t₀ := by rw [h]
+    have hx₀_t : x₀ t = Real.exp (-u) * (x₀ t₀ + 4 * u * x₁ t₀) := by
+      have h : Real.exp u * x₀ t = x₀ t₀ + 4 * u * x₁ t₀ := by
+        dsimp only [g₀] at hg₀_eq
+        linarith
+      calc x₀ t = Real.exp (-u) * (Real.exp u * x₀ t) := by
+            rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+        _ = Real.exp (-u) * (x₀ t₀ + 4 * u * x₁ t₀) := by rw [h]
+    have hexp_half : Real.exp (-u) ≤ Real.exp (-(1 / 2) * u) :=
+      Real.exp_le_exp.mpr (by linarith)
+    have hu_exp : u * Real.exp (-u) ≤ 2 * Real.exp (-(1 / 2) * u) := by
+      have hlin : u / 2 ≤ Real.exp (u / 2) :=
+        le_trans (by linarith) (Real.add_one_le_exp (u / 2))
+      have hmul := mul_le_mul_of_nonneg_right hlin (Real.exp_pos (-u)).le
+      have hcomb : Real.exp (u / 2) * Real.exp (-u) = Real.exp (-(1 / 2) * u) := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      rw [hcomb] at hmul
+      linarith
+    have hx₀_norm : |x₀ t₀| ≤ ‖x t₀‖ := by
+      simpa [x₀, Real.norm_eq_abs] using PiLp.norm_apply_le (x t₀) (0 : Fin 2)
+    have hx₁_norm : |x₁ t₀| ≤ ‖x t₀‖ := by
+      simpa [x₁, Real.norm_eq_abs] using PiLp.norm_apply_le (x t₀) (1 : Fin 2)
+    have hx₁_abs : |x₁ t| ≤ Real.exp (-(1 / 2) * u) * ‖x t₀‖ := by
+      rw [hx₁_t, abs_mul, abs_of_pos (Real.exp_pos _)]
+      exact mul_le_mul hexp_half hx₁_norm (abs_nonneg _) (Real.exp_pos _).le
+    have hx₀_abs : |x₀ t| ≤ 9 * Real.exp (-(1 / 2) * u) * ‖x t₀‖ := by
+      rw [hx₀_t, abs_mul, abs_of_pos (Real.exp_pos _)]
+      have htri : |x₀ t₀ + 4 * u * x₁ t₀| ≤ |x₀ t₀| + 4 * u * |x₁ t₀| := by
+        calc |x₀ t₀ + 4 * u * x₁ t₀|
+            ≤ |x₀ t₀| + |4 * u * x₁ t₀| := abs_add_le _ _
+          _ = |x₀ t₀| + 4 * u * |x₁ t₀| := by
+              rw [abs_mul, abs_of_nonneg (mul_nonneg (by norm_num) hu)]
+      calc Real.exp (-u) * |x₀ t₀ + 4 * u * x₁ t₀|
+          ≤ Real.exp (-u) * (|x₀ t₀| + 4 * u * |x₁ t₀|) :=
+            mul_le_mul_of_nonneg_left htri (Real.exp_pos _).le
+        _ = Real.exp (-u) * |x₀ t₀| + 4 * (u * Real.exp (-u)) * |x₁ t₀| := by ring
+        _ ≤ Real.exp (-(1 / 2) * u) * ‖x t₀‖ +
+              4 * (2 * Real.exp (-(1 / 2) * u)) * ‖x t₀‖ := by
+            have h1 : Real.exp (-u) * |x₀ t₀| ≤ Real.exp (-(1 / 2) * u) * ‖x t₀‖ :=
+              mul_le_mul hexp_half hx₀_norm (abs_nonneg _) (Real.exp_pos _).le
+            have h2 : 4 * (u * Real.exp (-u)) * |x₁ t₀| ≤
+                4 * (2 * Real.exp (-(1 / 2) * u)) * ‖x t₀‖ := by
+              have h2a : 4 * (u * Real.exp (-u)) ≤ 4 * (2 * Real.exp (-(1 / 2) * u)) := by linarith
+              exact mul_le_mul h2a hx₁_norm (abs_nonneg _) (by positivity)
+            linarith
+        _ = 9 * Real.exp (-(1 / 2) * u) * ‖x t₀‖ := by ring
+    have hsq : ‖x t‖ ^ 2 ≤ (10 * Real.exp (-(1 / 2) * u) * ‖x t₀‖) ^ 2 := by
+      rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+      have h0 : ‖(x t).ofLp 0‖ ^ 2 ≤ (9 * Real.exp (-(1 / 2) * u) * ‖x t₀‖) ^ 2 := by
+        rw [Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) hx₀_abs 2
+      have h1 : ‖(x t).ofLp 1‖ ^ 2 ≤ (Real.exp (-(1 / 2) * u) * ‖x t₀‖) ^ 2 := by
+        rw [Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) hx₁_abs 2
+      have hpos : 0 ≤ (Real.exp (-(1 / 2) * u) * ‖x t₀‖) ^ 2 := sq_nonneg _
+      nlinarith
+    have hnonneg : 0 ≤ 10 * Real.exp (-(1 / 2) * u) * ‖x t₀‖ := by positivity
+    nlinarith [norm_nonneg (x t)]
+  · let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 (1 : ℝ)
+    let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 (1 : ℝ)
+    let x : ℝ → EuclideanSpace ℝ (Fin 2) :=
+      fun t ↦ (4 * t * Real.exp (-t)) • e₀ + Real.exp (-t) • e₁
+    refine ⟨x, fun t _ ↦ ?_, ?_⟩
+    · have hexp : HasDerivAt (fun r : ℝ ↦ Real.exp (-r)) (-Real.exp (-t)) t := by
+        simpa using (hasDerivAt_id' t).neg.exp
+      have hcoef : HasDerivAt (fun r : ℝ ↦ 4 * r * Real.exp (-r))
+          (4 * Real.exp (-t) - 4 * t * Real.exp (-t)) t := by
+        have hlin : HasDerivAt (fun r : ℝ ↦ 4 * r) 4 t := by
+          simpa using (hasDerivAt_id' t).const_mul (4 : ℝ)
+        convert hlin.mul hexp using 1
+        ring
+      have hsum := (hcoef.smul_const e₀).add (hexp.smul_const e₁)
+      convert hsum.hasDerivWithinAt using 1
+      ext i
+      fin_cases i <;> simp [x, e₀, e₁]
+      ring
+    · have hx0 : ‖x 0‖ = 1 := by
+        have h : x 0 = e₁ := by simp [x]
+        rw [h]
+        simp [e₁, PiLp.norm_single]
+      have hx_half : ‖x (1 / 2)‖ ^ 2 = 5 * Real.exp (-(1 / 2)) ^ 2 := by
+        rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+        simp [x, e₀, e₁, Real.norm_eq_abs]
+        ring
+      have hexp_lb : (1 / 2 : ℝ) ≤ Real.exp (-(1 / 2)) := by
+        have h := Real.add_one_le_exp (-(1 / 2 : ℝ))
+        linarith
+      have hsq_gt : 1 < ‖x (1 / 2)‖ ^ 2 := by
+        rw [hx_half]
+        nlinarith
+      rw [hx0]
+      nlinarith [norm_nonneg (x (1 / 2))]
+
 /-- Sharpness witness on `EuclideanSpace ℝ (Fin 2)`: `x' = x` is not globally exponentially
 stable. -/
 theorem not_isGloballyExpStable_id_fin_two :
     ¬ IsGloballyExpStable (fun (_ : ℝ) (x : EuclideanSpace ℝ (Fin 2)) ↦ x) := by
-  rintro ⟨_, lam, hlam, hbound⟩
+  rintro ⟨_, C, hC, lam, hlam, hbound⟩
   let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 (1 : ℝ)
   have he₀ : ‖e₀‖ = 1 := by simp [e₀, PiLp.norm_single]
   let x : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦ Real.exp t • e₀
   have hx_sol : IsNonautODESolOn (fun (_ : ℝ) (y : EuclideanSpace ℝ (Fin 2)) ↦ y) x (Set.Ici 0) :=
     fun t _ ↦ ((Real.hasDerivAt_exp t).smul_const e₀).hasDerivWithinAt
-  have h1 := hbound 0 x hx_sol 1 zero_le_one
-  simp only [x, sub_zero, mul_one, Real.exp_zero, one_smul, norm_smul,
-    Real.norm_of_nonneg (Real.exp_pos _).le, he₀, mul_one] at h1
-  have hlt : Real.exp (-lam) < Real.exp 1 := Real.exp_lt_exp.mpr (by linarith)
-  linarith
+  have hC_bound := hbound 0 x hx_sol C hC.le
+  simp only [x, sub_zero, Real.exp_zero, one_smul, norm_smul,
+    Real.norm_of_nonneg (Real.exp_pos _).le, he₀, mul_one] at hC_bound
+  have hexp_le_one : Real.exp (-lam * C) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (by nlinarith)
+  have hC_lt : C < Real.exp C := lt_of_lt_of_le (by linarith) (Real.add_one_le_exp C)
+  nlinarith
 
 /-- Sharpness witness on `EuclideanSpace ℝ (Fin 2)`: the expanding system `x' = x + u(t)` does
 not entrain to continuous periodic inputs on `[0, ∞)`. -/

@@ -840,8 +840,8 @@ private lemma eval_endpoint_mvPoly {m M : ℕ} (hM : 0 < M) (e : IntAffExpr m) (
       (((e.eval v - e.eval v % (M : ℤ)) / (M : ℤ) + if p then (1 : ℤ) else 0 : ℤ) : ℚ) := by
   have hev : e.toMvPolyRat.eval v_rat = (e.eval v : ℚ) := by
     rw [show v_rat = fun i ↦ (v i : ℚ) from funext hv_rat, IntAffExpr.eval_toMvPolyRat]
-  have hrQ : (r.val : ℚ) = (e.eval v % (M : ℤ) : ℚ) := by exact_mod_cast hr
-  have hsub : (e.eval v : ℚ) - (e.eval v % (M : ℤ) : ℚ) =
+  have hrQ : (r.val : ℚ) = ((e.eval v % (M : ℤ) : ℤ) : ℚ) := by exact_mod_cast hr
+  have hsub : (e.eval v : ℚ) - ((e.eval v % (M : ℤ) : ℤ) : ℚ) =
       (M : ℚ) * (((e.eval v - e.eval v % (M : ℤ)) / (M : ℤ) : ℤ) : ℚ) := by
     have hZ : e.eval v - e.eval v % (M : ℤ) =
         (M : ℤ) * ((e.eval v - e.eval v % (M : ℤ)) / (M : ℤ)) := by

@@ -12,14 +12,12 @@ import Mathlib.Tactic.Linarith
 # Simplicial te-Cones, Sublattice Transfers, and Regular Unimodular Triangulations
 
 Under standard Lean axioms, definitions of simplicial te-cones (`Matrix.rowCone`,
-`Matrix.IsTeCone`,
-`Matrix.saturatedSublattice`, `Matrix.hilbertBasis`, `Matrix.finsetCone`,
+`Matrix.IsTeCone`, `Matrix.saturatedSublattice`, `Matrix.hilbertBasis`, `Matrix.finsetCone`,
 `Matrix.IsUnimodularLatticeSimplex`, `Matrix.IsRegularUnimodularHilbertTriangulation`,
 `Matrix.HasRegularUnimodularHilbertTriangulation`), together with the regular-triangulation
-toolkit (regularity implies face-to-face intersections, sublattice transfer, block-diagonal direct
-sum, unimodular and minimally-non-TU `|det| = 2` triangulations, the staircase triangulation of
-the checkerboard lattice `D_d`, the coned-staircase triangulations of `L_even_4` and `L_odd_6`,
-and the pulling triangulations of `L_odd_4` and `L_even_6`).
+toolkit (regularity implies face-to-face intersections, sublattice and factor transfer,
+row/column operations, block-diagonal direct sum, and the unimodular `|det| = 1` and
+minimally-non-TU `|det| = 2` triangulations).
 
 ## Main declarations
 
@@ -30,12 +28,11 @@ and the pulling triangulations of `L_odd_4` and `L_even_6`).
 * `Matrix.hasRegularUnimodularHilbertTriangulation_singleton`
 * `Matrix.isRegularUnimodularHilbertTriangulation_of_regular`
 * `Matrix.hasRegularUnimodularHilbertTriangulation_of_sublattice_transfer`
+* `Matrix.hasRegularUnimodularHilbertTriangulation_of_factor`
+* `Matrix.hasRegularUnimodularHilbertTriangulation_colSignedPerm`
 * `Matrix.hasRegularUnimodularHilbertTriangulation_fromBlocks`
 * `Matrix.hasRegularUnimodularHilbertTriangulation_of_det_natAbs_eq_one`
 * `Matrix.hasRegularUnimodularHilbertTriangulation_of_det_natAbs_eq_two`
-* `Matrix.hasRegularUnimodularHilbertTriangulation_of_thin_pmOne`
-* `Matrix.hasRegularUnimodularHilbertTriangulation_of_modFour_even`
-* `Matrix.hasRegularUnimodularHilbertTriangulation_of_modFour_odd`
 -/
 
 @[expose] public section

@@ -642,6 +642,10 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
             fun z : Fin S → α × γ ↦ d (z i).1 z₀ := by
           ext z; rw [hdec_tail z i hi]
         rw [hcongr, integral_comp_measurePreserving hmp_i hmeas_d_z0.aestronglyMeasurable]
+    have hint_avg : Integrable (fun z : Fin S → α × γ ↦
+        (∑ i : Fin S, d (z i).1 (dec (enc fun j ↦ (z j).2) i)) / (S : ℝ)) μS :=
+      (integrable_finsetSum Finset.univ fun i _ ↦ hint_coord i).div_const (S : ℝ)
+    refine ⟨hint_avg, ?_⟩
     rw [remoteAvgBlockDistortion_def, integral_div,
       integral_finsetSum Finset.univ fun i _ ↦ hint_coord i]
     have hsum_le : (∑ i : Fin S,
@@ -755,6 +759,10 @@ theorem isAchievableRemoteRD_of_typicalSet {α β γ κ : Type*} [MeasurableSpac
       rw [hcongr]
       exact (hmem_dist.comp_measurePreserving
         (measurePreserving_eval (fun _ : Fin S ↦ P) i)).integrable one_le_two
+    have hint_avg : Integrable (fun z : Fin S → α × γ ↦
+        (∑ i : Fin S, d (z i).1 (g k₀)) / (S : ℝ)) μS :=
+      (integrable_finsetSum Finset.univ fun i _ ↦ hint_i i).div_const (S : ℝ)
+    refine ⟨hint_avg, ?_⟩
     rw [remoteAvgBlockDistortion_def, integral_div,
       integral_finsetSum Finset.univ fun i _ ↦ hint_i i]
     have hterm : ∀ i : Fin S, (∫ z : Fin S → α × γ, d (z i).1 (g k₀) ∂μS) ≤ D₀ := fun i ↦ by

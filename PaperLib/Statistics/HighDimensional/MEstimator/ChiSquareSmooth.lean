@@ -310,7 +310,8 @@ private lemma integral_centered_col_quad_update_eq_zero {n p : ℕ}
     exact Finset.sum_congr rfl fun i _ ↦ by simp
   have hint_sq : Integrable (fun u : Fin n → ℝ ↦ (∑ i : Fin n, u i * (g G).ofLp i) ^ 2) (γn n) :=
     (memLp_finsetSum Finset.univ fun i _ ↦
-      (memLp_eval_pi_gaussianReal i 2 ENNReal.ofNat_ne_top).mul_const _).integrable_sq
+      (PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal i 2
+        ENNReal.ofNat_ne_top).mul_const _).integrable_sq
   simp_rw [hrew]
   rw [integral_sub hint_sq (integrable_const _), integral_sq_centered_col (g G), integral_const,
     probReal_univ, smul_eq_mul, one_mul, sub_self]

@@ -15,22 +15,16 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
 
 /-!
-# Specialization, Ball Covering, Subspace Splitting, and Height Regimes for Unit Equations
+# Specialization, Heights, and Ball Covering for Unit Equations
 
 Under standard Lean axioms, reduction infrastructure for the Evertse–Schlickewei–Schmidt
-quantitative unit equation
-theorem:
+quantitative unit equation theorem:
 
 1. Zariski specialization from an arbitrary characteristic-zero field `F` to a number field `K`
    preserving nondegenerate solutions and multiplicative division-group rank.
 2. Volume-packing `δ`-ball cover on finite-dimensional real spaces with arbitrary norms, applied
-   to the log-place embedding of a rank-`≤ r` subgroup of `(Fin n → Kˣ)`.
-3. Proper subspace splitting and coefficient absorption (`∑ aᵢ xᵢ = 1` to `∑ yᵢ = 1`).
-4. Medium-height Cramer determinant bound (`2 n² log n < symLogH y ≤ n log Q₀`) showing every
-   small ball lies in a single proper subspace.
-5. Large-height cell reduction (`Q₀ ≤ unitProjMulH y`) producing `≤ (1 + 16 n²) ^ r'` cells,
-   each with rational `{0, 1}`-forms `L v` and zero-sum weights `c v i` satisfying
-   `twistedHeight L c (unitProjMulH y) y ≤ (unitProjMulH y) ^ (-3 / (4 n))`.
+   together with absolute logarithmic heights (`absLogH`, `symLogH`, `affLogH`, `affMulH`) to the
+   log-place embedding of a rank-`≤ r` subgroup of `(Fin n → Kˣ)`.
 -/
 
 @[expose] public section

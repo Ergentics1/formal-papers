@@ -9,20 +9,20 @@ public import PaperLib.Combinatorics.GraphMinor.PlanarAccessBranch
 public import PaperLib.Combinatorics.GraphMinor.PlanarAccessMenger
 
 /-!
-# Finite 3-Connected Subdivision Exhaustions of Infinite 3-Connected Graphs
+# Path Attachment and Branch-Path Splitting for 3-Connected Subdivisions
 
-This module proves that any infinite 3-vertex-connected graph `G` admits an exhaustion by finite
-subgraphs `H` that are subdivisions of finite 3-connected graphs (`IsSubdivThreeConn H`):
+This module provides attachment, maximal branch path, and branch-path splitting lemmas for finite
+subgraphs `H` that are subdivisions of finite 3-connected graphs (`IsSubdivThreeConn H`) inside a
+3-vertex-connected graph `G`:
 
 1. `exists_subdivEdge_walk`, `exists_attachPath_of_not_sameBranchPath`, `exists_attachFanThree`:
    attaching internally disjoint `G`-paths and 3-fans while preserving `IsSubdivThreeConn` and
-   subgraph containment.
-2. `exists_maximal_branchPath` and `IsSubdivThreeConn.branchPath_support_eq`: maximal branch paths
-   in `IsSubdivThreeConn` graphs, their closure under `SameBranchPath`, and uniqueness.
-3. `exists_base_subdivThreeConn`, `exists_subdivThreeConn_cover_vertex`,
-   `exists_subdivThreeConn_cover_edge`, and `exists_subdivThreeConn_extend`: constructing a base
-   $K_4$-subdivision and extending any finite `IsSubdivThreeConn` subgraph to cover any prescribed
-   finite set of vertices and all `G`-edges incident to them.
+   subgraph containment (`SubgraphExtends`).
+2. `exists_maximal_branchPath` and `IsSubdivThreeConn.branchPath_eq`: maximal branch paths in
+   `IsSubdivThreeConn` graphs, their closure under `SameBranchPath`, and uniqueness.
+3. `exists_branch_chord` and `attach_branch_chord_splits`: finding a chord in `G` from a strictly
+   internal vertex of a maximal branch path of length at least 2 and attaching it to strictly
+   shorten any resulting maximal branch path between vertices of the original branch path.
 -/
 
 @[expose] public section
@@ -775,7 +775,7 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
     have hyw : y ≠ w := fun h' ↦ hy (h' ▸ ⟨u, v, hu, hv, huv_ne, hdeg⟩)
     have hproj : ∀ (n : ℕ) {a b : W} (q : H.Walk a b),
         q.length ≤ n → q.IsPath → (haw : a ≠ w) → (hbw : b ≠ w) →
-        ∃ q' : (contractVertex H v w).Walk ⟨a, haw⟩ ⟨b, hbw⟩,
+        ∃ q' : (contractEdgeSubtype H v w).Walk ⟨a, haw⟩ ⟨b, hbw⟩,
           q'.support.map Subtype.val = q.support.filter (fun t ↦ decide (t ≠ w)) := by
       intro n
       induction n using Nat.strongRecOn with
@@ -801,7 +801,7 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
                 exact hno hd_in
               obtain ⟨q', hq'⟩ :=
                 ihq r'.length (by simp at hlen; omega) r' le_rfl hr'.1 hdw hbw
-              have hadj : (contractVertex H v w).Adj ⟨a, haw⟩ ⟨d, hdw⟩ := by
+              have hadj : (contractEdgeSubtype H v w).Adj ⟨a, haw⟩ ⟨d, hdw⟩ := by
                 rw [contractVertex_adj_iff]
                 refine ⟨fun h' ↦ had (congrArg Subtype.val h'), ?_⟩
                 rcases hdeg a hac.symm with rfl | rfl <;> rcases hdeg d hwd with rfl | rfl
@@ -812,7 +812,7 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
               refine ⟨Walk.cons hadj q', ?_⟩
               simp [haw, hq']
           · obtain ⟨q', hq'⟩ := ihq r.length (by simp at hlen; omega) r le_rfl hr.1 hcw hbw
-            have hadj : (contractVertex H v w).Adj ⟨a, haw⟩ ⟨c, hcw⟩ :=
+            have hadj : (contractEdgeSubtype H v w).Adj ⟨a, haw⟩ ⟨c, hcw⟩ :=
               (contractVertex_adj_iff).mpr
                 ⟨fun h' ↦ hac.ne (congrArg Subtype.val h'), Or.inl hac⟩
             refine ⟨Walk.cons hadj q', ?_⟩
@@ -824,7 +824,7 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
     have hq₂'_path : q₂'.IsPath := Walk.IsPath.mk'
       (List.Nodup.of_map Subtype.val (hq₂'_supp ▸ hq₂.support_nodup.filter _))
     have hmem_of_supp : ∀ {q : H.Walk x y}
-        {q' : (contractVertex H v w).Walk ⟨x, hxw⟩ ⟨y, hyw⟩},
+        {q' : (contractEdgeSubtype H v w).Walk ⟨x, hxw⟩ ⟨y, hyw⟩},
         q'.support.map Subtype.val = q.support.filter (fun t ↦ decide (t ≠ w)) →
         ∀ z ∈ q'.support, z.1 ∈ q.support := by
       intro q q' hsp z hz

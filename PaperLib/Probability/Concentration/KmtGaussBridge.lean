@@ -10,9 +10,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 This module provides shared building blocks for both Stage 1 (bounded even-odd permutation-averaged
 KMT bridge) and Stage 2 (dyadic Gaussian-mixture Haar coupling):
 
-* `stdGaussPi` and `gaussBridge`: standard Gaussian vectors and zero-sum Gaussian bridges on
-  `Fin n → ℝ`, together with exact `charFunDual` composition laws for root addition (`addRootVec`),
-  odd splits (`combineOdd`), and even splits (`combineEven`).
+* `PaperLib.Probability.Concentration.stdGaussPi` and `gaussBridge`: standard Gaussian vectors and
+  zero-sum Gaussian bridges on `Fin n → ℝ`, together with exact `charFunDual` composition laws for
+  root addition (`addRootVec`), odd splits (`combineOdd`), and even splits (`combineEven`).
 * `measurable_measure_prod`: measurability of the product of two measurable Markov kernels.
 * `lintegral_exp_sq_div_card_of_abs_le`: Hubbard–Stratonovich quadratic exponential moment bound
   for bounded zero-mean i.i.d. sums.
@@ -25,11 +25,9 @@ KMT bridge) and Stage 2 (dyadic Gaussian-mixture Haar coupling):
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal
 
-namespace ProbabilityTheory
+namespace PaperLib.Probability.Concentration
 
 /-! ### Section 1: Standard Gaussian Vectors and Gaussian Bridges -/
-
-section GaussBridge
 
 /-- Product of `n` independent standard normal measures on `Fin n → ℝ`. -/
 noncomputable def stdGaussPi (n : ℕ) : Measure (Fin n → ℝ) :=
@@ -51,6 +49,14 @@ lemma sum_centerVec {n : ℕ} (hn : 1 ≤ n) (g : Fin n → ℝ) :
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   simp only [centerVec_apply, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hn0, one_mul, sub_self]
+
+end PaperLib.Probability.Concentration
+
+namespace ProbabilityTheory
+
+open PaperLib.Probability.Concentration
+
+section GaussBridge
 
 /-- Continuous linear map version of `centerVec n`. -/
 noncomputable def centerVecCLM (n : ℕ) : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=

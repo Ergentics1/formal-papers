@@ -112,7 +112,7 @@ private lemma not_mem_takeUntil_of_isPath_end [DecidableEq V] {G : SimpleGraph V
 
 private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph V}
     (hplan : G.IsWagnerPlanar) {x y : V} (hxy : G.Adj x y)
-    {H' : SimpleGraph {v : V // v ≠ y}} (hH' : H' = contractVertex G x y)
+    {H' : SimpleGraph {v : V // v ≠ y}} (hH' : H' = contractEdgeSubtype G x y)
     (h3' : H'.IsVertexConnected 3) {M₁ : RotationMap H'} (hM₁ : M₁.IsSpherical)
     (d₀ : H'.Dart) (hd₀ : d₀.fst = ⟨x, hxy.ne⟩) :
     let k := Function.minimalPeriod (M₁.rot : H'.Dart → H'.Dart) d₀
@@ -822,7 +822,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
     have h5 : 5 ≤ Nat.card W := by omega
     -- Step 1: Tutte's Contractible Edge Theorem gives an edge (x, y) with 3-connected contraction
     obtain ⟨x, y, hxy, h3'⟩ := exists_contractible_edge_of_threeConnected h3H h5
-    let H' := contractVertex H x y
+    let H' := contractEdgeSubtype H x y
     have hcard' : Nat.card {v : W // v ≠ y} = n - 1 := by
       have h1 := natCard_subtype_ne_add_one (V := W) y
       omega

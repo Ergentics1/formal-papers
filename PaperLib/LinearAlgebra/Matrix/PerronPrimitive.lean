@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.LinearAlgebra.Matrix.PerronFrobeniusLimit
 public import PaperLib.LinearAlgebra.Matrix.Substochastic
 
 /-!
@@ -73,18 +74,10 @@ section PrimitiveProjection
 variable {ι : Type*} [Fintype ι]
 
 /-- The real Perron root is invariant under matrix transposition. -/
+@[simp]
 theorem perronRoot_transpose (A : Matrix ι ι ℝ) : perronRoot Aᵀ = perronRoot A := by
   have hmap : Aᵀ.map Complex.ofReal = (A.map Complex.ofReal)ᵀ := by ext i j; rfl
   rw [perronRoot_def, perronRoot_def, hmap, spectralRadius_transpose]
-
-/-- The transpose of a primitive matrix over a linearly ordered commutative ring is primitive. -/
-theorem IsPrimitive.transpose [DecidableEq ι] {R : Type*} [CommRing R] [LinearOrder R]
-    {A : Matrix ι ι R} (hA : A.IsPrimitive) : Aᵀ.IsPrimitive := by
-  refine ⟨fun i j ↦ hA.nonneg j i, ?_⟩
-  obtain ⟨k, hk, hpos⟩ := hA.exists_pos_pow
-  refine ⟨k, hk, fun i j ↦ ?_⟩
-  rw [← transpose_pow, transpose_apply]
-  exact hpos j i
 
 /-- Primitivity over a linearly ordered commutative ring is invariant under transposition. -/
 @[simp]

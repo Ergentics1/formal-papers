@@ -34,7 +34,7 @@ and `PaperLib.Combinatorics.Digraph.{Basic,Acyclic,RootedForest}`, this module d
    `(Ideal.span {X v ^ a} * I).colon {X v ^ b} = Ideal.span {X v ^ (a - b)} *
      I.colon {X v ^ (b - a)}` (`mul_X_pow_colon_X_pow`).
 3. **Domain-authentic `Fin 3` witness over `ℚ`**:
-   the 3-vertex oriented path `Digraph.orientedPath 3` with weights `(1, 2, 3)` has
+   the 3-vertex directed path `Digraph.directedPath 3` with weights `(1, 2, 3)` has
    `weightedEdgeIdeal ℚ = Ideal.span {X 0 * X 1 ^ 2, X 1 * X 2 ^ 3}` and minimal monomial exponent
    basis of cardinality `2`.
 
@@ -554,15 +554,15 @@ def pathThreeWeights : Fin 3 → ℕ := ![1, 2, 3]
 theorem one_le_pathThreeWeights (i : Fin 3) : 1 ≤ pathThreeWeights i := by
   fin_cases i <;> decide
 
-/-- On the 3-vertex oriented path `0 → 1 → 2` with weights `(1, 2, 3)` over `ℚ`, the weighted edge
+/-- On the 3-vertex directed path `0 → 1 → 2` with weights `(1, 2, 3)` over `ℚ`, the weighted edge
 ideal is `Ideal.span {X 0 * X 1 ^ 2, X 1 * X 2 ^ 3}`. -/
 theorem weightedEdgeIdeal_orientedPath_three :
-    weightedEdgeIdeal ℚ (Digraph.orientedPath 3) pathThreeWeights =
+    weightedEdgeIdeal ℚ (Digraph.directedPath 3) pathThreeWeights =
       Ideal.span ({X (0 : Fin 3) * X (1 : Fin 3) ^ 2,
         X (1 : Fin 3) * X (2 : Fin 3) ^ 3} : Set (MvPolynomial (Fin 3) ℚ)) := by
   rw [weightedEdgeIdeal_def]
   congr 1; ext m
-  simp only [Set.mem_ofPred_eq, Digraph.orientedPath_adj, Set.mem_insert_iff,
+  simp only [Set.mem_ofPred_eq, Digraph.directedPath_adj, Set.mem_insert_iff,
     Set.mem_singleton_iff, weightedEdgeMonomial_def]
   constructor
   · rintro ⟨u, v, huv, rfl⟩
@@ -572,21 +572,21 @@ theorem weightedEdgeIdeal_orientedPath_three :
     · exact ⟨1, 2, rfl, rfl⟩
 
 /-- The minimal monomial generating set `minimalMonomialFinset` of
-`weightedEdgeIdeal ℚ (Digraph.orientedPath 3) pathThreeWeights` has cardinality `2`. -/
+`weightedEdgeIdeal ℚ (Digraph.directedPath 3) pathThreeWeights` has cardinality `2`. -/
 theorem card_minimalMonomialFinset_orientedPath_three :
     (minimalMonomialFinset
-      (weightedEdgeIdeal ℚ (Digraph.orientedPath 3) pathThreeWeights)).card = 2 := by
+      (weightedEdgeIdeal ℚ (Digraph.directedPath 3) pathThreeWeights)).card = 2 := by
   have hmin := minimalMonomialExponents_weightedEdgeIdeal (R := ℚ)
     (Digraph.isOriented_orientedPath 3) one_le_pathThreeWeights
   let e₀₁ : Fin 3 →₀ ℕ := weightedEdgeExponent pathThreeWeights 0 1
   let e₁₂ : Fin 3 →₀ ℕ := weightedEdgeExponent pathThreeWeights 1 2
   have hset :
       minimalMonomialExponents
-          (weightedEdgeIdeal ℚ (Digraph.orientedPath 3) pathThreeWeights) =
+          (weightedEdgeIdeal ℚ (Digraph.directedPath 3) pathThreeWeights) =
         ({e₀₁, e₁₂} : Finset (Fin 3 →₀ ℕ)) := by
     rw [hmin]
     ext α
-    simp only [Set.mem_ofPred_eq, Digraph.orientedPath_adj, Finset.coe_insert,
+    simp only [Set.mem_ofPred_eq, Digraph.directedPath_adj, Finset.coe_insert,
       Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
     · rintro ⟨u, v, huv, rfl⟩
@@ -596,7 +596,7 @@ theorem card_minimalMonomialFinset_orientedPath_three :
       · exact ⟨1, 2, rfl, rfl⟩
   have hfin :
       minimalMonomialFinset
-          (weightedEdgeIdeal ℚ (Digraph.orientedPath 3) pathThreeWeights) =
+          (weightedEdgeIdeal ℚ (Digraph.directedPath 3) pathThreeWeights) =
         {e₀₁, e₁₂} := by
     apply Finset.coe_injective
     rw [coe_minimalMonomialFinset, hset]

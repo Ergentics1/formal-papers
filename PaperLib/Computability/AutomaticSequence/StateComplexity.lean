@@ -909,13 +909,15 @@ end DFA
 
 namespace Language
 
+open PaperLib.Automata
+
 variable {α σ : Type*}
 
-/-- A Nerode class `q : L.NerodeQuotient` is **dead** if it is dead in `L.nerodeDFA`. -/
-def IsDeadNerodeClass (L : Language α) (q : L.NerodeQuotient) : Prop := L.nerodeDFA.IsDeadState q
+/-- A Nerode class `q : NerodeQuotient L` is **dead** if it is dead in `L.nerodeDFA`. -/
+def IsDeadNerodeClass (L : Language α) (q : NerodeQuotient L) : Prop := L.nerodeDFA.IsDeadState q
 
 /-- Definitional unfolding of `Language.IsDeadNerodeClass`. -/
-theorem isDeadNerodeClass_def (L : Language α) (q : L.NerodeQuotient) :
+theorem isDeadNerodeClass_def (L : Language α) (q : NerodeQuotient L) :
     L.IsDeadNerodeClass q = L.nerodeDFA.IsDeadState q := rfl
 
 /-- `L.nerodeQuotientMk u` is dead iff its left quotient `L.leftQuotient u` is `0` (`∅`). -/
@@ -936,7 +938,7 @@ theorem not_isDeadNerodeClass_mk_iff (L : Language α) (u : List α) :
   simp [isDeadNerodeClass_mk_iff, Language.ext_iff]
 
 /-- Any two dead Nerode classes of `L` coincide. -/
-theorem eq_of_isDeadNerodeClass {L : Language α} {q₁ q₂ : L.NerodeQuotient}
+theorem eq_of_isDeadNerodeClass {L : Language α} {q₁ q₂ : NerodeQuotient L}
     (h₁ : L.IsDeadNerodeClass q₁) (h₂ : L.IsDeadNerodeClass q₂) : q₁ = q₂ := by
   obtain ⟨u₁, rfl⟩ := L.nerodeQuotientMk_surjective q₁
   obtain ⟨u₂, rfl⟩ := L.nerodeQuotientMk_surjective q₂
@@ -945,16 +947,16 @@ theorem eq_of_isDeadNerodeClass {L : Language α} {q₁ q₂ : L.NerodeQuotient}
 
 /-- A language has at most one dead Nerode equivalence class. -/
 theorem subsingleton_isDeadNerodeClass (L : Language α) :
-    Subsingleton {q : L.NerodeQuotient // L.IsDeadNerodeClass q} :=
+    Subsingleton {q : NerodeQuotient L // L.IsDeadNerodeClass q} :=
   ⟨fun q₁ q₂ ↦ Subtype.ext (eq_of_isDeadNerodeClass q₁.2 q₂.2)⟩
 
 /-- The subtype of live (non-dead) Myhill–Nerode equivalence classes of `L`. -/
 def LiveNerodeQuotient (L : Language α) : Type _ :=
-  {q : L.NerodeQuotient // ¬ L.IsDeadNerodeClass q}
+  {q : NerodeQuotient L // ¬ L.IsDeadNerodeClass q}
 
 /-- Definitional unfolding of `Language.LiveNerodeQuotient`. -/
 theorem liveNerodeQuotient_def (L : Language α) :
-    L.LiveNerodeQuotient = {q : L.NerodeQuotient // ¬ L.IsDeadNerodeClass q} := rfl
+    L.LiveNerodeQuotient = {q : NerodeQuotient L // ¬ L.IsDeadNerodeClass q} := rfl
 
 /-- Number of live Myhill–Nerode equivalence classes of `L`. -/
 noncomputable def liveStateCount (L : Language α) : ℕ := Nat.card L.LiveNerodeQuotient
@@ -963,16 +965,16 @@ noncomputable def liveStateCount (L : Language α) : ℕ := Nat.card L.LiveNerod
 theorem liveStateCount_def (L : Language α) :
     L.liveStateCount = Nat.card L.LiveNerodeQuotient := rfl
 
-/-- `L.LiveNerodeQuotient` is finite if and only if `L.NerodeQuotient` is finite. -/
+/-- `L.LiveNerodeQuotient` is finite if and only if `NerodeQuotient L` is finite. -/
 theorem finite_liveNerodeQuotient_iff_finite_nerodeQuotient (L : Language α) :
-    Finite L.LiveNerodeQuotient ↔ Finite L.NerodeQuotient := by
+    Finite L.LiveNerodeQuotient ↔ Finite (NerodeQuotient L) := by
   classical
   constructor
   · intro hlive
-    have : Subsingleton {q : L.NerodeQuotient // L.IsDeadNerodeClass q} :=
+    have : Subsingleton {q : NerodeQuotient L // L.IsDeadNerodeClass q} :=
       subsingleton_isDeadNerodeClass L
-    let e : L.NerodeQuotient →
-        L.LiveNerodeQuotient ⊕ {q : L.NerodeQuotient // L.IsDeadNerodeClass q} :=
+    let e : NerodeQuotient L →
+        L.LiveNerodeQuotient ⊕ {q : NerodeQuotient L // L.IsDeadNerodeClass q} :=
       fun q ↦ if h : L.IsDeadNerodeClass q then Sum.inr ⟨q, h⟩ else Sum.inl ⟨q, h⟩
     refine Finite.of_injective e fun q₁ q₂ h ↦ ?_
     by_cases h₁ : L.IsDeadNerodeClass q₁ <;> by_cases h₂ : L.IsDeadNerodeClass q₂
@@ -1023,7 +1025,7 @@ theorem natCard_liveNerodeQuotient_le_of_accepts_eq {M : DFA α σ} {L : Languag
 Nerode-distinguishable live prefixes. -/
 theorem card_le_liveStateCount_of_distinguishable (L : Language α) [Finite L.LiveNerodeQuotient]
     (S : Finset (List α))
-    (hdist : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ L.NerodeCongruence u v)
+    (hdist : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ NerodeCongruence L u v)
     (hlive : ∀ u ∈ S, ∃ w : List α, u ++ w ∈ L) : S.card ≤ L.liveStateCount := by
   let f : S → L.LiveNerodeQuotient :=
     fun u ↦ ⟨L.nerodeQuotientMk u.1, (not_isDeadNerodeClass_mk_iff L u.1).mpr (hlive u.1 u.2)⟩
@@ -1037,7 +1039,7 @@ theorem card_le_liveStateCount_of_distinguishable (L : Language α) [Finite L.Li
 /-- Distinguishability lower bound on `L.liveStateCount` for `u : Fin n → List α`. -/
 theorem le_liveStateCount_of_distinguishable (L : Language α) [Finite L.LiveNerodeQuotient]
     {n : ℕ} (u : Fin n → List α)
-    (hdist : ∀ i j : Fin n, i ≠ j → ¬ L.NerodeCongruence (u i) (u j))
+    (hdist : ∀ i j : Fin n, i ≠ j → ¬ NerodeCongruence L (u i) (u j))
     (hlive : ∀ i : Fin n, ∃ w : List α, u i ++ w ∈ L) : n ≤ L.liveStateCount := by
   let f : Fin n → L.LiveNerodeQuotient :=
     fun i ↦ ⟨L.nerodeQuotientMk (u i), (not_isDeadNerodeClass_mk_iff L (u i)).mpr (hlive i)⟩
@@ -1389,14 +1391,15 @@ theorem liveStateCount_evenFalseLang : evenFalseLang.liveStateCount = 2 := by
   omega
 
 /-- The complete minimal DFA for `evenFalseLang` requires `3` states (`2` live + `1` dead). -/
-theorem natCard_nerodeQuotient_evenFalseLang : Nat.card evenFalseLang.NerodeQuotient = 3 := by
+theorem natCard_nerodeQuotient_evenFalseLang :
+    Nat.card (PaperLib.Automata.NerodeQuotient evenFalseLang) = 3 := by
   have hacc : evenFalsePartialDFA.toDFA.accepts = evenFalseLang :=
     evenFalsePartialDFA.accepts_eq_toDFA_accepts.symm.trans evenFalsePartialDFA_accepts
   have hreg : evenFalseLang.IsRegular :=
     Language.isRegular_iff.mpr ⟨Option Bool, inferInstance, evenFalsePartialDFA.toDFA, hacc⟩
-  have hle : Nat.card evenFalseLang.NerodeQuotient ≤ 3 := by
+  have hle : Nat.card (PaperLib.Automata.NerodeQuotient evenFalseLang) ≤ 3 := by
     simpa using Language.natCard_nerodeQuotient_le_of_accepts_eq hacc
-  have hge : 3 ≤ Nat.card evenFalseLang.NerodeQuotient := by
+  have hge : 3 ≤ Nat.card (PaperLib.Automata.NerodeQuotient evenFalseLang) := by
     have := (evenFalseLang.isRegular_iff_finite_nerodeQuotient).mp hreg
     let u : Fin 3 → List Bool := ![[], [false], [true]]
     have h0mem : [] ∈ evenFalseLang := mem_evenFalseLang_iff.mpr ⟨Even.zero, by simp⟩

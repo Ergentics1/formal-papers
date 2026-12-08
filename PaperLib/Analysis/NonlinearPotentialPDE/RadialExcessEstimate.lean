@@ -8,37 +8,31 @@ module
 public import PaperLib.Analysis.NonlinearPotentialPDE.RadialMoserBound
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
-import TauCeti.Analysis.Sobolev.W1p.Extension
 
 /-!
-# Weighted Hessian Estimates, Not-Case-A Excess, Meyers Integrability, and Flux Linearization
+# Weighted Hessian Estimates and Not-Case-A `L²` Gradient Excess
 
-This module provides the four key quantitative ingredients needed for the scale-invariant gradient
-excess decay (Case B and the combined Case A / Case B iteration) for regularized radial elliptic
+This module provides the weighted Hessian integral bound and the Not-Case-A small `L²` gradient
+excess estimate needed for scale-invariant gradient excess decay for regularized radial elliptic
 equations `-div (w.flux (∇ hcl)) = 0`:
 
 1. **Weighted Hessian integral bound** (`exists_weighted_hessian_integral_le`): testing the
    differentiated energy PDE against `ψ² / (κ + W_M - W)` yields
    `∫_{B_{r/2}} hessianEnergyDensity / (κ + W_M - W) ≤ C(n, θLo, θHi) r⁻² |B_{r/2}|`.
-2. **Not-Case-A small `L²` gradient excess** (`exists_grad_excess_le_of_small_levelSet`): if the
+2. **Energy-to-norm lower bound** (`norm_ge_of_two_energy_ge`): a half-maximum radial energy
+   lower bound `w.energy M ≤ 2 * w.energy ξ` implies a scale-invariant lower bound `c M ≤ ‖ξ‖`.
+3. **Not-Case-A small `L²` gradient excess** (`exists_grad_excess_le_of_small_levelSet`): if the
    lower energy level set occupies at most a `θ`-fraction of `B_{r/2}`, then there is a non-zero
    vector `ξ₀` with `c₀ M ≤ ‖ξ₀‖ ≤ M` such that
-   `⨍_{B_{r/2}} ‖∇ hcl - ξ₀‖² ≤ C (√δ + √θ) M²`.
-3. **Average flux difference matrix and Meyers higher integrability** (`avgFluxMatrix`,
-   `exists_meyers_grad_sub_const`): the secant matrix `A_avg` for `u₀(x) = hcl(x) - ⟪ξ₀, x⟫` is
-   uniformly elliptic on `B_{r/2}` after dividing by `w.μ (M²)`, giving higher integrability of
-   `∇ hcl - ξ₀` on `B_{r/4}`.
-4. **Second-order flux linearization remainder** (`norm_flux_sub_linear_le`): under
-   `s² |μ''(s)| ≤ C₂ μ(s)`,
-   `‖w.flux ξ - w.flux ξ₀ - w.fluxDeriv ξ₀ (ξ - ξ₀)‖ ≤ C (μ(M²)/M) ‖ξ - ξ₀‖²`.
+   `∫_{B_{r/2}} ‖∇ hcl - ξ₀‖² ≤ C (√δ + √θ) M² |B_{r/2}|`.
+
+The companion secant-matrix ellipticity, Meyers higher integrability, and second-order flux
+linearization estimates are developed in
+`PaperLib.Analysis.NonlinearPotentialPDE.RadialSecantBounds`.
 
 ## References
 

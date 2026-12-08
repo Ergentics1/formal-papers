@@ -29,10 +29,9 @@ abelian groups under standard Lean axioms:
 2. **Characteristic-two binomial expansion and polynomial uniqueness**: in any commutative ring of
    characteristic $2$, $(x + 1)^s$ expands over the powerset of `BooleanFunction.bitSupport`
    (`BooleanFunction.add_one_pow_eq_sum_powerset_bitSupport`), and over any finite field $F$ of
-   cardinality $2^m$ a linear combination of bit-support products $\prod_{b \in A} x^{2^b}$ that
-   vanishes identically on $F$ has all coefficients equal to zero
-   (`BooleanFunction.eq_zero_of_sum_pow_bitSum_eq_zero'`, with compatibility wrapper
-   `BooleanFunction.eq_zero_of_sum_pow_bitSum_eq_zero`).
+   cardinality $2^m$ a linear combination of bit-support products $\prod_{b \in A} x^{2^b}$ with
+   top coefficient $c_{\mathrm{univ}} = 0$ that vanishes identically on $F$ has all coefficients
+   equal to zero (`BooleanFunction.eq_zero_of_sum_pow_bitSum_eq_zero`).
 3. **Subgroup-minus-one rigidity in finite cyclic abelian groups**: if a finite subset $B$ of a
    finite cyclic additive commutative group $G$ satisfies $|B| \ge 3$, trivial translation
    stabilizer, and the single-deletion translation property ($B \setminus \{x\} \subseteq B + r$
@@ -51,7 +50,6 @@ abelian groups under standard Lean axioms:
   `BooleanFunction.popcount_eq_two_iff_two_pow_mul_add_one`: bridge to `Nat.popcount` and exact
   weight-two exponent decomposition.
 - `BooleanFunction.add_one_pow_eq_sum_powerset_bitSupport`,
-  `BooleanFunction.eq_zero_of_sum_pow_bitSum_eq_zero'`,
   `BooleanFunction.eq_zero_of_sum_pow_bitSum_eq_zero`: characteristic-two powerset expansion and
   reduced polynomial evaluation uniqueness over finite fields of cardinality $2^m$.
 - `BooleanFunction.exists_addSubgroup_sdiff_singleton_of_stepOne`,

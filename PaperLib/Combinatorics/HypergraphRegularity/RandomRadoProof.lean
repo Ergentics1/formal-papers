@@ -180,8 +180,8 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
       rcases mem_filter.mp hU with ⟨hUp, hnot⟩
       dsimp only [IsRado] at hnot; push Not at hnot; obtain ⟨χ, hχ⟩ := hnot
       let I c := U.filter fun v ↦ χ v.1 = c
-      have hIi c : (radoHypergraph A' N).IsStrongIndep (I c) :=
-        isStrongIndep_iff.mpr fun e he hs ↦ by
+      have hIi c : (radoHypergraph A' N).IsWeakIndep (I c) :=
+        isWeakIndep_iff.mpr fun e he hs ↦ by
           obtain ⟨_, x, hi, him, hsol⟩ := (mem_radoHypergraph_edges A' N).mp he
           have hv j : x j ∈ I c := hs (him ▸ mem_image.mpr ⟨j, mem_univ _, rfl⟩)
           exact hχ (fun j ↦ (x j).1)

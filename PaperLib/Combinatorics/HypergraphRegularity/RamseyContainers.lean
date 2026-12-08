@@ -308,12 +308,12 @@ private lemma card_edges_copyHypergraph_le {k v : ℕ} (F : UniformHypergraph k 
         rw [Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin]
     _ = v.factorial * n.choose v := Nat.descFactorial_eq_factorial_mul_choose n v
 
-private lemma isStrongIndep_copyHypergraph_iff {k v n : ℕ} {F : UniformHypergraph k (Fin v)}
+private lemma isWeakIndep_copyHypergraph_iff {k v n : ℕ} {F : UniformHypergraph k (Fin v)}
     {I : Finset (CompleteEdge k n)} :
-    (copyHypergraph F n).IsStrongIndep I ↔
+    (copyHypergraph F n).IsWeakIndep I ↔
       ¬ ∃ f : Fin v → Fin n, Function.Injective f ∧
         ∀ e ∈ F.edges, e.image f ∈ I.image Subtype.val := by
-  rw [isStrongIndep_iff]
+  rw [isWeakIndep_iff]
   constructor
   · rintro hI ⟨f, hfinj, hf⟩
     let φ : Fin v ↪ Fin n := ⟨f, hfinj⟩
@@ -873,8 +873,8 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
         obtain ⟨χ, hχ⟩ := hnotG'
         let I : Fin q → Finset (CompleteEdge k n) := fun i ↦
           (univ : Finset (CompleteEdge k n)).filter fun e ↦ e.1 ∈ G ∧ χ e.1 = i
-        have hI_indep : ∀ i : Fin q, ℋ.IsStrongIndep (I i) := fun i ↦ by
-          rw [isStrongIndep_copyHypergraph_iff]
+        have hI_indep : ∀ i : Fin q, ℋ.IsWeakIndep (I i) := fun i ↦ by
+          rw [isWeakIndep_copyHypergraph_iff]
           rintro ⟨f₀, hf₀inj, hf₀⟩
           refine hχ i ⟨f₀, hf₀inj, fun e he ↦ ?_⟩
           rcases mem_image.mp (hf₀ e he) with ⟨y, hyI, hyEq⟩

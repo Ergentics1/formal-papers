@@ -14,7 +14,7 @@ axioms:
 
 1. **Connected spanning-subgraph alternating sum and spanning-tree finset**: We define the finite
    set `SimpleGraph.spanningTreeEdgeFinset` of spanning trees (identifying membership with
-   `SimpleGraph.IsSpanningTree`) and the connected spanning-subgraph alternating sum
+   `PaperLib.SimpleGraph.IsSpanningTree`) and the connected spanning-subgraph alternating sum
    `SimpleGraph.connectedSpanningAlternatingSum` ($\mu(G) = \sum_{F \subseteq E(G),\, c(V, F) = 1}
    (-1)^{|F|} = [X^1] P_G(X)$), both without decidability typeclasses in their signatures.
 2. **Deletion-contraction sign alternation and spanning-tree majorant**: By edge
@@ -125,10 +125,10 @@ private lemma isAcyclic_fromEdgeSet_of_card_eq [Fintype V] {F : Finset (Sym2 V)}
     omega
 
 /-- Membership of `T` in `G.spanningTreeEdgeFinset` is equivalent to
-`G.IsSpanningTree (T : Set _)`. -/
+`PaperLib.SimpleGraph.IsSpanningTree G (T : Set _)`. -/
 theorem mem_spanningTreeEdgeFinset_iff_isSpanningTree [Fintype V] {G : SimpleGraph V}
     {T : Finset (Sym2 V)} :
-    T ∈ G.spanningTreeEdgeFinset ↔ G.IsSpanningTree (T : Set (Sym2 V)) := by
+    T ∈ G.spanningTreeEdgeFinset ↔ PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V)) := by
   rw [mem_spanningTreeEdgeFinset, isSpanningTree_iff]
   refine ⟨fun ⟨hTG, hcomp, hcard⟩ ↦ ⟨hTG, ?_⟩, fun ⟨hTG, htree⟩ ↦ ⟨hTG, ?_, ?_⟩⟩
   · have hpos : 0 < Fintype.card V := by omega

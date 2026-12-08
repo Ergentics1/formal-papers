@@ -27,8 +27,12 @@ axioms.
 - `BoundaryElement.ClosedOrientableSurfaceMesh.card_vertices_ge_two`,
   `BoundaryElement.ClosedOrientableSurfaceMesh.card_faces_ge_two`: non-degeneracy lower bounds
   `2 ≤ |V|` and `2 ≤ |F|`.
-- `BoundaryElement.ClosedOrientableSurfaceMesh.IsTriangulated`: triangulation condition
-  `3 * |F| = 2 * |E|`.
+- `BoundaryElement.ClosedOrientableSurfaceMesh.faceEdges`,
+  `BoundaryElement.ClosedOrientableSurfaceMesh.sum_card_faceEdges`,
+  `BoundaryElement.ClosedOrientableSurfaceMesh.IsTriangulated`,
+  `BoundaryElement.ClosedOrientableSurfaceMesh.three_mul_card_faces_of_isTriangulated`:
+  per-face boundary edge sets, double-counting identity `∑ f, |faceEdges f| = 2 * |E|`, and the
+  triangulation condition that every face has three incident edges (implying `3 * |F| = 2 * |E|`).
 - `BoundaryElement.ClosedOrientableSurfaceMesh.faceEdgeMatrix`,
   `BoundaryElement.ClosedOrientableSurfaceMesh.vertexEdgeMatrix`,
   `BoundaryElement.ClosedOrientableSurfaceMesh.faceEdgeMatrix_transpose_mul_vertexEdgeMatrix`:
@@ -133,17 +137,60 @@ theorem card_faces_ge_two : 2 ≤ Fintype.card M.F := by
   obtain ⟨e⟩ := M.nonemptyE
   exact Fintype.one_lt_card_iff.mpr ⟨M.tPlus e, M.tMinus e, M.tPlus_ne_tMinus e⟩
 
-/-- A closed orientable surface mesh is *triangulated* if every face has three edges on its
-boundary and each edge is shared by two faces, i.e., `3 * |F| = 2 * |E|`. -/
+/-- The finite set of mesh edges incident to a face `f`, i.e., edges `e` with `t⁺ e = f` or
+`t⁻ e = f`. -/
+def faceEdges (f : M.F) : Finset M.E :=
+  Finset.univ.filter fun e ↦ M.tPlus e = f ∨ M.tMinus e = f
+
+/-- Definitional unfolding of `faceEdges`. -/
+theorem faceEdges_def (f : M.F) :
+    M.faceEdges f = Finset.univ.filter fun e ↦ M.tPlus e = f ∨ M.tMinus e = f := by rfl
+
+@[simp, grind =] theorem mem_faceEdges_iff (f : M.F) (e : M.E) :
+    e ∈ M.faceEdges f ↔ M.tPlus e = f ∨ M.tMinus e = f := by
+  simp [faceEdges]
+
+/-- Double-counting identity for face-edge incidences: summing the number of boundary edges over
+all faces equals `2 * |E|`, since every edge separates two distinct faces (`t⁺ e ≠ t⁻ e`). -/
+theorem sum_card_faceEdges :
+    ∑ f : M.F, (M.faceEdges f).card = 2 * Fintype.card M.E := by
+  have h1 : ∀ f : M.F, (M.faceEdges f).card =
+      ∑ e : M.E, if M.tPlus e = f ∨ M.tMinus e = f then 1 else 0 := fun f ↦ by
+    rw [faceEdges, Finset.card_filter]
+  simp_rw [h1]
+  rw [Finset.sum_comm]
+  have h2 : ∀ e : M.E,
+      (∑ f : M.F, if M.tPlus e = f ∨ M.tMinus e = f then 1 else 0) = 2 := fun e ↦ by
+    rw [← Finset.card_filter]
+    have hset : (Finset.univ.filter fun f : M.F ↦ M.tPlus e = f ∨ M.tMinus e = f) =
+        {M.tPlus e, M.tMinus e} := by
+      ext f
+      simp [eq_comm]
+    rw [hset, Finset.card_pair (M.tPlus_ne_tMinus e)]
+  simp_rw [h2]
+  simp [mul_comm]
+
+/-- A closed orientable surface mesh is *triangulated* if every face has exactly three edges on its
+boundary. -/
 def IsTriangulated : Prop :=
-  3 * Fintype.card M.F = 2 * Fintype.card M.E
+  ∀ f : M.F, (M.faceEdges f).card = 3
 
 /-- Definitional unfolding of `ClosedOrientableSurfaceMesh.IsTriangulated`. -/
 theorem isTriangulated_def :
-    M.IsTriangulated ↔ 3 * Fintype.card M.F = 2 * Fintype.card M.E := Iff.rfl
+    M.IsTriangulated ↔ ∀ f : M.F, (M.faceEdges f).card = 3 := Iff.rfl
 
 @[simp, grind =] theorem isTriangulated_iff :
-    M.IsTriangulated ↔ 3 * Fintype.card M.F = 2 * Fintype.card M.E := Iff.rfl
+    M.IsTriangulated ↔ ∀ f : M.F, (M.faceEdges f).card = 3 := Iff.rfl
+
+/-- On a triangulated closed orientable surface mesh, double counting face-edge incidences yields
+`3 * |F| = 2 * |E|`. -/
+theorem three_mul_card_faces_of_isTriangulated (h : M.IsTriangulated) :
+    3 * Fintype.card M.F = 2 * Fintype.card M.E := by
+  rw [isTriangulated_iff] at h
+  have hsum := M.sum_card_faceEdges
+  simp_rw [h] at hsum
+  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
+  omega
 
 /-- The face-edge incidence matrix `Σ̃ : Matrix M.E M.F ℝ` with entry `+1` if `f = tPlus e`,
 `-1` if `f = tMinus e`, and `0` otherwise. -/
@@ -516,12 +563,12 @@ theorem finrank_quasiHarmonicSubspace_int :
   have h := M.finrank_quasiHarmonicSubspace_add
   omega
 
-/-- On a triangulated closed orientable surface mesh (`3 * |F| = 2 * |E|`), Euler's relation
+/-- On a triangulated closed orientable surface mesh (where `3 * |F| = 2 * |E|`), Euler's relation
 simplifies to `|F| + 4 = 2 * |V| + 2 * dim W^H`. -/
 theorem card_faces_add_four_of_isTriangulated (h : M.IsTriangulated) :
     Fintype.card M.F + 4 =
       2 * Fintype.card M.V + 2 * Module.finrank ℝ M.quasiHarmonicSubspace := by
-  rw [isTriangulated_iff] at h
+  have hcount := M.three_mul_card_faces_of_isTriangulated h
   have he := M.finrank_quasiHarmonicSubspace_add
   omega
 
@@ -598,10 +645,10 @@ def tetrahedronMesh : ClosedOrientableSurfaceMesh.{0, 0, 0} where
 @[simp] theorem card_faces_tetrahedronMesh : Fintype.card tetrahedronMesh.F = 4 := by
   decide
 
-/-- The tetrahedron mesh is triangulated (`3 * 4 = 2 * 6`). -/
+/-- The tetrahedron mesh is triangulated (every face has `3` incident edges). -/
 theorem tetrahedronMesh_isTriangulated : tetrahedronMesh.IsTriangulated := by
-  rw [ClosedOrientableSurfaceMesh.isTriangulated_iff, card_faces_tetrahedronMesh,
-    card_edges_tetrahedronMesh]
+  intro f
+  fin_cases f <;> decide
 
 /-- The tetrahedron mesh is simply connected (`dim W^H = 0`). -/
 @[simp] theorem finrank_quasiHarmonicSubspace_tetrahedronMesh :
@@ -679,10 +726,10 @@ def octahedronMesh : ClosedOrientableSurfaceMesh.{0, 0, 0} where
 @[simp] theorem card_faces_octahedronMesh : Fintype.card octahedronMesh.F = 8 := by
   decide
 
-/-- The octahedron mesh is triangulated (`3 * 8 = 2 * 12`). -/
+/-- The octahedron mesh is triangulated (every face has `3` incident edges). -/
 theorem octahedronMesh_isTriangulated : octahedronMesh.IsTriangulated := by
-  rw [ClosedOrientableSurfaceMesh.isTriangulated_iff, card_faces_octahedronMesh,
-    card_edges_octahedronMesh]
+  intro f
+  fin_cases f <;> decide
 
 /-- The octahedron mesh is simply connected (`dim W^H = 0`). -/
 @[simp] theorem finrank_quasiHarmonicSubspace_octahedronMesh :
@@ -791,9 +838,31 @@ def torus7Mesh : ClosedOrientableSurfaceMesh.{0, 0, 0} where
   change Fintype.card (ZMod 7 × Bool) = 14
   simp [Fintype.card_prod, ZMod.card]
 
-/-- The seven-vertex minimal torus mesh is triangulated (`3 * 14 = 2 * 21`). -/
+/-- The seven-vertex minimal torus mesh is triangulated (every face has `3` incident edges). -/
 theorem torus7Mesh_isTriangulated : torus7Mesh.IsTriangulated := by
-  rw [ClosedOrientableSurfaceMesh.isTriangulated_iff, card_faces_torus7Mesh, card_edges_torus7Mesh]
+  intro (f : ZMod 7 × Bool)
+  change (Finset.univ.filter fun e : ZMod 7 × Fin 3 ↦
+    torus7TPlus e = f ∨ torus7TMinus e = f).card = 3
+  rcases f with ⟨i, b⟩
+  cases b
+  · have hset : (Finset.univ.filter fun e : ZMod 7 × Fin 3 ↦
+        torus7TPlus e = (i, false) ∨ torus7TMinus e = (i, false)) =
+        {(i, 0), (i + 1, 1), (i, 2)} := by
+      ext ⟨j, k⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Finset.mem_singleton]
+      fin_cases k <;> simp [torus7TPlus, torus7TMinus, sub_eq_iff_eq_add]
+    rw [hset]
+    simp
+  · have hset : (Finset.univ.filter fun e : ZMod 7 × Fin 3 ↦
+        torus7TPlus e = (i, true) ∨ torus7TMinus e = (i, true)) =
+        {(i + 2, 0), (i, 1), (i, 2)} := by
+      ext ⟨j, k⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Finset.mem_singleton]
+      fin_cases k <;> simp [torus7TPlus, torus7TMinus, sub_eq_iff_eq_add]
+    rw [hset]
+    simp
 
 /-- The seven-vertex minimal torus mesh has genus `1`, i.e., `dim W^H = 2`. -/
 @[simp] theorem finrank_quasiHarmonicSubspace_torus7Mesh :

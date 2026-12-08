@@ -328,7 +328,7 @@ lemma transposeCLM_apply {ι : Type*} (A : Matrix ι ι ℂ) :
     transposeCLM ι A = Aᵀ := rfl
 
 /-- Matrix-vector multiplication as a continuous `ℂ`-bilinear map. -/
-noncomputable def mulVecCLM (ι : Type*) [Fintype ι] :
+noncomputable def matMulVecCLM (ι : Type*) [Fintype ι] :
     Matrix ι ι ℂ →L[ℂ] (ι → ℂ) →L[ℂ] (ι → ℂ) :=
   LinearMap.mkContinuous₂
     { toFun := fun A ↦
@@ -341,8 +341,8 @@ noncomputable def mulVecCLM (ι : Type*) [Fintype ι] :
     fun A v ↦ by simpa using Matrix.linfty_opNorm_mulVec A v
 
 @[simp]
-lemma mulVecCLM_apply {ι : Type*} [Fintype ι] (A : Matrix ι ι ℂ) (v : ι → ℂ) :
-    mulVecCLM ι A v = A *ᵥ v := rfl
+lemma matMulVecCLM_apply {ι : Type*} [Fintype ι] (A : Matrix ι ι ℂ) (v : ι → ℂ) :
+    matMulVecCLM ι A v = A *ᵥ v := rfl
 
 /-- Matrix multiplication as a continuous `ℂ`-bilinear map. -/
 noncomputable def matMulCLM (ι : Type*) [Fintype ι] :
@@ -449,7 +449,7 @@ theorem fderiv_mat_mulVec_apply {ι E : Type*} [Fintype ι]
     fderiv ℂ (fun w ↦ A w *ᵥ u w) z v =
       (fderiv ℂ A z v) *ᵥ u z + A z *ᵥ (fderiv ℂ u z v) := by
   have hmv : IsBoundedBilinearMap ℂ (fun p : Matrix ι ι ℂ × (ι → ℂ) ↦ p.1 *ᵥ p.2) :=
-    (mulVecCLM ι).isBoundedBilinearMap
+    (matMulVecCLM ι).isBoundedBilinearMap
   have hd := (hmv.hasFDerivAt (A z, u z)).comp z (hA.hasFDerivAt.prodMk hu.hasFDerivAt)
   have h := congrArg (fun L : E →L[ℂ] (ι → ℂ) ↦ L v) hd.fderiv
   refine h.trans ?_
@@ -463,7 +463,7 @@ theorem differentiableOn_mat_mulVec {ι E : Type*} [Fintype ι]
     DifferentiableOn ℂ (fun w ↦ A w *ᵥ u w) U := by
   intro z hz
   have hmv : IsBoundedBilinearMap ℂ (fun p : Matrix ι ι ℂ × (ι → ℂ) ↦ p.1 *ᵥ p.2) :=
-    (mulVecCLM ι).isBoundedBilinearMap
+    (matMulVecCLM ι).isBoundedBilinearMap
   have h := (hmv.hasFDerivAt (A z, u z)).differentiableAt.comp_differentiableWithinAt z
     ((hA z hz).prodMk (hu z hz))
   exact h

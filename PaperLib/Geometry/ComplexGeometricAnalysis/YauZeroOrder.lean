@@ -696,7 +696,7 @@ theorem det_hermMat_eq_exp_mul_det_of_wedgePow {n : ℕ} {W : Opens (Fin n → �
 of a `HolomorphicCover`. -/
 private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [CompactSpace M]
     [MeasurableSpace M] [BorelSpace M] {n : ℕ} (cov : HolomorphicCover E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
@@ -907,14 +907,14 @@ private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [Compact
 produces a measurable subset `Q ⊆ closedBall 0 (3/2)` in some chart `cov.dom i` on which
 `φ ∘ cov.chart i ≤ φ x_min + c₀ / 32` and whose Lebesgue measure is bounded below by
 `vBall / (exp M_F * C₀ ^ n) ^ 2`. -/
-private lemma blocki_abp_local_volume {n : ℕ} (hn_pos : 1 ≤ n)
-    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_pos : 1 ≤ n)
+    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀)
     (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
       ∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re)
-    {M_F : ℝ} (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahler E)
+    {M_F : ℝ} (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahlerForm E)
     (F : M → ℝ) (hF_bd : ∀ x, |F x| ≤ M_F)
     (hMA : ∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x)
     (x_min : M) (hx_min : IsMinOn φ Set.univ x_min) :
@@ -1349,7 +1349,7 @@ connected Hausdorff complex `n`-manifold (`n ≥ 1`), there exists `C_osc > 0` d
 `∀ x y, |φ x - φ y| ≤ C_osc`. -/
 theorem yau_c0_osc_bound [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀)
     (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
       ∀ v : Fin n → ℂ,
@@ -1357,7 +1357,7 @@ theorem yau_c0_osc_bound [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] 
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re)
     {M_F : ℝ} (_hMF_nn : 0 ≤ M_F) :
     ∃ C_osc : ℝ, 0 < C_osc ∧
-      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahler E →
+      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahlerForm E →
         ∀ (F : M → ℝ), (∀ x, |F x| ≤ M_F) →
         (∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) →
         ∀ x y : M, |φ x - φ y| ≤ C_osc := by

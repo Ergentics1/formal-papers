@@ -157,6 +157,23 @@ private lemma list_ofFn_update_zero {α : Type*} {n : ℕ} (hn : 1 ≤ n) (v : F
       intro h; exact Nat.succ_ne_zero k (congrArg Fin.val h)
     simp [List.getElem_tail, hne]
 
+private lemma list_ofFn_update_const {α : Type*} {n : ℕ} (i : Fin n) (e a : α) :
+    List.ofFn (Function.update (fun _ : Fin n ↦ e) i a) =
+      List.replicate i.val e ++ a :: List.replicate (n - 1 - i.val) e := by
+  have hi := i.isLt
+  refine List.ext_getElem (by simp; omega) fun k hk1 _ ↦ ?_
+  have hkn : k < n := by simpa using hk1
+  rw [List.getElem_ofFn, List.getElem_append]
+  by_cases hlt : k < i.val
+  · have hne : (⟨k, hkn⟩ : Fin n) ≠ i := fun h ↦ by
+      have := congrArg Fin.val h; dsimp at this; omega
+    simp [hlt, hne]
+  · simp only [List.length_replicate, hlt, ↓reduceDIte]
+    by_cases heq : k = i.val
+    · simp [heq]
+    · have hne : (⟨k, hkn⟩ : Fin n) ≠ i := fun h ↦ heq (congrArg Fin.val h)
+      simp [hne, List.getElem_cons, show k - i.val ≠ 0 by omega]
+
 end Helpers
 
 /-! ### Section 1: Discrete Krasner `(m, n)`-Hyperrings (`DiscreteHyper`) -/
@@ -270,10 +287,16 @@ instance instCommNarySemigroup {M : Type*} [CommMonoid M] {n : ℕ} :
 instance instNaryMonoidWithZero {M : Type*} [MonoidWithZero M] {n : ℕ} [n.AtLeastTwo] :
     NaryMonoidWithZero (DiscreteHyper M) n where
   two_le_n := Nat.AtLeastTwo.prop
-  nmul_one_pad a := by
-    have hn : 1 ≤ n := Nat.le_trans (by decide) (Nat.AtLeastTwo.prop (n := n))
-    rw [nmul_eq, comp_singlePad' DiscreteHyper.val, val_one, list_ofFn_singlePad hn,
-      List.prod_cons, List.prod_replicate, one_pow, mul_one]
+  nmul_one i a := by
+    rw [nmul_eq]
+    apply DiscreteHyper.ext
+    have hfn : (fun j : Fin n ↦ (Function.update (fun _ ↦ (1 : DiscreteHyper M)) i a j).val) =
+        Function.update (fun _ : Fin n ↦ (1 : M)) i a.val := by
+      ext j; by_cases hj : j = i
+      · subst hj; simp
+      · simp [Function.update_of_ne hj]
+    rw [hfn, list_ofFn_update_const, List.prod_append, List.prod_cons, List.prod_replicate,
+      List.prod_replicate, one_pow, one_pow, one_mul, mul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := by
     rw [nmul_eq]
     apply DiscreteHyper.ext
@@ -498,10 +521,9 @@ via `haddN v := haddList (List.ofFn v)` and `nmul v := (List.ofFn v).foldr (· *
     simp only [← List.prod_eq_foldr, Fin.prod_ofFn]
     exact Equiv.prod_comp σ v
   two_le_n := Nat.AtLeastTwo.prop
-  nmul_one_pad a := by
-    have hn : 1 ≤ n := Nat.le_trans (by decide) (Nat.AtLeastTwo.prop (n := n))
-    simp only [← List.prod_eq_foldr, list_ofFn_singlePad hn, List.prod_cons, List.prod_replicate,
-      one_pow, mul_one]
+  nmul_one i a := by
+    simp only [← List.prod_eq_foldr, list_ofFn_update_const, List.prod_append, List.prod_cons,
+      List.prod_replicate, one_pow, one_mul, mul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := by
     simp only [← List.prod_eq_foldr]
     exact List.prod_eq_zero (List.mem_ofFn.mpr ⟨i, hi⟩)
@@ -775,10 +797,20 @@ instance instNaryMonoidWithZero {G H : Type*} {n : ℕ}
     [Zero G] [NaryMonoidWithZero G n] [Zero H] [NaryMonoidWithZero H n] :
     NaryMonoidWithZero (G × H) n where
   two_le_n := NaryMonoidWithZero.two_le_n (G := G) (n := n)
-  nmul_one_pad a := by
-    apply Prod.ext <;> simp only [nmul_eq, comp_singlePad', Prod.fst_one, Prod.snd_one]
-    · exact NaryMonoidWithZero.nmul_one_pad (n := n) a.1
-    · exact NaryMonoidWithZero.nmul_one_pad (n := n) a.2
+  nmul_one i a := by
+    apply Prod.ext
+    · have h1 : (fun k : Fin n ↦ (Function.update (fun _ ↦ (1 : G × H)) i a k).1) =
+          Function.update (fun _ ↦ (1 : G)) i a.1 := by
+        ext k; by_cases hk : k = i
+        · subst hk; simp
+        · simp [Function.update_of_ne hk]
+      rw [nmul_eq, h1, NaryMonoidWithZero.nmul_one]
+    · have h2 : (fun k : Fin n ↦ (Function.update (fun _ ↦ (1 : G × H)) i a k).2) =
+          Function.update (fun _ ↦ (1 : H)) i a.2 := by
+        ext k; by_cases hk : k = i
+        · subst hk; simp
+        · simp [Function.update_of_ne hk]
+      rw [nmul_eq, h2, NaryMonoidWithZero.nmul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := Prod.ext
     (NaryMonoidWithZero.nmul_eq_zero_of_eq_zero (congrArg Prod.fst hi))
     (NaryMonoidWithZero.nmul_eq_zero_of_eq_zero (congrArg Prod.snd hi))

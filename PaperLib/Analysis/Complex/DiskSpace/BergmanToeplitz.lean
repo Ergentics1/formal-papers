@@ -120,7 +120,7 @@ theorem normedBergmanKernel_apply_of_mem (b : ℂ) (hb : b ∈ ball (0 : ℂ) 1)
     (hw : w ∈ ball (0 : ℂ) 1) :
     normedBergmanKernel b hb w = ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) * (1 - star b * w)⁻¹ ^ 2 := by
   rw [normedBergmanKernel_def, smul_apply, reproducingKernel_apply_of_mem b hb hw,
-    bergmanKernel_def]
+    diskBergmanKernel_def]
 
 /-- Outside `ball 0 1`, `normedBergmanKernel b hb` vanishes. -/
 @[grind =]
@@ -301,7 +301,7 @@ theorem bergmanToeplitz_apply_eval (φ : Lp ℂ ∞ diskAreaMeasure) (f : DiskBe
   rw [← inner_reproducingKernel hb, inner_bergmanToeplitz_apply]
   refine integral_congr_ae ?_
   filter_upwards [ae_mem_ball_diskAreaMeasure] with w hw
-  rw [reproducingKernel_apply_of_mem b hb hw, bergmanKernel_def, star_pow, star_inv₀, star_sub,
+  rw [reproducingKernel_apply_of_mem b hb hw, diskBergmanKernel_def, star_pow, star_inv₀, star_sub,
     star_one, star_mul', star_star]
 
 /-- A constant symbol `Lp.const ∞ diskAreaMeasure c` acts on `DiskBergmanSpace 2` by scalar
@@ -356,7 +356,7 @@ theorem isCompactOperator_bergmanToeplitz_of_ae_zero_annulus {φ : Lp ℂ ∞ di
     refine integral_congr_ae ?_
     filter_upwards [Lp.multiplicationOperator_ae φ u, toLpTwo_coeFn_ae (reproducingKernel z hzB),
       ae_mem_ball_diskAreaMeasure, hφ] with w hmult hK hwB hwφ
-    rw [hmult, smul_eq_mul, hK, reproducingKernel_apply_of_mem z hzB hwB, bergmanKernel_def,
+    rw [hmult, smul_eq_mul, hK, reproducingKernel_apply_of_mem z hzB hwB, diskBergmanKernel_def,
       RCLike.inner_apply,
       show (starRingEnd ℂ) ((1 - star z * w)⁻¹ ^ 2) = star ((1 - star z * w)⁻¹ ^ 2) from rfl,
       star_pow, star_inv₀, star_sub, star_one, star_mul', star_star]

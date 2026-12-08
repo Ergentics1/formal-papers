@@ -5,16 +5,24 @@ public import PaperLib.Probability.RandomMatrixUniversality.EdgeLocalSchur
 /-!
 # Deterministic 3-Zone Step Bounds for the Edge Local Semicircle Law
 
-This file proves the uniform weak edge local semicircle law on the edge spectral domain
-`3 / 2 ≤ z.re`, `(N : ℝ) ^ (-1 + γ) ≤ z.im ≤ 2` for any ensemble satisfying `EdgeEnsembleHyp`,
-combining the block Schur complement residual bounds and conditional LDI tail estimates from
-`EdgeLocalSchur.lean` with Dobrushin stability from `EdgeStability.lean`.
+This file establishes upper-half-plane Lipschitz estimates and the deterministic 3-zone step
+bounds used in the continuity argument for the weak edge local semicircle law on ensembles
+satisfying `EdgeEnsembleHyp`, combining the block Schur complement residual bounds from
+`EdgeLocalSchur.lean` with Dobrushin stability.
 
 ## Main results
 
-* `ProbabilityTheory.weak_edge_local_law`: uniform high-probability entrywise and averaged-trace
-  weak local semicircle law on `3 / 2 ≤ z.re`, `(N : ℝ) ^ (-1 + γ) ≤ z.im ≤ 2`, together with
-  the weighted proximity bound `z.re * ‖G i j - M i j‖ ≤ 1 / 50`.
+* `ProbabilityTheory.norm_resTrans_scReal_sub_le`: Lipschitz bound for the semicircle Stieltjes
+  transform on the upper half-plane.
+* `ProbabilityTheory.l2_opNorm_blockResolvent_sub_le_lipschitz`: Lipschitz bound for
+  `blockResolvent B z` on the upper half-plane.
+* `ProbabilityTheory.zone3_deterministic`: Zone 3 (`4000 * N ^ (5 / 6) ≤ z.re`) deterministic
+  entrywise and weighted proximity bounds for `E.res g z - blockResolvent (E.blockTotal g) z`.
+* `ProbabilityTheory.zone2_step_deterministic`: Zone 2 (`16 ≤ z.re`, `0 < z.im ≤ 2`)
+  self-improving deterministic step for `z.re * ‖G i j - M i j‖`.
+* `ProbabilityTheory.zone1_step_deterministic`: Zone 1 (`3 / 2 ≤ z.re ≤ 16`, `0 < z.im ≤ 2`)
+  self-improving deterministic step yielding the quadratic self-consistent inequality for the
+  averaged diagonal error `vbar` and an entrywise bound.
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability Filter

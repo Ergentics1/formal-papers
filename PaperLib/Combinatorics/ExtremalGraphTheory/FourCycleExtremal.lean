@@ -926,7 +926,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
     (I' : SimpleGraph W) [DecidableRel I'.Adj]
     (hfree : (cycleGraph 4).Free I') {d : ℕ} (hdeg : ∀ u : W, d - 1 ≤ I'.degree u)
     (hd_ub : (d : ℝ) ≤ 2 * Real.sqrt ((Fintype.card W : ℝ) + 1) + 1) :
-    ((distTwoGraph I').indepSetCount d : ℝ) ≤
+    ((distTwoGraph I').nIndepSetCount d : ℝ) ≤
       Real.exp (6000 * Real.sqrt ((Fintype.card W : ℝ) + 1)) := by
   set N : ℕ := Fintype.card W
   have hN1_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -934,7 +934,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
     rw [Real.le_sqrt (by norm_num) hN1_pos.le]; linarith
   by_cases hsmall : N ≤ 27 ∨ d ≤ 1 ∨ (d : ℝ) ≤ ((N : ℝ) + 1) ^ ((1 : ℝ) / 3)
   · rcases hsmall with hN_le | hd1 | hd_cube
-    · have htriv : ((distTwoGraph I').indepSetCount d : ℝ) ≤ (2 : ℝ) ^ N := by
+    · have htriv : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤ (2 : ℝ) ^ N := by
         exact_mod_cast ((distTwoGraph I').indepSetCount_le_choose d).trans
           (Nat.choose_le_two_pow N d)
       have h2_le_exp : (2 : ℝ) ^ N ≤ Real.exp (N : ℝ) := by
@@ -943,7 +943,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
           _ = Real.exp (N : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
       have hN_r : (N : ℝ) ≤ 27 := by exact_mod_cast hN_le
       exact htriv.trans (h2_le_exp.trans (Real.exp_le_exp.mpr (by linarith)))
-    · have htriv : ((distTwoGraph I').indepSetCount d : ℝ) ≤ ((N : ℝ) + 1) ^ d := by
+    · have htriv : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤ ((N : ℝ) + 1) ^ d := by
         exact_mod_cast (((distTwoGraph I').indepSetCount_le_choose d).trans <|
           (Nat.le_mul_of_pos_left _ (Nat.factorial_pos d)).trans <|
           (Nat.descFactorial_eq_factorial_mul_choose N d ▸ Nat.descFactorial_le_pow N d).trans <|
@@ -954,7 +954,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
       have hlog := log_le_two_mul_sqrt hN1_pos
       have hd1_r : (d : ℝ) ≤ 1 := by exact_mod_cast hd1
       nlinarith [Real.log_nonneg (by linarith : (1 : ℝ) ≤ (N : ℝ) + 1)]
-    · have htriv : ((distTwoGraph I').indepSetCount d : ℝ) ≤ ((N : ℝ) + 1) ^ d := by
+    · have htriv : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤ ((N : ℝ) + 1) ^ d := by
         exact_mod_cast (((distTwoGraph I').indepSetCount_le_choose d).trans <|
           (Nat.le_mul_of_pos_left _ (Nat.factorial_pos d)).trans <|
           (Nat.descFactorial_eq_factorial_mul_choose N d ▸ Nat.descFactorial_le_pow N d).trans <|
@@ -1149,9 +1149,9 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
           rw [Real.sqrt_mul (by norm_num), show (25 : ℝ) = 5 ^ 2 by norm_num,
             Real.sqrt_sq (by norm_num)]
         exact hstep1.trans (by linarith [Real.sqrt_le_sqrt hrad_le])
-    have hkw_r : ((distTwoGraph I').indepSetCount d : ℝ) ≤
+    have hkw_r : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤
         ∑ j ∈ Finset.range (min r d + 1), (N.choose j : ℝ) * (m.choose (d - j) : ℝ) := by
-      have : ((distTwoGraph I').indepSetCount d : ℝ) ≤
+      have : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤
           ((∑ j ∈ Finset.range (min r d + 1), N.choose j * m.choose (d - j) : ℕ) : ℝ) := by
         exact_mod_cast hkw
       simpa only [Nat.cast_sum, Nat.cast_mul] using this
@@ -1170,7 +1170,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
       have h1 : ((min r d + 1 : ℕ) : ℝ) ≤ (d : ℝ) + 1 := by
         exact_mod_cast Nat.add_le_add_right (min_le_right r d) 1
       linarith [Real.add_one_le_exp (100 * Real.sqrt ((N : ℝ) + 1))]
-    calc ((distTwoGraph I').indepSetCount d : ℝ)
+    calc ((distTwoGraph I').nIndepSetCount d : ℝ)
         ≤ ((min r d + 1 : ℕ) : ℝ) * Real.exp (5900 * Real.sqrt ((N : ℝ) + 1)) :=
           hkw_r.trans hsum_le
       _ ≤ Real.exp (100 * Real.sqrt ((N : ℝ) + 1)) * Real.exp (5900 * Real.sqrt ((N : ℝ) + 1)) :=
@@ -1247,7 +1247,7 @@ private lemma card_c4FreeSubgraphs_top_succ_le (n : ℕ) :
           ((Finset.card_le_card hsub).trans Finset.card_image_le)
         rw [card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hle
         omega
-      have hcard_le : (fiber v I' d).card ≤ (distTwoGraph I').indepSetCount d := by
+      have hcard_le : (fiber v I' d).card ≤ (distTwoGraph I').nIndepSetCount d := by
         rw [indepSetCount_eq_card_indepSetFinset]
         refine Finset.card_le_card_of_injOn
           (fun I ↦ Finset.univ.filter fun u : Fin n ↦ I.Adj v (v.succAbove u))
@@ -1299,7 +1299,7 @@ private lemma card_c4FreeSubgraphs_top_succ_le (n : ℕ) :
               exact h1.trans h2.symm
       have hkw := indepSetCount_distTwoGraph_le_exp_sqrt I' (mem_c4FreeSubgraphs_iff.mp hI').2
         hI'_deg (by simpa [Fintype.card_fin] using hd_ub)
-      have hcard_r : ((fiber v I' d).card : ℝ) ≤ ((distTwoGraph I').indepSetCount d : ℝ) := by
+      have hcard_r : ((fiber v I' d).card : ℝ) ≤ ((distTwoGraph I').nIndepSetCount d : ℝ) := by
         exact_mod_cast hcard_le
       simpa [Fintype.card_fin] using hcard_r.trans hkw
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty, Nat.cast_zero]

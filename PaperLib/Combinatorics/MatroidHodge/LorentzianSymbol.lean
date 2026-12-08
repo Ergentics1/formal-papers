@@ -107,7 +107,7 @@ theorem boundedSymbol_id {I R : Type*} [CommSemiring R] [Fintype I] (κ : I → 
     (fun g hg ↦ ⟨finsuppOfFun fun i ↦ g i (Finset.mem_univ i), mem_finsuppIic.mpr fun i ↦ by
       rw [finsuppOfFun_apply]
       exact Finset.mem_Iic.mp (Finset.mem_pi.mp hg i (Finset.mem_univ i)),
-      funext fun i ↦ funext fun _ ↦ rfl⟩)
+      _root_.funext fun i ↦ _root_.funext fun _ ↦ finsuppOfFun_apply _ i⟩)
     (fun α _ ↦ ?_))
   simp only [LinearMap.id_apply, rename_monomial, smul_eq_C_mul]
   have hprod_smul : (∏ i ∈ (Finset.univ : Finset I).attach,

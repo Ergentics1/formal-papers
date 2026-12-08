@@ -5,18 +5,20 @@ public import PaperLib.Probability.RandomMatrixUniversality.EdgeFluctAvg
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeLocalLaw
 
 /-!
-# Strong Edge Iteration Engine on `[3 / 2, 4] × [N ^ (-1 + γ), 2]`
+# Strong Edge Iteration Helpers on `[3 / 2, 4] × [N ^ (-1 + γ), 2]`
 
-This file builds the `K`-step strong edge local law iteration:
-1. Analytic semicircle stability denominator lemmas (`semicircleStabilityDenom_sq`, monotonicity in
-   `z.im`, lower bound `√(|z.re - 2| + z.im) ≤ ‖a(z)‖`, and outside-edge imaginary-part decay).
-2. `strong_vertical_bootstrap`: 1D downward continuity bootstrap in `z.im` using the monotonicity of
-   `‖a(E + i η)‖` and `B(E + i η)`.
-3. Single-point domination and probability bounds for `StrongPointLdi` and
-   `prob_fluctuation_averaging_gt_le`.
-4. `strong_grid_iter_step` and `strong_grid_iter_K`: `K`-step iteration improving the entrywise
-   excess exponent from `1 / 3` (from `weak_edge_local_law`) down to `≤ δ / 2`, together with the
-   sharp quadratic averaged-trace bound.
+This file provides analytic stability, vertical bootstrap, and algebraic domination helpers for the
+strong edge local law iteration:
+1. Analytic semicircle stability and Lipschitz lemmas: lower bounds on
+   `‖semicircleStabilityDenom 0 1 z‖` (`sqrt_abs_re_sub_two_add_im_le_norm_stabilityDenom` and
+   `two_le_norm_semicircleStabilityDenom_of_im_eq_two`), outside-edge imaginary-part decay
+   (`im_resolventTransform_le_outside_edge`), and a Lipschitz bound for
+   `E.res g z a b - blockResolvent E.B z a b` (`lip_res_sub_blockResolvent_B`).
+2. `strong_vertical_bootstrap`: 1D downward continuity bootstrap in `z.im` along a fixed real part,
+   propagating the small-root branch of `quadratic_stability_sharp`.
+3. Algebraic domination helpers: polynomial domination of the fluctuation-averaging prefactor
+   (`fluctAvg_bad_factor_le`) and comparison of the weak-law error with the strong-iteration base
+   bound (`weak_err_le_strong_base`).
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability Filter

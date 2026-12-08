@@ -1325,20 +1325,26 @@ section Witness
 
 /-- **Active quadratic witness** for `proxAugLagField`: on $H_1 = H_2 = \mathbb{R}$ with
 $f(x) = \frac{1}{2}x^2$, $g \equiv 0$, $T = \mathrm{id}_{\mathbb{R}}$, and $\mu = 1$, the unique
-equilibrium is $0$ and $V(x, y) = \frac{1}{2}(x^2 + y^2) + \frac{1}{4}xy$ satisfies
-$\frac{3}{8}\|z\|^2 \le V(z) \le \frac{5}{8}\|z\|^2$ and
+equilibrium is $0$ and $V(x, y) = \frac{1}{2}(x^2 + y^2) + \frac{1}{4}xy$ has
+$(5/4)$-Lipschitz gradient $\nabla V(x, y) = (x + \frac{1}{4}y, y + \frac{1}{4}x)$ and satisfies
+$V(0) = 0$, $\frac{3}{8}\|z\|^2 \le V(z) \le \frac{5}{8}\|z\|^2$, and
 $\langle \nabla V(z), F_{\mathrm{PAL}}(z) \rangle \le -\frac{3}{4}\|z\|^2$. -/
 theorem proxAugLag_quadratic_witness :
     let gradf : ℝ → ℝ := id
     let g : ℝ → EReal := fun _ ↦ (0 : EReal)
     let T : ℝ →L[ℝ] ℝ := ContinuousLinearMap.id ℝ ℝ
     let μ : ℝ≥0 := 1
-    proxAugLagField gradf g T μ 0 = 0 ∧
-      ∃ (V : WithLp 2 (ℝ × ℝ) → ℝ) (gradV : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ)),
-        V 0 = 0 ∧
-        (∀ z : WithLp 2 (ℝ × ℝ), (3 / 8) * ‖z‖ ^ 2 ≤ V z ∧ V z ≤ (5 / 8) * ‖z‖ ^ 2) ∧
-        (∀ z : WithLp 2 (ℝ × ℝ),
-          inner ℝ (gradV z) (proxAugLagField gradf g T μ z) ≤ -(3 / 4) * ‖z‖ ^ 2) := by
+    let V : WithLp 2 (ℝ × ℝ) → ℝ :=
+      fun z ↦ (1 / 2) * ‖z‖ ^ 2 + (1 / 4) * (z.fst * z.snd)
+    let gradV : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ) :=
+      fun z ↦ WithLp.toLp 2 (z.fst + (1 / 4) * z.snd, z.snd + (1 / 4) * z.fst)
+    (∀ z : WithLp 2 (ℝ × ℝ), proxAugLagField gradf g T μ z = 0 ↔ z = 0) ∧
+      TauCeti.HasLipschitzGrad (5 / 4) V gradV ∧
+      V 0 = 0 ∧
+      (∀ z : WithLp 2 (ℝ × ℝ),
+        (3 / 8) * ‖z‖ ^ 2 ≤ V z ∧ V z ≤ (5 / 8) * ‖z‖ ^ 2) ∧
+      (∀ z : WithLp 2 (ℝ × ℝ),
+        inner ℝ (gradV z) (proxAugLagField gradf g T μ z) ≤ -(3 / 4) * ‖z‖ ^ 2) := by
   dsimp only
   let g₀ : ℝ → ℝ := fun _ ↦ (0 : ℝ)
   have hg₀_prop : TauCeti.IsProper (fun x : ℝ ↦ (g₀ x : EReal)) := TauCeti.isProper_coe g₀
@@ -1369,10 +1375,38 @@ theorem proxAugLag_quadratic_witness :
           TauCeti.proximalMap (fun _ : ℝ ↦ (0 : EReal)) (1 : ℝ≥0)
             ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).1 • z.snd)) - z.snd) = -z.snd
       rw [hprox]; simp
-  refine ⟨by rw [hfield]; refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> simp,
-    fun z ↦ (1 / 2) * ‖z‖ ^ 2 + (1 / 4) * (z.fst * z.snd),
-    fun z ↦ WithLp.toLp 2 (z.fst + (1 / 4) * z.snd, z.snd + (1 / 4) * z.fst),
-    by simp, fun z ↦ ?_, fun z ↦ ?_⟩
+  have hlip : TauCeti.HasLipschitzGrad (5 / 4)
+      (fun z : WithLp 2 (ℝ × ℝ) ↦ (1 / 2) * ‖z‖ ^ 2 + (1 / 4) * (z.fst * z.snd))
+      (fun z : WithLp 2 (ℝ × ℝ) ↦
+        WithLp.toLp 2 (z.fst + (1 / 4) * z.snd, z.snd + (1 / 4) * z.fst)) := by
+    have h0 := hasLipschitzGrad_tiltQuad_shift (T := ContinuousLinearMap.id ℝ ℝ)
+      (ε := (1 / 4 : ℝ)) (by norm_num) (0 : WithLp 2 (ℝ × ℝ))
+    have hL : (1 : ℝ) + (1 / 4 : ℝ) * ‖ContinuousLinearMap.id ℝ ℝ‖ = 5 / 4 := by
+      rw [ContinuousLinearMap.norm_id]; norm_num
+    have hV : (fun z : WithLp 2 (ℝ × ℝ) ↦
+          tiltQuad (ContinuousLinearMap.id ℝ ℝ) (1 / 4) (z - 0)) =
+        fun z : WithLp 2 (ℝ × ℝ) ↦ (1 / 2) * ‖z‖ ^ 2 + (1 / 4) * (z.fst * z.snd) := by
+      funext z
+      simp [tiltQuad, mul_comm]
+    have hgradV : (fun z : WithLp 2 (ℝ × ℝ) ↦
+          tiltOp (ContinuousLinearMap.id ℝ ℝ) (1 / 4) (z - 0)) =
+        fun z : WithLp 2 (ℝ × ℝ) ↦
+          WithLp.toLp 2 (z.fst + (1 / 4) * z.snd, z.snd + (1 / 4) * z.fst) := by
+      funext z
+      refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
+        simp [tiltOp, ContinuousLinearMap.adjoint_id]
+    rwa [hL, hV, hgradV] at h0
+  refine ⟨fun z ↦ ?_, hlip, by simp, fun z ↦ ?_, fun z ↦ ?_⟩
+  · rw [hfield]
+    constructor
+    · intro hz
+      have h1 : -z.fst = 0 := congrArg WithLp.fst hz
+      have h2 : -z.snd = 0 := congrArg WithLp.snd hz
+      refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
+      · exact neg_eq_zero.mp h1
+      · exact neg_eq_zero.mp h2
+    · rintro rfl
+      refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> simp
   · have hnorm_sq : ‖z‖ ^ 2 = z.fst ^ 2 + z.snd ^ 2 := by
       rw [WithLp.prod_norm_sq_eq_of_L2]; simp
     rw [hnorm_sq]

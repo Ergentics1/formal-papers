@@ -903,7 +903,7 @@ theorem isTypeII1Factor_groupVonNeumannAlgebra_of_icc {G : Type*} [Group G] [Inf
     isNormalFaithfulSemifiniteTrace_groupTrace G
   have hsemi : IsSemifiniteFactor (groupVonNeumannAlgebra G) D := ⟨hfac, hnfs⟩
   have hnotI : ¬ IsTypeIFactor (groupVonNeumannAlgebra G) := by
-    rintro ⟨p₀, hp₀⟩
+    rintro ⟨_, p₀, hp₀⟩
     obtain ⟨n, _, f, hf_min, _, hf_sum⟩ :=
       exists_nat_mul_of_isTypeIFactor hsemi hp₀ ⟨mul_one 1, star_one _⟩ (by simp [D] : D 1 < ⊤)
     have heqv : ∀ i j : Fin n, StarProjection.MurrayVonNeumannEquiv (f i) (f j) := fun i j ↦
@@ -938,8 +938,9 @@ theorem isTypeII1Factor_groupVonNeumannAlgebra_of_icc {G : Type*} [Group G] [Inf
     have : FiniteDimensional ℂ (groupVonNeumannAlgebra G) :=
       Module.Finite.of_fg_top (hw_span ▸ Submodule.fg_span (Set.finite_range _))
     exact not_finiteDimensional_groupVonNeumannAlgebra_of_infinite this
-  refine ⟨isProjectionCentral_of_isFactor hfac, isTypeIIFactor_iff_not_isTypeIFactor.mpr hnotI,
-    hnfs.isDimensionFunction, ?_⟩
+  refine ⟨isProjectionCentral_of_isFactor hfac,
+    ((isTypeIIFactor_iff_not_isTypeIFactor hsemi).mpr hnotI).2.2.2,
+    hnfs.isDimensionFunction (isProjectionCentral_of_isFactor hfac), ?_⟩
   ext r; simp only [StarProjection.mem_dimensionRange_iff, StarProjection.mem_typeII1Range_iff]
   constructor
   · rintro ⟨p, hp, rfl⟩

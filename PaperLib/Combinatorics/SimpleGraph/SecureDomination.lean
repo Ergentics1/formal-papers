@@ -741,10 +741,10 @@ theorem secureDominationNumber_top [Fintype V] [Nonempty V] :
   have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
   have hSsec : (⊤ : SimpleGraph V).IsSecureSet (S : Set V) :=
     isSecureSet_top_iff.mpr ⟨by omega, hSne⟩
-  have hSdom : (⊤ : SimpleGraph V).IsDominatingSet (S : Set V) := by
-    intro u hu
-    obtain ⟨v, hv⟩ := hSne
-    exact ⟨v, hv, fun huv ↦ hu (huv ▸ hv)⟩
+  have hSdom : (⊤ : SimpleGraph V).IsDominatingSet (S : Set V) :=
+    isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+      let ⟨v, hv⟩ := hSne
+      ⟨v, hv, fun huv ↦ hu (huv ▸ hv)⟩
   exact hScard ▸
     (⊤ : SimpleGraph V).secureDominationNumber_le_of_isSecureDominatingSet ⟨hSsec, hSdom⟩
 
@@ -773,7 +773,7 @@ theorem isSecureDominatingSet_top_fin_three_pair :
   refine ⟨?_, ?_⟩
   · rw [hcoe, isSecureSet_top_iff]
     simp
-  · intro u hu
+  · refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
     exact ⟨0, by simp, fun h ↦ hu (by simp [h])⟩
 
 theorem securityNumber_top_fin_three : (⊤ : SimpleGraph (Fin 3)).securityNumber = 2 := by
@@ -818,12 +818,13 @@ theorem isSecureDominatingSet_pathGraph_four_middle :
           exists_eq_or_imp, exists_eq_left, pathGraph_adj]
         fin_cases u <;> decide
       rw [hN]; decide
-  · intro u hu
+  · rw [isDominatingSet_iff]
+    intro u
     fin_cases u
-    · exact ⟨1, by simp, by simp [pathGraph_adj]⟩
-    · exact absurd (by simp : (1 : Fin 4) ∈ ({1, 2} : Finset (Fin 4))) hu
-    · exact absurd (by simp : (2 : Fin 4) ∈ ({1, 2} : Finset (Fin 4))) hu
-    · exact ⟨2, by simp, by simp [pathGraph_adj]⟩
+    · exact Or.inr ⟨1, by simp, by simp [pathGraph_adj]⟩
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨2, by simp, by simp [pathGraph_adj]⟩
 
 /-- Negative witness: `{0, 2}` dominates `P_4` yet is not secure. -/
 theorem not_isSecureSet_pathGraph_four_even :

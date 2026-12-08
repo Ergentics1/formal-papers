@@ -76,7 +76,7 @@ private lemma continuous_finset_sum_of_mem {α : Type*} [TopologicalSpace α] {�
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
 omit [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [T2Space M] in
-private lemma mixedWedgeRatio_realIDelDelBar_add_smul_eq_sum (hσ : σ.IsKahler E) {n k : ℕ}
+private lemma mixedWedgeRatio_realIDelDelBar_add_smul_eq_sum (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     (α : SmoothTwoForm 𝓘(ℝ, E) M) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (s : ℝ) (x : M) :
     mixedWedgeRatio hσ hn (realIDelDelBar E u) (α + s • realIDelDelBar E u) k x =
@@ -124,7 +124,7 @@ private lemma mixedWedgeRatio_realIDelDelBar_add_smul_eq_sum (hσ : σ.IsKahler 
   rw [← heq_d, inv_mul_cancel_left₀ hk_ne]
 
 omit [T2Space M] in
-private lemma integral_wedgePowerRatio_sub_eq_of_perturbation (hσ : σ.IsKahler E) {n k : ℕ}
+private lemma integral_wedgePowerRatio_sub_eq_of_perturbation (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     (ω₀ : SmoothTwoForm 𝓘(ℝ, E) M)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (g : M → ℝ) (hg : Continuous g) :
@@ -228,7 +228,7 @@ private lemma integral_wedgePowerRatio_sub_eq_of_perturbation (hσ : σ.IsKahler
 closed `J_M`-invariant smooth `2`-form `ω₀`, every `k : ℕ`, and every smooth real potential `φ`,
 `∫ x, wedgePowerRatio hσ hn (ω₀.perturbedForm φ) k x ∂hσ.kahlerVolMeasure =
 ∫ x, wedgePowerRatio hσ hn ω₀ k x ∂hσ.kahlerVolMeasure`. -/
-theorem integral_wedgePowerRatio_closed_perturbedForm_eq (hσ : σ.IsKahler E) {n : ℕ}
+theorem integral_wedgePowerRatio_closed_perturbedForm_eq (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (k : ℕ)
     {ω₀ : SmoothTwoForm 𝓘(ℝ, E) M} (hω₀_closed : ω₀.IsClosed)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -269,7 +269,7 @@ both `k`-positive with respect to `σ`,
 `∫ x in {y | v y ≤ w y}, F_k(ω₀ + i∂∂̄ w)(x) ∂μ_σ ≤
   ∫ x in {y | v y ≤ w y}, F_k(ω₀ + i∂∂̄ v)(x) ∂μ_σ`.
 -/
-theorem integral_wedgePowerRatio_le_of_le (hσ : σ.IsKahler E) {n k : ℕ}
+theorem integral_wedgePowerRatio_le_of_le (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {ω₀ : SmoothTwoForm 𝓘(ℝ, E) M} (hω₀_closed : ω₀.IsClosed)
     {v w : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
@@ -493,7 +493,7 @@ on a compact connected Hausdorff Kähler manifold `(M, σ)` of complex dimension
 -/
 theorem eq_const_of_wedgePowerRatio_perturbedForm_eq
     [CompactSpace M] [T2Space M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {ω₀ : SmoothTwoForm 𝓘(ℝ, E) M} (hω₀_closed : ω₀.IsClosed)
     {φ₁ φ₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ₁ : IsKPositive hσ hn k (ω₀.perturbedForm φ₁))
@@ -735,7 +735,7 @@ hypotheses of `eq_const_of_wedgePowerRatio_perturbedForm_eq` with `Nonempty M`, 
 `sSup (Set.range φ₁) = 0` and `sSup (Set.range φ₂) = 0`, then `φ₁ = φ₂`. -/
 theorem eq_of_wedgePowerRatio_perturbedForm_eq_of_sSup_eq_zero
     [CompactSpace M] [T2Space M] [ConnectedSpace M] [Nonempty M]
-    (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {ω₀ : SmoothTwoForm 𝓘(ℝ, E) M} (hω₀_closed : ω₀.IsClosed)
     {φ₁ φ₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ₁ : IsKPositive hσ hn k (ω₀.perturbedForm φ₁))

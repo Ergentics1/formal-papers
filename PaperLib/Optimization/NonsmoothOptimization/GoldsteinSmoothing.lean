@@ -13,12 +13,11 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.LocallyConvex.Separation
 
 /-!
-# Centered One-Point Ball Smoothing, Goldstein Subdifferential Calculus, and Fritz–John Optimality
+# Centered One-Point Ball Smoothing and Goldstein's Theorem
 
 Centered one-point spherical gradient estimator, local Lipschitz smoothing regularity, second-moment
-bounds, Goldstein's smoothed-gradient membership theorem, structural and sum/max calculus for the
-Goldstein subdifferential, and nonsmooth Fritz–John optimality conditions on finite-dimensional real
-inner product spaces.
+bounds, and Goldstein's smoothed-gradient membership theorem on finite-dimensional real inner
+product spaces.
 
 ## Main declarations (`namespace NonsmoothOptimization`)
 
@@ -45,22 +44,6 @@ inner product spaces.
   `gradient_mem_clarkeGradSet_of_hasGradientAt`, `gradient_mem_clarkeGradSet_of_differentiableAt`,
   `clarkeGradSet_congr_of_eventuallyEq`, `gradient_ballSmoothedFun_mem_goldsteinSubdiff`,
   `gradient_ballSmoothedFun_mem_goldsteinSubdiff_of_lipschitzWith`.
-* **Goldstein subdifferential calculus**: `isClosed_goldsteinSubdiff`, `convex_goldsteinSubdiff`,
-  `clarkeGradSet_subset_goldsteinSubdiff`,
-  `nonempty_goldsteinSubdiff_of_lipschitzOnWith`,
-  `norm_le_of_mem_goldsteinSubdiff`, `isCompact_goldsteinSubdiff`,
-  `mem_goldsteinSubdiff_of_tendsto`,
-  `goldsteinSubdiff_add_subset`, `goldsteinSubdiff_smul`, `goldsteinSubdiff_sub_const`.
-* **Fritz–John optimality conditions**: `clarkeDirDeriv_finset_sup'_le`,
-  `clarkeGradSet_finset_sup'_subset`, `goldsteinSubdiff_finset_sup'_subset`,
-  `mem_convexHull_biUnion_iff`,
-  `exists_fritzJohn_multipliers_of_zero_mem_goldsteinSubdiff_add_normalCone`,
-  `exists_fritzJohn_multipliers_of_zero_mem_goldsteinSubdiff_sup_add_normalCone`,
-  `exists_fritzJohn_multipliers_of_isLocalMinOn`,
-  `exists_fritzJohn_multipliers_clarke_of_isLocalMinOn`.
-* **Witnesses**: `ballSmoothedFun_one_abs_zero`, `gradient_ballSmoothedFun_one_abs_zero`,
-  `goldsteinSubdiff_one_abs_zero`, `exists_onePointEstimator_secondMoment_eq_sq_dim`,
-  `exists_constrained_fritzJohn_witness_fin2`, `exists_not_bddAbove_norm_onePointEstimator_sqrt`.
 -/
 
 @[expose] public section

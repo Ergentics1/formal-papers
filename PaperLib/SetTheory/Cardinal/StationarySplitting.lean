@@ -6,10 +6,12 @@ public import Mathlib.SetTheory.Cardinal.Regular
 import PaperLib.SetTheory.Cardinal.ClubFilter
 
 /-!
-# Solovay's Stationary Splitting Theorem
+# Stationary Splitting for Countable Cofinality
 
-This module proves Solovay's stationary splitting theorem for regular uncountable cardinals
-(and more generally for well-founded regular cardinal orders of uncountable cofinality):
+This module proves stationary splitting for stationary subsets of countable cofinality, and
+consequently constructs `κ` pairwise disjoint stationary subsets of any regular uncountable
+cardinal `κ` (and more generally for well-founded regular cardinal orders of uncountable
+cofinality):
 
 1. **The set of elements of countable cofinality (`Order.cofOmegaSet`, `Cardinal.cofOmegaSet`)**:
    We define `Order.cofOmegaSet α` as the set of elements `a : α` that are the least upper bound of
@@ -24,15 +26,15 @@ This module proves Solovay's stationary splitting theorem for regular uncountabl
    `S ⊆ Order.cofOmegaSet α` splits into `#α` pairwise disjoint stationary subsets
    (`Order.exists_pairwise_disjoint_isStationary_subset_cofOmegaSet`,
    `Cardinal.exists_pairwise_disjoint_isStationary_subset_cofOmegaSet`).
-3. **Solovay's stationary splitting theorem**:
+3. **Splitting regular uncountable cardinals into stationary sets**:
    For any regular uncountable cardinal `κ` (`ℵ₁ ≤ κ` and `κ.IsRegular`), there exists a family
    `S : κ.ord.ToType → Set κ.ord.ToType` of pairwise disjoint stationary subsets such that every
    `δ ∈ S ε` is a limit element strictly above `ε`
    (`Order.exists_pairwise_disjoint_isStationary`,
    `Cardinal.exists_pairwise_disjoint_isStationary`).
 4. **Positive and negative witnesses**:
-   We instantiate Solovay splitting and stationarity of `Cardinal.cofOmegaSet` on `ℵ₁`, verify that
-   `Cardinal.cofOmegaSet ℵ₁` is a proper subset of `(ℵ₁).ord.ToType`, verify that `∅` is not
+   We instantiate stationary splitting and stationarity of `Cardinal.cofOmegaSet` on `ℵ₁`, verify
+   that `Cardinal.cofOmegaSet ℵ₁` is a proper subset of `(ℵ₁).ord.ToType`, verify that `∅` is not
    stationary on `(ℵ₁).ord.ToType`, and establish sharpness of the uncountability hypothesis via
    `Order.cofOmegaSet ℕ = ∅` and `Cardinal.cofOmegaSet ℵ₀ = ∅`.
 
@@ -181,10 +183,10 @@ theorem isStationary_cofOmegaSet (hα : ℵ₀ < Order.cof α) : IsStationary (c
   exact ⟨sSup (Set.range f), ⟨f, hf_strict, hflub⟩,
     hC.isLUB_mem hf_mem (Set.range_nonempty f) hflub⟩
 
-/-- Key boundedness lemma for Solovay's stationary splitting theorem: if `S` is stationary in a
-well-founded linear order `α` with `ℵ₀ < Order.cof α` and every `x ∈ S` is witnessed as the least
-upper bound of a strictly increasing sequence `a x : ℕ → α`, then there exists an index `n : ℕ`
-such that `{x ∈ S | y ≤ a x n}` is stationary for every `y : α`. -/
+/-- Key boundedness lemma for splitting stationary subsets of countable cofinality: if `S` is
+stationary in a well-founded linear order `α` with `ℵ₀ < Order.cof α` and every `x ∈ S` is
+witnessed as the least upper bound of a strictly increasing sequence `a x : ℕ → α`, then there
+exists an index `n : ℕ` such that `{x ∈ S | y ≤ a x n}` is stationary for every `y : α`. -/
 theorem exists_forall_isStationary_le_of_isLUB (hα : ℵ₀ < Order.cof α) {S : Set α}
     (hS : IsStationary S) {a : α → ℕ → α}
     (ha : ∀ x ∈ S, StrictMono (a x) ∧ IsLUB (Set.range (a x)) x) :
@@ -206,9 +208,9 @@ theorem exists_forall_isStationary_le_of_isLUB (hα : ℵ₀ < Order.cof α) {S 
     exact ((lt_of_not_ge hnotle).trans (hz (y n) ⟨n, rfl⟩)).le
   exact hzx.not_ge hxle
 
-/-- Solovay's splitting lemma for stationary subsets of `Order.cofOmegaSet α`: on a well-founded
-regular cardinal order `α` with `ℵ₀ < Order.cof α`, every stationary subset
-`S ⊆ Order.cofOmegaSet α` contains a family of `#α` pairwise disjoint stationary subsets. -/
+/-- Splitting lemma for stationary subsets of `Order.cofOmegaSet α`: on a well-founded regular
+cardinal order `α` with `ℵ₀ < Order.cof α`, every stationary subset `S ⊆ Order.cofOmegaSet α`
+contains a family of `#α` pairwise disjoint stationary subsets. -/
 theorem exists_pairwise_disjoint_isStationary_subset_cofOmegaSet [IsRegularCardinalOrder α]
     (hα : ℵ₀ < Order.cof α) {S : Set α} (hSsub : S ⊆ cofOmegaSet α) (hS : IsStationary S) :
     ∃ F : α → Set α, Pairwise (Disjoint on F) ∧ ∀ i, F i ⊆ S ∧ IsStationary (F i) := by
@@ -239,9 +241,9 @@ theorem exists_pairwise_disjoint_isStationary_subset_cofOmegaSet [IsRegularCardi
   rintro x ⟨_, hxi⟩ ⟨_, hxj⟩
   exact hij (e.injective (Subtype.ext (hxi.symm.trans hxj)))
 
-/-- Solovay's stationary splitting theorem on a well-founded regular cardinal order `α` with
-`ℵ₀ < Order.cof α`: there exists a pairwise disjoint family `S : α → Set α` of stationary subsets
-such that every `x ∈ S i` is a limit element strictly greater than `i`. -/
+/-- Stationary splitting of a well-founded regular cardinal order `α` with `ℵ₀ < Order.cof α`:
+there exists a pairwise disjoint family `S : α → Set α` of stationary subsets such that every
+`x ∈ S i` is a limit element strictly greater than `i`. -/
 theorem exists_pairwise_disjoint_isStationary [IsRegularCardinalOrder α]
     (hα : ℵ₀ < Order.cof α) :
     ∃ S : α → Set α, Pairwise (Disjoint on S) ∧ (∀ i, IsStationary (S i)) ∧
@@ -340,9 +342,9 @@ theorem exists_pairwise_disjoint_isStationary_subset_cofOmegaSet {κ : Cardinal.
   exact Order.exists_pairwise_disjoint_isStationary_subset_cofOmegaSet
     (aleph0_lt_cof_ord_toType hκ₁ hκ) hSsub hS
 
-/-- **Solovay's stationary splitting theorem**: for every regular uncountable cardinal `κ`, there
-exists a pairwise disjoint family `S : κ.ord.ToType → Set κ.ord.ToType` of stationary sets such
-that every `δ ∈ S ε` satisfies `ε < δ` and `Order.IsSuccLimit δ`. -/
+/-- For every regular uncountable cardinal `κ`, there exists a pairwise disjoint family
+`S : κ.ord.ToType → Set κ.ord.ToType` of stationary sets such that every `δ ∈ S ε` satisfies
+`ε < δ` and `Order.IsSuccLimit δ`. -/
 theorem exists_pairwise_disjoint_isStationary {κ : Cardinal.{u}} (hκ₁ : ℵ₁ ≤ κ)
     (hκ : κ.IsRegular) :
     ∃ S : κ.ord.ToType → Set κ.ord.ToType,
@@ -360,7 +362,8 @@ theorem isStationary_cofOmegaSet_aleph_one :
     IsStationary (cofOmegaSet (ℵ₁ : Cardinal.{u})) :=
   isStationary_cofOmegaSet le_rfl isRegular_aleph_one
 
-/-- Positive witness: Solovay's stationary splitting holds on `(ℵ₁ : Cardinal.{u}).ord.ToType`. -/
+/-- Positive witness: `(ℵ₁ : Cardinal.{u}).ord.ToType` admits a family of `ℵ₁` pairwise disjoint
+stationary subsets of limit elements. -/
 theorem exists_pairwise_disjoint_isStationary_aleph_one :
     ∃ S : (ℵ₁ : Cardinal.{u}).ord.ToType → Set (ℵ₁ : Cardinal.{u}).ord.ToType,
       Pairwise (Disjoint on S) ∧ (∀ ε, IsStationary (S ε)) ∧

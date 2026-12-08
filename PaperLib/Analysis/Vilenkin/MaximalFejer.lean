@@ -276,8 +276,8 @@ private lemma fejerMax_le_on_singleJump {m : ℕ → ℕ} {B N k xk : ℕ}
   refine iSup_le fun n ↦ ?_
   rcases le_or_gt n (vilenkinModulus m N) with hn | hn
   · rw [vilenkinZeroInterval_def] at hsupp hmean
-    rw [vilenkinFejerMean_eq_zero_of_le_succ_of_support_vilenkinInterval
-      (hn.trans (Nat.le_succ _)) hsupp hmean x, eNorm_zero]; exact zero_le
+    rw [vilenkinFejerMean_eq_zero_of_le_of_support_vilenkinInterval
+      hn hsupp hmean x, eNorm_zero]; exact zero_le
   · rw [← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
     have hMN_pos : (0 : ℝ) < (vilenkinModulus m N : ℝ) :=
       Nat.cast_pos.mpr (vilenkinModulus_pos m N)
@@ -310,8 +310,8 @@ private lemma fejerMax_le_on_twoJump {m : ℕ → ℕ} {B N k l xk xl : ℕ}
   refine iSup_le fun n ↦ ?_
   rcases le_or_gt n (vilenkinModulus m N) with hn | hn
   · rw [vilenkinZeroInterval_def] at hsupp hmean
-    rw [vilenkinFejerMean_eq_zero_of_le_succ_of_support_vilenkinInterval
-      (hn.trans (Nat.le_succ _)) hsupp hmean x, eNorm_zero]; exact zero_le
+    rw [vilenkinFejerMean_eq_zero_of_le_of_support_vilenkinInterval
+      hn hsupp hmean x, eNorm_zero]; exact zero_le
   · rw [← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
     have hMN_pos : (0 : ℝ) < (vilenkinModulus m N : ℝ) :=
       Nat.cast_pos.mpr (vilenkinModulus_pos m N)
@@ -973,13 +973,14 @@ theorem ternary_weisz_maximalFejer_check :
     rw [vilenkinFourierCoeff_def]; simpa using integral_vilenkinChar_mul_star hm₃ 1 0
   have hc1 : vilenkinFourierCoeff m₃ (vilenkinChar m₃ 1) 1 = 1 := by
     rw [vilenkinFourierCoeff_def]; simpa using integral_vilenkinChar_mul_star hm₃ 1 1
-  have hmean3 : vilenkinFejerMean m₃ 3 (vilenkinChar m₃ 1) 0 = 1 / 3 := by
+  have hmean2 : vilenkinFejerMean m₃ 2 (vilenkinChar m₃ 1) 0 = 1 / 2 := by
     rw [vilenkinFejerMean_def]; simp [Finset.sum_range_succ, vilenkinPartialSum_def, hc0, hc1]
-  refine (?_ : (1 / 3 : ℝ≥0∞) = ‖vilenkinMartingaleFejerMean m₃ 3 f₁ 0‖ₑ).trans_le
-    (le_vilenkinMartingaleFejerMax m₃ f₁ 3 0)
-  rw [vilenkinMartingaleFejerMean_vilenkinIntervalAvg hm₃ 3 hatom.integrable 0, hmean3,
-    ← ofReal_norm, show ‖(1 / 3 : ℂ)‖ = (3 : ℝ)⁻¹ by norm_num,
+  refine (?_ : (1 / 3 : ℝ≥0∞) ≤ ‖vilenkinMartingaleFejerMean m₃ 2 f₁ 0‖ₑ).trans
+    (le_vilenkinMartingaleFejerMax m₃ f₁ 2 0)
+  rw [vilenkinMartingaleFejerMean_vilenkinIntervalAvg hm₃ 2 hatom.integrable 0, hmean2,
+    ← ofReal_norm, show ‖(1 / 2 : ℂ)‖ = (2 : ℝ)⁻¹ by norm_num,
     ENNReal.ofReal_inv_of_pos (by positivity)]
-  norm_num
+  rw [one_div, show ENNReal.ofReal (2 : ℝ) = 2 by norm_num]
+  exact ENNReal.inv_le_inv.mpr (by norm_num)
 
 end VilenkinHarmonic

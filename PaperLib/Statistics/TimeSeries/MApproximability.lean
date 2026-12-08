@@ -625,23 +625,27 @@ private noncomputable def hsInnerL (H : Type*) [NormedAddCommGroup H]
       ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier →L[ℝ] ℝ :=
   LinearMap.mkContinuous₂
     { toFun S :=
-        { toFun T := S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap
-          map_add' T₁ T₂ := ContinuousLinearMap.hilbertSchmidtInner_add_right
+        { toFun T :=
+            PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+              S.toContinuousLinearMap T.toContinuousLinearMap
+          map_add' T₁ T₂ := PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_right
             (carrier_isHilbertSchmidt S) (carrier_isHilbertSchmidt T₁)
             (carrier_isHilbertSchmidt T₂)
           map_smul' c T := by
             simp only [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul,
-              ContinuousLinearMap.hilbertSchmidtInner_smul_right, RingHom.id_apply, smul_eq_mul] }
+              PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_right,
+              RingHom.id_apply, smul_eq_mul] }
       map_add' S₁ S₂ := by
         ext T; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
           TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_add]
-        exact ContinuousLinearMap.hilbertSchmidtInner_add_left (carrier_isHilbertSchmidt S₁)
+        exact PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_left
+          (carrier_isHilbertSchmidt S₁)
           (carrier_isHilbertSchmidt S₂) (carrier_isHilbertSchmidt T)
       map_smul' c S := by
         ext T; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
           TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul,
-          ContinuousLinearMap.hilbertSchmidtInner_smul_left, starRingEnd_apply, star_trivial,
-          RingHom.id_apply, smul_eq_mul] }
+          PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_left,
+          starRingEnd_apply, star_trivial, RingHom.id_apply, smul_eq_mul] }
     1 fun S T ↦ by
       rw [one_mul]; simpa only [LinearMap.coe_mk, AddHom.coe_mk, Real.norm_eq_abs,
         ← carrier_norm_eq_hilbertSchmidtNorm] using
@@ -661,8 +665,9 @@ private lemma hsInnerL_self {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H]
     (S : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
     hsInnerL H S S = ‖S‖ ^ 2 := by
-  change S.toContinuousLinearMap.hilbertSchmidtInner S.toContinuousLinearMap = ‖S‖ ^ 2
-  rw [ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+  change PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+    S.toContinuousLinearMap S.toContinuousLinearMap = ‖S‖ ^ 2
+  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
     carrier_norm_eq_hilbertSchmidtNorm]; simp
 
 private lemma norm_hsInnerL_le {H : Type*} [NormedAddCommGroup H]

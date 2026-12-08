@@ -4,22 +4,19 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.UnitaryK1
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# Strong Asymptotic Unitary Equivalence, Continuous Intertwining, and Givens Tracking
+# Strong Asymptotic Unitary Equivalence and Homotopy Path Upgrading
 
-This module develops the general $C^*$-algebraic homotopy-to-intertwining machinery used in the
-pure-proof under standard Lean axioms of the Kirchberg--Phillips UCT-free homotopy classification
-theorem:
-1. Strong asymptotic unitary equivalence (`CStarAlgebra.StrongAsympUnitaryEquiv`) and its
-   implication to `CStarAlgebra.HomotopicStarAlgHom`.
-2. The iterative reduction from the basic homotopy-to-unitary-path property
-   (`CStarAlgebra.HasBasicHomotopyPath`) to strong asymptotic unitary equivalence of any two
-   homotopic unital $*$-homomorphisms out of a separable unital $C^*$-algebra.
-3. Continuous strong asymptotic intertwining for separable unital $C^*$-algebras: if
-   `g ∘ f` and `f ∘ g` are strongly asymptotically unitarily equivalent to the identities, then
-   `f` is strongly asymptotically unitarily equivalent (hence homotopic) to a unital
-   $*$-isomorphism `Φ : A ≃⋆ₐ[ℂ] B`.
-4. The universal Givens rotation tracking path for orthogonal isometries (`givensTrackPath`),
-   achieving uniform error `≤ 2 δ` completely independent of the mesh size `N`.
+This module develops $C^*$-algebraic homotopy-to-unitary-path machinery used in the
+Kirchberg--Phillips UCT-free homotopy classification theorem:
+1. Unitary conjugation (`CStarAlgebra.unitaryConj`, `CStarAlgebra.conjStarAlgHom`) and norm
+   invariance lemmas.
+2. Strong asymptotic unitary equivalence (`CStarAlgebra.StrongAsympUnitaryEquiv`) and its
+   implication to `CStarAlgebra.HomotopicStarAlgHom`
+   (`CStarAlgebra.StrongAsympUnitaryEquiv.homotopicStarAlgHom`).
+3. Path gluing (`CStarAlgebra.concatUnitaryPaths`) and the iterative reduction from the basic
+   homotopy-to-unitary-path property (`CStarAlgebra.HasBasicHomotopyPath`) to strong asymptotic
+   unitary equivalence of any two homotopic unital $*$-homomorphisms out of a separable unital
+   $C^*$-algebra (`CStarAlgebra.strongAsympUnitaryEquiv_of_hasBasicHomotopyPath`).
 -/
 
 @[expose] public section

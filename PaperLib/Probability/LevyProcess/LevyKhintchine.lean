@@ -5,6 +5,8 @@ public import PaperLib.Probability.LevyProcess.ConvSemigroup
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 import TauCeti.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Filtration
 
 /-!
 # Lévy Measures, Lévy–Khintchine Semigroups, and Big-Jump Factorization
@@ -32,9 +34,9 @@ This module develops multivariate Lévy–Khintchine theory on $\mathbb{R}^d$
    and the **Big-Jump Factorization Theorem**
    $P_t^\tau = P_t^{\nu_\varepsilon} \ast P_t^{\tau_\varepsilon}$.
 5. **Triplet-indexed Lévy processes** (`ProbabilityTheory.HasLevySemigroupLaw`,
-   `ProbabilityTheory.IsLevyTripletProcess`): semigroup law matching, stochastic processes with
-   independent stationary increments prescribed by $\tau$, shifted convolution laws, and nontrivial
-   positive and negative witnesses.
+   `ProbabilityTheory.IsLevyTripletProcess`): semigroup law matching, càdlàg stochastic processes
+   with independent stationary increments prescribed by $\tau$, shifted convolution laws, and
+   nontrivial positive and negative witnesses.
 
 ## Main declarations
 
@@ -868,12 +870,15 @@ theorem HasLevySemigroupLaw.eq_conv_bigJump {τ : LevyTriplet d}
   rw [hP t, levyKhintchineSemigroup_eq_conv_bigJump τ hε t]
 
 /-- A stochastic process $X : \mathbb{R}_{\ge 0} \to \Omega \to \mathbb{R}^d$ on $(\Omega, \mu)$ is
-a Lévy process with triplet $\tau$ if $X_0 = 0$ $\mu$-a.e., $X_t$ has law $P_t^\tau$, and for all
-$s, t \ge 0$ the increment $X_{s+t} - X_s$ is independent of $X_s$ with law $P_t^\tau$. -/
+a càdlàg Lévy process with triplet $\tau$ if $X_0 = 0$ $\mu$-a.e., $X$ has independent increments
+(`HasIndepIncrements X μ`), every sample path $t \mapsto X_t(\omega)$ is càdlàg on
+$\mathbb{R}_{\ge 0}$, every marginal $X_t$ has law $P_t^\tau$, and every increment $X_{s+t} - X_s$
+has stationary law $P_t^\tau$. -/
 def IsLevyTripletProcess {Ω : Type*} [MeasurableSpace Ω] (τ : LevyTriplet d)
     (X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d)) (μ : Measure Ω) : Prop :=
   X 0 =ᵐ[μ] 0 ∧
-    (∀ s t : ℝ≥0, IndepFun (X s) (fun ω ↦ X (s + t) ω - X s ω) μ) ∧
+    HasIndepIncrements X μ ∧
+    (∀ ω, IsCadlag (fun t : ℝ≥0 ↦ X t ω)) ∧
     (∀ t : ℝ≥0, HasLaw (X t) (levyKhintchineSemigroup τ t) μ) ∧
     (∀ s t : ℝ≥0, HasLaw (fun ω ↦ X (s + t) ω - X s ω) (levyKhintchineSemigroup τ t) μ)
 
@@ -882,7 +887,8 @@ theorem isLevyTripletProcess_iff {Ω : Type*} [MeasurableSpace Ω] (τ : LevyTri
     (X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d)) (μ : Measure Ω) :
     IsLevyTripletProcess τ X μ ↔
       X 0 =ᵐ[μ] 0 ∧
-        (∀ s t : ℝ≥0, IndepFun (X s) (fun ω ↦ X (s + t) ω - X s ω) μ) ∧
+        HasIndepIncrements X μ ∧
+        (∀ ω, IsCadlag (fun t : ℝ≥0 ↦ X t ω)) ∧
         (∀ t : ℝ≥0, HasLaw (X t) (levyKhintchineSemigroup τ t) μ) ∧
         (∀ s t : ℝ≥0, HasLaw (fun ω ↦ X (s + t) ω - X s ω) (levyKhintchineSemigroup τ t) μ) :=
   Iff.rfl
@@ -895,18 +901,27 @@ variable {Ω : Type*} [MeasurableSpace Ω] {τ : LevyTriplet d}
 /-- A Lévy process vanishes almost everywhere at time $t = 0$. -/
 theorem IsLevyTripletProcess.ae_zero (hX : IsLevyTripletProcess τ X μ) : X 0 =ᵐ[μ] 0 := hX.1
 
+/-- A Lévy process has independent increments over all finite ordered time tuples. -/
+theorem IsLevyTripletProcess.hasIndepIncrements (hX : IsLevyTripletProcess τ X μ) :
+    HasIndepIncrements X μ := hX.2.1
+
+/-- Every sample path of a Lévy process is càdlàg on $\mathbb{R}_{\ge 0}$. -/
+theorem IsLevyTripletProcess.isCadlag (hX : IsLevyTripletProcess τ X μ) (ω : Ω) :
+    IsCadlag (fun t : ℝ≥0 ↦ X t ω) := hX.2.2.1 ω
+
 /-- Future increments $X_{s+t} - X_s$ of a Lévy process are independent of $X_s$. -/
 theorem IsLevyTripletProcess.indepFun_increment (hX : IsLevyTripletProcess τ X μ) (s t : ℝ≥0) :
-    IndepFun (X s) (fun ω ↦ X (s + t) ω - X s ω) μ := hX.2.1 s t
+    IndepFun (X s) (fun ω ↦ X (s + t) ω - X s ω) μ :=
+  hX.hasIndepIncrements.indepFun_eval_sub bot_le le_self_add hX.ae_zero
 
 /-- The time-$t$ marginal of a Lévy process has law `levyKhintchineSemigroup τ t`. -/
 theorem IsLevyTripletProcess.hasLaw (hX : IsLevyTripletProcess τ X μ) (t : ℝ≥0) :
-    HasLaw (X t) (levyKhintchineSemigroup τ t) μ := hX.2.2.1 t
+    HasLaw (X t) (levyKhintchineSemigroup τ t) μ := hX.2.2.2.1 t
 
 /-- The increment $X_{s+t} - X_s$ of a Lévy process has stationary law
 `levyKhintchineSemigroup τ t`. -/
 theorem IsLevyTripletProcess.hasLaw_increment (hX : IsLevyTripletProcess τ X μ) (s t : ℝ≥0) :
-    HasLaw (fun ω ↦ X (s + t) ω - X s ω) (levyKhintchineSemigroup τ t) μ := hX.2.2.2 s t
+    HasLaw (fun ω ↦ X (s + t) ω - X s ω) (levyKhintchineSemigroup τ t) μ := hX.2.2.2.2 s t
 
 /-- The underlying measure of any Lévy process is automatically a probability measure. -/
 theorem IsLevyTripletProcess.isProbabilityMeasure (hX : IsLevyTripletProcess τ X μ) :
@@ -982,6 +997,21 @@ theorem levyKhintchineSemigroup_stdGaussian (d : ℕ) :
   rw [levyKhintchineSemigroup_gaussian]
   simp
 
+private lemma hasIndepIncrements_poissonCountingProcess (r : ℝ≥0) :
+    HasIndepIncrements (poissonCountingProcess r) unitExpSeqLaw := by
+  let ℱ : Filtration ℝ≥0 inferInstance :=
+    { seq := fun s ↦ TauCeti.Probability.blockSigma (poissonCountingProcess r) (Set.Iic s)
+      mono' := fun _ _ hst ↦ TauCeti.Probability.blockSigma_mono (Set.Iic_subset_Iic.mpr hst)
+      le' := fun s ↦ TauCeti.Probability.blockSigma_le _ fun u _ ↦
+        measurable_poissonCountingProcess r u }
+  refine MeasureTheory.Adapted.hasIndepIncrements (ℱ := ℱ)
+    (fun s ↦ TauCeti.Probability.measurable_blockSigma_of_mem
+      (Z := poissonCountingProcess r) (S := Set.Iic s) (Set.mem_Iic.mpr le_rfl))
+    fun s t hst ↦ ?_
+  dsimp only [ℱ]
+  rw [TauCeti.Probability.blockSigma_eq_comap_restrict]
+  exact indepFun_poissonCountingProcess_sub_history r hst
+
 private lemma hasLaw_smul_single_of_poissonMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {N : Ω → ℕ} {t : ℝ≥0} (hN : HasLaw N (poissonMeasure t) μ)
     (v : EuclideanSpace ℝ (Fin 1)) (hv : v ≠ 0) :
@@ -1028,13 +1058,16 @@ theorem exists_isLevyTripletProcess_compoundPoisson_unit :
   let X : ℝ≥0 → (ℕ → ℝ≥0) → EuclideanSpace ℝ (Fin 1) :=
     fun t ω ↦ (poissonCountingProcess 1 t ω : ℝ) • v
   have hφ : Measurable fun k : ℕ ↦ (k : ℝ) • v := measurable_from_top
-  refine ⟨X, ⟨ae_of_all _ fun ω ↦ by simp [X], ?_, ?_, ?_⟩, ?_⟩
-  · intro s t
-    have hst : s ≤ s + t := le_self_add
-    refine ((indepFun_poissonCountingProcess_sub 1 hst).symm.comp hφ hφ).congr
-      (ae_of_all _ fun _ ↦ rfl) (ae_of_all _ fun ω ↦ ?_)
-    have hmono := monotone_poissonCountingProcess 1 ω hst
+  refine ⟨X, ⟨ae_of_all _ fun ω ↦ by simp [X], ?_, ?_, ?_, ?_⟩, ?_⟩
+  · intro n t ht
+    have hindN := hasIndepIncrements_poissonCountingProcess 1 n t ht
+    refine (hindN.comp (fun _ k ↦ (k : ℝ) • v) (fun _ ↦ hφ)).congr fun i ↦
+      ae_of_all _ fun ω ↦ ?_
+    have hmono := monotone_poissonCountingProcess 1 ω (ht (Fin.castSucc_le_succ i))
     simp only [Function.comp_apply, X, Nat.cast_sub hmono, sub_smul]
+  · intro ω
+    change IsCadlag ((fun k : ℕ ↦ (k : ℝ) • v) ∘ fun t : ℝ≥0 ↦ poissonCountingProcess 1 t ω)
+    exact (isCadlag_poissonCountingProcess 1 ω).continuous_comp continuous_of_discreteTopology
   · intro t
     exact hasLaw_smul_single_of_poissonMeasure
       (by simpa only [one_mul] using hasLaw_poissonCountingProcess 1 t) v hv

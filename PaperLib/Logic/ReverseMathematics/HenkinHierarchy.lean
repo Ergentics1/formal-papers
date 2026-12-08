@@ -1,558 +1,44 @@
 module
 
-public import PaperLib.Logic.ReverseMathematics.ArithmeticalFormula
-public import PaperLib.Logic.ReverseMathematics.Basic
+public import PaperLib.Logic.ReverseMathematics.FullSecondOrder
+public import PaperLib.Logic.ReverseMathematics.HenkinHierarchyBase
 
 /-!
 # Relativized Henkin Type Hierarchies, Higher-Order Subsystems, and Leftmost-Branch $\mathsf{WKL}_0$
 
-This module formalizes seven-sorted relativized Henkin type hierarchies ($\mathcal{L}_\omega$),
-set-code projections, modular higher-order subsystems from $\mathsf{RCA}_0^\omega$ through
-$\mathsf{Z}_2^\Omega$, leftmost-branch $\mathsf{WKL}_0$ in $\mathsf{ACA}_0^\omega$, carrier
-completeness under $\mathsf{Z}_2^\Omega$, and separating counterhierarchies.
+This module formalizes modular higher-order reverse-mathematics subsystems on seven-sorted
+relativized Henkin type hierarchies ($\mathcal{L}_\omega$) from $\mathsf{RCA}_0^\omega$ through
+$\mathsf{Z}_2^\Omega$, leftmost-branch $\mathsf{WKL}_0$ in $\mathsf{ACA}_0^\omega$, the
+analytical Suslin hierarchy $(\mathcal{S}_k^2)_{k \ge 1}$ in $\mathsf{Z}_2^\omega$ and
+$\mathsf{Z}_2^\Omega$, Downward Löwenheim–Skolem countable models of $\mathsf{Z}_2^\Omega$,
+genuine $\Sigma$-induction versus bounded choice $\mathsf{QF\text{-}AC}^{0, 1}_{\mathrm{fin}}$,
+and separating counterhierarchies. Base definitions (`HenkinHierarchy`, combinators, coded binary
+trees, set codes) are publicly re-exported from `HenkinHierarchyBase`, and full second-order
+arithmetic `FullArithFormula` / `IsZ2Model` / `SuslinPredK` from `FullSecondOrder`.
 
 ## Main declarations
 
-- `encodeSeqNatPair`, `decodePairNat`, `decodePairSeq`, `bddMin`, `unbddMin`, `IsCodedBinaryTree`,
-  `IsInfiniteCodedTree`, `IsBinaryBranch`, `allZeroTree`, `HenkinHierarchy`,
-  `HenkinHierarchy.instCompleteLattice`, `HenkinHierarchy.RepresentsRealSet`,
-  `HenkinHierarchy.HasOpenSetCode`, `HenkinHierarchy.HasClosedSetCode`,
-  `HenkinHierarchy.RepresentsNatSet`, `HenkinHierarchy.omegaModel`.
 - `HenkinHierarchy.IsRCA0Omega`, `HenkinHierarchy.ModelsExists2`, `HenkinHierarchy.HasArithClosure`,
   `HenkinHierarchy.IsACA0Omega`, `HenkinHierarchy.ModelsWKL0`, `HenkinHierarchy.ModelsSuslin2`,
-  `HenkinHierarchy.IsZ2Omega`, `HenkinHierarchy.IsZ2BigOmega`, `HenkinHierarchy.ModelsQFAC01`,
-  `HenkinHierarchy.ModelsSigmaInd`, `HenkinHierarchy.IsACA0Omega.modelsWKL0`,
-  `HenkinHierarchy.IsZ2BigOmega.omegaModel_eq_univ`, `HenkinHierarchy.IsZ2BigOmega.seqs_eq_univ`,
-  `HenkinHierarchy.IsZ2BigOmega.reals_eq_univ`, `HenkinHierarchy.IsZ2BigOmega.isZ2Omega`,
+  `HenkinHierarchy.HasBaireSectionClosure`, `HenkinHierarchy.IsSuslinFunctionalKOn`,
+  `HenkinHierarchy.ModelsSuslinK`, `HenkinHierarchy.IsZ2Omega`,
+  `HenkinHierarchy.IsKleeneExists3On`, `HenkinHierarchy.HasType3Closure`,
+  `HenkinHierarchy.IsZ2BigOmega`, `HenkinHierarchy.ModelsQFAC01`,
+  `HenkinHierarchy.ModelsBddQFAC01`, `HenkinHierarchy.ModelsSigmaInd`.
+- `HenkinHierarchy.IsACA0Omega.modelsWKL0`, `HenkinHierarchy.encodeNatPrefix_mem`,
+  `HenkinHierarchy.IsZ2Omega.modelsSuslin2`, `HenkinHierarchy.IsZ2BigOmega.modelsSuslinK`,
+  `HenkinHierarchy.IsZ2BigOmega.isZ2Omega`, `HenkinHierarchy.exists_countable_isZ2BigOmega`,
+  `HenkinHierarchy.exists_isZ2BigOmega_seqs_ne_univ`,
+  `HenkinHierarchy.exists_isZ2BigOmega_omegaModel_ne_univ`,
+  `HenkinHierarchy.exists_isZ2BigOmega_reals_ne_univ`,
+  `HenkinHierarchy.exists_isACA0Omega_modelsSuslin2_not_isZ2Omega`,
+  `HenkinHierarchy.exists_isZ2Omega_not_isZ2BigOmega`,
   `HenkinHierarchy.not_modelsWKL0_allZeroTreeHierarchy`,
-  `HenkinHierarchy.not_modelsSigmaInd_spikeHierarchy`,
+  `HenkinHierarchy.not_modelsBddQFAC01_spikeHierarchy`,
   `HenkinHierarchy.not_modelsQFAC01_spikeHierarchy`.
 -/
 
 @[expose] public section
-
-section CombinatorsAndBinaryTrees
-
-/-- $\{0, 1\}$-valued pair encoding $\mathrm{enc}(f, n) : \mathbb{N} \to \mathbb{N}$ placing
-$\mathbf{1}_{j = n}$ on fiber $0$ and $\mathbf{1}_{j = f(k)}$ on fiber $k + 1$. -/
-def encodeSeqNatPair (f : ℕ → ℕ) (n p : ℕ) : ℕ :=
-  if p.unpair.1 = 0 then (if p.unpair.2 = n then 1 else 0)
-  else (if p.unpair.2 = f (p.unpair.1 - 1) then 1 else 0)
-
-/-- Definitional unfolding of `encodeSeqNatPair`. -/
-theorem encodeSeqNatPair_def (f : ℕ → ℕ) (n p : ℕ) : encodeSeqNatPair f n p =
-    if p.unpair.1 = 0 then (if p.unpair.2 = n then 1 else 0)
-    else (if p.unpair.2 = f (p.unpair.1 - 1) then 1 else 0) := rfl
-
-/-- Every value of `encodeSeqNatPair` is at most $1$. -/
-theorem encodeSeqNatPair_le_one (f : ℕ → ℕ) (n p : ℕ) : encodeSeqNatPair f n p ≤ 1 := by
-  rw [encodeSeqNatPair_def]; split_ifs <;> omega
-
-/-- On fiber $0$, `encodeSeqNatPair f n` equals the indicator of $j = n$. -/
-@[simp, grind =] theorem encodeSeqNatPair_pair_zero (f : ℕ → ℕ) (n j : ℕ) :
-    encodeSeqNatPair f n (Nat.pair 0 j) = if j = n then 1 else 0 := by simp [encodeSeqNatPair_def]
-
-/-- On fiber $k + 1$, `encodeSeqNatPair f n` equals the indicator of $j = f(k)$. -/
-@[simp, grind =] theorem encodeSeqNatPair_pair_succ (f : ℕ → ℕ) (n k j : ℕ) :
-    encodeSeqNatPair f n (Nat.pair (k + 1) j) = if j = f k then 1 else 0 := by
-  simp [encodeSeqNatPair_def]
-
-/-- Bounded minimization $\mu_{<b}(h)(n)$, returning the least $m < b(n)$ with
-$h(\langle n, m \rangle) = 0$ or $b(n)$ if none exists. -/
-def bddMin (b h : ℕ → ℕ) (n : ℕ) : ℕ :=
-  if hex : ∃ m < b n, h (Nat.pair n m) = 0 then Nat.find hex else b n
-
-/-- Definitional unfolding of `bddMin`. -/
-theorem bddMin_def (b h : ℕ → ℕ) (n : ℕ) :
-    bddMin b h n = if hex : ∃ m < b n, h (Nat.pair n m) = 0 then Nat.find hex else b n := rfl
-
-/-- Bounded minimization never exceeds the bound $b(n)$. -/
-theorem bddMin_le (b h : ℕ → ℕ) (n : ℕ) : bddMin b h n ≤ b n := by
-  rw [bddMin_def]; split_ifs with hex; exacts [(Nat.find_spec hex).1.le, le_rfl]
-
-/-- `bddMin b h n < b n` iff some $m < b(n)$ satisfies $h(\langle n, m \rangle) = 0$. -/
-@[simp, grind =] theorem bddMin_lt_iff {b h : ℕ → ℕ} {n : ℕ} :
-    bddMin b h n < b n ↔ ∃ m < b n, h (Nat.pair n m) = 0 := by
-  rw [bddMin_def]; split_ifs with hex
-  · exact ⟨fun _ ↦ hex, fun _ ↦ (Nat.find_spec hex).1⟩
-  · exact ⟨fun hlt ↦ False.elim ((lt_irrefl _) hlt), fun h ↦ False.elim (hex h)⟩
-
-/-- Specification of `bddMin b h n` when a witness below $b(n)$ exists. -/
-theorem bddMin_spec {b h : ℕ → ℕ} {n : ℕ} (hex : ∃ m < b n, h (Nat.pair n m) = 0) :
-    bddMin b h n < b n ∧ h (Nat.pair n (bddMin b h n)) = 0 ∧
-      ∀ m < bddMin b h n, h (Nat.pair n m) ≠ 0 := by
-  rw [bddMin_def, dite_eq_left hex]
-  exact ⟨(Nat.find_spec hex).1, (Nat.find_spec hex).2,
-    fun m hm h0 ↦ Nat.find_min hex hm ⟨hm.trans (Nat.find_spec hex).1, h0⟩⟩
-
-/-- When no $m < b(n)$ satisfies $h(\langle n, m \rangle) = 0$, `bddMin b h n` equals $b(n)$. -/
-theorem bddMin_eq_of_forall_ne_zero {b h : ℕ → ℕ} {n : ℕ}
-    (hall : ∀ m < b n, h (Nat.pair n m) ≠ 0) : bddMin b h n = b n := by
-  rw [bddMin_def, dite_eq_right fun ⟨m, hm, h0⟩ ↦ hall m hm h0]
-
-/-- Unbounded minimization $\mu(h)(n)$, returning the least $m \in \mathbb{N}$ with
-$h(\langle n, m \rangle) = 0$ or $0$ if none exists. -/
-noncomputable def unbddMin (h : ℕ → ℕ) (n : ℕ) : ℕ := by
-  classical exact if hex : ∃ m : ℕ, h (Nat.pair n m) = 0 then Nat.find hex else 0
-
-/-- Definitional unfolding of `unbddMin`. -/
-theorem unbddMin_def (h : ℕ → ℕ) (n : ℕ) :
-    unbddMin h n = @dite ℕ (∃ m : ℕ, h (Nat.pair n m) = 0) (Classical.propDecidable _)
-      (fun hex ↦ Nat.find hex) (fun _ ↦ 0) := rfl
-
-/-- Specification of `unbddMin h n` when some $m$ satisfies $h(\langle n, m \rangle) = 0$. -/
-theorem unbddMin_spec {h : ℕ → ℕ} {n : ℕ} (hex : ∃ m : ℕ, h (Nat.pair n m) = 0) :
-    h (Nat.pair n (unbddMin h n)) = 0 := by
-  rw [unbddMin_def, dite_eq_left hex]; exact Nat.find_spec hex
-
-/-- Minimality of `unbddMin h n`: every $m$ with $h(\langle n, m \rangle) = 0$ bounds it above. -/
-theorem unbddMin_le {h : ℕ → ℕ} {n m : ℕ} (hm : h (Nat.pair n m) = 0) : unbddMin h n ≤ m := by
-  have hex : ∃ k : ℕ, h (Nat.pair n k) = 0 := ⟨m, hm⟩
-  rw [unbddMin_def, dite_eq_left hex]; exact Nat.find_min' hex hm
-
-/-- Every $m < \mathrm{unbddMin}\;h\;n$ satisfies $h(\langle n, m \rangle) \ne 0$. -/
-theorem unbddMin_lt_imp_ne_zero {h : ℕ → ℕ} {n m : ℕ} (hlt : m < unbddMin h n) :
-    h (Nat.pair n m) ≠ 0 := fun hm ↦ not_le_of_gt hlt (unbddMin_le hm)
-
-/-- When no $m$ satisfies $h(\langle n, m \rangle) = 0$, `unbddMin h n` defaults to $0$. -/
-theorem unbddMin_eq_zero_of_forall_ne_zero {h : ℕ → ℕ} {n : ℕ}
-    (hall : ∀ m : ℕ, h (Nat.pair n m) ≠ 0) : unbddMin h n = 0 := by
-  rw [unbddMin_def, dite_eq_right (not_exists.mpr hall)]
-
-/-- Left-inverse number decoder recovering $n$ from $\alpha = \mathrm{enc}(f, n)$ on fiber $0$. -/
-noncomputable def decodePairNat (α : ℕ → ℕ) : ℕ :=
-  unbddMin (fun p ↦ 1 - α (Nat.pair 0 p.unpair.2)) 0
-
-/-- Definitional unfolding of `decodePairNat`. -/
-theorem decodePairNat_def (α : ℕ → ℕ) :
-    decodePairNat α = unbddMin (fun p ↦ 1 - α (Nat.pair 0 p.unpair.2)) 0 := rfl
-
-/-- Left-inverse sequence decoder recovering $f$ from $\alpha = \mathrm{enc}(f, n)$. -/
-noncomputable def decodePairSeq (α : ℕ → ℕ) (k : ℕ) : ℕ :=
-  unbddMin (fun p ↦ 1 - α (Nat.pair (p.unpair.1 + 1) p.unpair.2)) k
-
-/-- Definitional unfolding of `decodePairSeq`. -/
-theorem decodePairSeq_def (α : ℕ → ℕ) (k : ℕ) :
-    decodePairSeq α k = unbddMin (fun p ↦ 1 - α (Nat.pair (p.unpair.1 + 1) p.unpair.2)) k := rfl
-
-/-- `decodePairNat` recovers $n$ from `encodeSeqNatPair f n`. -/
-@[simp, grind =] theorem decodePairNat_encodeSeqNatPair (f : ℕ → ℕ) (n : ℕ) :
-    decodePairNat (encodeSeqNatPair f n) = n := by
-  let g : ℕ → ℕ := fun p ↦ 1 - encodeSeqNatPair f n (Nat.pair 0 p.unpair.2)
-  change unbddMin g 0 = n; by_contra hne
-  have hspec : 1 - encodeSeqNatPair f n (Nat.pair 0 (Nat.pair 0 (unbddMin g 0)).unpair.2) = 0 :=
-    unbddMin_spec (h := g) (n := 0) ⟨n, by simp [g]⟩
-  rw [Nat.unpair_pair, encodeSeqNatPair_pair_zero, ite_eq_right hne] at hspec
-  exact Nat.one_ne_zero hspec
-
-/-- Pointwise recovery of $f(k)$ by `decodePairSeq` on `encodeSeqNatPair f n`. -/
-@[simp, grind =] theorem decodePairSeq_encodeSeqNatPair_apply (f : ℕ → ℕ) (n k : ℕ) :
-    decodePairSeq (encodeSeqNatPair f n) k = f k := by
-  let g : ℕ → ℕ := fun p ↦ 1 - encodeSeqNatPair f n (Nat.pair (p.unpair.1 + 1) p.unpair.2)
-  change unbddMin g k = f k; by_contra hne
-  have hspec : 1 - encodeSeqNatPair f n
-      (Nat.pair ((Nat.pair k (unbddMin g k)).unpair.1 + 1)
-        (Nat.pair k (unbddMin g k)).unpair.2) = 0 :=
-    unbddMin_spec (h := g) (n := k) ⟨f k, by simp [g]⟩
-  rw [Nat.unpair_pair, encodeSeqNatPair_pair_succ, ite_eq_right hne] at hspec
-  exact Nat.one_ne_zero hspec
-
-/-- `decodePairSeq` recovers $f$ from `encodeSeqNatPair f n`. -/
-@[simp, grind =] theorem decodePairSeq_encodeSeqNatPair (f : ℕ → ℕ) (n : ℕ) :
-    decodePairSeq (encodeSeqNatPair f n) = f := funext (decodePairSeq_encodeSeqNatPair_apply f n)
-
-/-- Injectivity equivalence for `encodeSeqNatPair`. -/
-@[simp, grind =] theorem encodeSeqNatPair_inj {f₁ f₂ : ℕ → ℕ} {n₁ n₂ : ℕ} :
-    encodeSeqNatPair f₁ n₁ = encodeSeqNatPair f₂ n₂ ↔ f₁ = f₂ ∧ n₁ = n₂ := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨rfl, rfl⟩ ↦ rfl⟩
-  · rw [← decodePairSeq_encodeSeqNatPair f₁ n₁, ← decodePairSeq_encodeSeqNatPair f₂ n₂, h]
-  · rw [← decodePairNat_encodeSeqNatPair f₁ n₁, ← decodePairNat_encodeSeqNatPair f₂ n₂, h]
-
-/-- Uncurried `encodeSeqNatPair` is injective on $(\mathbb{N} \to \mathbb{N}) \times \mathbb{N}$. -/
-theorem injective_uncurry_encodeSeqNatPair :
-    Function.Injective (Function.uncurry encodeSeqNatPair) :=
-  fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Prod.ext (encodeSeqNatPair_inj.mp h).1 (encodeSeqNatPair_inj.mp h).2
-
-/-- $T : \mathbb{N} \to \mathbb{N}$ codes a binary tree ($\le 1$ entries, prefix-closed). -/
-def IsCodedBinaryTree (T : ℕ → ℕ) : Prop := ∀ σ : List ℕ, T (encodeSeq σ) = 1 →
-    (∀ x ∈ σ, x ≤ 1) ∧ ∀ τ : List ℕ, τ <+: σ → T (encodeSeq τ) = 1
-
-/-- Definitional unfolding of `IsCodedBinaryTree`. -/
-theorem isCodedBinaryTree_def (T : ℕ → ℕ) : IsCodedBinaryTree T =
-    (∀ σ : List ℕ, T (encodeSeq σ) = 1 →
-      (∀ x ∈ σ, x ≤ 1) ∧ ∀ τ : List ℕ, τ <+: σ → T (encodeSeq τ) = 1) := rfl
-
-/-- Equivalence characterization of `IsCodedBinaryTree`. -/
-@[simp, grind =] theorem isCodedBinaryTree_iff {T : ℕ → ℕ} : IsCodedBinaryTree T ↔
-    ∀ σ : List ℕ, T (encodeSeq σ) = 1 →
-      (∀ x ∈ σ, x ≤ 1) ∧ ∀ τ : List ℕ, τ <+: σ → T (encodeSeq τ) = 1 := Iff.rfl
-
-/-- $T : \mathbb{N} \to \mathbb{N}$ is an infinite coded tree (a node of every length $n$). -/
-def IsInfiniteCodedTree (T : ℕ → ℕ) : Prop :=
-  ∀ n : ℕ, ∃ σ : List ℕ, σ.length = n ∧ T (encodeSeq σ) = 1
-
-/-- Definitional unfolding of `IsInfiniteCodedTree`. -/
-theorem isInfiniteCodedTree_def (T : ℕ → ℕ) :
-    IsInfiniteCodedTree T = (∀ n : ℕ, ∃ σ : List ℕ, σ.length = n ∧ T (encodeSeq σ) = 1) := rfl
-
-/-- Equivalence characterization of `IsInfiniteCodedTree`. -/
-@[simp, grind =] theorem isInfiniteCodedTree_iff {T : ℕ → ℕ} :
-    IsInfiniteCodedTree T ↔ ∀ n : ℕ, ∃ σ : List ℕ, σ.length = n ∧ T (encodeSeq σ) = 1 := Iff.rfl
-
-/-- $f : \mathbb{N} \to \mathbb{N}$ is an infinite binary branch of $T$. -/
-def IsBinaryBranch (T f : ℕ → ℕ) : Prop := (∀ n : ℕ, f n ≤ 1) ∧ ∀ n : ℕ, T (encodeNatPrefix f n) = 1
-
-/-- Definitional unfolding of `IsBinaryBranch`. -/
-theorem isBinaryBranch_def (T f : ℕ → ℕ) :
-    IsBinaryBranch T f = ((∀ n : ℕ, f n ≤ 1) ∧ ∀ n : ℕ, T (encodeNatPrefix f n) = 1) := rfl
-
-/-- Equivalence characterization of `IsBinaryBranch`. -/
-@[simp, grind =] theorem isBinaryBranch_iff {T f : ℕ → ℕ} :
-    IsBinaryBranch T f ↔ (∀ n : ℕ, f n ≤ 1) ∧ ∀ n : ℕ, T (encodeNatPrefix f n) = 1 := Iff.rfl
-
-/-- The constant-$1$ sequence does not code a binary tree, since $[2]$ has entry $2 > 1$. -/
-theorem not_isCodedBinaryTree_const_one : ¬ IsCodedBinaryTree (fun _ ↦ 1) := by
-  intro h; have h2 := (h [2] rfl).1 2 List.mem_cons_self; omega
-
-/-- The constant-$0$ sequence vacuously codes the empty binary tree. -/
-theorem isCodedBinaryTree_const_zero : IsCodedBinaryTree (fun _ ↦ 0) := by rintro _ ⟨⟩
-
-/-- The constant-$0$ sequence is not an infinite coded tree. -/
-theorem not_isInfiniteCodedTree_const_zero : ¬ IsInfiniteCodedTree (fun _ ↦ 0) := by
-  intro h; obtain ⟨_, _, ⟨⟩⟩ := h 0
-
-/-- Canonical all-zeros binary tree $T_0 : \mathbb{N} \to \mathbb{N}$. -/
-def allZeroTree (s : ℕ) : ℕ := if ∀ x ∈ decodeSeq s, x = 0 then 1 else 0
-
-/-- Definitional unfolding of `allZeroTree`. -/
-theorem allZeroTree_def (s : ℕ) : allZeroTree s = if ∀ x ∈ decodeSeq s, x = 0 then 1 else 0 := rfl
-
-/-- The empty sequence code $0$ belongs to `allZeroTree`. -/
-@[simp, grind =] theorem allZeroTree_zero : allZeroTree 0 = 1 := by simp [allZeroTree_def]
-
-/-- `allZeroTree (encodeSeq σ) = 1` iff every entry of $\sigma$ is $0$. -/
-@[simp, grind =] theorem allZeroTree_encodeSeq_eq_one_iff {σ : List ℕ} :
-    allZeroTree (encodeSeq σ) = 1 ↔ ∀ x ∈ σ, x = 0 := by
-  by_cases h : ∀ x ∈ σ, x = 0 <;> simp [allZeroTree_def, h]
-
-/-- `allZeroTree` codes a binary tree. -/
-theorem isCodedBinaryTree_allZeroTree : IsCodedBinaryTree allZeroTree := by
-  intro σ hσ; rw [allZeroTree_encodeSeq_eq_one_iff] at hσ
-  exact ⟨fun x hx ↦ by rw [hσ x hx]; omega, fun τ ⟨w, hw⟩ ↦ allZeroTree_encodeSeq_eq_one_iff.mpr
-    fun x hx ↦ hσ x (hw ▸ List.mem_append_left w hx)⟩
-
-/-- `allZeroTree` is an infinite coded tree, witnessed by `List.replicate n 0`. -/
-theorem isInfiniteCodedTree_allZeroTree : IsInfiniteCodedTree allZeroTree :=
-  fun n ↦ ⟨List.replicate n 0, List.length_replicate,
-    allZeroTree_encodeSeq_eq_one_iff.mpr fun _ hx ↦ List.eq_of_mem_replicate hx⟩
-
-/-- The constant-$0$ sequence is an infinite binary branch of `allZeroTree`. -/
-theorem isBinaryBranch_allZeroTree_const_zero : IsBinaryBranch allZeroTree (fun _ ↦ 0) := by
-  refine ⟨fun _ ↦ Nat.zero_le 1, fun n ↦ ?_⟩
-  rw [← encodeSeq_ofFn_eq_encodeNatPrefix, allZeroTree_encodeSeq_eq_one_iff]; simp
-
-/-- `allZeroTree` is not an infinite binary branch of itself since `allZeroTree 0 = 1`. -/
-theorem not_isBinaryBranch_allZeroTree_self : ¬ IsBinaryBranch allZeroTree allZeroTree := by
-  rintro ⟨_, hbr⟩; have h1 := hbr 1
-  rw [← encodeSeq_ofFn_eq_encodeNatPrefix, allZeroTree_encodeSeq_eq_one_iff] at h1
-  have h0 : allZeroTree 0 = 0 := h1 (allZeroTree 0) (by simp)
-  rw [allZeroTree_zero] at h0; exact Nat.one_ne_zero h0
-
-end CombinatorsAndBinaryTrees
-
-section HierarchyLatticeAndSetCodes
-
-/-- Seven-sorted relativized Henkin type hierarchy $\mathcal{M}$ in $\mathcal{L}_\omega$. -/
-@[ext]
-structure HenkinHierarchy where
-  /-- Number-sequence carrier $\mathcal{S} \subseteq \mathbb{N}^{\mathbb{N}}$. -/
-  seqs : Set (ℕ → ℕ)
-  /-- Real-number carrier $\mathcal{R} \subseteq \mathbb{R}$. -/
-  reals : Set ℝ
-  /-- Real-sequence carrier $\mathcal{R}^{\mathbb{N}} \subseteq \mathbb{R}^{\mathbb{N}}$. -/
-  realSeqs : Set (ℕ → ℝ)
-  /-- Real-function carrier $\mathcal{F} \subseteq \mathbb{R}^{\mathbb{R}}$. -/
-  realFuns : Set (ℝ → ℝ)
-  /-- Type-2 functional carrier $\mathcal{B}_1 \subseteq \mathbb{N}^{\mathbb{N}} \to \mathbb{N}$. -/
-  baireFuns1 : Set ((ℕ → ℕ) → ℕ)
-  /-- Parameterized type-2 functional carrier $\mathcal{B}_2$. -/
-  baireFuns2 : Set ((ℕ → ℕ) → ℕ → ℕ)
-  /-- Type-3 functional carrier $\mathcal{T}_3$. -/
-  type3Funs : Set (((ℕ → ℕ) → ℕ) → ℕ)
-
-namespace HenkinHierarchy
-
-/-- Simultaneous carrier-inclusion ordering on `HenkinHierarchy`. -/
-instance instLE : LE HenkinHierarchy where
-  le M₁ M₂ := M₁.seqs ⊆ M₂.seqs ∧ M₁.reals ⊆ M₂.reals ∧ M₁.realSeqs ⊆ M₂.realSeqs ∧
-    M₁.realFuns ⊆ M₂.realFuns ∧ M₁.baireFuns1 ⊆ M₂.baireFuns1 ∧
-    M₁.baireFuns2 ⊆ M₂.baireFuns2 ∧ M₁.type3Funs ⊆ M₂.type3Funs
-
-/-- Order characterization on `HenkinHierarchy` by componentwise carrier inclusion. -/
-theorem le_iff {M₁ M₂ : HenkinHierarchy} : M₁ ≤ M₂ ↔
-    M₁.seqs ⊆ M₂.seqs ∧ M₁.reals ⊆ M₂.reals ∧ M₁.realSeqs ⊆ M₂.realSeqs ∧
-      M₁.realFuns ⊆ M₂.realFuns ∧ M₁.baireFuns1 ⊆ M₂.baireFuns1 ∧
-      M₁.baireFuns2 ⊆ M₂.baireFuns2 ∧ M₁.type3Funs ⊆ M₂.type3Funs := Iff.rfl
-
-/-- Full classical Henkin hierarchy $\mathcal{V}_\omega$ (`⊤`). -/
-instance instTop : Top HenkinHierarchy := ⟨⟨.univ, .univ, .univ, .univ, .univ, .univ, .univ⟩⟩
-
-/-- Empty Henkin hierarchy $\mathcal{M}_\emptyset$ (`⊥`). -/
-instance instBot : Bot HenkinHierarchy := ⟨⟨∅, ∅, ∅, ∅, ∅, ∅, ∅⟩⟩
-
-/-- Componentwise binary union on `HenkinHierarchy`. -/
-instance instMax : Max HenkinHierarchy where
-  max M₁ M₂ := ⟨M₁.seqs ∪ M₂.seqs, M₁.reals ∪ M₂.reals, M₁.realSeqs ∪ M₂.realSeqs,
-    M₁.realFuns ∪ M₂.realFuns, M₁.baireFuns1 ∪ M₂.baireFuns1,
-    M₁.baireFuns2 ∪ M₂.baireFuns2, M₁.type3Funs ∪ M₂.type3Funs⟩
-
-/-- Componentwise binary intersection on `HenkinHierarchy`. -/
-instance instMin : Min HenkinHierarchy where
-  min M₁ M₂ := ⟨M₁.seqs ∩ M₂.seqs, M₁.reals ∩ M₂.reals, M₁.realSeqs ∩ M₂.realSeqs,
-    M₁.realFuns ∩ M₂.realFuns, M₁.baireFuns1 ∩ M₂.baireFuns1,
-    M₁.baireFuns2 ∩ M₂.baireFuns2, M₁.type3Funs ∩ M₂.type3Funs⟩
-
-/-- Componentwise arbitrary union on `HenkinHierarchy`. -/
-instance instSupSet : SupSet HenkinHierarchy where
-  sSup S := ⟨⋃ M ∈ S, M.seqs, ⋃ M ∈ S, M.reals, ⋃ M ∈ S, M.realSeqs,
-    ⋃ M ∈ S, M.realFuns, ⋃ M ∈ S, M.baireFuns1, ⋃ M ∈ S, M.baireFuns2, ⋃ M ∈ S, M.type3Funs⟩
-
-/-- Componentwise arbitrary intersection on `HenkinHierarchy`. -/
-instance instInfSet : InfSet HenkinHierarchy where
-  sInf S := ⟨⋂ M ∈ S, M.seqs, ⋂ M ∈ S, M.reals, ⋂ M ∈ S, M.realSeqs,
-    ⋂ M ∈ S, M.realFuns, ⋂ M ∈ S, M.baireFuns1, ⋂ M ∈ S, M.baireFuns2, ⋂ M ∈ S, M.type3Funs⟩
-
-/-- Sequence carrier of `⊤`. -/
-@[simp] theorem top_seqs : (⊤ : HenkinHierarchy).seqs = Set.univ := rfl
-
-/-- Real carrier of `⊤`. -/
-@[simp] theorem top_reals : (⊤ : HenkinHierarchy).reals = Set.univ := rfl
-
-/-- Real-sequence carrier of `⊤`. -/
-@[simp] theorem top_realSeqs : (⊤ : HenkinHierarchy).realSeqs = Set.univ := rfl
-
-/-- Real-function carrier of `⊤`. -/
-@[simp] theorem top_realFuns : (⊤ : HenkinHierarchy).realFuns = Set.univ := rfl
-
-/-- Type-2 functional carrier of `⊤`. -/
-@[simp] theorem top_baireFuns1 : (⊤ : HenkinHierarchy).baireFuns1 = Set.univ := rfl
-
-/-- Parameterized type-2 functional carrier of `⊤`. -/
-@[simp] theorem top_baireFuns2 : (⊤ : HenkinHierarchy).baireFuns2 = Set.univ := rfl
-
-/-- Type-3 functional carrier of `⊤`. -/
-@[simp] theorem top_type3Funs : (⊤ : HenkinHierarchy).type3Funs = Set.univ := rfl
-
-/-- Sequence carrier of `⊥`. -/
-@[simp] theorem bot_seqs : (⊥ : HenkinHierarchy).seqs = ∅ := rfl
-
-/-- Real carrier of `⊥`. -/
-@[simp] theorem bot_reals : (⊥ : HenkinHierarchy).reals = ∅ := rfl
-
-/-- Real-sequence carrier of `⊥`. -/
-@[simp] theorem bot_realSeqs : (⊥ : HenkinHierarchy).realSeqs = ∅ := rfl
-
-/-- Real-function carrier of `⊥`. -/
-@[simp] theorem bot_realFuns : (⊥ : HenkinHierarchy).realFuns = ∅ := rfl
-
-/-- Type-2 functional carrier of `⊥`. -/
-@[simp] theorem bot_baireFuns1 : (⊥ : HenkinHierarchy).baireFuns1 = ∅ := rfl
-
-/-- Parameterized type-2 functional carrier of `⊥`. -/
-@[simp] theorem bot_baireFuns2 : (⊥ : HenkinHierarchy).baireFuns2 = ∅ := rfl
-
-/-- Type-3 functional carrier of `⊥`. -/
-@[simp] theorem bot_type3Funs : (⊥ : HenkinHierarchy).type3Funs = ∅ := rfl
-
-/-- Partial order on `HenkinHierarchy` by simultaneous carrier inclusion. -/
-instance instPartialOrder : PartialOrder HenkinHierarchy where
-  le_refl _ := ⟨le_rfl, le_rfl, le_rfl, le_rfl, le_rfl, le_rfl, le_rfl⟩
-  le_trans _ _ _ h₁ h₂ := ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1,
-    h₁.2.2.2.1.trans h₂.2.2.2.1, h₁.2.2.2.2.1.trans h₂.2.2.2.2.1,
-    h₁.2.2.2.2.2.1.trans h₂.2.2.2.2.2.1, h₁.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2⟩
-  le_antisymm _ _ h₁ h₂ := HenkinHierarchy.ext (h₁.1.antisymm h₂.1) (h₁.2.1.antisymm h₂.2.1)
-    (h₁.2.2.1.antisymm h₂.2.2.1) (h₁.2.2.2.1.antisymm h₂.2.2.2.1)
-    (h₁.2.2.2.2.1.antisymm h₂.2.2.2.2.1) (h₁.2.2.2.2.2.1.antisymm h₂.2.2.2.2.2.1)
-    (h₁.2.2.2.2.2.2.antisymm h₂.2.2.2.2.2.2)
-
-/-- Complete lattice structure on `HenkinHierarchy` ordered by simultaneous carrier inclusion. -/
-instance instCompleteLattice : CompleteLattice HenkinHierarchy := Function.Injective.completeLattice
-    (fun M ↦ (M.seqs, M.reals, M.realSeqs, M.realFuns, M.baireFuns1, M.baireFuns2, M.type3Funs))
-    (fun ⟨_, _, _, _, _, _, _⟩ ⟨_, _, _, _, _, _, _⟩ h ↦ by cases h; rfl)
-    (fun {_ _} ↦ by simp [le_iff])
-    (fun {_ _} ↦ by simp [lt_iff_le_not_ge, le_iff, and_assoc])
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ ↦ by ext <;> simp [sSup, Prod.fst_iSup, Prod.snd_iSup])
-    (fun _ ↦ by ext <;> simp [sInf, Prod.fst_iInf, Prod.snd_iInf]) rfl rfl
-
-/-- Sequence carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_seqs (M₁ M₂ : HenkinHierarchy) : (M₁ ⊔ M₂).seqs = M₁.seqs ∪ M₂.seqs := rfl
-
-/-- Real carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_reals (M₁ M₂ : HenkinHierarchy) : (M₁ ⊔ M₂).reals = M₁.reals ∪ M₂.reals := rfl
-
-/-- Real-sequence carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_realSeqs (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊔ M₂).realSeqs = M₁.realSeqs ∪ M₂.realSeqs := rfl
-
-/-- Real-function carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_realFuns (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊔ M₂).realFuns = M₁.realFuns ∪ M₂.realFuns := rfl
-
-/-- Type-2 functional carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_baireFuns1 (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊔ M₂).baireFuns1 = M₁.baireFuns1 ∪ M₂.baireFuns1 := rfl
-
-/-- Parameterized type-2 functional carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_baireFuns2 (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊔ M₂).baireFuns2 = M₁.baireFuns2 ∪ M₂.baireFuns2 := rfl
-
-/-- Type-3 functional carrier of binary join `M₁ ⊔ M₂`. -/
-@[simp] theorem sup_type3Funs (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊔ M₂).type3Funs = M₁.type3Funs ∪ M₂.type3Funs := rfl
-
-/-- Sequence carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_seqs (M₁ M₂ : HenkinHierarchy) : (M₁ ⊓ M₂).seqs = M₁.seqs ∩ M₂.seqs := rfl
-
-/-- Real carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_reals (M₁ M₂ : HenkinHierarchy) : (M₁ ⊓ M₂).reals = M₁.reals ∩ M₂.reals := rfl
-
-/-- Real-sequence carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_realSeqs (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊓ M₂).realSeqs = M₁.realSeqs ∩ M₂.realSeqs := rfl
-
-/-- Real-function carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_realFuns (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊓ M₂).realFuns = M₁.realFuns ∩ M₂.realFuns := rfl
-
-/-- Type-2 functional carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_baireFuns1 (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊓ M₂).baireFuns1 = M₁.baireFuns1 ∩ M₂.baireFuns1 := rfl
-
-/-- Parameterized type-2 functional carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_baireFuns2 (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊓ M₂).baireFuns2 = M₁.baireFuns2 ∩ M₂.baireFuns2 := rfl
-
-/-- Type-3 functional carrier of binary meet `M₁ ⊓ M₂`. -/
-@[simp] theorem inf_type3Funs (M₁ M₂ : HenkinHierarchy) :
-    (M₁ ⊓ M₂).type3Funs = M₁.type3Funs ∩ M₂.type3Funs := rfl
-
-/-- Sequence carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_seqs (S : Set HenkinHierarchy) : (sSup S).seqs = ⋃ M ∈ S, M.seqs := rfl
-
-/-- Real carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_reals (S : Set HenkinHierarchy) : (sSup S).reals = ⋃ M ∈ S, M.reals := rfl
-
-/-- Real-sequence carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_realSeqs (S : Set HenkinHierarchy) :
-    (sSup S).realSeqs = ⋃ M ∈ S, M.realSeqs := rfl
-
-/-- Real-function carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_realFuns (S : Set HenkinHierarchy) :
-    (sSup S).realFuns = ⋃ M ∈ S, M.realFuns := rfl
-
-/-- Type-2 functional carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_baireFuns1 (S : Set HenkinHierarchy) :
-    (sSup S).baireFuns1 = ⋃ M ∈ S, M.baireFuns1 := rfl
-
-/-- Parameterized type-2 functional carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_baireFuns2 (S : Set HenkinHierarchy) :
-    (sSup S).baireFuns2 = ⋃ M ∈ S, M.baireFuns2 := rfl
-
-/-- Type-3 functional carrier of supremum `sSup S`. -/
-@[simp] theorem sSup_type3Funs (S : Set HenkinHierarchy) :
-    (sSup S).type3Funs = ⋃ M ∈ S, M.type3Funs := rfl
-
-/-- Sequence carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_seqs (S : Set HenkinHierarchy) : (sInf S).seqs = ⋂ M ∈ S, M.seqs := rfl
-
-/-- Real carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_reals (S : Set HenkinHierarchy) : (sInf S).reals = ⋂ M ∈ S, M.reals := rfl
-
-/-- Real-sequence carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_realSeqs (S : Set HenkinHierarchy) :
-    (sInf S).realSeqs = ⋂ M ∈ S, M.realSeqs := rfl
-
-/-- Real-function carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_realFuns (S : Set HenkinHierarchy) :
-    (sInf S).realFuns = ⋂ M ∈ S, M.realFuns := rfl
-
-/-- Type-2 functional carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_baireFuns1 (S : Set HenkinHierarchy) :
-    (sInf S).baireFuns1 = ⋂ M ∈ S, M.baireFuns1 := rfl
-
-/-- Parameterized type-2 functional carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_baireFuns2 (S : Set HenkinHierarchy) :
-    (sInf S).baireFuns2 = ⋂ M ∈ S, M.baireFuns2 := rfl
-
-/-- Type-3 functional carrier of infimum `sInf S`. -/
-@[simp] theorem sInf_type3Funs (S : Set HenkinHierarchy) :
-    (sInf S).type3Funs = ⋂ M ∈ S, M.type3Funs := rfl
-
-/-- Default element `⊤` of `HenkinHierarchy`. -/
-instance instInhabited : Inhabited HenkinHierarchy := ⟨⊤⟩
-
-/-- `HenkinHierarchy` is nontrivial (`⊥ ≠ ⊤`), witnessed by $0 \in \mathcal{R}_\top$. -/
-instance instNontrivial : Nontrivial HenkinHierarchy := ⟨⟨⊥, ⊤, fun h ↦ by
-    have h0 : (0 : ℝ) ∈ (⊥ : HenkinHierarchy).reals := h.symm ▸ Set.mem_univ 0; exact h0⟩⟩
-
-/-- $A \subseteq \mathbb{R}$ is represented by some nonnegative $F \in \mathcal{F}$. -/
-def RepresentsRealSet (M : HenkinHierarchy) (A : Set ℝ) : Prop :=
-  ∃ F ∈ M.realFuns, ∀ x : ℝ, 0 ≤ F x ∧ (x ∈ A ↔ 0 < F x)
-
-/-- Equivalence characterization of `HenkinHierarchy.RepresentsRealSet`. -/
-@[simp, grind =] theorem representsRealSet_iff {M : HenkinHierarchy} {A : Set ℝ} :
-    M.RepresentsRealSet A ↔ ∃ F ∈ M.realFuns, ∀ x : ℝ, 0 ≤ F x ∧ (x ∈ A ↔ 0 < F x) := Iff.rfl
-
-/-- $O \subseteq \mathbb{R}$ has an open-set code $O = \bigcup_n (a_n, b_n)$ in $\mathcal{M}$. -/
-def HasOpenSetCode (M : HenkinHierarchy) (O : Set ℝ) : Prop :=
-  ∃ a ∈ M.realSeqs, ∃ b ∈ M.realSeqs, O = ⋃ n : ℕ, Set.Ioo (a n) (b n)
-
-/-- Equivalence characterization of `HenkinHierarchy.HasOpenSetCode`. -/
-@[simp, grind =] theorem hasOpenSetCode_iff {M : HenkinHierarchy} {O : Set ℝ} :
-    M.HasOpenSetCode O ↔ ∃ a ∈ M.realSeqs, ∃ b ∈ M.realSeqs, O = ⋃ n, Set.Ioo (a n) (b n) := Iff.rfl
-
-/-- $C \subseteq \mathbb{R}$ has a closed-set code if $C^{\mathrm{c}}$ has an open-set code. -/
-def HasClosedSetCode (M : HenkinHierarchy) (C : Set ℝ) : Prop := M.HasOpenSetCode Cᶜ
-
-/-- Equivalence characterization of `HenkinHierarchy.HasClosedSetCode`. -/
-@[grind =] theorem hasClosedSetCode_iff {M : HenkinHierarchy} {C : Set ℝ} :
-    M.HasClosedSetCode C ↔ M.HasOpenSetCode Cᶜ := Iff.rfl
-
-/-- Complement equivalence between `HasClosedSetCode` and `HasOpenSetCode`. -/
-@[simp, grind =] theorem hasClosedSetCode_compl_iff {M : HenkinHierarchy} {O : Set ℝ} :
-    M.HasClosedSetCode Oᶜ ↔ M.HasOpenSetCode O := by rw [hasClosedSetCode_iff, compl_compl]
-
-/-- Every open-coded subset of $\mathbb{R}$ in $\mathcal{M}$ is Euclidean open. -/
-theorem HasOpenSetCode.isOpen {M : HenkinHierarchy} {O : Set ℝ} (hO : M.HasOpenSetCode O) :
-    IsOpen O := by rcases hO with ⟨_, _, _, _, rfl⟩; exact isOpen_iUnion fun _ ↦ isOpen_Ioo
-
-/-- Every closed-coded subset of $\mathbb{R}$ in $\mathcal{M}$ is Euclidean closed. -/
-theorem HasClosedSetCode.isClosed {M : HenkinHierarchy} {C : Set ℝ} (hC : M.HasClosedSetCode C) :
-    IsClosed C := isOpen_compl_iff.mp hC.isOpen
-
-/-- $X \subseteq \mathbb{N}$ is represented in $\mathcal{M}$ by some $\chi \in \mathcal{S}$. -/
-def RepresentsNatSet (M : HenkinHierarchy) (X : Set ℕ) : Prop :=
-  ∃ χ ∈ M.seqs, ∀ n : ℕ, n ∈ X ↔ χ n = 1
-
-/-- Equivalence characterization of `HenkinHierarchy.RepresentsNatSet`. -/
-@[simp, grind =] theorem representsNatSet_iff {M : HenkinHierarchy} {X : Set ℕ} :
-    M.RepresentsNatSet X ↔ ∃ χ ∈ M.seqs, ∀ n : ℕ, n ∈ X ↔ χ n = 1 := Iff.rfl
-
-/-- Second-order $\omega$-model projection $\mathcal{M}_2(\mathcal{M})$. -/
-def omegaModel (M : HenkinHierarchy) : Set (Set ℕ) := {X : Set ℕ | M.RepresentsNatSet X}
-
-/-- Definitional unfolding of `HenkinHierarchy.omegaModel`. -/
-theorem omegaModel_def (M : HenkinHierarchy) :
-    M.omegaModel = {X : Set ℕ | M.RepresentsNatSet X} := rfl
-
-/-- Membership characterization of `M.omegaModel`. -/
-@[simp, grind =] theorem mem_omegaModel_iff {M : HenkinHierarchy} {X : Set ℕ} :
-    X ∈ M.omegaModel ↔ M.RepresentsNatSet X := Iff.rfl
-
-end HenkinHierarchy
-
-end HierarchyLatticeAndSetCodes
 
 section SubsystemsAndClosures
 
@@ -862,27 +348,117 @@ def ModelsSuslin2 (M : HenkinHierarchy) : Prop := ∃ S ∈ M.baireFuns1, IsSusl
 @[simp, grind =] theorem modelsSuslin2_iff {M : HenkinHierarchy} :
     M.ModelsSuslin2 ↔ ∃ S ∈ M.baireFuns1, IsSuslinFunctional S := Iff.rfl
 
-/-- Predicative higher-order analysis subsystem $\mathsf{Z}_2^\omega$. -/
-def IsZ2Omega (M : HenkinHierarchy) : Prop := M.IsACA0Omega ∧ M.ModelsSuslin2
+/-- Parameterized-section closure: every $F \in \mathcal{B}_1$ induces the parameterized type-2
+functional $(h, n) \mapsto F(k \mapsto h(\langle n, k \rangle))$ in $\mathcal{B}_2$. -/
+def HasBaireSectionClosure (M : HenkinHierarchy) : Prop :=
+  ∀ F ∈ M.baireFuns1, (fun (h : ℕ → ℕ) (n : ℕ) ↦ F (fun k ↦ h (Nat.pair n k))) ∈ M.baireFuns2
+
+/-- Equivalence characterization of `HenkinHierarchy.HasBaireSectionClosure`. -/
+@[simp, grind =] theorem hasBaireSectionClosure_iff {M : HenkinHierarchy} :
+    M.HasBaireSectionClosure ↔
+      ∀ F ∈ M.baireFuns1,
+        (fun (h : ℕ → ℕ) (n : ℕ) ↦ F (fun k ↦ h (Nat.pair n k))) ∈ M.baireFuns2 := Iff.rfl
+
+/-- Applying a functional $F \in \mathcal{B}_1$ fiberwise to a coded family $h \in \mathcal{S}$
+yields a sequence in $\mathcal{S}$ under `HasBaireEvalClosure` and `HasBaireSectionClosure`. -/
+theorem HasBaireSectionClosure.apply_pair_mem {M : HenkinHierarchy}
+    (hEval : M.HasBaireEvalClosure) (hSec : M.HasBaireSectionClosure)
+    {F : (ℕ → ℕ) → ℕ} (hF : F ∈ M.baireFuns1) {h : ℕ → ℕ} (hh : h ∈ M.seqs) :
+    (fun n : ℕ ↦ F (fun k ↦ h (Nat.pair n k))) ∈ M.seqs :=
+  hEval.2.2 _ (hSec F hF) h hh
+
+/-- Internal level-$k$ Suslin functional specification on $\mathcal{M}$: $F$ is $\{0, 1\}$-valued
+on $\mathcal{S}$ and decides `SuslinPredK M.seqs k` on $\mathcal{S}$. -/
+def IsSuslinFunctionalKOn (M : HenkinHierarchy) (k : ℕ) (F : (ℕ → ℕ) → ℕ) : Prop :=
+  (∀ f ∈ M.seqs, F f ≤ 1) ∧ ∀ f ∈ M.seqs, (F f = 0 ↔ SuslinPredK M.seqs k f)
+
+/-- Equivalence characterization of `HenkinHierarchy.IsSuslinFunctionalKOn`. -/
+@[simp, grind =] theorem isSuslinFunctionalKOn_iff {M : HenkinHierarchy} {k : ℕ}
+    {F : (ℕ → ℕ) → ℕ} : M.IsSuslinFunctionalKOn k F ↔
+      (∀ f ∈ M.seqs, F f ≤ 1) ∧ ∀ f ∈ M.seqs, (F f = 0 ↔ SuslinPredK M.seqs k f) := Iff.rfl
+
+/-- $\mathcal{M}$ models the level-$k$ analytical comprehension functional $(\mathcal{S}_k^2)$ if
+$\mathcal{B}_1$ contains a functional satisfying both `IsSuslinFunctionalK k` and
+`M.IsSuslinFunctionalKOn k`. -/
+def ModelsSuslinK (M : HenkinHierarchy) (k : ℕ) : Prop :=
+  ∃ F ∈ M.baireFuns1, IsSuslinFunctionalK k F ∧ M.IsSuslinFunctionalKOn k F
+
+/-- Equivalence characterization of `HenkinHierarchy.ModelsSuslinK`. -/
+@[simp, grind =] theorem modelsSuslinK_iff {M : HenkinHierarchy} {k : ℕ} :
+    M.ModelsSuslinK k ↔
+      ∃ F ∈ M.baireFuns1, IsSuslinFunctionalK k F ∧ M.IsSuslinFunctionalKOn k F := Iff.rfl
+
+/-- Higher-order subsystem $\mathsf{Z}_2^\omega$: $\mathsf{ACA}_0^\omega$ together with full
+second-order comprehension `IsZ2Model M.omegaModel`, parameterized section closure
+`HasBaireSectionClosure`, and the entire analytical functional hierarchy $(\mathcal{S}_k^2)$ for
+all $k \ge 1$. -/
+def IsZ2Omega (M : HenkinHierarchy) : Prop :=
+  M.IsACA0Omega ∧ IsZ2Model M.omegaModel ∧ M.HasBaireSectionClosure ∧
+    ∀ k : ℕ, 1 ≤ k → M.ModelsSuslinK k
 
 /-- Equivalence characterization of `HenkinHierarchy.IsZ2Omega`. -/
-@[simp, grind =] theorem isZ2Omega_iff {M : HenkinHierarchy} :
-    M.IsZ2Omega ↔ M.IsACA0Omega ∧ M.ModelsSuslin2 := Iff.rfl
+@[simp, grind =] theorem isZ2Omega_iff {M : HenkinHierarchy} : M.IsZ2Omega ↔
+    M.IsACA0Omega ∧ IsZ2Model M.omegaModel ∧ M.HasBaireSectionClosure ∧
+      ∀ k : ℕ, 1 ≤ k → M.ModelsSuslinK k := Iff.rfl
 
-/-- Full third-order comprehension subsystem $\mathsf{Z}_2^\Omega$ with $(\exists^3)$. -/
-def IsZ2BigOmega (M : HenkinHierarchy) : Prop := M.IsRCA0Omega ∧
+/-- Internal faithfulness of a type-3 quantifier $E_3$ on $\mathcal{M}$: for every
+$Y \in \mathcal{B}_1$, $E_3(Y) \le 1$ and $E_3(Y) = 0 \iff \exists f \in \mathcal{S},\; Y(f) = 0$.
+-/
+def IsKleeneExists3On (M : HenkinHierarchy) (E₃ : ((ℕ → ℕ) → ℕ) → ℕ) : Prop :=
+  (∀ Y ∈ M.baireFuns1, E₃ Y ≤ 1) ∧ ∀ Y ∈ M.baireFuns1, (E₃ Y = 0 ↔ ∃ f ∈ M.seqs, Y f = 0)
+
+/-- Equivalence characterization of `HenkinHierarchy.IsKleeneExists3On`. -/
+@[simp, grind =] theorem isKleeneExists3On_iff {M : HenkinHierarchy} {E₃ : ((ℕ → ℕ) → ℕ) → ℕ} :
+    M.IsKleeneExists3On E₃ ↔
+      (∀ Y ∈ M.baireFuns1, E₃ Y ≤ 1) ∧
+        ∀ Y ∈ M.baireFuns1, (E₃ Y = 0 ↔ ∃ f ∈ M.seqs, Y f = 0) := Iff.rfl
+
+/-- Internal type-2/type-3 combinator closure for $\mathsf{Z}_2^\Omega$, closing $\mathcal{B}_1$
+and $\mathcal{B}_2$ under sectioning, Kleene-$(\exists^2)$ contraction, Suslin base and step
+combinators, and their parameterized slices for $f \in \mathcal{S}$. -/
+def HasType3Closure (M : HenkinHierarchy) : Prop :=
+  M.HasBaireSectionClosure ∧
+    (∀ E₃ ∈ M.type3Funs, (fun f ↦ E₃ (fun g ↦ f (g 0))) ∈ M.baireFuns1) ∧
+    (∀ E₃ ∈ M.type3Funs,
+      (fun f ↦ E₃ (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1))) ∈
+        M.baireFuns1) ∧
+    (∀ E₃ ∈ M.type3Funs, ∀ f ∈ M.seqs,
+      (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)) ∈ M.baireFuns1) ∧
+    (∀ E₃ ∈ M.type3Funs, ∀ F ∈ M.baireFuns1, suslinStep E₃ F ∈ M.baireFuns1) ∧
+    ∀ F ∈ M.baireFuns1, ∀ f ∈ M.seqs,
+      (fun g ↦ 1 - F (fun c ↦ f (Nat.pair (encodeNatPrefix g c) c))) ∈ M.baireFuns1
+
+/-- Equivalence characterization of `HenkinHierarchy.HasType3Closure`. -/
+@[simp, grind =] theorem hasType3Closure_iff {M : HenkinHierarchy} : M.HasType3Closure ↔
+    M.HasBaireSectionClosure ∧
+      (∀ E₃ ∈ M.type3Funs, (fun f ↦ E₃ (fun g ↦ f (g 0))) ∈ M.baireFuns1) ∧
+      (∀ E₃ ∈ M.type3Funs,
+        (fun f ↦ E₃ (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1))) ∈
+          M.baireFuns1) ∧
+      (∀ E₃ ∈ M.type3Funs, ∀ f ∈ M.seqs,
+        (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)) ∈ M.baireFuns1) ∧
+      (∀ E₃ ∈ M.type3Funs, ∀ F ∈ M.baireFuns1, suslinStep E₃ F ∈ M.baireFuns1) ∧
+      ∀ F ∈ M.baireFuns1, ∀ f ∈ M.seqs,
+        (fun g ↦ 1 - F (fun c ↦ f (Nat.pair (encodeNatPrefix g c) c))) ∈ M.baireFuns1 := Iff.rfl
+
+/-- Full third-order comprehension subsystem $\mathsf{Z}_2^\Omega$ with Kleene's $(\exists^3)$:
+$\mathsf{RCA}_0^\omega$, total unbounded minimization, full second-order comprehension
+`IsZ2Model M.omegaModel`, an internally faithful witness for $(\exists^3)$, and internal
+`HasType3Closure`. -/
+def IsZ2BigOmega (M : HenkinHierarchy) : Prop :=
+  M.IsRCA0Omega ∧
     (∀ h ∈ M.seqs, (∀ n : ℕ, ∃ m : ℕ, h (Nat.pair n m) = 0) → unbddMin h ∈ M.seqs) ∧
-    (∃ E₃ ∈ M.type3Funs, IsKleeneExists3 E₃) ∧
-    (∀ E₃ ∈ M.type3Funs, ∀ Ψ : (ℕ → ℕ) → (ℕ → ℕ) → ℕ, (fun f ↦ E₃ (Ψ f)) ∈ M.baireFuns1) ∧
-    ∀ E₃ ∈ M.type3Funs, ∀ Ψ : (ℕ → ℕ) → ℕ → (ℕ → ℕ) → ℕ, (fun f n ↦ E₃ (Ψ f n)) ∈ M.baireFuns2
+    IsZ2Model M.omegaModel ∧
+    (∃ E₃ ∈ M.type3Funs, IsKleeneExists3 E₃ ∧ M.IsKleeneExists3On E₃) ∧
+    M.HasType3Closure
 
 /-- Equivalence characterization of `HenkinHierarchy.IsZ2BigOmega`. -/
-@[simp, grind =] theorem isZ2BigOmega_iff {M : HenkinHierarchy} : M.IsZ2BigOmega ↔ M.IsRCA0Omega ∧
+@[simp, grind =] theorem isZ2BigOmega_iff {M : HenkinHierarchy} : M.IsZ2BigOmega ↔
+    M.IsRCA0Omega ∧
       (∀ h ∈ M.seqs, (∀ n : ℕ, ∃ m : ℕ, h (Nat.pair n m) = 0) → unbddMin h ∈ M.seqs) ∧
-      (∃ E₃ ∈ M.type3Funs, IsKleeneExists3 E₃) ∧
-      (∀ E₃ ∈ M.type3Funs, ∀ Ψ : (ℕ → ℕ) → (ℕ → ℕ) → ℕ, (fun f ↦ E₃ (Ψ f)) ∈ M.baireFuns1) ∧
-      ∀ E₃ ∈ M.type3Funs, ∀ Ψ : (ℕ → ℕ) → ℕ → (ℕ → ℕ) → ℕ,
-        (fun f n ↦ E₃ (Ψ f n)) ∈ M.baireFuns2 := Iff.rfl
+      IsZ2Model M.omegaModel ∧
+      (∃ E₃ ∈ M.type3Funs, IsKleeneExists3 E₃ ∧ M.IsKleeneExists3On E₃) ∧
+      M.HasType3Closure := Iff.rfl
 
 /-- Quantifier-free axiom of choice $\mathsf{QF\text{-}AC}^{0, 1}$ on $\mathcal{M}$. -/
 def ModelsQFAC01 (M : HenkinHierarchy) : Prop :=
@@ -896,20 +472,35 @@ def ModelsQFAC01 (M : HenkinHierarchy) : Prop :=
       ∃ Φ : ℕ → (ℕ → ℕ), (∀ n : ℕ, Φ n ∈ M.seqs) ∧
         (fun p : ℕ ↦ Φ p.unpair.1 p.unpair.2) ∈ M.seqs ∧ ∀ n : ℕ, Y (Φ n) n = 0 := Iff.rfl
 
-/-- Bounded existential sequence-induction principle $\Sigma\text{-}\mathsf{IND}$. -/
-def ModelsSigmaInd (M : HenkinHierarchy) : Prop := ∀ Y ∈ M.baireFuns2, (∃ f₀ ∈ M.seqs, Y f₀ 0 = 0) →
-    (∀ n : ℕ, (∃ f ∈ M.seqs, Y f n = 0) → ∃ g ∈ M.seqs, Y g (n + 1) = 0) →
-    ∀ N : ℕ, ∃ Φ : ℕ → (ℕ → ℕ), (∀ n ≤ N, Φ n ∈ M.seqs) ∧
+/-- Bounded (finite) quantifier-free choice $\mathsf{QF\text{-}AC}^{0, 1}_{\mathrm{fin}}$ on
+$\mathcal{M}$: for every $Y \in \mathcal{B}_2$ with a witness at each $n \le N$, there exists a
+single sequence in $\mathcal{S}$ coding choices $\Phi_0, \dots, \Phi_N \in \mathcal{S}$. -/
+def ModelsBddQFAC01 (M : HenkinHierarchy) : Prop :=
+  ∀ Y ∈ M.baireFuns2, ∀ N : ℕ, (∀ n ≤ N, ∃ f ∈ M.seqs, Y f n = 0) →
+    ∃ Φ : ℕ → (ℕ → ℕ), (∀ n ≤ N, Φ n ∈ M.seqs) ∧
       (fun p : ℕ ↦ if p.unpair.1 ≤ N then Φ p.unpair.1 p.unpair.2 else 0) ∈ M.seqs ∧
       ∀ n ≤ N, Y (Φ n) n = 0
+
+/-- Equivalence characterization of `HenkinHierarchy.ModelsBddQFAC01`. -/
+@[simp, grind =] theorem modelsBddQFAC01_iff {M : HenkinHierarchy} : M.ModelsBddQFAC01 ↔
+    ∀ Y ∈ M.baireFuns2, ∀ N : ℕ, (∀ n ≤ N, ∃ f ∈ M.seqs, Y f n = 0) →
+      ∃ Φ : ℕ → (ℕ → ℕ), (∀ n ≤ N, Φ n ∈ M.seqs) ∧
+        (fun p : ℕ ↦ if p.unpair.1 ≤ N then Φ p.unpair.1 p.unpair.2 else 0) ∈ M.seqs ∧
+        ∀ n ≤ N, Y (Φ n) n = 0 := Iff.rfl
+
+/-- Existential sequence-induction principle $\Sigma\text{-}\mathsf{IND}$ on $\mathcal{M}$: for
+every $Y \in \mathcal{B}_2$, if $\exists f \in \mathcal{S},\; Y(f, n) = 0$ holds at $n = 0$ and is
+preserved from $n$ to $n + 1$, then it holds for all $n \in \mathbb{N}$. -/
+def ModelsSigmaInd (M : HenkinHierarchy) : Prop :=
+  ∀ Y ∈ M.baireFuns2, (∃ f₀ ∈ M.seqs, Y f₀ 0 = 0) →
+    (∀ n : ℕ, (∃ f ∈ M.seqs, Y f n = 0) → ∃ g ∈ M.seqs, Y g (n + 1) = 0) →
+    ∀ n : ℕ, ∃ f ∈ M.seqs, Y f n = 0
 
 /-- Equivalence characterization of `HenkinHierarchy.ModelsSigmaInd`. -/
 @[simp, grind =] theorem modelsSigmaInd_iff {M : HenkinHierarchy} : M.ModelsSigmaInd ↔
     ∀ Y ∈ M.baireFuns2, (∃ f₀ ∈ M.seqs, Y f₀ 0 = 0) →
       (∀ n : ℕ, (∃ f ∈ M.seqs, Y f n = 0) → ∃ g ∈ M.seqs, Y g (n + 1) = 0) →
-      ∀ N : ℕ, ∃ Φ : ℕ → (ℕ → ℕ), (∀ n ≤ N, Φ n ∈ M.seqs) ∧
-        (fun p : ℕ ↦ if p.unpair.1 ≤ N then Φ p.unpair.1 p.unpair.2 else 0) ∈ M.seqs ∧
-        ∀ n ≤ N, Y (Φ n) n = 0 := Iff.rfl
+      ∀ n : ℕ, ∃ f ∈ M.seqs, Y f n = 0 := Iff.rfl
 
 end HenkinHierarchy
 
@@ -1026,65 +617,134 @@ theorem IsACA0Omega.modelsWKL0 {M : HenkinHierarchy} (hACA : M.IsACA0Omega) : M.
   have hpref_T := (hT_bin (decodeSeq u) hu_enc).2 _ hpref
   rwa [encodeSeq_ofFn_eq_encodeNatPrefix] at hpref_T
 
-namespace IsZ2BigOmega
-
-/-- `IsZ2BigOmega` implies $\mathcal{M}_2(\mathcal{M}) = \mathcal{P}(\mathbb{N})$. -/
-theorem omegaModel_eq_univ {M} (hZ : IsZ2BigOmega M) : M.omegaModel = Set.univ := by
-  classical
-  obtain ⟨E₃, hE₃M, hE₃⟩ := hZ.2.2.1; refine Set.eq_univ_of_forall fun X ↦ ?_
-  let Ψ : (ℕ → ℕ) → ℕ → (ℕ → ℕ) → ℕ := fun _ n _ ↦ if n ∈ X then 1 else 0
-  have hY : (fun f n ↦ E₃ (Ψ f n)) ∈ M.baireFuns2 := hZ.2.2.2.2 E₃ hE₃M Ψ
-  have hχ := hZ.1.hasBaireEvalClosure.2.2 _ hY _ (hZ.1.hasConstClosure.1 0)
-  refine ⟨_, hχ, fun n ↦ ?_⟩
-  rw [hE₃.apply_eq_one_iff]; by_cases hn : n ∈ X <;> simp [Ψ, hn]
-
-/-- Every hierarchy modeling `IsZ2BigOmega` has $\mathcal{S} = \mathbb{N}^{\mathbb{N}}$. -/
-theorem seqs_eq_univ {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) : M.seqs = Set.univ := by
-  refine Set.eq_univ_of_forall fun g ↦ ?_
-  have hA : {p : ℕ | p.unpair.2 ≠ g p.unpair.1} ∈ M.omegaModel :=
-    hZ.omegaModel_eq_univ ▸ Set.mem_univ _
-  obtain ⟨χ, hχM, hχ⟩ := hA; let h : ℕ → ℕ := fun p ↦ if χ p = 1 then 1 else 0
+/-- Over $\mathsf{RCA}_0^\omega$ with `IsACA0Model M.omegaModel` and total unbounded minimization,
+the prefix-encoding map $c \mapsto \overline{g}c$ lies in $\mathcal{S}$ whenever
+$g \in \mathcal{S}$. -/
+theorem encodeNatPrefix_mem {M : HenkinHierarchy} (hRCA : M.IsRCA0Omega)
+    (hACA : IsACA0Model M.omegaModel)
+    (hMu : ∀ h ∈ M.seqs, (∀ n : ℕ, ∃ m : ℕ, h (Nat.pair n m) = 0) → unbddMin h ∈ M.seqs)
+    {g : ℕ → ℕ} (hg : g ∈ M.seqs) : (fun c : ℕ ↦ encodeNatPrefix g c) ∈ M.seqs := by
+  rcases hRCA.hasSeqArithClosure with ⟨_, hu1, hu2, harith⟩
+  have hc := hRCA.hasConstClosure.1
+  let G : Set ℕ := {p : ℕ | p.unpair.2 = g p.unpair.1}
+  have hG_mem : G ∈ M.omegaModel := by
+    have hcomp := (harith _ hg _ hu1).2.2.2.2.1
+    refine ⟨_, (harith _ hu2 _ hcomp).2.2.2.2.2.2, fun p ↦ ?_⟩
+    simp only [G, Set.mem_ofPred_eq, Function.comp_def]
+    split_ifs with h <;> simp [h]
+  let E : Set ℕ := {p : ℕ | p.unpair.2 = encodeNatPrefix g p.unpair.1}
+  let φ : ArithFormula 1 1 :=
+    .and (.eq (.seqLength (.unpair2 (.var 0))) (.unpair1 (.var 0)))
+      (.ball (.unpair1 (.var 0))
+        (.mem 0 (.pair (.var 0) (.seqGet (.unpair2 (.var 1)) (.var 0)))))
+  have hE_mem : E ∈ M.omegaModel := by
+    refine hACA.mem_of_arith1 hG_mem φ fun p ↦ ?_
+    simp only [E, G, φ, Set.mem_ofPred_eq, ArithFormula.holds_and, ArithFormula.holds_eq,
+      ArithFormula.holds_ball, ArithFormula.holds_mem, ArithTerm.eval_seqLength,
+      ArithTerm.eval_unpair1, ArithTerm.eval_unpair2, ArithTerm.eval_var, ArithTerm.eval_pair,
+      ArithTerm.eval_seqGet, Fin.cons_zero, Fin.cons_one, Matrix.cons_val_zero, Nat.unpair_pair]
+    constructor
+    · intro hp
+      refine ⟨by rw [hp, seqLength_encodeNatPrefix], fun i hi ↦ ?_⟩
+      simp [hp, seqGet_def, decodeSeq_encodeNatPrefix, List.getD_eq_getElem?_getD, hi]
+    · rintro ⟨hlen, hget⟩
+      apply decodeSeq_injective
+      rw [decodeSeq_encodeNatPrefix]
+      refine List.ext_getElem (by simpa [seqLength_def] using hlen) fun i hi₁ hi₂ ↦ ?_
+      have hi : i < p.unpair.1 := by simpa using hi₂
+      have hgi := hget i hi
+      rw [seqGet_def, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi₁] at hgi
+      simpa using hgi
+  obtain ⟨χ, hχM, hχ⟩ := hE_mem
+  let h : ℕ → ℕ := fun p ↦ 1 - if χ p = 1 then 1 else 0
   have hh : h ∈ M.seqs :=
-    (hZ.1.hasSeqArithClosure.2.2.2 _ hχM _ (hZ.1.hasConstClosure.1 1)).2.2.2.2.2.2
-  have htot : ∀ n : ℕ, ∃ m : ℕ, h (Nat.pair n m) = 0 := fun n ↦
-    ⟨g n, by have h0 := (hχ (Nat.pair n (g n))).not; simpa [h] using h0⟩
-  have hmu := hZ.2.1 h hh htot
-  have heq : unbddMin h = g := by
-    ext n
-    have hspec : (if χ (Nat.pair n (unbddMin h n)) = 1 then 1 else 0) = 0 :=
-      unbddMin_spec (h := h) (n := n) (htot n)
-    have hc : χ (Nat.pair n (unbddMin h n)) ≠ 1 := fun h1 ↦ by
-      rw [ite_eq_left h1] at hspec; cases hspec
-    have hnot : ¬ Nat.pair n (unbddMin h n) ∈ {p : ℕ | p.unpair.2 ≠ g p.unpair.1} := mt (hχ _).mp hc
-    simpa using hnot
-  exact heq ▸ hmu
+    (harith _ (hc 1) _ ((harith _ hχM _ (hc 1)).2.2.2.2.2.2)).2.1
+  have htot : ∀ c : ℕ, ∃ s : ℕ, h (Nat.pair c s) = 0 := fun c ↦ by
+    refine ⟨encodeNatPrefix g c, ?_⟩
+    have h1 : χ (Nat.pair c (encodeNatPrefix g c)) = 1 :=
+      (hχ (Nat.pair c (encodeNatPrefix g c))).mp (by simp [E])
+    simp [h, h1]
+  have heq : unbddMin h = fun c : ℕ ↦ encodeNatPrefix g c := by
+    ext c
+    have hspec := unbddMin_spec (htot c)
+    have h1 : χ (Nat.pair c (unbddMin h c)) = 1 := by
+      by_cases hχ1 : χ (Nat.pair c (unbddMin h c)) = 1
+      · exact hχ1
+      · simp [h, hχ1] at hspec
+    simpa [E] using (hχ (Nat.pair c (unbddMin h c))).mpr h1
+  exact heq ▸ hMu h hh htot
 
-/-- Every hierarchy modeling `IsZ2BigOmega` has $\mathcal{R} = \mathbb{R}$. -/
-theorem reals_eq_univ {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) : M.reals = Set.univ :=
-  hZ.1.hasRealRingClosure.reals_eq_univ_of_Icc_subset
-    (hZ.1.hasCantorBinaryClosure.Icc_subset_reals_of_seqs_eq_univ hZ.seqs_eq_univ)
+/-- Every hierarchy modeling `IsZ2Omega` models $(\mathcal{S}^2)$. -/
+theorem IsZ2Omega.modelsSuslin2 {M : HenkinHierarchy} (hZ : M.IsZ2Omega) : M.ModelsSuslin2 := by
+  obtain ⟨S, hSM, hS1, _⟩ := hZ.2.2.2 1 le_rfl
+  exact ⟨S, hSM, isSuslinFunctionalK_one_iff.mp hS1⟩
+
+namespace IsZ2BigOmega
 
 /-- Every hierarchy modeling `IsZ2BigOmega` models $(\exists^2)$. -/
 theorem modelsExists2 {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) : M.ModelsExists2 := by
-  obtain ⟨E₃, hE₃M, hE₃⟩ := hZ.2.2.1
-  exact ⟨_, hZ.2.2.2.1 E₃ hE₃M (fun f g ↦ f (g 0)), hE₃.isKleeneExists2_comp⟩
+  obtain ⟨E₃, hE₃M, hE₃, _⟩ := hZ.2.2.2.1
+  exact ⟨_, hZ.2.2.2.2.2.1 E₃ hE₃M, hE₃.isKleeneExists2_comp⟩
 
 /-- Every hierarchy modeling `IsZ2BigOmega` models $(\mathcal{S}^2)$. -/
 theorem modelsSuslin2 {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) : M.ModelsSuslin2 := by
-  obtain ⟨E₃, hE₃M, hE₃⟩ := hZ.2.2.1
-  exact ⟨_, hZ.2.2.2.1 E₃ hE₃M
-    (fun f g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)),
-    hE₃.isSuslinFunctional_comp⟩
+  obtain ⟨E₃, hE₃M, hE₃, _⟩ := hZ.2.2.2.1
+  exact ⟨_, hZ.2.2.2.2.2.2.1 E₃ hE₃M, hE₃.isSuslinFunctional_comp⟩
 
 /-- Every hierarchy modeling `IsZ2BigOmega` satisfies `HasArithClosure`. -/
 theorem hasArithClosure {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) : M.HasArithClosure :=
-  ⟨hZ.omegaModel_eq_univ ▸ isACA0Model_univ, hZ.modelsExists2, hZ.2.1⟩
+  ⟨hZ.2.2.1.isACA0Model, hZ.modelsExists2, hZ.2.1⟩
 
 /-- `IsZ2BigOmega` implies `IsACA0Omega`. -/
 theorem isACA0Omega {M} (hZ : IsZ2BigOmega M) : M.IsACA0Omega := ⟨hZ.1, hZ.hasArithClosure⟩
 
+/-- Every hierarchy modeling `IsZ2BigOmega` models every analytical functional
+$(\mathcal{S}_k^2)$ ($k \ge 1$) both externally and internally on $\mathcal{M}$. -/
+theorem modelsSuslinK {M : HenkinHierarchy} (hZ : M.IsZ2BigOmega) {k : ℕ} (hk : 1 ≤ k) :
+    M.ModelsSuslinK k := by
+  obtain ⟨E₃, hE₃M, hE₃, hE₃On⟩ := hZ.2.2.2.1
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  clear hk
+  induction j with
+  | zero =>
+    refine ⟨fun f ↦ E₃ (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)),
+      hZ.2.2.2.2.2.2.1 E₃ hE₃M, isSuslinFunctionalK_one_iff.mpr hE₃.isSuslinFunctional_comp,
+      fun f _ ↦ hE₃.apply_le_one _, fun f hf ↦ ?_⟩
+    have hYf := hZ.2.2.2.2.2.2.2.1 E₃ hE₃M f hf
+    rw [hE₃On.2 _ hYf]
+    simp only [SuslinPredK]
+    refine exists_congr fun g ↦ and_congr_right fun _ ↦ ?_
+    have hle := hE₃.apply_le_one (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)
+    have h1 := hE₃.apply_eq_one_iff (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1)
+    constructor
+    · intro hsub n
+      have hne := h1.mp (by omega) (fun _ ↦ n)
+      omega
+    · intro hall
+      have heq1 : E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1) = 1 :=
+        h1.mpr fun h ↦ by have := hall (h 0); omega
+      omega
+  | succ j ih =>
+    obtain ⟨F, hFM, hF, hFOn⟩ := ih
+    refine ⟨suslinStep E₃ F, hZ.2.2.2.2.2.2.2.2.1 E₃ hE₃M F hFM,
+      hE₃.isSuslinFunctionalK_suslinStep (Nat.succ_pos j) hF,
+      fun f _ ↦ hE₃.apply_le_one _, fun f hf ↦ ?_⟩
+    have hYf := hZ.2.2.2.2.2.2.2.2.2 F hFM f hf
+    rw [suslinStep_def, hE₃On.2 _ hYf]
+    simp only [SuslinPredK]
+    refine exists_congr fun g ↦ and_congr_right fun hg ↦ ?_
+    have hpref : (fun c : ℕ ↦ encodeNatPrefix g c) ∈ M.seqs :=
+      encodeNatPrefix_mem hZ.1 hZ.2.2.1.isACA0Model hZ.2.1 hg
+    rcases hZ.1.hasSeqArithClosure with ⟨hid, _, _, harith⟩
+    have hq : (fun c : ℕ ↦ f (Nat.pair (encodeNatPrefix g c) c)) ∈ M.seqs :=
+      (harith _ hf _ ((harith _ hpref _ hid).2.2.2.2.2.1)).2.2.2.2.1
+    have hle := hFOn.1 _ hq
+    have h0 := hFOn.2 _ hq
+    rw [← h0]; omega
+
 /-- `IsZ2BigOmega` implies `IsZ2Omega`. -/
-theorem isZ2Omega {M} (hZ : IsZ2BigOmega M) : M.IsZ2Omega := ⟨hZ.isACA0Omega, hZ.modelsSuslin2⟩
+theorem isZ2Omega {M} (hZ : IsZ2BigOmega M) : M.IsZ2Omega :=
+  ⟨hZ.isACA0Omega, hZ.2.2.1, hZ.2.2.2.2.1, fun _ hk ↦ hZ.modelsSuslinK hk⟩
 
 /-- `IsZ2BigOmega` implies `ModelsWKL0`. -/
 theorem modelsWKL0 {M} (hZ : IsZ2BigOmega M) : M.ModelsWKL0 := hZ.isACA0Omega.modelsWKL0
@@ -1112,14 +772,24 @@ theorem modelsQFAC01_of_seqs_eq_univ {M : HenkinHierarchy} (hS : M.seqs = Set.un
   intro Y _ hall; choose Φ _ hΦ using hall
   exact ⟨Φ, fun _ ↦ hS ▸ Set.mem_univ _, hS ▸ Set.mem_univ _, hΦ⟩
 
-/-- If $\mathcal{S} = \mathbb{N}^{\mathbb{N}}$, then $\mathcal{M}$ satisfies `ModelsSigmaInd`. -/
-theorem modelsSigmaInd_of_seqs_eq_univ {M : HenkinHierarchy} (hS : M.seqs = Set.univ) :
-    M.ModelsSigmaInd := by
+/-- If $\mathcal{S} = \mathbb{N}^{\mathbb{N}}$, then $\mathcal{M}$ satisfies `ModelsBddQFAC01`. -/
+theorem modelsBddQFAC01_of_seqs_eq_univ {M : HenkinHierarchy} (hS : M.seqs = Set.univ) :
+    M.ModelsBddQFAC01 := by
   classical
-  intro Y _ h0 hstep N
-  have hall : ∀ n : ℕ, ∃ f ∈ M.seqs, Y f n = 0 := fun n ↦ Nat.rec h0 hstep n
-  choose Φ _ hΦ using hall
-  exact ⟨Φ, fun _ _ ↦ hS ▸ Set.mem_univ _, hS ▸ Set.mem_univ _, fun n _ ↦ hΦ n⟩
+  have hmem : ∀ f : ℕ → ℕ, f ∈ M.seqs := fun f ↦ hS.symm ▸ Set.mem_univ f
+  intro Y _ N hall
+  refine ⟨fun n ↦ if hn : n ≤ N then (hall n hn).choose else fun _ ↦ 0,
+    fun _ _ ↦ hmem _, hmem _, fun n hn ↦ ?_⟩
+  simp only [dite_eq_left, hn]; exact (hall n hn).choose_spec.2
+
+/-- Every $\omega$-hierarchy over standard $\mathbb{N}$ satisfies $\Sigma$-induction
+`ModelsSigmaInd`. -/
+theorem modelsSigmaInd (M : HenkinHierarchy) : M.ModelsSigmaInd :=
+  fun _ _ h0 hstep n ↦ Nat.rec h0 hstep n
+
+/-- If $\mathcal{S} = \mathbb{N}^{\mathbb{N}}$, then $\mathcal{M}$ satisfies `ModelsSigmaInd`. -/
+theorem modelsSigmaInd_of_seqs_eq_univ {M : HenkinHierarchy} (_hS : M.seqs = Set.univ) :
+    M.ModelsSigmaInd := modelsSigmaInd M
 
 /-- If `M.seqs = Set.univ` and `M.baireFuns1 = Set.univ`, then `M.HasArithClosure`. -/
 theorem hasArithClosure_of_seqs_baireFuns1_eq_univ {M : HenkinHierarchy}
@@ -1132,9 +802,13 @@ theorem hasArithClosure_of_seqs_baireFuns1_eq_univ {M : HenkinHierarchy}
 theorem isRCA0Omega_top : (⊤ : HenkinHierarchy).IsRCA0Omega := by simp
 
 /-- The full hierarchy `⊤` ($\mathcal{V}_\omega$) satisfies `IsZ2BigOmega`. -/
-theorem isZ2BigOmega_top : (⊤ : HenkinHierarchy).IsZ2BigOmega :=
-  ⟨isRCA0Omega_top, fun _ _ _ ↦ trivial, ⟨kleeneExists3, trivial, isKleeneExists3_kleeneExists3⟩,
-    fun _ _ _ ↦ trivial, fun _ _ _ ↦ trivial⟩
+theorem isZ2BigOmega_top : (⊤ : HenkinHierarchy).IsZ2BigOmega := by
+  refine ⟨isRCA0Omega_top, fun _ _ _ ↦ trivial,
+    omegaModel_eq_univ_of_seqs_eq_univ (M := ⊤) rfl ▸ isZ2Model_univ,
+    ⟨kleeneExists3, trivial, isKleeneExists3_kleeneExists3,
+      fun Y _ ↦ kleeneExists3_le_one Y, fun Y _ ↦ by simp⟩,
+    fun _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial,
+    fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial⟩
 
 /-- The full hierarchy `⊤` ($\mathcal{V}_\omega$) satisfies `IsACA0Omega`. -/
 theorem isACA0Omega_top : (⊤ : HenkinHierarchy).IsACA0Omega := isZ2BigOmega_top.isACA0Omega
@@ -1152,9 +826,12 @@ theorem modelsWKL0_of_seqs_eq_univ {M : HenkinHierarchy} (hS : M.seqs = Set.univ
 /-- The full hierarchy `⊤` ($\mathcal{V}_\omega$) satisfies `ModelsQFAC01`. -/
 theorem modelsQFAC01_top : (⊤ : HenkinHierarchy).ModelsQFAC01 := modelsQFAC01_of_seqs_eq_univ rfl
 
+/-- The full hierarchy `⊤` ($\mathcal{V}_\omega$) satisfies `ModelsBddQFAC01`. -/
+theorem modelsBddQFAC01_top : (⊤ : HenkinHierarchy).ModelsBddQFAC01 :=
+  modelsBddQFAC01_of_seqs_eq_univ rfl
+
 /-- The full hierarchy `⊤` ($\mathcal{V}_\omega$) satisfies `ModelsSigmaInd`. -/
-theorem modelsSigmaInd_top : (⊤ : HenkinHierarchy).ModelsSigmaInd :=
-  modelsSigmaInd_of_seqs_eq_univ rfl
+theorem modelsSigmaInd_top : (⊤ : HenkinHierarchy).ModelsSigmaInd := modelsSigmaInd ⊤
 
 /-- `⊥` refutes `HasConstClosure`. -/
 theorem not_hasConstClosure_bot : ¬ (⊥ : HenkinHierarchy).HasConstClosure := fun h ↦ h.1 0
@@ -1216,6 +893,531 @@ theorem not_modelsWKL0_allZeroTreeHierarchy : ¬ allZeroTreeHierarchy.ModelsWKL0
     isInfiniteCodedTree_allZeroTree
   rw [Set.mem_singleton_iff.mp hf] at hbr; exact not_isBinaryBranch_allZeroTree_self hbr
 
+/-- Separating hierarchy modeling `IsACA0Omega` and `ModelsSuslin2` (with full lower carriers)
+while omitting $(\mathcal{S}_2^2)$ and hence refuting `IsZ2Omega`. -/
+noncomputable def suslinOnlyHierarchy : HenkinHierarchy :=
+  ⟨Set.univ, Set.univ, Set.univ, Set.univ,
+    {kleeneExists2, suslinFunctional} ∪ Set.range (fun k (f : ℕ → ℕ) ↦ f k), Set.univ, ∅⟩
+
+/-- Strict separation: `IsACA0Omega ∧ ModelsSuslin2` does not imply `IsZ2Omega`. -/
+theorem exists_isACA0Omega_modelsSuslin2_not_isZ2Omega :
+    ∃ M : HenkinHierarchy, M.IsACA0Omega ∧ M.ModelsSuslin2 ∧ ¬ M.IsZ2Omega := by
+  refine ⟨suslinOnlyHierarchy, ?_, ?_, ?_⟩
+  · refine ⟨⟨⟨fun _ ↦ trivial, fun _ _ ↦ trivial⟩,
+      ⟨trivial, trivial, trivial, fun _ _ _ _ ↦ by simp [suslinOnlyHierarchy]⟩,
+      ⟨fun k ↦ Or.inr ⟨k, rfl⟩, trivial, fun _ _ _ _ ↦ trivial⟩,
+      ⟨fun _ ↦ trivial, fun _ _ _ _ ↦ by simp [suslinOnlyHierarchy]⟩,
+      ⟨fun _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial⟩,
+      ⟨fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial, fun _ _ ↦ trivial⟩,
+      ⟨fun _ _ ↦ ⟨trivial, trivial⟩, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩,
+      ⟨fun _ _ _ _ ↦ trivial, fun _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial,
+        fun _ _ ↦ trivial, fun _ _ _ _ _ ↦ trivial⟩⟩,
+      omegaModel_eq_univ_of_seqs_eq_univ (M := suslinOnlyHierarchy) rfl ▸ isACA0Model_univ,
+      ⟨kleeneExists2, Or.inl (Set.mem_insert _ _), isKleeneExists2_kleeneExists2⟩,
+      fun _ _ _ ↦ trivial⟩
+  · exact ⟨suslinFunctional, Or.inl (Set.mem_insert_of_mem _ (Set.mem_singleton _)),
+      isSuslinFunctional_suslinFunctional⟩
+  · intro hZ
+    obtain ⟨F, hFM, hF, _⟩ := hZ.2.2.2 2 (by omega)
+    have hF0 : F (fun _ ↦ 0) = 1 := by
+      have hle := hF.1 (fun _ ↦ 0)
+      have hne : F (fun _ ↦ 0) ≠ 0 := fun h0 ↦ by
+        obtain ⟨_, _, hnot⟩ := (hF.2 (fun _ ↦ 0)).mp h0
+        exact hnot ⟨fun _ ↦ 0, Set.mem_univ _, fun _ ↦ rfl⟩
+      omega
+    have hF1 : F (fun _ ↦ 1) = 0 := (hF.2 (fun _ ↦ 1)).mpr
+      ⟨fun _ ↦ 0, Set.mem_univ _, fun ⟨_, _, h⟩ ↦ one_ne_zero (h 0)⟩
+    rcases hFM with (rfl | rfl) | ⟨k, rfl⟩
+    · have hk1 : kleeneExists2 (fun _ ↦ 1) = 1 :=
+        (kleeneExists2_eq_one_iff _).mpr fun _ ↦ one_ne_zero
+      omega
+    · have hs0 : suslinFunctional (fun _ ↦ 0) = 0 :=
+        (suslinFunctional_eq_zero_iff _).mpr ⟨fun _ ↦ 0, fun _ ↦ rfl⟩
+      omega
+    · exact zero_ne_one hF0
+
+/-- Separating hierarchy modeling `IsZ2Omega` while having empty type-3 carrier and hence refuting
+`IsZ2BigOmega`. -/
+def z2OmegaOnlyHierarchy : HenkinHierarchy :=
+  ⟨Set.univ, Set.univ, Set.univ, Set.univ, Set.univ, Set.univ, ∅⟩
+
+/-- Strict separation: `IsZ2Omega` does not imply `IsZ2BigOmega`. -/
+theorem exists_isZ2Omega_not_isZ2BigOmega :
+    ∃ M : HenkinHierarchy, M.IsZ2Omega ∧ ¬ M.IsZ2BigOmega := by
+  refine ⟨z2OmegaOnlyHierarchy, ?_, fun h ↦ by obtain ⟨_, hE, _⟩ := h.2.2.2.1; exact hE⟩
+  refine ⟨⟨⟨⟨fun _ ↦ trivial, fun _ _ ↦ trivial⟩,
+    ⟨trivial, trivial, trivial, fun _ _ _ _ ↦ by simp [z2OmegaOnlyHierarchy]⟩,
+    ⟨fun _ ↦ trivial, trivial, fun _ _ _ _ ↦ trivial⟩,
+    ⟨fun _ ↦ trivial, fun _ _ _ _ ↦ by simp [z2OmegaOnlyHierarchy]⟩,
+    ⟨fun _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial⟩,
+    ⟨fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial, fun _ _ ↦ trivial⟩,
+    ⟨fun _ _ ↦ ⟨trivial, trivial⟩, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩,
+    ⟨fun _ _ _ _ ↦ trivial, fun _ _ _ ↦ trivial, fun _ _ _ _ ↦ trivial,
+      fun _ _ ↦ trivial, fun _ _ _ _ _ ↦ trivial⟩⟩,
+    hasArithClosure_of_seqs_baireFuns1_eq_univ rfl rfl⟩,
+    omegaModel_eq_univ_of_seqs_eq_univ (M := z2OmegaOnlyHierarchy) rfl ▸ isZ2Model_univ,
+    fun _ _ ↦ trivial,
+    fun k _ ↦ ⟨suslinFunctionalK k, trivial, isSuslinFunctionalK_suslinFunctionalK k,
+      fun f _ ↦ (isSuslinFunctionalK_suslinFunctionalK k).1 f,
+      fun f _ ↦ (isSuslinFunctionalK_suslinFunctionalK k).2 f⟩⟩
+
+section CountableZ2BigOmegaModel
+
+private def natSetOfSeq (χ : ℕ → ℕ) : Set ℕ := {n : ℕ | χ n = 1}
+
+private noncomputable def seqOfNatSet (X : Set ℕ) (n : ℕ) : ℕ := by
+  classical exact if n ∈ X then 1 else 0
+
+private lemma natSetOfSeq_seqOfNatSet (X : Set ℕ) : natSetOfSeq (seqOfNatSet X) = X := by
+  ext n; simp only [natSetOfSeq, seqOfNatSet, Set.mem_ofPred_eq]
+  split_ifs with h <;> simp [h]
+
+private noncomputable def skolemExists3 (Y : (ℕ → ℕ) → ℕ) : ℕ → ℕ := by
+  classical exact if h : ∃ f : ℕ → ℕ, Y f = 0 then Classical.choose h else fun _ ↦ 0
+
+private noncomputable def skolemTV {m k : ℕ} (φ : FullArithFormula m (k + 1)) (v : Fin m → ℕ)
+    (Y : Fin k → Set ℕ) : Set ℕ := by
+  classical
+  exact if h : ∃ X : Set ℕ, φ.Holds Set.univ v (Fin.cons X Y) then Classical.choose h else ∅
+
+private def IsCountableHierarchy (H : HenkinHierarchy) : Prop :=
+  H.seqs.Countable ∧ H.reals.Countable ∧ H.realSeqs.Countable ∧ H.realFuns.Countable ∧
+    H.baireFuns1.Countable ∧ H.baireFuns2.Countable ∧ H.type3Funs.Countable
+
+private noncomputable def dlsBase : HenkinHierarchy := ⟨∅, ∅, ∅, ∅, ∅, ∅, {kleeneExists3}⟩
+
+private lemma isCountableHierarchy_dlsBase : IsCountableHierarchy dlsBase :=
+  ⟨Set.countable_empty, Set.countable_empty, Set.countable_empty, Set.countable_empty,
+    Set.countable_empty, Set.countable_empty, Set.countable_singleton _⟩
+
+private def dlsSeqsArith (H : HenkinHierarchy) : Set (ℕ → ℕ) :=
+  Set.range (fun c : ℕ ↦ fun _ : ℕ ↦ c) ∪
+  ({id, fun n : ℕ ↦ n.unpair.1, fun n : ℕ ↦ n.unpair.2} : Set (ℕ → ℕ)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ p.1 n + p.2 n) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ p.1 n - p.2 n) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ p.1 n * p.2 n) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ min (p.1 n) (p.2 n)) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ p.1 ∘ p.2) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ Nat.pair (p.1 n) (p.2 n)) '' (H.seqs ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ fun n ↦ if p.1 n = p.2 n then 1 else 0) '' (H.seqs ×ˢ H.seqs))
+
+private noncomputable def dlsSeqsMisc (H : HenkinHierarchy) : Set (ℕ → ℕ) :=
+  ((fun p : ((ℕ → ℕ) → ℕ → ℕ) × (ℕ → ℕ) ↦ p.1 p.2) '' (H.baireFuns2 ×ˢ H.seqs)) ∪
+  ((fun x : ℝ ↦ cantorToSeq (MeasureTheory.realToCantor x)) '' H.reals) ∪
+  ((fun u : ℕ → ℝ ↦ fun m : ℕ ↦
+      cantorToSeq (MeasureTheory.realToCantor (u m.unpair.1)) m.unpair.2) '' H.realSeqs) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ × ℕ) ↦ Function.update p.1 p.2.1 p.2.2) ''
+    (H.seqs ×ˢ (Set.univ : Set (ℕ × ℕ)))) ∪
+  ((fun p : ℕ × (ℕ → ℕ) ↦ fun n : ℕ ↦ Nat.rec p.1 (fun k y ↦ p.2 (Nat.pair k y)) n) ''
+    ((Set.univ : Set ℕ) ×ˢ H.seqs)) ∪
+  ((fun p : (ℕ → ℕ) × (ℕ → ℕ) ↦ bddMin p.1 p.2) '' (H.seqs ×ˢ H.seqs)) ∪
+  (unbddMin '' H.seqs)
+
+private noncomputable def dlsSeqsSkolem (H : HenkinHierarchy) : Set (ℕ → ℕ) :=
+  (skolemExists3 '' H.baireFuns1) ∪
+  Set.range (fun t : (k : ℕ) × FullArithFormula 1 k × (Fin k → H.seqs) ↦
+    seqOfNatSet (t.2.1.comprehensionSet Set.univ (fun i ↦ natSetOfSeq (t.2.2 i).1))) ∪
+  Set.range (fun t : (m : ℕ) × (k : ℕ) × FullArithFormula m (k + 1) ×
+      (Fin m → ℕ) × (Fin k → H.seqs) ↦
+    seqOfNatSet (skolemTV t.2.2.1 t.2.2.2.1 (fun i ↦ natSetOfSeq (t.2.2.2.2 i).1)))
+
+private noncomputable def dlsStep (H : HenkinHierarchy) : HenkinHierarchy where
+  seqs := H.seqs ∪ dlsSeqsArith H ∪ dlsSeqsMisc H ∪ dlsSeqsSkolem H
+  reals :=
+    H.reals ∪ Set.range (Rat.cast : ℚ → ℝ) ∪
+    ((fun p : ℝ × ℝ ↦ p.1 + p.2) '' (H.reals ×ˢ H.reals)) ∪
+    ((fun p : ℝ × ℝ ↦ p.1 - p.2) '' (H.reals ×ˢ H.reals)) ∪
+    ((fun p : ℝ × ℝ ↦ p.1 * p.2) '' (H.reals ×ˢ H.reals)) ∪
+    ((fun p : (ℕ → ℝ) × ℕ ↦ p.1 p.2) '' (H.realSeqs ×ˢ (Set.univ : Set ℕ))) ∪
+    ((fun p : (ℝ → ℝ) × ℝ ↦ p.1 p.2) '' (H.realFuns ×ˢ H.reals)) ∪
+    ((fun f : ℕ → ℕ ↦ MeasureTheory.binaryCantorToReal (seqToCantor f)) '' H.seqs) ∪
+    ((fun f : ℕ → ℕ ↦ cantorToIcc (seqToCantor f)) '' H.seqs)
+  realSeqs :=
+    H.realSeqs ∪ ((fun r : ℝ ↦ fun _ : ℕ ↦ r) '' H.reals) ∪
+    ((fun p : (ℕ → ℝ) × (ℕ → ℕ) ↦ p.1 ∘ p.2) '' (H.realSeqs ×ˢ H.seqs)) ∪
+    ((fun p : (ℝ → ℝ) × (ℕ → ℝ) ↦ p.1 ∘ p.2) '' (H.realFuns ×ˢ H.realSeqs)) ∪
+    ((fun f : ℕ → ℕ ↦ fun n : ℕ ↦ (f n : ℝ)) '' H.seqs) ∪
+    ((fun p : ((ℕ → ℝ) × ℕ) × ℝ ↦ Function.update p.1.1 p.1.2 p.2) ''
+      ((H.realSeqs ×ˢ (Set.univ : Set ℕ)) ×ˢ H.reals))
+  realFuns :=
+    H.realFuns ∪
+    ((fun p : ℝ × ℝ ↦ fun x : ℝ ↦ max 0 (min (x - p.1) (p.2 - x))) '' (H.reals ×ˢ H.reals)) ∪
+    ((fun c : ℝ ↦ fun x : ℝ ↦ |x - c|) '' H.reals)
+  baireFuns1 :=
+    H.baireFuns1 ∪ Set.range (fun k : ℕ ↦ fun f : ℕ → ℕ ↦ f k) ∪
+    ((fun E₃ : ((ℕ → ℕ) → ℕ) → ℕ ↦ fun f ↦ E₃ (fun g ↦ f (g 0))) '' H.type3Funs) ∪
+    ((fun E₃ : ((ℕ → ℕ) → ℕ) → ℕ ↦
+        fun f ↦ E₃ (fun g ↦ 1 - E₃ (fun h ↦ 1 - min (f (encodeNatPrefix g (h 0))) 1))) ''
+      H.type3Funs) ∪
+    ((fun p : (((ℕ → ℕ) → ℕ) → ℕ) × (ℕ → ℕ) ↦
+        fun g ↦ 1 - p.1 (fun h ↦ 1 - min (p.2 (encodeNatPrefix g (h 0))) 1)) ''
+      (H.type3Funs ×ˢ H.seqs)) ∪
+    ((fun p : (((ℕ → ℕ) → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) ↦ suslinStep p.1 p.2) ''
+      (H.type3Funs ×ˢ H.baireFuns1)) ∪
+    ((fun p : ((ℕ → ℕ) → ℕ) × (ℕ → ℕ) ↦
+        fun g ↦ 1 - p.1 (fun c ↦ p.2 (Nat.pair (encodeNatPrefix g c) c))) ''
+      (H.baireFuns1 ×ˢ H.seqs))
+  baireFuns2 :=
+    H.baireFuns2 ∪ {(fun (f : ℕ → ℕ) (n : ℕ) ↦ f n)} ∪
+    ((fun F : (ℕ → ℕ) → ℕ ↦ fun (h : ℕ → ℕ) (n : ℕ) ↦ F (fun k ↦ h (Nat.pair n k))) ''
+      H.baireFuns1)
+  type3Funs := H.type3Funs
+
+private lemma le_dlsStep (H : HenkinHierarchy) : H ≤ dlsStep H := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, le_rfl⟩ <;> intro x hx <;>
+    simp only [dlsStep, Set.mem_union] <;> tauto
+
+private lemma isCountableHierarchy_dlsStep {H : HenkinHierarchy} (hH : IsCountableHierarchy H) :
+    IsCountableHierarchy (dlsStep H) := by
+  rcases hH with ⟨hS, hR, hRS, hRF, hB1, hB2, hT3⟩
+  have : Countable H.seqs := Set.countable_coe_iff.mpr hS
+  have hN : (Set.univ : Set ℕ).Countable := Set.to_countable _
+  have hNN : (Set.univ : Set (ℕ × ℕ)).Countable := Set.to_countable _
+  have hSS := hS.prod hS
+  have hArith : (dlsSeqsArith H).Countable :=
+    ((((((((Set.countable_range _).union (Set.to_countable _)).union (hSS.image _)).union
+      (hSS.image _)).union (hSS.image _)).union (hSS.image _)).union (hSS.image _)).union
+      (hSS.image _)).union (hSS.image _)
+  have hMisc : (dlsSeqsMisc H).Countable :=
+    (((((((hB2.prod hS).image _).union (hR.image _)).union (hRS.image _)).union
+      ((hS.prod hNN).image _)).union ((hN.prod hS).image _)).union (hSS.image _)).union
+      (hS.image _)
+  have hSkolem : (dlsSeqsSkolem H).Countable :=
+    ((hB1.image _).union (Set.countable_range _)).union (Set.countable_range _)
+  refine ⟨((hS.union hArith).union hMisc).union hSkolem, ?_, ?_, ?_, ?_, ?_, hT3⟩
+  · exact (((((((hR.union (Set.countable_range _)).union ((hR.prod hR).image _)).union
+      ((hR.prod hR).image _)).union ((hR.prod hR).image _)).union ((hRS.prod hN).image _)).union
+      ((hRF.prod hR).image _)).union (hS.image _)).union (hS.image _)
+  · exact ((((hRS.union (hR.image _)).union ((hRS.prod hS).image _)).union
+      ((hRF.prod hRS).image _)).union (hS.image _)).union (((hRS.prod hN).prod hR).image _)
+  · exact (hRF.union ((hR.prod hR).image _)).union (hR.image _)
+  · exact (((((hB1.union (Set.countable_range _)).union (hT3.image _)).union
+      (hT3.image _)).union ((hT3.prod hS).image _)).union ((hT3.prod hB1).image _)).union
+      ((hB1.prod hS).image _)
+  · exact (hB2.union (Set.countable_singleton _)).union (hB1.image _)
+
+private noncomputable def dlsChain (n : ℕ) : HenkinHierarchy := dlsStep^[n] dlsBase
+
+private lemma dlsChain_mono : Monotone dlsChain :=
+  monotone_nat_of_le_succ fun n ↦ by
+    simpa [dlsChain, Function.iterate_succ_apply'] using le_dlsStep _
+
+private lemma isCountableHierarchy_dlsChain (n : ℕ) : IsCountableHierarchy (dlsChain n) := by
+  induction n with
+  | zero => exact isCountableHierarchy_dlsBase
+  | succ n ih =>
+    simpa [dlsChain, Function.iterate_succ_apply'] using isCountableHierarchy_dlsStep ih
+
+private noncomputable def dlsModel : HenkinHierarchy := ⨆ n : ℕ, dlsChain n
+
+private lemma dlsModel_seqs : dlsModel.seqs = ⋃ n : ℕ, (dlsChain n).seqs := by
+  simp [dlsModel, iSup, sSup_seqs]
+private lemma dlsModel_reals : dlsModel.reals = ⋃ n : ℕ, (dlsChain n).reals := by
+  simp [dlsModel, iSup, sSup_reals]
+private lemma dlsModel_realSeqs : dlsModel.realSeqs = ⋃ n : ℕ, (dlsChain n).realSeqs := by
+  simp [dlsModel, iSup, sSup_realSeqs]
+private lemma dlsModel_realFuns : dlsModel.realFuns = ⋃ n : ℕ, (dlsChain n).realFuns := by
+  simp [dlsModel, iSup, sSup_realFuns]
+private lemma dlsModel_baireFuns1 : dlsModel.baireFuns1 = ⋃ n : ℕ, (dlsChain n).baireFuns1 := by
+  simp [dlsModel, iSup, sSup_baireFuns1]
+private lemma dlsModel_baireFuns2 : dlsModel.baireFuns2 = ⋃ n : ℕ, (dlsChain n).baireFuns2 := by
+  simp [dlsModel, iSup, sSup_baireFuns2]
+private lemma dlsModel_type3Funs : dlsModel.type3Funs = ⋃ n : ℕ, (dlsChain n).type3Funs := by
+  simp [dlsModel, iSup, sSup_type3Funs]
+
+private lemma dlsChain_le_dlsModel (n : ℕ) : dlsChain n ≤ dlsModel := le_iSup dlsChain n
+
+private lemma dls_stage2 {α β} {p : HenkinHierarchy → Set α} {q : HenkinHierarchy → Set β}
+    (hp : Monotone p) (hq : Monotone q) {a b}
+    (ha : a ∈ ⋃ n, p (dlsChain n)) (hb : b ∈ ⋃ n, q (dlsChain n)) :
+    ∃ N, a ∈ p (dlsChain N) ∧ b ∈ q (dlsChain N) := by
+  obtain ⟨n₁, hn₁⟩ := Set.mem_iUnion.mp ha
+  obtain ⟨n₂, hn₂⟩ := Set.mem_iUnion.mp hb
+  exact ⟨max n₁ n₂, hp (dlsChain_mono (le_max_left _ _)) hn₁,
+    hq (dlsChain_mono (le_max_right _ _)) hn₂⟩
+
+private lemma exists_stage_fin_seqs {k : ℕ} {χ : Fin k → ℕ → ℕ} (hχ : ∀ i, χ i ∈ dlsModel.seqs) :
+    ∃ N : ℕ, ∀ i : Fin k, χ i ∈ (dlsChain N).seqs := by
+  induction k with
+  | zero => exact ⟨0, fun i ↦ Fin.elim0 i⟩
+  | succ k ih =>
+    obtain ⟨n₀, hn₀⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hχ 0)
+    obtain ⟨N, hN⟩ := ih fun i ↦ hχ i.succ
+    refine ⟨max n₀ N, fun i ↦ ?_⟩
+    cases i using Fin.cases with
+    | zero => exact (dlsChain_mono (le_max_left n₀ N)).1 hn₀
+    | succ j => exact (dlsChain_mono (le_max_right n₀ N)).1 (hN j)
+
+private lemma mem_dlsModel_seqs_of_step {n : ℕ} {f : ℕ → ℕ} (hf : f ∈ (dlsStep (dlsChain n)).seqs) :
+    f ∈ dlsModel.seqs :=
+  (dlsChain_le_dlsModel (n + 1)).1 (by simpa [dlsChain, Function.iterate_succ_apply'] using hf)
+
+private lemma mem_dlsModel_reals_of_step {n : ℕ} {x : ℝ} (hx : x ∈ (dlsStep (dlsChain n)).reals) :
+    x ∈ dlsModel.reals :=
+  (dlsChain_le_dlsModel (n + 1)).2.1 (by simpa [dlsChain, Function.iterate_succ_apply'] using hx)
+
+private lemma mem_dlsModel_realSeqs_of_step {n : ℕ} {u : ℕ → ℝ}
+    (hu : u ∈ (dlsStep (dlsChain n)).realSeqs) : u ∈ dlsModel.realSeqs :=
+  (dlsChain_le_dlsModel (n + 1)).2.2.1 (by simpa [dlsChain, Function.iterate_succ_apply'] using hu)
+
+private lemma mem_dlsModel_realFuns_of_step {n : ℕ} {F : ℝ → ℝ}
+    (hF : F ∈ (dlsStep (dlsChain n)).realFuns) : F ∈ dlsModel.realFuns :=
+  (dlsChain_le_dlsModel (n + 1)).2.2.2.1
+    (by simpa [dlsChain, Function.iterate_succ_apply'] using hF)
+
+private lemma mem_dlsModel_baireFuns1_of_step {n : ℕ} {F : (ℕ → ℕ) → ℕ}
+    (hF : F ∈ (dlsStep (dlsChain n)).baireFuns1) : F ∈ dlsModel.baireFuns1 :=
+  (dlsChain_le_dlsModel (n + 1)).2.2.2.2.1
+    (by simpa [dlsChain, Function.iterate_succ_apply'] using hF)
+
+private lemma mem_dlsModel_baireFuns2_of_step {n : ℕ} {Y : (ℕ → ℕ) → ℕ → ℕ}
+    (hY : Y ∈ (dlsStep (dlsChain n)).baireFuns2) : Y ∈ dlsModel.baireFuns2 :=
+  (dlsChain_le_dlsModel (n + 1)).2.2.2.2.2.1
+    (by simpa [dlsChain, Function.iterate_succ_apply'] using hY)
+
+private lemma dlsModel_isRCA0Omega : dlsModel.IsRCA0Omega := by
+  have mS : Monotone HenkinHierarchy.seqs := fun _ _ h ↦ h.1
+  have mR : Monotone HenkinHierarchy.reals := fun _ _ h ↦ h.2.1
+  have mRS : Monotone HenkinHierarchy.realSeqs := fun _ _ h ↦ h.2.2.1
+  have mRF : Monotone HenkinHierarchy.realFuns := fun _ _ h ↦ h.2.2.2.1
+  have mB2 : Monotone HenkinHierarchy.baireFuns2 := fun _ _ h ↦ h.2.2.2.2.2.1
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩,
+    ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  · intro c; refine mem_dlsModel_seqs_of_step (n := 0) ?_
+    simp only [dlsStep, dlsSeqsArith, Set.mem_union, Set.mem_range]; tauto
+  · intro r hr; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_reals ▸ hr)
+    refine mem_dlsModel_realSeqs_of_step (n := n) ?_
+    simp only [dlsStep, Set.mem_union, Set.mem_image]
+    exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨r, hn, rfl⟩))))
+  · refine mem_dlsModel_seqs_of_step (n := 0) ?_
+    simp only [dlsStep, dlsSeqsArith, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  · refine mem_dlsModel_seqs_of_step (n := 0) ?_
+    simp only [dlsStep, dlsSeqsArith, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  · refine mem_dlsModel_seqs_of_step (n := 0) ?_
+    simp only [dlsStep, dlsSeqsArith, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  · intro f hf g hg
+    obtain ⟨N, hfN, hgN⟩ := dls_stage2 mS mS (dlsModel_seqs ▸ hf) (dlsModel_seqs ▸ hg)
+    have hfg : (f, g) ∈ (dlsChain N).seqs ×ˢ (dlsChain N).seqs := ⟨hfN, hgN⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      refine mem_dlsModel_seqs_of_step (n := N) ?_ <;>
+      simp only [dlsStep, dlsSeqsArith, Set.mem_union]
+    · refine Or.inl (Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ?_)))))))
+      exact Or.inl (Or.inr ⟨_, hfg, rfl⟩)
+    · refine Or.inl (Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl ?_))))))
+      exact Or.inl (Or.inr ⟨_, hfg, rfl⟩)
+    · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨_, hfg, rfl⟩)))))))
+    · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr ⟨_, hfg, rfl⟩))))))
+    · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inl (Or.inr ⟨_, hfg, rfl⟩)))))
+    · exact Or.inl (Or.inl (Or.inr (Or.inl (Or.inr ⟨_, hfg, rfl⟩))))
+    · exact Or.inl (Or.inl (Or.inr (Or.inr ⟨_, hfg, rfl⟩)))
+  · intro k; refine mem_dlsModel_baireFuns1_of_step (n := 0) ?_
+    simp only [dlsStep, Set.mem_union, Set.mem_range]; tauto
+  · refine mem_dlsModel_baireFuns2_of_step (n := 0) ?_
+    simp only [dlsStep, Set.mem_union, Set.mem_singleton_iff]; tauto
+  · intro Y hY f hf
+    obtain ⟨N, hYN, hfN⟩ := dls_stage2 mB2 mS (dlsModel_baireFuns2 ▸ hY) (dlsModel_seqs ▸ hf)
+    refine mem_dlsModel_seqs_of_step (n := N) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    refine Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ?_))))))
+    exact Or.inl ⟨(Y, f), ⟨hYN, hfN⟩, rfl⟩
+  · intro q; refine mem_dlsModel_reals_of_step (n := 0) ?_
+    simp only [dlsStep, Set.mem_union, Set.mem_range]; tauto
+  · intro a ha b hb
+    obtain ⟨N, haN, hbN⟩ := dls_stage2 mR mR (dlsModel_reals ▸ ha) (dlsModel_reals ▸ hb)
+    have hab : (a, b) ∈ (dlsChain N).reals ×ˢ (dlsChain N).reals := ⟨haN, hbN⟩
+    refine ⟨?_, ?_, ?_⟩ <;> refine mem_dlsModel_reals_of_step (n := N) ?_ <;>
+      simp only [dlsStep, Set.mem_union]
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨_, hab, rfl⟩))))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨_, hab, rfl⟩)))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨_, hab, rfl⟩))))
+  · intro u hu m; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_realSeqs ▸ hu)
+    refine mem_dlsModel_reals_of_step (n := n) ?_
+    simp only [dlsStep, Set.mem_union]
+    exact Or.inl (Or.inl (Or.inl (Or.inr ⟨(u, m), ⟨hn, trivial⟩, rfl⟩)))
+  · intro u hu i hi
+    obtain ⟨N, huN, hiN⟩ := dls_stage2 mRS mS (dlsModel_realSeqs ▸ hu) (dlsModel_seqs ▸ hi)
+    refine mem_dlsModel_realSeqs_of_step (n := N) ?_
+    simp only [dlsStep, Set.mem_union]
+    exact Or.inl (Or.inl (Or.inl (Or.inr ⟨(u, i), ⟨huN, hiN⟩, rfl⟩)))
+  · intro F hF x hx
+    obtain ⟨N, hFN, hxN⟩ := dls_stage2 mRF mR (dlsModel_realFuns ▸ hF) (dlsModel_reals ▸ hx)
+    refine mem_dlsModel_reals_of_step (n := N) ?_
+    simp only [dlsStep, Set.mem_union]
+    exact Or.inl (Or.inl (Or.inr ⟨(F, x), ⟨hFN, hxN⟩, rfl⟩))
+  · intro F hF u hu
+    obtain ⟨N, hFN, huN⟩ := dls_stage2 mRF mRS (dlsModel_realFuns ▸ hF) (dlsModel_realSeqs ▸ hu)
+    refine mem_dlsModel_realSeqs_of_step (n := N) ?_
+    simp only [dlsStep, Set.mem_union]
+    exact Or.inl (Or.inl (Or.inr ⟨(F, u), ⟨hFN, huN⟩, rfl⟩))
+  · intro a ha b hb
+    obtain ⟨N, haN, hbN⟩ := dls_stage2 mR mR (dlsModel_reals ▸ ha) (dlsModel_reals ▸ hb)
+    refine mem_dlsModel_realFuns_of_step (n := N) ?_
+    simp only [dlsStep, Set.mem_union]; exact Or.inl (Or.inr ⟨(a, b), ⟨haN, hbN⟩, rfl⟩)
+  · intro c hc; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_reals ▸ hc)
+    refine mem_dlsModel_realFuns_of_step (n := n) ?_
+    simp only [dlsStep, Set.mem_union]; exact Or.inr ⟨c, hn, rfl⟩
+  · intro f hf; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hf)
+    refine ⟨mem_dlsModel_reals_of_step (n := n) ?_, mem_dlsModel_reals_of_step (n := n) ?_⟩
+    · simp only [dlsStep, Set.mem_union]; exact Or.inl (Or.inr ⟨f, hn, rfl⟩)
+    · simp only [dlsStep, Set.mem_union]; exact Or.inr ⟨f, hn, rfl⟩
+  · intro x hx; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_reals ▸ hx.2)
+    refine mem_dlsModel_seqs_of_step (n := n) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨x, hn, rfl⟩)))))))
+  · intro u hu; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_realSeqs ▸ hu)
+    refine mem_dlsModel_seqs_of_step (n := n) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨u, hn, rfl⟩))))))
+  · intro f hf k v; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hf)
+    refine mem_dlsModel_seqs_of_step (n := n) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inl (Or.inr ⟨(f, (k, v)), ⟨hn, trivial⟩, rfl⟩)))))
+  · intro a step hstep; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hstep)
+    refine mem_dlsModel_seqs_of_step (n := n) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    exact Or.inl (Or.inr (Or.inl (Or.inl (Or.inr ⟨(a, step), ⟨trivial, hn⟩, rfl⟩))))
+  · intro b hb h hh
+    obtain ⟨N, hbN, hhN⟩ := dls_stage2 mS mS (dlsModel_seqs ▸ hb) (dlsModel_seqs ▸ hh)
+    refine mem_dlsModel_seqs_of_step (n := N) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]
+    exact Or.inl (Or.inr (Or.inl (Or.inr ⟨(b, h), ⟨hbN, hhN⟩, rfl⟩)))
+  · intro f hf; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hf)
+    refine mem_dlsModel_realSeqs_of_step (n := n) ?_
+    simp only [dlsStep, Set.mem_union]; exact Or.inl (Or.inr ⟨f, hn, rfl⟩)
+  · intro u hu k r hr
+    obtain ⟨N, huN, hrN⟩ := dls_stage2 mRS mR (dlsModel_realSeqs ▸ hu) (dlsModel_reals ▸ hr)
+    refine mem_dlsModel_realSeqs_of_step (n := N) ?_
+    simp only [dlsStep, Set.mem_union]; exact Or.inr ⟨((u, k), r), ⟨⟨huN, trivial⟩, hrN⟩, rfl⟩
+
+private lemma dlsModel_isZ2Model : IsZ2Model dlsModel.omegaModel := by
+  have hTV : ∀ {m k : ℕ} (φ : FullArithFormula m (k + 1)) (v : Fin m → ℕ) (Y : Fin k → Set ℕ),
+      (∀ i, Y i ∈ dlsModel.omegaModel) → (∃ X : Set ℕ, φ.Holds Set.univ v (Fin.cons X Y)) →
+      ∃ X ∈ dlsModel.omegaModel, φ.Holds Set.univ v (Fin.cons X Y) := by
+    intro m k φ v Y hY hex
+    have hY' : ∀ i : Fin k, ∃ χ ∈ dlsModel.seqs, natSetOfSeq χ = Y i := fun i ↦ by
+      rw [dlsModel.omegaModel_eq_image_seqs] at hY; exact hY i
+    choose χ hχM hχeq using hY'
+    obtain ⟨N, hN⟩ := exists_stage_fin_seqs hχM
+    let W := skolemTV φ v (fun i ↦ natSetOfSeq (χ i))
+    have hW_mem : W ∈ dlsModel.omegaModel := by
+      rw [dlsModel.omegaModel_eq_image_seqs]
+      refine ⟨seqOfNatSet W, ?_, natSetOfSeq_seqOfNatSet W⟩
+      refine mem_dlsModel_seqs_of_step (n := N) ?_
+      simp only [dlsStep, dlsSeqsSkolem, Set.mem_union]
+      exact Or.inr (Or.inr ⟨⟨m, k, φ, v, fun i ↦ ⟨χ i, hN i⟩⟩, rfl⟩)
+    refine ⟨W, hW_mem, ?_⟩
+    have hYeq : (fun i ↦ natSetOfSeq (χ i)) = Y := funext hχeq
+    have hW_spec : φ.Holds Set.univ v (Fin.cons (skolemTV φ v Y) Y) := by
+      unfold skolemTV; rw [dite_eq_left hex]; exact Classical.choose_spec hex
+    simpa [W, hYeq] using hW_spec
+  refine ⟨⟨fun _ ↦ 0, dlsModel_isRCA0Omega.hasConstClosure.1 0, fun _ ↦ by simp⟩,
+    fun {k} φ Y hY ↦ ?_⟩
+  have hY' : ∀ i : Fin k, ∃ χ ∈ dlsModel.seqs, natSetOfSeq χ = Y i := fun i ↦ by
+    rw [dlsModel.omegaModel_eq_image_seqs] at hY; exact hY i
+  choose χ hχM hχeq using hY'
+  obtain ⟨N, hN⟩ := exists_stage_fin_seqs hχM
+  have heq : φ.comprehensionSet dlsModel.omegaModel Y =
+      φ.comprehensionSet Set.univ (fun i ↦ natSetOfSeq (χ i)) := by
+    ext n; simp only [FullArithFormula.mem_comprehensionSet_iff]
+    rw [FullArithFormula.holds_iff_univ_of_tarskiVaught hTV φ ![n] hY, funext hχeq]
+  rw [heq, dlsModel.omegaModel_eq_image_seqs]
+  refine ⟨seqOfNatSet (φ.comprehensionSet Set.univ (fun i ↦ natSetOfSeq (χ i))), ?_,
+    natSetOfSeq_seqOfNatSet _⟩
+  refine mem_dlsModel_seqs_of_step (n := N) ?_
+  simp only [dlsStep, dlsSeqsSkolem, Set.mem_union]
+  exact Or.inr (Or.inl (Or.inr ⟨⟨k, φ, fun i ↦ ⟨χ i, hN i⟩⟩, rfl⟩))
+
+private lemma dlsModel_isZ2BigOmega : dlsModel.IsZ2BigOmega := by
+  have mS : Monotone HenkinHierarchy.seqs := fun _ _ h ↦ h.1
+  have mB1 : Monotone HenkinHierarchy.baireFuns1 := fun _ _ h ↦ h.2.2.2.2.1
+  have mT3 : Monotone HenkinHierarchy.type3Funs := fun _ _ h ↦ h.2.2.2.2.2.2
+  refine ⟨dlsModel_isRCA0Omega, ?_, dlsModel_isZ2Model, ?_, ?_⟩
+  · intro h hh _; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_seqs ▸ hh)
+    refine mem_dlsModel_seqs_of_step (n := n) ?_
+    simp only [dlsStep, dlsSeqsMisc, Set.mem_union]; exact Or.inl (Or.inr (Or.inr ⟨h, hn, rfl⟩))
+  · refine ⟨kleeneExists3, (dlsChain_le_dlsModel 0).2.2.2.2.2.2 (Set.mem_singleton _),
+      isKleeneExists3_kleeneExists3, fun Y _ ↦ kleeneExists3_le_one Y, fun Y hY ↦ ?_⟩
+    rw [kleeneExists3_eq_zero_iff]
+    refine ⟨fun hex ↦ ?_, fun ⟨f, _, hf⟩ ↦ ⟨f, hf⟩⟩
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_baireFuns1 ▸ hY)
+    refine ⟨skolemExists3 Y, mem_dlsModel_seqs_of_step (n := n) ?_, ?_⟩
+    · simp only [dlsStep, dlsSeqsSkolem, Set.mem_union]; exact Or.inr (Or.inl (Or.inl ⟨Y, hn, rfl⟩))
+    · unfold skolemExists3; rw [dite_eq_left hex]; exact Classical.choose_spec hex
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro F hF; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_baireFuns1 ▸ hF)
+      refine mem_dlsModel_baireFuns2_of_step (n := n) ?_
+      simp only [dlsStep, Set.mem_union]; exact Or.inr ⟨F, hn, rfl⟩
+    · intro E₃ hE₃; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_type3Funs ▸ hE₃)
+      refine mem_dlsModel_baireFuns1_of_step (n := n) ?_
+      simp only [dlsStep, Set.mem_union]
+      exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨E₃, hn, rfl⟩))))
+    · intro E₃ hE₃; obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (dlsModel_type3Funs ▸ hE₃)
+      refine mem_dlsModel_baireFuns1_of_step (n := n) ?_
+      simp only [dlsStep, Set.mem_union]
+      exact Or.inl (Or.inl (Or.inl (Or.inr ⟨E₃, hn, rfl⟩)))
+    · intro E₃ hE₃ f hf
+      obtain ⟨N, hE₃N, hfN⟩ := dls_stage2 mT3 mS (dlsModel_type3Funs ▸ hE₃) (dlsModel_seqs ▸ hf)
+      refine mem_dlsModel_baireFuns1_of_step (n := N) ?_
+      simp only [dlsStep, Set.mem_union]
+      exact Or.inl (Or.inl (Or.inr ⟨(E₃, f), ⟨hE₃N, hfN⟩, rfl⟩))
+    · intro E₃ hE₃ F hF
+      obtain ⟨N, hE₃N, hFN⟩ :=
+        dls_stage2 mT3 mB1 (dlsModel_type3Funs ▸ hE₃) (dlsModel_baireFuns1 ▸ hF)
+      refine mem_dlsModel_baireFuns1_of_step (n := N) ?_
+      simp only [dlsStep, Set.mem_union]; exact Or.inl (Or.inr ⟨(E₃, F), ⟨hE₃N, hFN⟩, rfl⟩)
+    · intro F hF f hf
+      obtain ⟨N, hFN, hfN⟩ := dls_stage2 mB1 mS (dlsModel_baireFuns1 ▸ hF) (dlsModel_seqs ▸ hf)
+      refine mem_dlsModel_baireFuns1_of_step (n := N) ?_
+      simp only [dlsStep, Set.mem_union]; exact Or.inr ⟨(F, f), ⟨hFN, hfN⟩, rfl⟩
+
+end CountableZ2BigOmegaModel
+
+/-- **Downward Löwenheim–Skolem theorem for $\mathsf{Z}_2^\Omega$**: there exists a Henkin
+hierarchy modeling `IsZ2BigOmega` whose sequence, real, and second-order $\omega$-model carriers
+are all countable. -/
+theorem exists_countable_isZ2BigOmega :
+    ∃ M : HenkinHierarchy, M.IsZ2BigOmega ∧ M.seqs.Countable ∧ M.reals.Countable ∧
+      M.omegaModel.Countable := by
+  have hS : dlsModel.seqs.Countable :=
+    dlsModel_seqs ▸ Set.countable_iUnion fun n ↦ (isCountableHierarchy_dlsChain n).1
+  have hR : dlsModel.reals.Countable :=
+    dlsModel_reals ▸ Set.countable_iUnion fun n ↦ (isCountableHierarchy_dlsChain n).2.1
+  have hO : dlsModel.omegaModel.Countable := dlsModel.omegaModel_eq_image_seqs ▸ hS.image _
+  exact ⟨dlsModel, dlsModel_isZ2BigOmega, hS, hR, hO⟩
+
+/-- $\mathsf{Z}_2^\Omega$ does not force $\mathcal{S} = \mathbb{N}^{\mathbb{N}}$. -/
+theorem exists_isZ2BigOmega_seqs_ne_univ :
+    ∃ M : HenkinHierarchy, M.IsZ2BigOmega ∧ M.seqs ≠ Set.univ := by
+  obtain ⟨M, hZ, hS, _, _⟩ := exists_countable_isZ2BigOmega
+  refine ⟨M, hZ, fun huniv ↦ ?_⟩
+  rw [huniv] at hS
+  obtain ⟨g, hg⟩ := Set.countable_iff_exists_injective.mp hS
+  exact not_exists_injective_cantor ⟨fun α ↦ g ⟨cantorToSeq α, trivial⟩,
+    fun α β h ↦ injective_cantorToSeq (congrArg Subtype.val (hg h))⟩
+
+/-- $\mathsf{Z}_2^\Omega$ does not force $\mathcal{M}_2(\mathcal{M}) = \mathcal{P}(\mathbb{N})$. -/
+theorem exists_isZ2BigOmega_omegaModel_ne_univ :
+    ∃ M : HenkinHierarchy, M.IsZ2BigOmega ∧ M.omegaModel ≠ Set.univ := by
+  obtain ⟨M, hZ, _, _, hO⟩ := exists_countable_isZ2BigOmega
+  refine ⟨M, hZ, fun huniv ↦ ?_⟩
+  rw [huniv] at hO
+  obtain ⟨g, hg⟩ := Set.countable_iff_exists_injective.mp hO
+  exact Function.cantor_injective (fun X : Set ℕ ↦ g ⟨X, trivial⟩)
+    (fun X Y h ↦ congrArg Subtype.val (hg h))
+
+/-- $\mathsf{Z}_2^\Omega$ does not force $\mathcal{R} = \mathbb{R}$. -/
+theorem exists_isZ2BigOmega_reals_ne_univ :
+    ∃ M : HenkinHierarchy, M.IsZ2BigOmega ∧ M.reals ≠ Set.univ := by
+  obtain ⟨M, hZ, _, hR, _⟩ := exists_countable_isZ2BigOmega
+  refine ⟨M, hZ, fun huniv ↦ ?_⟩
+  rw [huniv] at hR
+  obtain ⟨g, hg⟩ := Set.countable_iff_exists_injective.mp hR
+  exact not_exists_injective_cantor ⟨fun α ↦ g ⟨cantorToIcc α, trivial⟩,
+    fun α β h ↦ injective_cantorToIcc (congrArg Subtype.val (hg h))⟩
+
 end HenkinHierarchy
 
 /-- The $n$-th unit spike sequence $\mathbf{e}_n : \mathbb{N} \to \mathbb{N}$. -/
@@ -1229,7 +1431,8 @@ theorem spikeSeq_eq_zero_of_ne {n k : ℕ} (h : k ≠ n) : spikeSeq n k = 0 := b
 
 namespace HenkinHierarchy
 
-/-- Spike-sequence counterhierarchy refuting `ModelsSigmaInd` and `ModelsQFAC01`. -/
+/-- Spike-sequence counterhierarchy refuting `ModelsBddQFAC01` and `ModelsQFAC01` (while still
+satisfying `ModelsSigmaInd`). -/
 def spikeHierarchy : HenkinHierarchy := ⟨Set.range spikeSeq, ∅, ∅, ∅, ∅, {fun f n ↦ 1 - f n}, ∅⟩
 
 private lemma spikeSeq_pair_contradiction {m : ℕ} {Φ : ℕ → ℕ → ℕ}
@@ -1242,11 +1445,11 @@ private lemma spikeSeq_pair_contradiction {m : ℕ} {Φ : ℕ → ℕ → ℕ}
   have heq : Nat.pair 0 0 = Nat.pair 1 1 := heq0.trans heq1.symm
   simp at heq
 
-/-- `spikeHierarchy` refutes `ModelsSigmaInd`. -/
-theorem not_modelsSigmaInd_spikeHierarchy : ¬ spikeHierarchy.ModelsSigmaInd := by
-  intro hInd
-  obtain ⟨Φ, _, ⟨m, hm⟩, hY⟩ := hInd (fun f n ↦ 1 - f n) (Set.mem_singleton _)
-    ⟨spikeSeq 0, ⟨0, rfl⟩, by simp⟩ (fun n _ ↦ ⟨spikeSeq (n + 1), ⟨n + 1, rfl⟩, by simp⟩) 1
+/-- `spikeHierarchy` refutes `ModelsBddQFAC01`. -/
+theorem not_modelsBddQFAC01_spikeHierarchy : ¬ spikeHierarchy.ModelsBddQFAC01 := by
+  intro hAC
+  obtain ⟨Φ, _, ⟨m, hm⟩, hY⟩ := hAC (fun f n ↦ 1 - f n) (Set.mem_singleton _) 1
+    (fun n _ ↦ ⟨spikeSeq n, ⟨n, rfl⟩, by simp⟩)
   exact spikeSeq_pair_contradiction
     (by simpa [Nat.unpair_pair] using congrFun hm (Nat.pair 0 0))
     (by simpa [Nat.unpair_pair] using congrFun hm (Nat.pair 1 1))

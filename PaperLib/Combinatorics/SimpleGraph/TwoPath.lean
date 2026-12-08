@@ -687,7 +687,7 @@ def twoPathGraphAllTrueIsoGraphPower (n : ℕ) (hn : 2 ≤ n) :
   map_rel_iff' {u v} := by
     rw [twoPathGraph_all_true_adj_iff, graphPower_adj, edist_pathGraph]
     simp only [finCongr_apply, Fin.val_cast, ne_eq, Fin.ext_iff]
-    exact and_congr Iff.rfl (by exact_mod_cast Iff.rfl)
+    exact and_congr Iff.rfl (by rw [Nat.cast_le]; omega)
 
 /-- Forward evaluation of `SimpleGraph.twoPathGraphAllTrueIsoGraphPower`. -/
 @[simp, grind =]

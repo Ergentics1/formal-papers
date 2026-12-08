@@ -11,13 +11,12 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.Tactic.Positivity
 
 /-!
-# Loeb Probability Spaces on Finite-Set Ultraproducts and Hypergraph Counting
+# Loeb Probability Spaces on Finite-Set Ultraproducts
 
 This module constructs Loeb probability spaces on finite-set ultraproducts
-`UltraTuple N U k` along a nonprincipal ultrafilter `U : Ultrafilter ℕ`, establishes
-countable saturation, exact internal a.e. approximation, coordinate-projection measure
-preservation, Keisler's Fubini theorem, and the Loeb hypergraph counting lemma for
-arbitrary uniformity `r`.
+`UltraTuple N U k` along a nonprincipal ultrafilter `U : Ultrafilter ℕ`, and establishes
+countable saturation, exact internal a.e. equality, measure-preserving coordinate reindexing,
+and diagonal nullity for non-injective tuples.
 -/
 
 @[expose] public section

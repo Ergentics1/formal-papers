@@ -22,13 +22,13 @@ axioms.
   `MeasureTheory.measurableSet_nonlocalComplement`,
   `MeasureTheory.setIntegral_nonlocalComplement_eq_integral`: nonlocal interaction domain
   `𝒞_Ω = (E × E) \ (Ωᶜ × Ωᶜ)` and whole-space integral reduction for `Ωᶜ`-vanishing pairs.
-* `MeasureTheory.fracDiffQuot`, `MeasureTheory.fracPLaplaceIntegrand`,
+* `MeasureTheory.fracPDiffQuot`, `MeasureTheory.fracPLaplaceIntegrand`,
   `MeasureTheory.fracPLaplaceIntegrand_eq_porosityPhi`,
-  `MeasureTheory.fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot`,
+  `MeasureTheory.fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot`,
   `MeasureTheory.setIntegral_nonlocalComplement_fracPLaplaceIntegrand_eq_integral`: symmetric
   fractional `(s, p)` difference quotient and weak `(-Δ)_p^s` pairing kernel.
-* `MeasureTheory.gagliardoEnergy_univ_eq_lintegral_fracDiffQuot`,
-  `MeasureTheory.memLp_fracDiffQuot_iff`, `MeasureTheory.eLpNorm_fracDiffQuot_toReal`,
+* `MeasureTheory.gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot`,
+  `MeasureTheory.memLp_fracPDiffQuot_iff`, `MeasureTheory.eLpNorm_fracPDiffQuot_toReal`,
   `MeasureTheory.integrable_fracPLaplaceIntegrand`,
   `MeasureTheory.integral_abs_fracPLaplaceIntegrand_le`,
   `MeasureTheory.abs_setIntegral_fracPLaplaceIntegrand_le`,
@@ -40,7 +40,7 @@ axioms.
   `MeasureTheory.IsWeakFracPLaplaceSol.congr_ae`, `MeasureTheory.isWeakFracPLaplaceSol_zero`,
   `MeasureTheory.IsWeakFracPLaplaceSol.neg`: weak Dirichlet solution predicate and invariance.
 * `MeasureTheory.hasDerivAt_lp_norm_rpow_div`,
-  `MeasureTheory.fracDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le`,
+  `MeasureTheory.fracPDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le`,
   `MeasureTheory.fracPLaplaceIntegrand_sub_posPart_nonneg`,
   `MeasureTheory.fracPLaplaceIntegrand_sub_posPart_eq_zero_iff`: Gateaux differentiability of the
   `L^p` energy, pointwise Young convexity, and strict two-point monotonicity on positive parts.
@@ -146,39 +146,39 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The symmetric fractional `(s, p)` difference quotient
 `(u z.1 - u z.2) / ‖z.1 - z.2‖ ^ (((Module.finrank ℝ E : ℝ) + p * s) / p)` on `E × E`. -/
-def fracDiffQuot (p s : ℝ) (u : E → ℝ) (z : E × E) : ℝ :=
+def fracPDiffQuot (p s : ℝ) (u : E → ℝ) (z : E × E) : ℝ :=
   (u z.1 - u z.2) / ‖z.1 - z.2‖ ^ (((Module.finrank ℝ E : ℝ) + p * s) / p)
 
-/-- Definitional unfolding of `MeasureTheory.fracDiffQuot`. -/
-theorem fracDiffQuot_def (p s : ℝ) (u : E → ℝ) (z : E × E) :
-    fracDiffQuot p s u z =
+/-- Definitional unfolding of `MeasureTheory.fracPDiffQuot`. -/
+theorem fracPDiffQuot_def (p s : ℝ) (u : E → ℝ) (z : E × E) :
+    fracPDiffQuot p s u z =
       (u z.1 - u z.2) / ‖z.1 - z.2‖ ^ (((Module.finrank ℝ E : ℝ) + p * s) / p) := by rfl
 
-/-- Pointwise evaluation of `MeasureTheory.fracDiffQuot` on pairs. -/
+/-- Pointwise evaluation of `MeasureTheory.fracPDiffQuot` on pairs. -/
 @[simp, grind =]
-theorem fracDiffQuot_apply (p s : ℝ) (u : E → ℝ) (x y : E) :
-    fracDiffQuot p s u (x, y) =
+theorem fracPDiffQuot_apply (p s : ℝ) (u : E → ℝ) (x y : E) :
+    fracPDiffQuot p s u (x, y) =
       (u x - u y) / ‖x - y‖ ^ (((Module.finrank ℝ E : ℝ) + p * s) / p) := by rfl
 
-/-- `fracDiffQuot` of the zero function vanishes identically. -/
-@[simp] theorem fracDiffQuot_zero (p s : ℝ) (z : E × E) :
-    fracDiffQuot p s (0 : E → ℝ) z = 0 := by
-  simp [fracDiffQuot_def]
+/-- `fracPDiffQuot` of the zero function vanishes identically. -/
+@[simp] theorem fracPDiffQuot_zero (p s : ℝ) (z : E × E) :
+    fracPDiffQuot p s (0 : E → ℝ) z = 0 := by
+  simp [fracPDiffQuot_def]
 
-/-- Additivity of `MeasureTheory.fracDiffQuot` in the function argument. -/
-theorem fracDiffQuot_add (p s : ℝ) (u v : E → ℝ) (z : E × E) :
-    fracDiffQuot p s (u + v) z = fracDiffQuot p s u z + fracDiffQuot p s v z := by
-  simp only [fracDiffQuot_def, Pi.add_apply]; ring
+/-- Additivity of `MeasureTheory.fracPDiffQuot` in the function argument. -/
+theorem fracPDiffQuot_add (p s : ℝ) (u v : E → ℝ) (z : E × E) :
+    fracPDiffQuot p s (u + v) z = fracPDiffQuot p s u z + fracPDiffQuot p s v z := by
+  simp only [fracPDiffQuot_def, Pi.add_apply]; ring
 
-/-- Subtraction compatibility of `MeasureTheory.fracDiffQuot` in the function argument. -/
-theorem fracDiffQuot_sub (p s : ℝ) (u v : E → ℝ) (z : E × E) :
-    fracDiffQuot p s (u - v) z = fracDiffQuot p s u z - fracDiffQuot p s v z := by
-  simp only [fracDiffQuot_def, Pi.sub_apply]; ring
+/-- Subtraction compatibility of `MeasureTheory.fracPDiffQuot` in the function argument. -/
+theorem fracPDiffQuot_sub (p s : ℝ) (u v : E → ℝ) (z : E × E) :
+    fracPDiffQuot p s (u - v) z = fracPDiffQuot p s u z - fracPDiffQuot p s v z := by
+  simp only [fracPDiffQuot_def, Pi.sub_apply]; ring
 
-/-- Real scalar homogeneity of `MeasureTheory.fracDiffQuot` in the function argument. -/
-theorem fracDiffQuot_smul (p s c : ℝ) (u : E → ℝ) (z : E × E) :
-    fracDiffQuot p s (c • u) z = c * fracDiffQuot p s u z := by
-  simp only [fracDiffQuot_def, Pi.smul_apply, smul_eq_mul]; ring
+/-- Real scalar homogeneity of `MeasureTheory.fracPDiffQuot` in the function argument. -/
+theorem fracPDiffQuot_smul (p s c : ℝ) (u : E → ℝ) (z : E × E) :
+    fracPDiffQuot p s (c • u) z = c * fracPDiffQuot p s u z := by
+  simp only [fracPDiffQuot_def, Pi.smul_apply, smul_eq_mul]; ring
 
 /-- Pointwise kernel integrand of the weak fractional `p`-Laplacian pairing:
 `|u z.1 - u z.2| ^ (p - 2) * (u z.1 - u z.2) * (v z.1 - v z.2) / ‖z.1 - z.2‖ ^ (n + p * s)`. -/
@@ -218,15 +218,15 @@ theorem fracPLaplaceIntegrand_eq_porosityPhi (p s : ℝ) (u v : E → ℝ) (z : 
     show v z.2 - v z.1 = -(v z.1 - v z.2) by ring, PDE.porosityPhi_neg, neg_mul_neg,
     norm_sub_rev]
 
-/-- Factorization of `fracPLaplaceIntegrand` into `PDE.porosityPhi (p - 1) (fracDiffQuot p s u z)`
-times `fracDiffQuot p s v z` for `1 < p`. -/
-theorem fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot {p : ℝ} (hp : 1 < p) (s : ℝ)
+/-- Factorization of `fracPLaplaceIntegrand` into `PDE.porosityPhi (p - 1) (fracPDiffQuot p s u z)`
+times `fracPDiffQuot p s v z` for `1 < p`. -/
+theorem fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot {p : ℝ} (hp : 1 < p) (s : ℝ)
     (u v : E → ℝ) (z : E × E) :
     fracPLaplaceIntegrand p s u v z =
-      PDE.porosityPhi (p - 1) (fracDiffQuot p s u z) * fracDiffQuot p s v z := by
+      PDE.porosityPhi (p - 1) (fracPDiffQuot p s u z) * fracPDiffQuot p s v z := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   by_cases hz : z.1 = z.2
-  · simp [fracPLaplaceIntegrand_def, fracDiffQuot_def, hz]
+  · simp [fracPLaplaceIntegrand_def, fracPDiffQuot_def, hz]
   · set r : ℝ := ‖z.1 - z.2‖
     have hr : 0 < r := norm_sub_pos_iff.mpr hz
     set β : ℝ := (Module.finrank ℝ E : ℝ) + p * s
@@ -235,24 +235,24 @@ theorem fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot {p : ℝ} (hp : 1 < p)
     have hpow : c ^ (p - 1) * c = (r ^ β)⁻¹ := by
       rw [← Real.rpow_add_one hc.ne', sub_add_cancel, Real.inv_rpow (Real.rpow_nonneg hr.le _),
         ← Real.rpow_mul hr.le, div_mul_cancel₀ β hp0.ne']
-    rw [fracPLaplaceIntegrand_eq_porosityPhi, fracDiffQuot_def, fracDiffQuot_def,
+    rw [fracPLaplaceIntegrand_eq_porosityPhi, fracPDiffQuot_def, fracPDiffQuot_def,
       div_eq_mul_inv (u z.1 - u z.2), div_eq_mul_inv (v z.1 - v z.2),
       PDE.porosityPhi_mul, PDE.porosityPhi_eq_rpow_of_pos hc, div_eq_mul_inv, ← hpow]
     ring
 
-private theorem enorm_fracDiffQuot_rpow {p : ℝ} (hp : 0 < p) (s : ℝ) (u : E → ℝ) (z : E × E) :
-    ‖fracDiffQuot p s u z‖ₑ ^ p =
+private theorem enorm_fracPDiffQuot_rpow {p : ℝ} (hp : 0 < p) (s : ℝ) (u : E → ℝ) (z : E × E) :
+    ‖fracPDiffQuot p s u z‖ₑ ^ p =
       ‖u z.1 - u z.2‖ₑ ^ p / ‖z.1 - z.2‖ₑ ^ ((Module.finrank ℝ E : ℝ) + p * s) := by
   by_cases hz : z.1 = z.2
-  · simp [fracDiffQuot_def, hz, ENNReal.zero_rpow_of_pos hp]
+  · simp [fracPDiffQuot_def, hz, ENNReal.zero_rpow_of_pos hp]
   · set r : ℝ := ‖z.1 - z.2‖
     have hr : 0 < r := norm_sub_pos_iff.mpr hz
     set β : ℝ := (Module.finrank ℝ E : ℝ) + p * s
     have hrβ : 0 < r ^ (β / p) := Real.rpow_pos_of_pos hr _
-    have hreal : ‖fracDiffQuot p s u z‖ ^ p = |u z.1 - u z.2| ^ p / r ^ β := by
-      rw [fracDiffQuot_def, norm_div, Real.norm_eq_abs, Real.norm_of_nonneg hrβ.le,
+    have hreal : ‖fracPDiffQuot p s u z‖ ^ p = |u z.1 - u z.2| ^ p / r ^ β := by
+      rw [fracPDiffQuot_def, norm_div, Real.norm_eq_abs, Real.norm_of_nonneg hrβ.le,
         Real.div_rpow (abs_nonneg _) hrβ.le, ← Real.rpow_mul hr.le, div_mul_cancel₀ β hp.ne']
-    rw [← ofReal_norm (fracDiffQuot p s u z), ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+    rw [← ofReal_norm (fracPDiffQuot p s u z), ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
       hreal, ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hr β),
       ← ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le, ← Real.eNorm_eq_ofReal_abs,
       ← ENNReal.ofReal_rpow_of_pos hr, ofReal_norm]
@@ -267,12 +267,12 @@ private theorem porosityPhi_sub_one_mul_self {p : ℝ} (hp : 1 < p) (t : ℝ) :
   · rw [PDE.porosityPhi_eq_rpow_of_pos ht, abs_of_pos ht, ← Real.rpow_add_one ht.ne',
       sub_add_cancel]
 
-/-- Pointwise diagonal identity `fracPLaplaceIntegrand p s u u z = |fracDiffQuot p s u z| ^ p`
+/-- Pointwise diagonal identity `fracPLaplaceIntegrand p s u u z = |fracPDiffQuot p s u z| ^ p`
 for `1 < p`. -/
-theorem fracPLaplaceIntegrand_self_eq_abs_fracDiffQuot_rpow {p : ℝ} (hp : 1 < p) (s : ℝ)
+theorem fracPLaplaceIntegrand_self_eq_abs_fracPDiffQuot_rpow {p : ℝ} (hp : 1 < p) (s : ℝ)
     (u : E → ℝ) (z : E × E) :
-    fracPLaplaceIntegrand p s u u z = |fracDiffQuot p s u z| ^ p := by
-  rw [fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s u u z,
+    fracPLaplaceIntegrand p s u u z = |fracPDiffQuot p s u z| ^ p := by
+  rw [fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s u u z,
     porosityPhi_sub_one_mul_self hp]
 
 /-- Pointwise diagonal kernel formula
@@ -303,55 +303,55 @@ theorem setIntegral_nonlocalComplement_fracPLaplaceIntegrand_eq_integral (p s : 
   rw [mem_nonlocalComplement, not_or] at hz
   simp [fracPLaplaceIntegrand_def, hv1 hz.1, hv2 hz.2]
 
-/-- If `u : E → ℝ` is `volume`-a.e. measurable, `fracDiffQuot p s u` is `volume.prod volume`-a.e.
+/-- If `u : E → ℝ` is `volume`-a.e. measurable, `fracPDiffQuot p s u` is `volume.prod volume`-a.e.
 measurable. -/
-theorem aemeasurable_fracDiffQuot (p s : ℝ) {u : E → ℝ} (hu : AEMeasurable u volume) :
-    AEMeasurable (fracDiffQuot p s u) (volume.prod volume) :=
+theorem aemeasurable_fracPDiffQuot (p s : ℝ) {u : E → ℝ} (hu : AEMeasurable u volume) :
+    AEMeasurable (fracPDiffQuot p s u) (volume.prod volume) :=
   ((hu.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst).sub
     (hu.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)).div
     (((measurable_fst.sub measurable_snd).norm).pow_const _).aemeasurable
 
 /-- `volume`-a.e. congruence of functions implies `volume.prod volume`-a.e. congruence of
-`fracDiffQuot`. -/
-theorem fracDiffQuot_congr_ae {p s : ℝ} {u v : E → ℝ} (h : u =ᵐ[volume] v) :
-    fracDiffQuot p s u =ᵐ[volume.prod volume] fracDiffQuot p s v := by
+`fracPDiffQuot`. -/
+theorem fracPDiffQuot_congr_ae {p s : ℝ} {u v : E → ℝ} (h : u =ᵐ[volume] v) :
+    fracPDiffQuot p s u =ᵐ[volume.prod volume] fracPDiffQuot p s v := by
   filter_upwards [(volume_qmp_fst (E := E)).ae_eq_comp h,
     (volume_qmp_snd (E := E)).ae_eq_comp h] with z hz1 hz2
-  simp only [fracDiffQuot_def, Function.comp_apply] at hz1 hz2 ⊢; rw [hz1, hz2]
+  simp only [fracPDiffQuot_def, Function.comp_apply] at hz1 hz2 ⊢; rw [hz1, hz2]
 
-/-- Whole-space Gagliardo energy as the `L^p(E × E)` `lintegral` of `fracDiffQuot` for `0 < p`. -/
-theorem gagliardoEnergy_univ_eq_lintegral_fracDiffQuot {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
+/-- Whole-space Gagliardo energy as the `L^p(E × E)` `lintegral` of `fracPDiffQuot` for `0 < p`. -/
+theorem gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
     (hu : AEMeasurable u volume) :
     gagliardoEnergy p s Set.univ u =
-      ∫⁻ z : E × E, ‖fracDiffQuot p s u z‖ₑ ^ p ∂(volume.prod volume) := by
-  rw [lintegral_prod _ ((aemeasurable_fracDiffQuot p s hu).eNorm.pow_const p),
+      ∫⁻ z : E × E, ‖fracPDiffQuot p s u z‖ₑ ^ p ∂(volume.prod volume) := by
+  rw [lintegral_prod _ ((aemeasurable_fracPDiffQuot p s hu).eNorm.pow_const p),
     gagliardoEnergy_def, Measure.restrict_univ]
   exact lintegral_congr fun x ↦ lintegral_congr fun y ↦
-    (enorm_fracDiffQuot_rpow hp s u (x, y)).symm
+    (enorm_fracPDiffQuot_rpow hp s u (x, y)).symm
 
 /-- For `0 < p` and a.e.-measurable `u`, `gagliardoEnergy p s Set.univ u ≠ ⊤` is equivalent to
-`MemLp (fracDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume)`. -/
-theorem memLp_fracDiffQuot_iff {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
+`MemLp (fracPDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume)`. -/
+theorem memLp_fracPDiffQuot_iff {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
     (hu : AEMeasurable u volume) :
-    MemLp (fracDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume) ↔
+    MemLp (fracPDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume) ↔
       gagliardoEnergy p s Set.univ u ≠ ⊤ := by
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  have hsm := (aemeasurable_fracDiffQuot p s hu).aestronglyMeasurable
+  have hsm := (aemeasurable_fracPDiffQuot p s hu).aestronglyMeasurable
   rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
-    ENNReal.toReal_ofReal hp.le, ← gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp s hu]
+    ENNReal.toReal_ofReal hp.le, ← gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp s hu]
   refine ⟨fun hlt htop ↦ ?_, ENNReal.rpow_lt_top_of_nonneg (by positivity)⟩
   rw [htop, ENNReal.top_rpow_of_pos (one_div_pos.mpr hp)] at hlt
   exact lt_irrefl ⊤ hlt
 
-/-- The `L^p(E × E)` norm of `fracDiffQuot p s u` equals `gagliardoSeminorm p s Set.univ u`. -/
-theorem eLpNorm_fracDiffQuot_toReal {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
+/-- The `L^p(E × E)` norm of `fracPDiffQuot p s u` equals `gagliardoSeminorm p s Set.univ u`. -/
+theorem eLpNorm_fracPDiffQuot_toReal {p : ℝ} (hp : 0 < p) (s : ℝ) {u : E → ℝ}
     (hu : AEMeasurable u volume) :
-    (eLpNorm (fracDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume)).toReal =
+    (eLpNorm (fracPDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume)).toReal =
       gagliardoSeminorm p s Set.univ u := by
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  have hsm := (aemeasurable_fracDiffQuot p s hu).aestronglyMeasurable
+  have hsm := (aemeasurable_fracPDiffQuot p s hu).aestronglyMeasurable
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
-    ENNReal.toReal_ofReal hp.le, ← gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp s hu,
+    ENNReal.toReal_ofReal hp.le, ← gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp s hu,
     ← ENNReal.toReal_rpow, gagliardoSeminorm_def]
 
 private theorem memLp_porosityPhi_conjExponent {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -407,10 +407,10 @@ theorem integrable_fracPLaplaceIntegrand {p s : ℝ} (hp : 1 < p) {u v : E → �
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hFact_p : Fact (1 ≤ ENNReal.ofReal p) :=
     ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le⟩
-  exact ((memLp_porosityPhi_conjExponent hp ((memLp_fracDiffQuot_iff hp0 s hu_m).mpr hu_g)).1
-    |>.integrable_mul ((memLp_fracDiffQuot_iff hp0 s hv_m).mpr hv_g)).congr
+  exact ((memLp_porosityPhi_conjExponent hp ((memLp_fracPDiffQuot_iff hp0 s hu_m).mpr hu_g)).1
+    |>.integrable_mul ((memLp_fracPDiffQuot_iff hp0 s hv_m).mpr hv_g)).congr
     (Filter.Eventually.of_forall fun z ↦
-      (fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s u v z).symm)
+      (fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s u v z).symm)
 
 /-- **`L¹(E × E)` Hölder bound for `fracPLaplaceIntegrand`** (`1 < p`). -/
 theorem integral_abs_fracPLaplaceIntegrand_le {p s : ℝ} (hp : 1 < p) {u v : E → ℝ}
@@ -422,22 +422,22 @@ theorem integral_abs_fracPLaplaceIntegrand_le {p s : ℝ} (hp : 1 < p) {u v : E 
   set q : ℝ≥0∞ := ENNReal.ofReal p
   have hFact_q : Fact (1 ≤ q) :=
     ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le⟩
-  have hDu := (memLp_fracDiffQuot_iff hp0 s hu_m).mpr hu_g
-  have hDv := (memLp_fracDiffQuot_iff hp0 s hv_m).mpr hv_g
+  have hDu := (memLp_fracPDiffQuot_iff hp0 s hu_m).mpr hu_g
+  have hDv := (memLp_fracPDiffQuot_iff hp0 s hv_m).mpr hv_g
   obtain ⟨hphi, hphi_norm⟩ := memLp_porosityPhi_conjExponent hp hDu
   have hint := integrable_fracPLaplaceIntegrand hp hu_m hv_m hu_g hv_g
   have heLp : eLpNorm (fracPLaplaceIntegrand p s u v) 1 (volume.prod volume) ≤
-      eLpNorm (fun z ↦ PDE.porosityPhi (p - 1) (fracDiffQuot p s u z))
+      eLpNorm (fun z ↦ PDE.porosityPhi (p - 1) (fracPDiffQuot p s u z))
         q.conjExponent (volume.prod volume) *
-        eLpNorm (fracDiffQuot p s v) q (volume.prod volume) := by
+        eLpNorm (fracPDiffQuot p s v) q (volume.prod volume) := by
     rw [show fracPLaplaceIntegrand p s u v =
-      ((fun z ↦ PDE.porosityPhi (p - 1) (fracDiffQuot p s u z)) • fracDiffQuot p s v) from
-      funext fun z ↦ fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s u v z]
+      ((fun z ↦ PDE.porosityPhi (p - 1) (fracPDiffQuot p s u z)) • fracPDiffQuot p s v) from
+      funext fun z ↦ fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s u v z]
     exact eLpNorm_smul_le_mul_eLpNorm_of_pos (p := q.conjExponent) (q := q) zero_lt_one
   have hreal :=
     ENNReal.toReal_mono (ENNReal.mul_ne_top hphi.eLpNorm_lt_top.ne hDv.eLpNorm_lt_top.ne) heLp
-  rw [ENNReal.toReal_mul, hphi_norm, eLpNorm_fracDiffQuot_toReal hp0 s hu_m,
-    eLpNorm_fracDiffQuot_toReal hp0 s hv_m,
+  rw [ENNReal.toReal_mul, hphi_norm, eLpNorm_fracPDiffQuot_toReal hp0 s hu_m,
+    eLpNorm_fracPDiffQuot_toReal hp0 s hv_m,
     eLpNorm_one_eq_lintegral_eNorm hint.aestronglyMeasurable,
     ← integral_norm_eq_lintegral_eNorm hint.aestronglyMeasurable] at hreal
   simpa only [Real.norm_eq_abs] using hreal
@@ -465,16 +465,16 @@ theorem integral_fracPLaplaceIntegrand_self {p s : ℝ} (hp : 1 < p) {u : E → 
     ∫ z, fracPLaplaceIntegrand p s u u z ∂(volume.prod volume) =
       (gagliardoSeminorm p s Set.univ u) ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hDu := (memLp_fracDiffQuot_iff hp0 s hu_m).mpr hu_g
+  have hDu := (memLp_fracPDiffQuot_iff hp0 s hu_m).mpr hu_g
   have hint_norm := hDu.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal hp0.le] at hint_norm
-  have hcongr : fracPLaplaceIntegrand p s u u = fun z ↦ ‖fracDiffQuot p s u z‖ ^ p := by
-    ext z; rw [fracPLaplaceIntegrand_self_eq_abs_fracDiffQuot_rpow hp s u z, Real.norm_eq_abs]
+  have hcongr : fracPLaplaceIntegrand p s u u = fun z ↦ ‖fracPDiffQuot p s u z‖ ^ p := by
+    ext z; rw [fracPLaplaceIntegrand_self_eq_abs_fracPDiffQuot_rpow hp s u z, Real.norm_eq_abs]
   rw [hcongr, gagliardoSeminorm_def, ← Real.rpow_mul ENNReal.toReal_nonneg,
     one_div_mul_cancel hp0.ne', Real.rpow_one,
-    gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp0 s hu_m,
-    show ∫⁻ z, ‖fracDiffQuot p s u z‖ₑ ^ p ∂(volume.prod volume) =
-      ENNReal.ofReal (∫ z, ‖fracDiffQuot p s u z‖ ^ p ∂(volume.prod volume)) by
+    gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp0 s hu_m,
+    show ∫⁻ z, ‖fracPDiffQuot p s u z‖ₑ ^ p ∂(volume.prod volume) =
+      ENNReal.ofReal (∫ z, ‖fracPDiffQuot p s u z‖ ^ p ∂(volume.prod volume)) by
       rw [ofReal_integral_eq_lintegral_ofReal hint_norm
         (Filter.Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
       exact lintegral_congr fun z ↦ by
@@ -740,12 +740,12 @@ section EnergyPointwise
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Pointwise Young convexity inequality for the fractional `p`-energy density (`1 < p`). -/
-theorem fracDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le {p : ℝ} (hp : 1 < p) (s : ℝ)
+theorem fracPDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le {p : ℝ} (hp : 1 < p) (s : ℝ)
     (u φ : E → ℝ) (z : E × E) :
-    (1 / p) * |fracDiffQuot p s u z| ^ p + fracPLaplaceIntegrand p s u (φ - u) z ≤
-      (1 / p) * |fracDiffQuot p s φ z| ^ p := by
-  rw [fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s u (φ - u) z, fracDiffQuot_sub]
-  exact rpow_div_add_porosityPhi_mul_sub_le hp (fracDiffQuot p s u z) (fracDiffQuot p s φ z)
+    (1 / p) * |fracPDiffQuot p s u z| ^ p + fracPLaplaceIntegrand p s u (φ - u) z ≤
+      (1 / p) * |fracPDiffQuot p s φ z| ^ p := by
+  rw [fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s u (φ - u) z, fracPDiffQuot_sub]
+  exact rpow_div_add_porosityPhi_mul_sub_le hp (fracPDiffQuot p s u z) (fracPDiffQuot p s φ z)
 
 /-- Pointwise nonnegativity of the `fracPLaplaceIntegrand` difference tested against the positive
 part `fun x ↦ max (u₁ x - u₂ x) 0` (`1 < p`). -/

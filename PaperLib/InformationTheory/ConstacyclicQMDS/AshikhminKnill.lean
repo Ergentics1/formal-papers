@@ -17,7 +17,8 @@ quadratic finite-field extension `(E, σ)`:
 1. **Commuting `p`-torsion stabilizer projectors and isotropic stabilizer codes**
    (`QuantumInformation.projOne`, `QuantumInformation.stabilizerProj`,
    `QuantumInformation.stabilizerCode`, `QuantumInformation.card_mul_finrank_stabilizerCode`,
-   `QuantumInformation.detectsQuantumErrors_stabilizerCode`).
+   `QuantumInformation.detectsQuantumErrors_stabilizerCode`,
+   `QuantumInformation.detectsQuantumErrorsPure_stabilizerCode`).
 2. **Ashikhmin–Knill Hermitian stabilizer theorem and alphabet transport**
    (`QuantumInformation.hermitianStabilizerCode`,
    `QuantumInformation.ashikhmin_knill_hermitian_stabilizer`,
@@ -31,7 +32,8 @@ quadratic finite-field extension `(E, σ)`:
 - `QuantumInformation.projOne`, `QuantumInformation.stabilizerProj`,
   `QuantumInformation.stabilizerCode`
 - `QuantumInformation.card_mul_finrank_stabilizerCode`,
-  `QuantumInformation.detectsQuantumErrors_stabilizerCode`
+  `QuantumInformation.detectsQuantumErrors_stabilizerCode`,
+  `QuantumInformation.detectsQuantumErrorsPure_stabilizerCode`
 - `QuantumInformation.hermitianStabilizerCode`,
   `QuantumInformation.ashikhmin_knill_hermitian_stabilizer`,
   `QuantumInformation.ashikhmin_knill_quantumMDS`
@@ -636,11 +638,11 @@ theorem weylOp_inner_of_mem_stabilizer
 
 /-- Every `w ∉ symplecticDual S` has vanishing matrix elements `⟪ψ, weylOp w φ⟫_ℂ = 0` on
 `stabilizerCode S`. -/
-theorem weylOp_inner_of_not_mem_symplecticDual
+theorem weylOp_inner_eq_zero_of_not_mem_symplecticDual
     {S : Submodule F ((ι → F) × (ι → F))} (hS : S ≤ symplecticDual S)
     {w : (ι → F) × (ι → F)} (hw_dual : w ∉ symplecticDual S) :
-    ∃ c : ℂ, ∀ ψ ∈ stabilizerCode S, ∀ φ ∈ stabilizerCode S,
-      ⟪ψ, weylOp w φ⟫_ℂ = c * ⟪ψ, φ⟫_ℂ := by
+    ∀ ψ ∈ stabilizerCode S, ∀ φ ∈ stabilizerCode S,
+      ⟪ψ, weylOp w φ⟫_ℂ = 0 := by
   obtain ⟨_, hP_adj, hP_abs⟩ := stabilizerProj_isSelfAdjoint_and_absorbs hS
   have hex_r₀ : ∃ r₀,
       AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).1 w) ≠ 1 := by
@@ -715,15 +717,25 @@ theorem weylOp_inner_of_not_mem_symplecticDual
         Q_op = 0 := by
       rw [sub_smul, one_smul, ← hQ_eig, sub_self]
     exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hr₀.symm)
-  refine ⟨0, fun ψ hψ φ hφ ↦ ?_⟩
+  intro ψ hψ φ hφ
   obtain ⟨ξ₁, rfl⟩ := hψ
   obtain ⟨ξ₂, rfl⟩ := hφ
-  rw [zero_mul]
   calc ⟪stabilizerProj S ξ₁, weylOp w (stabilizerProj S ξ₂)⟫_ℂ
       = ⟪ξ₁, LinearMap.adjoint (stabilizerProj S) (weylOp w (stabilizerProj S ξ₂))⟫_ℂ :=
           (LinearMap.adjoint_inner_right _ _ _).symm
     _ = ⟪ξ₁, Q_op ξ₂⟫_ℂ := by rw [hP_adj]; rfl
     _ = 0 := by rw [hQ_zero, LinearMap.zero_apply, inner_zero_right]
+
+/-- Every `w ∉ symplecticDual S` has vanishing matrix elements `⟪ψ, weylOp w φ⟫_ℂ = 0` on
+`stabilizerCode S`. -/
+theorem weylOp_inner_of_not_mem_symplecticDual
+    {S : Submodule F ((ι → F) × (ι → F))} (hS : S ≤ symplecticDual S)
+    {w : (ι → F) × (ι → F)} (hw_dual : w ∉ symplecticDual S) :
+    ∃ c : ℂ, ∀ ψ ∈ stabilizerCode S, ∀ φ ∈ stabilizerCode S,
+      ⟪ψ, weylOp w φ⟫_ℂ = c * ⟪ψ, φ⟫_ℂ :=
+  ⟨0, fun ψ hψ φ hφ ↦ by
+    rw [zero_mul]
+    exact weylOp_inner_eq_zero_of_not_mem_symplecticDual hS hw_dual ψ hψ φ hφ⟩
 
 /-- **Knill–Laflamme error detection of `stabilizerCode S`**: if `S ≤ symplecticDual S` and every
 `w ∈ symplecticDual S \ S` has `symplecticWeight w ≥ d` (`d ≥ 1`), then `stabilizerCode S`
@@ -771,6 +783,74 @@ theorem detectsQuantumErrors_stabilizerCode
   refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
   rw [hc_uv u v ψ hψ φ hφ, mul_assoc]
 
+/-- **Pure Knill–Laflamme error detection of `stabilizerCode S`**: if `S ≤ symplecticDual S` and
+every nonzero `w ∈ symplecticDual S` has `symplecticWeight w ≥ d` (`d ≥ 1`), then
+`stabilizerCode S` purely detects `d - 1` quantum errors. -/
+theorem detectsQuantumErrorsPure_stabilizerCode
+    {S : Submodule F ((ι → F) × (ι → F))} (hS : S ≤ symplecticDual S)
+    {d : ℕ} (hd1 : 1 ≤ d)
+    (hdist : ∀ w ∈ symplecticDual S, w ≠ 0 → d ≤ symplecticWeight w) :
+    DetectsQuantumErrorsPure (stabilizerCode S) (d - 1) := by
+  intro T hT E hE ψ hψ φ hφ
+  have hweyl_pure : ∀ w : (ι → F) × (ι → F), symplecticSupp w ⊆ T →
+      ⟪ψ, weylOp w φ⟫_ℂ =
+        (((Fintype.card F : ℂ) ^ Fintype.card ι)⁻¹ *
+          ∑ x : ι → F, opMat (weylOp w) x x) * ⟪ψ, φ⟫_ℂ := by
+    intro w hwT
+    rw [sum_diag_opMat_weylOp]
+    by_cases hw0 : w = 0
+    · subst hw0
+      have hq_nz : ((Fintype.card F : ℂ) ^ Fintype.card ι) ≠ 0 :=
+        pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+      simp only [↓reduceIte, weylOp_zero]
+      rw [inv_mul_cancel₀ hq_nz, one_mul]
+      rfl
+    · have hwt : symplecticWeight w < d := by
+        have hle := Finset.card_le_card hwT
+        change symplecticWeight w ≤ T.card at hle
+        omega
+      have hw_not_dual : w ∉ symplecticDual S := fun hw_dual ↦
+        Nat.not_le_of_lt hwt (hdist w hw_dual hw0)
+      simp only [hw0, ↓reduceIte, mul_zero, zero_mul]
+      exact weylOp_inner_eq_zero_of_not_mem_symplecticDual hS hw_not_dual ψ hψ φ hφ
+  have hkb_pure : ∀ u v : T → F,
+      ⟪ψ, localKetBra T u v φ⟫_ℂ =
+        (((Fintype.card F : ℂ) ^ Fintype.card ι)⁻¹ *
+          ∑ x : ι → F, opMat (localKetBra T u v) x x) * ⟪ψ, φ⟫_ℂ := by
+    intro u v
+    obtain ⟨hexp, hsupp⟩ := localKetBra_eq_sum_weylOp T u v
+    rw [hexp]
+    simp only [LinearMap.smul_apply, LinearMap.sum_apply, inner_smul_right, inner_sum,
+      opMat_smul, opMat_sum]
+    have htr : (∑ x : ι → F, ((Fintype.card F : ℂ) ^ T.card)⁻¹ *
+          ∑ z : T → F, AddChar.FiniteField.stdAddChar F (-(∑ i : T, z i * u i)) *
+            opMat (weylOp (extZeroOn T (fun i ↦ v i - u i), extZeroOn T z)) x x) =
+        ((Fintype.card F : ℂ) ^ T.card)⁻¹ *
+          ∑ z : T → F, AddChar.FiniteField.stdAddChar F (-(∑ i : T, z i * u i)) *
+            ∑ x : ι → F,
+              opMat (weylOp (extZeroOn T (fun i ↦ v i - u i), extZeroOn T z)) x x := by
+      rw [← Finset.mul_sum, Finset.sum_comm]
+      congr 1
+      exact Finset.sum_congr rfl fun z _ ↦ (Finset.mul_sum _ _ _).symm
+    rw [htr]
+    simp_rw [hweyl_pure _ (hsupp _)]
+    simp only [Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun x _ ↦ by ring
+  obtain ⟨M, rfl⟩ := eq_sum_localKetBra_of_isSupportedOn hE
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right,
+    opMat_sum, opMat_smul]
+  have htr : (∑ x : ι → F, ∑ u : T → F, ∑ v : T → F, M u v * opMat (localKetBra T u v) x x) =
+      ∑ u : T → F, ∑ v : T → F, M u v * ∑ x : ι → F, opMat (localKetBra T u v) x x := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun v _ ↦ (Finset.mul_sum _ _ _).symm
+  rw [htr]
+  simp_rw [hkb_pure]
+  simp only [Finset.mul_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦
+    Finset.sum_congr rfl fun x _ ↦ by ring
+
 end StabilizerProjectorAndCode
 
 section AshikhminKnillAndAlphabetTransport
@@ -812,52 +892,70 @@ theorem IsQuantumCode.map_quditAlphabetEquiv {Q₁ Q₂ ι : Type*} [Fintype Q�
     [Fintype Q₂] [DecidableEq Q₂] [Fintype ι] [DecidableEq ι] (e : Q₁ ≃ Q₂)
     {C : Submodule ℂ (QuditSpace Q₁ ι)} {K d : ℕ} (hC : IsQuantumCode C K d) :
     IsQuantumCode (C.map (quditAlphabetEquiv (ι := ι) e).toLinearEquiv.toLinearMap) K d := by
-  rcases hC with ⟨hK1, hd1, hdim, hdet⟩
+  rcases hC with ⟨hK1, hd1, hdim, hdet, hdn, hpure⟩
   let U := quditAlphabetEquiv (ι := ι) e
-  refine ⟨hK1, hd1, ?_, ?_⟩
+  let pull : (QuditSpace Q₂ ι →ₗ[ℂ] QuditSpace Q₂ ι) → (QuditSpace Q₁ ι →ₗ[ℂ] QuditSpace Q₁ ι) :=
+    fun E₂ ↦ U.symm.toLinearEquiv.toLinearMap.comp (E₂.comp U.toLinearEquiv.toLinearMap)
+  have hU_ket : ∀ x : ι → Q₁, U (quditKet x) = quditKet (fun i ↦ e (x i)) := by
+    intro x
+    ext y
+    rw [quditAlphabetEquiv_apply_ofLp, quditKet_apply, quditKet_apply]
+    have hiff : (fun i ↦ e.symm (y i)) = x ↔ y = fun i ↦ e (x i) :=
+      ⟨fun h ↦ funext fun i ↦ by rw [← congrFun h i, e.apply_symm_apply],
+       fun h ↦ funext fun i ↦ by rw [congrFun h i, e.symm_apply_apply]⟩
+    by_cases h : y = fun i ↦ e (x i)
+    · simp only [h, Equiv.symm_apply_apply, ↓reduceIte]
+    · have h' : (fun i ↦ e.symm (y i)) ≠ x := fun hx ↦ h (hiff.mp hx)
+      simp only [h', h, ↓reduceIte]
+  have hmat : ∀ (E₂ : QuditSpace Q₂ ι →ₗ[ℂ] QuditSpace Q₂ ι) (x y : ι → Q₁),
+      opMat (pull E₂) x y = opMat E₂ (fun i ↦ e (x i)) (fun i ↦ e (y i)) := by
+    intro E₂ x y
+    rw [opMat_def, opMat_def]
+    dsimp only [pull]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply]
+    change ⟪quditKet x, U.symm (E₂ (U (quditKet y)))⟫_ℂ = _
+    rw [← U.inner_map_map (quditKet x), U.apply_symm_apply, hU_ket x, hU_ket y]
+  have hsupp : ∀ (S : Finset ι) (E₂ : QuditSpace Q₂ ι →ₗ[ℂ] QuditSpace Q₂ ι),
+      IsSupportedOn S E₂ → IsSupportedOn S (pull E₂) := by
+    intro S E₂ ⟨M₂, hM₂⟩
+    refine ⟨fun u v ↦ M₂ (fun i ↦ e (u i)) (fun i ↦ e (v i)), fun x y ↦ ?_⟩
+    rw [hmat E₂ x y, hM₂]
+    have hout_iff : (∀ i ∉ S, e (x i) = e (y i)) ↔ ∀ i ∉ S, x i = y i :=
+      forall_congr' fun _ ↦ imp_congr_right fun _ ↦ e.apply_eq_iff_eq
+    by_cases hout : ∀ i ∉ S, x i = y i
+    · have hout' : ∀ i ∉ S, e (x i) = e (y i) := hout_iff.mpr hout
+      simp only [eq_true hout, eq_true hout', ↓reduceIte]
+    · have hout' : ¬ ∀ i ∉ S, e (x i) = e (y i) := fun h ↦ hout (hout_iff.mp h)
+      simp only [eq_false hout, eq_false hout', ↓reduceIte]
+  have hinner : ∀ (E₂ : QuditSpace Q₂ ι →ₗ[ℂ] QuditSpace Q₂ ι) (ψ₁ ψ₂ : QuditSpace Q₁ ι),
+      ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ = ⟪ψ₁, pull E₂ ψ₂⟫_ℂ := by
+    intro E₂ ψ₁ ψ₂
+    dsimp only [pull]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply]
+    change ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ = ⟪ψ₁, U.symm (E₂ (U ψ₂))⟫_ℂ
+    rw [← U.inner_map_map ψ₁, U.apply_symm_apply]
+  have htrace : ∀ E₂ : QuditSpace Q₂ ι →ₗ[ℂ] QuditSpace Q₂ ι,
+      (∑ x : ι → Q₁, opMat (pull E₂) x x) = ∑ y : ι → Q₂, opMat E₂ y y := by
+    intro E₂
+    let ePi : (ι → Q₁) ≃ (ι → Q₂) := Equiv.arrowCongr (Equiv.refl ι) e
+    rw [← Equiv.sum_comp ePi fun y ↦ opMat E₂ y y]
+    exact Finset.sum_congr rfl fun x _ ↦ hmat E₂ x x
+  refine ⟨hK1, hd1, ?_, ?_, hdn, ?_⟩
   · rw [← (U.toLinearEquiv.submoduleMap C).finrank_eq]; exact hdim
   · intro S hS E₂ hE₂
-    obtain ⟨M₂, hM₂⟩ := hE₂
-    let E₁ : QuditSpace Q₁ ι →ₗ[ℂ] QuditSpace Q₁ ι :=
-      U.symm.toLinearEquiv.toLinearMap.comp (E₂.comp U.toLinearEquiv.toLinearMap)
-    have hU_ket : ∀ x : ι → Q₁, U (quditKet x) = quditKet (fun i ↦ e (x i)) := by
-      intro x
-      ext y
-      rw [quditAlphabetEquiv_apply_ofLp, quditKet_apply, quditKet_apply]
-      have hiff : (fun i ↦ e.symm (y i)) = x ↔ y = fun i ↦ e (x i) :=
-        ⟨fun h ↦ funext fun i ↦ by rw [← congrFun h i, e.apply_symm_apply],
-         fun h ↦ funext fun i ↦ by rw [congrFun h i, e.symm_apply_apply]⟩
-      by_cases h : y = fun i ↦ e (x i)
-      · simp only [h, Equiv.symm_apply_apply, ↓reduceIte]
-      · have h' : (fun i ↦ e.symm (y i)) ≠ x := fun hx ↦ h (hiff.mp hx)
-        simp only [h', h, ↓reduceIte]
-    have hE₁_supp : IsSupportedOn S E₁ := by
-      refine ⟨fun u v ↦ M₂ (fun i ↦ e (u i)) (fun i ↦ e (v i)), fun x y ↦ ?_⟩
-      have hmat : opMat E₁ x y = opMat E₂ (fun i ↦ e (x i)) (fun i ↦ e (y i)) := by
-        rw [opMat_def, opMat_def]
-        dsimp only [E₁]
-        rw [LinearMap.comp_apply, LinearMap.comp_apply]
-        change ⟪quditKet x, U.symm (E₂ (U (quditKet y)))⟫_ℂ = _
-        rw [← U.inner_map_map (quditKet x), U.apply_symm_apply, hU_ket x, hU_ket y]
-      rw [hmat, hM₂]
-      have hout_iff : (∀ i ∉ S, e (x i) = e (y i)) ↔ ∀ i ∉ S, x i = y i :=
-        forall_congr' fun _ ↦ imp_congr_right fun _ ↦ e.apply_eq_iff_eq
-      by_cases hout : ∀ i ∉ S, x i = y i
-      · have hout' : ∀ i ∉ S, e (x i) = e (y i) := hout_iff.mpr hout
-        simp only [eq_true hout, eq_true hout', ↓reduceIte]
-      · have hout' : ¬ ∀ i ∉ S, e (x i) = e (y i) := fun h ↦ hout (hout_iff.mp h)
-        simp only [eq_false hout, eq_false hout', ↓reduceIte]
-    obtain ⟨c, hc⟩ := hdet S hS E₁ hE₁_supp
+    obtain ⟨c, hc⟩ := hdet S hS (pull E₂) (hsupp S E₂ hE₂)
     refine ⟨c, ?_⟩
     rintro _ ⟨ψ₁, hψ₁, rfl⟩ _ ⟨ψ₂, hψ₂, rfl⟩
     change ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ = c * ⟪U ψ₁, U ψ₂⟫_ℂ
-    have hinner : ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ = ⟪ψ₁, E₁ ψ₂⟫_ℂ := by
-      dsimp only [E₁]
-      rw [LinearMap.comp_apply, LinearMap.comp_apply]
-      change ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ = ⟪ψ₁, U.symm (E₂ (U ψ₂))⟫_ℂ
-      rw [← U.inner_map_map ψ₁, U.apply_symm_apply]
-    rw [hinner, U.inner_map_map ψ₁ ψ₂]
+    rw [hinner E₂ ψ₁ ψ₂, U.inner_map_map ψ₁ ψ₂]
     exact hc ψ₁ hψ₁ ψ₂ hψ₂
+  · intro hK S hS E₂ hE₂
+    rintro _ ⟨ψ₁, hψ₁, rfl⟩ _ ⟨ψ₂, hψ₂, rfl⟩
+    change ⟪U ψ₁, E₂ (U ψ₂)⟫_ℂ =
+      (((Fintype.card Q₂ : ℂ) ^ Fintype.card ι)⁻¹ * ∑ y : ι → Q₂, opMat E₂ y y) *
+        ⟪U ψ₁, U ψ₂⟫_ℂ
+    rw [hinner E₂ ψ₁ ψ₂, U.inner_map_map ψ₁ ψ₂, ← Fintype.card_congr e, ← htrace E₂]
+    exact hpure hK S hS (pull E₂) (hsupp S E₂ hE₂) ψ₁ hψ₁ ψ₂ hψ₂
 
 /-- Transport along `quditAlphabetEquiv e` preserves `IsQuantumCodeQary`. -/
 theorem IsQuantumCodeQary.map_quditAlphabetEquiv {Q₁ Q₂ ι : Type*} [Fintype Q₁] [DecidableEq Q₁]
@@ -888,16 +986,20 @@ noncomputable def hermitianStabilizerCode {E ι : Type*} [Field E] [Fintype E]
   stabilizerCode (symplecticCodePullback hσ.involutive hβ.1 hβ.2.1 C)
 
 /-- **Ashikhmin–Knill Hermitian stabilizer theorem**: if `C ≤ ι → E` is `σ`-Hermitian
-self-orthogonal (`C ≤ σ.galoisDual C`) of `E`-dimension `k = Module.finrank E C`, and every
-`w ∈ σ.galoisDual C \ C` has `hammingNorm w ≥ d` (`d ≥ 1`), then `hermitianStabilizerCode σ C` is
-an `[[n, n - 2k, d]]_q` quantum code over the fixed subfield `F` (`|F| = q`). -/
+self-orthogonal (`C ≤ σ.galoisDual C`) of `E`-dimension `k = Module.finrank E C`, `1 ≤ d ≤ n + 1`,
+every `w ∈ σ.galoisDual C \ C` has `hammingNorm w ≥ d`, and in the self-dual case `2k = n` every
+nonzero `w ∈ σ.galoisDual C` has `hammingNorm w ≥ d`, then `hermitianStabilizerCode σ C` is an
+`[[n, n - 2k, d]]_q` quantum code over the fixed subfield `F` (`|F| = q`). -/
 theorem ashikhmin_knill_hermitian_stabilizer {E ι : Type*} [Field E] [Fintype E] [DecidableEq E]
     [Fintype ι] [DecidableEq ι] (σ : E ≃+* E)
     [hσ : FiniteField.IsQuadraticInvolution (σ : E →+* E)]
     [Fintype ((σ : E →+* E).eqLocusField (RingHom.id E))]
     [DecidableEq ((σ : E →+* E).eqLocusField (RingHom.id E))]
     {C : Submodule E (ι → E)} (hC : C ≤ σ.galoisDual C) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdist : ∀ w ∈ σ.galoisDual C, w ∉ C → d ≤ hammingNorm w) :
+    (hdn : d ≤ Fintype.card ι + 1)
+    (hdist : ∀ w ∈ σ.galoisDual C, w ∉ C → d ≤ hammingNorm w)
+    (hpure : 2 * Module.finrank E C = Fintype.card ι →
+      ∀ w ∈ σ.galoisDual C, w ≠ 0 → d ≤ hammingNorm w) :
     IsQuantumCodeQary (hermitianStabilizerCode σ C)
       (Fintype.card ι - 2 * Module.finrank E C) d := by
   let F := (σ : E →+* E).eqLocusField (RingHom.id E)
@@ -935,12 +1037,27 @@ theorem ashikhmin_knill_hermitian_stabilizer {E ι : Type*} [Field E] [Fintype E
       rw [← pow_add]; congr 1; omega
     rw [hrhs] at hcard_dim
     exact Nat.eq_of_mul_eq_mul_left (pow_pos hq_pos _) hcard_dim
-  refine ⟨Nat.one_le_pow _ q hq_pos, hd1, hdim_eq, ?_⟩
-  refine detectsQuantumErrors_stabilizerCode hS_iso hd1 fun w hw_dual hw_notS ↦ ?_
-  rw [symplecticDual_symplecticCodePullback, mem_symplecticCodePullback] at hw_dual
-  rw [mem_symplecticCodePullback] at hw_notS
-  rw [← hammingNorm_normalWordEquiv hinv hβ.1 hβ.2.1 w]
-  exact hdist _ hw_dual hw_notS
+  refine ⟨Nat.one_le_pow _ q hq_pos, hd1, hdim_eq, ?_, hdn, ?_⟩
+  · refine detectsQuantumErrors_stabilizerCode hS_iso hd1 fun w hw_dual hw_notS ↦ ?_
+    rw [symplecticDual_symplecticCodePullback, mem_symplecticCodePullback] at hw_dual
+    rw [mem_symplecticCodePullback] at hw_notS
+    rw [← hammingNorm_normalWordEquiv hinv hβ.1 hβ.2.1 w]
+    exact hdist _ hw_dual hw_notS
+  · intro hK1
+    change q ^ (n - 2 * k) = 1 at hK1
+    have hq_gt1 : 1 < q := Fintype.one_lt_card
+    have h2k_eq : 2 * k = n := by
+      have hsub0 : n - 2 * k = 0 := by
+        by_contra hne
+        have hgt : 1 < q ^ (n - 2 * k) := lt_of_lt_of_le hq_gt1 (Nat.le_self_pow hne q)
+        omega
+      omega
+    refine detectsQuantumErrorsPure_stabilizerCode hS_iso hd1 fun w hw_dual hw_ne0 ↦ ?_
+    rw [symplecticDual_symplecticCodePullback, mem_symplecticCodePullback] at hw_dual
+    rw [← hammingNorm_normalWordEquiv hinv hβ.1 hβ.2.1 w]
+    refine hpure h2k_eq _ hw_dual ?_
+    intro h0
+    exact hw_ne0 ((normalWordEquiv ι hinv hβ.1 hβ.2.1).injective (by rw [h0, map_zero]))
 
 /-- **Ashikhmin–Knill Quantum MDS Theorem**: if `C ≤ ι → E` is `σ`-Hermitian self-orthogonal and
 either `C = ⊥` or `TauCeti.IsMDS C`, then `hermitianStabilizerCode σ C` is an
@@ -956,38 +1073,40 @@ theorem ashikhmin_knill_quantumMDS {E ι : Type*} [Field E] [Fintype E] [Decidab
   set n := Fintype.card ι
   set k := Module.finrank E C
   have h2k_le : 2 * k ≤ n := TauCeti.two_mul_finrank_le_card_of_le_galoisDual hC
-  refine ⟨ashikhmin_knill_hermitian_stabilizer σ hC (Nat.succ_pos k) fun w hw_dual hw_notC ↦ ?_,
+  have hdist_all : ∀ w ∈ σ.galoisDual C, w ≠ 0 → k + 1 ≤ hammingNorm w := by
+    intro w hw_dual hw_ne0
+    rcases hmds with rfl | hC_mds
+    · dsimp only [k]
+      rw [finrank_bot, zero_add]
+      have hex : ∃ i : ι, w i ≠ 0 := by
+        by_contra hall; push Not at hall; exact hw_ne0 (funext hall)
+      obtain ⟨i, hi⟩ := hex
+      exact Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
+    · obtain ⟨hC_ne_bot, _⟩ := (TauCeti.isMDS_def C).mp hC_mds
+      obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hC_ne_bot
+      have hk_pos : 0 < k := Module.finrank_pos_iff_exists_ne_zero.mpr
+        ⟨⟨v, hv_mem⟩, fun h ↦ hv_ne (congrArg Subtype.val h)⟩
+      have hC_ne_top : C ≠ ⊤ := by
+        intro htop
+        have hdim_top : k = n := by
+          dsimp only [k, n]
+          rw [htop, finrank_top, Module.finrank_pi]
+        omega
+      have hdual_mds : TauCeti.IsMDS (σ.galoisDual C) :=
+        (TauCeti.isMDS_galoisDual_iff hσ.involutive hC_ne_bot hC_ne_top).mpr hC_mds
+      have hdim_dual : Module.finrank E (σ.galoisDual C) = n - k := by
+        have hsum := RingEquiv.finrank_add_finrank_galoisDual σ C
+        omega
+      have hdmin : Set.hammingMinDist (σ.galoisDual C : Set (ι → E)) = k + 1 := by
+        have heq := ((TauCeti.isMDS_def (σ.galoisDual C)).mp hdual_mds).2
+        rw [hdim_dual] at heq
+        omega
+      have hle := Set.hammingMinDist_le_hammingNorm (σ.galoisDual C).zero_mem hw_dual hw_ne0
+      omega
+  refine ⟨ashikhmin_knill_hermitian_stabilizer σ hC (Nat.succ_pos k) (by omega)
+      (fun w hw_dual hw_notC ↦ hdist_all w hw_dual fun h0 ↦ hw_notC (h0 ▸ C.zero_mem))
+      (fun _ ↦ hdist_all),
     by omega, by omega⟩
-  rcases hmds with rfl | hC_mds
-  · dsimp only [k]
-    rw [finrank_bot, zero_add]
-    have hw_ne0 : w ≠ 0 := fun h0 ↦ hw_notC (h0 ▸ (⊥ : Submodule E (ι → E)).zero_mem)
-    have hex : ∃ i : ι, w i ≠ 0 := by
-      by_contra hall; push Not at hall; exact hw_ne0 (funext hall)
-    obtain ⟨i, hi⟩ := hex
-    exact Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-  · obtain ⟨hC_ne_bot, _⟩ := (TauCeti.isMDS_def C).mp hC_mds
-    obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hC_ne_bot
-    have hk_pos : 0 < k := Module.finrank_pos_iff_exists_ne_zero.mpr
-      ⟨⟨v, hv_mem⟩, fun h ↦ hv_ne (congrArg Subtype.val h)⟩
-    have hC_ne_top : C ≠ ⊤ := by
-      intro htop
-      have hdim_top : k = n := by
-        dsimp only [k, n]
-        rw [htop, finrank_top, Module.finrank_pi]
-      omega
-    have hdual_mds : TauCeti.IsMDS (σ.galoisDual C) :=
-      (TauCeti.isMDS_galoisDual_iff hσ.involutive hC_ne_bot hC_ne_top).mpr hC_mds
-    have hdim_dual : Module.finrank E (σ.galoisDual C) = n - k := by
-      have hsum := RingEquiv.finrank_add_finrank_galoisDual σ C
-      omega
-    have hdmin : Set.hammingMinDist (σ.galoisDual C : Set (ι → E)) = k + 1 := by
-      have heq := ((TauCeti.isMDS_def (σ.galoisDual C)).mp hdual_mds).2
-      rw [hdim_dual] at heq
-      omega
-    have hw_ne0 : w ≠ 0 := fun h0 ↦ hw_notC (h0 ▸ C.zero_mem)
-    have hle := Set.hammingMinDist_le_hammingNorm (σ.galoisDual C).zero_mem hw_dual hw_ne0
-    omega
 
 /-- **Alphabet-polymorphic Ashikhmin–Knill Quantum MDS Theorem**: for any finite alphabet `Q` of
 cardinality `Fintype.card Q = Nat.card ((σ : E →+* E).eqLocusField (RingHom.id E))` (`q`), any
@@ -1013,14 +1132,18 @@ theorem exists_quantumMDS_of_hermitian_self_orthogonal {E Q ι : Type*} [Field E
   exact hbase.map_quditAlphabetEquiv eFQ
 
 /-- **Alphabet-polymorphic Ashikhmin–Knill Stabilizer Theorem**: for any finite alphabet `Q` of
-cardinality `q`, any `σ`-Hermitian self-orthogonal `C ≤ ι → E` with dual-complement weight `≥ d`
+cardinality `q`, any `σ`-Hermitian self-orthogonal `C ≤ ι → E` with `1 ≤ d ≤ n + 1`,
+dual-complement weight `≥ d`, and dual nonzero weight `≥ d` in the self-dual case `2k = n`
 produces an `[[n, n - 2k, d]]_q` quantum code in `QuditSpace Q ι`. -/
 theorem exists_quantumCodeQary_of_hermitian_self_orthogonal {E Q ι : Type*} [Field E] [Finite E]
     [DecidableEq E] [Fintype Q] [DecidableEq Q] [Fintype ι] [DecidableEq ι] (σ : E ≃+* E)
     [FiniteField.IsQuadraticInvolution (σ : E →+* E)]
     (hq : Fintype.card Q = Nat.card ((σ : E →+* E).eqLocusField (RingHom.id E)))
     {C : Submodule E (ι → E)} (hC : C ≤ σ.galoisDual C) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdist : ∀ w ∈ σ.galoisDual C, w ∉ C → d ≤ hammingNorm w) :
+    (hdn : d ≤ Fintype.card ι + 1)
+    (hdist : ∀ w ∈ σ.galoisDual C, w ∉ C → d ≤ hammingNorm w)
+    (hpure : 2 * Module.finrank E C = Fintype.card ι →
+      ∀ w ∈ σ.galoisDual C, w ≠ 0 → d ≤ hammingNorm w) :
     ∃ Q_code : Submodule ℂ (QuditSpace Q ι),
       IsQuantumCodeQary Q_code (Fintype.card ι - 2 * Module.finrank E C) d := by
   classical
@@ -1030,7 +1153,7 @@ theorem exists_quantumCodeQary_of_hermitian_self_orthogonal {E Q ι : Type*} [Fi
   have hcard : Fintype.card F = Fintype.card Q := by
     rw [hq, Nat.card_eq_fintype_card]
   let eFQ : F ≃ Q := Fintype.equivOfCardEq hcard
-  have hbase := ashikhmin_knill_hermitian_stabilizer σ hC hd1 hdist
+  have hbase := ashikhmin_knill_hermitian_stabilizer σ hC hd1 hdn hdist hpure
   refine ⟨(hermitianStabilizerCode σ C).map
       (quditAlphabetEquiv (ι := ι) eFQ).toLinearEquiv.toLinearMap, ?_⟩
   exact hbase.map_quditAlphabetEquiv eFQ

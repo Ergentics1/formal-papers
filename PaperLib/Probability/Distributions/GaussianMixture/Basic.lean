@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import PaperLib.Probability.StochasticProcess.KolmogorovContinuity.Brownian
 public import TauCeti.Probability.Distributions.GeneralizedGamma.Basic
 
 import Mathlib.MeasureTheory.Integral.Gamma
@@ -36,7 +37,7 @@ $q > 2$.
   `ProbabilityTheory.gaussianScaleMixture_eq_gaussianReal_iff`:
   scale-mixture kernel, multiplicative representation, characteristic function, Lebesgue density,
   and Gaussianity characterization.
-- `ProbabilityTheory.stdGaussianAbsMoment`, `ProbabilityTheory.stdGaussianAbsMoment_eq_gamma`,
+- `ProbabilityTheory.integrable_rpow_abs_gaussianReal`,
   `ProbabilityTheory.integral_rpow_abs_gaussianReal`,
   `ProbabilityTheory.integrable_rpow_abs_gaussianScaleMixture_iff`,
   `ProbabilityTheory.integral_rpow_abs_gaussianScaleMixture`,
@@ -351,53 +352,6 @@ end ScaleMixture
 
 section MomentsAndLinearCombinations
 
-/-- The `p`-th absolute moment `E |G|^p` of a standard normal random variable `G ∼ N(0, 1)`. -/
-noncomputable def stdGaussianAbsMoment (p : ℝ) : ℝ :=
-  ∫ x, |x| ^ p ∂gaussianReal 0 1
-
-lemma stdGaussianAbsMoment_def (p : ℝ) :
-    stdGaussianAbsMoment p = ∫ x, |x| ^ p ∂gaussianReal 0 1 := rfl
-
-/-- Closed-form Gamma formula for the `p`-th absolute moment of `N(0, 1)` for `p ≥ 0`. -/
-theorem stdGaussianAbsMoment_eq_gamma {p : ℝ} (hp : 0 ≤ p) :
-    stdGaussianAbsMoment p = 2 ^ (p / 2) * Real.Gamma ((p + 1) / 2) / Real.sqrt π := by
-  rw [stdGaussianAbsMoment_def, integral_gaussianReal_eq_integral_smul one_ne_zero]
-  have h1 : (∫ x, gaussianPDFReal 0 1 x • |x| ^ p) =
-      (Real.sqrt (2 * π))⁻¹ * ∫ x : ℝ, |x| ^ p * Real.exp (-(2 : ℝ)⁻¹ * x ^ 2) := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    dsimp only
-    rw [gaussianPDFReal_def, smul_eq_mul]
-    simp only [sub_zero, NNReal.coe_one, mul_one]
-    have hexp : -(x ^ 2) / 2 = -(2 : ℝ)⁻¹ * x ^ 2 := by ring
-    rw [hexp]; ring
-  rw [h1]
-  have h2 : (∫ x : ℝ, |x| ^ p * Real.exp (-(2 : ℝ)⁻¹ * x ^ 2)) =
-      2 * ∫ x : ℝ in Ioi 0, x ^ p * Real.exp (-(2 : ℝ)⁻¹ * x ^ 2) := by
-    have hcomp := integral_comp_abs (f := fun y : ℝ ↦ y ^ p * Real.exp (-(2 : ℝ)⁻¹ * y ^ 2))
-    simpa only [sq_abs] using hcomp
-  rw [h2]
-  have h3 := integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := p) (b := (2 : ℝ)⁻¹)
-    two_pos (by linarith) (by positivity)
-  have h4 : (∫ x : ℝ in Ioi 0, x ^ p * Real.exp (-(2 : ℝ)⁻¹ * x ^ 2)) =
-      (2 : ℝ)⁻¹ ^ (-(p + 1) / 2) * (1 / 2) * Real.Gamma ((p + 1) / 2) := by
-    rw [← h3]
-    refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
-    rw [Real.rpow_two]
-  rw [h4]
-  have hneg : -(p + 1) / 2 = -((p + 1) / 2) := by ring
-  have hsplit : (p + 1) / 2 = p / 2 + 1 / 2 := by ring
-  rw [Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2), hneg,
-    Real.inv_rpow (by positivity : (0 : ℝ) ≤ 2), Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2),
-    inv_inv, hsplit, Real.rpow_add two_pos, ← Real.sqrt_eq_rpow]
-  field_simp [Real.sqrt_ne_zero'.mpr two_pos, Real.sqrt_ne_zero'.mpr Real.pi_pos]
-
-/-- For every `p ≥ 0`, `stdGaussianAbsMoment p > 0`. -/
-theorem stdGaussianAbsMoment_pos {p : ℝ} (hp : 0 ≤ p) : 0 < stdGaussianAbsMoment p := by
-  rw [stdGaussianAbsMoment_eq_gamma hp]
-  have hΓ : 0 < Real.Gamma ((p + 1) / 2) := Real.Gamma_pos_of_pos (by linarith)
-  positivity
-
 /-- Every nonnegative real power `|x| ^ p` is integrable under `gaussianReal μ v`. -/
 theorem integrable_rpow_abs_gaussianReal (μ : ℝ) (v : ℝ≥0) {p : ℝ} (hp : 0 ≤ p) :
     Integrable (fun x : ℝ ↦ |x| ^ p) (gaussianReal μ v) := by
@@ -450,7 +404,7 @@ private lemma lintegral_rpow_abs_gaussianScaleMixture (ν : Measure ℝ) {p : �
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_rpow_abs_gaussianReal 0 _ hp)
     (ae_of_all _ fun _ ↦ Real.rpow_nonneg (abs_nonneg _) p),
     integral_rpow_abs_gaussianReal _ hp, Real.coe_toNNReal _ (sq_nonneg t),
-    mul_comm, ENNReal.ofReal_mul (stdGaussianAbsMoment_pos hp).le]
+    mul_comm, ENNReal.ofReal_mul (stdGaussianAbsMoment_pos (by linarith)).le]
   congr 2
   rw [← sq_abs t, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg t)]
   congr 1; ring
@@ -464,7 +418,7 @@ theorem integrable_rpow_abs_gaussianScaleMixture_iff {ν : Measure ℝ}
   have hmeas₁ : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ p) (gaussianScaleMixture ν) := by fun_prop
   have hmeas₂ : AEStronglyMeasurable (fun t : ℝ ↦ |t| ^ p) ν := by fun_prop
   have hpos : ENNReal.ofReal (stdGaussianAbsMoment p) ≠ 0 :=
-    (ENNReal.ofReal_pos.mpr (stdGaussianAbsMoment_pos hp)).ne'
+    (ENNReal.ofReal_pos.mpr (stdGaussianAbsMoment_pos (by linarith))).ne'
   simp only [Integrable, hmeas₁, hmeas₂, true_and, hasFiniteIntegral_iff_eNorm]
   have h1 : ∀ x : ℝ, ‖|x| ^ p‖ₑ = ENNReal.ofReal (|x| ^ p) := fun x ↦
     Real.eNorm_eq_ofReal (Real.rpow_nonneg (abs_nonneg x) p)

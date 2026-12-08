@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.LinearAlgebra.Matrix.PerronPrimitive
 public import PaperLib.NumberTheory.AlgebraicIntegers.PisotSalem
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 
@@ -20,7 +21,7 @@ complementing `PaperLib.NumberTheory.AlgebraicIntegers.PisotSalem`:
    Milne's spanning and equal-dimension descent theorems over any Galois field extension `K / k` and
    finite index type `A`.
 3. **Strictly Positive, Primitive, and Pisot Matrices**: entrywise strict positivity
-   `Matrix.IsStrictlyPositive`, transposition and strictly monotone ring-homomorphism invariance of
+   `Matrix.IsStrictlyPositive`, strictly monotone ring-homomorphism invariance of
    `Matrix.IsPrimitive`, the `2 × 2` integer Fibonacci matrix `Matrix.fibonacciMatrix`, uniqueness
    of Pisot eigenvalues (`Matrix.IsPisotEigenvalue.unique`), and the spectral bridge showing that
    every Pisot eigenvalue is a `TauCeti.IsPisot` number and hence a `Real.IsPerron` number.
@@ -33,11 +34,9 @@ complementing `PaperLib.NumberTheory.AlgebraicIntegers.PisotSalem`:
   `Matrix.rationalSubspace`, `Matrix.span_scalarExtendVec_rationalSubspace_eq`,
   `Matrix.finiteDimensional_rationalSubspace`, `Matrix.finrank_rationalSubspace_eq`: Milne's Galois
   subspace descent on `A → K`.
-* `Matrix.IsStrictlyPositive`, `Matrix.IsPrimitive.transpose`, `Matrix.isPrimitive_transpose_iff`,
-  `Matrix.isPrimitive_map_iff`, `Matrix.isPrimitive_map_intCast_iff`,
+* `Matrix.IsStrictlyPositive`, `Matrix.isPrimitive_map_iff`, `Matrix.isPrimitive_map_intCast_iff`,
   `Matrix.isPrimitive_map_natCast_iff_exists_isStrictlyPositive`: entrywise strict positivity and
-  functoriality of matrix
-  primitivity.
+  functoriality of matrix primitivity.
 * `Matrix.fibonacciMatrix`, `Matrix.isPrimitive_fibonacciMatrix`, `Matrix.IsPisotEigenvalue`,
   `Matrix.IsPisotMatrix`, `Matrix.IsPisotEigenvalue.unique`, `Matrix.IsPisotEigenvalue.isPisot`,
   `Matrix.IsPisotEigenvalue.isPerron`, `Matrix.isPisotEigenvalue_fibonacciMatrix`,
@@ -453,22 +452,6 @@ theorem IsStrictlyPositive.isPrimitive [Ring R] [LinearOrder R] [Fintype A] [Dec
     {M : Matrix A A R} (hM : M.IsStrictlyPositive) : M.IsPrimitive :=
   ⟨fun i j ↦ (hM i j).le, 1, zero_lt_one, fun i j ↦ by simpa only [pow_one] using hM i j⟩
 
-/-- Primitivity of a square matrix over a linearly ordered commutative ring is preserved under
-matrix transposition. -/
-theorem IsPrimitive.transpose [CommRing R] [LinearOrder R] [Fintype A] [DecidableEq A]
-    {M : Matrix A A R} (hM : M.IsPrimitive) : Mᵀ.IsPrimitive := by
-  obtain ⟨hnn, k, hk, hpos⟩ := hM
-  refine ⟨fun i j ↦ hnn j i, k, hk, fun i j ↦ ?_⟩
-  rw [← transpose_pow, transpose_apply]
-  exact hpos j i
-
-/-- Matrix transposition preserves and reflects `Matrix.IsPrimitive` over a linearly ordered
-commutative ring. -/
-@[simp]
-theorem isPrimitive_transpose_iff [CommRing R] [LinearOrder R] [Fintype A] [DecidableEq A]
-    {M : Matrix A A R} : Mᵀ.IsPrimitive ↔ M.IsPrimitive :=
-  ⟨fun h ↦ by simpa only [transpose_transpose] using h.transpose, IsPrimitive.transpose⟩
-
 /-- Strictly monotone ring homomorphisms preserve and reflect `Matrix.IsPrimitive`. -/
 theorem isPrimitive_map_iff [Ring R] [LinearOrder R] [Ring S] [LinearOrder S]
     [Fintype A] [DecidableEq A] {M : Matrix A A R} (f : R →+* S) (hf : StrictMono f) :
@@ -568,7 +551,7 @@ theorem not_isStrictlyPositive_zero_fin_two :
   fun h ↦ lt_irrefl 0 (h 0 0)
 
 /-- The `2 × 2` identity matrix over `ℤ` is not primitive (`¬ IsPrimitive 1`). -/
-theorem not_isPrimitive_one_fin_two : ¬ (1 : Matrix (Fin 2) (Fin 2) ℤ).IsPrimitive := by
+theorem not_isPrimitive_one_fin_two_int : ¬ (1 : Matrix (Fin 2) (Fin 2) ℤ).IsPrimitive := by
   rintro ⟨_, k, _, hk⟩
   rw [one_pow] at hk
   exact lt_irrefl 0 (hk 0 1)

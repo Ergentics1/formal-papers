@@ -9,23 +9,27 @@ import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
 /-!
 # Intrinsic Spherical Distance and Great Subspheres
 
-Intrinsic geodesic (arc-length) distance `Metric.sphericalDist` on origin-centered spheres
-`Metric.sphere (0 : E) R` in a real inner product space `E`, great `k`-subspheres cut out by
-`(k + 1)`-dimensional linear subspaces, linear-span recovery, the unrestricted bijection between
-great `k`-subspheres and `(k + 1)`-dimensional subspaces, intrinsic and ambient isometric
-identifications of great `k`-subspheres with model `k`-spheres
+Intrinsic geodesic (arc-length) distance `PaperLib.Geometry.Sphere.sphericalDist` on
+origin-centered spheres `Metric.sphere (0 : E) R` in a real inner product space `E`, great
+`k`-subspheres cut out by `(k + 1)`-dimensional linear subspaces, linear-span recovery, the
+unrestricted bijection between great `k`-subspheres and `(k + 1)`-dimensional subspaces, intrinsic
+and ambient isometric identifications of great `k`-subspheres with model `k`-spheres
 `Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) R`, total geodesicity under parametrized great
 circles, and concrete positive and negative witnesses on Euclidean spaces.
 
 ## Main declarations
 
-* `Metric.sphericalDist`: intrinsic geodesic distance
+* `PaperLib.Geometry.Sphere.sphericalDist`: intrinsic geodesic distance
   `R * InnerProductGeometry.angle (p : E) (q : E)` on `Metric.sphere (0 : E) R`, with
-  `Metric.sphericalDist_def`, `Metric.sphericalDist_apply`, `Metric.sphericalDist_comm`,
-  `Metric.sphericalDist_nonneg`, `Metric.sphericalDist_le_mul_pi`, `Metric.sphericalDist_self`,
-  `Metric.sphericalDist_eq_zero_iff`, `Metric.sphericalDist_triangle`,
-  `Metric.sphericalDist_sphereEquiv`, `Metric.sphericalDist_div_eq_angle`, and
-  `Metric.sphericalDist_unitSphereRadial`.
+  `PaperLib.Geometry.Sphere.sphericalDist_def`, `PaperLib.Geometry.Sphere.sphericalDist_apply`,
+  `PaperLib.Geometry.Sphere.sphericalDist_comm`, `PaperLib.Geometry.Sphere.sphericalDist_nonneg`,
+  `PaperLib.Geometry.Sphere.sphericalDist_le_mul_pi`,
+  `PaperLib.Geometry.Sphere.sphericalDist_self`,
+  `PaperLib.Geometry.Sphere.sphericalDist_eq_zero_iff`,
+  `PaperLib.Geometry.Sphere.sphericalDist_triangle`,
+  `PaperLib.Geometry.Sphere.sphericalDist_sphereEquiv`,
+  `PaperLib.Geometry.Sphere.sphericalDist_div_eq_angle`, and
+  `PaperLib.Geometry.Sphere.sphericalDist_unitSphereRadial`.
 * `Metric.IsGreatSubsphere`: predicate expressing that a subset `S : Set (Metric.sphere (0 : E) R)`
   is cut out by a `(k + 1)`-dimensional linear subspace `W : Submodule ℝ E`, with
   `Metric.isGreatSubsphere_def`, `Metric.isGreatSubsphere_iff`, and
@@ -56,7 +60,9 @@ public section
 
 open scoped RealInnerProductSpace
 
-namespace Metric
+namespace PaperLib.Geometry.Sphere
+
+open Metric
 
 /-! ### Intrinsic Geodesic Distance on `Metric.sphere (0 : E) R` -/
 
@@ -70,12 +76,12 @@ variable [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 noncomputable def sphericalDist (R : ℝ) (p q : sphere (0 : E) R) : ℝ :=
   R * InnerProductGeometry.angle (p : E) (q : E)
 
-/-- Definitional unfolding of `Metric.sphericalDist`. -/
+/-- Definitional unfolding of `PaperLib.Geometry.Sphere.sphericalDist`. -/
 theorem sphericalDist_def (R : ℝ) (p q : sphere (0 : E) R) :
     sphericalDist R p q = R * InnerProductGeometry.angle (p : E) (q : E) :=
   (rfl)
 
-/-- Evaluation formula for `Metric.sphericalDist`. -/
+/-- Evaluation formula for `PaperLib.Geometry.Sphere.sphericalDist`. -/
 @[simp, grind =]
 theorem sphericalDist_apply (R : ℝ) (p q : sphere (0 : E) R) :
     sphericalDist R p q = R * InnerProductGeometry.angle (p : E) (q : E) :=
@@ -166,6 +172,12 @@ theorem sphericalDist_one (p q : sphere (0 : E) 1) :
   simp [sphericalDist_apply]
 
 end SphericalDist
+
+end PaperLib.Geometry.Sphere
+
+namespace Metric
+
+open PaperLib.Geometry.Sphere
 
 /-! ### Great `k`-Subspheres and Unrestricted `(k + 1)`-Subspace Bijection -/
 

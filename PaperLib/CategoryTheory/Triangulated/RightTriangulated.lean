@@ -20,18 +20,17 @@ triangles `X ⟶ Y ⟶ Z ⟶ S X` satisfying axioms (RTR1)–(RTR4).
 - `CategoryTheory.RightTriangle`, `CategoryTheory.RightTriangle.mk`,
   `CategoryTheory.RightTriangle.Hom`, `CategoryTheory.RightTriangle.instCategory`,
   `CategoryTheory.RightTriangle.isoMk`, `CategoryTheory.RightTriangle.isIso_iff`,
-  `CategoryTheory.RightTriangle.contractible`, `CategoryTheory.RightTriangle.rotate`,
-  `CategoryTheory.RightTriangle.rotateFunctor`.
+  `CategoryTheory.RightTriangle.contractible`, `CategoryTheory.RightTriangle.trivial`,
+  `CategoryTheory.RightTriangle.rotate`, `CategoryTheory.RightTriangle.rotateFunctor`.
 - `CategoryTheory.RightTriangulated.Octahedron`, `CategoryTheory.RightTriangulated`,
   `CategoryTheory.RightTriangulated.distinguished_iff_of_iso`,
+  `CategoryTheory.RightTriangulated.contractible_distinguished`,
   `CategoryTheory.RightTriangulated.comp_mor₁_mor₂_eq_zero`,
   `CategoryTheory.RightTriangulated.comp_mor₂_mor₃_eq_zero`,
   `CategoryTheory.RightTriangulated.comp_mor₃_map_mor₁_eq_zero`,
   `CategoryTheory.RightTriangulated.exact_hom_of_distinguished`,
   `CategoryTheory.RightTriangulated.isIso_hom₃_of_isIso_hom₁_hom₂`,
   `CategoryTheory.RightTriangulated.isoRightTriangleOfIso₁₂`,
-  `CategoryTheory.RightTriangulated.zero_id_distinguished_of_essSurj`,
-  `CategoryTheory.RightTriangulated.zero_id_distinguished_of_isEquivalence`,
   `CategoryTheory.RightTriangulated.distinguished_of_rotate_distinguished`,
   `CategoryTheory.RightTriangulated.rotate_distinguished_iff`.
 - `CategoryTheory.RightTriangulated.triangleToRightTriangle`,
@@ -228,6 +227,10 @@ variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
 @[simps!, implicit_reducible]
 def contractible (S : C ⥤ C) (X : C) : RightTriangle C S := mk (𝟙 X) (0 : X ⟶ 0) 0
 
+/-- The trivial right triangle `(0, X, X, 0, 𝟙 X, 0)` attached to `X : C`. -/
+@[simps!, implicit_reducible]
+def trivial (S : C ⥤ C) (X : C) : RightTriangle C S := mk (0 : (0 : C) ⟶ X) (𝟙 X) 0
+
 /-- The category of right triangles is inhabited by `contractible S 0`. -/
 instance instInhabited (S : C ⥤ C) : Inhabited (RightTriangle C S) := ⟨contractible S 0⟩
 
@@ -318,9 +321,9 @@ class RightTriangulated (C : Type u) [Category.{v} C] [Preadditive C] [HasZeroOb
     ∀ {X Y : C} (f : X ⟶ Y),
       ∃ (Z : C) (g : Y ⟶ Z) (h : Z ⟶ S.obj X),
         RightTriangle.mk f g h ∈ distinguishedRightTriangles
-  /-- (RTR1c) Every contractible right triangle `(X, X, 0, 𝟙 X, 0, 0)` is distinguished. -/
-  contractible_distinguished :
-    ∀ X : C, RightTriangle.contractible S X ∈ distinguishedRightTriangles
+  /-- (RTR1c) Every trivial right triangle `(0, X, X, 0, 𝟙 X, 0)` is distinguished. -/
+  trivial_distinguished :
+    ∀ X : C, RightTriangle.trivial S X ∈ distinguishedRightTriangles
   /-- (RTR2) Forward rotation preserves distinguished right triangles. -/
   rotate_distinguished :
     ∀ T : RightTriangle C S,
@@ -357,6 +360,18 @@ theorem distinguished_iff_of_iso {T₁ T₂ : RightTriangle C S} (e : T₁ ≅ T
     T₁ ∈ distinguishedRightTriangles ↔ T₂ ∈ distinguishedRightTriangles :=
   ⟨fun h ↦ isomorphic_distinguished T₁ h T₂ e.symm, fun h ↦ isomorphic_distinguished T₂ h T₁ e⟩
 
+/-- Every contractible right triangle `(X, X, 0, 𝟙 X, 0, 0)` is distinguished (derived from
+`(RTR1c)` by forward rotation and isomorphism closure). -/
+theorem contractible_distinguished (X : C) :
+    RightTriangle.contractible S X ∈ distinguishedRightTriangles := by
+  have hrot : (RightTriangle.trivial S X).rotate ∈ distinguishedRightTriangles :=
+    rotate_distinguished _ (trivial_distinguished X)
+  refine isomorphic_distinguished _ hrot _
+    (RightTriangle.isoMk _ _ (Iso.refl X) (Iso.refl X)
+      ((isZero_zero C).iso (S.map_isZero (isZero_zero C))) (by simp) (by simp) ?_)
+  change (0 : (0 : C) ⟶ S.obj X) ≫ S.map (𝟙 X) = _ ≫ (-S.map (0 : (0 : C) ⟶ X))
+  simp
+
 /-- A chosen extension of a commutative square on `mor₁` to a morphism of right triangles. -/
 @[simps hom₁ hom₂]
 def completeMorphism (T₁ T₂ : RightTriangle C S)
@@ -392,34 +407,27 @@ theorem comp_mor₃_map_mor₁_eq_zero {T : RightTriangle C S}
   rw [comp_neg, neg_eq_zero] at h
   exact h
 
-/-- Contravariant Hom-exactness at `T.obj₂`: assuming `0 ⟶ W ⟶ W ⟶ 0` is distinguished for every
-`W : C`, any `k : T.obj₂ ⟶ W` with `T.mor₁ ≫ k = 0` factors through `T.mor₂`. -/
+/-- Contravariant Hom-exactness at `T.obj₂`: for any distinguished right triangle `T`, any
+`k : T.obj₂ ⟶ W` with `T.mor₁ ≫ k = 0` factors through `T.mor₂`. -/
 theorem exact_hom_of_distinguished
-    (h0 : ∀ W : C,
-      RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles)
     {T : RightTriangle C S} (hT : T ∈ distinguishedRightTriangles)
     {W : C} (k : T.obj₂ ⟶ W) (hk : T.mor₁ ≫ k = 0) :
     ∃ l : T.obj₃ ⟶ W, T.mor₂ ≫ l = k := by
   obtain ⟨l, hl₁, _⟩ := complete_distinguished_morphism T
-    (RightTriangle.mk (0 : (0 : C) ⟶ W) (𝟙 W) 0) hT (h0 W) 0 k (by simpa using hk)
+    (RightTriangle.trivial S W) hT (trivial_distinguished W) 0 k (by simpa using hk)
   exact ⟨l, by simpa using hl₁⟩
 
 private lemma exact_hom_of_distinguished₃
-    (h0 : ∀ W : C,
-      RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles)
     {T : RightTriangle C S} (hT : T ∈ distinguishedRightTriangles)
     {W : C} (k : S.obj T.obj₁ ⟶ W) (hk : T.mor₃ ≫ k = 0) :
     ∃ l : S.obj T.obj₂ ⟶ W, S.map T.mor₁ ≫ l = k := by
-  obtain ⟨l, hl⟩ := exact_hom_of_distinguished h0
+  obtain ⟨l, hl⟩ := exact_hom_of_distinguished
     (rotate_distinguished _ (rotate_distinguished T hT)) k hk
   exact ⟨-l, by rw [comp_neg, ← neg_comp]; exact hl⟩
 
-/-- Right triangulated five-lemma: assuming `0 ⟶ W ⟶ W ⟶ 0` is distinguished for every `W : C`,
-if a morphism `φ : T₁ ⟶ T₂` between distinguished right triangles has isomorphisms `φ.hom₁` and
-`φ.hom₂`, then `φ.hom₃` is also an isomorphism. -/
+/-- Right triangulated five-lemma: if a morphism `φ : T₁ ⟶ T₂` between distinguished right
+triangles has isomorphisms `φ.hom₁` and `φ.hom₂`, then `φ.hom₃` is also an isomorphism. -/
 theorem isIso_hom₃_of_isIso_hom₁_hom₂
-    (h0 : ∀ W : C,
-      RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles)
     {T₁ T₂ : RightTriangle C S}
     (hT₁ : T₁ ∈ distinguishedRightTriangles) (hT₂ : T₂ ∈ distinguishedRightTriangles)
     (φ : T₁ ⟶ T₂) (h₁ : IsIso φ.hom₁) (h₂ : IsIso φ.hom₂) :
@@ -432,10 +440,10 @@ theorem isIso_hom₃_of_isIso_hom₁_hom₂
     intro x hx0
     have h2x : T₂.mor₂ ≫ x = 0 := by
       rw [← cancel_epi φ.hom₂, comp_zero, ← φ.comm₂_assoc, hx0, comp_zero]
-    obtain ⟨y, hy⟩ := exact_hom_of_distinguished h0 (rotate_distinguished T₂ hT₂) x h2x
+    obtain ⟨y, hy⟩ := exact_hom_of_distinguished (rotate_distinguished T₂ hT₂) x h2x
     have hy' : T₂.mor₃ ≫ y = x := hy
     have h3y : T₁.mor₃ ≫ (S.map φ.hom₁ ≫ y) = 0 := by rw [φ.comm₃_assoc, hy', hx0]
-    obtain ⟨z, hz⟩ := exact_hom_of_distinguished₃ h0 hT₁ (S.map φ.hom₁ ≫ y) h3y
+    obtain ⟨z, hz⟩ := exact_hom_of_distinguished₃ hT₁ (S.map φ.hom₁ ≫ y) h3y
     have hsy : S.map T₂.mor₁ ≫ (inv (S.map φ.hom₂) ≫ z) = y := by
       rw [← cancel_epi (S.map φ.hom₁), ← Category.assoc, ← Functor.map_comp, ← φ.comm₁,
         Functor.map_comp, Category.assoc, IsIso.hom_inv_id_assoc, hz]
@@ -444,56 +452,29 @@ theorem isIso_hom₃_of_isIso_hom₁_hom₂
     have h1a : T₂.mor₁ ≫ (inv φ.hom₂ ≫ T₁.mor₂ ≫ a) = 0 := by
       rw [← cancel_epi φ.hom₁, comp_zero, ← φ.comm₁_assoc, IsIso.hom_inv_id_assoc,
         comp_mor₁_mor₂_eq_zero_assoc hT₁, zero_comp]
-    obtain ⟨x₀, hx₀⟩ := exact_hom_of_distinguished h0 hT₂ (inv φ.hom₂ ≫ T₁.mor₂ ≫ a) h1a
+    obtain ⟨x₀, hx₀⟩ := exact_hom_of_distinguished hT₂ (inv φ.hom₂ ≫ T₁.mor₂ ≫ a) h1a
     have hdiff : T₁.mor₂ ≫ (a - φ.hom₃ ≫ x₀) = 0 := by
       rw [comp_sub, φ.comm₂_assoc, hx₀, IsIso.hom_inv_id_assoc, sub_self]
     obtain ⟨u, hu⟩ :=
-      exact_hom_of_distinguished h0 (rotate_distinguished T₁ hT₁) (a - φ.hom₃ ≫ x₀) hdiff
+      exact_hom_of_distinguished (rotate_distinguished T₁ hT₁) (a - φ.hom₃ ≫ x₀) hdiff
     have hu' : T₁.mor₃ ≫ u = a - φ.hom₃ ≫ x₀ := hu
     refine ⟨x₀ + T₂.mor₃ ≫ inv (S.map φ.hom₁) ≫ u, ?_⟩
     dsimp only
     rw [comp_add, ← φ.comm₃_assoc, IsIso.hom_inv_id_assoc, hu', add_sub_cancel]
 
 /-- Given distinguished right triangles `T₁`, `T₂` and isomorphisms `e₁`, `e₂` commuting with
-`mor₁`, extend `(e₁, e₂)` to an isomorphism `T₁ ≅ T₂` (assuming `0 ⟶ W ⟶ W ⟶ 0` is distinguished
-for every `W : C`). -/
+`mor₁`, extend `(e₁, e₂)` to an isomorphism `T₁ ≅ T₂`. -/
 @[simps! hom_hom₁ hom_hom₂ inv_hom₁ inv_hom₂]
 def isoRightTriangleOfIso₁₂
-    (h0 : ∀ W : C,
-      RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles)
     (T₁ T₂ : RightTriangle C S)
     (hT₁ : T₁ ∈ distinguishedRightTriangles) (hT₂ : T₂ ∈ distinguishedRightTriangles)
     (e₁ : T₁.obj₁ ≅ T₂.obj₁) (e₂ : T₁.obj₂ ≅ T₂.obj₂)
     (comm : T₁.mor₁ ≫ e₂.hom = e₁.hom ≫ T₂.mor₁) : T₁ ≅ T₂ :=
   let φ := completeMorphism T₁ T₂ hT₁ hT₂ e₁.hom e₂.hom comm
   have : IsIso φ.hom₃ :=
-    isIso_hom₃_of_isIso_hom₁_hom₂ h0 hT₁ hT₂ φ (inferInstance : IsIso e₁.hom)
+    isIso_hom₃_of_isIso_hom₁_hom₂ hT₁ hT₂ φ (inferInstance : IsIso e₁.hom)
       (inferInstance : IsIso e₂.hom)
   RightTriangle.isoMk T₁ T₂ e₁ e₂ (asIso φ.hom₃) comm φ.comm₂ φ.comm₃
-
-/-- Whenever `S` is essentially surjective, `0 ⟶ W ⟶ W ⟶ 0` is distinguished for all `W : C`. -/
-theorem zero_id_distinguished_of_essSurj [S.EssSurj] (W : C) :
-    RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles := by
-  let U : C := S.objPreimage W
-  let e : S.obj U ≅ W := S.objObjPreimageIso W
-  have hrot : (RightTriangle.contractible S U).rotate.rotate ∈ distinguishedRightTriangles :=
-    rotate_distinguished _ (rotate_distinguished _ (contractible_distinguished U))
-  refine isomorphic_distinguished _ hrot _ ?_
-  let negInv : W ≅ S.obj U :=
-    { hom := -e.inv, inv := -e.hom
-      hom_inv_id := by rw [neg_comp, comp_neg, neg_neg, e.inv_hom_id]
-      inv_hom_id := by rw [neg_comp, comp_neg, neg_neg, e.hom_inv_id] }
-  refine RightTriangle.isoMk _ _ (Iso.refl 0) e.symm negInv
-    (zero_comp.trans comp_zero.symm) ?_ ?_
-  · change 𝟙 W ≫ (-e.inv) = e.inv ≫ (-S.map (𝟙 U))
-    rw [Category.id_comp, Functor.map_id, comp_neg, Category.comp_id]
-  · change (0 : W ⟶ S.obj 0) ≫ S.map (𝟙 0) = (-e.inv) ≫ (-S.map (0 : U ⟶ 0))
-    rw [zero_comp, Functor.map_zero, neg_zero, comp_zero]
-
-/-- Whenever `S` is an equivalence, `0 ⟶ W ⟶ W ⟶ 0` is distinguished for all `W : C`. -/
-theorem zero_id_distinguished_of_isEquivalence [S.IsEquivalence] (W : C) :
-    RightTriangle.mk (S := S) (0 : (0 : C) ⟶ W) (𝟙 W) 0 ∈ distinguishedRightTriangles :=
-  zero_id_distinguished_of_essSurj W
 
 /-- Whenever `S` is an equivalence, forward rotation reflects distinguished right triangles. -/
 theorem distinguished_of_rotate_distinguished [S.IsEquivalence]
@@ -510,7 +491,7 @@ theorem distinguished_of_rotate_distinguished [S.IsEquivalence]
       change (-S.map T.mor₁) ≫ 𝟙 (S.obj T.obj₂) = 𝟙 (S.obj T.obj₁) ≫ (-S.map T.mor₁)
       rw [Category.comp_id, Category.id_comp])
   have hφ₃ : IsIso φ.hom₃ :=
-    isIso_hom₃_of_isIso_hom₁_hom₂ zero_id_distinguished_of_isEquivalence hT'₃ hT₃ φ
+    isIso_hom₃_of_isIso_hom₁_hom₂ hT'₃ hT₃ φ
       (inferInstance : IsIso (𝟙 (S.obj T.obj₁))) (inferInstance : IsIso (𝟙 (S.obj T.obj₂)))
   let d : Z' ⟶ T.obj₃ := S.preimage φ.hom₃
   have hd_map : S.map d = φ.hom₃ := S.map_preimage φ.hom₃
@@ -630,7 +611,7 @@ def rightTriangulatedOfTriangulated [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor
       (Triangle.isoMk _ _ ((RightTriangle.π₁ C _).mapIso e) ((RightTriangle.π₂ C _).mapIso e)
         ((RightTriangle.π₃ C _).mapIso e) e.hom.comm₁ e.hom.comm₂ e.hom.comm₃)
   distinguished_cocone_rightTriangle f := Pretriangulated.distinguished_cocone_triangle f
-  contractible_distinguished X := Pretriangulated.contractible_distinguished X
+  trivial_distinguished X := Pretriangulated.contractible_distinguished₁ X
   rotate_distinguished T hT := Pretriangulated.rot_of_distTriang _ hT
   complete_distinguished_morphism T₁ T₂ hT₁ hT₂ a b comm :=
     Pretriangulated.complete_distinguished_triangle_morphism _ _ hT₁ hT₂ a b comm
@@ -820,9 +801,8 @@ def rightTriangulatedOfCokernels [Preadditive C] [HasCokernels C] :
         simp only [CokernelCofork.π_ofπ]; rw [e.inv.comm₂_assoc, hm])⟩⟩
   distinguished_cocone_rightTriangle f :=
     ⟨cokernel f, cokernel.π f, 0, cokernel.condition f, ⟨cokernelIsCokernel f⟩⟩
-  contractible_distinguished X :=
-    ⟨comp_zero, ⟨CokernelCofork.IsColimit.ofEpiOfIsZero
-      (CokernelCofork.ofπ (0 : X ⟶ 0) comp_zero) (inferInstance : Epi (𝟙 X)) (isZero_zero C)⟩⟩
+  trivial_distinguished X :=
+    ⟨zero_comp, ⟨CokernelCofork.IsColimit.ofId (0 : (0 : C) ⟶ X) rfl⟩⟩
   rotate_distinguished T hT := by
     rcases hT with ⟨_, ⟨hc⟩⟩
     exact ⟨(isZero_zero C).eq_of_tgt _ _, ⟨CokernelCofork.IsColimit.ofEpiOfIsZero

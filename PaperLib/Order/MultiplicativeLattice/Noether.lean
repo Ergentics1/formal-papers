@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Order.MultiplicativeLattice.Basic
+public import PaperLib.RingTheory.Ideal.Colon
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Order.Irreducible
 public import Mathlib.Order.ModularLattice
@@ -61,7 +62,7 @@ commutative ring with its multiplicative-lattice and Noether-lattice instances.
   `MultiplicativeLattice.iInf_pow_eq_bot_of_isLocalNoetherLattice`,
   `MultiplicativeLattice.iInf_pow_eq_bot_of_isDomain`: primary decomposition, Nakayama's lemma, and
   Dilworth's Krull intersection theorem in Noether lattices.
-- `Ideal.instIsQuantale`, `Ideal.instIsIntegral`, `Ideal.instIsCompactlyGeneratedMul`,
+- `Ideal.instIsIntegral`, `Ideal.instIsCompactlyGeneratedMul`,
   `Ideal.residual_eq_colon`, `Ideal.ann_eq_annihilator`,
   `Ideal.multiplicativeLatticeRadical_eq_radical`, `Ideal.isPrincipalElement_span_singleton`,
   `Ideal.instIsPrincipallyGenerated`, `Ideal.instIsNoetherLattice`: canonical
@@ -841,16 +842,6 @@ namespace Ideal
 section CommRingIdeals
 
 variable {R : Type*} [CommRing R]
-
-/-- The complete lattice `Ideal R` of ideals of a commutative ring is a quantale under ideal
-multiplication. -/
-instance instIsQuantale : IsQuantale (Ideal R) where
-  mul_sSup_distrib I S := by
-    rw [sSup_eq_iSup, Ideal.mul_iSup]
-    exact iSup_congr fun J ↦ Ideal.mul_iSup (I := I) _
-  sSup_mul_distrib S I := by
-    rw [sSup_eq_iSup, Ideal.iSup_mul]
-    exact iSup_congr fun J ↦ Ideal.iSup_mul _ I
 
 /-- The quantale `Ideal R` of ideals of a commutative ring is integral (`1 = ⊤`). -/
 instance instIsIntegral : MultiplicativeLattice.IsIntegral (Ideal R) :=

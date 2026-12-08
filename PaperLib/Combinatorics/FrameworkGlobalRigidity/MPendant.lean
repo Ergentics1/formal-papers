@@ -22,6 +22,8 @@ lobe-reduction theorems (Theorems 5.4 and 6.1):
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 variable {V : Type*}
 
 private lemma card_coe_set {W : Type*} (S : Finset W)
@@ -38,7 +40,7 @@ variable [Fintype V] [DecidableEq V]
 /-- In a $2$-separation `(A, B, p, q)` of an `IsMConnected` graph `G`, `p` has at least $2$
 neighbors in `A \ B`. -/
 theorem IsMConnected.two_le_card_nbrs_sdiff {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     2 ≤ (G.neighborFinset p ∩ (A \ B)).card := by
   classical
   have ⟨hGA, _⟩ := hG.cleave_twoSep hsep
@@ -78,9 +80,9 @@ theorem IsMConnected.two_le_card_nbrs_sdiff {G : SimpleGraph V} [DecidableRel G.
 
 /-- Every cut vertex in a $2$-separation of an `IsMConnected` graph has degree at least $4$. -/
 theorem IsMConnected.four_le_degree_of_isTwoSep {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : G.IsTwoSep A B p q) :
+    (hG : G.IsMConnected) {A B : Finset V} {p q : V} (hsep : IsTwoSep G A B p q) :
     4 ≤ G.degree p ∧ 4 ≤ G.degree q := by
-  have haux : ∀ {A' B' : Finset V} {a b : V}, G.IsTwoSep A' B' a b → 4 ≤ G.degree a := by
+  have haux : ∀ {A' B' : Finset V} {a b : V}, IsTwoSep G A' B' a b → 4 ≤ G.degree a := by
     intro A' B' a b hs
     have h1 := hG.two_le_card_nbrs_sdiff hs
     have h2 := hG.two_le_card_nbrs_sdiff hs.symm
@@ -94,7 +96,7 @@ theorem IsMConnected.four_le_degree_of_isTwoSep {G : SimpleGraph V} [DecidableRe
     have hle := Finset.card_le_card hsub
     rw [Finset.card_union_of_disjoint hdisj, G.card_neighborFinset_eq_degree] at hle
     omega
-  have hswap : G.IsTwoSep A B q p := by
+  have hswap : IsTwoSep G A B q p := by
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hsep
     exact ⟨h1, by rwa [Finset.pair_comm], h3.symm, h4, h5, h6⟩
   exact ⟨haux hsep, haux hswap⟩
@@ -358,7 +360,7 @@ theorem IsMPendant.exists_nbr_in_compl_left {G : SimpleGraph V} (h3 : G.IsVertex
     ∃ t ∈ Bᶜ, G.Adj p t := by
   by_contra hno; push Not at hno
   have ⟨hB4, hB2, hpB, hqB, hzB, hpq, hpz, hqz, _, _, _, hcr⟩ := h
-  have hsep : G.IsTwoSep B (Bᶜ ∪ {q, z}) q z := by
+  have hsep : IsTwoSep G B (Bᶜ ∪ {q, z}) q z := by
     refine ⟨?_, ?_, hqz, by omega, ?_, ?_⟩
     · ext u; simp only [Finset.mem_union, Finset.mem_compl, Finset.mem_univ, iff_true]; tauto
     · ext u; simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_compl, Finset.mem_insert,
@@ -494,7 +496,7 @@ theorem exists_isMPendant_extDeg_of_not_threeConn {G : SimpleGraph V} [Decidable
       exact hsep₀.2.2.2.2.2 y' hyA hyB x' hxB (fun h ↦ hneither.1 h hyA) hxy_adj.symm
   obtain ⟨A', B', p', q', hsep, hxA', hyA'⟩ :
       ∃ A' B' : Finset {u : V // u ≠ v}, ∃ p' q' : {u : V // u ≠ v},
-        (G.oneReduce v x y).IsTwoSep A' B' p' q' ∧ x' ∈ A' ∧ y' ∈ A' := by
+        IsTwoSep (G.oneReduce v x y) A' B' p' q' ∧ x' ∈ A' ∧ y' ∈ A' := by
     rcases hor with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨A₀', B₀', p₀', q₀', hsep₀, h1, h2⟩
     · exact ⟨B₀', A₀', p₀', q₀', hsep₀.symm, h1, h2⟩
@@ -593,7 +595,7 @@ theorem exists_isMPendant_extDeg_of_not_threeConn {G : SimpleGraph V} [Decidable
       · have hzpq : z ∈ ({p, q} : Finset V) := by
           by_contra hnpq; exact hz_not (Finset.mem_sdiff.mpr ⟨hB, hnpq⟩)
         exact (Finset.mem_inter.mp (hAB_inter.symm ▸ hzpq)).1
-    have hGsep : G.IsTwoSep (insert v A) B p q := by
+    have hGsep : IsTwoSep G (insert v A) B p q := by
       refine ⟨?_, ?_, hpq, ?_, by omega, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_univ, iff_true]
         by_cases huv : u = v
@@ -627,7 +629,7 @@ theorem exists_isMPendant_extDeg_of_not_threeConn {G : SimpleGraph V} [Decidable
   -- Moreover `¬ (x ∈ B ∧ y ∈ B)` since otherwise all 3 neighbors of `v` lie in `B`!
   have hxy_notB : ¬ (x ∈ B ∧ y ∈ B) := by
     rintro ⟨hxB, hyB⟩
-    have hGsep : G.IsTwoSep A (insert v B) p q := by
+    have hGsep : IsTwoSep G A (insert v B) p q := by
       refine ⟨?_, ?_, hpq, by omega, ?_, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_univ, iff_true]
         by_cases huv : u = v
@@ -727,7 +729,7 @@ theorem exists_isMPendant_extDeg_of_not_threeConn {G : SimpleGraph V} [Decidable
     calc 2 ≤ ((G.oneReduce v x y).neighborFinset r' ∩ (A' \ B')).card := h2
       _ ≤ (G.neighborFinset r'.1 ∩ Bᶜ).card := Finset.card_le_card_of_injOn f hmaps hinj
   have hp_ext := hextDeg p' (hG₁.two_le_card_nbrs_sdiff hsep)
-  have hsep_sw : (G.oneReduce v x y).IsTwoSep A' B' q' p' := by
+  have hsep_sw : IsTwoSep (G.oneReduce v x y) A' B' q' p' := by
     obtain ⟨h1, h2, h3', h4'', h5', h6⟩ := hsep
     exact ⟨h1, by rwa [Finset.pair_comm], h3'.symm, h4'', h5', h6⟩
   have hq_ext := hextDeg q' (hG₁.two_le_card_nbrs_sdiff hsep_sw)
@@ -782,7 +784,7 @@ theorem IsMPendant.exists_minimal_threeConn_extDeg {G : SimpleGraph V} [Decidabl
       exact hsep₀.2.2.2.2.2 q' hqC hqD p' hpD (fun h ↦ hneither.1 h hqC) hpq_adj.symm
   obtain ⟨C', D', a', b', hsep, hpC', hqC'⟩ :
       ∃ C' D' : Finset ↥(B : Set V), ∃ a' b' : ↥(B : Set V),
-        ((G.addEdge p q).induce (B : Set V)).IsTwoSep C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
+        IsTwoSep ((G.addEdge p q).induce (B : Set V)) C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
     rcases hor with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨C₀', D₀', a₀', b₀', hsep₀, h1, h2⟩
     · exact ⟨D₀', C₀', a₀', b₀', hsep₀.symm, h1, h2⟩
@@ -849,7 +851,7 @@ theorem IsMPendant.exists_minimal_threeConn_extDeg {G : SimpleGraph V} [Decidabl
       w' hw' (fun h ↦ hwC (Finset.mem_map.mpr ⟨w', h, rfl⟩)) (Or.inl hadj)
   have hz_in_Dsdiff : z ∈ D \ {a, b} := by
     by_contra hz_not
-    have hGsep : G.IsTwoSep (Dᶜ ∪ {a, b}) D a b := by
+    have hGsep : IsTwoSep G (Dᶜ ∪ {a, b}) D a b := by
       refine ⟨?_, ?_, hab, ?_, by omega, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_compl, Finset.mem_univ, iff_true]; tauto
       · ext u; simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_compl]
@@ -972,7 +974,7 @@ theorem IsMPendant.exists_minimal_threeConn_extDeg {G : SimpleGraph V} [Decidabl
             exact (Subtype.ext hweq.symm : u' = w') ▸ hw')
         exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset r'.1 u'.1).mpr hGadj, hu'c⟩
   have ha_ext := hextD a' (hGB.two_le_card_nbrs_sdiff hsep)
-  have hsep_sw : ((G.addEdge p q).induce (B : Set V)).IsTwoSep C' D' b' a' := by
+  have hsep_sw : IsTwoSep ((G.addEdge p q).induce (B : Set V)) C' D' b' a' := by
     obtain ⟨h1, h2, h3', h4'', h5', h6⟩ := hsep
     exact ⟨h1, by rwa [Finset.pair_comm], h3'.symm, h4'', h5', h6⟩
   have hb_ext := hextD b' (hGB.two_le_card_nbrs_sdiff hsep_sw)
@@ -985,7 +987,7 @@ theorem IsMPendant.exists_minimal_threeConn_extDeg {G : SimpleGraph V} [Decidabl
 `b ∈ B \ {p, q}`) yields an `IsMPendant` `(B, p, q, b, a)` in `G`. -/
 theorem isMPendant_of_twoSep_deleteEdge {G : SimpleGraph V} {a b : V} (hab : G.Adj a b)
     (hKM : (G.deleteEdges {s(a, b)}).IsMConnected)
-    {A B : Finset V} {p q : V} (hsep : (G.deleteEdges {s(a, b)}).IsTwoSep A B p q)
+    {A B : Finset V} {p q : V} (hsep : IsTwoSep (G.deleteEdges {s(a, b)}) A B p q)
     (haA : a ∈ A \ {p, q}) (hbB : b ∈ B \ {p, q}) :
     G.IsMPendant B p q b a := by
   classical

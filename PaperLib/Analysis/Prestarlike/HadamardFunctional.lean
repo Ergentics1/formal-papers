@@ -547,7 +547,7 @@ theorem hadamardEval_one_sub_cpow_neg {φ : ℂ → ℂ}
       (((ascPochhammer ℝ n).eval a / (n.factorial : ℝ) : ℝ) : ℂ) * x ^ n :=
     taylorCoeffZero_eq_of_hasSum_on_ball
       (a := fun m ↦ (((ascPochhammer ℝ m).eval a / (m.factorial : ℝ) : ℝ) : ℂ) * x ^ m)
-      (fun w hw ↦ (hasSum_one_sub_cpow_neg a (mem_ball_zero_iff.mpr
+      (fun w hw ↦ (hasSum_one_sub_cpow_neg_ofReal a (mem_ball_zero_iff.mpr
         (norm_mul_lt_one hx1 (mem_ball_zero_iff.mp hw).le))).congr_fun fun m ↦ by
           rw [mul_pow]; ring) n
   have h0 : ruscheweyhOp a φ 0 = 0 := by

@@ -591,33 +591,34 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
 /-- Product of unit spheres in `(T_x M, g_σ)` and `(V_x, ‖·‖)` at `x ∈ M`. -/
-def griffithsUnitSet (hσ : σ.IsKahler E) (V : M → Type*) [∀ x, NormedAddCommGroup (V x)]
+def griffithsUnitSet (hσ : σ.IsKahlerForm E) (V : M → Type*) [∀ x, NormedAddCommGroup (V x)]
     (x : M) : Set (TangentSpace 𝓘(ℝ, E) x × V x) :=
   {p | hσ.toContMDiffRiemannianMetric.inner x p.1 p.1 = 1 ∧ ‖p.2‖ = 1}
 
 /-- Definitional formula for `TauCeti.griffithsUnitSet`. -/
-theorem griffithsUnitSet_def (hσ : σ.IsKahler E) (V : M → Type*) [∀ x, NormedAddCommGroup (V x)]
+theorem griffithsUnitSet_def (hσ : σ.IsKahlerForm E) (V : M → Type*) [∀ x, NormedAddCommGroup (V x)]
     (x : M) : griffithsUnitSet hσ V x =
       {p | hσ.toContMDiffRiemannianMetric.inner x p.1 p.1 = 1 ∧ ‖p.2‖ = 1} := rfl
 
-@[simp, grind =] theorem mem_griffithsUnitSet_iff (hσ : σ.IsKahler E) (V : M → Type*)
+@[simp, grind =] theorem mem_griffithsUnitSet_iff (hσ : σ.IsKahlerForm E) (V : M → Type*)
     [∀ x, NormedAddCommGroup (V x)] (x : M) (p : TangentSpace 𝓘(ℝ, E) x × V x) :
     p ∈ griffithsUnitSet hσ V x ↔
       hσ.toContMDiffRiemannianMetric.inner x p.1 p.1 = 1 ∧ ‖p.2‖ = 1 := Iff.rfl
 
-private theorem kahler_inner_pos (hσ : σ.IsKahler E) (x : M) {v : TangentSpace 𝓘(ℝ, E) x}
+private theorem kahler_inner_pos (hσ : σ.IsKahlerForm E) (x : M) {v : TangentSpace 𝓘(ℝ, E) x}
     (hv : v ≠ 0) : 0 < hσ.toContMDiffRiemannianMetric.inner x v v := by
   rw [SmoothTwoForm.IsKahler.toContMDiffRiemannianMetric_inner]
   exact SmoothTwoForm.tames_iff.mp hσ.tames x v hv
 
-private theorem normalize_kahler_tangent (hσ : σ.IsKahler E) (x : M) {v : TangentSpace 𝓘(ℝ, E) x}
-    (hv : v ≠ 0) : let r := (Real.sqrt (hσ.toContMDiffRiemannianMetric.inner x v v))⁻¹
+private theorem normalize_kahler_tangent (hσ : σ.IsKahlerForm E) (x : M)
+    {v : TangentSpace 𝓘(ℝ, E) x} (hv : v ≠ 0) :
+    let r := (Real.sqrt (hσ.toContMDiffRiemannianMetric.inner x v v))⁻¹
     hσ.toContMDiffRiemannianMetric.inner x (r • v) (r • v) = 1 := by
   have hg := kahler_inner_pos hσ x hv; dsimp only; simp only [map_smul, smul_apply, smul_eq_mul]
   rw [← mul_assoc, ← sq, inv_pow, Real.sq_sqrt hg.le, inv_mul_cancel₀ hg.ne']
 
 /-- Compactness of `griffithsUnitSet hσ V x` when `V x` is finite-dimensional. -/
-theorem isCompact_griffithsUnitSet (hσ : σ.IsKahler E) {V : M → Type*}
+theorem isCompact_griffithsUnitSet (hσ : σ.IsKahlerForm E) {V : M → Type*}
     [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)] (x : M)
     [FiniteDimensional ℝ (V x)] : IsCompact (griffithsUnitSet hσ V x) := by
   let _ := kahlerRiemannianBundle hσ
@@ -636,7 +637,7 @@ theorem isCompact_griffithsUnitSet (hσ : σ.IsKahler E) {V : M → Type*}
 theorem nonempty_griffithsUnitSet {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
     [∀ x, NormedSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-    [Nontrivial E] [Nontrivial F] (hσ : σ.IsKahler E) (x : M) :
+    [Nontrivial E] [Nontrivial F] (hσ : σ.IsKahlerForm E) (x : M) :
     (griffithsUnitSet hσ V x).Nonempty := by
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E); obtain ⟨w₀, hw₀⟩ := exists_ne (0 : F)
   let e := (trivializationAt F V x).continuousLinearEquivAt ℝ x (mem_baseSet_trivializationAt F V x)
@@ -781,29 +782,29 @@ section MinEigenvalue
 variable {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
 /-- Minimal Griffiths curvature eigenvalue over unit pairs `(v, ξ) ∈ S(T_x M) × S(V_x)`. -/
-def griffithsMinEigenvalue (hσ : σ.IsKahler E) (x : M) : ℝ :=
+def griffithsMinEigenvalue (hσ : σ.IsKahlerForm E) (x : M) : ℝ :=
   sInf ((fun p : TangentSpace 𝓘(ℝ, E) x × V x ↦ griffithsCurvatureForm cov x p.1 p.2) ''
     griffithsUnitSet hσ V x)
 
 /-- Definitional formula for `TauCeti.griffithsMinEigenvalue`. -/
-theorem griffithsMinEigenvalue_def (hσ : σ.IsKahler E) (x : M) :
+theorem griffithsMinEigenvalue_def (hσ : σ.IsKahlerForm E) (x : M) :
     griffithsMinEigenvalue cov hσ x =
       sInf ((fun p : TangentSpace 𝓘(ℝ, E) x × V x ↦ griffithsCurvatureForm cov x p.1 p.2) ''
         griffithsUnitSet hσ V x) := rfl
 
 /-- Nonnegative failure of Griffiths semipositivity at `x`: `max 0 (-griffithsMinEigenvalue)`. -/
-def griffithsNegPart (hσ : σ.IsKahler E) (x : M) : ℝ := max 0 (-griffithsMinEigenvalue cov hσ x)
+def griffithsNegPart (hσ : σ.IsKahlerForm E) (x : M) : ℝ := max 0 (-griffithsMinEigenvalue cov hσ x)
 
 /-- Definitional formula for `TauCeti.griffithsNegPart`. -/
-theorem griffithsNegPart_def (hσ : σ.IsKahler E) (x : M) :
+theorem griffithsNegPart_def (hσ : σ.IsKahlerForm E) (x : M) :
     griffithsNegPart cov hσ x = max 0 (-griffithsMinEigenvalue cov hσ x) := rfl
 
 /-- `griffithsNegPart` is always nonnegative. -/
-theorem griffithsNegPart_nonneg (hσ : σ.IsKahler E) (x : M) :
+theorem griffithsNegPart_nonneg (hσ : σ.IsKahlerForm E) (x : M) :
     0 ≤ griffithsNegPart cov hσ x := le_max_left _ _
 
 /-- `griffithsNegPart` vanishes iff `griffithsMinEigenvalue` is nonnegative. -/
-theorem griffithsNegPart_eq_zero_iff (hσ : σ.IsKahler E) (x : M) :
+theorem griffithsNegPart_eq_zero_iff (hσ : σ.IsKahlerForm E) (x : M) :
     griffithsNegPart cov hσ x = 0 ↔ 0 ≤ griffithsMinEigenvalue cov hσ x := by
   rw [griffithsNegPart_def, max_eq_left_iff]; exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
@@ -831,7 +832,7 @@ theorem continuous_griffithsCurvatureForm (x : M) :
 
 /-- Attainment of `griffithsMinEigenvalue` on the compact unit sphere product. -/
 theorem exists_griffithsMinEigenvalue_attained [Nontrivial E] [Nontrivial F]
-    (hσ : σ.IsKahler E) (x : M) : ∃ p ∈ griffithsUnitSet hσ V x,
+    (hσ : σ.IsKahlerForm E) (x : M) : ∃ p ∈ griffithsUnitSet hσ V x,
       griffithsCurvatureForm cov x p.1 p.2 = griffithsMinEigenvalue cov hσ x := by
   have : FiniteDimensional ℝ (V x) := finiteDimensional_fiber F x
   have hc := isCompact_griffithsUnitSet hσ (V := V) x
@@ -841,7 +842,7 @@ theorem exists_griffithsMinEigenvalue_attained [Nontrivial E] [Nontrivial F]
     (csInf_le (hc.image (continuous_griffithsCurvatureForm cov x)).bddBelow ⟨p, hp, rfl⟩)⟩
 
 /-- Lower bound `griffithsMinEigenvalue cov hσ x ≤ griffithsCurvatureForm cov x p.1 p.2`. -/
-theorem griffithsMinEigenvalue_le_of_mem (hσ : σ.IsKahler E) {x : M}
+theorem griffithsMinEigenvalue_le_of_mem (hσ : σ.IsKahlerForm E) {x : M}
     {p : TangentSpace 𝓘(ℝ, E) x × V x} (hp : p ∈ griffithsUnitSet hσ V x) :
     griffithsMinEigenvalue cov hσ x ≤ griffithsCurvatureForm cov x p.1 p.2 := by
   have : FiniteDimensional ℝ (V x) := finiteDimensional_fiber F x
@@ -849,7 +850,7 @@ theorem griffithsMinEigenvalue_le_of_mem (hσ : σ.IsKahler E) {x : M}
     (continuous_griffithsCurvatureForm cov x)).bddBelow ⟨p, hp, rfl⟩
 
 /-- Global quadratic lower bound from `griffithsMinEigenvalue` on arbitrary `(v, ξ)`. -/
-theorem mul_griffithsMinEigenvalue_le (hσ : σ.IsKahler E) (x : M)
+theorem mul_griffithsMinEigenvalue_le (hσ : σ.IsKahlerForm E) (x : M)
     (v : TangentSpace 𝓘(ℝ, E) x) (ξ : V x) :
     hσ.toContMDiffRiemannianMetric.inner x v v * ‖ξ‖ ^ 2 * griffithsMinEigenvalue cov hσ x ≤
       griffithsCurvatureForm cov x v ξ := by
@@ -870,7 +871,7 @@ theorem mul_griffithsMinEigenvalue_le (hσ : σ.IsKahler E) (x : M)
 
 /-- Characterization of Griffiths semipositivity via nonnegativity of `griffithsMinEigenvalue`. -/
 theorem isGriffithsSemipositiveAt_iff_griffithsMinEigenvalue_nonneg [Nontrivial E] [Nontrivial F]
-    (hσ : σ.IsKahler E) (x : M) :
+    (hσ : σ.IsKahlerForm E) (x : M) :
     IsGriffithsSemipositiveAt cov x ↔ 0 ≤ griffithsMinEigenvalue cov hσ x := by
   refine ⟨fun h ↦ ?_, fun h v ξ ↦ ?_⟩
   · obtain ⟨p, -, hp⟩ := exists_griffithsMinEigenvalue_attained cov hσ x; exact hp ▸ h p.1 p.2
@@ -882,14 +883,14 @@ theorem isGriffithsSemipositiveAt_iff_griffithsMinEigenvalue_nonneg [Nontrivial 
 
 /-- Characterization of Griffiths semipositivity via vanishing of `griffithsNegPart`. -/
 theorem isGriffithsSemipositiveAt_iff_griffithsNegPart_eq_zero [Nontrivial E] [Nontrivial F]
-    (hσ : σ.IsKahler E) (x : M) :
+    (hσ : σ.IsKahlerForm E) (x : M) :
     IsGriffithsSemipositiveAt cov x ↔ griffithsNegPart cov hσ x = 0 :=
   (isGriffithsSemipositiveAt_iff_griffithsMinEigenvalue_nonneg cov hσ x).trans
     (griffithsNegPart_eq_zero_iff cov hσ x).symm
 
 /-- Characterization of strict Griffiths positivity via `0 < griffithsMinEigenvalue`. -/
 theorem isGriffithsPositiveAt_iff_griffithsMinEigenvalue_pos [Nontrivial E] [Nontrivial F]
-    (hσ : σ.IsKahler E) (x : M) :
+    (hσ : σ.IsKahlerForm E) (x : M) :
     IsGriffithsPositiveAt cov x ↔ 0 < griffithsMinEigenvalue cov hσ x := by
   refine ⟨fun h ↦ ?_, fun h v ξ hv hξ ↦ (mul_pos (mul_pos (kahler_inner_pos hσ x hv)
       (sq_pos_of_pos (norm_pos_iff.mpr hξ))) h).trans_le

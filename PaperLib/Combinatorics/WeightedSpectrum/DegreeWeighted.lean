@@ -35,7 +35,7 @@ true twins, without connectedness assumptions).
   `SimpleGraph.degreeTopologicalIndex_adjWeight_eq_card_edgeFinset`,
   `SimpleGraph.degreeTopologicalIndex_eq_card_edgeFinset_mul_of_isRegularOfDegree`.
 - **Degree-based weighted adjacency matrix, spectrum, energy, and integrality**:
-  `SimpleGraph.weightedAdjMatrix`, `SimpleGraph.weightedAdjEigenvalues`,
+  `SimpleGraph.degreeWeightedAdjMatrix`, `SimpleGraph.weightedAdjEigenvalues`,
   `SimpleGraph.weightedSpectralRadius`, `SimpleGraph.degreeWeightedEnergy`,
   `SimpleGraph.IsWeightedIntegral`,
   `SimpleGraph.abs_weightedAdjEigenvalues_le_weightedSpectralRadius`,
@@ -255,58 +255,59 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 /-- The **degree-based weighted adjacency matrix** $\dot{A}_\phi(G)$ of a finite simple graph `G`
 with degree weight function `φ : ℝ → ℝ → ℝ`, having `(u, v)`-entry `φ (G.degree u) (G.degree v)`
 when `G.Adj u v` and `0` otherwise. -/
-def weightedAdjMatrix (φ : ℝ → ℝ → ℝ) : Matrix V V ℝ :=
+def degreeWeightedAdjMatrix (φ : ℝ → ℝ → ℝ) : Matrix V V ℝ :=
   Matrix.of fun u v ↦ if G.Adj u v then φ (G.degree u) (G.degree v) else 0
 
 theorem weightedAdjMatrix_def (φ : ℝ → ℝ → ℝ) :
-    G.weightedAdjMatrix φ =
+    G.degreeWeightedAdjMatrix φ =
       Matrix.of fun u v ↦ if G.Adj u v then φ (G.degree u) (G.degree v) else 0 := rfl
 
 @[simp, grind =]
-theorem weightedAdjMatrix_apply (φ : ℝ → ℝ → ℝ) (u v : V) :
-    G.weightedAdjMatrix φ u v = if G.Adj u v then φ (G.degree u) (G.degree v) else 0 := rfl
+theorem degreeWeightedAdjMatrix_apply (φ : ℝ → ℝ → ℝ) (u v : V) :
+    G.degreeWeightedAdjMatrix φ u v = if G.Adj u v then φ (G.degree u) (G.degree v) else 0 := rfl
 
 theorem weightedAdjMatrix_apply_self (φ : ℝ → ℝ → ℝ) (u : V) :
-    G.weightedAdjMatrix φ u u = 0 := by
-  simp [weightedAdjMatrix_apply]
+    G.degreeWeightedAdjMatrix φ u u = 0 := by
+  simp [degreeWeightedAdjMatrix_apply]
 
 @[simp]
-theorem trace_weightedAdjMatrix (φ : ℝ → ℝ → ℝ) : (G.weightedAdjMatrix φ).trace = 0 := by
+theorem trace_weightedAdjMatrix (φ : ℝ → ℝ → ℝ) : (G.degreeWeightedAdjMatrix φ).trace = 0 := by
   simp [Matrix.trace]
 
-/-- `G.weightedAdjMatrix φ` is the specialization of `G.edgeWeightedAdjMatrix` to the degree-based
-weight `fun u v ↦ φ (G.degree u) (G.degree v)`. -/
+/-- `G.degreeWeightedAdjMatrix φ` is the specialization of `G.edgeWeightedAdjMatrix` to the
+degree-based weight `fun u v ↦ φ (G.degree u) (G.degree v)`. -/
 theorem weightedAdjMatrix_eq_edgeWeightedAdjMatrix (φ : ℝ → ℝ → ℝ) :
-    G.weightedAdjMatrix φ = G.edgeWeightedAdjMatrix fun u v ↦ φ (G.degree u) (G.degree v) := rfl
+    G.degreeWeightedAdjMatrix φ =
+      G.edgeWeightedAdjMatrix fun u v ↦ φ (G.degree u) (G.degree v) := rfl
 
-/-- If `φ` is symmetric (`φ x y = φ y x`), then `G.weightedAdjMatrix φ` is symmetric. -/
+/-- If `φ` is symmetric (`φ x y = φ y x`), then `G.degreeWeightedAdjMatrix φ` is symmetric. -/
 theorem isSymm_weightedAdjMatrix (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
-    (G.weightedAdjMatrix φ).IsSymm :=
+    (G.degreeWeightedAdjMatrix φ).IsSymm :=
   G.isSymm_edgeWeightedAdjMatrix (fun u v ↦ φ (G.degree u) (G.degree v)) fun _ _ ↦ hφ _ _
 
-/-- If `φ` is symmetric, then `G.weightedAdjMatrix φ` is real Hermitian. -/
+/-- If `φ` is symmetric, then `G.degreeWeightedAdjMatrix φ` is real Hermitian. -/
 theorem isHermitian_weightedAdjMatrix (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
-    (G.weightedAdjMatrix φ).IsHermitian :=
+    (G.degreeWeightedAdjMatrix φ).IsHermitian :=
   Matrix.isHermitian_iff_isSymm.mpr (G.isSymm_weightedAdjMatrix φ hφ)
 
-/-- When `φ` evaluates to `1` on every adjacent pair of vertex degrees, `G.weightedAdjMatrix φ`
-equals `G.adjMatrix ℝ`. -/
+/-- When `φ` evaluates to `1` on every adjacent pair of vertex degrees,
+`G.degreeWeightedAdjMatrix φ` equals `G.adjMatrix ℝ`. -/
 theorem weightedAdjMatrix_eq_adjMatrix_of_eq_one (φ : ℝ → ℝ → ℝ)
     (h1 : ∀ u v, G.Adj u v → φ (G.degree u) (G.degree v) = 1) :
-    G.weightedAdjMatrix φ = G.adjMatrix ℝ := by
+    G.degreeWeightedAdjMatrix φ = G.adjMatrix ℝ := by
   ext u v; by_cases huv : G.Adj u v <;> simp [huv, adjMatrix_apply, h1]
 
-/-- For the constant adjacency weight `adjWeight`, `G.weightedAdjMatrix adjWeight` equals
+/-- For the constant adjacency weight `adjWeight`, `G.degreeWeightedAdjMatrix adjWeight` equals
 `G.adjMatrix ℝ`. -/
 theorem weightedAdjMatrix_adjWeight_eq_adjMatrix :
-    G.weightedAdjMatrix adjWeight = G.adjMatrix ℝ :=
+    G.degreeWeightedAdjMatrix adjWeight = G.adjMatrix ℝ :=
   G.weightedAdjMatrix_eq_adjMatrix_of_eq_one adjWeight fun _ _ _ ↦ rfl
 
-/-- On a `d`-regular finite simple graph, `G.weightedAdjMatrix φ` is the scalar multiple
+/-- On a `d`-regular finite simple graph, `G.degreeWeightedAdjMatrix φ` is the scalar multiple
 `φ d d • G.adjMatrix ℝ`. -/
 theorem weightedAdjMatrix_eq_smul_adjMatrix_of_isRegularOfDegree (φ : ℝ → ℝ → ℝ) {d : ℕ}
     (hreg : G.IsRegularOfDegree d) :
-    G.weightedAdjMatrix φ = φ d d • G.adjMatrix ℝ := by
+    G.degreeWeightedAdjMatrix φ = φ d d • G.adjMatrix ℝ := by
   ext u v; by_cases huv : G.Adj u v <;> simp [huv, hreg u, hreg v, adjMatrix_apply]
 
 end WeightedAdjMatrix
@@ -314,16 +315,17 @@ end WeightedAdjMatrix
 @[simp]
 theorem weightedAdjMatrix_bot {V : Type*} [Fintype V] [DecidableRel (⊥ : SimpleGraph V).Adj]
     (φ : ℝ → ℝ → ℝ) :
-    (⊥ : SimpleGraph V).weightedAdjMatrix φ = 0 := by
+    (⊥ : SimpleGraph V).degreeWeightedAdjMatrix φ = 0 := by
   ext u v; simp
 
-/-- Reindexing `G.weightedAdjMatrix φ` along a graph isomorphism `e : G ≃g H` yields
-`H.weightedAdjMatrix φ`. -/
+/-- Reindexing `G.degreeWeightedAdjMatrix φ` along a graph isomorphism `e : G ≃g H` yields
+`H.degreeWeightedAdjMatrix φ`. -/
 theorem Iso.weightedAdjMatrix_reindex {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) (φ : ℝ → ℝ → ℝ) :
-    Matrix.reindex e.toEquiv e.toEquiv (G.weightedAdjMatrix φ) = H.weightedAdjMatrix φ := by
+    Matrix.reindex e.toEquiv e.toEquiv (G.degreeWeightedAdjMatrix φ) =
+      H.degreeWeightedAdjMatrix φ := by
   ext u v
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, weightedAdjMatrix_apply]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, degreeWeightedAdjMatrix_apply]
   have hadj : G.Adj (e.toEquiv.symm u) (e.toEquiv.symm v) ↔ H.Adj u v := e.symm.map_adj_iff
   have hdeg : ∀ w : W, G.degree (e.toEquiv.symm w) = H.degree w := fun w ↦ by
     have h := (e.degree_eq (e.symm w)).symm
@@ -334,7 +336,7 @@ section WeightedSpectrumAndEnergy
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- The ordered real eigenvalues of `G.weightedAdjMatrix φ` for a symmetric degree weight `φ`,
+/-- The ordered real eigenvalues of `G.degreeWeightedAdjMatrix φ` for a symmetric degree weight `φ`,
 indexed in nonincreasing order by `Fin (Fintype.card V)`. -/
 noncomputable def weightedAdjEigenvalues (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
     Fin (Fintype.card V) → ℝ :=
@@ -349,18 +351,18 @@ theorem weightedAdjEigenvalues_antitone (φ : ℝ → ℝ → ℝ) (hφ : ∀ x 
     Antitone (G.weightedAdjEigenvalues φ hφ) :=
   (G.isHermitian_weightedAdjMatrix φ hφ).eigenvalues₀_antitone
 
-/-- The multiset of real roots of `(G.weightedAdjMatrix φ).charpoly` coincides with the multiset of
-entries of `G.weightedAdjEigenvalues φ hφ`. -/
+/-- The multiset of real roots of `(G.degreeWeightedAdjMatrix φ).charpoly` coincides with the
+multiset of entries of `G.weightedAdjEigenvalues φ hφ`. -/
 theorem roots_charpoly_weightedAdjMatrix (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
-    (G.weightedAdjMatrix φ).charpoly.roots =
+    (G.degreeWeightedAdjMatrix φ).charpoly.roots =
       Multiset.map (G.weightedAdjEigenvalues φ hφ) Finset.univ.val := by
   simpa [weightedAdjEigenvalues_def] using
     (G.isHermitian_weightedAdjMatrix φ hφ).roots_charpoly_eq_eigenvalues₀
 
-/-- Linear factorization of `(G.weightedAdjMatrix φ).charpoly` over `ℝ` into its ordered weighted
-eigenvalues. -/
+/-- Linear factorization of `(G.degreeWeightedAdjMatrix φ).charpoly` over `ℝ` into its ordered
+weighted eigenvalues. -/
 theorem charpoly_weightedAdjMatrix_eq_prod (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
-    (G.weightedAdjMatrix φ).charpoly =
+    (G.degreeWeightedAdjMatrix φ).charpoly =
       ∏ i : Fin (Fintype.card V),
         (Polynomial.X - Polynomial.C (G.weightedAdjEigenvalues φ hφ i)) := by
   rw [(G.isHermitian_weightedAdjMatrix φ hφ).charpoly_eq]
@@ -412,7 +414,7 @@ theorem abs_weightedAdjEigenvalues_le_weightedSpectralRadius [Nonempty V] (φ : 
     (hφ : ∀ x y, φ x y = φ y x) (hnn : ∀ u v, G.Adj u v → 0 ≤ φ (G.degree u) (G.degree v))
     (i : Fin (Fintype.card V)) :
     |G.weightedAdjEigenvalues φ hφ i| ≤ G.weightedSpectralRadius φ hφ := by
-  set A := G.weightedAdjMatrix φ
+  set A := G.degreeWeightedAdjMatrix φ
   set hH : A.IsHermitian := G.isHermitian_weightedAdjMatrix φ hφ
   set e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
   set b := hH.eigenvectorBasis
@@ -468,19 +470,19 @@ theorem abs_weightedAdjEigenvalues_le_weightedSpectralRadius [Nonempty V] (φ : 
   exact hle_w.trans hw_rayleigh
 
 /-- The **degree-based weighted energy** of a finite simple graph `G` with degree weight function
-`φ : ℝ → ℝ → ℝ`, defined as `(G.weightedAdjMatrix φ).charpolyEnergy`. -/
+`φ : ℝ → ℝ → ℝ`, defined as `(G.degreeWeightedAdjMatrix φ).charpolyEnergy`. -/
 noncomputable def degreeWeightedEnergy (φ : ℝ → ℝ → ℝ) : ℝ :=
-  (G.weightedAdjMatrix φ).charpolyEnergy
+  (G.degreeWeightedAdjMatrix φ).charpolyEnergy
 
 theorem degreeWeightedEnergy_def (φ : ℝ → ℝ → ℝ) :
-    G.degreeWeightedEnergy φ = (G.weightedAdjMatrix φ).charpolyEnergy := rfl
+    G.degreeWeightedEnergy φ = (G.degreeWeightedAdjMatrix φ).charpolyEnergy := rfl
 
 /-- The degree-based weighted energy of any finite simple graph is nonnegative. -/
 theorem degreeWeightedEnergy_nonneg (φ : ℝ → ℝ → ℝ) : 0 ≤ G.degreeWeightedEnergy φ :=
-  (G.weightedAdjMatrix φ).charpolyEnergy_nonneg
+  (G.degreeWeightedAdjMatrix φ).charpolyEnergy_nonneg
 
 /-- For a symmetric degree weight `φ`, `G.degreeWeightedEnergy φ` equals the Hermitian matrix
-energy of `G.weightedAdjMatrix φ`. -/
+energy of `G.degreeWeightedAdjMatrix φ`. -/
 theorem weightedEnergy_eq_energy_of_symm (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
     G.degreeWeightedEnergy φ = (G.isHermitian_weightedAdjMatrix φ hφ).energy :=
   (G.isHermitian_weightedAdjMatrix φ hφ).energy_eq_charpolyEnergy.symm
@@ -516,17 +518,17 @@ theorem weightedEnergy_eq_abs_mul_energy_of_isRegularOfDegree (φ : ℝ → ℝ 
     G.isHermitian_adjMatrix_real.energy_smul (φ d d), G.energy_eq_isHermitian_energy]
 
 /-- A finite simple graph `G` is **$\phi$-integral** (`G.IsWeightedIntegral φ`) if every real root
-of `(G.weightedAdjMatrix φ).charpoly` is an integer. -/
+of `(G.degreeWeightedAdjMatrix φ).charpoly` is an integer. -/
 def IsWeightedIntegral (φ : ℝ → ℝ → ℝ) : Prop :=
-  (G.weightedAdjMatrix φ).HasIntegralSpectrum
+  (G.degreeWeightedAdjMatrix φ).HasIntegralSpectrum
 
 theorem isWeightedIntegral_def (φ : ℝ → ℝ → ℝ) :
-    G.IsWeightedIntegral φ ↔ (G.weightedAdjMatrix φ).HasIntegralSpectrum := Iff.rfl
+    G.IsWeightedIntegral φ ↔ (G.degreeWeightedAdjMatrix φ).HasIntegralSpectrum := Iff.rfl
 
 @[simp]
 theorem isWeightedIntegral_iff (φ : ℝ → ℝ → ℝ) :
     G.IsWeightedIntegral φ ↔
-      ∀ r ∈ (G.weightedAdjMatrix φ).charpoly.roots, ∃ k : ℤ, r = (k : ℝ) := Iff.rfl
+      ∀ r ∈ (G.degreeWeightedAdjMatrix φ).charpoly.roots, ∃ k : ℤ, r = (k : ℝ) := Iff.rfl
 
 /-- For a symmetric degree weight `φ`, `G` is `φ`-integral if and only if every ordered weighted
 eigenvalue `G.weightedAdjEigenvalues φ hφ i` is an integer. -/
@@ -556,7 +558,7 @@ variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
 /-- Isomorphic finite simple graphs have equal weighted adjacency characteristic polynomials. -/
 theorem Iso.charpoly_weightedAdjMatrix_eq (e : G ≃g H) (φ : ℝ → ℝ → ℝ) :
-    (G.weightedAdjMatrix φ).charpoly = (H.weightedAdjMatrix φ).charpoly := by
+    (G.degreeWeightedAdjMatrix φ).charpoly = (H.degreeWeightedAdjMatrix φ).charpoly := by
   rw [← e.weightedAdjMatrix_reindex φ, Matrix.charpoly_reindex]
 
 /-- Isomorphic finite simple graphs have equal degree-based weighted energies. -/
@@ -606,7 +608,7 @@ eigenvalues `√2` and `-√2`, hence is not weighted-integral. -/
 theorem not_isWeightedIntegral_top_fin_two_somborWeight :
     ¬ (⊤ : SimpleGraph (Fin 2)).IsWeightedIntegral somborWeight := by
   have hcp :
-      ((⊤ : SimpleGraph (Fin 2)).weightedAdjMatrix somborWeight).charpoly =
+      ((⊤ : SimpleGraph (Fin 2)).degreeWeightedAdjMatrix somborWeight).charpoly =
         Polynomial.X ^ 2 - Polynomial.C (2 : ℝ) := by
     rw [Matrix.charpoly, Matrix.det_fin_two]
     have hdeg0 : (⊤ : SimpleGraph (Fin 2)).degree 0 = 1 := by decide
@@ -614,16 +616,17 @@ theorem not_isWeightedIntegral_top_fin_two_somborWeight :
     simp only [Matrix.charmatrix_apply_eq,
       Matrix.charmatrix_apply_ne _ _ _ (by decide : (0 : Fin 2) ≠ 1),
       Matrix.charmatrix_apply_ne _ _ _ (by decide : (1 : Fin 2) ≠ 0),
-      weightedAdjMatrix_apply, top_adj, ne_eq, not_true_eq_false, ↓reduceIte,
+      degreeWeightedAdjMatrix_apply, top_adj, ne_eq, not_true_eq_false, ↓reduceIte,
       zero_ne_one, not_false_eq_true, one_ne_zero, hdeg0, hdeg1, Nat.cast_one,
       somborWeight_self zero_le_one, mul_one, map_zero, sub_zero]
     rw [neg_mul_neg, ← map_mul, Real.mul_self_sqrt (by norm_num)]
     ring
   intro h
   have hmem :
-      Real.sqrt 2 ∈ ((⊤ : SimpleGraph (Fin 2)).weightedAdjMatrix somborWeight).charpoly.roots := by
+      Real.sqrt 2 ∈
+        ((⊤ : SimpleGraph (Fin 2)).degreeWeightedAdjMatrix somborWeight).charpoly.roots := by
     rw [Polynomial.mem_roots
-      ((⊤ : SimpleGraph (Fin 2)).weightedAdjMatrix somborWeight).charpoly_monic.ne_zero,
+      ((⊤ : SimpleGraph (Fin 2)).degreeWeightedAdjMatrix somborWeight).charpoly_monic.ne_zero,
       Polynomial.IsRoot, hcp]
     simp [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   obtain ⟨k, hk⟩ := h (Real.sqrt 2) hmem
@@ -753,9 +756,9 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 private lemma weightedAdjMatrix_mulVec_apply_of_mem_zeroSumSubspace (φ : ℝ → ℝ → ℝ)
     {S : Finset V} {x : V → ℝ} (hx : x ∈ zeroSumSubspace S) (w : V) :
-    (G.weightedAdjMatrix φ *ᵥ x) w =
+    (G.degreeWeightedAdjMatrix φ *ᵥ x) w =
       ∑ v ∈ S, (if G.Adj w v then φ (G.degree w) (G.degree v) else 0) * x v := by
-  simp only [Matrix.mulVec, dotProduct, weightedAdjMatrix_apply]
+  simp only [Matrix.mulVec, dotProduct, degreeWeightedAdjMatrix_apply]
   refine (Finset.sum_subset (Finset.subset_univ S) fun v _ hv ↦ ?_).symm
   simp [hx.1 v hv]
 
@@ -774,11 +777,11 @@ theorem not_adj_of_neighborFinset_eq {u v : V} (h : G.neighborFinset u = G.neigh
 
 /-- **False-twin eigenvector lemma**: if all vertices in `S : Finset V` share the same neighbor
 finset in `G`, then every vector `x ∈ zeroSumSubspace S` lies in the kernel of
-`G.weightedAdjMatrix φ` (for any weight function `φ`, without connectedness). -/
+`G.degreeWeightedAdjMatrix φ` (for any weight function `φ`, without connectedness). -/
 theorem weightedAdjMatrix_mulVec_eq_zero_of_falseTwins (φ : ℝ → ℝ → ℝ) {S : Finset V}
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v)
     {x : V → ℝ} (hx : x ∈ zeroSumSubspace S) :
-    G.weightedAdjMatrix φ *ᵥ x = 0 := by
+    G.degreeWeightedAdjMatrix φ *ᵥ x = 0 := by
   ext w
   rw [Pi.zero_apply, G.weightedAdjMatrix_mulVec_apply_of_mem_zeroSumSubspace φ hx w]
   rcases S.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
@@ -801,39 +804,40 @@ section FalseTwinsCharpoly
 variable [DecidableEq V] (φ : ℝ → ℝ → ℝ) {S : Finset V}
 
 /-- If all vertices in `S : Finset V` are pairwise false twins, then `zeroSumSubspace S` is
-contained in the kernel of `Matrix.toLin' (G.weightedAdjMatrix φ)`. -/
+contained in the kernel of `Matrix.toLin' (G.degreeWeightedAdjMatrix φ)`. -/
 theorem zeroSumSubspace_le_ker_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
-    zeroSumSubspace S ≤ LinearMap.ker (Matrix.toLin' (G.weightedAdjMatrix φ)) := by
+    zeroSumSubspace S ≤ LinearMap.ker (Matrix.toLin' (G.degreeWeightedAdjMatrix φ)) := by
   intro x hx
   rw [LinearMap.mem_ker, Matrix.toLin'_apply]
   exact G.weightedAdjMatrix_mulVec_eq_zero_of_falseTwins φ hS hx
 
 /-- **False-twin nullity lower bound**: if all vertices in `S : Finset V` are pairwise false twins,
-then `S.card - 1 ≤ finrank (ker (toLin' (G.weightedAdjMatrix φ)))`. -/
+then `S.card - 1 ≤ finrank (ker (toLin' (G.degreeWeightedAdjMatrix φ)))`. -/
 theorem card_sub_one_le_finrank_ker_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
-    S.card - 1 ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toLin' (G.weightedAdjMatrix φ))) := by
+    S.card - 1 ≤
+      Module.finrank ℝ (LinearMap.ker (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))) := by
   rw [← finrank_zeroSumSubspace S]
   exact Submodule.finrank_mono (G.zeroSumSubspace_le_ker_weightedAdjMatrix_of_falseTwins φ hS)
 
 /-- **False-twin algebraic multiplicity lower bound**: if all vertices in `S : Finset V` are
-pairwise false twins, then `0` is a root of `(G.weightedAdjMatrix φ).charpoly` of multiplicity at
-least `S.card - 1`. -/
+pairwise false twins, then `0` is a root of `(G.degreeWeightedAdjMatrix φ).charpoly` of
+multiplicity at least `S.card - 1`. -/
 theorem le_rootMultiplicity_zero_charpoly_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
-    S.card - 1 ≤ (G.weightedAdjMatrix φ).charpoly.rootMultiplicity 0 := by
-  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.weightedAdjMatrix φ)) 0
+    S.card - 1 ≤ (G.degreeWeightedAdjMatrix φ).charpoly.rootMultiplicity 0 := by
+  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.degreeWeightedAdjMatrix φ)) 0
   rw [Module.End.eigenspace_zero, Matrix.charpoly_toLin'] at hle
   exact (G.card_sub_one_le_finrank_ker_weightedAdjMatrix_of_falseTwins φ hS).trans hle
 
 /-- **False-twin characteristic polynomial divisibility**: if all vertices in `S : Finset V` are
-pairwise false twins, then `X ^ (S.card - 1)` divides `(G.weightedAdjMatrix φ).charpoly`. -/
+pairwise false twins, then `X ^ (S.card - 1)` divides `(G.degreeWeightedAdjMatrix φ).charpoly`. -/
 theorem X_pow_sub_one_dvd_charpoly_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
-    Polynomial.X ^ (S.card - 1) ∣ (G.weightedAdjMatrix φ).charpoly := by
+    Polynomial.X ^ (S.card - 1) ∣ (G.degreeWeightedAdjMatrix φ).charpoly := by
   have hdvd := (Polynomial.le_rootMultiplicity_iff
-    (G.weightedAdjMatrix φ).charpoly_monic.ne_zero).mp
+    (G.degreeWeightedAdjMatrix φ).charpoly_monic.ne_zero).mp
     (G.le_rootMultiplicity_zero_charpoly_weightedAdjMatrix_of_falseTwins φ hS)
   simpa only [map_zero, sub_zero] using hdvd
 
@@ -841,7 +845,7 @@ theorem X_pow_sub_one_dvd_charpoly_weightedAdjMatrix_of_falseTwins
 has a specified common neighbor finset `N`. -/
 theorem X_pow_sub_one_dvd_charpoly_weightedAdjMatrix_of_neighborFinset_eq {N : Finset V}
     (hS : ∀ u ∈ S, G.neighborFinset u = N) :
-    Polynomial.X ^ (S.card - 1) ∣ (G.weightedAdjMatrix φ).charpoly :=
+    Polynomial.X ^ (S.card - 1) ∣ (G.degreeWeightedAdjMatrix φ).charpoly :=
   G.X_pow_sub_one_dvd_charpoly_weightedAdjMatrix_of_falseTwins φ fun u hu v hv ↦
     (hS u hu).trans (hS v hv).symm
 
@@ -880,11 +884,11 @@ variable (φ : ℝ → ℝ → ℝ) {S : Finset V} {u₀ : V} (hu₀ : u₀ ∈ 
 include hu₀ hclique htwin
 
 /-- **True-twin eigenvector lemma**: if `S : Finset V` is a clique of pairwise true twins with
-basepoint `u₀ ∈ S`, then `G.weightedAdjMatrix φ` acts on `zeroSumSubspace S` as scalar
+basepoint `u₀ ∈ S`, then `G.degreeWeightedAdjMatrix φ` acts on `zeroSumSubspace S` as scalar
 multiplication by `-φ (G.degree u₀) (G.degree u₀)` (without connectedness). -/
 theorem weightedAdjMatrix_mulVec_eq_neg_smul_of_trueTwins {x : V → ℝ}
     (hx : x ∈ zeroSumSubspace S) :
-    G.weightedAdjMatrix φ *ᵥ x = (-φ (G.degree u₀) (G.degree u₀)) • x := by
+    G.degreeWeightedAdjMatrix φ *ᵥ x = (-φ (G.degree u₀) (G.degree u₀)) • x := by
   ext w
   rw [Pi.smul_apply, smul_eq_mul, G.weightedAdjMatrix_mulVec_apply_of_mem_zeroSumSubspace φ hx w]
   by_cases hw : w ∈ S
@@ -926,21 +930,21 @@ theorem weightedAdjMatrix_mulVec_eq_neg_smul_of_trueTwins {x : V → ℝ}
 
 /-- If `S : Finset V` is a clique of pairwise true twins with `u₀ ∈ S`, then `zeroSumSubspace S`
 lies inside the `(-φ (G.degree u₀) (G.degree u₀))`-eigenspace of
-`Matrix.toLin' (G.weightedAdjMatrix φ)`. -/
+`Matrix.toLin' (G.degreeWeightedAdjMatrix φ)`. -/
 theorem zeroSumSubspace_le_eigenspace_weightedAdjMatrix_of_trueTwins :
     zeroSumSubspace S ≤
-      Module.End.eigenspace (Matrix.toLin' (G.weightedAdjMatrix φ))
+      Module.End.eigenspace (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))
         (-φ (G.degree u₀) (G.degree u₀)) := fun _ hx ↦ by
   rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
   exact G.weightedAdjMatrix_mulVec_eq_neg_smul_of_trueTwins φ hu₀ hclique htwin hx
 
 /-- **True-twin geometric multiplicity lower bound**: if `S : Finset V` is a clique of pairwise
 true twins with `u₀ ∈ S`, then the geometric multiplicity of `-φ (G.degree u₀) (G.degree u₀)` in
-`G.weightedAdjMatrix φ` is at least `S.card - 1`. -/
+`G.degreeWeightedAdjMatrix φ` is at least `S.card - 1`. -/
 theorem card_sub_one_le_finrank_eigenspace_weightedAdjMatrix_of_trueTwins :
     S.card - 1 ≤
       Module.finrank ℝ
-        (Module.End.eigenspace (Matrix.toLin' (G.weightedAdjMatrix φ))
+        (Module.End.eigenspace (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))
           (-φ (G.degree u₀) (G.degree u₀))) := by
   rw [← finrank_zeroSumSubspace S]
   exact Submodule.finrank_mono
@@ -948,11 +952,11 @@ theorem card_sub_one_le_finrank_eigenspace_weightedAdjMatrix_of_trueTwins :
 
 /-- **True-twin algebraic multiplicity lower bound**: if `S : Finset V` is a clique of pairwise
 true twins with `u₀ ∈ S`, then `-φ (G.degree u₀) (G.degree u₀)` is a root of
-`(G.weightedAdjMatrix φ).charpoly` of multiplicity at least `S.card - 1`. -/
+`(G.degreeWeightedAdjMatrix φ).charpoly` of multiplicity at least `S.card - 1`. -/
 theorem le_rootMultiplicity_neg_charpoly_weightedAdjMatrix_of_trueTwins :
     S.card - 1 ≤
-      (G.weightedAdjMatrix φ).charpoly.rootMultiplicity (-φ (G.degree u₀) (G.degree u₀)) := by
-  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.weightedAdjMatrix φ))
+      (G.degreeWeightedAdjMatrix φ).charpoly.rootMultiplicity (-φ (G.degree u₀) (G.degree u₀)) := by
+  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))
     (-φ (G.degree u₀) (G.degree u₀))
   rw [Matrix.charpoly_toLin'] at hle
   exact (G.card_sub_one_le_finrank_eigenspace_weightedAdjMatrix_of_trueTwins φ hu₀ hclique
@@ -960,12 +964,12 @@ theorem le_rootMultiplicity_neg_charpoly_weightedAdjMatrix_of_trueTwins :
 
 /-- **True-twin characteristic polynomial divisibility**: if `S : Finset V` is a clique of pairwise
 true twins with `u₀ ∈ S`, then `(X + C (φ (G.degree u₀) (G.degree u₀))) ^ (S.card - 1)` divides
-`(G.weightedAdjMatrix φ).charpoly`. -/
+`(G.degreeWeightedAdjMatrix φ).charpoly`. -/
 theorem X_add_C_pow_sub_one_dvd_charpoly_weightedAdjMatrix_of_trueTwins :
     (Polynomial.X + Polynomial.C (φ (G.degree u₀) (G.degree u₀))) ^ (S.card - 1) ∣
-      (G.weightedAdjMatrix φ).charpoly := by
+      (G.degreeWeightedAdjMatrix φ).charpoly := by
   have hdvd := (Polynomial.le_rootMultiplicity_iff
-    (G.weightedAdjMatrix φ).charpoly_monic.ne_zero).mp
+    (G.degreeWeightedAdjMatrix φ).charpoly_monic.ne_zero).mp
     (G.le_rootMultiplicity_neg_charpoly_weightedAdjMatrix_of_trueTwins φ hu₀ hclique htwin)
   simpa only [map_neg, sub_neg_eq_add] using hdvd
 

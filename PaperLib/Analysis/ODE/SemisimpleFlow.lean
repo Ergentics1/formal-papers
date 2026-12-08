@@ -36,7 +36,7 @@ invariant projection `P : Matrix ι ι ℝ`:
    uniform exponential decay (`Matrix.exists_exp_decay_sub_proj`) and asymptotic convergence to
    `P *ᵥ x 0` (`Matrix.tendsto_mulVec_proj_of_idempotent`).
 4. **Matrix exponential splitting and convergence**: differentiating `NormedSpace.exp (t • A) *ᵥ v`
-   (`Matrix.hasDerivAt_exp_smul_mulVec`), splitting
+   (`PaperLib.Analysis.ODE.hasDerivAt_exp_smul_mulVec`), splitting
    `NormedSpace.exp (t • A) = P + NormedSpace.exp (t • (A - P)) - Real.exp (-t) • P`
    (`Matrix.exp_smul_eq_proj_add`), uniform exponential convergence on vectors and entries
    (`Matrix.exists_exp_decay_exp_smul_sub_proj`), and entrywise matrix convergence
@@ -74,7 +74,7 @@ invariant projection `P : Matrix ι ι ℝ`:
 * `Matrix.mulVec_eq_const_of_mul_eq_zero`, `Matrix.mulVec_eq_const_of_mul_eq_zero_of_nonneg`,
   `Matrix.hasDerivAt_sub_proj_of_idempotent`, `Matrix.exists_exp_decay_sub_proj`,
   `Matrix.tendsto_mulVec_proj_of_idempotent`.
-* `Matrix.hasDerivAt_exp_smul_mulVec`, `Matrix.exp_smul_eq_proj_add`,
+* `PaperLib.Analysis.ODE.hasDerivAt_exp_smul_mulVec`, `Matrix.exp_smul_eq_proj_add`,
   `Matrix.exists_exp_decay_exp_smul_sub_proj`, `Matrix.tendsto_exp_smul_eq_proj`.
 * `Matrix.semisimpleWitnessMatrix`, `Matrix.semisimpleWitnessMatrix_def`,
   `Matrix.semisimpleWitnessMatrix_apply`, `Matrix.semisimpleWitnessProj`,
@@ -573,7 +573,8 @@ private lemma exp_smul_mulVec_eq_clm (M : Matrix ι ι ℝ) (t : ℝ) (v : ι �
 
 /-- Differentiating the matrix exponential action `t ↦ NormedSpace.exp (t • A) *ᵥ v` gives
 `A *ᵥ (NormedSpace.exp (t • A) *ᵥ v)`. -/
-theorem hasDerivAt_exp_smul_mulVec (A : Matrix ι ι ℝ) (v : ι → ℝ) (t : ℝ) :
+theorem _root_.PaperLib.Analysis.ODE.hasDerivAt_exp_smul_mulVec
+    (A : Matrix ι ι ℝ) (v : ι → ℝ) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ NormedSpace.exp (s • A) *ᵥ v)
       (A *ᵥ (NormedSpace.exp (t • A) *ᵥ v)) t := by
   let L := LinearMap.toContinuousLinearMap A.mulVecLin
@@ -681,7 +682,7 @@ theorem exists_exp_decay_exp_smul_sub_proj {A P : Matrix ι ι ℝ}
   refine ⟨K₁ * C, α, mul_pos hK₁ hC_pos, hα, ?_, ?_⟩
   · intro t ht v
     have hx := hdecay (fun s ↦ NormedSpace.exp (s • A) *ᵥ v)
-      (hasDerivAt_exp_smul_mulVec A v) t ht
+      (PaperLib.Analysis.ODE.hasDerivAt_exp_smul_mulVec A v) t ht
     simp only [zero_smul, NormedSpace.exp_zero, Matrix.one_mulVec] at hx
     have hKle : K₁ * Real.exp (-α * t) * ‖v - P *ᵥ v‖ ≤
         (K₁ * C) * Real.exp (-α * t) * ‖v - P *ᵥ v‖ := by
@@ -691,7 +692,7 @@ theorem exists_exp_decay_exp_smul_sub_proj {A P : Matrix ι ι ℝ}
   · intro t ht i j
     let ej : ι → ℝ := Pi.single j 1
     have hx := hdecay (fun s ↦ NormedSpace.exp (s • A) *ᵥ ej)
-      (hasDerivAt_exp_smul_mulVec A ej) t ht
+      (PaperLib.Analysis.ODE.hasDerivAt_exp_smul_mulVec A ej) t ht
     simp only [zero_smul, NormedSpace.exp_zero, Matrix.one_mulVec] at hx
     have hcomp : |NormedSpace.exp (t • A) i j - P i j| ≤
         ‖NormedSpace.exp (t • A) *ᵥ ej - P *ᵥ ej‖ := by

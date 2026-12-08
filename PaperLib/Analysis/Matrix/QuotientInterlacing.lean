@@ -21,28 +21,33 @@ forces a partition to be equitable with constant block row and column sums:
 1. **Split tight interlacing (`Matrix.SplitTightlyInterlaces`)**: `|m| ≤ |n|` and a split index
    `k ≤ |m|` such that the bottom `k` ascending eigenvalues of `B` match the bottom `k` ascending
    eigenvalues of `A`, and the top `|m| - k` ascending eigenvalues of `B` match the top `|m| - k`
-   ascending eigenvalues of `A`. Pointwise `TightlyInterlaces` does not suffice for `A * U = U * B`
-   (as shown on `Fin 3` by `diag ![0, 1, 2]` with compression `I₂`), whereas
-   `SplitTightlyInterlaces` is sharp (`eq_mul_of_splitTightlyInterlaces`).
+   ascending eigenvalues of `A` (so `TightlyInterlaces hB hA ↔`
+   `∃ k, SplitTightlyInterlaces hB hA k`). Pointwise endpoint matching
+   (`∀ i, λᵢ(B) ∈ {λᵢ(A), λ_{i+n-m}(A)}`) does not suffice for `A * U = U * B` (as shown on
+   `Fin 3` by `diag ![0, 1, 2]` with compression `I₂`), whereas `SplitTightlyInterlaces` /
+   `TightlyInterlaces` is sharp (`eq_mul_of_splitTightlyInterlaces`,
+   `eq_mul_of_tightlyInterlaces`).
 2. **Quotient matrix and partition isometry (`Matrix.quotientMatrix`, `Matrix.partitionIsometry`)**:
    block-average row-sum matrix of `A` under `π` and the cell-indicator isometry `U` with
    `Uᵀ * U = 1` and `Uᵀ * A * U = symmetrizedEquitableQuotient π (quotientMatrix π A)`.
 3. **Quotient interlacing and equitability**: when `π` is surjective, `quotientMatrix π A`
-   has real eigenvalues interlacing `A`, and split tight interlacing forces
+   has real eigenvalues interlacing `A`, and tight / split tight interlacing forces
    `IsEquitablePartition π (quotientMatrix π A) A` as well as constant column sums in every block.
    Specializations to two-part partitions (`k = Fin 2`) yield Haemers's two-block interlacing
    theorem (`λ₁ ≥ μ₁ ≥ λ_{n-1}`, `λ₂ ≥ μ₂ ≥ λₙ`) and equitability under
    `(μ₁, μ₂) ∈ {(λ₁, λ₂), (λ₁, λₙ), (λ_{n-1}, λₙ)}`.
 4. **Non-vacuity and sharpness witnesses**: an equitable `C_4` bipartition realizing
-   `SplitTightlyInterlaces`, and a `Fin 3` witness showing pointwise `TightlyInterlaces` does not
-   force `A * U = U * B`.
+   `SplitTightlyInterlaces`, and a `Fin 3` witness showing pointwise endpoint matching does not
+   imply `TightlyInterlaces` or force `A * U = U * B`.
 
 ## Main declarations
 
 - `Matrix.SplitTightlyInterlaces`, `Matrix.splitTightlyInterlaces_iff`,
-  `Matrix.SplitTightlyInterlaces.tightlyInterlaces`, `Matrix.SplitTightlyInterlaces.interlaces`,
-  `Matrix.SplitTightlyInterlaces.neg`, `Matrix.mul_subspace_invariant_of_sum_eigenvaluesInc_eq`,
-  `Matrix.eq_mul_of_splitTightlyInterlaces`.
+  `Matrix.SplitTightlyInterlaces.tightlyInterlaces`,
+  `Matrix.tightlyInterlaces_iff_exists_splitTightlyInterlaces`,
+  `Matrix.SplitTightlyInterlaces.interlaces`, `Matrix.SplitTightlyInterlaces.neg`,
+  `Matrix.mul_subspace_invariant_of_sum_eigenvaluesInc_eq`,
+  `Matrix.eq_mul_of_splitTightlyInterlaces`, `Matrix.eq_mul_of_tightlyInterlaces`.
 - `Matrix.quotientMatrix`, `Matrix.quotientMatrix_def`, `Matrix.quotientMatrix_apply`,
   `Matrix.partitionIsometry`, `Matrix.partitionIsometry_def`, `Matrix.partitionIsometry_apply`,
   `Matrix.partitionIsometry_transpose_mul_self`,
@@ -53,11 +58,12 @@ forces a partition to be equitable with constant block row and column sums:
   `Matrix.interlaces_symmetrizedEquitableQuotient`,
   `Matrix.isEquitablePartition_of_mul_partitionIsometry`,
   `Matrix.isEquitablePartition_of_splitTightlyInterlaces`,
+  `Matrix.isEquitablePartition_of_tightlyInterlaces`,
   `Matrix.block_col_sum_eq_of_isEquitablePartition`.
 - `Matrix.interlaces_two_quotientMatrix`,
   `Matrix.isEquitablePartition_fin_two_of_eigenvalues₀_eq`.
 - `Matrix.exists_splitTightlyInterlaces_equitable_witness`,
-  `Matrix.exists_tightlyInterlaces_not_eq_mul_witness`.
+  `Matrix.exists_pointwiseEndpoint_not_eq_mul_witness`.
 -/
 
 public section
@@ -98,15 +104,19 @@ theorem splitTightlyInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
             hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩) :=
   Iff.rfl
 
-/-- Split tight interlacing implies pointwise tight interlacing. -/
+/-- Split tight interlacing at index `k` implies tight interlacing. -/
 theorem SplitTightlyInterlaces.tightlyInterlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     {hB : B.IsHermitian} {hA : A.IsHermitian} {k : ℕ}
-    (h : SplitTightlyInterlaces hB hA k) : TightlyInterlaces hB hA := by
-  rcases h with ⟨hcard, _, hbot, htop⟩
-  refine ⟨hcard, fun i ↦ ?_⟩
-  rcases lt_or_ge i.1 k with hik | hki
-  · exact Or.inl (hbot i hik).symm
-  · exact Or.inr (htop i hki)
+    (h : SplitTightlyInterlaces hB hA k) : TightlyInterlaces hB hA :=
+  let ⟨hcard, hk, hbot, htop⟩ := h
+  ⟨hcard, k, hk, hbot, htop⟩
+
+/-- Tight interlacing is equivalent to split tight interlacing at some split index `k`. -/
+theorem tightlyInterlaces_iff_exists_splitTightlyInterlaces {B : Matrix m m 𝕜}
+    {A : Matrix n n 𝕜} (hB : B.IsHermitian) (hA : A.IsHermitian) :
+    TightlyInterlaces hB hA ↔ ∃ k, SplitTightlyInterlaces hB hA k :=
+  ⟨fun ⟨hcard, k, hk, hbot, htop⟩ ↦ ⟨k, hcard, hk, hbot, htop⟩,
+    fun ⟨_, h⟩ ↦ h.tightlyInterlaces⟩
 
 /-- Split tight interlacing implies eigenvalue interlacing. -/
 theorem SplitTightlyInterlaces.interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
@@ -478,6 +488,16 @@ theorem eq_mul_of_splitTightlyInterlaces {A : Matrix n n 𝕜} (hA : A.IsHermiti
     rw [hL, hR, ← hy, hy_eq]
   exact toEuclideanLin_inj hlin
 
+/-- **Tight interlacing implies `A * U = U * B`**: for a Hermitian matrix `A : Matrix n n 𝕜`,
+an isometric matrix `U : Matrix n m 𝕜` (`Uᴴ * U = 1`), and `B = Uᴴ * A * U`, if `B` tightly
+interlaces `A`, then `A * U = U * B`. -/
+theorem eq_mul_of_tightlyInterlaces {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    {U : Matrix n m 𝕜} (hU : Uᴴ * U = 1)
+    (htight : TightlyInterlaces (isHermitian_conjTranspose_mul_mul U hA) hA) :
+    A * U = U * (Uᴴ * A * U) :=
+  let ⟨_, hsplit⟩ := (tightlyInterlaces_iff_exists_splitTightlyInterlaces _ _).mp htight
+  eq_mul_of_splitTightlyInterlaces hA hU hsplit
+
 end SplitTightInterlacing
 
 /-! ### 2. Quotient Matrices, Partition Isometries, and Equitability -/
@@ -763,6 +783,17 @@ theorem isEquitablePartition_of_splitTightlyInterlaces [DecidableEq n] [Fintype 
       partitionIsometry π * ((partitionIsometry π)ᴴ * A * partitionIsometry π) at hmul
   rw [heq] at hmul
   exact isEquitablePartition_of_mul_partitionIsometry hπ (quotientMatrix π A) A hmul
+
+/-- **Tight quotient interlacing forces equitability**: if `A` is real symmetric, `π : n → k`
+is surjective, and `symmetrizedEquitableQuotient π (quotientMatrix π A)` tightly interlaces
+`A`, then `π` is an equitable partition of `A` with quotient `quotientMatrix π A`. -/
+theorem isEquitablePartition_of_tightlyInterlaces [DecidableEq n] [Fintype k]
+    {π : n → k} (hπ : Function.Surjective π) {A : Matrix n n ℝ} (hA : A.IsHermitian)
+    (htight : TightlyInterlaces
+      (isHermitian_symmetrizedEquitableQuotient_quotientMatrix π hA) hA) :
+    IsEquitablePartition π (quotientMatrix π A) A :=
+  let ⟨_, hsplit⟩ := (tightlyInterlaces_iff_exists_splitTightlyInterlaces _ _).mp htight
+  isEquitablePartition_of_splitTightlyInterlaces hπ hA hsplit
 
 end QuotientMatrix
 
@@ -1092,12 +1123,19 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
 
 /-- Sharpness witness on `Fin 3`: `A = diagonal ![0, 1, 2]` and `U` with orthonormal columns
 `(1 / √2, 0, 1 / √2)` and `(0, 1, 0)` satisfy `Uᵀ * U = 1`, `Uᵀ * A * U = 1`, and pointwise
-`TightlyInterlaces`, yet `A * U ≠ U * (Uᵀ * A * U)` (showing `SplitTightlyInterlaces` cannot be
-weakened to `TightlyInterlaces`). -/
-theorem exists_tightlyInterlaces_not_eq_mul_witness :
+endpoint matching (`∀ i, λᵢ(B) = λᵢ(A) ∨ λᵢ(B) = λ_{i + n - m}(A)`), yet `¬ TightlyInterlaces`
+and `A * U ≠ U * (Uᵀ * A * U)` (showing Haemers's threshold condition in `TightlyInterlaces` /
+`SplitTightlyInterlaces` cannot be weakened to pointwise endpoint matching). -/
+theorem exists_pointwiseEndpoint_not_eq_mul_witness :
     ∃ (A : Matrix (Fin 3) (Fin 3) ℝ) (hA : A.IsHermitian) (U : Matrix (Fin 3) (Fin 2) ℝ),
       Uᵀ * U = 1 ∧
-      TightlyInterlaces (isHermitian_conjTranspose_mul_mul U hA) hA ∧
+      (∀ i : Fin (Fintype.card (Fin 2)),
+        hA.eigenvaluesInc (Fin.castLE (by simp) i) =
+          (isHermitian_conjTranspose_mul_mul U hA).eigenvaluesInc i ∨
+        (isHermitian_conjTranspose_mul_mul U hA).eigenvaluesInc i =
+          hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+            by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
+      ¬ TightlyInterlaces (isHermitian_conjTranspose_mul_mul U hA) hA ∧
       A * U ≠ U * (Uᴴ * A * U) := by
   let A : Matrix (Fin 3) (Fin 3) ℝ := diagonal ![0, 1, 2]
   have hA : A.IsHermitian := isHermitian_diagonal _
@@ -1117,8 +1155,11 @@ theorem exists_tightlyInterlaces_not_eq_mul_witness :
       simp [A, U, Matrix.mul_apply, Fin.sum_univ_three, Function.swap]
     ring_nf; norm_num
   have hB : (Uᴴ * A * U).IsHermitian := isHermitian_conjTranspose_mul_mul U hA
-  have htight : TightlyInterlaces hB hA := by
-    refine ⟨by simp, fun i ↦ ?_⟩
+  have hpw : ∀ i : Fin (Fintype.card (Fin 2)),
+      hA.eigenvaluesInc (Fin.castLE (by simp) i) = hB.eigenvaluesInc i ∨
+      hB.eigenvaluesInc i =
+        hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
     have hBeig : hB.eigenvaluesInc i = 1 := by
       rw [congrFun (IsHermitian.eigenvaluesInc_congr (hB_eq.trans Matrix.diagonal_one.symm)
         hB (isHermitian_diagonal _)) i]
@@ -1141,7 +1182,9 @@ theorem exists_tightlyInterlaces_not_eq_mul_witness :
     simp only [Matrix.mul_apply, Fin.sum_univ_three, A, U, diagonal_apply, of_apply] at h00
     norm_num at h00
     exact Real.sqrt_ne_zero'.mpr zero_lt_two h00.symm
-  exact ⟨A, hA, U, hU, htight, hne⟩
+  have hnot_tight : ¬ TightlyInterlaces hB hA := fun ht ↦
+    hne (eq_mul_of_tightlyInterlaces hA hU ht)
+  exact ⟨A, hA, U, hU, hpw, hnot_tight, hne⟩
 
 end Witnesses
 

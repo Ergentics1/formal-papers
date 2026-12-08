@@ -35,8 +35,8 @@ piecewise $C^1$ gluing:
 ## Main declarations
 
 * `BSpline.clampedZBasis`, `BSpline.clampedZBasisDeriv`, `BSpline.sum_clampedZBasis_eq_one`,
-  `BSpline.continuousAt_zBasis_of_knotMult_le`, `BSpline.hasDerivWithinAt_Icc_clampedZBasis`,
-  `BSpline.contDiffOn_clampedZBasis`, `BSpline.contDiffOn_Icc_union_of_derivWithin_eq`,
+  `BSpline.hasDerivWithinAt_Icc_clampedZBasis`, `BSpline.contDiffOn_clampedZBasis`,
+  `BSpline.contDiffOn_Icc_union_of_derivWithin_eq`,
   `BSpline.linearIndependent_clampedZBasis_on_Icc`
 * `NURBS.clampedWeightDenomClosed`, `NURBS.clampedBasisClosed`,
   `NURBS.clampedWeightDenomClosedDeriv`, `NURBS.clampedBasisClosedDeriv`,
@@ -261,9 +261,8 @@ private lemma card_Icc_filter_eq_full {t : ℤ → ℝ} {l u : ℤ} {x : ℝ}
 /-- **Knot-multiplicity continuity of Cox–de Boor B-splines**: if `1 ≤ p`, `t` is monotone, and the
 local knot multiplicity `BSpline.knotMult t (i - 1) (i + p) x` is at most `p`, then
 `BSpline.zBasis t p i` is continuous at `x`. -/
-private
-theorem continuousAt_zBasis_of_knotMult_le {t : ℤ → ℝ} (ht : Monotone t) {p : ℕ} (hp : 1 ≤ p)
-    (i : ℤ) (x : ℝ) (hmult : knotMult t (i - 1) (i + (p : ℤ)) x ≤ p) :
+private lemma continuousAt_zBasis_of_knotMult_le {t : ℤ → ℝ} (ht : Monotone t) {p : ℕ}
+    (hp : 1 ≤ p) (i : ℤ) (x : ℝ) (hmult : knotMult t (i - 1) (i + (p : ℤ)) x ≤ p) :
     ContinuousAt (zBasis t p i) x := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p ≠ 0)
   clear hp

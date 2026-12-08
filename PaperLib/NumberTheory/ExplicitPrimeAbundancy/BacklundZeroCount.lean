@@ -34,8 +34,8 @@ Jensen's formula applied to `G(z) = (ζ(z + i T) + ζ(z - i T)) / 2`.
   for `T ≥ 9` avoiding zero ordinates.
 * `Complex.abs_backlundS_lt_half_of_re_pos` — `|S(T)| < 1 / 2` whenever `Re ζ(σ + i T) > 0` on
   `[1 / 2, 2]`.
-* `Complex.zetaZeroCount_417_eq_213_of_re_pos` — `N(417) = 213` whenever `Re ζ(σ + 417 i) > 0`
-  on `[1 / 2, 2]`.
+* `Complex.zetaZeroCount_eq_of_re_pos` — `N(T) = K` whenever `T ≥ 9`, `Re ζ(σ + i T) > 0` on
+  `[1 / 2, 2]`, and `|main(T) - K| ≤ 1 / 2 - 2 / T`.
 * `Complex.abs_zetaZeroCount_sub_main_le` — `|N(T) - main(T)| ≤ 5 * log T + 22` for all `T ≥ 10`.
 -/
 
@@ -875,7 +875,7 @@ theorem abs_zetaZeroCount_sub_main_sub_backlundS_le {T : ℝ} (hT : 9 ≤ T)
       rw [div_div, div_le_div_iff₀ (by positivity) hT_pos]
       nlinarith [Real.pi_gt_three]
 
-/-! ### Top-Line Positivity Criterion and Exact Count `N(417) = 213` -/
+/-! ### Top-Line Positivity Criterion for Exact Zero Counts -/
 
 private lemma vertical_zeta_integral (T : ℝ) :
     I * (∫ t in (0 : ℝ)..T, logDeriv riemannZeta ((2 : ℂ) + (t : ℂ) * I)) =

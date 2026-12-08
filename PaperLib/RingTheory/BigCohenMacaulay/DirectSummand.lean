@@ -6,7 +6,6 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.RegularLocalRing.Normal
@@ -67,7 +66,7 @@ Cohen–Macaulay Algebra Existence Theorem:
 * `TauCeti.Ring.IsCohenMacaulay.exists_balancedBigCohenMacaulay_algebra`,
   `IsRegularLocalRing.exists_balancedBigCohenMacaulay_algebra`,
   `Field.exists_balancedBigCohenMacaulay_algebra`, `Rat.exists_balancedBigCohenMacaulay_algebra`,
-  `ZMod.exists_balancedBigCohenMacaulay_algebra_two`, `PowerSeries.isAdicComplete_maximalIdeal_rat`,
+  `ZMod.exists_balancedBigCohenMacaulay_algebra_two`,
   `PowerSeries.exists_balancedBigCohenMacaulay_algebra_rat`,
   `PadicInt.exists_balancedBigCohenMacaulay_algebra_two`: balanced big Cohen–Macaulay algebra
   base cases across characteristics `0`, `2`, and `(0, 2)`.
@@ -254,13 +253,6 @@ theorem ZMod.exists_balancedBigCohenMacaulay_algebra_two :
     ∃ (B : Type) (_ : CommRing B) (_ : Algebra (ZMod 2) B),
       Module.IsBalancedBigCohenMacaulay (ZMod 2) B :=
   Field.exists_balancedBigCohenMacaulay_algebra (ZMod 2)
-
-/-- The formal power series ring `PowerSeries ℚ` is `𝔪`-adically complete with respect to its
-maximal ideal `IsLocalRing.maximalIdeal (PowerSeries ℚ) = (X)`. -/
-theorem PowerSeries.isAdicComplete_maximalIdeal_rat :
-    IsAdicComplete (IsLocalRing.maximalIdeal (PowerSeries ℚ)) (PowerSeries ℚ) := by
-  rw [PowerSeries.maximalIdeal_eq_span_X]
-  infer_instance
 
 /-- Concrete equal-characteristic-`0` complete Noetherian local domain witness: `PowerSeries ℚ`
 unconditionally admits a balanced big Cohen–Macaulay algebra. -/

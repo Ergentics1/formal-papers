@@ -1249,7 +1249,7 @@ theorem isTypeII1Factor_torusVonNeumannAlgebra {θ : ℝ} (hθ : Irrational (θ 
     isNormalFaithfulSemifiniteTrace_torusVonNeumannTrace θ
   have hsemi : IsSemifiniteFactor (torusVonNeumannAlgebra θ) D := ⟨hfac, hnfs⟩
   have hnotI : ¬ IsTypeIFactor (torusVonNeumannAlgebra θ) := by
-    rintro ⟨p₀, hp₀⟩
+    rintro ⟨_, p₀, hp₀⟩
     obtain ⟨n, _, f, hf_min, _, hf_sum⟩ :=
       exists_nat_mul_of_isTypeIFactor hsemi hp₀ ⟨mul_one 1, star_one _⟩
         (by simp [D, (isTracialState_torusVonNeumannTrace θ).map_one] : D 1 < ⊤)
@@ -1285,8 +1285,9 @@ theorem isTypeII1Factor_torusVonNeumannAlgebra {θ : ℝ} (hθ : Irrational (θ 
     have : FiniteDimensional ℂ (torusVonNeumannAlgebra θ) :=
       Module.Finite.of_fg_top (hw_span ▸ Submodule.fg_span (Set.finite_range _))
     exact not_finiteDimensional_torusVonNeumannAlgebra θ this
-  refine ⟨isProjectionCentral_of_isFactor hfac, isTypeIIFactor_iff_not_isTypeIFactor.mpr hnotI,
-    hnfs.isDimensionFunction, ?_⟩
+  refine ⟨isProjectionCentral_of_isFactor hfac,
+    ((isTypeIIFactor_iff_not_isTypeIFactor hsemi).mpr hnotI).2.2.2,
+    hnfs.isDimensionFunction (isProjectionCentral_of_isFactor hfac), ?_⟩
   ext r; simp only [StarProjection.mem_dimensionRange_iff, StarProjection.mem_typeII1Range_iff]
   constructor
   · rintro ⟨p, hp, rfl⟩

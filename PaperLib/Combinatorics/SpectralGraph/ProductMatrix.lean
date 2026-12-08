@@ -26,7 +26,7 @@ matrix formulas for the adjacency matrix `SimpleGraph.adjMatrix` and degree matr
 - **Cartesian (box) product** $G \mathbin{\square} H$ (`SimpleGraph.boxProd`, reusing
   `SimpleGraph.adjMatrix_boxProd` and `SimpleGraph.degree_boxProd`);
 - **Direct (tensor) product** $G \times H$ (`SimpleGraph.tensorProd`);
-- **Strong product** $G \boxtimes H$ (`SimpleGraph.strongProd`).
+- **Strong product** $G \boxtimes H$ (`PaperLib.GrundyDomination.strongProd`).
 
 ## Main declarations
 
@@ -774,9 +774,10 @@ theorem tensorProd_fin_two_witness :
   · rw [adjMatrix_tensorProd]; decide
   · rw [degMatrix_tensorProd]; decide
 
-/-- Concrete nontriviality witness for `SimpleGraph.strongProd` of `K_2` and `K_3`: `(0, 0)` is
-adjacent to `(0, 1)` and `(1, 1)` (while non-adjacent to itself), has degree `1 * 2 + 1 + 2 = 5`,
-and its adjacency/degree matrix entries agree with the strong-product Kronecker formulas. -/
+/-- Concrete nontriviality witness for `PaperLib.GrundyDomination.strongProd` of `K_2` and `K_3`:
+`(0, 0)` is adjacent to `(0, 1)` and `(1, 1)` (while non-adjacent to itself), has degree
+`1 * 2 + 1 + 2 = 5`, and its adjacency/degree matrix entries agree with the strong-product
+Kronecker formulas. -/
 theorem strongProd_fin_two_witness :
     let G : SimpleGraph (Fin 2) := ⊤
     let H : SimpleGraph (Fin 3) := ⊤

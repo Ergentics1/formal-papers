@@ -535,8 +535,8 @@ private theorem chartMetricDetHolder_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : 
   rw [hmat] at hmap
   simpa using congrArg Complex.re hmap
 
-private theorem chartMetricDetHolder_pos [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem chartMetricDetHolder_pos [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (x : chartBall A a) :
     0 < chartMetricDetHolder A (σ := σ) hα hα1 a x := by
   rw [chartMetricDetHolder_apply]
@@ -551,8 +551,8 @@ private def chartPerturbedEntry [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
   chartMetricHolder A (σ := σ) hα hα1 a p q + (2 : ℝ) • leviEntryCLM A α a p q u
 
 /-- Determinant ratio `det(g_σ + 2 L_u).re * det(g_σ).re⁻¹` on chart `a` in `HolderSpace`. -/
-private def chartDetRatio [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private def chartDetRatio [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N)
     (u : AtlasHolder2 A α) : HolderSpace α (chartBall A a) ℝ :=
   HolderSpace.compLeftL Complex.reCLM
@@ -561,7 +561,7 @@ private def chartDetRatio [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
       (chartMetricDetHolder_pos A hσ hα hα1 a)
 
 private theorem chartDetRatio_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N)
     (u : AtlasHolder2 A α) (x : chartBall A a) :
     chartDetRatio A hσ hα hα1 a u x =
@@ -733,7 +733,7 @@ private theorem perturbation_entry_sum_le [FiniteDimensional ℂ E] [IsManifold 
 
 /-- Openness of `posKahlerDomain A σ α` in `AtlasHolder2 A α`. -/
 private theorem isOpen_posKahlerDomain [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (α : ℝ≥0) : IsOpen (posKahlerDomain A σ α) := by
   rw [Metric.isOpen_iff]
   intro u₀ hu₀
@@ -773,14 +773,14 @@ private theorem isOpen_posKahlerDomain [FiniteDimensional ℂ E] [IsManifold �
 
 /-- Single-chart nonlinear Monge–Ampère operator
 `log(det(g_σ + 2 L_u).re / det(g_σ).re) - lam u`. -/
-private def mongeAmpereChart [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private def mongeAmpereChart [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N)
     (u : AtlasHolder2 A α) : HolderSpace α (chartBall A a) ℝ :=
   holderLogTotal (chartDetRatio A hσ hα hα1 a u) - lam • (toAtlasHolder0 A α u).1 a
 
 private theorem mongeAmpereChart_mem_atlasHolder0 [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) {u : AtlasHolder2 A α}
     (hu : u ∈ posKahlerDomain A σ α) :
     (fun a : Fin A.N ↦ mongeAmpereChart A hσ hα hα1 lam a u) ∈ atlasHolder0Submodule A α := by
@@ -823,7 +823,7 @@ private theorem mongeAmpereChart_mem_atlasHolder0 [FiniteDimensional ℂ E] [IsM
 /-- Global nonlinear Monge–Ampère operator `AtlasHolder2 A α → AtlasHolder0 A α` (supported on
 `posKahlerDomain A σ α`). -/
 private def mongeAmpereOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ)
     (u : AtlasHolder2 A α) : AtlasHolder0 A α :=
   @dite _ (u ∈ posKahlerDomain A σ α) (Classical.propDecidable _)
@@ -850,8 +850,8 @@ private theorem ofSmooth2_perturbedMatrix_eq [IsManifold 𝓘(ℂ, E) ∞ M]
     rw [evalM2_ofSmooth2, ContinuousLinearEquiv.symm_apply_apply]
   rw [hfn]
 
-private theorem ofSmooth2_mem_posKahlerDomain [IsManifold 𝓘(ℂ, E) ∞ M]
-    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem ofSmooth2_mem_posKahlerDomain [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
+    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ σ.kahlerPotentials) :
     ofSmooth2 A hα1 φ ∈ posKahlerDomain A σ α := fun a x ↦ by
@@ -929,13 +929,13 @@ private theorem hasStrictFDerivAt_logDetRatio_sub
 `linearizedChartCLM`. -/
 private theorem hasStrictFDerivAt_mongeAmpereChart [FiniteDimensional ℂ E]
     [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ} (A : AyHolAtlas E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N) :
     HasStrictFDerivAt (mongeAmpereChart A hσ hα hα1 lam a)
       (linearizedChartCLM A hσ hφ hα hα1 lam a) (ofSmooth2 A hα1 φ) := by
   let u₀ := ofSmooth2 A hα1 φ
-  have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   let M' (p q : Fin n) : AtlasHolder2 A α →L[ℝ] HolderSpace α (chartBall A a) ℂ :=
     (2 : ℝ) • leviEntryCLM A α a p q
   let L_sub : AtlasHolder2 A α →L[ℝ] HolderSpace α (chartBall A a) ℝ :=
@@ -1018,7 +1018,7 @@ private theorem hasStrictFDerivAt_mongeAmpereOp [FiniteDimensional ℂ E] [IsMan
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) :
     HasStrictFDerivAt (mongeAmpereOp A hσ hα hα1.le lam)
@@ -1056,8 +1056,8 @@ private def continuitySet [IsManifold 𝓘(ℂ, E) ∞ M]
                 ((contMDiff_const.mul φ.contMDiff).add (contMDiff_const.mul F.contMDiff))⟩
             (σ.wedgePow n) }
 
-private theorem zero_mem_continuitySet [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem zero_mem_continuitySet [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (n : ℕ) (lam : ℝ) (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     (0 : ℝ) ∈ continuitySet σ n lam F := by
   refine ⟨⟨le_rfl, zero_le_one⟩, 0, hσ.zero_mem_kahlerPotentials, ?_⟩
@@ -1079,7 +1079,7 @@ private theorem continuitySet_open_near [FiniteDimensional ℂ E] [IsManifold �
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {t₀ : ℝ} (ht₀ : t₀ ∈ continuitySet σ n lam F) :
     ∃ δ : ℝ, 0 < δ ∧
@@ -1197,7 +1197,7 @@ diagonal extraction, and elliptic bootstrapping `contMDiff_of_c2alpha_mongeAmper
 private theorem isClosed_continuitySet [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     [CompactSpace M] {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {lam : ℝ} (hlam : 0 < lam) (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     IsClosed (continuitySet σ n lam F) := by
   refine IsSeqClosed.isClosed fun tSeq t htSeq ht_tend ↦ ?_
@@ -1426,7 +1426,7 @@ Kähler potential `φ ∈ σ.kahlerPotentials` solving
 `(σ + i∂∂̄ φ)^n = e^{lam • φ + F} σ^n`. -/
 theorem aubinYau_mongeAmpere_pos_proof [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :

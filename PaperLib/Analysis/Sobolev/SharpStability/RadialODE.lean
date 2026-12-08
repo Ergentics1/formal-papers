@@ -16,14 +16,20 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
-# Radial Talenti ODE Ground-State Factorizations and Sector Spectral Gaps
+# Radial Talenti ODEs and Sector `ℓ = 0` Ground-State Factorization
 
-This module establishes the exact radial Sturm–Liouville ODEs for the linearized critical
-`p`-Laplacian around `TauCeti.talentiProfile`, the Picone / ground-state factorizations on `(0, ∞)`
-for the `ℓ = 0`, `ℓ = 1`, and `ℓ ≥ 2` spherical harmonic sectors, and the explicit strict
-one-dimensional spectral gaps `Λ_0, Λ_1, Λ_2 > p* - 1` via the change of variables
-`t(r) = r ^ p' / (1 + r ^ p')` (`p' = p / (p - 1)`) reducing to `TauCeti.jacobi_second_gap` and
-`TauCeti.jacobi_poincare`.
+This module establishes the one-dimensional radial weights and angular-to-mass weight comparison,
+the exact radial Euler–Lagrange and linearized `ℓ = 1` dipole Sturm–Liouville ODEs for the
+critical `p`-Laplacian around `TauCeti.talentiProfile`, the weighted-energy tail decay at infinity,
+and the `ℓ = 0` Picone / ground-state factorization on `(0, ∞)`.
+
+The `ℓ = 1` dipole Picone factorization (`TauCeti.picone_sector_one`), the Talenti-to-Jacobi
+change of variables `t(r) = r ^ p' / (1 + r ^ p')` (`p' = p / (p - 1)`), and the explicit strict
+one-dimensional spectral gaps `TauCeti.talentiRadialGapZero`, `TauCeti.talentiRadialGapOne`,
+`TauCeti.talentiRadialGapTwo` (`TauCeti.talenti_radial_sector_zero_gap`,
+`TauCeti.talenti_radial_sector_one_gap`, `TauCeti.talenti_radial_sector_ge_two_gap`) reducing to
+`TauCeti.jacobi_second_gap` and `TauCeti.jacobi_poincare` are developed in
+`PaperLib.Analysis.Sobolev.SharpStability.RadialSectors`.
 
 ## Main declarations
 
@@ -31,13 +37,14 @@ one-dimensional spectral gaps `Λ_0, Λ_1, Λ_2 > p* - 1` via the change of vari
   `TauCeti.talentiRadialMassWeight`:
   the 1D radial Talenti profile `V(r)`, its derivative `V'(r)`, and the linearized radial weights
   `r^{n-1} |V'(r)|^{p-2}` and `S^{-p} r^{n-1} V(r)^{p* - 2}` on `(0, ∞)`.
-* `TauCeti.talenti_radial_el_ode`, `TauCeti.talenti_radial_dipole_ode`:
-  the exact 1D radial Euler–Lagrange ODE and linearized `ℓ = 1` ODE for `-V'(r)`.
-* `TauCeti.talentiRadialGapZero`, `TauCeti.talentiRadialGapOne`, `TauCeti.talentiRadialGapTwo`:
-  explicit spectral-gap constants strictly exceeding `sobolevConjugate n p - 1`.
-* `TauCeti.talenti_radial_sector_zero_gap`, `TauCeti.talenti_radial_sector_one_gap`,
-  `TauCeti.talenti_radial_sector_ge_two_gap`:
-  explicit strict spectral gaps `Λ > p* - 1` on the `ℓ = 0`, `ℓ = 1`, and `ℓ ≥ 2` sectors.
+* `TauCeti.angular_weight_eq_mul_massWeight`, `TauCeti.angular_weight_ge_mul_massWeight`:
+  exact pointwise ratio and uniform lower bound comparing `r^{-2} w(r)` to `M(r)` on `(0, ∞)`.
+* `TauCeti.talenti_radial_el_ode`, `TauCeti.talentiDipoleDeriv`, `TauCeti.talenti_dipole_flux_eq`,
+  `TauCeti.talenti_radial_dipole_ode`:
+  the exact 1D radial Euler–Lagrange ODE and linearized `ℓ = 1` dipole ODE for `-V'(r)`.
+* `TauCeti.tendsto_rpow_mul_sq_atTop_zero`, `TauCeti.picone_sector_zero`:
+  tail decay `r^{(n - p) / (p - 1)} f(r)^2 → 0` at `∞` and the `ℓ = 0` Picone ground-state
+  factorization on `(0, ∞)`.
 -/
 
 @[expose] public section

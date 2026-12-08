@@ -181,9 +181,10 @@ theorem perturbedForm_add_const_wedgePow (σ : SmoothTwoForm 𝓘(ℝ, E) M)
   rw [perturbedForm_add_const]
 
 /-- If `σ` is Kähler and `φ ∈ σ.kahlerPotentials`, then `σ.perturbedForm φ` is Kähler. -/
-theorem IsKahler.isKahler_perturbedForm_of_mem {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem IsKahler.isKahler_perturbedForm_of_mem [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials) :
-    (σ.perturbedForm φ).IsKahler E :=
+    (σ.perturbedForm φ).IsKahlerForm E :=
   (hσ.isKahler_perturbedForm_iff φ).mpr hφ
 
 end PerturbedFormHelpers
@@ -224,7 +225,7 @@ solves the
 prescribed-volume Monge–Ampère equation `(σ_φ)^n = e^F σ^n` on a compact Hausdorff complex manifold
 of complex dimension `n ≥ 1`, then `∫_M e^F σ^n = ∫_M σ^n`. -/
 theorem IsKahler.integralTopForm_exp_wedgePow_eq_of_mongeAmpere [CompactSpace M] [T2Space M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {F φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hMA : (σ.perturbedForm φ).wedgePow n =
       SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)) :
@@ -256,7 +257,7 @@ mass normalization `∫_M e^F σ^n = ∫_M σ^n`, there exists a unique smooth K
 `φ ∈ σ.kahlerPotentials` with zero Monge–Ampère mean `∫_M φ σ^n = 0` solving
 `(σ + i∂∂̄ φ)^n = e^F σ^n`. -/
 theorem yau_prescribedVolume_mongeAmpere [FiniteDimensional ℂ E]
-    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahler E)
+    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hF : integralTopForm
@@ -298,11 +299,11 @@ theorem yau_prescribedVolume_mongeAmpere [FiniteDimensional ℂ E]
     rw [perturbedForm_add_const_wedgePow, hMA_raw]
   refine ⟨φ₀, ⟨hφ₀_mem, hint₀, hMA₀⟩, fun ψ ⟨hψ_mem, hintψ, hMAψ⟩ ↦ ?_⟩
   let τ₀ := σ.perturbedForm φ₀
-  have hτ₀ : τ₀.IsKahler E := hσ.isKahler_perturbedForm_of_mem hφ₀_mem
+  have hτ₀ : τ₀.IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hφ₀_mem
   have hshift : τ₀.perturbedForm (ψ - φ₀) = σ.perturbedForm ψ := by
     dsimp only [τ₀]
     rw [perturbedForm_perturbedForm, add_sub_cancel]
-  have hτψ : (τ₀.perturbedForm (ψ - φ₀)).IsKahler E := by
+  have hτψ : (τ₀.perturbedForm (ψ - φ₀)).IsKahlerForm E := by
     rw [hshift]
     exact hσ.isKahler_perturbedForm_of_mem hψ_mem
   have hwp_eq : (τ₀.perturbedForm (ψ - φ₀)).wedgePow n = τ₀.wedgePow n := by
@@ -325,7 +326,7 @@ with a Kähler form `σ`, for every `lam > 0` and every smooth real function `F`
 unique smooth Kähler potential `φ ∈ σ.kahlerPotentials` solving
 `(σ + i∂∂̄ φ)^n = e^{lam • φ + F} σ^n`. -/
 theorem aubinYau_mongeAmpere_pos [FiniteDimensional ℂ E]
-    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahler E)
+    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -368,7 +369,7 @@ variable [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] [ConnectedSpace 
 /-- **Uniqueness up to additive constants for Yau's Monge–Ampère equation**: any two smooth Kähler
 potentials solving `(σ_φ)^n = e^F σ^n` on a compact connected complex manifold differ by a real
 constant. -/
-theorem yau_prescribedVolume_mongeAmpere_unique_up_to_const (hσ : σ.IsKahler E)
+theorem yau_prescribedVolume_mongeAmpere_unique_up_to_const (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {F φ₁ φ₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ₁ : φ₁ ∈ σ.kahlerPotentials) (hφ₂ : φ₂ ∈ σ.kahlerPotentials)
@@ -393,7 +394,7 @@ theorem yau_prescribedVolume_mongeAmpere_unique_up_to_const (hσ : σ.IsKahler E
 /-- **Existence and uniqueness with prescribed Monge–Ampère mean `m`**: under the mass
 normalization `∫_M e^F σ^n = ∫_M σ^n`, for every target mean `m : ℝ` there exists a unique
 `φ ∈ σ.kahlerPotentials` solving `(σ_φ)^n = e^F σ^n` with `∫_M φ σ^n = m * ∫_M σ^n`. -/
-theorem yau_prescribedVolume_mongeAmpere_existsUnique_of_mean (hσ : σ.IsKahler E)
+theorem yau_prescribedVolume_mongeAmpere_existsUnique_of_mean (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hF : integralTopForm
@@ -431,7 +432,7 @@ theorem yau_prescribedVolume_mongeAmpere_existsUnique_of_mean (hσ : σ.IsKahler
 /-- **Necessary and sufficient mass condition for Yau's Monge–Ampère equation**: a smooth Kähler
 potential `φ ∈ σ.kahlerPotentials` solving `(σ_φ)^n = e^F σ^n` exists if and only if
 `∫_M e^F σ^n = ∫_M σ^n`. -/
-theorem yau_prescribedVolume_mongeAmpere_iff_mass_eq (hσ : σ.IsKahler E)
+theorem yau_prescribedVolume_mongeAmpere_iff_mass_eq (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
@@ -451,7 +452,7 @@ theorem yau_prescribedVolume_mongeAmpere_iff_mass_eq (hσ : σ.IsKahler E)
 
 /-- **Rigidity for `F = 0`**: every smooth Kähler potential `φ ∈ σ.kahlerPotentials` preserving the
 Monge–Ampère volume form `(σ_φ)^n = σ^n` is constant. -/
-theorem yau_prescribedVolume_mongeAmpere_eq_const_of_F_eq_zero (hσ : σ.IsKahler E)
+theorem yau_prescribedVolume_mongeAmpere_eq_const_of_F_eq_zero (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hMA : (σ.perturbedForm φ).wedgePow n = σ.wedgePow n) :
@@ -466,7 +467,7 @@ theorem yau_prescribedVolume_mongeAmpere_eq_const_of_F_eq_zero (hσ : σ.IsKahle
 
 /-- **Zero-mean rigidity for `F = 0`**: a zero-mean smooth Kähler potential solving `(σ_φ)^n = σ^n`
 vanishes identically. -/
-theorem yau_prescribedVolume_mongeAmpere_eq_zero_of_F_eq_zero (hσ : σ.IsKahler E)
+theorem yau_prescribedVolume_mongeAmpere_eq_zero_of_F_eq_zero (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hint : integralTopForm
@@ -484,7 +485,7 @@ theorem yau_prescribedVolume_mongeAmpere_eq_zero_of_F_eq_zero (hσ : σ.IsKahler
 /-- **Constant-right-hand-side solution for Aubin–Yau (`lam > 0`)**: for `F = ContMDiffMap.const c`
 and `lam > 0`, the unique smooth Kähler potential solving `(σ_φ)^n = e^{lam • φ + c} σ^n` is the
 constant function `-(lam⁻¹ * c)`. -/
-theorem aubinYau_mongeAmpere_pos_eq_const_of_const (hσ : σ.IsKahler E)
+theorem aubinYau_mongeAmpere_pos_eq_const_of_const (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam) (c : ℝ)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
@@ -510,19 +511,19 @@ theorem aubinYau_mongeAmpere_pos_eq_const_of_const (hσ : σ.IsKahler E)
 /-- **Uniqueness up to constants for Ricci-flat Kähler potentials**: on a compact connected
 Hausdorff complex manifold of complex dimension `n ≥ 1`, any two smooth Kähler potentials for `σ`
 whose perturbed Kähler forms are Ricci-flat differ by a real constant. -/
-theorem yau_calabi_ricciFlat_potential_unique_up_to_const (hσ : σ.IsKahler E)
+theorem yau_calabi_ricciFlat_potential_unique_up_to_const (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {φ₁ φ₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ₁ : φ₁ ∈ σ.kahlerPotentials) (hφ₂ : φ₂ ∈ σ.kahlerPotentials)
     (hRF₁ : IsRicciFlat (hσ.isKahler_perturbedForm_of_mem hφ₁))
     (hRF₂ : IsRicciFlat (hσ.isKahler_perturbedForm_of_mem hφ₂)) :
     ∃ c : ℝ, φ₁ = φ₂ + ContMDiffMap.const c := by
-  have hτ₁ : (σ.perturbedForm φ₁).IsKahler E := hσ.isKahler_perturbedForm_of_mem hφ₁
-  have hτ₂ : (σ.perturbedForm φ₂).IsKahler E := hσ.isKahler_perturbedForm_of_mem hφ₂
+  have hτ₁ : (σ.perturbedForm φ₁).IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hφ₁
+  have hτ₂ : (σ.perturbedForm φ₂).IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hφ₂
   have hshift : (σ.perturbedForm φ₂).perturbedForm (φ₁ - φ₂) = σ.perturbedForm φ₁ := by
     rw [perturbedForm_perturbedForm, add_sub_cancel]
   have hτ_eq : (σ.perturbedForm φ₂).perturbedForm (φ₁ - φ₂) = σ.perturbedForm φ₂ := by
-    have hτ₁' : ((σ.perturbedForm φ₂).perturbedForm (φ₁ - φ₂)).IsKahler E := by
+    have hτ₁' : ((σ.perturbedForm φ₂).perturbedForm (φ₁ - φ₂)).IsKahlerForm E := by
       rw [hshift]; exact hτ₁
     have hRF₁' : IsRicciFlat hτ₁' := by
       simpa only [isRicciFlat_iff, hshift] using hRF₁
@@ -540,14 +541,14 @@ theorem yau_calabi_ricciFlat_potential_unique_up_to_const (hσ : σ.IsKahler E)
 /-- **Unique zero-mean Ricci-flat Kähler potential**: when `c₁(M) = 0` and `n ≥ 1`, there exists a
 unique smooth Kähler potential `φ ∈ σ.kahlerPotentials` with zero Monge–Ampère mean `∫_M φ σ^n = 0`
 such that `σ.perturbedForm φ` is a Ricci-flat Kähler form. -/
-theorem yau_calabi_existsUnique_zeroMean_ricciFlat_potential (hσ : σ.IsKahler E)
+theorem yau_calabi_existsUnique_zeroMean_ricciFlat_potential (hσ : σ.IsKahlerForm E)
     (hc1 : hσ.firstChernClass = 0) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) :
     ∃! φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0 ∧
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E, IsRicciFlat hτ := by
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsRicciFlat hτ := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   obtain ⟨φ₀, hφ₀, hint₀, hτ₀, hRF₀⟩ :=
     hσ.yau_calabi_exists_zeroMean_ricciFlat_potential hc1 hn hn1
@@ -562,12 +563,12 @@ theorem yau_calabi_existsUnique_zeroMean_ricciFlat_potential (hσ : σ.IsKahler 
 /-- **Homothety rigidity for negative Kähler–Einstein metrics**: when `[ρ_σ] = -[σ]`, the unique
 Aubin–Yau Kähler–Einstein form `τ` with constant `-1` satisfies `η = |lam|⁻¹ • τ` for every
 Kähler–Einstein form `η` with negative Einstein constant `lam < 0`. -/
-theorem aubinYau_homothety_rigidity_neg (hσ : σ.IsKahler E)
+theorem aubinYau_homothety_rigidity_neg (hσ : σ.IsKahlerForm E)
     (hσ_class : hσ.ricciClass = -(deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩)) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
-      (∃ hτ : τ.IsKahler E, IsKahlerEinstein hτ (-1)) ∧
-        ∀ (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) (lam : ℝ),
+      (∃ hτ : τ.IsKahlerForm E, IsKahlerEinstein hτ (-1)) ∧
+        ∀ (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) (lam : ℝ),
           lam < 0 → IsKahlerEinstein hη lam → η = |lam|⁻¹ • τ := by
   obtain ⟨⟨τ, ⟨hτ, hτKE⟩, huniq⟩, _⟩ := hσ.aubinYau_existsUnique_kahlerEinstein_neg_one hσ_class
   refine ⟨τ, ⟨⟨hτ, hτKE⟩, fun η hη lam hlam hηKE ↦ ?_⟩, fun ξ ⟨hξ, _⟩ ↦ huniq ξ hξ⟩
@@ -584,13 +585,13 @@ theorem aubinYau_homothety_rigidity_neg (hσ : σ.IsKahler E)
 /-- **Unconditional homothety rigidity on complex curves with `c₁ < 0`**: when
 `Module.finrank ℂ E = 1` and `[ρ_σ] = -[σ]`, EVERY Kähler–Einstein form `η` on `M` (for any
 Einstein constant `lam : ℝ`) automatically has `lam < 0` and satisfies `η = |lam|⁻¹ • τ`. -/
-theorem aubinYau_homothety_rigidity_curve (hσ : σ.IsKahler E)
+theorem aubinYau_homothety_rigidity_curve (hσ : σ.IsKahlerForm E)
     (hE : Module.finrank ℂ E = 1)
     (hσ_class : hσ.ricciClass = -(deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩)) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
-      (∃ hτ : τ.IsKahler E, IsKahlerEinstein hτ (-1)) ∧
-        ∀ (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) (lam : ℝ),
+      (∃ hτ : τ.IsKahlerForm E, IsKahlerEinstein hτ (-1)) ∧
+        ∀ (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) (lam : ℝ),
           IsKahlerEinstein hη lam → lam < 0 ∧ η = |lam|⁻¹ • τ := by
   obtain ⟨⟨τ, ⟨hτ, hτKE⟩, huniq⟩, _⟩ := hσ.aubinYau_existsUnique_kahlerEinstein_neg_one hσ_class
   obtain ⟨τ', ⟨hτ', hrig⟩, _⟩ := hσ.aubinYau_homothety_rigidity_neg hσ_class
@@ -605,7 +606,7 @@ theorem aubinYau_homothety_rigidity_curve (hσ : σ.IsKahler E)
 biholomorphism of `WithMetric hτ.toContMDiffRiemannianMetric` preserves the Riemannian inner product
 when `τ` is Kähler–Einstein with negative constant `lam < 0`. -/
 theorem aubinYau_withMetric_inner_mfderiv_eq [FiniteDimensional ℝ E]
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam)
     (Ψ : WithMetric hτ.toContMDiffRiemannianMetric ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯
       WithMetric hτ.toContMDiffRiemannianMetric)
@@ -642,7 +643,7 @@ connected Hausdorff complex manifold `M` with a Kähler–Einstein form `τ` of 
 `lam < 0`, every biholomorphism of `M` preserves the induced Kähler metric `g_τ`, giving a
 canonical group homomorphism `Aut(M) →* Isom(M, g_τ)`. -/
 def aubinYauAutToIsomHom [FiniteDimensional ℝ E]
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam) :
     (M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M) →*
       TauCeti.Isom 𝓘(ℝ, E) (WithMetric hτ.toContMDiffRiemannianMetric) :=
@@ -652,7 +653,7 @@ def aubinYauAutToIsomHom [FiniteDimensional ℝ E]
 
 /-- Pointwise evaluation of `aubinYauAutToIsomHom`. -/
 theorem aubinYauAutToIsomHom_apply [FiniteDimensional ℝ E]
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam)
     (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M)
     (x : WithMetric hτ.toContMDiffRiemannianMetric) :
@@ -667,7 +668,7 @@ theorem aubinYauAutToIsomHom_apply [FiniteDimensional ℝ E]
 /-- **Injectivity of `Aut(M) →* Isom(M, g_τ)`**: the canonical homomorphism from biholomorphisms
 into the Riemannian isometry group of a negative Kähler–Einstein metric is injective. -/
 theorem aubinYauAutToIsomHom_injective [FiniteDimensional ℝ E]
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {lam : ℝ} (hlam : lam < 0) (hKE : IsKahlerEinstein hτ lam) :
     Function.Injective (hτ.aubinYauAutToIsomHom hlam hKE) := by
   intro Φ₁ Φ₂ h
@@ -691,7 +692,7 @@ section StandardAxiomsWitnesses
 private theorem zero_and_const_mongeAmpere_witness
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) :
     ((0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) ∈ σ.kahlerPotentials ∧
       integralTopForm
@@ -730,7 +731,7 @@ private theorem not_exists_mongeAmpere_const_one
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [CompactSpace M] [T2Space M] [Nonempty M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) :
     integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))

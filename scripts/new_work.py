@@ -94,6 +94,7 @@ _GITIGNORE_TEMPLATE = """\
 /source/
 
 # Scratch / disallowed files
+.gemini/
 PROGRESS.md
 Papers/*/PROGRESS.md
 ERRATA*.md
@@ -113,11 +114,13 @@ def _git_head() -> str:
 
 def _parse_arxiv_id(raw: str) -> tuple[str, str, str]:
   """Returns `(canonical_id, version, year_str)` from an arXiv ID or URL."""
-  s = re.sub(r"^https?://arxiv\.org/(?:abs|pdf|e-print)/", "", raw.strip())
+  s = re.sub(r"^https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html|e-print|src)/", "", raw.strip())
   s = re.sub(r"^arXiv:", "", s, flags=re.IGNORECASE).removesuffix(".pdf")
   ver = ""
-  if m_ver := re.search(r"(v[0-9]+)$", s):
-    ver, s = m_ver.group(1), s[: m_ver.start()]
+  if m_ver := re.search(r"(v[0-9]+)$", s, flags=re.IGNORECASE):
+    ver, s = m_ver.group(1).lower(), s[: m_ver.start()]
+    if not re.fullmatch(r"v[1-9][0-9]*", ver):
+      raise ValueError(f"Unrecognized arXiv version in identifier: {raw!r}")
   if re.fullmatch(r"[0-9]{4}\.[0-9]{4,5}", s):
     return s, ver, "20" + s[:2]
   if re.fullmatch(r"[a-z-]+/[0-9]{7}", s):
@@ -126,24 +129,45 @@ def _parse_arxiv_id(raw: str) -> tuple[str, str, str]:
   raise ValueError(f"Unrecognized arXiv identifier: {raw!r}")
 
 
-def _download_arxiv_source(arxiv_id: str, version: str, dest: Path) -> None:
+def _download_arxiv_source(arxiv_id: str, version: str, dest: Path) -> str:
+  """Downloads and unpacks a versioned arXiv e-print, returning verified `vN`."""
+  import prepare_source  # pylint: disable=import-outside-toplevel
+
+  resolved_ver = version.lower() if re.fullmatch(r"v[1-9]\d*", version, flags=re.I) else ""
+  if not resolved_ver:
+    try:
+      meta = prepare_source.fetch_arxiv_metadata(arxiv_id)
+    except Exception:
+      meta = None
+    if meta is not None and re.fullmatch(r"v[1-9]\d*", meta.latest_version or "", flags=re.I):
+      resolved_ver = meta.latest_version.lower()
   dest.mkdir(parents=True, exist_ok=True)
-  tar_path = dest / "source.tar.gz"
   req = urllib.request.Request(
-      f"https://arxiv.org/e-print/{arxiv_id}{version}",
+      f"https://arxiv.org/e-print/{arxiv_id}{resolved_ver}",
       headers={"User-Agent": "FormalPapersNewWork/1.0"},
   )
   with urllib.request.urlopen(req, timeout=30) as resp:
-    tar_path.write_bytes(resp.read())
-  try:
-    with tarfile.open(tar_path) as tf:
-      tf.extractall(dest, filter="data")
-    tar_path.unlink()
-  except tarfile.TarError:
-    pass
+    raw = resp.read()
+    if not resolved_ver:
+      cdisp = resp.headers.get("Content-Disposition") or ""
+      if m_cd := re.search(
+          r"arXiv-[A-Za-z0-9._\-]+(v[1-9]\d*)\.(?:tar\.gz|gz|pdf|ps|tex)",
+          cdisp,
+          flags=re.I,
+      ):
+        resolved_ver = m_cd.group(1).lower()
+  stem = prepare_source.sanitize_slug(arxiv_id)
+  prepare_source.unpack_bytes_bundle(raw, dest, dest, default_stem=stem)
+  if resolved_ver:
+    prepare_source.safe_write_bytes(dest, ".arxiv_version", f"{resolved_ver}\n".encode("utf-8"))
+  return resolved_ver
 
 
-_CATEGORIES = ("journals", "books", "other")
+_CATEGORIES = (
+    "journals",
+    "books",
+    "other",
+)
 _LEGACY_ARXIV_DIR_RE = re.compile(r"^([a-z-]+)-([0-9]{7}(?:v[0-9]+)?)$")
 
 
@@ -167,14 +191,27 @@ def _resolve_scope(
 
 
 def _normalize_arxiv_version(raw: str | None) -> str:
-  s = (raw or "").strip()
+  s = (raw or "").strip().lower()
   if not s:
     return ""
   if s.isdigit():
     s = f"v{s}"
-  if not re.fullmatch(r"v[0-9]+", s):
-    raise ValueError(f"Unrecognized arXiv version: {raw!r}")
+  if not re.fullmatch(r"v[1-9][0-9]*", s):
+    raise ValueError(f"Unrecognized arXiv version (expected `v<N>` with N >= 1): {raw!r}")
   return s
+
+
+def _read_staged_arxiv_version(work_dir: Path) -> str:
+  """Returns verified `vN` from `<work_dir>/.source/.arxiv_version` if present, else `""`."""
+  marker = work_dir / ".source" / ".arxiv_version"
+  if not marker.is_file():
+    return ""
+  raw = marker.read_text(encoding="utf-8", errors="replace").strip().lower()
+  if not raw:
+    return ""
+  if not re.fullmatch(r"v[1-9][0-9]*", raw):
+    raise ValueError(f"Invalid staged arXiv version in {marker}: {raw!r}")
+  return raw
 
 
 def _write_text(path: Path, content: str, *, skip_existing: bool) -> None:
@@ -210,7 +247,26 @@ def scaffold_work(
   arxiv_id = arxiv_ver = default_url = ""
   if arxiv:
     arxiv_id, arxiv_ver, y_str = _parse_arxiv_id(arxiv)
+    if arxiv_ver and extra_ver and arxiv_ver != extra_ver:
+      raise ValueError(
+          f"Conflicting arXiv versions for `arxiv:{arxiv_id}`: {arxiv_ver!r} vs {extra_ver!r}."
+      )
     arxiv_ver = arxiv_ver or extra_ver
+    if source_url and (
+        m_url := re.fullmatch(
+            rf"https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html|e-print|src)/"
+            rf"{re.escape(arxiv_id)}(v[0-9]+)(?:\.pdf)?/?",
+            source_url.strip(),
+            flags=re.IGNORECASE,
+        )
+    ):
+      url_ver = _normalize_arxiv_version(m_url.group(1))
+      if arxiv_ver and url_ver != arxiv_ver:
+        raise ValueError(
+            f"Conflicting arXiv versions for `arxiv:{arxiv_id}`: "
+            f"{arxiv_ver!r} vs --url {source_url!r}."
+        )
+      arxiv_ver = arxiv_ver or url_ver
     work_year, dir_id = int(y_str), arxiv_id.replace("/", "-")
     work_id, eff_cat = f"arxiv-{dir_id}", "arxiv"
     mod_id = "arxiv_" + re.sub(r"[^a-zA-Z0-9]+", "_", arxiv_id)
@@ -218,10 +274,13 @@ def scaffold_work(
   else:
     if not slug or year is None:
       raise ValueError("Provide --arxiv, --scope, or both --slug and --year.")
-    if not (work_id := re.sub(r"[^a-zA-Z0-9_-]+", "-", slug.strip()).strip("-")):
-      raise ValueError(f"Slug must contain at least one alphanumeric character: {slug!r}")
-    work_year, dir_id, eff_cat = year, work_id, category
-    mod_id = re.sub(r"[^a-zA-Z0-9]+", "_", work_id)
+    raw_slug = slug.strip()
+    work_id = ""
+    if not work_id:
+      if not (work_id := re.sub(r"[^a-zA-Z0-9_-]+", "-", raw_slug).strip("-")):
+        raise ValueError(f"Slug must contain at least one alphanumeric character: {slug!r}")
+      work_year, dir_id, eff_cat = year, work_id, category
+      mod_id = re.sub(r"[^a-zA-Z0-9]+", "_", work_id)
 
   if in_place:
     work_dir = out_repo
@@ -232,6 +291,47 @@ def scaffold_work(
     if work_dir.exists():
       raise FileExistsError(f"Work directory already exists: {work_dir}")
 
+  if arxiv_id:
+    if staged_ver := _read_staged_arxiv_version(work_dir):
+      if arxiv_ver and staged_ver != arxiv_ver:
+        raise ValueError(
+            f"Conflicting arXiv versions for `arxiv:{arxiv_id}`: "
+            f"{arxiv_ver!r} vs staged `.source/.arxiv_version` {staged_ver!r}."
+        )
+      arxiv_ver = arxiv_ver or staged_ver
+    if fetch_source:
+      created_fresh = not work_dir.exists()
+      try:
+        resolved_ver = _download_arxiv_source(arxiv_id, arxiv_ver, work_dir / ".source")
+      except Exception as exc:
+        if not arxiv_ver:
+          if created_fresh and not in_place and work_dir.exists():
+            shutil.rmtree(work_dir, ignore_errors=True)
+          raise ValueError(
+              f"Could not fetch/resolve exact arXiv version for `arxiv:{arxiv_id}` ({exc}); "
+              f"pass `--arxiv {arxiv_id}v<N>` or `--arxiv-version v<N>`."
+          ) from exc
+        print(
+            f"warning: could not fetch arXiv source ({exc}); stage manually into .source/",
+            file=sys.stderr,
+        )
+      else:
+        if resolved_ver:
+          arxiv_ver = arxiv_ver or resolved_ver
+    if not arxiv_ver:
+      if not in_place and work_dir.exists() and not (work_dir / "formalization.yaml").exists():
+        shutil.rmtree(work_dir, ignore_errors=True)
+      raise ValueError(
+          f"arXiv work `arxiv:{arxiv_id}` requires a verified version (e.g. "
+          f"`--arxiv {arxiv_id}v1`, `--arxiv-version v1`, or staged `.source/.arxiv_version`)."
+      )
+    default_url = f"https://arxiv.org/abs/{arxiv_id}{arxiv_ver}"
+    if (
+        not fetch_source
+        and (work_dir / ".source").is_dir()
+        and not (work_dir / ".source" / ".arxiv_version").exists()
+    ):
+      (work_dir / ".source" / ".arxiv_version").write_text(f"{arxiv_ver}\n", encoding="utf-8")
   rev = paperlib_rev or _git_head() or "main"
   canonical_url = source_url or default_url or "https://example.org/source"
   (work_dir / "Papers" / mod_id).mkdir(parents=True, exist_ok=True)
@@ -294,9 +394,10 @@ def scaffold_work(
       skip_existing=in_place,
   )
   lic_display = record["sources"][0].get("license", license_id)
+  version_notice = formalization_yaml.format_readme_version_notice(record["sources"])
   _write_text(
       work_dir / "README.md",
-      f"# Formalization of `{src_id}`\n\n## Source & Attribution\n\n"
+      f"# Formalization of `{src_id}`\n\n{version_notice}\n\n## Source & Attribution\n\n"
       f"- **Source:** <{canonical_url}>\n"
       f"- **License:** `{lic_display}` (Lean 4 formalization licensed under Apache-2.0)\n\n"
       "## Main Results\n\n| Source Result | Lean Declaration |\n| :--- | :--- |\n"
@@ -310,15 +411,6 @@ def scaffold_work(
       f"-- Replace with formalized definitions and theorems.\n\nend Papers.{mod_id}\n",
       skip_existing=in_place,
   )
-
-  if arxiv_id and fetch_source:
-    try:
-      _download_arxiv_source(arxiv_id, arxiv_ver, work_dir / ".source")
-    except Exception as exc:  # pragma: no cover - network best-effort
-      print(
-          f"warning: could not fetch arXiv source ({exc}); stage manually into .source/",
-          file=sys.stderr,
-      )
   return work_dir
 
 

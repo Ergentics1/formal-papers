@@ -22,7 +22,8 @@ lemmas.
 
 ## Main declarations
 
-* `Nat.choose_sub_mul_pow_le`: binomial ratio inequality for `r ≤ k ≤ n`.
+* `PaperLib.Combinatorics.Additive.choose_sub_mul_pow_le`: binomial ratio inequality for
+  `r ≤ k ≤ n`.
 * `Finset.powersetCard_filter_mono_le`: monotonicity of downward-closed slice densities.
 * `Nat.card_le_maxAddSidonCard_add_nonSidon`: deterministic Sidon deletion bound
   `#S ≤ S.maxAddSidonCard + #Q₄(S) + #Q₃(S)`.
@@ -61,7 +62,8 @@ private lemma choose_sub_mul_pow_le_nat {r k n : ℕ} (hrk : r ≤ k) (hkn : k �
 
 /-- Binomial ratio inequality: for natural numbers `r ≤ k ≤ n`,
 `((n - r).choose (k - r) : ℝ) * (n : ℝ) ^ r ≤ (k : ℝ) ^ r * (n.choose k : ℝ)`. -/
-theorem Nat.choose_sub_mul_pow_le {r k n : ℕ} (hrk : r ≤ k) (hkn : k ≤ n) :
+theorem PaperLib.Combinatorics.Additive.choose_sub_mul_pow_le {r k n : ℕ}
+    (hrk : r ≤ k) (hkn : k ≤ n) :
     ((n - r).choose (k - r) : ℝ) * (n : ℝ) ^ r ≤ (k : ℝ) ^ r * (n.choose k : ℝ) := by
   exact_mod_cast choose_sub_mul_pow_le_nat hrk hkn
 
@@ -295,7 +297,8 @@ private lemma choose_sub_div_le {r k n : ℕ} (hr : 1 ≤ r) (hrk : r ≤ k) (hk
   calc
     ((n : ℝ) ^ r' * ((n - (r' + 1)).choose (k - (r' + 1)) : ℝ)) * (n : ℝ)
         = ((n - (r' + 1)).choose (k - (r' + 1)) : ℝ) * (n : ℝ) ^ (r' + 1) := by ring
-    _ ≤ (k : ℝ) ^ (r' + 1) * (n.choose k : ℝ) := Nat.choose_sub_mul_pow_le hrk hkn
+    _ ≤ (k : ℝ) ^ (r' + 1) * (n.choose k : ℝ) :=
+      PaperLib.Combinatorics.Additive.choose_sub_mul_pow_le hrk hkn
 
 private lemma slice_tail_bound {n k : ℕ} (hk4 : 4 ≤ k) (hkn : k ≤ n) (thr : ℝ)
     (hthr : thr ≤ (k : ℝ) / 2) :

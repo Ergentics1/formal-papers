@@ -286,8 +286,8 @@ theorem integrable_sum_indicator_one (μ : Measure Ω) [IsFiniteMeasure μ] (s :
 
 /-- First moment of the finite event-counting sum on a finite measure space:
 `∫ ω, (∑ i ∈ s, (E i).indicator 1 ω) ∂μ = ∑ i ∈ s, μ.real (E i)`. -/
-theorem integral_sum_indicator_one (μ : Measure Ω) [IsFiniteMeasure μ] (s : Finset ι)
-    (E : ι → Set Ω) (hE : ∀ i ∈ s, MeasurableSet (E i)) :
+theorem _root_.PaperLib.ProbabilityTheory.integral_sum_indicator_one (μ : Measure Ω)
+    [IsFiniteMeasure μ] (s : Finset ι) (E : ι → Set Ω) (hE : ∀ i ∈ s, MeasurableSet (E i)) :
     ∫ ω, (∑ i ∈ s, (E i).indicator (1 : Ω → ℝ) ω) ∂μ = ∑ i ∈ s, μ.real (E i) := by
   rw [integral_finsetSum s fun i hi ↦ integrable_indicator_one (hE i hi)]
   exact Finset.sum_congr rfl fun i hi ↦ integral_indicator_one (hE i hi)
@@ -358,7 +358,8 @@ theorem sq_sum_measureReal_le_measureReal_biUnion_mul (μ : Measure Ω) [IsFinit
     have hu_int : ∫ ω, u ω ∂μ = b := integral_indicator_one hU
     rw [h_ident, integral_add h_int12 h_int3, integral_sub h_int1 h_int2,
       integral_const_mul, integral_const_mul, integral_const_mul,
-      integral_sq_sum_indicator_one μ s E hE, integral_sum_indicator_one μ s E hE, hu_int]
+      integral_sq_sum_indicator_one μ s E hE,
+      PaperLib.ProbabilityTheory.integral_sum_indicator_one μ s E hE, hu_int]
       at h_nonneg
     nlinarith
 

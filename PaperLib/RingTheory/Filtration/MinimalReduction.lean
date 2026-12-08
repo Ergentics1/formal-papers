@@ -18,8 +18,10 @@ public import Mathlib.RingTheory.ZMod.LocalRing
 public import TauCeti.RingTheory.TrivSqZeroExt
 
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Nakayama
@@ -65,10 +67,11 @@ reduction numbers modulo `(x)`, establishes localization commutation of
 * Uniform closure properties (`Ring`): `HasUniformBrianconSkoda`, `hasUniformBrianconSkoda_congr`,
   `HasUniformBrianconSkoda.of_isLocalization`, `HasUniformBrianconSkoda.isReduced`,
   `hasUniformBrianconSkoda_of_isPrincipalIdealRing`, `hasUniformBrianconSkoda_of_field`,
-  `HasUniformLocalEmbeddingDim`, `hasUniformLocalEmbeddingDim_congr`,
-  `HasUniformLocalEmbeddingDim.of_isLocalization`, `HasUniformLocalEmbeddingDim.of_surjective`,
-  `HasUniformLocalEmbeddingDim.quotient`, `hasUniformLocalEmbeddingDim_of_isArtinianRing`,
-  `hasUniformLocalEmbeddingDim_of_field`, `hasUniformLocalEmbeddingDim_of_isPrincipalIdealRing`.
+  `HasUniformLocalEmbeddingDim`, `hasUniformLocalEmbeddingDim_iff_finrank`,
+  `hasUniformLocalEmbeddingDim_congr`, `HasUniformLocalEmbeddingDim.of_isLocalization`,
+  `HasUniformLocalEmbeddingDim.of_surjective`, `HasUniformLocalEmbeddingDim.quotient`,
+  `hasUniformLocalEmbeddingDim_of_isArtinianRing`, `hasUniformLocalEmbeddingDim_of_field`,
+  `hasUniformLocalEmbeddingDim_of_isPrincipalIdealRing`.
 * Separation & sharpness witnesses: `Ideal.isMinimalReduction_maximalIdeal_zmod_eight_iff`,
   `Ideal.minReductionNumber_maximalIdeal_zmod_eight`,
   `Ideal.minReductionNumber_maximalIdeal_zmod_four`,
@@ -76,7 +79,8 @@ reduction numbers modulo `(x)`, establishes localization commutation of
   `Ideal.minReductionNumber_maximalIdeal_zmod_four_lt_dualNumber`,
   `Ring.hasUniformBrianconSkoda_rat`, `Ring.hasUniformBrianconSkoda_int`,
   `Ring.not_hasUniformBrianconSkoda_zmod_four`, `Ring.hasUniformLocalEmbeddingDim_rat`,
-  `Ring.hasUniformLocalEmbeddingDim_int`, `Ring.not_hasUniformLocalEmbeddingDim_pi_trivSqZeroExt`.
+  `Ring.hasUniformLocalEmbeddingDim_int`, `Ring.not_hasUniformLocalEmbeddingDim_pi_trivSqZeroExt`,
+  `Ring.not_hasUniformLocalEmbeddingDim_trivSqZeroExt_nat`.
 -/
 
 public section
@@ -780,18 +784,18 @@ lemma hasUniformBrianconSkoda_iff (U : Type*) [CommRing U] :
       ∃ b : ℕ, ∀ I : Ideal U, (I ^ (b + 1)).integralClosureIdeal ≤ I := Iff.rfl
 
 /-- A commutative ring `U` has uniformly bounded local embedding dimension if there exists `v : ℕ`
-such that `finrank (ResidueField (Localization.AtPrime p)) (CotangentSpace (Localization.AtPrime p))
-≤ v` for every prime ideal `p : Ideal U`. -/
+such that `Module.rank (ResidueField (Localization.AtPrime p))
+(CotangentSpace (Localization.AtPrime p)) ≤ v` for every prime ideal `p : Ideal U`. -/
 def HasUniformLocalEmbeddingDim (U : Type*) [CommRing U] : Prop :=
   ∃ v : ℕ, ∀ (p : Ideal U) [p.IsPrime],
-    Module.finrank (IsLocalRing.ResidueField (Localization.AtPrime p))
+    Module.rank (IsLocalRing.ResidueField (Localization.AtPrime p))
       (IsLocalRing.CotangentSpace (Localization.AtPrime p)) ≤ v
 
 /-- Definitional unfolding of `Ring.HasUniformLocalEmbeddingDim`. -/
 lemma hasUniformLocalEmbeddingDim_def (U : Type*) [CommRing U] :
     HasUniformLocalEmbeddingDim U =
       (∃ v : ℕ, ∀ (p : Ideal U) [p.IsPrime],
-        Module.finrank (IsLocalRing.ResidueField (Localization.AtPrime p))
+        Module.rank (IsLocalRing.ResidueField (Localization.AtPrime p))
           (IsLocalRing.CotangentSpace (Localization.AtPrime p)) ≤ v) := (rfl)
 
 /-- Unfolding characterization of `Ring.HasUniformLocalEmbeddingDim`. -/
@@ -799,8 +803,29 @@ lemma hasUniformLocalEmbeddingDim_def (U : Type*) [CommRing U] :
 lemma hasUniformLocalEmbeddingDim_iff (U : Type*) [CommRing U] :
     HasUniformLocalEmbeddingDim U ↔
       ∃ v : ℕ, ∀ (p : Ideal U) [p.IsPrime],
-        Module.finrank (IsLocalRing.ResidueField (Localization.AtPrime p))
+        Module.rank (IsLocalRing.ResidueField (Localization.AtPrime p))
           (IsLocalRing.CotangentSpace (Localization.AtPrime p)) ≤ v := Iff.rfl
+
+/-- Equivalent characterization of `Ring.HasUniformLocalEmbeddingDim` in terms of finite
+dimensionality and `Module.finrank` of each local cotangent space. -/
+theorem hasUniformLocalEmbeddingDim_iff_finrank (U : Type*) [CommRing U] :
+    HasUniformLocalEmbeddingDim U ↔
+      ∃ v : ℕ, ∀ (p : Ideal U) [p.IsPrime],
+        Module.Finite (IsLocalRing.ResidueField (Localization.AtPrime p))
+          (IsLocalRing.CotangentSpace (Localization.AtPrime p)) ∧
+        Module.finrank (IsLocalRing.ResidueField (Localization.AtPrime p))
+          (IsLocalRing.CotangentSpace (Localization.AtPrime p)) ≤ v := by
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v, fun p _ ↦ ?_⟩
+    have hle := hv p
+    exact ⟨Module.rank_lt_aleph0_iff.mp (hle.trans_lt (Cardinal.natCast_lt_aleph0)),
+      Module.finrank_le_of_rank_le hle⟩
+  · rintro ⟨v, hv⟩
+    refine ⟨v, fun p _ ↦ ?_⟩
+    obtain ⟨hfin, hle⟩ := hv p
+    rw [← Module.finrank_eq_rank]
+    exact Nat.cast_le.mpr hle
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
@@ -896,10 +921,12 @@ private noncomputable def cotangentMap {A B : Type*} [CommRing A] [IsLocalRing A
       rw [hl, hr, hsub, IsLocalRing.toCotangentSpace_apply, IsLocalRing.toCotangentSpace_apply,
         map_smul] }
 
-private lemma finrank_cotangentSpace_eq_of_ringEquiv {A B : Type*} [CommRing A] [IsLocalRing A]
-    [CommRing B] [IsLocalRing B] (e : A ≃+* B) :
-    Module.finrank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A) =
-      Module.finrank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B) := by
+private lemma lift_rank_cotangentSpace_eq_of_ringEquiv.{u, v} {A : Type u} {B : Type v}
+    [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B] (e : A ≃+* B) :
+    Cardinal.lift.{v}
+        (Module.rank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A)) =
+      Cardinal.lift.{u}
+        (Module.rank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B)) := by
   have : IsLocalHom e.toRingHom := inferInstanceAs (IsLocalHom (e : A →+* B))
   have : IsLocalHom e.symm.toRingHom := inferInstanceAs (IsLocalHom (e.symm : B →+* A))
   let f := cotangentMap e.toRingHom
@@ -918,16 +945,17 @@ private lemma finrank_cotangentSpace_eq_of_ringEquiv {A B : Type*} [CommRing A] 
   have hσ_bij : Function.Bijective σ := ⟨σ.injective, fun y ↦ by
     obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
     exact ⟨IsLocalRing.residue A (e.symm b), by simp [σ, IsLocalRing.ResidueField.map_residue]⟩⟩
-  simpa only [Cardinal.toNat_lift, Module.finrank] using congrArg Cardinal.toNat
-    (lift_rank_eq_of_equiv_equiv (R := IsLocalRing.ResidueField A)
-      (R' := IsLocalRing.ResidueField B) (M := IsLocalRing.CotangentSpace A)
-      (M' := IsLocalRing.CotangentSpace B) σ eAdd hσ_bij (fun c v ↦ f.map_smulₛₗ c v))
+  exact lift_rank_eq_of_equiv_equiv (R := IsLocalRing.ResidueField A)
+    (R' := IsLocalRing.ResidueField B) (M := IsLocalRing.CotangentSpace A)
+    (M' := IsLocalRing.CotangentSpace B) σ eAdd hσ_bij (fun c v ↦ f.map_smulₛₗ c v)
 
-private lemma finrank_cotangentSpace_le_of_surjective_localHom {A B : Type*} [CommRing A]
-    [IsLocalRing A] [IsNoetherianRing A] [CommRing B] [IsLocalRing B]
+private lemma lift_rank_cotangentSpace_le_of_surjective_localHom.{u, v} {A : Type u} {B : Type v}
+    [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
     (g : A →+* B) [IsLocalHom g] (hg : Function.Surjective g) :
-    Module.finrank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B) ≤
-      Module.finrank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A) := by
+    Cardinal.lift.{u}
+        (Module.rank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B)) ≤
+      Cardinal.lift.{v}
+        (Module.rank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A)) := by
   let σ := IsLocalRing.ResidueField.map g
   have hσ_bij : Function.Bijective σ := ⟨σ.injective, fun y ↦ by
     obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
@@ -945,21 +973,21 @@ private lemma finrank_cotangentSpace_le_of_surjective_localHom {A B : Type*} [Co
   let φlin : IsLocalRing.CotangentSpace A →ₗ[IsLocalRing.ResidueField A]
       IsLocalRing.CotangentSpace B :=
     { toFun := φ, map_add' := φ.map_add, map_smul' := fun c v ↦ φ.map_smulₛₗ c v }
-  have : Module.Finite (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A) := by
-    have : Module.Finite A (IsLocalRing.maximalIdeal A) :=
-      Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
-    have : Module.Finite A (IsLocalRing.CotangentSpace A) :=
-      Module.Finite.of_surjective ((IsLocalRing.maximalIdeal A).toCotangent.restrictScalars A)
-        (IsLocalRing.maximalIdeal A).toCotangent_surjective
-    exact Module.Finite.of_restrictScalars_finite A (IsLocalRing.ResidueField A) _
-  have hfin_eq : Module.finrank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace B) =
-      Module.finrank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B) := by
-    simpa only [Cardinal.toNat_lift, Module.finrank] using congrArg Cardinal.toNat
-      (lift_rank_eq_of_equiv_equiv (R := IsLocalRing.ResidueField A)
-        (R' := IsLocalRing.ResidueField B) (M := IsLocalRing.CotangentSpace B)
-        (M' := IsLocalRing.CotangentSpace B) σ (AddEquiv.refl _) hσ_bij (fun _ _ ↦ rfl))
-  rw [← hfin_eq]
-  exact LinearMap.finrank_le_finrank_of_surjective (f := φlin) hφ_surj
+  have hrank_eq :
+      Module.rank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace B) =
+        Module.rank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B) :=
+    rank_eq_of_equiv_equiv (R := IsLocalRing.ResidueField A)
+      (R' := IsLocalRing.ResidueField B) (M := IsLocalRing.CotangentSpace B)
+      (M₁ := IsLocalRing.CotangentSpace B) σ (AddEquiv.refl _) hσ_bij (fun _ _ ↦ rfl)
+  rw [← hrank_eq]
+  exact LinearMap.lift_rank_le_of_surjective φlin hφ_surj
+
+private lemma rank_le_natCast_of_lift_le.{u, v} {a : Cardinal.{u}} {b : Cardinal.{v}} {n : ℕ}
+    (h : Cardinal.lift.{v} a ≤ Cardinal.lift.{u} b) (hb : b ≤ n) : a ≤ n := by
+  have h1 : Cardinal.lift.{v} a ≤ Cardinal.lift.{u} (n : Cardinal.{v}) :=
+    h.trans (Cardinal.lift_le.mpr hb)
+  rw [Cardinal.lift_natCast, ← Cardinal.lift_natCast.{v, u}] at h1
+  exact Cardinal.lift_le.mp h1
 
 /-- Transport of `Ring.HasUniformLocalEmbeddingDim` along a ring equivalence `e : R ≃+* S`. -/
 theorem HasUniformLocalEmbeddingDim.of_ringEquiv (e : R ≃+* S)
@@ -968,8 +996,8 @@ theorem HasUniformLocalEmbeddingDim.of_ringEquiv (e : R ≃+* S)
   refine ⟨v, fun q _ ↦ ?_⟩
   let p := q.comap e.toRingHom
   have : p.IsPrime := Ideal.IsPrime.comap e.toRingHom
-  rw [← finrank_cotangentSpace_eq_of_ringEquiv (Localization.localRingEquiv p q e rfl)]
-  exact hv p
+  exact rank_le_natCast_of_lift_le
+    (lift_rank_cotangentSpace_eq_of_ringEquiv (Localization.localRingEquiv p q e rfl)).ge (hv p)
 
 /-- Ring-equivalence invariance of `Ring.HasUniformLocalEmbeddingDim`. -/
 theorem hasUniformLocalEmbeddingDim_congr (e : R ≃+* S) :
@@ -1031,20 +1059,17 @@ theorem HasUniformLocalEmbeddingDim.of_isLocalization (S : Submonoid R) {A : Typ
             rw [← hr₂, IsLocalization.mk'_spec' A r₂ u₂, ← hr₁, IsLocalization.mk'_spec' A r₁ u₁]
           _ = a * (algebraMap R A u₁ * algebraMap R A r₂) := by ring
       simpa only [map_mul] using congrArg (algebraMap A (Localization.AtPrime q)) hAeq
-  rw [← finrank_cotangentSpace_eq_of_ringEquiv (RingEquiv.ofBijective g hg_bij)]
-  exact hv p
+  exact rank_le_natCast_of_lift_le
+    (lift_rank_cotangentSpace_eq_of_ringEquiv (RingEquiv.ofBijective g hg_bij)).ge (hv p)
 
-/-- Permanence of `Ring.HasUniformLocalEmbeddingDim` under surjective ring homomorphisms from a
-Noetherian ring. -/
-theorem HasUniformLocalEmbeddingDim.of_surjective [IsNoetherianRing R] {f : R →+* S}
+/-- Permanence of `Ring.HasUniformLocalEmbeddingDim` under surjective ring homomorphisms. -/
+theorem HasUniformLocalEmbeddingDim.of_surjective {f : R →+* S}
     (hf : Function.Surjective f) (h : HasUniformLocalEmbeddingDim R) :
     HasUniformLocalEmbeddingDim S := by
   obtain ⟨v, hv⟩ := h
   refine ⟨v, fun q _ ↦ ?_⟩
   let p := q.comap f
   have : p.IsPrime := Ideal.IsPrime.comap f
-  have : IsNoetherianRing (Localization.AtPrime p) :=
-    IsLocalization.isNoetherianRing p.primeCompl _ inferInstance
   let g := Localization.localRingHom p q f rfl
   have : IsLocalHom g := Localization.isLocalHom_localRingHom p q f rfl
   have hg_surj : Function.Surjective g := fun z ↦ by
@@ -1054,21 +1079,38 @@ theorem HasUniformLocalEmbeddingDim.of_surjective [IsNoetherianRing R] {f : R �
     refine ⟨IsLocalization.mk' (Localization.AtPrime p) a
       ⟨s, show s ∈ p.primeCompl from fun hmem ↦ t.2 (hs ▸ hmem)⟩, ?_⟩
     rw [Localization.localRingHom_mk']; congr 1; exact Subtype.ext hs
-  exact (finrank_cotangentSpace_le_of_surjective_localHom g hg_surj).trans (hv p)
+  exact rank_le_natCast_of_lift_le
+    (lift_rank_cotangentSpace_le_of_surjective_localHom g hg_surj) (hv p)
 
-/-- Permanence of `Ring.HasUniformLocalEmbeddingDim` under quotients of a Noetherian ring. -/
-theorem HasUniformLocalEmbeddingDim.quotient [IsNoetherianRing R] (I : Ideal R)
+/-- Permanence of `Ring.HasUniformLocalEmbeddingDim` under quotients. -/
+theorem HasUniformLocalEmbeddingDim.quotient (I : Ideal R)
     (h : HasUniformLocalEmbeddingDim R) : HasUniformLocalEmbeddingDim (R ⧸ I) :=
   h.of_surjective Ideal.Quotient.mk_surjective
 
 /-- Every commutative Artinian ring has uniformly bounded local embedding dimension (as its prime
-spectrum is finite). -/
+spectrum is finite and each localization is Noetherian). -/
 theorem hasUniformLocalEmbeddingDim_of_isArtinianRing [IsArtinianRing R] :
     HasUniformLocalEmbeddingDim R := by
   obtain ⟨v, hv⟩ := (Set.finite_range fun P : PrimeSpectrum R ↦
     Module.finrank (IsLocalRing.ResidueField (Localization.AtPrime P.asIdeal))
       (IsLocalRing.CotangentSpace (Localization.AtPrime P.asIdeal))).bddAbove
-  exact ⟨v, fun p hp ↦ hv ⟨⟨p, hp⟩, rfl⟩⟩
+  refine ⟨v, fun p hp ↦ ?_⟩
+  have : IsNoetherianRing (Localization.AtPrime p) :=
+    IsLocalization.isNoetherianRing p.primeCompl _ inferInstance
+  have : Module.Finite (Localization.AtPrime p)
+      (IsLocalRing.maximalIdeal (Localization.AtPrime p)) :=
+    Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
+  have : Module.Finite (Localization.AtPrime p)
+      (IsLocalRing.CotangentSpace (Localization.AtPrime p)) :=
+    Module.Finite.of_surjective
+      ((IsLocalRing.maximalIdeal (Localization.AtPrime p)).toCotangent.restrictScalars _)
+      (IsLocalRing.maximalIdeal (Localization.AtPrime p)).toCotangent_surjective
+  have : Module.Finite (IsLocalRing.ResidueField (Localization.AtPrime p))
+      (IsLocalRing.CotangentSpace (Localization.AtPrime p)) :=
+    Module.Finite.of_restrictScalars_finite (Localization.AtPrime p)
+      (IsLocalRing.ResidueField (Localization.AtPrime p)) _
+  rw [← Module.finrank_eq_rank]
+  exact Nat.cast_le.mpr (hv ⟨⟨p, hp⟩, rfl⟩)
 
 /-- Every field has uniformly bounded local embedding dimension (equal to `0`). -/
 theorem hasUniformLocalEmbeddingDim_of_field (K : Type*) [Field K] :
@@ -1101,12 +1143,13 @@ theorem hasUniformLocalEmbeddingDim_of_isPrincipalIdealRing [IsPrincipalIdealRin
       rw [hyx, (IsLocalRing.maximalIdeal A).toCotangent.map_smul,
         ← IsLocalRing.toCotangentSpace_apply, ← algebraMap_smul (IsLocalRing.ResidueField A)]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
-  have hle : Module.finrank (IsLocalRing.ResidueField A)
+  have hle : Module.rank (IsLocalRing.ResidueField A)
       (Submodule.span (IsLocalRing.ResidueField A) {IsLocalRing.toCotangentSpace A x}) ≤ 1 := by
-    simpa only [Set.toFinset_singleton, Finset.card_singleton] using
-      finrank_span_le_card (R := IsLocalRing.ResidueField A)
+    simpa only [Cardinal.mk_singleton] using
+      rank_span_le (R := IsLocalRing.ResidueField A)
         ({IsLocalRing.toCotangentSpace A x} : Set (IsLocalRing.CotangentSpace A))
-  rwa [hspan, finrank_top] at hle
+  rw [hspan, rank_top] at hle
+  simpa only [Nat.cast_one] using hle
 
 end Ring
 
@@ -1249,10 +1292,10 @@ theorem hasUniformLocalEmbeddingDim_rat : HasUniformLocalEmbeddingDim ℚ :=
 theorem hasUniformLocalEmbeddingDim_int : HasUniformLocalEmbeddingDim ℤ :=
   hasUniformLocalEmbeddingDim_of_isPrincipalIdealRing
 
-private lemma finrank_cotangentSpace_trivSqZeroExt_rat (n : ℕ) :
-    Module.finrank (IsLocalRing.ResidueField (TrivSqZeroExt ℚ (Fin n → ℚ)))
-      (IsLocalRing.CotangentSpace (TrivSqZeroExt ℚ (Fin n → ℚ))) = n := by
-  let A := TrivSqZeroExt ℚ (Fin n → ℚ)
+private lemma rank_cotangentSpace_trivSqZeroExt_rat (ι : Type) :
+    Module.rank (IsLocalRing.ResidueField (TrivSqZeroExt ℚ (ι → ℚ)))
+      (IsLocalRing.CotangentSpace (TrivSqZeroExt ℚ (ι → ℚ))) = Module.rank ℚ (ι → ℚ) := by
+  let A := TrivSqZeroExt ℚ (ι → ℚ)
   let m := IsLocalRing.maximalIdeal A
   have hfst0 : ∀ a ∈ m, a.fst = 0 := fun a ha ↦
     Ideal.mem_bot.mp (IsLocalRing.maximalIdeal_eq_bot (R := ℚ) ▸
@@ -1263,7 +1306,7 @@ private lemma finrank_cotangentSpace_trivSqZeroExt_rat (n : ℕ) :
     · change a.fst * b.fst = 0; rw [hfst0 a ha, zero_mul]
     · rw [TrivSqZeroExt.snd_mul, TrivSqZeroExt.snd_zero, hfst0 a ha, hfst0 b hb, zero_smul,
         MulOpposite.op_zero, zero_smul, add_zero]
-  let f : (Fin n → ℚ) →+ IsLocalRing.CotangentSpace A :=
+  let f : (ι → ℚ) →+ IsLocalRing.CotangentSpace A :=
     { toFun := fun v ↦ IsLocalRing.toCotangentSpace A
         ⟨TrivSqZeroExt.inr v, by
           rw [TrivSqZeroExt.mem_maximalIdeal_iff, TrivSqZeroExt.fst_inr]; exact zero_mem _⟩
@@ -1288,7 +1331,7 @@ private lemma finrank_cotangentSpace_trivSqZeroExt_rat (n : ℕ) :
     rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff,
       TrivSqZeroExt.mem_maximalIdeal_iff, IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot]
     exact sub_self a.fst⟩
-  have hf_smul : ∀ (c : ℚ) (v : Fin n → ℚ), f (c • v) = σ c • f v := fun c v ↦ by
+  have hf_smul : ∀ (c : ℚ) (v : ι → ℚ), f (c • v) = σ c • f v := fun c v ↦ by
     have hc : (⟨TrivSqZeroExt.inr (c • v), by
         rw [TrivSqZeroExt.mem_maximalIdeal_iff, TrivSqZeroExt.fst_inr]; exact zero_mem _⟩ : m) =
         TrivSqZeroExt.inl c • ⟨TrivSqZeroExt.inr v, by
@@ -1298,13 +1341,9 @@ private lemma finrank_cotangentSpace_trivSqZeroExt_rat (n : ℕ) :
       IsLocalRing.residue A (TrivSqZeroExt.inl c) • IsLocalRing.toCotangentSpace A _
     rw [hc, IsLocalRing.toCotangentSpace_apply, IsLocalRing.toCotangentSpace_apply,
       m.toCotangent.map_smul, ← IsLocalRing.ResidueField.algebraMap_eq, algebraMap_smul]
-  have hfin : Module.finrank ℚ (Fin n → ℚ) =
-      Module.finrank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A) := by
-    simpa only [Cardinal.toNat_lift, Module.finrank] using congrArg Cardinal.toNat
-      (lift_rank_eq_of_equiv_equiv (R := ℚ) (R' := IsLocalRing.ResidueField A)
-        (M := Fin n → ℚ) (M' := IsLocalRing.CotangentSpace A) σ
-        (AddEquiv.ofBijective f hf_bij) hσ_bij hf_smul)
-  rw [← hfin, Module.finrank_fin_fun]
+  exact (rank_eq_of_equiv_equiv (R := ℚ) (R' := IsLocalRing.ResidueField A)
+    (M := ι → ℚ) (M₁ := IsLocalRing.CotangentSpace A) σ
+    (AddEquiv.ofBijective f hf_bij) hσ_bij hf_smul).symm
 
 /-- The infinite product `∀ n : ℕ, TrivSqZeroExt ℚ (Fin n → ℚ)` fails
 `Ring.HasUniformLocalEmbeddingDim`, as the localization at the `n`-th coordinate maximal ideal has
@@ -1336,9 +1375,29 @@ theorem not_hasUniformLocalEmbeddingDim_pi_trivSqZeroExt :
         · rw [Function.update_of_ne hk, Pi.zero_apply, zero_mul, zero_mul]⟩ }
   let e : Localization.AtPrime p ≃+* A n :=
     (IsLocalization.algEquiv p.primeCompl (Localization.AtPrime p) (A n)).toRingEquiv
-  have hdim := hv p
-  rw [finrank_cotangentSpace_eq_of_ringEquiv e, finrank_cotangentSpace_trivSqZeroExt_rat n] at hdim
-  omega
+  have hdim : Module.rank (IsLocalRing.ResidueField (A n)) (IsLocalRing.CotangentSpace (A n)) ≤ v :=
+    rank_le_natCast_of_lift_le (lift_rank_cotangentSpace_eq_of_ringEquiv e).ge (hv p)
+  rw [rank_cotangentSpace_trivSqZeroExt_rat (Fin n), rank_fun', Fintype.card_fin] at hdim
+  exact absurd (Nat.cast_le.mp hdim) (by omega)
+
+/-- The local ring `TrivSqZeroExt ℚ (ℕ → ℚ)` has infinite-dimensional cotangent space and therefore
+fails `Ring.HasUniformLocalEmbeddingDim`. -/
+theorem not_hasUniformLocalEmbeddingDim_trivSqZeroExt_nat :
+    ¬ HasUniformLocalEmbeddingDim (TrivSqZeroExt ℚ (ℕ → ℚ)) := by
+  rintro ⟨v, hv⟩
+  let A := TrivSqZeroExt ℚ (ℕ → ℚ)
+  let m := IsLocalRing.maximalIdeal A
+  let e : Localization.AtPrime m ≃+* A :=
+    (IsLocalization.atUnits A m.primeCompl
+      (fun x hx ↦ IsLocalRing.notMem_maximalIdeal.mp hx)).symm.toRingEquiv
+  have hdim : Module.rank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A) ≤ v :=
+    rank_le_natCast_of_lift_le (lift_rank_cotangentSpace_eq_of_ringEquiv e).ge (hv m)
+  rw [rank_cotangentSpace_trivSqZeroExt_rat ℕ] at hdim
+  have haleph0 : Cardinal.aleph0 ≤ Module.rank ℚ (ℕ → ℚ) := by
+    have h1 : Module.rank ℚ (ℕ →₀ ℚ) ≤ Module.rank ℚ (ℕ → ℚ) :=
+      Finsupp.lcoeFun.rank_le_of_injective DFunLike.coe_injective
+    simpa only [rank_finsupp_self', Cardinal.mk_nat] using h1
+  exact not_lt_of_ge (haleph0.trans hdim) Cardinal.natCast_lt_aleph0
 
 end Ring
 

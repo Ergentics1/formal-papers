@@ -11,13 +11,15 @@ import Mathlib.Tactic.Ring
 /-!
 # Super-Virasoro Vacuum Series and GGKMO Obstruction Series
 
-Under standard Lean axioms, formal power series identities for the GGKMO extremal elliptic genus
-classification:
+Under standard Lean axioms, formal power series definitions and identities for the GGKMO extremal
+elliptic genus classification:
 1. Relocated GGKMO index set `ggkmoExtremalIndices` and super-Virasoro vacuum coefficients
    `superVirasoroFermionCoeff` / `superVirasoroVacuumCoeff` (preserving exact verbatim signatures).
-2. Support, stabilization, elliptic symmetry, and the universal polar discriminant identity.
-3. Exact formal power series identities for `A_N(s)`, `A(-s)`, `T_{4A}(s)`, `P_odd(s)`,
-   `P_1(s)`, `P_3(s)`, `P_{31}(s)`, and `P_{40}(s)`.
+2. Support, stabilization, shift invariance, and elliptic symmetry of the vacuum coefficients.
+3. Power series units, definitions of the specialized vacuum and obstruction series `A_N(s)`,
+   `A(s)`, `A(-s)`, `P_odd(s)`, `T_{4A}(s)`, `T_{2A}(s)`, `P_1(s)`, `P_3(s)`, `P_{31}(s)`, and
+   `P_{40}(s)`, coefficient formulas for `A_N(s)` and `P_odd(s)`, and exact formal power series
+   identities for `A(s)`, `A(-s)`, `P_odd(s)`, and `T_{4A}(s)`.
 -/
 
 @[expose] public section
@@ -72,7 +74,7 @@ theorem superVirasoroVacuumCoeff_def (m n : ℕ) (l : ℤ) :
     superVirasoroVacuumCoeff m 0 l = if l = -(m : ℤ) then 1 else 0 := by
   simp [superVirasoroVacuumCoeff_def, add_eq_zero_iff_eq_neg]
 
-/-! ### 2. Support, Stabilization, Elliptic Symmetry, and Polar Discriminant -/
+/-! ### 2. Support, Stabilization, Shift Invariance, and Elliptic Symmetry -/
 
 /-- `superVirasoroFermionCoeff k n d` vanishes whenever `n < |d|`. -/
 theorem superVirasoroFermionCoeff_eq_zero_of_lt_natAbs :

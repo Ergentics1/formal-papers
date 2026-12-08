@@ -34,7 +34,7 @@ top of `PaperLib.Combinatorics.SpectralGraph.NormalizedAdjacency`, reusing
 
 ## Main declarations
 
-- `SimpleGraph.vol`, `SimpleGraph.vol_def`, `SimpleGraph.vol_add_vol_compl`,
+- `PaperLib.SimpleGraph.vol`, `SimpleGraph.vol_def`, `PaperLib.SimpleGraph.vol_add_vol_compl`,
   `SimpleGraph.edgeCutCount_le_vol`, `SimpleGraph.edgeCutCount_pos_of_connected`,
   `SimpleGraph.edgeExpansion`, `SimpleGraph.cheegerCuts`, `SimpleGraph.cheegerConstant`,
   `SimpleGraph.cheegerConstant_nonneg`, `SimpleGraph.cheegerConstant_le_one`,
@@ -57,7 +57,38 @@ top of `PaperLib.Combinatorics.SpectralGraph.NormalizedAdjacency`, reusing
 open Finset Matrix
 open scoped BigOperators
 
+namespace PaperLib.SimpleGraph
+
+section Volume
+
+variable {V : Type*} [Fintype V] (G : _root_.SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The volume `vol_G(S) := ∑ u ∈ S, G.degree u` of a vertex subset `S : Finset V`. -/
+def vol (S : Finset V) : ℕ := ∑ u ∈ S, G.degree u
+
+@[simp, grind =] theorem vol_empty : vol G ∅ = 0 := by simp [vol]
+
+/-- Volume of a singleton `{v}` equals `G.degree v`. -/
+@[simp, grind =] theorem vol_singleton (v : V) : vol G {v} = G.degree v := by simp [vol]
+
+/-- Partition identity `vol G S + vol G Sᶜ = vol G Finset.univ`. -/
+theorem vol_add_vol_compl [DecidableEq V] (S : Finset V) :
+    vol G S + vol G Sᶜ = vol G Finset.univ :=
+  Finset.sum_add_sum_compl S _
+
+/-- Monotonicity of `PaperLib.SimpleGraph.vol`. -/
+theorem vol_mono {S T : Finset V} (hST : S ⊆ T) : vol G S ≤ vol G T :=
+  Finset.sum_le_sum_of_subset hST
+
+end Volume
+
+end PaperLib.SimpleGraph
+
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph renaming
+  vol → pvol, vol_empty → pvol_empty, vol_singleton → pvol_singleton,
+  vol_add_vol_compl → pvol_add_vol_compl, vol_mono → pvol_mono
 
 /-! ### 1. Subset Volumes, Edge Expansion, and Normalized Cheeger Constant -/
 
@@ -65,47 +96,30 @@ section VolumeAndCut
 
 variable {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- The volume `vol_G(S) := ∑ u ∈ S, G.degree u` of a vertex subset `S : Finset V`. -/
-def vol (S : Finset V) : ℕ := ∑ u ∈ S, G.degree u
+/-- Definitional expansion of `PaperLib.SimpleGraph.vol`. -/
+theorem vol_def (S : Finset V) : pvol G S = ∑ u ∈ S, G.degree u := rfl
 
-/-- Definitional expansion of `SimpleGraph.vol`. -/
-theorem vol_def (S : Finset V) : G.vol S = ∑ u ∈ S, G.degree u := rfl
-
-@[simp, grind =] theorem vol_empty : G.vol ∅ = 0 := by simp [vol_def]
-
-/-- Volume of a singleton `{v}` equals `G.degree v`. -/
-@[simp, grind =] theorem vol_singleton (v : V) : G.vol {v} = G.degree v := by simp [vol_def]
-
-/-- Total graph volume `G.vol Finset.univ` equals `2 * G.edgeFinset.card`. -/
-theorem vol_univ : G.vol Finset.univ = 2 * G.edgeFinset.card := by
+/-- Total graph volume `vol G Finset.univ` equals `2 * G.edgeFinset.card`. -/
+theorem vol_univ : pvol G Finset.univ = 2 * G.edgeFinset.card := by
   rw [vol_def, G.sum_degrees_eq_twice_card_edges]
 
-/-- Partition identity `G.vol S + G.vol Sᶜ = G.vol Finset.univ`. -/
-theorem vol_add_vol_compl [DecidableEq V] (S : Finset V) :
-    G.vol S + G.vol Sᶜ = G.vol Finset.univ := by
-  rw [vol_def, vol_def, vol_def, Finset.sum_add_sum_compl]
-
-/-- Evenness of total volume: `G.vol Finset.univ = 2 * G.edgeFinset.card`. -/
+/-- Evenness of total volume: `vol G Finset.univ = 2 * G.edgeFinset.card`. -/
 theorem vol_add_vol_compl_eq_two_mul [DecidableEq V] (S : Finset V) :
-    G.vol S + G.vol Sᶜ = 2 * G.edgeFinset.card :=
-  (G.vol_add_vol_compl S).trans G.vol_univ
+    pvol G S + pvol G Sᶜ = 2 * G.edgeFinset.card :=
+  (pvol_add_vol_compl G S).trans G.vol_univ
 
-/-- Monotonicity of `SimpleGraph.vol`. -/
-theorem vol_mono {S T : Finset V} (hST : S ⊆ T) : G.vol S ≤ G.vol T :=
-  Finset.sum_le_sum_of_subset hST
-
-/-- Positivity characterization of `G.vol S`. -/
-theorem vol_pos_iff {S : Finset V} : 0 < G.vol S ↔ ∃ u ∈ S, 0 < G.degree u := by
+/-- Positivity characterization of `vol G S`. -/
+theorem vol_pos_iff {S : Finset V} : 0 < pvol G S ↔ ∃ u ∈ S, 0 < G.degree u := by
   rw [vol_def, Finset.sum_pos_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
 
 /-- When every vertex has positive degree, every nonempty subset has positive volume. -/
 theorem vol_pos_of_nonempty (hdeg : ∀ v : V, 0 < G.degree v) {S : Finset V} (hS : S.Nonempty) :
-    0 < G.vol S := by
+    0 < pvol G S := by
   obtain ⟨u, hu⟩ := hS
   exact G.vol_pos_iff.mpr ⟨u, hu, hdeg u⟩
 
-/-- Every cut counts at most the volume of either side: `G.edgeCutCount S ≤ G.vol S`. -/
-theorem edgeCutCount_le_vol [DecidableEq V] (S : Finset V) : G.edgeCutCount S ≤ G.vol S := by
+/-- Every cut counts at most the volume of either side: `G.edgeCutCount S ≤ vol G S`. -/
+theorem edgeCutCount_le_vol [DecidableEq V] (S : Finset V) : G.edgeCutCount S ≤ pvol G S := by
   rw [G.edgeCutCount_def, G.vol_def]
   have hsub : G.interedges S Sᶜ ⊆
       S.biUnion fun u ↦ (G.neighborFinset u).map
@@ -158,10 +172,10 @@ theorem exists_edgeCutCount_eq_zero_of_not_connected [DecidableEq V] [Nonempty V
     exact hb (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       (Finset.mem_filter.mp ha).2.trans hadj.reachable⟩)
 
-/-- Graph isomorphisms preserve `SimpleGraph.vol`. -/
+/-- Graph isomorphisms preserve `PaperLib.SimpleGraph.vol`. -/
 theorem Iso.vol_eq {H : SimpleGraph W} [DecidableRel H.Adj]
     (e : G ≃g H) (S : Finset V) :
-    H.vol (S.map e.toEquiv.toEmbedding) = G.vol S := by
+    pvol H (S.map e.toEquiv.toEmbedding) = pvol G S := by
   rw [H.vol_def, Finset.sum_map, G.vol_def]
   exact Finset.sum_congr rfl fun u _ ↦ by simp [e.degree_eq]
 
@@ -197,11 +211,11 @@ variable {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V) [DecidableRel
 
 /-- The edge-expansion (conductance) `|∂S| / min(vol(S), vol(Sᶜ))` of `S : Finset V`. -/
 noncomputable def edgeExpansion (S : Finset V) : ℝ :=
-  (G.edgeCutCount S : ℝ) / min (G.vol S : ℝ) (G.vol Sᶜ : ℝ)
+  (G.edgeCutCount S : ℝ) / min (pvol G S : ℝ) (pvol G Sᶜ : ℝ)
 
 /-- Definitional expansion of `SimpleGraph.edgeExpansion`. -/
 theorem edgeExpansion_def (S : Finset V) :
-    G.edgeExpansion S = (G.edgeCutCount S : ℝ) / min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) := rfl
+    G.edgeExpansion S = (G.edgeCutCount S : ℝ) / min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) := rfl
 
 /-- Complement symmetry `G.edgeExpansion Sᶜ = G.edgeExpansion S`. -/
 @[simp, grind =]
@@ -216,10 +230,10 @@ theorem edgeExpansion_nonneg (S : Finset V) : 0 ≤ G.edgeExpansion S := by
 /-- Uniform upper bound `G.edgeExpansion S ≤ 1`. -/
 theorem edgeExpansion_le_one (S : Finset V) : G.edgeExpansion S ≤ 1 := by
   rw [edgeExpansion_def]
-  by_cases hm : min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) = 0
+  by_cases hm : min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) = 0
   · rw [hm, div_zero]; norm_num
-  · have hm_pos : 0 < min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) := by
-      have hnn : 0 ≤ min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) :=
+  · have hm_pos : 0 < min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) := by
+      have hnn : 0 ≤ min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) :=
         le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)
       exact hnn.lt_of_ne' hm
     refine (div_le_one hm_pos).mpr (le_min ?_ ?_)
@@ -229,15 +243,15 @@ theorem edgeExpansion_le_one (S : Finset V) : G.edgeExpansion S ≤ 1 := by
 /-- The finite family of positive-volume vertex bipartitions `S` with `0 < vol(S)` and
 `0 < vol(Sᶜ)`. -/
 def cheegerCuts : Finset (Finset V) :=
-  Finset.univ.filter fun S ↦ 0 < G.vol S ∧ 0 < G.vol Sᶜ
+  Finset.univ.filter fun S ↦ 0 < pvol G S ∧ 0 < pvol G Sᶜ
 
 /-- Definitional expansion of `SimpleGraph.cheegerCuts`. -/
 theorem cheegerCuts_def :
-    G.cheegerCuts = Finset.univ.filter fun S ↦ 0 < G.vol S ∧ 0 < G.vol Sᶜ := rfl
+    G.cheegerCuts = Finset.univ.filter fun S ↦ 0 < pvol G S ∧ 0 < pvol G Sᶜ := rfl
 
 @[simp, grind =]
 theorem mem_cheegerCuts_iff (S : Finset V) :
-    S ∈ G.cheegerCuts ↔ 0 < G.vol S ∧ 0 < G.vol Sᶜ := by
+    S ∈ G.cheegerCuts ↔ 0 < pvol G S ∧ 0 < pvol G Sᶜ := by
   simp [cheegerCuts_def]
 
 /-- Closure of `G.cheegerCuts` under complements. -/
@@ -278,7 +292,7 @@ theorem cheegerCuts_nonempty_of_edgeFinset_nonempty (he : G.edgeFinset.Nonempty)
       rw [← G.card_neighborFinset_eq_degree]
       exact Finset.card_pos.mpr ⟨u, (G.mem_neighborFinset v u).mpr hadj.symm⟩
     refine ⟨{u}, (G.mem_cheegerCuts_iff {u}).mpr ⟨?_, ?_⟩⟩
-    · simpa [vol_singleton] using hu
+    · simpa [pvol_singleton] using hu
     · exact G.vol_pos_iff.mpr ⟨v, Finset.mem_compl.mpr (by simp [hadj.ne']), hv⟩
 
 /-- Every connected graph on `2 ≤ Fintype.card V` vertices has `G.cheegerCuts.Nonempty`. -/
@@ -336,20 +350,20 @@ theorem cheegerConstant_le_edgeExpansion {S : Finset V} (hS : S ∈ G.cheegerCut
 /-- Multiplicative form: for every `S ∈ G.cheegerCuts`,
 `G.cheegerConstant * min (vol S) (vol Sᶜ) ≤ edgeCutCount S`. -/
 theorem cheegerConstant_mul_min_vol_le {S : Finset V} (hS : S ∈ G.cheegerCuts) :
-    G.cheegerConstant * min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) ≤ (G.edgeCutCount S : ℝ) := by
+    G.cheegerConstant * min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) ≤ (G.edgeCutCount S : ℝ) := by
   obtain ⟨hv1, hv2⟩ := (G.mem_cheegerCuts_iff S).mp hS
-  have hpos : 0 < min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) :=
+  have hpos : 0 < min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) :=
     lt_min (Nat.cast_pos.mpr hv1) (Nat.cast_pos.mpr hv2)
   exact (le_div_iff₀ hpos).mp (G.cheegerConstant_le_edgeExpansion hS)
 
 /-- Attainment: whenever `G.cheegerCuts.Nonempty`, some cut `S ∈ G.cheegerCuts` with
-`G.vol S ≤ G.vol Sᶜ` attains `G.edgeExpansion S = G.cheegerConstant`. -/
+`vol G S ≤ vol G Sᶜ` attains `G.edgeExpansion S = G.cheegerConstant`. -/
 theorem exists_edgeExpansion_eq_cheegerConstant (hne : G.cheegerCuts.Nonempty) :
-    ∃ S ∈ G.cheegerCuts, G.vol S ≤ G.vol Sᶜ ∧ G.edgeExpansion S = G.cheegerConstant := by
+    ∃ S ∈ G.cheegerCuts, pvol G S ≤ pvol G Sᶜ ∧ G.edgeExpansion S = G.cheegerConstant := by
   obtain ⟨S, hS, hmin⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hne.image G.edgeExpansion))
   have hcc : G.cheegerConstant = G.edgeExpansion S :=
     (G.cheegerConstant_eq_min' hne).trans hmin.symm
-  rcases le_total (G.vol S) (G.vol Sᶜ) with hle | hge
+  rcases le_total (pvol G S) (pvol G Sᶜ) with hle | hge
   · exact ⟨S, hS, hle, hcc.symm⟩
   · refine ⟨Sᶜ, G.mem_cheegerCuts_compl.mpr hS, by simpa using hge, ?_⟩
     rw [G.edgeExpansion_compl, hcc]
@@ -365,7 +379,7 @@ theorem cheegerConstant_pos_of_connected (hconn : G.Connected) (hcard : 2 ≤ Fi
   have hcut : 0 < (G.edgeCutCount S : ℝ) :=
     Nat.cast_pos.mpr (G.edgeCutCount_pos_of_connected hconn hSne hSn)
   obtain ⟨hv1, hv2⟩ := (G.mem_cheegerCuts_iff S).mp hS
-  have hm : 0 < min (G.vol S : ℝ) (G.vol Sᶜ : ℝ) :=
+  have hm : 0 < min (pvol G S : ℝ) (pvol G Sᶜ : ℝ) :=
     lt_min (Nat.cast_pos.mpr hv1) (Nat.cast_pos.mpr hv2)
   rw [← heq, G.edgeExpansion_def]
   exact div_pos hcut hm
@@ -453,7 +467,7 @@ theorem cheegerConstant_induce_posDegree :
   have hd_adj : ∀ {a b : V}, G.Adj a b → 0 < G.degree a := fun {a b} hadj ↦ by
     rw [← G.card_neighborFinset_eq_degree]
     exact Finset.card_pos.mpr ⟨b, (G.mem_neighborFinset a b).mpr hadj⟩
-  have hvol : ∀ S : Finset V, H.vol (ρ S) = G.vol S := fun S ↦ by
+  have hvol : ∀ S : Finset V, pvol H (ρ S) = pvol G S := fun S ↦ by
     rw [H.vol_def, Finset.sum_congr rfl fun u _ ↦ hdeg_u u, G.vol_def]
     refine (Finset.sum_map (ρ S) ⟨Subtype.val, Subtype.val_injective⟩
       (fun v ↦ G.degree v)).symm.trans ?_
@@ -655,11 +669,11 @@ private lemma edge_abs_sub_eq_sum_indicator (ϕ : V → ℝ)
     simpa only [abs_sub_comm] using edge_abs_sub_eq_sum_indicator_le ϕ Δ Ak hvert hmono huv
 
 /-- **Discrete coarea inequality**: for every nonnegative `ϕ : V → ℝ` whose positive support
-satisfies `2 * G.vol {u | 0 < ϕ u} ≤ G.vol Finset.univ`,
+satisfies `2 * vol G {u | 0 < ϕ u} ≤ vol G Finset.univ`,
 `G.cheegerConstant * G.degInner ϕ 1 ≤ ∑ e ∈ G.edgeFinset, Sym2.lift |ϕ u - ϕ v| e`. -/
 theorem cheegerConstant_mul_degInner_le_sum_edgeFinset_abs_sub_of_nonneg
     (G : SimpleGraph V) [DecidableRel G.Adj] {ϕ : V → ℝ} (hnn : ∀ u : V, 0 ≤ ϕ u)
-    (hhalf : 2 * G.vol (Finset.univ.filter fun u ↦ 0 < ϕ u) ≤ G.vol Finset.univ) :
+    (hhalf : 2 * pvol G (Finset.univ.filter fun u ↦ 0 < ϕ u) ≤ pvol G Finset.univ) :
     G.cheegerConstant * G.degInner ϕ 1 ≤
       ∑ e ∈ G.edgeFinset,
         Sym2.lift ⟨fun u v ↦ |ϕ u - ϕ v|, fun _ _ ↦ abs_sub_comm _ _⟩ e := by
@@ -702,21 +716,21 @@ theorem cheegerConstant_mul_degInner_le_sum_edgeFinset_abs_sub_of_nonneg
     have hlt0 : (0 : ℝ) < L[k.val + 1]'(by omega) :=
       hL0 ▸ hpair.rel_get_of_lt (by omega : 0 < k.val + 1)
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt0.trans_le (Finset.mem_filter.mp hu).2⟩
-  have hAk_step : ∀ k, G.cheegerConstant * (G.vol (Ak k) : ℝ) ≤ (G.edgeCutCount (Ak k) : ℝ) := by
+  have hAk_step : ∀ k, G.cheegerConstant * (pvol G (Ak k) : ℝ) ≤ (G.edgeCutCount (Ak k) : ℝ) := by
     intro k
-    have hvol_le : 2 * G.vol (Ak k) ≤ G.vol Finset.univ :=
-      (Nat.mul_le_mul_left 2 (G.vol_mono (hAk_sub k))).trans hhalf
-    have hvol_compl : G.vol (Ak k) ≤ G.vol (Ak k)ᶜ := by
-      have hp := G.vol_add_vol_compl (Ak k); omega
-    by_cases hv : 0 < G.vol (Ak k)
+    have hvol_le : 2 * pvol G (Ak k) ≤ pvol G Finset.univ :=
+      (Nat.mul_le_mul_left 2 (pvol_mono G (hAk_sub k))).trans hhalf
+    have hvol_compl : pvol G (Ak k) ≤ pvol G (Ak k)ᶜ := by
+      have hp := pvol_add_vol_compl G (Ak k); omega
+    by_cases hv : 0 < pvol G (Ak k)
     · have hc : Ak k ∈ G.cheegerCuts := (G.mem_cheegerCuts_iff (Ak k)).mpr ⟨hv, by omega⟩
       have hm := G.cheegerConstant_mul_min_vol_le hc
       rwa [min_eq_left (by exact_mod_cast hvol_compl)] at hm
-    · have hv0 : G.vol (Ak k) = 0 := Nat.eq_zero_of_not_pos hv
+    · have hv0 : pvol G (Ak k) = 0 := Nat.eq_zero_of_not_pos hv
       rw [hv0, Nat.cast_zero, mul_zero]
       exact Nat.cast_nonneg _
   have hsum_step :
-      ∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (G.vol (Ak k) : ℝ)) ≤
+      ∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (pvol G (Ak k) : ℝ)) ≤
         ∑ k : Fin (L.length - 1), Δ k * (G.edgeCutCount (Ak k) : ℝ) :=
     Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hAk_step k) (hΔ_pos k).le
   have hvert : ∀ u : V, (∑ k : Fin (L.length - 1), if u ∈ Ak k then Δ k else 0) = ϕ u := by
@@ -730,11 +744,11 @@ theorem cheegerConstant_mul_degInner_le_sum_edgeFinset_abs_sub_of_nonneg
       Finset.sum_congr rfl fun k _ ↦ by rw [if_congr (hiff k) rfl rfl]
     rw [hcongr, list_telescope_prefix_sum L (idx u).1 (idx u).2, hidx_eq u, hL0, sub_zero]
   have hLHS :
-      (∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (G.vol (Ak k) : ℝ))) =
+      (∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (pvol G (Ak k) : ℝ))) =
         G.cheegerConstant * G.degInner ϕ 1 := by
     have hfactor :
-        (∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (G.vol (Ak k) : ℝ))) =
-          G.cheegerConstant * ∑ k : Fin (L.length - 1), Δ k * (G.vol (Ak k) : ℝ) := by
+        (∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (pvol G (Ak k) : ℝ))) =
+          G.cheegerConstant * ∑ k : Fin (L.length - 1), Δ k * (pvol G (Ak k) : ℝ) := by
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [hfactor]
@@ -792,20 +806,20 @@ private lemma abs_sub_posPart_add_negPart (a b : ℝ) :
 
 omit [DecidableEq V] in
 private lemma exists_weighted_median (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hV : 0 < G.vol Finset.univ) (f : V → ℝ) :
+    (hV : 0 < pvol G Finset.univ) (f : V → ℝ) :
     ∃ m : ℝ,
-      2 * G.vol (Finset.univ.filter fun u ↦ m < f u) ≤ G.vol Finset.univ ∧
-      2 * G.vol (Finset.univ.filter fun u ↦ f u < m) ≤ G.vol Finset.univ := by
+      2 * pvol G (Finset.univ.filter fun u ↦ m < f u) ≤ pvol G Finset.univ ∧
+      2 * pvol G (Finset.univ.filter fun u ↦ f u < m) ≤ pvol G Finset.univ := by
   classical
   have hne : Nonempty V := by
     by_contra h
-    have h0 : G.vol Finset.univ = 0 := by
+    have h0 : pvol G Finset.univ = 0 := by
       rw [vol_def]
       exact Finset.sum_eq_zero fun v _ ↦ (not_nonempty_iff.mp h).elim v
     omega
   let T : Finset ℝ := Finset.univ.image f
   let Tgood : Finset ℝ :=
-    T.filter fun t ↦ G.vol Finset.univ ≤ 2 * G.vol (Finset.univ.filter fun u ↦ f u ≤ t)
+    T.filter fun t ↦ pvol G Finset.univ ≤ 2 * pvol G (Finset.univ.filter fun u ↦ f u ≤ t)
   have hTgood_ne : Tgood.Nonempty := by
     have hTne : T.Nonempty := Finset.univ_nonempty.image f
     let tmax := T.max' hTne
@@ -817,22 +831,22 @@ private lemma exists_weighted_median (G : SimpleGraph V) [DecidableRel G.Adj]
     omega
   let m := Tgood.min' hTgood_ne
   have hm_mem : m ∈ Tgood := Finset.min'_mem Tgood hTgood_ne
-  have hm_ge : G.vol Finset.univ ≤ 2 * G.vol (Finset.univ.filter fun u ↦ f u ≤ m) :=
+  have hm_ge : pvol G Finset.univ ≤ 2 * pvol G (Finset.univ.filter fun u ↦ f u ≤ m) :=
     (Finset.mem_filter.mp hm_mem).2
-  have hgt : 2 * G.vol (Finset.univ.filter fun u ↦ m < f u) ≤ G.vol Finset.univ := by
+  have hgt : 2 * pvol G (Finset.univ.filter fun u ↦ m < f u) ≤ pvol G Finset.univ := by
     have hcompl : (Finset.univ.filter fun u ↦ m < f u) = (Finset.univ.filter fun u ↦ f u ≤ m)ᶜ := by
       ext u; simp [not_le]
     rw [hcompl]
-    have hp := G.vol_add_vol_compl (Finset.univ.filter fun u ↦ f u ≤ m)
+    have hp := pvol_add_vol_compl G (Finset.univ.filter fun u ↦ f u ≤ m)
     omega
-  have hlt : 2 * G.vol (Finset.univ.filter fun u ↦ f u < m) ≤ G.vol Finset.univ := by
+  have hlt : 2 * pvol G (Finset.univ.filter fun u ↦ f u < m) ≤ pvol G Finset.univ := by
     by_cases hprev : (T.filter fun t ↦ t < m).Nonempty
     · let tprev := (T.filter fun t ↦ t < m).max' hprev
       have htprev_mem : tprev ∈ T.filter fun t ↦ t < m := Finset.max'_mem _ hprev
       have htprev_lt : tprev < m := (Finset.mem_filter.mp htprev_mem).2
       have htprev_not : tprev ∉ Tgood := fun hg ↦ htprev_lt.not_ge (Finset.min'_le Tgood tprev hg)
       have htprev_strict :
-          2 * G.vol (Finset.univ.filter fun u ↦ f u ≤ tprev) < G.vol Finset.univ := by
+          2 * pvol G (Finset.univ.filter fun u ↦ f u ≤ tprev) < pvol G Finset.univ := by
         by_contra hge
         exact htprev_not
           (Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp htprev_mem).1, not_lt.mp hge⟩)
@@ -850,7 +864,7 @@ private lemma exists_weighted_median (G : SimpleGraph V) [DecidableRel G.Adj]
         intro u _ hfu
         exact hprev
           ⟨f u, Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem f (Finset.mem_univ u), hfu⟩⟩
-      rw [hempty, G.vol_empty]
+      rw [hempty, pvol_empty G]
       omega
   exact ⟨m, hgt, hlt⟩
 
@@ -862,15 +876,15 @@ theorem cheegerConstant_mul_degInner_le_two_mul_sum_edgeFinset_abs_sub
     (G.cheegerConstant / 2) * G.degInner (fun u ↦ |f u|) 1 ≤
       ∑ e ∈ G.edgeFinset,
         Sym2.lift ⟨fun u v ↦ |f u - f v|, fun _ _ ↦ abs_sub_comm _ _⟩ e := by
-  by_cases hV : 0 < G.vol Finset.univ
+  by_cases hV : 0 < pvol G Finset.univ
   · obtain ⟨m, hgt, hlt⟩ := G.exists_weighted_median hV f
     let fp : V → ℝ := fun u ↦ max (f u - m) 0
     let fm : V → ℝ := fun u ↦ max (m - f u) 0
-    have hfp_half : 2 * G.vol (Finset.univ.filter fun u ↦ 0 < fp u) ≤ G.vol Finset.univ := by
+    have hfp_half : 2 * pvol G (Finset.univ.filter fun u ↦ 0 < fp u) ≤ pvol G Finset.univ := by
       have hset : (Finset.univ.filter fun u ↦ 0 < fp u) = Finset.univ.filter fun u ↦ m < f u := by
         ext u; simp [fp, sub_pos]
       rwa [hset]
-    have hfm_half : 2 * G.vol (Finset.univ.filter fun u ↦ 0 < fm u) ≤ G.vol Finset.univ := by
+    have hfm_half : 2 * pvol G (Finset.univ.filter fun u ↦ 0 < fm u) ≤ pvol G Finset.univ := by
       have hset : (Finset.univ.filter fun u ↦ 0 < fm u) = Finset.univ.filter fun u ↦ f u < m := by
         ext u; simp [fm, sub_pos]
       rwa [hset]
@@ -896,13 +910,13 @@ theorem cheegerConstant_mul_degInner_le_two_mul_sum_edgeFinset_abs_sub
         rcases le_total (f u) m with hu | hu <;>
           simp [fp, fm, hu, sub_nonneg, abs_of_nonpos, abs_of_nonneg]
       simp [Pi.add_apply, hpm]
-    have hm_bound : |m| * (G.vol Finset.univ : ℝ) ≤ G.degInner (fun u ↦ |f u - m|) 1 := by
-      have hid : m * (G.vol Finset.univ : ℝ) = ∑ u : V, (m - f u) * (G.degree u : ℝ) := by
+    have hm_bound : |m| * (pvol G Finset.univ : ℝ) ≤ G.degInner (fun u ↦ |f u - m|) 1 := by
+      have hid : m * (pvol G Finset.univ : ℝ) = ∑ u : V, (m - f u) * (G.degree u : ℝ) := by
         have h0 : ∑ u : V, f u * (G.degree u : ℝ) = 0 := by simpa [degInner_def] using hf
         simp_rw [sub_mul]
         rw [Finset.sum_sub_distrib, h0, sub_zero, ← Finset.mul_sum, G.vol_def, Nat.cast_sum]
-      calc |m| * (G.vol Finset.univ : ℝ)
-          = |m * (G.vol Finset.univ : ℝ)| := by
+      calc |m| * (pvol G Finset.univ : ℝ)
+          = |m * (pvol G Finset.univ : ℝ)| := by
             rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)]
         _ = |∑ u : V, (m - f u) * (G.degree u : ℝ)| := congrArg abs hid
         _ ≤ ∑ u : V, |(m - f u) * (G.degree u : ℝ)| := Finset.abs_sum_le_sum_abs ..
@@ -913,7 +927,7 @@ theorem cheegerConstant_mul_degInner_le_two_mul_sum_edgeFinset_abs_sub
               Pi.one_apply, mul_one]
     have hf_bound : G.degInner (fun u ↦ |f u|) 1 ≤ 2 * G.degInner (fun u ↦ |f u - m|) 1 := by
       have htri : G.degInner (fun u ↦ |f u|) 1 ≤
-          G.degInner (fun u ↦ |f u - m|) 1 + |m| * (G.vol Finset.univ : ℝ) := by
+          G.degInner (fun u ↦ |f u - m|) 1 + |m| * (pvol G Finset.univ : ℝ) := by
         rw [G.degInner_def, G.degInner_def, G.vol_def, Nat.cast_sum, Finset.mul_sum,
           ← Finset.sum_add_distrib]
         refine Finset.sum_le_sum fun u _ ↦ ?_
@@ -933,7 +947,7 @@ theorem cheegerConstant_mul_degInner_le_two_mul_sum_edgeFinset_abs_sub
           mul_le_mul_of_nonneg_left hf_bound (div_nonneg G.cheegerConstant_nonneg (by norm_num))
       _ = G.cheegerConstant * G.degInner (fun u ↦ |f u - m|) 1 := by ring
       _ ≤ _ := hstep
-  · have hvol0 : G.vol Finset.univ = 0 := Nat.eq_zero_of_not_pos hV
+  · have hvol0 : pvol G Finset.univ = 0 := Nat.eq_zero_of_not_pos hV
     have hdeg0 : ∀ u : V, G.degree u = 0 := fun u ↦ by
       rw [G.vol_def, Finset.sum_eq_zero_iff] at hvol0
       exact hvol0 u (Finset.mem_univ u)
@@ -979,8 +993,8 @@ theorem one_sub_normAdjEigenvalue_one_le_two_mul_cheegerConstant
   · have hne := G.cheegerCuts_nonempty_of_connected hconn hcard
     obtain ⟨S, hS, hvol_le, heq⟩ := G.exists_edgeExpansion_eq_cheegerConstant hne
     obtain ⟨hva, hvb⟩ := (G.mem_cheegerCuts_iff S).mp hS
-    let a : ℝ := G.vol S
-    let b : ℝ := G.vol Sᶜ
+    let a : ℝ := pvol G S
+    let b : ℝ := pvol G Sᶜ
     have ha_pos : 0 < a := Nat.cast_pos.mpr hva
     have hb_pos : 0 < b := Nat.cast_pos.mpr hvb
     let f : V → ℝ := fun v ↦ if v ∈ S then b else -a
@@ -1071,19 +1085,19 @@ theorem cheegerConstant_sq_div_two_le (G : SimpleGraph V) [DecidableRel G.Adj]
     let Sneg : Finset V := Finset.univ.filter fun u ↦ 0 < -f₀ u
     have hdisj : Disjoint Spos Sneg :=
       Finset.disjoint_filter.mpr fun u _ h1 h2 ↦ by linarith
-    have hvol_sum : G.vol Spos + G.vol Sneg ≤ G.vol Finset.univ := by
+    have hvol_sum : pvol G Spos + pvol G Sneg ≤ pvol G Finset.univ := by
       rw [G.vol_def, G.vol_def, ← Finset.sum_union hdisj]
-      exact G.vol_mono (Finset.subset_univ _)
+      exact pvol_mono G (Finset.subset_univ _)
     obtain ⟨f, hnorm, hf1, heig, hhalf_f⟩ :
         ∃ f : V → ℝ, G.degNorm f = 1 ∧ G.degInner f 1 = 0 ∧
           G.normWalkMatrix *ᵥ f = μ₁ • f ∧
-          2 * G.vol (Finset.univ.filter fun u ↦ 0 < f u) ≤ G.vol Finset.univ := by
-      by_cases h : 2 * G.vol Spos ≤ G.vol Finset.univ
+          2 * pvol G (Finset.univ.filter fun u ↦ 0 < f u) ≤ pvol G Finset.univ := by
+      by_cases h : 2 * pvol G Spos ≤ pvol G Finset.univ
       · exact ⟨f₀, hnorm₀, hf₀1, heig₀, h⟩
       · refine ⟨-f₀, by simpa [degNorm_def] using hnorm₀, ?_, ?_, ?_⟩
         · rw [G.degInner_neg_left, hf₀1, neg_zero]
         · rw [Matrix.mulVec_neg, heig₀, smul_neg]
-        · change 2 * G.vol Sneg ≤ _; omega
+        · change 2 * pvol G Sneg ≤ _; omega
     let g : V → ℝ := fun u ↦ max (f u) 0
     have hg_nn : ∀ u : V, 0 ≤ g u := fun u ↦ le_max_right (f u) 0
     have hgg_pos : 0 < G.degInner g g := by
@@ -1136,7 +1150,7 @@ theorem cheegerConstant_sq_div_two_le (G : SimpleGraph V) [DecidableRel G.Adj]
       rw [← G.degInner_add_normWalkMatrix g]
       linarith [G.degInner_sub_normWalkMatrix g]
     let ϕ : V → ℝ := fun u ↦ (g u) ^ 2
-    have hϕ_half : 2 * G.vol (Finset.univ.filter fun u ↦ 0 < ϕ u) ≤ G.vol Finset.univ := by
+    have hϕ_half : 2 * pvol G (Finset.univ.filter fun u ↦ 0 < ϕ u) ≤ pvol G Finset.univ := by
       have hset : (Finset.univ.filter fun u ↦ 0 < ϕ u) = Finset.univ.filter fun u ↦ 0 < f u := by
         ext u
         simp only [ϕ, g, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1216,7 +1230,7 @@ theorem cheegerConstant_bot_fin_one :
     (⊥ : SimpleGraph (Fin 1)).cheegerConstant = 0 := by
   have hne : ¬ (⊥ : SimpleGraph (Fin 1)).cheegerCuts.Nonempty := fun ⟨S, hS⟩ ↦ by
     obtain ⟨hv, _⟩ := (mem_cheegerCuts_iff _ S).mp hS
-    have hv0 : (⊥ : SimpleGraph (Fin 1)).vol S = 0 := by simp [vol_def]
+    have hv0 : pvol (⊥ : SimpleGraph (Fin 1)) S = 0 := by simp [vol_def]
     omega
   exact cheegerConstant_eq_zero_of_not_nonempty _ hne
 
@@ -1237,8 +1251,8 @@ theorem cheegerConstant_top_fin_two :
       have hc : S.card < 2 := Finset.card_lt_card (Finset.ssubset_univ_iff.mpr hSn)
       have hp := hSne.card_pos
       omega
-    have hvolS : G.vol S = 1 := by simp [vol_def, hdeg, hScard]
-    have hvolSc : G.vol Sᶜ = 1 := by
+    have hvolS : pvol G S = 1 := by simp [vol_def, hdeg, hScard]
+    have hvolSc : pvol G Sᶜ = 1 := by
       have hc : Sᶜ.card = 1 := by rw [Finset.card_compl, Fintype.card_fin, hScard]
       simp [vol_def, hdeg, hc]
     have hcut1 : 0 < G.edgeCutCount S := G.edgeCutCount_pos_of_connected connected_top hSne hSn
@@ -1270,13 +1284,13 @@ theorem cheegerConstant_top_fin_three :
     obtain ⟨hSne, _⟩ := (G.mem_cheegerCuts_iff_of_degree_pos (fun v ↦ by simp [hdeg v]) S).mp hS
     have hScard : S.card = 1 := by
       have hp := hSne.card_pos
-      have hv1 : G.vol S = 2 * S.card := by simp [vol_def, hdeg]; ring
-      have hv2 : G.vol Sᶜ = 2 * (3 - S.card) := by
+      have hv1 : pvol G S = 2 * S.card := by simp [vol_def, hdeg]; ring
+      have hv2 : pvol G Sᶜ = 2 * (3 - S.card) := by
         rw [vol_def]
         simp [hdeg, Finset.card_compl, Nat.mul_comm]
       omega
-    have hvolS : G.vol S = 2 := by simp [vol_def, hdeg, hScard]
-    have hvolSc : G.vol Sᶜ = 4 := by
+    have hvolS : pvol G S = 2 := by simp [vol_def, hdeg, hScard]
+    have hvolSc : pvol G Sᶜ = 4 := by
       have hc : Sᶜ.card = 2 := by rw [Finset.card_compl, Fintype.card_fin, hScard]
       simp [vol_def, hdeg, hc]
     have hcut_eq : G.edgeCutCount S = 2 := by
@@ -1332,10 +1346,10 @@ theorem cheegerConstant_cycleGraph_four :
       ⟨⟨0, by simp [S]⟩, fun h ↦ by
         have hc := congrArg Finset.card h
         norm_num [S] at hc⟩
-    have hvolS : G.vol S = 4 := by
+    have hvolS : pvol G S = 4 := by
       rw [G.vol_def, Finset.sum_pair (by decide), hreg.degree_eq 0, hreg.degree_eq 1]
-    have hvolSc : G.vol Sᶜ = 4 := by
-      have hp := G.vol_add_vol_compl S
+    have hvolSc : pvol G Sᶜ = 4 := by
+      have hp := pvol_add_vol_compl G S
       rw [G.vol_def Finset.univ, show ∑ u : Fin 4, G.degree u = 4 * 2 from by
         simp [hreg.degree_eq]] at hp
       omega
@@ -1375,7 +1389,7 @@ theorem cheegerConstant_k2_disjoint_k1 :
       · fin_cases a <;> fin_cases b <;> simp [G]
       · simp [G]
     rw [hset, Finset.card_singleton]
-  have hvol_univ : G.vol Finset.univ = 2 := by
+  have hvol_univ : pvol G Finset.univ = 2 := by
     rw [G.vol_def, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one, hdeg_l 0 _,
       hdeg_l 1 _, hdeg_r _]
   have hadj01 : G.Adj (.inl 0) (.inl 1) := SimpleGraph.sum_adj_inl.mpr (by decide)
@@ -1385,21 +1399,21 @@ theorem cheegerConstant_k2_disjoint_k1 :
       G.cheegerCuts_nonempty_of_edgeFinset_nonempty ⟨s(.inl 0, .inl 1), G.mem_edgeFinset.mpr hadj01⟩
     obtain ⟨S, hS, hvol_le, heq⟩ := G.exists_edgeExpansion_eq_cheegerConstant hne
     obtain ⟨hv1, hv2⟩ := (G.mem_cheegerCuts_iff S).mp hS
-    have hvol_S1 : G.vol S = 1 := by
-      have hp := G.vol_add_vol_compl S
+    have hvol_S1 : pvol G S = 1 := by
+      have hp := pvol_add_vol_compl G S
       omega
-    have hvol_Sc1 : G.vol Sᶜ = 1 := by
-      have hp := G.vol_add_vol_compl S
+    have hvol_Sc1 : pvol G Sᶜ = 1 := by
+      have hp := pvol_add_vol_compl G S
       omega
     have hsplit : (.inl 0 ∈ S ∧ .inl 1 ∉ S) ∨ (.inl 1 ∈ S ∧ .inl 0 ∉ S) := by
       by_contra h
       push Not at h
       by_cases h0 : .inl (0 : Fin 2) ∈ S
       · have h1 : .inl (1 : Fin 2) ∈ S := h.1 h0
-        have hle : G.vol {.inl 0, .inl 1} ≤ G.vol S := G.vol_mono fun x hx ↦ by
+        have hle : pvol G {.inl 0, .inl 1} ≤ pvol G S := pvol_mono G fun x hx ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hx
           rcases hx with rfl | rfl <;> assumption
-        have h2 : G.vol {.inl 0, .inl 1} = 2 := by
+        have h2 : pvol G {.inl 0, .inl 1} = 2 := by
           rw [G.vol_def, Finset.sum_pair (by decide), hdeg_l 0 _, hdeg_l 1 _]
         omega
       · have h1 : .inl (1 : Fin 2) ∉ S := fun h1' ↦ h0 (h.2 h1')
@@ -1407,8 +1421,8 @@ theorem cheegerConstant_k2_disjoint_k1 :
           rcases x with a | a
           · fin_cases a <;> contradiction
           · simp [Fin.eq_zero a]
-        have hle : G.vol S ≤ G.vol {.inr 0} := G.vol_mono hsub
-        have h0' : G.vol {.inr 0} = 0 := by rw [G.vol_singleton, hdeg_r _]
+        have hle : pvol G S ≤ pvol G {.inr 0} := pvol_mono G hsub
+        have h0' : pvol G {.inr 0} = 0 := by rw [pvol_singleton G, hdeg_r _]
         omega
     have hcut_pos : 0 < G.edgeCutCount S := by
       rw [G.edgeCutCount_eq_card_filter]

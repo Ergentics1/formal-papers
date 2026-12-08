@@ -95,7 +95,7 @@ private lemma exists_component_of_not_connected {G : SimpleGraph V} {T : Set V}
 
 private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
     {G : SimpleGraph V} (h3 : G.IsVertexConnected 3) (h5 : 5 ≤ Fintype.card V)
-    {x y : V} (hxy : G.Adj x y) (hnc : ¬ (contractVertex G x y).IsVertexConnected 3) :
+    {x y : V} (hxy : G.Adj x y) (hnc : ¬ (contractEdgeSubtype G x y).IsVertexConnected 3) :
     ∃ w : V, w ≠ x ∧ w ≠ y ∧ ¬ (G.induce ({x, y, w} : Set V)ᶜ).Connected := by
   classical
   have hcard' : 4 ≤ Fintype.card {v : V // v ≠ y} := by
@@ -128,7 +128,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
       refine ⟨⟨w.1.1, hwSV⟩, ?_⟩
       simp only [φ, w.1.2, ↓reduceDIte]
     have hφ_step : ∀ u v : ((SV : Set V)ᶜ : Set V), G.Adj u.1 v.1 →
-        φ u = φ v ∨ ((contractVertex G x y).induce (S : Set _)ᶜ).Adj (φ u) (φ v) := by
+        φ u = φ v ∨ ((contractEdgeSubtype G x y).induce (S : Set _)ᶜ).Adj (φ u) (φ v) := by
       intro u v huv
       by_cases hu : u.1 = y
       · by_cases hv : v.1 = y
@@ -153,7 +153,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
           exact ⟨fun h ↦ G.ne_of_adj huv (congrArg (fun t : {t : V // t ≠ y} ↦ t.1) h),
             Or.inl huv⟩
     have hφ_reach : ∀ a b : ((SV : Set V)ᶜ : Set V),
-        ((contractVertex G x y).induce (S : Set _)ᶜ).Reachable (φ a) (φ b) := by
+        ((contractEdgeSubtype G x y).induce (S : Set _)ᶜ).Reachable (φ a) (φ b) := by
       intro a b
       obtain ⟨p⟩ := hconnSV a b
       induction p with
@@ -178,7 +178,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
       exact ⟨hall v, fun h ↦ h ▸ hzS⟩
     have hconnXY : (G.induce ({x, y} : Set V)ᶜ).Connected :=
       connected_induce_compl_pair_of_threeConnected h3 x y
-    let e : (contractVertex G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y} : Set V)ᶜ :=
+    let e : (contractEdgeSubtype G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y} : Set V)ᶜ :=
       { toFun := fun v ↦ ⟨v.1.1, by
           rintro (hx | hy)
           · have hvz : v.1 = z := Subtype.ext hx
@@ -194,7 +194,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
             a.2 (Finset.mem_coe.mpr ((Subtype.ext h : a.1 = z) ▸ hzS))
           have hbx : b.1.1 ≠ x := fun h ↦
             b.2 (Finset.mem_coe.mpr ((Subtype.ext h : b.1 = z) ▸ hzS))
-          change G.Adj a.1.1 b.1.1 ↔ (contractVertex G x y).Adj a.1 b.1
+          change G.Adj a.1.1 b.1.1 ↔ (contractEdgeSubtype G x y).Adj a.1 b.1
           constructor
           · intro h; exact ⟨fun he ↦ G.ne_of_adj h (congrArg Subtype.val he), Or.inl h⟩
           · rintro ⟨_, h | ⟨ha, _⟩ | ⟨hb, _⟩⟩
@@ -216,7 +216,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
     rw [← hfeq]
     ext v; simp
   refine ⟨w'.1, fun h ↦ hw'ne (Subtype.ext h), w'.2, fun hconnW ↦ hSnc ?_⟩
-  let e : (contractVertex G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y, w'.1} : Set V)ᶜ :=
+  let e : (contractEdgeSubtype G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y, w'.1} : Set V)ᶜ :=
     { toFun := fun v ↦ ⟨v.1.1, by
         rintro (hx | hy | hw)
         · exact v.2 (Finset.mem_coe.mpr ((Subtype.ext hx : v.1 = z) ▸ hzS))
@@ -235,7 +235,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
           a.2 (Finset.mem_coe.mpr ((Subtype.ext h : a.1 = z) ▸ hzS))
         have hbx : b.1.1 ≠ x := fun h ↦
           b.2 (Finset.mem_coe.mpr ((Subtype.ext h : b.1 = z) ▸ hzS))
-        change G.Adj a.1.1 b.1.1 ↔ (contractVertex G x y).Adj a.1 b.1
+        change G.Adj a.1.1 b.1.1 ↔ (contractEdgeSubtype G x y).Adj a.1 b.1
         constructor
         · intro h; exact ⟨fun he ↦ G.ne_of_adj h (congrArg Subtype.val he), Or.inl h⟩
         · rintro ⟨_, h | ⟨ha, _⟩ | ⟨hb, _⟩⟩
@@ -248,7 +248,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
 least $5$ vertices has an edge whose contraction produces a $3$-vertex-connected graph. -/
 theorem exists_contractible_edge_of_threeConnected [Finite V] {G : SimpleGraph V}
     (h3 : G.IsVertexConnected 3) (h5 : 5 ≤ Nat.card V) :
-    ∃ x y : V, G.Adj x y ∧ (contractVertex G x y).IsVertexConnected 3 := by
+    ∃ x y : V, G.Adj x y ∧ (contractEdgeSubtype G x y).IsVertexConnected 3 := by
   cases nonempty_fintype V
   classical
   have h5' : 5 ≤ Fintype.card V := by rwa [Nat.card_eq_fintype_card] at h5

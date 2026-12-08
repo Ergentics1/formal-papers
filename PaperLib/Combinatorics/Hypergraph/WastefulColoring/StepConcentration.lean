@@ -557,9 +557,7 @@ theorem exists_wastefulColoring_step {k : ℕ} {V : Type*} [Fintype V] [Nonempty
     (symmetric_lovasz_local_lemma_four_mul_pos hdep hd_one hp_bound hdeg_bound hlll_crit)
   let H' : UniformHypergraph k V := uncoloredHypergraph H L ω₀
   have hH'_sub : H'.edges ⊆ H.edges := uncoloredHypergraph_edges_subset H L ω₀
-  have hH'_lin : H'.IsLinear := by
-    rw [isLinear_iff]
-    exact fun e₁ he₁ e₂ he₂ hne ↦ hlin (hH'_sub he₁) (hH'_sub he₂) hne
+  have hH'_lin : H'.IsLinear := hlin.subset hH'_sub
   have hH'_deg : H'.maxDegree ≤ Δ := by
     refine (H'.maxDegree_le_of_forall_degree_le fun v ↦ ?_).trans hdeg
     refine (show H'.degree v ≤ H.degree v from ?_).trans (H.degree_le_maxDegree v)

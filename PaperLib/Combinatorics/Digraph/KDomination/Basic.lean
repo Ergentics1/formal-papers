@@ -695,7 +695,7 @@ theorem isKDominatingSet_one_iff (G : SimpleGraph V) (X : Set V) :
     G.IsKDominatingSet 1 X ↔ G.IsDominatingSet X := by
   rw [isKDominatingSet_def, Digraph.isKDominatingSet_one_iff, SimpleGraph.isDominatingSet_iff]
   refine forall_congr' fun v ↦ ?_
-  simp only [SimpleGraph.toDigraph_adj]
+  simp only [SimpleGraph.toDigraph_adj, or_iff_not_imp_left]
   exact ⟨fun h hv ↦ let ⟨u, hu, huv⟩ := h hv; ⟨u, hu, huv.symm⟩,
     fun h hv ↦ let ⟨u, hu, hvu⟩ := h hv; ⟨u, hu, hvu.symm⟩⟩
 

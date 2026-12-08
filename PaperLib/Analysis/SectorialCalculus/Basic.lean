@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
+import PaperLib.Analysis.UnboundedOperator.ClosedRange
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.Convex.Uniform.Basic
@@ -43,7 +44,7 @@ $\omega \in [0, \pi)$ on complex normed, reflexive Banach, and Hilbert spaces, b
   reflexive complex Banach spaces and complex Hilbert spaces.
 - `LinearPMap.adjoint_adjoint_eq`, `LinearPMap.isResolventAt_adjoint_iff`,
   `LinearPMap.conj_mem_resolventSet_adjoint_iff`, `LinearPMap.adjoint_resolvent_eq`,
-  `LinearPMap.ker_adjoint_eq_orthogonal_range`, `LinearPMap.IsSectorialOfAngle.adjoint`,
+  `LinearPMap.IsSectorialOfAngle.adjoint`,
   `LinearPMap.IsSectorialOfAngle.ker_adjoint_eq_bot_of_ker_eq_bot`: Hilbert-space adjoint
   resolvent duality and preservation of sectoriality and injectivity under taking adjoints.
 - `LinearPMap.pow`, `LinearPMap.resolvent_mem_domainPow_succ`,
@@ -657,26 +658,6 @@ theorem adjoint_resolvent_eq {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain : Set
   resolvent_eq_of_isResolventAt
     ((isResolventAt_adjoint_iff hAd hAc).mpr (isResolventAt_resolvent hz))
 
-/-- For a densely defined operator $A$ on a complex Hilbert space,
-$\ker(A^\dagger) = (\mathrm{ran}\, A)^\perp$. -/
-theorem ker_adjoint_eq_orthogonal_range {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain : Set H)) :
-    A.adjoint.ker = (LinearMap.range A.toFun)ᗮ := by
-  ext y; rw [Submodule.mem_orthogonal]
-  refine ⟨fun hy z hz ↦ ?_, fun hy ↦ ?_⟩
-  · obtain ⟨u, rfl⟩ := LinearMap.mem_range.mp hz
-    obtain ⟨v, hvy, hv0⟩ := mem_ker_iff.mp hy
-    have hmem : (y, (0 : H)) ∈ A.adjoint.graph := A.adjoint.mem_graph_iff.mpr ⟨v, hvy.symm, hv0⟩
-    rw [adjoint_graph_eq_graph_adjoint hAd, Submodule.mem_adjoint_iff] at hmem
-    simpa only [inner_zero_right, sub_zero, toFun_eq_coe] using hmem (u : H) (A u) (A.mem_graph u)
-  · have hmem : (y, (0 : H)) ∈ A.adjoint.graph := by
-      rw [adjoint_graph_eq_graph_adjoint hAd, Submodule.mem_adjoint_iff]
-      intro a b hab
-      obtain ⟨u, _, rfl⟩ := A.mem_graph_iff.mp hab
-      simp only [inner_zero_right, sub_zero]
-      exact hy (A u) (LinearMap.mem_range_self A.toFun u)
-    obtain ⟨v, hvy, hv0⟩ := A.adjoint.mem_graph_iff.mp hmem
-    exact mem_ker_iff.mpr ⟨v, hvy.symm, hv0⟩
-
 private lemma surjective_inclusionInDoubleDual_hilbert :
     Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ H) := by
   let : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
@@ -729,7 +710,7 @@ theorem adjoint (hA : A.IsSectorialOfAngle ω) : A.adjoint.IsSectorialOfAngle ω
 $A^\dagger$ is also injective. -/
 theorem ker_adjoint_eq_bot_of_ker_eq_bot (hA : A.IsSectorialOfAngle ω) (hker : A.ker = ⊥) :
     A.adjoint.ker = ⊥ := by
-  rw [ker_adjoint_eq_orthogonal_range hA.dense_domain]
+  rw [ker_adjoint_eq_orthogonal_range hA.dense_domain, PaperLib.LinearPMap.range_def]
   exact Submodule.topologicalClosure_eq_top_iff.mp
     (Submodule.dense_iff_topologicalClosure_eq_top.mp
       (hA.ker_eq_bot_iff_dense_range_hilbert.mp hker))

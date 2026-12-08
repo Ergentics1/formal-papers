@@ -256,9 +256,9 @@ variable {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGr
 
 /-- General edge-weighted sum decomposition for a complete join `G.join H`. -/
 theorem edgeWeightSum_join (w : (V ⊕ W) → (V ⊕ W) → ℝ) (hw : ∀ x y, w x y = w y x) :
-    (G.join H).edgeWeightSum w hw =
-      G.edgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) +
-        H.edgeWeightSum (fun v₁ v₂ ↦ w (.inr v₁) (.inr v₂)) (fun _ _ ↦ hw _ _) +
+    (G.join H).symEdgeWeightSum w hw =
+      G.symEdgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) +
+        H.symEdgeWeightSum (fun v₁ v₂ ↦ w (.inr v₁) (.inr v₂)) (fun _ _ ↦ hw _ _) +
         ∑ u : V, ∑ v : W, w (.inl u) (.inr v) := by
   classical
   let E₁ : Finset (Sym2 (V ⊕ W)) := G.edgeFinset.map sym2InlEmb
@@ -310,12 +310,12 @@ theorem edgeWeightSum_join (w : (V ⊕ W) → (V ⊕ W) → ℝ) (hw : ∀ x y, 
       exact sym2_inr_inr_ne_inl_inr h.symm
   rw [edgeWeightSum_def, hE, Finset.sum_union hd123, Finset.sum_union hd12]
   have hS₁ : ∑ e ∈ E₁, Sym2.lift ⟨w, hw⟩ e =
-      G.edgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) := by
+      G.symEdgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) := by
     rw [edgeWeightSum_def, Finset.sum_map]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     induction e using Sym2.ind with | _ u₁ u₂ => rfl
   have hS₂ : ∑ e ∈ E₂, Sym2.lift ⟨w, hw⟩ e =
-      H.edgeWeightSum (fun v₁ v₂ ↦ w (.inr v₁) (.inr v₂)) (fun _ _ ↦ hw _ _) := by
+      H.symEdgeWeightSum (fun v₁ v₂ ↦ w (.inr v₁) (.inr v₂)) (fun _ _ ↦ hw _ _) := by
     rw [edgeWeightSum_def, Finset.sum_map]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     induction e using Sym2.ind with | _ v₁ v₂ => rfl
@@ -362,10 +362,10 @@ theorem IsRegularOfDegree.edgeDegreeSum_join {d₁ d₂ : ℕ}
 /-- General edge-weighted sum decomposition for a corona product `G.corona H`. -/
 theorem edgeWeightSum_corona [DecidableEq V]
     (w : (V ⊕ (V × W)) → (V ⊕ (V × W)) → ℝ) (hw : ∀ x y, w x y = w y x) :
-    (G.corona H).edgeWeightSum w hw =
-      G.edgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) +
+    (G.corona H).symEdgeWeightSum w hw =
+      G.symEdgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) +
         (∑ u : V, ∑ v : W, w (.inl u) (.inr (u, v))) +
-        ∑ u : V, H.edgeWeightSum (fun v₁ v₂ ↦ w (.inr (u, v₁)) (.inr (u, v₂)))
+        ∑ u : V, H.symEdgeWeightSum (fun v₁ v₂ ↦ w (.inr (u, v₁)) (.inr (u, v₂)))
           (fun _ _ ↦ hw _ _) := by
   classical
   let E₁ : Finset (Sym2 (V ⊕ (V × W))) := G.edgeFinset.map coronaBaseEmb
@@ -467,7 +467,7 @@ theorem edgeWeightSum_corona [DecidableEq V]
       · exact hu (congrArg Prod.fst (Sum.inr.inj h'))
   rw [edgeWeightSum_def, hE, Finset.sum_union hd123, Finset.sum_union hd12]
   have hS₁ : ∑ e ∈ E₁, Sym2.lift ⟨w, hw⟩ e =
-      G.edgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) := by
+      G.symEdgeWeightSum (fun u₁ u₂ ↦ w (.inl u₁) (.inl u₂)) (fun _ _ ↦ hw _ _) := by
     rw [edgeWeightSum_def, Finset.sum_map]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     induction e using Sym2.ind with | _ u₁ u₂ => rfl
@@ -475,7 +475,7 @@ theorem edgeWeightSum_corona [DecidableEq V]
     rw [Finset.sum_map, Fintype.sum_prod_type]
     rfl
   have hS₃ : ∑ e ∈ E₃, Sym2.lift ⟨w, hw⟩ e =
-      ∑ u : V, H.edgeWeightSum (fun v₁ v₂ ↦ w (.inr (u, v₁)) (.inr (u, v₂)))
+      ∑ u : V, H.symEdgeWeightSum (fun v₁ v₂ ↦ w (.inr (u, v₁)) (.inr (u, v₂)))
         (fun _ _ ↦ hw _ _) := by
     rw [Finset.sum_biUnion hFdisj]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -499,7 +499,7 @@ theorem edgeDegreeSum_corona [DecidableEq V] (w : ℕ → ℕ → ℝ) (hw : ∀
     rw [degree_corona_inl, degree_corona_inl]
   · refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
     rw [degree_corona_inl, PaperLib.SimpleGraph.degree_corona_inr]
-  · have hsum : ∑ u : V, H.edgeWeightSum
+  · have hsum : ∑ u : V, H.symEdgeWeightSum
         (fun v₁ v₂ ↦ w ((G.corona H).degree (.inr (u, v₁))) ((G.corona H).degree (.inr (u, v₂))))
         (fun _ _ ↦ hw _ _) =
         ∑ _ : V, H.edgeDegreeSum (fun x y ↦ w (1 + x) (1 + y)) (fun _ _ ↦ hw _ _) := by

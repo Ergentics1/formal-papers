@@ -446,14 +446,14 @@ noncomputable def sebastianiThomAlgEquiv {σ₁ σ₂ k : Type*} [Field k] [Fini
     rw [Ideal.span_le, Set.range_subset_iff]
     rintro (i | j)
     · have hXi : (X i : MvPowerSeries σ₁ k) ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ₁ k) := by
-        simp [maximalIdeal_eq_ker_constantCoeff]
+        simp [PaperLib.SingularityTheory.maximalIdeal_eq_ker_constantCoeff]
       have hmem : mkMilnor f (X i ^ N) = 0 := RingTheory.mkMilnor_eq_zero_iff.mpr
         (hN₁ (Ideal.pow_le_pow_right (le_max_left N₁ N₂) (Ideal.pow_mem_pow hXi N)))
       have h1 := sebastianiThomAlgHom_tmul f g (X i ^ N) 1
       rw [hmem, TensorProduct.zero_tmul, map_zero, map_one, mul_one, map_pow, rename_X] at h1
       exact RingTheory.mkMilnor_eq_zero_iff.mp h1.symm
     · have hXj : (X j : MvPowerSeries σ₂ k) ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ₂ k) := by
-        simp [maximalIdeal_eq_ker_constantCoeff]
+        simp [PaperLib.SingularityTheory.maximalIdeal_eq_ker_constantCoeff]
       have hmem : mkMilnor g (X j ^ N) = 0 := RingTheory.mkMilnor_eq_zero_iff.mpr
         (hN₂ (Ideal.pow_le_pow_right (le_max_right N₁ N₂) (Ideal.pow_mem_pow hXj N)))
       have h1 := sebastianiThomAlgHom_tmul f g 1 (X j ^ N)

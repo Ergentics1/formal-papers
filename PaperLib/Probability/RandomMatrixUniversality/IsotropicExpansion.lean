@@ -3,12 +3,11 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.StrongLocalLaw
 
 /-!
-# Isotropic Resolvent Expansion and Odd-Degree Single-Block Power Counting
+# Isotropic Resolvent Expansion
 
-Deterministic Schur-complement and rank-one update identities for isotropic resolvent forms
-`⟪v, G(z) v⟫` and their off-diagonal parts `Z(v) = ∑_{a ≠ b} v̄_a G_{ab} v_b`; the universal
-odd-degree single-block power-counting theorem for independent centered Wigner rows; and the
-conditional `partialExp` bound on the `IndepOf (upperTouchSet i)` isotropic good event.
+Deterministic Schur-complement, rank-one update, isotropic Ward, spectral representation, and
+finite geometric-series expansion identities for isotropic resolvent forms `⟪v, G(z) v⟫` and
+their off-diagonal parts `Z(v) = ∑_{a ≠ b} v̄_a G_{ab} v_b`.
 -/
 
 public section

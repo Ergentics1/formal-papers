@@ -544,10 +544,10 @@ theorem MSBoundedFormula.isPositiveExistential_equivSingleSorted_iff {n : ℕ}
 theorem MSBoundedFormula.isPositive_equivSingleSorted_iff {n : ℕ}
     (φ : (MSLanguage.ofSingleSorted L₀).MSBoundedFormula (fun _ : Unit ↦ α)
       (List.replicate n ())) :
-    (MSBoundedFormula.equivSingleSorted n φ).IsPositive ↔ φ.IsPositive := by
+    (MSBoundedFormula.equivSingleSorted n φ).IsPositiveBotTop ↔ φ.IsPositive := by
   constructor
   · intro h
-    suffices ∀ {m : ℕ} {ψ : L₀.BoundedFormula α m}, ψ.IsPositive →
+    suffices ∀ {m : ℕ} {ψ : L₀.BoundedFormula α m}, ψ.IsPositiveBotTop →
         (MSBoundedFormula.ofSingleSorted (L₀ := L₀) ψ).IsPositive by
       have h' := this h
       rwa [← (MSBoundedFormula.equivSingleSorted n).left_inv φ]
@@ -568,7 +568,7 @@ theorem MSBoundedFormula.isPositive_equivSingleSorted_iff {n : ℕ}
         {ψ : (MSLanguage.ofSingleSorted L₀).MSBoundedFormula (fun _ : Unit ↦ α) Γ},
         ψ.IsPositive →
         ∀ (m : ℕ) (hΓ : Γ = List.replicate m ()),
-          (MSBoundedFormula.toSingleSorted (hΓ ▸ ψ)).IsPositive from
+          (MSBoundedFormula.toSingleSorted (hΓ ▸ ψ)).IsPositiveBotTop from
       this h n rfl
     intro Γ ψ hψ
     induction hψ with

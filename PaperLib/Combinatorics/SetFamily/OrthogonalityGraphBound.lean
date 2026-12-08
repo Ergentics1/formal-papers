@@ -24,7 +24,7 @@ independence number and forbidden symmetric-difference families across all posit
 * `SimpleGraph.indepNum_orthogonalityGraph_le_div`: Hoffman spectral independence-number bound
   `d * (orthogonalityGraph d).indepNum ≤ 2 ^ d` for `0 < d` and `4 ∣ d`.
 * `SimpleGraph.lovaszTheta_compl_orthogonalityGraph`: exact Lovász theta number
-  `(orthogonalityGraph d)ᶜ.lovaszTheta = d` for `0 < d` and `4 ∣ d`.
+  `lovaszTheta (orthogonalityGraph d)ᶜ = d` for `0 < d` and `4 ∣ d`.
 * `SimpleGraph.orthogonalRank_orthogonalityGraph`: exact complex orthogonal rank
   `(orthogonalityGraph d).orthogonalRank = d` for `0 < d` and `4 ∣ d`.
 * `Finset.sq_card_mul_card_div_four_pow_le_sharp`: sharp 3-square parametric Frankl–Rödl bound
@@ -48,6 +48,8 @@ open scoped Matrix symmDiff
 /-! ### Part 1: Boolean Fourier Analysis, Krawtchouk Spectrum, Hoffman Bound, and Orthogonal Rank -/
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (lovaszTheta)
 
 private def boolChar {d : ℕ} (T : Finset (Fin d)) (u : Fin d → Bool) : ℝ :=
   ∏ i ∈ T, if u i then (-1 : ℝ) else 1
@@ -617,7 +619,7 @@ private lemma orthGraph_hasOrthogonalRep {d : ℕ} (hd : 0 < d) :
     cases hu : u i <;> cases hv : v i <;> simp [hu, hv]
 
 private lemma orthGraph_hoffman_lower {d : ℕ} (hd : 0 < d) (h4 : 4 ∣ d) :
-    (d : ℝ) ≤ (orthogonalityGraph d)ᶜ.lovaszTheta := by
+    (d : ℝ) ≤ lovaszTheta (orthogonalityGraph d)ᶜ := by
   set V := Fin d → Bool
   let A : Matrix V V ℝ := (orthogonalityGraph d).adjMatrix ℝ
   have hA_mem : A ∈ (orthogonalityGraph d).weightedAdjSet :=
@@ -705,9 +707,9 @@ private lemma orthGraph_hoffman_lower {d : ℕ} (hd : 0 < d) (h4 : 4 ∣ d) :
   linarith
 
 /-- **Exact Lovász theta number of the complement of `Ω(d)`**: for every positive multiple `d` of
-`4`, `(orthogonalityGraph d)ᶜ.lovaszTheta = d`. -/
+`4`, `lovaszTheta (orthogonalityGraph d)ᶜ = d`. -/
 theorem lovaszTheta_compl_orthogonalityGraph {d : ℕ} (hd : 0 < d) (h4 : 4 ∣ d) :
-    (orthogonalityGraph d)ᶜ.lovaszTheta = d :=
+    lovaszTheta (orthogonalityGraph d)ᶜ = d :=
   le_antisymm
     ((orthogonalityGraph d).lovaszTheta_compl_le_orthogonalRank.trans
       (Nat.cast_le.mpr (orthogonalRank_le_of_hasOrthogonalRep (orthGraph_hasOrthogonalRep hd))))

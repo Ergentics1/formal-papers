@@ -33,11 +33,11 @@ tensors `Matrix (Fin T) (Fin C) ℝ` equipped with the Frobenius inner product a
 3. **Layer normalization, global average pooling, Squeeze-and-Excitation channel attention, and
    norm clipping**:
    `seqSampleMean`, `seqSampleVar`, `layerNormVec`, `layerNormSeq`, `globalAvgPool`,
-   `ChannelAttentionBlock`, `attentionMix`, `attentionNorm`, `attentionPool`, `attentionWeights`,
-   `applyAttention`, and `clipNorm`, together with `C^k` smoothness (`ε > 0`), shift-invariance of
-   layer normalization under constant offsets, zero-mean and strict Euclidean energy bound
-   `‖layerNormVec ε 1 0 x‖ ^ 2 < d`, shift equivariance/invariance of channel attention, and
-   norm-clipping contraction bounds.
+   `ChannelAttentionBlock`, `attentionMix`, `attentionNorm`, `attentionPool`,
+   `channelAttentionWeights`, `applyAttention`, and `clipNorm`, together with `C^k` smoothness
+   (`ε > 0`), shift-invariance of layer normalization under constant offsets, zero-mean and strict
+   Euclidean energy bound `‖layerNormVec ε 1 0 x‖ ^ 2 < d`, shift equivariance/invariance of
+   channel attention, and norm-clipping contraction bounds.
 4. **Concrete finite witnesses**:
    non-vacuity and sharpness witnesses `exists_circularConv1D_shift_witness_fin4x2`,
    `swish_neg_two_lt_swish_neg_four`, and `clipNorm_real_witness`.
@@ -73,9 +73,9 @@ tensors `Matrix (Fin T) (Fin C) ℝ` equipped with the Frobenius inner product a
   `NeuralNetwork.layerNormSeq_circShiftSeq`, `NeuralNetwork.globalAvgPool`,
   `NeuralNetwork.globalAvgPool_circShiftSeq`, `NeuralNetwork.ChannelAttentionBlock`,
   `NeuralNetwork.attentionMix`, `NeuralNetwork.attentionNorm`, `NeuralNetwork.attentionPool`,
-  `NeuralNetwork.attentionWeights`, `NeuralNetwork.applyAttention`,
-  `NeuralNetwork.attentionWeights_pos`, `NeuralNetwork.attentionWeights_lt_one`,
-  `NeuralNetwork.attentionWeights_circShiftSeq`, `NeuralNetwork.contDiff_applyAttention`,
+  `NeuralNetwork.channelAttentionWeights`, `NeuralNetwork.applyAttention`,
+  `NeuralNetwork.channelAttentionWeights_pos`, `NeuralNetwork.channelAttentionWeights_lt_one`,
+  `NeuralNetwork.channelAttentionWeights_circShiftSeq`, `NeuralNetwork.contDiff_applyAttention`,
   `NeuralNetwork.applyAttention_circShiftSeq`, `NeuralNetwork.clipNorm`,
   `NeuralNetwork.norm_clipNorm_le`, `NeuralNetwork.clipNorm_eq_self`.
 - **Concrete witnesses**:
@@ -951,22 +951,22 @@ lemma attentionPool_apply {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
 
 /-- Channel attention weights `a = σ(W₂ M_swish(W₁ g + b₁) + b₂)` of a
 `ChannelAttentionBlock`. -/
-noncomputable def attentionWeights {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+noncomputable def channelAttentionWeights {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) : Fin C → ℝ :=
   fun c ↦ Real.sigmoid
     (block.exciteLayer.eval
       (multidimAct swish (block.squeezeLayer.eval (attentionPool block hT hK ε X))) c)
 
-lemma attentionWeights_def {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+lemma channelAttentionWeights_def {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) :
-    attentionWeights block hT hK ε X = fun c ↦ Real.sigmoid
+    channelAttentionWeights block hT hK ε X = fun c ↦ Real.sigmoid
       (block.exciteLayer.eval
         (multidimAct swish (block.squeezeLayer.eval (attentionPool block hT hK ε X))) c) := rfl
 
 @[simp, grind =]
-lemma attentionWeights_apply {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+lemma channelAttentionWeights_apply {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) (c : Fin C) :
-    attentionWeights block hT hK ε X c = Real.sigmoid
+    channelAttentionWeights block hT hK ε X c = Real.sigmoid
       (block.exciteLayer.eval
         (multidimAct swish (block.squeezeLayer.eval (attentionPool block hT hK ε X))) c) := rfl
 
@@ -975,30 +975,30 @@ noncomputable def applyAttention {T C K H : ℕ} (block : ChannelAttentionBlock 
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) :
     Matrix (Fin T) (Fin C) ℝ :=
   Matrix.of fun i c ↦
-    attentionNorm block hT hK ε X i c * attentionWeights block hT hK ε X c
+    attentionNorm block hT hK ε X i c * channelAttentionWeights block hT hK ε X c
 
 lemma applyAttention_def {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) :
     applyAttention block hT hK ε X = Matrix.of fun i c ↦
-      attentionNorm block hT hK ε X i c * attentionWeights block hT hK ε X c := rfl
+      attentionNorm block hT hK ε X i c * channelAttentionWeights block hT hK ε X c := rfl
 
 @[simp, grind =]
 lemma applyAttention_apply {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ)
     (i : Fin T) (c : Fin C) :
     applyAttention block hT hK ε X i c =
-      attentionNorm block hT hK ε X i c * attentionWeights block hT hK ε X c := rfl
+      attentionNorm block hT hK ε X i c * channelAttentionWeights block hT hK ε X c := rfl
 
 /-- Every channel attention weight is strictly positive: `0 < a_c`. -/
-theorem attentionWeights_pos {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+theorem channelAttentionWeights_pos {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) (c : Fin C) :
-    0 < attentionWeights block hT hK ε X c :=
+    0 < channelAttentionWeights block hT hK ε X c :=
   Real.sigmoid_pos _
 
 /-- Every channel attention weight is strictly less than `1`: `a_c < 1`. -/
-theorem attentionWeights_lt_one {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+theorem channelAttentionWeights_lt_one {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (X : Matrix (Fin T) (Fin C) ℝ) (c : Fin C) :
-    attentionWeights block hT hK ε X c < 1 :=
+    channelAttentionWeights block hT hK ε X c < 1 :=
   Real.sigmoid_lt_one _
 
 private lemma attentionMix_circShiftSeq {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
@@ -1019,16 +1019,16 @@ private lemma attentionNorm_circShiftSeq {T C K H : ℕ} (block : ChannelAttenti
   rw [attentionNorm_def, attentionNorm_def, attentionMix_circShiftSeq, layerNormSeq_circShiftSeq]
 
 /-- SE channel attention weights are strictly invariant under cyclic angular shifts. -/
-theorem attentionWeights_circShiftSeq {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
+theorem channelAttentionWeights_circShiftSeq {T C K H : ℕ} (block : ChannelAttentionBlock C K H)
     (hT : 0 < T) (hK : 0 < K) (ε : ℝ) (δ : ℕ) (X : Matrix (Fin T) (Fin C) ℝ) :
-    attentionWeights block hT hK ε (circShiftSeq T C δ X) =
-      attentionWeights block hT hK ε X := by
+    channelAttentionWeights block hT hK ε (circShiftSeq T C δ X) =
+      channelAttentionWeights block hT hK ε X := by
   have hpool : attentionPool block hT hK ε (circShiftSeq T C δ X) =
       attentionPool block hT hK ε X := by
     rw [attentionPool_def, attentionPool_def, attentionNorm_circShiftSeq,
       globalAvgPool_circShiftSeq]
   ext c
-  simp only [attentionWeights_apply, hpool]
+  simp only [channelAttentionWeights_apply, hpool]
 
 /-- For `ε > 0`, the full SE channel attention operator `applyAttention` is `C^k` smooth
 for every regularity order `k : WithTop ℕ∞`. -/
@@ -1046,7 +1046,7 @@ theorem contDiff_applyAttention {T C K H : ℕ} (block : ChannelAttentionBlock C
     (contDiff_layerNormSeq hε block.normScale block.normShift).comp hmix
   have hpool : ContDiff ℝ k (attentionPool block hT hK ε) :=
     contDiff_globalAvgPool.comp hnorm
-  have hweights : ContDiff ℝ k (attentionWeights block hT hK ε) := by
+  have hweights : ContDiff ℝ k (channelAttentionWeights block hT hK ε) := by
     refine contDiff_pi.mpr fun c ↦ ?_
     change ContDiff ℝ k fun X : Matrix (Fin T) (Fin C) ℝ ↦
       Real.sigmoid (block.exciteLayer.eval
@@ -1058,7 +1058,7 @@ theorem contDiff_applyAttention {T C K H : ℕ} (block : ChannelAttentionBlock C
             (block.squeezeLayer.contDiff_eval.comp hpool))))
   refine contDiff_matrix fun i c ↦ ?_
   change ContDiff ℝ k fun X : Matrix (Fin T) (Fin C) ℝ ↦
-    attentionNorm block hT hK ε X i c * attentionWeights block hT hK ε X c
+    attentionNorm block hT hK ε X i c * channelAttentionWeights block hT hK ε X c
   exact ((contDiff_matrix_apply i c).comp hnorm).mul
     ((contDiff_apply ℝ (fun _ : Fin C ↦ ℝ) c).comp hweights)
 
@@ -1068,8 +1068,8 @@ theorem applyAttention_circShiftSeq {T C K H : ℕ} (block : ChannelAttentionBlo
     applyAttention block hT hK ε (circShiftSeq T C δ X) =
       circShiftSeq T C δ (applyAttention block hT hK ε X) := by
   ext i c
-  simp only [applyAttention_apply, attentionNorm_circShiftSeq, attentionWeights_circShiftSeq,
-    circShiftSeq_apply]
+  simp only [applyAttention_apply, attentionNorm_circShiftSeq,
+    channelAttentionWeights_circShiftSeq, circShiftSeq_apply]
 
 /-- Norm-clipping operator on any real normed space `E`: rescales `g` to norm `γ` when
 `γ < ‖g‖`, and leaves `g` unchanged when `‖g‖ ≤ γ`. -/

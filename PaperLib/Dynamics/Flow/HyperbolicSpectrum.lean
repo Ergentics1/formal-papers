@@ -37,8 +37,8 @@ hyperbolicity near hyperbolic singularities, and concrete two-dimensional witnes
    on an open ball $B(x_0, \delta)$ around any hyperbolic singularity $x_0$ with $\mathrm{d}f$
    continuous at $x_0$.
 3. **Separating spectral balls (`Dynamics.hyperbolic_trajectory_eigenvalues_separated_sign`)**:
-   separating $\varepsilon$-balls around $\sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$ preserving strict
-   real-part signs on $B(x_0, \delta)$.
+   pairwise disjoint $\varepsilon$-balls around $\sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$
+   preserving strict real-part signs and localizing every perturbed eigenvalue on $B(x_0, \delta)$.
 4. **Planar saddle and quadratic fold witnesses (`Dynamics.saddleField`, `Dynamics.foldField`)**:
    `[Nontrivial]` witnesses on `EuclideanSpace ℝ (Fin 2)` contrasting the hyperbolic saddle
    $(-x_1, x_2)$ with the quadratic fold $(x_1^2, -x_2)$ across $x_1 = 0$, with integral curves via
@@ -268,18 +268,14 @@ private lemma mem_nhds_sign_region_of_re_ne_zero {z₀ : ℂ} (hz₀ : z₀.re �
     exact ⟨hw.ne', ⟨fun _ ↦ hpos, fun _ ↦ hw⟩,
       ⟨fun hw0 ↦ absurd hw0 (not_lt_of_gt hw), fun hz0 ↦ absurd hz0 (not_lt_of_gt hpos)⟩⟩
 
-/-- **Multiset Root-Ball Perturbation Near a Hyperbolic Singularity.** If $x_0$ is a hyperbolic
-singularity of $f \colon E \to E$ and $\mathrm{d}f$ is continuous at $x_0$, then there exist
-$\delta > 0$ and $\varepsilon > 0$ such that every ball $B(z_0, \varepsilon)$ around a root $z_0$
-of $\chi_{\mathrm{d}f_{x_0}}^{\mathbb{C}}$ stays strictly inside the same open half-plane as $z_0$,
-and for all $x \in B(x_0, \delta)$, the root multiset of $\chi_{\mathrm{d}f_x}^{\mathbb{C}}$ is
-matched bijectively (via `Multiset.Rel`) within distance $\varepsilon$ to that of
-$\chi_{\mathrm{d}f_{x_0}}^{\mathbb{C}}$. -/
-theorem exists_pos_ball_roots_rel_of_isHyperbolicSingularity
+private lemma exists_pos_ball_separated_roots_of_isHyperbolicSingularity
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {f : E → E} {x₀ : E} (hf : ContinuousAt (fderiv ℝ f) x₀)
     (h0 : IsHyperbolicSingularity f x₀) :
     ∃ δ > 0, ∃ ε > 0,
+      (∀ z₁ ∈ (complexCharpoly (fderiv ℝ f x₀).toLinearMap).roots,
+        ∀ z₂ ∈ (complexCharpoly (fderiv ℝ f x₀).toLinearMap).roots,
+          z₁ ≠ z₂ → 2 * ε < dist z₁ z₂) ∧
       (∀ z₀ ∈ (complexCharpoly (fderiv ℝ f x₀).toLinearMap).roots,
         ∀ w ∈ Metric.ball z₀ ε,
           w.re ≠ 0 ∧ (0 < w.re ↔ 0 < z₀.re) ∧ (w.re < 0 ↔ z₀.re < 0)) ∧
@@ -310,7 +306,9 @@ theorem exists_pos_ball_roots_rel_of_isHyperbolicSingularity
     simpa only [Complex.dist_eq] using
       Metric.tendsto_nhds.mp (continuousAt_complexCharpoly_coeff hf i) η hη
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp hev
-  refine ⟨δ, hδ, ε, hε, ?_, ?_⟩
+  refine ⟨δ, hδ, ε, hε, ?_, ?_, ?_⟩
+  · intro z₁ hz₁ z₂ hz₂ hne
+    exact hsep z₁ (Multiset.mem_toFinset.2 hz₁) z₂ (Multiset.mem_toFinset.2 hz₂) hne
   · intro z₀ hz₀ w hw
     exact hsub z₀ (Multiset.mem_toFinset.2 hz₀) (Metric.ball_subset_closedBall hw)
   · intro x hx
@@ -322,6 +320,29 @@ theorem exists_pos_ball_roots_rel_of_isHyperbolicSingularity
       fun i hi ↦ hball hx i (Finset.mem_range.2 hi)
     exact (Polynomial.rel_roots_iff_countP_roots_mem_ball hsep').2
       (hroots g hg_monic hg_deg hg_coeff)
+
+/-- **Multiset Root-Ball Perturbation Near a Hyperbolic Singularity.** If $x_0$ is a hyperbolic
+singularity of $f \colon E \to E$ and $\mathrm{d}f$ is continuous at $x_0$, then there exist
+$\delta > 0$ and $\varepsilon > 0$ such that every ball $B(z_0, \varepsilon)$ around a root $z_0$
+of $\chi_{\mathrm{d}f_{x_0}}^{\mathbb{C}}$ stays strictly inside the same open half-plane as $z_0$,
+and for all $x \in B(x_0, \delta)$, the root multiset of $\chi_{\mathrm{d}f_x}^{\mathbb{C}}$ is
+matched bijectively (via `Multiset.Rel`) within distance $\varepsilon$ to that of
+$\chi_{\mathrm{d}f_{x_0}}^{\mathbb{C}}$. -/
+theorem exists_pos_ball_roots_rel_of_isHyperbolicSingularity
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {f : E → E} {x₀ : E} (hf : ContinuousAt (fderiv ℝ f) x₀)
+    (h0 : IsHyperbolicSingularity f x₀) :
+    ∃ δ > 0, ∃ ε > 0,
+      (∀ z₀ ∈ (complexCharpoly (fderiv ℝ f x₀).toLinearMap).roots,
+        ∀ w ∈ Metric.ball z₀ ε,
+          w.re ≠ 0 ∧ (0 < w.re ↔ 0 < z₀.re) ∧ (w.re < 0 ↔ z₀.re < 0)) ∧
+      (∀ x ∈ Metric.ball x₀ δ,
+        (complexCharpoly (fderiv ℝ f x₀).toLinearMap).roots.Rel
+          (fun z w ↦ ‖z - w‖ < ε)
+          (complexCharpoly (fderiv ℝ f x).toLinearMap).roots) := by
+  obtain ⟨δ, hδ, ε, hε, -, hsign, hrel⟩ :=
+    exists_pos_ball_separated_roots_of_isHyperbolicSingularity hf h0
+  exact ⟨δ, hδ, ε, hε, hsign, hrel⟩
 
 /-- **Local Persistence of Hyperbolicity and Spectral Counts.** If $x_0$ is a hyperbolic
 singularity of $f \colon E \to E$ and $\mathrm{d}f$ is continuous at $x_0$, then there exists
@@ -369,27 +390,76 @@ end HyperbolicPersistence
 
 section SeparatingSpectralBalls
 
-/-- **Separating-Ball Spectral Sign Preservation.** If $x_0$ is a hyperbolic singularity of $f$
-with $\mathrm{d}f$ continuous at $x_0$, then there exist $\delta > 0$ and $\varepsilon > 0$ such
-that for every $z_0 \in \sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$, every $x \in B(x_0, \delta)$,
-and every $w \in \sigma_{\mathbb{C}}(\mathrm{d}f_x) \cap B(z_0, \varepsilon)$, we have
-$\mathrm{Re}(w) \neq 0$, $(0 < \mathrm{Re}(w) \leftrightarrow 0 < \mathrm{Re}(z_0))$, and
-$(\mathrm{Re}(w) < 0 \leftrightarrow \mathrm{Re}(z_0) < 0)$. -/
+/-- **Separating Spectral Balls Near a Hyperbolic Singularity.** If $x_0$ is a hyperbolic
+singularity of $f \colon E \to E$ with $\mathrm{d}f$ continuous at $x_0$, then there exist
+$\delta > 0$ and $\varepsilon > 0$ such that:
+1. the open balls $B(z_1, \varepsilon)$ and $B(z_2, \varepsilon)$ around distinct unperturbed
+   eigenvalues $z_1, z_2 \in \sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$ are pairwise disjoint;
+2. every $w \in B(z_0, \varepsilon)$ around $z_0 \in \sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$
+   satisfies $\mathrm{Re}(w) \neq 0$, $(0 < \mathrm{Re}(w) \leftrightarrow 0 < \mathrm{Re}(z_0))$,
+   and $(\mathrm{Re}(w) < 0 \leftrightarrow \mathrm{Re}(z_0) < 0)$;
+3. for every $x \in B(x_0, \delta)$, every perturbed eigenvalue
+   $w \in \sigma_{\mathbb{C}}(\mathrm{d}f_x)$ lies in $B(z_0, \varepsilon)$ for a unique
+   $z_0 \in \sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$, and conversely every ball $B(z_0, \varepsilon)$
+   around $z_0 \in \sigma_{\mathbb{C}}(\mathrm{d}f_{x_0})$ contains at least one perturbed
+   eigenvalue $w \in \sigma_{\mathbb{C}}(\mathrm{d}f_x)$. -/
 theorem hyperbolic_trajectory_eigenvalues_separated_sign
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {f : E → E} {x₀ : E} (hf : ContinuousAt (fderiv ℝ f) x₀)
     (h0 : IsHyperbolicSingularity f x₀) :
     ∃ δ > 0, ∃ ε > 0,
-      ∀ z₀ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
-        ∀ x ∈ Metric.ball x₀ δ,
-          ∀ w ∈ complexifiedSpectrum (fderiv ℝ f x).toLinearMap,
-            w ∈ Metric.ball z₀ ε →
-              w.re ≠ 0 ∧ (0 < w.re ↔ 0 < z₀.re) ∧ (w.re < 0 ↔ z₀.re < 0) := by
-  obtain ⟨δ, hδ, ε, hε, hsign, -⟩ :=
-    exists_pos_ball_roots_rel_of_isHyperbolicSingularity hf h0
-  refine ⟨δ, hδ, ε, hε, fun z₀ hz₀ x _ w _ hw ↦ ?_⟩
-  rw [← mem_roots_complexCharpoly_iff] at hz₀
-  exact hsign z₀ hz₀ w hw
+      (∀ z₁ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+        ∀ z₂ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+          z₁ ≠ z₂ → Disjoint (Metric.ball z₁ ε) (Metric.ball z₂ ε)) ∧
+      (∀ z₀ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+        ∀ w ∈ Metric.ball z₀ ε,
+          w.re ≠ 0 ∧ (0 < w.re ↔ 0 < z₀.re) ∧ (w.re < 0 ↔ z₀.re < 0)) ∧
+      (∀ x ∈ Metric.ball x₀ δ,
+        (∀ w ∈ complexifiedSpectrum (fderiv ℝ f x).toLinearMap,
+          ∃! z₀, z₀ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap ∧
+            w ∈ Metric.ball z₀ ε) ∧
+        (∀ z₀ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+          ∃ w ∈ complexifiedSpectrum (fderiv ℝ f x).toLinearMap,
+            w ∈ Metric.ball z₀ ε)) := by
+  obtain ⟨δ, hδ, ε, hε, hsep, hsign, hrel⟩ :=
+    exists_pos_ball_separated_roots_of_isHyperbolicSingularity hf h0
+  have hdisj : ∀ z₁ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+      ∀ z₂ ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap,
+        z₁ ≠ z₂ → Disjoint (Metric.ball z₁ ε) (Metric.ball z₂ ε) := by
+    intro z₁ hz₁ z₂ hz₂ hne
+    rw [Set.disjoint_left]
+    intro w hw₁ hw₂
+    rw [← mem_roots_complexCharpoly_iff] at hz₁ hz₂
+    have hlt := hsep z₁ hz₁ z₂ hz₂ hne
+    rw [Metric.mem_ball] at hw₁ hw₂
+    linarith [dist_triangle_left z₁ z₂ w]
+  refine ⟨δ, hδ, ε, hε, hdisj, ?_, ?_⟩
+  · intro z₀ hz₀ w hw
+    rw [← mem_roots_complexCharpoly_iff] at hz₀
+    exact hsign z₀ hz₀ w hw
+  · intro x hx
+    obtain ⟨n, a, b, ha, hb, hab⟩ := Multiset.rel_iff_exists_fin.mp (hrel x hx)
+    have ha_mem : ∀ i : Fin n, a i ∈ complexifiedSpectrum (fderiv ℝ f x₀).toLinearMap :=
+      fun i ↦ (mem_roots_complexCharpoly_iff _ _).1
+        (ha ▸ Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
+    have hb_mem : ∀ i : Fin n, b i ∈ complexifiedSpectrum (fderiv ℝ f x).toLinearMap :=
+      fun i ↦ (mem_roots_complexCharpoly_iff _ _).1
+        (hb ▸ Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
+    have hb_ball : ∀ i : Fin n, b i ∈ Metric.ball (a i) ε := fun i ↦ by
+      rw [Metric.mem_ball, Complex.dist_eq, norm_sub_rev]
+      exact hab i
+    refine ⟨?_, ?_⟩
+    · intro w hw
+      rw [← mem_roots_complexCharpoly_iff, hb, Multiset.mem_map] at hw
+      obtain ⟨i, _, rfl⟩ := hw
+      refine ⟨a i, ⟨ha_mem i, hb_ball i⟩, ?_⟩
+      rintro z' ⟨hz', hwb⟩
+      by_contra hne
+      exact Set.disjoint_left.1 (hdisj z' hz' (a i) (ha_mem i) hne) hwb (hb_ball i)
+    · intro z₀ hz₀
+      rw [← mem_roots_complexCharpoly_iff, ha, Multiset.mem_map] at hz₀
+      obtain ⟨i, _, rfl⟩ := hz₀
+      exact ⟨b i, hb_mem i, hb_ball i⟩
 
 end SeparatingSpectralBalls
 

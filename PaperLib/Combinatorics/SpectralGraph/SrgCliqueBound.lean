@@ -87,7 +87,7 @@ namespace SimpleGraph
 
 open PaperLib.SimpleGraph (cliqueCoverNumber cliqueCoverNumber_le_iff_isCliqueCoverable
   cliqueCoverNumber_ne_top_of_finite isCliqueCoverable_iff_exists_isCliquePartition
-  isCliqueCoverable_toNat_cliqueCoverNumber)
+  isCliqueCoverable_toNat_cliqueCoverNumber lovaszTheta)
 
 /-! ### 1. Complement Spectra of Regular and Strongly Regular Graphs -/
 
@@ -637,10 +637,10 @@ theorem IsSRGWith.one_lt_one_sub_div (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ
   linarith [div_neg_of_pos_of_neg hk_pos hs_neg]
 
 /-- **Delsarte–Hoffman $\vartheta$-bound on strongly regular graphs**: for `G.IsSRGWith n k ℓ μ`
-with `0 < μ` and `k + 1 < n`, `Gᶜ.lovaszTheta ≤ 1 - k / srgEigNeg k ℓ μ`. -/
+with `0 < μ` and `k + 1 < n`, `lovaszTheta Gᶜ ≤ 1 - k / srgEigNeg k ℓ μ`. -/
 theorem IsSRGWith.lovaszTheta_compl_le_one_sub_div (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
     (hkn : k + 1 < n) :
-    Gᶜ.lovaszTheta ≤ 1 - (k : ℝ) / srgEigNeg k ℓ μ := by
+    lovaszTheta Gᶜ ≤ 1 - (k : ℝ) / srgEigNeg k ℓ μ := by
   classical
   have : Nonempty V := Fintype.card_pos_iff.mp (hG.card ▸ by omega)
   have hhoff := Gᶜ.lovaszTheta_le_hoffman_ratio hG.compl_is_regular (by omega)

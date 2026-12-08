@@ -47,8 +47,7 @@ and real projective models, and connected sums along two-dimensional Euclidean c
   closed and finite punctures, binary sums, and countable coproducts.
 * `IsLocalHomeomorph.isTopologicalSurface_domain`,
   `IsLocalHomeomorph.isTopologicalSurface_codomain`,
-  `IsCoveringMap.t2Space_of_isTopologicalSurface`, `IsCoveringMap.secondCountableTopology`,
-  `IsCoveringMap.isTopologicalSurface`,
+  `IsCoveringMap.t2Space_of_isTopologicalSurface`, `IsCoveringMap.isTopologicalSurface`,
   `IsCoveringMap.t2Space_and_secondCountable_and_isTopologicalSurface`: transfer of surface
   structure along local homeomorphisms
   and countable-fiber covering maps.
@@ -334,7 +333,7 @@ theorem isTopologicalSurface {E B : Type*}
     {p : E → B} (hp : IsCoveringMap p) (hfib : ∀ b : B, Countable (p ⁻¹' {b})) :
     IsTopologicalSurface E := by
   have : T2Space E := hp.t2Space
-  have : SecondCountableTopology E := hp.secondCountableTopology hfib
+  have : SecondCountableTopology E := hp.secondCountableTopology_of_countable_fiber hfib
   exact hp.isLocalHomeomorph.isTopologicalSurface_domain
 
 /-- Combined transfer statement for countable-fiber covering maps onto a topological surface `B`:
@@ -343,7 +342,7 @@ theorem t2Space_and_secondCountable_and_isTopologicalSurface {E B : Type*}
     [TopologicalSpace E] [TopologicalSpace B] [IsTopologicalSurface B]
     {p : E → B} (hp : IsCoveringMap p) (hfib : ∀ b : B, Countable (p ⁻¹' {b})) :
     T2Space E ∧ SecondCountableTopology E ∧ IsTopologicalSurface E :=
-  ⟨hp.t2Space, hp.secondCountableTopology hfib, hp.isTopologicalSurface hfib⟩
+  ⟨hp.t2Space, hp.secondCountableTopology_of_countable_fiber hfib, hp.isTopologicalSurface hfib⟩
 
 end IsCoveringMap
 

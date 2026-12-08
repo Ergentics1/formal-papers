@@ -1,21 +1,19 @@
 module
 
+public import PaperLib.Analysis.Sobolev.Duality.Basic
 public import Mathlib.Analysis.Convex.Uniform
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 
+import Mathlib.Analysis.InnerProductSpace.OfNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.LocallyConvex.WeakSpace
-import TauCeti.Analysis.Normed.Module.DoubleDual
-import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Measure.Prokhorov
 
 /-!
@@ -25,11 +23,11 @@ This module provides the domain-agnostic functional-analytic, measure-theoretic,
 compactness infrastructure for homogeneous Sobolev spaces `D^{1,p}_0(E)` over a
 finite-dimensional real inner product space `E` with an additive Haar measure `μ`:
 
-1. **Kadec--Klee (Radon--Riesz) property and `D^{1,p}_0` reflexivity**:
+1. **Kadec--Klee (Radon--Riesz) property and weak lower semicontinuity of the norm**:
    in any uniformly convex real normed space, weak convergence together with convergence of norms
-   implies strong convergence (`TauCeti.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`). For
-   `1 < p < ∞`, `D^{1,p}_0(Ω)` is uniformly convex (`TauCeti.D1p0.uniformConvexSpace`), hence
-   reflexive and weakly sequentially compact (`TauCeti.D1p0.exists_subseq_tendsto_toWeakSpace`).
+   implies strong convergence (`TauCeti.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`). Uniform
+   convexity and weak sequential compactness of `D^{1,p}_0(Ω)` for `1 < p < ∞` are re-exported
+   from `PaperLib.Analysis.Sobolev.Duality.Basic`.
 2. **Vague compactness and measure comparisons**:
    uniformly mass-bounded Borel measures on a finite-dimensional real normed space admit vaguely
    convergent subsequences (`TauCeti.exists_subseq_vague_limit_of_mass_le`), absolute continuity
@@ -49,8 +47,6 @@ finite-dimensional real inner product space `E` with an additive Haar measure `�
   real normed spaces.
 * `TauCeti.norm_le_of_tendsto_toWeakSpace`,
   `TauCeti.norm_le_of_tendsto_toWeakSpace_of_eventually_le`: weak lower semicontinuity of norm.
-* `TauCeti.D1p0.uniformConvexSpace`, `TauCeti.D1p0.exists_subseq_tendsto_toWeakSpace`: uniform
-  convexity and weak sequential compactness of `D^{1,p}_0(Ω)`.
 * `TauCeti.exists_subseq_vague_limit_of_mass_le`, `TauCeti.exists_pos_setIntegral_lt_of_integrable`,
   `TauCeti.measure_le_of_forall_integral_compactlySupported_le`: vague compactness and Radon
   measure helpers.
@@ -193,33 +189,6 @@ theorem norm_le_of_tendsto_toWeakSpace_of_eventually_le {X : Type*} [NormedAddCo
     simpa only [LinearEquiv.symm_apply_apply] using hk
   obtain ⟨k, hk1, hk2⟩ := (h1.and hbound).exists
   linarith
-
-section D1p0Reflexive
-
-variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [IsFiniteMeasureOnCompacts mu]
-  {Omega : Opens E}
-
-/-- For `1 < p < ∞`, the homogeneous Sobolev space `D^{1,p}_0(Ω)` is uniformly convex. -/
-theorem D1p0.uniformConvexSpace {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    UniformConvexSpace (D1p0 mu Omega p) := by
-  have : UniformConvexSpace (Lp E p (mu.restrict Omega)) :=
-    MeasureTheory.Lp.uniformConvexSpace hp hp_top
-  exact Submodule.uniformConvexSpace _
-
-/-- Weak sequential compactness of norm-bounded sequences in `D^{1,p}_0(Ω)` for `1 < p < ∞`. -/
-theorem D1p0.exists_subseq_tendsto_toWeakSpace {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ ⊤) {u : ℕ → D1p0 mu Omega p} (hu : IsBounded (range u)) :
-    ∃ (v : D1p0 mu Omega p) (φ : ℕ → ℕ), StrictMono φ ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ (D1p0 mu Omega p) (u (φ k)))
-        atTop (𝓝 (toWeakSpace ℝ (D1p0 mu Omega p) v)) := by
-  have : UniformConvexSpace (D1p0 mu Omega p) := D1p0.uniformConvexSpace hp hp_top
-  have hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ (D1p0 mu Omega p)) :=
-    surjective_inclusionInDoubleDual_of_uniformConvexSpace
-  exact tendsto_subseq_toWeakSpace_of_isCompact_closure (𝕜 := ℝ) (E := D1p0 mu Omega p)
-    (isCompact_closure_toWeakSpace_of_isBounded hrefl hu) (fun k ↦ mem_range_self k)
-
-end D1p0Reflexive
 
 section VagueCompactness
 

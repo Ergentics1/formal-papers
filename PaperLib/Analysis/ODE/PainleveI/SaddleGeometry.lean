@@ -11,26 +11,26 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# Saddle-Point Volterra Representation for $\psi_0$ and $\psi_2$
+# Saddle-Point Geometry for $\psi_0$ and $\psi_2$
 
 Along the positive real axis $x = 6 s^2 \to +\infty$, the turning point $\lambda = s$ is a
 simple saddle point of the Painlevé I Lax phase $\Phi(\lambda)$. This module establishes:
 
 1. **Exact saddle-point identities**: for $\|y - s\| \le s/4$,
    $u_2(s) = -u_0(s)$, $\Phi_2(s) = \Phi_0(s)$, and
-   $\det(\psi_0(s), \psi_2(s)) = e^{-2 \Phi_0(s)} \det(m_0(0), m_2(0))$.
+   $\det(\psi_0(s), \psi_2(s)) = e^{-2 \Phi_0(s)} \det(m_0, m_2)$.
    Moreover, $\Phi_0(s)|_{y=s} = -\frac{1}{2} \xi(x)$ where $\xi(x) = \frac{4}{5} 24^{1/4} x^{5/4}$
-   is the Boutroux variable `ODE.boutrouxVar x`, and $\Phi_0(s)$ has quadratic error
-   $O(\sqrt{s}\,\|y - s\|^2)$.
-2. **Straight-ray geometry from the saddle**: along $\gamma_k(r) = s + r e_k$ ($k \in \{0, 2\}$),
-   the phase satisfies $\mathrm{Re}(e_k \Phi_k'(\gamma_k(r))) \ge \frac{1}{20} r \sqrt{s+r} - 2/s$,
-   yielding Gaussian-exponential kernel decay and an explicit integrable majorant.
-3. **Shifted-ray identification**: the canonical Stokes solution $\psi_2$ satisfies the same
-   normalization $(0, 1)$ along the shifted ray $s + r e_2$ as $r \to +\infty$, proved via
-   horizontal transport along $R e_2 + t$ ($t \in [0, s]$) where $\mathrm{Re}\,\Phi_2' < 0$.
-4. **Volterra representation from the saddle**: for large $s$, `stokesSolution k x y yp`
-   ($k \in \{0, 2\}$) admits a continuous Volterra representation $m_k$ along $\gamma_k(r)$ with
-   exact integral equations and quantitative bounds for both components.
+   is the Boutroux variable `ODE.boutrouxVar x`, and $\Phi_0(s; y)$ has quadratic sensitivity
+   $O(\sqrt{s}\,\|y - s\|^2)$ near $y = s$.
+2. **Straight-ray phase geometry from the saddle**: along $\gamma_k(r) = s + r e_k$
+   ($k \in \{0, 2\}$), the phase satisfies
+   $\mathrm{Re}(e_k \Phi_k'(\gamma_k(r))) \ge \frac{1}{20} r \sqrt{s+r} - 2/s$,
+   yielding Gaussian, exponential, and tail bounds on the saddle-ray kernel integral together
+   with the explicit integrable majorant `saddleKernelMajorant`.
+3. **Gaussian integrals and tail estimates**: the exact complex Gaussian half-line integral
+   $e_k \int_0^\infty e^{-b_k t^2}\,dt$ along the saddle rays $k \in \{0, 2\}$, together with
+   $\int_0^\infty t e^{-a t^2}\,dt = \frac{1}{2a}$ and the tail bound
+   $\int_R^\infty e^{-a t^2}\,dt \le \frac{1}{a^2 R^3}$.
 
 ## References
 

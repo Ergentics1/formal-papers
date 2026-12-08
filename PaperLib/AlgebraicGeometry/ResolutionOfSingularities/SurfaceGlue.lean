@@ -1,12 +1,8 @@
 module
 
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.BlowupCollapse
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Desingularization
 public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Excellence
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.FiniteProjective
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Purity.BlowupProjectivity
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Purity.RegularNormalCrossings
-public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Purity.VanDerWaerden
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 import Mathlib.Algebra.Algebra.Equiv
 import Mathlib.Algebra.Polynomial.Expand
@@ -17,13 +13,10 @@ import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Idempotents
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.TensorProduct.Basic
-import TauCeti.AlgebraicGeometry.Blowup.Extension
-import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -45,29 +38,36 @@ import TauCeti.RingTheory.SerreCondition.Basic
 import TauCeti.RingTheory.SerreCondition.Normal
 
 /-!
-# Excellence Permanence, Analytic Normality, Flat Blowup Descent, and Surface Gluing
+# Finite Excellence Permanence and Analytic Normality for Surfaces
 
-This module supplies the commutative-algebraic and scheme-theoretic gluing layer for Lipman's
-resolution of excellent surfaces:
+This module supplies the commutative-algebraic excellence permanence and analytic normality layer
+for Lipman's resolution of excellent surfaces:
 
-1. Permanence of `TauCeti.Excellence.GeometricallyRegular` under localization and arbitrary finite
-   base-field extensions, and permanence of `IsGRing`, `IsExcellentRing`, and `IsExcellentScheme`
-   under finite algebras and finite morphisms.
-2. Analytic normality of two-dimensional normal local G-rings.
-3. Flat descent of blowup regularity from the maximal-ideal completion of a Noetherian local ring.
-4. Global blowup strong resolution of integral normal excellent surfaces from local completion
-   resolutions.
-5. Disjoint-union normalization reduction from general reduced excellent surfaces to integral normal
-   components.
+1. Permanence of `TauCeti.Excellence.GeometricallyRegular` under localization
+   (`AlgebraicGeometry.geometricallyRegular_of_isLocalization`) and arbitrary finite base-field
+   extensions (`AlgebraicGeometry.geometricallyRegular_baseChange_finite`), and permanence of
+   `TauCeti.Excellence.IsGRing`, `TauCeti.Excellence.IsExcellentRing`, and
+   `AlgebraicGeometry.IsExcellentScheme` under finite algebras and finite morphisms
+   (`TauCeti.Excellence.IsGRing.of_finite`, `TauCeti.Excellence.IsExcellentRing.of_finite`,
+   `AlgebraicGeometry.IsExcellentScheme.of_isFinite`).
+2. Analytic normality of two-dimensional normal local G-rings
+   (`AlgebraicGeometry.isDomain_and_isIntegrallyClosed_adicCompletion_of_regularAlgebraMap`):
+   the maximal-ideal completion `Â` of a Noetherian normal local domain `(A, 𝔪)` of Krull
+   dimension at most `2` with regular completion map `A → Â` is an integrally closed domain.
+
+The companion scheme-theoretic gluing steps—flat descent of blowup regularity from the completion,
+global single-blowup strong resolution of integral normal excellent surfaces, and disjoint-union
+normalization reduction from general reduced excellent surfaces—are formalized in
+`PaperLib.AlgebraicGeometry.ResolutionOfSingularities.SurfaceComponents`.
 -/
 
 public section
 
 universe u v w
 
-open CategoryTheory CategoryTheory.Limits IsLocalRing Polynomial TensorProduct TopologicalSpace
+open CategoryTheory IsLocalRing Polynomial TensorProduct
 open scoped Polynomial
-open TauCeti TauCeti.Excellence TauCeti.AlgebraicGeometry
+open TauCeti TauCeti.Excellence
 
 namespace AlgebraicGeometry
 

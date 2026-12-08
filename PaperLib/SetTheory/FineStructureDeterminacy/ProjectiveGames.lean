@@ -978,28 +978,60 @@ theorem not_satisfiesDependentChoices_vonNeumann_omega0 :
   exact (((rank_toZFSet (n : Ordinal.{u})).symm.trans_lt (rank_lt_rank_pair_left _ _)).trans
     (rank_lt_of_mem hy)).ne hn.symm
 
-/-- **Relativized Axiom of Determinacy** ($\mathrm{AD}$ in `M : ZFClass.{u}`). -/
+/-- **Relativized Axiom of Determinacy** ($\mathrm{AD}$ in `M : ZFClass.{u}`): every subset of
+Baire space coded in `M` admits a Player I or Player II strategy coded in `M` that wins against
+all plays coded in `M`. -/
 def SatisfiesRealDeterminacy (M : ZFClass.{u}) : Prop :=
   ∀ A : Set (ℕ → ℕ), baireSetToZFSet.{u} A ∈ M →
     (∃ σ : Descriptive.PlayerOneStrategy ℕ,
-      baireStrategyOneToZFSet.{u} σ ∈ M ∧ Descriptive.IsWinningOne A σ) ∨
+      baireStrategyOneToZFSet.{u} σ ∈ M ∧
+        ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+          Descriptive.FollowsOne σ x → x ∈ A) ∨
     (∃ τ : Descriptive.PlayerTwoStrategy ℕ,
-      baireStrategyTwoToZFSet.{u} τ ∈ M ∧ Descriptive.IsWinningTwo A τ)
+      baireStrategyTwoToZFSet.{u} τ ∈ M ∧
+        ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+          Descriptive.FollowsTwo τ x → x ∉ A)
 
 lemma satisfiesRealDeterminacy_def (M : ZFClass.{u}) : SatisfiesRealDeterminacy M =
     ∀ A : Set (ℕ → ℕ), baireSetToZFSet.{u} A ∈ M →
       (∃ σ : Descriptive.PlayerOneStrategy ℕ,
-        baireStrategyOneToZFSet.{u} σ ∈ M ∧ Descriptive.IsWinningOne A σ) ∨
+        baireStrategyOneToZFSet.{u} σ ∈ M ∧
+          ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+            Descriptive.FollowsOne σ x → x ∈ A) ∨
       (∃ τ : Descriptive.PlayerTwoStrategy ℕ,
-        baireStrategyTwoToZFSet.{u} τ ∈ M ∧ Descriptive.IsWinningTwo A τ) := rfl
+        baireStrategyTwoToZFSet.{u} τ ∈ M ∧
+          ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+            Descriptive.FollowsTwo τ x → x ∉ A) := rfl
 
 @[simp, grind =] lemma satisfiesRealDeterminacy_iff {M : ZFClass.{u}} :
     SatisfiesRealDeterminacy M ↔
       ∀ A : Set (ℕ → ℕ), baireSetToZFSet.{u} A ∈ M →
         (∃ σ : Descriptive.PlayerOneStrategy ℕ,
+          baireStrategyOneToZFSet.{u} σ ∈ M ∧
+            ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+              Descriptive.FollowsOne σ x → x ∈ A) ∨
+        (∃ τ : Descriptive.PlayerTwoStrategy ℕ,
+          baireStrategyTwoToZFSet.{u} τ ∈ M ∧
+            ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M →
+              Descriptive.FollowsTwo τ x → x ∉ A) :=
+  Iff.rfl
+
+/-- When `M` contains all encoded Baire reals of $V$, relativized determinacy in `M` reduces to
+winning strategies in $V$ whose encodings belong to `M`. -/
+theorem satisfiesRealDeterminacy_iff_of_forall_baireRealToZFSet_mem {M : ZFClass.{u}}
+    (hR : ∀ x : ℕ → ℕ, baireRealToZFSet.{u} x ∈ M) :
+    SatisfiesRealDeterminacy M ↔
+      ∀ A : Set (ℕ → ℕ), baireSetToZFSet.{u} A ∈ M →
+        (∃ σ : Descriptive.PlayerOneStrategy ℕ,
           baireStrategyOneToZFSet.{u} σ ∈ M ∧ Descriptive.IsWinningOne A σ) ∨
         (∃ τ : Descriptive.PlayerTwoStrategy ℕ,
-          baireStrategyTwoToZFSet.{u} τ ∈ M ∧ Descriptive.IsWinningTwo A τ) := Iff.rfl
+          baireStrategyTwoToZFSet.{u} τ ∈ M ∧ Descriptive.IsWinningTwo A τ) :=
+  ⟨fun h A hA ↦ (h A hA).imp
+     (fun ⟨σ, hσM, hσ⟩ ↦ ⟨σ, hσM, fun x hx ↦ hσ x (hR x) hx⟩)
+     (fun ⟨τ, hτM, hτ⟩ ↦ ⟨τ, hτM, fun x hx ↦ hτ x (hR x) hx⟩),
+   fun h A hA ↦ (h A hA).imp
+     (fun ⟨σ, hσM, hσ⟩ ↦ ⟨σ, hσM, fun _ _ hx ↦ hσ hx⟩)
+     (fun ⟨τ, hτM, hτ⟩ ↦ ⟨τ, hτM, fun _ _ hx ↦ hτ hx⟩)⟩
 
 /-- Relativized determinacy in $L(\mathbb{R})$ is equivalent to determinacy of all Baire payoffs
 coded in $L(\mathbb{R})$. -/
@@ -1007,15 +1039,16 @@ theorem satisfiesRealDeterminacy_constructibleReals_iff :
     SatisfiesRealDeterminacy constructibleReals.{u} ↔
       ∀ A : Set (ℕ → ℕ), baireSetToZFSet.{u} A ∈ constructibleReals.{u} →
         Descriptive.IsDetermined A :=
-  ⟨fun h A hA ↦ (h A hA).imp (fun ⟨σ, _, hσ⟩ ↦ ⟨σ, hσ⟩)
-     fun ⟨τ, _, hτ⟩ ↦ ⟨τ, hτ⟩,
-   fun h A hA ↦ (h A hA).imp
-     (fun ⟨σ, hσ⟩ ↦ ⟨σ, baireStrategyOneToZFSet_mem_constructibleReals σ, hσ⟩)
-     (fun ⟨τ, hτ⟩ ↦ ⟨τ, baireStrategyTwoToZFSet_mem_constructibleReals τ, hτ⟩)⟩
+  (satisfiesRealDeterminacy_iff_of_forall_baireRealToZFSet_mem
+    baireRealToZFSet_mem_constructibleReals).trans
+    ⟨fun h A hA ↦ (h A hA).imp (fun ⟨σ, _, hσ⟩ ↦ ⟨σ, hσ⟩)
+       fun ⟨τ, _, hτ⟩ ↦ ⟨τ, hτ⟩,
+     fun h A hA ↦ (h A hA).imp
+       (fun ⟨σ, hσ⟩ ↦ ⟨σ, baireStrategyOneToZFSet_mem_constructibleReals σ, hσ⟩)
+       (fun ⟨τ, hτ⟩ ↦ ⟨τ, baireStrategyTwoToZFSet_mem_constructibleReals τ, hτ⟩)⟩
 
 /-- Under standard Lean axioms, positive witness: open payoff codes together with all Baire reals
-satisfy
-`SatisfiesRealDeterminacy`. -/
+satisfy `SatisfiesRealDeterminacy`. -/
 theorem satisfiesRealDeterminacy_open_union_reals :
     SatisfiesRealDeterminacy
       ({z : ZFSet.{u} | (∃ A : Set (ℕ → ℕ), IsOpen A ∧ z = baireSetToZFSet.{u} A) ∨
@@ -1030,16 +1063,48 @@ theorem satisfiesRealDeterminacy_open_union_reals :
           rank_lt_of_mem (mem_baireSetToZFSet_iff.{u}.mpr hy)
         exact ((rank_baireRealToZFSet_eq_omega0 x ▸
           congrArg ZFSet.rank hEq).not_gt hlt).elim
-  exact hopen.isDetermined.imp (fun ⟨σ, hσ⟩ ↦ ⟨σ, Or.inr ⟨_, rfl⟩, hσ⟩)
-    (fun ⟨τ, hτ⟩ ↦ ⟨τ, Or.inr ⟨_, rfl⟩, hτ⟩)
+  exact hopen.isDetermined.imp
+    (fun ⟨σ, hσ⟩ ↦ ⟨σ, Or.inr ⟨_, rfl⟩, fun _ _ hx ↦ hσ hx⟩)
+    (fun ⟨τ, hτ⟩ ↦ ⟨τ, Or.inr ⟨_, rfl⟩, fun _ _ hx ↦ hτ hx⟩)
+
+/-- Positive witness missing reals of $V$: a class containing only the constant-zero real and the
+payoffs `∅` and `{fun _ ↦ 0}` satisfies `SatisfiesRealDeterminacy`. -/
+theorem satisfiesRealDeterminacy_zero_model :
+    SatisfiesRealDeterminacy
+      ({z : ZFSet.{u} | z = baireRealToZFSet.{u} (fun _ ↦ 0) ∨
+        z = baireSetToZFSet.{u} ∅ ∨
+        z = baireSetToZFSet.{u} {fun _ ↦ 0}} : ZFClass.{u}) := by
+  have hne_real_set (x : ℕ → ℕ) (B : Set (ℕ → ℕ)) :
+      baireRealToZFSet.{u} x ≠ baireSetToZFSet.{u} B := fun hEq ↦ by
+    by_cases hemp : B = ∅
+    · subst hemp
+      have h0 : pair (0 : Ordinal.{u}).toZFSet (x 0 : Ordinal.{u}).toZFSet ∈
+          baireRealToZFSet.{u} x := mem_baireRealToZFSet_iff.mpr ⟨0, rfl⟩
+      rw [hEq, mem_baireSetToZFSet] at h0
+      exact h0.elim fun _ ⟨h, _⟩ ↦ h
+    · obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+      have hlt := rank_baireRealToZFSet_eq_omega0 y ▸
+        rank_lt_of_mem (mem_baireSetToZFSet_iff.{u}.mpr hy)
+      exact (rank_baireRealToZFSet_eq_omega0 x ▸ congrArg ZFSet.rank hEq).not_lt hlt
+  intro A hA
+  rcases hA with hEq | hEq | hEq
+  · exact (hne_real_set _ _ hEq.symm).elim
+  · rw [baireSetToZFSet_injective hEq]
+    exact Or.inr ⟨fun _ ↦ 0, Or.inl (by simp [baireStrategyTwoToZFSet]), fun _ _ _ h ↦ h⟩
+  · rw [baireSetToZFSet_injective hEq]
+    refine Or.inl ⟨fun _ ↦ 0, Or.inl (by simp [baireStrategyOneToZFSet]), fun x hxM _ ↦ ?_⟩
+    rcases hxM with hx | hx | hx
+    · exact baireRealToZFSet_injective hx
+    · exact (hne_real_set _ _ hx).elim
+    · exact (hne_real_set _ _ hx).elim
 
 /-- Under standard Lean axioms, negative witness: `Set.univ` refutes `SatisfiesRealDeterminacy`.
 -/
 theorem not_satisfiesRealDeterminacy_univ :
     ¬ SatisfiesRealDeterminacy (Set.univ : ZFClass.{u}) := fun h ↦
   let ⟨A, hA⟩ := Descriptive.exists_not_isDetermined_nat
-  hA ((h A trivial).imp (fun ⟨σ, _, hσ⟩ ↦ ⟨σ, hσ⟩)
-    fun ⟨τ, _, hτ⟩ ↦ ⟨τ, hτ⟩)
+  hA (((satisfiesRealDeterminacy_iff_of_forall_baireRealToZFSet_mem fun _ ↦ trivial).mp h
+    A trivial).imp (fun ⟨σ, _, hσ⟩ ↦ ⟨σ, hσ⟩) fun ⟨τ, _, hτ⟩ ↦ ⟨τ, hτ⟩)
 
 end DependentChoicesAndAD
 

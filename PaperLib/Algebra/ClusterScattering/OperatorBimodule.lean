@@ -34,6 +34,8 @@ to the multiplication form `mulForm B₀ L` and the Poisson bracket form
 
 namespace TauCeti
 
+open PaperLib.Algebra.ClusterScattering
+
 section OperatorBimoduleSection
 
 /-- Weight-0 formal tensor-square operators truncated at total degree `L`, representing maps

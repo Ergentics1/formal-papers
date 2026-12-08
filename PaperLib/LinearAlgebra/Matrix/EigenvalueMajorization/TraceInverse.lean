@@ -27,7 +27,7 @@ and `Matrix.PosSemidef`.
 
 ## Main declarations
 
-* `Matrix.PosDef.eigenvalues₀_inv_eq`
+* `Matrix.PosDef.eigenvalues₀_inv_cast`
 * `Matrix.IsHermitian.re_trace_mul_ge`
 * `Matrix.IsHermitian.re_trace_mul_eq_iff`
 * `Matrix.IsHermitian.exists_common_eigenvectorUnitary_of_incSort_add_eq`
@@ -194,7 +194,7 @@ private lemma eigenvalues₀_inv_apply {n : ℕ} {C : Matrix (Fin n) (Fin n) ℂ
 
 /-- Reversal of decreasingly sorted eigenvalues under inversion of a positive definite matrix:
 for `C > 0` of size `n : ℕ`, `λ_i^↓(C⁻¹) = (λ_{n - 1 - i}^↓(C))⁻¹` for every `i : Fin n`. -/
-theorem PosDef.eigenvalues₀_inv_eq {n : ℕ} {C : Matrix (Fin n) (Fin n) ℂ} (hC : C.PosDef)
+theorem PosDef.eigenvalues₀_inv_cast {n : ℕ} {C : Matrix (Fin n) (Fin n) ℂ} (hC : C.PosDef)
     (i : Fin n) :
     hC.inv.1.eigenvalues₀ (i.cast (Fintype.card_fin n).symm) =
       (hC.1.eigenvalues₀ (i.rev.cast (Fintype.card_fin n).symm))⁻¹ := by

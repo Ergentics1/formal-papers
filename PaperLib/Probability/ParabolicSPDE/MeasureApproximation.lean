@@ -14,8 +14,9 @@ Perkins–Walsh
 superprocess calculus:
 
 * `monotoneClass_bounded_measurable`: functional monotone class theorem on a metric space.
-* `uniformGrid`, `setIntegral_Ioc_eq_sum_grid`, `tendsto_riemannSum_Ioc_nnvolume`: uniform time
-  partitions and Riemann-sum convergence for `TauCeti.nnvolume` integrals.
+* `PaperLib.ParabolicSPDE.uniformGrid`, `setIntegral_Ioc_eq_sum_grid`,
+  `tendsto_riemannSum_Ioc_nnvolume`: uniform time partitions and Riemann-sum convergence for
+  `TauCeti.nnvolume` integrals.
 * `stronglyMeasurable_integral_Ioc_nnvolume`: pointwise-everywhere strong measurability of time
   integrals of continuous adapted integrands on an arbitrary uncompleted $\sigma$-algebra.
 * `stronglyMeasurable_double_integral`: strong measurability of double pairings against bounded
@@ -279,9 +280,11 @@ theorem monotoneClass_bounded_measurable [BorelSpace E] {P : (E → ℝ) → Pro
 
 end MonotoneClass
 
+end ProbabilityTheory
+
 /-! ### 2. Uniform Grids, Riemann Sums, Strong Measurability, and Symmetry -/
 
-section RiemannAndMeasurability
+namespace PaperLib.ParabolicSPDE
 
 /-- Uniform partition grid point `t_k = a + k * (b - a) / (n + 1)` on `[a, b]`. -/
 noncomputable def uniformGrid (a b : ℝ≥0) (n : ℕ) (k : ℕ) : ℝ≥0 :=
@@ -324,6 +327,14 @@ lemma uniformGrid_sub {a b : ℝ≥0} (n k : ℕ) :
   simp only [uniformGrid, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_natCast,
     Nat.cast_add, Nat.cast_one, NNReal.coe_one]
   ring
+
+end PaperLib.ParabolicSPDE
+
+namespace ProbabilityTheory
+
+open PaperLib.ParabolicSPDE
+
+section RiemannAndMeasurability
 
 /-- Splitting an `nnvolume` integral over `Ioc a b` along a monotone grid `g 0 = a`, `g m = b`. -/
 theorem setIntegral_Ioc_eq_sum_grid {F : ℝ≥0 → ℝ} {a b : ℝ≥0}

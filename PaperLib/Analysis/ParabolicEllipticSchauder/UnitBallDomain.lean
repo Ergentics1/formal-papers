@@ -1,8 +1,8 @@
 module
 
+public import PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity
 public import PaperLib.Analysis.ParabolicEllipticSchauder.NeumannSpaces
 
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Euclidean.Volume.Sphere
@@ -11,19 +11,16 @@ import TauCeti.MeasureTheory.Integral.DivergenceTheorem.CompactSupport
 import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
-# Smooth $C^{k,\gamma}$ Boundary Charts and Gauss--Green Domains for Euclidean Balls
+# Gauss--Green Domains and Smooth Neumann Witnesses for Euclidean Balls
 
-This module constructs explicit rotated boundary graph charts for open Euclidean balls
-$B(x_0, R) \subset \mathbb{R}^d$ in every dimension $d \ge 2$, proves the $n$-dimensional
-Euclidean ball Gauss--Green divergence theorem for all $n \ge 2$ via polar coordinates and the
-one-dimensional Du Bois--Reymond lemma, and derives the canonical unit-ball smooth $C^{2,\theta}$
-Neumann domain witness together with its reversed-normal negative witness.
+This module proves the $n$-dimensional Euclidean ball Gauss--Green divergence theorem for all
+$n \ge 2$ via polar coordinates and the one-dimensional Du Bois--Reymond lemma, and combines it
+with `TauCeti.PDE.exists_hasCkHolderBoundary_ball` (from
+`PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity`) to derive the canonical unit-ball
+smooth $C^{2,\theta}$ Neumann domain witness together with its reversed-normal negative witness.
 
 ## Main declarations
 
-* `TauCeti.PDE.exists_hasCkHolderBoundary_ball`: uniform $C^{k,\gamma}$ boundary charts for every
-  open Euclidean ball $B(x_0, R) \subset \mathbb{R}^d$ ($d \ge 2$, $k \ge 1$, $\gamma \in [0, 1]$,
-  $R > 0$).
 * `TauCeti.PDE.ballGaussGreenBundle`, `TauCeti.PDE.isGaussGreenBoundaryDomain_ball`: canonical
   $n$-dimensional ball Gauss--Green bundle and $C^1$ divergence theorem for all $n \ge 2$.
 * `TauCeti.PDE.unitBallNeumannDomain`, `TauCeti.PDE.isSmoothNeumannDomain_unitBallNeumannDomain`:
@@ -39,176 +36,6 @@ open Filter MeasureTheory Metric Set
 open scoped ContDiff ENNReal InnerProductSpace Topology
 
 namespace TauCeti.PDE
-
-/-! ### Uniform $C^{k,\gamma}$ Boundary Charts for Euclidean Balls ($d \ge 2$) -/
-
-section BallBoundaryCharts
-
-private lemma exists_ckHolder_bound_of_eq_zero_outside_ball {m k : ℕ} {γ R : ℝ}
-    (hγ₁ : γ ≤ 1) {ψ : EuclideanSpace ℝ (Fin m) → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hzero : ∀ x : EuclideanSpace ℝ (Fin m), R ≤ ‖x‖ → ψ x = 0) :
-    ∃ M : ℝ, 0 < M ∧
-      (∀ j ≤ k, ∀ x : EuclideanSpace ℝ (Fin m), ‖iteratedFDeriv ℝ j ψ x‖ ≤ M) ∧
-      (0 < γ → ∀ a b : EuclideanSpace ℝ (Fin m),
-        ‖iteratedFDeriv ℝ k ψ a - iteratedFDeriv ℝ k ψ b‖ ≤ M * ‖a - b‖ ^ γ) := by
-  have hcs : HasCompactSupport ψ := HasCompactSupport.of_support_subset_isCompact
-    (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin m)) R) fun x hx ↦ by
-      rw [mem_closedBall_zero_iff]; by_contra! hgt; exact hx (hzero x hgt.le)
-  obtain ⟨C₁, _, hC₁⟩ := hcs.exists_bound_iteratedFDeriv hψ k
-  have hψ_k : ContDiff ℝ 1 (iteratedFDeriv ℝ k ψ) := hψ.iteratedFDeriv_right (by simp)
-  obtain ⟨C₂, hH, _⟩ := hψ_k.exists_holderWith_and_norm_le_of_hasCompactSupport
-    (hcs.iteratedFDeriv k) (Real.toNNReal_le_iff_le_coe.mpr hγ₁)
-  refine ⟨max C₁ C₂ + 1, by positivity, fun j hj x ↦
-    (hC₁ j hj x).trans ((le_max_left _ _).trans (by linarith)), fun hγ₀ a b ↦ ?_⟩
-  have hdist := hH.dist_le a b
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal γ hγ₀.le] at hdist
-  exact hdist.trans (mul_le_mul_of_nonneg_right
-    ((le_max_right C₁ C₂).trans (by linarith)) (Real.rpow_nonneg (norm_nonneg _) _))
-
-private lemma exists_ball_hemisphere_profile {m : ℕ} {R : ℝ} (hR : 0 < R) :
-    ∃ ψ : EuclideanSpace ℝ (Fin m) → ℝ,
-      ContDiff ℝ ∞ ψ ∧ ψ 0 = 0 ∧ (∀ y', R ≤ ‖y'‖ → ψ y' = 0) ∧
-      ∀ y', ‖y'‖ < R / 2 → ψ y' = R - Real.sqrt (R ^ 2 - ‖y'‖ ^ 2) := by
-  let β : ContDiffBump (0 : ℝ) := ⟨1 / 4, 9 / 16, by norm_num, by norm_num⟩
-  let τ : EuclideanSpace ℝ (Fin m) → ℝ := fun y' ↦ R⁻¹ ^ 2 * ‖y'‖ ^ 2
-  have hτ : ContDiff ℝ ∞ τ := contDiff_const.mul (contDiff_norm_sq ℝ)
-  let rad : EuclideanSpace ℝ (Fin m) → ℝ := fun y' ↦ R ^ 2 - β (τ y') * ‖y'‖ ^ 2
-  have hrad_diff : ContDiff ℝ ∞ rad :=
-    contDiff_const.sub ((β.contDiff.comp hτ).mul (contDiff_norm_sq ℝ))
-  have hrad_pos : ∀ y', 0 < rad y' := fun y' ↦ by
-    dsimp only [rad]
-    by_cases hlt : τ y' < 9 / 16
-    · have hy' : ‖y'‖ ^ 2 < 9 / 16 * R ^ 2 := by
-        dsimp only [τ] at hlt
-        have hm := mul_lt_mul_of_pos_right hlt (sq_pos_of_pos hR)
-        have hc : R⁻¹ ^ 2 * ‖y'‖ ^ 2 * R ^ 2 = ‖y'‖ ^ 2 := by field_simp
-        linarith
-      have hmul : β (τ y') * ‖y'‖ ^ 2 ≤ 1 * (9 / 16 * R ^ 2) :=
-        mul_le_mul β.le_one hy'.le (sq_nonneg _) zero_le_one
-      have hR2 : (9 / 16 : ℝ) * R ^ 2 < R ^ 2 := by
-        simpa using mul_lt_mul_of_pos_right (by norm_num : (9 / 16 : ℝ) < 1) (sq_pos_of_pos hR)
-      linarith
-    · have h0 : β (τ y') = 0 := β.zero_of_le_dist (by
-        rw [Real.dist_eq, sub_zero]
-        have hnn : 0 ≤ τ y' := by dsimp [τ]; positivity
-        rw [abs_of_nonneg hnn]; exact not_lt.mp hlt)
-      rw [h0, zero_mul, sub_zero]; exact sq_pos_of_pos hR
-  let ψ : EuclideanSpace ℝ (Fin m) → ℝ := fun y' ↦ R - Real.sqrt (rad y')
-  refine ⟨ψ, contDiff_const.sub (contDiff_iff_contDiffAt.mpr fun y' ↦
-    hrad_diff.contDiffAt.sqrt (hrad_pos y').ne'), ?_, ?_, ?_⟩
-  · have hb0 : β 0 = 1 := β.one_of_mem_closedBall (mem_closedBall_self β.rIn_pos.le)
-    simp [ψ, rad, τ, hb0, Real.sqrt_sq hR.le]
-  · intro y' hy'
-    have hge : β.rOut ≤ dist (τ y') 0 := by
-      rw [Real.dist_eq, sub_zero]
-      have h1 : 1 ≤ τ y' := by
-        dsimp only [τ]
-        have hsq : R ^ 2 ≤ ‖y'‖ ^ 2 := (sq_le_sq₀ hR.le (norm_nonneg _)).mpr hy'
-        have hm := mul_le_mul_of_nonneg_left hsq (sq_nonneg R⁻¹)
-        have hc : R⁻¹ ^ 2 * R ^ 2 = 1 := by field_simp
-        linarith
-      rw [abs_of_nonneg (by linarith)]; change (9 / 16 : ℝ) ≤ _; linarith
-    simp [ψ, rad, β.zero_of_le_dist hge, Real.sqrt_sq hR.le]
-  · intro y' hy'
-    have hmem : τ y' ∈ closedBall 0 β.rIn := by
-      rw [mem_closedBall, Real.dist_eq, sub_zero]
-      have hnn : 0 ≤ τ y' := by dsimp [τ]; positivity
-      rw [abs_of_nonneg hnn]
-      have hsq : ‖y'‖ ^ 2 < (R / 2) ^ 2 := (sq_lt_sq₀ (norm_nonneg _) (by positivity)).mpr hy'
-      have hm := mul_lt_mul_of_pos_left hsq (sq_pos_of_pos (inv_pos.mpr hR))
-      have hc : R⁻¹ ^ 2 * (R / 2) ^ 2 = 1 / 4 := by field_simp; ring
-      change τ y' ≤ 1 / 4; dsimp only [τ]; linarith
-    simp [ψ, rad, β.one_of_mem_closedBall hmem]
-
-/-- Every open Euclidean ball $B(x_0, R) \subset \mathbb{R}^d$ ($d \ge 2$, $R > 0$) has a uniformly
-$C^{k,\gamma}$ boundary for all $k \ge 1$ and $\gamma \in [0, 1]$. -/
-theorem exists_hasCkHolderBoundary_ball {d k : ℕ} {γ R : ℝ}
-    (hd : 2 ≤ d) (hk : 1 ≤ k) (hγ₀ : 0 ≤ γ) (hγ₁ : γ ≤ 1) (hR : 0 < R)
-    (x₀ : EuclideanSpace ℝ (Fin d)) :
-    ∃ r₀ M : ℝ, HasCkHolderBoundary k γ r₀ M (ball x₀ R) := by
-  have hd_pos : 0 < d := by omega
-  obtain ⟨ψ, hψ_smooth, hψ0, hψ_zero, hψ_cap⟩ :=
-    exists_ball_hemisphere_profile (m := d - 1) hR
-  obtain ⟨M, hM_pos, hbd_M, hhold_M⟩ :=
-    exists_ckHolder_bound_of_eq_zero_outside_ball (k := k) (γ := γ) hγ₁ hψ_smooth hψ_zero
-  let r₀ : ℝ := R / (4 * (2 * M + 2))
-  have hr₀_pos : 0 < r₀ := div_pos hR (by positivity)
-  have hr₀_half : r₀ ≤ R / 2 := div_le_div_of_nonneg_left hR.le zero_lt_two (by linarith)
-  have hcyl_vert : (2 * M + 2) * r₀ = R / 4 := by
-    have hne : (2 * M + 2 : ℝ) ≠ 0 := by positivity
-    dsimp [r₀]; field_simp
-  let e : EuclideanSpace ℝ (Fin d) := @euclideanSplitJoin d 0 (-1)
-  have he_norm : ‖e‖ = 1 := by
-    rw [← sq_eq_sq₀ (norm_nonneg e) zero_le_one, norm_sq_euclideanSplitJoin hd_pos]
-    simp
-  refine ⟨r₀, M, hasCkHolderBoundary_iff.mpr
-    ⟨hd_pos, hk, hγ₀, hγ₁, hr₀_pos, hM_pos, isOpen_ball, fun z hz ↦ ?_⟩⟩
-  rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hz
-  let u : EuclideanSpace ℝ (Fin d) := R⁻¹ • (z - x₀)
-  have hu_norm : ‖u‖ = 1 := by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hR.le), hz, inv_mul_cancel₀ hR.ne']
-  let Q : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) := (ℝ ∙ (u - e))ᗮ.reflection
-  have hQz : Q (z - x₀) = R • e := by
-    have hzu : z - x₀ = R • u := by simp [u, smul_smul, mul_inv_cancel₀ hR.ne']
-    rw [hzu, map_smul, Submodule.reflection_sub (hu_norm.trans he_norm.symm)]
-  let C : BoundaryGraphChart d := { center := z, rotation := Q, profile := ψ }
-  refine ⟨C, rfl, hψ0, hψ_smooth.of_le (WithTop.coe_le_coe.mpr le_top), hbd_M, hhold_M, ?_⟩
-  have hfrom_sq : ∀ y : EuclideanSpace ℝ (Fin d),
-      dist (C.fromCoord y) x₀ ^ 2 = ‖tangentialCoord y‖ ^ 2 + (R - verticalCoord y) ^ 2 := by
-    intro y
-    have hsub : C.fromCoord y - x₀ = Q.symm (y + R • e) := by
-      simp only [BoundaryGraphChart.fromCoord_apply, C, map_add, Q.symm_apply_eq.mpr hQz.symm]; abel
-    have hsplit : y + R • e = @euclideanSplitJoin d (tangentialCoord y) (verticalCoord y - R) := by
-      have hRe_t : tangentialCoord (R • e) = 0 := by ext i; simp [e, i.isLt]
-      have hRe_v : verticalCoord (R • e) = -R := by
-        rw [verticalCoord_apply_of_pos hd_pos]; simp [e]
-      rw [← euclideanSplitJoin_tangentialCoord_verticalCoord (y + R • e), tangentialCoord_add,
-        verticalCoord_add, hRe_t, hRe_v, add_zero, sub_eq_add_neg]
-    rw [dist_eq_norm, hsub, Q.symm.norm_map, hsplit, norm_sq_euclideanSplitJoin hd_pos]
-    ring
-  have hcyl_iff : ∀ y ∈ boundaryCylinder d r₀ M,
-      (dist (C.fromCoord y) x₀ < R ↔ ψ (tangentialCoord y) < verticalCoord y) ∧
-      (dist (C.fromCoord y) x₀ = R ↔ verticalCoord y = ψ (tangentialCoord y)) := by
-    intro y hy
-    rcases mem_boundaryCylinder.mp hy with ⟨hty, hvy⟩
-    have hty_half : ‖tangentialCoord y‖ < R / 2 := hty.trans_le hr₀_half
-    have hvy_qtr : |verticalCoord y| < R / 4 := by rwa [hcyl_vert] at hvy
-    have hvR_pos : 0 < R - verticalCoord y := by rw [abs_lt] at hvy_qtr; linarith
-    have hrad_y : 0 < R ^ 2 - ‖tangentialCoord y‖ ^ 2 := by
-      have hlt_sq : ‖tangentialCoord y‖ ^ 2 < (R / 2) ^ 2 :=
-        (sq_lt_sq₀ (norm_nonneg _) (by positivity)).mpr hty_half
-      have hqtr : (R / 2) ^ 2 < R ^ 2 := by
-        have hlt_mul : (1 / 4 : ℝ) * R ^ 2 < 1 * R ^ 2 :=
-          mul_lt_mul_of_pos_right (by norm_num) (sq_pos_of_pos hR)
-        linarith
-      linarith
-    set S : ℝ := Real.sqrt (R ^ 2 - ‖tangentialCoord y‖ ^ 2)
-    have hS_pos : 0 < S := Real.sqrt_pos.mpr hrad_y
-    have hS_sq : S ^ 2 = R ^ 2 - ‖tangentialCoord y‖ ^ 2 := Real.sq_sqrt hrad_y.le
-    have hψ_eq : ψ (tangentialCoord y) = R - S := hψ_cap _ hty_half
-    have hd_sq := hfrom_sq y
-    refine ⟨?_, ?_⟩
-    · rw [← sq_lt_sq₀ dist_nonneg hR.le, hd_sq, hψ_eq]
-      refine ⟨fun hlt ↦ ?_, fun hlt ↦ ?_⟩
-      · have hAS : (R - verticalCoord y) ^ 2 < S ^ 2 := by linarith
-        have hlt' := (sq_lt_sq₀ hvR_pos.le hS_pos.le).mp hAS; linarith
-      · have hAS : (R - verticalCoord y) ^ 2 < S ^ 2 :=
-          (sq_lt_sq₀ hvR_pos.le hS_pos.le).mpr (by linarith)
-        linarith
-    · rw [← sq_eq_sq₀ dist_nonneg hR.le, hd_sq, hψ_eq]
-      refine ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩
-      · have hAS : (R - verticalCoord y) ^ 2 = S ^ 2 := by linarith
-        have heq' := (sq_eq_sq₀ hvR_pos.le hS_pos.le).mp hAS; linarith
-      · have hAS : (R - verticalCoord y) ^ 2 = S ^ 2 :=
-          (sq_eq_sq₀ hvR_pos.le hS_pos.le).mpr (by linarith)
-        linarith
-  rw [BoundaryGraphChart.matchesCylinder_iff, frontier_ball x₀ hR.ne']
-  exact ⟨Set.ext fun y ↦ ⟨fun ⟨hm, hy⟩ ↦ ⟨hy, (hcyl_iff y hy).1.mp (C.mem_image_toCoord.mp hm)⟩,
-      fun ⟨hy, hp⟩ ↦ ⟨C.mem_image_toCoord.mpr ((hcyl_iff y hy).1.mpr hp), hy⟩⟩,
-    Set.ext fun y ↦ ⟨fun ⟨hm, hy⟩ ↦ ⟨hy, (hcyl_iff y hy).2.mp (C.mem_image_toCoord.mp hm)⟩,
-      fun ⟨hy, hp⟩ ↦ ⟨C.mem_image_toCoord.mpr ((hcyl_iff y hy).2.mpr hp), hy⟩⟩⟩
-
-end BallBoundaryCharts
 
 /-! ### $n$-Dimensional Euclidean Ball Gauss--Green Bundle and Divergence Theorem ($n \ge 2$) -/
 

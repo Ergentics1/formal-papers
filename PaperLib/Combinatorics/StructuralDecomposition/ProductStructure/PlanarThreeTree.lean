@@ -708,7 +708,7 @@ theorem IsPlanarThreeTree.hasTreewidthLe {V : Type u} {G : SimpleGraph V}
 /-- On a finite vertex type, every planar $3$-tree satisfies `G.treewidth ≤ 3`. -/
 theorem IsPlanarThreeTree.treewidth_le {V : Type u} [Finite V] {G : SimpleGraph V}
     (h : G.IsPlanarThreeTree) : G.treewidth ≤ 3 :=
-  treewidth_le_iff.mpr h.hasTreewidthLe
+  treewidth_le_iff_hasTreewidthLe.mpr h.hasTreewidthLe
 
 private lemma ncard_edgeSet_induce_le_three {V : Type u} [Finite V] (G : SimpleGraph V)
     {S : Set V} (hS : S.ncard = 3) : (G.induce S).edgeSet.ncard ≤ 3 := by

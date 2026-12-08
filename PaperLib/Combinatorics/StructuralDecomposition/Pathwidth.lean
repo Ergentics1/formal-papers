@@ -339,7 +339,7 @@ theorem HasPathwidthLe.hasTreewidthLe {G : SimpleGraph V} {k : ℕ} (h : G.HasPa
 
 /-- On a finite vertex type `V`, `G.treewidth ≤ G.pathwidth`. -/
 theorem treewidth_le_pathwidth [Finite V] (G : SimpleGraph V) : G.treewidth ≤ G.pathwidth :=
-  treewidth_le_iff.mpr G.hasPathwidthLe_pathwidth.hasTreewidthLe
+  treewidth_le_iff_hasTreewidthLe.mpr G.hasPathwidthLe_pathwidth.hasTreewidthLe
 
 /-- On a finite vertex type `V`, `G.cliqueNum - 1 ≤ G.pathwidth`. -/
 theorem cliqueNum_sub_one_le_pathwidth [Finite V] (G : SimpleGraph V) :
@@ -350,7 +350,7 @@ theorem cliqueNum_sub_one_le_pathwidth [Finite V] (G : SimpleGraph V) :
 theorem pathwidth_top [Finite V] : (⊤ : SimpleGraph V).pathwidth = Nat.card V - 1 := by
   apply le_antisymm (⊤ : SimpleGraph V).pathwidth_le_natCard_sub_one
   have hle := (⊤ : SimpleGraph V).treewidth_le_pathwidth
-  rwa [treewidth_top] at hle
+  rwa [treewidth_top_eq_natCard_sub_one] at hle
 
 /-- The pathwidth of the complete graph `completeGraph (Fin n)` is `n - 1`. -/
 @[simp]

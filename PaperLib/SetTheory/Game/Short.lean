@@ -114,7 +114,7 @@ namespace SetTheory.PGame
 
 /-- A pre-game `x` is *short* (hereditarily finite) if both its Left and Right move index types
 are finite and every Left option and Right option of `x` is short. -/
-class inductive IsShort : PGame.{u} → Prop
+@[class] inductive IsShort : PGame.{u} → Prop
   | mk {x : PGame.{u}} [Finite x.LeftMoves] [Finite x.RightMoves]
       (hL : ∀ i, IsShort (x.moveLeft i)) (hR : ∀ j, IsShort (x.moveRight j)) : IsShort x
 

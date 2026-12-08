@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Analysis.MarkovBrothersInequality
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 
@@ -16,15 +17,17 @@ import Mathlib.LinearAlgebra.Lagrange
 
 Derivative enclosures, Chebyshev endpoint formulas, exterior Lagrange majorants, and subinterval
 amplification for real algebraic polynomials (`Polynomial.szego_bernstein_Icc`,
-`Polynomial.abs_eval_iterate_derivative_le_exterior`, `Polynomial.abs_eval_derivative_le_sq_mul`,
+`Polynomial.abs_eval_iterate_derivative_le_exterior`,
+`Polynomial.sSup_abs_eval_derivative_le_sq_mul_sSup`,
 `Polynomial.sSup_abs_eval_derivative_eq_sq_mul_iff`,
 `Polynomial.abs_eval_le_T_subinterval_of_mem_Icc`).
 
 ## Main declarations
 
-- `szego_bernstein_Icc`, `sqrt_one_sub_sq_mul_abs_eval_derivative_le`, `szego_bernstein_interval`
+- `szego_bernstein_Icc`, `sqrt_one_sub_sq_mul_abs_eval_derivative_le`, `szego_bernstein_interval`,
+  `sqrt_mul_abs_eval_derivative_le_interval`
 - `eval_one_iterate_derivative_T`, `abs_eval_iterate_derivative_le_exterior`
-- `abs_eval_derivative_le_T_collar`, `abs_eval_derivative_le_sq_mul`,
+- `abs_eval_derivative_le_T_collar`, `sSup_abs_eval_derivative_le_sq_mul_sSup`,
   `sSup_abs_eval_derivative_eq_sq_mul_iff`, `abs_eval_le_T_subinterval_of_mem_Icc`
 -/
 
@@ -408,7 +411,7 @@ theorem szego_bernstein_interval {p : ℝ[X]} {n : ℕ} (hdeg : ∀ k > n, p.coe
 
 /-- **Weighted algebraic Bernstein inequality on $[a, b]$ ($a < b$)**: if $p$ has degree at most $n$
 and $|p| \le M$ on $[a, b]$, then $\sqrt{(t - a)(b - t)}\,|p'(t)| \le n M$ on $[a, b]$. -/
-theorem sqrt_mul_abs_eval_derivative_le {p : ℝ[X]} {n : ℕ}
+theorem sqrt_mul_abs_eval_derivative_le_interval {p : ℝ[X]} {n : ℕ}
     (hdeg : ∀ k > n, p.coeff k = 0) {a b M : ℝ} (hab : a < b)
     (hbnd : ∀ s ∈ Set.Icc a b, |p.eval s| ≤ M) {t : ℝ} (ht : t ∈ Set.Icc a b) :
     √((t - a) * (b - t)) * |p.derivative.eval t| ≤ (n : ℝ) * M := by
@@ -778,34 +781,13 @@ theorem abs_eval_derivative_lt_sq_mul_of_mem_Ioo {p : ℝ[X]} {n : ℕ} (hn : 2 
       exact (hr ▸ hcol).trans_lt
         (mul_lt_mul_of_pos_right (collar_eval_derivative_T_lt_sq hn hnx) hM)
 
-/-- **A. A. Markov's derivative inequality on $[-1, 1]$**: if $p$ has degree at most $n$ and
-$|p| \le M$ on $[-1, 1]$, then $|p'(x)| \le n^2 M$ on $[-1, 1]$. -/
-theorem abs_eval_derivative_le_sq_mul {p : ℝ[X]} {n : ℕ} (hdeg : ∀ j > n, p.coeff j = 0)
-    {M : ℝ} (hbnd : ∀ u ∈ Set.Icc (-1 : ℝ) 1, |p.eval u| ≤ M)
-    {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1) : |p.derivative.eval x| ≤ (n : ℝ) ^ 2 * M := by
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hbnd 0 (by norm_num))
-  rcases eq_or_lt_of_le hM0 with rfl | hM
-  · simp [eq_zero_of_forall_Icc_eval_eq_zero (degree_le_of_coeff_eq_zero hdeg)
-      fun u hu ↦ abs_nonpos_iff.mp (hbnd u hu)]
-  rcases n with _ | _ | m
-  · rw [eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero
-      (natDegree_le_iff_coeff_eq_zero.mpr hdeg)), derivative_C, eval_zero]; simp
-  · simpa using affine_degree_one_bound hdeg hbnd x
-  · rcases eq_or_lt_of_le hx.1 with rfl | hx_gt
-    · have hb := abs_eval_iterate_derivative_neg_one_le (degree_le_of_coeff_eq_zero hdeg) hbnd 1
-      rw [Function.iterate_one, eval_one_derivative_T] at hb; exact_mod_cast hb
-    · rcases eq_or_lt_of_le hx.2 with rfl | hx_lt
-      · have hb := abs_eval_iterate_derivative_one_le (degree_le_of_coeff_eq_zero hdeg) hbnd 1
-        rw [Function.iterate_one, eval_one_derivative_T] at hb; exact_mod_cast hb
-      · exact (abs_eval_derivative_lt_sq_mul_of_mem_Ioo (by omega) hdeg hM hbnd ⟨hx_gt, hx_lt⟩).le
-
 /-- Uniform-norm form of A. A. Markov's inequality for $p$ of degree at most $n$:
 $\|p'\|_{[-1, 1]} \le n^2 \|p\|_{[-1, 1]}$. -/
 theorem sSup_abs_eval_derivative_le_sq_mul_sSup {p : ℝ[X]} {n : ℕ} (hdeg : ∀ j > n, p.coeff j = 0) :
     sSup ((fun x : ℝ ↦ |p.derivative.eval x|) '' Set.Icc (-1) 1) ≤
       (n : ℝ) ^ 2 * sSup ((fun x : ℝ ↦ |p.eval x|) '' Set.Icc (-1) 1) := by
   refine csSup_le (Set.Nonempty.image _ ⟨0, by norm_num⟩) fun _ ⟨x, hx, heq⟩ ↦ heq ▸
-    abs_eval_derivative_le_sq_mul hdeg
+    abs_eval_derivative_le_sq_mul (natDegree_le_iff_coeff_eq_zero.mpr hdeg)
       (fun u hu ↦ le_csSup (isCompact_Icc.image p.continuous.abs).bddAbove ⟨u, hu, rfl⟩) hx
 
 private lemma eq_or_eq_neg_T_of_abs_deriv_one {s : ℝ[X]} {n : ℕ} (hn : 1 ≤ n)
@@ -828,12 +810,13 @@ theorem sSup_abs_eval_derivative_eq_sq_mul_iff {p : ℝ[X]} {n : ℕ} (hn : 1 �
     (hbnd : ∀ u ∈ Set.Icc (-1 : ℝ) 1, |p.eval u| ≤ M) :
     sSup ((fun x : ℝ ↦ |p.derivative.eval x|) '' Set.Icc (-1) 1) = (n : ℝ) ^ 2 * M ↔
       p = C M * T ℝ n ∨ p = -C M * T ℝ n := by
+  have hndeg : p.natDegree ≤ n := natDegree_le_iff_coeff_eq_zero.mpr hdeg
   constructor
   · intro hsup
     obtain ⟨x₀, hx₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (⟨0, by norm_num⟩ :
       (Set.Icc (-1 : ℝ) 1).Nonempty) p.derivative.continuous.abs.continuousOn
     have hx₀_eq : |p.derivative.eval x₀| = (n : ℝ) ^ 2 * M := le_antisymm
-      (abs_eval_derivative_le_sq_mul hdeg hbnd hx₀)
+      (abs_eval_derivative_le_sq_mul hndeg hbnd hx₀)
       (hsup ▸ csSup_le (Set.Nonempty.image _ ⟨0, by norm_num⟩) fun _ ⟨_, hy, he⟩ ↦ he ▸ hmax hy)
     let q : ℝ[X] := C M⁻¹ * p; have hq_bnd := abs_eval_C_inv_mul_le_one hM hbnd
     have hq_deg := degree_C_inv_mul_le M (degree_le_of_coeff_eq_zero hdeg)
@@ -865,7 +848,7 @@ theorem sSup_abs_eval_derivative_eq_sq_mul_iff {p : ℝ[X]} {n : ℕ} (hn : 1 �
     exact hq_pm.imp (fun h ↦ by rw [hp_from_q, h]) fun h ↦ by rw [hp_from_q, h]; ring
   · intro hp_or
     refine le_antisymm (csSup_le (Set.Nonempty.image _ ⟨0, by norm_num⟩)
-      fun _ ⟨x, hx, he⟩ ↦ he ▸ abs_eval_derivative_le_sq_mul hdeg hbnd hx) ?_
+      fun _ ⟨x, hx, he⟩ ↦ he ▸ abs_eval_derivative_le_sq_mul hndeg hbnd hx) ?_
     refine le_csSup (isCompact_Icc.image p.derivative.continuous.abs).bddAbove ⟨1, by norm_num, ?_⟩
     rcases hp_or with rfl | rfl <;>
       simp [eval_one_derivative_T, abs_mul, abs_of_pos hM, mul_comm M]
@@ -887,7 +870,8 @@ theorem abs_eval_iterate_derivative_le_prod_sq_mul {p : ℝ[X]} {n : ℕ}
     · have hdeg' : ∀ l > m, p.derivative.coeff l = 0 := fun l hl ↦ by
         rw [coeff_derivative, hdeg (l + 1) (by omega), zero_mul]
       rw [Function.iterate_succ_apply]
-      refine (ih hdeg' fun u hu ↦ abs_eval_derivative_le_sq_mul hdeg hbnd hu).trans_eq ?_
+      refine (ih hdeg' fun u hu ↦
+        abs_eval_derivative_le_sq_mul (natDegree_le_iff_coeff_eq_zero.mpr hdeg) hbnd hu).trans_eq ?_
       rw [Finset.prod_range_succ', ← mul_assoc]; exact congrArg (· * M) (congrArg₂ (· * ·)
         (Finset.prod_congr rfl fun j _ ↦ by push_cast; ring) (by simp))
 
@@ -898,7 +882,8 @@ theorem abs_eval_derivative_le_two_mul_sq_div_sub_mul {p : ℝ[X]} {n : ℕ}
     (hbnd : ∀ s ∈ Set.Icc a b, |p.eval s| ≤ M) {t : ℝ} (ht : t ∈ Set.Icc a b) :
     |p.derivative.eval t| ≤ 2 * (n : ℝ) ^ 2 / (b - a) * M := by
   have hba : 0 < b - a := sub_pos.mpr hab
-  have hmk := abs_eval_derivative_le_sq_mul (coeff_affineRescale_eq_zero hdeg)
+  have hmk := abs_eval_derivative_le_sq_mul
+    (natDegree_le_iff_coeff_eq_zero.mpr (coeff_affineRescale_eq_zero hdeg))
     (abs_eval_affineRescale_le hab hbnd) (affine_inv_mem_Icc hab ht)
   rw [derivative_eval_affineRescale, affine_eval_inv hab t, abs_mul, abs_of_pos (half_pos hba)]
     at hmk

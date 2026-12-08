@@ -691,7 +691,9 @@ theorem sortedDistDegreeSeqDesc_pathGraph_four_two_zero :
     have hfilt : Finset.univ.filter (((pathGraph 4).graphPower 2).Adj (1 : Fin 4)) =
         ({0, 2, 3} : Finset (Fin 4)) := by
       ext w
-      fin_cases w <;> simp [graphPower_adj, edist_pathGraph]
+      fin_cases w <;>
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, graphPower_adj, edist_pathGraph,
+          Finset.mem_insert, Finset.mem_singleton] <;> decide
     rw [hfilt] at hle
     exact le_trans (by decide) hle
 

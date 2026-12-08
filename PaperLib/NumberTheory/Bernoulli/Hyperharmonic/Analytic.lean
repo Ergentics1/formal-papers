@@ -9,12 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 
 This module develops Euler's analytic harmonic function $H_z = \psi(z + 1) + \gamma$ on $\mathbb{C}$
 and $\mathbb{R}$, Karr's oriented integer odd harmonic numbers $O_n$ ($n \in \mathbb{Z}$) together
-with all seven half-integer shift identities for $H_{n \pm 1/2}$, and the complex-order analytic
-continuation $H_{n,p}$ ($n \in \mathbb{Z}$, $p \in \mathbb{C}$) of the Conway–Guy hyperharmonic
-numbers, including its pole-free rising-factorial derivative representation on
-$\mathbb{C} \setminus \mathbb{Z}_{<0}$, complex-order step recurrence, telescoping and weighted
-summation formulas, sharpness counterexamples at negative integer orders, and closed-form
-evaluations at half-integer orders $p + 1/2$.
+with all seven half-integer shift identities for $H_{n \pm 1/2}$, and the entire complex-order
+analytic continuation $H_{n,p}$ ($n \in \mathbb{Z}$, $p \in \mathbb{C}$) of the Conway–Guy
+hyperharmonic numbers, including its pole-free rising-factorial derivative representation on all of
+$\mathbb{C}$, Conway–Guy digamma representation on $\mathbb{C} \setminus \mathbb{Z}_{\le 0}$,
+universal complex-order step recurrence, telescoping and weighted summation formulas, closed-form
+evaluations at half-integer orders $p + 1/2$, and benchmark evaluations including negative integer
+orders.
 
 ## Main definitions
 
@@ -22,7 +23,7 @@ evaluations at half-integer orders $p + 1/2$.
   function $H_z = \psi(z + 1) + \gamma$ on $\mathbb{R}$ and $\mathbb{C}$.
 * `PaperLib.Harmonic.oddHarmonicInt`: Karr's oriented integer odd harmonic numbers $O_n$ for
   $n \in \mathbb{Z}$.
-* `PaperLib.Complex.hyperharmonic`: complex-order analytic continuation $H_{n,p}$ of the
+* `PaperLib.Complex.hyperharmonic`: entire complex-order analytic continuation $H_{n,p}$ of the
   Conway–Guy hyperharmonic numbers.
 
 ## Main results
@@ -56,22 +57,21 @@ evaluations at half-integer orders $p + 1/2$.
   $n \in \mathbb{Z}$.
 * `PaperLib.Complex.hyperharmonic_def`, `PaperLib.Complex.hyperharmonic_of_nonpos`,
   `PaperLib.Complex.hyperharmonic_zero_left`, `PaperLib.Complex.hyperharmonic_neg_one_left`,
-  `PaperLib.Complex.hyperharmonic_natCast_zero`,
-  `PaperLib.Complex.hyperharmonic_natCast_of_ne_zero`,
-  `PaperLib.Complex.hyperharmonic_natCast_natCast`: boundary specializations and agreement with
-  discrete Conway–Guy hyperharmonic numbers.
-* `PaperLib.Complex.deriv_prod_range_add_natCast`,
   `PaperLib.Complex.hyperharmonic_natCast_eq_sum_prod_erase`,
+  `PaperLib.Complex.hyperharmonic_natCast_zero`, `PaperLib.Complex.hyperharmonic_one_left`,
+  `PaperLib.Complex.hyperharmonic_natCast_eq_choose_mul_sub`,
+  `PaperLib.Complex.hyperharmonic_natCast_natCast`: boundary specializations, Conway–Guy digamma
+  representation on $\mathbb{C} \setminus \mathbb{Z}_{\le 0}$, and agreement with discrete
+  Conway–Guy hyperharmonic numbers.
+* `PaperLib.Complex.deriv_prod_range_add_natCast`,
   `PaperLib.Complex.hyperharmonic_natCast_eq_inv_factorial_mul_deriv_prod`,
-  `PaperLib.Complex.hyperharmonic_sub_pred_of_ne_neg_nat`,
+  `PaperLib.Complex.differentiable_hyperharmonic`, `PaperLib.Complex.hyperharmonic_sub_pred`,
   `PaperLib.Complex.sum_Icc_hyperharmonic`, `PaperLib.Complex.sum_Icc_mul_hyperharmonic`: Leibniz
-  derivative of the rising factorial, pole-free sum-of-products and derivative formulas, step
-  recurrence, telescoping sum, and weighted sum on $\mathbb{C} \setminus \mathbb{Z}_{<0}$.
+  derivative of the rising factorial, entire rising-factorial derivative formula, universal step
+  recurrence, telescoping sum, and weighted sum on all of $\mathbb{C}$.
 * `PaperLib.Complex.hyperharmonic_add_half`: closed-form half-integer evaluation $H_{r,p+1/2}$.
-* `PaperLib.Complex.hyperharmonic_one_left_of_ne_neg_nat`,
-  `PaperLib.Complex.hyperharmonic_two_three_halves`, `PaperLib.Complex.hyperharmonic_two_neg_one`,
-  `PaperLib.Complex.hyperharmonic_sub_pred_neg_one_ne`: positive evaluations and negative-integer
-  sharpness counterexamples.
+* `PaperLib.Complex.hyperharmonic_two_three_halves`, `PaperLib.Complex.hyperharmonic_two_neg_one`:
+  half-integer and negative-integer benchmark evaluations.
 
 ## References
 
@@ -552,23 +552,25 @@ theorem analyticHarmonic_intCast_add_half_sub_neg_three_halves (n : ℤ) :
 
 /-! ### Complex-order hyperharmonic continuation -/
 
-/-- Analytic continuation $H_{n,p} \in \mathbb{C}$ of the Conway–Guy hyperharmonic numbers to
-integer index $n \in \mathbb{Z}$ and complex order $p \in \mathbb{C}$: $0$ for $n \le 0$,
-$n^{-1}$ for $n \ge 1$ and $p = 0$, and $\binom{n + p - 1}{n}(H_{n + p - 1} - H_{p - 1})$ for
-$n \ge 1$ and $p \ne 0$. -/
+/-- Entire complex-order analytic continuation $H_{n,p} \in \mathbb{C}$ of the Conway–Guy
+hyperharmonic numbers to integer index $n \in \mathbb{Z}$ and complex order $p \in \mathbb{C}$:
+$0$ for $n \le 0$, and the degree-$(n - 1)$ polynomial
+$\frac{1}{n!} \sum_{j=0}^{n-1} \prod_{i \in \{0, \dots, n - 1\} \setminus \{j\}} (p + i)
+= \frac{1}{n!} \frac{\mathrm{d}}{\mathrm{d}p} \prod_{i=0}^{n-1} (p + i)$ for $n \ge 1$.
+For $p \in \mathbb{C} \setminus \mathbb{Z}_{\le 0}$ this agrees with
+$\binom{n + p - 1}{n}(H_{n + p - 1} - H_{p - 1})$, and for $n \ge 1$ and $p = 0$ it equals
+$n^{-1}$. -/
 noncomputable def hyperharmonic (n : ℤ) (p : ℂ) : ℂ :=
   if n ≤ 0 then 0
-  else if p = 0 then (n : ℂ)⁻¹
-  else _root_.Ring.choose ((n : ℂ) + p - 1) n.toNat *
-    (analyticHarmonic ((n : ℂ) + p - 1) - analyticHarmonic (p - 1))
+  else (n.toNat.factorial : ℂ)⁻¹ *
+    ∑ j ∈ Finset.range n.toNat, ∏ i ∈ (Finset.range n.toNat).erase j, (p + (i : ℂ))
 
 /-- Definitional unfolding of `PaperLib.Complex.hyperharmonic`. -/
 theorem hyperharmonic_def (n : ℤ) (p : ℂ) :
     hyperharmonic n p =
       if n ≤ 0 then 0
-      else if p = 0 then (n : ℂ)⁻¹
-      else _root_.Ring.choose ((n : ℂ) + p - 1) n.toNat *
-        (analyticHarmonic ((n : ℂ) + p - 1) - analyticHarmonic (p - 1)) := by
+      else (n.toNat.factorial : ℂ)⁻¹ *
+        ∑ j ∈ Finset.range n.toNat, ∏ i ∈ (Finset.range n.toNat).erase j, (p + (i : ℂ)) := by
   rfl
 
 /-- Nonpositive-index vanishing: $H_{n,p} = 0$ whenever $n \le 0$. -/
@@ -585,48 +587,67 @@ theorem hyperharmonic_zero_left (p : ℂ) : hyperharmonic 0 p = 0 :=
 theorem hyperharmonic_neg_one_left (p : ℂ) : hyperharmonic (-1) p = 0 :=
   hyperharmonic_of_nonpos (by omega) p
 
+/-- Pole-free sum-of-erased-products representation for all $k \in \mathbb{N}$ and all
+$p \in \mathbb{C}$:
+$H_{k,p} = \frac{1}{k!} \sum_{j=0}^{k-1}
+\prod_{i \in \{0, \dots, k - 1\} \setminus \{j\}} (p + i)$. -/
+theorem hyperharmonic_natCast_eq_sum_prod_erase (k : ℕ) (p : ℂ) :
+    hyperharmonic (k : ℤ) p =
+      (k.factorial : ℂ)⁻¹ *
+        ∑ j ∈ Finset.range k, ∏ i ∈ (Finset.range k).erase j, (p + (i : ℂ)) := by
+  cases k with
+  | zero => simp
+  | succ m => simp [hyperharmonic_def]
+
 /-- Initial-order evaluation $H_{n,0} = n^{-1}$ for every integer $n \ge 1$. -/
 theorem hyperharmonic_natCast_zero {n : ℕ} (hn : 1 ≤ n) :
     hyperharmonic (n : ℤ) 0 = (n : ℂ)⁻¹ := by
-  simp [hyperharmonic_def, show n ≠ 0 by omega]
+  rcases n with _ | m
+  · omega
+  · rw [hyperharmonic_natCast_eq_sum_prod_erase]
+    have hsum : (∑ j ∈ Finset.range (m + 1),
+        ∏ i ∈ (Finset.range (m + 1)).erase j, ((0 : ℂ) + (i : ℂ))) = (m.factorial : ℂ) := by
+      rw [sum_eq_single 0]
+      · have herase0 : (Finset.range (m + 1)).erase 0 =
+            (Finset.range m).map ⟨Nat.succ, Nat.succ_injective⟩ := by
+          ext i
+          simp only [mem_erase, mem_range, mem_map, Function.Embedding.coeFn_mk]
+          constructor
+          · intro ⟨hne, hlt⟩
+            rcases i with _ | r
+            · contradiction
+            · exact ⟨r, by omega, rfl⟩
+          · rintro ⟨r, hr, rfl⟩
+            omega
+        rw [herase0, prod_map]
+        have hprod_nat : ∀ r : ℕ, (∏ s ∈ Finset.range r, (s + 1)) = r.factorial := by
+          intro r
+          induction r with
+          | zero => simp
+          | succ q ihq => rw [prod_range_succ, ihq, Nat.factorial_succ, mul_comm]
+        have hfact : (∏ r ∈ Finset.range m, ((0 : ℂ) + ((r + 1 : ℕ) : ℂ))) =
+            ((∏ r ∈ Finset.range m, (r + 1) : ℕ) : ℂ) := by
+          push_cast
+          exact prod_congr rfl fun r _ ↦ by ring
+        rw [Function.Embedding.coeFn_mk]
+        simpa [hprod_nat] using hfact
+      · intro j _ hj0
+        refine prod_eq_zero (mem_erase.mpr ⟨hj0.symm, mem_range.mpr (Nat.succ_pos m)⟩) ?_
+        simp
+      · intro hnot
+        exact absurd (mem_range.mpr (Nat.succ_pos m)) hnot
+    rw [hsum, Nat.factorial_succ]
+    have hm_ne : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
+    have hfac_ne : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+    push_cast
+    field_simp [hm_ne, hfac_ne]
 
-/-- Closed-form unfolding $H_{n,p} = \binom{n + p - 1}{n}(H_{n + p - 1} - H_{p - 1})$ valid for all
-$n \in \mathbb{N}$ (including $n = 0$) whenever $p \ne 0$. -/
-theorem hyperharmonic_natCast_of_ne_zero (n : ℕ) {p : ℂ} (hp : p ≠ 0) :
-    hyperharmonic (n : ℤ) p =
-      _root_.Ring.choose ((n : ℂ) + p - 1) n *
-        (analyticHarmonic ((n : ℂ) + p - 1) - analyticHarmonic (p - 1)) := by
-  cases n with
-  | zero => simp
-  | succ m => simp [hyperharmonic_def, hp]
+/-- Index-$1$ evaluation $H_{1,p} = 1$ for every $p \in \mathbb{C}$. -/
+@[simp]
+theorem hyperharmonic_one_left (p : ℂ) : hyperharmonic 1 p = 1 := by
+  simpa using hyperharmonic_natCast_eq_sum_prod_erase 1 p
 
-/-- Exact agreement between `PaperLib.Complex.hyperharmonic` and the discrete Conway–Guy
-`PaperLib.Harmonic.hyperharmonic` at all natural indices and orders $n, p \in \mathbb{N}$. -/
-@[simp, grind =]
-theorem hyperharmonic_natCast_natCast (n p : ℕ) :
-    hyperharmonic (n : ℤ) (p : ℂ) = (PaperLib.Harmonic.hyperharmonic p n : ℂ) := by
-  cases n with
-  | zero => simp
-  | succ m =>
-    cases p with
-    | zero =>
-      rw [Nat.cast_zero, hyperharmonic_natCast_zero (Nat.succ_pos m),
-        PaperLib.Harmonic.hyperharmonic_zero_left_of_one_le (Nat.succ_pos m)]
-      push_cast
-      rfl
-    | succ q =>
-      have hq : ((q + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero q)
-      rw [hyperharmonic_natCast_of_ne_zero (m + 1) hq,
-        PaperLib.Harmonic.hyperharmonic_succ_left_eq_choose_mul_sub]
-      have harg1 : ((m + 1 : ℕ) : ℂ) + ((q + 1 : ℕ) : ℂ) - 1 = ((m + 1 + q : ℕ) : ℂ) := by
-        push_cast; ring
-      have harg2 : ((q + 1 : ℕ) : ℂ) - 1 = (q : ℂ) := by push_cast; ring
-      rw [harg1, harg2, _root_.Ring.choose_natCast, analyticHarmonic_natCast,
-        analyticHarmonic_natCast]
-      push_cast
-      ring
-
-/-! ### Pole-free rising-factorial derivative formula and complex-order recurrences -/
+/-! ### Rising-factorial derivative formula, Conway–Guy identity, and complex-order recurrences -/
 
 private noncomputable def risingProd (k : ℕ) (p : ℂ) : ℂ :=
   ∏ i ∈ Finset.range k, (p + (i : ℂ))
@@ -721,6 +742,61 @@ private lemma hasDerivAt_risingProd (k : ℕ) (p : ℂ) :
     rw [hd]
     exact hmul.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦ prod_range_succ _ m)
 
+/-- Conway–Guy digamma representation
+$H_{n,p} = \binom{n + p - 1}{n}(H_{n + p - 1} - H_{p - 1})$ valid for all $n \in \mathbb{N}$
+and all $p \in \mathbb{C} \setminus \mathbb{Z}_{\le 0}$. -/
+theorem hyperharmonic_natCast_eq_choose_mul_sub (n : ℕ) {p : ℂ}
+    (hp : ∀ m : ℕ, p ≠ -(m : ℂ)) :
+    hyperharmonic (n : ℤ) p =
+      _root_.Ring.choose ((n : ℂ) + p - 1) n *
+        (analyticHarmonic ((n : ℂ) + p - 1) - analyticHarmonic (p - 1)) := by
+  rw [hyperharmonic_natCast_eq_sum_prod_erase,
+    choose_add_sub_one_eq_inv_factorial_mul_risingProd]
+  have hshift : analyticHarmonic ((n : ℂ) + p - 1) - analyticHarmonic (p - 1) =
+      ∑ j ∈ Finset.range n, (p + (j : ℂ))⁻¹ := by
+    have hz : ∀ r : ℕ, (p - 1) + 1 ≠ -(r : ℂ) := by simpa using hp
+    have h := analyticHarmonic_add_nat hz n
+    rw [show p - 1 + (n : ℂ) = (n : ℂ) + p - 1 by ring,
+      show p - 1 + 1 = p by ring] at h
+    linear_combination h
+  rw [hshift, mul_assoc]
+  congr 1
+  rw [mul_sum]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hpj : p + (j : ℂ) ≠ 0 := fun h0 ↦ hp j (by linear_combination h0)
+  rw [risingProd, ← mul_prod_erase (Finset.range n) (fun i : ℕ ↦ p + (i : ℂ)) hj,
+    mul_comm (p + (j : ℂ)), mul_assoc, mul_inv_cancel₀ hpj, mul_one]
+
+/-- Exact agreement between `PaperLib.Complex.hyperharmonic` and the discrete Conway–Guy
+`PaperLib.Harmonic.hyperharmonic` at all natural indices and orders $n, p \in \mathbb{N}$. -/
+@[simp, grind =]
+theorem hyperharmonic_natCast_natCast (n p : ℕ) :
+    hyperharmonic (n : ℤ) (p : ℂ) = (PaperLib.Harmonic.hyperharmonic p n : ℂ) := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    cases p with
+    | zero =>
+      rw [Nat.cast_zero, hyperharmonic_natCast_zero (Nat.succ_pos m),
+        PaperLib.Harmonic.hyperharmonic_zero_left_of_one_le (Nat.succ_pos m)]
+      push_cast
+      rfl
+    | succ q =>
+      have hq : ∀ r : ℕ, ((q + 1 : ℕ) : ℂ) ≠ -(r : ℂ) := by
+        intro r hr
+        have hre := congrArg _root_.Complex.re hr
+        simp at hre
+        linarith [Nat.cast_nonneg (α := ℝ) q, Nat.cast_nonneg (α := ℝ) r]
+      rw [hyperharmonic_natCast_eq_choose_mul_sub (m + 1) hq,
+        PaperLib.Harmonic.hyperharmonic_succ_left_eq_choose_mul_sub]
+      have harg1 : ((m + 1 : ℕ) : ℂ) + ((q + 1 : ℕ) : ℂ) - 1 = ((m + 1 + q : ℕ) : ℂ) := by
+        push_cast; ring
+      have harg2 : ((q + 1 : ℕ) : ℂ) - 1 = (q : ℂ) := by push_cast; ring
+      rw [harg1, harg2, _root_.Ring.choose_natCast, analyticHarmonic_natCast,
+        analyticHarmonic_natCast]
+      push_cast
+      ring
+
 /-- Leibniz product-rule evaluation for the complex rising factorial:
 $\frac{\mathrm{d}}{\mathrm{d}p} \prod_{i=0}^{k-1} (p + i) =
 \sum_{j=0}^{k-1} \prod_{i \in \{0, \dots, k - 1\} \setminus \{j\}} (p + i)$ for all
@@ -730,102 +806,41 @@ theorem deriv_prod_range_add_natCast (k : ℕ) (p : ℂ) :
       ∑ j ∈ Finset.range k, ∏ i ∈ (Finset.range k).erase j, (p + (i : ℂ)) :=
   (hasDerivAt_risingProd k p).deriv
 
-/-- Pole-free sum-of-erased-products representation for all $k \in \mathbb{N}$ and
-$p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$:
-$H_{k,p} = \frac{1}{k!} \sum_{j=0}^{k-1}
-\prod_{i \in \{0, \dots, k - 1\} \setminus \{j\}} (p + i)$. -/
-theorem hyperharmonic_natCast_eq_sum_prod_erase (k : ℕ) {p : ℂ}
-    (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
-    hyperharmonic (k : ℤ) p =
-      (k.factorial : ℂ)⁻¹ *
-        ∑ j ∈ Finset.range k, ∏ i ∈ (Finset.range k).erase j, (p + (i : ℂ)) := by
-  cases k with
-  | zero => simp
-  | succ m =>
-    by_cases hp0 : p = 0
-    · subst hp0
-      rw [hyperharmonic_natCast_zero (Nat.succ_pos m)]
-      have hsum : (∑ j ∈ Finset.range (m + 1),
-          ∏ i ∈ (Finset.range (m + 1)).erase j, ((0 : ℂ) + (i : ℂ))) = (m.factorial : ℂ) := by
-        rw [sum_eq_single 0]
-        · have herase0 : (Finset.range (m + 1)).erase 0 =
-              (Finset.range m).map ⟨Nat.succ, Nat.succ_injective⟩ := by
-            ext i
-            simp only [mem_erase, mem_range, mem_map, Function.Embedding.coeFn_mk]
-            constructor
-            · intro ⟨hne, hlt⟩
-              rcases i with _ | r
-              · contradiction
-              · exact ⟨r, by omega, rfl⟩
-            · rintro ⟨r, hr, rfl⟩
-              omega
-          rw [herase0, prod_map]
-          have hprod_nat : ∀ n : ℕ, (∏ r ∈ Finset.range n, (r + 1)) = n.factorial := by
-            intro n
-            induction n with
-            | zero => simp
-            | succ q ihq => rw [prod_range_succ, ihq, Nat.factorial_succ, mul_comm]
-          have hfact : (∏ r ∈ Finset.range m, ((0 : ℂ) + ((r + 1 : ℕ) : ℂ))) =
-              ((∏ r ∈ Finset.range m, (r + 1) : ℕ) : ℂ) := by
-            push_cast
-            exact prod_congr rfl fun r _ ↦ by ring
-          rw [Function.Embedding.coeFn_mk]
-          simpa [hprod_nat] using hfact
-        · intro j _ hj0
-          refine prod_eq_zero (mem_erase.mpr ⟨hj0.symm, mem_range.mpr (Nat.succ_pos m)⟩) ?_
-          simp
-        · intro hnot
-          exact absurd (mem_range.mpr (Nat.succ_pos m)) hnot
-      rw [hsum, Nat.factorial_succ]
-      have hm_ne : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
-      have hfac_ne : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-      push_cast
-      field_simp [hm_ne, hfac_ne]
-    · have hp_all : ∀ r : ℕ, p ≠ -(r : ℂ) := by
-        intro r
-        cases r with
-        | zero => simpa using hp0
-        | succ q => simpa [neg_add] using hp q
-      rw [hyperharmonic_natCast_of_ne_zero (m + 1) hp0,
-        choose_add_sub_one_eq_inv_factorial_mul_risingProd]
-      have hshift : analyticHarmonic (((m + 1 : ℕ) : ℂ) + p - 1) - analyticHarmonic (p - 1) =
-          ∑ j ∈ Finset.range (m + 1), (p + (j : ℂ))⁻¹ := by
-        have hz : ∀ r : ℕ, (p - 1) + 1 ≠ -(r : ℂ) := by simpa using hp_all
-        have h := analyticHarmonic_add_nat hz (m + 1)
-        rw [show p - 1 + ((m + 1 : ℕ) : ℂ) = ((m + 1 : ℕ) : ℂ) + p - 1 by ring,
-          show p - 1 + 1 = p by ring] at h
-        linear_combination h
-      rw [hshift, mul_assoc]
-      congr 1
-      rw [mul_sum]
-      refine sum_congr rfl fun j hj ↦ ?_
-      have hpj : p + (j : ℂ) ≠ 0 := fun h0 ↦ hp_all j (by linear_combination h0)
-      rw [risingProd, ← mul_prod_erase (Finset.range (m + 1)) (fun i : ℕ ↦ p + (i : ℂ)) hj,
-        mul_comm (p + (j : ℂ)), mul_assoc, mul_inv_cancel₀ hpj, mul_one]
-
-/-- Pole-free rising-factorial derivative representation for all $k \in \mathbb{N}$ and
-$p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$:
+/-- Pole-free rising-factorial derivative representation for all $k \in \mathbb{N}$ and all
+$p \in \mathbb{C}$:
 $H_{k,p} = \frac{1}{k!} \frac{\mathrm{d}}{\mathrm{d}p} \prod_{i=0}^{k-1} (p + i)$. -/
-theorem hyperharmonic_natCast_eq_inv_factorial_mul_deriv_prod (k : ℕ) {p : ℂ}
-    (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
+theorem hyperharmonic_natCast_eq_inv_factorial_mul_deriv_prod (k : ℕ) (p : ℂ) :
     hyperharmonic (k : ℤ) p =
       (k.factorial : ℂ)⁻¹ * deriv (fun w : ℂ ↦ ∏ i ∈ Finset.range k, (w + (i : ℂ))) p := by
-  rw [hyperharmonic_natCast_eq_sum_prod_erase k hp, deriv_prod_range_add_natCast]
+  rw [hyperharmonic_natCast_eq_sum_prod_erase, deriv_prod_range_add_natCast]
 
-/-- Complex-order step recurrence $H_{k,p+1} - H_{k-1,p+1} = H_{k,p}$ for every integer $k \ge 1$
-and every $p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$. -/
-theorem hyperharmonic_sub_pred_of_ne_neg_nat {k : ℕ} (hk : 1 ≤ k) {p : ℂ}
-    (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
-    hyperharmonic (k : ℤ) (p + 1) - hyperharmonic ((k : ℤ) - 1) (p + 1) =
-      hyperharmonic (k : ℤ) p := by
-  rcases k with _ | m
-  · omega
-  · have hp1 : ∀ n : ℕ, p + 1 ≠ -(n + 1 : ℂ) := fun n hn ↦
-      hp (n + 1) (by push_cast; linear_combination hn)
+/-- For every integer index $n \in \mathbb{Z}$, the map $p \mapsto H_{n,p}$ is entire
+(complex-differentiable on all of $\mathbb{C}$). -/
+theorem differentiable_hyperharmonic (n : ℤ) : Differentiable ℂ (hyperharmonic n) := by
+  by_cases hn : n ≤ 0
+  · have hfun : hyperharmonic n = fun _ ↦ (0 : ℂ) := funext fun p ↦ hyperharmonic_of_nonpos hn p
+    rw [hfun]
+    exact differentiable_const 0
+  · have hfun : hyperharmonic n = fun p : ℂ ↦ (n.toNat.factorial : ℂ)⁻¹ *
+        ∑ j ∈ Finset.range n.toNat, ∏ i ∈ (Finset.range n.toNat).erase j, (p + (i : ℂ)) :=
+      funext fun p ↦ by simp [hyperharmonic_def, hn]
+    rw [hfun]
+    refine Differentiable.const_mul ?_ _
+    refine Differentiable.fun_sum fun j _ ↦ ?_
+    fun_prop
+
+/-- Universal complex-order step recurrence $H_{n,p+1} - H_{n-1,p+1} = H_{n,p}$ for every integer
+$n \in \mathbb{Z}$ and every complex order $p \in \mathbb{C}$. -/
+theorem hyperharmonic_sub_pred (n : ℤ) (p : ℂ) :
+    hyperharmonic n (p + 1) - hyperharmonic (n - 1) (p + 1) = hyperharmonic n p := by
+  by_cases hn : n ≤ 0
+  · rw [hyperharmonic_of_nonpos hn, hyperharmonic_of_nonpos (by omega),
+      hyperharmonic_of_nonpos hn, sub_self]
+  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = ((m + 1 : ℕ) : ℤ) := ⟨(n - 1).toNat, by omega⟩
     have harg : (((m + 1 : ℕ) : ℤ) - 1) = (m : ℤ) := by omega
-    rw [harg, hyperharmonic_natCast_eq_sum_prod_erase (m + 1) hp1,
-      hyperharmonic_natCast_eq_sum_prod_erase m hp1,
-      hyperharmonic_natCast_eq_sum_prod_erase (m + 1) hp]
+    rw [harg, hyperharmonic_natCast_eq_sum_prod_erase (m + 1),
+      hyperharmonic_natCast_eq_sum_prod_erase m,
+      hyperharmonic_natCast_eq_sum_prod_erase (m + 1)]
     change (((m + 1).factorial : ℂ)⁻¹) * risingDerivSum (m + 1) (p + 1) -
         ((m.factorial : ℂ)⁻¹) * risingDerivSum m (p + 1) =
       (((m + 1).factorial : ℂ)⁻¹) * risingDerivSum (m + 1) p
@@ -835,45 +850,36 @@ theorem hyperharmonic_sub_pred_of_ne_neg_nat {k : ℕ} (hk : 1 ≤ k) {p : ℂ}
     push_cast
     field_simp [hm_ne, hfac_ne]
 
-/-- Telescoping summation $\sum_{k=1}^n H_{k,p} = H_{n,p+1}$ for all $n \in \mathbb{N}$ and
-$p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$. -/
-theorem sum_Icc_hyperharmonic (n : ℕ) {p : ℂ} (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
+/-- Telescoping summation $\sum_{k=1}^n H_{k,p} = H_{n,p+1}$ for all $n \in \mathbb{N}$ and all
+$p \in \mathbb{C}$. -/
+theorem sum_Icc_hyperharmonic (n : ℕ) (p : ℂ) :
     ∑ k ∈ Finset.Icc 1 n, hyperharmonic (k : ℤ) p = hyperharmonic (n : ℤ) (p + 1) := by
   induction n with
   | zero => simp
   | succ m ih =>
-    rw [sum_Icc_succ_top (Nat.succ_pos m), ih,
-      ← hyperharmonic_sub_pred_of_ne_neg_nat (Nat.succ_pos m) hp]
+    rw [sum_Icc_succ_top (Nat.succ_pos m), ih, ← hyperharmonic_sub_pred ((m + 1 : ℕ) : ℤ) p]
     have harg : (((m + 1 : ℕ) : ℤ) - 1) = (m : ℤ) := by omega
     rw [harg]
     ring
 
 /-- Weighted summation $\sum_{k=1}^n k H_{k,p} = n H_{n,p+1} - H_{n-1,p+2}$ for all
-$n \in \mathbb{N}$ and $p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$. -/
-theorem sum_Icc_mul_hyperharmonic (n : ℕ) {p : ℂ} (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
+$n \in \mathbb{N}$ and all $p \in \mathbb{C}$. -/
+theorem sum_Icc_mul_hyperharmonic (n : ℕ) (p : ℂ) :
     ∑ k ∈ Finset.Icc 1 n, (k : ℂ) * hyperharmonic (k : ℤ) p =
       (n : ℂ) * hyperharmonic (n : ℤ) (p + 1) - hyperharmonic ((n : ℤ) - 1) (p + 2) := by
-  have hp1 : ∀ m : ℕ, p + 1 ≠ -(m + 1 : ℂ) := fun m hm ↦
-    hp (m + 1) (by push_cast; linear_combination hm)
   induction n with
   | zero =>
     simp [hyperharmonic_neg_one_left]
   | succ m ih =>
     rw [sum_Icc_succ_top (Nat.succ_pos m), ih]
-    have hstep1 := hyperharmonic_sub_pred_of_ne_neg_nat (Nat.succ_pos m) hp
+    have hstep1 := hyperharmonic_sub_pred ((m + 1 : ℕ) : ℤ) p
     have harg1 : (((m + 1 : ℕ) : ℤ) - 1) = (m : ℤ) := by omega
     rw [harg1] at hstep1
-    have hstep2 : hyperharmonic ((m : ℤ) - 1) (p + 2) + hyperharmonic (m : ℤ) (p + 1) =
-        hyperharmonic (m : ℤ) (p + 2) := by
-      cases m with
-      | zero => simp [hyperharmonic_neg_one_left]
-      | succ r =>
-        have hr := hyperharmonic_sub_pred_of_ne_neg_nat (Nat.succ_pos r) hp1
-        rw [show p + 1 + 1 = p + 2 by ring] at hr
-        linear_combination -hr
+    have hstep2 := hyperharmonic_sub_pred (m : ℤ) (p + 1)
+    rw [show p + 1 + 1 = p + 2 by ring] at hstep2
     rw [harg1, ← hstep1]
     push_cast
-    linear_combination -hstep2
+    linear_combination hstep2
 
 /-! ### Half-integer evaluation and benchmark sanity checks -/
 
@@ -885,12 +891,12 @@ theorem hyperharmonic_add_half (r p : ℕ) :
       (((1 / (2 : ℝ) ^ (2 * (r : ℤ) - 1)) * ((2 * p).choose p : ℝ)⁻¹ *
         ((2 * (r + p)).choose (r + p) : ℝ) * ((r + p).choose r : ℝ) *
         (_root_.Harmonic.oddHarmonic (r + p) 1 - _root_.Harmonic.oddHarmonic p 1) : ℝ) : ℂ) := by
-  have hp_ne : (p : ℂ) + 1 / 2 ≠ 0 := by
-    intro h0
-    have hre := congrArg _root_.Complex.re h0
+  have hp_ne : ∀ m : ℕ, (p : ℂ) + 1 / 2 ≠ -(m : ℂ) := by
+    intro m hm
+    have hre := congrArg _root_.Complex.re hm
     simp at hre
-    linarith [Nat.cast_nonneg (α := ℝ) p]
-  rw [hyperharmonic_natCast_of_ne_zero r hp_ne]
+    linarith [Nat.cast_nonneg (α := ℝ) p, Nat.cast_nonneg (α := ℝ) m]
+  rw [hyperharmonic_natCast_eq_choose_mul_sub r hp_ne]
   have hcast_choose :
       _root_.Ring.choose ((r : ℂ) + ((p : ℂ) + 1 / 2) - 1) r =
         (((1 / (4 : ℝ) ^ r) * ((2 * p).choose p : ℝ)⁻¹ *
@@ -928,40 +934,24 @@ theorem hyperharmonic_add_half (r p : ℕ) :
     (((2 * p).choose p : ℝ)⁻¹ * ((2 * (r + p)).choose (r + p) : ℝ) * ((r + p).choose r : ℝ) *
       (_root_.Harmonic.oddHarmonic (r + p) 1 - _root_.Harmonic.oddHarmonic p 1)) * hpow
 
-/-- Index-$1$ evaluation $H_{1,p} = 1$ for every $p \in \mathbb{C} \setminus \mathbb{Z}_{<0}$. -/
-theorem hyperharmonic_one_left_of_ne_neg_nat {p : ℂ} (hp : ∀ m : ℕ, p ≠ -(m + 1 : ℂ)) :
-    hyperharmonic 1 p = 1 := by
-  simpa using hyperharmonic_natCast_eq_sum_prod_erase 1 hp
-
 /-- Positive half-integer benchmark evaluation $H_{2, 3/2} = 2$. -/
 theorem hyperharmonic_two_three_halves : hyperharmonic 2 (3 / 2) = 2 := by
-  have hp : ∀ m : ℕ, (3 / 2 : ℂ) ≠ -(m + 1 : ℂ) := by
-    intro m hm
-    have hre := congrArg _root_.Complex.re hm
-    simp at hre
-    linarith [Nat.cast_nonneg (α := ℝ) m]
-  have h := hyperharmonic_natCast_eq_sum_prod_erase 2 hp
+  have h := hyperharmonic_natCast_eq_sum_prod_erase 2 (3 / 2)
   have he0 : (Finset.range 2).erase 0 = {1} := by decide
   have he1 : (Finset.range 2).erase 1 = {0} := by decide
   rw [Finset.sum_range_succ, Finset.sum_range_one, he0, he1] at h
   norm_num at h
   exact h
 
-/-- Negative-integer evaluation $H_{2, -1} = 0$ (since $\binom{0}{2} = 0$). -/
-theorem hyperharmonic_two_neg_one : hyperharmonic 2 (-1) = 0 := by
-  have h := hyperharmonic_natCast_of_ne_zero 2 (by norm_num : (-1 : ℂ) ≠ 0)
+/-- Negative-integer evaluation $H_{2, -1} = -1 / 2$ of the entire polynomial continuation
+(matching $H_{2, 0} - H_{1, 0} = 1 / 2 - 1 = -1 / 2$). -/
+theorem hyperharmonic_two_neg_one : hyperharmonic 2 (-1) = -1 / 2 := by
+  have h := hyperharmonic_natCast_eq_sum_prod_erase 2 (-1)
+  have he0 : (Finset.range 2).erase 0 = {1} := by decide
+  have he1 : (Finset.range 2).erase 1 = {0} := by decide
+  rw [Finset.sum_range_succ, Finset.sum_range_one, he0, he1] at h
   norm_num at h
-  exact h
-
-/-- Sharpness witness for `PaperLib.Complex.hyperharmonic_sub_pred_of_ne_neg_nat`: at the excluded
-negative integer order $p = -1 \in \mathbb{Z}_{<0}$ and index $k = 2$,
-$H_{2,0} - H_{1,0} = -1 / 2 \ne 0 = H_{2,-1}$. -/
-theorem hyperharmonic_sub_pred_neg_one_ne :
-    hyperharmonic 2 ((-1 : ℂ) + 1) - hyperharmonic (2 - 1) ((-1 : ℂ) + 1) ≠
-      hyperharmonic 2 (-1) := by
-  rw [show (-1 : ℂ) + 1 = 0 by ring, show (2 : ℤ) - 1 = (1 : ℤ) by omega, hyperharmonic_two_neg_one]
-  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl,
-    hyperharmonic_natCast_zero (by omega), hyperharmonic_natCast_zero (by omega)]
-  norm_num
+  rw [h]
+  ring
 
 end PaperLib.Complex

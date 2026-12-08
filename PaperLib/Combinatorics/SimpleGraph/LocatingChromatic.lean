@@ -62,6 +62,8 @@ open scoped Finset
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (IsProperColoring)
+
 /-! ### 1. Color-Class Distances and Color Codes -/
 
 section ColorClassDistances
@@ -203,19 +205,19 @@ variable {V W α β : Type*}
 /-- A coloring `c : V → α` is a **locating coloring** of `G` if it is a proper vertex coloring
 whose color codes `G.colorCode c : V → α → ℕ∞` distinguish all vertices. -/
 def IsLocatingColoring (G : SimpleGraph V) (c : V → α) : Prop :=
-  G.IsProperColoring c ∧ Function.Injective (G.colorCode c)
+  IsProperColoring G c ∧ Function.Injective (G.colorCode c)
 
 /-- Definitional expansion of `SimpleGraph.IsLocatingColoring`. -/
 theorem isLocatingColoring_def (G : SimpleGraph V) (c : V → α) :
-    G.IsLocatingColoring c = (G.IsProperColoring c ∧ Function.Injective (G.colorCode c)) := rfl
+    G.IsLocatingColoring c = (IsProperColoring G c ∧ Function.Injective (G.colorCode c)) := rfl
 
 @[simp, grind =] theorem isLocatingColoring_iff {G : SimpleGraph V} {c : V → α} :
-    G.IsLocatingColoring c ↔ G.IsProperColoring c ∧ Function.Injective (G.colorCode c) :=
+    G.IsLocatingColoring c ↔ IsProperColoring G c ∧ Function.Injective (G.colorCode c) :=
   Iff.rfl
 
 /-- A locating coloring is in particular a proper coloring. -/
 theorem IsLocatingColoring.isProperColoring {G : SimpleGraph V} {c : V → α}
-    (hc : G.IsLocatingColoring c) : G.IsProperColoring c := hc.1
+    (hc : G.IsLocatingColoring c) : IsProperColoring G c := hc.1
 
 /-- The color-code map of a locating coloring is injective. -/
 theorem IsLocatingColoring.injective_colorCode {G : SimpleGraph V} {c : V → α}
@@ -285,7 +287,7 @@ theorem isLocatingColoring_of_injective (G : SimpleGraph V) {c : V → α}
 `G.colorClassDist c` is injective. -/
 theorem Connected.isLocatingColoring_iff_dist {G : SimpleGraph V} (hG : G.Connected)
     {c : V → α} (hc : Function.Surjective c) :
-    G.IsLocatingColoring c ↔ G.IsProperColoring c ∧ Function.Injective (G.colorClassDist c) := by
+    G.IsLocatingColoring c ↔ IsProperColoring G c ∧ Function.Injective (G.colorClassDist c) := by
   refine and_congr_right fun _ ↦ ⟨fun hinj u v huv ↦ hinj (funext fun a ↦ ?_),
       fun hinj u v huv ↦ hinj (funext fun a ↦ ?_)⟩
   · rw [colorCode_apply, colorCode_apply, ← hG.coe_colorClassDist_eq_colorClassEDist c u (hc a),
@@ -617,7 +619,7 @@ private def pathLocatingColoring (n : ℕ) (i : Fin n) : Fin 3 :=
   if i.val = 0 then 0 else if i.val % 2 = 1 then 1 else 2
 
 private lemma isProperColoring_pathLocatingColoring (n : ℕ) :
-    (pathGraph n).IsProperColoring (pathLocatingColoring n) := by
+    IsProperColoring (pathGraph n) (pathLocatingColoring n) := by
   intro u v huv
   rw [pathGraph_adj] at huv
   simp only [pathLocatingColoring]
@@ -668,7 +670,7 @@ theorem exists_nontrivial_isLocatingColoring :
 locating because the endpoints `0` and `2` share the same color code. -/
 theorem exists_nontrivial_isProperColoring_not_isLocatingColoring :
     let c : Fin 3 → Fin 2 := fun i ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩
-    Nontrivial (Fin 3) ∧ (pathGraph 3).IsProperColoring c ∧ Function.Surjective c ∧
+    Nontrivial (Fin 3) ∧ IsProperColoring (pathGraph 3) c ∧ Function.Surjective c ∧
       ¬ (pathGraph 3).IsLocatingColoring c := by
   refine ⟨inferInstance, fun u v huv ↦ ?_, fun a ↦ ?_, fun hc ↦ ?_⟩
   · fin_cases u <;> fin_cases v <;> simp_all [pathGraph_adj]

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.RiemannUniformization
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
+public import TauCeti.Topology.Covering.Countable
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Real.Cardinality
@@ -39,23 +40,20 @@ sharpness counterexamples,
    `Complex.not_compactSpace_of_abelian_free_psl2R_quotient`): every biholomorphic automorphism of
    $\mathbb{H}$ acts via a unique element of $\mathrm{PSL}_2(\mathbb{R})$, and no abelian free
    subgroup of $\mathrm{PSL}_2(\mathbb{R})$ admits a compact quotient.
-3. **Poincaré–Volterra theorem for covering spaces** (`IsCoveringMap.secondCountableTopology`):
-   connected covering spaces of second-countable spaces are second-countable.
-4. **Sharpness counterexamples**
+3. **Sharpness counterexamples**
    (`Complex.not_biholomorph_riemannSphere_or_markedComplexTorus_complex`,
    `Complex.not_biholomorph_riemannSphere_or_markedComplexTorus_upperHalfPlane`,
    `Complex.hasTransitiveBiholomorphAut_sum_riemannSphere`,
    `Complex.not_biholomorph_riemannSphere_or_markedComplexTorus_sum_riemannSphere`): dropping
    compactness ($\mathbb{C}$, $\mathbb{H}$) or connectedness ($\widehat{\mathbb{C}} \oplus
    \widehat{\mathbb{C}}$) refutes the classification.
-5. **Farkas–Kra classification** (`Complex.riemannSurfaceTransitiveAutClassification` and its
+4. **Farkas–Kra classification** (`Complex.riemannSurfaceTransitiveAutClassification` and its
    unpacked form): every compact connected Hausdorff second-countable Riemann surface with
    transitive biholomorphic automorphism group is biholomorphic either to `OnePoint ℂ` or to
    `MarkedComplexTorus τ` for some $\tau \in \mathbb{H}$.
 
 ## Main declarations
 
-- `IsCoveringMap.secondCountableTopology`.
 - `Complex.sl2_mul_ne_neg_mul`, `Complex.matrix_fin2_comm_of_comm_nonscalar`,
   `Complex.psl2R_comm_of_comm_ne_one`.
 - `Complex.exists_psl2R_smul_eq_of_biholomorph_upperHalfPlane`,
@@ -69,7 +67,7 @@ sharpness counterexamples,
   `Complex.nonempty_biholomorph_riemannSphere_or_markedComplexTorus_of_hasTransitiveBiholomorphAut`.
 
 - `sec:ccb-riemann-uniformization`: `Complex.riemannSurfaceTransitiveAutClassification`,
-  `Complex.psl2R_comm_of_comm_ne_one`, `IsCoveringMap.secondCountableTopology`
+  `Complex.psl2R_comm_of_comm_ne_one`
 - `thm:ccb-poincare-koebe-farkas-kra`: `Complex.riemannSurfaceTransitiveAutClassification`,
   `Complex.nonempty_biholomorph_riemannSphere_or_markedComplexTorus_of_hasTransitiveBiholomorphAut`,
   `Complex.not_biholomorph_riemannSphere_or_markedComplexTorus_complex`,
@@ -83,7 +81,7 @@ public section
 open Filter Function Matrix Metric OnePoint Set Topology TopologicalSpace
 open scoped ContDiff Manifold MatrixGroups UpperHalfPlane
 
-/-! ### Poincaré–Volterra second-countability for covering spaces -/
+/-! ### Auxiliary topological lemmas -/
 
 private lemma countable_of_pairwiseDisjoint_nonempty_isOpen {X ι : Type*} [TopologicalSpace X]
     [SeparableSpace X] {U : ι → Set X} (hopen : ∀ i, IsOpen (U i))
@@ -97,127 +95,6 @@ private lemma countable_of_pairwiseDisjoint_nonempty_isOpen {X ι : Type*} [Topo
   refine Function.Injective.countable (f := f) fun i j hij ↦ ?_
   by_contra hne_ij
   exact Set.disjoint_left.mp (hdisj hne_ij) (hf i) (hij ▸ hf j)
-
-private lemma secondCountableTopology_of_countable_open_cover {X ι : Type*} [TopologicalSpace X]
-    [Countable ι] {U : ι → Set X} (hopen : ∀ i, IsOpen (U i))
-    (hcover : ⋃ i, U i = Set.univ) (hsc : ∀ i, SecondCountableTopology (U i)) :
-    SecondCountableTopology X := by
-  choose B hB_count _ hB_basis using fun i ↦ TopologicalSpace.exists_countable_basis (U i)
-  let B' : Set (Set X) := ⋃ i, (fun V : Set (U i) ↦ (Subtype.val : U i → X) '' V) '' B i
-  have hB'_count : B'.Countable :=
-    Set.countable_iUnion fun i ↦ (hB_count i).image _
-  have hbasis : IsTopologicalBasis B' := by
-    refine TopologicalSpace.isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
-    · rintro _ ⟨_, ⟨i, rfl⟩, V, hV, rfl⟩
-      exact (hopen i).isOpenMap_subtype_val V ((hB_basis i).isOpen hV)
-    · intro x W hxW hW
-      have hx_cov : x ∈ ⋃ i, U i := hcover.symm ▸ Set.mem_univ x
-      obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp hx_cov
-      let x' : U i := ⟨x, hxi⟩
-      have hW' : IsOpen ((Subtype.val : U i → X) ⁻¹' W) := hW.preimage continuous_subtype_val
-      obtain ⟨V, hVB, hx'V, hVW⟩ := (hB_basis i).exists_subset_of_mem_open
-        (show x' ∈ (Subtype.val : U i → X) ⁻¹' W from hxW) hW'
-      refine ⟨(Subtype.val : U i → X) '' V, Set.mem_iUnion.mpr ⟨i, ⟨V, hVB, rfl⟩⟩, ⟨x', hx'V, rfl⟩,
-        ?_⟩
-      rintro _ ⟨y, hyV, rfl⟩
-      exact hVW hyV
-  exact ⟨⟨B', hB'_count, hbasis.eq_generateFrom⟩⟩
-
-/-- **Poincaré–Volterra Theorem** for covering spaces: a connected covering space of a
-second-countable space is second-countable. -/
-theorem IsCoveringMap.secondCountableTopology {E B : Type*} [TopologicalSpace E]
-    [TopologicalSpace B] [SecondCountableTopology B] [ConnectedSpace E]
-    {p : E → B} (hp : IsCoveringMap p) : SecondCountableTopology E := by
-  classical
-  have htriv : ∀ b : B, ∃ (U : Set B), b ∈ U ∧ IsOpen U ∧ IsOpen (p ⁻¹' U) ∧
-      ∃ (H : (p ⁻¹' U) ≃ₜ U × (p ⁻¹' {b})), ∀ x : p ⁻¹' U, ((H x).1 : B) = p x.1 := fun b ↦
-    (hp b).2
-  choose U hbU hU_open hpU_open H hH using htriv
-  obtain ⟨I, hI_count, hI_cov⟩ := TopologicalSpace.isOpen_iUnion_countable U hU_open
-  have hB_cov : ⋃ b ∈ I, U b = Set.univ := by
-    rw [hI_cov]
-    ext b
-    exact ⟨fun _ ↦ trivial, fun _ ↦ Set.mem_iUnion.mpr ⟨b, hbU b⟩⟩
-  have : Countable I := hI_count.to_subtype
-  let Idx := Σ i : I, (p ⁻¹' {(i : B)})
-  let sheet : Idx → Set E := fun s ↦
-    (Subtype.val : p ⁻¹' U s.1 → E) '' ((H s.1) ⁻¹' (Set.univ ×ˢ {s.2}))
-  have hsheet_open : ∀ s : Idx, IsOpen (sheet s) := fun s ↦ by
-    have hdisc : DiscreteTopology (p ⁻¹' {(s.1 : B)}) := (hp s.1).1
-    exact (hpU_open s.1).isOpenMap_subtype_val _
-      ((isOpen_univ.prod (isOpen_discrete {s.2})).preimage (H s.1).continuous)
-  have hsheet_sc : ∀ s : Idx, SecondCountableTopology (sheet s) := fun s ↦ by
-    have hinj : Function.Injective (fun e : sheet s ↦ p e.1) := by
-      rintro ⟨_, ⟨⟨x₁, hx₁⟩, ⟨_, hfx₁⟩, rfl⟩⟩ ⟨_, ⟨⟨x₂, hx₂⟩, ⟨_, hfx₂⟩, rfl⟩⟩ hpeq
-      have hH_eq : H s.1 ⟨x₁, hx₁⟩ = H s.1 ⟨x₂, hx₂⟩ := Prod.ext
-        (Subtype.ext (by rw [hH s.1, hH s.1]; exact hpeq)) (hfx₁.trans hfx₂.symm)
-      have hsub : (⟨x₁, hx₁⟩ : p ⁻¹' U s.1) = ⟨x₂, hx₂⟩ := (H s.1).injective hH_eq
-      exact Subtype.ext (show x₁ = x₂ from congrArg Subtype.val hsub)
-    have hind : Topology.IsInducing (fun e : sheet s ↦ p e.1) :=
-      (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (hp.continuous.comp continuous_subtype_val) hinj
-        (hp.isOpenMap.comp (hsheet_open s).isOpenMap_subtype_val)).isInducing
-    exact hind.secondCountableTopology
-  have hsheet_disj : ∀ i : I, Pairwise (Disjoint on fun f : p ⁻¹' {(i : B)} ↦ sheet ⟨i, f⟩) := by
-    intro i f₁ f₂ hne
-    rw [Function.onFun, Set.disjoint_left]
-    rintro e ⟨⟨x₁, hx₁⟩, ⟨_, h1⟩, rfl⟩ ⟨⟨x₂, hx₂⟩, ⟨_, h2⟩, hx12⟩
-    have hx : (⟨x₁, hx₁⟩ : p ⁻¹' U i) = ⟨x₂, hx₂⟩ := Subtype.ext hx12.symm
-    exact hne (h1.symm.trans (hx ▸ h2))
-  have hsheet_cov : ∀ e : E, ∃ s : Idx, e ∈ sheet s := fun e ↦ by
-    have : p e ∈ ⋃ b ∈ I, U b := hB_cov.symm ▸ Set.mem_univ (p e)
-    obtain ⟨b, hbI, hpe⟩ := Set.mem_iUnion₂.mp this
-    exact ⟨⟨⟨b, hbI⟩, (H b ⟨e, hpe⟩).2⟩, ⟨e, hpe⟩, ⟨trivial, rfl⟩, rfl⟩
-  have hstep_count : ∀ s : Idx, {s' : Idx | (sheet s ∩ sheet s').Nonempty}.Countable := fun s ↦ by
-    have hsplit : {s' : Idx | (sheet s ∩ sheet s').Nonempty} =
-        ⋃ j : I, (Sigma.mk j) '' {f : p ⁻¹' {(j : B)} | (sheet s ∩ sheet ⟨j, f⟩).Nonempty} := by
-      ext ⟨j, f⟩
-      exact ⟨fun h ↦ Set.mem_iUnion.mpr ⟨j, f, h, rfl⟩, fun h ↦ by
-        obtain ⟨j', f', hf', heq⟩ := Set.mem_iUnion.mp h
-        cases heq
-        exact hf'⟩
-    rw [hsplit]
-    refine Set.countable_iUnion fun j ↦ Set.Countable.image ?_ _
-    have : SecondCountableTopology (sheet s) := hsheet_sc s
-    let J := {f : p ⁻¹' {(j : B)} | (sheet s ∩ sheet ⟨j, f⟩).Nonempty}
-    have hJ : Countable J := countable_of_pairwiseDisjoint_nonempty_isOpen
-      (U := fun f : J ↦ (Subtype.val : sheet s → E) ⁻¹' sheet ⟨j, f.1⟩)
-      (fun f ↦ (hsheet_open ⟨j, f.1⟩).preimage continuous_subtype_val)
-      (fun f ↦ let ⟨e, hes, hef⟩ := f.2; ⟨⟨e, hes⟩, hef⟩)
-      (fun f₁ f₂ hne ↦ Set.disjoint_left.mpr fun ⟨e, _⟩ h1 h2 ↦
-        Set.disjoint_left.mp (hsheet_disj j (Subtype.coe_ne_coe.mpr hne)) h1 h2)
-    exact Set.to_countable _
-  obtain ⟨e₀⟩ := ConnectedSpace.toNonempty (α := E)
-  obtain ⟨s₀, hs₀⟩ := hsheet_cov e₀
-  let A : ℕ → Set Idx :=
-    Nat.rec {s₀} (fun _ prev ↦ ⋃ s ∈ prev, {s' : Idx | (sheet s ∩ sheet s').Nonempty})
-  have hA_count : ∀ n, (A n).Countable := fun n ↦ by
-    induction n with
-    | zero => exact Set.countable_singleton s₀
-    | succ n ih => exact ih.biUnion fun s _ ↦ hstep_count s
-  let Aall : Set Idx := ⋃ n, A n
-  let W : Set E := ⋃ s ∈ Aall, sheet s
-  let W' : Set E := ⋃ s ∈ Aallᶜ, sheet s
-  have hW_open : IsOpen W := isOpen_biUnion fun s _ ↦ hsheet_open s
-  have hW'_open : IsOpen W' := isOpen_biUnion fun s _ ↦ hsheet_open s
-  have hW_ne : W.Nonempty :=
-    ⟨e₀, Set.mem_biUnion (Set.mem_iUnion.mpr ⟨0, Set.mem_singleton s₀⟩) hs₀⟩
-  have hW_compl : Wᶜ = W' := by
-    ext e
-    refine ⟨fun he ↦ ?_, fun heW' heW ↦ ?_⟩
-    · obtain ⟨s, hes⟩ := hsheet_cov e
-      exact Set.mem_biUnion (fun hsA ↦ he (Set.mem_biUnion hsA hes)) hes
-    · obtain ⟨s, hsA, hes⟩ := Set.mem_iUnion₂.mp heW
-      obtain ⟨s', hs'A, hes'⟩ := Set.mem_iUnion₂.mp heW'
-      obtain ⟨n, hsn⟩ := Set.mem_iUnion.mp hsA
-      exact hs'A (Set.mem_iUnion.mpr ⟨n + 1, Set.mem_biUnion hsn ⟨e, hes, hes'⟩⟩)
-  have hW_univ : W = Set.univ :=
-    (isClopen_iff.mp ⟨isOpen_compl_iff.mp (hW_compl ▸ hW'_open), hW_open⟩).resolve_left
-      hW_ne.ne_empty
-  have : Countable Aall := (Set.countable_iUnion hA_count).to_subtype
-  refine secondCountableTopology_of_countable_open_cover (U := fun s : Aall ↦ sheet s.1)
-    (fun s ↦ hsheet_open s.1) ?_ (fun s ↦ hsheet_sc s.1)
-  rw [← hW_univ]; ext e; simp [W]
 
 private lemma isBounded_range_of_isQuotientMap_compact {X S : Type*} [TopologicalSpace X]
     [TopologicalSpace S] [CompactSpace S] {p : X → S} (hp : IsQuotientMap p)

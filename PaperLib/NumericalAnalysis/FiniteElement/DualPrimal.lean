@@ -526,7 +526,7 @@ section UniformBlocks
 variable {W₁ W₂ W P R : Type*} [DecidableEq P]
 
 /-- Entrywise action of `Matrix.blockDiagonal K` on a product-indexed vector `v : W₂ × P → R`. -/
-theorem blockDiagonal_mulVec_apply [Fintype P] [Fintype W₂] [NonUnitalNonAssocSemiring R]
+private theorem blockDiagonal_mulVec_apply [Fintype P] [Fintype W₂] [NonUnitalNonAssocSemiring R]
     (K : P → Matrix W₁ W₂ R) (v : W₂ × P → R) (w : W₁) (p : P) :
     (blockDiagonal K *ᵥ v) (w, p) = (K p *ᵥ fun w' ↦ v (w', p)) w := by
   simp only [mulVec, dotProduct, Fintype.sum_prod_type_right, blockDiagonal_apply]

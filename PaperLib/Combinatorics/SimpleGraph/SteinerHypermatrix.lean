@@ -187,7 +187,11 @@ theorem IsTree.steinerHypermatrix_apply_eq_card_filter {V R : Type*} [NatCast R]
     (T.steinerHypermatrix k : Hypermatrix k V R) i =
       ((T.edgeFinset.filter fun e ↦ e ∈ (T.subtreeHull (Set.range i)).edgeFinset').card :
         R) := by
-  rw [steinerHypermatrix_apply, hT.steinerDist_range_eq_card_separating_edges hk i]
+  rw [steinerHypermatrix_apply, hT.steinerDist_range_eq_card_edgeFinset' hk i]
+  congr 2
+  exact Finset.ext fun e ↦
+    ⟨fun h ↦ Finset.mem_filter.mpr ⟨(T.subtreeHull (Set.range i)).edgeFinset'_subset h, h⟩,
+      fun h ↦ (Finset.mem_filter.mp h).2⟩
 
 /-- Edge-indicator sum decomposition of `(T.steinerHypermatrix k) i` over `T.edgeFinset` in a
 finite tree `T` (`1 ≤ k`). -/

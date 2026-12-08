@@ -45,7 +45,7 @@ private def multiCodegree (r : ℕ) (w : Finset V → ℕ) (T : Finset V) : ℕ 
 private def multiDeg (r : ℕ) (w : Finset V → ℕ) (v : V) : ℕ :=
   multiCodegree r w {v}
 
-private def MultiStrongIndep (r : ℕ) (w : Finset V → ℕ) (I : Finset V) : Prop :=
+private def MultiWeakIndep (r : ℕ) (w : Finset V → ℕ) (I : Finset V) : Prop :=
   ∀ e ∈ (univ : Finset V).powersetCard r, e ⊆ I → w e = 0
 
 private def MultiCodegreeBounded (r : ℕ) (w : Finset V → ℕ) (K τ : ℝ) : Prop :=
@@ -289,14 +289,14 @@ private structure ScytheInv
       e ∈ st.delS ∨ (∃ v ∈ st.disc, v ∈ e) ∨ isSaturatedEdge r w st.auxA K τ e
   S_sub_I : S ⊆ I
   disc_disj : Disjoint st.disc I
-  auxA_indep : MultiStrongIndep (r - 1) st.auxA I
+  auxA_indep : MultiWeakIndep (r - 1) st.auxA I
   progress : (multiEdges r st.curW : ℝ) ≤ (1 / 2 : ℝ) * (multiEdges r w : ℝ) ∨
       t ≤ #(univ.filter fun v : V ↦ multiDeg r st.curW v = 0)
 
 private lemma scytheRun_inv {r : ℕ} (hr : 2 ≤ r) {w : Finset V → ℕ} {K τ : ℝ}
     (hK : 0 < K) (hτ0 : 0 < τ) (hw : 0 < multiEdges r w)
     (hbdd : MultiCodegreeBounded r w K τ)
-    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiStrongIndep r w I) (t : ℕ) :
+    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiWeakIndep r w I) (t : ℕ) :
     ScytheInv r w K τ I t (scytheRun r w K τ hV t I).1 (scytheRun r w K τ hV t I).2 := by
   classical
   have hVpos : (0 : ℝ) < (Fintype.card V : ℝ) :=
@@ -548,7 +548,7 @@ private lemma scytheRun_inv {r : ℕ} (hr : 2 ≤ r) {w : Finset V → ℕ} {K �
 private lemma scytheRun_terminated {r : ℕ} (hr : 2 ≤ r) {w : Finset V → ℕ} {K τ : ℝ}
     (hK : 0 < K) (hτ0 : 0 < τ) (hw : 0 < multiEdges r w)
     (hbdd : MultiCodegreeBounded r w K τ)
-    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiStrongIndep r w I) :
+    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiWeakIndep r w I) :
     (multiEdges r (scytheRun r w K τ hV (Fintype.card V) I).2.curW : ℝ) ≤
       (1 / 2 : ℝ) * (multiEdges r w : ℝ) := by
   have hinv := scytheRun_inv hr hK hτ0 hw hbdd hV hI (Fintype.card V)
@@ -571,7 +571,7 @@ private lemma scytheRun_terminated {r : ℕ} (hr : 2 ≤ r) {w : Finset V → �
 private lemma scythe_deleted_weight_bound {r : ℕ} (hr : 2 ≤ r) {w : Finset V → ℕ} {K τ : ℝ}
     (hK : 0 < K) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1) (hw : 0 < multiEdges r w)
     (hbdd : MultiCodegreeBounded r w K τ)
-    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiStrongIndep r w I) :
+    (hV : (univ : Finset V).Nonempty) {I : Finset V} (hI : MultiWeakIndep r w I) :
     let st := (scytheRun r w K τ hV (Fintype.card V) I).2
     (1 / 2 : ℝ) * (multiEdges r w : ℝ) ≤
       (#st.disc : ℝ) * (K * (multiEdges r w : ℝ) / (Fintype.card V : ℝ)) +
@@ -769,7 +769,7 @@ private theorem bms_vertex_shrink.{u} (r : ℕ) (hr : 1 ≤ r) :
         0 < τ → τ ≤ 1 → 0 < multiEdges r w → MultiCodegreeBounded r w K τ →
         ∃ P : Finset V → Finset V × Finset V,
           IsSandwich P ∧
-          ∀ I : Finset V, MultiStrongIndep r w I →
+          ∀ I : Finset V, MultiWeakIndep r w I →
             (P I).1 ⊆ I ∧
             (#(P I).1 : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
             I ⊆ (P I).2 ∧
@@ -1046,14 +1046,14 @@ private lemma multiCodegree_inducedWeight_le {r : ℕ} {V : Type*} [DecidableEq 
   · intro _ _ _ _ hEq
     exact Finset.map_injective (Function.Embedding.subtype _) hEq
 
-private lemma multiStrongIndep_inducedWeight {r : ℕ} {V : Type*} [DecidableEq V]
-    {H : UniformHypergraph r V} {U I : Finset V} (hI : H.IsStrongIndep I) :
-    MultiStrongIndep r (inducedWeight H U) (U.attach.filter fun x ↦ x.1 ∈ I) := by
+private lemma multiWeakIndep_inducedWeight {r : ℕ} {V : Type*} [DecidableEq V]
+    {H : UniformHypergraph r V} {U I : Finset V} (hI : H.IsWeakIndep I) :
+    MultiWeakIndep r (inducedWeight H U) (U.attach.filter fun x ↦ x.1 ∈ I) := by
   intro e _ heI
   unfold inducedWeight
   split_ifs with heH
   · exfalso
-    refine isStrongIndep_iff.mp hI (e.map (Function.Embedding.subtype _)) heH fun v hv ↦ ?_
+    refine isWeakIndep_iff.mp hI (e.map (Function.Embedding.subtype _)) heH fun v hv ↦ ?_
     rcases mem_map.mp hv with ⟨x, hxe, rfl⟩
     exact (mem_filter.mp (heI hxe)).2
   · rfl
@@ -1094,7 +1094,7 @@ uniformity
 `r ≥ 1` and constants `K > 0`, `ε > 0`, there exists `C > 0` such that every `(K, τ)`-codegree
 bounded `r`-uniform hypergraph `H` on a finite vertex type `V` (`0 < τ ≤ 1`) admits a fingerprint
 map `f : Finset V → Finset V` and a container map `g : Finset V → Finset V` such that every
-strong independent set `I` of `H` satisfies `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and
+weak independent set `I` of `H` satisfies `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and
 `#(H.induce (g (f I))).edges ≤ ε * #H.edges`. -/
 theorem bms_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
     {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε) :
@@ -1105,7 +1105,7 @@ theorem bms_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
         (∀ ℓ : ℕ, 1 ≤ ℓ → ℓ ≤ r → ∀ T : Finset V, #T = ℓ →
           (H.codegree T : ℝ) * (Fintype.card V : ℝ) ≤ K * τ ^ (ℓ - 1) * (#H.edges : ℝ)) →
         ∃ (f g : Finset V → Finset V),
-          ∀ I : Finset V, H.IsStrongIndep I →
+          ∀ I : Finset V, H.IsWeakIndep I →
             f I ⊆ I ∧
             (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
             I ⊆ g (f I) ∧
@@ -1164,7 +1164,7 @@ theorem bms_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
       · exact isSandwich_const U
     let P := iterShrink step T
     have hP_sand : IsSandwich P := isSandwich_iterShrink step hstep_sand T
-    have hinv : ∀ I : Finset V, H.IsStrongIndep I → ∀ t : ℕ,
+    have hinv : ∀ I : Finset V, H.IsWeakIndep I → ∀ t : ℕ,
         let res := iterShrink step t I
         res.1 ⊆ I ∧
         (#res.1 : ℝ) ≤ (t : ℝ) * C₀ * τ * (Fintype.card V : ℝ) ∧
@@ -1185,7 +1185,7 @@ theorem bms_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
         · dsimp only
           rcases (hshrink (inducedWeight H res.2) hτ0 hτ1 (hposU res.2 hU)
             (hbddU res.2 hU)).choose_spec.2
-            (res.2.attach.filter fun x ↦ x.1 ∈ I) (multiStrongIndep_inducedWeight hI) with
+            (res.2.attach.filter fun x ↦ x.1 ∈ I) (multiWeakIndep_inducedWeight hI) with
             ⟨hsp1, hsp2, hsp3, hsp4⟩
           have hsp2' := hsp2.trans_eq (by rw [Fintype.card_coe])
           have hsp4' := hsp4.trans_eq (by rw [Fintype.card_coe])

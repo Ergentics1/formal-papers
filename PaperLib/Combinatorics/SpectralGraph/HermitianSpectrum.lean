@@ -294,6 +294,8 @@ section DigraphHermitianMatrices
 
 namespace Digraph
 
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
+
 section MatrixDefs
 
 variable {V : Type*}
@@ -376,7 +378,7 @@ theorem isHermitian_guoMoharHermitianAdjMatrix (D : Digraph V) :
 /-- A symmetric digraph has equal `(0, 1)`-adjacency matrix and `w`-weighted Hermitian-adjacency
 matrix for every weight `w : ℂ`. -/
 theorem IsSymmetric.weightedHermitianAdjMatrix_eq_adjMatrix {D : Digraph V} (hD : D.IsSymmetric)
-    (w : ℂ) : D.weightedHermitianAdjMatrix w = D.adjMatrix ℂ := by
+    (w : ℂ) : D.weightedHermitianAdjMatrix w = adjMatrix D ℂ := by
   classical
   ext u v; simp only [weightedHermitianAdjMatrix_apply, adjMatrix_apply]
   split_ifs with huv hvu hvu
@@ -386,25 +388,25 @@ theorem IsSymmetric.weightedHermitianAdjMatrix_eq_adjMatrix {D : Digraph V} (hD 
   · rfl
 
 /-- On any symmetric digraph, Mohar's second-kind Hermitian-adjacency matrix coincides with
-`D.adjMatrix ℂ`. -/
+`adjMatrix D ℂ`. -/
 theorem hermitianAdjMatrix_eq_adjMatrix_of_isSymmetric {D : Digraph V} (hD : D.IsSymmetric) :
-    D.hermitianAdjMatrix = D.adjMatrix ℂ :=
+    D.hermitianAdjMatrix = adjMatrix D ℂ :=
   hD.weightedHermitianAdjMatrix_eq_adjMatrix Complex.omegaSix
 
 /-- On any symmetric digraph, Guo–Mohar's first-kind Hermitian-adjacency matrix coincides with
-`D.adjMatrix ℂ`. -/
+`adjMatrix D ℂ`. -/
 theorem guoMoharHermitianAdjMatrix_eq_adjMatrix_of_isSymmetric {D : Digraph V}
-    (hD : D.IsSymmetric) : D.guoMoharHermitianAdjMatrix = D.adjMatrix ℂ :=
+    (hD : D.IsSymmetric) : D.guoMoharHermitianAdjMatrix = adjMatrix D ℂ :=
   hD.weightedHermitianAdjMatrix_eq_adjMatrix Complex.I
 
-/-- On any symmetric digraph, `D.adjMatrix ℂ` is Hermitian. -/
+/-- On any symmetric digraph, `adjMatrix D ℂ` is Hermitian. -/
 theorem IsSymmetric.isHermitian_adjMatrix {D : Digraph V} (hD : D.IsSymmetric) :
-    (D.adjMatrix ℂ).IsHermitian := by
+    (adjMatrix D ℂ).IsHermitian := by
   rw [← hD.weightedHermitianAdjMatrix_eq_adjMatrix 0]
   exact D.isHermitian_weightedHermitianAdjMatrix 0
 
 private theorem isSymmetric_isHermitian_adjMatrix_real {D : Digraph V} (hD : D.IsSymmetric) :
-    (D.adjMatrix ℝ).IsHermitian := by
+    (adjMatrix D ℝ).IsHermitian := by
   classical
   ext u v; simp only [Matrix.conjTranspose_apply, star_trivial, adjMatrix_apply]
   by_cases huv : D.Adj u v
@@ -415,8 +417,8 @@ private theorem isSymmetric_isHermitian_adjMatrix_real {D : Digraph V} (hD : D.I
 `D ⊓ D.reverse` and its oriented part `D \ D.reverse`. -/
 theorem weightedHermitianAdjMatrix_eq_symm_add_oriented (D : Digraph V) (w : ℂ) :
     D.weightedHermitianAdjMatrix w =
-      (D ⊓ D.reverse).adjMatrix ℂ + w • (D \ D.reverse).adjMatrix ℂ +
-        star w • (D \ D.reverse).reverse.adjMatrix ℂ := by
+      adjMatrix (D ⊓ D.reverse) ℂ + w • adjMatrix (D \ D.reverse) ℂ +
+        star w • adjMatrix (D \ D.reverse).reverse ℂ := by
   classical
   ext u v
   simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, weightedHermitianAdjMatrix_apply,
@@ -426,8 +428,8 @@ theorem weightedHermitianAdjMatrix_eq_symm_add_oriented (D : Digraph V) (w : ℂ
 /-- Decomposition of `D.hermitianAdjMatrix` into its symmetric bidirected part and oriented part. -/
 theorem hermitianAdjMatrix_eq_symm_add_oriented (D : Digraph V) :
     D.hermitianAdjMatrix =
-      (D ⊓ D.reverse).adjMatrix ℂ + Complex.omegaSix • (D \ D.reverse).adjMatrix ℂ +
-        star Complex.omegaSix • (D \ D.reverse).reverse.adjMatrix ℂ :=
+      adjMatrix (D ⊓ D.reverse) ℂ + Complex.omegaSix • adjMatrix (D \ D.reverse) ℂ +
+        star Complex.omegaSix • adjMatrix (D \ D.reverse).reverse ℂ :=
   D.weightedHermitianAdjMatrix_eq_symm_add_oriented Complex.omegaSix
 
 /-- Reindexing of `D.weightedHermitianAdjMatrix w` along a digraph isomorphism. -/
@@ -474,14 +476,14 @@ lemma isGuoMoharIntegral_def [DecidableEq V] (D : Digraph V) :
   classical cases Subsingleton.elim (Classical.decEq V) ‹DecidableEq V›; rfl
 
 /-- A finite digraph `D` is **Eisenstein integral** if every root of the characteristic polynomial
-of its `(0, 1)`-adjacency matrix `D.adjMatrix ℂ` is an Eisenstein integer `a + b ω₃`. -/
+of its `(0, 1)`-adjacency matrix `adjMatrix D ℂ` is an Eisenstein integer `a + b ω₃`. -/
 def IsEisensteinIntegral (D : Digraph V) : Prop := by
-  classical exact ∀ r ∈ (D.adjMatrix ℂ).charpoly.roots, Complex.IsEisensteinInteger r
+  classical exact ∀ r ∈ (adjMatrix D ℂ).charpoly.roots, Complex.IsEisensteinInteger r
 
 /-- Definitional expansion of `Digraph.IsEisensteinIntegral`. -/
 lemma isEisensteinIntegral_def [DecidableEq V] (D : Digraph V) :
     D.IsEisensteinIntegral ↔
-      ∀ r ∈ (D.adjMatrix ℂ).charpoly.roots, Complex.IsEisensteinInteger r := by
+      ∀ r ∈ (adjMatrix D ℂ).charpoly.roots, Complex.IsEisensteinInteger r := by
   classical cases Subsingleton.elim (Classical.decEq V) ‹DecidableEq V›; rfl
 
 private theorem isHermitian_roots_charpoly_int_iff [DecidableEq V] {A : Matrix V V ℂ}
@@ -517,14 +519,14 @@ theorem isGuoMoharIntegral_iff_eigenvalues [DecidableEq V] (D : Digraph V) :
   rw [isGuoMoharIntegral_def,
     isHermitian_roots_charpoly_int_iff D.isHermitian_guoMoharHermitianAdjMatrix]
 
-/-- `D.IsEisensteinIntegral` holds if and only if every element of `spectrum ℂ (D.adjMatrix ℂ)`
+/-- `D.IsEisensteinIntegral` holds if and only if every element of `spectrum ℂ (adjMatrix D ℂ)`
 is an Eisenstein integer. -/
 theorem isEisensteinIntegral_iff_spectrum [DecidableEq V] (D : Digraph V) :
     D.IsEisensteinIntegral ↔
-      ∀ r ∈ spectrum ℂ (D.adjMatrix ℂ), Complex.IsEisensteinInteger r := by
+      ∀ r ∈ spectrum ℂ (adjMatrix D ℂ), Complex.IsEisensteinInteger r := by
   rw [isEisensteinIntegral_def]
   simp_rw [Matrix.mem_spectrum_iff_isRoot_charpoly,
-    Polynomial.mem_roots (D.adjMatrix ℂ).charpoly_monic.ne_zero]
+    Polynomial.mem_roots (adjMatrix D ℂ).charpoly_monic.ne_zero]
 
 /-- Isomorphic finite digraphs agree on `Digraph.IsHSIntegral`. -/
 theorem Iso.isHSIntegral_iff {W : Type*} [Fintype W] {D₁ : Digraph V} {D₂ : Digraph W}
@@ -567,24 +569,24 @@ theorem hasIntegralSpectrum_real_iff_complex_charpoly [DecidableEq V]
     Polynomial.roots_X_sub_C, Multiset.bind_singleton]
   refine ⟨fun h i ↦ ?_, fun h i ↦ ?_⟩ <;> obtain ⟨k, hk⟩ := h i <;> exact ⟨k, by exact_mod_cast hk⟩
 
-/-- For a symmetric finite digraph `D`, `D.IsHSIntegral` holds if and only if `D.adjMatrix ℝ`
+/-- For a symmetric finite digraph `D`, `D.IsHSIntegral` holds if and only if `adjMatrix D ℝ`
 has integral spectrum. -/
 theorem IsSymmetric.isHSIntegral_iff_hasIntegralSpectrum [DecidableEq V] {D : Digraph V}
-    (hD : D.IsSymmetric) : D.IsHSIntegral ↔ (D.adjMatrix ℝ).HasIntegralSpectrum := by
+    (hD : D.IsSymmetric) : D.IsHSIntegral ↔ (adjMatrix D ℝ).HasIntegralSpectrum := by
   rw [isHSIntegral_def, D.hermitianAdjMatrix_eq_adjMatrix_of_isSymmetric hD]
-  have hmap : D.adjMatrix ℂ = (D.adjMatrix ℝ).map (algebraMap ℝ ℂ) :=
+  have hmap : adjMatrix D ℂ = (adjMatrix D ℝ).map (algebraMap ℝ ℂ) :=
     (D.map_adjMatrix (algebraMap ℝ ℂ) (map_zero _) (map_one _)).symm
   rw [hmap, (hasIntegralSpectrum_real_iff_complex_charpoly
     (isSymmetric_isHermitian_adjMatrix_real hD)).symm]
 
 /-- For a symmetric finite digraph `D`, `D.IsEisensteinIntegral` holds if and only if
-`D.adjMatrix ℝ` has integral spectrum (equivalently, `D.IsHSIntegral`). -/
+`adjMatrix D ℝ` has integral spectrum (equivalently, `D.IsHSIntegral`). -/
 theorem IsSymmetric.isEisensteinIntegral_iff_hasIntegralSpectrum [DecidableEq V] {D : Digraph V}
-    (hD : D.IsSymmetric) : D.IsEisensteinIntegral ↔ (D.adjMatrix ℝ).HasIntegralSpectrum := by
+    (hD : D.IsSymmetric) : D.IsEisensteinIntegral ↔ (adjMatrix D ℝ).HasIntegralSpectrum := by
   have hsymm := isSymmetric_isHermitian_adjMatrix_real hD
-  have hmap : D.adjMatrix ℂ = (D.adjMatrix ℝ).map (algebraMap ℝ ℂ) :=
+  have hmap : adjMatrix D ℂ = (adjMatrix D ℝ).map (algebraMap ℝ ℂ) :=
     (D.map_adjMatrix (algebraMap ℝ ℂ) (map_zero _) (map_one _)).symm
-  have hcp : (D.adjMatrix ℂ).charpoly =
+  have hcp : (adjMatrix D ℂ).charpoly =
       ∏ i : V, (Polynomial.X - Polynomial.C ((hsymm.eigenvalues i : ℝ) : ℂ)) := by
     rw [hmap, Matrix.charpoly_map, hsymm.charpoly_eq, Polynomial.map_prod]
     exact Finset.prod_congr rfl fun i _ ↦ by simp
@@ -611,9 +613,9 @@ namespace SimpleGraph
 variable {V : Type*}
 
 private lemma toDigraph_adjMatrix (G : SimpleGraph V) (R : Type*) [Zero R] [One R]
-    [DecidableRel G.Adj] : G.toDigraph.adjMatrix R = G.adjMatrix R := by
+    [DecidableRel G.Adj] : PaperLib.Digraph.adjMatrix G.toDigraph R = G.adjMatrix R := by
   classical
-  ext u v; simp only [Digraph.adjMatrix_apply, toDigraph_adj, adjMatrix_apply]
+  ext u v; simp only [PaperLib.Digraph.adjMatrix_apply, toDigraph_adj, adjMatrix_apply]
 
 @[simp] theorem toDigraph_hermitianAdjMatrix (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.toDigraph.hermitianAdjMatrix = G.adjMatrix ℂ := by
@@ -919,10 +921,10 @@ theorem weightedHermitianAdjMatrix_addCayley (S : Set G) (w : ℂ) :
 /-- `(0, 1)`-adjacency matrix of `Digraph.addCayley G S` equals `cayleyColorMatrix` of
 `adjWeight G S`. -/
 theorem adjMatrix_addCayley (S : Set G) :
-    (Digraph.addCayley G S).adjMatrix ℂ = cayleyColorMatrix G (adjWeight G S) := by
+    PaperLib.Digraph.adjMatrix (Digraph.addCayley G S) ℂ = cayleyColorMatrix G (adjWeight G S) := by
   classical
-  ext x y; simp only [Digraph.adjMatrix_apply, Digraph.addCayley_adj, cayleyColorMatrix_apply,
-    adjWeight_def]
+  ext x y; simp only [PaperLib.Digraph.adjMatrix_apply, Digraph.addCayley_adj,
+    cayleyColorMatrix_apply, adjWeight_def]
 
 variable [Fintype G]
 
@@ -1001,6 +1003,8 @@ end AddCommGroup
 
 namespace Digraph
 
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
+
 variable {G : Type*} [AddCommGroup G] [Fintype G]
 
 /-- Character-polynomial factorization for Mohar's Hermitian-adjacency matrix of
@@ -1016,7 +1020,7 @@ theorem charpoly_hermitianAdjMatrix_addCayley [DecidableEq G] (S : Set G) :
 /-- Character-polynomial factorization for the `(0, 1)`-adjacency matrix of
 `Digraph.addCayley G S`. -/
 theorem charpoly_adjMatrix_addCayley [DecidableEq G] (S : Set G) :
-    ((addCayley G S).adjMatrix ℂ).charpoly =
+    (adjMatrix (addCayley G S) ℂ).charpoly =
       ∏ ψ : AddChar G ℂ, (Polynomial.X - Polynomial.C (AddCommGroup.adjMixedCharEig G S ψ)) := by
   rw [AddCommGroup.adjMatrix_addCayley, AddCommGroup.charpoly_cayleyColorMatrix]
   exact Finset.prod_congr rfl fun ψ _ ↦ by rw [AddCommGroup.sum_adjWeight_mul_addChar]
@@ -1066,6 +1070,8 @@ end AbelianCayley
 /-! ### 4. Concrete Nontrivial Witnesses -/
 
 namespace Digraph
+
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 section Witnesses
 
@@ -1388,15 +1394,15 @@ theorem fin_two_witnesses :
     rcases (by simpa only [Multiset.mem_add, Multiset.mem_singleton] using hr :
       r = 1 ∨ r = -1) with rfl | rfl <;> [exact ⟨1, by norm_num⟩; exact ⟨-1, by norm_num⟩]
   · rw [Digraph.isEisensteinIntegral_def]
-    have hcp : (D.adjMatrix ℂ).charpoly = Polynomial.X ^ 2 := by
+    have hcp : (adjMatrix D ℂ).charpoly = Polynomial.X ^ 2 := by
       rw [Matrix.charpoly, Matrix.det_fin_two]
       simp only [Matrix.charmatrix_apply_eq,
         Matrix.charmatrix_apply_ne _ _ _ (by decide : (0 : Fin 2) ≠ 1),
         Matrix.charmatrix_apply_ne _ _ _ (by decide : (1 : Fin 2) ≠ 0),
-        show D.adjMatrix ℂ 0 0 = 0 by simp [D, Digraph.adjMatrix_apply],
-        show D.adjMatrix ℂ 1 1 = 0 by simp [D, Digraph.adjMatrix_apply],
-        show D.adjMatrix ℂ 0 1 = 1 by simp [D, Digraph.adjMatrix_apply],
-        show D.adjMatrix ℂ 1 0 = 0 by simp [D, Digraph.adjMatrix_apply],
+        show adjMatrix D ℂ 0 0 = 0 by simp [D, adjMatrix_apply],
+        show adjMatrix D ℂ 1 1 = 0 by simp [D, adjMatrix_apply],
+        show adjMatrix D ℂ 0 1 = 1 by simp [D, adjMatrix_apply],
+        show adjMatrix D ℂ 1 0 = 0 by simp [D, adjMatrix_apply],
         map_zero, map_one, sub_zero, neg_zero, mul_zero]; ring
     intro r hr; rw [hcp, Polynomial.roots_X_pow] at hr
     obtain ⟨_, rfl⟩ := by simpa only [Multiset.mem_nsmul, Multiset.mem_singleton] using hr

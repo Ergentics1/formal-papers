@@ -510,7 +510,7 @@ private lemma exists_isolated_circle_of_eigenpair
         congrArg (fun T : X →L[ℂ] X ↦ T w₀) (Ring.inverse_mul_cancel (1 - K₀ μ₀) hu)
     rw [hker, map_zero] at hw0
     exact hw₀_ne hw0.symm
-  obtain ⟨_, _, _, _, _, W, hW_open, hμ₀W, hWU, hWS, _⟩ := hLaur μ₀ hμ₀_sing
+  obtain ⟨_, _, _, _, _, _, W, hW_open, hμ₀W, hWU, hWS, _⟩ := hLaur μ₀ hμ₀_sing
   obtain ⟨ρ, hρ_pos, hρ_sub⟩ := Metric.isOpen_iff.mp hW_open μ₀ hμ₀W
   set r : ℝ := min (ρ / 2) (δ / 2)
   have hr_pos : 0 < r := lt_min (by linarith) (by linarith)

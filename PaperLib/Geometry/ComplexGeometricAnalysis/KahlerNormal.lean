@@ -667,7 +667,7 @@ section LaplacianHelpers
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
-lemma kahlerLaplacian_contMDiff {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+lemma kahlerLaplacian_contMDiff {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (hσ.kahlerLaplacian u) := by
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -684,7 +684,7 @@ lemma kahlerLaplacian_contMDiff {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.Is
   exact h1
 
 lemma kahlerLaplacian_nonpos_of_isLocalMax {τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hτ : τ.IsKahler E) {u : M → ℝ} {x : M} (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x)
+    (hτ : τ.IsKahlerForm E) {u : M → ℝ} {x : M} (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x)
     (hmax : IsLocalMax u x) : hτ.kahlerLaplacian u x ≤ 0 := by
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let g := hτ.toContMDiffRiemannianMetric
@@ -694,7 +694,7 @@ lemma kahlerLaplacian_nonpos_of_isLocalMax {τ : SmoothTwoForm 𝓘(ℝ, E) M}
   rw [hτ.kahlerLaplacian_eq_laplaceBeltrami u x]
   exact laplaceBeltrami_nonpos_of_isLocalMax hu hmax
 
-lemma kahlerLaplacian_sub_const_mul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+lemma kahlerLaplacian_sub_const_mul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u v : M → ℝ} {x : M} (A : ℝ)
     (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) (hv : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 v x) :
     hτ.kahlerLaplacian (fun y ↦ u y - A * v y) x =

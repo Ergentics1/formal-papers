@@ -25,7 +25,7 @@ indices on finite simple graphs `G : SimpleGraph V`:
 6. `SimpleGraph.balabanIndex` ($J(G) = \frac{m}{m-n+2}\sum_{uv \in E(G)}
    (\mathrm{Tr}_G(u)\mathrm{Tr}_G(v))^{-1/2}$): `-1/2` rpow, connected nonnegativity, `⊥`/`⊤`.
 7. `SimpleGraph.closerVertexCount`, `SimpleGraph.mostarIndex` ($Mo(G)$): finite-distance
-   reduction, real `edgeWeightSum` bridge, and $\mathrm{ediam} \le 2$ Albertson identity.
+   reduction, real `symEdgeWeightSum` bridge, and $\mathrm{ediam} \le 2$ Albertson identity.
 8. Concrete `[Nontrivial]` witnesses on `Fin 3` (`⊤`, `⊥`, `pathGraph 3`).
 -/
 
@@ -111,7 +111,7 @@ private lemma half_double_sum_eq_sum_sym2 [Fintype V] (f : V → V → ℝ)
 private lemma sum_ite_adj_eq_twice_edgeWeightSum [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
     (1 / 2 : ℝ) * ∑ u : V, ∑ v : V, (if G.Adj u v then w u v else 0) =
-      G.edgeWeightSum w hw := by
+      G.symEdgeWeightSum w hw := by
   classical
   let f : Sym2 V → ℝ := Sym2.lift ⟨w, hw⟩
   have hdouble : ∑ u : V, ∑ v : V, (if G.Adj u v then w u v else 0) = ∑ d : G.Dart, f d.edge := by
@@ -133,7 +133,7 @@ private lemma iso_edgeWeightSum_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {wG : V → V → ℝ} (hwG : ∀ u v, wG u v = wG v u)
     {wH : W → W → ℝ} (hwH : ∀ u v, wH u v = wH v u)
     (he : ∀ u v, G.Adj u v → wG u v = wH (e u) (e v)) :
-    G.edgeWeightSum wG hwG = H.edgeWeightSum wH hwH := by
+    G.symEdgeWeightSum wG hwG = H.symEdgeWeightSum wH hwH := by
   rw [edgeWeightSum_def, edgeWeightSum_def]
   refine Finset.sum_bij (fun a _ ↦ Sym2.map e a)
     (fun a ha ↦ H.mem_edgeFinset.mpr <| by
@@ -574,7 +574,7 @@ theorem Iso.harmonicIndex_eq [Fintype V] [Fintype W] {G : SimpleGraph V} {H : Si
 (\mathrm{Tr}_G(u)\,\mathrm{Tr}_G(v))^{-1/2}$. -/
 noncomputable def balabanIndex (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] : ℝ :=
   ((#G.edgeFinset : ℝ) / ((#G.edgeFinset : ℝ) - (Fintype.card V : ℝ) + 2)) *
-    G.edgeWeightSum
+    G.symEdgeWeightSum
       (fun u v ↦ 1 / Real.sqrt ((G.transmission u : ℝ) * (G.transmission v : ℝ)))
       (fun _ _ ↦ by rw [mul_comm])
 
@@ -582,7 +582,7 @@ noncomputable def balabanIndex (G : SimpleGraph V) [Fintype V] [DecidableRel G.A
 theorem balabanIndex_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
     G.balabanIndex =
       ((#G.edgeFinset : ℝ) / ((#G.edgeFinset : ℝ) - (Fintype.card V : ℝ) + 2)) *
-        G.edgeWeightSum
+        G.symEdgeWeightSum
           (fun u v ↦ 1 / Real.sqrt ((G.transmission u : ℝ) * (G.transmission v : ℝ)))
           (fun _ _ ↦ by rw [mul_comm]) := by rfl
 
@@ -590,7 +590,7 @@ theorem balabanIndex_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
 theorem balabanIndex_eq_rpow (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
     G.balabanIndex =
       ((#G.edgeFinset : ℝ) / ((#G.edgeFinset : ℝ) - (Fintype.card V : ℝ) + 2)) *
-        G.edgeWeightSum
+        G.symEdgeWeightSum
           (fun u v ↦ ((G.transmission u : ℝ) * (G.transmission v : ℝ)) ^ (-1 / 2 : ℝ))
           (fun _ _ ↦ by rw [mul_comm]) := by
   rw [balabanIndex_def]; congr 1
@@ -707,10 +707,10 @@ theorem mostarIndex_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
         ⟨fun u v ↦ Int.natAbs ((G.closerVertexCount u v : ℤ) - (G.closerVertexCount v u : ℤ)),
           fun _ _ ↦ by dsimp only; rw [← Int.natAbs_neg, neg_sub]⟩ e := by rfl
 
-/-- Real cast of `SimpleGraph.mostarIndex` as an `edgeWeightSum`. -/
+/-- Real cast of `SimpleGraph.mostarIndex` as an `symEdgeWeightSum`. -/
 theorem cast_mostarIndex_eq_edgeWeightSum (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
     (G.mostarIndex : ℝ) =
-      G.edgeWeightSum
+      G.symEdgeWeightSum
         (fun u v ↦ |(G.closerVertexCount u v : ℝ) - (G.closerVertexCount v u : ℝ)|)
         (fun _ _ ↦ abs_sub_comm _ _) := by
   rw [mostarIndex_def, edgeWeightSum_def, Nat.cast_sum]
@@ -814,7 +814,7 @@ theorem mostarIndex_top [Fintype V] [DecidableEq V] : (⊤ : SimpleGraph V).most
 /-! ### 8. Concrete `[Nontrivial]` Witnesses on `Fin 3` -/
 
 private lemma edgeWeightSum_pathGraph_three (w : Fin 3 → Fin 3 → ℝ) (hw : ∀ u v, w u v = w v u) :
-    (pathGraph 3).edgeWeightSum w hw = w 0 1 + w 1 2 := by
+    (pathGraph 3).symEdgeWeightSum w hw = w 0 1 + w 1 2 := by
   rw [← (pathGraph 3).sum_ite_adj_eq_twice_edgeWeightSum w hw]
   simp only [Fin.sum_univ_three, pathGraph_adj]; norm_num [hw 1 0, hw 2 1]; ring
 

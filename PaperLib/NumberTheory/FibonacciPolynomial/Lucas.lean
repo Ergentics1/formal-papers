@@ -53,9 +53,9 @@ $L_n(X)^2 - (X^2 + 4) F_n(X)^2 = 4(-1)^n$.
   `Polynomial.eval_two_fibonacciPolyZ`, `Polynomial.eval_two_lucasPolyZ`, reflection and recurrence
   laws, and `Int.pellLucas_eq_pell_add`, `Int.eight_mul_pell_eq_pellLucas_add`, and
   `Int.pellLucas_sq_eq`.
-* `Nat.jacobsthal`, `Nat.jacobsthalLucas`: Jacobsthal and Jacobsthal–Lucas sequences, together with
-  `Nat.cast_jacobsthal_eq_lucasU`, `Nat.cast_jacobsthalLucas_eq_lucasV`,
-  `Nat.three_mul_cast_jacobsthal_eq`, and `Nat.cast_jacobsthalLucas_eq_add_pow`.
+* `Nat.jacobsthalSeq`, `Nat.jacobsthalLucas`: Jacobsthal and Jacobsthal–Lucas sequences, together
+  with `Nat.cast_jacobsthalSeq_eq_lucasU`, `Nat.cast_jacobsthalLucas_eq_lucasV`,
+  `Nat.three_mul_cast_jacobsthalSeq_eq`, and `Nat.cast_jacobsthalLucas_eq_add_pow`.
 -/
 
 public section
@@ -717,30 +717,30 @@ end Int
 
 namespace Nat
 
-/-- The Jacobsthal sequence `(J_n)_{n ∈ ℕ}`, defined recursively by `jacobsthal 0 = 0`,
-`jacobsthal 1 = 1`, and `jacobsthal (n + 2) = jacobsthal (n + 1) + 2 * jacobsthal n`. -/
-@[expose] def jacobsthal : ℕ → ℕ
-  | 0 => 0 | 1 => 1 | n + 2 => jacobsthal (n + 1) + 2 * jacobsthal n
+/-- The Jacobsthal sequence `(J_n)_{n ∈ ℕ}`, defined recursively by `jacobsthalSeq 0 = 0`,
+`jacobsthalSeq 1 = 1`, and `jacobsthalSeq (n + 2) = jacobsthalSeq (n + 1) + 2 * jacobsthalSeq n`. -/
+@[expose] def jacobsthalSeq : ℕ → ℕ
+  | 0 => 0 | 1 => 1 | n + 2 => jacobsthalSeq (n + 1) + 2 * jacobsthalSeq n
 
-/-- Explicit recursive unfolding equation for `Nat.jacobsthal`. -/
-theorem jacobsthal_def (n : ℕ) :
-    jacobsthal n = match n with
-      | 0 => 0 | 1 => 1 | n + 2 => jacobsthal (n + 1) + 2 * jacobsthal n := by
+/-- Explicit recursive unfolding equation for `Nat.jacobsthalSeq`. -/
+theorem jacobsthalSeq_def (n : ℕ) :
+    jacobsthalSeq n = match n with
+      | 0 => 0 | 1 => 1 | n + 2 => jacobsthalSeq (n + 1) + 2 * jacobsthalSeq n := by
   rcases n with _ | _ | _ <;> rfl
 
-@[simp, grind =] theorem jacobsthal_zero : jacobsthal 0 = 0 := rfl
+@[simp, grind =] theorem jacobsthalSeq_zero : jacobsthalSeq 0 = 0 := rfl
 
-@[simp, grind =] theorem jacobsthal_one : jacobsthal 1 = 1 := rfl
+@[simp, grind =] theorem jacobsthalSeq_one : jacobsthalSeq 1 = 1 := rfl
 
 @[simp, grind =]
-theorem jacobsthal_add_two (n : ℕ) :
-    jacobsthal (n + 2) = jacobsthal (n + 1) + 2 * jacobsthal n := rfl
+theorem jacobsthalSeq_add_two (n : ℕ) :
+    jacobsthalSeq (n + 2) = jacobsthalSeq (n + 1) + 2 * jacobsthalSeq n := rfl
 
-/-- Small value `jacobsthal 2 = 1`. -/
-theorem jacobsthal_two : jacobsthal 2 = 1 := rfl
+/-- Small value `jacobsthalSeq 2 = 1`. -/
+theorem jacobsthalSeq_two : jacobsthalSeq 2 = 1 := rfl
 
-/-- Small value `jacobsthal 3 = 3`. -/
-theorem jacobsthal_three : jacobsthal 3 = 3 := rfl
+/-- Small value `jacobsthalSeq 3 = 3`. -/
+theorem jacobsthalSeq_three : jacobsthalSeq 3 = 3 := rfl
 
 /-- The companion Jacobsthal–Lucas sequence `(j_n)_{n ∈ ℕ}`, defined recursively by
 `jacobsthalLucas 0 = 2`, `jacobsthalLucas 1 = 1`, and
@@ -768,14 +768,14 @@ theorem jacobsthalLucas_two : jacobsthalLucas 2 = 5 := rfl
 /-- Small value `jacobsthalLucas 3 = 7`. -/
 theorem jacobsthalLucas_three : jacobsthalLucas 3 = 7 := rfl
 
-/-- Over any commutative ring `R`, the cast of `Nat.jacobsthal n` coincides with the Lucas sequence
-`LinearRecurrence.lucasU 1 (-2) n`. -/
-theorem cast_jacobsthal_eq_lucasU (R : Type*) [CommRing R] (n : ℕ) :
-    (jacobsthal n : R) = LinearRecurrence.lucasU 1 (-2) n := by
+/-- Over any commutative ring `R`, the cast of `Nat.jacobsthalSeq n` coincides with the Lucas
+sequence `LinearRecurrence.lucasU 1 (-2) n`. -/
+theorem cast_jacobsthalSeq_eq_lucasU (R : Type*) [CommRing R] (n : ℕ) :
+    (jacobsthalSeq n : R) = LinearRecurrence.lucasU 1 (-2) n := by
   induction n using Nat.twoStepInduction with
   | zero | one => simp
   | more n ih0 ih1 =>
-    rw [jacobsthal_add_two, LinearRecurrence.lucasU_add_two, Nat.cast_add, Nat.cast_mul,
+    rw [jacobsthalSeq_add_two, LinearRecurrence.lucasU_add_two, Nat.cast_add, Nat.cast_mul,
       Nat.cast_ofNat, ih0, ih1]; ring
 
 /-- Over any commutative ring `R`, the cast of `Nat.jacobsthalLucas n` coincides with the companion
@@ -789,12 +789,12 @@ theorem cast_jacobsthalLucas_eq_lucasV (R : Type*) [CommRing R] (n : ℕ) :
       Nat.cast_ofNat, ih0, ih1]; ring
 
 /-- Closed-form power identity `3 * J_n = 2 ^ n - (-1) ^ n` over any commutative ring `R`. -/
-theorem three_mul_cast_jacobsthal_eq (R : Type*) [CommRing R] (n : ℕ) :
-    3 * (jacobsthal n : R) = 2 ^ n - (-1) ^ n := by
+theorem three_mul_cast_jacobsthalSeq_eq (R : Type*) [CommRing R] (n : ℕ) :
+    3 * (jacobsthalSeq n : R) = 2 ^ n - (-1) ^ n := by
   have h := LinearRecurrence.sub_mul_lucasU_eq_sub_pow (2 : R) (-1 : R) n
   rw [show (2 : R) - (-1) = 3 by ring, show (2 : R) + (-1) = 1 by ring,
     show (2 : R) * (-1) = -2 by ring] at h
-  rw [cast_jacobsthal_eq_lucasU, h]
+  rw [cast_jacobsthalSeq_eq_lucasU, h]
 
 /-- Closed-form power identity `j_n = 2 ^ n + (-1) ^ n` over any commutative ring `R`. -/
 theorem cast_jacobsthalLucas_eq_add_pow (R : Type*) [CommRing R] (n : ℕ) :
@@ -832,8 +832,8 @@ example : ([Int.pellLucas (-4), Int.pellLucas (-3), Int.pellLucas (-2), Int.pell
     Int.pellLucas 0, Int.pellLucas 1, Int.pellLucas 2, Int.pellLucas 3, Int.pellLucas 4] : List ℤ) =
     [34, -14, 6, -2, 2, 2, 6, 14, 34] := by decide
 
-example : ([Nat.jacobsthal 0, Nat.jacobsthal 1, Nat.jacobsthal 2, Nat.jacobsthal 3,
-    Nat.jacobsthal 4, Nat.jacobsthal 5] : List ℕ) = [0, 1, 1, 3, 5, 11] := by decide
+example : ([Nat.jacobsthalSeq 0, Nat.jacobsthalSeq 1, Nat.jacobsthalSeq 2, Nat.jacobsthalSeq 3,
+    Nat.jacobsthalSeq 4, Nat.jacobsthalSeq 5] : List ℕ) = [0, 1, 1, 3, 5, 11] := by decide
 
 example : ([Nat.jacobsthalLucas 0, Nat.jacobsthalLucas 1, Nat.jacobsthalLucas 2,
     Nat.jacobsthalLucas 3, Nat.jacobsthalLucas 4, Nat.jacobsthalLucas 5] : List ℕ) =

@@ -12,7 +12,7 @@ constructs the internal `ℕ`-grading by word length and the exhaustive ascendin
 
 1. **Internal `ℕ`-grading**: `FreeAlgebra.homogeneousSubmodule R X n` defines the `n`-th
    homogeneous component as the `n`-th power of the `R`-linear span of `ι R`, characterizes
-   membership by vanishing of `FreeAlgebra.coeff R w` off word length `n`
+   membership by vanishing of `FreeAlgebra.coeff w` off word length `n`
    (`FreeAlgebra.mem_homogeneousSubmodule_iff_coeff`), equips `FreeAlgebra R X` with its canonical
    `GradedAlgebra` instance via `FreeAlgebra.gradedDecomposeHom`, and provides the degree-`n`
    projections `FreeAlgebra.homogeneousProj`.
@@ -248,15 +248,15 @@ theorem homogeneousProj_ι (n : ℕ) (x : X) :
   · subst hn; simp
   · simp [Ne.symm hn, hn]
 
-/-- `coeff R w` of `homogeneousProj R X n x` selects `coeff R w x` when `w` has length `n` and
+/-- `coeff w` of `homogeneousProj R X n x` selects `coeff w x` when `w` has length `n` and
 vanishes otherwise. -/
 @[simp, grind =]
 theorem coeff_homogeneousProj (n : ℕ) (w : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R w (homogeneousProj R X n x) =
-      if w.toList.length = n then coeff R w x else 0 := by
+    coeff w (homogeneousProj R X n x) =
+      if w.toList.length = n then coeff w x else 0 := by
   classical
-  have h := LinearMap.congr_fun (f := (coeff R w).comp (homogeneousProj R X n))
-    (g := if w.toList.length = n then coeff R w else 0) ((basisFreeMonoid R X).ext fun v ↦ by
+  have h := LinearMap.congr_fun (f := (coeff w).comp (homogeneousProj R X n))
+    (g := if w.toList.length = n then coeff w else 0) ((basisFreeMonoid R X).ext fun v ↦ by
       simp only [LinearMap.comp_apply, homogeneousProj_basisFreeMonoid]
       by_cases hlen : v.toList.length = n <;> by_cases hn : w.toList.length = n
       · simp [hlen, hn]
@@ -269,7 +269,7 @@ theorem coeff_homogeneousProj (n : ℕ) (w : FreeMonoid X) (x : FreeAlgebra R X)
 outside word length `n`. -/
 theorem mem_homogeneousSubmodule_iff_coeff {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ homogeneousSubmodule R X n ↔
-      ∀ w : FreeMonoid X, w.toList.length ≠ n → coeff R w x = 0 := by
+      ∀ w : FreeMonoid X, w.toList.length ≠ n → coeff w x = 0 := by
   refine ⟨fun hx w hw ↦ ?_, fun h ↦ ?_⟩
   · have hproj : homogeneousProj R X n x = x := by
       rw [homogeneousProj_def, GradedAlgebra.proj_apply]
@@ -287,15 +287,15 @@ variable (R X) in
 /-- The ascending word-length filtration submodule of `FreeAlgebra R X` consisting of elements
 supported on words of length at most `n`. -/
 noncomputable def degreeLeSubmodule (n : ℕ) : Submodule R (FreeAlgebra R X) where
-  carrier := {x | ∀ w : FreeMonoid X, n < w.toList.length → coeff R w x = 0}
-  zero_mem' w _ := map_zero (coeff R w)
+  carrier := {x | ∀ w : FreeMonoid X, n < w.toList.length → coeff w x = 0}
+  zero_mem' w _ := map_zero (coeff (R := R) w)
   add_mem' hx hy w hw := by rw [map_add, hx w hw, hy w hw, add_zero]
   smul_mem' r x hx w hw := by rw [map_smul, hx w hw, smul_zero]
 
 @[simp, grind =]
 theorem mem_degreeLeSubmodule_iff {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ degreeLeSubmodule R X n ↔
-      ∀ w : FreeMonoid X, n < w.toList.length → coeff R w x = 0 :=
+      ∀ w : FreeMonoid X, n < w.toList.length → coeff w x = 0 :=
   Iff.rfl
 
 /-- `FreeAlgebra.degreeLeSubmodule R X` is monotone in the degree bound `n`. -/

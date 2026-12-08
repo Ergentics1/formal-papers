@@ -139,11 +139,11 @@ at least one neighbor in `D`. -/
 theorem isOneTDominatingSet_one_iff (G : SimpleGraph V) (D : Set V) :
     G.IsOneTDominatingSet 1 D ↔ ∀ u : V, ∃ v ∈ D, G.Adj u v := by
   rw [isOneTDominatingSet_iff, isDominatingSet_iff]
-  refine ⟨fun ⟨hdom, hin⟩ u ↦ ?_, fun h ↦ ⟨fun u _ ↦ h u, fun u _ ↦ ?_⟩⟩
-  · by_cases hu : u ∈ D
+  refine ⟨fun ⟨hdom, hin⟩ u ↦ ?_, fun h ↦ ⟨fun u ↦ Or.inr (h u), fun u _ ↦ ?_⟩⟩
+  · rcases hdom u with hu | h
     · obtain ⟨v, hadj, hv⟩ := Set.one_le_encard_iff_nonempty.mp (by simpa using hin u hu)
       exact ⟨v, hv, hadj⟩
-    · exact hdom u hu
+    · exact h
   · obtain ⟨v, hv, hadj⟩ := h u
     exact Set.one_le_encard_iff_nonempty.mpr ⟨v, hadj, hv⟩
 
@@ -315,7 +315,7 @@ theorem isKLimitedDominatingSet_zero_iff (G : SimpleGraph V) (D : Set V) :
     G.IsKLimitedDominatingSet 0 D ↔ D = Set.univ := by
   refine ⟨fun ⟨hdom, hlim⟩ ↦ Set.eq_univ_iff_forall.mpr fun w ↦ ?_, fun h ↦ h ▸ by simp⟩
   by_contra hw
-  obtain ⟨u, hu, hadj⟩ := hdom w hw
+  obtain ⟨u, hu, hadj⟩ := (isDominatingSet_iff.mp hdom w).resolve_left hw
   have hmem : w ∈ G.neighborSet u \ D := ⟨hadj.symm, hw⟩
   have h0 : G.neighborSet u \ D = ∅ :=
     Set.encard_eq_zero.mp (nonpos_iff_eq_zero.mp (by simpa using hlim u hu))
@@ -464,9 +464,10 @@ theorem card_le_mul_kLimitedDominationNumber [Fintype V] (G : SimpleGraph V) (k 
     intro w _
     by_cases hw : w ∈ D
     · exact Finset.mem_biUnion.mpr ⟨w, hw, Finset.mem_insert_self w _⟩
-    · obtain ⟨u, hu, hadj⟩ := hD.1 w hw
+    · obtain ⟨u, hu, hadj⟩ := (isDominatingSet_iff.mp hD.1 w).resolve_left (by simpa using hw)
       exact Finset.mem_biUnion.mpr
-        ⟨u, hu, Finset.mem_insert_of_mem (Finset.mem_sdiff.mpr ⟨by simp [hadj.symm], hw⟩)⟩
+        ⟨u, Finset.mem_coe.mp hu,
+          Finset.mem_insert_of_mem (Finset.mem_sdiff.mpr ⟨by simp [hadj.symm], hw⟩)⟩
   calc
     Fintype.card V = (Finset.univ : Finset V).card := Finset.card_univ.symm
     _ ≤ (D.biUnion fun u ↦ insert u (G.neighborFinset u \ D)).card := Finset.card_le_card hcov
@@ -501,7 +502,8 @@ theorem kLimitedDominationNumber_le_card_sub_of_le_maxDegree [Fintype V] [Nonemp
   have hvD : v ∈ D := Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hvnotT⟩
   have hdom : G.IsDominatingSet (D : Set V) := by
     rw [isDominatingSet_iff]
-    intro w hw
+    intro w
+    refine or_iff_not_imp_left.mpr fun hw ↦ ?_
     have hwT : w ∈ T := by
       by_contra hnot
       exact hw (Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, hnot⟩)
@@ -586,12 +588,11 @@ theorem oneTDominationNumber_one_boxProd_top_fin_two_le [Fintype V] (G : SimpleG
   have htot : (G □ (⊤ : SimpleGraph (Fin 2))).IsOneTDominatingSet 1 (D : Set (V × Fin 2)) := by
     rw [isOneTDominatingSet_one_iff]
     rintro ⟨u, j⟩
-    by_cases hu : u ∈ S
+    rcases hS u with hu | ⟨v, hv, hadj⟩
     · have hne := fin_two_ne_add_one j
-      exact ⟨(u, j + 1), Finset.mem_product.mpr ⟨hu, Finset.mem_univ _⟩,
+      exact ⟨(u, j + 1), Finset.mem_product.mpr ⟨Finset.mem_coe.mp hu, Finset.mem_univ _⟩,
         boxProd_adj_right.mpr (by simp [hne])⟩
-    · obtain ⟨v, hv, hadj⟩ := hS u hu
-      exact ⟨(v, j), Finset.mem_product.mpr ⟨hv, Finset.mem_univ _⟩,
+    · exact ⟨(v, j), Finset.mem_product.mpr ⟨Finset.mem_coe.mp hv, Finset.mem_univ _⟩,
         boxProd_adj_left.mpr hadj⟩
   have hDcard : D.card = 2 * G.dominationNumber := by
     rw [Finset.card_product, hcard, Finset.card_univ, Fintype.card_fin, mul_comm]
@@ -637,7 +638,7 @@ theorem IsBipartite.oneTDominationNumber_one_boxProd_top_fin_two [Fintype V] {G 
       fin_cases j₂ <;> simp_all)
   have hdom₀ : G.IsDominatingSet ((D₀.image Prod.fst : Finset V) : Set V) := by
     rw [isDominatingSet_iff]
-    intro u hu
+    intro u
     obtain ⟨⟨v, j⟩, hvD, hadj⟩ := hD (u, c u + 1)
     rcases boxProd_adj.mp hadj with ⟨huv, hj⟩ | ⟨hj, huv⟩
     · dsimp only at huv hj
@@ -647,7 +648,7 @@ theorem IsBipartite.oneTDominationNumber_one_boxProd_top_fin_two [Fintype V] {G 
         generalize c u = x at hne ⊢
         fin_cases x <;> generalize c v = y at hne ⊢ <;> fin_cases y <;> simp_all
       have hvD₀ : (v, j) ∈ D₀ := Finset.mem_filter.mpr ⟨hvD, hcv⟩
-      exact ⟨v, Finset.mem_image.mpr ⟨(v, j), hvD₀, rfl⟩, huv⟩
+      exact Or.inr ⟨v, Finset.mem_image.mpr ⟨(v, j), hvD₀, rfl⟩, huv⟩
     · dsimp only at hj huv
       subst huv
       have hne : c u + 1 ≠ j := hj.ne
@@ -655,21 +656,21 @@ theorem IsBipartite.oneTDominationNumber_one_boxProd_top_fin_two [Fintype V] {G 
         generalize c u = x at hne ⊢
         fin_cases x <;> fin_cases j <;> simp_all
       have huD₀ : (u, j) ∈ D₀ := Finset.mem_filter.mpr ⟨hvD, hcu⟩
-      exact absurd (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(u, j), huD₀, rfl⟩)) hu
+      exact Or.inl (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(u, j), huD₀, rfl⟩))
   have hdom₁ : G.IsDominatingSet ((D₁.image Prod.fst : Finset V) : Set V) := by
     rw [isDominatingSet_iff]
-    intro u hu
+    intro u
     obtain ⟨⟨v, j⟩, hvD, hadj⟩ := hD (u, c u)
     rcases boxProd_adj.mp hadj with ⟨huv, hj⟩ | ⟨hj, huv⟩
     · dsimp only at huv hj
       subst hj
       have hcv : c v ≠ c u := (c.valid huv).symm
       have hvD₁ : (v, c u) ∈ D₁ := Finset.mem_filter.mpr ⟨hvD, hcv⟩
-      exact ⟨v, Finset.mem_image.mpr ⟨(v, c u), hvD₁, rfl⟩, huv⟩
+      exact Or.inr ⟨v, Finset.mem_image.mpr ⟨(v, c u), hvD₁, rfl⟩, huv⟩
     · dsimp only at hj huv
       subst huv
       have huD₁ : (u, j) ∈ D₁ := Finset.mem_filter.mpr ⟨hvD, hj.ne⟩
-      exact absurd (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(u, j), huD₁, rfl⟩)) hu
+      exact Or.inl (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(u, j), huD₁, rfl⟩))
   have hle₀ : G.dominationNumber ≤ D₀.card :=
     (G.dominationNumber_le_of_isDominatingSet hdom₀).trans_eq (Finset.card_image_of_injOn hinj₀)
   have hle₁ : G.dominationNumber ≤ D₁.card :=
@@ -740,7 +741,8 @@ theorem kLimitedDominationNumber_pathGraph_one (n : ℕ) :
       i.1 % 4 = 1 ∨ i.1 % 4 = 2 ∨ (i.1 = n - 1 ∧ (n - 1) % 4 = 0)
     have hlim : (pathGraph n).IsKLimitedDominatingSet 1 (D : Set (Fin n)) := by
       rw [isKLimitedDominatingSet_coe_iff, isDominatingSet_iff]
-      refine ⟨fun u hu ↦ ?_, fun u hu ↦ Finset.card_le_one.mpr fun a ha b hb ↦ ?_⟩
+      refine ⟨fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+        fun u hu ↦ Finset.card_le_one.mpr fun a ha b hb ↦ ?_⟩
       · have hnot : ¬ (u.1 % 4 = 1 ∨ u.1 % 4 = 2 ∨ (u.1 = n - 1 ∧ (n - 1) % 4 = 0)) := by
           simpa [D] using hu
         have hlt := u.2

@@ -1358,7 +1358,7 @@ a unique smooth `ψ` satisfying
 `Re tr_ℂ(M_{σ_φ}(x)⁻¹ * (2 L_ψ(x))) - lam * ψ(x) = f(x)` for all `x : M`. -/
 theorem existsUnique_smooth_linearized_mongeAmpere
     [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     {lam : ℝ} (hlam : 0 < lam)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
@@ -1369,7 +1369,7 @@ theorem existsUnique_smooth_linearized_mongeAmpere
         (((twoFormMatrix b (smoothTwoFormAt (σ.perturbedForm φ) x))⁻¹ *
           ((2 : ℂ) • manifoldLeviMatrix b ψ x)).trace).re - lam * ψ x = f x := by
   intro b
-  have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   let _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let _ : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩

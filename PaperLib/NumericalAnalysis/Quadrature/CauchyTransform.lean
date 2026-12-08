@@ -834,11 +834,6 @@ private theorem isIn_sub_of_isIn {U : Set ℂ} {Γ_in Γ_out : Cycle} (h_in : Γ
     (h_out : Γ_out.IsIn U) : (Γ_out - Γ_in).IsIn U := by
   rw [sub_eq_add_neg]; exact h_out.add (Cycle.isIn_neg_iff.mpr h_in)
 
-private theorem isNullHomologous_sub_of_isNullHomologous {U : Set ℂ} {Γ_in Γ_out : Cycle}
-    (hn_in : Γ_in.IsNullHomologous U) (hn_out : Γ_out.IsNullHomologous U) :
-    (Γ_out - Γ_in).IsNullHomologous U := by
-  rw [sub_eq_add_neg]; exact hn_out.add (Cycle.isNullHomologous_neg_iff.mpr hn_in)
-
 /-- Continuity of `cauchyTransformCycle γ w` on any set disjoint from `Cycle.trace γ`. -/
 private theorem continuousOn_cauchyTransformCycle {γ : Cycle} {w : ℂ → ℂ}
     (hw : ContinuousOn w (Cycle.trace γ)) {S : Set ℂ}
@@ -862,15 +857,16 @@ private theorem continuousOn_cauchyTransformCycle {γ : Cycle} {w : ℂ → ℂ}
   exact hdiff.continuousOn.mono fun s hs ↦ hdisj s hs
 
 /-- **Two-contour representation of a weighted closed-cycle integral.** If `f` is holomorphic on an
-open set `U`, `w` is continuous on `Cycle.trace γ`, `Γ_in, Γ_out` are null-homologous cycles in `U`
-avoiding `Cycle.trace γ`, and `Cycle.windingNumber z Γ_in = 0`, `Cycle.windingNumber z Γ_out = 1`
-for all `z ∈ Cycle.trace γ`, then `Cycle.integral (fun z ↦ f z * w z) γ` equals
+open set `U`, `w` is continuous on `Cycle.trace γ`, `Γ_in, Γ_out` are cycles in `U` avoiding
+`Cycle.trace γ` such that `Γ_out - Γ_in` is null-homologous in `U`, and
+`Cycle.windingNumber z Γ_in = 0`, `Cycle.windingNumber z Γ_out = 1` for all `z ∈ Cycle.trace γ`,
+then `Cycle.integral (fun z ↦ f z * w z) γ` equals
 `(2πi)⁻¹ * Cycle.integral (fun s ↦ f s * cauchyTransformCycle γ w s) (Γ_out - Γ_in)`. -/
 theorem cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub {U : Set ℂ} (hU : IsOpen U)
     {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U) {γ : Cycle} {w : ℂ → ℂ}
     (hw : ContinuousOn w (Cycle.trace γ)) {Γ_in Γ_out : Cycle}
     (h_in : Γ_in.IsIn U) (h_out : Γ_out.IsIn U)
-    (hn_in : Γ_in.IsNullHomologous U) (hn_out : Γ_out.IsNullHomologous U)
+    (hnull : (Γ_out - Γ_in).IsNullHomologous U)
     (hdisj : ∀ z ∈ Cycle.trace γ, z ∉ Cycle.trace Γ_in ∧ z ∉ Cycle.trace Γ_out)
     (hwind : ∀ z ∈ Cycle.trace γ,
       Cycle.windingNumber z Γ_in = 0 ∧ Cycle.windingNumber z Γ_out = 1) :
@@ -879,7 +875,6 @@ theorem cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub {U : Set ℂ} (h
         Cycle.integral (fun s ↦ f s * cauchyTransformCycle γ w s) (Γ_out - Γ_in) := by
   let Γ := Γ_out - Γ_in
   have hΓU : Γ.IsIn U := isIn_sub_of_isIn h_in h_out
-  have hΓnull : Γ.IsNullHomologous U := isNullHomologous_sub_of_isNullHomologous hn_in hn_out
   have hF_cont : ContinuousOn (Function.uncurry fun s z : ℂ ↦ f s * (w z / (s - z)))
       (Cycle.trace Γ ×ˢ Cycle.trace γ) := by
     have hf_prod : ContinuousOn (fun p : ℂ × ℂ ↦ f p.1) (Cycle.trace Γ ×ˢ Cycle.trace γ) :=
@@ -914,7 +909,7 @@ theorem cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub {U : Set ℂ} (h
       exact Cycle.integral_congr fun s _ ↦ by ring
     have hz_not_mem : z ∉ Cycle.trace Γ := fun hmem ↦
       (trace_sub_subset_union' Γ_in Γ_out hmem).elim (hdisj z hz).1 (hdisj z hz).2
-    have hcif := Cycle.cauchyIntegralFormula_nullHomologous hU hf hΓU hΓnull hz_not_mem
+    have hcif := Cycle.cauchyIntegralFormula_nullHomologous hU hf hΓU hnull hz_not_mem
     have hwind_z : Cycle.windingNumber z Γ = 1 := by
       rw [map_sub, (hwind z hz).2, (hwind z hz).1, sub_zero]
     rw [hcongr_in, hcif, hwind_z, mul_one]; ring
@@ -929,7 +924,7 @@ theorem cycleIntegral_mul_sub_quadratureSum_eq {U : Set ℂ} (hU : IsOpen U) {f 
     (hf : DifferentiableOn ℂ f U) {γ : Cycle} {w : ℂ → ℂ}
     (hw : ContinuousOn w (Cycle.trace γ)) {Γ_in Γ_out : Cycle}
     (h_in : Γ_in.IsIn U) (h_out : Γ_out.IsIn U)
-    (hn_in : Γ_in.IsNullHomologous U) (hn_out : Γ_out.IsNullHomologous U)
+    (hnull : (Γ_out - Γ_in).IsNullHomologous U)
     (hdisj : ∀ z ∈ Cycle.trace γ, z ∉ Cycle.trace Γ_in ∧ z ∉ Cycle.trace Γ_out)
     (hwind : ∀ z ∈ Cycle.trace γ,
       Cycle.windingNumber z Γ_in = 0 ∧ Cycle.windingNumber z Γ_out = 1)
@@ -945,11 +940,10 @@ theorem cycleIntegral_mul_sub_quadratureSum_eq {U : Set ℂ} (hU : IsOpen U) {f 
             simplePoleRat C₀ poles res s)) Γ_in) := by
   have hp_sub : ∀ k : Fin n, poles k ∉ Cycle.trace (Γ_out - Γ_in) := fun k hk ↦
     (trace_sub_subset_union' Γ_in Γ_out hk).elim (hp_in k) (hp_out k)
-  rw [cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub hU hf hw h_in h_out hn_in hn_out
+  rw [cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub hU hf hw h_in h_out hnull
       hdisj hwind,
     ← inv_two_pi_I_mul_cycleIntegral_simplePoleRat_eq_quadratureSum hU hf
-      (isIn_sub_of_isIn h_in h_out) (isNullHomologous_sub_of_isNullHomologous hn_in hn_out)
-      hp_sub hwp (C₀ := C₀),
+      (isIn_sub_of_isIn h_in h_out) hnull hp_sub hwp (C₀ := C₀),
     ← mul_sub]
   congr 1
   have hsub_eq : ∀ {Γ : Cycle}, Γ.IsIn U → (∀ z ∈ Cycle.trace γ, z ∉ Cycle.trace Γ) →
@@ -976,7 +970,7 @@ theorem norm_cycleIntegral_mul_sub_quadratureSum_le {U : Set ℂ} (hU : IsOpen U
     (hf : DifferentiableOn ℂ f U) {γ : Cycle} {w : ℂ → ℂ}
     (hw : ContinuousOn w (Cycle.trace γ)) {Γ_in Γ_out : Cycle}
     (h_in : Γ_in.IsIn U) (h_out : Γ_out.IsIn U)
-    (hn_in : Γ_in.IsNullHomologous U) (hn_out : Γ_out.IsNullHomologous U)
+    (hnull : (Γ_out - Γ_in).IsNullHomologous U)
     (hdisj : ∀ z ∈ Cycle.trace γ, z ∉ Cycle.trace Γ_in ∧ z ∉ Cycle.trace Γ_out)
     (hwind : ∀ z ∈ Cycle.trace γ,
       Cycle.windingNumber z Γ_in = 0 ∧ Cycle.windingNumber z Γ_out = 1)
@@ -994,7 +988,7 @@ theorem norm_cycleIntegral_mul_sub_quadratureSum_le {U : Set ℂ} (hU : IsOpen U
     ‖Cycle.integral (fun z ↦ f z * w z) γ - quadratureSum f poles res‖ ≤
       (2 * Real.pi)⁻¹ *
         (ε_in * cycleLength Γ_in * M_in + ε_out * cycleLength Γ_out * M_out) := by
-  rw [cycleIntegral_mul_sub_quadratureSum_eq hU hf hw h_in h_out hn_in hn_out hdisj hwind hp_in
+  rw [cycleIntegral_mul_sub_quadratureSum_eq hU hf hw h_in h_out hnull hdisj hwind hp_in
       hp_out hwp (C₀ := C₀),
     norm_mul, norm_inv_two_pi_I']
   have hbd : ∀ {Γ : Cycle} {ε M : ℝ},
@@ -1151,6 +1145,102 @@ theorem witnessNorm_intervalWeightedIntegral_sub_quadratureSum_le :
       rw [Cycle.trace_circleCycle, mem_sphere_iff_norm, sub_zero,
         abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hs
       simpa [id] using hs.le)
+
+/-- On the genuine annulus `{z : ℂ | 1 / 4 < ‖z‖ ∧ ‖z‖ < 4}`, the inner contour
+`circleCycle 0 (1 / 2)` is not individually null-homologous. -/
+theorem witnessAnnular_not_isNullHomologous_in :
+    ¬ (circleCycle 0 (1 / 2)).IsNullHomologous {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4} := by
+  intro hnull
+  have h0 : (0 : ℂ) ∉ {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4} := by
+    simp only [mem_ofPred_eq, norm_zero]; norm_num
+  have hw0 := Cycle.isNullHomologous_iff.mp hnull 0 h0
+  have hw1 : Cycle.windingNumber (0 : ℂ) (circleCycle 0 (1 / 2)) = 1 :=
+    Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (by norm_num [Complex.dist_eq])
+  rw [hw1] at hw0
+  exact one_ne_zero hw0
+
+/-- On the genuine annulus `{z : ℂ | 1 / 4 < ‖z‖ ∧ ‖z‖ < 4}`, the outer contour
+`circleCycle 0 2` is not individually null-homologous. -/
+theorem witnessAnnular_not_isNullHomologous_out :
+    ¬ (circleCycle 0 2).IsNullHomologous {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4} := by
+  intro hnull
+  have h0 : (0 : ℂ) ∉ {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4} := by
+    simp only [mem_ofPred_eq, norm_zero]; norm_num
+  have hw0 := Cycle.isNullHomologous_iff.mp hnull 0 h0
+  have hw1 : Cycle.windingNumber (0 : ℂ) (circleCycle 0 2) = 1 :=
+    Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (by norm_num [Complex.dist_eq])
+  rw [hw1] at hw0
+  exact one_ne_zero hw0
+
+/-- On the genuine annulus `{z : ℂ | 1 / 4 < ‖z‖ ∧ ‖z‖ < 4}`, the difference cycle
+`circleCycle 0 2 - circleCycle 0 (1 / 2)` is null-homologous. -/
+theorem witnessAnnular_isNullHomologous_sub :
+    (circleCycle 0 2 - circleCycle 0 (1 / 2)).IsNullHomologous
+      {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4} := by
+  rw [Cycle.isNullHomologous_iff]
+  intro z hz
+  rw [map_sub]
+  simp only [mem_ofPred_eq, not_and_or, not_lt] at hz
+  rcases hz with hle | hge
+  · rw [Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (by
+        rw [dist_zero_right]; linarith),
+      Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (by
+        rw [dist_zero_right]; linarith),
+      sub_self]
+  · rw [Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist (by norm_num) (by
+        rw [dist_zero_right]; linarith),
+      Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist (by norm_num) (by
+        rw [dist_zero_right]; linarith),
+      sub_self]
+
+/-- Concrete annular non-vacuity witness for
+`Quadrature.cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub` on the genuine annulus
+`{z : ℂ | 1 / 4 < ‖z‖ ∧ ‖z‖ < 4}` with `f(z) = z⁻¹`, `w ≡ 1`, `γ = circleCycle 0 1`,
+`Γ_in = circleCycle 0 (1 / 2)`, and `Γ_out = circleCycle 0 2`. -/
+theorem witnessAnnular_cycleIntegral_mul_eq :
+    Cycle.integral (fun z : ℂ ↦ z⁻¹ * (1 : ℂ)) (circleCycle 0 1) =
+      (2 * (Real.pi : ℂ) * Complex.I)⁻¹ *
+        Cycle.integral (fun s ↦ s⁻¹ * cauchyTransformCycle (circleCycle 0 1) (fun _ ↦ 1) s)
+          (circleCycle 0 2 - circleCycle 0 (1 / 2)) := by
+  let U : Set ℂ := {z : ℂ | (1 / 4 : ℝ) < ‖z‖ ∧ ‖z‖ < 4}
+  have hU : IsOpen U :=
+    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  have hf : DifferentiableOn ℂ (fun z : ℂ ↦ z⁻¹) U :=
+    differentiableOn_inv.mono fun z hz ↦ norm_pos_iff.mp (lt_trans (by norm_num) hz.1)
+  have h_in : (circleCycle 0 (1 / 2)).IsIn U := by
+    rw [Cycle.isIn_iff, Cycle.trace_circleCycle]
+    intro z hz
+    rw [mem_sphere_iff_norm, sub_zero, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at hz
+    exact ⟨by linarith, by linarith⟩
+  have h_out : (circleCycle 0 2).IsIn U := by
+    rw [Cycle.isIn_iff, Cycle.trace_circleCycle]
+    intro z hz
+    rw [mem_sphere_iff_norm, sub_zero, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hz
+    exact ⟨by linarith, by linarith⟩
+  have hdisj : ∀ z ∈ Cycle.trace (circleCycle 0 1),
+      z ∉ Cycle.trace (circleCycle 0 (1 / 2)) ∧ z ∉ Cycle.trace (circleCycle 0 2) := by
+    intro z hz
+    rw [Cycle.trace_circleCycle, mem_sphere_iff_norm, sub_zero,
+      abs_of_pos (by norm_num : (0 : ℝ) < 1)] at hz
+    refine ⟨fun h1 ↦ ?_, fun h2 ↦ ?_⟩
+    · rw [Cycle.trace_circleCycle, mem_sphere_iff_norm, sub_zero,
+        abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at h1
+      linarith
+    · rw [Cycle.trace_circleCycle, mem_sphere_iff_norm, sub_zero,
+        abs_of_pos (by norm_num : (0 : ℝ) < 2)] at h2
+      linarith
+  have hwind : ∀ z ∈ Cycle.trace (circleCycle 0 1),
+      Cycle.windingNumber z (circleCycle 0 (1 / 2)) = 0 ∧
+        Cycle.windingNumber z (circleCycle 0 2) = 1 := by
+    intro z hz
+    rw [Cycle.trace_circleCycle, mem_sphere_iff_norm, sub_zero,
+      abs_of_pos (by norm_num : (0 : ℝ) < 1)] at hz
+    refine ⟨Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist (by norm_num) ?_,
+      Cycle.windingNumber_circleCycle_eq_one_of_dist_lt ?_⟩
+    · rw [dist_zero_right]; linarith
+    · rw [dist_zero_right]; linarith
+  exact cycleIntegral_mul_eq_inv_two_pi_I_mul_cycleIntegral_sub hU hf continuousOn_const
+    h_in h_out witnessAnnular_isNullHomologous_sub hdisj hwind
 
 end Witness
 

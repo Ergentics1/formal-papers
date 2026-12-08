@@ -660,7 +660,7 @@ theorem twoSidedIdeal_eq_singleton_zero_or_univ {K : Set (BrandtSemigroup G I)}
 
 /-- Every Brandt semigroup $\mathcal{B}^0(G, I)$ is completely semisimple. -/
 theorem isCompletelySemisimple : IsCompletelySemisimple (BrandtSemigroup G I) := by
-  intro e f he hf hD hef _
+  refine ⟨InverseSemigroup.isRegular _, fun e f he hf hD hef _ ↦ ?_⟩
   rcases isIdempotentElem_iff.mp he with rfl | ⟨i, rfl⟩
   · exact (zero_greenD_iff.mp hD).symm
   · rcases isIdempotentElem_iff.mp hf with rfl | ⟨j, rfl⟩

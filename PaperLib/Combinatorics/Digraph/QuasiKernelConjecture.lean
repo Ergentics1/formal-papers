@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Digraph.Kernel
 public import PaperLib.Combinatorics.Digraph.KernelPerfect
 public import Mathlib.Basic.Real.Basic
 
@@ -10,7 +11,7 @@ This module defines the quantitative quasi-kernel bound predicates, canonical op
 predicates under standard Lean axioms (`RiemannHypothesis` / `CaccettaHaggkvist` pattern),
 unconditional
 kernel-perfect bounds, and concrete sharpness witnesses for directed graphs, building on
-`PaperLib.Combinatorics.Digraph.KernelPerfect`:
+`PaperLib.Combinatorics.Digraph.Kernel` and `PaperLib.Combinatorics.Digraph.KernelPerfect`:
 
 1. **Object-level quasi-kernel bound predicates**:
    `Digraph.HasSmallQuasiKernel` (sink-free guarded `(1 - α) |V|` upper bound),
@@ -21,8 +22,9 @@ kernel-perfect bounds, and concrete sharpness witnesses for directed graphs, bui
    `Digraph.Iso` transport, sharp-large-to-large and small-to-source-small implications, and the
    dichotomy `Digraph.IsLoopless.hasSmallQuasiKernel_or_hasLargeQuasiKernel` for `α ≤ 1 / 2`.
 2. **Canonical open conjecture predicates**:
-   `Digraph.SmallQuasiKernelConjectureAt`, `Digraph.SmallQuasiKernelConjecture` (Erdős–Székely
-   1976, `α = 1 / 2`), `Digraph.SourceSmallQuasiKernelConjectureAt`,
+   `Digraph.SmallQuasiKernelConjectureAt` (with `Digraph.smallQuasiKernelConjecture_iff_at_half`
+   identifying its `α = 1 / 2` specialization with `Digraph.SmallQuasiKernelConjecture` from
+   `PaperLib.Combinatorics.Digraph.Kernel`), `Digraph.SourceSmallQuasiKernelConjectureAt`,
    `Digraph.SourceSmallQuasiKernelSinkFreeConjectureAt`, `Digraph.LargeQuasiKernelConjectureAt`,
    `Digraph.LargeQuasiKernelSinkFreeConjectureAt`, `Digraph.LargeQuasiKernelConjecture` (Spiro
    2024, `α = 1 / 2`), `Digraph.SharpLargeQuasiKernelConjectureAt`, and
@@ -52,7 +54,7 @@ kernel-perfect bounds, and concrete sharpness witnesses for directed graphs, bui
   `Digraph.HasSharpLargeQuasiKernel.hasLargeQuasiKernel`,
   `Digraph.HasSmallQuasiKernel.hasSourceSmallQuasiKernel_of_isSinkFree`,
   `Digraph.IsLoopless.hasSmallQuasiKernel_or_hasLargeQuasiKernel`
-- `Digraph.SmallQuasiKernelConjectureAt`, `Digraph.SmallQuasiKernelConjecture`,
+- `Digraph.SmallQuasiKernelConjectureAt`, `Digraph.smallQuasiKernelConjecture_iff_at_half`,
   `Digraph.SourceSmallQuasiKernelConjectureAt`,
   `Digraph.SourceSmallQuasiKernelSinkFreeConjectureAt`,
   `Digraph.LargeQuasiKernelConjectureAt`, `Digraph.LargeQuasiKernelSinkFreeConjectureAt`,
@@ -406,17 +408,30 @@ theorem smallQuasiKernelConjectureAt_iff_finite.{u} (α : ℝ) :
       ∀ (V : Type u) [Finite V] (D : Digraph V), D.IsLoopless → D.HasSmallQuasiKernel α :=
   forall_fin_iff_forall_finite.{u} fun φ ↦ φ.hasSmallQuasiKernel_iff
 
-/-- The **Erdős–Székely Small Quasi-Kernel Conjecture** (1976): every finite loopless
-sink-free digraph on `n` vertices admits a quasi-kernel of size at most `n / 2`. -/
-def SmallQuasiKernelConjecture : Prop := SmallQuasiKernelConjectureAt (1 / 2)
+private lemma isQuasiKernel_iff_reverse_isStepKernel_two {V : Type*} {D : Digraph V} {Q : Set V} :
+    D.IsQuasiKernel Q ↔ D.reverse.IsStepKernel 2 Q := by
+  rw [isQuasiKernel_iff_forall, isStepKernel_iff, stepCovers_two_iff]
+  refine and_congr (by rw [isStableSet_reverse_iff]; rfl) ⟨fun h y _ ↦ ?_, fun h u ↦ ?_⟩
+  · rcases h y with hy | ⟨x, hx, hyx⟩ | ⟨w, hyw, x, hx, hwx⟩
+    exacts [.inl hy, .inr (.inl ⟨x, hx, hyx⟩), .inr (.inr ⟨x, hx, w, hwx, hyw⟩)]
+  · rcases h u (Set.mem_univ u) with hu | ⟨x, hx, hxu⟩ | ⟨x, hx, w, hxw, hwu⟩
+    exacts [.inl hu, .inr (.inl ⟨x, hx, hxu⟩), .inr (.inr ⟨w, hwu, x, hx, hxw⟩)]
 
-/-- Definitional unfolding of `Digraph.SmallQuasiKernelConjecture`. -/
-lemma smallQuasiKernelConjecture_def :
-    SmallQuasiKernelConjecture = SmallQuasiKernelConjectureAt (1 / 2) := rfl
-
-/-- Characterization of `Digraph.SmallQuasiKernelConjecture`. -/
-theorem smallQuasiKernelConjecture_iff :
-    SmallQuasiKernelConjecture ↔ SmallQuasiKernelConjectureAt (1 / 2) := .rfl
+/-- The canonical Erdős–Székely conjecture `Digraph.SmallQuasiKernelConjecture` (from
+`PaperLib.Combinatorics.Digraph.Kernel`, in the source-free out-`2`-kernel convention) is
+equivalent to `Digraph.SmallQuasiKernelConjectureAt (1 / 2)` (via digraph reversal). -/
+theorem smallQuasiKernelConjecture_iff_at_half :
+    SmallQuasiKernelConjecture ↔ SmallQuasiKernelConjectureAt (1 / 2) := by
+  refine ⟨fun h n D hD hs ↦ ?_, fun h n D hD hns ↦ ?_⟩
+  · obtain ⟨Q, hQ, hc⟩ := h n D.reverse (isLoopless_reverse_iff.mpr hD)
+      (isSourceFree_reverse_iff.mpr hs)
+    refine ⟨Q, isQuasiKernel_iff_reverse_isStepKernel_two.mpr hQ, ?_⟩
+    simpa only [Nat.card_fin] using (by linarith : (Q.ncard : ℝ) ≤ (1 - 1 / 2) * (n : ℝ))
+  · obtain ⟨K, hK, hc⟩ := h n D.reverse (isLoopless_reverse_iff.mpr hD)
+      (isSinkFree_reverse_iff.mpr hns)
+    refine ⟨K, isQuasiKernel_iff_reverse_isStepKernel_two.mp hK, ?_⟩
+    simp only [Nat.card_fin] at hc
+    linarith
 
 /-- The **Source-Small Quasi-Kernel Conjecture** at threshold `α : ℝ`: every finite loopless
 digraph admits a quasi-kernel `Q` with `|Q| ≤ |V| - α |S^{ns}(D)|`. -/

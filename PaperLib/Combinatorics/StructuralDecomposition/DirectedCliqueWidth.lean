@@ -1069,7 +1069,7 @@ private theorem constructible_of_treeDecomposition.{u}
       hTD.preconnected_fiber⟩, hbags⟩
   have hHX_col : H_X.Colorable (k + 1) :=
     H_X.colorable_treewidth_add_one.mono
-      (Nat.add_le_add_right (SimpleGraph.treewidth_le_iff.mpr ⟨m, T, X, hHX_td⟩) 1)
+      (Nat.add_le_add_right (SimpleGraph.treewidth_le_iff_hasTreewidthLe.mpr ⟨m, T, X, hHX_td⟩) 1)
   let col : V → Fin (k + 1) := hHX_col.some
   have hcol_inj : ∀ {t : Fin m} {u v : V}, u ∈ X t → v ∈ X t → col u = col v → u = v := by
     intro t u v hu hv heq; by_contra hne

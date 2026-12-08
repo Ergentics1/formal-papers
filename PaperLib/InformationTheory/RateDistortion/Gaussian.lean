@@ -84,7 +84,15 @@ theorem reverseWaterfillDist_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
 theorem reverseWaterfillLevel_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
     (e : κ ≃ ι) (lam : ι → ℝ) (Dq : ℝ) :
     reverseWaterfillLevel (lam ∘ e) Dq = reverseWaterfillLevel lam Dq := by
-  simp_rw [reverseWaterfillLevel_def, reverseWaterfillDist_equiv]
+  have hsup : (Finset.univ.sup fun j : κ ↦ Real.toNNReal ((lam ∘ e) j)) =
+      Finset.univ.sup fun i : ι ↦ Real.toNNReal (lam i) := by
+    refine le_antisymm ?_ ?_
+    · exact Finset.sup_le fun j _ ↦ Finset.le_sup (f := fun i ↦ Real.toNNReal (lam i))
+        (Finset.mem_univ (e j))
+    · exact Finset.sup_le fun i _ ↦ by
+        simpa [Function.comp_apply] using
+          Finset.le_sup (f := fun j : κ ↦ Real.toNNReal ((lam ∘ e) j)) (Finset.mem_univ (e.symm i))
+  simp_rw [reverseWaterfillLevel_def, hsup, reverseWaterfillDist_equiv]
 
 /-- Reindexing a finite variance profile by an equivalence preserves `gaussianRateDistortion`. -/
 theorem gaussianRateDistortion_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -142,10 +150,23 @@ theorem reverseWaterfillLevel_subtype_pos {ι : Type*} [Fintype ι] {lam : ι �
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) (Dq : ℝ) :
     reverseWaterfillLevel (fun i : { i : ι // 0 < lam i } ↦ lam i.1) Dq =
       reverseWaterfillLevel lam Dq := by
-  rw [reverseWaterfillLevel_def, reverseWaterfillLevel_def]
+  have hsup : (Finset.univ.sup fun i : { i : ι // 0 < lam i } ↦ Real.toNNReal (lam i.1)) =
+      Finset.univ.sup fun i : ι ↦ Real.toNNReal (lam i) := by
+    refine le_antisymm ?_ ?_
+    · exact Finset.sup_le fun i _ ↦ Finset.le_sup (f := fun j ↦ Real.toNNReal (lam j))
+        (Finset.mem_univ i.1)
+    · refine Finset.sup_le fun i _ ↦ ?_
+      by_cases hi : 0 < lam i
+      · exact Finset.le_sup
+          (f := fun j : { j : ι // 0 < lam j } ↦ Real.toNNReal (lam j.1))
+          (Finset.mem_univ ⟨i, hi⟩)
+      · have hi0 : lam i = 0 := le_antisymm (not_lt.mp hi) (hlam i)
+        simp [hi0]
+  rw [reverseWaterfillLevel_def, reverseWaterfillLevel_def, hsup]
   congr 1
   ext γ
-  exact and_congr_right fun hγ ↦ by rw [reverseWaterfillDist_subtype_pos hlam hγ]
+  exact and_congr_right fun hγ ↦ and_congr_right fun _ ↦ by
+    rw [reverseWaterfillDist_subtype_pos hlam hγ]
 
 /-- Restricting a nonnegative variance profile to `{ i : ι // 0 < lam i }` preserves
 `gaussianRateDistortion` for every distortion threshold `Dq : ℝ`. -/

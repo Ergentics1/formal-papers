@@ -691,7 +691,7 @@ theorem eq_closedLoopSemigroup_of_continuousOn_duhamel (U : StronglyContinuousGr
   let S := closedLoopSemigroup U hU B K
   let f : ℝ → H := fun s ↦ B (K (u s))
   have hf_cont : ContinuousOn f (Set.Ici 0) := (B.comp K).continuous.comp_continuousOn hu_cont
-  have hu_duh : Set.EqOn u (U.toSemigroup.duhamel f u₀) (Set.Ici 0) := by
+  have hu_duh : Set.EqOn u (U.toSemigroup.duhamelFlow f u₀) (Set.Ici 0) := by
     intro t ht
     rw [hu_eq t ht, U.toSemigroup.duhamel_eq_add_intervalIntegral f u₀ ht,
       U.toSemigroup_realOperator_of_nonneg ht]

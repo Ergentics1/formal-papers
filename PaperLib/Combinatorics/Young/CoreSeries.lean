@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Enumerative.Partition
 public import PaperLib.Combinatorics.Young.Abacus
+public import PaperLib.NumberTheory.QSeries.RamanujanTheta
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -30,8 +31,7 @@ equivalences:
 
 ## Main declarations
 
-- `PowerSeries.constantCoeff_pentagonalSeries`, `PowerSeries.isUnit_pentagonalSeries`,
-  `PowerSeries.invOfUnit_pentagonalSeries_eq_partitionSeries`,
+- `PowerSeries.invOfUnit_pentagonalSeries_eq_partitionSeries`,
   `PowerSeries.invOfUnit_pentagonalSeries_coeff`: Euler's pentagonal unit-inverse identities over
   any commutative ring $R$ (bridging `Nat.Partition.partitionSeries`).
 - `PowerSeries.pentagonalSeriesExpand`, `PowerSeries.pCorePowerSeries`, `PowerSeries.pCoreSeq`:
@@ -57,20 +57,6 @@ namespace PowerSeries
 section CommRing
 
 variable (R : Type*) [CommRing R]
-
-/-- The constant coefficient of `PowerSeries.pentagonalSeries` over any commutative ring $R$ is
-$1$. -/
-@[simp, grind =]
-theorem constantCoeff_pentagonalSeries : constantCoeff (pentagonalSeries R) = 1 := by
-  have hp0 : pentagonal 0 = 0 := by rw [pentagonal_def]; rfl
-  rw [← coeff_zero_eq_constantCoeff_apply, ← hp0, coeff_pentagonalSeries_pentagonal]
-  simp
-
-/-- Euler's formal pentagonal series `PowerSeries.pentagonalSeries` is a unit in
-$R\llbracket X \rrbracket$. -/
-theorem isUnit_pentagonalSeries : IsUnit (pentagonalSeries R) := by
-  rw [isUnit_iff_constantCoeff, constantCoeff_pentagonalSeries]
-  exact isUnit_one
 
 /-- Over any commutative ring $R$, the formal unit inverse `(pentagonalSeries R).invOfUnit 1`
 equals the ordinary partition generating series `Nat.Partition.partitionSeries R`. -/

@@ -15,8 +15,8 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 This module develops exact distance and degree formulas for the $k$-th distance powers of path
 graphs `(pathGraph n).graphPower k` and cycle graphs `(cycleGraph n).graphPower k`:
 
-* `SimpleGraph.edist_cycleGraph`, `SimpleGraph.dist_cycleGraph`: exact extended and natural-number
-  graph distances on `cycleGraph n`.
+* `SimpleGraph.edist_cycleGraph_eq_min`, `SimpleGraph.dist_cycleGraph_eq_min`: exact extended and
+  natural-number graph distances on `cycleGraph n`.
 * `SimpleGraph.graphPower_pathGraph_adj`, `SimpleGraph.graphPower_cycleGraph_adj`: explicit
   arithmetic adjacency characterizations for distance powers of `pathGraph n` and `cycleGraph n`.
 * `SimpleGraph.graphPower_pathGraph_le_cycleGraph`: spanning subgraph containment of
@@ -89,8 +89,7 @@ private lemma exists_walk_cycleGraph_of_sub {m : ℕ} :
 
 /-- Exact extended distance on `cycleGraph n`: for all `n : ℕ` and `u v : Fin n`,
 `(cycleGraph n).edist u v = min (u - v).val (v - u).val`. -/
-@[simp]
-theorem edist_cycleGraph {n : ℕ} (u v : Fin n) :
+theorem edist_cycleGraph_eq_min {n : ℕ} (u v : Fin n) :
     (cycleGraph n).edist u v = ((min (u - v).val (v - u).val : ℕ) : ℕ∞) := by
   match n with
   | 0 => exact u.elim0
@@ -110,22 +109,22 @@ theorem edist_cycleGraph {n : ℕ} (u v : Fin n) :
       exact Nat.cast_le.mpr (circVal_le_of_walk_cycleGraph w)
 
 /-- Exact graph distance on `cycleGraph n`. -/
-@[simp]
-theorem dist_cycleGraph {n : ℕ} (u v : Fin n) :
+theorem dist_cycleGraph_eq_min {n : ℕ} (u v : Fin n) :
     (cycleGraph n).dist u v = min (u - v).val (v - u).val := by
-  rw [dist, edist_cycleGraph, ENat.toNat_natCast]
+  rw [dist, edist_cycleGraph_eq_min, ENat.toNat_natCast]
 
 /-- Explicit adjacency condition in the $k$-th distance power of `pathGraph n`. -/
 theorem graphPower_pathGraph_adj {n k : ℕ} {u v : Fin n} :
     ((pathGraph n).graphPower k).Adj u v ↔
       u ≠ v ∧ Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) ≤ k := by
   rw [graphPower_adj, edist_pathGraph, Nat.cast_le]
+  omega
 
 /-- Explicit adjacency condition in the $k$-th distance power of `cycleGraph n`. -/
 theorem graphPower_cycleGraph_adj {n k : ℕ} {u v : Fin n} :
     ((cycleGraph n).graphPower k).Adj u v ↔
       u ≠ v ∧ min (u - v).val (v - u).val ≤ k := by
-  rw [graphPower_adj, edist_cycleGraph, Nat.cast_le]
+  rw [graphPower_adj, edist_cycleGraph_eq_min, Nat.cast_le]
 
 /-- The $k$-th power of `pathGraph n` is a spanning subgraph of the $k$-th power of
 `cycleGraph n`. -/

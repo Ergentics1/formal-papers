@@ -13,27 +13,22 @@ import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Weighted Grössencharakter theta kernels, Mellin functional equations, and unit unfolding
+# Grössencharakter archimedean weights, characters, and Gamma integrals
 
-Building on the harmonic Gaussians and Fourier transform in `GrossencharacterTheta`, this file
-constructs Hecke's weighted theta kernels for arbitrary continuous archimedean infinity types
-`(p, m, v)` with `∑ w, mult w * v w = 0` and finite coset weights on a lattice `L ≤ M`:
+Building on the harmonic Gaussians in `GrossencharacterTheta`, this file defines the archimedean
+weights, characters, and Gamma factors attached to a Grössencharakter infinity type `(p, m, v)`,
+and establishes uniform Gaussian domination and Hecke's archimedean Gamma integral:
 
 1. **Archimedean weight, character, and Gamma factor** (`archWeight`, `archChar`,
-   `heckeGammaFactor`), with exact scaling laws, uniform domination by `archGaussian ((1/2) • y)`,
-   and the `archHaar K` Gamma integral (`integral_archWeight_mul_archGaussianHarmonic`).
-2. **Weighted coset theta series & Poisson summation** (`weightedCosetTheta`,
-   `weightedDualTheta`, `weightedCosetTheta_inv`) for any full lattice `L ≤ M` of finite index
-   with an `L`-periodic weight `c : M → ℂ`.
-3. **Mellin kernels & `WeakFEPair`**: integrating `weightedCosetTheta` over a unit fundamental
-   domain `D` and `weightedDualTheta` over `D⁻¹` yields a `WeakFEPair ℂ` of weight `k = 1 / 2`
-   and root number `ε = 1` (`weightedMellinFEPair`). We also prove that when `harmonicDeg p m = 0`
-   and `v ≠ 0` with `archWeight p m v` unit-invariant, its surface average over `D` vanishes
-   (`integral_archWeight_eq_zero_of_ne_zero`).
-4. **Unit-quotient unfolding** (`mellin_weightedMellinKernel_sub_const`): for an ideal lattice
-   `M = idealLattice K J` and unit-compatible weight `c`, the Mellin transform at `s / 2`
-   (`1 < Re s`) equals `heckeGammaFactor p m v s` times the fundamental-cone Dirichlet series
-   `∑' a : idealSet K J, c a * archChar p m v a * |N(a)|^(-s)`.
+   `heckeGammaFactor`), together with multiplicativity, scaling laws (`archWeight_unitScale`,
+   `archWeight_unitScale_mul_archGaussianHarmonic`), continuity, nonvanishing, and
+   differentiability on `{s | 0 < s.re}`.
+2. **Uniform Gaussian domination and the Gamma integral**: uniform domination of
+   `archWeight p m v y * archGaussianHarmonic p m y x` by
+   `harmonicDomConst p m * ‖archGaussian ((1 / 2) • y) x‖`
+   (`norm_archWeight_mul_archGaussianHarmonic_le`), integrability
+   (`integrable_archWeight_mul_archGaussianHarmonic`), and Hecke's `archHaar K` Gamma integral
+   (`integral_archWeight_mul_archGaussianHarmonic`).
 
 ## References
 

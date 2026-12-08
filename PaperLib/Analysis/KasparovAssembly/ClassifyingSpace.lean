@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.AlgebraicTopology.ClassifyingSpace.BalancedProduct
 public import PaperLib.GroupTheory.AsymptoticRigidity.Defs
 public import PaperLib.Topology.MetricSpace.GromovHyperbolic
 public import Mathlib.Algebra.MvPolynomial.Basic
@@ -537,31 +538,15 @@ theorem isProperClassifyingGSpace_punit_of_compactSpace (G : Type*) [Group G]
   have : Nonempty (MulAction.fixedPoints H PUnit.{v + 1}) := ⟨⟨PUnit.unit, fun _ ↦ rfl⟩⟩
   infer_instance
 
-/-- Left translation action of `Multiplicative ℤ` on $\mathbb{R}$ given by $n \cdot x = x + n$. -/
-@[instance_reducible]
-def intTranslationMulAction : MulAction (Multiplicative ℤ) ℝ where
-  smul n x := x + ((Multiplicative.toAdd n : ℤ) : ℝ)
-  one_smul x := by
-    change x + ((Multiplicative.toAdd (1 : Multiplicative ℤ) : ℤ) : ℝ) = x; simp
-  mul_smul m n x := by
-    change x + ((Multiplicative.toAdd (m * n) : ℤ) : ℝ) =
-      (x + ((Multiplicative.toAdd n : ℤ) : ℝ)) + ((Multiplicative.toAdd m : ℤ) : ℝ)
-    simp only [toAdd_mul, Int.cast_add]; ring
-
-/-- Evaluating `intTranslationMulAction` on $n$ and $x$ yields $x + n$. -/
-theorem intTranslationMulAction_smul (n : Multiplicative ℤ) (x : ℝ) :
-    @HSMul.hSMul _ _ _ (@instHSMul _ _ intTranslationMulAction.toSMul) n x =
-      x + ((Multiplicative.toAdd n : ℤ) : ℝ) := rfl
-
 /-- **Infinite cyclic base case**: $\mathbb{R}$ with integer translations is
 $\underline{E}\mathbb{Z}$. -/
 theorem isProperClassifyingGSpace_real_int :
     @IsProperClassifyingGSpace (Multiplicative ℤ) ℝ _ _ _ intTranslationMulAction := by
   let _ : MulAction (Multiplicative ℤ) ℝ := intTranslationMulAction
+  have hsmul (g : Multiplicative ℤ) (r : ℝ) : g • r = ((Multiplicative.toAdd g : ℤ) : ℝ) + r :=
+    intTranslationMulAction_smul g r
   rw [isProperClassifyingGSpace_iff_trivialSubgroupFamily, isClassifyingGSpace_iff]
-  have hconst : ContinuousConstSMul (Multiplicative ℤ) ℝ :=
-    ⟨fun n ↦ (continuous_id.add continuous_const :
-      Continuous fun x : ℝ ↦ x + ((Multiplicative.toAdd n : ℤ) : ℝ))⟩
+  have hconst : ContinuousConstSMul (Multiplicative ℤ) ℝ := instContinuousConstSMulIntTranslation
   have hpd : ProperlyDiscontinuousSMul (Multiplicative ℤ) ℝ := ⟨fun {K L} hK hL ↦ by
     obtain ⟨r, hr⟩ := hK.isBounded.subset_closedBall 0
     obtain ⟨s, hs⟩ := hL.isBounded.subset_closedBall 0
@@ -569,7 +554,8 @@ theorem isProperClassifyingGSpace_real_int :
       Multiplicative.toAdd.injective.injOn) fun n ⟨y, ⟨x, hxK, hnx⟩, hyL⟩ ↦ ?_)
     have hx : |x| ≤ r := by simpa [Metric.mem_closedBall, Real.dist_eq] using hr hxK
     have hy : |y| ≤ s := by simpa [Metric.mem_closedBall, Real.dist_eq] using hs hyL
-    have hxy : y = x + ((Multiplicative.toAdd n : ℤ) : ℝ) := hnx.symm
+    have hxy : y = ((Multiplicative.toAdd n : ℤ) : ℝ) + x := by
+      simpa [hsmul] using hnx.symm
     have hnb : |((Multiplicative.toAdd n : ℤ) : ℝ)| ≤ r + s := by
       rw [show ((Multiplicative.toAdd n : ℤ) : ℝ) = y - x by linarith]
       exact (abs_sub y x).trans (by linarith [abs_nonneg x, abs_nonneg y])
@@ -588,7 +574,8 @@ theorem isProperClassifyingGSpace_real_int :
     refine ⟨fun ⟨x, hx⟩ ↦ hH ?_⟩
     ext g; simp only [Subgroup.mem_bot]
     refine ⟨fun hg ↦ ?_, fun hg ↦ hg ▸ H.one_mem⟩
-    have hfix : x + ((Multiplicative.toAdd g : ℤ) : ℝ) = x := hx ⟨g, hg⟩
+    have hfix : ((Multiplicative.toAdd g : ℤ) : ℝ) + x = x := by
+      simpa [Subgroup.smul_def, hsmul] using hx ⟨g, hg⟩
     exact Multiplicative.toAdd.injective
       (by exact_mod_cast (by linarith : ((Multiplicative.toAdd g : ℤ) : ℝ) = 0))
 
@@ -597,6 +584,8 @@ $E_{\mathcal{VCYC}}(\mathbb{Z})$. -/
 theorem not_isVirtuallyCyclicClassifyingGSpace_real_int :
     ¬ @IsVirtuallyCyclicClassifyingGSpace (Multiplicative ℤ) ℝ _ _ intTranslationMulAction := by
   let _ : MulAction (Multiplicative ℤ) ℝ := intTranslationMulAction
+  have hsmul (g : Multiplicative ℤ) (r : ℝ) : g • r = ((Multiplicative.toAdd g : ℤ) : ℝ) + r :=
+    intTranslationMulAction_smul g r
   intro h
   have htop : (⊤ : Subgroup (Multiplicative ℤ)) ∈
       virtuallyCyclicSubgroupFamily (Multiplicative ℤ) := by
@@ -605,8 +594,9 @@ theorem not_isVirtuallyCyclicClassifyingGSpace_real_int :
     h.1 ⊤ htop
   obtain ⟨x, hx⟩ :=
     (inferInstance : Nonempty (MulAction.fixedPoints (⊤ : Subgroup (Multiplicative ℤ)) ℝ))
-  have hfix : x + ((Multiplicative.toAdd (Multiplicative.ofAdd (1 : ℤ)) : ℤ) : ℝ) = x :=
-    hx ⟨Multiplicative.ofAdd (1 : ℤ), Subgroup.mem_top _⟩
+  have hfix : ((Multiplicative.toAdd (Multiplicative.ofAdd (1 : ℤ)) : ℤ) : ℝ) + x = x := by
+    simpa [Subgroup.smul_def, hsmul] using
+      hx ⟨Multiplicative.ofAdd (1 : ℤ), Subgroup.mem_top _⟩
   simp only [toAdd_ofAdd, Int.cast_one] at hfix
   linarith
 
@@ -865,8 +855,11 @@ theorem isCATZeroGroup_of_finite (G : Type*) [Group G] [Finite G] : IsCATZeroGro
 translations on $\mathbb{R}$. -/
 theorem isCATZeroGroup_multiplicative_int : IsCATZeroGroup (Multiplicative ℤ) := by
   let _ : MulAction (Multiplicative ℤ) ℝ := intTranslationMulAction
+  have hsmul (g : Multiplicative ℤ) (r : ℝ) : g • r = ((Multiplicative.toAdd g : ℤ) : ℝ) + r :=
+    intTranslationMulAction_smul g r
   let hisom : IsIsometricSMul (Multiplicative ℤ) ℝ :=
-    ⟨fun g ↦ isometry_add_right ((Multiplicative.toAdd g : ℤ) : ℝ)⟩
+    ⟨fun g ↦ by simpa [funext (hsmul g)] using
+      isometry_add_left ((Multiplicative.toAdd g : ℤ) : ℝ)⟩
   let hpd : ProperlyDiscontinuousSMul (Multiplicative ℤ) ℝ :=
     ⟨fun {K L} hK hL ↦ by
       obtain ⟨M₁, hM₁⟩ := hK.isBounded.subset_closedBall (0 : ℝ)
@@ -876,10 +869,10 @@ theorem isCATZeroGroup_multiplicative_int : IsCATZeroGroup (Multiplicative ℤ) 
       rintro g ⟨y, ⟨x, hx, rfl⟩, hy⟩
       refine ⟨Multiplicative.toAdd g, Finset.mem_coe.mpr (Finset.mem_Icc.mpr ?_), ofAdd_toAdd g⟩
       have hx' : |x| ≤ M₁ := by simpa [Real.dist_eq] using hM₁ hx
-      have hy' : |x + ((Multiplicative.toAdd g : ℤ) : ℝ)| ≤ M₂ := by
-        have h := hM₂ hy; rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at h; exact h
-      have htri := abs_sub_le (x + ((Multiplicative.toAdd g : ℤ) : ℝ)) 0 x
-      simp only [sub_zero, zero_sub, abs_neg, add_sub_cancel_left] at htri
+      have hy' : |((Multiplicative.toAdd g : ℤ) : ℝ) + x| ≤ M₂ := by
+        simpa [Metric.mem_closedBall, Real.dist_eq, hsmul] using hM₂ hy
+      have htri := abs_sub_le (((Multiplicative.toAdd g : ℤ) : ℝ) + x) 0 x
+      simp only [sub_zero, zero_sub, abs_neg, add_sub_cancel_right] at htri
       have hle : |((Multiplicative.toAdd g : ℤ) : ℝ)| ≤ (N : ℝ) :=
         ((by linarith : |((Multiplicative.toAdd g : ℤ) : ℝ)| ≤ M₁ + M₂).trans
           (le_max_left _ 0)).trans (by exact_mod_cast Nat.le_ceil _)
@@ -887,7 +880,7 @@ theorem isCATZeroGroup_multiplicative_int : IsCATZeroGroup (Multiplicative ℤ) 
       exact ⟨by exact_mod_cast hle.1, by exact_mod_cast hle.2⟩⟩
   refine ⟨ℝ, ⟨0⟩, inferInstance, inferInstance, inferInstance, intTranslationMulAction, hisom, hpd,
     Set.Icc (0 : ℝ) 1, isCompact_Icc, fun x ↦ ⟨Multiplicative.ofAdd (-⌊x⌋), ?_⟩⟩
-  change x + ((Multiplicative.toAdd (Multiplicative.ofAdd (-⌊x⌋)) : ℤ) : ℝ) ∈ Set.Icc (0 : ℝ) 1
+  rw [hsmul]
   simp only [toAdd_ofAdd, Int.cast_neg]
   exact ⟨by linarith [Int.floor_le x], by linarith [Int.lt_floor_add_one x]⟩
 

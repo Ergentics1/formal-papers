@@ -923,8 +923,8 @@ theorem prodStdKahlerForm_eval₂ (z : ℂ × ℂ) (v w : TangentSpace 𝓘(ℝ,
     prodStdKahlerBilin_apply]
 
 /-- The standard Euclidean two-form `prodStdKahlerForm` is Kähler on `ℂ × ℂ`. -/
-theorem isKahler_prodStdKahlerForm : prodStdKahlerForm.IsKahler (ℂ × ℂ) := by
-  rw [SmoothTwoForm.isKahler_iff]
+theorem isKahler_prodStdKahlerForm : prodStdKahlerForm.IsKahlerForm (ℂ × ℂ) := by
+  rw [SmoothTwoForm.isKahlerForm_iff]
   change (SmoothTwoForm.const prodStdKahlerBilin).IsClosed ∧
     (SmoothTwoForm.const prodStdKahlerBilin).Compatible
       (SmoothAlmostComplexStructure.ofComplexManifold (ℂ × ℂ) (ℂ × ℂ))
@@ -1193,7 +1193,7 @@ theorem exists_nontrivial_regMax_and_logQuadBump_witnesses :
     Nontrivial ℝ ∧ Nontrivial (ℂ × ℂ) ∧
       regMax 1 2 = 2 ∧ regMax 1 (-2) = 0 ∧ 0 < regMax 1 0 ∧
       logQuadBump 1 1 1 0 = 0 ∧ 0 < logQuadBump 1 1 1 (1, 0) ∧
-      prodStdKahlerForm.IsKahler (ℂ × ℂ) := by
+      prodStdKahlerForm.IsKahlerForm (ℂ × ℂ) := by
   refine ⟨inferInstance, inferInstance,
     regMax_eq_id_of_ge one_pos (by norm_num),
     regMax_eq_zero_of_le_neg one_pos (by norm_num),

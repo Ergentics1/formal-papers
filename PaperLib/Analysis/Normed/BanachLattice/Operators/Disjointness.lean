@@ -1217,8 +1217,8 @@ theorem tendsto_toWeakSpace_abs_of_isDisjointSeq_mem_solidHull
         ≤ g₁ i ⊓ (g₁ j + g₂ j) + g₂ i ⊓ (g₁ j + g₂ j) :=
           add_inf_le_add_inf (hg₁0 i) (hg₂0 i) (add_nonneg (hg₁0 j) (hg₂0 j))
       _ ≤ (g₁ i ⊓ g₁ j + g₁ i ⊓ g₂ j) + (g₂ i ⊓ g₁ j + g₂ i ⊓ g₂ j) :=
-          add_le_add (inf_add_le_add_inf (hg₁0 i) (hg₁0 j) (hg₂0 j))
-            (inf_add_le_add_inf (hg₂0 i) (hg₁0 j) (hg₂0 j))
+          add_le_add (BanachLattice.inf_add_le_add_inf (hg₁0 i) (hg₁0 j) (hg₂0 j))
+            (BanachLattice.inf_add_le_add_inf (hg₂0 i) (hg₁0 j) (hg₂0 j))
       _ = 0 := by rw [h11, h12, h21, h22]; simp
   have hg_abs_le_F (k : ℕ) : |g k| ≤ F := by
     rw [hg_abs k]

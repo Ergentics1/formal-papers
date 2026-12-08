@@ -6,17 +6,27 @@ import TauCeti.Topology.Circle.Arc
 import TauCeti.Topology.JordanCurve.Separation
 
 /-!
-# Enhanced Surface Graphs and Cubic Vertex Truncation
+# Enhanced Surface Graphs and Vertex-Crossing Primitive for Cubic Truncation
 
-Constructs an enhanced embedded surface graph on any compact Hausdorff 2-manifold and performs
-inductive vertex truncation to reduce all vertex degrees to `{2, 3}` while preserving:
-- `NoLoops`: every edge has distinct endpoints,
-- `CycleCover`: every point of the carrier lies on a Jordan curve contained in the carrier,
-- `FaceInDisks`: every complementary face has closure inside a single chart ball `φ i '' ball 0 3`,
-- `ChartEscape`: the carrier escapes `φ i '' closedBall 0 3` for every chart `i`.
+Develops the Step 1 infrastructure for cubic vertex truncation on any compact Hausdorff
+2-manifold `S` (the inductive vertex truncation itself—Step 2, reducing all vertex degrees to
+`{2, 3}`—is proved downstream in `PaperLib.Topology.SurfaceMappingClass.CubicSurfaceGraph` via
+`exists_truncate_vertex` and `exists_cubic_surfaceGraph`):
 
-Also exports the reusable vertex-crossing-curve primitive `exists_vertex_crossing_curve`, which
-surrounds any vertex by a planar Jordan curve meeting each incident edge in a unique point.
+- **Surface-graph predicates and degree lower bound**:
+  - `EmbeddedSurfaceGraph.edge_zero_ne_one`: every edge has distinct endpoints (no self-loops),
+  - `EmbeddedSurfaceGraph.CycleCover`: every point of the carrier lies on a Jordan curve in the
+    carrier (implying degree `≥ 2` at every vertex via `two_le_card_incEdges_of_cycleCover`),
+  - `EmbeddedSurfaceGraph.FaceInDisks`: every complementary face has closure inside a single chart
+    ball `φ i '' ball 0 3`,
+  - `EmbeddedSurfaceGraph.ChartEscape`: for every chart `i`, the carrier contains a Jordan curve
+    disjoint from `φ i '' closedBall 0 3`.
+- **Step 1 (`exists_enhanced_surfaceGraph`)**: constructs a finite planar open-embedding cover `φ`
+  and a loopless embedded surface graph `G₀` on `S` satisfying `CycleCover`, `FaceInDisks φ`, and
+  `ChartEscape φ`.
+- **Vertex-crossing-curve primitive (`exists_vertex_crossing_curve`)**: surrounds any vertex `v`
+  of an embedded surface graph by a small planar Jordan curve avoiding all other vertices and
+  non-incident edges and crossing each incident edge in a unique interior point.
 -/
 
 @[expose] public section

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.FractionalCalculus.DirichletGreen
-public import PaperLib.Analysis.SpecialFunctions.CaputoLimit
+public import PaperLib.Analysis.SpecialFunctions.FractionalDerivative
 
 /-!
 # Higher-Order Fractional Derivatives and Classical/Fractional Dirichlet Lyapunov Inequalities
@@ -13,8 +13,7 @@ Dirichlet BVPs on $[a, b]$.
 
 ## Main declarations
 
-- `MeasureTheory.riemannLiouvilleDerivOrder`, `MeasureTheory.riemannLiouvilleDerivHigh`,
-  `MeasureTheory.caputoDerivExact`.
+- `MeasureTheory.riemannLiouvilleDerivHigh`, `MeasureTheory.caputoDerivExact`.
 - `ODE.IsClassicalDirichletSol`, `.eq_green_integral`, `ODE.classical_lyapunov_lt`.
 - `ODE.IsRiemannLiouvilleDirichletSol`, `.eq_green_integral`,
   `ODE.ferreira_riemannLiouville_lyapunov_lt`, `ODE.ferreira_riemannLiouville_lyapunov_two_lt`.
@@ -47,24 +46,6 @@ namespace MeasureTheory
 
 section HigherOrderFractionalDeriv
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Higher-order left-sided RL derivative $(D_{a^+}^{m, \alpha} f)(x)$. -/
-noncomputable def riemannLiouvilleDerivOrder (m : ℕ) (α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
-  iteratedDeriv m (riemannLiouvilleIntegral ((m : ℝ) - α) a f) x
-
-/-- Definitional unfolding of `MeasureTheory.riemannLiouvilleDerivOrder`. -/
-lemma riemannLiouvilleDerivOrder_def (m : ℕ) (α a : ℝ) (f : ℝ → E) (x : ℝ) :
-    riemannLiouvilleDerivOrder m α a f x =
-      iteratedDeriv m (riemannLiouvilleIntegral ((m : ℝ) - α) a f) x := rfl
-
-@[simp, grind =] theorem riemannLiouvilleDerivOrder_one (α a : ℝ) (f : ℝ → E) (x : ℝ) :
-    riemannLiouvilleDerivOrder 1 α a f x = riemannLiouvilleDeriv α a f x := by
-  rw [riemannLiouvilleDerivOrder_def, riemannLiouvilleDeriv_def, Nat.cast_one, iteratedDeriv_one]
-
-@[simp, grind =] theorem riemannLiouvilleDerivOrder_zero_fun (m : ℕ) (α a x : ℝ) :
-    riemannLiouvilleDerivOrder m α a (0 : ℝ → E) x = 0 := by
-  rw [riemannLiouvilleDerivOrder_def, show riemannLiouvilleIntegral ((m : ℝ) - α) a (0 : ℝ → E) = 0
-    from funext fun t ↦ riemannLiouvilleIntegral_zero _ a t]; exact iteratedDeriv_const_zero
 
 /-- Left-sided higher-order RL derivative
 $(D_{a^+}^\alpha f)(x) = (D_{a^+}^{\lfloor\alpha\rfloor_+ + 1, \alpha} f)(x)$. -/

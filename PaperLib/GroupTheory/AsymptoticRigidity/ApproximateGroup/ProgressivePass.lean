@@ -3,19 +3,26 @@ module
 public import PaperLib.GroupTheory.AsymptoticRigidity.ApproximateGroup.UniformReduction
 
 /-!
-# Progressive Basis Construction (Pass 1: Upper-Triangular Basis of Full Lie Rank)
+# Progressive Basis Construction (Pass 1: Inductive Structure and Step Lemmas)
 
-This module carries out Pass 1 of the Breuillard–Green–Tao progressive basis construction inside
-a nilpotent Gleason ball quotient
+This module sets up the inductive invariant and core helper lemmas for Pass 1 of the
+Breuillard–Green–Tao progressive basis construction inside a nilpotent Gleason ball quotient
 `Q_n = gleasonBallSubgroup (S.B n) ρ ⧸ gleasonCoreIn (S.B n) hBinv ρ`.
 
-By induction on `k ≤ d := Module.finrank ℝ (LieSpace M.D)`, we construct
-`ProgressiveStage F ρ k` consisting of `k` generators `u : Fin k → ∀ n, seq.G n` (stored in
-generator `w'_k = w_k ^ M_k` is prepended at index `0`, preserving all previous tail-commutator
-relations definitionally) whose rescaled Lie directions `X : Fin k → LieSpace M.D` are linearly
-independent, whose commutators satisfy uniform raw upper-triangularity, and whose minimal-norm
-witnesses `w : Fin k → ∀ n, seq.G n` satisfy the power-representability property below each norm
-threshold.
+Specifically, it defines:
+- the power-representability predicate `IsGoodElt` and telescoping reduction set `RedSet`
+  together with its finiteness and halving-closure properties (`halving_mem_redSet`),
+- positive-power rescaling and Lie-direction preservation lemmas
+  (`FiniteGleasonFrame.exists_oneParam_pow_smul`,
+  `FiniteGleasonFrame.oneParam_of_gleasonNorm_mul_inv_zero`),
+- the stage-`k` inductive invariant `ProgressiveStage F ρ k` (storing `k` generators
+  `u : Fin k → ∀ n, seq.G n` in reversed order so that prepending a new generator at index `0`
+  preserves previous tail-commutator relations, together with linearly independent Lie directions
+  `X`, uniform raw upper-triangularity, and below-threshold power-representability witnesses `w`),
+  along with the `k = 0` base stage `progressiveStageZero` and ordering bound
+  `ProgressiveStage.exists_ord_bound`,
+- the minimal non-representable witness lemma `ProgressiveStage.exists_minimal_bad_elt` and the
+  commutator power-lifting lemma `ProgressiveStage.exists_raw_upperTriangular_cons`.
 -/
 
 @[expose] public section
@@ -406,7 +413,7 @@ theorem linearIndependent_finCons {E : Type*} [AddCommGroup E] [Module ℝ E] {k
 
 end ProgressivePassHelpers
 
-/-! ### Pass 1 Inductive Structure and Construction -/
+/-! ### Pass 1 Inductive Structure and Base Stage -/
 
 section ProgressiveStageDef
 

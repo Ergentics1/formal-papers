@@ -8,9 +8,9 @@ public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.ThomassenMinor
 This module establishes two key structural properties of finite genus-0 planar maps needed for
 Thomassen's inductive proof of Wagner's / Kuratowski's planarity theorem:
 
-1. **Simple Face Cycles** (`IsPlanarMap.faceWalk_nodup_of_twoConnected`): in any finite 2-connected
-   planar map `(G, R)`, every facial walk `R.faceWalk d` is a simple cycle (`Nodup` and length
-   `≥ 3`).
+1. **Simple Face Cycles** (`RotationScheme.IsPlanarMap.faceWalk_nodup_of_twoConnected`): in any
+   finite 2-connected planar map `(G, R)`, every facial walk `R.faceWalk d` is a simple cycle
+   (`Nodup` and length `≥ 3`).
 2. **Vertex Deletion and the Link Cycle Lemma** (`exists_link_faceWalk`): in any finite 3-connected
    planar map `(G, R)`, deleting a vertex `z` yields a genus-0 planar map `(G.induce {z}ᶜ, R')`
    having a single simple facial cycle `R'.faceWalk d₀` that contains every neighbor of `z` in `G`.
@@ -158,8 +158,8 @@ private lemma walk_edges_not_mem_cycleEdgeSet {G : SimpleGraph V} {L : List V} {
 
 /-- **Simple Face Cycles Theorem**: in any finite 2-connected genus-0 planar map `(G, R)`, every
 facial walk `R.faceWalk d` is a simple cycle (`Nodup` and length at least `3`). -/
-theorem IsPlanarMap.faceWalk_nodup_of_twoConnected [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (h2 : G.IsVertexConnected 2) (d : G.Dart) :
+theorem RotationScheme.IsPlanarMap.faceWalk_nodup_of_twoConnected [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (h2 : G.IsVertexConnected 2) (d : G.Dart) :
     (R.faceWalk d).Nodup ∧ 3 ≤ (R.faceWalk d).length := by
   classical
   have hfin : R.HasFiniteFace d := R.hasFiniteFace_of_finite d
@@ -375,14 +375,16 @@ theorem IsPlanarMap.faceWalk_nodup_of_twoConnected [Finite V] {G : SimpleGraph V
 
 end SimpleFaceCycles
 
+end SimpleGraph
+
 /-! ### 2. Vertex Deletion and the Link Cycle Lemma -/
 
-section LinkCycle
+namespace PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk
 
-variable {V : Type*}
+open SimpleGraph
 
 /-- Deleting a single vertex from a `(k + 1)`-connected graph yields a `k`-connected graph. -/
-lemma IsVertexConnected.induce_compl_singleton [Finite V] {G : SimpleGraph V} {k : ℕ}
+lemma isVertexConnected_induce_compl_singleton {V : Type*} [Finite V] {G : SimpleGraph V} {k : ℕ}
     (hk : G.IsVertexConnected (k + 1)) (z : V) :
     (G.induce ({z}ᶜ : Set V)).IsVertexConnected k := by
   classical
@@ -432,16 +434,24 @@ lemma IsVertexConnected.induce_compl_singleton [Finite V] {G : SimpleGraph V} {k
       exact hp x.1 hx_in (Set.mem_insert_iff.mpr (Or.inr ⟨x, hxT, rfl⟩))
     exact ⟨p1.induce (Tᶜ : Set ({z}ᶜ : Set V)) hp1_T⟩
 
+end PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk
+
+namespace SimpleGraph
+
+section LinkCycle
+
+variable {V : Type*}
+
 private lemma natCard_option {α : Type*} [Finite α] :
     Nat.card (Option α) = Nat.card α + 1 := by
   rw [Nat.card_congr (Equiv.optionEquivSumPUnit.{0} α), Nat.card_sum,
     @Nat.card_unique PUnit.{1} _ _]
 
-/-- Removing an isolated vertex from a finite genus-0 planar map preserves `IsPlanarMap` and the
-local rotation permutation on all remaining darts. -/
+/-- Removing an isolated vertex from a finite genus-0 planar map preserves
+`RotationScheme.IsPlanarMap` and the local rotation permutation on all remaining darts. -/
 private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V} {z : V}
-    (hiso : ∀ w : V, ¬ G₀.Adj z w) {R₀ : G₀.RotationScheme} (hP : IsPlanarMap R₀) :
-    ∃ R' : (G₀.induce ({z}ᶜ : Set V)).RotationScheme, IsPlanarMap R' ∧
+    (hiso : ∀ w : V, ¬ G₀.Adj z w) {R₀ : G₀.RotationScheme} (hP : R₀.IsPlanarMap) :
+    ∃ R' : (G₀.induce ({z}ᶜ : Set V)).RotationScheme, R'.IsPlanarMap ∧
       ∀ d : (G₀.induce ({z}ᶜ : Set V)).Dart,
         ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R₀.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).toProd := by
   classical
@@ -580,8 +590,8 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
 a genus-0 planar map on `G.induce {z}ᶜ` whose rotation at every `v ≠ z` agrees with `R.rot`,
 skipping only the unique dart `(v, z)` when `G.Adj v z`. -/
 theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hP : IsPlanarMap R) (h2 : G.IsVertexConnected 2) (z : V) :
-    ∃ R' : (G.induce ({z}ᶜ : Set V)).RotationScheme, IsPlanarMap R' ∧
+    (hP : R.IsPlanarMap) (h2 : G.IsVertexConnected 2) (z : V) :
+    ∃ R' : (G.induce ({z}ᶜ : Set V)).RotationScheme, R'.IsPlanarMap ∧
       ∀ d : (G.induce ({z}ᶜ : Set V)).Dart,
         let dG : G.Dart := ⟨(d.fst.1, d.snd.1), d.adj⟩
         ((R.rot dG).snd = z → ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R.rot (R.rot dG)).toProd) ∧
@@ -591,7 +601,7 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
   -- Inductive step deleting edges incident to `z` one by one
   have hstep : ∀ (n : ℕ) (K : SimpleGraph V) (RK : K.RotationScheme) (hle : K ≤ G),
       (∀ u v, u ≠ z → v ≠ z → (K.Adj u v ↔ G.Adj u v)) →
-      IsPlanarMap RK → Nat.card {w : V | K.Adj z w} = n →
+      RK.IsPlanarMap → Nat.card {w : V | K.Adj z w} = n →
       (∀ (d : K.Dart), d.fst ≠ z →
         let dG : G.Dart := ⟨(d.fst, d.snd), hle d.adj⟩
         (K.Adj d.fst z → (RK.rot d).toProd = (R.rot dG).toProd) ∧
@@ -599,7 +609,7 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
           if (R.rot dG).snd = z then (R.rot (R.rot dG)).toProd else (R.rot dG).toProd)) →
       ∃ (K₀ : SimpleGraph V) (RK₀ : K₀.RotationScheme) (hle₀ : K₀ ≤ G),
         (∀ u v, u ≠ z → v ≠ z → (K₀.Adj u v ↔ G.Adj u v)) ∧
-        (∀ w, ¬ K₀.Adj z w) ∧ IsPlanarMap RK₀ ∧
+        (∀ w, ¬ K₀.Adj z w) ∧ RK₀.IsPlanarMap ∧
         ∀ (d : K₀.Dart),
           let dG : G.Dart := ⟨(d.fst, d.snd), hle₀ d.adj⟩
           (RK₀.rot d).toProd =
@@ -631,7 +641,7 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
         rcases Sym2.mem_iff.mp hmem with rfl | rfl
         · exact hu rfl
         · exact hv rfl
-      have hPK' : IsPlanarMap RK' := (hPK.deleteEdgeDart d₁).1
+      have hPK' : RK'.IsPlanarMap := (hPK.deleteEdgeDart d₁).1
       have hcard' : Nat.card {u : V | K'.Adj z u} = n := by
         have hset : {u : V | K'.Adj z u} = {u : V | K.Adj z u} \ {w} := by
           ext u
@@ -745,15 +755,17 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
 produces a genus-0 planar map `(G.induce {z}ᶜ, R')` with a simple facial cycle `R'.faceWalk d₀`
 that contains every neighbor of `z` in `G`. -/
 theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hP : IsPlanarMap R) (h3 : G.IsVertexConnected 3) (z : V) :
+    (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (z : V) :
     ∃ (R' : (G.induce ({z}ᶜ : Set V)).RotationScheme) (d₀ : (G.induce ({z}ᶜ : Set V)).Dart),
-      IsPlanarMap R' ∧ (R'.faceWalk d₀).Nodup ∧ 3 ≤ (R'.faceWalk d₀).length ∧
+      R'.IsPlanarMap ∧ (R'.faceWalk d₀).Nodup ∧ 3 ≤ (R'.faceWalk d₀).length ∧
       ∀ (v : ({z}ᶜ : Set V)), G.Adj z v.1 → v ∈ R'.faceWalk d₀ := by
   classical
   have h2 : G.IsVertexConnected 2 := by
     rw [isVertexConnected_iff] at h3 ⊢
     exact ⟨le_trans (by decide) h3.1, fun {T} hT ↦ h3.2 (lt_trans hT (by decide))⟩
-  have h2' : (G.induce ({z}ᶜ : Set V)).IsVertexConnected 2 := h3.induce_compl_singleton z
+  have h2' : (G.induce ({z}ᶜ : Set V)).IsVertexConnected 2 :=
+    open PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk in
+    isVertexConnected_induce_compl_singleton h3 z
   have hrot_ne : ∀ d' : G.Dart, R.rot d' ≠ d' := R.rot_ne_self_of_twoConnected h2
   obtain ⟨R', hP', hrot'⟩ := exists_deleteVertex_planarMap hP h2 z
   let G' := G.induce ({z}ᶜ : Set V)

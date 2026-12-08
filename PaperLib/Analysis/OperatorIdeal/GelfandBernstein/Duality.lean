@@ -286,12 +286,13 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem bernsteinNumber_le_kolmogorovNumber (T : E →L[𝕜] F) (n : ℕ) :
     T.bernsteinNumber n ≤ T.kolmogorovNumber n := by
   classical
-  refine bernsteinNumber_le_iff.mpr fun r V hV hr ↦ le_kolmogorovNumber_iff.mpr fun W hW ↦ ?_
+  refine bernsteinNumber_le_iff.mpr fun V hV r hr ↦ le_kolmogorovNumber_iff.mpr fun W hW ↦ ?_
+  have hV' : (n : Cardinal) < Module.rank 𝕜 V := hV ▸ by exact_mod_cast Nat.lt_succ_self n
   let _ : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   let _ : NormedSpace ℝ F := NormedSpace.restrictScalars ℝ 𝕜 F
   have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 F := IsScalarTower.restrictScalars ℝ 𝕜 F
-  obtain ⟨V₀, hV₀_sub, _, hV₀_dim⟩ := exists_finrank_succ_le hV
+  obtain ⟨V₀, hV₀_sub, _, hV₀_dim⟩ := exists_finrank_succ_le hV'
   have : FiniteDimensional 𝕜 W := finiteDimensional_of_rank_le_nat hW
   have hW_dim : Module.finrank 𝕜 W ≤ n := by rwa [← Module.finrank_eq_rank, Nat.cast_le] at hW
   set d : ℕ := Module.finrank ℝ 𝕜; have hd_pos : 0 < d := Module.finrank_pos
@@ -307,7 +308,8 @@ theorem bernsteinNumber_le_kolmogorovNumber (T : E →L[𝕜] F) (n : ℕ) :
     rw [← Module.finrank_eq_rank, ← Module.finrank_mul_finrank ℝ 𝕜 W]
     exact_mod_cast Nat.mul_le_mul_left d hW_dim
   refine (tikhomirov_real_coercive_le (T.restrictScalars ℝ) hV₀R_rank
-    (fun x hx ↦ hr x (hV₀_sub hx)) hWR_rank).trans (opNNNorm_le_bound _ _ fun x ↦ ?_)
+    (fun x hx ↦ by exact_mod_cast hr x (hV₀_sub hx)) hWR_rank).trans
+    (opNNNorm_le_bound _ _ fun x ↦ ?_)
   change ‖WR.mkQL (T x)‖ ≤ ‖W.mkQL ∘L T‖ * ‖x‖
   rw [show ‖WR.mkQL (T x)‖ = ‖W.mkQL (T x)‖ by rw [WR.norm_mkQL_apply, W.norm_mkQL_apply]; rfl]
   exact (W.mkQL ∘L T).le_opNorm x
@@ -359,7 +361,7 @@ theorem kolmogorovNumber_precomp (T : E →L[𝕜] F) (n : ℕ) :
   let _ : SeminormedAddCommGroup Y := inferInstance; let _ : NormedSpace 𝕜 Y := inferInstance
   set S : X →L[𝕜] Y := precomp 𝕜 T
   refine le_antisymm
-    (le_gelfandNumber_iff.mpr fun M hM ↦ (S.kolmogorovNumber_le ?_).trans
+    (le_gelfandNumber_iff.mpr fun M _ hM ↦ (S.kolmogorovNumber_le ?_).trans
       (le_of_eq (NNReal.coe_injective (norm_mkQL_annihilator_comp_precomp T M))))
     (le_kolmogorovNumber_iff.mpr fun (Z : Submodule 𝕜 Y) hZ ↦ ?_)
   · have h1 := M.quotientDualEquivAnnihilator.toLinearEquiv.lift_rank_eq
@@ -486,7 +488,7 @@ theorem gelfandNumber_eq_singularValue {E F : Type*}
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (T : E →L[𝕜] F) (n : ℕ) : T.gelfandNumber n = T.singularValue n := by
-  refine (T.gelfandNumber_le_singularValue n).antisymm (le_gelfandNumber_iff.mpr fun M hM ↦ ?_)
+  refine (T.gelfandNumber_le_singularValue n).antisymm (le_gelfandNumber_iff.mpr fun M _ hM ↦ ?_)
   set Mbar := M.topologicalClosure
   have : CompleteSpace Mbar := M.isClosed_topologicalClosure.completeSpace_coe
   have : Mbar.HasOrthogonalProjection := inferInstance

@@ -38,7 +38,7 @@ majorization inequality on `SimpleGraph V`:
 
 ## Main declarations
 
-* `SimpleGraph.IsSpanningTree.forall_sdiff_mem_edges_ge_iff`,
+* `PaperLib.SimpleGraph.IsSpanningTree.forall_sdiff_mem_edges_ge_iff`,
   `SimpleGraph.spanning_tree_max_cycle_iff_cut_optimality`,
   `SimpleGraph.spanning_tree_max_weight_iff_cut_optimality`,
   `SimpleGraph.spanning_tree_max_weight_iff_cycle_optimality`,
@@ -70,17 +70,13 @@ majorization inequality on `SimpleGraph V`:
 
 open scoped BigOperators
 
-namespace SimpleGraph
+namespace PaperLib.SimpleGraph
 
-/-! ### Maximum-weight spanning tree cut–cycle–bottleneck optimality and Kruskal's theorem -/
-
-section MaxSpanningTreeBottleneck
-variable {V β : Type*} {G : SimpleGraph V}
-
+open _root_.SimpleGraph in
 /-- Cycle bottleneck optimality over `G.edgeSet \ T` is equivalent to quantifying over all edges in
 `G.edgeSet`. -/
-theorem IsSpanningTree.forall_sdiff_mem_edges_ge_iff {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) [Preorder β] (w : Sym2 V → β) :
+theorem IsSpanningTree.forall_sdiff_mem_edges_ge_iff {V β : Type*} {G : _root_.SimpleGraph V}
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) [Preorder β] (w : Sym2 V → β) :
     (∀ u v : V, s(u, v) ∈ G.edgeSet \ (T : Set (Sym2 V)) →
         ∀ p : (fromEdgeSet (T : Set (Sym2 V))).Walk u v, p.IsPath →
           ∀ f ∈ p.edges, w s(u, v) ≤ w f) ↔
@@ -91,10 +87,21 @@ theorem IsSpanningTree.forall_sdiff_mem_edges_ge_iff {T : Finset (Sym2 V)}
   refine ⟨fun h u v huv ↦ hdual.mp (fun _ _ h' ↦ h _ _ h') (G.mem_edgeSet.mp huv),
     fun h u v huv ↦ h u v huv.1⟩
 
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph
+
+/-! ### Maximum-weight spanning tree cut–cycle–bottleneck optimality and Kruskal's theorem -/
+
+section MaxSpanningTreeBottleneck
+variable {V β : Type*} {G : SimpleGraph V}
+
 /-- Equivalence between cycle bottleneck optimality and fundamental cut bottleneck optimality for a
 spanning tree `T` of `G` on `[Fintype V]`. -/
 theorem spanning_tree_max_cycle_iff_cut_optimality [Fintype V] [Preorder β] (w : Sym2 V → β)
-    {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T) :
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) :
     (∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet (T : Set (Sym2 V))).Walk u v, p.IsPath →
           ∀ f ∈ p.edges, w s(u, v) ≤ w f) ↔
@@ -108,16 +115,16 @@ theorem spanning_tree_max_cycle_iff_cut_optimality [Fintype V] [Preorder β] (w 
 /-- Fundamental cut bottleneck optimality implies global maximum-weight spanning tree optimality
 over any ordered additive commutative monoid. -/
 theorem sum_le_sum_of_cut_bottleneck [Fintype V] [AddCommMonoid β] [Preorder β]
-    [IsOrderedAddMonoid β] {w : Sym2 V → β} {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T)
+    [IsOrderedAddMonoid β] {w : Sym2 V → β} {T : Finset (Sym2 V)} (hT : IsSpanningTree G T)
     (hcut : ∀ x y : V, s(x, y) ∈ T → ∀ e ∈ G.edgeSet,
       e.Crosses ((fromEdgeSet (T : Set (Sym2 V))).edgeSide x y) → w e ≤ w s(x, y))
-    {T' : Finset (Sym2 V)} (hT' : G.IsSpanningTree T') :
+    {T' : Finset (Sym2 V)} (hT' : IsSpanningTree G T') :
     ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e := by
   classical
   have hTG := (isSpanningTree_iff.mp hT).1
   have hTree := (isSpanningTree_iff.mp hT).2
   have hedgeT := edgeSet_fromEdgeSet_of_subset hTG
-  suffices ∀ n : ℕ, ∀ U : Finset (Sym2 V), G.IsSpanningTree U → (T \ U).card = n →
+  suffices ∀ n : ℕ, ∀ U : Finset (Sym2 V), IsSpanningTree G U → (T \ U).card = n →
       ∑ g ∈ U, w g ≤ ∑ g ∈ T, w g from this (T \ T').card T' hT' rfl
   intro n; induction n with
   | zero =>
@@ -167,11 +174,11 @@ theorem sum_le_sum_of_cut_bottleneck [Fintype V] [AddCommMonoid β] [Preorder β
 /-- Cycle bottleneck optimality implies global maximum-weight spanning tree optimality over any
 ordered additive commutative monoid on `[Finite V]`. -/
 theorem sum_le_sum_of_cycle_bottleneck [Finite V] [AddCommMonoid β] [Preorder β]
-    [IsOrderedAddMonoid β] {w : Sym2 V → β} {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T)
+    [IsOrderedAddMonoid β] {w : Sym2 V → β} {T : Finset (Sym2 V)} (hT : IsSpanningTree G T)
     (hcyc : ∀ u v : V, s(u, v) ∈ G.edgeSet →
       ∀ p : (fromEdgeSet (T : Set (Sym2 V))).Walk u v, p.IsPath →
         ∀ f ∈ p.edges, w s(u, v) ≤ w f)
-    {T' : Finset (Sym2 V)} (hT' : G.IsSpanningTree T') :
+    {T' : Finset (Sym2 V)} (hT' : IsSpanningTree G T') :
     ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e := by
   let _ := Fintype.ofFinite V
   exact sum_le_sum_of_cut_bottleneck hT
@@ -181,8 +188,8 @@ theorem sum_le_sum_of_cycle_bottleneck [Finite V] [AddCommMonoid β] [Preorder �
 optimality over a linearly ordered cancellative additive monoid on `[Finite V]`. -/
 theorem spanning_tree_max_weight_iff_cycle_optimality [Finite V] [AddCommMonoid β]
     [LinearOrder β] [IsOrderedCancelAddMonoid β] (w : Sym2 V → β) {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) :
-    (∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e) ↔
+    (hT : IsSpanningTree G T) :
+    (∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e) ↔
       ∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet (T : Set (Sym2 V))).Walk u v, p.IsPath →
           ∀ f ∈ p.edges, w s(u, v) ≤ w f := by
@@ -205,8 +212,8 @@ theorem spanning_tree_max_weight_iff_cycle_optimality [Finite V] [AddCommMonoid 
 bottleneck optimality over a linearly ordered cancellative additive monoid. -/
 theorem spanning_tree_max_weight_iff_cut_optimality [Fintype V] [AddCommMonoid β]
     [LinearOrder β] [IsOrderedCancelAddMonoid β] (w : Sym2 V → β) {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) :
-    (∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e) ↔
+    (hT : IsSpanningTree G T) :
+    (∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e) ↔
       ∀ x y : V, s(x, y) ∈ T → ∀ e ∈ G.edgeSet,
         e.Crosses ((fromEdgeSet (T : Set (Sym2 V))).edgeSide x y) → w e ≤ w s(x, y) :=
   (spanning_tree_max_weight_iff_cycle_optimality w hT).trans
@@ -214,9 +221,9 @@ theorem spanning_tree_max_weight_iff_cut_optimality [Fintype V] [AddCommMonoid �
 
 /-- **Maximum-Weight Spanning Tree Cut–Cycle–Bottleneck Optimality** (`List.TFAE`). -/
 theorem spanning_tree_max_weight_cut_cycle_optimality_tfae [Fintype V] [AddCommMonoid β]
-    [LinearOrder β] [IsOrderedCancelAddMonoid β] {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T)
+    [LinearOrder β] [IsOrderedCancelAddMonoid β] {T : Finset (Sym2 V)} (hT : IsSpanningTree G T)
     (w : Sym2 V → β) :
-    [∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e,
+    [∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T', w e ≤ ∑ e ∈ T, w e,
       ∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet (T : Set (Sym2 V))).Walk u v, p.IsPath →
           ∀ f ∈ p.edges, w s(u, v) ≤ w f,
@@ -322,7 +329,7 @@ additive commutative monoid, `G.kruskalFinset σ` maximizes `∑ e ∈ T', w e` 
 theorem Connected.sum_le_sum_kruskalFinset_of_isSpanningTree [Finite V] {G : SimpleGraph V}
     [Fintype G.edgeSet] (hG : G.Connected) [AddCommMonoid β] [Preorder β] [IsOrderedAddMonoid β]
     {w : Sym2 V → β} {σ : Fin m ≃ ↥G.edgeFinset} (hwσ : Antitone (fun i ↦ w (σ i)))
-    {T' : Finset (Sym2 V)} (hT' : G.IsSpanningTree T') :
+    {T' : Finset (Sym2 V)} (hT' : IsSpanningTree G T') :
     ∑ e ∈ T', w e ≤ ∑ e ∈ G.kruskalFinset σ, w e :=
   sum_le_sum_of_cycle_bottleneck (hG.isSpanningTree_kruskalFinset σ)
     (hG.kruskalFinset_cycle_bottleneck hwσ) hT'
@@ -334,10 +341,10 @@ fundamental cut bottleneck optimality. -/
 theorem Connected.kruskal_maximum_spanning_tree [Fintype V] {G : SimpleGraph V} [Fintype G.edgeSet]
     (hG : G.Connected) [AddCommMonoid β] [LinearOrder β] [IsOrderedAddMonoid β]
     {w : Sym2 V → β} {σ : Fin m ≃ ↥G.edgeFinset} (hwσ : Antitone (fun i ↦ w (σ i))) :
-    G.IsSpanningTree (G.kruskalFinset σ) ∧
+    IsSpanningTree G (G.kruskalFinset σ) ∧
       (G.kruskalFinset σ).card + 1 = Fintype.card V ∧
       (G.kruskalFinset σ).card = Fintype.card V - 1 ∧
-      (∀ T' : Finset (Sym2 V), G.IsSpanningTree T' →
+      (∀ T' : Finset (Sym2 V), IsSpanningTree G T' →
         ∑ e ∈ T', w e ≤ ∑ e ∈ G.kruskalFinset σ, w e) ∧
       (∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet (G.kruskalFinset σ : Set (Sym2 V))).Walk u v, p.IsPath →
@@ -650,7 +657,7 @@ theorem Connected.kruskalEdgeSeq_mem_edgeFinset [Fintype V] {G : SimpleGraph V}
 /-- `Finset.univ.map (hG.kruskalEdgeSeq σ)` is a spanning tree of `G`. -/
 theorem Connected.isSpanningTree_map_kruskalEdgeSeq [Fintype V] {G : SimpleGraph V}
     [Fintype G.edgeSet] (hG : G.Connected) (σ : Fin m ≃ ↥G.edgeFinset) :
-    G.IsSpanningTree (Finset.univ.map (hG.kruskalEdgeSeq σ)) := by
+    IsSpanningTree G (Finset.univ.map (hG.kruskalEdgeSeq σ)) := by
   rw [hG.map_kruskalEdgeSeq_univ σ]
   exact hG.isSpanningTree_kruskalFinset σ
 
@@ -1115,7 +1122,7 @@ theorem exists_antitone_spanningTree_sum_le [Fintype V] {G : SimpleGraph V} [Fin
     (hG : G.Connected) {β : Type*} [AddCommGroup β] [LinearOrder β] [IsOrderedAddMonoid β]
     {w : Sym2 V → β} (hw : ∀ f ∈ G.edgeFinset, 0 ≤ w f) :
     ∃ e : Fin (Fintype.card V - 1) ↪ Sym2 V,
-      G.IsSpanningTree (Finset.univ.map e) ∧
+      IsSpanningTree G (Finset.univ.map e) ∧
       Antitone (fun j ↦ w (e j)) ∧
       (∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map e : Finset (Sym2 V)) : Set (Sym2 V))).Walk u v,
@@ -1135,7 +1142,7 @@ theorem exists_antitone_spanningTree_sum_le [Fintype V] {G : SimpleGraph V} [Fin
 theorem exists_antitone_spanningTree_sum_le_nat [Fintype V] {G : SimpleGraph V} [Fintype G.edgeSet]
     (hG : G.Connected) (w : Sym2 V → ℕ) :
     ∃ e : Fin (Fintype.card V - 1) ↪ Sym2 V,
-      G.IsSpanningTree (Finset.univ.map e) ∧
+      IsSpanningTree G (Finset.univ.map e) ∧
       Antitone (fun j ↦ w (e j)) ∧
       (∀ u v : V, s(u, v) ∈ G.edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map e : Finset (Sym2 V)) : Set (Sym2 V))).Walk u v,
@@ -1154,7 +1161,7 @@ theorem exists_antitone_spanningTree_top_sum_le [Fintype V] [DecidableEq V] [Non
     {β : Type*} [AddCommGroup β] [LinearOrder β] [IsOrderedAddMonoid β] {w : Sym2 V → β}
     (hw : ∀ f ∈ (⊤ : SimpleGraph V).edgeFinset, 0 ≤ w f) :
     ∃ e : Fin (Fintype.card V - 1) ↪ Sym2 V,
-      (⊤ : SimpleGraph V).IsSpanningTree (Finset.univ.map e) ∧
+      IsSpanningTree (⊤ : SimpleGraph V) (Finset.univ.map e) ∧
       Antitone (fun j ↦ w (e j)) ∧
       (∀ u v : V, s(u, v) ∈ (⊤ : SimpleGraph V).edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map e : Finset (Sym2 V)) : Set (Sym2 V))).Walk u v,
@@ -1168,7 +1175,7 @@ theorem exists_antitone_spanningTree_top_sum_le [Fintype V] [DecidableEq V] [Non
 theorem exists_antitone_spanningTree_top_sum_le_nat [Fintype V] [DecidableEq V] [Nonempty V]
     (w : Sym2 V → ℕ) :
     ∃ e : Fin (Fintype.card V - 1) ↪ Sym2 V,
-      (⊤ : SimpleGraph V).IsSpanningTree (Finset.univ.map e) ∧
+      IsSpanningTree (⊤ : SimpleGraph V) (Finset.univ.map e) ∧
       Antitone (fun j ↦ w (e j)) ∧
       (∀ u v : V, s(u, v) ∈ (⊤ : SimpleGraph V).edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map e : Finset (Sym2 V)) : Set (Sym2 V))).Walk u v,
@@ -1182,7 +1189,7 @@ with scalar coefficients `((j.val : ℝ) + 1) * w (e j)`. -/
 theorem exists_antitone_spanningTree_top_sum_le_real [Fintype V] [DecidableEq V] [Nonempty V]
     {w : Sym2 V → ℝ} (hw : ∀ f ∈ (⊤ : SimpleGraph V).edgeFinset, 0 ≤ w f) :
     ∃ e : Fin (Fintype.card V - 1) ↪ Sym2 V,
-      (⊤ : SimpleGraph V).IsSpanningTree (Finset.univ.map e) ∧
+      IsSpanningTree (⊤ : SimpleGraph V) (Finset.univ.map e) ∧
       Antitone (fun j ↦ w (e j)) ∧
       (∀ u v : V, s(u, v) ∈ (⊤ : SimpleGraph V).edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map e : Finset (Sym2 V)) : Set (Sym2 V))).Walk u v,
@@ -1237,7 +1244,7 @@ theorem optTreeEdgeSeqFinThree_def (j : Fin 2) :
 `3 = 1 * 1 + 2 * 1` in the Kruskal majorization inequality on `⊤ : SimpleGraph (Fin 3)`. -/
 theorem kruskal_majorization_eq_const_one_fin_three :
     let w : Sym2 (Fin 3) → ℕ := fun _ ↦ 1
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree (Finset.univ.map optTreeEdgeSeqFinThree) ∧
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) (Finset.univ.map optTreeEdgeSeqFinThree) ∧
       Antitone (fun j : Fin 2 ↦ w (optTreeEdgeSeqFinThree j)) ∧
       (∀ u v : Fin 3, s(u, v) ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet →
         ∀ p : (fromEdgeSet ((Finset.univ.map optTreeEdgeSeqFinThree : Finset _) : Set _)).Walk u v,
@@ -1273,7 +1280,7 @@ theorem exists_max_spanning_tree_strict_majorization_fin_three :
     Antitone (fun j : Fin 2 ↦ triangleEdgeWeight (optTreeEdgeSeqFinThree j)) ∧
     ∑ e ∈ suboptSpanningTreeFinThree, triangleEdgeWeight e <
       ∑ e ∈ optSpanningTreeFinThree, triangleEdgeWeight e ∧
-    (∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+    (∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
       ∑ e ∈ T', triangleEdgeWeight e ≤ ∑ e ∈ optSpanningTreeFinThree, triangleEdgeWeight e) ∧
     (∀ u v : Fin 3, s(u, v) ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet →
       ∀ p : (fromEdgeSet (optSpanningTreeFinThree : Set _)).Walk u v, p.IsPath →
@@ -1293,8 +1300,8 @@ theorem exists_max_spanning_tree_strict_majorization_fin_three :
 tree of $K_3$ that fails global maximum-weight optimality, cycle bottleneck optimality, and cut
 bottleneck optimality under `triangleEdgeWeight`. -/
 theorem exists_spanning_tree_not_bottleneck_optimal_fin_three :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree suboptSpanningTreeFinThree ∧
-    ¬ (∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) suboptSpanningTreeFinThree ∧
+    ¬ (∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
       ∑ e ∈ T', triangleEdgeWeight e ≤ ∑ e ∈ suboptSpanningTreeFinThree, triangleEdgeWeight e) ∧
     ¬ (∀ u v : Fin 3, s(u, v) ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet →
       ∀ p : (fromEdgeSet (suboptSpanningTreeFinThree : Set _)).Walk u v, p.IsPath →
@@ -1304,7 +1311,7 @@ theorem exists_spanning_tree_not_bottleneck_optimal_fin_three :
         e.Crosses ((fromEdgeSet (suboptSpanningTreeFinThree : Set _)).edgeSide x y) →
           triangleEdgeWeight e ≤ triangleEdgeWeight s(x, y)) := by
   have hT := isSpanningTree_suboptSpanningTreeFinThree
-  have hnot_max : ¬ ∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+  have hnot_max : ¬ ∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
       ∑ e ∈ T', triangleEdgeWeight e ≤ ∑ e ∈ suboptSpanningTreeFinThree, triangleEdgeWeight e :=
     fun h ↦ absurd (h optSpanningTreeFinThree isSpanningTree_optSpanningTreeFinThree) (by decide)
   exact ⟨hT, hnot_max,

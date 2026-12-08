@@ -15,10 +15,12 @@ import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.Fourier.ExpNegAbs
 
 /-!
-# Bromwich–Laplace Positive-Part Kernels and 1D Fourier Truncated Moments
+# Bromwich–Laplace Positive-Part Inversion Kernels
 
-This module develops the one-dimensional Bromwich–Laplace positive-part inversion kernels and the
-resulting Fourier integral representations for truncated moments and mixed truncated moments.
+This module develops the one-dimensional Bromwich–Laplace positive-part inversion kernels,
+together with the supporting Dirichlet sine and Lorentzian cosine integral evaluations, the
+order-0 conditional limits and uniform exponential cutoff bound, and the higher-order (`j ≥ 1`)
+full-line and half-line kernel identities.
 
 ## Main declarations
 

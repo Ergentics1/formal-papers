@@ -47,21 +47,21 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- Canonical Kähler volume measure on `M`, definitionally identical to
 `IsKahler.kahlerMeasure`. -/
-def kahlerVolMeasure [LindelofSpace M] (hσ : σ.IsKahler E) : Measure M :=
+def kahlerVolMeasure [LindelofSpace M] (hσ : σ.IsKahlerForm E) : Measure M :=
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   Measure.map WithMetric.ofWithMetric
     (riemannianVolume 𝓘(ℝ, E) (WithMetric hσ.toContMDiffRiemannianMetric))
 
 /-- Equal Kähler forms induce the same Kähler volume measure. -/
 theorem kahlerVolMeasure_congr [LindelofSpace M] {σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (h : σ₁ = σ₂) (h₁ : σ₁.IsKahler E) (h₂ : σ₂.IsKahler E) :
+    (h : σ₁ = σ₂) (h₁ : σ₁.IsKahlerForm E) (h₂ : σ₂.IsKahlerForm E) :
     h₁.kahlerVolMeasure = h₂.kahlerVolMeasure := by
   subst h; rfl
 
 /-- When the Kähler metric `hσ.toContMDiffRiemannianMetric` is installed as the `RiemannianBundle`
 on `M`, `kahlerVolMeasure hσ` equals `riemannianVolume 𝓘(ℝ, E) M`. -/
 theorem kahlerVolMeasure_eq_riemannianVolume [BorelSpace M] [LindelofSpace M]
-    (hσ : σ.IsKahler E) :
+    (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       ⟨hσ.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
@@ -77,7 +77,7 @@ theorem kahlerVolMeasure_eq_riemannianVolume [BorelSpace M] [LindelofSpace M]
   exact (WithMetric.measurePreserving_ofWithMetric hσ.toContMDiffRiemannianMetric).map_eq
 
 /-- On a compact complex manifold, `kahlerVolMeasure` is a finite measure. -/
-instance isFiniteMeasure_kahlerVolMeasure [BorelSpace M] [CompactSpace M] (hσ : σ.IsKahler E) :
+instance isFiniteMeasure_kahlerVolMeasure [BorelSpace M] [CompactSpace M] (hσ : σ.IsKahlerForm E) :
     IsFiniteMeasure hσ.kahlerVolMeasure := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   refine ⟨?_⟩
@@ -88,7 +88,7 @@ instance isFiniteMeasure_kahlerVolMeasure [BorelSpace M] [CompactSpace M] (hσ :
 
 /-- On a nonempty compact complex manifold, `kahlerVolMeasure Set.univ > 0`. -/
 theorem kahlerVolMeasure_univ_pos [BorelSpace M] [CompactSpace M] [Nonempty M]
-    (hσ : σ.IsKahler E) : 0 < hσ.kahlerVolMeasure Set.univ := by
+    (hσ : σ.IsKahlerForm E) : 0 < hσ.kahlerVolMeasure Set.univ := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : Nonempty (WithMetric hσ.toContMDiffRiemannianMetric) := (WithMetric.equiv _).nonempty
   rw [kahlerVolMeasure,
@@ -99,7 +99,7 @@ theorem kahlerVolMeasure_univ_pos [BorelSpace M] [CompactSpace M] [Nonempty M]
 omit [MeasurableSpace M] in
 /-- At every point `x : M`, the symplectic volume form `σ^n / n!` equals the Riemannian volume
 form of the Kähler metric `g_σ` with respect to the canonical complex orientation. -/
-theorem volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahler E) {n : ℕ}
+theorem volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -336,7 +336,7 @@ private theorem signBasis_mul_signedInChartAt_riemannianVolumeForm
 real function `f` on a compact complex manifold of positive complex dimension `n`,
 `∫ x, f x ∂hσ.kahlerVolMeasure = ∫_M f • (σ^n / n!)`. -/
 theorem integral_kahlerVolMeasure_eq_integralTopForm [BorelSpace M] [CompactSpace M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     {f : M → ℝ} (hf : Continuous f) :
     ∫ x, f x ∂hσ.kahlerVolMeasure =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
@@ -425,7 +425,7 @@ theorem integral_kahlerVolMeasure_eq_integralTopForm [BorelSpace M] [CompactSpac
             chartVolumeDensity (I := 𝓘(ℝ, E)) (α i) x from hvol, mul_comm]
 
 omit [MeasurableSpace M] in
-private theorem volumeForm_apply_basis_ne_zero (hσ : σ.IsKahler E) {n : ℕ}
+private theorem volumeForm_apply_basis_ne_zero (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
     (σ.volumeForm n).1 x b ≠ 0 := by
@@ -452,14 +452,14 @@ def stdTangentBasisAt {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
 omit [MeasurableSpace M] in
 /-- Pointwise Monge–Ampère ratio `(τ^n / n!) / (σ^n / n!)` of a smooth `2`-form `τ` relative to a
 Kähler form `σ`. -/
-def maRatio (_hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
+def maRatio (_hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) : ℝ :=
   let b := stdTangentBasisAt (M := M) hn x
   (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b
 
 omit [MeasurableSpace M] in
 /-- `maRatio` is computed by evaluating `(τ^n / n!) / (σ^n / n!)` on any tangent basis. -/
-theorem maRatio_eq_div_of_basis (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
+theorem maRatio_eq_div_of_basis (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (c : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
     maRatio hσ τ hn x = (τ.volumeForm n).1 x c / (σ.volumeForm n).1 x c := by
@@ -475,14 +475,14 @@ theorem maRatio_eq_div_of_basis (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(�
 omit [MeasurableSpace M] in
 /-- The Monge–Ampère ratio of a Kähler form with respect to itself is identically `1`. -/
 @[simp]
-theorem maRatio_self (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
+theorem maRatio_self (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     maRatio hσ σ hn x = 1 := by
   let b := stdTangentBasisAt (M := M) hn x
   rw [maRatio_eq_div_of_basis hσ σ hn x b, div_self (volumeForm_apply_basis_ne_zero hσ hn x b)]
 
 omit [MeasurableSpace M] in
 /-- At every point `x : M`, `(τ^n / n!)_x = maRatio hσ τ hn x • (σ^n / n!)_x`. -/
-theorem volumeForm_eq_maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
+theorem volumeForm_eq_maRatio_smul (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
     (τ.volumeForm n).1 x = maRatio hσ τ hn x • (σ.volumeForm n).1 x := by
   let b := stdTangentBasisAt (M := M) hn x
@@ -496,7 +496,7 @@ theorem volumeForm_eq_maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm �
 
 omit [MeasurableSpace M] in
 /-- At every point `x : M`, `τ^n = maRatio hσ τ hn x • σ^n`. -/
-theorem wedgePow_eq_maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
+theorem wedgePow_eq_maRatio_smul (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
     (τ.wedgePow n).1 x = maRatio hσ τ hn x • (σ.wedgePow n).1 x := by
   have h := volumeForm_eq_maRatio_smul hσ τ hn x
@@ -511,7 +511,7 @@ theorem wedgePow_eq_maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(
 
 omit [MeasurableSpace M] in
 /-- If `τ^n = f • σ^n` pointwise, then `maRatio hσ τ hn = f`. -/
-theorem maRatio_eq_of_wedgePow_eq (hσ : σ.IsKahler E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} {n : ℕ}
+theorem maRatio_eq_of_wedgePow_eq (hσ : σ.IsKahlerForm E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} {n : ℕ}
     (hn : Module.finrank ℂ E = n) {f : M → ℝ}
     (h : ∀ x, (τ.wedgePow n).1 x = f x • (σ.wedgePow n).1 x) (x : M) :
     maRatio hσ τ hn x = f x := by
@@ -528,7 +528,7 @@ theorem maRatio_eq_of_wedgePow_eq (hσ : σ.IsKahler E) {τ : SmoothTwoForm 𝓘
 
 omit [MeasurableSpace M] in
 /-- If `τ` is also Kähler, then `maRatio hσ τ hn` is strictly positive everywhere. -/
-theorem maRatio_pos (hσ : σ.IsKahler E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+theorem maRatio_pos (hσ : σ.IsKahlerForm E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
     0 < maRatio hσ τ hn x := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -560,7 +560,7 @@ theorem maRatio_pos (hσ : σ.IsKahler E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (h
 
 omit [MeasurableSpace M] in
 /-- The Monge–Ampère ratio `maRatio hσ τ hn` is smooth on `M`. -/
-theorem contMDiff_maRatio (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
+theorem contMDiff_maRatio (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (maRatio hσ τ hn) := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -592,7 +592,7 @@ theorem contMDiff_maRatio (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E)
   exact (hτ_cd.mul ((contDiffAt_inv ℝ hne).contMDiffAt.comp x₀ hσ_cd)).congr_of_eventuallyEq heq
 
 private theorem setLIntegral_kahlerVolMeasure_of_subset [BorelSpace M] [CompactSpace M]
-    (hσ : σ.IsKahler E) {α : M} {s : Set M}
+    (hσ : σ.IsKahlerForm E) {α : M} {s : Set M}
     (hsub : s ⊆ (chartAt E α).source) (hs : MeasurableSet s) (f : M → ℝ≥0∞) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     let _ : MeasurableSpace E := borel E
@@ -615,7 +615,7 @@ private theorem setLIntegral_kahlerVolMeasure_of_subset [BorelSpace M] [CompactS
 /-- For any two Kähler forms `σ, τ` on a compact complex manifold, `hτ.kahlerVolMeasure` equals
 `hσ.kahlerVolMeasure.withDensity (fun x ↦ ENNReal.ofReal (maRatio hσ τ hn x))`. -/
 theorem kahlerVolMeasure_eq_withDensity_maRatio [BorelSpace M] [CompactSpace M]
-    (hσ : σ.IsKahler E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {n : ℕ}
+    (hσ : σ.IsKahlerForm E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     hτ.kahlerVolMeasure =
       hσ.kahlerVolMeasure.withDensity (fun x ↦ ENNReal.ofReal (maRatio hσ τ hn x)) := by
@@ -644,7 +644,7 @@ theorem kahlerVolMeasure_eq_withDensity_maRatio [BorelSpace M] [CompactSpace M]
     rw [(extChartAt 𝓘(ℝ, E) α).left_inv hx_esrc, mul_one]
     set b_x := (trivializationAt E (TangentSpace 𝓘(ℝ, E)) α).basisAt
       ((Module.finBasis ℝ E).reindex e) hx_base
-    have hd (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) :
+    have hd (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
         (let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
           ⟨hη.toContMDiffRiemannianMetric.toContinuousRiemannianMetric.toRiemannianMetric⟩
         chartVolumeDensity (I := 𝓘(ℝ, E)) α x) = |(η.volumeForm n).1 x b_x| := by
@@ -687,7 +687,7 @@ theorem kahlerVolMeasure_eq_withDensity_maRatio [BorelSpace M] [CompactSpace M]
 /-- **Total mass invariance**: every smooth Kähler potential `φ ∈ σ.kahlerPotentials` induces a
 Kähler volume measure with the same total mass as `σ`. -/
 theorem kahlerVolMeasure_perturbed_univ [BorelSpace M] [CompactSpace M] [T2Space M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials) :
     (hσ.isKahler_perturbedForm_of_mem hφ).kahlerVolMeasure Set.univ =
       hσ.kahlerVolMeasure Set.univ := by

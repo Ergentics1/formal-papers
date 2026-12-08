@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.EffectiveRank
 public import PaperLib.Probability.Concentration.SubGamma
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
@@ -17,8 +18,7 @@ and centered multivariate Gaussian random vectors:
 
 1. **Spectral trace, Frobenius, and operator-norm bounds**: eigenvalue expansion of `(B * B).trace`,
    squared Frobenius norm identities `‖B‖_F ^ 2 = (B * B).trace` and `‖M‖_F ^ 2 = (Mᵀ * M).trace`,
-   eigenvalue domination by `‖B‖_op`, and PSD trace bounds `‖S‖_op ≤ S.trace` and
-   `(S * S).trace ≤ S.trace ^ 2`.
+   eigenvalue domination by `‖B‖_op`, and the PSD trace bound `(S * S).trace ≤ S.trace ^ 2`.
 2. **Sub-gamma MGF bounds**: two-sided `(2 * (B * B).trace, 2 * ‖B‖)` sub-gamma MGF bound for
    `⟪g, B g⟫ - B.trace` under `stdGaussian` (and any `HasLaw`), sharp `(2 * (S * S).trace, 2 * ‖S‖)`
    upper-tail and `(2 * (S * S).trace, 0)` sub-Gaussian lower-tail bounds for `S.PosSemidef`, and
@@ -31,7 +31,7 @@ and centered multivariate Gaussian random vectors:
 
 * Spectral and Frobenius identities: `Matrix.IsHermitian.trace_mul_self_eq_sum_eigenvalues_sq`,
   `Matrix.IsHermitian.trace_mul_self_eq_frobenius_norm_sq`,
-  `Matrix.IsHermitian.abs_eigenvalues_le_l2_opNorm`, `Matrix.PosSemidef.l2_opNorm_le_trace`,
+  `Matrix.IsHermitian.abs_eigenvalues_le_l2_opNorm`,
   `Matrix.PosSemidef.trace_mul_self_le_trace_sq`,
   `Matrix.trace_transpose_mul_self_eq_frobenius_norm_sq`,
   `Matrix.PosSemidef.trace_transpose_mul_self_diagonal_mul_sqrt`.
@@ -130,17 +130,6 @@ theorem IsHermitian.abs_eigenvalues_le_l2_opNorm [DecidableEq ι] {B : Matrix ι
     (hB : B.IsHermitian) (i : ι) : |hB.eigenvalues i| ≤ ‖B‖ := by
   rw [hB.l2_opNorm_eq_norm_eigenvalues, ← Real.norm_eq_abs]
   exact norm_le_pi_norm hB.eigenvalues i
-
-open scoped Matrix.Norms.L2Operator in
-/-- For a real positive semidefinite matrix `S`, its Euclidean operator norm is bounded above by
-its trace (`‖S‖ ≤ S.trace`). -/
-theorem PosSemidef.l2_opNorm_le_trace [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
-    ‖S‖ ≤ S.trace := by
-  rw [hS.isHermitian.l2_opNorm_eq_norm_eigenvalues, hS.isHermitian.trace_eq_sum_eigenvalues]
-  refine (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun i _ ↦ hS.eigenvalues_nonneg i)).mpr
-    fun i ↦ ?_
-  rw [Real.norm_of_nonneg (hS.eigenvalues_nonneg i)]
-  exact Finset.single_le_sum (fun j _ ↦ hS.eigenvalues_nonneg j) (Finset.mem_univ i)
 
 /-- For a real positive semidefinite matrix `S`, `(S * S).trace ≤ S.trace ^ 2`. -/
 theorem PosSemidef.trace_mul_self_le_trace_sq {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :

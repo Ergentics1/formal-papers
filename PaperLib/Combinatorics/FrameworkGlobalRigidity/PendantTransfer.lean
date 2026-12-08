@@ -20,6 +20,8 @@ triangle-shrinking transfer.
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 variable {V W : Type*}
 
 /-! ### 1. Auxiliary $1$-Cut, Neighbor, and $2$-Separation Extraction Helpers -/
@@ -160,7 +162,7 @@ theorem extract_twoSep_of_oneReduce [Fintype V] [DecidableEq V]
       exact hsep₀.2.2.2.2.2 y' hyA hyB x' hxB (fun h ↦ hneither.1 h hyA) hxy_adj.symm
   obtain ⟨A', B₂', a', b', hsep, hxA', hyA'⟩ :
       ∃ A' B₂' : Finset {t : V // t ≠ w}, ∃ a' b' : {t : V // t ≠ w},
-        (G.oneReduce w x y).IsTwoSep A' B₂' a' b' ∧ x' ∈ A' ∧ y' ∈ A' := by
+        IsTwoSep (G.oneReduce w x y) A' B₂' a' b' ∧ x' ∈ A' ∧ y' ∈ A' := by
     rcases hor with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨A₀', B₀', a₀', b₀', hsep₀, h1, h2⟩
     · exact ⟨B₀', A₀', a₀', b₀', hsep₀.symm, h1, h2⟩
@@ -259,7 +261,7 @@ theorem extract_twoSep_of_oneReduce [Fintype V] [DecidableEq V]
       rcases Finset.mem_union.mp (hAB_union.symm ▸ hu_c) with hA | hB
       · exact hA
       · by_contra huA'; exact hnot ⟨hB, huA'⟩
-    have hGsep : G.IsTwoSep (insert w A) B₂ a b := by
+    have hGsep : IsTwoSep G (insert w A) B₂ a b := by
       refine ⟨?_, ?_, hab, ?_, by omega, ?_⟩
       · ext t; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_univ, iff_true]
         by_cases htw : t = w
@@ -320,7 +322,7 @@ theorem extract_twoSep_of_oneReduce [Fintype V] [DecidableEq V]
       rw [← Nat.card_congr hB_iso.mapEdgeSet, hBcrit'.2.2, hBcard]
     exact ⟨hBne, by omega, hedge⟩
   -- Degree lower bounds of `a` and `b` into `A \ B₂` (in `G + xy`) and `B₂ \ A` (in `G`)
-  have hswap : (G.oneReduce w x y).IsTwoSep A' B₂' b' a' := by
+  have hswap : IsTwoSep (G.oneReduce w x y) A' B₂' b' a' := by
     obtain ⟨h1, h2, h3', h4, h5', h6⟩ := hsep
     exact ⟨h1, by rwa [Finset.pair_comm], h3'.symm, h4, h5', h6⟩
   have hlift_A : ∀ {c' : {t : V // t ≠ w}},
@@ -737,7 +739,7 @@ private lemma induce_threeConn_one_in_B {G : SimpleGraph V}
           · rw [Finset.mem_singleton.mp ht']; exact Finset.mem_erase.mpr ⟨hp₁w, hp₁B⟩)
         have hp₁R : p₁ ∉ R := fun h' ↦ (Finset.mem_sdiff.mp (Finset.mem_inter.mp hp₁L).2).2
           (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).1
-        have hsep : GB₁.IsTwoSep C₁ C₂ c' p₁' := by
+        have hsep : IsTwoSep GB₁ C₁ C₂ c' p₁' := by
           refine ⟨?_, ?_,
             fun heq ↦ hp₁_ne_c (congrArg (fun r : V_B₁ ↦ r.1.1) heq).symm, ?_, ?_, ?_⟩
           · ext r; simp only [C₁, C₂, liftB, Finset.mem_union, Finset.mem_filter,
@@ -800,7 +802,7 @@ private lemma induce_threeConn_one_in_B {G : SimpleGraph V}
             (Finset.singleton_subset_iff.mpr (Finset.mem_erase.mpr ⟨hcw, hcB⟩))
           have hq₁L : q₁ ∉ L := fun h' ↦ (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).2
             (Finset.mem_sdiff.mp (Finset.mem_inter.mp hq₁R).2).1
-          have hsep : GB₁.IsTwoSep C₁ C₂ c' q₁' := by
+          have hsep : IsTwoSep GB₁ C₁ C₂ c' q₁' := by
             refine ⟨?_, ?_,
               fun heq ↦ hq₁_ne_c (congrArg (fun r : V_B₁ ↦ r.1.1) heq).symm, ?_, ?_, ?_⟩
             · ext r; simp only [C₁, C₂, liftB, Finset.mem_union, Finset.mem_filter,
@@ -1159,7 +1161,7 @@ theorem IsOnePendant.isThreeAdmAt_of_induce {G : SimpleGraph V} [DecidableRel G.
         (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).2 (Finset.mem_inter.mp haAB).1
       have hbR : b ∉ R := fun h' ↦
         (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).2 (Finset.mem_inter.mp hbAB).1
-      have hsepB₁ : GB₁.IsTwoSep A' B' a' b' := by
+      have hsepB₁ : IsTwoSep GB₁ A' B' a' b' := by
         refine ⟨?_, ?_, fun heq ↦ hab (congrArg (fun r : V_B₁ ↦ r.1.1) heq), ?_, ?_, ?_⟩
         · ext r; simp only [A', B', liftB, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
             true_and, Finset.mem_insert, Finset.mem_singleton, iff_true]

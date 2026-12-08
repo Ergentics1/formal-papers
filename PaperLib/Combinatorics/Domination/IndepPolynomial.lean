@@ -887,8 +887,8 @@ theorem indepDominationPolynomial_bot [Fintype V] :
     ext S
     rw [mem_indepDominatingFinsets, Finset.mem_singleton, Finset.eq_univ_iff_forall]
     refine ⟨fun hS u ↦ by_contra fun hu ↦ ?_, fun hS ↦ ?_⟩
-    · obtain ⟨v, _, hadj⟩ := ((⊥ : SimpleGraph V).isDominatingSet_iff (S : Set V)).mp
-        hS.isDominatingSet u hu
+    · obtain ⟨v, _, hadj⟩ :=
+        ((⊥ : SimpleGraph V).isDominatingSet_iff.mp hS.isDominatingSet u).resolve_left hu
       exact (bot_adj u v).mp hadj
     · have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr hS
       rw [huniv, Finset.coe_univ, isIndepDominatingSet_univ_iff]

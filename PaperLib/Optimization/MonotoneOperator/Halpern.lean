@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.MonotoneOperator.Perturbation
 public import PaperLib.Optimization.MonotoneOperator.PreconditionedProximalPoint
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
@@ -15,7 +16,7 @@ reflected Halpern schemes with linear convergence under local metric sharpness.
 
 - Reflected & Halpern: `reflectedOp`, `sub_reflectedOp`, `norm_sub_reflectedOp`,
   `isFixedPt_reflectedOp_iff`, `fixedPoints_reflectedOp`,
-  `isFirmlyNonexpansive_iff_lipschitzWith_one_reflectedOp`, `halpernIter`,
+  `isFirmlyNonexpansive_iff_lipschitzWith_one_reflectedOp`, `liederHalpernIter`,
   `halpernIter_eq_of_isFixedPt`, `reflectedHalpernIter`.
 - PSD seminorms & firm nonexpansiveness: `metricNorm_id`, `metricInfDist_id`,
   `metricNorm_sq_of_isPositive`, `inner_symm_of_isPositive`, `inner_comm_of_isPositive`,
@@ -23,7 +24,7 @@ reflected Halpern schemes with linear convergence under local metric sharpness.
   `metricNorm_sub_sq_of_isPositive`, `metricNorm_add_sq_of_isPositive`,
   `metricNorm_add_le_of_isPositive`, `metricNorm_sub_le_of_isPositive`,
   `metricInfDist_triangle_of_isPositive`, `metricNorm_eq_of_apply_sub_eq_zero`,
-  `IsMetricNonexpansive`, `isMetricNonexpansive_id_iff`, `IsMetricFirmlyNonexpansive`,
+  `IsMetricNonexpansive`, `isMetricNonexpansive_id_iff`,
   `isMetricFirmlyNonexpansive_id_iff`, `isMetricFirmlyNonexpansive_iff_add_sq_le`,
   `isMetricFirmlyNonexpansive_sub_id_iff`,
   `isMetricFirmlyNonexpansive_iff_isMetricNonexpansive_reflectedOp`,
@@ -86,40 +87,43 @@ theorem isFixedPt_reflectedOp_iff {T : E → E} {x : E} :
   Set.ext fun _ ↦ isFixedPt_reflectedOp_iff
 
 /-- Classical Halpern iteration with step weights $1/(k+2)$ and anchor $z_0 \in E$. -/
-noncomputable def halpernIter (N : E → E) (z₀ : E) : ℕ → E
+noncomputable def liederHalpernIter (N : E → E) (z₀ : E) : ℕ → E
   | 0 => z₀
-  | k + 1 => ((k + 1 : ℝ) / (k + 2 : ℝ)) • N (halpernIter N z₀ k) + (1 / (k + 2 : ℝ)) • z₀
+  | k + 1 =>
+      ((k + 1 : ℝ) / (k + 2 : ℝ)) • N (liederHalpernIter N z₀ k) + (1 / (k + 2 : ℝ)) • z₀
 
-theorem halpernIter_def (N : E → E) (z₀ : E) :
-    ∀ k : ℕ, halpernIter N z₀ k =
+theorem liederHalpernIter_def (N : E → E) (z₀ : E) :
+    ∀ k : ℕ, liederHalpernIter N z₀ k =
       match k with
       | 0 => z₀
-      | m + 1 => ((m + 1 : ℝ) / (m + 2 : ℝ)) • N (halpernIter N z₀ m) + (1 / (m + 2 : ℝ)) • z₀
+      | m + 1 =>
+          ((m + 1 : ℝ) / (m + 2 : ℝ)) • N (liederHalpernIter N z₀ m) + (1 / (m + 2 : ℝ)) • z₀
   | 0 => rfl
   | _ + 1 => rfl
 
-@[simp, grind =] theorem halpernIter_zero (N : E → E) (z₀ : E) : halpernIter N z₀ 0 = z₀ := rfl
+@[simp, grind =] theorem liederHalpernIter_zero (N : E → E) (z₀ : E) :
+    liederHalpernIter N z₀ 0 = z₀ := rfl
 
-@[simp, grind =] theorem halpernIter_succ (N : E → E) (z₀ : E) (k : ℕ) :
-    halpernIter N z₀ (k + 1) =
-      ((k + 1 : ℝ) / (k + 2 : ℝ)) • N (halpernIter N z₀ k) + (1 / (k + 2 : ℝ)) • z₀ := rfl
+@[simp, grind =] theorem liederHalpernIter_succ (N : E → E) (z₀ : E) (k : ℕ) :
+    liederHalpernIter N z₀ (k + 1) =
+      ((k + 1 : ℝ) / (k + 2 : ℝ)) • N (liederHalpernIter N z₀ k) + (1 / (k + 2 : ℝ)) • z₀ := rfl
 
-/-- Stationarity of `halpernIter` when the anchor $z_0$ is a fixed point of $N$. -/
+/-- Stationarity of `liederHalpernIter` when the anchor $z_0$ is a fixed point of $N$. -/
 theorem halpernIter_eq_of_isFixedPt {N : E → E} {z₀ : E} (h : Function.IsFixedPt N z₀) (k : ℕ) :
-    halpernIter N z₀ k = z₀ := by
+    liederHalpernIter N z₀ k = z₀ := by
   induction k with
   | zero => rfl
   | succ k ih =>
     have hpos : (k + 2 : ℝ) ≠ 0 := by positivity
-    rw [halpernIter_succ, ih, h, ← add_smul,
+    rw [liederHalpernIter_succ, ih, h, ← add_smul,
       show (k + 1 : ℝ) / (k + 2 : ℝ) + 1 / (k + 2 : ℝ) = 1 by field_simp [hpos]; ring, one_smul]
 
-/-- Reflected Halpern iteration applying `halpernIter` to `reflectedOp T`. -/
+/-- Reflected Halpern iteration applying `liederHalpernIter` to `reflectedOp T`. -/
 noncomputable def reflectedHalpernIter (T : E → E) (z₀ : E) : ℕ → E :=
-  halpernIter (reflectedOp T) z₀
+  liederHalpernIter (reflectedOp T) z₀
 
 theorem reflectedHalpernIter_def (T : E → E) (z₀ : E) :
-    reflectedHalpernIter T z₀ = halpernIter (reflectedOp T) z₀ := rfl
+    reflectedHalpernIter T z₀ = liederHalpernIter (reflectedOp T) z₀ := rfl
 
 @[simp, grind =] theorem reflectedHalpernIter_zero (T : E → E) (z₀ : E) :
     reflectedHalpernIter T z₀ 0 = z₀ := rfl
@@ -288,19 +292,6 @@ theorem isMetricNonexpansive_id_iff {N : E → E} :
     IsMetricNonexpansive (ContinuousLinearMap.id ℝ E) N ↔ LipschitzWith 1 N := by
   rw [isMetricNonexpansive_iff, lipschitzWith_iff_dist_le_mul]; simp [dist_eq_norm]
 
-/-- A map $T : E \to E$ is *$P$-firmly nonexpansive* if
-$\|T(x) - T(y)\|_P^2 \le \langle T(x) - T(y), P(x - y) \rangle$. -/
-def IsMetricFirmlyNonexpansive (P : E →L[ℝ] E) (T : E → E) : Prop :=
-  ∀ x y : E, metricNorm P (T x - T y) ^ 2 ≤ ⟪T x - T y, P (x - y)⟫_ℝ
-
-theorem isMetricFirmlyNonexpansive_def (P : E →L[ℝ] E) (T : E → E) :
-    IsMetricFirmlyNonexpansive P T =
-      (∀ x y : E, metricNorm P (T x - T y) ^ 2 ≤ ⟪T x - T y, P (x - y)⟫_ℝ) := rfl
-
-@[simp, grind =] theorem isMetricFirmlyNonexpansive_iff {P : E →L[ℝ] E} {T : E → E} :
-    IsMetricFirmlyNonexpansive P T ↔
-      ∀ x y : E, metricNorm P (T x - T y) ^ 2 ≤ ⟪T x - T y, P (x - y)⟫_ℝ := Iff.rfl
-
 /-- Under $P = I$, $P$-firm nonexpansiveness coincides with `IsFirmlyNonexpansive`. -/
 theorem isMetricFirmlyNonexpansive_id_iff {T : E → E} :
     IsMetricFirmlyNonexpansive (ContinuousLinearMap.id ℝ E) T ↔ IsFirmlyNonexpansive T := by
@@ -319,6 +310,7 @@ theorem isMetricFirmlyNonexpansive_iff_add_sq_le {T : E → E} :
   simp only [isMetricFirmlyNonexpansive_iff]; refine forall₂_congr fun x y ↦ ?_
   rw [show (x - T x) - (y - T y) = (x - y) - (T x - T y) by abel,
     metricNorm_sub_sq_of_isPositive hP (x - y) (T x - T y),
+    metricNorm_sq_of_isPositive hP (T x - T y),
     inner_comm_of_isPositive hP (x - y) (T x - T y)]
   constructor <;> intro h <;> linarith
 
@@ -336,10 +328,11 @@ theorem isMetricFirmlyNonexpansive_iff_isMetricNonexpansive_reflectedOp {T : E �
   have hsub : ((2 : ℝ) • T x - x) - ((2 : ℝ) • T y - y) = (2 : ℝ) • (T x - T y) - (x - y) := by
     rw [smul_sub]; abel
   have hexp : metricNorm P ((2 : ℝ) • (T x - T y) - (x - y)) ^ 2 =
-      4 * metricNorm P (T x - T y) ^ 2 - 4 * ⟪T x - T y, P (x - y)⟫_ℝ +
+      4 * ⟪T x - T y, P (T x - T y)⟫_ℝ - 4 * ⟪T x - T y, P (x - y)⟫_ℝ +
         metricNorm P (x - y) ^ 2 := by
     rw [metricNorm_sub_sq_of_isPositive hP ((2 : ℝ) • (T x - T y)) (x - y),
-      metricNorm_smul, abs_of_pos (by norm_num : (0 : ℝ) < 2), real_inner_smul_left]; ring
+      metricNorm_smul, abs_of_pos (by norm_num : (0 : ℝ) < 2), mul_pow,
+      metricNorm_sq_of_isPositive hP (T x - T y), real_inner_smul_left]; ring
   have hsq : metricNorm P ((2 : ℝ) • (T x - T y) - (x - y)) ≤ metricNorm P (x - y) ↔
       metricNorm P ((2 : ℝ) • (T x - T y) - (x - y)) ^ 2 ≤ metricNorm P (x - y) ^ 2 :=
     ⟨fun h ↦ pow_le_pow_left₀ (metricNorm_nonneg P _) h 2, fun h ↦ by
@@ -367,8 +360,9 @@ theorem isMetricFirmlyNonexpansive_of_precond_mem {F : E → Set E} (hF : IsSetM
   fun x y ↦ by
     have hmono := hF (hT x) (hT y)
     rw [show P (x - T x) - P (y - T y) = P (x - y) - P (T x - T y) by
-      rw [← map_sub, ← map_sub]; congr 1; abel,
-      inner_sub_right, ← metricNorm_sq_of_isPositive hP (T x - T y)] at hmono; linarith
+      rw [← map_sub, ← map_sub]; congr 1; abel, inner_sub_right] at hmono
+    have _ := hP
+    linarith
 end MetricFirmEquivalences
 
 /-- If $P(z - T(z)) \in F(T(z))$ for all $z$, then $\mathrm{Fix}(T) \subseteq \mathrm{zer}(F)$. -/
@@ -389,18 +383,19 @@ include hP
 
 private lemma lieder_potential_nonpos {N : E → E} (hN : IsMetricNonexpansive P N) (z₀ : E) :
     ∀ k : ℕ, ((k : ℝ) * ((k : ℝ) + 1) / 2) *
-        metricNorm P (halpernIter N z₀ k - N (halpernIter N z₀ k)) ^ 2 +
+        metricNorm P (liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)) ^ 2 +
       ((k : ℝ) + 1) *
-        ⟪halpernIter N z₀ k - N (halpernIter N z₀ k), P (halpernIter N z₀ k - z₀)⟫_ℝ ≤ 0 := by
+        ⟪liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k),
+          P (liederHalpernIter N z₀ k - z₀)⟫_ℝ ≤ 0 := by
   intro k; induction k with
   | zero => simp
   | succ k ih =>
-    set z := halpernIter N z₀ k; set z' := halpernIter N z₀ (k + 1)
+    set z := liederHalpernIter N z₀ k; set z' := liederHalpernIter N z₀ (k + 1)
     set a := z - N z; set b := z' - N z'; set s := z' - z; set n : ℝ := (k : ℝ) + 1
     have hn1_pos : (0 : ℝ) < n + 1 := by positivity
     have hns : (n + 1) • s = -(n • a) - (z - z₀) := by
       have hz' : z' = (n / (n + 1)) • N z + (1 / (n + 1)) • z₀ := by
-        dsimp only [z', z, n]; rw [halpernIter_succ]; ring_nf
+        dsimp only [z', z, n]; rw [liederHalpernIter_succ]; ring_nf
       calc (n + 1) • s = (n + 1) • ((n / (n + 1)) • N z + (1 / (n + 1)) • z₀ - z) := by
             dsimp only [s]; rw [hz']
         _ = ((n + 1) * (n / (n + 1))) • N z + ((n + 1) * (1 / (n + 1))) • z₀ -
@@ -455,9 +450,9 @@ map $N : E \to E$ and fixed point $z^\star \in \mathrm{Fix}(N)$,
 $\|z_k - N(z_k)\|_P \le \frac{2 \|z_0 - z^\star\|_P}{k + 1}$. -/
 theorem metricNorm_sub_halpernIter_le {N : E → E} (hN : IsMetricNonexpansive P N)
     {zStar : E} (hzStar : zStar ∈ Function.fixedPoints N) (z₀ : E) (k : ℕ) :
-    metricNorm P (halpernIter N z₀ k - N (halpernIter N z₀ k)) ≤
+    metricNorm P (liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)) ≤
       2 * metricNorm P (z₀ - zStar) / (k + 1 : ℝ) := by
-  set z := halpernIter N z₀ k; set u := z - N z
+  set z := liederHalpernIter N z₀ k; set u := z - N z
   have hMk : ((k : ℝ) * ((k : ℝ) + 1) / 2) * metricNorm P u ^ 2 +
       ((k : ℝ) + 1) * ⟪u, P (z - z₀)⟫_ℝ ≤ 0 := lieder_potential_nonpos hP hN z₀ k
   have hfix_sq : metricNorm P (N z - zStar) ^ 2 ≤ metricNorm P (z - zStar) ^ 2 :=
@@ -492,11 +487,12 @@ theorem metricNorm_sub_halpernIter_le {N : E → E} (hN : IsMetricNonexpansive P
 theorem metricNorm_sub_halpernIter_le_div_metricInfDist {N : E → E}
     (hN : IsMetricNonexpansive P N) (hFix : (Function.fixedPoints N).Nonempty)
     (z₀ : E) (k : ℕ) :
-    metricNorm P (halpernIter N z₀ k - N (halpernIter N z₀ k)) ≤
+    metricNorm P (liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)) ≤
       2 * metricInfDist P z₀ (Function.fixedPoints N) / (k + 1 : ℝ) := by
   have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   rw [le_div_iff₀ hk1]
-  have hle : metricNorm P (halpernIter N z₀ k - N (halpernIter N z₀ k)) * ((k : ℝ) + 1) / 2 ≤
+  have hle :
+      metricNorm P (liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)) * ((k : ℝ) + 1) / 2 ≤
       metricInfDist P z₀ (Function.fixedPoints N) :=
     le_metricInfDist P hFix fun _ hzStar ↦ by
       linarith [(le_div_iff₀ hk1).mp (metricNorm_sub_halpernIter_le hP hN hzStar z₀ k)]
@@ -531,7 +527,7 @@ theorem metricNorm_sub_reflectedHalpernIter_le_div_metricInfDist {T : E → E}
 /-- Anchor-ball invariance $\|z_k - z^\star\|_P \le \|z_0 - z^\star\|_P$ for Halpern iterates. -/
 theorem metricNorm_halpernIter_sub_le {N : E → E} (hN : IsMetricNonexpansive P N)
     {zStar : E} (hzStar : zStar ∈ Function.fixedPoints N) (z₀ : E) (k : ℕ) :
-    metricNorm P (halpernIter N z₀ k - zStar) ≤ metricNorm P (z₀ - zStar) := by
+    metricNorm P (liederHalpernIter N z₀ k - zStar) ≤ metricNorm P (z₀ - zStar) := by
   induction k with
   | zero => exact le_rfl
   | succ k ih =>
@@ -542,26 +538,29 @@ theorem metricNorm_halpernIter_sub_le {N : E → E} (hN : IsMetricNonexpansive P
       field_simp [hpos.ne']; ring
     have hz1 : (((k : ℝ) + 1) / ((k : ℝ) + 2)) • zStar + (1 / ((k : ℝ) + 2)) • zStar = zStar :=
       by rw [← add_smul, hsum, one_smul]
-    have hsplit : halpernIter N z₀ (k + 1) - zStar =
-        (((k : ℝ) + 1) / ((k : ℝ) + 2)) • (N (halpernIter N z₀ k) - N zStar) +
+    have hsplit : liederHalpernIter N z₀ (k + 1) - zStar =
+        (((k : ℝ) + 1) / ((k : ℝ) + 2)) • (N (liederHalpernIter N z₀ k) - N zStar) +
           (1 / ((k : ℝ) + 2)) • (z₀ - zStar) := by
-      rw [halpernIter_succ, hzStar.eq, smul_sub, smul_sub]
-      calc (((k : ℝ) + 1) / ((k : ℝ) + 2)) • N (halpernIter N z₀ k) +
+      rw [liederHalpernIter_succ, hzStar.eq, smul_sub, smul_sub]
+      calc (((k : ℝ) + 1) / ((k : ℝ) + 2)) • N (liederHalpernIter N z₀ k) +
               (1 / ((k : ℝ) + 2)) • z₀ - zStar
-          = (((k : ℝ) + 1) / ((k : ℝ) + 2)) • N (halpernIter N z₀ k) + (1 / ((k : ℝ) + 2)) • z₀ -
+          = (((k : ℝ) + 1) / ((k : ℝ) + 2)) • N (liederHalpernIter N z₀ k) +
+              (1 / ((k : ℝ) + 2)) • z₀ -
               ((((k : ℝ) + 1) / ((k : ℝ) + 2)) • zStar + (1 / ((k : ℝ) + 2)) • zStar) := by
             rw [hz1]
         _ = _ := by abel
-    calc metricNorm P (halpernIter N z₀ (k + 1) - zStar)
-        ≤ metricNorm P ((((k : ℝ) + 1) / ((k : ℝ) + 2)) • (N (halpernIter N z₀ k) - N zStar)) +
+    calc metricNorm P (liederHalpernIter N z₀ (k + 1) - zStar)
+        ≤ metricNorm P
+            ((((k : ℝ) + 1) / ((k : ℝ) + 2)) • (N (liederHalpernIter N z₀ k) - N zStar)) +
             metricNorm P ((1 / ((k : ℝ) + 2)) • (z₀ - zStar)) := by
           rw [hsplit]; exact metricNorm_add_le_of_isPositive hP _ _
-      _ = (((k : ℝ) + 1) / ((k : ℝ) + 2)) * metricNorm P (N (halpernIter N z₀ k) - N zStar) +
+      _ = (((k : ℝ) + 1) / ((k : ℝ) + 2)) *
+            metricNorm P (N (liederHalpernIter N z₀ k) - N zStar) +
             (1 / ((k : ℝ) + 2)) * metricNorm P (z₀ - zStar) := by
           rw [metricNorm_smul, metricNorm_smul, abs_of_nonneg h1, abs_of_nonneg h2]
-      _ ≤ (((k : ℝ) + 1) / ((k : ℝ) + 2)) * metricNorm P (halpernIter N z₀ k - zStar) +
+      _ ≤ (((k : ℝ) + 1) / ((k : ℝ) + 2)) * metricNorm P (liederHalpernIter N z₀ k - zStar) +
             (1 / ((k : ℝ) + 2)) * metricNorm P (z₀ - zStar) := by
-          gcongr; exact hN (halpernIter N z₀ k) zStar
+          gcongr; exact hN (liederHalpernIter N z₀ k) zStar
       _ ≤ (((k : ℝ) + 1) / ((k : ℝ) + 2)) * metricNorm P (z₀ - zStar) +
             (1 / ((k : ℝ) + 2)) * metricNorm P (z₀ - zStar) := by gcongr
       _ = metricNorm P (z₀ - zStar) := by rw [← add_mul, hsum, one_mul]
@@ -569,7 +568,7 @@ theorem metricNorm_halpernIter_sub_le {N : E → E} (hN : IsMetricNonexpansive P
 /-- Anchor-ball invariance in infimal distance for Halpern iterates of a $P$-nonexpansive map. -/
 theorem metricInfDist_halpernIter_le {N : E → E} (hN : IsMetricNonexpansive P N)
     (hFix : (Function.fixedPoints N).Nonempty) (z₀ : E) (k : ℕ) :
-    metricInfDist P (halpernIter N z₀ k) (Function.fixedPoints N) ≤
+    metricInfDist P (liederHalpernIter N z₀ k) (Function.fixedPoints N) ≤
       metricInfDist P z₀ (Function.fixedPoints N) :=
   le_metricInfDist P hFix fun _ hzStar ↦
     (metricInfDist_le_metricNorm P hzStar).trans (metricNorm_halpernIter_sub_le hP hN hzStar z₀ k)
@@ -590,14 +589,15 @@ theorem metricInfDist_apply_le {P : E →L[ℝ] E} {T : E → E}
 /-- **Lieder's exact $O(1/(k+1))$ rate** in the standard Hilbert norm for a $1$-Lipschitz map. -/
 theorem norm_sub_halpernIter_le {N : E → E} (hN : LipschitzWith 1 N)
     {zStar : E} (hzStar : zStar ∈ Function.fixedPoints N) (z₀ : E) (k : ℕ) :
-    ‖halpernIter N z₀ k - N (halpernIter N z₀ k)‖ ≤ 2 * ‖z₀ - zStar‖ / (k + 1 : ℝ) := by
+    ‖liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)‖ ≤
+      2 * ‖z₀ - zStar‖ / (k + 1 : ℝ) := by
   simpa only [metricNorm_id] using metricNorm_sub_halpernIter_le ContinuousLinearMap.isPositive_id
     (isMetricNonexpansive_id_iff.mpr hN) hzStar z₀ k
 
 /-- Infimal-distance form of Lieder's exact $O(1/(k+1))$ rate in the standard Hilbert norm. -/
 theorem norm_sub_halpernIter_le_div_infDist {N : E → E} (hN : LipschitzWith 1 N)
     (hFix : (Function.fixedPoints N).Nonempty) (z₀ : E) (k : ℕ) :
-    ‖halpernIter N z₀ k - N (halpernIter N z₀ k)‖ ≤
+    ‖liederHalpernIter N z₀ k - N (liederHalpernIter N z₀ k)‖ ≤
       2 * Metric.infDist z₀ (Function.fixedPoints N) / (k + 1 : ℝ) := by
   simpa only [metricNorm_id, metricInfDist_id] using
     metricNorm_sub_halpernIter_le_div_metricInfDist ContinuousLinearMap.isPositive_id
@@ -925,7 +925,7 @@ theorem exists_degenerate_isPositive_isMetricFirmlyNonexpansive_not_lipschitzWit
   · simp [P, WithLp.prod_inner_apply]
   · simp [P, WithLp.prod_inner_apply]
   · have hP0 : P (T u - T w) = 0 := by apply WithLp.ofLp_injective; apply Prod.ext <;> simp [P, T]
-    rw [metricNorm_def, hP0, inner_zero_right, Real.sqrt_zero, sq, mul_zero,
+    rw [hP0, inner_zero_right,
       show ⟪T u - T w, P (u - w)⟫_ℝ = 0 by simp [P, T, WithLp.prod_inner_apply]]
   · let v : WithLp 2 (E × E) := WithLp.toLp 2 (0, e)
     have hdist := hlip.dist_le_mul v 0
@@ -945,7 +945,8 @@ $\|z_0 - N(z_0)\| = 2 \|z_0 - 0\| / (0 + 1) > 0$. -/
 theorem exists_halpernIter_lieder_rate_tight :
     ∃ (N : E → E) (z₀ zStar : E),
       LipschitzWith 1 N ∧ zStar ∈ Function.fixedPoints N ∧ 0 < ‖z₀ - zStar‖ ∧
-        ‖halpernIter N z₀ 0 - N (halpernIter N z₀ 0)‖ = 2 * ‖z₀ - zStar‖ / (0 + 1 : ℝ) := by
+        ‖liederHalpernIter N z₀ 0 - N (liederHalpernIter N z₀ 0)‖ =
+          2 * ‖z₀ - zStar‖ / (0 + 1 : ℝ) := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   refine ⟨fun x ↦ -x, v, 0, lipschitzWith_one_neg_id, by simp [Function.IsFixedPt],
     by simpa using norm_pos_iff.mpr hv, by simp [sub_neg_eq_add, ← two_smul ℝ v, norm_smul]⟩

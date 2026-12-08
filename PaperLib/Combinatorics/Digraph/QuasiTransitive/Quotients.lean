@@ -59,7 +59,7 @@ private theorem IsQuasiTransitive.adj_of_toSCC_lt_left {D : Digraph V} (hD : D.I
   intro a hrev; induction hrev with
   | refl => intro _; exact huw
   | @tail c a huc hca ih =>
-    intro ha; have hca' : D.Adj a c := (reverse_adj D c a).mp hca
+    intro ha; have hca' : D.Adj a c := reverse_adj.mp hca
     have hc_scc : D.toSCC c = D.toSCC x :=
       le_antisymm (hux ▸ toSCC_le_iff.mpr (reflTransGen_reverse_iff.mp huc))
         (ha ▸ toSCC_le_of_adj hca')

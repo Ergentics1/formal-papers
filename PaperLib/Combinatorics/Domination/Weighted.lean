@@ -643,7 +643,7 @@ theorem mem_domAlteration {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGra
 theorem isDominatingSet_domAlteration {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (A : Finset V) :
     G.IsDominatingSet (G.domAlteration A : Set V) := by
-  intro u hu
+  refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
   have hu' : u ∉ G.domAlteration A := by simpa using hu
   rw [mem_domAlteration, not_or, not_not] at hu'
   obtain ⟨huA, huN⟩ := hu'
@@ -1020,10 +1020,11 @@ theorem weightedDomination_bounds_top_fin_two :
     norm_num
   have hdom0 :
       (⊤ : SimpleGraph (Fin 2)).IsDominatingSet (({0} : Finset (Fin 2)) : Set (Fin 2)) := by
-    intro u hu
+    rw [isDominatingSet_iff]
+    intro u
     fin_cases u
-    · exact absurd (by simp) hu
-    · exact ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by decide⟩
   have hw_low : ∀ D : Finset (Fin 2),
       (⊤ : SimpleGraph (Fin 2)).IsDominatingSet (D : Set (Fin 2)) →
         (2 : ℝ) ≤ subsetWeight (![2, 5] : Fin 2 → ℝ) D := by
@@ -1084,13 +1085,14 @@ theorem weightedDomination_bounds_cycleGraph_five :
   have hminDeg : (cycleGraph 5).minDegree = 2 := hreg.minDegree_eq
   have hdom5 : (cycleGraph 5).dominationNumber = 2 := by
     refine le_antisymm ?_ ?_
-    · refine (cycleGraph 5).dominationNumber_le_of_isDominatingSet (S := {0, 2}) fun u hu ↦ ?_
+    · refine (cycleGraph 5).dominationNumber_le_of_isDominatingSet (S := {0, 2})
+        (isDominatingSet_iff.mpr fun u ↦ ?_)
       fin_cases u
-      · exact absurd (by simp) hu
-      · exact ⟨0, by simp, by decide⟩
-      · exact absurd (by simp) hu
-      · exact ⟨2, by simp, by decide⟩
-      · exact ⟨0, by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨0, by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨2, by simp, by decide⟩
+      · exact Or.inr ⟨0, by simp, by decide⟩
     · obtain ⟨S, hS, hcard⟩ := (cycleGraph 5).exists_isDominatingSet_card_eq_dominationNumber
       rw [← hcard]
       by_contra! hlt
@@ -1098,7 +1100,7 @@ theorem weightedDomination_bounds_cycleGraph_five :
       · rw [Finset.card_eq_zero.mp hc0, Finset.coe_empty, isDominatingSet_empty_iff] at hS
         exact hS.false 0
       · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc1
-        obtain ⟨w, hw, hadj⟩ := hS (v + 2) (by simp)
+        obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hS (v + 2)).resolve_left (by simp)
         obtain rfl : v = w := (Finset.mem_singleton.mp hw).symm
         fin_cases v <;> revert hadj <;> decide
   refine ⟨by rw [weightedDominationNumber_const_one, hdom5]; norm_num, hminDeg, ?_, ?_⟩
@@ -1144,10 +1146,11 @@ theorem weightedDominationNumber_lt_minCardWeightedDominationNumber_witness :
       (⊤ : SimpleGraph (Fin 2)).minCardWeightedDominationNumber (![-3, -2] : Fin 2 → ℝ) = -3 := by
     have hdom0 :
         (⊤ : SimpleGraph (Fin 2)).IsDominatingSet (({0} : Finset (Fin 2)) : Set (Fin 2)) := by
-      intro u hu
+      rw [isDominatingSet_iff]
+      intro u
       fin_cases u
-      · exact absurd (by simp) hu
-      · exact ⟨0, by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨0, by simp, by decide⟩
     have hc0 : ({0} : Finset (Fin 2)).card = (⊤ : SimpleGraph (Fin 2)).dominationNumber := by
       rw [dominationNumber_top_fin_two]; rfl
     refine le_antisymm ?_ ?_
@@ -1222,11 +1225,12 @@ theorem not_minCardWeightedDominationNumber_le_alonSpencer_mul_aveWeight_witness
       rw [hv]
       exact hdeg_ge v
   have hdom1 : (pathGraph 3).IsDominatingSet (({1} : Finset (Fin 3)) : Set (Fin 3)) := by
-    intro u hu
+    rw [isDominatingSet_iff]
+    intro u
     fin_cases u
-    · exact ⟨1, by simp, by decide⟩
-    · exact absurd (by simp) hu
-    · exact ⟨1, by simp, by decide⟩
+    · exact Or.inr ⟨1, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨1, by simp, by decide⟩
   have hdomNum : (pathGraph 3).dominationNumber = 1 := by
     refine le_antisymm ?_ (pathGraph 3).one_le_dominationNumber_of_nonempty
     exact (pathGraph 3).dominationNumber_le_of_isDominatingSet hdom1
@@ -1236,12 +1240,12 @@ theorem not_minCardWeightedDominationNumber_le_alonSpencer_mul_aveWeight_witness
     obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc
     fin_cases v
     · exfalso
-      obtain ⟨w, hw, hadj⟩ := hD 2 (by simp)
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD 2).resolve_left (by simp)
       obtain rfl : w = 0 := Finset.mem_singleton.mp hw
       revert hadj; decide
     · rfl
     · exfalso
-      obtain ⟨w, hw, hadj⟩ := hD 0 (by simp)
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD 0).resolve_left (by simp)
       obtain rfl : w = 2 := Finset.mem_singleton.mp hw
       revert hadj; decide
   have hmcd :
@@ -1253,11 +1257,12 @@ theorem not_minCardWeightedDominationNumber_le_alonSpencer_mul_aveWeight_witness
     rw [← hEq, huniq1 D hD hc, subsetWeight_singleton]
     norm_num
   have hdom02 : (pathGraph 3).IsDominatingSet (({0, 2} : Finset (Fin 3)) : Set (Fin 3)) := by
-    intro u hu
+    rw [isDominatingSet_iff]
+    intro u
     fin_cases u
-    · exact absurd (by simp) hu
-    · exact ⟨0, by simp, by decide⟩
-    · exact absurd (by simp) hu
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
   have hwd : (pathGraph 3).weightedDominationNumber (![1, 20, 1] : Fin 3 → ℝ) = 2 := by
     refine le_antisymm ?_ ?_
     · refine ((pathGraph 3).weightedDominationNumber_le_of_isDominatingSet hdom02 _).trans_eq ?_
@@ -1273,14 +1278,14 @@ theorem not_minCardWeightedDominationNumber_le_alonSpencer_mul_aveWeight_witness
             subsetWeight_mono (fun v ↦ (hpos v).le) (Finset.singleton_subset_iff.mpr h1)
       · have h0 : (0 : Fin 3) ∈ D := by
           by_contra h0
-          obtain ⟨w, hw, hadj⟩ := hD 0 h0
+          obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD 0).resolve_left h0
           fin_cases w
           · exact h0 hw
           · exact h1 hw
           · revert hadj; decide
         have h2 : (2 : Fin 3) ∈ D := by
           by_contra h2
-          obtain ⟨w, hw, hadj⟩ := hD 2 h2
+          obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD 2).resolve_left h2
           fin_cases w
           · revert hadj; decide
           · exact h1 hw

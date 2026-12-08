@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.BlockDesign.SteinerTriple
 public import PaperLib.Combinatorics.Hypergraph.Defs
+public import PaperLib.Combinatorics.Hypergraph.LinearBerge
 public import PaperLib.Combinatorics.Hypergraph.Uniform
 
 import Mathlib.Algebra.Field.ZMod
@@ -15,8 +16,8 @@ Linearity, matching cardinality bounds, proper and list edge colorings, `chromat
 
 ## Main declarations
 
-- `TauCeti.UniformHypergraph.IsLinear`, `isLinear_def`, `isLinear_iff`, `isLinear_empty`,
-  `IsLinear.subset`, `IsLinear.mapEquiv`, `isLinear_iff_toHypergraph`,
+- `TauCeti.UniformHypergraph.isLinear_iff`, `IsLinear.subset`, `isLinear_mapEquiv_iff`,
+  `isLinear_iff_toHypergraph`, `toHypergraph_isLinear_iff`,
   `card_biUnion_of_pairwiseDisjoint`, `card_sdiff_biUnion_of_pairwiseDisjoint`,
   `mul_card_le_card_of_pairwiseDisjoint`, `one_le_maxDegree`, `maxDegree_le_card_edges`.
 - `TauCeti.UniformHypergraph.IsProperEdgeColoring`, `IsEdgeColorable`, `chromaticIndex`,
@@ -50,61 +51,29 @@ section LinearityAndMatchings
 
 variable {k : ℕ} {U V : Type*}
 
-/-- A `k`-uniform hypergraph `H` is **linear** if distinct edges share at most one vertex. -/
-def IsLinear [DecidableEq V] (H : UniformHypergraph k V) : Prop :=
-  ∀ ⦃e₁⦄, e₁ ∈ H.edges → ∀ ⦃e₂⦄, e₂ ∈ H.edges → e₁ ≠ e₂ → #(e₁ ∩ e₂) ≤ 1
-
-/-- Definitional unfolding of `TauCeti.UniformHypergraph.IsLinear`. -/
-lemma isLinear_def [DecidableEq V] (H : UniformHypergraph k V) :
-    H.IsLinear ↔
-      ∀ ⦃e₁⦄, e₁ ∈ H.edges → ∀ ⦃e₂⦄, e₂ ∈ H.edges → e₁ ≠ e₂ → #(e₁ ∩ e₂) ≤ 1 := Iff.rfl
-
 /-- Characterization of `TauCeti.UniformHypergraph.IsLinear`. -/
 @[simp, grind =] theorem isLinear_iff [DecidableEq V] {H : UniformHypergraph k V} :
     H.IsLinear ↔
-      ∀ ⦃e₁⦄, e₁ ∈ H.edges → ∀ ⦃e₂⦄, e₂ ∈ H.edges → e₁ ≠ e₂ → #(e₁ ∩ e₂) ≤ 1 := Iff.rfl
-
-/-- The empty `k`-uniform hypergraph is linear. -/
-theorem isLinear_empty (k : ℕ) (V : Type*) [DecidableEq V] : (empty k V).IsLinear := by simp
+      ∀ ⦃e₁⦄, e₁ ∈ H.edges → ∀ ⦃e₂⦄, e₂ ∈ H.edges → e₁ ≠ e₂ → #(e₁ ∩ e₂) ≤ 1 :=
+  isLinear_iff_card_inter_le_one
 
 /-- Any subhypergraph of a linear `k`-uniform hypergraph is linear. -/
-theorem IsLinear.subset [DecidableEq V] {H₁ H₂ : UniformHypergraph k V} (h : H₂.IsLinear)
+theorem IsLinear.subset {H₁ H₂ : UniformHypergraph k V} (h : H₂.IsLinear)
     (hsub : H₁.edges ⊆ H₂.edges) : H₁.IsLinear :=
-  fun _ he₁ _ he₂ hne ↦ h (hsub he₁) (hsub he₂) hne
-
-/-- Pushing forward a linear `k`-uniform hypergraph along a bijection preserves linearity. -/
-theorem IsLinear.mapEquiv [DecidableEq U] [DecidableEq V] {H : UniformHypergraph k U}
-    (h : H.IsLinear) (φ : U ≃ V) : (H.mapEquiv φ).IsLinear := by
-  intro e₁ he₁ e₂ he₂ hne
-  rw [← Finset.card_map φ.symm.toEmbedding]
-  refine (Finset.card_le_card fun u hu ↦ ?_).trans (h (mem_mapEquiv_edges_iff.mp he₁)
-    (mem_mapEquiv_edges_iff.mp he₂) fun heq ↦
-    hne ((Finset.mapEmbedding φ.symm.toEmbedding).injective heq))
-  rcases Finset.mem_map.mp hu with ⟨v, hv, rfl⟩
-  exact Finset.mem_inter.mpr ⟨Finset.mem_map_of_mem _ (Finset.mem_inter.mp hv).1,
-    Finset.mem_map_of_mem _ (Finset.mem_inter.mp hv).2⟩
+  h.of_edges_subset hsub
 
 /-- Equivalence pushforward preserves and reflects linearity. -/
-theorem isLinear_mapEquiv_iff [DecidableEq U] [DecidableEq V] (φ : U ≃ V)
+theorem isLinear_mapEquiv_iff (φ : U ≃ V)
     (H : UniformHypergraph k U) : (H.mapEquiv φ).IsLinear ↔ H.IsLinear :=
   ⟨fun h ↦ by simpa using h.mapEquiv φ.symm, fun h ↦ h.mapEquiv φ⟩
 
 /-- Linearity of `H` is equivalent to linearity of `H.toHypergraph`. -/
-theorem isLinear_iff_toHypergraph [DecidableEq V] (H : UniformHypergraph k V) :
-    H.IsLinear ↔ H.toHypergraph.IsLinear := by
-  rw [isLinear_iff, Hypergraph.isLinear_def]
-  refine ⟨fun h s hs t ht hst a ha b hb ↦ ?_, fun h e₁ he₁ e₂ he₂ hne ↦ ?_⟩
-  · rw [toHypergraph_edgeSet] at hs ht
-    rcases hs with ⟨e₁, he₁, rfl⟩; rcases ht with ⟨e₂, he₂, rfl⟩
-    exact Finset.card_le_one.mp (h he₁ he₂ fun heq ↦ hst (congrArg SetLike.coe heq))
-      a (Finset.mem_inter.mpr ha) b (Finset.mem_inter.mpr hb)
-  · exact Finset.card_le_one.mpr fun a ha b hb ↦ h (coe_mem_toHypergraph_edgeSet.mpr he₁)
-      (coe_mem_toHypergraph_edgeSet.mpr he₂) (Finset.coe_injective.ne hne)
-      (Finset.mem_inter.mp ha) (Finset.mem_inter.mp hb)
+theorem isLinear_iff_toHypergraph (H : UniformHypergraph k V) :
+    H.IsLinear ↔ H.toHypergraph.IsLinear := isLinear_toHypergraph_iff.symm
 
 /-- Linearity of `H.toHypergraph` is equivalent to linearity of `H`. -/
-theorem toHypergraph_isLinear_iff [DecidableEq V] (H : UniformHypergraph k V) :
-    H.toHypergraph.IsLinear ↔ H.IsLinear := H.isLinear_iff_toHypergraph.symm
+theorem toHypergraph_isLinear_iff (H : UniformHypergraph k V) :
+    H.toHypergraph.IsLinear ↔ H.IsLinear := isLinear_toHypergraph_iff
 
 /-- A matching `M ⊆ H.edges` in a `k`-uniform hypergraph covers `k * #M` vertices. -/
 theorem card_biUnion_of_pairwiseDisjoint [DecidableEq V] {H : UniformHypergraph k V}
@@ -1291,7 +1260,8 @@ theorem exists_edgeColoring_separation_witnesses :
     exact hcprop h01 h12 (by decide) (Finset.not_disjoint_iff.mpr ⟨1, by simp, by simp⟩)
       ((Finset.mem_singleton.mp (hcL _ h01)).trans (Finset.mem_singleton.mp (hcL _ h12)).symm)
   refine ⟨hs1, ⟨P3, hP3_deg, hP3_lci, by omega⟩, ⟨nonlin, fun hlin ↦ ?_⟩⟩
-  have hcard := hlin (by simp [nonlin] : ({0, 1, 2} : Finset (Fin 4)) ∈ nonlin.edges)
+  have hcard := hlin.card_inter_le_one
+    (by simp [nonlin] : ({0, 1, 2} : Finset (Fin 4)) ∈ nonlin.edges)
     (by simp [nonlin] : ({0, 1, 3} : Finset (Fin 4)) ∈ nonlin.edges) (by decide)
   have hge : 2 ≤ #(({0, 1, 2} : Finset (Fin 4)) ∩ {0, 1, 3}) := by decide
   omega

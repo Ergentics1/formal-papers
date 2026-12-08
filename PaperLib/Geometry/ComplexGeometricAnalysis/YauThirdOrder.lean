@@ -316,7 +316,7 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
     (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
@@ -327,7 +327,7 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     {M_F C_F : ℝ} (hMF_nn : 0 ≤ M_F) (hCF_nn : 0 ≤ C_F) :
     ∃ C_Q C_S : ℝ, 0 < C_Q ∧ 0 < C_S ∧
       let C_ell : ℝ := max 1 (max C_Q (Real.exp M_F * C_Q ^ (n - 1)))
-      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahler E)
+      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahlerForm E)
         (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         (∀ x, |F x| ≤ M_F) →
         (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
@@ -491,7 +491,7 @@ section CoverAndAtlasGradientBounds
 theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (cov : HolomorphicCover E M n)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {c₀ C₀ C_H C_ell C_S : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hc₀_le : c₀ ≤ C₀)
     (hCH_nn : 0 ≤ C_H) (hCell_ge1 : 1 ≤ C_ell)
     (hcov_σ : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
@@ -534,8 +534,8 @@ theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [N
   have hCΓτ_nn : 0 ≤ C_Γτ := by positivity
   let σi := cov.pullbackForm σ i
   let τi := cov.pullbackForm τ i
-  have hσi : σi.IsKahler (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
-  have hτi : τi.IsKahler (Fin n → ℂ) := cov.pullbackForm_isKahler hτ i
+  have hσi : σi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
+  have hτi : τi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hτ i
   have hH_inv_bd : ∀ a b : Fin n, ‖(hermMat σi z)⁻¹ a b‖ ≤ c₀⁻¹ :=
     (norm_entry_le_and_inv_le_of_posDef_bounds (hermMat_posDef hσi z) hc₀ hc₀_le
       (hcov_σ i z hz).1).2
@@ -925,7 +925,7 @@ theorem yau_c2_holder_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace �
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
     (cov : HolomorphicCover E M n) (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
     (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
@@ -939,7 +939,7 @@ theorem yau_c2_holder_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace �
     let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
     ∃ C_2α C_ell : ℝ, 0 < C_2α ∧ 1 ≤ C_ell ∧
-      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahler E →
+      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahlerForm E →
         TauCeti.Manifold.avgCLM 2 A α
           (TauCeti.Manifold.ManifoldCkHolder.ofSmooth A hα1.le φ) = 0 →
         ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),

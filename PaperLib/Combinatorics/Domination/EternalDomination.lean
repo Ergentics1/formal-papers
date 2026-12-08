@@ -867,7 +867,9 @@ theorem dominationNumber_le_indepNum [Fintype V] (G : SimpleGraph V) :
   classical
   obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
   have hdom : G.IsDominatingSet (I : Set V) := by
-    intro u hu
+    rw [isDominatingSet_iff]
+    intro u
+    refine or_iff_not_imp_left.mpr fun hu ↦ ?_
     by_contra hno
     push Not at hno
     have hind : G.IsIndepSet ((insert u I : Finset V) : Set V) := by
@@ -938,7 +940,7 @@ theorem IsCliquePartition.eternalDominationNumber_le [Fintype V] {G : SimpleGrap
     refine ⟨hℱ_ne, ?_, ?_⟩
     · rintro D ⟨f, hf, rfl⟩
       rw [G.mem_dominatingSetsOfCard]
-      refine ⟨fun u hu ↦ ?_, ?_⟩
+      refine ⟨isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_, ?_⟩
       · have hu_mem : u ∈ ⋃ i : Fin k, P i := hP_prop.2.2 ▸ Set.mem_univ u
         obtain ⟨i, hui⟩ := Set.mem_iUnion.mp hu_mem
         let i' : Idx := ⟨i, u, hui⟩
@@ -1071,13 +1073,14 @@ theorem eternalDominationNumber_cycleGraph_four :
 
 private lemma dominationNumber_cycleGraph_five : (cycleGraph 5).dominationNumber = 2 := by
   have hdom2 : (cycleGraph 5).IsDominatingSet (({0, 2} : Finset (Fin 5)) : Set (Fin 5)) := by
-    intro u hu
+    rw [isDominatingSet_iff]
+    intro u
     fin_cases u
-    · simp at hu
-    · exact ⟨0, by simp, by decide⟩
-    · simp at hu
-    · exact ⟨2, by simp, by decide⟩
-    · exact ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨0, by simp, by decide⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨2, by simp, by decide⟩
+    · exact Or.inr ⟨0, by simp, by decide⟩
   have hup : (cycleGraph 5).dominationNumber ≤ 2 :=
     ((cycleGraph 5).dominationNumber_le_of_isDominatingSet hdom2).trans_eq (by decide)
   obtain ⟨S, hS, hcard⟩ := (cycleGraph 5).exists_isDominatingSet_card_eq_dominationNumber
@@ -1091,7 +1094,7 @@ private lemma dominationNumber_cycleGraph_five : (cycleGraph 5).dominationNumber
       have hnot : v + 2 ∉ (({v} : Finset (Fin 5)) : Set (Fin 5)) := by
         simp only [Finset.coe_singleton, Set.mem_singleton_iff]
         fin_cases v <;> decide
-      obtain ⟨w, hw, hadj⟩ := hS (v + 2) hnot
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hS (v + 2)).resolve_left hnot
       simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
       rw [hw] at hadj
       fin_cases v <;> exact absurd hadj (by decide)
@@ -1247,7 +1250,7 @@ private lemma not_adj_of_isDominatingSet_card_two_cycleGraph_five {D : Finset (F
   · have hnot : u + 3 ∉ (D : Set (Fin 5)) := by
       rw [hD_eq]
       fin_cases u <;> simp
-    obtain ⟨w, hw, hadjw⟩ := hdom (u + 3) hnot
+    obtain ⟨w, hw, hadjw⟩ := (isDominatingSet_iff.mp hdom (u + 3)).resolve_left hnot
     rw [hD_eq] at hw
     simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
       Set.mem_singleton_iff] at hw
@@ -1256,7 +1259,7 @@ private lemma not_adj_of_isDominatingSet_card_two_cycleGraph_five {D : Finset (F
     have hnot : v + 3 ∉ (D : Set (Fin 5)) := by
       rw [hD_eq]
       fin_cases v <;> simp
-    obtain ⟨w, hw, hadjw⟩ := hdom (v + 3) hnot
+    obtain ⟨w, hw, hadjw⟩ := (isDominatingSet_iff.mp hdom (v + 3)).resolve_left hnot
     rw [hD_eq] at hw
     simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
       Set.mem_singleton_iff] at hw

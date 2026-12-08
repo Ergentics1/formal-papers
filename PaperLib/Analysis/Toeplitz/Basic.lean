@@ -11,10 +11,10 @@ finite square Toeplitz and `(2k + 1)`-banded Toeplitz matrices over general ring
 characteristic-zero fields, and `ℝ`:
 
 - **Toeplitz and `(2k + 1)`-banded predicates and constructors**: `Matrix.IsToeplitz`,
-  `Matrix.IsBanded`, `Matrix.toeplitz`, `Matrix.bandedToeplitz`, `Matrix.IsShiftedSkewSymm`,
-  `Matrix.bandedToeplitzSymPart`, and `Matrix.bandedToeplitzSkewPart`, together with closedness,
-  convexity, entrywise `@[simp]` API, and the equivalence
-  `A.IsToeplitz ∧ A.IsBanded k ↔ ∃ σ δ τ, A = bandedToeplitz n k σ δ τ`.
+  `Matrix.IsSymmBanded`, `Matrix.toeplitzOfInt`, `Matrix.bandedToeplitz`,
+  `Matrix.IsShiftedSkewSymm`, `Matrix.bandedToeplitzSymPart`, and `Matrix.bandedToeplitzSkewPart`,
+  together with closedness, convexity, entrywise `@[simp]` API, and the equivalence
+  `A.IsToeplitz ∧ A.IsSymmBanded k ↔ ∃ σ δ τ, A = bandedToeplitz n k σ δ τ`.
 - **Algebraic, symmetry, and Frobenius norm properties**: linearity, transpose, symmetry and
   shifted skew-symmetry characterizations (`σ = τ` and `σ = -τ` when `k ≤ n / 2`), exact
   Frobenius norm identity for `bandedToeplitz n k σ δ τ` when `k ≤ n`, and symmetric/skew-symmetric
@@ -26,7 +26,7 @@ characteristic-zero fields, and `ℝ`:
 
 ## Main declarations
 
-- `Matrix.IsToeplitz`, `Matrix.IsBanded`, `Matrix.toeplitz`, `Matrix.bandedToeplitz`,
+- `Matrix.IsToeplitz`, `Matrix.IsSymmBanded`, `Matrix.toeplitzOfInt`, `Matrix.bandedToeplitz`,
   `Matrix.IsShiftedSkewSymm`, `Matrix.bandedToeplitzSymPart`, `Matrix.bandedToeplitzSkewPart`.
 - `Matrix.isSymm_bandedToeplitz_iff`, `Matrix.isShiftedSkewSymm_bandedToeplitz_iff`,
   `Matrix.frobenius_norm_sq_bandedToeplitz`, `Matrix.frobenius_inner_eq_zero_of_isSymm_of_skew`,
@@ -124,102 +124,103 @@ theorem convex_setOf_isToeplitz (n : ℕ) :
   intro A hA B hB a b _ _ _
   exact (hA.smul a).add (hB.smul b)
 
-/-- A square matrix `A : Matrix (Fin n) (Fin n) R` is **`(2k + 1)`-banded** if all entries with
-index distance `|i - j| > k` vanish. -/
-def IsBanded {n : ℕ} {R : Type*} [Zero R] (k : ℕ) (A : Matrix (Fin n) (Fin n) R) : Prop :=
+/-- A square matrix `A : Matrix (Fin n) (Fin n) R` is **`(2k + 1)`-banded** (symmetrically banded
+with half-bandwidth `k`) if all entries with index distance `|i - j| > k` vanish. -/
+def IsSymmBanded {n : ℕ} {R : Type*} [Zero R] (k : ℕ) (A : Matrix (Fin n) (Fin n) R) : Prop :=
   ∀ i j : Fin n, i.1 + k < j.1 ∨ j.1 + k < i.1 → A i j = 0
 
-/-- Definitional expansion of `Matrix.IsBanded`. -/
-theorem isBanded_def {n : ℕ} {R : Type*} [Zero R] (k : ℕ) (A : Matrix (Fin n) (Fin n) R) :
-    A.IsBanded k ↔ ∀ i j : Fin n, i.1 + k < j.1 ∨ j.1 + k < i.1 → A i j = 0 :=
+/-- Definitional expansion of `Matrix.IsSymmBanded`. -/
+theorem isSymmBanded_def {n : ℕ} {R : Type*} [Zero R] (k : ℕ) (A : Matrix (Fin n) (Fin n) R) :
+    A.IsSymmBanded k ↔ ∀ i j : Fin n, i.1 + k < j.1 ∨ j.1 + k < i.1 → A i j = 0 :=
   Iff.rfl
 
-/-- Characterization of `Matrix.IsBanded`. -/
-theorem isBanded_iff {n : ℕ} {R : Type*} [Zero R] {k : ℕ} {A : Matrix (Fin n) (Fin n) R} :
-    A.IsBanded k ↔ ∀ i j : Fin n, i.1 + k < j.1 ∨ j.1 + k < i.1 → A i j = 0 :=
+/-- Characterization of `Matrix.IsSymmBanded`. -/
+theorem isSymmBanded_iff {n : ℕ} {R : Type*} [Zero R] {k : ℕ} {A : Matrix (Fin n) (Fin n) R} :
+    A.IsSymmBanded k ↔ ∀ i j : Fin n, i.1 + k < j.1 ∨ j.1 + k < i.1 → A i j = 0 :=
   Iff.rfl
 
-theorem IsBanded.mono {n : ℕ} {R : Type*} [Zero R] {k m : ℕ} (hkm : k ≤ m)
-    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) : A.IsBanded m := by
+theorem IsSymmBanded.mono {n : ℕ} {R : Type*} [Zero R] {k m : ℕ} (hkm : k ≤ m)
+    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) : A.IsSymmBanded m := by
   intro i j hij
   exact hA i j (hij.imp (fun h ↦ by omega) (fun h ↦ by omega))
 
-@[simp] theorem isBanded_zero {n : ℕ} {R : Type*} [Zero R] (k : ℕ) :
-    (0 : Matrix (Fin n) (Fin n) R).IsBanded k :=
+@[simp] theorem isSymmBanded_zero {n : ℕ} {R : Type*} [Zero R] (k : ℕ) :
+    (0 : Matrix (Fin n) (Fin n) R).IsSymmBanded k :=
   fun _ _ _ ↦ rfl
 
-@[simp] theorem isBanded_one {n : ℕ} {R : Type*} [Zero R] [One R] (k : ℕ) :
-    (1 : Matrix (Fin n) (Fin n) R).IsBanded k := by
+@[simp] theorem isSymmBanded_one {n : ℕ} {R : Type*} [Zero R] [One R] (k : ℕ) :
+    (1 : Matrix (Fin n) (Fin n) R).IsSymmBanded k := by
   intro i j hij
   have hne : i ≠ j := fun h ↦ by subst h; omega
   exact Matrix.one_apply_ne hne
 
-theorem IsBanded.add {n : ℕ} {R : Type*} [AddZeroClass R] {k : ℕ}
-    {A B : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) (hB : B.IsBanded k) :
-    (A + B).IsBanded k :=
+theorem IsSymmBanded.add {n : ℕ} {R : Type*} [AddZeroClass R] {k : ℕ}
+    {A B : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) (hB : B.IsSymmBanded k) :
+    (A + B).IsSymmBanded k :=
   fun i j h ↦ by simp [hA i j h, hB i j h]
 
-theorem IsBanded.neg {n : ℕ} {R : Type*} [AddGroup R] {k : ℕ}
-    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) : (-A).IsBanded k :=
+theorem IsSymmBanded.neg {n : ℕ} {R : Type*} [AddGroup R] {k : ℕ}
+    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) : (-A).IsSymmBanded k :=
   fun i j h ↦ by simp [hA i j h]
 
-theorem IsBanded.sub {n : ℕ} {R : Type*} [AddGroup R] {k : ℕ}
-    {A B : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) (hB : B.IsBanded k) :
-    (A - B).IsBanded k :=
+theorem IsSymmBanded.sub {n : ℕ} {R : Type*} [AddGroup R] {k : ℕ}
+    {A B : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) (hB : B.IsSymmBanded k) :
+    (A - B).IsSymmBanded k :=
   fun i j h ↦ by simp [hA i j h, hB i j h]
 
-theorem IsBanded.smul {n : ℕ} {S R : Type*} [Zero R] [SMulZeroClass S R] (c : S) {k : ℕ}
-    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) : (c • A).IsBanded k :=
+theorem IsSymmBanded.smul {n : ℕ} {S R : Type*} [Zero R] [SMulZeroClass S R] (c : S) {k : ℕ}
+    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) : (c • A).IsSymmBanded k :=
   fun i j h ↦ by simp [hA i j h]
 
-@[simp] theorem isBanded_smul_one {n : ℕ} {R : Type*} [MonoidWithZero R] (k : ℕ) (c : R) :
-    (c • (1 : Matrix (Fin n) (Fin n) R)).IsBanded k :=
-  (isBanded_one k).smul c
+@[simp] theorem isSymmBanded_smul_one {n : ℕ} {R : Type*} [MonoidWithZero R] (k : ℕ) (c : R) :
+    (c • (1 : Matrix (Fin n) (Fin n) R)).IsSymmBanded k :=
+  (isSymmBanded_one k).smul c
 
-theorem IsBanded.transpose {n : ℕ} {R : Type*} [Zero R] {k : ℕ}
-    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsBanded k) : Aᵀ.IsBanded k :=
+theorem IsSymmBanded.transpose {n : ℕ} {R : Type*} [Zero R] {k : ℕ}
+    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsSymmBanded k) : Aᵀ.IsSymmBanded k :=
   fun i j h ↦ hA j i h.symm
 
 /-- The set of real `n × n` `(2k + 1)`-banded matrices is closed. -/
-theorem isClosed_setOf_isBanded (n k : ℕ) :
-    IsClosed {A : Matrix (Fin n) (Fin n) ℝ | A.IsBanded k} := by
-  have heq : {A : Matrix (Fin n) (Fin n) ℝ | A.IsBanded k} =
+theorem isClosed_setOf_isSymmBanded (n k : ℕ) :
+    IsClosed {A : Matrix (Fin n) (Fin n) ℝ | A.IsSymmBanded k} := by
+  have heq : {A : Matrix (Fin n) (Fin n) ℝ | A.IsSymmBanded k} =
       ⋂ (p : Fin n × Fin n) (_ : p.1.1 + k < p.2.1 ∨ p.2.1 + k < p.1.1),
         {A : Matrix (Fin n) (Fin n) ℝ | A p.1 p.2 = 0} := by
-    ext A; simp [IsBanded]
+    ext A; simp [IsSymmBanded]
   rw [heq]
   refine isClosed_iInter fun p ↦ isClosed_iInter fun _ ↦ ?_
   exact isClosed_eq ((continuous_apply p.2).comp (continuous_apply p.1)) continuous_const
 
 /-- The set of real `n × n` `(2k + 1)`-banded matrices is convex. -/
-theorem convex_setOf_isBanded (n k : ℕ) :
-    Convex ℝ {A : Matrix (Fin n) (Fin n) ℝ | A.IsBanded k} := by
+theorem convex_setOf_isSymmBanded (n k : ℕ) :
+    Convex ℝ {A : Matrix (Fin n) (Fin n) ℝ | A.IsSymmBanded k} := by
   intro A hA B hB a b _ _ _
   exact (hA.smul a).add (hB.smul b)
 
 /-- Toeplitz matrix `T_{i, j} = c (i - j)` of order `n` determined by `c : ℤ → R`. -/
-def toeplitz (n : ℕ) {R : Type*} (c : ℤ → R) : Matrix (Fin n) (Fin n) R :=
+def toeplitzOfInt (n : ℕ) {R : Type*} (c : ℤ → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦ c ((i : ℤ) - j)
 
-/-- Definitional expansion of `Matrix.toeplitz`. -/
-theorem toeplitz_def (n : ℕ) {R : Type*} (c : ℤ → R) :
-    toeplitz n c = Matrix.of (fun (i j : Fin n) ↦ c ((i : ℤ) - j)) := rfl
+/-- Definitional expansion of `Matrix.toeplitzOfInt`. -/
+theorem toeplitzOfInt_def (n : ℕ) {R : Type*} (c : ℤ → R) :
+    toeplitzOfInt n c = Matrix.of (fun (i j : Fin n) ↦ c ((i : ℤ) - j)) := rfl
 
-/-- Entry formula for `Matrix.toeplitz`. -/
-@[simp, grind =] theorem toeplitz_apply (n : ℕ) {R : Type*} (c : ℤ → R) (i j : Fin n) :
-    toeplitz n c i j = c ((i : ℤ) - j) := rfl
+/-- Entry formula for `Matrix.toeplitzOfInt`. -/
+@[simp, grind =] theorem toeplitzOfInt_apply (n : ℕ) {R : Type*} (c : ℤ → R) (i j : Fin n) :
+    toeplitzOfInt n c i j = c ((i : ℤ) - j) := rfl
 
-/-- Every `Matrix.toeplitz n c` satisfies `Matrix.IsToeplitz`. -/
-theorem isToeplitz_toeplitz (n : ℕ) {R : Type*} (c : ℤ → R) : (toeplitz n c).IsToeplitz :=
+/-- Every `Matrix.toeplitzOfInt n c` satisfies `Matrix.IsToeplitz`. -/
+theorem isToeplitz_toeplitzOfInt (n : ℕ) {R : Type*} (c : ℤ → R) :
+    (toeplitzOfInt n c).IsToeplitz :=
   fun _ _ _ _ h ↦ by simp [h]
 
 /-- A matrix over a pointed set (`[Zero R]`) satisfies `Matrix.IsToeplitz` if and only if it is of
-the form `Matrix.toeplitz n c`. -/
-theorem isToeplitz_iff_exists_toeplitz {n : ℕ} {R : Type*} [Zero R]
+the form `Matrix.toeplitzOfInt n c`. -/
+theorem isToeplitz_iff_exists_toeplitzOfInt {n : ℕ} {R : Type*} [Zero R]
     (A : Matrix (Fin n) (Fin n) R) :
-    A.IsToeplitz ↔ ∃ c : ℤ → R, A = toeplitz n c := by
+    A.IsToeplitz ↔ ∃ c : ℤ → R, A = toeplitzOfInt n c := by
   classical
-  refine ⟨fun hA ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸ isToeplitz_toeplitz n c⟩
+  refine ⟨fun hA ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸ isToeplitz_toeplitzOfInt n c⟩
   cases n with
   | zero => exact ⟨fun _ ↦ 0, ext fun i ↦ i.elim0⟩
   | succ m =>
@@ -228,7 +229,7 @@ theorem isToeplitz_iff_exists_toeplitz {n : ℕ} {R : Type*} [Zero R]
       else if h' : 0 ≤ -d ∧ (-d) ≤ m then A 0 ⟨(-d).toNat, by omega⟩
       else 0
     refine ⟨c, ext fun i j ↦ ?_⟩
-    rw [toeplitz_apply]
+    rw [toeplitzOfInt_apply]
     dsimp only [c]
     split_ifs with h1 h2
     · have hto : (((i : ℤ) - j).toNat : ℤ) = (i : ℤ) - j := Int.toNat_of_nonneg h1.1
@@ -325,16 +326,16 @@ theorem isToeplitz_bandedToeplitz {n k : ℕ} {R : Type*} [Zero R] (σ : Fin k �
           bandedToeplitz_apply_of_dist_gt _ _ _ hgt']
 
 /-- Every `Matrix.bandedToeplitz n k σ δ τ` is `(2k + 1)`-banded. -/
-theorem isBanded_bandedToeplitz {n k : ℕ} {R : Type*} [Zero R] (σ : Fin k → R) (δ : R)
-    (τ : Fin k → R) : (bandedToeplitz n k σ δ τ).IsBanded k :=
+theorem isSymmBanded_bandedToeplitz {n k : ℕ} {R : Type*} [Zero R] (σ : Fin k → R) (δ : R)
+    (τ : Fin k → R) : (bandedToeplitz n k σ δ τ).IsSymmBanded k :=
   fun _ _ hij ↦ bandedToeplitz_apply_of_dist_gt σ δ τ hij
 
 /-- A matrix is Toeplitz and `(2k + 1)`-banded iff it equals `bandedToeplitz n k σ δ τ`. -/
-theorem isToeplitz_and_isBanded_iff_exists_bandedToeplitz {n k : ℕ} {R : Type*} [Zero R]
+theorem isToeplitz_and_isSymmBanded_iff_exists_bandedToeplitz {n k : ℕ} {R : Type*} [Zero R]
     (A : Matrix (Fin n) (Fin n) R) :
-    A.IsToeplitz ∧ A.IsBanded k ↔ ∃ σ δ τ, A = bandedToeplitz n k σ δ τ := by
+    A.IsToeplitz ∧ A.IsSymmBanded k ↔ ∃ σ δ τ, A = bandedToeplitz n k σ δ τ := by
   refine ⟨fun ⟨hT, hB⟩ ↦ ?_, fun ⟨σ, δ, τ, hA⟩ ↦ hA ▸
-    ⟨isToeplitz_bandedToeplitz σ δ τ, isBanded_bandedToeplitz σ δ τ⟩⟩
+    ⟨isToeplitz_bandedToeplitz σ δ τ, isSymmBanded_bandedToeplitz σ δ τ⟩⟩
   cases n with
   | zero => exact ⟨fun _ ↦ 0, 0, fun _ ↦ 0, ext fun i ↦ i.elim0⟩
   | succ m =>
@@ -865,10 +866,10 @@ theorem toeplitzDiagAvg_def {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (d : ℤ)
 /-- Orthogonal Frobenius projection of `A : Matrix (Fin n) (Fin n) ℝ` onto the subspace of
 Toeplitz matrices, obtained by averaging each diagonal. -/
 def toeplitzProj {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
-  toeplitz n (toeplitzDiagAvg A)
+  toeplitzOfInt n (toeplitzDiagAvg A)
 
 theorem toeplitzProj_def {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
-    toeplitzProj A = toeplitz n (toeplitzDiagAvg A) := rfl
+    toeplitzProj A = toeplitzOfInt n (toeplitzDiagAvg A) := rfl
 
 @[simp, grind =] theorem toeplitzProj_apply {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
     (i j : Fin n) : toeplitzProj A i j = toeplitzDiagAvg A ((i : ℤ) - j) := rfl
@@ -876,7 +877,7 @@ theorem toeplitzProj_def {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
 /-- `Matrix.toeplitzProj A` is a Toeplitz matrix. -/
 theorem isToeplitz_toeplitzProj {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
     (toeplitzProj A).IsToeplitz :=
-  isToeplitz_toeplitz n (toeplitzDiagAvg A)
+  isToeplitz_toeplitzOfInt n (toeplitzDiagAvg A)
 
 /-- Diagonal-averaging preserves Toeplitz matrices. -/
 @[simp] theorem toeplitzProj_eq_self_of_isToeplitz {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
@@ -901,10 +902,10 @@ theorem isToeplitz_toeplitzProj {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
 
 private lemma frobenius_inner_sub_toeplitz_of_diagAvg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
     (c t : ℤ → ℝ) (ht : ∀ d : ℤ, d.natAbs < n → t d = 0 ∨ c d = toeplitzDiagAvg A d) :
-    ⟪A - toeplitz n c, toeplitz n t⟫_ℝ = 0 := by
+    ⟪A - toeplitzOfInt n c, toeplitzOfInt n t⟫_ℝ = 0 := by
   rw [frobenius_real_inner_eq_sum_mul]
   have hprod : (∑ i : Fin n, ∑ j : Fin n,
-        (A - toeplitz n c) i j * toeplitz n t i j) =
+        (A - toeplitzOfInt n c) i j * toeplitzOfInt n t i j) =
       ∑ p : Fin n × Fin n, (A p.1 p.2 - c ((p.1 : ℤ) - p.2)) * t ((p.1 : ℤ) - p.2) := by
     rw [← Fintype.sum_prod_type']
     rfl
@@ -938,7 +939,7 @@ private lemma frobenius_norm_sq_eq_of_inner_sub_eq_zero {n : ℕ}
 /-- Orthogonality of the Toeplitz diagonal-averaging residual to all Toeplitz matrices. -/
 theorem frobenius_inner_sub_toeplitzProj_eq_zero {n : ℕ} (A T : Matrix (Fin n) (Fin n) ℝ)
     (hT : T.IsToeplitz) : ⟪A - toeplitzProj A, T⟫_ℝ = 0 := by
-  obtain ⟨t, rfl⟩ := (isToeplitz_iff_exists_toeplitz T).mp hT
+  obtain ⟨t, rfl⟩ := (isToeplitz_iff_exists_toeplitzOfInt T).mp hT
   exact frobenius_inner_sub_toeplitz_of_diagAvg A (toeplitzDiagAvg A) t fun _ _ ↦ Or.inr rfl
 
 /-- `Matrix.toeplitzProj A` minimizes the Frobenius distance to `A` among all Toeplitz matrices. -/
@@ -964,11 +965,11 @@ theorem frobenius_norm_sub_toeplitzProj_eq_iff {n : ℕ} (A T : Matrix (Fin n) (
 `(2k + 1)`-banded Toeplitz matrices. -/
 def bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
     Matrix (Fin n) (Fin n) ℝ :=
-  toeplitz n (fun d ↦ if d.natAbs ≤ k then toeplitzDiagAvg A d else 0)
+  toeplitzOfInt n (fun d ↦ if d.natAbs ≤ k then toeplitzDiagAvg A d else 0)
 
 theorem bandedToeplitzProj_def {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
     bandedToeplitzProj k A =
-      toeplitz n (fun d ↦ if d.natAbs ≤ k then toeplitzDiagAvg A d else 0) := rfl
+      toeplitzOfInt n (fun d ↦ if d.natAbs ≤ k then toeplitzDiagAvg A d else 0) := rfl
 
 @[simp, grind =] theorem bandedToeplitzProj_apply {n : ℕ} (k : ℕ)
     (A : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
@@ -978,11 +979,11 @@ theorem bandedToeplitzProj_def {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) �
 /-- `Matrix.bandedToeplitzProj k A` is a Toeplitz matrix. -/
 theorem isToeplitz_bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
     (bandedToeplitzProj k A).IsToeplitz :=
-  isToeplitz_toeplitz n _
+  isToeplitz_toeplitzOfInt n _
 
 /-- `Matrix.bandedToeplitzProj k A` is `(2k + 1)`-banded. -/
-theorem isBanded_bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
-    (bandedToeplitzProj k A).IsBanded k := by
+theorem isSymmBanded_bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
+    (bandedToeplitzProj k A).IsSymmBanded k := by
   intro i j hij
   rw [bandedToeplitzProj_apply]
   split_ifs with h
@@ -990,7 +991,7 @@ theorem isBanded_bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin
   · rfl
 
 @[simp] theorem bandedToeplitzProj_eq_self {n k : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
-    (hT : A.IsToeplitz) (hB : A.IsBanded k) : bandedToeplitzProj k A = A := by
+    (hT : A.IsToeplitz) (hB : A.IsSymmBanded k) : bandedToeplitzProj k A = A := by
   ext i j
   rw [bandedToeplitzProj_apply]
   split_ifs with hdk
@@ -1000,9 +1001,9 @@ theorem isBanded_bandedToeplitzProj {n : ℕ} (k : ℕ) (A : Matrix (Fin n) (Fin
 /-- Orthogonality of the banded Toeplitz projection residual to all `(2k + 1)`-banded Toeplitz
 matrices. -/
 theorem frobenius_inner_sub_bandedToeplitzProj_eq_zero {n k : ℕ}
-    (A T : Matrix (Fin n) (Fin n) ℝ) (hT : T.IsToeplitz) (hB : T.IsBanded k) :
+    (A T : Matrix (Fin n) (Fin n) ℝ) (hT : T.IsToeplitz) (hB : T.IsSymmBanded k) :
     ⟪A - bandedToeplitzProj k A, T⟫_ℝ = 0 := by
-  obtain ⟨t, rfl⟩ := (isToeplitz_iff_exists_toeplitz T).mp hT
+  obtain ⟨t, rfl⟩ := (isToeplitz_iff_exists_toeplitzOfInt T).mp hT
   refine frobenius_inner_sub_toeplitz_of_diagAvg A _ t fun d hd_lt ↦ ?_
   by_cases hdk : d.natAbs ≤ k
   · exact Or.inr (by simp [hdk])
@@ -1011,32 +1012,34 @@ theorem frobenius_inner_sub_bandedToeplitzProj_eq_zero {n k : ℕ}
     · have hb := hB ⟨d.natAbs, hd_lt⟩ ⟨0, by omega⟩ (by dsimp; omega)
       have hsub : ((⟨d.natAbs, hd_lt⟩ : Fin n) : ℤ) - (⟨0, by omega⟩ : Fin n) = d := by
         dsimp; omega
-      rw [toeplitz_apply, hsub] at hb
+      rw [toeplitzOfInt_apply, hsub] at hb
       exact hb
     · have hb := hB ⟨0, by omega⟩ ⟨d.natAbs, hd_lt⟩ (by dsimp; omega)
       have hsub : ((⟨0, by omega⟩ : Fin n) : ℤ) - (⟨d.natAbs, hd_lt⟩ : Fin n) = d := by
         dsimp; omega
-      rw [toeplitz_apply, hsub] at hb
+      rw [toeplitzOfInt_apply, hsub] at hb
       exact hb
 
 /-- `Matrix.bandedToeplitzProj k A` minimizes the Frobenius distance to `A` among all
 `(2k + 1)`-banded Toeplitz matrices. -/
 theorem frobenius_norm_sub_bandedToeplitzProj_le {n k : ℕ} (A T : Matrix (Fin n) (Fin n) ℝ)
-    (hT : T.IsToeplitz) (hB : T.IsBanded k) : ‖A - bandedToeplitzProj k A‖ ≤ ‖A - T‖ := by
+    (hT : T.IsToeplitz) (hB : T.IsSymmBanded k) : ‖A - bandedToeplitzProj k A‖ ≤ ‖A - T‖ := by
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
   have hsq := frobenius_norm_sq_eq_of_inner_sub_eq_zero
     (frobenius_inner_sub_bandedToeplitzProj_eq_zero A _
-      ((isToeplitz_bandedToeplitzProj k A).sub hT) ((isBanded_bandedToeplitzProj k A).sub hB))
+      ((isToeplitz_bandedToeplitzProj k A).sub hT)
+      ((isSymmBanded_bandedToeplitzProj k A).sub hB))
   linarith [sq_nonneg ‖bandedToeplitzProj k A - T‖]
 
 /-- Uniqueness of the closest `(2k + 1)`-banded Toeplitz matrix in Frobenius norm. -/
 theorem frobenius_norm_sub_bandedToeplitzProj_eq_iff {n k : ℕ}
-    (A T : Matrix (Fin n) (Fin n) ℝ) (hT : T.IsToeplitz) (hB : T.IsBanded k) :
+    (A T : Matrix (Fin n) (Fin n) ℝ) (hT : T.IsToeplitz) (hB : T.IsSymmBanded k) :
     ‖A - T‖ = ‖A - bandedToeplitzProj k A‖ ↔ T = bandedToeplitzProj k A := by
   refine ⟨fun heq ↦ ?_, fun h ↦ by rw [h]⟩
   have hsq := frobenius_norm_sq_eq_of_inner_sub_eq_zero
     (frobenius_inner_sub_bandedToeplitzProj_eq_zero A _
-      ((isToeplitz_bandedToeplitzProj k A).sub hT) ((isBanded_bandedToeplitzProj k A).sub hB))
+      ((isToeplitz_bandedToeplitzProj k A).sub hT)
+      ((isSymmBanded_bandedToeplitzProj k A).sub hB))
   rw [heq] at hsq
   have h0 : ‖bandedToeplitzProj k A - T‖ ^ 2 = 0 := by linarith
   exact (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp h0))).symm

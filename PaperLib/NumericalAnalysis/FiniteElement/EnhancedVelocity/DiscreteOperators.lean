@@ -50,10 +50,6 @@ section Helpers
 
 variable {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-private lemma finiteMeasure_domain (mesh : EnhancedMesh n Ω) :
-    IsFiniteMeasure (volume.restrict (Ω : Set (Vec n))) :=
-  ⟨by simpa using mesh.volume_ne_top.lt_top⟩
-
 private lemma finiteMeasure_cell (T : RectCell n) :
     IsFiniteMeasure (volume.restrict (T.openSet : Set (Vec n))) :=
   ⟨by simpa using T.volume_openSet_ne_top.lt_top⟩
@@ -83,36 +79,6 @@ private lemma memLp_of_continuousOn_cell (T : RectCell n) {E : Type*} [NormedAdd
     ((hf.mono T.openSet_subset_closedSet).aestronglyMeasurable T.openSet.isOpen.measurableSet) C
     ((ae_restrict_mem T.openSet.isOpen.measurableSet).mono fun x hx ↦
       hC x (T.openSet_subset_closedSet hx))
-
-private lemma ae_bound_of_piecewise_continuousOn (mesh : EnhancedMesh n Ω)
-    {E : Type*} [NormedAddCommGroup E] {f : Vec n → E}
-    (hf : ∀ T : mesh.Elem, ContinuousOn f (mesh.cell T).closedSet) :
-    ∃ B : ℝ, ∀ᵐ x ∂volume.restrict (Ω : Set (Vec n)), ‖f x‖ ≤ B := by
-  choose C hC using fun T : mesh.Elem ↦
-    (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn (hf T)
-  refine ⟨Finset.univ.sup' Finset.univ_nonempty fun T ↦ max (C T) 0, ?_⟩
-  rw [ae_restrict_iff' Ω.isOpen.measurableSet]
-  filter_upwards [compl_mem_ae_iff.mpr (by convert mesh.cover_ae using 2)] with x hx hΩ
-  have hex : x ∈ ⋃ T : mesh.Elem, ((mesh.cell T).openSet : Set (Vec n)) := by
-    by_contra hnot; exact hx ⟨hΩ, hnot⟩
-  rcases Set.mem_iUnion.mp hex with ⟨T, hxT⟩
-  exact (hC T x ((mesh.cell T).openSet_subset_closedSet hxT)).trans
-    ((le_max_left _ _).trans (Finset.le_sup' (fun K ↦ max (C K) 0) (Finset.mem_univ T)))
-
-private lemma memLp_of_piecewise_continuousOn (mesh : EnhancedMesh n Ω)
-    {E : Type*} [NormedAddCommGroup E] {f : Vec n → E}
-    (hf : ∀ T : mesh.Elem, ContinuousOn f (mesh.cell T).closedSet) :
-    MemLp f 2 (volume.restrict (Ω : Set (Vec n))) := by
-  have := finiteMeasure_domain mesh
-  have haeΩ : (Ω : Set (Vec n)) =ᵐ[volume] ⋃ T : mesh.Elem, ((mesh.cell T).openSet : Set (Vec n)) :=
-    ae_eq_set.mpr ⟨mesh.cover_ae, by
-      rw [sdiff_eq_empty.mpr (Set.iUnion_subset fun T ↦
-        SetLike.coe_subset_coe.mpr (mesh.cell_subset T)), measure_empty]⟩
-  have haesm : AEStronglyMeasurable f (volume.restrict (Ω : Set (Vec n))) := by
-    rw [Measure.restrict_congr_set haeΩ, aestronglyMeasurable_iUnion_iff]
-    exact fun T ↦ (memLp_of_continuousOn_cell (mesh.cell T) (hf T)).aestronglyMeasurable
-  obtain ⟨B, hB⟩ := ae_bound_of_piecewise_continuousOn mesh hf
-  exact MemLp.of_bound haesm B hB
 
 private lemma memLp_restrict_cell {E : Type*} [NormedAddCommGroup E] {mesh : EnhancedMesh n Ω}
     (T : mesh.Elem) {f : Vec n → E} (hf : MemLp f 2 (volume.restrict (Ω : Set (Vec n)))) :
@@ -643,20 +609,29 @@ private lemma integrableOn_grad_inner_cell (mesh : EnhancedMesh n Ω) {p : Vec n
     IntegrableOn (fun x ↦ ⟪gradient p x, reconstructVelocityFun mesh α x⟫_ℝ)
       ((mesh.cell T).openSet : Set (Vec n)) volume := by
   have := finiteMeasure_cell (mesh.cell T)
-  have hdf_cont := hp.continuousOn_fderiv_cell T
-  obtain ⟨Cg, hCg⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn
-    ((InnerProductSpace.toDual ℝ (Vec n)).symm.continuous.comp_continuousOn hdf_cont)
+  have hdf_cont := hp.continuousOn_fderivWithin_cell T
+  have hgw_cont : ContinuousOn (fun x ↦ (InnerProductSpace.toDual ℝ (Vec n)).symm
+      (fderivWithin ℝ p (mesh.cell T).closedSet x)) (mesh.cell T).closedSet :=
+    (InnerProductSpace.toDual ℝ (Vec n)).symm.continuous.comp_continuousOn hdf_cont
+  obtain ⟨Cg, hCg⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hgw_cont
+  have hgrad_eq : ∀ x ∈ ((mesh.cell T).openSet : Set (Vec n)),
+      gradient p x = (InnerProductSpace.toDual ℝ (Vec n)).symm
+        (fderivWithin ℝ p (mesh.cell T).closedSet x) := fun x hxT ↦ by
+    change (InnerProductSpace.toDual ℝ (Vec n)).symm (fderiv ℝ p x) = _
+    rw [hp.fderivWithin_eq_fderiv_openCell T hxT]
   have haesm_g : AEStronglyMeasurable (gradient p)
       (volume.restrict ((mesh.cell T).openSet : Set (Vec n))) :=
-    (((InnerProductSpace.toDual ℝ (Vec n)).symm.continuous.comp_continuousOn hdf_cont).mono
-      (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
-      (mesh.cell T).openSet.isOpen.measurableSet
+    ((hgw_cont.mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
+      (mesh.cell T).openSet.isOpen.measurableSet).congr
+      ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono
+        fun x hxT ↦ (hgrad_eq x hxT).symm)
   let A : ℝ := ∑ K : mesh.Elem, ∑ j : Fin (n + 1), ∑ s : Bool, ∑ k : mesh.FaceIdx K j s,
     |α K j s k|
   refine Integrable.of_bound
     (haesm_g.inner (measurable_reconstructVelocityFun mesh α).aestronglyMeasurable)
     (max Cg 0 * (Real.sqrt (n + 1 : ℝ) * (2 * A))) ?_
   filter_upwards [ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet] with x hxT
+  rw [hgrad_eq x hxT]
   exact (norm_inner_le_norm _ _).trans (mul_le_mul
     ((hCg x ((mesh.cell T).openSet_subset_closedSet hxT)).trans (le_max_left _ _))
     (norm_reconstructVelocityFun_le mesh α x) (norm_nonneg _) (le_max_right _ _))
@@ -672,9 +647,7 @@ private lemma cell_gauss_green (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
             p (insertCoord i (if s then (mesh.cell T).hi i else (mesh.cell T).lo i) y) := by
   have := finiteMeasure_cell (mesh.cell T)
   have hp_cont := hp.continuousOn_cell T
-  have hdf_cont := hp.continuousOn_fderiv_cell T
-  have hp_deriv : ∀ x ∈ (mesh.cell T).closedSet, HasFDerivAt p (fderiv ℝ p x) x :=
-    fun x hx ↦ hp.hasFDerivAt_cell T hx
+  have hdf_cont := hp.continuousOn_fderivWithin_cell T
   have hint_grad := integrableOn_grad_inner_cell mesh hp α T
   have hint_pdiv : IntegrableOn (fun x ↦ p x * enhancedDivFun mesh α x)
       ((mesh.cell T).openSet : Set (Vec n)) volume :=
@@ -685,9 +658,14 @@ private lemma cell_gauss_green (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
         p x * ((faceFluxAt mesh α T i true (dropCoord i x) -
           faceFluxAt mesh α T i false (dropCoord i x)) / (mesh.cell T).side i))
       ((mesh.cell T).openSet : Set (Vec n)) volume := fun i ↦ by
-    have h1 := memLp_of_continuousOn_cell (mesh.cell T)
+    have h1w := memLp_of_continuousOn_cell (mesh.cell T)
       ((ContinuousLinearMap.apply ℝ ℝ
         (EuclideanSpace.single i 1)).continuous.comp_continuousOn hdf_cont)
+    have h1 : MemLp (fun x ↦ fderiv ℝ p x (EuclideanSpace.single i 1)) 2
+        (volume.restrict ((mesh.cell T).openSet : Set (Vec n))) :=
+      h1w.ae_eq ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono fun x hx ↦ by
+        dsimp only [Function.comp_apply, ContinuousLinearMap.apply_apply]
+        rw [hp.fderivWithin_eq_fderiv_openCell T hx])
     have h3 := memLp_of_measurable_bound_cell (mesh.cell T)
       (((measurable_faceFluxAt_dropCoord mesh α T i true).sub
         (measurable_faceFluxAt_dropCoord mesh α T i false)).div_const _) _
@@ -746,24 +724,29 @@ private lemma cell_gauss_green (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
       simpa [mul_comm] using
         ((hasDerivAt_id t).const_mul ((c₁ - c₀) / (mesh.cell T).side i)).add_const
           (((mesh.cell T).hi i * c₀ - (mesh.cell T).lo i * c₁) / (mesh.cell T).side i)
+    have hins : ContinuousOn (fun t ↦ insertCoord i t y)
+        (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) :=
+      ((continuous_insertCoord i).comp (continuous_id.prodMk continuous_const)).continuousOn
+    have hc2 : Continuous φ :=
+      (((continuous_const.sub continuous_id).div_const _).mul continuous_const).add
+        (((continuous_id.sub continuous_const).div_const _).mul continuous_const)
     have hcont_prod : ContinuousOn
-        (fun t ↦ fderiv ℝ p (insertCoord i t y) (EuclideanSpace.single i 1) * φ t +
+        (fun t ↦ fderivWithin ℝ p (mesh.cell T).closedSet
+            (insertCoord i t y) (EuclideanSpace.single i 1) * φ t +
           p (insertCoord i t y) * ((c₁ - c₀) / (mesh.cell T).side i))
         (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) := by
-      have hins : ContinuousOn (fun t ↦ insertCoord i t y)
-          (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) :=
-        ((continuous_insertCoord i).comp (continuous_id.prodMk continuous_const)).continuousOn
       have hc1 := ((ContinuousLinearMap.apply ℝ ℝ
         (EuclideanSpace.single i 1)).continuous.comp_continuousOn hdf_cont).comp hins hmaps
-      have hc2 : Continuous φ :=
-        (((continuous_const.sub continuous_id).div_const _).mul continuous_const).add
-          (((continuous_id.sub continuous_const).div_const _).mul continuous_const)
       exact (hc1.mul hc2.continuousOn).add ((hp_cont.comp hins hmaps).mul continuousOn_const)
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le
+      ((mesh.cell T).lt i).le
+      ((hp_cont.comp hins hmaps).mul hc2.continuousOn)
       (fun t ht ↦ by
-        rw [uIcc_of_le ((mesh.cell T).lt i).le] at ht
-        exact ((hp_deriv _ (hmaps ht)).comp_hasDerivAt t
-          (hasDerivAt_insertCoord i y t)).mul (hderiv_φ t))
+        have hxT := ((mesh.cell T).insertCoord_mem_openSet_iff i t y).mpr ⟨ht, hy⟩
+        have hfd : HasFDerivAt p (fderivWithin ℝ p (mesh.cell T).closedSet (insertCoord i t y))
+            (insertCoord i t y) := by
+          rw [hp.fderivWithin_eq_fderiv_openCell T hxT]; exact hp.hasFDerivAt_openCell T hxT
+        exact (hfd.comp_hasDerivAt t (hasDerivAt_insertCoord i y t)).mul (hderiv_φ t))
       (hcont_prod.intervalIntegrable_of_Icc ((mesh.cell T).lt i).le)
     have hφ_hi : φ ((mesh.cell T).hi i) = c₁ := by
       dsimp only [φ]; rw [sub_self, zero_div, zero_mul, zero_add, ← RectCell.side_def,
@@ -778,16 +761,19 @@ private lemma cell_gauss_green (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
                 faceFluxAt mesh α T i false (dropCoord i (insertCoord i t y))) /
                 (mesh.cell T).side i))) =
         ∫ t in ((mesh.cell T).lo i)..((mesh.cell T).hi i),
-          (fderiv ℝ p (insertCoord i t y) (EuclideanSpace.single i 1) * φ t +
+          (fderivWithin ℝ p (mesh.cell T).closedSet
+              (insertCoord i t y) (EuclideanSpace.single i 1) * φ t +
             p (insertCoord i t y) * ((c₁ - c₀) / (mesh.cell T).side i)) := by
       rw [intervalIntegral.integral_of_le ((mesh.cell T).lt i).le,
         intervalIntegral.integral_of_le ((mesh.cell T).lt i).le,
         integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
       refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
       have hxT := ((mesh.cell T).insertCoord_mem_openSet_iff i t y).mpr ⟨ht, hy⟩
-      rw [reconstructVelocityFun_apply_of_mem_cell mesh α T i hxT,
+      rw [hp.fderivWithin_eq_fderiv_openCell T hxT,
+        reconstructVelocityFun_apply_of_mem_cell mesh α T i hxT,
         insertCoord_apply_self, dropCoord_insertCoord]
-    rw [hcongr_oo, hftc, Pi.mul_apply, Pi.mul_apply, hφ_hi, hφ_lo]
+    rw [hcongr_oo, hftc, Pi.mul_apply, Pi.mul_apply, Function.comp_apply, Function.comp_apply,
+      hφ_hi, hφ_lo]
   rw [setIntegral_congr_fun hface_meas hinner_eval]
   have hint_face : ∀ s : Bool, IntegrableOn
       (fun y ↦ p (insertCoord i (if s then (mesh.cell T).hi i else (mesh.cell T).lo i) y))
@@ -1043,20 +1029,13 @@ theorem discrete_gauss_green (mesh : EnhancedMesh n Ω)
     integral_congr_ae (by filter_upwards [enhancedDiv_coeFn_ae mesh α] with x hx; rw [hx])
   have hint1 : IntegrableOn (fun x ↦ ⟪gradient p x, reconstructVelocityFun mesh α x⟫_ℝ)
       (Ω : Set (Vec n)) volume := by
-    have := finiteMeasure_domain mesh
-    have hg_cont : ∀ T : mesh.Elem, ContinuousOn (gradient p) (mesh.cell T).closedSet := fun T ↦
-      (InnerProductSpace.toDual ℝ (Vec n)).symm.continuous.comp_continuousOn
-        (hp.continuousOn_fderiv_cell T)
-    obtain ⟨Cg, hCg⟩ := ae_bound_of_piecewise_continuousOn mesh hg_cont
-    let A : ℝ := ∑ K : mesh.Elem, ∑ j : Fin (n + 1), ∑ s : Bool, ∑ k : mesh.FaceIdx K j s,
-      |α K j s k|
-    refine Integrable.of_bound
-      ((memLp_of_piecewise_continuousOn mesh hg_cont).aestronglyMeasurable.inner
-        (measurable_reconstructVelocityFun mesh α).aestronglyMeasurable)
-      (max Cg 0 * (Real.sqrt (n + 1 : ℝ) * (2 * A))) ?_
-    filter_upwards [hCg] with x hx
-    exact (norm_inner_le_norm _ _).trans (mul_le_mul (hx.trans (le_max_left _ _))
-      (norm_reconstructVelocityFun_le mesh α x) (norm_nonneg _) (le_max_right _ _))
+    have haeΩ : (Ω : Set (Vec n)) =ᵐ[volume]
+        ⋃ T ∈ (Finset.univ : Finset mesh.Elem), ((mesh.cell T).openSet : Set (Vec n)) := by
+      simpa only [Finset.mem_univ, iUnion_true] using ae_eq_set.mpr ⟨mesh.cover_ae, by
+        rw [sdiff_eq_empty.mpr (Set.iUnion_subset fun T ↦
+          SetLike.coe_subset_coe.mpr (mesh.cell_subset T)), measure_empty]⟩
+    rw [IntegrableOn, Measure.restrict_congr_set haeΩ]
+    exact integrableOn_finset_iUnion.mpr fun T _ ↦ integrableOn_grad_inner_cell mesh hp α T
   have hint2 : IntegrableOn (fun x ↦ p x * enhancedDivFun mesh α x) (Ω : Set (Vec n)) volume :=
     hp.memLp.integrable_mul (memLp_enhancedDivFun mesh α)
   rw [h1, h2, mesh.setIntegral_eq_sum_cells hint1, mesh.setIntegral_eq_sum_cells hint2,
@@ -1095,6 +1074,19 @@ theorem discrete_gauss_green_twoBlockUnitFlux :
     isPiecewiseC1OnMesh_of_contDiff (n := 1) twoBlockNonMatchingMesh
       (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff
   exact discrete_gauss_green (n := 1) twoBlockNonMatchingMesh hp twoBlockUnitFlux_conforming
+
+/-- Concrete instantiation of the discrete Gauss–Green identity on `twoBlockNonMatchingMesh`
+for the non-`C^1` function `p(x₀, x₁) = |x₀ - 1/2|` with a gradient kink along `x₀ = 1/2`. -/
+theorem discrete_gauss_green_abs_interface_twoBlock :
+    (∫ x in (openBox (0 : Fin 2 → ℝ) (1 : Fin 2 → ℝ) : Set (EuclideanSpace ℝ (Fin 2))),
+        ⟪gradient (fun z : EuclideanSpace ℝ (Fin 2) ↦ |z 0 - 1 / 2|) x,
+          (reconstructVelocity twoBlockNonMatchingMesh twoBlockUnitFlux) x⟫_ℝ) +
+      (∫ x in (openBox (0 : Fin 2 → ℝ) (1 : Fin 2 → ℝ) : Set (EuclideanSpace ℝ (Fin 2))),
+        |x 0 - 1 / 2| * (enhancedDiv twoBlockNonMatchingMesh twoBlockUnitFlux) x) =
+      boundaryNormalFlux twoBlockNonMatchingMesh
+        (fun z : EuclideanSpace ℝ (Fin 2) ↦ |z 0 - 1 / 2|) twoBlockUnitFlux :=
+  discrete_gauss_green (n := 1) twoBlockNonMatchingMesh
+    isPiecewiseC1OnMesh_abs_interface_twoBlock twoBlockUnitFlux_conforming
 
 end Witness
 

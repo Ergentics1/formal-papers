@@ -561,8 +561,8 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(�
 
 /-- **Kähler symmetry in holomorphic coordinates**: for any Kähler form `σ` and complex basis `b`,
 `∂_γ H_{σ, α β}(z) = ∂_α H_{σ, γ β}(z)`, proved directly from `dσ = 0` and `J`-invariance. -/
-theorem wirtingerDel_chartHerm_symm {ι : Type*} (b : Basis ι ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem wirtingerDel_chartHerm_symm [FiniteDimensional ℂ E] {ι : Type*} (b : Basis ι ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (γ α β : ι) :
     wirtingerDel b γ (fun w ↦ chartHerm b σ x₀ w α β) z =
       wirtingerDel b α (fun w ↦ chartHerm b σ x₀ w γ β) z := by
@@ -667,8 +667,8 @@ theorem wirtingerDel_chartHerm_symm {ι : Type*} (b : Basis ι ℂ E)
       zero_mul, one_mul, sub_zero, zero_sub, zero_add]
     linarith
 
-theorem wirtingerDelBar_chartHerm_symm {ι : Type*} (b : Basis ι ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem wirtingerDelBar_chartHerm_symm [FiniteDimensional ℂ E] {ι : Type*} (b : Basis ι ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (γ α β : ι) :
     wirtingerDelBar b γ (fun w ↦ chartHerm b σ x₀ w α β) z =
       wirtingerDelBar b β (fun w ↦ chartHerm b σ x₀ w α γ) z := by

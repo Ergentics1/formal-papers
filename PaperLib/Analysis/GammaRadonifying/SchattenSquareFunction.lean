@@ -53,8 +53,10 @@ namespace TauCeti
 open scoped BigOperators ENNReal NNReal InnerProductSpace ComplexOrder Topology
 open ContinuousLinearMap (adjoint adjoint_comp adjoint_adjoint adjoint_inner_left
   adjoint_inner_right comp_assoc comp_apply operatorTrace operatorTrace_adjoint_comp
-  operatorTrace_finset_sum operatorTrace_comp_comm hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm
+  operatorTrace_finset_sum operatorTrace_comp_comm
   norm_hilbertSchmidtInner_le nonneg_iff_isPositive)
+open PaperLib.ContinuousLinearMap (hilbertSchmidtInner hilbertSchmidtInner_add_right
+  hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm)
 open Filter Finset InnerProductSpace MeasureTheory OperatorIdealFamily
 
 /-! ### Section 1: Canonical Schatten Carrier API and Matrix Bridge -/
@@ -764,7 +766,7 @@ theorem norm_operatorTrace_quartic_le_column {G₁ G₂ G₃ G₄ : H →L[𝕜]
   have h234 := comp_mem_finiteSubmodule_schatten (p := 2) (q := 4) (r := 4 / 3) one_le_two
     (by norm_num) h43 (by norm_num) ((mem_schatten_two_iff_isHilbertSchmidt _).2 h23) h4
   have htr : ((((adjoint G₁).comp G₂).comp (adjoint G₃)).comp G₄).operatorTrace =
-      (G₁.comp (adjoint G₄)).hilbertSchmidtInner (G₂.comp (adjoint G₃)) :=
+      hilbertSchmidtInner (G₁.comp (adjoint G₄)) (G₂.comp (adjoint G₃)) :=
     calc ((((adjoint G₁).comp G₂).comp (adjoint G₃)).comp G₄).operatorTrace
         = ((adjoint G₁).comp ((G₂.comp (adjoint G₃)).comp G₄)).operatorTrace := by simp [comp_assoc]
       _ = (((G₂.comp (adjoint G₃)).comp G₄).comp (adjoint G₁)).operatorTrace :=
@@ -854,7 +856,7 @@ theorem norm_colSquare_schatten_four_pow_four {ι : Type*} [Fintype ι] {A : ι 
   have hS_hs (i : ι) := (mem_schatten_four_iff_adjoint_comp_self_hs (A i)).1 (hA i)
   have hC : ((S.hilbertSchmidtNorm ^ 2 : ℝ) : ℂ) =
       ((∑ i, ∑ j, ((A i).comp (adjoint (A j))).hilbertSchmidtNorm ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_pow, show (S.hilbertSchmidtNorm : ℂ) ^ 2 = S.hilbertSchmidtInner S from
+    rw [Complex.ofReal_pow, show (S.hilbertSchmidtNorm : ℂ) ^ 2 = hilbertSchmidtInner S S from
         (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm S).symm, ← operatorTrace_adjoint_comp,
       show adjoint S = S by dsimp [S]; rw [map_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by simp,
       show S.comp S = ∑ i : ι, ∑ j : ι, ((adjoint (A i)).comp (A i)).comp
@@ -936,8 +938,8 @@ theorem integralRowSquare_nonneg {α : Type*} [MeasurableSpace α] (G : α → H
 private def hsInnerRightCLM (S : SchattenEnd ℂ H 2 one_le_two) :
     SchattenEnd ℂ H 2 one_le_two →L[ℂ] ℂ :=
   LinearMap.mkContinuous
-    { toFun T := S.toContinuousLinearMap.hilbertSchmidtInner T.toContinuousLinearMap
-      map_add' T₁ T₂ := ContinuousLinearMap.hilbertSchmidtInner_add_right
+    { toFun T := hilbertSchmidtInner S.toContinuousLinearMap T.toContinuousLinearMap
+      map_add' T₁ T₂ := hilbertSchmidtInner_add_right
         ((mem_schatten_two_iff_isHilbertSchmidt _).1 S.mem_finiteSubmodule)
         ((mem_schatten_two_iff_isHilbertSchmidt _).1 T₁.mem_finiteSubmodule)
         ((mem_schatten_two_iff_isHilbertSchmidt _).1 T₂.mem_finiteSubmodule)
@@ -1001,7 +1003,7 @@ theorem integral_colSquare_quartic_energy {α : Type*} [MeasurableSpace α] {μ 
       integralColSquare (fun ξ ↦ (G ξ).toContinuousLinearMap) μ :=
     (nonneg_iff_isPositive.1 (integralColSquare_nonneg _ _)).isSelfAdjoint.adjoint_eq
   rw [norm_schatten_four_pow_four_eq_hilbertSchmidtNorm_sq, hC_adj, hC_sq]
-  have hpair (ξ η : α) : (colGram (G ξ)).toContinuousLinearMap.hilbertSchmidtInner
+  have hpair (ξ η : α) : hilbertSchmidtInner (colGram (G ξ)).toContinuousLinearMap
       (colGram (G η)).toContinuousLinearMap = (g ξ η : ℂ) := by
     rw [← operatorTrace_adjoint_comp, toContinuousLinearMap_colGram, toContinuousLinearMap_colGram,
       adjoint_comp, adjoint_adjoint]
@@ -1016,7 +1018,7 @@ theorem integral_colSquare_quartic_energy {α : Type*} [MeasurableSpace α] {μ 
       ← Complex.reCLM.integral_comp_comm hint]
     exact integral_congr_ae (Filter.Eventually.of_forall fun η ↦ Complex.ofReal_re _)
   rw [show I₂.toContinuousLinearMap.hilbertSchmidtNorm ^ 2 = (hsInnerRightCLM I₂ I₂).re by
-      change _ = (I₂.toContinuousLinearMap.hilbertSchmidtInner I₂.toContinuousLinearMap).re
+      change _ = (hilbertSchmidtInner I₂.toContinuousLinearMap I₂.toContinuousLinearMap).re
       rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, ← RCLike.ofReal_pow]
       exact (RCLike.ofReal_re (K := ℂ) _).symm,
     ← (hsInnerRightCLM I₂).integral_comp_comm hG,
@@ -1024,7 +1026,7 @@ theorem integral_colSquare_quartic_energy {α : Type*} [MeasurableSpace α] {μ 
       Complex.reCLM (∫ ξ, hsInnerRightCLM I₂ (colGram (G ξ)) ∂μ) from rfl,
     ← Complex.reCLM.integral_comp_comm ((hsInnerRightCLM I₂).integrable_comp hG)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ξ ↦ ?_)
-  change _ = (I₂.toContinuousLinearMap.hilbertSchmidtInner (colGram (G ξ)).toContinuousLinearMap).re
+  change _ = (hilbertSchmidtInner I₂.toContinuousLinearMap (colGram (G ξ)).toContinuousLinearMap).re
   rw [← ContinuousLinearMap.hilbertSchmidtInner_conj_symm, Complex.conj_re]; exact (hrow ξ).symm
 
 /-- **Double-integral row quartic energy identity:**

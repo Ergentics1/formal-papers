@@ -1,16 +1,22 @@
 module
 
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
+import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -24,39 +30,29 @@ Beckner (1993) on `Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1` and L
 
 ## Main declarations
 
-* `TauCeti.Sobolev.toSphere_real_univ_eq_roundSphereVolume`,
-  `TauCeti.Sobolev.roundSphereVolume_zero`, `TauCeti.Sobolev.roundSphereVolume_one`,
-  `TauCeti.Sobolev.roundSphereVolume_two`, `TauCeti.Sobolev.roundSphereVolume_three`
-  (low-dimensional evaluations and `volume.toSphere` bridge for
-  `TauCeti.roundSphereVolume`).
-* `TauCeti.Sobolev.gjmsEigenvalue`, `TauCeti.Sobolev.gjmsEigenvalue_def`,
-  `TauCeti.Sobolev.gjmsEigenvalue_pos`, `TauCeti.Sobolev.gjmsEigenvalue_zero`,
-  `TauCeti.Sobolev.gjmsEigenvalue_critical_zero`, `TauCeti.Sobolev.gjmsEigenvalue_critical_succ`,
-  `TauCeti.Sobolev.gjmsEigenvalue_half`, `TauCeti.Sobolev.gjmsEigenvalue_one`,
-  `TauCeti.Sobolev.gjmsEigenvalue_three_halves`, `TauCeti.Sobolev.gjmsEigenvalue_nat_add_half`.
-* `TauCeti.Sobolev.becknerSobolevConst`, `TauCeti.Sobolev.becknerSobolevConst_pos`,
-  `TauCeti.Sobolev.becknerSobolevConst_half`, `TauCeti.Sobolev.becknerSobolevConst_one`,
-  `TauCeti.Sobolev.becknerOnofriConst`, `TauCeti.Sobolev.becknerOnofriConst_pos`,
-  `TauCeti.Sobolev.becknerOnofriConst_one`, `TauCeti.Sobolev.becknerOnofriConst_two`,
-  `TauCeti.Sobolev.becknerOnofriConst_three`.
-* `TauCeti.Sobolev.IsSphericalHarmonic`, `TauCeti.Sobolev.isSphericalHarmonic_const`,
-  `TauCeti.Sobolev.isSphericalHarmonic_coord`, `TauCeti.Sobolev.not_isSphericalHarmonic_const_one`,
-  `TauCeti.Sobolev.HasSphericalHarmonicExpansion`, `TauCeti.Sobolev.gjmsQuadraticForm`,
-  `TauCeti.Sobolev.sphereMean`, `TauCeti.Sobolev.fractionalLaplacianEnergy`.
-* `TauCeti.Sobolev.becknerSphereSobolevExtremal`, `TauCeti.Sobolev.IsBecknerSphereSobolevExtremal`,
-  `TauCeti.Sobolev.becknerSphereOnofriExtremal`, `TauCeti.Sobolev.IsBecknerSphereOnofriExtremal`,
-  `TauCeti.Sobolev.liebEuclideanSobolevExtremal`, `TauCeti.Sobolev.IsLiebEuclideanSobolevExtremal`,
-  `TauCeti.Sobolev.isBecknerSphereSobolevExtremal_const`,
-  `TauCeti.Sobolev.not_isBecknerSphereSobolevExtremal_coord`,
-  `TauCeti.Sobolev.isBecknerSphereOnofriExtremal_const`,
-  `TauCeti.Sobolev.not_isBecknerSphereOnofriExtremal_sq_coord`,
-  `TauCeti.Sobolev.not_isLiebEuclideanSobolevExtremal_const_ne_zero`.
-* `TauCeti.Sobolev.BecknerSphereSobolev`, `TauCeti.Sobolev.BecknerSphereOnofri`,
-  `TauCeti.Sobolev.LiebEuclideanSobolev`, `TauCeti.Sobolev.becknerSphereOnofri_scaled`,
-  `TauCeti.Sobolev.becknerSphereSobolev_one`, `TauCeti.Sobolev.becknerSphereSobolev_half`,
-  `TauCeti.Sobolev.becknerSphereOnofri_two`, `TauCeti.Sobolev.becknerSphereOnofri_one`,
-  `TauCeti.Sobolev.liebEuclideanSobolev_one`,
-  `TauCeti.Sobolev.becknerSphereSobolev_const_eq`, `TauCeti.Sobolev.becknerSphereOnofri_const_eq`.
+* `toSphere_real_univ_eq_roundSphereVolume`, `roundSphereVolume_zero`..`roundSphereVolume_three`.
+* `gjmsEigenvalue`, `gjmsEigenvalue_def`, `gjmsEigenvalue_pos`, `gjmsEigenvalue_zero`,
+  `gjmsEigenvalue_critical_zero`, `gjmsEigenvalue_critical_succ`, `gjmsEigenvalue_half`,
+  `gjmsEigenvalue_one`, `gjmsEigenvalue_three_halves`, `gjmsEigenvalue_nat_add_half`.
+* `becknerSobolevConst`, `becknerSobolevConst_pos`, `becknerSobolevConst_half`,
+  `becknerSobolevConst_one`, `becknerOnofriConst`, `becknerOnofriConst_pos`,
+  `becknerOnofriConst_one`, `becknerOnofriConst_two`, `becknerOnofriConst_three`.
+* `IsSphericalHarmonic`, `isSphericalHarmonic_const`, `isSphericalHarmonic_coord`,
+  `not_isSphericalHarmonic_const_one`, `HasSphericalHarmonicExpansion`, `gjmsQuadraticForm`,
+  `sphereMean`, `HasDistributionalFourier`, `distributionalFourier`, `fractionalLaplacianEnergy`.
+* `becknerSphereSobolevExtremal`, `IsBecknerSphereSobolevExtremal`,
+  `becknerSphereOnofriExtremal`, `IsBecknerSphereOnofriExtremal`,
+  `liebEuclideanSobolevExtremal`, `IsLiebEuclideanSobolevExtremal`,
+  `isBecknerSphereSobolevExtremal_const`, `not_isBecknerSphereSobolevExtremal_coord`,
+  `isBecknerSphereOnofriExtremal_const`, `not_isBecknerSphereOnofriExtremal_sq_coord`,
+  `not_isLiebEuclideanSobolevExtremal_const_ne_zero`,
+  `continuous_liebEuclideanSobolevExtremal`, `integrable_rpow_liebEuclideanSobolevExtremal`,
+  `exists_hasDistributionalFourier_liebEuclideanSobolevExtremal`,
+  `fractionalLaplacianEnergy_liebEuclideanSobolevExtremal_pos`.
+* `BecknerSphereSobolev`, `BecknerSphereOnofri`, `LiebEuclideanSobolev`,
+  `becknerSphereOnofri_scaled`, `becknerSphereSobolev_one`, `becknerSphereSobolev_half`,
+  `becknerSphereOnofri_two`, `becknerSphereOnofri_one`, `liebEuclideanSobolev_one`,
+  `becknerSphereSobolev_const_eq`, `becknerSphereOnofri_const_eq`.
 -/
 
 public section
@@ -66,7 +62,7 @@ noncomputable section
 namespace TauCeti.Sobolev
 
 open Filter Finset MeasureTheory Metric Set
-open scoped ContDiff FourierTransform Nat RealInnerProductSpace
+open scoped ContDiff FourierTransform Nat RealInnerProductSpace SchwartzMap
 
 local notation "𝔼[" n "]" => EuclideanSpace ℝ (Fin n)
 local notation "𝕊[" n "]" => Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
@@ -427,33 +423,198 @@ theorem sphereMean_const_mul (n : ℕ) (s : ℝ) (f : 𝕊[n] → ℝ) :
     sphereMean n (fun ξ ↦ s * f ξ) = s * sphereMean n f := by
   rw [sphereMean_def, sphereMean_def, MeasureTheory.integral_const_mul]; ring
 
-/-- Plancherel fractional energy $\int_{\mathbb{R}^n} (2\pi\|\xi\|)^{2\gamma} |\hat f(\xi)|^2$. -/
+/-- A locally integrable function `fhat : ℝⁿ → ℂ` represents the **distributional Fourier
+transform** of `f : ℝⁿ → ℝ` if for every Schwartz test function `ϕ ∈ 𝓢(ℝⁿ, ℂ)`, both
+`x ↦ (𝓕 ϕ)(x) f(x)` and `ξ ↦ ϕ(ξ) fhat(ξ)` are Bochner integrable and satisfy
+`∫ ξ, ϕ(ξ) fhat(ξ) dξ = ∫ x, (𝓕 ϕ)(x) f(x) dx`. -/
+def HasDistributionalFourier (n : ℕ) (f : 𝔼[n] → ℝ) (fhat : 𝔼[n] → ℂ) : Prop :=
+  LocallyIntegrable fhat volume ∧
+    ∀ ϕ : 𝓢(𝔼[n], ℂ),
+      Integrable (fun x : 𝔼[n] ↦ (𝓕 ϕ) x * (f x : ℂ)) ∧
+      Integrable (fun ξ : 𝔼[n] ↦ ϕ ξ * fhat ξ) ∧
+      ∫ ξ : 𝔼[n], ϕ ξ * fhat ξ = ∫ x : 𝔼[n], (𝓕 ϕ) x * (f x : ℂ)
+
+@[simp, grind =]
+theorem hasDistributionalFourier_iff (n : ℕ) (f : 𝔼[n] → ℝ) (fhat : 𝔼[n] → ℂ) :
+    HasDistributionalFourier n f fhat ↔
+      LocallyIntegrable fhat volume ∧
+        ∀ ϕ : 𝓢(𝔼[n], ℂ),
+          Integrable (fun x : 𝔼[n] ↦ (𝓕 ϕ) x * (f x : ℂ)) ∧
+          Integrable (fun ξ : 𝔼[n] ↦ ϕ ξ * fhat ξ) ∧
+          ∫ ξ : 𝔼[n], ϕ ξ * fhat ξ = ∫ x : 𝔼[n], (𝓕 ϕ) x * (f x : ℂ) := by
+  rfl
+
+/-- Uniqueness almost everywhere of a distributional Fourier transform representative. -/
+theorem HasDistributionalFourier.ae_eq {n : ℕ} {f : 𝔼[n] → ℝ} {g₁ g₂ : 𝔼[n] → ℂ}
+    (h₁ : HasDistributionalFourier n f g₁) (h₂ : HasDistributionalFourier n f g₂) :
+    g₁ =ᵐ[volume] g₂ := by
+  refine ae_eq_of_integral_contDiff_smul_eq h₁.1 h₂.1 fun g hg_smooth hg_cpt ↦ ?_
+  let ϕ : 𝓢(𝔼[n], ℂ) := (hg_cpt.comp_left rfl).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp hg_smooth)
+  have hsmul : ∀ (h : 𝔼[n] → ℂ), (fun ξ : 𝔼[n] ↦ g ξ • h ξ) = fun ξ ↦ ϕ ξ * h ξ := fun _ ↦ by
+    ext ξ; simp [ϕ, Complex.real_smul]
+  rw [hsmul g₁, hsmul g₂, (h₁.2 ϕ).2.2, (h₂.2 ϕ).2.2]
+
+/-- Injectivity of the distributional Fourier transform on continuous functions: if `f` is
+continuous and its distributional Fourier transform vanishes almost everywhere, then `f = 0`. -/
+theorem HasDistributionalFourier.eq_zero_of_ae_zero {n : ℕ} {f : 𝔼[n] → ℝ} {fhat : 𝔼[n] → ℂ}
+    (hf : Continuous f) (hF : HasDistributionalFourier n f fhat) (h0 : fhat =ᵐ[volume] 0) :
+    f = 0 := by
+  have haeC : ∀ᵐ x : 𝔼[n] ∂volume, (f x : ℂ) = 0 := by
+    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero
+      (Complex.continuous_ofReal.comp hf).locallyIntegrable fun g hg_smooth hg_cpt ↦ ?_
+    let ψ : 𝓢(𝔼[n], ℂ) := (hg_cpt.comp_left rfl).toSchwartzMap
+      (Complex.ofRealCLM.contDiff.comp hg_smooth)
+    let ϕ : 𝓢(𝔼[n], ℂ) := 𝓕⁻ ψ
+    have hzero : ∫ ξ : 𝔼[n], ϕ ξ * fhat ξ = 0 := by
+      rw [integral_congr_ae (g := fun _ ↦ (0 : ℂ))
+        (by filter_upwards [h0] with ξ hξ; simp [hξ]), integral_zero]
+    have hsmul : (fun x : 𝔼[n] ↦ g x • (f x : ℂ)) = fun x ↦ (𝓕 ϕ) x * (f x : ℂ) := by
+      ext x; rw [FourierTransform.fourier_fourierInv_eq ψ]; simp [ψ, Complex.real_smul]
+    rw [hsmul, ← (hF.2 ϕ).2.2, hzero]
+  exact (hf.ae_eq_iff_eq volume continuous_const).mp
+    (by filter_upwards [haeC] with x hx; exact Complex.ofReal_eq_zero.mp hx)
+
+/-- The zero function has distributional Fourier transform `0`. -/
+theorem hasDistributionalFourier_zero (n : ℕ) :
+    HasDistributionalFourier n (fun _ ↦ 0) (fun _ ↦ 0) :=
+  ⟨locallyIntegrable_const 0, fun _ ↦ by simp⟩
+
+/-- For every `L¹` function `f : ℝⁿ → ℝ`, its Bochner Fourier transform represents its
+distributional Fourier transform. -/
+theorem hasDistributionalFourier_of_integrable {n : ℕ} {f : 𝔼[n] → ℝ} (hf : Integrable f) :
+    HasDistributionalFourier n f (FourierTransform.fourier (fun x ↦ (f x : ℂ))) := by
+  have hfC : Integrable (fun x : 𝔼[n] ↦ (f x : ℂ)) := hf.ofReal
+  have hcont : Continuous (FourierTransform.fourier (fun x : 𝔼[n] ↦ (f x : ℂ))) :=
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hfC
+  refine ⟨hcont.locallyIntegrable, fun ϕ ↦ ?_⟩
+  obtain ⟨C, hC⟩ := (𝓕 ϕ).decay' 0 0
+  have h1 : Integrable (fun x : 𝔼[n] ↦ (𝓕 ϕ) x * (f x : ℂ)) :=
+    (hfC.norm.const_mul C).mono'
+      ((𝓕 ϕ).continuous.aestronglyMeasurable.mul hfC.aestronglyMeasurable)
+      (ae_of_all _ fun x ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_right (by change ‖(𝓕 ϕ).toFun x‖ ≤ C; simpa using hC x)
+          (norm_nonneg _))
+  have h2 : Integrable (fun ξ : 𝔼[n] ↦ ϕ ξ * FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ) :=
+    (ϕ.integrable.norm.mul_const (∫ x : 𝔼[n], ‖(f x : ℂ)‖)).mono'
+      (ϕ.continuous.aestronglyMeasurable.mul hcont.aestronglyMeasurable)
+      (ae_of_all _ fun ξ ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (VectorFourier.norm_fourierIntegral_le_integral_norm
+          Real.fourierChar volume (innerₗ (𝔼[n])) (fun x : 𝔼[n] ↦ (f x : ℂ)) ξ) (norm_nonneg _))
+  have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip
+    (μ := (volume : Measure 𝔼[n])) (ν := (volume : Measure 𝔼[n])) (e := Real.fourierChar)
+    (L := innerₗ (𝔼[n])) (f := (ϕ : 𝔼[n] → ℂ)) (g := fun x : 𝔼[n] ↦ (f x : ℂ))
+    Real.continuous_fourierChar continuous_inner ϕ.integrable hfC
+  rw [show (innerₗ (𝔼[n])).flip = innerₗ (𝔼[n]) from by ext x y; exact real_inner_comm x y] at hflip
+  refine ⟨h1, h2, ?_⟩
+  simpa only [SchwartzMap.fourier_coe, Real.fourier_eq, VectorFourier.fourierIntegral,
+    innerₗ_apply_apply, smul_eq_mul] using hflip.symm
+
+/-- For every `L²` function `f : ℝⁿ → ℝ`, its Plancherel `L²` Fourier transform represents its
+distributional Fourier transform. -/
+theorem hasDistributionalFourier_of_memLp_two {n : ℕ} {f : 𝔼[n] → ℝ}
+    (hf : MemLp (fun x : 𝔼[n] ↦ (f x : ℂ)) 2 volume) :
+    HasDistributionalFourier n f
+      ((𝓕 (hf.toLp (fun x : 𝔼[n] ↦ (f x : ℂ))) : Lp ℂ 2 (volume : Measure 𝔼[n])) : 𝔼[n] → ℂ) := by
+  let u : Lp ℂ 2 (volume : Measure 𝔼[n]) := hf.toLp (fun x : 𝔼[n] ↦ (f x : ℂ))
+  refine ⟨(Lp.memLp (𝓕 u)).locallyIntegrable (by norm_num), fun ϕ ↦
+    ⟨((𝓕 ϕ).memLp 2 volume).integrable_mul hf, (ϕ.memLp 2 volume).integrable_mul (Lp.memLp (𝓕 u)),
+      ?_⟩⟩
+  have htd := congrArg (fun T : 𝓢'(𝔼[n], ℂ) ↦ T ϕ) (Lp.fourier_toTemperedDistribution_eq u)
+  simp only [TemperedDistribution.fourier_apply, Lp.toTemperedDistribution_apply,
+    smul_eq_mul] at htd
+  rw [← htd]
+  exact integral_congr_ae (by filter_upwards [hf.coeFn_toLp] with x hx; rw [hx])
+
+/-- Canonical distributional Fourier transform of `f : ℝⁿ → ℝ`, choosing an a.e.-unique
+representative satisfying `HasDistributionalFourier n f` when one exists and `0` otherwise. -/
+def distributionalFourier (n : ℕ) (f : 𝔼[n] → ℝ) : 𝔼[n] → ℂ :=
+  @dite _ _ (Classical.propDecidable _)
+    (fun h : ∃ fhat : 𝔼[n] → ℂ, HasDistributionalFourier n f fhat ↦ Classical.choose h) (fun _ ↦ 0)
+
+/-- Unfolding formula for `distributionalFourier`. -/
+theorem distributionalFourier_def (n : ℕ) (f : 𝔼[n] → ℝ) :
+    distributionalFourier n f = @dite _ _ (Classical.propDecidable _)
+      (fun h : ∃ fhat : 𝔼[n] → ℂ, HasDistributionalFourier n f fhat ↦ Classical.choose h)
+      (fun _ ↦ 0) := by rfl
+
+/-- Whenever `f` has a distributional Fourier transform `fhat`, `distributionalFourier n f`
+satisfies `HasDistributionalFourier n f`. -/
+theorem HasDistributionalFourier.hasDistributionalFourier_distributionalFourier {n : ℕ}
+    {f : 𝔼[n] → ℝ} {fhat : 𝔼[n] → ℂ} (hF : HasDistributionalFourier n f fhat) :
+    HasDistributionalFourier n f (distributionalFourier n f) := by
+  have hex : ∃ g : 𝔼[n] → ℂ, HasDistributionalFourier n f g := ⟨fhat, hF⟩
+  rw [distributionalFourier_def, dite_eq_left_of_eq_true (eq_true hex)]
+  exact Classical.choose_spec hex
+
+/-- Whenever `f` has a distributional Fourier transform `fhat`, `distributionalFourier n f` agrees
+with `fhat` almost everywhere. -/
+theorem HasDistributionalFourier.distributionalFourier_ae_eq {n : ℕ} {f : 𝔼[n] → ℝ}
+    {fhat : 𝔼[n] → ℂ} (hF : HasDistributionalFourier n f fhat) :
+    distributionalFourier n f =ᵐ[volume] fhat :=
+  hF.hasDistributionalFourier_distributionalFourier.ae_eq hF
+
+/-- Plancherel fractional energy $\int_{\mathbb{R}^n} (2\pi\|\xi\|)^{2\gamma} |\hat f(\xi)|^2$
+defined via the distributional Fourier transform `distributionalFourier`. -/
 def fractionalLaplacianEnergy (n : ℕ) (γ : ℝ) (f : 𝔼[n] → ℝ) : ℝ :=
-  ∫ ξ : 𝔼[n],
-    (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2
+  ∫ ξ : 𝔼[n], (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖distributionalFourier n f ξ‖ ^ 2
 
 /-- Explicit Plancherel integral formula for `fractionalLaplacianEnergy`. -/
 theorem fractionalLaplacianEnergy_def (n : ℕ) (γ : ℝ) (f : 𝔼[n] → ℝ) :
     fractionalLaplacianEnergy n γ f =
+      ∫ ξ : 𝔼[n], (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖distributionalFourier n f ξ‖ ^ 2 := by rfl
+
+/-- Evaluating `fractionalLaplacianEnergy` via any distributional Fourier representative `fhat`. -/
+theorem HasDistributionalFourier.fractionalLaplacianEnergy_eq {n : ℕ} (γ : ℝ) {f : 𝔼[n] → ℝ}
+    {fhat : 𝔼[n] → ℂ} (hF : HasDistributionalFourier n f fhat) :
+    fractionalLaplacianEnergy n γ f =
+      ∫ ξ : 𝔼[n], (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2 := by
+  rw [fractionalLaplacianEnergy_def]
+  exact integral_congr_ae (by filter_upwards [hF.distributionalFourier_ae_eq] with ξ hξ; rw [hξ])
+
+/-- For `L¹` functions, `fractionalLaplacianEnergy` agrees with the Bochner Fourier integral. -/
+theorem fractionalLaplacianEnergy_eq_fourier_of_integrable {n : ℕ} (γ : ℝ) {f : 𝔼[n] → ℝ}
+    (hf : Integrable f) :
+    fractionalLaplacianEnergy n γ f =
       ∫ ξ : 𝔼[n], (2 * Real.pi * ‖ξ‖) ^ (2 * γ) *
-        ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2 := by
-  rfl
+        ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2 :=
+  (hasDistributionalFourier_of_integrable hf).fractionalLaplacianEnergy_eq γ
 
 /-- Nonnegativity of `fractionalLaplacianEnergy`. -/
 theorem fractionalLaplacianEnergy_nonneg (n : ℕ) (γ : ℝ) (f : 𝔼[n] → ℝ) :
-    0 ≤ fractionalLaplacianEnergy n γ f := by
-  rw [fractionalLaplacianEnergy_def]
-  exact MeasureTheory.integral_nonneg fun _ ↦
+    0 ≤ fractionalLaplacianEnergy n γ f :=
+  MeasureTheory.integral_nonneg fun _ ↦
     mul_nonneg (Real.rpow_nonneg (by positivity) _) (sq_nonneg _)
 
 @[simp, grind =]
 theorem fractionalLaplacianEnergy_zero (n : ℕ) (γ : ℝ) :
     fractionalLaplacianEnergy n γ (fun _ ↦ 0) = 0 := by
-  rw [fractionalLaplacianEnergy_def]
-  have hf : ∀ ξ : 𝔼[n],
-      FourierTransform.fourier (fun _ : 𝔼[n] ↦ ((0 : ℝ) : ℂ)) ξ = 0 := by
-    intro ξ; simp [Real.fourier_eq]
-  simp_rw [hf]; simp
+  rw [(hasDistributionalFourier_zero n).fractionalLaplacianEnergy_eq γ]; simp
+
+/-- Non-degeneracy: in dimension `n ≥ 1`, any nonzero continuous function with a distributional
+Fourier transform and integrable fractional energy has strictly positive
+`fractionalLaplacianEnergy`. -/
+theorem fractionalLaplacianEnergy_pos_of_ne_zero {n : ℕ} {γ : ℝ} {f : 𝔼[n] → ℝ}
+    {fhat : 𝔼[n] → ℂ} (hn : 1 ≤ n) (hf : Continuous f) (hF : HasDistributionalFourier n f fhat)
+    (hE : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2))
+    (hne : f ≠ 0) :
+    0 < fractionalLaplacianEnergy n γ f := by
+  rw [hF.fractionalLaplacianEnergy_eq γ]
+  have hnn : ∀ ξ : 𝔼[n], 0 ≤ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2 := fun _ ↦
+    mul_nonneg (Real.rpow_nonneg (by positivity) _) (sq_nonneg _)
+  refine lt_of_le_of_ne (MeasureTheory.integral_nonneg hnn) fun hzero ↦ hne ?_
+  have hae := (integral_eq_zero_iff_of_nonneg hnn hE).mp hzero.symm
+  have hnt : Nontrivial 𝔼[n] := ⟨⟨0, EuclideanSpace.single ⟨0, by omega⟩ 1, fun h ↦ by
+    have := congrArg (fun v : 𝔼[n] ↦ v ⟨0, by omega⟩) h; simp at this⟩⟩
+  have hne0 : ∀ᵐ ξ : 𝔼[n] ∂volume, ξ ≠ 0 := by rw [ae_iff]; simp [measure_singleton]
+  refine hF.eq_zero_of_ae_zero hf ?_
+  filter_upwards [hae, hne0] with ξ hξ hξ0
+  have hpos : 0 < (2 * Real.pi * ‖ξ‖) ^ (2 * γ) :=
+    Real.rpow_pos_of_pos (mul_pos (by positivity) (norm_pos_iff.mpr hξ0)) _
+  exact norm_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp hξ).resolve_left hpos.ne'))
 
 /-! ### 5. Extremal Families and Non-Vacuity / Non-Tautology Witnesses -/
 
@@ -635,6 +796,437 @@ theorem not_isLiebEuclideanSobolevExtremal_const_ne_zero {n : ℕ} {γ c : ℝ}
     Real.rpow_lt_rpow_of_neg (sq_pos_of_pos hlam) (by linarith) (by linarith)
   linarith
 
+private lemma integrableOn_Ioi_rpow_mul_exp_neg_mul {a s : ℝ} (ha : 0 < a) (hs : 0 < s) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (s - 1) * Real.exp (-(a * t))) (Ioi 0) := by
+  have h1 : IntegrableOn (fun t : ℝ ↦ Real.exp (-(a * t)) * (a * t) ^ (s - 1)) (Ioi 0) := by
+    rw [integrableOn_Ioi_comp_mul_left_iff (fun u : ℝ ↦ Real.exp (-u) * u ^ (s - 1)) 0 ha, mul_zero]
+    exact Real.GammaIntegral_convergent hs
+  refine (h1.const_mul (a ^ (s - 1))⁻¹).congr ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+  rw [Real.mul_rpow ha.le (mem_Ioi.mp ht).le]
+  field_simp [(Real.rpow_pos_of_pos ha (s - 1)).ne']
+
+private lemma integral_Ioi_rpow_mul_exp_neg_mul {a s : ℝ} (ha : 0 < a) (hs : 0 < s) :
+    ∫ t in Ioi (0 : ℝ), t ^ (s - 1) * Real.exp (-(a * t)) = a ^ (-s) * Real.Gamma s := by
+  have hsub := integral_comp_mul_left_Ioi (fun u : ℝ ↦ Real.exp (-u) * u ^ (s - 1)) 0 ha
+  simp only [mul_zero, smul_eq_mul, ← Real.Gamma_eq_integral hs] at hsub
+  have hcongr : ∫ t in Ioi (0 : ℝ), Real.exp (-(a * t)) * (a * t) ^ (s - 1) =
+      a ^ (s - 1) * ∫ t in Ioi (0 : ℝ), t ^ (s - 1) * Real.exp (-(a * t)) := by
+    rw [← MeasureTheory.integral_const_mul]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      rw [Real.mul_rpow ha.le (mem_Ioi.mp ht).le]; ring
+  rw [hcongr] at hsub
+  rw [show ∫ t in Ioi (0 : ℝ), t ^ (s - 1) * Real.exp (-(a * t)) =
+      (a ^ (s - 1))⁻¹ * (a⁻¹ * Real.Gamma s) by
+    rw [← hsub, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ha _).ne'],
+    ← mul_assoc, ← Real.rpow_neg ha.le, ← Real.rpow_neg_one a, ← Real.rpow_add ha]
+  congr 2; ring
+
+private lemma integrable_rexp_neg_mul_sq_norm {n : ℕ} {b : ℝ} (hb : 0 < b) :
+    Integrable (fun x : 𝔼[n] ↦ Real.exp (-b * ‖x‖ ^ 2)) := by
+  refine ((GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := 𝔼[n])
+    (b := (b : ℂ)) (by simpa using hb) 0 0).norm).congr (ae_of_all _ fun x ↦ ?_)
+  dsimp only; rw [Complex.norm_exp]; congr 1; simp [← Complex.ofReal_pow]
+
+private lemma rpow_mul_exp_neg_half_le {y γ : ℝ} (hy : 0 ≤ y) (hγ : 0 ≤ γ) :
+    y ^ γ * Real.exp (-y / 2) ≤ (2 * γ) ^ γ := by
+  rcases hγ.eq_or_lt with rfl | hγ_pos
+  · simp only [Real.rpow_zero, one_mul, mul_zero]; exact Real.exp_le_one_iff.mpr (by linarith)
+  · have h2γ : 0 < 2 * γ := by positivity
+    have hrpow : y ^ γ / (2 * γ) ^ γ ≤ Real.exp (y / 2) := by
+      rw [← Real.div_rpow hy h2γ.le,
+        show y / 2 = y / (2 * γ) * γ by field_simp [hγ_pos.ne'], Real.exp_mul]
+      exact Real.rpow_le_rpow (by positivity)
+        (by linarith [Real.add_one_le_exp (y / (2 * γ))]) hγ_pos.le
+    have hmul := mul_le_mul_of_nonneg_right hrpow
+      (mul_nonneg (Real.rpow_nonneg h2γ.le γ) (Real.exp_pos (-y / 2)).le)
+    rw [← mul_assoc, div_mul_cancel₀ _ (Real.rpow_pos_of_pos h2γ γ).ne',
+      show Real.exp (y / 2) * ((2 * γ) ^ γ * Real.exp (-y / 2)) =
+        (2 * γ) ^ γ * Real.exp (y / 2 + -y / 2) by rw [Real.exp_add]; ring,
+      show y / 2 + -y / 2 = 0 by ring, Real.exp_zero, mul_one] at hmul
+    exact hmul
+
+private lemma fourier_rexp_neg_mul_sq_norm_sub {n : ℕ} {t : ℝ} (ht : 0 < t) (x₀ ξ : 𝔼[n]) :
+    𝓕 (fun x : 𝔼[n] ↦ (Real.exp (-t * ‖x - x₀‖ ^ 2) : ℂ)) ξ =
+      Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ))) *
+        (((Real.pi / t) ^ ((n : ℝ) / 2) * Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2) : ℝ) : ℂ) := by
+  have hfg := fourier_gaussian_innerProductSpace (V := 𝔼[n]) (b := (t : ℂ)) (by simpa using ht) ξ
+  rw [Real.fourier_eq', ← integral_add_right_eq_self _ x₀]
+  have hpull : ∫ x : 𝔼[n], Complex.exp (↑(-2 * Real.pi * ⟪x + x₀, ξ⟫) * Complex.I) •
+        (Real.exp (-t * ‖x + x₀ - x₀‖ ^ 2) : ℂ) =
+      Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ))) *
+        𝓕 (fun v : 𝔼[n] ↦ Complex.exp (-(t : ℂ) * (‖v‖ : ℂ) ^ 2)) ξ := by
+    rw [Real.fourier_eq', ← MeasureTheory.integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+    dsimp only
+    rw [add_sub_cancel_right, smul_eq_mul, smul_eq_mul, Complex.ofReal_exp,
+      ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
+    congr 1; rw [inner_add_left]; push_cast; ring
+  rw [hpull, hfg, finrank_euclideanSpace_fin, Complex.ofReal_mul]
+  congr 1
+  rw [← Complex.ofReal_div, Complex.ofReal_cpow (div_pos Real.pi_pos ht).le, Complex.ofReal_exp]
+  congr 1; · simp
+  · congr 1; push_cast; ring
+
+/-- Every Lieb Euclidean Sobolev extremal with $\lambda > 0$ is continuous on $\mathbb{R}^n$. -/
+theorem continuous_liebEuclideanSobolevExtremal {n : ℕ} {γ c lam : ℝ} {x₀ : 𝔼[n]}
+    (hlam : 0 < lam) :
+    Continuous (liebEuclideanSobolevExtremal n γ c lam x₀) :=
+  continuous_const.mul ((continuous_const.add
+    ((continuous_id.sub continuous_const).norm.pow 2)).rpow_const fun _ ↦
+      Or.inl (add_pos_of_pos_of_nonneg (sq_pos_of_pos hlam) (sq_nonneg _)).ne')
+
+/-- For $n \ge 1$, $\gamma < n/2$, and $\lambda > 0$, every Lieb Euclidean Sobolev extremal belongs
+to $L^{2^*}(\mathbb{R}^n)$ where $2^* = 2n / (n - 2\gamma)$. -/
+theorem integrable_rpow_liebEuclideanSobolevExtremal {n : ℕ} {γ c lam : ℝ} {x₀ : 𝔼[n]}
+    (hn : 1 ≤ n) (hγn : γ < (n : ℝ) / 2) (hlam : 0 < lam) :
+    Integrable (fun x : 𝔼[n] ↦
+      |liebEuclideanSobolevExtremal n γ c lam x₀ x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ))) := by
+  have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
+  have hsub : (0 : ℝ) < (n : ℝ) - 2 * γ := by linarith
+  let μ : Measure ℝ := (volume : Measure ℝ).restrict (Ioi (0 : ℝ))
+  let F : ℝ × 𝔼[n] → ℝ := fun p ↦
+    p.1 ^ ((n : ℝ) - 1) * Real.exp (-(lam ^ 2 * p.1)) * Real.exp (-p.1 * ‖p.2‖ ^ 2)
+  have hF_prod : Integrable F (μ.prod volume) := by
+    rw [integrable_prod_iff (by fun_prop)]
+    refine ⟨?_, ?_⟩
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      dsimp only [F]; exact (integrable_rexp_neg_mul_sq_norm (n := n) ht).const_mul _
+    · refine ((integrableOn_Ioi_rpow_mul_exp_neg_mul (sq_pos_of_pos hlam)
+        (half_pos hn_pos)).const_mul (Real.pi ^ ((n : ℝ) / 2))).congr ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht_pos : 0 < t := ht
+      dsimp only [F]
+      rw [integral_congr_ae (ae_of_all _ fun _ ↦ Real.norm_of_nonneg (by positivity)),
+        MeasureTheory.integral_const_mul, GaussianFourier.integral_rexp_neg_mul_sq_norm ht_pos,
+        finrank_euclideanSpace_fin, Real.div_rpow Real.pi_pos.le ht_pos.le,
+        show t ^ ((n : ℝ) - 1) * Real.exp (-(lam ^ 2 * t)) *
+          (Real.pi ^ ((n : ℝ) / 2) / t ^ ((n : ℝ) / 2)) = Real.pi ^ ((n : ℝ) / 2) *
+          ((t ^ ((n : ℝ) - 1) / t ^ ((n : ℝ) / 2)) * Real.exp (-(lam ^ 2 * t))) by ring,
+        ← Real.rpow_sub ht_pos]
+      congr 3; ring
+  have hcore : Integrable (fun x : 𝔼[n] ↦ (lam ^ 2 + ‖x‖ ^ 2) ^ (-(n : ℝ))) := by
+    refine ((hF_prod.swap.integral_prod_left).const_mul (Real.Gamma (n : ℝ))⁻¹).congr
+      (ae_of_all _ fun x ↦ ?_)
+    have ha : 0 < lam ^ 2 + ‖x‖ ^ 2 := add_pos_of_pos_of_nonneg (sq_pos_of_pos hlam) (sq_nonneg _)
+    change (Real.Gamma (n : ℝ))⁻¹ * ∫ t, F (t, x) ∂μ = (lam ^ 2 + ‖x‖ ^ 2) ^ (-(n : ℝ))
+    rw [show ∫ t, F (t, x) ∂μ = ∫ t in Ioi (0 : ℝ),
+          t ^ ((n : ℝ) - 1) * Real.exp (-((lam ^ 2 + ‖x‖ ^ 2) * t)) from
+        setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
+          dsimp only [F]; rw [mul_assoc, ← Real.exp_add]; congr 2; ring,
+      integral_Ioi_rpow_mul_exp_neg_mul ha hn_pos,
+      mul_comm ((lam ^ 2 + ‖x‖ ^ 2) ^ (-(n : ℝ))),
+      inv_mul_cancel_left₀ (Real.Gamma_pos_of_pos hn_pos).ne']
+  refine ((hcore.comp_sub_right x₀).const_mul (|c| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ)))).congr
+    (ae_of_all _ fun x ↦ ?_)
+  have hb : 0 < lam ^ 2 + ‖x - x₀‖ ^ 2 :=
+    add_pos_of_pos_of_nonneg (sq_pos_of_pos hlam) (sq_nonneg _)
+  dsimp only
+  rw [liebEuclideanSobolevExtremal_def, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hb _),
+    Real.mul_rpow (abs_nonneg c) (Real.rpow_nonneg hb.le _), ← Real.rpow_mul hb.le]
+  congr 2; field_simp [hsub.ne']
+
+/-- For $n \ge 1$, $0 \le \gamma < n/2$, and $\lambda > 0$, every Lieb Euclidean Sobolev extremal
+admits a distributional Fourier transform representative `fhat` with finite fractional energy
+$\int_{\mathbb{R}^n} (2\pi\|\xi\|)^{2\gamma} |\hat f(\xi)|^2\,d\xi < \infty$. -/
+theorem exists_hasDistributionalFourier_liebEuclideanSobolevExtremal {n : ℕ} {γ c lam : ℝ}
+    {x₀ : 𝔼[n]} (hn : 1 ≤ n) (hγ0 : 0 ≤ γ) (hγn : γ < (n : ℝ) / 2) (hlam : 0 < lam) :
+    ∃ fhat : 𝔼[n] → ℂ,
+      HasDistributionalFourier n (liebEuclideanSobolevExtremal n γ c lam x₀) fhat ∧
+      Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2) := by
+  have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
+  set s : ℝ := ((n : ℝ) - 2 * γ) / 2
+  have hs : 0 < s := by dsimp only [s]; linarith
+  have hΓ : 0 < Real.Gamma s := Real.Gamma_pos_of_pos hs
+  let μ : Measure ℝ := (volume : Measure ℝ).restrict (Ioi (0 : ℝ))
+  let K : ℝ → 𝔼[n] → ℝ := fun t ξ ↦
+    t ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) * Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2)
+  let g : 𝔼[n] → ℝ := fun ξ ↦ ∫ t in Ioi (0 : ℝ), K t ξ
+  let C₀ : ℝ := c * Real.pi ^ ((n : ℝ) / 2) / Real.Gamma s
+  let fhat : 𝔼[n] → ℂ := fun ξ ↦
+    (C₀ : ℂ) * Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ))) * (g ξ : ℂ)
+  -- Step 1: Joint integrability of `K` on `(Ioi 0) × ℝⁿ`.
+  have hK_prod : Integrable (Function.uncurry K) (μ.prod volume) := by
+    rw [integrable_prod_iff (by
+      change AEStronglyMeasurable (fun p : ℝ × 𝔼[n] ↦ K p.1 p.2) (μ.prod volume); fun_prop)]
+    refine ⟨?_, ?_⟩
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      dsimp only [Function.uncurry, K]
+      exact (integrable_rexp_neg_mul_sq_norm (n := n)
+        (div_pos (sq_pos_of_pos Real.pi_pos) ht)).const_mul _
+    · refine ((integrableOn_Ioi_rpow_mul_exp_neg_mul (sq_pos_of_pos hlam) hs).const_mul
+        (Real.pi ^ ((n : ℝ) / 2))⁻¹).congr ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht_pos : 0 < t := ht
+      have hbt : 0 < Real.pi ^ 2 / t := div_pos (sq_pos_of_pos Real.pi_pos) ht_pos
+      dsimp only [Function.uncurry, K]
+      rw [integral_congr_ae (ae_of_all _ fun _ ↦ Real.norm_of_nonneg (by positivity)),
+        MeasureTheory.integral_const_mul, GaussianFourier.integral_rexp_neg_mul_sq_norm hbt,
+        finrank_euclideanSpace_fin,
+        show Real.pi / (Real.pi ^ 2 / t) = t / Real.pi by field_simp [Real.pi_pos.ne', ht_pos.ne'],
+        Real.div_rpow ht_pos.le Real.pi_pos.le,
+        show t ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) *
+          (t ^ ((n : ℝ) / 2) / Real.pi ^ ((n : ℝ) / 2)) = (Real.pi ^ ((n : ℝ) / 2))⁻¹ *
+          ((t ^ (-γ - 1) * t ^ ((n : ℝ) / 2)) * Real.exp (-(lam ^ 2 * t))) by ring,
+        ← Real.rpow_add ht_pos]
+      congr 3; dsimp only [s]; ring
+  have hg_int : Integrable g volume := hK_prod.swap.integral_prod_left
+  have hphase_norm : ∀ ξ : 𝔼[n],
+      ‖Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ)))‖ = 1 := fun ξ ↦ by
+    rw [Complex.norm_exp, show (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ))).re = 0 by simp,
+      Real.exp_zero]
+  have hfhat_norm : ∀ ξ : 𝔼[n], ‖fhat ξ‖ = |C₀| * g ξ := fun ξ ↦ by
+    have hgn : 0 ≤ g ξ := setIntegral_nonneg measurableSet_Ioi fun t ht ↦ by
+      have : 0 < t := ht; dsimp only [K]; positivity
+    dsimp only [fhat]
+    rw [norm_mul, norm_mul, hphase_norm, mul_one, Complex.norm_real, Complex.norm_real,
+      Real.norm_eq_abs, Real.norm_of_nonneg hgn]
+  have hfhat_meas : AEStronglyMeasurable fhat volume :=
+    (show Continuous (fun ξ : 𝔼[n] ↦ (C₀ : ℂ) *
+      Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ)))) by fun_prop).aestronglyMeasurable
+    |>.mul (Complex.continuous_ofReal.comp_aestronglyMeasurable hg_int.aestronglyMeasurable)
+  have hfhat_int : Integrable fhat volume :=
+    (hg_int.const_mul |C₀|).mono' hfhat_meas (ae_of_all _ fun ξ ↦ (hfhat_norm ξ).le)
+  -- Step 2: Distributional Fourier identity.
+  refine ⟨fhat, ⟨hfhat_int.locallyIntegrable, fun ϕ ↦ ?_⟩, ?_⟩
+  · have h1 : Integrable (fun x : 𝔼[n] ↦
+        (𝓕 ϕ) x * (liebEuclideanSobolevExtremal n γ c lam x₀ x : ℂ)) :=
+      ((𝓕 ϕ).integrable.norm.mul_const (|c| * (lam ^ 2) ^ (-s))).mono'
+        ((𝓕 ϕ).continuous.aestronglyMeasurable.mul
+          (Complex.continuous_ofReal.comp
+            (continuous_liebEuclideanSobolevExtremal hlam)).aestronglyMeasurable)
+        (ae_of_all _ fun x ↦ by
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, liebEuclideanSobolevExtremal_def,
+            abs_mul, abs_of_pos (Real.rpow_pos_of_pos
+              (add_pos_of_pos_of_nonneg (sq_pos_of_pos hlam) (sq_nonneg _)) _)]
+          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+            (Real.rpow_le_rpow_of_nonpos (sq_pos_of_pos hlam) (by linarith [sq_nonneg ‖x - x₀‖])
+              (by linarith)) (abs_nonneg c)) (norm_nonneg _))
+    obtain ⟨M, hM⟩ := ϕ.decay' 0 0
+    have hϕ_bound : ∀ ξ : 𝔼[n], ‖ϕ ξ‖ ≤ M := fun ξ ↦ by change ‖ϕ.toFun ξ‖ ≤ M; simpa using hM ξ
+    have h2 : Integrable (fun ξ : 𝔼[n] ↦ ϕ ξ * fhat ξ) :=
+      (hfhat_int.norm.const_mul M).mono' (ϕ.continuous.aestronglyMeasurable.mul hfhat_meas)
+        (ae_of_all _ fun ξ ↦ by
+          rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hϕ_bound ξ) (norm_nonneg _))
+    have hpos_ae : ∀ᵐ p : ℝ × 𝔼[n] ∂(μ.prod volume), 0 < p.1 :=
+      (Measure.ae_prod_iff_ae_ae (measurableSet_lt measurable_const measurable_fst)).mpr
+        (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+            exact ae_of_all _ fun _ ↦ ht)
+    let H₁ : ℝ × 𝔼[n] → ℂ := fun p ↦ (𝓕 ϕ) p.2 * ((c / Real.Gamma s : ℝ) : ℂ) *
+      ((p.1 ^ (s - 1) * Real.exp (-(lam ^ 2 * p.1)) * Real.exp (-p.1 * ‖p.2 - x₀‖ ^ 2) : ℝ) : ℂ)
+    have hH₁_prod : Integrable H₁ (μ.prod volume) := by
+      have hmH₁ : AEStronglyMeasurable H₁ (μ.prod volume) := by
+        have : Continuous (fun p : ℝ × 𝔼[n] ↦ (𝓕 ϕ) p.2) := (𝓕 ϕ).continuous.comp continuous_snd
+        dsimp only [H₁]; fun_prop
+      refine (((integrableOn_Ioi_rpow_mul_exp_neg_mul (sq_pos_of_pos hlam) hs).const_mul
+          |c / Real.Gamma s|).mul_prod (𝓕 ϕ).integrable.norm).mono' hmH₁ ?_
+      filter_upwards [hpos_ae] with p hp
+      dsimp only [H₁]
+      rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+        Real.norm_of_nonneg (by positivity)]
+      have hexp : Real.exp (-p.1 * ‖p.2 - x₀‖ ^ 2) ≤ 1 :=
+        Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg ‖p.2 - x₀‖])
+      nlinarith [mul_le_mul_of_nonneg_left hexp
+        (show 0 ≤ p.1 ^ (s - 1) * Real.exp (-(lam ^ 2 * p.1)) by positivity),
+        mul_nonneg (norm_nonneg ((𝓕 ϕ) p.2)) (abs_nonneg (c / Real.Gamma s))]
+    let H₂ : ℝ × 𝔼[n] → ℂ := fun p ↦
+      ϕ p.2 * (C₀ : ℂ) * Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, p.2⟫ : ℂ))) *
+        (K p.1 p.2 : ℂ)
+    have hH₂_prod : Integrable H₂ (μ.prod volume) := by
+      have hm : AEStronglyMeasurable H₂ (μ.prod volume) := by
+        have : Continuous (fun p : ℝ × 𝔼[n] ↦ ϕ p.2) := ϕ.continuous.comp continuous_snd
+        dsimp only [H₂, K]; fun_prop
+      refine (hK_prod.const_mul (M * |C₀|)).mono' hm ?_
+      filter_upwards [hpos_ae] with p hp
+      dsimp only [H₂, Function.uncurry]
+      rw [norm_mul, norm_mul, norm_mul, hphase_norm, mul_one, Complex.norm_real, Complex.norm_real,
+        Real.norm_eq_abs, Real.norm_of_nonneg (by dsimp only [K]; positivity)]
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (hϕ_bound p.2) (abs_nonneg _)) (by dsimp only [K]; positivity)
+    have h3_lhs : ∫ ξ : 𝔼[n], ϕ ξ * fhat ξ = ∫ p, H₂ p ∂(μ.prod volume) := by
+      rw [integral_prod_symm H₂ hH₂_prod]
+      refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+      dsimp only [H₂, fhat, g, μ]; rw [MeasureTheory.integral_const_mul, integral_complex_ofReal]
+      ring
+    have h3_rhs : ∫ x : 𝔼[n], (𝓕 ϕ) x * (liebEuclideanSobolevExtremal n γ c lam x₀ x : ℂ) =
+        ∫ p, H₁ p ∂(μ.prod volume) := by
+      rw [integral_prod_symm H₁ hH₁_prod]
+      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+      have ha : 0 < lam ^ 2 + ‖x - x₀‖ ^ 2 :=
+        add_pos_of_pos_of_nonneg (sq_pos_of_pos hlam) (sq_nonneg _)
+      dsimp only [H₁, μ]
+      rw [MeasureTheory.integral_const_mul, integral_complex_ofReal,
+        show ∫ t in Ioi (0 : ℝ),
+            t ^ (s - 1) * Real.exp (-(lam ^ 2 * t)) * Real.exp (-t * ‖x - x₀‖ ^ 2) =
+            ∫ t in Ioi (0 : ℝ), t ^ (s - 1) * Real.exp (-((lam ^ 2 + ‖x - x₀‖ ^ 2) * t)) from
+          setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
+            rw [mul_assoc, ← Real.exp_add]; congr 2; ring,
+        integral_Ioi_rpow_mul_exp_neg_mul ha hs, mul_assoc, ← Complex.ofReal_mul]
+      congr 2; rw [liebEuclideanSobolevExtremal_def]; dsimp only [s]
+      rw [div_mul_eq_mul_div, ← mul_assoc, mul_div_cancel_right₀ _ hΓ.ne']
+    have h3_mid : ∫ p, H₁ p ∂(μ.prod volume) = ∫ p, H₂ p ∂(μ.prod volume) := by
+      rw [integral_prod H₁ hH₁_prod, integral_prod H₂ hH₂_prod]
+      refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+      have ht_pos : 0 < t := ht
+      let Gt : 𝔼[n] → ℂ := fun x ↦ (Real.exp (-t * ‖x - x₀‖ ^ 2) : ℂ)
+      have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip
+        (μ := (volume : Measure 𝔼[n])) (ν := (volume : Measure 𝔼[n])) (e := Real.fourierChar)
+        (L := innerₗ (𝔼[n])) (f := (ϕ : 𝔼[n] → ℂ)) (g := Gt) Real.continuous_fourierChar
+        continuous_inner ϕ.integrable
+        ((integrable_rexp_neg_mul_sq_norm (n := n) ht_pos).comp_sub_right x₀).ofReal
+      rw [show (innerₗ (𝔼[n])).flip = innerₗ (𝔼[n]) from by ext x y; exact real_inner_comm x y]
+        at hflip
+      have hpair : ∫ x : 𝔼[n], (𝓕 ϕ) x * Gt x = ∫ ξ : 𝔼[n], ϕ ξ * (𝓕 Gt) ξ := by
+        simpa only [SchwartzMap.fourier_coe, Real.fourier_eq, VectorFourier.fourierIntegral,
+          innerₗ_apply_apply, smul_eq_mul] using hflip
+      rw [show ∫ x : 𝔼[n], H₁ (t, x) =
+            ((c / Real.Gamma s * (t ^ (s - 1) * Real.exp (-(lam ^ 2 * t))) : ℝ) : ℂ) *
+              ∫ x : 𝔼[n], (𝓕 ϕ) x * Gt x from by
+          rw [← MeasureTheory.integral_const_mul]
+          exact integral_congr_ae (ae_of_all _ fun x ↦ by dsimp only [H₁, Gt]; push_cast; ring),
+        hpair, ← MeasureTheory.integral_const_mul]
+      refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+      dsimp only; rw [fourier_rexp_neg_mul_sq_norm_sub ht_pos x₀ ξ]; dsimp only [H₂, K, C₀]
+      have ht_pow : t ^ (s - 1) * (Real.pi / t) ^ ((n : ℝ) / 2) =
+          Real.pi ^ ((n : ℝ) / 2) * t ^ (-γ - 1) := by
+        rw [Real.div_rpow Real.pi_pos.le ht_pos.le,
+          show t ^ (s - 1) * (Real.pi ^ ((n : ℝ) / 2) / t ^ ((n : ℝ) / 2)) =
+            Real.pi ^ ((n : ℝ) / 2) * (t ^ (s - 1) / t ^ ((n : ℝ) / 2)) by ring,
+          ← Real.rpow_sub ht_pos]; congr 2; dsimp only [s]; ring
+      have hC_eq : ((c / Real.Gamma s * (t ^ (s - 1) * Real.exp (-(lam ^ 2 * t))) : ℝ) : ℂ) *
+          (((Real.pi / t) ^ ((n : ℝ) / 2) * Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2) : ℝ) : ℂ) =
+          ((c * Real.pi ^ ((n : ℝ) / 2) / Real.Gamma s : ℝ) : ℂ) *
+          ((t ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) *
+            Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2) : ℝ) : ℂ) := by
+        rw [← Complex.ofReal_mul, ← Complex.ofReal_mul]; congr 1
+        linear_combination c / Real.Gamma s * Real.exp (-(lam ^ 2 * t)) *
+          Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2) * ht_pow
+      linear_combination ϕ ξ * Complex.exp (-(2 * Real.pi * Complex.I * (⟪x₀, ξ⟫ : ℂ))) * hC_eq
+    exact ⟨h1, h2, by rw [h3_lhs, h3_rhs, h3_mid]⟩
+  · -- Step 3: Finite weighted energy `∫ (2π‖ξ‖)^(2γ) ‖fhat ξ‖^2 < ∞`.
+    let Q : (ℝ × ℝ) × 𝔼[n] → ℝ := fun q ↦
+      (2 * Real.pi * ‖q.2‖) ^ (2 * γ) * (K q.1.1 q.2 * K q.1.2 q.2)
+    have hQ_meas : AEStronglyMeasurable Q ((μ.prod μ).prod volume) := by dsimp only [Q, K]; fun_prop
+    have hQ_ae_pos : ∀ᵐ p : ℝ × ℝ ∂(μ.prod μ), 0 < p.1 ∧ 0 < p.2 := by
+      rw [Measure.prod_restrict]; exact ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioi)
+    have hQ_bound : ∀ {t u : ℝ}, 0 < t → 0 < u → ∀ ξ : 𝔼[n],
+        Q ((t, u), ξ) ≤
+          (t ^ (-γ - 1) * u ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) * Real.exp (-(lam ^ 2 * u)) *
+            ((4 * Real.pi ^ 2 / (Real.pi ^ 2 * (1 / t + 1 / u))) ^ γ * (2 * γ) ^ γ)) *
+          Real.exp (-(Real.pi ^ 2 * (1 / t + 1 / u) / 2) * ‖ξ‖ ^ 2) := by
+      intro t u ht hu ξ
+      set A : ℝ := Real.pi ^ 2 * (1 / t + 1 / u)
+      have hA : 0 < A := by dsimp only [A]; positivity
+      have hmain : (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * Real.exp (-A * ‖ξ‖ ^ 2) ≤
+          ((4 * Real.pi ^ 2 / A) ^ γ * (2 * γ) ^ γ) * Real.exp (-(A / 2) * ‖ξ‖ ^ 2) := by
+        rw [show (2 * Real.pi * ‖ξ‖) ^ (2 * γ) = (4 * Real.pi ^ 2 / A) ^ γ * (A * ‖ξ‖ ^ 2) ^ γ by
+              rw [← Real.mul_rpow (by positivity) (by positivity),
+                show (4 * Real.pi ^ 2 / A) * (A * ‖ξ‖ ^ 2) = (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) by
+                  rw [Real.rpow_two]; field_simp [hA.ne']; ring, ← Real.rpow_mul (by positivity)],
+          show Real.exp (-A * ‖ξ‖ ^ 2) =
+              Real.exp (-(A * ‖ξ‖ ^ 2) / 2) * Real.exp (-(A / 2) * ‖ξ‖ ^ 2) by
+            rw [← Real.exp_add]; congr 1; ring]
+        linarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+          (rpow_mul_exp_neg_half_le (y := A * ‖ξ‖ ^ 2) (by positivity) hγ0)
+          (show 0 ≤ (4 * Real.pi ^ 2 / A) ^ γ by positivity))
+          (Real.exp_pos (-(A / 2) * ‖ξ‖ ^ 2)).le]
+      dsimp only [Q]
+      rw [show K t ξ * K u ξ = (t ^ (-γ - 1) * u ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) *
+          Real.exp (-(lam ^ 2 * u))) * Real.exp (-A * ‖ξ‖ ^ 2) from by
+        dsimp only [K, A]
+        have he : Real.exp (-(Real.pi ^ 2 / t) * ‖ξ‖ ^ 2) * Real.exp (-(Real.pi ^ 2 / u) * ‖ξ‖ ^ 2)
+            = Real.exp (-(Real.pi ^ 2 * (1 / t + 1 / u)) * ‖ξ‖ ^ 2) := by
+          rw [← Real.exp_add]; congr 1; ring
+        linear_combination (t ^ (-γ - 1) * u ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) *
+          Real.exp (-(lam ^ 2 * u))) * he]
+      linarith [mul_le_mul_of_nonneg_left hmain (show 0 ≤ t ^ (-γ - 1) * u ^ (-γ - 1) *
+        Real.exp (-(lam ^ 2 * t)) * Real.exp (-(lam ^ 2 * u)) by positivity)]
+    have hQ_ξ_int : ∀ {t u : ℝ}, 0 < t → 0 < u → Integrable (fun ξ : 𝔼[n] ↦ Q ((t, u), ξ)) volume :=
+      fun {t u} ht hu ↦
+        ((integrable_rexp_neg_mul_sq_norm (n := n)
+          (show 0 < Real.pi ^ 2 * (1 / t + 1 / u) / 2 by positivity)).const_mul _).mono'
+          (by dsimp only [Q, K]; fun_prop)
+          (ae_of_all _ fun ξ ↦ by
+            rw [Real.norm_of_nonneg (by dsimp only [Q, K]; positivity)]; exact hQ_bound ht hu ξ)
+    have hQ_prod : Integrable Q ((μ.prod μ).prod volume) := by
+      rw [integrable_prod_iff hQ_meas]
+      refine ⟨by filter_upwards [hQ_ae_pos] with p hp; exact hQ_ξ_int hp.1 hp.2, ?_⟩
+      let C₁ : ℝ := 4 ^ γ * (2 * γ) ^ γ * (2 / Real.pi) ^ ((n : ℝ) / 2)
+      have h1d : Integrable (fun t : ℝ ↦ t ^ (s / 2 - 1) * Real.exp (-(lam ^ 2 * t))) μ :=
+        integrableOn_Ioi_rpow_mul_exp_neg_mul (sq_pos_of_pos hlam) (half_pos hs)
+      refine ((h1d.mul_prod h1d).const_mul C₁).mono' hQ_meas.norm.integral_prod_right' ?_
+      filter_upwards [hQ_ae_pos] with ⟨t, u⟩ ⟨ht, hu⟩
+      set A : ℝ := Real.pi ^ 2 * (1 / t + 1 / u)
+      have hA : 0 < A := by dsimp only [A]; positivity
+      have hA2 : 0 < A / 2 := half_pos hA
+      rw [Real.norm_of_nonneg (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _),
+        integral_congr_ae (ae_of_all _ fun ξ ↦
+          Real.norm_of_nonneg (by dsimp only [Q, K]; positivity))]
+      have hA_inv : Real.pi ^ 2 / A = t * u / (t + u) := by
+        dsimp only [A]; field_simp [Real.pi_pos.ne', ht.ne', hu.ne', (add_pos ht hu).ne']; ring
+      have hamgm : t * u / (t + u) ≤ t ^ ((1 : ℝ) / 2) * u ^ ((1 : ℝ) / 2) := by
+        have ht12 : (t ^ ((1 : ℝ) / 2)) ^ 2 = t := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le]; norm_num
+        have hu12 : (u ^ ((1 : ℝ) / 2)) ^ 2 = u := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hu.le]; norm_num
+        rw [div_le_iff₀ (add_pos ht hu)]
+        nlinarith [sq_nonneg (t ^ ((1 : ℝ) / 2) - u ^ ((1 : ℝ) / 2)),
+          show 0 ≤ t ^ ((1 : ℝ) / 2) * u ^ ((1 : ℝ) / 2) by positivity, ht12, hu12]
+      have hpow_le : (t * u / (t + u)) ^ (γ + (n : ℝ) / 2) ≤
+          t ^ (γ / 2 + (n : ℝ) / 4) * u ^ (γ / 2 + (n : ℝ) / 4) := by
+        refine (Real.rpow_le_rpow (by positivity) hamgm (by positivity)).trans_eq ?_
+        rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul ht.le,
+          ← Real.rpow_mul hu.le]; congr 2 <;> ring
+      have hconst_split :
+          ((4 * Real.pi ^ 2 / A) ^ γ * (2 * γ) ^ γ) * (Real.pi / (A / 2)) ^ ((n : ℝ) / 2) =
+          C₁ * (t * u / (t + u)) ^ (γ + (n : ℝ) / 2) := by
+        rw [mul_div_assoc, hA_inv, Real.mul_rpow (x := 4) (by norm_num) (by positivity),
+          show Real.pi / (A / 2) = (2 / Real.pi) * (t * u / (t + u)) by
+            rw [← hA_inv]; field_simp [Real.pi_pos.ne', hA.ne'],
+          Real.mul_rpow (x := 2 / Real.pi) (by positivity) (by positivity),
+          Real.rpow_add (by positivity)]; dsimp only [C₁]; ring
+      have hint_le : ∫ ξ : 𝔼[n], Q ((t, u), ξ) ≤ C₁ * (t ^ (-γ - 1) * u ^ (-γ - 1) *
+          Real.exp (-(lam ^ 2 * t)) * Real.exp (-(lam ^ 2 * u))) *
+          (t * u / (t + u)) ^ (γ + (n : ℝ) / 2) := by
+        have h := MeasureTheory.integral_mono (hQ_ξ_int ht hu)
+          ((integrable_rexp_neg_mul_sq_norm (n := n) hA2).const_mul _) (hQ_bound ht hu)
+        rw [MeasureTheory.integral_const_mul, GaussianFourier.integral_rexp_neg_mul_sq_norm hA2,
+          finrank_euclideanSpace_fin] at h
+        refine h.trans_eq ?_; dsimp only
+        rw [mul_assoc, show Real.pi ^ 2 * (1 / t + 1 / u) = A from rfl, hconst_split]; ring
+      refine (hint_le.trans (mul_le_mul_of_nonneg_left hpow_le
+        (by dsimp only [C₁]; positivity))).trans_eq ?_
+      rw [show C₁ * (t ^ (-γ - 1) * u ^ (-γ - 1) * Real.exp (-(lam ^ 2 * t)) *
+          Real.exp (-(lam ^ 2 * u))) * (t ^ (γ / 2 + (n : ℝ) / 4) * u ^ (γ / 2 + (n : ℝ) / 4)) =
+          C₁ * ((t ^ (-γ - 1) * t ^ (γ / 2 + (n : ℝ) / 4) * Real.exp (-(lam ^ 2 * t))) *
+            (u ^ (-γ - 1) * u ^ (γ / 2 + (n : ℝ) / 4) * Real.exp (-(lam ^ 2 * u)))) by ring,
+        ← Real.rpow_add ht, ← Real.rpow_add hu,
+        show -γ - 1 + (γ / 2 + (n : ℝ) / 4) = s / 2 - 1 by dsimp only [s]; ring]
+    have hE_g : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * (g ξ) ^ 2) volume := by
+      refine hQ_prod.swap.integral_prod_left.congr (ae_of_all _ fun ξ ↦ ?_)
+      change ∫ p : ℝ × ℝ, (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * (K p.1 ξ * K p.2 ξ) ∂(μ.prod μ) =
+        (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * (g ξ) ^ 2
+      rw [MeasureTheory.integral_const_mul, integral_prod_mul (fun t ↦ K t ξ) (fun u ↦ K u ξ), ← sq]
+    refine (hE_g.const_mul (C₀ ^ 2)).congr (ae_of_all _ fun ξ ↦ ?_)
+    dsimp only; rw [hfhat_norm, mul_pow, sq_abs]; ring
+
+/-- For $n \ge 1$, $0 \le \gamma < n/2$, $\lambda > 0$, and $c \ne 0$, the fractional Laplacian
+energy of the Lieb Euclidean Sobolev extremal is strictly positive (confirming that
+`fractionalLaplacianEnergy` and `LiebEuclideanSobolev` are non-degenerate on all Lieb extremals,
+even though they do not lie in $L^1(\mathbb{R}^n)$). -/
+theorem fractionalLaplacianEnergy_liebEuclideanSobolevExtremal_pos {n : ℕ} {γ c lam : ℝ}
+    {x₀ : 𝔼[n]} (hn : 1 ≤ n) (hγ0 : 0 ≤ γ) (hγn : γ < (n : ℝ) / 2) (hlam : 0 < lam)
+    (hc : c ≠ 0) :
+    0 < fractionalLaplacianEnergy n γ (liebEuclideanSobolevExtremal n γ c lam x₀) := by
+  obtain ⟨fhat, hF, hE⟩ :=
+    exists_hasDistributionalFourier_liebEuclideanSobolevExtremal (c := c) (x₀ := x₀) hn hγ0 hγn hlam
+  refine fractionalLaplacianEnergy_pos_of_ne_zero hn
+    (continuous_liebEuclideanSobolevExtremal hlam) hF hE fun h0 ↦ ?_
+  have hx := congrFun h0 x₀
+  simp only [liebEuclideanSobolevExtremal_def, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow, add_zero, Pi.zero_apply, mul_eq_zero] at hx
+  exact hx.elim hc (Real.rpow_pos_of_pos (sq_pos_of_pos hlam) _).ne'
+
 /-! ### 6. Canonical standard Lean axioms Predicates for Beckner (1993) and Lieb (1983) -/
 
 /-- **Beckner's (1993) sharp fractional Sobolev inequality on $\mathbb{S}^n$** (canonical (Lean with
@@ -688,13 +1280,15 @@ theorem becknerSphereOnofri_iff (n : ℕ) :
           IsBecknerSphereOnofriExtremal n f) := by rfl
 
 /-- **Lieb's (1983) sharp fractional Sobolev inequality on $\mathbb{R}^n$** (canonical (Lean with
-standard axioms)
-`Prop` predicate) with equality characterized by `IsLiebEuclideanSobolevExtremal`. -/
+standard axioms) `Prop` predicate) with equality characterized by `IsLiebEuclideanSobolevExtremal`,
+formulated via a distributional Fourier transform representative `HasDistributionalFourier` so that
+every finite-energy function in $L^{2^*}(\mathbb{R}^n) \cap \dot{H}^\gamma(\mathbb{R}^n)$
+(including all Lieb extremals, which do not lie in $L^1(\mathbb{R}^n)$) is admissible. -/
 def LiebEuclideanSobolev (n : ℕ) (γ : ℝ) : Prop :=
-  ∀ f : 𝔼[n] → ℝ, Continuous f →
+  ∀ (f : 𝔼[n] → ℝ) (fhat : 𝔼[n] → ℂ), Continuous f →
     Integrable (fun x ↦ |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ))) →
-    Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) *
-      ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2) →
+    HasDistributionalFourier n f fhat →
+    Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2) →
     becknerSobolevConst n γ *
         (∫ x : 𝔼[n], |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ))) ^
           (((n : ℝ) - 2 * γ) / (n : ℝ)) ≤ fractionalLaplacianEnergy n γ f ∧
@@ -706,10 +1300,10 @@ def LiebEuclideanSobolev (n : ℕ) (γ : ℝ) : Prop :=
 @[simp, grind =]
 theorem liebEuclideanSobolev_iff (n : ℕ) (γ : ℝ) :
     LiebEuclideanSobolev n γ ↔
-      ∀ f : 𝔼[n] → ℝ, Continuous f →
+      ∀ (f : 𝔼[n] → ℝ) (fhat : 𝔼[n] → ℂ), Continuous f →
         Integrable (fun x ↦ |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ))) →
-        Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) *
-          ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2) →
+        HasDistributionalFourier n f fhat →
+        Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * γ) * ‖fhat ξ‖ ^ 2) →
         becknerSobolevConst n γ *
             (∫ x : 𝔼[n], |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * γ))) ^
               (((n : ℝ) - 2 * γ) / (n : ℝ)) ≤ fractionalLaplacianEnergy n γ f ∧
@@ -826,19 +1420,18 @@ theorem becknerSphereOnofri_one (hBO : BecknerSphereOnofri 1)
 /-- **Classical Aubin–Talenti Euclidean Sobolev inequality on $\mathbb{R}^n$ ($n \ge 3$)** as the
 $\gamma = 1$ specialization of `LiebEuclideanSobolev n 1`. -/
 theorem liebEuclideanSobolev_one {n : ℕ} (hn : 3 ≤ n) (hL : LiebEuclideanSobolev n 1)
-    {f : 𝔼[n] → ℝ} (hf : Continuous f)
+    {f : 𝔼[n] → ℝ} {fhat : 𝔼[n] → ℂ} (hf : Continuous f)
     (hLp : Integrable (fun x ↦ |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2))))
-    (hE : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) *
-      ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2)) :
+    (hF : HasDistributionalFourier n f fhat)
+    (hE : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) * ‖fhat ξ‖ ^ 2)) :
     (n : ℝ) * ((n : ℝ) - 2) / 4 * (TauCeti.roundSphereVolume n) ^ (2 / (n : ℝ)) *
         (∫ x : 𝔼[n], |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2))) ^ (((n : ℝ) - 2) / (n : ℝ)) ≤
       fractionalLaplacianEnergy n 1 f := by
   have hLp' : Integrable (fun x ↦ |f x| ^ (2 * (n : ℝ) / ((n : ℝ) - 2 * 1))) := by
     simpa only [mul_one] using hLp
-  have hE' : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * (1 : ℝ)) *
-      ‖FourierTransform.fourier (fun x ↦ (f x : ℂ)) ξ‖ ^ 2) := by
+  have hE' : Integrable (fun ξ : 𝔼[n] ↦ (2 * Real.pi * ‖ξ‖) ^ (2 * (1 : ℝ)) * ‖fhat ξ‖ ^ 2) := by
     simpa only [mul_one] using hE
-  have h := (hL f hf hLp' hE').1
+  have h := (hL f fhat hf hLp' hF hE').1
   rw [becknerSobolevConst_one hn, mul_one] at h; exact h
 
 /-- **Unconditional constant-function equality in Beckner's sphere Sobolev inequality**: for

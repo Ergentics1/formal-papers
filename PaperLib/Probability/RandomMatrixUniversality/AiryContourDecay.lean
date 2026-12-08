@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Airy
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
 public import PaperLib.Probability.RandomMatrixUniversality.DysonAiryEdge
+public import PaperLib.Probability.SpinGlassConformalKPZ.AiryIntegral
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import Mathlib.Analysis.Calculus.MeanValue
@@ -320,14 +321,14 @@ theorem airyContourExponent_def (c : ℝ) (z : ℂ) (lam : ℝ) :
 theorem airyContourIntegrand_def (c : ℝ) (z : ℂ) (lam : ℝ) :
     airyContourIntegrand c z lam = Complex.exp (airyContourExponent c z lam) := rfl
 
-/-- Shifted-contour Airy integral
-`Ai_c(z) = (2π)⁻¹ ∫ exp (i (λ + ic) ^ 3 / 3 + i (λ + ic) z) dλ`. -/
-@[expose] def airyContour (c : ℝ) (z : ℂ) : ℂ :=
-  (2 * Real.pi : ℂ)⁻¹ * ∫ lam : ℝ, airyContourIntegrand c z lam
-
-/-- Definitional unfolding of `airyContour`. -/
-theorem airyContour_def (c : ℝ) (z : ℂ) :
-    airyContour c z = (2 * Real.pi : ℂ)⁻¹ * ∫ lam : ℝ, airyContourIntegrand c z lam := rfl
+/-- Expression of `airyContour c z` in terms of `airyContourIntegrand`. -/
+theorem airyContour_eq_integral_integrand (c : ℝ) (z : ℂ) :
+    airyContour c z = (2 * Real.pi : ℂ)⁻¹ * ∫ lam : ℝ, airyContourIntegrand c z lam := by
+  rw [airyContour_def]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun lam ↦ ?_)
+  dsimp only [airyContourIntegrand, airyContourExponent]
+  congr 1; ring
 
 private lemma airyContourExponent_eq (c : ℝ) (z : ℂ) (lam : ℝ) :
     airyContourExponent c z lam =
@@ -348,11 +349,6 @@ theorem airyContourExponent_re (c : ℝ) (z : ℂ) (lam : ℝ) :
     (airyContourExponent c z lam).re = c ^ 3 / 3 - c * z.re - c * lam ^ 2 - z.im * lam := by
   rw [airyContourExponent_eq, Complex.add_re, Complex.ofReal_re, Complex.mul_I_re,
     Complex.ofReal_im, neg_zero, add_zero]
-
-private lemma airyContourExponent_im (c : ℝ) (z : ℂ) (lam : ℝ) :
-    (airyContourExponent c z lam).im = lam ^ 3 / 3 - c ^ 2 * lam + z.re * lam - c * z.im := by
-  rw [airyContourExponent_eq, Complex.add_im, Complex.ofReal_im, Complex.mul_I_im,
-    Complex.ofReal_re, zero_add]
 
 /-- Pointwise Gaussian-in-`lam` strip bound for `airyContourIntegrand c z lam`. -/
 theorem norm_airyContourIntegrand_strip_le {c : ℝ} (hc : 0 < c) (z : ℂ) (lam : ℝ) :
@@ -434,98 +430,10 @@ theorem integrable_airyContourIntegrand {c : ℝ} (hc : 0 < c) (z : ℂ) :
     Integrable (airyContourIntegrand c z) := by
   simpa only [pow_zero, one_mul] using integrable_pow_mul_airyContourIntegrand hc z 0
 
-private lemma hasDerivAt_cexp_airy_mu (z mu : ℂ) :
-    HasDerivAt (fun w : ℂ ↦ Complex.exp (I * w ^ 3 / 3 + I * w * z))
-      (I * (mu ^ 2 + z) * Complex.exp (I * mu ^ 3 / 3 + I * mu * z)) mu := by
-  have h1 := ((hasDerivAt_pow 3 mu).const_mul I).div_const 3
-  have h2 := ((hasDerivAt_id mu).const_mul I).mul_const z
-  have hexp : HasDerivAt (fun w : ℂ ↦ Complex.exp (I * w ^ 3 / 3 + I * w * z))
-      (Complex.exp (I * mu ^ 3 / 3 + I * mu * z) * (I * (3 * mu ^ 2) / 3 + I * 1 * z)) mu := by
-    simpa [Pi.add_def] using (h1.add h2).cexp
-  exact hexp.congr_deriv (by ring)
-
-private lemma hasDerivAt_airyContourIntegrand_c (c : ℝ) (z : ℂ) (lam : ℝ) :
-    HasDerivAt (fun c' : ℝ ↦ airyContourIntegrand c' z lam)
-      (-(((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) c := by
-  have hshift : HasDerivAt (fun w : ℂ ↦ (lam : ℂ) + I * w) I (c : ℂ) := by
-    simpa using ((hasDerivAt_id (c : ℂ)).const_mul I).const_add (lam : ℂ)
-  refine (((hasDerivAt_cexp_airy_mu z ((lam : ℂ) + I * c)).comp (c : ℂ) hshift).comp_ofReal)
-    |>.congr_deriv ?_
-  dsimp [airyContourIntegrand, airyContourExponent]
-  rw [mul_assoc I, mul_comm _ I, ← mul_assoc I, I_mul_I]; ring
-
-private lemma integral_deriv_c_airyContourIntegrand {c : ℝ} (hc : 0 < c) (z : ℂ) :
-    ∫ lam : ℝ, -(((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam = 0 := by
-  have hlam : ∀ lam : ℝ, HasDerivAt (airyContourIntegrand c z)
-      (I * (((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) lam := fun lam ↦ by
-    have hshift : HasDerivAt (fun w : ℂ ↦ w + I * (c : ℂ)) 1 (lam : ℂ) :=
-      (hasDerivAt_id (lam : ℂ)).add_const (I * (c : ℂ))
-    exact (((hasDerivAt_cexp_airy_mu z ((lam : ℂ) + I * c)).comp (lam : ℂ) hshift).comp_ofReal)
-      |>.congr_deriv (mul_one _)
-  have hint_lam : Integrable (fun lam : ℝ ↦
-      I * (((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) :=
-    (((integrable_pow_mul_airyContourIntegrand hc z 2).const_mul I).add
-      ((integrable_airyContourIntegrand hc z).const_mul (I * z))).congr
-      (Eventually.of_forall fun lam ↦ by simp only [Pi.add_apply]; ring)
-  have hzero := integral_eq_zero_of_hasDerivAt_of_integrable hlam hint_lam
-    (integrable_airyContourIntegrand hc z)
-  have hrew : (fun lam : ℝ ↦ -(((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) =
-      fun lam : ℝ ↦ I * (I * (((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) := by
-    ext lam; rw [← mul_assoc I, ← mul_assoc I, I_mul_I]; ring
-  rw [hrew, integral_const_mul, hzero, mul_zero]
-
-private lemma hasDerivAt_airyContour_c {c : ℝ} (hc : 0 < c) (z : ℂ) :
-    HasDerivAt (fun c' : ℝ ↦ airyContour c' z) 0 c := by
-  have hs : Metric.ball c (c / 2) ∈ 𝓝 c := Metric.ball_mem_nhds c (half_pos hc)
-  have hF_meas : ∀ᶠ c' in 𝓝 c, AEStronglyMeasurable (airyContourIntegrand c' z) volume :=
-    Eventually.of_forall fun _ ↦ by unfold airyContourIntegrand airyContourExponent; fun_prop
-  have hF'_meas : AEStronglyMeasurable
-      (fun lam : ℝ ↦ -(((lam : ℂ) + I * c) ^ 2 + z) * airyContourIntegrand c z lam) volume := by
-    unfold airyContourIntegrand airyContourExponent; fun_prop
-  set M := Real.exp ((3 * c / 2) ^ 3 / 3 + (3 * c / 2) * ‖z‖ + ‖z‖ ^ 2 / c)
-  have hM : 0 ≤ M := Real.exp_nonneg _
-  have h_bound : ∀ᵐ lam : ℝ ∂volume, ∀ c' ∈ Metric.ball c (c / 2),
-      ‖-(((lam : ℂ) + I * c') ^ 2 + z) * airyContourIntegrand c' z lam‖ ≤
-        (M * (4 * (1 + (3 * c / 2) ^ 2) + ‖z‖) + M * 4 * lam ^ (2 * 2)) *
-          Real.exp (-(c / 4) * lam ^ 2) := by
-    refine Eventually.of_forall fun lam c' hc' ↦ ?_
-    rw [Metric.mem_ball, Real.dist_eq, abs_sub_lt_iff] at hc'
-    have hc'_lo : c / 2 ≤ c' := by linarith [hc'.2]
-    have hc'_hi : c' ≤ 3 * c / 2 := by linarith [hc'.1]
-    have hc'_pos : 0 < c' := by linarith
-    have habs : |c'| ≤ 3 * c / 2 := by rw [abs_of_pos hc'_pos]; exact hc'_hi
-    have hlam4 : 0 ≤ lam ^ (2 * 2) := by rw [pow_mul]; positivity
-    have hquad : ‖((lam : ℂ) + I * c') ^ 2 + z‖ ≤
-        (4 * (1 + (3 * c / 2) ^ 2) + ‖z‖) + 4 * lam ^ (2 * 2) := by
-      have hsq : |c'| ^ 2 ≤ (3 * c / 2) ^ 2 := by nlinarith [abs_nonneg c']
-      have h2 := norm_lam_add_I_mul_pow_le c' lam 2
-      rw [show (2 : ℝ) ^ 2 = 4 by norm_num] at h2
-      calc ‖((lam : ℂ) + I * c') ^ 2 + z‖ ≤ ‖((lam : ℂ) + I * c') ^ 2‖ + ‖z‖ := norm_add_le _ _
-        _ ≤ (4 * (1 + |c'| ^ 2) + 4 * lam ^ (2 * 2)) + ‖z‖ := by linarith
-        _ ≤ (4 * (1 + (3 * c / 2) ^ 2) + ‖z‖) + 4 * lam ^ (2 * 2) := by linarith
-    have hexp : ‖airyContourIntegrand c' z lam‖ ≤ M * Real.exp (-(c / 4) * lam ^ 2) := by
-      refine (norm_airyContourIntegrand_le hc'_pos z lam).trans
-        (mul_le_mul (Real.exp_le_exp.mpr ?_) (Real.exp_le_exp.mpr (by nlinarith [sq_nonneg lam]))
-          (by positivity) (by positivity))
-      have hcube : c' ^ 3 ≤ (3 * c / 2) ^ 3 := pow_le_pow_left₀ hc'_pos.le hc'_hi 3
-      have hdiv : ‖z‖ ^ 2 / (2 * c') ≤ ‖z‖ ^ 2 / c :=
-        div_le_div_of_nonneg_left (sq_nonneg _) hc (by linarith)
-      nlinarith [norm_nonneg z]
-    rw [norm_mul, norm_neg]
-    exact (mul_le_mul hquad hexp (norm_nonneg _) (by positivity)).trans_eq (by ring)
-  have hdom := (hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hF_meas
-    (integrable_airyContourIntegrand hc z) hF'_meas h_bound
-    (integrable_const_add_pow_mul_exp (by positivity : 0 < c / 4) _ _ 2)
-    (Eventually.of_forall fun lam c' _ ↦ hasDerivAt_airyContourIntegrand_c c' z lam)).2
-  rw [integral_deriv_c_airyContourIntegrand hc z] at hdom
-  exact (hdom.const_mul (2 * Real.pi : ℂ)⁻¹).congr_deriv (mul_zero _)
-
 /-- Contour-shift invariance: `airyContour c₁ z = airyContour c₂ z` for all `c₁, c₂ > 0`. -/
 theorem airyContour_eq_of_pos {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (z : ℂ) :
-    airyContour c₁ z = airyContour c₂ z :=
-  isOpen_Ioi.is_const_of_deriv_eq_zero isPreconnected_Ioi
-    (fun _ hc' ↦ (hasDerivAt_airyContour_c hc' z).differentiableAt.differentiableWithinAt)
-    (fun _ hc' ↦ (hasDerivAt_airyContour_c hc' z).deriv) hc₁ hc₂
+    airyContour c₁ z = airyContour c₂ z := by
+  rw [airyContour_eq_airyAi hc₁, airyContour_eq_airyAi hc₂]
 
 private lemma hasDerivAt_airyContour_pow {c : ℝ} (hc : 0 < c) (z : ℂ) (k : ℕ) :
     HasDerivAt
@@ -588,212 +496,11 @@ private lemma hasDerivAt_airyContour {c : ℝ} (hc : 0 < c) (z : ℂ) :
     HasDerivAt (airyContour c)
       ((2 * Real.pi : ℂ)⁻¹ *
         ∫ lam : ℝ, I * ((lam : ℂ) + I * c) * airyContourIntegrand c z lam) z := by
-  change HasDerivAt (fun w : ℂ ↦ (2 * Real.pi : ℂ)⁻¹ *
-    ∫ lam : ℝ, airyContourIntegrand c w lam) _ z
+  have heq : airyContour c = fun w : ℂ ↦ (2 * Real.pi : ℂ)⁻¹ *
+      ∫ lam : ℝ, airyContourIntegrand c w lam :=
+    funext fun w ↦ airyContour_eq_integral_integrand c w
+  rw [heq]
   simpa only [pow_zero, one_mul, zero_add, pow_one] using hasDerivAt_airyContour_pow hc z 0
-
-private lemma hasDerivAt_deriv_airyContour_one (z : ℂ) :
-    HasDerivAt (deriv (airyContour 1)) (z * airyContour 1 z) z := by
-  rw [show deriv (airyContour 1) = fun z' : ℂ ↦ (2 * Real.pi : ℂ)⁻¹ *
-      ∫ lam : ℝ, I * ((lam : ℂ) + I * (1 : ℝ)) * airyContourIntegrand 1 z' lam from
-    funext fun z' ↦ (hasDerivAt_airyContour zero_lt_one z').deriv]
-  have h1 := hasDerivAt_airyContour_pow zero_lt_one z 1
-  simp only [pow_one] at h1
-  refine h1.congr_deriv (sub_eq_zero.mp ?_)
-  have hint2 : Integrable
-      (fun lam : ℝ ↦ (I * ((lam : ℂ) + I * (1 : ℝ))) ^ 2 * airyContourIntegrand 1 z lam) :=
-    ((integrable_pow_mul_airyContourIntegrand zero_lt_one z 2).const_mul (-1)).congr
-      (Eventually.of_forall fun lam ↦ by dsimp; rw [mul_pow, I_sq]; ring)
-  rw [airyContour, mul_left_comm z, ← integral_const_mul z, ← mul_sub,
-    ← integral_sub hint2 ((integrable_airyContourIntegrand zero_lt_one z).const_mul z),
-    show (fun lam : ℝ ↦ (I * ((lam : ℂ) + I * (1 : ℝ))) ^ 2 * airyContourIntegrand 1 z lam -
-        z * airyContourIntegrand 1 z lam) =
-      fun lam : ℝ ↦ -(((lam : ℂ) + I * (1 : ℝ)) ^ 2 + z) * airyContourIntegrand 1 z lam from
-      funext fun lam ↦ by rw [mul_pow, I_sq]; ring,
-    integral_deriv_c_airyContourIntegrand zero_lt_one z, mul_zero]
-
-private lemma airyContour_one_ofReal_im (x : ℝ) : (airyContour 1 (x : ℂ)).im = 0 := by
-  have hneg : ∀ lam : ℝ, airyContourIntegrand 1 (x : ℂ) (-lam) =
-      starRingEnd ℂ (airyContourIntegrand 1 (x : ℂ) lam) := fun lam ↦ by
-    dsimp [airyContourIntegrand]
-    rw [← Complex.exp_conj]
-    congr 1
-    exact Complex.ext (by simp [airyContourExponent_re]) (by simp [airyContourExponent_im]; ring)
-  have hconj : starRingEnd ℂ (∫ lam : ℝ, airyContourIntegrand 1 (x : ℂ) lam) =
-      ∫ lam : ℝ, airyContourIntegrand 1 (x : ℂ) lam := by
-    rw [← integral_conj]
-    simp_rw [← hneg]
-    exact MeasureTheory.integral_neg_eq_self (airyContourIntegrand 1 (x : ℂ)) volume
-  have hinv : (2 * Real.pi : ℂ)⁻¹ = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-  rw [airyContour, hinv, Complex.im_ofReal_mul, Complex.conj_eq_iff_im.mp hconj, mul_zero]
-
-private lemma airyContour_re_eq_integral_cos {x : ℝ} (hx : 0 < x) :
-    (airyContour 1 (x : ℂ)).re =
-      (Real.exp (-(2 / 3) * x ^ (3 / 2 : ℝ)) / (2 * Real.pi)) *
-        ∫ lam : ℝ, Real.exp (-Real.sqrt x * lam ^ 2) * Real.cos (lam ^ 3 / 3) := by
-  have hsq : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
-  have hinv : (2 * Real.pi : ℂ)⁻¹ = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-  rw [airyContour_eq_of_pos zero_lt_one hsq (x : ℂ), airyContour, hinv, Complex.re_ofReal_mul]
-  have hre : (∫ lam : ℝ, airyContourIntegrand (Real.sqrt x) (x : ℂ) lam).re =
-      ∫ lam : ℝ, (airyContourIntegrand (Real.sqrt x) (x : ℂ) lam).re :=
-    (Complex.reCLM.integral_comp_comm (integrable_airyContourIntegrand hsq (x : ℂ))).symm
-  rw [hre]
-  have hx32 : Real.sqrt x * x = x ^ (3 / 2 : ℝ) := by
-    rw [Real.sqrt_eq_rpow, show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.rpow_add hx,
-      Real.rpow_one]
-  have hsq3 : Real.sqrt x ^ 3 = x ^ (3 / 2 : ℝ) := by
-    rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, pow_one, Real.sq_sqrt hx.le, mul_comm, hx32]
-  have hfun : (fun lam : ℝ ↦ (airyContourIntegrand (Real.sqrt x) (x : ℂ) lam).re) =
-      fun lam : ℝ ↦ Real.exp (-(2 / 3) * x ^ (3 / 2 : ℝ)) *
-        (Real.exp (-Real.sqrt x * lam ^ 2) * Real.cos (lam ^ 3 / 3)) := funext fun lam ↦ by
-    rw [airyContourIntegrand, Complex.exp_re, airyContourExponent_re, airyContourExponent_im]
-    simp only [Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, Real.sq_sqrt hx.le]
-    rw [hsq3, hx32, ← mul_assoc, ← Real.exp_add]; congr 2 <;> ring
-  rw [hfun, integral_const_mul]; ring
-
-private lemma tendsto_airyContour_re_asymptotic :
-    Tendsto
-      (fun x : ℝ ↦
-        2 * Real.sqrt Real.pi * x ^ (1 / 4 : ℝ) *
-          Real.exp (2 / 3 * x ^ (3 / 2 : ℝ)) * (airyContour 1 (x : ℂ)).re)
-      atTop (nhds 1) := by
-  have hev : (fun x : ℝ ↦ 2 * Real.sqrt Real.pi * x ^ (1 / 4 : ℝ) *
-        Real.exp (2 / 3 * x ^ (3 / 2 : ℝ)) * (airyContour 1 (x : ℂ)).re) =ᶠ[atTop]
-      fun x : ℝ ↦ (Real.sqrt Real.pi)⁻¹ *
-        ∫ t : ℝ, Real.exp (-t ^ 2) * Real.cos (t ^ 3 / (3 * x ^ (3 / 4 : ℝ))) := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rw [airyContour_re_eq_integral_cos hx]
-    set a := x ^ (1 / 4 : ℝ)
-    have ha_pos : 0 < a := Real.rpow_pos_of_pos hx _
-    have ha2 : Real.sqrt x * (a⁻¹) ^ 2 = 1 := by
-      have hsq : a ^ 2 = Real.sqrt x := by
-        rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hx.le]; norm_num
-      rw [inv_pow, ← hsq, mul_inv_cancel₀ (pow_ne_zero 2 ha_pos.ne')]
-    have ha3 : (a⁻¹) ^ 3 = (x ^ (3 / 4 : ℝ))⁻¹ := by
-      rw [inv_pow, ← Real.rpow_natCast, ← Real.rpow_mul hx.le]; norm_num
-    have hsub := MeasureTheory.Measure.integral_comp_mul_left
-      (fun lam : ℝ ↦ Real.exp (-Real.sqrt x * lam ^ 2) * Real.cos (lam ^ 3 / 3)) a⁻¹
-    rw [inv_inv, abs_of_pos ha_pos, smul_eq_mul,
-      show (fun t : ℝ ↦ Real.exp (-Real.sqrt x * (a⁻¹ * t) ^ 2) *
-          Real.cos ((a⁻¹ * t) ^ 3 / 3)) =
-        fun t : ℝ ↦ Real.exp (-t ^ 2) * Real.cos (t ^ 3 / (3 * x ^ (3 / 4 : ℝ))) from
-        funext fun t ↦ by
-          rw [show -Real.sqrt x * (a⁻¹ * t) ^ 2 = -(Real.sqrt x * (a⁻¹) ^ 2) * t ^ 2 by ring, ha2,
-            neg_one_mul, mul_pow, ha3]; congr 2; field_simp] at hsub
-    have hpi : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-    have hpi_div : Real.sqrt Real.pi / Real.pi = (Real.sqrt Real.pi)⁻¹ := by
-      rw [div_eq_iff Real.pi_pos.ne', inv_mul_eq_div, eq_div_iff hpi,
-        Real.mul_self_sqrt Real.pi_pos.le]
-    have hexp : Real.exp (2 / 3 * x ^ (3 / 2 : ℝ)) *
-        Real.exp (-(2 / 3) * x ^ (3 / 2 : ℝ)) = 1 := by rw [← Real.exp_add]; norm_num
-    rw [show ∫ lam : ℝ, Real.exp (-Real.sqrt x * lam ^ 2) * Real.cos (lam ^ 3 / 3) =
-        a⁻¹ * ∫ t : ℝ, Real.exp (-t ^ 2) * Real.cos (t ^ 3 / (3 * x ^ (3 / 4 : ℝ))) by
-      rw [hsub, inv_mul_cancel_left₀ ha_pos.ne']]
-    calc _ = (Real.sqrt Real.pi / Real.pi) * (a * a⁻¹) *
-            (Real.exp (2 / 3 * x ^ (3 / 2 : ℝ)) * Real.exp (-(2 / 3) * x ^ (3 / 2 : ℝ))) *
-            ∫ t : ℝ, Real.exp (-t ^ 2) * Real.cos (t ^ 3 / (3 * x ^ (3 / 4 : ℝ))) := by ring
-      _ = _ := by rw [hpi_div, mul_inv_cancel₀ ha_pos.ne', hexp, mul_one, mul_one]
-  refine Tendsto.congr' hev.symm ?_
-  have hlim_int : Tendsto
-      (fun x : ℝ ↦ ∫ t : ℝ, Real.exp (-t ^ 2) * Real.cos (t ^ 3 / (3 * x ^ (3 / 4 : ℝ))))
-      atTop (nhds (∫ t : ℝ, Real.exp (-t ^ 2))) :=
-    tendsto_integral_filter_of_dominated_convergence (fun t : ℝ ↦ Real.exp (-t ^ 2))
-      (Eventually.of_forall fun _ ↦ by fun_prop)
-      (Eventually.of_forall fun _ ↦ Eventually.of_forall fun t ↦ by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-        exact mul_le_of_le_one_right (Real.exp_pos _).le (Real.abs_cos_le_one _))
-      (by simpa using integrable_exp_neg_mul_sq (b := (1 : ℝ)) zero_lt_one)
-      (Eventually.of_forall fun t ↦ by
-        have hdiv : Tendsto (fun x : ℝ ↦ t ^ 3 / (3 * x ^ (3 / 4 : ℝ))) atTop (nhds 0) :=
-          tendsto_const_nhds.div_atTop
-            (Tendsto.const_mul_atTop (by norm_num) (tendsto_rpow_atTop (by norm_num)))
-        simpa [Real.cos_zero] using ((Real.continuous_cos.tendsto 0).comp hdiv).const_mul
-          (Real.exp (-t ^ 2)))
-  have hgauss : ∫ t : ℝ, Real.exp (-t ^ 2) = Real.sqrt Real.pi := by
-    simpa using integral_gaussian (1 : ℝ)
-  rw [hgauss] at hlim_int
-  have hmul := hlim_int.const_mul (Real.sqrt Real.pi)⁻¹
-  rwa [inv_mul_cancel₀ (Real.sqrt_pos.mpr Real.pi_pos).ne'] at hmul
-
-/-- **Shifted-contour integral representation of `TauCeti.airyAi`**:
-for every `c > 0` and every `z : ℂ`, `airyContour c z = TauCeti.airyAi z`. -/
-theorem airyContour_eq_airyAi {c : ℝ} (hc : 0 < c) (z : ℂ) :
-    airyContour c z = TauCeti.airyAi z := by
-  rw [airyContour_eq_of_pos hc zero_lt_one z]
-  have hw_diff : Differentiable ℂ (airyContour 1) :=
-    fun w ↦ (hasDerivAt_airyContour zero_lt_one w).differentiableAt
-  have hw'_diff : Differentiable ℂ (deriv (airyContour 1)) :=
-    fun w ↦ (hasDerivAt_deriv_airyContour_one w).differentiableAt
-  have hode : ∀ w : ℂ, deriv (deriv (airyContour 1)) w = w * airyContour 1 w :=
-    fun w ↦ (hasDerivAt_deriv_airyContour_one w).deriv
-  have hspan : airyContour 1 ∈
-      Submodule.span ℂ ({TauCeti.airyAi, TauCeti.airyBi} : Set (ℂ → ℂ)) :=
-    (mem_span_airyAi_airyBi_complex_iff (airyContour 1)).mpr ⟨hw_diff, hw'_diff, hode⟩
-  rw [Submodule.mem_span_pair] at hspan
-  obtain ⟨c₁, c₂, hlin⟩ := hspan
-  have hreal_eq (x : ℝ) : (airyContour 1 (x : ℂ)).re =
-      c₁.re * Real.airyAi x + c₂.re * Real.airyBi x := by
-    have hx := congrArg (fun f : ℂ → ℂ ↦ (f (x : ℂ)).re) hlin
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Complex.add_re,
-      TauCeti.airyAi_ofReal, TauCeti.airyBi_ofReal, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, mul_zero, sub_zero] at hx
-    exact hx.symm
-  have hreal_im (x : ℝ) : c₁.im * Real.airyAi x + c₂.im * Real.airyBi x = 0 := by
-    have hx := congrArg (fun f : ℂ → ℂ ↦ (f (x : ℂ)).im) hlin
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Complex.add_im,
-      TauCeti.airyAi_ofReal, TauCeti.airyBi_ofReal, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, mul_zero, zero_add] at hx
-    rw [hx, airyContour_one_ofReal_im]
-  have him_zero : c₁.im = 0 ∧ c₂.im = 0 :=
-    Real.eq_zero_of_mul_airyAi_add_mul_airyBi_eq_zero hreal_im
-  have hcontour_zero : Tendsto (fun x : ℝ ↦ (airyContour 1 (x : ℂ)).re) atTop (nhds 0) := by
-    have hpref_top : Tendsto (fun t : ℝ ↦ 2 * Real.sqrt Real.pi * t ^ (1 / 4 : ℝ) *
-        Real.exp (2 / 3 * t ^ (3 / 2 : ℝ))) atTop atTop :=
-      Tendsto.atTop_mul_atTop₀
-        (Tendsto.const_mul_atTop (by positivity) (tendsto_rpow_atTop (by norm_num)))
-        (Real.tendsto_exp_atTop.comp
-          (Tendsto.const_mul_atTop (by norm_num) (tendsto_rpow_atTop (by norm_num))))
-    refine (tendsto_airyContour_re_asymptotic.div_atTop hpref_top).congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    exact mul_div_cancel_left₀ ((airyContour 1 (t : ℂ)).re) (by positivity :
-      2 * Real.sqrt Real.pi * t ^ (1 / 4 : ℝ) * Real.exp (2 / 3 * t ^ (3 / 2 : ℝ)) ≠ 0)
-  have hc2_re : c₂.re = 0 := by
-    have hlim : Tendsto (fun x : ℝ ↦ c₂.re * Real.airyBi x) atTop (nhds 0) := by
-      have hsub := hcontour_zero.sub (tendsto_real_airyAi_atTop.const_mul c₁.re)
-      rw [mul_zero, sub_zero] at hsub
-      exact hsub.congr fun x ↦ by rw [hreal_eq x]; ring
-    by_contra hne
-    have hpos : 0 < |c₂.re| * Real.airyBi 0 :=
-      mul_pos (abs_pos.mpr hne) (Real.airyBi_pos le_rfl)
-    have hlim_abs : Tendsto (fun x : ℝ ↦ |c₂.re * Real.airyBi x|) atTop (nhds 0) := by
-      simpa only [abs_zero] using hlim.abs
-    obtain ⟨M, hM⟩ := eventually_atTop.mp ((tendsto_order.mp hlim_abs).2
-      (|c₂.re| * Real.airyBi 0) hpos)
-    let x := max M 0
-    have hlt := hM x (le_max_left M 0)
-    rw [abs_mul, abs_of_pos (Real.airyBi_pos (le_max_right M 0))] at hlt
-    have hbi : Real.airyBi 0 ≤ Real.airyBi x :=
-      Real.strictMonoOn_airyBi_Ici.monotoneOn (mem_Ici.mpr le_rfl)
-        (mem_Ici.mpr (le_max_right M 0)) (le_max_right M 0)
-    nlinarith [abs_pos.mpr hne]
-  have hc1_re : c₁.re = 1 := by
-    have hdiv := tendsto_airyContour_re_asymptotic.div tendsto_real_airyAi_asymptotic one_ne_zero
-    rw [div_one] at hdiv
-    have hconst : Tendsto (fun _ : ℝ ↦ c₁.re) atTop (nhds 1) := by
-      refine hdiv.congr' ?_
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-      dsimp only [Pi.div_apply]
-      rw [hreal_eq x, hc2_re, zero_mul, add_zero]
-      have hne1 : 2 * Real.sqrt Real.pi * x ^ (1 / 4 : ℝ) *
-          Real.exp (2 / 3 * x ^ (3 / 2 : ℝ)) ≠ 0 := by positivity
-      have hne2 : Real.airyAi x ≠ 0 := (real_airyAi_pos hx.le).ne'
-      field_simp [hne1, hne2]
-    exact tendsto_nhds_unique tendsto_const_nhds hconst
-  have hc1 : c₁ = 1 := Complex.ext hc1_re him_zero.1
-  have hc2 : c₂ = 0 := Complex.ext hc2_re him_zero.2
-  have hz := congrFun hlin z
-  simp only [hc1, hc2, Pi.add_apply, one_smul, zero_smul, Pi.zero_apply, add_zero] at hz
-  exact hz.symm
 
 /-- Contour integral representation of `deriv TauCeti.airyAi` at any shift height `c > 0`. -/
 theorem deriv_airyAi_eq_contour {c : ℝ} (hc : 0 < c) (z : ℂ) :
@@ -816,7 +523,7 @@ theorem exists_norm_airyAi_le_exp {c R : ℝ} (hc : 0 < c) (_hR : 0 ≤ R) :
     rw [heq]; positivity
   refine ⟨(2 * Real.pi)⁻¹ * Real.exp (c ^ 3 / 3 + R ^ 2 / (2 * c)) * I0, by positivity,
     fun z hz ↦ ?_⟩
-  rw [← airyContour_eq_airyAi hc z, airyContour, norm_mul, norm_inv,
+  rw [← airyContour_eq_airyAi hc z, airyContour_eq_integral_integrand, norm_mul, norm_inv,
     show ‖(2 * Real.pi : ℂ)‖ = 2 * Real.pi by
       rw [show (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl,
         Complex.norm_real, Real.norm_of_nonneg (by positivity)]]

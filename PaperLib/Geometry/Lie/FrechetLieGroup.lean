@@ -41,6 +41,8 @@ witnesses, proved under standard Lean axioms.
   `FrechetLie.IsRegularFrechetLieGroup`, `FrechetLie.IsInfiniteDimRegularFrechetLieGroup`,
   `FrechetLie.isInfiniteDimRegularFrechetLieGroup_def`,
   `FrechetLie.isInfiniteDimRegularFrechetLieGroup_iff`,
+  `FrechetLie.IsRegularFrechetLieGroup.isLieAbelian_of_comm`,
+  `FrechetLie.IsRegularFrechetLieGroup.exists_continuousLieEquiv`,
   `FrechetLie.isRegularFrechetLieGroup_of_globalLogEquiv`.
 - `FrechetLie.isInfiniteDimRegularFrechetLieGroup_natPi_multiplicative`,
   `FrechetLie.not_isRightEvolutionCurve_shifted_natPi`.
@@ -710,17 +712,20 @@ theorem contDiff_one_curve_iff_chart {E G : Type*}
 /-- A **regular Fréchet Lie group** (Omori, Milnor, Schmeding) modeled on `E` with Fréchet Lie
 algebra `L` carries a centered identity chart `chartAt E 1 1 = 0`, a tangent identification
 `tangentEquiv : L ≃L[ℝ] E`, a Bastiani-smooth exponential map `exp : L → G` generating
-one-parameter subgroups with velocity `tangentEquiv v`, and unique $C^0$-regular right evolution
+one-parameter subgroups with velocity `tangentEquiv v`, unique $C^0$-regular right evolution
 `evol : C(ℝ, L) → ℝ → G` whose time-$1$ endpoint `evol₁ : C(I, L) → G` is Bastiani-smooth on the
-Fréchet path space `C(I, L)`. -/
+Fréchet path space `C(I, L)`, and adjoint bracket compatibility tying `L`'s Lie bracket to group
+conjugation via
+$\left.\frac{d}{ds}\right|_{s=0}\left.\frac{d}{dt}\right|_{t=0}
+\varphi_1(\exp(s u)\exp(t v)\exp(s u)^{-1}) = \mathrm{tangentEquiv}(\llbracket u, v \rrbracket)$. -/
 class IsRegularFrechetLieGroup (E : Type*) [AddCommGroup E] [Module ℝ E] [UniformSpace E]
     [IsFrechetSpace ℝ E] (G : Type*) [Group G] [TopologicalSpace G] [ChartedSpace E G]
     (L : Type*) [LieRing L] [LieAlgebra ℝ L] [UniformSpace L] [IsUniformAddGroup L] : Prop extends
     IsFrechetLieGroup E G, IsFrechetLieAlgebra L where
   /-- The preferred identity chart sends `1 : G` to `0 : E`. -/
   chartAt_one_one : chartAt E (1 : G) 1 = 0
-  /-- Existence of tangent identification, smooth exponential, and smooth $C^0$-regular
-  evolution. -/
+  /-- Existence of tangent identification, smooth exponential, smooth $C^0$-regular evolution,
+  and adjoint Lie bracket compatibility with group conjugation. -/
   exists_regular_structure :
     ∃ (tangentEquiv : L ≃L[ℝ] E) (exp : L → G) (evol : C(ℝ, L) → ℝ → G) (evol₁ : C(I, L) → G),
       IsSmooth L E exp ∧ exp 0 = 1 ∧
@@ -730,7 +735,12 @@ class IsRegularFrechetLieGroup (E : Type*) [AddCommGroup E] [Module ℝ E] [Unif
           ∀ γ : ℝ → G, IsRightEvolutionCurve tangentEquiv u γ → γ = evol u) ∧
         (∀ v : L, evol (ContinuousMap.const ℝ v) 1 = exp v) ∧
         (∀ u : C(I, L), evol₁ u = evol (extendUnitInterval u) 1) ∧
-        IsSmooth C(I, L) E evol₁
+        IsSmooth C(I, L) E evol₁ ∧
+        (∀ u v : L, ∃ c : ℝ → E,
+          (∀ s : ℝ, HasDerivAt
+            (fun t : ℝ ↦ chartAt E (1 : G) (exp (s • u) * exp (t • v) * (exp (s • u))⁻¹))
+            (c s) 0) ∧
+          HasDerivAt c (tangentEquiv ⁅u, v⁆) 0)
 
 /-- An **infinite-dimensional regular Fréchet Lie group** is a regular Fréchet Lie group whose
 Fréchet model space `E` is infinite-dimensional (`¬ Module.Finite ℝ E`). -/
@@ -757,6 +767,121 @@ theorem isInfiniteDimRegularFrechetLieGroup_iff {E : Type*} [AddCommGroup E] [Mo
     IsInfiniteDimRegularFrechetLieGroup E G L ↔
       IsRegularFrechetLieGroup E G L ∧ ¬ Module.Finite ℝ E :=
   Iff.rfl
+
+private theorem hasDerivAt_unique_zero_tvs {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [T2Space F]
+    {g : ℝ → F} {w₁ w₂ : F} (h₁ : HasDerivAt g w₁ 0) (h₂ : HasDerivAt g w₂ 0) :
+    w₁ = w₂ := by
+  have hdir : ∀ {w : F}, HasDerivAt g w 0 →
+      BastianiDiff.HasDirectionalDerivAt g (ContinuousLinearMap.toSpanSingleton ℝ w) 0 := by
+    intro w hw
+    rw [BastianiDiff.hasDirectionalDerivAt_iff]; intro v
+    have hlin : HasDerivAt (fun τ : ℝ ↦ τ • v) v 0 :=
+      hasDerivAt_iff_hasFDerivAt.mpr
+        ((ContinuousLinearMap.toSpanSingleton ℝ v).hasFDerivAt (x := (0 : ℝ)))
+    have hcomp := hasDerivAt_comp_real_tvs (f := fun τ : ℝ ↦ τ • v) (a := v)
+      (by simpa using hw) hlin
+    simpa [Function.comp_def, zero_add, ContinuousLinearMap.toSpanSingleton_apply] using hcomp
+  simpa using DFunLike.congr_fun ((hdir h₁).unique (hdir h₂)) 1
+
+/-- If a regular Fréchet Lie group `G` is commutative (`∀ a b : G, a * b = b * a`), then its
+Fréchet Lie algebra `L` is necessarily abelian (`IsLieAbelian L`). -/
+theorem IsRegularFrechetLieGroup.isLieAbelian_of_comm {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [UniformSpace E] [hE : IsFrechetSpace ℝ E]
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace E G]
+    {L : Type*} [LieRing L] [LieAlgebra ℝ L] [UniformSpace L] [IsUniformAddGroup L]
+    [hReg : IsRegularFrechetLieGroup E G L] (hcomm : ∀ a b : G, a * b = b * a) :
+    IsLieAbelian L := by
+  have := hE.t2Space; have := hE.isUniformAddGroup
+  obtain ⟨tangentEquiv, exp, _, _, _, _, _, hexp_deriv, _, _, _, _, hbracket⟩ :=
+    hReg.exists_regular_structure
+  refine ⟨fun u v ↦ ?_⟩
+  obtain ⟨c, hc_conj, hc_deriv⟩ := hbracket u v
+  have hc_const : c = fun _ : ℝ ↦ tangentEquiv v := by
+    funext s
+    have hconj : (fun t : ℝ ↦ chartAt E (1 : G) (exp (s • u) * exp (t • v) * (exp (s • u))⁻¹)) =
+        fun t : ℝ ↦ chartAt E (1 : G) (exp (t • v)) := by
+      funext t
+      rw [hcomm (exp (s • u)) (exp (t • v)), mul_inv_cancel_right]
+    have hs := hc_conj s
+    rw [hconj] at hs
+    exact hasDerivAt_unique_zero_tvs hs (hexp_deriv v)
+  rw [hc_const] at hc_deriv
+  have hzero : tangentEquiv ⁅u, v⁆ = 0 :=
+    hasDerivAt_unique_zero_tvs hc_deriv (hasDerivAt_const_tvs (tangentEquiv v) 0)
+  exact tangentEquiv.injective (hzero.trans (map_zero tangentEquiv).symm)
+
+/-- **Uniqueness of the Lie algebra up to continuous Lie algebra isomorphism**: if a Fréchet Lie
+group `G` is regular with respect to two Fréchet Lie algebras `L₁` and `L₂`, then there exists a
+continuous linear equivalence `ψ : L₁ ≃L[ℝ] L₂` preserving the Lie bracket. -/
+theorem IsRegularFrechetLieGroup.exists_continuousLieEquiv {E : Type*} [AddCommGroup E]
+    [Module ℝ E] [UniformSpace E] [hE : IsFrechetSpace ℝ E]
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace E G]
+    {L₁ : Type*} [LieRing L₁] [LieAlgebra ℝ L₁] [UniformSpace L₁] [IsUniformAddGroup L₁]
+    {L₂ : Type*} [LieRing L₂] [LieAlgebra ℝ L₂] [UniformSpace L₂] [IsUniformAddGroup L₂]
+    [hReg₁ : IsRegularFrechetLieGroup E G L₁] [hReg₂ : IsRegularFrechetLieGroup E G L₂] :
+    ∃ ψ : L₁ ≃L[ℝ] L₂, ∀ u v : L₁, ψ ⁅u, v⁆ = ⁅ψ u, ψ v⁆ := by
+  have := hE.t2Space; have := hE.isUniformAddGroup
+  obtain ⟨ι₁, exp₁, _, _, hexp₁_sm, hexp₁_zero, hexp₁_add, hexp₁_deriv, _, _, _, _, hbracket₁⟩ :=
+    hReg₁.exists_regular_structure
+  obtain ⟨ι₂, exp₂, evol₂, _, hexp₂_sm, hexp₂_zero, hexp₂_add, hexp₂_deriv, hevol₂_spec, _, _, _,
+    hbracket₂⟩ := hReg₂.exists_regular_structure
+  let ψ : L₁ ≃L[ℝ] L₂ := ι₁.trans ι₂.symm
+  have hι_ψ : ∀ v : L₁, ι₂ (ψ v) = ι₁ v := fun v ↦ ι₂.apply_symm_apply (ι₁ v)
+  have hexp_eq : ∀ (v : L₁) (t : ℝ), exp₁ (t • v) = exp₂ (t • ψ v) := by
+    intro v
+    have hcurve₁ : IsRightEvolutionCurve ι₂ (ContinuousMap.const ℝ (ψ v))
+        (fun t : ℝ ↦ exp₁ (t • v)) := by
+      refine isRightEvolutionCurve_iff.mpr
+        ⟨hexp₁_sm.continuous.comp (continuous_id.smul continuous_const),
+          by simp [hexp₁_zero], fun t₀ ↦ ?_⟩
+      have hfn : (fun t : ℝ ↦ chartAt E (1 : G) (exp₁ (t • v) * (exp₁ (t₀ • v))⁻¹)) =
+          fun t : ℝ ↦ chartAt E (1 : G) (exp₁ ((t - t₀) • v)) := by
+        funext t
+        have hinv : (exp₁ (t₀ • v))⁻¹ = exp₁ ((-t₀) • v) :=
+          (eq_inv_iff_mul_eq_one.mpr (by rw [← hexp₁_add, neg_add_cancel, zero_smul,
+            hexp₁_zero])).symm
+        rw [hinv, ← hexp₁_add, sub_eq_add_neg]
+      rw [hfn]
+      have hsub : HasDerivAt (fun t : ℝ ↦ t - t₀) 1 t₀ := (hasDerivAt_id t₀).sub_const t₀
+      have hcomp := hasDerivAt_comp_real_tvs (f := fun t : ℝ ↦ t - t₀) (a := 1)
+        (by simpa [sub_self] using hexp₁_deriv v) hsub
+      simpa [Function.comp_def, one_smul, ContinuousMap.const_apply, hι_ψ] using hcomp
+    have hcurve₂ : IsRightEvolutionCurve ι₂ (ContinuousMap.const ℝ (ψ v))
+        (fun t : ℝ ↦ exp₂ (t • ψ v)) := by
+      refine isRightEvolutionCurve_iff.mpr
+        ⟨hexp₂_sm.continuous.comp (continuous_id.smul continuous_const),
+          by simp [hexp₂_zero], fun t₀ ↦ ?_⟩
+      have hfn : (fun t : ℝ ↦ chartAt E (1 : G) (exp₂ (t • ψ v) * (exp₂ (t₀ • ψ v))⁻¹)) =
+          fun t : ℝ ↦ chartAt E (1 : G) (exp₂ ((t - t₀) • ψ v)) := by
+        funext t
+        have hinv : (exp₂ (t₀ • ψ v))⁻¹ = exp₂ ((-t₀) • ψ v) :=
+          (eq_inv_iff_mul_eq_one.mpr (by rw [← hexp₂_add, neg_add_cancel, zero_smul,
+            hexp₂_zero])).symm
+        rw [hinv, ← hexp₂_add, sub_eq_add_neg]
+      rw [hfn]
+      have hsub : HasDerivAt (fun t : ℝ ↦ t - t₀) 1 t₀ := (hasDerivAt_id t₀).sub_const t₀
+      have hcomp := hasDerivAt_comp_real_tvs (f := fun t : ℝ ↦ t - t₀) (a := 1)
+        (by simpa [sub_self] using hexp₂_deriv (ψ v)) hsub
+      simpa [Function.comp_def, one_smul, ContinuousMap.const_apply] using hcomp
+    have h1 := (hevol₂_spec (ContinuousMap.const ℝ (ψ v))).2 _ hcurve₁
+    have h2 := (hevol₂_spec (ContinuousMap.const ℝ (ψ v))).2 _ hcurve₂
+    exact fun t ↦ congrFun (h1.trans h2.symm) t
+  refine ⟨ψ, fun u v ↦ ?_⟩
+  obtain ⟨c₁, hc₁_conj, hc₁_deriv⟩ := hbracket₁ u v
+  obtain ⟨c₂, hc₂_conj, hc₂_deriv⟩ := hbracket₂ (ψ u) (ψ v)
+  have hc_eq : c₁ = c₂ := by
+    funext s
+    have hfun : (fun t : ℝ ↦ chartAt E (1 : G) (exp₁ (s • u) * exp₁ (t • v) * (exp₁ (s • u))⁻¹)) =
+        fun t : ℝ ↦ chartAt E (1 : G)
+          (exp₂ (s • ψ u) * exp₂ (t • ψ v) * (exp₂ (s • ψ u))⁻¹) := by
+      funext t; rw [hexp_eq u s, hexp_eq v t]
+    have hs := hc₁_conj s
+    rw [hfun] at hs
+    exact hasDerivAt_unique_zero_tvs hs (hc₂_conj s)
+  rw [hc_eq] at hc₁_deriv
+  have hlie_E : ι₁ ⁅u, v⁆ = ι₂ ⁅ψ u, ψ v⁆ := hasDerivAt_unique_zero_tvs hc₁_deriv hc₂_deriv
+  exact ι₂.injective ((hι_ψ ⁅u, v⁆).trans hlie_E)
 
 private theorem eq_const_of_hasDerivAt_zero_frechet {L : Type*} [AddCommGroup L] [Module ℝ L]
     [UniformSpace L] [hL : IsFrechetSpace ℝ L] {φ : ℝ → L}
@@ -790,9 +915,9 @@ private theorem eq_const_of_hasDerivAt_zero_frechet {L : Type*} [AddCommGroup L]
   exact hne_q (h0 q hq)
 
 /-- **Global abelian regularity theorem**: if `G` carries a global homeomorphic chart
-`chart : G ≃ₜ E` sending `1 ↦ 0` into a real Fréchet space `E`, `L` is a Fréchet Lie algebra,
-and mutually inverse bijections `exp : L → G` and `log : G → L` satisfy
-`exp (u + v) = exp u * exp v`, Bastiani smoothness in the chart `chart`, and
+`chart : G ≃ₜ E` sending `1 ↦ 0` into a real Fréchet space `E`, `L` is an abelian Fréchet Lie
+algebra (`IsLieAbelian L`), and mutually inverse bijections `exp : L → G` and `log : G → L`
+satisfy `exp (u + v) = exp u * exp v`, Bastiani smoothness in the chart `chart`, and
 `tangentEquiv : L ≃L[ℝ] E` as derivative of `chart ∘ exp` at `0`, then `G` is a **regular
 Fréchet Lie group** (`IsRegularFrechetLieGroup E G L`) with explicit evolution
 `evol u t = exp (frechetIntervalIntegral u t)`. -/
@@ -800,6 +925,7 @@ theorem isRegularFrechetLieGroup_of_globalLogEquiv {E G L : Type*}
     [AddCommGroup E] [Module ℝ E] [UniformSpace E] [hE : IsFrechetSpace ℝ E]
     [Group G] [TopologicalSpace G] [ChartedSpace E G]
     [LieRing L] [LieAlgebra ℝ L] [UniformSpace L] [IsUniformAddGroup L] [hL : IsFrechetLieAlgebra L]
+    [IsLieAbelian L]
     (chart : G ≃ₜ E) (hchart_atlas : atlas E G = {chart.toOpenPartialHomeomorph})
     (hchart_at : ∀ g : G, chartAt E g = chart.toOpenPartialHomeomorph) (hchart_one : chart 1 = 0)
     (exp : L → G) (log : G → L) (hlog_exp : ∀ v : L, log (exp v) = v)
@@ -950,7 +1076,7 @@ theorem isRegularFrechetLieGroup_of_globalLogEquiv {E G L : Type*}
       (by simpa [sub_self] using h1) hsub
     simpa [Function.comp_def, one_smul, add_sub_cancel] using hshift
   refine ⟨by simp [hchart_at, hchart_one],
-    ⟨tangentEquiv, exp, evol, evol₁, hexp_isSmooth, hexp_zero, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    ⟨tangentEquiv, exp, evol, evol₁, hexp_isSmooth, hexp_zero, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro s t v; rw [add_smul, hexp_add]
   · intro v
     have hd := htangent.hasDerivAt v
@@ -996,6 +1122,18 @@ theorem isRegularFrechetLieGroup_of_globalLogEquiv {E G L : Type*}
     have hclm : IsSmooth C(I, L) L (frechetUnitIntegralCLM : C(I, L) → L) :=
       isSmooth_vectorSpace_iff.mpr hcd
     exact hexp_isSmooth.comp hclm
+  · intro u v
+    refine ⟨fun _ ↦ tangentEquiv v, fun s ↦ ?_, ?_⟩
+    · have hfn : (fun t : ℝ ↦ chartAt E (1 : G) (exp (s • u) * exp (t • v) * (exp (s • u))⁻¹)) =
+          fun t : ℝ ↦ chart (exp (t • v)) := by
+        funext t
+        simp only [hchart_at, Homeomorph.toOpenPartialHomeomorph_apply]
+        rw [← hexp_add, add_comm, hexp_add, mul_inv_cancel_right]
+      rw [hfn]
+      have hd := htangent.hasDerivAt v
+      simpa only [zero_add, ContinuousLinearEquiv.coe_coe] using hd
+    · rw [trivial_lie_zero, map_zero]
+      exact hasDerivAt_const_tvs (tangentEquiv v) 0
 
 end RegularFrechetLieGroup
 
@@ -1038,7 +1176,7 @@ theorem isInfiniteDimRegularFrechetLieGroup_natPi_multiplicative :
     (AbelianFrechetLie.instIsFrechetLieAlgebra (E := ℕ → ℝ)).isUniformAddGroup
   refine ⟨?_, fun _ ↦ ?_⟩
   · exact @isRegularFrechetLieGroup_of_globalLogEquiv (ℕ → ℝ) (Multiplicative (ℕ → ℝ))
-      (AbelianFrechetLie (ℕ → ℝ)) _ _ _ hNat _ tG csG _ _ _ huagL _ chart rfl (fun _ ↦ rfl) rfl
+      (AbelianFrechetLie (ℕ → ℝ)) _ _ _ hNat _ tG csG _ _ _ huagL _ _ chart rfl (fun _ ↦ rfl) rfl
       (fun v ↦ Multiplicative.ofAdd v.toVec) (fun g ↦ ⟨Multiplicative.toAdd g⟩)
       (fun ⟨_⟩ ↦ rfl) (fun _ ↦ rfl)
       (fun _ _ ↦ rfl)

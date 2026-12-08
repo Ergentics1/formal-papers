@@ -353,7 +353,7 @@ lemma one_le_lGrundyDominationNumber [Finite V] [Nonempty V] (G : SimpleGraph V)
 theorem IsLGrundySeq.isDominatingSet_of_length_eq [Finite V] {G : SimpleGraph V} {S : List V}
     (hS : G.IsLGrundySeq S) (hlen : S.length = G.lGrundyDominationNumber) :
     G.IsDominatingSet {v : V | v ∈ S} := by
-  intro v hv
+  refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
   by_contra hnot
   have hnot_mem : v ∉ G.setNeighborSet {u : V | u ∈ S} := fun hm ↦ by
     rw [mem_setNeighborSet] at hm

@@ -166,13 +166,14 @@ private lemma withBot_add_lt_add_coe {a b : WithBot ℤ} {c d : ℤ}
 theorem degree_wronskian_add_choose_le {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
     ((derivative' K).wronskian f).degree + (n.choose 2 : ℤ) ≤ ∑ j : Fin n, (f j).degree := by
   rw [Derivation.wronskian_def, Matrix.det_apply]
+  let W := PaperLib.Derivation.wronskianMatrix (derivative' K) f
   have hterm : ∀ σ : Equiv.Perm (Fin n),
-      (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree +
+      (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree +
         ((n.choose 2 : ℤ) : WithBot ℤ) ≤ ∑ j : Fin n, (f j).degree := by
     intro σ
     have hsign :
-        (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree ≤
-          (∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree := by
+        (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree ≤
+          (∏ i : Fin n, W (σ i) i).degree := by
       rw [Units.smul_def, zsmul_eq_mul, ← map_intCast (C : K →+* K[T;T⁻¹])]
       refine (degree_mul_le _ _).trans ?_
       simpa using add_le_add (degree_C_le ((Equiv.Perm.sign σ : ℤ) : K)) le_rfl
@@ -181,21 +182,21 @@ theorem degree_wronskian_add_choose_le {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
       rw [← sum_fin_val_eq_choose_two_int n, ← Equiv.sum_comp σ (fun k : Fin n ↦ (k.1 : ℤ)),
         withBot_coe_sum]
     calc
-      (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree +
+      (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree +
           ((n.choose 2 : ℤ) : WithBot ℤ)
-        ≤ (∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree +
+        ≤ (∏ i : Fin n, W (σ i) i).degree +
             ((n.choose 2 : ℤ) : WithBot ℤ) := add_le_add hsign le_rfl
-      _ ≤ (∑ i : Fin n, ((derivative' K).wronskianMatrix f (σ i) i).degree) +
+      _ ≤ (∑ i : Fin n, (W (σ i) i).degree) +
             ∑ i : Fin n, (((σ i).1 : ℤ) : WithBot ℤ) :=
           add_le_add (degree_prod_le _ _) hchoose.le
       _ = ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).1] (f i)).degree +
             (((σ i).1 : ℤ) : WithBot ℤ)) := by
-          rw [← Finset.sum_add_distrib]; simp [Derivation.wronskianMatrix_apply]
+          rw [← Finset.sum_add_distrib]; simp [W, Derivation.wronskianMatrix_apply]
       _ ≤ ∑ i : Fin n, (f i).degree :=
           Finset.sum_le_sum fun i _ ↦ degree_iterate_derivative'_le (σ i).1 (f i)
   obtain ⟨σ, _, hσ⟩ := Finset.exists_mem_eq_sup
     (Finset.univ : Finset (Equiv.Perm (Fin n))) Finset.univ_nonempty
-    (fun σ ↦ (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).degree)
+    (fun σ ↦ (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree)
   exact (add_le_add ((degree_sum_le Finset.univ _).trans_eq hσ) le_rfl).trans (hterm σ)
 
 /-- **Laurent Wronskian lower minimum-degree bound**: over any field `K` and for any tuple
@@ -204,15 +205,15 @@ theorem degree_wronskian_add_choose_le {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
 theorem le_minDegree_wronskian_add_choose {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
     ∑ j : Fin n, (f j).minDegree ≤ ((derivative' K).wronskian f).minDegree + (n.choose 2 : ℤ) := by
   rw [Derivation.wronskian_def, Matrix.det_apply]
+  let W := PaperLib.Derivation.wronskianMatrix (derivative' K) f
   have hterm : ∀ σ : Equiv.Perm (Fin n),
       ∑ j : Fin n, (f j).minDegree ≤
-        (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree +
+        (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).minDegree +
           ((n.choose 2 : ℤ) : WithTop ℤ) := by
     intro σ
     have hsign :
-        (∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree ≤
-          (Equiv.Perm.sign σ •
-            ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree := by
+        (∏ i : Fin n, W (σ i) i).minDegree ≤
+          (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).minDegree := by
       rw [Units.smul_def, zsmul_eq_mul, ← map_intCast (C : K →+* K[T;T⁻¹])]
       refine le_trans ?_ (le_minDegree_mul _ _)
       simpa using add_le_add (zero_le_minDegree_C ((Equiv.Perm.sign σ : ℤ) : K)) le_rfl
@@ -225,38 +226,38 @@ theorem le_minDegree_wronskian_add_choose {n : ℕ} (f : Fin n → K[T;T⁻¹]) 
         ≤ ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).1] (f i)).minDegree +
             (((σ i).1 : ℤ) : WithTop ℤ)) :=
           Finset.sum_le_sum fun i _ ↦ le_minDegree_iterate_derivative' (σ i).1 (f i)
-      _ = (∑ i : Fin n, ((derivative' K).wronskianMatrix f (σ i) i).minDegree) +
+      _ = (∑ i : Fin n, (W (σ i) i).minDegree) +
             ∑ i : Fin n, (((σ i).1 : ℤ) : WithTop ℤ) := by
-          rw [← Finset.sum_add_distrib]; simp [Derivation.wronskianMatrix_apply]
-      _ ≤ (∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree +
+          rw [← Finset.sum_add_distrib]; simp [W, Derivation.wronskianMatrix_apply]
+      _ ≤ (∏ i : Fin n, W (σ i) i).minDegree +
             ((n.choose 2 : ℤ) : WithTop ℤ) := add_le_add (le_minDegree_prod _ _) hchoose.ge
-      _ ≤ (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree +
+      _ ≤ (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).minDegree +
             ((n.choose 2 : ℤ) : WithTop ℤ) := add_le_add hsign le_rfl
   obtain ⟨σ, _, hσ⟩ := Finset.exists_mem_eq_inf
     (Finset.univ : Finset (Equiv.Perm (Fin n))) Finset.univ_nonempty
-    (fun σ ↦
-      (Equiv.Perm.sign σ • ∏ i : Fin n, (derivative' K).wronskianMatrix f (σ i) i).minDegree)
+    (fun σ ↦ (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).minDegree)
   exact (hterm σ).trans (add_le_add (hσ.symm.trans_le (le_minDegree_sum Finset.univ _)) le_rfl)
 
 private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (D : Derivation R A A) {n : ℕ} (f : Fin n → A) (k : Fin n) (u v : A) :
     D.wronskian (Function.update f k (u + v)) =
       D.wronskian (Function.update f k u) + D.wronskian (Function.update f k v) := by
+  open PaperLib.Derivation in
   rw [← D.det_wronskianMatrix, ← D.det_wronskianMatrix, ← D.det_wronskianMatrix,
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k (u + v))),
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k u)),
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k v))]
-  have hrow : (D.wronskianMatrix (Function.update f k (u + v)))ᵀ =
-      (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k (u + v))),
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k u)),
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k v))]
+  have hrow : (PaperLib.Derivation.wronskianMatrix D (Function.update f k (u + v)))ᵀ =
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
         ((fun i : Fin n ↦ (D : A → A)^[i.1] u) + (fun i : Fin n ↦ (D : A → A)^[i.1] v)) := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
-  have hrowu : (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+  have hrowu : (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
       (fun i : Fin n ↦ (D : A → A)^[i.1] u) =
-      (D.wronskianMatrix (Function.update f k u))ᵀ := by
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
-  have hrowv : (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+  have hrowv : (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
       (fun i : Fin n ↦ (D : A → A)^[i.1] v) =
-      (D.wronskianMatrix (Function.update f k v))ᵀ := by
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k v))ᵀ := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
   rw [hrow, Matrix.det_updateRow_add, hrowu, hrowv]
 

@@ -106,7 +106,7 @@ private lemma eq_zero_of_eq_integral_evol_pert {I : Set ℝ} (hI_up : IsUpperSet
   obtain ⟨MB, hMB⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hB_cont.mono fun _ (hr : _ ∈ Icc s₀ t₁) ↦ hI_up hr.1 hs₀)
   obtain ⟨MT, hMT_nn, hMT⟩ := exists_opNorm_bound_evol hI_up hT hs₀ (t₁ := t₁)
-  set C := (N * Real.exp (ε * max t₁ 0) + MT * N * Real.exp (ε * max t₁ 0)) * max MB 0
+  set C := (N * Real.exp (ε * max |s₀| |t₁|) + MT * N * Real.exp (ε * max |s₀| |t₁|)) * max MB 0
   have hnorm_le : ∀ t ∈ Icc s₀ t₁, ‖z t‖ ≤ 0 + C * ∫ r in s₀..t, ‖z r‖ := fun t ht ↦ by
     have ht_mem : t ∈ I := hI_up ht.1 hs₀
     have hint := (intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1).mp
@@ -121,10 +121,12 @@ private lemma eq_zero_of_eq_integral_evol_pert {I : Set ℝ} (hI_up : IsUpperSet
     refine (norm_integral_le_integral_norm _).trans (integral_mono_ae hint.norm hznorm_int ?_)
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
     have hr_mem : r ∈ I := hI_up hr.1.le hs₀
-    have hrmax : r ≤ max t₁ 0 := (hr.2.trans ht.2).trans (le_max_left t₁ 0)
+    have hrmax : |r| ≤ max |s₀| |t₁| := abs_le.mpr
+      ⟨by linarith [neg_abs_le s₀, le_max_left |s₀| |t₁|, hr.1],
+       by linarith [le_abs_self t₁, le_max_right |s₀| |t₁|, hr.2.trans ht.2]⟩
     have h1 := exp_dichotomy_fwd_apply_le hdich ht_mem hr_mem hr.2 hrmax (B r (z r))
     have h2 : ‖T t s₀ (contEvolBack T P s₀ r (B r (z r)))‖ ≤
-        MT * N * Real.exp (ε * max t₁ 0) * ‖B r (z r)‖ :=
+        MT * N * Real.exp (ε * max |s₀| |t₁|) * ‖B r (z r)‖ :=
       (((ContinuousLinearMap.le_opNorm (T t s₀) _).trans
         (mul_le_mul_of_nonneg_right (hMT t ht) (norm_nonneg _))).trans
         (mul_le_mul_of_nonneg_left
@@ -171,7 +173,7 @@ private lemma fwdSol_eq_evol {I : Set ℝ} (hI_up : IsUpperSet I)
     (hT : IsEvolutionFamilyOn I T) (hTB : IsEvolutionFamilyOn I T_B)
     (hpert : IsPerturbedEvolOn I T B T_B)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2)
     (hs : s ∈ I) (hst : s ≤ t) (ξ : X) :
     T_B t s (fwdSol T B P s ξ s) = fwdSol T B P s ξ t := by
@@ -186,7 +188,7 @@ private lemma fwdSol_eq_evol {I : Set ℝ} (hI_up : IsUpperSet I)
     (hB_cont.mono fun _ (hr : _ ∈ Ici s) ↦ hI_up hr hs).clm_apply (hcont ξ)
   have hBu_bd : ∀ r ≥ s,
       ‖B r (u r)‖ ≤ (c * ((1 - q)⁻¹ * adaptedDichotomyNorm I T P ν s (P s ξ))) *
-        Real.exp (-ε * r) := fun r hr ↦
+        Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound (hI_up hr hs)
       (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hq_lt.le))
         (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _))
@@ -208,7 +210,7 @@ private lemma setIntegral_Iio_inter_split {I : Set ℝ} (hI_meas : MeasurableSet
     (hI_up : IsUpperSet I) {T : ℝ → ℝ → X →L[ℝ] X} {P : ℝ → X →L[ℝ] X} {ν ε N t₁ τ C : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
     (ht₁ : t₁ ∈ I) (hτ : t₁ ≤ τ) {g : ℝ → X} (hg : ContinuousOn g (I ∩ Iic τ))
-    (hg_bd : ∀ r ∈ I ∩ Iic τ, ‖g r‖ ≤ C * Real.exp (-ε * r)) :
+    (hg_bd : ∀ r ∈ I ∩ Iic τ, ‖g r‖ ≤ C * Real.exp (-ε * |r|)) :
     (∫ r in I ∩ Iio τ, T τ r (P r (g r))) =
       T τ t₁ (∫ r in I ∩ Iio t₁, T t₁ r (P r (g r))) + ∫ r in t₁..τ, T τ r (P r (g r)) := by
   have hτ_mem : τ ∈ I := hI_up hτ ht₁
@@ -236,7 +238,7 @@ private lemma bwdSol_eq_evol {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : 
     (hT : IsEvolutionFamilyOn I T) (hTB : IsEvolutionFamilyOn I T_B)
     (hpert : IsPerturbedEvolOn I T B T_B)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2)
     (hs : s ∈ I) (ht₁ : t₁ ∈ I) (ht₁₂ : t₁ ≤ t₂) (ht₂s : t₂ ≤ s) (η : X) :
     T_B t₂ t₁ (bwdSol I T B P s η t₁) = bwdSol I T B P s η t₂ := by
@@ -251,7 +253,7 @@ private lemma bwdSol_eq_evol {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : 
     (hB_cont.mono inter_subset_left).clm_apply (hcont η)
   have hBv_bd : ∀ r ∈ I ∩ Iic s,
       ‖B r (v r)‖ ≤ (c * ((1 - q)⁻¹ * adaptedDichotomyNorm I T P ν s
-        ((ContinuousLinearMap.id ℝ X - P s) η))) * Real.exp (-ε * r) := fun r hr ↦
+        ((ContinuousLinearMap.id ℝ X - P s) η))) * Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound hr.1
       (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hq_lt.le))
         (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _))
@@ -322,7 +324,7 @@ private lemma exists_neumann_inv {I : Set ℝ} (hI_up : IsUpperSet I)
         (((norm_le_adaptedDichotomyNorm hI_up hT hdich hs _).trans (hiter_ad k x)).trans
           (mul_le_mul_of_nonneg_left (adaptedDichotomyNorm_le hI_up hdich hs x)
             (pow_nonneg hγ_nn k))).trans_eq (by ring))
-      (hgeom.mul_right (2 * N * Real.exp (ε * s)))).of_norm
+      (hgeom.mul_right (2 * N * Real.exp (ε * |s|)))).of_norm
   set J_inv : X →L[ℝ] X := ∑' k : ℕ, (-R) ^ k
   have hsum_x : ∀ x, Summable (fun k : ℕ ↦ ‖((-R) ^ k) x‖) := fun x ↦
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
@@ -398,7 +400,7 @@ private lemma continuousOn_glued_bwd {I : Set ℝ} (hI_up : IsUpperSet I) {s t :
 private lemma fwdSol_restrict {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α s t τ : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2)
     (hs : s ∈ I) (hst : s ≤ t) (htτ : t ≤ τ) (ξ : X) :
     fwdSol T B P s ξ τ = fwdSol T B P t (fwdSol T B P s ξ t) τ := by
@@ -415,11 +417,12 @@ private lemma fwdSol_restrict {I : Set ℝ} (hI_up : IsUpperSet I)
   have hBu_cont : ContinuousOn (fun r ↦ B r (u r)) (Ici s) :=
     (hB_cont.mono fun _ (hr : _ ∈ Ici s) ↦ hI_up hr hs).clm_apply (hcont_s ξ)
   have hBu_bd : ∀ r ≥ s, ‖B r (u r)‖ ≤
-      (c * ((1 - q)⁻¹ * adaptedDichotomyNorm I T P ν s (P s ξ))) * Real.exp (-ε * r) := fun r hr ↦
-    pert_apply_norm_le hI_up hT hdich hB_bound (hI_up hr hs)
-      (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hq_lt.le))
-        (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _))
-      (exp_neg_mul_sub_le_one hα_pos.le hr) (hbound_s ξ r hr)
+      (c * ((1 - q)⁻¹ * adaptedDichotomyNorm I T P ν s (P s ξ))) * Real.exp (-ε * |r|) :=
+    fun r hr ↦
+      pert_apply_norm_le hI_up hT hdich hB_bound (hI_up hr hs)
+        (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hq_lt.le))
+          (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _))
+        (exp_neg_mul_sub_le_one hα_pos.le hr) (hbound_s ξ r hr)
   refine huniq_t (u t) u ((hcont_s ξ).mono (Ici_subset_Ici.mpr hst))
     ⟨(1 - q)⁻¹ * adaptedDichotomyNorm I T P ν s (P s ξ) * Real.exp (-α * (t - s)), fun r hr ↦
       (hbound_s ξ r (hst.trans hr)).trans_eq (by
@@ -476,7 +479,7 @@ private lemma fwdSol_restrict {I : Set ℝ} (hI_up : IsUpperSet I)
 private lemma bwdSol_restrict {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α r s t : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ u ∈ I, ‖B u‖ ≤ c * Real.exp (-ε * u))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ u ∈ I, ‖B u‖ ≤ c * Real.exp (-ε * |u|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2)
     (hr : r ∈ I) (hrs : r ≤ s) (hst : s ≤ t) (η : X) :
     bwdSol I T B P t η r = bwdSol I T B P s (bwdSol I T B P t η s) r := by
@@ -494,7 +497,7 @@ private lemma bwdSol_restrict {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up :
   set Cη := adaptedDichotomyNorm I T P ν t ((ContinuousLinearMap.id ℝ X - P t) η)
   have hBv_cont : ContinuousOn (fun u ↦ B u (v u)) (I ∩ Iic t) :=
     (hB_cont.mono inter_subset_left).clm_apply (hcont_t η)
-  have hBv_bd : ∀ u ∈ I ∩ Iic t, ‖B u (v u)‖ ≤ (c * ((1 - q)⁻¹ * Cη)) * Real.exp (-ε * u) :=
+  have hBv_bd : ∀ u ∈ I ∩ Iic t, ‖B u (v u)‖ ≤ (c * ((1 - q)⁻¹ * Cη)) * Real.exp (-ε * |u|) :=
     fun u hu ↦ pert_apply_norm_le hI_up hT hdich hB_bound hu.1
       (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hq_lt.le))
         (adaptedDichotomyNorm_nonneg hI_up hT hdich ht _))
@@ -550,7 +553,7 @@ private lemma bwdSol_extend {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : I
     (hT : IsEvolutionFamilyOn I T) (hTB : IsEvolutionFamilyOn I T_B)
     (hpert : IsPerturbedEvolOn I T B T_B)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ u ∈ I, ‖B u‖ ≤ c * Real.exp (-ε * u))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ u ∈ I, ‖B u‖ ≤ c * Real.exp (-ε * |u|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2)
     (hs : s ∈ I) (hst : s ≤ t) (η : X) :
     let v := bwdSol I T B P s η
@@ -594,7 +597,7 @@ private lemma bwdSol_extend {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : I
     obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
       ((hTB.continuousOn hs (v s)).mono fun _ (hr : _ ∈ Icc s t) ↦ ⟨hI_up hr.1 hs, hr.1⟩)
     have hN : 0 ≤ N := zero_le_one.trans hdich.2.2.1
-    set D := 2 * N * Real.exp (ε * max t 0) * max M 0
+    set D := 2 * N * Real.exp (ε * max |s| |t|) * max M 0
     have hD_nn : 0 ≤ D :=
       mul_nonneg (mul_nonneg (by positivity) (Real.exp_nonneg _)) (le_max_right M 0)
     refine ⟨max (Cs * Real.exp (α * (t - s))) (D * Real.exp (α * (t - s))), fun r hr ↦ ?_⟩
@@ -608,8 +611,11 @@ private lemma bwdSol_extend {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : I
     · have hsr : s ≤ r := le_of_not_ge hrs
       dsimp only [w]; rw [ite_eq_right_iff.mpr fun h ↦ absurd h hrs]
       have hnr : ‖T_B r s (v s)‖ ≤ max M 0 := (hM r ⟨hsr, hr.2⟩).trans (le_max_left _ _)
-      have hexp1 : Real.exp (ε * r) ≤ Real.exp (ε * max t 0) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hr.2.trans (le_max_left _ _)) hdich.2.1)
+      have habs : |r| ≤ max |s| |t| := abs_le.mpr
+        ⟨by linarith [neg_abs_le s, le_max_left |s| |t|],
+         by linarith [le_abs_self t, le_max_right |s| |t|, mem_Iic.mp hr.2]⟩
+      have hexp1 : Real.exp (ε * |r|) ≤ Real.exp (ε * max |s| |t|) :=
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left habs hdich.2.1)
       have hexp2 : 1 ≤ Real.exp (α * (t - s)) * Real.exp (-α * (t - r)) := by
         rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith)
       have h1 : adaptedDichotomyNorm I T P ν r (T_B r s (v s)) ≤
@@ -622,10 +628,11 @@ private lemma bwdSol_extend {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : I
   obtain ⟨Cw, hCw⟩ := hw_bd_ex
   have hBw_cont : ContinuousOn (fun u ↦ B u (w u)) (I ∩ Iic t) :=
     (hB_cont.mono inter_subset_left).clm_apply hw_cont
-  have hBw_bd : ∀ u ∈ I ∩ Iic t, ‖B u (w u)‖ ≤ (c * max Cw 0) * Real.exp (-ε * u) := fun u hu ↦
-    pert_apply_norm_le hI_up hT hdich hB_bound hu.1 (le_max_right _ _)
-      (exp_neg_mul_sub_le_one hα_pos.le hu.2)
-      ((hCw u hu).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_nonneg _)))
+  have hBw_bd : ∀ u ∈ I ∩ Iic t, ‖B u (w u)‖ ≤ (c * max Cw 0) * Real.exp (-ε * |u|) :=
+    fun u hu ↦
+      pert_apply_norm_le hI_up hT hdich hB_bound hu.1 (le_max_right _ _)
+        (exp_neg_mul_sub_le_one hα_pos.le hu.2)
+        ((hCw u hu).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_nonneg _)))
   refine huniq_t yt w hw_cont ⟨Cw, hCw⟩ ?_
   intro r hr
   have hvoc_rt : yt = T t r (w r) + ∫ u in r..t, T t u (B u (w u)) := by
@@ -723,7 +730,7 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
     (hT : IsEvolutionFamilyOn I T) (hTB : IsEvolutionFamilyOn I T_B)
     (hpert : IsPerturbedEvolOn I T B T_B)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hc : 0 ≤ c) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hc : 0 ≤ c) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) :
     let q := 4 * c * N * ν / (ν ^ 2 - α ^ 2)
     let γ := (2 * c * N / (ν + α)) * (1 - q)⁻¹
@@ -788,11 +795,12 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
           (mul_nonneg (inv_nonneg.mpr h1q.le) (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _))
           hα_pos (hcf ξ) (hbf ξ)).trans_eq
           (by dsimp only [γ]; rw [sub_self, mul_zero, Real.exp_zero, mul_one]; ring)
-      let L_op : X →L[ℝ] X := L_lin.mkContinuous (γ * (2 * N * Real.exp (ε * s)) * ‖P s‖) fun ξ ↦
-        (((norm_le_adaptedDichotomyNorm hI_up hT hdich hs _).trans (hL_ad ξ)).trans
-          (mul_le_mul_of_nonneg_left ((adaptedDichotomyNorm_le hI_up hdich hs _).trans
-            (mul_le_mul_of_nonneg_left ((P s).le_opNorm ξ) (by positivity))) hγ_nn)).trans_eq
-          (by ring)
+      let L_op : X →L[ℝ] X :=
+        L_lin.mkContinuous (γ * (2 * N * Real.exp (ε * |s|)) * ‖P s‖) fun ξ ↦
+          (((norm_le_adaptedDichotomyNorm hI_up hT hdich hs _).trans (hL_ad ξ)).trans
+            (mul_le_mul_of_nonneg_left ((adaptedDichotomyNorm_le hI_up hdich hs _).trans
+              (mul_le_mul_of_nonneg_left ((P s).le_opNorm ξ) (by positivity))) hγ_nn)).trans_eq
+            (by ring)
       let M_lin : X →ₗ[ℝ] X :=
         { toFun := fun η ↦ bwdSol I T B P s η s - Q s η
           map_add' := fun x y ↦ by rw [haddb x y s ⟨hs, le_rfl⟩, map_add]; abel
@@ -810,11 +818,12 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
           hB_bound hs le_rfl (mul_nonneg (inv_nonneg.mpr h1q.le)
             (adaptedDichotomyNorm_nonneg hI_up hT hdich hs _)) hα_pos (hcb η) (hbb η)).trans_eq
           (by dsimp only [γ, Q]; rw [sub_self, mul_zero, Real.exp_zero, mul_one]; ring)
-      let M_op : X →L[ℝ] X := M_lin.mkContinuous (γ * (2 * N * Real.exp (ε * s)) * ‖Q s‖) fun η ↦
-        (((norm_le_adaptedDichotomyNorm hI_up hT hdich hs _).trans (hM_ad η)).trans
-          (mul_le_mul_of_nonneg_left ((adaptedDichotomyNorm_le hI_up hdich hs _).trans
-            (mul_le_mul_of_nonneg_left ((Q s).le_opNorm η) (by positivity))) hγ_nn)).trans_eq
-          (by ring)
+      let M_op : X →L[ℝ] X :=
+        M_lin.mkContinuous (γ * (2 * N * Real.exp (ε * |s|)) * ‖Q s‖) fun η ↦
+          (((norm_le_adaptedDichotomyNorm hI_up hT hdich hs _).trans (hM_ad η)).trans
+            (mul_le_mul_of_nonneg_left ((adaptedDichotomyNorm_le hI_up hdich hs _).trans
+              (mul_le_mul_of_nonneg_left ((Q s).le_opNorm η) (by positivity))) hγ_nn)).trans_eq
+            (by ring)
       set R_op : X →L[ℝ] X := L_op.comp (P s) + M_op.comp (Q s)
       have hR_ad : ∀ x, adaptedDichotomyNorm I T P ν s (R_op x) ≤
           γ * adaptedDichotomyNorm I T P ν s x := fun x ↦ by
@@ -914,9 +923,9 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
           map_add' := fun z₁ z₂ ↦ by rw [map_add, hadd_t _ _ s ⟨hs, hst⟩]
           map_smul' := fun a z ↦ by rw [map_smul, hsmul_t a _ s ⟨hs, hst⟩, RingHom.id_apply] }
       let B_op : X →L[ℝ] X := B_lin.mkContinuous
-        ((1 - q)⁻¹ * (1 - γ)⁻¹ * (2 * N * Real.exp (ε * t))) fun z ↦ by
+        ((1 - q)⁻¹ * (1 - γ)⁻¹ * (2 * N * Real.exp (ε * |t|))) fun z ↦ by
           have had1 : adaptedDichotomyNorm I T P ν t (Q t (J_inv t z)) ≤
-              (1 - γ)⁻¹ * (2 * N * Real.exp (ε * t)) * ‖z‖ := by
+              (1 - γ)⁻¹ * (2 * N * Real.exp (ε * |t|)) * ‖z‖ := by
             have hleQ : adaptedDichotomyNorm I T P ν t (Q t (J_inv t z)) ≤
                 adaptedDichotomyNorm I T P ν t (J_inv t z) := by
               rw [adaptedDichotomyNorm_eq_add_proj hdich ht (J_inv t z)]
@@ -992,7 +1001,7 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
     rw [hPB_eq_fwd s hs x,
       fwdSol_eq_evol hI_up hT hTB hpert hdich hB_cont hB_bound hα_pos hα_lt hsmall hs hst]
     have hPs_le : adaptedDichotomyNorm I T P ν s (P s (J_inv s x)) ≤
-        (1 - γ)⁻¹ * (2 * N * Real.exp (ε * s) * ‖x‖) := by
+        (1 - γ)⁻¹ * (2 * N * Real.exp (ε * |s|) * ‖x‖) := by
       have h1 : adaptedDichotomyNorm I T P ν s (P s (J_inv s x)) ≤
           adaptedDichotomyNorm I T P ν s (J_inv s x) := by
         rw [adaptedDichotomyNorm_eq_add_proj hdich hs (J_inv s x)]
@@ -1004,8 +1013,8 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
       (hbf (J_inv s x) t hst)).trans (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hPs_le (inv_nonneg.mpr h1q.le)) (Real.exp_nonneg _))).trans_eq ?_
     dsimp only [q] at h1q ⊢
-    rw [← Real.exp_sub, ← Real.exp_mul, ← Real.exp_mul, show (t - s) * -α = -α * (t - s) by ring,
-      show s * ε = ε * s by ring]
+    rw [← Real.exp_sub, ← Real.exp_mul, max_exp_inv_exp_rpow,
+      show (t - s) * -α = -α * (t - s) by ring]
     field_simp [h1q.ne', h1γ.ne']
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     obtain ⟨_, hbb, _, _, _, _⟩ :=
@@ -1024,7 +1033,7 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
         simp [hid_x]
     rw [hcb_eq]
     have hQs_le : adaptedDichotomyNorm I T P ν s (Q s (J_inv s x)) ≤
-        (1 - γ)⁻¹ * (2 * N * Real.exp (ε * s) * ‖x‖) := by
+        (1 - γ)⁻¹ * (2 * N * Real.exp (ε * |s|) * ‖x‖) := by
       have h1 : adaptedDichotomyNorm I T P ν s (Q s (J_inv s x)) ≤
           adaptedDichotomyNorm I T P ν s (J_inv s x) := by
         rw [adaptedDichotomyNorm_eq_add_proj hdich hs (J_inv s x)]
@@ -1036,8 +1045,8 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
       (hbb (J_inv s x) t ⟨ht, hts⟩)).trans (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hQs_le (inv_nonneg.mpr h1q.le)) (Real.exp_nonneg _))).trans_eq ?_
     dsimp only [q] at h1q ⊢
-    rw [← Real.exp_sub, ← Real.exp_mul, ← Real.exp_mul, show (s - t) * -α = -α * (s - t) by ring,
-      show s * ε = ε * s by ring]
+    rw [← Real.exp_sub, ← Real.exp_mul, max_exp_inv_exp_rpow,
+      show (s - t) * -α = -α * (s - t) by ring]
     field_simp [h1q.ne', h1γ.ne']
 
 end PerturbedProjectionsAndDichotomy
@@ -1051,7 +1060,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 /-- Quantitative robustness of nonuniform exponential dichotomies on any measurable upper-set
 $I \subseteq \mathbb{R}$ (covering both $[0, \infty)$ and $\mathbb{R}$): if $T$ admits a
 nonuniform exponential dichotomy on $I$ with exponents $(\nu, \varepsilon)$ and constant $N$, and
-$\|B(t)\| \le c e^{-\varepsilon t}$ on $I$ with $4 c N \nu \le \frac{1}{2}(\nu^2 - \alpha^2)$,
+$\|B(t)\| \le c e^{-\varepsilon |t|}$ on $I$ with $4 c N \nu \le \frac{1}{2}(\nu^2 - \alpha^2)$,
 then any perturbed evolution family $T_B$ satisfying `IsPerturbedEvolOn I T B T_B` admits a
 nonuniform exponential dichotomy on $I$ with exponents $(\alpha, \varepsilon)$. -/
 theorem hasContMuDichotomyOn_of_exp_perturbation {I : Set ℝ} (hI_meas : MeasurableSet I)
@@ -1059,7 +1068,7 @@ theorem hasContMuDichotomyOn_of_exp_perturbation {I : Set ℝ} (hI_meas : Measur
     (hT : IsEvolutionFamilyOn I T) (hTB : IsEvolutionFamilyOn I T_B)
     (hpert : IsPerturbedEvolOn I T B T_B)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ t ∈ I, ‖B t‖ ≤ c * Real.exp (-ε * t))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ t ∈ I, ‖B t‖ ≤ c * Real.exp (-ε * |t|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) :
     HasContMuDichotomyOn I T_B Real.exp α ε := by
   by_cases hI_ne : I.Nonempty
@@ -1096,7 +1105,7 @@ theorem hasContMuDichotomyOn_Ici_exp_of_perturbation {T T_B : ℝ → ℝ → X 
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) :
     HasContMuDichotomyOn (Ici 0) T_B Real.exp α ε :=
   hasContMuDichotomyOn_of_exp_perturbation measurableSet_Ici (IsUpperSet.Ici 0) hT hTB hpert hdich
-    hB_cont hB_bound hα_pos hα_lt hsmall
+    hB_cont (fun t ht ↦ by rw [abs_of_nonneg ht]; exact hB_bound t ht) hα_pos hα_lt hsmall
 
 /-- Existential smallness formulation of exponential dichotomy robustness on $[0, \infty)$. -/
 theorem exists_small_perturbation_hasContMuDichotomyOn_Ici_exp {T : ℝ → ℝ → X →L[ℝ] X}
@@ -1117,7 +1126,7 @@ theorem hasContMuDichotomyOn_univ_exp_of_perturbation {T T_B : ℝ → ℝ → X
     (hT : IsWholeLineEvolutionFamily T) (hTB : IsWholeLineEvolutionFamily T_B)
     (hpert : IsPerturbedWholeLineEvol T B T_B)
     (hdich : HasContMuDichotomyOnWith univ T P Real.exp ν ε N)
-    (hB_cont : Continuous B) (hB_bound : ∀ t, ‖B t‖ ≤ c * Real.exp (-ε * t))
+    (hB_cont : Continuous B) (hB_bound : ∀ t, ‖B t‖ ≤ c * Real.exp (-ε * |t|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) :
     HasContMuDichotomyOn univ T_B Real.exp α ε :=
   hasContMuDichotomyOn_of_exp_perturbation MeasurableSet.univ isUpperSet_univ hT hTB hpert hdich
@@ -1129,32 +1138,24 @@ theorem exists_small_perturbation_hasContMuDichotomyOn_univ_exp {T : ℝ → ℝ
     (hdich : HasContMuDichotomyOn univ T Real.exp ν ε) (hα_pos : 0 < α) (hα_lt : α < ν) :
     ∃ c₀ > 0, ∀ {c : ℝ}, c ≤ c₀ → ∀ {B : ℝ → X →L[ℝ] X} {T_B : ℝ → ℝ → X →L[ℝ] X},
       IsWholeLineEvolutionFamily T_B → IsPerturbedWholeLineEvol T B T_B →
-      Continuous B → (∀ t, ‖B t‖ ≤ c * Real.exp (-ε * t)) →
+      Continuous B → (∀ t, ‖B t‖ ≤ c * Real.exp (-ε * |t|)) →
       HasContMuDichotomyOn univ T_B Real.exp α ε := by
   obtain ⟨N, P, hNP, hc₀, hbound⟩ := exists_smallness_threshold hdich hα_pos hα_lt
   exact ⟨_, hc₀, fun {c} hc {B} {T_B} hTB hpert hB_cont hB_bd ↦
     hasContMuDichotomyOn_univ_exp_of_perturbation hT hTB hpert hNP hB_cont hB_bd hα_pos hα_lt
       (hbound hc)⟩
 
-/-- Two-sided absolute-value decay specialization on $\mathbb{R}$: perturbations satisfying
-$\|B(t)\| \le c e^{-\varepsilon |t|}$ satisfy $\|B(t)\| \le c e^{-\varepsilon t}$, hence preserve
-nonuniform exponential dichotomies on $\mathbb{R}$. -/
+/-- Two-sided absolute-value decay formulation on $\mathbb{R}$: perturbations satisfying
+$\|B(t)\| \le c e^{-\varepsilon |t|}$ preserve nonuniform exponential dichotomies on
+$\mathbb{R}$. -/
 theorem exists_small_perturbation_hasContMuDichotomyOn_univ_exp_abs {T : ℝ → ℝ → X →L[ℝ] X}
     {ν ε α : ℝ} (hT : IsWholeLineEvolutionFamily T)
     (hdich : HasContMuDichotomyOn univ T Real.exp ν ε) (hα_pos : 0 < α) (hα_lt : α < ν) :
     ∃ c₀ > 0, ∀ {c : ℝ}, c ≤ c₀ → ∀ {B : ℝ → X →L[ℝ] X} {T_B : ℝ → ℝ → X →L[ℝ] X},
       IsWholeLineEvolutionFamily T_B → IsPerturbedWholeLineEvol T B T_B →
       Continuous B → (∀ t, ‖B t‖ ≤ c * Real.exp (-ε * |t|)) →
-      HasContMuDichotomyOn univ T_B Real.exp α ε := by
-  obtain ⟨N, P, hNP⟩ := hdich
-  obtain ⟨c₀, hc₀, hrob⟩ :=
-    exists_small_perturbation_hasContMuDichotomyOn_univ_exp hT ⟨N, P, hNP⟩ hα_pos hα_lt
-  refine ⟨c₀, hc₀, fun {c} hc {B} {T_B} hTB hpert hB_cont hB_bd ↦
-    hrob hc hTB hpert hB_cont fun t ↦ (hB_bd t).trans ?_⟩
-  have hc_nn : 0 ≤ c :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg (B 0)).trans (hB_bd 0)) (Real.exp_pos _)
-  exact mul_le_mul_of_nonneg_left
-    (Real.exp_le_exp.mpr (by nlinarith [le_abs_self t, hNP.2.1])) hc_nn
+      HasContMuDichotomyOn univ T_B Real.exp α ε :=
+  exists_small_perturbation_hasContMuDichotomyOn_univ_exp hT hdich hα_pos hα_lt
 
 /-- Quantitative robustness of general nonuniform $\mu$-dichotomies on $[0, \infty)$ along a $C^1$
 growth rate $\mu$ with strictly positive right derivative: if
@@ -1203,7 +1204,8 @@ theorem hasContMuDichotomyOn_univ_of_perturbation {T T_B : ℝ → ℝ → X →
     (hT : IsWholeLineEvolutionFamily T) (hTB : IsWholeLineEvolutionFamily T_B)
     (hpert : IsPerturbedWholeLineEvol T B T_B)
     (hdich : HasContMuDichotomyOnWith univ T P μ ν ε N)
-    (hB_cont : Continuous B) (hB_bound : ∀ t, ‖B t‖ ≤ c * deriv μ t / μ t ^ (1 + ε))
+    (hB_cont : Continuous B)
+    (hB_bound : ∀ t, ‖B t‖ ≤ c * deriv μ t / (μ t * (max (μ t) (μ t)⁻¹) ^ ε))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) :
     HasContMuDichotomyOn univ T_B μ α ε := by
   have hexp : IsWholeLineGrowthRate Real.exp := isWholeLineGrowthRate_exp
@@ -1220,7 +1222,7 @@ theorem exists_small_perturbation_hasContMuDichotomyOn_univ {T : ℝ → ℝ →
     (hdich : HasContMuDichotomyOn univ T μ ν ε) (hα_pos : 0 < α) (hα_lt : α < ν) :
     ∃ c₀ > 0, ∀ {c : ℝ}, c ≤ c₀ → ∀ {B : ℝ → X →L[ℝ] X} {T_B : ℝ → ℝ → X →L[ℝ] X},
       IsWholeLineEvolutionFamily T_B → IsPerturbedWholeLineEvol T B T_B →
-      Continuous B → (∀ t, ‖B t‖ ≤ c * deriv μ t / μ t ^ (1 + ε)) →
+      Continuous B → (∀ t, ‖B t‖ ≤ c * deriv μ t / (μ t * (max (μ t) (μ t)⁻¹) ^ ε)) →
       HasContMuDichotomyOn univ T_B μ α ε := by
   obtain ⟨N, P, hNP, hc₀, hbound⟩ := exists_smallness_threshold hdich hα_pos hα_lt
   exact ⟨_, hc₀, fun {c} hc {B} {T_B} hTB hpert hB_cont hB_bd ↦

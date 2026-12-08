@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.GroupTheory.FiniteSimpleGroup.AlternatingPrimeGraph
 public import PaperLib.NumberTheory.ColossallyAbundant.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
@@ -23,7 +24,7 @@ Reusable infrastructure for Robin's criterion on colossally abundant (CA) number
   monotonicity of CA maximizers in the parameter $\varepsilon$, the consecutive-CA bracket
   theorem `Nat.exists_ca_bracket_of_le`, and the reduction of Robin's inequality from all
   integers $n \ge N_0$ to CA numbers $M \ge N_0$ (specialized to $N_0 = 55440$);
-* the next-prime function `Nat.nextPrime`, Wu's three-class partition
+* supplementary lemmas for `Nat.nextPrime`, Wu's three-class partition
   `Nat.IsCA1`, `Nat.IsCA2`, `Nat.IsCA3` with concrete witnesses in every class ($6, 55440 \in
   \mathrm{CA1}$; $360, 5040 \in \mathrm{CA2}$; $367567200 \in \mathrm{CA3}$), and Wu's
   strict-decrease theorem along single-prime steps ending in $\mathrm{CA1}$;
@@ -41,7 +42,7 @@ Reusable infrastructure for Robin's criterion on colossally abundant (CA) number
   `Nat.le_of_isColossallyAbundantAt_lt`, `Nat.exists_ca_bracket_of_le`,
   `Nat.robinQuotient_lt_of_forall_ca_ge`, `Nat.robinQuotient_le_of_forall_ca_ge`,
   `Nat.robinQuotient_lt_exp_gamma_of_forall_ca_ge_55440`.
-- Next prime & Wu's classes (`namespace Nat`): `Nat.nextPrime`, `Nat.IsCA1`, `Nat.IsCA2`,
+- Next prime & Wu's classes (`namespace Nat`): `Nat.nextPrime_eq_iff`, `Nat.IsCA1`, `Nat.IsCA2`,
   `Nat.IsCA3`, `Nat.isCA1_or_isCA2_or_isCA3`, `Nat.isCA1_six`, `Nat.isCA1_55440`,
   `Nat.isCA2_360`, `Nat.isCA2_5040`, `Nat.isCA3_367567200`,
   `Nat.robinQuotient_mul_prime_lt_of_isCA1`.
@@ -558,35 +559,19 @@ end RobinConvexity
 
 section NextPrimeAndWuClasses
 
-/-- The least prime strictly greater than $n$. -/
-noncomputable def nextPrime (n : ℕ) : ℕ :=
-  Nat.find (Nat.exists_infinite_primes (n + 1))
-
-/-- Definitional unfolding of `Nat.nextPrime`. -/
-theorem nextPrime_def (n : ℕ) :
-    nextPrime n = Nat.find (Nat.exists_infinite_primes (n + 1)) := rfl
-
 /-- `nextPrime n` is always prime. -/
 theorem nextPrime_prime (n : ℕ) : (nextPrime n).Prime :=
-  (Nat.find_spec (Nat.exists_infinite_primes (n + 1))).2
-
-/-- `nextPrime n` is strictly greater than $n$. -/
-theorem lt_nextPrime (n : ℕ) : n < nextPrime n :=
-  Nat.lt_of_succ_le (Nat.find_spec (Nat.exists_infinite_primes (n + 1))).1
+  prime_nextPrime n
 
 /-- Every prime $p > n$ satisfies `nextPrime n ≤ p`. -/
 theorem nextPrime_le_of_prime_gt {n p : ℕ} (hp : p.Prime) (hnp : n < p) :
     nextPrime n ≤ p :=
-  Nat.find_min' (Nat.exists_infinite_primes (n + 1)) ⟨hnp, hp⟩
+  nextPrime_le hnp hp
 
 /-- No integer strictly between $n$ and `nextPrime n` is prime. -/
 theorem not_prime_of_lt_of_lt_nextPrime {n k : ℕ} (h1 : n < k) (h2 : k < nextPrime n) :
     ¬ k.Prime := fun hk ↦
   (nextPrime_le_of_prime_gt hk h1).not_gt h2
-
-/-- `Nat.nextPrime` is monotone. -/
-theorem nextPrime_mono : Monotone nextPrime := fun _ _ hab ↦
-  nextPrime_le_of_prime_gt (nextPrime_prime _) (lt_of_le_of_lt hab (lt_nextPrime _))
 
 /-- Characterization of `nextPrime n = p`. -/
 theorem nextPrime_eq_iff {n p : ℕ} :

@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.RingTheory.MatrixFactorization.Singularity.Orlov
+public import TauCeti.Algebra.Homology.TotallyAcyclic.Abelian.Triangulated
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Triangulated
 
 /-!
@@ -14,22 +15,11 @@ public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Triangulat
 For an abelian category `C` admitting a derived category, Chen's functor
 `CategoryTheory.GorensteinProjective.toSingularityCategory C` maps Happel's projective stable
 category of Gorenstein-projective objects of `C` fully faithfully into the singularity category
-`D_sg(C) = Dᵇ(C) / Perf(C)`. This module upgrades Chen's functor to a triangulated functor
-(`Functor.CommShift ℤ` and `Functor.IsTriangulated`), and specializes the result to the module-level
-Chen–Buchweitz equivalence and Orlov's matrix factorization singularity equivalences.
-
-The construction proceeds in three steps:
-1. Every short exact sequence `S` in `C` induces a distinguished triangle `hS.singularityTriangle`
-   in `TauCeti.SingularityCategory C`, functorially in morphisms of short exact sequences.
-2. For each `X : GorensteinProjective C`, its chosen suspension conflation `0 ⟶ X ⟶ I(X) ⟶ ΣX ⟶ 0`
-   has projective middle term in `C`, which vanishes in `D_sg(C)`, so the connecting morphism
-   `hS.singularityTriangle.mor₃` gives a natural isomorphism intertwining Happel's stable suspension
-   with `shiftFunctor (TauCeti.SingularityCategory C) (1 : ℤ)`.
-3. Extending this degree-`1` comparison via
-   `TauCeti.ExactStructure.IsFrobenius.commShiftOfIntertwiningStableSuspensionShift` yields
-   `toSingularityCategoryCommShift`, and naturality of the connecting morphism along the defining
-   comparison from an arbitrary conflation `S` to the suspension presentation of `S.X₁` identifies
-   the image of Happel's standard conflation triangle with `hS.singularityTriangle`.
+`D_sg(C) = Dᵇ(C) / Perf(C)`. Building on the upstream triangulated structure in
+`TauCeti.Algebra.Homology.TotallyAcyclic.Abelian.Triangulated`, this module records functorial
+short-exact triangles in `TauCeti.SingularityCategory C`, upgrades bundled equivalences of Chen's
+functor to triangle equivalences, and specializes the result to the module-level Chen–Buchweitz
+equivalence and Orlov's matrix factorization singularity equivalences.
 
 All results are proved unconditionally under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
@@ -39,12 +29,9 @@ All results are proved unconditionally under standard Lean axioms
 * `CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangleMap`, `singularityTriangle`,
   `singularityTriangleMap`: functorial short-exact triangles in `DerivedCategory.Bounded C` and
   `TauCeti.SingularityCategory C`.
-* `CategoryTheory.GorensteinProjective.stableSuspensionCompToSingularityCategoryIso`,
-  `toSingularityCategoryCommShift`: suspension comparison and `ℤ`-shift compatibility for Chen's
-  functor on an arbitrary abelian category.
-* `TauCeti.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift`,
-  `singularityEquivalenceInverseCommShift`: `ℤ`-shift compatibility for the module-level Chen
-  functor and the quasi-inverse of Buchweitz's equivalence.
+* `PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift`,
+  `TauCeti.GorensteinProjectiveModuleCat.singularityEquivalenceInverseCommShift`: `ℤ`-shift
+  compatibility for the module-level Chen functor and the quasi-inverse of Buchweitz's equivalence.
 * `TauCeti.MatrixFactorization.HomotopyCategory.toSingularityCategoryCommShift`,
   `orlovSingularityEquivalenceInverseCommShift`,
   `orlovSingularityEquivalenceOfGlobalDimensionLEInverseCommShift`,
@@ -58,12 +45,12 @@ All results are proved unconditionally under standard Lean axioms
   distinguishedness, naturality, and projective middle-term isomorphism of the short-exact
   connecting morphism in `TauCeti.SingularityCategory C`.
 * `CategoryTheory.GorensteinProjective.suspensionPresentation_shortExact`,
-  `toSingularityCategoryCommShift_iso_one`, `toSingularityCategory_isTriangulated`,
-  `toSingularityCategory_asEquivalence_isTriangulated`: triangulatedness of Chen's functor and its
-  bundled equivalence for any abelian category.
-* `TauCeti.GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated`,
-  `singularityEquivalence_isTriangulated`: triangulated Chen–Buchweitz functor and equivalence on
-  finitely generated Gorenstein-projective modules.
+  `toSingularityCategoryCommShift_iso_one`,
+  `toSingularityCategory_asEquivalence_isTriangulated`: degree-`1` shift compatibility and
+  bundled triangle equivalence for Chen's functor on any abelian category.
+* `PaperLib.GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated`,
+  `TauCeti.GorensteinProjectiveModuleCat.singularityEquivalence_isTriangulated`: triangulated
+  Chen–Buchweitz functor and equivalence on finitely generated Gorenstein-projective modules.
 * `TauCeti.MatrixFactorization.HomotopyCategory.toSingularityCategory_isTriangulated`,
   `orlovSingularityEquivalence_isTriangulated`,
   `orlovSingularityEquivalenceOfGlobalDimensionLE_isTriangulated`,
@@ -261,71 +248,6 @@ section Derived
 
 variable (C : Type u) [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
-/-- The connecting morphism of the chosen suspension conflation of `X`, viewed as an isomorphism
-in `TauCeti.SingularityCategory C`. -/
-private def suspensionSingularityIso (X : GorensteinProjective C) :
-    (toSingularityCategory.{w} C).obj
-        ((exactStructure C).projectiveStableFunctor.obj
-          ((exactStructure_isFrobenius (C := C)).suspensionObj X)) ≅
-      ((toSingularityCategory.{w} C).obj
-        ((exactStructure C).projectiveStableFunctor.obj X))⟦(1 : ℤ)⟧ :=
-  let hS := suspensionPresentation_shortExact C X
-  have hP : Projective ((exactStructure_isFrobenius (C := C)).suspensionPresentation X).I.obj :=
-    (exactStructure_isInjective_iff _).1
-      ((exactStructure_isFrobenius (C := C)).suspensionPresentation X).isInjective
-  @asIso _ _ _ _ hS.singularityTriangle.mor₃
-    (ShortComplex.ShortExact.isIso_singularityTriangle_mor₃_of_projective hS hP)
-
-/-- Natural isomorphism intertwining Happel's stable suspension on Gorenstein-projective objects
-with the shift by `1` on `TauCeti.SingularityCategory C`, induced by the connecting morphisms of
-the chosen suspension conflations. -/
-def stableSuspensionCompToSingularityCategoryIso :
-    (exactStructure_isFrobenius (C := C)).stableSuspension ⋙ toSingularityCategory.{w} C ≅
-      toSingularityCategory.{w} C ⋙ shiftFunctor (TauCeti.SingularityCategory.{w} C) (1 : ℤ) :=
-  let hE := exactStructure_isFrobenius (C := C)
-  CategoryTheory.Quotient.natIsoLift _ <| NatIso.ofComponents (fun X ↦
-    eqToIso (congrArg (toSingularityCategory.{w} C).obj
-      (hE.stableSuspension_obj_projectiveStableFunctor_obj X)) ≪≫
-      suspensionSingularityIso.{w} C X) (fun {X Y} f ↦ by
-    let P := hE.suspensionPresentation X
-    let Q := hE.suspensionPresentation Y
-    let φ : ShortComplex.mk P.i P.p P.zero ⟶ ShortComplex.mk Q.i Q.p Q.zero :=
-      { τ₁ := f
-        τ₂ := P.middleMap Q f
-        τ₃ := P.cokernelMap Q f
-        comm₁₂ := (P.i_comp_middleMap Q f).symm
-        comm₂₃ := (P.p_comp_cokernelMap Q f).symm }
-    have hnat := ShortComplex.ShortExact.singularityTriangle_mor₃_naturality
-      (suspensionPresentation_shortExact C X) (suspensionPresentation_shortExact C Y)
-      ((isGorensteinProjective C).ι.mapShortComplex.map φ)
-    simp only [Functor.comp_obj, Functor.comp_map, Iso.trans_hom, eqToIso.hom,
-      hE.stableSuspension_map_projectiveStableFunctor_map, Functor.map_comp, eqToHom_map,
-      Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    apply congrArg (eqToHom _ ≫ ·)
-    exact hnat.symm)
-
-variable {C} in
-/-- On an object represented by `X : GorensteinProjective C`, the suspension comparison of Chen's
-functor is the connecting morphism of the chosen suspension conflation of `X`. -/
-@[simp]
-theorem stableSuspensionCompToSingularityCategoryIso_hom_app (X : GorensteinProjective C) :
-    (stableSuspensionCompToSingularityCategoryIso.{w} C).hom.app
-        ((exactStructure C).projectiveStableFunctor.obj X) =
-      eqToHom (congrArg (toSingularityCategory.{w} C).obj
-        ((exactStructure_isFrobenius (C := C)).stableSuspension_obj_projectiveStableFunctor_obj
-          X)) ≫
-      (suspensionPresentation_shortExact C X).singularityTriangle.mor₃ :=
-  (rfl)
-
-/-- Compatibility of Chen's functor `GorensteinProjective.toSingularityCategory C` with Happel's
-`ℤ`-shift on the stable category and the triangulated shift on `TauCeti.SingularityCategory C`. -/
-@[instance_reducible]
-def toSingularityCategoryCommShift :
-    let := (exactStructure_isFrobenius (C := C)).stableHasShift
-    (toSingularityCategory.{w} C).CommShift ℤ :=
-  (exactStructure_isFrobenius (C := C)).commShiftOfIntertwiningStableSuspensionShift
-    (toSingularityCategory.{w} C) (stableSuspensionCompToSingularityCategoryIso.{w} C)
-
 /-- In degree `1`, the shift compatibility `toSingularityCategoryCommShift` recovers the suspension
 comparison `stableSuspensionCompToSingularityCategoryIso`. -/
 theorem toSingularityCategoryCommShift_iso_one :
@@ -334,94 +256,11 @@ theorem toSingularityCategoryCommShift_iso_one :
     (toSingularityCategory.{w} C).commShiftIso (1 : ℤ) =
       Functor.isoWhiskerRight (exactStructure_isFrobenius (C := C)).stableShiftFunctorOneIso
         (toSingularityCategory.{w} C) ≪≫
-        stableSuspensionCompToSingularityCategoryIso.{w} C :=
-  (exactStructure_isFrobenius (C := C)).commShiftOfIntertwiningStableSuspensionShift_iso_one
-    (toSingularityCategory.{w} C) (stableSuspensionCompToSingularityCategoryIso.{w} C)
-
-/-- The image under Chen's functor of Happel's standard conflation triangle for a conflation `S` is
-canonically isomorphic to `hS'.singularityTriangle`. -/
-private def mapStableConflationTriangleIso (S : ShortComplex (GorensteinProjective C))
-    (hS : (exactStructure C).Conflation S) :
-    let := (exactStructure_isFrobenius (C := C)).stableHasShift
-    let := toSingularityCategoryCommShift.{w} C
-    (toSingularityCategory.{w} C).mapTriangle.obj
-        ((exactStructure_isFrobenius (C := C)).stableConflationTriangle S hS) ≅
-      ((exactStructure_conflation_iff S).1 hS).singularityTriangle := by
-  let hE := exactStructure_isFrobenius (C := C)
-  let := hE.stableHasShift
+        stableSuspensionCompToSingularityCategoryIso.{w} C := by
+  let := (exactStructure_isFrobenius (C := C)).stableHasShift
   let := toSingularityCategoryCommShift.{w} C
-  -- Step 1: Identify the shifted connecting morphism via naturality from `S` to `P`.
-  have h₃ : (toSingularityCategory.{w} C).map
-        ((exactStructure C).projectiveStableFunctor.map (hE.connectingMap hS) ≫
-          eqToHom (hE.stableSuspension_obj_projectiveStableFunctor_obj S.X₁).symm ≫
-          hE.stableShiftFunctorOneIso.inv.app
-            ((exactStructure C).projectiveStableFunctor.obj S.X₁)) ≫
-      ((toSingularityCategory.{w} C).commShiftIso (1 : ℤ)).hom.app
-        ((exactStructure C).projectiveStableFunctor.obj S.X₁) =
-      ((exactStructure_conflation_iff S).1 hS).singularityTriangle.mor₃ := by
-    rw [toSingularityCategoryCommShift_iso_one C]
-    simp only [Functor.map_comp, Iso.trans_hom, Functor.isoWhiskerRight_hom, NatTrans.comp_app,
-      Functor.whiskerRight_app, Category.assoc]
-    rw [← (toSingularityCategory.{w} C).map_comp_assoc
-        (hE.stableShiftFunctorOneIso.inv.app _),
-      Iso.inv_hom_id_app, Functor.map_id, Category.id_comp, eqToHom_map]
-    change (toSingularityCategory.{w} C).map
-          ((exactStructure C).projectiveStableFunctor.map (hE.connectingMap hS)) ≫
-        eqToHom (congrArg (toSingularityCategory.{w} C).obj
-          (hE.stableSuspension_obj_projectiveStableFunctor_obj S.X₁).symm) ≫
-        eqToHom (congrArg (toSingularityCategory.{w} C).obj
-          (hE.stableSuspension_obj_projectiveStableFunctor_obj S.X₁)) ≫
-        (suspensionSingularityIso.{w} C S.X₁).hom = _
-    rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    let P := hE.suspensionPresentation S.X₁
-    let ψ : S ⟶ ShortComplex.mk P.i P.p P.zero :=
-      { τ₁ := 𝟙 S.X₁
-        τ₂ := hE.connectingMiddleMap hS
-        τ₃ := hE.connectingMap hS
-        comm₁₂ := by simp [P]
-        comm₂₃ := by simp [P] }
-    have hnat := ShortComplex.ShortExact.singularityTriangle_mor₃_naturality
-      ((exactStructure_conflation_iff S).1 hS) (suspensionPresentation_shortExact C S.X₁)
-      ((isGorensteinProjective C).ι.mapShortComplex.map ψ)
-    have hnat' : (TauCeti.SingularityCategory.Q C).map
-          ((TauCeti.DerivedCategory.Bounded.singleFunctor C 0).map (hE.connectingMap hS).hom) ≫
-        (suspensionPresentation_shortExact C S.X₁).singularityTriangle.mor₃ =
-        ((exactStructure_conflation_iff S).1 hS).singularityTriangle.mor₃ := by
-      simpa [ψ] using hnat.symm
-    exact hnat'
-  -- Step 2: Assemble the identity-on-vertices triangle isomorphism.
-  rw [hE.stableConflationTriangle_eq_mk]
-  refine Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_
-  · exact (Category.comp_id _).trans
-      ((toSingularityCategory_map_projectiveStableFunctor_map S.f).trans (Category.id_comp _).symm)
-  · exact (Category.comp_id _).trans
-      ((toSingularityCategory_map_projectiveStableFunctor_map S.g).trans (Category.id_comp _).symm)
-  · exact (congrArg (_ ≫ ·) (Functor.map_id _ _)).trans
-      ((Category.comp_id _).trans (h₃.trans (Category.id_comp _).symm))
-
-/-- **Chen's functor is a triangle functor.** For any abelian category `C` with
-`[HasDerivedCategory C]`, `CategoryTheory.GorensteinProjective.toSingularityCategory C` sends
-distinguished triangles of Happel's Frobenius stable category to distinguished triangles of
-`TauCeti.SingularityCategory C`. -/
-theorem toSingularityCategory_isTriangulated :
-    let := (exactStructure_isFrobenius (C := C)).stableHasShift
-    let := (exactStructure_isFrobenius (C := C)).stableShiftFunctor_additive
-    let := (exactStructure_isFrobenius (C := C)).stablePretriangulated
-    let := toSingularityCategoryCommShift.{w} C
-    (toSingularityCategory.{w} C).IsTriangulated := by
-  let hE := exactStructure_isFrobenius (C := C)
-  let := hE.stableHasShift
-  let := hE.stableShiftFunctor_additive
-  let := hE.stablePretriangulated
-  let := toSingularityCategoryCommShift.{w} C
-  constructor
-  intro T hT
-  rw [hE.stablePretriangulated_distinguishedTriangles] at hT
-  obtain ⟨S, hS, ⟨e⟩⟩ := (hE.mem_stableDistinguishedTriangles_iff T).1 hT
-  exact isomorphic_distinguished _
-    ((exactStructure_conflation_iff S).1 hS).singularityTriangle_distinguished _
-    ((toSingularityCategory.{w} C).mapTriangle.mapIso e ≪≫
-      mapStableConflationTriangleIso.{w} C S hS)
+  ext X
+  exact toSingularityCategory_commShiftIso_one_hom_app X
 
 /-- Whenever Chen's functor `toSingularityCategory C` is an equivalence, its bundled equivalence
 `(toSingularityCategory C).asEquivalence` is a triangle equivalence. -/
@@ -442,7 +281,7 @@ theorem toSingularityCategory_asEquivalence_isTriangulated
     toSingularityCategoryCommShift.{w} C
   let := (toSingularityCategory.{w} C).asEquivalence.commShiftInverse ℤ
   let := (toSingularityCategory.{w} C).asEquivalence.commShift_of_functor ℤ
-  Equivalence.IsTriangulated.mk' _ (toSingularityCategory_isTriangulated.{w} C)
+  Equivalence.IsTriangulated.mk' _ (toSingularityCategory_isTriangulated.{w} (C := C))
 
 end Derived
 
@@ -450,9 +289,11 @@ end CategoryTheory.GorensteinProjective
 
 /-! ### 3. Specialization to `GorensteinProjectiveModuleCat` -/
 
-namespace TauCeti.GorensteinProjectiveModuleCat
+namespace PaperLib.GorensteinProjectiveModuleCat
 
 section Noetherian
+
+open TauCeti.GorensteinProjectiveModuleCat
 
 variable (A : Type u) [Ring A] [IsNoetherianRing A]
   [HasDerivedCategory.{w} (FGModuleCat.{u} A)]
@@ -463,13 +304,8 @@ variable (A : Type u) [Ring A] [IsNoetherianRing A]
 @[instance_reducible]
 def toSingularityCategoryCommShift :
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-    (toSingularityCategory.{w} A).CommShift ℤ :=
-  let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-  let := (GorensteinProjective.exactStructure_isFrobenius (C := FGModuleCat.{u} A)).stableHasShift
-  let := fgStableEquivalenceFunctorCommShift A
-  let := GorensteinProjective.toSingularityCategoryCommShift.{w} (FGModuleCat.{u} A)
-  Functor.CommShift.comp (fgStableEquivalence A).functor
-    (GorensteinProjective.toSingularityCategory.{w} (FGModuleCat.{u} A))
+    (toSingularityCategory.{w, u} A).CommShift ℤ :=
+  TauCeti.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w, u} A
 
 /-- **Chen's functor on `GorensteinProjectiveModuleCat` is triangulated** for any left Noetherian
 ring `A`. -/
@@ -478,25 +314,14 @@ theorem toSingularityCategory_isTriangulated :
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stableShiftFunctor_additive
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stablePretriangulated
     let := toSingularityCategoryCommShift.{w} A
-    (toSingularityCategory.{w} A).IsTriangulated := by
-  let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-  let := (GorensteinProjective.exactStructure_isFrobenius (C := FGModuleCat.{u} A)).stableHasShift
-  let := (exactStructure_isFrobenius.{u, u} (A := A)).stableShiftFunctor_additive
-  let := (GorensteinProjective.exactStructure_isFrobenius
-    (C := FGModuleCat.{u} A)).stableShiftFunctor_additive
-  let := (exactStructure_isFrobenius.{u, u} (A := A)).stablePretriangulated
-  let := (GorensteinProjective.exactStructure_isFrobenius
-    (C := FGModuleCat.{u} A)).stablePretriangulated
-  let := fgStableEquivalenceFunctorCommShift A
-  let := fgStableEquivalenceInverseCommShift A
-  let := (fgStableEquivalence A).commShift_of_functor ℤ
-  let := GorensteinProjective.toSingularityCategoryCommShift.{w} (FGModuleCat.{u} A)
-  have := fgStableEquivalence_isTriangulated A
-  have := GorensteinProjective.toSingularityCategory_isTriangulated.{w} (FGModuleCat.{u} A)
-  exact inferInstanceAs ((fgStableEquivalence A).functor ⋙
-    GorensteinProjective.toSingularityCategory.{w} (FGModuleCat.{u} A)).IsTriangulated
+    (toSingularityCategory.{w, u} A).IsTriangulated :=
+  TauCeti.GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated.{w, u} A
 
 end Noetherian
+
+end PaperLib.GorensteinProjectiveModuleCat
+
+namespace TauCeti.GorensteinProjectiveModuleCat
 
 section IwanagaGorenstein
 
@@ -510,7 +335,8 @@ def singularityEquivalenceInverseCommShift :
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
     (singularityEquivalence.{w} A).inverse.CommShift ℤ :=
   let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-  let : (singularityEquivalence.{w} A).functor.CommShift ℤ := toSingularityCategoryCommShift.{w} A
+  let : (singularityEquivalence.{w} A).functor.CommShift ℤ :=
+    PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w} A
   (singularityEquivalence.{w} A).commShiftInverse ℤ
 
 /-- **Buchweitz's triangle equivalence**: over an Iwanaga–Gorenstein ring `A`,
@@ -520,17 +346,20 @@ theorem singularityEquivalence_isTriangulated :
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stableShiftFunctor_additive
     let := (exactStructure_isFrobenius.{u, u} (A := A)).stablePretriangulated
-    let : (singularityEquivalence.{w} A).functor.CommShift ℤ := toSingularityCategoryCommShift.{w} A
+    let : (singularityEquivalence.{w} A).functor.CommShift ℤ :=
+      PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w} A
     let := singularityEquivalenceInverseCommShift.{w} A
     let := (singularityEquivalence.{w} A).commShift_of_functor ℤ
     (singularityEquivalence.{w} A).IsTriangulated :=
   let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
   let := (exactStructure_isFrobenius.{u, u} (A := A)).stableShiftFunctor_additive
   let := (exactStructure_isFrobenius.{u, u} (A := A)).stablePretriangulated
-  let : (singularityEquivalence.{w} A).functor.CommShift ℤ := toSingularityCategoryCommShift.{w} A
+  let : (singularityEquivalence.{w} A).functor.CommShift ℤ :=
+    PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w} A
   let := singularityEquivalenceInverseCommShift.{w} A
   let := (singularityEquivalence.{w} A).commShift_of_functor ℤ
-  Equivalence.IsTriangulated.mk' _ (toSingularityCategory_isTriangulated.{w} A)
+  Equivalence.IsTriangulated.mk' _
+    (PaperLib.GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated.{w} A)
 
 end IwanagaGorenstein
 
@@ -554,9 +383,10 @@ def toSingularityCategoryCommShift (hw : w ∈ nonZeroDivisors S) :
   let := (GorensteinProjectiveModuleCat.exactStructure_isFrobenius.{u, u}
     (A := S ⧸ Ideal.span {w})).stableHasShift
   let := quotientGorensteinProjectiveStableCokernelCommShift hw
-  let := GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w'} (S ⧸ Ideal.span {w})
+  let := PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w'}
+    (S ⧸ Ideal.span {w})
   Functor.CommShift.comp (quotientGorensteinProjectiveStableCokernel hw)
-    (GorensteinProjectiveModuleCat.toSingularityCategory.{w'} (S ⧸ Ideal.span {w}))
+    (GorensteinProjectiveModuleCat.toSingularityCategory.{w', u} (S ⧸ Ideal.span {w}))
 
 /-- **Orlov's singularity functor is a triangle functor**: for a commutative ring `S`, a
 non-zerodivisor `w : S` with `S ⧸ Ideal.span {w}` Noetherian, `toSingularityCategory hw` preserves
@@ -571,12 +401,13 @@ theorem toSingularityCategory_isTriangulated (hw : w ∈ nonZeroDivisors S) :
   let := (GorensteinProjectiveModuleCat.exactStructure_isFrobenius.{u, u}
     (A := S ⧸ Ideal.span {w})).stablePretriangulated
   let := quotientGorensteinProjectiveStableCokernelCommShift hw
-  let := GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w'} (S ⧸ Ideal.span {w})
+  let := PaperLib.GorensteinProjectiveModuleCat.toSingularityCategoryCommShift.{w'}
+    (S ⧸ Ideal.span {w})
   have := quotientGorensteinProjectiveStableCokernel_isTriangulated hw
-  have := GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated.{w'}
+  have := PaperLib.GorensteinProjectiveModuleCat.toSingularityCategory_isTriangulated.{w'}
     (S ⧸ Ideal.span {w})
   exact inferInstanceAs ((quotientGorensteinProjectiveStableCokernel hw) ⋙
-    GorensteinProjectiveModuleCat.toSingularityCategory.{w'} (S ⧸ Ideal.span {w})).IsTriangulated
+    GorensteinProjectiveModuleCat.toSingularityCategory.{w', u} (S ⧸ Ideal.span {w})).IsTriangulated
 
 end General
 

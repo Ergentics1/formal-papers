@@ -680,7 +680,8 @@ theorem exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield
   have hc_tr : Transcendental M_bar c := RatFunc.transcendental_of_ne_C c hc_not_C
   -- Step 3: Extend `∂/∂c` to `Δ` on `RatFunc M_bar` and commute with `D_tot`.
   let e_Mc : RatFunc M_bar ≃ₐ[M_bar] M_bar⟮c⟯ := RatFunc.algEquivOfTranscendental c hc_tr
-  let Δ₀ : Derivation M_bar M_bar⟮c⟯ M_bar⟮c⟯ := conjAlgEquiv e_Mc (ratFuncXDeriv M_bar)
+  let Δ₀ : Derivation M_bar M_bar⟮c⟯ M_bar⟮c⟯ :=
+    PaperLib.DifferentialGalois.conjAlgEquiv e_Mc (ratFuncXDeriv M_bar)
   have : FiniteDimensional M_bar⟮c⟯ (RatFunc M_bar) :=
     (TauCeti.IsFunctionField.ratFunc M_bar).finiteDimensional_adjoin hc_tr
   have : Algebra.IsAlgebraic M_bar⟮c⟯ (RatFunc M_bar) := Algebra.IsAlgebraic.of_finite _ _

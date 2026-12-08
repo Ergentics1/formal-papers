@@ -348,6 +348,78 @@ theorem tendstoInDistribution_expMeasure_one_of_tendsto_laplace {ι : Type*} {Ω
       X l id P _ (expMeasure 1) (isProbabilityMeasure_expMeasure one_pos) :=
   tendstoInDistribution_expMeasure_of_tendsto_laplace one_pos hX hX_nonneg h
 
+/-- **Weak continuity of the exponential family on `(0, ∞)`**: if `r i > 0` for all `i` and
+`r i → r₀` with `r₀ > 0` along any filter `l`, then `expMeasure (r i)` converges weakly to
+`expMeasure r₀`. -/
+theorem tendsto_expMeasure {ι : Type*} {l : Filter ι} {r : ι → ℝ} {r₀ : ℝ}
+    (hr_pos : ∀ i, 0 < r i) (hr₀ : 0 < r₀) (hr : Tendsto r l (𝓝 r₀)) :
+    Tendsto (β := ProbabilityMeasure ℝ)
+      (fun i ↦ ⟨expMeasure (r i), isProbabilityMeasure_expMeasure (hr_pos i)⟩)
+      l
+      (𝓝 ⟨expMeasure r₀, isProbabilityMeasure_expMeasure hr₀⟩) := by
+  have hcont :
+      Tendsto (β := ProbabilityMeasure ℝ)
+        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.1, isProbabilityMeasure_expMeasure s.2⟩)
+        (𝓝 ⟨r₀, hr₀⟩)
+        (𝓝 ⟨expMeasure r₀, isProbabilityMeasure_expMeasure hr₀⟩) := by
+    refine ProbabilityMeasure.tendsto_of_tendsto_laplace
+      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.1) (expMeasure_Iio_zero r₀)
+      fun θ hθ ↦ ?_
+    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1) (𝓝 ⟨r₀, hr₀⟩) (𝓝 r₀) :=
+      continuous_subtype_val.continuousAt
+    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1 / (s.1 + θ)) (𝓝 ⟨r₀, hr₀⟩)
+        (𝓝 (r₀ / (r₀ + θ))) :=
+      hval.div (hval.add tendsto_const_nhds) (by linarith)
+    simp only [ProbabilityMeasure.coe_mk]
+    rw [integral_exp_neg_mul_expMeasure hr₀ (by linarith)]
+    refine hdiv.congr' (Eventually.of_forall fun s ↦ ?_)
+    exact (integral_exp_neg_mul_expMeasure s.2 ((neg_lt_zero.mpr s.2).trans hθ)).symm
+  have hsub : Tendsto (fun i ↦ (⟨r i, hr_pos i⟩ : Ioi (0 : ℝ))) l (𝓝 ⟨r₀, hr₀⟩) :=
+    tendsto_subtype_rng.mpr hr
+  have hcomp := hcont.comp hsub
+  exact hcomp
+
+/-- **Weak convergence of exponential distributions to `Measure.dirac 0`**: if `r i > 0` for all
+`i` and `r i → +∞` along any filter `l`, then `expMeasure (r i)` converges weakly to
+`Measure.dirac 0`. -/
+theorem tendsto_expMeasure_dirac_zero {ι : Type*} {l : Filter ι} {r : ι → ℝ}
+    (hr_pos : ∀ i, 0 < r i) (hr : Tendsto r l atTop) :
+    Tendsto (β := ProbabilityMeasure ℝ)
+      (fun i ↦ ⟨expMeasure (r i), isProbabilityMeasure_expMeasure (hr_pos i)⟩)
+      l
+      (𝓝 ⟨Measure.dirac (0 : ℝ), Measure.dirac.isProbabilityMeasure⟩) := by
+  have hdirac_nonneg : (Measure.dirac (0 : ℝ)) (Iio 0) = 0 := by
+    simp [Measure.dirac_apply' _ measurableSet_Iio]
+  have htop :
+      Tendsto (β := ProbabilityMeasure ℝ)
+        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.1, isProbabilityMeasure_expMeasure s.2⟩)
+        (comap Subtype.val atTop)
+        (𝓝 ⟨Measure.dirac (0 : ℝ), Measure.dirac.isProbabilityMeasure⟩) := by
+    refine ProbabilityMeasure.tendsto_of_tendsto_laplace
+      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.1) hdirac_nonneg fun θ hθ ↦ ?_
+    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1) (comap Subtype.val atTop) atTop :=
+      tendsto_comap
+    have hinv : Tendsto (fun s : Ioi (0 : ℝ) ↦ θ / (s.1 + θ)) (comap Subtype.val atTop) (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (hval.atTop_add tendsto_const_nhds)
+    have hsub : Tendsto (fun s : Ioi (0 : ℝ) ↦ 1 - θ / (s.1 + θ))
+        (comap Subtype.val atTop) (𝓝 1) := by
+      simpa using tendsto_const_nhds.sub hinv
+    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1 / (s.1 + θ))
+        (comap Subtype.val atTop) (𝓝 1) := by
+      refine hsub.congr fun s ↦ ?_
+      have hpos : (0 : ℝ) < s.1 + θ := add_pos s.2 hθ
+      field_simp [hpos.ne']
+      ring
+    simp only [ProbabilityMeasure.coe_mk]
+    have hdirac_int : ∫ x, Real.exp (-θ * x) ∂(Measure.dirac (0 : ℝ)) = 1 := by simp
+    rw [hdirac_int]
+    refine hdiv.congr' (Eventually.of_forall fun s ↦ ?_)
+    exact (integral_exp_neg_mul_expMeasure s.2 ((neg_lt_zero.mpr s.2).trans hθ)).symm
+  have hsub : Tendsto (fun i ↦ (⟨r i, hr_pos i⟩ : Ioi (0 : ℝ))) l (comap Subtype.val atTop) :=
+    tendsto_comap_iff.mpr hr
+  have hcomp := htop.comp hsub
+  exact hcomp
+
 section Witnesses
 
 /-- **Positive witness**: `expMeasure (1 + 1 / (n + 1))` converges weakly to `expMeasure 1` via
@@ -359,19 +431,10 @@ theorem tendsto_expMeasure_one_add_inv :
           isProbabilityMeasure_expMeasure (by positivity)⟩)
       atTop
       (𝓝 ⟨expMeasure 1, isProbabilityMeasure_expMeasure one_pos⟩) := by
-  refine ProbabilityMeasure.tendsto_of_tendsto_laplace
-    (Eventually.of_forall fun n ↦ expMeasure_Iio_zero _) (expMeasure_Iio_zero 1) fun θ hθ ↦ ?_
   have hr_tend : Tendsto (fun n : ℕ ↦ 1 + 1 / (n + 1 : ℝ)) atTop (𝓝 (1 + 0)) :=
     tendsto_const_nhds.add tendsto_one_div_add_atTop_nhds_zero_nat
   rw [add_zero] at hr_tend
-  have hdiv : Tendsto (fun n : ℕ ↦ (1 + 1 / (n + 1 : ℝ)) / (1 + 1 / (n + 1 : ℝ) + θ)) atTop
-      (𝓝 (1 / (1 + θ))) :=
-    hr_tend.div (hr_tend.add tendsto_const_nhds) (by linarith)
-  simp only [ProbabilityMeasure.coe_mk]
-  rw [integral_exp_neg_mul_expMeasure one_pos (by linarith)]
-  refine hdiv.congr' (Eventually.of_forall fun n ↦ ?_)
-  have hrn : (0 : ℝ) < 1 + 1 / (n + 1 : ℝ) := by positivity
-  exact (integral_exp_neg_mul_expMeasure hrn (by linarith)).symm
+  exact tendsto_expMeasure (fun n ↦ by positivity) one_pos hr_tend
 
 /-- **Positive boundary witness**: `expMeasure (n + 1)` converges weakly to `Measure.dirac 0`
 as `n → ∞` via the Laplace-transform continuity theorem. -/
@@ -381,28 +444,9 @@ theorem tendsto_expMeasure_nat_succ_dirac_zero :
         ⟨expMeasure (n + 1 : ℝ),
           isProbabilityMeasure_expMeasure (by positivity)⟩)
       atTop
-      (𝓝 ⟨Measure.dirac (0 : ℝ), Measure.dirac.isProbabilityMeasure⟩) := by
-  have hdirac_nonneg : (Measure.dirac (0 : ℝ)) (Iio 0) = 0 := by
-    simp [Measure.dirac_apply' _ measurableSet_Iio]
-  refine ProbabilityMeasure.tendsto_of_tendsto_laplace
-    (Eventually.of_forall fun n ↦ expMeasure_Iio_zero _) hdirac_nonneg fun θ hθ ↦ ?_
-  have hr_atTop : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-  have hinv : Tendsto (fun n : ℕ ↦ θ / ((n : ℝ) + 1 + θ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (hr_atTop.atTop_add tendsto_const_nhds)
-  have hsub : Tendsto (fun n : ℕ ↦ 1 - θ / ((n : ℝ) + 1 + θ)) atTop (𝓝 1) := by
-    simpa using tendsto_const_nhds.sub hinv
-  have hdiv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / ((n : ℝ) + 1 + θ)) atTop (𝓝 1) := by
-    refine hsub.congr fun n ↦ ?_
-    have hpos : (0 : ℝ) < (n : ℝ) + 1 + θ := by positivity
-    field_simp [hpos.ne']
-    ring
-  simp only [ProbabilityMeasure.coe_mk]
-  have hdirac_int : ∫ x, Real.exp (-θ * x) ∂(Measure.dirac (0 : ℝ)) = 1 := by simp
-  rw [hdirac_int]
-  refine hdiv.congr' (Eventually.of_forall fun n ↦ ?_)
-  have hrn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  exact (integral_exp_neg_mul_expMeasure hrn (by linarith)).symm
+      (𝓝 ⟨Measure.dirac (0 : ℝ), Measure.dirac.isProbabilityMeasure⟩) :=
+  tendsto_expMeasure_dirac_zero (fun n ↦ by positivity)
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
 
 /-- **Separation witness**: `Measure.dirac 0` and `expMeasure 1` are separated by their Laplace
 transforms at `θ = 1` (`1 ≠ 1 / 2`), so the constant sequence at `Measure.dirac 0` does not

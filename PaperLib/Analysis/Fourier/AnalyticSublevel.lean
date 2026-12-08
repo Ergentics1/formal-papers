@@ -192,6 +192,62 @@ theorem exists_sublevel_rpow_of_analyticOnNhd
       _ ≤ C * 1 := by linarith
       _ ≤ C * (v - u) ^ (1 / (k_max : ℝ)) := mul_le_mul_of_nonneg_left h1_le hC_pos.le
 
+/-- **Small-scale Frostman sublevel bound with arbitrary prefactor**: if
+$f : \mathbb{R} \to \mathbb{R}$ is real-analytic on a neighborhood of every point of
+$U \supseteq [a, b]$ and is non-constant on $[a, b]$, then there exists $\gamma \in (0, 1)$ such
+that for every $\varepsilon > 0$ there exists $L \in (0, 1)$ so that for all $u \le v$ with
+$v - u \le L$, $\mathrm{Leb}(\{x \in [a, b] : f(x) \in [u, v]\}) \le \varepsilon (v - u)^\gamma$. -/
+theorem exists_small_scale_sublevel_rpow_of_analyticOnNhd
+    {f : ℝ → ℝ} {U : Set ℝ} {a b : ℝ}
+    (hf : AnalyticOnNhd ℝ f U) (hU : Set.Icc a b ⊆ U)
+    (hnc : ∃ x ∈ Set.Icc a b, ∃ y ∈ Set.Icc a b, f x ≠ f y) :
+    ∃ γ ∈ Set.Ioo (0 : ℝ) 1, ∀ {ε : ℝ}, 0 < ε → ∃ L ∈ Set.Ioo (0 : ℝ) 1,
+      ∀ {u v : ℝ}, u ≤ v → v - u ≤ L →
+        volume.real (Set.Icc a b ∩ f ⁻¹' Set.Icc u v) ≤ ε * (v - u) ^ γ := by
+  obtain ⟨k_max, hk_max, C, hC, hbd⟩ := exists_sublevel_rpow_of_analyticOnNhd hf hU hnc
+  let γ : ℝ := 1 / (2 * (k_max : ℝ))
+  have h2k_pos : (0 : ℝ) < 2 * (k_max : ℝ) := by
+    have : (0 : ℝ) < (k_max : ℝ) := Nat.cast_pos.mpr hk_max
+    positivity
+  have hγ_pos : 0 < γ := div_pos zero_lt_one h2k_pos
+  have hγ_lt_one : γ < 1 := by
+    have h1 : (1 : ℝ) ≤ (k_max : ℝ) := Nat.one_le_cast.mpr hk_max
+    exact (div_lt_one h2k_pos).mpr (by linarith)
+  refine ⟨γ, ⟨hγ_pos, hγ_lt_one⟩, fun {ε} hε ↦ ?_⟩
+  let M : ℝ := max (C / ε) 1 + 1
+  have hM_ge_two : 2 ≤ M := by linarith [le_max_right (C / ε) 1]
+  have hM_pos : 0 < M := by linarith
+  have hC_le : C ≤ ε * M := by
+    have hdiv : C / ε ≤ M := by linarith [le_max_left (C / ε) 1]
+    have hmul := (div_le_iff₀ hε).mp hdiv
+    linarith
+  let L : ℝ := (1 / M) ^ (2 * k_max)
+  have hbase_pos : 0 < 1 / M := div_pos zero_lt_one hM_pos
+  have hL_pos : 0 < L := pow_pos hbase_pos _
+  have hL_lt_one : L < 1 := pow_lt_one₀ hbase_pos.le ((div_lt_one hM_pos).mpr (by linarith))
+    (by omega)
+  have hL_rpow : L ^ γ = 1 / M := by
+    dsimp only [L, γ]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hbase_pos.le]
+    have hexp : ((2 * k_max : ℕ) : ℝ) * (1 / (2 * (k_max : ℝ))) = 1 := by
+      push_cast; exact mul_one_div_cancel h2k_pos.ne'
+    rw [hexp, Real.rpow_one]
+  refine ⟨L, ⟨hL_pos, hL_lt_one⟩, fun {u v} huv hvu_le ↦ ?_⟩
+  have ht_nn : 0 ≤ v - u := sub_nonneg.mpr huv
+  have hrpow_split : (v - u) ^ (1 / (k_max : ℝ)) = (v - u) ^ γ * (v - u) ^ γ := by
+    rw [show 1 / (k_max : ℝ) = γ + γ by dsimp only [γ]; ring]
+    exact Real.rpow_add' ht_nn (by linarith)
+  have htγ_le : (v - u) ^ γ ≤ 1 / M := by
+    rw [← hL_rpow]; exact Real.rpow_le_rpow ht_nn hvu_le hγ_pos.le
+  have hCM_le : C * (v - u) ^ γ ≤ ε := by
+    calc C * (v - u) ^ γ ≤ C * (1 / M) := mul_le_mul_of_nonneg_left htγ_le hC.le
+      _ ≤ (ε * M) * (1 / M) := mul_le_mul_of_nonneg_right hC_le hbase_pos.le
+      _ = ε := by field_simp [hM_pos.ne']
+  calc volume.real (Set.Icc a b ∩ f ⁻¹' Set.Icc u v)
+      ≤ C * (v - u) ^ (1 / (k_max : ℝ)) := hbd huv
+    _ = (C * (v - u) ^ γ) * (v - u) ^ γ := by rw [hrpow_split, mul_assoc]
+    _ ≤ ε * (v - u) ^ γ := mul_le_mul_of_nonneg_right hCM_le (Real.rpow_nonneg ht_nn _)
+
 /-- **Small-scale Frostman sublevel bound for periodic real-analytic functions**: if
 $f : \mathbb{R} \to \mathbb{R}$ is real-analytic on $\mathbb{R}$, $1$-periodic, and non-constant,
 then there exist $\gamma \in (0, 1)$ and $L \in (0, 1)$ such that for all $u \le v$ with
@@ -213,51 +269,12 @@ theorem exists_frostman_sublevel_of_periodic_analytic
     refine ⟨Int.fract x, ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩,
       Int.fract y, ⟨Int.fract_nonneg y, (Int.fract_lt_one y).le⟩, ?_⟩
     rwa [hfract_eq, hfract_eq]
-  obtain ⟨k_max, hk_max, C, hC, hbd⟩ :=
-    exists_sublevel_rpow_of_analyticOnNhd hf (Set.subset_univ _) hnc_Icc
-  let γ : ℝ := 1 / (2 * (k_max : ℝ))
-  have h2k_pos : (0 : ℝ) < 2 * (k_max : ℝ) := by
-    have : (0 : ℝ) < (k_max : ℝ) := Nat.cast_pos.mpr hk_max
-    positivity
-  have hγ_pos : 0 < γ := div_pos zero_lt_one h2k_pos
-  have hγ_lt_one : γ < 1 := by
-    have h1 : (1 : ℝ) ≤ (k_max : ℝ) := Nat.one_le_cast.mpr hk_max
-    exact (div_lt_one h2k_pos).mpr (by linarith)
-  let M : ℝ := max C 1 + 1
-  have hM_ge_two : 2 ≤ M := by linarith [le_max_right C 1]
-  have hC_le_M : C ≤ M := by linarith [le_max_left C 1]
-  have h10M_pos : 0 < 10 * M := by linarith
-  let L : ℝ := (1 / (10 * M)) ^ (2 * k_max)
-  have hbase_pos : 0 < 1 / (10 * M) := div_pos zero_lt_one h10M_pos
-  have hL_pos : 0 < L := pow_pos hbase_pos _
-  have hL_lt_one : L < 1 := pow_lt_one₀ hbase_pos.le ((div_lt_one h10M_pos).mpr (by linarith))
-    (by omega)
-  have hL_rpow : L ^ γ = 1 / (10 * M) := by
-    dsimp only [L, γ]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hbase_pos.le]
-    have hexp : ((2 * k_max : ℕ) : ℝ) * (1 / (2 * (k_max : ℝ))) = 1 := by
-      push_cast; exact mul_one_div_cancel h2k_pos.ne'
-    rw [hexp, Real.rpow_one]
-  refine ⟨γ, ⟨hγ_pos, hγ_lt_one⟩, L, ⟨hL_pos, hL_lt_one⟩, fun {u v} huv hvu_le ↦ ?_⟩
-  have hmain : volume.real (Set.Icc 0 1 ∩ f ⁻¹' Set.Icc u v) ≤ (1 / 10 : ℝ) * (v - u) ^ γ := by
-    have ht_nn : 0 ≤ v - u := sub_nonneg.mpr huv
-    have hrpow_split : (v - u) ^ (1 / (k_max : ℝ)) = (v - u) ^ γ * (v - u) ^ γ := by
-      rw [show 1 / (k_max : ℝ) = γ + γ by dsimp only [γ]; ring]
-      exact Real.rpow_add' ht_nn (by linarith)
-    have htγ_le : (v - u) ^ γ ≤ 1 / (10 * M) := by
-      rw [← hL_rpow]; exact Real.rpow_le_rpow ht_nn hvu_le hγ_pos.le
-    have hCM_le : C * (v - u) ^ γ ≤ 1 / 10 := by
-      calc C * (v - u) ^ γ ≤ C * (1 / (10 * M)) := mul_le_mul_of_nonneg_left htγ_le hC.le
-        _ ≤ M * (1 / (10 * M)) := mul_le_mul_of_nonneg_right hC_le_M hbase_pos.le
-        _ = 1 / 10 := by
-            have hM_ne : M ≠ 0 := by linarith
-            field_simp [hM_ne]
-    calc volume.real (Set.Icc 0 1 ∩ f ⁻¹' Set.Icc u v)
-        ≤ C * (v - u) ^ (1 / (k_max : ℝ)) := hbd huv
-      _ = (C * (v - u) ^ γ) * (v - u) ^ γ := by rw [hrpow_split, mul_assoc]
-      _ ≤ (1 / 10 : ℝ) * (v - u) ^ γ :=
-          mul_le_mul_of_nonneg_right hCM_le (Real.rpow_nonneg ht_nn _)
-  refine ⟨hmain, (measureReal_mono (Set.inter_subset_inter_left _ Set.Ico_subset_Icc_self)
+  obtain ⟨γ, hγ, hsmall⟩ :=
+    exists_small_scale_sublevel_rpow_of_analyticOnNhd hf (Set.subset_univ _) hnc_Icc
+  obtain ⟨L, hL, hbd⟩ := hsmall (ε := 1 / 10) (by norm_num)
+  refine ⟨γ, hγ, L, hL, fun {u v} huv hvu_le ↦ ?_⟩
+  have hmain := hbd huv hvu_le
+  exact ⟨hmain, (measureReal_mono (Set.inter_subset_inter_left _ Set.Ico_subset_Icc_self)
     (volume_ne_top_of_subset_Icc Set.inter_subset_left)).trans hmain⟩
 
 /-! ### Concrete witnesses and sharpness -/

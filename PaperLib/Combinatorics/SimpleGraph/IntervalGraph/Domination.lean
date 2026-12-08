@@ -361,7 +361,8 @@ theorem IsIntervalGraph.exists_dominating_isPath_length_le_diam_sub_two [Finite 
         have hadj' := hadj_by.symm
         rw [hGeq', closedIntervalGraph_adj_iff_le (hlr' y) (hlr' b), hlb, hrb] at hadj'
         exact ⟨hadj'.2.1, hadj'.2.2⟩
-      refine ⟨x, y, p, hp_path, (G.isDominatingSet_iff _).mpr fun w hw ↦ ?_, hp_len⟩
+      refine ⟨x, y, p, hp_path,
+        isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_, hp_len⟩
       have hw_mem : l' w ∈ Set.Icc A B := ⟨le_max_right _ _, (hlr' w).trans (min_le_right _ _)⟩
       obtain ⟨z, hz_supp, hz_mem⟩ := Set.mem_iUnion₂.mp
         (Icc_subset_biUnion_support_of_closedIntervalGraph_walk (hGeq' ▸ p) hAx hBy hw_mem)
@@ -883,7 +884,8 @@ private lemma fullCover_and_connected_of_not_isIntervalGraph [Finite V] {a b : V
   have hdiam_ge_two : 2 ≤ G.diam := by
     have := connected_iff_diam_ne_zero.mp hconn
     have : G.diam ≠ 1 := fun h1 ↦ hne_top (diam_eq_one.mp h1); omega
-  refine ⟨hcover, hconn, hdiam_ge_two, fun D hD ↦ (G.isDominatingSet_iff _).mpr fun w hw ↦ ?_⟩
+  refine ⟨hcover, hconn, hdiam_ge_two,
+    fun D hD ↦ isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_⟩
   obtain ⟨x, hxw⟩ := (hB w).1; obtain ⟨v, hvD, hxv⟩ := Set.mem_iUnion₂.mp (hD ▸ Set.mem_univ x)
   exact ⟨v, hvD, ⟨fun heq ↦ hw (heq ▸ hvD), x, hxw, hxv⟩⟩
 private lemma isConnected_biUnion_support_of_walk {X : Type*} [TopologicalSpace X]

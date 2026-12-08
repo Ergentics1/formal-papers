@@ -314,7 +314,7 @@ the Kähler Laplacian of any `C²` function `f` equals the second-order operator
 inverse Hermitian metric matrix `realifyHerm (chartHerm b τ x₀ z)⁻¹`. -/
 theorem kahlerLaplacian_eq_realifyHerm_sum [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    (b : Basis (Fin (m + 1)) ℂ E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (b : Basis (Fin (m + 1)) ℂ E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (x₀ : M) {y : M} (hy : y ∈ (extChartAt 𝓘(ℝ, E) x₀).source)
     {f : M → ℝ} (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f y) :
     let L := realCoordEquiv b

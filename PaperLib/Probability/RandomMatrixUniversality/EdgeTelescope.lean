@@ -3,20 +3,21 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.EdgePairSwap
 
 /-!
-# Symmetric-Pair Telescoping and Non-Block Edge Lindeberg Comparison
+# Symmetric-Pair Telescoping and Non-Block Edge Lindeberg Bounds
 
 This module builds the symmetric-pair Lindeberg telescoping engine over upper-triangular coordinate
-sets and proves the non-block comparison bound from `Measure.pi E.ν` to
-`Measure.pi (truncGaussCoord s' ε E.T)`:
+sets and proves the single-step and summed error bounds for non-block coordinate swaps:
 1. `pairSet`, `symClose`, `upperTri`, `upperNonBlock`, `upperBlock`, and the general Finset
-   telescoping lemma `abs_integral_symClose_swap_le`.
+   telescoping lemma `abs_integral_symClose_swap_le`, together with `hybridCoord` endpoint
+   identities (`hybridCoord_symClose_upperNonBlock_eq`, `hybridCoord_symClose_upperBlock_eq`).
 2. Deterministic `EdgeEnsembleHyp` sum and cardinality bounds (`sum_norm_M2_off_le`,
-   `sum_Ra_Rb_nonCase3_le`, `card_upperCase3_le`, `card_upperBlock_le`).
+   `sum_Ra_Rb_nonCase3_le`, `card_upperCase3_le`, `card_upperCase2_le`, `card_upperBlock_le`).
 3. Elementary 3rd-moment AM-GM bound `abs_integral_cube_le_of_var_fourth` and almost-everywhere
    entry bound `ae_norm_mat_zeroPair_le`.
-4. The non-block Lindeberg comparison theorem `abs_integral_nonBlock_swap_le` combining diagonal
-   swaps (order 2), Case 3 pairs (`a, b ∈ blockVerts E.T`, order 3 with `β = 1`), and Cases 1 & 2
-   pairs (`¬ (a ∈ blockVerts E.T ∧ b ∈ blockVerts E.T)`, order 4 decoupled with sharp `β`).
+4. Single-step non-block Lindeberg bounds for diagonal swaps (`nonBlock_step_diag_le`, order 2),
+   Case 3 pairs (`nonBlock_step_case3_le`, order 3), and Cases 1 & 2 pairs
+   (`nonBlock_step_decoupled_le`, order 4 decoupled), plus the summed error bound
+   `sum_nonBlock_err_le` over `upperNonBlock E.T`.
 -/
 
 noncomputable section
@@ -688,7 +689,7 @@ theorem ae_norm_mat_zeroPair_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
   have htri2 := norm_add_le (E.B i j) (E.M₂ i j)
   linarith
 
-/-! ### Section 3: Non-Block Lindeberg Comparison (`E.ν` to `truncGaussCoord`) -/
+/-! ### Section 3: Non-Block Lindeberg Step Bounds and Error Sum -/
 
 /-- Single diagonal non-block Lindeberg step bound (order 2). -/
 theorem nonBlock_step_diag_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}

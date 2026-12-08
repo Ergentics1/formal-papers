@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.VectorLattice.FAlgebra
 public import PaperLib.Analysis.BanachAlgebra.DiscreteConvolution
+public import PaperLib.Analysis.Normed.BanachLattice.ContinuousMap
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedDual
 public import PaperLib.Topology.ContinuousMap.Cocompact.Order
 public import Mathlib.Topology.ContinuousMap.Compact
@@ -40,10 +41,9 @@ bidual `OrderedDual` and Arens positivity with Palmer's Proposition 5.1.9, Marti
   `BanachLattice.hasAMNorm_of_isAMSpaceWithUnit`,
   `BanachLattice.isAMSpaceWithUnit_iff_forall_orderedDual_apply_eq_norm`,
   `BanachLattice.nonneg_one_of_norm_one`
-- `ContinuousMap.instPosSMulMonoOfContinuousConstSMul`, `ContinuousMap.instHasSolidNorm`,
-  `ContinuousMap.instHasAMNorm`, `ContinuousMap.instIsVectorLatticeAlgebra`,
-  `ContinuousMap.instIsFAlgebra`, `ContinuousMap.isAMSpaceWithUnit_one`,
-  `ZeroAtInftyContinuousMap.instHasAMNorm`,
+- `ContinuousMap.instPosSMulMonoOfContinuousConstSMul`,
+  `ContinuousMap.instIsVectorLatticeAlgebra`, `ContinuousMap.instIsFAlgebra`,
+  `ContinuousMap.isAMSpaceWithUnit_one`, `ZeroAtInftyContinuousMap.instHasAMNorm`,
   `ZeroAtInftyContinuousMap.instIsVectorLatticeAlgebra`,
   `ZeroAtInftyContinuousMap.instIsFAlgebra`, `DiscreteConvolution.MonoidLpOneAlgebra.instLattice`,
   `DiscreteConvolution.MonoidLpOneAlgebra.instHasSolidNorm`,
@@ -522,30 +522,6 @@ scoped instance instPosSMulMonoOfContinuousConstSMul {α R M : Type*} [Topologic
     [TopologicalSpace M] [PartialOrder M] [SMul R M] [ContinuousConstSMul R M]
     [Zero R] [Preorder R] [PosSMulMono R M] : PosSMulMono R C(α, M) where
   smul_le_smul_of_nonneg_left _ hc _ _ hfg x := smul_le_smul_of_nonneg_left (hfg x) hc
-
-/-- Pointwise solid-norm instance on `C(K, E)` over a compact space `K`. -/
-scoped instance instHasSolidNorm {K E : Type*} [TopologicalSpace K] [CompactSpace K]
-    [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E] :
-    HasSolidNorm C(K, E) where
-  solid {f g} hfg := by
-    refine (norm_le _ (norm_nonneg g)).mpr fun x ↦ ?_
-    have hx : |f x| ≤ |g x| := by simpa only [abs_apply] using le_def.mp hfg x
-    exact (HasSolidNorm.solid hx).trans (g.norm_coe_le_norm x)
-
-/-- Abstract `M`-norm instance on `C(K, ℝ)` for any compact space `K`. -/
-instance instHasAMNorm {K : Type*} [TopologicalSpace K] [CompactSpace K] :
-    HasAMNorm C(K, ℝ) where
-  norm_sup_eq_max {f g} hf hg := by
-    refine le_antisymm ?_ (max_le (norm_le_norm_of_nonneg_of_le hf le_sup_left)
-      (norm_le_norm_of_nonneg_of_le hg le_sup_right))
-    refine (norm_le _ (le_max_of_le_left (norm_nonneg f))).mpr fun x ↦ ?_
-    have h0 : 0 ≤ (f ⊔ g) x := le_max_of_le_left (hf x)
-    rw [Real.norm_eq_abs, abs_of_nonneg h0, sup_apply]
-    have hfx : f x ≤ ‖f‖ :=
-      (le_abs_self (f x)).trans (by simpa [Real.norm_eq_abs] using f.norm_coe_le_norm x)
-    have hgx : g x ≤ ‖g‖ :=
-      (le_abs_self (g x)).trans (by simpa [Real.norm_eq_abs] using g.norm_coe_le_norm x)
-    exact max_le (hfx.trans (le_max_left _ _)) (hgx.trans (le_max_right _ _))
 
 /-- Pointwise vector lattice algebra instance on `C(X, ℝ)`. -/
 instance instIsVectorLatticeAlgebra {X : Type*} [TopologicalSpace X] :

@@ -22,8 +22,8 @@ axioms), and records concrete `[Nontrivial]` and sharpness witnesses:
      and `IsChordal.treewidth_eq_cliqueNum_sub_one`).
    - `SimpleGraph.HasTreewidthLe.isSubgraphDegenerate`,
      `SimpleGraph.HasTreewidthLe.isDegenerate`, `SimpleGraph.degeneracy_le_treewidth`, and
-     `SimpleGraph.minDegree_le_treewidth`: every graph of treewidth at most `k` (on an arbitrary
-     vertex type) is `k`-subgraph-degenerate, and finite graphs satisfy
+     `PaperLib.GraphMinor.minDegree_le_treewidth`: every graph of treewidth at most `k` (on an
+     arbitrary vertex type) is `k`-subgraph-degenerate, and finite graphs satisfy
      `G.minDegree ≤ G.degeneracy ≤ G.treewidth`.
 2. **Independent set size lower bounds**:
    - `SimpleGraph.Colorable.exists_isIndepSet_card_ge_ceil_div` and
@@ -50,7 +50,7 @@ axioms), and records concrete `[Nontrivial]` and sharpness witnesses:
   `SimpleGraph.HasTreewidthLe.exists_degree_le`, `SimpleGraph.exists_degree_le_treewidth`,
   `SimpleGraph.HasTreewidthLe.isSubgraphDegenerate`, `SimpleGraph.HasTreewidthLe.isDegenerate`,
   `SimpleGraph.HasTreewidthLe.degeneracy_le`, `SimpleGraph.degeneracy_le_treewidth`,
-  `SimpleGraph.minDegree_le_treewidth`.
+  `PaperLib.GraphMinor.minDegree_le_treewidth`.
 * `SimpleGraph.Colorable.exists_isIndepSet_card_ge_ceil_div`,
   `SimpleGraph.Colorable.ceil_div_le_indepNum`,
   `SimpleGraph.IsSubgraphDegenerate.exists_isIndepSet_card_ge_ceil_div`,
@@ -154,12 +154,20 @@ theorem HasTreewidthLe.degeneracy_le {G : SimpleGraph V} {k : ℕ}
 theorem degeneracy_le_treewidth [Finite V] (G : SimpleGraph V) : G.degeneracy ≤ G.treewidth :=
   G.hasTreewidthLe_treewidth.degeneracy_le
 
+end TreewidthDegeneracy
+
+end SimpleGraph
+
+namespace PaperLib.GraphMinor
+
 /-- For every finite simple graph `G`, `G.minDegree ≤ G.treewidth`. -/
-theorem minDegree_le_treewidth [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+theorem minDegree_le_treewidth {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.minDegree ≤ G.treewidth :=
   (G.minDegree_le_degeneracy).trans G.degeneracy_le_treewidth
 
-end TreewidthDegeneracy
+end PaperLib.GraphMinor
+
+namespace SimpleGraph
 
 /-! ### 2. Independent Set Size Lower Bounds -/
 
@@ -320,7 +328,8 @@ theorem treewidthDegeneracy_witness_completeGraph_fin_four :
       (completeGraph (Fin 4)).indepNum = 1 ∧
       (completeGraph (Fin 4)).indepNum = Nat.ceil ((Fintype.card (Fin 4) : ℝ) / 4) := by
   have htw : (completeGraph (Fin 4)).treewidth = 3 := treewidth_completeGraph_fin 4
-  have htw_le : (completeGraph (Fin 4)).HasTreewidthLe 3 := treewidth_le_iff.mp htw.le
+  have htw_le : (completeGraph (Fin 4)).HasTreewidthLe 3 :=
+    treewidth_le_iff_hasTreewidthLe.mp htw.le
   have hdeg : (completeGraph (Fin 4)).degeneracy = 3 := by
     rw [completeGraph_eq_top, degeneracy_top_of_finite, Nat.card_fin]
   have hind : (completeGraph (Fin 4)).indepNum = 1 := by
@@ -341,7 +350,7 @@ theorem treewidthDegeneracy_witness_cycleGraph_four :
       (cycleGraph 4).indepNum = 2 ∧
       Nat.ceil ((Fintype.card (Fin 4) : ℝ) / 3) ≤ (cycleGraph 4).indepNum := by
   have htw : (cycleGraph 4).treewidth = 2 := treewidth_cycleGraph_four
-  have htw_le : (cycleGraph 4).HasTreewidthLe 2 := treewidth_le_iff.mp htw.le
+  have htw_le : (cycleGraph 4).HasTreewidthLe 2 := treewidth_le_iff_hasTreewidthLe.mp htw.le
   have hsub : (cycleGraph 4).IsSubgraphDegenerate 2 := htw_le.isSubgraphDegenerate
   have hdeg : (cycleGraph 4).degeneracy = 2 :=
     (degeneracy_witness_cycleGraph_four).2.1

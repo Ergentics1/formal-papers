@@ -13,10 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.Topology.Covering.Convex
 
 /-!
-# The Modular `j`-Covering of `ℂ \ {0, 1728}` and Normalized Great Picard Theorem
+# The Modular `j`-Covering of `ℂ \ {0, 1728}` and Punctured-Disc Monodromy
 
-This module builds the modular-covering infrastructure and proves the normalized Great Picard
-Theorem on a punctured disc from TauCeti's modular invariant `j : ℍ → ℂ`:
+This module builds the modular-covering infrastructure and monodromy reductions on a punctured disc
+from TauCeti's modular invariant `j : ℍ → ℂ`:
 
 1. **The modular covering map** `Complex.modularJCover`: the restriction of `TauCeti.ModularForm.j`
    to the free locus `TauCeti.freeLocus TauCeti.ModularGroup.psl2zToPSL2R.range ℍ` takes values in
@@ -39,9 +39,11 @@ Theorem on a punctured disc from TauCeti's modular invariant `j : ℍ → ℂ`:
      (`Complex.pow_six_smul_eq_self_of_abs_trace_lt_two`), and every matrix `A ∈ SL(2, ℤ)` with
      `|tr A| = 2` is conjugate in `SL(2, ℤ)` to a power of `T` up to sign, hence acts as
      `σ • (A • z) = (σ • z) + k` (`Complex.exists_conj_T_zpow_smul_of_abs_trace_eq_two`).
-4. **Normalized Great Picard Theorem**: any holomorphic function on `Metric.ball 0 r \ {0}`
-   (`0 < r`) omitting `0` and `1728` is meromorphic at `0`
-   (`Complex.meromorphicAt_zero_of_differentiableOn_omits_zero_1728`).
+4. **Elliptic and parabolic monodromy cases**: given a holomorphic lift `H` on
+   `{w : ℂ | w.re < Real.log r}` with `j (H w) = g (Complex.exp w)` and monodromy
+   `H (w + 2πi) = A • H w`, `g` is meromorphic at `0` both in the elliptic case `|tr A| < 2`
+   (`Complex.meromorphicAt_zero_of_elliptic_lift`) and in the parabolic/central case `|tr A| = 2`
+   (`Complex.meromorphicAt_zero_of_parabolic_lift`).
 
 ## Main declarations
 

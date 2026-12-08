@@ -821,7 +821,7 @@ theorem not_isFinitelyPresented_grunewaldSubgroup :
     obtain ⟨w, hw⟩ := hle x.2
     exact ⟨w, Subtype.ext hw⟩
   obtain ⟨R₀, hR₀fin, hR₀eq⟩ :=
-    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker piHom hpi_surj
+    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker hpi_surj
   let R₀F : Finset (FreeGroup (Fin 3)) := hR₀fin.toFinset
   let n : ℕ := R₀F.card + 1
   have : NeZero n := ⟨Nat.succ_ne_zero _⟩

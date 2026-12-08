@@ -3,15 +3,16 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeStrongStep
 
 /-!
-# Strong Edge Schur Bounds and Fluctuation-Averaged Dobrushin Stability
+# Strong Edge Schur Bounds
 
-This file proves the deterministic single-step engine for the strong edge local semicircle law:
-1. `strong_schur_bounds`: on `supportEvent E` and `StrongPointLdi`, bounds every block Schur
-   residual by `ε_R`, splits every non-block diagonal residual into `rowFluct` plus `ε_det`,
-   and proves the peeled off-block bound with `ε_O` plus the symmetric double sum of `‖X_{ab}‖`.
-2. `strong_dobrushin_step`: combines `strong_schur_bounds` with the fluctuation-averaging bound
-   for `rowFluct` to derive a purely quadratic self-consistent inequality for `vbar` together
-   with sharp entrywise bounds.
+This file proves the deterministic block-Schur bounds for the strong edge local semicircle law:
+- `blockResolvent_B_diag_eq_of_notMem`: identifies `blockResolvent E.B z i i` with `m_sc(z)`
+  for non-block vertices `i ∉ blockVerts E.T`.
+- `block_res_B_sub_eq`: exact block residual identity `GC - MC = -(MC * ((GC⁻¹ - MC⁻¹) * GC))`
+  on each two-step component `C = comp E.T i`.
+- `strong_schur_bounds`: on `supportEvent E` and `StrongPointLdi`, bounds every block Schur
+  residual by `ε_R`, splits every non-block diagonal residual into `rowFluct` plus `ε_det`,
+  and proves the peeled off-block bound with `ε_O` plus the symmetric double sum of `‖X_{ab}‖`.
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability

@@ -48,6 +48,8 @@ and establishes the exact conjugation identity across the initial wall `e_k^⊥`
 
 namespace TauCeti
 
+open PaperLib.Algebra.ClusterScattering
+
 section MutationHomSection
 
 /-! ### 1. Nonnegative Primal Mutation Maps `natMutPos` and `natMutNeg` -/

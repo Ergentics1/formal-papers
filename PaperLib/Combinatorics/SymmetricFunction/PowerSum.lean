@@ -89,17 +89,16 @@ theorem natCast_mul_of_stableHsymm_eq_sum (k : ℕ) :
     omega_of_stablePsum] at h
   rw [h, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Algebra.smul_def, map_pow, map_neg, map_one]
-  have heven : Even ((k + 1) + ((i : ℕ) + (k - (i : ℕ) - 1))) := by
+  have heven : Even ((k + 1) + ((i : ℕ) + (k - (i : ℕ) + 1))) := by
     have hik : (i : ℕ) + 1 ≤ k := i.isLt
-    refine ⟨k, ?_⟩
+    refine ⟨k + 1, ?_⟩
     omega
   calc
     (-1 : SymmetricFunction R) ^ (k + 1) *
         ((-1) ^ (i : ℕ) * DirectSum.of _ (i : ℕ) (stableHsymm R i) *
-          ((-1) ^ (k - (i : ℕ) - 1) *
+          ((-1) ^ (k - (i : ℕ) + 1) *
             DirectSum.of _ (k - (i : ℕ)) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt))))
-        = (-1 : SymmetricFunction R) ^ ((k + 1) + ((i : ℕ) + (k - (i : ℕ) - 1))) *
+        = (-1 : SymmetricFunction R) ^ ((k + 1) + ((i : ℕ) + (k - (i : ℕ) + 1))) *
             (DirectSum.of _ (i : ℕ) (stableHsymm R i) *
               DirectSum.of _ (k - (i : ℕ)) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt))) := by
           rw [pow_add, pow_add]; ring

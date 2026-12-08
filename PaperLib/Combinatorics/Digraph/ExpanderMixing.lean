@@ -22,7 +22,7 @@ showing that complex eigenvalues alone do not control directed edge mixing.
 
 ## Main declarations
 
-- `Digraph.interedges`, `Digraph.adjMatrix`, `Digraph.adjMatrix_transpose`,
+- `Digraph.interedges`, `PaperLib.Digraph.adjMatrix`, `Digraph.adjMatrix_transpose`,
   `Digraph.adjMatrix_mul_transpose_apply`, `Digraph.transpose_mul_adjMatrix_apply`,
   `Digraph.card_interedges_eq_sum`
 - `Digraph.IsRegularOfDegree`, `Digraph.isRegularOfDegree_reverse_iff`,
@@ -51,6 +51,27 @@ showing that complex eigenvalues alone do not control directed edge mixing.
 
 open Finset Function
 open scoped Matrix
+
+namespace PaperLib.Digraph
+
+section AdjMatrix
+variable {V : Type*}
+
+/-- The classical `(0, 1)`-adjacency matrix of a digraph `D` with entries in a type `R` equipped
+with `0` and `1`: entry `(u, v)` is `1` if `D.Adj u v` and `0` otherwise. -/
+noncomputable def adjMatrix (D : _root_.Digraph V) (R : Type*) [Zero R] [One R] :
+    Matrix V V R := by
+  classical exact Matrix.of fun u v ↦ if D.Adj u v then 1 else 0
+
+@[simp] theorem adjMatrix_apply (D : _root_.Digraph V) (R : Type*) [Zero R] [One R]
+    [DecidableRel D.Adj] (u v : V) : adjMatrix D R u v = if D.Adj u v then 1 else 0 := by
+  classical simp only [adjMatrix, Matrix.of_apply]; split_ifs <;> rfl
+
+end AdjMatrix
+
+end PaperLib.Digraph
+
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -114,56 +135,47 @@ theorem card_interedges_le_mul (D : Digraph V) (B C : Finset V) :
     #(D.interedges univ univ) = D.arcCount := by
   classical rw [D.arcCount_eq_card_filter]; exact congrArg card (by ext p; simp)
 
-/-- The `(0, 1)`-adjacency matrix of a digraph `D` with entries in a type `R` equipped with `0` and
-`1`: entry `(u, v)` is `1` if `D.Adj u v` and `0` otherwise. -/
-noncomputable def adjMatrix (D : Digraph V) (R : Type*) [Zero R] [One R] : Matrix V V R := by
-  classical exact Matrix.of fun u v ↦ if D.Adj u v then 1 else 0
-
 lemma adjMatrix_def (D : Digraph V) (R : Type*) [Zero R] [One R] [DecidableRel D.Adj] :
-    D.adjMatrix R = Matrix.of fun u v ↦ if D.Adj u v then 1 else 0 := by
+    adjMatrix D R = Matrix.of fun u v ↦ if D.Adj u v then 1 else 0 := by
   classical ext u v; simp only [adjMatrix, Matrix.of_apply]; split_ifs <;> rfl
 
-@[simp] theorem adjMatrix_apply (D : Digraph V) (R : Type*) [Zero R] [One R] [DecidableRel D.Adj]
-    (u v : V) : D.adjMatrix R u v = if D.Adj u v then 1 else 0 := by
-  rw [adjMatrix_def, Matrix.of_apply]
-
 theorem adjMatrix_apply_of_adj {D : Digraph V} {R : Type*} [Zero R] [One R] {u v : V}
-    (h : D.Adj u v) : D.adjMatrix R u v = 1 := by classical simp [h]
+    (h : D.Adj u v) : adjMatrix D R u v = 1 := by classical simp [h]
 
 theorem adjMatrix_apply_of_not_adj {D : Digraph V} {R : Type*} [Zero R] [One R] {u v : V}
-    (h : ¬ D.Adj u v) : D.adjMatrix R u v = 0 := by classical simp [h]
+    (h : ¬ D.Adj u v) : adjMatrix D R u v = 0 := by classical simp [h]
 
 /-- Mapping a `(0, 1)`-preserving function over `D.adjMatrix R` yields `D.adjMatrix S`. -/
 theorem map_adjMatrix {R S : Type*} [Zero R] [One R] [Zero S] [One S] (D : Digraph V) (f : R → S)
-    (h0 : f 0 = 0) (h1 : f 1 = 1) : (D.adjMatrix R).map f = D.adjMatrix S := by
+    (h0 : f 0 = 0) (h1 : f 1 = 1) : (adjMatrix D R).map f = adjMatrix D S := by
   classical ext u v; simp only [Matrix.map_apply, adjMatrix_apply]; split_ifs <;> assumption
 
 @[simp] theorem natCast_adjMatrix_apply {R : Type*} [AddCommMonoidWithOne R] (D : Digraph V)
-    (u v : V) : (D.adjMatrix ℕ u v : R) = D.adjMatrix R u v := by
+    (u v : V) : (adjMatrix D ℕ u v : R) = adjMatrix D R u v := by
   classical simp only [adjMatrix_apply]; split_ifs <;> simp
 
 @[simp] theorem ofReal_adjMatrix_apply (D : Digraph V) (u v : V) :
-    ((D.adjMatrix ℝ u v : ℝ) : ℂ) = D.adjMatrix ℂ u v := by
+    ((adjMatrix D ℝ u v : ℝ) : ℂ) = adjMatrix D ℂ u v := by
   classical simp only [adjMatrix_apply]; split_ifs <;> simp
 
 @[simp] theorem adjMatrix_bot (R : Type*) [Zero R] [One R] :
-    (⊥ : Digraph V).adjMatrix R = 0 := by classical ext u v; simp
+    adjMatrix (⊥ : Digraph V) R = 0 := by classical ext u v; simp
 
 @[simp] theorem adjMatrix_top (R : Type*) [Zero R] [One R] :
-    (⊤ : Digraph V).adjMatrix R = Matrix.of fun _ _ ↦ (1 : R) := by classical ext u v; simp
+    adjMatrix (⊤ : Digraph V) R = Matrix.of fun _ _ ↦ (1 : R) := by classical ext u v; simp
 
 /-- Transposing the adjacency matrix of `D` yields the adjacency matrix of `D.reverse`. -/
 @[simp] theorem adjMatrix_transpose (D : Digraph V) (R : Type*) [Zero R] [One R] :
-    (D.adjMatrix R)ᵀ = D.reverse.adjMatrix R := by classical ext u v; simp
+    (adjMatrix D R)ᵀ = adjMatrix D.reverse R := by classical ext u v; simp
 
 @[simp] theorem adjMatrix_conjTranspose (D : Digraph V) :
-    (D.adjMatrix ℂ)ᴴ = D.reverse.adjMatrix ℂ := by
+    (adjMatrix D ℂ)ᴴ = adjMatrix D.reverse ℂ := by
   classical ext u v; simp only [Matrix.conjTranspose_apply, adjMatrix_apply, reverse_adj]
   split_ifs <;> simp
 
 /-- Interedge count `#(D.interedges B C)` in `R` as the double sum of adjacency entries. -/
 theorem natCast_card_interedges_eq_sum {R : Type*} [AddCommMonoidWithOne R] (D : Digraph V)
-    (B C : Finset V) : (#(D.interedges B C) : R) = ∑ u ∈ B, ∑ v ∈ C, D.adjMatrix R u v := by
+    (B C : Finset V) : (#(D.interedges B C) : R) = ∑ u ∈ B, ∑ v ∈ C, adjMatrix D R u v := by
   classical
   have hnat : #(D.interedges B C) = ∑ u ∈ B, ∑ v ∈ C, if D.Adj u v then 1 else 0 := by
     rw [interedges_def, Rel.interedges, card_filter, sum_product]
@@ -173,32 +185,32 @@ theorem natCast_card_interedges_eq_sum {R : Type*} [AddCommMonoidWithOne R] (D :
 
 /-- Natural-number interedge count as the double sum of `D.adjMatrix ℕ` entries over `B` and `C`. -/
 theorem card_interedges_eq_sum (D : Digraph V) (B C : Finset V) :
-    #(D.interedges B C) = ∑ u ∈ B, ∑ v ∈ C, D.adjMatrix ℕ u v := by
+    #(D.interedges B C) = ∑ u ∈ B, ∑ v ∈ C, adjMatrix D ℕ u v := by
   simpa using natCast_card_interedges_eq_sum (R := ℕ) D B C
 
 /-- Each row sum of `D.adjMatrix R` equals the outdegree of the corresponding vertex. -/
 theorem sum_adjMatrix_row [Fintype V] (D : Digraph V) (R : Type*) [AddCommMonoidWithOne R]
-    (u : V) : ∑ v : V, D.adjMatrix R u v = (D.outDegree u : R) := by
+    (u : V) : ∑ v : V, adjMatrix D R u v = (D.outDegree u : R) := by
   classical
   rw [D.outDegree_eq_card_filter, card_filter, Nat.cast_sum]
   exact sum_congr rfl fun v _ ↦ by rw [adjMatrix_apply]; split_ifs <;> simp
 
 /-- Each column sum of `D.adjMatrix R` equals the indegree of the corresponding vertex. -/
 theorem sum_adjMatrix_col [Fintype V] (D : Digraph V) (R : Type*) [AddCommMonoidWithOne R]
-    (v : V) : ∑ u : V, D.adjMatrix R u v = (D.inDegree v : R) := by
+    (v : V) : ∑ u : V, adjMatrix D R u v = (D.inDegree v : R) := by
   classical
   rw [D.inDegree_eq_card_filter, card_filter, Nat.cast_sum]
   exact sum_congr rfl fun u _ ↦ by rw [adjMatrix_apply]; split_ifs <;> simp
 
 /-- The total sum of all entries of `D.adjMatrix R` equals `D.arcCount`. -/
 theorem sum_adjMatrix [Fintype V] (D : Digraph V) (R : Type*) [AddCommMonoidWithOne R] :
-    ∑ u : V, ∑ v : V, D.adjMatrix R u v = (D.arcCount : R) := by
+    ∑ u : V, ∑ v : V, adjMatrix D R u v = (D.arcCount : R) := by
   simpa [card_interedges_univ] using (natCast_card_interedges_eq_sum (R := R) D univ univ).symm
 
 /-- Entry `(u, v)` of `A * Aᵀ` counts common out-neighbors of `u` and `v` (`Set.ncard` form). -/
 theorem adjMatrix_mul_transpose_apply [Fintype V] (D : Digraph V) (R : Type*) [Semiring R]
     (u v : V) :
-    (D.adjMatrix R * (D.adjMatrix R)ᵀ) u v =
+    (adjMatrix D R * (adjMatrix D R)ᵀ) u v =
       ((D.outNeighborSet u ∩ D.outNeighborSet v).ncard : R) := by
   classical
   have hncard : (D.outNeighborSet u ∩ D.outNeighborSet v).ncard =
@@ -211,14 +223,14 @@ theorem adjMatrix_mul_transpose_apply [Fintype V] (D : Digraph V) (R : Type*) [S
 /-- Entry `(u, v)` of `A * Aᵀ` counts common out-neighbors of `u` and `v` (`Finset.filter` form). -/
 theorem adjMatrix_mul_transpose_apply_eq_card_filter [Fintype V] (D : Digraph V) (R : Type*)
     [Semiring R] [DecidableRel D.Adj] (u v : V) :
-    (D.adjMatrix R * (D.adjMatrix R)ᵀ) u v =
+    (adjMatrix D R * (adjMatrix D R)ᵀ) u v =
       (#(univ.filter fun w : V ↦ D.Adj u w ∧ D.Adj v w) : R) := by
   rw [adjMatrix_mul_transpose_apply, ← Set.ncard_coe_finset]; congr 2; ext w; simp
 
 /-- Entry `(u, v)` of `Aᵀ * A` counts common in-neighbors of `u` and `v` (`Set.ncard` form). -/
 theorem transpose_mul_adjMatrix_apply [Fintype V] (D : Digraph V) (R : Type*) [Semiring R]
     (u v : V) :
-    ((D.adjMatrix R)ᵀ * D.adjMatrix R) u v =
+    ((adjMatrix D R)ᵀ * adjMatrix D R) u v =
       ((D.inNeighborSet u ∩ D.inNeighborSet v).ncard : R) := by
   simpa [adjMatrix_transpose, Matrix.transpose_transpose] using
     adjMatrix_mul_transpose_apply D.reverse R u v
@@ -226,7 +238,7 @@ theorem transpose_mul_adjMatrix_apply [Fintype V] (D : Digraph V) (R : Type*) [S
 /-- Entry `(u, v)` of `Aᵀ * A` counts common in-neighbors of `u` and `v` (`Finset.filter` form). -/
 theorem transpose_mul_adjMatrix_apply_eq_card_filter [Fintype V] (D : Digraph V) (R : Type*)
     [Semiring R] [DecidableRel D.Adj] (u v : V) :
-    ((D.adjMatrix R)ᵀ * D.adjMatrix R) u v =
+    ((adjMatrix D R)ᵀ * adjMatrix D R) u v =
       (#(univ.filter fun w : V ↦ D.Adj w u ∧ D.Adj w v) : R) := by
   rw [transpose_mul_adjMatrix_apply, ← Set.ncard_coe_finset]; congr 2; ext w; simp
 
@@ -283,22 +295,22 @@ theorem Iso.isRegularOfDegree_iff [Fintype V] [Fintype W] {D : Digraph V} {E : D
 
 theorem IsRegularOfDegree.sum_adjMatrix_row [Fintype V] {D : Digraph V} {d : ℕ}
     (h : D.IsRegularOfDegree d) (R : Type*) [AddCommMonoidWithOne R] (u : V) :
-    ∑ v : V, D.adjMatrix R u v = (d : R) := by rw [D.sum_adjMatrix_row R u, h.outDegree_eq u]
+    ∑ v : V, adjMatrix D R u v = (d : R) := by rw [D.sum_adjMatrix_row R u, h.outDegree_eq u]
 
 theorem IsRegularOfDegree.sum_adjMatrix_col [Fintype V] {D : Digraph V} {d : ℕ}
     (h : D.IsRegularOfDegree d) (R : Type*) [AddCommMonoidWithOne R] (v : V) :
-    ∑ u : V, D.adjMatrix R u v = (d : R) := by rw [D.sum_adjMatrix_col R v, h.inDegree_eq v]
+    ∑ u : V, adjMatrix D R u v = (d : R) := by rw [D.sum_adjMatrix_col R v, h.inDegree_eq v]
 
 /-- Left multiplication of a constant vector by `D.adjMatrix R` scales it by `d`. -/
 theorem IsRegularOfDegree.adjMatrix_mulVec_const [Fintype V] {D : Digraph V} {d : ℕ}
     (h : D.IsRegularOfDegree d) {R : Type*} [Semiring R] (c : R) :
-    D.adjMatrix R *ᵥ const V c = const V ((d : R) * c) := by
+    adjMatrix D R *ᵥ const V c = const V ((d : R) * c) := by
   ext u; simp only [Matrix.mulVec, dotProduct, const_apply, ← sum_mul, h.sum_adjMatrix_row R u]
 
 /-- Right multiplication of a constant row vector by `D.adjMatrix R` scales it by `d`. -/
 theorem IsRegularOfDegree.vecMul_const_adjMatrix [Fintype V] {D : Digraph V} {d : ℕ}
     (h : D.IsRegularOfDegree d) {R : Type*} [Semiring R] (c : R) :
-    const V c ᵥ* D.adjMatrix R = const V (c * (d : R)) := by
+    const V c ᵥ* adjMatrix D R = const V (c * (d : R)) := by
   ext v; simp only [Matrix.vecMul, dotProduct, const_apply, ← mul_sum, h.sum_adjMatrix_col R v]
 
 /-- A `d`-regular digraph on `V` has exactly `Fintype.card V * d` directed arcs. -/
@@ -321,21 +333,21 @@ vectors `x, y : V → ℂ`. -/
 def IsSpectralExpander [Fintype V] (D : Digraph V) (d : ℕ) (μ : ℝ) : Prop :=
   0 ≤ μ ∧ D.IsRegularOfDegree d ∧
     ∀ (x y : V → ℂ), (∑ u : V, x u = 0) → (∑ v : V, y v = 0) →
-      ‖∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v‖ ≤
+      ‖∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v‖ ≤
         μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2)
 
 lemma isSpectralExpander_def [Fintype V] (D : Digraph V) (d : ℕ) (μ : ℝ) :
     D.IsSpectralExpander d μ =
       (0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ (x y : V → ℂ), (∑ u : V, x u = 0) → (∑ v : V, y v = 0) →
-          ‖∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v‖ ≤
+          ‖∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v‖ ≤
             μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2)) := rfl
 
 @[grind =] theorem isSpectralExpander_iff [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ} :
     D.IsSpectralExpander d μ ↔
       0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ (x y : V → ℂ), (∑ u : V, x u = 0) → (∑ v : V, y v = 0) →
-          ‖∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v‖ ≤
+          ‖∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v‖ ≤
             μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2) := .rfl
 
 theorem IsSpectralExpander.nonneg [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ}
@@ -347,7 +359,7 @@ theorem IsSpectralExpander.isRegularOfDegree [Fintype V] {D : Digraph V} {d : �
 theorem IsSpectralExpander.bilinear_bound [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ}
     (h : D.IsSpectralExpander d μ) {x y : V → ℂ} (hx : ∑ u : V, x u = 0)
     (hy : ∑ v : V, y v = 0) :
-    ‖∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v‖ ≤
+    ‖∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v‖ ≤
       μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2) := h.2.2 x y hx hy
 
 /-- Monotonicity of `IsSpectralExpander` in the spectral parameter `μ`. -/
@@ -363,10 +375,10 @@ theorem IsSpectralExpander.mono [Fintype V] {D : Digraph V} {d : ℕ} {μ μ' : 
   have hdir : ∀ E : Digraph V, E.IsSpectralExpander d μ → E.reverse.IsSpectralExpander d μ := by
     intro E hE
     refine ⟨hE.nonneg, isRegularOfDegree_reverse_iff.mpr hE.isRegularOfDegree, fun x y hx hy ↦ ?_⟩
-    rw [show (∑ u : V, ∑ v : V, E.reverse.adjMatrix ℂ u v * x u * y v) =
-        ∑ v : V, ∑ u : V, E.adjMatrix ℂ v u * y v * x u from by
+    rw [show (∑ u : V, ∑ v : V, adjMatrix E.reverse ℂ u v * x u * y v) =
+        ∑ v : V, ∑ u : V, adjMatrix E ℂ v u * y v * x u from by
       rw [sum_comm]; exact sum_congr rfl fun v _ ↦ sum_congr rfl fun u _ ↦ by
-        rw [show E.reverse.adjMatrix ℂ u v = E.adjMatrix ℂ v u from by
+        rw [show adjMatrix E.reverse ℂ u v = adjMatrix E ℂ v u from by
           rw [← adjMatrix_transpose]; rfl]; ring]
     exact (hE.bilinear_bound hy hx).trans_eq (by ring)
   exact ⟨fun h ↦ by simpa using hdir D.reverse h, hdir D⟩
@@ -376,11 +388,11 @@ private lemma isSpectralExpander_of_iso [Fintype V] [Fintype W] {D : Digraph V} 
   refine ⟨hD.nonneg, φ.isRegularOfDegree_iff.mp hD.isRegularOfDegree, fun x y hx hy ↦ ?_⟩
   have hx' : ∑ u : V, x (φ u) = 0 := (Fintype.sum_equiv φ.toEquiv _ _ fun _ ↦ rfl).trans hx
   have hy' : ∑ v : V, y (φ v) = 0 := (Fintype.sum_equiv φ.toEquiv _ _ fun _ ↦ rfl).trans hy
-  have hsum : (∑ u : W, ∑ v : W, E.adjMatrix ℂ u v * x u * y v) =
-      ∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x (φ u) * y (φ v) :=
+  have hsum : (∑ u : W, ∑ v : W, adjMatrix E ℂ u v * x u * y v) =
+      ∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x (φ u) * y (φ v) :=
     (Fintype.sum_equiv φ.toEquiv _ _ fun u ↦ Fintype.sum_equiv φ.toEquiv _ _ fun v ↦ by
       classical
-      change D.adjMatrix ℂ u v * x (φ u) * y (φ v) = E.adjMatrix ℂ (φ u) (φ v) * x (φ u) * y (φ v)
+      change adjMatrix D ℂ u v * x (φ u) * y (φ v) = adjMatrix E ℂ (φ u) (φ v) * x (φ u) * y (φ v)
       simp only [adjMatrix_apply, φ.map_rel_iff]).symm
   rw [hsum, ← Fintype.sum_equiv φ.toEquiv (fun u ↦ ‖x (φ u)‖ ^ 2) (fun u ↦ ‖x u‖ ^ 2) fun _ ↦ rfl,
     ← Fintype.sum_equiv φ.toEquiv (fun v ↦ ‖y (φ v)‖ ^ 2) (fun v ↦ ‖y v‖ ^ 2) fun _ ↦ rfl]
@@ -395,13 +407,13 @@ theorem Iso.isSpectralExpander_iff [Fintype V] [Fintype W] {D : Digraph V} {E : 
 theorem IsSpectralExpander.bilinear_bound_real [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ}
     (h : D.IsSpectralExpander d μ) {x y : V → ℝ} (hx : ∑ u : V, x u = 0)
     (hy : ∑ v : V, y v = 0) :
-    |∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * x u * y v| ≤
+    |∑ u : V, ∑ v : V, adjMatrix D ℝ u v * x u * y v| ≤
       μ * Real.sqrt (∑ u : V, x u ^ 2) * Real.sqrt (∑ v : V, y v ^ 2) := by
   have hx' : ∑ u : V, (x u : ℂ) = 0 := by rw [← Complex.ofReal_sum, hx, Complex.ofReal_zero]
   have hy' : ∑ v : V, (y v : ℂ) = 0 := by rw [← Complex.ofReal_sum, hy, Complex.ofReal_zero]
   have hbd := h.bilinear_bound hx' hy'
-  have hcast : (∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * (x u : ℂ) * (y v : ℂ)) =
-      ((∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * x u * y v : ℝ) : ℂ) := by
+  have hcast : (∑ u : V, ∑ v : V, adjMatrix D ℂ u v * (x u : ℂ) * (y v : ℂ)) =
+      ((∑ u : V, ∑ v : V, adjMatrix D ℝ u v * x u * y v : ℝ) : ℂ) := by
     simp only [Complex.ofReal_sum, Complex.ofReal_mul, ofReal_adjMatrix_apply]
   rw [hcast, Complex.norm_real, Real.norm_eq_abs] at hbd
   simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs] using hbd
@@ -409,17 +421,17 @@ theorem IsSpectralExpander.bilinear_bound_real [Fintype V] {D : Digraph V} {d : 
 private lemma transpose_mulVec_dotProduct_le_of_real_bilinear [Fintype V] {D : Digraph V} {d : ℕ}
     {μ : ℝ} (hreg : D.IsRegularOfDegree d)
     (hreal : ∀ (x y : V → ℝ), (∑ u : V, x u = 0) → (∑ v : V, y v = 0) →
-      |∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * x u * y v| ≤
+      |∑ u : V, ∑ v : V, adjMatrix D ℝ u v * x u * y v| ≤
         μ * Real.sqrt (∑ u : V, x u ^ 2) * Real.sqrt (∑ v : V, y v ^ 2))
     {g : V → ℝ} (hg : ∑ u : V, g u = 0) :
-    ((D.adjMatrix ℝ)ᵀ *ᵥ g) ⬝ᵥ ((D.adjMatrix ℝ)ᵀ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
-  let k : V → ℝ := (D.adjMatrix ℝ)ᵀ *ᵥ g
-  have hk : ∀ v : V, k v = ∑ u : V, D.adjMatrix ℝ u v * g u := fun v ↦ by
+    ((adjMatrix D ℝ)ᵀ *ᵥ g) ⬝ᵥ ((adjMatrix D ℝ)ᵀ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
+  let k : V → ℝ := (adjMatrix D ℝ)ᵀ *ᵥ g
+  have hk : ∀ v : V, k v = ∑ u : V, adjMatrix D ℝ u v * g u := fun v ↦ by
     simp only [k, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
   have hk_sum : ∑ v : V, k v = 0 := by
     simp_rw [hk]; rw [sum_comm]
     simp_rw [← sum_mul, hreg.sum_adjMatrix_row ℝ, ← mul_sum, hg, mul_zero]
-  have hbil : (∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * g u * k v) = k ⬝ᵥ k := by
+  have hbil : (∑ u : V, ∑ v : V, adjMatrix D ℝ u v * g u * k v) = k ⬝ᵥ k := by
     rw [sum_comm]; simp_rw [← sum_mul, ← hk]; rfl
   have hkk : 0 ≤ k ⬝ᵥ k := sum_nonneg fun _ _ ↦ mul_self_nonneg _
   have hgg : 0 ≤ g ⬝ᵥ g := sum_nonneg fun _ _ ↦ mul_self_nonneg _
@@ -444,7 +456,7 @@ theorem isSpectralExpander_iff_transpose_mulVec [Fintype V] {D : Digraph V} {d :
     D.IsSpectralExpander d μ ↔
       0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ g : V → ℝ, (∑ u : V, g u = 0) →
-          ((D.adjMatrix ℝ)ᵀ *ᵥ g) ⬝ᵥ ((D.adjMatrix ℝ)ᵀ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
+          ((adjMatrix D ℝ)ᵀ *ᵥ g) ⬝ᵥ ((adjMatrix D ℝ)ᵀ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
   refine ⟨fun h ↦ ⟨h.nonneg, h.isRegularOfDegree, fun _ hg ↦
     transpose_mulVec_dotProduct_le_of_real_bilinear h.isRegularOfDegree
       (fun _ _ hx hy ↦ h.bilinear_bound_real hx hy) hg⟩, ?_⟩
@@ -453,11 +465,11 @@ theorem isSpectralExpander_iff_transpose_mulVec [Fintype V] {D : Digraph V} {d :
   let a : V → ℝ := fun u ↦ (x u).re; let b : V → ℝ := fun u ↦ (x u).im
   have ha : ∑ u : V, a u = 0 := by rw [← Complex.re_sum, hx]; rfl
   have hb : ∑ u : V, b u = 0 := by rw [← Complex.im_sum, hx]; rfl
-  let hvec : V → ℂ := fun v ↦ ∑ u : V, D.adjMatrix ℂ u v * x u
+  let hvec : V → ℂ := fun v ↦ ∑ u : V, adjMatrix D ℂ u v * x u
   have hre_im : ∀ v : V,
-      (hvec v).re = ((D.adjMatrix ℝ)ᵀ *ᵥ a) v ∧ (hvec v).im = ((D.adjMatrix ℝ)ᵀ *ᵥ b) v :=
+      (hvec v).re = ((adjMatrix D ℝ)ᵀ *ᵥ a) v ∧ (hvec v).im = ((adjMatrix D ℝ)ᵀ *ᵥ b) v :=
     fun v ↦ by
-      have hterm : ∀ u : V, D.adjMatrix ℂ u v * x u = ((D.adjMatrix ℝ u v : ℝ) : ℂ) * x u :=
+      have hterm : ∀ u : V, adjMatrix D ℂ u v * x u = ((adjMatrix D ℝ u v : ℝ) : ℂ) * x u :=
         fun u ↦ by rw [ofReal_adjMatrix_apply]
       constructor <;> simp only [hvec, hterm, Complex.re_sum, Complex.im_sum, Complex.mul_re,
         Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero,
@@ -465,14 +477,14 @@ theorem isSpectralExpander_iff_transpose_mulVec [Fintype V] {D : Digraph V} {d :
   have hnorm_x : ∑ u : V, ‖x u‖ ^ 2 = (a ⬝ᵥ a) + (b ⬝ᵥ b) := by
     simp only [dotProduct, ← sum_add_distrib, Complex.sq_norm, Complex.normSq_apply, a, b]
   have hnorm_h : ∑ v : V, ‖hvec v‖ ^ 2 =
-      ((D.adjMatrix ℝ)ᵀ *ᵥ a) ⬝ᵥ ((D.adjMatrix ℝ)ᵀ *ᵥ a) +
-        ((D.adjMatrix ℝ)ᵀ *ᵥ b) ⬝ᵥ ((D.adjMatrix ℝ)ᵀ *ᵥ b) := by
+      ((adjMatrix D ℝ)ᵀ *ᵥ a) ⬝ᵥ ((adjMatrix D ℝ)ᵀ *ᵥ a) +
+        ((adjMatrix D ℝ)ᵀ *ᵥ b) ⬝ᵥ ((adjMatrix D ℝ)ᵀ *ᵥ b) := by
     simp only [dotProduct, ← sum_add_distrib]
     exact sum_congr rfl fun v _ ↦ by
       rw [Complex.sq_norm, Complex.normSq_apply, (hre_im v).1, (hre_im v).2]
   have hnorm_le : ∑ v : V, ‖hvec v‖ ^ 2 ≤ μ ^ 2 * ∑ u : V, ‖x u‖ ^ 2 := by
     rw [hnorm_h, hnorm_x, mul_add]; exact add_le_add (hT a ha) (hT b hb)
-  rw [show (∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v) = ∑ v : V, hvec v * y v from by
+  rw [show (∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v) = ∑ v : V, hvec v * y v from by
     rw [sum_comm]; simp_rw [← sum_mul]; rfl]
   have htri : ‖∑ v : V, hvec v * y v‖ ≤ ∑ v : V, ‖hvec v‖ * ‖y v‖ :=
     (norm_sum_le _ _).trans (sum_le_sum fun _ _ ↦ (Complex.norm_mul _ _).le)
@@ -492,7 +504,7 @@ theorem isSpectralExpander_iff_mulVec [Fintype V] {D : Digraph V} {d : ℕ} {μ 
     D.IsSpectralExpander d μ ↔
       0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ g : V → ℝ, (∑ v : V, g v = 0) →
-          (D.adjMatrix ℝ *ᵥ g) ⬝ᵥ (D.adjMatrix ℝ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
+          (adjMatrix D ℝ *ᵥ g) ⬝ᵥ (adjMatrix D ℝ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
   rw [← isSpectralExpander_reverse_iff, isSpectralExpander_iff_transpose_mulVec]
   simp only [isRegularOfDegree_reverse_iff, adjMatrix_transpose, reverse_reverse]
 
@@ -502,7 +514,7 @@ theorem isSpectralExpander_iff_real_bilinear [Fintype V] {D : Digraph V} {d : �
     D.IsSpectralExpander d μ ↔
       0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ (x y : V → ℝ), (∑ u : V, x u = 0) → (∑ v : V, y v = 0) →
-          |∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * x u * y v| ≤
+          |∑ u : V, ∑ v : V, adjMatrix D ℝ u v * x u * y v| ≤
             μ * Real.sqrt (∑ u : V, x u ^ 2) * Real.sqrt (∑ v : V, y v ^ 2) :=
   ⟨fun h ↦ ⟨h.nonneg, h.isRegularOfDegree, fun _ _ hx hy ↦ h.bilinear_bound_real hx hy⟩,
     fun ⟨hμ, hreg, hreal⟩ ↦ isSpectralExpander_iff_transpose_mulVec.mpr
@@ -515,25 +527,25 @@ theorem IsRegularOfDegree.isSpectralExpander_self [Fintype V] {D : Digraph V} {d
   classical
   rw [isSpectralExpander_iff_transpose_mulVec]
   refine ⟨Nat.cast_nonneg d, hD, fun g _ ↦ ?_⟩
-  have hidem : ∀ u v : V, D.adjMatrix ℝ u v ^ 2 = D.adjMatrix ℝ u v := fun u v ↦ by
+  have hidem : ∀ u v : V, adjMatrix D ℝ u v ^ 2 = adjMatrix D ℝ u v := fun u v ↦ by
     simp only [adjMatrix_apply]; split_ifs <;> norm_num
-  have hpt : ∀ v : V, ((D.adjMatrix ℝ)ᵀ *ᵥ g) v * ((D.adjMatrix ℝ)ᵀ *ᵥ g) v ≤
-      (d : ℝ) * ∑ u : V, D.adjMatrix ℝ u v * (g u * g u) := fun v ↦ by
+  have hpt : ∀ v : V, ((adjMatrix D ℝ)ᵀ *ᵥ g) v * ((adjMatrix D ℝ)ᵀ *ᵥ g) v ≤
+      (d : ℝ) * ∑ u : V, adjMatrix D ℝ u v * (g u * g u) := fun v ↦ by
     have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset V)
-      (fun u ↦ D.adjMatrix ℝ u v) (fun u ↦ D.adjMatrix ℝ u v * g u)
-    have hlhs : ∑ u : V, D.adjMatrix ℝ u v * (D.adjMatrix ℝ u v * g u) =
-        ((D.adjMatrix ℝ)ᵀ *ᵥ g) v := by
+      (fun u ↦ adjMatrix D ℝ u v) (fun u ↦ adjMatrix D ℝ u v * g u)
+    have hlhs : ∑ u : V, adjMatrix D ℝ u v * (adjMatrix D ℝ u v * g u) =
+        ((adjMatrix D ℝ)ᵀ *ᵥ g) v := by
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
       exact sum_congr rfl fun u _ ↦ by rw [← mul_assoc, ← sq, hidem]
-    have hrhs1 : ∑ u : V, D.adjMatrix ℝ u v ^ 2 = (d : ℝ) := by
+    have hrhs1 : ∑ u : V, adjMatrix D ℝ u v ^ 2 = (d : ℝ) := by
       simp_rw [hidem]; exact hD.sum_adjMatrix_col ℝ v
-    have hrhs2 : ∑ u : V, (D.adjMatrix ℝ u v * g u) ^ 2 =
-        ∑ u : V, D.adjMatrix ℝ u v * (g u * g u) :=
+    have hrhs2 : ∑ u : V, (adjMatrix D ℝ u v * g u) ^ 2 =
+        ∑ u : V, adjMatrix D ℝ u v * (g u * g u) :=
       sum_congr rfl fun u _ ↦ by rw [mul_pow, hidem, sq (g u)]
     rw [hlhs, hrhs1, hrhs2] at hcs; simpa only [sq] using hcs
-  calc ((D.adjMatrix ℝ)ᵀ *ᵥ g) ⬝ᵥ ((D.adjMatrix ℝ)ᵀ *ᵥ g)
-      ≤ ∑ v : V, (d : ℝ) * ∑ u : V, D.adjMatrix ℝ u v * (g u * g u) := sum_le_sum fun v _ ↦ hpt v
-    _ = (d : ℝ) * ∑ u : V, (∑ v : V, D.adjMatrix ℝ u v) * (g u * g u) := by
+  calc ((adjMatrix D ℝ)ᵀ *ᵥ g) ⬝ᵥ ((adjMatrix D ℝ)ᵀ *ᵥ g)
+      ≤ ∑ v : V, (d : ℝ) * ∑ u : V, adjMatrix D ℝ u v * (g u * g u) := sum_le_sum fun v _ ↦ hpt v
+    _ = (d : ℝ) * ∑ u : V, (∑ v : V, adjMatrix D ℝ u v) * (g u * g u) := by
         rw [← mul_sum, sum_comm]; congr 1; simp_rw [← sum_mul]
     _ = (d : ℝ) ^ 2 * (g ⬝ᵥ g) := by
         simp_rw [hD.sum_adjMatrix_row ℝ, ← mul_sum, dotProduct, ← mul_assoc, sq]
@@ -545,7 +557,7 @@ theorem IsRegularOfDegree.isSpectralExpander_self [Fintype V] {D : Digraph V} {d
 @[simp] theorem isSpectralExpander_top_zero [Fintype V] :
     (⊤ : Digraph V).IsSpectralExpander (Fintype.card V) 0 := by
   refine ⟨le_rfl, isRegularOfDegree_top, fun x y hx _ ↦ ?_⟩
-  have hzero : (∑ u : V, ∑ v : V, (⊤ : Digraph V).adjMatrix ℂ u v * x u * y v) = 0 := by
+  have hzero : (∑ u : V, ∑ v : V, adjMatrix (⊤ : Digraph V) ℂ u v * x u * y v) = 0 := by
     simp only [adjMatrix_top, Matrix.of_apply, one_mul, ← mul_sum, ← sum_mul, hx, zero_mul]
   rw [hzero, norm_zero, zero_mul, zero_mul]
 
@@ -556,7 +568,7 @@ theorem isSpectralExpander_of_sub_mean_bound [Fintype V] {D : Digraph V} {d : �
     (hμ : 0 ≤ μ) (hreg : D.IsRegularOfDegree d)
     (hbd : ∀ (x y : V → ℂ),
       ‖∑ u : V, ∑ v : V,
-          (D.adjMatrix ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
+          (adjMatrix D ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
         μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2)) :
     D.IsSpectralExpander d μ := by
   refine ⟨hμ, hreg, fun x y _ hy ↦ ?_⟩
@@ -565,8 +577,8 @@ theorem isSpectralExpander_of_sub_mean_bound [Fintype V] {D : Digraph V} {d : �
             sum_congr rfl fun _ _ ↦ (mul_sum _ _ _).symm
       _ = 0 := by simp [hy]
   have heq : (∑ u : V, ∑ v : V,
-      (D.adjMatrix ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v) =
-      ∑ u : V, ∑ v : V, D.adjMatrix ℂ u v * x u * y v := by
+      (adjMatrix D ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v) =
+      ∑ u : V, ∑ v : V, adjMatrix D ℂ u v * x u * y v := by
     simp_rw [sub_mul, sum_sub_distrib, hmean, sub_zero]
   rw [← heq]; exact hbd x y
 
@@ -574,32 +586,32 @@ private lemma sum_sub_mean_eq_centered {K : Type*} [Field K] [Fintype V] {D : Di
     (hreg : D.IsRegularOfDegree d) (hn : (Fintype.card V : K) ≠ 0) (x y : V → K) :
     let cx : K := (∑ u : V, x u) / (Fintype.card V : K)
     let cy : K := (∑ v : V, y v) / (Fintype.card V : K)
-    (∑ u : V, ∑ v : V, (D.adjMatrix K u v - (d : K) / (Fintype.card V : K)) * x u * y v) =
-      ∑ u : V, ∑ v : V, D.adjMatrix K u v * (x u - cx) * (y v - cy) := by
+    (∑ u : V, ∑ v : V, (adjMatrix D K u v - (d : K) / (Fintype.card V : K)) * x u * y v) =
+      ∑ u : V, ∑ v : V, adjMatrix D K u v * (x u - cx) * (y v - cy) := by
   intro cx cy
   have hx : ∑ u : V, x u = (Fintype.card V : K) * cx := by simp [cx, mul_div_cancel₀ _ hn]
   have hy : ∑ v : V, y v = (Fintype.card V : K) * cy := by simp [cy, mul_div_cancel₀ _ hn]
-  have hrhs : ∀ u v : V, D.adjMatrix K u v * (x u - cx) * (y v - cy) =
-      D.adjMatrix K u v * x u * y v - D.adjMatrix K u v * x u * cy -
-        D.adjMatrix K u v * cx * y v + D.adjMatrix K u v * cx * cy := fun _ _ ↦ by ring
+  have hrhs : ∀ u v : V, adjMatrix D K u v * (x u - cx) * (y v - cy) =
+      adjMatrix D K u v * x u * y v - adjMatrix D K u v * x u * cy -
+        adjMatrix D K u v * cx * y v + adjMatrix D K u v * cx * cy := fun _ _ ↦ by ring
   simp_rw [sub_mul, hrhs, sum_add_distrib, sum_sub_distrib]
-  have h1 : (∑ u : V, ∑ v : V, D.adjMatrix K u v * x u * cy) =
+  have h1 : (∑ u : V, ∑ v : V, adjMatrix D K u v * x u * cy) =
       (d : K) * (Fintype.card V : K) * cx * cy := by
-    have hs : ∀ u : V, ∑ v : V, D.adjMatrix K u v * x u * cy =
-        (∑ v : V, D.adjMatrix K u v) * (x u * cy) := fun u ↦ by
+    have hs : ∀ u : V, ∑ v : V, adjMatrix D K u v * x u * cy =
+        (∑ v : V, adjMatrix D K u v) * (x u * cy) := fun u ↦ by
       rw [sum_mul]; exact sum_congr rfl fun _ _ ↦ by ring
     simp_rw [hs, hreg.sum_adjMatrix_row K, ← mul_sum, ← sum_mul, hx]; ring
-  have h2 : (∑ u : V, ∑ v : V, D.adjMatrix K u v * cx * y v) =
+  have h2 : (∑ u : V, ∑ v : V, adjMatrix D K u v * cx * y v) =
       (d : K) * (Fintype.card V : K) * cx * cy := by
     rw [sum_comm]
-    have hs : ∀ v : V, ∑ u : V, D.adjMatrix K u v * cx * y v =
-        (∑ u : V, D.adjMatrix K u v) * (cx * y v) := fun v ↦ by
+    have hs : ∀ v : V, ∑ u : V, adjMatrix D K u v * cx * y v =
+        (∑ u : V, adjMatrix D K u v) * (cx * y v) := fun v ↦ by
       rw [sum_mul]; exact sum_congr rfl fun _ _ ↦ by ring
     simp_rw [hs, hreg.sum_adjMatrix_col K, ← mul_sum, hy]; ring
-  have h3 : (∑ u : V, ∑ v : V, D.adjMatrix K u v * cx * cy) =
+  have h3 : (∑ u : V, ∑ v : V, adjMatrix D K u v * cx * cy) =
       (d : K) * (Fintype.card V : K) * cx * cy := by
-    have hsumA : (∑ u : V, ∑ v : V, D.adjMatrix K u v * cx * cy) =
-        (∑ u : V, ∑ v : V, D.adjMatrix K u v) * (cx * cy) := by
+    have hsumA : (∑ u : V, ∑ v : V, adjMatrix D K u v * cx * cy) =
+        (∑ u : V, ∑ v : V, adjMatrix D K u v) * (cx * cy) := by
       rw [sum_mul]; exact sum_congr rfl fun _ _ ↦ by
         rw [sum_mul]; exact sum_congr rfl fun _ _ ↦ by ring
     rw [hsumA, D.sum_adjMatrix K, hreg.arcCount_eq]; push_cast; ring
@@ -632,7 +644,7 @@ private lemma sum_norm_sub_mean_sq [Fintype V] (hV : 0 < Fintype.card V) (x : V 
 complex vectors `x, y : V → ℂ` (without zero-sum assumptions). -/
 theorem IsSpectralExpander.sub_mean_bilinear_bound [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ}
     (h : D.IsSpectralExpander d μ) (x y : V → ℂ) :
-    ‖∑ u : V, ∑ v : V, (D.adjMatrix ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
+    ‖∑ u : V, ∑ v : V, (adjMatrix D ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
       μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2) := by
   by_cases hV : Fintype.card V = 0
   · have : IsEmpty V := Fintype.card_eq_zero_iff.mp hV; simp
@@ -659,7 +671,7 @@ theorem isSpectralExpander_iff_sub_mean_bound [Fintype V] {D : Digraph V} {d : �
       0 ≤ μ ∧ D.IsRegularOfDegree d ∧
         ∀ (x y : V → ℂ),
           ‖∑ u : V, ∑ v : V,
-              (D.adjMatrix ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
+              (adjMatrix D ℂ u v - (d : ℂ) / (Fintype.card V : ℂ)) * x u * y v‖ ≤
             μ * Real.sqrt (∑ u : V, ‖x u‖ ^ 2) * Real.sqrt (∑ v : V, ‖y v‖ ^ 2) :=
   ⟨fun h ↦ ⟨h.nonneg, h.isRegularOfDegree, h.sub_mean_bilinear_bound⟩,
     fun ⟨hμ, hreg, hbd⟩ ↦ isSpectralExpander_of_sub_mean_bound hμ hreg hbd⟩
@@ -668,14 +680,14 @@ theorem isSpectralExpander_iff_sub_mean_bound [Fintype V] {D : Digraph V} {d : �
 modulus at most `μ` whenever `D.IsSpectralExpander d μ`. -/
 theorem IsSpectralExpander.eigenvalue_norm_le [Fintype V] {D : Digraph V} {d : ℕ} {μ : ℝ}
     (h : D.IsSpectralExpander d μ) {lam : ℂ} {v : V → ℂ} (hv : v ≠ 0) (hsum : ∑ u : V, v u = 0)
-    (heig : D.adjMatrix ℂ *ᵥ v = lam • v) : ‖lam‖ ≤ μ := by
+    (heig : adjMatrix D ℂ *ᵥ v = lam • v) : ‖lam‖ ≤ μ := by
   have hstar_sum : ∑ u : V, star (v u) = 0 := by rw [← star_sum, hsum, star_zero]
   have hbd := h.bilinear_bound hstar_sum hsum
   have hnorm_star : ∑ u : V, ‖star (v u)‖ ^ 2 = ∑ u : V, ‖v u‖ ^ 2 :=
     sum_congr rfl fun _ _ ↦ by rw [Complex.star_def, Complex.norm_conj]
-  have hform : (∑ u : V, ∑ w : V, D.adjMatrix ℂ u w * star (v u) * v w) =
+  have hform : (∑ u : V, ∑ w : V, adjMatrix D ℂ u w * star (v u) * v w) =
       lam * ((∑ u : V, ‖v u‖ ^ 2 : ℝ) : ℂ) := by
-    calc _ = ∑ u : V, star (v u) * (D.adjMatrix ℂ *ᵥ v) u := sum_congr rfl fun _ _ ↦ by
+    calc _ = ∑ u : V, star (v u) * (adjMatrix D ℂ *ᵥ v) u := sum_congr rfl fun _ _ ↦ by
             simp only [Matrix.mulVec, dotProduct, mul_sum]; exact sum_congr rfl fun _ _ ↦ by ring
       _ = lam * ∑ u : V, (v u * star (v u)) := by
           rw [mul_sum]; exact sum_congr rfl fun u _ ↦ by rw [heig]; simp; ring
@@ -725,11 +737,11 @@ theorem IsSpectralExpander.abs_card_interedges_sub_le_density [Fintype V] {D : D
           ((#S : ℝ) / (Fintype.card V : ℝ)) ^ 2 := fun _ ↦ by split_ifs <;> ring
     simp_rw [hpt, sum_add_distrib, sum_sub_distrib, ← mul_sum, hsum_ind, sum_const, card_univ,
       nsmul_eq_mul]; field_simp [hn_ne]; ring
-  have he_sum : (∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * indB u * indC v) =
+  have he_sum : (∑ u : V, ∑ v : V, adjMatrix D ℝ u v * indB u * indC v) =
       (#(D.interedges B C) : ℝ) := by
     rw [natCast_card_interedges_eq_sum (R := ℝ) D B C]
-    have step : (∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * indB u * indC v) =
-        ∑ u : V, if u ∈ B then ∑ v : V, if v ∈ C then D.adjMatrix ℝ u v else 0 else 0 :=
+    have step : (∑ u : V, ∑ v : V, adjMatrix D ℝ u v * indB u * indC v) =
+        ∑ u : V, if u ∈ B then ∑ v : V, if v ∈ C then adjMatrix D ℝ u v else 0 else 0 :=
       sum_congr rfl fun u _ ↦ by
         by_cases hu : u ∈ B
         · simp only [indB, hu, ↓reduceIte, mul_one]
@@ -737,11 +749,11 @@ theorem IsSpectralExpander.abs_card_interedges_sub_le_density [Fintype V] {D : D
         · simp [indB, hu]
     rw [step, sum_ite_mem, univ_inter]
     exact sum_congr rfl fun _ _ ↦ by rw [sum_ite_mem, univ_inter]
-  have hbil : (∑ u : V, ∑ v : V, D.adjMatrix ℝ u v * xB u * yC v) =
+  have hbil : (∑ u : V, ∑ v : V, adjMatrix D ℝ u v * xB u * yC v) =
       (#(D.interedges B C) : ℝ) - (d : ℝ) / (Fintype.card V : ℝ) * (#B : ℝ) * (#C : ℝ) := by
     rw [← sum_sub_mean_eq_centered hD.isRegularOfDegree hn_ne indB indC]
-    have hsplit : ∀ u v : V, (D.adjMatrix ℝ u v - (d : ℝ) / (Fintype.card V : ℝ)) * indB u *
-        indC v = D.adjMatrix ℝ u v * indB u * indC v -
+    have hsplit : ∀ u v : V, (adjMatrix D ℝ u v - (d : ℝ) / (Fintype.card V : ℝ)) * indB u *
+        indC v = adjMatrix D ℝ u v * indB u * indC v -
           ((d : ℝ) / (Fintype.card V : ℝ)) * (indB u * indC v) := fun _ _ ↦ by ring
     have hmean : ∑ u : V, ∑ v : V, ((d : ℝ) / (Fintype.card V : ℝ)) * (indB u * indC v) =
         (d : ℝ) / (Fintype.card V : ℝ) * (#B : ℝ) * (#C : ℝ) := by
@@ -828,7 +840,7 @@ theorem isSpectralExpander_directedCycleTwo_iff {μ : ℝ} :
   let x : Fin 2 → ℝ := fun i ↦ if i = 0 then 1 else -1
   have hx : ∑ i : Fin 2, x i = 0 := by simp [Fin.sum_univ_two, x]
   have hbd := h.bilinear_bound_real hx hx
-  have hsum : (∑ u : Fin 2, ∑ v : Fin 2, directedCycleTwo.adjMatrix ℝ u v * x u * x v) = -2 := by
+  have hsum : (∑ u : Fin 2, ∑ v : Fin 2, adjMatrix directedCycleTwo ℝ u v * x u * x v) = -2 := by
     simp only [Fin.sum_univ_two, adjMatrix_apply, directedCycleTwo_adj, x]; norm_num
   have hnorm : ∑ u : Fin 2, x u ^ 2 = 2 := by simp [x]
   rw [hsum, hnorm, mul_assoc, Real.mul_self_sqrt (by norm_num)] at hbd
@@ -894,12 +906,12 @@ theorem exists_walk_two_deBruijnDigraphTwo (u v : Fin 2 × Fin 2) :
 /-- Over any semiring `R`, the square of the adjacency matrix of `deBruijnDigraphTwo` is the
 all-ones matrix `J`. -/
 theorem adjMatrix_sq_deBruijnDigraphTwo (R : Type*) [Semiring R] :
-    (deBruijnDigraphTwo.adjMatrix R) ^ 2 = Matrix.of fun _ _ ↦ (1 : R) := by
+    (adjMatrix deBruijnDigraphTwo R) ^ 2 = Matrix.of fun _ _ ↦ (1 : R) := by
   ext u v; rw [sq, Matrix.mul_apply, Matrix.of_apply]
   have heq : ∀ w : Fin 2 × Fin 2,
-      deBruijnDigraphTwo.adjMatrix R u w * deBruijnDigraphTwo.adjMatrix R w v =
+      adjMatrix deBruijnDigraphTwo R u w * adjMatrix deBruijnDigraphTwo R w v =
         if w = (u.2, v.1) then 1 else 0 := fun w ↦ by
-    rw [deBruijnDigraphTwo.adjMatrix_apply R u w, deBruijnDigraphTwo.adjMatrix_apply R w v]
+    rw [adjMatrix_apply deBruijnDigraphTwo R u w, adjMatrix_apply deBruijnDigraphTwo R w v]
     rcases eq_or_ne w (u.2, v.1) with rfl | hne
     · simp
     · simp only [deBruijnDigraphTwo_adj, hne, ↓reduceIte]
@@ -910,8 +922,8 @@ theorem adjMatrix_sq_deBruijnDigraphTwo (R : Type*) [Semiring R] :
 
 /-- The adjacency matrix of `deBruijnDigraphTwo` is not normal: `A * Aᵀ ≠ Aᵀ * A` over `ℝ`. -/
 theorem adjMatrix_mul_transpose_ne_transpose_mul_deBruijnDigraphTwo :
-    deBruijnDigraphTwo.adjMatrix ℝ * (deBruijnDigraphTwo.adjMatrix ℝ)ᵀ ≠
-      (deBruijnDigraphTwo.adjMatrix ℝ)ᵀ * deBruijnDigraphTwo.adjMatrix ℝ := by
+    adjMatrix deBruijnDigraphTwo ℝ * (adjMatrix deBruijnDigraphTwo ℝ)ᵀ ≠
+      (adjMatrix deBruijnDigraphTwo ℝ)ᵀ * adjMatrix deBruijnDigraphTwo ℝ := by
   intro heq
   have hpt := congrFun (congrFun heq (0, 0)) (1, 0)
   rw [deBruijnDigraphTwo.adjMatrix_mul_transpose_apply_eq_card_filter ℝ (0, 0) (1, 0),
@@ -924,8 +936,8 @@ theorem adjMatrix_mul_transpose_ne_transpose_mul_deBruijnDigraphTwo :
 
 /-- Every complex eigenvalue of `deBruijnDigraphTwo.adjMatrix ℂ` is either `2` or `0`. -/
 theorem eq_two_or_eq_zero_of_mulVec_deBruijnDigraphTwo {μ : ℂ} {v : (Fin 2 × Fin 2) → ℂ}
-    (hv : v ≠ 0) (heig : deBruijnDigraphTwo.adjMatrix ℂ *ᵥ v = μ • v) : μ = 2 ∨ μ = 0 := by
-  let A := deBruijnDigraphTwo.adjMatrix ℂ
+    (hv : v ≠ 0) (heig : adjMatrix deBruijnDigraphTwo ℂ *ᵥ v = μ • v) : μ = 2 ∨ μ = 0 := by
+  let A := adjMatrix deBruijnDigraphTwo ℂ
   let J : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ := Matrix.of fun _ _ ↦ 1
   have hM2 : A * A = J := by rw [← sq]; exact adjMatrix_sq_deBruijnDigraphTwo ℂ
   have hJv : J *ᵥ v = (μ ^ 2) • v := by
@@ -948,9 +960,9 @@ theorem eq_two_or_eq_zero_of_mulVec_deBruijnDigraphTwo {μ : ℂ} {v : (Fin 2 ×
 /-- The `2`-eigenspace of `deBruijnDigraphTwo.adjMatrix ℂ` consists precisely of constant
 vectors. -/
 theorem mulVec_eq_two_smul_iff_const_deBruijnDigraphTwo (v : (Fin 2 × Fin 2) → ℂ) :
-    deBruijnDigraphTwo.adjMatrix ℂ *ᵥ v = (2 : ℂ) • v ↔
+    adjMatrix deBruijnDigraphTwo ℂ *ᵥ v = (2 : ℂ) • v ↔
       ∃ c : ℂ, v = const (Fin 2 × Fin 2) c := by
-  let A := deBruijnDigraphTwo.adjMatrix ℂ
+  let A := adjMatrix deBruijnDigraphTwo ℂ
   constructor
   · intro heig
     have hM2 : (A * A) *ᵥ v = (4 : ℂ) • v := by
@@ -1011,9 +1023,9 @@ theorem exists_regular_digraph_eigenvalue_zero_not_expanderMixing :
       D.IsRegularOfDegree 2 ∧
       (∀ u v : Fin 2 × Fin 2, ∃ w : Fin 2 × Fin 2, D.Adj u w ∧ D.Adj w v) ∧
       (∀ (μ : ℂ) (v : (Fin 2 × Fin 2) → ℂ),
-        v ≠ 0 → D.adjMatrix ℂ *ᵥ v = μ • v → ‖μ‖ ≠ 2 → ‖μ‖ ≤ 0) ∧
+        v ≠ 0 → adjMatrix D ℂ *ᵥ v = μ • v → ‖μ‖ ≠ 2 → ‖μ‖ ≤ 0) ∧
       (∀ v : (Fin 2 × Fin 2) → ℂ,
-        D.adjMatrix ℂ *ᵥ v = (2 : ℂ) • v ↔ ∃ c : ℂ, v = const (Fin 2 × Fin 2) c) ∧
+        adjMatrix D ℂ *ᵥ v = (2 : ℂ) • v ↔ ∃ c : ℂ, v = const (Fin 2 × Fin 2) c) ∧
       ¬ D.IsSpectralExpander 2 0 ∧
       ∃ B C : Finset (Fin 2 × Fin 2),
         ¬ (|(#(D.interedges B C) : ℝ) -

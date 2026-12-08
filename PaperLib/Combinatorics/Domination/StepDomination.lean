@@ -428,16 +428,15 @@ theorem isConnectedDominatingSet_def (G : SimpleGraph V) (D : Set V) :
 @[simp] theorem isStepDominatingSet_one_iff (G : SimpleGraph V) (D : Set V) :
     G.IsStepDominatingSet 1 D ↔ G.IsDominatingSet D := by
   rw [isStepDominatingSet_iff, isDominatingSet_iff]
-  refine ⟨fun h u hu ↦ ?_, fun h v ↦ ?_⟩
+  refine ⟨fun h u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_, fun h v ↦ ?_⟩
   · have h1 : G.edistToSet u D ≤ 1 := by simpa using h u
     obtain ⟨v, hv, huv⟩ := exists_mem_edist_eq_edistToSet (ne_top_of_le_ne_top ENat.one_ne_top h1)
     have hpos : 1 ≤ G.edist u v :=
       Order.one_le_iff_pos.mpr (G.edist_pos_of_ne fun heq ↦ hu (heq ▸ hv))
     exact ⟨v, hv, edist_eq_one_iff_adj.mp (le_antisymm (huv.trans_le h1) hpos)⟩
-  · by_cases hv : v ∈ D
+  · rcases h v with hv | ⟨w, hw, hadj⟩
     · simp [edistToSet_eq_zero_iff.mpr hv]
-    · obtain ⟨w, hw, hadj⟩ := h v hv
-      exact (edistToSet_le_of_mem hw).trans_eq (edist_eq_one_iff_adj.mpr hadj)
+    · exact (edistToSet_le_of_mem hw).trans_eq (edist_eq_one_iff_adj.mpr hadj)
 
 /-- Connected $1$-step domination coincides with connected domination. -/
 @[simp] theorem isConnectedStepDominatingSet_one_iff (G : SimpleGraph V) (D : Set V) :
@@ -1171,12 +1170,13 @@ theorem connectedDominationNumber_pathGraph_four :
       rw [heq]
       exact ((pathGraph 4).connected_induce_singleton 1).induce_insert_of_adj
         (Set.mem_singleton 1) (by decide)
-    have hdom : (pathGraph 4).IsDominatingSet (D : Set (Fin 4)) := fun u hu ↦ by
-      fin_cases u
-      · exact ⟨1, by simp [D], by decide⟩
-      · exact absurd (by simp [D] : (1 : Fin 4) ∈ (D : Set (Fin 4))) hu
-      · exact absurd (by simp [D] : (2 : Fin 4) ∈ (D : Set (Fin 4))) hu
-      · exact ⟨2, by simp [D], by decide⟩
+    have hdom : (pathGraph 4).IsDominatingSet (D : Set (Fin 4)) :=
+      isDominatingSet_iff.mpr fun u ↦ by
+        fin_cases u
+        · exact Or.inr ⟨1, by simp [D], by decide⟩
+        · exact Or.inl (by simp [D])
+        · exact Or.inl (by simp [D])
+        · exact Or.inr ⟨2, by simp [D], by decide⟩
     exact (IsConnectedDominatingSet.connectedDominationNumber_le_card ⟨hconn, hdom⟩).trans_eq
       (by decide)
   · obtain ⟨D, hD, _, henat⟩ :=
@@ -1185,7 +1185,8 @@ theorem connectedDominationNumber_pathGraph_four :
     have hne1 : D.card ≠ 1 := fun hc1 ↦ by
       obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc1
       have hnot : ∀ u : Fin 4, u ≠ v → (pathGraph 4).Adj u v := fun u hu ↦ by
-        obtain ⟨w, hw, hadj⟩ := hD.2 u (by simpa using hu)
+        obtain ⟨w, hw, hadj⟩ :=
+          (isDominatingSet_iff.mp hD.2 u).resolve_left (by simpa using hu)
         rwa [Finset.mem_singleton.mp (Finset.mem_coe.mp hw)] at hadj
       fin_cases v
       · exact absurd (hnot 3 (by decide)) (by decide)

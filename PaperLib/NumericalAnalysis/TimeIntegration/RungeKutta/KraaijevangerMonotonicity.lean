@@ -573,8 +573,7 @@ theorem kraaijevanger_positive_weights_necessary_of_explicit {s : ℕ} {T : Butc
       (T.weights k ≠ 0 ∨ ∃ m : ℕ, 1 ≤ m ∧ Matrix.vecMul T.weights (T.matrix ^ m) k ≠ 0) →
       0 < T.weights k) :=
   ButcherTableau.kraaijevanger_positive_weights_necessary hT hr fun _ ht ↦
-    let h := isKraaijevangerAbsolutelyMonotonicAt_of_le hAM ht.1.le ht.2.le
-    ⟨h.isUnit_det, h.stageMatrix_nonneg, h.outputMatrix_nonneg, h.2.2.2.2.2⟩
+    isKraaijevangerAbsolutelyMonotonicAt_of_le hAM ht.1.le ht.2.le
 
 private lemma shuOsherRK3_matrix_eq :
     shuOsherRK3Tableau.matrix = ![![0, 0, 0], ![1, 0, 0], ![1 / 4, 1 / 4, 0]] := by

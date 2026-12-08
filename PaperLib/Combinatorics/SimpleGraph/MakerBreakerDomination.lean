@@ -700,8 +700,10 @@ variable {V W : Type*}
 
 private lemma isDominatingSet_boxProd_of_forall_fiber {G : SimpleGraph V} {H : SimpleGraph W}
     {X : Set (V × W)} (hfiber : ∀ w : W, G.IsDominatingSet ((·, w) ⁻¹' X)) :
-    (G □ H).IsDominatingSet X := fun ⟨u, w⟩ huX ↦
-  let ⟨v, hv, hadj⟩ := hfiber w u huX; ⟨(v, w), hv, boxProd_adj_left.mpr hadj⟩
+    (G □ H).IsDominatingSet X :=
+  isDominatingSet_iff.mpr fun ⟨u, w⟩ ↦
+    (isDominatingSet_iff.mp (hfiber w) u).imp id fun ⟨v, hv, hadj⟩ ↦
+      ⟨(v, w), hv, boxProd_adj_left.mpr hadj⟩
 
 private lemma not_isStallerWinningSet_boxProd_of_forall_fiber
     {G : SimpleGraph V} {H : SimpleGraph W} {Y : Set (V × W)}
@@ -861,8 +863,8 @@ theorem mbdOutcome_boxProd_eq_D [Finite V] [Finite W] {G : SimpleGraph V} {H : S
 @[simp] theorem mbdNumber_of_unique [Fintype V] [Unique V] (G : SimpleGraph V) :
     G.mbdNumber = 1 := by
   refine le_antisymm ?_ (one_le_mbdNumber G)
-  have hdom : G.IsDominatingSet (insert default ∅) := fun u hu ↦
-    absurd (Set.mem_insert_iff.mpr (Or.inl (Unique.eq_default u))) hu
+  have hdom : G.IsDominatingSet (insert default ∅) :=
+    isDominatingSet_iff.mpr fun u ↦ Or.inl (Set.mem_insert_iff.mpr (Or.inl (Unique.eq_default u)))
   exact (G.mbdNumber_le_natCast_iff 1).mpr
     (Or.inr ⟨not_isStallerWinningSet_empty G, default, by simp, Or.inl hdom⟩)
 

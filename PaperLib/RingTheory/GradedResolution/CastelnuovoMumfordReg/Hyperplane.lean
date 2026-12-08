@@ -762,10 +762,10 @@ private noncomputable def mulXZeroNatTrans (n : ℕ) :
 private theorem precomp_mulXZero_ext_eq_zero {n : ℕ}
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K (n + 1))) (i : ℕ) (j : ℤ)
     (α : GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1)))
-      M (mvPolynomialResidueObj K (n + 1)) i j) :
+      M (mvPolynomialKoszulResidueObj K (n + 1)) i j) :
     (Ext.mk₀ ((mulXZeroNatTrans (K := K) n).app M)).comp α (zero_add i) = 0 := by
   let Y := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1))) ^ j).functor.obj
-    (mvPolynomialResidueObj K (n + 1))
+    (mvPolynomialKoszulResidueObj K (n + 1))
   let F := GradedModuleCat.shiftFunctor (𝒜 := mvPolynomialIntegerGrade K (n + 1)) 1
   have : F.Additive :=
     ((GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1))) ^ (1 : ℤ)).functor
@@ -776,16 +776,17 @@ private theorem precomp_mulXZero_ext_eq_zero {n : ℕ}
   have : PreservesFiniteLimits F := preservesFiniteLimits_of_natIso hF_iso.symm
   have : PreservesFiniteColimits F := preservesFiniteColimits_of_natIso hF_iso.symm
   have hY0 : (mulXZeroNatTrans (K := K) n).app Y = 0 := by
-    let eY : Y ≅ (mvPolynomialResidueObj K (n + 1)).shiftObj j :=
+    let eY : Y ≅ (mvPolynomialKoszulResidueObj K (n + 1)).shiftObj j :=
       (GradedModuleCat.shiftPowIso (mvPolynomialIntegerGrade K (n + 1)) j).app _
     refine (cancel_mono eY.hom).mp ?_
     rw [zero_comp]
     refine GradedModuleCat.hom_ext (LinearMap.ext fun (y : Y) ↦ ?_)
     change eY.hom.hom ((MvPolynomial.X 0 : MvPolynomial (Fin (n + 1)) K) • y) = 0
     rw [eY.hom.hom.map_smul]
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (eY.hom.hom y : mvPolynomialResidueObj K (n + 1))
+    obtain ⟨a, ha⟩ :=
+      Ideal.Quotient.mk_surjective (eY.hom.hom y : mvPolynomialKoszulResidueObj K (n + 1))
     change (MvPolynomial.X 0 : MvPolynomial (Fin (n + 1)) K) •
-      (eY.hom.hom y : mvPolynomialResidueObj K (n + 1)) = 0
+      (eY.hom.hom y : mvPolynomialKoszulResidueObj K (n + 1)) = 0
     rw [← ha]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr
       (Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_range_self (0 : Fin (n + 1)))))
@@ -897,12 +898,12 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
         ⟨ofSum (DirectSum.of (fun _ : ℕ ↦ M) 0 (ofPush m)), by
           change toPush (DirectSum.of (fun _ : ℕ ↦ M) 0 (ofPush m) 0) = m
           rw [DirectSum.of_eq_same]; rfl⟩ }
-  have hres_iso : (polyRestrictFunctor (K := K) n).obj (mvPolynomialResidueObj K (n + 1)) ≅
-      mvPolynomialResidueObj K n := by
-    let eK : mvPolynomialResidueObj K (n + 1) ≃ₗ[K] mvPolynomialResidueObj K n :=
+  have hres_iso : (polyRestrictFunctor (K := K) n).obj (mvPolynomialKoszulResidueObj K (n + 1)) ≅
+      mvPolynomialKoszulResidueObj K n := by
+    let eK : mvPolynomialKoszulResidueObj K (n + 1) ≃ₗ[K] mvPolynomialKoszulResidueObj K n :=
       (mvPolynomialQuotientVarsAlgEquiv K (n + 1)).toLinearEquiv.trans
         (mvPolynomialQuotientVarsAlgEquiv K n).symm.toLinearEquiv
-    have heK_smul (b : MvPolynomial (Fin n) K) (y : mvPolynomialResidueObj K (n + 1)) :
+    have heK_smul (b : MvPolynomial (Fin n) K) (y : mvPolynomialKoszulResidueObj K (n + 1)) :
         eK (MvPolynomial.rename Fin.succ b • y) = b • eK y := by
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
       have hconst : MvPolynomial.constantCoeff (MvPolynomial.rename Fin.succ b) =
@@ -914,7 +915,7 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
       have hsmul_mk : MvPolynomial.rename Fin.succ b •
             Ideal.Quotient.mk (Ideal.span (Set.range (MvPolynomial.X : Fin (n + 1) → _))) a =
           Ideal.Quotient.mk _ (MvPolynomial.rename Fin.succ b * a) := rfl
-      have heK_apply (z : mvPolynomialResidueObj K (n + 1)) :
+      have heK_apply (z : mvPolynomialKoszulResidueObj K (n + 1)) :
           eK z = (mvPolynomialQuotientVarsAlgEquiv K n).symm
             ((mvPolynomialQuotientVarsAlgEquiv K (n + 1)) z) := rfl
       rw [hsmul_mk, heK_apply, heK_apply, mvPolynomialQuotientVarsAlgEquiv_mk,
@@ -933,8 +934,8 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
           MvPolynomial.constantCoeff_C, sub_self]
       simpa [sub_mul] using Ideal.mul_mem_right _ _ hker
     refine GradedModuleCat.isoMk
-      (M := (polyRestrictFunctor n).obj (mvPolynomialResidueObj K (n + 1)))
-      (N := mvPolynomialResidueObj K n)
+      (M := (polyRestrictFunctor n).obj (mvPolynomialKoszulResidueObj K (n + 1)))
+      (N := mvPolynomialKoszulResidueObj K n)
       { toFun := fun y ↦ eK y
         map_add' := fun x y ↦ eK.map_add x y
         map_smul' := fun b y ↦ heK_smul b y
@@ -942,28 +943,28 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
         left_inv := eK.left_inv
         right_inv := eK.right_inv }
       fun p y ↦ by
-        change y ∈ (mvPolynomialResidueObj K (n + 1)).grading.piece p ↔
-          eK y ∈ (mvPolynomialResidueObj K n).grading.piece p
+        change y ∈ (mvPolynomialKoszulResidueObj K (n + 1)).grading.piece p ↔
+          eK y ∈ (mvPolynomialKoszulResidueObj K n).grading.piece p
         by_cases hp : p = 0
         · subst hp
           rw [GradedModuleCat.piece_eq_top_of_concentrated
-              (fun _ hq ↦ mvPolynomialResidueObj_piece_eq_bot K n hq),
+              (fun _ hq ↦ mvPolynomialKoszulResidueObj_piece_eq_bot K n hq),
             GradedModuleCat.piece_eq_top_of_concentrated
-              (fun _ hq ↦ mvPolynomialResidueObj_piece_eq_bot K (n + 1) hq)]
+              (fun _ hq ↦ mvPolynomialKoszulResidueObj_piece_eq_bot K (n + 1) hq)]
           exact iff_of_true trivial trivial
-        · rw [mvPolynomialResidueObj_piece_eq_bot K n hp,
-            mvPolynomialResidueObj_piece_eq_bot K (n + 1) hp]
+        · rw [mvPolynomialKoszulResidueObj_piece_eq_bot K n hp,
+            mvPolynomialKoszulResidueObj_piece_eq_bot K (n + 1) hp]
           simp only [Submodule.mem_bot]
           exact (map_eq_zero_iff eK eK.injective).symm
   have hTM_ext (i : ℕ) (j : ℤ) :
       GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1)))
-        TM (mvPolynomialResidueObj K (n + 1)) i j ≃+
+        TM (mvPolynomialKoszulResidueObj K (n + 1)) i j ≃+
       GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        M (mvPolynomialResidueObj K n) i j := by
+        M (mvPolynomialKoszulResidueObj K n) i j := by
     let Y₁ := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1))) ^ j).functor.obj
-      (mvPolynomialResidueObj K (n + 1))
+      (mvPolynomialKoszulResidueObj K (n + 1))
     let Y₂ := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K n)) ^ j).functor.obj
-      (mvPolynomialResidueObj K n)
+      (mvPolynomialKoszulResidueObj K n)
     have hYiso : (polyRestrictFunctor (K := K) n).obj Y₁ ≅ Y₂ :=
       (polyRestrictFunctor n).mapIso
         ((GradedModuleCat.shiftPowIso (mvPolynomialIntegerGrade K (n + 1)) j).app _) ≪≫
@@ -985,7 +986,7 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
         have hsub₂ := (hTM_ext 0 j).toEquiv.subsingleton_congr.mpr (h 0 j hlt)
         have hinj := Ext.precomp_mk₀_injective_of_epi
           (((GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1))) ^ j).functor.obj
-            (mvPolynomialResidueObj K (n + 1))) S.g (hg := hS.epi_g)
+            (mvPolynomialKoszulResidueObj K (n + 1))) S.g (hg := hS.epi_g)
         exact subsingleton_of_forall_eq 0 fun x₃ ↦ hinj (by
           change (Ext.mk₀ S.g).precomp _ (zero_add 0) x₃ =
             (Ext.mk₀ S.g).precomp _ (zero_add 0) 0
@@ -994,7 +995,7 @@ theorem castelnuovoMumfordReg_pushForwardEvalZeroObj {n : ℕ}
         have hsub₂ := (hTM_ext (m + 1) j).toEquiv.subsingleton_congr.mpr (h (m + 1) j hlt)
         have hsub₁ : Subsingleton (GradedExt.{u}
             (GradedModuleCat.shift (mvPolynomialIntegerGrade K (n + 1)))
-            (TM.shiftObj 1) (mvPolynomialResidueObj K (n + 1)) m j) :=
+            (TM.shiftObj 1) (mvPolynomialKoszulResidueObj K (n + 1)) m j) :=
           (gradedExtShiftObjAddEquiv TM _ 1 m j).toEquiv.subsingleton_congr.mpr
             ((hTM_ext m (j - 1)).toEquiv.subsingleton_congr.mpr
               (h m (j - 1) (by simpa [Nat.cast_succ, sub_sub, add_comm] using hlt)))

@@ -252,7 +252,7 @@ theorem HasGevreyExpansionOn.coeff_unique {E : Type*} [NormedAddCommGroup E] [No
     {s t : ℝ} {U : Set ℝ} {f : ℝ → E} {c d : ℕ → E} (hU : (𝓝[U \ {0}] (0 : ℝ)).NeBot)
     (hc : HasGevreyExpansionOn s U f c) (hd : HasGevreyExpansionOn t U f d) : c = d := by
   have hscale : IsAsymptoticScale (𝓝[U \ {0}] (0 : ℝ)) (fun k (x : ℝ) ↦ x ^ k) :=
-    isAsymptoticScale_iff.mpr fun k ↦ (isAsymptoticScale_pow_nhds_zero k).mono nhdsWithin_le_nhds
+    isAsymptoticScale_pow_nhds_zero.mono nhdsWithin_le_nhds
   have hne : ∀ k : ℕ, ∀ᶠ x in 𝓝[U \ {0}] (0 : ℝ), x ^ k ≠ 0 := fun k ↦
     eventually_mem_nhdsWithin.mono fun _ hx ↦ pow_ne_zero k hx.2
   exact @HasAllOrdersPoincareExpansion.coeff_unique _ _ _ _ _ _ _ _ hU _ _ _ hscale hne

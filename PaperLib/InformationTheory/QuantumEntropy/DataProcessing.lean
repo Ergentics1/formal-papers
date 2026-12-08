@@ -26,11 +26,9 @@ maps and `Fin 2` strict-contraction and hypothesis-sharpness witnesses.
   `Matrix.relativeEntropy_kronecker_one`, `Matrix.relativeEntropy_kronecker_inv_card_smul_one`.
 - `Matrix.jointConvex_relativeEntropy`, `Matrix.relativeEntropy_sum_smul_le`.
 - `Matrix.relativeEntropy_partialTraceRight_le`, `Matrix.relativeEntropy_partialTraceLeft_le`.
-- `Matrix.isCompletelyPositiveMap_krausChannel`, `Matrix.isTracePreservingMap_krausChannel_iff`,
+- `Matrix.isCompletelyPositiveMap_krausChannel`,
   `Matrix.exists_kraus_of_isCompletelyPositiveMap`,
-  `Matrix.isCompletelyPositiveMap_iff_exists_kraus`,
-  `Matrix.exists_kraus_of_isCompletelyPositiveMap_of_isTracePreservingMap`,
-  `Matrix.isQuantumChannel_iff_exists_kraus`.
+  `Matrix.exists_kraus_of_isCompletelyPositiveMap_of_isTracePreservingMap`.
 - `Matrix.relativeEntropy_krausChannel_le`, `Matrix.IsCompletelyPositiveMap.relativeEntropy_le`,
   `Matrix.IsQuantumChannel.relativeEntropy_le`,
   `Matrix.relativeEntropy_kronecker_of_isDensityMatrix`,
@@ -793,7 +791,7 @@ private lemma sqrt_mul_star_sqrt_mul {𝕜 : Type*} [RCLike 𝕜] {t : ℝ} (ht 
 
 /-- Every Kraus operator-sum map `Matrix.krausChannel K` over `[RCLike 𝕜]` is completely positive.
 -/
-theorem isCompletelyPositiveMap_krausChannel {𝕜 m n ι : Type*} [RCLike 𝕜] [Fintype m] [Finite n]
+theorem isCompletelyPositiveMap_krausChannel {𝕜 m n ι : Type*} [RCLike 𝕜] [Fintype m]
     [Fintype ι] (K : ι → Matrix n m 𝕜) : IsCompletelyPositiveMap (krausChannel K) := by
   intro k X hX
   have hsum : idTensorMap (Fin k) (krausChannel K) X =
@@ -909,9 +907,8 @@ theorem exists_kraus_of_isCompletelyPositiveMap {𝕜 m n : Type*} [RCLike 𝕜]
   simp only [map_sum, map_smul, hsingle]
 
 /-- Complete positivity equivalence with Kraus representability over `[RCLike 𝕜]`. -/
-private
-theorem isCompletelyPositiveMap_iff_exists_kraus {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    {Φ : Matrix m m 𝕜 →ₗ[𝕜] Matrix n n 𝕜} :
+private theorem isCompletelyPositiveMap_iff_exists_kraus {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
+    [Fintype n] {Φ : Matrix m m 𝕜 →ₗ[𝕜] Matrix n n 𝕜} :
     IsCompletelyPositiveMap Φ ↔ ∃ K : m × n → Matrix n m 𝕜, Φ = krausChannel K :=
   ⟨exists_kraus_of_isCompletelyPositiveMap,
     fun ⟨K, hK⟩ ↦ hK ▸ isCompletelyPositiveMap_krausChannel K⟩
@@ -928,9 +925,8 @@ theorem exists_kraus_of_isCompletelyPositiveMap_of_isTracePreservingMap
 
 /-- Characterization of quantum channels (`Matrix.IsQuantumChannel`) over `ℂ` by normalized Kraus
 operators indexed by `m × n`. -/
-private
-theorem isQuantumChannel_iff_exists_kraus {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
-    {Φ : Matrix m m ℂ →ₗ[ℂ] Matrix n n ℂ} :
+private theorem isQuantumChannel_iff_exists_kraus {m n : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] {Φ : Matrix m m ℂ →ₗ[ℂ] Matrix n n ℂ} :
     IsQuantumChannel Φ ↔
       ∃ K : m × n → Matrix n m ℂ, Φ = krausChannel K ∧ ∑ r, (K r)ᴴ * K r = 1 := by
   rw [isQuantumChannel_iff, isCompletelyPositiveMap_iff_exists_kraus]

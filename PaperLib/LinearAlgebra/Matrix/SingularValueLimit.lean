@@ -49,8 +49,8 @@ gap criterion for proximality:
 - `Matrix.singularValues_zero_eq_l2OpNorm`, `Matrix.prod_singularValues_eq_norm_det`,
   `Matrix.singularValues_inv`, `Matrix.singularValues_last_inv_eq_l2OpNorm_inv`,
   `Matrix.singularValues_map_real_complex`.
-- `Matrix.compoundMatrix_pow`, `Matrix.compoundMatrix_conjTranspose`,
-  `Matrix.compoundMatrix_mem_unitaryGroup`, `Matrix.l2OpNorm_compoundMatrix`,
+- `Matrix.compoundMatrix_pow`, `Matrix.pluckerCompoundMatrix_conjTranspose`,
+  `Matrix.pluckerCompoundMatrix_mem_unitaryGroup`, `Matrix.l2OpNorm_compoundMatrix`,
   `Matrix.l2OpNorm_compoundMatrix_zero`.
 - `Matrix.eigenModuli`, `Matrix.realEigenModuli`, `Matrix.maxEigenModulus`,
   `Matrix.eigenModuli_nonneg`, `Matrix.eigenModuli_antitone`, `Matrix.eigenModuli_conj`,
@@ -250,7 +250,7 @@ theorem compoundMatrix_pow {R : Type*} [CommRing R] (k : ℕ) (A : Matrix (Fin n
 
 /-- Compound matrices commute with conjugate transpose. -/
 @[simp]
-theorem compoundMatrix_conjTranspose {R : Type*} [CommRing R] [StarRing R] (k : ℕ)
+theorem pluckerCompoundMatrix_conjTranspose {R : Type*} [CommRing R] [StarRing R] (k : ℕ)
     (A : Matrix (Fin n) (Fin n) R) :
     (compoundMatrix k A)ᴴ = compoundMatrix k Aᴴ := by
   ext I J
@@ -258,11 +258,11 @@ theorem compoundMatrix_conjTranspose {R : Type*} [CommRing R] [StarRing R] (k : 
   rw [← det_conjTranspose]; congr 1
 
 /-- The `k`-th compound matrix of a unitary matrix is unitary. -/
-theorem compoundMatrix_mem_unitaryGroup (k : ℕ) {U : Matrix (Fin n) (Fin n) 𝕜}
+theorem pluckerCompoundMatrix_mem_unitaryGroup (k : ℕ) {U : Matrix (Fin n) (Fin n) 𝕜}
     (hU : U ∈ unitaryGroup (Fin n) 𝕜) :
     compoundMatrix k U ∈ unitaryGroup (PluckerIdx n k) 𝕜 := by
   rw [mem_unitaryGroup_iff] at hU ⊢
-  rw [star_eq_conjTranspose, compoundMatrix_conjTranspose, ← star_eq_conjTranspose,
+  rw [star_eq_conjTranspose, pluckerCompoundMatrix_conjTranspose, ← star_eq_conjTranspose,
     ← compoundMatrix_mul, hU, compoundMatrix_one]
 
 private lemma image_pluckerEmb {n k : ℕ} (I : PluckerIdx n k) :
@@ -311,9 +311,9 @@ theorem l2OpNorm_compoundMatrix {k : ℕ} (hk : k ≤ n) (A : Matrix (Fin n) (Fi
   obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
   set σ : Fin n → ℝ := fun i ↦ (toEuclideanLin A).singularValues i
   let Uk : unitaryGroup (PluckerIdx n k) 𝕜 :=
-    ⟨compoundMatrix k U, compoundMatrix_mem_unitaryGroup k U.2⟩
+    ⟨compoundMatrix k U, pluckerCompoundMatrix_mem_unitaryGroup k U.2⟩
   let Vk : unitaryGroup (PluckerIdx n k) 𝕜 :=
-    ⟨compoundMatrix k V, compoundMatrix_mem_unitaryGroup k V.2⟩
+    ⟨compoundMatrix k V, pluckerCompoundMatrix_mem_unitaryGroup k V.2⟩
   have hcomp : compoundMatrix k A =
       (Uk : Matrix (PluckerIdx n k) (PluckerIdx n k) 𝕜) *
         diagonal (fun I : PluckerIdx n k ↦ ∏ x ∈ I.1, (σ x : 𝕜)) * Vk := by
@@ -748,12 +748,13 @@ theorem maxEigenModulus_compoundMatrix {n k : ℕ} (hk : k ≤ n) (A : Matrix (F
   obtain ⟨U, hU, hT⟩ := exists_mem_unitaryGroup_isUpperTriangular A
   set T : Matrix (Fin n) (Fin n) ℂ := star U * A * U
   have hUk : compoundMatrix k U ∈ unitaryGroup (PluckerIdx n k) ℂ :=
-    compoundMatrix_mem_unitaryGroup k hU
+    pluckerCompoundMatrix_mem_unitaryGroup k hU
   have hcp : (compoundMatrix k A).charpoly =
       ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.1, T x x)) := by
     have hcompT : compoundMatrix k T =
         star (compoundMatrix k U) * compoundMatrix k A * compoundMatrix k U := by
-      simp only [T, compoundMatrix_mul, star_eq_conjTranspose, compoundMatrix_conjTranspose]
+      simp only [T, compoundMatrix_mul, star_eq_conjTranspose,
+        pluckerCompoundMatrix_conjTranspose]
     have hconj : (compoundMatrix k T).charpoly = (compoundMatrix k A).charpoly := by
       rw [hcompT, Matrix.charpoly_mul_comm, ← Matrix.mul_assoc,
         Unitary.mul_star_self_of_mem hUk, Matrix.one_mul]

@@ -918,8 +918,8 @@ theorem isSpectralExpander_addCayley_singleton_one_five :
       have hdir := hbad.toDigraph_isSpectralExpander
       rw [Digraph.isSpectralExpander_iff_mulVec] at hdir
       have hdot := hdir.2.2 v hv_sum
-      have hmat : G.toDigraph.adjMatrix ℝ = G.adjMatrix ℝ := by
-        ext x y; simp [Digraph.adjMatrix_apply, adjMatrix_apply]
+      have hmat : PaperLib.Digraph.adjMatrix G.toDigraph ℝ = G.adjMatrix ℝ := by
+        ext x y; simp [adjMatrix_apply]
       rw [hmat] at hdot
       calc (2 * Real.cos (4 * Real.pi / 5)) ^ 2 * ∑ z : ZMod 5, v z ^ 2
           = ∑ x : ZMod 5, (2 * Real.cos (4 * Real.pi / 5) * v x) *

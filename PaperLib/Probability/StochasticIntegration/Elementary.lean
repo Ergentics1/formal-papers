@@ -7,8 +7,8 @@ public import TauCeti.Probability.Process.TimeMeasure
 
 import PaperLib.Probability.FunctionalLimit.Donsker
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
+import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.BrownianMotion.QuadraticVariation
 import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 
@@ -31,7 +31,8 @@ elementary predictable stochastic integrals (`TauCeti.Finance.simpleHolding` and
    property `martingale_simpleGains` (without boundedness), continuous-horizon Itô isometry, and
    cross-grid difference isometry and bilinear covariance across distinct partitions.
 3. **Compensated-square martingale**: finite-$L^p$ moments `memLp_simpleGains_of_bdd` and
-   `martingale_sq_simpleGains_sub` for uniformly bounded predictable step heights.
+   `PaperLib.Probability.StochasticIntegration.martingale_sq_simpleGains_sub` for uniformly bounded
+   predictable step heights.
 4. **Non-vacuity and anticipating obstruction**: concrete standard Brownian witness on
    `ℕ → C(unitInterval, ℝ)` with unit $L^2$ energy for `(0, 1]` and expectation `1 ≠ 0` for
    `W 1 ω * (W 1 ω - W 0 ω)`.
@@ -61,8 +62,8 @@ elementary predictable stochastic integrals (`TauCeti.Finance.simpleHolding` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains_sub`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_simpleGains_mul`.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_simpleGains_of_bdd`,
-  `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_four_simpleGains`,
-  `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_sq_simpleGains_sub`.
+  `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_four_simpleGains`.
+* `PaperLib.Probability.StochasticIntegration.martingale_sq_simpleGains_sub`.
 * `ProbabilityTheory.exists_nontrivial_brownian_simpleGains_and_anticipating`.
 -/
 
@@ -774,57 +775,16 @@ theorem memLp_four_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
     MemLp (simpleGains τ n a W t) 4 P :=
   hW.memLp_simpleGains_of_bdd hτ ha ha_bdd t (by norm_num)
 
-private lemma martingale_one_step_sq_sub (hW : IsFilteredPreBrownianReal ℱ W P)
-    {u v : ℝ≥0} (huv : u ≤ v) {ξ : Ω → ℝ}
-    (hξ : StronglyMeasurable[ℱ u] ξ) (hbdd : ∃ C, ∀ ω, ‖ξ ω‖ ≤ C) :
-    Martingale (fun t ω ↦ (ξ ω * (W (min v t) ω - W (min u t) ω)) ^ 2 -
-      (ξ ω) ^ 2 * ((min v t : ℝ) - (min u t : ℝ))) ℱ P := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let Y : ℝ≥0 → Ω → ℝ := fun t ω ↦
-    (W (min v t) ω - W (min u t) ω) ^ 2 - ((min v t : ℝ) - (min u t : ℝ))
-  have hY0 (t : ℝ≥0) (ht : t ≤ u) : Y t = 0 := by
-    ext ω
-    simp [Y, min_eq_right ht, min_eq_right (ht.trans huv),
-      min_eq_right (NNReal.coe_le_coe.mpr ht),
-      min_eq_right (NNReal.coe_le_coe.mpr (ht.trans huv))]
-  have hY_mart : Martingale Y ℱ P := by
-    have h1 := hW.martingale_sq_sub.const_min v
-    have h2 := hW.martingale_sq_sub.const_min u
-    have h3 : Martingale (fun t ↦ W u * (W (min v t) - W (min u t))) ℱ P := by
-      refine ((hW.martingale.const_min v).sub (hW.martingale.const_min u)).mul_left_of_eq_zero
-        (fun t ht ↦ ?_) (hW.adapted u).stronglyMeasurable (fun t ↦ ?_)
-      · ext ω
-        simp [min_eq_right ht, min_eq_right (ht.trans huv)]
-      · exact ((hW.memLp_eval u (p := 2) (by norm_num)).integrable_mul
-          (((hW.memLp_eval (min v t) (p := 2) (by norm_num)).sub
-            (hW.memLp_eval (min u t) (p := 2) (by norm_num)))))
-    have heqY : Y = (fun t ω ↦ W (min v t) ω ^ 2 - (min v t : ℝ≥0)) -
-        (fun t ω ↦ W (min u t) ω ^ 2 - (min u t : ℝ≥0)) -
-        (2 : ℝ) • (fun t ↦ W u * (W (min v t) - W (min u t))) := by
-      ext t ω
-      simp only [Y, Pi.sub_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, NNReal.coe_min]
-      rcases le_total t u with htu | hut
-      · simp [min_eq_right htu, min_eq_right (htu.trans huv),
-          min_eq_right (NNReal.coe_le_coe.mpr htu),
-          min_eq_right (NNReal.coe_le_coe.mpr (htu.trans huv))]
-      · rw [min_eq_left hut, min_eq_left (NNReal.coe_le_coe.mpr hut)]
-        ring
-    rw [heqY]
-    exact (h1.sub h2).sub (h3.smul 2)
-  obtain ⟨C, hC⟩ := hbdd
-  have hmul : Martingale (fun t ↦ (fun ω ↦ (ξ ω) ^ 2) * Y t) ℱ P := by
-    refine hY_mart.mul_left_of_eq_zero hY0 (hξ.pow 2) fun t ↦ ?_
-    exact (hY_mart.integrable t).bdd_mul
-      ((hξ.pow 2).mono (ℱ.le u)).aestronglyMeasurable
-      (.of_forall fun ω ↦ by
-        rw [Real.norm_eq_abs, abs_pow, ← Real.norm_eq_abs]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hC ω) 2)
-  have heq : (fun t ω ↦ (ξ ω * (W (min v t) ω - W (min u t) ω)) ^ 2 -
-      (ξ ω) ^ 2 * ((min v t : ℝ) - (min u t : ℝ))) = (fun t ↦ (fun ω ↦ (ξ ω) ^ 2) * Y t) := by
-    ext t ω
-    simp only [Y, Pi.mul_apply]
-    ring
-  rwa [heq]
+end CompensatedSquare
+
+end TauCeti.Probability.IsFilteredPreBrownianReal
+
+namespace PaperLib.Probability.StochasticIntegration
+
+section CompensatedSquare
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
 
 /-- **Compensated-square martingale for elementary Brownian integrals**: when each predictable step
 height `a j` (`j < n`) is uniformly bounded on `Ω`, the compensated square process
@@ -838,74 +798,16 @@ theorem martingale_sq_simpleGains_sub (hW : IsFilteredPreBrownianReal ℱ W P)
       ∫ s in Ioc 0 t, (simpleHolding τ n a s ω) ^ 2
         ∂(Measure.comap ((↑) : ℝ≥0 → ℝ) volume)) ℱ P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  suffices Martingale (fun t ω ↦ (simpleGains τ n a W t ω) ^ 2 -
-      ∑ j ∈ range n, (a j ω) ^ 2 * ((min (τ (j + 1)) t : ℝ) - (min (τ j) t : ℝ))) ℱ P by
-    convert this using 3 with t ω
-    rw [setIntegral_sq_simpleHolding hτ]
-  induction n with
-  | zero =>
-    have hz : (fun t ω ↦ (simpleGains τ 0 a W t ω) ^ 2 -
-        ∑ j ∈ range 0, (a j ω) ^ 2 * ((min (τ (j + 1)) t : ℝ) - (min (τ j) t : ℝ))) = 0 := by
-      ext t ω; simp [simpleGains_def]
-    rw [hz]
-    exact martingale_zero _ ℱ P
-  | succ n ih =>
-    have hτ_n : MonotoneOn τ (Set.Iic n) := hτ.mono (Set.Iic_subset_Iic.mpr (Nat.le_succ n))
-    have ha_n : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j) := fun j hj ↦ ha j (Nat.lt_succ_of_lt hj)
-    have ha_bdd_n : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C := fun j hj ↦ ha_bdd j (Nat.lt_succ_of_lt hj)
-    have hstep : τ n ≤ τ (n + 1) := hτ (Nat.le_succ n) Set.self_mem_Iic (Nat.le_succ n)
-    have hm_prev := ih hτ_n ha_n ha_bdd_n
-    have hm_step := martingale_one_step_sq_sub hW hstep (ha n (Nat.lt_succ_self n))
-      (ha_bdd n (Nat.lt_succ_self n))
-    have hcross_mart : Martingale (fun t ↦
-        (fun ω ↦ simpleGains τ n a W (τ n) ω * a n ω) *
-          (W (min (τ (n + 1)) t) - W (min (τ n) t))) ℱ P := by
-      have hm_in : StronglyMeasurable[ℱ (τ n)] (simpleGains τ n a W (τ n)) :=
-        stronglyMeasurable_simpleGains hτ_n (fun j _ ↦ (hW.adapted (τ j)).stronglyMeasurable)
-          ha_n le_rfl
-      have hξ_meas : StronglyMeasurable[ℱ (τ n)] (fun ω ↦ simpleGains τ n a W (τ n) ω * a n ω) :=
-        hm_in.mul (ha n (Nat.lt_succ_self n))
-      have hIn_L2 : MemLp (simpleGains τ n a W (τ n)) 2 P :=
-        hW.memLp_simpleGains_of_bdd hτ_n ha_n ha_bdd_n (τ n) (by norm_num)
-      obtain ⟨Cn, hCn⟩ := ha_bdd n (Nat.lt_succ_self n)
-      have hprod_L2 : MemLp (fun ω ↦ simpleGains τ n a W (τ n) ω * a n ω) 2 P := by
-        refine MemLp.of_le_mul (c := max Cn 0) hIn_L2
-          (hξ_meas.mono (ℱ.le _)).aestronglyMeasurable
-          (Filter.Eventually.of_forall fun ω ↦ ?_)
-        rw [norm_mul, mul_comm]
-        exact mul_le_mul_of_nonneg_right ((hCn ω).trans (le_max_left Cn 0)) (norm_nonneg _)
-      refine ((hW.martingale.const_min (τ (n + 1))).sub
-        (hW.martingale.const_min (τ n))).mul_left_of_eq_zero (fun t ht ↦ ?_) hξ_meas fun t ↦ ?_
-      · ext ω
-        simp [min_eq_right ht, min_eq_right (ht.trans hstep)]
-      · exact hprod_L2.integrable_mul
-          (((hW.memLp_eval _ (p := 2) (by norm_num)).sub (hW.memLp_eval _ (p := 2) (by norm_num))))
-    have hdecomp : (fun t ω ↦ (simpleGains τ (n + 1) a W t ω) ^ 2 -
-        ∑ j ∈ range (n + 1),
-          (a j ω) ^ 2 * ((min (τ (j + 1)) t : ℝ) - (min (τ j) t : ℝ))) =
-        (fun t ω ↦ (simpleGains τ n a W t ω) ^ 2 -
-          ∑ j ∈ range n, (a j ω) ^ 2 * ((min (τ (j + 1)) t : ℝ) - (min (τ j) t : ℝ))) +
-        (2 : ℝ) • (fun t ↦ (fun ω ↦ simpleGains τ n a W (τ n) ω * a n ω) *
-          (W (min (τ (n + 1)) t) - W (min (τ n) t))) +
-        (fun t ω ↦ (a n ω * (W (min (τ (n + 1)) t) ω - W (min (τ n) t) ω)) ^ 2 -
-          (a n ω) ^ 2 * ((min (τ (n + 1)) t : ℝ) - (min (τ n) t : ℝ))) := by
-      ext t ω
-      have hgains_succ : simpleGains τ (n + 1) a W t ω =
-          simpleGains τ n a W t ω + a n ω * (W (min (τ (n + 1)) t) ω - W (min (τ n) t) ω) := by
-        rw [simpleGains_def, sum_range_succ, ← simpleGains_def]
-      rw [hgains_succ, sum_range_succ]
-      simp only [Pi.add_apply, Pi.smul_apply, Pi.mul_apply, Pi.sub_apply, smul_eq_mul]
-      rcases le_total t (τ n) with ht | ht
-      · rw [min_eq_right ht, min_eq_right (ht.trans hstep), sub_self, mul_zero]
-        ring
-      · rw [simpleGains_of_ge hτ_n ht W ω]
-        ring
-    rw [hdecomp]
-    exact (hm_prev.add (hcross_mart.smul 2)).add hm_step
+  have ha₂ : ∀ j < n, MemLp (a j) 2 P := fun j hj ↦ by
+    obtain ⟨C, hC⟩ := ha_bdd j hj
+    exact MemLp.of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC)
+  convert hW.martingale_sq_simpleGains_sub hτ ha ha₂ using 3 with t ω
+  rw [setIntegral_sq_simpleHolding hτ]
+  simp only [NNReal.coe_min]
 
 end CompensatedSquare
 
-end TauCeti.Probability.IsFilteredPreBrownianReal
+end PaperLib.Probability.StochasticIntegration
 
 /-! ### Non-vacuity and anticipating right-endpoint obstruction -/
 

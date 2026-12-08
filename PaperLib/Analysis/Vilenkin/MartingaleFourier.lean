@@ -32,7 +32,7 @@ $p$-atomic series.
   $S_{M_k} f = f^{(k)}$, linearity, $L^1$ agreement, and constant-martingale evaluations.
 * `VilenkinHarmonic.vilenkinFourierCoeff_eq_zero_of_lt_of_support_vilenkinInterval`,
   `VilenkinHarmonic.vilenkinPartialSum_eq_zero_of_le_of_support_vilenkinInterval`,
-  `VilenkinHarmonic.vilenkinFejerMean_eq_zero_of_le_succ_of_support_vilenkinInterval`,
+  `VilenkinHarmonic.vilenkinFejerMean_eq_zero_of_le_of_support_vilenkinInterval`,
   `VilenkinHarmonic.vilenkinPartialSum_comp_add_right`,
   `VilenkinHarmonic.vilenkinFejerMean_comp_add_right`,
   `VilenkinHarmonic.isMeanZeroVilenkinAtom_comp_add_of_support`: low-frequency vanishing and
@@ -174,14 +174,15 @@ theorem vilenkinMartingalePartialSum_succ (m : ℕ → ℕ) (n : ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) : Measurable (vilenkinMartingalePartialSum m n f) :=
   Finset.measurable_sum _ fun i _ ↦ (measurable_vilenkinChar m i).const_mul _
 
-/-- The `n`-th Vilenkin martingale Fejér mean `σ_n f(x) = n⁻¹ * ∑ k < n, S_k f(x)`. -/
+/-- The `n`-th Vilenkin martingale Fejér mean
+`σ_n f(x) = n⁻¹ * ∑ k ∈ range n, S_{k + 1} f(x) = n⁻¹ * ∑_{k = 1}^n S_k f(x)`. -/
 noncomputable def vilenkinMartingaleFejerMean (m : ℕ → ℕ) (n : ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) (x : VilenkinGroup m) : ℂ :=
-  (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, vilenkinMartingalePartialSum m k f x
+  (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, vilenkinMartingalePartialSum m (k + 1) f x
 
 theorem vilenkinMartingaleFejerMean_def (m : ℕ → ℕ) (n : ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) (x : VilenkinGroup m) : vilenkinMartingaleFejerMean m n f x =
-      (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, vilenkinMartingalePartialSum m k f x := rfl
+      (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, vilenkinMartingalePartialSum m (k + 1) f x := rfl
 
 @[simp, grind =] theorem vilenkinMartingaleFejerMean_zero (m : ℕ → ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) (x : VilenkinGroup m) :
@@ -189,7 +190,8 @@ theorem vilenkinMartingaleFejerMean_def (m : ℕ → ℕ) (n : ℕ)
 
 @[simp, grind =] theorem vilenkinMartingaleFejerMean_one (m : ℕ → ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) (x : VilenkinGroup m) :
-    vilenkinMartingaleFejerMean m 1 f x = 0 := by simp [vilenkinMartingaleFejerMean_def]
+    vilenkinMartingaleFejerMean m 1 f x = vilenkinMartingaleFourierCoeff m f 0 := by
+  simp [vilenkinMartingaleFejerMean_def, vilenkinMartingalePartialSum_def]
 
 @[simp, grind =] theorem vilenkinMartingaleFejerMean_zero_fun (m : ℕ → ℕ) (n : ℕ)
     (x : VilenkinGroup m) : vilenkinMartingaleFejerMean m n 0 x = 0 := by
@@ -199,12 +201,13 @@ theorem vilenkinMartingaleFejerMean_def (m : ℕ → ℕ) (n : ℕ)
 @[fun_prop] theorem continuous_vilenkinMartingaleFejerMean (m : ℕ → ℕ) (n : ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) : Continuous (vilenkinMartingaleFejerMean m n f) :=
   continuous_const.mul
-    (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinMartingalePartialSum m k f)
+    (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinMartingalePartialSum m (k + 1) f)
 
 /-- Measurability of `vilenkinMartingaleFejerMean m n f` on `VilenkinGroup m`. -/
 @[fun_prop] theorem measurable_vilenkinMartingaleFejerMean (m : ℕ → ℕ) (n : ℕ)
     (f : ℕ → VilenkinGroup m → ℂ) : Measurable (vilenkinMartingaleFejerMean m n f) :=
-  (Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinMartingalePartialSum m k f).const_mul _
+  (Finset.measurable_sum _ fun k _ ↦
+    measurable_vilenkinMartingalePartialSum m (k + 1) f).const_mul _
 
 /-- The maximal Vilenkin martingale Fejér operator `σ^* f(x) = ⨆ n : ℕ, ‖σ_n f(x)‖ₑ`. -/
 noncomputable def vilenkinMartingaleFejerMax (m : ℕ → ℕ)
@@ -282,7 +285,8 @@ theorem vilenkinMartingaleFejerMean_eq_of_le {f : ℕ → VilenkinGroup m → �
     (hn : n ≤ vilenkinModulus m k) (x : VilenkinGroup m) :
     vilenkinMartingaleFejerMean m n f x = vilenkinFejerMean m n (f k) x :=
   congrArg _ (Finset.sum_congr rfl fun _ hj ↦
-    vilenkinMartingalePartialSum_eq_of_le hm hf ((Finset.mem_range.mp hj).le.trans hn) x)
+    vilenkinMartingalePartialSum_eq_of_le hm hf
+      ((Nat.succ_le_of_lt (Finset.mem_range.mp hj)).trans hn) x)
 
 /-- Exact martingale recovery at generalized moduli: `S_{M_k} f = f k` everywhere on `G_m`. -/
 theorem vilenkinMartingalePartialSum_vilenkinModulus {f : ℕ → VilenkinGroup m → ℂ}
@@ -360,7 +364,8 @@ theorem vilenkinMartingaleFejerMean_add (n : ℕ) {f g : ℕ → VilenkinGroup m
     vilenkinMartingaleFejerMean m n (f + g) x =
       vilenkinMartingaleFejerMean m n f x + vilenkinMartingaleFejerMean m n g x := by
   simp only [vilenkinMartingaleFejerMean_def, ← mul_add, ← Finset.sum_add_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ vilenkinMartingalePartialSum_add hm k hf hg x)
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦
+    vilenkinMartingalePartialSum_add hm (k + 1) hf hg x)
 
 /-- Subtractive linearity of `vilenkinMartingaleFejerMean` on Vilenkin martingales. -/
 theorem vilenkinMartingaleFejerMean_sub (n : ℕ) {f g : ℕ → VilenkinGroup m → ℂ}
@@ -369,7 +374,8 @@ theorem vilenkinMartingaleFejerMean_sub (n : ℕ) {f g : ℕ → VilenkinGroup m
     vilenkinMartingaleFejerMean m n (f - g) x =
       vilenkinMartingaleFejerMean m n f x - vilenkinMartingaleFejerMean m n g x := by
   simp only [vilenkinMartingaleFejerMean_def, ← mul_sub, ← Finset.sum_sub_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ vilenkinMartingalePartialSum_sub hm k hf hg x)
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦
+    vilenkinMartingalePartialSum_sub hm (k + 1) hf hg x)
 
 /-- Scalar linearity of `vilenkinMartingaleFejerMean` on Vilenkin martingales. -/
 theorem vilenkinMartingaleFejerMean_smul (n : ℕ) (c : ℂ) {f : ℕ → VilenkinGroup m → ℂ}
@@ -476,16 +482,15 @@ theorem vilenkinMartingalePartialSum_const {n : ℕ} (hn : 1 ≤ n) (c : ℂ) (x
         zero_mul]
   rw [h0, zero_add, ite_eq_left rfl, vilenkinChar_zero, mul_one]
 
-/-- Fejér means of the constant Vilenkin martingale `fun _ _ ↦ c` for `1 ≤ n`. -/
+/-- Fejér means of the constant Vilenkin martingale `fun _ _ ↦ c` equal `c` for `1 ≤ n`. -/
 theorem vilenkinMartingaleFejerMean_const {n : ℕ} (hn : 1 ≤ n) (c : ℂ) (x : VilenkinGroup m) :
-    vilenkinMartingaleFejerMean m n (fun _ _ ↦ c) x = ((n - 1 : ℕ) : ℂ) / (n : ℂ) * c := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [vilenkinMartingaleFejerMean_def, Finset.sum_range_succ', vilenkinMartingalePartialSum_zero,
-    add_zero]
-  have hsum : ∑ k ∈ Finset.range d,
-      vilenkinMartingalePartialSum m (k + 1) (fun _ _ ↦ c) x = (d : ℂ) * c := by
+    vilenkinMartingaleFejerMean m n (fun _ _ ↦ c) x = c := by
+  rw [vilenkinMartingaleFejerMean_def]
+  have hsum : ∑ k ∈ Finset.range n,
+      vilenkinMartingalePartialSum m (k + 1) (fun _ _ ↦ c) x = (n : ℂ) * c := by
     simp_rw [vilenkinMartingalePartialSum_const hm (Nat.le_add_left 1 _) c x]; simp
-  rw [hsum, Nat.add_sub_cancel, div_eq_mul_inv]; ring
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  rw [hsum, inv_mul_cancel_left₀ hn0]
 
 /-- Maximal Fejér bound `σ^*(c)(x) ≤ ‖c‖ₑ` for any constant Vilenkin martingale. -/
 theorem vilenkinMartingaleFejerMax_const_le (c : ℂ) (x : VilenkinGroup m) :
@@ -493,12 +498,7 @@ theorem vilenkinMartingaleFejerMax_const_le (c : ℂ) (x : VilenkinGroup m) :
   iSup_le fun n ↦ by
     rcases eq_or_ne n 0 with rfl | hn0
     · simp
-    · rw [vilenkinMartingaleFejerMean_const hm (Nat.pos_of_ne_zero hn0) c x, eNorm_mul]
-      have hle : ‖((n - 1 : ℕ) : ℂ) / (n : ℂ)‖ₑ ≤ 1 := by
-        rw [← ofReal_norm, norm_div, Complex.norm_natCast, Complex.norm_natCast]
-        exact ENNReal.ofReal_le_one.mpr
-          (div_le_one_of_le₀ (by exact_mod_cast Nat.sub_le n 1) (Nat.cast_nonneg n))
-      simpa using mul_le_mul_of_nonneg_right hle zero_le
+    · rw [vilenkinMartingaleFejerMean_const hm (Nat.pos_of_ne_zero hn0) c x]
 
 end MartingaleStabilization
 
@@ -526,15 +526,15 @@ theorem vilenkinPartialSum_eq_zero_of_le_of_support_vilenkinInterval {m : ℕ �
     rw [vilenkinFourierCoeff_eq_zero_of_lt_of_support_vilenkinInterval
       ((Finset.mem_range.mp hi).trans_le hk) hsupp hmean, zero_mul]
 
-/-- Vanishing of `σ_n a` for `n ≤ M_N + 1` when `a` is supported in `I_N(z)` with mean zero. -/
-theorem vilenkinFejerMean_eq_zero_of_le_succ_of_support_vilenkinInterval {m : ℕ → ℕ} {n N : ℕ}
-    (hn : n ≤ vilenkinModulus m N + 1) {z : VilenkinGroup m} {a : VilenkinGroup m → ℂ}
+/-- Vanishing of `σ_n a` for `n ≤ M_N` when `a` is supported in `I_N(z)` with mean zero. -/
+theorem vilenkinFejerMean_eq_zero_of_le_of_support_vilenkinInterval {m : ℕ → ℕ} {n N : ℕ}
+    (hn : n ≤ vilenkinModulus m N) {z : VilenkinGroup m} {a : VilenkinGroup m → ℂ}
     (hsupp : ∀ x ∉ vilenkinInterval m N z, a x = 0)
     (hmean : ∫ x in vilenkinInterval m N z, a x ∂(vilenkinMeasure m) = 0)
     (x : VilenkinGroup m) : vilenkinFejerMean m n a x = 0 := by
   rw [vilenkinFejerMean_def, Finset.sum_eq_zero fun k hk ↦
     vilenkinPartialSum_eq_zero_of_le_of_support_vilenkinInterval
-      (Nat.lt_succ_iff.mp ((Finset.mem_range.mp hk).trans_le hn)) hsupp hmean x, mul_zero]
+      ((Nat.succ_le_of_lt (Finset.mem_range.mp hk)).trans hn) hsupp hmean x, mul_zero]
 
 private lemma measurableAdd_vilenkinGroup (m : ℕ → ℕ) : MeasurableAdd (VilenkinGroup m) where
   measurable_const_add z := Measurable.of_eval fun j ↦
@@ -719,11 +719,12 @@ theorem summable_mul_vilenkinFejerMean_of_isSimpleVilenkinAtom {μseq : ℕ → 
     (ha : ∀ j, IsSimpleVilenkinAtom m p (a j)) (n : ℕ) (x : VilenkinGroup m) :
     Summable (fun j : ℕ ↦ μseq j * vilenkinFejerMean m n (a j) x) := by
   rw [show (fun j ↦ μseq j * vilenkinFejerMean m n (a j) x) =
-      fun j ↦ (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, μseq j * vilenkinPartialSum m k (a j) x by
+      fun j ↦ (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, μseq j * vilenkinPartialSum m (k + 1) (a j) x by
     ext j; rw [vilenkinFejerMean_def, ← mul_assoc, mul_comm (μseq j) (n : ℂ)⁻¹, mul_assoc,
       Finset.mul_sum]]
   exact (summable_sum fun k _ ↦
-    summable_mul_vilenkinPartialSum_of_isSimpleVilenkinAtom hm hp₀ hp₁ hμ ha k x).mul_left _
+    summable_mul_vilenkinPartialSum_of_isSimpleVilenkinAtom
+      hm hp₀ hp₁ hμ ha (k + 1) x).mul_left _
 
 /-- Termwise Fejér-mean commutation `σ_n f(x) = ∑' j, μseq j * σ_n (a j)(x)` (`0 < p ≤ 1`). -/
 theorem vilenkinMartingaleFejerMean_eq_tsum_of_isSimpleVilenkinAtom {μseq : ℕ → ℂ}
@@ -737,7 +738,7 @@ theorem vilenkinMartingaleFejerMean_eq_tsum_of_isSimpleVilenkinAtom {μseq : ℕ
       (vilenkinMartingalePartialSum m k f x) := fun k ↦ by
     rw [vilenkinMartingalePartialSum_eq_tsum_of_isSimpleVilenkinAtom hm hp₀ hp₁ hμ ha hf hrep k x]
     exact (summable_mul_vilenkinPartialSum_of_isSimpleVilenkinAtom hm hp₀ hp₁ hμ ha k x).hasSum
-  refine (((hasSum_sum (s := Finset.range n) fun k _ ↦ hpart k).mul_left (n : ℂ)⁻¹).congr_fun
+  refine (((hasSum_sum (s := Finset.range n) fun k _ ↦ hpart (k + 1)).mul_left (n : ℂ)⁻¹).congr_fun
     fun j ↦ ?_).tsum_eq.symm
   rw [vilenkinFejerMean_def, ← mul_assoc, mul_comm (μseq j) (n : ℂ)⁻¹, mul_assoc, Finset.mul_sum]
 
@@ -762,7 +763,7 @@ end AtomicCommutation
 
 /-- Benchmark check on the Walsh–Paley (`m ≡ 2`) and ternary Vilenkin (`m ≡ 3`) groups:
 exact dyadic martingale recovery `S_{2^k} f = f k`, maximal Fejér bound `σ^*(1) ≤ 1`, and
-low-frequency vanishing (`S_3 a = 0`, `σ_4 a = 0`) vs exact recovery (`S_9 a(0) = 1`) for a
+low-frequency vanishing (`S_3 a = 0`, `σ_3 a = 0`) vs exact recovery (`S_9 a(0) = 1`) for a
 supported ternary level-`1` mean-zero atom `a`. -/
 theorem walshPaley_and_ternary_martingaleFourier_check
     {f : ℕ → VilenkinGroup (fun _ : ℕ ↦ 2) → ℂ}
@@ -773,7 +774,7 @@ theorem walshPaley_and_ternary_martingaleFourier_check
       fun u ↦ if u 0 = 0 then (if u 1 = 0 then 1 else if u 1 = 1 then -1 else 0) else 0
     vilenkinMartingalePartialSum (fun _ ↦ 2) (2 ^ k) f x = f k x ∧
       vilenkinMartingaleFejerMax (fun _ ↦ 2) (fun _ _ ↦ (1 : ℂ)) x ≤ 1 ∧
-      vilenkinPartialSum m₃ 3 a y = 0 ∧ vilenkinFejerMean m₃ 4 a y = 0 ∧
+      vilenkinPartialSum m₃ 3 a y = 0 ∧ vilenkinFejerMean m₃ 3 a y = 0 ∧
       vilenkinPartialSum m₃ 9 a 0 = 1 := by
   intro m₃ a; have hm₂ : ∀ j : ℕ, 2 ≤ (fun _ : ℕ ↦ 2) j := fun _ ↦ le_rfl
   have ha_const2 : ∀ u v : VilenkinGroup m₃, v ∈ vilenkinInterval m₃ 2 u → a v = a u :=
@@ -813,7 +814,7 @@ theorem walshPaley_and_ternary_martingaleFourier_check
   · simpa using vilenkinMartingaleFejerMax_const_le hm₂ 1 x
   · exact vilenkinPartialSum_eq_zero_of_le_of_support_vilenkinInterval
       (by rw [ternary_vilenkinModulus]; norm_num) ha_supp ha_mean y
-  · exact vilenkinFejerMean_eq_zero_of_le_succ_of_support_vilenkinInterval
+  · exact vilenkinFejerMean_eq_zero_of_le_of_support_vilenkinInterval
       (by rw [ternary_vilenkinModulus]; norm_num) ha_supp ha_mean y
   · rw [show (9 : ℕ) = vilenkinModulus m₃ 2 by rw [ternary_vilenkinModulus]; norm_num,
       vilenkinPartialSum_vilenkinModulus_eq_vilenkinIntervalAvg 2 ha_int 0,

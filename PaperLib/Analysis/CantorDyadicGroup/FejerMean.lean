@@ -28,8 +28,9 @@ Walsh–Fejér means `walshFejerMean` with their convolution representations and
 * `CantorDyadicGroup.fejerKernel_two_pow_sub_one`,
   `CantorDyadicGroup.abs_mul_fejerKernel_two_pow_sub_one_le`: Rademacher-product expansion and
   domination for `fejerKernel (2 ^ n - 1)`.
-* `CantorDyadicGroup.integral_dyadicSubgroup_abs_fejerKernel_le`: Goginava–Tephnadze's localized
-  `L¹(haar)` estimate on `dyadicSubgroup M`.
+* `CantorDyadicGroup.integral_dyadicSubgroup_abs_fejerKernel_le_of_lt`,
+  `CantorDyadicGroup.integral_dyadicSubgroup_abs_fejerKernel_le`: Goginava–Tephnadze's localized
+  `L¹(haar)` estimates on `dyadicSubgroup M`.
 * `CantorDyadicGroup.walshPartialSum`, `CantorDyadicGroup.walshFejerMean`,
   `CantorDyadicGroup.walshPartialSum_eq_integral`, `CantorDyadicGroup.walshFejerMean_eq_integral`,
   `CantorDyadicGroup.abs_walshFejerMean_le_of_bdd`: Walsh–Fourier partial sums and Cesàro means.
@@ -56,9 +57,6 @@ private theorem zmod2_eq_zero_or_one : ∀ a : ZMod 2, a = 0 ∨ a = 1
   | ⟨0, _⟩ => .inl rfl
   | ⟨1, _⟩ => .inr rfl
   | ⟨n + 2, h⟩ => by change n + 2 < 2 at h; omega
-
-private theorem zmod2_add_self (a : ZMod 2) : a + a = 0 := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;> decide
 
 private theorem walsh_two_pow_add_of_lt {m k : ℕ} (hk : k < 2 ^ m) (x : CantorDyadicGroup) :
     walsh (2 ^ m + k) x = walsh (2 ^ m) x * walsh k x := by
@@ -580,59 +578,23 @@ private theorem abs_natCast_mul_fejerKernel_add_two_pow_le {m r : ℕ} (hr1 : 1 
     abs_of_nonneg (mul_nonneg (by positivity) (dirichletKernel_two_pow_nonneg m x))] at h2
   linarith
 
-private noncomputable def twoOnesBitBound (k l m : ℕ) : ℝ :=
-  if m ≤ k then 2 * (4 : ℝ) ^ m else if m ≤ l then (2 : ℝ) ^ (m + k - 1) else 0
-
-private theorem twoOnesBitBound_nonneg (k l m : ℕ) : 0 ≤ twoOnesBitBound k l m := by
-  simp only [twoOnesBitBound]; split_ifs <;> positivity
-
-private theorem abs_natCast_mul_fejerKernel_le_sum_bits {k l : ℕ} (hkl : k < l)
-    {y : CantorDyadicGroup} (hyk : y k = 1) (hyl : y l = 1)
-    (hy0 : ∀ i ≤ l, i ≠ k → i ≠ l → y i = 0) (N n : ℕ) (hn : n < 2 ^ N) :
-    |((n : ℕ) : ℝ) * fejerKernel n y| ≤ ∑ m ∈ Finset.range N, twoOnesBitBound k l m := by
+private theorem abs_natCast_mul_fejerKernel_le_sum_two_pow (y : CantorDyadicGroup)
+    (N n : ℕ) (hn : n < 2 ^ N) :
+    |((n : ℕ) : ℝ) * fejerKernel n y| ≤
+      ∑ m ∈ Finset.range N,
+        ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) := by
   induction N generalizing n with
   | zero =>
     have hn0 : n = 0 := by omega
     subst hn0; simp
   | succ N ih =>
-    have hstep_bound : (2 : ℝ) ^ N * fejerKernel (2 ^ N) y +
-        (2 : ℝ) ^ N * dirichletKernel (2 ^ N) y ≤ twoOnesBitBound k l N := by
-      simp only [twoOnesBitBound]
-      split_ifs with hNk hNl
-      · have hysub : y ∈ dyadicSubgroup N := mem_dyadicSubgroup_iff.mpr fun i hi ↦
-          hy0 i ((hi.trans_le hNk).le.trans hkl.le) (by omega) (by omega)
-        have h1 : fejerKernel (2 ^ N) y ≤ (2 : ℝ) ^ N := by
-          have := fejerKernel_two_pow_le N y
-          have : (1 : ℝ) ≤ (2 : ℝ) ^ N := one_le_pow₀ (by norm_num)
-          linarith
-        have h1' : (2 : ℝ) ^ N * fejerKernel (2 ^ N) y ≤ (4 : ℝ) ^ N := by
-          calc (2 : ℝ) ^ N * fejerKernel (2 ^ N) y
-              ≤ (2 : ℝ) ^ N * (2 : ℝ) ^ N := mul_le_mul_of_nonneg_left h1 (by positivity)
-            _ = (4 : ℝ) ^ N := by rw [← mul_pow]; norm_num
-        have h2 : (2 : ℝ) ^ N * dirichletKernel (2 ^ N) y = (4 : ℝ) ^ N := by
-          rw [dirichletKernel_two_pow, ite_eq_left_iff.mpr (fun h ↦ absurd hysub h),
-            ← mul_pow]; norm_num
-        linarith
-      · have hkN : k < N := not_le.mp hNk
-        have hycos : y ∈ dyadicCoset N (ofSeq fun i ↦ if i = k then 1 else 0) :=
-          mem_dyadicCoset_iff.mpr fun i hi ↦ by
-            by_cases hik : i = k
-            · subst hik; simp [hyk]
-            · simp [hik, hy0 i (hi.le.trans hNl) hik (by omega)]
-        rw [fejerKernel_two_pow_of_mem_dyadicCoset_single hkN hycos,
-          dirichletKernel_two_pow_of_one hkN hyk, mul_zero, add_zero]
-        have hpow : (2 : ℝ) ^ N * ((2 : ℝ) ^ k / 2) = (2 : ℝ) ^ (N + k - 1) := by
-          obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ N + k)
-          rw [hd, Nat.add_sub_cancel]
-          have hadd : (2 : ℝ) ^ N * (2 : ℝ) ^ k = (2 : ℝ) ^ (d + 1) := by rw [← pow_add, hd]
-          rw [pow_succ'] at hadd; linarith
-        exact hpow.le
-      · have hlN : l < N := not_le.mp hNl
-        rw [fejerKernel_two_pow_of_two_ones hkl hlN hyk hyl,
-          dirichletKernel_two_pow_of_one (hkl.trans hlN) hyk]; simp
+    have hterm_nn : ∀ m : ℕ, 0 ≤
+        (2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y :=
+      fun m ↦ add_nonneg (mul_nonneg (by positivity) (fejerKernel_two_pow_nonneg m y))
+        (mul_nonneg (by positivity) (dirichletKernel_two_pow_nonneg m y))
     rw [Finset.sum_range_succ]
     by_cases hlt : n < 2 ^ N
-    · exact (ih n hlt).trans (le_add_of_nonneg_right (twoOnesBitBound_nonneg k l N))
+    · exact (ih n hlt).trans (le_add_of_nonneg_right (hterm_nn N))
     · let r := n - 2 ^ N
       have hr_lt : r < 2 ^ N := by
         have : 2 ^ (N + 1) = 2 ^ N + 2 ^ N := by ring
@@ -647,8 +609,7 @@ private theorem abs_natCast_mul_fejerKernel_le_sum_bits {k l : ℕ} (hkl : k < l
           rw [abs_of_nonneg (mul_nonneg (by positivity) (fejerKernel_two_pow_nonneg N y))]
           have := dirichletKernel_two_pow_nonneg N y
           nlinarith [show (0 : ℝ) < (2 : ℝ) ^ N by positivity]
-        exact (hle.trans hstep_bound).trans
-          (le_add_of_nonneg_left (Finset.sum_nonneg fun m _ ↦ twoOnesBitBound_nonneg k l m))
+        exact hle.trans (le_add_of_nonneg_left (Finset.sum_nonneg fun m _ ↦ hterm_nn m))
       · have hr1 : 1 ≤ r := Nat.pos_of_ne_zero hr_ne
         have htri := abs_natCast_mul_fejerKernel_add_two_pow_le hr1 hr_lt y
         have hdir : (r : ℝ) * dirichletKernel (2 ^ N) y ≤
@@ -657,6 +618,61 @@ private theorem abs_natCast_mul_fejerKernel_le_sum_bits {k l : ℕ} (hkl : k < l
             (dirichletKernel_two_pow_nonneg N y)
         have hih := ih r hr_lt
         linarith
+
+private theorem two_pow_fejer_add_dirichlet_le_of_le {m k : ℕ} (hmk : m ≤ k)
+    {y : CantorDyadicGroup} (hy0 : ∀ i < k, y i = 0) :
+    (2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y ≤
+      2 * (4 : ℝ) ^ m := by
+  have hysub : y ∈ dyadicSubgroup m := mem_dyadicSubgroup_iff.mpr fun i hi ↦
+    hy0 i (hi.trans_le hmk)
+  have h1 : fejerKernel (2 ^ m) y ≤ (2 : ℝ) ^ m := by
+    have := fejerKernel_two_pow_le m y
+    have : (1 : ℝ) ≤ (2 : ℝ) ^ m := one_le_pow₀ (by norm_num)
+    linarith
+  have h1' : (2 : ℝ) ^ m * fejerKernel (2 ^ m) y ≤ (4 : ℝ) ^ m := by
+    calc (2 : ℝ) ^ m * fejerKernel (2 ^ m) y
+        ≤ (2 : ℝ) ^ m * (2 : ℝ) ^ m := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = (4 : ℝ) ^ m := by rw [← mul_pow]; norm_num
+  have h2 : (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y = (4 : ℝ) ^ m := by
+    rw [dirichletKernel_two_pow, ite_eq_left_iff.mpr (fun h ↦ absurd hysub h), ← mul_pow]
+    norm_num
+  linarith
+
+private theorem two_pow_fejer_add_dirichlet_le_of_first_one {m k : ℕ} (hkm : k < m)
+    {y : CantorDyadicGroup} (hyk : y k = 1) :
+    (2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y ≤
+      (2 : ℝ) ^ (m + k - 1) := by
+  rw [dirichletKernel_two_pow_of_one hkm hyk, mul_zero, add_zero]
+  have hfejer : fejerKernel (2 ^ m) y ≤ (2 : ℝ) ^ k / 2 := by
+    rw [fejerKernel_two_pow]
+    split_ifs with hsub hex
+    · have := mem_dyadicSubgroup_iff.mp hsub k hkm
+      simp [hyk] at this
+    · obtain ⟨_, hyt⟩ := Classical.choose_spec hex
+      set t := Classical.choose hex
+      have hk_eq : k = t := by simpa [hyk] using mem_dyadicCoset_iff.mp hyt k hkm
+      rw [hk_eq]
+    · positivity
+  have hpow : (2 : ℝ) ^ m * ((2 : ℝ) ^ k / 2) = (2 : ℝ) ^ (m + k - 1) := by
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ m + k)
+    rw [hd, Nat.add_sub_cancel]
+    have hadd : (2 : ℝ) ^ m * (2 : ℝ) ^ k = (2 : ℝ) ^ (d + 1) := by rw [← pow_add, hd]
+    rw [pow_succ'] at hadd; linarith
+  exact (mul_le_mul_of_nonneg_left hfejer (by positivity)).trans_eq hpow
+
+private theorem sum_range_two_mul_four_pow_le {k l : ℕ} (hkl : k < l) :
+    ∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m ≤ 2 * (2 : ℝ) ^ (k + l) := by
+  have h4 := sum_four_pow_sub_one (k + 1)
+  have hsum4 : ∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m =
+      2 * ∑ m ∈ Finset.range (k + 1), (4 : ℝ) ^ m := by rw [Finset.mul_sum]
+  have h4k : (4 : ℝ) ^ (k + 1) ≤ 2 * (2 : ℝ) ^ (k + l) := by
+    have h4_eq : (4 : ℝ) ^ (k + 1) = (2 : ℝ) ^ (2 * k + 2) := by
+      calc (4 : ℝ) ^ (k + 1) = ((2 : ℝ) ^ 2) ^ (k + 1) := by norm_num
+        _ = (2 : ℝ) ^ (2 * k + 2) := by rw [← pow_mul]; ring
+    have h2_eq : 2 * (2 : ℝ) ^ (k + l) = (2 : ℝ) ^ (k + l + 1) := by rw [pow_succ']
+    rw [h4_eq, h2_eq]; exact pow_le_pow_right₀ (by norm_num) (by omega)
+  have hpos : (0 : ℝ) < (2 : ℝ) ^ (k + l) := by positivity
+  linarith
 
 private theorem sum_Ico_two_pow_add_le {k l : ℕ} (hkl : k ≤ l) :
     ∑ m ∈ Finset.Ico (k + 1) (l + 1), (2 : ℝ) ^ (m + k - 1) ≤ (2 : ℝ) ^ (k + l) := by
@@ -673,63 +689,65 @@ private theorem sum_Ico_two_pow_add_le {k l : ℕ} (hkl : k ≤ l) :
 
 private theorem abs_natCast_mul_fejerKernel_le_of_two_ones {n k l : ℕ} (hkl : k < l)
     {y : CantorDyadicGroup} (hyk : y k = 1) (hyl : y l = 1)
-    (hy0 : ∀ i ≤ l, i ≠ k → i ≠ l → y i = 0) :
-    |((n : ℕ) : ℝ) * fejerKernel n y| ≤ 4 * (2 : ℝ) ^ (k + l) := by
+    (hy0 : ∀ i < k, y i = 0) :
+    |((n : ℕ) : ℝ) * fejerKernel n y| ≤ 3 * (2 : ℝ) ^ (k + l) := by
   let N := max (n + 1) (l + 1)
   have hnN : n < 2 ^ N := (Nat.lt_succ_self n).trans_le
     ((le_max_left _ _).trans (Nat.le_of_lt (Nat.lt_two_pow_self)))
   have hlN : l + 1 ≤ N := le_max_right _ _
-  have hsum_eq : ∑ m ∈ Finset.range N, twoOnesBitBound k l m =
-      (∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m) +
-        ∑ m ∈ Finset.Ico (k + 1) (l + 1), (2 : ℝ) ^ (m + k - 1) := by
-    rw [range_eq_union_Ico hlN, Finset.sum_union (disjoint_range_Ico _ _),
-      range_eq_union_Ico (by omega : k + 1 ≤ l + 1), Finset.sum_union (disjoint_range_Ico _ _)]
-    have hz : ∑ m ∈ Finset.Ico (l + 1) N, twoOnesBitBound k l m = 0 :=
-      Finset.sum_eq_zero fun m hm ↦ by
-        have hlm : l < m := (Finset.mem_Ico.mp hm).1
-        simp [twoOnesBitBound, not_le.mpr (hkl.trans hlm), not_le.mpr hlm]
-    have hlo : ∑ m ∈ Finset.range (k + 1), twoOnesBitBound k l m =
-        ∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m :=
-      Finset.sum_congr rfl fun m hm ↦ by
-        simp [twoOnesBitBound, Nat.le_of_lt_succ (Finset.mem_range.mp hm)]
-    have hhi : ∑ m ∈ Finset.Ico (k + 1) (l + 1), twoOnesBitBound k l m =
-        ∑ m ∈ Finset.Ico (k + 1) (l + 1), (2 : ℝ) ^ (m + k - 1) :=
-      Finset.sum_congr rfl fun m hm ↦ by
-        obtain ⟨hkm, hml⟩ := Finset.mem_Ico.mp hm
-        simp [twoOnesBitBound, show ¬ m ≤ k by omega, Nat.le_of_lt_succ hml]
-    rw [hz, hlo, hhi, add_zero]
-  have hlo_bound : ∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m ≤ 2 * (2 : ℝ) ^ (k + l) := by
-    have h4 := sum_four_pow_sub_one (k + 1)
-    have hsum4 : ∑ m ∈ Finset.range (k + 1), 2 * (4 : ℝ) ^ m =
-        2 * ∑ m ∈ Finset.range (k + 1), (4 : ℝ) ^ m := by rw [Finset.mul_sum]
-    have h4k : (4 : ℝ) ^ (k + 1) ≤ 2 * (2 : ℝ) ^ (k + l) := by
-      have h4_eq : (4 : ℝ) ^ (k + 1) = (2 : ℝ) ^ (2 * k + 2) := by
-        calc (4 : ℝ) ^ (k + 1) = ((2 : ℝ) ^ 2) ^ (k + 1) := by norm_num
-          _ = (2 : ℝ) ^ (2 * k + 2) := by rw [← pow_mul]; ring
-      have h2_eq : 2 * (2 : ℝ) ^ (k + l) = (2 : ℝ) ^ (k + l + 1) := by rw [pow_succ']
-      rw [h4_eq, h2_eq]; exact pow_le_pow_right₀ (by norm_num) (by omega)
-    have hpos : (0 : ℝ) < (2 : ℝ) ^ (k + l) := by positivity
-    linarith
-  have hhi_bound := sum_Ico_two_pow_add_le hkl.le
-  have hbits := abs_natCast_mul_fejerKernel_le_sum_bits hkl hyk hyl hy0 N n hnN
-  have hpos : (0 : ℝ) < (2 : ℝ) ^ (k + l) := by positivity
-  rw [hsum_eq] at hbits
+  have hbits := abs_natCast_mul_fejerKernel_le_sum_two_pow y N n hnN
+  rw [range_eq_union_Ico hlN, Finset.sum_union (disjoint_range_Ico _ _),
+    range_eq_union_Ico (by omega : k + 1 ≤ l + 1), Finset.sum_union (disjoint_range_Ico _ _)]
+    at hbits
+  have hlo : ∑ m ∈ Finset.range (k + 1),
+      ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) ≤
+      2 * (2 : ℝ) ^ (k + l) :=
+    (Finset.sum_le_sum fun m hm ↦ two_pow_fejer_add_dirichlet_le_of_le
+      (Nat.le_of_lt_succ (Finset.mem_range.mp hm)) hy0).trans
+      (sum_range_two_mul_four_pow_le hkl)
+  have hmid : ∑ m ∈ Finset.Ico (k + 1) (l + 1),
+      ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) ≤
+      (2 : ℝ) ^ (k + l) :=
+    (Finset.sum_le_sum fun m hm ↦ two_pow_fejer_add_dirichlet_le_of_first_one
+      (Finset.mem_Ico.mp hm).1 hyk).trans (sum_Ico_two_pow_add_le hkl.le)
+  have hhi : ∑ m ∈ Finset.Ico (l + 1) N,
+      ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) = 0 :=
+    Finset.sum_eq_zero fun m hm ↦ by
+      have hlm : l < m := (Finset.mem_Ico.mp hm).1
+      rw [fejerKernel_two_pow_of_two_ones hkl hlm hyk hyl,
+        dirichletKernel_two_pow_of_one (hkl.trans hlm) hyk]; ring
   linarith
 
-private theorem abs_fejerKernel_le_natCast {n : ℕ} (hn : 1 ≤ n) (y : CantorDyadicGroup) :
-    |fejerKernel n y| ≤ n := by
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  rw [fejerKernel_eq_sum_range, abs_mul, abs_of_pos (inv_pos.mpr hn_pos)]
-  calc (n : ℝ)⁻¹ * |∑ k ∈ Finset.range n, dirichletKernel (k + 1) y|
-      ≤ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, |dirichletKernel (k + 1) y| :=
-        mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)
-    _ ≤ (n : ℝ)⁻¹ * ∑ _k ∈ Finset.range n, (n : ℝ) := by
-        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k hk ↦ ?_) (by positivity)
-        exact (abs_dirichletKernel_le (k + 1) y).trans
-          (by exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hk))
-    _ = n := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc,
-          inv_mul_cancel₀ hn_pos.ne', one_mul]
+private theorem abs_fejerKernel_le_of_first_one {n k : ℕ} (hn : 2 ^ (k + 1) ≤ n)
+    {y : CantorDyadicGroup} (hyk : y k = 1) (hy0 : ∀ i < k, y i = 0) :
+    |fejerKernel n y| ≤ 3 * (2 : ℝ) ^ k := by
+  have hn0 : n ≠ 0 := by have := Nat.one_le_two_pow (n := k + 1); omega
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
+  let s := Nat.log 2 n
+  have hs_le : 2 ^ s ≤ n := Nat.pow_log_le_self 2 hn0
+  have hs_lt : n < 2 ^ (s + 1) := Nat.lt_pow_succ_log_self (by decide) n
+  have hks : k < s := Nat.le_log_of_pow_le (by decide) hn
+  have hbits := abs_natCast_mul_fejerKernel_le_sum_two_pow y (s + 1) n hs_lt
+  rw [range_eq_union_Ico (by omega : k + 1 ≤ s + 1),
+    Finset.sum_union (disjoint_range_Ico _ _)] at hbits
+  have hlo : ∑ m ∈ Finset.range (k + 1),
+      ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) ≤
+      2 * (2 : ℝ) ^ (k + s) :=
+    (Finset.sum_le_sum fun m hm ↦ two_pow_fejer_add_dirichlet_le_of_le
+      (Nat.le_of_lt_succ (Finset.mem_range.mp hm)) hy0).trans
+      (sum_range_two_mul_four_pow_le hks)
+  have hhi : ∑ m ∈ Finset.Ico (k + 1) (s + 1),
+      ((2 : ℝ) ^ m * fejerKernel (2 ^ m) y + (2 : ℝ) ^ m * dirichletKernel (2 ^ m) y) ≤
+      (2 : ℝ) ^ (k + s) :=
+    (Finset.sum_le_sum fun m hm ↦ two_pow_fejer_add_dirichlet_le_of_first_one
+      (Finset.mem_Ico.mp hm).1 hyk).trans (sum_Ico_two_pow_add_le hks.le)
+  have hmul : (n : ℝ) * |fejerKernel n y| ≤ (n : ℝ) * (3 * (2 : ℝ) ^ k) := by
+    rw [abs_mul, abs_of_pos hn_pos] at hbits
+    have h2s : (2 : ℝ) ^ s ≤ (n : ℝ) := by exact_mod_cast hs_le
+    have hpow : (2 : ℝ) ^ (k + s) = (2 : ℝ) ^ s * (2 : ℝ) ^ k := by rw [add_comm, pow_add]
+    have h2k_pos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
+    nlinarith
+  exact le_of_mul_le_mul_left hmul hn_pos
 
 private theorem setIntegral_le_haarReal_mul {s : Set CantorDyadicGroup} (hs : MeasurableSet s)
     {f : CantorDyadicGroup → ℝ} (hf : Integrable f haar) {C : ℝ} (hpt : ∀ t ∈ s, f t ≤ C) :
@@ -737,143 +755,97 @@ private theorem setIntegral_le_haarReal_mul {s : Set CantorDyadicGroup} (hs : Me
   (setIntegral_mono_on hf.integrableOn (integrableOn_const (by simp)) hs hpt).trans_eq
     (by rw [setIntegral_const, smul_eq_mul])
 
-/-- Localized `L¹(haar)` estimate for `fejerKernel n (x + ·)` on `dyadicSubgroup M` when `x`
-lies in a dyadic coset carrying two flipped coordinates `k < l < M` (or one flipped coordinate
-`k < l = M`). -/
+/-- Localized `L¹(haar)` estimate with `n⁻¹` decay for `fejerKernel n (x + ·)` on
+`dyadicSubgroup M` when `x` lies in a dyadic coset carrying two flipped coordinates `k < l < M`. -/
+theorem integral_dyadicSubgroup_abs_fejerKernel_le_of_lt {n M k l : ℕ}
+    (hn : 1 ≤ n) (hkl : k < l) (hlM : l < M) {x : CantorDyadicGroup}
+    (hx : x ∈ dyadicCoset (l + 1) (ofSeq fun i ↦ if i = k ∨ i = l then 1 else 0)) :
+    ∫ t in (dyadicSubgroup M : Set CantorDyadicGroup), |fejerKernel n (x + t)| ∂haar ≤
+      3 * (n : ℝ)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hint_fn : Integrable (fun t ↦ |fejerKernel n (x + t)|) haar := by
+    have hcomp : (fun t ↦ |fejerKernel n (x + t)|) =
+        fun t ↦ |fejerKernel n (t + x)| := funext fun t ↦ by rw [add_comm]
+    rw [hcomp]; exact (integrable_fejerKernel n).abs.comp_add_right x
+  have hpt : ∀ t ∈ (dyadicSubgroup M : Set CantorDyadicGroup),
+      |fejerKernel n (x + t)| ≤ 3 * (n : ℝ)⁻¹ * (2 : ℝ) ^ (k + l) := by
+    intro t ht
+    have hcoord : ∀ i < l + 1, (x + t) i = x i := fun i hi ↦ by
+      simp [mem_dyadicSubgroup_iff.mp ht i (hi.trans_le hlM)]
+    have hyk : (x + t) k = 1 := by
+      rw [hcoord k (by omega)]; simpa using mem_dyadicCoset_iff.mp hx k (by omega)
+    have hyl : (x + t) l = 1 := by
+      rw [hcoord l (Nat.lt_succ_self l)]
+      simpa using mem_dyadicCoset_iff.mp hx l (Nat.lt_succ_self l)
+    have hy0 : ∀ i < k, (x + t) i = 0 := fun i hik ↦ by
+      rw [hcoord i (by omega)]
+      have := mem_dyadicCoset_iff.mp hx i (by omega)
+      simpa [hik.ne, (hik.trans hkl).ne] using this
+    have hmul := abs_natCast_mul_fejerKernel_le_of_two_ones (n := n) hkl hyk hyl hy0
+    rw [abs_mul, abs_of_pos hn_pos] at hmul
+    have hdiv := (le_div_iff₀' hn_pos).mpr hmul
+    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hdiv
+  have hz : (2 : ℝ)⁻¹ ^ M * (2 : ℝ) ^ (k + l) = (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by
+    rw [inv_pow, ← zpow_natCast (2 : ℝ) M, ← zpow_neg, ← zpow_natCast (2 : ℝ) (k + l),
+      ← zpow_add₀ (by norm_num), sub_eq_add_neg, add_comm, Nat.cast_add]
+  calc ∫ t in (dyadicSubgroup M : Set CantorDyadicGroup), |fejerKernel n (x + t)| ∂haar
+      ≤ haar.real (dyadicSubgroup M : Set CantorDyadicGroup) *
+          (3 * (n : ℝ)⁻¹ * (2 : ℝ) ^ (k + l)) :=
+        setIntegral_le_haarReal_mul (measurableSet_dyadicSubgroup M) hint_fn hpt
+    _ = 3 * (n : ℝ)⁻¹ * ((2 : ℝ)⁻¹ ^ M * (2 : ℝ) ^ (k + l)) := by
+        rw [← dyadicFirstCoset_def, haarReal_dyadicFirstCoset]; ring
+    _ = 3 * (n : ℝ)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by rw [hz]
+
+/-- Goginava–Tephnadze's localized `L¹(haar)` estimate for `fejerKernel n (x + ·)` on
+`dyadicSubgroup M` (`2 ^ M ≤ n`) when `x` lies in a dyadic coset carrying two flipped coordinates
+`k < l < M` or one flipped coordinate `k < l = M`. -/
 theorem integral_dyadicSubgroup_abs_fejerKernel_le {n M k l : ℕ}
     (hn : 2 ^ M ≤ n) (hkl : k < l) (hlM : l ≤ M) {x : CantorDyadicGroup}
     (hx : (l < M ∧ x ∈ dyadicCoset (l + 1) (ofSeq fun i ↦ if i = k ∨ i = l then 1 else 0)) ∨
       (l = M ∧ x ∈ dyadicCoset M (ofSeq fun i ↦ if i = k then 1 else 0))) :
     ∫ t in (dyadicSubgroup M : Set CantorDyadicGroup), |fejerKernel n (x + t)| ∂haar ≤
-      4 * (n : ℝ) * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by
-  have hn1 : 1 ≤ n := Nat.one_le_two_pow.trans hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hn_ge_one : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-  have hint_fn : Integrable (fun t ↦ |fejerKernel n (x + t)|) haar := by
-    have hcomp : (fun t ↦ |fejerKernel n (x + t)|) =
-        fun t ↦ |fejerKernel n (t + x)| := funext fun t ↦ by rw [add_comm]
-    rw [hcomp]; exact (integrable_fejerKernel n).abs.comp_add_right x
+      3 * (2 : ℝ) ^ ((k + l : ℤ) - 2 * (M : ℤ)) := by
   rcases hx with ⟨hlM', hxc⟩ | ⟨rfl, hxc⟩
-  · have hpt : ∀ t ∈ (dyadicSubgroup M : Set CantorDyadicGroup),
-        |fejerKernel n (x + t)| ≤ 4 * (2 : ℝ) ^ (k + l) / (n : ℝ) := by
-      intro t ht
-      have hcoord : ∀ i < l + 1, (x + t) i = x i := fun i hi ↦ by
-        simp [mem_dyadicSubgroup_iff.mp ht i (hi.trans_le hlM')]
-      have hyk : (x + t) k = 1 := by
-        rw [hcoord k (by omega)]; simpa using mem_dyadicCoset_iff.mp hxc k (by omega)
-      have hyl : (x + t) l = 1 := by
-        rw [hcoord l (Nat.lt_succ_self l)]
-        simpa using mem_dyadicCoset_iff.mp hxc l (Nat.lt_succ_self l)
-      have hy0 : ∀ i ≤ l, i ≠ k → i ≠ l → (x + t) i = 0 := fun i hil hik hil' ↦ by
-        rw [hcoord i (Nat.lt_succ_of_le hil)]
-        have := mem_dyadicCoset_iff.mp hxc i (Nat.lt_succ_of_le hil)
-        simpa [hik, hil'] using this
-      have hmul := abs_natCast_mul_fejerKernel_le_of_two_ones (n := n) hkl hyk hyl hy0
-      rw [abs_mul, abs_of_pos hn_pos] at hmul
-      exact (le_div_iff₀' hn_pos).mpr hmul
-    have hz : (2 : ℝ)⁻¹ ^ M * (2 : ℝ) ^ (k + l) = (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by
-      rw [inv_pow, ← zpow_natCast (2 : ℝ) M, ← zpow_neg, ← zpow_natCast (2 : ℝ) (k + l),
-        ← zpow_add₀ (by norm_num), sub_eq_add_neg, add_comm, Nat.cast_add]
+  · have hlt := integral_dyadicSubgroup_abs_fejerKernel_le_of_lt
+      (Nat.one_le_two_pow.trans hn) hkl hlM' hxc
+    have hinv : (n : ℝ)⁻¹ ≤ ((2 : ℝ) ^ M)⁻¹ :=
+      inv_anti₀ (by positivity) (by exact_mod_cast hn)
+    have hz : ((2 : ℝ) ^ M)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) =
+        (2 : ℝ) ^ ((k + l : ℤ) - 2 * (M : ℤ)) := by
+      rw [← zpow_natCast (2 : ℝ) M, ← zpow_neg, ← zpow_add₀ (by norm_num)]
+      congr 1; ring
     calc ∫ t in (dyadicSubgroup M : Set CantorDyadicGroup), |fejerKernel n (x + t)| ∂haar
-        ≤ haar.real (dyadicSubgroup M : Set CantorDyadicGroup) *
-            (4 * (2 : ℝ) ^ (k + l) / (n : ℝ)) :=
-          setIntegral_le_haarReal_mul (measurableSet_dyadicSubgroup M) hint_fn hpt
-      _ = 4 * ((2 : ℝ)⁻¹ ^ M * (2 : ℝ) ^ (k + l)) / (n : ℝ) := by
+        ≤ 3 * (n : ℝ)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := hlt
+      _ ≤ 3 * ((2 : ℝ) ^ M)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by gcongr
+      _ = 3 * (((2 : ℝ) ^ M)⁻¹ * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ))) := by ring
+      _ = 3 * (2 : ℝ) ^ ((k + l : ℤ) - 2 * (M : ℤ)) := by rw [hz]
+  · have hint_fn : Integrable (fun t ↦ |fejerKernel n (x + t)|) haar := by
+      have hcomp : (fun t ↦ |fejerKernel n (x + t)|) =
+          fun t ↦ |fejerKernel n (t + x)| := funext fun t ↦ by rw [add_comm]
+      rw [hcomp]; exact (integrable_fejerKernel n).abs.comp_add_right x
+    have hnk : 2 ^ (k + 1) ≤ n := (Nat.pow_le_pow_right (by decide) hkl).trans hn
+    have hpt : ∀ t ∈ (dyadicSubgroup l : Set CantorDyadicGroup),
+        |fejerKernel n (x + t)| ≤ 3 * (2 : ℝ) ^ k := by
+      intro t ht
+      have hcoord : ∀ i < l, (x + t) i = x i := fun i hi ↦ by
+        simp [mem_dyadicSubgroup_iff.mp ht i hi]
+      have hyk : (x + t) k = 1 := by
+        rw [hcoord k hkl]; simpa using mem_dyadicCoset_iff.mp hxc k hkl
+      have hy0 : ∀ i < k, (x + t) i = 0 := fun i hik ↦ by
+        rw [hcoord i (hik.trans hkl)]
+        have := mem_dyadicCoset_iff.mp hxc i (hik.trans hkl)
+        simpa [hik.ne] using this
+      exact abs_fejerKernel_le_of_first_one hnk hyk hy0
+    have hz : (2 : ℝ)⁻¹ ^ l * (2 : ℝ) ^ k = (2 : ℝ) ^ ((k + l : ℤ) - 2 * (l : ℤ)) := by
+      rw [inv_pow, ← zpow_natCast (2 : ℝ) l, ← zpow_neg, ← zpow_natCast (2 : ℝ) k,
+        ← zpow_add₀ (by norm_num)]
+      congr 1; ring
+    calc ∫ t in (dyadicSubgroup l : Set CantorDyadicGroup), |fejerKernel n (x + t)| ∂haar
+        ≤ haar.real (dyadicSubgroup l : Set CantorDyadicGroup) * (3 * (2 : ℝ) ^ k) :=
+          setIntegral_le_haarReal_mul (measurableSet_dyadicSubgroup l) hint_fn hpt
+      _ = 3 * ((2 : ℝ)⁻¹ ^ l * (2 : ℝ) ^ k) := by
           rw [← dyadicFirstCoset_def, haarReal_dyadicFirstCoset]; ring
-      _ = 4 * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) / (n : ℝ) := by rw [hz]
-      _ ≤ 4 * (n : ℝ) * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) := by
-          rw [div_le_iff₀ hn_pos]
-          calc 4 * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ))
-              = 4 * 1 * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) * 1 := by ring
-            _ ≤ 4 * (n : ℝ) * (2 : ℝ) ^ ((k + l : ℤ) - (M : ℤ)) * (n : ℝ) := by gcongr
-  · let cos0 := dyadicCoset (l + 1) (ofSeq fun i ↦ if i = l then x l else 0)
-    let cos1 := dyadicCoset (l + 1) (ofSeq fun i ↦ if i = l then x l + 1 else 0)
-    have hunion : (dyadicSubgroup l : Set CantorDyadicGroup) = cos0 ∪ cos1 := by
-      ext t
-      simp only [cos0, cos1, Set.mem_union, mem_dyadicCoset_iff, ofSeq_apply]
-      constructor
-      · intro ht
-        rcases zmod2_eq_zero_or_one (x l + t l) with h0 | h1
-        · left; intro i hi
-          rcases eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl | hil
-          · simp only [↓reduceIte]
-            have hadd : x i + (x i + t i) = x i + 0 := congrArg (x i + ·) h0
-            rw [← add_assoc, zmod2_add_self, zero_add, add_zero] at hadd; exact hadd
-          · simp [hil.ne, mem_dyadicSubgroup_iff.mp ht i hil]
-        · right; intro i hi
-          rcases eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl | hil
-          · simp only [↓reduceIte]
-            have hadd : x i + (x i + t i) = x i + 1 := congrArg (x i + ·) h1
-            rw [← add_assoc, zmod2_add_self, zero_add] at hadd; exact hadd
-          · simp [hil.ne, mem_dyadicSubgroup_iff.mp ht i hil]
-      · rintro (h0 | h1) i hi
-        · have := h0 i (Nat.lt_succ_of_lt hi); simpa [hi.ne] using this
-        · have := h1 i (Nat.lt_succ_of_lt hi); simpa [hi.ne] using this
-    have hdisj : Disjoint cos0 cos1 :=
-      Set.disjoint_left.mpr fun t h0 h1 ↦ by
-        have h0l := mem_dyadicCoset_iff.mp h0 l (Nat.lt_succ_self l)
-        have h1l := mem_dyadicCoset_iff.mp h1 l (Nat.lt_succ_self l)
-        simp only [ofSeq_apply, ↓reduceIte] at h0l h1l
-        have hcontra : (1 : ZMod 2) = 0 := by
-          have := congrArg (· - x l) (h0l.symm.trans h1l); simp at this
-        exact (by decide : (1 : ZMod 2) ≠ 0) hcontra
-    rw [hunion, setIntegral_union hdisj (measurableSet_dyadicCoset _ _)
-      hint_fn.integrableOn hint_fn.integrableOn]
-    have h_cos0 : ∫ t in cos0, |fejerKernel n (x + t)| ∂haar ≤ (n : ℝ) * (2 : ℝ) ^ k := by
-      calc ∫ t in cos0, |fejerKernel n (x + t)| ∂haar
-          ≤ haar.real cos0 * (n : ℝ) :=
-            setIntegral_le_haarReal_mul (measurableSet_dyadicCoset _ _) hint_fn
-              fun t _ ↦ abs_fejerKernel_le_natCast hn1 _
-        _ = (2 : ℝ)⁻¹ ^ (l + 1) * (n : ℝ) := by simp [cos0, haarReal_dyadicCoset]
-        _ ≤ (n : ℝ) * (2 : ℝ) ^ k := by
-            have hpow1 : (2 : ℝ)⁻¹ ^ (l + 1) ≤ 1 := pow_le_one₀ (by positivity) (by norm_num)
-            have hpow2 : (1 : ℝ) ≤ (2 : ℝ) ^ k := one_le_pow₀ (by norm_num)
-            nlinarith
-    have h_cos1 : ∫ t in cos1, |fejerKernel n (x + t)| ∂haar ≤
-        2 * (n : ℝ) * (2 : ℝ) ^ k := by
-      have hpt1 : ∀ t ∈ cos1,
-          |fejerKernel n (x + t)| ≤ 4 * (2 : ℝ) ^ (k + l) / (n : ℝ) := by
-        intro t ht
-        have htl : t l = x l + 1 := by
-          simpa using mem_dyadicCoset_iff.mp ht l (Nat.lt_succ_self l)
-        have hxk_val : x k = 1 := by simpa using mem_dyadicCoset_iff.mp hxc k hkl
-        have htk : t k = 0 := by
-          have := mem_dyadicCoset_iff.mp ht k (Nat.lt_succ_of_lt hkl)
-          simpa [hkl.ne] using this
-        have hyk : (x + t) k = 1 := by simp [hxk_val, htk]
-        have hyl : (x + t) l = 1 := by
-          rw [add_apply, htl, ← add_assoc, zmod2_add_self, zero_add]
-        have hy0 : ∀ i ≤ l, i ≠ k → i ≠ l → (x + t) i = 0 := fun i hil hik hil' ↦ by
-          have hilt : i < l := lt_of_le_of_ne hil hil'
-          have hti : t i = 0 := by
-            have := mem_dyadicCoset_iff.mp ht i (Nat.lt_succ_of_lt hilt)
-            simpa [hil'] using this
-          have hxi : x i = 0 := by
-            have := mem_dyadicCoset_iff.mp hxc i hilt
-            simpa [hik] using this
-          simp [hti, hxi]
-        have hmul := abs_natCast_mul_fejerKernel_le_of_two_ones (n := n) hkl hyk hyl hy0
-        rw [abs_mul, abs_of_pos hn_pos] at hmul
-        exact (le_div_iff₀' hn_pos).mpr hmul
-      calc ∫ t in cos1, |fejerKernel n (x + t)| ∂haar
-          ≤ haar.real cos1 * (4 * (2 : ℝ) ^ (k + l) / (n : ℝ)) :=
-            setIntegral_le_haarReal_mul (measurableSet_dyadicCoset _ _) hint_fn hpt1
-        _ = 2 * (2 : ℝ) ^ k / (n : ℝ) := by
-            have h2kl : (2 : ℝ) ^ (k + l) = (2 : ℝ) ^ l * (2 : ℝ) ^ k := by rw [add_comm, pow_add]
-            rw [haarReal_dyadicCoset, h2kl, pow_succ', inv_pow]; field_simp; ring
-        _ ≤ 2 * (n : ℝ) * (2 : ℝ) ^ k := by
-            have hpow_pos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-            rw [div_le_iff₀ hn_pos]
-            calc 2 * (2 : ℝ) ^ k = 2 * 1 * (2 : ℝ) ^ k * 1 := by ring
-              _ ≤ 2 * (n : ℝ) * (2 : ℝ) ^ k * (n : ℝ) := by gcongr
-    have hz : (2 : ℝ) ^ ((k + l : ℤ) - (l : ℤ)) = (2 : ℝ) ^ k := by
-      have : (k + l : ℤ) - (l : ℤ) = (k : ℤ) := by ring
-      rw [this, zpow_natCast]
-    have hnonneg0 : 0 ≤ ∫ t in cos0, |fejerKernel n (x + t)| ∂haar :=
-      setIntegral_nonneg (measurableSet_dyadicCoset _ _) fun _ _ ↦ abs_nonneg _
-    have hnonneg1 : 0 ≤ ∫ t in cos1, |fejerKernel n (x + t)| ∂haar :=
-      setIntegral_nonneg (measurableSet_dyadicCoset _ _) fun _ _ ↦ abs_nonneg _
-    rw [hz]; nlinarith [show (0 : ℝ) < (n : ℝ) * (2 : ℝ) ^ k by positivity]
+      _ = 3 * (2 : ℝ) ^ ((k + l : ℤ) - 2 * (l : ℤ)) := by rw [hz]
 
 /-! ### 3. Walsh Partial Sums and Walsh–Fejér Means
 (`\label{def:cdg-fm-means}`, `\label{thm:cdg-fm-means}`) -/

@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Farkas
 public import PaperLib.Optimization.IntegerProgramming.Basic
 
 /-!
@@ -31,8 +32,9 @@ with explicit dual Farkas certificates.
   `Matrix.xor_exists_nonneg_mulVec_le`: nonnegative Farkas alternative for `x ≥ 0, A *ᵥ x ≤ b`.
 - `Matrix.exists_nonneg_mulVec_le_and_eq_iff`, `Matrix.xor_exists_nonneg_mulVec_le_and_eq`:
   nonnegative Farkas alternative for mixed systems `x ≥ 0, A *ᵥ x ≤ b, E *ᵥ x = d`.
-- `Matrix.exists_nonneg_mulVec_eq_iff`, `Matrix.xor_exists_nonneg_mulVec_eq`: nonnegative Farkas
-  alternative for standard-form equality systems `x ≥ 0, A *ᵥ x = b`.
+- `Matrix.xor_exists_nonneg_mulVec_eq`: exclusive-or nonnegative Farkas alternative for
+  standard-form equality systems `x ≥ 0, A *ᵥ x = b` (complementing the upstream equivalence
+  `Matrix.exists_nonneg_mulVec_eq_iff` from `CslibFrontier`).
 - `Matrix.exists_nontrivial_nonneg_mulVec_le_separation`,
   `Matrix.exists_nontrivial_nonneg_mulVec_eq_separation`,
   `Matrix.exists_nontrivial_nonneg_mulVec_le_and_eq_separation`: explicit positive and negative
@@ -236,18 +238,6 @@ theorem xor_exists_nonneg_mulVec_le_and_eq {m₁ m₂ n : Type*}
   push Not
   rfl
 
-/-- **Nonnegative Farkas lemma for standard-form linear equalities (equivalence form).** Over any
-linearly ordered field `K`, the system `x ≥ 0`, `A *ᵥ x = b` has a solution `x : n → K` if and
-only if every sign-unconstrained vector `y : m → K` satisfying `0 ≤ Aᵀ *ᵥ y` also satisfies
-`0 ≤ b ⬝ᵥ y`. -/
-theorem exists_nonneg_mulVec_eq_iff {m n : Type*} [Fintype m] [Fintype n]
-    (A : Matrix m n K) (b : m → K) :
-    (∃ x : n → K, 0 ≤ x ∧ A *ᵥ x = b) ↔
-      ∀ y : m → K, 0 ≤ Aᵀ *ᵥ y → 0 ≤ b ⬝ᵥ y := by
-  have h := (Matrix.of (Empty.elim : Empty → n → K)).exists_nonneg_mulVec_le_and_eq_iff
-    Empty.elim A b
-  simpa [Pi.le_def, mulVec, dotProduct] using h
-
 /-- **Nonnegative Farkas alternative for standard-form linear equalities (exclusive-or form).**
 Over any linearly ordered field `K`, either `x ≥ 0, A *ᵥ x = b` has a primal solution `x : n → K`,
 or there exists a sign-unconstrained dual certificate `y : m → K` with `0 ≤ Aᵀ *ᵥ y` and
@@ -257,6 +247,7 @@ theorem xor_exists_nonneg_mulVec_eq {m n : Type*} [Fintype m] [Fintype n]
     Xor (∃ x : n → K, 0 ≤ x ∧ A *ᵥ x = b)
       (∃ y : m → K, 0 ≤ Aᵀ *ᵥ y ∧ b ⬝ᵥ y < 0) := by
   rw [xor_iff_iff_not, A.exists_nonneg_mulVec_eq_iff b]
+  simp only [← mulVec_transpose, dotProduct_comm _ b]
   push Not
   rfl
 

@@ -44,7 +44,10 @@ Hilbert space, built on `PaperLib.Analysis.VonNeumannAlgebra.SemifiniteTrace`:
 * `VonNeumannAlgebra.exists_matrixUnits_or_commutative_of_isSemifiniteFactor`.
 * `VonNeumannAlgebra.isSemifiniteFactor_top_euclideanSpace`,
   `VonNeumannAlgebra.isTypeIFactor_top_euclideanSpace`,
-  `VonNeumannAlgebra.not_isSemifiniteFactor_diagVonNeumannAlgebra`.
+  `VonNeumannAlgebra.not_isSemifiniteFactor_diagVonNeumannAlgebra`,
+  `VonNeumannAlgebra.not_isTypeIFactor_diagVonNeumannAlgebra`,
+  `VonNeumannAlgebra.not_isTypeIIFactor_diagVonNeumannAlgebra`,
+  `VonNeumannAlgebra.not_isTypeIIFactor_top_euclideanSpace`.
 -/
 
 public section
@@ -98,33 +101,46 @@ lemma isFiniteTrace_def (M : VonNeumannAlgebra H) (τ : M → ℝ≥0∞) :
 lemma isFiniteTrace_iff {M : VonNeumannAlgebra H} {τ : M → ℝ≥0∞} :
     IsFiniteTrace M τ ↔ τ 1 < ⊤ := Iff.rfl
 
-/-- A von Neumann algebra `M` is of Type I (in the factor setting) if it contains a minimal
-projection. -/
+/-- A concrete von Neumann algebra `M` is a Type I factor if it is a factor (`M.center = ⊥`) and
+contains a minimal projection. -/
 @[expose] def IsTypeIFactor (M : VonNeumannAlgebra H) : Prop :=
-  ∃ p : M, StarProjection.IsMinimalProjection p
+  M.IsFactor ∧ ∃ p : M, StarProjection.IsMinimalProjection p
 
 lemma isTypeIFactor_def (M : VonNeumannAlgebra H) :
-    IsTypeIFactor M = ∃ p : M, StarProjection.IsMinimalProjection p := rfl
+    IsTypeIFactor M = (M.IsFactor ∧ ∃ p : M, StarProjection.IsMinimalProjection p) := rfl
 
 @[grind =]
 lemma isTypeIFactor_iff {M : VonNeumannAlgebra H} :
-    IsTypeIFactor M ↔ ∃ p : M, StarProjection.IsMinimalProjection p := Iff.rfl
+    IsTypeIFactor M ↔ M.IsFactor ∧ ∃ p : M, StarProjection.IsMinimalProjection p := Iff.rfl
 
-/-- A von Neumann algebra `M` is of Type II (in the semifinite factor setting) if it is diffuse
+/-- A concrete von Neumann algebra `M` is a Type II factor if it is a nontrivial factor (`1 ≠ 0`
+and `M.center = ⊥`), is semifinite (admits a normal faithful semifinite trace), and is diffuse
 (contains no minimal projections). -/
-@[expose] def IsTypeIIFactor (M : VonNeumannAlgebra H) : Prop := StarProjection.IsDiffuse M
+@[expose] def IsTypeIIFactor (M : VonNeumannAlgebra H) : Prop :=
+  M.IsFactor ∧ (1 : M) ≠ 0 ∧ (∃ τ : M → ℝ≥0∞, IsNormalFaithfulSemifiniteTrace M τ) ∧
+    StarProjection.IsDiffuse M
 
 lemma isTypeIIFactor_def (M : VonNeumannAlgebra H) :
-    IsTypeIIFactor M = StarProjection.IsDiffuse M := rfl
+    IsTypeIIFactor M =
+      (M.IsFactor ∧ (1 : M) ≠ 0 ∧ (∃ τ : M → ℝ≥0∞, IsNormalFaithfulSemifiniteTrace M τ) ∧
+        StarProjection.IsDiffuse M) := rfl
 
 @[grind =]
 lemma isTypeIIFactor_iff {M : VonNeumannAlgebra H} :
-    IsTypeIIFactor M ↔ StarProjection.IsDiffuse M := Iff.rfl
+    IsTypeIIFactor M ↔
+      M.IsFactor ∧ (1 : M) ≠ 0 ∧ (∃ τ : M → ℝ≥0∞, IsNormalFaithfulSemifiniteTrace M τ) ∧
+        StarProjection.IsDiffuse M := Iff.rfl
 
-/-- In any von Neumann algebra, `IsTypeIIFactor M` holds if and only if `¬ IsTypeIFactor M`. -/
-lemma isTypeIIFactor_iff_not_isTypeIFactor {M : VonNeumannAlgebra H} :
+/-- In a semifinite factor `(M, τ)` on a nontrivial Hilbert space, `M` is a Type II factor if and
+only if `M` is not a Type I factor. -/
+lemma isTypeIIFactor_iff_not_isTypeIFactor [Nontrivial H] {M : VonNeumannAlgebra H}
+    {τ : M → ℝ≥0∞} (hM : IsSemifiniteFactor M τ) :
     IsTypeIIFactor M ↔ ¬ IsTypeIFactor M := by
-  simp [isTypeIIFactor_iff, isTypeIFactor_iff, StarProjection.isDiffuse_iff]
+  have h10 : (1 : M) ≠ 0 := fun h ↦ by
+    obtain ⟨v, hv⟩ := exists_ne (0 : H)
+    exact hv (by simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) (congrArg Subtype.val h))
+  exact ⟨fun h ⟨_, p, hp⟩ ↦ h.2.2.2 p hp,
+    fun h ↦ ⟨hM.1, h10, ⟨τ, hM.2⟩, fun p hp ↦ h ⟨hM.1, p, hp⟩⟩⟩
 
 variable [Nontrivial H] {M : VonNeumannAlgebra H} {τ : M → ℝ≥0∞}
 
@@ -159,16 +175,17 @@ characterized by the trace inequality `τ p ≤ τ q`. -/
 theorem murrayVonNeumannSubequiv_iff_trace_le_of_lt_top (hM : IsSemifiniteFactor M τ)
     {p q : M} (hp : IsStarProjection p) (hq : IsStarProjection q) (hp_fin : τ p < ⊤) :
     StarProjection.MurrayVonNeumannSubequiv p q ↔ τ p ≤ τ q := by
+  have hD := hM.2.isDimensionFunction (isProjectionCentral_of_isFactor hM.1)
   constructor
-  · exact hM.2.isDimensionFunction.mono_of_murrayVonNeumannSubequiv hq hp
+  · exact hD.mono_of_murrayVonNeumannSubequiv hq hp
   · intro hle
     rcases murrayVonNeumannSubequiv_or_of_isProjectionCentral
         (isProjectionCentral_of_isFactor hM.1) hp hq with h | h
     · exact h
     · obtain ⟨r, hr, hrp, hqr⟩ := StarProjection.murrayVonNeumannSubequiv_iff.mp h
       have hτr : τ r = τ p := le_antisymm
-        (hM.2.isDimensionFunction.mono_of_projLe hp hr hrp)
-        (hle.trans_eq (hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv hq hr hqr))
+        (hD.mono_of_projLe hp hr hrp)
+        (hle.trans_eq (hD.congr_of_murrayVonNeumannEquiv hq hr hqr))
       have hr_eq : r = p := hM.2.eq_of_projLe_of_trace_eq hr hp hrp hp_fin hτr
       exact (hr_eq ▸ hqr).symm.murrayVonNeumannSubequiv hq
 
@@ -177,13 +194,14 @@ characterized by trace equality `τ p = τ q`. -/
 theorem murrayVonNeumannEquiv_iff_trace_eq_of_lt_top (hM : IsSemifiniteFactor M τ)
     {p q : M} (hp : IsStarProjection p) (hq : IsStarProjection q) (hp_fin : τ p < ⊤) :
     StarProjection.MurrayVonNeumannEquiv p q ↔ τ p = τ q := by
+  have hD := hM.2.isDimensionFunction (isProjectionCentral_of_isFactor hM.1)
   constructor
-  · exact hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv hp hq
+  · exact hD.congr_of_murrayVonNeumannEquiv hp hq
   · intro heq
     obtain ⟨r, hr, hrq, hpr⟩ := StarProjection.murrayVonNeumannSubequiv_iff.mp
       ((murrayVonNeumannSubequiv_iff_trace_le_of_lt_top hM hp hq hp_fin).mpr heq.le)
     have hr_eq : r = q := hM.2.eq_of_projLe_of_trace_eq hr hq hrq (heq ▸ hp_fin)
-      ((hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv hp hr hpr).symm.trans heq)
+      ((hD.congr_of_murrayVonNeumannEquiv hp hr hpr).symm.trans heq)
     exact hr_eq ▸ hpr
 
 /-- If `r < ⊤`, `r ≤ τ p`, and some projection attains trace `r`, then some subprojection of `p`
@@ -196,8 +214,10 @@ theorem exists_projLe_trace_eq (hM : IsSemifiniteFactor M τ) {p : M} (hp : IsSt
   obtain ⟨q, hq, hqp, heq⟩ := StarProjection.murrayVonNeumannSubequiv_iff.mp
     ((murrayVonNeumannSubequiv_iff_trace_le_of_lt_top hM hq₀ hp (hτq₀ ▸ hr_fin)).mpr
       (hτq₀ ▸ hr_le))
-  exact ⟨q, hq, hqp, (hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv hq₀ hq heq).symm.trans
-    hτq₀⟩
+  exact ⟨q, hq, hqp,
+    ((hM.2.isDimensionFunction
+      (isProjectionCentral_of_isFactor hM.1)).congr_of_murrayVonNeumannEquiv hq₀ hq heq).symm.trans
+      hτq₀⟩
 
 omit [Nontrivial H] in
 /-- Every nonzero projection in a semifinite von Neumann algebra dominates a nonzero finite-trace
@@ -299,7 +319,8 @@ theorem trace_eq_of_isMinimalProjection (hM : IsSemifiniteFactor M τ) {p₀ p�
     have hq0 : q ≠ 0 := fun h0 ↦ ha.ne_zero
       ((StarProjection.murrayVonNeumannEquiv_zero_right_iff ha.isStarProjection).mp (h0 ▸ haq))
     have hq_eq : q = b := (hb.eq_zero_or_eq_of_projLe hq hqb).resolve_left hq0
-    exact hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv ha.isStarProjection
+    exact (hM.2.isDimensionFunction
+      (isProjectionCentral_of_isFactor hM.1)).congr_of_murrayVonNeumannEquiv ha.isStarProjection
       hb.isStarProjection (hq_eq ▸ haq)
   rcases murrayVonNeumannSubequiv_or_of_isProjectionCentral
       (isProjectionCentral_of_isFactor hM.1) hp₀.isStarProjection hp₁.isStarProjection with h | h
@@ -427,7 +448,7 @@ theorem exists_orth_minimal_projSupFamily_of_isTypeIFactor (hM : IsSemifiniteFac
     (hI : IsTypeIFactor M) {p : M} (hp : IsStarProjection p) :
     ∃ S : Set M, (∀ q ∈ S, StarProjection.IsMinimalProjection q ∧ StarProjection.ProjLe q p) ∧
       S.Pairwise (fun a b ↦ a * b = 0) ∧ projSupFamily (fun q : S ↦ q.1) = p := by
-  obtain ⟨p₀, hp₀⟩ := hI
+  obtain ⟨_, p₀, hp₀⟩ := hI
   let P : Set (Set M) := {S | (∀ q ∈ S, StarProjection.IsMinimalProjection q ∧
       StarProjection.ProjLe q p) ∧ S.Pairwise (fun a b ↦ a * b = 0)}
   obtain ⟨S, hSmax⟩ := zorn_subset P fun c hc hch ↦
@@ -574,7 +595,7 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
     let r := p - (q₁ + q₂)
     have hr0 : r ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp h0).symm
     have hr := hq₁₂_le.isStarProjection_sub hq₁₂_proj hp
-    have hnot_min : ¬ StarProjection.IsMinimalProjection r := fun hm ↦ hII ⟨r, hm⟩
+    have hnot_min : ¬ StarProjection.IsMinimalProjection r := fun hm ↦ hII ⟨hM.1, r, hm⟩
     rw [StarProjection.isMinimalProjection_iff] at hnot_min
     push Not at hnot_min
     obtain ⟨a, ha, har, ha0, har_ne⟩ := hnot_min hr0 hr
@@ -686,7 +707,8 @@ theorem exists_half_projLe_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
     ∃ q : M, IsStarProjection q ∧ StarProjection.ProjLe q p ∧ τ q = τ p / 2 := by
   obtain ⟨q₁, q₂, hq₁, hq₂, h12, hadd, heq⟩ :=
     exists_orth_equiv_add_eq_of_isTypeIIFactor hM hII hp
-  have hτeq : τ q₁ = τ q₂ := hM.2.isDimensionFunction.congr_of_murrayVonNeumannEquiv hq₁ hq₂ heq
+  have hτeq : τ q₁ = τ q₂ := (hM.2.isDimensionFunction
+    (isProjectionCentral_of_isFactor hM.1)).congr_of_murrayVonNeumannEquiv hq₁ hq₂ heq
   have hτsum : τ p = 2 * τ q₁ := by
     rw [← hadd, hM.2.map_add hq₁.nonneg hq₂.nonneg, ← hτeq, two_mul]
   have hle : StarProjection.ProjLe q₁ p := by
@@ -1031,7 +1053,7 @@ theorem exists_matrixUnits_or_commutative_of_isSemifiniteFactor (hM : IsSemifini
         ∑ i, e i i = 1 := by
   by_cases hI : IsTypeIFactor M
   · by_cases hfin : τ 1 < ⊤
-    · obtain ⟨p₀, hp₀⟩ := hI
+    · obtain ⟨_, p₀, hp₀⟩ := hI
       obtain ⟨n, hτ1, f, hf_min, hf_orth, hf_sum⟩ :=
         exists_nat_mul_of_isTypeIFactor hM hp₀ isStarProjection_one hfin
       by_cases hn0 : n = 0
@@ -1252,7 +1274,7 @@ theorem isTypeIFactor_top_euclideanSpace (n : ℕ) :
       have := congrArg (fun v : EuclideanSpace ℂ (Fin (n + 1)) ↦ v.ofLp 0) hz
       simp [e0] at this
     exact hne (h1.symm.trans h2)
-  refine ⟨p, ?_⟩
+  refine ⟨isFactor_top, p, ?_⟩
   rw [StarProjection.isMinimalProjection_iff]
   refine ⟨hp_ne, hp, fun q hq hqp ↦ ?_⟩
   have hq_sub : (q.1 : EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1))).range ≤
@@ -1298,6 +1320,30 @@ theorem not_isSemifiniteFactor_diagVonNeumannAlgebra
     (τ : diagVonNeumannAlgebra → ℝ≥0∞) :
     ¬ IsSemifiniteFactor diagVonNeumannAlgebra τ := fun h ↦
   not_isFactor_diagVonNeumannAlgebra h.1
+
+/-- On `EuclideanSpace ℂ (Fin 2)`, the diagonal von Neumann algebra is not a Type I factor
+(despite containing minimal projections), because it is not a factor. -/
+theorem not_isTypeIFactor_diagVonNeumannAlgebra :
+    ¬ IsTypeIFactor diagVonNeumannAlgebra := fun h ↦
+  not_isFactor_diagVonNeumannAlgebra h.1
+
+/-- On `EuclideanSpace ℂ (Fin 2)`, the diagonal von Neumann algebra is not a Type II factor. -/
+theorem not_isTypeIIFactor_diagVonNeumannAlgebra :
+    ¬ IsTypeIIFactor diagVonNeumannAlgebra := fun h ↦
+  not_isFactor_diagVonNeumannAlgebra h.1
+
+/-- `⊤` on `EuclideanSpace ℂ (Fin n)` is never a Type II factor: for `n = 0` it is trivial
+(`1 = 0`), and for `n ≥ 1` it is a Type I factor containing a minimal projection. -/
+theorem not_isTypeIIFactor_top_euclideanSpace (n : ℕ) :
+    ¬ IsTypeIIFactor (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) := by
+  cases n with
+  | zero =>
+    intro h
+    exact h.2.1 (Subtype.ext (ContinuousLinearMap.ext fun v ↦ by ext i; exact Fin.elim0 i))
+  | succ m =>
+    intro h
+    obtain ⟨_, p, hp⟩ := isTypeIFactor_top_euclideanSpace m
+    exact h.2.2.2 p hp
 
 end ConcreteWitnesses
 

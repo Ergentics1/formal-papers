@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.Asymptotics.AsymptoticExpansion
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -9,16 +10,17 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 # Asymptotic Scales, Poincaré Expansions, and Van der Corput Neutrix Calculus
 
 This module develops vector-valued Poincaré asymptotic expansions along general scalar asymptotic
-scales, their algebraic and operator calculus, uniqueness of asymptotic coefficients, Cauchy
-multiplication of scalar expansions along power scales, van der Corput's algebraic neutrix calculus,
-and totally ordered infinite asymptotic scales with Hadamard finite-part uniqueness and the
-concrete power-logarithm scale at infinity.
+scales (`Asymptotics.IsAsymptoticScale`, imported from
+`TauCeti.Analysis.Asymptotics.AsymptoticExpansion`), their algebraic and operator calculus,
+uniqueness of asymptotic coefficients, Cauchy multiplication of scalar expansions along power
+scales, van der Corput's algebraic neutrix calculus, and totally ordered infinite asymptotic scales
+with Hadamard finite-part uniqueness and the concrete power-logarithm scale at infinity.
 
 ## Main declarations
 
-- `Asymptotics.IsAsymptoticScale`, `Asymptotics.HasPoincareExpansion`,
-  `Asymptotics.HasAllOrdersPoincareExpansion`: scalar gauge scales $\varphi_{k+1} = o(\varphi_k)$
-  along an arbitrary filter $l$ and vector-valued finite-order and all-orders Poincaré expansions.
+- `Asymptotics.HasPoincareExpansion`, `Asymptotics.HasAllOrdersPoincareExpansion`: vector-valued
+  finite-order and all-orders Poincaré expansions along an arbitrary filter $l$ and scalar gauge
+  scale $\varphi_{k+1} = o(\varphi_k)$.
 - `Asymptotics.isAsymptoticScale_pow_nhds_zero`, `Asymptotics.isAsymptoticScale_rpow_nhdsGT_zero`,
   `Asymptotics.isAsymptoticScale_inv_pow_atTop`, `Asymptotics.isAsymptoticScale_rpow_neg_atTop`:
   canonical asymptotic scales at $0$, $0^+$, and $+\infty$.
@@ -49,71 +51,49 @@ namespace Asymptotics
 
 section ScalesAndDefs
 
-/-- Scalar gauge sequence $\varphi_{k+1} = o(\varphi_k)$ along a filter $l$. -/
-def IsAsymptoticScale {α 𝕜 : Type*} [NormedField 𝕜] (l : Filter α) (φ : ℕ → α → 𝕜) : Prop :=
-  ∀ k : ℕ, (φ (k + 1)) =o[l] (φ k)
-
-/-- Characterization of `IsAsymptoticScale l φ` by successive little-$o$ decay
-$\varphi_{k+1} = o(\varphi_k)$ along $l$. -/
-@[simp, grind =]
-lemma isAsymptoticScale_iff {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α} {φ : ℕ → α → 𝕜} :
-    IsAsymptoticScale l φ ↔ ∀ k : ℕ, (φ (k + 1)) =o[l] (φ k) := Iff.rfl
-
-/-- Strict hierarchy along an asymptotic scale: $m < n \implies \varphi_n = o(\varphi_m)$. -/
-theorem IsAsymptoticScale.isLittleO_of_lt {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α}
-    {φ : ℕ → α → 𝕜} (hφ : IsAsymptoticScale l φ) {m n : ℕ} (hmn : m < n) : (φ n) =o[l] (φ m) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hmn
-  induction d with
-  | zero => simpa using hφ m
-  | succ d ih =>
-    calc φ (m + (d + 1) + 1) =o[l] φ (m + d + 1) := by simpa [Nat.add_assoc] using hφ (m + d + 1)
-      _ =o[l] φ m := ih (Nat.lt_add_of_pos_right (Nat.succ_pos d))
-
-/-- Weak hierarchy along an asymptotic scale: $m \le n \implies \varphi_n = O(\varphi_m)$. -/
-theorem IsAsymptoticScale.isBigO_of_le {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α}
-    {φ : ℕ → α → 𝕜} (hφ : IsAsymptoticScale l φ) {m n : ℕ} (hmn : m ≤ n) : (φ n) =O[l] (φ m) :=
-  hmn.eq_or_lt.elim (fun h ↦ h ▸ isBigO_refl (φ m) l) fun hlt ↦ (hφ.isLittleO_of_lt hlt).isBigO
-
 /-- Eventual termwise congruence preserves `IsAsymptoticScale`. -/
 theorem IsAsymptoticScale.congr {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α}
     {φ₁ φ₂ : ℕ → α → 𝕜} (hφ : IsAsymptoticScale l φ₁) (heq : ∀ k, φ₁ k =ᶠ[l] φ₂ k) :
-    IsAsymptoticScale l φ₂ := fun k ↦ (hφ k).congr' (heq (k + 1)) (heq k)
+    IsAsymptoticScale l φ₂ := hφ.congr' heq
 
 /-- Nonnegative integer powers $\varphi_k(x) = x^k$ form an asymptotic scale along $\mathcal{N}(0)$.
 -/
 theorem isAsymptoticScale_pow_nhds_zero {𝕜 : Type*} [NormedField 𝕜] :
     IsAsymptoticScale (𝓝 (0 : 𝕜)) (fun k (x : 𝕜) ↦ x ^ k) :=
-  fun k ↦ isLittleO_pow_pow (Nat.lt_succ_self k)
+  IsAsymptoticScale.of_isLittleO fun k ↦ isLittleO_pow_pow (Nat.lt_succ_self k)
 
 /-- Real powers $\varphi_k(x) = x^k$ form an asymptotic scale along $\mathcal{N}_{>0}(0)$ in
 $\mathbb{R}$. -/
 theorem isAsymptoticScale_rpow_nhdsGT_zero :
-    IsAsymptoticScale (𝓝[>] (0 : ℝ)) (fun k (x : ℝ) ↦ x ^ (k : ℝ)) := fun k ↦
-  ((isLittleO_pow_pow (Nat.lt_succ_self k)).mono nhdsWithin_le_nhds).congr
-    (fun x ↦ (Real.rpow_natCast x (k + 1)).symm) (fun x ↦ (Real.rpow_natCast x k).symm)
+    IsAsymptoticScale (𝓝[>] (0 : ℝ)) (fun k (x : ℝ) ↦ x ^ (k : ℝ)) :=
+  IsAsymptoticScale.of_isLittleO fun k ↦
+    ((isLittleO_pow_pow (Nat.lt_succ_self k)).mono nhdsWithin_le_nhds).congr
+      (fun x ↦ (Real.rpow_natCast x (k + 1)).symm) (fun x ↦ (Real.rpow_natCast x k).symm)
 
 /-- Reciprocal integer powers $\varphi_k(x) = (x^k)^{-1}$ form an asymptotic scale along `atTop`. -/
 theorem isAsymptoticScale_inv_pow_atTop :
-    IsAsymptoticScale (atTop : Filter ℝ) (fun k (x : ℝ) ↦ (x ^ k)⁻¹) := fun k ↦
-  isLittleO_of_tendsto'
-    ((eventually_gt_atTop (0 : ℝ)).mono fun x hx h0 ↦
-      absurd (inv_eq_zero.mp h0) (pow_ne_zero k hx.ne'))
-    (tendsto_inv_atTop_zero.congr' <| (eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ by
-      dsimp only
-      rw [inv_div_inv, pow_succ]
-      exact (div_mul_cancel_left₀ (pow_ne_zero k hx.ne') x).symm)
+    IsAsymptoticScale (atTop : Filter ℝ) (fun k (x : ℝ) ↦ (x ^ k)⁻¹) :=
+  IsAsymptoticScale.of_isLittleO fun k ↦
+    isLittleO_of_tendsto'
+      ((eventually_gt_atTop (0 : ℝ)).mono fun x hx h0 ↦
+        absurd (inv_eq_zero.mp h0) (pow_ne_zero k hx.ne'))
+      (tendsto_inv_atTop_zero.congr' <| (eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ by
+        dsimp only
+        rw [inv_div_inv, pow_succ]
+        exact (div_mul_cancel_left₀ (pow_ne_zero k hx.ne') x).symm)
 
 /-- Shifted negative real powers $\varphi_k(x) = x^{-(\alpha + k)}$ form an asymptotic scale along
 `atTop` on $\mathbb{R}$ for every $\alpha \in \mathbb{R}$. -/
 theorem isAsymptoticScale_rpow_neg_atTop (α : ℝ) :
-    IsAsymptoticScale (atTop : Filter ℝ) (fun k (x : ℝ) ↦ x ^ (-(α + (k : ℝ)))) := fun k ↦
-  isLittleO_of_tendsto'
-    ((eventually_gt_atTop (0 : ℝ)).mono fun x hx h0 ↦ absurd h0 (Real.rpow_pos_of_pos hx _).ne')
-    (tendsto_inv_atTop_zero.congr' <| (eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ by
-      dsimp only
-      rw [← Real.rpow_sub hx, Nat.cast_add, Nat.cast_one]
-      have hexp : -(α + ((k : ℝ) + 1)) - -(α + (k : ℝ)) = -1 := by ring
-      rw [hexp, Real.rpow_neg_one])
+    IsAsymptoticScale (atTop : Filter ℝ) (fun k (x : ℝ) ↦ x ^ (-(α + (k : ℝ)))) :=
+  IsAsymptoticScale.of_isLittleO fun k ↦
+    isLittleO_of_tendsto'
+      ((eventually_gt_atTop (0 : ℝ)).mono fun x hx h0 ↦ absurd h0 (Real.rpow_pos_of_pos hx _).ne')
+      (tendsto_inv_atTop_zero.congr' <| (eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ by
+        dsimp only
+        rw [← Real.rpow_sub hx, Nat.cast_add, Nat.cast_one]
+        have hexp : -(α + ((k : ℝ) + 1)) - -(α + (k : ℝ)) = -1 := by ring
+        rw [hexp, Real.rpow_neg_one])
 
 /-- Non-vacuity witness for `IsAsymptoticScale` along `atTop` on $\mathbb{R}$. -/
 theorem exists_isAsymptoticScale_atTop : ∃ φ : ℕ → ℝ → ℝ, IsAsymptoticScale atTop φ :=
@@ -123,7 +103,7 @@ theorem exists_isAsymptoticScale_atTop : ∃ φ : ℕ → ℝ → ℝ, IsAsympto
 $\mathbb{R}$. -/
 theorem not_isAsymptoticScale_const_one_atTop :
     ¬ IsAsymptoticScale (atTop : Filter ℝ) (fun _ _ ↦ (1 : ℝ)) :=
-  fun h ↦ one_ne_zero (isLittleO_const_const_iff.mp (h 0))
+  fun h ↦ one_ne_zero (isLittleO_const_const_iff.mp (h.isLittleO 0))
 
 /-- Non-tautology witness for `IsAsymptoticScale` along `atTop` on $\mathbb{R}$. -/
 theorem exists_not_isAsymptoticScale_atTop : ∃ φ : ℕ → ℝ → ℝ, ¬ IsAsymptoticScale atTop φ :=
@@ -259,7 +239,8 @@ theorem HasAllOrdersPoincareExpansion.congr_left {f₁ f₂ : α → E} {c : ℕ
 $f(x) - \sum_{k=0}^N \varphi_k(x) \cdot c_k = o(\varphi_N(x))$ along $l$. -/
 theorem HasPoincareExpansion.isLittleO_sub_sum {f : α → E} {c : ℕ → E} {N : ℕ}
     (hφ : IsAsymptoticScale l φ) (h : HasPoincareExpansion l φ f c (N + 1)) :
-    (fun x ↦ f x - ∑ k ∈ range (N + 1), φ k x • c k) =o[l] (φ N) := h.trans_isLittleO (hφ N)
+    (fun x ↦ f x - ∑ k ∈ range (N + 1), φ k x • c k) =o[l] (φ N) :=
+  h.trans_isLittleO (hφ.isLittleO N)
 
 /-- Any $o(\varphi_N)$ remainder bound yields a big-$O$ Poincaré expansion of order $N$. -/
 theorem hasPoincareExpansion_of_isLittleO {f : α → E} {c : ℕ → E} {N : ℕ}
@@ -695,9 +676,10 @@ theorem IsInfiniteAsymptoticScale.eventually_ne_zero {α I : Type*} [LinearOrder
 /-- Strictly increasing reciprocals $\varphi_k(x) = B_{u(k)}(x)^{-1}$ form a Poincaré scale. -/
 theorem IsInfiniteAsymptoticScale.isAsymptoticScale_inv_comp {α I : Type*} [LinearOrder I]
     {l : Filter α} {B : I → α → ℝ} (hB : IsInfiniteAsymptoticScale l B) {u : ℕ → I}
-    (hu : StrictMono u) : IsAsymptoticScale l (fun k x ↦ (B (u k) x)⁻¹) := fun k ↦
-  (hB.isLittleO (hu (Nat.lt_succ_self k))).inv_rev <|
-    (hB.eventually_ne_zero (u k)).mono fun _ hx h0 ↦ absurd h0 hx
+    (hu : StrictMono u) : IsAsymptoticScale l (fun k x ↦ (B (u k) x)⁻¹) :=
+  IsAsymptoticScale.of_isLittleO fun k ↦
+    (hB.isLittleO (hu (Nat.lt_succ_self k))).inv_rev <|
+      (hB.eventually_ne_zero (u k)).mono fun _ hx h0 ↦ absurd h0 hx
 
 /-- Reciprocals $\varphi_k(x) = B_k(x)^{-1}$ of a $\mathbb{N}$-indexed infinite scale form a
 Poincaré scale. -/

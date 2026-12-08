@@ -50,6 +50,9 @@ Parisi variational functional on `ProbabilityMeasure (Set.Icc (0 : ℝ) 1)`:
   `ProbabilityTheory.parisiStepOp`, `ProbabilityTheory.parisiDyadicBackward`,
   `ProbabilityTheory.parisiDyadicInit`, `ProbabilityTheory.parisiInit`,
   `ProbabilityTheory.SatisfiesParisiPDE`, `ProbabilityTheory.satisfiesParisiPDE_diracZero`,
+  `ProbabilityTheory.not_satisfiesParisiPDE_zero`,
+  `ProbabilityTheory.not_satisfiesParisiPDE_piecewise_const`,
+  `ProbabilityTheory.eq_parisiTerminal_of_satisfiesParisiPDE_zero`,
   `ProbabilityTheory.parisiFunctional`, `ProbabilityTheory.parisiVariationalInf`,
   `ProbabilityTheory.parisiFunctional_diracZero`,
   `ProbabilityTheory.parisiFunctional_zero_weights`,
@@ -758,12 +761,13 @@ lemma parisiInit_def (β : ℕ → ℝ) (ζ : ParisiMeasure) (x : ℝ) :
 @[simp, grind =] lemma parisiInit_zero_left (ζ : ParisiMeasure) (x : ℝ) :
     parisiInit 0 ζ x = parisiTerminal x := by simp [parisiInit_def, tendsto_const_nhds.limUnder_eq]
 
-/-- Predicate asserting that $\Phi : \mathbb{R} \times \mathbb{R} \to \mathbb{R}$ solves the
-backward Parisi PDE
+/-- Predicate asserting that $\Phi : \mathbb{R} \times \mathbb{R} \to \mathbb{R}$ is continuous on
+$[0, 1] \times \mathbb{R}$ and solves the backward Parisi PDE
 $\partial_t \Phi + \frac{1}{2}\xi''(t)(\partial_{xx}\Phi + \alpha_\zeta(t)(\partial_x \Phi)^2) = 0$
 on $[0, 1) \times \mathbb{R}$ with terminal condition $\Phi(1, x) = \log(2\cosh x)$. -/
 def SatisfiesParisiPDE (β : ℕ → ℝ) (ζ : ParisiMeasure) (Φ : ℝ → ℝ → ℝ) : Prop :=
   (∀ x : ℝ, Φ 1 x = parisiTerminal x) ∧
+    ContinuousOn (Function.uncurry Φ) (Set.Icc (0 : ℝ) 1 ×ˢ Set.univ) ∧
     ∀ t ∈ Set.Ico (0 : ℝ) 1, ∀ x : ℝ,
       DifferentiableAt ℝ (fun s ↦ Φ s x) t ∧
       DifferentiableAt ℝ (fun y ↦ Φ t y) x ∧
@@ -774,6 +778,7 @@ def SatisfiesParisiPDE (β : ℕ → ℝ) (ζ : ParisiMeasure) (Φ : ℝ → ℝ
 
 lemma satisfiesParisiPDE_def (β : ℕ → ℝ) (ζ : ParisiMeasure) (Φ : ℝ → ℝ → ℝ) :
     SatisfiesParisiPDE β ζ Φ = ((∀ x : ℝ, Φ 1 x = parisiTerminal x) ∧
+      ContinuousOn (Function.uncurry Φ) (Set.Icc (0 : ℝ) 1 ×ˢ Set.univ) ∧
       ∀ t ∈ Set.Ico (0 : ℝ) 1, ∀ x : ℝ,
         DifferentiableAt ℝ (fun s ↦ Φ s x) t ∧
         DifferentiableAt ℝ (fun y ↦ Φ t y) x ∧
@@ -785,6 +790,7 @@ lemma satisfiesParisiPDE_def (β : ℕ → ℝ) (ζ : ParisiMeasure) (Φ : ℝ �
 
 @[simp, grind =] lemma satisfiesParisiPDE_iff (β : ℕ → ℝ) (ζ : ParisiMeasure) (Φ : ℝ → ℝ → ℝ) :
     SatisfiesParisiPDE β ζ Φ ↔ (∀ x : ℝ, Φ 1 x = parisiTerminal x) ∧
+      ContinuousOn (Function.uncurry Φ) (Set.Icc (0 : ℝ) 1 ×ˢ Set.univ) ∧
       ∀ t ∈ Set.Ico (0 : ℝ) 1, ∀ x : ℝ,
         DifferentiableAt ℝ (fun s ↦ Φ s x) t ∧
         DifferentiableAt ℝ (fun y ↦ Φ t y) x ∧
@@ -809,7 +815,16 @@ lemma parisiDiracZeroSol_def (β : ℕ → ℝ) (t x : ℝ) :
 /-- `parisiDiracZeroSol β` solves the backward Parisi PDE at $\zeta = \delta_0$. -/
 theorem satisfiesParisiPDE_diracZero {β : ℕ → ℝ} (hβ : IsAdmissiblePSpinWeights β) :
     SatisfiesParisiPDE β parisiDiracZero (parisiDiracZeroSol β) := by
-  refine ⟨parisiDiracZeroSol_one β, fun t ht x ↦ ?_⟩
+  have hcont : ContinuousOn (Function.uncurry (parisiDiracZeroSol β))
+      (Set.Icc (0 : ℝ) 1 ×ˢ Set.univ) := by
+    have hterm : Continuous parisiTerminal :=
+      continuous_iff_continuousAt.mpr fun y ↦ (hasDerivAt_parisiTerminal y).continuousAt
+    have hcov : ContinuousOn (pSpinCovDeriv β) (Set.Icc (0 : ℝ) 1) :=
+      (continuousOn_pSpinCovDeriv hβ).mono (Set.Icc_subset_Icc (by norm_num) le_rfl)
+    exact (hterm.comp continuous_snd).continuousOn.add
+      (continuousOn_const.mul (continuousOn_const.sub
+        (hcov.comp continuous_fst.continuousOn fun _ hp ↦ hp.1)))
+  refine ⟨parisiDiracZeroSol_one β, hcont, fun t ht x ↦ ?_⟩
   have hdt : HasDerivAt (fun s ↦ parisiDiracZeroSol β s x)
       (-(1 / 2) * pSpinCovSecondDeriv β t) t := by
     have hd1 : HasDerivAt (fun s ↦ pSpinCovDeriv β 1 - pSpinCovDeriv β s)
@@ -843,6 +858,67 @@ theorem satisfiesParisiPDE_diracZero {β : ℕ → ℝ} (hβ : IsAdmissiblePSpin
 theorem not_satisfiesParisiPDE_zero (β : ℕ → ℝ) (ζ : ParisiMeasure) :
     ¬ SatisfiesParisiPDE β ζ (fun _ _ ↦ 0) := fun h ↦
   (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne (parisiTerminal_zero ▸ h.1 0)
+
+/-- A piecewise-constant function equal to `parisiTerminal` at $t = 1$ and constant $c$ on
+$[0, 1)$ fails `SatisfiesParisiPDE` because it breaks continuity at $t = 1$. -/
+theorem not_satisfiesParisiPDE_piecewise_const (β : ℕ → ℝ) (ζ : ParisiMeasure) (c : ℝ) :
+    ¬ SatisfiesParisiPDE β ζ (fun t x ↦ if t = 1 then parisiTerminal x else c) := by
+  intro h
+  have hval : ∀ x : ℝ, c = parisiTerminal x := fun x ↦ by
+    let u : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 2)
+    have huMem : ∀ n : ℕ, (u n, x) ∈ Set.Icc (0 : ℝ) 1 ×ˢ Set.univ := fun n ↦ by
+      refine ⟨⟨?_, ?_⟩, trivial⟩
+      · have h2 : (1 : ℝ) ≤ (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
+        have hle : 1 / ((n : ℝ) + 2) ≤ 1 := div_le_one_of_le₀ h2 (by positivity)
+        dsimp [u]; linarith
+      · have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+        dsimp [u]; linarith
+    have huNe : ∀ n : ℕ, u n ≠ 1 := fun n ↦ by
+      have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+      dsimp [u]; linarith
+    have hlimU : Tendsto u atTop (𝓝 (1 : ℝ)) := by
+      have hinv : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 2)) atTop (𝓝 (0 : ℝ)) :=
+        tendsto_const_nhds.div_atTop
+          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+      simpa [u] using tendsto_const_nhds.sub hinv
+    have hlimPair : Tendsto (fun n : ℕ ↦ (u n, x)) atTop
+        (𝓝[Set.Icc (0 : ℝ) 1 ×ˢ Set.univ] (1, x)) :=
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+        (hlimU.prodMk_nhds tendsto_const_nhds) (Eventually.of_forall huMem)
+    have hcontAt := h.2.1 (1, x) ⟨Set.right_mem_Icc.mpr zero_le_one, trivial⟩
+    have hlimVal := hcontAt.tendsto.comp hlimPair
+    have hlimC : Tendsto (fun _ : ℕ ↦ c) atTop (𝓝 (parisiTerminal x)) := by
+      simp only [Function.uncurry, ↓reduceIte] at hlimVal
+      refine hlimVal.congr (fun n ↦ ?_)
+      simp [Function.comp_apply, Function.uncurry, huNe n]
+    exact tendsto_nhds_unique tendsto_const_nhds hlimC
+  have heq : parisiTerminal 0 = parisiTerminal 1 := (hval 0).symm.trans (hval 1)
+  have hlt : parisiTerminal 0 < parisiTerminal 1 := by
+    rw [parisiTerminal_def, parisiTerminal_def]
+    refine Real.log_lt_log (by positivity) ?_
+    have hcosh : (1 : ℝ) < Real.cosh 1 := by
+      have hsinh : 0 < Real.sinh 1 := Real.sinh_pos_iff.mpr zero_lt_one
+      nlinarith [Real.cosh_sq_sub_sinh_sq 1, Real.cosh_pos 1]
+    linarith [Real.cosh_zero]
+  exact hlt.ne heq
+
+/-- At zero interaction weights $\beta = 0$, every solution of `SatisfiesParisiPDE` is uniquely
+determined on $[0, 1] \times \mathbb{R}$ by its terminal condition `parisiTerminal`. -/
+theorem eq_parisiTerminal_of_satisfiesParisiPDE_zero {ζ : ParisiMeasure} {Φ : ℝ → ℝ → ℝ}
+    (hΦ : SatisfiesParisiPDE 0 ζ Φ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (x : ℝ) :
+    Φ t x = parisiTerminal x := by
+  have hcont : ContinuousOn (fun s ↦ Φ s x) (Set.Icc (0 : ℝ) 1) :=
+    hΦ.2.1.comp (continuous_id.prodMk continuous_const).continuousOn
+      fun s hs ↦ ⟨hs, trivial⟩
+  have hderiv : ∀ s ∈ Set.Ico (0 : ℝ) 1, HasDerivWithinAt (fun u ↦ Φ u x) 0 (Set.Ici s) s := by
+    intro s hs
+    have hdiff := (hΦ.2.2 s hs x).1.hasDerivAt
+    have hzero : deriv (fun u ↦ Φ u x) s = 0 := by
+      simpa [pSpinCovSecondDeriv_zero_left] using (hΦ.2.2 s hs x).2.2.2
+    rw [hzero] at hdiff
+    exact hdiff.hasDerivWithinAt
+  have hconst := constant_of_has_deriv_right_zero hcont hderiv
+  exact (hconst t ht).trans ((hconst 1 (Set.right_mem_Icc.mpr zero_le_one)).symm.trans (hΦ.1 x))
 
 /-- Parisi variational functional
 $\mathcal{P}_{\beta, h}(\zeta) = \Phi_\zeta(0, h) -

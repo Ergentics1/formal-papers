@@ -63,6 +63,7 @@ public section
 namespace PaperLib.SimpleGraph.Digital
 
 open _root_.SimpleGraph
+open PaperLib.GrundyDomination (strongProd_adj)
 
 /-! ### 1. Adjacency Dominance, Normal Products, and Maximal Kong Products -/
 

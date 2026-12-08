@@ -428,11 +428,11 @@ noncomputable instance instDecompositionSmallN4IrredGrading (c h s : K) (p₀ : 
   instDecompositionSuperIrreducibleGrading (smallN4Triangular K σ) (smallN4Weight K σ c h s) p₀
 
 noncomputable instance instLieSupermoduleSmallN4IrredGrading (c h s : K) (p₀ : ZMod 2) :
-    LieSupermodule K (smallN4Grading K σ) (smallN4IrredGrading K σ c h s p₀) :=
+    GradedLieSupermodule K (smallN4Grading K σ) (smallN4IrredGrading K σ c h s p₀) :=
   instLieSupermoduleSuperIrreducibleGrading (smallN4Triangular K σ) (smallN4Weight K σ c h s) p₀
 
 instance instIsIrreducibleSmallN4IrredGrading (c h s : K) (p₀ : ZMod 2) :
-    LieSupermodule.IsIrreducible K (smallN4Grading K σ) (smallN4IrredGrading K σ c h s p₀) :=
+    GradedLieSupermodule.IsIrreducible K (smallN4Grading K σ) (smallN4IrredGrading K σ c h s p₀) :=
   instIsIrreducibleSuperIrreducibleQuotient (smallN4Triangular K σ) (smallN4Weight K σ c h s) p₀
 
 /-- Two irreducible highest-weight `SmallN4SCA` modules are isomorphic if and only if their
@@ -481,28 +481,28 @@ noncomputable def smallN4WeightVal (σ : SmallN4Sector) (τ z : ℂ)
 graded `SmallN4SCA ℂ σ`-module `(M, ℳ)` at `(τ, z)`. -/
 noncomputable def smallN4Char (σ : SmallN4Sector) (sign : Bool) {M : Type*} [AddCommGroup M]
     [Module ℂ M] (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) : ℂ :=
+    [GradedLieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) : ℂ :=
   signedCharacter (smallN4Triangular ℂ σ) ℳ sign (smallN4WeightVal σ τ z)
 
 theorem smallN4Char_def (σ : SmallN4Sector) (sign : Bool) {M : Type*} [AddCommGroup M]
     [Module ℂ M] (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) :
+    [GradedLieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) :
     smallN4Char σ sign ℳ τ z =
       signedCharacter (smallN4Triangular ℂ σ) ℳ sign (smallN4WeightVal σ τ z) := (rfl)
 
 theorem smallN4Char_congr {σ : SmallN4Sector} {sign : Bool} {M N : Type*} [AddCommGroup M]
     [Module ℂ M] [AddCommGroup N] [Module ℂ N]
     {ℳ : ZMod 2 → Submodule ℂ M} [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ (smallN4Grading ℂ σ) ℳ]
+    [GradedLieSupermodule ℂ (smallN4Grading ℂ σ) ℳ]
     {𝒩 : ZMod 2 → Submodule ℂ N} [DirectSum.Decomposition 𝒩]
-    [LieSupermodule ℂ (smallN4Grading ℂ σ) 𝒩]
+    [GradedLieSupermodule ℂ (smallN4Grading ℂ σ) 𝒩]
     (e : LieSupermoduleEquiv (smallN4Grading ℂ σ) ℳ 𝒩) (τ z : ℂ) :
     smallN4Char σ sign ℳ τ z = smallN4Char σ sign 𝒩 τ z :=
   signedCharacter_congr (smallN4Triangular ℂ σ) ℳ e sign (smallN4WeightVal σ τ z)
 
 theorem smallN4Char_parityShift (σ : SmallN4Sector) (sign : Bool) {M : Type*} [AddCommGroup M]
     [Module ℂ M] (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) :
+    [GradedLieSupermodule ℂ (smallN4Grading ℂ σ) ℳ] (τ z : ℂ) :
     smallN4Char σ sign (parityShift ℳ) τ z =
       (if sign then (1 : ℂ) else -1) * smallN4Char σ sign ℳ τ z :=
   signedCharacter_parityShift (smallN4Triangular ℂ σ) ℳ sign (smallN4WeightVal σ τ z)

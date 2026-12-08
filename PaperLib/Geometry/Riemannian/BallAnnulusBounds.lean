@@ -30,14 +30,17 @@ domain-authentic non-vacuity and hypothesis-sharpness witnesses.
 
 - **Part 1 (`TauCeti.Manifold`)**:
   - `TauCeti.Manifold.exists_ricci_lower_bound_of_compactSpace`,
-    `TauCeti.Manifold.radialAreaDensity_eq_one_of_finrank_eq_one`,
+    `TauCeti.Manifold.radialAreaDensity_eq_one_of_finrank_eq_one_of_compactSpace`,
     `TauCeti.Manifold.exists_radialAreaDensity_le_of_compactSpace`: uniform Ricci lower bound and
     pre-cut radial area density bound on compact manifolds (`N ≥ 1`).
   - `TauCeti.Manifold.riemannianVolume_ball_ge_mul_pow`,
+    `TauCeti.Manifold.riemannianVolume_annulus_le_mul_sub_of_nonneg`,
     `TauCeti.Manifold.riemannianVolume_annulus_le_mul_sub`,
-    `TauCeti.Manifold.riemannianVolume_ball_le_mul_pow`: uniform ball lower, annulus upper, and
-    global ball upper volume bounds.
+    `TauCeti.Manifold.riemannianVolume_ball_le_mul_pow`,
+    `TauCeti.Manifold.tendsto_riemannianVolume_ball_zero`: uniform ball lower, annulus upper
+    (for `0 ≤ r` and `0 < r`), global ball upper, and small-radius vanishing volume bounds.
   - `TauCeti.Manifold.riemannianVolume_ball_div_totalVolume_bounds`,
+    `TauCeti.Manifold.riemannianVolume_annulus_div_totalVolume_le_mul_sub_of_nonneg`,
     `TauCeti.Manifold.riemannianVolume_annulus_div_totalVolume_le_mul_sub`: normalized
     probability-volume ball and annulus bounds.
 - **Part 2 (`UnitAddTorus`)**:
@@ -143,10 +146,10 @@ theorem exists_ricci_lower_bound_of_compactSpace (hdim : 2 ≤ Module.finrank �
           Finset.sum_le_sum fun i _ ↦ hterm i
 
 omit [MeasurableSpace M] [BorelSpace M] in
-/-- **1D radial area density identity** (`finrank = 1`): `radialAreaDensity I M x u t = 1` for
-every unit tangent vector `‖u‖ = 1` and `t : ℝ`. -/
-theorem radialAreaDensity_eq_one_of_finrank_eq_one (hdim1 : Module.finrank ℝ E = 1)
-    (x : M) {u : TangentSpace I x} (hu : ‖u‖ = 1) (t : ℝ) :
+/-- **1D radial area density identity** (`finrank = 1`) on compact Riemannian manifolds:
+`radialAreaDensity I M x u t = 1` for every unit tangent vector `‖u‖ = 1` and `t : ℝ`. -/
+theorem radialAreaDensity_eq_one_of_finrank_eq_one_of_compactSpace
+    (hdim1 : Module.finrank ℝ E = 1) (x : M) {u : TangentSpace I x} (hu : ‖u‖ = 1) (t : ℝ) :
     radialAreaDensity I M x u t = 1 := by
   have hexp : t • u ∈ expDomain I M x := by
     rw [expDomain_eq_univ_of_completeSpace]; exact mem_univ _
@@ -195,7 +198,7 @@ theorem exists_radialAreaDensity_le_of_compactSpace (hdim : 1 ≤ Module.finrank
     linarith
   rcases eq_or_lt_of_le hdim with hN1 | hN2
   · refine ⟨0, le_rfl, D, hD_pos, fun x u hu t ht _ ↦ ?_⟩
-    rw [radialAreaDensity_eq_one_of_finrank_eq_one hN1.symm x hu t, ← hN1]; simp
+    rw [radialAreaDensity_eq_one_of_finrank_eq_one_of_compactSpace hN1.symm x hu t, ← hN1]; simp
   · obtain ⟨κ, hκ, hRic⟩ := exists_ricci_lower_bound_of_compactSpace (I := I) (M := M) hN2
     refine ⟨κ, hκ, D, hD_pos, fun x u hu t ht hcut ↦ ?_⟩
     have htD : t ≤ D := ht_le_D x u hu t ht hcut
@@ -278,10 +281,11 @@ theorem riemannianVolume_ball_ge_mul_pow (hdim : 1 ≤ Module.finrank ℝ E) :
           rw [mul_assoc, ENNReal.ofReal_mul hκ_pos.le, heucl]
     _ ≤ TauCeti.riemannianVolume I M (Metric.ball x r) := hlb.1
 
-/-- **Uniform geodesic annulus volume upper bound on compact Riemannian manifolds** (`N ≥ 1`):
-`(Vol_g(B(x, r + δ) \ B(x, r))).toReal ≤ C * δ` for all `x : M`, `0 < r`, and `0 < δ`. -/
-theorem riemannianVolume_annulus_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) :
-    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 < r → 0 < δ →
+/-- **Uniform geodesic annulus volume upper bound on compact Riemannian manifolds** (`N ≥ 1`,
+including `r = 0`): `(Vol_g(B(x, r + δ) \ B(x, r))).toReal ≤ C * δ` for all `x : M`, `0 ≤ r`,
+and `0 < δ`. -/
+theorem riemannianVolume_annulus_le_mul_sub_of_nonneg (hdim : 1 ≤ Module.finrank ℝ E) :
+    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 ≤ r → 0 < δ →
       (TauCeti.riemannianVolume I M (Metric.ball x (r + δ) \ Metric.ball x r)).toReal ≤ C * δ := by
   let n := Module.finrank ℝ E
   obtain ⟨κ, _, D, hD_pos, hrad⟩ :=
@@ -290,7 +294,7 @@ theorem riemannianVolume_annulus_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) 
   have hM_pos : 0 < M_area := mul_pos (Real.exp_pos _) (pow_pos hD_pos _)
   let C : ℝ := unitSphereVolume n * M_area
   have hC_pos : 0 < C := mul_pos (unitSphereVolume_pos hdim) hM_pos
-  refine ⟨C, hC_pos, fun x r δ hr hδ ↦ ?_⟩
+  refine ⟨C, hC_pos, fun x r δ _ hδ ↦ ?_⟩
   let A : Set M := Metric.ball x (r + δ) \ Metric.ball x r
   have hA_meas : MeasurableSet A :=
     Metric.isOpen_ball.measurableSet.diff Metric.isOpen_ball.measurableSet
@@ -326,6 +330,14 @@ theorem riemannianVolume_annulus_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) 
   · rw [lintegral_const, toSphere_univ_eq_ofReal_unitSphereVolume hdim, mul_comm,
       ← ENNReal.ofReal_mul (unitSphereVolume_pos hdim).le]
     exact le_of_eq (congrArg ENNReal.ofReal (by dsimp [C]; ring))
+
+/-- **Uniform geodesic annulus volume upper bound on compact Riemannian manifolds** (`N ≥ 1`):
+`(Vol_g(B(x, r + δ) \ B(x, r))).toReal ≤ C * δ` for all `x : M`, `0 < r`, and `0 < δ`. -/
+theorem riemannianVolume_annulus_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) :
+    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 < r → 0 < δ →
+      (TauCeti.riemannianVolume I M (Metric.ball x (r + δ) \ Metric.ball x r)).toReal ≤ C * δ := by
+  obtain ⟨C, hC, hbd⟩ := riemannianVolume_annulus_le_mul_sub_of_nonneg (I := I) (M := M) hdim
+  exact ⟨C, hC, fun x r δ hr hδ ↦ hbd x r δ hr.le hδ⟩
 
 /-- **Global geodesic ball volume upper bound on compact Riemannian manifolds** (`N ≥ 1`):
 `(Vol_g(B(x, r))).toReal ≤ C * r ^ N` for all `x : M` and `0 < r`. -/
@@ -367,6 +379,22 @@ theorem riemannianVolume_ball_le_mul_pow (hdim : 1 ≤ Module.finrank ℝ E) :
       ← ENNReal.ofReal_mul (unitSphereVolume_pos hdim).le]
     exact le_of_eq (congrArg ENNReal.ofReal (by dsimp [C]; ring))
 
+/-- **Small-radius geodesic ball volume vanishing on compact Riemannian manifolds** (`N ≥ 1`):
+`(Vol_g(B(x, r))).toReal → 0` as `r → 0⁺`. -/
+theorem tendsto_riemannianVolume_ball_zero (hdim : 1 ≤ Module.finrank ℝ E) (x : M) :
+    Tendsto (fun r : ℝ ↦ (TauCeti.riemannianVolume I M (Metric.ball x r)).toReal)
+      (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨C, _, hhi⟩ := riemannianVolume_ball_le_mul_pow (I := I) (M := M) hdim
+  have hpow : Tendsto (fun r : ℝ ↦ C * r ^ Module.finrank ℝ E) (𝓝[>] 0) (𝓝 0) := by
+    have h : Tendsto (fun r : ℝ ↦ C * r ^ Module.finrank ℝ E) (𝓝[>] 0)
+        (𝓝 (C * (0 : ℝ) ^ Module.finrank ℝ E)) :=
+      ((continuous_const.mul (continuous_pow (Module.finrank ℝ E))).tendsto 0).mono_left
+        nhdsWithin_le_nhds
+    rwa [zero_pow (by omega), mul_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hpow
+    (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg)
+    (eventually_nhdsWithin_of_forall fun r hr ↦ hhi x r hr)
+
 /-- **Normalized probability-volume two-sided geodesic ball bounds** (`N ≥ 1`). -/
 theorem riemannianVolume_ball_div_totalVolume_bounds (hdim : 1 ≤ Module.finrank ℝ E) :
     ∃ c > 0, ∃ C > 0, ∃ r₀ > 0, ∀ (x : M) (r : ℝ), 0 < r → r < r₀ →
@@ -389,12 +417,15 @@ theorem riemannianVolume_ball_div_totalVolume_bounds (hdim : 1 ≤ Module.finran
       div_le_div_of_nonneg_right (hhi x r hr) hV.le⟩
   · exact ⟨1, zero_lt_one, 1, zero_lt_one, r₀, hr₀, fun x ↦ (hne ⟨x⟩).elim⟩
 
-/-- **Normalized probability-volume geodesic annulus upper bound** (`N ≥ 1`). -/
-theorem riemannianVolume_annulus_div_totalVolume_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) :
-    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 < r → 0 < δ →
+/-- **Normalized probability-volume geodesic annulus upper bound** (`N ≥ 1`, including
+`r = 0`). -/
+theorem riemannianVolume_annulus_div_totalVolume_le_mul_sub_of_nonneg
+    (hdim : 1 ≤ Module.finrank ℝ E) :
+    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 ≤ r → 0 < δ →
       (TauCeti.riemannianVolume I M (Metric.ball x (r + δ) \ Metric.ball x r)).toReal /
         TauCeti.riemannianTotalVolume I M ≤ C * δ := by
-  obtain ⟨C₁, hC₁, hhi⟩ := riemannianVolume_annulus_le_mul_sub (I := I) (M := M) hdim
+  obtain ⟨C₁, hC₁, hhi⟩ :=
+    riemannianVolume_annulus_le_mul_sub_of_nonneg (I := I) (M := M) hdim
   by_cases hne : Nonempty M
   · have : Nonempty M := hne
     have hV : 0 < TauCeti.riemannianTotalVolume I M :=
@@ -403,6 +434,15 @@ theorem riemannianVolume_annulus_div_totalVolume_le_mul_sub (hdim : 1 ≤ Module
     rw [div_mul_eq_mul_div]
     exact div_le_div_of_nonneg_right (hhi x r δ hr hδ) hV.le
   · exact ⟨1, zero_lt_one, fun x ↦ (hne ⟨x⟩).elim⟩
+
+/-- **Normalized probability-volume geodesic annulus upper bound** (`N ≥ 1`). -/
+theorem riemannianVolume_annulus_div_totalVolume_le_mul_sub (hdim : 1 ≤ Module.finrank ℝ E) :
+    ∃ C > 0, ∀ (x : M) (r δ : ℝ), 0 < r → 0 < δ →
+      (TauCeti.riemannianVolume I M (Metric.ball x (r + δ) \ Metric.ball x r)).toReal /
+        TauCeti.riemannianTotalVolume I M ≤ C * δ := by
+  obtain ⟨C, hC, hbd⟩ :=
+    riemannianVolume_annulus_div_totalVolume_le_mul_sub_of_nonneg (I := I) (M := M) hdim
+  exact ⟨C, hC, fun x r δ hr hδ ↦ hbd x r δ hr.le hδ⟩
 
 end CompactVolumeBounds
 
@@ -821,25 +861,28 @@ theorem exists_ballAnnulusBounds_witness_flatTorus {n : ℕ} (hn : 1 ≤ n) :
     by_cases hj : j = ⟨0, hn⟩ <;> simp [hj, AddCircle.coe_period]
 
 /-- **Sharpness of compactness (`ℝ²`) and of the small-radius cap `r < r₀`
-(`FlatRiemannian n`).** -/
+(`FlatRiemannian n`).** On noncompact `ℝ²`, total volume is infinite and the uniform radial
+Lipschitz annulus bound (`riemannianVolume_annulus_le_mul_sub`) fails as `r → ∞`; on the compact
+flat torus `FlatRiemannian n`, the polynomial ball lower bound (`riemannianVolume_ball_ge_mul_pow`)
+cannot hold without the small-radius cap `r < r₀`. -/
 theorem compactness_and_radius_sharpness_euclideanSpace_and_flatTorus {n : ℕ} (hn : 1 ≤ n) :
     let F2 := EuclideanSpace ℝ (Fin 2)
     let Jn := ModelWithCorners.pi fun _ : Fin n ↦ 𝓘(ℝ)
     let Tn := UnitAddTorus.FlatRiemannian n
     ¬ CompactSpace F2 ∧
     TauCeti.riemannianVolume (𝓡 2) F2 univ = ⊤ ∧
-    (¬ ∃ c > 0, ∀ (x : F2) (r : ℝ), 0 < r → r < 1 →
-      c * r ^ 2 ≤ (TauCeti.riemannianVolume (𝓡 2) F2 (Metric.ball x r)).toReal /
-        (TauCeti.riemannianVolume (𝓡 2) F2 univ).toReal) ∧
+    (¬ ∃ C > 0, ∀ (x : F2) (r δ : ℝ), 0 < r → 0 < δ →
+      (TauCeti.riemannianVolume (𝓡 2) F2
+        (Metric.ball x (r + δ) \ Metric.ball x r)).toReal ≤ C * δ) ∧
     (¬ ∃ c > 0, ∀ (x : Tn) (r : ℝ), 0 < r →
       c * r ^ n ≤ (TauCeti.riemannianVolume Jn Tn (Metric.ball x r)).toReal) := by
   intro F2 Jn Tn
+  have hb1_pos : 0 < modelBallVolume 2 0 1 := modelBallVolume_pos (by omega) zero_lt_one
+  have hb1_eq := modelBallVolume_zero_curvature (n := 2) (by omega) zero_le_one
   have hvol_top : TauCeti.riemannianVolume (𝓡 2) F2 univ = ⊤ := by
     rw [riemannianVolume_euclideanSpace 2]
     by_contra hfin
     let V : ℝ := (volume (univ : Set F2)).toReal
-    have hb1_pos : 0 < modelBallVolume 2 0 1 := modelBallVolume_pos (by omega) zero_lt_one
-    have hb1_eq := modelBallVolume_zero_curvature (n := 2) (by omega) zero_le_one
     let R : ℝ := |V| / modelBallVolume 2 0 1 + 1
     have hR1 : 1 ≤ R := by dsimp [R]; linarith [div_nonneg (abs_nonneg V) hb1_pos.le]
     have hle : (volume (Metric.ball (0 : F2) R)).toReal ≤ V :=
@@ -853,10 +896,27 @@ theorem compactness_and_radius_sharpness_euclideanSpace_and_flatTorus {n : ℕ} 
               mul_le_mul_of_nonneg_right (le_self_pow₀ hR1 (by omega)) hb1_pos.le
     linarith [le_abs_self V]
   refine ⟨not_compactSpace_iff.mpr inferInstance, hvol_top, ?_, ?_⟩
-  · rintro ⟨c, hc, hbd⟩
-    have h12 := hbd 0 (1 / 2) (by norm_num) (by norm_num)
-    rw [hvol_top, ENNReal.toReal_top, div_zero] at h12
-    linarith [show 0 < c * (1 / 2 : ℝ) ^ 2 by positivity]
+  · rintro ⟨C, hC, hbd⟩
+    let r : ℝ := C / modelBallVolume 2 0 1 + 1
+    have hr : 0 < r := by dsimp [r]; positivity
+    have hle := hbd 0 r 1 hr zero_lt_one
+    rw [riemannianVolume_euclideanSpace 2] at hle
+    have hsub : Metric.ball (0 : F2) r ⊆ Metric.ball (0 : F2) (r + 1) :=
+      Metric.ball_subset_ball (by linarith)
+    have hfin_r : volume (Metric.ball (0 : F2) r) ≠ ⊤ :=
+      Metric.isBounded_ball.measure_lt_top.ne
+    have hfin_r1 : volume (Metric.ball (0 : F2) (r + 1)) ≠ ⊤ :=
+      Metric.isBounded_ball.measure_lt_top.ne
+    rw [measure_sdiff hsub Metric.isOpen_ball.measurableSet.nullMeasurableSet hfin_r,
+      ENNReal.toReal_sub_of_le (measure_mono hsub) hfin_r1,
+      Measure.addHaar_ball volume (0 : F2) (by linarith),
+      Measure.addHaar_ball volume (0 : F2) hr.le, finrank_euclideanSpace_fin,
+      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+      ENNReal.toReal_ofReal (by positivity), ← hb1_eq] at hle
+    have hcalc : (r + 1) ^ 2 * modelBallVolume 2 0 1 - r ^ 2 * modelBallVolume 2 0 1 =
+        2 * C + 3 * modelBallVolume 2 0 1 := by
+      dsimp [r]; field_simp [hb1_pos.ne']; ring
+    linarith
   · rintro ⟨c, hc, hbd⟩
     let r : ℝ := c⁻¹ + 1
     have hr1 : 1 ≤ r := by dsimp [r]; linarith [inv_pos.mpr hc]
@@ -870,7 +930,13 @@ theorem compactness_and_radius_sharpness_euclideanSpace_and_flatTorus {n : ℕ} 
         _ ≤ c * r ^ n := mul_le_mul_of_nonneg_left (le_self_pow₀ hr1 (by omega)) hc.le
     linarith [hbd 0 r (by linarith)]
 
-/-- **Sharpness of positive dimension `N ≥ 1` on compact `0`-dimensional `ℝ⁰`.** -/
+/-- **Sharpness of positive dimension `N ≥ 1` on compact `0`-dimensional `ℝ⁰`.**
+On compact `0`-dimensional `ℝ⁰`, every positive-radius ball is `{0}` with volume `1 = r ^ 0` and
+every strict-positive-radius annulus `B(0, r + δ) \ B(0, r)` (`0 < r`) is empty, so the strict
+`0 < r` bounds hold trivially; however, `N ≥ 1` is sharp for small-radius volume vanishing
+(`tendsto_riemannianVolume_ball_zero`) and the `0 ≤ r` radial Lipschitz annulus bound
+(`riemannianVolume_annulus_le_mul_sub_of_nonneg`), both of which fail on `ℝ⁰` because
+`r ↦ Vol_g(B(0, r))` has a jump discontinuity of height `1` at `r = 0`. -/
 theorem finrank_pos_sharpness_euclideanSpace_zero :
     let F0 := EuclideanSpace ℝ (Fin 0)
     CompactSpace F0 ∧
@@ -880,8 +946,11 @@ theorem finrank_pos_sharpness_euclideanSpace_zero :
     (∀ r δ : ℝ, 0 < r → 0 < δ → Metric.ball (0 : F0) (r + δ) \ Metric.ball 0 r = ∅) ∧
     Tendsto (fun r : ℝ ↦ (TauCeti.riemannianVolume (𝓡 0) F0 (Metric.ball 0 r)).toReal)
       (𝓝[>] 0) (𝓝 1) ∧
-    (¬ ∃ C > 0, ∀ δ : ℝ, 0 < δ →
-      (TauCeti.riemannianVolume (𝓡 0) F0 (Metric.ball 0 δ \ Metric.ball 0 0)).toReal ≤ C * δ) := by
+    ¬ Tendsto (fun r : ℝ ↦ (TauCeti.riemannianVolume (𝓡 0) F0 (Metric.ball 0 r)).toReal)
+      (𝓝[>] 0) (𝓝 0) ∧
+    (¬ ∃ C > 0, ∀ (x : F0) (r δ : ℝ), 0 ≤ r → 0 < δ →
+      (TauCeti.riemannianVolume (𝓡 0) F0
+        (Metric.ball x (r + δ) \ Metric.ball x r)).toReal ≤ C * δ) := by
   intro F0
   have hvol_univ : (TauCeti.riemannianVolume (𝓡 0) F0 univ).toReal = 1 := by
     have hmp : MeasurePreserving (EuclideanSpace.equiv (Fin 0) ℝ)
@@ -899,16 +968,18 @@ theorem finrank_pos_sharpness_euclideanSpace_zero :
   have hball_vol : ∀ r : ℝ, 0 < r →
       (TauCeti.riemannianVolume (𝓡 0) F0 (Metric.ball 0 r)).toReal = 1 := fun r hr ↦ by
     rw [hball_eq r hr, hvol_univ]
+  have htend1 : Tendsto
+      (fun r : ℝ ↦ (TauCeti.riemannianVolume (𝓡 0) F0 (Metric.ball 0 r)).toReal)
+      (𝓝[>] 0) (𝓝 1) :=
+    tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun r hr ↦ (hball_vol r hr).symm)
   refine ⟨inferInstance, finrank_euclideanSpace_fin, fun r hr ↦ ⟨?_, hball_vol r hr⟩,
-    fun r δ hr hδ ↦ ?_, ?_, ?_⟩
+    fun r δ hr hδ ↦ ?_, htend1, fun htend0 ↦ one_ne_zero (tendsto_nhds_unique htend1 htend0), ?_⟩
   · ext x; simpa [Subsingleton.elim x 0] using hr
   · rw [hball_eq (r + δ) (by linarith), hball_eq r hr, Set.sdiff_self]
-  · exact tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun r hr ↦
-      (hball_vol r hr).symm)
   · rintro ⟨C, hC, hbd⟩
     have hδ_pos : 0 < (2 * C)⁻¹ := inv_pos.mpr (by positivity)
-    have hle := hbd (2 * C)⁻¹ hδ_pos
-    rw [Metric.ball_zero, sdiff_empty, hball_vol _ hδ_pos] at hle
+    have hle := hbd 0 0 (2 * C)⁻¹ le_rfl hδ_pos
+    rw [zero_add, Metric.ball_zero, sdiff_empty, hball_vol _ hδ_pos] at hle
     have hmul : C * (2 * C)⁻¹ = 1 / 2 := by field_simp [hC.ne']
     linarith
 

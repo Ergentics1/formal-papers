@@ -37,9 +37,10 @@ and strongly convex quadratic objectives, and non-vacuity and sharpness countere
   `Optimization.heavyBallPair` (`_def`, `_zero`, `_succ`, `_eq_iterate`, `_fst`, `_snd`,
   `_sub_const`), `Optimization.heavyBallIter` (`_def`, `_zero`, `_one`, `_succ`, `_succ_succ`,
   `_eq_sub_grad_of_beta_zero`, `_const_of_grad_zero`, `_sub_const`).
-- `Optimization.quadObj` (`_def`, `_zero`), `Optimization.hasGradientAt_quadObj`,
-  `Optimization.gradient_quadObj`, `Optimization.strongConvexOn_quadObj`,
-  `Optimization.hasLipschitzGrad_quadObj`, `Optimization.isMinOn_quadObj_iff_eq`.
+- `PaperLib.Optimization.FirstOrder.quadObj` (`_def`, `_zero`),
+  `Optimization.hasGradientAt_quadObj`, `Optimization.gradient_quadObj`,
+  `Optimization.strongConvexOn_quadObj`, `Optimization.hasLipschitzGrad_quadObj`,
+  `Optimization.isMinOn_quadObj_iff_eq`.
 - `Optimization.heavyBallCompanion` (`_def`), `Optimization.companionSpectralBound` (`_def`),
   `Optimization.heavyBallRate` (`_def`, `_mem_Ico`, `_optimal`),
   `Optimization.heavyBallIter_linearSystem_sub_le_rate`,
@@ -189,7 +190,40 @@ theorem heavyBallIter_sub_const (g : E → E) (α β : ℝ) (x₀ xNeg1 c : E) (
 
 end HeavyBallDefs
 
+end Optimization
+
 /-! ### Quadratic Objective Bridge -/
+
+namespace PaperLib.Optimization.FirstOrder
+
+open scoped InnerProductSpace RealInnerProductSpace
+
+section QuadObjDef
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Quadratic optimization objective `q ↦ (1 / 2) * ⟪q, A q⟫_ℝ - ⟪b, q⟫_ℝ` on
+`EuclideanSpace ℝ ι`. -/
+noncomputable def quadObj (A : Matrix ι ι ℝ) (b q : EuclideanSpace ℝ ι) : ℝ :=
+  (1 / 2 : ℝ) * ⟪q, A.toEuclideanLin q⟫_ℝ - ⟪b, q⟫_ℝ
+
+/-- Definitional unfolding of `PaperLib.Optimization.FirstOrder.quadObj`. -/
+theorem quadObj_def (A : Matrix ι ι ℝ) (b q : EuclideanSpace ℝ ι) :
+    quadObj A b q = (1 / 2 : ℝ) * ⟪q, A.toEuclideanLin q⟫_ℝ - ⟪b, q⟫_ℝ := rfl
+
+/-- Evaluation of `PaperLib.Optimization.FirstOrder.quadObj` at `0`. -/
+@[simp, grind =]
+theorem quadObj_zero (A : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) :
+    quadObj A b 0 = 0 := by simp [quadObj_def]
+
+end QuadObjDef
+
+end PaperLib.Optimization.FirstOrder
+
+namespace Optimization
+
+open scoped Matrix MatrixOrder InnerProductSpace RealInnerProductSpace
+open PaperLib.Optimization.FirstOrder (quadObj quadObj_def)
 
 section QuadObj
 
@@ -224,22 +258,8 @@ private lemma norm_toEuclideanLin_le_of_le_smul_one {L : ℝ} (hL : 0 ≤ L) {A 
     linarith
   exact (Matrix.l2_opNorm_mulVec A x).trans (mul_le_mul_of_nonneg_right hnormA (norm_nonneg x))
 
-/-- Quadratic optimization objective `q ↦ (1 / 2) * ⟪q, A q⟫_ℝ - ⟪b, q⟫_ℝ` on
-`EuclideanSpace ℝ ι`. -/
-noncomputable def quadObj (A : Matrix ι ι ℝ) (b q : EuclideanSpace ℝ ι) : ℝ :=
-  (1 / 2 : ℝ) * ⟪q, A.toEuclideanLin q⟫_ℝ - ⟪b, q⟫_ℝ
-
-/-- Definitional unfolding of `Optimization.quadObj`. -/
-theorem quadObj_def (A : Matrix ι ι ℝ) (b q : EuclideanSpace ℝ ι) :
-    quadObj A b q = (1 / 2 : ℝ) * ⟪q, A.toEuclideanLin q⟫_ℝ - ⟪b, q⟫_ℝ := rfl
-
-/-- Evaluation of `Optimization.quadObj` at `0`. -/
-@[simp, grind =]
-theorem quadObj_zero (A : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) :
-    quadObj A b 0 = 0 := by simp [quadObj_def]
-
-/-- Exact Fréchet gradient of `Optimization.quadObj A b` for a real Hermitian (symmetric)
-matrix `A`. -/
+/-- Exact Fréchet gradient of `PaperLib.Optimization.FirstOrder.quadObj A b` for a real Hermitian
+(symmetric) matrix `A`. -/
 theorem hasGradientAt_quadObj {A : Matrix ι ι ℝ} (hA : A.IsHermitian)
     (b q : EuclideanSpace ℝ ι) :
     HasGradientAt (quadObj A b) (A.toEuclideanLin q - b) q := by
@@ -276,7 +296,7 @@ theorem hasGradientAt_quadObj {A : Matrix ι ι ℝ} (hA : A.IsHermitian)
 theorem gradient_quadObj {A : Matrix ι ι ℝ} (hA : A.IsHermitian) (b q : EuclideanSpace ℝ ι) :
     gradient (quadObj A b) q = A.toEuclideanLin q - b := (hasGradientAt_quadObj hA b q).gradient
 
-/-- Strong convexity of `Optimization.quadObj A b` on `Set.univ` whenever `μ • 1 ≤ A`. -/
+/-- Strong convexity of `quadObj A b` on `Set.univ` whenever `μ • 1 ≤ A`. -/
 theorem strongConvexOn_quadObj {μ : ℝ} {A : Matrix ι ι ℝ}
     (hμA : μ • (1 : Matrix ι ι ℝ) ≤ A) (b : EuclideanSpace ℝ ι) :
     StrongConvexOn Set.univ μ (quadObj A b) := by
@@ -309,8 +329,8 @@ theorem strongConvexOn_quadObj {μ : ℝ} {A : Matrix ι ι ℝ}
     mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) ha) hb) hnn
   simp only [smul_eq_mul]; linarith
 
-/-- Lipschitz-gradient smoothness of `Optimization.quadObj A b` when `A.PosSemidef`,
-`A ≤ L • 1`, and `0 ≤ L`. -/
+/-- Lipschitz-gradient smoothness of `PaperLib.Optimization.FirstOrder.quadObj A b` when
+`A.PosSemidef`, `A ≤ L • 1`, and `0 ≤ L`. -/
 theorem hasLipschitzGrad_quadObj {L : ℝ} (hL : 0 ≤ L) {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
     (hAL : A ≤ L • (1 : Matrix ι ι ℝ)) (b : EuclideanSpace ℝ ι) :
     TauCeti.HasLipschitzGrad L (quadObj A b) (fun q ↦ A.toEuclideanLin q - b) := by
@@ -322,7 +342,7 @@ theorem hasLipschitzGrad_quadObj {L : ℝ} (hL : 0 ≤ L) {A : Matrix ι ι ℝ}
       rw [map_sub]; abel]
     exact norm_toEuclideanLin_le_of_le_smul_one hL hA hAL (x - y)
 
-/-- Global minimizer characterization of `Optimization.quadObj A b` for positive definite `A`. -/
+/-- Global minimizer characterization of `quadObj A b` for positive definite `A`. -/
 theorem isMinOn_quadObj_iff_eq {A : Matrix ι ι ℝ} (hA : A.PosDef) (b q : EuclideanSpace ℝ ι) :
     IsMinOn (quadObj A b) Set.univ q ↔ q = A⁻¹.toEuclideanLin b := by
   have hunit : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA.isUnit

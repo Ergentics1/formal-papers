@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.Gorenstein.MaximalCohenMacaulay
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
+public import TauCeti.Algebra.Homology.GorensteinProjective.FGModuleCat
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Abelian.Singularity
 public import TauCeti.CategoryTheory.Exact.Stable.Functor.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Pretriangulated
@@ -12,7 +13,6 @@ import PaperLib.RingTheory.MatrixFactorization.Singularity.EisenbudBuchweitz
 import PaperLib.RingTheory.RegularLocalRing.Hypersurface
 import TauCeti.Algebra.Homology.GorensteinProjective.Buchweitz
 import TauCeti.Algebra.Homology.GorensteinProjective.Hypersurface
-import TauCeti.CategoryTheory.Exact.Stable.Functor.Equivalence
 import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.FullyFaithful
 import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 
@@ -21,8 +21,8 @@ import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 
 For a left Noetherian ring $A$, this module identifies the Frobenius stable categories of
 `GorensteinProjectiveModuleCat A` and `GorensteinProjective (FGModuleCat A)` via a triangulated
-equivalence (`TauCeti.GorensteinProjectiveModuleCat.fgStableEquivalence`) and transports Chen's
-fully faithful functor and Buchweitz's equivalence to `ModuleCat.SingularityCategory A`.
+equivalence (`TauCeti.GorensteinProjectiveModuleCat.fgStableEquivalence`) and transports Buchweitz's
+equivalence to `ModuleCat.SingularityCategory A`.
 
 For a commutative ring $S$, $w \in \mathrm{nonZeroDivisors}(S)$, and $R = S/(w)$, composing
 `HomotopyCategory.quotientGorensteinProjectiveStableCokernel hw` with Chen–Buchweitz yields Orlov's
@@ -36,9 +36,8 @@ cokernels of matrix factorizations.
 ## Main declarations
 
 - `TauCeti.GorensteinProjectiveModuleCat.fgEquivalence`, `fgStableEquivalence`,
-  `fgStableEquivalence_isTriangulated`, `toSingularityCategory`,
-  `fullyFaithfulToSingularityCategory`, `singularityEquivalence`: exact-category comparison and
-  Chen–Buchweitz equivalence on `GorensteinProjectiveModuleCat`.
+  `fgStableEquivalence_isTriangulated`, `singularityEquivalence`: exact-category comparison and
+  Buchweitz equivalence on `GorensteinProjectiveModuleCat`.
 - `TauCeti.MatrixFactorization.HomotopyCategory.toSingularityCategory`,
   `fullyFaithfulToSingularityCategory`, `orlovSingularityEquivalence`,
   `orlovSingularityEquivalenceOfGlobalDimensionLE`,
@@ -202,53 +201,6 @@ theorem fgStableEquivalence_isTriangulated :
     (fgEquivalence_functor_stableConflationExact A) (fgEquivalence_inverse_stableConflationExact A)
     (exactStructure_isFrobenius (A := A)) GorensteinProjective.exactStructure_isFrobenius
 
-section Singularity
-
-variable [HasDerivedCategory.{w} (FGModuleCat.{u} A)]
-
-/-- Chen's functor from `(exactStructure A).ProjectiveStableCategory` to `SingularityCategory A`. -/
-@[expose] def toSingularityCategory :
-    (exactStructure.{u} A).ProjectiveStableCategory ⥤ ModuleCat.SingularityCategory.{w} A :=
-  (fgStableEquivalence A).functor ⋙ GorensteinProjective.toSingularityCategory (FGModuleCat.{u} A)
-
-/-- Definitional unfolding of `GorensteinProjectiveModuleCat.toSingularityCategory` as the
-composition of `(fgStableEquivalence A).functor` with
-`GorensteinProjective.toSingularityCategory (FGModuleCat A)`. -/
-theorem toSingularityCategory_def :
-    toSingularityCategory.{w} A = (fgStableEquivalence A).functor ⋙
-      GorensteinProjective.toSingularityCategory (FGModuleCat.{u} A) := rfl
-
-variable {A} in
-/-- Object action of `toSingularityCategory A` on the stable image of a finitely generated
-Gorenstein-projective `A`-module `M`. -/
-@[simp] theorem toSingularityCategory_obj_projectiveStableFunctor_obj
-    (M : GorensteinProjectiveModuleCat.{u} A) :
-    (toSingularityCategory.{w} A).obj ((exactStructure.{u} A).projectiveStableFunctor.obj M) =
-      (TauCeti.SingularityCategory.Q (FGModuleCat.{u} A)).obj
-        ((DerivedCategory.Bounded.singleFunctor (FGModuleCat.{u} A) 0).obj
-          ((fgEquivalence A).functor.obj M).obj) := by
-  rw [toSingularityCategory_def, Functor.comp_obj, fgStableEquivalence_functor,
-    StableConflationExact.stableFunctor_obj_projectiveStableFunctor_obj,
-    GorensteinProjective.toSingularityCategory_obj_projectiveStableFunctor_obj]
-
-/-- `toSingularityCategory A` is an additive functor. -/
-instance instAdditiveToSingularityCategory : (toSingularityCategory.{w} A).Additive := by
-  rw [toSingularityCategory_def]; infer_instance
-
-/-- Over a left Noetherian ring `A`, `toSingularityCategory A` is full (Chen's theorem). -/
-instance instFullToSingularityCategory : (toSingularityCategory.{w} A).Full := by
-  rw [toSingularityCategory_def]; infer_instance
-
-/-- Over a left Noetherian ring `A`, `toSingularityCategory A` is faithful (Chen's theorem). -/
-instance instFaithfulToSingularityCategory : (toSingularityCategory.{w} A).Faithful := by
-  rw [toSingularityCategory_def]; infer_instance
-
-/-- Bundled `FullyFaithful` witness for `GorensteinProjectiveModuleCat.toSingularityCategory A`. -/
-def fullyFaithfulToSingularityCategory : (toSingularityCategory.{w} A).FullyFaithful :=
-  .ofFullyFaithful _
-
-end Singularity
-
 end Noetherian
 
 section IwanagaGorenstein
@@ -258,27 +210,28 @@ variable (A : Type u) [Ring A] [IsIwanagaGorenstein A]
 
 /-- **Buchweitz's theorem** (`EssSurj`) for `GorensteinProjectiveModuleCat` over an
 Iwanaga–Gorenstein ring `A`. -/
-instance instEssSurjToSingularityCategory : (toSingularityCategory.{w} A).EssSurj := by
+instance instEssSurjToSingularityCategory : (toSingularityCategory.{w, u} A).EssSurj := by
   rw [toSingularityCategory_def]; infer_instance
 
 /-- **Buchweitz's theorem** (`IsEquivalence`) for `GorensteinProjectiveModuleCat` over an
 Iwanaga–Gorenstein ring `A`. -/
-instance instIsEquivalenceToSingularityCategory : (toSingularityCategory.{w} A).IsEquivalence where
+instance instIsEquivalenceToSingularityCategory :
+    (toSingularityCategory.{w, u} A).IsEquivalence where
 
 /-- Bundled Chen–Buchweitz equivalence `(exactStructure A).ProjectiveStableCategory ≌ D_sg(A)`. -/
 @[expose] def singularityEquivalence :
     (exactStructure.{u} A).ProjectiveStableCategory ≌ ModuleCat.SingularityCategory.{w} A :=
-  (toSingularityCategory.{w} A).asEquivalence
+  (toSingularityCategory.{w, u} A).asEquivalence
 
 /-- The forward functor of `singularityEquivalence A` is definitionally
 `toSingularityCategory A`. -/
 @[simp] theorem singularityEquivalence_functor :
-    (singularityEquivalence.{w} A).functor = toSingularityCategory.{w} A := rfl
+    (singularityEquivalence.{w} A).functor = toSingularityCategory.{w, u} A := rfl
 
 /-- Additivity of `(singularityEquivalence A).functor`. -/
 instance instAdditiveSingularityEquivalenceFunctor :
     (singularityEquivalence.{w} A).functor.Additive :=
-  inferInstanceAs (toSingularityCategory.{w} A).Additive
+  inferInstanceAs (toSingularityCategory.{w, u} A).Additive
 
 end IwanagaGorenstein
 
@@ -299,14 +252,14 @@ variable {S : Type u} [CommRing S] {w : S} [IsNoetherianRing (S ⧸ Ideal.span {
 @[expose] def toSingularityCategory (hw : w ∈ nonZeroDivisors S) :
     HomotopyCategory (S := S) (w := w) ⥤ ModuleCat.SingularityCategory.{w} (S ⧸ Ideal.span {w}) :=
   quotientGorensteinProjectiveStableCokernel hw ⋙
-    GorensteinProjectiveModuleCat.toSingularityCategory.{w} (S ⧸ Ideal.span {w})
+    GorensteinProjectiveModuleCat.toSingularityCategory.{w, u} (S ⧸ Ideal.span {w})
 
 /-- Definitional unfolding of `HomotopyCategory.toSingularityCategory` as the composition of
 `quotientGorensteinProjectiveStableCokernel hw` with
 `GorensteinProjectiveModuleCat.toSingularityCategory (S ⧸ Ideal.span {w})`. -/
 theorem toSingularityCategory_def (hw : w ∈ nonZeroDivisors S) :
     toSingularityCategory.{w} hw = quotientGorensteinProjectiveStableCokernel hw ⋙
-      GorensteinProjectiveModuleCat.toSingularityCategory.{w} (S ⧸ Ideal.span {w}) := rfl
+      GorensteinProjectiveModuleCat.toSingularityCategory.{w, u} (S ⧸ Ideal.span {w}) := rfl
 
 /-- `HomotopyCategory.toSingularityCategory hw` is an additive functor. -/
 instance instAdditiveToSingularityCategory (hw : w ∈ nonZeroDivisors S) :

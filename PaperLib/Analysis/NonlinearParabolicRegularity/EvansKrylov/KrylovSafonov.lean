@@ -20,9 +20,10 @@ drift.
 
 ## Main declarations
 
-* `TauCeti.PDE.parabolicCylinder`, `TauCeti.PDE.parabolicBottomCylinder`,
-  `TauCeti.PDE.parabolicTopCylinder`, `TauCeti.PDE.parabolicShrinkFactor`: backward parabolic
-  cylinders suited to interior regularity up to the top time slice `t = t_c`.
+* `PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov.parabolicCylinder`,
+  `TauCeti.PDE.parabolicBottomCylinder`, `TauCeti.PDE.parabolicTopCylinder`,
+  `TauCeti.PDE.parabolicShrinkFactor`: backward parabolic cylinders suited to interior regularity
+  up to the top time slice `t = t_c`.
 * `TauCeti.PDE.parabolic_weak_harnack`: scaled and centered parabolic Krylov–Safonov weak Harnack
   inequality at a small exponent `p₀ ∈ (0, 1 / 2]`.
 -/
@@ -30,9 +31,21 @@ drift.
 public section
 noncomputable section
 
+namespace PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
+
+open Metric Set TauCeti.PDE
+
+/-- The full backward parabolic cylinder `B̄(x_c, 10 √n r) × [t_c - 8 h₀ r², t_c]`. -/
+def parabolicCylinder (n : ℕ) (Lam₀ : ℝ) (x_c : EuclideanSpace ℝ (Fin n)) (t_c r : ℝ) :
+    Set (EuclideanSpace ℝ (Fin n) × ℝ) :=
+  closedBall x_c (10 * √(n : ℝ) * r) ×ˢ Icc (t_c - 8 * parabolicTimeScale n Lam₀ * r ^ 2) t_c
+
+end PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
+
 namespace TauCeti.PDE
 
 open Filter Function MeasureTheory Metric Set Topology
+open PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
 open scoped ENNReal RealInnerProductSpace
 
 variable {n : ℕ}
@@ -46,11 +59,6 @@ def parabolicUnitCenter (n : ℕ) : EuclideanSpace ℝ (Fin n) :=
 /-- Defining equation for `parabolicUnitCenter`. -/
 theorem parabolicUnitCenter_eq (n : ℕ) :
     parabolicUnitCenter n = WithLp.toLp 2 (fun _ : Fin n ↦ (2⁻¹ : ℝ)) := by rfl
-
-/-- The full backward parabolic cylinder `B̄(x_c, 10 √n r) × [t_c - 8 h₀ r², t_c]`. -/
-def parabolicCylinder (n : ℕ) (Lam₀ : ℝ) (x_c : EuclideanSpace ℝ (Fin n)) (t_c r : ℝ) :
-    Set (EuclideanSpace ℝ (Fin n) × ℝ) :=
-  closedBall x_c (10 * √(n : ℝ) * r) ×ˢ Icc (t_c - 8 * parabolicTimeScale n Lam₀ * r ^ 2) t_c
 
 /-- Defining equation for `parabolicCylinder`. -/
 theorem parabolicCylinder_eq (n : ℕ) (Lam₀ : ℝ) (x_c : EuclideanSpace ℝ (Fin n)) (t_c r : ℝ) :

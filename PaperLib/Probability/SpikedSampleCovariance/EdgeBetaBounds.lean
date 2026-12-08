@@ -6,7 +6,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# Stage 2 Resolvent Helpers, McDiarmid Trace Concentration, and 32nd-Moment Bound
+# Stage 2 Resolvent Helpers, McDiarmid Trace Concentration, and Good-Event Bounds
 
 This module provides the non-asymptotic Stage-2 building blocks used by `EdgeStageTwo`:
 
@@ -20,8 +20,9 @@ This module provides the non-asymptotic Stage-2 building blocks used by `EdgeSta
    - `measureReal_norm_trace_gramRes_mul_sub_mean_ge_le`.
 3. **Single-column scaled quadratic-form moment and mean wrappers**:
    - `integral_quadForm_scaled_eq_trace` and `integral_norm_quadForm_scaled_sub_trace_pow_le`.
-4. **Non-asymptotic Stage-2 32nd-moment and 2nd-moment fluctuation bounds**:
-   - `stage2_fluc_moment32_le` and `integral_sq_le_of_integral_pow32_le`.
+4. **Stage-2 good-event probability, Frobenius, and leave-one-out moment bounds**:
+   - `add_pow_le_two_pow_mul`, `sq_le_add_pow32_div`, `stage2_frobenius_on_good1`,
+     `stage2_bad_col_prob_le`, `stage2_looQuad_moment_le`, and `stage2_bad_u_prob_le`.
 -/
 
 public section
@@ -335,8 +336,9 @@ theorem measureReal_norm_trace_gramRes_mul_sub_mean_ge_le {Ω : Type*} [Measurab
     have hbd (k : Fin n) (Y Y' : Fin n → Fin p → ℝ) (hYY' : ∀ l, l ≠ k → Y l = Y' l) :
         |L (fC Y) - L (fC Y')| ≤ 2 * M_W / ((n : ℝ) * z.im) :=
       (hL_lip _ _).trans (hfC_diff k Y Y' hYY')
-    have hsub := hcols_indep.hasSubgaussianMGF_of_bounded_differences hcols_meas
-      (hL_meas.comp hfC_meas) (fun _ ↦ 2 * M_W / ((n : ℝ) * z.im)) hbd
+    have hsub := hcols_indep.hasSubgaussianMGF_of_bounded_differences hcols_meas (L ∘ fC)
+      (hL_meas.comp hfC_meas) (fun _ ↦ (2 * M_W / ((n : ℝ) * z.im)).toNNReal)
+      (fun k Y Y' hYY' ↦ (hbd k Y Y' hYY').trans_eq (Real.coe_toNNReal _ (by positivity)).symm)
     have hsum_eq :
         ∑ _k : Fin n, (2 * M_W / ((n : ℝ) * z.im)).toNNReal ^ 2 / 4 = σ := by
       apply NNReal.coe_injective
@@ -560,7 +562,7 @@ theorem measurable_eigCountGt_zeroCol_anisotropic {p n : ℕ} [Nonempty (Fin n)]
   · subst hlj; simp [measurable_const]
   · simpa [Function.update_of_ne hlj] using measurable_pi_apply l
 
-/-! ### Section 4: Stage-2 good-event probability, moment bounds, and 32nd-moment fluctuation -/
+/-! ### Section 4: Stage-2 good-event probability, Frobenius, and leave-one-out moment bounds -/
 
 /-- Convexity power inequality `(a + b) ^ k ≤ 2 ^ (k - 1) * (a ^ k + b ^ k)` for `a, b ≥ 0`
 and `k ≥ 1`. -/

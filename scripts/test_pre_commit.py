@@ -207,8 +207,61 @@ class PreCommitTests(unittest.TestCase):
         "source/PaperLib/Algebra/main.tex",
         "PaperLib/Algebra/GroupTheory/Foo.tex",
         ".beam/daemon.sock",
+        ".gemini/jetski/brain/s/task-1.log",
+        "arxiv/2601.00001/.gemini/jetski/brain/s/task-1.log",
     ])
-    self.assertEqual(len(errs), 5)
+    self.assertEqual(len(errs), 7)
+
+  def test_case_insensitive_path_collisions_rejected(self) -> None:
+    # Exact file, directory-segment, file/dir, Lean stem/dir, and NFC/NFD collisions.
+    errs = pre_commit.check_forbidden_paths([
+        "PaperLib/Analysis/ODE/RiccatiBlowUp.lean",
+        "PaperLib/Analysis/ODE/RiccatiBlowup.lean",
+        "PaperLib/Algebra/Hyperstructure/NAry/Tuple.lean",
+        "PaperLib/Algebra/Hyperstructure/Nary/Basic.lean",
+        "PaperLib/Combinatorics/SimpleGraph/DPColoring.lean",
+        "PaperLib/Combinatorics/SimpleGraph/DpColoring/Basic.lean",
+        # Exact-case Lean module + submodule directory is valid.
+        "PaperLib/Analysis/ODE/Flow.lean",
+        "PaperLib/Analysis/ODE/Flow/Basic.lean",
+        "docs/guide",
+        "docs/Guide/intro.md",
+        "Papers/cafe\u0301/Main.lean",
+        "Papers/caf\u00e9/Main.lean",
+    ])
+    self.assertEqual(len(errs), 10, errs)
+    self.assertFalse(any("Analysis/ODE/Flow" in e for e in errs), errs)
+
+    # Incremental check flags only the touched path against existing repo paths.
+    inc = pre_commit.check_forbidden_paths(
+        ["PaperLib/Optimization/OnlineConvex/Ftrl.lean"],
+        repo_paths=[
+            "PaperLib/Optimization/OnlineConvex/FTRL.lean",
+            "PaperLib/Optimization/OnlineConvex/Ftrl.lean",
+        ],
+    )
+    self.assertEqual(len(inc), 1, inc)
+    self.assertIn("FTRL.lean", inc[0])
+
+  def test_staged_case_collision_and_case_rename_handling(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = _init_fixture_repo(Path(tmp))
+      (repo / "README.md").write_text("# Root\n", encoding="utf-8")
+      _git(repo, "add", "README.md")
+      _git(repo, "commit", "-m", "add README")
+
+      # Adding a case-colliding sibling file is rejected in --staged --fast.
+      (repo / "readme.md").write_text("# Duplicate\n", encoding="utf-8")
+      _git(repo, "add", "readme.md")
+      self.assertEqual(
+          pre_commit.main(["--repo-root", str(repo), "--staged", "--fast"]), 1
+      )
+
+      # Replacing README.md with a clean rename (removing the old path) passes.
+      _git(repo, "rm", "-f", "README.md")
+      self.assertEqual(
+          pre_commit.main(["--repo-root", str(repo), "--staged", "--fast"]), 0
+      )
 
   def test_catches_set_option_sorry_bad_yaml_and_layer_violation(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:
@@ -468,7 +521,7 @@ class PreCommitTests(unittest.TestCase):
 
       pkg = new_work.scaffold_work(
           out_repo=tmp_path / "formal-papers-2025",
-          arxiv="2501.04851",
+          arxiv="2501.04851v1",
           title="Monoid Identity Structure",
           authors=["Ada Lovelace"],
           paperlib_rev="0" * 40,
@@ -477,22 +530,22 @@ class PreCommitTests(unittest.TestCase):
       self.assertFalse((pkg / "scripts").exists())
       (pkg / ".lake/packages").mkdir(parents=True)
       (pkg / ".lake/packages/PaperLib").symlink_to(hub)
-      # Unversioned `.source/` staged alongside the package is ignored cleanly.
+      # Local `.source/` staged alongside the package is ignored cleanly.
       (pkg / ".source").mkdir()
       (pkg / ".source/main.tex").write_text("\\section{Intro}\n", encoding="utf-8")
 
       cc_header = (
           "/-\n"
           "Copyright (c) 2025 Ada Lovelace. Lean 4 formalization adapted from\n"
-          "https://arxiv.org/abs/2501.04851 under CC BY 4.0\n"
+          "https://arxiv.org/abs/2501.04851v1 under CC BY 4.0\n"
           "(https://creativecommons.org/licenses/by/4.0/); provided without warranties;\n"
           "Modifications: formalized in Lean 4; no endorsement by the authors is implied.\n"
           "-/\n"
       )
       (pkg / "README.md").write_text(
-          "# Formalization of `arXiv:2501.04851`\n\n"
+          "# Formalization of `arXiv:2501.04851v1`\n\n"
           "## Source & Attribution\n\n"
-          "- **Source:** <https://arxiv.org/abs/2501.04851>\n"
+          "- **Source:** <https://arxiv.org/abs/2501.04851v1>\n"
           "- **Copyright:** Copyright (c) 2025 Ada Lovelace.\n"
           "- **License:** Adapted under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>),"
           " provided without warranties. Modifications: formalized in Lean 4;"
@@ -664,7 +717,7 @@ class PreCommitTests(unittest.TestCase):
       period = tmp_path / "formal-papers-2025"
       pkg = new_work.scaffold_work(
           out_repo=period,
-          arxiv="2501.04852",
+          arxiv="2501.04852v1",
           title="Subdirectory Gate Check",
           authors=["Emmy Noether"],
           paperlib_rev="0" * 40,
@@ -1149,6 +1202,245 @@ class PreCommitTests(unittest.TestCase):
               ],
           ],
       )
+
+  def test_standalone_status_axioms_stamp_and_audit_package_parity(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      hub = _init_fixture_repo(tmp_path)
+      pkg = new_work.scaffold_work(
+          out_repo=tmp_path / "formal-papers-2025",
+          arxiv="2501.04859v1",
+          title="Axiom Stamp Parity",
+          authors=["Ada Lovelace"],
+          paperlib_rev="0" * 40,
+          fetch_source=False,
+      )
+      (pkg / ".lake/packages").mkdir(parents=True)
+      (pkg / ".lake/packages/PaperLib").symlink_to(hub)
+      cc = (
+          "/-\nCopyright (c) 2025 Ada Lovelace. Lean 4 formalization adapted from\n"
+          "https://arxiv.org/abs/2501.04859v1 under CC BY 4.0\n"
+          "(https://creativecommons.org/licenses/by/4.0/); provided without warranties;\n"
+          "Modifications: formalized in Lean 4; no endorsement by the authors is implied.\n-/\n"
+      )
+      fy_path = pkg / "formalization.yaml"
+      (pkg / "README.md").write_text(
+          "# Formalization of `arXiv:2501.04859v1`\n\n## Source & Attribution\n\n"
+          "- **Source:** <https://arxiv.org/abs/2501.04859v1>\n"
+          "- **Copyright:** Copyright (c) 2025 Ada Lovelace.\n"
+          "- **License:** Adapted under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>),"
+          " provided without warranties. Modifications: formalized in Lean 4;"
+          " no endorsement by the original authors is implied.\n",
+          encoding="utf-8",
+      )
+      mod_dir = pkg / "Papers/arxiv_2501_04859"
+      (mod_dir / "Defs.lean").write_text(
+          cc + "module\n\n/-!\n# Defs\n-/\n\npublic section\n\nnamespace Papers.arxiv_2501_04859\n\n"
+          "/-- Doubles a natural number. -/\npublic def doubleNat (n : Nat) : Nat := n + n\n\n"
+          "end Papers.arxiv_2501_04859\n",
+          encoding="utf-8",
+      )
+      (mod_dir / "Main.lean").write_text(
+          cc + "module\n\npublic import Papers.arxiv_2501_04859.Defs\n\n"
+          "/-!\n# Main\n-/\n\npublic section\n\nnamespace Papers.arxiv_2501_04859\n\n"
+          "/-- `doubleNat 0 = 0`. -/\npublic theorem main_zero : doubleNat 0 = 0 := rfl\n\n"
+          "end Papers.arxiv_2501_04859\n",
+          encoding="utf-8",
+      )
+      _git(pkg, "init", "-b", "main")
+      _git(pkg, "config", "user.email", "test@example.com")
+      _git(pkg, "config", "user.name", "Test User")
+      _git(pkg, "commit", "--allow-empty", "-m", "base")
+
+      fake_bin = tmp_path / "bin"
+      fake_bin.mkdir()
+      fake_lake = fake_bin / "lake"
+      fake_lake.write_text(
+          "#!/usr/bin/env bash\n"
+          'if [[ "$*" == *"PaperLib/axioms"* ]]; then\n'
+          '  echo "axioms: audited 2 declaration(s); all within foundational axioms."\n'
+          '  echo \'axioms-used: ["propext","Classical.choice","PaperLib.Analysis.Pillar.thm"]\'\n'
+          "fi\n"
+          "exit 0\n",
+          encoding="utf-8",
+      )
+      fake_lake.chmod(0o755)
+      fake_env = {
+          "PATH": f"{fake_bin}{os.pathsep}{os.environ.get('PATH', '')}",
+          "HOME": str(tmp_path),
+      }
+      # `--audit-package` rejects missing `status.axioms` without mutating `formalization.yaml`.
+      before = fy_path.read_text(encoding="utf-8")
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(pkg), "--audit-package"]), 1)
+      self.assertEqual(fy_path.read_text(encoding="utf-8"), before)
+
+      # Regular `pre_commit.py` machine-stamps `status.axioms` from built `.olean`s.
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(pkg)]), 0)
+      stamped = fy_path.read_text(encoding="utf-8")
+      self.assertIn(
+          "\n  axioms:\n    - propext\n    - Classical.choice\n"
+          "    - PaperLib.Analysis.Pillar.thm\n",
+          stamped,
+      )
+      # `--audit-package` now passes with exact parity, and rejects hand-edited mismatch.
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(pkg), "--audit-package"]), 0)
+      fy_path.write_text(stamped.replace("    - Classical.choice\n", ""), encoding="utf-8")
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(pkg), "--audit-package"]), 1)
+        # Re-running `pre_commit.py` overwrites the stale list back to exact parity.
+        self.assertEqual(pre_commit.main(["--repo-root", str(pkg)]), 0)
+      self.assertEqual(fy_path.read_text(encoding="utf-8"), stamped)
+
+  def test_meta_edits_skip_source_options_and_probe_lean_is_forbidden(self) -> None:
+    self.assertTrue(
+        any("probe.lean" in e for e in pre_commit.check_forbidden_paths(["probe.lean"]))
+    )
+    self.assertTrue(
+        any(
+            "probe.lean" in e
+            for e in pre_commit.check_forbidden_paths(["Papers/arxiv_2604_09092/probe.lean"])
+        )
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = _init_fixture_repo(Path(tmp))
+      meta_file = repo / "PaperLib/Meta/Megatheorem.lean"
+      meta_file.parent.mkdir(parents=True, exist_ok=True)
+      meta_file.write_text(
+          "module\n\npublic meta import Lean\n\npublic meta section\n"
+          "initialize dummyExt : IO.Ref Nat ← IO.mkRef 0\nend\n",
+          encoding="utf-8",
+      )
+      _git(repo, "add", "PaperLib/Meta/Megatheorem.lean")
+      self.assertEqual(
+          pre_commit.main(["--repo-root", str(repo), "--staged", "--fast"]),
+          0,
+      )
+
+  def test_hub_config_edit_runs_bounded_smoke_and_preserves_lean_cone(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      repo = _init_fixture_repo(tmp_path)
+      (repo / "lakefile.toml").write_text('name = "FormalPapers"\n', encoding="utf-8")
+      base_lean, _, _ = _write_paperlib_module(
+          repo,
+          "PaperLib/Algebra/GroupWithZero/CfgAlpha",
+          decl_name="cfg_alpha_zero",
+      )
+      _write_paperlib_module(
+          repo,
+          "PaperLib/Algebra/GroupWithZero/CfgBeta",
+          decl_name="cfg_beta_zero",
+          imports="public import PaperLib.Algebra.GroupWithZero.CfgAlpha",
+          body=(
+              "/-- Derived config-test theorem. -/\n"
+              "public theorem cfg_beta_zero (n : Nat) : n + 0 = n :=\n"
+              "  cfg_alpha_zero n\n"
+          ),
+      )
+      _write_paperlib_module(
+          repo,
+          "PaperLib/Algebra/GroupWithZero/CfgGamma",
+          decl_name="cfg_gamma_zero",
+      )
+      _git(repo, "add", "lakefile.toml", "PaperLib", "source", "annotations")
+      _git(repo, "commit", "-m", "baseline with config and PaperLib modules")
+
+      log_file = tmp_path / "cfg_lake.log"
+      fake_bin = tmp_path / "bin"
+      fake_bin.mkdir()
+      fake_lake = fake_bin / "lake"
+      fake_lake.write_text(
+          "#!/usr/bin/env bash\n"
+          f'printf "%s\\n" "$*" >> "{log_file}"\n'
+          "exit 0\n",
+          encoding="utf-8",
+      )
+      fake_lake.chmod(0o755)
+      fake_env = {"PATH": f"{fake_bin}{os.pathsep}{os.environ.get('PATH', '')}"}
+
+      # 1. Config-only edit runs build on PaperLib + 1 bounded smoke module (CfgAlpha),
+      #    and runs runLinter, module-system, axioms, and KernelCheck on that smoke module.
+      (repo / "lakefile.toml").write_text('name = "FormalPapers"\n# tweak\n', encoding="utf-8")
+      _git(repo, "add", "lakefile.toml")
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(repo), "--staged"]), 0)
+      calls = log_file.read_text(encoding="utf-8").splitlines()
+      alpha_mod = "PaperLib.Algebra.GroupWithZero.CfgAlpha"
+      beta_mod = "PaperLib.Algebra.GroupWithZero.CfgBeta"
+      gamma_mod = "PaperLib.Algebra.GroupWithZero.CfgGamma"
+      self.assertEqual(calls[0], f"build --no-ansi -q PaperLib {alpha_mod}", calls)
+      self.assertIn(f"exe runLinter --no-build {alpha_mod}", calls)
+      self.assertIn(f"exe module-system {alpha_mod}", calls)
+      self.assertIn(f"exe axioms --module {alpha_mod}", calls)
+      self.assertTrue(
+          any(c.endswith(f"KernelCheck.lean --module {alpha_mod}") for c in calls),
+          calls,
+      )
+      self.assertFalse(any(gamma_mod in c for c in calls), calls)
+
+      # 2. Config + `.lean` edit preserves the touched module's reverse cone.
+      log_file.write_text("", encoding="utf-8")
+      (repo / base_lean).write_text(
+          (repo / base_lean).read_text(encoding="utf-8") + "\n", encoding="utf-8"
+      )
+      _git(repo, "add", base_lean)
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(repo), "--staged"]), 0)
+      combo_calls = log_file.read_text(encoding="utf-8").splitlines()
+      self.assertIn(f"exe runLinter --no-build {alpha_mod} {beta_mod}", combo_calls)
+      self.assertIn(f"exe module-system {alpha_mod} {beta_mod}", combo_calls)
+      self.assertIn(f"exe axioms --module {alpha_mod} --module {beta_mod}", combo_calls)
+      self.assertTrue(
+          any(c.endswith(f"KernelCheck.lean --module {alpha_mod}") for c in combo_calls),
+          combo_calls,
+      )
+      self.assertFalse(any(gamma_mod in c for c in combo_calls), combo_calls)
+
+      # 3. Config + imported `PaperLib/Meta/Megatheorem.lean` edit: runLinter/module-system/axioms
+      #    cover the reverse cone (`CfgAlpha` + `CfgBeta`), while KernelCheck runs on exactly 1
+      #    bounded content module (never 0 and never exploding across the whole Meta cone).
+      _git(repo, "reset", "-q")
+      _git(repo, "checkout", "-q", "--", "lakefile.toml", base_lean)
+      meta_path = repo / "PaperLib/Meta/Megatheorem.lean"
+      meta_path.parent.mkdir(parents=True, exist_ok=True)
+      meta_path.write_text("module\npublic meta import Lean\n", encoding="utf-8")
+      (repo / base_lean).write_text(
+          (repo / base_lean)
+          .read_text(encoding="utf-8")
+          .replace("public import Mathlib.Init", "public import PaperLib.Meta.Megatheorem"),
+          encoding="utf-8",
+      )
+      _git(repo, "add", "PaperLib/Meta/Megatheorem.lean", base_lean)
+      _git(repo, "commit", "-q", "-m", "wire CfgAlpha to PaperLib.Meta.Megatheorem")
+      (repo / "lakefile.toml").write_text('name = "FormalPapers"\n# meta+cfg\n', encoding="utf-8")
+      meta_path.write_text("module\npublic meta import Lean\n-- edit\n", encoding="utf-8")
+      _git(repo, "add", "lakefile.toml", "PaperLib/Meta/Megatheorem.lean")
+      log_file.write_text("", encoding="utf-8")
+      with unittest.mock.patch.dict(os.environ, fake_env):
+        self.assertEqual(pre_commit.main(["--repo-root", str(repo), "--staged"]), 0)
+      meta_calls = log_file.read_text(encoding="utf-8").splitlines()
+      self.assertIn(f"exe runLinter --no-build {alpha_mod} {beta_mod}", meta_calls)
+      self.assertIn(f"exe module-system {alpha_mod} {beta_mod}", meta_calls)
+      self.assertIn(f"exe axioms --module {alpha_mod} --module {beta_mod}", meta_calls)
+      meta_kernels = [c for c in meta_calls if "KernelCheck.lean" in c]
+      self.assertEqual(len(meta_kernels), 1, meta_kernels)
+      self.assertTrue(
+          meta_kernels[0].endswith(f"KernelCheck.lean --module {alpha_mod}"),
+          meta_kernels,
+      )
+
+      # 4. Staged-only delete (`git rm --cached`) of an imported module fails DAG closed.
+      _git(repo, "reset", "-q")
+      _git(repo, "checkout", "-q", "--", "lakefile.toml", "PaperLib/Meta/Megatheorem.lean")
+      _git(repo, "rm", "--cached", "-q", base_lean)
+      self.assertEqual(
+          pre_commit.main(["--repo-root", str(repo), "--staged", "--fast"]),
+          1,
+      )
+
 
 
 if __name__ == "__main__":

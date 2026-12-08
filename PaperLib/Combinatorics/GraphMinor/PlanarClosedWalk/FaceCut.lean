@@ -163,7 +163,7 @@ private lemma extract_arc_jump_path {W : Type*} {H : SimpleGraph W}
 connect an alternating quadruple `F[a₁], F[a₂], F[a₃], F[a₄]` on a facial cycle
 `F = R.faceWalk d`. -/
 private lemma not_crossing_off_face_paths {W : Type*} [Finite W] {H : SimpleGraph W}
-    {R : H.RotationScheme} (hP : IsPlanarMap R) (h3 : H.IsVertexConnected 3) (d₀ : H.Dart)
+    {R : H.RotationScheme} (hP : R.IsPlanarMap) (h3 : H.IsVertexConnected 3) (d₀ : H.Dart)
     {a₁ a₂ a₃ a₄ : ℕ} (ha12 : a₁ < a₂) (ha23 : a₂ < a₃) (ha34 : a₃ < a₄)
     (ha4 : a₄ < (R.faceWalk d₀).length)
     (P : H.Walk ((R.faceWalk d₀)[a₁]'(by omega)) ((R.faceWalk d₀)[a₃]'(by omega)))

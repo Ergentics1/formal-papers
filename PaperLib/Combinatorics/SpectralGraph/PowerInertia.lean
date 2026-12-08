@@ -1092,7 +1092,7 @@ theorem distChromaticNum_pathGraph_four_three :
     ext u v
     simp only [graphPower_adj, edist_pathGraph, top_adj, and_iff_left_iff_imp]
     intro _
-    exact_mod_cast (show Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) ≤ 3 by omega)
+    exact_mod_cast (show (v : ℕ) - u + (u - v) ≤ 3 by omega)
   rw [distChromaticNum_def, htop, chromaticNumber_top, Fintype.card_fin]
   norm_num
 

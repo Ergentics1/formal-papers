@@ -131,7 +131,8 @@ private lemma airyTransform_smooth_eq_fourier {g : ℝ → ℝ} (hg : ContDiff �
       rw [← integral_const_mul]
       refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
       dsimp only
-      rw [← airyContour_eq_airyAi hc, airyContour_def, mul_assoc, ← integral_mul_const]
+      rw [← airyContour_eq_airyAi hc, airyContour_eq_integral_integrand, mul_assoc,
+        ← integral_mul_const]
     rw [hrew1, integral_integral_swap hprod_int]
     congr 1
     refine integral_congr_ae (Eventually.of_forall fun lam ↦ ?_)

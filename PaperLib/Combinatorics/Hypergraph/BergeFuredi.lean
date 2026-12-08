@@ -575,10 +575,11 @@ section NaikRaoShrikhandeSinghi
 /-- **Naik–Rao–Shrikhande–Singhi clique-intersection theorem (1980)** for `UniformHypergraph`:
 in a `k`-uniform linear hypergraph `H`, every pairwise intersecting subfamily `ℱ ⊆ H.edges` of
 cardinality strictly exceeding `k ^ 2 - k + 1` shares a common vertex `u`. -/
-theorem IsLinear.exists_mem_forall_of_pairwise_not_disjoint {k : ℕ} {V : Type*} [DecidableEq V]
+theorem IsLinear.exists_mem_forall_of_pairwise_not_disjoint {k : ℕ} {V : Type*}
     {H : UniformHypergraph k V} (hlin : H.IsLinear) {ℱ : Finset (Finset V)} (hℱ : ℱ ⊆ H.edges)
     (hinter : ∀ e₁ ∈ ℱ, ∀ e₂ ∈ ℱ, ¬ Disjoint e₁ e₂) (hcard : k ^ 2 - k + 1 < #ℱ) :
     ∃ u : V, ∀ e ∈ ℱ, u ∈ e := by
+  classical
   by_contra! hno
   obtain ⟨e₀, he₀⟩ := Finset.card_pos.mp (show 0 < #ℱ by omega)
   have hk_pos : 1 ≤ k := by
@@ -597,8 +598,9 @@ theorem IsLinear.exists_mem_forall_of_pairwise_not_disjoint {k : ℕ} {V : Type*
       Finset.card_le_one.mpr fun e₁ he₁ e₂ he₂ ↦ by_contra fun hne ↦ by
         obtain ⟨⟨he₁ℱ, hu₁⟩, hw₁⟩ := (Finset.mem_filter.mp he₁).imp_left Finset.mem_filter.mp
         obtain ⟨⟨he₂ℱ, hu₂⟩, hw₂⟩ := (Finset.mem_filter.mp he₂).imp_left Finset.mem_filter.mp
-        have huw : u = w := Finset.card_le_one.mp (hlin (hℱ he₁ℱ) (hℱ he₂ℱ) hne)
-          u (Finset.mem_inter.mpr ⟨hu₁, hu₂⟩) w (Finset.mem_inter.mpr ⟨hw₁, hw₂⟩)
+        have huw : u = w :=
+          Finset.card_le_one.mp (hlin.card_inter_le_one (hℱ he₁ℱ) (hℱ he₂ℱ) hne)
+            u (Finset.mem_inter.mpr ⟨hu₁, hu₂⟩) w (Finset.mem_inter.mpr ⟨hw₁, hw₂⟩)
         exact huf (huw ▸ hwf)
     have hℱu_le : #ℱu ≤ k :=
       (Finset.card_le_card hsub).trans <| Finset.card_biUnion_le.trans <|

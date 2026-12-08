@@ -59,14 +59,16 @@ variable {V W : Type*}
 /-- `S : Set V` is inclusion-maximal independent in `G` iff `S` is independent and dominating. -/
 theorem maximal_isIndepSet_iff_isDominatingSet {G : SimpleGraph V} {S : Set V} :
     Maximal G.IsIndepSet S ↔ G.IsIndepSet S ∧ G.IsDominatingSet S := by
-  rw [isMaximalIndepSet_iff, G.isDominatingSet_iff]
-  refine ⟨fun ⟨hS, hmax⟩ ↦ ⟨hS, fun u huS ↦ ?_⟩, fun ⟨hS, hdom⟩ ↦ ⟨hS, fun T hT hST u huT ↦ ?_⟩⟩
+  rw [isMaximalIndepSet_iff, isDominatingSet_iff]
+  refine ⟨fun ⟨hS, hmax⟩ ↦ ⟨hS, fun u ↦ or_iff_not_imp_left.mpr fun huS ↦ ?_⟩,
+    fun ⟨hS, hdom⟩ ↦ ⟨hS, fun T hT hST u huT ↦ ?_⟩⟩
   · by_contra! hno
     have hins : G.IsIndepSet (insert u S) := by
       rintro a (rfl | ha) b (rfl | hb) hab
       exacts [(hab rfl).elim, hno b hb, fun hadj ↦ hno a ha hadj.symm, hS ha hb hab]
     exact huS (hmax (insert u S) hins (Set.subset_insert u S) (Set.mem_insert u S))
-  · by_contra huS; obtain ⟨v, hvS, huv⟩ := hdom u huS; exact hT huT (hST hvS) huv.ne huv
+  · by_contra huS; obtain ⟨v, hvS, huv⟩ := (hdom u).resolve_left huS
+    exact hT huT (hST hvS) huv.ne huv
 
 /-- Every inclusion-maximal independent set of `G` dominates `G`. -/
 theorem isDominatingSet_of_maximal_isIndepSet {G : SimpleGraph V} {S : Set V}
@@ -153,11 +155,11 @@ theorem Iso.minMaximalIndepCard_eq [Finite V] [Finite W] {G : SimpleGraph V} {H 
     (⊥ : SimpleGraph V).minMaximalIndepCard = Fintype.card V := by
   obtain ⟨S, hS, hcard⟩ :=
     (⊥ : SimpleGraph V).exists_mem_maximalIndepFinsets_card_eq_minMaximalIndepCard
-  have hdom := ((⊥ : SimpleGraph V).isDominatingSet_iff _).mp
+  have hdom := isDominatingSet_iff.mp
     (isDominatingSet_of_maximal_isIndepSet (((⊥ : SimpleGraph V).mem_maximalIndepFinsets_iff S).mp
       hS))
   have hS_eq : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu; obtain ⟨_, _, hadj⟩ := hdom u hu; exact hadj
+    by_contra hu; obtain ⟨_, _, hadj⟩ := (hdom u).resolve_left hu; exact hadj
   rw [← hcard, hS_eq, Finset.card_univ]
 
 @[simp] theorem minMaximalIndepCard_of_isEmpty [IsEmpty V] (G : SimpleGraph V) :
@@ -172,14 +174,15 @@ theorem Iso.minMaximalIndepCard_eq [Finite V] [Finite W] {G : SimpleGraph V} {H 
   · have hv₀ : ({v₀} : Finset V) ∈ (⊤ : SimpleGraph V).maximalIndepFinsets := by
       rw [mem_maximalIndepFinsets_iff, maximal_isIndepSet_iff_isDominatingSet,
         Finset.coe_singleton, isDominatingSet_iff]
-      exact ⟨by simp [IsIndepSet], fun u hu ↦ ⟨v₀, rfl, Set.notMem_singleton_iff.mp hu⟩⟩
+      exact ⟨by simp [IsIndepSet], fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+        ⟨v₀, rfl, Set.notMem_singleton_iff.mp hu⟩⟩
     simpa using minMaximalIndepCard_le_card_of_mem_maximalIndepFinsets hv₀
-  · have hdom := ((⊤ : SimpleGraph V).isDominatingSet_iff _).mp
+  · have hdom := isDominatingSet_iff.mp
       (isDominatingSet_of_maximal_isIndepSet
         (((⊤ : SimpleGraph V).mem_maximalIndepFinsets_iff S).mp hS))
     by_cases hvS : v₀ ∈ S
     · exact Finset.card_pos.mpr ⟨v₀, hvS⟩
-    · obtain ⟨w, hwS, _⟩ := hdom v₀ hvS; exact Finset.card_pos.mpr ⟨w, hwS⟩
+    · obtain ⟨w, hwS, _⟩ := (hdom v₀).resolve_left hvS; exact Finset.card_pos.mpr ⟨w, hwS⟩
 
 /-- A simple graph `G` is **well-covered** (`G.IsWellCovered`) if all inclusion-maximal independent
 sets of `G` have the same extended cardinality `Set.encard`. -/
@@ -243,8 +246,8 @@ theorem Iso.isWellCovered_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃
   have huniv : ∀ {U : Set V}, Maximal (⊥ : SimpleGraph V).IsIndepSet U → U = Set.univ :=
     fun {U} hU ↦ Set.eq_univ_of_forall fun u ↦ by
       by_contra hu
-      obtain ⟨_, _, hadj⟩ := ((⊥ : SimpleGraph V).isDominatingSet_iff _).mp
-        (isDominatingSet_of_maximal_isIndepSet hU) u hu
+      obtain ⟨_, _, hadj⟩ :=
+        (isDominatingSet_iff.mp (isDominatingSet_of_maximal_isIndepSet hU) u).resolve_left hu
       exact hadj
   rw [huniv hS, huniv hT]
 
@@ -254,11 +257,10 @@ theorem Iso.isWellCovered_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃
   · obtain ⟨v₀⟩ := hne
     have hcard1 : ∀ {U : Set V}, Maximal (⊤ : SimpleGraph V).IsIndepSet U → U.encard = 1 := by
       intro U hU
-      have hdom := ((⊤ : SimpleGraph V).isDominatingSet_iff _).mp
-        (isDominatingSet_of_maximal_isIndepSet hU)
+      have hdom := isDominatingSet_iff.mp (isDominatingSet_of_maximal_isIndepSet hU)
       obtain ⟨u, huU⟩ : U.Nonempty := by
         by_cases hvU : v₀ ∈ U; · exact ⟨v₀, hvU⟩
-        · obtain ⟨w, hwU, _⟩ := hdom v₀ hvU; exact ⟨w, hwU⟩
+        · obtain ⟨w, hwU, _⟩ := (hdom v₀).resolve_left hvU; exact ⟨w, hwU⟩
       rw [Set.eq_singleton_iff_unique_mem.mpr ⟨huU, fun x hxU ↦
         by_contra fun hxu ↦ hU.prop hxU huU hxu hxu⟩, Set.encard_singleton]
     rw [hcard1 hS, hcard1 hT]
@@ -321,17 +323,20 @@ theorem maximal_isIndepSet_induce_compl_setClosedNeighborSet_iff {G : SimpleGrap
         hU (Or.inr ⟨a, ha, rfl⟩) (Or.inr ⟨b, hb, rfl⟩) (Subtype.coe_ne_coe.mpr hab) hadj⟩
     rintro _ ⟨a', ha', rfl⟩ _ ⟨b', hb', rfl⟩ hab hadj
     exact hI ha' hb' (Subtype.coe_ne_coe.mp hab) hadj
-  refine and_congr hind ⟨fun hdom u hu ↦ ?_, fun hdom u huI ↦ ?_⟩
+  refine and_congr hind
+    ⟨fun hdom u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+      fun hdom u ↦ or_iff_not_imp_left.mpr fun huI ↦ ?_⟩
   · by_cases hucl : u ∈ G.setClosedNeighborSet S
     · rcases (G.mem_setClosedNeighborSet S u).mp hucl with huS | ⟨v, hvS, hvu⟩
       exacts [(hu (Or.inl huS)).elim, ⟨v, Or.inl hvS, hvu.symm⟩]
-    · obtain ⟨v, hvI, huv⟩ := hdom ⟨u, hucl⟩ fun h ↦ hu (Or.inr ⟨⟨u, hucl⟩, h, rfl⟩)
+    · obtain ⟨v, hvI, huv⟩ :=
+        (hdom ⟨u, hucl⟩).resolve_left fun h ↦ hu (Or.inr ⟨⟨u, hucl⟩, h, rfl⟩)
       exact ⟨v.1, Or.inr ⟨v, hvI, rfl⟩, huv⟩
   · have hu_not : u.1 ∉ S ∪ Subtype.val '' I := by
       rintro (huS | ⟨v, hvI, hvu⟩)
       exacts [u.2 ((G.mem_setClosedNeighborSet S u.1).mpr (Or.inl huS)),
         huI (Subtype.ext hvu ▸ hvI)]
-    obtain ⟨v, hvS | ⟨v', hv'I, rfl⟩, huv⟩ := hdom u.1 hu_not
+    obtain ⟨v, hvS | ⟨v', hv'I, rfl⟩, huv⟩ := (hdom u.1).resolve_left hu_not
     exacts [(u.2 ((G.mem_setClosedNeighborSet S u.1).mpr (Or.inr ⟨v, hvS, huv.symm⟩))).elim,
       ⟨v', hv'I, huv⟩]
 
@@ -444,7 +449,7 @@ theorem isWellCovered_iff_forall_connectedComponent [Finite V] {G : SimpleGraph 
       refine ⟨fun h ↦ by_contra fun huc ↦ ?_, fun huc ↦ ?_⟩
       · by_cases huM : u ∈ (M : Set V)
         · exact h (Or.inl ⟨huM, huc⟩)
-        · obtain ⟨v, hvM, huv⟩ := (G.isDominatingSet_iff _).mp hMdom u huM
+        · obtain ⟨v, hvM, huv⟩ := (isDominatingSet_iff.mp hMdom u).resolve_left huM
           exact h (Or.inr ⟨v, ⟨hvM, fun hvc ↦ huc ((c.mem_supp_congr_adj huv).mpr hvc)⟩, huv.symm⟩)
       · rintro (⟨_, hnc⟩ | ⟨v, ⟨_, hvc⟩, hvu⟩)
         exacts [hnc huc, hvc ((c.mem_supp_congr_adj hvu).mpr huc)]
@@ -456,8 +461,9 @@ theorem isWellCovered_iff_forall_connectedComponent [Finite V] {G : SimpleGraph 
         Maximal (G.induce c.supp).IsIndepSet (Subtype.val ⁻¹' S) := fun hS c ↦ by
       rcases maximal_isIndepSet_iff_isDominatingSet.mp hS with ⟨hSind, hSdom⟩
       rw [maximal_isIndepSet_iff_isDominatingSet, isDominatingSet_iff]
-      refine ⟨fun a ha b hb hab hadj ↦ hSind ha hb (Subtype.coe_ne_coe.mpr hab) hadj, fun u hu ↦ ?_⟩
-      obtain ⟨v, hvS, huv⟩ := (G.isDominatingSet_iff _).mp hSdom u.1 hu
+      refine ⟨fun a ha b hb hab hadj ↦ hSind ha hb (Subtype.coe_ne_coe.mpr hab) hadj,
+        fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
+      obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff.mp hSdom u.1).resolve_left hu
       exact ⟨⟨v, (c.mem_supp_congr_adj huv).mp u.2⟩, hvS, huv⟩
     rw [isWellCovered_iff_maximalIndepFinsets]; intro S hS T hT
     have hpart : ∀ U : Finset V,
@@ -549,14 +555,14 @@ theorem two_mul_card_eq_of_mem_maximalIndepFinsets_of_isPerfectMatching_pendantE
   have hf_inv : ∀ v : V, f (f v) = v := fun v ↦ (hf_uniq (f v) v (hf_adj v).symm).symm
   rcases maximal_isIndepSet_iff_isDominatingSet.mp ((G.mem_maximalIndepFinsets_iff S).mp hS) with
     ⟨hSind, hSdom⟩
-  have hdom := (G.isDominatingSet_iff (S : Set V)).mp hSdom
+  have hdom := isDominatingSet_iff.mp hSdom
   have hxor : ∀ v : V, v ∈ S ↔ f v ∉ S := fun v ↦ by
     refine ⟨fun hv hfv ↦ hSind hv hfv (hf_adj v).1.ne (hf_adj v).1, fun hfv ↦ ?_⟩
     by_contra hv
     rcases (hf_adj v).2 with ⟨_, _, hu_uniq⟩ | ⟨_, _, hfu_uniq⟩
-    · obtain ⟨w, hwS, hvw⟩ := hdom v hv
+    · obtain ⟨w, hwS, hvw⟩ := (hdom v).resolve_left hv
       exact hfv (((hu_uniq w hvw).trans (hu_uniq (f v) (hf_adj v).1).symm) ▸ hwS)
-    · obtain ⟨w, hwS, hfvw⟩ := hdom (f v) hfv
+    · obtain ⟨w, hwS, hfvw⟩ := (hdom (f v)).resolve_left hfv
       exact hv (((hfu_uniq w hfvw).trans (hfu_uniq v (hf_adj v).1.symm).symm) ▸ hwS)
   have hcompl_card : Sᶜ.card = S.card :=
     Finset.card_bij (fun x _ ↦ f x)
@@ -642,10 +648,10 @@ theorem isWellCovered_coronaK1 (G : SimpleGraph V) : G.coronaK1.IsWellCovered :=
   have hencard : ∀ {S : Set (V ⊕ V)}, Maximal G.coronaK1.IsIndepSet S → S.encard = ENat.card V := by
     intro S hS; classical
     rcases maximal_isIndepSet_iff_isDominatingSet.mp hS with ⟨hSind, hSdom⟩
-    have hdom := (G.coronaK1.isDominatingSet_iff S).mp hSdom
+    have hdom := isDominatingSet_iff.mp hSdom
     have hxor : ∀ u : V, (Sum.inl u : V ⊕ V) ∉ S ↔ (Sum.inr u : V ⊕ V) ∈ S := fun u ↦
       ⟨fun hinl ↦ by_contra fun hinr ↦ by
-        obtain ⟨v | v, hwS, hadj⟩ := hdom (.inr u) hinr
+        obtain ⟨v | v, hwS, hadj⟩ := (hdom (.inr u)).resolve_left hinr
         exacts [hinl ((G.coronaK1_adj_inr_inl u v).mp hadj ▸ hwS),
           G.not_coronaK1_adj_inr_inr u v hadj],
         fun hinr hinl ↦ hSind hinl hinr Sum.inl_ne_inr ((G.coronaK1_adj_inl_inr u u).mpr rfl)⟩

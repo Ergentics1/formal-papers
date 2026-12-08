@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.PotentialTheory.ResistanceForm.UnitIntervalH1
 public import PaperLib.Analysis.Variational.VariationalBracketing
 public import PaperLib.Dynamics.IteratedFunctionSystem.PostCriticallyFinite
 public import Mathlib.Data.Matrix.Mul
@@ -34,7 +35,7 @@ homogeneous recursive bracketing inequalities.
   `PaperLib.Analysis.resistanceEnergy`, `PaperLib.Analysis.resistanceEnergyENNReal`,
   `PaperLib.Analysis.resistanceEnergy_self_similar`, `PaperLib.Analysis.polarizedEnergy`,
   `PaperLib.Analysis.cellEnergy`, `PaperLib.Analysis.dirichletEnergyOne`,
-  `PaperLib.Analysis.IsSelfSimilarResistanceForm`,
+  `PaperLib.Analysis.IsResistanceForm`, `PaperLib.Analysis.IsSelfSimilarResistanceForm`,
   `PaperLib.Analysis.IsSelfSimilarResistanceForm.energy_eq_sum_wordsOfLengthFinset`,
   `PaperLib.Analysis.IsWeakEigenfunction`: harmonic structures and self-similar resistance forms.
 * `PaperLib.Analysis.spectralScaleFactor`, `PaperLib.Analysis.spectralPartitionSum`,
@@ -54,9 +55,13 @@ homogeneous recursive bracketing inequalities.
   `PaperLib.Analysis.not_isHarmonicStructure_unit_scale`,
   `PaperLib.Analysis.not_isRegularHarmonicStructure_unit_scale`,
   `PaperLib.Analysis.spectralExponent_dyadic_eq_one`,
-  `PaperLib.Analysis.isSelfSimilarResistanceForm_dyadic_affine`,
-  `PaperLib.Analysis.not_isSelfSimilarResistanceForm_dyadic_unit`: concrete `[Nontrivial]` dyadic
-  witnesses.
+  `PaperLib.Analysis.isResistanceForm_unitIntervalH1`,
+  `PaperLib.Analysis.isSelfSimilarResistanceForm_dyadic_H1`,
+  `PaperLib.Analysis.not_isResistanceForm_zero`,
+  `PaperLib.Analysis.not_isSelfSimilarResistanceForm_dyadic_affine`,
+  `PaperLib.Analysis.not_isSelfSimilarResistanceForm_dyadic_unit`,
+  `PaperLib.Analysis.not_isSelfSimilarResistanceForm_dyadic_H1_unit`: concrete `[Nontrivial]`
+  dyadic witnesses.
 -/
 
 public section
@@ -498,24 +503,132 @@ lemma dirichletEnergyOne_nonneg [MeasurableSpace X] {ℰ : (X → ℝ) → ℝ} 
     (hℰ : 0 ≤ ℰ u) : 0 ≤ dirichletEnergyOne ℰ μ u :=
   add_nonneg hℰ (integral_nonneg fun _ ↦ sq_nonneg _)
 
-/-- An unbundled **strongly recurrent self-similar resistance form** `(ℰ, ℱ)` for an IFS `F` and
-renormalization weights `r ∈ (0, 1)^Σ`. -/
-def IsSelfSimilarResistanceForm [Fintype Sigma] (F : Sigma → X → X) (r : Sigma → ℝ)
-    (ℱ : Submodule ℝ (X → ℝ)) (ℰ : (X → ℝ) → (X → ℝ) → ℝ) : Prop :=
-  (∀ i : Sigma, 0 < r i ∧ r i < 1) ∧
+/-- An unbundled **Kigami resistance form** `(ℰ, ℱ)` on a set `X`, satisfying Kigami's five axioms
+(RF1)–(RF5):
+* (RF1) `ℱ` contains all constant functions, and `ℰ` is a symmetric nonnegative bilinear form on
+  `ℱ` whose kernel consists precisely of constant functions;
+* (RF2) `(ℱ / ~, ℰ)` is complete (every `ℰ`-Cauchy sequence in `ℱ` converges in `ℰ`-seminorm to
+  an element of `ℱ`);
+* (RF3) `ℱ` interpolates arbitrary values on every finite subset of `X`;
+* (RF4) effective resistance between any two points `p, q ∈ X` is finite:
+  `∃ C ≥ 0, ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u`;
+* (RF5) Markov property: `ℱ` is closed under unit clamping `u ↦ min (max u 0) 1`, which does not
+  increase energy. -/
+def IsResistanceForm (ℱ : Submodule ℝ (X → ℝ)) (ℰ : (X → ℝ) → (X → ℝ) → ℝ) : Prop :=
+  (∀ c : ℝ, Function.const X c ∈ ℱ) ∧
     (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ℰ v u) ∧
     (∀ u ∈ ℱ, 0 ≤ ℰ u u) ∧
     (∀ u ∈ ℱ, ∀ v ∈ ℱ, ∀ w ∈ ℱ, ℰ (u + v) w = ℰ u w + ℰ v w) ∧
     (∀ (c : ℝ), ∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ (c • u) v = c * ℰ u v) ∧
+    (∀ u ∈ ℱ, ℰ u u = 0 ↔ ∃ c : ℝ, u = Function.const X c) ∧
+    (∀ s : ℕ → X → ℝ, (∀ n : ℕ, s n ∈ ℱ) →
+      (∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ℰ (s m - s n) (s m - s n) < ε) →
+      ∃ u ∈ ℱ, Tendsto (fun n : ℕ ↦ ℰ (s n - u) (s n - u)) atTop (𝓝 0)) ∧
+    (∀ (V : Finset X) (v : X → ℝ), ∃ u ∈ ℱ, ∀ x ∈ V, u x = v x) ∧
+    (∀ p q : X, ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u) ∧
+    (∀ u ∈ ℱ, (fun x ↦ min (max (u x) 0) 1) ∈ ℱ ∧
+      ℰ (fun x ↦ min (max (u x) 0) 1) (fun x ↦ min (max (u x) 0) 1) ≤ ℰ u u)
+
+lemma isResistanceForm_def (ℱ : Submodule ℝ (X → ℝ)) (ℰ : (X → ℝ) → (X → ℝ) → ℝ) :
+    IsResistanceForm ℱ ℰ =
+      ((∀ c : ℝ, Function.const X c ∈ ℱ) ∧
+        (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ℰ v u) ∧
+        (∀ u ∈ ℱ, 0 ≤ ℰ u u) ∧
+        (∀ u ∈ ℱ, ∀ v ∈ ℱ, ∀ w ∈ ℱ, ℰ (u + v) w = ℰ u w + ℰ v w) ∧
+        (∀ (c : ℝ), ∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ (c • u) v = c * ℰ u v) ∧
+        (∀ u ∈ ℱ, ℰ u u = 0 ↔ ∃ c : ℝ, u = Function.const X c) ∧
+        (∀ s : ℕ → X → ℝ, (∀ n : ℕ, s n ∈ ℱ) →
+          (∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ℰ (s m - s n) (s m - s n) < ε) →
+          ∃ u ∈ ℱ, Tendsto (fun n : ℕ ↦ ℰ (s n - u) (s n - u)) atTop (𝓝 0)) ∧
+        (∀ (V : Finset X) (v : X → ℝ), ∃ u ∈ ℱ, ∀ x ∈ V, u x = v x) ∧
+        (∀ p q : X, ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u) ∧
+        (∀ u ∈ ℱ, (fun x ↦ min (max (u x) 0) 1) ∈ ℱ ∧
+          ℰ (fun x ↦ min (max (u x) 0) 1) (fun x ↦ min (max (u x) 0) 1) ≤ ℰ u u)) := by rfl
+
+@[grind =]
+lemma isResistanceForm_iff {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ} :
+    IsResistanceForm ℱ ℰ ↔
+      (∀ c : ℝ, Function.const X c ∈ ℱ) ∧
+        (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ℰ v u) ∧
+        (∀ u ∈ ℱ, 0 ≤ ℰ u u) ∧
+        (∀ u ∈ ℱ, ∀ v ∈ ℱ, ∀ w ∈ ℱ, ℰ (u + v) w = ℰ u w + ℰ v w) ∧
+        (∀ (c : ℝ), ∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ (c • u) v = c * ℰ u v) ∧
+        (∀ u ∈ ℱ, ℰ u u = 0 ↔ ∃ c : ℝ, u = Function.const X c) ∧
+        (∀ s : ℕ → X → ℝ, (∀ n : ℕ, s n ∈ ℱ) →
+          (∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ℰ (s m - s n) (s m - s n) < ε) →
+          ∃ u ∈ ℱ, Tendsto (fun n : ℕ ↦ ℰ (s n - u) (s n - u)) atTop (𝓝 0)) ∧
+        (∀ (V : Finset X) (v : X → ℝ), ∃ u ∈ ℱ, ∀ x ∈ V, u x = v x) ∧
+        (∀ p q : X, ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u) ∧
+        (∀ u ∈ ℱ, (fun x ↦ min (max (u x) 0) 1) ∈ ℱ ∧
+          ℰ (fun x ↦ min (max (u x) 0) 1) (fun x ↦ min (max (u x) 0) 1) ≤ ℰ u u) := Iff.rfl
+
+lemma IsResistanceForm.const_mem {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) (c : ℝ) : Function.const X c ∈ ℱ := h.1 c
+
+lemma IsResistanceForm.symm {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {u v : X → ℝ} (hu : u ∈ ℱ) (hv : v ∈ ℱ) :
+    ℰ u v = ℰ v u := h.2.1 u hu v hv
+
+lemma IsResistanceForm.nonneg {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) : 0 ≤ ℰ u u := h.2.2.1 u hu
+
+lemma IsResistanceForm.add_left {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {u v w : X → ℝ} (hu : u ∈ ℱ) (hv : v ∈ ℱ) (hw : w ∈ ℱ) :
+    ℰ (u + v) w = ℰ u w + ℰ v w := h.2.2.2.1 u hu v hv w hw
+
+lemma IsResistanceForm.smul_left {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) (c : ℝ) {u v : X → ℝ} (hu : u ∈ ℱ) (hv : v ∈ ℱ) :
+    ℰ (c • u) v = c * ℰ u v := h.2.2.2.2.1 c u hu v hv
+
+lemma IsResistanceForm.eq_zero_iff {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) :
+    ℰ u u = 0 ↔ ∃ c : ℝ, u = Function.const X c := h.2.2.2.2.2.1 u hu
+
+lemma IsResistanceForm.complete {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {s : ℕ → X → ℝ} (hs : ∀ n : ℕ, s n ∈ ℱ)
+    (hcauchy : ∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ℰ (s m - s n) (s m - s n) < ε) :
+    ∃ u ∈ ℱ, Tendsto (fun n : ℕ ↦ ℰ (s n - u) (s n - u)) atTop (𝓝 0) :=
+  h.2.2.2.2.2.2.1 s hs hcauchy
+
+lemma IsResistanceForm.interp {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) (V : Finset X) (v : X → ℝ) :
+    ∃ u ∈ ℱ, ∀ x ∈ V, u x = v x := h.2.2.2.2.2.2.2.1 V v
+
+lemma IsResistanceForm.separates_points {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {p q : X} (hpq : p ≠ q) :
+    ∃ u ∈ ℱ, u p ≠ u q := by
+  classical
+  obtain ⟨u, hu, hinterp⟩ := h.interp {p, q} (fun x ↦ if x = p then (1 : ℝ) else 0)
+  refine ⟨u, hu, ?_⟩
+  have hp : u p = 1 := by simpa using hinterp p (by simp)
+  have hq : u q = 0 := by simpa [hpq.symm] using hinterp q (by simp)
+  rw [hp, hq]; norm_num
+
+lemma IsResistanceForm.finite_resistance {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) (p q : X) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u := h.2.2.2.2.2.2.2.2.1 p q
+
+lemma IsResistanceForm.markov {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsResistanceForm ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) :
+    (fun x ↦ min (max (u x) 0) 1) ∈ ℱ ∧
+      ℰ (fun x ↦ min (max (u x) 0) 1) (fun x ↦ min (max (u x) 0) 1) ≤ ℰ u u :=
+  h.2.2.2.2.2.2.2.2.2 u hu
+
+/-- An unbundled **strongly recurrent self-similar resistance form** `(ℰ, ℱ)` for an IFS `F` and
+renormalization weights `r ∈ (0, 1)^Σ`: `(ℰ, ℱ)` is a Kigami resistance form (`IsResistanceForm`),
+every weight satisfies `0 < r i < 1`, `ℱ` is pullback-invariant under each `F i`, and `ℰ` satisfies
+the self-similar energy identity `ℰ u v = ∑ i, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i)`. -/
+def IsSelfSimilarResistanceForm [Fintype Sigma] (F : Sigma → X → X) (r : Sigma → ℝ)
+    (ℱ : Submodule ℝ (X → ℝ)) (ℰ : (X → ℝ) → (X → ℝ) → ℝ) : Prop :=
+  IsResistanceForm ℱ ℰ ∧
+    (∀ i : Sigma, 0 < r i ∧ r i < 1) ∧
     (∀ u ∈ ℱ, ∀ i : Sigma, u ∘ F i ∈ ℱ) ∧
     (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ∑ i : Sigma, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i))
 
 lemma isSelfSimilarResistanceForm_def [Fintype Sigma] (F : Sigma → X → X) (r : Sigma → ℝ)
     (ℱ : Submodule ℝ (X → ℝ)) (ℰ : (X → ℝ) → (X → ℝ) → ℝ) :
     IsSelfSimilarResistanceForm F r ℱ ℰ =
-      ((∀ i : Sigma, 0 < r i ∧ r i < 1) ∧ (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ℰ v u) ∧
-        (∀ u ∈ ℱ, 0 ≤ ℰ u u) ∧ (∀ u ∈ ℱ, ∀ v ∈ ℱ, ∀ w ∈ ℱ, ℰ (u + v) w = ℰ u w + ℰ v w) ∧
-        (∀ (c : ℝ), ∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ (c • u) v = c * ℰ u v) ∧
+      (IsResistanceForm ℱ ℰ ∧ (∀ i : Sigma, 0 < r i ∧ r i < 1) ∧
         (∀ u ∈ ℱ, ∀ i : Sigma, u ∘ F i ∈ ℱ) ∧
         (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ∑ i : Sigma, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i))) := by rfl
 
@@ -523,39 +636,80 @@ lemma isSelfSimilarResistanceForm_def [Fintype Sigma] (F : Sigma → X → X) (r
 lemma isSelfSimilarResistanceForm_iff [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ} :
     IsSelfSimilarResistanceForm F r ℱ ℰ ↔
-      (∀ i : Sigma, 0 < r i ∧ r i < 1) ∧ (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ℰ v u) ∧
-        (∀ u ∈ ℱ, 0 ≤ ℰ u u) ∧ (∀ u ∈ ℱ, ∀ v ∈ ℱ, ∀ w ∈ ℱ, ℰ (u + v) w = ℰ u w + ℰ v w) ∧
-        (∀ (c : ℝ), ∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ (c • u) v = c * ℰ u v) ∧
+      IsResistanceForm ℱ ℰ ∧ (∀ i : Sigma, 0 < r i ∧ r i < 1) ∧
         (∀ u ∈ ℱ, ∀ i : Sigma, u ∘ F i ∈ ℱ) ∧
         (∀ u ∈ ℱ, ∀ v ∈ ℱ, ℰ u v = ∑ i : Sigma, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i)) := Iff.rfl
 
+lemma IsSelfSimilarResistanceForm.isResistanceForm [Fintype Sigma] {F : Sigma → X → X}
+    {r : Sigma → ℝ} {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) : IsResistanceForm ℱ ℰ := h.1
+
 lemma IsSelfSimilarResistanceForm.scale_pos [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
-    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (i : Sigma) : 0 < r i := (h.1 i).1
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (i : Sigma) : 0 < r i := (h.2.1 i).1
 
 lemma IsSelfSimilarResistanceForm.scale_lt_one [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
-    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (i : Sigma) : r i < 1 := (h.1 i).2
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (i : Sigma) : r i < 1 := (h.2.1 i).2
+
+lemma IsSelfSimilarResistanceForm.const_mem [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
+    {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (c : ℝ) : Function.const X c ∈ ℱ :=
+  h.1.const_mem c
 
 lemma IsSelfSimilarResistanceForm.symm [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
     (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u v : X → ℝ} (hu : u ∈ ℱ) (hv : v ∈ ℱ) :
-    ℰ u v = ℰ v u := h.2.1 u hu v hv
+    ℰ u v = ℰ v u := h.1.symm hu hv
 
 lemma IsSelfSimilarResistanceForm.nonneg [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
     (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) : 0 ≤ ℰ u u :=
-  h.2.2.1 u hu
+  h.1.nonneg hu
+
+lemma IsSelfSimilarResistanceForm.eq_zero_iff [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
+    {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) :
+    ℰ u u = 0 ↔ ∃ c : ℝ, u = Function.const X c := h.1.eq_zero_iff hu
+
+lemma IsSelfSimilarResistanceForm.complete [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
+    {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {s : ℕ → X → ℝ} (hs : ∀ n : ℕ, s n ∈ ℱ)
+    (hcauchy : ∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ℰ (s m - s n) (s m - s n) < ε) :
+    ∃ u ∈ ℱ, Tendsto (fun n : ℕ ↦ ℰ (s n - u) (s n - u)) atTop (𝓝 0) :=
+  h.1.complete hs hcauchy
+
+lemma IsSelfSimilarResistanceForm.interp [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
+    {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (V : Finset X) (v : X → ℝ) :
+    ∃ u ∈ ℱ, ∀ x ∈ V, u x = v x := h.1.interp V v
+
+lemma IsSelfSimilarResistanceForm.separates_points [Fintype Sigma] {F : Sigma → X → X}
+    {r : Sigma → ℝ} {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {p q : X} (hpq : p ≠ q) :
+    ∃ u ∈ ℱ, u p ≠ u q := h.1.separates_points hpq
+
+lemma IsSelfSimilarResistanceForm.finite_resistance [Fintype Sigma] {F : Sigma → X → X}
+    {r : Sigma → ℝ} {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) (p q : X) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ ℱ, (u p - u q) ^ 2 ≤ C * ℰ u u := h.1.finite_resistance p q
+
+lemma IsSelfSimilarResistanceForm.markov [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
+    {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
+    (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) :
+    (fun x ↦ min (max (u x) 0) 1) ∈ ℱ ∧
+      ℰ (fun x ↦ min (max (u x) 0) 1) (fun x ↦ min (max (u x) 0) 1) ≤ ℰ u u :=
+  h.1.markov hu
 
 lemma IsSelfSimilarResistanceForm.comp_mem [Fintype Sigma] {F : Sigma → X → X} {r : Sigma → ℝ}
     {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
     (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u : X → ℝ} (hu : u ∈ ℱ) (i : Sigma) :
-    u ∘ F i ∈ ℱ := h.2.2.2.2.2.1 u hu i
+    u ∘ F i ∈ ℱ := h.2.2.1 u hu i
 
 lemma IsSelfSimilarResistanceForm.energy_eq_sum_one [Fintype Sigma] {F : Sigma → X → X}
     {r : Sigma → ℝ} {ℱ : Submodule ℝ (X → ℝ)} {ℰ : (X → ℝ) → (X → ℝ) → ℝ}
     (h : IsSelfSimilarResistanceForm F r ℱ ℰ) {u v : X → ℝ} (hu : u ∈ ℱ) (hv : v ∈ ℱ) :
-    ℰ u v = ∑ i : Sigma, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i) := h.2.2.2.2.2.2 u hu v hv
+    ℰ u v = ∑ i : Sigma, (r i)⁻¹ * ℰ (u ∘ F i) (v ∘ F i) := h.2.2.2 u hu v hv
 
 /-- Pullback invariance of `ℱ` under arbitrary finite word maps `F_w`. -/
 lemma IsSelfSimilarResistanceForm.comp_wordMap_mem [Fintype Sigma] {F : Sigma → X → X}
@@ -1244,30 +1398,61 @@ theorem spectralExponent_dyadic_eq_one :
       Real.sqrt_sq (by norm_num)]
   simp only [hγ, Real.rpow_one]; norm_num
 
-/-- Positive witness for `IsSelfSimilarResistanceForm`: affine functions on `ℝ` with
-`ℰ(u, v) = (u 1 - u 0)(v 1 - v 0)` and `Dynamics.dyadicIFS` at `r = (1/2, 1/2)`. -/
-theorem isSelfSimilarResistanceForm_dyadic_affine :
-    IsSelfSimilarResistanceForm Dynamics.dyadicIFS (fun _ : Fin 2 ↦ (1 / 2 : ℝ))
+/-- Positive witness for `IsResistanceForm`: the Sobolev space `H¹([0, 1])` with Dirichlet energy
+`ℰ(u, v) = ∫₀¹ u'(t) v'(t) dt` satisfies all five Kigami resistance-form axioms (RF1)–(RF5). -/
+theorem isResistanceForm_unitIntervalH1 :
+    IsResistanceForm unitIntervalH1Submodule unitIntervalH1Energy :=
+  ⟨unitIntervalH1_const_mem,
+    fun _ hu _ hv ↦ unitIntervalH1Energy_symm hu hv,
+    fun _ hu ↦ unitIntervalH1Energy_nonneg hu,
+    fun _ hu _ hv _ hw ↦ unitIntervalH1Energy_add_left hu hv hw,
+    fun c _ hu _ hv ↦ unitIntervalH1Energy_smul_left c hu hv,
+    fun _ hu ↦ unitIntervalH1Energy_eq_zero_iff hu,
+    fun _ hs hcauchy ↦ unitIntervalH1_complete hs hcauchy,
+    unitIntervalH1_interp,
+    unitIntervalH1_finite_resistance,
+    fun _ hu ↦ unitIntervalH1_markov hu⟩
+
+/-- Positive witness for `IsSelfSimilarResistanceForm`: the Sobolev space `H¹([0, 1])` with
+Dirichlet energy `ℰ(u, v) = ∫₀¹ u'(t) v'(t) dt`, dyadic IFS on `[0, 1]`, and weights
+`r = (1/2, 1/2)`. -/
+theorem isSelfSimilarResistanceForm_dyadic_H1 :
+    IsSelfSimilarResistanceForm dyadicUnitIntervalIFS (fun _ : Fin 2 ↦ (1 / 2 : ℝ))
+      unitIntervalH1Submodule unitIntervalH1Energy :=
+  ⟨isResistanceForm_unitIntervalH1,
+    fun _ ↦ ⟨by norm_num, by norm_num⟩,
+    fun _ hu i ↦ unitIntervalH1_comp_dyadic_mem hu i,
+    fun _ hu _ hv ↦ unitIntervalH1Energy_dyadic_selfSimilar hu hv⟩
+
+/-- Negative witness for `IsResistanceForm`: the identically zero form on `[Nontrivial]` `Fin 2`
+violates the kernel = constants axiom (RF1). -/
+theorem not_isResistanceForm_zero :
+    ¬ IsResistanceForm (⊤ : Submodule ℝ (Fin 2 → ℝ)) (fun _ _ ↦ 0) := by
+  intro h
+  obtain ⟨c, hc⟩ := (h.eq_zero_iff (u := fun i : Fin 2 ↦ (i : ℝ)) Submodule.mem_top).mp rfl
+  have h0 : (0 : ℝ) = c := by simpa using congr_fun hc 0
+  have h1 : (1 : ℝ) = c := by simpa using congr_fun hc 1
+  linarith
+
+/-- Negative witness for `IsSelfSimilarResistanceForm`: the 2D affine space on `ℝ` with
+`ℰ(u, v) = (u 1 - u 0)(v 1 - v 0)` violates Kigami's Markov property (RF5) (clamping `id` leaves
+the 2D affine space). -/
+theorem not_isSelfSimilarResistanceForm_dyadic_affine :
+    ¬ IsSelfSimilarResistanceForm Dynamics.dyadicIFS (fun _ : Fin 2 ↦ (1 / 2 : ℝ))
       (Submodule.span ℝ ({fun _ : ℝ ↦ (1 : ℝ), id} : Set (ℝ → ℝ)))
       (fun u v ↦ (u 1 - u 0) * (v 1 - v 0)) := by
-  have hmem_iff (u : ℝ → ℝ) :
-      u ∈ Submodule.span ℝ ({fun _ : ℝ ↦ (1 : ℝ), id} : Set (ℝ → ℝ)) ↔
-        ∃ a b : ℝ, ∀ x : ℝ, u x = a + b * x := by
-    rw [Submodule.mem_span_pair]
-    exact ⟨fun ⟨a, b, h⟩ ↦ ⟨a, b, fun x ↦ by rw [← h]; simp⟩,
-      fun ⟨a, b, h⟩ ↦ ⟨a, b, funext fun x ↦ by simp [h x]⟩⟩
-  refine ⟨fun _ ↦ ⟨by norm_num, by norm_num⟩, fun _ _ _ _ ↦ by ring, fun _ _ ↦ mul_self_nonneg _,
-    fun _ _ _ _ _ _ ↦ by simp only [Pi.add_apply]; ring,
-    fun _ _ _ _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul]; ring, fun u hu i ↦ ?_,
-    fun u hu v hv ↦ ?_⟩
-  · obtain ⟨a, b, hab⟩ := (hmem_iff u).mp hu
-    exact (hmem_iff _).mpr ⟨a + b * ((i : ℝ) / 2), b / 2, fun x ↦ by
-      simp only [Function.comp_apply, hab, Dynamics.dyadicIFS_apply]; ring⟩
-  · obtain ⟨a₁, b₁, h₁⟩ := (hmem_iff u).mp hu
-    obtain ⟨a₂, b₂, h₂⟩ := (hmem_iff v).mp hv
-    rw [Fin.sum_univ_two]
-    simp only [Function.comp_apply, Dynamics.dyadicIFS_apply, Fin.val_zero, Nat.cast_zero,
-      Fin.val_one, Nat.cast_one, h₁, h₂]; ring
+  intro h
+  have hid_mem : (id : ℝ → ℝ) ∈ Submodule.span ℝ ({fun _ : ℝ ↦ (1 : ℝ), id} : Set (ℝ → ℝ)) :=
+    Submodule.subset_span (by simp)
+  have hclamp := (h.markov hid_mem).1
+  rw [Submodule.mem_span_pair] at hclamp
+  obtain ⟨a, b, hab⟩ := hclamp
+  have h0 := congr_fun hab 0
+  have h1 := congr_fun hab 1
+  have h2 := congr_fun hab 2
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, id_eq] at h0 h1 h2
+  norm_num at h0 h1 h2
+  linarith
 
 /-- Negative witness for `IsSelfSimilarResistanceForm`: unit weights `r = (1, 1)` violate
 `r i < 1`. -/
@@ -1275,6 +1460,13 @@ theorem not_isSelfSimilarResistanceForm_dyadic_unit :
     ¬ IsSelfSimilarResistanceForm Dynamics.dyadicIFS (fun _ : Fin 2 ↦ (1 : ℝ))
       (Submodule.span ℝ ({fun _ : ℝ ↦ (1 : ℝ), id} : Set (ℝ → ℝ)))
       (fun u v ↦ (u 1 - u 0) * (v 1 - v 0)) :=
+  fun h ↦ lt_irrefl (1 : ℝ) (h.scale_lt_one 0)
+
+/-- Negative witness for `IsSelfSimilarResistanceForm`: the genuine `H¹([0, 1])` resistance form
+fails self-similarity at unit weights `r = (1, 1)`. -/
+theorem not_isSelfSimilarResistanceForm_dyadic_H1_unit :
+    ¬ IsSelfSimilarResistanceForm dyadicUnitIntervalIFS (fun _ : Fin 2 ↦ (1 : ℝ))
+      unitIntervalH1Submodule unitIntervalH1Energy :=
   fun h ↦ lt_irrefl (1 : ℝ) (h.scale_lt_one 0)
 
 end DyadicHarmonicWitnesses

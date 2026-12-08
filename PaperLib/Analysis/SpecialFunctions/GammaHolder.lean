@@ -34,11 +34,7 @@ continuity estimates on exponential-type spaces.
   `Real.Gamma_natCast_div_two_add_one_le`: scaled shift bound
   `Gamma (x / q + 1) ≤ Gamma (x + 1) ^ (1 / q)` for `1 ≤ q` and `-1 < x`, together with its
   natural-factorial and square-root (`q = 2`) specializations.
-* `Real.Gamma_rpow_le_Gamma_div_add_one`, `Real.Gamma_natCast_rpow_le_Gamma_natCast_div_add_one`:
-  reverse scaled shift bound `Gamma (x + 1) ^ (1 / q) ≤ Gamma (x / q + 1)` for `0 < q ≤ 1` and
-  `-q < x`, together with its factorial specialization.
-* `Real.Gamma_div_one_add_one`, `Real.Gamma_zero_div_add_one`,
-  `Real.Gamma_div_add_one_eq_of_eq_one_or_zero`, `Real.Gamma_one_div_two_add_one_lt`,
+* `Real.Gamma_div_add_one_eq_of_eq_one_or_zero`, `Real.Gamma_one_div_two_add_one_lt`,
   `Real.not_Gamma_natCast_div_add_one_le_of_lt_one`: boundary exactness (`q = 1` or `x = 0`),
   interior strict inequality (`n = 1, q = 2`), and sharpness counterexample (`n = 1, q = 1 / 2`).
 -/

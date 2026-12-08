@@ -1237,7 +1237,7 @@ theorem binomialRandom_real_not_hasPseudoforestDensity_ge_diamond {V : Type*} [F
   have hN_card : Fintype.card (Fin 4 ↪ V) = N := by simp [Fintype.card_embedding_eq, N, n]
   have hN_pos : 0 < N := Nat.descFactorial_pos.mpr (by omega)
   have hEX : ∫ G, X G ∂G(V, q) = (N : ℝ) * (q : ℝ) ^ 5 := by
-    rw [ProbabilityTheory.integral_sum_indicator_one G(V, q) Finset.univ A hA_meas]
+    rw [PaperLib.ProbabilityTheory.integral_sum_indicator_one G(V, q) Finset.univ A hA_meas]
     have hterm : ∀ f : Fin 4 ↪ V, (G(V, q)).real (A f) = (q : ℝ) ^ 5 := fun f ↦ by
       rw [binomialRandom_real_le q (Set.toFinite _), diamondGraph_ncard_edgeSet f]
     simp [hterm, hN_card]

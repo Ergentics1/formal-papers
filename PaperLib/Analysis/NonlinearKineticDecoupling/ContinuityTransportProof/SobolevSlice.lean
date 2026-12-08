@@ -17,11 +17,11 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 
 /-!
-# Spatial Sobolev Slices, $L^{p'}$ Bounds, and Spatial Mollification
+# Spatial Sobolev Slices
 
-Extracts a.e.-$t$ spatial $W^{1, p}_{\mathrm{loc}}(\mathbb{R}^d)$ regularity from weak spacetime
-derivatives, proves basic Hölder/measure inequalities for $(p, p')$ weak transport solutions,
-and provides spatial mollification $u_\varepsilon(t, \cdot)$ with $L^{p'}$ bounds and convergence.
+Extracts a.e.-$t$ spatial local integrability and weak Fréchet derivatives from spacetime weak
+derivatives, together with spacetime product-measure decomposition and slice $L^q$ seminorm
+measurability helpers.
 
 ## Main declarations
 
@@ -29,15 +29,11 @@ and provides spatial mollification $u_\varepsilon(t, \cdot)$ with $L^{p'}$ bound
   `MeasureTheory.ContinuityTransportProof.volume_prod_restrict_Ioo_compact`: spacetime
   product-measure decomposition helpers.
 - `MeasureTheory.ContinuityTransportProof.measurable_eLpNorm_of_measurable`,
-  `MeasureTheory.ContinuityTransportProof.ae_eLpNorm_lt_top_of_lintegral_lt_top`: a.e.-$t$
-  spatial $L^p$ finiteness.
+  `MeasureTheory.ContinuityTransportProof.ae_eLpNorm_lt_top_of_lintegral_lt_top`: measurability
+  and a.e. finiteness of slice $L^q$ seminorms.
 - `MeasureTheory.ContinuityTransportProof.ae_locallyIntegrable_slice`,
-  `MeasureTheory.ContinuityTransportProof.ae_hasWeakFDerivOn_of_sobolev`: a.e.-$t$ spatial
-  `TauCeti.HasWeakFDerivOn` for a spacetime Sobolev vector field.
-- `MeasureTheory.ContinuityTransportProof.mollifySpace_eLpNorm_le`,
-  `MeasureTheory.ContinuityTransportProof.tendsto_mollifySpace_eLpNorm_sub`,
-  `MeasureTheory.ContinuityTransportProof.tendsto_mollifySpace_setLIntegral_sub`: spatial
-  mollification contraction and convergence in $L^{p'}$ / $L^1_{\mathrm{loc}}$.
+  `MeasureTheory.ContinuityTransportProof.ae_hasWeakFDerivOn_of_sobolev`: a.e.-$t$ spatial local
+  integrability and `TauCeti.HasWeakFDerivOn` for a spacetime Sobolev vector field.
 -/
 
 public section

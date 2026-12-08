@@ -4,9 +4,6 @@ public import PaperLib.Topology.SurfaceMappingClass.BaseCases
 public import PaperLib.Topology.SurfaceMappingClass.TorusMeridian
 public import PaperLib.Topology.SurfaceMappingClass.AnnulusIsotopy
 
-import TauCeti.Analysis.Complex.PlaneSeparation.Basic
-import TauCeti.Topology.Homotopy.AmbientIsotopyConj
-
 /-!
 # Unconditional Torus Dehn--Nielsen--Baer Theorem
 
@@ -16,23 +13,18 @@ Dehn--Nielsen--Baer theorem
 `toOutFundamentalGroup` on `Circle × Circle`
 (`Homeomorph.MappingClassGroup.bijective_toOutFundamentalGroup_torus_proved`):
 
-1. **Strip core-curve isotopy (`exists_ambientIsotopy_torus_strip_core`)**:
-   - Any simple `1`-quasi-periodic curve `α : ℝ → ℂ` strictly inside an open horizontal strip
-     `{z | a < z.im ∧ z.im < b}` of height `b - a < 1` is ambiently isotopic in `Circle × Circle`
-     to the midline `S¹ × {exp(2π i (a + b) / 2)}` via an isotopy supported in the strip, using
-     `exists_ambientIsotopy_compactAnnulus_core` and `hasContinuousLogOn_sub_iff_notMem_filledHull`.
-2. **Meridian-fixing isotopy reduction (`mem_isotopyIdentitySubgroup_of_fix_meridian`)**:
+1. **Meridian-fixing isotopy reduction (`mem_isotopyIdentitySubgroup_of_fix_meridian`)**:
    - Any `h : Circle × Circle ≃ₜ Circle × Circle` homotopic to `id` and fixing `S¹ × {1}`
      pointwise lifts to a `ℤ²`-equivariant `F : ℂ ≃ₜ ℂ` fixing `ℝ × {0}` and `ℝ × {1}` pointwise,
      restricts to a zero-twist boundary-fixing homeomorphism of `CompactAnnulus`, is ambiently
      isotopic to `id` rel `annulusBoundary` by
      `exists_ambientIsotopy_annulus_rel_boundary_of_zero_twist`, and descends back to an ambient
      isotopy on `Circle × Circle`.
-3. **Unconditional Torus DNB (`Homeomorph.torusDehnNielsenBaerProperty_proved`)**:
-   - Combines Step 1a (`exists_polygonal_torus_meridian` + strip core isotopy), Step 1b
-     (`exists_ambientIsotopy_torus_disjoint_horizontal`), Step 1c (vertical rotation + strip core
-     isotopy + circle orientation-preserving isotopy on `S¹ × {1}`), and Step 2 to prove
-     `Homeomorph.torusDehnNielsenBaerProperty_proved` and
+2. **Unconditional Torus DNB (`Homeomorph.torusDehnNielsenBaerProperty_proved`)**:
+   - Combines Step 1a (`exists_ambientIsotopy_torus_meridian_to_polygonal`), Step 1b
+     (`exists_ambientIsotopy_torus_disjoint_horizontal`), Step 1c (vertical rotation +
+     `exists_ambientIsotopy_torus_strip_core` + circle orientation-preserving isotopy on
+     `S¹ × {1}`), and Step 2 to prove `Homeomorph.torusDehnNielsenBaerProperty_proved` and
      `Homeomorph.MappingClassGroup.bijective_toOutFundamentalGroup_torus_proved`.
 -/
 
@@ -44,9 +36,9 @@ open PaperLib.LowComplexityTorus
 
 namespace TauCeti
 
-/-! ### 1. Strip Core-Curve Isotopy on `Circle × Circle` -/
+/-! ### 1. Cutting Along `S¹ × {1}` and Zero-Twist Annulus Reduction -/
 
-section StripCoreIsotopy
+section CutAlongMeridian
 
 private lemma homeomorphCircle_coe (x : ℝ) :
     AddCircle.homeomorphCircle one_ne_zero (x : AddCircle (1 : ℝ)) = Circle.exp (2 * π * x) := by
@@ -106,243 +98,6 @@ private lemma eq_of_continuous_range_lattice {g : ℝ → ℂ} (hgc : Continuous
       (mem_iUnion.mpr ⟨(m, n), mem_iUnion.mpr ⟨hmn_ne, hmn ▸ mem_ball_self (by norm_num)⟩⟩)
   · exact absurd (hR (mem_range_self 0))
       (Set.disjoint_left.mp hdisj (h0 ▸ mem_ball_self (by norm_num)))
-
-/-- Any simple `1`-quasi-periodic curve `α : ℝ → ℂ` strictly inside an open horizontal strip
-`{z | a < z.im ∧ z.im < b}` of height `b - a < 1` is the image of the midline
-`S¹ × {exp(2π i (a + b) / 2)}` under the final homeomorphism of an ambient isotopy of
-`Circle × Circle`. -/
-private lemma exists_ambientIsotopy_torus_strip_core {a b : ℝ} (hab : a < b) (hba1 : b - a < 1)
-    {α : ℝ → ℂ} (hαc : Continuous α) (hαi : Injective α)
-    (hαper : ∀ t : ℝ, α (t + 1) = α t + 1)
-    (hαim : ∀ t : ℝ, a < (α t).im ∧ (α t).im < b) :
-    ∃ Φ : AmbientIsotopy (Circle × Circle),
-      Φ.finalHomeomorph '' (univ ×ˢ {Circle.exp (2 * π * ((a + b) / 2))}) =
-        torusCover '' range α := by
-  have hba_pos : 0 < b - a := sub_pos.mpr hab
-  have h2pi : (2 * π : ℝ) ≠ 0 := by positivity
-  let cH : AddCircle (1 : ℝ) ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
-  -- Embed `CompactAnnulus` into `Circle × Circle` across `[a, b]`.
-  let ι : CompactAnnulus → Circle × Circle :=
-    fun p ↦ (cH p.1, Circle.exp (2 * π * (a + (p.2 : ℝ) * (b - a))))
-  have hιc : Continuous ι := by fun_prop
-  have hιi : Injective ι := by
-    rintro ⟨θ₁, s₁⟩ ⟨θ₂, s₂⟩ hEq
-    have h1 := cH.injective (congrArg Prod.fst hEq)
-    have h2 := Circle.exp_eq_exp.mp (congrArg Prod.snd hEq)
-    rcases h2 with ⟨k, hk⟩
-    have hdiff : ((s₁ : ℝ) - (s₂ : ℝ)) * (b - a) = (k : ℝ) := by
-      have : 2 * π * (((s₁ : ℝ) - (s₂ : ℝ)) * (b - a)) = 2 * π * (k : ℝ) := by linarith
-      exact mul_left_cancel₀ h2pi this
-    have hk0 : k = 0 := by
-      by_contra hkne
-      have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hkne
-      have hs_abs : |(s₁ : ℝ) - (s₂ : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith [s₁.2.1, s₂.2.2], by linarith [s₁.2.2, s₂.2.1]⟩
-      have hprod : |((s₁ : ℝ) - (s₂ : ℝ)) * (b - a)| ≤ b - a := by
-        rw [abs_mul, abs_of_pos hba_pos]; exact mul_le_of_le_one_left hba_pos.le hs_abs
-      rw [hdiff] at hprod; linarith
-    rw [hk0, Int.cast_zero] at hdiff
-    have hsEq : (s₁ : ℝ) = (s₂ : ℝ) :=
-      sub_eq_zero.mp ((mul_eq_zero.mp hdiff).resolve_right hba_pos.ne')
-    exact Prod.ext h1 (Subtype.ext hsEq)
-  have hι_open : IsOpen (ι '' annulusBoundaryᶜ) := by
-    have himg : ι '' annulusBoundaryᶜ = torusCover '' {z : ℂ | a < z.im ∧ z.im < b} := by
-      ext p; constructor
-      · rintro ⟨⟨θ, s⟩, hs, rfl⟩
-        obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-        have hs_Ioo : 0 < (s : ℝ) ∧ (s : ℝ) < 1 := by
-          simp only [mem_compl_iff, mem_annulusBoundary_iff, not_or] at hs
-          exact ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs.1), lt_of_le_of_ne s.2.2 hs.2⟩
-        refine ⟨⟨x, a + (s : ℝ) * (b - a)⟩, ⟨by nlinarith, by nlinarith⟩, ?_⟩
-        simp [torusCover_apply, ι, cH, homeomorphCircle_coe]
-      · rintro ⟨z, ⟨hza, hzb⟩, rfl⟩
-        let s : I := ⟨(z.im - a) / (b - a), div_nonneg (by linarith) hba_pos.le,
-          (div_le_one hba_pos).mpr (by linarith)⟩
-        refine ⟨((z.re : AddCircle (1 : ℝ)), s), ?_, ?_⟩
-        · simp only [mem_compl_iff, mem_annulusBoundary_iff, not_or, s]
-          exact ⟨fun h ↦ by have := (div_eq_zero_iff.mp h).resolve_right hba_pos.ne'; linarith,
-                 fun h ↦ by have := (div_eq_one_iff_eq hba_pos.ne').mp h; linarith⟩
-        · simp only [ι, torusCover_apply, cH, homeomorphCircle_coe, s]
-          congr 2; field_simp [hba_pos.ne']; ring
-    rw [himg]
-    exact isOpenMap_torusCover _ ((isOpen_lt continuous_const Complex.continuous_im).inter
-      (isOpen_lt Complex.continuous_im continuous_const))
-  -- Pull `α` into `CompactAnnulus` as an embedded circle `J ⊆ annulusInterior`.
-  have hα_int : ∀ (t : ℝ) (k : ℤ), α (t + (k : ℝ)) = α t + (k : ℂ) := fun t k ↦ by
-    induction k using Int.induction_on with
-    | zero => simp
-    | succ n ihn =>
-      rw [show t + (((n : ℤ) + 1 : ℤ) : ℝ) = (t + ((n : ℤ) : ℝ)) + 1 by push_cast; ring,
-        hαper, ihn]; push_cast; ring
-    | pred n ihn =>
-      have h1 := hαper (t + ((-(n : ℤ) - 1 : ℤ) : ℝ))
-      rw [show t + ((-(n : ℤ) - 1 : ℤ) : ℝ) + 1 = t + ((-(n : ℤ) : ℤ) : ℝ) by
-        push_cast; ring] at h1
-      rw [ihn] at h1; push_cast at h1 ⊢; linear_combination -h1
-  let φ : ℝ → CompactAnnulus := fun t ↦
-    (((α t).re : AddCircle (1 : ℝ)),
-     ⟨((α t).im - a) / (b - a), div_nonneg (by linarith [(hαim t).1]) hba_pos.le,
-       (div_le_one hba_pos).mpr (by linarith [(hαim t).2])⟩)
-  have hφc : Continuous φ := Continuous.prodMk
-    ((QuotientAddGroup.continuous_mk).comp (Complex.continuous_re.comp hαc))
-    (Continuous.subtype_mk (((Complex.continuous_im.comp hαc).sub continuous_const).div_const _) _)
-  have hφ_per : ∀ t : ℝ, φ (t + 1) = φ t := fun t ↦ by
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · change (((α (t + 1)).re : AddCircle (1 : ℝ))) = ((α t).re : AddCircle (1 : ℝ))
-      rw [hαper, Complex.add_re, Complex.one_re, QuotientAddGroup.eq_iff_sub_mem]
-      exact ⟨1, by simp⟩
-    · dsimp only [φ]; rw [hαper]; simp
-  have hφ_int : ∀ (t : ℝ) (k : ℤ), φ (t + (k : ℝ)) = φ t := fun t k ↦ by
-    induction k using Int.induction_on with
-    | zero => simp
-    | succ n ihn =>
-      rw [show t + (((n : ℤ) + 1 : ℤ) : ℝ) = (t + ((n : ℤ) : ℝ)) + 1 by push_cast; ring,
-        hφ_per, ihn]
-    | pred n ihn =>
-      have h1 := hφ_per (t + ((-(n : ℤ) - 1 : ℤ) : ℝ))
-      rw [show t + ((-(n : ℤ) - 1 : ℤ) : ℝ) + 1 = t + ((-(n : ℤ) : ℤ) : ℝ) by
-        push_cast; ring] at h1
-      exact h1.symm.trans ihn
-  have hφ_lift : ∀ t₁ t₂ : ℝ,
-      (t₁ : AddCircle (1 : ℝ)) = (t₂ : AddCircle (1 : ℝ)) → φ t₁ = φ t₂ := by
-    intro t₁ t₂ hEq
-    rw [QuotientAddGroup.eq_iff_sub_mem] at hEq
-    rcases hEq with ⟨k, hk⟩
-    have h1 : t₁ = t₂ + (k : ℝ) := by simp only [zsmul_eq_mul, mul_one] at hk; linarith
-    rw [h1, hφ_int]
-  let e_add : AddCircle (1 : ℝ) → CompactAnnulus := Quotient.lift φ (fun _ _ h ↦
-    hφ_lift _ _ (Quotient.sound h))
-  have he_add_cont : Continuous e_add := hφc.quotient_lift _
-  have he_add_inj : Injective e_add := by
-    intro θ₁ θ₂ hEq
-    obtain ⟨t₁, rfl⟩ := QuotientAddGroup.mk_surjective θ₁
-    obtain ⟨t₂, rfl⟩ := QuotientAddGroup.mk_surjective θ₂
-    change φ t₁ = φ t₂ at hEq
-    have h1 := congrArg Prod.fst hEq
-    have h2 := congrArg (fun p : CompactAnnulus ↦ (p.2 : ℝ)) hEq
-    dsimp only [φ] at h1 h2
-    rw [QuotientAddGroup.eq_iff_sub_mem] at h1; rcases h1 with ⟨k, hk⟩
-    have hre : (α t₁).re = (α t₂).re + (k : ℝ) := by
-      simp only [zsmul_eq_mul, mul_one] at hk; linarith
-    have him : (α t₁).im = (α t₂).im := by
-      have := (div_eq_div_iff hba_pos.ne' hba_pos.ne').mp h2; nlinarith
-    have hαEq : α t₁ = α (t₂ + (k : ℝ)) := by
-      rw [hα_int]; exact Complex.ext (by simpa using hre) (by simpa using him)
-    have htEq : t₁ = t₂ + (k : ℝ) := hαi hαEq
-    rw [QuotientAddGroup.eq_iff_sub_mem]; exact ⟨k, by simp [htEq]⟩
-  let e_circ : Circle → CompactAnnulus := e_add ∘ cH.symm
-  let J : Set CompactAnnulus := range e_circ
-  have hJ_eq_range : J = range φ := by
-    ext p; simp only [J, e_circ, mem_range, Function.comp_apply]; constructor
-    · rintro ⟨z, rfl⟩
-      obtain ⟨t, ht⟩ := QuotientAddGroup.mk_surjective (cH.symm z)
-      exact ⟨t, by rw [← ht]; rfl⟩
-    · rintro ⟨t, rfl⟩; exact ⟨cH (t : AddCircle (1 : ℝ)), by simp [e_add]⟩
-  let eC : CompactAnnulus → ℂ := fun p ↦ (compactAnnulusToComplex p : ℂ)
-  have heCc : Continuous eC := continuous_subtype_val.comp compactAnnulusToComplex.continuous
-  have heCi : Injective eC := fun _ _ h ↦ compactAnnulusToComplex.injective (Subtype.ext h)
-  have hJ_jc : IsJordanCurve (eC '' J) := by
-    let f : Circle → eC '' J := fun z ↦ ⟨eC (e_circ z), ⟨e_circ z, mem_range_self z, rfl⟩⟩
-    have hfbij : Bijective f :=
-      ⟨fun z₁ z₂ h ↦
-        cH.symm.injective (he_add_inj (heCi (congrArg (Subtype.val : ↥(eC '' J) → ℂ) h))),
-       fun ⟨_, _, ⟨z, rfl⟩, rfl⟩ ↦ ⟨z, rfl⟩⟩
-    exact isJordanCurve_iff.mpr ⟨((Continuous.subtype_mk
-      (heCc.comp (he_add_cont.comp cH.symm.continuous)) _).homeoOfEquivCompactToT2
-      (f := Equiv.ofBijective f hfbij)).symm⟩
-  have hJ_int : J ⊆ annulusInterior := by
-    rw [hJ_eq_range]; rintro _ ⟨t, rfl⟩
-    rw [mem_annulusInterior_iff]; dsimp only [φ]
-    exact ⟨div_pos (by linarith [(hαim t).1]) hba_pos,
-           (div_lt_one hba_pos).mpr (by linarith [(hαim t).2])⟩
-  -- Prove `0 ∈ filledHull (eC '' J)` via `hasContinuousLogOn_sub_iff_notMem_filledHull`.
-  have h0_in : (0 : ℂ) ∈ filledHull (eC '' J) := by
-    have hJC_cpt : IsCompact (eC '' J) := by
-      have hJ_cpt : IsCompact J := by
-        rw [show J = range e_circ from rfl]
-        exact isCompact_range (he_add_cont.comp cH.symm.continuous)
-      exact hJ_cpt.image heCc
-    by_contra hnot
-    obtain ⟨L, hLc, hLexp⟩ := hasContinuousLogOn_iff.mp
-      ((hasContinuousLogOn_sub_iff_notMem_filledHull hJC_cpt.isClosed hJC_cpt.isBounded).mpr hnot)
-    let r : ℝ → ℝ := fun t ↦ 1 + ((α t).im - a) / (b - a)
-    have hr_pos (t : ℝ) : 0 < r t := by
-      dsimp only [r]
-      have : 0 < ((α t).im - a) / (b - a) := div_pos (by linarith [(hαim t).1]) hba_pos
-      linarith
-    have hψ_val (t : ℝ) : eC (φ t) =
-        Complex.exp ((Real.log (r t) : ℂ) + ((2 * π * (α t).re : ℝ) : ℂ) * Complex.I) := by
-      dsimp only [eC]; rw [compactAnnulusToComplex_apply]; dsimp only [φ]
-      rw [homeomorphCircle_coe, Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log (hr_pos t),
-        Circle.coe_exp]
-    have hmem_JC (t : ℝ) : eC (φ t) ∈ eC '' J := ⟨φ t, hJ_eq_range ▸ mem_range_self t, rfl⟩
-    let w : ℝ → ℂ := fun t ↦
-      (L (eC (φ t)) -
-        ((Real.log (r t) : ℂ) + ((2 * π * (α t).re : ℝ) : ℂ) * Complex.I)) /
-      ((2 * π : ℂ) * Complex.I)
-    have hwc : Continuous w := by
-      have h1 : Continuous (fun t ↦ L (eC (φ t))) :=
-        hLc.comp_continuous (heCc.comp hφc) hmem_JC
-      have h2 : Continuous (fun t ↦ Real.log (r t)) :=
-        Continuous.log (by fun_prop) (fun t ↦ (hr_pos t).ne')
-      exact (h1.sub ((Complex.continuous_ofReal.comp h2).add
-        ((Complex.continuous_ofReal.comp
-          (continuous_const.mul (Complex.continuous_re.comp hαc))).mul
-          continuous_const))).div_const _
-    have hden : (2 * π : ℂ) * Complex.I ≠ 0 :=
-      mul_ne_zero (by exact_mod_cast h2pi) Complex.I_ne_zero
-    have hw_int : ∀ t : ℝ, ∃ m n : ℤ, w t = (m : ℂ) + (n : ℂ) * Complex.I := fun t ↦ by
-      have hexp : Complex.exp (L (eC (φ t))) =
-          Complex.exp ((Real.log (r t) : ℂ) + ((2 * π * (α t).re : ℝ) : ℂ) * Complex.I) := by
-        have h1 := hLexp _ (hmem_JC t); rw [sub_zero] at h1; rw [h1, hψ_val t]
-      obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp
-      refine ⟨k, 0, ?_⟩
-      dsimp only [w]; rw [Int.cast_zero, zero_mul, add_zero, div_eq_iff hden]; linear_combination hk
-    have hw_const : w 1 = w 0 := eq_of_continuous_range_lattice hwc hw_int 1
-    have hnum_eq : L (eC (φ 1)) -
-        ((Real.log (r 1) : ℂ) + ((2 * π * (α 1).re : ℝ) : ℂ) * Complex.I) =
-        L (eC (φ 0)) -
-        ((Real.log (r 0) : ℂ) + ((2 * π * (α 0).re : ℝ) : ℂ) * Complex.I) :=
-      (div_eq_div_iff hden hden).mp hw_const |> fun h ↦ mul_right_cancel₀ hden h
-    have hφ10 : φ 1 = φ 0 := by simpa using hφ_per 0
-    have hr10 : r 1 = r 0 := by dsimp only [r]; rw [show (1 : ℝ) = 0 + 1 by ring, hαper]; simp
-    have hre10 : (α 1).re = (α 0).re + 1 := by rw [show (1 : ℝ) = 0 + 1 by ring, hαper]; simp
-    rw [hφ10, hr10, hre10] at hnum_eq
-    have : ((2 * π : ℝ) : ℂ) * Complex.I = 0 := by
-      push_cast at hnum_eq ⊢; linear_combination -hnum_eq
-    exact hden (by push_cast at this; exact this)
-  obtain ⟨Φ_A, hΦA_bd, hΦA_img⟩ := exists_ambientIsotopy_compactAnnulus_core hJ_int hJ_jc h0_in
-  obtain ⟨Φ, hΦin, -⟩ := exists_extendAmbientIsotopy_of_open_interior ι hιc hιi hι_open Φ_A hΦA_bd
-  refine ⟨Φ, ?_⟩
-  have hmid : (univ ×ˢ {Circle.exp (2 * π * ((a + b) / 2))} : Set (Circle × Circle)) =
-      ι '' (univ ×ˢ {(⟨1 / 2, by norm_num, by norm_num⟩ : I)}) := by
-    ext ⟨u, v⟩
-    simp only [mem_prod, mem_univ, mem_singleton_iff, true_and, mem_image, Prod.exists, ι]
-    constructor
-    · rintro rfl
-      refine ⟨cH.symm u, ⟨1 / 2, by norm_num, by norm_num⟩, rfl, ?_⟩
-      exact Prod.ext (cH.apply_symm_apply u) (by dsimp only; congr 1; ring)
-    · rintro ⟨θ, -, rfl, hEq⟩
-      have h2 := congrArg Prod.snd hEq; dsimp only at h2
-      rw [← h2]; congr 1; ring
-  have hιJ : ι '' J = torusCover '' range α := by
-    rw [hJ_eq_range, ← range_comp, ← range_comp]
-    ext p; simp only [mem_range, Function.comp_apply]; refine exists_congr fun t ↦ ?_
-    simp only [ι, φ, torusCover_apply, cH, homeomorphCircle_coe]
-    have : a + ((α t).im - a) / (b - a) * (b - a) = (α t).im := by field_simp [hba_pos.ne']; ring
-    rw [this]
-  have hcomm : (Φ.finalHomeomorph : Circle × Circle → Circle × Circle) ∘ ι =
-      ι ∘ Φ_A.finalHomeomorph := funext fun p ↦ by
-    simp only [Function.comp_apply, AmbientIsotopy.finalHomeomorph_apply,
-      AmbientIsotopy.final_apply]
-    exact hΦin 1 p
-  rw [hmid, ← image_comp, hcomm, image_comp, hΦA_img, hιJ]
-
-end StripCoreIsotopy
-
-/-! ### 2. Cutting Along `S¹ × {1}` and Zero-Twist Annulus Reduction -/
-
-section CutAlongMeridian
 
 /-- Quotient map `q : CompactAnnulus → Circle × Circle` identifying the two boundary circles
 `s = 0` and `s = 1` with `S¹ × {1}`. -/
@@ -770,7 +525,7 @@ end CutAlongMeridian
 
 end TauCeti
 
-/-! ### 3. Unconditional Torus Dehn--Nielsen--Baer Theorem -/
+/-! ### 2. Unconditional Torus Dehn--Nielsen--Baer Theorem -/
 
 namespace Homeomorph
 
@@ -787,34 +542,13 @@ theorem torusDehnNielsenBaerProperty_proved : TorusDehnNielsenBaerProperty := by
   have hFshift' (z : ℂ) (m n : ℤ) :
       F (z + (m : ℂ) + (n : ℂ) * Complex.I) = F z + (m : ℂ) + (n : ℂ) * Complex.I := by
     simpa [latticeVec_apply, add_assoc] using hFshift m n z
-  obtain ⟨y₀, γ, hy₀_pos, hy₀_lt1, hγ, hγ_tube⟩ := exists_polygonal_torus_meridian F hFshift'
-  let α : ℝ → ℂ := fun t ↦ F.symm (γ t)
-  have hFsymm_shift (z : ℂ) (m n : ℤ) :
-      F.symm (z + (m : ℂ) + (n : ℂ) * Complex.I) = F.symm z + (m : ℂ) + (n : ℂ) * Complex.I := by
-    apply F.injective; rw [F.apply_symm_apply, hFshift', F.apply_symm_apply]
-  have hαim : ∀ t : ℝ, -1 / 4 < (α t).im ∧ (α t).im < 1 / 4 := fun t ↦ by
-    rcases hγ_tube t with ⟨z, hz, hzEq⟩
-    have : α t = z := by dsimp only [α]; rw [← hzEq, F.symm_apply_apply]
-    rwa [this]
-  obtain ⟨Φ₀, hΦ₀_img⟩ := exists_ambientIsotopy_torus_strip_core (a := -1 / 4) (b := 1 / 4)
-    (α := α) (by norm_num) (by norm_num) (F.symm.continuous.comp hγ.continuous)
-    (F.symm.injective.comp hγ.injective)
-    (fun t ↦ by dsimp only [α]; rw [hγ.quasi_periodic]; simpa using hFsymm_shift (γ t) 1 0) hαim
-  have hΦ₀_img' : Φ₀.finalHomeomorph '' (univ ×ˢ {(1 : Circle)}) = torusCover '' range α := by
-    have hmid0 : (-1 / 4 + 1 / 4 : ℝ) / 2 = 0 := by norm_num
-    rw [hmid0, mul_zero, Circle.exp_zero] at hΦ₀_img
-    exact hΦ₀_img
-  -- Conjugate `Φ₀` by `h` so `(Φ₁.finalHomeomorph ∘ h)(S¹ × {1}) = torusCover '' range γ`.
-  let Φ₁ : AmbientIsotopy (Circle × Circle) := Φ₀.transport h
+  obtain ⟨y₀, γ, Φ₁, -, -, hγ, -, hΦ₁_img'⟩ :=
+    exists_ambientIsotopy_torus_meridian_to_polygonal h F hFshift' hFcov
   have hΦ₁_img : (h.trans Φ₁.finalHomeomorph) '' (univ ×ˢ {(1 : Circle)}) =
       torusCover '' range γ := by
-    have hcomp : (h.trans Φ₁.finalHomeomorph : Circle × Circle → Circle × Circle) =
-        h ∘ Φ₀.finalHomeomorph := funext fun p ↦ by
-      simp [Φ₁, AmbientIsotopy.finalHomeomorph_transport]
-    rw [hcomp, image_comp, hΦ₀_img', image_image]
-    ext q; simp only [mem_image, mem_range, exists_exists_eq_and, α]
-    refine exists_congr fun t ↦ ?_
-    rw [← hFcov, F.apply_symm_apply]
+    rw [show (h.trans Φ₁.finalHomeomorph : Circle × Circle → Circle × Circle) =
+        Φ₁.finalHomeomorph ∘ h from rfl, image_comp]
+    exact hΦ₁_img'
   -- Step 1b: horizontal bigon elimination on `γ`.
   obtain ⟨Φ₂, Ψ₂, k₀, hΨ₂cov, hΨ₂shift, hstrip⟩ :=
     exists_ambientIsotopy_torus_disjoint_horizontal hγ

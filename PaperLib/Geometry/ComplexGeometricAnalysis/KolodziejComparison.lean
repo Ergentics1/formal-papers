@@ -47,7 +47,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- The Kähler volume measure `hσ.kahlerVolMeasure` is positive on every nonempty open set. -/
 theorem isOpenPosMeasure_kahlerVolMeasure [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    (hσ : σ.IsKahler E) : Measure.IsOpenPosMeasure hσ.kahlerVolMeasure := by
+    (hσ : σ.IsKahlerForm E) : Measure.IsOpenPosMeasure hσ.kahlerVolMeasure := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let gσ : ContinuousRiemannianMetric E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
     hσ.toContMDiffRiemannianMetric.toContinuousRiemannianMetric
@@ -191,7 +191,7 @@ private theorem realIDelDelBar_nonpos_of_isMax
   linarith
 
 /-- Positive homogeneity of `maRatio`: `maRatio hσ (c • τ) hn x = c ^ n * maRatio hσ τ hn x`. -/
-private theorem maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
+private theorem maRatio_smul (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (c : ℝ) (x : M) :
     maRatio hσ (c • τ) hn x = c ^ n * maRatio hσ τ hn x := by
   refine maRatio_eq_of_wedgePow_eq hσ hn (f := fun y ↦ c ^ n * maRatio hσ τ hn y) (fun y ↦ ?_) x
@@ -202,8 +202,8 @@ private theorem maRatio_smul (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ,
 /-- Pointwise Monge–Ampère determinant monotonicity: if two Kähler forms satisfy
 `τ₁(v, Jv) ≤ τ₂(v, Jv)` for all tangent vectors `v` at `x`, then
 `maRatio hσ τ₁ hn x ≤ maRatio hσ τ₂ hn x`. -/
-private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahler E)
-    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahler E) (hτ₂ : τ₂.IsKahler E)
+private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahlerForm E)
+    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahlerForm E) (hτ₂ : τ₂.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M)
     (hle : ∀ v : TangentSpace 𝓘(ℝ, E) x,
       τ₁.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
@@ -437,7 +437,7 @@ theorem rpow_add_le_add_rpow {a b α : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     exact (one_le_div (Real.rpow_pos_of_pos hpos α)).mp hsum
 
 /-- Smooth Yau existence property for `(M, σ)` in complex dimension `n`. -/
-abbrev SmoothYauHyp (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) : Prop :=
+abbrev SmoothYauHyp (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) : Prop :=
   ∀ (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
     (∀ x, 0 < f x) →
     (∫ x, f x ∂hσ.kahlerVolMeasure = (hσ.kahlerVolMeasure Set.univ).toReal) →
@@ -450,7 +450,7 @@ abbrev SmoothYauHyp (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E =
 solving the auxiliary smooth Monge–Ampère equation with right-hand side `τ_ε(w - s) f₁ / A_{s,ε}`
 yields a normalized smooth Kähler potential `ψ` satisfying `w - s ≤ δ (-ψ + Λ)^α` everywhere. -/
 theorem gpt_pointwise_comparison [Nonempty M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     (hYau : SmoothYauHyp hσ hn)
     {φ₁ φ₂ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ₁ : φ₁ ∈ σ.kahlerPotentials) (hφ₂ : φ₂ ∈ σ.kahlerPotentials)
@@ -476,8 +476,8 @@ theorem gpt_pointwise_comparison [Nonempty M]
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn0
   have hn1_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hα_pos : 0 < α := div_pos hn_pos hn1_pos
-  have hω₁ : (σ.perturbedForm φ₁).IsKahler E := hσ.isKahler_perturbedForm_of_mem hφ₁
-  have hω₂ : (σ.perturbedForm φ₂).IsKahler E := hσ.isKahler_perturbedForm_of_mem hφ₂
+  have hω₁ : (σ.perturbedForm φ₁).IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hφ₁
+  have hω₂ : (σ.perturbedForm φ₂).IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hφ₂
   have hf₁_sm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ f₁ :=
     contMDiff_maRatio hσ (σ.perturbedForm φ₁) hn
   have hf₁_pos : ∀ x, 0 < f₁ x := fun x ↦ maRatio_pos hσ hω₁ hn x
@@ -507,7 +507,7 @@ theorem gpt_pointwise_comparison [Nonempty M]
     have hne : ∫ x, tauEps ε (w x - s) * f₁ x ∂μ ≠ 0 := hint_pos.ne'
     field_simp [hV_pos.ne', hne]
   obtain ⟨ψ, hψ_mem, hψ_sup, hψ_ma⟩ := hYau fψ hfψ_pos hfψ_int
-  have hωψ : (σ.perturbedForm ψ).IsKahler E := hσ.isKahler_perturbedForm_of_mem hψ_mem
+  have hωψ : (σ.perturbedForm ψ).IsKahlerForm E := hσ.isKahler_perturbedForm_of_mem hψ_mem
   have hψ_nonpos : ∀ x, ψ x ≤ 0 := fun x ↦ by
     have hbdd : BddAbove (Set.range ψ) := by
       rw [← Set.image_univ]; exact (isCompact_univ.image ψ.contMDiff.continuous).bddAbove

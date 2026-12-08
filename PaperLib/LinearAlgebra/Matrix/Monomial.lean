@@ -33,10 +33,10 @@ preservation of all `PiLp` norms (`0 ≤ p ≤ ∞`), and `[Nontrivial]` positiv
   `Matrix.IsGeneralizedPermutation.lP_norm_mulVec_eq`,
   `Matrix.IsGeneralizedPermutation.lInf_norm_mulVec_eq`.
 - Witnesses (`Matrix`): `Matrix.isGeneralizedPermutation_one`,
-  `Matrix.isGeneralizedPermutation_swap`, `Matrix.hadamardTwoMatrix`,
-  `Matrix.hadamardTwoMatrix_def`, `Matrix.hadamardTwoMatrix_apply`,
-  `Matrix.hadamardTwoMatrix_mem_unitaryGroup`,
-  `Matrix.not_isGeneralizedPermutation_hadamardTwoMatrix`.
+  `Matrix.isGeneralizedPermutation_swap`, `Matrix.normalizedHadamardTwoMatrix`,
+  `Matrix.normalizedHadamardTwoMatrix_def`, `Matrix.normalizedHadamardTwoMatrix_apply`,
+  `Matrix.normalizedHadamardTwoMatrix_mem_unitaryGroup`,
+  `Matrix.not_isGeneralizedPermutation_normalizedHadamardTwoMatrix`.
 -/
 
 @[expose] public section
@@ -329,52 +329,54 @@ theorem isGeneralizedPermutation_swap {𝕜 : Type*} [RCLike 𝕜] :
   exact ⟨Equiv.swap 0 1, fun _ ↦ 1, fun _ ↦ norm_one, by simp⟩
 
 /-- The `2 × 2` real normalized Hadamard matrix `(1 / √2) • [[1, 1], [1, -1]]` over `𝕜`. -/
-noncomputable def hadamardTwoMatrix (𝕜 : Type*) [RCLike 𝕜] : Matrix (Fin 2) (Fin 2) 𝕜 :=
+noncomputable def normalizedHadamardTwoMatrix (𝕜 : Type*) [RCLike 𝕜] : Matrix (Fin 2) (Fin 2) 𝕜 :=
   let c : 𝕜 := ((1 / √2 : ℝ) : 𝕜)
   Matrix.of fun i j : Fin 2 ↦
     match i, j with
     | 0, 0 => c | 0, 1 => c | 1, 0 => c | 1, 1 => -c
 
-/-- Definitional equality unfolding `Matrix.hadamardTwoMatrix`. -/
-theorem hadamardTwoMatrix_def (𝕜 : Type*) [RCLike 𝕜] :
-    hadamardTwoMatrix 𝕜 =
+/-- Definitional equality unfolding `Matrix.normalizedHadamardTwoMatrix`. -/
+theorem normalizedHadamardTwoMatrix_def (𝕜 : Type*) [RCLike 𝕜] :
+    normalizedHadamardTwoMatrix 𝕜 =
       let c : 𝕜 := ((1 / √2 : ℝ) : 𝕜)
       Matrix.of fun i j : Fin 2 ↦
         match i, j with
         | 0, 0 => c | 0, 1 => c | 1, 0 => c | 1, 1 => -c := rfl
 
-/-- Entrywise evaluation of `Matrix.hadamardTwoMatrix`. -/
+/-- Entrywise evaluation of `Matrix.normalizedHadamardTwoMatrix`. -/
 @[simp, grind =]
-theorem hadamardTwoMatrix_apply (𝕜 : Type*) [RCLike 𝕜] (i j : Fin 2) :
-    hadamardTwoMatrix 𝕜 i j =
+theorem normalizedHadamardTwoMatrix_apply (𝕜 : Type*) [RCLike 𝕜] (i j : Fin 2) :
+    normalizedHadamardTwoMatrix 𝕜 i j =
       match i, j with
       | 0, 0 => ((1 / √2 : ℝ) : 𝕜) | 0, 1 => ((1 / √2 : ℝ) : 𝕜)
       | 1, 0 => ((1 / √2 : ℝ) : 𝕜) | 1, 1 => -((1 / √2 : ℝ) : 𝕜) := rfl
 
-/-- `hadamardTwoMatrix 𝕜` is unitary (`∈ unitaryGroup (Fin 2) 𝕜`). -/
-theorem hadamardTwoMatrix_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] :
-    hadamardTwoMatrix 𝕜 ∈ Matrix.unitaryGroup (Fin 2) 𝕜 := by
+/-- `normalizedHadamardTwoMatrix 𝕜` is unitary (`∈ unitaryGroup (Fin 2) 𝕜`). -/
+theorem normalizedHadamardTwoMatrix_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] :
+    normalizedHadamardTwoMatrix 𝕜 ∈ Matrix.unitaryGroup (Fin 2) 𝕜 := by
   rw [Matrix.mem_unitaryGroup_iff]
-  change hadamardTwoMatrix 𝕜 * (hadamardTwoMatrix 𝕜)ᴴ = 1
+  change normalizedHadamardTwoMatrix 𝕜 * (normalizedHadamardTwoMatrix 𝕜)ᴴ = 1
   have hsq : ((algebraMap ℝ 𝕜) √2)⁻¹ * (↑√2)⁻¹ + ((algebraMap ℝ 𝕜) √2)⁻¹ * (↑√2)⁻¹ = 1 := by
     rw [RCLike.algebraMap_eq_ofReal, ← mul_inv, ← RCLike.ofReal_mul,
       Real.mul_self_sqrt (by norm_num), RCLike.ofReal_ofNat]
     norm_num
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [hadamardTwoMatrix_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
+    simp [normalizedHadamardTwoMatrix_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
       Fin.sum_univ_two, hsq]
 
-/-- Negative witness: `hadamardTwoMatrix 𝕜` is unitary yet not a generalized permutation matrix
-(and hence `Matrix.toLin' (hadamardTwoMatrix 𝕜)` does not lie in `TauCeti.monomialGroup 𝕜 (Fin 2)`).
--/
-theorem not_isGeneralizedPermutation_hadamardTwoMatrix {𝕜 : Type*} [RCLike 𝕜] :
-    ¬ IsGeneralizedPermutation (hadamardTwoMatrix 𝕜) := by
+/-- Negative witness: `normalizedHadamardTwoMatrix 𝕜` is unitary yet not a generalized permutation
+matrix (and hence `Matrix.toLin' (normalizedHadamardTwoMatrix 𝕜)` does not lie in
+`TauCeti.monomialGroup 𝕜 (Fin 2)`). -/
+theorem not_isGeneralizedPermutation_normalizedHadamardTwoMatrix {𝕜 : Type*} [RCLike 𝕜] :
+    ¬ IsGeneralizedPermutation (normalizedHadamardTwoMatrix 𝕜) := by
   rintro ⟨σ, w, hw, hU⟩
   have hne0 : (((1 / √2 : ℝ) : 𝕜)) ≠ 0 :=
     RCLike.ofReal_ne_zero.mpr (one_div_ne_zero (Real.sqrt_pos.mpr (by norm_num)).ne')
-  have h00 : hadamardTwoMatrix 𝕜 0 0 ≠ 0 := by rw [hadamardTwoMatrix_apply]; exact hne0
-  have h01 : hadamardTwoMatrix 𝕜 0 1 ≠ 0 := by rw [hadamardTwoMatrix_apply]; exact hne0
+  have h00 : normalizedHadamardTwoMatrix 𝕜 0 0 ≠ 0 := by
+    rw [normalizedHadamardTwoMatrix_apply]; exact hne0
+  have h01 : normalizedHadamardTwoMatrix 𝕜 0 1 ≠ 0 := by
+    rw [normalizedHadamardTwoMatrix_apply]; exact hne0
   have hs0 : σ 0 = 0 := by
     by_contra h
     exact h00 (by simpa [h] using hU 0 0)

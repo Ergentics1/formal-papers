@@ -135,7 +135,7 @@ private lemma mem_of_connected_of_closed {G : SimpleGraph V} (hconn : G.Connecte
   | nil => exact hu₀
   | @cons a b _ hab _ ih => exact ih (hclosed a hu₀ b hab)
 
-private lemma iso_cycleGraph_of_isCycle_of_degree_le_two [Fintype V] [DecidableRel G.Adj]
+private lemma iso_cycleGraph_of_isCycle_of_degree_le_two [Fintype V] [G.LocallyFinite]
     (hconn : G.Connected) (hdeg : ∀ v : V, G.degree v ≤ 2) {u₀ : V} {c : G.Walk u₀ u₀}
     (hc : c.IsCycle) :
     3 ≤ Fintype.card V ∧ Nonempty (G ≃g cycleGraph (Fintype.card V)) := by
@@ -217,7 +217,7 @@ private lemma iso_cycleGraph_of_isCycle_of_degree_le_two [Fintype V] [DecidableR
 graph `pathGraph (Fintype.card V)` or to a cycle graph `cycleGraph (Fintype.card V)` with
 `3 ≤ Fintype.card V`. -/
 theorem Connected.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two [Fintype V]
-    [DecidableRel G.Adj] (hconn : G.Connected) (hdeg : ∀ v : V, G.degree v ≤ 2) :
+    [G.LocallyFinite] (hconn : G.Connected) (hdeg : ∀ v : V, G.degree v ≤ 2) :
     Nonempty (G ≃g pathGraph (Fintype.card V)) ∨
       (3 ≤ Fintype.card V ∧ Nonempty (G ≃g cycleGraph (Fintype.card V))) := by
   by_cases hacyc : G.IsAcyclic

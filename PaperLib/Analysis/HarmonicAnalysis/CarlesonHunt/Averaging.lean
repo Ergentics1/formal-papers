@@ -3,20 +3,23 @@ module
 public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.RestrictedWeak
 
 /-!
-# Averaging of the Discrete Carleson Model to the Continuous Carleson Operator
+# Averaged Continuous Carleson Kernel and Scale-Truncated Operator
 
-This module averages the discrete Carleson bilinear form `carlesonForm` over spatial translations,
-frequency translations, and dyadic dilations `a ∈ [1, 2]`, establishing:
+This module constructs the averaged physical-space Carleson kernel and scale-truncated continuous
+Carleson operator by averaging over frequency shifts, dyadic scales `k ∈ [-K, K]`, and dilations
+`a ∈ [1, 2]`, establishing:
 
-* `phiAuto`, `carlesonPsi`, `avgBaseKernel`: the smooth autocorrelation of `phi`, the nonnegative
+* `phiAuto`, `carlesonPsi`, `avgBaseKernel`: the autocorrelation of `phi`, the nonnegative
   compactly supported frequency profile `carlesonPsi` supported in `[1/8, 7/8]`, and the
-  physical-space base kernel `avgBaseKernel`.
+  physical-space base kernel `avgBaseKernel` with its Fourier representation
+  `avgBaseKernel_eq_fourier`.
 * `carlesonKernelK`, `carlesonOpK`, `carlesonMultK`, `carlesonConst`, `carlesonOp`: the
   scale-truncated averaged continuous Carleson operator `carlesonOpK K q f x`, its exact Fourier
-  multiplier `carlesonMultK K (q - ξ)`, and convergence `carlesonOpK K q f x → carlesonConst *
-  carlesonOp q f x` as `K → ∞` for Schwartz functions `f`.
-* `norm_carlesonOpK_form_restricted_weak_type`: the restricted weak-type `(p, p)` bilinear estimate
-  for `carlesonOpK K (N x) f x` for every bounded measurable `N : ℝ → ℝ` and `1 < p < ∞`, `p ≠ 2`.
+  multiplier `carlesonMultK K (q - ξ)` (`carlesonOpK_eq_fourier`), and pointwise convergence
+  `carlesonOpK K q f x → carlesonConst * carlesonOp q f x` as `K → ∞` whenever `f, 𝓕 f ∈ L¹(ℝ)`
+  (`tendsto_carlesonOpK`).
+* `integrable_carlesonOpK_integrand`, `norm_carlesonOpK_le_eLpNorm`: `L^p` integrability and
+  uniform pointwise Hölder bounds for `carlesonOpK K q f` (`1 ≤ p ≤ ∞`).
 -/
 
 public section

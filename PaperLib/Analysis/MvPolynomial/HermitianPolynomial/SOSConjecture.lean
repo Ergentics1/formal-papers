@@ -246,7 +246,7 @@ theorem ebenfeltSOSBound_pos_of_two_le {n : ℕ} (hn : 2 ≤ n) : 1 ≤ ebenfelt
 the SOS conjecture for polynomials*, Contemp. Math. 681, 125–135, 2017):
 For every `n ≥ 2` and every nonzero Hermitian polynomial `A : MvPolynomial (Fin n ⊕ Fin n) ℂ` such
 that `A * normSqPoly n` is a Hermitian sum of squares, letting `k₀ := ebenfeltSOSBound n` and
-`R := hermitianRank (A * normSqPoly n)`, either `(k₀ + 1) * n - k₀ * (k₀ + 1) / 2 - 1 ≤ R`, or
+`R := hermitianRank (A * normSqPoly n)`, either `(k₀ + 1) * n - k₀ * (k₀ + 1) / 2 ≤ R`, or
 there exists `k` with `1 ≤ k ≤ k₀` and `k * n - k * (k - 1) / 2 ≤ R ≤ k * n`. -/
 def EbenfeltSOSConjecture : Prop :=
   ∀ (n : ℕ), 2 ≤ n →
@@ -254,7 +254,7 @@ def EbenfeltSOSConjecture : Prop :=
       IsHermitianPoly A → A ≠ 0 → IsHermitianSOS (A * normSqPoly n) →
       let k₀ := ebenfeltSOSBound n
       let R := hermitianRank (A * normSqPoly n)
-      (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 - 1 ≤ R ∨
+      (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 ≤ R ∨
         ∃ k : ℕ, 1 ≤ k ∧ k ≤ k₀ ∧ k * n - k * (k - 1) / 2 ≤ R ∧ R ≤ k * n
 
 /-- Unfolding lemma for `MvPolynomial.EbenfeltSOSConjecture`. -/
@@ -265,7 +265,7 @@ theorem ebenfeltSOSConjecture_def :
           IsHermitianPoly A → A ≠ 0 → IsHermitianSOS (A * normSqPoly n) →
           let k₀ := ebenfeltSOSBound n
           let R := hermitianRank (A * normSqPoly n)
-          (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 - 1 ≤ R ∨
+          (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 ≤ R ∨
             ∃ k : ℕ, 1 ≤ k ∧ k ≤ k₀ ∧ k * n - k * (k - 1) / 2 ≤ R ∧ R ≤ k * n := rfl
 
 theorem ebenfeltSOSConjecture_iff :
@@ -275,7 +275,7 @@ theorem ebenfeltSOSConjecture_iff :
           IsHermitianPoly A → A ≠ 0 → IsHermitianSOS (A * normSqPoly n) →
           let k₀ := ebenfeltSOSBound n
           let R := hermitianRank (A * normSqPoly n)
-          (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 - 1 ≤ R ∨
+          (k₀ + 1) * n - k₀ * (k₀ + 1) / 2 ≤ R ∨
             ∃ k : ℕ, 1 ≤ k ∧ k ≤ k₀ ∧ k * n - k * (k - 1) / 2 ≤ R ∧ R ≤ k * n := Iff.rfl
 
 /-- Nontrivial witness for `EbenfeltSOSConjecture`: for every `n ≥ 2`, `A = 1` satisfies all
@@ -285,7 +285,7 @@ theorem ebenfeltSOSConjecture_witness_one {n : ℕ} (hn : 2 ≤ n) :
     let k₀ := ebenfeltSOSBound n
     let R := hermitianRank (A * normSqPoly n)
     IsHermitianPoly A ∧ A ≠ 0 ∧ IsHermitianSOS (A * normSqPoly n) ∧ R = n ∧
-      ((k₀ + 1) * n - k₀ * (k₀ + 1) / 2 - 1 ≤ R ∨
+      ((k₀ + 1) * n - k₀ * (k₀ + 1) / 2 ≤ R ∨
         ∃ k : ℕ, 1 ≤ k ∧ k ≤ k₀ ∧ k * n - k * (k - 1) / 2 ≤ R ∧ R ≤ k * n) := by
   dsimp only; rw [one_mul]
   exact ⟨isHermitianPoly_one, one_ne_zero, isHermitianSOS_normSqPoly n,
@@ -293,13 +293,13 @@ theorem ebenfeltSOSConjecture_witness_one {n : ℕ} (hn : 2 ≤ n) :
       by rw [hermitianRank_normSqPoly]; simp, by rw [hermitianRank_normSqPoly]; simp⟩⟩
 
 /-- Higher-rank witness for `EbenfeltSOSConjecture` in dimension `n = 2`: `A = normSqPoly 2` is
-nonzero Hermitian, `A * normSqPoly 2` is SOS of rank `3`, satisfying the upper threshold `2 ≤ 3`. -/
+nonzero Hermitian, `A * normSqPoly 2` is SOS of rank `3`, satisfying the upper threshold `3 ≤ 3`. -/
 theorem ebenfeltSOSConjecture_witness_normSqPoly_two :
     let A : MvPolynomial (Fin 2 ⊕ Fin 2) ℂ := normSqPoly 2
     let k₀ := ebenfeltSOSBound 2
     let R := hermitianRank (A * normSqPoly 2)
     IsHermitianPoly A ∧ A ≠ 0 ∧ IsHermitianSOS (A * normSqPoly 2) ∧ R = 3 ∧
-      (k₀ + 1) * 2 - k₀ * (k₀ + 1) / 2 - 1 ≤ R := by
+      (k₀ + 1) * 2 - k₀ * (k₀ + 1) / 2 ≤ R := by
   dsimp only
   have hA_sos : IsHermitianSOS (normSqPoly 2) := isHermitianSOS_normSqPoly 2
   let h : Fin 3 → MvPolynomial (Fin 2) ℂ := fun i ↦
@@ -335,7 +335,7 @@ theorem ebenfeltSOSConjecture_witness_normSqPoly_two :
   have hrank : hermitianRank (normSqPoly 2 * normSqPoly 2) = 3 := by
     rw [hermitianRank_eq_finrank_span_of_sos hprod, finrank_span_eq_card hli, Fintype.card_fin]
   exact ⟨hA_sos.isHermitianPoly, normSqPoly_ne_zero, hA_sos.mul hA_sos, hrank,
-    by rw [hrank, ebenfeltSOSBound_two]; omega⟩
+    by rw [hrank, ebenfeltSOSBound_two]⟩
 
 /-- Negative witness separating Hermitian polynomials from Hermitian SOS polynomials:
 `P = |z₀|² - |z₁|²` is nonzero, Hermitian, and not a Hermitian sum of squares. -/

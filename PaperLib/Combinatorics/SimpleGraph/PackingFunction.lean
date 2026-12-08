@@ -262,7 +262,7 @@ theorem IsKPackingFunction.sum_le_mul_card_of_isDominatingSet [Fintype V]
     rw [Finset.mem_biUnion]
     by_cases hxD : x ∈ D
     · exact ⟨x, hxD, G.self_mem_closedNeighborFinset x⟩
-    · obtain ⟨d, hd, hadj⟩ := (G.isDominatingSet_iff (D : Set V)).mp hD x hxD
+    · obtain ⟨d, hd, hadj⟩ := (isDominatingSet_iff.mp hD x).resolve_left (by simpa using hxD)
       refine ⟨d, Finset.mem_coe.mp hd, ?_⟩
       exact (G.mem_closedNeighborFinset d x).mpr (Or.inr hadj.symm)
   calc

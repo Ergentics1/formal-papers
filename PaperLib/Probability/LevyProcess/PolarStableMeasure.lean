@@ -21,18 +21,19 @@ $\alpha$-stable Lévy processes ($\alpha \in (0, 2)$), building on
    `ProbabilityTheory.isLevyMeasure_polarStableLevyMeasure`,
    `ProbabilityTheory.polarStableLevyMeasure_real_compl_closedBall_one`,
    `ProbabilityTheory.polarStableLevyMeasure_real_compl_ball_one`,
+   `ProbabilityTheory.polarStableLevyMeasure_injective`,
    `ProbabilityTheory.integral_polarStableLevyMeasure_of_symm`): pushforward of
    $\mu \otimes (\mathbf{1}_{(0, \infty)}(r)\,r^{-(1+\alpha)}\,\mathrm{d}r)$ under
    $(z, r) \mapsto r z$ for a finite spherical measure $\mu$ on
    $\mathcal{S} = \{z \in \mathbb{R}^d : \|z\| = 1\}$, exterior shell masses
-   $\mu(\mathcal{S}) / \alpha$, and bilateral radial integral reduction under antipodal
-   symmetry of $\mu$.
+   $\mu(\mathcal{S}) / \alpha$, injectivity of $\mu \mapsto \nu_{\alpha, \mu}$, and bilateral
+   radial integral reduction under antipodal symmetry of $\mu$.
 3. **Symmetric $\alpha$-stable Lévy processes and Sato's polar spectral theorem**
    (`ProbabilityTheory.IsSymAlphaStableProcess`,
    `ProbabilityTheory.IsSymAlphaStableProcess.existsUnique_polar_spectral`): characterization of
-   the canonical triplet $\tau = (0, 0, \nu_{\alpha, \mu})$ of any $d$-dimensional symmetric
-   $\alpha$-stable Lévy process via a unique nonzero finite reflection-symmetric spherical
-   spectral measure $\mu$.
+   the unique canonical triplet $\tau = (0, 0, \nu_{\alpha, \mu})$ of any $d$-dimensional
+   symmetric $\alpha$-stable Lévy process via a unique nonzero finite reflection-symmetric
+   spherical spectral measure $\mu$.
 4. **Non-vacuity and separation witnesses**
    (`ProbabilityTheory.isSymAlphaStableProcess_three_halves`,
    `ProbabilityTheory.not_isSymAlphaStableProcess_zero`): explicit one-dimensional symmetric
@@ -48,6 +49,7 @@ $\alpha$-stable Lévy processes ($\alpha \in (0, 2)$), building on
   `ProbabilityTheory.isLevyMeasure_polarStableLevyMeasure`,
   `ProbabilityTheory.polarStableLevyMeasure_real_compl_closedBall_one`,
   `ProbabilityTheory.polarStableLevyMeasure_real_compl_ball_one`,
+  `ProbabilityTheory.polarStableLevyMeasure_injective`,
   `ProbabilityTheory.integral_polarStableLevyMeasure_of_symm`.
 * `ProbabilityTheory.IsSymAlphaStableProcess`, `ProbabilityTheory.isSymAlphaStableProcess_iff`,
   `ProbabilityTheory.IsSymAlphaStableProcess.existsUnique_polar_spectral`.
@@ -567,6 +569,111 @@ theorem integral_polarStableLevyMeasure_of_symm {d : ℕ} {α : ℝ} (hα₀ : 0
     rw [← integral_add hμ_int_pos hμ_int_neg]; exact integral_congr_ae hsum_z
   linarith
 
+private def normalizeToSphere {d : ℕ} (z₀ : UnitSphere d) (y : Euc d) : UnitSphere d :=
+  if hy : y = 0 then z₀
+  else ⟨‖y‖⁻¹ • y, by
+    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hy)]⟩
+
+private lemma normalizeToSphere_of_ne_zero {d : ℕ} (z₀ : UnitSphere d) {y : Euc d} (hy : y ≠ 0) :
+    (normalizeToSphere z₀ y : Euc d) = ‖y‖⁻¹ • y := by simp [normalizeToSphere, hy]
+
+private lemma measurable_normalizeToSphere {d : ℕ} (z₀ : UnitSphere d) :
+    Measurable (normalizeToSphere z₀) := by
+  have hcont : ContinuousOn (fun y : Euc d ↦ ‖y‖⁻¹ • y) {(0 : Euc d)}ᶜ :=
+    (continuous_norm.continuousOn.inv₀ fun _ hy ↦ norm_ne_zero_iff.mpr hy).smul continuousOn_id
+  refine measurable_of_restrict_of_restrict_compl (s := {(0 : Euc d)})
+    isClosed_singleton.measurableSet ?_ ?_
+  · rw [Set.domRestrict_eq]
+    change Measurable (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x)
+    have hconst : (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x) =
+        fun _ ↦ z₀ := by ext x; simp [normalizeToSphere, mem_singleton_iff.mp x.2]
+    rw [hconst]; exact measurable_const
+  · rw [Set.domRestrict_eq]
+    have hsub : Continuous (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
+        (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
+          rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
+            inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
+      Continuous.subtype_mk hcont.domRestrict _
+    have heq : (normalizeToSphere z₀ ∘ Subtype.val :
+        ({(0 : Euc d)}ᶜ : Set (Euc d)) → UnitSphere d) =
+        (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
+          (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
+            rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
+              inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
+      funext fun x ↦ by ext; simp [normalizeToSphere_of_ne_zero z₀ x.2]
+    rw [heq]; exact hsub.measurable
+
+private def polarSector {d : ℕ} (z₀ : UnitSphere d) (B : Set (UnitSphere d)) (a : ℝ) :
+    Set (Euc d) :=
+  {y : Euc d | a ≤ ‖y‖ ∧ normalizeToSphere z₀ y ∈ B}
+
+private lemma measurableSet_polarSector {d : ℕ} (z₀ : UnitSphere d) {B : Set (UnitSphere d)}
+    (hB : MeasurableSet B) (a : ℝ) : MeasurableSet (polarSector z₀ B a) :=
+  (measurableSet_le measurable_const continuous_norm.measurable).inter
+    ((measurable_normalizeToSphere z₀) hB)
+
+private lemma polarStableLevyMeasure_polarSector {d : ℕ} {α : ℝ} (hα₀ : 0 < α)
+    (μ : Measure (UnitSphere d)) (z₀ : UnitSphere d) {B : Set (UnitSphere d)}
+    (hB : MeasurableSet B) {a : ℝ} (ha : 0 < a) :
+    polarStableLevyMeasure α μ (polarSector z₀ B a) = ENNReal.ofReal (a ^ (-α) / α) * μ B := by
+  have : SigmaFinite (radialPowerMeasure α) := sigmaFinite_radialPowerMeasure hα₀
+  have hpre_pol : polarMap d ⁻¹' (polarSector z₀ B a) =
+      ((polarMap d ⁻¹' (polarSector z₀ B a)) ∩ (univ ×ˢ Iic 0)) ∪ (B ×ˢ Ici a) := by
+    ext ⟨z, r⟩
+    simp only [mem_preimage, polarSector, mem_ofPred_eq, mem_union, mem_inter_iff,
+      mem_prod, mem_univ, true_and, mem_Iic, mem_Ici, polarMap, norm_smul_sphere]
+    rcases le_or_gt r 0 with hr | hr
+    · rw [abs_of_nonpos hr]
+      exact ⟨fun h ↦ Or.inl ⟨h, hr⟩, fun h ↦ h.elim And.left fun h2 ↦ by linarith [h2.2]⟩
+    · rw [abs_of_pos hr]
+      have hne : r • (z : Euc d) ≠ 0 := fun h ↦ by
+        have := norm_smul_sphere z r; rw [h, norm_zero, abs_of_pos hr] at this; linarith
+      have hdir : normalizeToSphere z₀ (r • (z : Euc d)) = z := by
+        ext; rw [normalizeToSphere_of_ne_zero z₀ hne, norm_smul_sphere, abs_of_pos hr,
+          smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
+      rw [hdir]
+      exact ⟨fun ⟨h1, h2⟩ ↦ Or.inr ⟨h2, h1⟩,
+        fun h ↦ h.elim (fun h1 ↦ by linarith [h1.2]) fun ⟨h2, h1⟩ ↦ ⟨h1, h2⟩⟩
+  have hnull_pol : (μ.prod (radialPowerMeasure α))
+      ((polarMap d ⁻¹' (polarSector z₀ B a)) ∩ (univ ×ˢ Iic 0)) = 0 :=
+    le_antisymm ((measure_mono inter_subset_right).trans_eq
+      (by rw [Measure.prod_prod, radialPowerMeasure_Iic_zero, mul_zero])) bot_le
+  have hIci_pol : radialPowerMeasure α (Ici a) = radialPowerMeasure α (Ioi a) := by
+    rw [← Ioi_union_left,
+      measure_union (disjoint_left.mpr fun _ hx1 hx2 ↦ ne_of_gt (mem_Ioi.mp hx1)
+        (mem_singleton_iff.mp hx2)) isClosed_singleton.measurableSet,
+      radialPowerMeasure_singleton, add_zero]
+  rw [polarStableLevyMeasure_def]
+  change ((μ.prod (radialPowerMeasure α)).map (polarMap d)) (polarSector z₀ B a) = _
+  rw [Measure.map_apply (measurable_polarMap d) (measurableSet_polarSector z₀ hB a),
+    hpre_pol,
+    measure_union (Disjoint.mono_left inter_subset_right
+      (disjoint_left.mpr fun p hp1 hp2 ↦
+        by linarith [mem_Iic.mp (mem_prod.mp hp1).2, mem_Ici.mp hp2.2]))
+      (hB.prod measurableSet_Ici),
+    hnull_pol, zero_add, Measure.prod_prod, hIci_pol, radialPowerMeasure_Ioi hα₀ ha,
+    mul_comm]
+
+/-- For $\alpha > 0$, the polar stable Lévy measure map $\mu \mapsto \nu_{\alpha, \mu}$ is
+injective on Borel measures on the unit sphere $\mathcal{S}$. -/
+theorem polarStableLevyMeasure_injective {d : ℕ} {α : ℝ} (hα₀ : 0 < α) :
+    Function.Injective (polarStableLevyMeasure (d := d) α) := by
+  intro μ₁ μ₂ h
+  by_cases hne : Nonempty (UnitSphere d)
+  · obtain ⟨z₀⟩ := hne
+    refine Measure.ext fun B hB ↦ ?_
+    have hsec : ENNReal.ofReal ((1 : ℝ) ^ (-α) / α) * μ₁ B =
+        ENNReal.ofReal ((1 : ℝ) ^ (-α) / α) * μ₂ B :=
+      (polarStableLevyMeasure_polarSector hα₀ μ₁ z₀ hB zero_lt_one).symm.trans
+        ((congrArg (· (polarSector z₀ B 1)) h).trans
+          (polarStableLevyMeasure_polarSector hα₀ μ₂ z₀ hB zero_lt_one))
+    have hmul := congrArg (ENNReal.ofReal α * ·) hsec
+    rwa [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul hα₀.le, Real.one_rpow,
+      mul_one_div_cancel hα₀.ne', ENNReal.ofReal_one, one_mul, one_mul] at hmul
+  · have : IsEmpty (UnitSphere d) := not_nonempty_iff.mp hne
+    exact Measure.ext fun B _ ↦ by rw [Set.eq_empty_of_isEmpty B, measure_empty, measure_empty]
+
 end PolarMeasure
 
 /-! ### Symmetric $\alpha$-stable Lévy processes and Sato's polar spectral theorem -/
@@ -600,49 +707,6 @@ theorem isSymAlphaStableProcess_iff {Ω : Type*} [MeasurableSpace Ω] (P : Measu
         P.map (X 1) ≠ Measure.dirac 0 :=
   ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
-
-private def normalizeToSphere (z₀ : UnitSphere d) (y : Euc d) : UnitSphere d :=
-  if hy : y = 0 then z₀
-  else ⟨‖y‖⁻¹ • y, by
-    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hy)]⟩
-
-private lemma normalizeToSphere_of_ne_zero (z₀ : UnitSphere d) {y : Euc d} (hy : y ≠ 0) :
-    (normalizeToSphere z₀ y : Euc d) = ‖y‖⁻¹ • y := by simp [normalizeToSphere, hy]
-
-private lemma measurable_normalizeToSphere (z₀ : UnitSphere d) :
-    Measurable (normalizeToSphere z₀) := by
-  have hcont : ContinuousOn (fun y : Euc d ↦ ‖y‖⁻¹ • y) {(0 : Euc d)}ᶜ :=
-    (continuous_norm.continuousOn.inv₀ fun _ hy ↦ norm_ne_zero_iff.mpr hy).smul continuousOn_id
-  refine measurable_of_restrict_of_restrict_compl (s := {(0 : Euc d)})
-    isClosed_singleton.measurableSet ?_ ?_
-  · rw [Set.domRestrict_eq]
-    change Measurable (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x)
-    have hconst : (fun x : ({(0 : Euc d)} : Set (Euc d)) ↦ normalizeToSphere z₀ x) =
-        fun _ ↦ z₀ := by ext x; simp [normalizeToSphere, mem_singleton_iff.mp x.2]
-    rw [hconst]; exact measurable_const
-  · rw [Set.domRestrict_eq]
-    have hsub : Continuous (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
-        (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
-          rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-            inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
-      Continuous.subtype_mk hcont.domRestrict _
-    have heq : (normalizeToSphere z₀ ∘ Subtype.val :
-        ({(0 : Euc d)}ᶜ : Set (Euc d)) → UnitSphere d) =
-        (fun x : ({(0 : Euc d)}ᶜ : Set (Euc d)) ↦
-          (⟨‖(x : Euc d)‖⁻¹ • (x : Euc d), by
-            rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-              inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩ : UnitSphere d)) :=
-      funext fun x ↦ by ext; simp [normalizeToSphere_of_ne_zero z₀ x.2]
-    rw [heq]; exact hsub.measurable
-
-private def polarSector (z₀ : UnitSphere d) (B : Set (UnitSphere d)) (a : ℝ) : Set (Euc d) :=
-  {y : Euc d | a ≤ ‖y‖ ∧ normalizeToSphere z₀ y ∈ B}
-
-private lemma measurableSet_polarSector (z₀ : UnitSphere d) {B : Set (UnitSphere d)}
-    (hB : MeasurableSet B) (a : ℝ) : MeasurableSet (polarSector z₀ B a) :=
-  (measurableSet_le measurable_const continuous_norm.measurable).inter
-    ((measurable_normalizeToSphere z₀) hB)
 
 private lemma borel_subtype_eq_generateFrom_sector (z₀ : UnitSphere d) {a₀ : ℝ} (ha₀ : 0 < a₀) :
     (inferInstance : MeasurableSpace {y : Euc d // a₀ ≤ ‖y‖}) =
@@ -763,24 +827,25 @@ private lemma restrict_compl_zero_map_linear {ν : Measure (Euc d)} (hν0 : ν {
     _ = ν.map (L : Euc d → Euc d) := hadd
 
 /-- **Sato's polar spectral characterization**: every $d$-dimensional symmetric $\alpha$-stable
-Lévy process ($\alpha \in (0, 2)$) has zero drift, zero Gaussian covariance, and a
-reflection-symmetric polar power-law Lévy measure $\nu_{\alpha, \mu}$ determined by a unique
-nonzero finite antipodally symmetric spectral measure $\mu$ on the unit sphere. -/
+Lévy process ($\alpha \in (0, 2)$) has a unique canonical Lévy triplet $\tau$ with zero drift,
+zero Gaussian covariance, and a reflection-symmetric polar power-law Lévy measure
+$\nu_{\alpha, \mu}$ determined by a unique nonzero finite antipodally symmetric spectral measure
+$\mu$ on the unit sphere. -/
 theorem IsSymAlphaStableProcess.existsUnique_polar_spectral {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : ℝ → Ω → EuclideanSpace ℝ (Fin d)} {α : ℝ}
     (hX : IsSymAlphaStableProcess P X α) :
-    ∃ (τ : LevyTriplet d) (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1)),
-      IsFiniteMeasure μ ∧
-      (∀ s : ℝ≥0, P.map (X s) = levyKhintchineSemigroup τ s) ∧
-      τ.drift = 0 ∧ τ.cov = 0 ∧
-      τ.levyMeasure.map Neg.neg = τ.levyMeasure ∧
-      μ.map (fun z : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ -z) = μ ∧
-      τ.levyMeasure = polarStableLevyMeasure α μ ∧
-      0 < μ.real Set.univ ∧
-      τ.levyMeasure.real {y | 1 ≤ ‖y‖} = μ.real Set.univ / α ∧
-      τ.levyMeasure.real {y | 1 < ‖y‖} = μ.real Set.univ / α := by
+    ∃! (p : LevyTriplet d × Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1)),
+      IsFiniteMeasure p.2 ∧
+      (∀ s : ℝ≥0, P.map (X s) = levyKhintchineSemigroup p.1 s) ∧
+      p.1.drift = 0 ∧ p.1.cov = 0 ∧
+      p.1.levyMeasure.map Neg.neg = p.1.levyMeasure ∧
+      p.2.map (fun z : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ -z) = p.2 ∧
+      p.1.levyMeasure = polarStableLevyMeasure α p.2 ∧
+      0 < p.2.real Set.univ ∧
+      p.1.levyMeasure.real {y | 1 ≤ ‖y‖} = p.2.real Set.univ / α ∧
+      p.1.levyMeasure.real {y | 1 < ‖y‖} = p.2.real Set.univ / α := by
   have : IsProbabilityMeasure P := hX.isLevyProcess.isProbabilityMeasure
-  obtain ⟨τ, hτ_sg, _⟩ := existsUnique_levyTriplet_of_isLevyProcess hX.isLevyProcess
+  obtain ⟨τ, hτ_sg, hτ_uniq⟩ := existsUnique_levyTriplet_of_isLevyProcess hX.isLevyProcess
   have hα₀ : 0 < α := hX.alpha_pos
   have hα₂ : α < 2 := hX.alpha_lt_two
   let L_neg : Euc d →ₗ[ℝ] Euc d := -LinearMap.id
@@ -981,46 +1046,7 @@ theorem IsSymAlphaStableProcess.existsUnique_polar_spectral {Ω : Type*} [Measur
           hlevy_sc, smul_apply, smul_eq_mul, h1_val, ← mul_assoc,
           ← ENNReal.ofReal_mul (Real.rpow_nonneg (inv_nonneg.mpr ha.le) α),
           Real.inv_rpow ha.le, ← Real.rpow_neg ha.le, div_eq_mul_inv]
-      have : SigmaFinite (radialPowerMeasure α) := sigmaFinite_radialPowerMeasure hα₀
-      have hpre_pol : polarMap d ⁻¹' (polarSector z₀ B a) =
-          ((polarMap d ⁻¹' (polarSector z₀ B a)) ∩ (univ ×ˢ Iic 0)) ∪ (B ×ˢ Ici a) := by
-        ext ⟨z, r⟩
-        simp only [mem_preimage, polarSector, mem_ofPred_eq, mem_union, mem_inter_iff,
-          mem_prod, mem_univ, true_and, mem_Iic, mem_Ici, polarMap, norm_smul_sphere]
-        rcases le_or_gt r 0 with hr | hr
-        · rw [abs_of_nonpos hr]
-          exact ⟨fun h ↦ Or.inl ⟨h, hr⟩, fun h ↦ h.elim And.left fun h2 ↦ by linarith [h2.2]⟩
-        · rw [abs_of_pos hr]
-          have hne : r • (z : Euc d) ≠ 0 := fun h ↦ by
-            have := norm_smul_sphere z r; rw [h, norm_zero, abs_of_pos hr] at this; linarith
-          have hdir : normalizeToSphere z₀ (r • (z : Euc d)) = z := by
-            ext; rw [normalizeToSphere_of_ne_zero z₀ hne, norm_smul_sphere, abs_of_pos hr,
-              smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
-          rw [hdir]
-          exact ⟨fun ⟨h1, h2⟩ ↦ Or.inr ⟨h2, h1⟩,
-            fun h ↦ h.elim (fun h1 ↦ by linarith [h1.2]) fun ⟨h2, h1⟩ ↦ ⟨h1, h2⟩⟩
-      have hnull_pol : (μ.prod (radialPowerMeasure α))
-          ((polarMap d ⁻¹' (polarSector z₀ B a)) ∩ (univ ×ˢ Iic 0)) = 0 :=
-        le_antisymm ((measure_mono inter_subset_right).trans_eq
-          (by rw [Measure.prod_prod, radialPowerMeasure_Iic_zero, mul_zero])) bot_le
-      have hIci_pol : radialPowerMeasure α (Ici a) = radialPowerMeasure α (Ioi a) := by
-        rw [← Ioi_union_left,
-          measure_union (disjoint_left.mpr fun _ hx1 hx2 ↦ ne_of_gt (mem_Ioi.mp hx1)
-            (mem_singleton_iff.mp hx2)) isClosed_singleton.measurableSet,
-          radialPowerMeasure_singleton, add_zero]
-      have hpol_sec : polarStableLevyMeasure α μ (polarSector z₀ B a) =
-          ENNReal.ofReal (a ^ (-α) / α) * μ B := by
-        rw [polarStableLevyMeasure_def]
-        change ((μ.prod (radialPowerMeasure α)).map (polarMap d)) (polarSector z₀ B a) = _
-        rw [Measure.map_apply (measurable_polarMap d) (measurableSet_polarSector z₀ hB a),
-          hpre_pol,
-          measure_union (Disjoint.mono_left inter_subset_right
-            (disjoint_left.mpr fun p hp1 hp2 ↦
-              by linarith [mem_Iic.mp (mem_prod.mp hp1).2, mem_Ici.mp hp2.2]))
-            (hB.prod measurableSet_Ici),
-          hnull_pol, zero_add, Measure.prod_prod, hIci_pol, radialPowerMeasure_Ioi hα₀ ha,
-          mul_comm]
-      rw [hτ_sec, hpol_sec]
+      rw [hτ_sec, polarStableLevyMeasure_polarSector hα₀ μ z₀ hB ha]
   have hlevy_eq : τ.levyMeasure = polarStableLevyMeasure α μ := by
     have hpol_levy : IsLevyMeasure (polarStableLevyMeasure α μ) :=
       isLevyMeasure_polarStableLevyMeasure hα₀ hα₂ μ
@@ -1130,9 +1156,14 @@ theorem IsSymAlphaStableProcess.existsUnique_polar_spectral {Ω : Type*} [Measur
         simp [charFun_dirac]
       exact hX.nondegenerate h1
     · exact hpos
-  refine ⟨τ, μ, hμ_fin, hτ_sg, hdrift, hcov, hlevy_sym, hμ_sym, hlevy_eq, hμ_pos, ?_, ?_⟩
-  · rw [hlevy_eq]; exact polarStableLevyMeasure_real_compl_closedBall_one hα₀ μ
-  · rw [hlevy_eq]; exact polarStableLevyMeasure_real_compl_ball_one hα₀ μ
+  refine ⟨(τ, μ),
+    ⟨hμ_fin, hτ_sg, hdrift, hcov, hlevy_sym, hμ_sym, hlevy_eq, hμ_pos,
+      by rw [hlevy_eq]; exact polarStableLevyMeasure_real_compl_closedBall_one hα₀ μ,
+      by rw [hlevy_eq]; exact polarStableLevyMeasure_real_compl_ball_one hα₀ μ⟩, ?_⟩
+  rintro ⟨τ', μ'⟩ ⟨_, hτ'_sg, _, _, _, _, hlevy'_eq, _, _, _⟩
+  have hτ' : τ' = τ := hτ_uniq τ' hτ'_sg
+  refine Prod.ext hτ' (polarStableLevyMeasure_injective hα₀ ?_)
+  rw [← hlevy'_eq, hτ', hlevy_eq]
 
 end SatoPolarSpectral
 

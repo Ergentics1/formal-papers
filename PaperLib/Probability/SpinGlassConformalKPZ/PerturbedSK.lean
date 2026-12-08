@@ -16,10 +16,11 @@ import TauCeti.Probability.Distributions.Gaussian.Moments
 # Perturbed Sherrington–Kirkpatrick Model and Finite-Volume Free-Energy Comparison
 
 Defines the multi-spin Gaussian perturbation (`PertSpinIdx`, `pertTermField`, `pertHamiltonian`)
-at amplitude `pertScale N = N ^ (3 / 8)` and uniform weights `u ∈ [1, 2]`, proves free-energy
-closeness `0 ≤ pertQuenchedFreeEnergy N β h - skQuenchedFreeEnergy N β h` and upper bound
-`(2 / 3) * N ^ (-1 / 4)`, and proves a general finite-Gaussian log-sum-exp covariance
-interpolation bound.
+at amplitude `pertScale N = N ^ (3 / 8)` and uniform weights `u ∈ [1, 2]`, computes the exact
+covariance of `pertTermField` (`covariance_pertTermField`), proves the free-energy comparison
+`0 ≤ pertQuenchedFreeEnergy N β h - skQuenchedFreeEnergy N β h ≤ (2 / 3) * N ^ (-1 / 4)`
+(`pertQuenchedFreeEnergy_sub_bounds`), and establishes the analogous `(N + m)`-spin extended
+log-partition comparison (`pertExt_sub_sk_bounds`).
 -/
 
 @[expose] public section

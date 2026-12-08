@@ -1154,8 +1154,13 @@ theorem isMengerSpace_lpDistFun_lukasiewicz {Ω E : Type*} [MeasurableSpace Ω]
     rw [measureReal_congr hAB, measureReal_congr hAc, measureReal_def, measureReal_def,
       ← ENNReal.toReal_add (measure_ne_top μ _) (measure_ne_top μ _), hadd, ENNReal.toReal_one]
   refine isMengerSpace_iff.mpr ⟨isTNorm_tNormLukasiewicz,
-    fun X Y ↦ isDistFun_probDistFun μ (hae_meas X Y), fun X Y ↦ ?_, fun X Y ↦ ?_,
+    fun X Y ↦ isDistFun_probDistFun μ (hae_meas X Y), fun X Y ↦ ?_, fun X Y ↦ ?_, fun X Y ↦ ?_,
     fun X Y Z t s _ _ ↦ ?_⟩
+  · simp only [lpDistFun_apply, probDistFun_apply]
+    have hempty : {ω | ‖X ω - Y ω‖ < (0 : ℝ)} = ∅ := by
+      ext ω
+      simp [not_lt.mpr (norm_nonneg _)]
+    simp [hempty]
   · constructor
     · intro h
       have h0 : ∀ n : ℕ, μ {ω | (1 : ℝ) / ((n : ℝ) + 1) ≤ ‖X ω - Y ω‖} = 0 := fun n ↦ by

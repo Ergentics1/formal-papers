@@ -6,23 +6,23 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Independence.Basic
 
 /-!
-# Edge Truncation and Block-Sparse Mixture Decomposition
+# Edge Truncation and Finite-Mixture Decomposition
 
-This module implements the Lee--Yin two-stage coordinatewise truncation and exact finite-mixture
-block decomposition for complex Hermitian asymptotic Wigner matrices with `4 + ε` moments:
+This module implements coordinatewise Stage 1 truncation, recentering, and exact finite-mixture
+product-measure decomposition for complex Hermitian asymptotic Wigner matrices with `4 + ε`
+moments:
 
 1. **Real-coordinate representation** (`gueHCoord` / `hermOfCoord`): any complex Hermitian
-   asymptotic Wigner matrix `H` has law `(Measure.pi μ).map hermOfCoord` on `Fin N × Fin N → ℝ`.
+   asymptotic Wigner matrix `H` has law `(Measure.pi μ).map hermOfCoord` on `Fin N × Fin N → ℝ`
+   (`map_eq_map_pi_hermOfCoord`).
 2. **Stage 1 truncation & recentering** (`truncStage1`, `centeredStage1`): truncates off-diagonal
-   real/imaginary coordinates at `N^{-γ}` (`γ = ε₀ / (4 (4 + ε₀))`) and diagonal entries at
-   `N^{-1/4 - ε₀ / (8 (4 + ε₀))}`, proving `P(H ≠ H₁) → 0` and Frobenius/eigenvalue recentering
-   error `≤ C N^{-3/4 - ε₀/8} ≪ N^{-2/3}`.
-3. **Exact finite-mixture decomposition** (`pi_eq_sum_mixture`): decomposes `Measure.pi μ` at
-   Stage 2 thresholds `τ_off = N^{-1/6 - δ}` and `τ_diag = N^{-1/3 - δ}` (`δ = ε₀ / 64`) into a
-   finite mixture over subsets `T : Finset (Fin N × Fin N)` of large coordinates, where with
-   probability `1 - o(1)` the graph of `T` has disjoint connected components of size `≤ 3`,
-   isolated from large diagonals, and total `L^1`/`L^2` mass bounded by `N^{1/2 - ε₀/6}` and
-   `N^{1/3 - ε₀/6}`.
+   real/imaginary coordinates at `N^{-γ}` (`γ = ε₀ / (4 (4 + ε₀))`, `ε₀ = min ε 1`) and diagonal
+   entries at `N^{-1/4 - ε₀ / (8 (4 + ε₀))}`, proving `P(H ≠ H₁) ≤ 2 (M + 1) N^{-ε₀/8}` and a
+   deterministic Hoffman--Wielandt recentering bound `≤ 2 (M + 1) N^{-3/4 - ε₀/8}`.
+3. **Exact finite-mixture decomposition** (`pi_eq_sum_mixture`): decomposes any finite product
+   measure `Measure.pi μ` at thresholds `τ : ι → ℝ` into a finite mixture over subsets
+   `T : Finset ι` of large coordinates using `smallCond` and `largeCond`, together with support,
+   mean, and variance-perturbation bounds for `smallCond`.
 -/
 
 noncomputable section

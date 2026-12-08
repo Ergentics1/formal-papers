@@ -5,6 +5,7 @@ public import PaperLib.Analysis.CStarAlgebra.Inclusion.Basic
 import PaperLib.Analysis.OperatorSpace.KadisonSchwarz
 public import PaperLib.Analysis.VonNeumannAlgebra.NormalTraceTomita
 public import PaperLib.Analysis.VonNeumannAlgebra.PimsnerPopa
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 
 /-!
 # Faithfulness, Existence, and Watatani Uniqueness of C⋆-Conditional Expectations
@@ -578,7 +579,7 @@ theorem isFaithful_of_isRightQuasiBasis {A B : Type*}
   have hterm (j : κ) : E (star (u j) * x) = 0 := by
     have hks : star (E (star (u j) * x)) * E (star (u j) * x) ≤
         E (star (star (u j) * x) * (star (u j) * x)) :=
-      CompletelyPositiveMapClass.star_map_mul_map_le E (star (u j) * x)
+      CompletelyPositiveMapClass.star_map_mul_map_le_of_map_one E (map_one E) (star (u j) * x)
     have hconj : star (star (u j) * x) * (star (u j) * x) ≤
         ‖u j * star (u j)‖ • (star x * x) := by
       simpa only [star_mul, star_star, mul_assoc] using

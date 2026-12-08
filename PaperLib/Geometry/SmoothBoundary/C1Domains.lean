@@ -8,27 +8,28 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 /-!
 # `C¹`-Boundary Euclidean Domains, Regularity, and Criteria
 
-This module develops the geometric API for bounded open `C¹` Euclidean domains `Ω ⊆ ℝⁿ` and
-extends the inward and outward unit normal theory of `PaperLib.Geometry.SmoothBoundary.Basic`
-to arbitrary `C¹` defining functions in **all** ambient dimensions `n : ℕ` (including `n = 1`):
+This module develops the geometric API for bounded open `C¹` Euclidean domains `Ω ⊆ ℝⁿ` in
+arbitrary ambient dimension `n : ℕ` (including `n = 1`), extending the smooth-domain framework of
+`PaperLib.Geometry.SmoothBoundary.Basic`:
 
 1. **`C¹`-bounded and `C¹`-connected domains** (`EuclideanDomain.IsC1BoundedDomain`,
    `EuclideanDomain.IsC1ConnectedDomain`): open bounded sets locally cut out along `frontier Ω` as
    strict sublevel sets `{y | φ y < 0}` of `C¹` defining functions with nonvanishing gradient,
-   proving compact closure, regular openness (`interior (closure Ω) = Ω`), frontier invariance
-   (`frontier (interior Ω) = frontier Ω`), and positive finite Lebesgue measure in the connected
-   case.
-2. **Smooth bridges, criteria, invariance, and separating witnesses**: inclusions
-   `IsSmoothBoundedDomain.isC1BoundedDomain` and `IsSmoothConnectedDomain.isC1ConnectedDomain`,
-   global `C¹` sublevel criterion (`isC1BoundedDomain_of_sublevel`), Euclidean balls, 1D open
-   intervals, spherical shells, disjoint-closure unions, affine-isometry invariance, negative
-   witnesses (`∅`, closed balls, open half-spaces), and an explicit `C¹` connected planar domain
-   `c1NonSmoothDomain` that fails `IsSmoothBoundedDomain`.
-3. **Dimension-free `C¹` inward and outward unit normals**: the `C¹` inverse-function-theorem
-   characterization `hasInwardUnitNormalAt_iff_of_c1DefiningFunction` valid for every `n : ℕ`,
-   uniqueness and existence of `boundaryInwardUnitNormal` and `boundaryOutwardUnitNormal` along
-   `frontier Ω`, continuity of both unit normal fields on `frontier Ω`, and explicit boundary normal
-   formulas on Euclidean balls (`n ≥ 1`) and one-dimensional open intervals (`n = 1`).
+   proving compact closure, compact frontier, regular openness (`interior (closure Ω) = Ω`),
+   frontier invariance (`frontier (interior Ω) = frontier Ω`), and positive finite Lebesgue measure
+   in the connected case.
+2. **Smooth bridges, criteria, invariance, and witnesses**: inclusions
+   `isC1BoundedDomain_of_isSmoothBoundedDomain` and
+   `isC1ConnectedDomain_of_isSmoothConnectedDomain`, global `C¹` sublevel criterion
+   (`isC1BoundedDomain_of_sublevel`), Euclidean balls, 1D open intervals, spherical shells,
+   disjoint-closure unions, affine-isometry invariance, negative witnesses (`∅` for
+   `IsC1ConnectedDomain`; closed balls and open half-spaces for `IsC1BoundedDomain`), and the
+   explicit `C¹`-connected planar domain `c1NonSmoothDomain`.
+
+Dimension-free `C¹` inward and outward unit normals along `frontier Ω`, explicit normal formulas on
+balls and 1D intervals, and the strict separation theorem
+`not_isSmoothBoundedDomain_c1NonSmoothDomain` showing `¬ IsSmoothBoundedDomain c1NonSmoothDomain`
+are proved in the companion module `PaperLib.Geometry.SmoothBoundary.C1Normals`.
 
 ## Main declarations
 
@@ -40,19 +41,13 @@ to arbitrary `C¹` defining functions in **all** ambient dimensions `n : ℕ` (i
 * `EuclideanDomain.isC1BoundedDomain_of_sublevel`, `EuclideanDomain.isC1BoundedDomain_ball`,
   `EuclideanDomain.isC1ConnectedDomain_ball`, `EuclideanDomain.isC1ConnectedDomain_Ioo_oneDim`,
   `EuclideanDomain.isC1BoundedDomain_ball_diff_closedBall`
-* `EuclideanDomain.c1NonSmoothDomain`, `EuclideanDomain.isC1ConnectedDomain_c1NonSmoothDomain`,
-  `EuclideanDomain.not_isSmoothBoundedDomain_c1NonSmoothDomain`
-* `EuclideanDomain.hasInwardUnitNormalAt_iff_of_c1DefiningFunction`
-* `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_unique`,
-  `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_boundaryInwardUnitNormal`,
-  `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_iff_eq_boundaryInwardUnitNormal`,
-  `EuclideanDomain.IsC1BoundedDomain.norm_boundaryInwardUnitNormal`,
-  `EuclideanDomain.IsC1BoundedDomain.norm_boundaryOutwardUnitNormal`,
-  `EuclideanDomain.IsC1BoundedDomain.boundaryOutwardUnitNormal_eq_of_definingFunction`,
-  `EuclideanDomain.IsC1BoundedDomain.continuousOn_boundaryOutwardUnitNormal`
-* `EuclideanDomain.boundaryOutwardUnitNormal_ball_of_pos`, `EuclideanDomain.frontier_Ioo_oneDim`,
-  `EuclideanDomain.boundaryOutwardUnitNormal_Ioo_oneDim_left`,
-  `EuclideanDomain.boundaryOutwardUnitNormal_Ioo_oneDim_right`
+* `EuclideanDomain.isC1BoundedDomain_union_of_disjoint_closures`,
+  `EuclideanDomain.IsC1BoundedDomain.affineIsometryEquiv_image`,
+  `EuclideanDomain.isC1BoundedDomain_affineIsometryEquiv_image_iff`
+* `EuclideanDomain.not_isC1ConnectedDomain_empty`,
+  `EuclideanDomain.not_isC1BoundedDomain_closedBall`,
+  `EuclideanDomain.not_isC1BoundedDomain_halfSpace`
+* `EuclideanDomain.c1NonSmoothDomain`, `EuclideanDomain.isC1ConnectedDomain_c1NonSmoothDomain`
 -/
 
 public section
@@ -480,8 +475,9 @@ end BridgesAndWitnesses
 section NonSmoothWitness
 
 /-- An explicit `C¹`-connected planar domain `{x ∈ ℝ² | 2 x₀² + x₀ |x₀| + x₁² < 1}` whose
-boundary fails to be `C²` at `(0, 1)`, separating `IsC1BoundedDomain` from
-`IsSmoothBoundedDomain`. -/
+boundary fails to be `C²` at `(0, 1)`, separating `IsC1BoundedDomain` from `IsSmoothBoundedDomain`
+(proved as `not_isSmoothBoundedDomain_c1NonSmoothDomain` in
+`PaperLib.Geometry.SmoothBoundary.C1Normals`). -/
 def c1NonSmoothDomain : Set (EuclideanSpace ℝ (Fin 2)) :=
   {x | 2 * x 0 ^ 2 + x 0 * |x 0| + x 1 ^ 2 - 1 < 0}
 

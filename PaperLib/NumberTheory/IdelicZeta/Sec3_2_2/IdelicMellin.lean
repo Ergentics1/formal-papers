@@ -18,76 +18,44 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
-# Global Idelic Zeta Functions, Meromorphic Continuation, Functional Equation, and Continuity
+# Global Idelic Zeta Functions, Functional Equation, and Shell Holomorphicity
 
-This module proves the main theorems of global idelic zeta theory (Section 3.2.2) for any number
-field `K`, any global adelic Schwartz–Bruhat function `f : AdelicSchwartz K`, any finite left- and
-inversion-invariant Haar measure `μ₁` on `C_K¹` (canonically `normOneHaar K`), and any continuous
-homomorphic section `τ : IdeleNormSection K` of the idelic norm:
+This module defines the global idelic zeta integrals, truncated shell integrals, $\omega$-isotypic
+Mellin integrals, and the split-integral global idelic $Z$-function (Section 3.2.2) for any number
+field `K`, any global adelic Schwartz–Bruhat function `f : AdelicSchwartz K`, any finite Haar
+measure `μ₁` on `C_K¹`, and any continuous homomorphic section `τ : IdeleNormSection K` of the
+idelic norm:
 
-1. **Global idelic zeta integrals and truncated shell integrals** (`idelicZetaIntegral`,
-   `idelicZetaTruncated`, `isotypicMellinIntegral`, `isotypicMellinTruncated`,
-   `globalIdelicZeta`):
-   - `idelicZetaIntegral τ μ₁ f c := ∫ x, adelicThetaClass K f x * (c x : ℂ) ∂ideleClassHaar τ μ₁`
-     representing $L(f, c) = \int_{C_K} \Phi_K(f)(x) c(x)\,\mathrm{d}\mu(x)$ (equal by unfolding
-     to $Z(f, c) = \int_{\mathrm{GL}_1(\mathbb{A}_K)} f(g) c(g)\,\mathrm{d}\mu(g)$).
-   - `isotypicMellinIntegral τ μ₁ f ω s := ∫ t, Φ_{K,ω}(f)(τ(t)) * t^s dt/t`.
-   - `globalIdelicZeta τ μ₁ f c`: the exact split-integral meromorphic extension
+1. **Core definitions** (`idelicZetaIntegral`, `idelicZetaTruncated`, `idelicZetaUpper`,
+   `isotypicMellinIntegral`, `isotypicMellinTruncated`, `quasiCharParam`, `globalIdelicZeta`):
+   - `idelicZetaIntegral K τ μ₁ f c`: the global idelic zeta integral
+     $L(f, c) = \int_{C_K} \Phi_K(f)(x)\,c(x)\,\mathrm{d}\mu(x)$ against `ideleClassHaar τ μ₁`.
+   - `idelicZetaTruncated` and `idelicZetaUpper`: the integrals over the compact norm shell
+     $C_K[a, b]$ and the upper shell $\{|x|_K \ge 1\}$, respectively.
+   - `isotypicMellinIntegral` and `isotypicMellinTruncated`: the $\omega$-isotypic Mellin integral
+     $\int_0^\infty \Phi_{K,\omega}(f)(\tau(t))\,t^s\,\frac{\mathrm{d}t}{t}$ and its truncation to
+     $[a, b]$.
+   - `quasiCharParam τ c`: the unique complex parameter $s \in \mathbb{C}$ such that
+     `c = quasiCharOfSection τ (quasiCharNormOneRestriction c) s`.
+   - `globalIdelicZeta K τ μ₁ f c`: the split-integral formula
      $$Z(f, \omega \otimes |\cdot|^s) =
-       \int_{|x| \ge 1} \Phi_K(f)(x) c(x)\,\mathrm{d}\mu(x) +
-       \int_{|x| \ge 1} \Phi_K(\hat{f})(x) \hat{c}(x)\,\mathrm{d}\mu(x) +
-       \delta_{\omega, 1}\,\mu_1(C_K^1)\left(\frac{\hat{f}(0)}{s - 1} - \frac{f(0)}{s}\right).$$
-2. **Main Theorem — Part (1), (1a), (1b) & Remark on Uniform Convergence on Compacts**:
-   - Absolute convergence on $\Omega(C_K)_{> 1}$ (`integrable_idelicZetaIntegrand_of_one_lt`).
-   - Uniform convergence on compact subsets of $\{s : \mathrm{Re}(s) > 1\}$ of truncated integrals
-     over $C_K[1/a_n, a_n]$ for any sequence $a_n \ge 1$ with $a_n \to \infty$
-     (`tendstoUniformlyOn_idelicZetaTruncated_of_one_lt`).
-   - Holomorphicity on $\Omega(C_K)_{> 1}$ (`differentiableOn_idelicZetaIntegral_of_one_lt`).
-   - Meromorphic continuation `globalIdelicZeta` agreeing with `idelicZetaIntegral` on
-     $\Omega(C_K)_{> 1}$ (`globalIdelicZeta_eq_idelicZetaIntegral_of_one_lt`), holomorphic off
-     $\{1, |\cdot|_K\}$ (`differentiableAt_globalIdelicZeta`), with exact simple-pole residues
-     $-\mu_1(C_K^1) f(0)$ at $c = 1$ (`globalIdelicZeta_residue_zero`) and
-     $+\mu_1(C_K^1)\hat{f}(0)$ at $c = |\cdot|_K$ (`globalIdelicZeta_residue_one`).
-   - Exact global functional equation (`globalIdelicZeta_functional_eq`):
-     $$Z(f, c) = Z(\hat{f}, \hat{c}) \quad \text{for all } c \in \Omega(C_K).$$
-3. **Main Theorem — Part (2), (2a), (2b)**:
-   - When $f(0) = \hat{f}(0) = 0$: absolute convergence on ALL of $\Omega(C_K)$
-     (`integrable_idelicZetaIntegrand_of_vanish`), uniform convergence on ALL compact subsets of
-     $\mathbb{C}$ (`tendstoUniformlyOn_idelicZetaTruncated_of_vanish`), entirety on every
-     component (`differentiable_idelicZetaIntegral_of_vanish`), and identity with
-     `globalIdelicZeta` everywhere (`globalIdelicZeta_eq_idelicZetaIntegral_of_vanish`).
-   - For every nontrivial character $\omega \neq 1$: without any vanishing assumptions on $f$,
-     the truncated shell integrals $\int_{C_K[1/a_n, a_n]} \Phi_K(f)(x) c(x)\,\mathrm{d}\mu(x)$
-     converge uniformly on every compact subset of $\mathbb{C}$ to `globalIdelicZeta`
-     (`tendstoUniformlyOn_idelicZetaTruncated_of_ne_one`), and `globalIdelicZeta` is entire on
-     $\Omega(C_K)(\omega)$ (`differentiable_globalIdelicZeta_of_ne_one`).
-4. **Main Theorem — Part (3), (3a), (3b) & Identity (3.2.2.5)**:
-   - Absolute convergence and uniform convergence on compacts of the $\omega$-isotypic Mellin
-     integral $\int_0^\infty \Phi_{K,\omega}(f)(\tau(t)) t^s \frac{\mathrm{d}t}{t}$:
-     * on $\mathrm{Re}(s) > 1$ for every `f` and `ω`
-       (`integrable_isotypicMellinIntegrand_of_one_lt`,
-        `tendstoUniformlyOn_isotypicMellinTruncated_of_one_lt`);
-     * on ALL of $\mathbb{C}$ when $f(0) = \hat{f}(0) = 0$
-       (`integrable_isotypicMellinIntegrand_of_vanish`,
-        `tendstoUniformlyOn_isotypicMellinTruncated_of_vanish`,
-        `differentiable_isotypicMellinIntegral_of_vanish`);
-     * on ALL of $\mathbb{C}$ when $\omega \neq 1$ with no vanishing assumptions on `f`
-       (`integrable_isotypicMellinIntegrand_of_ne_one`,
-        `tendstoUniformlyOn_isotypicMellinTruncated_of_ne_one`,
-        `differentiable_isotypicMellinIntegral_of_ne_one`).
-   - Exact equality with `idelicZetaIntegral` and `globalIdelicZeta`
-     (`isotypicMellinIntegral_eq_idelicZetaIntegral_of_one_lt`,
-      `isotypicMellinIntegral_eq_globalIdelicZeta_of_ne_one`,
-      `isotypicMellinIntegral_eq_globalIdelicZeta_of_vanish`).
-5. **Tempered-distribution continuity (Lemma 3.2.2.3)**:
-   - For fixed $c \in \Omega(C_K)_{> 1}$ and fixed finite-adelic test data
-     `(finCenter, finScale, finFreq)`, the linear map
-     $\varphi \mapsto Z(\varphi \otimes \mathbf{1}_{\dots}, c)$ is a continuous linear functional
-     (tempered distribution) `idelicZetaDistribution : 𝓢(mixedSpace K, ℂ) →L[ℂ] ℂ`.
-6. **Dirichlet $\eta$-function & pole-resolution bridge**:
-   - Connection to `dirichletEta` (`PaperLib.NumberTheory.LSeries.DirichletEta.Basic`) and the
-     completed Riemann zeta function `completedRiemannZeta`, illustrating how a factor
-     $(1 - 2^{1-s})$ or vanishing-at-zero modification resolves the simple pole at $s = 1$.
+       \int_{|x|_K \ge 1} \Phi_K(f)(x)\,c(x)\,\mathrm{d}\mu(x) +
+       \int_{|x|_K \ge 1} \Phi_K(\hat{f})(x)\,\hat{c}(x)\,\mathrm{d}\mu(x) +
+       \delta_{\omega, 1}\,\mu_1(C_K^1)\left(\frac{\hat{f}(0)}{s - 1} - \frac{f(0)}{s}\right),$$
+     together with simplified forms `globalIdelicZeta_of_ne_one`, `globalIdelicZeta_of_eq_one`,
+     and `globalIdelicZeta_of_vanish`.
+2. **Exact global functional equation** (`globalIdelicZeta_functional_eq`):
+   - $Z(f, c) = Z(\hat{f}, \hat{c})$ for every `f : AdelicSchwartz K` and every
+     `c : HeckeCharacter K` (via `adelicThetaClass_fourier_fourier`).
+3. **Fubini identities and entirety of upper-shell and truncated integrals**:
+   - `idelicZetaUpper_eq_mellin`: Fubini identity identifying the upper-shell integral over
+     $|x|_K \ge 1$ with the $\omega$-isotypic Mellin integral over $[1, \infty)$.
+   - `differentiable_idelicZetaUpper`: entirety in $s \in \mathbb{C}$ of the upper-shell integral
+     `s ↦ idelicZetaUpper K τ μ₁ f (quasiCharOfSection τ ω s)`.
+   - `idelicZetaTruncated_eq_isotypicMellinTruncated`: Fubini identity identifying the truncated
+     shell integral over $C_K[a, b]$ ($0 < a$) with `isotypicMellinTruncated`.
+   - `differentiable_isotypicMellinTruncated`: entirety in $s \in \mathbb{C}$ of every truncated
+     $\omega$-isotypic Mellin integral over $[a, b]$ ($0 < a$).
 -/
 
 public section
@@ -277,7 +245,7 @@ theorem globalIdelicZeta_functional_eq (τ : IdeleNormSection K)
     rw [globalIdelicZeta_of_ne_one τ μ₁ f hω, globalIdelicZeta_of_ne_one τ μ₁ f.fourier hω',
       hupper_ff, add_comm]
 
-/-! ### 2. Holomorphicity of Truncated & Upper-Shell Integrals and Locally Uniform Limits -/
+/-! ### 2. Fubini Identities and Holomorphicity of Upper-Shell and Truncated Integrals -/
 
 theorem idelicZetaIntegral_def (τ : IdeleNormSection K)
     (μ₁ : Measure (IdeleClassGroup.normOne K))

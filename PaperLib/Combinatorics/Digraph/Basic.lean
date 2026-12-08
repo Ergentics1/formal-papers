@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.Digraph.Branching
 public import TauCeti.Combinatorics.Digraph.ArrowWalk
 public import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
 
@@ -15,10 +16,11 @@ Mathlib's `Digraph` / `SimpleGraph` APIs with `TauCeti`'s arrow-walk (`Digraph.A
 theories:
 
 1. **Converse, diagonal, loopless truncation, and symmetry classes**:
-   the arc-reversing involution `Digraph.reverse` and order automorphism `Digraph.reverseOrderIso`;
-   the diagonal `Digraph.diagDigraph` and loopless truncation `Digraph.loopless`; and Boolean
-   characterizations of `Digraph.IsLoopless`, `Digraph.IsSymmetric`, and `Digraph.IsOriented`, with
-   nontrivial witnesses on `Fin 2`.
+   order-theoretic and algebraic laws for upstream `Digraph.reverse` (from
+   `CslibFrontier.Foundations.Combinatorics.Digraph.Branching`) and the order automorphism
+   `Digraph.reverseOrderIso`; the diagonal `Digraph.diagDigraph` and loopless truncation
+   `Digraph.loopless`; and Boolean characterizations of `Digraph.IsLoopless`,
+   `Digraph.IsSymmetric`, and `Digraph.IsOriented`, with nontrivial witnesses on `Fin 2`.
 2. **Simple-graph Galois duality and existence of orientations**:
    bidirected `SimpleGraph.toDigraph`, Galois coinsertion `Digraph.gciToDigraphStrict`,
    inclusive upper adjunction `Digraph.toSimpleGraphInclusive_le_iff` up to loopless truncation,
@@ -44,7 +46,7 @@ finite degree sums and arc counts vanish cleanly.
 
 ## Main declarations
 
-- `Digraph.reverse`, `Digraph.reverseOrderIso`, `Digraph.diagDigraph`, `Digraph.loopless`,
+- `Digraph.reverseOrderIso`, `Digraph.diagDigraph`, `Digraph.loopless`,
   `Digraph.IsLoopless`, `Digraph.IsSymmetric`, `Digraph.IsOriented`
 - `SimpleGraph.toDigraph`, `Digraph.gciToDigraphStrict`, `Digraph.simpleGraphOrderIso`,
   `Digraph.IsOrientationOf`, `SimpleGraph.exists_isOrientationOf`,
@@ -65,18 +67,8 @@ namespace Digraph
 section ConverseAndSymmetry
 variable {V : Type*}
 
-/-- The converse (or arc reversal) of a digraph `D`, reversing the direction of every arc. -/
-def reverse (D : Digraph V) : Digraph V where Adj u v := D.Adj v u
-
 /-- Definitional unfolding of `Digraph.reverse`. -/
 lemma reverse_def (D : Digraph V) : D.reverse = ⟨fun u v ↦ D.Adj v u⟩ := rfl
-
-/-- Adjacency in `D.reverse` reverses the endpoints of `D.Adj`. -/
-@[simp, grind =] theorem reverse_adj (D : Digraph V) (u v : V) : D.reverse.Adj u v ↔ D.Adj v u :=
-  .rfl
-
-/-- Reversing arcs twice recovers `D`. -/
-@[simp, grind =] theorem reverse_reverse (D : Digraph V) : D.reverse.reverse = D := rfl
 
 /-- Reversing arcs twice recovers the original digraph. -/
 theorem reverse_involutive : Involutive (reverse (V := V)) := reverse_reverse

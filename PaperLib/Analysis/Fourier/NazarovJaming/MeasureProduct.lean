@@ -48,6 +48,8 @@ open scoped ENNReal FourierTransform InnerProductSpace Matrix Topology
 
 namespace PaperLib
 
+open NazarovJaming
+
 /-! ### Section 1: Explicit coordinate inverse Fourier transform -/
 
 section CoordinateFourier

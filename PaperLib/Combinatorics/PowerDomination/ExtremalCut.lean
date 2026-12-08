@@ -175,18 +175,12 @@ theorem exists_isDominatingSet_of_isZKCGraph_or_k33 [Finite V] {G : SimpleGraph 
     let T₀ : Set (U × Fin 3) := Set.range fun u : U ↦ (u, (0 : Fin 3))
     have hdom₀ : (zkcGraph (G.induce U) tri).IsDominatingSet T₀ := by
       rw [isDominatingSet_iff]
-      intro p hp
-      refine ⟨(p.1, 0), ⟨p.1, rfl⟩, ?_⟩
-      have hp0 : p.2 ≠ 0 := fun h0 ↦ hp ⟨p.1, Prod.ext rfl h0.symm⟩
-      exact (zkcGraph_adj _ _ _ _).mpr (Or.inr ⟨rfl, Or.inr (Or.inl ⟨hp0, rfl⟩)⟩)
-    refine ⟨e.symm '' T₀, ?_, ?_⟩
-    · rw [isDominatingSet_iff] at hdom₀ ⊢
-      intro x hx
-      have hx₀ : e x ∉ T₀ := fun h ↦ hx ⟨e x, h, e.symm_apply_apply x⟩
-      obtain ⟨q, hqT, hqadj⟩ := hdom₀ (e x) hx₀
-      refine ⟨e.symm q, ⟨q, hqT, rfl⟩, ?_⟩
-      have hadj' := (e.symm.map_rel_iff).mpr hqadj
-      rwa [e.symm_apply_apply] at hadj'
+      intro p
+      by_cases hp0 : p.2 = 0
+      · exact Or.inl ⟨p.1, Prod.ext rfl hp0.symm⟩
+      · exact Or.inr ⟨(p.1, 0), ⟨p.1, rfl⟩,
+          (zkcGraph_adj _ _ _ _).mpr (Or.inr ⟨rfl, Or.inr (Or.inl ⟨hp0, rfl⟩)⟩)⟩
+    refine ⟨e.symm '' T₀, (e.symm.isDominatingSet_image_iff T₀).mpr hdom₀, ?_⟩
     · have hcard₀ : T₀.ncard = Nat.card U := by
         change (Set.range fun u : U ↦ (u, (0 : Fin 3))).ncard = Nat.card U
         rw [← Set.image_univ, Set.ncard_image_of_injective _ (fun a b h ↦ congrArg Prod.fst h),
@@ -199,17 +193,10 @@ theorem exists_isDominatingSet_of_isZKCGraph_or_k33 [Finite V] {G : SimpleGraph 
     let T₀ : Set (Fin 3 ⊕ Fin 3) := {Sum.inl 0, Sum.inr 0}
     have hdom₀ : (completeBipartiteGraph (Fin 3) (Fin 3)).IsDominatingSet T₀ := by
       rw [isDominatingSet_iff]
-      rintro (i | j) _
-      · exact ⟨Sum.inr 0, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
-      · exact ⟨Sum.inl 0, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
-    refine ⟨e.symm '' T₀, ?_, ?_⟩
-    · rw [isDominatingSet_iff] at hdom₀ ⊢
-      intro x hx
-      have hx₀ : e x ∉ T₀ := fun h ↦ hx ⟨e x, h, e.symm_apply_apply x⟩
-      obtain ⟨q, hqT, hqadj⟩ := hdom₀ (e x) hx₀
-      refine ⟨e.symm q, ⟨q, hqT, rfl⟩, ?_⟩
-      have hadj' := (e.symm.map_rel_iff).mpr hqadj
-      rwa [e.symm_apply_apply] at hadj'
+      rintro (i | j)
+      · exact Or.inr ⟨Sum.inr 0, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
+      · exact Or.inr ⟨Sum.inl 0, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
+    refine ⟨e.symm '' T₀, (e.symm.isDominatingSet_image_iff T₀).mpr hdom₀, ?_⟩
     · have hc2 : T₀.ncard = 2 := Set.ncard_pair (by decide)
       rw [Set.ncard_image_of_injective _ e.symm.injective, hc2,
         Nat.card_congr e.toEquiv, Nat.card_sum, Nat.card_fin]
@@ -283,9 +270,9 @@ theorem exists_isPowerDominatingSet_mem_of_isZKCGraph_or_k33 [Finite V] {G : Sim
     · let T₀ : Set (Fin 3 ⊕ Fin 3) := {Sum.inl i₀, Sum.inr 0}
       have hdom₀ : (completeBipartiteGraph (Fin 3) (Fin 3)).IsDominatingSet T₀ := by
         rw [isDominatingSet_iff]
-        rintro (i' | j') _
-        · exact ⟨Sum.inr 0, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
-        · exact ⟨Sum.inl i₀, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
+        rintro (i' | j')
+        · exact Or.inr ⟨Sum.inr 0, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
+        · exact Or.inr ⟨Sum.inl i₀, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
       refine ⟨e.symm '' T₀, ⟨Sum.inl i₀, Or.inl rfl, hs₀ ▸ e.symm_apply_apply u₀⟩,
         iso_isPowerDominatingSet_image e.symm hdom₀.isPowerDominatingSet, ?_⟩
       have hc2 : T₀.ncard = 2 := Set.ncard_pair (by simp)
@@ -294,9 +281,9 @@ theorem exists_isPowerDominatingSet_mem_of_isZKCGraph_or_k33 [Finite V] {G : Sim
     · let T₀ : Set (Fin 3 ⊕ Fin 3) := {Sum.inl 0, Sum.inr j₀}
       have hdom₀ : (completeBipartiteGraph (Fin 3) (Fin 3)).IsDominatingSet T₀ := by
         rw [isDominatingSet_iff]
-        rintro (i' | j') _
-        · exact ⟨Sum.inr j₀, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
-        · exact ⟨Sum.inl 0, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
+        rintro (i' | j')
+        · exact Or.inr ⟨Sum.inr j₀, Or.inr rfl, by simp [completeBipartiteGraph_adj]⟩
+        · exact Or.inr ⟨Sum.inl 0, Or.inl rfl, by simp [completeBipartiteGraph_adj]⟩
       refine ⟨e.symm '' T₀, ⟨Sum.inr j₀, Or.inr rfl, hs₀ ▸ e.symm_apply_apply u₀⟩,
         iso_isPowerDominatingSet_image e.symm hdom₀.isPowerDominatingSet, ?_⟩
       have hc2 : T₀.ncard = 2 := Set.ncard_pair (by simp)
@@ -673,7 +660,7 @@ private lemma contradiction_of_special_comp [Finite V] {G : SimpleGraph V}
     by_cases hzT : (⟨z, hzK⟩ : K) ∈ T_of K hK
     · exact (mem_setClosedNeighborSet G S_rest z).mpr
         (Or.inl (Set.mem_iUnion₂.mpr ⟨K, hK', ⟨⟨z, hzK⟩, hzT, rfl⟩⟩))
-    · obtain ⟨w, hwT, hwz⟩ := (isDominatingSet_iff _ _).mp (hT_dom K hK) ⟨z, hzK⟩ hzT
+    · obtain ⟨w, hwT, hwz⟩ := (isDominatingSet_iff.mp (hT_dom K hK) ⟨z, hzK⟩).resolve_left hzT
       exact (mem_setClosedNeighborSet G S_rest z).mpr
         (Or.inr ⟨w.1, Set.mem_iUnion₂.mpr ⟨K, hK', ⟨w, hwT, rfl⟩⟩, hwz.symm⟩)
   have hpds : G.IsPowerDominatingSet (S₀ ∪ S_rest) := by

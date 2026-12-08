@@ -13,10 +13,11 @@ import Mathlib.Analysis.LocallyConvex.Separation
 /-!
 # Support-Function Legendre Duality and the Finite-Dimensional Gärtner–Ellis Upper Bound
 
-Support functions and convex-indicator Legendre–Fenchel duality on real inner product spaces,
-paired with finite-dimensional Gärtner–Ellis compact- and closed-set upper bounds, exponential
-tightness from coordinate-axis cumulant limits, super-exponential concentration outside metric
-neighborhoods of compact convex sets, and Dirac/sharpness witnesses under standard Lean axioms.
+Real-valued (`supportFunction`) and extended-real (`esupportFunction`) support functions and
+convex-indicator Legendre–Fenchel duality on real inner product spaces, paired with
+finite-dimensional Gärtner–Ellis compact- and closed-set upper bounds, exponential tightness from
+signed coordinate-axis cumulant bounds, super-exponential concentration outside metric neighborhoods
+of compact convex sets, and Dirac/sharpness witnesses under standard Lean axioms.
 
 ## Main declarations
 
@@ -24,8 +25,13 @@ neighborhoods of compact convex sets, and Dirac/sharpness witnesses under standa
   `exists_mem_supportFunction_eq`, `supportFunction_smul_nonneg`, `convexOn_supportFunction`,
   `continuous_supportFunction`, `fenchelConjugate_supportFunction_eq_zero`,
   `fenchelConjugate_supportFunction_eq_top`, `fenchelConjugate_supportFunction_eq_ite`.
+- `ProbabilityTheory.esupportFunction`, `esupportFunction_eq_coe_supportFunction`,
+  `esupportFunction_closure`, `esupportFunction_convexHull`,
+  `fenchelConjugate_esupportFunction_eq_zero`, `fenchelConjugate_esupportFunction_eq_top`,
+  `fenchelConjugate_esupportFunction_eq_ite`.
 - `ProbabilityTheory.gartnerEllisUpperRate`, `lowerSemicontinuous_gartnerEllisUpperRate`,
-  `gartnerEllis_limsup_isCompact_le`, `isExponentiallyTight_of_tendsto_log_mgf`,
+  `gartnerEllis_limsup_isCompact_le`, `isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top`,
+  `isExponentiallyTight_of_tendsto_log_mgf_axes`, `isExponentiallyTight_of_tendsto_log_mgf`,
   `gartnerEllis_limsup_isClosed_le`, `tendsto_inv_mul_log_measure_compl_thickening_atBot`,
   `eventually_measure_lt_infDist_le_exp`, `tendsto_inv_mul_log_dirac_compl_thickening_atBot`.
 
@@ -34,23 +40,33 @@ neighborhoods of compact convex sets, and Dirac/sharpness witnesses under standa
   and Applications*, 2nd ed., Springer, 1998, Section 2.3):
   - `\label{def:ge-support-function}`: `supportFunction`, `supportFunction_def`,
     `supportFunction_apply`, `supportFunction_empty`, `supportFunction_singleton`,
-    `supportFunction_zero`.
+    `supportFunction_zero`, `esupportFunction`, `esupportFunction_def`, `esupportFunction_apply`,
+    `esupportFunction_empty`, `esupportFunction_singleton`, `esupportFunction_zero`,
+    `esupportFunction_eq_coe_supportFunction`.
   - `\label{prop:ge-support-properties}`: `le_supportFunction_of_bddAbove`, `le_supportFunction`,
     `supportFunction_le`, `supportFunction_le_iff`, `supportFunction_mono`,
     `supportFunction_closure`, `supportFunction_convexHull`, `exists_mem_supportFunction_eq`,
     `supportFunction_smul_nonneg`, `supportFunction_add_le`, `convexOn_supportFunction`,
-    `continuous_supportFunction`, `continuous_supportFunction_of_isCompact`.
+    `continuous_supportFunction`, `continuous_supportFunction_of_isCompact`,
+    `le_esupportFunction`, `esupportFunction_le`, `esupportFunction_le_iff`,
+    `esupportFunction_mono`, `esupportFunction_closure`, `esupportFunction_convexHull`.
   - `\label{thm:ge-fenchel-support}`: `fenchelConjugate_supportFunction_eq_zero`,
     `fenchelConjugate_supportFunction_eq_zero_of_mem`, `fenchelConjugate_supportFunction_eq_top`,
-    `fenchelConjugate_supportFunction_eq_ite`.
+    `fenchelConjugate_supportFunction_eq_ite`, `fenchelConjugate_esupportFunction_eq_zero`,
+    `fenchelConjugate_esupportFunction_eq_zero_of_mem`,
+    `fenchelConjugate_esupportFunction_eq_top`, `fenchelConjugate_esupportFunction_eq_ite`.
   - `\label{def:ge-rate-function}`: `gartnerEllisUpperRate`, `gartnerEllisUpperRate_def`,
     `gartnerEllisUpperRate_apply`, `lowerSemicontinuous_gartnerEllisUpperRate`,
     `coe_gartnerEllisUpperRate_of_nonpos`, `gartnerEllisUpperRate_supportFunction_eq_ite`,
+    `gartnerEllisUpperRate_esupportFunction_eq_ite`,
     `tendsto_ereal_inv_mul_log_lintegral_of_tendsto_log_integral`.
   - `\label{thm:ge-compact-upper}`: `gartnerEllis_limsup_isCompact_le_of_limsup_le`,
     `gartnerEllis_limsup_isCompact_le_of_forall_le`, `gartnerEllis_limsup_isCompact_le`,
     `gartnerEllis_limsup_isCompact_le_gartnerEllisUpperRate`.
-  - `\label{thm:ge-exp-tight-closed-upper}`: `isExponentiallyTight_of_limsup_log_lintegral_le`,
+  - `\label{thm:ge-exp-tight-closed-upper}`:
+    `isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top`,
+    `isExponentiallyTight_of_limsup_log_lintegral_le`,
+    `isExponentiallyTight_of_tendsto_log_mgf_axes`,
     `isExponentiallyTight_of_tendsto_log_mgf`, `gartnerEllis_limsup_isClosed_le`,
     `gartnerEllis_limsup_isClosed_le_gartnerEllisUpperRate`.
   - `\label{cor:ge-support-tail}`: `tendsto_inv_mul_log_measure_compl_thickening_atBot`,
@@ -58,7 +74,7 @@ neighborhoods of compact convex sets, and Dirac/sharpness witnesses under standa
     `eventually_measure_lt_infDist_le_exp`.
   - `\label{prop:ge-witnesses-sharpness}`: `tendsto_inv_mul_log_dirac_compl_thickening_atBot`,
     `fenchelConjugate_supportFunction_pair_zero`, `fenchelConjugate_supportFunction_Ioo_one`,
-    `fenchelConjugate_supportFunction_Ici_one`.
+    `esupportFunction_Ici_zero`, `fenchelConjugate_esupportFunction_Ici_zero`.
 -/
 
 public section
@@ -75,7 +91,9 @@ section SupportFunction
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The support function `h_K(θ) = sup_{η ∈ K} ⟪θ, η⟫_ℝ` of a set `K` in `E`. -/
+/-- The real-valued support function `h_K(θ) = sSup ((fun η ↦ ⟪θ, η⟫_ℝ) '' K)` of a set `K` in `E`.
+On nonempty bounded sets `K`, this agrees with the extended-real support function
+`esupportFunction K θ`; on empty or unbounded-above images `Real.sSup` returns `0`. -/
 def supportFunction (K : Set E) (θ : E) : ℝ := sSup ((fun η ↦ ⟪θ, η⟫_ℝ) '' K)
 
 /-- Function-level definitional expansion of `supportFunction`. -/
@@ -236,6 +254,136 @@ theorem fenchelConjugate_supportFunction_eq_zero_of_mem {K : Set E} (hK : Bornol
     TauCeti.fenchelConjugate (innerₗ E) (fun θ ↦ (supportFunction K θ : EReal)) η = 0 :=
   fenchelConjugate_supportFunction_eq_zero hK (subset_closure (subset_convexHull ℝ K hη))
 
+/-- The extended-real support function `h_K(θ) = ⨆ η ∈ K, (⟪θ, η⟫_ℝ : EReal)` of an arbitrary
+(possibly unbounded or empty) set `K` in `E`. -/
+def esupportFunction (K : Set E) (θ : E) : EReal :=
+  ⨆ η ∈ K, (⟪θ, η⟫_ℝ : EReal)
+
+/-- Function-level definitional expansion of `esupportFunction`. -/
+theorem esupportFunction_def (K : Set E) :
+    esupportFunction K = fun θ ↦ ⨆ η ∈ K, (⟪θ, η⟫_ℝ : EReal) := (rfl)
+
+/-- Pointwise evaluation of `esupportFunction`. -/
+theorem esupportFunction_apply (K : Set E) (θ : E) :
+    esupportFunction K θ = ⨆ η ∈ K, (⟪θ, η⟫_ℝ : EReal) := (rfl)
+
+@[simp, grind =] theorem esupportFunction_empty (θ : E) :
+    esupportFunction (∅ : Set E) θ = ⊥ := by
+  simp [esupportFunction_apply]
+
+@[simp, grind =] theorem esupportFunction_singleton (x₀ θ : E) :
+    esupportFunction ({x₀} : Set E) θ = (⟪θ, x₀⟫_ℝ : EReal) := by
+  simp [esupportFunction_apply]
+
+/-- For any nonempty set `K`, `esupportFunction K 0 = 0`. -/
+theorem esupportFunction_zero {K : Set E} (hKne : K.Nonempty) : esupportFunction K 0 = 0 := by
+  obtain ⟨η₀, hη₀⟩ := hKne
+  refine le_antisymm (iSup₂_le fun _ _ ↦ by simp) ?_
+  rw [esupportFunction_apply]
+  exact (by simp : (0 : EReal) = (⟪(0 : E), η₀⟫_ℝ : EReal)).trans_le
+    (le_iSup₂ (f := fun η (_ : η ∈ K) ↦ (⟪(0 : E), η⟫_ℝ : EReal)) η₀ hη₀)
+
+/-- Unconditional upper-bound inequality `(⟪θ, η⟫_ℝ : EReal) ≤ esupportFunction K θ` for `η ∈ K`. -/
+theorem le_esupportFunction {K : Set E} {θ η : E} (hη : η ∈ K) :
+    (⟪θ, η⟫_ℝ : EReal) ≤ esupportFunction K θ :=
+  le_iSup₂ (f := fun y (_ : y ∈ K) ↦ (⟪θ, y⟫_ℝ : EReal)) η hη
+
+/-- Least-upper-bound property of `esupportFunction` on an arbitrary set `K`. -/
+theorem esupportFunction_le {K : Set E} {θ : E} {c : EReal}
+    (hc : ∀ η ∈ K, (⟪θ, η⟫_ℝ : EReal) ≤ c) : esupportFunction K θ ≤ c :=
+  iSup₂_le hc
+
+/-- Characterization of upper bounds `esupportFunction K θ ≤ c` for arbitrary `K`. -/
+theorem esupportFunction_le_iff {K : Set E} {θ : E} {c : EReal} :
+    esupportFunction K θ ≤ c ↔ ∀ η ∈ K, (⟪θ, η⟫_ℝ : EReal) ≤ c :=
+  ⟨fun h _ hη ↦ (le_esupportFunction hη).trans h, esupportFunction_le⟩
+
+/-- Unconditional set monotonicity of `esupportFunction`. -/
+theorem esupportFunction_mono {K₁ K₂ : Set E} (hsub : K₁ ⊆ K₂) (θ : E) :
+    esupportFunction K₁ θ ≤ esupportFunction K₂ θ :=
+  esupportFunction_le fun _ hη ↦ le_esupportFunction (hsub hη)
+
+/-- On any nonempty bounded set `K`, `esupportFunction K θ` agrees with
+`(supportFunction K θ : EReal)`. -/
+theorem esupportFunction_eq_coe_supportFunction {K : Set E} (hKne : K.Nonempty)
+    (hK : Bornology.IsBounded K) (θ : E) :
+    esupportFunction K θ = (supportFunction K θ : EReal) := by
+  refine le_antisymm
+    (esupportFunction_le fun _ hη ↦ EReal.coe_le_coe_iff.mpr (le_supportFunction hK hη)) ?_
+  cases h : esupportFunction K θ with
+  | top => exact le_top
+  | bot =>
+    obtain ⟨η₀, hη₀⟩ := hKne
+    have hle := h ▸ le_esupportFunction (θ := θ) hη₀
+    exact absurd (le_bot_iff.mp hle) (EReal.coe_ne_bot _)
+  | coe r =>
+    refine EReal.coe_le_coe_iff.mpr (supportFunction_le hKne fun η hη ↦ ?_)
+    exact EReal.coe_le_coe_iff.mp (h ▸ le_esupportFunction (θ := θ) hη)
+
+/-- Taking the topological closure of an arbitrary set preserves `esupportFunction`. -/
+theorem esupportFunction_closure (K : Set E) (θ : E) :
+    esupportFunction (closure K) θ = esupportFunction K θ := by
+  refine le_antisymm ?_ (esupportFunction_mono subset_closure θ)
+  cases h : esupportFunction K θ with
+  | top => exact le_top
+  | bot =>
+    have hK : K = ∅ := eq_empty_iff_forall_notMem.mpr fun η hη ↦
+      EReal.coe_ne_bot _ (le_bot_iff.mp (h ▸ le_esupportFunction (θ := θ) hη))
+    simp [hK]
+  | coe r =>
+    have hcl : closure K ⊆ {y : E | ⟪θ, y⟫_ℝ ≤ r} :=
+      closure_minimal (fun _ hy ↦ EReal.coe_le_coe_iff.mp (h ▸ le_esupportFunction hy))
+        (isClosed_le (by fun_prop) continuous_const)
+    exact esupportFunction_le fun _ hy ↦ EReal.coe_le_coe_iff.mpr (hcl hy)
+
+/-- Taking the real convex hull of an arbitrary set preserves `esupportFunction`. -/
+theorem esupportFunction_convexHull (K : Set E) (θ : E) :
+    esupportFunction (convexHull ℝ K) θ = esupportFunction K θ := by
+  refine le_antisymm ?_ (esupportFunction_mono (subset_convexHull ℝ K) θ)
+  cases h : esupportFunction K θ with
+  | top => exact le_top
+  | bot =>
+    have hK : K = ∅ := eq_empty_iff_forall_notMem.mpr fun η hη ↦
+      EReal.coe_ne_bot _ (le_bot_iff.mp (h ▸ le_esupportFunction (θ := θ) hη))
+    simp [hK]
+  | coe r =>
+    have hconv : convexHull ℝ K ⊆ {y : E | ⟪θ, y⟫_ℝ ≤ r} :=
+      convexHull_min (fun _ hy ↦ EReal.coe_le_coe_iff.mp (h ▸ le_esupportFunction hy))
+        (convex_halfSpace_le (innerSL ℝ θ).isLinear _)
+    exact esupportFunction_le fun _ hy ↦ EReal.coe_le_coe_iff.mpr (hconv hy)
+
+/-- On `closure (convexHull ℝ K)` for any (possibly unbounded) set `K`, the Fenchel conjugate of
+`esupportFunction K` equals `0`. -/
+theorem fenchelConjugate_esupportFunction_eq_zero {K : Set E} {η : E}
+    (hη : η ∈ closure (convexHull ℝ K)) :
+    TauCeti.fenchelConjugate (innerₗ E) (esupportFunction K) η = 0 := by
+  have hKne : K.Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    simp [h] at hη
+  refine le_antisymm (TauCeti.fenchelConjugate_le (innerₗ E) fun θ ↦ ?_) ?_
+  · rw [innerₗ_apply_apply]
+    have hle : (⟪θ, η⟫_ℝ : EReal) ≤ esupportFunction K θ := by
+      rw [← esupportFunction_convexHull K θ, ← esupportFunction_closure (convexHull ℝ K) θ]
+      exact le_esupportFunction hη
+    cases h : esupportFunction K θ with
+    | top => rw [EReal.sub_top]; exact bot_le
+    | bot =>
+      rw [h] at hle
+      exact absurd (le_bot_iff.mp hle) (EReal.coe_ne_bot _)
+    | coe r =>
+      rw [h, EReal.coe_le_coe_iff] at hle
+      rw [← EReal.coe_sub]
+      exact EReal.coe_nonpos.mpr (sub_nonpos.mpr hle)
+  · simpa [esupportFunction_zero hKne] using
+      TauCeti.sub_le_fenchelConjugate (innerₗ E) (esupportFunction K) 0 η
+
+/-- For any (possibly unbounded) set `K` and `η ∈ K`, the Fenchel conjugate of `esupportFunction K`
+at `η` equals `0`. -/
+theorem fenchelConjugate_esupportFunction_eq_zero_of_mem {K : Set E} {η : E} (hη : η ∈ K) :
+    TauCeti.fenchelConjugate (innerₗ E) (esupportFunction K) η = 0 :=
+  fenchelConjugate_esupportFunction_eq_zero (subset_closure (subset_convexHull ℝ K hη))
+
 end SupportFunction
 
 section HilbertSupportDuality
@@ -274,6 +422,50 @@ theorem fenchelConjugate_supportFunction_eq_ite {K : Set E} [DecidablePred (· �
   split_ifs with hη
   · exact fenchelConjugate_supportFunction_eq_zero_of_mem hKcpt.isBounded hη
   · exact fenchelConjugate_supportFunction_eq_top hKne hKcpt.isClosed hKconv hη
+
+/-- On a complete real inner product space, for any closed convex (possibly empty or unbounded) set
+`K` and `η ∉ K`, the Fenchel conjugate of `esupportFunction K` at `η` equals `⊤`. -/
+theorem fenchelConjugate_esupportFunction_eq_top {K : Set E}
+    (hKcl : IsClosed K) (hKconv : Convex ℝ K) {η : E} (hη : η ∉ K) :
+    TauCeti.fenchelConjugate (innerₗ E) (esupportFunction K) η = ⊤ := by
+  obtain ⟨ℓ, c, hℓη, hℓK⟩ := geometric_hahn_banach_point_closed hKconv hKcl hη
+  set w : E := (InnerProductSpace.toDual ℝ E).symm ℓ
+  have hw (v : E) : ⟪w, v⟫_ℝ = ℓ v := InnerProductSpace.toDual_symm_apply
+  have hgap : 0 < c - ℓ η := sub_pos.mpr hℓη
+  refine (EReal.eq_top_iff_forall_lt _).mpr fun r ↦ ?_
+  let t : ℝ := (max r 0 + 1) / (c - ℓ η)
+  have ht_pos : 0 < t := div_pos (by positivity) hgap
+  have hsupp_le : esupportFunction K ((-t) • w) ≤ ((-(t * c) : ℝ) : EReal) :=
+    esupportFunction_le fun y hy ↦ by
+      rw [EReal.coe_le_coe_iff, real_inner_smul_left, hw, neg_mul]
+      exact neg_le_neg (mul_le_mul_of_nonneg_left (hℓK y hy).le ht_pos.le)
+  have hval : r < ⟪(-t) • w, η⟫_ℝ - -(t * c) := by
+    have h1 : t * (c - ℓ η) = max r 0 + 1 := div_mul_cancel₀ _ hgap.ne'
+    rw [real_inner_smul_left, hw, neg_mul]; linarith [le_max_left r 0]
+  have hsub_le : ((⟪(-t) • w, η⟫_ℝ - -(t * c) : ℝ) : EReal) ≤
+      (⟪(-t) • w, η⟫_ℝ : EReal) - esupportFunction K ((-t) • w) := by
+    cases h : esupportFunction K ((-t) • w) with
+    | bot => rw [EReal.sub_bot (EReal.coe_ne_bot _)]; exact le_top
+    | top =>
+      rw [h] at hsupp_le
+      exact absurd (top_le_iff.mp hsupp_le) (EReal.coe_ne_top _)
+    | coe u =>
+      rw [h, EReal.coe_le_coe_iff] at hsupp_le
+      rw [← EReal.coe_sub, EReal.coe_le_coe_iff]
+      linarith
+  refine (EReal.coe_lt_coe_iff.mpr hval).trans_le (hsub_le.trans ?_)
+  rw [← innerₗ_apply_apply]
+  exact TauCeti.sub_le_fenchelConjugate (innerₗ E) (esupportFunction K) ((-t) • w) η
+
+/-- Full convex-indicator Fenchel duality for `esupportFunction K` on a complete real inner product
+space: holds for every closed convex set `K` without nonemptiness or boundedness assumptions. -/
+theorem fenchelConjugate_esupportFunction_eq_ite {K : Set E} [DecidablePred (· ∈ K)]
+    (hKcl : IsClosed K) (hKconv : Convex ℝ K) (η : E) :
+    TauCeti.fenchelConjugate (innerₗ E) (esupportFunction K) η =
+      if η ∈ K then 0 else ⊤ := by
+  split_ifs with hη
+  · exact fenchelConjugate_esupportFunction_eq_zero_of_mem hη
+  · exact fenchelConjugate_esupportFunction_eq_top hKcl hKconv hη
 
 end HilbertSupportDuality
 
@@ -335,6 +527,15 @@ theorem gartnerEllisUpperRate_supportFunction_eq_ite [CompleteSpace E] {K : Set 
     (η : E) : gartnerEllisUpperRate (fun θ ↦ (supportFunction K θ : EReal)) η =
       if η ∈ K then 0 else ∞ := by
   rw [gartnerEllisUpperRate_apply, fenchelConjugate_supportFunction_eq_ite hKne hKcpt hKconv η]
+  split_ifs <;> simp
+
+/-- For any closed convex (possibly empty or unbounded) `K` in a complete real inner product space,
+`gartnerEllisUpperRate` of `esupportFunction K` is `0` on `K` and `∞` off `K`. -/
+theorem gartnerEllisUpperRate_esupportFunction_eq_ite [CompleteSpace E] {K : Set E}
+    [DecidablePred (· ∈ K)] (hKcl : IsClosed K) (hKconv : Convex ℝ K)
+    (η : E) : gartnerEllisUpperRate (esupportFunction K) η =
+      if η ∈ K then 0 else ∞ := by
+  rw [gartnerEllisUpperRate_apply, fenchelConjugate_esupportFunction_eq_ite hKcl hKconv η]
   split_ifs <;> simp
 
 private lemma ereal_inv_mul_log_halfspace_le [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -530,15 +731,28 @@ theorem gartnerEllis_limsup_isCompact_le_gartnerEllisUpperRate [∀ n, IsProbabi
   exact gartnerEllis_limsup_isCompact_le hs hint hΛ hK
 
 /-- Exponential tightness on `EuclideanSpace ℝ (Fin d)` from finite asymptotic upper bounds on the
-scaled logarithmic `lintegral` cumulant functional along signed coordinate basis vectors. -/
-theorem isExponentiallyTight_of_limsup_log_lintegral_le (hs : Tendsto s atTop atTop)
-    {Λ : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hΛ : ∀ θ, limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
-      ENNReal.log (∫⁻ η, ENNReal.ofReal (Real.exp (s n * ⟪θ, η⟫_ℝ)) ∂(μ n))) atTop ≤
-        (Λ θ : EReal)) : IsExponentiallyTight atTop (invSpeed s) μ := by
+scaled logarithmic `lintegral` cumulant functional along the signed coordinate basis vectors
+`± EuclideanSpace.single i 1`. -/
+theorem isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top (hs : Tendsto s atTop atTop)
+    (hPos : ∀ i : Fin d, limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
+      ENNReal.log (∫⁻ η, ENNReal.ofReal
+        (Real.exp (s n * ⟪EuclideanSpace.single i (1 : ℝ), η⟫_ℝ)) ∂(μ n))) atTop < ⊤)
+    (hNeg : ∀ i : Fin d, limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
+      ENNReal.log (∫⁻ η, ENNReal.ofReal
+        (Real.exp (s n * ⟪-(EuclideanSpace.single i (1 : ℝ)), η⟫_ℝ)) ∂(μ n))) atTop < ⊤) :
+    IsExponentiallyTight atTop (invSpeed s) μ := by
+  have hle_toReal {x : EReal} (hx : x < ⊤) : x ≤ (x.toReal : EReal) := by
+    cases x with
+    | bot => exact bot_le
+    | top => exact absurd hx (lt_irrefl _)
+    | coe r => simp
   rw [isExponentiallyTight_def]; intro M
   let e : Fin d → EuclideanSpace ℝ (Fin d) := fun i ↦ EuclideanSpace.single i (1 : ℝ)
-  let f : Fin d → ℝ := fun i ↦ |Λ (e i)| + |Λ (-e i)|
+  let cPos : Fin d → ℝ := fun i ↦ (limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
+    ENNReal.log (∫⁻ η, ENNReal.ofReal (Real.exp (s n * ⟪e i, η⟫_ℝ)) ∂(μ n))) atTop).toReal
+  let cNeg : Fin d → ℝ := fun i ↦ (limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
+    ENNReal.log (∫⁻ η, ENNReal.ofReal (Real.exp (s n * ⟪-e i, η⟫_ℝ)) ∂(μ n))) atTop).toReal
+  let f : Fin d → ℝ := fun i ↦ |cPos i| + |cNeg i|
   have hf_nn : ∀ i ∈ (Finset.univ : Finset (Fin d)), 0 ≤ f i := fun _ _ ↦ by dsimp [f]; positivity
   let C : ℝ := ∑ i : Fin d, f i
   let L : ℝ := (M : ℝ) + 1 + C
@@ -574,15 +788,48 @@ theorem isExponentiallyTight_of_limsup_log_lintegral_le (hs : Tendsto s atTop at
   rw [← limsup_inv_mul_log_eq_invSpeed hs μ (A k)]
   cases k with
   | inl i =>
-    have hCi : Λ (e i) ≤ C := (le_abs_self _).trans <|
+    have hCi : cPos i ≤ C := (le_abs_self _).trans <|
       (le_add_of_nonneg_right (abs_nonneg _)).trans (Finset.single_le_sum hf_nn (Finset.mem_univ i))
-    refine (limsup_halfspace_le_of_limsup_le hs (hΛ (e i)) L).trans ?_
+    refine (limsup_halfspace_le_of_limsup_le hs (hle_toReal (hPos i)) L).trans ?_
     rw [← EReal.coe_add, EReal.coe_le_coe_iff]; dsimp only [L]; linarith
   | inr i =>
-    have hCi : Λ (-e i) ≤ C := (le_abs_self _).trans <|
+    have hCi : cNeg i ≤ C := (le_abs_self _).trans <|
       (le_add_of_nonneg_left (abs_nonneg _)).trans (Finset.single_le_sum hf_nn (Finset.mem_univ i))
-    refine (limsup_halfspace_le_of_limsup_le hs (hΛ (-e i)) L).trans ?_
+    refine (limsup_halfspace_le_of_limsup_le hs (hle_toReal (hNeg i)) L).trans ?_
     rw [← EReal.coe_add, EReal.coe_le_coe_iff]; dsimp only [L]; linarith
+
+/-- Exponential tightness on `EuclideanSpace ℝ (Fin d)` from a finite asymptotic upper bound on the
+scaled logarithmic `lintegral` cumulant functional everywhere on `EuclideanSpace ℝ (Fin d)`
+(specializing `isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top`). -/
+theorem isExponentiallyTight_of_limsup_log_lintegral_le (hs : Tendsto s atTop atTop)
+    {Λ : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hΛ : ∀ θ, limsup (fun n ↦ (((s n)⁻¹ : ℝ) : EReal) *
+      ENNReal.log (∫⁻ η, ENNReal.ofReal (Real.exp (s n * ⟪θ, η⟫_ℝ)) ∂(μ n))) atTop ≤
+        (Λ θ : EReal)) : IsExponentiallyTight atTop (invSpeed s) μ :=
+  isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top hs
+    (fun i ↦ (hΛ (EuclideanSpace.single i (1 : ℝ))).trans_lt (EReal.coe_lt_top _))
+    (fun i ↦ (hΛ (-(EuclideanSpace.single i (1 : ℝ)))).trans_lt (EReal.coe_lt_top _))
+
+/-- **Exponential tightness from finite limiting logarithmic MGFs along signed coordinate axes**
+on `EuclideanSpace ℝ (Fin d)`. -/
+theorem isExponentiallyTight_of_tendsto_log_mgf_axes [∀ n, IsProbabilityMeasure (μ n)]
+    (hs : Tendsto s atTop atTop) {cPos cNeg : Fin d → ℝ}
+    (hintPos : ∀ i : Fin d, ∀ᶠ n in atTop,
+      Integrable (fun η ↦ Real.exp (s n * ⟪EuclideanSpace.single i (1 : ℝ), η⟫_ℝ)) (μ n))
+    (hintNeg : ∀ i : Fin d, ∀ᶠ n in atTop,
+      Integrable (fun η ↦ Real.exp (s n * ⟪-(EuclideanSpace.single i (1 : ℝ)), η⟫_ℝ)) (μ n))
+    (hPos : ∀ i : Fin d, Tendsto (fun n ↦ (s n)⁻¹ * Real.log
+      (∫ η, Real.exp (s n * ⟪EuclideanSpace.single i (1 : ℝ), η⟫_ℝ) ∂(μ n)))
+        atTop (𝓝 (cPos i)))
+    (hNeg : ∀ i : Fin d, Tendsto (fun n ↦ (s n)⁻¹ * Real.log
+      (∫ η, Real.exp (s n * ⟪-(EuclideanSpace.single i (1 : ℝ)), η⟫_ℝ) ∂(μ n)))
+        atTop (𝓝 (cNeg i))) :
+    IsExponentiallyTight atTop (invSpeed s) μ :=
+  isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top hs
+    (fun i ↦ (tendsto_ereal_inv_mul_log_lintegral_of_tendsto_log_integral hs
+      (hintPos i) (hPos i)).limsup_eq.le.trans_lt (EReal.coe_lt_top _))
+    (fun i ↦ (tendsto_ereal_inv_mul_log_lintegral_of_tendsto_log_integral hs
+      (hintNeg i) (hNeg i)).limsup_eq.le.trans_lt (EReal.coe_lt_top _))
 
 /-- **Exponential tightness from a finite limiting logarithmic MGF everywhere** on
 `EuclideanSpace ℝ (Fin d)`. -/
@@ -591,8 +838,11 @@ theorem isExponentiallyTight_of_tendsto_log_mgf [∀ n, IsProbabilityMeasure (μ
     (hint : ∀ θ, ∀ᶠ n in atTop, Integrable (fun η ↦ Real.exp (s n * ⟪θ, η⟫_ℝ)) (μ n))
     (hΛ : ∀ θ, Tendsto (fun n ↦ (s n)⁻¹ * Real.log (∫ η, Real.exp (s n * ⟪θ, η⟫_ℝ) ∂(μ n)))
       atTop (𝓝 (Λ θ))) : IsExponentiallyTight atTop (invSpeed s) μ :=
-  isExponentiallyTight_of_limsup_log_lintegral_le hs fun θ ↦
-    (tendsto_ereal_inv_mul_log_lintegral_of_tendsto_log_integral hs (hint θ) (hΛ θ)).limsup_eq.le
+  isExponentiallyTight_of_tendsto_log_mgf_axes hs
+    (fun i ↦ hint (EuclideanSpace.single i (1 : ℝ)))
+    (fun i ↦ hint (-(EuclideanSpace.single i (1 : ℝ))))
+    (fun i ↦ hΛ (EuclideanSpace.single i (1 : ℝ)))
+    (fun i ↦ hΛ (-(EuclideanSpace.single i (1 : ℝ))))
 
 /-- **Finite-dimensional Gärtner–Ellis closed-set upper bound** on `EuclideanSpace ℝ (Fin d)`. -/
 theorem gartnerEllis_limsup_isClosed_le [∀ n, IsProbabilityMeasure (μ n)]
@@ -768,27 +1018,34 @@ theorem fenchelConjugate_supportFunction_Ioo_one :
   exact ⟨Metric.isBounded_Ioo (-1 : ℝ) 1, convex_Ioo (-1 : ℝ) 1, by simp,
     fenchelConjugate_supportFunction_eq_zero (Metric.isBounded_Ioo (-1 : ℝ) 1) hcl⟩
 
-/-- Boundedness sharpness in `fenchelConjugate_supportFunction_eq_zero` on `Ici (0 : ℝ)`. -/
-theorem fenchelConjugate_supportFunction_Ici_one :
-    IsClosed (Ici (0 : ℝ)) ∧ Convex ℝ (Ici (0 : ℝ)) ∧ (1 : ℝ) ∈ Ici (0 : ℝ) ∧
-      TauCeti.fenchelConjugate (innerₗ ℝ)
-        (fun θ ↦ (supportFunction (Ici (0 : ℝ)) θ : EReal)) 1 = ⊤ := by
-  refine ⟨isClosed_Ici, convex_Ici 0, by simp, (EReal.eq_top_iff_forall_lt _).mpr fun r ↦ ?_⟩
-  let θ : ℝ := max r 0 + 1
-  have hθ : 0 < θ := by positivity
-  have hnot_bdd : ¬ BddAbove ((fun η : ℝ ↦ ⟪θ, η⟫_ℝ) '' Ici (0 : ℝ)) := by
-    rintro ⟨b, hb⟩
-    have hle : ⟪θ, (max b 0 + 1) / θ⟫_ℝ ≤ b :=
-      hb (mem_image_of_mem _ (div_nonneg (by positivity) hθ.le))
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm _ θ] at hle
-    rw [mul_div_cancel₀ _ hθ.ne'] at hle; linarith [le_max_left b 0]
-  have hsupp : supportFunction (Ici (0 : ℝ)) θ = 0 := by
-    rw [supportFunction_apply, Real.sSup_of_not_bddAbove hnot_bdd]
-  have hle_conj := TauCeti.sub_le_fenchelConjugate (innerₗ ℝ)
-    (fun t ↦ (supportFunction (Ici (0 : ℝ)) t : EReal)) θ 1
-  simp only [innerₗ_apply_apply, RCLike.inner_apply, conj_trivial, one_mul, hsupp,
-    EReal.coe_zero, sub_zero] at hle_conj
-  exact (EReal.coe_lt_coe_iff.mpr (by dsimp [θ]; linarith [le_max_left r 0])).trans_le hle_conj
+/-- Extended support function of the unbounded closed convex ray `Ici (0 : ℝ)`: equals `0` for
+`θ ≤ 0` and `⊤` for `0 < θ` (showing that boundedness is needed to keep the support function
+finite-valued everywhere). -/
+theorem esupportFunction_Ici_zero (θ : ℝ) :
+    esupportFunction (Ici (0 : ℝ)) θ = if θ ≤ 0 then 0 else ⊤ := by
+  split_ifs with hθ
+  · refine le_antisymm (esupportFunction_le fun η hη ↦ ?_) ?_
+    · rw [← EReal.coe_zero, EReal.coe_le_coe_iff, RCLike.inner_apply, conj_trivial]
+      exact mul_nonpos_of_nonneg_of_nonpos hη hθ
+    · simpa using le_esupportFunction (K := Ici (0 : ℝ)) (θ := θ) (η := 0) le_rfl
+  · push Not at hθ
+    refine (EReal.eq_top_iff_forall_lt _).mpr fun r ↦ ?_
+    let η : ℝ := (max r 0 + 1) / θ
+    have hη : η ∈ Ici (0 : ℝ) := div_nonneg (by positivity) hθ.le
+    have hval : r < ⟪θ, η⟫_ℝ := by
+      simp only [RCLike.inner_apply, conj_trivial, η]
+      rw [div_mul_cancel₀ _ hθ.ne']
+      linarith [le_max_left r 0]
+    exact (EReal.coe_lt_coe_iff.mpr hval).trans_le (le_esupportFunction hη)
+
+/-- Exact convex-indicator Fenchel duality on the unbounded closed convex ray `Ici (0 : ℝ)`:
+the Fenchel conjugate of `esupportFunction (Ici (0 : ℝ))` is `0` on `[0, ∞)` (in particular `0`
+at `1`) and `⊤` on `(-∞, 0)`. -/
+theorem fenchelConjugate_esupportFunction_Ici_zero (η : ℝ) :
+    TauCeti.fenchelConjugate (innerₗ ℝ) (esupportFunction (Ici (0 : ℝ))) η =
+      if 0 ≤ η then 0 else ⊤ := by
+  simpa only [mem_Ici] using
+    fenchelConjugate_esupportFunction_eq_ite isClosed_Ici (convex_Ici 0) η
 
 end Witnesses
 

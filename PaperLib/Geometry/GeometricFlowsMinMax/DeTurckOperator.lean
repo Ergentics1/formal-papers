@@ -168,7 +168,7 @@ theorem H1_eq_coord {r : Fin A.N} {z : EuclideanSpace ℝ (Fin A.n)} (hz : z ∈
   have hform := deTurck_coord_formula g₀ g₀ A.b (A.pts r) hz_tgt j k
   dsimp only at hform
   have hW0 : deTurckField g₀ g₀ = fun _ ↦ 0 := funext fun x ↦ deTurckField_self g₀ x
-  rw [hW0, lieDerivMetric_zero, add_zero] at hform
+  rw [hW0, metricLieDeriv_zero, add_zero] at hform
   have hlhs : (-2 : ℝ) * metricRicciCLM g₀ ((extChartAt I (A.pts r)).symm (A.eE.symm z))
       ((trivializationAt E (TangentSpace I) (A.pts r)).localFrame A.b j
         ((extChartAt I (A.pts r)).symm (A.eE.symm z)))

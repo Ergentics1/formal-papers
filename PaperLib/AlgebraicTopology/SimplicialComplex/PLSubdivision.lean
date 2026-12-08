@@ -2,11 +2,8 @@ module
 
 public import PaperLib.AlgebraicTopology.SimplicialComplex.BiasedDerived
 public import PaperLib.AlgebraicTopology.SimplicialComplex.TriangulatedManifold.CombinatorialBoundary
-public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Combinatorial
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Star
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Facet
 
 import Mathlib.Analysis.Convex.SimplicialComplex.AffineIndependentUnion
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
@@ -23,18 +20,13 @@ import TauCeti.Topology.PL.Inverse
 # Combinatorial Manifold Stellar/Barycentric Invariance and Coordinate Subdivision
 
 This module establishes purely constructive / results (under standard Lean axioms) on subdivisions
-of finite
-simplicial complexes and combinatorial manifolds:
+of finite simplicial complexes and combinatorial manifolds:
 
-1. **Combinatorial manifold invariance** (`IsCombinatorialManifold.of_map`,
-   `IsCombinatorialManifold.stellarSubdivision`,
-   `IsCombinatorialManifold.of_stellarMoveReachable`,
+1. **Combinatorial manifold invariance** (`IsCombinatorialManifold.of_stellarMoveReachable`,
    `IsCombinatorialManifold.biasedDerivedSubdivision`, and
-   `IsCombinatorialManifold.barycentricSubdivision`): injective vertex relabelings preserve and
-   reflect combinatorial manifold structure, every stellar subdivision at a face of any dimension
-   preserves `IsCombinatorialManifold d` (combining `TauCeti`'s facet and link stellar theorems
-   with join-of-sphere/ball decompositions), and consequently all derived, biased derived, and
-   barycentric subdivisions preserve `IsCombinatorialManifold d`.
+   `IsCombinatorialManifold.barycentricSubdivision`): building on `TauCeti`'s relabeling and
+   stellar-subdivision invariance theorems, all forward stellar move chains, biased derived
+   subdivisions, and barycentric subdivisions preserve `IsCombinatorialManifold d`.
 2. **Simplexwise-affine geometric subdivision** (`exists_simplexwise_affine_subdivision`): given
    any finite precomplex `X` and an open cover of its realization by local piecewise-linear maps
    `f x` on `U x ∩ realizedCoords X`, there exists a finite precomplex `X'` PL-homeomorphic to `X`
@@ -43,8 +35,6 @@ simplicial complexes and combinatorial manifolds:
 
 ## Main declarations
 
-- `PreAbstractSimplicialComplex.IsCombinatorialManifold.of_map`
-- `PreAbstractSimplicialComplex.IsCombinatorialManifold.stellarSubdivision`
 - `PreAbstractSimplicialComplex.IsCombinatorialManifold.of_stellarMoveReachable`
 - `PreAbstractSimplicialComplex.IsCombinatorialManifold.biasedDerivedSubdivision`
 - `PreAbstractSimplicialComplex.IsCombinatorialManifold.barycentricSubdivision`
@@ -61,85 +51,6 @@ namespace PreAbstractSimplicialComplex
 
 section CombinatorialManifoldInvariance
 
-/-- An injective vertex relabeling reflects `IsCombinatorialManifold` in every dimension `d`. -/
-theorem IsCombinatorialManifold.of_map {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex ι} {d : ℕ} {f : ι → κ} (hf : Function.Injective f)
-    (h : IsCombinatorialManifold (K.map f) d) :
-    IsCombinatorialManifold K d := by
-  have hlink_eq : ∀ {v : ι}, (link K {v}).map f = link (K.map f) {f v} := fun {v} ↦ by
-    simpa only [Finset.image_singleton] using map_link (K := K) (σ := {v}) f hf
-  cases d with
-  | zero =>
-    refine isCombinatorialManifold_zero_iff.mpr fun v hv ↦ ?_
-    have hfv : ({f v} : Finset κ) ∈ K.map f :=
-      mem_map_iff.mpr ⟨{v}, hv, Finset.image_singleton f v⟩
-    have hbot : (link K {v}).map f = ⊥ := by
-      rw [hlink_eq]
-      exact isCombinatorialManifold_zero_iff.mp h hfv
-    refine eq_bot_iff.mpr fun σ hσ ↦ ?_
-    have hmem : σ.image f ∈ (link K {v}).map f := mem_map_iff.mpr ⟨σ, hσ, rfl⟩
-    rw [hbot] at hmem
-    exact hmem
-  | succ n =>
-    refine isCombinatorialManifold_succ_iff.mpr fun v hv ↦ ?_
-    have hfv : ({f v} : Finset κ) ∈ K.map f :=
-      mem_map_iff.mpr ⟨{v}, hv, Finset.image_singleton f v⟩
-    have hsb := isCombinatorialManifold_succ_iff.mp h hfv
-    rw [← hlink_eq] at hsb
-    exact hsb.imp (fun hs ↦ hs.of_map hf)
-      (fun hb ↦ PaperLib.PreAbstractSimplicialComplex.IsCombinatorialBall.of_map hf hb)
-
-/-- Every forward stellar subdivision at any face `σ ∈ K` with fresh vertex `v` (`{v} ∉ K`)
-preserves `IsCombinatorialManifold K d` in all dimensions `d : ℕ`. -/
-theorem IsCombinatorialManifold.stellarSubdivision {ι : Type*} [DecidableEq ι]
-    {K : PreAbstractSimplicialComplex ι} {d : ℕ} (hK : IsCombinatorialManifold K d)
-    {σ : Finset ι} {v : ι} (hσ : σ ∈ K) (hv : ({v} : Finset ι) ∉ K) :
-    IsCombinatorialManifold (PreAbstractSimplicialComplex.stellarSubdivision K σ v) d := by
-  have hcard_pos : 1 ≤ σ.card := card_pos.mpr (K.isRelLowerSet_faces hσ).1
-  have hcard_le : σ.card ≤ d + 1 := by
-    have hle := le_trans (le_dimension hσ) hK.dimension_le
-    have hnat : σ.card - 1 ≤ d := by exact_mod_cast hle
-    omega
-  cases d with
-  | zero =>
-    have hcard : σ.card = 0 + 1 := by omega
-    exact hK.stellarSubdivision_of_card hσ hcard hv
-  | succ n =>
-    by_cases htop : σ.card = n + 2
-    · exact hK.stellarSubdivision_of_card hσ htop hv
-    · refine hK.stellarSubdivision_succ hv ?_
-      rw [link_stellarSubdivision_singleton hv]
-      by_cases hone : σ.card = 1
-      · obtain ⟨u, rfl⟩ := Finset.card_eq_one.mp hone
-        have hlink_eq : closedStar K {u} ⊓ deletion K {u} = link K {u} := by
-          refine SetLike.ext fun τ ↦ ?_
-          rw [mem_inf, mem_closedStar, mem_deletion, mem_link]
-          refine ⟨fun ⟨⟨hτK, hunion⟩, ⟨_, hdisj⟩⟩ ↦ ?_, fun ⟨hτK, hdisj, hunion⟩ ↦ ?_⟩
-          · exact ⟨hτK, Finset.disjoint_singleton_right.mpr
-              (fun hu ↦ hdisj (Finset.singleton_subset_iff.mpr hu)), hunion⟩
-          · exact ⟨⟨hτK, hunion⟩, ⟨hτK, fun hsub ↦ Finset.disjoint_singleton_right.mp hdisj
-              (Finset.singleton_subset_iff.mp hsub)⟩⟩
-        rw [hlink_eq]
-        exact isCombinatorialManifold_succ_iff.mp hK hσ
-      · have htwo : 2 ≤ σ.card := by omega
-        have hle_succ : σ.card ≤ n + 1 := by omega
-        let p : ι ↪ ι ⊕ ι := TauCeti.partitionEmbedding (· ∈ σ)
-        have hjoin : (closedStar K σ ⊓ deletion K σ).map p =
-            join (simplexBoundary σ) (link K σ) :=
-          map_closedStar_inf_deletion_eq_join hσ
-        have hsBdry : IsCombinatorialSphere (simplexBoundary σ) (σ.card - 2) :=
-          isCombinatorialSphere_simplexBoundary (V := σ) (n := σ.card - 2) (by omega)
-        have hlink_σ := open PaperLib.PreAbstractSimplicialComplex in
-          IsCombinatorialManifold.link_isCombinatorialSphere_or_isCombinatorialBall hK hσ hle_succ
-        have hdim : (σ.card - 2) + (n + 1 - σ.card) + 1 = n := by omega
-        have hsb_join : IsCombinatorialSphere (join (simplexBoundary σ) (link K σ)) n ∨
-            IsCombinatorialBall (join (simplexBoundary σ) (link K σ)) n :=
-          hlink_σ.imp (fun hs ↦ hdim ▸ hsBdry.join hs) (fun hb ↦ hdim ▸ hsBdry.join_ball hb)
-        rw [← hjoin] at hsb_join
-        exact hsb_join.imp (fun hs ↦ hs.of_map p.injective)
-          (fun hb ↦
-            PaperLib.PreAbstractSimplicialComplex.IsCombinatorialBall.of_map p.injective hb)
-
 /-- Forward stellar moves (`Relation.ReflTransGen IsStellarMove`) preserve
 `IsCombinatorialManifold`. -/
 theorem IsCombinatorialManifold.of_stellarMoveReachable {ι : Type*} [DecidableEq ι]
@@ -149,8 +60,8 @@ theorem IsCombinatorialManifold.of_stellarMoveReachable {ι : Type*} [DecidableE
   induction hreach with
   | refl => exact hK
   | tail _ hstep ih =>
-    obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hstep
-    exact ih.stellarSubdivision hσ hv
+    obtain ⟨σ, v, _, hv, rfl⟩ := isStellarMove_iff.mp hstep
+    exact ih.stellarSubdivision hv
 
 /-- For any finite combinatorial `d`-manifold `Δ` and subcomplex `Γ ≤ Δ`, the biased derived
 subdivision `biasedDerivedSubdivision Γ Δ` is a combinatorial `d`-manifold. -/

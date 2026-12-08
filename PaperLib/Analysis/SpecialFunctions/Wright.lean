@@ -25,12 +25,8 @@ import TauCeti.Analysis.Analytic.OfScalars
 Develops the zero-anchored Wright seed function
 $$W_m(z) = \sum_{j=1}^{\infty} \frac{z^j}{j!\,\Gamma(mj)},$$
 the Euler differential operator $\theta = z \frac{d}{dz}$ and its polynomial calculus $P(\theta)$,
-entire power-series differentiation and Euler-operator commutation, the order-$p$ Wright Euler ODE
-$P_p(\theta) W_{p-1}(z) = z W_{p-1}(z)$, and the Wright Volterra kernel seed
-$$k_{p, c}(r) = \sum_{j=1}^{\infty} \frac{c^j r^{j(p-1) - 1}}{j!\,\Gamma(j(p-1))}$$
-satisfying $r k_{p, c}^{(p)}(r) + p k_{p, c}^{(p-1)}(r) - (p - 1) c k_{p, c}(r) = 0$
-globally on $\mathbb{R}$ for all $p \ge 2$, together with its positivity, modulus comparison,
-joint continuity, and unshifted and shifted Laplace transform identities.
+entire power-series differentiation and Euler-operator commutation, and the order-$p$ Wright Euler
+ODE $P_p(\theta) W_{p-1}(z) = z W_{p-1}(z)$ for all $p \ge 2$.
 
 ## Main declarations
 
@@ -53,11 +49,8 @@ joint continuity, and unshifted and shifted Laplace transform identities.
   iterated derivative, and termwise polynomial Euler operator lemmas.
 * `Real.wrightEulerPoly`, `Real.eulerPolyOp_wrightSeed`: the Wright Euler polynomial $P_p$ and the
   Euler ODE $P_p(\theta) W_{p-1}(z) = z W_{p-1}(z)$ for $p \ge 2$.
-  factorization $k_{p, c}(r) = r^{-1} W_{p-1}(c r^{p-1})$, global $C^\infty$ regularity, and
-  order-$p$ differential equation on $\mathbb{R}$.
-  modulus comparison $|k_{p, c}(r)| \le k_{p, |c|}(r)$, and joint continuity in $(c, r)$.
-  unshifted and shifted Laplace transform formulas for $k_{p, c}$.
-* `Real.wrightSeed_one_one_gt_one`, `Real.wrightSeed_one_neg_one_lt_zero`,
+* `Real.wrightSeed_one_one_gt_one`, `Real.wrightSeed_one_neg_one_lt_zero`: non-vacuity and
+  sign-change witnesses $W_1(1) > 1$ and $W_1(-1) < 0$.
 -/
 
 @[expose] public section

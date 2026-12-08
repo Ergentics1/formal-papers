@@ -1058,13 +1058,13 @@ theorem IsGradedSymmetricPairing.symm_of_odd_degree {G : InternalGrading R V ℤ
     rw [hB.apply_eq_zero_of_ne hx hy hsum, hB.apply_eq_zero_of_ne hy hx hsum']
 
 /-- A **differential graded pairing of degree `n`**: a graded symmetric pairing `(G, n, B)`
-compatible with a differential `d : V →ₗ[R] V` via the shifted-complex closedness law
-`B (d x) y + (-1)^(p + n) • B x (d y) = 0` for `x ∈ G.piece p` and arbitrary `y : V`. -/
+compatible with a differential `d : V →ₗ[R] V` via the tensor-product closedness law
+`B (d x) y + (-1)^p • B x (d y) = 0` for `x ∈ G.piece p` and arbitrary `y : V`. -/
 class IsDGPairing (G : InternalGrading R V ℤ) (n : ℤ) (d : V →ₗ[R] V)
     (B : V →ₗ[R] V →ₗ[R] R) : Prop extends IsGradedSymmetricPairing G n B where
   /-- Differential compatibility on a homogeneous left input `x ∈ G.piece p`. -/
   map_d_compat : ∀ ⦃p : ℤ⦄ ⦃x : V⦄, x ∈ G.piece p → ∀ y : V,
-    B (d x) y + (p + n).negOnePow • B x (d y) = 0
+    B (d x) y + p.negOnePow • B x (d y) = 0
 
 /-- Characterization of `IsDGPairing`. -/
 @[simp, grind =]
@@ -1073,7 +1073,7 @@ theorem isDGPairing_iff {G : InternalGrading R V ℤ} {n : ℤ} {d : V →ₗ[R]
     IsDGPairing G n d B ↔
       IsGradedSymmetricPairing G n B ∧
       (∀ ⦃p : ℤ⦄ ⦃x : V⦄, x ∈ G.piece p → ∀ y : V,
-        B (d x) y + (p + n).negOnePow • B x (d y) = 0) :=
+        B (d x) y + p.negOnePow • B x (d y) = 0) :=
   ⟨fun h ↦ ⟨h.toIsGradedSymmetricPairing, h.map_d_compat⟩,
     fun ⟨h₁, h₂⟩ ↦ { toIsGradedSymmetricPairing := h₁, map_d_compat := h₂ }⟩
 
@@ -1364,6 +1364,66 @@ theorem witness_cyclicPairings_groundRing :
           coalgebraRightContract (LinearMap.mul R R) v (w ⊗ₜ[R] 1)
         simp },
     by simp⟩
+
+/-- Positive odd-degree witness for `IsDGPairing` with nonzero differential: on `R × R` graded with
+`R` in degree `-1` (`R × {0}`) and `R` in degree `0` (`{0} × R`), the degree-`1` symmetric pairing
+`B (x₁, y₁) (x₂, y₂) = x₁ * y₂ + y₁ * x₂` is compatible with the degree-`+1` differential
+`d (x, y) = (0, x)` over every nontrivial commutative ring `R`, with `B (1, 0) (0, 1) ≠ 0` and
+`d (1, 0) ≠ 0`. -/
+theorem witness_isDGPairing_odd_degree :
+    let B : R × R →ₗ[R] R × R →ₗ[R] R :=
+      (LinearMap.fst R R R).smulRight (LinearMap.snd R R R) +
+        (LinearMap.snd R R R).smulRight (LinearMap.fst R R R)
+    let d : R × R →ₗ[R] R × R := (LinearMap.inr R R R).comp (LinearMap.fst R R R)
+    ∃ G : InternalGrading R (R × R) ℤ,
+      G.piece (-1) = _root_.LinearMap.range (LinearMap.inl R R R) ∧
+      G.piece 0 = _root_.LinearMap.range (LinearMap.inr R R R) ∧
+      IsDGPairing G 1 d B ∧ B (1, 0) (0, 1) ≠ 0 ∧ d (1, 0) ≠ 0 := by
+  intro B d
+  let P : ℤ → Submodule R (R × R) := fun p ↦
+    if p = -1 then _root_.LinearMap.range (LinearMap.inl R R R)
+    else if p = 0 then _root_.LinearMap.range (LinearMap.inr R R R) else ⊥
+  have hmem : ∀ {p : ℤ} {x : R × R}, x ∈ P p →
+      (p = -1 ∧ x.2 = 0) ∨ (p = 0 ∧ x.1 = 0) ∨ x = 0 := by
+    intro p x hx; by_cases hp1 : p = -1
+    · subst hp1; rcases (by simpa [P] using hx) with ⟨a, rfl⟩; exact Or.inl ⟨rfl, rfl⟩
+    · by_cases hp0 : p = 0
+      · subst hp0; rcases (by simpa [P] using hx) with ⟨a, rfl⟩; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+      · exact Or.inr (Or.inr (by simpa [P, hp1, hp0] using hx))
+  let in1 : R × R →+ P (-1) :=
+    ⟨⟨fun x ↦ ⟨(x.1, 0), by simp [P]⟩, rfl⟩, fun _ _ ↦ Subtype.ext (by ext <;> simp)⟩
+  let in0 : R × R →+ P 0 :=
+    ⟨⟨fun x ↦ ⟨(0, x.2), by simp [P]⟩, rfl⟩, fun _ _ ↦ Subtype.ext (by ext <;> simp)⟩
+  let dec : R × R →+ ⨁ p : ℤ, P p :=
+    (DirectSum.of (fun p ↦ P p) (-1)).comp in1 + (DirectSum.of (fun p ↦ P p) 0).comp in0
+  have hdecomp : DirectSum.Decomposition P :=
+    { decompose' := dec
+      left_inv := fun x ↦ by ext <;> simp [dec, in1, in0]
+      right_inv := fun s ↦ by
+        induction s using DirectSum.induction_on with
+        | zero => simp
+        | of p y =>
+          rw [DirectSum.coeAddMonoidHom_of]
+          rcases hmem y.2 with ⟨rfl, hy2⟩ | ⟨rfl, hy1⟩ | hy0
+          · have h0 : in0 y.1 = 0 := Subtype.ext (Prod.ext rfl hy2)
+            have h1 : in1 y.1 = y := Subtype.ext (Prod.ext rfl hy2.symm)
+            simp [dec, h0, h1]
+          · have h1 : in1 y.1 = 0 := Subtype.ext (Prod.ext hy1 rfl)
+            have h0 : in0 y.1 = y := Subtype.ext (Prod.ext hy1.symm rfl)
+            simp [dec, h1, h0]
+          · have hy : y = 0 := Subtype.ext hy0; subst hy; simp
+        | add x y hx hy => simp [map_add, hx, hy] }
+  refine ⟨⟨P, DirectSum.Decomposition.isInternal P⟩, by simp [P], by simp [P],
+    { apply_eq_zero_of_ne := fun {p q x y} hx hy hne ↦ by
+        rcases hmem hx with ⟨rfl, hx2⟩ | ⟨rfl, hx1⟩ | rfl <;>
+          rcases hmem hy with ⟨rfl, hy2⟩ | ⟨rfl, hy1⟩ | rfl <;>
+          first | exact absurd (by omega) hne | simp [B, *]
+      symm := fun {p q x y} hx hy ↦ by
+        rcases hmem hx with ⟨rfl, hx2⟩ | ⟨rfl, hx1⟩ | rfl <;>
+          rcases hmem hy with ⟨rfl, hy2⟩ | ⟨rfl, hy1⟩ | rfl <;> simp [B, mul_comm, *]
+      map_d_compat := fun {p x} hx y ↦ by
+        rcases hmem hx with ⟨rfl, hx2⟩ | ⟨rfl, hx1⟩ | rfl <;> simp [B, d, *] },
+    by simp [B], by simp [d]⟩
 
 /-- Negative witness for `IsGradedSymmetricPairing`: on `R × R` with trivial grading and `n = 0`,
 `B (x₁, y₁) (x₂, y₂) = x₁ * y₂` fails Koszul symmetry over every nontrivial ring `R`. -/

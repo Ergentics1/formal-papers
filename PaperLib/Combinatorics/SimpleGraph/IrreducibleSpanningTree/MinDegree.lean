@@ -97,6 +97,8 @@ end SmallOrder
 
 section LeafRewiring
 
+open PaperLib.SimpleGraph
+
 private lemma ncard_neighborSet_eq_one_or_le_of_isStemFreeTree {n k : ℕ} {W : Finset (Fin n)}
     (hW : 2 ≤ W.card) {T : SimpleGraph (W : Set (Fin n))} (hT : T.IsStemFreeTree k)
     (v : (W : Set (Fin n))) :

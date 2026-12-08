@@ -69,7 +69,7 @@ endpoint and polynomial-in-`n` prefix-max exponential-moment bounds.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter
+open MeasureTheory ProbabilityTheory Set Filter PaperLib.Probability.Concentration
 open scoped NNReal ENNReal Topology
 
 namespace PaperLib.Probability

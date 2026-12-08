@@ -28,8 +28,11 @@ and Poincaré-symmetric Newton slope polygons.
   `WeilNumber.normValuationSum`: Frobenius–Verschiebung subalgebras and $\mathbb{Z}$-orders,
   prime-field supersingular trace vanishing ($p \ge 5$), and Ribet norm-valuation sums.
 - `WeilNumber.IsNewtonPolygon`, `WeilNumber.IsOrdinaryPolygon`, `WeilNumber.IsSupersingularPolygon`,
-  `WeilNumber.ordinaryPolygon`, `WeilNumber.supersingularPolygon`, `WeilNumber.mixedPolygonTwo`:
-  Poincaré-symmetric Newton slope polygons of dimension $g$ and ordinary/supersingular uniqueness.
+  `WeilNumber.ordinaryPolygon`, `WeilNumber.supersingularPolygon`, `WeilNumber.mixedPolygonTwo`,
+  `WeilNumber.setOf_isNewtonPolygon_finite`, `WeilNumber.isNewtonPolygon_one_iff`,
+  `WeilNumber.isNewtonPolygon_two_iff`: Poincaré-symmetric lattice Newton slope polygons of
+  dimension $g$, breakpoint integrality, finiteness, ordinary/supersingular uniqueness, and
+  complete classifications in dimensions $1$ and $2$.
 -/
 
 @[expose] public section
@@ -597,18 +600,23 @@ section NewtonPolygons
 open scoped BigOperators
 
 /-- A rational slope sequence $s : \mathrm{Fin}(2g) \to \mathbb{Q}$ is a **Newton polygon** of
-dimension $g$ if $s$ is monotone, satisfies $0 \le s(i) \le 1$ for all $i$, and obeys Poincaré
-slope duality $s(\mathrm{rev}(i)) = 1 - s(i)$. -/
+dimension $g$ if $s$ is monotone, satisfies $0 \le s(i) \le 1$ for all $i$, obeys Poincaré slope
+duality $s(\mathrm{rev}(i)) = 1 - s(i)$, and satisfies breakpoint integrality: for every slope
+$r \in \mathbb{Q}$, the product of its multiplicity with $r$ is an integer. -/
 def IsNewtonPolygon (g : ℕ) (s : Fin (2 * g) → ℚ) : Prop :=
   Monotone s ∧ (∀ i : Fin (2 * g), 0 ≤ s i ∧ s i ≤ 1) ∧
-    ∀ i : Fin (2 * g), s i.rev = 1 - s i
+    (∀ i : Fin (2 * g), s i.rev = 1 - s i) ∧
+    ∀ r : ℚ, ∃ k : ℤ,
+      ((Finset.univ.filter fun i : Fin (2 * g) ↦ s i = r).card : ℚ) * r = k
 
 /-- Definitional characterization of `WeilNumber.IsNewtonPolygon`. -/
 @[simp, grind =]
 lemma isNewtonPolygon_iff {g : ℕ} {s : Fin (2 * g) → ℚ} :
     IsNewtonPolygon g s ↔
       Monotone s ∧ (∀ i : Fin (2 * g), 0 ≤ s i ∧ s i ≤ 1) ∧
-        ∀ i : Fin (2 * g), s i.rev = 1 - s i := Iff.rfl
+        (∀ i : Fin (2 * g), s i.rev = 1 - s i) ∧
+        ∀ r : ℚ, ∃ k : ℤ,
+          ((Finset.univ.filter fun i : Fin (2 * g) ↦ s i = r).card : ℚ) * r = k := Iff.rfl
 
 /-- Every Newton polygon of dimension $g$ is monotone. -/
 lemma IsNewtonPolygon.monotone {g : ℕ} {s : Fin (2 * g) → ℚ}
@@ -624,7 +632,71 @@ theorem IsNewtonPolygon.le_one {g : ℕ} {s : Fin (2 * g) → ℚ}
 
 /-- Every Newton polygon $s$ of dimension $g$ satisfies $s(\mathrm{rev}(i)) = 1 - s(i)$. -/
 lemma IsNewtonPolygon.rev_eq {g : ℕ} {s : Fin (2 * g) → ℚ}
-    (hs : IsNewtonPolygon g s) (i : Fin (2 * g)) : s i.rev = 1 - s i := hs.2.2 i
+    (hs : IsNewtonPolygon g s) (i : Fin (2 * g)) : s i.rev = 1 - s i := hs.2.2.1 i
+
+/-- Every Newton polygon $s$ of dimension $g$ satisfies breakpoint integrality: for every
+$r \in \mathbb{Q}$, the product of the multiplicity of $r$ in $s$ with $r$ is an integer. -/
+lemma IsNewtonPolygon.exists_int_card_filter_mul {g : ℕ} {s : Fin (2 * g) → ℚ}
+    (hs : IsNewtonPolygon g s) (r : ℚ) :
+    ∃ k : ℤ, ((Finset.univ.filter fun i : Fin (2 * g) ↦ s i = r).card : ℚ) * r = k :=
+  hs.2.2.2 r
+
+/-- In a Newton polygon of dimension $g$, the reduced denominator of every slope $r \in \mathbb{Q}$
+divides its multiplicity $\#\{i \in \mathrm{Fin}(2g) \mid s(i) = r\}$. -/
+theorem IsNewtonPolygon.den_dvd_card_filter {g : ℕ} {s : Fin (2 * g) → ℚ}
+    (hs : IsNewtonPolygon g s) (r : ℚ) :
+    r.den ∣ (Finset.univ.filter fun i : Fin (2 * g) ↦ s i = r).card := by
+  rcases hs.exists_int_card_filter_mul r with ⟨k, hk⟩
+  set m := (Finset.univ.filter fun i : Fin (2 * g) ↦ s i = r).card
+  have hden_ne : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_pos.ne'
+  have hr : r * (r.den : ℚ) = (r.num : ℚ) := by
+    nth_rw 1 [← Rat.num_div_den r]
+    exact div_mul_cancel₀ _ hden_ne
+  have hmul_q : (m : ℚ) * (r.num : ℚ) = (k : ℚ) * (r.den : ℚ) := by
+    rw [← hr, ← mul_assoc, hk]
+  have hmul_z : (m : ℤ) * r.num = k * (r.den : ℤ) := by exact_mod_cast hmul_q
+  have hdvd_z : (r.den : ℤ) ∣ (m : ℤ) * r.num := ⟨k, by linarith⟩
+  have hdvd_n : r.den ∣ m * r.num.natAbs := by
+    have h := Int.natAbs_dvd_natAbs.mpr hdvd_z
+    simpa [Int.natAbs_mul] using h
+  exact r.reduced.symm.dvd_of_dvd_mul_right hdvd_n
+
+/-- Every slope $s(i)$ occurring in a Newton polygon of dimension $g$ has reduced denominator at
+most $2g$. -/
+theorem IsNewtonPolygon.den_le_two_mul {g : ℕ} {s : Fin (2 * g) → ℚ}
+    (hs : IsNewtonPolygon g s) (i : Fin (2 * g)) : (s i).den ≤ 2 * g := by
+  have hpos : 0 < (Finset.univ.filter fun j : Fin (2 * g) ↦ s j = s i).card :=
+    Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+  have hle_card : (s i).den ≤ (Finset.univ.filter fun j : Fin (2 * g) ↦ s j = s i).card :=
+    Nat.le_of_dvd hpos (hs.den_dvd_card_filter (s i))
+  exact hle_card.trans (by
+    simpa using Finset.card_le_univ (Finset.univ.filter fun j : Fin (2 * g) ↦ s j = s i))
+
+/-- Breakpoint integrality in partial-sum form: at every breakpoint $k \in \mathbb{N}$ separating
+distinct slopes of a Newton polygon $s$, the partial slope sum $\sum_{i < k} s(i)$ is an
+integer. -/
+theorem IsNewtonPolygon.exists_int_sum_filter_lt {g : ℕ} {s : Fin (2 * g) → ℚ}
+    (hs : IsNewtonPolygon g s) (k : ℕ)
+    (hk : ∀ i j : Fin (2 * g), (i : ℕ) < k → k ≤ (j : ℕ) → s i ≠ s j) :
+    ∃ n : ℤ, ∑ i ∈ Finset.univ.filter (fun i : Fin (2 * g) ↦ (i : ℕ) < k), s i = n := by
+  classical
+  set A := Finset.univ.filter fun i : Fin (2 * g) ↦ (i : ℕ) < k
+  choose c hc using hs.exists_int_card_filter_mul
+  refine ⟨∑ r ∈ A.image s, c r, ?_⟩
+  rw [← Finset.sum_fiberwise_of_maps_to (g := s) (t := A.image s)
+    (fun i hi ↦ Finset.mem_image_of_mem s hi), Int.cast_sum]
+  refine Finset.sum_congr rfl fun r hr ↦ ?_
+  rcases Finset.mem_image.mp hr with ⟨a, ha, rfl⟩
+  have hha : (a : ℕ) < k := (Finset.mem_filter.mp ha).2
+  have hfilt : A.filter (fun i : Fin (2 * g) ↦ s i = s a) =
+      Finset.univ.filter (fun i : Fin (2 * g) ↦ s i = s a) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, A, and_iff_right_iff_imp]
+    intro hsi
+    by_contra hge
+    exact hk a i hha (Nat.not_lt.mp hge) hsi.symm
+  rw [hfilt, Finset.sum_congr rfl fun i hi ↦ (Finset.mem_filter.mp hi).2, Finset.sum_const,
+    nsmul_eq_mul, hc (s a)]
 
 /-- Every Newton polygon $s$ of dimension $g$ satisfies $s(i) + s(\mathrm{rev}(i)) = 1$ for all
 $i$. -/
@@ -645,6 +717,41 @@ theorem IsNewtonPolygon.sum_eq {g : ℕ} {s : Fin (2 * g) → ℚ}
       _ = (∑ _i : Fin (2 * g), (1 : ℚ)) - ∑ i : Fin (2 * g), s i := Finset.sum_sub_distrib _ _
       _ = 2 * (g : ℚ) - ∑ i : Fin (2 * g), s i := by simp
   linarith
+
+/-- For every dimension $g \in \mathbb{N}$, there are only finitely many Newton polygons of
+dimension $g$. -/
+theorem setOf_isNewtonPolygon_finite (g : ℕ) :
+    {s : Fin (2 * g) → ℚ | IsNewtonPolygon g s}.Finite := by
+  let S : Finset ℚ :=
+    (Finset.Icc (0 : ℤ) (2 * g : ℤ) ×ˢ Finset.Icc 1 (2 * g)).image
+      fun p ↦ (p.1 : ℚ) / (p.2 : ℚ)
+  refine (Set.finite_range fun (f : Fin (2 * g) → S) (i : Fin (2 * g)) ↦ (f i : ℚ)).subset ?_
+  intro s hs
+  have hmem : ∀ i : Fin (2 * g), s i ∈ S := fun i ↦ by
+    have hden_le : (s i).den ≤ 2 * g := hs.den_le_two_mul i
+    have hden_pos : (0 : ℚ) < ((s i).den : ℚ) := Nat.cast_pos.mpr (s i).den_pos
+    have hnum_nonneg : 0 ≤ (s i).num := by
+      have h : (0 : ℚ) ≤ ((s i).num : ℚ) / ((s i).den : ℚ) := by
+        rw [Rat.num_div_den]; exact hs.nonneg i
+      have h' : (0 : ℚ) ≤ ((s i).num : ℚ) := by
+        have := mul_nonneg h hden_pos.le
+        rwa [div_mul_cancel₀ _ hden_pos.ne'] at this
+      exact_mod_cast h'
+    have hnum_le_den : (s i).num ≤ ((s i).den : ℤ) := by
+      have h : ((s i).num : ℚ) / ((s i).den : ℚ) ≤ 1 := by
+        rw [Rat.num_div_den]; exact hs.le_one i
+      have h' : ((s i).num : ℚ) ≤ ((s i).den : ℚ) := by
+        have := mul_le_mul_of_nonneg_right h hden_pos.le
+        rwa [div_mul_cancel₀ _ hden_pos.ne', one_mul] at this
+      exact_mod_cast h'
+    have hnum_le : (s i).num ≤ (2 * g : ℤ) :=
+      hnum_le_den.trans (by exact_mod_cast hden_le)
+    exact Finset.mem_image.mpr
+      ⟨((s i).num, (s i).den),
+        Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hnum_nonneg, hnum_le⟩,
+          Finset.mem_Icc.mpr ⟨(s i).den_pos, hden_le⟩⟩,
+        Rat.num_div_den (s i)⟩
+  exact ⟨fun i ↦ ⟨s i, hmem i⟩, rfl⟩
 
 /-- A slope sequence $s : \mathrm{Fin}(2g) \to \mathbb{Q}$ is **ordinary** of dimension $g$ if it
 is a Newton polygon and every slope $s(i)$ lies in $\{0, 1\}$. -/
@@ -711,10 +818,21 @@ lemma supersingularPolygon_apply (g : ℕ) (i : Fin (2 * g)) :
 /-- For every dimension $g$, `ordinaryPolygon g` is an ordinary Newton polygon. -/
 theorem isOrdinaryPolygon_ordinaryPolygon (g : ℕ) :
     IsOrdinaryPolygon g (ordinaryPolygon g) := by
-  refine ⟨⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  refine ⟨⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i ↦ ?_, fun r ↦ ?_⟩, fun i ↦ ?_⟩
   · by_cases hi : (i : ℕ) < g <;> by_cases hj : (j : ℕ) < g <;> simp [hi, hj]; omega
   · by_cases hi : (i : ℕ) < g <;> simp [hi]
   · have hi := i.isLt; by_cases h1 : (i : ℕ) < g <;> simp [h1] <;> omega
+  · by_cases hr0 : r = 0
+    · exact ⟨0, by simp [hr0]⟩
+    · by_cases hr1 : r = 1
+      · exact ⟨(Finset.univ.filter fun i : Fin (2 * g) ↦ ordinaryPolygon g i = 1).card,
+          by simp [hr1]⟩
+      · have hempty : (Finset.univ.filter fun i : Fin (2 * g) ↦ ordinaryPolygon g i = r) = ∅ := by
+          rw [Finset.filter_eq_empty_iff]
+          intro i _
+          simp only [ordinaryPolygon_apply]
+          split_ifs <;> exact Ne.symm ‹_›
+        exact ⟨0, by rw [hempty]; simp⟩
   · by_cases hi : (i : ℕ) < g <;> simp [hi]
 
 /-- Uniqueness of the ordinary Newton polygon: any ordinary Newton polygon of dimension $g$ equals
@@ -767,7 +885,20 @@ theorem IsOrdinaryPolygon.card_filter_eq_one {g : ℕ} {s : Fin (2 * g) → ℚ}
 /-- For every dimension $g$, `supersingularPolygon g` is a supersingular Newton polygon. -/
 theorem isSupersingularPolygon_supersingularPolygon (g : ℕ) :
     IsSupersingularPolygon g (supersingularPolygon g) := by
-  refine ⟨⟨monotone_const, fun _ ↦ ?_, fun _ ↦ ?_⟩, fun _ ↦ rfl⟩ <;> norm_num
+  refine ⟨⟨monotone_const, fun _ ↦ ?_, fun _ ↦ ?_, fun r ↦ ?_⟩, fun _ ↦ rfl⟩
+  · norm_num
+  · norm_num
+  · by_cases hr : r = 1 / 2
+    · refine ⟨g, ?_⟩
+      subst hr
+      simp [supersingularPolygon]
+      ring
+    · have hempty :
+          (Finset.univ.filter fun i : Fin (2 * g) ↦ supersingularPolygon g i = r) = ∅ := by
+        rw [Finset.filter_eq_empty_iff]
+        intro i _
+        exact Ne.symm hr
+      exact ⟨0, by rw [hempty]; simp⟩
 
 /-- A rational slope sequence $s$ is a supersingular Newton polygon of dimension $g$ if and only if
 $s = \mathrm{supersingularPolygon}\; g$. -/
@@ -808,10 +939,32 @@ lemma mixedPolygonTwo_def : mixedPolygonTwo = ![0, 1 / 2, 1 / 2, 1] := rfl
 
 /-- The slope sequence $(0, 1/2, 1/2, 1)$ is a genus-$2$ Newton polygon. -/
 theorem isNewtonPolygon_mixedPolygonTwo : IsNewtonPolygon 2 mixedPolygonTwo := by
-  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i ↦ ?_, fun r ↦ ?_⟩
   · fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> norm_num
   · fin_cases i <;> simp <;> norm_num
   · fin_cases i <;> simp [Fin.rev] <;> norm_num
+  · by_cases hr0 : r = 0
+    · exact ⟨0, by simp [hr0]⟩
+    · by_cases hr1 : r = 1
+      · exact ⟨(Finset.univ.filter fun i : Fin (2 * 2) ↦ mixedPolygonTwo i = 1).card,
+          by simp [hr1]⟩
+      · by_cases hrh : r = 1 / 2
+        · subst hrh
+          have hfilt :
+              (Finset.univ.filter fun i : Fin (2 * 2) ↦ mixedPolygonTwo i = 1 / 2) = {1, 2} := by
+            ext i; fin_cases i <;> simp
+          have hcard : ({1, 2} : Finset (Fin (2 * 2))).card = 2 := by decide
+          exact ⟨1, by rw [hfilt, hcard]; norm_num⟩
+        · have hempty :
+              (Finset.univ.filter fun i : Fin (2 * 2) ↦ mixedPolygonTwo i = r) = ∅ := by
+            rw [Finset.filter_eq_empty_iff]
+            intro i _
+            fin_cases i
+            · exact Ne.symm hr0
+            · exact Ne.symm hrh
+            · exact Ne.symm hrh
+            · exact Ne.symm hr1
+          exact ⟨0, by rw [hempty]; simp⟩
 
 /-- The genus-$2$ mixed Newton polygon $(0, 1/2, 1/2, 1)$ is not ordinary. -/
 theorem not_isOrdinaryPolygon_mixedPolygonTwo : ¬ IsOrdinaryPolygon 2 mixedPolygonTwo := fun h ↦ by
@@ -826,6 +979,127 @@ theorem not_isSupersingularPolygon_mixedPolygonTwo :
 theorem not_isNewtonPolygon_const_zero {g : ℕ} (hg : 0 < g) :
     ¬ IsNewtonPolygon g (fun _ : Fin (2 * g) ↦ 0) := fun h ↦ by
   have hsum := h.sum_eq; simp at hsum; exact (Nat.cast_ne_zero.mpr hg.ne') hsum.symm
+
+/-- The non-lattice slope sequence $(1/3, 2/3)$ fails breakpoint integrality and is therefore not a
+Newton polygon of dimension $1$. -/
+theorem not_isNewtonPolygon_one_third_two_thirds :
+    ¬ IsNewtonPolygon 1 ![1 / 3, 2 / 3] := fun h ↦ by
+  rcases h.exists_int_card_filter_mul (1 / 3) with ⟨k, hk⟩
+  have hfilt :
+      (Finset.univ.filter fun i : Fin (2 * 1) ↦ (![1 / 3, 2 / 3] : Fin (2 * 1) → ℚ) i = 1 / 3) =
+        {0} := by
+    ext i; fin_cases i <;> simp; norm_num
+  rw [hfilt, Finset.card_singleton, Nat.cast_one, one_mul] at hk
+  have h3k : (3 * k : ℤ) = 1 := by exact_mod_cast (by linarith : (3 * (k : ℚ)) = 1)
+  omega
+
+/-- Classification of dimension-$1$ Newton polygons: a slope sequence $s : \mathrm{Fin}(2) \to
+\mathbb{Q}$ is a Newton polygon of dimension $1$ if and only if it is ordinary $(0, 1)$ or
+supersingular $(1/2, 1/2)$. -/
+theorem isNewtonPolygon_one_iff {s : Fin (2 * 1) → ℚ} :
+    IsNewtonPolygon 1 s ↔ s = ordinaryPolygon 1 ∨ s = supersingularPolygon 1 := by
+  refine ⟨fun hs ↦ ?_, ?_⟩
+  · have h01 : s 0 ≤ s 1 := hs.monotone (by decide)
+    have hrev : s 1 = 1 - s 0 := by simpa [Fin.rev] using hs.rev_eq 0
+    have h0_nonneg : 0 ≤ s 0 := hs.nonneg 0
+    rcases lt_or_eq_of_le h01 with hlt | heq
+    · left
+      have hfilt : (Finset.univ.filter fun i : Fin (2 * 1) ↦ s i = s 0) = {0} := by
+        ext i; fin_cases i
+        · simp
+        · simp [hlt.ne']
+      rcases hs.exists_int_card_filter_mul (s 0) with ⟨k, hk⟩
+      rw [hfilt, Finset.card_singleton, Nat.cast_one, one_mul] at hk
+      have hk0 : (0 : ℤ) ≤ k := by exact_mod_cast (hk ▸ h0_nonneg)
+      have hk1 : (k : ℚ) < 1 / 2 := by rw [← hk]; linarith
+      have hk_zero : k = 0 := by
+        have h2k : (2 * k : ℤ) < 1 := by exact_mod_cast (by linarith : (2 * (k : ℚ)) < 1)
+        omega
+      have hs0 : s 0 = 0 := by rw [hk, hk_zero, Int.cast_zero]
+      have hs1 : s 1 = 1 := by linarith
+      ext i; fin_cases i <;> simp [hs0, hs1]
+    · right
+      have hs0 : s 0 = 1 / 2 := by linarith
+      have hs1 : s 1 = 1 / 2 := by linarith
+      ext i; fin_cases i <;> simp [hs0, hs1]
+  · rintro (rfl | rfl)
+    · exact (isOrdinaryPolygon_ordinaryPolygon 1).isNewtonPolygon
+    · exact (isSupersingularPolygon_supersingularPolygon 1).isNewtonPolygon
+
+/-- Classification of dimension-$2$ Newton polygons: a slope sequence $s : \mathrm{Fin}(4) \to
+\mathbb{Q}$ is a Newton polygon of dimension $2$ if and only if it is ordinary $(0, 0, 1, 1)$,
+mixed $(0, 1/2, 1/2, 1)$, or supersingular $(1/2, 1/2, 1/2, 1/2)$. -/
+theorem isNewtonPolygon_two_iff {s : Fin (2 * 2) → ℚ} :
+    IsNewtonPolygon 2 s ↔
+      s = ordinaryPolygon 2 ∨ s = mixedPolygonTwo ∨ s = supersingularPolygon 2 := by
+  refine ⟨fun hs ↦ ?_, ?_⟩
+  · have h01 : s 0 ≤ s 1 := hs.monotone (by decide)
+    have h12 : s 1 ≤ s 2 := hs.monotone (by decide)
+    have h23 : s 2 ≤ s 3 := hs.monotone (by decide)
+    have hrev0 : s 3 = 1 - s 0 := by simpa [Fin.rev] using hs.rev_eq 0
+    have hrev1 : s 2 = 1 - s 1 := by simpa [Fin.rev] using hs.rev_eq 1
+    have h0_nonneg : 0 ≤ s 0 := hs.nonneg 0
+    have h1_le : s 1 ≤ 1 / 2 := by linarith
+    have h0_le : s 0 ≤ 1 / 2 := h01.trans h1_le
+    rcases lt_or_eq_of_le h0_le with h0_lt | h0_eq
+    · rcases lt_or_eq_of_le h01 with h01_lt | h01_eq
+      · have hfilt0 : (Finset.univ.filter fun i : Fin (2 * 2) ↦ s i = s 0) = {0} := by
+          ext i; fin_cases i
+          · simp
+          · simp [h01_lt.ne']
+          · simp [(lt_of_lt_of_le h01_lt h12).ne']
+          · simp [(by linarith : s 0 < s 3).ne']
+        rcases hs.exists_int_card_filter_mul (s 0) with ⟨k, hk⟩
+        rw [hfilt0, Finset.card_singleton, Nat.cast_one, one_mul] at hk
+        have hk0 : (0 : ℤ) ≤ k := by exact_mod_cast (hk ▸ h0_nonneg)
+        have h2k : (2 * k : ℤ) < 1 := by exact_mod_cast (by linarith : 2 * (k : ℚ) < 1)
+        have hs0 : s 0 = 0 := by rw [hk, show k = 0 by omega, Int.cast_zero]
+        have hs3 : s 3 = 1 := by linarith
+        rcases lt_or_eq_of_le h1_le with h1_lt | h1_eq
+        · exfalso
+          have hfilt1 : (Finset.univ.filter fun i : Fin (2 * 2) ↦ s i = s 1) = {1} := by
+            ext i; fin_cases i
+            · simp [h01_lt.ne]
+            · simp
+            · simp [(by linarith : s 1 < s 2).ne']
+            · simp [(by linarith : s 1 < s 3).ne']
+          rcases hs.exists_int_card_filter_mul (s 1) with ⟨m, hm⟩
+          rw [hfilt1, Finset.card_singleton, Nat.cast_one, one_mul] at hm
+          have hm_pos : (0 : ℤ) < m := by exact_mod_cast (by linarith : (0 : ℚ) < m)
+          have h2m : (2 * m : ℤ) < 1 := by exact_mod_cast (by linarith : 2 * (m : ℚ) < 1)
+          omega
+        · right; left
+          have hs2 : s 2 = 1 / 2 := by linarith
+          ext i; fin_cases i <;> simp [hs0, h1_eq, hs2, hs3]
+      · left
+        have hfilt0 : (Finset.univ.filter fun i : Fin (2 * 2) ↦ s i = s 0) = {0, 1} := by
+          ext i; fin_cases i
+          · simp
+          · simp [h01_eq]
+          · simp [(by linarith : s 0 < s 2).ne']
+          · simp [(by linarith : s 0 < s 3).ne']
+        rcases hs.exists_int_card_filter_mul (s 0) with ⟨k, hk⟩
+        have hcard : ({0, 1} : Finset (Fin (2 * 2))).card = 2 := by decide
+        rw [hfilt0, hcard, Nat.cast_ofNat] at hk
+        have hk0 : (0 : ℤ) ≤ k := by exact_mod_cast (by linarith : (0 : ℚ) ≤ k)
+        have hk1 : k < 1 := by exact_mod_cast (by linarith : (k : ℚ) < 1)
+        have hs0 : s 0 = 0 := by
+          have hk_zero : k = 0 := by omega
+          rw [hk_zero, Int.cast_zero] at hk
+          linarith
+        have hs1 : s 1 = 0 := by linarith
+        have hs2 : s 2 = 1 := by linarith
+        have hs3 : s 3 = 1 := by linarith
+        ext i; fin_cases i <;> simp [hs0, hs1, hs2, hs3]
+    · right; right
+      have hs1 : s 1 = 1 / 2 := by linarith
+      have hs2 : s 2 = 1 / 2 := by linarith
+      have hs3 : s 3 = 1 / 2 := by linarith
+      ext i; fin_cases i <;> simp [h0_eq, hs1, hs2, hs3]
+  · rintro (rfl | rfl | rfl)
+    · exact (isOrdinaryPolygon_ordinaryPolygon 2).isNewtonPolygon
+    · exact isNewtonPolygon_mixedPolygonTwo
+    · exact (isSupersingularPolygon_supersingularPolygon 2).isNewtonPolygon
 
 end NewtonPolygons
 

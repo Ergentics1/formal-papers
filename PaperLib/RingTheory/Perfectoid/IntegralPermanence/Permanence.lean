@@ -3,6 +3,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.Perfectoid.Integral
 public import TauCeti.RingTheory.Perfectoid.Padic
+public import TauCeti.RingTheory.Perfectoid.Pair
 public import TauCeti.RingTheory.Perfectoid.Plus
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 
@@ -10,8 +11,6 @@ import PaperLib.RingTheory.Huber.Prod
 import PaperLib.RingTheory.Perfectoid.IntegralPermanence.PreTilt
 import PaperLib.RingTheory.WittVector.Truncated
 import TauCeti.RingTheory.Jacobson.Associated
-import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair
-import TauCeti.RingTheory.WittVector.Primitive.Quotient
 
 /-!
 # Integral Perfectoid Kernel Regularity, Permanence, and the Plus-Ring Bridge
@@ -31,9 +30,9 @@ plus-ring bridge for integral perfectoid rings:
    `isIntegralPerfectoid_congr`, `instProd`, `of_prod_left`, `of_prod_right`,
    `isIntegralPerfectoid_prod_iff`).
 2. **Plus rings of perfectoid Tate rings and nontrivial witnesses**:
-   every ring of integral elements `R⁺ ⊆ R°` of a perfectoid Tate
-   ring `R` is integral perfectoid (`TauCeti.Huber.IsRingOfIntegralElements.isIntegralPerfectoid`,
-   `TauCeti.Perfectoid.IsPerfectoidTateRing.instIsIntegralPerfectoidPowerBoundedSubring`), and
+   combining `TauCeti.Huber.IsRingOfIntegralElements.isIntegralPerfectoid` (from
+   `TauCeti.RingTheory.Perfectoid.Pair`) with product permanence gives
+   `TauCeti.Perfectoid.IsPerfectoidTateRing.instIsIntegralPerfectoidPowerBoundedSubring`, and
    `TauCeti.Perfectoid.exists_nontrivial_isIntegralPerfectoid_and_not` exhibits nontrivial positive
    and negative witnesses (`𝒪_{ℂ_p} × 𝔽_p`, `ℤ_p`, and `𝔽_p[X]`).
 
@@ -50,8 +49,7 @@ plus-ring bridge for integral perfectoid rings:
   `TauCeti.Perfectoid.IsIntegralPerfectoid.of_prod_left`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.of_prod_right`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.isIntegralPerfectoid_prod_iff`
-* `TauCeti.Huber.IsRingOfIntegralElements.isIntegralPerfectoid`,
-  `TauCeti.Perfectoid.IsPerfectoidTateRing.instIsIntegralPerfectoidPowerBoundedSubring`,
+* `TauCeti.Perfectoid.IsPerfectoidTateRing.instIsIntegralPerfectoidPowerBoundedSubring`,
   `TauCeti.Perfectoid.exists_nontrivial_isIntegralPerfectoid_and_not`
 -/
 
@@ -512,188 +510,6 @@ end Permanence
 end IsIntegralPerfectoid
 
 end TauCeti.Perfectoid
-
-namespace TauCeti.Huber.IsRingOfIntegralElements
-
-open TauCeti.Perfectoid
-
-private theorem theta_kernel_principal_of_isRingOfIntegralElements {p : ℕ} [Fact p.Prime]
-    {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
-    [IsTateRing R] [CompleteSpace R] [T2Space R] [IsPerfectoidTateRing p R] {Rplus : Subring R}
-    (hplus : IsRingOfIntegralElements Rplus) (r : PseudoUniformizerRoots p R)
-    {ϖ c : Rplus} (hϖ_eq : (ϖ : R) = r.root 1) (hpc : (p : Rplus) = ϖ ^ p * c)
-    (hnil_c : IsTopologicallyNilpotent (c : R)) [IsAdicComplete (span {ϖ}) Rplus]
-    [Fact ¬IsUnit (p : Rplus)] [IsAdicComplete (span {(p : Rplus)}) Rplus] :
-    (RingHom.ker (WittVector.fontaineTheta Rplus p)).IsPrincipal := by
-  have hp_prime : p.Prime := Fact.out
-  have : IsUniform R := IsPerfectoidTateRing.isUniform p (R := R)
-  have hϖ_pu : IsPseudoUniformizer (ϖ : R) := hϖ_eq ▸ r.isPseudoUniformizer_root 1
-  have hϖ_dvd_p : ϖ ∣ (p : Rplus) := (dvd_pow_self ϖ hp_prime.ne_zero).trans ⟨c, hpc⟩
-  have hpnil : IsTopologicallyNilpotent (p : R) := by
-    have hpR : (p : R) = (ϖ : R) ^ p * (c : R) := by exact_mod_cast hpc
-    exact hpR ▸
-      (hplus.isPowerBounded_of_mem (Rplus.pow_mem ϖ.2 p)).isTopologicallyNilpotent_mul hnil_c
-  let : Fact (IsTopologicallyNilpotent (p : R)) := ⟨hpnil⟩
-  let piU : uniformTilt p R := uniformTilt.mk (fun n ↦ r.root (n + 1))
-    (fun n ↦ r.root_succ_pow (n + 1))
-  have hpi_coeff (n : ℕ) : uniformTilt.coeff p R n piU = r.root (n + 1) :=
-    uniformTilt.coeff_mk _ _ n
-  have hpi_sharp : IsPseudoUniformizer (uniformTilt.coeff p R 0 piU) :=
-    hpi_coeff 0 ▸ hϖ_eq ▸ hϖ_pu
-  let : IsTateRing (uniformTilt p R) := uniformTilt.isTateRing_of_sharp hpi_sharp
-  let : IsPerfectoidTateRing p (uniformTilt p R) :=
-    uniformTilt.isPerfectoidTateRing_of_sharp hpi_sharp
-  have : IsUniform (uniformTilt p R) := IsPerfectoidTateRing.isUniform p
-  have hplus_tilt : IsRingOfIntegralElements (uniformTilt.plusSubring p hplus) :=
-    uniformTilt.isRingOfIntegralElements_plusSubring hplus
-  let piPlus : uniformTilt.plusSubring p hplus :=
-    ⟨piU, uniformTilt.mem_plusSubring_iff_coeff_zero.mpr (by rw [hpi_coeff, ← hϖ_eq]; exact ϖ.2)⟩
-  have hpiU_pu : IsPseudoUniformizer (piPlus : uniformTilt p R) :=
-    isPseudoUniformizer_iff.mpr
-      ⟨uniformTilt.isUnit_iff_coeff_zero.mpr hpi_sharp.isUnit,
-        uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mpr hpi_sharp.isTopologicallyNilpotent⟩
-  have : IsAdicComplete (span {piPlus}) (uniformTilt.plusSubring p hplus) :=
-    hplus_tilt.isAdicComplete_span_singleton piPlus hpiU_pu
-  let e : uniformTilt.plusSubring p hplus ≃+* PreTilt Rplus p :=
-    uniformTilt.plusEquiv hplus (span {(p : Rplus)})
-  let w : PreTilt Rplus p := e piPlus
-  have : IsAdicComplete (span {w}) (PreTilt Rplus p) := by
-    have hmap : (span {piPlus}).map (e : uniformTilt.plusSubring p hplus →+* PreTilt Rplus p) =
-        span {w} := by
-      rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom]
-    exact hmap ▸ (IsAdicComplete.congr_ringEquiv (span {piPlus}) e).mpr inferInstance
-  have hw_untilt : w.untilt = ϖ := by
-    apply Subtype.ext
-    have h1 := uniformTilt.coeff_zero_plusEquiv_symm hplus (span {(p : Rplus)}) w
-    have h2 : (e.symm w : uniformTilt.plusSubring p hplus) = piPlus := e.symm_apply_apply piPlus
-    rw [show ((uniformTilt.plusEquiv hplus (span {(p : Rplus)})).symm w :
-      uniformTilt.plusSubring p hplus) = piPlus from h2] at h1
-    change (Perfection.teichmuller₀ p (span {(p : Rplus)}) w : R) = (ϖ : R)
-    exact h1.symm.trans ((hpi_coeff 0).trans hϖ_eq.symm)
-  obtain ⟨γ, hγ⟩ := _root_.surjective_fontaineTheta (hplus.surjective_frobenius_modP (p := p)) c
-  let α : WittVector p (PreTilt Rplus p) := -(WittVector.teichmuller p (w ^ (p - 1)) * γ)
-  let ξ : WittVector p (PreTilt Rplus p) :=
-    (p : WittVector p (PreTilt Rplus p)) + WittVector.teichmuller p w * α
-  have hξ_ker : WittVector.fontaineTheta Rplus p ξ = 0 := by
-    have hmul : WittVector.teichmuller p w * α = -(WittVector.teichmuller p (w ^ p) * γ) := by
-      simp only [α, mul_neg, ← mul_assoc, ← map_mul, ← pow_succ',
-        Nat.sub_add_cancel hp_prime.one_le]
-    rw [show ξ = p + WittVector.teichmuller p w * α from rfl, hmul, map_add, map_natCast, map_neg,
-      map_mul, WittVector.fontaineTheta_teichmuller, map_pow, hw_untilt, hγ, hpc]
-    ring
-  have hw_jac : w ∈ Ideal.jacobson ⊥ := by
-    have hϖ_jac : ϖ ∈ Ideal.jacobson (⊥ : Ideal Rplus) := by
-      have hj := IsAdicComplete.le_jacobson (span {ϖ}) (mem_span_singleton_self ϖ)
-      rwa [← Ideal.jacobson_bot] at hj
-    exact PreTilt.mem_jacobson_of_coeff_zero_mem hϖ_jac
-      (by rw [← PreTilt.mk_untilt_eq_coeff_zero, hw_untilt])
-  have hξ_dist : ξ.IsDistinguished :=
-    isDistinguished_p_add_teichmuller_mul_of_mem_jacobson hw_jac α
-  have hw_dvd_ξ0 : w ∣ ξ.coeff 0 := by
-    change w ∣ ((p : WittVector p (PreTilt Rplus p)) + WittVector.teichmuller p w * α).coeff 0
-    rw [WittVector.add_coeff_zero, WittVector.coeff_p_zero, zero_add, WittVector.mul_coeff_zero,
-      WittVector.teichmuller_coeff_zero]
-    exact dvd_mul_right w (α.coeff 0)
-  have hquot_comp : IsAdicComplete
-      (span {Ideal.Quotient.mk (span {ξ}) (WittVector.teichmuller p w)})
-      (WittVector p (PreTilt Rplus p) ⧸ span {ξ}) :=
-    hξ_dist.isAdicComplete_quotient (Ideal.le_radical (mem_span_singleton.mpr hw_dvd_ξ0))
-  have hϖ_nzd : ϖ ∈ Rplus⁰ := mem_nonZeroDivisors_iff_left.mpr fun z hz ↦ Subtype.ext <| by
-    have hzR : (ϖ : R) * (z : R) = 0 := by
-      simpa only [Subring.coe_mul, ZeroMemClass.coe_zero] using congrArg Subtype.val hz
-    exact hϖ_pu.isUnit.mul_right_inj.mp (hzR.trans (mul_zero (ϖ : R)).symm)
-  have hstep_ker {x : WittVector p (PreTilt Rplus p)}
-      (hx : WittVector.fontaineTheta Rplus p x = 0) :
-      ∃ y z : WittVector p (PreTilt Rplus p),
-        x = ξ * y + WittVector.teichmuller p w * z ∧ WittVector.fontaineTheta Rplus p z = 0 := by
-    have hx0_untilt_p : (p : Rplus) ∣ (x.coeff 0).untilt := by
-      rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, PreTilt.mk_untilt_eq_coeff_zero,
-        ← WittVector.mk_fontaineTheta, hx, map_zero]
-    have hsharp_pi : uniformTilt.plusSharp p hplus piPlus = ϖ :=
-      Subtype.ext ((uniformTilt.coe_plusSharp hplus piPlus).trans ((hpi_coeff 0).trans hϖ_eq.symm))
-    have hker_sharp := uniformTilt.ker_sharpQuot hplus (π := piPlus) hpi_sharp.isUnit
-      (hsharp_pi.symm ▸ hϖ_dvd_p)
-    have he_symm_mem : e.symm (x.coeff 0) ∈ span {piPlus} := by
-      rw [← hker_sharp, RingHom.mem_ker, uniformTilt.sharpQuot_apply,
-        Ideal.Quotient.eq_zero_iff_mem, hsharp_pi, mem_span_singleton]
-      have hsharp_eq : uniformTilt.plusSharp p hplus (e.symm (x.coeff 0)) = (x.coeff 0).untilt :=
-        Subtype.ext ((uniformTilt.coe_plusSharp hplus _).trans
-          (uniformTilt.coeff_zero_plusEquiv_symm hplus (span {(p : Rplus)}) (x.coeff 0)))
-      exact hsharp_eq.symm ▸ hϖ_dvd_p.trans hx0_untilt_p
-    obtain ⟨q, hq⟩ := mem_span_singleton.mp he_symm_mem
-    have hw_dvd_x0 : w ∣ x.coeff 0 := ⟨e q, by rw [← map_mul, ← hq, e.apply_symm_apply]⟩
-    have hx_mem : x ∈ span {ξ, WittVector.teichmuller p w} := by
-      rw [hξ_dist.span_pair_teichmuller_eq hw_dvd_ξ0, WittVector.mem_span_p_teichmuller_iff]
-      exact hw_dvd_x0
-    obtain ⟨y, z, rfl⟩ := Submodule.mem_span_pair.mp hx_mem
-    refine ⟨y, z, by ring, ?_⟩
-    have hθ : WittVector.fontaineTheta Rplus p (y • ξ + z • WittVector.teichmuller p w) = 0 := hx
-    simp only [smul_eq_mul, map_add, map_mul, hξ_ker, mul_zero, zero_add,
-      WittVector.fontaineTheta_teichmuller, hw_untilt] at hθ
-    exact mem_nonZeroDivisors_iff_left.mp hϖ_nzd _ (mul_comm (z.fontaineTheta Rplus p) ϖ ▸ hθ)
-  have hpow_ker (n : ℕ) : ∀ {x : WittVector p (PreTilt Rplus p)},
-      WittVector.fontaineTheta Rplus p x = 0 →
-        Ideal.Quotient.mk (span {ξ}) x ∈
-          span {Ideal.Quotient.mk (span {ξ}) (WittVector.teichmuller p w)} ^ n := by
-    induction n with
-    | zero => intro x _; simp
-    | succ n ih =>
-      intro x hx
-      obtain ⟨y, z, rfl, hz⟩ := hstep_ker hx
-      have hmk : Ideal.Quotient.mk (span {ξ}) (ξ * y + WittVector.teichmuller p w * z) =
-          Ideal.Quotient.mk (span {ξ}) (WittVector.teichmuller p w) *
-            Ideal.Quotient.mk (span {ξ}) z := by
-        rw [map_add, map_mul, map_mul,
-          Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self ξ), zero_mul, zero_add]
-      rw [hmk, pow_succ']
-      exact Ideal.mul_mem_mul (mem_span_singleton_self _) (ih hz)
-  refine ⟨⟨ξ, le_antisymm (fun x hx ↦ ?_) ?_⟩⟩
-  · rw [← Ideal.Quotient.eq_zero_iff_mem]
-    refine IsHausdorff.haus hquot_comp.toIsHausdorff (Ideal.Quotient.mk (span {ξ}) x) fun n ↦ ?_
-    rw [smul_eq_mul, Ideal.mul_top, SModEq.zero]
-    exact hpow_ker n (RingHom.mem_ker.mp hx)
-  · rw [span_singleton_le_iff_mem, RingHom.mem_ker]
-    exact hξ_ker
-
-/-- Every ring of integral elements `R⁺ ⊆ R°` of a perfectoid Tate ring `R` at `p` is an integral
-perfectoid ring at `p`. -/
-theorem isIntegralPerfectoid {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [UniformSpace R]
-    [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R] [CompleteSpace R] [T2Space R]
-    [IsPerfectoidTateRing p R] {Rplus : Subring R} (hplus : IsRingOfIntegralElements Rplus) :
-    IsIntegralPerfectoid p Rplus := by
-  have hp_prime : p.Prime := Fact.out
-  have : IsUniform R := IsPerfectoidTateRing.isUniform p (R := R)
-  obtain ⟨r⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := R)
-  obtain ⟨c₀, hc₀⟩ := r.rootPB_pow_dvd 0
-  let ϖ : Rplus := ⟨r.root 1, hplus.mem_of_isTopologicallyNilpotent
-    (r.isPseudoUniformizer_root 1).isTopologicallyNilpotent⟩
-  have hϖ_pu : IsPseudoUniformizer (ϖ : R) := r.isPseudoUniformizer_root 1
-  have hnil_c : IsTopologicallyNilpotent ((r.rootPB 0 : R) ^ (p - 1) * (c₀ : R)) := by
-    rw [r.coe_rootPB, mul_comm]
-    exact (mem_powerBoundedSubring.mp c₀.2).isTopologicallyNilpotent_mul
-      (r.isPseudoUniformizer_root_zero.isTopologicallyNilpotent.pow
-        (Nat.sub_pos_of_lt hp_prime.one_lt).ne')
-  let c : Rplus := ⟨(r.rootPB 0 : R) ^ (p - 1) * (c₀ : R),
-    hplus.mem_of_isTopologicallyNilpotent hnil_c⟩
-  have hpc : (p : Rplus) = ϖ ^ p * c := by
-    apply Subtype.ext
-    have hcR : (p : R) = r.root 0 ^ p * (c₀ : R) := by
-      simpa only [map_natCast, map_mul, map_pow, Subring.subtype_apply, r.coe_rootPB]
-        using congrArg (powerBoundedSubring R).subtype hc₀
-    simp only [ϖ, c, Subring.coe_natCast, Subring.coe_mul, Subring.coe_pow, r.coe_rootPB]
-    rw [r.root_succ_pow 0, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hp_prime.one_le, hcR]
-  have : IsAdicComplete (span {ϖ}) Rplus := hplus.isAdicComplete_span_singleton ϖ hϖ_pu
-  exact {
-    exists_adic_element := ⟨ϖ, ⟨c, hpc⟩, inferInstance⟩
-    frobenius_surjective :=
-      (TauCeti.surjective_pow_modP_iff (p := p) Rplus).mpr hplus.exists_natCast_dvd_sub_pow
-    theta_kernel_principal := fun hp hc ↦
-      let : Fact (¬IsUnit (p : Rplus)) := ⟨hp⟩
-      let := hc
-      theta_kernel_principal_of_isRingOfIntegralElements hplus r rfl hpc hnil_c
-  }
-
-end TauCeti.Huber.IsRingOfIntegralElements
 
 namespace TauCeti.Perfectoid
 

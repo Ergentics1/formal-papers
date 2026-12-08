@@ -639,8 +639,8 @@ theorem chartHermitian_eq_conjTranspose_mul {n : ℕ} (b : Module.Basis (Fin n) 
   simpa [hbasis] using h2
 
 /-- For Kähler `σ`, `chartHermitian b σ p w` is positive definite everywhere on the chart. -/
-theorem posDef_chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (p : M)
+theorem posDef_chartHermitian [FiniteDimensional ℂ E] {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (p : M)
     {w : Fin n → ℂ} (hw : chartCenter b p w ∈ (chartAt E p).target) :
     (chartHermitian b σ p w).PosDef := by
   obtain ⟨P, hP, hEq⟩ := chartHermitian_eq_conjTranspose_mul b p hw
@@ -664,8 +664,9 @@ theorem posDef_chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
   exact (Matrix.posDef_iff_dotProduct_mulVec.mp hpos).2 hPv
 
 /-- Coordinate invariance of `tr(M_σ⁻¹ M_τ)` in centered charts. -/
-theorem chartHermitian_inv_mul_trace_eq {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem chartHermitian_inv_mul_trace_eq [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : τ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (p : M)
     {w : Fin n → ℂ} (hw : chartCenter b p w ∈ (chartAt E p).target) :
     ((chartHermitian b σ p w)⁻¹ * chartHermitian b τ p w).trace =
@@ -691,8 +692,9 @@ theorem chartHermitian_inv_mul_trace_eq {n : ℕ} (b : Module.Basis (Fin n) ℂ 
     Matrix.mul_nonsing_inv _ (Matrix.isUnit_iff_isUnit_det _ |>.mp hP), Matrix.one_mul]
 
 /-- Coordinate invariance of `det(M_τ).re / det(M_σ).re` in centered charts. -/
-theorem chartHermitian_det_ratio_eq {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem chartHermitian_det_ratio_eq [FiniteDimensional ℂ E]
+    {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : τ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (p : M)
     {w : Fin n → ℂ} (hw : chartCenter b p w ∈ (chartAt E p).target) :
     (chartHermitian b τ p w).det.re / (chartHermitian b σ p w).det.re =

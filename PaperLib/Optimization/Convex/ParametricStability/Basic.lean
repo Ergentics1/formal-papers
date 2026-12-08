@@ -38,7 +38,7 @@ Klatte–Kummer–Tammer 1983, Theorem 4.3.3; Klatte 1985, Theorem 1):
   and every selector on the domain is continuous (`isOpen_domOn_argminOn_of_strictQuasiconvexOn`,
   `continuousOn_selector_argminOn_of_strictQuasiconvexOn`).
 - **Sharpness witnesses**: positive quadratic family witness `g (x, t) = t * x ^ 2 - 2 * x` and
-  unbounded-solution sharpness witness `g (x, t) = t * x ^ 2` at `t = 0`.
+  unbounded-solution sharpness witness `g (x, t) = max 0 t * x ^ 2 + min 0 t * x` at `t = 0`.
 
 ## Main declarations
 
@@ -569,31 +569,37 @@ theorem exists_nontrivial_parametric_strictQuasiconvex_stability :
       nlinarith [sq_nonneg (y - t⁻¹)]
   · exact continuousOn_inv₀.mono fun t ht ↦ ne_of_gt ht
 
-/-- Sharpness witness: for `g (x, t) = t * x ^ 2` on `K = ℝ`, `T = ℝ`, `argminOn K (g · 0) = ℝ`
-is unbounded and `domOn ℝ = [0, ∞)` is not open at `0`, showing boundedness of `argminOn` at `t₀`
-is essential in `exists_nhdsWithin_nonempty_and_subset_of_quasiconvexOn`. -/
+/-- Sharpness witness: for `g (x, t) = max 0 t * x ^ 2 + min 0 t * x` on `K = ℝ`, `T = ℝ`, `g` is
+continuous and convex (hence quasiconvex) in `x` for every `t ∈ ℝ`, while `argminOn K (g · 0) = ℝ`
+is nonempty and unbounded and `domOn ℝ = [0, ∞)` is not open at `0`. Thus boundedness of `argminOn`
+at `t₀` is essential in `exists_nhdsWithin_nonempty_and_subset_of_quasiconvexOn`. -/
 theorem exists_unbounded_argminOn_not_open_domOn :
     ∃ g : ℝ × ℝ → ℝ,
       Continuous g ∧
-      (∀ t : ℝ, 0 ≤ t → QuasiconvexOn ℝ Set.univ (fun x ↦ g (x, t))) ∧
+      (∀ t : ℝ, QuasiconvexOn ℝ Set.univ (fun x ↦ g (x, t))) ∧
       ¬ Bornology.IsBounded (argminOn Set.univ (fun x ↦ g (x, 0))) ∧
       SetValued.domOn Set.univ (fun t ↦ argminOn Set.univ (fun x ↦ g (x, t))) = Set.Ici 0 := by
-  refine ⟨fun p ↦ p.2 * p.1 ^ 2, continuous_snd.mul (continuous_fst.pow 2), ?_, ?_, ?_⟩
-  · intro t ht
-    have hconv : ConvexOn ℝ Set.univ (fun x : ℝ ↦ t * x ^ 2) := by
+  refine ⟨fun p ↦ max 0 p.2 * p.1 ^ 2 + min 0 p.2 * p.1,
+    ((continuous_const.max continuous_snd).mul (continuous_fst.pow 2)).add
+      ((continuous_const.min continuous_snd).mul continuous_fst), ?_, ?_, ?_⟩
+  · intro t
+    have hconv : ConvexOn ℝ Set.univ (fun x : ℝ ↦ max 0 t * x ^ 2 + min 0 t * x) := by
       refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
       simp only [smul_eq_mul]
-      have hdiff : a * (t * x ^ 2) + b * (t * y ^ 2) - t * (a * x + b * y) ^ 2 =
-          t * (a * b * (x - y) ^ 2) := by
+      have hdiff :
+          a * (max 0 t * x ^ 2 + min 0 t * x) + b * (max 0 t * y ^ 2 + min 0 t * y) -
+            (max 0 t * (a * x + b * y) ^ 2 + min 0 t * (a * x + b * y)) =
+          max 0 t * (a * b * (x - y) ^ 2) := by
         have hb' : b = 1 - a := by linarith
         subst hb'
         ring
-      have hnn : 0 ≤ t * (a * b * (x - y) ^ 2) :=
-        mul_nonneg ht (mul_nonneg (mul_nonneg ha hb) (sq_nonneg _))
+      have hnn : 0 ≤ max 0 t * (a * b * (x - y) ^ 2) :=
+        mul_nonneg (le_max_left 0 t) (mul_nonneg (mul_nonneg ha hb) (sq_nonneg _))
       linarith
     exact hconv.quasiconvexOn
   · intro hbdd
-    have huniv : argminOn Set.univ (fun x : ℝ ↦ (0 : ℝ) * x ^ 2) = Set.univ := by
+    have huniv :
+        argminOn Set.univ (fun x : ℝ ↦ max 0 (0 : ℝ) * x ^ 2 + min 0 (0 : ℝ) * x) = Set.univ := by
       ext x; simp [mem_argminOn_iff]
     rw [huniv] at hbdd
     obtain ⟨R, hR⟩ := hbdd.subset_ball (0 : ℝ)
@@ -606,14 +612,14 @@ theorem exists_unbounded_argminOn_not_open_domOn :
     · rintro ⟨x, _, hmin⟩
       by_contra hneg
       push Not at hneg
-      have hle : t * x ^ 2 ≤ t * (|x| + 1) ^ 2 := hmin (Set.mem_univ (|x| + 1))
-      have hsq : x ^ 2 < (|x| + 1) ^ 2 := by
-        have h1 : x ^ 2 = |x| ^ 2 := (sq_abs x).symm
-        nlinarith [abs_nonneg x]
-      nlinarith
+      have hle : max 0 t * x ^ 2 + min 0 t * x ≤
+          max 0 t * (x + 1) ^ 2 + min 0 t * (x + 1) := hmin (Set.mem_univ (x + 1))
+      rw [max_eq_left hneg.le, min_eq_right hneg.le] at hle
+      linarith
     · intro ht
       refine ⟨0, Set.mem_univ _, fun y _ ↦ ?_⟩
-      change t * 0 ^ 2 ≤ t * y ^ 2
+      change max 0 t * 0 ^ 2 + min 0 t * 0 ≤ max 0 t * y ^ 2 + min 0 t * y
+      rw [max_eq_right ht, min_eq_left ht]
       nlinarith [sq_nonneg y]
 
 end Witnesses

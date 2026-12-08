@@ -22,7 +22,7 @@ import TauCeti.Analysis.Complex.UniformLimit
 # Multivariate Holomorphic Banach Algebras $H^\infty(G)$, $A(G)$, and Bergman Space $B(G)$
 
 Develops `Complex.HInftyAlg` ($H^\infty(G)$), `Complex.DomainAlg` ($A(G)$), and the multivariate
-Bergman space `Complex.bergmanSpace` ($B(G) = \mathrm{Hol}(G) \cap L^2(G)$): closedness and
+Bergman space `Complex.domainBergmanSpace` ($B(G) = \mathrm{Hol}(G) \cap L^2(G)$): closedness and
 completeness, point-evaluation characters and adjoint spectral map, radial dilations, polynomial
 density and Gelfand spectrum homeomorphisms on unit polydiscs and unit Euclidean balls, continuous
 injective embeddings $A(G) \hookrightarrow H^\infty(G) \hookrightarrow B(G)$ with Bergman density,
@@ -689,7 +689,7 @@ section BergmanSpace
 variable {n : ℕ} {G : Set (Fin n → ℂ)}
 
 /-- The multivariate Bergman space $B(G) = \mathrm{Hol}(G) \cap L^2(G) \subseteq L^2(G)$. -/
-noncomputable def bergmanSpace (G : Set (Fin n → ℂ)) :
+noncomputable def domainBergmanSpace (G : Set (Fin n → ℂ)) :
     Submodule ℂ (Lp ℂ 2 (volume.restrict G)) where
   carrier := {u | ∃ f : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ f G ∧ u =ᵐ[volume.restrict G] f}
   zero_mem' := ⟨0, differentiableOn_const 0, by simpa using Lp.coeFn_zero ℂ 2 (volume.restrict G)⟩
@@ -698,14 +698,14 @@ noncomputable def bergmanSpace (G : Set (Fin n → ℂ)) :
   smul_mem' := by rintro c u ⟨f, hf, hu⟩; exact ⟨c • f, hf.const_smul c,
     (Lp.coeFn_smul c u).trans (hu.const_smul c)⟩
 
-/-- Explicit carrier formula for `Complex.bergmanSpace`. -/
-lemma bergmanSpace_def (G : Set (Fin n → ℂ)) :
-    (bergmanSpace G : Set (Lp ℂ 2 (volume.restrict G))) =
+/-- Explicit carrier formula for `Complex.domainBergmanSpace`. -/
+lemma domainBergmanSpace_def (G : Set (Fin n → ℂ)) :
+    (domainBergmanSpace G : Set (Lp ℂ 2 (volume.restrict G))) =
       {u : Lp ℂ 2 (volume.restrict G) |
         ∃ f : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ f G ∧ u =ᵐ[volume.restrict G] f} := rfl
 
-@[simp, grind =] lemma mem_bergmanSpace_iff {u : Lp ℂ 2 (volume.restrict G)} :
-    u ∈ bergmanSpace G ↔
+@[simp, grind =] lemma mem_domainBergmanSpace_iff {u : Lp ℂ 2 (volume.restrict G)} :
+    u ∈ domainBergmanSpace G ↔
       ∃ f : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ f G ∧ u =ᵐ[volume.restrict G] f := Iff.rfl
 
 /-- Every bounded holomorphic function on a bounded open set `G ⊆ Fin n → ℂ` lies in $L^2(G)$. -/
@@ -718,9 +718,9 @@ theorem HInftyAlg.memLp_bcfZeroExtendOn (hG : IsOpen G) (hGb : Bornology.IsBound
 
 /-- Continuous linear embedding $H^\infty(G) \hookrightarrow B(G)$ on bounded open `G`. -/
 noncomputable def HInftyAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) :
-    HInftyAlg G →L[ℂ] bergmanSpace G := by
+    HInftyAlg G →L[ℂ] domainBergmanSpace G := by
   let m (f : HInftyAlg G) := HInftyAlg.memLp_bcfZeroExtendOn hG hGb f
-  let T : HInftyAlg G →ₗ[ℂ] bergmanSpace G :=
+  let T : HInftyAlg G →ₗ[ℂ] domainBergmanSpace G :=
     { toFun := fun f ↦ ⟨(m f).toLp (bcfZeroExtendOn G f.1),
         ⟨bcfZeroExtendOn G f.1, f.2, (m f).coeFn_toLp⟩⟩
       map_add' := fun f g ↦ by
@@ -748,7 +748,7 @@ noncomputable def HInftyAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded
 
 /-- `HInftyAlg.toBergman f` equals `bcfZeroExtendOn G f.1` almost everywhere on `G`. -/
 theorem HInftyAlg.coeFn_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) (f : HInftyAlg G) :
-    ((HInftyAlg.toBergman hG hGb f : bergmanSpace G) : Lp ℂ 2 (volume.restrict G))
+    ((HInftyAlg.toBergman hG hGb f : domainBergmanSpace G) : Lp ℂ 2 (volume.restrict G))
       =ᵐ[volume.restrict G] bcfZeroExtendOn G f.1 :=
   (HInftyAlg.memLp_bcfZeroExtendOn hG hGb f).coeFn_toLp
 
@@ -757,7 +757,7 @@ theorem HInftyAlg.toBergman_injective (hG : IsOpen G) (hGb : Bornology.IsBounded
     Function.Injective (HInftyAlg.toBergman hG hGb) := fun f g hfg ↦ by
   have hae : bcfZeroExtendOn G f.1 =ᵐ[volume.restrict G] bcfZeroExtendOn G g.1 :=
     (HInftyAlg.coeFn_toBergman hG hGb f).symm.trans
-      ((congrArg (fun u : bergmanSpace G ↦ (u : Lp ℂ 2 (volume.restrict G))) hfg) ▸
+      ((congrArg (fun u : domainBergmanSpace G ↦ (u : Lp ℂ 2 (volume.restrict G))) hfg) ▸
         HInftyAlg.coeFn_toBergman hG hGb g)
   apply Subtype.ext; ext z
   simpa only [bcfZeroExtendOn_of_mem G _ z.2] using
@@ -765,7 +765,7 @@ theorem HInftyAlg.toBergman_injective (hG : IsOpen G) (hGb : Bornology.IsBounded
 
 /-- Continuous linear embedding $A(G) \hookrightarrow B(G)$ factoring through $H^\infty(G)$. -/
 noncomputable def DomainAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) :
-    DomainAlg G →L[ℂ] bergmanSpace G :=
+    DomainAlg G →L[ℂ] domainBergmanSpace G :=
   (HInftyAlg.toBergman hG hGb).comp ((DomainAlg.toHInftyAlg G).toLinearMap.mkContinuous 1 fun f ↦
     by rw [one_mul]; exact (DomainAlg.norm_toHInftyAlg_eq G f).le)
 
@@ -819,7 +819,7 @@ theorem DomainAlg.denseRange_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounde
     (hrad : ∀ r ∈ Ico (0 : ℝ) 1, ∀ z ∈ closure G, (r : ℂ) • z ∈ G) :
     DenseRange (DomainAlg.toBergman hG hGb) := by
   rw [Metric.denseRange_iff]; intro u ε hε
-  obtain ⟨f, hf_hol, hu_ae⟩ := mem_bergmanSpace_iff.mp u.2
+  obtain ⟨f, hf_hol, hu_ae⟩ := mem_domainBergmanSpace_iff.mp u.2
   have hf_memLp : MemLp f 2 (volume.restrict G) := (Lp.memLp u.1).ae_eq hu_ae
   obtain ⟨φ, hφ_supp, hφ_close, hφ_cont, _⟩ :=
     ((memLp_indicator_iff_restrict hG.measurableSet.nullMeasurableSet).mpr
@@ -970,7 +970,7 @@ private lemma not_differentiableOn_conj_coord (n : ℕ) :
     rw [← mul_one Complex.I, ← smul_eq_mul, map_smul, h1, smul_eq_mul, mul_one]
   exact Complex.I_ne_zero (by linear_combination (hlin.symm.trans hI) / 2)
 
-/-- Positive witness: `coord 0` is nonzero in `DomainAlg` and `bergmanSpace`. -/
+/-- Positive witness: `coord 0` is nonzero in `DomainAlg` and `domainBergmanSpace`. -/
 theorem exists_nonzero_domainAlg_and_bergman_polydisc (n : ℕ) :
     let hGb : Bornology.IsBounded (ball (0 : Fin (n + 1) → ℂ) 1) := isBounded_ball
     DomainAlg.coord hGb 0 ≠ 0 ∧
@@ -998,10 +998,10 @@ theorem exists_notMem_domainAlg_polydisc (n : ℕ) :
     (hf.congr fun z hz ↦ (bcfZeroExtendOn_of_mem _ f (subset_closure hz)).symm)⟩
 
 /-- Negative witness: the $L^2$-class of $z \mapsto \overline{z_0}$ on $\mathbb{D}^{n+1}$ is not
-in `bergmanSpace`. -/
+in `domainBergmanSpace`. -/
 theorem exists_notMem_bergmanSpace_polydisc (n : ℕ) :
     ∃ u : Lp ℂ 2 (volume.restrict (ball (0 : Fin (n + 1) → ℂ) 1)),
-      u ∉ bergmanSpace (ball (0 : Fin (n + 1) → ℂ) 1) := by
+      u ∉ domainBergmanSpace (ball (0 : Fin (n + 1) → ℂ) 1) := by
   have : IsFiniteMeasure (volume.restrict (ball (0 : Fin (n + 1) → ℂ) 1)) :=
     ⟨by simpa only [Measure.restrict_apply_univ] using isBounded_ball.measure_lt_top⟩
   have hmem : MemLp (fun z : Fin (n + 1) → ℂ ↦ star (z 0)) 2
@@ -1010,7 +1010,7 @@ theorem exists_notMem_bergmanSpace_polydisc (n : ℕ) :
       filter_upwards [ae_restrict_mem isOpen_ball.measurableSet] with z hz
       rw [norm_star]; exact (norm_le_pi_norm z 0).trans (mem_ball_zero_iff.mp hz).le)
   refine ⟨hmem.toLp _, fun hu ↦ ?_⟩
-  obtain ⟨g, hg_hol, hgu⟩ := mem_bergmanSpace_iff.mp hu
+  obtain ⟨g, hg_hol, hgu⟩ := mem_domainBergmanSpace_iff.mp hu
   exact not_differentiableOn_conj_coord n (hg_hol.congr (Measure.eqOn_open_of_ae_eq
     (hmem.coeFn_toLp.symm.trans hgu) isOpen_ball
     (continuous_star.comp (continuous_apply 0)).continuousOn hg_hol.continuousOn))

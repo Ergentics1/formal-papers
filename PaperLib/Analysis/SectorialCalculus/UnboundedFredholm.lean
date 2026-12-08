@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Fredholm.EssentialSpectrum
 public import PaperLib.Analysis.SectorialCalculus.ExtendedCalculus
+public import PaperLib.Analysis.UnboundedOperator.WeylSpectrum
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 
 import Mathlib.Analysis.Normed.Operator.Banach
@@ -29,7 +30,7 @@ normalized-resolvent reduction $(z I - A) R(\zeta, A) = (z - \zeta) R(\zeta, A) 
   `Complex.tendsto_openSector_extendedHInftyLimitAtInfty`,
   `Complex.tendsto_openSector_extendedHInftyLimitAtZero`,
   `Complex.tendsto_extendedHInftyLimitAtInfty`, `Complex.tendsto_extendedHInftyLimitAtZero`.
-- **Unbounded Fredholm spectra**: `LinearPMap.pointSpectrum`, `LinearPMap.shiftLinearMap`,
+- **Unbounded Fredholm spectra**: `LinearPMap.shiftLinearMap`,
   `LinearPMap.IsFredholmShift`, `LinearPMap.fredholmIndex`, `LinearPMap.essentialSpectrum`,
   `LinearPMap.extendedSpectrum`, `LinearPMap.extendedEssentialSpectrum`.
 - **Bounded agreement & similarity invariance**:
@@ -485,23 +486,6 @@ namespace LinearPMap
 section UnboundedSpectra
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-
-/-- The **point spectrum** (set of eigenvalues) of a partial linear operator $A : D(A) \to X$. -/
-def pointSpectrum (A : X →ₗ.[ℂ] X) : Set ℂ :=
-  {z | ∃ x : A.domain, (x : X) ≠ 0 ∧ A x = z • (x : X)}
-
-/-- Definitional unfolding of `LinearPMap.pointSpectrum`. -/
-lemma pointSpectrum_def (A : X →ₗ.[ℂ] X) :
-    A.pointSpectrum = {z | ∃ x : A.domain, (x : X) ≠ 0 ∧ A x = z • (x : X)} := by rfl
-
-@[simp, grind =]
-lemma mem_pointSpectrum_iff (A : X →ₗ.[ℂ] X) {z : ℂ} :
-    z ∈ A.pointSpectrum ↔ ∃ x : A.domain, (x : X) ≠ 0 ∧ A x = z • (x : X) := Iff.rfl
-
-/-- Every eigenvalue lies in the spectrum: $\sigma_{\mathrm{p}}(A) \subseteq \sigma(A)$. -/
-theorem pointSpectrum_subset_spectrum (A : X →ₗ.[ℂ] X) : A.pointSpectrum ⊆ A.spectrum := by
-  rintro z ⟨x, hx0, hAx⟩; rw [mem_spectrum_iff]; intro hz
-  exact hx0 (congrArg Subtype.val (eq_zero_of_apply_eq_smul hz x hAx))
 
 /-- The shifted operator $z I - A : D(A) \to X$ as a $\mathbb{C}$-linear map. -/
 def shiftLinearMap (A : X →ₗ.[ℂ] X) (z : ℂ) : A.domain →ₗ[ℂ] X where

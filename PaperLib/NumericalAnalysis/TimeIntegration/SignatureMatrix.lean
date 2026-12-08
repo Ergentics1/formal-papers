@@ -39,7 +39,8 @@ equation) and finite entries represent highest derivative orders.
   `NumericalAnalysis.diffRowSig`, `NumericalAnalysis.diffMultiSig`,
   `NumericalAnalysis.sigVal_diffRowSig`, `NumericalAnalysis.sigVal_diffMultiSig`.
 - Concrete `Fin 2` witnesses: `NumericalAnalysis.daeIndexOneSig`,
-  `NumericalAnalysis.isCanonicalOffsets_daeIndexOneSig`,
+  `NumericalAnalysis.isCanonicalOffsets_daeIndexOneSig`, `NumericalAnalysis.daeIndexTwoSig`,
+  `NumericalAnalysis.isCanonicalOffsets_daeIndexTwoSig`,
   `NumericalAnalysis.exists_signatureMatrix_witnesses`.
 -/
 
@@ -352,28 +353,93 @@ theorem IsFeasibleOffsets.normalizeOffsets [Nonempty ι]
   refine ⟨(isNormalizedOffsets_normalizeOffsets_fst c d).1, fun i j ↦ ?_⟩
   rw [normalizeOffsets_sub_eq]; exact h.entry_le i j
 
-/-- The structural index `ν_S(c) = max_i max(c_i, 0)` of an equation-offset vector `c`. -/
-def structuralIndex (c : ι → ℤ) : ℕ := Finset.univ.sup fun i ↦ (c i).toNat
+/-- Pryce's structural index `ν_S(c, d)` of an offset pair `(c, d)`:
+`max_i max(c_i, 0)` when every variable offset is positive (`0 < d j`, no algebraic variables),
+and `max_i max(c_i, 0) + 1` when some variable offset satisfies `d j ≤ 0` (in particular,
+`d j = 0` for an algebraic variable). -/
+def structuralIndex (c d : ι → ℤ) : ℕ :=
+  (Finset.univ.sup fun i ↦ (c i).toNat) + if ∃ j : ι, d j ≤ 0 then 1 else 0
 
-theorem structuralIndex_def (c : ι → ℤ) :
-    structuralIndex c = Finset.univ.sup fun i ↦ (c i).toNat := rfl
+theorem structuralIndex_def (c d : ι → ℤ) :
+    structuralIndex c d =
+      (Finset.univ.sup fun i ↦ (c i).toNat) + if ∃ j : ι, d j ≤ 0 then 1 else 0 := rfl
+
+/-- When every variable offset is positive (`0 < d j`), `structuralIndex c d` equals
+`max_i max(c_i, 0)`. -/
+theorem structuralIndex_eq_sup_of_pos {c d : ι → ℤ} (hd : ∀ j, 0 < d j) :
+    structuralIndex c d = Finset.univ.sup fun i ↦ (c i).toNat := by
+  have hnot : ¬ ∃ j : ι, d j ≤ 0 := by push Not; exact hd
+  simp [structuralIndex, hnot]
+
+/-- When some variable offset satisfies `d j ≤ 0`, `structuralIndex c d` equals
+`max_i max(c_i, 0) + 1`. -/
+theorem structuralIndex_eq_sup_add_one_of_exists_le_zero {c d : ι → ℤ} (hd : ∃ j, d j ≤ 0) :
+    structuralIndex c d = (Finset.univ.sup fun i ↦ (c i).toNat) + 1 := by
+  simp [structuralIndex, hd]
+
+/-- When some variable offset equals `0` (an algebraic variable), `structuralIndex c d` equals
+`max_i max(c_i, 0) + 1`. -/
+theorem structuralIndex_eq_sup_add_one_of_exists_eq_zero {c d : ι → ℤ} (hd : ∃ j, d j = 0) :
+    structuralIndex c d = (Finset.univ.sup fun i ↦ (c i).toNat) + 1 :=
+  structuralIndex_eq_sup_add_one_of_exists_le_zero (hd.imp fun _ hj ↦ hj.le)
 
 @[simp, grind =]
-theorem structuralIndex_zero : structuralIndex (0 : ι → ℤ) = 0 := by simp [structuralIndex]
+theorem structuralIndex_zero (d : ι → ℤ) :
+    structuralIndex (0 : ι → ℤ) d = if ∃ j : ι, d j ≤ 0 then 1 else 0 := by
+  simp [structuralIndex]
 
-theorem toNat_le_structuralIndex (c : ι → ℤ) (i : ι) : (c i).toNat ≤ structuralIndex c :=
-  Finset.le_sup (f := fun k ↦ (c k).toNat) (Finset.mem_univ i)
+theorem structuralIndex_zero_of_pos {d : ι → ℤ} (hd : ∀ j, 0 < d j) :
+    structuralIndex (0 : ι → ℤ) d = 0 := by
+  rw [structuralIndex_eq_sup_of_pos hd]; simp
 
-/-- Every equation offset `c i` is bounded above by `(structuralIndex c : ℤ)`. -/
-theorem le_structuralIndex (c : ι → ℤ) (i : ι) : c i ≤ (structuralIndex c : ℤ) :=
-  (Int.self_le_toNat (c i)).trans (Nat.cast_le.mpr (toNat_le_structuralIndex c i))
+theorem structuralIndex_zero_of_exists_eq_zero {d : ι → ℤ} (hd : ∃ j, d j = 0) :
+    structuralIndex (0 : ι → ℤ) d = 1 := by
+  rw [structuralIndex_eq_sup_add_one_of_exists_eq_zero hd]; simp
 
-/-- When `ι` is nonempty and `0 ≤ c i` for all `i`, some equation attains `structuralIndex c`. -/
-theorem exists_eq_structuralIndex [Nonempty ι] {c : ι → ℤ} (hc : ∀ i, 0 ≤ c i) :
-    ∃ i, c i = (structuralIndex c : ℤ) := by
+theorem toNat_le_structuralIndex (c d : ι → ℤ) (i : ι) : (c i).toNat ≤ structuralIndex c d :=
+  (Finset.le_sup (f := fun k ↦ (c k).toNat) (Finset.mem_univ i)).trans (Nat.le_add_right _ _)
+
+/-- Every equation offset `c i` is bounded above by `(structuralIndex c d : ℤ)`. -/
+theorem le_structuralIndex (c d : ι → ℤ) (i : ι) : c i ≤ (structuralIndex c d : ℤ) :=
+  (Int.self_le_toNat (c i)).trans (Nat.cast_le.mpr (toNat_le_structuralIndex c d i))
+
+/-- When `ι` is nonempty, `0 ≤ c i` for all `i`, and `0 < d j` for all `j`, some equation attains
+`structuralIndex c d`. -/
+theorem exists_eq_structuralIndex [Nonempty ι] {c d : ι → ℤ} (hc : ∀ i, 0 ≤ c i)
+    (hd : ∀ j, 0 < d j) : ∃ i, c i = (structuralIndex c d : ℤ) := by
   obtain ⟨i₀, _, hi₀⟩ :=
     Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty fun i ↦ (c i).toNat
-  exact ⟨i₀, by rw [structuralIndex_def, hi₀, Int.toNat_of_nonneg (hc i₀)]⟩
+  exact ⟨i₀, by rw [structuralIndex_eq_sup_of_pos hd, hi₀, Int.toNat_of_nonneg (hc i₀)]⟩
+
+/-- When `ι` is nonempty, `0 ≤ c i` for all `i`, and some variable offset satisfies `d j ≤ 0`,
+some equation satisfies `c i + 1 = structuralIndex c d`. -/
+theorem exists_add_one_eq_structuralIndex [Nonempty ι] {c d : ι → ℤ} (hc : ∀ i, 0 ≤ c i)
+    (hd : ∃ j, d j ≤ 0) : ∃ i, c i + 1 = (structuralIndex c d : ℤ) := by
+  obtain ⟨i₀, _, hi₀⟩ :=
+    Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty fun i ↦ (c i).toNat
+  refine ⟨i₀, ?_⟩
+  rw [structuralIndex_eq_sup_add_one_of_exists_le_zero hd, Nat.cast_add, Nat.cast_one, hi₀,
+    Int.toNat_of_nonneg (hc i₀)]
+
+/-- Shifting a nonnegative offset pair `(c, d)` with an algebraic variable (`d j = 0`) upward by
+`1` leaves `structuralIndex` unchanged: every shifted variable offset becomes positive while the
+maximum equation offset increases by `1`. -/
+theorem structuralIndex_add_one_of_exists_eq_zero [Nonempty ι] {c d : ι → ℤ}
+    (hc : ∀ i, 0 ≤ c i) (hd_nonneg : ∀ j, 0 ≤ d j) (hd0 : ∃ j, d j = 0) :
+    structuralIndex (fun i ↦ c i + 1) (fun j ↦ d j + 1) = structuralIndex c d := by
+  have hd_pos : ∀ j, 0 < d j + 1 := fun j ↦ by have := hd_nonneg j; omega
+  rw [structuralIndex_eq_sup_of_pos hd_pos,
+    structuralIndex_eq_sup_add_one_of_exists_eq_zero hd0]
+  apply le_antisymm
+  · refine Finset.sup_le fun i _ ↦ ?_
+    have hci : (c i + 1).toNat = (c i).toNat + 1 := by have := hc i; omega
+    rw [hci]
+    exact Nat.add_le_add_right (Finset.le_sup (f := fun k ↦ (c k).toNat) (Finset.mem_univ i)) 1
+  · obtain ⟨i₀, _, hi₀⟩ :=
+      Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty fun i ↦ (c i).toNat
+    have hci₀ : (c i₀ + 1).toNat = (c i₀).toNat + 1 := by have := hc i₀; omega
+    rw [hi₀, ← hci₀]
+    exact Finset.le_sup (f := fun k ↦ (c k + 1).toNat) (Finset.mem_univ i₀)
 
 /-- Weak duality for a single permutation `σ`: `transversalVal S σ ≤ ∑ j, d j - ∑ i, c i`. -/
 theorem transversalVal_le_offsets {S : Matrix ι ι (WithBot ℤ)} {c d : ι → ℤ}
@@ -489,6 +555,26 @@ theorem IsTightOffsets.isFeasibleOffsets {S : Matrix ι ι (WithBot ℤ)} {c d :
 
 theorem IsTightOffsets.sigVal_ne_bot {S : Matrix ι ι (WithBot ℤ)} {c d : ι → ℤ}
     (h : IsTightOffsets S c d) : sigVal S ≠ ⊥ := h.2 ▸ WithBot.coe_ne_bot
+
+/-- For any nonnegative signature matrix `S`, every tight offset pair `(c, d)` has nonnegative
+variable offsets `0 ≤ d j`. -/
+theorem IsTightOffsets.nonneg_d {S : Matrix ι ι (WithBot ℤ)} {c d : ι → ℤ}
+    (hS : IsNonnegSignature S) (ht : IsTightOffsets S c d) (j : ι) : 0 ≤ d j := by
+  obtain ⟨σ, hσ⟩ := exists_isHighestValTransversal_of_sigVal_ne_bot ht.sigVal_ne_bot
+  have hne : S (σ.symm j) j ≠ ⊥ := by
+    have h := hσ.isFiniteTransversal (σ.symm j)
+    rwa [Equiv.apply_symm_apply] at h
+  exact ht.1.nonneg_d_of_nonneg_entry (hS.nonneg_of_ne_bot hne)
+
+/-- For a nonnegative signature matrix `S` and tight offsets `(c, d)`, `structuralIndex c d`
+equals `max_i (c i).toNat + 1` if some `d j = 0` and `max_i (c i).toNat` otherwise. -/
+theorem IsTightOffsets.structuralIndex_eq {S : Matrix ι ι (WithBot ℤ)} {c d : ι → ℤ}
+    (hS : IsNonnegSignature S) (ht : IsTightOffsets S c d) :
+    structuralIndex c d =
+      (Finset.univ.sup fun i ↦ (c i).toNat) + if ∃ j : ι, d j = 0 then 1 else 0 := by
+  have hiff : (∃ j : ι, d j ≤ 0) ↔ ∃ j : ι, d j = 0 :=
+    ⟨fun ⟨j, hj⟩ ↦ ⟨j, le_antisymm hj (ht.nonneg_d hS j)⟩, fun ⟨j, hj⟩ ↦ ⟨j, hj.le⟩⟩
+  rw [structuralIndex_def, if_congr hiff rfl rfl]
 
 /-- Shifting both `c` and `d` upward by a nonnegative integer `m` preserves tightness. -/
 theorem IsTightOffsets.add_const {S : Matrix ι ι (WithBot ℤ)} {c d : ι → ℤ}
@@ -858,39 +944,79 @@ end Triangular
 /-! ### Concrete `Fin 2` positive and negative witnesses -/
 
 /-- Canonical `Fin 2` signature matrix of a semi-explicit index-1 DAE (`S 0 0 = 1`, `S 0 1 = 0`,
-`S 1 0 = 0`, `S 1 1 = ⊥`). -/
+`S 1 0 = 0`, `S 1 1 = 0`). -/
 def daeIndexOneSig : Matrix (Fin 2) (Fin 2) (WithBot ℤ) :=
+  Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then (1 : WithBot ℤ) else 0
+
+theorem daeIndexOneSig_def : daeIndexOneSig =
+    Matrix.of fun (i j : Fin 2) ↦ if i = 0 ∧ j = 0 then (1 : WithBot ℤ) else 0 := rfl
+
+@[simp, grind =] theorem daeIndexOneSig_apply (i j : Fin 2) :
+    daeIndexOneSig i j = if i = 0 ∧ j = 0 then (1 : WithBot ℤ) else 0 := rfl
+
+/-- Canonical offsets `(c, d) = (0, ![1, 0])` for `daeIndexOneSig`, having structural value `1`
+and structural index `1` (`max_i c_i = 0` plus `1` from the algebraic variable `d 1 = 0`). -/
+theorem isCanonicalOffsets_daeIndexOneSig : IsNonnegSignature daeIndexOneSig ∧
+      IsHighestValTransversal daeIndexOneSig (Equiv.refl (Fin 2)) ∧
+      sigVal daeIndexOneSig = 1 ∧
+      IsCanonicalOffsets daeIndexOneSig 0 (fun j ↦ if j = 0 then 1 else 0) ∧
+      structuralIndex (0 : Fin 2 → ℤ) (fun j : Fin 2 ↦ if j = 0 then (1 : ℤ) else 0) = 1 := by
+  have hnonneg : IsNonnegSignature daeIndexOneSig := fun i j ↦ by
+    fin_cases i <;> fin_cases j <;> simp
+  let d₀ : Fin 2 → ℤ := fun j ↦ if j = 0 then 1 else 0
+  have hfeas : IsFeasibleOffsets daeIndexOneSig 0 d₀ :=
+    ⟨fun _ ↦ le_rfl, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [d₀]⟩
+  obtain ⟨hhvt, htight⟩ := isHighestValTransversal_and_isTightOffsets_of_forall_eq hfeas
+    (σ := Equiv.refl (Fin 2)) fun i ↦ by fin_cases i <;> simp [d₀]
+  have hsig1 : sigVal daeIndexOneSig = 1 := by rw [htight.2]; simp [d₀]
+  have hcan : IsCanonicalOffsets daeIndexOneSig 0 d₀ := by
+    refine ⟨htight, fun c' d' ht' ↦ ?_⟩
+    have heq' := (isTightOffsets_and_isHighestValTransversal_iff ht'.1 hhvt).mp ht'
+    have h00 : d' 0 - c' 0 = 1 := by simpa using heq' 0
+    have h11 : d' 1 - c' 1 = 0 := by simpa using heq' 1
+    have hc'0 : 0 ≤ c' 0 := ht'.1.nonneg_c 0
+    have hc'1 : 0 ≤ c' 1 := ht'.1.nonneg_c 1
+    exact ⟨fun i ↦ by fin_cases i <;> simp <;> omega,
+      fun j ↦ by fin_cases j <;> simp [d₀] <;> omega⟩
+  have hidx : structuralIndex (0 : Fin 2 → ℤ) d₀ = 1 :=
+    structuralIndex_zero_of_exists_eq_zero ⟨1, by simp [d₀]⟩
+  exact ⟨hnonneg, hhvt, hsig1, hcan, hidx⟩
+
+/-- Canonical `Fin 2` signature matrix of a semi-explicit Hessenberg index-2 DAE
+(`S 0 0 = 1`, `S 0 1 = 0`, `S 1 0 = 0`, `S 1 1 = ⊥`). -/
+def daeIndexTwoSig : Matrix (Fin 2) (Fin 2) (WithBot ℤ) :=
   Matrix.of fun i j ↦
     if i = 0 then (if j = 0 then (1 : WithBot ℤ) else 0)
     else (if j = 0 then (0 : WithBot ℤ) else ⊥)
 
-theorem daeIndexOneSig_def : daeIndexOneSig = Matrix.of fun (i j : Fin 2) ↦
+theorem daeIndexTwoSig_def : daeIndexTwoSig = Matrix.of fun (i j : Fin 2) ↦
       if i = 0 then (if j = 0 then (1 : WithBot ℤ) else 0)
       else (if j = 0 then (0 : WithBot ℤ) else ⊥) := rfl
 
-@[simp, grind =] theorem daeIndexOneSig_apply (i j : Fin 2) : daeIndexOneSig i j =
+@[simp, grind =] theorem daeIndexTwoSig_apply (i j : Fin 2) : daeIndexTwoSig i j =
       if i = 0 then (if j = 0 then (1 : WithBot ℤ) else 0)
       else (if j = 0 then (0 : WithBot ℤ) else ⊥) := rfl
 
-/-- Canonical offsets `(c, d) = (![0, 1], ![1, 0])` for `daeIndexOneSig`, having structural value
-`0` and structural index `1`. -/
-theorem isCanonicalOffsets_daeIndexOneSig : IsNonnegSignature daeIndexOneSig ∧
-      IsHighestValTransversal daeIndexOneSig (Equiv.swap 0 1) ∧
-      sigVal daeIndexOneSig = 0 ∧
-      IsCanonicalOffsets daeIndexOneSig (fun i ↦ if i = 0 then 0 else 1)
+/-- Canonical offsets `(c, d) = (![0, 1], ![1, 0])` for `daeIndexTwoSig`, having structural value
+`0` and structural index `2` (`max_i c_i = 1` plus `1` from the algebraic variable `d 1 = 0`). -/
+theorem isCanonicalOffsets_daeIndexTwoSig : IsNonnegSignature daeIndexTwoSig ∧
+      IsHighestValTransversal daeIndexTwoSig (Equiv.swap 0 1) ∧
+      sigVal daeIndexTwoSig = 0 ∧
+      IsCanonicalOffsets daeIndexTwoSig (fun i ↦ if i = 0 then 0 else 1)
         (fun j ↦ if j = 0 then 1 else 0) ∧
-      structuralIndex (fun i : Fin 2 ↦ if i = 0 then (0 : ℤ) else 1) = 1 := by
-  have hnonneg : IsNonnegSignature daeIndexOneSig := fun i j ↦ by
+      structuralIndex (fun i : Fin 2 ↦ if i = 0 then (0 : ℤ) else 1)
+        (fun j : Fin 2 ↦ if j = 0 then (1 : ℤ) else 0) = 2 := by
+  have hnonneg : IsNonnegSignature daeIndexTwoSig := fun i j ↦ by
     fin_cases i <;> fin_cases j <;> simp
   let c₀ : Fin 2 → ℤ := fun i ↦ if i = 0 then 0 else 1
   let d₀ : Fin 2 → ℤ := fun j ↦ if j = 0 then 1 else 0
-  have hfeas : IsFeasibleOffsets daeIndexOneSig c₀ d₀ :=
+  have hfeas : IsFeasibleOffsets daeIndexTwoSig c₀ d₀ :=
     ⟨fun i ↦ by fin_cases i <;> simp [c₀],
       fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [c₀, d₀]⟩
   obtain ⟨hhvt, htight⟩ := isHighestValTransversal_and_isTightOffsets_of_forall_eq hfeas
     (σ := Equiv.swap 0 1) fun i ↦ by fin_cases i <;> simp [c₀, d₀]
-  have hsig0 : sigVal daeIndexOneSig = 0 := by rw [htight.2]; simp [c₀, d₀, Fin.sum_univ_two]
-  have hcan : IsCanonicalOffsets daeIndexOneSig c₀ d₀ := by
+  have hsig0 : sigVal daeIndexTwoSig = 0 := by rw [htight.2]; simp [c₀, d₀, Fin.sum_univ_two]
+  have hcan : IsCanonicalOffsets daeIndexTwoSig c₀ d₀ := by
     refine ⟨htight, fun c' d' ht' ↦ ?_⟩
     have heq' := (isTightOffsets_and_isHighestValTransversal_iff ht'.1 hhvt).mp ht'
     have h01 : d' 1 - c' 0 = 0 := by simpa using heq' 0
@@ -899,7 +1025,10 @@ theorem isCanonicalOffsets_daeIndexOneSig : IsNonnegSignature daeIndexOneSig ∧
     have hc'0 : 0 ≤ c' 0 := ht'.1.nonneg_c 0
     exact ⟨fun i ↦ by fin_cases i <;> simp [c₀] <;> omega,
       fun j ↦ by fin_cases j <;> simp [d₀] <;> omega⟩
-  exact ⟨hnonneg, hhvt, hsig0, hcan, by simp [structuralIndex, Fin.univ_succ]⟩
+  have hidx : structuralIndex c₀ d₀ = 2 := by
+    rw [structuralIndex_eq_sup_add_one_of_exists_eq_zero ⟨1, by simp [d₀]⟩]
+    simp [c₀, Fin.univ_succ]
+  exact ⟨hnonneg, hhvt, hsig0, hcan, hidx⟩
 
 /-- Non-vacuity and non-tautology witnesses on `Fin 2` for every signature-matrix predicate. -/
 theorem exists_signatureMatrix_witnesses :
@@ -910,8 +1039,9 @@ theorem exists_signatureMatrix_witnesses :
     (∃ S : Matrix (Fin 2) (Fin 2) (WithBot ℤ), sigVal S = ⊥ ∧ ¬ ∃ c d, IsTightOffsets S c d) ∧
     (∃ (c d : Fin 2 → ℤ), IsFeasibleOffsets daeIndexOneSig c d ∧
       ¬ IsTightOffsets daeIndexOneSig c d ∧ ¬ IsNormalizedOffsets (fun _ : Fin 2 ↦ (1 : ℤ))) := by
-  obtain ⟨hnn, hhvt, hsig0, _, _⟩ := isCanonicalOffsets_daeIndexOneSig
-  refine ⟨⟨daeIndexOneSig, hnn⟩, ?_, ⟨daeIndexOneSig, Equiv.swap 0 1, hhvt, fun h ↦ h 1 (by simp)⟩,
+  obtain ⟨hnn, _, hsig1, _, _⟩ := isCanonicalOffsets_daeIndexOneSig
+  obtain ⟨_, hhvt₂, _, _, _⟩ := isCanonicalOffsets_daeIndexTwoSig
+  refine ⟨⟨daeIndexOneSig, hnn⟩, ?_, ⟨daeIndexTwoSig, Equiv.swap 0 1, hhvt₂, fun h ↦ h 1 (by simp)⟩,
     ?_, ?_⟩
   · refine ⟨Matrix.of (fun _ _ ↦ ((-1 : ℤ) : WithBot ℤ)), fun h ↦ ?_⟩
     rcases h 0 0 with hbot | hge <;> [simp at hbot; simp at hge]
@@ -923,7 +1053,7 @@ theorem exists_signatureMatrix_witnesses :
   · refine ⟨fun _ ↦ 0, fun _ ↦ 1,
       ⟨fun _ ↦ le_rfl, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp⟩,
       fun ht ↦ ?_, fun hnorm ↦ ?_⟩
-    · have h := ht.2; rw [hsig0] at h; simp at h
+    · have h := ht.2; rw [hsig1] at h; simp at h
     · obtain ⟨_, hi⟩ := hnorm.2 inferInstance; exact one_ne_zero hi
 
 end NumericalAnalysis

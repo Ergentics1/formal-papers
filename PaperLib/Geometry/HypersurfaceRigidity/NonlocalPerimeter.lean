@@ -5,7 +5,10 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import PaperLib.Geometry.HypersurfaceRigidity.EuclideanMeanCurvature
 
+import PaperLib.Geometry.Euclidean.HypersurfaceRigidity.NonlocalDivergence
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -16,30 +19,27 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 
 Euclidean theory of the nonlocal $s$-perimeter functional, principal-value fractional mean
 curvature ($\omega_{n-2}$-normalized for `2 ≤ n` and unnormalized for `1 ≤ n`), boundary divergence
-representation, existence and positivity of constant nonlocal mean curvature on balls for
-$s \in (0, 1/2)$, $C^{1,\gamma}$ bounded open sets, the one-dimensional nonlocal Alexandrov
-characterisation for preconnected sets, and strict non-constancy on two disjoint balls.
+representation on $C^2$ bounded open sets for $s \in (0, 1/2)$, existence and positivity of
+constant nonlocal mean curvature on balls for $s \in (0, 1/2)$, $C^{1,\gamma}$ bounded open sets,
+one-dimensional nonlocal Alexandrov rigidity without connectedness, and strict non-constancy on two
+disjoint balls.
 
 ## Main declarations
 
-* `nonlocalPerimeter`, `signedIndicator`, `unitSphereArea`, `unitSphereArea_pos`.
-* `nonlocalMeanCurvatureUnnormTrunc`, `nonlocalMeanCurvatureTrunc`,
-  `HasNonlocalMeanCurvatureUnnorm`, `HasNonlocalMeanCurvature`, `nonlocalMeanCurvature`,
-  `nonlocalMeanCurvature_ball_const_on_sphere`, `exists_hasNonlocalMeanCurvatureUnnorm_ball`,
+* `nonlocalPerimeter`, `signedIndicator`, `unitSphereArea`, `nonlocalMeanCurvatureUnnormTrunc`,
+  `nonlocalMeanCurvatureTrunc`, `HasNonlocalMeanCurvatureUnnorm`, `HasNonlocalMeanCurvature`,
+  `nonlocalMeanCurvature`, `exists_hasNonlocalMeanCurvatureUnnorm_ball`,
   `exists_hasNonlocalMeanCurvature_ball`.
 * `nonlocalMeanCurvatureBoundary`, `nonlocalDivField`, `div_nonlocalDivField`,
-  `integrableOn_signedIndicator_div_norm_rpow`.
-* `nonlocalMeanCurvatureUnnormTrunc_two_disjoint_balls_sub_eq`,
-  `nonlocalMeanCurvatureTrunc_two_disjoint_balls_sub_eq`,
-  `nonlocalMeanCurvatureUnnorm_two_disjoint_balls_lt`,
+  `integrableOn_nonlocalMeanCurvatureBoundary`,
+  `hasNonlocalMeanCurvature_nonlocalMeanCurvatureBoundary`,
+  `nonlocalMeanCurvature_eq_nonlocalMeanCurvatureBoundary`,
+  `hasNonlocalMeanCurvature_halfSpace_zero`, `not_exists_hasNonlocalMeanCurvature_empty`.
+* `nonlocalMeanCurvatureUnnorm_two_disjoint_balls_lt`,
   `nonlocalMeanCurvature_two_disjoint_balls_lt`,
   `not_constant_nonlocalMeanCurvatureUnnorm_two_disjoint_balls`,
-  `not_constant_nonlocalMeanCurvature_two_disjoint_balls`,
-  `hasNonlocalMeanCurvature_halfSpace_zero`, `not_exists_hasNonlocalMeanCurvature_empty`.
-* `IsC1HolderBoundedOpen`, `isC1HolderBoundedOpen_ball`,
-  `isC1HolderBoundedOpen_two_disjoint_balls`, `nonlocal_alexandrov_unnorm_dim_one`,
-  `two_disjoint_balls_isC1HolderBoundedOpen_and_not_const_nonlocal`,
-  `two_disjoint_balls_isC1HolderBoundedOpen_and_not_const_nonlocalUnnorm`.
+  `not_constant_nonlocalMeanCurvature_two_disjoint_balls`, `IsC1HolderBoundedOpen`,
+  `nonlocal_alexandrov_unnorm_dim_one`.
 -/
 
 public section
@@ -446,86 +446,15 @@ theorem nonlocalDivField_def (n : ℕ) (s : ℝ) (p x : EuclideanSpace ℝ (Fin 
 $\mathrm{div}\, (|x - p|^{-n - 2s}(x - p)) = -2s\, |x - p|^{-n - 2s}$ for every $x \neq p$. -/
 theorem div_nonlocalDivField {n : ℕ} (s : ℝ) {p x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ p) :
     ∑ i : Fin n, fderiv ℝ (nonlocalDivField n s p) x (EuclideanSpace.single i 1) i =
-      -(2 * s) * ‖x - p‖ ^ (-(n : ℝ) - 2 * s) := by
-  set α : ℝ := -(n : ℝ) - 2 * s; have hnorm_pos : 0 < ‖x - p‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
-  have hsub : HasFDerivAt (· - p) (ContinuousLinearMap.id ℝ (Euc n)) x :=
-    (hasFDerivAt_id x).sub_const p
-  have hsq : HasFDerivAt (fun y : Euc n ↦ ‖y - p‖ ^ 2) ((2 : ℝ) • innerSL ℝ (x - p)) x := by
-    convert hsub.norm_sq using 1; ext v; simp [two_smul]
-  have hscalar_sq : HasFDerivAt (fun y : Euc n ↦ ‖y - p‖ ^ α)
-      (((α / 2) * (‖x - p‖ ^ 2) ^ (α / 2 - 1)) • ((2 : ℝ) • innerSL ℝ (x - p))) x := by
-    have hc := (Real.hasDerivAt_rpow_const (p := α / 2)
-      (Or.inl (pow_pos hnorm_pos 2).ne')).comp_hasFDerivAt x hsq
-    rwa [show ((fun t : ℝ ↦ t ^ (α / 2)) ∘ fun y : Euc n ↦ ‖y - p‖ ^ 2) = fun y ↦ ‖y - p‖ ^ α from
-      funext fun y ↦ by
-        simp only [Function.comp_apply]
-        rw [← Real.rpow_natCast ‖y - p‖ 2, ← Real.rpow_mul (norm_nonneg _)]
-        congr 1; push_cast; ring] at hc
-  have hfield : HasFDerivAt (nonlocalDivField n s p) ((‖x - p‖ ^ α) • ContinuousLinearMap.id ℝ
-    (Euc n) + (((α / 2) * (‖x - p‖ ^ 2) ^ (α / 2 - 1)) • ((2 : ℝ) • innerSL ℝ (x - p))).smulRight
-      (x - p)) x := hscalar_sq.smul hsub
-  rw [hfield.fderiv]; have hpow_simp : (‖x - p‖ ^ 2) ^ (α / 2 - 1) = ‖x - p‖ ^ (α - 2) := by
-    rw [← Real.rpow_natCast ‖x - p‖ 2, ← Real.rpow_mul hnorm_pos.le]; congr 1; push_cast; ring
-  have hterm : ∀ i : Fin n, ((‖x - p‖ ^ α) • ContinuousLinearMap.id ℝ (Euc n) +
-      (((α / 2) * (‖x - p‖ ^ 2) ^ (α / 2 - 1)) • ((2 : ℝ) • innerSL ℝ (x - p))).smulRight
-        (x - p)) (EuclideanSpace.single i 1) i =
-      ‖x - p‖ ^ α + α * ‖x - p‖ ^ (α - 2) * ((x - p) i) ^ 2 := fun i ↦ by
-    simp only [FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, innerSL_apply_apply, Pi.add_apply, Pi.smul_apply,
-      PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, hpow_simp]
-    rw [EuclideanSpace.inner_single_right, one_mul, starRingEnd_apply, star_trivial,
-      show (EuclideanSpace.single i (1 : ℝ)) i = 1 from by simp [EuclideanSpace.single]]; ring
-  simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  have hsum_sq : ∑ i : Fin n, ((x - p) i) ^ 2 = ‖x - p‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]; exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [Real.norm_eq_abs, sq_abs]
-  rw [hsum_sq, mul_assoc, ← Real.rpow_natCast ‖x - p‖ 2, ← Real.rpow_add hnorm_pos,
-    show α - 2 + (2 : ℕ) = α by push_cast; ring, ← add_mul,
-    show (n : ℝ) + α = -(2 * s) by dsimp [α]; ring]
+      -(2 * s) * ‖x - p‖ ^ (-(n : ℝ) - 2 * s) :=
+  PaperLib.HypersurfaceRigidity.div_rieszKernelField s hx
 
 /-! ### Exterior integrability and non-constancy on two disjoint balls -/
 
-private theorem indicator_compl_ball_inv_rpow {n : ℕ} (s ε : ℝ) :
-    (Metric.ball (0 : Euc n) ε)ᶜ.indicator (fun x : Euc n ↦ 1 / ‖x‖ ^ ((n : ℝ) + 2 * s)) =
-      fun x ↦ (Set.Ici ε).indicator (fun r : ℝ ↦ r ^ (-((n : ℝ) + 2 * s))) ‖x‖ := by
-  ext x; by_cases hx : x ∈ (Metric.ball (0 : Euc n) ε)ᶜ
-  · have hge : ‖x‖ ∈ Set.Ici ε := by simpa [Metric.mem_ball, dist_zero_right] using hx
-    rw [Set.indicator_of_mem hx, Set.indicator_of_mem hge, one_div, Real.rpow_neg (norm_nonneg x)]
-  · have hlt : ‖x‖ ∉ Set.Ici ε := by simpa [Metric.mem_ball, dist_zero_right] using hx
-    rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hlt]
-
 private theorem integrableOn_inv_norm_rpow_compl_ball {n : ℕ} (hn : 1 ≤ n) {s ε : ℝ}
     (hs : 0 < s) (hε : 0 < ε) (p : Euc n) :
-    IntegrableOn (fun x : Euc n ↦ 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s)) (Metric.ball p ε)ᶜ volume := by
-  have : Nontrivial (Euc n) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hshift :
-      IntegrableOn (fun x : Euc n ↦ 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s)) (Metric.ball p ε)ᶜ volume ↔
-      IntegrableOn (fun x : Euc n ↦ 1 / ‖x‖ ^ ((n : ℝ) + 2 * s))
-        (Metric.ball (0 : Euc n) ε)ᶜ volume := by
-    have hiff := (measurePreserving_add_right (volume : Measure (Euc n)) p)
-      |>.integrableOn_comp_preimage (Homeomorph.addRight p).measurableEmbedding
-        (f := fun x : Euc n ↦ 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s)) (s := (Metric.ball p ε)ᶜ)
-    rw [show (· + p) ⁻¹' (Metric.ball p ε)ᶜ = (Metric.ball (0 : Euc n) ε)ᶜ by
-      ext x; simp [Metric.mem_ball, dist_eq_norm]] at hiff
-    simpa [Function.comp_def, add_sub_cancel_right] using hiff.symm
-  rw [hshift, ← integrable_indicator_iff measurableSet_ball.compl,
-    indicator_compl_ball_inv_rpow s ε, integrable_fun_norm_addHaar volume,
-    finrank_euclideanSpace_fin]
-  have hcongr : IntegrableOn (fun y : ℝ ↦ (Set.Ici ε).indicator (fun t : ℝ ↦ t ^ (-1 - 2 * s)) y)
-      (Set.Ioi 0) volume := by
-    rw [MeasureTheory.integrableOn_iff_integrable_of_support_subset]
-    · exact (integrable_indicator_iff measurableSet_Ici).2
-        ((integrableOn_Ioi_rpow_of_lt (by linarith) hε).congr_set_ae Ioi_ae_eq_Ici.symm)
-    · intro y hy; simp only [Function.mem_support, Set.indicator_apply_ne_zero] at hy
-      exact hε.trans_le hy.1
-  refine hcongr.congr_fun (fun y hy ↦ ?_) measurableSet_Ioi; have hy_pos : 0 < y := hy
-  by_cases hyε : y ∈ Set.Ici ε
-  · dsimp only; rw [Set.indicator_of_mem hyε, Set.indicator_of_mem hyε, smul_eq_mul,
-      ← Real.rpow_natCast y (n - 1), ← Real.rpow_add hy_pos]
-    congr 1; rw [Nat.cast_sub hn, Nat.cast_one]; ring
-  · dsimp only; rw [Set.indicator_of_notMem hyε, Set.indicator_of_notMem hyε, smul_zero]
+    IntegrableOn (fun x : Euc n ↦ 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s)) (Metric.ball p ε)ᶜ volume :=
+  PaperLib.HypersurfaceRigidity.integrableOn_inv_norm_rpow_compl_ball_riesz hn hs hε p
 
 /-- For every `1 ≤ n`, `0 < s`, `0 < ε`, and measurable set `Ω`, the truncated nonlocal mean
 curvature integrand is integrable on `(Metric.ball p ε)ᶜ`. -/
@@ -604,6 +533,26 @@ private theorem two_balls_geometry {n : ℕ} {r : ℝ} (hr : 0 < r) {c₁ c₂ :
     fun x hx ↦ by linarith [htri_ball p_in x hx, hc2_in],
     fun x hx ↦ by linarith [htri_ball p_out x hx, hc2_out], hlt⟩
 
+private theorem nonlocalMeanCurvatureUnnormTrunc_union_eq {n : ℕ} (hn : 1 ≤ n) {s ε : ℝ}
+    (hs : 0 < s) (hε : 0 < ε) {A K : Set (Euc n)} (hA : MeasurableSet A) (hK : MeasurableSet K)
+    (hdisj : Disjoint A K) {p : Euc n} (hsub : K ⊆ (Metric.ball p ε)ᶜ) :
+    nonlocalMeanCurvatureUnnormTrunc n s (A ∪ K) p ε =
+      nonlocalMeanCurvatureUnnormTrunc n s A p ε -
+        2 * ∫ x in K, 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s) := by
+  have hint1 := integrableOn_signedIndicator_div_norm_rpow hn hs hε hA p
+  have hint2 : IntegrableOn (fun x ↦ K.indicator (fun y ↦ 1 / ‖y - p‖ ^ ((n : ℝ) + 2 * s)) x)
+      (Metric.ball p ε)ᶜ volume :=
+    ((integrable_indicator_iff hK).2
+      ((integrableOn_inv_norm_rpow_compl_ball hn hs hε p).mono_set hsub)).integrableOn
+  unfold nonlocalMeanCurvatureUnnormTrunc
+  simp_rw [show ∀ x : Euc n, signedIndicator (A ∪ K) x / ‖x - p‖ ^ ((n : ℝ) + 2 * s) =
+        signedIndicator A x / ‖x - p‖ ^ ((n : ℝ) + 2 * s) -
+          2 * K.indicator (fun y ↦ 1 / ‖y - p‖ ^ ((n : ℝ) + 2 * s)) x from fun x ↦ by
+      rw [signedIndicator_union_eq_sub_two_indicator hdisj x]
+      by_cases hx : x ∈ K <;> simp [hx]; ring]
+  rw [integral_sub hint1 (hint2.const_mul 2), integral_const_mul, setIntegral_indicator hK,
+    Set.inter_eq_right.2 hsub]
+
 /-- Exact difference identity for the unnormalized truncated nonlocal mean curvature of two
 disjoint balls at the inner and outer poles of the first ball, for `1 ≤ n`. -/
 theorem nonlocalMeanCurvatureUnnormTrunc_two_disjoint_balls_sub_eq {n : ℕ} (hn : 1 ≤ n)
@@ -624,26 +573,10 @@ theorem nonlocalMeanCurvatureUnnormTrunc_two_disjoint_balls_sub_eq {n : ℕ} (hn
   have hso : Metric.ball c₂ r ⊆ (Metric.ball p_out ε)ᶜ := fun x hx ↦ by
     rw [Set.mem_compl_iff, Metric.mem_ball, dist_eq_norm, not_lt]
     linarith [show dist c₁ c₂ < ‖x - p_out‖ from hout_d x hx]
-  have hdecomp : ∀ p : Euc n, Metric.ball c₂ r ⊆ (Metric.ball p ε)ᶜ →
-      nonlocalMeanCurvatureUnnormTrunc n s Ω p ε =
-        nonlocalMeanCurvatureUnnormTrunc n s (Metric.ball c₁ r) p ε -
-          2 * ∫ x in Metric.ball c₂ r, 1 / ‖x - p‖ ^ ((n : ℝ) + 2 * s) := fun p hsub ↦ by
-    have hint1 := integrableOn_signedIndicator_div_norm_rpow hn hs hε
-      (Ω := Metric.ball c₁ r) measurableSet_ball p
-    have hint2 : IntegrableOn (fun x ↦ (Metric.ball c₂ r).indicator
-        (fun y ↦ 1 / ‖y - p‖ ^ ((n : ℝ) + 2 * s)) x) (Metric.ball p ε)ᶜ volume :=
-      ((integrable_indicator_iff measurableSet_ball).2
-        ((integrableOn_inv_norm_rpow_compl_ball hn hs hε p).mono_set hsub)).integrableOn
-    unfold nonlocalMeanCurvatureUnnormTrunc
-    simp_rw [show ∀ x : Euc n, signedIndicator Ω x / ‖x - p‖ ^ ((n : ℝ) + 2 * s) =
-          signedIndicator (Metric.ball c₁ r) x / ‖x - p‖ ^ ((n : ℝ) + 2 * s) -
-            2 * (Metric.ball c₂ r).indicator (fun y ↦ 1 / ‖y - p‖ ^ ((n : ℝ) + 2 * s)) x from
-      fun x ↦ by
-        rw [signedIndicator_union_eq_sub_two_indicator hdisj x]
-        by_cases hx : x ∈ Metric.ball c₂ r <;> simp [hx]; ring]
-    rw [integral_sub hint1 (hint2.const_mul 2), integral_const_mul,
-      setIntegral_indicator measurableSet_ball, Set.inter_eq_right.2 hsub]
-  rw [hdecomp p_out hso, hdecomp p_in hsi,
+  rw [nonlocalMeanCurvatureUnnormTrunc_union_eq hn hs hε measurableSet_ball measurableSet_ball
+      hdisj hso,
+    nonlocalMeanCurvatureUnnormTrunc_union_eq hn hs hε measurableSet_ball measurableSet_ball
+      hdisj hsi,
     nonlocalMeanCurvatureUnnormTrunc_ball_eq_of_mem_sphere s hp_out hp_in ε, integral_sub
       ((integrableOn_inv_norm_rpow_compl_ball hn hs hε p_in).mono_set hsi)
       ((integrableOn_inv_norm_rpow_compl_ball hn hs hε p_out).mono_set hso)]; ring
@@ -803,7 +736,15 @@ theorem not_exists_hasNonlocalMeanCurvature_empty {s : ℝ} (hs : 0 < s) :
   have heval : ∀ ε : ℝ, 0 < ε → nonlocalMeanCurvatureUnnormTrunc 2 s ∅ (0 : Euc 2) ε =
       (2 * volume.real (Metric.ball (0 : Euc 2) 1) / (2 * s)) * ε ^ (-(2 * s)) := fun ε hε ↦ by
     unfold nonlocalMeanCurvatureUnnormTrunc; simp_rw [signedIndicator_empty, sub_zero]
-    rw [← integral_indicator measurableSet_ball.compl, indicator_compl_ball_inv_rpow s ε,
+    have hind : (Metric.ball (0 : Euc 2) ε)ᶜ.indicator (fun x : Euc 2 ↦
+        1 / ‖x‖ ^ (((2 : ℕ) : ℝ) + 2 * s)) = fun x ↦ (Set.Ici ε).indicator
+        (fun r : ℝ ↦ r ^ (-(((2 : ℕ) : ℝ) + 2 * s))) ‖x‖ := funext fun x ↦ by
+      by_cases h : ε ≤ ‖x‖
+      · rw [Set.indicator_of_mem (by simpa [Metric.mem_ball, dist_zero_right] using h),
+          Set.indicator_of_mem h, one_div, Real.rpow_neg (norm_nonneg x)]
+      · rw [Set.indicator_of_notMem (by simpa [Metric.mem_ball, dist_zero_right] using h),
+          Set.indicator_of_notMem h]
+    rw [← integral_indicator measurableSet_ball.compl, hind,
       integral_fun_norm_addHaar volume, finrank_euclideanSpace_fin]
     have hIoi : ∫ y in Set.Ioi (0 : ℝ),
           y ^ (2 - 1) • (Set.Ici ε).indicator (fun r : ℝ ↦ r ^ (-(((2 : ℕ) : ℝ) + 2 * s))) y =
@@ -1164,14 +1105,6 @@ lemma isC1HolderBoundedOpen_iff (n : ℕ) (γ : ℝ) (Ω : Set (EuclideanSpace �
 theorem not_isC1HolderBoundedOpen_empty (n : ℕ) (γ : ℝ) : ¬ IsC1HolderBoundedOpen n γ ∅ :=
   fun h ↦ Set.not_nonempty_empty h.2.2.1
 
-private lemma hasGradientAt_norm_sub_sq_sub {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] (c : E) (r : ℝ) (x : E) :
-    HasGradientAt (fun y : E ↦ ‖y - c‖ ^ 2 - r ^ 2) ((2 : ℝ) • (x - c)) x := by
-  have h := ((hasFDerivAt_id x).sub_const c).norm_sq
-  have heq : 2 • (innerSL ℝ (x - c)).comp (ContinuousLinearMap.id ℝ E) =
-      InnerProductSpace.toDual ℝ E ((2 : ℝ) • (x - c)) := by ext v; simp
-  exact hasGradientAt_iff_hasFDerivAt.mpr ((heq ▸ h).sub_const (r ^ 2))
-
 private lemma ball_c1Holder_defining_fn {n : ℕ} (c : Euc n) {r γ : ℝ} (hr : 0 < r)
     (hγ : γ ∈ Set.Ioo (0 : ℝ) 1) {x : Euc n} (hx : x ∈ frontier (Metric.ball c r))
     {U : Set (Euc n)} (hUsub : U ⊆ Metric.ball x 1) :
@@ -1278,50 +1211,284 @@ theorem two_disjoint_balls_isC1HolderBoundedOpen_and_not_const_nonlocalUnnorm {n
   ⟨isC1HolderBoundedOpen_two_disjoint_balls hr ⟨by linarith, by linarith⟩ hsep,
     not_constant_nonlocalMeanCurvatureUnnorm_two_disjoint_balls hn hs0 hr hsep⟩
 
-/-- One-dimensional nonlocal Alexandrov rigidity: every preconnected $C^{1,\gamma}$ bounded open
-subset of `EuclideanSpace ℝ (Fin 1)` is an open Euclidean ball of positive radius. -/
-theorem nonlocal_alexandrov_unnorm_dim_one {γ : ℝ} {Ω : Set (EuclideanSpace ℝ (Fin 1))}
-    (hΩ : IsC1HolderBoundedOpen 1 γ Ω) (hconn : IsPreconnected Ω) :
+private noncomputable def euc1IsometryEquiv : Euc 1 ≃ᵢ ℝ :=
+  { toFun := fun x ↦ x 0, invFun := fun t ↦ EuclideanSpace.single 0 t
+    left_inv := fun x ↦ by ext i; rw [Fin.eq_zero i]; simp, right_inv := fun t ↦ by simp
+    isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
+      rw [dist_eq_norm, dist_eq_norm,
+        show x - y = EuclideanSpace.single 0 (x 0 - y 0) by ext i; rw [Fin.eq_zero i]; simp,
+        PiLp.norm_single] }
+
+private lemma euc1_norm_eq_abs (v : Euc 1) : ‖v‖ = |v 0| := by
+  rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs, Real.sqrt_sq_eq_abs]
+
+private lemma mem_frontier_of_mem_frontier_euc1_image {Ω : Set (Euc 1)} {p : ℝ}
+    (hp : p ∈ frontier (euc1IsometryEquiv '' Ω)) : euc1IsometryEquiv.symm p ∈ frontier Ω := by
+  rcases (by simpa using (euc1IsometryEquiv.toHomeomorph.image_frontier Ω).symm :
+    frontier (euc1IsometryEquiv '' Ω) = euc1IsometryEquiv '' frontier Ω) ▸ hp with ⟨x, hx, rfl⟩
+  simpa using hx
+
+private lemma c1Holder_dim_one_frontier_dichotomy {γ : ℝ} (hγ : 0 < γ)
+    {Ω : Set (Euc 1)} (hΩ : IsC1HolderBoundedOpen 1 γ Ω)
+    {p : ℝ} (hp : p ∈ frontier (euc1IsometryEquiv '' Ω)) :
+    ∃ δ > 0, (Disjoint (Set.Ioo (p - δ) p) (euc1IsometryEquiv '' Ω) ∧
+        Set.Ioo p (p + δ) ⊆ euc1IsometryEquiv '' Ω) ∨
+      (Set.Ioo (p - δ) p ⊆ euc1IsometryEquiv '' Ω ∧
+        Disjoint (Set.Ioo p (p + δ)) (euc1IsometryEquiv '' Ω)) := by
+  let e := euc1IsometryEquiv; have hp_fr := mem_frontier_of_mem_frontier_euc1_image hp
+  rcases (isC1HolderBoundedOpen_iff 1 γ Ω).mp hΩ with ⟨_, _, _, hreg⟩
+  rcases hreg (e.symm p) hp_fr with ⟨U, hU, hpU, φ, hφcd, hφΩ, hφfr, hg_ne, M, hM, hhold⟩
+  let g₀ : ℝ := gradient φ (e.symm p) 0
+  have hg₀_abs : 0 < |g₀| := by rw [← euc1_norm_eq_abs]; exact norm_pos_iff.mpr hg_ne
+  rcases Metric.isOpen_iff.mp hU (e.symm p) hpU with ⟨δU, hδU, hballU⟩
+  let δ₁ : ℝ := (|g₀| / (2 * (M + 1))) ^ (1 / γ); let δ : ℝ := min δU δ₁
+  have hδ : 0 < δ := lt_min hδU (Real.rpow_pos_of_pos (by positivity) _)
+  let ψ : ℝ → ℝ := fun t ↦ φ (e.symm t)
+  have hψp : ψ p = 0 := (hφfr (e.symm p) hpU).mp hp_fr
+  have hmemU : ∀ t ∈ Set.Ioo (p - δ) (p + δ), e.symm t ∈ U := fun t ht ↦ hballU <| by
+    rw [Metric.mem_ball, e.symm.dist_eq, Real.dist_eq]
+    exact (abs_sub_lt_iff.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩).trans_le (min_le_left _ _)
+  have hmemI : ∀ t ∈ Set.Ioo (p - δ) (p + δ), t ∈ e '' Ω ↔ ψ t < 0 := fun t ht ↦ by
+    rw [← e.symm.injective.mem_set_image,
+      show e.symm '' (e '' Ω) = Ω from by rw [Set.image_image]; simp]
+    exact hφΩ (e.symm t) (hmemU t ht)
+  have hdψ : ∀ t ∈ Set.Ioo (p - δ) (p + δ), HasDerivAt ψ (gradient φ (e.symm t) 0) t :=
+    fun t ht ↦ by
+      have hfdφ := hasGradientAt_iff_hasFDerivAt.mp
+        ((hφcd.contDiffAt (hU.mem_nhds (hmemU t ht))).differentiableAt one_ne_zero).hasGradientAt
+      have hde : HasDerivAt e.symm (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) t :=
+        (((hasDerivAt_id t).smul_const _).congr_deriv (one_smul ℝ _)).congr_of_eventuallyEq
+          (Eventually.of_forall fun u ↦ by
+            change EuclideanSpace.single 0 u = u • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)
+            ext i; rw [Fin.eq_zero i]; simp)
+      refine (hfdφ.comp_hasDerivAt t hde).congr_deriv ?_
+      rw [InnerProductSpace.toDual_apply_apply, EuclideanSpace.inner_single_right,
+        one_mul, starRingEnd_apply, star_trivial]
+  have hclose : ∀ t ∈ Set.Ioo (p - δ) (p + δ), |gradient φ (e.symm t) 0 - g₀| < |g₀| :=
+    fun t ht ↦ by
+      by_cases htp : t = p
+      · simp [htp, g₀, hg₀_abs]
+      · have habs_pos : 0 < |t - p| := abs_pos.mpr (sub_ne_zero.mpr htp)
+        have hpow_lt : |t - p| ^ γ < |g₀| / (2 * (M + 1)) := by
+          have habs_lt : |t - p| < δ₁ := (abs_sub_lt_iff.mpr
+            ⟨by linarith [ht.2], by linarith [ht.1]⟩).trans_le (min_le_right _ _)
+          calc |t - p| ^ γ < δ₁ ^ γ := Real.rpow_lt_rpow habs_pos.le habs_lt hγ
+            _ = |g₀| / (2 * (M + 1)) := by
+              dsimp [δ₁]; rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hγ.ne',
+                Real.rpow_one]
+        have hb := hhold (e.symm t) (hmemU t ht) (e.symm p) hpU
+        rw [show ‖e.symm t - e.symm p‖ = |t - p| from by
+              rw [← dist_eq_norm, e.symm.dist_eq, Real.dist_eq],
+          show ‖gradient φ (e.symm t) - gradient φ (e.symm p)‖ =
+            |gradient φ (e.symm t) 0 - g₀| from euc1_norm_eq_abs _] at hb
+        calc |gradient φ (e.symm t) 0 - g₀| ≤ (M + 1) * |t - p| ^ γ := by
+              nlinarith [Real.rpow_pos_of_pos habs_pos γ]
+          _ < (M + 1) * (|g₀| / (2 * (M + 1))) := mul_lt_mul_of_pos_left hpow_lt (by positivity)
+          _ = |g₀| / 2 := by field_simp
+          _ < |g₀| := half_lt_self hg₀_abs
+  have hψ_cont : ContinuousOn ψ (Set.Ioo (p - δ) (p + δ)) :=
+    fun t ht ↦ (hdψ t ht).continuousAt.continuousWithinAt
+  have hgp : p ∈ Set.Ioo (p - δ) (p + δ) := ⟨by linarith, by linarith⟩
+  refine ⟨δ, hδ, ?_⟩
+  rcases lt_or_gt_of_ne (abs_pos.mp hg₀_abs) with hg_neg | hg_pos
+  · left
+    have hanti : StrictAntiOn ψ (Set.Ioo (p - δ) (p + δ)) :=
+      strictAntiOn_of_deriv_neg (convex_Ioo _ _) hψ_cont fun t ht ↦ by
+        rw [isOpen_Ioo.interior_eq] at ht; rw [(hdψ t ht).deriv]
+        have hc := (abs_lt.mp (hclose t ht)).2; rw [abs_of_neg hg_neg] at hc; linarith
+    refine ⟨Set.disjoint_left.mpr fun t ht htI ↦ ?_, fun t ht ↦
+      (hmemI t ⟨by linarith [ht.1], ht.2⟩).mpr (hψp ▸ hanti hgp ⟨by linarith [ht.1], ht.2⟩ ht.1)⟩
+    exact not_lt_of_gt (hψp ▸ hanti ⟨ht.1, by linarith [ht.2]⟩ hgp ht.2)
+      ((hmemI t ⟨ht.1, by linarith [ht.2]⟩).mp htI)
+  · right
+    have hmono : StrictMonoOn ψ (Set.Ioo (p - δ) (p + δ)) :=
+      strictMonoOn_of_deriv_pos (convex_Ioo _ _) hψ_cont fun t ht ↦ by
+        rw [isOpen_Ioo.interior_eq] at ht; rw [(hdψ t ht).deriv]
+        have hc := (abs_lt.mp (hclose t ht)).1; rw [abs_of_pos hg_pos] at hc; linarith
+    refine ⟨fun t ht ↦ (hmemI t ⟨ht.1, by linarith [ht.2]⟩).mpr
+      (hψp ▸ hmono ⟨ht.1, by linarith [ht.2]⟩ hgp ht.2), Set.disjoint_left.mpr fun t ht htI ↦ ?_⟩
+    exact not_lt_of_gt (hψp ▸ hmono hgp ⟨by linarith [ht.1], ht.2⟩ ht.1)
+      ((hmemI t ⟨by linarith [ht.1], ht.2⟩).mp htI)
+
+/-- One-dimensional unnormalized nonlocal Alexandrov rigidity without connectedness: for every
+$s > 0$ and $\gamma > 0$, every $C^{1,\gamma}$ bounded nonempty open subset $\Omega \subseteq
+\mathbb{R}^1$ whose unnormalized nonlocal mean curvature is constant on $\partial\Omega$ is a
+single open Euclidean ball (interval) of positive radius. -/
+theorem nonlocal_alexandrov_unnorm_dim_one {s γ : ℝ} (hs : 0 < s) (hγ : 0 < γ)
+    {Ω : Set (EuclideanSpace ℝ (Fin 1))} (hΩ : IsC1HolderBoundedOpen 1 γ Ω)
+    (hconst : ∃ c₀ : ℝ, ∀ p ∈ frontier Ω, HasNonlocalMeanCurvatureUnnorm 1 s Ω p c₀) :
     ∃ (c : EuclideanSpace ℝ (Fin 1)) (r : ℝ), 0 < r ∧ Ω = Metric.ball c r := by
-  obtain ⟨hopen, hbdd, hne, _⟩ := hΩ
-  let e : Euc 1 ≃ᵢ ℝ :=
-    { toFun := fun x ↦ x 0, invFun := fun t ↦ EuclideanSpace.single 0 t
-      left_inv := fun x ↦ by ext i; rw [Fin.eq_zero i]; simp
-      right_inv := fun t ↦ by simp
-      isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
-        rw [dist_eq_norm, dist_eq_norm,
-          show x - y = EuclideanSpace.single 0 (x 0 - y 0) by ext i; rw [Fin.eq_zero i]; simp,
-          PiLp.norm_single] }
+  let e := euc1IsometryEquiv
+  rcases (isC1HolderBoundedOpen_iff 1 γ Ω).mp hΩ with ⟨hopen, hbdd, hne, _⟩
   let I : Set ℝ := e '' Ω; have hneI : I.Nonempty := hne.image e
   have hopenI : IsOpen I := e.toHomeomorph.isOpenMap Ω hopen
   have hbddI : Bornology.IsBounded I := e.isometry.lipschitzWith.isBounded_image hbdd
-  have hconnI : IsPreconnected I := hconn.image e e.continuous.continuousOn
   set a : ℝ := sInf I; set b : ℝ := sSup I
   have hnot_a : a ∉ I := fun ha ↦ by
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hopenI a ha
-    have hmem : a - δ / 2 ∈ I := hball (by
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hopenI a ha
+    linarith [csInf_le hbddI.bddBelow (hball (by
       rw [Metric.mem_ball, Real.dist_eq, show a - δ / 2 - a = -(δ / 2) by ring, abs_neg,
-        abs_of_pos (half_pos hδ)]; linarith)
-    linarith [csInf_le hbddI.bddBelow hmem]
-  have hnot_b : b ∉ I := fun hb ↦ by
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hopenI b hb
-    have hmem : b + δ / 2 ∈ I := hball (by
-      rw [Metric.mem_ball, Real.dist_eq, show b + δ / 2 - b = δ / 2 by ring,
-        abs_of_pos (half_pos hδ)]; linarith)
-    linarith [le_csSup hbddI.bddAbove hmem]
-  have hab : a < b := by
-    obtain ⟨t₀, ht₀⟩ := hneI
-    exact lt_of_lt_of_le (lt_of_le_of_ne (csInf_le hbddI.bddBelow ht₀) (fun h ↦ hnot_a (h ▸ ht₀)))
-      (le_csSup hbddI.bddAbove ht₀)
-  have hI_eq : I = Set.Ioo a b := by
-    ext t; refine ⟨fun ht ↦ ⟨lt_of_le_of_ne (csInf_le hbddI.bddBelow ht) (fun h ↦ hnot_a (h ▸ ht)),
-      lt_of_le_of_ne (le_csSup hbddI.bddAbove ht) (fun h ↦ hnot_b (h ▸ ht))⟩, fun ht ↦ ?_⟩
-    obtain ⟨u, huI, hut⟩ := exists_lt_of_csInf_lt hneI ht.1
-    obtain ⟨v, hvI, htv⟩ := exists_lt_of_lt_csSup hneI ht.2
-    exact hconnI.ordConnected.out huI hvI ⟨hut.le, htv.le⟩
-  refine ⟨e.symm ((a + b) / 2), (b - a) / 2, by linarith, ?_⟩
-  ext x; rw [show (x ∈ Ω) ↔ e x ∈ I from (e.injective.mem_set_image).symm, hI_eq, Set.mem_Ioo,
-    Metric.mem_ball, ← e.dist_eq, e.apply_symm_apply, Real.dist_eq, abs_sub_lt_iff]
-  constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
+        abs_of_pos (half_pos hδ)]; linarith) : a - δ / 2 ∈ I)]
+  have ha_fr : a ∈ frontier I := ⟨Metric.mem_closure_iff.mpr fun ε hε ↦ by
+    obtain ⟨u, huI, hua⟩ := exists_lt_of_csInf_lt hneI (by linarith : a < a + ε)
+    exact ⟨u, huI, by rw [Real.dist_eq, abs_of_nonpos (by linarith [csInf_le hbddI.bddBelow huI])]
+                      linarith⟩, by rwa [hopenI.interior_eq]⟩
+  rcases c1Holder_dim_one_frontier_dichotomy hγ hΩ ha_fr with ⟨δ₀, hδ₀, ha_left | ha_right⟩
+  swap
+  · linarith [csInf_le hbddI.bddBelow (ha_right.1 ⟨by linarith, by linarith⟩ : a - δ₀ / 2 ∈ I)]
+  let S : Set ℝ := {t : ℝ | a ≤ t ∧ Set.Ioo a t ⊆ I}
+  have hmem₀ : a + δ₀ ∈ S := ⟨by linarith, ha_left.2⟩; have hS_ne : S.Nonempty := ⟨_, hmem₀⟩
+  have hS_bdd : BddAbove S := ⟨b, fun t ht ↦ by
+    by_contra hgt; push Not at hgt; obtain ⟨x₀, hx₀⟩ := hneI
+    have hab : a ≤ b := (csInf_le hbddI.bddBelow hx₀).trans (le_csSup hbddI.bddAbove hx₀)
+    linarith [le_csSup hbddI.bddAbove (ht.2 ⟨by linarith, by linarith⟩ : (b + t) / 2 ∈ I)]⟩
+  set b₁ : ℝ := sSup S
+  have hab₁ : a < b₁ := (by linarith : a < a + δ₀).trans_le (le_csSup hS_bdd hmem₀)
+  have hIoo_sub : Set.Ioo a b₁ ⊆ I := fun t ht ↦ by
+    obtain ⟨u, huS, htu⟩ := (lt_csSup_iff hS_bdd hS_ne).mp ht.2; exact huS.2 ⟨ht.1, htu⟩
+  have hnot_b₁ : b₁ ∉ I := fun hb₁ ↦ by
+    obtain ⟨η, hη, hball⟩ := Metric.isOpen_iff.mp hopenI b₁ hb₁
+    have hmemS : b₁ + η / 2 ∈ S := ⟨by linarith, fun y hy ↦ (lt_or_ge y b₁).elim
+      (fun h ↦ hIoo_sub ⟨hy.1, h⟩) (fun h ↦ hball (by
+        rw [Metric.mem_ball, Real.dist_eq, abs_of_nonneg (by linarith)]; linarith [hy.2]))⟩
+    linarith [le_csSup hS_bdd hmemS]
+  have hb₁_fr : b₁ ∈ frontier I := ⟨Metric.mem_closure_iff.mpr fun ε hε ↦ by
+    let r : ℝ := min ε (b₁ - a) / 2; have hr : 0 < r := half_pos (lt_min hε (by linarith))
+    refine ⟨b₁ - r, hIoo_sub ⟨by dsimp [r]; linarith [min_le_right ε (b₁ - a)], by linarith⟩, ?_⟩
+    rw [Real.dist_eq, show b₁ - (b₁ - r) = r by ring, abs_of_pos hr]
+    dsimp [r]; linarith [min_le_left ε (b₁ - a)], by rwa [hopenI.interior_eq]⟩
+  let c₁ : Euc 1 := e.symm ((a + b₁) / 2); let r₁ : ℝ := (b₁ - a) / 2
+  have hr₁ : 0 < r₁ := by dsimp [r₁]; linarith
+  have hJ_ball : e.symm '' Set.Ioo a b₁ = Metric.ball c₁ r₁ := by
+    ext x; rw [show (x ∈ e.symm '' Set.Ioo a b₁) ↔ e x ∈ Set.Ioo a b₁ from
+      ⟨fun ⟨t, ht, h⟩ ↦ h ▸ by simpa using ht, fun hx ↦ ⟨e x, hx, e.symm_apply_apply x⟩⟩,
+      Set.mem_Ioo, Metric.mem_ball, ← e.dist_eq, e.apply_symm_apply, Real.dist_eq,
+      abs_sub_lt_iff]; dsimp [r₁]
+    exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩, fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
+  let R : Set ℝ := I \ Set.Ioo a b₁
+  by_cases hR_emp : R = ∅
+  · refine ⟨c₁, r₁, hr₁, ?_⟩
+    rw [← hJ_ball, ← Subset.antisymm (Set.sdiff_eq_empty.mp hR_emp) hIoo_sub, Set.image_image]; simp
+  · exfalso; have hR_ne : R.Nonempty := Set.nonempty_iff_ne_empty.mpr hR_emp
+    have hR_eq_Icc : R = I \ Set.Icc a b₁ := by
+      ext t; simp only [R, Set.mem_sdiff, Set.mem_Ioo, Set.mem_Icc]
+      exact ⟨fun ⟨htI, hn⟩ ↦ ⟨htI, fun ⟨h1, h2⟩ ↦ hn ⟨lt_of_le_of_ne h1 fun h ↦ hnot_a (h ▸ htI),
+          lt_of_le_of_ne h2 fun h ↦ hnot_b₁ (h.symm ▸ htI)⟩⟩,
+        fun ⟨htI, hn⟩ ↦ ⟨htI, fun ⟨h1, h2⟩ ↦ hn ⟨h1.le, h2.le⟩⟩⟩
+    have hR_open : IsOpen R := hR_eq_Icc ▸ hopenI.sdiff isClosed_Icc
+    rcases c1Holder_dim_one_frontier_dichotomy hγ hΩ hb₁_fr with ⟨δ₁, hδ₁, hb_left | hb_right⟩
+    · have hm_pos : 0 < min δ₁ (b₁ - a) / 2 := half_pos (lt_min hδ₁ (by linarith))
+      have hpt : b₁ - min δ₁ (b₁ - a) / 2 ∈ Set.Ioo (b₁ - δ₁) b₁ :=
+        ⟨by linarith [min_le_left δ₁ (b₁ - a)], by linarith⟩
+      exact Set.disjoint_left.mp hb_left.1 hpt
+        (hIoo_sub ⟨by linarith [min_le_right δ₁ (b₁ - a)], by linarith⟩)
+    · have hR_lower : ∀ t ∈ R, b₁ + δ₁ ≤ t := fun t ht ↦ by
+        rw [hR_eq_Icc] at ht
+        have hb₁t : b₁ < t := lt_of_not_ge fun hle ↦ ht.2 ⟨csInf_le hbddI.bddBelow ht.1, hle⟩
+        by_contra hlt; push Not at hlt; exact Set.disjoint_left.mp hb_right.2 ⟨hb₁t, hlt⟩ ht.1
+      let p_a : Euc 1 := e.symm a; let p_b : Euc 1 := e.symm b₁; let K : Set (Euc 1) := e.symm '' R
+      have hK_open : IsOpen K := e.symm.toHomeomorph.isOpenMap R hR_open
+      have hp_a_sph : p_a ∈ Metric.sphere c₁ r₁ := by
+        rw [Metric.mem_sphere, e.symm.dist_eq, Real.dist_eq,
+          show a - (a + b₁) / 2 = -r₁ by dsimp [r₁]; ring, abs_neg, abs_of_pos hr₁]
+      have hp_b_sph : p_b ∈ Metric.sphere c₁ r₁ := by
+        rw [Metric.mem_sphere, e.symm.dist_eq, Real.dist_eq,
+          show b₁ - (a + b₁) / 2 = r₁ by dsimp [r₁]; ring, abs_of_pos hr₁]
+      have hΩ_union : Ω = Metric.ball c₁ r₁ ∪ K := by
+        rw [← hJ_ball, ← Set.image_union, Set.union_sdiff_cancel hIoo_sub, Set.image_image]; simp
+      have hdisj_JK : Disjoint (Metric.ball c₁ r₁) K := hJ_ball ▸
+        disjoint_sdiff_self_right.image e.symm.injective.injOn (subset_univ _) (subset_univ _)
+      have hK_dist : ∀ x ∈ K, δ₁ ≤ ‖x - p_b‖ ∧ ‖x - p_b‖ < ‖x - p_a‖ := by
+        rintro _ ⟨t, htR, rfl⟩; have hbt := hR_lower t htR
+        simp only [← dist_eq_norm, p_b, p_a, e.symm.dist_eq, Real.dist_eq,
+          abs_of_pos (by linarith : 0 < t - b₁), abs_of_pos (by linarith : 0 < t - a)]
+        exact ⟨by linarith, by linarith⟩
+      have hsub_K : ∀ {ε : ℝ}, ε < δ₁ → K ⊆ (Metric.ball p_b ε)ᶜ ∧ K ⊆ (Metric.ball p_a ε)ᶜ :=
+        fun hεδ ↦ ⟨fun x hx ↦ by rw [Set.mem_compl_iff, Metric.mem_ball, dist_eq_norm, not_lt]
+                                 exact hεδ.le.trans (hK_dist x hx).1,
+          fun x hx ↦ by rw [Set.mem_compl_iff, Metric.mem_ball, dist_eq_norm, not_lt]
+                        linarith [(hK_dist x hx).1, (hK_dist x hx).2]⟩
+      have hpos_pt : ∀ x ∈ K, 0 < 1 / ‖x - p_b‖ ^ (((1 : ℕ) : ℝ) + 2 * s) -
+          1 / ‖x - p_a‖ ^ (((1 : ℕ) : ℝ) + 2 * s) := fun x hx ↦ by
+        have hpos_b : 0 < ‖x - p_b‖ := hδ₁.trans_le (hK_dist x hx).1
+        exact sub_pos.mpr (one_div_lt_one_div_of_lt (Real.rpow_pos_of_pos hpos_b _)
+          (Real.rpow_lt_rpow hpos_b.le (hK_dist x hx).2 (by positivity)))
+      set gap : ℝ := 2 * ∫ x in K, (1 / ‖x - p_b‖ ^ (((1 : ℕ) : ℝ) + 2 * s) -
+        1 / ‖x - p_a‖ ^ (((1 : ℕ) : ℝ) + 2 * s))
+      have hgap_pos : 0 < gap := by
+        have ⟨hKb, hKa⟩ := hsub_K (half_lt_self hδ₁)
+        have hint := ((integrableOn_inv_norm_rpow_compl_ball (by decide : 1 ≤ 1) hs (half_pos hδ₁)
+          p_b).mono_set hKb).sub ((integrableOn_inv_norm_rpow_compl_ball (by decide : 1 ≤ 1) hs
+          (half_pos hδ₁) p_a).mono_set hKa)
+        refine mul_pos two_pos ((setIntegral_pos_iff_support_of_nonneg_ae ?_ hint).mpr
+          ((hK_open.measure_pos volume (hR_ne.image e.symm)).trans_le
+            (measure_mono fun x hx ↦ ⟨(hpos_pt x hx).ne', hx⟩)))
+        filter_upwards [ae_restrict_mem hK_open.measurableSet] with x hx; exact (hpos_pt x hx).le
+      rcases hconst with ⟨c₀, hc₀⟩
+      have hta := (hasNonlocalMeanCurvatureUnnorm_iff 1 s Ω p_a c₀).mp
+        (hc₀ p_a (mem_frontier_of_mem_frontier_euc1_image ha_fr))
+      have htb := (hasNonlocalMeanCurvatureUnnorm_iff 1 s Ω p_b c₀).mp
+        (hc₀ p_b (mem_frontier_of_mem_frontier_euc1_image hb₁_fr))
+      have hev : (fun ε ↦ nonlocalMeanCurvatureUnnormTrunc 1 s Ω p_a ε -
+          nonlocalMeanCurvatureUnnormTrunc 1 s Ω p_b ε) =ᶠ[𝓝[>] 0] fun _ ↦ gap := by
+        filter_upwards [Ioo_mem_nhdsGT hδ₁] with ε ⟨hε, hεδ⟩
+        have ⟨hKb, hKa⟩ := hsub_K hεδ; dsimp only [gap]
+        rw [hΩ_union, nonlocalMeanCurvatureUnnormTrunc_union_eq (by decide) hs hε measurableSet_ball
+            hK_open.measurableSet hdisj_JK hKa,
+          nonlocalMeanCurvatureUnnormTrunc_union_eq (by decide) hs hε measurableSet_ball
+            hK_open.measurableSet hdisj_JK hKb,
+          nonlocalMeanCurvatureUnnormTrunc_ball_eq_of_mem_sphere s hp_a_sph hp_b_sph ε, integral_sub
+            ((integrableOn_inv_norm_rpow_compl_ball (by decide : 1 ≤ 1) hs hε p_b).mono_set hKb)
+            ((integrableOn_inv_norm_rpow_compl_ball (by decide : 1 ≤ 1) hs hε p_a).mono_set hKa)]
+        ring
+      linarith [tendsto_nhds_unique (hta.sub htb) (tendsto_const_nhds.congr' hev.symm)]
+
+/-! ### Boundary divergence representation of nonlocal mean curvature -/
+
+/-- For `1 ≤ m` (ambient dimension `m + 1 ≥ 2`), `s ∈ (0, 1/2)`, any $C^2$ bounded open set
+$\Omega \subseteq \mathbb{R}^{m+1}$ with outward unit normal $\nu$, and any $p \in \partial\Omega$,
+the boundary nonlocal mean curvature integrand
+$x \mapsto \langle x - p, \nu(x) \rangle / \|x - p\|^{m + 1 + 2s}$ is integrable on
+$\partial\Omega$ with respect to `Measure.euclideanHausdorffMeasure m`. -/
+theorem integrableOn_nonlocalMeanCurvatureBoundary {m : ℕ} (hm : 1 ≤ m) {s : ℝ} (hs0 : 0 < s)
+    (hs1 : s < 1 / 2) {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ : IsC2BoundedOpen m Ω)
+    {ν : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1))}
+    (hν : IsOutwardUnitNormal Ω ν) {p : EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ frontier Ω) :
+    IntegrableOn (fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦
+        inner ℝ (x - p) (ν x) / ‖x - p‖ ^ (((m + 1 : ℕ) : ℝ) + 2 * s))
+      (frontier Ω) (Measure.euclideanHausdorffMeasure m) :=
+  PaperLib.HypersurfaceRigidity.integrableOn_rieszBoundaryKernel_c2BoundedOpen hm hs0 hs1 hΩ hν hp
+
+/-- Boundary divergence representation of the principal-value nonlocal mean curvature: for
+`1 ≤ m` (ambient dimension `m + 1 ≥ 2`), `s ∈ (0, 1/2)`, any $C^2$ bounded open set
+$\Omega \subseteq \mathbb{R}^{m+1}$ with outward unit normal $\nu$, and any $p \in \partial\Omega$,
+the principal-value nonlocal mean curvature of $\Omega$ at $p$ exists and equals
+`nonlocalMeanCurvatureBoundary (m + 1) s Ω ν p`. -/
+theorem hasNonlocalMeanCurvature_nonlocalMeanCurvatureBoundary {m : ℕ} (hm : 1 ≤ m) {s : ℝ}
+    (hs0 : 0 < s) (hs1 : s < 1 / 2) {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))}
+    (hΩ : IsC2BoundedOpen m Ω) {ν : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1))}
+    (hν : IsOutwardUnitNormal Ω ν) {p : EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ frontier Ω) :
+    HasNonlocalMeanCurvature (m + 1) s Ω p (nonlocalMeanCurvatureBoundary (m + 1) s Ω ν p) := by
+  rw [hasNonlocalMeanCurvature_iff]
+  have hpv := PaperLib.HypersurfaceRigidity.tendsto_rieszPrincipalValue_boundary_c2BoundedOpen
+    hm hs0 hs1 hΩ hν hp
+  have ht := (hpv.congr (f₂ := nonlocalMeanCurvatureUnnormTrunc (m + 1) s Ω p) fun ε ↦ by
+      rw [nonlocalMeanCurvatureUnnormTrunc_def]
+      refine setIntegral_congr_fun measurableSet_ball.compl fun x _ ↦ ?_
+      by_cases hx : x ∈ Ω <;> simp [signedIndicator, hx]
+      norm_num).const_mul (unitSphereArea ((m + 1) - 2))⁻¹
+  rw [nonlocalMeanCurvatureBoundary_def, mul_inv, mul_comm s⁻¹, mul_assoc, Nat.add_sub_cancel]
+  exact ht.congr fun ε ↦ (nonlocalMeanCurvatureTrunc_def (m + 1) s Ω p ε).symm
+
+/-- Equality between the principal-value nonlocal mean curvature `nonlocalMeanCurvature` and its
+boundary integral representation `nonlocalMeanCurvatureBoundary` on every $C^2$ bounded open set in
+dimension `m + 1 ≥ 2` for $s \in (0, 1/2)$. -/
+theorem nonlocalMeanCurvature_eq_nonlocalMeanCurvatureBoundary {m : ℕ} (hm : 1 ≤ m) {s : ℝ}
+    (hs0 : 0 < s) (hs1 : s < 1 / 2) {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))}
+    (hΩ : IsC2BoundedOpen m Ω) {ν : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1))}
+    (hν : IsOutwardUnitNormal Ω ν) {p : EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ frontier Ω) :
+    nonlocalMeanCurvature (m + 1) s Ω p = nonlocalMeanCurvatureBoundary (m + 1) s Ω ν p :=
+  HasNonlocalMeanCurvature.eq_nonlocalMeanCurvature
+    (hasNonlocalMeanCurvature_nonlocalMeanCurvatureBoundary hm hs0 hs1 hΩ hν hp)
 
 end HypersurfaceRigidity

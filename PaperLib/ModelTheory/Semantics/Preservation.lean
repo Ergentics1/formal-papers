@@ -15,12 +15,12 @@ from `PaperLib.ModelTheory.UniversalAlgebra.Product` and the congruence quotient
 `Congruence` from `PaperLib.ModelTheory.UniversalAlgebra.Congruence`:
 
 1. **Positive existential and positive formulas** (`BoundedFormula.IsPositiveExistential`,
-   `BoundedFormula.IsPositive`): structural closure, unconditional forward preservation of positive
-   existential formulas along arbitrary `L`-homomorphisms, and Lyndon's forward preservation of
-   positive formulas along surjective `L`-homomorphisms, Mathlib prestructure quotients
-   (`Quotient.mkHom`, `Prestructure.realize_quotient_of_isPositive`), and general congruence
-   quotients (`Congruence.realize_quotient_of_isPositive`), together with the compatibility bridge
-   `Quotient.quotientEquivMathlibQuotient_comp_quotMk`.
+   `BoundedFormula.IsPositiveBotTop`): structural closure, unconditional forward preservation of
+   positive existential formulas along arbitrary `L`-homomorphisms, and Lyndon's forward
+   preservation of positive formulas (with `⊥` and `⊤`) along surjective `L`-homomorphisms, Mathlib
+   prestructure quotients (`Quotient.mkHom`, `Prestructure.realize_quotient_of_isPositive`), and
+   general congruence quotients (`Congruence.realize_quotient_of_isPositive`), together with the
+   compatibility bridge `Quotient.quotientEquivMathlibQuotient_comp_quotMk`.
 2. **Conjunctions of atoms and McKinsey–Horn direct-product preservation**
    (`BoundedFormula.IsConjAtoms`, `BoundedFormula.IsStrictHorn`, `BoundedFormula.IsHorn`,
    `Theory.IsStrictHorn`, `Theory.IsHorn`): coordinatewise realization of conjunctions of atoms in
@@ -38,9 +38,9 @@ from `PaperLib.ModelTheory.UniversalAlgebra.Product` and the congruence quotient
 
 - `FirstOrder.Language.BoundedFormula.isAtomic_subst_iff`,
   `FirstOrder.Language.BoundedFormula.IsPositiveExistential`,
-  `FirstOrder.Language.BoundedFormula.IsPositive`,
+  `FirstOrder.Language.BoundedFormula.IsPositiveBotTop`,
   `FirstOrder.Language.BoundedFormula.IsPositiveExistential.realize_hom`,
-  `FirstOrder.Language.BoundedFormula.IsPositive.realize_hom_of_surjective`,
+  `FirstOrder.Language.BoundedFormula.IsPositiveBotTop.realize_hom_of_surjective`,
   `FirstOrder.Language.Quotient.mkHom`,
   `FirstOrder.Language.Prestructure.realize_quotient_of_isPositive`,
   `FirstOrder.Language.Congruence.realize_quotient_of_isPositive`,
@@ -104,36 +104,38 @@ theorem IsAtomic.isPositiveExistential {φ : L.BoundedFormula α n} (h : φ.IsAt
 /-- Verum `⊤` is positive existential. -/
 @[simp] theorem isPositiveExistential_top : (⊤ : L.BoundedFormula α n).IsPositiveExistential := .top
 
-/-- A bounded `L`-formula is *positive* if it belongs to the smallest family across all bound
-arities containing `⊥`, `⊤`, and atomic formulas, and closed under `⊓`, `⊔`, `ex`, and `all`. -/
-inductive IsPositive {L : Language} {α : Type*} :
+/-- A bounded `L`-formula is *positive (with `⊥` and `⊤`)* if it belongs to the smallest family
+across all bound arities containing `⊥`, `⊤`, and atomic formulas, and closed under `⊓`, `⊔`, `ex`,
+and `all`. -/
+inductive IsPositiveBotTop {L : Language} {α : Type*} :
     ∀ {n : ℕ}, L.BoundedFormula α n → Prop
   /-- Falsum `⊥` is positive. -/
-  | bot {n : ℕ} : IsPositive (⊥ : L.BoundedFormula α n)
+  | bot {n : ℕ} : IsPositiveBotTop (⊥ : L.BoundedFormula α n)
   /-- Verum `⊤` is positive. -/
-  | top {n : ℕ} : IsPositive (⊤ : L.BoundedFormula α n)
+  | top {n : ℕ} : IsPositiveBotTop (⊤ : L.BoundedFormula α n)
   /-- Every atomic bounded formula is positive. -/
-  | of_isAtomic {n : ℕ} {φ : L.BoundedFormula α n} (h : φ.IsAtomic) : IsPositive φ
+  | of_isAtomic {n : ℕ} {φ : L.BoundedFormula α n} (h : φ.IsAtomic) : IsPositiveBotTop φ
   /-- Positive formulas are closed under conjunction `⊓`. -/
-  | inf {n : ℕ} {φ ψ : L.BoundedFormula α n} (hφ : IsPositive φ) (hψ : IsPositive ψ) :
-      IsPositive (φ ⊓ ψ)
+  | inf {n : ℕ} {φ ψ : L.BoundedFormula α n}
+      (hφ : IsPositiveBotTop φ) (hψ : IsPositiveBotTop ψ) : IsPositiveBotTop (φ ⊓ ψ)
   /-- Positive formulas are closed under disjunction `⊔`. -/
-  | sup {n : ℕ} {φ ψ : L.BoundedFormula α n} (hφ : IsPositive φ) (hψ : IsPositive ψ) :
-      IsPositive (φ ⊔ ψ)
+  | sup {n : ℕ} {φ ψ : L.BoundedFormula α n}
+      (hφ : IsPositiveBotTop φ) (hψ : IsPositiveBotTop ψ) : IsPositiveBotTop (φ ⊔ ψ)
   /-- Positive formulas are closed under existential quantification `ex`. -/
-  | ex {n : ℕ} {φ : L.BoundedFormula α (n + 1)} (hφ : IsPositive φ) : IsPositive φ.ex
+  | ex {n : ℕ} {φ : L.BoundedFormula α (n + 1)} (hφ : IsPositiveBotTop φ) : IsPositiveBotTop φ.ex
   /-- Positive formulas are closed under universal quantification `all`. -/
-  | all {n : ℕ} {φ : L.BoundedFormula α (n + 1)} (hφ : IsPositive φ) : IsPositive φ.all
+  | all {n : ℕ} {φ : L.BoundedFormula α (n + 1)} (hφ : IsPositiveBotTop φ) : IsPositiveBotTop φ.all
 
-/-- Every atomic bounded formula is positive. -/
-theorem IsAtomic.isPositive {φ : L.BoundedFormula α n} (h : φ.IsAtomic) : φ.IsPositive :=
+/-- Every atomic bounded formula is positive (with `⊥` and `⊤`). -/
+theorem IsAtomic.isPositiveBotTop {φ : L.BoundedFormula α n} (h : φ.IsAtomic) :
+    φ.IsPositiveBotTop :=
   .of_isAtomic h
 
-/-- Falsum `⊥` is positive. -/
-@[simp] theorem isPositive_bot : (⊥ : L.BoundedFormula α n).IsPositive := .bot
+/-- Falsum `⊥` is positive (with `⊥` and `⊤`). -/
+@[simp] theorem isPositiveBotTop_bot : (⊥ : L.BoundedFormula α n).IsPositiveBotTop := .bot
 
-/-- Verum `⊤` is positive. -/
-@[simp] theorem isPositive_top : (⊤ : L.BoundedFormula α n).IsPositive := .top
+/-- Verum `⊤` is positive (with `⊥` and `⊤`). -/
+@[simp] theorem isPositiveBotTop_top : (⊤ : L.BoundedFormula α n).IsPositiveBotTop := .top
 
 /-- A bounded `L`-formula is a *conjunction of atoms* if it belongs to the smallest family
 containing `⊤` and atomic formulas and closed under binary conjunction `⊓`. -/
@@ -350,14 +352,15 @@ private lemma foldr_map_prop {P : L.BoundedFormula α n → Prop}
   | nil => exact hinit
   | cons b as ih => exact hop (hf b) ih
 
-/-- Every positive existential bounded formula is positive. -/
+/-- Every positive existential bounded formula is positive (with `⊥` and `⊤`). -/
 theorem IsPositiveExistential.isPositive {φ : L.BoundedFormula α n}
-    (hφ : φ.IsPositiveExistential) : φ.IsPositive :=
+    (hφ : φ.IsPositiveExistential) : φ.IsPositiveBotTop :=
   IsPositiveExistential.recOn hφ .bot .top (fun h ↦ .of_isAtomic h) (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂)
     (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂) fun _ ih ↦ ih.ex
 
-/-- Every conjunction of atoms is positive. -/
-theorem IsConjAtoms.isPositive {φ : L.BoundedFormula α n} (hφ : φ.IsConjAtoms) : φ.IsPositive :=
+/-- Every conjunction of atoms is positive (with `⊥` and `⊤`). -/
+theorem IsConjAtoms.isPositive {φ : L.BoundedFormula α n} (hφ : φ.IsConjAtoms) :
+    φ.IsPositiveBotTop :=
   hφ.isPositiveExistential.isPositive
 
 /-- Positive existential formulas are closed under free-variable relabeling. -/
@@ -416,61 +419,63 @@ theorem IsPositiveExistential.exs {φ : L.BoundedFormula α n} (hφ : φ.IsPosit
   | succ _ ih => exact ih hφ.ex
 
 /-- Positive formulas are closed under free-variable relabeling. -/
-theorem IsPositive.relabel {k : ℕ} {φ : L.BoundedFormula α k} (hφ : φ.IsPositive)
-    (g : α → β ⊕ Fin m) : (φ.relabel g).IsPositive :=
-  IsPositive.recOn hφ .bot .top (fun h ↦ .of_isAtomic (h.relabel g))
+theorem IsPositiveBotTop.relabel {k : ℕ} {φ : L.BoundedFormula α k} (hφ : φ.IsPositiveBotTop)
+    (g : α → β ⊕ Fin m) : (φ.relabel g).IsPositiveBotTop :=
+  IsPositiveBotTop.recOn hφ .bot .top (fun h ↦ .of_isAtomic (h.relabel g))
     (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂) (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂)
     (fun _ ih ↦ by rw [relabel_ex]; exact ih.ex) fun _ ih ↦ by rw [relabel_all]; exact ih.all
 
 /-- Positive formulas are closed under bound-slot weakening `BoundedFormula.castLE`. -/
-theorem IsPositive.castLE {φ : L.BoundedFormula α l} (hφ : φ.IsPositive) :
-    ∀ {n : ℕ} {h : l ≤ n}, (φ.castLE h).IsPositive :=
-  IsPositive.recOn
-    (motive := @fun l φ _ ↦ ∀ {n : ℕ} {h : l ≤ n}, (φ.castLE h).IsPositive) hφ
+theorem IsPositiveBotTop.castLE {φ : L.BoundedFormula α l} (hφ : φ.IsPositiveBotTop) :
+    ∀ {n : ℕ} {h : l ≤ n}, (φ.castLE h).IsPositiveBotTop :=
+  IsPositiveBotTop.recOn
+    (motive := @fun l φ _ ↦ ∀ {n : ℕ} {h : l ≤ n}, (φ.castLE h).IsPositiveBotTop) hφ
     .bot .top (fun ha ↦ .of_isAtomic ha.castLE) (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂)
     (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂) (fun _ ih ↦ ih.ex) fun _ ih ↦ ih.all
 
 /-- Positive formulas are closed under bound-slot lifting `BoundedFormula.liftAt`. -/
-theorem IsPositive.liftAt {k : ℕ} {φ : L.BoundedFormula α n} (hφ : φ.IsPositive) :
-    (φ.liftAt k m).IsPositive :=
-  IsPositive.recOn hφ .bot .top (fun ha ↦ .of_isAtomic ha.liftAt)
+theorem IsPositiveBotTop.liftAt {k : ℕ} {φ : L.BoundedFormula α n} (hφ : φ.IsPositiveBotTop) :
+    (φ.liftAt k m).IsPositiveBotTop :=
+  IsPositiveBotTop.recOn hφ .bot .top (fun ha ↦ .of_isAtomic ha.liftAt)
     (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂) (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂)
     (fun _ ih ↦ ih.castLE.ex) fun _ ih ↦ ih.castLE.all
 
 /-- Positive formulas are closed under free-variable term substitution. -/
-theorem IsPositive.subst {φ : L.BoundedFormula α n} (hφ : φ.IsPositive) (tf : α → L.Term β) :
-    (φ.subst tf).IsPositive :=
-  IsPositive.recOn hφ .bot .top (fun ha ↦ .of_isAtomic (isAtomic_subst_iff.mpr ha))
+theorem IsPositiveBotTop.subst {φ : L.BoundedFormula α n} (hφ : φ.IsPositiveBotTop)
+    (tf : α → L.Term β) : (φ.subst tf).IsPositiveBotTop :=
+  IsPositiveBotTop.recOn hφ .bot .top (fun ha ↦ .of_isAtomic (isAtomic_subst_iff.mpr ha))
     (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂) (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂)
     (fun _ ih ↦ ih.ex) fun _ ih ↦ ih.all
 
 /-- Positive formulas are closed under translation along a language homomorphism. -/
-theorem IsPositive.onBoundedFormula {φ : L.BoundedFormula α n} (hφ : φ.IsPositive)
-    (ϕ : L →ᴸ L') : (ϕ.onBoundedFormula φ).IsPositive :=
-  IsPositive.recOn hφ .bot .top (fun ha ↦ .of_isAtomic (ha.onBoundedFormula ϕ))
+theorem IsPositiveBotTop.onBoundedFormula {φ : L.BoundedFormula α n} (hφ : φ.IsPositiveBotTop)
+    (ϕ : L →ᴸ L') : (ϕ.onBoundedFormula φ).IsPositiveBotTop :=
+  IsPositiveBotTop.recOn hφ .bot .top (fun ha ↦ .of_isAtomic (ha.onBoundedFormula ϕ))
     (fun _ _ ih₁ ih₂ ↦ ih₁.inf ih₂) (fun _ _ ih₁ ih₂ ↦ ih₁.sup ih₂)
     (fun _ ih ↦ ih.ex) fun _ ih ↦ ih.all
 
 /-- A finite indexed conjunction of positive formulas is positive. -/
-theorem IsPositive.iInf [Finite β] {f : β → L.BoundedFormula α n} (hf : ∀ b, (f b).IsPositive) :
-    (BoundedFormula.iInf f).IsPositive := by
+theorem IsPositiveBotTop.iInf [Finite β] {f : β → L.BoundedFormula α n}
+    (hf : ∀ b, (f b).IsPositiveBotTop) : (BoundedFormula.iInf f).IsPositiveBotTop := by
   let _ := Fintype.ofFinite β
   exact foldr_map_prop .top .inf hf _
 
 /-- A finite indexed disjunction of positive formulas is positive. -/
-theorem IsPositive.iSup [Finite β] {f : β → L.BoundedFormula α n} (hf : ∀ b, (f b).IsPositive) :
-    (BoundedFormula.iSup f).IsPositive := by
+theorem IsPositiveBotTop.iSup [Finite β] {f : β → L.BoundedFormula α n}
+    (hf : ∀ b, (f b).IsPositiveBotTop) : (BoundedFormula.iSup f).IsPositiveBotTop := by
   let _ := Fintype.ofFinite β
   exact foldr_map_prop .bot .sup hf _
 
 /-- Iterated existential closure of a positive bounded formula is positive. -/
-theorem IsPositive.exs {φ : L.BoundedFormula α n} (hφ : φ.IsPositive) : φ.exs.IsPositive := by
+theorem IsPositiveBotTop.exs {φ : L.BoundedFormula α n} (hφ : φ.IsPositiveBotTop) :
+    φ.exs.IsPositiveBotTop := by
   induction n with
   | zero => exact hφ
   | succ _ ih => exact ih hφ.ex
 
 /-- Iterated universal closure of a positive bounded formula is positive. -/
-theorem IsPositive.alls {φ : L.BoundedFormula α n} (hφ : φ.IsPositive) : φ.alls.IsPositive := by
+theorem IsPositiveBotTop.alls {φ : L.BoundedFormula α n} (hφ : φ.IsPositiveBotTop) :
+    φ.alls.IsPositiveBotTop := by
   induction n with
   | zero => exact hφ
   | succ _ ih => exact ih hφ.all
@@ -545,8 +550,9 @@ theorem IsPositiveExistential.realize_hom {φ : L.BoundedFormula α n}
 
 /-- Lyndon's homomorphism preservation theorem for bounded formulas: every positive bounded
 `L`-formula is preserved forward along any surjective `L`-homomorphism `f : M → N`. -/
-theorem IsPositive.realize_hom_of_surjective {φ : L.BoundedFormula α n} (hφ : φ.IsPositive)
-    {f : F} (hf : Function.Surjective f) {v : α → M} {xs : Fin n → M} :
+theorem IsPositiveBotTop.realize_hom_of_surjective {φ : L.BoundedFormula α n}
+    (hφ : φ.IsPositiveBotTop) {f : F} (hf : Function.Surjective f)
+    {v : α → M} {xs : Fin n → M} :
     φ.Realize v xs → φ.Realize (f ∘ v) (f ∘ xs) := by
   induction hφ with
   | bot | top => simp
@@ -590,7 +596,7 @@ theorem Sentence.realize_hom_of_isPositiveExistential [L.Structure M] [L.Structu
 /-- Every positive `L`-formula is preserved forward along any surjective `L`-homomorphism. -/
 theorem Formula.realize_hom_of_isPositive_of_surjective [L.Structure M] [L.Structure N]
     {F : Type*} [FunLike F M N] [HomClass L F M N] {α : Type*} {φ : L.Formula α}
-    (hφ : φ.IsPositive) {f : F} (hf : Function.Surjective f) {v : α → M} (h : φ.Realize v) :
+    (hφ : φ.IsPositiveBotTop) {f : F} (hf : Function.Surjective f) {v : α → M} (h : φ.Realize v) :
     φ.Realize (f ∘ v) := by
   rw [Formula.Realize] at h ⊢
   simpa [Unique.eq_default (f ∘ default)] using hφ.realize_hom_of_surjective hf h
@@ -599,7 +605,7 @@ theorem Formula.realize_hom_of_isPositive_of_surjective [L.Structure M] [L.Struc
 in `M` is realized in `N` whenever there is a surjective `L`-homomorphism `f : M → N`. -/
 theorem Sentence.realize_hom_of_isPositive_of_surjective [L.Structure M] [L.Structure N]
     {F : Type*} [FunLike F M N] [HomClass L F M N] {f : F} (hf : Function.Surjective f)
-    {φ : L.Sentence} (hφ : φ.IsPositive) (h : M ⊨ φ) : N ⊨ φ := by
+    {φ : L.Sentence} (hφ : φ.IsPositiveBotTop) (h : M ⊨ φ) : N ⊨ φ := by
   rw [Sentence.Realize] at h ⊢
   simpa [Unique.eq_default (f ∘ default)] using
     Formula.realize_hom_of_isPositive_of_surjective hφ hf h
@@ -626,7 +632,7 @@ theorem Quotient.surjective_mkHom (s : Setoid M) [L.Prestructure s] :
 /-- Every positive `L`-sentence realized in `(M, ps.toStructure)` is realized in the congruence
 quotient `Quotient s`. -/
 theorem Prestructure.realize_quotient_of_isPositive (s : Setoid M) [ps : L.Prestructure s]
-    {φ : L.Sentence} (hφ : φ.IsPositive)
+    {φ : L.Sentence} (hφ : φ.IsPositiveBotTop)
     (h : @Sentence.Realize L M ps.toStructure φ) : (Quotient s) ⊨ φ := by
   let _ : L.Structure M := ps.toStructure
   exact Sentence.realize_hom_of_isPositive_of_surjective (Quotient.surjective_mkHom (L := L) s) hφ h
@@ -634,7 +640,7 @@ theorem Prestructure.realize_quotient_of_isPositive (s : Setoid M) [ps : L.Prest
 /-- Every positive `L`-sentence realized in `M` is realized in any congruence quotient
 `c.Quotient`. -/
 theorem Congruence.realize_quotient_of_isPositive [L.Structure M] (c : L.Congruence M)
-    {φ : L.Sentence} (hφ : φ.IsPositive) (h : M ⊨ φ) : c.Quotient ⊨ φ :=
+    {φ : L.Sentence} (hφ : φ.IsPositiveBotTop) (h : M ⊨ φ) : c.Quotient ⊨ φ :=
   Sentence.realize_hom_of_isPositive_of_surjective c.quotMk_surjective hφ h
 
 /-- For a Mathlib prestructure `ps : L.Prestructure s`, composing the congruence quotient
@@ -883,7 +889,7 @@ theorem not_realize_zmodTwo_ringNotEqualFormula_zero_two :
   decide
 
 /-- `ringNotEqualFormula` is not positive. -/
-theorem not_isPositive_ringNotEqualFormula : ¬ ringNotEqualFormula.IsPositive := by
+theorem not_isPositive_ringNotEqualFormula : ¬ ringNotEqualFormula.IsPositiveBotTop := by
   let _ : Ring.CompatibleRing ℤ := Ring.compatibleRingOfRing ℤ
   let _ : Ring.CompatibleRing (ZMod 2) := Ring.compatibleRingOfRing (ZMod 2)
   exact fun hpos ↦ not_realize_zmodTwo_ringNotEqualFormula_zero_two
@@ -918,8 +924,8 @@ def unaryRelSymb : unaryRelLanguage.Relations 1 := Unit.unit
 def forallUnaryRelSentence : unaryRelLanguage.Sentence := ∀' unaryRelSymb.boundedFormula₁ (&0)
 
 /-- `forallUnaryRelSentence` is a positive sentence. -/
-theorem isPositive_forallUnaryRelSentence : forallUnaryRelSentence.IsPositive :=
-  (BoundedFormula.IsAtomic.rel _ _).isPositive.all
+theorem isPositive_forallUnaryRelSentence : forallUnaryRelSentence.IsPositiveBotTop :=
+  (BoundedFormula.IsAtomic.rel _ _).isPositiveBotTop.all
 
 /-- `forallUnaryRelSentence` is a strict Horn sentence. -/
 theorem isStrictHorn_forallUnaryRelSentence : forallUnaryRelSentence.IsStrictHorn :=
@@ -978,7 +984,7 @@ theorem not_isPositiveExistential_forallUnaryRelSentence :
 /-- Sharpness of surjectivity for positive universal sentences on the nontrivial carrier `Fin 2`. -/
 theorem exists_hom_not_realize_sentence_of_isPositive :
     Nontrivial (Fin 2) ∧ ¬ Function.Surjective constZeroUnaryRelHom ∧
-      forallUnaryRelSentence.IsPositive ∧
+      forallUnaryRelSentence.IsPositiveBotTop ∧
       @Sentence.Realize unaryRelLanguage (Fin 2) unaryRelUnivStructure forallUnaryRelSentence ∧
       ¬ @Sentence.Realize unaryRelLanguage (Fin 2) unaryRelZeroStructure forallUnaryRelSentence :=
   ⟨inferInstance, not_surjective_constZeroUnaryRelHom, isPositive_forallUnaryRelSentence,

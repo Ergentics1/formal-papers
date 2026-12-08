@@ -7,17 +7,15 @@ import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.Matrix.Grothendieck
 
 /-!
-# Median Ordering, Tail `ℓ¹` Domination, Weak `ℓ¹`, and Truncated Lattice Maximum in `T`
+# Median Ordering, Tail `ℓ¹` Domination, and Weak `ℓ¹` in `T`
 
 For a normalized unconditional Schauder basis `u` of `TsirelsonSpace 𝕜` (`p = 1`), we prove:
 1. Real-part biorthogonal matrix `biorthRe u n j = Re (u n j * u.coord n (basisVec 𝕜 1 j))`,
-   median index `medianIdx1 u hu n`, counting bound `card_medianIdx1_le`, and lex-rank bijection
-   `permEquiv1 u hu : ℕ ≃ ℕ`.
+   median index `medianIdx1 u n`, counting bound `card_medianIdx1_le`, and lex-rank bijection
+   `permEquiv1 u : ℕ ≃ ℕ`.
 2. Tail `ℓ¹` domination (`sum_norm_le_of_tail_medianIdx1`) via `exists_tail_l1_approx` and
    Grothendieck's inequality, and Weak `ℓ¹` (`sum_norm_sq_le_max_mul_norm`) via decreasing
    rearrangement.
-3. Generalized Truncated Lattice Maximum (`norm_le_latticeMax_trunc`) via `2`-concavity,
-   Paley–Zygmund, McDiarmid concentration, `1 / 2`-net, and `not_complemented_l2_tsirelson`.
 -/
 
 public section

@@ -6,16 +6,18 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Probability.Independence.Integration
 
 /-!
-# Fluctuation Averaging for Generalized Wigner Ensembles (`EdgeFluctAvg`)
+# Row-Fluctuation Schur Formula and Minor Stability (`EdgeFluctRow`)
 
-Proves the high-moment fluctuation averaging theorem for the block-sparse generalized Wigner
-ensemble `EdgeEnsembleHyp`, uniformly across `{z : ℂ | 3 / 2 ≤ z.re ∧ 0 < z.im ≤ 2}`:
+Establishes the explicit Schur representation and minor-stability bounds for row fluctuations of
+inverse diagonal minor resolvents in the block-sparse generalized Wigner ensemble
+`EdgeEnsembleHyp`:
 
-* Section 1: Explicit Schur representation `rowCondExp_inv_minorRes_eq` and stability bound
-  `norm_rowFluct_inv_minorRes_le` lifting `Q_i[(G_{ii})⁻¹]` to minors `G^{(V)}`.
-* Section 2: Resolvent monomial telescoping expansion, capped-degree handshaking power counting,
-  Chebyshev moment-product inequality, `fluctuation_averaging_moment_le`, and Markov corollary
-  `prob_fluctuation_averaging_gt_le`.
+* `rowCondExp_inv_minorRes_eq`: explicit Schur formula for
+  `rowCondExp E i (fun g' ↦ (gMinRes E g' z V i i)⁻¹)` when `i ∉ blockVerts E.T` and `i ∉ V`.
+* `norm_rowFluct_inv_minorRes_le`: stability bound lifting bounds on
+  `rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹)` to minors `gMinRes E g' z V` for
+  `V ⊆ (blockVerts E.T)ᶜ` with `V.card ≤ K`, uniformly across
+  `{z : ℂ | 3 / 2 ≤ z.re ∧ 0 < z.im ≤ 2}`.
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability Filter

@@ -10,9 +10,9 @@ This module develops Cartesian-product (Boxer) and Khalimsky digital homotopy ca
 `PaperLib.Topology.Digital.Basic`, unifying both pointed/curried and uncurried/box-product
 formulations onto `SimpleGraph.IsBoxerHomotopic` and `SimpleGraph.IsBoxerHomotopy`, together with
 relative homotopy `SimpleGraph.IsDigitalHomotopicRel`, pointed and unpointed contractibility
-(`SimpleGraph.IsPointedDigitalContractible`, `SimpleGraph.IsBoxerContractible`,
+(`SimpleGraph.IsPointedBoxerContractible`, `SimpleGraph.IsBoxerContractible`,
 `SimpleGraph.IsBoxerContractibleIn`), strong digital deformation retracts, subset retractions,
-homotopic thinning, and digital homotopy equivalences (`SimpleGraph.IsDigitalHomotopyEquiv`,
+homotopic thinning, and digital homotopy equivalences (`SimpleGraph.IsBoxerHomotopyEquiv`,
 `SimpleGraph.IsBoxerHomotopyEquivMap`).
 -/
 
@@ -421,23 +421,23 @@ theorem IsBoxerHomotopic.comp {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
 
 /-- A simple graph `G` is **pointed digitally contractible** at `x₀` if `id` is digitally
 homotopic to the constant map `fun _ ↦ x₀` relative to `{x₀}`. -/
-def IsPointedDigitalContractible (G : SimpleGraph V) (x₀ : V) : Prop :=
+def IsPointedBoxerContractible (G : SimpleGraph V) (x₀ : V) : Prop :=
   G.IsDigitalHomotopicRel G {x₀} id (fun _ ↦ x₀)
 
-/-- Definitional expansion of `SimpleGraph.IsPointedDigitalContractible`. -/
-lemma isPointedDigitalContractible_def (G : SimpleGraph V) (x₀ : V) :
-    G.IsPointedDigitalContractible x₀ = G.IsDigitalHomotopicRel G {x₀} id (fun _ ↦ x₀) :=
+/-- Definitional expansion of `SimpleGraph.IsPointedBoxerContractible`. -/
+lemma isPointedBoxerContractible_def (G : SimpleGraph V) (x₀ : V) :
+    G.IsPointedBoxerContractible x₀ = G.IsDigitalHomotopicRel G {x₀} id (fun _ ↦ x₀) :=
   rfl
 
-/-- Logical characterization of `SimpleGraph.IsPointedDigitalContractible`. -/
+/-- Logical characterization of `SimpleGraph.IsPointedBoxerContractible`. -/
 @[simp]
-lemma isPointedDigitalContractible_iff {G : SimpleGraph V} {x₀ : V} :
-    G.IsPointedDigitalContractible x₀ ↔ G.IsDigitalHomotopicRel G {x₀} id (fun _ ↦ x₀) :=
+lemma isPointedBoxerContractible_iff {G : SimpleGraph V} {x₀ : V} :
+    G.IsPointedBoxerContractible x₀ ↔ G.IsDigitalHomotopicRel G {x₀} id (fun _ ↦ x₀) :=
   Iff.rfl
 
 /-- Every pointed digitally contractible graph admits a Boxer homotopy from `id` to `fun _ ↦ x₀`. -/
-lemma IsPointedDigitalContractible.isBoxerHomotopic {G : SimpleGraph V} {x₀ : V}
-    (h : G.IsPointedDigitalContractible x₀) : G.IsBoxerHomotopic G id (fun _ ↦ x₀) :=
+lemma IsPointedBoxerContractible.isBoxerHomotopic {G : SimpleGraph V} {x₀ : V}
+    (h : G.IsPointedBoxerContractible x₀) : G.IsBoxerHomotopic G id (fun _ ↦ x₀) :=
   isDigitalHomotopicRel_empty_iff.mp (h.mono (Set.empty_subset _))
 
 /-- A subset `A : Set V` is a **strong digital deformation retract** of `G` if there is a
@@ -503,37 +503,37 @@ lemma isDigitalHomotopicThinning_iff {G : SimpleGraph V} {s : ℕ} {Vseq : Fin (
 /-- Two simple graphs `G₁` and `G₂` are **digitally homotopy equivalent** if there exist
 digitally continuous maps `f : V → W` and `g : W → V` such that `g ∘ f ≃ id` and
 `f ∘ g ≃ id` in the sense of Boxer homotopy. -/
-def IsDigitalHomotopyEquiv (G₁ : SimpleGraph V) (G₂ : SimpleGraph W) : Prop :=
+def IsBoxerHomotopyEquiv (G₁ : SimpleGraph V) (G₂ : SimpleGraph W) : Prop :=
   ∃ (f : V → W) (g : W → V), G₁.DigitalContinuous G₂ f ∧ G₂.DigitalContinuous G₁ g ∧
     G₁.IsBoxerHomotopic G₁ (g ∘ f) id ∧ G₂.IsBoxerHomotopic G₂ (f ∘ g) id
 
-/-- Definitional expansion of `SimpleGraph.IsDigitalHomotopyEquiv`. -/
-lemma isDigitalHomotopyEquiv_def (G₁ : SimpleGraph V) (G₂ : SimpleGraph W) :
-    G₁.IsDigitalHomotopyEquiv G₂ =
+/-- Definitional expansion of `SimpleGraph.IsBoxerHomotopyEquiv`. -/
+lemma isBoxerHomotopyEquiv_def (G₁ : SimpleGraph V) (G₂ : SimpleGraph W) :
+    G₁.IsBoxerHomotopyEquiv G₂ =
       (∃ (f : V → W) (g : W → V), G₁.DigitalContinuous G₂ f ∧ G₂.DigitalContinuous G₁ g ∧
         G₁.IsBoxerHomotopic G₁ (g ∘ f) id ∧ G₂.IsBoxerHomotopic G₂ (f ∘ g) id) := rfl
 
-/-- Logical characterization of `SimpleGraph.IsDigitalHomotopyEquiv`. -/
-lemma isDigitalHomotopyEquiv_iff {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} :
-    G₁.IsDigitalHomotopyEquiv G₂ ↔
+/-- Logical characterization of `SimpleGraph.IsBoxerHomotopyEquiv`. -/
+lemma isBoxerHomotopyEquiv_iff {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} :
+    G₁.IsBoxerHomotopyEquiv G₂ ↔
       ∃ (f : V → W) (g : W → V), G₁.DigitalContinuous G₂ f ∧ G₂.DigitalContinuous G₁ g ∧
         G₁.IsBoxerHomotopic G₁ (g ∘ f) id ∧ G₂.IsBoxerHomotopic G₂ (f ∘ g) id := Iff.rfl
 
 /-- Reflexivity of digital homotopy equivalence. -/
-theorem IsDigitalHomotopyEquiv.refl (G : SimpleGraph V) : G.IsDigitalHomotopyEquiv G :=
+theorem IsBoxerHomotopyEquiv.refl (G : SimpleGraph V) : G.IsBoxerHomotopyEquiv G :=
   ⟨id, id, digitalContinuous_id G, digitalContinuous_id G,
     IsBoxerHomotopic.refl (digitalContinuous_id G), IsBoxerHomotopic.refl (digitalContinuous_id G)⟩
 
 /-- Symmetry of digital homotopy equivalence. -/
-theorem IsDigitalHomotopyEquiv.symm {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
-    (h : G₁.IsDigitalHomotopyEquiv G₂) : G₂.IsDigitalHomotopyEquiv G₁ := by
+theorem IsBoxerHomotopyEquiv.symm {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
+    (h : G₁.IsBoxerHomotopyEquiv G₂) : G₂.IsBoxerHomotopyEquiv G₁ := by
   rcases h with ⟨f, g, hf, hg, hgf, hfg⟩
   exact ⟨g, f, hg, hf, hfg, hgf⟩
 
 /-- Transitivity of digital homotopy equivalence. -/
-theorem IsDigitalHomotopyEquiv.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
-    {G₃ : SimpleGraph U} (h₁₂ : G₁.IsDigitalHomotopyEquiv G₂)
-    (h₂₃ : G₂.IsDigitalHomotopyEquiv G₃) : G₁.IsDigitalHomotopyEquiv G₃ := by
+theorem IsBoxerHomotopyEquiv.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
+    {G₃ : SimpleGraph U} (h₁₂ : G₁.IsBoxerHomotopyEquiv G₂)
+    (h₂₃ : G₂.IsBoxerHomotopyEquiv G₃) : G₁.IsBoxerHomotopyEquiv G₃ := by
   rcases h₁₂ with ⟨f₁, g₁, hf₁, hg₁, hgf₁, hfg₁⟩
   rcases h₂₃ with ⟨f₂, g₂, hf₂, hg₂, hgf₂, hfg₂⟩
   refine ⟨f₂ ∘ f₁, g₁ ∘ g₂, hf₂.comp hf₁, hg₁.comp hg₂, ?_, ?_⟩
@@ -549,8 +549,8 @@ theorem IsDigitalHomotopyEquiv.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph 
     exact hmid.trans hfg₂
 
 /-- Every graph isomorphism induces a digital homotopy equivalence. -/
-theorem Iso.isDigitalHomotopyEquiv {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
-    (e : G₁ ≃g G₂) : G₁.IsDigitalHomotopyEquiv G₂ := by
+theorem Iso.isBoxerHomotopyEquiv {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
+    (e : G₁ ≃g G₂) : G₁.IsBoxerHomotopyEquiv G₂ := by
   refine ⟨e, e.symm, e.toHom.digitalContinuous, e.symm.toHom.digitalContinuous, ?_, ?_⟩
   · have hgf : (e.symm : W → V) ∘ (e : V → W) = id := funext e.symm_apply_apply
     rw [hgf]
@@ -580,7 +580,7 @@ theorem Iso.isBoxerHomotopic_iff {V' W' : Type*} {G₁ : SimpleGraph V} {G₁' :
 
 private lemma iso_pointedDigitalContractible_mp {A B : Type*} {GA : SimpleGraph A}
     {GB : SimpleGraph B} (φ : GA ≃g GB) (a₀ : A)
-    (h : GA.IsPointedDigitalContractible a₀) : GB.IsPointedDigitalContractible (φ a₀) := by
+    (h : GA.IsPointedBoxerContractible a₀) : GB.IsPointedBoxerContractible (φ a₀) := by
   have h1 := h.comp_left φ.toHom.digitalContinuous
   have h2 := h1.comp_right φ.symm.toHom.digitalContinuous
   have hpre : (φ.symm : B → A) ⁻¹' {a₀} = {φ a₀} := by
@@ -589,19 +589,19 @@ private lemma iso_pointedDigitalContractible_mp {A B : Type*} {GA : SimpleGraph 
     exact RelIso.symm_apply_eq φ
   have hl : (φ.toHom ∘ id) ∘ (φ.symm.toHom : B → A) = id := by ext b; simp
   have hr : (φ.toHom ∘ fun _ : A ↦ a₀) ∘ (φ.symm.toHom : B → A) = fun _ ↦ φ a₀ := rfl
-  rwa [isPointedDigitalContractible_iff, ← hpre, ← hl, ← hr]
+  rwa [isPointedBoxerContractible_iff, ← hpre, ← hl, ← hr]
 
 /-- Graph isomorphisms preserve pointed digital contractibility. -/
 theorem Iso.isPointedDigitalContractible_iff {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
     (e : G₁ ≃g G₂) (x₀ : V) :
-    G₁.IsPointedDigitalContractible x₀ ↔ G₂.IsPointedDigitalContractible (e x₀) :=
+    G₁.IsPointedBoxerContractible x₀ ↔ G₂.IsPointedBoxerContractible (e x₀) :=
   ⟨iso_pointedDigitalContractible_mp e x₀, fun h ↦ by
     simpa using iso_pointedDigitalContractible_mp e.symm (e x₀) h⟩
 
 /-- Every strong digital deformation retract `A` of `G` is digitally homotopy equivalent to `G`. -/
 theorem IsStrongDigitalDeformationRetract.isDigitalHomotopyEquiv {G : SimpleGraph V} {A : Set V}
     (h : G.IsStrongDigitalDeformationRetract A) :
-    G.IsDigitalHomotopyEquiv (G.induce A) := by
+    G.IsBoxerHomotopyEquiv (G.induce A) := by
   rcases h with ⟨r, hr_cont, hr_ret, hrel⟩
   have hval_cont : (G.induce A).DigitalContinuous G Subtype.val :=
     (Embedding.induce A).toHom.digitalContinuous
@@ -623,22 +623,22 @@ private def induceNestedIso {G : SimpleGraph V} {S T : Set V} (hST : T ⊆ S) :
 equivalence between `G` and `G.induce (Vseq (Fin.last s))`. -/
 theorem IsDigitalHomotopicThinning.isDigitalHomotopyEquiv {G : SimpleGraph V} {s : ℕ}
     {Vseq : Fin (s + 1) → Set V} (h : G.IsDigitalHomotopicThinning Vseq) :
-    G.IsDigitalHomotopyEquiv (G.induce (Vseq (Fin.last s))) := by
+    G.IsBoxerHomotopyEquiv (G.induce (Vseq (Fin.last s))) := by
   rcases h with ⟨h0, hsub, hsdr⟩
   have hstep : ∀ k : ℕ, (hk : k ≤ s) →
-      G.IsDigitalHomotopyEquiv (G.induce (Vseq ⟨k, Nat.lt_succ_of_le hk⟩)) := by
+      G.IsBoxerHomotopyEquiv (G.induce (Vseq ⟨k, Nat.lt_succ_of_le hk⟩)) := by
     intro k
     induction k with
     | zero =>
       intro _
       have heq : (⟨0, Nat.zero_lt_succ s⟩ : Fin (s + 1)) = 0 := rfl
       rw [heq, h0]
-      exact (induceUnivIso G).symm.isDigitalHomotopyEquiv
+      exact (induceUnivIso G).symm.isBoxerHomotopyEquiv
     | succ k ih =>
       intro hk
       let j : Fin s := ⟨k, hk⟩
       have heq1 := (hsdr j).isDigitalHomotopyEquiv
-      have heq2 := (@induceNestedIso V G _ _ (hsub j)).isDigitalHomotopyEquiv
+      have heq2 := (@induceNestedIso V G _ _ (hsub j)).isBoxerHomotopyEquiv
       have hj_cast : j.castSucc = ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hk)⟩ := rfl
       have hj_succ : j.succ = ⟨k + 1, Nat.lt_succ_of_le hk⟩ := rfl
       rw [← hj_succ]
@@ -648,7 +648,7 @@ theorem IsDigitalHomotopicThinning.isDigitalHomotopyEquiv {G : SimpleGraph V} {s
 /-- If `(G, x₀)` is pointed digitally contractible, then `{x₀}` is a strong digital deformation
 retract of `G`. -/
 theorem IsStrongDigitalDeformationRetract.of_pointedContractible {G : SimpleGraph V} {x₀ : V}
-    (h : G.IsPointedDigitalContractible x₀) :
+    (h : G.IsPointedBoxerContractible x₀) :
     G.IsStrongDigitalDeformationRetract {x₀} := by
   refine ⟨fun _ ↦ ⟨x₀, rfl⟩, digitalContinuous_const G (G.induce {x₀}) ⟨x₀, rfl⟩,
     fun a ↦ Subtype.ext a.2.symm, ?_⟩
@@ -656,9 +656,9 @@ theorem IsStrongDigitalDeformationRetract.of_pointedContractible {G : SimpleGrap
 
 /-- Every pointed digitally contractible graph is digitally homotopy equivalent to the singleton
 induced graph `G.induce {x₀}`. -/
-theorem IsPointedDigitalContractible.isDigitalHomotopyEquiv_singleton {G : SimpleGraph V} {x₀ : V}
-    (h : G.IsPointedDigitalContractible x₀) :
-    G.IsDigitalHomotopyEquiv (G.induce {x₀}) :=
+theorem IsPointedBoxerContractible.isBoxerHomotopyEquiv_singleton {G : SimpleGraph V} {x₀ : V}
+    (h : G.IsPointedBoxerContractible x₀) :
+    G.IsBoxerHomotopyEquiv (G.induce {x₀}) :=
   (IsStrongDigitalDeformationRetract.of_pointedContractible h).isDigitalHomotopyEquiv
 
 
@@ -745,9 +745,9 @@ theorem isBoxerHomotopyEquivMap_def (κ : SimpleGraph Y) (μ : SimpleGraph Z) (g
       (κ.DigitalContinuous μ g ∧ ∃ h : Z → Y, μ.DigitalContinuous κ h ∧
         κ.IsBoxerHomotopic κ (h ∘ g) id ∧ μ.IsBoxerHomotopic μ (g ∘ h) id) := rfl
 
-/-- Characterization of `IsDigitalHomotopyEquiv κ μ` via `IsBoxerHomotopyEquivMap`. -/
+/-- Characterization of `IsBoxerHomotopyEquiv κ μ` via `IsBoxerHomotopyEquivMap`. -/
 theorem isDigitalHomotopyEquiv_iff_exists_map :
-    κ.IsDigitalHomotopyEquiv μ ↔ ∃ g : Y → Z, IsBoxerHomotopyEquivMap κ μ g :=
+    κ.IsBoxerHomotopyEquiv μ ↔ ∃ g : Y → Z, IsBoxerHomotopyEquivMap κ μ g :=
   ⟨fun ⟨f, g, hf, hg, h1, h2⟩ ↦ ⟨f, hf, g, hg, h1, h2⟩,
     fun ⟨f, hf, g, hg, h1, h2⟩ ↦ ⟨f, g, hf, hg, h1, h2⟩⟩
 

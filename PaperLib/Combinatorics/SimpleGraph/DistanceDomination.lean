@@ -110,14 +110,13 @@ lemma isDistDominatingSet_one_iff (G : SimpleGraph V) (S : Set V) :
     G.IsDistDominatingSet 1 S ↔ G.IsDominatingSet S := by
   rw [isDistDominatingSet_iff, isDominatingSet_iff]
   simp only [Nat.cast_one, edist_le_one_iff_adj_or_eq]
-  refine ⟨fun h u hu ↦ ?_, fun h v ↦ ?_⟩
+  refine ⟨fun h u ↦ ?_, fun h v ↦ ?_⟩
   · obtain ⟨w, hw, hadj | rfl⟩ := h u
-    · exact ⟨w, hw, hadj⟩
-    · exact absurd hw hu
-  · by_cases hv : v ∈ S
+    · exact Or.inr ⟨w, hw, hadj⟩
+    · exact Or.inl hw
+  · rcases h v with hv | ⟨u, hu, hadj⟩
     · exact ⟨v, hv, Or.inr rfl⟩
-    · obtain ⟨u, hu, hadj⟩ := h v hv
-      exact ⟨u, hu, Or.inl hadj⟩
+    · exact ⟨u, hu, Or.inl hadj⟩
 
 /-- A subset `S` is `k`-dominating iff the closed metric balls of radius `k` centered at `S` cover
 `Set.univ`. -/
@@ -421,7 +420,10 @@ theorem Iso.indepDistDomNum_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
 theorem _root_.Maximal.isDominatingSet {G : SimpleGraph V} {S : Set V}
     (hS : Maximal G.IsIndepSet S) : G.IsDominatingSet S := by
   rw [isMaximalIndepSet_iff] at hS
-  intro u hu
+  rw [isDominatingSet_iff]
+  intro u
+  rw [or_iff_not_imp_left]
+  intro hu
   by_contra hno
   push Not at hno
   have hins : G.IsIndepSet (insert u S) := by
@@ -903,7 +905,8 @@ theorem partition_pathGraph_four_one :
     ∃ c : Fin 4 → Fin 2, ∀ i : Fin 2, (pathGraph 4).IsIndepDistDominatingSet 1 (c ⁻¹' {i}) := by
   refine ⟨fun x ↦ if x.val % 2 = 0 then 0 else 1, fun i ↦ ?_⟩
   rw [isIndepDistDominatingSet_one_iff]
-  refine ⟨fun u hu v hv _ hadj ↦ ?_, fun u hu ↦ ?_⟩
+  refine ⟨fun u hu v hv _ hadj ↦ ?_,
+    isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   · simp only [Set.mem_preimage, Set.mem_singleton_iff] at hu hv
     fin_cases u <;> fin_cases v <;> fin_cases i <;> simp_all [pathGraph_adj]
   · simp only [Set.mem_preimage, Set.mem_singleton_iff] at hu

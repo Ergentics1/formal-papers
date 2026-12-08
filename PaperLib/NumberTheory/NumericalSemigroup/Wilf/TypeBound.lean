@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumberTheory.NumericalSemigroup.PseudoFrobenius
 public import PaperLib.NumberTheory.NumericalSemigroup.Wilf.MaximalEmbedding
 
 /-!
@@ -11,10 +12,10 @@ numbers, Cohen–Macaulay type, and Wilf's conjecture for numerical semigroups `
 `numericalEmbeddingDim`, `numericalLeftElements`, `numericalLeftCard`, `numericalPseudoFrobenius`,
 `numericalCMType`, and `aperyMaximalElements`, proves the shift bijection between `PF(S)` and
 maximal nonzero elements of `Ap(S, m(S))`, proves the Fröberg–Gottlieb–Häggkvist inequality
-`g(S) ≤ t(S) * n(S)`, formulates `WilfConjectureFor` and `WilfConjecture` alongside conditional
-corollaries, and proves Wilf's conjecture unconditionally for symmetric semigroups, maximal
-embedding dimension semigroups, semigroups with `t(S) < e(S)`, and all numerical semigroups with
-`e(S) ≤ 3` via `e(S) = 3 → t(S) ≤ 2`.
+`g(S) ≤ t(S) * n(S)`, formulates `WilfConjectureFor` and connects it to
+`AddSubmonoid.WilfConjecture` alongside conditional corollaries, and proves Wilf's conjecture
+unconditionally for symmetric semigroups, maximal embedding dimension semigroups, semigroups with
+`t(S) < e(S)`, and all numerical semigroups with `e(S) ≤ 3` via `e(S) = 3 → t(S) ≤ 2`.
 
 ## Main declarations
 
@@ -28,7 +29,7 @@ embedding dimension semigroups, semigroups with `t(S) < e(S)`, and all numerical
   `AddSubmonoid.aperyMaximalElements`,
   `AddSubmonoid.IsNumericalSemigroup.bijOn_add_multiplicity_numericalPseudoFrobenius`,
   `AddSubmonoid.IsNumericalSemigroup.numericalGenus_le_numericalCMType_mul_numericalLeftCard`.
-- `AddSubmonoid.WilfConjectureFor`, `AddSubmonoid.WilfConjecture`,
+- `AddSubmonoid.WilfConjectureFor`,
   `AddSubmonoid.WilfConjecture.wilfConjectureFor`,
   `AddSubmonoid.WilfConjecture.numericalGenus_le_mul_numericalLeftCard`,
   `AddSubmonoid.IsSymmetricNumerical.wilfConjectureFor`,
@@ -321,12 +322,12 @@ theorem IsNumericalSemigroup.bijOn_add_multiplicity_numericalPseudoFrobenius
     rw [show g + m + s - m = g + s by omega] at hsub
     exact hsub (hg.2 s hs hspos)
   · obtain ⟨hw_ap, hw_ne0, hw_max⟩ := mem_aperyMaximalElements_iff.mp hw
-    have hmw : m ≤ w := numericalMultiplicity_le hw_ap.1 (Nat.pos_of_ne_zero hw_ne0)
+    have hmw : m ≤ w := numericalMultiplicity_le (aperySet_subset hw_ap) (Nat.pos_of_ne_zero hw_ne0)
     refine ⟨w - m, mem_numericalPseudoFrobenius_iff.mpr ⟨(mem_aperySet_iff_sub.mp hw_ap).2 hmw,
       fun s hs hspos ↦ ?_⟩, Nat.sub_add_cancel hmw⟩
     have hnot := mem_aperySet_iff_sub.not.mp (hw_max s hs hspos)
     push Not at hnot
-    have hsub_mem : w + s - m ∈ S := (hnot (S.add_mem hw_ap.1 hs)).2
+    have hsub_mem : w + s - m ∈ S := (hnot (S.add_mem (aperySet_subset hw_ap) hs)).2
     rwa [show w + s - m = w - m + s by omega] at hsub_mem
 
 /-- The type `t(S)` of a numerical semigroup `S` equals `(S.aperyMaximalElements m(S)).ncard`. -/
@@ -344,8 +345,8 @@ theorem IsNumericalSemigroup.numericalCMType_le_numericalMultiplicity_sub_one
   have hcard : (S.aperySet m).ncard = m := by
     rw [← Nat.card_coe_set_eq, hS.natCard_aperySet (numericalMultiplicity_mem hS)]
   rw [hS.numericalCMType_eq_ncard_aperyMaximalElements]
-  exact (Set.ncard_le_ncard hsub (hS.finite_aperySet m).sdiff).trans
-    (by rw [Set.ncard_sdiff_singleton_of_mem (zero_mem_aperySet S (numericalMultiplicity_pos hS)),
+  exact (Set.ncard_le_ncard hsub (hS.finite_aperySet (n := m)).sdiff).trans
+    (by rw [Set.ncard_sdiff_singleton_of_mem (zero_mem_aperySet (numericalMultiplicity_pos hS).ne'),
       hcard])
 
 /-- **Fröberg–Gottlieb–Häggkvist type inequality** (1987): `g(S) ≤ t(S) * n(S)` for every numerical
@@ -401,24 +402,26 @@ theorem wilfConjectureFor_def (S : AddSubmonoid ℕ) : S.WilfConjectureFor ↔
       (S.numericalEmbeddingDim - 1) * S.numericalConductor :=
   Iff.rfl
 
-/-- **Wilf's conjecture** (H. S. Wilf, *"A circle-of-lights algorithm for the 'money-changing
-problem'"*, Amer. Math. Monthly 85 (1978), 562–565; see also M. Delgado, *"Conjecture of Wilf: A
-Survey"*, Springer INdAM Series 40, 2020): every numerical semigroup `S ≤ ℕ` satisfies
-`e(S) * g(S) ≤ (e(S) - 1) * c(S)` (`WilfConjectureFor S`). -/
-def WilfConjecture : Prop := ∀ S : AddSubmonoid ℕ, S.IsNumericalSemigroup → S.WilfConjectureFor
-
-/-- Definitional unfolding of `AddSubmonoid.WilfConjecture`. -/
-theorem wilfConjecture_def :
-    WilfConjecture ↔ ∀ S : AddSubmonoid ℕ, S.IsNumericalSemigroup → S.WilfConjectureFor := Iff.rfl
-
-/-- Characterization of `AddSubmonoid.WilfConjecture`. -/
-@[grind =] theorem wilfConjecture_iff :
-    WilfConjecture ↔ ∀ S : AddSubmonoid ℕ, S.IsNumericalSemigroup → S.WilfConjectureFor := Iff.rfl
-
 /-- Conditional instantiation of `WilfConjecture` at any numerical semigroup `S`. -/
 theorem WilfConjecture.wilfConjectureFor (hW : WilfConjecture) (hS : S.IsNumericalSemigroup) :
-    S.WilfConjectureFor :=
-  hW S hS
+    S.WilfConjectureFor := by
+  have hcond : S.numericalConductor ≤ S.embeddingDimension * S.sporadicCount :=
+    ((isWilfNumerical_iff_conductor S).mp (hW.isWilfNumerical hS)).2
+  have he : S.embeddingDimension = S.numericalEmbeddingDim := rfl
+  have hn : S.sporadicCount = S.numericalLeftCard := by
+    rw [sporadicCount_def, sporadicSet_def, numericalLeftCard_def,
+      numericalLeftElements_eq_inter_Iio]
+  have hpart := hS.numericalConductor_eq_numericalGenus_add_numericalLeftCard
+  have hpos : 1 ≤ S.numericalEmbeddingDim := hS.numericalEmbeddingDim_pos
+  rw [he, hn] at hcond
+  rw [wilfConjectureFor_iff, hpart, mul_add]
+  have hmul : S.numericalEmbeddingDim * S.numericalGenus =
+      (S.numericalEmbeddingDim - 1) * S.numericalGenus + S.numericalGenus := by
+    conv_lhs => rw [← Nat.sub_add_cancel hpos, add_mul, one_mul]
+  have hmul2 : S.numericalEmbeddingDim * S.numericalLeftCard =
+      (S.numericalEmbeddingDim - 1) * S.numericalLeftCard + S.numericalLeftCard := by
+    conv_lhs => rw [← Nat.sub_add_cancel hpos, add_mul, one_mul]
+  omega
 
 /-- Frobenius-number reformulation: `e(S) * g(S) ≤ (e(S) - 1) * (F(S) + 1)` in `ℤ`. -/
 theorem IsNumericalSemigroup.wilfConjectureFor_iff_frobenius (hS : S.IsNumericalSemigroup) :
@@ -688,7 +691,7 @@ theorem IsNumericalSemigroup.numericalCMType_le_two_of_numericalEmbeddingDim_eq_
   have hc₂_min : ∀ k : ℕ, 0 < k → k < c₂ → k * b ∉ closure ({a, c} : Set ℕ) :=
     fun k hk hlt hmem ↦ not_le.mpr hlt (Nat.sInf_le ⟨hk, hmem⟩)
   have hap_bc : ∀ w ∈ S.aperySet a, ∃ y z : ℕ, w = y * b + z * c := fun w hw ↦ by
-    obtain ⟨x, y, z, hxyz⟩ := mem_closure_triple_mul.mp (hclos.symm ▸ hw.1)
+    obtain ⟨x, y, z, hxyz⟩ := mem_closure_triple_mul.mp (hclos.symm ▸ aperySet_subset hw)
     rcases eq_or_ne x 0 with rfl | hx
     · exact ⟨y, z, by simpa using hxyz⟩
     · exact (notMem_aperySet_of_eq_add_mul hclos (Nat.pos_of_ne_zero hx) hxyz hw).elim

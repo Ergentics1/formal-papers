@@ -49,7 +49,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(�
 /-- **Uniform `C⁰` estimate** for the continuity-method Monge–Ampère equation
 `log(τ^n / σ^n) = φ + t f` with `t ∈ [0, 1]`: `|φ x| ≤ Mf` whenever `|f| ≤ Mf`. -/
 theorem abs_le_of_mongeAmpere [CompactSpace M]
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     (φ f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {t Mf : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
     (hτ_eq : τ = σ.perturbedForm φ)
     (hpde : ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x)
@@ -106,9 +106,8 @@ private lemma continuousOn_sum {X : Type*} [TopologicalSpace X] {κ : Type}
     exact (hg a (Finset.mem_cons_self a t)).add
       (ih fun i hi ↦ hg i (Finset.mem_cons_of_mem hi))
 
-omit [FiniteDimensional ℂ E] in
 private lemma exists_sigma_chart_bounds [Nonempty M]
-    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     ∃ lam_σ Lam_σ M₁ M₂ : ℝ,
       0 < lam_σ ∧ lam_σ ≤ Lam_σ ∧ 0 ≤ M₁ ∧ 0 ≤ M₂ ∧
       ∀ k : Fin 𝒜.N, ∀ ξ ∈ closedBall (𝒜.center k) (7 * 𝒜.rad k / 8),
@@ -417,7 +416,7 @@ theorem herm_inv_quad_bounds {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private lemma exists_simultaneous_diag_with_curv_bound
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {lam_σ M₁ M₂ : ℝ} (hlam_σ_pos : 0 < lam_σ) (hM₁_nn : 0 ≤ M₁) (hM₂_nn : 0 ≤ M₂)
     (k : Fin 𝒜.N) {ξ : RealModel m} (hξ : ξ ∈ closedBall (𝒜.center k) (7 * 𝒜.rad k / 8))
     (hσ_quad : ∀ v : Fin (m + 1) → ℂ,
@@ -633,12 +632,12 @@ all smooth solutions of the continuity-method Monge–Ampère equation
 theorem exists_uniform_chartHerm_bounds_of_mongeAmpere
     [CompactSpace M] [Nonempty M]
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∃ (M₀ C_Δ lam₀ Lam₀ lam_e Lam_e : ℝ),
       0 ≤ M₀ ∧ 0 ≤ C_Δ ∧ 0 < lam₀ ∧ lam₀ ≤ Lam₀ ∧ 0 < lam_e ∧ lam_e ≤ Lam_e ∧
       ∀ (t : ℝ), t ∈ Icc (0 : ℝ) 1 →
-        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E),
+        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E),
           τ = σ.perturbedForm φ →
           (∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x) →
           (∀ x : M, |φ x| ≤ M₀) ∧

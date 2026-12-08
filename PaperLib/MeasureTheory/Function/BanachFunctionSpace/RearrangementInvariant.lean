@@ -32,15 +32,6 @@ theory of Köthe and Banach function spaces under standard Lean axioms:
    measurable sets admit measure-preserving realignments attaining `∫₀^{\mu(E_j)} w^*`, yielding
    integrability and the Hardy–Littlewood–Hölder sandwich
    `∫ ω, |h ω * f ω| ∂μ ≤ ∫_{(0, ∞)} |f|^* |h|^* ≤ ‖h‖_{X'} ‖f‖_X`.
-5. **Automatic `L¹(μ)` integrability and `L∞(μ) ↪ X(μ) ↪ L¹(μ)`**: on probability spaces with
-   `IsAtomless μ ∨ IsEqualMassAtomic μ`, cyclic-shift averaging over equal-mass partitions proves
-   `(∫ ω, |f ω| ∂μ) * ‖1‖_X ≤ ‖f‖_X`, automatic `IsBanachFunctionSpace μ (AssociateSpace μ X)`,
-   continuous embedding `toLpOneCLM : X →L[ℝ] Lp ℝ 1 μ`, and contractive constant-isometric
-   embeddings `Lp ℝ ∞ μ →L[ℝ] X →L[ℝ] Lp ℝ 1 μ` when `‖1‖_X = 1`.
-6. **Co-monotone rearrangement realization**: on probability spaces with
-   `IsAtomless μ ∨ IsEqualMassAtomic μ`, any two classes `u, v : Ω →ₘ[μ] ℝ` (or finite measurable
-   profiles `Ω → ℝ≥0∞`) admit nonnegative norm-equimeasurable realizations `u', v'` whose product
-   satisfies `(u' * v')^* = u^* * v^*` on `(0, ∞)`.
 
 ## Main declarations
 

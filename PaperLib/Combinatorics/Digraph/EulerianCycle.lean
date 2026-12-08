@@ -627,15 +627,15 @@ theorem isEulerian_loopless_top_fin_two :
     · simp [D]
   exact ⟨isLoopless_loopless ⊤, isEulerian_loopless_top, havg, hcyc⟩
 
-/-- Negative witness on `Fin 3`: the oriented path `orientedPath 3` is not Eulerian (it is neither
+/-- Negative witness on `Fin 3`: the directed path `directedPath 3` is not Eulerian (it is neither
 balanced nor strongly connected). -/
-theorem not_isEulerian_orientedPath_three : ¬ IsEulerian (orientedPath 3) := by
+theorem not_isEulerian_orientedPath_three : ¬ IsEulerian (directedPath 3) := by
   intro h
   have h0 := h.isBalanced 0
-  have hin0 : (orientedPath 3).inDegree 0 = 0 :=
+  have hin0 : (directedPath 3).inDegree 0 = 0 :=
     isSource_iff_inDegree_eq_zero.mp ((isSource_orientedPath_succ_iff 2 0).mpr rfl)
-  have hout0 : 0 < (orientedPath 3).outDegree 0 :=
-    outDegree_pos_iff.mpr ⟨1, by simp [orientedPath_adj]⟩
+  have hout0 : 0 < (directedPath 3).outDegree 0 :=
+    outDegree_pos_iff.mpr ⟨1, by simp [directedPath_adj]⟩
   omega
 
 /-- Negative witness on `Fin 3`: `twoCycleWithTailFinThree` is not Eulerian (vertex `2` has

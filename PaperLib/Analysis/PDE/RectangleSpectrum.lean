@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.PDE.DirichletSpectrum
 public import TauCeti.Analysis.PDE.ClassicalSolution
+public import TauCeti.Analysis.PDE.Spectrum.Box
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Pi
@@ -26,11 +27,11 @@ nonconvex planar L-shaped domain $L = (0, 2)^2 \setminus [1, 2]^2$.
 * `TauCeti.PDE.openBox`, `TauCeti.PDE.unitSquareDomain`: open coordinate boxes
   $\prod_{i \in \iota} (a_i, b_i)$ in `EuclideanSpace ℝ ι` and $(0, 1)^2$, with boundedness,
   nonemptiness, and frontier characterization.
-* `TauCeti.PDE.boxSineMode`, `TauCeti.PDE.normalizedBoxSineMode`: product sine modes
-  $\prod_i \sin(k_i \pi (x_i - a_i)/(b_i - a_i))$ and their $L^2(Q)$-normalized counterparts, with
+* `TauCeti.PDE.normalizedBoxSineMode`: $L^2(Q)$-normalized product sine modes
+  $\left(\prod_i \sqrt{2/(b_i - a_i)}\right) \prod_i \sin(k_i \pi (x_i - a_i)/(b_i - a_i))$
+  (built on `TauCeti.PDE.boxSineMode` from `TauCeti.Analysis.PDE.Spectrum.Box`), with
   smoothness, boundary vanishing, exact pointwise Laplacian, $L^2$-norm, and orthogonality.
-* `TauCeti.PDE.exists_value_ae_eq_boxSineMode_and_energyFormH1_eq`,
-  `TauCeti.PDE.isDirichletEigenvalue_laplacian_openBox`,
+* `TauCeti.PDE.isDirichletEigenvalue_laplacian_openBox`,
   `TauCeti.PDE.isDirichletEigenvalue_laplacian_openBox_iff`,
   `TauCeti.PDE.firstDirichletEigenvalue_laplacian_openBox`,
   `TauCeti.PDE.isDirichletEigenvalue_laplacian_unitSquare`: exact Dirichlet spectrum
@@ -58,65 +59,40 @@ section OpenBoxDefs
 variable {ι : Type*} [Fintype ι]
 
 /-- The open coordinate box $\prod_{i \in \iota} (a_i, b_i)$ in `EuclideanSpace ℝ ι`. -/
-def openBox (a b : ι → ℝ) : Opens (EuclideanSpace ℝ ι) :=
-  ⟨{x | ∀ i, a i < x i ∧ x i < b i}, by
-    rw [show {x : EuclideanSpace ℝ ι | ∀ i, a i < x i ∧ x i < b i} =
-        ⋂ i : ι, {x : EuclideanSpace ℝ ι | a i < x i ∧ x i < b i} by ext x; simp]
-    exact isOpen_iInter_of_finite fun i ↦
-      (isOpen_lt continuous_const (PiLp.continuous_apply 2 _ i)).inter
-        (isOpen_lt (PiLp.continuous_apply 2 _ i) continuous_const)⟩
+@[expose] def openBox (a b : ι → ℝ) : Opens (EuclideanSpace ℝ ι) :=
+  boxDomain a b
 
 /-- Carrier description of `TauCeti.PDE.openBox`. -/
 @[simp, grind =]
 theorem coe_openBox (a b : ι → ℝ) :
-    (openBox a b : Set (EuclideanSpace ℝ ι)) = {x | ∀ i, a i < x i ∧ x i < b i} := (rfl)
+    (openBox a b : Set (EuclideanSpace ℝ ι)) = {x | ∀ i, a i < x i ∧ x i < b i} := by
+  ext x; simp [openBox]
 
 /-- Membership characterization for `TauCeti.PDE.openBox`. -/
 @[simp, grind =]
 theorem mem_openBox_iff (a b : ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    x ∈ openBox a b ↔ ∀ i, a i < x i ∧ x i < b i := Iff.rfl
+    x ∈ openBox a b ↔ ∀ i, a i < x i ∧ x i < b i := by
+  simp [openBox]
 
 /-- Every open coordinate box $\prod_{i \in \iota} (a_i, b_i)$ is bounded. -/
 theorem isBounded_openBox (a b : ι → ℝ) :
-    IsBounded (openBox a b : Set (EuclideanSpace ℝ ι)) := by
-  refine isBounded_iff_forall_norm_le.mpr ⟨∑ i : ι, (|a i| + |b i|), fun x hx ↦ ?_⟩
-  rw [EuclideanSpace.norm_eq]
-  refine Real.sqrt_le_iff.mpr
-    ⟨Finset.sum_nonneg fun _ _ ↦ add_nonneg (abs_nonneg _) (abs_nonneg _),
-      (Finset.sum_le_sum fun i _ ↦ by
-        rw [Real.norm_eq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.2 ⟨by
-          linarith [(hx i).1, neg_abs_le (a i), abs_nonneg (b i)],
-          by linarith [(hx i).2, le_abs_self (b i), abs_nonneg (a i)]⟩) 2).trans
-        (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ add_nonneg (abs_nonneg _) (abs_nonneg _))⟩
+    IsBounded (openBox a b : Set (EuclideanSpace ℝ ι)) :=
+  isBounded_boxDomain a b
 
 /-- An open coordinate box $\prod_{i \in \iota} (a_i, b_i)$ is nonempty iff $a_i < b_i$ for all
 $i \in \iota$. -/
 theorem nonempty_openBox_iff (a b : ι → ℝ) :
     (openBox a b : Set (EuclideanSpace ℝ ι)).Nonempty ↔ ∀ i, a i < b i :=
-  ⟨fun ⟨x, hx⟩ i ↦ (hx i).1.trans (hx i).2, fun hab ↦
-    ⟨WithLp.toLp 2 fun i ↦ (a i + b i) / 2, fun i ↦ by
+  ⟨fun ⟨x, hx⟩ i ↦ ((mem_openBox_iff a b x).1 hx i).1.trans ((mem_openBox_iff a b x).1 hx i).2,
+    fun hab ↦ ⟨WithLp.toLp 2 fun i ↦ (a i + b i) / 2, (mem_openBox_iff a b _).2 fun i ↦ by
       change a i < (a i + b i) / 2 ∧ (a i + b i) / 2 < b i; constructor <;> linarith [hab i]⟩⟩
 
 /-- Every point on the frontier of $\prod_{i \in \iota} (a_i, b_i)$ satisfies $x_i = a_i$ or
 $x_i = b_i$ for some coordinate $i$. -/
 theorem mem_frontier_openBox_exists_eq (a b : ι → ℝ) {x : EuclideanSpace ℝ ι}
     (hx : x ∈ frontier (openBox a b : Set (EuclideanSpace ℝ ι))) :
-    ∃ i, x i = a i ∨ x i = b i := by
-  have hcl : closure (openBox a b : Set (EuclideanSpace ℝ ι)) ⊆
-      {z | ∀ i, a i ≤ z i ∧ z i ≤ b i} := by
-    refine closure_minimal (fun z hz i ↦ ⟨(hz i).1.le, (hz i).2.le⟩) ?_
-    rw [show {z : EuclideanSpace ℝ ι | ∀ i, a i ≤ z i ∧ z i ≤ b i} =
-        ⋂ i : ι, {z : EuclideanSpace ℝ ι | a i ≤ z i ∧ z i ≤ b i} by ext z; simp]
-    exact isClosed_iInter fun i ↦
-      (isClosed_le continuous_const (PiLp.continuous_apply 2 _ i)).inter
-        (isClosed_le (PiLp.continuous_apply 2 _ i) continuous_const)
-  rw [(openBox a b).isOpen.frontier_eq] at hx
-  have hx_le := hcl hx.1; have hx_not : ¬∀ i, a i < x i ∧ x i < b i := hx.2
-  push Not at hx_not; obtain ⟨i, hi⟩ := hx_not
-  by_cases h1 : a i < x i
-  · exact ⟨i, Or.inr (le_antisymm (hx_le i).2 (hi h1))⟩
-  · exact ⟨i, Or.inl (le_antisymm (not_lt.1 h1) (hx_le i).1)⟩
+    ∃ i, x i = a i ∨ x i = b i :=
+  exists_eq_endpoint_of_mem_frontier_boxDomain hx
 
 /-- The planar unit square $(0, 1)^2$ in `EuclideanSpace ℝ (Fin 2)`. -/
 def unitSquareDomain : Opens (EuclideanSpace ℝ (Fin 2)) :=
@@ -126,20 +102,12 @@ def unitSquareDomain : Opens (EuclideanSpace ℝ (Fin 2)) :=
 theorem unitSquareDomain_def :
     unitSquareDomain = openBox (fun _ : Fin 2 ↦ (0 : ℝ)) (fun _ ↦ 1) := (rfl)
 
-/-- The product Dirichlet sine mode
-$\varphi_k(x) = \prod_{i \in \iota} \sin(k_i \pi (x_i - a_i)/(b_i - a_i))$ on `openBox a b`. -/
-def boxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : EuclideanSpace ℝ ι) : ℝ :=
-  ∏ i : ι, Real.sin ((k i : ℝ) * π * (x i - a i) / (b i - a i))
-
-/-- Definitional expansion of `TauCeti.PDE.boxSineMode`. -/
-theorem boxSineMode_def (a b : ι → ℝ) (k : ι → ℕ) :
-    boxSineMode a b k =
-      fun x ↦ ∏ i : ι, Real.sin ((k i : ℝ) * π * (x i - a i) / (b i - a i)) := (rfl)
-
 /-- Pointwise evaluation of `TauCeti.PDE.boxSineMode`. -/
 @[simp]
 theorem boxSineMode_apply (a b : ι → ℝ) (k : ι → ℕ) (x : EuclideanSpace ℝ ι) :
-    boxSineMode a b k x = ∏ i : ι, Real.sin ((k i : ℝ) * π * (x i - a i) / (b i - a i)) := (rfl)
+    boxSineMode a b k x = ∏ i : ι, Real.sin ((k i : ℝ) * π * (x i - a i) / (b i - a i)) := by
+  rw [boxSineMode_def]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [div_mul_eq_mul_div]
 
 /-- The $L^2$-normalized product Dirichlet sine mode on `openBox a b`:
 $\hat{\varphi}_k(x) = \left(\prod_i \sqrt{2/(b_i - a_i)}\right) \varphi_k(x)$. -/
@@ -157,14 +125,6 @@ theorem normalizedBoxSineMode_apply (a b : ι → ℝ) (k : ι → ℕ) (x : Euc
     normalizedBoxSineMode a b k x =
       (∏ i : ι, Real.sqrt (2 / (b i - a i))) * boxSineMode a b k x := (rfl)
 
-/-- Every product sine mode `TauCeti.PDE.boxSineMode` is globally $C^\infty$. -/
-theorem contDiff_boxSineMode (a b : ι → ℝ) (k : ι → ℕ) :
-    ContDiff ℝ ⊤ (boxSineMode a b k) :=
-  contDiff_prod fun i _ ↦ by
-    have hc : ContDiff ℝ ⊤ (fun x : EuclideanSpace ℝ ι ↦ x i) :=
-      (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff
-    fun_prop
-
 /-- Every normalized product sine mode `TauCeti.PDE.normalizedBoxSineMode` is globally $C^\infty$.
 -/
 theorem contDiff_normalizedBoxSineMode (a b : ι → ℝ) (k : ι → ℕ) :
@@ -174,12 +134,8 @@ theorem contDiff_normalizedBoxSineMode (a b : ι → ℝ) (k : ι → ℕ) :
 /-- Every product sine mode vanishes on `frontier (openBox a b)` when $a_i < b_i$ for all $i$. -/
 theorem boxSineMode_eq_zero_on_frontier {a b : ι → ℝ} (hab : ∀ i, a i < b i) (k : ι → ℕ)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ frontier (openBox a b : Set (EuclideanSpace ℝ ι))) :
-    boxSineMode a b k x = 0 := by
-  obtain ⟨i, hxi | hxi⟩ := mem_frontier_openBox_exists_eq a b hx
-  · exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hxi])
-  · refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-    rw [hxi, mul_div_assoc, div_self (sub_pos.2 (hab i)).ne', mul_one]
-    exact Real.sin_nat_mul_pi (k i)
+    boxSineMode a b k x = 0 :=
+  boxSineMode_eq_zero_of_mem_frontier hab k hx
 
 /-- Every normalized product sine mode vanishes on `frontier (openBox a b)` when $a_i < b_i$. -/
 theorem normalizedBoxSineMode_eq_zero_on_frontier {a b : ι → ℝ} (hab : ∀ i, a i < b i)
@@ -187,64 +143,6 @@ theorem normalizedBoxSineMode_eq_zero_on_frontier {a b : ι → ℝ} (hab : ∀ 
     (hx : x ∈ frontier (openBox a b : Set (EuclideanSpace ℝ ι))) :
     normalizedBoxSineMode a b k x = 0 := by
   rw [normalizedBoxSineMode_apply, boxSineMode_eq_zero_on_frontier hab k hx, mul_zero]
-
-/-- Exact pointwise Laplacian of a product sine mode:
-$\Delta \varphi_k(x) = -\left(\sum_i (k_i \pi / (b_i - a_i))^2\right) \varphi_k(x)$. -/
-theorem laplacian_boxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : EuclideanSpace ℝ ι) :
-    Δ (boxSineMode a b k) x =
-      -(∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2) * boxSineMode a b k x := by
-  classical
-  let e := EuclideanSpace.basisFun ι ℝ
-  have hsmooth := contDiff_boxSineMode a b k
-  have hdf2 : DifferentiableAt ℝ (fderiv ℝ (boxSineMode a b k)) x :=
-    ((hsmooth.of_le le_top : ContDiff ℝ 2 _).fderiv_right (m := 1) (by norm_num)).differentiable
-      one_ne_zero x
-  rw [TauCeti.laplacian_eq_sum_fderiv_fderiv_apply e hdf2]
-  have hdir : ∀ i : ι, fderiv ℝ (fun y ↦ fderiv ℝ (boxSineMode a b k) y (e i)) x (e i) =
-      -((k i : ℝ) * π / (b i - a i)) ^ 2 * boxSineMode a b k x := fun i ↦ by
-    set C_i : EuclideanSpace ℝ ι → ℝ := fun y ↦
-      ∏ m ∈ Finset.univ.erase i, Real.sin ((k m : ℝ) * π * (y m - a m) / (b m - a m))
-    have hsplit : ∀ y, boxSineMode a b k y =
-        C_i y * Real.sin ((k i : ℝ) * π * (y i - a i) / (b i - a i)) := fun y ↦ by
-      rw [boxSineMode_apply, mul_comm, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-    have hCi : ∀ y (t : ℝ), C_i (y + t • e i) = C_i y := fun y t ↦
-      Finset.prod_congr rfl fun m hm ↦ by
-        simp [e, EuclideanSpace.basisFun_apply, Finset.ne_of_mem_erase hm]
-    have hci : ∀ y (t : ℝ), (y + t • e i) i = y i + t := fun y t ↦ by
-      simp [e, EuclideanSpace.basisFun_apply]
-    have hline : ∀ y : EuclideanSpace ℝ ι, HasDerivAt (fun t : ℝ ↦ y + t • e i) (e i) 0 :=
-      fun y ↦ by simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (e i)).const_add y
-    have hshift : ∀ y : EuclideanSpace ℝ ι, HasDerivAt (fun t : ℝ ↦ y i + t) 1 0 :=
-      fun y ↦ by simpa using (hasDerivAt_id (0 : ℝ)).const_add (y i)
-    have hf1 : ∀ y, fderiv ℝ (boxSineMode a b k) y (e i) =
-        C_i y * (Real.cos ((k i : ℝ) * π * (y i - a i) / (b i - a i)) *
-          ((k i : ℝ) * π / (b i - a i))) := fun y ↦ by
-      have hd1 : HasDerivAt (fun t : ℝ ↦ Real.sin ((k i : ℝ) * π * (t - a i) / (b i - a i)))
-          (Real.cos ((k i : ℝ) * π * (y i - a i) / (b i - a i)) *
-            ((k i : ℝ) * π / (b i - a i))) (y i) := by
-        convert ((((hasDerivAt_id' (y i)).sub_const (a i)).const_mul ((k i : ℝ) * π)).div_const
-          (b i - a i)).sin using 1; ring
-      have h1 := HasFDerivAt.comp_hasDerivAt_of_eq 0
-        (hsmooth.differentiable (by simp) y).hasFDerivAt (hline y) (by simp)
-      have h2 := (HasDerivAt.comp_of_eq 0 hd1 (hshift y) (by simp)).const_mul (C_i y)
-      rw [mul_one] at h2
-      exact (h1.congr_of_eventuallyEq (Eventually.of_forall fun t ↦ by
-        change C_i y * Real.sin ((k i : ℝ) * π * (y i + t - a i) / (b i - a i)) =
-          boxSineMode a b k (y + t • e i)
-        rw [hsplit, hCi, hci])).unique h2
-    have h1 := HasFDerivAt.comp_hasDerivAt_of_eq 0
-      (hdf2.clm_apply (differentiableAt_const (e i))).hasFDerivAt (hline x) (by simp)
-    have hd2 : HasDerivAt (fun s ↦ Real.cos ((k i : ℝ) * π * (s - a i) / (b i - a i)) *
-        ((k i : ℝ) * π / (b i - a i)))
-        (-((k i : ℝ) * π / (b i - a i)) ^ 2 *
-          Real.sin ((k i : ℝ) * π * (x i - a i) / (b i - a i))) (x i) := by
-      convert (((((hasDerivAt_id' (x i)).sub_const (a i)).const_mul ((k i : ℝ) * π)).div_const
-        (b i - a i)).cos).mul_const ((k i : ℝ) * π / (b i - a i)) using 1; ring
-    have h2 := (HasDerivAt.comp_of_eq 0 hd2 (hshift x) (by simp)).const_mul (C_i x)
-    rw [mul_one] at h2
-    rw [(h1.congr_of_eventuallyEq (Eventually.of_forall fun t ↦ by
-      dsimp only [Function.comp_apply]; rw [hf1, hCi, hci])).unique h2, hsplit x]; ring
-  simp_rw [hdir, neg_mul, Finset.sum_neg_distrib, ← Finset.sum_mul]
 
 /-- Exact pointwise Laplacian of `TauCeti.PDE.normalizedBoxSineMode`. -/
 theorem laplacian_normalizedBoxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : EuclideanSpace ℝ ι) :
@@ -558,27 +456,6 @@ section OpenBoxSpectrum
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Product sine modes are weak Dirichlet eigenfunctions on an open box.** For $a_i < b_i$ and
-$k : \iota \to \mathbb{N}$, `TauCeti.PDE.boxSineMode a b k` represents $u \in H^1_0(\prod_i
-(a_i, b_i))$ satisfying $\int_Q \nabla u \cdot \nabla v = (\sum_i (k_i \pi/(b_i - a_i))^2)
-\int_Q u v$ for all $v \in H^1_0(Q)$. -/
-theorem exists_value_ae_eq_boxSineMode_and_energyFormH1_eq {a b : ι → ℝ} (hab : ∀ i, a i < b i)
-    (k : ι → ℕ) :
-    ∃ u : W1p0 volume (openBox a b) 2,
-      W1p.value (u : W1p volume (openBox a b) 2)
-          =ᵐ[volume.restrict (openBox a b : Set (EuclideanSpace ℝ ι))] boxSineMode a b k ∧
-      ∀ v : W1p0 volume (openBox a b) 2,
-        energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume (openBox a b) 2)
-            (v : W1p volume (openBox a b) 2) =
-          (∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2) *
-            ⟪W1p.value (u : W1p volume (openBox a b) 2),
-              W1p.value (v : W1p volume (openBox a b) 2)⟫_ℝ :=
-  exists_value_ae_eq_and_energyFormH1_eq_of_laplacian_eq (mu := volume)
-    (isBounded_openBox a b) ((contDiff_boxSineMode a b k).of_le le_top).contDiffOn
-    (contDiff_boxSineMode a b k).continuous.continuousOn
-    (fun _ hx ↦ boxSineMode_eq_zero_on_frontier hab k hx)
-    (fun x _ ↦ laplacian_boxSineMode a b k x)
-
 private lemma isDirichletEigenvalue_of_contDiff_ne_zero {Ω : Opens (EuclideanSpace ℝ ι)}
     {w : EuclideanSpace ℝ ι → ℝ} {kappa : ℝ}
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hw : ContDiff ℝ ⊤ w)
@@ -602,26 +479,8 @@ $-\Delta$ on `TauCeti.PDE.openBox a b`. -/
 theorem isDirichletEigenvalue_laplacian_openBox {a b : ι → ℝ} (hab : ∀ i, a i < b i)
     {k : ι → ℕ} (hk : ∀ i, 0 < k i) :
     IsDirichletEigenvalue volume (openBox a b) (fun _ ↦ 1) 0 0
-      (∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2) := by
-  let x₀ : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ a i + (b i - a i) / (2 * (k i : ℝ))
-  refine isDirichletEigenvalue_of_contDiff_ne_zero (isBounded_openBox a b)
-    (contDiff_boxSineMode a b k) (fun _ hx ↦ boxSineMode_eq_zero_on_frontier hab k hx)
-    (fun x _ ↦ laplacian_boxSineMode a b k x) (x₀ := x₀) (fun i ↦ ?_) ?_
-  · have hba : 0 < b i - a i := sub_pos.2 (hab i)
-    have hki : (1 : ℝ) ≤ k i := Nat.one_le_cast.2 (hk i)
-    have hpos : 0 < (b i - a i) / (2 * (k i : ℝ)) := by positivity
-    have hle : (b i - a i) / (2 * (k i : ℝ)) ≤ (b i - a i) / 2 :=
-      div_le_div_of_nonneg_left hba.le two_pos (by linarith)
-    change a i < a i + (b i - a i) / (2 * (k i : ℝ)) ∧
-      a i + (b i - a i) / (2 * (k i : ℝ)) < b i
-    constructor <;> linarith
-  · rw [boxSineMode_apply, Finset.prod_eq_one fun i _ ↦ ?_]
-    · exact one_ne_zero
-    · have hba : b i - a i ≠ 0 := (sub_pos.2 (hab i)).ne'
-      have hki : (k i : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk i).ne'
-      rw [show (k i : ℝ) * π * (x₀ i - a i) / (b i - a i) = π / 2 by
-        change (k i : ℝ) * π * (a i + (b i - a i) / (2 * (k i : ℝ)) - a i) / (b i - a i) = π / 2
-        field_simp; ring, Real.sin_pi_div_two]
+      (∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2) :=
+  isDirichletEigenvalue_laplacian_boxDomain hab hk
 
 /-- **Exact Dirichlet spectrum of $-\Delta$ on an open coordinate box.** The Dirichlet eigenvalues
 of $-\Delta$ on $\prod_{i \in \iota} (a_i, b_i)$ are precisely
@@ -638,14 +497,17 @@ theorem isDirichletEigenvalue_laplacian_openBox_iff {a b : ι → ℝ} (hab : �
   rw [show W1p.value ((0 : W1p0 volume (openBox a b) 2) : W1p volume (openBox a b) 2) = 0 by
     rw [← W1p0.valueL_apply, map_zero]]
   refine eq_zero_lp_openBox_of_forall_setIntegral_mul_boxSineMode hab _ fun k hk ↦ ?_
-  obtain ⟨s, hs, hseq⟩ := exists_value_ae_eq_boxSineMode_and_energyFormH1_eq hab k
+  obtain ⟨s, hs, hseq⟩ :=
+    exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume) hab k
   have hsymm := energyFormH1_comm_of_isSymm_ae (mu := volume) (Omega := openBox a b)
     (c := 0) (ae_of_all _ fun _ ↦ Matrix.isSymm_one) (u : W1p volume (openBox a b) 2)
-    (s : W1p volume (openBox a b) 2)
+    (s : W1p volume (boxDomain a b) 2)
   have key := (hu s).symm.trans (hsymm.trans (hseq u))
   rw [real_inner_comm, W1p.inner_value_eq_setIntegral] at key
-  have hsub := sub_eq_zero.2 key; rw [← sub_mul, mul_eq_zero] at hsub
-  exact (integral_congr_ae (hs.mono fun x hx ↦ by rw [hx])).trans
+  have hsub := sub_eq_zero.2 key
+  dsimp only [openBox] at hsub
+  rw [← sub_mul, mul_eq_zero] at hsub
+  exact (integral_congr_ae (hs.mono fun x hx ↦ by rw [hx]; rfl)).trans
     (hsub.resolve_left (sub_ne_zero.2 (hne k hk)))
 
 /-- The least Dirichlet eigenvalue of $-\Delta$ on $\prod_{i \in \iota} (a_i, b_i)$ is
@@ -724,13 +586,15 @@ theorem mem_lShapedDomain_iff (x : EuclideanSpace ℝ (Fin 2)) :
     x ∈ lShapedDomain ↔ 0 < x 0 ∧ x 0 < 2 ∧ 0 < x 1 ∧ x 1 < 2 ∧ ¬(1 ≤ x 0 ∧ 1 ≤ x 1) := Iff.rfl
 
 private lemma lShapedDomain_le_twoSquare :
-    lShapedDomain ≤ openBox (fun _ : Fin 2 ↦ (0 : ℝ)) (fun _ ↦ 2) := fun _ hx i ↦ by
-  fin_cases i
-  · exact ⟨hx.1, hx.2.1⟩
-  · exact ⟨hx.2.2.1, hx.2.2.2.1⟩
+    lShapedDomain ≤ openBox (fun _ : Fin 2 ↦ (0 : ℝ)) (fun _ ↦ 2) := fun x hx ↦
+  (mem_openBox_iff _ _ x).2 fun i ↦ by
+    fin_cases i
+    · exact ⟨hx.1, hx.2.1⟩
+    · exact ⟨hx.2.2.1, hx.2.2.2.1⟩
 
 private lemma bottomSlab_le_lShapedDomain :
-    openBox ![0, 0] ![2, 1] ≤ lShapedDomain := fun _ hx ↦ by
+    openBox ![0, 0] ![2, 1] ≤ lShapedDomain := fun x hx ↦ by
+  rw [mem_openBox_iff] at hx
   have h0 := hx 0; have h1 := hx 1
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
   exact ⟨h0.1, h0.2, h1.1, by linarith, fun h ↦ by linarith [h.2]⟩
@@ -755,11 +619,15 @@ private lemma disjoint_lShaped_squares :
       (openBox ![1, 0] ![2, 1] : Set (EuclideanSpace ℝ (Fin 2))))
       (openBox ![0, 1] ![1, 2] : Set (EuclideanSpace ℝ (Fin 2))) := by
   refine ⟨Set.disjoint_left.2 fun _ hx1 hx2 ↦ ?_, Set.disjoint_left.2 fun _ hx12 hx3 ↦ ?_⟩
-  · have h1 := (hx1 0).2; have h2 := (hx2 0).1; simp only [Matrix.cons_val_zero] at h1 h2; linarith
-  · have h3 := (hx3 1).1; simp only [Matrix.cons_val_one] at h3
+  · have h1 := ((mem_openBox_iff _ _ _).1 hx1 0).2
+    have h2 := ((mem_openBox_iff _ _ _).1 hx2 0).1
+    simp only [Matrix.cons_val_zero] at h1 h2; linarith
+  · have h3 := ((mem_openBox_iff _ _ _).1 hx3 1).1; simp only [Matrix.cons_val_one] at h3
     rcases hx12 with hx1 | hx2
-    · have h1 := (hx1 1).2; simp only [Matrix.cons_val_one] at h1; linarith
-    · have h2 := (hx2 1).2; simp only [Matrix.cons_val_one] at h2; linarith
+    · have h1 := ((mem_openBox_iff _ _ _).1 hx1 1).2
+      simp only [Matrix.cons_val_one] at h1; linarith
+    · have h2 := ((mem_openBox_iff _ _ _).1 hx2 1).2
+      simp only [Matrix.cons_val_one] at h2; linarith
 
 private lemma lShapedDomain_ae_eq_union_three_squares :
     (lShapedDomain : Set (EuclideanSpace ℝ (Fin 2))) =ᵐ[volume]
@@ -771,26 +639,26 @@ private lemma lShapedDomain_ae_eq_union_three_squares :
   let Q₃ : Set (EuclideanSpace ℝ (Fin 2)) := openBox ![0, 1] ![1, 2]
   have hsub : Q₁ ∪ Q₂ ∪ Q₃ ⊆ (lShapedDomain : Set (EuclideanSpace ℝ (Fin 2))) := by
     rintro x ((hx | hx) | hx)
-    · have h0 := hx 0; have h1 := hx 1
+    · have h0 := (mem_openBox_iff _ _ x).1 hx 0; have h1 := (mem_openBox_iff _ _ x).1 hx 1
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
       exact ⟨h0.1, by linarith, h1.1, by linarith, fun h ↦ by linarith [h.1]⟩
-    · have h0 := hx 0; have h1 := hx 1
+    · have h0 := (mem_openBox_iff _ _ x).1 hx 0; have h1 := (mem_openBox_iff _ _ x).1 hx 1
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
       exact ⟨by linarith, h0.2, h1.1, by linarith, fun h ↦ by linarith [h.2]⟩
-    · have h0 := hx 0; have h1 := hx 1
+    · have h0 := (mem_openBox_iff _ _ x).1 hx 0; have h1 := (mem_openBox_iff _ _ x).1 hx 1
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
       exact ⟨h0.1, by linarith, by linarith, h1.2, fun h ↦ by linarith [h.1]⟩
   have hdiff : (lShapedDomain : Set (EuclideanSpace ℝ (Fin 2))) \ (Q₁ ∪ Q₂ ∪ Q₃) ⊆
       {x : EuclideanSpace ℝ (Fin 2) | x 0 = 1} ∪ {x : EuclideanSpace ℝ (Fin 2) | x 1 = 1} := by
     rintro x ⟨hxL, hxn⟩; simp only [mem_union, mem_ofPred_eq]; by_contra hne; push Not at hne
     rcases lt_or_gt_of_ne hne.1 with h0 | h0 <;> rcases lt_or_gt_of_ne hne.2 with h1 | h1
-    · refine hxn (Or.inl (Or.inl fun i ↦ ?_)); fin_cases i
+    · refine hxn (Or.inl (Or.inl ((mem_openBox_iff _ _ x).2 fun i ↦ ?_))); fin_cases i
       · exact ⟨hxL.1, h0⟩
       · exact ⟨hxL.2.2.1, h1⟩
-    · refine hxn (Or.inr fun i ↦ ?_); fin_cases i
+    · refine hxn (Or.inr ((mem_openBox_iff _ _ x).2 fun i ↦ ?_)); fin_cases i
       · exact ⟨hxL.1, h0⟩
       · exact ⟨h1, hxL.2.2.2.1⟩
-    · refine hxn (Or.inl (Or.inr fun i ↦ ?_)); fin_cases i
+    · refine hxn (Or.inl (Or.inr ((mem_openBox_iff _ _ x).2 fun i ↦ ?_))); fin_cases i
       · exact ⟨h0, hxL.2.1⟩
       · exact ⟨hxL.2.2.1, h1⟩
     · exact hxL.2.2.2.2 ⟨h0.le, h1.le⟩

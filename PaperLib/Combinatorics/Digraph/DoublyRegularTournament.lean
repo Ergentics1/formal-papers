@@ -18,6 +18,7 @@ public section
 namespace Digraph
 
 open Digraph Finset Function
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 open scoped Matrix
 
 /-! ### 1. Doubly Regular Tournaments -/
@@ -83,13 +84,13 @@ theorem card_eq (h : T.IsDoublyRegularTournament q) : Fintype.card V = 4 * q + 3
 
 /-- Over any semiring `R`, `A * J = (2 * q + 1) • J` for a doubly regular tournament. -/
 theorem adjMatrix_mul_allOnes (h : T.IsDoublyRegularTournament q) (R : Type*) [Semiring R] :
-    T.adjMatrix R * AssociationScheme.allOnes V R =
+    adjMatrix T R * AssociationScheme.allOnes V R =
       ((2 * q + 1 : ℕ) : R) • AssociationScheme.allOnes V R :=
   PaperLib.Digraph.IsRegularOfDegree.adjMatrix_mul_allOnes h.isRegularOfDegree R
 
 /-- Over any semiring `R`, `J * A = (2 * q + 1) • J` for a doubly regular tournament. -/
 theorem allOnes_mul_adjMatrix (h : T.IsDoublyRegularTournament q) (R : Type*) [Semiring R] :
-    AssociationScheme.allOnes V R * T.adjMatrix R =
+    AssociationScheme.allOnes V R * adjMatrix T R =
       ((2 * q + 1 : ℕ) : R) • AssociationScheme.allOnes V R :=
   PaperLib.Digraph.IsRegularOfDegree.allOnes_mul_adjMatrix h.isRegularOfDegree R
 
@@ -97,7 +98,7 @@ theorem allOnes_mul_adjMatrix (h : T.IsDoublyRegularTournament q) (R : Type*) [S
 `A + Aᵀ = J - 1`. -/
 theorem adjMatrix_add_transpose [DecidableEq V] (h : T.IsDoublyRegularTournament q)
     (R : Type*) [Ring R] :
-    T.adjMatrix R + (T.adjMatrix R)ᵀ = AssociationScheme.allOnes V R - 1 := by
+    adjMatrix T R + (adjMatrix T R)ᵀ = AssociationScheme.allOnes V R - 1 := by
   classical
   ext u v
   simp only [Matrix.add_apply, Matrix.transpose_apply, Matrix.sub_apply,
@@ -111,7 +112,7 @@ theorem adjMatrix_add_transpose [DecidableEq V] (h : T.IsDoublyRegularTournament
 /-- Over any semiring `R`, `A * Aᵀ = (q + 1) • 1 + q • J` for a doubly regular tournament. -/
 theorem adjMatrix_mul_transpose [DecidableEq V] (h : T.IsDoublyRegularTournament q)
     (R : Type*) [Semiring R] :
-    T.adjMatrix R * (T.adjMatrix R)ᵀ =
+    adjMatrix T R * (adjMatrix T R)ᵀ =
       ((q + 1 : ℕ) : R) • (1 : Matrix V V R) + (q : R) • AssociationScheme.allOnes V R := by
   ext u v; rw [adjMatrix_mul_transpose_apply]
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
@@ -169,8 +170,8 @@ theorem isDSRGWith (h : T.IsDoublyRegularTournament q) :
 
 /-- Over any semiring `R`, `A * A = q • A + (q + 1) • Aᵀ` for a doubly regular tournament. -/
 theorem adjMatrix_sq (h : T.IsDoublyRegularTournament q) (R : Type*) [Semiring R] :
-    T.adjMatrix R * T.adjMatrix R =
-      (q : R) • T.adjMatrix R + ((q + 1 : ℕ) : R) • (T.adjMatrix R)ᵀ := by
+    adjMatrix T R * adjMatrix T R =
+      (q : R) • adjMatrix T R + ((q + 1 : ℕ) : R) • (adjMatrix T R)ᵀ := by
   classical
   have hdsrg := h.isDSRGWith
   ext u v; rw [PaperLib.Digraph.adjMatrix_mul_adjMatrix_apply]
@@ -189,19 +190,19 @@ theorem adjMatrix_sq (h : T.IsDoublyRegularTournament q) (R : Type*) [Semiring R
 /-- Over any semiring `R`, `Aᵀ * A = (q + 1) • 1 + q • J` for a doubly regular tournament. -/
 theorem transpose_mul_adjMatrix [DecidableEq V] (h : T.IsDoublyRegularTournament q)
     (R : Type*) [Semiring R] :
-    (T.adjMatrix R)ᵀ * T.adjMatrix R =
+    (adjMatrix T R)ᵀ * adjMatrix T R =
       ((q + 1 : ℕ) : R) • (1 : Matrix V V R) + (q : R) • AssociationScheme.allOnes V R := by
-  have hZ : (T.adjMatrix ℤ)ᵀ * T.adjMatrix ℤ =
+  have hZ : (adjMatrix T ℤ)ᵀ * adjMatrix T ℤ =
       ((q + 1 : ℕ) : ℤ) • (1 : Matrix V V ℤ) + (q : ℤ) • AssociationScheme.allOnes V ℤ := by
-    have hadd : (T.adjMatrix ℤ)ᵀ = AssociationScheme.allOnes V ℤ - 1 - T.adjMatrix ℤ :=
+    have hadd : (adjMatrix T ℤ)ᵀ = AssociationScheme.allOnes V ℤ - 1 - adjMatrix T ℤ :=
       eq_sub_of_add_eq' (h.adjMatrix_add_transpose ℤ)
     calc
-      (T.adjMatrix ℤ)ᵀ * T.adjMatrix ℤ
-          = (AssociationScheme.allOnes V ℤ - 1 - T.adjMatrix ℤ) * T.adjMatrix ℤ := by rw [hadd]
-      _ = AssociationScheme.allOnes V ℤ * T.adjMatrix ℤ - T.adjMatrix ℤ -
-            T.adjMatrix ℤ * T.adjMatrix ℤ := by simp only [sub_mul, one_mul]
+      (adjMatrix T ℤ)ᵀ * adjMatrix T ℤ
+          = (AssociationScheme.allOnes V ℤ - 1 - adjMatrix T ℤ) * adjMatrix T ℤ := by rw [hadd]
+      _ = AssociationScheme.allOnes V ℤ * adjMatrix T ℤ - adjMatrix T ℤ -
+            adjMatrix T ℤ * adjMatrix T ℤ := by simp only [sub_mul, one_mul]
       _ = ((2 * q + 1 : ℕ) : ℤ) • AssociationScheme.allOnes V ℤ -
-            ((q + 1 : ℕ) : ℤ) • (T.adjMatrix ℤ + (T.adjMatrix ℤ)ᵀ) := by
+            ((q + 1 : ℕ) : ℤ) • (adjMatrix T ℤ + (adjMatrix T ℤ)ᵀ) := by
           rw [h.allOnes_mul_adjMatrix ℤ, h.adjMatrix_sq ℤ]
           ext x y; simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
           push_cast; ring
@@ -270,8 +271,8 @@ theorem isDoublyRegularTournament_iff_matrix_eq [DecidableEq V] {T : Digraph V} 
     (R : Type*) [Ring R] [CharZero R] :
     T.IsDoublyRegularTournament q ↔
       Nonempty V ∧
-        T.adjMatrix R + (T.adjMatrix R)ᵀ = AssociationScheme.allOnes V R - 1 ∧
-        T.adjMatrix R * (T.adjMatrix R)ᵀ =
+        adjMatrix T R + (adjMatrix T R)ᵀ = AssociationScheme.allOnes V R - 1 ∧
+        adjMatrix T R * (adjMatrix T R)ᵀ =
           ((q + 1 : ℕ) : R) • (1 : Matrix V V R) + (q : R) • AssociationScheme.allOnes V R := by
   refine ⟨fun h ↦ ⟨h.nonempty, h.adjMatrix_add_transpose R, h.adjMatrix_mul_transpose R⟩, ?_⟩
   rintro ⟨hne, hadd, hmul⟩
@@ -326,7 +327,7 @@ theorem isDoublyRegularTournament_of_isRegularTournament [Nontrivial V] {T : Dig
     have hsum := hT.outDegree_add_inDegree x₀
     rwa [hd.outDegree_eq x₀, hd.inDegree_eq x₀] at hsum
   have hd_pos : 0 < d := by omega
-  have hAAT : T.adjMatrix ℤ * (T.adjMatrix ℤ)ᵀ =
+  have hAAT : adjMatrix T ℤ * (adjMatrix T ℤ)ᵀ =
       ((d : ℤ) - q) • (1 : Matrix V V ℤ) + (q : ℤ) • AssociationScheme.allOnes V ℤ := by
     ext u v; rw [adjMatrix_mul_transpose_apply]
     simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
@@ -334,22 +335,22 @@ theorem isDoublyRegularTournament_of_isRegularTournament [Nontrivial V] {T : Dig
     by_cases huv : u = v
     · subst huv; rw [Set.inter_self, ← outDegree_eq_ncard, hd.outDegree_eq u]; simp
     · rw [hinter u v huv]; simp [huv]
-  have hJA : AssociationScheme.allOnes V ℤ * (T.adjMatrix ℤ)ᵀ =
+  have hJA : AssociationScheme.allOnes V ℤ * (adjMatrix T ℤ)ᵀ =
       (d : ℤ) • AssociationScheme.allOnes V ℤ := by
     calc
-      AssociationScheme.allOnes V ℤ * (T.adjMatrix ℤ)ᵀ
-          = (AssociationScheme.allOnes V ℤ)ᵀ * (T.adjMatrix ℤ)ᵀ := by
+      AssociationScheme.allOnes V ℤ * (adjMatrix T ℤ)ᵀ
+          = (AssociationScheme.allOnes V ℤ)ᵀ * (adjMatrix T ℤ)ᵀ := by
               rw [AssociationScheme.transpose_allOnes]
-      _ = (T.adjMatrix ℤ * AssociationScheme.allOnes V ℤ)ᵀ := (Matrix.transpose_mul _ _).symm
+      _ = (adjMatrix T ℤ * AssociationScheme.allOnes V ℤ)ᵀ := (Matrix.transpose_mul _ _).symm
       _ = ((d : ℤ) • AssociationScheme.allOnes V ℤ)ᵀ := by
             rw [PaperLib.Digraph.IsRegularOfDegree.adjMatrix_mul_allOnes hd ℤ]
       _ = (d : ℤ) • AssociationScheme.allOnes V ℤ := by
               rw [Matrix.transpose_smul, AssociationScheme.transpose_allOnes]
-  have hL : AssociationScheme.allOnes V ℤ * (T.adjMatrix ℤ * (T.adjMatrix ℤ)ᵀ) =
+  have hL : AssociationScheme.allOnes V ℤ * (adjMatrix T ℤ * (adjMatrix T ℤ)ᵀ) =
       ((d : ℤ) * d) • AssociationScheme.allOnes V ℤ := by
     rw [← Matrix.mul_assoc, PaperLib.Digraph.IsRegularOfDegree.allOnes_mul_adjMatrix hd ℤ,
       smul_mul_assoc, hJA, smul_smul]
-  have hR : AssociationScheme.allOnes V ℤ * (T.adjMatrix ℤ * (T.adjMatrix ℤ)ᵀ) =
+  have hR : AssociationScheme.allOnes V ℤ * (adjMatrix T ℤ * (adjMatrix T ℤ)ᵀ) =
       ((d : ℤ) - q + q * Fintype.card V) • AssociationScheme.allOnes V ℤ := by
     rw [hAAT, mul_add, Matrix.mul_smul, mul_one, Matrix.mul_smul,
       PaperLib.Digraph.allOnes_mul_allOnes, smul_smul]
@@ -516,8 +517,8 @@ theorem isLoopless_doublingDigraph {V : Type*} {T : Digraph V} (h : T.IsLoopless
 
 /-- The adjacency matrix of `doublingDigraph T` is `twoLayerBlock A A Aᵀ Aᵀ`. -/
 theorem adjMatrix_doublingDigraph {V : Type*} (T : Digraph V) (R : Type*) [Zero R] [One R] :
-    (doublingDigraph T).adjMatrix R =
-      twoLayerBlock (T.adjMatrix R) (T.adjMatrix R) (T.adjMatrix R)ᵀ (T.adjMatrix R)ᵀ := by
+    adjMatrix (doublingDigraph T) R =
+      twoLayerBlock (adjMatrix T R) (adjMatrix T R) (adjMatrix T R)ᵀ (adjMatrix T R)ᵀ := by
   classical
   apply twoLayerBlock_ext <;> intro u v <;> simp [adjMatrix_apply]
 
@@ -525,11 +526,11 @@ theorem adjMatrix_doublingDigraph {V : Type*} (T : Digraph V) (R : Type*) [Zero 
 parameter `q` satisfies `M * M + M = (2 * q + 1) • J`. -/
 theorem adjMatrix_doublingDigraph_sq_add {V : Type*} [Fintype V]
     {T : Digraph V} {q : ℕ} (h : T.IsDoublyRegularTournament q) (R : Type*) [Ring R] :
-    (doublingDigraph T).adjMatrix R * (doublingDigraph T).adjMatrix R +
-        (doublingDigraph T).adjMatrix R =
+    adjMatrix (doublingDigraph T) R * adjMatrix (doublingDigraph T) R +
+        adjMatrix (doublingDigraph T) R =
       ((2 * q + 1 : ℕ) : R) • AssociationScheme.allOnes (V × Fin 2) R := by
   classical
-  let A := T.adjMatrix R
+  let A := adjMatrix T R
   let J := AssociationScheme.allOnes V R
   have hsq : A * A = (q : R) • A + ((q + 1 : ℕ) : R) • Aᵀ := h.adjMatrix_sq R
   have hsqT : Aᵀ * Aᵀ = (q : R) • Aᵀ + ((q + 1 : ℕ) : R) • A := by
@@ -569,10 +570,10 @@ theorem isDSRGWith_doublingDigraph {V : Type*} [Fintype V] {T : Digraph V} {q : 
     rw [Fintype.card_prod, Fintype.card_fin, h.card_eq]; omega
   rw [PaperLib.Digraph.isDSRGWith_iff_adjMatrix_sq_ring hcard
     (isLoopless_doublingDigraph h.isLoopless) ℤ]
-  have hJA_T : AssociationScheme.allOnes V ℤ * (T.adjMatrix ℤ)ᵀ =
+  have hJA_T : AssociationScheme.allOnes V ℤ * (adjMatrix T ℤ)ᵀ =
       ((2 * q + 1 : ℕ) : ℤ) • AssociationScheme.allOnes V ℤ := by
     simpa [adjMatrix_transpose] using h.reverse.allOnes_mul_adjMatrix ℤ
-  have hAJ_T : (T.adjMatrix ℤ)ᵀ * AssociationScheme.allOnes V ℤ =
+  have hAJ_T : (adjMatrix T ℤ)ᵀ * AssociationScheme.allOnes V ℤ =
       ((2 * q + 1 : ℕ) : ℤ) • AssociationScheme.allOnes V ℤ := by
     simpa [adjMatrix_transpose] using h.reverse.adjMatrix_mul_allOnes ℤ
   have hsum_deg : ((2 * q + 1 : ℕ) : ℤ) • AssociationScheme.allOnes V ℤ +
@@ -584,9 +585,9 @@ theorem isDSRGWith_doublingDigraph {V : Type*} [Fintype V] {T : Digraph V} {q : 
       h.adjMatrix_mul_allOnes ℤ, hAJ_T, hsum_deg, ← twoLayerBlock_smul, twoLayerBlock_allOnes]
   · rw [adjMatrix_doublingDigraph, ← twoLayerBlock_allOnes, twoLayerBlock_mul,
       h.allOnes_mul_adjMatrix ℤ, hJA_T, hsum_deg, ← twoLayerBlock_smul, twoLayerBlock_allOnes]
-  · have hM2 : (doublingDigraph T).adjMatrix ℤ * (doublingDigraph T).adjMatrix ℤ =
+  · have hM2 : adjMatrix (doublingDigraph T) ℤ * adjMatrix (doublingDigraph T) ℤ =
         ((2 * q + 1 : ℕ) : ℤ) • AssociationScheme.allOnes (V × Fin 2) ℤ -
-          (doublingDigraph T).adjMatrix ℤ := eq_sub_of_add_eq (adjMatrix_doublingDigraph_sq_add h ℤ)
+          adjMatrix (doublingDigraph T) ℤ := eq_sub_of_add_eq (adjMatrix_doublingDigraph_sq_add h ℤ)
     rw [hM2]; ext p r
     simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     push_cast; ring

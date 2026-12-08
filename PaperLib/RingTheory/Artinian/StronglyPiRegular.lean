@@ -40,9 +40,11 @@ symmetry in arbitrary associative unital rings.
 - `commute_pow_mul_pow_succ_of_pow_eq`,
   `isStronglyPiRegular_iff_isLeftStronglyPiRegular_and_isRightStronglyPiRegular`,
   `IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul`,
+  `isStronglyPiRegular_iff_exists_isIdempotentElem_commute_pow_eq_mul`,
   `isLeftStronglyPiRegular_iff_isRightStronglyPiRegular`, `isStronglyPiRegular_tfae`,
-  `IsArtinianRing.isStronglyPiRegular`: Azumaya's theorem (1954), commuting Fitting idempotents,
-  ring `List.TFAE`, and two-sided strong $\pi$-regularity of left Artinian rings.
+  `IsArtinianRing.isStronglyPiRegular`: Azumaya's theorem (1954), commuting Fitting idempotents
+  and corner inverses, ring `List.TFAE`, and two-sided strong $\pi$-regularity of left Artinian
+  rings.
 -/
 
 public section
@@ -851,21 +853,47 @@ theorem isStronglyPiRegular_iff_isLeftStronglyPiRegular_and_isRightStronglyPiReg
    fun ⟨_, _⟩ ↦ IsStronglyPiRegular.of_isLeftStronglyPiRegular_of_isRightStronglyPiRegular⟩
 
 /-- **Azumaya–Fitting commuting idempotent**: in a strongly $\pi$-regular semiring `S`, every
-`a : S` admits `m ≥ 1` and a commuting idempotent `e : S` such that `a ^ m = e * a ^ m`. -/
+`a : S` admits `m ≥ 1`, a commuting idempotent `e : S`, and a commuting corner inverse `d : S`
+such that `a ^ m = e * a ^ m`, `e * d = d`, and `d * a = e` (so `a` is invertible in the corner
+`eSe` with inverse `d`, and in a ring `(1 - e) * a` is nilpotent of index at most `m`). -/
 theorem IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul [IsStronglyPiRegular S]
     (a : S) :
-    ∃ m ≥ 1, ∃ e : S, IsIdempotentElem e ∧ Commute a e ∧ a ^ m = e * a ^ m := by
+    ∃ m ≥ 1, ∃ e d : S,
+      IsIdempotentElem e ∧ Commute a e ∧ Commute a d ∧
+        a ^ m = e * a ^ m ∧ e * d = d ∧ d * a = e := by
   obtain ⟨m, hm, c, hac, ham⟩ := IsStronglyPiRegular.exists_commute_pow_eq_mul_pow_succ a
   have ham_m : a ^ m = c ^ m * a ^ (m + m) := pow_eq_pow_mul_pow_add ham m
-  refine ⟨m, hm, c ^ m * a ^ m, ?_, (hac.pow_right m).mul_right ((Commute.refl a).pow_right m), ?_⟩
-  · rw [IsIdempotentElem]
+  have hae : Commute a (c ^ m * a ^ m) :=
+    (hac.pow_right m).mul_right ((Commute.refl a).pow_right m)
+  have hce : Commute c (c ^ m * a ^ m) :=
+    ((Commute.refl c).pow_right m).mul_right (hac.symm.pow_right m)
+  have he : IsIdempotentElem (c ^ m * a ^ m) := by
+    rw [IsIdempotentElem]
     calc
       (c ^ m * a ^ m) * (c ^ m * a ^ m) = c ^ m * (a ^ m * c ^ m) * a ^ m := by
         simp only [mul_assoc]
       _ = c ^ m * (c ^ m * a ^ (m + m)) := by
         rw [((hac.pow_left m).pow_right m).eq, pow_add]; simp only [mul_assoc]
       _ = c ^ m * a ^ m := by rw [← ham_m]
+  refine ⟨m, hm, c ^ m * a ^ m, c * (c ^ m * a ^ m), he, hae, hac.mul_right hae, ?_, ?_, ?_⟩
   · rw [mul_assoc, ← pow_add, ← ham_m]
+  · rw [← mul_assoc, hce.symm.eq, mul_assoc, he.eq]
+  · calc
+      c * (c ^ m * a ^ m) * a = c ^ m * (c * a ^ (m + 1)) := by
+        rw [← mul_assoc, ← pow_succ', pow_succ, mul_assoc, mul_assoc, ← pow_succ]
+      _ = c ^ m * a ^ m := by rw [← ham]
+
+/-- Characterization of strong $\pi$-regularity via the Azumaya–Fitting commuting idempotent and
+corner inverse. -/
+theorem isStronglyPiRegular_iff_exists_isIdempotentElem_commute_pow_eq_mul :
+    IsStronglyPiRegular S ↔
+      ∀ a : S, ∃ m ≥ 1, ∃ e d : S,
+        IsIdempotentElem e ∧ Commute a e ∧ Commute a d ∧
+          a ^ m = e * a ^ m ∧ e * d = d ∧ d * a = e := by
+  refine ⟨fun _ ↦ IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul,
+    fun h ↦ ⟨fun a ↦ ?_⟩⟩
+  obtain ⟨m, hm, e, d, -, -, had, hame, -, hda⟩ := h a
+  exact ⟨m, hm, d, had, by rw [hame, ← hda, mul_assoc, ← pow_succ']⟩
 
 end AzumayaSemiring
 
@@ -921,19 +949,25 @@ theorem isRightStronglyPiRegular_iff_isStronglyPiRegular :
     IsRightStronglyPiRegular S ↔ IsStronglyPiRegular S :=
   ⟨IsRightStronglyPiRegular.isStronglyPiRegular, fun _ ↦ inferInstance⟩
 
-/-- In a left strongly $\pi$-regular ring `S`, every `a : S` admits `m ≥ 1` and a commuting
-idempotent `e : S` with `a ^ m = e * a ^ m`. -/
+/-- In a left strongly $\pi$-regular ring `S`, every `a : S` admits `m ≥ 1`, a commuting
+idempotent `e : S`, and a commuting corner inverse `d : S` with `a ^ m = e * a ^ m`, `e * d = d`,
+and `d * a = e`. -/
 theorem IsLeftStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul
     [IsLeftStronglyPiRegular S] (a : S) :
-    ∃ m ≥ 1, ∃ e : S, IsIdempotentElem e ∧ Commute a e ∧ a ^ m = e * a ^ m :=
+    ∃ m ≥ 1, ∃ e d : S,
+      IsIdempotentElem e ∧ Commute a e ∧ Commute a d ∧
+        a ^ m = e * a ^ m ∧ e * d = d ∧ d * a = e :=
   have := (‹IsLeftStronglyPiRegular S›).isStronglyPiRegular
   IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul a
 
-/-- In a right strongly $\pi$-regular ring `S`, every `a : S` admits `m ≥ 1` and a commuting
-idempotent `e : S` with `a ^ m = e * a ^ m`. -/
+/-- In a right strongly $\pi$-regular ring `S`, every `a : S` admits `m ≥ 1`, a commuting
+idempotent `e : S`, and a commuting corner inverse `d : S` with `a ^ m = e * a ^ m`, `e * d = d`,
+and `d * a = e`. -/
 theorem IsRightStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul
     [IsRightStronglyPiRegular S] (a : S) :
-    ∃ m ≥ 1, ∃ e : S, IsIdempotentElem e ∧ Commute a e ∧ a ^ m = e * a ^ m :=
+    ∃ m ≥ 1, ∃ e d : S,
+      IsIdempotentElem e ∧ Commute a e ∧ Commute a d ∧
+        a ^ m = e * a ^ m ∧ e * d = d ∧ d * a = e :=
   have := (‹IsRightStronglyPiRegular S›).isStronglyPiRegular
   IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul a
 
@@ -969,11 +1003,13 @@ theorem IsArtinianRing.isRightStronglyPiRegular {R : Type*} [Ring R] [IsArtinian
     IsRightStronglyPiRegular R :=
   inferInstance
 
-/-- In a left Artinian ring `R`, every `a : R` admits `m ≥ 1` and a commuting idempotent `e : R`
-such that `a ^ m = e * a ^ m`. -/
+/-- In a left Artinian ring `R`, every `a : R` admits `m ≥ 1`, a commuting idempotent `e : R`, and
+a commuting corner inverse `d : R` such that `a ^ m = e * a ^ m`, `e * d = d`, and `d * a = e`. -/
 theorem IsArtinianRing.exists_isIdempotentElem_commute_pow_eq_mul
     {R : Type*} [Ring R] [IsArtinianRing R] (a : R) :
-    ∃ m ≥ 1, ∃ e : R, IsIdempotentElem e ∧ Commute a e ∧ a ^ m = e * a ^ m :=
+    ∃ m ≥ 1, ∃ e d : R,
+      IsIdempotentElem e ∧ Commute a e ∧ Commute a d ∧
+        a ^ m = e * a ^ m ∧ e * d = d ∧ d * a = e :=
   IsStronglyPiRegular.exists_isIdempotentElem_commute_pow_eq_mul a
 
 end RingEquivalence

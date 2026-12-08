@@ -11,14 +11,14 @@ import Mathlib.Data.Finset.Sort
 /-!
 # Symmetric Chain Decompositions of Graded Posets and Chain Products
 
-This module develops symmetric saturated chains and symmetric chain decompositions
-(`IsSaturatedChain`, `IsSymmetricChain`, `IsSymmetricChainDecomp`) on arbitrary finite partial
+This module develops symmetric rank-saturated chains and symmetric chain decompositions
+(`IsRankSaturatedChain`, `IsSymmetricChain`, `IsSymmetricChainDecomp`) on arbitrary finite partial
 orders equipped with a rank function `ρ : α → ℕ` and top rank `N : ℕ`, together with the
 inductive nested-hook construction of de Bruijn–van Ebbenhorst Tengbergen–Kruyswijk (1951) on
 finite products of chains `(i : ι) → Fin (s i + 1)`:
 
 1. **Rank layers, saturated chains, and symmetric chain decompositions**: `Order.rankLayer`,
-   `Order.isAntichain_rankLayer`, `Order.IsSaturatedChain`, `Order.IsSymmetricChain`,
+   `Order.isAntichain_rankLayer`, `Order.IsRankSaturatedChain`, `Order.IsSymmetricChain`,
    `Order.chainMinRank`, and `Order.IsSymmetricChainDecomp`, plus the bijection
    `Order.rankLayerChainProdEquivBoundedWeakCompositions` to
    `Combinatorics.boundedWeakCompositions`.
@@ -43,7 +43,7 @@ finite products of chains `(i : ι) → Fin (s i + 1)`:
 - `Order.chainProdRank`, `Order.rankLayer`,
   `Order.rankLayerChainProdEquivBoundedWeakCompositions`,
   `Order.card_rankLayer_chainProdRank_eq_card_boundedWeakCompositions`,
-  `Order.IsSaturatedChain`, `Order.IsSymmetricChain`, `Order.chainMinRank`,
+  `Order.IsRankSaturatedChain`, `Order.IsSymmetricChain`, `Order.chainMinRank`,
   `Order.IsSymmetricChainDecomp`.
 - `Order.IsSymmetricChainDecomp.card_rankLayer_symm`,
   `Order.IsSymmetricChainDecomp.card_rankLayer_mono_le_half`,
@@ -216,35 +216,38 @@ section SymmetricChainDefs
 
 variable {α : Type*} [PartialOrder α]
 
-/-- A finite subset `C` of a partial order `α` is a saturated chain with respect to `ρ : α → ℕ` if
-it is a chain on which `ρ` is strictly monotone and whose rank image is an integer interval
-`Finset.Icc lo hi` (including `∅ = Finset.Icc 1 0` when `C = ∅`). -/
-def IsSaturatedChain (ρ : α → ℕ) (C : Finset α) : Prop :=
+/-- A finite subset `C` of a partial order `α` is a rank-saturated chain with respect to
+`ρ : α → ℕ` if it is a chain on which `ρ` is strictly monotone and whose rank image is an integer
+interval `Finset.Icc lo hi` (including `∅ = Finset.Icc 1 0` when `C = ∅`). -/
+def IsRankSaturatedChain (ρ : α → ℕ) (C : Finset α) : Prop :=
   IsChain (· ≤ ·) (C : Set α) ∧ (∀ x ∈ C, ∀ y ∈ C, x < y → ρ x < ρ y) ∧
     ∃ lo hi : ℕ, C.image ρ = Finset.Icc lo hi
 
-/-- Definitional unfolding of `Order.IsSaturatedChain`. -/
-theorem isSaturatedChain_def (ρ : α → ℕ) (C : Finset α) :
-    IsSaturatedChain ρ C = (IsChain (· ≤ ·) (C : Set α) ∧
-      (∀ x ∈ C, ∀ y ∈ C, x < y → ρ x < ρ y) ∧ ∃ lo hi : ℕ, C.image ρ = Finset.Icc lo hi) := rfl
+/-- Definitional unfolding of `Order.IsRankSaturatedChain`. -/
+theorem isRankSaturatedChain_def (ρ : α → ℕ) (C : Finset α) :
+    IsRankSaturatedChain ρ C = (IsChain (· ≤ ·) (C : Set α) ∧
+      (∀ x ∈ C, ∀ y ∈ C, x < y → ρ x < ρ y) ∧
+      ∃ lo hi : ℕ, C.image ρ = Finset.Icc lo hi) := rfl
 
-/-- Characterization of `Order.IsSaturatedChain`. -/
+/-- Characterization of `Order.IsRankSaturatedChain`. -/
 @[simp, grind =]
-theorem isSaturatedChain_iff {ρ : α → ℕ} {C : Finset α} :
-    IsSaturatedChain ρ C ↔ IsChain (· ≤ ·) (C : Set α) ∧
-      (∀ x ∈ C, ∀ y ∈ C, x < y → ρ x < ρ y) ∧ ∃ lo hi : ℕ, C.image ρ = Finset.Icc lo hi := Iff.rfl
+theorem isRankSaturatedChain_iff {ρ : α → ℕ} {C : Finset α} :
+    IsRankSaturatedChain ρ C ↔ IsChain (· ≤ ·) (C : Set α) ∧
+      (∀ x ∈ C, ∀ y ∈ C, x < y → ρ x < ρ y) ∧
+      ∃ lo hi : ℕ, C.image ρ = Finset.Icc lo hi := Iff.rfl
 
-/-- Every saturated chain is a chain. -/
-theorem IsSaturatedChain.isChain {ρ : α → ℕ} {C : Finset α} (hC : IsSaturatedChain ρ C) :
-    IsChain (· ≤ ·) (C : Set α) := hC.1
+/-- Every rank-saturated chain is a chain. -/
+theorem IsRankSaturatedChain.isChain {ρ : α → ℕ} {C : Finset α}
+    (hC : IsRankSaturatedChain ρ C) : IsChain (· ≤ ·) (C : Set α) := hC.1
 
-/-- On a saturated chain, `ρ` is strictly monotone. -/
-theorem IsSaturatedChain.lt_of_lt {ρ : α → ℕ} {C : Finset α} (hC : IsSaturatedChain ρ C)
-    {x y : α} (hx : x ∈ C) (hy : y ∈ C) (hxy : x < y) : ρ x < ρ y := hC.2.1 x hx y hy hxy
+/-- On a rank-saturated chain, `ρ` is strictly monotone. -/
+theorem IsRankSaturatedChain.lt_of_lt {ρ : α → ℕ} {C : Finset α}
+    (hC : IsRankSaturatedChain ρ C) {x y : α} (hx : x ∈ C) (hy : y ∈ C) (hxy : x < y) :
+    ρ x < ρ y := hC.2.1 x hx y hy hxy
 
-/-- The rank function `ρ` is injective on any saturated chain `C`. -/
-theorem IsSaturatedChain.injOn {ρ : α → ℕ} {C : Finset α} (hC : IsSaturatedChain ρ C) :
-    (C : Set α).InjOn ρ := by
+/-- The rank function `ρ` is injective on any rank-saturated chain `C`. -/
+theorem IsRankSaturatedChain.injOn {ρ : α → ℕ} {C : Finset α}
+    (hC : IsRankSaturatedChain ρ C) : (C : Set α).InjOn ρ := by
   intro x hx y hy hxy
   rcases hC.isChain.total hx hy with hle | hle <;> rcases eq_or_lt_of_le hle with rfl | hlt
   · rfl
@@ -253,28 +256,29 @@ theorem IsSaturatedChain.injOn {ρ : α → ℕ} {C : Finset α} (hC : IsSaturat
   · exact False.elim ((hC.lt_of_lt hy hx hlt).ne hxy.symm)
 
 /-- A finite subset `C` of `α` is a symmetric chain with respect to `(ρ, N)` if it is nonempty,
-saturated, and has rank image `Finset.Icc lo (N - lo)` for some `lo` with `2 * lo ≤ N`. -/
+rank-saturated, and has rank image `Finset.Icc lo (N - lo)` for some `lo` with `2 * lo ≤ N`. -/
 def IsSymmetricChain (ρ : α → ℕ) (N : ℕ) (C : Finset α) : Prop :=
-  C.Nonempty ∧ IsSaturatedChain ρ C ∧ ∃ lo : ℕ, 2 * lo ≤ N ∧ C.image ρ = Finset.Icc lo (N - lo)
+  C.Nonempty ∧ IsRankSaturatedChain ρ C ∧
+    ∃ lo : ℕ, 2 * lo ≤ N ∧ C.image ρ = Finset.Icc lo (N - lo)
 
 /-- Definitional unfolding of `Order.IsSymmetricChain`. -/
 theorem isSymmetricChain_def (ρ : α → ℕ) (N : ℕ) (C : Finset α) :
-    IsSymmetricChain ρ N C = (C.Nonempty ∧ IsSaturatedChain ρ C ∧
+    IsSymmetricChain ρ N C = (C.Nonempty ∧ IsRankSaturatedChain ρ C ∧
       ∃ lo : ℕ, 2 * lo ≤ N ∧ C.image ρ = Finset.Icc lo (N - lo)) := rfl
 
 /-- Characterization of `Order.IsSymmetricChain`. -/
 @[simp, grind =]
 theorem isSymmetricChain_iff {ρ : α → ℕ} {N : ℕ} {C : Finset α} :
-    IsSymmetricChain ρ N C ↔ C.Nonempty ∧ IsSaturatedChain ρ C ∧
+    IsSymmetricChain ρ N C ↔ C.Nonempty ∧ IsRankSaturatedChain ρ C ∧
       ∃ lo : ℕ, 2 * lo ≤ N ∧ C.image ρ = Finset.Icc lo (N - lo) := Iff.rfl
 
 /-- Every symmetric chain is nonempty. -/
 theorem IsSymmetricChain.nonempty {ρ : α → ℕ} {N : ℕ} {C : Finset α}
     (hC : IsSymmetricChain ρ N C) : C.Nonempty := hC.1
 
-/-- Every symmetric chain is a saturated chain. -/
+/-- Every symmetric chain is a rank-saturated chain. -/
 theorem IsSymmetricChain.isSaturatedChain {ρ : α → ℕ} {N : ℕ} {C : Finset α}
-    (hC : IsSymmetricChain ρ N C) : IsSaturatedChain ρ C := hC.2.1
+    (hC : IsSymmetricChain ρ N C) : IsRankSaturatedChain ρ C := hC.2.1
 
 /-- Every symmetric chain is a chain. -/
 theorem IsSymmetricChain.isChain {ρ : α → ℕ} {N : ℕ} {C : Finset α}
@@ -384,10 +388,10 @@ private lemma map_image_rank_eq (e : α ≃o β) {ρα : α → ℕ} {ρβ : β 
   exact ⟨fun ⟨_, ⟨a, ha, rfl⟩, hy⟩ ↦ ⟨a, ha, (hρ a).symm.trans hy⟩,
     fun ⟨a, ha, ha_eq⟩ ↦ ⟨e a, ⟨a, ha, rfl⟩, (hρ a).trans ha_eq⟩⟩
 
-/-- Transporting a saturated chain along an order isomorphism `e : α ≃o β`. -/
+/-- Transporting a rank-saturated chain along an order isomorphism `e : α ≃o β`. -/
 theorem OrderIso.isSaturatedChain_map (e : α ≃o β) {ρα : α → ℕ} {ρβ : β → ℕ}
-    (hρ : ∀ x, ρβ (e x) = ρα x) {C : Finset α} (hC : IsSaturatedChain ρα C) :
-    IsSaturatedChain ρβ (C.map e.toEquiv.toEmbedding) := by
+    (hρ : ∀ x, ρβ (e x) = ρα x) {C : Finset α} (hC : IsRankSaturatedChain ρα C) :
+    IsRankSaturatedChain ρβ (C.map e.toEquiv.toEmbedding) := by
   refine ⟨?_, ?_, ?_⟩
   · intro x hx y hy hne; rw [Finset.mem_coe, Finset.mem_map] at hx hy
     rcases hx with ⟨a, ha, rfl⟩; rcases hy with ⟨b, hb, rfl⟩
@@ -1222,7 +1226,7 @@ private def g11 : Fin 2 → Fin 3 := ![1, 1]
 private def g12 : Fin 2 → Fin 3 := ![1, 2]
 
 private lemma isSaturatedChain_g00_g10 :
-    IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {g00, g10} := by
+    IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {g00, g10} := by
   refine ⟨?_, fun x _ y _ hxy ↦ chainProdRank_strictMono _ hxy, 0, 1, ?_⟩
   · intro x hx y hy hne
     simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy
@@ -1235,13 +1239,14 @@ private lemma isSaturatedChain_g00_g10 :
       · exact ⟨g00, Or.inl rfl, by decide⟩
       · exact ⟨g10, Or.inr rfl, by decide⟩
 
-/-- Positive and negative witnesses for `Order.IsSaturatedChain` on `Fin 2 → Fin 3`: `{![0, 0],
-![1, 0]}` is saturated, whereas `{![0, 0], ![2, 0]}` has a rank gap and is not saturated. -/
+/-- Positive and negative witnesses for `Order.IsRankSaturatedChain` on `Fin 2 → Fin 3`:
+`{![0, 0], ![1, 0]}` is rank-saturated, whereas `{![0, 0], ![2, 0]}` has a rank gap and is not
+rank-saturated. -/
 theorem exists_isSaturatedChain_and_not_fin_two_three :
     (∃ C : Finset (Fin 2 → Fin 3),
-        C.Nonempty ∧ IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) C) ∧
+        C.Nonempty ∧ IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) C) ∧
       ∃ D : Finset (Fin 2 → Fin 3),
-        D.Nonempty ∧ ¬ IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D := by
+        D.Nonempty ∧ ¬ IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D := by
   refine ⟨⟨{g00, g10}, ⟨g00, by simp⟩, isSaturatedChain_g00_g10⟩,
     ⟨{g00, g20}, ⟨g00, by simp⟩, ?_⟩⟩
   rintro ⟨_, _, lo, hi, himg⟩
@@ -1254,13 +1259,13 @@ theorem exists_isSaturatedChain_and_not_fin_two_three :
   rcases hx with rfl | rfl <;> simp [g00, g20, chainProdRank_def, Fin.sum_univ_two] at hxk
 
 /-- Positive and negative witnesses for `Order.IsSymmetricChain` on `Fin 2 → Fin 3` with top
-rank `4`: `{![0, 1], ![1, 1], ![1, 2]}` is symmetric, whereas `{![0, 0], ![1, 0]}` is saturated
-but not symmetric. -/
+rank `4`: `{![0, 1], ![1, 1], ![1, 2]}` is symmetric, whereas `{![0, 0], ![1, 0]}` is
+rank-saturated but not symmetric. -/
 theorem exists_isSymmetricChain_and_not_fin_two_three :
     (∃ C : Finset (Fin 2 → Fin 3),
         IsSymmetricChain (chainProdRank (fun _ : Fin 2 ↦ 2)) 4 C) ∧
       ∃ D : Finset (Fin 2 → Fin 3),
-        IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D ∧
+        IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D ∧
           ¬ IsSymmetricChain (chainProdRank (fun _ : Fin 2 ↦ 2)) 4 D := by
   have himg : ({g01, g11, g12} : Finset (Fin 2 → Fin 3)).image
       (chainProdRank (fun _ : Fin 2 ↦ 2)) = Finset.Icc 1 3 := by

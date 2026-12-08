@@ -12,8 +12,9 @@ Annexes A & B, Proposition 2.5(i), Lemma 3.6) and Bercu–Delyon–Rio (2015, eq
 
 1. **Inverse Legendre transform**: `ProbabilityTheory.invLegendre` (`inf_{t > 0} t⁻¹ (ψ t + x)`),
    definitional API (`invLegendre_def`, `invLegendre_apply`), nonnegativity, upper evaluation,
-   monotonicity, subadditivity (`invLegendre_add_le`) under monotonicity of `t ↦ t⁻¹ * ψ t`, scaling
-   identities, and the exact quadratic transform `invLegendre (fun t ↦ v * t ^ 2 / 2) x = √(2*v*x)`.
+   monotonicity, subadditivity (`invLegendre_add_le_of_bddBelow`, `invLegendre_add_le`) under
+   monotonicity of `t ↦ t⁻¹ * ψ t`, scaling identities, and the exact quadratic transform
+   `invLegendre (fun t ↦ v * t ^ 2 / 2) x = √(2*v*x)`.
 2. **Bercu–Delyon–Rio rational-barrier infimum**: exact algebraic identity `sInf_bercu_eq` and
    inverse-Legendre forms `invLegendre_bercu_eq`, `invLegendre_le_bercu_of_le`, and
    `invLegendre_eq_bercu` giving `c * x + √(2 * x * v)`.
@@ -23,17 +24,19 @@ Annexes A & B, Proposition 2.5(i), Lemma 3.6) and Bercu–Delyon–Rio (2015, eq
    Rio's tail bounds `Real.tsum_ite_div_factorial_le` and `Real.tsum_div_factorial_le` for `q > 2`
    and `x ≥ 0`.
 5. **Non-vacuity and sharpness witnesses**: equality attainment in `Real.log_le_div_exp_mul_rpow`
-   at `x = Real.exp q`, exact Bercu evaluation at `(c, v, x) = (1, 2, 1)`, and sharpness witnesses
-   showing `invLegendre_add_le` fails without monotonicity of `t ↦ t⁻¹ * ψ t` or without
-   nonnegativity of `ψ`.
+   at `x = Real.exp q`, exact Bercu evaluation at `(c, v, x) = (1, 2, 1)`, a sharpness witness
+   showing `invLegendre_add_le` fails without monotonicity of `t ↦ t⁻¹ * ψ t`, and a non-vacuity
+   witness showing `invLegendre_add_le_of_bddBelow` holds for strictly negative profiles with
+   finite infima.
 
 ## Main declarations
 
 * `ProbabilityTheory.invLegendre`, `ProbabilityTheory.invLegendre_def`,
   `ProbabilityTheory.invLegendre_apply`, `ProbabilityTheory.invLegendre_nonneg`,
   `ProbabilityTheory.invLegendre_le`, `ProbabilityTheory.invLegendre_mono`,
-  `ProbabilityTheory.invLegendre_add_le`, `ProbabilityTheory.invLegendre_const_mul`,
-  `ProbabilityTheory.invLegendre_comp_mul_left`, `ProbabilityTheory.invLegendre_quad_eq`
+  `ProbabilityTheory.invLegendre_add_le_of_bddBelow`, `ProbabilityTheory.invLegendre_add_le`,
+  `ProbabilityTheory.invLegendre_const_mul`, `ProbabilityTheory.invLegendre_comp_mul_left`,
+  `ProbabilityTheory.invLegendre_quad_eq`
 * `ProbabilityTheory.sInf_bercu_eq`, `ProbabilityTheory.invLegendre_bercu_eq`,
   `ProbabilityTheory.invLegendre_le_bercu_of_le`, `ProbabilityTheory.invLegendre_eq_bercu`
 * `Real.log_le_div_exp_mul_rpow`
@@ -44,7 +47,7 @@ Annexes A & B, Proposition 2.5(i), Lemma 3.6) and Bercu–Delyon–Rio (2015, eq
   `ProbabilityTheory.sInf_bercu_one_two_one`,
   `ProbabilityTheory.exists_invLegendre_bercu_witness`,
   `ProbabilityTheory.exists_not_invLegendre_add_le_of_not_monotoneOn`,
-  `ProbabilityTheory.exists_not_invLegendre_add_le_of_neg`
+  `ProbabilityTheory.exists_invLegendre_add_le_of_neg`
 -/
 
 public section
@@ -109,16 +112,16 @@ theorem invLegendre_mono {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ}
       gcongr
       exact (hψ t ht).2
 
-/-- Subadditivity of `invLegendre` in its functional argument: if `x ≥ 0`, `ψ₁, ψ₂ ≥ 0` on
-`(0, ∞)`, and `t ↦ t⁻¹ * ψ₁ t`, `t ↦ t⁻¹ * ψ₂ t` are both nondecreasing on `(0, ∞)`, then
+/-- Subadditivity of `invLegendre` in its functional argument for arbitrary (possibly negative)
+profiles whenever the summed infimum is finite (bounded below on `(0, ∞)`): if `x ≥ 0`,
+`t ↦ t⁻¹ * ψ₁ t` and `t ↦ t⁻¹ * ψ₂ t` are both nondecreasing on `(0, ∞)`, and
+`t ↦ t⁻¹ * ((ψ₁ + ψ₂) t + x)` is bounded below on `(0, ∞)`, then
 `invLegendre (ψ₁ + ψ₂) x ≤ invLegendre ψ₁ x + invLegendre ψ₂ x`. -/
-theorem invLegendre_add_le {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ} (hx : 0 ≤ x)
-    (hψ₁ : ∀ t > 0, 0 ≤ ψ₁ t) (hψ₂ : ∀ t > 0, 0 ≤ ψ₂ t)
+theorem invLegendre_add_le_of_bddBelow {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ} (hx : 0 ≤ x)
+    (hbdd : BddBelow ((fun t : ℝ ↦ t⁻¹ * ((ψ₁ + ψ₂) t + x)) '' Set.Ioi 0))
     (hm₁ : MonotoneOn (fun t ↦ t⁻¹ * ψ₁ t) (Set.Ioi 0))
     (hm₂ : MonotoneOn (fun t ↦ t⁻¹ * ψ₂ t) (Set.Ioi 0)) :
     invLegendre (ψ₁ + ψ₂) x ≤ invLegendre ψ₁ x + invLegendre ψ₂ x := by
-  have hsum_nonneg : ∀ t > 0, 0 ≤ (ψ₁ + ψ₂) t :=
-    fun t ht ↦ add_nonneg (hψ₁ t ht) (hψ₂ t ht)
   have hpair : ∀ t₁ > 0, ∀ t₂ > 0,
       invLegendre (ψ₁ + ψ₂) x ≤ t₁⁻¹ * (ψ₁ t₁ + x) + t₂⁻¹ * (ψ₂ t₂ + x) := by
     intro t₁ ht₁ t₂ ht₂
@@ -134,7 +137,9 @@ theorem invLegendre_add_le {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ} (hx : 0 ≤ x)
         exact le_add_of_nonneg_left (inv_nonneg.mpr ht₁.le)
     have hxle : t⁻¹ * x ≤ (t₁⁻¹ + t₂⁻¹) * x := mul_le_mul_of_nonneg_right hinv hx
     calc
-      invLegendre (ψ₁ + ψ₂) x ≤ t⁻¹ * ((ψ₁ + ψ₂) t + x) := invLegendre_le ht hsum_nonneg hx
+      invLegendre (ψ₁ + ψ₂) x ≤ t⁻¹ * ((ψ₁ + ψ₂) t + x) := by
+        rw [invLegendre_apply]
+        exact csInf_le hbdd ⟨t, ht, rfl⟩
       _ = t⁻¹ * ψ₁ t + t⁻¹ * ψ₂ t + t⁻¹ * x := by simp only [Pi.add_apply]; ring
       _ ≤ t₁⁻¹ * ψ₁ t₁ + t₂⁻¹ * ψ₂ t₂ + (t₁⁻¹ + t₂⁻¹) * x := by linarith
       _ = t₁⁻¹ * (ψ₁ t₁ + x) + t₂⁻¹ * (ψ₂ t₂ + x) := by ring
@@ -153,6 +158,18 @@ theorem invLegendre_add_le {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ} (hx : 0 ≤ x)
     dsimp only
     linarith [hstep1 t₁ ht₁]
   linarith
+
+/-- Subadditivity of `invLegendre` in its functional argument: if `x ≥ 0`, `ψ₁, ψ₂ ≥ 0` on
+`(0, ∞)`, and `t ↦ t⁻¹ * ψ₁ t`, `t ↦ t⁻¹ * ψ₂ t` are both nondecreasing on `(0, ∞)`, then
+`invLegendre (ψ₁ + ψ₂) x ≤ invLegendre ψ₁ x + invLegendre ψ₂ x`. (Nonnegativity is used only to
+guarantee boundedness below; see `invLegendre_add_le_of_bddBelow`.) -/
+theorem invLegendre_add_le {ψ₁ ψ₂ : ℝ → ℝ} {x : ℝ} (hx : 0 ≤ x)
+    (hψ₁ : ∀ t > 0, 0 ≤ ψ₁ t) (hψ₂ : ∀ t > 0, 0 ≤ ψ₂ t)
+    (hm₁ : MonotoneOn (fun t ↦ t⁻¹ * ψ₁ t) (Set.Ioi 0))
+    (hm₂ : MonotoneOn (fun t ↦ t⁻¹ * ψ₂ t) (Set.Ioi 0)) :
+    invLegendre (ψ₁ + ψ₂) x ≤ invLegendre ψ₁ x + invLegendre ψ₂ x :=
+  invLegendre_add_le_of_bddBelow hx
+    (bddBelow_invLegendre_image (fun t ht ↦ add_nonneg (hψ₁ t ht) (hψ₂ t ht)) hx) hm₁ hm₂
 
 /-- Positive scalar homogeneity of `invLegendre` in `(ψ, x)`. -/
 theorem invLegendre_const_mul {ψ : ℝ → ℝ} {a x : ℝ} (ha : 0 ≤ a) :
@@ -726,83 +743,78 @@ theorem exists_not_invLegendre_add_le_of_not_monotoneOn :
     nlinarith [sq_nonneg (t - 9 / 4)]
   linarith
 
-/-- Sharpness witness showing `invLegendre_add_le` fails when nonnegativity `∀ t > 0, 0 ≤ ψ t` is
-omitted, even when `x > 0` and both `t ↦ t⁻¹ * ψ₁ t` and `t ↦ t⁻¹ * ψ₂ t` are monotone on
-`(0, ∞)`. -/
-theorem exists_not_invLegendre_add_le_of_neg :
+private lemma invLegendre_linear_eq {c x : ℝ} (hx : 0 ≤ x) :
+    invLegendre (fun t ↦ c * t) x = c := by
+  rw [invLegendre_apply]
+  have hne : ((fun t : ℝ ↦ t⁻¹ * (c * t + x)) '' Set.Ioi 0).Nonempty :=
+    ⟨_, ⟨1, one_pos, rfl⟩⟩
+  have hlow : ∀ t > 0, c ≤ t⁻¹ * (c * t + x) := by
+    intro t ht
+    have heq : t⁻¹ * (c * t + x) = c + t⁻¹ * x := by field_simp [ht.ne']
+    rw [heq]
+    linarith [mul_nonneg (inv_nonneg.mpr ht.le) hx]
+  have hbdd : BddBelow ((fun t : ℝ ↦ t⁻¹ * (c * t + x)) '' Set.Ioi 0) := by
+    refine ⟨c, ?_⟩
+    rintro _ ⟨t, ht : 0 < t, rfl⟩
+    exact hlow t ht
+  refine le_antisymm ?_ (le_csInf hne ?_)
+  · by_contra! hlt
+    set L := sInf ((fun t : ℝ ↦ t⁻¹ * (c * t + x)) '' Set.Ioi 0)
+    set t := (x + 1) / (L - c)
+    have ht : 0 < t := div_pos (by linarith) (by linarith)
+    have hle := csInf_le hbdd ⟨t, ht, rfl⟩
+    have heq : t⁻¹ * (c * t + x) = c + x * (L - c) / (x + 1) := by
+      dsimp [t]
+      field_simp [(by linarith : L - c ≠ 0), (by linarith : x + 1 ≠ 0)]
+    have hfrac : x * (L - c) / (x + 1) < L - c := by
+      rw [div_lt_iff₀ (by linarith)]
+      nlinarith
+    linarith
+  · rintro _ ⟨t, ht : 0 < t, rfl⟩
+    exact hlow t ht
+
+/-- Non-vacuity witness showing that `invLegendre_add_le_of_bddBelow` applies to strictly negative
+profiles with finite infima: nonnegativity of `ψ₁, ψ₂` is used in `invLegendre_add_le` only to
+ensure boundedness below, not as a structural hypothesis for subadditivity. -/
+theorem exists_invLegendre_add_le_of_neg :
     ∃ (ψ₁ ψ₂ : ℝ → ℝ) (x : ℝ),
       0 < x ∧
+        (∀ t > 0, ψ₁ t < 0) ∧ (∀ t > 0, ψ₂ t < 0) ∧
         MonotoneOn (fun t ↦ t⁻¹ * ψ₁ t) (Set.Ioi 0) ∧
         MonotoneOn (fun t ↦ t⁻¹ * ψ₂ t) (Set.Ioi 0) ∧
-        invLegendre ψ₁ x + invLegendre ψ₂ x < invLegendre (ψ₁ + ψ₂) x := by
-  let ψ₁ : ℝ → ℝ := fun _ ↦ -2
-  let ψ₂ : ℝ → ℝ := fun t ↦ -t
-  refine ⟨ψ₁, ψ₂, 1, one_pos, ?_, ?_, ?_⟩
-  · intro a ha b hb hab
-    have ha0 : 0 < a := ha
-    have hb0 : 0 < b := hb
-    have hinv : b⁻¹ ≤ a⁻¹ := inv_anti₀ ha0 hab
+        BddBelow ((fun t : ℝ ↦ t⁻¹ * ((ψ₁ + ψ₂) t + x)) '' Set.Ioi 0) ∧
+        invLegendre (ψ₁ + ψ₂) x = invLegendre ψ₁ x + invLegendre ψ₂ x := by
+  let ψ₁ : ℝ → ℝ := fun t ↦ (-1 : ℝ) * t
+  let ψ₂ : ℝ → ℝ := fun t ↦ (-2 : ℝ) * t
+  have hsum : ψ₁ + ψ₂ = fun t ↦ (-3 : ℝ) * t := by
+    ext t
+    simp only [Pi.add_apply, ψ₁, ψ₂]
+    ring
+  refine ⟨ψ₁, ψ₂, 1, one_pos,
+    fun t ht ↦ by dsimp [ψ₁]; linarith,
+    fun t ht ↦ by dsimp [ψ₂]; linarith,
+    ?_, ?_, ?_, ?_⟩
+  · intro a ha b hb _
+    have ha0 : a ≠ 0 := (Set.mem_Ioi.mp ha).ne'
+    have hb0 : b ≠ 0 := (Set.mem_Ioi.mp hb).ne'
     dsimp [ψ₁]
-    nlinarith
-  · intro a ha b hb hab
-    have ha0 : (a : ℝ) ≠ 0 := (Set.mem_Ioi.mp ha).ne'
-    have hb0 : (b : ℝ) ≠ 0 := (Set.mem_Ioi.mp hb).ne'
+    field_simp [ha0, hb0]
+    exact le_rfl
+  · intro a ha b hb _
+    have ha0 : a ≠ 0 := (Set.mem_Ioi.mp ha).ne'
+    have hb0 : b ≠ 0 := (Set.mem_Ioi.mp hb).ne'
     dsimp [ψ₂]
-    simp [ha0, hb0]
-  · have h1 : invLegendre ψ₁ 1 = 0 := by
-      rw [invLegendre_apply]
-      refine Real.sInf_of_not_bddBelow ?_
-      rintro ⟨M, hM⟩
-      set t := (max (1 - M) 1)⁻¹
-      have ht : 0 < t := inv_pos.mpr (by positivity)
-      have hMt : M ≤ t⁻¹ * (ψ₁ t + 1) := hM ⟨t, ht, rfl⟩
-      have heq : t⁻¹ * (ψ₁ t + 1) = -(max (1 - M) 1) := by
-        dsimp [ψ₁, t]
-        rw [inv_inv]
-        ring
-      rw [heq] at hMt
-      linarith [le_max_left (1 - M) 1]
-    have h2 : invLegendre ψ₂ 1 = -1 := by
-      rw [invLegendre_apply]
-      have hne : ((fun t : ℝ ↦ t⁻¹ * (ψ₂ t + 1)) '' Set.Ioi 0).Nonempty :=
-        ⟨_, ⟨1, one_pos, rfl⟩⟩
-      have hbdd : BddBelow ((fun t : ℝ ↦ t⁻¹ * (ψ₂ t + 1)) '' Set.Ioi 0) := by
-        refine ⟨-1, ?_⟩
-        rintro _ ⟨t, ht : 0 < t, rfl⟩
-        dsimp only
-        have heq : t⁻¹ * (ψ₂ t + 1) = -1 + t⁻¹ := by
-          dsimp [ψ₂]; field_simp [ht.ne']
-        rw [heq]
-        linarith [inv_pos.mpr ht]
-      refine le_antisymm ?_ (le_csInf hne ?_)
-      · by_contra! hlt
-        set L := sInf ((fun t : ℝ ↦ t⁻¹ * (ψ₂ t + 1)) '' Set.Ioi 0)
-        set t := 2 / (L + 1)
-        have ht : 0 < t := div_pos two_pos (by linarith)
-        have hle := csInf_le hbdd ⟨t, ht, rfl⟩
-        have heq : t⁻¹ * (ψ₂ t + 1) = -1 + (L + 1) / 2 := by
-          dsimp [ψ₂, t]; field_simp [(by linarith : L + 1 ≠ 0)]
-        linarith
-      · rintro _ ⟨t, ht : 0 < t, rfl⟩
-        dsimp only
-        have heq : t⁻¹ * (ψ₂ t + 1) = -1 + t⁻¹ := by
-          dsimp [ψ₂]; field_simp [ht.ne']
-        rw [heq]
-        linarith [inv_pos.mpr ht]
-    have h12 : invLegendre (ψ₁ + ψ₂) 1 = 0 := by
-      rw [invLegendre_apply]
-      refine Real.sInf_of_not_bddBelow ?_
-      rintro ⟨M, hM⟩
-      set t := (max (1 - M) 1)⁻¹
-      have ht : 0 < t := inv_pos.mpr (by positivity)
-      have hMt : M ≤ t⁻¹ * ((ψ₁ + ψ₂) t + 1) := hM ⟨t, ht, rfl⟩
-      have heq : t⁻¹ * ((ψ₁ + ψ₂) t + 1) = -1 - max (1 - M) 1 := by
-        simp only [Pi.add_apply, ψ₁, ψ₂, t]
-        have hpos : 0 < max (1 - M) 1 := by positivity
-        field_simp [hpos.ne']
-        ring
-      rw [heq] at hMt
-      linarith [le_max_left (1 - M) 1]
-    linarith
+    field_simp [ha0, hb0]
+    exact le_rfl
+  · refine ⟨-3, ?_⟩
+    rintro _ ⟨t, ht : 0 < t, rfl⟩
+    dsimp only
+    rw [hsum]
+    have heq : t⁻¹ * ((-3 : ℝ) * t + 1) = -3 + t⁻¹ := by field_simp [ht.ne']
+    rw [heq]
+    linarith [inv_pos.mpr ht]
+  · rw [hsum, invLegendre_linear_eq zero_le_one,
+      invLegendre_linear_eq zero_le_one, invLegendre_linear_eq zero_le_one]
+    norm_num
 
 end ProbabilityTheory

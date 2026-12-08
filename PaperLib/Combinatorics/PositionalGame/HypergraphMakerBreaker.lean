@@ -9,16 +9,22 @@ public import PaperLib.Combinatorics.Hypergraph.Transversal
 Unbiased Maker–Breaker positional games on set-based undirected hypergraphs (`Hypergraph V`),
 defined without finiteness or decidable equality on `V` in declaration signatures, under standard
 Lean axioms. From `(M, B)` with unclaimed board `V(H) \ (M ∪ B)`, Maker and Breaker alternately
-claim unclaimed vertices; Maker wins by completing some `e ∈ E(H)` (`e ⊆ M`), and Breaker wins by
-preventing Maker from ever completing a hyperedge.
+claim unclaimed vertices; Maker wins by completing some `e ∈ E(H)` (`e ⊆ M`) in finitely many
+moves (inductive / least fixed point), and Breaker wins by maintaining a safe-reply invariant
+preventing Maker from ever completing a hyperedge (coinductive / greatest fixed point).
 
 ## Main declarations
 
-- `Hypergraph.MakerWinsFrom`, `Hypergraph.BreakerWinsFrom`, `Hypergraph.MakerWins`,
+- `Hypergraph.MakerWinsFrom`, `Hypergraph.BreakerWinsFrom`, `Hypergraph.BreakerWinsFrom.coind`,
+  `Hypergraph.BreakerWinsFrom.done`, `Hypergraph.BreakerWinsFrom.step`, `Hypergraph.MakerWins`,
   `Hypergraph.BreakerWins`, `Hypergraph.makerWinsFrom_iff`, `Hypergraph.breakerWinsFrom_iff`,
-  `Hypergraph.breakerWinsFrom_iff_isVertexCover_of_subset_union`: strategy-tree predicates, two-ply
-  unfoldings, full-board vertex-cover duality, edgeless cases, and singleton-loop wins.
+  `Hypergraph.breakerWinsFrom_iff_isVertexCover_of_subset_union`: inductive/coinductive strategy
+  predicates, two-ply unfoldings, full-board vertex-cover duality, edgeless cases, and
+  singleton-loop wins.
 - `Hypergraph.MakerWinsFrom.not_breakerWinsFrom`,
+  `Hypergraph.BreakerWinsFrom.of_not_makerWinsFrom`,
+  `Hypergraph.not_makerWinsFrom_iff_breakerWinsFrom`,
+  `Hypergraph.not_makerWins_iff_breakerWins`,
   `Hypergraph.breakerWinsFrom_iff_not_makerWinsFrom`, `Hypergraph.MakerWinsFrom.mono_state`,
   `Hypergraph.BreakerWinsFrom.mono_state`,
   `Hypergraph.MakerWins.makerWinsFrom_of_forall_exists_subset_union`,
@@ -26,16 +32,20 @@ preventing Maker from ever completing a hyperedge.
   `Hypergraph.BreakerWins.of_forall_exists_subset`, `Hypergraph.MakerWins.of_forall_exists_subset`,
   `Hypergraph.makerWins_image_iff_of_injOn`, `Hypergraph.breakerWins_image_iff_of_injOn`,
   `Hypergraph.makerWins_induce_sdiff_iff_of_isIsolated`,
-  `Hypergraph.breakerWins_induce_sdiff_iff_of_isIsolated`: mutual exclusion, finite determinacy,
-  monotonicity, preset-stone transfer, injective-image equivariance, and isolated-vertex deletion.
+  `Hypergraph.breakerWins_induce_sdiff_iff_of_isIsolated`: mutual exclusion, unconditional
+  Gale–Stewart open determinacy and finite Zermelo determinacy, monotonicity, preset-stone
+  transfer, injective-image equivariance, and isolated-vertex deletion.
 - `Hypergraph.BreakerWins.of_pairwiseDisjoint_family`,
   `Hypergraph.breakerWins_iff_forall_mem_components`,
   `Hypergraph.makerWins_iff_exists_mem_components`, `Hypergraph.BreakerWinsFrom.of_pairing`,
-  `Hypergraph.BreakerWins.of_pairing`: disjoint-family decomposition, componentwise
-  characterizations, and the Hales–Jewett / Beck pairing strategy.
+  `Hypergraph.BreakerWins.of_pairing`, `Hypergraph.BreakerWinsFrom.of_pairwiseDisjoint_pairs`,
+  `Hypergraph.BreakerWins.of_pairwiseDisjoint_pairs`: disjoint-family decomposition, componentwise
+  characterizations, and the finite and unconditional Hales–Jewett / Beck pairing strategies.
 - `Hypergraph.exists_isUniform_makerWins_and_breakerWins_fin_one`,
   `Hypergraph.exists_isConnected_isUniform_breakerWins_fin_two`,
-  `Hypergraph.makerWins_starHypergraphFinThree`: concrete benchmarks on `Fin 1`, `Fin 2`, `Fin 3`.
+  `Hypergraph.makerWins_starHypergraphFinThree`,
+  `Hypergraph.exists_infinite_isUniform_breakerWins_nat`: concrete benchmarks on `Fin 1`, `Fin 2`,
+  `Fin 3`, and infinite disjoint pairs on `ℕ`.
 -/
 
 public section
@@ -65,18 +75,38 @@ theorem MakerWinsFrom.move {H : Hypergraph V} {M B : Set V} (v : V) (hv : v ∈ 
     H.MakerWinsFrom M B :=
   hStep.elim (fun ⟨_, he, hsub⟩ ↦ .now v hv he hsub) (fun ⟨hne, hWins⟩ ↦ .step v hv hne hWins)
 
-/-- Breaker has a winning strategy in the unbiased Maker–Breaker game on `H` from `(M, B)`. -/
-inductive BreakerWinsFrom (H : Hypergraph V) : Set V → Set V → Prop where
-  | done {M B : Set V} (hBlock : ∀ e ∈ E(H), ¬ e ⊆ M ∪ (V(H) \ B)) : BreakerWinsFrom H M B
-  | step {M B : Set V}
-      (hSafe : ∀ e ∈ E(H), ¬ e ⊆ M)
-      (hSafeMove : ∀ v ∈ V(H) \ (M ∪ B), ∀ e ∈ E(H), ¬ e ⊆ insert v M)
-      (reply : ∀ v ∈ V(H) \ (M ∪ B), (V(H) \ (insert v M ∪ B)).Nonempty → V)
-      (hMem : ∀ (v : V) (hv : v ∈ V(H) \ (M ∪ B)) (hne : (V(H) \ (insert v M ∪ B)).Nonempty),
-        reply v hv hne ∈ V(H) \ (insert v M ∪ B))
-      (hNext : ∀ (v : V) (hv : v ∈ V(H) \ (M ∪ B)) (hne : (V(H) \ (insert v M ∪ B)).Nonempty),
-        BreakerWinsFrom H (insert v M) (insert (reply v hv hne) B)) :
-      BreakerWinsFrom H M B
+/-- Breaker has a winning strategy in the unbiased Maker–Breaker game on `H` from `(M, B)`,
+defined coinductively as the greatest fixed point of the two-ply safe-reply operator: there exists
+a state invariant `R` containing `(M, B)` such that from every state `(M', B')` in `R`, Maker has
+not completed a hyperedge and every legal Maker move `v ∈ V(H) \ (M' ∪ B')` leaves all hyperedges
+uncompleted and either fills the board or admits a legal Breaker reply `w` keeping
+`(insert v M', insert w B')` in `R`. -/
+def BreakerWinsFrom (H : Hypergraph V) (M B : Set V) : Prop :=
+  ∃ R : Set V → Set V → Prop, R M B ∧
+    ∀ M' B', R M' B' →
+      (∀ e ∈ E(H), ¬ e ⊆ M') ∧
+        ∀ v ∈ V(H) \ (M' ∪ B'),
+          (∀ e ∈ E(H), ¬ e ⊆ insert v M') ∧
+            (V(H) \ (insert v M' ∪ B') = ∅ ∨
+              ∃ w ∈ V(H) \ (insert v M' ∪ B'), R (insert v M') (insert w B'))
+
+/-- Coinduction principle for `Hypergraph.BreakerWinsFrom`. -/
+theorem BreakerWinsFrom.coind {H : Hypergraph V} (R : Set V → Set V → Prop)
+    (hInv : ∀ M B, R M B → (∀ e ∈ E(H), ¬ e ⊆ M) ∧ ∀ v ∈ V(H) \ (M ∪ B),
+      (∀ e ∈ E(H), ¬ e ⊆ insert v M) ∧ (V(H) \ (insert v M ∪ B) = ∅ ∨
+        ∃ w ∈ V(H) \ (insert v M ∪ B), R (insert v M) (insert w B)))
+    {M B : Set V} (hR : R M B) : H.BreakerWinsFrom M B :=
+  ⟨R, hR, hInv⟩
+
+/-- If no hyperedge of `H` is contained in `M ∪ (V(H) \ B)`, Breaker wins from `(M, B)`. -/
+theorem BreakerWinsFrom.done {H : Hypergraph V} {M B : Set V}
+    (hBlock : ∀ e ∈ E(H), ¬ e ⊆ M ∪ (V(H) \ B)) : H.BreakerWinsFrom M B := by
+  refine .coind (fun M' B' ↦ ∀ e ∈ E(H), ¬ e ⊆ M' ∪ (V(H) \ B')) (fun M' B' hB' ↦ ?_) hBlock
+  refine ⟨fun e he hsub ↦ hB' e he (by grind), fun v hv ↦
+    ⟨fun e he hsub ↦ hB' e he (by grind), ?_⟩⟩
+  rcases (V(H) \ (insert v M' ∪ B')).eq_empty_or_nonempty with hEmp | ⟨w, hw⟩
+  · exact Or.inl hEmp
+  · exact Or.inr ⟨w, hw, fun e he hsub ↦ hB' e he (by grind)⟩
 
 /-- Maker has a winning strategy from `(∅, ∅)` in the Maker–Breaker game on `H`. -/
 def MakerWins (H : Hypergraph V) : Prop := H.MakerWinsFrom ∅ ∅
@@ -110,35 +140,53 @@ theorem makerWinsFrom_iff {H : Hypergraph V} {M B : Set V} :
   · rintro (⟨_, he, hsub⟩ | ⟨v, hv, hStep⟩); · exact .done he hsub
     · exact .move v hv hStep
 
-/-- Existential two-ply introduction rule for `Hypergraph.BreakerWinsFrom`. -/
-theorem BreakerWinsFrom.of_step {H : Hypergraph V} {M B : Set V} (hSafe : ∀ e ∈ E(H), ¬ e ⊆ M)
-    (hReply : ∀ v ∈ V(H) \ (M ∪ B), (∀ e ∈ E(H), ¬ e ⊆ insert v M) ∧
-      (V(H) \ (insert v M ∪ B) = ∅ ∨
-        ∃ w ∈ V(H) \ (insert v M ∪ B), H.BreakerWinsFrom (insert v M) (insert w B))) :
-    H.BreakerWinsFrom M B := by
-  have hEx : ∀ (v : V) (hv : v ∈ V(H) \ (M ∪ B)) (_ : (V(H) \ (insert v M ∪ B)).Nonempty),
-      ∃ w ∈ V(H) \ (insert v M ∪ B), H.BreakerWinsFrom (insert v M) (insert w B) :=
-    fun v hv hne ↦ ((hReply v hv).2).resolve_left hne.ne_empty
-  exact .step hSafe (fun v hv ↦ (hReply v hv).1) (fun v hv hne ↦ (hEx v hv hne).choose)
-    (fun v hv hne ↦ (hEx v hv hne).choose_spec.1) (fun v hv hne ↦ (hEx v hv hne).choose_spec.2)
-
 /-- Two-ply unfolding characterization of `Hypergraph.BreakerWinsFrom`. -/
 theorem breakerWinsFrom_iff {H : Hypergraph V} {M B : Set V} :
     H.BreakerWinsFrom M B ↔ (∀ e ∈ E(H), ¬ e ⊆ M) ∧ ∀ v ∈ V(H) \ (M ∪ B),
       (∀ e ∈ E(H), ¬ e ⊆ insert v M) ∧ (V(H) \ (insert v M ∪ B) = ∅ ∨
         ∃ w ∈ V(H) \ (insert v M ∪ B), H.BreakerWinsFrom (insert v M) (insert w B)) := by
-  refine ⟨fun h ↦ ?_, fun ⟨hSafe, hReply⟩ ↦ .of_step hSafe hReply⟩; cases h with
-  | done hBlock =>
-    refine ⟨fun e he hsub ↦ hBlock e he (by grind), fun v hv ↦
-      ⟨fun e he hsub ↦ hBlock e he (by grind), ?_⟩⟩
-    rcases (V(H) \ (insert v M ∪ B)).eq_empty_or_nonempty with hEmp | ⟨w, hw⟩
-    · exact Or.inl hEmp
-    · exact Or.inr ⟨w, hw, .done fun e he hsub ↦ hBlock e he (by grind)⟩
-  | step hSafe hSafeMove reply hMem hNext =>
-    refine ⟨hSafe, fun v hv ↦ ⟨hSafeMove v hv, ?_⟩⟩
-    rcases (V(H) \ (insert v M ∪ B)).eq_empty_or_nonempty with hEmp | hne
-    · exact Or.inl hEmp
-    · exact Or.inr ⟨reply v hv hne, hMem v hv hne, hNext v hv hne⟩
+  have hMp : ∀ {M' B'}, H.BreakerWinsFrom M' B' → (∀ e ∈ E(H), ¬ e ⊆ M') ∧
+      ∀ v ∈ V(H) \ (M' ∪ B'), (∀ e ∈ E(H), ¬ e ⊆ insert v M') ∧
+        (V(H) \ (insert v M' ∪ B') = ∅ ∨
+          ∃ w ∈ V(H) \ (insert v M' ∪ B'), H.BreakerWinsFrom (insert v M') (insert w B')) := by
+    rintro M' B' ⟨R, hR, hInv⟩
+    have hStep := hInv M' B' hR
+    refine ⟨hStep.1, fun v hv ↦ ⟨(hStep.2 v hv).1, (hStep.2 v hv).2.elim Or.inl ?_⟩⟩
+    rintro ⟨w, hw, hRw⟩
+    exact Or.inr ⟨w, hw, R, hRw, hInv⟩
+  refine ⟨hMp, fun h ↦ .coind (fun M' B' ↦ H.BreakerWinsFrom M' B' ∨ (M' = M ∧ B' = B)) ?_
+    (Or.inr ⟨rfl, rfl⟩)⟩
+  rintro M' B' (hW | ⟨rfl, rfl⟩)
+  · have hStep := hMp hW
+    refine ⟨hStep.1, fun v hv ↦ ⟨(hStep.2 v hv).1, (hStep.2 v hv).2.elim Or.inl ?_⟩⟩
+    rintro ⟨w, hw, hBw⟩
+    exact Or.inr ⟨w, hw, Or.inl hBw⟩
+  · refine ⟨h.1, fun v hv ↦ ⟨(h.2 v hv).1, (h.2 v hv).2.elim Or.inl ?_⟩⟩
+    rintro ⟨w, hw, hBw⟩
+    exact Or.inr ⟨w, hw, Or.inl hBw⟩
+
+/-- Existential two-ply introduction rule for `Hypergraph.BreakerWinsFrom`. -/
+theorem BreakerWinsFrom.of_step {H : Hypergraph V} {M B : Set V} (hSafe : ∀ e ∈ E(H), ¬ e ⊆ M)
+    (hReply : ∀ v ∈ V(H) \ (M ∪ B), (∀ e ∈ E(H), ¬ e ⊆ insert v M) ∧
+      (V(H) \ (insert v M ∪ B) = ∅ ∨
+        ∃ w ∈ V(H) \ (insert v M ∪ B), H.BreakerWinsFrom (insert v M) (insert w B))) :
+    H.BreakerWinsFrom M B :=
+  breakerWinsFrom_iff.mpr ⟨hSafe, hReply⟩
+
+/-- Explicit-reply two-ply introduction rule for `Hypergraph.BreakerWinsFrom`. -/
+theorem BreakerWinsFrom.step {H : Hypergraph V} {M B : Set V}
+    (hSafe : ∀ e ∈ E(H), ¬ e ⊆ M)
+    (hSafeMove : ∀ v ∈ V(H) \ (M ∪ B), ∀ e ∈ E(H), ¬ e ⊆ insert v M)
+    (reply : ∀ v ∈ V(H) \ (M ∪ B), (V(H) \ (insert v M ∪ B)).Nonempty → V)
+    (hMem : ∀ (v : V) (hv : v ∈ V(H) \ (M ∪ B)) (hne : (V(H) \ (insert v M ∪ B)).Nonempty),
+      reply v hv hne ∈ V(H) \ (insert v M ∪ B))
+    (hNext : ∀ (v : V) (hv : v ∈ V(H) \ (M ∪ B)) (hne : (V(H) \ (insert v M ∪ B)).Nonempty),
+      H.BreakerWinsFrom (insert v M) (insert (reply v hv hne) B)) :
+    H.BreakerWinsFrom M B := by
+  refine .of_step hSafe fun v hv ↦ ⟨hSafeMove v hv, ?_⟩
+  rcases (V(H) \ (insert v M ∪ B)).eq_empty_or_nonempty with hEmp | hne
+  · exact Or.inl hEmp
+  · exact Or.inr ⟨reply v hv hne, hMem v hv hne, hNext v hv hne⟩
 
 /-- Full-board characterization of `Hypergraph.MakerWinsFrom`. -/
 theorem makerWinsFrom_iff_of_sdiff_eq_empty {H : Hypergraph V} {M B : Set V}
@@ -205,6 +253,32 @@ theorem MakerWinsFrom.not_breakerWinsFrom {H : Hypergraph V} {M B : Set V}
 /-- Unconditional mutual exclusion from `(∅, ∅)`: Maker and Breaker cannot both win on `H`. -/
 theorem MakerWins.not_breakerWins {H : Hypergraph V} (hM : H.MakerWins) : ¬ H.BreakerWins :=
   MakerWinsFrom.not_breakerWinsFrom hM
+
+/-- **Gale–Stewart open determinacy (state level)**: on any hypergraph `H` (finite or infinite),
+if Maker does not win from `(M, B)`, then Breaker wins from `(M, B)`. -/
+theorem BreakerWinsFrom.of_not_makerWinsFrom {H : Hypergraph V} {M B : Set V}
+    (hNM : ¬ H.MakerWinsFrom M B) : H.BreakerWinsFrom M B := by
+  refine .coind (fun M' B' ↦ ¬ H.MakerWinsFrom M' B') (fun M' B' hMW ↦ ?_) hNM
+  refine ⟨fun _ he hsub ↦ hMW (.done he hsub), fun v hv ↦
+    ⟨fun _ he hsub ↦ hMW (.now v hv he hsub), ?_⟩⟩
+  rcases (V(H) \ (insert v M' ∪ B')).eq_empty_or_nonempty with hEmp | hne
+  · exact Or.inl hEmp
+  · have hEx : ∃ w ∈ V(H) \ (insert v M' ∪ B'),
+        ¬ H.MakerWinsFrom (insert v M') (insert w B') := by
+      by_contra! hAll; exact hMW (.step v hv hne hAll)
+    exact Or.inr hEx
+
+/-- **Unconditional open determinacy (state level)**: on any hypergraph `H`, Maker does not win
+from `(M, B)` iff Breaker wins from `(M, B)`. -/
+theorem not_makerWinsFrom_iff_breakerWinsFrom {H : Hypergraph V} {M B : Set V} :
+    ¬ H.MakerWinsFrom M B ↔ H.BreakerWinsFrom M B :=
+  ⟨BreakerWinsFrom.of_not_makerWinsFrom, fun hB hM ↦ hM.not_breakerWinsFrom hB⟩
+
+/-- **Unconditional open determinacy (initial board)**: on any hypergraph `H`, Maker does not win
+on `H` iff Breaker wins on `H`. -/
+theorem not_makerWins_iff_breakerWins {H : Hypergraph V} :
+    ¬ H.MakerWins ↔ H.BreakerWins :=
+  not_makerWinsFrom_iff_breakerWinsFrom
 
 private lemma ncard_sdiff_insert_pair_lt {U M B : Set V} (hU : U.Finite) {v : V}
     (hv : v ∈ U \ (M ∪ B)) (w : V) :
@@ -507,6 +581,67 @@ theorem BreakerWins.of_pairing {H : Hypergraph V} (hV : V(H).Finite) {P : Set (S
   BreakerWinsFrom.of_pairing hV (Set.disjoint_left.mpr fun _ h _ ↦ h) hDisj
     (by simpa using hPair) (fun e he _ ↦ hCov e he)
 
+/-- **Unconditional Hales–Jewett / Beck pairing strategy for Breaker (from a disjoint state)**:
+holds on arbitrary (finite or infinite) hypergraphs by coinduction. -/
+theorem BreakerWinsFrom.of_pairwiseDisjoint_pairs {H : Hypergraph V} {M B : Set V}
+    (hMB : Disjoint M B) {P : Set (Set V)} (hDisj : P.PairwiseDisjoint id)
+    (hPair : ∀ p ∈ P, p ⊆ V(H) \ (M ∪ B) ∧ p.ncard = 2)
+    (hCov : ∀ e ∈ E(H), e ⊆ V(H) \ B → ∃ p ∈ P, p ⊆ e) : H.BreakerWinsFrom M B := by
+  let R : Set V → Set V → Prop := fun M' B' ↦
+    Disjoint M' B' ∧ ∃ P' : Set (Set V), P'.PairwiseDisjoint id ∧
+      (∀ p ∈ P', p ⊆ V(H) \ (M' ∪ B') ∧ p.ncard = 2) ∧
+      (∀ e ∈ E(H), e ⊆ V(H) \ B' → ∃ p ∈ P', p ⊆ e)
+  refine .coind R (fun M' B' ⟨hMB', P', hDisj', hPair', hCov'⟩ ↦ ?_)
+    ⟨hMB, P, hDisj, hPair, hCov⟩
+  rw [Set.disjoint_left] at hMB'
+  refine ⟨fun e he hsub ↦ ?_, fun v hv ↦ ?_⟩
+  · obtain ⟨p, hpP, hpSub⟩ := hCov' e he fun x hx ↦
+      ⟨H.mem_vertexSet_of_mem_edgeSet he hx, by grind⟩
+    have hpEmp : p = ∅ := Set.subset_empty_iff.mp fun x hx ↦
+      ((hPair' p hpP).1 hx).2 (Or.inl (hsub (hpSub hx)))
+    have hc2 := (hPair' p hpP).2; simp [hpEmp] at hc2
+  · have hSafeMove : ∀ e ∈ E(H), ¬ e ⊆ insert v M' := fun e he hsub ↦ by
+      obtain ⟨p, hpP, hpSub⟩ := hCov' e he fun x hx ↦
+        ⟨H.mem_vertexSet_of_mem_edgeSet he hx, by grind⟩
+      have hpSing : p ⊆ {v} := fun x hx ↦ by
+        have hpMem := (hPair' p hpP).1 hx; grind
+      have hle := Set.ncard_le_ncard hpSing (Set.finite_singleton v)
+      rw [Set.ncard_singleton, (hPair' p hpP).2] at hle; omega
+    refine ⟨hSafeMove, ?_⟩
+    rcases (V(H) \ (insert v M' ∪ B')).eq_empty_or_nonempty with hEmp | hne
+    · exact Or.inl hEmp
+    · have hStep : ∀ w ∈ V(H) \ (insert v M' ∪ B'), (∀ p ∈ P', w ∉ p → v ∉ p) →
+          R (insert v M') (insert w B') := fun w hw hNoV ↦ by
+        refine ⟨Set.disjoint_left.mpr (by grind), {p ∈ P' | w ∉ p},
+          hDisj'.subset fun _ hp ↦ hp.1, fun p ⟨hpP, hwp⟩ ↦ ⟨fun x hx ↦ by
+            have hpMem := (hPair' p hpP).1 hx; grind, (hPair' p hpP).2⟩, fun e he heB' ↦ ?_⟩
+        obtain ⟨p, hpP, hpSub⟩ := hCov' e he (by grind)
+        exact ⟨p, ⟨hpP, by grind⟩, hpSub⟩
+      by_cases hHit : ∃ p₀ ∈ P', v ∈ p₀
+      · obtain ⟨p₀, hp₀P, hvp₀⟩ := hHit
+        obtain ⟨x, y, hxy, hp₀Eq⟩ := Set.ncard_eq_two.mp (hPair' p₀ hp₀P).2
+        obtain ⟨w, hwp₀, hwv⟩ : ∃ w ∈ p₀, w ≠ v := by
+          rw [hp₀Eq] at hvp₀ ⊢
+          exact hvp₀.elim (fun hvx ↦ ⟨y, Or.inr (Set.mem_singleton y), hvx ▸ hxy.symm⟩)
+            fun hvy ↦ ⟨x, Or.inl rfl, (Set.mem_singleton_iff.mp hvy) ▸ hxy⟩
+        have hwSd : w ∈ V(H) \ (insert v M' ∪ B') := by
+          have hpMem := (hPair' p₀ hp₀P).1 hwp₀; grind
+        refine Or.inr ⟨w, hwSd, hStep w hwSd fun p hp hwp hvp ↦ hwp ?_⟩
+        have hpEq : p = p₀ := Classical.byContradiction fun hneP ↦
+          Set.disjoint_left.mp (hDisj' hp hp₀P hneP) hvp hvp₀
+        exact hpEq ▸ hwp₀
+      · push Not at hHit; obtain ⟨w, hw⟩ := hne
+        exact Or.inr ⟨w, hw, hStep w hw fun p hp _ ↦ hHit p hp⟩
+
+/-- **Unconditional Hales–Jewett / Beck pairing strategy for Breaker**: on any hypergraph `H`
+(finite or infinite), if `P` is a pairwise-disjoint family of `2`-element subsets of `V(H)`
+covering every `e ∈ E(H)`, then Breaker wins on `H`. -/
+theorem BreakerWins.of_pairwiseDisjoint_pairs {H : Hypergraph V} {P : Set (Set V)}
+    (hDisj : P.PairwiseDisjoint id) (hPair : ∀ p ∈ P, p ⊆ V(H) ∧ p.ncard = 2)
+    (hCov : ∀ e ∈ E(H), ∃ p ∈ P, p ⊆ e) : H.BreakerWins :=
+  BreakerWinsFrom.of_pairwiseDisjoint_pairs (Set.disjoint_left.mpr fun _ h _ ↦ h) hDisj
+    (by simpa using hPair) (fun e he _ ↦ hCov e he)
+
 end DecompositionAndPairing
 
 /-! ### Injective Image Equivariance and Isolated-Vertex Invariance -/
@@ -574,38 +709,6 @@ private lemma makerWins_image_of_injOn {H : Hypergraph V} {f : V → W} (hf : Se
     rw [hSd] at hy; obtain ⟨w, hw, rfl⟩ := hy; rw [← Set.image_insert_eq, ← Set.image_insert_eq]
     exact ih w hw hvM (Set.insert_subset hw.1 hB)
 
-private lemma breakerWins_image_of_injOn {H : Hypergraph V} {f : V → W} (hf : Set.InjOn f V(H))
-    (h₀ : H.BreakerWins) : (H.image f).BreakerWins := by
-  suffices ∀ {M B}, M ⊆ V(H) → B ⊆ V(H) → H.BreakerWinsFrom M B →
-      (H.image f).BreakerWinsFrom (f '' M) (f '' B) by
-    simpa [breakerWins_def] using this (Set.empty_subset _) (Set.empty_subset _) h₀
-  intro M B hM hB h; induction h with
-  | @done M B hBlock =>
-    refine .done ?_; rintro _ ⟨e, he, rfl⟩ hsub
-    refine hBlock e he ((hf.image_subset_image_iff (H.subset_vertexSet_of_mem_edgeSet he)
-      (Set.union_subset hM Set.sdiff_subset)).mp (hsub.trans ?_))
-    rintro _ (⟨x, hxM, rfl⟩ | ⟨⟨x, hxV, rfl⟩, hNotB⟩)
-    · exact ⟨x, Or.inl hxM, rfl⟩
-    · exact ⟨x, Or.inr ⟨hxV, fun hxB ↦ hNotB ⟨x, hxB, rfl⟩⟩, rfl⟩
-  | @step M B hSafe hSafeMove reply hMem _ ih =>
-    refine .of_step ?_ fun y hy ↦ ?_
-    · rintro _ ⟨e, he, rfl⟩ hsub
-      exact hSafe e he ((hf.image_subset_image_iff (H.subset_vertexSet_of_mem_edgeSet he) hM).mp
-        hsub)
-    · change y ∈ f '' V(H) \ (f '' M ∪ f '' B) at hy
-      rw [image_sdiff_union_eq hf hM hB] at hy; obtain ⟨v, hv, rfl⟩ := hy
-      have hvM : insert v M ⊆ V(H) := Set.insert_subset hv.1 hM
-      have hSd := image_sdiff_insert_eq hf hvM hB
-      refine ⟨?_, ?_⟩
-      · rintro _ ⟨e, he, rfl⟩ hsub; rw [← Set.image_insert_eq] at hsub
-        exact hSafeMove v hv e he
-          ((hf.image_subset_image_iff (H.subset_vertexSet_of_mem_edgeSet he) hvM).mp hsub)
-      · rcases (V(H) \ (insert v M ∪ B)).eq_empty_or_nonempty with hEmp | hne
-        · exact Or.inl (by rw [hSd, hEmp, Set.image_empty])
-        · refine Or.inr ⟨f (reply v hv hne), hSd ▸ Set.mem_image_of_mem f (hMem v hv hne), ?_⟩
-          rw [← Set.image_insert_eq, ← Set.image_insert_eq]
-          exact ih v hv hne hvM (Set.insert_subset (hMem v hv hne).1 hB)
-
 /-- **Injective-image invariance of `Hypergraph.MakerWins`**: for `f : V → W` injective on `V(H)`,
 `(H.image f).MakerWins ↔ H.MakerWins`. -/
 theorem makerWins_image_iff_of_injOn {H : Hypergraph V} {f : V → W} (hf : Set.InjOn f V(H)) :
@@ -622,13 +725,8 @@ theorem makerWins_image_iff_of_injOn {H : Hypergraph V} {f : V → W} (hf : Set.
 `(H.image f).BreakerWins ↔ H.BreakerWins`. -/
 theorem breakerWins_image_iff_of_injOn {H : Hypergraph V} {f : V → W} (hf : Set.InjOn f V(H)) :
     (H.image f).BreakerWins ↔ H.BreakerWins := by
-  refine ⟨fun hImg ↦ ?_, breakerWins_image_of_injOn hf⟩
-  rcases V(H).eq_empty_or_nonempty with hEmp | hne
-  · rw [breakerWins_def, breakerWinsFrom_iff_of_sdiff_eq_empty (by simp [hEmp])] at hImg ⊢
-    exact fun e he hsub ↦ hImg (f '' e) (H.image_mem_edgeSet_image he)
-      (by simpa using Set.image_mono (f := f) hsub)
-  · obtain ⟨g, hgInj, hgH⟩ := exists_leftInv_on_image hf hne
-    exact hgH ▸ breakerWins_image_of_injOn hgInj hImg
+  rw [← not_makerWins_iff_breakerWins, ← not_makerWins_iff_breakerWins,
+    makerWins_image_iff_of_injOn hf]
 
 private lemma induce_sdiff_edgeSet_eq_of_isIsolated {H : Hypergraph V} {V₀ : Set V}
     (hIso : ∀ v ∈ V₀, H.IsIsolated v) : E(H.induce (V(H) \ V₀)) = E(H) := by
@@ -705,6 +803,27 @@ theorem makerWins_starHypergraphFinThree :
         fun f hf ↦ hf.2.elim (fun hEq ↦ absurd (hEq ▸ Set.mem_singleton _) hf.1.2) (·.symm.subset)
     · exact breakerWins_of_single_pair (a := 0) (b := 1) (by decide) (Set.subset_univ _)
         fun f hf ↦ hf.2.elim (·.symm.subset) fun hEq ↦ absurd (hEq ▸ Set.mem_singleton _) hf.1.2
+
+/-- On `ℕ`, Breaker wins on the infinite `2`-uniform hypergraph of pairwise-disjoint pairs
+`{{2 * n, 2 * n + 1} | n : ℕ}` (so Maker does not win). -/
+theorem exists_infinite_isUniform_breakerWins_nat :
+    ∃ H : Hypergraph ℕ, V(H).Infinite ∧ H.IsUniform 2 ∧ H.BreakerWins ∧ ¬ H.MakerWins := by
+  let P : Set (Set ℕ) := {p | ∃ n : ℕ, p = {2 * n, 2 * n + 1}}
+  let H : Hypergraph ℕ := ⟨Set.univ, P, fun _ _ ↦ Set.subset_univ _⟩
+  have hPair : ∀ p ∈ P, p ⊆ V(H) ∧ p.ncard = 2 := by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨Set.subset_univ _, Set.ncard_pair (by omega)⟩
+  have hDisj : P.PairwiseDisjoint id := by
+    rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩ hne
+    refine Set.disjoint_left.mpr fun x hxm hxn ↦ hne ?_
+    simp only [id, Set.mem_insert_iff, Set.mem_singleton_iff] at hxm hxn
+    have hmn : m = n := by omega
+    rw [hmn]
+  have hB : H.BreakerWins := BreakerWins.of_pairwiseDisjoint_pairs hDisj hPair fun e he ↦
+    ⟨e, he, Set.Subset.rfl⟩
+  refine ⟨H, Set.infinite_univ, ?_, hB, fun hM ↦ hM.not_breakerWins hB⟩
+  rintro _ ⟨n, rfl⟩
+  exact ⟨(Set.finite_singleton _).insert _, Set.ncard_pair (by omega)⟩
 
 end Benchmarks
 

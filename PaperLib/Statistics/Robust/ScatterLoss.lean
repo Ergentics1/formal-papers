@@ -530,17 +530,26 @@ theorem antitoneOn_tylerScatterWeight (N : ℕ) :
     AntitoneOn (tylerScatterWeight N) (Set.Ioi 0) := fun _ hx _ _ hxy ↦
   div_le_div_of_nonneg_left (Nat.cast_nonneg N) hx hxy
 
-/-- Sharpness witness: for `0 < N`, `tylerScatterLoss N` fails `IsScatterLoss` because totalized
-`Real.log 0 = 0` breaks monotonicity and continuity at `t = 0`. -/
-theorem not_isScatterLoss_tylerScatterLoss {N : ℕ} (hN : 0 < N) :
-    ¬ IsScatterLoss (tylerScatterLoss N) := by
+/-- Intrinsic sharpness: for `0 < N`, no real-valued extension `ρ : ℝ → ℝ` agreeing with
+`tylerScatterLoss N` on `(0, ∞)` satisfies `IsScatterLoss`, regardless of the value assigned at
+`t = 0`. Indeed, `t = Real.exp ((ρ 0 - 1) / N) > 0` gives `ρ t = ρ 0 - 1 < ρ 0`, violating
+monotonicity on `[0, ∞)`. -/
+theorem not_isScatterLoss_of_eqOn_tylerScatterLoss {N : ℕ} (hN : 0 < N) {ρ : ℝ → ℝ}
+    (hρ : Set.EqOn ρ (tylerScatterLoss N) (Set.Ioi 0)) :
+    ¬ IsScatterLoss ρ := by
   intro h
-  have hmono := h.2.1 (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr (by norm_num : (0 : ℝ) ≤ 1 / 2))
-    (by norm_num)
-  simp only [tylerScatterLoss_apply, Real.log_zero, mul_zero] at hmono
-  have hneg : (N : ℝ) * Real.log (1 / 2) < 0 :=
-    mul_neg_of_pos_of_neg (Nat.cast_pos.mpr hN) (Real.log_neg (by norm_num) (by norm_num))
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  let t : ℝ := Real.exp ((ρ 0 - 1) / N)
+  have ht : 0 < t := Real.exp_pos _
+  have hmono : ρ 0 ≤ ρ t := h.2.1 (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht.le) ht.le
+  rw [hρ ht, tylerScatterLoss_apply, Real.log_exp, mul_div_cancel₀ _ hNpos.ne'] at hmono
   linarith
+
+/-- Sharpness witness: for `0 < N`, `tylerScatterLoss N` fails `IsScatterLoss` (as a special case
+of `not_isScatterLoss_of_eqOn_tylerScatterLoss`, independent of the value assigned at `t = 0`). -/
+theorem not_isScatterLoss_tylerScatterLoss {N : ℕ} (hN : 0 < N) :
+    ¬ IsScatterLoss (tylerScatterLoss N) :=
+  not_isScatterLoss_of_eqOn_tylerScatterLoss hN (Set.eqOn_refl _ _)
 
 /-! ### 6. Limiting Relations and Separation Witness -/
 

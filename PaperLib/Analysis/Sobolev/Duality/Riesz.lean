@@ -2,9 +2,9 @@ module
 
 public import PaperLib.Analysis.Sobolev.Duality.Basic
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
+public import TauCeti.Analysis.Sobolev.W1p.Interval.Nonseparable
 
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 
@@ -17,7 +17,9 @@ Poincaré coercivity on slab-bounded domains in `ℝ^{d+1}` combines with Lax–
 Dirichlet Laplacian continuous linear isomorphism `W1p0.dirichletLaplacianCLE`. This module also
 establishes nontriviality and active dual witnesses on nonempty open sets, explicit nonzero kernel
 witnesses for `W1p0.divergencePairing` demonstrating non-uniqueness of divergence representations,
-and quantitative sawtooth separation proving non-separability of `W^{1,∞}((a, b))`.
+and quantitative sawtooth separation in `W^{1,∞}((a, b))` (re-exporting
+`TauCeti.W1p.not_separableSpace_Ioo_top` from
+`TauCeti.Analysis.Sobolev.W1p.Interval.Nonseparable`).
 
 ## Main declarations
 
@@ -32,9 +34,8 @@ and quantitative sawtooth separation proving non-separability of `W^{1,∞}((a, 
   `TauCeti.W1p0.exists_ne_zero_mem_ker_divergencePairing`: active dual witnesses and explicit
   divergence-pairing kernel non-uniqueness witnesses.
 - `TauCeti.sawtoothW1pTop`, `TauCeti.value_sawtoothW1pTop_ae`,
-  `TauCeti.gradient_sawtoothW1pTop_ae`, `TauCeti.norm_sub_sawtoothW1pTop_ge_one`,
-  `TauCeti.W1p.not_separableSpace_Ioo_top`: sawtooth family and endpoint non-separability of
-  `W^{1,∞}((a, b))`.
+  `TauCeti.gradient_sawtoothW1pTop_ae`, `TauCeti.norm_sub_sawtoothW1pTop_ge_one`:
+  sawtooth family and quantitative separation in `W^{1,∞}((a, b))`.
 -/
 
 public section
@@ -541,26 +542,6 @@ theorem norm_sub_sawtoothW1pTop_ge_one {a b s t : ℝ}
       simpa [← ofReal_norm] using ENNReal.ofReal_le_ofReal (hUone x hxU)
     exact hxlt.not_ge hxge
   simpa using ENNReal.toReal_mono (Lp.eLpNorm_lt_top _).ne hle
-
-/-- **Endpoint non-separability of `W^{1,∞}((a, b))`.** For every `a < b` in `ℝ`, the Sobolev
-Banach space `W^{1,∞}((a, b))` equipped with Lebesgue measure is not separable. -/
-theorem W1p.not_separableSpace_Ioo_top {a b : ℝ} (hab : a < b) :
-    ¬ TopologicalSpace.SeparableSpace (W1p volume ⟨Ioo a b, isOpen_Ioo⟩ ∞) := by
-  intro hsep
-  let U : Ioo a b → Set (W1p volume ⟨Ioo a b, isOpen_Ioo⟩ ∞) :=
-    fun t ↦ ball (sawtoothW1pTop a b t.1) (1 / 2)
-  have hdisj : Pairwise (Function.onFun Disjoint U) := by
-    intro s t hst
-    refine ball_disjoint_ball ?_
-    have h1 := norm_sub_sawtoothW1pTop_ge_one s.2 t.2 (Subtype.coe_ne_coe.mpr hst)
-    rw [dist_eq_norm]
-    linarith
-  have hcount : Countable (Ioo a b) :=
-    hdisj.countable_of_isOpen_disjoint (fun _ ↦ isOpen_ball)
-      (fun t ↦ ⟨sawtoothW1pTop a b t.1, mem_ball_self (by norm_num)⟩)
-  have hIoo : (Ioo a b).Countable := countable_coe_iff.mp hcount
-  have hle := Cardinal.Real.Ioo_countable_iff.mp hIoo
-  linarith
 
 end EndpointNonSeparable
 

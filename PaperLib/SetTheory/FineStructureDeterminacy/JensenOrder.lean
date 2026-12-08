@@ -94,7 +94,8 @@ private lemma realize_thetaWL_iff (xs : Fin 4 → ZFSet.{u}) :
       SOrdRel (xs 0) (xs 1) (xs 2) (xs 3) :=
   ((Classical.choose_spec (isD0_sOrdRel.{u}).toBoundedFormula).2 xs).symm
 
-theorem isLevySigma_phiGlobalWL : phiGlobalWL.{u}.IsLevySigma 1 :=
+theorem isLevySigma_phiGlobalWL :
+    PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma 1 phiGlobalWL.{u} :=
   (thetaWL_isDelta0.{u}.isLevySigma 1).ex.ex
 
 private lemma realize_phiGlobalWL_of_isTransitiveClass {M : ZFClass.{u}}

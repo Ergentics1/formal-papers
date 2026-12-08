@@ -204,8 +204,8 @@ private theorem homogForm_sum {m n : ℕ} (s : Finset ι) (f : ι → CubicTenso
   | insert a s ha ih => rw [Finset.sum_insert ha, homogForm_add, ih, Finset.sum_insert ha]
 
 /-- Vector contraction is additive over finite sums of tensors. -/
-private
-theorem vecContract_sum {m n : ℕ} (s : Finset ι) (f : ι → CubicTensor m n R) (x : Fin n → R) :
+private theorem vecContract_sum {m n : ℕ} (s : Finset ι) (f : ι → CubicTensor m n R)
+    (x : Fin n → R) :
     (∑ j ∈ s, f j).vecContract x = ∑ j ∈ s, (f j).vecContract x := by
   classical
   induction s using Finset.induction with

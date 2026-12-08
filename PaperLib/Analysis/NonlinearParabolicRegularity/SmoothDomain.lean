@@ -8,6 +8,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.NumberTheory.Real.Irrational
 
 /-!
 # Smooth Bounded Euclidean Domains, Inward Normals, Parabolic Hölder Classes, and Compatibility
@@ -45,7 +46,11 @@ boundary-value problems of nonlinear parabolic PDEs:
 * `TauCeti.PDE.IsUniformlyParabolicMatrix`,
   `TauCeti.PDE.IsUniformlyParabolicMatrix.uniformlyEllipticOn_const`.
 * `TauCeti.PDE.parabolicDist`, `TauCeti.PDE.MemParabolicHolderC2Beta`,
-  `TauCeti.PDE.not_memParabolicHolderC2Beta_const_of_lt`.
+  `TauCeti.PDE.MemParabolicHolderC2Beta.contDiffAt_one`,
+  `TauCeti.PDE.MemParabolicHolderC2Beta.contDiffAt_two_space`,
+  `TauCeti.PDE.not_memParabolicHolderC2Beta_const_of_lt`,
+  `TauCeti.PDE.not_memParabolicHolderC2Beta_indicator_time_zero`,
+  `TauCeti.PDE.not_memParabolicHolderC2Beta_indicator_rat`.
 * `TauCeti.PDE.SatisfiesNonlinearParabolicCompatibility`,
   `TauCeti.PDE.satisfiesNonlinearParabolicCompatibility_of_solution`,
   `TauCeti.PDE.satisfiesNonlinearParabolicCompatibility_stationary`,
@@ -825,9 +830,9 @@ theorem parabolicDist_comm (z₁ z₂ : EuclideanSpace ℝ (Fin n) × ℝ) :
   rw [parabolicDist_def, parabolicDist_def, norm_sub_rev, abs_sub_comm]
 
 /-- Quantitative parabolic Hölder `C^{2,β}` membership on a space-time subset `S` with exponent
-`β ∈ (0, 1)` and bound `C₂ ≥ 0`: uniform bounds on `u`, `∇_x u`, `∂_t u`, and `D²_x u`,
-parabolic `β`-Hölder bounds on `∂_t u` and `D²_x u`, and time `((1 + β) / 2)`-Hölder bound on
-`∇_x u`. -/
+`β ∈ (0, 1)` and bound `C₂ ≥ 0`: at every point `z ∈ S`, `u` is jointly `C¹` in space-time and
+spatially `C²`, with uniform bounds on `u`, `∇_x u`, `∂_t u`, and `D²_x u`, parabolic
+`β`-Hölder bounds on `∂_t u` and `D²_x u`, and time `((1 + β) / 2)`-Hölder bound on `∇_x u`. -/
 def MemParabolicHolderC2Beta (β C₂ : ℝ) (S : Set (EuclideanSpace ℝ (Fin n) × ℝ))
     (u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ) : Prop :=
   0 < β ∧ β < 1 ∧ 0 ≤ C₂ ∧
@@ -845,10 +850,14 @@ def MemParabolicHolderC2Beta (β C₂ : ℝ) (S : Set (EuclideanSpace ℝ (Fin n
         C₂ * parabolicDist z₁ z₂ ^ β) ∧
     (∀ x, ∀ t₁ t₂, (x, t₁) ∈ S → (x, t₂) ∈ S →
       ‖gradient (fun y ↦ u y t₁) x - gradient (fun y ↦ u y t₂) x‖ ≤
-        C₂ * |t₁ - t₂| ^ ((1 + β) / 2))
+        C₂ * |t₁ - t₂| ^ ((1 + β) / 2)) ∧
+    (∀ z ∈ S,
+      ContDiffAt ℝ 1 (Function.uncurry u) z ∧
+        ContDiffAt ℝ 2 (fun y ↦ u y z.2) z.1)
 
 /-- Equivalence characterization of `MemParabolicHolderC2Beta` in terms of `β ∈ (0, 1)`,
-nonnegativity of `C₂`, uniform `C²` bounds, and parabolic Hölder seminorm bounds on `S`. -/
+nonnegativity of `C₂`, uniform `C²` bounds, parabolic Hölder seminorm bounds, and joint `C¹` /
+spatial `C²` regularity on `S`. -/
 @[grind =]
 theorem memParabolicHolderC2Beta_iff {β C₂ : ℝ} {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)}
     {u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ} :
@@ -868,15 +877,32 @@ theorem memParabolicHolderC2Beta_iff {β C₂ : ℝ} {S : Set (EuclideanSpace �
             C₂ * parabolicDist z₁ z₂ ^ β) ∧
         (∀ x, ∀ t₁ t₂, (x, t₁) ∈ S → (x, t₂) ∈ S →
           ‖gradient (fun y ↦ u y t₁) x - gradient (fun y ↦ u y t₂) x‖ ≤
-            C₂ * |t₁ - t₂| ^ ((1 + β) / 2)) := by
+            C₂ * |t₁ - t₂| ^ ((1 + β) / 2)) ∧
+        (∀ z ∈ S,
+          ContDiffAt ℝ 1 (Function.uncurry u) z ∧
+            ContDiffAt ℝ 2 (fun y ↦ u y z.2) z.1) := by
   rw [MemParabolicHolderC2Beta]
+
+/-- A function in `MemParabolicHolderC2Beta β C₂ S` is jointly `C¹` at every point of `S`. -/
+theorem MemParabolicHolderC2Beta.contDiffAt_one {β C₂ : ℝ}
+    {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
+    (hu : MemParabolicHolderC2Beta β C₂ S u) {z : EuclideanSpace ℝ (Fin n) × ℝ} (hz : z ∈ S) :
+    ContDiffAt ℝ 1 (Function.uncurry u) z :=
+  ((memParabolicHolderC2Beta_iff.mp hu).2.2.2.2.2.2.2 z hz).1
+
+/-- A function in `MemParabolicHolderC2Beta β C₂ S` is spatially `C²` at every point of `S`. -/
+theorem MemParabolicHolderC2Beta.contDiffAt_two_space {β C₂ : ℝ}
+    {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
+    (hu : MemParabolicHolderC2Beta β C₂ S u) {z : EuclideanSpace ℝ (Fin n) × ℝ} (hz : z ∈ S) :
+    ContDiffAt ℝ 2 (fun y ↦ u y z.2) z.1 :=
+  ((memParabolicHolderC2Beta_iff.mp hu).2.2.2.2.2.2.2 z hz).2
 
 /-- Every function belongs to `MemParabolicHolderC2Beta β C₂ ∅` whenever `0 < β < 1` and
 `0 ≤ C₂`. -/
 theorem memParabolicHolderC2Beta_empty {β C₂ : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     (hC : 0 ≤ C₂) (u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ) :
     MemParabolicHolderC2Beta β C₂ ∅ u :=
-  memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, by simp, by simp, by simp, by simp⟩
+  memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, by simp, by simp, by simp, by simp, by simp⟩
 
 /-- Parabolic `C^{2,β}` membership is monotone under shrinking the space-time set `S`. -/
 theorem MemParabolicHolderC2Beta.mono {β C₂ : ℝ}
@@ -884,13 +910,14 @@ theorem MemParabolicHolderC2Beta.mono {β C₂ : ℝ}
     {u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
     (hu : MemParabolicHolderC2Beta β C₂ S u) (hsub : S' ⊆ S) :
     MemParabolicHolderC2Beta β C₂ S' u := by
-  obtain ⟨hβ0, hβ1, hC, h0, h1, h2, h3⟩ := memParabolicHolderC2Beta_iff.mp hu
+  obtain ⟨hβ0, hβ1, hC, h0, h1, h2, h3, hreg⟩ := memParabolicHolderC2Beta_iff.mp hu
   exact memParabolicHolderC2Beta_iff.mpr
     ⟨hβ0, hβ1, hC,
       fun z hz ↦ h0 z (hsub hz),
       fun z₁ hz₁ z₂ hz₂ ↦ h1 z₁ (hsub hz₁) z₂ (hsub hz₂),
       fun z₁ hz₁ z₂ hz₂ i j ↦ h2 z₁ (hsub hz₁) z₂ (hsub hz₂) i j,
-      fun x t₁ t₂ h₁ h₂ ↦ h3 x t₁ t₂ (hsub h₁) (hsub h₂)⟩
+      fun x t₁ t₂ h₁ h₂ ↦ h3 x t₁ t₂ (hsub h₁) (hsub h₂),
+      fun z hz ↦ hreg z (hsub hz)⟩
 
 /-- Every constant space-time function `fun _ _ ↦ c` belongs to `MemParabolicHolderC2Beta β C₂ S`
 whenever `0 < β < 1` and `|c| ≤ C₂`. -/
@@ -899,7 +926,7 @@ theorem memParabolicHolderC2Beta_const {β C₂ : ℝ}
     (hβ0 : 0 < β) (hβ1 : β < 1) (hc : |c| ≤ C₂) :
     MemParabolicHolderC2Beta β C₂ S (fun _ _ ↦ c) := by
   have hC : 0 ≤ C₂ := (abs_nonneg c).trans hc
-  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, ?_, ?_, ?_, ?_⟩
+  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, ?_, ?_, ?_, ?_, ?_⟩
   · intro z _
     exact ⟨hc, by simp [hC], by simp [hC], fun _ _ ↦ by simp [hC]⟩
   · intro z₁ _ z₂ _
@@ -911,6 +938,8 @@ theorem memParabolicHolderC2Beta_const {β C₂ : ℝ}
   · intro _ _ _ _ _
     simp only [sub_self, norm_zero]
     exact mul_nonneg hC (Real.rpow_nonneg (abs_nonneg _) _)
+  · intro _ _
+    exact ⟨contDiffAt_const, contDiffAt_const⟩
 
 /-- Negative witness: a constant function `fun _ _ ↦ c` fails `MemParabolicHolderC2Beta β C₂ S`
 whenever `S` contains a point `(x, t)` and `C₂ < |c|`. -/
@@ -921,6 +950,49 @@ theorem not_memParabolicHolderC2Beta_const_of_lt {β C₂ c : ℝ}
   intro h
   have hle : |c| ≤ C₂ := ((memParabolicHolderC2Beta_iff.mp h).2.2.2.1 (x, t) hxt).1
   linarith
+
+/-- Negative witness: the discontinuous time-slice indicator `1_{t = 0}` fails
+`MemParabolicHolderC2Beta β C₂ S` whenever `(x, 0) ∈ S`. -/
+theorem not_memParabolicHolderC2Beta_indicator_time_zero {β C₂ : ℝ}
+    {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {x : EuclideanSpace ℝ (Fin n)}
+    (hx0 : (x, (0 : ℝ)) ∈ S) :
+    ¬ MemParabolicHolderC2Beta β C₂ S (fun _ t ↦ if t = 0 then (1 : ℝ) else 0) := by
+  intro h
+  let f : ℝ → ℝ := fun t ↦ if t = 0 then (1 : ℝ) else 0
+  have hcont : ContinuousAt f 0 :=
+    (h.contDiffAt_one hx0).continuousAt.comp (continuousAt_const.prodMk continuousAt_id)
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hcont (1 / 2) (by norm_num)
+  have hlt : dist (f (δ / 2)) (f 0) < 1 / 2 := hball (by
+    rw [Real.dist_eq, sub_zero, abs_of_pos (half_pos hδ)]; linarith)
+  have hf1 : f (δ / 2) = 0 := by simp [f, (half_pos hδ).ne']
+  have hf0 : f 0 = 1 := by simp [f]
+  rw [hf1, hf0, Real.dist_eq] at hlt
+  norm_num at hlt
+
+/-- Negative witness: the Dirichlet indicator `1_ℚ(t)` fails `MemParabolicHolderC2Beta β C₂ S`
+at every point `(x, t) ∈ S`. -/
+theorem not_memParabolicHolderC2Beta_indicator_rat {β C₂ : ℝ}
+    {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {x : EuclideanSpace ℝ (Fin n)} {t : ℝ}
+    (hxt : (x, t) ∈ S) :
+    ¬ MemParabolicHolderC2Beta β C₂ S
+      (fun _ s ↦ Set.indicator (Set.range ((↑) : ℚ → ℝ)) (fun _ ↦ (1 : ℝ)) s) := by
+  intro h
+  let f : ℝ → ℝ := Set.indicator (Set.range ((↑) : ℚ → ℝ)) (fun _ ↦ (1 : ℝ))
+  have hcont : ContinuousAt f t :=
+    (h.contDiffAt_one hxt).continuousAt.comp (continuousAt_const.prodMk continuousAt_id)
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hcont (1 / 2) (by norm_num)
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show t < t + δ by linarith)
+  obtain ⟨r, hr_irr, hr1, hr2⟩ := exists_irrational_btwn (show t < t + δ by linarith)
+  have hfq : dist (f (q : ℝ)) (f t) < 1 / 2 := hball (by
+    rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hq1)]; linarith)
+  have hfr : dist (f r) (f t) < 1 / 2 := hball (by
+    rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hr1)]; linarith)
+  have hfq_val : f (q : ℝ) = 1 := Set.indicator_of_mem (Set.mem_range_self q) _
+  have hfr_val : f r = 0 := Set.indicator_of_notMem hr_irr _
+  have htri : dist (f (q : ℝ)) (f r) < 1 := by
+    linarith [dist_triangle_right (f (q : ℝ)) (f r) (f t)]
+  rw [hfq_val, hfr_val, Real.dist_eq] at htri
+  norm_num at htri
 
 /-- Infinite-order nonlinear parabolic corner compatibility of boundary data `g` and initial data
 `u₀` for `∂_t u = F(x, u, ∇ u, D² u)` along `U ∩ frontier Q`: there exists a local smooth

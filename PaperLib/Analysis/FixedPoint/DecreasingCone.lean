@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.Analysis.ErgodicDualityPrinciple.OrderUnit
+public import PaperLib.Analysis.Normed.BanachLattice.ContinuousMap
+public import PaperLib.Analysis.Normed.BanachLattice.LpOrder
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedCone
 public import Mathlib.Topology.ContinuousMap.Compact
 
@@ -27,11 +29,12 @@ positive and sharpness witnesses.
   `existsUnique_fixedPoint_antitoneOn_Icc_of_isNormalCone`,
   `existsUnique_fixedPoint_antitoneOn_Icc_of_le`: Precup's fixed-point theorem for decreasing
   compact operators on order intervals in ordered normed spaces with normal cones.
-- `BoundedContinuousFunction.instPosSMulMono`, `BoundedContinuousFunction.instSMulPosMono`,
-  `BoundedContinuousFunction.isNormalCone`, `ContinuousMap.instOrderClosedTopology`,
-  `ContinuousMap.instHasSolidNorm`, `ContinuousMap.isNormalCone`: ordered normed cone and
-  normal-cone infrastructure on continuous function spaces (reusing `ContinuousMap.instPosSMulMono`
-  and `ContinuousMap.instSMulPosMono` from `OrderUnit`).
+- `BoundedContinuousFunction.isNormalCone`, `ContinuousMap.instOrderClosedTopology`,
+  `ContinuousMap.isNormalCone`: ordered normed cone and normal-cone infrastructure on continuous
+  function spaces (reusing `BoundedContinuousFunction.instPosSMulMono` and
+  `BoundedContinuousFunction.instSMulPosMono` from `LpOrder`, `ContinuousMap.instHasSolidNorm` from
+  `ContinuousMap`, and `ContinuousMap.instPosSMulMono` and `ContinuousMap.instSMulPosMono` from
+  `OrderUnit`).
 - `existsUnique_fixedPoint_antitoneOn_Icc_real_witness`,
   `exists_not_unique_fixedPoint_antitoneOn_Icc_strict_chi`: one-dimensional active witness and
   planar sharpness counterexample showing strict inequality `χ c < 1 / c` is essential.
@@ -297,23 +300,7 @@ namespace BoundedContinuousFunction
 
 section OrderedInstances
 
-variable {α R E : Type*} [TopologicalSpace α]
-
-/-- Pointwise `PosSMulMono` instance on bounded continuous functions `α →ᵇ E`. -/
-instance instPosSMulMono [PseudoMetricSpace R] [Zero R] [PartialOrder R]
-    [NormedAddCommGroup E] [Lattice E]
-    [SMul R E] [IsBoundedSMul R E] [PosSMulMono R E] :
-    PosSMulMono R (α →ᵇ E) where
-  smul_le_smul_of_nonneg_left _ hc _ _ hfg x :=
-    smul_le_smul_of_nonneg_left (hfg x) hc
-
-/-- Pointwise `SMulPosMono` instance on bounded continuous functions `α →ᵇ E`. -/
-instance instSMulPosMono [PseudoMetricSpace R] [Zero R] [PartialOrder R]
-    [NormedAddCommGroup E] [Lattice E]
-    [SMul R E] [IsBoundedSMul R E] [SMulPosMono R E] :
-    SMulPosMono R (α →ᵇ E) where
-  smul_le_smul_of_nonneg_right _ hf _ _ hcd x :=
-    smul_le_smul_of_nonneg_right hcd (hf x)
+variable {α E : Type*} [TopologicalSpace α]
 
 /-- Every bounded continuous function lattice with a pointwise solid norm has a normal positive
 cone. -/
@@ -349,15 +336,6 @@ end OrderedInstances
 section CompactNormedInstances
 
 variable {α E : Type*} [TopologicalSpace α] [CompactSpace α]
-
-/-- On a compact space `α`, `C(α, E)` inherits `HasSolidNorm` from a pointwise solid-norm lattice
-`E`. -/
-instance instHasSolidNorm [NormedAddCommGroup E] [Lattice E] [TopologicalLattice E]
-    [HasSolidNorm E] : HasSolidNorm C(α, E) where
-  solid {f g} hfg := by
-    refine (ContinuousMap.norm_le f (norm_nonneg g)).mpr fun x ↦ ?_
-    have hpt : |f x| ≤ |g x| := ContinuousMap.le_def.mp hfg x
-    exact (HasSolidNorm.solid hpt).trans (g.norm_coe_le_norm x)
 
 /-- On a compact space `α`, `C(α, E)` has a normal positive cone whenever `E` has a normal positive
 cone. -/

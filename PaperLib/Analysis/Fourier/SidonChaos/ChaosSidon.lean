@@ -19,7 +19,7 @@ slice bound, `(d + 1)`-term AM--GM, complex splitting, and `IsQSidonSystemWith.o
 
 * `MeasureTheory.bleiChaosConst`, `MeasureTheory.bleiChaosConst_def`,
   `MeasureTheory.bleiChaosConst_pos`
-* `MeasureTheory.chaosPoly`, `MeasureTheory.symmTensor`, `MeasureTheory.symmForm`,
+* `MeasureTheory.chaosPoly`, `MeasureTheory.chaosSymmTensor`, `MeasureTheory.symmForm`,
   `MeasureTheory.abs_chaosPoly_le`
 * `MeasureTheory.blei_rademacherChaos_real_cube`, `MeasureTheory.blei_rademacherChaos_complex_cube`
 * `MeasureTheory.rademacherChaos_isQSidonSystemWith_cube`,
@@ -71,28 +71,29 @@ theorem chaosPoly_def {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono 
     chaosPoly (d := d) (N := N) 0 x = 0 := by simp [chaosPoly_def]
 
 /-- Symmetric `d`-tensor taking `c (sorted α) / d!` on injective `α` and `0` otherwise. -/
-@[expose] def symmTensor {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
+@[expose] def chaosSymmTensor {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (α : Fin d → Fin (N + 1)) : ℝ :=
   if h : Function.Injective α then c ⟨α ∘ Tuple.sort α,
     (Tuple.monotone_sort α).strictMono_of_injective (h.comp (Tuple.sort α).injective)⟩ /
     (d.factorial : ℝ) else 0
 
-theorem symmTensor_def {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
-    (α : Fin d → Fin (N + 1)) : symmTensor c α = if h : Function.Injective α then
+theorem chaosSymmTensor_def {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
+    (α : Fin d → Fin (N + 1)) : chaosSymmTensor c α = if h : Function.Injective α then
       c ⟨α ∘ Tuple.sort α, (Tuple.monotone_sort α).strictMono_of_injective
         (h.comp (Tuple.sort α).injective)⟩ / (d.factorial : ℝ) else 0 := rfl
 
-@[simp] theorem symmTensor_zero {d N : ℕ} (α : Fin d → Fin (N + 1)) :
-    symmTensor (d := d) (N := N) 0 α = 0 := by simp [symmTensor_def]
+@[simp] theorem chaosSymmTensor_zero {d N : ℕ} (α : Fin d → Fin (N + 1)) :
+    chaosSymmTensor (d := d) (N := N) 0 α = 0 := by simp [chaosSymmTensor_def]
 
-/-- Symmetric `d`-linear form `M(u) = ∑ α, symmTensor c α * ∏ m, u m (α m)`. -/
+/-- Symmetric `d`-linear form `M(u) = ∑ α, chaosSymmTensor c α * ∏ m, u m (α m)`. -/
 @[expose] def symmForm {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (u : Fin d → Fin (N + 1) → ℝ) : ℝ :=
-  ∑ α : Fin d → Fin (N + 1), symmTensor c α * ∏ m : Fin d, u m (α m)
+  ∑ α : Fin d → Fin (N + 1), chaosSymmTensor c α * ∏ m : Fin d, u m (α m)
 
 theorem symmForm_def {d N : ℕ} (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (u : Fin d → Fin (N + 1) → ℝ) :
-    symmForm c u = ∑ α : Fin d → Fin (N + 1), symmTensor c α * ∏ m : Fin d, u m (α m) := rfl
+    symmForm c u =
+      ∑ α : Fin d → Fin (N + 1), chaosSymmTensor c α * ∏ m : Fin d, u m (α m) := rfl
 
 @[simp] theorem symmForm_zero {d N : ℕ} (u : Fin d → Fin (N + 1) → ℝ) :
     symmForm (d := d) (N := N) 0 u = 0 := by simp [symmForm_def]
@@ -209,11 +210,11 @@ private lemma sum_injective_eq_sum_strictMono_perm {d N : ℕ}
       (Tuple.monotone_sort α).strictMono_of_injective (hinj.comp (Tuple.sort α).injective)⟩
     refine ⟨(k, (Tuple.sort α)⁻¹), mem_univ _, ?_⟩; ext i; simp [k]
 
-private lemma symmTensor_perm {d N : ℕ}
+private lemma chaosSymmTensor_perm {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (α : Fin d → Fin (N + 1)) (σ : Equiv.Perm (Fin d)) :
-    symmTensor c (α ∘ σ) = symmTensor c α := by
-  rw [symmTensor_def, symmTensor_def]
+    chaosSymmTensor c (α ∘ σ) = chaosSymmTensor c α := by
+  rw [chaosSymmTensor_def, chaosSymmTensor_def]
   by_cases hα : Function.Injective α
   · have hασ : Function.Injective (α ∘ ⇑σ) := hα.comp σ.injective
     simp only [hασ, hα, ↓reduceDIte]
@@ -227,11 +228,11 @@ private lemma symmTensor_perm {d N : ℕ}
       hα (by simpa [Function.comp_assoc] using h.comp σ.symm.injective)
     simp only [hασ, hα, ↓reduceDIte]
 
-private lemma symmTensor_strictMono_comp {d N : ℕ}
+private lemma chaosSymmTensor_strictMono_comp {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ)
     (k : {k : Fin d → Fin (N + 1) // StrictMono k}) (σ : Equiv.Perm (Fin d)) :
-    symmTensor c (k.1 ∘ σ) = c k / (d.factorial : ℝ) := by
-  rw [symmTensor_perm, symmTensor_def]; simp only [k.2.injective, ↓reduceDIte]
+    chaosSymmTensor c (k.1 ∘ σ) = c k / (d.factorial : ℝ) := by
+  rw [chaosSymmTensor_perm, chaosSymmTensor_def]; simp only [k.2.injective, ↓reduceDIte]
   have hm2 : Monotone (k.1 ∘ ⇑(Equiv.refl (Fin d))) := k.2.monotone
   have hsort : k.1 ∘ ⇑(Tuple.sort k.1) = k.1 := by
     simpa using Tuple.unique_monotone (Tuple.monotone_sort k.1) hm2
@@ -242,11 +243,13 @@ theorem symmForm_diag {d N : ℕ}
     (c : {k : Fin d → Fin (N + 1) // StrictMono k} → ℝ) (x : Fin (N + 1) → ℝ) :
     symmForm c (fun _ ↦ x) = chaosPoly c x := by
   rw [symmForm_def, chaosPoly_def, sum_injective_eq_sum_strictMono_perm _ fun α hα ↦ by
-    simp [symmTensor_def, hα]]
+    simp [chaosSymmTensor_def, hα]]
   refine sum_congr rfl fun k _ ↦ ?_
-  have hterm (σ : Equiv.Perm (Fin d)) : symmTensor c (k.1 ∘ ⇑σ) * ∏ m : Fin d, x ((k.1 ∘ ⇑σ) m) =
+  have hterm (σ : Equiv.Perm (Fin d)) :
+      chaosSymmTensor c (k.1 ∘ ⇑σ) * ∏ m : Fin d, x ((k.1 ∘ ⇑σ) m) =
       (c k / (d.factorial : ℝ)) * ∏ i : Fin d, x (k.1 i) := by
-    rw [symmTensor_strictMono_comp, Function.comp_def, Equiv.prod_comp σ (fun i ↦ x (k.1 i))]
+    rw [chaosSymmTensor_strictMono_comp, Function.comp_def,
+      Equiv.prod_comp σ (fun i ↦ x (k.1 i))]
   simp_rw [hterm, sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   have hfac_ne : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero d)
   field_simp
@@ -301,7 +304,7 @@ private lemma polarization_identity {d N : ℕ}
   have hexp (ε : Fin d → ℤˣ) : (∏ m : Fin d, ((ε m : ℤ) : ℝ)) *
         chaosPoly c (fun j ↦ ∑ m : Fin d, ((ε m : ℤ) : ℝ) * u m j) =
       ∑ α : Fin d → Fin (N + 1), ∑ φ : Fin d → Fin d,
-        (symmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
+        (chaosSymmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
           ((∏ m : Fin d, ((ε m : ℤ) : ℝ)) * (∏ i : Fin d, ((ε (φ i) : ℤ) : ℝ))) := by
     rw [← symmForm_diag, symmForm_def, mul_sum]; refine sum_congr rfl fun α _ ↦ ?_
     rw [show ∏ i : Fin d, ∑ m : Fin d, ((ε m : ℤ) : ℝ) * u m (α i) =
@@ -311,11 +314,11 @@ private lemma polarization_identity {d N : ℕ}
     exact sum_congr rfl fun φ _ ↦ by ring
   simp_rw [hexp, expect_sum_comm, ← mul_expect, expect_prod_mul_prod_comp]
   have hperm_sum (α : Fin d → Fin (N + 1)) :
-      ∑ φ : Fin d → Fin d, (symmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
+      ∑ φ : Fin d → Fin d, (chaosSymmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
             (if Function.Bijective φ then (1 : ℝ) else 0) =
-        ∑ σ : Equiv.Perm (Fin d), symmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m)) := by
+        ∑ σ : Equiv.Perm (Fin d), chaosSymmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m)) := by
     have hzero : ∑ φ ∈ univ.filter (fun φ : Fin d → Fin d ↦ ¬ Function.Bijective φ),
-        (symmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
+        (chaosSymmTensor c α * ∏ i : Fin d, u (φ i) (α i)) *
           (if Function.Bijective φ then (1 : ℝ) else 0) = 0 := sum_eq_zero fun φ hφ ↦ by
       rw [ite_eq_right_iff.2 (fun h ↦ absurd h (mem_filter.1 hφ).2), mul_zero]
     rw [← sum_filter_add_sum_filter_not (univ : Finset (Fin d → Fin d)) Function.Bijective,
@@ -327,15 +330,15 @@ private lemma polarization_identity {d N : ℕ}
     symm; congr 1; rw [← Equiv.prod_comp σ (fun m ↦ u m (α (σ⁻¹ m)))]; simp
   simp_rw [hperm_sum]; rw [sum_comm]
   have hσ_eq (σ : Equiv.Perm (Fin d)) :
-      (∑ α : Fin d → Fin (N + 1), symmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m))) =
+      (∑ α : Fin d → Fin (N + 1), chaosSymmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m))) =
         symmForm c u := by
     let eα : (Fin d → Fin (N + 1)) ≃ (Fin d → Fin (N + 1)) :=
       { toFun := fun α ↦ α ∘ ⇑σ⁻¹, invFun := fun α ↦ α ∘ ⇑σ
         left_inv := fun α ↦ by ext i; simp, right_inv := fun α ↦ by ext i; simp }
-    rw [show (∑ α : Fin d → Fin (N + 1), symmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m))) =
-        ∑ α : Fin d → Fin (N + 1), symmTensor c (eα α) * ∏ m : Fin d, u m (eα α m) from
-        sum_congr rfl fun α _ ↦ by congr 1; exact (symmTensor_perm c α σ⁻¹).symm,
-      eα.sum_comp (fun α ↦ symmTensor c α * ∏ m : Fin d, u m (α m)), symmForm_def]
+    rw [show (∑ α : Fin d → Fin (N + 1), chaosSymmTensor c α * ∏ m : Fin d, u m (α (σ⁻¹ m))) =
+        ∑ α : Fin d → Fin (N + 1), chaosSymmTensor c (eα α) * ∏ m : Fin d, u m (eα α m) from
+        sum_congr rfl fun α _ ↦ by congr 1; exact (chaosSymmTensor_perm c α σ⁻¹).symm,
+      eα.sum_comp (fun α ↦ chaosSymmTensor c α * ∏ m : Fin d, u m (α m)), symmForm_def]
   simp_rw [hσ_eq, sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
 
 private lemma abs_symmForm_le {d N : ℕ} (hd : 1 ≤ d)
@@ -445,14 +448,14 @@ private lemma blei_slice_sum_le {n N : ℕ}
     (hbound : ∀ ε : Fin (N + 1) → ℤˣ, |chaosPoly c (fun j ↦ ((ε j : ℤ) : ℝ))| ≤ M)
     (k : Fin (n + 1)) :
     ∑ i₀ : Fin (N + 1),
-        Real.sqrt (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) ^ 2) ≤
+        Real.sqrt (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) ^ 2) ≤
       (3 : ℝ) ^ ((n : ℝ) / 2) * (((n + 1 : ℕ) : ℝ) ^ (n + 1) / ((n + 1).factorial : ℝ)) * M := by
   classical
   let Y : Fin (N + 1) → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun i₀ v ↦
     TauCeti.rademacherChaos (ι := fun _ : Fin n ↦ Fin (N + 1))
-      (fun β ↦ symmTensor c (insertAt k i₀ β)) v
+      (fun β ↦ chaosSymmTensor c (insertAt k i₀ β)) v
   have hslice_le (i₀ : Fin (N + 1)) :
-      Real.sqrt (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) ^ 2) ≤
+      Real.sqrt (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) ^ 2) ≤
         (3 : ℝ) ^ ((n : ℝ) / 2) * 𝔼 v : Fin n → Fin (N + 1) → ℤˣ, |Y i₀ v| := by
     rw [show (3 : ℝ) ^ ((n : ℝ) / 2) = Real.sqrt ((3 : ℝ) ^ n) by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast (3 : ℝ) n,
@@ -472,16 +475,17 @@ private lemma blei_slice_sum_le {n N : ℕ}
       rw [symmForm_def, ← (Fin.insertNthEquiv (fun _ ↦ Fin (N + 1)) k).sum_comp,
         Fintype.sum_prod_type]
       refine sum_congr rfl fun i₀ _ ↦ ?_
-      have hprod_eq (β : Fin n → Fin (N + 1)) : symmTensor c (insertAt k i₀ β) *
+      have hprod_eq (β : Fin n → Fin (N + 1)) : chaosSymmTensor c (insertAt k i₀ β) *
             ∏ m' : Fin (n + 1), u m' (insertAt k i₀ β m') =
-          uk i₀ * (symmTensor c (insertAt k i₀ β) * ∏ m : Fin n, ((v m (β m) : ℤ) : ℝ)) := by
+          uk i₀ *
+            (chaosSymmTensor c (insertAt k i₀ β) * ∏ m : Fin n, ((v m (β m) : ℤ) : ℝ)) := by
         rw [Fin.prod_univ_succAbove (fun m' ↦ u m' (insertAt k i₀ β m')) k, insertAt_same,
           show u k i₀ = uk i₀ by dsimp only [u]; rw [insertAt_same],
           show ∏ m : Fin n, u (k.succAbove m) (insertAt k i₀ β (k.succAbove m)) =
             ∏ m : Fin n, ((v m (β m) : ℤ) : ℝ) from prod_congr rfl fun m _ ↦ by
               dsimp only [u]; rw [insertAt_succAbove, insertAt_succAbove]]
         ring
-      change (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) *
+      change (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) *
         ∏ m' : Fin (n + 1), u m' (insertAt k i₀ β m')) = |Y i₀ v|
       simp_rw [hprod_eq, ← mul_sum, ← TauCeti.rademacherChaos_def]
       dsimp only [Y, uk]; split_ifs with h0 <;>
@@ -492,7 +496,7 @@ private lemma blei_slice_sum_le {n N : ℕ}
       (((n + 1 : ℕ) : ℝ) ^ (n + 1) / ((n + 1).factorial : ℝ)) * M :=
     (expect_le_expect fun v _ ↦ hv_le v).trans_eq (expect_const univ_nonempty _)
   calc ∑ i₀ : Fin (N + 1),
-        Real.sqrt (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) ^ 2)
+        Real.sqrt (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) ^ 2)
       ≤ ∑ i₀ : Fin (N + 1), (3 : ℝ) ^ ((n : ℝ) / 2) * 𝔼 v, |Y i₀ v| :=
         sum_le_sum fun i₀ _ ↦ hslice_le i₀
     _ ≤ (3 : ℝ) ^ ((n : ℝ) / 2) * (((n + 1 : ℕ) : ℝ) ^ (n + 1) / ((n + 1).factorial : ℝ)) * M :=
@@ -509,38 +513,39 @@ private lemma finset_prod_rpow {ι : Type*} (s : Finset ι) (f : ι → ℝ)
       (prod_nonneg fun i hi ↦ hf i (mem_insert_of_mem hi)),
       ih (fun i hi ↦ hf i (mem_insert_of_mem hi))]
 
-private lemma sum_rpow_symmTensor_le {n N : ℕ}
+private lemma sum_rpow_chaosSymmTensor_le {n N : ℕ}
     (c : {k : Fin (n + 1) → Fin (N + 1) // StrictMono k} → ℝ)
     (r : Fin (n + 1) → Fin (N + 1) → ℝ)
-    (hr_def : ∀ k i₀,
-      r k i₀ = Real.sqrt (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) ^ 2))
+    (hr_def : ∀ k i₀, r k i₀ =
+      Real.sqrt (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) ^ 2))
     (S : Fin (n + 1) → ℝ) (hS_def : ∀ k, S k = ∑ i₀ : Fin (N + 1), r k i₀)
     (hS_pos : ∀ k, 0 < S k) :
     ∑ α : Fin (n + 1) → Fin (N + 1),
-        |symmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) ≤
+        |chaosSymmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) ≤
       (∏ k : Fin (n + 1), S k) ^ ((2 : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) := by
   have hr_nn (k : Fin (n + 1)) (i₀ : Fin (N + 1)) : 0 ≤ r k i₀ := by rw [hr_def]; positivity
   have hprodS_pos : 0 < ∏ k : Fin (n + 1), S k := prod_pos fun k _ ↦ hS_pos k
   have hpt (α : Fin (n + 1) → Fin (N + 1)) :
-      |symmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) /
+      |chaosSymmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) /
           (∏ k : Fin (n + 1), S k) ^ ((2 : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) ≤
         (1 / (((n + 1 : ℕ) : ℝ) + 1)) *
-          ((∑ k : Fin (n + 1), symmTensor c α ^ 2 / (r k (α k) * S k)) +
+          ((∑ k : Fin (n + 1), chaosSymmTensor c α ^ 2 / (r k (α k) * S k)) +
             (∏ k : Fin (n + 1), r k (α k)) / (∏ k : Fin (n + 1), S k)) := by
-    by_cases hα : symmTensor c α = 0
+    by_cases hα : chaosSymmTensor c α = 0
     · rw [hα, abs_zero, Real.zero_rpow (by positivity), zero_div]
       exact mul_nonneg (by positivity) (add_nonneg
         (sum_nonneg fun k _ ↦ div_nonneg (sq_nonneg _) (mul_nonneg (hr_nn k (α k)) (hS_pos k).le))
         (div_nonneg (prod_nonneg fun k _ ↦ hr_nn k (α k)) hprodS_pos.le))
     · have hr_pos (k : Fin (n + 1)) : 0 < r k (α k) := lt_of_le_of_ne (hr_nn k (α k)) fun h ↦ by
-        have hsq : symmTensor c α ^ 2 ≤ r k (α k) ^ 2 := by
+        have hsq : chaosSymmTensor c α ^ 2 ≤ r k (α k) ^ 2 := by
           rw [hr_def, Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _)]
           simpa [insertAt, Fin.insertNth_removeNth, Function.update_eq_self] using
-            single_le_sum (f := fun β ↦ symmTensor c (insertAt k (α k) β) ^ 2)
+            single_le_sum (f := fun β ↦ chaosSymmTensor c (insertAt k (α k) β) ^ 2)
               (fun _ _ ↦ sq_nonneg _) (mem_univ (k.removeNth α))
         have := lt_of_lt_of_le (sq_pos_of_ne_zero hα) hsq; rw [← h] at this; norm_num at this
-      let z : Fin (n + 2) → ℝ := Fin.snoc (fun k ↦ symmTensor c α ^ 2 / (r k (α k) * S k))
-        ((∏ k : Fin (n + 1), r k (α k)) / (∏ k : Fin (n + 1), S k))
+      let z : Fin (n + 2) → ℝ :=
+        Fin.snoc (fun k ↦ chaosSymmTensor c α ^ 2 / (r k (α k) * S k))
+          ((∏ k : Fin (n + 1), r k (α k)) / (∏ k : Fin (n + 1), S k))
       let w : Fin (n + 2) → ℝ := fun _ ↦ (1 : ℝ) / ((n + 2 : ℕ) : ℝ)
       have hw1 : ∑ i ∈ (univ : Finset (Fin (n + 2))), w i = 1 := by
         simp only [w, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, one_div,
@@ -553,22 +558,23 @@ private lemma sum_rpow_symmTensor_le {n N : ℕ}
           exact div_nonneg (sq_nonneg _) (mul_pos (hr_pos k) (hS_pos k)).le
       have ham := Real.geom_mean_le_arith_mean_weighted univ w z (fun _ _ ↦ by positivity) hw1 hz0
       have hprod_z : ∏ i : Fin (n + 2), z i =
-          |symmTensor c α| ^ (2 * (n + 1)) / (∏ k : Fin (n + 1), S k) ^ 2 := by
+          |chaosSymmTensor c α| ^ (2 * (n + 1)) / (∏ k : Fin (n + 1), S k) ^ 2 := by
         rw [Fin.prod_univ_castSucc]
         simp only [z, Fin.snoc_last, Fin.snoc_castSucc, prod_div_distrib, prod_const, card_fin]
         rw [← sq_abs, ← pow_mul, mul_comm 2 (n + 1), prod_mul_distrib]
         have hr_ne : ∏ k : Fin (n + 1), r k (α k) ≠ 0 := (prod_pos fun k _ ↦ hr_pos k).ne'
         have hS_ne : ∏ k : Fin (n + 1), S k ≠ 0 := hprodS_pos.ne'; field_simp
       rw [show ∏ i : Fin (n + 2), z i ^ w i =
-          |symmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) /
+          |chaosSymmTensor c α| ^ (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) /
             (∏ k : Fin (n + 1), S k) ^ ((2 : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) by
           dsimp only [w]; rw [← finset_prod_rpow univ z (fun i _ ↦ hz0 i (mem_univ i)), hprod_z,
             Real.div_rpow (pow_nonneg (abs_nonneg _) _) (sq_nonneg _),
-            ← Real.rpow_natCast |symmTensor c α| (2 * (n + 1)), ← Real.rpow_mul (abs_nonneg _),
+            ← Real.rpow_natCast |chaosSymmTensor c α| (2 * (n + 1)),
+            ← Real.rpow_mul (abs_nonneg _),
             ← Real.rpow_natCast (∏ k : Fin (n + 1), S k) 2, ← Real.rpow_mul hprodS_pos.le]
           congr 2 <;> push_cast <;> ring,
         show ∑ i : Fin (n + 2), w i * z i = (1 / (((n + 1 : ℕ) : ℝ) + 1)) *
-            ((∑ k : Fin (n + 1), symmTensor c α ^ 2 / (r k (α k) * S k)) +
+            ((∑ k : Fin (n + 1), chaosSymmTensor c α ^ 2 / (r k (α k) * S k)) +
               (∏ k : Fin (n + 1), r k (α k)) / (∏ k : Fin (n + 1), S k)) by
           dsimp only [w]; rw [← mul_sum, Fin.sum_univ_castSucc]
           simp only [z, Fin.snoc_last, Fin.snoc_castSucc]; congr 2; push_cast; ring] at ham
@@ -576,18 +582,19 @@ private lemma sum_rpow_symmTensor_le {n N : ℕ}
   have hsum_le := sum_le_sum fun α (_ : α ∈ (univ : Finset (Fin (n + 1) → Fin (N + 1)))) ↦ hpt α
   rw [← sum_div, ← mul_sum, sum_add_distrib, sum_comm] at hsum_le
   have hk_sum (k : Fin (n + 1)) :
-      (∑ α : Fin (n + 1) → Fin (N + 1), symmTensor c α ^ 2 / (r k (α k) * S k)) = 1 := by
+      (∑ α : Fin (n + 1) → Fin (N + 1), chaosSymmTensor c α ^ 2 / (r k (α k) * S k)) = 1 := by
     rw [← (Fin.insertNthEquiv (fun _ ↦ Fin (N + 1)) k).sum_comp, Fintype.sum_prod_type]
     have hinner (i₀ : Fin (N + 1)) : (∑ β : Fin n → Fin (N + 1),
-        symmTensor c (insertAt k i₀ β) ^ 2 / (r k (insertAt k i₀ β k) * S k)) = r k i₀ / S k := by
+        chaosSymmTensor c (insertAt k i₀ β) ^ 2 /
+          (r k (insertAt k i₀ β k) * S k)) = r k i₀ / S k := by
       simp_rw [insertAt_same, ← sum_div, show ∑ β : Fin n → Fin (N + 1),
-        symmTensor c (insertAt k i₀ β) ^ 2 = r k i₀ ^ 2 by
+        chaosSymmTensor c (insertAt k i₀ β) ^ 2 = r k i₀ ^ 2 by
         rw [hr_def, Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _)]]
       by_cases hr0 : r k i₀ = 0
       · simp [hr0]
       · have hS_ne : S k ≠ 0 := (hS_pos k).ne'; field_simp
     change (∑ i₀ : Fin (N + 1), ∑ β : Fin n → Fin (N + 1),
-      symmTensor c (insertAt k i₀ β) ^ 2 / (r k (insertAt k i₀ β k) * S k)) = 1
+      chaosSymmTensor c (insertAt k i₀ β) ^ 2 / (r k (insertAt k i₀ β k) * S k)) = 1
     simp_rw [hinner, ← sum_div, ← hS_def, div_self (hS_pos k).ne']
   rw [show (∑ α : Fin (n + 1) → Fin (N + 1),
       (∏ k : Fin (n + 1), r k (α k)) / (∏ k : Fin (n + 1), S k)) = 1 by
@@ -609,12 +616,12 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
   have hq_pos : 0 < q := by dsimp [q, d]; positivity
   have hq_inv : q⁻¹ = ((d : ℝ) + 1) / (2 * (d : ℝ)) := by dsimp [q]; rw [inv_div]
   let r : Fin d → Fin (N + 1) → ℝ := fun k i₀ ↦
-    Real.sqrt (∑ β : Fin n → Fin (N + 1), symmTensor c (insertAt k i₀ β) ^ 2)
+    Real.sqrt (∑ β : Fin n → Fin (N + 1), chaosSymmTensor c (insertAt k i₀ β) ^ 2)
   let S : Fin d → ℝ := fun k ↦ ∑ i₀ : Fin (N + 1), r k i₀
   have hS_nn (k : Fin d) : 0 ≤ S k := sum_nonneg fun i₀ _ ↦ Real.sqrt_nonneg _
   by_cases hzero : ∃ k : Fin d, S k = 0
   · obtain ⟨k₀, hk₀⟩ := hzero
-    have hsymm0 (α : Fin d → Fin (N + 1)) : symmTensor c α = 0 := by
+    have hsymm0 (α : Fin d → Fin (N + 1)) : chaosSymmTensor c α = 0 := by
       have hsq := congrArg (· ^ 2)
         ((sum_eq_zero_iff_of_nonneg fun _ _ ↦ Real.sqrt_nonneg _).1 hk₀ (α k₀) (mem_univ _))
       rw [Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _), zero_pow (by norm_num)] at hsq
@@ -623,7 +630,7 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
       simp only [insertAt, Fin.insertNth_removeNth, Function.update_eq_self] at ht
       exact sq_eq_zero_iff.1 ht
     have hc0 (k : {k : Fin d → Fin (N + 1) // StrictMono k}) : c k = 0 := by
-      have h := symmTensor_strictMono_comp c k (Equiv.refl (Fin d))
+      have h := chaosSymmTensor_strictMono_comp c k (Equiv.refl (Fin d))
       rw [Equiv.coe_refl, Function.comp_id, hsymm0] at h
       exact (div_eq_zero_iff.1 h.symm).resolve_right (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero d))
     rw [show (2 * ((n + 1 : ℕ) : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) = q from rfl,
@@ -632,7 +639,7 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
     exact mul_nonneg (div_nonneg (bleiChaosConst_pos d).le zero_le_two) hM
   · push Not at hzero
     have hS_pos (k : Fin d) : 0 < S k := lt_of_le_of_ne (hS_nn k) (Ne.symm (hzero k))
-    have hsum_α := sum_rpow_symmTensor_le c r (fun _ _ ↦ rfl) S (fun _ ↦ rfl) hS_pos
+    have hsum_α := sum_rpow_chaosSymmTensor_le c r (fun _ _ ↦ rfl) S (fun _ ↦ rfl) hS_pos
     let B : ℝ := (3 : ℝ) ^ ((n : ℝ) / 2) * ((d : ℝ) ^ d / (d.factorial : ℝ)) * M
     have hprod_S : ∏ k : Fin d, S k ≤ B ^ d := by
       have hle (s : Finset (Fin d)) : ∏ k ∈ s, S k ≤ B ^ s.card := by
@@ -643,7 +650,7 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
           exact mul_le_mul (blei_slice_sum_le c hbound a) ih (prod_nonneg fun _ _ ↦ hS_nn _)
             (by positivity)
       simpa using hle univ
-    have hnorm_symm : (∑ α : Fin d → Fin (N + 1), |symmTensor c α| ^ q) ^ q⁻¹ ≤ B := by
+    have hnorm_symm : (∑ α : Fin d → Fin (N + 1), |chaosSymmTensor c α| ^ q) ^ q⁻¹ ≤ B := by
       have hprod_le : (∏ k : Fin d, S k) ^ ((2 : ℝ) / ((d : ℝ) + 1)) ≤ B ^ q :=
         (Real.rpow_le_rpow (prod_nonneg fun k _ ↦ hS_nn k) hprod_S (by positivity)).trans_eq (by
           rw [← Real.rpow_natCast B d, ← Real.rpow_mul (by positivity)]; congr 1; dsimp [q]; ring)
@@ -651,16 +658,16 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
         (inv_nonneg.2 hq_pos.le)).trans_eq
         (by rw [← Real.rpow_mul (by positivity), mul_inv_cancel₀ hq_pos.ne', Real.rpow_one])
     have hfac_pos : (0 : ℝ) < (d.factorial : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos d)
-    have hsum_rel : ∑ α : Fin d → Fin (N + 1), |symmTensor c α| ^ q =
+    have hsum_rel : ∑ α : Fin d → Fin (N + 1), |chaosSymmTensor c α| ^ q =
         (d.factorial : ℝ) ^ (1 - q) * ∑ k, |c k| ^ q := by
       rw [sum_injective_eq_sum_strictMono_perm _ fun α hα ↦ by
-        simp [symmTensor_def, hα, Real.zero_rpow hq_pos.ne']]
+        simp [chaosSymmTensor_def, hα, Real.zero_rpow hq_pos.ne']]
       simp_rw [show ∀ k : {k : Fin d → Fin (N + 1) // StrictMono k},
-          ∑ σ : Equiv.Perm (Fin d), |symmTensor c (k.1 ∘ ⇑σ)| ^ q =
+          ∑ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.1 ∘ ⇑σ)| ^ q =
             (d.factorial : ℝ) ^ (1 - q) * |c k| ^ q from fun k ↦ by
-        simp_rw [show ∀ σ : Equiv.Perm (Fin d), |symmTensor c (k.1 ∘ ⇑σ)| ^ q =
+        simp_rw [show ∀ σ : Equiv.Perm (Fin d), |chaosSymmTensor c (k.1 ∘ ⇑σ)| ^ q =
             (d.factorial : ℝ) ^ (-q) * |c k| ^ q from fun σ ↦ by
-          rw [symmTensor_strictMono_comp, abs_div, abs_of_nonneg hfac_pos.le,
+          rw [chaosSymmTensor_strictMono_comp, abs_div, abs_of_nonneg hfac_pos.le,
             Real.div_rpow (abs_nonneg _) hfac_pos.le, div_eq_mul_inv,
             ← Real.rpow_neg hfac_pos.le, mul_comm],
           sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc]
@@ -668,9 +675,9 @@ private lemma blei_rademacherChaos_real_cube_succ {n N : ℕ}
           div_eq_mul_inv], ← mul_sum]
       convert rfl
     have hnorm_c : (∑ k, |c k| ^ q) ^ q⁻¹ = (d.factorial : ℝ) ^ (((d : ℝ) - 1) / (2 * (d : ℝ))) *
-          (∑ α : Fin d → Fin (N + 1), |symmTensor c α| ^ q) ^ q⁻¹ := by
+          (∑ α : Fin d → Fin (N + 1), |chaosSymmTensor c α| ^ q) ^ q⁻¹ := by
       rw [show ∑ k, |c k| ^ q = (d.factorial : ℝ) ^ (q - 1) *
-          ∑ α : Fin d → Fin (N + 1), |symmTensor c α| ^ q by
+          ∑ α : Fin d → Fin (N + 1), |chaosSymmTensor c α| ^ q by
         rw [hsum_rel, ← mul_assoc, ← Real.rpow_add hfac_pos,
           show (q - 1) + (1 - q) = 0 by ring, Real.rpow_zero, one_mul],
         Real.mul_rpow (Real.rpow_nonneg hfac_pos.le _) (sum_nonneg fun _ _ ↦ by positivity),

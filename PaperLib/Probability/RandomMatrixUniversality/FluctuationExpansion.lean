@@ -5,21 +5,18 @@ public import PaperLib.Probability.RandomMatrixUniversality.PartialExpectation
 /-!
 # Fluctuation-Averaging Factor Grammar, Expansion, and Uniform Moment Bounds
 
-Pure-proof under standard Lean axioms of the Erdős--Yau--Yin fluctuation averaging theorem:
-if `‖G_{ii}‖ ≥ c_lo`, `‖G_{ij}‖ ≤ Φ` (`i ≠ j`), and `‖H_{ii} - diagFluct_i‖ ≤ Φ` hold with high
-probability (`μ.real Eᶜ ≤ δ`), then for every `p ≥ 1`,
-`E[‖N⁻¹ ∑_i (H_{ii} - diagFluct_i)‖^(2p)] ≤ C(p, c_lo) * Φ^(4p)`,
-yielding the Markov tail `P(‖N⁻¹ ∑_i (H_{ii} - diagFluct_i)‖ > t) ≤ C(p, c_lo) * (Φ² / t)^(2p)`.
+Algebraic factor grammar, structural rank-one expansion, and uniform `L^(4p)` / `L^(2p)` moment
+bounds for single resolvent factors used in high-moment fluctuation averaging.
 
-## Proof architecture
+## Main contents
 1. Inverse-diagonal rank-one update identity `inv_minorResolvent_self_sub_insert` and algebraic
-   factor grammar `OffEntry`, `InvDiagEntry`, `FluctFactor`.
+   factor grammar `OffEntry`, `InvDiagEntry`, `FluctFactor`, together with measurability
+   (`FluctFactor.measurable_rawEval`) and independence (`FluctFactor.indepOf_rawEval`) results.
 2. Structural list expansion `exists_expandOffList`, `exists_expandInvDiagList`,
    `exists_expandFactor`, and terminal base decomposition `exists_base_decomp`.
-3. Uniform `L^(4p)` moment bounds, good/bad-event `L^(2p)` splitting, and terminal tuple bounds.
-4. Product telescope over lone indices (`product_telescope_step`) and `Nat` induction on
-   `fuel = (loneIndices i).card - excess F`.
-5. Pigeonhole combinatorial grouping by distinct-index cardinality `s` and Markov tail bound.
+3. Good-event definition `fluctGoodSet`, conjugation selector `maybeConj`, evaluated factor
+   `factorEval`, uniform `L^(4p)` raw moment bound `rawEval_L4p_bound`, and good/bad-event
+   `L^(2p)` factor bound `factorEval_L2p_bound`.
 -/
 
 public section

@@ -35,18 +35,18 @@ open Finset
 namespace TauCeti.UniformHypergraph
 
 /-- A `3`-uniform hypergraph `H` on `V` is a **`(3, 4)`-graph** (`H.IsThreeFourGraph`) if it
-contains no strong independent set of cardinality `4`. -/
+contains no weak independent set of cardinality `4`. -/
 @[expose] def IsThreeFourGraph {V : Type*} (H : UniformHypergraph 3 V) : Prop :=
-  ∀ S : Finset V, #S = 4 → ¬ H.IsStrongIndep S
+  ∀ S : Finset V, #S = 4 → ¬ H.IsWeakIndep S
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.IsThreeFourGraph`. -/
 lemma isThreeFourGraph_def {V : Type*} (H : UniformHypergraph 3 V) :
-    H.IsThreeFourGraph = ∀ S : Finset V, #S = 4 → ¬ H.IsStrongIndep S := by
+    H.IsThreeFourGraph = ∀ S : Finset V, #S = 4 → ¬ H.IsWeakIndep S := by
   rfl
 
 /-- Characterization of `TauCeti.UniformHypergraph.IsThreeFourGraph`. -/
 @[simp, grind =] lemma isThreeFourGraph_iff {V : Type*} {H : UniformHypergraph 3 V} :
-    H.IsThreeFourGraph ↔ ∀ S : Finset V, #S = 4 → ¬ H.IsStrongIndep S :=
+    H.IsThreeFourGraph ↔ ∀ S : Finset V, #S = 4 → ¬ H.IsWeakIndep S :=
   Iff.rfl
 
 end TauCeti.UniformHypergraph
@@ -404,7 +404,7 @@ theorem isThreeFourGraph_fdfHypergraph [Fintype V] {Γ : Digraph V} (hΓ : Γ.Is
   classical
   rw [TauCeti.UniformHypergraph.isThreeFourGraph_iff]
   intro S hS hInd
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff] at hInd
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff] at hInd
   have hcard : Fintype.card S = 4 := by simp [hS]
   let e : S ≃ Fin 4 := Fintype.equivFinOfCardEq hcard
   let ι : Fin 4 → V := fun i ↦ (e.symm i).1
@@ -544,7 +544,7 @@ theorem exists_fdfHypergraph_isThreeFourGraph_witness :
   have hempty : ¬ (TauCeti.UniformHypergraph.empty 3 (Fin 4)).IsThreeFourGraph := by
     intro h
     exact h univ (by simp)
-      (TauCeti.UniformHypergraph.isStrongIndep_iff.mpr fun e he ↦ by simp at he)
+      (TauCeti.UniformHypergraph.isWeakIndep_iff.mpr fun e he ↦ by simp at he)
   exact ⟨hΓ, hC4, h34, hf_card, hcf_card, hempty⟩
 
 end FdfHypergraph

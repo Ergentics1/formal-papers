@@ -6,12 +6,14 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# Smooth Mixed-Volume Spherical Integral Formula
+# Smooth Mixed-Volume Spherical Integral
 
-This module establishes the smooth spherical integral formula for `ConvexBody.mixedVolume` on
-`C²_+` convex bodies via two-body collar volume lower bounds and polarization symmetry, and
-extends it by Hausdorff density to tuples whose first convex body is arbitrary and whose remaining
-`n - 1` bodies are `C²_+`.
+This module defines the normalized spherical mixed-discriminant integral
+`ConvexBody.smoothMixedIntegral` for `n`-tuples of convex bodies, expands `volume.real` of
+nonnegative combinations of `C²_+` bodies in terms of `smoothMixedIntegral`, expresses
+`ConvexBody.mixedVolume` on `C²_+` tuples as the permutation average of `smoothMixedIntegral`,
+and establishes slot-`0` translation invariance together with the two-body collar derivative
+inequality on `C²_+` bodies containing `0` in their interior.
 
 ## Main declarations
 
@@ -23,6 +25,8 @@ extends it by Hausdorff density to tuples whose first convex body is arbitrary a
   on `C²_+` convex bodies in terms of `smoothMixedIntegral`.
 - `ConvexBody.mixedVolume_eq_avg_smoothMixedIntegral`: expression of `mixedVolume` on `C²_+` tuples
   as the average of `smoothMixedIntegral` over all `n!` permutations.
+- `ConvexBody.smoothMixedIntegral_vadd_first`: translation invariance of `smoothMixedIntegral` in
+  slot `0` for `n ≥ 2` and `C²_+` tail bodies.
 - `ConvexBody.smoothMixedIntegral_two_body_le_of_zero_mem_interior`: two-body collar derivative
   inequality on `C²_+` convex bodies containing `0` in their interior.
 -/

@@ -685,7 +685,7 @@ private lemma fin_two_mul_natAdd_sub_natAdd {n : ℕ} (i j : Fin n) :
   have h1 : 2 * n - (n + j.1) + (n + i.1) = 2 * n - j.1 + i.1 := by omega
   rw [h1]
 
-/-- First column of the canonical `2n × 2n` circulant embedding of `Matrix.toeplitz n c`:
+/-- First column of the canonical `2n × 2n` circulant embedding of `Matrix.diagToeplitz n c`:
 `[c(0), c(-1), ..., c(-(n-1)), 0, c(n-1), ..., c(1)]`. -/
 def toeplitzCirculantVec {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) : Fin (2 * n) → R :=
   fun (k : Fin (2 * n)) ↦ if (k : ℕ) < n then c (-(k : ℤ))
@@ -740,7 +740,7 @@ theorem toeplitzCirculantVec_map {R S : Type*} [Zero R] [Zero S] (n : ℕ) (f : 
     f ∘ toeplitzCirculantVec n c = toeplitzCirculantVec n (f ∘ c) := by
   ext k; simp only [Function.comp_apply, toeplitzCirculantVec_apply]; split_ifs <;> simp [hf]
 
-/-- The canonical `2n × 2n` circulant embedding of `Matrix.toeplitz n c`. -/
+/-- The canonical `2n × 2n` circulant embedding of `Matrix.diagToeplitz n c`. -/
 def toeplitzCirculant {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) :
     Matrix (Fin (2 * n)) (Fin (2 * n)) R :=
   circulant (toeplitzCirculantVec n c)
@@ -860,17 +860,17 @@ theorem circulantEmbedVec_map {R S : Type*} [Zero R] [Zero S] {n : ℕ} (f : R �
     f ∘ circulantEmbedVec T = circulantEmbedVec (T.map f) := by
   ext k; simp only [Function.comp_apply, circulantEmbedVec_apply]; split_ifs <;> simp [hf]
 
-/-- On `Matrix.toeplitz n c`, `Matrix.circulantEmbedVec` equals
+/-- On `Matrix.diagToeplitz n c`, `Matrix.circulantEmbedVec` equals
 `Matrix.toeplitzCirculantVec n c`. -/
 theorem circulantEmbedVec_toeplitz {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) :
-    circulantEmbedVec (toeplitz n c) = toeplitzCirculantVec n c := by
+    circulantEmbedVec (diagToeplitz n c) = toeplitzCirculantVec n c := by
   ext k
   have hk2 := k.isLt
   rcases Nat.lt_trichotomy (k : ℕ) n with hlt | heq | hgt
-  · rw [circulantEmbedVec_lt _ hlt, toeplitzCirculantVec_lt _ hlt, toeplitz_apply]
+  · rw [circulantEmbedVec_lt _ hlt, toeplitzCirculantVec_lt _ hlt, diagToeplitz_apply]
     simp
   · rw [circulantEmbedVec_mid _ heq, toeplitzCirculantVec_mid _ heq]
-  · rw [circulantEmbedVec_gt _ hgt, toeplitzCirculantVec_gt _ hgt, toeplitz_apply]
+  · rw [circulantEmbedVec_gt _ hgt, toeplitzCirculantVec_gt _ hgt, diagToeplitz_apply]
     congr 1; dsimp; omega
 
 /-- The canonical `2n × 2n` circulant embedding of an `n × n` matrix `T`:
@@ -921,10 +921,10 @@ theorem circulantEmbed_map {R S : Type*} [Zero R] [Zero S] {n : ℕ} (f : R → 
     circulantEmbedVec_map f hf T]
   rfl
 
-/-- On `Matrix.toeplitz n c`, `Matrix.circulantEmbed` coincides with
+/-- On `Matrix.diagToeplitz n c`, `Matrix.circulantEmbed` coincides with
 `Matrix.toeplitzCirculant n c`. -/
 theorem circulantEmbed_toeplitz {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) :
-    circulantEmbed (toeplitz n c) = toeplitzCirculant n c := by
+    circulantEmbed (diagToeplitz n c) = toeplitzCirculant n c := by
   rw [circulantEmbed_def, circulantEmbedVec_toeplitz]; rfl
 
 private lemma circulantEmbedVec_neg {R : Type*} [Zero R] {n : ℕ} (T : Matrix (Fin n) (Fin n) R)
@@ -993,8 +993,8 @@ theorem IsHermitian.im_sqrt_mul_unitaryDFT1D_mulVec_circulantEmbedVec {n : ℕ}
 theorem transpose_toeplitzCirculant {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) :
     (toeplitzCirculant n c)ᵀ = toeplitzCirculant n (fun k ↦ c (-k)) := by
   rw [← circulantEmbed_toeplitz, transpose_circulantEmbed,
-    show (toeplitz n c)ᵀ = toeplitz n (fun k ↦ c (-k)) by
-      ext i j; simp only [transpose_apply, toeplitz_apply]; congr 1; ring,
+    show (diagToeplitz n c)ᵀ = diagToeplitz n (fun k ↦ c (-k)) by
+      ext i j; simp only [transpose_apply, diagToeplitz_apply]; congr 1; ring,
     circulantEmbed_toeplitz]
 
 /-- Conjugate transpose of `Matrix.toeplitzCirculant n c` reverses and conjugates the kernel
@@ -1003,15 +1003,15 @@ theorem conjTranspose_toeplitzCirculant {R : Type*} [AddMonoid R] [StarAddMonoid
     (c : ℤ → R) :
     (toeplitzCirculant n c)ᴴ = toeplitzCirculant n (fun k ↦ star (c (-k))) := by
   rw [← circulantEmbed_toeplitz, conjTranspose_circulantEmbed,
-    show (toeplitz n c)ᴴ = toeplitz n (fun k ↦ star (c (-k))) by
-      ext i j; simp only [conjTranspose_apply, toeplitz_apply]; congr 2; ring,
+    show (diagToeplitz n c)ᴴ = diagToeplitz n (fun k ↦ star (c (-k))) by
+      ext i j; simp only [conjTranspose_apply, diagToeplitz_apply]; congr 2; ring,
     circulantEmbed_toeplitz]
 
 /-- Top-left `n × n` block extraction for `Matrix.toeplitzCirculant`. -/
 theorem toeplitzCirculant_castLE {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) (i j : Fin n) :
     toeplitzCirculant n c (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) i)
-      (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) j) = toeplitz n c i j := by
-  rw [toeplitzCirculant_apply, toeplitz_apply, toeplitzCirculantVec_apply]
+      (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) j) = diagToeplitz n c i j := by
+  rw [toeplitzCirculant_apply, diagToeplitz_apply, toeplitzCirculantVec_apply]
   have hval := fin_two_mul_castLE_sub_castLE i j
   split_ifs at hval with hji
   · have hlt : ((Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) i -
@@ -1031,13 +1031,13 @@ theorem toeplitzCirculant_castLE {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) 
 /-- Submatrix form of top-left `n × n` block extraction for `Matrix.toeplitzCirculant`. -/
 theorem toeplitzCirculant_submatrix_castLE {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) :
     (toeplitzCirculant n c).submatrix (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two))
-      (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two)) = toeplitz n c := by
+      (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two)) = diagToeplitz n c := by
   ext i j; exact toeplitzCirculant_castLE n c i j
 
 /-- Bottom-right `n × n` block extraction for `Matrix.toeplitzCirculant`. -/
 theorem toeplitzCirculant_natAdd {R : Type*} [Zero R] (n : ℕ) (c : ℤ → R) (i j : Fin n) :
     toeplitzCirculant n c ((Fin.natAdd n i).cast (two_mul n).symm)
-      ((Fin.natAdd n j).cast (two_mul n).symm) = toeplitz n c i j := by
+      ((Fin.natAdd n j).cast (two_mul n).symm) = diagToeplitz n c i j := by
   rw [toeplitzCirculant_apply, fin_two_mul_natAdd_sub_natAdd]
   exact toeplitzCirculant_castLE n c i j
 
@@ -1046,7 +1046,7 @@ theorem IsToeplitz.circulantEmbed_castLE {R : Type*} [Zero R] {n : ℕ}
     {T : Matrix (Fin n) (Fin n) R} (hT : T.IsToeplitz) (i j : Fin n) :
     Matrix.circulantEmbed T (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) i)
       (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) j) = T i j := by
-  rcases (isToeplitz_iff_exists_toeplitz).mp hT with ⟨c, rfl⟩
+  rcases (isToeplitz_iff_exists_diagToeplitz).mp hT with ⟨c, rfl⟩
   rw [circulantEmbed_toeplitz, toeplitzCirculant_castLE]
 
 /-- Submatrix form of top-left `n × n` block extraction for `Matrix.circulantEmbed T`. -/
@@ -1061,7 +1061,7 @@ theorem IsToeplitz.circulantEmbed_natAdd {R : Type*} [Zero R] {n : ℕ}
     {T : Matrix (Fin n) (Fin n) R} (hT : T.IsToeplitz) (i j : Fin n) :
     Matrix.circulantEmbed T ((Fin.natAdd n i).cast (two_mul n).symm)
       ((Fin.natAdd n j).cast (two_mul n).symm) = T i j := by
-  rcases (isToeplitz_iff_exists_toeplitz).mp hT with ⟨c, rfl⟩
+  rcases (isToeplitz_iff_exists_diagToeplitz).mp hT with ⟨c, rfl⟩
   rw [circulantEmbed_toeplitz, toeplitzCirculant_natAdd]
 
 /-- Top-left `n × n` block extraction via `Fin.castAdd` for `Matrix.circulantEmbed T`. -/
@@ -1107,11 +1107,11 @@ private lemma headFin_mulVec_zeroPadFin_eq_submatrix {R : Type*} [NonUnitalNonAs
   rw [hzero, add_zero, mulVec, dotProduct]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [submatrix_apply, zeroPadFin_castLE]
 
-/-- Exact block-embedding identity for `Matrix.toeplitz n c`:
-`headFin n (toeplitzCirculant n c *ᵥ zeroPadFin n x) = toeplitz n c *ᵥ x`. -/
+/-- Exact block-embedding identity for `Matrix.diagToeplitz n c`:
+`headFin n (toeplitzCirculant n c *ᵥ zeroPadFin n x) = diagToeplitz n c *ᵥ x`. -/
 theorem headFin_toeplitzCirculant_mulVec_zeroPadFin {R : Type*} [NonUnitalNonAssocSemiring R]
     (n : ℕ) (c : ℤ → R) (x : Fin n → R) :
-    headFin n (toeplitzCirculant n c *ᵥ zeroPadFin n x) = toeplitz n c *ᵥ x := by
+    headFin n (toeplitzCirculant n c *ᵥ zeroPadFin n x) = diagToeplitz n c *ᵥ x := by
   rw [headFin_mulVec_zeroPadFin_eq_submatrix, toeplitzCirculant_submatrix_castLE]
 
 /-- Exact block-embedding identity for any Toeplitz matrix `T`:
@@ -1152,9 +1152,9 @@ private lemma sqrt_two_mul_cast (n : ℕ) :
     (Real.sqrt ((2 * n : ℕ) : ℝ) : ℂ) = (Real.sqrt (2 * (n : ℝ)) : ℂ) := by
   push_cast; rfl
 
-/-- **Fast FFT Toeplitz matrix-vector product** for `Matrix.toeplitz n c` over `ℂ`. -/
+/-- **Fast FFT Toeplitz matrix-vector product** for `Matrix.diagToeplitz n c` over `ℂ`. -/
 theorem toeplitz_mulVec_eq_headFin_unitaryDFT1D (n : ℕ) (c : ℤ → ℂ) (x : Fin n → ℂ) :
-    toeplitz n c *ᵥ x = headFin n ((unitaryDFT1D (2 * n))ᴴ *ᵥ
+    diagToeplitz n c *ᵥ x = headFin n ((unitaryDFT1D (2 * n))ᴴ *ᵥ
       (fun k ↦ (Real.sqrt (2 * n) : ℂ) * (unitaryDFT1D (2 * n) *ᵥ toeplitzCirculantVec n c) k *
         (unitaryDFT1D (2 * n) *ᵥ zeroPadFin n x) k)) := by
   rw [← headFin_toeplitzCirculant_mulVec_zeroPadFin n c x, toeplitzCirculant_def,
@@ -1281,7 +1281,7 @@ theorem exists_not_circulant_diag :
 with explicit nonzero tail entries demonstrating why `headFin 2` and `2 * n` padding are needed. -/
 theorem toeplitzCirculant_fin_two_witness :
     let c : ℤ → ℂ := fun | 0 => 2 | 1 => 1 | -1 => 3 | _ => 0
-    let T : Matrix (Fin 2) (Fin 2) ℂ := toeplitz 2 c
+    let T : Matrix (Fin 2) (Fin 2) ℂ := diagToeplitz 2 c
     let x : Fin 2 → ℂ := ![1, 2]
     T.IsToeplitz ∧ T ≠ 0 ∧ ¬ T.IsSymm ∧
       toeplitzCirculantVec 2 c = ![2, 3, 0, 1] ∧
@@ -1292,9 +1292,9 @@ theorem toeplitzCirculant_fin_two_witness :
       (circulantEmbed T *ᵥ zeroPadFin 2 x) 3 = 1 := by
   dsimp only
   let c : ℤ → ℂ := fun | 0 => 2 | 1 => 1 | -1 => 3 | _ => 0
-  let T : Matrix (Fin 2) (Fin 2) ℂ := toeplitz 2 c
+  let T : Matrix (Fin 2) (Fin 2) ℂ := diagToeplitz 2 c
   let x : Fin 2 → ℂ := ![1, 2]
-  have hT : T.IsToeplitz := isToeplitz_toeplitz 2 c
+  have hT : T.IsToeplitz := isToeplitz_diagToeplitz 2 c
   have hvec : toeplitzCirculantVec 2 c = ![2, 3, 0, 1] := by
     ext k; fin_cases k <;> simp [c]
   have hmul : T *ᵥ x = ![4, 7] := by

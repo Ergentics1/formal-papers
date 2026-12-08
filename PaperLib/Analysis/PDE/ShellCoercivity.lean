@@ -42,7 +42,7 @@ $\theta : V \to \mathbb{R}^3$ on an open neighborhood $V \supseteq \overline{\Om
   `ParametricSurface.shellNormalRotW1p0L`, `ParametricSurface.shellLinearMembraneStrain`,
   `ParametricSurface.shellLinearMembraneStrainL`, `ParametricSurface.shellModifiedBendingStrain`,
   `ParametricSurface.shellModifiedBendingStrainL`,
-  `ParametricSurface.shellModifiedBendingStrain_eq_covariantDeriv2D`,
+  `ParametricSurface.two_smul_shellModifiedBendingStrain`,
   `ParametricSurface.shellStrainBendingNorm_coercive`.
 -/
 
@@ -324,33 +324,19 @@ theorem shellModifiedBendingStrainL_apply (hb : IsBounded (Ω : Set ℝ²)) {V :
   simp only [smul_apply, add_apply, ContinuousLinearMap.comp_apply, covariantDeriv2DL_apply]
   rw [shellNormalRotW1p0L_apply]
 
-/-- When `θ` is `C³` on `V ⊇ closure Ω`, `Γ^σ_{αβ} = Γ^σ_{βα}` on `Ω`, so
-`ρ^{BS}_{αβ}(η) = (φ(η))_{α|β}`. -/
-theorem shellModifiedBendingStrain_eq_covariantDeriv2D (hb : IsBounded (Ω : Set ℝ²))
+/-- Scaling relation `2 • ρ^{BS}_{αβ}(η) = (φ(η))_{α|β} + (φ(η))_{β|α}` between the
+Budiansky--Sanders modified bending strain and the symmetrized covariant derivative of `φ(η)`. -/
+theorem two_smul_shellModifiedBendingStrain (hb : IsBounded (Ω : Set ℝ²))
     {V : Set ℝ²} (hV : IsOpen V) (hclV : closure (Ω : Set ℝ²) ⊆ V) {θ : ℝ² → ℝ³}
     (hθ : ContDiffOn ℝ 3 θ V) (hnc : ∀ p ∈ V, normalCross θ p ≠ 0)
     (hΓ : ∀ σ α β : Fin 2,
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (η_tan : SobolevH10Vec Ω) (η₃ : Wkp0 volume Ω 2 2) (α β : Fin 2) :
-    shellModifiedBendingStrain hb hV hclV hθ hnc hΓ η_tan η₃ α β =
-      covariantDeriv2D hb θ hΓ (shellNormalRotW1p0 hb hV hclV hθ hnc η_tan η₃) α β := by
-  let φ := shellNormalRotW1p0 hb hV hclV hθ hnc η_tan η₃
-  have hsym : covariantDeriv2D hb θ hΓ φ β α = covariantDeriv2D hb θ hΓ φ α β := by
-    rw [covariantDeriv2D_def, covariantDeriv2D_def]
-    rw [add_comm (w1pPartialDerivL β _) (w1pPartialDerivL α _)]
-    congr 1
-    refine Finset.sum_congr rfl fun σ _ ↦ Lp.ext ?_
-    filter_upwards [
-      continuousOnClosureMulL_apply_ae hb (hΓ σ β α) (W1p.value (φ σ : W1p volume Ω 2)),
-      continuousOnClosureMulL_apply_ae hb (hΓ σ α β) (W1p.value (φ σ : W1p volume Ω 2)),
-      ae_restrict_mem Ω.isOpen.measurableSet] with x h1 h2 hxΩ
-    rw [h1, h2]
-    have hθ2 : ContDiffAt ℝ 2 θ x :=
-      (hθ.of_le (by decide : (2 : WithTop ℕ∞) ≤ 3)).contDiffAt
-        (hV.mem_nhds (hclV (subset_closure hxΩ)))
-    rw [christoffelSecond_comm hθ2 σ β α]
+    (2 : ℝ) • shellModifiedBendingStrain hb hV hclV hθ hnc hΓ η_tan η₃ α β =
+      covariantDeriv2D hb θ hΓ (shellNormalRotW1p0 hb hV hclV hθ hnc η_tan η₃) α β +
+        covariantDeriv2D hb θ hΓ (shellNormalRotW1p0 hb hV hclV hθ hnc η_tan η₃) β α := by
   dsimp only [shellModifiedBendingStrain]
-  rw [hsym, ← two_smul ℝ, smul_smul]
+  rw [smul_smul]
   norm_num
 
 /-! #### `W^{2,2}_0(Ω)` Norm Control by First-Order Partial Derivatives `wkp0SecondToW1p0L` -/
@@ -655,17 +641,14 @@ private lemma continuousOnClosureMulL_zero {hb : IsBounded (Ω : Set ℝ²)}
     Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set ℝ²))] with y h1 h2
   rw [h1, h2]; simp
 
-private lemma half_two_sub_sub_eq_zero_iff {G : Type*} [AddCommGroup G] [Module ℝ G] (a b c : G) :
-    ((1 / 2 : ℝ) • (a + a) - b) - c = 0 ↔ a = b + c := by
-  have hid : ((1 / 2 : ℝ) • (a + a) - b) - c = a - (b + c) := by module
-  rw [hid, sub_eq_zero]
+private lemma sub_sub_eq_zero_iff {G : Type*} [AddCommGroup G] (a b c : G) :
+    (a - b) - c = 0 ↔ a = b + c := by
+  rw [sub_sub, sub_eq_zero]
 
-private lemma half_symm_sub_sub_eq_zero_iff {G : Type*} [AddCommGroup G] [Module ℝ G]
+private lemma sub_sub_add_sub_sub_eq_zero_iff {G : Type*} [AddCommGroup G]
     (a b c d e f : G) :
-    (((1 / 2 : ℝ) • (a + d) - b) - c) + (((1 / 2 : ℝ) • (d + a) - e) - f) = 0 ↔
-      d + a = (b + e) + (c + f) := by
-  have hid : (((1 / 2 : ℝ) • (a + d) - b) - c) + (((1 / 2 : ℝ) • (d + a) - e) - f) =
-      (d + a) - ((b + e) + (c + f)) := by module
+    ((a - b) - c) + ((d - e) - f) = 0 ↔ d + a = (b + e) + (c + f) := by
+  have hid : ((a - b) - c) + ((d - e) - f) = (d + a) - ((b + e) + (c + f)) := by abel
   rw [hid, sub_eq_zero]
 
 private lemma continuousOnClosureMulL_add (hb : IsBounded (Ω : Set ℝ²))
@@ -698,14 +681,13 @@ private lemma shellStrainBending_ker_diag_eq (hb : IsBounded (Ω : Set ℝ²))
         (W1p.value (η_tan σ : W1p volume Ω 2))) +
         continuousOnClosureMulL hb (hb_cov α α) (W1p.value (u₁ : W1p volume Ω 2)) := by
   have hc1 := covariantDeriv2D_def hb θ hΓ η_tan α α
-  have h' : (((1 / 2 : ℝ) • (w1pPartialDerivL α (η_tan α : W1p volume Ω 2) +
-        w1pPartialDerivL α (η_tan α : W1p volume Ω 2)) -
+  have h' : ((w1pPartialDerivL α (η_tan α : W1p volume Ω 2) -
       ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ α α)
         (W1p.value (η_tan σ : W1p volume Ω 2))) -
       continuousOnClosureMulL hb (hb_cov α α) (W1p.value (u₁ : W1p volume Ω 2))) = 0 :=
     (congrArg (· - continuousOnClosureMulL hb (hb_cov α α) (W1p.value (u₁ : W1p volume Ω 2)))
       hc1).symm.trans hγ_w1p
-  exact (half_two_sub_sub_eq_zero_iff _ _ _).mp h'
+  exact (sub_sub_eq_zero_iff _ _ _).mp h'
 
 private lemma shellStrainBending_ker_eqs_w1p0 (hb : IsBounded (Ω : Set ℝ²))
     {θ : ℝ² → ℝ³}
@@ -753,13 +735,11 @@ private lemma shellStrainBending_ker_eqs_w1p0 (hb : IsBounded (Ω : Set ℝ²))
     have hc01 := covariantDeriv2D_def hb θ hΓ η_tan 0 1
     have hc10 := covariantDeriv2D_def hb θ hΓ η_tan 1 0
     have hsum' :
-        ((((1 / 2 : ℝ) • (w1pPartialDerivL 0 (η_tan 1 : W1p volume Ω 2) +
-          w1pPartialDerivL 1 (η_tan 0 : W1p volume Ω 2)) -
+        (((w1pPartialDerivL 1 (η_tan 0 : W1p volume Ω 2) -
           ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ 0 1)
             (W1p.value (η_tan σ : W1p volume Ω 2))) -
           continuousOnClosureMulL hb (hb_cov 0 1) (W1p.value (u₁ : W1p volume Ω 2)))) +
-        ((((1 / 2 : ℝ) • (w1pPartialDerivL 1 (η_tan 0 : W1p volume Ω 2) +
-          w1pPartialDerivL 0 (η_tan 1 : W1p volume Ω 2)) -
+        (((w1pPartialDerivL 0 (η_tan 1 : W1p volume Ω 2) -
           ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ 1 0)
             (W1p.value (η_tan σ : W1p volume Ω 2))) -
           continuousOnClosureMulL hb (hb_cov 1 0) (W1p.value (u₁ : W1p volume Ω 2)))) = 0 :=
@@ -768,7 +748,7 @@ private lemma shellStrainBending_ker_eqs_w1p0 (hb : IsBounded (Ω : Set ℝ²))
           hc01)
         (congrArg (· - continuousOnClosureMulL hb (hb_cov 1 0) (W1p.value (u₁ : W1p volume Ω 2)))
           hc10)).symm.trans hsum0
-    have hsum := (half_symm_sub_sub_eq_zero_iff _ _ _ _ _ _).mp hsum'
+    have hsum := (sub_sub_add_sub_sub_eq_zero_iff _ _ _ _ _ _).mp hsum'
     have hΓ_add :
         (∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ 0 1)
           (W1p.value (η_tan σ : W1p volume Ω 2))) +
@@ -780,7 +760,7 @@ private lemma shellStrainBending_ker_eqs_w1p0 (hb : IsBounded (Ω : Set ℝ²))
         (Finset.sum_congr rfl fun σ _ ↦ continuousOnClosureMulL_add hb (hΓ σ 0 1) (hΓ σ 1 0) _)
     have hb_add := continuousOnClosureMulL_add hb (hb_cov 0 1) (hb_cov 1 0)
       (W1p.value (u₁ : W1p volume Ω 2))
-    exact (add_comm _ _).trans (hsum.trans (congrArg₂ (· + ·) hΓ_add hb_add))
+    exact hsum.trans (congrArg₂ (· + ·) hΓ_add hb_add)
   have heq_rot (β : Fin 2) : w1pPartialDerivL β (u₁ : W1p volume Ω 2) =
       ∑ σ : Fin 2, continuousOnClosureMulL hb (hb_mix σ β)
         (W1p.value (η_tan σ : W1p volume Ω 2)) := by
@@ -970,14 +950,15 @@ private lemma shellStrainBending_ker_eq_bot_w1p0 (hb : IsBounded (Ω : Set ℝ²
     (hγ_w1p : ∀ α β : Fin 2,
       covariantDeriv2D hb θ hΓ η_tan α β -
         continuousOnClosureMulL hb (hb_cov α β) (W1p.value (u₁ : W1p volume Ω 2)) = 0)
-    (hρ_w1p : ∀ α β : Fin 2, covariantDeriv2D hb θ hΓ φ α β = 0) :
+    (hρ_w1p : ∀ α β : Fin 2,
+      covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α = 0) :
     η_tan = 0 ∧ ∀ β : Fin 2, d β = 0 := by
   have hφ_zero : φ = 0 := by
     have hsum := hkorn_ineq φ
     have h0 : ∑ α : Fin 2, ∑ β : Fin 2,
         ‖covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α‖ = 0 := by
       refine Finset.sum_eq_zero fun α _ ↦ Finset.sum_eq_zero fun β _ ↦ ?_
-      rw [hρ_w1p α β, hρ_w1p β α, add_zero, norm_zero]
+      rw [hρ_w1p α β, norm_zero]
     rw [h0, mul_zero] at hsum
     refine PiLp.ext fun α ↦ Subtype.ext (norm_eq_zero.mp ?_)
     exact le_antisymm ((Finset.single_le_sum (fun i _ ↦ norm_nonneg (φ i : W1p volume Ω 2))
@@ -1023,8 +1004,8 @@ private lemma shellStrainBending_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
         continuousOnClosureMulL hb (hb_cov α β) ·) (wkp_value_two_eq_wkp0ToW1p0 η.2)).symm.trans
       (hγ α β))
     (fun α β ↦
-      ((shellModifiedBendingStrain_eq_covariantDeriv2D hb hV hclV hθ hnc hΓ η.1 η.2 α β).symm).trans
-        (hρ α β))
+      ((two_smul_shellModifiedBendingStrain hb hV hclV hθ hnc hΓ η.1 η.2 α β).symm).trans
+        ((congrArg ((2 : ℝ) • ·) (hρ α β)).trans (smul_zero (2 : ℝ))))
   have hnorm0 : ‖(η.2 : Wkp volume Ω 2 2)‖ = 0 := by
     have hle := hwkp η.2
     simp only [hw_zero, Submodule.coe_zero, norm_zero, Finset.sum_const_zero, mul_zero] at hle
@@ -1050,16 +1031,13 @@ private lemma shellStrainBending_rot_norm_le (hb : IsBounded (Ω : Set ℝ²))
         C_S * ∑ α : Fin 2, ∑ β : Fin 2,
           ‖covariantDeriv2D hb θ hΓ v α β + covariantDeriv2D hb θ hΓ v β α‖)
     (φ : SobolevH10Vec Ω)
-    (hB : ∀ α β : Fin 2, ‖covariantDeriv2D hb θ hΓ φ α β‖ ≤ B) :
+    (hB : ∀ α β : Fin 2,
+      ‖covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α‖ ≤ 2 * B) :
     ∑ α : Fin 2, ‖(φ α : W1p volume Ω 2)‖ ≤ 8 * C_S * B := by
   have hsum : ∑ α : Fin 2, ∑ β : Fin 2,
       ‖covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α‖ ≤ 8 * B := by
-    have hterm (α β : Fin 2) :
-        ‖covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α‖ ≤ 2 * B := by
-      have htri := norm_add_le (covariantDeriv2D hb θ hΓ φ α β) (covariantDeriv2D hb θ hΓ φ β α)
-      linarith only [htri, hB α β, hB β α]
     refine (fin2_double_sum_eq _).trans_le ?_
-    linarith only [hterm 0 0, hterm 0 1, hterm 1 0, hterm 1 1]
+    linarith only [hB 0 0, hB 0 1, hB 1 0, hB 1 1]
   exact (hkorn φ).trans ((mul_le_mul_of_nonneg_left hsum hC_S.le).trans (le_of_eq (by ring)))
 
 private lemma shellStrainBending_tan_norm_le (hb : IsBounded (Ω : Set ℝ²))
@@ -1273,8 +1251,16 @@ private lemma shellStrainBending_compact_estimate (hb : IsBounded (Ω : Set ℝ�
   let φ : SobolevH10Vec Ω := shellNormalRotW1p0 hb hV hclV hθ hnc η.1 η.2
   have hφ_le : ∑ α : Fin 2, ‖(φ α : W1p volume Ω 2)‖ ≤ 8 * C_S * ‖T η‖ :=
     shellStrainBending_rot_norm_le hb hΓ hC_S hkorn φ fun α β ↦ by
-      rw [← shellModifiedBendingStrain_eq_covariantDeriv2D, ← hT2]
-      exact (norm_le_pi_norm (T η).2 (α, β)).trans (le_max_right _ _)
+      have h1 : covariantDeriv2D hb θ hΓ φ α β + covariantDeriv2D hb θ hΓ φ β α =
+          (2 : ℝ) • (T η).2 (α, β) :=
+        (two_smul_shellModifiedBendingStrain hb hV hclV hθ hnc hΓ η.1 η.2 α β).symm.trans
+          (congrArg ((2 : ℝ) • ·) (hT2 η α β).symm)
+      have h2 : ‖(2 : ℝ) • (T η).2 (α, β)‖ = 2 * ‖(T η).2 (α, β)‖ :=
+        (norm_smul (2 : ℝ) ((T η).2 (α, β))).trans
+          (congrArg (· * _) (Real.norm_of_nonneg (by norm_num)))
+      exact ((congrArg norm h1).trans h2).trans_le
+        (mul_le_mul_of_nonneg_left
+          ((norm_le_pi_norm (T η).2 (α, β)).trans (le_max_right _ _)) (by norm_num))
   have htan_le : ∑ α : Fin 2, ‖(η.1 α : W1p volume Ω 2)‖ ≤
       C_tan * ‖T η‖ + C_Ktan * ‖K₀ η‖ := by
     refine (shellStrainBending_tan_norm_le hb hΓ hb_cov (B := ‖T η‖) hC_S hkorn η.1

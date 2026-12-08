@@ -80,26 +80,45 @@ elab "#sr_verify_against " proofId:ident specId:ident : command => do
     throwError m!"[PaperLib Gate] `#sr_verify_against` requires a distinct frozen \
       specification constant, got `{proofName}` twice."
   let proofInfo ← verifyConstAxioms env proofName
-  let some specInfo := env.find? specName
-    | throwError m!"[PaperLib Gate] Reference specification `{specName}` not found."
+  let specInfo ←
+    match (env.setExporting false).find? specName with
+    | some info => pure info
+    | none =>
+      throwError m!"[PaperLib Gate] Reference specification `{specName}` not found."
   if proofInfo.levelParams.length != specInfo.levelParams.length then
     throwError m!"[PaperLib Gate] Universe parameter count mismatch between \
       `{proofName}` and `{specName}`."
   let lvls := specInfo.levelParams.map Level.param
   let proofType := proofInfo.instantiateTypeLevelParams lvls
   let rawSpecType := specInfo.instantiateTypeLevelParams lvls
-  let specType ←
-    if rawSpecType.consumeMData.isProp then
-      match specInfo.value? with
-      | some _ => pure (specInfo.instantiateValueLevelParams! lvls)
-      | none =>
-        throwError m!"[PaperLib Gate] Specification `{specName}` has type `Prop` \
-          without a definition body."
-    else
-      pure rawSpecType
-  let eq ← liftTermElabM <| withTransparency .default <| isDefEq proofType specType
-  if !eq then
-    throwError m!"[PaperLib Gate] Type mismatch between `{proofName}` ({proofType}) \
-      and frozen statement `{specName}` ({specType})."
+  liftTermElabM <| withoutExporting do
+    let (specType, fallbackType?) ←
+      forallTelescopeReducing rawSpecType (whnfType := true) fun xs body => do
+        if body.consumeMData.isProp then
+          match specInfo with
+          | .defnInfo _ =>
+            if specInfo.value?.isSome then
+              let primary ← mkForallFVars xs (mkAppN (mkConst specName lvls) xs)
+              let specVal := specInfo.instantiateValueLevelParams! lvls
+              let unfolded ← mkForallFVars xs (specVal.beta xs)
+              pure (primary, some unfolded)
+            else
+              throwError m!"[PaperLib Gate] Specification `{specName}` has `Prop`-valued type \
+                `{rawSpecType}` without an exposed definition body."
+          | _ =>
+            throwError m!"[PaperLib Gate] Specification `{specName}` has `Prop`-valued type \
+              `{rawSpecType}` without a definition body."
+        else
+          pure (rawSpecType, none)
+    let eq ← withTransparency .default do
+      if ← isDefEq proofType specType then
+        pure true
+      else if let some fallbackType := fallbackType? then
+        isDefEq proofType fallbackType
+      else
+        pure false
+    if !eq then
+      throwError m!"[PaperLib Gate] Type mismatch between `{proofName}` ({proofType}) \
+        and frozen statement `{specName}` ({specType})."
 
 end PaperLib.Meta.Audit

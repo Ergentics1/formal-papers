@@ -31,8 +31,12 @@ space:
    `MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add` to
    $P_{\overline{C + D}}(x)$ without boundedness assumptions on $(c_n)$ or $(d_n)$.
 3. **Non-vacuity and sharpness witnesses**: concrete Euclidean examples exhibiting unbounded
-   alternating iterates converging in sum onto a non-closed Minkowski sum, as well as the failure
-   of convergence when convexity or closedness is omitted.
+   alternating iterates converging in sum onto a non-closed Minkowski sum, failure of convergence
+   when convexity is omitted, and failure of projection-step existence when closedness is omitted
+   (contrasted with `MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add_of_convex`,
+   which shows convexity alone suffices whenever all orbit projections exist, and
+   `MonotoneOperator.isClosed_iff_forall_metricProjSet_nonempty`, which characterizes closedness as
+   global nearest-point existence).
 
 ## Main declarations
 
@@ -44,11 +48,13 @@ space:
 - `MonotoneOperator.seegerRight`, `MonotoneOperator.seegerLeft`, `MonotoneOperator.seegerSum`,
   `MonotoneOperator.seeger_norm_sub_sq_add_le`,
   `MonotoneOperator.antitone_norm_sub_seegerSum_succ`,
-  `MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add`.
+  `MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add_of_convex`,
+  `MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add`,
+  `MonotoneOperator.isClosed_iff_forall_metricProjSet_nonempty`.
 - `MonotoneOperator.exists_supportFun_recession_polarity_witness`,
   `MonotoneOperator.exists_seegerSum_tendsto_with_unbounded_iterates`,
   `MonotoneOperator.exists_seegerSum_not_tendsto_nearestPointProj_of_nonconvex`,
-  `MonotoneOperator.exists_seegerSum_not_tendsto_nearestPointProj_of_not_isClosed`.
+  `MonotoneOperator.exists_seegerStep_metricProjSet_empty_of_not_isClosed`.
 -/
 
 public section
@@ -319,18 +325,30 @@ section SeegerConvergence
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-private lemma nearestPointProj_mem_of_isClosed_convex {S : Set H} (hS_ne : S.Nonempty)
+private lemma metricProjSet_nonempty_of_isClosed_convex {S : Set H} (hS_ne : S.Nonempty)
     (hS_closed : IsClosed S) (hS_conv : Convex ℝ S) (y : H) :
-    Metric.nearestPointProj S y ∈ S := by
+    (Metric.metricProjSet S y).Nonempty := by
   have hunp : y ∈ Metric.unpSet S := by
     rw [Metric.unpSet_eq_univ_of_isClosed_convex hS_ne hS_closed hS_conv]; trivial
-  exact Metric.nearestPointProj_mem_of_mem_unpSet hunp
+  exact Metric.metricProjSet_nonempty_of_mem_unpSet hunp
+
+private lemma nearestPointProj_mem_of_isClosed_convex {S : Set H} (hS_ne : S.Nonempty)
+    (hS_closed : IsClosed S) (hS_conv : Convex ℝ S) (y : H) :
+    Metric.nearestPointProj S y ∈ S :=
+  Metric.nearestPointProj_mem (metricProjSet_nonempty_of_isClosed_convex hS_ne hS_closed hS_conv y)
+
+omit [CompleteSpace H] in
+private lemma inner_sub_nearestPointProj_le_zero_of_nonempty {S : Set H} (hS_conv : Convex ℝ S)
+    {y : H} (hne : (Metric.metricProjSet S y).Nonempty) {q : H} (hq : q ∈ S) :
+    ⟪y - Metric.nearestPointProj S y, q - Metric.nearestPointProj S y⟫_ℝ ≤ 0 :=
+  ((Metric.mem_metricProjSet_iff_inner_le_zero hS_conv).mp
+    (Metric.nearestPointProj_mem_metricProjSet hne)).2 q hq
 
 private lemma inner_sub_nearestPointProj_le_zero {S : Set H} (hS_ne : S.Nonempty)
     (hS_closed : IsClosed S) (hS_conv : Convex ℝ S) (y : H) {q : H} (hq : q ∈ S) :
     ⟪y - Metric.nearestPointProj S y, q - Metric.nearestPointProj S y⟫_ℝ ≤ 0 :=
-  (VariationalAnalysis.sub_mem_convexNormalCone_of_nearestPointProj hS_ne hS_closed hS_conv y).2
-    q hq
+  inner_sub_nearestPointProj_le_zero_of_nonempty hS_conv
+    (metricProjSet_nonempty_of_isClosed_convex hS_ne hS_closed hS_conv y) hq
 
 /-- Every left Seeger iterate $c_n$ belongs to $C$. -/
 theorem seegerLeft_mem {C D : Set H} (hC_ne : C.Nonempty) (hC_closed : IsClosed C)
@@ -354,12 +372,12 @@ theorem seegerSum_succ_mem_add {C D : Set H} (hC_ne : C.Nonempty) (hC_closed : I
   Set.add_mem_add (seegerLeft_mem hC_ne hC_closed hC_conv x d₀ (n + 1))
     (seegerRight_succ_mem hD_ne hD_closed hD_conv x d₀ n)
 
-/-- **One-step residual norm-squared descent** for Seeger's alternating projection algorithm:
-for all $n \ge 0$,
-$\|x - s_{n+2}\|^2 + \|c_{n+2} - c_{n+1}\|^2 + \|d_{n+2} - d_{n+1}\|^2 \le \|x - s_{n+1}\|^2$. -/
-theorem seeger_norm_sub_sq_add_le {C D : Set H} (hC_ne : C.Nonempty) (hC_closed : IsClosed C)
-    (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty) (hD_closed : IsClosed D)
-    (hD_conv : Convex ℝ D) (x d₀ : H) (n : ℕ) :
+omit [CompleteSpace H] in
+private lemma seeger_norm_sub_sq_add_le_of_convex {C D : Set H} (hC_conv : Convex ℝ C)
+    (hD_conv : Convex ℝ D) (x d₀ : H)
+    (hC_proj : ∀ n : ℕ, (Metric.metricProjSet C (x - seegerRight C D x d₀ n)).Nonempty)
+    (hD_proj : ∀ n : ℕ, (Metric.metricProjSet D (x - seegerLeft C D x d₀ (n + 1))).Nonempty)
+    (n : ℕ) :
     ‖x - seegerSum C D x d₀ (n + 2)‖ ^ 2 +
         ‖seegerLeft C D x d₀ (n + 2) - seegerLeft C D x d₀ (n + 1)‖ ^ 2 +
         ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖ ^ 2 ≤
@@ -371,16 +389,19 @@ theorem seeger_norm_sub_sq_add_le {C D : Set H} (hC_ne : C.Nonempty) (hC_closed 
   let r₁ : H := x - (c₁ + d₁)
   let rHalf : H := x - (c₂ + d₁)
   let r₂ : H := x - (c₂ + d₂)
-  have hc₁_mem : c₁ ∈ C := seegerLeft_mem hC_ne hC_closed hC_conv x d₀ (n + 1)
-  have hd₁_mem : d₁ ∈ D := seegerRight_succ_mem hD_ne hD_closed hD_conv x d₀ n
+  have hc₁_mem : c₁ ∈ C := by
+    dsimp only [c₁]; rw [seegerLeft_succ]; exact Metric.nearestPointProj_mem (hC_proj n)
+  have hd₁_mem : d₁ ∈ D := by
+    dsimp only [d₁]; rw [seegerRight_succ_eq_proj_sub_seegerLeft]
+    exact Metric.nearestPointProj_mem (hD_proj n)
   have h1 : ⟪rHalf, c₁ - c₂⟫_ℝ ≤ 0 := by
-    have hle := inner_sub_nearestPointProj_le_zero hC_ne hC_closed hC_conv (x - d₁) hc₁_mem
+    have hle := inner_sub_nearestPointProj_le_zero_of_nonempty hC_conv (hC_proj (n + 1)) hc₁_mem
     have hc₂_eq : Metric.nearestPointProj C (x - d₁) = c₂ :=
       (seegerLeft_succ C D x d₀ (n + 1)).symm
     have hres : (x - d₁) - c₂ = rHalf := by dsimp only [rHalf]; abel
     rwa [hc₂_eq, hres] at hle
   have h2 : ⟪r₂, d₁ - d₂⟫_ℝ ≤ 0 := by
-    have hle := inner_sub_nearestPointProj_le_zero hD_ne hD_closed hD_conv (x - c₂) hd₁_mem
+    have hle := inner_sub_nearestPointProj_le_zero_of_nonempty hD_conv (hD_proj (n + 1)) hd₁_mem
     have hd₂_eq : Metric.nearestPointProj D (x - c₂) = d₂ :=
       (seegerRight_succ_eq_proj_sub_seegerLeft C D x d₀ (n + 1)).symm
     have hres : (x - c₂) - d₂ = r₂ := by dsimp only [r₂]; abel
@@ -401,31 +422,88 @@ theorem seeger_norm_sub_sq_add_le {C D : Set H} (hC_ne : C.Nonempty) (hC_closed 
     dsimp only [r₂, c₂, d₂]; rw [seegerSum_apply]
   rw [hs₁, hs₂]; linarith
 
-/-- Monotonicity of the residual norms $\|x - s_{n+1}\|$ in Seeger's algorithm. -/
-theorem antitone_norm_sub_seegerSum_succ {C D : Set H} (hC_ne : C.Nonempty)
-    (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
-    (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
+/-- **One-step residual norm-squared descent** for Seeger's alternating projection algorithm:
+for all $n \ge 0$,
+$\|x - s_{n+2}\|^2 + \|c_{n+2} - c_{n+1}\|^2 + \|d_{n+2} - d_{n+1}\|^2 \le \|x - s_{n+1}\|^2$. -/
+theorem seeger_norm_sub_sq_add_le {C D : Set H} (hC_ne : C.Nonempty) (hC_closed : IsClosed C)
+    (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty) (hD_closed : IsClosed D)
+    (hD_conv : Convex ℝ D) (x d₀ : H) (n : ℕ) :
+    ‖x - seegerSum C D x d₀ (n + 2)‖ ^ 2 +
+        ‖seegerLeft C D x d₀ (n + 2) - seegerLeft C D x d₀ (n + 1)‖ ^ 2 +
+        ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖ ^ 2 ≤
+      ‖x - seegerSum C D x d₀ (n + 1)‖ ^ 2 :=
+  seeger_norm_sub_sq_add_le_of_convex hC_conv hD_conv x d₀
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv _)
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hD_ne hD_closed hD_conv _) n
+
+omit [CompleteSpace H] in
+private lemma antitone_norm_sub_seegerSum_succ_of_convex {C D : Set H} (hC_conv : Convex ℝ C)
+    (hD_conv : Convex ℝ D) (x d₀ : H)
+    (hC_proj : ∀ n : ℕ, (Metric.metricProjSet C (x - seegerRight C D x d₀ n)).Nonempty)
+    (hD_proj : ∀ n : ℕ, (Metric.metricProjSet D (x - seegerLeft C D x d₀ (n + 1))).Nonempty) :
     Antitone (fun n : ℕ ↦ ‖x - seegerSum C D x d₀ (n + 1)‖) := by
   refine antitone_nat_of_succ_le fun n ↦ ?_
-  have hdesc := seeger_norm_sub_sq_add_le hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀ n
+  have hdesc := seeger_norm_sub_sq_add_le_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj n
   have hsq : ‖x - seegerSum C D x d₀ (n + 2)‖ ^ 2 ≤ ‖x - seegerSum C D x d₀ (n + 1)‖ ^ 2 := by
     linarith [sq_nonneg ‖seegerLeft C D x d₀ (n + 2) - seegerLeft C D x d₀ (n + 1)‖,
       sq_nonneg ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖]
   nlinarith [norm_nonneg (x - seegerSum C D x d₀ (n + 2)),
     norm_nonneg (x - seegerSum C D x d₀ (n + 1))]
 
-/-- Square-summability of the left-iterate differences $\|c_{n+2} - c_{n+1}\|^2$. -/
-theorem summable_norm_seegerLeft_succ_sub_sq {C D : Set H} (hC_ne : C.Nonempty)
+/-- Monotonicity of the residual norms $\|x - s_{n+1}\|$ in Seeger's algorithm. -/
+theorem antitone_norm_sub_seegerSum_succ {C D : Set H} (hC_ne : C.Nonempty)
     (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
     (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
+    Antitone (fun n : ℕ ↦ ‖x - seegerSum C D x d₀ (n + 1)‖) :=
+  antitone_norm_sub_seegerSum_succ_of_convex hC_conv hD_conv x d₀
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv _)
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hD_ne hD_closed hD_conv _)
+
+omit [CompleteSpace H] in
+private lemma summable_norm_seegerLeft_succ_sub_sq_of_convex {C D : Set H} (hC_conv : Convex ℝ C)
+    (hD_conv : Convex ℝ D) (x d₀ : H)
+    (hC_proj : ∀ n : ℕ, (Metric.metricProjSet C (x - seegerRight C D x d₀ n)).Nonempty)
+    (hD_proj : ∀ n : ℕ, (Metric.metricProjSet D (x - seegerLeft C D x d₀ (n + 1))).Nonempty) :
     Summable (fun n : ℕ ↦ ‖seegerLeft C D x d₀ (n + 2) - seegerLeft C D x d₀ (n + 1)‖ ^ 2) := by
   refine summable_of_sum_range_le (fun _ ↦ sq_nonneg _)
     (c := ‖x - seegerSum C D x d₀ 1‖ ^ 2) fun N ↦ ?_
   have hstep : ∀ k : ℕ, ‖seegerLeft C D x d₀ (k + 2) - seegerLeft C D x d₀ (k + 1)‖ ^ 2 ≤
       ‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2 := fun k ↦ by
-    have hdesc := seeger_norm_sub_sq_add_le hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀ k
+    have hdesc := seeger_norm_sub_sq_add_le_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj k
     linarith [sq_nonneg ‖seegerRight C D x d₀ (k + 2) - seegerRight C D x d₀ (k + 1)‖]
   calc ∑ k ∈ Finset.range N, ‖seegerLeft C D x d₀ (k + 2) - seegerLeft C D x d₀ (k + 1)‖ ^ 2
+      ≤ ∑ k ∈ Finset.range N,
+          (‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2) :=
+        Finset.sum_le_sum fun k _ ↦ hstep k
+    _ = ‖x - seegerSum C D x d₀ 1‖ ^ 2 - ‖x - seegerSum C D x d₀ (N + 1)‖ ^ 2 := by
+        induction N with
+        | zero => simp
+        | succ m ih => rw [Finset.sum_range_succ, ih]; ring
+    _ ≤ ‖x - seegerSum C D x d₀ 1‖ ^ 2 :=
+        sub_le_self _ (sq_nonneg _)
+
+/-- Square-summability of the left-iterate differences $\|c_{n+2} - c_{n+1}\|^2$. -/
+theorem summable_norm_seegerLeft_succ_sub_sq {C D : Set H} (hC_ne : C.Nonempty)
+    (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
+    (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
+    Summable (fun n : ℕ ↦ ‖seegerLeft C D x d₀ (n + 2) - seegerLeft C D x d₀ (n + 1)‖ ^ 2) :=
+  summable_norm_seegerLeft_succ_sub_sq_of_convex hC_conv hD_conv x d₀
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv _)
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hD_ne hD_closed hD_conv _)
+
+omit [CompleteSpace H] in
+private lemma summable_norm_seegerRight_succ_sub_sq_of_convex {C D : Set H} (hC_conv : Convex ℝ C)
+    (hD_conv : Convex ℝ D) (x d₀ : H)
+    (hC_proj : ∀ n : ℕ, (Metric.metricProjSet C (x - seegerRight C D x d₀ n)).Nonempty)
+    (hD_proj : ∀ n : ℕ, (Metric.metricProjSet D (x - seegerLeft C D x d₀ (n + 1))).Nonempty) :
+    Summable (fun n : ℕ ↦ ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖ ^ 2) := by
+  refine summable_of_sum_range_le (fun _ ↦ sq_nonneg _)
+    (c := ‖x - seegerSum C D x d₀ 1‖ ^ 2) fun N ↦ ?_
+  have hstep : ∀ k : ℕ, ‖seegerRight C D x d₀ (k + 2) - seegerRight C D x d₀ (k + 1)‖ ^ 2 ≤
+      ‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2 := fun k ↦ by
+    have hdesc := seeger_norm_sub_sq_add_le_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj k
+    linarith [sq_nonneg ‖seegerLeft C D x d₀ (k + 2) - seegerLeft C D x d₀ (k + 1)‖]
+  calc ∑ k ∈ Finset.range N, ‖seegerRight C D x d₀ (k + 2) - seegerRight C D x d₀ (k + 1)‖ ^ 2
       ≤ ∑ k ∈ Finset.range N,
           (‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2) :=
         Finset.sum_le_sum fun k _ ↦ hstep k
@@ -440,23 +518,10 @@ theorem summable_norm_seegerLeft_succ_sub_sq {C D : Set H} (hC_ne : C.Nonempty)
 theorem summable_norm_seegerRight_succ_sub_sq {C D : Set H} (hC_ne : C.Nonempty)
     (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
     (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
-    Summable (fun n : ℕ ↦ ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖ ^ 2) := by
-  refine summable_of_sum_range_le (fun _ ↦ sq_nonneg _)
-    (c := ‖x - seegerSum C D x d₀ 1‖ ^ 2) fun N ↦ ?_
-  have hstep : ∀ k : ℕ, ‖seegerRight C D x d₀ (k + 2) - seegerRight C D x d₀ (k + 1)‖ ^ 2 ≤
-      ‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2 := fun k ↦ by
-    have hdesc := seeger_norm_sub_sq_add_le hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀ k
-    linarith [sq_nonneg ‖seegerLeft C D x d₀ (k + 2) - seegerLeft C D x d₀ (k + 1)‖]
-  calc ∑ k ∈ Finset.range N, ‖seegerRight C D x d₀ (k + 2) - seegerRight C D x d₀ (k + 1)‖ ^ 2
-      ≤ ∑ k ∈ Finset.range N,
-          (‖x - seegerSum C D x d₀ (k + 1)‖ ^ 2 - ‖x - seegerSum C D x d₀ (k + 2)‖ ^ 2) :=
-        Finset.sum_le_sum fun k _ ↦ hstep k
-    _ = ‖x - seegerSum C D x d₀ 1‖ ^ 2 - ‖x - seegerSum C D x d₀ (N + 1)‖ ^ 2 := by
-        induction N with
-        | zero => simp
-        | succ m ih => rw [Finset.sum_range_succ, ih]; ring
-    _ ≤ ‖x - seegerSum C D x d₀ 1‖ ^ 2 :=
-        sub_le_self _ (sq_nonneg _)
+    Summable (fun n : ℕ ↦ ‖seegerRight C D x d₀ (n + 2) - seegerRight C D x d₀ (n + 1)‖ ^ 2) :=
+  summable_norm_seegerRight_succ_sub_sq_of_convex hC_conv hD_conv x d₀
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv _)
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hD_ne hD_closed hD_conv _)
 
 /-- The consecutive left-iterate differences satisfy $c_{n+2} - c_{n+1} \to 0$. -/
 theorem tendsto_seegerLeft_succ_sub_zero {C D : Set H} (hC_ne : C.Nonempty)
@@ -628,27 +693,35 @@ private lemma tendsto_cesaro_mul_sum_sq_summable {α β : ℕ → ℝ} (hα_nn :
   rw [Real.dist_eq, sub_zero, abs_of_nonneg havg_nn]
   linarith
 
-/-- **Seeger's alternating projection theorem** (`[Seeger 1998]`): for arbitrary nonempty closed
-convex subsets $C, D \subseteq H$ in a real Hilbert space and arbitrary $x, d_0 \in H$, the
-sum sequence $s_n = c_n + d_n$ converges strongly to $P_{\overline{C + D}}(x)$ with no
-boundedness assumption on $(c_n)$ or $(d_n)$. -/
-theorem tendsto_seegerSum_nearestPointProj_closure_add {C D : Set H} (hC_ne : C.Nonempty)
-    (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
-    (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
+/-- **Seeger's alternating projection theorem under convex orbit-projection existence**: for
+convex subsets $C, D \subseteq H$ in a real Hilbert space and arbitrary $x, d_0 \in H$, if the
+nearest-point projection sets $\Pi_C(x - d_n)$ and $\Pi_D(x - c_{n+1})$ are nonempty at every
+step $n \in \mathbb{N}$, then the sum sequence $s_n = c_n + d_n$ converges strongly to
+$P_{\overline{C + D}}(x)$ with no closedness assumption on $C$ or $D$ and no boundedness
+assumption on $(c_n)$ or $(d_n)$. -/
+theorem tendsto_seegerSum_nearestPointProj_closure_add_of_convex {C D : Set H}
+    (hC_conv : Convex ℝ C) (hD_conv : Convex ℝ D) (x d₀ : H)
+    (hC_proj : ∀ n : ℕ, (Metric.metricProjSet C (x - seegerRight C D x d₀ n)).Nonempty)
+    (hD_proj : ∀ n : ℕ, (Metric.metricProjSet D (x - seegerLeft C D x d₀ (n + 1))).Nonempty) :
     Tendsto (seegerSum C D x d₀) atTop (𝓝 (Metric.nearestPointProj (closure (C + D)) x)) := by
   rw [← Filter.tendsto_add_atTop_iff_nat 1]
   set K : Set H := closure (C + D)
-  have hK_ne : K.Nonempty := (hC_ne.add hD_ne).closure
-  have hK_closed : IsClosed K := isClosed_closure
-  have hK_conv : Convex ℝ K := (hC_conv.add hD_conv).closure
-  set p : H := Metric.nearestPointProj K x
-  set rStar : H := x - p
   let c : ℕ → H := fun n ↦ seegerLeft C D x d₀ (n + 1)
   let d : ℕ → H := fun n ↦ seegerRight C D x d₀ (n + 1)
   let s : ℕ → H := fun n ↦ seegerSum C D x d₀ (n + 1)
   let r : ℕ → H := fun n ↦ x - s n
+  have hc_mem : ∀ n, c n ∈ C := fun n ↦ by
+    dsimp only [c]; rw [seegerLeft_succ]; exact Metric.nearestPointProj_mem (hC_proj n)
+  have hd_mem : ∀ n, d n ∈ D := fun n ↦ by
+    dsimp only [d]; rw [seegerRight_succ_eq_proj_sub_seegerLeft]
+    exact Metric.nearestPointProj_mem (hD_proj n)
   have hs_mem : ∀ n, s n ∈ K := fun n ↦
-    subset_closure (seegerSum_succ_mem_add hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀ n)
+    subset_closure (Set.add_mem_add (hc_mem n) (hd_mem n))
+  have hK_ne : K.Nonempty := ⟨s 0, hs_mem 0⟩
+  have hK_closed : IsClosed K := isClosed_closure
+  have hK_conv : Convex ℝ K := (hC_conv.add hD_conv).closure
+  set p : H := Metric.nearestPointProj K x
+  set rStar : H := x - p
   have hrStar_le : ∀ n, ‖rStar‖ ≤ ‖r n‖ := fun n ↦ by
     have hunp : x ∈ Metric.unpSet K := by
       rw [Metric.unpSet_eq_univ_of_isClosed_convex hK_ne hK_closed hK_conv]; trivial
@@ -664,14 +737,14 @@ theorem tendsto_seegerSum_nearestPointProj_closure_add {C D : Set H} (hC_ne : C.
     rw [hr_sub, norm_sub_sq_real]
     linarith
   have hant : Antitone (fun n : ℕ ↦ ‖r n‖) :=
-    antitone_norm_sub_seegerSum_succ hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀
+    antitone_norm_sub_seegerSum_succ_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj
   have hr_le_r0 : ∀ n, ‖r n‖ ≤ ‖r 0‖ := fun n ↦ hant (Nat.zero_le n)
   let α : ℕ → ℝ := fun k ↦ ‖c (k + 1) - c k‖
   let β : ℕ → ℝ := fun k ↦ ‖d (k + 1) - d k‖
   have hα_sum : Summable (fun k ↦ α k ^ 2) :=
-    summable_norm_seegerLeft_succ_sub_sq hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀
+    summable_norm_seegerLeft_succ_sub_sq_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj
   have hβ_sum : Summable (fun k ↦ β k ^ 2) :=
-    summable_norm_seegerRight_succ_sub_sq hC_ne hC_closed hC_conv hD_ne hD_closed hD_conv x d₀
+    summable_norm_seegerRight_succ_sub_sq_of_convex hC_conv hD_conv x d₀ hC_proj hD_proj
   have hc_bound : ∀ (u : H) (k : ℕ),
       ‖c (k + 1) - u‖ ≤ ‖c 0 - u‖ + ∑ j ∈ Finset.range (k + 1), α j := by
     intro u k
@@ -693,12 +766,12 @@ theorem tendsto_seegerSum_nearestPointProj_closure_add {C D : Set H} (hC_ne : C.
         β k * (‖c 0 - u‖ + ∑ j ∈ Finset.range (k + 1), α j) := by
     intro u v hu hv k
     have hc_vi : ⟪(x - d k) - c (k + 1), u - c (k + 1)⟫_ℝ ≤ 0 := by
-      have h := inner_sub_nearestPointProj_le_zero hC_ne hC_closed hC_conv (x - d k) hu
+      have h := inner_sub_nearestPointProj_le_zero_of_nonempty hC_conv (hC_proj (k + 1)) hu
       have hceq : Metric.nearestPointProj C (x - d k) = c (k + 1) :=
         (seegerLeft_succ C D x d₀ (k + 1)).symm
       rwa [hceq] at h
     have hd_vi : ⟪r (k + 1), v - d (k + 1)⟫_ℝ ≤ 0 := by
-      have h := inner_sub_nearestPointProj_le_zero hD_ne hD_closed hD_conv (x - c (k + 1)) hv
+      have h := inner_sub_nearestPointProj_le_zero_of_nonempty hD_conv (hD_proj (k + 1)) hv
       have hdeq : Metric.nearestPointProj D (x - c (k + 1)) = d (k + 1) :=
         (seegerRight_succ_eq_proj_sub_seegerLeft C D x d₀ (k + 1)).symm
       have hres : (x - c (k + 1)) - d (k + 1) = r (k + 1) := by
@@ -846,6 +919,36 @@ theorem tendsto_seegerSum_nearestPointProj_closure_add {C D : Set H} (hC_ne : C.
     linarith
   rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_sq hδ.le]
   exact Real.sqrt_lt_sqrt (sq_nonneg _) hm_sq
+
+/-- **Seeger's alternating projection theorem** (`[Seeger 1998]`): for arbitrary nonempty closed
+convex subsets $C, D \subseteq H$ in a real Hilbert space and arbitrary $x, d_0 \in H$, the
+sum sequence $s_n = c_n + d_n$ converges strongly to $P_{\overline{C + D}}(x)$ with no
+boundedness assumption on $(c_n)$ or $(d_n)$. -/
+theorem tendsto_seegerSum_nearestPointProj_closure_add {C D : Set H} (hC_ne : C.Nonempty)
+    (hC_closed : IsClosed C) (hC_conv : Convex ℝ C) (hD_ne : D.Nonempty)
+    (hD_closed : IsClosed D) (hD_conv : Convex ℝ D) (x d₀ : H) :
+    Tendsto (seegerSum C D x d₀) atTop (𝓝 (Metric.nearestPointProj (closure (C + D)) x)) :=
+  tendsto_seegerSum_nearestPointProj_closure_add_of_convex hC_conv hD_conv x d₀
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv _)
+    (fun _ ↦ metricProjSet_nonempty_of_isClosed_convex hD_ne hD_closed hD_conv _)
+
+/-- **Closedness characterization for global nearest-point existence**: in a real Hilbert space,
+a nonempty convex subset $C \subseteq H$ admits a nearest point to every $y \in H$ if and only
+if $C$ is closed. Thus closedness in Seeger's theorem is precisely the condition ensuring that
+every alternating projection step is globally well-defined. -/
+theorem isClosed_iff_forall_metricProjSet_nonempty {C : Set H} (hC_ne : C.Nonempty)
+    (hC_conv : Convex ℝ C) :
+    IsClosed C ↔ ∀ y : H, (Metric.metricProjSet C y).Nonempty := by
+  refine ⟨fun hC_closed y ↦ metricProjSet_nonempty_of_isClosed_convex hC_ne hC_closed hC_conv y,
+    fun hproj ↦ ?_⟩
+  rw [← closure_subset_iff_isClosed]
+  intro y hy
+  obtain ⟨p, hp⟩ := hproj y
+  have hdist : dist y p = Metric.infDist y C :=
+    (Metric.mem_metricProjSet_iff_dist_eq_infDist.mp hp).2
+  have hinf : Metric.infDist y C = 0 :=
+    (Metric.mem_closure_iff_infDist_zero hC_ne).mp hy
+  exact (dist_eq_zero.mp (hdist.trans hinf)) ▸ Metric.metricProjSet_subset C y hp
 
 end SeegerConvergence
 
@@ -1178,15 +1281,19 @@ theorem exists_seegerSum_not_tendsto_nearestPointProj_of_nonconvex :
   have heq : (-1 : ℝ) = 1 := tendsto_nhds_unique tendsto_const_nhds hconst
   norm_num at heq
 
-/-- Sharpness of closedness: on $\mathbb{R}$, for the nonempty convex open interval
-$C = (-1, 1)$ and $D = \{0\}$, starting from $x = 2$ and $d_0 = 0$, the Seeger sum satisfies
-$s_n = 2$ for all $n \ge 1$ and fails to converge to $P_{\overline{C + D}}(2) = 1$. -/
-theorem exists_seegerSum_not_tendsto_nearestPointProj_of_not_isClosed :
+/-- Sharpness of closedness for Seeger's projection step: on $\mathbb{R}$, for the nonempty
+convex non-closed interval $C = (-1, 1)$ and $D = \{0\}$, starting from $x = 2$ and $d_0 = 0$,
+the target point $x = 2$ admits a unique nearest point $P_{\overline{C + D}}(2) = 1$ in
+$\overline{C + D} = [-1, 1]$, yet the first Seeger projection step onto $C$ at $x - d_0 = 2$
+admits no nearest point ($\Pi_C(x - d_0) = \emptyset$). By
+`MonotoneOperator.tendsto_seegerSum_nearestPointProj_closure_add_of_convex`, nonexistence of
+nearest-point projections is the sole obstruction when closedness is omitted. -/
+theorem exists_seegerStep_metricProjSet_empty_of_not_isClosed :
     ∃ (C D : Set ℝ) (x d₀ : ℝ),
       C.Nonempty ∧ Convex ℝ C ∧ ¬ IsClosed C ∧
       D.Nonempty ∧ IsClosed D ∧ Convex ℝ D ∧
-      ¬ Tendsto (seegerSum C D x d₀) atTop
-          (𝓝 (Metric.nearestPointProj (closure (C + D)) x)) := by
+      x ∈ Metric.unpSet (closure (C + D)) ∧
+      Metric.metricProjSet C (x - d₀) = ∅ := by
   let C : Set ℝ := Set.Ioo (-1) 1
   let D : Set ℝ := {0}
   have hC_ne : C.Nonempty := ⟨0, by norm_num [C]⟩
@@ -1205,7 +1312,7 @@ theorem exists_seegerSum_not_tendsto_nearestPointProj_of_not_isClosed :
       fun hz ↦ ⟨z, hz, 0, rfl, add_zero z⟩⟩
   have hclos : closure (C + D) = Set.Icc (-1) 1 := by
     rw [hCD_eq]; exact closure_Ioo (by norm_num : (-1 : ℝ) ≠ 1)
-  have hproj_clos : Metric.nearestPointProj (closure (C + D)) (2 : ℝ) = 1 := by
+  have hunp_clos : (2 : ℝ) ∈ Metric.unpSet (closure (C + D)) := by
     rw [hclos]
     have hmem : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := by norm_num
     have hset : Metric.metricProjSet (Set.Icc (-1 : ℝ) 1) 2 = {1} := by
@@ -1223,39 +1330,20 @@ theorem exists_seegerSum_not_tendsto_nearestPointProj_of_not_isClosed :
         rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (by norm_num),
           abs_of_nonneg (by linarith [hy.2])]
         linarith [hy.2]
-    have hunp : (2 : ℝ) ∈ Metric.unpSet (Set.Icc (-1 : ℝ) 1) := by
-      rw [Metric.mem_unpSet_iff, Metric.hasUniqueNearestPoint_iff, hset]
-      exact ⟨1, rfl, fun _ h ↦ h⟩
-    exact (Metric.eq_nearestPointProj_of_mem_unpSet hunp (by rw [hset]; rfl)).symm
-  have hproj_C : Metric.nearestPointProj C (2 : ℝ) = 2 := by
-    have hempty : ¬ (Metric.metricProjSet C (2 : ℝ)).Nonempty := by
-      rintro ⟨p, hp⟩
-      rw [Metric.mem_metricProjSet_iff] at hp
-      obtain ⟨hpC, hpmin⟩ := hp
-      simp only [C, Set.mem_Ioo] at hpC
-      have hmid : (p + 1) / 2 ∈ C := by simp only [C, Set.mem_Ioo]; constructor <;> linarith
-      have hle := hpmin ((p + 1) / 2) hmid
-      rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
-        at hle
-      linarith
-    classical
-    rw [Metric.nearestPointProj_def, dite_eq_right hempty]
-  have hproj_D : Metric.nearestPointProj D (0 : ℝ) = 0 :=
-    Metric.nearestPointProj_of_mem (Set.mem_singleton 0)
-  have hright_zero : ∀ n : ℕ, seegerRight C D (2 : ℝ) 0 n = 0 := by
-    intro n
-    induction n with
-    | zero => rw [seegerRight_zero]
-    | succ m ih => rw [seegerRight_succ, ih, sub_zero, hproj_C, sub_self, hproj_D]
-  have hsum_two : ∀ n : ℕ, seegerSum C D (2 : ℝ) 0 (n + 1) = 2 := fun n ↦ by
-    rw [seegerSum_apply, seegerLeft_succ, hright_zero n, hright_zero (n + 1), sub_zero, hproj_C,
-      add_zero]
-  refine ⟨C, D, 2, 0, hC_ne, hC_conv, hC_not_closed, hD_ne, hD_closed, hD_conv, fun hlim ↦ ?_⟩
-  rw [hproj_clos, ← Filter.tendsto_add_atTop_iff_nat 1] at hlim
-  have hconst : Tendsto (fun _ : ℕ ↦ (2 : ℝ)) atTop (𝓝 1) :=
-    hlim.congr fun n ↦ hsum_two n
-  have heq : (2 : ℝ) = 1 := tendsto_nhds_unique tendsto_const_nhds hconst
-  norm_num at heq
+    rw [Metric.mem_unpSet_iff, Metric.hasUniqueNearestPoint_iff, hset]
+    exact ⟨1, rfl, fun _ h ↦ h⟩
+  have hempty : Metric.metricProjSet C ((2 : ℝ) - 0) = ∅ := by
+    rw [sub_zero, Set.eq_empty_iff_forall_notMem]
+    intro p hp
+    rw [Metric.mem_metricProjSet_iff] at hp
+    obtain ⟨hpC, hpmin⟩ := hp
+    simp only [C, Set.mem_Ioo] at hpC
+    have hmid : (p + 1) / 2 ∈ C := by simp only [C, Set.mem_Ioo]; constructor <;> linarith
+    have hle := hpmin ((p + 1) / 2) hmid
+    rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+      at hle
+    linarith
+  exact ⟨C, D, 2, 0, hC_ne, hC_conv, hC_not_closed, hD_ne, hD_closed, hD_conv, hunp_clos, hempty⟩
 
 end Witnesses
 

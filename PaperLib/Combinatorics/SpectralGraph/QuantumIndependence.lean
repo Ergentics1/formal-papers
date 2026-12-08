@@ -253,6 +253,8 @@ end Matrix
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (lovaszTheta)
+
 /-! ### 2. Hermitian Weighted Adjacency Space and Cvetković Inertia Bound -/
 
 section HermitianWeightedAdj
@@ -486,17 +488,17 @@ theorem indepNum_le_quantumIndepNum (G : SimpleGraph V) :
   exact le_csSup G.bddAbove_isQuantumIndepSet ⟨1, _, IsQuantumIndepSet.of_isNIndepSet hs⟩
 
 private lemma lovaszTheta_eq_zero_of_isEmpty (G : SimpleGraph V) [IsEmpty V] :
-    G.lovaszTheta = 0 := by
+    lovaszTheta G = 0 := by
   have hempty : G.lovaszThetaSet = ∅ := by
     ext B; simp only [mem_lovaszThetaSet_iff, Set.mem_empty_iff_false, iff_false]
     rintro ⟨_, htr, _⟩; simp [Matrix.trace] at htr
   simp [lovaszTheta_def, hempty]
 
 /-- **Quantum Lovász sandwich bound**: every `(d, m)`-quantum independent set satisfies
-`(m : ℝ) ≤ G.lovaszTheta`. -/
+`(m : ℝ) ≤ lovaszTheta G`. -/
 theorem IsQuantumIndepSet.le_lovaszTheta {G : SimpleGraph V} {d m : ℕ}
     {P : Fin m → V → Matrix (Fin d) (Fin d) ℂ} (hP : G.IsQuantumIndepSet d m P) :
-    (m : ℝ) ≤ G.lovaszTheta := by
+    (m : ℝ) ≤ lovaszTheta G := by
   classical
   rw [isQuantumIndepSet_iff] at hP
   rcases hP with ⟨hd, hproj, hsum, hdisj⟩
@@ -580,9 +582,9 @@ theorem IsQuantumIndepSet.le_lovaszTheta {G : SimpleGraph V} {d m : ℕ}
         _ = (m : ℝ) := by rw [mul_left_comm, inv_mul_cancel₀ hc_ne, mul_one]
     exact hsum_M ▸ sum_le_lovaszTheta hM_mem
 
-/-- **Quantum Lovász sandwich bound**: `(G.quantumIndepNum : ℝ) ≤ G.lovaszTheta`. -/
+/-- **Quantum Lovász sandwich bound**: `(G.quantumIndepNum : ℝ) ≤ lovaszTheta G`. -/
 theorem quantumIndepNum_le_lovaszTheta (G : SimpleGraph V) :
-    (G.quantumIndepNum : ℝ) ≤ G.lovaszTheta := by
+    (G.quantumIndepNum : ℝ) ≤ lovaszTheta G := by
   rw [quantumIndepNum_def]
   by_cases hne : {m : ℕ | ∃ d P, G.IsQuantumIndepSet d m P}.Nonempty
   · obtain ⟨d, P, hP⟩ := Nat.sSup_mem hne G.bddAbove_isQuantumIndepSet; exact hP.le_lovaszTheta

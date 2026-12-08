@@ -68,7 +68,7 @@ private def reverseArrowWalk {D : Digraph V} {u : V} :
     ∀ {v : V}, TauCeti.ArrowWalk D.AdjHom u v → TauCeti.ArrowWalk D.reverse.AdjHom v u
   | _, @Quiver.Path.nil _ .(_) _ => TauCeti.ArrowWalk.nil _
   | _, @Quiver.Path.cons _ .(_) _ _ _ p e =>
-    ((TauCeti.ArrowWalk.nil _).cons ⟨(reverse_adj D _ _).mpr e.down⟩).comp (reverseArrowWalk p)
+    ((TauCeti.ArrowWalk.nil _).cons ⟨reverse_adj.mpr e.down⟩).comp (reverseArrowWalk p)
 
 private theorem length_reverseArrowWalk {D : Digraph V} {u v : V}
     (p : TauCeti.ArrowWalk D.AdjHom u v) :
@@ -77,7 +77,7 @@ private theorem length_reverseArrowWalk {D : Digraph V} {u v : V}
   | nil => rfl
   | @cons x y q e ih =>
     let s : TauCeti.ArrowWalk D.reverse.AdjHom y x :=
-      (TauCeti.ArrowWalk.nil (Q := D.reverse.AdjHom) y).cons ⟨(reverse_adj D y x).mpr e.down⟩
+      (TauCeti.ArrowWalk.nil (Q := D.reverse.AdjHom) y).cons ⟨reverse_adj.mpr e.down⟩
     have hcomp : (s.comp (reverseArrowWalk q)).length = s.length + (reverseArrowWalk q).length :=
       @Quiver.Path.length_comp V ⟨D.reverse.AdjHom⟩ y x s u (reverseArrowWalk q)
     change (s.comp (reverseArrowWalk q)).length = TauCeti.ArrowWalk.length q + 1
@@ -91,7 +91,7 @@ private theorem vertices_reverseArrowWalk {D : Digraph V} {u v : V}
   induction p with
   | nil => rfl
   | @cons x y q e ih =>
-    let e' : D.reverse.AdjHom y x := ⟨(reverse_adj D y x).mpr e.down⟩
+    let e' : D.reverse.AdjHom y x := ⟨reverse_adj.mpr e.down⟩
     change (((TauCeti.ArrowWalk.nil y).cons e').comp (reverseArrowWalk q)).vertices =
       (TauCeti.ArrowWalk.cons q e).vertices.reverse
     rw [TauCeti.ArrowWalk.vertices_nil_cons_comp, ih, TauCeti.ArrowWalk.vertices_cons,

@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 1. **Diffeomorphism invariance of Ricci curvature**: `metricRicciCLM_pullback_of_isInvertible` and
    `metricRicciCLM_pullback`.
-2. **Time-dependent pullback calculus**: chart formula for `lieDerivMetric`
+2. **Time-dependent pullback calculus**: chart formula for `metricLieDeriv`
    (`lieDerivMetric_eq_chartFormula`), joint `C^∞` smoothness of
    `(t, x) ↦ (g_D t).pullback (φ t)` (`contMDiffOn_pullback_timeDependentFlow`), and time
    derivative `hasDerivWithinAt_pullback_timeDependentFlow`.
@@ -196,7 +196,7 @@ private theorem mfderiv_eq_symm_fderiv_extChartAt [I.Boundaryless] {f : M → M}
   have hchart := h1.trans (h2.trans h3)
   rw [trivializationAt_snd_self y u, ← hchart, e.symm_apply_apply_mk hfy_base]
 
-/-- **Chart formula for `lieDerivMetric`**: in the preferred chart centered at `y`,
+/-- **Chart formula for `metricLieDeriv`**: in the preferred chart centered at `y`,
 `(ℒ_W g)_y(v, w) = (D_{z₀} G)(W_ch z₀) v_E w_E + G z₀ (D_{z₀} W_ch v_E) w_E +
 G z₀ v_E (D_{z₀} W_ch w_E)` where `v_E, w_E` are the coordinates of `v, w` at `y`. -/
 theorem lieDerivMetric_eq_chartFormula [I.Boundaryless]
@@ -210,7 +210,7 @@ theorem lieDerivMetric_eq_chartFormula [I.Boundaryless]
     let z₀ := extChartAt I y y
     let vE : E := (e ⟨y, v⟩).2
     let wE : E := (e ⟨y, w⟩).2
-    lieDerivMetric g W y v w =
+    metricLieDeriv g W y v w =
       fderiv ℝ G z₀ (Wch z₀) vE wE +
         G z₀ (fderiv ℝ Wch z₀ vE) wE +
         G z₀ vE (fderiv ℝ Wch z₀ wE) := by
@@ -243,12 +243,12 @@ theorem lieDerivMetric_eq_chartFormula [I.Boundaryless]
     ((g.toNondegenerateMetric.contDiffOn_chartMetric y).contDiffAt
       (extChartAt_target_mem_nhds y)).differentiableAt (by simp)
   have hbasis_eq (j k : ι) :
-      lieDerivMetric g W y (e.localFrame b j y) (e.localFrame b k y) =
+      metricLieDeriv g W y (e.localFrame b j y) (e.localFrame b k y) =
         fderiv ℝ G z₀ (Wch z₀) (b j) (b k) +
           G z₀ (fderiv ℝ Wch z₀ (b j)) (b k) +
           G z₀ (b j) (fderiv ℝ Wch z₀ (b k)) := by
     have hlie_split :
-        lieDerivMetric g W y (e.localFrame b j y) (e.localFrame b k y) =
+        metricLieDeriv g W y (e.localFrame b j y) (e.localFrame b k y) =
           g.inner y (g.toNondegenerateMetric.leviCivitaConnection W y (e.localFrame b j y))
               (e.localFrame b k y) +
             g.inner y (g.toNondegenerateMetric.leviCivitaConnection W y (e.localFrame b k y))
@@ -381,9 +381,9 @@ theorem lieDerivMetric_eq_chartFormula [I.Boundaryless]
     rw [e.symmL_apply hbase, e.symm_apply_apply_mk hbase, map_sum] at h2
     refine h2.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [map_smul, e.symmL_apply hbase, hframe_self j]
-  have hbilin_L : lieDerivMetric g W y v w =
+  have hbilin_L : metricLieDeriv g W y v w =
       ∑ j, ∑ k, b.repr vE j * b.repr wE k *
-        lieDerivMetric g W y (e.localFrame b j y) (e.localFrame b k y) := by
+        metricLieDeriv g W y (e.localFrame b j y) (e.localFrame b k y) := by
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     rw [lieDerivMetric_eq_leviCivita g (fun _ _ _ ↦ rfl) hW]
     conv_lhs => rw [hvec_expand v, hvec_expand w]
@@ -673,7 +673,7 @@ theorem hasDerivWithinAt_pullback_timeDependentFlow [I.Boundaryless] [T2Space M]
     HasDerivWithinAt
       (fun τ ↦ ((g_D τ).pullback (φ τ) (by simpa using (φ τ).contMDiff)
         (fun y ↦ ((φ τ).isInvertible_mfderiv (x := y) (by simp)).injective)).inner x v w)
-      (c + lieDerivMetric (g_D t) (X t) (φ t x)
+      (c + metricLieDeriv (g_D t) (X t) (φ t x)
         (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w)) s t := by
   intro φ
   have hX₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
@@ -854,8 +854,8 @@ theorem hasDerivWithinAt_pullback_timeDependentFlow [I.Boundaryless] [T2Space M]
   have hφt_fun : (φ t : M → M) = timeDependentFlowOf X 0 t :=
     funext (timeDependentFlowDiffeomorph_apply hcomplete le_top hX 0 t)
   have htarget :
-      lieDerivMetric (g_D t) (X t) (φ t x) (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w) =
-        lieDerivMetric (g_D t) (X t) y v' w' := by
+      metricLieDeriv (g_D t) (X t) (φ t x) (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w) =
+        metricLieDeriv (g_D t) (X t) y v' w' := by
     revert hφt_fun
     generalize (φ t : M → M) = f
     rintro rfl
@@ -1019,7 +1019,7 @@ theorem isSmoothRicciFlowOn_pullback_of_ricciDeTurck
     (hpde : ∀ t ∈ Icc 0 T, ∀ (x : M) (v w : TangentSpace I x),
       HasDerivWithinAt (fun τ ↦ (g_D τ).inner x v w)
         (-2 * metricRicciCLM (g_D t) x v w +
-          lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) x v w) (Icc 0 T) t) :
+          metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) x v w) (Icc 0 T) t) :
     ∃ g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
       g 0 = g₀ ∧ IsSmoothRicciFlowOn g (Ico 0 T) := by
   -- 1. Build the negated DeTurck field on `Icc 0 T × M` and extend it smoothly to `ℝ × M`.
@@ -1087,8 +1087,8 @@ theorem isSmoothRicciFlowOn_pullback_of_ricciDeTurck
     have hWt_mdiff : MDiffAt (T% (deTurckField (g_D t) g₀)) (φ t x) :=
       ((contMDiff_deTurckField (g_D t) g₀).mdifferentiable (by simp)) (φ t x)
     have hlie_neg :
-        lieDerivMetric (g_D t) (X t) (φ t x) (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w) =
-          -lieDerivMetric (g_D t) (deTurckField (g_D t) g₀) (φ t x)
+        metricLieDeriv (g_D t) (X t) (φ t x) (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w) =
+          -metricLieDeriv (g_D t) (deTurckField (g_D t) g₀) (φ t x)
             (mfderiv I I (φ t) x v) (mfderiv I I (φ t) x w) := by
       rw [hXt_fun]
       exact lieDerivMetric_neg (g_D t) hWt_mdiff _ _

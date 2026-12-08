@@ -149,7 +149,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- The complex inner product space structure on `TangentSpace 𝓘(ℝ, E) x` induced by a Kähler
 form `σ` (`g_σ(u, v) = σ(u, J_M v)`), using the complex structure `ofComplexManifold E M x`. -/
 @[implicit_reducible]
-def kahlerTangentInnerProductSpace (hσ : σ.IsKahler E) (x : M) :
+def kahlerTangentInnerProductSpace (hσ : σ.IsKahlerForm E) (x : M) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
     InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := by
@@ -167,7 +167,7 @@ def kahlerTangentInnerProductSpace (hσ : σ.IsKahler E) (x : M) :
 
 /-- Scalar multiplication by `Complex.I` in `kahlerTangentInnerProductSpace` is
 `SmoothAlmostComplexStructure.ofComplexManifold E M x`. -/
-theorem kahlerTangentInnerProductSpace_I_smul (hσ : σ.IsKahler E) (x : M)
+theorem kahlerTangentInnerProductSpace_I_smul (hσ : σ.IsKahlerForm E) (x : M)
     (v : TangentSpace 𝓘(ℝ, E) x) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -180,7 +180,7 @@ theorem kahlerTangentInnerProductSpace_I_smul (hσ : σ.IsKahler E) (x : M)
   rw [AlmostComplexStructure.complexInnerProductSpace_smul_def]; simp
 
 /-- The real part of the Kähler Hermitian inner product on `TangentSpace 𝓘(ℝ, E) x` is `g_σ`. -/
-theorem kahlerTangentInnerProductSpace_re_inner (hσ : σ.IsKahler E) (x : M)
+theorem kahlerTangentInnerProductSpace_re_inner (hσ : σ.IsKahlerForm E) (x : M)
     (u v : TangentSpace 𝓘(ℝ, E) x) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -195,7 +195,7 @@ theorem kahlerTangentInnerProductSpace_re_inner (hσ : σ.IsKahler E) (x : M)
 
 /-- Finite-dimensionality over `ℂ` of `TangentSpace 𝓘(ℝ, E) x` under
 `kahlerTangentInnerProductSpace`. -/
-theorem kahlerTangent_finiteDimensional (hσ : σ.IsKahler E) (x : M) :
+theorem kahlerTangent_finiteDimensional (hσ : σ.IsKahlerForm E) (x : M) :
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
     let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -309,7 +309,7 @@ theorem curvatureComplexOp_apply_of_isComplexConnection
 /-- The canonical pointwise Kähler-contracted curvature endomorphism
 `i Λ_σ F_cov(x) : V x →ₗ[ℂ] V x`, computed via `LinearMap.kahlerContraction` on a `ℂ`-orthonormal
 basis of `(TangentSpace 𝓘(ℝ, E) x, g_σ, J_M)`. -/
-def kahlerCurvatureEnd (hσ : σ.IsKahler E) (cov : CovariantDerivative 𝓘(ℝ, E) F V)
+def kahlerCurvatureEnd (hσ : σ.IsKahlerForm E) (cov : CovariantDerivative 𝓘(ℝ, E) F V)
     [ContMDiffCovariantDerivative cov ∞] (x : M) : V x →ₗ[ℂ] V x :=
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -320,7 +320,7 @@ def kahlerCurvatureEnd (hσ : σ.IsKahler E) (cov : CovariantDerivative 𝓘(ℝ
     (stdOrthonormalBasis ℂ (TangentSpace 𝓘(ℝ, E) x)) (curvatureComplexOp cov x)
 
 /-- Defining equation for `kahlerCurvatureEnd`. -/
-theorem kahlerCurvatureEnd_def (hσ : σ.IsKahler E) (cov : CovariantDerivative 𝓘(ℝ, E) F V)
+theorem kahlerCurvatureEnd_def (hσ : σ.IsKahlerForm E) (cov : CovariantDerivative 𝓘(ℝ, E) F V)
     [ContMDiffCovariantDerivative cov ∞] (x : M) :
     kahlerCurvatureEnd hσ cov x =
       let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -332,7 +332,7 @@ theorem kahlerCurvatureEnd_def (hσ : σ.IsKahler E) (cov : CovariantDerivative 
         (stdOrthonormalBasis ℂ (TangentSpace 𝓘(ℝ, E) x)) (curvatureComplexOp cov x) := rfl
 
 /-- If the curvature tensor of `cov` vanishes at `x`, then `kahlerCurvatureEnd hσ cov x = 0`. -/
-theorem kahlerCurvatureEnd_eq_zero_of_curvatureTensor_eq_zero (hσ : σ.IsKahler E)
+theorem kahlerCurvatureEnd_eq_zero_of_curvatureTensor_eq_zero (hσ : σ.IsKahlerForm E)
     (cov : CovariantDerivative 𝓘(ℝ, E) F V) [ContMDiffCovariantDerivative cov ∞] (x : M)
     (hcurv : ∀ (u v : TangentSpace 𝓘(ℝ, E) x) (w : V x),
       (have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -349,7 +349,7 @@ theorem kahlerCurvatureEnd_eq_zero_of_curvatureTensor_eq_zero (hσ : σ.IsKahler
 
 /-- On a Kähler curve (`Module.finrank ℂ E = 1`), `kahlerCurvatureEnd` at `x` is evaluated by
 `i • curvatureComplexOp cov x e₀ (J x e₀)` on any `g_σ`-unit tangent vector `e₀`. -/
-theorem kahlerCurvatureEnd_eq_of_norm_one (hσ : σ.IsKahler E)
+theorem kahlerCurvatureEnd_eq_of_norm_one (hσ : σ.IsKahlerForm E)
     (cov : CovariantDerivative 𝓘(ℝ, E) F V) [ContMDiffCovariantDerivative cov ∞]
     (h1 : Module.finrank ℂ E = 1) (x : M) (e₀ : TangentSpace 𝓘(ℝ, E) x)
     (he₀ : hσ.toContMDiffRiemannianMetric.inner x e₀ e₀ = 1) :
@@ -571,7 +571,7 @@ variable [T2Space M] [FiniteDimensional ℂ F] [ContMDiffVectorBundle ∞ F V �
 /-- A smooth Hermitian metric `(h, hI)` on a holomorphic vector bundle `V` over `(M, σ)` is
 **Hermitian–Einstein with factor `γ ∈ ℝ`** if there exists a smooth Chern connection `cov` for
 `(V, h, hI, ∂bar_V)` satisfying `i Λ_σ F_cov(x) = γ • Id` at every `x : M`. -/
-def IsHermitianEinsteinMetric (hσ : σ.IsKahler E)
+def IsHermitianEinsteinMetric (hσ : σ.IsKahlerForm E)
     (h : Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V)
     (hI : ∀ x (u w : V x), h.inner x (Complex.I • u) (Complex.I • w) = h.inner x u w)
     (γ : ℝ) : Prop :=
@@ -581,7 +581,7 @@ def IsHermitianEinsteinMetric (hσ : σ.IsKahler E)
 
 /-- Characterization of `TauCeti.IsHermitianEinsteinMetric`. -/
 @[simp, grind =]
-theorem isHermitianEinsteinMetric_iff {hσ : σ.IsKahler E}
+theorem isHermitianEinsteinMetric_iff {hσ : σ.IsKahlerForm E}
     {h : Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V}
     {hI : ∀ x (u w : V x), h.inner x (Complex.I • u) (Complex.I • w) = h.inner x u w} {γ : ℝ} :
     IsHermitianEinsteinMetric hσ h hI γ ↔
@@ -593,14 +593,14 @@ variable (F V) in
 /-- A holomorphic vector bundle `V` over `(M, σ)` **admits a Hermitian–Einstein metric** if there
 exist a smooth Hermitian metric `(h, hI)` on `V` and a constant `γ ∈ ℝ` satisfying
 `IsHermitianEinsteinMetric hσ h hI γ`. -/
-def AdmitsHermitianEinsteinMetric (hσ : σ.IsKahler E) : Prop :=
+def AdmitsHermitianEinsteinMetric (hσ : σ.IsKahlerForm E) : Prop :=
   ∃ (h : Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V)
     (hI : ∀ x (u w : V x), h.inner x (Complex.I • u) (Complex.I • w) = h.inner x u w)
     (γ : ℝ), IsHermitianEinsteinMetric hσ h hI γ
 
 /-- Characterization of `TauCeti.AdmitsHermitianEinsteinMetric`. -/
 @[simp, grind =]
-theorem admitsHermitianEinsteinMetric_iff {hσ : σ.IsKahler E} :
+theorem admitsHermitianEinsteinMetric_iff {hσ : σ.IsKahlerForm E} :
     AdmitsHermitianEinsteinMetric F V hσ ↔
       ∃ (h : Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V)
         (hI : ∀ x (u w : V x), h.inner x (Complex.I • u) (Complex.I • w) = h.inner x u w)

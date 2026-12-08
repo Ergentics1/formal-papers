@@ -72,7 +72,7 @@ and higher Hurewicz isomorphisms and Whitehead's theorem on spaces of CW type, w
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyFieldEquiv`,
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyFieldEquiv_def`,
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyFieldEquiv_apply`,
-  `ContinuousMap.IsWeakHomotopyEquivalence.isIso_singularCohomologyMap`,
+  `ContinuousMap.IsWeakHomotopyEquivalence.isIso_singularCohomologyMap_of_cwType`,
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyLinearEquiv`,
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyLinearEquiv_def`,
   `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyLinearEquiv_apply`,
@@ -529,7 +529,7 @@ homotopy equivalence $f \colon X \to Y$ between spaces of CW type, every $k$-lin
 category $\mathcal{C}$ with coproducts, every pair of objects $R, M \in \mathcal{C}$, and every
 degree $n \in \mathbb{N}$, the singular cohomology pullback
 $f^* \colon H^n(Y; R, M) \to H^n(X; R, M)$ is an isomorphism in `ModuleCat k`. -/
-theorem isIso_singularCohomologyMap (hf : f.IsWeakHomotopyEquivalence)
+theorem isIso_singularCohomologyMap_of_cwType (hf : f.IsWeakHomotopyEquivalence)
     {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
     (R : C) (k : Type*) [Ring k] [Linear k C] (M : C) (n : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom f) n) := by

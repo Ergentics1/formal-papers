@@ -324,7 +324,8 @@ theorem hilbertSchmidtNorm_hilbertSchmidtIntegralCLM (K : Lp 𝕜 2 (μ.prod ν)
 /-- **Hilbert–Schmidt inner-product isometry**: $\langle T_{K_1}, T_{K_2} \rangle_{\mathrm{HS}} =
 \langle K_1, K_2 \rangle_{L^2(\mu \otimes \nu)}$. -/
 theorem hilbertSchmidtInner_hilbertSchmidtIntegralCLM (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) :
-    (hilbertSchmidtIntegralCLM K₁).hilbertSchmidtInner (hilbertSchmidtIntegralCLM K₂) =
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        (hilbertSchmidtIntegralCLM K₁) (hilbertSchmidtIntegralCLM K₂) =
       ⟪K₁, K₂⟫_𝕜 :=
   PaperLib.MeasureTheory.hilbertSchmidtInner_hilbertSchmidtIntegralCLM K₁ K₂
 

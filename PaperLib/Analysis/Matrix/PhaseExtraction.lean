@@ -9,26 +9,24 @@ import Mathlib.Tactic
 /-!
 # SVD Top Singular Vector Rayleigh Quotients and Unit-Modulus Phase Extraction
 
-Establishes general complex matrix analysis results for singular value decompositions (SVDs) of
+Establishes complex matrix analysis results for singular value decompositions (SVDs) of
 Hermitian positive-semidefinite matrices, entrywise unit-modulus phase extraction, and rank-one
 Hermitian outer-product indefiniteness:
 
 1. **Unitary column normalization**: every column of `U ∈ Matrix.unitaryGroup (Fin M) ℂ` has
    unit Euclidean norm (`Matrix.sum_norm_sq_unitary_col`).
-2. **SVD eigenvector and Rayleigh quotient optimality**: for any Hermitian positive-semidefinite
-   matrix `A : Matrix (Fin M) (Fin M) ℂ` and any SVD `A = U * diagonal d * V` with `0 ≤ d`,
-   every column `j` of `U` is a unit eigenvector of `A` with eigenvalue `d j`
-   (`Matrix.posSemidef_svd_col_eigenvector`, specialized to column `0` in
-   `Matrix.posSemidef_svd_first_col_eigenvector`). Moreover, for any matrix `A` with an SVD
-   having `0 ≤ d` antitone, `‖star w ⬝ᵥ (A *ᵥ w)‖ ≤ d 0 * ‖w‖₂^2` and
-   `(star w ⬝ᵥ (A *ᵥ w)).re ≤ d 0 * ‖w‖₂^2` for every `w : Fin M → ℂ`
-   (`Matrix.norm_quadForm_le_singularValue_zero`,
-   `Matrix.posSemidef_quadForm_le_singularValue_zero`).
-3. **Orthogonal-projection lower bound and phase extraction**: defines entrywise unit-modulus
-   phase extraction `Matrix.phaseExtract` (`u i / ‖u i‖` for `u i ≠ 0`, `1` otherwise) and proves
-   `d j ≤ d j * ‖u_j‖₁^2 ≤ (star (phaseExtract u_j) ⬝ᵥ (A *ᵥ phaseExtract u_j)).re`
-   (`Matrix.posSemidef_svd_phaseExtract_col_quadForm_ge`, specialized to column `0` in
-   `Matrix.posSemidef_svd_phaseExtract_quadForm_ge`).
+2. **SVD eigenvector and Rayleigh quotient upper bound**: for any Hermitian positive-semidefinite
+   matrix `A : Matrix (Fin M) (Fin M) ℂ` (`0 < M`) and any SVD `A = U * diagonal d * V` with
+   `0 ≤ d`, the first column `u₁` of `U` is an eigenvector of `A` with eigenvalue `d 0`
+   (`Matrix.posSemidef_svd_first_col_eigenvector`). Moreover, for any matrix `A` with an SVD
+   having `0 ≤ d` antitone, `(star w ⬝ᵥ (A *ᵥ w)).re ≤ d 0 * ∑ m, ‖w m‖ ^ 2` for every
+   `w : Fin M → ℂ` (`Matrix.posSemidef_quadForm_le_singularValue_zero`).
+3. **Orthogonal-projection lower bound and phase extraction**: proves the orthogonal-projection
+   lower bound `d₀ * ‖star u₁ ⬝ᵥ w‖ ^ 2 ≤ (star w ⬝ᵥ (A *ᵥ w)).re` for any unit eigenvector `u₁`
+   (`Matrix.posSemidef_quadForm_ge_of_unit_eigenvector`), defines entrywise unit-modulus phase
+   extraction `Matrix.phaseExtract` (`u i / ‖u i‖` for `u i ≠ 0`, `1` otherwise), and proves
+   `d 0 ≤ d 0 * ‖u₁‖₁ ^ 2 ≤ (star (phaseExtract u₁) ⬝ᵥ (A *ᵥ phaseExtract u₁)).re` for the first
+   left singular vector `u₁` (`Matrix.posSemidef_svd_phaseExtract_quadForm_ge`).
 4. **Rank-one Hermitian outer-product indefiniteness**: for any two unit-modulus vectors
    `u, v : Fin M → ℂ` with `‖star v ⬝ᵥ u‖ < M`, the trace-zero Hermitian difference
    `vecMulVec v (star v) - vecMulVec u (star u)` is never positive semidefinite

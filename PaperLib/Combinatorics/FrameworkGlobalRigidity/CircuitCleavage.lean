@@ -11,7 +11,7 @@ Pure-formalization under standard Lean axioms of the basic structural theory of 
 $\mathcal{R}_2$-circuits:
 * `SimpleGraph.addEdge`, `SimpleGraph.oneReduce`, `SimpleGraph.IsPlanarCircuit`,
   `SimpleGraph.IsCritical`, `SimpleGraph.IsCircuitAdm`, `SimpleGraph.IsThreeAdm`, and
-  `SimpleGraph.IsTwoSep`,
+  `PaperLib.FrameworkGlobalRigidity.IsTwoSep`,
 * Exact submodularity and degree-sum identities for `edgeFinsetOn` and `crossEdgeFinset`,
 * Minimum degree $\ge 3$, $2$-vertex-connectivity, equivalence with matroid circuits of
   `G.rigidityMatroid 2`, and the forest property of degree-$3$ vertices,
@@ -20,6 +20,16 @@ $\mathcal{R}_2$-circuits:
 -/
 
 @[expose] public section
+
+namespace PaperLib.FrameworkGlobalRigidity
+
+/-- A $2$-separation `(A, B)` of `G` with separator `{p, q}`. -/
+def IsTwoSep {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (A B : Finset V)
+    (p q : V) : Prop :=
+  A ∪ B = Finset.univ ∧ A ∩ B = {p, q} ∧ p ≠ q ∧ 3 ≤ A.card ∧ 3 ≤ B.card ∧
+    ∀ u ∈ A, u ∉ B → ∀ v ∈ B, v ∉ A → ¬ G.Adj u v
+
+end PaperLib.FrameworkGlobalRigidity
 
 namespace SimpleGraph
 
@@ -89,11 +99,6 @@ def IsThreeAdmAt [Fintype V] [DecidableEq V] (G : SimpleGraph V) (v x y : V) : P
 /-- `v` is $3$-admissible if some pair `x, y` makes `G - v + xy` a $3$-connected circuit. -/
 def IsThreeAdm [Fintype V] [DecidableEq V] (G : SimpleGraph V) (v : V) : Prop :=
   ∃ x y : V, G.IsThreeAdmAt v x y
-
-/-- A $2$-separation `(A, B)` of `G` with separator `{p, q}`. -/
-def IsTwoSep [Fintype V] [DecidableEq V] (G : SimpleGraph V) (A B : Finset V) (p q : V) : Prop :=
-  A ∪ B = Finset.univ ∧ A ∩ B = {p, q} ∧ p ≠ q ∧ 3 ≤ A.card ∧ 3 ≤ B.card ∧
-    ∀ u ∈ A, u ∉ B → ∀ v ∈ B, v ∉ A → ¬ G.Adj u v
 
 /-- The cardinality of the neighbor set equals the vertex degree. -/
 theorem natCard_neighborSet_eq_degree [Fintype V] (G : SimpleGraph V)

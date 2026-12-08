@@ -38,10 +38,10 @@ binomial and uniform Erdős–Rényi random graphs:
   `SimpleGraph.integral_labelledCopyCount_binomialRandom`,
   `SimpleGraph.binomialRandom_real_one_le_labelledCopyCount_le`,
   `SimpleGraph.binomialRandom_real_one_le_labelledCopyCount_le_pow`,
-  `SimpleGraph.binomialRandom_real_isContained_le`,
+  `PaperLib.SimpleGraph.binomialRandom_real_isContained_le`,
   `SimpleGraph.binomialRandom_real_isContained_le_pow`,
   `SimpleGraph.tendsto_binomialRandom_real_one_le_labelledCopyCount`,
-  `SimpleGraph.tendsto_binomialRandom_real_isContained`:
+  `PaperLib.SimpleGraph.tendsto_binomialRandom_real_isContained`:
   expected labelled subgraph copies, Markov upper bounds, and disappearance threshold limits.
 - `SimpleGraph.binomialRandom_real_exists_isNClique_or_isNIndepSet_le`,
   `SimpleGraph.exists_cliqueFree_and_indepSetFree_of_choose_mul_lt_one`,
@@ -57,10 +57,10 @@ binomial and uniform Erdős–Rényi random graphs:
 
 @[expose] public section
 
-namespace SimpleGraph
-
 open MeasureTheory Measure ProbabilityTheory unitInterval
 open scoped ENNReal Finset ProbabilityTheory
+
+namespace SimpleGraph
 
 private lemma card_filter_not_isDiag (V : Type*) [Fintype V] [DecidableEq V] :
     #((Finset.univ : Finset (Sym2 V)).filter (¬ ·.IsDiag)) = (Fintype.card V).choose 2 := by
@@ -129,7 +129,7 @@ theorem integral_edgeSet_ncard_binomialRandom {V : Type*} [Fintype V] (p : unitI
   have hfun : (fun G : SimpleGraph V ↦ (G.edgeSet.ncard : ℝ)) =
       fun G ↦ ∑ e ∈ U, ({G' : SimpleGraph V | e ∈ G'.edgeSet} : Set (SimpleGraph V)).indicator
         (1 : SimpleGraph V → ℝ) G := funext edgeSet_ncard_eq_sum_indicator
-  rw [hfun, ProbabilityTheory.integral_sum_indicator_one G(V, p) U _
+  rw [hfun, PaperLib.ProbabilityTheory.integral_sum_indicator_one G(V, p) U _
     (fun _ _ ↦ (Set.toFinite _).measurableSet)]
   have hsum : ∑ e ∈ U, (G(V, p)).real {G : SimpleGraph V | e ∈ G.edgeSet} =
       ∑ _ ∈ U, (p : ℝ) :=
@@ -197,7 +197,7 @@ theorem integral_labelledCopyCount_binomialRandom {V W : Type*} [Fintype V] [Fin
     rw [← card_injective_hom_eq_labelledCopyCount, card_injective_hom_eq_sum_map_le, Nat.cast_sum]
     refine Finset.sum_congr rfl fun ι _ ↦ ?_
     by_cases hι : H ≤ G.comap ι <;> simp [map_le_iff_le_comap, hι]
-  rw [hfun, ProbabilityTheory.integral_sum_indicator_one G(V, p) Finset.univ _
+  rw [hfun, PaperLib.ProbabilityTheory.integral_sum_indicator_one G(V, p) Finset.univ _
     (fun _ _ ↦ (Set.toFinite _).measurableSet)]
   have hterm : ∀ ι : W ↪ V,
       (G(V, p)).real {G : SimpleGraph V | H ≤ G.comap ι} = (p : ℝ) ^ H.edgeSet.ncard := by
@@ -240,16 +240,6 @@ theorem binomialRandom_real_one_le_labelledCopyCount_le_pow {V W : Type*} [Finty
   refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.2.1 _)
   exact_mod_cast Nat.descFactorial_le_pow (Fintype.card V) (Fintype.card W)
 
-/-- Subgraph containment bound in `H ⊑ G` form (falling factorial). -/
-theorem binomialRandom_real_isContained_le {V W : Type*} [Fintype V] [Fintype W]
-    (p : unitInterval) (H : SimpleGraph W) :
-    (G(V, p)).real {G : SimpleGraph V | H ⊑ G} ≤
-      ((Fintype.card V).descFactorial (Fintype.card W) : ℝ) * (p : ℝ) ^ H.edgeSet.ncard := by
-  have heq : {G : SimpleGraph V | H ⊑ G} = {G : SimpleGraph V | 1 ≤ G.labelledCopyCount H} := by
-    ext G; simp [Nat.one_le_iff_ne_zero]
-  rw [heq]
-  exact binomialRandom_real_one_le_labelledCopyCount_le p H
-
 /-- Subgraph containment bound in `H ⊑ G` form (power bound). -/
 theorem binomialRandom_real_isContained_le_pow {V W : Type*} [Fintype V] [Fintype W]
     (p : unitInterval) (H : SimpleGraph W) :
@@ -275,20 +265,45 @@ theorem tendsto_binomialRandom_real_one_le_labelledCopyCount {W : Type*} [Fintyp
   squeeze_zero (fun _ ↦ measureReal_nonneg)
     (fun r ↦ binomialRandom_real_one_le_labelledCopyCount_le_pow (p r) H) hlim
 
+end MomentsAndRamsey
+
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
+
+/-- Subgraph containment bound in `H ⊑ G` form (falling factorial). -/
+theorem binomialRandom_real_isContained_le {V W : Type*} [Fintype V] [Fintype W]
+    (p : unitInterval) (H : _root_.SimpleGraph W) :
+    (G(V, p)).real {G : _root_.SimpleGraph V | H ⊑ G} ≤
+      ((Fintype.card V).descFactorial (Fintype.card W) : ℝ) * (p : ℝ) ^ H.edgeSet.ncard := by
+  have heq : {G : _root_.SimpleGraph V | H ⊑ G} =
+      {G : _root_.SimpleGraph V | 1 ≤ G.labelledCopyCount H} := by
+    ext G; simp [Nat.one_le_iff_ne_zero]
+  rw [heq]
+  exact binomialRandom_real_one_le_labelledCopyCount_le p H
+
 /-- **Markov disappearance threshold** (`H ⊑ G` form): along any sequence of finite vertex sets
 `V r` and parameters `p r : unitInterval` with
 `(Fintype.card (V r) : ℝ) ^ Fintype.card W * (p r : ℝ) ^ H.edgeSet.ncard → 0`, the probability
 `(G(V r, p r)).real {G | H ⊑ G}` tends to `0`. -/
 theorem tendsto_binomialRandom_real_isContained {W : Type*} [Fintype W]
-    (H : SimpleGraph W) (V : ℕ → Type*) [∀ r, Fintype (V r)] (p : ℕ → unitInterval)
+    (H : _root_.SimpleGraph W) (V : ℕ → Type*) [∀ r, Fintype (V r)] (p : ℕ → unitInterval)
     (hlim : Filter.Tendsto
       (fun r ↦ (Fintype.card (V r) : ℝ) ^ Fintype.card W * (p r : ℝ) ^ H.edgeSet.ncard)
       Filter.atTop (nhds 0)) :
     Filter.Tendsto
-      (fun r ↦ (G(V r, p r)).real {G : SimpleGraph (V r) | H ⊑ G})
+      (fun r ↦ (G(V r, p r)).real {G : _root_.SimpleGraph (V r) | H ⊑ G})
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ ↦ measureReal_nonneg)
     (fun r ↦ binomialRandom_real_isContained_le_pow (p r) H) hlim
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+section MomentsAndRamsey
 
 private def cliqueSpanningGraph {V : Type*} (S : Set V) : SimpleGraph V where
   Adj u v := u ∈ S ∧ v ∈ S ∧ u ≠ v

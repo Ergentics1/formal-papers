@@ -18,7 +18,7 @@ over `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform`):
    (`isCodegreeBounded_def`, `isCodegreeBounded_iff`, `IsCodegreeBounded.mono_const`,
    `IsCodegreeBounded.mono_tau`, `isCodegreeBounded_empty`, `codegree_le_one_of_card_eq`,
    `codegree_complete`, `IsCodegreeBounded.one_le_mul_card_pow`), `SimpleGraph.toUniformHypergraph`
-   bridges and `isCodegreeBounded_toUniformHypergraph`, decidability of `IsStrongIndep`, and
+   bridges and `isCodegreeBounded_toUniformHypergraph`, decidability of `IsWeakIndep`, and
    nontrivial positive/negative witnesses on `Fin 4`.
 2. **Hypergraph container theorem (`hypergraph_container`)**: the universe-polymorphic
    Balogh–Morris–Samotij (2015) / Saxton–Thomason (2015) fingerprint-form hypergraph container
@@ -26,7 +26,7 @@ over `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform`):
    `PaperLib.Combinatorics.HypergraphRegularity.ContainerScythe`.
 3. **Container corollaries**: the bounded container-family theorem
    (`exists_container_family`), supersaturation-to-independent-set counting
-   (`card_isStrongIndep_le_of_supersaturation`), and the simple-graph maximum-degree container
+   (`card_isWeakIndep_le_of_supersaturation`), and the simple-graph maximum-degree container
    corollary (`SimpleGraph.exists_container_family_of_maxDegree`).
 4. **Base cases (under standard Lean axioms)**: exact zero-edge container theorems for `1`-uniform
    hypergraphs
@@ -35,7 +35,7 @@ over `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform`):
    `r`-uniform hypergraphs (`completePartite`, `exists_container_completePartite`).
 5. **Sharpness (under standard Lean axioms) and hypothesis-necessity counterexamples**: the `m`-edge
    perfect matching
-   `matchingHypergraph` (`3 ^ m` strong independent sets, `3 ^ (m - k) ≤ #𝒞 * 2 ^ (m - k)` for
+   `matchingHypergraph` (`3 ^ m` weak independent sets, `3 ^ (m - k) ≤ #𝒞 * 2 ^ (m - k)` for
    any `k`-edge container family, and `not_container_without_codegree_bound` refuting the container
    theorem when the `ℓ = 2` co-degree condition is dropped) and the balanced complete bipartite
    graph `completeBipartite` (`bipartite_container_size_sharpness` proving `2 ≤ #𝒞` and
@@ -49,18 +49,18 @@ over `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform`):
   `isCodegreeBounded_toUniformHypergraph`,
   `exists_nontrivial_isCodegreeBounded_and_not_isCodegreeBounded`
 - `SimpleGraph.card_edges_toUniformHypergraph`, `SimpleGraph.degree_toUniformHypergraph`,
-  `SimpleGraph.isStrongIndep_toUniformHypergraph_iff`,
+  `SimpleGraph.isWeakIndep_toUniformHypergraph_iff`,
   `SimpleGraph.card_edges_induce_toUniformHypergraph`
 - `TauCeti.UniformHypergraph.hypergraph_container`
 - `TauCeti.UniformHypergraph.exists_container_family`,
-  `TauCeti.UniformHypergraph.card_isStrongIndep_le_of_supersaturation`,
+  `TauCeti.UniformHypergraph.card_isWeakIndep_le_of_supersaturation`,
   `SimpleGraph.exists_container_family_of_maxDegree`
 - `TauCeti.UniformHypergraph.exists_container_one_uniform`,
   `TauCeti.UniformHypergraph.exists_container_complete`,
   `TauCeti.UniformHypergraph.completePartite`,
   `TauCeti.UniformHypergraph.exists_container_completePartite`
 - `TauCeti.UniformHypergraph.matchingHypergraph`,
-  `TauCeti.UniformHypergraph.card_isStrongIndep_matchingHypergraph`,
+  `TauCeti.UniformHypergraph.card_isWeakIndep_matchingHypergraph`,
   `TauCeti.UniformHypergraph.card_container_family_matching_ge`,
   `TauCeti.UniformHypergraph.matchingHypergraph_not_container_of_degree_only`,
   `TauCeti.UniformHypergraph.not_container_without_codegree_bound`,
@@ -78,10 +78,10 @@ namespace TauCeti.UniformHypergraph
 
 section CodegreeBounded
 
-/-- Decidability of `H.IsStrongIndep` on a vertex type with decidable equality. -/
-instance instDecidablePredIsStrongIndep {r : ℕ} {V : Type*} [DecidableEq V]
-    (H : UniformHypergraph r V) : DecidablePred H.IsStrongIndep :=
-  fun _ ↦ decidable_of_iff' _ isStrongIndep_iff
+/-- Decidability of `H.IsWeakIndep` on a vertex type with decidable equality. -/
+instance instDecidablePredIsWeakIndep {r : ℕ} {V : Type*} [DecidableEq V]
+    (H : UniformHypergraph r V) : DecidablePred H.IsWeakIndep :=
+  fun _ ↦ decidable_of_iff' _ isWeakIndep_iff
 
 /-- An `r`-uniform hypergraph `H` on a finite vertex type `V` is **`(K, τ)`-codegree bounded**
 (the Balogh–Morris–Samotij / Saxton–Thomason co-degree condition) if for every `1 ≤ ℓ ≤ r` and
@@ -298,12 +298,12 @@ theorem SimpleGraph.card_edges_toUniformHypergraph (G : SimpleGraph V) [Decidabl
     · obtain rfl := mem_singleton.mp hvb
       exact ⟨a, (G.mem_neighborFinset v a).mpr hadj.symm, pair_comm v a⟩
 
-/-- Strong independent sets of `G.toUniformHypergraph` are exactly the independent vertex subsets
+/-- Weak independent sets of `G.toUniformHypergraph` are exactly the independent vertex subsets
 of `G`. -/
-theorem SimpleGraph.isStrongIndep_toUniformHypergraph_iff (G : SimpleGraph V) [DecidableRel G.Adj]
+theorem SimpleGraph.isWeakIndep_toUniformHypergraph_iff (G : SimpleGraph V) [DecidableRel G.Adj]
     {I : Finset V} :
-    G.toUniformHypergraph.IsStrongIndep I ↔ ∀ u ∈ I, ∀ v ∈ I, ¬ G.Adj u v := by
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff]
+    G.toUniformHypergraph.IsWeakIndep I ↔ ∀ u ∈ I, ∀ v ∈ I, ¬ G.Adj u v := by
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff]
   refine ⟨fun h u hu v hv hadj ↦ ?_, fun h e he hsub ↦ ?_⟩
   · exact h {u, v} (SimpleGraph.insert_mem_toUniformHypergraph_edges.mpr hadj)
       (insert_subset hu (singleton_subset_iff.mpr hv))
@@ -363,7 +363,7 @@ theorem exists_nontrivial_isCodegreeBounded_and_not_isCodegreeBounded :
 for every uniformity `r ≥ 1` and constants `K > 0`, `ε > 0`, there exists `C > 0` (depending only
 on `r`, `K`, and `ε`) such that every `(K, τ)`-codegree bounded `r`-uniform hypergraph `H` on a
 finite vertex type `V` with `0 < τ ≤ 1` admits a fingerprint map `f : Finset V → Finset V` and a
-container map `g : Finset V → Finset V` such that every strong independent set `I` of `H` satisfies
+container map `g : Finset V → Finset V` such that every weak independent set `I` of `H` satisfies
 `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and
 `#(H.induce (g (f I))).edges ≤ ε * #H.edges`. -/
 theorem hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
@@ -373,7 +373,7 @@ theorem hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
         (H : UniformHypergraph r V) {τ : ℝ},
         0 < τ → τ ≤ 1 → H.IsCodegreeBounded K τ →
         ∃ (f g : Finset V → Finset V),
-          ∀ I : Finset V, H.IsStrongIndep I →
+          ∀ I : Finset V, H.IsWeakIndep I →
             f I ⊆ I ∧
             (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
             I ⊆ g (f I) ∧
@@ -383,7 +383,7 @@ theorem hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
 /-! ### Container corollaries -/
 
 /-- **Container-family cardinality bound**: every `(K, τ)`-codegree bounded `r`-uniform hypergraph
-`H` (`1 ≤ r`, `0 < τ ≤ 1`) admits a family `𝒞` of containers covering all strong independent sets,
+`H` (`1 ≤ r`, `0 < τ ≤ 1`) admits a family `𝒞` of containers covering all weak independent sets,
 each inducing at most `ε * #H.edges` hyperedges, with
 `#𝒞 ≤ ∑_{j ≤ ⌊C * τ * |V|⌋₊} |V|.choose j`. -/
 theorem exists_container_family.{u} {r : ℕ} (hr : 1 ≤ r)
@@ -393,14 +393,14 @@ theorem exists_container_family.{u} {r : ℕ} (hr : 1 ≤ r)
         (H : UniformHypergraph r V) {τ : ℝ},
         0 < τ → τ ≤ 1 → H.IsCodegreeBounded K τ →
         ∃ 𝒞 : Finset (Finset V),
-          (∀ I : Finset V, H.IsStrongIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
+          (∀ I : Finset V, H.IsWeakIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
           (∀ A ∈ 𝒞, (#(H.induce A).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
           #𝒞 ≤ ∑ j ∈ Finset.range (⌊C * τ * (Fintype.card V : ℝ)⌋₊ + 1),
             (Fintype.card V).choose j := by
   rcases hypergraph_container.{u} hr hK hε with ⟨C, hC, hcont⟩
   refine ⟨C, hC, fun {V} _ _ H {τ} hτ0 hτ1 hbdd ↦ ?_⟩
   rcases hcont H hτ0 hτ1 hbdd with ⟨f, g, hfg⟩
-  let 𝒮 : Finset (Finset V) := (univ.filter fun I : Finset V ↦ H.IsStrongIndep I).image f
+  let 𝒮 : Finset (Finset V) := (univ.filter fun I : Finset V ↦ H.IsWeakIndep I).image f
   refine ⟨𝒮.image g, ?_, ?_, ?_⟩
   · intro I hI
     exact ⟨g (f I), mem_image_of_mem g (mem_image_of_mem f (mem_filter.mpr ⟨mem_univ I, hI⟩)),
@@ -426,16 +426,16 @@ theorem exists_container_family.{u} {r : ℕ} (hr : 1 ≤ r)
 
 /-- **Supersaturation-to-independent-set counting corollary**: if every subset `A : Finset V` of
 size `> m` induces strictly more than `ε * #H.edges` hyperedges of a `(K, τ)`-codegree bounded
-`r`-uniform hypergraph `H` (`1 ≤ r`, `0 < τ ≤ 1`), then the total number of strong independent sets
+`r`-uniform hypergraph `H` (`1 ≤ r`, `0 < τ ≤ 1`), then the total number of weak independent sets
 of `H` is at most `(∑_{j ≤ ⌊C * τ * |V|⌋₊} |V|.choose j) * 2 ^ m`. -/
-theorem card_isStrongIndep_le_of_supersaturation.{u} {r : ℕ} (hr : 1 ≤ r)
+theorem card_isWeakIndep_le_of_supersaturation.{u} {r : ℕ} (hr : 1 ≤ r)
     {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
         (H : UniformHypergraph r V) {τ : ℝ} {m : ℕ},
         0 < τ → τ ≤ 1 → H.IsCodegreeBounded K τ →
         (∀ A : Finset V, m < #A → ε * (#H.edges : ℝ) < (#(H.induce A).edges : ℝ)) →
-        #{I : Finset V | H.IsStrongIndep I} ≤
+        #{I : Finset V | H.IsWeakIndep I} ≤
           (∑ j ∈ Finset.range (⌊C * τ * (Fintype.card V : ℝ)⌋₊ + 1),
             (Fintype.card V).choose j) * 2 ^ m := by
   rcases exists_container_family.{u} hr hK hε with ⟨C, hC, hfam⟩
@@ -444,11 +444,11 @@ theorem card_isStrongIndep_le_of_supersaturation.{u} {r : ℕ} (hr : 1 ≤ r)
   have hAcard : ∀ A ∈ 𝒞, #A ≤ m := fun A hA ↦ by
     by_contra! hlt
     exact not_lt_of_ge (hedge A hA) (hsup A hlt)
-  have hsub : (univ.filter fun I : Finset V ↦ H.IsStrongIndep I) ⊆ 𝒞.biUnion Finset.powerset := by
+  have hsub : (univ.filter fun I : Finset V ↦ H.IsWeakIndep I) ⊆ 𝒞.biUnion Finset.powerset := by
     intro I hI
     rcases hcov I (mem_filter.mp hI).2 with ⟨A, hA, hIA⟩
     exact mem_biUnion.mpr ⟨A, hA, mem_powerset.mpr hIA⟩
-  calc #{I : Finset V | H.IsStrongIndep I}
+  calc #{I : Finset V | H.IsWeakIndep I}
       ≤ #(𝒞.biUnion Finset.powerset) := card_le_card hsub
     _ ≤ ∑ A ∈ 𝒞, #A.powerset := card_biUnion_le
     _ = ∑ A ∈ 𝒞, 2 ^ #A := sum_congr rfl fun A _ ↦ card_powerset A
@@ -484,7 +484,7 @@ theorem SimpleGraph.exists_container_family_of_maxDegree.{u}
   refine ⟨C, hC, fun {V} _ _ G _ {τ} hτ0 hτ1 hdeg hpair ↦ ?_⟩
   have hbdd := TauCeti.UniformHypergraph.isCodegreeBounded_toUniformHypergraph G hdeg hpair
   rcases hfam G.toUniformHypergraph hτ0 hτ1 hbdd with ⟨𝒞, hcov, hedge, hcard⟩
-  refine ⟨𝒞, fun I hI ↦ hcov I ((SimpleGraph.isStrongIndep_toUniformHypergraph_iff G).mpr hI),
+  refine ⟨𝒞, fun I hI ↦ hcov I ((SimpleGraph.isWeakIndep_toUniformHypergraph_iff G).mpr hI),
     fun A hA ↦ ?_, hcard⟩
   have h := hedge A hA
   rwa [SimpleGraph.card_edges_induce_toUniformHypergraph,
@@ -498,19 +498,19 @@ section BaseCases
 
 /-- **Exact container theorem for `1`-uniform hypergraphs**: every `1`-uniform hypergraph `H` on a
 finite vertex type `V` admits a single zero-edge container (with empty fingerprint `f _ = ∅`)
-covering every strong independent set of `H`. -/
+covering every weak independent set of `H`. -/
 theorem exists_container_one_uniform {V : Type*} [Finite V] [DecidableEq V]
     (H : UniformHypergraph 1 V) :
     ∃ (f g : Finset V → Finset V),
       (∀ I : Finset V, f I = ∅) ∧
-      ∀ I : Finset V, H.IsStrongIndep I →
+      ∀ I : Finset V, H.IsWeakIndep I →
         f I ⊆ I ∧ I ⊆ g (f I) ∧ (H.induce (g (f I))).edges = ∅ := by
   have hfin : Fintype V := Fintype.ofFinite V
   refine ⟨fun _ ↦ ∅, fun _ ↦ (@univ V hfin).filter fun v : V ↦ ({v} : Finset V) ∉ H.edges,
     fun _ ↦ rfl, fun I hI ↦ ⟨empty_subset I, ?_, ?_⟩⟩
   · intro v hv
     refine mem_filter.mpr ⟨@mem_univ V hfin v, fun hmem ↦ ?_⟩
-    exact isStrongIndep_iff.mp hI {v} hmem (singleton_subset_iff.mpr hv)
+    exact isWeakIndep_iff.mp hI {v} hmem (singleton_subset_iff.mpr hv)
   · rw [eq_empty_iff_forall_notMem]
     intro e he
     rcases mem_induce_edges_iff.mp he with ⟨heH, hsub⟩
@@ -542,7 +542,7 @@ theorem exists_container_complete {r : ℕ} (hr : 1 ≤ r) {V : Type*} [Fintype 
     {K τ : ℝ} (hτ : 0 ≤ τ) (hbdd : (complete r V).IsCodegreeBounded K τ) :
     0 < (r : ℝ) * max 1 K ∧
     ∃ (f g : Finset V → Finset V),
-      ∀ I : Finset V, (complete r V).IsStrongIndep I →
+      ∀ I : Finset V, (complete r V).IsWeakIndep I →
         f I ⊆ I ∧
         (#(f I) : ℝ) ≤ ((r : ℝ) * max 1 K) * τ * (Fintype.card V : ℝ) ∧
         I ⊆ g (f I) ∧
@@ -557,11 +557,11 @@ theorem exists_container_complete {r : ℕ} (hr : 1 ≤ r) {V : Type*} [Fintype 
     · rw [induce_univ, ← card_eq_zero, card_edges_complete, Nat.choose_eq_zero_of_lt hlt]
   · push Not at hlt
     refine ⟨id, id, fun I hI ↦ ⟨Subset.rfl, ?_, Subset.rfl,
-      isStrongIndep_induce_edges_eq_empty_iff.mpr hI⟩⟩
+      isWeakIndep_induce_edges_eq_empty_iff.mpr hI⟩⟩
     have hIlt : #I < r := by
       by_contra! hge
       rcases exists_subset_card_eq hge with ⟨e, heI, her⟩
-      exact isStrongIndep_iff.mp hI e (mem_edges_complete.mpr her) heI
+      exact isWeakIndep_iff.mp hI e (mem_edges_complete.mpr her) heI
     by_cases hr1 : r = 1
     · subst hr1
       have hI0 : #I = 0 := by omega
@@ -643,11 +643,11 @@ class. -/
 
 /-- **Complete `r`-partite `r`-uniform hypergraph base case**: for every color assignment
 `c : V → Fin r` on a finite vertex type `V`, `completePartite c` admits a container family `𝒞` of
-at most `r` zero-edge containers covering every strong independent set. -/
+at most `r` zero-edge containers covering every weak independent set. -/
 theorem exists_container_completePartite {r : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
     (c : V → Fin r) :
     ∃ 𝒞 : Finset (Finset V),
-      (∀ I : Finset V, (completePartite c).IsStrongIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
+      (∀ I : Finset V, (completePartite c).IsWeakIndep I → ∃ A ∈ 𝒞, I ⊆ A) ∧
       (∀ A ∈ 𝒞, ((completePartite c).induce A).edges = ∅) ∧
       #𝒞 ≤ r := by
   let 𝒞 : Finset (Finset V) := univ.image fun i : Fin r ↦ univ.filter fun v : V ↦ c v ≠ i
@@ -667,7 +667,7 @@ theorem exists_container_completePartite {r : ℕ} {V : Type*} [Fintype V] [Deci
       have heimg : e.image c = univ := by
         ext i; simp only [e, image_image, mem_image, mem_univ, true_and, iff_true]
         exact ⟨i, hφc i⟩
-      exact isStrongIndep_iff.mp hI e (mem_edges_completePartite_iff.mpr ⟨hecard, heimg⟩) heI
+      exact isWeakIndep_iff.mp hI e (mem_edges_completePartite_iff.mpr ⟨hecard, heimg⟩) heI
     have hssub : I.image c ⊂ univ := Finset.ssubset_iff_subset_ne.mpr ⟨subset_univ _, hnot⟩
     rcases exists_of_ssubset hssub with ⟨i, _, hi⟩
     refine ⟨univ.filter fun v : V ↦ c v ≠ i, mem_image_of_mem _ (mem_univ i), fun v hv ↦ ?_⟩
@@ -744,11 +744,11 @@ private lemma matchingEdge_injective (m : ℕ) :
       · exact mem_insert_of_mem (mem_singleton_self _)
   rw [hfilt, card_singleton]
 
-/-- A subset `I` of `Fin m × Fin 2` is strongly independent in `matchingHypergraph m` iff it
+/-- A subset `I` of `Fin m × Fin 2` is weakly independent in `matchingHypergraph m` iff it
 contains no matched pair `{(i, 0), (i, 1)}`. -/
-lemma isStrongIndep_matchingHypergraph_iff {m : ℕ} {I : Finset (Fin m × Fin 2)} :
-    (matchingHypergraph m).IsStrongIndep I ↔ ∀ i : Fin m, ¬ ((i, 0) ∈ I ∧ (i, 1) ∈ I) := by
-  rw [isStrongIndep_iff]
+lemma isWeakIndep_matchingHypergraph_iff {m : ℕ} {I : Finset (Fin m × Fin 2)} :
+    (matchingHypergraph m).IsWeakIndep I ↔ ∀ i : Fin m, ¬ ((i, 0) ∈ I ∧ (i, 1) ∈ I) := by
+  rw [isWeakIndep_iff]
   refine ⟨fun h i ⟨h0, h1⟩ ↦ ?_, fun h e he hsub ↦ ?_⟩
   · exact h {(i, 0), (i, 1)} (mem_edges_matchingHypergraph_iff.mpr ⟨i, rfl⟩)
       (insert_subset h0 (singleton_subset_iff.mpr h1))
@@ -760,11 +760,11 @@ private def matchingCode {m : ℕ} (I : Finset (Fin m × Fin 2)) : Fin m → Fin
     else if (i, (1 : Fin 2)) ∈ I then (2 : Fin 3) else 0
 
 private lemma matchingCode_eq_imp {m : ℕ} {I₁ I₂ : Finset (Fin m × Fin 2)}
-    (hI₁ : (matchingHypergraph m).IsStrongIndep I₁)
-    (hI₂ : (matchingHypergraph m).IsStrongIndep I₂)
+    (hI₁ : (matchingHypergraph m).IsWeakIndep I₁)
+    (hI₂ : (matchingHypergraph m).IsWeakIndep I₂)
     (hEq : matchingCode I₁ = matchingCode I₂) : I₁ = I₂ := by
-  have hi₁ := isStrongIndep_matchingHypergraph_iff.mp hI₁
-  have hi₂ := isStrongIndep_matchingHypergraph_iff.mp hI₂
+  have hi₁ := isWeakIndep_matchingHypergraph_iff.mp hI₁
+  have hi₂ := isWeakIndep_matchingHypergraph_iff.mp hI₂
   ext ⟨i, b⟩
   have hfi : matchingCode I₁ i = matchingCode I₂ i := congrFun hEq i
   simp only [matchingCode] at hfi
@@ -782,18 +782,18 @@ private lemma matchingCode_eq_imp {m : ℕ} {I₁ I₂ : Finset (Fin m × Fin 2)
       simp only [h02, h1, h2, ↓reduceIte] at hfi; split_ifs at hfi <;> exact absurd hfi (by decide)
     · exact iff_of_false h1 h2
 
-/-- The `m`-edge perfect matching `matchingHypergraph m` has exactly `3 ^ m` strong independent
+/-- The `m`-edge perfect matching `matchingHypergraph m` has exactly `3 ^ m` weak independent
 sets. -/
-theorem card_isStrongIndep_matchingHypergraph (m : ℕ) :
-    #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I} = 3 ^ m := by
-  have hbij : #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I} =
+theorem card_isWeakIndep_matchingHypergraph (m : ℕ) :
+    #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I} = 3 ^ m := by
+  have hbij : #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I} =
       #(univ : Finset (Fin m → Fin 3)) := by
     refine card_bij (fun I _ ↦ matchingCode I) (fun _ _ ↦ mem_univ _)
       (fun _ h₁ _ h₂ hEq ↦ matchingCode_eq_imp (mem_filter.mp h₁).2 (mem_filter.mp h₂).2 hEq) ?_
     intro s _
     let I : Finset (Fin m × Fin 2) :=
       univ.filter fun p ↦ (p.2 = 0 ∧ s p.1 = 1) ∨ (p.2 = 1 ∧ s p.1 = 2)
-    refine ⟨I, mem_filter.mpr ⟨mem_univ I, isStrongIndep_matchingHypergraph_iff.mpr ?_⟩, ?_⟩
+    refine ⟨I, mem_filter.mpr ⟨mem_univ I, isWeakIndep_matchingHypergraph_iff.mpr ?_⟩, ?_⟩
     · intro i ⟨h0, h1⟩
       have hs0 : s i = 1 := by
         rcases (mem_filter.mp h0).2 with ⟨_, h⟩ | ⟨h, _⟩
@@ -811,15 +811,15 @@ theorem card_isStrongIndep_matchingHypergraph (m : ℕ) :
       fin_cases c <;> simp [matchingCode, h0, h1, hsi]
   rw [hbij, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
 
-private lemma card_isStrongIndep_subset_matching_le {m k : ℕ} (hkm : k ≤ m)
+private lemma card_isWeakIndep_subset_matching_le {m k : ℕ} (hkm : k ≤ m)
     {A : Finset (Fin m × Fin 2)} (hA : #((matchingHypergraph m).induce A).edges ≤ k) :
-    #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I ∧ I ⊆ A} ≤
+    #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I ∧ I ⊆ A} ≤
       3 ^ k * 2 ^ (m - k) := by
   let ch : Fin m → Finset (Fin 3) := fun i ↦
     univ.filter fun c : Fin 3 ↦
       c = 0 ∨ (c = 1 ∧ (i, (0 : Fin 2)) ∈ A) ∨ (c = 2 ∧ (i, (1 : Fin 2)) ∈ A)
   have hinj :
-      #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I ∧ I ⊆ A} ≤
+      #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I ∧ I ⊆ A} ≤
         #(Fintype.piFinset ch) := by
     refine card_le_card_of_injOn matchingCode ?_
       (fun _ h₁ _ h₂ hEq ↦
@@ -892,34 +892,34 @@ private lemma card_isStrongIndep_subset_matching_le {m k : ℕ} (hkm : k ≤ m)
 independent set of `matchingHypergraph m` and each container `A ∈ 𝒞` induces at most `k` matching
 edges, then `3 ^ (m - k) ≤ #𝒞 * 2 ^ (m - k)`. -/
 theorem card_container_family_matching_ge {m k : ℕ} {𝒞 : Finset (Finset (Fin m × Fin 2))}
-    (hcov : ∀ I : Finset (Fin m × Fin 2), (matchingHypergraph m).IsStrongIndep I → ∃ A ∈ 𝒞, I ⊆ A)
+    (hcov : ∀ I : Finset (Fin m × Fin 2), (matchingHypergraph m).IsWeakIndep I → ∃ A ∈ 𝒞, I ⊆ A)
     (hedge : ∀ A ∈ 𝒞, #((matchingHypergraph m).induce A).edges ≤ k) :
     3 ^ (m - k) ≤ #𝒞 * 2 ^ (m - k) := by
   by_cases hmk : m ≤ k
   · rw [Nat.sub_eq_zero_of_le hmk, pow_zero, pow_zero, mul_one]
-    rcases hcov ∅ (isStrongIndep_empty _ (by omega)) with ⟨A, hA, _⟩
+    rcases hcov ∅ (isWeakIndep_empty _ (by omega)) with ⟨A, hA, _⟩
     exact card_pos.mpr ⟨A, hA⟩
   · push Not at hmk
     have hkm : k ≤ m := hmk.le
     have hcover : (univ.filter fun I : Finset (Fin m × Fin 2) ↦
-          (matchingHypergraph m).IsStrongIndep I) ⊆
+          (matchingHypergraph m).IsWeakIndep I) ⊆
         𝒞.biUnion fun A ↦ univ.filter fun I ↦
-          (matchingHypergraph m).IsStrongIndep I ∧ I ⊆ A := by
+          (matchingHypergraph m).IsWeakIndep I ∧ I ⊆ A := by
       intro I hI
       have hIs := (mem_filter.mp hI).2
       rcases hcov I hIs with ⟨A, hA, hIA⟩
       exact mem_biUnion.mpr ⟨A, hA, mem_filter.mpr ⟨mem_univ I, hIs, hIA⟩⟩
     have htotal : 3 ^ m ≤ #𝒞 * (3 ^ k * 2 ^ (m - k)) := by
       calc 3 ^ m
-          = #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I} :=
-            (card_isStrongIndep_matchingHypergraph m).symm
+          = #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I} :=
+            (card_isWeakIndep_matchingHypergraph m).symm
         _ ≤ #(𝒞.biUnion fun A ↦ univ.filter fun I ↦
-              (matchingHypergraph m).IsStrongIndep I ∧ I ⊆ A) := card_le_card hcover
+              (matchingHypergraph m).IsWeakIndep I ∧ I ⊆ A) := card_le_card hcover
         _ ≤ ∑ A ∈ 𝒞,
-              #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsStrongIndep I ∧ I ⊆ A} :=
+              #{I : Finset (Fin m × Fin 2) | (matchingHypergraph m).IsWeakIndep I ∧ I ⊆ A} :=
             card_biUnion_le
         _ ≤ ∑ _A ∈ 𝒞, 3 ^ k * 2 ^ (m - k) :=
-            sum_le_sum fun A hA ↦ card_isStrongIndep_subset_matching_le hkm (hedge A hA)
+            sum_le_sum fun A hA ↦ card_isWeakIndep_subset_matching_le hkm (hedge A hA)
         _ = #𝒞 * (3 ^ k * 2 ^ (m - k)) := by rw [sum_const, smul_eq_mul]
     have hpow3 : 3 ^ m = 3 ^ k * 3 ^ (m - k) := by rw [← pow_add, Nat.add_sub_of_le hkm]
     rw [hpow3, mul_left_comm] at htotal
@@ -936,7 +936,7 @@ theorem matchingHypergraph_not_container_of_degree_only {K ε C : ℝ}
         ((matchingHypergraph m).codegree {v} : ℝ) * (Fintype.card (Fin m × Fin 2) : ℝ) ≤
           K * (#(matchingHypergraph m).edges : ℝ)) ∧
       ¬ ∃ (f g : Finset (Fin m × Fin 2) → Finset (Fin m × Fin 2)),
-        ∀ I : Finset (Fin m × Fin 2), (matchingHypergraph m).IsStrongIndep I →
+        ∀ I : Finset (Fin m × Fin 2), (matchingHypergraph m).IsWeakIndep I →
           f I ⊆ I ∧
           (#(f I) : ℝ) ≤ C * τ * (Fintype.card (Fin m × Fin 2) : ℝ) ∧
           I ⊆ g (f I) ∧
@@ -951,7 +951,7 @@ theorem matchingHypergraph_not_container_of_degree_only {K ε C : ℝ}
       Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
     norm_num; linarith
   · rintro ⟨f, g, hfg⟩
-    have hf_empty : ∀ I : Finset (Fin 1 × Fin 2), (matchingHypergraph 1).IsStrongIndep I →
+    have hf_empty : ∀ I : Finset (Fin 1 × Fin 2), (matchingHypergraph 1).IsWeakIndep I →
         f I = ∅ := fun I hI ↦ by
       have hcardR : (#(f I) : ℝ) ≤ C * τ * (Fintype.card (Fin 1 × Fin 2) : ℝ) := (hfg I hI).2.1
       have hlt1 : C * τ * (Fintype.card (Fin 1 × Fin 2) : ℝ) < 1 := by
@@ -962,13 +962,13 @@ theorem matchingHypergraph_not_container_of_degree_only {K ε C : ℝ}
         rw [hsimp] at hmul; norm_num; linarith
       have hnat : #(f I) < 1 := by exact_mod_cast hcardR.trans_lt hlt1
       exact card_eq_zero.mp (by omega)
-    have hcov : ∀ I : Finset (Fin 1 × Fin 2), (matchingHypergraph 1).IsStrongIndep I →
+    have hcov : ∀ I : Finset (Fin 1 × Fin 2), (matchingHypergraph 1).IsWeakIndep I →
         ∃ A ∈ ({g ∅} : Finset (Finset (Fin 1 × Fin 2))), I ⊆ A := fun I hI ↦
       ⟨g ∅, mem_singleton_self _, hf_empty I hI ▸ (hfg I hI).2.2.1⟩
     have hedge : ∀ A ∈ ({g ∅} : Finset (Finset (Fin 1 × Fin 2))),
         #((matchingHypergraph 1).induce A).edges ≤ 0 := fun A hA ↦ by
       rw [mem_singleton.mp hA]
-      have h0I : (matchingHypergraph 1).IsStrongIndep ∅ := isStrongIndep_empty _ (by omega)
+      have h0I : (matchingHypergraph 1).IsWeakIndep ∅ := isWeakIndep_empty _ (by omega)
       have hle := (hfg ∅ h0I).2.2.2
       rw [hf_empty ∅ h0I, card_edges_matchingHypergraph] at hle
       have hlt : (#((matchingHypergraph 1).induce (g ∅)).edges : ℝ) < 1 := by
@@ -992,7 +992,7 @@ theorem not_container_without_codegree_bound {K ε : ℝ} (hK : 2 ≤ K) (hε : 
         (∀ T : Finset V, #T = 1 →
           (H.codegree T : ℝ) * (Fintype.card V : ℝ) ≤ K * (#H.edges : ℝ)) →
         ∃ (f g : Finset V → Finset V),
-          ∀ I : Finset V, H.IsStrongIndep I →
+          ∀ I : Finset V, H.IsWeakIndep I →
             f I ⊆ I ∧
             (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
             I ⊆ g (f I) ∧
@@ -1100,14 +1100,14 @@ lemma mem_edges_completeBipartite_iff {m : ℕ} {e : Finset (Fin m ⊕ Fin m)} :
 
 /-- **Bipartite container-size sharpness (`K_{m, m}`)**: for every `2 ≤ m`, `completeBipartite m`
 is `(2, 2 / m)`-codegree bounded with valid container parameter `0 < 2 / m ≤ 1`, yet any container
-family `𝒞` covering all strong independent sets with strictly fewer than `#edges` hyperedges in
+family `𝒞` covering all weak independent sets with strictly fewer than `#edges` hyperedges in
 each container must have `2 ≤ #𝒞` and contain a container of size at least `m`. -/
 theorem bipartite_container_size_sharpness {m : ℕ} (hm : 2 ≤ m) :
     0 < (2 : ℝ) / (m : ℝ) ∧
     (2 : ℝ) / (m : ℝ) ≤ 1 ∧
     (completeBipartite m).IsCodegreeBounded 2 ((2 : ℝ) / (m : ℝ)) ∧
     ∀ 𝒞 : Finset (Finset (Fin m ⊕ Fin m)),
-      (∀ I : Finset (Fin m ⊕ Fin m), (completeBipartite m).IsStrongIndep I → ∃ A ∈ 𝒞, I ⊆ A) →
+      (∀ I : Finset (Fin m ⊕ Fin m), (completeBipartite m).IsWeakIndep I → ∃ A ∈ 𝒞, I ⊆ A) →
       (∀ A ∈ 𝒞, #((completeBipartite m).induce A).edges < #(completeBipartite m).edges) →
       2 ≤ #𝒞 ∧ ∃ A ∈ 𝒞, m ≤ #A := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1132,13 +1132,13 @@ theorem bipartite_container_size_sharpness {m : ℕ} (hm : 2 ≤ m) :
   · intro 𝒞 hcov hedge
     let L : Finset (Fin m ⊕ Fin m) := univ.image Sum.inl
     let R : Finset (Fin m ⊕ Fin m) := univ.image Sum.inr
-    have hL_indep : (completeBipartite m).IsStrongIndep L :=
-        isStrongIndep_iff.mpr fun e he hsub ↦ by
+    have hL_indep : (completeBipartite m).IsWeakIndep L :=
+        isWeakIndep_iff.mpr fun e he hsub ↦ by
       rcases mem_edges_completeBipartite_iff.mp he with ⟨i, j, rfl⟩
       rcases mem_image.mp (hsub (mem_insert_of_mem (mem_singleton_self _))) with ⟨_, _, hEq⟩
       exact Sum.inl_ne_inr hEq
-    have hR_indep : (completeBipartite m).IsStrongIndep R :=
-        isStrongIndep_iff.mpr fun e he hsub ↦ by
+    have hR_indep : (completeBipartite m).IsWeakIndep R :=
+        isWeakIndep_iff.mpr fun e he hsub ↦ by
       rcases mem_edges_completeBipartite_iff.mp he with ⟨i, j, rfl⟩
       rcases mem_image.mp (hsub (mem_insert_self _ _)) with ⟨_, _, hEq⟩
       exact Sum.inr_ne_inl hEq

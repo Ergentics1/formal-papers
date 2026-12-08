@@ -25,6 +25,8 @@ open scoped ENNReal NNReal InnerProductSpace
 
 namespace ProbabilityTheory
 
+open PaperLib.Probability.RandomMatrixUniversality
+
 private lemma integral_exp_neg_mul_Ioi_zero {a : ℝ} (ha : 0 < a) :
     ∫ x in Set.Ioi (0 : ℝ), Real.exp (-a * x) = a⁻¹ := by
   have h := integral_exp_mul_Ioi (neg_lt_zero.mpr ha) 0

@@ -693,7 +693,8 @@ private lemma poincare_scale_ratio_expansion {α : ℝ} (hα : 0 < α) (β : ℝ
   | succ k ih =>
     obtain ⟨b, hbk, hb0, hb_exp⟩ := ih
     have hpsi : (fun n : ℕ ↦ (n : ℝ)⁻¹) =o[atTop] (fun _ : ℕ ↦ (1 : ℝ)) :=
-      (Asymptotics.isAsymptoticScale_inv_pow_atTop 0).comp_tendsto tendsto_natCast_atTop_atTop
+      (Asymptotics.isAsymptoticScale_inv_pow_atTop.isLittleO 0).comp_tendsto
+          tendsto_natCast_atTop_atTop
         |>.congr' (Eventually.of_forall fun _ ↦ by simp) (Eventually.of_forall fun _ ↦ by simp)
     have hb_exp' : Asymptotics.HasAllOrdersPoincareExpansion atTop
         (fun m (n : ℕ) ↦ ((n : ℝ)⁻¹) ^ m)

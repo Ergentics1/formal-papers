@@ -652,22 +652,22 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
     exact hχB.2.2.2 _ ((hLB.2.2.2.1 _ _).mpr hf)
 
 /-- Helper: deleting an off-cycle `false`-side edge from a finite planar map `(H, RH)` with
-Jordan side coloring `χ` preserves `IsPlanarMap`, `IsClosedSeqWalk L`, `IsCycleSide`, and leaves
-every `true`-side face completely identical. -/
+Jordan side coloring `χ` preserves `RotationScheme.IsPlanarMap`, `IsClosedSeqWalk L`,
+`IsCycleSide`, and leaves every `true`-side face completely identical. -/
 private lemma deleteEdgeDart_false_side [Finite V] {H : SimpleGraph V} {RH : H.RotationScheme}
-    (hPH : IsPlanarMap RH) {L : List V} (hcl : H.IsClosedSeqWalk L) (hlen : 3 ≤ L.length)
+    (hPH : RH.IsPlanarMap) {L : List V} (hcl : H.IsClosedSeqWalk L) (hlen : 3 ≤ L.length)
     {χ : H.Dart → Bool} (hχ : IsCycleSide RH L χ)
     {d₁ : H.Dart} (hd₁_off : d₁.edge ∉ cycleEdgeSet L) (hd₁_false : χ d₁ = false) :
     let H' := H.deleteEdges {d₁.edge}
     let RH' := RH.deleteEdgeDart d₁
     let e := deleteEdgeDartEquiv H d₁.edge
     let χ' : H'.Dart → Bool := fun d' ↦ χ (e d').1
-    IsPlanarMap RH' ∧ H'.IsClosedSeqWalk L ∧ IsCycleSide RH' L χ' ∧
+    RH'.IsPlanarMap ∧ H'.IsClosedSeqWalk L ∧ IsCycleSide RH' L χ' ∧
     ∀ d' : H'.Dart, χ' d' = true → RH'.faceWalk d' = RH.faceWalk (e d').1 := by
   classical
   have _ : Finite H.Dart := Finite.of_injective Dart.toProd fun _ _ h ↦ Dart.ext _ _ h
   intro H' RH' e χ'
-  have hPH' : IsPlanarMap RH' := (hPH.deleteEdgeDart d₁).1
+  have hPH' : RH'.IsPlanarMap := (hPH.deleteEdgeDart d₁).1
   have hcl' : H'.IsClosedSeqWalk L :=
     isClosedSeqWalk_deleteEdges_of_not_mem_cycleEdgeSet hcl hlen hd₁_off
   have hd₁s_false : χ d₁.symm = false := (hχ.2.1 d₁ hd₁_off).trans hd₁_false
@@ -971,7 +971,7 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
   suffices hdel_all : ∀ (m : ℕ) (H : SimpleGraph (CompContractV G B)) (RH : H.RotationScheme)
       (χH : H.Dart → Bool),
       H ≤ componentContract G B →
-      IsPlanarMap RH → H.IsClosedSeqWalk LB → IsCycleSide RH LB χH →
+      RH.IsPlanarMap → H.IsClosedSeqWalk LB → IsCycleSide RH LB χH →
       (∀ d : H.Dart, χH d = true →
         ∃ (e : (componentContract G B).Dart), e.toProd = d.toProd ∧ χB e = true ∧
           RH.faceWalk d = RB.faceWalk e) →

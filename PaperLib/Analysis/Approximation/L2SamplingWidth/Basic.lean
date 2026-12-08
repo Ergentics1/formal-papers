@@ -888,7 +888,7 @@ private lemma widths_eq_one_of_linearIsometry {𝕜 : Type*} {F : Type*} {D : Ty
     have heq : FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) =
         J.toContinuousLinearMap ∘L ContinuousLinearMap.id 𝕜 F := by ext f; simp [hJ]
     rw [heq, ContinuousLinearMap.gelfandNumber_linearIsometry_comp,
-      ContinuousLinearMap.gelfandNumber_id]; simp [hn]
+      ContinuousLinearMap.gelfandNumber_id hn]; simp
   have h1 : 1 ≤ gelfandWidth 𝕜 F D μ n := hgelf_one ▸ gelfandNumber_le_gelfandWidth n
   have h2 := gelfandWidth_le_samplingWidth (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) n
   have h3 := samplingWidth_le_linearSamplingWidth (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) n

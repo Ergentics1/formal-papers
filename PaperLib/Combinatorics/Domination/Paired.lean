@@ -374,7 +374,8 @@ theorem exists_isPairedDominatingSet_iff_forall_not_isIsolated [Finite V] (G : S
   have hemp : ∅ ∈ ℱ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⊥, by simp, fun _ hv ↦ hv.elim⟩
   obtain ⟨S, hSℱ, hmax⟩ := ℱ.exists_max_image Finset.card ⟨∅, hemp⟩
   obtain ⟨M, hMverts, hM⟩ := (Finset.mem_filter.mp hSℱ).2
-  refine ⟨S, isPairedDominatingSet_iff_exists_isMatching.mpr ⟨fun u hu ↦ ?_, M, hMverts, hM⟩⟩
+  refine ⟨S, isPairedDominatingSet_iff_exists_isMatching.mpr
+    ⟨isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_, M, hMverts, hM⟩⟩
   by_contra! hnone
   obtain ⟨w, hadj⟩ := exists_adj_iff_not_isIsolated.mpr (hnoIso u)
   have hwS : w ∉ (S : Set V) := fun hw ↦ hnone w hw hadj
@@ -657,7 +658,8 @@ theorem pairedDominationNumber_top [Fintype V] (h : 2 ≤ Fintype.card V) :
   refine le_antisymm ?_ (two_le_pairedDominationNumber_of_nonempty hnoIso)
   have hpair : (⊤ : SimpleGraph V).IsPairedDominatingSet (({u, v} : Finset V) : Set V) := by
     rw [Finset.coe_pair, isPairedDominatingSet_pair_iff]
-    exact ⟨huv, fun w hw ↦ ⟨u, Or.inl rfl, fun h' ↦ hw (Or.inl h')⟩⟩
+    exact ⟨huv, isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦
+      ⟨u, Or.inl rfl, fun h' ↦ hw (Or.inl h')⟩⟩
   exact (pairedDominationNumber_le_of_isPairedDominatingSet hpair).trans_eq (Finset.card_pair huv)
 
 /-- For nonempty finite parts `V` and `W`,
@@ -674,8 +676,8 @@ theorem pairedDominationNumber_completeBipartiteGraph [Fintype V] [Fintype W]
   have hpair : (completeBipartiteGraph V W).IsPairedDominatingSet
       (({.inl v₀, .inr w₀} : Finset (V ⊕ W)) : Set (V ⊕ W)) := by
     rw [Finset.coe_pair, isPairedDominatingSet_pair_iff]
-    exact ⟨by simp, fun x _ ↦ x.casesOn (fun _ ↦ ⟨.inr w₀, Or.inr rfl, by simp⟩)
-      fun _ ↦ ⟨.inl v₀, Or.inl rfl, by simp⟩⟩
+    exact ⟨by simp, isDominatingSet_iff.mpr fun x ↦ Or.inr (x.casesOn
+      (fun _ ↦ ⟨.inr w₀, Or.inr rfl, by simp⟩) fun _ ↦ ⟨.inl v₀, Or.inl rfl, by simp⟩)⟩
   exact (pairedDominationNumber_le_of_isPairedDominatingSet hpair).trans_eq
     (Finset.card_pair Sum.inl_ne_inr)
 
@@ -1222,7 +1224,7 @@ theorem pairedDominationNumber_petersenGraph : petersenGraph.pairedDominationNum
       (exists_isPerfectMatching_induce_coe_union (by decide) (hspoke 0) (hspoke 1)) (hspoke 2)
     have hdom : petersenGraph.IsDominatingSet (S : Set (Fin 5 × Bool)) := by
       rw [isDominatingSet_iff]
-      exact (by decide : ∀ u : Fin 5 × Bool, u ∉ S → ∃ v ∈ S, petersenGraph.Adj u v)
+      exact (by decide : ∀ u : Fin 5 × Bool, u ∈ S ∨ ∃ v ∈ S, petersenGraph.Adj u v)
     exact (pairedDominationNumber_le_of_isPairedDominatingSet ⟨hdom, hMS⟩).trans_eq (by decide)
   · by_contra! hlt
     obtain ⟨S, hS, hcard⟩ := exists_isPairedDominatingSet_card_eq_pairedDominationNumber hnoIso
@@ -1277,7 +1279,8 @@ theorem pairedDominationNumber_petersenGraph : petersenGraph.pairedDominationNum
     rw [himgS] at hdom'
     obtain ⟨w, hwa, hwb, hwc, hwd, hnwa, hnwb, hnwc, hnwd⟩ :=
       not_dominating_two_edges_petersen t₁ p₂
-    obtain ⟨_, (rfl | rfl) | (rfl | rfl), hadjz⟩ := hdom' w (by simp [hwa, hwb, hwc, hwd])
+    obtain ⟨_, (rfl | rfl) | (rfl | rfl), hadjz⟩ :=
+      (isDominatingSet_iff.mp hdom' w).resolve_left (by simp [hwa, hwb, hwc, hwd])
     · exact hnwa hadjz
     · exact hnwb hadjz
     · exact hnwc hadjz

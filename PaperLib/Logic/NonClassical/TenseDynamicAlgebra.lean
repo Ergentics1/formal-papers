@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Logic.Modal.Correspondence
 public import PaperLib.Logic.NonClassical.OrthomodularLattice
+public import PaperLib.Order.Ortholattice.ReducedProduct
 
 /-!
 # Complete Orthomodular Lattices, Tense Operators, and Dynamic Algebras
@@ -30,8 +31,7 @@ tense operators (`TenseAlgebra.inducedRelPF`, `TenseAlgebra.inducedRelHG`,
   algebras (`CompleteBooleanAlgebra.toCompleteOrtholattice`,
   `CompleteBooleanAlgebra.toCompleteOrthomodularLattice`), closed subspaces of a Hilbert space
   (`ClosedSubmodule.instCompleteOrthomodularLattice`), and pointwise function spaces
-  (`Pi.instOrtholattice`, `Pi.instComplOrthomodularLattice`, `Pi.instCompleteOrtholattice`,
-  `Pi.instCompleteOrthomodularLattice`).
+  (`Pi.instCompleteOrtholattice`, `Pi.instCompleteOrthomodularLattice`).
 * `SetRel.IsBidirectionalSerial`, `SetRel.tenseP`, `SetRel.tenseF`, `SetRel.tenseH`,
   `SetRel.tenseG`: bidirectionally serial time frames and induced past/future possibility and
   necessity tense operators on `T → L`.
@@ -258,21 +258,6 @@ instance instCompleteOrthomodularLattice {𝕜 E : Type*} [RCLike 𝕜] [NormedA
 end ClosedSubmodule
 
 section PiOrthomodular
-
-/-- Pointwise ortholattice structure on `T → L` when `L` is an `Ortholattice`. -/
-instance Pi.instOrtholattice {T : Type*} {L : Type*} [Ortholattice L] :
-    Ortholattice (T → L) where
-  compl_compl f := funext fun t ↦ Ortholattice.compl_compl (f t)
-  compl_anti {_ _} h t := Ortholattice.compl_anti (h t)
-  inf_compl_eq_bot f := funext fun t ↦ Ortholattice.inf_compl_eq_bot (f t)
-  sup_compl_eq_top f := funext fun t ↦ Ortholattice.sup_compl_eq_top (f t)
-
-/-- Pointwise orthomodular lattice structure on `T → L` when `L` is a
-`ComplOrthomodularLattice`. -/
-instance Pi.instComplOrthomodularLattice {T : Type*} {L : Type*} [ComplOrthomodularLattice L] :
-    ComplOrthomodularLattice (T → L) where
-  __ := Pi.instOrtholattice
-  orthomodular {_ _} h := funext fun t ↦ ComplOrthomodularLattice.orthomodular (h t)
 
 /-- Pointwise complete ortholattice structure on `T → L` when `L` is a `CompleteOrtholattice`. -/
 instance Pi.instCompleteOrtholattice {T : Type*} {L : Type*}

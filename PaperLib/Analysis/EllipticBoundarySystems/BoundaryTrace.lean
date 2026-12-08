@@ -20,15 +20,14 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
-# Euclidean Boundary Traces, Rellich--Kondrachov, and Gagliardo--Lions--Magenes Lifting
+# Euclidean Boundary Traces, Rellich--Kondrachov, and Gagliardo Fractional Trace/Lifting
 
 Canonical Euclidean boundary trace theory, mixed-Dirichlet Hilbert Sobolev spaces,
 Rellich--Kondrachov compactness on bounded Lipschitz domains, (under standard Lean axioms) base-case
-witnesses and
-sharpness counterexamples, and the Gagliardo--Lions--Magenes fractional trace and higher-order
-lifting theorem built directly over `TauCeti.W1p.frontierTrace`, `TauCeti.Wkp`,
-`TauCeti.PDE.euclideanSplitEquiv`, `TauCeti.PDE.euclideanSurfaceMeasure`, and
-`MeasureTheory.gagliardoSeminorm`.
+witnesses and sharpness counterexamples, and the Gagliardo fractional trace, right-inverse lifting,
+and trace-dependent higher-order $W^{k+1,2}$ projection theorem built directly over
+`TauCeti.W1p.frontierTrace`, `TauCeti.Wkp`, `TauCeti.PDE.euclideanSplitEquiv`,
+`TauCeti.PDE.euclideanSurfaceMeasure`, and `MeasureTheory.gagliardoSeminorm`.
 
 ## Main declarations
 
@@ -60,7 +59,7 @@ lifting theorem built directly over `TauCeti.W1p.frontierTrace`, `TauCeti.Wkp`,
   `TauCeti.PDE.const_one_not_mem_w1p0Submodule_of_isBoundedLipschitzDomain`,
   `TauCeti.PDE.const_one_not_mem_w1p0Submodule_ball`,
   `TauCeti.PDE.not_exists_l2_const_lift_euclideanUpperHalfSpace`.
-* Gagliardo--Lions--Magenes theorem & corollaries:
+* Gagliardo fractional trace, lifting, and trace-dependent projection theorems:
   `TauCeti.PDE.gagliardo_lions_magenes_trace_lifting`,
   `TauCeti.PDE.gagliardoSeminorm_frontierTraceEuclidL_le`,
   `TauCeti.PDE.exists_slobodeckij_trace_rightInverse`,
@@ -812,9 +811,9 @@ private lemma frontierTraceEuclidL_eq {d : ℕ} (hd : 0 < d)
             (splitOpens_eq_preimage hd Ω) u)) :=
   rfl
 
-/-- **Gagliardo--Lions--Magenes Fractional Trace and Higher-Order Lifting Theorem**
-(Gagliardo 1957; Lions--Magenes 1972, Ch. 1, Theorems 8.3 & 9.4; Grisvard 1985, Theorem 1.5.1.2):
-on every bounded $C^{m+1, 0}$ domain $\Omega \subset \mathbb{R}^d$ ($d \ge 2$), the canonical
+/-- **Gagliardo Fractional Trace, Right-Inverse Lifting, and Trace-Dependent Higher-Order
+Projection Theorem** (Gagliardo 1957; Grisvard 1985, Theorem 1.5.1.2):
+on every bounded Lipschitz domain $\Omega \subset \mathbb{R}^d$ ($d \ge 2$), the canonical
 Euclidean frontier trace $\gamma = \mathrm{frontierTraceEuclidL}$ satisfies:
 1. $H^{1/2}(\partial\Omega)$ Slobodeckij trace regularity: $[\gamma u]_{H^{1/2}(\partial\Omega)}
    \le C_{\mathrm{tr}} \|u\|_{H^1(\Omega)}$ for all $u \in W^{1,2}(\Omega)$;
@@ -823,92 +822,89 @@ Euclidean frontier trace $\gamma = \mathrm{frontierTraceEuclidL}$ satisfies:
    $\mathrm{lift}(g) \in W^{1,2}(\Omega)$ with $\gamma(\mathrm{lift}(g)) = g$ and
    $\|\mathrm{lift}(g)\|_{H^1(\Omega)} \le C_{\mathrm{lift}} (\|g\|_{L^2(\partial\Omega)} +
    [g]_{H^{1/2}(\partial\Omega)})$;
-3. Higher-order $H^{k+1}(\Omega)$ lifting ($k \le m$): for every $k \le m$ there exists a
-   continuous linear operator $E_k : W^{k+1,2}(\Omega) \to W^{k+1,2}(\Omega)$ depending only on
-   the boundary trace $\gamma(u)$ and preserving $\gamma(E_k u) = \gamma(u)$. -/
-theorem gagliardo_lions_magenes_trace_lifting {m : ℕ}
-    (hΩ : IsBoundedCkHolderDomain (m + 1) 0 (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
+3. Trace-dependent higher-order $W^{k+1,2}(\Omega)$ Hilbert-complement projection: for every
+   $k \in \mathbb{N}$ there exists a continuous linear operator
+   $E_k : W^{k+1,2}(\Omega) \to W^{k+1,2}(\Omega)$ depending only on the boundary trace
+   $\gamma(u)$ and preserving $\gamma(E_k u) = \gamma(u)$. -/
+theorem gagliardo_lions_magenes_trace_lifting (hd : 2 ≤ d)
+    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ∃ (C_tr C_lift : ℝ)
       (lift : Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) →
         W1p volume Ω 2)
-      (liftHigh : ∀ k ≤ m, Wkp volume Ω 2 (k + 1) →L[ℝ] Wkp volume Ω 2 (k + 1)),
+      (liftHigh : ∀ k : ℕ, Wkp volume Ω 2 (k + 1) →L[ℝ] Wkp volume Ω 2 (k + 1)),
       0 < C_tr ∧ 0 < C_lift ∧
       (∀ u : W1p volume Ω 2,
         gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))))
-          (frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-            hΩ.isBoundedLipschitzDomain u) ≤ ENNReal.ofReal (C_tr * ‖u‖)) ∧
+          (frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ u) ≤
+          ENNReal.ofReal (C_tr * ‖u‖)) ∧
       (∀ g : Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))),
         gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g < ⊤ →
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (lift g) = g ∧
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ (lift g) = g ∧
         ‖lift g‖ ≤ C_lift * (‖g‖ + (gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g).toReal)) ∧
-      (∀ (k : ℕ) (hk : k ≤ m) (u : Wkp volume Ω 2 (k + 1)),
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k (liftHigh k hk u)) =
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u)) ∧
-      (∀ (k : ℕ) (hk : k ≤ m) (u₁ u₂ : Wkp volume Ω 2 (k + 1)),
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u₁) =
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u₂) →
-        liftHigh k hk u₁ = liftHigh k hk u₂) := by
-  have hd : 0 < d := Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim
+      (∀ (k : ℕ) (u : Wkp volume Ω 2 (k + 1)),
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ
+          (Wkp.firstOrderL k (liftHigh k u)) =
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ
+          (Wkp.firstOrderL k u)) ∧
+      (∀ (k : ℕ) (u₁ u₂ : Wkp volume Ω 2 (k + 1)),
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ
+          (Wkp.firstOrderL k u₁) =
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ
+          (Wkp.firstOrderL k u₂) →
+        liftHigh k u₁ = liftHigh k u₂) := by
+  have hd0 : 0 < d := Nat.lt_of_lt_of_le Nat.zero_lt_two hd
   have hE : 1 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1))) := by
     rw [finrank_euclideanSpace_fin]
-    have := hΩ.two_le_dim
     omega
   have hdim_eq : Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1))) = d - 1 :=
     finrank_euclideanSpace_fin (𝕜 := ℝ) (n := d - 1)
-  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image
-    hΩ.isBoundedLipschitzDomain hd
-  let e_lin := euclideanSplitEquiv hd
+  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd0
+  let e_lin := euclideanSplitEquiv hd0
   let e := e_lin.toAffineIsometryEquiv
-  let hmp := measurePreserving_euclideanSplitEquiv_surface hd Ω
+  let hmp := measurePreserving_euclideanSplitEquiv_surface hd0 Ω
   let hmp_symm : MeasurePreserving e_lin.symm
       ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
         Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-        (frontier (splitOpens hd Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))))))
+        (frontier (splitOpens hd0 Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))))))
       (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     MeasurePreserving.symm e_lin.toHomeomorph.toMeasurableEquiv hmp
   have _ : IsFiniteMeasure (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     ⟨by rw [euclideanSurfaceMeasure_univ_eq_frontier]
-        exact euclideanSurfaceMeasure_frontier_lt_top_of_isBoundedLipschitzDomain
-          hΩ.isBoundedLipschitzDomain⟩
+        exact euclideanSurfaceMeasure_frontier_lt_top_of_isBoundedLipschitzDomain hΩ⟩
   have _ : IsFiniteMeasure
       ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
         Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-        (frontier (splitOpens hd Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))))) :=
+        (frontier (splitOpens hd0 Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))))) :=
     isFiniteMeasure_restrict.mpr
       (frontier_surfaceMeasure_lt_top hLD.choose_spec.1 hLD.choose_spec.2).ne
   have hpre_e :
       (Ω : Set (EuclideanSpace ℝ (Fin d))) =
-        e ⁻¹' (splitOpens hd Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) :=
+        e ⁻¹' (splitOpens hd0 Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) :=
     (e_lin.injective.preimage_image _).symm
   obtain ⟨C_tr, hC_tr_pos, htr_split⟩ :=
-    exists_gagliardoSeminorm_frontierTrace_le (Ω := splitOpens hd Ω)
+    exists_gagliardoSeminorm_frontierTrace_le (Ω := splitOpens hd0 Ω)
       hLD.choose_spec.1 hLD.choose_spec.2
   obtain ⟨C_lift, lift_split, hC_lift_pos, hlift_split⟩ :=
-    exists_frontierTrace_rightInverse (Ω := splitOpens hd Ω) hE
+    exists_frontierTrace_rightInverse (Ω := splitOpens hd0 Ω) hE
       hLD.choose_spec.1 hLD.choose_spec.2
   choose liftHigh' hliftHigh' using fun k : ℕ ↦
     exists_wkp_trace_liftHigh Ω (k + 1)
-      ((frontierTraceEuclidL hd hΩ.isBoundedLipschitzDomain).comp (Wkp.firstOrderL k))
+      ((frontierTraceEuclidL hd0 hΩ).comp (Wkp.firstOrderL k))
   let lift : Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) →
       W1p volume Ω 2 := fun g ↦
     W1p.compAffineIsometryEquivL e hpre_e
       (lift_split (Lp.compMeasurePreserving e_lin.symm hmp_symm g))
-  refine ⟨C_tr, C_lift, lift, fun k _ ↦ liftHigh' k, hC_tr_pos, hC_lift_pos, ?_, ?_, ?_, ?_⟩
+  refine ⟨C_tr, C_lift, lift, liftHigh', hC_tr_pos, hC_lift_pos, ?_, ?_, ?_, ?_⟩
   · intro u
-    rw [frontierTraceEuclidL_eq hd hΩ.isBoundedLipschitzDomain u,
+    rw [frontierTraceEuclidL_eq hd0 hΩ u,
       gagliardoSeminorm_compMeasurePreserving_isometry e_lin hmp,
       gagliardoSeminorm_congr_dim hdim_eq.symm]
     refine (htr_split _).trans (ENNReal.ofReal_le_ofReal ?_)
     exact mul_le_mul_of_nonneg_left
-      (W1p.norm_compAffineIsometryEquivL_le e.symm (splitOpens_eq_preimage hd Ω) u)
+      (W1p.norm_compAffineIsometryEquivL_le e.symm (splitOpens_eq_preimage hd0 Ω) u)
       hC_tr_pos.le
   · intro g hg_lt
     let g' := Lp.compMeasurePreserving e_lin.symm hmp_symm g
@@ -916,7 +912,7 @@ theorem gagliardo_lions_magenes_trace_lifting {m : ℕ}
         gagliardoSeminorm (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))) (1 / 2) 2 univ
             ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
               Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-              (frontier (splitOpens hd Ω : Set _))) g' =
+              (frontier (splitOpens hd0 Ω : Set _))) g' =
           gagliardoSeminorm (d - 1) (1 / 2) 2 univ
             (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g := by
       rw [gagliardoSeminorm_congr_dim hdim_eq]
@@ -925,19 +921,19 @@ theorem gagliardo_lions_magenes_trace_lifting {m : ℕ}
         gagliardoSeminorm (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))) (1 / 2) 2 univ
           ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
             Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-            (frontier (splitOpens hd Ω : Set _))) g' < ⊤ := by
+            (frontier (splitOpens hd0 Ω : Set _))) g' < ⊤ := by
       rw [hgag_eq]; exact hg_lt
     obtain ⟨htr_g', hnorm_g'⟩ := hlift_split g' hg'_lt
     constructor
     · have hpull_cancel :
           W1p.compAffineIsometryEquivL (p := 2)
-            (euclideanSplitEquiv hd).toAffineIsometryEquiv.symm (splitOpens_eq_preimage hd Ω)
+            (euclideanSplitEquiv hd0).toAffineIsometryEquiv.symm (splitOpens_eq_preimage hd0 Ω)
             (lift g) = lift_split g' :=
         W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL e hpre_e
-          (splitOpens_eq_preimage hd Ω) (lift_split g')
-      refine (frontierTraceEuclidL_eq hd hΩ.isBoundedLipschitzDomain (lift g)).trans ?_
+          (splitOpens_eq_preimage hd0 Ω) (lift_split g')
+      refine (frontierTraceEuclidL_eq hd0 hΩ (lift g)).trans ?_
       refine (congrArg (Lp.compMeasurePreserving e_lin hmp)
-        ((congrArg (W1p.frontierTrace (Ω := splitOpens hd Ω) (p := 2) (by simp)
+        ((congrArg (W1p.frontierTrace (Ω := splitOpens hd0 Ω) (p := 2) (by simp)
           hLD.choose_spec.1 hLD.choose_spec.2) hpull_cancel).trans htr_g')).trans ?_
       refine Lp.ext ?_
       filter_upwards [Lp.coeFn_compMeasurePreserving g' hmp,
@@ -952,32 +948,54 @@ theorem gagliardo_lions_magenes_trace_lifting {m : ℕ}
               (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))) (1 / 2) 2 univ
               ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
                 Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-                (frontier (splitOpens hd Ω : Set _))) g').toReal) := hnorm_g'
+                (frontier (splitOpens hd0 Ω : Set _))) g').toReal) := hnorm_g'
         _ = C_lift * (‖g‖ + (gagliardoSeminorm (d - 1) (1 / 2) 2 univ
               (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g).toReal) := by
           dsimp only [g']
           rw [Lp.norm_compMeasurePreserving g hmp_symm, hgag_eq]
-  · intro k _ u
+  · intro k u
     exact (hliftHigh' k).1 u
-  · intro k _ u₁ u₂ hu
+  · intro k u₁ u₂ hu
     exact (hliftHigh' k).2 u₁ u₂ hu
 
-/-- **Boundedness of `H^1(Ω) → H^{1/2}(∂Ω)`** on bounded $C^{1,0}$ domains ($d \ge 2$). -/
-theorem gagliardoSeminorm_frontierTraceEuclidL_le
-    (hΩ : IsBoundedCkHolderDomain 1 0 (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
+/-- **Boundedness of `H^1(Ω) → H^{1/2}(∂Ω)`** on bounded Lipschitz domains ($d \ge 1$). -/
+theorem gagliardoSeminorm_frontierTraceEuclidL_le (hd : 0 < d)
+    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ∃ C : ℝ, 0 < C ∧ ∀ u : W1p volume Ω 2,
       gagliardoSeminorm (d - 1) (1 / 2) 2 univ
         (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))))
-        (frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain u) ≤ ENNReal.ofReal (C * ‖u‖) := by
-  obtain ⟨C_tr, _, _, _, hC_tr, _, htr, _, _, _⟩ :=
-    gagliardo_lions_magenes_trace_lifting (m := 0) hΩ
-  exact ⟨C_tr, hC_tr, htr⟩
+        (frontierTraceEuclidL hd hΩ u) ≤ ENNReal.ofReal (C * ‖u‖) := by
+  have hdim_eq : Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1))) = d - 1 :=
+    finrank_euclideanSpace_fin (𝕜 := ℝ) (n := d - 1)
+  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
+  let e_lin := euclideanSplitEquiv hd
+  let e := e_lin.toAffineIsometryEquiv
+  let hmp := measurePreserving_euclideanSplitEquiv_surface hd Ω
+  have _ : IsFiniteMeasure (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
+    ⟨by rw [euclideanSurfaceMeasure_univ_eq_frontier]
+        exact euclideanSurfaceMeasure_frontier_lt_top_of_isBoundedLipschitzDomain hΩ⟩
+  have _ : IsFiniteMeasure
+      ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
+        Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
+        (frontier (splitOpens hd Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))))) :=
+    isFiniteMeasure_restrict.mpr
+      (frontier_surfaceMeasure_lt_top hLD.choose_spec.1 hLD.choose_spec.2).ne
+  obtain ⟨C_tr, hC_tr_pos, htr_split⟩ :=
+    exists_gagliardoSeminorm_frontierTrace_le (Ω := splitOpens hd Ω)
+      hLD.choose_spec.1 hLD.choose_spec.2
+  refine ⟨C_tr, hC_tr_pos, fun u ↦ ?_⟩
+  rw [frontierTraceEuclidL_eq hd hΩ u,
+    gagliardoSeminorm_compMeasurePreserving_isometry e_lin hmp,
+    gagliardoSeminorm_congr_dim hdim_eq.symm]
+  refine (htr_split _).trans (ENNReal.ofReal_le_ofReal ?_)
+  exact mul_le_mul_of_nonneg_left
+    (W1p.norm_compAffineIsometryEquivL_le e.symm (splitOpens_eq_preimage hd Ω) u)
+    hC_tr_pos.le
 
-/-- **Surjectivity & bounded right-inverse lifting `H^{1/2}(∂Ω) → H^1(Ω)`** on bounded $C^{1,0}$
+/-- **Surjectivity & bounded right-inverse lifting `H^{1/2}(∂Ω) → H^1(Ω)`** on bounded Lipschitz
 domains ($d \ge 2$). -/
-theorem exists_slobodeckij_trace_rightInverse
-    (hΩ : IsBoundedCkHolderDomain 1 0 (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
+theorem exists_slobodeckij_trace_rightInverse (hd : 2 ≤ d)
+    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ∃ (C : ℝ)
       (lift : Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) →
         W1p volume Ω 2),
@@ -985,18 +1003,17 @@ theorem exists_slobodeckij_trace_rightInverse
       ∀ g : Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))),
         gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g < ⊤ →
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (lift g) = g ∧
+        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ (lift g) = g ∧
         ‖lift g‖ ≤ C * (‖g‖ + (gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) g).toReal) := by
   obtain ⟨_, C_lift, lift, _, _, hC_lift, _, hlift, _, _⟩ :=
-    gagliardo_lions_magenes_trace_lifting (m := 0) hΩ
+    gagliardo_lions_magenes_trace_lifting hd hΩ
   exact ⟨C_lift, lift, hC_lift, hlift⟩
 
 /-- **Vector-valued bounded right-inverse lifting `H^{1/2}(∂Ω; ℝ^d) → H^1(Ω; ℝ^d)`** on bounded
-$C^{1,0}$ domains ($d \ge 2$). -/
-theorem exists_vec_slobodeckij_trace_rightInverse
-    (hΩ : IsBoundedCkHolderDomain 1 0 (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
+Lipschitz domains ($d \ge 2$). -/
+theorem exists_vec_slobodeckij_trace_rightInverse (hd : 2 ≤ d)
+    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ∃ (C : ℝ)
       (liftVec :
         PiLp 2 (fun _ : Fin d ↦
@@ -1007,11 +1024,10 @@ theorem exists_vec_slobodeckij_trace_rightInverse
           Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))))),
         (∀ i : Fin d, gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) (g i) < ⊤) →
-        vecFrontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (liftVec g) = g ∧
+        vecFrontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hd) hΩ (liftVec g) = g ∧
         ‖liftVec g‖ ≤ C * (‖g‖ + Real.sqrt (∑ i : Fin d, (gagliardoSeminorm (d - 1) (1 / 2) 2 univ
           (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) (g i)).toReal ^ 2)) := by
-  obtain ⟨C, lift, hC, hlift⟩ := exists_slobodeckij_trace_rightInverse hΩ
+  obtain ⟨C, lift, hC, hlift⟩ := exists_slobodeckij_trace_rightInverse hd hΩ
   refine ⟨2 * C, fun g ↦ WithLp.toLp 2 (fun i ↦ lift (g i)), by positivity, fun g hg ↦ ?_⟩
   refine ⟨PiLp.ext fun i ↦ (hlift (g i) (hg i)).1, ?_⟩
   let μ := euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))
@@ -1036,38 +1052,31 @@ theorem exists_vec_slobodeckij_trace_rightInverse
   have h4 : (2 * C * (‖g‖ + Real.sqrt S)) ^ 2 = 4 * C ^ 2 * (‖g‖ + Real.sqrt S) ^ 2 := by ring
   rw [h4]; nlinarith [sq_nonneg C, sq_nonneg ‖g‖]
 
-/-- **Higher-order `H^{k+1}(Ω)` trace-preserving idempotent lifting**: on every bounded
-$C^{m+1, 0}$ domain ($d \ge 2$) and $k \le m$, there exists a continuous linear idempotent
-$E : W^{k+1,2}(\Omega) \to W^{k+1,2}(\Omega)$ preserving the boundary trace, depending only on
-the boundary trace, and satisfying `‖E u‖ ≤ C * ‖v‖` whenever `γ u = γ v`. -/
-theorem exists_higherOrder_trace_lift_of_eq_trace {m : ℕ}
-    (hΩ : IsBoundedCkHolderDomain (m + 1) 0 (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    {k : ℕ} (hk : k ≤ m) :
+/-- **Higher-order `W^{k+1,2}(Ω)` trace-preserving Hilbert-complement projection**: on every
+bounded Lipschitz domain ($d \ge 1$) and every $k \in \mathbb{N}$, there exists a continuous linear
+idempotent $E : W^{k+1,2}(\Omega) \to W^{k+1,2}(\Omega)$ preserving the boundary trace, depending
+only on the boundary trace, and satisfying `‖E u‖ ≤ C * ‖v‖` whenever `γ u = γ v`. -/
+theorem exists_higherOrder_trace_lift_of_eq_trace (hd : 0 < d)
+    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) (k : ℕ) :
     ∃ (C : ℝ) (E : Wkp volume Ω 2 (k + 1) →L[ℝ] Wkp volume Ω 2 (k + 1)),
       0 < C ∧
       (∀ u : Wkp volume Ω 2 (k + 1),
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k (E u)) =
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u)) ∧
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k (E u)) =
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k u)) ∧
       (∀ u₁ u₂ : Wkp volume Ω 2 (k + 1),
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u₁) =
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u₂) →
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k u₁) =
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k u₂) →
         E u₁ = E u₂) ∧
       (∀ u : Wkp volume Ω 2 (k + 1), E (E u) = E u) ∧
       (∀ u v : Wkp volume Ω 2 (k + 1),
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k u) =
-        frontierTraceEuclidL (Nat.lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          hΩ.isBoundedLipschitzDomain (Wkp.firstOrderL k v) →
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k u) =
+        frontierTraceEuclidL hd hΩ (Wkp.firstOrderL k v) →
         ‖E u‖ ≤ C * ‖v‖) := by
-  obtain ⟨_, _, _, liftHigh, _, _, _, _, htr, hdep⟩ := gagliardo_lions_magenes_trace_lifting hΩ
-  let E := liftHigh k hk
-  refine ⟨‖E‖ + 1, E, by positivity, htr k hk, hdep k hk,
-    fun u ↦ hdep k hk (E u) u (htr k hk u), fun u v huv ↦ ?_⟩
-  rw [hdep k hk u v huv]
+  obtain ⟨E, htr, hdep⟩ := exists_wkp_trace_liftHigh Ω (k + 1)
+    ((frontierTraceEuclidL hd hΩ).comp (Wkp.firstOrderL k))
+  refine ⟨‖E‖ + 1, E, by positivity, htr, hdep,
+    fun u ↦ hdep (E u) u (htr u), fun u v huv ↦ ?_⟩
+  rw [hdep u v huv]
   exact (E.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v))
 
 end GagliardoLionsMagenes

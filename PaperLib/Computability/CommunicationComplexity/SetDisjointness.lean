@@ -382,7 +382,7 @@ theorem exists_interactiveProtocol_computes_setDisjointness (n : ℕ) :
     ∃ P : InteractiveProtocol (Fin n → Bool) (Fin n → Bool) Bool (n + 1),
       P.Computes (setDisjointness n) := by
   let P : InteractiveProtocol (Fin n → Bool) (Fin n → Bool) Bool (n + 1) :=
-    { aliceSpeaks := fun t ↦ decide (t.val < n)
+    { aliceSpeaks := fun t _ ↦ decide (t.val < n)
       aliceBit := fun t a _ ↦ if ht : t.val < n then a ⟨t.val, ht⟩ else false
       bobBit := fun t b hist ↦
         if ht : t.val = n then
@@ -411,7 +411,10 @@ theorem exists_interactiveProtocol_computes_setDisjointness (n : ℕ) :
   -- Step 2: In round `n`, Bob outputs `setDisjointness n (a, b)` using Alice's prefix.
   change P.partialTranscript a b (n + 1) le_rfl ⟨n, Nat.lt_succ_self n⟩ = setDisjointness n (a, b)
   rw [P.partialTranscript_succ_self a b n le_rfl, InteractiveProtocol.stepBit_eq]
-  have hnot : P.aliceSpeaks ⟨n, Nat.lt_succ_self n⟩ = false := by simp [P]
+  have hnot :
+      P.aliceSpeaks ⟨n, Nat.lt_succ_self n⟩
+        (P.partialTranscript a b n (Nat.le_succ n)) = false := by
+    simp [P]
   rw [hnot]
   dsimp only [P]
   simp only [Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
@@ -451,7 +454,10 @@ theorem exists_interactiveProtocol_computes_setIntersectIndicator :
         subst hjr
         rw [P₁.partialTranscript_succ_self a b r hr,
           P₀.partialTranscript_succ_self _ _ r hr, ih (Nat.le_of_succ_le hr)]
-        cases hsp : P₀.aliceSpeaks ⟨r, hr⟩ <;> simp [P₁, InteractiveProtocol.stepBit_eq, hsp]
+        cases hsp :
+          P₀.aliceSpeaks ⟨r, hr⟩
+            (P₀.partialTranscript (a ∘ e.symm) (b ∘ e.symm) r (Nat.le_of_succ_le hr)) <;>
+          simp [P₁, InteractiveProtocol.stepBit_eq, hsp]
   change P₁.run a b = setIntersectIndicator (a, b)
   rw [InteractiveProtocol.run_eq, InteractiveProtocol.transcript_eq, htr _ le_rfl,
     ← InteractiveProtocol.transcript_eq, ← InteractiveProtocol.run_eq,

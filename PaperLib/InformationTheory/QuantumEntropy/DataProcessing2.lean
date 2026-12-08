@@ -29,7 +29,7 @@ entropy subadditivity, together with a strict channel-contraction witness.
 ## Main declarations
 
 - `Matrix.ker_mulVecLin_conj_le_iff_of_conjTranspose_mul_self`,
-  `Matrix.relativeEntropy_conj_isometry`, `Matrix.relativeEntropy_submatrix_equiv`.
+  `Matrix.relativeEntropy_conj_isometry`.
 - `Matrix.PosSemidef.vonNeumannEntropy_kronecker`,
   `Matrix.IsDensityMatrix.vonNeumannEntropy_kronecker`,
   `Matrix.PosSemidef.relativeEntropy_kronecker_right_of_isDensityMatrix`,
@@ -37,9 +37,7 @@ entropy subadditivity, together with a strict channel-contraction witness.
 - `Matrix.IsHermitian.relativeEntropy_smul`, `Matrix.PosSemidef.relativeEntropy_add_le`,
   `Matrix.PosSemidef.relativeEntropy_smul_add_smul_le`, `Matrix.PosSemidef.relativeEntropy_sum_le`,
   `Matrix.PosSemidef.relativeEntropy_sum_smul_le`.
-- `Matrix.PosSemidef.relativeEntropy_partialTraceRight_le`,
-  `Matrix.PosSemidef.relativeEntropy_partialTraceLeft_le`,
-  `Matrix.PosSemidef.relativeEntropy_sum_kraus_le`, `Matrix.IsCPTP.relativeEntropy_le`,
+- `Matrix.PosSemidef.relativeEntropy_sum_kraus_le`, `Matrix.IsCPTP.relativeEntropy_le`,
   `QuantumInformation.QuantumChannel.relativeEntropy_ofMatrix_le`,
   `QuantumInformation.QuantumChannel.relativeEntropy_le`.
 - `Matrix.PosSemidef.ker_kronecker_partialTrace_le`,
@@ -127,9 +125,8 @@ private lemma submatrix_equiv_eq_permIsometry_conj {𝕜 m n : Type*} [Semiring 
 
 /-- Reindexing rows and columns along an equivalence `e : n ≃ m` preserves Umegaki relative
 entropy. -/
-private
-theorem relativeEntropy_submatrix_equiv {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
-    [Fintype n] [DecidableEq n] (e : n ≃ m) (ρ σ : Matrix m m 𝕜) :
+private theorem relativeEntropy_submatrix_equiv {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] (e : n ≃ m) (ρ σ : Matrix m m 𝕜) :
     (ρ.submatrix e e).relativeEntropy (σ.submatrix e e) = ρ.relativeEntropy σ := by
   rw [submatrix_equiv_eq_permIsometry_conj e ρ, submatrix_equiv_eq_permIsometry_conj e σ]
   exact relativeEntropy_conj_isometry (permIsometry_conjTranspose_mul_self e) ρ σ
@@ -287,9 +284,11 @@ theorem PosSemidef.relativeEntropy_kronecker_right_of_isDensityMatrix {ρ σ : M
       obtain ⟨k₁, hk₁⟩ := Function.ne_iff.mp hτe_ne
       have hw_ker : (fun p : m × SupportIdx hτ.posSemidef ↦ v p.1 * e₀ p.2) ∈
           LinearMap.ker (σ ⊗ₖ τ₀).mulVecLin := by
-        rw [LinearMap.mem_ker, mulVecLin_apply, kronecker_mulVec_mul]; ext p; simp [hv]
+        rw [LinearMap.mem_ker, mulVecLin_apply,
+          PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul]
+        ext p; simp [hv]
       have hρw := LinearMap.mem_ker.mp (hle hw_ker)
-      rw [mulVecLin_apply, kronecker_mulVec_mul] at hρw
+      rw [mulVecLin_apply, PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul] at hρw
       ext i; exact (mul_eq_zero.mp (congrFun hρw (i, k₁))).resolve_right hk₁
     rw [relativeEntropy_of_not_ker_le hnot, relativeEntropy_of_not_ker_le hker]
 
@@ -986,9 +985,8 @@ private lemma sum_inv_card_mul_relativeEntropy {𝕜 p G : Type*} [RCLike 𝕜] 
 
 /-- **Monotonicity of Umegaki relative entropy under `partialTraceRight`**:
 `D(Tr_R ρ ‖ Tr_R σ) ≤ D(ρ ‖ σ)` for positive semidefinite bipartite matrices `ρ, σ`. -/
-private
-theorem PosSemidef.relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
-    [DecidableEq m] [Fintype n] [DecidableEq n] {ρ σ : Matrix (m × n) (m × n) 𝕜}
+private theorem PosSemidef.relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] {ρ σ : Matrix (m × n) (m × n) 𝕜}
     (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
     ρ.partialTraceRight.relativeEntropy σ.partialTraceRight ≤ ρ.relativeEntropy σ := by
   by_cases hn : Nonempty n
@@ -1021,9 +1019,8 @@ theorem PosSemidef.relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLi
 
 /-- **Monotonicity of Umegaki relative entropy under `partialTraceLeft`**:
 `D(Tr_L ρ ‖ Tr_L σ) ≤ D(ρ ‖ σ)` for positive semidefinite bipartite matrices `ρ, σ`. -/
-private
-theorem PosSemidef.relativeEntropy_partialTraceLeft_le {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
-    [DecidableEq m] [Fintype n] [DecidableEq n] {ρ σ : Matrix (m × n) (m × n) 𝕜}
+private theorem PosSemidef.relativeEntropy_partialTraceLeft_le {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] {ρ σ : Matrix (m × n) (m × n) 𝕜}
     (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
     ρ.partialTraceLeft.relativeEntropy σ.partialTraceLeft ≤ ρ.relativeEntropy σ := by
   have hpt (Y : Matrix (m × n) (m × n) 𝕜) :

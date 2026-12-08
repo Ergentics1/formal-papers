@@ -17,7 +17,8 @@ Probabilistic extremal theory of finite tournaments (`Digraph V` with `Digraph.I
    fair-coin pair-orientation probabilities.
 3. **Szele's and Erdős's theorems with `Fin 3` witnesses**: expected chain count
    $|V|! / 2^{|V| - 1}$, Szele's existence bound, Erdős's polynomial/exponential bad-event bounds
-   and unconditional existence of $k$-paradoxical tournaments on `Fin n`, plus `Fin 3` witnesses.
+   and unconditional existence of $k$-paradoxical tournaments on `Fin n` ($k < n$), plus `Fin 3`
+   witnesses.
 
 ## Main declarations
 - `Digraph.IsHamiltonianChain`, `Digraph.hamiltonianChainCount`, `Digraph.IsParadoxical`,
@@ -159,7 +160,9 @@ theorem IsTournament.hamiltonianChainCount_eq_one_of_isTrans {V : Type*} [Fintyp
   exact Nat.card_unique
 
 /-- **Schütte's $k$-paradoxical property** ($S_k$): every $k$-element subset $S \subseteq V$ is
-beaten by some external vertex $w \notin S$ ($\forall u \in S,\; D.\mathrm{Adj}\;w\;u$). -/
+beaten by some external vertex $w \notin S$ ($\forall u \in S,\; D.\mathrm{Adj}\;w\;u$).
+On a finite type with $|V| < k$ this holds vacuously, so finite consequences assume
+$k \le |V|$ (or $k < |V|$). -/
 def IsParadoxical {V : Type*} (D : Digraph V) (k : ℕ) : Prop :=
   ∀ S : Finset V, #S = k → ∃ w ∉ S, ∀ u ∈ S, D.Adj w u
 
@@ -756,12 +759,11 @@ theorem exists_isTournament_and_isParadoxical_of_exp_lt_one {V : Type*} [Fintype
   exists_of_measureReal_pos (uniformTournamentMeasure_real_isParadoxical_pos_of_exp_lt_one hlt)
 
 /-- **Erdős's unconditional existence of $k$-paradoxical tournaments (1963)**: for every
-$k \in \mathbb{N}$, there exists a nonempty finite vertex set `Fin n` (`NeZero n`) and a
-$k$-paradoxical tournament on `Fin n`. -/
+$k \in \mathbb{N}$, there exist $n > k$ and a $k$-paradoxical tournament on `Fin n`. -/
 theorem exists_fin_isTournament_and_isParadoxical (k : ℕ) :
-    ∃ (n : ℕ) (_ : NeZero n) (D : Digraph (Fin n)), D.IsTournament ∧ D.IsParadoxical k := by
+    ∃ n : ℕ, k < n ∧ ∃ D : Digraph (Fin n), D.IsTournament ∧ D.IsParadoxical k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-  · exact ⟨1, inferInstance, ofLinearOrder inferInstance, isTournament_ofLinearOrder _,
+  · exact ⟨1, Nat.zero_lt_one, ofLinearOrder inferInstance, isTournament_ofLinearOrder _,
       isParadoxical_zero_iff.mpr inferInstance⟩
   · let X : ℕ := (k + 1).factorial * 2 ^ (k * (k + 1))
     let m : ℕ := 2 ^ k * X; let n : ℕ := k + m
@@ -769,7 +771,7 @@ theorem exists_fin_isTournament_and_isParadoxical (k : ℕ) :
       (Nat.mul_le_mul (Nat.self_le_factorial (k + 1)) (Nat.one_le_pow _ 2 (by decide))))
     have hm_gt_k : k < m := lt_of_lt_of_le hX_gt_k
       (Nat.le_mul_of_pos_left X (Nat.pos_of_ne_zero (pow_ne_zero k two_ne_zero)))
-    refine ⟨n, ⟨by omega⟩,
+    refine ⟨n, by dsimp only [n]; omega,
       exists_isTournament_and_isParadoxical_of_exp_lt_one (V := Fin n) ?_⟩
     rw [Fintype.card_fin, show n - k = m from Nat.add_sub_cancel_left k m]
     have hchoose_le : (n.choose k : ℝ) ≤ (n : ℝ) ^ k := by

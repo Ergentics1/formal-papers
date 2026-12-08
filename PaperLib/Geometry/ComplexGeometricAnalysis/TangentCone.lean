@@ -2,6 +2,7 @@ module
 
 public import PaperLib.AlgebraicGeometry.GIT.ConstructibleStability
 public import PaperLib.Geometry.Metric.GromovHausdorff.Correspondence
+public import PaperLib.Topology.MetricSpace.Correspondence
 
 import PaperLib.Geometry.Metric.GromovHausdorff.Precompactness
 
@@ -797,9 +798,6 @@ open scoped Metric
 
 /-- Positivity witness `0 < (2 : ℝ)` for scale-`2` metric rescalings. -/
 scoped instance instFactTwoPosReal : Fact (0 < (2 : ℝ)) := ⟨two_pos⟩
-
-/-- Nonemptiness witness for the compact interval $[0, 2] \subset \mathbb{R}$. -/
-scoped instance instNonemptyIccZeroTwo : Nonempty (Icc (0 : ℝ) 2) := ⟨⟨0, le_rfl, zero_le_two⟩⟩
 
 /-- Positivity witness for the shrinking scale sequence $1 + (k + 1)^{-1}$. -/
 scoped instance instFactOneAddInvPos (k : ℕ) : Fact (0 < 1 + 1 / ((k : ℝ) + 1)) := ⟨by positivity⟩

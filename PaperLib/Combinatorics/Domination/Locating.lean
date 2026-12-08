@@ -212,7 +212,8 @@ yields a locating-dominating set `insert v₀ X`. -/
 theorem IsLocatingSet.isLocatingDominatingSet_insert {X : Set V} (hX : G.IsLocatingSet X) {v₀ : V}
     (hv₀ : v₀ ∉ X) (hempty : G.neighborSet v₀ ∩ X = ∅) :
     G.IsLocatingDominatingSet (insert v₀ X) := by
-  refine ⟨hX.mono (Set.subset_insert v₀ X), (G.isDominatingSet_iff _).mpr fun u hu ↦ ?_⟩
+  refine ⟨hX.mono (Set.subset_insert v₀ X),
+    isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   rw [Set.mem_insert_iff, not_or] at hu
   obtain ⟨x, hadj, hxX⟩ := Set.nonempty_iff_ne_empty.mpr fun hu0 ↦
     hu.1 (hX.subsingleton_outside_disjoint ⟨hu.2, hu0⟩ ⟨hv₀, hempty⟩)
@@ -226,7 +227,7 @@ theorem IsLocatingSet.exists_isLocatingDominatingSet_finset_card_le {G : SimpleG
   classical
   by_cases hdom : G.IsDominatingSet (S : Set V)
   · exact ⟨S, Finset.Subset.rfl, ⟨hS, hdom⟩, Nat.le_succ _⟩
-  · rw [G.isDominatingSet_iff, not_forall] at hdom
+  · rw [isDominatingSet_iff, not_forall] at hdom
     obtain ⟨v₀, hv₀⟩ := hdom; push Not at hv₀
     have hempty : G.neighborSet v₀ ∩ (S : Set V) = ∅ :=
       Set.eq_empty_iff_forall_notMem.mpr fun x ⟨hadj, hx⟩ ↦ hv₀.2 x hx hadj
@@ -363,37 +364,39 @@ theorem isLocatingDominatingSet_sum_iff (G : SimpleGraph V) (H : SimpleGraph W)
     (G ⊕g H).IsLocatingDominatingSet S ↔
       G.IsLocatingDominatingSet (Sum.inl ⁻¹' S) ∧ H.IsLocatingDominatingSet (Sum.inr ⁻¹' S) := by
   simp only [isLocatingDominatingSet_iff, isDominatingSet_iff, isLocatingSet_iff]
-  refine ⟨fun ⟨hloc, hdom⟩ ↦ ⟨⟨fun u₁ hu₁ u₂ hu₂ heq ↦ ?_, fun u hu ↦ ?_⟩,
-      ⟨fun w₁ hw₁ w₂ hw₂ heq ↦ ?_, fun w hw ↦ ?_⟩⟩,
-    fun ⟨⟨hlocG, hdomG⟩, ⟨hlocH, hdomH⟩⟩ ↦ ⟨fun x hx y hy heq ↦ ?_, fun x hx ↦ ?_⟩⟩
+  refine ⟨fun ⟨hloc, hdom⟩ ↦ ⟨⟨fun u₁ hu₁ u₂ hu₂ heq ↦ ?_, fun u ↦ ?_⟩,
+      ⟨fun w₁ hw₁ w₂ hw₂ heq ↦ ?_, fun w ↦ ?_⟩⟩,
+    fun ⟨⟨hlocG, hdomG⟩, ⟨hlocH, hdomH⟩⟩ ↦ ⟨fun x hx y hy heq ↦ ?_, fun x ↦ ?_⟩⟩
   · refine Sum.inl_injective (hloc hu₁ hu₂ (Set.ext fun z ↦ ?_))
     rcases z with a | b; · simpa using Set.ext_iff.mp heq a
     simp
-  · obtain ⟨v | v, hy, hadj⟩ := hdom (.inl u) hu
-    · exact ⟨v, hy, sum_adj_inl.mp hadj⟩
+  · rcases hdom (.inl u) with hu | ⟨v | v, hy, hadj⟩
+    · exact Or.inl hu
+    · exact Or.inr ⟨v, hy, sum_adj_inl.mp hadj⟩
     · simp at hadj
   · refine Sum.inr_injective (hloc hw₁ hw₂ (Set.ext fun z ↦ ?_))
     rcases z with a | b; · simp
     simpa using Set.ext_iff.mp heq b
-  · obtain ⟨w' | w', hy, hadj⟩ := hdom (.inr w) hw
+  · rcases hdom (.inr w) with hw | ⟨w' | w', hy, hadj⟩
+    · exact Or.inl hw
     · simp at hadj
-    · exact ⟨w', hy, sum_adj_inr.mp hadj⟩
+    · exact Or.inr ⟨w', hy, sum_adj_inr.mp hadj⟩
   · rcases x with u₁ | w₁ <;> rcases y with u₂ | w₂
     · exact congrArg Sum.inl
         (hlocG hx hy (Set.ext fun a ↦ by simpa using Set.ext_iff.mp heq (.inl a)))
-    · obtain ⟨v, hv, hadj⟩ := hdomG u₁ hx
+    · obtain ⟨v, hv, hadj⟩ := (hdomG u₁).resolve_left hx
       have hmem : Sum.inl v ∈ (G ⊕g H).neighborSet (.inr w₂) ∩ S :=
         heq ▸ ⟨by simpa using hadj, hv⟩
       simp at hmem
-    · obtain ⟨w', hw', hadj⟩ := hdomH w₁ hx
+    · obtain ⟨w', hw', hadj⟩ := (hdomH w₁).resolve_left hx
       have hmem : Sum.inr w' ∈ (G ⊕g H).neighborSet (.inl u₂) ∩ S :=
         heq ▸ ⟨by simpa using hadj, hw'⟩
       simp at hmem
     · exact congrArg Sum.inr
         (hlocH hx hy (Set.ext fun b ↦ by simpa using Set.ext_iff.mp heq (.inr b)))
   · rcases x with u | w
-    · obtain ⟨v, hv, hadj⟩ := hdomG u hx; exact ⟨.inl v, hv, by simpa using hadj⟩
-    · obtain ⟨w', hw', hadj⟩ := hdomH w hx; exact ⟨.inr w', hw', by simpa using hadj⟩
+    · exact (hdomG u).imp id fun ⟨v, hv, hadj⟩ ↦ ⟨.inl v, hv, by simpa using hadj⟩
+    · exact (hdomH w).imp id fun ⟨w', hw', hadj⟩ ↦ ⟨.inr w', hw', by simpa using hadj⟩
 
 /-- Additivity of the locating-domination number over disjoint graph sums:
 $\gamma_L(G \oplus H) = \gamma_L(G) + \gamma_L(H)$. -/
@@ -448,7 +451,7 @@ theorem locatingDominationNumber_top [Fintype V] [Nontrivial V] :
   let S : Finset V := Finset.univ.erase u
   have hcoe : (S : Set V) = ({u}ᶜ : Set V) := by ext; simp [S]
   have hdom : (⊤ : SimpleGraph V).IsDominatingSet (S : Set V) :=
-    ((⊤ : SimpleGraph V).isDominatingSet_iff _).mpr fun w hw ↦ by
+    isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ by
       have hwu : w = u := by simpa [hcoe] using hw
       exact hwu ▸ ⟨v, by simp [S, huv.symm], by simp [huv]⟩
   exact ((⊤ : SimpleGraph V).locatingDominationNumber_le_of_isLocatingDominatingSet
@@ -475,15 +478,15 @@ theorem locatingDominationNumber_bot [Fintype V] :
   obtain ⟨S, hS, hcard⟩ :=
     (⊥ : SimpleGraph V).exists_isLocatingDominatingSet_card_eq_locatingDominationNumber
   have huniv : S = Finset.univ := Finset.ext fun v ↦ ⟨fun _ ↦ Finset.mem_univ v, fun _ ↦ by
-    by_contra hv; obtain ⟨_, _, hadj⟩ := ((⊥ : SimpleGraph V).isDominatingSet_iff _).mp
-      hS.isDominatingSet v hv
-    simp at hadj⟩
+    rcases isDominatingSet_iff.mp hS.isDominatingSet v with hv | ⟨_, _, hadj⟩
+    · exact hv
+    · simp at hadj⟩
   rw [← hcard, huniv, Finset.card_univ]
 
 private lemma isLocatingDominatingSet_pathGraph_four_ends :
     (pathGraph 4).IsLocatingDominatingSet (({0, 3} : Finset (Fin 4)) : Set (Fin 4)) := by
   refine ⟨isLocatingSet_iff_distinguishes.mpr fun u hu v hv huv ↦ ?_,
-    ((pathGraph 4).isDominatingSet_iff _).mpr fun u hu ↦ ?_⟩
+    isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   · fin_cases u <;> fin_cases v <;> simp_all only [Finset.coe_insert, Finset.coe_singleton,
       Set.mem_insert_iff, Set.mem_singleton_iff, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
       Fin.isValue, or_true, true_or, not_true_eq_false, ne_eq]

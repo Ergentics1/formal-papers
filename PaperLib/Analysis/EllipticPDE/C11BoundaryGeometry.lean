@@ -471,12 +471,22 @@ theorem isBoundaryOutwardNormal_c1OutwardNormal {n : ℕ} {hn : 0 < n}
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsC1Domain hn Ω) :
     IsBoundaryOutwardNormal Ω (c1OutwardNormal hn Ω) := by
   rw [isBoundaryOutwardNormal_iff]
-  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩ <;>
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx τ hτ ↦ ?_⟩
   · obtain ⟨U, V, Φ, Ψ, hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ := hΩ.2.2.2 x hx
     rw [c1OutwardNormal_eq_of_chart hΩ.isOpen hU hV hΦUV hΨVU hL hR hΦcd hΨcd hchart hxU hx]
-    have hsp := chart_normal_outward_spec hΩ.isOpen
-      ⟨hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ hxU hx
-    first | exact hsp.1 | exact hsp.2
+    exact (chart_normal_outward_spec hΩ.isOpen
+      ⟨hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ hxU hx).1
+  · obtain ⟨U, V, Φ, Ψ, hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ := hΩ.2.2.2 x hx
+    rw [c1OutwardNormal_eq_of_chart hΩ.isOpen hU hV hΦUV hΨVU hL hR hΦcd hΨcd hchart hxU hx]
+    exact (chart_normal_outward_spec hΩ.isOpen
+      ⟨hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ hxU hx).2
+  · obtain ⟨U, V, Φ, Ψ, hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩ := hΩ.2.2.2 x hx
+    have hch : IsLocalC1ChartAt hn Ω x U V Φ Ψ :=
+      ⟨hU, hV, hxU, hΦUV, hΨVU, hL, hR, hΦcd, hΨcd, hchart⟩
+    rw [c1OutwardNormal_eq_of_chart hΩ.isOpen hU hV hΦUV hΨVU hL hR hΦcd hΨcd hchart hxU hx,
+      real_inner_comm, inner_neg_left, real_inner_smul_left, neg_eq_zero, mul_eq_zero] at hτ
+    exact exists_c1_curve_of_chart hΩ.isOpen hch hxU hx (hτ.resolve_left (inv_ne_zero
+      (norm_ne_zero_iff.mpr (chart_fderiv_inv_and_grad_ne_zero hch hxU).2.2)))
 
 /-- On any `C¹` domain `Ω`, `c1OutwardNormal hn Ω` has unit norm at every `x ∈ frontier Ω`. -/
 theorem norm_c1OutwardNormal {n : ℕ} {hn : 0 < n} {Ω : Set (EuclideanSpace ℝ (Fin n))}
@@ -601,9 +611,9 @@ theorem c1OutwardNormal_ball {n : ℕ} (hn : 0 < n) (c : EuclideanSpace ℝ (Fin
   rcases eq_or_eq_neg_of_unit_orth hu_n (norm_c1OutwardNormal hC1 hx) horth with heq | hneg
   · exact heq.symm
   · obtain ⟨ε₁, hε₁, hspec₁⟩ :=
-      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hC1)).2 x hx
+      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hC1)).2.1 x hx
     obtain ⟨ε₂, hε₂, hspec₂⟩ :=
-      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_ball hR c)).2 x hx
+      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_ball hR c)).2.1 x hx
     exact (not_outward_spec_neg hε₁ hε₂
       (fun t ht ↦ by simpa [show c1OutwardNormal hn (ball c R) x = -u by rw [hneg, neg_neg]] using
         (hspec₁ t ht).1)
@@ -713,7 +723,7 @@ private lemma normalized_supporting_normal_eq_c1OutwardNormal {n : ℕ} {hn : 0 
   · exact heq
   · exfalso
     obtain ⟨ε, hε, hspec⟩ :=
-      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)).2 x hx
+      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)).2.1 x hx
     have hle_in := hq_le (x - (ε / 2) • ν)
       (subset_closure (hspec (ε / 2) ⟨half_pos hε, half_lt_self hε⟩).1)
     rw [hneg, sub_sub_cancel_left, inner_neg_left, inner_neg_right, neg_neg,

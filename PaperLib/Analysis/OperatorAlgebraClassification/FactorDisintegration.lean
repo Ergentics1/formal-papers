@@ -7,11 +7,13 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.DirectIntegralFactor
 
 /-!
-# Borel Selection and Disintegration into Factors
+# Dominating Cantor Measure, Borel Selection, and Central Projection Densities
 
-This module constructs the dominating Cantor measure, proves Choquet null-measurability for
-analytic sets in finite Borel measure spaces, and disintegrates separable von Neumann algebras
-into injective factors.
+This module constructs a finite dominating Borel measure on `CantorSpace`, proves Choquet
+null-measurability for analytic sets in finite outer-regular Borel measure spaces, establishes
+measurable selection for Borel sets in `CantorSpace × (ℕ → ℕ → ℂ)`, constructs a countable
+SOT-dense sequence of central projections for any von Neumann algebra on a separable Hilbert
+space, and realizes SOT limits of central projections as indicator multipliers on fiber densities.
 -/
 
 @[expose] public section

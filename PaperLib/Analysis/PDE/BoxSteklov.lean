@@ -1296,8 +1296,22 @@ private lemma exists_openBox_zero_one_boxSteklov_witness :
         ‖W1p.value (w : W1p volume (openBox (fun _ : Fin 2 ↦ (0 : ℝ)) (fun _ ↦ 1)) 2)‖ ^ 2 =
         ‖W1p.gradient (w : W1p volume (openBox (fun _ : Fin 2 ↦ (0 : ℝ))
           (fun _ ↦ 1)) 2)‖ ^ 2 := by
-  obtain ⟨w, hw_ae, hw_en⟩ := exists_value_ae_eq_boxSineMode_and_energyFormH1_eq
-    (a := fun _ : Fin 2 ↦ (0 : ℝ)) (b := fun _ ↦ 1) (fun _ ↦ zero_lt_one) (fun _ ↦ 1)
+  let a : Fin 2 → ℝ := fun _ ↦ 0
+  let b : Fin 2 → ℝ := fun _ ↦ 1
+  have hmode :
+      ∃ w : W1p0 volume (openBox a b) 2,
+        W1p.value (w : W1p volume (openBox a b) 2)
+          =ᵐ[volume.restrict (openBox a b : Set (EuclideanSpace ℝ (Fin 2)))]
+            boxSineMode a b (fun _ ↦ 1) ∧
+        ∀ v : W1p0 volume (openBox a b) 2,
+          energyFormH1 (fun _ ↦ 1) 0 0 (w : W1p volume (openBox a b) 2)
+              (v : W1p volume (openBox a b) 2) =
+            (∑ i : Fin 2, (((1 : ℕ) : ℝ) * π / (b i - a i)) ^ 2) *
+              ⟪W1p.value (w : W1p volume (openBox a b) 2),
+                W1p.value (v : W1p volume (openBox a b) 2)⟫_ℝ :=
+    exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume)
+      (a := a) (b := b) (fun _ ↦ zero_lt_one) (fun _ ↦ 1)
+  obtain ⟨w, hw_ae, hw_en⟩ := hmode
   have hval_pos : 0 < ‖W1p.value (w : W1p volume
       (openBox (fun _ : Fin 2 ↦ (0 : ℝ)) (fun _ ↦ 1)) 2)‖ :=
     boxSineMode_one_val_pos (fun _ ↦ zero_lt_one) hw_ae

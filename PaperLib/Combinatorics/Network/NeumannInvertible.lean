@@ -71,6 +71,7 @@ graphs (`Digraph V` with `Digraph.IsAcyclic`):
 
 open Finset
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### 1. Non-Intersecting Endpoint Injectivity and Matrix Support -/
 
@@ -158,7 +159,7 @@ theorem IsSupportedOn.map [Zero R] [Zero S] {D : Digraph V} {J : Matrix V V R}
   fun u v huv ↦ by simp [h u v huv, hf]
 
 @[simp] theorem isSupportedOn_adjMatrix [Zero R] [One R] (D : Digraph V) :
-    D.IsSupportedOn (D.adjMatrix R) := fun _ _ h ↦ adjMatrix_apply_of_not_adj h
+    D.IsSupportedOn (adjMatrix D R) := fun _ _ h ↦ adjMatrix_apply_of_not_adj h
 
 /-- The weighted adjacency matrix of `D` with arc weights `w : V → V → R`, having `(u, v)` entry
 `w u v` when `D.Adj u v` and `0` otherwise. -/
@@ -198,7 +199,7 @@ theorem map_weightedAdjMatrix [Zero R] [Zero S] (D : Digraph V) (w : V → V →
   classical ext u v; simp only [Matrix.map_apply, weightedAdjMatrix_apply]; split_ifs <;> simp [hf]
 
 @[simp] theorem weightedAdjMatrix_one_eq_adjMatrix [Zero R] [One R] (D : Digraph V) :
-    D.weightedAdjMatrix (fun _ _ ↦ (1 : R)) = D.adjMatrix R := by
+    D.weightedAdjMatrix (fun _ _ ↦ (1 : R)) = adjMatrix D R := by
   classical ext u v; simp [weightedAdjMatrix_apply, adjMatrix_apply]
 
 end SupportedMatrices
@@ -432,11 +433,11 @@ theorem inv_one_sub_transpose_weightedAdjMatrix_apply_eq_totalPathWeight {R : Ty
         weightedAdjMatrix_apply_of_adj e.down]
   exact Finset.sum_congr rfl fun p _ ↦ hpw p
 
-/-- For the `(0, 1)`-adjacency matrix `D.adjMatrix R`, `((1 - D.adjMatrix R)⁻¹) u v` counts
+/-- For the `(0, 1)`-adjacency matrix `adjMatrix D R`, `((1 - adjMatrix D R)⁻¹) u v` counts
 directed walks from `u` to `v` in `D`. -/
 theorem inv_one_sub_adjMatrix_apply_eq_card_arrowWalk {R : Type*} [CommRing R] {D : Digraph V}
     (hD : D.IsAcyclic) (u v : V) :
-    ((1 - D.adjMatrix R)⁻¹) u v =
+    ((1 - adjMatrix D R)⁻¹) u v =
       (#(TauCeti.arrowWalkFinset (D.isAcyclic_iff_quiverIsAcyclic.mp hD) u v) : R) := by
   rw [← weightedAdjMatrix_one_eq_adjMatrix,
     hD.inv_one_sub_weightedAdjMatrix_apply_eq_totalPathWeight, TauCeti.totalPathWeight_def]
@@ -1413,25 +1414,25 @@ theorem finFourBottleneck_symbolicTransfer_det_eq_zero_witness :
         simp [B, h1]) hP
 
 /-- Sharpness witness on `finThreeCycle`: dropping `D.IsAcyclic` falsifies both matrix nilpotency
-and unit determinant of `1 - J`, since `(finThreeCycle.adjMatrix ℤ) ^ 3 ≠ 0` and
-`(1 - finThreeCycle.adjMatrix ℤ).det = 0`. -/
+and unit determinant of `1 - J`, since `(adjMatrix finThreeCycle ℤ) ^ 3 ≠ 0` and
+`(1 - adjMatrix finThreeCycle ℤ).det = 0`. -/
 theorem finThreeCycle_not_isAcyclic_det_one_sub_eq_zero_witness :
     ¬ finThreeCycle.IsAcyclic ∧
-      (finThreeCycle.adjMatrix ℤ) ^ 3 ≠ 0 ∧
-      (1 - finThreeCycle.adjMatrix ℤ).det = 0 := by
+      (adjMatrix finThreeCycle ℤ) ^ 3 ≠ 0 ∧
+      (1 - adjMatrix finThreeCycle ℤ).det = 0 := by
   have h01 : finThreeCycle.Adj 0 1 := Or.inl ⟨rfl, rfl⟩
   have h12 : finThreeCycle.Adj 1 2 := Or.inr (Or.inl ⟨rfl, rfl⟩)
   have h20 : finThreeCycle.Adj 2 0 := Or.inr (Or.inr ⟨rfl, rfl⟩)
   have hnot : ¬ finThreeCycle.IsAcyclic :=
     fun h ↦ h 0 (((Relation.TransGen.single h01).tail h12).tail h20)
-  have hpow : (finThreeCycle.adjMatrix ℤ) ^ 3 ≠ 0 := by
+  have hpow : (adjMatrix finThreeCycle ℤ) ^ 3 ≠ 0 := by
     intro h0
-    have h00 : ((finThreeCycle.adjMatrix ℤ) ^ 3) 0 0 = 0 := by rw [h0]; rfl
-    have hne : ((finThreeCycle.adjMatrix ℤ) ^ 3) 0 0 ≠ 0 := by
+    have h00 : ((adjMatrix finThreeCycle ℤ) ^ 3) 0 0 = 0 := by rw [h0]; rfl
+    have hne : ((adjMatrix finThreeCycle ℤ) ^ 3) 0 0 ≠ 0 := by
       rw [finThreeCycle.adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk]
       exact ⟨(((TauCeti.ArrowWalk.nil (0 : Fin 3)).cons ⟨h01⟩).cons ⟨h12⟩).cons ⟨h20⟩, rfl⟩
     exact hne h00
-  have hdet : (1 - finThreeCycle.adjMatrix ℤ).det = 0 := by
+  have hdet : (1 - adjMatrix finThreeCycle ℤ).det = 0 := by
     rw [← Matrix.exists_mulVec_eq_zero_iff]
     refine ⟨fun _ ↦ 1, fun h1 ↦ one_ne_zero (congrFun h1 0), ?_⟩
     have hn : ∀ a b : Fin 3, (a, b) ≠ (0, 1) → (a, b) ≠ (1, 2) → (a, b) ≠ (2, 0) →

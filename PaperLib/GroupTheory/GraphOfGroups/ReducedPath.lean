@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.GraphOfGroups.NormalForm
+public import TauCeti.GroupTheory.GraphOfGroups.NormalForm
 
 /-!
 # Alternating Words, Serre's Reduced Path Theorem, and Subgroup Injectivity
@@ -8,8 +9,9 @@ public import PaperLib.GroupTheory.GraphOfGroups.NormalForm
 For an arbitrary graph of groups `𝔸 : GraphOfGroups.{u, v, w, x} Γ` over a Serre graph `Γ`
 (allowing loops, parallel edges, disconnected graphs, and arbitrary universes), this module
 develops Serre's intrinsic notion of reduced alternating `𝔸`-words, proves Serre's Reduced Path
-Theorem across any family of normalized right-coset transversals, and deduces injectivity of vertex
-and edge group homomorphisms into `π₁(𝔸, a)` together with the edge amalgamation intersection
+Theorem across any family of normalized right-coset transversals, and deduces injectivity of edge
+group homomorphisms into `π₁(𝔸, a)` (building on `π₁.vertexHom_injective` from
+`TauCeti.GroupTheory.GraphOfGroups.NormalForm`) together with the edge amalgamation intersection
 formula.
 
 * **Alternating words and intrinsic reducedness (`Word`, `Word.IsReduced`)**: Every `𝔸`-path
@@ -21,9 +23,9 @@ formula.
   `w`, Higgins's normal form `hS.toNormalWord w.toPath` traverses the exact same ordered sequence of
   darts `w.darts`. Consequently, no closed reduced word of positive dart length is homotopic to a
   single vertex element or the empty path, and `[w] ≠ 1` in `π₁(𝔸, a)`.
-* **Subgroup injectivity and amalgamation intersection (`π₁.vertexHom_injective`,
-  `π₁.edgeHom_injective`, `π₁.inf_range_vertexHom_cons_dart`)**: Conjugated vertex and edge
-  homomorphisms inject into `π₁(𝔸, a)` (reusing `π₁.conjPathEquiv` from `FundamentalGroupoid`), and
+* **Subgroup injectivity and amalgamation intersection (`π₁.edgeHom_injective`,
+  `π₁.inf_range_vertexHom_cons_dart`)**: Conjugated edge homomorphisms inject into `π₁(𝔸, a)` (using
+  `π₁.vertexHom_injective` from `TauCeti` and `π₁.conjPathEquiv` from `FundamentalGroupoid`), and
   `(vertexHom p).range ⊓ (vertexHom (p.cons (.dart (Γ.dart e)))).range = (edgeHom e p).range`.
 
 ## Main declarations
@@ -33,7 +35,7 @@ formula.
 * `TauCeti.GraphOfGroups.Word.IsReduced.darts_toNormalWord`,
   `Word.IsReduced.dartLength_toNormalWord`, `Word.IsReduced.not_homotopic_ofVertex`,
   `Word.IsReduced.not_homotopic_nil`, `Word.IsReduced.mk_toPath_ne_one`
-* `TauCeti.GraphOfGroups.π₁.vertexHom_injective`, `π₁.edgeHom`, `π₁.edgeHom_injective`,
+* `TauCeti.GraphOfGroups.π₁.edgeHom`, `π₁.edgeHom_injective`,
   `π₁.edgeHom_eq_vertexHom_tgt_comp_ω`, `π₁.inf_range_vertexHom_dart`,
   `π₁.inf_range_vertexHom_cons_dart`
 * `TauCeti.GraphOfGroups.exists_nontrivial_word_isReduced`,
@@ -231,7 +233,7 @@ private theorem pinch_homotopic {a b : Γ.V} (g₁ : 𝔸.vertexGroup a) (e₁ :
         ((Path.ofVertex (𝔸.ωHom e₁ c)).comp (Path.ofDart (Quiver.reverse e₁))))
       (Path.ofVertex (g₁ * 𝔸.αHom e₁ c)) := by
   rw [← Quiver.Path.comp_assoc, Path.comp_ofDart, Path.comp_ofVertex, Path.comp_ofDart]
-  refine ((Path.Homotopic.dart_ωHom e₁ c (Path.ofVertex g₁)).cons
+  refine ((Path.Homotopic.dart_omegaHom e₁ c (Path.ofVertex g₁)).cons
     (.dart (Quiver.reverse e₁))).trans ((Path.Homotopic.dart_reverse _ e₁).trans ?_)
   rw [← Path.comp_ofVertex]; exact ofVertex_comp_ofVertex_homotopic g₁ (𝔸.αHom e₁ c)
 
@@ -354,7 +356,8 @@ theorem IsReduced.darts_toNormalWord {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (�
 theorem IsReduced.dartLength_toNormalWord {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
     (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} {w : Word 𝔸 a b} (hw : w.IsReduced) :
     (hS.toNormalWord w.toPath).dartLength = w.dartLength := by
-  rw [← NormalWord.darts_length_eq_dartLength, hw.darts_toNormalWord hS, darts_length_eq_dartLength]
+  rw [← CosetNormalWord.darts_length_eq_dartLength, hw.darts_toNormalWord hS,
+    darts_length_eq_dartLength]
 
 /-- **Serre's Reduced Path Theorem (path form)**: a closed reduced alternating `𝔸`-word of positive
 dart length is not homotopic to a single vertex-group element. -/
@@ -363,8 +366,8 @@ theorem IsReduced.not_homotopic_ofVertex {a : Γ.V} {w : Word 𝔸 a a} (hw : w.
     ¬ w.toPath.Homotopic (Path.ofVertex g) := by
   intro h
   let hS := 𝔸.isRightTransversal_defaultRightTransversal
-  have hnf := congrArg NormalWord.dartLength (h.toNormalWord_eq hS)
-  rw [hw.dartLength_toNormalWord hS, hS.toNormalWord_ofVertex, NormalWord.dartLength_mk,
+  have hnf := congrArg CosetNormalWord.dartLength (h.toNormalWord_eq hS)
+  rw [hw.dartLength_toNormalWord hS, hS.toNormalWord_ofVertex, CosetNormalWord.dartLength_mk,
     RawTail.dartLength_nil] at hnf
   omega
 
@@ -385,17 +388,6 @@ end Word
 section InjectivityAndIntersection
 
 variable {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
-
-/-- Every vertex-group homomorphism `π₁.vertexHom p : A_b →* π₁(𝔸, a)`, `g ↦ [p · g · p⁻¹]`, is
-injective. -/
-theorem π₁.vertexHom_injective {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) :
-    Function.Injective (π₁.vertexHom p) := by
-  have hp : π₁.vertexHom p =
-      (π₁.conjPathEquiv p).toMonoidHom.comp (π₁.vertexHom (.nil : 𝔸.Path ⟨b⟩ ⟨b⟩)) := by
-    rw [π₁.conjPathEquiv_vertexHom, Quiver.Path.comp_nil]
-  rw [hp]
-  refine (π₁.conjPathEquiv p).injective.comp fun g h hgh ↦ ?_
-  simpa only [π₁.vertexHom_nil_apply, π₁.mk_eq_mk_iff, Path.ofVertex_homotopic_iff] using hgh
 
 /-- The edge-group homomorphism `A_e →* π₁(𝔸, a)` obtained by conjugating `𝔸.α e` along a path `p`
 from `a` to `Γ.src e`. -/

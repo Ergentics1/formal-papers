@@ -859,7 +859,8 @@ private lemma eval_listOr_eq_bigOr_fin {H : Type*} [HeytingAlgebra H] (v : P →
       (bigOr (fun i ↦ if h : i < n + 1 then l[i]'(hn ▸ h) else .bot) n).eval v := by
   rw [eval_bigOr_eq_range_sup]
   let f : ℕ → H := fun i ↦ (if h : i < n + 1 then l[i]'(hn ▸ h) else .bot).eval v
-  have hf : ∀ i (hi : i < n + 1), f i = (l[i]'(hn ▸ hi)).eval v := fun i hi ↦ by simp [f, hi]
+  have hf : ∀ i (hi : i < n + 1), f i = (l[i]'(hn ▸ hi)).eval v := fun i hi ↦ by
+    simp only [f, hi, ↓reduceDIte]
   have hsub : ∀ {m : List (IntFormula P)}, (∀ φ ∈ m, φ ∈ l) →
       (listOr m).eval v ≤ (Finset.range (n + 1)).sup f := by
     intro m hm; induction m with

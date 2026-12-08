@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.TuranDensity
 
@@ -21,7 +22,7 @@ regime evaluation (`α ≥ 1 / (ℓ - 1)`), and triangle-free degree/edge bounds
 ## Main declarations
 
 * `SimpleGraph.cliqueFree_comap`, `SimpleGraph.indepNum_comap_sigma_fst_le`,
-  `SimpleGraph.two_mul_card_edgeFinset_comap_sigma_fst`, `SimpleGraph.Iso.indepNum_eq`:
+  `SimpleGraph.two_mul_card_edgeFinset_comap_sigma_fst`:
   clique-freeness, independence-number, and edge-count transfer along pullbacks and blow-ups.
 * `SimpleGraph.ramseyTuranNumber`, `SimpleGraph.IsRamseyTuranExtremal`,
   `SimpleGraph.isRamseyTuranExtremal_iff_isExtremal`,
@@ -97,21 +98,6 @@ theorem two_mul_card_edgeFinset_comap_sigma_fst {ι : Type*} [Fintype ι]
   simp_rw [hdeg]; rw [Fintype.sum_sigma]; refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp_rw [Fintype.sum_sigma]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_; by_cases hadj : H.Adj i j <;> simp [hadj]
-
-private lemma Iso.exists_isNIndepSet {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) {n : ℕ} : (∃ s, G.IsNIndepSet n s) → ∃ t, H.IsNIndepSet n t := by
-  rintro ⟨s, hs, hc⟩
-  refine ⟨s.map e.toEquiv.toEmbedding, fun x hx y hy hxy ↦ ?_, (Finset.card_map _).trans hc⟩
-  simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe] at hx hy
-  rcases hx with ⟨u, hu, rfl⟩; rcases hy with ⟨v, hv, rfl⟩
-  have hna : ¬ G.Adj u v := hs hu hv fun huv ↦ hxy (congrArg e huv)
-  exact fun hadj ↦ hna (e.map_adj_iff.mp hadj)
-
-/-- Graph isomorphisms preserve the independence number `SimpleGraph.indepNum`. -/
-theorem Iso.indepNum_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    G.indepNum = H.indepNum := by
-  unfold indepNum; congr 1; ext n
-  exact ⟨fun h ↦ e.exists_isNIndepSet h, fun h ↦ e.symm.exists_isNIndepSet h⟩
 
 private lemma tendsto_nat_div_pred :
     Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by

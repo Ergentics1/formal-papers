@@ -307,7 +307,7 @@ private lemma sturmZhang_elim_nonzero_quad {r : ℕ} (G X : Matrix m m ℝ)
         calc ∑ i : Fin r, p i ⬝ᵥ G *ᵥ p i
             = ∑ i : Fin r, (G * Matrix.vecMulVec (p i) (p i)).trace := by
                 refine Finset.sum_congr rfl fun i _ ↦ ?_
-                exact (trace_mul_vecMulVec G (p i)).symm
+                exact (trace_mul_vecMulVec G (p i) (p i)).symm
           _ = (G * ∑ i : Fin r, Matrix.vecMulVec (p i) (p i)).trace := by
                 rw [← Matrix.trace_sum, ← Matrix.mul_sum]
           _ = (G * X).trace := by rw [← hp]

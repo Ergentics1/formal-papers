@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.BallPath
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
@@ -45,7 +46,7 @@ nontrivial positive and negative witnesses:
 - `SimpleGraph.card_burnedFinset_succ_le_mul_of_forall_card_closedBallFinset_le`,
   `SimpleGraph.lt_burningNumber_of_forall_mul_card_closedBallFinset_lt`,
   `SimpleGraph.lt_burningNumber_of_mul_card_closedBallFinset_lt`
-- `SimpleGraph.edist_pathGraph`, `SimpleGraph.dist_pathGraph`, `SimpleGraph.burningNumber_bot`,
+- `SimpleGraph.dist_pathGraph`, `SimpleGraph.burningNumber_bot`,
   `SimpleGraph.burningNumber_emptyGraph`, `SimpleGraph.burningNumber_top_of_nontrivial`,
   `SimpleGraph.burningNumber_completeGraph_of_nontrivial`, `SimpleGraph.burningNumber_pathGraph`,
   `SimpleGraph.exists_nontrivial_isBurningSeq`, `SimpleGraph.exists_nontrivial_not_isBurningSeq`
@@ -753,49 +754,18 @@ theorem burningNumber_top : (⊤ : SimpleGraph V).burningNumber = min (Fintype.c
 end BotAndTop
 
 section PathGraph
-private lemma natAbs_le_walk_length_pathGraph {n : ℕ} {u v : Fin n}
-    (w : (pathGraph n).Walk u v) : Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) ≤ w.length := by
-  induction w with
-  | nil => simp
-  | @cons a b c hadj w' ih => have hstep := pathGraph_adj.mp hadj; rw [Walk.length_cons]; omega
-
-private lemma exists_walk_length_eq_sub_pathGraph {n : ℕ} :
-    ∀ (d : ℕ) (u v : Fin n), u.val + d = v.val → ∃ w : (pathGraph n).Walk u v, w.length = d
-  | 0, u, v, huv => by obtain rfl : u = v := Fin.ext (by omega); exact ⟨.nil, rfl⟩
-  | d + 1, u, v, huv => by
-    let u' : Fin n := ⟨u.val + 1, by omega⟩
-    have hadj : (pathGraph n).Adj u u' := pathGraph_adj.mpr (.inl rfl)
-    obtain ⟨w', hw'⟩ := exists_walk_length_eq_sub_pathGraph d u' v (by dsimp [u']; omega)
-    exact ⟨.cons hadj w', by simp [hw']⟩
-
-private lemma exists_walk_length_eq_natAbs_pathGraph {n : ℕ} (u v : Fin n) :
-    ∃ w : (pathGraph n).Walk u v, w.length = Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) := by
-  rcases le_total u.val v.val with huv | hvu
-  · obtain ⟨w, hw⟩ := exists_walk_length_eq_sub_pathGraph (v.val - u.val) u v (by omega)
-    exact ⟨w, hw.trans (by omega)⟩
-  · obtain ⟨w, hw⟩ := exists_walk_length_eq_sub_pathGraph (u.val - v.val) v u (by omega)
-    exact ⟨w.reverse, by rw [Walk.length_reverse, hw]; omega⟩
-
-/-- Exact extended distance on `SimpleGraph.pathGraph n`: for `u, v : Fin n`,
-`(pathGraph n).edist u v = |(u : ℤ) - (v : ℤ)|`. -/
-@[simp] theorem edist_pathGraph {n : ℕ} (u v : Fin n) :
-    (pathGraph n).edist u v = (Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) : ℕ) := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨w, hw⟩ := exists_walk_length_eq_natAbs_pathGraph u v
-    exact (edist_le w).trans_eq (by exact_mod_cast hw)
-  · rw [edist_eq_sInf]; refine le_sInf ?_
-    rintro _ ⟨w, rfl⟩; exact Nat.cast_le.mpr (natAbs_le_walk_length_pathGraph w)
-
 /-- Exact natural-number graph distance on `SimpleGraph.pathGraph n`: for `u, v : Fin n`,
 `(pathGraph n).dist u v = |(u : ℤ) - (v : ℤ)|`. -/
 @[simp] theorem dist_pathGraph {n : ℕ} (u v : Fin n) :
     (pathGraph n).dist u v = Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) := by
   rw [dist, edist_pathGraph, ENat.toNat_natCast]
+  omega
 
 /-- Membership in a closed `k`-ball of `SimpleGraph.pathGraph n` via `|x - y| ≤ k`. -/
 theorem mem_closedBallFinset_pathGraph {n : ℕ} {x y : Fin n} {k : ℕ} :
     y ∈ (pathGraph n).closedBallFinset x k ↔ Int.natAbs ((x.val : ℤ) - (y.val : ℤ)) ≤ k := by
   rw [mem_closedBallFinset, edist_pathGraph, Nat.cast_le]
+  omega
 
 /-- Every closed ball of radius `k` in `pathGraph n` contains at most `2 * k + 1` vertices. -/
 theorem card_closedBallFinset_pathGraph_le {n : ℕ} (x : Fin n) (k : ℕ) :

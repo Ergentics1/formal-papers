@@ -46,26 +46,17 @@ constraints `∑ q ∈ Q, w q = 1`.
   `PaperLib.Optimization.mem_convexHull_nonnegBinProductGraph_iff`,
   `PaperLib.Optimization.convexHull_binProductGraph_eq_vertices`.
 - **Fractional LP-relaxation gap and strict big-M enlargement**:
-  `PaperLib.Optimization.isNonnegBinProduct_midpoint_and_ne_mul`,
   `PaperLib.Optimization.exists_fractional_isNonnegBinProduct_ne_mul`,
-  `PaperLib.Optimization.isNonnegBinProduct_and_not_isNonnegBinProduct_of_lt`,
   `PaperLib.Optimization.exists_fractional_isNonnegBinProduct_gap`,
-  `PaperLib.Optimization.isNonnegBinProduct_and_not_isNonnegBinProduct_mem_Icc_of_lt`,
   `PaperLib.Optimization.exists_fractional_isNonnegBinProduct_gap_mem_Icc`.
 - **Finite `SOS1` binary-simplex selection and product-sum aggregation**:
   `PaperLib.Optimization.existsUnique_mem_eq_one_of_sum_binary_eq_one`,
   `PaperLib.Optimization.sum_binary_mul_eq_of_eq_one`,
-  `PaperLib.Optimization.mem_Icc_of_isMcCormickBinProduct_of_sum_eq_one`,
-  `PaperLib.Optimization.sum_eq_of_isMcCormickBinProduct_of_sum_eq_one`,
-  `PaperLib.Optimization.sum_mul_eq_of_isMcCormickBinProduct`,
-  `PaperLib.Optimization.sum_mul_eq_of_isMcCormickBinProduct_of_sum_eq_one`,
+  `PaperLib.Optimization.mem_Icc_of_isNonnegBinProduct_of_sum_eq_one`,
   `PaperLib.Optimization.sum_eq_of_isNonnegBinProduct_of_sum_eq_one`,
   `PaperLib.Optimization.sum_mul_eq_of_isNonnegBinProduct`,
   `PaperLib.Optimization.sum_mul_eq_of_isNonnegBinProduct_of_sum_eq_one`,
   `PaperLib.Optimization.existsUnique_eq_one_of_sum_binary_eq_one`,
-  `PaperLib.Optimization.sum_univ_eq_of_isMcCormickBinProduct_of_sum_eq_one`,
-  `PaperLib.Optimization.sum_univ_mul_eq_of_isMcCormickBinProduct`,
-  `PaperLib.Optimization.sum_univ_mul_eq_of_isMcCormickBinProduct_of_sum_eq_one`,
   `PaperLib.Optimization.sum_univ_eq_of_isNonnegBinProduct_of_sum_eq_one`,
   `PaperLib.Optimization.sum_univ_mul_eq_of_isNonnegBinProduct`,
   `PaperLib.Optimization.sum_univ_mul_eq_of_isNonnegBinProduct_of_sum_eq_one`.

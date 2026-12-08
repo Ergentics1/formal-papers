@@ -239,15 +239,17 @@ private lemma indepDominationNumber_le_one_add_deleteClosedNeighborhood [Finite 
         fun hmem ↦ (G.mem_setClosedNeighborSet _ u).mp hmem |>.elim
           (fun hu ↦ hu_notMem (Finset.mem_map.mpr hu))
           fun ⟨_, ⟨x, _, rfl⟩, hadj⟩ ↦ x.2 ((G.mem_closedNeighborSet u x.1).mpr (Or.inr hadj.symm))⟩
-  have hdomS : G.IsDominatingSet ((insert u (S₀.map f) : Finset V) : Set V) := fun w hw ↦ by
-    rw [Finset.coe_insert, Finset.coe_map] at hw ⊢
-    by_cases hwu : w ∈ G.closedNeighborSet u
-    · rw [mem_closedNeighborSet] at hwu
-      exact ⟨u, Set.mem_insert u _,
-        (hwu.resolve_left fun h ↦ hw (by rw [h]; exact Set.mem_insert u _)).symm⟩
-    · obtain ⟨x, hxS₀, hadj⟩ := hdom₀ ⟨w, hwu⟩
-        fun hmem ↦ hw (Set.mem_insert_of_mem u ⟨_, hmem, rfl⟩)
-      exact ⟨x.1, Set.mem_insert_of_mem u ⟨x, hxS₀, rfl⟩, hadj⟩
+  have hdomS : G.IsDominatingSet ((insert u (S₀.map f) : Finset V) : Set V) :=
+    isDominatingSet_iff.mpr fun w ↦ by
+      rw [Finset.coe_insert, Finset.coe_map]
+      by_cases hwu : w ∈ G.closedNeighborSet u
+      · rw [mem_closedNeighborSet] at hwu
+        rcases hwu with rfl | hadj
+        · exact Or.inl (Set.mem_insert w _)
+        · exact Or.inr ⟨u, Set.mem_insert u _, hadj.symm⟩
+      · rcases isDominatingSet_iff.mp hdom₀ ⟨w, hwu⟩ with hwS₀ | ⟨x, hxS₀, hadj⟩
+        · exact Or.inl (Set.mem_insert_of_mem u ⟨⟨w, hwu⟩, hwS₀, rfl⟩)
+        · exact Or.inr ⟨x.1, Set.mem_insert_of_mem u ⟨x, hxS₀, rfl⟩, hadj⟩
   refine (G.indepDominationNumber_le_of_isIndepDominatingSet
     ((G.isIndepDominatingSet_iff _).mpr ⟨hindS, hdomS⟩)).trans_eq ?_
   rw [Finset.card_insert_of_notMem hu_notMem, Finset.card_map, hcard₀, Nat.add_comm]
@@ -465,13 +467,15 @@ private lemma compIndepFromAux_of_not_isIndepSet (G : SimpleGraph V) (b : Bool)
 /-- Terminal evaluation of `SimpleGraph.compIndepSwellerFrom` when `I` already dominates `G`. -/
 theorem compIndepSwellerFrom_eq_of_isDominatingSet (G : SimpleGraph V) {I : Set V}
     (hI : G.IsDominatingSet I) : G.compIndepSwellerFrom I = I.ncard := by
-  exact compIndepFromAux_of_isEmpty G true _ ⟨fun u ↦ let ⟨_, hvI, hadj⟩ := hI u.1 u.2.1
+  exact compIndepFromAux_of_isEmpty G true _ ⟨fun u ↦
+    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.1).resolve_left u.2.1
     u.2.2 (Set.mem_insert u.1 I) (Set.mem_insert_of_mem u.1 hvI) (G.ne_of_adj hadj) hadj⟩
 
 /-- Terminal evaluation of `SimpleGraph.compIndepDiminisherFrom` when `I` already dominates `G`. -/
 theorem compIndepDiminisherFrom_eq_of_isDominatingSet (G : SimpleGraph V) {I : Set V}
     (hI : G.IsDominatingSet I) : G.compIndepDiminisherFrom I = I.ncard := by
-  exact compIndepFromAux_of_isEmpty G false _ ⟨fun u ↦ let ⟨_, hvI, hadj⟩ := hI u.1 u.2.1
+  exact compIndepFromAux_of_isEmpty G false _ ⟨fun u ↦
+    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.1).resolve_left u.2.1
     u.2.2 (Set.mem_insert u.1 I) (Set.mem_insert_of_mem u.1 hvI) (G.ne_of_adj hadj) hadj⟩
 
 private lemma ncard_le_compIndepFromAux [Finite V] (G : SimpleGraph V) :

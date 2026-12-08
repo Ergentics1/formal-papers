@@ -425,30 +425,30 @@ namespace GraphOfGroups
 section BassSerreStabilizerHelpers
 variable {Γ : SerreGraph.{u, v}} (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (a : Γ.V)
 
-/-- Agreement of vertex stabilizers on `𝔸.bassSerreGTree a` and `𝔸.bassSerreGraph a`. -/
+/-- Agreement of vertex stabilizers on `𝔸.bassSerreGTree a` and `𝔸.bassSerrePathGraph a`. -/
 protected theorem mem_stabilizer_bassSerreGTree_vertex_iff (x : (𝔸.bassSerreGTree a).V)
     (γ : π₁ 𝔸 a) : γ ∈ MulAction.stabilizer (π₁ 𝔸 a) x ↔
-      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).V _
+      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).V _
         (𝔸.instMulActionBassSerreVertex a) x :=
-  Iff.of_eq (congrArg (· = (x : (𝔸.bassSerreGraph a).V)) (𝔸.bassSerreToAut_smul_vertex a γ x))
+  Iff.of_eq (congrArg (· = (x : (𝔸.bassSerrePathGraph a).V)) (𝔸.bassSerreToAut_smul_vertex a γ x))
 
-/-- Agreement of dart stabilizers on `𝔸.bassSerreGTree a` and `𝔸.bassSerreGraph a`. -/
+/-- Agreement of dart stabilizers on `𝔸.bassSerreGTree a` and `𝔸.bassSerrePathGraph a`. -/
 protected theorem mem_stabilizer_bassSerreGTree_dart_iff (d : (𝔸.bassSerreGTree a).E)
     (γ : π₁ 𝔸 a) : γ ∈ MulAction.stabilizer (π₁ 𝔸 a) d ↔
-      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).E _
+      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).E _
         (𝔸.instMulActionBassSerreDart a) d :=
-  Iff.of_eq (congrArg (· = (d : (𝔸.bassSerreGraph a).E)) (𝔸.bassSerreToAut_smul_dart a γ d))
+  Iff.of_eq (congrArg (· = (d : (𝔸.bassSerrePathGraph a).E)) (𝔸.bassSerreToAut_smul_dart a γ d))
 
 /-- Every element stabilizing a vertex `x` of `𝔸.bassSerreGTree a` lies in `π₁.vertexHom p`. -/
 protected theorem exists_vertexHom_of_mem_stabilizer_bassSerreGTree {x : (𝔸.bassSerreGTree a).V}
     {γ : π₁ 𝔸 a} (hγ : γ ∈ MulAction.stabilizer (π₁ 𝔸 a) x) :
     ∃ (v : Γ.V) (p : 𝔸.Path ⟨a⟩ ⟨v⟩) (u : 𝔸.vertexGroup v),
-      (𝔸.bassSerreProj a).mapV x = v ∧ γ = π₁.vertexHom p u := by
-  have hall : ∀ x₁ : (𝔸.bassSerreGraph a).V,
-      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).V _
+      (𝔸.bassSerrePathProj a).mapV x = v ∧ γ = π₁.vertexHom p u := by
+  have hall : ∀ x₁ : (𝔸.bassSerrePathGraph a).V,
+      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).V _
         (𝔸.instMulActionBassSerreVertex a) x₁ →
       ∃ (v : Γ.V) (p : 𝔸.Path ⟨a⟩ ⟨v⟩) (u : 𝔸.vertexGroup v),
-        (𝔸.bassSerreProj a).mapV x₁ = v ∧ γ = π₁.vertexHom p u := fun x₁ hx₁ ↦ by
+        (𝔸.bassSerrePathProj a).mapV x₁ = v ∧ γ = π₁.vertexHom p u := fun x₁ hx₁ ↦ by
     induction x₁ using 𝔸.bassSerreVertex_induction_on a with | @h v p =>
     obtain ⟨u, rfl⟩ := (𝔸.stabilizer_bassSerreVertexMk a p) ▸ hx₁
     exact ⟨v, p, u, 𝔸.bassSerreProj_mapV_mk a p, rfl⟩
@@ -459,8 +459,8 @@ protected theorem exists_edgeHom_of_mem_stabilizer_bassSerreGTree {d : (𝔸.bas
     {γ : π₁ 𝔸 a} (hγ : γ ∈ MulAction.stabilizer (π₁ 𝔸 a) d) :
     ∃ (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) (c : 𝔸.edgeGroup (Γ.toGeomEdge e)),
       γ = π₁.edgeHom e p c := by
-  have hall : ∀ d₁ : (𝔸.bassSerreGraph a).E,
-      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerreGraph a).E _
+  have hall : ∀ d₁ : (𝔸.bassSerrePathGraph a).E,
+      γ ∈ @MulAction.stabilizer (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).E _
         (𝔸.instMulActionBassSerreDart a) d₁ →
       ∃ (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) (c : 𝔸.edgeGroup (Γ.toGeomEdge e)),
         γ = π₁.edgeHom e p c := fun d₁ hd₁ ↦ by
@@ -471,17 +471,18 @@ protected theorem exists_edgeHom_of_mem_stabilizer_bassSerreGTree {d : (𝔸.bas
 /-- Two vertices of `𝔸.bassSerreGTree a` lie in the same `π₁(𝔸, a)`-orbit if and only if they
 project to the same vertex of `Γ`. -/
 theorem orbit_bassSerreGTree_vertex_eq_iff (x y : (𝔸.bassSerreGTree a).V) :
-    (∃ γ : π₁ 𝔸 a, γ • x = y) ↔ (𝔸.bassSerreProj a).mapV x = (𝔸.bassSerreProj a).mapV y :=
+    (∃ γ : π₁ 𝔸 a, γ • x = y) ↔ (𝔸.bassSerrePathProj a).mapV x = (𝔸.bassSerrePathProj a).mapV y :=
   (exists_congr fun γ ↦ Iff.of_eq
-    (congrArg (· = (y : (𝔸.bassSerreGraph a).V)) (𝔸.bassSerreToAut_smul_vertex a γ x))).trans
+    (congrArg (· = (y : (𝔸.bassSerrePathGraph a).V)) (𝔸.bassSerreToAut_smul_vertex a γ x))).trans
     (𝔸.orbit_bassSerreVertex_eq_iff a x y)
 
 /-- Two darts of `𝔸.bassSerreGTree a` lie in the same `π₁(𝔸, a)`-orbit if and only if they project
 to the same dart of `Γ`. -/
 theorem orbit_bassSerreGTree_dart_eq_iff (d₁ d₂ : (𝔸.bassSerreGTree a).E) :
-    (∃ γ : π₁ 𝔸 a, γ • d₁ = d₂) ↔ (𝔸.bassSerreProj a).mapE d₁ = (𝔸.bassSerreProj a).mapE d₂ :=
+    (∃ γ : π₁ 𝔸 a, γ • d₁ = d₂) ↔
+      (𝔸.bassSerrePathProj a).mapE d₁ = (𝔸.bassSerrePathProj a).mapE d₂ :=
   (exists_congr fun γ ↦ Iff.of_eq
-    (congrArg (· = (d₂ : (𝔸.bassSerreGraph a).E)) (𝔸.bassSerreToAut_smul_dart a γ d₁))).trans
+    (congrArg (· = (d₂ : (𝔸.bassSerrePathGraph a).E)) (𝔸.bassSerreToAut_smul_dart a γ d₁))).trans
     (𝔸.orbit_bassSerreDart_eq_iff a d₁ d₂)
 
 end BassSerreStabilizerHelpers
@@ -799,7 +800,7 @@ theorem stabilizer_bassSerreGTree_dart (e : (bassSerreGTree G).E) :
 /-- Over an outer vertex `some i`, the stabilizer of `x` in `bassSerreGTree G` is a conjugate of
 `(CoprodI.of (i := i)).range`. -/
 theorem stabilizer_bassSerreGTree_vertex_of_mapV_eq_some {x : (bassSerreGTree G).V} {i : I}
-    (hx : ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV x = some i) :
+    (hx : ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV x = some i) :
     ∃ g : CoprodI G, MulAction.stabilizer (CoprodI G) x =
       MulAut.conj g • (CoprodI.of (M := G) (i := i)).range := by
   let T₀ := SerreGraph.spanningTreeOfIsTree (starSerreGraph_isTree I)
@@ -807,8 +808,8 @@ theorem stabilizer_bassSerreGTree_vertex_of_mapV_eq_some {x : (bassSerreGTree G)
   let e₂ := starπ₁TreeEquivCoprodI G
   let φ := (T₀.π₁Equivπ₁Tree b₀ (starGraphOfGroups G)).trans e₂
   have hconv := GTree.stabilizer_congrGroup_vertex ((starGraphOfGroups G).bassSerreGTree b₀) φ x
-  have hall : ∀ x₁ : ((starGraphOfGroups G).bassSerreGraph b₀).V,
-      ((starGraphOfGroups G).bassSerreProj b₀).mapV x₁ = vᵢ → ∃ g : CoprodI G,
+  have hall : ∀ x₁ : ((starGraphOfGroups G).bassSerrePathGraph b₀).V,
+      ((starGraphOfGroups G).bassSerrePathProj b₀).mapV x₁ = vᵢ → ∃ g : CoprodI G,
         (@MulAction.stabilizer (GraphOfGroups.π₁ (starGraphOfGroups G) b₀)
           ((starGraphOfGroups G).bassSerreGTree b₀).V _
           ((starGraphOfGroups G).bassSerreGTree b₀).instMulActionV x₁).map φ.toMonoidHom =
@@ -844,7 +845,7 @@ theorem stabilizer_bassSerreGTree_vertex_of_mapV_eq_some {x : (bassSerreGTree G)
 /-- Over the central vertex `none`, the stabilizer of any vertex `x` of `bassSerreGTree G` is
 `⊥`. -/
 theorem stabilizer_bassSerreGTree_vertex_of_mapV_eq_none {x : (bassSerreGTree G).V}
-    (hx : ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV x = none) :
+    (hx : ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV x = none) :
     MulAction.stabilizer (CoprodI G) x = ⊥ := by
   let T₀ := SerreGraph.spanningTreeOfIsTree (starSerreGraph_isTree I)
   let b₀ : (starSerreGraph I).V := none
@@ -863,7 +864,7 @@ conjugate `MulAut.conj g • (CoprodI.of (i := i)).range` (over `some i`). -/
 theorem stabilizer_bassSerreGTree_vertex_eq_bot_or_conj (x : (bassSerreGTree G).V) :
     MulAction.stabilizer (CoprodI G) x = ⊥ ∨ ∃ (i : I) (g : CoprodI G),
       MulAction.stabilizer (CoprodI G) x = MulAut.conj g • (CoprodI.of (M := G) (i := i)).range :=
-  match h : ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV x with
+  match h : ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV x with
   | none => .inl (stabilizer_bassSerreGTree_vertex_of_mapV_eq_none G h)
   | some i => let ⟨g, hg⟩ := stabilizer_bassSerreGTree_vertex_of_mapV_eq_some G h; .inr ⟨i, g, hg⟩
 
@@ -877,11 +878,11 @@ noncomputable def kuroshSubgroupEquiv (H : Subgroup (CoprodI G))
     (L : SerreGraph.QuotientLift (bassSerreGTree G).toSerreGraph H T_H) :
     H ≃* Monoid.Coprod
       (CoprodI fun s : {v : ((bassSerreGTree G).toSerreGraph.quotientGraph H).V //
-          ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
+          ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
             none} ↦ ↥(MulAction.stabilizer H (L.liftV s.1)))
       (FreeGroup ↥(O_H \ T_H.darts)) :=
   have hsub : ∀ v : ((bassSerreGTree G).toSerreGraph.quotientGraph H).V,
-      ¬ (((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
+      ¬ (((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
           none) → Subsingleton ↥(MulAction.stabilizer H (L.liftV v)) := fun v hv ↦
     ⟨fun a b ↦ Subtype.ext <| Subtype.ext <| by
       have hbot := stabilizer_bassSerreGTree_vertex_of_mapV_eq_none G (Classical.not_not.mp hv)
@@ -905,11 +906,11 @@ theorem exists_kurosh_decomposition (H : Subgroup (CoprodI G)) :
   obtain ⟨L⟩ := SerreGraph.exists_quotientLift T.toSerreGraph H T_H
   obtain ⟨O_H, hO_H⟩ := SerreGraph.exists_isOrientation (T.toSerreGraph.quotientGraph H)
   let J := {v : (T.toSerreGraph.quotientGraph H).V //
-    ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠ none}
+    ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠ none}
   refine ⟨J, fun s ↦ MulAction.stabilizer H (L.liftV s.1), ↥(O_H \ T_H.darts), fun s ↦ ?_,
     ⟨kuroshSubgroupEquiv G H hO_H L⟩⟩
   rw [T.map_stabilizer_subgroup_vertex H (L.liftV s.1)]
-  cases hm : ((starGraphOfGroups G).bassSerreProj (none : (starSerreGraph I).V)).mapV
+  cases hm : ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV
       (L.liftV s.1) with
   | none => exact (s.2 hm).elim
   | some i =>

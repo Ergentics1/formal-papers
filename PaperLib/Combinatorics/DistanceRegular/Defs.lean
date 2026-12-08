@@ -688,7 +688,8 @@ private lemma cycleGraphSix_edist_eq (u v : Fin 6) :
 
 private lemma cycleGraphSix_ediam : (cycleGraph 6).ediam = 3 := by
   refine le_antisymm (ediam_le_of_edist_le fun u v ↦ ?_)
-    ((by simp [cycleGraphSix_edist_zero] : (3 : ℕ∞) = (cycleGraph 6).edist 0 3) ▸ edist_le_ediam)
+    ((by simp [cycleGraphSix_edist_zero, -edist_cycleGraph] :
+      (3 : ℕ∞) = (cycleGraph 6).edist 0 3) ▸ edist_le_ediam)
   rw [cycleGraphSix_edist_eq, cycleGraphSix_edist_zero]
   generalize (v - u : Fin 6) = k; fin_cases k <;> decide
 
@@ -718,7 +719,7 @@ theorem isDistanceRegularOfDiam_cycleGraph_six : (cycleGraph 6).IsDistanceRegula
     simp only [cycleSixShiftIso, RelIso.coe_fn_mk, Equiv.coe_addRight, add_neg_cancel,
       ← sub_eq_add_neg] at hshift
     rw [← hshift]
-    have hd0 : (cycleGraph 6).edist 0 (y - x) = d := by simpa [cycleGraphSix_edist_eq] using hxy
+    have hd0 : (cycleGraph 6).edist 0 (y - x) = d := (cycleGraphSix_edist_eq x y).symm.trans hxy
     rcases cycleGraphSix_eq_or_neg (y - x) hd hd0 with h | h
     · rw [h]
     · simpa [cycleSixNegIso, h] using

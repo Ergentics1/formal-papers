@@ -180,13 +180,13 @@ theorem ite_mem_Ioc_eq_sub_sawtooth {a b y : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
 /-! ### 2. Vaaler's Weight, Complex Exponential Expansions, and Fejér Decay -/
 
 /-- Cotangent formula $W(t) = \pi t (1 - |t|) \cot(\pi t) + |t|$ for `CircleMethod.vaalerWeight`
-at every $t \ne 0$. -/
-theorem vaalerWeight_eq_cot_of_ne_zero {t : ℝ} (ht : t ≠ 0) :
+at every $t$ with $0 < |t| < 1$. -/
+theorem vaalerWeight_eq_cot_of_ne_zero {t : ℝ} (ht : t ≠ 0) (ht1 : |t| < 1) :
     vaalerWeight t = Real.pi * t * (1 - |t|) * Real.cot (Real.pi * t) + |t| := by
-  rw [vaalerWeight_of_ne_zero ht, Real.tan_eq_sin_div_cos, inv_div, Real.cot_eq_cos_div_sin]
+  rw [vaalerWeight_of_ne_zero ht ht1]
   rcases lt_or_gt_of_ne ht with hneg | hpos
   · rw [abs_of_neg hneg, show Real.pi * (-t) = -(Real.pi * t) by ring,
-      Real.cos_neg, Real.sin_neg, div_neg]
+      Real.cot_eq_cos_div_sin, Real.cot_eq_cos_div_sin, Real.cos_neg, Real.sin_neg, div_neg]
     ring
   · rw [abs_of_pos hpos]
 

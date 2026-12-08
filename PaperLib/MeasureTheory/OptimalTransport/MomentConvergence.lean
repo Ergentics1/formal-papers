@@ -46,7 +46,7 @@ This module builds on `TauCeti.HasFiniteMoment`, `TauCeti.wassersteinEDist`,
   `MeasureTheory.exists_setIntegral_one_add_dist_rpow_le_of_tendsto_lintegral`,
   `MeasureTheory.exists_setIntegral_dist_rpow_le_of_tendsto_wassersteinSpace`,
   `MeasureTheory.exists_setIntegral_one_add_dist_rpow_le_of_tendsto_wassersteinSpace`.
-- `MeasureTheory.radialCutoff`,
+- `PaperLib.OptimalTransport.radialCutoff`,
   `MeasureTheory.tendsto_integral_of_continuous_norm_le_of_tendsto_lintegral`,
   `MeasureTheory.tendsto_lintegral_edist_rpow_of_tendsto_integral_dist_rpow`,
   `MeasureTheory.tendsto_integral_of_continuous_norm_le_of_tendsto_integral_dist_rpow`,
@@ -380,7 +380,11 @@ end BochnerTails
 
 /-! ### 3. Radial tent cutoff and two-way Villani $p$-growth characterization -/
 
-section ContinuousGrowthConvergence
+end MeasureTheory
+
+namespace PaperLib.OptimalTransport
+
+open MeasureTheory
 
 section RadialCutoff
 
@@ -391,7 +395,7 @@ closed ball of radius `R` around `x₀` and `0` outside the open ball of radius 
 def radialCutoff (x₀ : X) (R : ℝ) (y : X) : ℝ :=
   max 0 (min 1 (R + 1 - dist y x₀))
 
-/-- Definitional equation for `MeasureTheory.radialCutoff`. -/
+/-- Definitional equation for `PaperLib.OptimalTransport.radialCutoff`. -/
 theorem radialCutoff_def (x₀ : X) (R : ℝ) (y : X) :
     radialCutoff x₀ R y = max 0 (min 1 (R + 1 - dist y x₀)) := by
   rw [radialCutoff]
@@ -475,6 +479,12 @@ theorem norm_integral_sub_integral_radialCutoff_smul_le {F : Type*} [NormedAddCo
 
 end RadialCutoff
 
+end PaperLib.OptimalTransport
+
+namespace MeasureTheory
+
+section ContinuousGrowthConvergence
+
 section VillaniTheorem
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
@@ -512,6 +522,7 @@ private theorem tendsto_finset_sum_nhds {ι α : Type*} [AddCommMonoid α] [Topo
       exact (h j (Finset.mem_insert_self j s)).add
         (ih fun k hk ↦ h k (Finset.mem_insert_of_mem hk))
 
+open PaperLib.OptimalTransport in
 private theorem tendsto_integral_of_continuous_norm_le_of_tendsto_lintegral_real
     {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
     (h : Tendsto μs L (𝓝 μ)) (x₀ : X)

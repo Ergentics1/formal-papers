@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Basic
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Subcubic
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Order.WellFoundedSet
 
@@ -11,14 +10,21 @@ import PaperLib.Combinatorics.GraphMinor.Treewidth
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
-# The Robertson–Seymour Graph Minor Well-Quasi-Ordering Theorem
+# Graph Minor Well-Quasi-Ordering Framework
 
 This module develops the order-theoretic framework for finite simple graphs on the canonical sigma
-carrier `Σ n : ℕ, SimpleGraph (Fin n)`, proves (under standard Lean axioms) well-foundedness, base
-cases, and
-hypothesis-sharpness counterexamples separating minors from subgraph copies, induced embeddings,
-and topological minors, declares the canonical **Robertson–Seymour Graph Minor Theorem**
-`megatheorem`, and derives its principal `@[megatheorem_corollary]` consequences.
+carrier `Σ n : ℕ, SimpleGraph (Fin n)` strictly under standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`): the graph minor and strict minor relations, minor-closed
+classes, well-foundedness of the strict minor order, partially well-ordered base classes,
+forbidden-minor characterizations of edgeless graphs and finite forests, infinite-antichain
+sharpness counterexamples separating minors from subgraph copies, induced embeddings, and
+topological minors, and an infinite counterexample to minor antisymmetry up to isomorphism.
+
+The Robertson–Seymour Graph Minor Theorem (`PaperLib.SimpleGraph.wellQuasiOrdered_finMinorRel`)
+and its `@[megatheorem_corollary]` consequences live downstream in
+`PaperLib.Combinatorics.GraphMinor.RobertsonSeymour` (building on the standard-axioms equivalences
+in `PaperLib.Combinatorics.GraphMinor.ObstructionSet`) and
+`PaperLib.Combinatorics.GraphMinor.TanglesGridMinor`.
 
 ## Main declarations
 
@@ -41,19 +47,11 @@ and topological minors, declares the canonical **Robertson–Seymour Graph Minor
 * `SimpleGraph.isMinor_completeGraph_nat_sum_bot_unit`,
   `SimpleGraph.isMinor_sum_bot_unit_completeGraph_nat`,
   `SimpleGraph.isEmpty_iso_completeGraph_nat_sum_bot_unit`
-* `SimpleGraph.wellQuasiOrdered_finMinorRel` (`megatheorem`)
-* `SimpleGraph.exists_isMinor_of_seq`, `SimpleGraph.exists_monotone_subseq_finMinorRel`,
-  `SimpleGraph.finite_of_isAntichain_finMinorRel`,
-  `SimpleGraph.exists_finset_minimal_forbidden_minors`,
-  `SimpleGraph.exists_finset_forbidden_minors_of_minorClosed_pred`,
-  `SimpleGraph.countable_isMinorClosed`
 -/
 
 @[expose] public section
 
 namespace SimpleGraph
-
-universe u
 
 section RelationsAndMinorClosed
 
@@ -778,9 +776,5 @@ theorem isEmpty_iso_completeGraph_nat_sum_bot_unit :
   | inr x => rw [h] at hsum; exact sum_adj_inr.mp hsum
 
 end InfiniteAntisymmetrySharpness
-
-section RobertsonSeymourTheorem
-
-end RobertsonSeymourTheorem
 
 end SimpleGraph

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.MarkovBranching.RegularVariationConvolution
+public import Mathlib.Probability.Distributions.Beta
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Integral.DominatedConvergence

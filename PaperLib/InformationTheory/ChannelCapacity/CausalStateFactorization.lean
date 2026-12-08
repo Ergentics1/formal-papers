@@ -480,7 +480,7 @@ private lemma condMutualInfoRVBits_bind_map_eq_channelMutualInfo {α β : Type*}
     [MeasurableSpace β] [MeasurableSingletonClass β] (q : PMF α) (W : α → PMF β) :
     condMutualInfoRVBits (q.bind fun a ↦ (W a).map fun b ↦ (a, b))
         Prod.fst Prod.snd (fun _ ↦ ()) =
-      (InformationTheory.channelMutualInfo q.toMeasure
+      (PaperLib.InformationTheory.channelMutualInfo q.toMeasure
         (discreteChannelToKernel W)).toReal / Real.log 2 := by
   let P := q.bind fun a ↦ (W a).map fun b ↦ (a, b)
   have hcompProd : q.toMeasure ⊗ₘ discreteChannelToKernel W = P.toMeasure := by
@@ -501,7 +501,7 @@ private lemma condMutualInfoRVBits_bind_map_eq_channelMutualInfo {α β : Type*}
   have hsnd : P.map Prod.snd = q.bind W := by
     rw [PMF.map_bind]; congr 1; funext a
     rw [PMF.map_comp, show Prod.snd ∘ (fun b : β ↦ (a, b)) = id from rfl, PMF.map_id]
-  rw [InformationTheory.channelMutualInfo_def, hcompProd,
+  rw [PaperLib.InformationTheory.channelMutualInfo_def, hcompProd,
     condMutualInfoRVBits_of_subsingleton_cond, entropyRVBits_def, entropyRVBits_def,
     entropyRVBits_def, show (fun ω : α × β ↦ (ω.1, ω.2)) = id from rfl, PMF.map_id,
     toReal_mutualInfo_eq]
@@ -523,7 +523,7 @@ theorem causalCondStateMutualInfoBits_eq_sum_channel {S U X Y : Type*}
     (pS : PMF S) (pU : PMF U) (pX : U → S → PMF X) (pY : X → S → PMF Y) :
     causalCondStateMutualInfoBits pS pU pX pY =
       ∑ u : U, (pU u).toReal *
-        ((InformationTheory.channelMutualInfo pS.toMeasure
+        ((PaperLib.InformationTheory.channelMutualInfo pS.toMeasure
           (discreteChannelToKernel fun s ↦ (pX u s).bind fun x ↦ pY x s)).toReal /
             Real.log 2) := by
   rw [causalCondStateMutualInfoBits_eq_sum]

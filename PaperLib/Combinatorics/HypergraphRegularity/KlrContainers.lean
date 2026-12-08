@@ -1103,7 +1103,7 @@ co-degree bound `1 ≤ K`, and target induced-edge fraction `ε ∈ (0, 1)`, the
 `L ≥ 1` and fingerprint constant `C₀ > 0` such that every `(K, τ)`-codegree bounded `r`-uniform
 hypergraph `H` on a finite vertex type `V` (`0 < τ ≤ 1`) admits a disjoint-increment fingerprint
 map `Φ : Finset V → Fin L → Finset V`, a secondary choice family `M`, and containers `cont`
-covering every strong independent set of `H` with `#(H.induce (cont R μ)).edges ≤ ε * #H.edges`. -/
+covering every weak independent set of `H` with `#(H.induce (cont R μ)).edges ≤ ε * #H.edges`. -/
 theorem exists_disjoint_container_tuple.{u} {r : ℕ} (hr : 2 ≤ r)
     {K ε : ℝ} (hK : 1 ≤ K) (hε0 : 0 < ε) (hε1 : ε < 1) :
     ∃ (L : ℕ) (C₀ : ℝ), 1 ≤ L ∧ 0 < C₀ ∧
@@ -1117,7 +1117,7 @@ theorem exists_disjoint_container_tuple.{u} {r : ℕ} (hr : 2 ≤ r)
           (∀ R, IsDisjointIncrementTuple L rStar R →
             #(M R) ≤ 2 ^ (L * ∑ i, #(R i)) ∧
             ∀ μ ∈ M R, (#(H.induce (cont R μ)).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
-          (∀ I : Finset V, H.IsStrongIndep I →
+          (∀ I : Finset V, H.IsWeakIndep I →
             IsDisjointIncrementTuple L rStar (Φ I) ∧
             ∃ μ ∈ M (Φ I), univ.biUnion (Φ I) ⊆ I ∧ I ⊆ cont (Φ I) μ) := by
   have hK' : 1 ≤ K / ε := (one_le_div hε0).mpr (by linarith)
@@ -1193,9 +1193,9 @@ theorem exists_disjoint_container_tuple.{u} {r : ℕ} (hr : 2 ≤ r)
       simp only [mem_filter, mem_powersetCard, subset_univ, true_and, mem_induce_edges_iff]
       exact ⟨fun ⟨_, heC, heH⟩ ↦ ⟨heH, heC⟩,
         fun ⟨heH, heC⟩ ↦ ⟨H.edge_card e heH, heC, heH⟩⟩
-    have hwIndep : ∀ I : Finset V, H.IsStrongIndep I → wIndep r w I := fun I hI e _ heI ↦ by
+    have hwIndep : ∀ I : Finset V, H.IsWeakIndep I → wIndep r w I := fun I hI e _ heI ↦ by
       dsimp only [w]
-      simp only [show e ∉ H.edges from fun heH ↦ isStrongIndep_iff.mp hI e heH heI, ↓reduceIte]
+      simp only [show e ∉ H.edges from fun heH ↦ isWeakIndep_iff.mp hI e heH heI, ↓reduceIte]
     have hwcb : wCodegBounded r w K τ := fun ℓ hℓ1 hℓr T hT ↦ by
       rw [hwCodeg, hwEdges]; exact isCodegreeBounded_iff.mp hcbH ℓ hℓ1 hℓr T hT
     have hwpos : 0 < wEdges r w := hwEdges ▸ hHpos

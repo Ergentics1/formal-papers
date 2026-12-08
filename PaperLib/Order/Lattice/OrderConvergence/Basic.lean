@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Order.Filter.DirectedDensity
 public import PaperLib.Order.Lattice.MacNeilleCompletion
 public import PaperLib.Order.Lattice.OrderConvergence.InfiniteDistrib
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
@@ -80,14 +81,6 @@ public section
 universe u
 
 namespace PaperLib.Order
-
-/-- The Cartesian product of two directed preorders is a directed order. -/
-scoped instance instIsDirectedOrderProd {Γ Ω : Type*} [Preorder Γ] [IsDirectedOrder Γ]
-    [Preorder Ω] [IsDirectedOrder Ω] : IsDirectedOrder (Γ × Ω) :=
-  ⟨fun p q ↦
-    let ⟨g, hg₁, hg₂⟩ := directed_of (· ≤ ·) p.1 q.1
-    let ⟨o, ho₁, ho₂⟩ := directed_of (· ≤ ·) p.2 q.2
-    ⟨(g, o), ⟨hg₁, ho₁⟩, ⟨hg₂, ho₂⟩⟩⟩
 
 /-! ### Order Convergence and Unbounded Order Convergence -/
 

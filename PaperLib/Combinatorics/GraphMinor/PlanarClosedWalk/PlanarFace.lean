@@ -11,9 +11,9 @@ This module develops the facial geometry needed for Whitney's unique embedding t
 1. **Off-cycle side color (`IsCycleSide.eq_false_of_faceWalk`)**: every off-cycle dart starting on
    a simple facial cycle `F = R.faceWalk d₀` has color `false` under any Jordan side coloring of
    `F` in `R`.
-2. **Chordlessness (`IsPlanarMap.faceWalk_no_chord_of_threeConnected`)**: no edge connects two
-   non-consecutive vertices of any facial cycle `F = R.faceWalk d₀` in a finite 3-connected planar
-   map.
+2. **Chordlessness (`RotationScheme.IsPlanarMap.faceWalk_no_chord_of_threeConnected`)**: no edge
+   connects two non-consecutive vertices of any facial cycle `F = R.faceWalk d₀` in a finite
+   3-connected planar map.
 3. **Component attachment obstructions**: tripod extraction (`exists_tripod_of_component`), no
    alternating 4-tuples (`not_alternating_four_of_components`), two-path simple cycles
    (`isClosedSeqWalk_cycle_of_two_paths`), and avoiding-arc paths (`exists_cycle_arc_avoiding`).
@@ -291,8 +291,9 @@ lemma mem_cycleEdgeSet_getElem_iff {L : List V} (hnd : L.Nodup) (hlen : 3 ≤ L.
 
 /-- **Chordlessness of Faces**: in a finite 3-connected planar map `(G, R)`, no edge connects two
 non-consecutive vertices of any facial cycle `F = R.faceWalk d₀`. -/
-theorem IsPlanarMap.faceWalk_no_chord_of_threeConnected [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
+theorem RotationScheme.IsPlanarMap.faceWalk_no_chord_of_threeConnected
+    [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
     {u v : V} (hu : u ∈ R.faceWalk d₀) (hv : v ∈ R.faceWalk d₀) (hadj : G.Adj u v) :
     s(u, v) ∈ cycleEdgeSet (R.faceWalk d₀) := by
   classical
@@ -725,7 +726,7 @@ lemma exists_path_through_component {G : SimpleGraph V} {S : Set V}
 /-- **No Alternating 4-Tuple**: two distinct components of `G - V(F)` cannot attach to four
 alternating vertices of a facial cycle `F = R.faceWalk d₀`. -/
 lemma not_alternating_four_of_components [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (d₀ : G.Dart)
     {C₁ C₂ : (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).ConnectedComponent} (hC : C₁ ≠ C₂)
     {i₁ i₂ i₃ i₄ : ℕ} (hi12 : i₁ < i₂) (hi23 : i₂ < i₃) (hi34 : i₃ < i₄)
     (hi4 : i₄ < (R.faceWalk d₀).length)

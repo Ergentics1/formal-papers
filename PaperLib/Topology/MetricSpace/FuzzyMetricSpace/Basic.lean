@@ -14,9 +14,11 @@ and Veeramani (with zero boundary value at $t = 0$) over canonical continuous tr
 standard fuzzy metrics induced by metric spaces, and the discrete-threshold fuzzy metric witness
 on `Bool`:
 
-1. **Fuzzy metric predicate and API**: `PaperLib.FuzzyMetric.IsFuzzyMetricSpace`, projection and
-   monotonicity-in-time laws (`IsFuzzyMetricSpace.monotoneOn_time`, `ne_one_of_ne`, `of_le`), and
-   non-existence of an identically zero fuzzy metric on any nonempty carrier.
+1. **Fuzzy metric predicate and API**: `PaperLib.FuzzyMetric.IsFuzzyMetricSpace`, projection laws
+   (`pos_of_pos`, `eq_one_iff_of_pos`, `eq_one_iff`, `self_of_pos`, `symm`, `triangle`,
+   `continuousOn_time`), monotonicity-in-time and strict separation laws (`monotoneOn_time`,
+   `lt_one_of_ne`, `ne_one_of_ne`, `of_le`), and non-existence of an identically zero fuzzy metric
+   on any nonempty carrier.
 2. **Bundled fuzzy metric spaces**: `PaperLib.FuzzyMetric.FuzzyMetricSpace` (carrying
    `tNorm : TNorm` with continuity proof `PaperLib.TNorm.IsContinuous tNorm`), `CoeFun` coercion,
    extensionality, conversion `ofIsFuzzyMetricSpace`, and `@[simp]` evaluation lemmas.
@@ -29,14 +31,20 @@ on `Bool`:
 ## Main declarations
 
 - `PaperLib.FuzzyMetric.IsFuzzyMetricSpace`,
+  `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.pos_of_pos`,
+  `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.eq_one_iff_of_pos`,
   `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.monotoneOn_time`,
+  `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.lt_one_of_ne`,
   `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.ne_one_of_ne`,
   `PaperLib.FuzzyMetric.IsFuzzyMetricSpace.of_le`,
   `PaperLib.FuzzyMetric.not_isFuzzyMetricSpace_const_zero`.
 - `PaperLib.FuzzyMetric.FuzzyMetricSpace`,
   `PaperLib.FuzzyMetric.FuzzyMetricSpace.ofIsFuzzyMetricSpace`,
   `PaperLib.FuzzyMetric.FuzzyMetricSpace.isFuzzyMetricSpace`,
-  `PaperLib.FuzzyMetric.FuzzyMetricSpace.isContinuousTNorm`.
+  `PaperLib.FuzzyMetric.FuzzyMetricSpace.isContinuousTNorm`,
+  `PaperLib.FuzzyMetric.FuzzyMetricSpace.pos_of_pos`,
+  `PaperLib.FuzzyMetric.FuzzyMetricSpace.eq_one_iff_of_pos`,
+  `PaperLib.FuzzyMetric.FuzzyMetricSpace.lt_one_of_ne`.
 - `PaperLib.FuzzyMetric.HasAsymptoticOne`, `PaperLib.FuzzyMetric.ofMetricFun`,
   `PaperLib.FuzzyMetric.isFuzzyMetricSpace_ofMetricFun`,
   `PaperLib.FuzzyMetric.hasAsymptoticOne_ofMetricFun`,
@@ -69,16 +77,18 @@ section Predicate
 variable {X : Type*}
 
 /-- A mapping $M : X \times X \times \mathbb{R} \to [0, 1]$ together with a triangular norm $T$
-forms a fuzzy metric on $X$ (in the George–Veeramani formulation with zero boundary at $t = 0$) if:
-(1) $M(x, y, 0) = 0$;
-(2) $(\forall t > 0,\; M(x, y, t) = 1) \iff x = y$;
-(3) $M(x, y, t) = M(y, x, t)$;
+forms a George–Veeramani fuzzy metric on $X$ (extended with zero boundary value at $t = 0$) if:
+(0) $M(x, y, 0) = 0$;
+(1) $M(x, y, t) > 0$ for all $t > 0$;
+(2) $M(x, y, t) = 1 \iff x = y$ for all $t > 0$;
+(3) $M(x, y, t) = M(y, x, t)$ for all $t \in \mathbb{R}$;
 (4) $T(M(x, y, t), M(y, z, s)) \le M(x, z, t + s)$ for all $t, s > 0$;
 (5) $t \mapsto M(x, y, t)$ is continuous on $(0, \infty)$. -/
 @[expose]
 def IsFuzzyMetricSpace (M : X → X → ℝ → unitInterval) (T : TNorm) : Prop :=
   (∀ x y : X, M x y 0 = 0) ∧
-    (∀ x y : X, (∀ t : ℝ, 0 < t → M x y t = 1) ↔ x = y) ∧
+    (∀ x y : X, ∀ t : ℝ, 0 < t → 0 < M x y t) ∧
+    (∀ x y : X, ∀ t : ℝ, 0 < t → (M x y t = 1 ↔ x = y)) ∧
     (∀ x y : X, ∀ t : ℝ, M x y t = M y x t) ∧
     (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (M x y t) (M y z s) ≤ M x z (t + s)) ∧
     (∀ x y : X, ContinuousOn (fun t : ℝ ↦ (M x y t : ℝ)) (Set.Ioi 0))
@@ -87,9 +97,11 @@ def IsFuzzyMetricSpace (M : X → X → ℝ → unitInterval) (T : TNorm) : Prop
 lemma isFuzzyMetricSpace_def (M : X → X → ℝ → unitInterval) (T : TNorm) :
     IsFuzzyMetricSpace M T =
       ((∀ x y : X, M x y 0 = 0) ∧
-        (∀ x y : X, (∀ t : ℝ, 0 < t → M x y t = 1) ↔ x = y) ∧
+        (∀ x y : X, ∀ t : ℝ, 0 < t → 0 < M x y t) ∧
+        (∀ x y : X, ∀ t : ℝ, 0 < t → (M x y t = 1 ↔ x = y)) ∧
         (∀ x y : X, ∀ t : ℝ, M x y t = M y x t) ∧
-        (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (M x y t) (M y z s) ≤ M x z (t + s)) ∧
+        (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s →
+          T (M x y t) (M y z s) ≤ M x z (t + s)) ∧
         (∀ x y : X, ContinuousOn (fun t : ℝ ↦ (M x y t : ℝ)) (Set.Ioi 0))) := rfl
 
 /-- Unfolding characterization of `PaperLib.FuzzyMetric.IsFuzzyMetricSpace`. -/
@@ -97,37 +109,54 @@ lemma isFuzzyMetricSpace_def (M : X → X → ℝ → unitInterval) (T : TNorm) 
 lemma isFuzzyMetricSpace_iff {M : X → X → ℝ → unitInterval} {T : TNorm} :
     IsFuzzyMetricSpace M T ↔
       (∀ x y : X, M x y 0 = 0) ∧
-        (∀ x y : X, (∀ t : ℝ, 0 < t → M x y t = 1) ↔ x = y) ∧
+        (∀ x y : X, ∀ t : ℝ, 0 < t → 0 < M x y t) ∧
+        (∀ x y : X, ∀ t : ℝ, 0 < t → (M x y t = 1 ↔ x = y)) ∧
         (∀ x y : X, ∀ t : ℝ, M x y t = M y x t) ∧
-        (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s → T (M x y t) (M y z s) ≤ M x z (t + s)) ∧
+        (∀ x y z : X, ∀ t s : ℝ, 0 < t → 0 < s →
+          T (M x y t) (M y z s) ≤ M x z (t + s)) ∧
         (∀ x y : X, ContinuousOn (fun t : ℝ ↦ (M x y t : ℝ)) (Set.Ioi 0)) := Iff.rfl
 
 /-- At time $t = 0$, any fuzzy metric evaluates to $0$. -/
 lemma IsFuzzyMetricSpace.zero_time {M : X → X → ℝ → unitInterval} {T : TNorm}
     (hM : IsFuzzyMetricSpace M T) (x y : X) : M x y 0 = 0 := hM.1 x y
 
-/-- Identity of indiscernibles for a fuzzy metric: $M(x, y, t) = 1$ for all $t > 0$ iff $x = y$. -/
+/-- George–Veeramani positivity: at any positive time $t > 0$, a fuzzy metric is strictly
+positive. -/
+lemma IsFuzzyMetricSpace.pos_of_pos {M : X → X → ℝ → unitInterval} {T : TNorm}
+    (hM : IsFuzzyMetricSpace M T) (x y : X) {t : ℝ} (ht : 0 < t) : 0 < M x y t :=
+  hM.2.1 x y t ht
+
+/-- George–Veeramani identity of indiscernibles: at each positive time $t > 0$,
+$M(x, y, t) = 1 \iff x = y$. -/
+lemma IsFuzzyMetricSpace.eq_one_iff_of_pos {M : X → X → ℝ → unitInterval} {T : TNorm}
+    (hM : IsFuzzyMetricSpace M T) {x y : X} {t : ℝ} (ht : 0 < t) : M x y t = 1 ↔ x = y :=
+  hM.2.2.1 x y t ht
+
+/-- Global identity of indiscernibles for a fuzzy metric: $M(x, y, t) = 1$ for all $t > 0$ iff
+$x = y$. -/
 lemma IsFuzzyMetricSpace.eq_one_iff {M : X → X → ℝ → unitInterval} {T : TNorm}
-    (hM : IsFuzzyMetricSpace M T) {x y : X} : (∀ t : ℝ, 0 < t → M x y t = 1) ↔ x = y := hM.2.1 x y
+    (hM : IsFuzzyMetricSpace M T) {x y : X} : (∀ t : ℝ, 0 < t → M x y t = 1) ↔ x = y :=
+  ⟨fun h ↦ (hM.eq_one_iff_of_pos zero_lt_one).mp (h 1 zero_lt_one),
+    fun h _ ht ↦ (hM.eq_one_iff_of_pos ht).mpr h⟩
 
 /-- At identical points and positive time $t > 0$, a fuzzy metric equals $1$. -/
 lemma IsFuzzyMetricSpace.self_of_pos {M : X → X → ℝ → unitInterval} {T : TNorm}
     (hM : IsFuzzyMetricSpace M T) (x : X) {t : ℝ} (ht : 0 < t) : M x x t = 1 :=
-  hM.eq_one_iff.mpr rfl t ht
+  (hM.eq_one_iff_of_pos ht).mpr rfl
 
 /-- Symmetry of a fuzzy metric in its spatial arguments. -/
 lemma IsFuzzyMetricSpace.symm {M : X → X → ℝ → unitInterval} {T : TNorm}
-    (hM : IsFuzzyMetricSpace M T) (x y : X) (t : ℝ) : M x y t = M y x t := hM.2.2.1 x y t
+    (hM : IsFuzzyMetricSpace M T) (x y : X) (t : ℝ) : M x y t = M y x t := hM.2.2.2.1 x y t
 
 /-- Fuzzy triangle inequality for positive times $t, s > 0$. -/
 lemma IsFuzzyMetricSpace.triangle {M : X → X → ℝ → unitInterval} {T : TNorm}
     (hM : IsFuzzyMetricSpace M T) (x y z : X) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
-    T (M x y t) (M y z s) ≤ M x z (t + s) := hM.2.2.2.1 x y z t s ht hs
+    T (M x y t) (M y z s) ≤ M x z (t + s) := hM.2.2.2.2.1 x y z t s ht hs
 
 /-- Continuity of $t \mapsto M(x, y, t)$ on $(0, \infty)$. -/
 lemma IsFuzzyMetricSpace.continuousOn_time {M : X → X → ℝ → unitInterval} {T : TNorm}
     (hM : IsFuzzyMetricSpace M T) (x y : X) :
-    ContinuousOn (fun t : ℝ ↦ (M x y t : ℝ)) (Set.Ioi 0) := hM.2.2.2.2 x y
+    ContinuousOn (fun t : ℝ ↦ (M x y t : ℝ)) (Set.Ioi 0) := hM.2.2.2.2.2 x y
 
 /-- Monotonicity in time on $(0, \infty)$: if $0 < t \le s$, then $M(x, y, t) \le M(x, y, s)$. -/
 theorem IsFuzzyMetricSpace.monotoneOn_time {M : X → X → ℝ → unitInterval} {T : TNorm}
@@ -140,17 +169,24 @@ theorem IsFuzzyMetricSpace.monotoneOn_time {M : X → X → ℝ → unitInterval
     rw [hM.self_of_pos y hδ, T.one_right, add_sub_cancel] at htri
     exact htri
 
+/-- At distinct points and every positive time $t > 0$, a George–Veeramani fuzzy metric is
+strictly less than $1$. -/
+theorem IsFuzzyMetricSpace.lt_one_of_ne {M : X → X → ℝ → unitInterval} {T : TNorm}
+    (hM : IsFuzzyMetricSpace M T) {x y : X} (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) :
+    M x y t < 1 :=
+  lt_of_le_of_ne (unitInterval.le_one _) fun h ↦ hxy ((hM.eq_one_iff_of_pos ht).mp h)
+
 /-- Distinct points admit a positive time at which the fuzzy metric is strictly less than $1$. -/
 theorem IsFuzzyMetricSpace.ne_one_of_ne {M : X → X → ℝ → unitInterval} {T : TNorm}
-    (hM : IsFuzzyMetricSpace M T) {x y : X} (hxy : x ≠ y) : ∃ t > 0, M x y t < 1 := by
-  by_contra! h
-  exact hxy (hM.eq_one_iff.mp fun t ht ↦ le_antisymm (unitInterval.le_one _) (h t ht))
+    (hM : IsFuzzyMetricSpace M T) {x y : X} (hxy : x ≠ y) : ∃ t > 0, M x y t < 1 :=
+  ⟨1, zero_lt_one, hM.lt_one_of_ne hxy zero_lt_one⟩
 
 /-- Strengthening monotonicity in the t-norm: if $T_1 \le T_2$ and $(M, T_2)$ is a fuzzy metric,
 then $(M, T_1)$ is also a fuzzy metric. -/
 theorem IsFuzzyMetricSpace.of_le {M : X → X → ℝ → unitInterval} {T₁ T₂ : TNorm}
     (hM : IsFuzzyMetricSpace M T₂) (hT : T₁ ≤ T₂) : IsFuzzyMetricSpace M T₁ := by
-  refine ⟨hM.zero_time, fun _ _ ↦ hM.eq_one_iff, hM.symm, fun x y z t s ht hs ↦ ?_,
+  refine ⟨hM.zero_time, fun x y _ ht ↦ hM.pos_of_pos x y ht,
+    fun _ _ _ ht ↦ hM.eq_one_iff_of_pos ht, hM.symm, fun x y z t s ht hs ↦ ?_,
     hM.continuousOn_time⟩
   exact (hT (M x y t) (M y z s)).trans (hM.triangle x y z ht hs)
 
@@ -175,8 +211,10 @@ structure FuzzyMetricSpace (X : Type*) where
   continuous_tNorm' : PaperLib.TNorm.IsContinuous tNorm
   /-- Zero boundary condition at $t = 0$. -/
   zero_time' : ∀ x y : X, toFun x y 0 = 0
-  /-- Identity of indiscernibles at positive times. -/
-  eq_one_iff' : ∀ x y : X, (∀ t : ℝ, 0 < t → toFun x y t = 1) ↔ x = y
+  /-- George–Veeramani strict positivity at positive times $t > 0$. -/
+  pos_of_pos' : ∀ x y : X, ∀ t : ℝ, 0 < t → 0 < toFun x y t
+  /-- George–Veeramani identity of indiscernibles at each positive time $t > 0$. -/
+  eq_one_iff_of_pos' : ∀ x y : X, ∀ t : ℝ, 0 < t → (toFun x y t = 1 ↔ x = y)
   /-- Symmetry in the spatial arguments. -/
   symm' : ∀ x y : X, ∀ t : ℝ, toFun x y t = toFun y x t
   /-- Triangle inequality with respect to `tNorm`. -/
@@ -218,10 +256,11 @@ def ofIsFuzzyMetricSpace (M : X → X → ℝ → unitInterval) (T : TNorm)
   tNorm := T
   continuous_tNorm' := hT
   zero_time' := hM.1
-  eq_one_iff' := hM.2.1
-  symm' := hM.2.2.1
-  triangle' := hM.2.2.2.1
-  continuousOn_time' := hM.2.2.2.2
+  pos_of_pos' := hM.2.1
+  eq_one_iff_of_pos' := hM.2.2.1
+  symm' := hM.2.2.2.1
+  triangle' := hM.2.2.2.2.1
+  continuousOn_time' := hM.2.2.2.2.2
 
 /-- Evaluating `FuzzyMetricSpace.ofIsFuzzyMetricSpace` recovers the underlying function $M$. -/
 @[simp, grind =]
@@ -237,7 +276,8 @@ lemma ofIsFuzzyMetricSpace_tNorm (M : X → X → ℝ → unitInterval) (T : TNo
 
 /-- Every bundled `FuzzyMetricSpace X` satisfies `IsFuzzyMetricSpace` with its t-norm. -/
 lemma isFuzzyMetricSpace (F : FuzzyMetricSpace X) : IsFuzzyMetricSpace F F.tNorm :=
-  ⟨F.zero_time', F.eq_one_iff', F.symm', F.triangle', F.continuousOn_time'⟩
+  ⟨F.zero_time', F.pos_of_pos', F.eq_one_iff_of_pos', F.symm', F.triangle',
+    F.continuousOn_time'⟩
 
 /-- Every bundled `FuzzyMetricSpace X` carries a continuous t-norm. -/
 lemma isContinuousTNorm (F : FuzzyMetricSpace X) : PaperLib.TNorm.IsContinuous F.tNorm :=
@@ -247,9 +287,19 @@ lemma isContinuousTNorm (F : FuzzyMetricSpace X) : PaperLib.TNorm.IsContinuous F
 @[simp, grind =]
 lemma zero_time (F : FuzzyMetricSpace X) (x y : X) : F x y 0 = 0 := F.zero_time' x y
 
-/-- Identity of indiscernibles for a bundled fuzzy metric space. -/
-lemma eq_one_iff (F : FuzzyMetricSpace X) {x y : X} : (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y :=
-  F.eq_one_iff' x y
+/-- George–Veeramani positivity for a bundled fuzzy metric space: $F(x, y, t) > 0$ for $t > 0$. -/
+lemma pos_of_pos (F : FuzzyMetricSpace X) (x y : X) {t : ℝ} (ht : 0 < t) : 0 < F x y t :=
+  F.pos_of_pos' x y t ht
+
+/-- George–Veeramani identity of indiscernibles for a bundled fuzzy metric space:
+$F(x, y, t) = 1 \iff x = y$ for each $t > 0$. -/
+lemma eq_one_iff_of_pos (F : FuzzyMetricSpace X) {x y : X} {t : ℝ} (ht : 0 < t) :
+    F x y t = 1 ↔ x = y := F.eq_one_iff_of_pos' x y t ht
+
+/-- Global identity of indiscernibles for a bundled fuzzy metric space. -/
+lemma eq_one_iff (F : FuzzyMetricSpace X) {x y : X} :
+    (∀ t : ℝ, 0 < t → F x y t = 1) ↔ x = y :=
+  F.isFuzzyMetricSpace.eq_one_iff
 
 /-- At identical points and positive time $t > 0$, a bundled fuzzy metric space equals $1$. -/
 @[simp]
@@ -270,6 +320,10 @@ lemma continuousOn_time (F : FuzzyMetricSpace X) (x y : X) :
 /-- Monotonicity in time on $(0, \infty)$ for a bundled fuzzy metric space. -/
 lemma monotoneOn_time (F : FuzzyMetricSpace X) (x y : X) {t s : ℝ} (ht : 0 < t) (hts : t ≤ s) :
     F x y t ≤ F x y s := F.isFuzzyMetricSpace.monotoneOn_time x y ht hts
+
+/-- Distinct points in a bundled fuzzy metric space satisfy $F(x, y, t) < 1$ for every $t > 0$. -/
+lemma lt_one_of_ne (F : FuzzyMetricSpace X) {x y : X} (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) :
+    F x y t < 1 := F.isFuzzyMetricSpace.lt_one_of_ne hxy ht
 
 /-- Distinct points in a bundled fuzzy metric space admit $t > 0$ with $F(x, y, t) < 1$. -/
 lemma ne_one_of_ne (F : FuzzyMetricSpace X) {x y : X} (hxy : x ≠ y) : ∃ t > 0, F x y t < 1 :=
@@ -357,11 +411,14 @@ private lemma ofMetricFun_triangle_le [PseudoMetricSpace X] (x y z : X) {t s : �
 function `ofMetricFun` satisfies `IsFuzzyMetricSpace (ofMetricFun (X := X)) T`. -/
 theorem isFuzzyMetricSpace_ofMetricFun [MetricSpace X] (T : TNorm) :
     IsFuzzyMetricSpace (ofMetricFun (X := X)) T := by
-  refine ⟨ofMetricFun_zero, fun x y ↦ ⟨fun h ↦ ?_, fun h t ht ↦ ?_⟩, fun x y t ↦ ?_,
-    fun x y z t s ht hs ↦ ?_, fun x y ↦ ?_⟩
-  · have h1 := congrArg Subtype.val (h 1 zero_lt_one)
-    rw [ofMetricFun_of_pos x y zero_lt_one] at h1
-    have hpos : (0 : ℝ) < 1 + dist x y := add_pos_of_pos_of_nonneg zero_lt_one dist_nonneg
+  refine ⟨ofMetricFun_zero, fun x y t ht ↦ ?_,
+    fun x y t ht ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩,
+    fun x y t ↦ ?_, fun x y z t s ht hs ↦ ?_, fun x y ↦ ?_⟩
+  · rw [← Subtype.coe_lt_coe, Set.Icc.coe_zero, ofMetricFun_of_pos x y ht]
+    exact div_pos ht (add_pos_of_pos_of_nonneg ht dist_nonneg)
+  · have h1 := congrArg Subtype.val h
+    rw [ofMetricFun_of_pos x y ht] at h1
+    have hpos : (0 : ℝ) < t + dist x y := add_pos_of_pos_of_nonneg ht dist_nonneg
     have hmul := (div_eq_one_iff_eq hpos.ne').mp h1
     exact dist_eq_zero.mp (by linarith)
   · subst h; apply Subtype.ext
@@ -468,11 +525,16 @@ lemma coe_discreteThresholdFun_of_pos_of_ne {X : Type*} [DecidableEq X] {x y : X
 satisfies `IsFuzzyMetricSpace (discreteThresholdFun X) T`. -/
 theorem isFuzzyMetricSpace_discreteThresholdFun {X : Type*} [DecidableEq X] (T : TNorm) :
     IsFuzzyMetricSpace (discreteThresholdFun X) T := by
-  refine ⟨discreteThresholdFun_zero, fun x y ↦ ⟨fun h ↦ ?_, fun h t ht ↦ ?_⟩, fun x y t ↦ ?_,
+  refine ⟨discreteThresholdFun_zero, fun x y t ht ↦ ?_,
+    fun x y t ht ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun x y t ↦ ?_,
     fun x y z t s ht hs ↦ ?_, fun x y ↦ ?_⟩
+  · by_cases hxy : x = y
+    · subst hxy; rw [discreteThresholdFun_self_of_pos x ht]; exact zero_lt_one
+    · rw [← Subtype.coe_lt_coe, Set.Icc.coe_zero, coe_discreteThresholdFun_of_pos_of_ne ht hxy]
+      norm_num
   · by_contra hxy
-    have h1 := congrArg Subtype.val (h 1 zero_lt_one)
-    rw [coe_discreteThresholdFun_of_pos_of_ne zero_lt_one hxy] at h1
+    have h1 := congrArg Subtype.val h
+    rw [coe_discreteThresholdFun_of_pos_of_ne ht hxy] at h1
     norm_num at h1
   · subst h; exact discreteThresholdFun_self_of_pos x ht
   · by_cases ht : 0 < t

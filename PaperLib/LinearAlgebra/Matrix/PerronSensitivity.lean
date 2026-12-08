@@ -2,6 +2,7 @@ module
 
 public import PaperLib.LinearAlgebra.Matrix.SmallGain
 public import PaperLib.LinearAlgebra.Matrix.SymmetricPerron
+public import PaperLib.Probability.Queueing.HypoexponentialRate
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -22,8 +23,8 @@ eigenvectors, Wilkinson's first-order eigenvalue perturbation derivative for irr
 matrices via the Implicit Function Theorem, and concrete `Fin 2` asymmetric sensitivity witnesses:
 
 1. **Vector and matrix `ℓ¹` / `ℓ_∞` norms**: `Matrix.l1VecNorm`, `Matrix.linftyVecNorm`,
-   `Matrix.linftyOpNorm`, and `Matrix.l1OpNorm`, bridged to `Matrix.Norms.Operator`
-   (`linfty_opNorm_def`) and exact supremum row/column-sum evaluations for entrywise nonnegative
+   and supremum row/column-sum evaluations for `Matrix.linftyOpNorm` and `Matrix.l1OpNorm`
+   (imported from `PaperLib.Probability.Queueing.HypoexponentialRate`) on entrywise nonnegative
    matrices.
 2. **Spectral-radius norm bounds**: `Matrix.perronRoot_le_linftyOpNorm`,
    `Matrix.perronRoot_le_l1OpNorm`, and `Matrix.perronRoot_le_max_l1OpNorm_linftyOpNorm` for any
@@ -43,7 +44,8 @@ matrices via the Implicit Function Theorem, and concrete `Fin 2` asymmetric sens
 
 ## Main declarations
 
-* `Matrix.l1VecNorm`, `Matrix.linftyVecNorm`, `Matrix.linftyOpNorm`, `Matrix.l1OpNorm`,
+* `Matrix.l1VecNorm`, `Matrix.linftyVecNorm`, `Matrix.linftyOpNorm_eq_norm`,
+  `Matrix.linftyOpNorm_eq_sup'_rowSum`, `Matrix.l1OpNorm_eq_sup'_colSum`,
   `Matrix.perronRoot_le_linftyOpNorm`, `Matrix.perronRoot_le_l1OpNorm`,
   `Matrix.perronRoot_le_max_l1OpNorm_linftyOpNorm`
 * `Matrix.vecMul_perronVec_transpose`, `Matrix.existsUnique_unit_left_perronVec`,
@@ -115,23 +117,9 @@ theorem linftyVecNorm_le_l1VecNorm [Fintype n] (v : n → ℝ) :
     refine Finset.sup'_le _ _ fun i _ ↦ ?_
     exact Finset.single_le_sum (fun j _ ↦ abs_nonneg (v j)) (Finset.mem_univ i)
 
-/-- The induced `ℓ_∞` matrix operator norm `max_i ∑_j |A i j|`. -/
-noncomputable def linftyOpNorm [Fintype m] [Fintype n] (A : Matrix m n ℝ) : ℝ :=
-  (((Finset.univ.sup fun i : m ↦ ∑ j : n, ‖A i j‖₊) : ℝ≥0) : ℝ)
-
-theorem linftyOpNorm_def [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
-    linftyOpNorm A = (((Finset.univ.sup fun i : m ↦ ∑ j : n, ‖A i j‖₊) : ℝ≥0) : ℝ) := rfl
-
-@[simp]
-theorem linftyOpNorm_nonneg [Fintype m] [Fintype n] (A : Matrix m n ℝ) : 0 ≤ linftyOpNorm A := by
-  rw [linftyOpNorm_def]
-  exact NNReal.coe_nonneg _
-
 theorem linftyOpNorm_eq_norm [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
     let _ := Matrix.linftyOpNormedAddCommGroup (m := m) (n := n) (α := ℝ)
-    linftyOpNorm A = ‖A‖ := by
-  dsimp only
-  rw [linftyOpNorm_def, Matrix.linfty_opNorm_def]
+    linftyOpNorm A = ‖A‖ := rfl
 
 theorem linftyOpNorm_eq_sup'_rowSum [Fintype m] [Fintype n] [Nonempty m] (A : Matrix m n ℝ) :
     linftyOpNorm A = Finset.univ.sup' Finset.univ_nonempty (fun i : m ↦ ∑ j : n, |A i j|) := by
@@ -155,26 +143,6 @@ theorem linftyOpNorm_eq_linftyVecNorm_rowSum [Fintype m] [Fintype n]
     have hsum_nn : 0 ≤ ∑ j : n, A i j := Finset.sum_nonneg fun j _ ↦ hA i j
     rw [abs_of_nonneg hsum_nn]
     exact Finset.sum_congr rfl fun j _ ↦ abs_of_nonneg (hA i j)
-
-/-- The induced `ℓ¹` matrix operator norm `max_j ∑_i |A i j|`. -/
-noncomputable def l1OpNorm [Fintype m] [Fintype n] (A : Matrix m n ℝ) : ℝ :=
-  linftyOpNorm Aᵀ
-
-theorem l1OpNorm_def [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
-    l1OpNorm A = linftyOpNorm Aᵀ := rfl
-
-@[simp]
-theorem l1OpNorm_nonneg [Fintype m] [Fintype n] (A : Matrix m n ℝ) : 0 ≤ l1OpNorm A :=
-  linftyOpNorm_nonneg Aᵀ
-
-@[simp, grind =]
-theorem l1OpNorm_transpose [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
-    l1OpNorm Aᵀ = linftyOpNorm A := by
-  rw [l1OpNorm_def, transpose_transpose]
-
-@[simp, grind =]
-theorem linftyOpNorm_transpose [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
-    linftyOpNorm Aᵀ = l1OpNorm A := rfl
 
 theorem l1OpNorm_eq_sup'_colSum [Fintype m] [Fintype n] [Nonempty n] (A : Matrix m n ℝ) :
     l1OpNorm A = Finset.univ.sup' Finset.univ_nonempty (fun j : n ↦ ∑ i : m, |A i j|) := by

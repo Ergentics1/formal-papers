@@ -26,16 +26,13 @@ quotient `A_ν(x) / x`, uniform first- and second-derivative estimates for `A_ν
   formulas for `A_ν(x) / x`, vanishing at `x = 0`, and strict anti-monotonicity on `(0, ∞)` and
   `[0, ∞)` for `0 ≤ ν`.
 * `Real.besselIRatioDiv_lt_inv`, `Real.besselIRatio_div_lt_inv`,
-  `Real.deriv_besselIRatio_lt_inv`, `Real.deriv_besselIRatio_le_inv`,
   `Real.besselIRatioDiv_lt_two_mul_add_one_inv`, `Real.besselIRatio_div_lt_two_mul_add_one_inv`,
   `Real.deriv_besselIRatio_lt_two_mul_add_one_inv`, `Real.deriv_besselIRatio_lt_one`,
   `Real.deriv_besselIRatio_le_one`: uniform upper bounds on `A_ν(x) / x` and `A_ν'(x)`.
 * `Real.hasDerivAt_deriv_besselIRatio`, `Real.deriv_deriv_besselIRatio`,
-  `Real.deriv_deriv_mul_besselIRatio`, `Real.abs_deriv_deriv_mul_besselIRatio_lt_three`,
-  `Real.abs_deriv_deriv_mul_besselIRatio_lt_six`, `Real.neg_inv_lt_deriv_besselIRatioDiv`,
-  `Real.neg_five_div_lt_deriv_besselIRatioDiv`: second derivative of `A_ν`, uniform bounds
-  `|(x * A_ν(x))''| < 3` (and `< 6`), and lower bounds `-(2 * (ν + 1))⁻¹ < (A_ν(x) / x)'`
-  (and `-5 / (2 * ν + 1) < (A_ν(x) / x)'`).
+  `Real.deriv_deriv_mul_besselIRatio`, `Real.abs_deriv_deriv_mul_besselIRatio_lt_six`,
+  `Real.neg_five_div_lt_deriv_besselIRatioDiv`: second derivative of `A_ν`, the uniform bound
+  `|(x * A_ν(x))''| < 6`, and the lower bound `-5 / (2 * ν + 1) < (A_ν(x) / x)'`.
 * `Real.div_add_sqrt_lt_besselIRatio_zero_one`,
   `Real.div_add_sqrt_lt_besselIRatio_one_half_one`, `Real.besselIRatioDiv_zero_one_mem_Ioo`,
   `Real.deriv_besselIRatioDiv_zero_one_mem_Ioo`,

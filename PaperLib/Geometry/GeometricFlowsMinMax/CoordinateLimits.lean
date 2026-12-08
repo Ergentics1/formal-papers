@@ -10,24 +10,23 @@ public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.Matrix.PosDef
 
 /-!
-# Smooth Coordinate Limits of Metric Families with Exponentially Decaying Derivatives
+# Coordinate Estimates for Metric Families with Exponentially Decaying Derivatives
 
-This file proves Hamilton's coordinate `C^∞` convergence theorem for a smooth 1-parameter family
-of Riemannian metrics `g(τ)` (`τ ∈ (a, ∞)`) on a boundaryless smooth manifold `M` whose time
-derivative `h(τ) = ∂_τ g(τ)` and all its `g(τ)`-covariant derivatives `∇^k h(τ)` decay
-exponentially in `g(τ)`-norm on `[τ₀, ∞) × M`:
+This file provides analytical and chart-coordinate estimates for studying 1-parameter families of
+Riemannian metrics `g(τ)` with exponentially decaying time derivatives `h(τ) = ∂_τ g(τ)`:
 
-1. **Exponential Gronwall & Cauchy bounds**: 1D normed-space Gronwall and uniform Cauchy
-   estimates for functions with exponentially decaying derivatives.
+1. **Exponential Gronwall & Cauchy bounds**: 1D normed-space Gronwall
+   (`norm_le_of_norm_deriv_le_exp`), Cauchy (`norm_sub_le_of_norm_deriv_le_exp`), and uniform
+   convergence (`tendstoUniformlyOn_of_norm_deriv_le_exp`) estimates for functions with
+   exponentially decaying derivatives.
 2. **Coordinate derivative bounds**: iterated Fréchet derivative bounds on open sets for
-   products, reciprocals, matrix determinants, matrix inverses, directional derivatives, and
-   commutation of `∂_τ` with spatial `iteratedFDeriv`.
-3. **Chart bootstrap**: global metric equivalence on `[τ₀, ∞) × M`, the coordinate formula for
-   `covFormDeriv` in a chart frame, and induction on derivative order `m` giving uniform bounds on
-   `D_z^m g_{ij}(τ, z)` and exponential decay of `D_z^m h_{ij}(τ, z)` on every compact subset
-   `K ⊂ (extChartAt I x₀).target`.
-4. **Smooth limit metric & Ricci convergence**: gluing locally uniform `C^∞` chart limits via
-   `HasFTaylorSeriesUpToOn.of_tendstoLocallyUniformlyOn` yields a smooth limit metric `g_∞`.
+   directional derivatives, finite sums and products, reciprocals, symmetric matrix determinant
+   lower bounds (`det_ge_pow_of_quadratic_ge`), and commutation of `∂_τ` with spatial
+   `iteratedFDeriv` (`hasDerivAt_iteratedFDeriv_prod_right`).
+3. **Metric equivalence & chart coordinate formulas**: global uniform metric equivalence on
+   `[τ₀, ∞) × M` (`metric_equiv_of_exp_decay_deriv`), the coordinate formula for `covFormDeriv`
+   in a chart frame (`fderiv_covForm_chart_comp`), and iterated derivative bounds for matrix
+   inverses and Christoffel jets (`christoffel_jet_deriv_bounds`).
 -/
 
 public noncomputable section
@@ -656,7 +655,7 @@ theorem hasDerivAt_iteratedFDeriv_prod_right {U : Set ℝ} {V : Set E} (hU : IsO
 
 end IteratedFDerivTools
 
-/-! ### 3. Global Metric Equivalence and Chart Coordinate Bootstrap -/
+/-! ### 3. Global Metric Equivalence and Chart Coordinate Formulas -/
 
 section ChartBootstrap
 

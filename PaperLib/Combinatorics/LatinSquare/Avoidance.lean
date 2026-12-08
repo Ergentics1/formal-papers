@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Configuration.MOLS
 public import PaperLib.Combinatorics.LatinSquare.CompletionGraph
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
@@ -36,8 +37,8 @@ bundled `LatinSquare`s, forbidden-symbol list arrays, principal isotopes, and bu
 ## Main declarations
 
 - `PartialAvoids`, `LatinSquare.AvoidsPartial`, `LatinSquare.Avoids`, `LatinSquare.AvoidsArray`
-- `LatinSquare.congr`, `LatinSquare.Isotopism.IsPrincipal`, `LatinSquare.PrincipallyIsotopic`,
-  `LatinSquare.principalIsotope`
+- `LatinSquare.isotopismCongr`, `LatinSquare.Isotopism.IsPrincipal`,
+  `LatinSquare.PrincipallyIsotopic`, `LatinSquare.principalIsotope`
 - `partialSwapColSym`, `IsPartialLatinSquare.partialSwapColSym`,
   `IsPartialLatinSquare.partialSwapColSym_partialSwapColSym`,
   `IsPartialLatinSquare.exists_principalIsotope_avoidsPartial_iff`
@@ -179,22 +180,6 @@ end Avoidance
 /-! ### Carrier transport and principal isotopisms -/
 
 section PrincipalIsotopism
-
-/-- Transport a Latin square `L : LatinSquare α` across a bijection `e : α ≃ β` on rows, columns,
-and symbols. -/
-def congr {α β : Type*} (e : α ≃ β) (L : LatinSquare α) : LatinSquare β where
-  toFun x y := e (L (e.symm x) (e.symm y))
-  row_bijective x := e.bijective.comp ((L.row_bijective (e.symm x)).comp e.symm.bijective)
-  col_bijective y := e.bijective.comp ((L.col_bijective (e.symm y)).comp e.symm.bijective)
-
-lemma congr_def {α β : Type*} (e : α ≃ β) (L : LatinSquare α) :
-    L.congr e =
-      ⟨fun x y ↦ e (L (e.symm x) (e.symm y)),
-        fun x ↦ e.bijective.comp ((L.row_bijective (e.symm x)).comp e.symm.bijective),
-        fun y ↦ e.bijective.comp ((L.col_bijective (e.symm y)).comp e.symm.bijective)⟩ := rfl
-
-@[simp, grind =] lemma congr_apply {α β : Type*} (e : α ≃ β) (L : LatinSquare α) (x y : β) :
-    L.congr e x y = e (L (e.symm x) (e.symm y)) := rfl
 
 /-- Canonical isotopism `(e, e, e)` from `L` to `L.congr e`. -/
 def isotopismCongr {α β : Type*} (e : α ≃ β) (L : LatinSquare α) : Isotopism L (L.congr e) :=

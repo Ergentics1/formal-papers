@@ -217,7 +217,7 @@ private lemma exists_nearest_frontier_normal_rep {hn : 0 < n}
       have h0 : -2 * ⟪x - q, τ⟫_ℝ = 0 := hmin.hasDerivAt_eq_zero hsq
       simp [u, real_inner_smul_left, show ⟪x - q, τ⟫_ℝ = 0 by linarith]
     obtain ⟨ε, hε, hspec⟩ :=
-      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)).2 q hq
+      (isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)).2.1 q hq
     let t := min r ε / 2
     have ht_pos : 0 < t := by positivity
     have ht_r : t < r :=

@@ -16,6 +16,35 @@ open scoped ENNReal NNReal BigOperators
 
 @[expose] public section
 
+namespace PaperLib.Probability.Concentration
+
+/-- Telescoping bound `‖a^n - b^n‖ ≤ n * r^(n-1) * ‖a - b‖` for complex numbers. -/
+lemma norm_pow_sub_pow_le {a b : ℂ} {r : ℝ} (hr : 0 ≤ r)
+    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) (n : ℕ) :
+    ‖a ^ n - b ^ n‖ ≤ (n : ℝ) * r ^ (n - 1) * ‖a - b‖ := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    cases k with
+    | zero => simp
+    | succ m =>
+      have hsplit : a ^ (m + 2) - b ^ (m + 2) =
+          a * (a ^ (m + 1) - b ^ (m + 1)) + (a - b) * b ^ (m + 1) := by ring
+      rw [hsplit]
+      calc ‖a * (a ^ (m + 1) - b ^ (m + 1)) + (a - b) * b ^ (m + 1)‖
+          ≤ ‖a‖ * ‖a ^ (m + 1) - b ^ (m + 1)‖ + ‖a - b‖ * ‖b‖ ^ (m + 1) := by
+            refine (norm_add_le _ _).trans ?_
+            rw [norm_mul, norm_mul, norm_pow]
+        _ ≤ r * ((m + 1 : ℕ) * r ^ m * ‖a - b‖) + ‖a - b‖ * r ^ (m + 1) := by
+            refine add_le_add ?_ ?_
+            · exact mul_le_mul ha ih (norm_nonneg _) hr
+            · exact mul_le_mul_of_nonneg_left
+                (pow_le_pow_left₀ (norm_nonneg _) hb _) (norm_nonneg _)
+        _ = ((m + 2 : ℕ) : ℝ) * r ^ (m + 1) * ‖a - b‖ := by
+            push_cast; ring
+
+end PaperLib.Probability.Concentration
+
 namespace ProbabilityTheory
 
 open PaperLib.Probability (GaussianMixtureTruncation)
@@ -155,31 +184,6 @@ lemma norm_cexp_I_mul_sub_taylor4 (u : ℝ) :
           Real.norm_eq_abs, Real.norm_eq_abs]
     _ ≤ u ^ 4 / 24 + u ^ 4 / 24 := add_le_add hcos hsin
     _ = u ^ 4 / 12 := by ring
-
-/-- Telescoping bound `‖a^n - b^n‖ ≤ n * r^(n-1) * ‖a - b‖` for complex numbers. -/
-lemma norm_pow_sub_pow_le {a b : ℂ} {r : ℝ} (hr : 0 ≤ r)
-    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) (n : ℕ) :
-    ‖a ^ n - b ^ n‖ ≤ (n : ℝ) * r ^ (n - 1) * ‖a - b‖ := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    cases k with
-    | zero => simp
-    | succ m =>
-      have hsplit : a ^ (m + 2) - b ^ (m + 2) =
-          a * (a ^ (m + 1) - b ^ (m + 1)) + (a - b) * b ^ (m + 1) := by ring
-      rw [hsplit]
-      calc ‖a * (a ^ (m + 1) - b ^ (m + 1)) + (a - b) * b ^ (m + 1)‖
-          ≤ ‖a‖ * ‖a ^ (m + 1) - b ^ (m + 1)‖ + ‖a - b‖ * ‖b‖ ^ (m + 1) := by
-            refine (norm_add_le _ _).trans ?_
-            rw [norm_mul, norm_mul, norm_pow]
-        _ ≤ r * ((m + 1 : ℕ) * r ^ m * ‖a - b‖) + ‖a - b‖ * r ^ (m + 1) := by
-            refine add_le_add ?_ ?_
-            · exact mul_le_mul ha ih (norm_nonneg _) hr
-            · exact mul_le_mul_of_nonneg_left
-                (pow_le_pow_left₀ (norm_nonneg _) hb _) (norm_nonneg _)
-        _ = ((m + 2 : ℕ) : ℝ) * r ^ (m + 1) * ‖a - b‖ := by
-            push_cast; ring
 
 /-- Binomial remainder bound
 `‖(1 + ζ)^n - (1 + n * ζ)‖ ≤ (n * ‖ζ‖)^2 * exp (n * ‖ζ‖)`. -/
@@ -574,7 +578,7 @@ lemma stage2_charFun_outer_bound (M : GaussianMixtureTruncation ν t₀) {h δ :
         linarith
       nlinarith
     exact (h1.trans h2).trans (le_max_right _ _)
-  exact (norm_pow_sub_pow_le hq_nn hφh_le hφbh_le n).trans
+  exact (PaperLib.Probability.Concentration.norm_pow_sub_pow_le hq_nn hφh_le hφbh_le n).trans
     (mul_le_mul_of_nonneg_left hnorm_diff (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hq_nn _)))
 
 /-- Purely algebraic central-frequency estimates separating Taylor, Gaussian, and cubic terms. -/

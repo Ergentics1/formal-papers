@@ -223,7 +223,7 @@ theorem exists_eq_of_maximal_isClique_cliqueUnionGraph_of_hasRunningIntersection
 
 /-- Parent-pointer tree on `Fin (m + 1)` defined by a strictly decreasing parent map
 `p : Fin (m + 1) → Fin (m + 1)` on nonzero indices. -/
-private def parentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
+private def cliqueParentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
     (hp : ∀ j : Fin (m + 1), 0 < j.val → p j < j) : SimpleGraph (Fin (m + 1)) where
   Adj u v := (0 < u.val ∧ p u = v) ∨ (0 < v.val ∧ p v = u)
   symm := ⟨fun _ _ h ↦ h.symm⟩
@@ -232,9 +232,9 @@ private def parentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
     · exact ne_of_lt (hp u hu) heq
     · exact ne_of_lt (hp u hu) heq⟩
 
-private lemma isTree_parentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
-    (hp : ∀ j : Fin (m + 1), 0 < j.val → p j < j) : (parentTree p hp).IsTree := by
-  have reach_zero : ∀ u : Fin (m + 1), (parentTree p hp).Reachable u 0 := by
+private lemma isTree_cliqueParentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
+    (hp : ∀ j : Fin (m + 1), 0 < j.val → p j < j) : (cliqueParentTree p hp).IsTree := by
+  have reach_zero : ∀ u : Fin (m + 1), (cliqueParentTree p hp).Reachable u 0 := by
     intro u
     obtain ⟨n, hn⟩ : ∃ n, u.val = n := ⟨u.val, rfl⟩
     induction n using Nat.strongRecOn generalizing u with
@@ -243,7 +243,7 @@ private lemma isTree_parentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
       · have hu0 : u = 0 := Fin.ext (hn.trans h0)
         exact hu0 ▸ .refl _
       · have hpos : 0 < u.val := by omega
-        have hadj : (parentTree p hp).Adj u (p u) := Or.inl ⟨hpos, rfl⟩
+        have hadj : (cliqueParentTree p hp).Adj u (p u) := Or.inl ⟨hpos, rfl⟩
         have hlt : (p u).val < n := hn ▸ hp u hpos
         exact hadj.reachable.trans (ih (p u).val hlt (p u) rfl)
   refine ⟨(connected_iff _).mpr ⟨fun u v ↦ (reach_zero u).trans (reach_zero v).symm, ⟨0⟩⟩,
@@ -262,7 +262,7 @@ private lemma isTree_parentTree {m : ℕ} (p : Fin (m + 1) → Fin (m + 1))
   have hsnd_le : cr.snd.val ≤ u.val := hu_max cr.snd (List.mem_toFinset.mpr hsnd_mem)
   have hpen_le : cr.penultimate.val ≤ u.val :=
     hu_max cr.penultimate (List.mem_toFinset.mpr hpen_mem)
-  have eq_parent {w : Fin (m + 1)} (hadj : (parentTree p hp).Adj u w) (hw : w.val ≤ u.val) :
+  have eq_parent {w : Fin (m + 1)} (hadj : (cliqueParentTree p hp).Adj u w) (hw : w.val ≤ u.val) :
       w = p u := by
     rcases hadj with ⟨_, rfl⟩ | ⟨hwpos, rfl⟩
     · rfl
@@ -289,8 +289,9 @@ theorem exists_isTreeDecomposition_cliqueUnionGraph_of_hasRunningIntersection {m
       ∀ i : Fin (m + 1), i < j → sets j ∩ sets i ⊆ sets (p j) := fun j hj ↦ by
     simp only [p, hj, ↓reduceDIte]
     exact (Classical.choose_spec (hpair j hj)).2
-  let T : SimpleGraph (Fin (m + 1)) := parentTree p hp_lt
-  refine ⟨T, isTree_parentTree p hp_lt, hcov, fun _ _ ⟨_, i, hu, hv⟩ ↦ ⟨i, hu, hv⟩, fun v ↦ ?_⟩
+  let T : SimpleGraph (Fin (m + 1)) := cliqueParentTree p hp_lt
+  refine ⟨T, isTree_cliqueParentTree p hp_lt, hcov, fun _ _ ⟨_, i, hu, hv⟩ ↦ ⟨i, hu, hv⟩,
+    fun v ↦ ?_⟩
   let S : Set (Fin (m + 1)) := {i : Fin (m + 1) | v ∈ sets i}
   have hreach_min : ∀ a b : Fin (m + 1), ∀ (ha : a ∈ S) (hb : b ∈ S),
       a ≤ b → (T.induce S).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by

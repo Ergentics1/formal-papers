@@ -14,6 +14,8 @@ triangle-shrinking of an `SimpleGraph.IsMPendant`.
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 variable {V : Type*}
 
 section ShrinkMConn
@@ -24,7 +26,7 @@ variable [Fintype V] [DecidableEq V]
 `shrinkGraph G B p q b` is `IsMConnected`. -/
 theorem shrinkGraph_isMConnected_of_twoSep_deleteEdge {G : SimpleGraph V} {a b : V}
     (hab : G.Adj a b) (hKM : (G.deleteEdges {s(a, b)}).IsMConnected)
-    {A B : Finset V} {p q : V} (hsep : (G.deleteEdges {s(a, b)}).IsTwoSep A B p q)
+    {A B : Finset V} {p q : V} (hsep : IsTwoSep (G.deleteEdges {s(a, b)}) A B p q)
     (haA : a ∈ A \ {p, q}) (hbB : b ∈ B \ {p, q}) :
     (shrinkGraph G B p q b).IsMConnected := by
   classical
@@ -199,7 +201,7 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
   have hqv : q ≠ v := fun heq ↦ hvB (heq ▸ hqB)
   let p' : {u : V // u ≠ v} := ⟨p, hpv⟩
   let q' : {u : V // u ≠ v} := ⟨q, hqv⟩
-  have hsep : G₁.IsTwoSep A' B' p' q' := by
+  have hsep : IsTwoSep G₁ A' B' p' q' := by
     refine ⟨?_, ?_, fun heq ↦ hpq (congrArg Subtype.val heq), ?_, ?_, ?_⟩
     · ext u; simp only [A', B', Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_sdiff, iff_true]; tauto
@@ -525,7 +527,7 @@ theorem IsMPendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V}
   obtain ⟨A', B', a', b', hsep, hpB', hqB', hzB'⟩ :
       ∃ A' B' : Finset ↥((shrinkSet B p q z : Finset V) : Set V),
       ∃ a' b' : ↥((shrinkSet B p q z : Finset V) : Set V),
-        (shrinkGraph G B p q z).IsTwoSep A' B' a' b' ∧ p' ∈ B' ∧ q' ∈ B' ∧ z' ∈ B' := by
+        IsTwoSep (shrinkGraph G B p q z) A' B' a' b' ∧ p' ∈ B' ∧ q' ∈ B' ∧ z' ∈ B' := by
     rcases htri with ⟨h1, h2, h3'⟩ | ⟨h1, h2, h3'⟩
     · exact ⟨B₀', A₀', a₀', b₀', hsep₀.symm, h1, h2, h3'⟩
     · exact ⟨A₀', B₀', a₀', b₀', hsep₀, h1, h2, h3'⟩
@@ -544,7 +546,7 @@ theorem IsMPendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V}
   have hzb' : z' ≠ b' := fun heq ↦ by rw [heq] at hdeg_z; omega
   let AV : Finset V := A'.map ⟨Subtype.val, Subtype.val_injective⟩
   let BV : Finset V := B'.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ B
-  have hGsep : G.IsTwoSep AV BV a'.1 b'.1 := by
+  have hGsep : IsTwoSep G AV BV a'.1 b'.1 := by
     refine ⟨?_, ?_, fun heq ↦ hsep.2.2.1 (Subtype.ext heq), ?_, ?_, ?_⟩
     · ext u; simp only [AV, BV, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
         Finset.mem_univ, iff_true]
@@ -664,7 +666,7 @@ theorem IsMPendant.shrinkGraph_deleteEdges_pq_isVertexConnected_three {G : Simpl
   -- Since `Gt` is 3-connected, `(L, R, r, s)` fails to be a 2-sep of `Gt`, so `p', q'` cross
   have hcross : (p' ∈ L ∧ p' ∉ R ∧ q' ∈ R ∧ q' ∉ L) ∨ (q' ∈ L ∧ q' ∉ R ∧ p' ∈ R ∧ p' ∉ L) := by
     by_contra hnot
-    have hGtsep : Gt.IsTwoSep L R r s := by
+    have hGtsep : IsTwoSep Gt L R r s := by
       refine ⟨hsep.1, hsep.2.1, hsep.2.2.1, hsep.2.2.2.1, hsep.2.2.2.2.1,
         fun u huL huR w hwR hwL hadj ↦ ?_⟩
       by_cases heq : s(u, w) = s(p', q')

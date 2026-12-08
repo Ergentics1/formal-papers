@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Real.Sqrt
 
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Tactic.FieldSimp
@@ -9,18 +10,24 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Three-Stage Action Reduction and Dynamic Programming on Normed Phase Space
+# Unbundled Jump-Sequence Action Calculus and Dynamic Programming on Normed Phase Space
 
-Unbundled velocity-jump sequence calculus, dynamic programming, velocity-minimum obstacle
-identities, and three-stage compact action reduction on finite-dimensional real normed spaces
-for the kinetic Hopf–Lax variational formula.
+Unbundled velocity-jump sequence calculus (`PDE.segDurSeq`, `PDE.endPosSeq`,
+`PDE.strictJumpAction`, `PDE.rawJumpAction`, `PDE.seqHopfLax`), monotone partition compression
+(`PDE.exists_collapse_monotone_seq`), velocity-minimum obstacle identities
+(`PDE.seqHopfLax_le_add_norm_sq_div_two`, `PDE.ciInf_seqHopfLax_eq_zero_vel`), and the dynamic
+programming principle (`PDE.seqHopfLax_dpp`) on arbitrary real normed spaces.
+
+The finite-dimensional three-stage compact action reduction and simplex representation of
+`PDE.seqHopfLax` are formalized in the companion module
+`PaperLib.Analysis.PDE.KineticVariational.ThreeStageReduction`.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open Filter Metric Set Topology
+open Set
 open scoped BigOperators
 
 namespace PDE

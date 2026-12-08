@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.BlockDesign.AffineLines
 public import PaperLib.Combinatorics.PlanarIncidence.SzemerediTrotter
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
@@ -8,7 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 This module develops the affine-geometric and combinatorial theory of lines spanned by a finite
 point set $\mathcal{X}$ in an affine space $E$ modeled on a left vector space $V$ over a division
-ring $K$. It defines affine lines (`AffineSubspace.IsAffineLine`), spanned lines
+ring $K$. Building on affine lines (`AffineSubspace.IsAffineLine`), it defines spanned lines
 (`AffineSubspace.spannedLines`), point-incident spanned lines and their multiplicities
 (`AffineSubspace.incidentSpannedLines`, `AffineSubspace.incidentLineCount`), the maximum
 incident-line number (`AffineSubspace.maxIncidentLines`), ordinary lines
@@ -18,8 +19,9 @@ non-collinear bounds, ordered-pair decomposition, collinear collapse, and planar
 
 ## Main declarations
 
-- **Affine lines**: `AffineSubspace.IsAffineLine` and its dimension, collinearity, and two-point
-  uniqueness API (`AffineSubspace.isAffineLine_iff_finrank_direction_eq_one`,
+- **Affine lines**: two-point-span, dimension, collinearity, and uniqueness API for
+  `AffineSubspace.IsAffineLine` (`AffineSubspace.isAffineLine_iff_exists_affineSpan_pair`,
+  `AffineSubspace.isAffineLine_iff_finrank_direction_eq_one`,
   `AffineSubspace.IsAffineLine.eq_of_mem`, `AffineSubspace.isAffineLine_innerEqLine`).
 - **Spanned lines**: `AffineSubspace.spannedLines` and its membership and cardinality
   characterizations (`AffineSubspace.mem_spannedLines_iff`,
@@ -60,32 +62,16 @@ section AffineLines
 
 variable {K V E : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddTorsor V E]
 
-/-- An affine subspace `ℓ : AffineSubspace K E` is an *affine line* if it is the affine span
-`line[K, x, y]` of two distinct points `x ≠ y` in `E`. -/
-def IsAffineLine (ℓ : AffineSubspace K E) : Prop := ∃ x y : E, x ≠ y ∧ ℓ = line[K, x, y]
-
-theorem isAffineLine_def (ℓ : AffineSubspace K E) :
-    ℓ.IsAffineLine = (∃ x y : E, x ≠ y ∧ ℓ = line[K, x, y]) := rfl
-
-@[simp, grind =]
-theorem isAffineLine_iff {ℓ : AffineSubspace K E} :
-    ℓ.IsAffineLine ↔ ∃ x y : E, x ≠ y ∧ ℓ = line[K, x, y] := Iff.rfl
-
-/-- Every affine line is nonempty as a subset of `E`. -/
-theorem IsAffineLine.nonempty {ℓ : AffineSubspace K E} (hℓ : ℓ.IsAffineLine) :
-    (ℓ : Set E).Nonempty := by
-  obtain ⟨x, y, _, rfl⟩ := hℓ; exact ⟨x, left_mem_affineSpan_pair K x y⟩
-
 /-- Every affine line has one-dimensional direction over `K`. -/
 theorem IsAffineLine.finrank_direction_eq_one {ℓ : AffineSubspace K E} (hℓ : ℓ.IsAffineLine) :
-    Module.finrank K ℓ.direction = 1 := by
-  obtain ⟨x, y, hxy, rfl⟩ := hℓ
-  rw [direction_affineSpan, vectorSpan_pair_rev,
-    finrank_span_singleton (vsub_ne_zero.mpr hxy.symm)]
+    Module.finrank K ℓ.direction = 1 :=
+  hℓ.finrank_direction
 
 /-- The affine span `line[K, x, y]` of two distinct points `x ≠ y` is an affine line. -/
 theorem isAffineLine_affineSpan_pair {x y : E} (hxy : x ≠ y) : (line[K, x, y]).IsAffineLine :=
-  ⟨x, y, hxy, rfl⟩
+  ⟨⟨x, left_mem_affineSpan_pair K x y⟩, by
+    rw [direction_affineSpan, vectorSpan_pair_rev,
+      finrank_span_singleton (vsub_ne_zero.mpr hxy.symm)]⟩
 
 /-- An affine subspace `ℓ` is an affine line if and only if `Module.finrank K ℓ.direction = 1`
 (since `Module.finrank K ⊥ = 0` automatically excludes `⊥` and ensures finite-dimensionality of
@@ -94,27 +80,34 @@ theorem isAffineLine_iff_finrank_direction_eq_one {ℓ : AffineSubspace K E} :
     ℓ.IsAffineLine ↔ Module.finrank K ℓ.direction = 1 := by
   refine ⟨IsAffineLine.finrank_direction_eq_one, fun hfin ↦ ?_⟩
   have hne_bot : ℓ ≠ ⊥ := by rintro rfl; rw [direction_bot, finrank_bot] at hfin; omega
-  obtain ⟨x, hx⟩ := (nonempty_iff_ne_bot ℓ).mpr hne_bot
-  obtain ⟨v, hv0, -⟩ := (finrank_eq_one_iff' (K := K) (V := ℓ.direction)).mp hfin
+  exact ⟨(nonempty_iff_ne_bot ℓ).mpr hne_bot, hfin⟩
+
+/-- An affine subspace `ℓ` is an affine line if and only if it is the affine span
+`line[K, x, y]` of two distinct points `x ≠ y` in `E`. -/
+theorem isAffineLine_iff_exists_affineSpan_pair {ℓ : AffineSubspace K E} :
+    ℓ.IsAffineLine ↔ ∃ x y : E, x ≠ y ∧ ℓ = line[K, x, y] := by
+  refine ⟨fun hℓ ↦ ?_, fun ⟨x, y, hxy, h⟩ ↦ h ▸ isAffineLine_affineSpan_pair hxy⟩
+  obtain ⟨x, hx⟩ := hℓ.nonempty
+  obtain ⟨v, hv0, -⟩ := (finrank_eq_one_iff' (K := K) (V := ℓ.direction)).mp hℓ.finrank_direction
   have hv_ne : (v : V) ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
   let y : E := (v : V) +ᵥ x
   have hxy : x ≠ y := fun h ↦ hv_ne (by simpa [y] using vsub_eq_zero_iff_eq.mpr h.symm)
   have hy : y ∈ ℓ := vadd_mem_of_mem_direction v.2 hx
   have hline : (line[K, x, y]).IsAffineLine := isAffineLine_affineSpan_pair hxy
-  exact ⟨x, y, hxy, eq_of_mem_of_finrank_direction_eq_one hfin hline.finrank_direction_eq_one
-    hxy hx hy (left_mem_affineSpan_pair K x y) (right_mem_affineSpan_pair K x y)⟩
+  exact ⟨x, y, hxy, eq_of_mem_of_finrank_direction_eq_one hℓ.finrank_direction
+    hline.finrank_direction hxy hx hy (left_mem_affineSpan_pair K x y)
+    (right_mem_affineSpan_pair K x y)⟩
 
 /-- An affine subspace `ℓ` is an affine line if and only if `ℓ` is nonempty and
 `Module.finrank K ℓ.direction = 1`. -/
 theorem isAffineLine_iff_nonempty_and_finrank_direction_eq_one {ℓ : AffineSubspace K E} :
     ℓ.IsAffineLine ↔ (ℓ : Set E).Nonempty ∧ Module.finrank K ℓ.direction = 1 :=
-  ⟨fun h ↦ ⟨h.nonempty, h.finrank_direction_eq_one⟩,
-    fun ⟨_, hfin⟩ ↦ isAffineLine_iff_finrank_direction_eq_one.mpr hfin⟩
+  isAffineLine_iff
 
 /-- Every affine line is a collinear set of points over `K`. -/
 theorem IsAffineLine.collinear {ℓ : AffineSubspace K E} (hℓ : ℓ.IsAffineLine) :
     Collinear K (ℓ : Set E) := by
-  obtain ⟨x, y, _, rfl⟩ := hℓ
+  obtain ⟨x, y, _, rfl⟩ := isAffineLine_iff_exists_affineSpan_pair.mp hℓ
   rw [collinear_iff_rank_le_one, ← direction_eq_vectorSpan, direction_affineSpan]
   exact collinear_pair K x y
 
@@ -597,7 +590,8 @@ private lemma map_affineSpan_pair_affineEquiv (f : E ≃ᵃ[K] E') (x y : E) :
 
 private lemma isAffineLine_map_affineEquiv {ℓ : AffineSubspace K E} (f : E ≃ᵃ[K] E')
     (hℓ : ℓ.IsAffineLine) : (ℓ.map f.toAffineMap).IsAffineLine := by
-  obtain ⟨x, y, hxy, rfl⟩ := hℓ; rw [map_affineSpan_pair_affineEquiv]
+  obtain ⟨x, y, hxy, rfl⟩ := isAffineLine_iff_exists_affineSpan_pair.mp hℓ
+  rw [map_affineSpan_pair_affineEquiv]
   exact isAffineLine_affineSpan_pair (f.injective.ne hxy)
 
 /-- Affine equivalences preserve affine lines. -/

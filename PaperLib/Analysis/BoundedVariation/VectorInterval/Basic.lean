@@ -115,17 +115,19 @@ theorem denseRange_testToC0Ioo [CompleteSpace E] :
   obtain ⟨f, hf_dist⟩ := Metric.denseRange_iff.mp
     (CompactlySupportedContinuousMap.denseRange_toC0 (X := Ioo a b) (E := E))
     ψ (ε / 2) (half_pos hε)
-  let F : C₀(ℝ, E) := ZeroAtInftyContinuousMap.extendZero isOpen_Ioo f.toC0
+  let F : C₀(ℝ, E) := PaperLib.ZeroAtInftyContinuousMap.extendZero isOpen_Ioo f.toC0
   let K : Set ℝ := Subtype.val '' tsupport (f : Ioo a b → E)
   have hK_comp : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtype_val
   have hF_supp : tsupport (F : ℝ → E) ⊆ K := by
     refine closure_minimal (fun x hx ↦ ?_) hK_comp.isClosed
     by_cases hxI : x ∈ Ioo a b
     · have hfx : f ⟨x, hxI⟩ ≠ 0 := by
-        simpa only [F, ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 hxI,
+        simpa only [F,
+          PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 hxI,
           CompactlySupportedContinuousMap.toC0_apply] using Function.mem_support.mp hx
       exact ⟨⟨x, hxI⟩, subset_tsupport _ hfx, rfl⟩
-    · exact absurd (ZeroAtInftyContinuousMap.extendZero_apply_of_notMem isOpen_Ioo f.toC0 hxI)
+    · exact absurd
+        (PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_notMem isOpen_Ioo f.toC0 hxI)
         (Function.mem_support.mp hx)
   obtain ⟨δ, hδ, hδ_sub⟩ :=
     hK_comp.exists_cthickening_subset_open isOpen_Ioo (Subtype.coe_image_subset (Ioo a b) _)
@@ -137,7 +139,7 @@ theorem denseRange_testToC0Ioo [CompleteSpace E] :
     refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ ?_
     change ‖testToC0Ioo φ x - f.toC0 x‖ ≤ ε / 4
     rw [testToC0Ioo_apply, CompactlySupportedContinuousMap.toC0_apply, ← dist_eq_norm]
-    simpa only [F, ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 x.2,
+    simpa only [F, PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 x.2,
       CompactlySupportedContinuousMap.toC0_apply] using hφ_dist (x : ℝ)
   calc dist ψ (testToC0Ioo φ)
       ≤ dist ψ f.toC0 + dist (testToC0Ioo φ) f.toC0 := dist_triangle_right _ _ _

@@ -193,8 +193,8 @@ theorem conformalQuantile_antitone_left {α₁ α₂ : ℝ} (hα : α₁ ≤ α�
     exact mul_le_mul_of_nonneg_right (sub_le_sub_left hα 1) hn1
   have hceil : Nat.ceil ((1 - α₂) * ((n : ℝ) + 1)) ≤ Nat.ceil ((1 - α₁) * ((n : ℝ) + 1)) :=
     Nat.ceil_mono hr_le
-  rw [← Fintype.orderStatistic_fin, ← Fintype.orderStatistic_fin]
-  apply Fintype.orderStatistic_mono
+  rw [← PaperLib.Fintype.orderStatistic_fin, ← PaperLib.Fintype.orderStatistic_fin]
+  apply PaperLib.Fintype.orderStatistic_mono
   change Nat.ceil ((1 - α₂) * ((n : ℝ) + 1)) - 1 ≤ Nat.ceil ((1 - α₁) * ((n : ℝ) + 1)) - 1
   omega
 
@@ -218,8 +218,8 @@ theorem conformalQuantile_nonneg_of_forall_nonneg {α : ℝ} (hα : α < 1) {n :
     exact le_top
   rw [conformalQuantile_eq_coe_of_mem_Ico s (le_of_not_gt hlt) hα]
   change ((0 : ℝ) : EReal) ≤ _
-  rw [EReal.coe_le_coe_iff, ← Fintype.orderStatistic_fin]
-  exact Fintype.le_orderStatistic_of_forall_le _ hs
+  rw [EReal.coe_le_coe_iff, ← PaperLib.Fintype.orderStatistic_fin]
+  exact PaperLib.Fintype.le_orderStatistic_of_forall_le _ hs
 
 /-- For `α < 1`, taking the positive part `max · 0` commutes with `conformalQuantile` (both on the
 finite order-statistic regime and at `⊤`). -/
@@ -523,9 +523,9 @@ private lemma card_filter_le_orderStatistic_ge {n k : ℕ} (hk1 : 1 ≤ k) (hkn 
 private lemma card_filter_le_orderStatistic_le_of_injective {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {v : Fin (n + 1) → ℝ} (hv : Function.Injective v) :
     #{j : Fin (n + 1) | v j ≤ TauCeti.orderStatistic ⟨k - 1, by omega⟩ v} ≤ k := by
-  obtain ⟨j₀, hj₀⟩ := Fintype.exists_eq_orderStatistic
+  obtain ⟨j₀, hj₀⟩ := PaperLib.Fintype.exists_eq_orderStatistic
     ((⟨k - 1, by omega⟩ : Fin (n + 1)).cast (Fintype.card_fin (n + 1)).symm) v
-  rw [Fintype.orderStatistic_fin] at hj₀
+  rw [PaperLib.Fintype.orderStatistic_fin] at hj₀
   have hlt_card :
       #{j : Fin (n + 1) | v j < TauCeti.orderStatistic ⟨k - 1, by omega⟩ v} ≤ k - 1 := by
     by_contra h
@@ -948,7 +948,7 @@ theorem exists_splitConformalSet_ties_overcoverage_witness :
     simp only [mem_splitConformalSet_iff, Set.mem_ofPred_eq, Set.mem_univ, iff_true, s, Z, f,
       sub_self]
     rw [conformalQuantile_eq_coe_of_mem_Ico _ (by norm_num) (by norm_num), EReal.coe_le_coe_iff,
-      ← Fintype.orderStatistic_fin, Fintype.orderStatistic_const]
+      ← PaperLib.Fintype.orderStatistic_fin, PaperLib.Fintype.orderStatistic_const]
   have hprob : (unitCubeMeasure (Fin 3)).real {ω |
       (Z ω (Fin.last 2)).2 ∈
         splitConformalSet s (fun i : Fin 2 ↦ Z ω i.castSucc) (Z ω (Fin.last 2)).1 (1 / 2)} = 1 := by

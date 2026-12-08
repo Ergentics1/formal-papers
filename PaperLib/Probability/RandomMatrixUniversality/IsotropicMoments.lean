@@ -4,11 +4,12 @@ public import PaperLib.Probability.RandomMatrixUniversality.IsotropicExpansion
 import Mathlib.Probability.Independence.Integration
 
 /-!
-# Odd-Degree Power Counting and Conditional Partial-Expectation Bounds
+# Odd-Degree Power Counting and Isotropic Good-Event Infrastructure
 
-Universal odd-degree single-block power-counting theorem for independent centered Wigner rows,
-together with the conditional `partialExp (upperTouchSet i)` bound on the `IndepOf` isotropic good
-event `isoGoodSet`.
+Universal odd-degree single-block power-counting theorem for independent centered variables,
+together with the `IndepOf (upperTouchSet i)` isotropic good event `isoGoodSet`, the main term
+`isoMainTerm`, the denominator lower bound `norm_isoDiagDenom_ge_im`, and associated measurability
+and coordinate-independence lemmas.
 -/
 
 public section
@@ -762,7 +763,7 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
 
 end OddPowerCounting
 
-/-! ### Section 3: Conditional isotropic `partialExp` bound on `isoGoodSet` -/
+/-! ### Section 3: The isotropic good event `isoGoodSet`, measurability, and `IndepOf` lemmas -/
 
 section ConditionalIsotropicPartialExp
 

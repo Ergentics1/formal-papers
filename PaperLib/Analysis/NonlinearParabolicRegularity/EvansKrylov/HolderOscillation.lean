@@ -30,6 +30,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open Filter Function Matrix MeasureTheory Metric Set Topology
+open PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
 open scoped ContDiff Matrix.Norms.Elementwise RealInnerProductSpace
 
 private abbrev Euc (n : ℕ) := EuclideanSpace ℝ (Fin n)

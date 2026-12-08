@@ -28,7 +28,8 @@ and the Nash-Williams--Tutte spanning-tree packing theorem (1961) on canonical `
 3. **Spanning-tree packings and $\tau(G)$**: `SimpleGraph.HasSpanningTreePacking G k` (existence
    of $k$ pairwise edge-disjoint spanning trees of $G$) and the `ℕ∞`-valued packing number
    `SimpleGraph.spanningTreePackingNumber G`, with threshold equivalences, monotonicity,
-   isomorphism invariance, bridge to `SimpleGraph.IsSpanningTree`, and boundary evaluations.
+   isomorphism invariance, bridge to `PaperLib.SimpleGraph.IsSpanningTree`, and boundary
+   evaluations.
 4. **Nash-Williams--Tutte Theorem (1961)**: combining `SimpleGraph.graphicMatroid` with
    `Matroid.finUnion`, proves that a finite connected graph $G$ packs $k$ edge-disjoint spanning
    trees if and only if $k (|\pi| - 1) \le e_G(\pi)$ for every vertex partition $\pi$, yielding
@@ -67,6 +68,8 @@ open Finset Function
 open scoped BigOperators
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph
 
 /-! ### 1. Edge Boundary Finset and Cut Characterization of Edge Connectivity -/
 
@@ -541,12 +544,12 @@ theorem Iso.hasSpanningTreePacking_iff {G : SimpleGraph V} {H : SimpleGraph W} {
   ⟨hasSpanningTreePacking_map_iso e.symm, hasSpanningTreePacking_map_iso e⟩
 
 /-- Bridge between `HasSpanningTreePacking` (in terms of subgraphs `T i : SimpleGraph V`) and
-pairwise disjoint families of edge sets satisfying `SimpleGraph.IsSpanningTree`. -/
+pairwise disjoint families of edge sets satisfying `PaperLib.SimpleGraph.IsSpanningTree`. -/
 theorem hasSpanningTreePacking_iff_exists_pairwiseDisjoint_isSpanningTree
     (G : SimpleGraph V) (k : ℕ) :
     G.HasSpanningTreePacking k ↔
       ∃ Ts : Fin k → Set (Sym2 V),
-        (∀ i, G.IsSpanningTree (Ts i)) ∧ Pairwise (Disjoint on Ts) := by
+        (∀ i, IsSpanningTree G (Ts i)) ∧ Pairwise (Disjoint on Ts) := by
   constructor
   · rintro ⟨T, hT, hdisj⟩
     refine ⟨fun i ↦ (T i).edgeSet, fun i ↦ ⟨edgeSet_mono (hT i).1, ?_⟩, hdisj⟩
@@ -744,10 +747,10 @@ theorem Connected.hasSpanningTreePacking_iff_forall_finpartition [Fintype V] [De
       have : ∀ i : Fin (m + 1), (M i).Finite := fun _ ↦ ⟨Set.toFinite _⟩
       rw [hasSpanningTreePacking_iff_exists_pairwiseDisjoint_isSpanningTree]
       have hisBase : ∀ i : Fin (m + 1), ∀ B : Set (Sym2 V),
-          (M i).IsBase B ↔ G.IsSpanningTree B := fun _ _ ↦
+          (M i).IsBase B ↔ IsSpanningTree G B := fun _ _ ↦
         hG.graphicMatroid_isBase_iff_isSpanningTree
       have hiff : (∃ Ts : Fin (m + 1) → Set (Sym2 V),
-          (∀ i, G.IsSpanningTree (Ts i)) ∧ Pairwise (Disjoint on Ts)) ↔
+          (∀ i, IsSpanningTree G (Ts i)) ∧ Pairwise (Disjoint on Ts)) ↔
             (Matroid.finUnion M).rank = ∑ i : Fin (m + 1), (M i).rank := by
         rw [Matroid.finUnion_rank_eq_sum_iff M]
         exact ⟨fun ⟨Ts, hTs, hd⟩ ↦ ⟨Ts, fun i ↦ (hisBase i _).mpr (hTs i), hd⟩,

@@ -1029,7 +1029,8 @@ private noncomputable def binaryEvalCat (d s : ℕ) (hsd : s ≤ d)
 
 private lemma binaryEuclideanEquiv_catalecticant {d s : ℕ} (hsd : s ≤ d)
     (a : homogeneousSubmodule (Fin 2) ℝ s) (b : homogeneousSubmodule (Fin 2) ℝ d) :
-    binaryEuclideanEquiv (d - s) (catalecticant ((mem_homogeneousSubmodule d b.1).mp b.2) s a) =
+    binaryEuclideanEquiv (d - s)
+        (binaryCatalecticant ((mem_homogeneousSubmodule d b.1).mp b.2) s a) =
       binaryEvalCat d s hsd (binaryEuclideanEquiv s a) (binaryEuclideanEquiv d b) := by
   ext i
   rw [binaryEuclideanEquiv_apply, catalecticant_apply_coe, binaryEvalCat, PiLp.toLp_apply]
@@ -1125,7 +1126,7 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
             rw [hfun, hlim]; exact hv_tend
         have hψ_mem : ψ.1 ∈ apolarAnnihilator f := by
           rw [mem_apolarAnnihilator_iff]
-          change (catalecticant hf s ψ).1 = 0
+          change (binaryCatalecticant hf s ψ).1 = 0
           rw [← Submodule.coe_zero (R := ℝ), ← Subtype.ext_iff,
             ← (binaryEuclideanEquiv (d - s)).map_eq_zero_iff]
           have hsub_tend : Filter.Tendsto (fun k ↦ (v (sub k), binaryEuclideanEquiv d (g (sub k))))

@@ -260,6 +260,8 @@ structure TruncOp1 {I : Type*} [Fintype I] (B₀ : Matrix I I ℤ) (L : ℕ) whe
 
 namespace TruncOp1
 
+open PaperLib.Algebra.ClusterScattering
+
 variable {I : Type*} [Fintype I] {B₀ : Matrix I I ℤ} {L : ℕ}
 
 /-- Zero operator in `TruncOp1 B₀ L`, with identically zero coefficients. -/

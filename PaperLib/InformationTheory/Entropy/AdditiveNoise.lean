@@ -89,6 +89,7 @@ differential entropy, additive-noise channel, Markov kernel, mutual information,
 public section
 
 open MeasureTheory ProbabilityTheory
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
 open scoped ENNReal
 
 namespace InformationTheory

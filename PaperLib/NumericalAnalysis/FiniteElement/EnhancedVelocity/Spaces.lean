@@ -12,10 +12,13 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Enhanced Velocity and Piecewise-Constant Pressure Spaces on Non-Matching Rectangular Grids
 
-This module formalizes the mixed finite element spaces, discrete operators, approximation
-estimates, inverse inequality, exterior divergence orthogonality, and global discrete
-Gauss–Green identity for the enhanced velocity method on non-matching hyperrectangular meshes
-in `EuclideanSpace ℝ (Fin (n + 1))`.
+This module formalizes the piecewise-constant pressure space, its `L^2`-orthogonal projection,
+global and interface-strip pressure approximation estimates for piecewise-`C^1` and broken
+piecewise-`C^1` functions, and the enhanced-velocity mixed finite element space (degrees of
+freedom, normal-flux conformity, velocity reconstruction, discrete divergence, and boundary normal
+flux) on non-matching hyperrectangular meshes in `EuclideanSpace ℝ (Fin (n + 1))`. The discrete
+inverse inequality, exterior divergence orthogonality, and global discrete Gauss–Green identity
+are established in `PaperLib.NumericalAnalysis.FiniteElement.EnhancedVelocity.DiscreteOperators`.
 
 ## Main declarations
 
@@ -23,9 +26,12 @@ in `EuclideanSpace ℝ (Fin (n + 1))`.
   `PaperLib.FiniteElement.pressureProj`, `PaperLib.FiniteElement.pressureProjVal`,
   `PaperLib.FiniteElement.inner_sub_pressureProjVal_eq_zero`,
   `PaperLib.FiniteElement.pressureProjVal_coeFn_ae`:
-  the finite-dimensional piecewise-constant pressure space $W_h \subset L^2(\Omega)$ and its
-  $L^2$-orthogonal projection $\Pi_h$.
-- `PaperLib.FiniteElement.IsPiecewiseC1OnMesh`,
+  the piecewise-constant pressure space $W_h \subset L^2(\Omega)$ and its $L^2$-projection $\Pi_h$.
+- `PaperLib.FiniteElement.IsPiecewiseC1OnMesh`, `PaperLib.FiniteElement.IsBrokenPiecewiseC1OnMesh`,
+  `PaperLib.FiniteElement.pressureProjVal_sub_norm_sq_le_of_broken`,
+  `PaperLib.FiniteElement.pressureProjVal_sub_norm_le_of_broken`,
+  `PaperLib.FiniteElement.pressureProjVal_sub_interfaceStrip_le_of_broken`,
+  `PaperLib.FiniteElement.pressureProjVal_sub_interfaceStrip_le_of_grad_bound_of_broken`,
   `PaperLib.FiniteElement.pressureProjVal_sub_norm_sq_le`,
   `PaperLib.FiniteElement.pressureProjVal_sub_norm_le`,
   `PaperLib.FiniteElement.pressureProjVal_sub_interfaceStrip_le`,
@@ -37,9 +43,8 @@ in `EuclideanSpace ℝ (Fin (n + 1))`.
   `PaperLib.FiniteElement.enhancedVelocitySpace`, `PaperLib.FiniteElement.enhancedDiv`,
   `PaperLib.FiniteElement.isInteriorSubface`, `PaperLib.FiniteElement.isBoundarySubface`,
   `PaperLib.FiniteElement.boundaryNormalFlux`:
-  normal-flux degrees of freedom, the enhanced velocity space
-  $V_h \subset L^2(\Omega; \mathbb{R}^{n+1})$, the cellwise discrete divergence
-  $\nabla \cdot \mathbf{u}_h$, and the boundary normal flux.
+  normal-flux DOFs, enhanced velocity space $V_h \subset L^2(\Omega; \mathbb{R}^{n+1})$, discrete
+  divergence $\nabla \cdot \mathbf{u}_h$, and boundary normal flux.
 -/
 
 public section
@@ -257,46 +262,112 @@ section PressureApprox
 
 variable {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
+private lemma convex_closedBox {m : ℕ} (a b : Fin m → ℝ) : Convex ℝ (closedBox a b) := by
+  intro x hx y hy c d hc hd hcd
+  rw [mem_closedBox_iff]; intro i
+  have hxi := mem_closedBox_iff.mp hx i; have hyi := mem_closedBox_iff.mp hy i
+  have ha : a i = c * a i + d * a i := by linear_combination -a i * hcd
+  have hb : b i = c * b i + d * b i := by linear_combination -b i * hcd
+  simpa [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] using
+    ⟨by nlinarith [hxi.1, hyi.1], by nlinarith [hxi.2, hyi.2]⟩
+
+private lemma uniqueDiffOn_cell_closedSet (T : RectCell n) : UniqueDiffOn ℝ T.closedSet := by
+  refine uniqueDiffOn_convex (by rw [RectCell.closedSet_def]; exact convex_closedBox T.lo T.hi) ?_
+  obtain ⟨x, hx⟩ := nonempty_openBox T.lt
+  exact ⟨x, interior_maximal T.openSet_subset_closedSet T.openSet.isOpen
+    (by rwa [RectCell.openSet_def])⟩
+
+private lemma hasFDerivAt_of_contDiffOn_cell {T : RectCell n} {g : Vec n → ℝ}
+    (hg : ContDiffOn ℝ 1 g T.closedSet) {x : Vec n} (hx : x ∈ T.openSet) :
+    HasFDerivAt g (fderivWithin ℝ g T.closedSet x) x :=
+  (hg.differentiableOn one_ne_zero x (T.openSet_subset_closedSet hx)).hasFDerivWithinAt.hasFDerivAt
+    (Filter.mem_of_superset (T.openSet.isOpen.mem_nhds hx) T.openSet_subset_closedSet)
+
+private lemma fderivWithin_eq_fderiv_of_contDiffOn_cell {T : RectCell n} {g : Vec n → ℝ}
+    (hg : ContDiffOn ℝ 1 g T.closedSet) {x : Vec n} (hx : x ∈ T.openSet) :
+    fderivWithin ℝ g T.closedSet x = fderiv ℝ g x :=
+  (hasFDerivAt_of_contDiffOn_cell hg hx).fderiv.symm
+
 /-- Predicate stating that `p : ℝ^{n+1} → ℝ` is continuously differentiable up to the boundary on
-every closed rectangular cell of `mesh`. -/
+every closed cell of `mesh` (allowing gradient kinks across faces while staying continuous). -/
 def IsPiecewiseC1OnMesh (mesh : EnhancedMesh n Ω) (p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) : Prop :=
-  ∀ T : mesh.Elem, ContinuousOn p (mesh.cell T).closedSet ∧
-    ContinuousOn (fderiv ℝ p) (mesh.cell T).closedSet ∧
-    ∀ x ∈ (mesh.cell T).closedSet, HasFDerivAt p (fderiv ℝ p x) x
+  ∀ T : mesh.Elem, ContDiffOn ℝ 1 p (mesh.cell T).closedSet
 
 /-- Definitional unfolding of `IsPiecewiseC1OnMesh`. -/
 @[grind =]
 theorem isPiecewiseC1OnMesh_iff (mesh : EnhancedMesh n Ω)
     (p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
-    IsPiecewiseC1OnMesh mesh p ↔ ∀ T : mesh.Elem, ContinuousOn p (mesh.cell T).closedSet ∧
-      ContinuousOn (fderiv ℝ p) (mesh.cell T).closedSet ∧
-      ∀ x ∈ (mesh.cell T).closedSet, HasFDerivAt p (fderiv ℝ p x) x := by rfl
+    IsPiecewiseC1OnMesh mesh p ↔ ∀ T : mesh.Elem, ContDiffOn ℝ 1 p (mesh.cell T).closedSet := by
+  rfl
 
 /-- Every globally `C^1` function satisfies `IsPiecewiseC1OnMesh mesh p`. -/
 theorem isPiecewiseC1OnMesh_of_contDiff (mesh : EnhancedMesh n Ω)
     {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : ContDiff ℝ 1 p) :
-    IsPiecewiseC1OnMesh mesh p := fun _ ↦
-  ⟨hp.continuous.continuousOn, (hp.continuous_fderiv one_ne_zero).continuousOn,
-    fun x _ ↦ (hp.differentiable one_ne_zero x).hasFDerivAt⟩
+    IsPiecewiseC1OnMesh mesh p := fun _ ↦ hp.contDiffOn
+
+/-- `C^1` regularity of `p` on each closed cell under `IsPiecewiseC1OnMesh`. -/
+theorem IsPiecewiseC1OnMesh.contDiffOn_cell {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem) :
+    ContDiffOn ℝ 1 p (mesh.cell T).closedSet := hp T
 
 /-- Continuity of `p` on each closed cell under `IsPiecewiseC1OnMesh`. -/
 theorem IsPiecewiseC1OnMesh.continuousOn_cell {mesh : EnhancedMesh n Ω}
     {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem) :
-    ContinuousOn p (mesh.cell T).closedSet :=
-  ((isPiecewiseC1OnMesh_iff mesh p).mp hp T).1
+    ContinuousOn p (mesh.cell T).closedSet := (hp T).continuousOn
 
-/-- Continuity of `fderiv ℝ p` on each closed cell under `IsPiecewiseC1OnMesh`. -/
-theorem IsPiecewiseC1OnMesh.continuousOn_fderiv_cell {mesh : EnhancedMesh n Ω}
+/-- Continuity of the cellwise derivative `fderivWithin ℝ p (mesh.cell T).closedSet` on `T`. -/
+theorem IsPiecewiseC1OnMesh.continuousOn_fderivWithin_cell {mesh : EnhancedMesh n Ω}
     {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem) :
-    ContinuousOn (fderiv ℝ p) (mesh.cell T).closedSet :=
-  ((isPiecewiseC1OnMesh_iff mesh p).mp hp T).2.1
+    ContinuousOn (fderivWithin ℝ p (mesh.cell T).closedSet) (mesh.cell T).closedSet :=
+  (hp T).continuousOn_fderivWithin (uniqueDiffOn_cell_closedSet (mesh.cell T)) le_rfl
 
-/-- Fréchet differentiability of `p` on each closed cell under `IsPiecewiseC1OnMesh`. -/
-theorem IsPiecewiseC1OnMesh.hasFDerivAt_cell {mesh : EnhancedMesh n Ω}
+/-- Fréchet differentiability of `p` within each closed cell under `IsPiecewiseC1OnMesh`. -/
+theorem IsPiecewiseC1OnMesh.hasFDerivWithinAt_cell {mesh : EnhancedMesh n Ω}
     {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem)
     {x : EuclideanSpace ℝ (Fin (n + 1))} (hx : x ∈ (mesh.cell T).closedSet) :
-    HasFDerivAt p (fderiv ℝ p x) x :=
-  ((isPiecewiseC1OnMesh_iff mesh p).mp hp T).2.2 x hx
+    HasFDerivWithinAt p (fderivWithin ℝ p (mesh.cell T).closedSet x) (mesh.cell T).closedSet x :=
+  ((hp T).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
+
+/-- Ambient Fréchet differentiability of `p` on each open cell under `IsPiecewiseC1OnMesh`. -/
+theorem IsPiecewiseC1OnMesh.hasFDerivAt_openCell {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem)
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hx : x ∈ (mesh.cell T).openSet) :
+    HasFDerivAt p (fderiv ℝ p x) x := by
+  have h := hasFDerivAt_of_contDiffOn_cell (hp T) hx; rwa [h.fderiv]
+
+/-- On every open cell, the cellwise Fréchet derivative agrees with the ambient `fderiv ℝ p`. -/
+theorem IsPiecewiseC1OnMesh.fderivWithin_eq_fderiv_openCell {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem)
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hx : x ∈ (mesh.cell T).openSet) :
+    fderivWithin ℝ p (mesh.cell T).closedSet x = fderiv ℝ p x :=
+  fderivWithin_eq_fderiv_of_contDiffOn_cell (hp T) hx
+
+/-- Broken piecewise-`C^1` predicate on `mesh`: on each open cell `T`, `p` agrees with a function
+`g ∈ C^1(T.closedSet)`, allowing both value jumps and gradient kinks across cell faces. -/
+def IsBrokenPiecewiseC1OnMesh (mesh : EnhancedMesh n Ω)
+    (p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) : Prop :=
+  ∀ T : mesh.Elem, ∃ g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+    EqOn p g ((mesh.cell T).openSet : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∧
+    ContDiffOn ℝ 1 g (mesh.cell T).closedSet
+
+/-- Definitional unfolding of `IsBrokenPiecewiseC1OnMesh`. -/
+@[grind =]
+theorem isBrokenPiecewiseC1OnMesh_iff (mesh : EnhancedMesh n Ω)
+    (p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
+    IsBrokenPiecewiseC1OnMesh mesh p ↔
+      ∀ T : mesh.Elem, ∃ g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+        EqOn p g ((mesh.cell T).openSet : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∧
+        ContDiffOn ℝ 1 g (mesh.cell T).closedSet := by rfl
+
+/-- Every continuous piecewise-`C^1` function on `mesh` is broken piecewise-`C^1`. -/
+theorem IsPiecewiseC1OnMesh.toBroken {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+    IsBrokenPiecewiseC1OnMesh mesh p := fun T ↦ ⟨p, eqOn_refl _ _, hp T⟩
+
+/-- Every globally `C^1` function satisfies `IsBrokenPiecewiseC1OnMesh mesh p`. -/
+theorem isBrokenPiecewiseC1OnMesh_of_contDiff (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : ContDiff ℝ 1 p) :
+    IsBrokenPiecewiseC1OnMesh mesh p := (isPiecewiseC1OnMesh_of_contDiff mesh hp).toBroken
 
 private lemma memLp_of_continuousOn_cell (T : RectCell n) {E : Type*} [NormedAddCommGroup E]
     {f : Vec n → E} (hf : ContinuousOn f T.closedSet) :
@@ -314,52 +385,200 @@ private lemma ae_eq_iUnion_cells_local (mesh : EnhancedMesh n Ω) :
     rw [sdiff_eq_empty.mpr (Set.iUnion_subset fun T ↦
       SetLike.coe_subset_coe.mpr (mesh.cell_subset T)), measure_empty]⟩
 
-private lemma ae_bound_of_piecewise_continuousOn (mesh : EnhancedMesh n Ω)
+private lemma memLp_of_broken_continuousOn (mesh : EnhancedMesh n Ω)
     {E : Type*} [NormedAddCommGroup E] {f : Vec n → E}
-    (hf : ∀ T : mesh.Elem, ContinuousOn f (mesh.cell T).closedSet) :
-    ∃ B : ℝ, ∀ᵐ x ∂volume.restrict (Ω : Set (Vec n)), ‖f x‖ ≤ B := by
+    (hf : ∀ T : mesh.Elem, ∃ g : Vec n → E,
+      EqOn f g ((mesh.cell T).openSet : Set (Vec n)) ∧ ContinuousOn g (mesh.cell T).closedSet) :
+    MemLp f 2 (volume.restrict (Ω : Set (Vec n))) := by
+  have := finiteMeasure_domain mesh
+  choose g hg_eq hg_cont using hf
   choose C hC using fun T : mesh.Elem ↦
-    (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn (hf T)
-  refine ⟨Finset.univ.sup' Finset.univ_nonempty fun T ↦ max (C T) 0, ?_⟩
+    (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn (hg_cont T)
+  have haesm : AEStronglyMeasurable f (volume.restrict (Ω : Set (Vec n))) := by
+    rw [Measure.restrict_congr_set (ae_eq_iUnion_cells_local mesh), aestronglyMeasurable_iUnion_iff]
+    intro T
+    refine (memLp_of_continuousOn_cell (mesh.cell T) (hg_cont T)).aestronglyMeasurable.congr
+      ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono
+        fun _ hx ↦ (hg_eq T hx).symm)
+  refine MemLp.of_bound haesm (Finset.univ.sup' Finset.univ_nonempty fun T ↦ max (C T) 0) ?_
   rw [ae_restrict_iff' Ω.isOpen.measurableSet]
   filter_upwards [compl_mem_ae_iff.mpr (by convert mesh.cover_ae using 2)] with x hx hΩ
-  have hex : x ∈ ⋃ T : mesh.Elem, ((mesh.cell T).openSet : Set (Vec n)) := by
-    by_contra hnot; exact hx ⟨hΩ, hnot⟩
-  rcases Set.mem_iUnion.mp hex with ⟨T, hxT⟩
+  rcases Set.mem_iUnion.mp (by by_contra hnot; exact hx ⟨hΩ, hnot⟩) with ⟨T, hxT⟩
+  rw [hg_eq T hxT]
   exact (hC T x ((mesh.cell T).openSet_subset_closedSet hxT)).trans
     ((le_max_left _ _).trans (Finset.le_sup' (fun K ↦ max (C K) 0) (Finset.mem_univ T)))
 
-private lemma memLp_of_piecewise_continuousOn (mesh : EnhancedMesh n Ω)
-    {E : Type*} [NormedAddCommGroup E] {f : Vec n → E}
-    (hf : ∀ T : mesh.Elem, ContinuousOn f (mesh.cell T).closedSet) :
-    MemLp f 2 (volume.restrict (Ω : Set (Vec n))) := by
-  have := finiteMeasure_domain mesh
-  have haesm : AEStronglyMeasurable f (volume.restrict (Ω : Set (Vec n))) := by
-    rw [Measure.restrict_congr_set (ae_eq_iUnion_cells_local mesh), aestronglyMeasurable_iUnion_iff]
-    exact fun T ↦ (memLp_of_continuousOn_cell (mesh.cell T) (hf T)).aestronglyMeasurable
-  obtain ⟨B, hB⟩ := ae_bound_of_piecewise_continuousOn mesh hf
-  exact MemLp.of_bound haesm B hB
+/-- Every broken piecewise-`C^1` function on `mesh` belongs to `L^2(Ω)`. -/
+theorem IsBrokenPiecewiseC1OnMesh.memLp {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p) :
+    MemLp p 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+  memLp_of_broken_continuousOn mesh fun T ↦ let ⟨g, hEq, hg⟩ := hp T; ⟨g, hEq, hg.continuousOn⟩
 
 /-- Every function satisfying `IsPiecewiseC1OnMesh mesh p` belongs to `L^2(Ω)`. -/
 theorem IsPiecewiseC1OnMesh.memLp {mesh : EnhancedMesh n Ω}
     {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
     MemLp p 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-  memLp_of_piecewise_continuousOn mesh fun T ↦ (hp T).1
+  hp.toBroken.memLp
 
-/-- Each squared partial derivative `(∂_i p)^2` of a piecewise-`C^1` function is integrable on `Ω`.
--/
-theorem IsPiecewiseC1OnMesh.integrableOn_partial_sq {mesh : EnhancedMesh n Ω}
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p)
+/-- Each squared partial derivative `(∂_i p)^2` of a broken piecewise-`C^1` function is integrable
+on `Ω`. -/
+theorem IsBrokenPiecewiseC1OnMesh.integrableOn_partial_sq {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p)
     (i : Fin (n + 1)) :
     IntegrableOn (fun x ↦ (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2)
       (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) volume := by
   have := finiteMeasure_domain mesh
-  exact (memLp_of_piecewise_continuousOn mesh fun T ↦
-    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).continuous.comp_continuousOn
-      (hp T).2.1).pow 2).integrable one_le_two
+  refine (memLp_of_broken_continuousOn mesh fun T ↦ ?_).integrable one_le_two
+  obtain ⟨g, hEq, hg⟩ := hp T
+  refine ⟨fun x ↦ (fderivWithin ℝ g (mesh.cell T).closedSet x (EuclideanSpace.single i 1)) ^ 2,
+    fun x hx ↦ ?_, ?_⟩
+  · have hfd : HasFDerivAt p (fderivWithin ℝ g (mesh.cell T).closedSet x) x :=
+      (hasFDerivAt_of_contDiffOn_cell hg hx).congr_of_eventuallyEq
+        (Filter.eventuallyEq_of_mem ((mesh.cell T).openSet.isOpen.mem_nhds hx) hEq)
+    dsimp only; rw [hfd.fderiv]
+  · exact ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).continuous.comp_continuousOn
+      (hg.continuousOn_fderivWithin (uniqueDiffOn_cell_closedSet (mesh.cell T)) le_rfl)).pow 2
+
+/-- Each squared partial derivative `(∂_i p)^2` of a piecewise-`C^1` function is integrable. -/
+theorem IsPiecewiseC1OnMesh.integrableOn_partial_sq {mesh : EnhancedMesh n Ω}
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p)
+    (i : Fin (n + 1)) :
+    IntegrableOn (fun x ↦ (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2)
+      (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) volume :=
+  hp.toBroken.integrableOn_partial_sq i
+
+private lemma cell_poincare_of_contDiffOn (T : RectCell n) {g : Vec n → ℝ}
+    (hg : ContDiffOn ℝ 1 g T.closedSet) :
+    ∫ x in (T.openSet : Set (Vec n)),
+      (g x - T.measure⁻¹ * ∫ z in (T.openSet : Set (Vec n)), g z) ^ 2 ≤
+      ∑ i : Fin (n + 1), (T.side i) ^ 2 *
+        ∫ x in (T.openSet : Set (Vec n)), (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2 := by
+  classical
+  have := finiteMeasure_cell T
+  have hg_cont : ContinuousOn g T.closedSet := hg.continuousOn
+  have hdf_cont : ContinuousOn (fderivWithin ℝ g T.closedSet) T.closedSet :=
+    hg.continuousOn_fderivWithin (uniqueDiffOn_cell_closedSet T) le_rfl
+  obtain ⟨C, hC⟩ := T.isCompact_closedSet.exists_bound_of_continuousOn hg_cont
+  let B : ℝ := max C 0
+  have hB : ∀ x ∈ T.closedSet, ‖g x‖ ≤ B := fun x hx ↦ (hC x hx).trans (le_max_left C 0)
+  let θ : ℕ → ℝ := fun k ↦ (2 * ((k : ℝ) + 2))⁻¹
+  let a : ℕ → Fin (n + 1) → ℝ := fun k i ↦ T.lo i + θ k * T.side i
+  let b : ℕ → Fin (n + 1) → ℝ := fun k i ↦ T.hi i - θ k * T.side i
+  have hθ_pos : ∀ k, 0 < θ k := fun _ ↦ by positivity
+  have hθ_lt : ∀ k, 2 * θ k < 1 := fun k ↦ by
+    dsimp only [θ]; rw [mul_inv_lt_iff₀ (by positivity : (0 : ℝ) < 2 * ((k : ℝ) + 2))]; linarith
+  have hside_k : ∀ k i, b k i - a k i = (1 - 2 * θ k) * T.side i := fun k i ↦ by
+    dsimp only [a, b]; rw [RectCell.side_def]; ring
+  have hab_k : ∀ k i, a k i < b k i := fun k i ↦ by
+    rw [← sub_pos, hside_k k i]; exact mul_pos (sub_pos.mpr (hθ_lt k)) (T.side_pos i)
+  have hclosed_sub : ∀ k, closedBox (a k) (b k) ⊆ (T.openSet : Set (Vec n)) := fun k x hx ↦ by
+    rw [SetLike.mem_coe, T.mem_openSet_iff]; intro i
+    have hi := mem_closedBox_iff.mp hx i
+    have hpos := mul_pos (hθ_pos k) (T.side_pos i)
+    exact ⟨by dsimp only [a] at hi; linarith, by dsimp only [b] at hi; linarith⟩
+  have hopen_sub : ∀ k, (openBox (a k) (b k) : Set (Vec n)) ⊆ (T.openSet : Set (Vec n)) :=
+    fun k ↦ (openBox_subset_closedBox (a k) (b k)).trans (hclosed_sub k)
+  have hrew : ∀ (k : ℕ) (f : Vec n → ℝ), (∫ z in (openBox (a k) (b k) : Set (Vec n)), f z) =
+      ∫ z in (T.openSet : Set (Vec n)), (openBox (a k) (b k) : Set (Vec n)).indicator f z :=
+    fun k _ ↦ by rw [setIntegral_indicator (openBox (a k) (b k)).isOpen.measurableSet,
+      inter_eq_self_of_subset_right (hopen_sub k)]
+  have hint_partial : ∀ i : Fin (n + 1), IntegrableOn
+      (fun x ↦ (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2) (T.openSet : Set (Vec n)) volume :=
+    fun i ↦ by
+      refine ((memLp_of_continuousOn_cell T (((ContinuousLinearMap.apply ℝ ℝ
+        (EuclideanSpace.single i 1)).continuous.comp_continuousOn hdf_cont).pow 2)).integrable
+        one_le_two).congr ?_
+      filter_upwards [ae_restrict_mem T.openSet.isOpen.measurableSet] with x hx
+      dsimp only [Function.comp_apply, Pi.pow_apply, ContinuousLinearMap.apply_apply]
+      rw [fderivWithin_eq_fderiv_of_contDiffOn_cell hg hx]
+  have hstep : ∀ k : ℕ,
+      ∫ x in (openBox (a k) (b k) : Set (Vec n)),
+        (g x - (∏ i : Fin (n + 1), (b k i - a k i))⁻¹ *
+          ∫ z in (openBox (a k) (b k) : Set (Vec n)), g z) ^ 2 ≤
+        ∑ i : Fin (n + 1), (T.side i) ^ 2 *
+          ∫ x in (T.openSet : Set (Vec n)), (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2 := by
+    intro k
+    refine (openBox_integral_sub_avg_sq_le (hab_k k)
+      (hg_cont.mono ((hclosed_sub k).trans T.openSet_subset_closedSet))
+      ((hdf_cont.mono ((hclosed_sub k).trans T.openSet_subset_closedSet)).congr fun x hx ↦
+        (fderivWithin_eq_fderiv_of_contDiffOn_cell hg (hclosed_sub k hx)).symm)
+      (fun x hx ↦ by
+        have h := hasFDerivAt_of_contDiffOn_cell hg (hclosed_sub k hx); rwa [h.fderiv])).trans
+      (Finset.sum_le_sum fun i _ ↦ mul_le_mul ?_
+        (setIntegral_mono_set (hint_partial i) (ae_of_all _ fun _ ↦ sq_nonneg _)
+          (ae_of_all _ fun x hx ↦ hopen_sub k hx))
+        (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _))
+    rw [hside_k k i]
+    exact pow_le_pow_left₀ (mul_nonneg (sub_nonneg.mpr (hθ_lt k).le) (T.side_pos i).le)
+      (by nlinarith [hθ_pos k, T.side_pos i]) 2
+  have hθ_tendsto : Filter.Tendsto θ Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp (Filter.Tendsto.const_mul_atTop (by norm_num)
+      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
+  have hmem_ev : ∀ x ∈ (T.openSet : Set (Vec n)),
+      ∀ᶠ k in Filter.atTop, x ∈ (openBox (a k) (b k) : Set (Vec n)) := fun x hx ↦ by
+    refine (Filter.eventually_all.mpr fun i ↦ ?_).mono fun k hk ↦ mem_openBox_iff.mpr hk
+    have hi := (T.mem_openSet_iff.mp hx) i
+    exact ((by simpa [a] using tendsto_const_nhds.add (hθ_tendsto.mul_const (T.side i)) :
+        Filter.Tendsto (fun k ↦ a k i) Filter.atTop (nhds (T.lo i))).eventually
+          (gt_mem_nhds hi.1)).and
+      ((by simpa [b] using tendsto_const_nhds.sub (hθ_tendsto.mul_const (T.side i)) :
+        Filter.Tendsto (fun k ↦ b k i) Filter.atTop (nhds (T.hi i))).eventually (lt_mem_nhds hi.2))
+  have hg_aem := (memLp_of_continuousOn_cell T hg_cont).aestronglyMeasurable
+  have hint_g_tendsto : Filter.Tendsto (fun k ↦ ∫ z in (openBox (a k) (b k) : Set (Vec n)), g z)
+      Filter.atTop (nhds (∫ z in (T.openSet : Set (Vec n)), g z)) := by
+    simp_rw [hrew _ g]
+    refine tendsto_integral_of_dominated_convergence (fun _ ↦ B)
+      (fun k ↦ hg_aem.indicator (openBox (a k) (b k)).isOpen.measurableSet)
+      (integrable_const B) (fun k ↦ ?_) ?_
+    · filter_upwards [ae_restrict_mem T.openSet.isOpen.measurableSet] with z hz
+      rw [norm_indicator_eq_indicator_norm, Set.indicator_apply]; split_ifs
+      · exact hB z (T.openSet_subset_closedSet hz)
+      · exact le_max_right C 0
+    · filter_upwards [ae_restrict_mem T.openSet.isOpen.measurableSet] with z hz
+      exact tendsto_const_nhds.congr' ((hmem_ev z hz).mono fun k hk ↦ (indicator_of_mem hk g).symm)
+  have hmeas_tendsto : Filter.Tendsto (fun k ↦ (∏ i : Fin (n + 1), (b k i - a k i))⁻¹)
+      Filter.atTop (nhds T.measure⁻¹) := by
+    have hmeas_k : ∀ k, ∏ i : Fin (n + 1), (b k i - a k i) = (1 - 2 * θ k) ^ (n + 1) * T.measure :=
+      fun k ↦ by simp_rw [hside_k k]; rw [Finset.prod_mul_distrib, Finset.prod_const,
+        Finset.card_univ, Fintype.card_fin, RectCell.measure_def]
+    simp_rw [hmeas_k]
+    exact (by simpa using (((tendsto_const_nhds (x := (1 : ℝ))).sub
+      (hθ_tendsto.const_mul 2)).pow (n + 1)).mul_const T.measure :
+      Filter.Tendsto _ Filter.atTop (nhds T.measure)).inv₀ T.measure_pos.ne'
+  let m : ℕ → ℝ := fun k ↦
+    (∏ i : Fin (n + 1), (b k i - a k i))⁻¹ * ∫ z in (openBox (a k) (b k) : Set (Vec n)), g z
+  have hm_bound : ∀ k, ‖m k‖ ≤ B := fun k ↦ by
+    have hpos : 0 < ∏ i, (b k i - a k i) := Finset.prod_pos fun i _ ↦ sub_pos.mpr (hab_k k i)
+    have hbd : ‖∫ z in (openBox (a k) (b k) : Set (Vec n)), g z‖ ≤ B * ∏ i, (b k i - a k i) := by
+      have hreal : volume.real (openBox (a k) (b k) : Set (Vec n)) = ∏ i, (b k i - a k i) := by
+        rw [measureReal_def, volume_openBox_of_le fun i ↦ (hab_k k i).le,
+          ENNReal.toReal_ofReal hpos.le]
+      rw [← hreal]
+      exact norm_setIntegral_le_of_norm_le_const (volume_openBox_ne_top (a k) (b k)).lt_top
+        fun z hz ↦ hB z (T.openSet_subset_closedSet (hopen_sub k hz))
+    dsimp only [m]; rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le)]
+    exact (mul_le_mul_of_nonneg_left hbd (inv_nonneg.mpr hpos.le)).trans_eq
+      (by field_simp [hpos.ne'])
+  have hlhs_tendsto : Filter.Tendsto
+      (fun k ↦ ∫ x in (openBox (a k) (b k) : Set (Vec n)), (g x - m k) ^ 2)
+      Filter.atTop (nhds (∫ x in (T.openSet : Set (Vec n)),
+        (g x - T.measure⁻¹ * ∫ z in (T.openSet : Set (Vec n)), g z) ^ 2)) := by
+    simp_rw [hrew _ (fun x ↦ (g x - m _) ^ 2)]
+    refine tendsto_integral_of_dominated_convergence (fun _ ↦ (2 * B) ^ 2)
+      (fun k ↦ ((hg_aem.sub aestronglyMeasurable_const).pow 2).indicator
+        (openBox (a k) (b k)).isOpen.measurableSet) (integrable_const ((2 * B) ^ 2)) (fun k ↦ ?_) ?_
+    · filter_upwards [ae_restrict_mem T.openSet.isOpen.measurableSet] with x hx
+      rw [norm_indicator_eq_indicator_norm, Set.indicator_apply]; split_ifs
+      · rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans
+          ((add_le_add (hB x (T.openSet_subset_closedSet hx)) (hm_bound k)).trans_eq (by ring))) 2
+      · exact sq_nonneg _
+    · filter_upwards [ae_restrict_mem T.openSet.isOpen.measurableSet] with x hx
+      exact ((tendsto_const_nhds.sub (hmeas_tendsto.mul hint_g_tendsto)).pow 2).congr'
+        ((hmem_ev x hx).mono fun k hk ↦ (indicator_of_mem hk _).symm)
+  exact le_of_tendsto hlhs_tendsto (Filter.Eventually.of_forall hstep)
 
 private lemma integrableOn_pressure_err_sq (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
-    (hp : IsPiecewiseC1OnMesh mesh p) :
+    (hp : IsBrokenPiecewiseC1OnMesh mesh p) :
     IntegrableOn (fun x ↦ ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2)
       (Ω : Set (Vec n)) volume := by
   let pLp := hp.memLp.toLp p
@@ -369,36 +588,41 @@ private lemma integrableOn_pressure_err_sq (mesh : EnhancedMesh n Ω) {p : Vec n
   simp only [Pi.sub_apply] at hx1; rw [hx1, hx2, real_inner_self_eq_norm_sq]
 
 private lemma cell_pressure_proj_err_sq_le (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
-    (hp : IsPiecewiseC1OnMesh mesh p) (T : mesh.Elem) :
+    (hp : IsBrokenPiecewiseC1OnMesh mesh p) (T : mesh.Elem) :
     ∫ x in ((mesh.cell T).openSet : Set (Vec n)),
       ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
         mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
           ∫ x in ((mesh.cell T).openSet : Set (Vec n)),
             (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 := by
+  obtain ⟨g, hEq, hg⟩ := hp T
   have hcell_int : ∫ y in ((mesh.cell T).openSet : Set (Vec n)),
-      (hp.memLp.toLp p : Vec n → ℝ) y = ∫ y in ((mesh.cell T).openSet : Set (Vec n)), p y :=
-    integral_congr_ae (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.mpr (mesh.cell_subset T)) hp.memLp.coeFn_toLp)
+      (hp.memLp.toLp p : Vec n → ℝ) y = ∫ y in ((mesh.cell T).openSet : Set (Vec n)), g y :=
+    integral_congr_ae <| by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset
+        (SetLike.coe_subset_coe.mpr (mesh.cell_subset T)) hp.memLp.coeFn_toLp,
+        ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet] with y hy hyT
+      rw [hy, hEq hyT]
   rw [integral_congr_ae (by
-    filter_upwards [pressureProjVal_coeFn_ae_on_cell mesh (hp.memLp.toLp p) T] with x hx
-    rw [hx, hcell_int, Real.norm_eq_abs, sq_abs])]
-  obtain ⟨hp1, hp2, hp3⟩ := hp T
-  have hbox := openBox_integral_sub_avg_sq_le (mesh.cell T).lt
-    (by rwa [← RectCell.closedSet_def]) (by rwa [← RectCell.closedSet_def])
-    (by rwa [← RectCell.closedSet_def])
-  rw [← RectCell.openSet_def] at hbox
-  have hmeas : ∏ i : Fin (n + 1), ((mesh.cell T).hi i - (mesh.cell T).lo i) =
-      (mesh.cell T).measure := by rw [RectCell.measure_def]; simp_rw [RectCell.side_def]
-  rw [hmeas] at hbox; refine hbox.trans ?_; rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
-  have hle : (mesh.cell T).hi i - (mesh.cell T).lo i ≤ mesh.meshSize := by
-    rw [← RectCell.side_def]
-    exact ((mesh.cell T).side_le_meshSize i).trans (mesh.cell_meshSize_le T)
-  exact pow_le_pow_left₀ (sub_nonneg.mpr ((mesh.cell T).lt i).le) hle 2
+    filter_upwards [pressureProjVal_coeFn_ae_on_cell mesh (hp.memLp.toLp p) T,
+      ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet] with x hx hxT
+    rw [hx, hcell_int, hEq hxT, Real.norm_eq_abs, sq_abs])]
+  refine (cell_poincare_of_contDiffOn (mesh.cell T) hg).trans ?_
+  rw [Finset.mul_sum]; refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [show ∫ x in ((mesh.cell T).openSet : Set (Vec n)),
+      (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2 =
+      ∫ x in ((mesh.cell T).openSet : Set (Vec n)),
+        (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 from
+    setIntegral_congr_fun (mesh.cell T).openSet.isOpen.measurableSet fun x hx ↦ by
+      have hfg := hasFDerivAt_of_contDiffOn_cell hg hx
+      have hfp := hfg.congr_of_eventuallyEq
+        (Filter.eventuallyEq_of_mem ((mesh.cell T).openSet.isOpen.mem_nhds hx) hEq)
+      rw [hfg.fderiv, hfp.fderiv]]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ((mesh.cell T).side_pos i).le
+    (((mesh.cell T).side_le_meshSize i).trans (mesh.cell_meshSize_le T)) 2)
+    (integral_nonneg fun _ ↦ sq_nonneg _)
 
 private lemma subcollection_pressure_proj_err_sq_le (mesh : EnhancedMesh n Ω) {p : Vec n → ℝ}
-    (hp : IsPiecewiseC1OnMesh mesh p) (s : Finset mesh.Elem) :
+    (hp : IsBrokenPiecewiseC1OnMesh mesh p) (s : Finset mesh.Elem) :
     ∫ x in ⋃ T ∈ s, ((mesh.cell T).openSet : Set (Vec n)),
       ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
         mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
@@ -415,10 +639,10 @@ private lemma subcollection_pressure_proj_err_sq_le (mesh : EnhancedMesh n Ω) {
   rw [← Finset.mul_sum, Finset.sum_comm]
   congr 1; exact Finset.sum_congr rfl fun i _ ↦ (hsplit (hp.integrableOn_partial_sq i)).symm
 
-/-- Global squared `L^2(Ω)` pressure projection error estimate
-`‖p - Π_h p‖_{L^2(Ω)}^2 ≤ h^2 ∑_i ∫_Ω (∂_i p)^2`. -/
-theorem pressureProjVal_sub_norm_sq_le (mesh : EnhancedMesh n Ω)
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+/-- Global squared `L^2(Ω)` pressure projection error estimate for broken piecewise-`C^1` functions
+(allowing value jumps and gradient kinks across faces). -/
+theorem pressureProjVal_sub_norm_sq_le_of_broken (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p) :
     ‖hp.memLp.toLp p - pressureProjVal mesh (hp.memLp.toLp p)‖ ^ 2 ≤
       mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -429,67 +653,129 @@ theorem pressureProjVal_sub_norm_sq_le (mesh : EnhancedMesh n Ω)
     simpa only [Finset.mem_univ, iUnion_true] using ae_eq_iUnion_cells_local mesh
   have hnorm : ‖pLp - pressureProjVal mesh pLp‖ ^ 2 =
       ∫ x in (Ω : Set (Vec n)), ‖p x - (pressureProjVal mesh pLp) x‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    refine integral_congr_ae ?_
+    rw [← real_inner_self_eq_norm_sq, L2.inner_def]; refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_sub pLp (pressureProjVal mesh pLp), hp.memLp.coeFn_toLp] with x hx1 hx2
     simp only [Pi.sub_apply] at hx1; rw [hx1, hx2, real_inner_self_eq_norm_sq]
   rw [hnorm, setIntegral_congr_set haeΩ]; simp_rw [setIntegral_congr_set haeΩ]
   exact subcollection_pressure_proj_err_sq_le mesh hp Finset.univ
 
-/-- Global `L^2(Ω)` pressure projection error estimate
-`‖p - Π_h p‖_{L^2(Ω)} ≤ h (∑_i ∫_Ω (∂_i p)^2)^{1/2}`. -/
-theorem pressureProjVal_sub_norm_le (mesh : EnhancedMesh n Ω)
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+/-- Global `L^2(Ω)` pressure projection error estimate for broken piecewise-`C^1` functions. -/
+theorem pressureProjVal_sub_norm_le_of_broken (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p) :
     ‖hp.memLp.toLp p - pressureProjVal mesh (hp.memLp.toLp p)‖ ≤
       mesh.meshSize * Real.sqrt (∑ i : Fin (n + 1),
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
           (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2) := by
   rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_sq mesh.meshSize_pos.le,
     ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt (pressureProjVal_sub_norm_sq_le mesh hp)
+  exact Real.sqrt_le_sqrt (pressureProjVal_sub_norm_sq_le_of_broken mesh hp)
 
-/-- Interface-strip `L^2(Ω^*)` pressure projection error estimate
-`∫_{Ω^*} ‖p - Π_h p‖^2 ≤ h^2 ∑_i ∫_{Ω^*} (∂_i p)^2`. -/
-theorem pressureProjVal_sub_interfaceStrip_le (mesh : EnhancedMesh n Ω)
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+/-- Interface-strip `L^2(Ω^*)` pressure projection error for broken piecewise-`C^1` functions. -/
+theorem pressureProjVal_sub_interfaceStrip_le_of_broken (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p) :
     ∫ x in mesh.interfaceStrip, ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
       mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
         ∫ x in mesh.interfaceStrip, (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 := by
   classical
-  have hEq : mesh.interfaceStrip = ⋃ T ∈ Finset.univ.filter mesh.isInterfaceCell,
-      ((mesh.cell T).openSet : Set (Vec n)) := by ext x; simp [EnhancedMesh.interfaceStrip_def]
-  rw [hEq]
+  rw [show mesh.interfaceStrip = ⋃ T ∈ Finset.univ.filter mesh.isInterfaceCell,
+      ((mesh.cell T).openSet : Set (Vec n)) by ext x; simp [EnhancedMesh.interfaceStrip_def]]
   exact subcollection_pressure_proj_err_sq_le mesh hp (Finset.univ.filter mesh.isInterfaceCell)
 
-/-- Interface-strip `L^2(Ω^*)` pressure projection error bound under a uniform gradient bound `M`
-on `Ω^*`: `∫_{Ω^*} ‖p - Π_h p‖^2 ≤ h^2 |Ω^*| M^2`. -/
-theorem pressureProjVal_sub_interfaceStrip_le_of_grad_bound (mesh : EnhancedMesh n Ω)
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) {M : ℝ}
+/-- Interface-strip `L^2(Ω^*)` pressure projection error bound for broken piecewise-`C^1` functions
+under a uniform gradient bound `M` on `Ω^*`. -/
+theorem pressureProjVal_sub_interfaceStrip_le_of_grad_bound_of_broken (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsBrokenPiecewiseC1OnMesh mesh p) {M : ℝ}
     (hM : ∀ x ∈ mesh.interfaceStrip,
       ∑ i : Fin (n + 1), (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 ≤ M ^ 2) :
     ∫ x in mesh.interfaceStrip, ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
       mesh.meshSize ^ 2 * mesh.interfaceStripMeasure * M ^ 2 := by
-  have hmeas : MeasurableSet mesh.interfaceStrip := by
-    rw [EnhancedMesh.interfaceStrip_def]; exact MeasurableSet.iUnion fun T ↦
-      MeasurableSet.iUnion fun _ ↦ (mesh.cell T).openSet.isOpen.measurableSet
-  have hsub : mesh.interfaceStrip ⊆ (Ω : Set (Vec n)) := by
-    rw [EnhancedMesh.interfaceStrip_def]; exact Set.iUnion_subset fun T ↦
-      Set.iUnion_subset fun _ ↦ SetLike.coe_subset_coe.mpr (mesh.cell_subset T)
   have hint_i : ∀ i : Fin (n + 1), IntegrableOn
       (fun x ↦ (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2) mesh.interfaceStrip volume :=
-    fun i ↦ (hp.integrableOn_partial_sq i).mono_set hsub
-  have hint_const : IntegrableOn (fun _ : Vec n ↦ M ^ 2) mesh.interfaceStrip volume :=
-    integrableOn_const (by rw [mesh.volume_interfaceStrip]; exact ENNReal.ofReal_ne_top)
+    fun i ↦ (hp.integrableOn_partial_sq i).mono_set (by
+      rw [EnhancedMesh.interfaceStrip_def]; exact Set.iUnion_subset fun T ↦
+        Set.iUnion_subset fun _ ↦ SetLike.coe_subset_coe.mpr (mesh.cell_subset T))
   have hsum_le : ∑ i : Fin (n + 1),
       ∫ x in mesh.interfaceStrip, (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 ≤
       mesh.interfaceStripMeasure * M ^ 2 := by
     rw [← integral_finsetSum _ fun i _ ↦ hint_i i]
     refine (setIntegral_mono_on (integrable_finsetSum _ fun i _ ↦ hint_i i)
-      hint_const hmeas hM).trans_eq ?_
+      (integrableOn_const (by rw [mesh.volume_interfaceStrip]; exact ENNReal.ofReal_ne_top))
+      (by rw [EnhancedMesh.interfaceStrip_def]; exact MeasurableSet.iUnion fun T ↦
+        MeasurableSet.iUnion fun _ ↦ (mesh.cell T).openSet.isOpen.measurableSet) hM).trans_eq ?_
     rw [setIntegral_const, smul_eq_mul, measureReal_def, mesh.volume_interfaceStrip,
       ENNReal.toReal_ofReal mesh.interfaceStripMeasure_nonneg]
-  exact (pressureProjVal_sub_interfaceStrip_le mesh hp).trans
+  exact (pressureProjVal_sub_interfaceStrip_le_of_broken mesh hp).trans
     ((mul_le_mul_of_nonneg_left hsum_le (sq_nonneg _)).trans_eq (by ring))
+
+/-- Global squared `L^2(Ω)` pressure projection error estimate `‖p - Π_h p‖^2 ≤ h^2 ‖∇p‖^2`. -/
+theorem pressureProjVal_sub_norm_sq_le (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+    ‖hp.memLp.toLp p - pressureProjVal mesh (hp.memLp.toLp p)‖ ^ 2 ≤
+      mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
+        ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 :=
+  pressureProjVal_sub_norm_sq_le_of_broken mesh hp.toBroken
+
+/-- Global `L^2(Ω)` pressure projection error estimate `‖p - Π_h p‖ ≤ h ‖∇p‖`. -/
+theorem pressureProjVal_sub_norm_le (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+    ‖hp.memLp.toLp p - pressureProjVal mesh (hp.memLp.toLp p)‖ ≤
+      mesh.meshSize * Real.sqrt (∑ i : Fin (n + 1),
+        ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2) :=
+  pressureProjVal_sub_norm_le_of_broken mesh hp.toBroken
+
+/-- Interface-strip `L^2(Ω^*)` pressure projection error estimate. -/
+theorem pressureProjVal_sub_interfaceStrip_le (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) :
+    ∫ x in mesh.interfaceStrip, ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
+      mesh.meshSize ^ 2 * ∑ i : Fin (n + 1),
+        ∫ x in mesh.interfaceStrip, (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 :=
+  pressureProjVal_sub_interfaceStrip_le_of_broken mesh hp.toBroken
+
+/-- Interface-strip `L^2(Ω^*)` pressure projection error bound under a uniform gradient bound. -/
+theorem pressureProjVal_sub_interfaceStrip_le_of_grad_bound (mesh : EnhancedMesh n Ω)
+    {p : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hp : IsPiecewiseC1OnMesh mesh p) {M : ℝ}
+    (hM : ∀ x ∈ mesh.interfaceStrip,
+      ∑ i : Fin (n + 1), (fderiv ℝ p x (EuclideanSpace.single i 1)) ^ 2 ≤ M ^ 2) :
+    ∫ x in mesh.interfaceStrip, ‖p x - (pressureProjVal mesh (hp.memLp.toLp p)) x‖ ^ 2 ≤
+      mesh.meshSize ^ 2 * mesh.interfaceStripMeasure * M ^ 2 :=
+  pressureProjVal_sub_interfaceStrip_le_of_grad_bound_of_broken mesh hp.toBroken hM
+
+/-- Concrete witness showing `IsPiecewiseC1OnMesh` admits a gradient kink across `x₀ = 1/2`. -/
+theorem isPiecewiseC1OnMesh_abs_interface_twoBlock :
+    IsPiecewiseC1OnMesh twoBlockNonMatchingMesh
+      (fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 0 - 1 / 2|) := by
+  intro T
+  have hproj : ContDiff ℝ 1 (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) :=
+    (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff
+  have hL : ∀ k : Fin 3, (twoBlockNonMatchingMesh.cell k).hi 0 = 1 / 2 →
+      ContDiffOn ℝ 1 (fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 0 - 1 / 2|)
+        (twoBlockNonMatchingMesh.cell k).closedSet := fun k hk ↦
+    ((contDiff_const (c := (1 / 2 : ℝ))).sub hproj).contDiffOn.congr fun x hx ↦ by
+      have h0 := ((twoBlockNonMatchingMesh.cell k).mem_closedSet_iff.mp hx) 0
+      rw [abs_of_nonpos (by linarith [h0.2, hk])]; ring
+  fin_cases T
+  · exact hL 0 (by simp [twoBlockNonMatchingMesh])
+  · exact hL 1 (by simp [twoBlockNonMatchingMesh])
+  · refine (hproj.sub (contDiff_const (c := (1 / 2 : ℝ)))).contDiffOn.congr fun x hx ↦ ?_
+    have h0 := ((twoBlockNonMatchingMesh.cell (2 : Fin 3)).mem_closedSet_iff.mp hx) 0
+    simp [twoBlockNonMatchingMesh] at h0; rw [abs_of_nonneg (by linarith)]
+
+/-- Concrete witness showing `IsBrokenPiecewiseC1OnMesh` admits a face jump across `x₀ = 1/2`. -/
+theorem isBrokenPiecewiseC1OnMesh_step_interface_twoBlock :
+    IsBrokenPiecewiseC1OnMesh twoBlockNonMatchingMesh
+      (fun x : EuclideanSpace ℝ (Fin 2) ↦ if x 0 < 1 / 2 then (0 : ℝ) else 1) := by
+  intro T; fin_cases T
+  · exact ⟨fun _ ↦ 0, fun x hx ↦ ite_eq_left (by
+      have h0 := ((twoBlockNonMatchingMesh.cell (0 : Fin 3)).mem_openSet_iff.mp hx) 0
+      simp [twoBlockNonMatchingMesh] at h0; linarith), contDiffOn_const⟩
+  · exact ⟨fun _ ↦ 0, fun x hx ↦ ite_eq_left (by
+      have h0 := ((twoBlockNonMatchingMesh.cell (1 : Fin 3)).mem_openSet_iff.mp hx) 0
+      simp [twoBlockNonMatchingMesh] at h0; linarith), contDiffOn_const⟩
+  · exact ⟨fun _ ↦ 1, fun x hx ↦ ite_eq_right (not_lt.mpr (by
+      have h0 := ((twoBlockNonMatchingMesh.cell (2 : Fin 3)).mem_openSet_iff.mp hx) 0
+      simp [twoBlockNonMatchingMesh] at h0; linarith)), contDiffOn_const⟩
 
 end PressureApprox
 

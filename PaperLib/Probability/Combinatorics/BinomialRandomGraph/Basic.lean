@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.UniformOn
+public import PaperLib.Combinatorics.SimpleGraph.LabeledConnected
 
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Measurable
@@ -17,10 +18,11 @@ measures on `SimpleGraph V`:
    `SimpleGraph.fromEdgeSet` over any vertex type `V`, agreeing with Mathlib's
    `SimpleGraph.binomialRandom V p` (`G(V, p)`) when `[Countable V]`, together with boundary Dirac
    laws at `p = 0`, `p = 1`, and `[Subsingleton V]`.
-2. **Uniform `m`-edge Erdős–Rényi model**: finite-vertex graph and `m`-edge fiber cardinalities
-   `2 ^ (Fintype.card V).choose 2` and `((Fintype.card V).choose 2).choose m`, the uniform measure
-   `SimpleGraph.uniformRandom V m`, exact `ℝ≥0∞` and real event and singleton formulas, and
-   Dirac boundary laws at `m = 0` and `m = (Fintype.card V).choose 2`.
+2. **Uniform `m`-edge Erdős–Rényi model**: finite-vertex `m`-edge fiber cardinality
+   `((Fintype.card V).choose 2).choose m`, the uniform measure `SimpleGraph.uniformRandom V m`,
+   exact `ℝ≥0∞` and real event and singleton formulas, and Dirac boundary laws at `m = 0` and
+   `m = (Fintype.card V).choose 2` (re-exporting `SimpleGraph.natCard_simpleGraph` from
+   `PaperLib.Combinatorics.SimpleGraph.LabeledConnected`).
 
 ## Main declarations
 
@@ -32,7 +34,7 @@ measures on `SimpleGraph V`:
   `SimpleGraph.binomialRandomMeasure_of_subsingleton`,
   `SimpleGraph.binomialRandom_of_subsingleton`: arbitrary-vertex binomial random graph law and
   degenerate boundary laws.
-- `SimpleGraph.natCard_simpleGraph`, `SimpleGraph.uniformRandom`, `SimpleGraph.uniformRandom_def`,
+- `SimpleGraph.uniformRandom`, `SimpleGraph.uniformRandom_def`,
   `SimpleGraph.natCard_edgeSet_ncard_eq`, `SimpleGraph.ncard_setOf_edgeSet_ncard_eq`,
   `SimpleGraph.isProbabilityMeasure_uniformRandom`, `SimpleGraph.uniformRandom_eq_zero_of_lt`,
   `SimpleGraph.uniformRandom_apply`, `SimpleGraph.uniformRandom_real_apply`,
@@ -121,28 +123,6 @@ mass at `⊥` for all `p : unitInterval`. -/
 theorem binomialRandom_of_subsingleton (V : Type*) [Subsingleton V] (p : unitInterval) :
     G(V, p) = Measure.dirac ⊥ := by
   rw [← binomialRandomMeasure_eq_binomialRandom, binomialRandomMeasure_of_subsingleton]
-
-/-- On a finite vertex type `V`, the space `SimpleGraph V` of simple graphs has cardinality
-`2 ^ (Fintype.card V).choose 2`. -/
-theorem natCard_simpleGraph (V : Type*) [Fintype V] :
-    Nat.card (SimpleGraph V) = 2 ^ (Fintype.card V).choose 2 := by
-  classical
-  let U : Finset (Sym2 V) := Finset.univ.filter (¬ ·.IsDiag)
-  have hU : #U = (Fintype.card V).choose 2 := card_filter_not_isDiag V
-  let e : SimpleGraph V ≃ U.powerset :=
-    { toFun := fun G ↦ ⟨G.edgeFinset, Finset.mem_powerset.mpr fun x hx ↦ by
-        simpa [U] using G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp hx)⟩
-      invFun := fun E ↦ fromEdgeSet (E.1 : Set (Sym2 V))
-      left_inv := fun G ↦ by simp
-      right_inv := fun E ↦ Subtype.ext <| by
-        ext x
-        simp only [mem_edgeFinset]
-        induction x using Sym2.ind with | _ u v =>
-        simp only [mem_edgeSet, fromEdgeSet_adj, Finset.mem_coe]
-        refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
-        have hxU := Finset.mem_powerset.mp E.2 hx
-        simpa [U] using hxU }
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, Finset.card_powerset, hU]
 
 /-- The uniform `m`-edge Erdős–Rényi random graph measure on `SimpleGraph V`, defined as the
 uniform probability measure `ProbabilityTheory.uniformOn` supported on

@@ -1281,19 +1281,17 @@ theorem isLevyTripletProcess_of_isLevyProcess {Ω : Type*} [MeasurableSpace Ω] 
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   obtain ⟨τ, hτ, hτ_uniq⟩ := existsUnique_levyTriplet_of_isLevyProcess hX
   refine ⟨τ, (isLevyTripletProcess_iff τ (fun s : ℝ≥0 ↦ X s) P).mpr
-      ⟨hX.isLevyProcessInProb.ae_zero, fun s t ↦ ?_,
+      ⟨hX.isLevyProcessInProb.ae_zero, hX.hasIndepIncrements, hX.isCadlag,
       fun t ↦ ⟨(hX.measurable_eval t.2).aemeasurable, hτ t⟩, fun s t ↦ ?_⟩,
     fun τ' hτ' ↦ hτ_uniq τ' fun s ↦ (hτ'.hasLaw s).map_eq⟩
-  · exact hX.hasIndepIncrements.indepFun_eval_sub (show (0 : ℝ≥0) ≤ s from bot_le) le_self_add
-      (by simpa only [NNReal.coe_zero] using hX.isLevyProcessInProb.ae_zero)
-  · refine ⟨((hX.measurable_eval (s + t : ℝ≥0).coe_nonneg).sub
+  refine ⟨((hX.measurable_eval (s + t : ℝ≥0).coe_nonneg).sub
         (hX.measurable_eval s.coe_nonneg)).aemeasurable, ?_⟩
-    have hmap :=
-      hX.map_sub_eq s.coe_nonneg
-        (show (s : ℝ) ≤ (s + t : ℝ≥0) from by exact_mod_cast le_self_add)
-    have hsub : ((s + t : ℝ≥0) : ℝ) - (s : ℝ) = (t : ℝ) := by rw [NNReal.coe_add]; ring
-    rw [hsub, hτ t] at hmap
-    exact hmap
+  have hmap :=
+    hX.map_sub_eq s.coe_nonneg
+      (show (s : ℝ) ≤ (s + t : ℝ≥0) from by exact_mod_cast le_self_add)
+  have hsub : ((s + t : ℝ≥0) : ℝ) - (s : ℝ) = (t : ℝ) := by rw [NNReal.coe_add]; ring
+  rw [hsub, hτ t] at hmap
+  exact hmap
 
 /-- The characteristic function of a càdlàg Lévy process at time `t ≥ 0` is `exp (t * ψ_τ ξ)`,
 where `τ` is the canonical Lévy triplet determined by the time-`1` marginal law. -/

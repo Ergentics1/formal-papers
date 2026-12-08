@@ -13,7 +13,7 @@ This module completes the finite half of Kuratowski / Wagner / Thomassen's plana
    `(G, RG)` whose facial cycle `F_{r-1}` is simple and contains `v₀` together with the outer arc
    of `L`.
 2. **Finite 3-Connected Planarity** (`exists_isPlanarMap_of_threeConnected_isWagnerPlanar`):
-   every finite 3-connected Wagner-planar graph admits a genus-0 planar map `R` (`IsPlanarMap R`),
+   every finite 3-connected Wagner-planar graph admits a genus-0 planar map `R` (`R.IsPlanarMap`),
    proved by strong induction via Thomassen's contraction lemma, the link cycle lemma, the cyclic
    order trichotomy, `K₅` / `K₃,₃` minor obstructions, and two successive star insertions.
 -/
@@ -458,7 +458,7 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
 planar map `RG` with a simple facial cycle `RG.faceWalk d_out` containing `v₀` and every vertex
 `(RH.faceWalk d₀)[k]` with `q ≤ k ∨ k = 0`. -/
 theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph V}
-    (v₀ : V) {RH : (G.induce ({v₀}ᶜ : Set V)).RotationScheme} (hPH : IsPlanarMap RH)
+    (v₀ : V) {RH : (G.induce ({v₀}ᶜ : Set V)).RotationScheme} (hPH : RH.IsPlanarMap)
     (d₀ : (G.induce ({v₀}ᶜ : Set V)).Dart)
     (hnd : (RH.faceWalk d₀).Nodup) (hlen : 3 ≤ (RH.faceWalk d₀).length)
     (hdeg : ∃ u₁ u₂ : V, u₁ ≠ u₂ ∧ G.Adj v₀ u₁ ∧ G.Adj v₀ u₂)
@@ -466,7 +466,7 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     (q : ℕ) (hq : ∀ k : Fin (RH.faceWalk d₀).length,
       G.Adj v₀ ((RH.faceWalk d₀)[k.1]'k.2).1 → k.1 ≤ q) :
     ∃ (RG : G.RotationScheme) (d_out : G.Dart),
-      IsPlanarMap RG ∧ (RG.faceWalk d_out).Nodup ∧ 3 ≤ (RG.faceWalk d_out).length ∧
+      RG.IsPlanarMap ∧ (RG.faceWalk d_out).Nodup ∧ 3 ≤ (RG.faceWalk d_out).length ∧
       v₀ ∈ RG.faceWalk d_out ∧
       ∀ k : Fin (RH.faceWalk d₀).length, (q ≤ k.1 ∨ k.1 = 0) →
         ((RH.faceWalk d₀)[k.1]'k.2).1 ∈ RG.faceWalk d_out := by
@@ -1004,7 +1004,7 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
         · exact ⟨H.connectedComponentMk ⟨u, hu⟩, rfl⟩
     change Nat.card G.ConnectedComponent = Nat.card H.ConnectedComponent
     rw [← Nat.card_congr (Equiv.ofBijective fC hbij)]
-  have hPG : IsPlanarMap RG := by
+  have hPG : RG.IsPlanarMap := by
     rw [isPlanarMap_iff] at hPH ⊢
     have hPH' : (Nat.card ({v₀}ᶜ : Set V) : ℤ) - (Nat.card H.edgeSet : ℤ) + (RH.faceCount : ℤ) =
         2 * (compCount H : ℤ) := hPH
@@ -1031,12 +1031,12 @@ variable {V : Type*}
 every finite 3-connected Wagner-planar graph admits a genus-0 planar map. -/
 theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : SimpleGraph V}
     (h3 : G.IsVertexConnected 3) (hplan : G.IsWagnerPlanar) :
-    ∃ R : G.RotationScheme, IsPlanarMap R := by
+    ∃ R : G.RotationScheme, R.IsPlanarMap := by
   classical
   -- Strong induction on `n = Nat.card V` across arbitrary finite types in the same universe
   suffices ∀ (n : ℕ) (W : Type _) [Finite W] (K : SimpleGraph W),
       Nat.card W = n → K.IsVertexConnected 3 → K.IsWagnerPlanar →
-      ∃ R : K.RotationScheme, IsPlanarMap R by
+      ∃ R : K.RotationScheme, R.IsPlanarMap by
     exact this (Nat.card V) V G rfl h3 hplan
   intro n
   induction n using Nat.strongRecOn with
@@ -1123,7 +1123,7 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
             have := he_adj (eV.symm a) (eV.symm b)
             simpa using this.symm }
       let Rxy := eG.mapRotationScheme Rlink
-      have hPxy : IsPlanarMap Rxy :=
+      have hPxy : Rxy.IsPlanarMap :=
         (eG.isPlanarMap_mapRotationScheme (R := Rlink)).mpr hPlink
       let dxy := eG.dartEquiv dlink
       let Lxy := Rxy.faceWalk dxy
@@ -1149,7 +1149,9 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
       have hdeg2 : ∀ (u v : W), K.Adj u v →
           ∃ w₁ w₂ : ({u, v}ᶜ : Set W), w₁ ≠ w₂ ∧ K.Adj u w₁.1 ∧ K.Adj u w₂.1 := by
         intro u v huv
-        have h2v : (K.induce ({v}ᶜ : Set W)).IsVertexConnected 2 := hK3.induce_compl_singleton v
+        have h2v : (K.induce ({v}ᶜ : Set W)).IsVertexConnected 2 :=
+          open PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk in
+          isVertexConnected_induce_compl_singleton hK3 v
         let uv : ({v}ᶜ : Set W) := ⟨u, huv.ne⟩
         obtain ⟨w₁, _, hw₁⟩ := h2v.exists_adj_ne uv uv
         obtain ⟨w₂, hw₂_ne, hw₂⟩ := h2v.exists_adj_ne uv w₁
@@ -1405,7 +1407,7 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
             right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             map_rel_iff' := Iff.rfl }
         let Rxy₁ := e1.mapRotationScheme Rxy
-        have hPxy₁ : IsPlanarMap Rxy₁ :=
+        have hPxy₁ : Rxy₁.IsPlanarMap :=
           (e1.isPlanarMap_mapRotationScheme (R := Rxy)).mpr hPxy
         let d_rot₁ := e1.dartEquiv d_rot
         have hLrot₁_eq : Rxy₁.faceWalk d_rot₁ = L_rot.map e1 :=

@@ -483,9 +483,13 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
     (hr5 : ∀ g ∈ Λ, g ≠ 1 → 5 * Nat.card V < Γ.rightAngledCoxeterSystem.length g)
     (w₀ : Γ.RightAngledCoxeterGroup) :
     { σ : Finset
-        { u : Γ.RightAngledCoxeterGroup // Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } //
+        { u : Γ.RightAngledCoxeterGroup //
+          Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
+            Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } //
         σ ∈ Γ.davisCubeComplex.cubicalBall 2 w₀ } ≃o
       { τ : Finset { q : Γ.DavisQuotientVertex Λ //
+            (Γ.davisQuotientCubeComplex hnorm htf hr).cubicalAdjGraph.Reachable
+              (Γ.davisQuotientProj Λ w₀) q ∧
             (Γ.davisQuotientCubeComplex hnorm htf hr).cubicalDist
               (Γ.davisQuotientProj Λ w₀) q ≤ 2 } //
           τ ∈ (Γ.davisQuotientCubeComplex hnorm htf hr).cubicalBall 2
@@ -558,16 +562,23 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
     have hg1 : g = 1 := by calc g = w₀ * h * w₀⁻¹ := by simp only [h]; group
       _ = 1 := by rw [hh1]; group
     rw [hg1, one_mul] at hgx; exact hgx
-  let eqvVert : { u : Γ.RightAngledCoxeterGroup // X.cubicalDist w₀ u ≤ 2 } ≃
-      { q : Γ.DavisQuotientVertex Λ // Q.cubicalDist q₀ q ≤ 2 } :=
-    Equiv.ofBijective (fun u ↦ ⟨Γ.davisQuotientProj Λ u.1, hproj_dist u.2⟩)
+  let eqvVert :
+      { u : Γ.RightAngledCoxeterGroup //
+        X.cubicalAdjGraph.Reachable w₀ u ∧ X.cubicalDist w₀ u ≤ 2 } ≃
+      { q : Γ.DavisQuotientVertex Λ //
+        Q.cubicalAdjGraph.Reachable q₀ q ∧ Q.cubicalDist q₀ q ≤ 2 } :=
+    Equiv.ofBijective
+      (fun u ↦ ⟨Γ.davisQuotientProj Λ u.1,
+        Γ.connected_cubicalAdjGraph_davisQuotientCubeComplex hnorm htf hr q₀ _,
+        hproj_dist u.2.2⟩)
       ⟨fun u₁ u₂ heq ↦ Subtype.ext (hsep
-          ((Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two u₁.2).trans (by omega))
-          u₂.2 (congrArg Subtype.val heq)),
+          ((Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two u₁.2.2).trans (by omega))
+          u₂.2.2 (congrArg Subtype.val heq)),
         fun ⟨q, hq⟩ ↦
-          let ⟨u, hu, huq⟩ := hball_lift hq
-          ⟨⟨u, hu⟩, Subtype.ext huq⟩⟩
-  have heqv_lift : ∀ τ : Finset { q : Γ.DavisQuotientVertex Λ // Q.cubicalDist q₀ q ≤ 2 },
+          let ⟨u, hu, huq⟩ := hball_lift hq.2
+          ⟨⟨u, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ u, hu⟩, Subtype.ext huq⟩⟩
+  have heqv_lift : ∀ τ : Finset { q : Γ.DavisQuotientVertex Λ //
+        Q.cubicalAdjGraph.Reachable q₀ q ∧ Q.cubicalDist q₀ q ≤ 2 },
       τ ∈ Q.cubicalBall 2 q₀ →
         (τ.map eqvVert.symm.toEmbedding) ∈ X.cubicalBall 2 w₀ := by
     intro τ hτ
@@ -575,7 +586,7 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
     obtain ⟨ρ₀, hρ₀, himg_ρ₀⟩ := hτ
     obtain ⟨q_a, hq_a⟩ := Γ.nonempty_of_mem_davisQuotientCubes ⟨ρ₀, hρ₀, rfl⟩
     obtain ⟨q_pt, -, hq_pt_val⟩ := Finset.mem_image.mp (himg_ρ₀ ▸ hq_a)
-    obtain ⟨w_a, hw_a_dist, hw_a_proj⟩ := hball_lift q_pt.2
+    obtain ⟨w_a, hw_a_dist, hw_a_proj⟩ := hball_lift q_pt.2.2
     have hw_a_sub : ({w_a} : Finset _).image (Γ.davisQuotientProj Λ) ⊆
         ρ₀.image (Γ.davisQuotientProj Λ) := by
       rw [Finset.image_singleton, hw_a_proj, hq_pt_val]; exact Finset.singleton_subset_iff.mpr hq_a
@@ -589,7 +600,7 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
       (Γ.image_proj_image_mul' (Subgroup.inv_mem _ hg₀) ρ₀).trans himg_ρ₀.symm
     have hρ_dist : ∀ x ∈ ρ, X.cubicalDist w₀ x ≤ 2 := fun x hx ↦ by
       obtain ⟨qx, -, hqx_val⟩ := Finset.mem_image.mp (hρ_img ▸ Finset.mem_image_of_mem _ hx)
-      obtain ⟨x', hx'_dist, hx'_proj⟩ := hball_lift qx.2
+      obtain ⟨x', hx'_dist, hx'_proj⟩ := hball_lift qx.2.2
       have h1 := Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two hw_a_dist
       have h2 := Γ.length_inv_mul_le_card_of_mem_davisCube hρ hw_a_ρ hx
       have hlen_x : Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * x) ≤ 3 * Nat.card V := by
@@ -601,12 +612,14 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
       refine ⟨?_, fun hxρ ↦ ?_⟩
       · rintro ⟨_, ⟨q, hq, rfl⟩, rfl⟩
         obtain ⟨y, hyρ, hyq⟩ := Finset.mem_image.mp (hρ_img ▸ Finset.mem_image_of_mem _ hq)
-        have : eqvVert.symm q = ⟨y, hρ_dist y hyρ⟩ :=
+        have : eqvVert.symm q =
+            ⟨y, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ y, hρ_dist y hyρ⟩ :=
           eqvVert.symm_apply_eq.mpr (Subtype.ext hyq.symm)
         rwa [this]
       · obtain ⟨q, hqτ, hqx⟩ :=
           Finset.mem_image.mp (hρ_img ▸ Finset.mem_image_of_mem _ hxρ)
-        have : eqvVert.symm q = ⟨x, hρ_dist x hxρ⟩ :=
+        have : eqvVert.symm q =
+            ⟨x, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x, hρ_dist x hxρ⟩ :=
           eqvVert.symm_apply_eq.mpr (Subtype.ext hqx)
         exact ⟨eqvVert.symm q, ⟨q, hqτ, rfl⟩, congrArg Subtype.val this⟩
     rw [AbstractCubeComplex.mem_cubicalBall_iff, mem_davisCubeComplex_iff, hmap_eq]; exact hρ

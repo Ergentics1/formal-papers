@@ -16,6 +16,8 @@ and any vertex `c`, admits a $3$-$M$-admissible vertex `w ∉ {a, b, c}`
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 section LobeReduction
 
 universe u
@@ -263,7 +265,7 @@ theorem exists_crossing_twoSep_of_deleteEdge {G : SimpleGraph V}
     (hKM : (G.deleteEdges {s(a, b)}).IsMConnected)
     (hnot3 : ¬ (G.deleteEdges {s(a, b)}).IsVertexConnected 3) :
     ∃ A B : Finset V, ∃ p q : V,
-      (G.deleteEdges {s(a, b)}).IsTwoSep A B p q ∧ a ∈ A \ {p, q} ∧ b ∈ B \ {p, q} := by
+      IsTwoSep (G.deleteEdges {s(a, b)}) A B p q ∧ a ∈ A \ {p, q} ∧ b ∈ B \ {p, q} := by
   let K := G.deleteEdges {s(a, b)}
   obtain ⟨A₀, B₀, p, q, hsep₀⟩ :=
     exists_isTwoSep_of_not_isVertexConnected_three h4 hKM.isVertexConnected_two hnot3
@@ -271,7 +273,7 @@ theorem exists_crossing_twoSep_of_deleteEdge {G : SimpleGraph V}
       (b ∈ A₀ \ {p, q} ∧ a ∈ B₀ \ {p, q}) := by
     by_contra hnc
     push Not at hnc
-    have hGsep : G.IsTwoSep A₀ B₀ p q := by
+    have hGsep : IsTwoSep G A₀ B₀ p q := by
       refine ⟨hsep₀.1, hsep₀.2.1, hsep₀.2.2.1, hsep₀.2.2.2.1, hsep₀.2.2.2.2.1,
         fun u huA huB v hvB hvA huv ↦ ?_⟩
       have hne : s(u, v) ≠ s(a, b) := fun heq ↦ by
@@ -290,7 +292,7 @@ theorem exists_crossing_twoSep_of_deleteEdge {G : SimpleGraph V}
 
 private lemma isTwoSep_compl_of_isMPendant_deleteEdge {G : SimpleGraph V} {B : Finset V}
     {p q b a : V} (hP : G.IsMPendant B p q b a) :
-    (G.deleteEdges {s(a, b)}).IsTwoSep (Bᶜ ∪ {p, q}) B p q ∧
+    IsTwoSep (G.deleteEdges {s(a, b)}) (Bᶜ ∪ {p, q}) B p q ∧
       a ∈ (Bᶜ ∪ {p, q}) \ {p, q} ∧ b ∈ B \ {p, q} := by
   have ⟨hB4, hB2, hpB, hqB, hbB, hpq, hpb, hqb, haB, _, _, hcr⟩ := hP
   let A : Finset V := Bᶜ ∪ {p, q}
@@ -379,13 +381,13 @@ private lemma find_threeAdmM_in_side_of_deleteEdge {m : ℕ} (ih : Theorem54IH.{
     (h3 : G.IsVertexConnected 3) {x y : V} {X Y : Finset V} {r s : V}
     (hxy : G.Adj x y) (hmin_xy : G.IsMinMConnExcept x y)
     (hKxy : (G.deleteEdges {s(x, y)}).IsMConnected)
-    (hsep_xy : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep_xy : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s}) :
     ∃ w : V, w ∈ Y \ {r, s} ∧ w ≠ y ∧ G.IsThreeAdmM w := by
   classical
   have hP₀ : G.IsMPendant Y r s y x :=
     isMPendant_of_twoSep_deleteEdge hxy hKxy hsep_xy hxX hyY
-  have hsep_swap : (G.deleteEdges {s(x, y)}).IsTwoSep X Y s r :=
+  have hsep_swap : IsTwoSep (G.deleteEdges {s(x, y)}) X Y s r :=
     ⟨hsep_xy.1, hsep_xy.2.1.trans (Finset.pair_comm r s), hsep_xy.2.2.1.symm,
       hsep_xy.2.2.2.1, hsep_xy.2.2.2.2.1, hsep_xy.2.2.2.2.2⟩
   have hr_ext0 := hKxy.two_le_card_nbrs_sdiff hsep_xy

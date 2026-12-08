@@ -101,7 +101,19 @@ private lemma exists_orthonormal_boxSine_w1p0 {d : ℕ} {a b : Fin d → ℝ} (h
       ∀ v : W1p0 volume (openBox a b) 2,
         dirichletBilin u v =
           (∑ i : Fin d, ((m i : ℝ) * Real.pi / (b i - a i)) ^ 2) * dirichletL2Inner u v := by
-  obtain ⟨u₀, hu₀_ae, hu₀_eq⟩ := exists_value_ae_eq_boxSineMode_and_energyFormH1_eq hab m
+  have hmode :
+      ∃ u : W1p0 volume (openBox a b) 2,
+        W1p.value (u : W1p volume (openBox a b) 2)
+          =ᵐ[volume.restrict (openBox a b : Set (EuclideanSpace ℝ (Fin d)))]
+            boxSineMode a b m ∧
+        ∀ v : W1p0 volume (openBox a b) 2,
+          energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume (openBox a b) 2)
+              (v : W1p volume (openBox a b) 2) =
+            (∑ i : Fin d, ((m i : ℝ) * Real.pi / (b i - a i)) ^ 2) *
+              ⟪W1p.value (u : W1p volume (openBox a b) 2),
+                W1p.value (v : W1p volume (openBox a b) 2)⟫_ℝ :=
+    exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume) hab m
+  obtain ⟨u₀, hu₀_ae, hu₀_eq⟩ := hmode
   let c : ℝ := ∏ i : Fin d, Real.sqrt (2 / (b i - a i))
   refine ⟨c • u₀, ?_, fun v ↦ ?_⟩
   · filter_upwards [W1p.value_smul_ae c (u₀ : W1p volume (openBox a b) 2), hu₀_ae] with x hx1 hx2

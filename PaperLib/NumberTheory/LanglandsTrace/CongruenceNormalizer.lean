@@ -12,18 +12,16 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 
 /-!
-# Congruence Normalizer Structure, Bottom-Row Series, and Gauss–Bonnet Volume
+# Congruence Normalizer Structure
 
-Structure theory for cofinite one-cusp Fuchsian groups $\Gamma \le \mathrm{GL}_2(\mathbb{R})$
-lying between $\Gamma_0(N)$ ($N \ge 1$) and its normalizer:
+Structure theory for the determinant-one normalizer `normSL N` of $\Gamma_0(N)$ inside
+$\mathrm{GL}_2(\mathbb{R})$ and cofinite one-cusp Fuchsian groups $\Gamma$ lying between
+$\Gamma_0(N)$ ($N \ge 1$) and its normalizer:
 
-- Exact level decomposition $N = h^2 Q$ with $h \mid 24$ and $Q$ squarefree.
-- Exact conjugacy of the determinant-one normalizer $G_N$ of $\Gamma_0(N)$ to the Atkin–Lehner
-  extension $\Gamma_0(Q)^+$ via $\mathrm{diag}(\sqrt{h}, 1/\sqrt{h})$.
-- Invariance $\mathcal{A}_\Gamma(c) = \mathcal{A}_{G_N}(c)$ and exact Euler-factor evaluation of
-  `bottomRowDirichletSeries Γ s` on $\{\mathrm{Re}(s) > 1\}$.
-- Exact projective index ratio and explicit genus-zero hyperbolic one-cusp signature
-  $(0; m_1, \dots, m_\ell)$ with $m_i \in \{2, 3, 4\}$ realizing the Gauss–Bonnet covolume.
+- `level_decomp_of_oneCusp`: Exact level decomposition $N = h^2 Q$ with $h \mid 24$ and $Q$
+  squarefree for every cofinite one-cusp group between $\Gamma_0(N)$ and its normalizer.
+- `mem_normSL_iff_explicit`: Explicit matrix characterization of `normSL (h ^ 2 * Q)` for
+  $h \mid 24$ and squarefree $Q > 0$ in terms of divisors $e \mid Q$ and integer parameters.
 -/
 
 @[expose] public section
@@ -674,7 +672,7 @@ private lemma level_decomp_of_bounds {N : ℕ} (hN : 1 ≤ N)
       exact Nat.zero_le 1
   exact ⟨h, Q, hh_pos, hh_dvd24, hQ_pos, hQ_sq, hNQ⟩
 
-/-! ### Conjugacy of `normSL (h^2 * Q)` to Atkin–Lehner matrices -/
+/-! ### Explicit characterization of `normSL (h^2 * Q)` -/
 
 private lemma dvd_sub_of_dvd_24 {h : ℕ} (hh : h ∣ 24) {x w : ℤ}
     (hxw : ((h ^ 2 : ℕ) : ℤ) ∣ x * w - 1) : (h : ℤ) ∣ w - x := by

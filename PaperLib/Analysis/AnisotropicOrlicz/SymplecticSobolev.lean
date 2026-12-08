@@ -350,7 +350,22 @@ theorem isSymplecticBanachSpace_anisoOrlicz {n : ℕ}
     IsSymplecticBanachSpace
       (AnisoOrliczSpace (EuclideanSpace ℝ (Fin n ⊕ Fin n)) G (volume.restrict (Set.Ioo 0 T)))
       (symplecticBilForm hG hT) := by
-  refine ⟨fun u v ↦ ?_, fun u hu ↦ ?_⟩
+  obtain ⟨K, _, C, _, _, hnorm⟩ := symplecticEmbedding_norm_le hG hT
+  refine isSymplecticBanachSpace_of_bound (C := 2 * K * (C * T + 1)) (fun u v ↦ ?_)
+    (fun u v ↦ ?_) (fun u hu ↦ ?_)
+  · have heq : symplecticBilForm hG hT u v =
+        ∫ t, ⟪u t, (symplecticEmbedding hG hT v) t⟫_ℝ ∂volume.restrict (Set.Ioo 0 T) := by
+      rw [symplecticBilForm_apply]
+      refine setIntegral_congr_ae measurableSet_Ioo ?_
+      filter_upwards [ae_imp_of_ae_restrict (symplecticEmbedding_apply hG hT v)] with t ht ht_mem
+      have ht' := ht ht_mem
+      rw [ht', real_inner_comm]
+    rw [heq]
+    calc |∫ t, ⟪u t, (symplecticEmbedding hG hT v) t⟫_ℝ ∂volume.restrict (Set.Ioo 0 T)|
+        ≤ 2 * ‖u‖ * ‖symplecticEmbedding hG hT v‖ :=
+          AnisoOrliczSpace.abs_integral_inner_le hG.gConj_ne_top u (symplecticEmbedding hG hT v)
+      _ ≤ 2 * ‖u‖ * (K * (C * T + 1) * ‖v‖) := by gcongr; exact hnorm v
+      _ = 2 * K * (C * T + 1) * ‖u‖ * ‖v‖ := by ring
   · simp only [symplecticBilForm_apply, ← integral_neg]
     refine setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ ?_
     rw [inner_symplecticJ_left, real_inner_comm]

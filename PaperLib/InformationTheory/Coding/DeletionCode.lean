@@ -330,11 +330,12 @@ list-decodability (`IsListDecodableDelSub`) for finite codes. -/
 theorem isDeletionCode_iff_isListDecodableDelSub_of_finite {C : Set (Fin n → α)}
     (hC : C.Finite) (t : ℕ) :
     IsDeletionCode C t ↔ IsListDecodableDelSub C t 0 1 := by
-  rw [isDeletionCode_iff, isListDecodableDelSub_def]
+  rw [isDeletionCode_iff, TauCeti.isListDecodableDelSub_iff_finite_and_ncard]
   constructor
   · intro hdel y
     have hSfin : {x ∈ C | y ∈ delSubBall x t 0}.Finite :=
       hC.subset (Set.sep_subset C fun x ↦ y ∈ delSubBall x t 0)
+    refine ⟨hSfin, ?_⟩
     rw [Set.ncard_eq_toFinset_card _ hSfin, Finset.card_le_one]
     intro x₁ hx₁ x₂ hx₂
     rw [Set.Finite.mem_toFinset] at hx₁ hx₂
@@ -351,7 +352,7 @@ theorem isDeletionCode_iff_isListDecodableDelSub_of_finite {C : Set (Fin n → �
       · exact ⟨hx₁, hy₁⟩
       · rw [Set.mem_singleton_iff.mp hx2]
         exact ⟨hx₂, hy₂⟩
-    have hcard := (Set.ncard_le_ncard hpair hSfin).trans (hlist y)
+    have hcard := (Set.ncard_le_ncard hpair hSfin).trans (hlist y).2
     rw [Set.ncard_pair hne] at hcard
     omega
 

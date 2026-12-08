@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.DegreeComplexity
 public import PaperLib.Combinatorics.TopologicalIndex.Degree
 public import PaperLib.Combinatorics.WeightedSpectrum.Weights
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
@@ -738,40 +739,7 @@ theorem IsRegular.isSemiregularBipartiteGraph_of_isBipartite {G : SimpleGraph V}
 theorem isSemiregularBipartite_bot [Fintype V] : (⊥ : SimpleGraph V).IsSemiregularBipartite 0 0 :=
   IsRegularOfDegree.bot.isSemiregularBipartite_of_isBipartite (IsBipartite.bot V)
 
-/-- Exact degree of a left-part vertex in `completeBipartiteGraph V W`. -/
-theorem degree_completeBipartiteGraph_inl [Fintype W] (u : V)
-    [Fintype ((completeBipartiteGraph V W).neighborSet (Sum.inl u))] :
-    (completeBipartiteGraph V W).degree (Sum.inl u) = Fintype.card W := by
-  rw [← card_neighborSet_eq_degree]
-  refine Fintype.card_congr
-    { toFun := fun ⟨x, hx⟩ ↦ match x with
-        | Sum.inl _ => False.elim (by simp [mem_neighborSet, completeBipartiteGraph_adj] at hx)
-        | Sum.inr w => w
-      invFun := fun w ↦ ⟨Sum.inr w, by simp [mem_neighborSet, completeBipartiteGraph_adj]⟩
-      left_inv := fun ⟨x, hx⟩ ↦ by
-        cases x with
-        | inl _ => simp [mem_neighborSet, completeBipartiteGraph_adj] at hx
-        | inr _ => rfl
-      right_inv := fun _ ↦ rfl }
-
-/-- Exact degree of a right-part vertex in `completeBipartiteGraph V W`. -/
-theorem degree_completeBipartiteGraph_inr [Fintype V] (w : W)
-    [Fintype ((completeBipartiteGraph V W).neighborSet (Sum.inr w))] :
-    (completeBipartiteGraph V W).degree (Sum.inr w) = Fintype.card V := by
-  rw [← card_neighborSet_eq_degree]
-  refine Fintype.card_congr
-    { toFun := fun ⟨x, hx⟩ ↦ match x with
-        | Sum.inl u => u
-        | Sum.inr _ => False.elim (by simp [mem_neighborSet, completeBipartiteGraph_adj] at hx)
-      invFun := fun u ↦ ⟨Sum.inl u, by simp [mem_neighborSet, completeBipartiteGraph_adj]⟩
-      left_inv := fun ⟨x, hx⟩ ↦ by
-        cases x with
-        | inl _ => rfl
-        | inr _ => simp [mem_neighborSet, completeBipartiteGraph_adj] at hx
-      right_inv := fun _ ↦ rfl }
-
-/-- Exact edge count of `completeBipartiteGraph V W` for finite `V, W`. -/
-theorem card_edgeFinset_completeBipartiteGraph [Fintype V] [Fintype W]
+private lemma card_edgeFinset_completeBipartiteGraph [Fintype V] [Fintype W]
     [DecidableRel (completeBipartiteGraph V W).Adj] :
     #(completeBipartiteGraph V W).edgeFinset = Fintype.card V * Fintype.card W := by
   have h2 := (completeBipartiteGraph V W).sum_degrees_eq_twice_card_edges
@@ -1155,9 +1123,9 @@ theorem not_isRegular_completeBipartiteGraph_two_three
     ¬ (completeBipartiteGraph (Fin 2) (Fin 3)).IsRegular := by
   rintro ⟨d, hd⟩
   have h0 : (completeBipartiteGraph (Fin 2) (Fin 3)).degree (Sum.inl 0) = 3 := by
-    simpa using degree_completeBipartiteGraph_inl (V := Fin 2) (W := Fin 3) 0
+    simpa using degree_completeBipartiteGraph_inl (α := Fin 2) (β := Fin 3) 0
   have h1 : (completeBipartiteGraph (Fin 2) (Fin 3)).degree (Sum.inr 0) = 2 := by
-    simpa using degree_completeBipartiteGraph_inr (V := Fin 2) (W := Fin 3) 0
+    simpa using degree_completeBipartiteGraph_inr (α := Fin 2) (β := Fin 3) 0
   have e0 := hd (Sum.inl 0)
   have e1 := hd (Sum.inr 0)
   omega

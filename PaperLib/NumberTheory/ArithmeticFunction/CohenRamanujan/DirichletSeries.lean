@@ -307,29 +307,33 @@ private lemma powDvdSeq_convolution_moebius {s n : ℕ} (hs : 1 ≤ s) (hn : 1 �
     split_ifs <;> simp [mul_comm]
 
 /-- Absolute summability of the modulus-variable Cohen–Ramanujan Dirichlet series
-$\sum_{r=1}^\infty c_r^s(n) / r^{w s}$ for $s \ge 1$, $n \ge 1$, and $\mathrm{Re}(w) > 1$. -/
-theorem LSeriesSummable_cohenRamanujanSum {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w : ℂ}
-    (hw : 1 < w.re) :
+$\sum_{r=1}^\infty c_r^s(n) / r^{w s}$ on the full half-plane $\mathrm{Re}(w s) > 1$ for
+$s \ge 1$ and $n \ge 1$. -/
+theorem LSeriesSummable_cohenRamanujanSum_of_one_lt_re {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n)
+    {w : ℂ} (hre : 1 < (w * (s : ℂ)).re) :
     LSeriesSummable (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ)) := by
-  have hre : 1 < (w * (s : ℂ)).re := by
-    simp only [Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero]
-    have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
-    nlinarith
   have hconv := (LSeriesSummable_powDvdSeq s n (w * (s : ℂ))).convolution
     (ArithmeticFunction.LSeriesSummable_moebius_iff.mpr hre)
   exact (LSeriesSummable_congr (w * (s : ℂ))
     fun {_} _ ↦ powDvdSeq_convolution_moebius hs hn _).mp hconv
 
-/-- **Modulus-variable Cohen–Ramanujan Dirichlet series**: for $s \ge 1$, $n \ge 1$, and
-$\mathrm{Re}(w) > 1$,
+/-- Absolute summability of the modulus-variable Cohen–Ramanujan Dirichlet series
+$\sum_{r=1}^\infty c_r^s(n) / r^{w s}$ for $s \ge 1$, $n \ge 1$, and $\mathrm{Re}(w) > 1$. -/
+theorem LSeriesSummable_cohenRamanujanSum {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w : ℂ}
+    (hw : 1 < w.re) :
+    LSeriesSummable (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ)) := by
+  refine LSeriesSummable_cohenRamanujanSum_of_one_lt_re hs hn ?_
+  simp only [Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero]
+  have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
+  nlinarith
+
+/-- **Modulus-variable Cohen–Ramanujan Dirichlet series** on the full half-plane
+$\mathrm{Re}(w s) > 1$: for $s \ge 1$ and $n \ge 1$,
 $\sum_{r=1}^\infty c_r^s(n) / r^{w s} = \sigma_{1 - w, s}^{\mathbb{C}}(n) / \zeta(w s)$. -/
-theorem LSeries_cohenRamanujanSum {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w : ℂ} (hw : 1 < w.re) :
+theorem LSeries_cohenRamanujanSum_of_one_lt_re {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w : ℂ}
+    (hre : 1 < (w * (s : ℂ)).re) :
     LSeries (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ)) =
       ArithmeticFunction.complexPowerSigma (1 - w) s n / riemannZeta (w * (s : ℂ)) := by
-  have hre : 1 < (w * (s : ℂ)).re := by
-    simp only [Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero]
-    have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
-    nlinarith
   have heq : (fun r ↦ cohenRamanujanSum s r (n : ℤ)) = powDvdSeq s n ⍟ ↗μ :=
     funext fun r ↦ (powDvdSeq_convolution_moebius hs hn r).symm
   have hmoeb : LSeries ↗μ (w * (s : ℂ)) = (riemannZeta (w * (s : ℂ)))⁻¹ :=
@@ -339,29 +343,37 @@ theorem LSeries_cohenRamanujanSum {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w :
       (ArithmeticFunction.LSeriesSummable_moebius_iff.mpr hre),
     LSeries_powDvdSeq, hmoeb, div_eq_mul_inv]
 
-/-- Infinite-series (`∑'` over `ℕ+`) evaluation for real exponent $a > 0$:
+/-- **Modulus-variable Cohen–Ramanujan Dirichlet series**: for $s \ge 1$, $n \ge 1$, and
+$\mathrm{Re}(w) > 1$,
+$\sum_{r=1}^\infty c_r^s(n) / r^{w s} = \sigma_{1 - w, s}^{\mathbb{C}}(n) / \zeta(w s)$. -/
+theorem LSeries_cohenRamanujanSum {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {w : ℂ} (hw : 1 < w.re) :
+    LSeries (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ)) =
+      ArithmeticFunction.complexPowerSigma (1 - w) s n / riemannZeta (w * (s : ℂ)) := by
+  refine LSeries_cohenRamanujanSum_of_one_lt_re hs hn ?_
+  simp only [Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero]
+  have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
+  nlinarith
+
+/-- Infinite-series (`∑'` over `ℕ+`) evaluation for real exponent $a$ with $(a + 1) s > 1$:
 $\sigma_{-a, s}^{\mathbb{R}}(n) =
 \zeta((a + 1) s) \sum_{r : \mathbb{N}_+} c_r^s(n) / r^{(a + 1) s}$. -/
-theorem tsum_cohenRamanujanSum_div_rpow {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) :
+theorem tsum_cohenRamanujanSum_div_rpow_of_one_lt {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {a : ℝ}
+    (ha : 1 < (a + 1) * (s : ℝ)) :
     ((ArithmeticFunction.realPowerSigma (-a) s n : ℝ) : ℂ) =
       riemannZeta ((((a + 1) * (s : ℝ) : ℝ) : ℂ)) *
         ∑' r : ℕ+, cohenRamanujanSum s r (n : ℤ) /
           (((r : ℕ) : ℂ) ^ (((a + 1) * (s : ℝ) : ℝ) : ℂ)) := by
   let w : ℂ := ((a + 1 : ℝ) : ℂ)
-  have hw : 1 < w.re := by simp [w, ha]
   have hws : w * (s : ℂ) = (((a + 1) * (s : ℝ) : ℝ) : ℂ) := by
     simp [w]
   have hre : 1 < (w * (s : ℂ)).re := by
-    simp only [Complex.mul_re, Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero, w,
-      Complex.ofReal_re]
-    have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
-    nlinarith
+    simpa [hws] using ha
   have hzeta0 : riemannZeta (w * (s : ℂ)) ≠ 0 := riemannZeta_ne_zero_of_one_lt_re hre
-  have hL := LSeries_cohenRamanujanSum hs hn hw
+  have hL := LSeries_cohenRamanujanSum_of_one_lt_re hs hn hre
   have hhas : HasSum (fun r : ℕ+ ↦
       cohenRamanujanSum s r (n : ℤ) / (((r : ℕ) : ℂ) ^ (w * (s : ℂ))))
       (LSeries (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ))) := by
-    have hLsum := (LSeriesSummable_cohenRamanujanSum hs hn hw).LSeriesHasSum
+    have hLsum := (LSeriesSummable_cohenRamanujanSum_of_one_lt_re hs hn hre).LSeriesHasSum
     have hinj : Function.Injective (fun r : ℕ+ ↦ (r : ℕ)) := PNat.coe_injective
     have hsupp : ∀ k ∉ Set.range (fun r : ℕ+ ↦ (r : ℕ)),
         LSeries.term (fun r ↦ cohenRamanujanSum s r (n : ℤ)) (w * (s : ℂ)) k = 0 := by
@@ -380,6 +392,18 @@ theorem tsum_cohenRamanujanSum_div_rpow {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n
   rw [Complex.ofReal_cpow hds_pos.le, Complex.ofReal_natCast]
   congr 1
   simp [w]
+
+/-- Infinite-series (`∑'` over `ℕ+`) evaluation for real exponent $a > 0$:
+$\sigma_{-a, s}^{\mathbb{R}}(n) =
+\zeta((a + 1) s) \sum_{r : \mathbb{N}_+} c_r^s(n) / r^{(a + 1) s}$. -/
+theorem tsum_cohenRamanujanSum_div_rpow {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) :
+    ((ArithmeticFunction.realPowerSigma (-a) s n : ℝ) : ℂ) =
+      riemannZeta ((((a + 1) * (s : ℝ) : ℝ) : ℂ)) *
+        ∑' r : ℕ+, cohenRamanujanSum s r (n : ℤ) /
+          (((r : ℕ) : ℂ) ^ (((a + 1) * (s : ℝ) : ℝ) : ℂ)) := by
+  refine tsum_cohenRamanujanSum_div_rpow_of_one_lt hs hn ?_
+  have hs1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
+  nlinarith
 
 /-! ### Concrete Evaluation Examples -/
 

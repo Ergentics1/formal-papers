@@ -8,20 +8,16 @@ public import PaperLib.Dynamics.NilfactorGowers.MalcevQuotient
 Reduction 2 of the Green–Tao nilmanifold equidistribution proof in coordinate Malcev form:
 
 * `QuotientGroup.JoinIdx`, `QuotientGroup.joinEquiv`, `QuotientGroup.cJoin`,
-  `QuotientGroup.degJoin`: ordered basis $X_r^\Delta = (X_r, X_r)$ (degree $\deg r$) and
-  $Y_r = (X_r, 0)$ (degree $\deg r - 1$, for $\deg r \ge 2$) of the joining group
-  $G^\square$, with `Fin.last` equal to the central diagonal generator $X_{d-1}^\Delta$.
-* `QuotientGroup.projL`, `QuotientGroup.projR`, `QuotientGroup.IsCoordLattice.join`:
-  exact group homomorphisms $G^\square \to G$, preserving $\mathbb{Z}^d$, and proving exact
-  lattice closure `IsCoordLattice (cJoin ...)` without rescaling.
+  `QuotientGroup.degJoin`, `QuotientGroup.IsCoordMalcev.join`: ordered basis
+  $X_r^\Delta = (X_r, X_r)$ (degree $\deg r$) and $Y_r = (X_r, 0)$ (degree $\deg r - 1$,
+  for $\deg r \ge 2$) of the joining group $G^\square$, with `Fin.last` equal to the
+  central diagonal generator $X_{d-1}^\Delta$.
+* `QuotientGroup.projL`, `QuotientGroup.projR`, `QuotientGroup.IsCoordLattice.join`,
+  `QuotientGroup.joinLift`: exact group homomorphisms $G^\square \to G$, preserving
+  $\mathbb{Z}^d$, proving exact lattice closure `IsCoordLattice (cJoin ...)` without
+  rescaling, and lifting pairs agreeing on degree-$1$ coordinates into $G^\square$.
 * `QuotientGroup.degProfile_joinQuot_lt`: passing to $G^\square / Z^\Delta$ via Reduction 1
   strictly decreases the lexicographic degree profile `degProfile`.
-* `QuotientGroup.gJoinSeq` & `QuotientGroup.FJoin`: the Van der Corput polynomial sequence
-  and observable on $G^\square$, proved to be `IsCoordPolySeq`, right-$\mathbb{Z}$-periodic,
-  `Fin.last`-invariant, mean-zero for nonzero vertical frequency, and uniformly globally
-  left-Lipschitz.
-* Horizontal character decomposition `k_sq ↦ (ξ, m)` and exact quadratic BCH identity
-  governing both Possibility A (bracket polynomials) and Possibility B (horizontal characters).
 -/
 
 @[expose] public section

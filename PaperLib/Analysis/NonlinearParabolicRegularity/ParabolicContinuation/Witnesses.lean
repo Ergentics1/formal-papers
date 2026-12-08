@@ -169,7 +169,8 @@ theorem memParabolicHolderC2Beta_paraboloid_global_fin2 :
         (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (Real.sqrt_nonneg _)
           (by rw [parabolicDist_def]; linarith [norm_nonneg (x₁ - x₂)]) (by positivity))
           (by norm_num))
-  refine memParabolicHolderC2Beta_iff.mpr ⟨by norm_num, by norm_num, by norm_num, ?_, ?_, ?_, ?_⟩
+  refine memParabolicHolderC2Beta_iff.mpr
+    ⟨by norm_num, by norm_num, by norm_num, ?_, ?_, ?_, ?_, ?_⟩
   · rintro ⟨x, t⟩ ⟨hx, ht⟩
     obtain ⟨h1, h2, h3, h4⟩ := paraboloidProfile_pointwise_bounds (by simpa [hcl] using hx) ht
     exact ⟨by linarith, by linarith, by linarith, fun i j ↦ (h4 i j).trans (by norm_num)⟩
@@ -218,6 +219,10 @@ theorem memParabolicHolderC2Beta_paraboloid_global_fin2 :
     linarith [mul_le_mul_of_nonneg_left (by simpa [hcl] using h₁.1 : ‖x‖ ≤ 1)
       (mul_nonneg zero_le_two (abs_nonneg (Real.exp (-t₁) - Real.exp (-t₂)))),
       Real.rpow_nonneg (abs_nonneg (t₁ - t₂)) ((1 + 1 / 2 : ℝ) / 2)]
+  · intro z _
+    have hsm : ContDiffAt ℝ ∞ (uncurry paraboloidProfile) z := contDiff_paraboloidProfile.contDiffAt
+    exact ⟨hsm.of_le (by simp),
+      (hsm.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (by simp)⟩
 
 /-- Horizon-independent all-order `iteratedFDeriv` bounds for `paraboloidProfile` on
 `closure (Metric.ball 0 1) × [0, ∞)` in `ℝ²`. -/

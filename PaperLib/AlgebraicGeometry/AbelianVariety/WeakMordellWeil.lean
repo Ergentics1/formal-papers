@@ -963,6 +963,8 @@ theorem exists_finiteExtension_weakMordellWeil_two
       Finite (RationalPoints (A.baseChange L) ⧸
         (RationalPoints.map (mulBy (A.baseChange L) 2)).range) := by
   have h2ne : ((2 : ℤ) : K) ≠ 0 := by norm_num
+  have _ : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
+  have _ : CompactSpace A.toScheme := (quasiCompact_iff_compactSpace A.toOver.hom).mp inferInstance
   obtain ⟨hisog, het_mul, hfin_tor, het_tor⟩ :=
     isIsogeny_and_etale_mulBy_of_isAmple_of_satisfiesCubeIdentity hM_va.isAmple hM_cube h2ne
   obtain ⟨L, _, _, hfin_KL, _, d, _, ⟨eSplit0⟩⟩ :=
@@ -986,7 +988,7 @@ theorem exists_finiteExtension_weakMordellWeil_two
     let eBC := torsionBaseChangeIso A L 2
     exact ⟨((Grp.forget (Over (Spec (.of L)))).mapIso eBC).symm ≪≫ eSplit0⟩
   obtain ⟨N, i, hi_closed, hi_over, -⟩ :=
-    (LineBundleClass.isVeryAmpleOver_iff_exists_fin (R := K) (a := M)).mp hM_va
+    (LineBundleClass.isVeryAmpleOver_iff_exists_fin_isClosedImmersion (R := K) (a := M)).mp hM_va
   have hi_eq : i ≫ projToSpec K (Fin N → K) = A.toOver.hom := by
     simpa [over_eq_projToSpec] using hi_over.comp_over
   obtain ⟨iL, hiL_closed, hiL_eq⟩ := exists_baseChange_proj_closedImmersion (L := L) A i hi_eq

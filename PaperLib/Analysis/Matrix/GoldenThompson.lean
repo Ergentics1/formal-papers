@@ -20,7 +20,7 @@ specializations on `Matrix n n ℝ`, this module develops under standard Lean ax
    semidefiniteness, and positive definiteness, commutes with fiberwise-constant diagonal
    matrices, satisfies $\mathrm{tr}(\mathcal{P}_f(X) D) = \mathrm{tr}(X D)$, and obeys
    $|\kappa|^{-1} X \le \mathcal{P}_f(X)$ for $X \ge 0$.
-2. **Iterated Kronecker tensor powers**: `Matrix.kroneckerPow`, specializing
+2. **Iterated Kronecker tensor powers**: `PaperLib.Analysis.Matrix.kroneckerPow`, specializing
    `Matrix.kroneckerPower`, with its `Fin.consEquiv` Kronecker peel, positivity preservation, and
    logarithmic trace-exponential multiplicativity.
 3. **The Golden–Thompson inequality**: $\mathrm{Re}\,\mathrm{tr}(e^{A + B}) \le
@@ -34,7 +34,8 @@ specializations on `Matrix n n ℝ`, this module develops under standard Lean ax
   `Matrix.commute_blockPinch_diagonal`, `Matrix.trace_blockPinch_mul_diagonal`,
   `Matrix.le_card_smul_blockPinch`, `Matrix.smul_le_blockPinch`,
   `Matrix.smul_le_blockPinch_complex`.
-- `Matrix.kroneckerPow`, `Matrix.kroneckerPow_def`, `Matrix.kroneckerPow_apply`,
+- `PaperLib.Analysis.Matrix.kroneckerPow`, `Matrix.kroneckerPow_def`,
+  `PaperLib.Analysis.Matrix.kroneckerPow_apply`,
   `Matrix.kroneckerPow_succ_eq_reindex_kronecker`, `Matrix.PosDef.kroneckerPow`,
   `Matrix.re_trace_exp_add_cfc_log_kroneckerPow`.
 - `Matrix.im_trace_exp_mul_exp_eq_zero`, `Matrix.re_trace_exp_mul_exp_nonneg`,
@@ -55,10 +56,12 @@ specializations on `Matrix n n ℝ`, this module develops under standard Lean ax
 - `\label{lem:gt-hayashi-pinch}`: `Matrix.isHermitian_blockPinch`,
   `Matrix.posSemidef_blockPinch`, `Matrix.posDef_blockPinch`, `Matrix.le_card_smul_blockPinch`,
   `Matrix.smul_le_blockPinch`, `Matrix.smul_le_blockPinch_complex`.
-- `\label{def:gt-kronecker-pow}`: `Matrix.kroneckerPow`, `Matrix.kroneckerPow_eq_kroneckerPower`,
-  `Matrix.kroneckerPow_def`, `Matrix.kroneckerPow_apply`, `Matrix.kroneckerPow_one_mat`,
-  `Matrix.kroneckerPow_mul`, `Matrix.kroneckerPow_conjTranspose`, `Matrix.kroneckerPow_diagonal`,
-  `Matrix.trace_kroneckerPower`, `Matrix.trace_kroneckerPow`,
+- `\label{def:gt-kronecker-pow}`: `PaperLib.Analysis.Matrix.kroneckerPow`,
+  `Matrix.kroneckerPow_eq_kroneckerPower`, `Matrix.kroneckerPow_def`,
+  `PaperLib.Analysis.Matrix.kroneckerPow_apply`, `Matrix.kroneckerPow_one_mat`,
+  `PaperLib.Analysis.Matrix.kroneckerPow_mul`, `Matrix.kroneckerPow_conjTranspose`,
+  `Matrix.kroneckerPow_diagonal`, `Matrix.trace_kroneckerPower`,
+  `PaperLib.Analysis.Matrix.trace_kroneckerPow`,
   `Matrix.kroneckerPow_succ_eq_reindex_kronecker`.
 - `\label{prop:gt-kronecker-pow-log}`: `Matrix.IsHermitian.kroneckerPow`,
   `Matrix.PosDef.kroneckerPow`, `Matrix.PosDef.kroneckerPower`,
@@ -267,24 +270,56 @@ theorem smul_le_blockPinch_complex {n κ : Type*} [Finite n] [Fintype κ] [Decid
 
 end BlockPinch
 
+end
+
+end Matrix
+
 /-! ### Iterated Kronecker Tensor Power -/
 
-section KroneckerPow
+namespace PaperLib.Analysis.Matrix
+
+noncomputable section
 
 /-- The $N$-fold Kronecker tensor power $A^{\otimes N}$ on `Fin N → n`. -/
 def kroneckerPow {R n : Type*} [CommMonoid R] (A : Matrix n n R) (N : ℕ) :
     Matrix (Fin N → n) (Fin N → n) R := A.kroneckerPower (Fin N)
 
-/-- `Matrix.kroneckerPow A N` coincides with `A.kroneckerPower (Fin N)`. -/
+/-- Entrywise evaluation of `PaperLib.Analysis.Matrix.kroneckerPow`. -/
+@[simp, grind =] theorem kroneckerPow_apply {R n : Type*} [CommMonoid R] (A : Matrix n n R)
+    (N : ℕ) (α β : Fin N → n) : kroneckerPow A N α β = ∏ r : Fin N, A (α r) (β r) :=
+  Matrix.kroneckerPower_apply (Fin N) A α β
+
+/-- `PaperLib.Analysis.Matrix.kroneckerPow` is multiplicative:
+$(A B)^{\otimes N} = A^{\otimes N} B^{\otimes N}$. -/
+theorem kroneckerPow_mul {R n : Type*} [CommSemiring R] [Fintype n] (A B : Matrix n n R) (N : ℕ) :
+    kroneckerPow (A * B) N = kroneckerPow A N * kroneckerPow B N :=
+  Matrix.kroneckerPower_mul A B
+
+/-- The trace of `PaperLib.Analysis.Matrix.kroneckerPow A N` equals `A.trace ^ N`. -/
+@[simp] theorem trace_kroneckerPow {R n : Type*} [CommSemiring R] [Fintype n] (A : Matrix n n R)
+    (N : ℕ) : (kroneckerPow A N).trace = A.trace ^ N := by
+  calc (kroneckerPow A N).trace = ∑ α : Fin N → n, ∏ r : Fin N, A (α r) (α r) := by
+        simp [Matrix.trace, Matrix.diag]
+    _ = ∏ _ : Fin N, ∑ i : n, A i i := (Fintype.prod_sum fun (_ : Fin N) (i : n) ↦ A i i).symm
+    _ = A.trace ^ N := by simp [Matrix.trace, Matrix.diag]
+
+end
+
+end PaperLib.Analysis.Matrix
+
+namespace Matrix
+
+open PaperLib.Analysis.Matrix
+
+noncomputable section
+
+section KroneckerPow
+
+/-- `PaperLib.Analysis.Matrix.kroneckerPow A N` coincides with `A.kroneckerPower (Fin N)`. -/
 theorem kroneckerPow_eq_kroneckerPower {R n : Type*} [CommMonoid R] (A : Matrix n n R) (N : ℕ) :
     kroneckerPow A N = A.kroneckerPower (Fin N) := by rfl
 
-/-- Entrywise evaluation of `Matrix.kroneckerPow`. -/
-@[simp, grind =] theorem kroneckerPow_apply {R n : Type*} [CommMonoid R] (A : Matrix n n R)
-    (N : ℕ) (α β : Fin N → n) : kroneckerPow A N α β = ∏ r : Fin N, A (α r) (β r) := by
-  rw [kroneckerPow_eq_kroneckerPower, kroneckerPower_apply]
-
-/-- Entrywise `Matrix.of` expansion of `Matrix.kroneckerPow`. -/
+/-- Entrywise `Matrix.of` expansion of `PaperLib.Analysis.Matrix.kroneckerPow`. -/
 theorem kroneckerPow_def {R n : Type*} [CommMonoid R] (A : Matrix n n R) (N : ℕ) :
     kroneckerPow A N = Matrix.of fun α β ↦ ∏ r : Fin N, A (α r) (β r) := by ext α β; simp
 
@@ -293,18 +328,12 @@ theorem kroneckerPow_def {R n : Type*} [CommMonoid R] (A : Matrix n n R) (N : �
     (N : ℕ) : kroneckerPow (1 : Matrix n n R) N = 1 := by
   rw [kroneckerPow_eq_kroneckerPower, kroneckerPower_one]
 
-/-- `Matrix.kroneckerPow` is multiplicative: $(A B)^{\otimes N} = A^{\otimes N} B^{\otimes N}$. -/
-theorem kroneckerPow_mul {R n : Type*} [CommSemiring R] [Fintype n] (A B : Matrix n n R) (N : ℕ) :
-    kroneckerPow (A * B) N = kroneckerPow A N * kroneckerPow B N := by
-  rw [kroneckerPow_eq_kroneckerPower, kroneckerPow_eq_kroneckerPower,
-    kroneckerPow_eq_kroneckerPower, kroneckerPower_mul]
-
 /-- `Matrix.kroneckerPower` commutes with conjugate transposition. -/
 private theorem conjTranspose_kroneckerPower {R m n κ : Type*} [CommSemiring R] [StarRing R]
     [Fintype κ] (A : Matrix m n R) : (A.kroneckerPower κ)ᴴ = Aᴴ.kroneckerPower κ := by
   ext α β; simp [kroneckerPower_apply]
 
-/-- `Matrix.kroneckerPow` commutes with conjugate transposition. -/
+/-- `PaperLib.Analysis.Matrix.kroneckerPow` commutes with conjugate transposition. -/
 @[simp] theorem kroneckerPow_conjTranspose {R n : Type*} [CommSemiring R] [StarRing R]
     (A : Matrix n n R) (N : ℕ) : (kroneckerPow A N)ᴴ = kroneckerPow Aᴴ N := by
   rw [kroneckerPow_eq_kroneckerPower, kroneckerPow_eq_kroneckerPower,
@@ -325,11 +354,6 @@ theorem trace_kroneckerPower {R n κ : Type*} [CommSemiring R] [Fintype n] [Fint
     _ = ∏ _ : κ, ∑ i : n, A i i := (Fintype.prod_sum fun (_ : κ) (i : n) ↦ A i i).symm
     _ = A.trace ^ Fintype.card κ := by simp [Matrix.trace, Matrix.diag]
 
-/-- The trace of `kroneckerPow A N` equals `A.trace ^ N`. -/
-@[simp] theorem trace_kroneckerPow {R n : Type*} [CommSemiring R] [Fintype n] (A : Matrix n n R)
-    (N : ℕ) : (kroneckerPow A N).trace = A.trace ^ N := by
-  simpa [kroneckerPow_eq_kroneckerPower] using trace_kroneckerPower (κ := Fin N) A
-
 /-- Inductive Kronecker peel along `Fin.consEquiv`. -/
 theorem kroneckerPow_succ_eq_reindex_kronecker {R n : Type*} [CommMonoid R] (A : Matrix n n R)
     (N : ℕ) : kroneckerPow A (N + 1) = Matrix.reindex (Fin.consEquiv fun _ : Fin (N + 1) ↦ n)
@@ -339,19 +363,20 @@ theorem kroneckerPow_succ_eq_reindex_kronecker {R n : Type*} [CommMonoid R] (A :
   have hβ : (Fin.consEquiv fun _ : Fin (N + 1) ↦ n).symm β = (β 0, Fin.tail β) := rfl
   rw [hα, hβ, Fin.prod_univ_succ]; rfl
 
-/-- `Matrix.kroneckerPow` preserves Hermiticity. -/
+/-- `PaperLib.Analysis.Matrix.kroneckerPow` preserves Hermiticity. -/
 theorem IsHermitian.kroneckerPow {R n : Type*} [CommSemiring R] [StarRing R] {A : Matrix n n R}
-    (hA : A.IsHermitian) (N : ℕ) : (Matrix.kroneckerPow A N).IsHermitian := by
+    (hA : A.IsHermitian) (N : ℕ) : (kroneckerPow A N).IsHermitian := by
   rw [IsHermitian, kroneckerPow_conjTranspose, hA.eq]
 
-/-- `Matrix.kroneckerPow` preserves positive definiteness. -/
+/-- `PaperLib.Analysis.Matrix.kroneckerPow` preserves positive definiteness. -/
 theorem PosDef.kroneckerPow {𝕜 n : Type*} [RCLike 𝕜] [Finite n] {A : Matrix n n 𝕜}
-    (hA : A.PosDef) (N : ℕ) : (Matrix.kroneckerPow A N).PosDef := by
+    (hA : A.PosDef) (N : ℕ) : (kroneckerPow A N).PosDef := by
   classical
   let _ : Fintype n := Fintype.ofFinite n
   induction N with
   | zero =>
-    have h0 : Matrix.kroneckerPow A 0 = (1 : Matrix (Fin 0 → n) (Fin 0 → n) 𝕜) := by
+    have h0 : PaperLib.Analysis.Matrix.kroneckerPow A 0 =
+        (1 : Matrix (Fin 0 → n) (Fin 0 → n) 𝕜) := by
       ext α β; rw [Subsingleton.elim α β, one_apply_eq, kroneckerPow_apply]; simp
     rw [h0]; exact PosDef.one
   | succ N ih =>
@@ -363,7 +388,8 @@ theorem PosDef.kroneckerPower {𝕜 n κ : Type*} [RCLike 𝕜] [Finite n] [Fint
     {A : Matrix n n 𝕜} (hA : A.PosDef) : (A.kroneckerPower κ).PosDef := by
   let e : κ ≃ Fin (Fintype.card κ) := Fintype.equivFin κ
   let E : (κ → n) ≃ (Fin (Fintype.card κ) → n) := Equiv.piCongrLeft' (fun _ ↦ n) e
-  have hsub : A.kroneckerPower κ = (Matrix.kroneckerPow A (Fintype.card κ)).submatrix E E := by
+  have hsub : A.kroneckerPower κ =
+      (PaperLib.Analysis.Matrix.kroneckerPow A (Fintype.card κ)).submatrix E E := by
     ext α β; rw [submatrix_apply, kroneckerPower_apply, kroneckerPow_apply]
     exact (e.symm.prod_comp fun k ↦ A (α k) (β k)).symm
   rw [hsub]; exact (hA.kroneckerPow (Fintype.card κ)).submatrix E.injective

@@ -23,8 +23,9 @@ standard Lean axioms:
 2. **MPECs, complementarity index sets, C-stationarity, and MPEC-MFCQ (`Complementarity.MPEC`)**:
    feasibility equivalences (minimum and dot-product formulations plus bridge to
    `Complementarity.IsNCPSolution`), the partition into `indexG`, `indexH`, and `indexGH`,
-   Clarke stationarity (`MPEC.IsCStationary`), and MPEC-MFCQ (`MPEC.HasMPECMFCQ`) with gradient and
-   positive-linear independence characterizations.
+   Clarke stationarity (`MPEC.IsCStationary`), the tightened nonlinear program
+   (`MPEC.tightenedNLP`), and MPEC-MFCQ (`MPEC.HasMPECMFCQ`) with linear-independence,
+   tightened-NLP `HasMFCQ`, and gradient characterizations.
 3. **Scholtes global relaxation (`MPEC.scholtesNLP`)**: embedding an MPEC as a family of
    inequality-constrained nonlinear programs parameterized by `t : ℝ`, with feasibility and
    product-constraint Fréchet derivative formulas.
@@ -35,7 +36,8 @@ standard Lean axioms:
    relaxed KKT sequences (`MPEC.isCStationary_of_tendsto_isKKTPoint_scholtesNLP`).
 5. **Concrete `EuclideanSpace ℝ (Fin 2)` witnesses**: biactive affine MPEC satisfying MPEC-MFCQ,
    C-stationarity, and local relaxed MFCQ; failure of MPEC-MFCQ for opposing active constraints;
-   and a feasible biactive point satisfying MPEC-MFCQ while failing C-stationarity.
+   biactive affine MPEC with positively linearly independent active derivatives yet failing
+   MPEC-MFCQ; and a feasible biactive point satisfying MPEC-MFCQ while failing C-stationarity.
 -/
 
 @[expose] public section
@@ -496,13 +498,34 @@ theorem isCStationary_iff_gradient [NormedAddCommGroup E] [InnerProductSpace ℝ
         (∑ i, ν i • fderiv ℝ (P.compH i) x) := by simp [map_sub, map_sum, map_smul]
   rw [← hmap, map_eq_zero_iff _ (InnerProductSpace.toDual ℝ E).injective]
 
-/-- **MPEC-MFCQ** at `x`: `x` is feasible and the Fréchet derivatives of the active complementarity
-constraints (`compG` on `indexG x ∪ indexGH x` and `compH` on `indexH x ∪ indexGH x`) are
-positively linearly independent. -/
+/-- The **tightened nonlinear program** `TNLP(x)` associated with `P : MPEC E ι` at `x`:
+active complementarity constraints (`compG` on `indexG x ∪ indexGH x` and `compH` on
+`indexH x ∪ indexGH x`) are treated as equalities, while the remaining nonnegativity constraints
+(`compG` on `indexH x` and `compH` on `indexG x`) remain inequalities. -/
+def tightenedNLP (P : MPEC E ι) (x : E) :
+    Optimization.NonlinearProgram E
+      ({i : ι // i ∈ P.indexG x ∪ P.indexGH x} ⊕ {i : ι // i ∈ P.indexH x ∪ P.indexGH x})
+      ({i : ι // i ∈ P.indexH x} ⊕ {i : ι // i ∈ P.indexG x}) where
+  obj := P.obj
+  eqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
+  ineqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
+
+/-- Definitional unfolding of `Complementarity.MPEC.tightenedNLP`. -/
+theorem tightenedNLP_def (P : MPEC E ι) (x : E) :
+    P.tightenedNLP x =
+      { obj := P.obj
+        eqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
+        ineqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1) } :=
+  rfl
+
+/-- **MPEC-MFCQ** at `x` (standard MFCQ of the tightened nonlinear program `P.tightenedNLP x`):
+`x` is feasible and the Fréchet derivatives of the active complementarity constraints
+(`compG` on `indexG x ∪ indexGH x` and `compH` on `indexH x ∪ indexGH x`), treated as equality
+constraints, are linearly independent over `ℝ`. -/
 def HasMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
     (P : MPEC E ι) (x : E) : Prop :=
   P.IsFeasible x ∧
-    ∀ (δ β : ι → ℝ), (∀ i, 0 ≤ δ i) → (∀ i, 0 ≤ β i) →
+    ∀ (δ β : ι → ℝ),
       (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
       (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
       (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
@@ -513,7 +536,7 @@ theorem hasMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype 
     (P : MPEC E ι) (x : E) :
     P.HasMPECMFCQ x =
       (P.IsFeasible x ∧
-        ∀ (δ β : ι → ℝ), (∀ i, 0 ≤ δ i) → (∀ i, 0 ≤ β i) →
+        ∀ (δ β : ι → ℝ),
           (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
           (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
           (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
@@ -526,27 +549,25 @@ theorem hasMPECMFCQ_iff [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype 
     (P : MPEC E ι) (x : E) :
     P.HasMPECMFCQ x ↔
       P.IsFeasible x ∧
-        ∀ (δ β : ι → ℝ), (∀ i, 0 ≤ δ i) → (∀ i, 0 ≤ β i) →
+        ∀ (δ β : ι → ℝ),
           (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
           (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
           (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
           (∀ i, δ i = 0) ∧ (∀ i, β i = 0) :=
   Iff.rfl
 
-/-- Subtype `PositiveLinearIndependent` characterization of `MPEC.HasMPECMFCQ`. -/
-theorem hasMPECMFCQ_iff_positiveLinearIndependent
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (P : MPEC E ι) (x : E)
-    [Fintype {i : ι // i ∈ P.indexG x ∪ P.indexGH x}]
-    [Fintype {i : ι // i ∈ P.indexH x ∪ P.indexGH x}] :
+/-- Subtype `LinearIndependent` characterization of `MPEC.HasMPECMFCQ`. -/
+theorem hasMPECMFCQ_iff_linearIndependent
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (P : MPEC E ι) (x : E) :
     P.HasMPECMFCQ x ↔
       P.IsFeasible x ∧
-        PositiveLinearIndependent
+        LinearIndependent ℝ
           (Sum.elim
             (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
             (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x)) := by
   classical
-  rw [hasMPECMFCQ_iff, positiveLinearIndependent_iff]
-  refine and_congr_right fun _ ↦ ⟨fun hall c hc hsum ↦ ?_, fun hpli δ β hδ hβ hδs hβs hsum ↦ ?_⟩
+  rw [hasMPECMFCQ_iff, Fintype.linearIndependent_iff]
+  refine and_congr_right fun _ ↦ ⟨fun hall c hsum ↦ ?_, fun hli δ β hδs hβs hsum ↦ ?_⟩
   · let δ : ι → ℝ := fun i ↦ if h : i ∈ P.indexG x ∪ P.indexGH x then c (Sum.inl ⟨i, h⟩) else 0
     let β : ι → ℝ := fun i ↦ if h : i ∈ P.indexH x ∪ P.indexGH x then c (Sum.inr ⟨i, h⟩) else 0
     have hδs : ∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0 := fun i hi ↦ by
@@ -567,8 +588,7 @@ theorem hasMPECMFCQ_iff_positiveLinearIndependent
         dsimp only [β]; split_ifs with h
         · rfl
         · exact absurd b.2 h
-    obtain ⟨hδ0, hβ0⟩ := hall δ β (fun i ↦ by dsimp only [δ]; split_ifs; exacts [hc _, le_rfl])
-      (fun i ↦ by dsimp only [β]; split_ifs; exacts [hc _, le_rfl]) hδs hβs hsum'
+    obtain ⟨hδ0, hβ0⟩ := hall δ β hδs hβs hsum'
     rintro (a | b)
     · have ha := hδ0 a.1; dsimp only [δ] at ha; split_ifs at ha with h
       · exact ha
@@ -584,25 +604,54 @@ theorem hasMPECMFCQ_iff_positiveLinearIndependent
       rw [Fintype.sum_sum_type]; simp only [c, Sum.elim_inl, Sum.elim_inr]
       rwa [sum_subtype_eq_sum_of_support _ δ (fun k ↦ fderiv ℝ (P.compG k) x) hδs,
         sum_subtype_eq_sum_of_support _ β (fun k ↦ fderiv ℝ (P.compH k) x) hβs]
-    have hc0 := hpli c (fun k ↦ by cases k with | inl a => exact hδ a.1 | inr b => exact hβ b.1)
-      hsum'
+    have hc0 := hli c hsum'
     exact ⟨fun i ↦ if hi : i ∈ P.indexG x ∪ P.indexGH x then hc0 (Sum.inl ⟨i, hi⟩) else hδs i hi,
       fun i ↦ if hi : i ∈ P.indexH x ∪ P.indexGH x then hc0 (Sum.inr ⟨i, hi⟩) else hβs i hi⟩
+
+/-- Tightened-NLP characterization of `MPEC.HasMPECMFCQ`: `P.HasMPECMFCQ x` holds iff `x` is
+feasible for `P` and `P.tightenedNLP x` satisfies standard `NonlinearProgram.HasMFCQ` at `x`. -/
+theorem hasMPECMFCQ_iff_hasMFCQ_tightenedNLP
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (P : MPEC E ι) (x : E) :
+    P.HasMPECMFCQ x ↔ P.IsFeasible x ∧ (P.tightenedNLP x).HasMFCQ x := by
+  rw [hasMPECMFCQ_iff_linearIndependent, Optimization.NonlinearProgram.hasMFCQ_iff]
+  have heq : (fun i ↦ fderiv ℝ ((P.tightenedNLP x).eqCon i) x) =
+      Sum.elim
+        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
+        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x) := by
+    funext k; cases k <;> rfl
+  rw [heq]
+  refine and_congr_right fun _ ↦
+    ⟨fun hli ↦ ⟨hli, 0, fun _ ↦ map_zero _, fun j hj ↦ ?_⟩, And.left⟩
+  rcases j with ⟨i, hi⟩ | ⟨i, hi⟩
+  · exact absurd hj hi.1.ne'
+  · exact absurd hj hi.2.ne'
+
+/-- `MPEC.HasMPECMFCQ` implies positive-linear independence of the active complementarity
+constraint Fréchet derivatives. -/
+theorem HasMPECMFCQ.positiveLinearIndependent
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] {P : MPEC E ι} {x : E}
+    [Fintype {i : ι // i ∈ P.indexG x ∪ P.indexGH x}]
+    [Fintype {i : ι // i ∈ P.indexH x ∪ P.indexGH x}]
+    (hmfcq : P.HasMPECMFCQ x) :
+    PositiveLinearIndependent
+      (Sum.elim
+        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
+        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x)) :=
+  ((P.hasMPECMFCQ_iff_linearIndependent x).1 hmfcq).2.positiveLinearIndependent
 
 /-- Equivalent gradient formulation of `MPEC.HasMPECMFCQ` on a complete real inner product space. -/
 theorem hasMPECMFCQ_iff_gradient [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
     [Fintype ι] (P : MPEC E ι) (x : E) :
     P.HasMPECMFCQ x ↔
       P.IsFeasible x ∧
-        ∀ (δ β : ι → ℝ), (∀ i, 0 ≤ δ i) → (∀ i, 0 ≤ β i) →
+        ∀ (δ β : ι → ℝ),
           (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
           (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
           (∑ i, δ i • ∇ (P.compG i) x) + (∑ i, β i • ∇ (P.compH i) x) = 0 →
           (∀ i, δ i = 0) ∧ (∀ i, β i = 0) := by
   rw [hasMPECMFCQ_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun δ ↦ forall_congr' fun β ↦
-    imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦
-      imp_congr_right fun _ ↦ imp_congr_left ?_
+    imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ imp_congr_left ?_
   have hmap : InnerProductSpace.toDual ℝ E
       ((∑ i, δ i • ∇ (P.compG i) x) + (∑ i, β i • ∇ (P.compH i) x)) =
       (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) := by
@@ -922,8 +971,7 @@ theorem exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ
         ∑ i : ι, lamH i • fderiv ℝ (P.compH i) v :=
       Finset.sum_congr rfl fun i _ ↦ by rw [hAff.fderiv_compH_const i y v]
     rwa [hG_eq, hH_eq] at hsum_exp
-  obtain ⟨hG0, hH0⟩ := hmfcq.2 lamG lamH (fun i ↦ hlam_nn (Sum.inl i))
-    (fun i ↦ hlam_nn (Sum.inr (Sum.inl i))) hlamG_supp hlamH_supp hsum_v
+  obtain ⟨hG0, hH0⟩ := hmfcq.2 lamG lamH hlamG_supp hlamH_supp hsum_v
   rintro (i | i | i) <;> [exact hG0 i; exact hH0 i; exact hη_zero i]
 
 /-- **Convergence of Scholtes global relaxation to C-stationary points (affine MPECs)**:
@@ -1242,7 +1290,7 @@ theorem exists_affineMPEC_mpecMFCQ_cStationary_fin2 :
   have hfderiv_obj : fderiv ℝ P.obj 0 = proj2 0 + proj2 1 :=
     ((proj2 0).hasFDerivAt.add (proj2 1).hasFDerivAt).fderiv
   have hmfcq : P.HasMPECMFCQ 0 := by
-    refine ⟨hfeas, fun δ β _ _ _ _ hsum ↦ ?_⟩
+    refine ⟨hfeas, fun δ β _ _ hsum ↦ ?_⟩
     have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by simpa [P, fderiv_coord2] using hsum
     have hδ0 : δ 0 = 0 := by
       simpa [proj2_apply, e0] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e0) hsum'
@@ -1279,10 +1327,43 @@ theorem exists_affineMPEC_not_hasMPECMFCQ_fin2 :
       simp [Fin.sum_univ_two, hG0, hG1]
     have hsuppG : ∀ i : Fin 2, i ∉ P.indexG 0 ∪ P.indexGH 0 → (1 : ℝ) = 0 := fun i hi ↦ by
       exfalso; apply hi; left; fin_cases i <;> simp [P]
-    have h0 := (hmfcq.2 (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ zero_le_one) (fun _ ↦ le_rfl)
-      hsuppG (fun _ _ ↦ rfl) hsum).1 0
+    have h0 := (hmfcq.2 (fun _ ↦ 1) (fun _ ↦ 0) hsuppG (fun _ _ ↦ rfl) hsum).1 0
     norm_num at h0
   exact ⟨P, 0, hAff, hfeas, hnot⟩
+
+/-- Sharpness witness separating MPEC-MFCQ from positive-linear independence on
+`EuclideanSpace ℝ (Fin 2)`: the biactive affine MPEC with `G₀(x) = x₀` and `H₀(x) = x₀` at
+`v = 0` is feasible and has positively linearly independent active complementarity derivatives,
+yet violates MPEC-MFCQ because `DG₀(0) = DH₀(0)` are linearly dependent. -/
+theorem exists_affineMPEC_posLinIndep_not_hasMPECMFCQ_fin2 :
+    ∃ (P : MPEC (EuclideanSpace ℝ (Fin 2)) (Fin 1)) (v : EuclideanSpace ℝ (Fin 2)),
+      P.IsAffine ∧ P.IsFeasible v ∧
+        PositiveLinearIndependent
+          (Sum.elim (fun i : Fin 1 ↦ fderiv ℝ (P.compG i) v)
+            (fun i : Fin 1 ↦ fderiv ℝ (P.compH i) v)) ∧
+        ¬ P.HasMPECMFCQ v := by
+  let P : MPEC R2 (Fin 1) := ⟨fun x ↦ x 0, fun _ x ↦ x 0, fun _ x ↦ x 0⟩
+  have hAff : P.IsAffine :=
+    ⟨⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩⟩
+  have hfeas : P.IsFeasible 0 := fun _ ↦ by simp [P]
+  have hpli : PositiveLinearIndependent
+      (Sum.elim (fun i : Fin 1 ↦ fderiv ℝ (P.compG i) 0)
+        (fun i : Fin 1 ↦ fderiv ℝ (P.compH i) 0)) := by
+    refine positiveLinearIndependent_of_exists_pos_apply ⟨e0, fun k ↦ ?_⟩
+    rcases k with i | i <;> simp [P, fderiv_coord2, e0]
+  have hnot : ¬ P.HasMPECMFCQ 0 := fun hmfcq ↦ by
+    have hsum : (∑ i : Fin 1, (1 : ℝ) • fderiv ℝ (P.compG i) 0) +
+        (∑ i : Fin 1, (-1 : ℝ) • fderiv ℝ (P.compH i) 0) = 0 := by
+      simp [P, fderiv_coord2]
+    have hsuppG : ∀ i : Fin 1, i ∉ P.indexG 0 ∪ P.indexGH 0 → (1 : ℝ) = 0 := fun i hi ↦
+      absurd (Or.inr ⟨by simp [P], by simp [P]⟩) hi
+    have hsuppH : ∀ i : Fin 1, i ∉ P.indexH 0 ∪ P.indexGH 0 → (-1 : ℝ) = 0 := fun i hi ↦
+      absurd (Or.inr ⟨by simp [P], by simp [P]⟩) hi
+    have h0 := (hmfcq.2 (fun _ ↦ 1) (fun _ ↦ -1) hsuppG hsuppH hsum).1 0
+    norm_num at h0
+  exact ⟨P, 0, hAff, hfeas, hpli, hnot⟩
 
 /-- Sharpness witness on `EuclideanSpace ℝ (Fin 2)`: the affine MPEC `min x₀ - x₁` subject to
 `0 ≤ x₀ ⊥ x₁ ≥ 0` at `v = 0` is feasible and satisfies MPEC-MFCQ, yet fails C-stationarity
@@ -1299,7 +1380,7 @@ theorem exists_affineMPEC_feasible_not_isCStationary_fin2 :
   have hfderiv_obj : fderiv ℝ P.obj 0 = proj2 0 - proj2 1 :=
     ((proj2 0).hasFDerivAt.sub (proj2 1).hasFDerivAt).fderiv
   have hmfcq : P.HasMPECMFCQ 0 := by
-    refine ⟨hfeas, fun δ β _ _ _ _ hsum ↦ ?_⟩
+    refine ⟨hfeas, fun δ β _ _ hsum ↦ ?_⟩
     have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by simpa [P, fderiv_coord2] using hsum
     have hδ0 : δ 0 = 0 := by
       simpa [proj2_apply, e0] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e0) hsum'

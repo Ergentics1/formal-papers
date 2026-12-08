@@ -228,7 +228,8 @@ theorem IsAcyclic.colorable_four {V : Type*} {G : SimpleGraph V} (hG : G.IsAcycl
 axioms. -/
 theorem HasTreewidthLe.colorable_four {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.HasTreewidthLe 3) : G.Colorable 4 :=
-  G.colorable_treewidth_add_one.mono (Nat.add_le_add_right (treewidth_le_iff.mpr hG) 1)
+  G.colorable_treewidth_add_one.mono
+    (Nat.add_le_add_right (treewidth_le_iff_hasTreewidthLe.mpr hG) 1)
 
 /-- The complete graph $K_4$ on `Fin 4` is Wagner-planar. -/
 theorem isWagnerPlanar_completeGraph_fin4 : (completeGraph (Fin 4)).IsWagnerPlanar :=

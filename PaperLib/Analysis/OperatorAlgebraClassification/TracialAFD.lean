@@ -15,16 +15,21 @@ import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIInftyPartition.Cant
 import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIInftyPartition.ColumnPartition
 
 /-!
-# Approximate Finite-Dimensionality of Finite Tracial and Semifinite Injective Algebras
+# Tracial GNS Separability and Matrix Sum Stages
 
-This module proves approximate finite-dimensionality (`VonNeumannAlgebra.IsAFD`) for separable
-injective von Neumann algebras admitting a faithful ultraweak-norm-limit tracial state, and
-more generally for separable injective von Neumann algebras in which every nonzero central
-projection dominates a nonzero tracial corner:
-* `VonNeumannAlgebra.separableSpace_gns_of_isUltraweakNormLimit`
-* `VonNeumannAlgebra.IsAFD.of_finite_tracial`
-* `VonNeumannAlgebra.IsAFD.of_exists_faithful_tracial_corner`
-* `VonNeumannAlgebra.IsAFD.of_forall_nonzero_central_exists_tracial_corner`
+This module provides infrastructure for approximating tracial von Neumann algebras by finite direct
+sums of matrix subalgebras in the GNS representation:
+* `VonNeumannAlgebra.separableSpace_gns_of_isUltraweakNormLimit`: separability of the GNS space for
+  an ultraweak-norm-limit positive linear functional on a von Neumann algebra on a separable
+  Hilbert space.
+* `VonNeumannAlgebra.gnsRangeVNAOfUw` and `VonNeumannAlgebra.gnsRangeEquivOfUw`: the GNS range von
+  Neumann algebra and its canonical `*`-isomorphism for a faithful ultraweak-norm-limit tracial
+  state.
+* `VonNeumannAlgebra.MatrixSumStage`: finite direct sums of matrix subalgebras, their
+  finite-dimensional GNS subalgebras (`VonNeumannAlgebra.finiteDimensional_stage_subalg`),
+  commutant equality for GNS-dense sequences
+  (`VonNeumannAlgebra.commutant_matrixSum_eq_commutant_rep`), and central-slice carving
+  (`VonNeumannAlgebra.MatrixSumStage.exists_central_slice_carving`).
 -/
 
 @[expose] public section

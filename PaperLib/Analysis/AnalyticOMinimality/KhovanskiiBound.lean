@@ -16,32 +16,33 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Data.Fintype.Card
-import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Topology.Connected.Basic
-import TauCeti.Analysis.Calculus.Sard.OutermostStratum
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 
 /-!
-# Khovanskii's Uniform Finiteness Bound for Exponential Polynomials
+# Exponential Polynomial Calculus and Base Case of Khovanskii's Bound
 
-Establishes Khovanskii's uniform finiteness theorem for nonsingular zero sets of real
-exponential-polynomial systems and the resulting uniform bound on connected components of closed
-regular 1-manifolds defined by exponential polynomials.
+Develops the smooth calculus of real exponential polynomials (`Real.evalExpPoly`, formal partial
+derivatives `Real.partialExpPoly`, Jacobian matrices `Real.expJacobian`) and establishes the
+`r = 0` polynomial base case of Khovanskii's uniform finiteness bound on nonsingular zeros via
+cylindrical algebraic decomposition (`Real.exists_khovanskii_bound_zero`).
+
+The inductive `r ≤ n` nonsingular fewnomial bound (`Real.exists_khovanskii_nonsingular_bound`)
+and the uniform connected-component bound for regular exponential-polynomial 1-manifolds
+(`Real.exists_khovanskii_component_bound`) are established in
+`PaperLib.Analysis.AnalyticOMinimality.KhovanskiiInduction`.
 
 ## Main declarations
 
 * `Real.evalExpPoly`: evaluation of a polynomial in `(x₀, …, xₙ₋₁, exp x₀, …, exp xᵣ₋₁)`.
 * `Real.partialExpPoly`: formal partial derivative preserving exponential polynomials.
 * `Real.expJacobian`: Jacobian matrix of a system of exponential polynomials.
-* `Real.exists_khovanskii_nonsingular_bound`: uniform bound `K(n, r, d)` on the number of
-  nonsingular zeros of an `n × n` exponential-polynomial system of Pfaffian length `r` and total
-  degree at most `d`.
-* `Real.exists_khovanskii_component_bound`: uniform bound on the number of connected components of
-  a regular level set `g⁻¹({ε})` of `n` exponential polynomials in `n + 1` variables.
+* `Real.contDiff_evalExpPoly`, `Real.hasFDerivAt_evalExpPoly`, `Real.hasFDerivAt_evalExpPoly_pi`:
+  smoothness and Fréchet differentiability of exponential polynomials and systems.
+* `Real.exists_khovanskii_bound_zero`: base case `r = 0` uniform bound `K(n, d)` on the number of
+  nonsingular zeros of an `n × n` polynomial system of total degree at most `d`.
 -/
 
 @[expose] public section

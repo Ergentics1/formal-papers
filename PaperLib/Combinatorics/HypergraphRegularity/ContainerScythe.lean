@@ -255,8 +255,8 @@ private lemma codegree_ofUniform [Fintype V] [DecidableEq V]
 
 private lemma isStrongIndep_ofUniform_iff [DecidableEq V]
     (H : UniformHypergraph r V) (I : Finset V) :
-    (ofUniform H).IsStrongIndep I ↔ H.IsStrongIndep I := by
-  simp only [IsStrongIndep, ofUniform, isStrongIndep_iff]
+    (ofUniform H).IsStrongIndep I ↔ H.IsWeakIndep I := by
+  simp only [IsStrongIndep, ofUniform, isWeakIndep_iff]
   refine ⟨fun h e he ↦ h e (by simp [he]), fun h e hpos ↦ ?_⟩
   by_cases he : e ∈ H.edges
   · exact h e he
@@ -1415,7 +1415,7 @@ deterministic weighted scythe algorithm): for every uniformity `r ≥ 1` and con
 `ε > 0`, there exists `C > 0` such that every `(K, τ)`-codegree bounded `r`-uniform hypergraph `H`
 on a finite vertex type `V` (`0 < τ ≤ 1`) admits fingerprint and container maps `f, g` with
 `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and `#(H.induce (g (f I))).edges ≤ ε * #H.edges`
-for every strong independent set `I`. -/
+for every weak independent set `I`. -/
 theorem exists_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
     {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧
@@ -1425,7 +1425,7 @@ theorem exists_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
         (∀ ℓ : ℕ, 1 ≤ ℓ → ℓ ≤ r → ∀ T : Finset V, #T = ℓ →
           (H.codegree T : ℝ) * (Fintype.card V : ℝ) ≤ K * τ ^ (ℓ - 1) * (#H.edges : ℝ)) →
         ∃ (f g : Finset V → Finset V),
-          ∀ I : Finset V, H.IsStrongIndep I →
+          ∀ I : Finset V, H.IsWeakIndep I →
             f I ⊆ I ∧
             (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
             I ⊆ g (f I) ∧

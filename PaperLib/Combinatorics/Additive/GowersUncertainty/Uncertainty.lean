@@ -782,7 +782,7 @@ theorem minFourierWeight_anti {N d : ℕ} [NeZero N] {S₁ S₂ : Finset (Fin d 
 theorem card_le_minFourierWeight_mul_card {N d : ℕ} [NeZero N] {S : Finset (Fin d → ZMod N)}
     (hS : S.Nonempty) : N ^ d ≤ minFourierWeight S * #S := by
   obtain ⟨g, hg, hsub, hcard⟩ := exists_eq_minFourierWeight hS
-  have hds := donoho_stark_uncertainty hg; rw [hcard] at hds
+  have hds := prodDFT_donoho_stark_uncertainty hg; rw [hcard] at hds
   exact hds.trans (Nat.mul_le_mul_left _ (Finset.card_le_card hsub))
 
 /-- Real division bound $N^d / m(S) \le |S|$ for nonempty $S$. -/

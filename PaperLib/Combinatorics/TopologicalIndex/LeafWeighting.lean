@@ -486,7 +486,7 @@ theorem star_edgeWeightSum_decomp {V : Type*} [Fintype V] [DecidableEq V]
     (hadj : ∀ x ∈ T.internalNodes.erase r, T.Adj r x)
     (w : V → ℕ) (hw : ∀ v, 2 ≤ T.degree v → w v = T.degree v)
     (f : ℕ → ℕ → ℝ) (hf : ∀ a b, f a b = f b a) :
-    T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf _ _) =
+    T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf _ _) =
       ∑ x ∈ T.internalNodes.erase r, f (T.degree r) (T.degree x) +
         ∑ l ∈ T.leaves, f (leafNeighborDeg T l) (w l) := by
   classical

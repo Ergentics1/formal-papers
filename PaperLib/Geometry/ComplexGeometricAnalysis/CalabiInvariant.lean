@@ -473,18 +473,18 @@ theorem chrExt_def (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (w : Fin n �
   rw [chrExt]
 
 theorem chrExt_eq_kahlerChristoffel {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (k c b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
     chrExt η z.1 k c b = kahlerChristoffel hη c b z k := by
   rw [kahlerChristoffel_eq_inv_hermMat_mul_wirtDel hη c b z]
   simp only [chrExt, Matrix.mulVec, dotProduct, extZero_of_mem _ z.2]
 
 theorem chrExt_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (k c b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
     chrExt η z.1 k c b = chrExt η z.1 k b c := by
   rw [chrExt_eq_kahlerChristoffel hη, chrExt_eq_kahlerChristoffel hη, kahlerChristoffel_comm]
 
 theorem contDiffAt_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hη : η.IsKahler (Fin n → ℂ)) (z : U) (k c b : Fin n) :
+    (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
     ContDiffAt ℝ ∞ (fun w ↦ chrExt η w k c b) z.1 := by
   refine ContDiffAt.sum fun a _ ↦ ?_
   have hdet_ne : (extZero (hermMat η) z.1).det ≠ 0 := by
@@ -497,42 +497,42 @@ theorem contDiffAt_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 
 /-- Christoffel difference tensor `D^k_{c b} = Γ̃^k_{c b} - Γ^k_{c b}` on a coordinate open `U`. -/
 def calabiTensorD {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ))
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ))
     (z : U) (k c b : Fin n) : ℂ :=
   kahlerChristoffel hτ c b z k - kahlerChristoffel hσ c b z k
 
 @[simp]
 theorem calabiTensorD_apply {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ))
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ))
     (z : U) (k c b : Fin n) :
     calabiTensorD hσ hτ z k c b = kahlerChristoffel hτ c b z k - kahlerChristoffel hσ c b z k := by
   rw [calabiTensorD]
 
 theorem calabiTensorD_eq_chrExt_sub {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ))
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ))
     (z : U) (k c b : Fin n) :
     calabiTensorD hσ hτ z k c b = chrExt τ z.1 k c b - chrExt σ z.1 k c b := by
   rw [calabiTensorD, chrExt_eq_kahlerChristoffel hτ, chrExt_eq_kahlerChristoffel hσ]
 
 /-- Chart-level Calabi third-order scalar `S(z) = ⟨D(z), D(z)⟩_{H̃(z)}.re`. -/
 def calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (z : U) : ℝ :=
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) : ℝ :=
   (calabiInner (hermMat τ z) (calabiTensorD hσ hτ z) (calabiTensorD hσ hτ z)).re
 
 @[simp]
 theorem calabiSChart_def {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (z : U) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) :
     calabiSChart hσ hτ z =
       (calabiInner (hermMat τ z) (calabiTensorD hσ hτ z) (calabiTensorD hσ hτ z)).re := by
   rw [calabiSChart]
 
 theorem calabiSChart_nonneg {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (z : U) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) :
     0 ≤ calabiSChart hσ hτ z :=
   calabiInner_self_re_nonneg (hermMat_posDef hτ z) (calabiTensorD hσ hτ z)
 
 theorem contDiffAt_extZero_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (z : U) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) :
     ContDiffAt ℝ ∞ (extZero (F := ℝ) (calabiSChart hσ hτ)) z.1 := by
   let f : (Fin n → ℂ) → ℝ := fun w ↦
     (calabiInner (extZero (hermMat τ) w)
@@ -561,7 +561,7 @@ theorem contDiffAt_extZero_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n �
   exact (((h1.mul h2).mul h3).mul h4).mul h5
 
 theorem contMDiff_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) :
     ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ (calabiSChart hσ hτ) := by
   intro z
   have hcd := contDiffAt_extZero_calabiSChart hσ hτ z
@@ -575,7 +575,7 @@ theorem contMDiff_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U
 matching the coercive third-order term in `laplaceBeltrami_kahlerTrace_ge_coercive`. -/
 theorem calabiSChart_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0) :
@@ -794,7 +794,7 @@ private lemma wirtDel_comp_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
 /-- Transformation law of `kahlerChristoffel` under a local biholomorphism `Φ : V → U`. -/
 private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     (hΦ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ)
-    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahler (Fin n → ℂ))
+    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (w : V) (k c b : Fin n) :
     let hσV := hσ.mpullback_of_isLocalDiffeomorph hΦ
     let J := holoJac Φ w
@@ -986,7 +986,7 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
 theorem calabiSChart_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     (hΦ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ)
     {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (hτ : τ.IsKahler (Fin n → ℂ)) (w : V) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (w : V) :
     calabiSChart (hσ.mpullback_of_isLocalDiffeomorph hΦ)
       (hτ.mpullback_of_isLocalDiffeomorph hΦ) w = calabiSChart hσ hτ (Φ w) := by
   let hσV := hσ.mpullback_of_isLocalDiffeomorph hΦ
@@ -1110,7 +1110,8 @@ private lemma canonicalChartMap_isLocalDiffeomorph (x : M) :
   exact fun z ↦ Φ.isLocalDiffeomorphAt 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) 𝓘(ℂ, E) ∞ (mem_univ z)
 
 /-- **Global Calabi third-order invariant** `S(x) = ‖Γ̃ - Γ‖²_{g̃}(x)` on a complex manifold `M`. -/
-def calabiS {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) : ℝ :=
+def calabiS {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
+    (x : M) : ℝ :=
   calabiSChart
     (hσ.mpullback_of_isLocalDiffeomorph (canonicalChartMap_isLocalDiffeomorph (E := E) x))
     (hτ.mpullback_of_isLocalDiffeomorph (canonicalChartMap_isLocalDiffeomorph (E := E) x))
@@ -1118,8 +1119,8 @@ def calabiS {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : 
 
 private lemma calabiSChart_congr {n : ℕ} {U : Opens (Fin n → ℂ)}
     {σ₁ σ₂ τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ₁ : σ₁.IsKahler (Fin n → ℂ)) (hσ₂ : σ₂.IsKahler (Fin n → ℂ))
-    (hτ₁ : τ₁.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₁ : σ₁.IsKahlerForm (Fin n → ℂ)) (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
+    (hτ₁ : τ₁.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     (hσeq : σ₁ = σ₂) (hτeq : τ₁ = τ₂) (w : U) :
     calabiSChart hσ₁ hτ₁ w = calabiSChart hσ₂ hτ₂ w := by
   subst hσeq; subst hτeq; rfl
@@ -1127,7 +1128,7 @@ private lemma calabiSChart_congr {n : ℕ} {U : Opens (Fin n → ℂ)}
 /-- Pulling back `calabiS` along ANY local biholomorphism `Ψ : W → M` (`W ⊆ ℂⁿ`) recovers
 `calabiSChart (Ψ^* σ) (Ψ^* τ)`. -/
 theorem calabiS_comp_holo {n : ℕ} (hn : Module.finrank ℂ E = n)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {W : Opens (Fin n → ℂ)} {Ψ : W → M}
     (hΨ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ Ψ) (w : W) :
     calabiS hσ hτ (Ψ w) =
@@ -1248,7 +1249,7 @@ theorem calabiS_comp_holo {n : ℕ} (hn : Module.finrank ℂ E = n)
 
 /-- Smoothness of the global Calabi invariant `calabiS hσ hτ : M → ℝ`. -/
 theorem contMDiff_calabiS {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (calabiS hσ hτ) := by
   intro x
   let hΨx := canonicalChartMap_isLocalDiffeomorph (E := E) x
@@ -1265,7 +1266,7 @@ theorem contMDiff_calabiS {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
   rwa [canonicalChartMap_basePt (E := E) x] at h1
 
 theorem calabiS_nonneg {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) :
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
     0 ≤ calabiS hσ hτ x :=
   calabiSChart_nonneg _ _ _
 

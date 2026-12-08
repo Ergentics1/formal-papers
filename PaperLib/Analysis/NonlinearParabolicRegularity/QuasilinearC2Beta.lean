@@ -304,7 +304,8 @@ private lemma memC2Beta_of_schauder_and_gradTime
       |deriv (u z₁.1) z₁.2 - deriv (u z₂.1) z₂.2| ≤ B_S * parabolicDist z₁ z₂ ^ β)
     (hgt : ∀ x ∈ X, ∀ t₁ ∈ Icc (-r ^ 2) 0, ∀ t₂ ∈ Icc (-r ^ 2) 0,
       ‖fderiv ℝ (fun y ↦ u y t₁) x - fderiv ℝ (fun y ↦ u y t₂) x‖ ≤
-        K_gt * B_S * |t₁ - t₂| ^ ((1 + β) / 2)) :
+        K_gt * B_S * |t₁ - t₂| ^ ((1 + β) / 2))
+    (hcd : ∀ z ∈ X ×ˢ Icc (-r ^ 2) 0, ContDiffAt ℝ 3 (uncurry u) z) :
     MemParabolicHolderC2Beta β (max M₀ (max 1 K_gt * B_S)) (X ×ˢ Icc (-r ^ 2) 0) u := by
   let C₂ : ℝ := max M₀ (max 1 K_gt * B_S)
   have hM₀_le : M₀ ≤ C₂ := le_max_left _ _
@@ -314,7 +315,7 @@ private lemma memC2Beta_of_schauder_and_gradTime
     (mul_le_mul_of_nonneg_right (le_max_right _ _) hBS).trans (le_max_right _ _)
   have hC₂_nn : 0 ≤ C₂ := hM₀.trans hM₀_le
   rw [memParabolicHolderC2Beta_iff]
-  refine ⟨hβ0, hβ1, hC₂_nn, ?_, ?_, ?_, ?_⟩
+  refine ⟨hβ0, hβ1, hC₂_nn, ?_, ?_, ?_, ?_, ?_⟩
   · intro z hz
     refine ⟨(hu_bd z hz).trans hM₀_le, ?_, (hdt_bd z hz).trans hBS_le, fun i j ↦ ?_⟩
     · rw [norm_gradient_eq_norm_fderiv]; exact (hDu_bd z hz).trans hBS_le
@@ -351,6 +352,8 @@ private lemma memC2Beta_of_schauder_and_gradTime
     rw [norm_gradient_sub_eq_norm_fderiv_sub]
     exact (hgt x h1.1 t₁ h1.2 t₂ h2.2).trans
       (mul_le_mul_of_nonneg_right hKgt_le (Real.rpow_nonneg (abs_nonneg _) _))
+  · intro z hz
+    exact ⟨(hcd z hz).of_le (by decide), (contDiffAt_space_of_uncurry (hcd z hz)).of_le (by decide)⟩
 
 public section
 
@@ -1073,6 +1076,7 @@ theorem quasilinear_interior_c2beta (hn : 0 < n)
       (fun z₁ h1 z₂ h2 ↦ hS.2.2.2.2.1 z₁ (hsub_in_mid h1) z₂ (hsub_in_mid h2))
       (fun z₁ h1 z₂ h2 ↦ hS.2.2.2.2.2 z₁ (hsub_in_mid h1) z₂ (hsub_in_mid h2))
       hgt
+      (fun z hz ↦ hu_cd z (hsub_q (hsub_mid_q (hsub_in_mid hz))))
   have hwt := holderBoundOn_weight_le_two_of_schauder hr_mid hγ0.le hγ1.le hBbase_nn
     Subset.rfl (convex_closedBall _ _)
     (fun z hz ↦ (hu_cd z (hsub_q (hsub_mid_q hz))).of_le (by decide))
@@ -1263,6 +1267,7 @@ theorem quasilinear_halfSpace_c2beta (hn : 0 < n)
       (fun z₁ h1 z₂ h2 ↦ hS.2.2.2.2.1 z₁ (hsub_in_mid h1) z₂ (hsub_in_mid h2))
       (fun z₁ h1 z₂ h2 ↦ hS.2.2.2.2.2 z₁ (hsub_in_mid h1) z₂ (hsub_in_mid h2))
       hgt
+      (fun z hz ↦ hu_cd z (hsub_q (hsub_mid_q (hsub_in_mid hz))))
   have hwt := holderBoundOn_weight_le_two_of_schauder hr_mid hβ0.le hβ1.le hBbase_nn
     inter_subset_left (convex_halfBall hn r_mid)
     (fun z hz ↦ (hu_cd z (hsub_q (hsub_mid_q hz))).of_le (by decide))

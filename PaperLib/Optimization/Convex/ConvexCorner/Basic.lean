@@ -5,10 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import PaperLib.Optimization.Convex.FenchelRockafellar
 import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
+import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -51,8 +53,12 @@ minorant of a function on $\mathbb{R}_+^V$.
   for box-capped support splitting.
 * `PaperLib.Optimization.ConvexCorner.greatestConvexMinorant`,
   `PaperLib.Optimization.ConvexCorner.greatestConvexMinorant_le`,
-  `PaperLib.Optimization.ConvexCorner.le_greatestConvexMinorant_of_subadditive`: greatest convex
-  minorant.
+  `PaperLib.Optimization.ConvexCorner.convexOn_greatestConvexMinorant`,
+  `PaperLib.Optimization.ConvexCorner.le_greatestConvexMinorant_of_convexOn`,
+  `PaperLib.Optimization.ConvexCorner.greatestConvexMinorant_eq_self`,
+  `PaperLib.Optimization.ConvexCorner.greatestConvexMinorant_eq_sInf_sum_of_posHom`,
+  `PaperLib.Optimization.ConvexCorner.le_greatestConvexMinorant_of_posHom_subadditive`: greatest
+  convex minorant.
 
 ## References
 
@@ -794,73 +800,198 @@ end BoxSupportSplitting
 
 section GreatestConvexMinorant
 
-/-- The *greatest convex minorant* (subadditive hull) of $f : \mathbb{R}^V \to \mathbb{R}$ on
-$\mathbb{R}_+^V$, defined by
-$\inf \{\sum_{j=1}^m f(u_j) \mid m \ge 1,\ u_j \ge 0,\ \sum_j u_j = w\}$. -/
+private lemma convex_nonneg_pi {V : Type*} : Convex ℝ {u : V → ℝ | ∀ i, 0 ≤ u i} :=
+  fun _ hx _ hy _ _ ha hb _ i ↦ add_nonneg (mul_nonneg ha (hx i)) (mul_nonneg hb (hy i))
+
+/-- The *greatest convex minorant* (convex envelope) of $f : \mathbb{R}^V \to \mathbb{R}$ on
+$\mathbb{R}_+^V$, defined at $w \in \mathbb{R}^V$ by
+$\inf \{\sum_{j=1}^m \lambda_j f(u_j) \mid \lambda_j \ge 0,\ \sum_j \lambda_j = 1,\
+u_j \in \mathbb{R}_+^V,\ \sum_j \lambda_j u_j = w\}$. -/
 @[expose] noncomputable def greatestConvexMinorant {V : Type*} (f : (V → ℝ) → ℝ) (w : V → ℝ) : ℝ :=
-  sInf {r : ℝ | ∃ (m : ℕ) (_ : 0 < m) (u : Fin m → V → ℝ),
-    (∀ j i, 0 ≤ u j i) ∧ (∀ i, ∑ j, u j i = w i) ∧ r = ∑ j, f (u j)}
+  sInf {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+    (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+      (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)}
 
 /-- Defining formula of `greatestConvexMinorant`. -/
 theorem greatestConvexMinorant_def {V : Type*} (f : (V → ℝ) → ℝ) (w : V → ℝ) :
     greatestConvexMinorant f w =
-      sInf {r : ℝ | ∃ (m : ℕ) (_ : 0 < m) (u : Fin m → V → ℝ),
-        (∀ j i, 0 ≤ u j i) ∧ (∀ i, ∑ j, u j i = w i) ∧ r = ∑ j, f (u j)} := rfl
+      sInf {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+        (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+          (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)} := rfl
 
-/-- Any valid nonnegative decomposition of `w` bounds `greatestConvexMinorant f w` from above when
-the decomposition values are bounded below. -/
+/-- Any valid convex combination in $\mathbb{R}_+^V$ representing `w` bounds
+`greatestConvexMinorant f w` from above when the convex-combination values are bounded below. -/
 theorem greatestConvexMinorant_le {V : Type*} {f : (V → ℝ) → ℝ} {w : V → ℝ}
-    (hbdd : BddBelow {r : ℝ | ∃ (m : ℕ) (_ : 0 < m) (u : Fin m → V → ℝ),
-      (∀ j i, 0 ≤ u j i) ∧ (∀ i, ∑ j, u j i = w i) ∧ r = ∑ j, f (u j)})
-    {m : ℕ} (hm : 0 < m) (u : Fin m → V → ℝ)
-    (hu : ∀ j i, 0 ≤ u j i) (hsum : ∀ i, ∑ j, u j i = w i) :
-    greatestConvexMinorant f w ≤ ∑ j, f (u j) :=
-  csInf_le hbdd ⟨m, hm, u, hu, hsum, rfl⟩
+    (hbdd : BddBelow {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+      (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+        (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)})
+    {m : ℕ} (l : Fin m → ℝ) (u : Fin m → V → ℝ)
+    (hl : ∀ j, 0 ≤ l j) (hl1 : ∑ j, l j = 1) (hu : ∀ j i, 0 ≤ u j i)
+    (hsum : ∀ i, ∑ j, l j * u j i = w i) :
+    greatestConvexMinorant f w ≤ ∑ j, l j * f (u j) :=
+  csInf_le hbdd ⟨m, l, u, hl, hl1, hu, hsum, rfl⟩
 
-/-- When `w` is nonnegative and decomposition values are bounded below,
+/-- When `w` is nonnegative and convex-combination values are bounded below,
 `greatestConvexMinorant f w ≤ f w`. -/
 theorem greatestConvexMinorant_le_self {V : Type*} {f : (V → ℝ) → ℝ} {w : V → ℝ}
-    (hbdd : BddBelow {r : ℝ | ∃ (m : ℕ) (_ : 0 < m) (u : Fin m → V → ℝ),
-      (∀ j i, 0 ≤ u j i) ∧ (∀ i, ∑ j, u j i = w i) ∧ r = ∑ j, f (u j)})
+    (hbdd : BddBelow {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+      (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+        (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)})
     (hw : ∀ i, 0 ≤ w i) : greatestConvexMinorant f w ≤ f w := by
-  simpa using greatestConvexMinorant_le hbdd Nat.zero_lt_one (fun _ : Fin 1 ↦ w)
-    (fun _ i ↦ hw i) (fun i ↦ by simp)
+  simpa using greatestConvexMinorant_le hbdd (fun _ : Fin 1 ↦ (1 : ℝ)) (fun _ : Fin 1 ↦ w)
+    (fun _ ↦ zero_le_one) (by simp) (fun _ i ↦ hw i) (fun i ↦ by simp)
 
 /-- If `f` is nonnegative on $\mathbb{R}_+^V$, then `greatestConvexMinorant f w` is nonnegative. -/
 theorem greatestConvexMinorant_nonneg {V : Type*} {f : (V → ℝ) → ℝ}
     (hf : ∀ u : V → ℝ, (∀ i, 0 ≤ u i) → 0 ≤ f u) (w : V → ℝ) :
     0 ≤ greatestConvexMinorant f w :=
   Real.sInf_nonneg <| by
-    rintro _ ⟨_, _, u, hu, _, rfl⟩; exact Finset.sum_nonneg fun j _ ↦ hf (u j) (hu j)
+    rintro _ ⟨_, l, u, hl, _, hu, _, rfl⟩
+    exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hl j) (hf (u j) (hu j))
 
-private lemma subadditive_sum_le {V : Type*} {g : (V → ℝ) → ℝ}
-    (hg_sub : ∀ u v : V → ℝ, (∀ i, 0 ≤ u i) → (∀ i, 0 ≤ v i) → g (u + v) ≤ g u + g v) :
-    ∀ (m : ℕ), 0 < m → ∀ (u : Fin m → V → ℝ), (∀ j i, 0 ≤ u j i) →
-      g (fun i ↦ ∑ j, u j i) ≤ ∑ j, g (u j)
-  | 0, hm, _, _ => absurd hm (lt_irrefl 0)
-  | 1, _, u, _ => by
-      rw [show (fun i ↦ ∑ j : Fin 1, u j i) = u 0 by ext i; simp]; simp
-  | m + 2, _, u, hu => by
-      rw [show (fun i ↦ ∑ j : Fin (m + 2), u j i) =
-            (fun i ↦ ∑ j : Fin (m + 1), u j.castSucc i) + u (Fin.last (m + 1)) by
-          ext i; simp [Fin.sum_univ_castSucc], Fin.sum_univ_castSucc]
-      have hstep := hg_sub (fun i ↦ ∑ j : Fin (m + 1), u j.castSucc i) (u (Fin.last (m + 1)))
-        (fun i ↦ Finset.sum_nonneg fun j _ ↦ hu j.castSucc i) (hu (Fin.last (m + 1)))
-      have hih := subadditive_sum_le hg_sub (m + 1) (Nat.succ_pos m)
-        (fun j ↦ u j.castSucc) (fun j i ↦ hu j.castSucc i)
-      linarith
+private lemma convexOn_le_of_mem_gcmSet {V : Type*} {f g : (V → ℝ) → ℝ} {w : V → ℝ}
+    (hgf : ∀ u : V → ℝ, (∀ i, 0 ≤ u i) → g u ≤ f u)
+    (hg_conv : ConvexOn ℝ {u : V → ℝ | ∀ i, 0 ≤ u i} g)
+    {r : ℝ} (hr : r ∈ {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+      (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+        (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)}) :
+    g w ≤ r := by
+  rcases hr with ⟨m, l, u, hl, hl1, hu, hsum, rfl⟩
+  have hcomb : (∑ j : Fin m, l j • u j) = w := by
+    ext i; simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hsum i
+  have hjensen := hg_conv.map_sum_le (t := Finset.univ) (w := l) (p := u)
+    (fun j _ ↦ hl j) hl1 (fun j _ ↦ hu j)
+  rw [hcomb] at hjensen
+  exact hjensen.trans <| Finset.sum_le_sum fun j _ ↦ by
+    simpa [smul_eq_mul] using mul_le_mul_of_nonneg_left (hgf (u j) (hu j)) (hl j)
 
-/-- Universality of `greatestConvexMinorant`: every subadditive minorant `g ≤ f` on
-$\mathbb{R}_+^V$ lies below `greatestConvexMinorant f` on $\mathbb{R}_+^V$. -/
-theorem le_greatestConvexMinorant_of_subadditive {V : Type*} {f g : (V → ℝ) → ℝ} {w : V → ℝ}
+/-- Universality of `greatestConvexMinorant`: every convex minorant `g ≤ f` on $\mathbb{R}_+^V$
+lies below `greatestConvexMinorant f` on $\mathbb{R}_+^V$. -/
+theorem le_greatestConvexMinorant_of_convexOn {V : Type*} {f g : (V → ℝ) → ℝ} {w : V → ℝ}
     (hw : ∀ i, 0 ≤ w i) (hgf : ∀ u : V → ℝ, (∀ i, 0 ≤ u i) → g u ≤ f u)
+    (hg_conv : ConvexOn ℝ {u : V → ℝ | ∀ i, 0 ≤ u i} g) :
+    g w ≤ greatestConvexMinorant f w :=
+  le_csInf ⟨f w, 1, fun _ ↦ 1, fun _ ↦ w, fun _ ↦ zero_le_one, by simp, fun _ ↦ hw,
+      fun _ ↦ by simp, by simp⟩
+    fun _ hr ↦ convexOn_le_of_mem_gcmSet hgf hg_conv hr
+
+/-- Under pointwise lower boundedness on $\mathbb{R}_+^V$, `greatestConvexMinorant f` is convex
+on $\mathbb{R}_+^V$. -/
+theorem convexOn_greatestConvexMinorant {V : Type*} {f : (V → ℝ) → ℝ}
+    (hbdd : ∀ w : V → ℝ, (∀ i, 0 ≤ w i) →
+      BddBelow {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+        (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+          (∀ i, ∑ j, l j * u j i = w i) ∧ r = ∑ j, l j * f (u j)}) :
+    ConvexOn ℝ {u : V → ℝ | ∀ i, 0 ≤ u i} (greatestConvexMinorant f) := by
+  refine ⟨convex_nonneg_pi, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  rcases ha.eq_or_lt with rfl | ha_pos
+  · have hb1 : b = 1 := by linarith
+    simp [hb1]
+  rcases hb.eq_or_lt with rfl | hb_pos
+  · have ha1 : a = 1 := by linarith
+    simp [ha1]
+  let w : V → ℝ := a • x + b • y
+  have hw : ∀ i, 0 ≤ w i := convex_nonneg_pi hx hy ha hb hab
+  have hpair : ∀ r₁ ∈ {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+      (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+        (∀ i, ∑ j, l j * u j i = x i) ∧ r = ∑ j, l j * f (u j)},
+      ∀ r₂ ∈ {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+        (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+          (∀ i, ∑ j, l j * u j i = y i) ∧ r = ∑ j, l j * f (u j)},
+      greatestConvexMinorant f w ≤ a * r₁ + b * r₂ := by
+    rintro _ ⟨m₁, l₁, u₁, hl₁, hl₁1, hu₁, hsum₁, rfl⟩
+    rintro _ ⟨m₂, l₂, u₂, hl₂, hl₂1, hu₂, hsum₂, rfl⟩
+    let l : Fin (m₁ + m₂) → ℝ := Fin.addCases (fun j ↦ a * l₁ j) (fun k ↦ b * l₂ k)
+    let u : Fin (m₁ + m₂) → V → ℝ := Fin.addCases u₁ u₂
+    have hl : ∀ t, 0 ≤ l t :=
+      Fin.addCases (fun j ↦ by simpa [l] using mul_nonneg ha (hl₁ j))
+        (fun k ↦ by simpa [l] using mul_nonneg hb (hl₂ k))
+    have hl1 : ∑ t, l t = 1 := by
+      rw [Fin.sum_univ_add]
+      simp only [l, Fin.addCases_left, Fin.addCases_right, ← Finset.mul_sum, hl₁1, hl₂1,
+        mul_one, hab]
+    have hu : ∀ t i, 0 ≤ u t i :=
+      Fin.addCases (fun j i ↦ by simpa [u] using hu₁ j i)
+        (fun k i ↦ by simpa [u] using hu₂ k i)
+    have hsum : ∀ i, ∑ t, l t * u t i = w i := fun i ↦ by
+      rw [Fin.sum_univ_add]
+      simp only [l, u, Fin.addCases_left, Fin.addCases_right, mul_assoc, ← Finset.mul_sum,
+        hsum₁ i, hsum₂ i, w, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have hval : ∑ t, l t * f (u t) = a * (∑ j, l₁ j * f (u₁ j)) + b * (∑ k, l₂ k * f (u₂ k)) := by
+      rw [Fin.sum_univ_add]
+      simp only [l, u, Fin.addCases_left, Fin.addCases_right, mul_assoc, ← Finset.mul_sum]
+    exact hval ▸ greatestConvexMinorant_le (hbdd w hw) l u hl hl1 hu hsum
+  have hstep1 : ∀ r₁ ∈ {r : ℝ | ∃ (m : ℕ) (l : Fin m → ℝ) (u : Fin m → V → ℝ),
+      (∀ j, 0 ≤ l j) ∧ (∑ j, l j = 1) ∧ (∀ j i, 0 ≤ u j i) ∧
+        (∀ i, ∑ j, l j * u j i = x i) ∧ r = ∑ j, l j * f (u j)},
+      (greatestConvexMinorant f w - b * greatestConvexMinorant f y) / a ≤ r₁ := fun r₁ hr₁ ↦ by
+    have hy_le : (greatestConvexMinorant f w - a * r₁) / b ≤ greatestConvexMinorant f y := by
+      refine le_csInf ⟨f y, 1, fun _ ↦ 1, fun _ ↦ y, fun _ ↦ zero_le_one, by simp, fun _ ↦ hy,
+        fun _ ↦ by simp, by simp⟩ fun r₂ hr₂ ↦ ?_
+      rw [div_le_iff₀ hb_pos]
+      linarith [hpair r₁ hr₁ r₂ hr₂]
+    rw [div_le_iff₀ hb_pos] at hy_le
+    rw [div_le_iff₀ ha_pos]
+    linarith
+  have hx_le : (greatestConvexMinorant f w - b * greatestConvexMinorant f y) / a ≤
+      greatestConvexMinorant f x :=
+    le_csInf ⟨f x, 1, fun _ ↦ 1, fun _ ↦ x, fun _ ↦ zero_le_one, by simp, fun _ ↦ hx,
+      fun _ ↦ by simp, by simp⟩ hstep1
+  rw [div_le_iff₀ ha_pos] at hx_le
+  simpa [w, smul_eq_mul] using (by linarith :
+    greatestConvexMinorant f w ≤ a * greatestConvexMinorant f x + b * greatestConvexMinorant f y)
+
+/-- A function that is already convex on $\mathbb{R}_+^V$ equals its own greatest convex minorant
+on $\mathbb{R}_+^V$. -/
+theorem greatestConvexMinorant_eq_self {V : Type*} {f : (V → ℝ) → ℝ} {w : V → ℝ}
+    (hf : ConvexOn ℝ {u : V → ℝ | ∀ i, 0 ≤ u i} f) (hw : ∀ i, 0 ≤ w i) :
+    greatestConvexMinorant f w = f w :=
+  le_antisymm
+    (greatestConvexMinorant_le_self
+      ⟨f w, fun _ hr ↦ convexOn_le_of_mem_gcmSet (fun _ _ ↦ le_rfl) hf hr⟩ hw)
+    (le_greatestConvexMinorant_of_convexOn hw (fun _ _ ↦ le_rfl) hf)
+
+/-- For a positively homogeneous function $f$ on $\mathbb{R}_+^V$, its greatest convex minorant
+coincides with its subadditive hull
+$\inf \{\sum_{j=1}^m f(u_j) \mid m \ge 1,\ u_j \ge 0,\ \sum_j u_j = w\}$. -/
+theorem greatestConvexMinorant_eq_sInf_sum_of_posHom {V : Type*} {f : (V → ℝ) → ℝ}
+    (hf_hom : ∀ (c : ℝ) (u : V → ℝ), 0 ≤ c → (∀ i, 0 ≤ u i) → f (c • u) = c * f u) (w : V → ℝ) :
+    greatestConvexMinorant f w =
+      sInf {r : ℝ | ∃ (m : ℕ) (_ : 0 < m) (u : Fin m → V → ℝ),
+        (∀ j i, 0 ≤ u j i) ∧ (∀ i, ∑ j, u j i = w i) ∧ r = ∑ j, f (u j)} := by
+  rw [greatestConvexMinorant_def]
+  congr 1
+  ext r
+  constructor
+  · rintro ⟨m, l, u, hl, hl1, hu, hsum, rfl⟩
+    have hm : 0 < m := by
+      by_contra h0
+      have hm0 : m = 0 := Nat.eq_zero_of_not_pos h0
+      subst hm0; simp at hl1
+    refine ⟨m, hm, fun j ↦ l j • u j, fun j i ↦ mul_nonneg (hl j) (hu j i),
+      fun i ↦ by simpa [Pi.smul_apply, smul_eq_mul] using hsum i,
+      Finset.sum_congr rfl fun j _ ↦ (hf_hom (l j) (u j) (hl j) (hu j)).symm⟩
+  · rintro ⟨m, hm, u, hu, hsum, rfl⟩
+    have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.2 hm
+    refine ⟨m, fun _ ↦ (m : ℝ)⁻¹, fun j ↦ (m : ℝ) • u j, fun _ ↦ inv_nonneg.2 hm_pos.le,
+      by simp [hm_pos.ne'], fun j i ↦ mul_nonneg hm_pos.le (hu j i), fun i ↦ ?_, ?_⟩
+    · simpa [Pi.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hm_pos.ne'] using hsum i
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [hf_hom (m : ℝ) (u j) hm_pos.le (hu j), inv_mul_cancel_left₀ hm_pos.ne']
+
+/-- Every sublinear (positively homogeneous and subadditive) minorant `g ≤ f` on
+$\mathbb{R}_+^V$ lies below `greatestConvexMinorant f` on $\mathbb{R}_+^V$. -/
+theorem le_greatestConvexMinorant_of_posHom_subadditive {V : Type*} {f g : (V → ℝ) → ℝ}
+    {w : V → ℝ} (hw : ∀ i, 0 ≤ w i) (hgf : ∀ u : V → ℝ, (∀ i, 0 ≤ u i) → g u ≤ f u)
+    (hg_hom : ∀ (c : ℝ) (u : V → ℝ), 0 ≤ c → (∀ i, 0 ≤ u i) → g (c • u) = c * g u)
     (hg_sub : ∀ u v : V → ℝ, (∀ i, 0 ≤ u i) → (∀ i, 0 ≤ v i) → g (u + v) ≤ g u + g v) :
     g w ≤ greatestConvexMinorant f w := by
-  refine le_csInf ⟨f w, 1, Nat.zero_lt_one, fun _ ↦ w, fun _ ↦ hw, fun _ ↦ by simp, by simp⟩ ?_
-  rintro _ ⟨m, hm, u, hu, hsum, rfl⟩
-  rw [show w = fun i ↦ ∑ j, u j i from funext fun i ↦ (hsum i).symm]
-  exact (subadditive_sum_le hg_sub m hm u hu).trans
-    (Finset.sum_le_sum fun j _ ↦ hgf (u j) (hu j))
+  refine le_greatestConvexMinorant_of_convexOn hw hgf ⟨convex_nonneg_pi, ?_⟩
+  intro x hx y hy a b ha hb _
+  calc g (a • x + b • y)
+      ≤ g (a • x) + g (b • y) :=
+        hg_sub (a • x) (b • y) (fun i ↦ mul_nonneg ha (hx i)) (fun i ↦ mul_nonneg hb (hy i))
+    _ = a * g x + b * g y := by rw [hg_hom a x ha hx, hg_hom b y hb hy]
 
 end GreatestConvexMinorant
 

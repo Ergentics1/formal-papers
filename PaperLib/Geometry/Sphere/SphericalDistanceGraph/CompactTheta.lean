@@ -13,8 +13,8 @@ Following Bachoc, Nebe, de Oliveira Filho, and Vallentin, this module develops c
 symmetric positive-semidefinite kernels on topological spaces, the compact Lovász theta functional
 `PaperLib.SimpleGraph.compactLovaszTheta` for simple graphs on topological measure spaces, its
 structural invariances, the measurable independent-set measure bound on compact metric spaces, and
-the exact reduction to Lovász's finite semidefinite `SimpleGraph.lovaszTheta` under counting
-measure:
+the exact reduction to Lovász's finite semidefinite `PaperLib.SimpleGraph.lovaszTheta` under
+counting measure:
 
 1. **Continuous positive-semidefinite kernels (`PaperLib.ContinuousMap.IsPosSemidefKernel`)**:
    diagonal nonnegativity, pairwise arithmetic-mean and Cauchy–Schwarz bounds, convex-cone and
@@ -29,7 +29,7 @@ measure:
 3. **Measurable independent-set bound and finite-graph reduction**:
    `μ.real s ≤ G.compactLovaszTheta μ` for Borel-measurable `G`-independent sets `s` when the edge
    set of `G` is closed in `V × V` on a compact metric space, exact agreement
-   `G.compactLovaszTheta Measure.count = G.lovaszTheta` on finite discrete spaces, and `Fin 2`
+   `G.compactLovaszTheta Measure.count = lovaszTheta G` on finite discrete spaces, and `Fin 2`
    separation witnesses.
 
 ## Main declarations
@@ -927,10 +927,10 @@ section FiniteGraphReduction
 /-- **Exact finite-graph reduction**: on a finite vertex set `V` equipped with the discrete
 topology, the discrete measurable structure, and counting measure `Measure.count`, the compact
 Lovász theta number `compactLovaszTheta G Measure.count` equals Lovász's finite semidefinite
-`G.lovaszTheta`. -/
+`lovaszTheta G`. -/
 theorem compactLovaszTheta_count_eq_lovaszTheta {V : Type*} [Fintype V] [TopologicalSpace V]
     [DiscreteTopology V] [MeasurableSpace V] [DiscreteMeasurableSpace V] (G : SimpleGraph V) :
-    compactLovaszTheta G Measure.count = G.lovaszTheta := by
+    compactLovaszTheta G Measure.count = lovaszTheta G := by
   have himg :
       ((fun K : C(V × V, ℝ) ↦ ∫ x : V, ∫ y : V, K (x, y) ∂Measure.count ∂Measure.count) ''
           compactLovaszThetaSet G Measure.count) =

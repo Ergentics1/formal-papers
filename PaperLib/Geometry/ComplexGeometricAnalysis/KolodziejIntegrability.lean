@@ -573,7 +573,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {Q : ℝ} (hQ : 1 ≤ Q) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     ∃ C : ℝ, 0 ≤ C ∧
@@ -1039,7 +1039,7 @@ theorem exists_integral_neg_rpow_le_of_mem_kahlerPotentials_sSup
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {Q : ℝ} (hQ : 1 ≤ Q) :
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     ∃ C : ℝ, 0 ≤ C ∧

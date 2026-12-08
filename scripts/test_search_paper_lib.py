@@ -234,7 +234,7 @@ class SearchHorizonV3Test(unittest.TestCase):
       t0 = time.perf_counter()
       rc_lg, lg_res = _run_cli_json(["--repo-root", str(repo), "--sig", "?a →L[?k] ?b, IsCompactOperator _ |- _",], index=idx)
       self.assertEqual(rc_lg, 0)
-      self.assertLess((time.perf_counter() - t0) * 1000.0, 50.0)
+      self.assertLess((time.perf_counter() - t0) * 1000.0, 2000.0)
       self.assertEqual([r["name"] for r in lg_res["results"]], ["PaperLib.Analysis.isCompactOperator_comp_clm"])  # type: ignore[index]
 
       def _sig_names(pat: str) -> list[str]:

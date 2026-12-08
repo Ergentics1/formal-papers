@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Combinatorics.Domination.Packing
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import Mathlib.Combinatorics.SimpleGraph.Star
@@ -57,8 +58,7 @@ triangles $K_3$) in `PaperLib.Combinatorics.ExtremalGraphTheory.BookGraph`.
   `SimpleGraph.dominationPolynomial_squareBookGraph_zero_ne`,
   `SimpleGraph.dominationNumber_squareBookGraph_zero`,
   `SimpleGraph.dominationPolynomial_squareBookGraph_one`,
-  `SimpleGraph.dominationPolynomial_cycleGraph_four`,
-  `SimpleGraph.dominationNumber_cycleGraph_four`.
+  `SimpleGraph.dominationPolynomial_cycleGraph_four`.
 -/
 
 @[expose] public section
@@ -612,9 +612,11 @@ theorem dominationNumber_squareBookGraph {n : ℕ} (hn : 1 ≤ n) :
   refine le_antisymm ?_ ?_
   · have hspine : (squareBookGraph n).IsDominatingSet
         (({(none, 0), (none, 1)} : Finset (Option (Fin n) × Fin 2)) : Set _) := by
-      rintro ⟨_ | i, b⟩ hnot
-      · fin_cases b <;> simp at hnot
-      · exact ⟨(none, b), by fin_cases b <;> simp, squareBookGraph_adj_side_symm.mpr rfl⟩
+      rw [isDominatingSet_iff]
+      rintro ⟨_ | i, b⟩
+      · exact Or.inl (by fin_cases b <;> simp)
+      · exact Or.inr
+          ⟨(none, b), by fin_cases b <;> simp, squareBookGraph_adj_side_symm.mpr rfl⟩
     exact ((squareBookGraph n).dominationNumber_le_of_isDominatingSet hspine).trans_eq
       (Finset.card_pair (by simp))
   · obtain ⟨S, hS, hcard⟩ := (squareBookGraph n).exists_isDominatingSet_card_eq_dominationNumber
@@ -624,20 +626,21 @@ theorem dominationNumber_squareBookGraph {n : ℕ} (hn : 1 ≤ n) :
     by_contra hlt
     have hc1 : S.card = 1 := by omega
     obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hc1
+    rw [isDominatingSet_iff] at hS
     let i₀ : Fin n := ⟨0, hn⟩
     rcases v with ⟨_ | j, b⟩
     · fin_cases b
-      · obtain ⟨w, hw, hadj⟩ := hS (some i₀, 1) (by simp)
+      · obtain ⟨w, hw, hadj⟩ := (hS (some i₀, 1)).resolve_left (by simp)
         simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
         subst hw; simp at hadj
-      · obtain ⟨w, hw, hadj⟩ := hS (some i₀, 0) (by simp)
+      · obtain ⟨w, hw, hadj⟩ := (hS (some i₀, 0)).resolve_left (by simp)
         simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
         subst hw; simp at hadj
     · fin_cases b
-      · obtain ⟨w, hw, hadj⟩ := hS (none, 1) (by simp)
+      · obtain ⟨w, hw, hadj⟩ := (hS (none, 1)).resolve_left (by simp)
         simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
         subst hw; simp at hadj
-      · obtain ⟨w, hw, hadj⟩ := hS (none, 0) (by simp)
+      · obtain ⟨w, hw, hadj⟩ := (hS (none, 0)).resolve_left (by simp)
         simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
         subst hw; simp at hadj
 
@@ -681,10 +684,11 @@ theorem dominationNumber_squareBookGraph_zero :
   refine le_antisymm ?_ (squareBookGraph 0).one_le_dominationNumber_of_nonempty
   have hdom : (squareBookGraph 0).IsDominatingSet
       (({(none, 0)} : Finset (Option (Fin 0) × Fin 2)) : Set _) := by
-    rintro ⟨_ | i, b⟩ hnot
+    rw [isDominatingSet_iff]
+    rintro ⟨_ | i, b⟩
     · fin_cases b
-      · simp at hnot
-      · exact ⟨(none, 0), by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨(none, 0), by simp, by decide⟩
     · exact i.elim0
   exact ((squareBookGraph 0).dominationNumber_le_of_isDominatingSet hdom).trans_eq
     (Finset.card_singleton _)
@@ -703,12 +707,6 @@ theorem dominationPolynomial_cycleGraph_four :
       Polynomial.X ^ 4 + 4 * Polynomial.X ^ 3 + 6 * Polynomial.X ^ 2 := by
   rw [← squareBookGraphOneIsoCycleGraphFour.dominationPolynomial_eq,
     dominationPolynomial_squareBookGraph_one]
-
-/-- The $4$-cycle `cycleGraph 4` has domination number `2`. -/
-theorem dominationNumber_cycleGraph_four :
-    (cycleGraph 4).dominationNumber = 2 := by
-  rw [← squareBookGraphOneIsoCycleGraphFour.dominationNumber_eq,
-    dominationNumber_squareBookGraph le_rfl]
 
 end Witnesses
 

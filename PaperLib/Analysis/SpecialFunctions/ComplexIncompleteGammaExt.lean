@@ -22,7 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 This module develops the analytic continuation of the upper incomplete Gamma function to the
 logarithmic Riemann surface `w = log z ∈ ℂ` (`Complex.upperGammaSheet a w`, Prym's entire
 decomposition) and its principal branch `Complex.upperGamma a z` on `ℂ` (extending
-`Complex.upperIncompleteGamma a x` from `x > 0` to `ℂ`).
+`PaperLib.IncompleteGamma.upperIncompleteGamma a x` from `x > 0` to `ℂ`).
 
 ## Main declarations
 
@@ -55,7 +55,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory PaperLib.IncompleteGamma Set
 open scoped Nat Topology Interval Real
 
 namespace Complex
@@ -66,33 +66,36 @@ namespace Complex
 logarithmic Riemann surface `w ∈ ℂ`:
 `Γ(a, 1) - ∑' k, ((-1)^k / k!) * ∫ t in 0..1, w * exp ((a + k) * w * t)`. -/
 def upperGammaSheet (a w : ℂ) : ℂ :=
-  Complex.upperIncompleteGamma a 1 -
+  PaperLib.IncompleteGamma.upperIncompleteGamma a 1 -
     ∑' k : ℕ, ((-1 : ℂ) ^ k / (k.factorial : ℂ)) *
       ∫ t in (0 : ℝ)..1, w * Complex.exp ((a + (k : ℂ)) * w * (t : ℂ))
 
 /-- Unfolding lemma for `Complex.upperGammaSheet`. -/
 theorem upperGammaSheet_def (a w : ℂ) :
     upperGammaSheet a w =
-      Complex.upperIncompleteGamma a 1 -
+      PaperLib.IncompleteGamma.upperIncompleteGamma a 1 -
         ∑' k : ℕ, ((-1 : ℂ) ^ k / (k.factorial : ℂ)) *
           ∫ t in (0 : ℝ)..1, w * Complex.exp ((a + (k : ℂ)) * w * (t : ℂ)) := by
   rfl
 
 /-- Principal branch of the complex upper incomplete Gamma function on `ℂ`:
-`upperGamma a 0 = Complex.upperIncompleteGamma a 0` and
+`upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0` and
 `upperGamma a z = upperGammaSheet a (Complex.log z)` for `z ≠ 0`. -/
 def upperGamma (a z : ℂ) : ℂ :=
-  if z = 0 then Complex.upperIncompleteGamma a 0 else upperGammaSheet a (Complex.log z)
+  if z = 0 then PaperLib.IncompleteGamma.upperIncompleteGamma a 0
+  else upperGammaSheet a (Complex.log z)
 
 /-- Unfolding lemma for `Complex.upperGamma`. -/
 theorem upperGamma_def (a z : ℂ) :
     upperGamma a z =
-      if z = 0 then Complex.upperIncompleteGamma a 0 else upperGammaSheet a (Complex.log z) := by
+      if z = 0 then PaperLib.IncompleteGamma.upperIncompleteGamma a 0
+      else upperGammaSheet a (Complex.log z) := by
   rfl
 
-/-- At `z = 0`, `upperGamma a 0 = Complex.upperIncompleteGamma a 0`. -/
+/-- At `z = 0`, `upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0`. -/
 @[simp]
-theorem upperGamma_zero_right (a : ℂ) : upperGamma a 0 = Complex.upperIncompleteGamma a 0 := by
+theorem upperGamma_zero_right (a : ℂ) :
+    upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0 := by
   rw [upperGamma_def, ite_eq_left rfl]
 
 /-- Off `z = 0`, `upperGamma a z = upperGammaSheet a (Complex.log z)`. -/
@@ -100,10 +103,11 @@ theorem upperGamma_of_ne_zero (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
     upperGamma a z = upperGammaSheet a (Complex.log z) := by
   rw [upperGamma_def, ite_eq_right hz]
 
-/-- At `w = 0` (`z = 1`), `upperGammaSheet a 0 = Complex.upperIncompleteGamma a 1`. -/
+/-- At `w = 0` (`z = 1`),
+`upperGammaSheet a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 1`. -/
 @[simp]
 theorem upperGammaSheet_zero_right (a : ℂ) :
-    upperGammaSheet a 0 = Complex.upperIncompleteGamma a 1 := by
+    upperGammaSheet a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 1 := by
   simp [upperGammaSheet_def]
 
 /-! ### Prym kernel lemmas and holomorphy in both variables -/
@@ -347,9 +351,9 @@ private lemma upperIncompleteGamma_sub_of_pos (a : ℂ) {b y : ℝ} (hb : 0 < b)
   rw [Ioc_union_Ioi_eq_Ioi hby] at hu; linear_combination -hu
 
 /-- For every `a : ℂ` and `x > 0`,
-`upperGammaSheet a (Real.log x) = Complex.upperIncompleteGamma a x`. -/
+`upperGammaSheet a (Real.log x) = PaperLib.IncompleteGamma.upperIncompleteGamma a x`. -/
 theorem upperGammaSheet_ofReal_log (a : ℂ) {x : ℝ} (hx : 0 < x) :
-    upperGammaSheet a (Real.log x) = Complex.upperIncompleteGamma a x := by
+    upperGammaSheet a (Real.log x) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
   let f : ℝ → ℂ := fun y ↦ upperGammaSheet a (Real.log y)
   let g : ℝ → ℂ := fun y ↦ upperIncompleteGamma a y
   have hf_deriv : ∀ y ∈ Ioi (0 : ℝ),
@@ -388,9 +392,10 @@ theorem upperGammaSheet_ofReal_log (a : ℂ) {x : ℝ} (hx : 0 < x) :
     (fun y hy ↦ ((hf_deriv y hy).fun_sub (hg_deriv y hy)).congr_deriv (sub_self _) |>.deriv)
     hx zero_lt_one).trans (by simp [f, g, Real.log_one, upperGammaSheet_zero_right]))
 
-/-- For `a : ℂ` and `x > 0`, `upperGamma a x = Complex.upperIncompleteGamma a x`. -/
+/-- For `a : ℂ` and `x > 0`,
+`upperGamma a x = PaperLib.IncompleteGamma.upperIncompleteGamma a x`. -/
 theorem upperGamma_ofReal (a : ℂ) {x : ℝ} (hx : 0 < x) :
-    upperGamma a (x : ℂ) = Complex.upperIncompleteGamma a x := by
+    upperGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
   rw [upperGamma_of_ne_zero a (ofReal_ne_zero.mpr hx.ne'), ← ofReal_log hx.le]
   exact upperGammaSheet_ofReal_log a hx
 

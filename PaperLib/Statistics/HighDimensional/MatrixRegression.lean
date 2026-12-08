@@ -28,10 +28,10 @@ uniform generalization gap `(Ry + B * Rx)² / √M`, sharp `O(M^{-1/2})` (`L¹`)
 estimation rates, and `O(M⁻¹)` consistency in probability.
 
 ## Main declarations
-- Moments & risk: `Matrix.frobenius_norm_sq_eq_sum_sq`, `Matrix.l2_opNorm_le_frobenius`,
-  `Matrix.norm_toEuclideanCLM_le_frobenius`, `Matrix.empGram`, `Matrix.empCross`,
-  `Matrix.empEnergy`, `Matrix.empiricalMatrixRisk`, `Matrix.empiricalMatrixRidgeObj`,
-  `Matrix.empiricalMatrixRisk_eq_trace`.
+- Moments & risk: `Matrix.frobenius_norm_sq_eq_sum_sq`,
+  `Matrix.norm_toEuclideanLin_clm_le_frobenius`, `Matrix.norm_toEuclideanCLM_le_frobeniusNorm`,
+  `Matrix.empGram`, `Matrix.empCross`, `Matrix.empEnergy`, `Matrix.empiricalMatrixRisk`,
+  `Matrix.empiricalMatrixRidgeObj`, `Matrix.empiricalMatrixRisk_eq_trace`.
 - Convexity, Ridge & normal equations: `Matrix.convexOn_empiricalMatrixRisk`,
   `Matrix.strictConvexOn_empiricalMatrixRidgeObj`,
   `Matrix.existsUnique_isMinOn_empiricalMatrixRidgeObj`,
@@ -95,13 +95,13 @@ theorem norm_toEuclideanLin_le_frobenius_mul [DecidableEq n] (A : Matrix m n ℝ
   simpa [Real.norm_eq_abs, sq_abs] using sum_mul_sq_le_sq_mul_sq univ (fun j ↦ A i j) (fun j ↦ x j)
 
 /-- Euclidean `ℓ²` operator norm of a rectangular real matrix is at most its Frobenius norm. -/
-theorem l2_opNorm_le_frobenius [DecidableEq n] (A : Matrix m n ℝ) :
+theorem norm_toEuclideanLin_clm_le_frobenius [DecidableEq n] (A : Matrix m n ℝ) :
     ‖(toEuclideanLin (𝕜 := ℝ) (m := m) (n := n)).trans LinearMap.toContinuousLinearMap A‖ ≤ ‖A‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ by
     simpa using norm_toEuclideanLin_le_frobenius_mul A x
 
 /-- For square real matrices, `‖A.toEuclideanCLM‖ ≤ ‖A‖_F`. -/
-theorem norm_toEuclideanCLM_le_frobenius [DecidableEq n] (A : Matrix n n ℝ) :
+theorem norm_toEuclideanCLM_le_frobeniusNorm [DecidableEq n] (A : Matrix n n ℝ) :
     ‖Matrix.toEuclideanCLM (n := n) (𝕜 := ℝ) A‖ ≤ ‖A‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ by
     rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin]
@@ -1248,8 +1248,10 @@ theorem integral_norm_sub_le_of_empirical_coercive {γ₀ lam : ℝ} (hlam : 0 �
       LinearMap.toContinuousLinearMap (K_hat ω - K_star)‖) μ :=
     hfro_int.mono' (hcont.measurable.comp (measurable_sub_const hKm K_star)).aestronglyMeasurable
       (Eventually.of_forall fun _ ↦ by
-        rw [Real.norm_of_nonneg (norm_nonneg _)]; exact l2_opNorm_le_frobenius _)
-  exact ⟨hfro_bd, (integral_mono hop hfro_int fun _ ↦ l2_opNorm_le_frobenius _).trans hfro_bd⟩
+        rw [Real.norm_of_nonneg (norm_nonneg _)]
+        exact norm_toEuclideanLin_clm_le_frobenius _)
+  exact ⟨hfro_bd,
+    (integral_mono hop hfro_int fun _ ↦ norm_toEuclideanLin_clm_le_frobenius _).trans hfro_bd⟩
 
 /-- **Sharp `O(M⁻¹)` squared Frobenius-norm `L²` estimation rate** at `lam = 0` under empirical
 Gram coercivity. -/

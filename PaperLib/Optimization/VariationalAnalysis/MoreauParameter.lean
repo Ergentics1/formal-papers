@@ -915,7 +915,8 @@ theorem exists_nontrivial_moreauParameter_quadratic (H : Type*) [NormedAddCommGr
         (TauCeti.moreauYosida φ r.toNNReal x).toReal = ‖x‖ ^ 2 / (2 * (1 + r)) ∧
         gradient (fun z ↦ (TauCeti.moreauYosida φ r.toNNReal z).toReal) x = (1 + r)⁻¹ • x ∧
         HasDerivAt (fun s : ℝ ↦ (TauCeti.moreauYosida φ s.toNNReal x).toReal)
-          (-(1 / 2 : ℝ) * ‖(1 + r)⁻¹ • x‖ ^ 2) r := by
+          (-(1 / 2 : ℝ) * ‖(1 + r)⁻¹ • x‖ ^ 2) r ∧
+        proximalOp φ r.toNNReal x = (1 + r)⁻¹ • x := by
   refine ⟨isProperPotential_half_norm_sq, convex_epigraph_half_norm_sq, lsc_half_norm_sq,
     isMinOn_univ_iff.2 fun z ↦ EReal.coe_le_coe_iff.2 (by
       simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div]
@@ -931,7 +932,11 @@ theorem exists_nontrivial_moreauParameter_quadratic (H : Type*) [NormedAddCommGr
   have hd := hasDerivAt_toReal_moreauYosida_param isProperPotential_half_norm_sq
     convex_epigraph_half_norm_sq lsc_half_norm_sq hr x
   rw [hg] at hd
-  exact ⟨hM, hg, hd⟩
+  have hp : proximalOp (fun z : H ↦ ((‖z‖ ^ 2 / 2 : ℝ) : EReal)) r.toNNReal x =
+      (1 + r)⁻¹ • x := by
+    rw [proximalOp_eq_of_moreauYosidaResolvent_eq_singleton
+      (TauCeti.moreauYosidaResolvent_half_norm_sq r.toNNReal x), Real.coe_toNNReal _ hr.le]
+  exact ⟨hM, hg, hd, hp⟩
 
 /-- **Exact step-size tightness witness**: on any nontrivial complete real inner product space $H$,
 the norm potential $\varphi(z) = \|z\|$ satisfies all standing hypotheses and achieves exact
@@ -1111,77 +1116,301 @@ theorem exists_nontrivial_not_moreauParameter_of_nonconvex (H : Type*) [NormedAd
       inner_zero_left]
     norm_num
 
-/-- **Positivity sharpness witness**: on any nontrivial complete real inner product space $H$, for
-$\varphi(z) = \frac{1}{2}\|z\|^2$, relaxing $r > 0$ or $\tau_0 > 0$ to nonpositive parameters breaks
-parameter differentiability of $s \mapsto e_{s_+}\varphi(x)$ at every $r \le 0$, the minimizer
-distance gradient bound at $r = 0$, the parameter variation bound at $\tau_2 = 0$, and the uniform
-growth bound at $\tau_0 = 0$. -/
+private noncomputable def zeroIndicator {H : Type*} [Zero H] (z : H) : EReal := by
+  classical exact if z = 0 then (0 : EReal) else ⊤
+
+private lemma zeroIndicator_zero {H : Type*} [Zero H] :
+    zeroIndicator (0 : H) = 0 := by
+  classical simp [zeroIndicator]
+
+private lemma zeroIndicator_of_ne {H : Type*} [Zero H] {z : H} (hz : z ≠ 0) :
+    zeroIndicator z = ⊤ := by
+  classical simp [zeroIndicator, hz]
+
+private lemma zeroIndicator_proper_convex_lsc_min {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℝ H] :
+    IsProperPotential (zeroIndicator (H := H)) ∧
+      Convex ℝ {q : H × ℝ | zeroIndicator q.1 ≤ q.2} ∧
+      LowerSemicontinuous (zeroIndicator (H := H)) ∧
+      IsMinOn (zeroIndicator (H := H)) Set.univ 0 := by
+  refine ⟨⟨fun z ↦ ?_, 0, by simp [zeroIndicator_zero]⟩, ?_, ?_, ?_⟩
+  · by_cases hz : z = 0
+    · simp [hz, zeroIndicator_zero]
+    · simp [zeroIndicator_of_ne hz]
+  · intro q₁ hq₁ q₂ hq₂ a b ha hb _
+    simp only [Set.mem_ofPred_eq] at hq₁ hq₂ ⊢
+    have h1 : q₁.1 = 0 := by
+      by_contra hne
+      rw [zeroIndicator_of_ne hne, top_le_iff] at hq₁
+      exact EReal.coe_ne_top _ hq₁
+    have h2 : q₂.1 = 0 := by
+      by_contra hne
+      rw [zeroIndicator_of_ne hne, top_le_iff] at hq₂
+      exact EReal.coe_ne_top _ hq₂
+    rw [h1, zeroIndicator_zero, ← EReal.coe_zero, EReal.coe_le_coe_iff] at hq₁
+    rw [h2, zeroIndicator_zero, ← EReal.coe_zero, EReal.coe_le_coe_iff] at hq₂
+    have hfst : (a • q₁ + b • q₂).1 = 0 := by
+      simp only [Prod.fst_add, Prod.smul_fst, h1, h2, smul_zero, add_zero]
+    rw [hfst, zeroIndicator_zero, ← EReal.coe_zero, EReal.coe_le_coe_iff]
+    simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+    positivity
+  · rw [lowerSemicontinuous_iff_isClosed_preimage]
+    intro a
+    rcases eq_or_ne a ⊤ with rfl | ha_top
+    · convert isClosed_univ using 1
+      ext z; simp
+    · refine (Set.finite_singleton (0 : H)).subset (fun z hz ↦ ?_) |>.isClosed
+      simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_singleton_iff] at hz ⊢
+      by_contra hne
+      rw [zeroIndicator_of_ne hne, top_le_iff] at hz
+      exact ha_top hz
+  · refine isMinOn_univ_iff.2 fun z ↦ ?_
+    by_cases hz : z = 0
+    · simp [hz]
+    · rw [zeroIndicator_zero, zeroIndicator_of_ne hz]; exact le_top
+
+private lemma moreauYosida_zeroIndicator_zero {H : Type*} [NormedAddCommGroup H] {x : H}
+    (hx : x ≠ 0) : TauCeti.moreauYosida zeroIndicator 0 x = ⊤ := by
+  rw [eq_top_iff]
+  refine TauCeti.le_moreauYosida_iff.2 fun y _ ↦ ?_
+  by_cases hy : y = 0
+  · have hxy : edist x 0 ≠ 0 := by simpa using hx
+    rw [hy, zeroIndicator_zero, zero_add, ENNReal.coe_zero, mul_zero,
+      ENNReal.div_zero (pow_ne_zero 2 hxy), EReal.coe_ennreal_top]
+  · rw [zeroIndicator_of_ne hy, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _)]
+
+private lemma moreauYosida_zeroIndicator_of_pos {H : Type*} [NormedAddCommGroup H] {τ : ℝ≥0}
+    (hτ : 0 < τ) (x : H) :
+    TauCeti.moreauYosida zeroIndicator τ x = ((‖x‖ ^ 2 / (2 * τ) : ℝ) : EReal) := by
+  refine le_antisymm ?_ (TauCeti.le_moreauYosida_iff.2 fun y _ ↦ ?_)
+  · have h0 := TauCeti.moreauYosida_le zeroIndicator τ (x := x) (y := 0) (edist_ne_top x 0)
+    rwa [TauCeti.coe_edist_sq_div_eq_coe_dist_sq_div hτ, dist_zero_right,
+      zeroIndicator_zero, zero_add] at h0
+  · by_cases hy : y = 0
+    · rw [hy, TauCeti.coe_edist_sq_div_eq_coe_dist_sq_div hτ, dist_zero_right,
+        zeroIndicator_zero, zero_add]
+    · rw [zeroIndicator_of_ne hy, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _)]
+      exact le_top
+
+private lemma gradient_toReal_moreauYosida_zeroIndicator {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {τ : ℝ≥0} (hτ : 0 < τ) (x : H) :
+    gradient (fun z ↦ (TauCeti.moreauYosida zeroIndicator τ z).toReal) x =
+      (τ : ℝ)⁻¹ • x := by
+  have heq : (fun z ↦ (TauCeti.moreauYosida zeroIndicator τ z).toReal) =
+      fun z : H ↦ (τ : ℝ)⁻¹ / 2 * ‖z‖ ^ 2 + 0 := by
+    ext z
+    rw [moreauYosida_zeroIndicator_of_pos hτ z, EReal.toReal_coe]
+    have hτ_pos : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
+    field_simp [hτ_pos.ne']
+    ring
+  rw [heq, TauCeti.gradient_mul_norm_sq_add]
+
+/-- **Positivity sharpness witness**: on any nontrivial complete real inner product space $H$,
+strict positivity of the step-size parameter is genuinely indispensable:
+1. For the quadratic potential $\varphi(z) = \frac{1}{2}\|z\|^2$ and $x \neq 0$, the map
+   $s \mapsto \mathrm{re}(e_{s_+}\varphi(x))$ fails to be differentiable at $r = 0$ (and hence the
+   joint map $(s, y) \mapsto \mathrm{re}(e_{s_+}\varphi(y))$ fails to be Fréchet differentiable at
+   $(0, x)$), and the parameter derivative formula
+   $\frac{\mathrm{d}}{\mathrm{d}s}\mathrm{re}(e_{s_+}\varphi(x)) =
+   -\frac{1}{2}\|\nabla(e_{r_+}\varphi)(x)\|^2$ fails at every $r \le 0$.
+2. For the proper, convex, lower semicontinuous indicator potential $\psi = \iota_{\{0\}}$
+   (globally minimized at $0$) and $x \neq 0$, we have $e_0\psi(x) = +\infty$,
+   $\|\nabla(e_r\psi)(x)\| \to +\infty$ as $r \to 0^+$, no finite constant can replace the
+   singular factors $r^{-1}$, $2/\tau_2$, or $\tau_0^{-1}$ uniformly as the step size approaches
+   $0^+$, and $(r, y) \mapsto \nabla(e_{r_+}\psi)(y)$ cannot be continuous on $[0, +\infty) \times
+   H$. -/
 theorem exists_nontrivial_not_moreauParameter_of_nonpos (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] [Nontrivial H] :
     let φ : H → EReal := fun z ↦ ((‖z‖ ^ 2 / 2 : ℝ) : EReal)
-    IsProperPotential φ ∧ Convex ℝ {q : H × ℝ | φ q.1 ≤ q.2} ∧ LowerSemicontinuous φ ∧
+    (IsProperPotential φ ∧ Convex ℝ {q : H × ℝ | φ q.1 ≤ q.2} ∧ LowerSemicontinuous φ ∧
       IsMinOn φ Set.univ 0 ∧
       ∃ x : H, x ≠ 0 ∧
+        ¬ DifferentiableAt ℝ (fun s : ℝ ↦ (TauCeti.moreauYosida φ s.toNNReal x).toReal) 0 ∧
+        ¬ DifferentiableAt ℝ
+          (fun p : ℝ × H ↦ (TauCeti.moreauYosida φ p.1.toNNReal p.2).toReal) (0, x) ∧
         (∀ r ≤ (0 : ℝ), ¬ HasDerivAt (fun s : ℝ ↦ (TauCeti.moreauYosida φ s.toNNReal x).toReal)
           (-(1 / 2 : ℝ) * ‖gradient (fun z ↦ (TauCeti.moreauYosida φ r.toNNReal z).toReal) x‖ ^ 2)
-          r) ∧
-        ¬ (‖gradient (fun z ↦ (TauCeti.moreauYosida φ (0 : ℝ).toNNReal z).toReal) x‖ ≤
-          (0 : ℝ)⁻¹ * ‖x - 0‖) ∧
-        (∀ {τ₁ : ℝ≥0}, 0 < τ₁ →
-          ¬ (‖gradient (fun z ↦ (TauCeti.moreauYosida φ τ₁ z).toReal) x -
-              gradient (fun z ↦ (TauCeti.moreauYosida φ 0 z).toReal) x‖ ≤
-            (2 / ((0 : ℝ≥0) : ℝ)) * |(τ₁ : ℝ) - (0 : ℝ≥0)| *
-              ‖gradient (fun z ↦ (TauCeti.moreauYosida φ τ₁ z).toReal) x‖)) ∧
-        (∀ {τ : ℝ≥0}, 0 < τ →
-          ¬ (‖gradient (fun z ↦ (TauCeti.moreauYosida φ τ z).toReal) x‖ ≤
-            ‖gradient (fun z ↦ (TauCeti.moreauYosida φ 0 z).toReal) 0‖ +
-              ((0 : ℝ≥0) : ℝ)⁻¹ * ‖x‖)) := by
-  refine ⟨isProperPotential_half_norm_sq, convex_epigraph_half_norm_sq, lsc_half_norm_sq,
-    isMinOn_univ_iff.2 fun z ↦ EReal.coe_le_coe_iff.2 (by
-      simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div]
-      positivity), ?_⟩
+          r)) ∧
+    (∃ ψ : H → EReal, IsProperPotential ψ ∧ Convex ℝ {q : H × ℝ | ψ q.1 ≤ q.2} ∧
+      LowerSemicontinuous ψ ∧ IsMinOn ψ Set.univ 0 ∧
+      ∃ x : H, x ≠ 0 ∧
+        TauCeti.moreauYosida ψ 0 x = ⊤ ∧
+        Tendsto
+          (fun r : ℝ ↦ ‖gradient (fun z ↦ (TauCeti.moreauYosida ψ r.toNNReal z).toReal) x‖)
+          (𝓝[>] 0) atTop ∧
+        (∀ C : ℝ, ∃ r : ℝ, 0 < r ∧
+          C * ‖x - 0‖ < ‖gradient (fun z ↦ (TauCeti.moreauYosida ψ r.toNNReal z).toReal) x‖) ∧
+        (∀ {τ₁ : ℝ≥0}, 0 < τ₁ → ∀ C : ℝ, ∃ τ₂ : ℝ≥0, 0 < τ₂ ∧
+          C * |(τ₁ : ℝ) - τ₂| *
+              ‖gradient (fun z ↦ (TauCeti.moreauYosida ψ τ₁ z).toReal) x‖ <
+            ‖gradient (fun z ↦ (TauCeti.moreauYosida ψ τ₁ z).toReal) x -
+              gradient (fun z ↦ (TauCeti.moreauYosida ψ τ₂ z).toReal) x‖) ∧
+        (∀ A B : ℝ, ∃ τ : ℝ≥0, 0 < τ ∧
+          A + B * ‖x‖ < ‖gradient (fun z ↦ (TauCeti.moreauYosida ψ τ z).toReal) x‖) ∧
+        ¬ ContinuousOn
+          (fun p : ℝ × H ↦ gradient (fun z ↦ (TauCeti.moreauYosida ψ p.1.toNNReal z).toReal) p.2)
+          (Ici 0 ×ˢ Set.univ)) := by
   obtain ⟨x, hx⟩ := exists_ne (0 : H)
   have hx_pos : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hg0 : gradient (fun z ↦ (TauCeti.moreauYosida
-      (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) 0 z).toReal) x = x := by
-    simpa using gradient_toReal_moreauYosida_half_norm_sq 0 x
-  have hg0_at0 : gradient (fun z ↦ (TauCeti.moreauYosida
-      (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) 0 z).toReal) 0 = 0 := by
-    simpa using gradient_toReal_moreauYosida_half_norm_sq 0 (0 : H)
-  refine ⟨x, hx, fun r hr hderiv ↦ ?_, ?_, fun {τ₁} hτ₁ ↦ ?_, fun {τ} hτ ↦ ?_⟩
-  · have hr_nn : r.toNNReal = 0 := Real.toNNReal_of_nonpos hr
-    have hconst : (fun s : ℝ ↦ (TauCeti.moreauYosida
-        (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) =ᶠ[𝓝[Iic 0] r]
-        fun _ ↦ ‖x‖ ^ 2 / 2 := by
-      filter_upwards [self_mem_nhdsWithin] with s (hs : s ≤ 0)
-      rw [Real.toNNReal_of_nonpos hs, TauCeti.moreauYosida_half_norm_sq]
-      simp
-    have hval : (TauCeti.moreauYosida (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal))
-        r.toNNReal x).toReal = ‖x‖ ^ 2 / 2 := by
-      rw [hr_nn, TauCeti.moreauYosida_half_norm_sq]; simp
-    have h0 := (hasDerivWithinAt_const r (Iic 0) (‖x‖ ^ 2 / 2)).congr_of_eventuallyEq hconst hval
-    have hud : UniqueDiffWithinAt ℝ (Iic 0) r :=
-      (uniqueDiffWithinAt_Iic r).mono (Iic_subset_Iic.2 hr)
-    have huniq := (hderiv.hasDerivWithinAt.derivWithin hud).symm.trans (h0.derivWithin hud)
-    rw [hr_nn, hg0] at huniq
-    have hsq_pos : 0 < (1 / 2 : ℝ) * ‖x‖ ^ 2 := by positivity
-    linarith
-  · simp only [Real.toNNReal_zero, hg0, inv_zero, zero_mul, not_le]
-    exact hx_pos
-  · have hτ₁_pos : (0 : ℝ) < τ₁ := NNReal.coe_pos.2 hτ₁
-    have hden : 1 + (τ₁ : ℝ) ≠ 0 := by positivity
-    rw [gradient_toReal_moreauYosida_half_norm_sq τ₁ x, hg0,
-      show (1 + (τ₁ : ℝ))⁻¹ • x - x = ((1 + (τ₁ : ℝ))⁻¹ - 1) • x by module,
-      show (1 + (τ₁ : ℝ))⁻¹ - 1 = -(τ₁ : ℝ) / (1 + (τ₁ : ℝ)) by field_simp [hden]; ring,
-      norm_smul, Real.norm_eq_abs, abs_div, abs_neg, abs_of_pos hτ₁_pos,
-      abs_of_pos (by positivity : 0 < 1 + (τ₁ : ℝ)), NNReal.coe_zero, div_zero, zero_mul,
-      zero_mul, not_le]
-    positivity
-  · have hτ_pos : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
-    rw [gradient_toReal_moreauYosida_half_norm_sq τ x, hg0_at0, norm_zero, zero_add,
-      NNReal.coe_zero, inv_zero, zero_mul, norm_smul,
-      Real.norm_of_nonneg (by positivity), not_le]
-    positivity
+  refine ⟨?_, ?_⟩
+  · refine ⟨isProperPotential_half_norm_sq, convex_epigraph_half_norm_sq, lsc_half_norm_sq,
+      isMinOn_univ_iff.2 fun z ↦ EReal.coe_le_coe_iff.2 (by
+        simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div]
+        positivity), x, hx, ?_⟩
+    have hg0 : gradient (fun z ↦ (TauCeti.moreauYosida
+        (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) 0 z).toReal) x = x := by
+      simpa using gradient_toReal_moreauYosida_half_norm_sq 0 x
+    have hval0 : (TauCeti.moreauYosida (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal))
+        (0 : ℝ).toNNReal x).toReal = ‖x‖ ^ 2 / 2 := by
+      rw [Real.toNNReal_zero, TauCeti.moreauYosida_half_norm_sq]; simp
+    have hnot_diff0 : ¬ DifferentiableAt ℝ (fun s : ℝ ↦ (TauCeti.moreauYosida
+        (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) 0 := by
+      intro hdiff
+      have hm := hdiff.hasDerivAt
+      have hleft_ev : (fun s : ℝ ↦ (TauCeti.moreauYosida
+          (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) =ᶠ[𝓝[Iic 0] 0]
+          fun _ ↦ ‖x‖ ^ 2 / 2 := by
+        filter_upwards [self_mem_nhdsWithin] with s (hs : s ≤ 0)
+        rw [Real.toNNReal_of_nonpos hs, TauCeti.moreauYosida_half_norm_sq]; simp
+      have hright_ev : (fun s : ℝ ↦ (TauCeti.moreauYosida
+          (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) =ᶠ[𝓝[Ici 0] 0]
+          fun s : ℝ ↦ ‖x‖ ^ 2 / (2 * (1 + s)) := by
+        filter_upwards [self_mem_nhdsWithin] with s (hs : 0 ≤ s)
+        rw [TauCeti.moreauYosida_half_norm_sq, Real.coe_toNNReal _ hs, EReal.toReal_coe]
+      have hd0 : deriv (fun s : ℝ ↦ (TauCeti.moreauYosida
+          (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) 0 = 0 := by
+        have h1 := (hasDerivWithinAt_const 0 (Iic 0) (‖x‖ ^ 2 / 2)).congr_of_eventuallyEq
+          hleft_ev hval0
+        exact (hm.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Iic 0)).symm.trans
+          (h1.derivWithin (uniqueDiffWithinAt_Iic 0))
+      have hd1 : deriv (fun s : ℝ ↦ (TauCeti.moreauYosida
+          (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) 0 =
+          -(1 / 2 : ℝ) * ‖x‖ ^ 2 := by
+        have hden : HasDerivAt (fun s : ℝ ↦ 2 * (1 + s)) 2 0 := by
+          simpa using (((hasDerivAt_const 0 (1 : ℝ)).add (hasDerivAt_id 0)).const_mul (2 : ℝ))
+        have hquot : HasDerivAt (fun s : ℝ ↦ ‖x‖ ^ 2 / (2 * (1 + s)))
+            (-(1 / 2 : ℝ) * ‖x‖ ^ 2) 0 := by
+          refine ((hasDerivAt_const 0 (‖x‖ ^ 2)).fun_div hden (by norm_num)).congr_deriv ?_
+          ring
+        have h2 := hquot.hasDerivWithinAt.congr_of_eventuallyEq hright_ev (by rw [hval0]; ring)
+        exact (hm.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici 0)).symm.trans
+          (h2.derivWithin (uniqueDiffWithinAt_Ici 0))
+      have hsq_pos : 0 < (1 / 2 : ℝ) * ‖x‖ ^ 2 := by positivity
+      linarith
+    refine ⟨hnot_diff0, fun hdiff ↦ hnot_diff0 ?_, fun r hr hderiv ↦ ?_⟩
+    · have hpair : DifferentiableAt ℝ (fun s : ℝ ↦ (s, x)) 0 :=
+        differentiableAt_fun_id.prodMk (differentiableAt_const x)
+      exact hdiff.comp (0 : ℝ) hpair
+    · have hr_nn : r.toNNReal = 0 := Real.toNNReal_of_nonpos hr
+      have hconst : (fun s : ℝ ↦ (TauCeti.moreauYosida
+          (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) s.toNNReal x).toReal) =ᶠ[𝓝[Iic 0] r]
+          fun _ ↦ ‖x‖ ^ 2 / 2 := by
+        filter_upwards [self_mem_nhdsWithin] with s (hs : s ≤ 0)
+        rw [Real.toNNReal_of_nonpos hs, TauCeti.moreauYosida_half_norm_sq]; simp
+      have hval : (TauCeti.moreauYosida (fun y : H ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal))
+          r.toNNReal x).toReal = ‖x‖ ^ 2 / 2 := by
+        rw [hr_nn, TauCeti.moreauYosida_half_norm_sq]; simp
+      have h0 := (hasDerivWithinAt_const r (Iic 0) (‖x‖ ^ 2 / 2)).congr_of_eventuallyEq hconst hval
+      have hud : UniqueDiffWithinAt ℝ (Iic 0) r :=
+        (uniqueDiffWithinAt_Iic r).mono (Iic_subset_Iic.2 hr)
+      have huniq := (hderiv.hasDerivWithinAt.derivWithin hud).symm.trans (h0.derivWithin hud)
+      rw [hr_nn, hg0] at huniq
+      have hsq_pos : 0 < (1 / 2 : ℝ) * ‖x‖ ^ 2 := by positivity
+      linarith
+  · obtain ⟨hprop, hconv, hlsc, hmin⟩ := zeroIndicator_proper_convex_lsc_min (H := H)
+    have htendsto : Tendsto
+        (fun r : ℝ ↦ ‖gradient (fun z ↦ (TauCeti.moreauYosida zeroIndicator r.toNNReal z).toReal)
+          x‖) (𝓝[>] 0) atTop := by
+      have hev : (fun r : ℝ ↦ r⁻¹ * ‖x‖) =ᶠ[𝓝[>] 0]
+          fun r : ℝ ↦ ‖gradient (fun z ↦ (TauCeti.moreauYosida zeroIndicator r.toNNReal z).toReal)
+            x‖ := by
+        filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
+        rw [gradient_toReal_moreauYosida_zeroIndicator (Real.toNNReal_pos.2 hr) x,
+          Real.coe_toNNReal _ hr.le, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr.le)]
+      exact (tendsto_inv_nhdsGT_zero.atTop_mul_const hx_pos).congr' hev
+    refine ⟨zeroIndicator, hprop, hconv, hlsc, hmin, x, hx,
+      moreauYosida_zeroIndicator_zero hx, htendsto, ?_, ?_, ?_, ?_⟩
+    · intro C
+      set r : ℝ := (max C 0 + 1)⁻¹
+      have hr : 0 < r := by positivity
+      refine ⟨r, hr, ?_⟩
+      rw [gradient_toReal_moreauYosida_zeroIndicator (Real.toNNReal_pos.2 hr) x,
+        Real.coe_toNNReal _ hr.le, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr.le),
+        sub_zero]
+      have hr_inv : r⁻¹ = max C 0 + 1 := inv_inv _
+      rw [hr_inv]
+      have hC : C < max C 0 + 1 := lt_of_le_of_lt (le_max_left C 0) (lt_add_one _)
+      exact mul_lt_mul_of_pos_right hC hx_pos
+    · intro τ₁ hτ₁ C
+      have hτ₁_pos : (0 : ℝ) < τ₁ := NNReal.coe_pos.2 hτ₁
+      set M : ℝ := max C 0 + 1 + (τ₁ : ℝ)⁻¹
+      have hM_pos : 0 < M := by positivity
+      set τ₂ : ℝ≥0 := ⟨M⁻¹, by positivity⟩
+      have hτ₂ : 0 < τ₂ := NNReal.coe_pos.1 (inv_pos.2 hM_pos)
+      have hτ₂_inv : (τ₂ : ℝ)⁻¹ = M := inv_inv M
+      have hlt_inv : (τ₁ : ℝ)⁻¹ < (τ₂ : ℝ)⁻¹ := by
+        rw [hτ₂_inv]; dsimp only [M]; linarith [le_max_right C 0]
+      have hτ₂_lt : (τ₂ : ℝ) < τ₁ := by
+        have h := inv_strictAnti₀ (inv_pos.2 hτ₁_pos) hlt_inv
+        rwa [inv_inv, inv_inv] at h
+      refine ⟨τ₂, hτ₂, ?_⟩
+      rw [gradient_toReal_moreauYosida_zeroIndicator hτ₁ x,
+        gradient_toReal_moreauYosida_zeroIndicator hτ₂ x,
+        show (τ₁ : ℝ)⁻¹ • x - (τ₂ : ℝ)⁻¹ • x = ((τ₁ : ℝ)⁻¹ - (τ₂ : ℝ)⁻¹) • x by module,
+        norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hτ₁_pos.le),
+        Real.norm_eq_abs, abs_of_neg (sub_neg.2 hlt_inv), neg_sub,
+        abs_of_pos (sub_pos.2 hτ₂_lt)]
+      have hsub_inv : (τ₂ : ℝ)⁻¹ - (τ₁ : ℝ)⁻¹ = max C 0 + 1 := by
+        rw [hτ₂_inv]; dsimp only [M]; ring
+      rw [hsub_inv]
+      have h1 : C * ((τ₁ : ℝ) - τ₂) * ((τ₁ : ℝ)⁻¹ * ‖x‖) ≤ max C 0 * ‖x‖ := by
+        have hτ₂_nonneg : (0 : ℝ) ≤ τ₂ := NNReal.coe_nonneg τ₂
+        have hmul : C * ((τ₁ : ℝ) - τ₂) ≤ max C 0 * (τ₁ : ℝ) := by
+          calc C * ((τ₁ : ℝ) - τ₂)
+              ≤ max C 0 * ((τ₁ : ℝ) - τ₂) :=
+                mul_le_mul_of_nonneg_right (le_max_left C 0) (sub_nonneg.2 hτ₂_lt.le)
+            _ ≤ max C 0 * (τ₁ : ℝ) :=
+                mul_le_mul_of_nonneg_left (by linarith) (le_max_right C 0)
+        calc C * ((τ₁ : ℝ) - τ₂) * ((τ₁ : ℝ)⁻¹ * ‖x‖)
+            ≤ max C 0 * (τ₁ : ℝ) * ((τ₁ : ℝ)⁻¹ * ‖x‖) :=
+              mul_le_mul_of_nonneg_right hmul (by positivity)
+          _ = max C 0 * ‖x‖ := by field_simp [hτ₁_pos.ne']
+      have h2 : max C 0 * ‖x‖ < (max C 0 + 1) * ‖x‖ := by nlinarith
+      linarith
+    · intro A B
+      set M : ℝ := (max A 0 + 1) / ‖x‖ + max B 0
+      have hM_pos : 0 < M := by positivity
+      set τ : ℝ≥0 := ⟨M⁻¹, by positivity⟩
+      have hτ : 0 < τ := NNReal.coe_pos.1 (inv_pos.2 hM_pos)
+      refine ⟨τ, hτ, ?_⟩
+      rw [gradient_toReal_moreauYosida_zeroIndicator hτ x, norm_smul,
+        Real.norm_of_nonneg (inv_nonneg.2 (NNReal.coe_nonneg τ))]
+      have hτ_inv : (τ : ℝ)⁻¹ = M := inv_inv M
+      rw [hτ_inv]
+      have hM_mul : M * ‖x‖ = max A 0 + 1 + max B 0 * ‖x‖ := by
+        dsimp only [M]; field_simp [hx_pos.ne']
+      rw [hM_mul]
+      have hA : A < max A 0 + 1 := lt_of_le_of_lt (le_max_left A 0) (lt_add_one _)
+      have hB : B * ‖x‖ ≤ max B 0 * ‖x‖ :=
+        mul_le_mul_of_nonneg_right (le_max_left B 0) hx_pos.le
+      linarith
+    · intro hcont
+      have hcat := hcont (0, x) ⟨le_rfl, Set.mem_univ x⟩
+      have hmaps : MapsTo (fun r : ℝ ↦ (r, x)) (Ioi 0) (Ici 0 ×ˢ Set.univ) :=
+        fun r hr ↦ ⟨le_of_lt hr, Set.mem_univ x⟩
+      have hcomp : Tendsto
+          (fun r : ℝ ↦ ‖gradient (fun z ↦ (TauCeti.moreauYosida zeroIndicator r.toNNReal z).toReal)
+            x‖)
+          (𝓝[>] 0)
+          (𝓝 ‖gradient (fun z ↦ (TauCeti.moreauYosida zeroIndicator (0 : ℝ).toNNReal z).toReal)
+            x‖) := by
+        have hpath : Tendsto (fun r : ℝ ↦ (r, x)) (𝓝[>] 0) (𝓝[Ici 0 ×ˢ Set.univ] (0, x)) :=
+          tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+            ((continuous_id.prodMk continuous_const).continuousAt.tendsto.mono_left
+              nhdsWithin_le_nhds)
+            (eventually_of_mem self_mem_nhdsWithin hmaps)
+        exact (hcat.tendsto.comp hpath).norm
+      exact not_tendsto_atTop_of_tendsto_nhds hcomp htendsto
 
 end Witnesses
 

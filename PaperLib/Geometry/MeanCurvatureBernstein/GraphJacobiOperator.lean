@@ -22,6 +22,8 @@ public section
 open Filter Function InnerProductSpace Matrix MeasureTheory Metric Module Set Topology
 open scoped ContDiff ENNReal Gradient Matrix NNReal RealInnerProductSpace
 
+open PaperLib.Geometry.MeanCurvatureBernstein (tangentialProj)
+
 namespace TauCeti
 
 /-! ### Section 1: Beltrami matrix, graphical Laplacian, IBP, and coordinate Laplacians -/

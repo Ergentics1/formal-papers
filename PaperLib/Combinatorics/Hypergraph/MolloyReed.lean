@@ -174,8 +174,9 @@ end MolloyReedPsi
 section BaseAndSharpness
 
 /-- Every `k`-uniform hypergraph with `k ≤ 2` is automatically linear. -/
-theorem isLinear_of_le_two {k : ℕ} {V : Type*} [DecidableEq V] (hk : k ≤ 2)
+theorem isLinear_of_le_two {k : ℕ} {V : Type*} (hk : k ≤ 2)
     (G : UniformHypergraph k V) : G.IsLinear := by
+  classical
   rw [isLinear_iff]
   intro e₁ he₁ e₂ he₂ hne
   by_contra! hgt
@@ -371,7 +372,7 @@ private lemma not_isLinear_paddedTriangleHypergraph {k t : ℕ} (hk : 3 ≤ k) (
         Finset (Fin 3 ⊕ Fin 3 × Fin t × Fin (k - 2))).card = 2 :=
       Finset.card_pair (by simp)
     exact hp.symm.trans_le (Finset.card_le_card hsub)
-  have hle1 := hlin he₀ he₁ hene
+  have hle1 := hlin.card_inter_le_one he₀ he₁ hene
   omega
 
 private lemma card_edges_le_chromaticIndex_of_not_disjoint {k : ℕ} {V : Type*}

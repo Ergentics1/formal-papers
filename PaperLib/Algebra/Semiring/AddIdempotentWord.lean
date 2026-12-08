@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.Semiring.AddIdempotent
+public import PaperLib.GroupTheory.Semigroup.Presentation
 public import Mathlib.Algebra.Free
 
 /-!
@@ -17,10 +18,9 @@ theorems (`AddIdempSemiring.satisfiesEquation_absorb_iff`, `AddIdempSemiring.der
 
 ## Main declarations
 
-- `FreeSemigroup.toList`, `FreeSemigroup.ofList`, `FreeSemigroup.last`, `FreeSemigroup.reverse`,
-  `FreeSemigroup.vars`, `FreeSemigroup.prependList`, `FreeSemigroup.appendList`,
-  `FreeSemigroup.wrapList`, `FreeSemigroup.toTerm`, `FreeSemigroup.realize_toTerm`,
-  `FreeSemigroup.varFinset_toTerm`.
+- `FreeSemigroup.ofList`, `FreeSemigroup.last`, `FreeSemigroup.vars`,
+  `FreeSemigroup.prependList`, `FreeSemigroup.appendList`, `FreeSemigroup.wrapList`,
+  `FreeSemigroup.toTerm`, `FreeSemigroup.realize_toTerm`, `FreeSemigroup.varFinset_toTerm`.
 - `AddIdempSemiring.mulFinset`, `AddIdempSemiring.NonemptyFinLang`,
   `FirstOrder.Language.Term.wordSupport`, `FirstOrder.Language.Term.varFinset_eq_biUnion_vars`,
   `FirstOrder.Language.Term.IsProper`, `FirstOrder.Language.Term.linearVars`,
@@ -47,25 +47,6 @@ open FirstOrder FirstOrder.Language
 namespace FreeSemigroup
 section WordAPI
 variable {α : Type*}
-
-/-- Underlying nonempty list of letters of a word `w : FreeSemigroup α`. -/
-def toList (w : FreeSemigroup α) : List α := w.head :: w.tail
-
-theorem toList_def (w : FreeSemigroup α) : w.toList = w.head :: w.tail := rfl
-
-@[simp, grind =] theorem toList_of (a : α) : (FreeSemigroup.of a).toList = [a] := rfl
-
-@[simp, grind =] theorem toList_mul (u v : FreeSemigroup α) :
-    (u * v).toList = u.toList ++ v.toList := rfl
-
-@[simp] theorem toList_ne_nil (w : FreeSemigroup α) : w.toList ≠ [] := List.cons_ne_nil _ _
-
-@[simp, grind =] theorem length_toList (w : FreeSemigroup α) : w.toList.length = w.length := by
-  simp [toList_def, FreeSemigroup.length]
-
-/-- `FreeSemigroup.toList` is injective. -/
-theorem toList_injective : Function.Injective (toList (α := α)) := fun _ _ h ↦
-  FreeSemigroup.ext (List.cons.inj h).1 (List.cons.inj h).2
 
 /-- Construct a word `FreeSemigroup α` from a nonempty list `l : List α` (`hl : l ≠ []`). -/
 def ofList (l : List α) (hl : l ≠ []) : FreeSemigroup α :=
@@ -95,30 +76,6 @@ theorem last_def (w : FreeSemigroup α) : w.last = w.toList.getLast w.toList_ne_
 @[simp, grind =] theorem last_mul (u v : FreeSemigroup α) : (u * v).last = v.last := by
   simp [last_def, List.getLast_append_of_ne_nil]
 
-/-- Reversal of a nonempty word `w : FreeSemigroup α`. -/
-def reverse (w : FreeSemigroup α) : FreeSemigroup α :=
-  match h : w.toList.reverse with
-  | [] => False.elim ((List.reverse_ne_nil_iff.mpr w.toList_ne_nil) h) | a :: t => ⟨a, t⟩
-
-theorem reverse_def (w : FreeSemigroup α) :
-    w.reverse = match h : w.toList.reverse with
-      | [] => False.elim ((List.reverse_ne_nil_iff.mpr w.toList_ne_nil) h) | a :: t => ⟨a, t⟩ := rfl
-
-@[simp, grind =] theorem toList_reverse (w : FreeSemigroup α) :
-    w.reverse.toList = w.toList.reverse := by
-  unfold reverse; split
-  next h => exact False.elim ((List.reverse_ne_nil_iff.mpr w.toList_ne_nil) h)
-  next _ _ h => exact h.symm
-
-@[simp, grind =] theorem reverse_of (a : α) :
-    (FreeSemigroup.of a).reverse = FreeSemigroup.of a := toList_injective (by simp)
-
-@[simp, grind =] theorem reverse_mul (u v : FreeSemigroup α) :
-    (u * v).reverse = v.reverse * u.reverse := toList_injective (by simp)
-
-@[simp] theorem reverse_reverse (w : FreeSemigroup α) : w.reverse.reverse = w :=
-  toList_injective (by simp)
-
 @[simp, grind =] theorem head_reverse (w : FreeSemigroup α) : w.reverse.head = w.last := by
   have h1 : w.reverse.toList.head w.reverse.toList_ne_nil = w.reverse.head := rfl
   have h2 : w.reverse.toList.head w.reverse.toList_ne_nil =
@@ -128,9 +85,6 @@ theorem reverse_def (w : FreeSemigroup α) :
 
 @[simp, grind =] theorem last_reverse (w : FreeSemigroup α) : w.reverse.last = w.head := by
   simpa using (head_reverse w.reverse).symm
-
-@[simp, grind =] theorem length_reverse (w : FreeSemigroup α) : w.reverse.length = w.length := by
-  rw [← length_toList, toList_reverse, List.length_reverse, length_toList]
 
 /-- Finite set of letters occurring in a nonempty word `w : FreeSemigroup α`. -/
 def vars [DecidableEq α] (w : FreeSemigroup α) : Finset α := w.toList.toFinset

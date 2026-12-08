@@ -721,7 +721,8 @@ private lemma mongeAmpere_boost_two_to_three
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hfd2 := fderiv_fderiv_diffQuot hΩ hu2 (h4r_sub hx4) (h4r_sub hxh4)
+        have hfd2 := PaperLib.Geometry.AffineDifferentialGeometry.fderiv_fderiv_diffQuot
+          hΩ hu2 (h4r_sub hx4) (h4r_sub hxh4)
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
         simp only [smul_eq_mul, a_seq, M_seg, Matrix.of_apply, hfd2, Hmat]
         ring

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.GameTheory.VariationalInequality
+public import PaperLib.Topology.PL.Interval
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
@@ -101,15 +102,6 @@ theorem isConvexPolyhedron_iff_exists_inner_le [FiniteDimensional ℝ E] {P : Se
     exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
   · rintro ⟨m, a, b, rfl⟩
     exact isConvexPolyhedron_halfspaceInter a b
-
-/-- Every closed interval `Set.Icc a b` in `ℝ` is a convex polyhedron. -/
-theorem isConvexPolyhedron_Icc (a b : ℝ) : IsConvexPolyhedron (Set.Icc a b) := by
-  let g : Bool → (ℝ →ᴬ[ℝ] ℝ) := fun s ↦
-    if s then ContinuousAffineMap.const ℝ ℝ a - (ContinuousLinearMap.id ℝ ℝ).toContinuousAffineMap
-    else (ContinuousLinearMap.id ℝ ℝ).toContinuousAffineMap - ContinuousAffineMap.const ℝ ℝ b
-  convert isConvexPolyhedron_setOf_forall g using 1
-  ext x
-  simp [g, Bool.forall_bool, and_comm]
 
 /-- Every coordinate box `{x | ∀ i, l i ≤ x i ∧ x i ≤ u i}` in `EuclideanSpace ℝ (Fin n)` is a
 convex polyhedron. -/

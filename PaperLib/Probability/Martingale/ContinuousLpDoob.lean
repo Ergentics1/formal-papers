@@ -133,7 +133,7 @@ private lemma lintegral_biSup_finset_rpow_le {Ω : Type*} {mΩ : MeasurableSpace
   have hY_nn : ∀ k, 0 ≤ᵐ[P] Y k := fun k ↦ hX_nn (τ k) (hτ_le k)
   have hYm : MemLp (Y m) (ENNReal.ofReal p) P := by
     simpa only [Y, hτ_m] using hXT
-  have hint_le := hY.integral_rpow_partialSups_le hY_nn hp hYm
+  have hint_le := hY.integral_rpow_partialSups_le (hY_nn m) hp hYm
   have hYm_eq : Y m = X T := by
     ext ω
     simp only [Y, hτ_m]

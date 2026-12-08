@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Geometry.Convex.Blaschke
+public import PaperLib.Geometry.Convex.ConvexJoin
+public import PaperLib.Geometry.Convex.MixedVolume.SupportCalculus
 public import PaperLib.Geometry.Convex.SupportFunction
+public import PaperLib.Geometry.Convex.Tomography.Diameter
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Average
@@ -96,14 +99,6 @@ section InnerSupportRegularity
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Subadditivity of the inner support function:
-$\sigma_C(x + y) \le \sigma_C(x) + \sigma_C(y)$. -/
-theorem innerSupportFun_add_le (C : ConvexBody E) (x y : E) :
-    C.innerSupportFun (x + y) ≤ C.innerSupportFun x + C.innerSupportFun y :=
-  C.innerSupportFun_le_iff.mpr fun u hu ↦ by
-    rw [inner_add_right]
-    exact add_le_add (C.inner_le_innerSupportFun x hu) (C.inner_le_innerSupportFun y hu)
-
 /-- Convexity of the inner support function $\sigma_C \colon E \to \mathbb{R}$ on $E$. -/
 theorem convexOn_innerSupportFun (C : ConvexBody E) : ConvexOn ℝ univ C.innerSupportFun :=
   ⟨convex_univ, fun x _ y _ a b ha hb _ ↦
@@ -163,27 +158,6 @@ theorem abs_innerSupportFun_sub_le_dist (C₁ C₂ : ConvexBody E) {y : E} (hy :
     |C₁.innerSupportFun y - C₂.innerSupportFun y| ≤ dist C₁ C₂ :=
   (abs_innerSupportFun_sub_le_dist_mul_norm C₁ C₂ y).trans
     (mul_le_of_le_one_right dist_nonneg hy)
-
-/-- Inner support function of a singleton convex body `{u₀}`. -/
-@[simp, grind =]
-theorem innerSupportFun_singleton (u₀ y : E) :
-    (singleton u₀).innerSupportFun y = ⟪u₀, y⟫ := by
-  rw [innerSupportFun_def, coe_singleton, image_singleton, csSup_singleton]
-
-/-- Minkowski additivity of the inner support function. -/
-@[simp, grind =]
-theorem innerSupportFun_add (C₁ C₂ : ConvexBody E) (y : E) :
-    (C₁ + C₂).innerSupportFun y = C₁.innerSupportFun y + C₂.innerSupportFun y := by
-  refine le_antisymm ((C₁ + C₂).innerSupportFun_le_iff.mpr ?_) ?_
-  · rintro _ ⟨u₁, hu₁, u₂, hu₂, rfl⟩
-    rw [inner_add_left]
-    exact add_le_add (C₁.inner_le_innerSupportFun y hu₁) (C₂.inner_le_innerSupportFun y hu₂)
-  · obtain ⟨u₁, hu₁, h₁⟩ := C₁.exists_mem_inner_eq_innerSupportFun y
-    obtain ⟨u₂, hu₂, h₂⟩ := C₂.exists_mem_inner_eq_innerSupportFun y
-    calc C₁.innerSupportFun y + C₂.innerSupportFun y = ⟪u₁ + u₂, y⟫ := by
-          rw [inner_add_left, h₁, h₂]
-      _ ≤ (C₁ + C₂).innerSupportFun y :=
-          (C₁ + C₂).inner_le_innerSupportFun y (add_mem_add hu₁ hu₂)
 
 /-- Nonnegative dilation homogeneity of the inner support function:
 $\sigma_{c C}(y) = c \, \sigma_C(y)$ for $c \ge 0$. -/

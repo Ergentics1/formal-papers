@@ -581,12 +581,65 @@ theorem PosSemidef.map_re [Finite I] {K : Matrix I I ℂ} (hK : K.PosSemidef) :
 
 /-- Complexifying a real positive-semidefinite matrix via `Complex.ofReal` preserves `PosSemidef`.
 -/
-theorem PosSemidef.map_ofReal [Finite I] {A : Matrix I I ℝ} (hA : A.PosSemidef) :
+theorem PosSemidef.map_ofReal {A : Matrix I I ℝ} (hA : A.PosSemidef) :
     (A.map Complex.ofReal).PosSemidef := by
-  have := Fintype.ofFinite I
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hA.isHermitian.map_ofReal fun x ↦ ?_
-  rw [hA.isHermitian.isSymm.star_dotProduct_map_ofReal_mulVec_eq_ofReal x]
-  exact Complex.zero_le_real.mpr (hA.complexQuadForm_nonneg x)
+  refine ⟨hA.isHermitian.map_ofReal, fun x ↦ ?_⟩
+  let u : I →₀ ℝ := x.mapRange Complex.re rfl
+  let v : I →₀ ℝ := x.mapRange Complex.im rfl
+  have hsym (i j : I) : A j i = A i j := by
+    have := congrFun (congrFun hA.isHermitian.eq i) j
+    simpa [conjTranspose_apply] using this
+  have hu_supp : u.support ⊆ x.support := Finsupp.support_mapRange
+  have hv_supp : v.support ⊆ x.support := Finsupp.support_mapRange
+  have hu_eval (i : I) : u i = (x i).re := rfl
+  have hv_eval (i : I) : v i = (x i).im := rfl
+  have hquad_u : (u.sum fun i ui ↦ u.sum fun j uj ↦ star ui * A i j * uj) =
+      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).re := by
+    rw [Finsupp.sum_of_support_subset u hu_supp _ (fun _ _ ↦ by simp)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finsupp.sum_of_support_subset u hu_supp _ (fun _ _ ↦ by simp)]
+    simp only [star_trivial, hu_eval]
+  have hquad_v : (v.sum fun i vi ↦ v.sum fun j vj ↦ star vi * A i j * vj) =
+      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).im := by
+    rw [Finsupp.sum_of_support_subset v hv_supp _ (fun _ _ ↦ by simp)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finsupp.sum_of_support_subset v hv_supp _ (fun _ _ ↦ by simp)]
+    simp only [star_trivial, hv_eval]
+  have hcross :
+      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).im =
+        ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).re := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hsym i j]; ring
+  have hquad_x :
+      (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * (A.map Complex.ofReal) i j * xj) =
+        (((u.sum fun i ui ↦ u.sum fun j uj ↦ star ui * A i j * uj) +
+          (v.sum fun i vi ↦ v.sum fun j vj ↦ star vi * A i j * vj) : ℝ) : ℂ) := by
+    rw [hquad_u, hquad_v]
+    simp only [Finsupp.sum, map_apply]
+    apply Complex.ext
+    · rw [Complex.re_sum, Complex.ofReal_re, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Complex.re_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      simp only [Complex.mul_re, Complex.mul_im, Complex.star_def, Complex.conj_re,
+        Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
+      ring
+    · rw [Complex.im_sum, Complex.ofReal_im]
+      have hterm :
+          (∑ i ∈ x.support, (∑ j ∈ x.support, star (x i) * ↑(A i j) * x j).im) =
+            (∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).im) -
+              ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).re := by
+        rw [← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Complex.im_sum, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        simp only [Complex.mul_im, Complex.mul_re, Complex.star_def, Complex.conj_re,
+          Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
+        ring
+      rw [hterm, hcross, sub_self]
+  rw [hquad_x]
+  exact Complex.zero_le_real.mpr (add_nonneg (hA.2 u) (hA.2 v))
 
 /-- Complexification preserves and reflects positive semidefiniteness for real matrices. -/
 @[simp, grind =]

@@ -252,10 +252,11 @@ end CombinatorialRectangles
 section InteractiveProtocols
 
 /-- A $c$-bit two-player deterministic interactive blackboard protocol on input domains $X, Y$ and
-output codomain $Z$. -/
+output codomain $Z$, with adaptive speaker selection depending on the prior transcript. -/
 @[ext] structure InteractiveProtocol (X Y Z : Type*) (c : ℕ) where
-  /-- Indicator specifying whether Alice (`Bool.true`) or Bob (`Bool.false`) speaks in round $t$. -/
-  aliceSpeaks : Fin c → Bool
+  /-- Adaptive speaker indicator at round $t$: `Bool.true` if Alice speaks, `Bool.false` if Bob
+  speaks, given the prior $t$-bit transcript. -/
+  aliceSpeaks : ∀ t : Fin c, (Fin t.1 → Bool) → Bool
   /-- Alice's next-bit function at round $t$ given her input in $X$ and prior transcript. -/
   aliceBit : ∀ t : Fin c, X → (Fin t.1 → Bool) → Bool
   /-- Bob's next-bit function at round $t$ given his input in $Y$ and prior transcript. -/
@@ -290,12 +291,13 @@ lemma prefixTranscript_apply_castLE {m r : ℕ} (hr : r ≤ m) (τ : Fin m → B
 $(x, y)$ and prior transcript `hist`. -/
 def InteractiveProtocol.stepBit (P : InteractiveProtocol X Y Z c) (x : X) (y : Y)
     (t : Fin c) (hist : Fin t.1 → Bool) : Bool :=
-  if P.aliceSpeaks t then P.aliceBit t x hist else P.bobBit t y hist
+  if P.aliceSpeaks t hist then P.aliceBit t x hist else P.bobBit t y hist
 
 /-- Unfolding formula for `InteractiveProtocol.stepBit` selecting Alice's or Bob's next bit. -/
 @[simp, grind =] lemma InteractiveProtocol.stepBit_eq (P : InteractiveProtocol X Y Z c)
     (x : X) (y : Y) (t : Fin c) (hist : Fin t.1 → Bool) :
-    P.stepBit x y t hist = if P.aliceSpeaks t then P.aliceBit t x hist else P.bobBit t y hist := rfl
+    P.stepBit x y t hist =
+      if P.aliceSpeaks t hist then P.aliceBit t x hist else P.bobBit t y hist := rfl
 
 /-- Partial transcript of length $m \le c$ produced recursively by $P$ on inputs
 $(x, y) \in X \times Y$. -/
@@ -416,7 +418,7 @@ theorem InteractiveProtocol.isCrossClosed_partialTranscript_eq
     · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.2 hi)
       subst him
       rw [P.partialTranscript_succ_self x₁ y₂ m hm, h₁₂Prev]
-      cases hspeak : P.aliceSpeaks ⟨m, hm⟩
+      cases hspeak : P.aliceSpeaks ⟨m, hm⟩ σPrev
       · have hb := congr_fun h₂ ⟨m, Nat.lt_succ_self m⟩
         rw [P.partialTranscript_succ_self x₂ y₂ m hm, h₂Prev] at hb
         simpa [InteractiveProtocol.stepBit_eq, hspeak] using hb
@@ -927,7 +929,7 @@ computing $2$-bit equality $\mathsf{EQ}_2$. -/
 lemma exists_interactiveProtocol_computes :
     ∃ P : InteractiveProtocol (Fin 2 → Bool) (Fin 2 → Bool) Bool 4,
       P.Computes (eqBitString 2) :=
-  ⟨⟨fun t ↦ decide (t.1 < 2), fun t x _ ↦ if t.1 = 0 then x 0 else x 1,
+  ⟨⟨fun t _ ↦ decide (t.1 < 2), fun t x _ ↦ if t.1 = 0 then x 0 else x 1,
     fun t y _ ↦ if t.1 = 2 then y 0 else y 1,
     fun τ ↦ decide (τ 0 = τ 2 ∧ τ 1 = τ 3)⟩, fun x y ↦ by
     simp [InteractiveProtocol.transcript_eq, InteractiveProtocol.partialTranscript_succ,
@@ -938,7 +940,7 @@ that fails to compute $\mathsf{EQ}_2$. -/
 lemma exists_not_interactiveProtocol_computes :
     ∃ P : InteractiveProtocol (Fin 2 → Bool) (Fin 2 → Bool) Bool 1,
       ¬ P.Computes (eqBitString 2) := by
-  refine ⟨⟨fun _ ↦ true, fun _ x _ ↦ x 0, fun _ y _ ↦ y 0, fun _ ↦ false⟩, fun h ↦ ?_⟩
+  refine ⟨⟨fun _ _ ↦ true, fun _ x _ ↦ x 0, fun _ y _ ↦ y 0, fun _ ↦ false⟩, fun h ↦ ?_⟩
   have hf := h (fun _ ↦ false) (fun _ ↦ false)
   simp at hf
 

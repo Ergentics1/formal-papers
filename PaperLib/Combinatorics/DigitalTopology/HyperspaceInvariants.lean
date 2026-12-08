@@ -401,18 +401,17 @@ variable {V : Type*}
 `G.AdjOrEq d x` for some `d ∈ D`. -/
 theorem isDominatingSet_iff_forall_exists_adjOrEq {G : SimpleGraph V} {D : Set V} :
     G.IsDominatingSet D ↔ ∀ x : V, ∃ d ∈ D, G.AdjOrEq d x := by
-  rw [G.isDominatingSet_iff D]
+  rw [isDominatingSet_iff]
   constructor
   · intro hD x
-    by_cases hx : x ∈ D
+    rcases hD x with hx | ⟨d, hd, hxd⟩
     · exact ⟨x, hx, adjOrEq_refl G x⟩
-    · obtain ⟨d, hd, hxd⟩ := hD x hx
-      exact ⟨d, hd, adjOrEq_iff.mpr (Or.inl hxd.symm)⟩
-  · intro h x hx
+    · exact ⟨d, hd, adjOrEq_iff.mpr (Or.inl hxd.symm)⟩
+  · intro h x
     obtain ⟨d, hd, hdx⟩ := h x
     rcases adjOrEq_iff.mp hdx with hadj | rfl
-    · exact ⟨d, hd, hadj.symm⟩
-    · exact False.elim (hx hd)
+    · exact Or.inr ⟨d, hd, hadj.symm⟩
+    · exact Or.inl hd
 
 /-- A subset `D : Set V` dominates `G` if and only if
 `{ A : NonemptyFinset V | (A.toSet ∩ D).Nonempty }` dominates `G.hyperspaceGraph`. -/

@@ -56,8 +56,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
-omit [FiniteDimensional ℂ E] in
-private lemma eval₂_neg_J_left (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
+private lemma eval₂_neg_J_left (hσ : σ.IsKahlerForm E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     σ.eval₂ x (-(SmoothAlmostComplexStructure.ofComplexManifold E M x u)) v =
       σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v) := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
@@ -65,8 +64,7 @@ private lemma eval₂_neg_J_left (hσ : σ.IsKahler E) (x : M) (u v : TangentSpa
   rw [J.apply_apply, SmoothBundleForm.eval₂_neg_right] at h1
   rw [SmoothBundleForm.eval₂_neg_left, h1]
 
-omit [FiniteDimensional ℂ E] in
-private lemma eval₂_apply_J_symm (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
+private lemma eval₂_apply_J_symm (hσ : σ.IsKahlerForm E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v) =
       σ.eval₂ x v (SmoothAlmostComplexStructure.ofComplexManifold E M x u) := by
   rw [← eval₂_neg_J_left hσ x u v, SmoothBundleForm.eval₂_neg_left,
@@ -74,7 +72,7 @@ private lemma eval₂_apply_J_symm (hσ : σ.IsKahler E) (x : M) (u v : TangentS
 
 /-- The smooth Riemannian metric `g_σ(u, v) = σ(u, J_M v)` induced by a Kähler form `σ` on a
 finite-dimensional complex manifold `M`. -/
-def toContMDiffRiemannianMetric (hσ : σ.IsKahler E) :
+def toContMDiffRiemannianMetric (hσ : σ.IsKahlerForm E) :
     Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
@@ -92,7 +90,7 @@ def toContMDiffRiemannianMetric (hσ : σ.IsKahler E) :
 
 /-- Pointwise inner product of the Kähler metric: `g_σ(u, v) = σ(u, J_M v)`. -/
 @[simp]
-theorem toContMDiffRiemannianMetric_inner (hσ : σ.IsKahler E) (x : M)
+theorem toContMDiffRiemannianMetric_inner (hσ : σ.IsKahlerForm E) (x : M)
     (u v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.toContMDiffRiemannianMetric.inner x u v =
       σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v) := by
@@ -104,7 +102,7 @@ theorem toContMDiffRiemannianMetric_inner (hσ : σ.IsKahler E) (x : M)
   exact eval₂_neg_J_left hσ x u v
 
 /-- Scaling a Kähler form by `c > 0` rescales its Riemannian metric by the constant `c`. -/
-theorem toContMDiffRiemannianMetric_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) :
+theorem toContMDiffRiemannianMetric_smul_of_pos (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 < c) :
     (hσ.smul_of_pos hc).toContMDiffRiemannianMetric =
       hσ.toContMDiffRiemannianMetric.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc := by
   ext x u v
@@ -113,7 +111,7 @@ theorem toContMDiffRiemannianMetric_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} 
 
 /-- The canonical complex structure of `M` pulled back to
 `WithMetric hσ.toContMDiffRiemannianMetric`. -/
-def withMetricComplexStructure (hσ : σ.IsKahler E) :
+def withMetricComplexStructure (hσ : σ.IsKahlerForm E) :
     SmoothAlmostComplexStructure 𝓘(ℝ, E) (WithMetric hσ.toContMDiffRiemannianMetric) :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   (SmoothAlmostComplexStructure.ofComplexManifold E M).pullback
@@ -121,7 +119,7 @@ def withMetricComplexStructure (hσ : σ.IsKahler E) :
 
 /-- The differential of `WithMetric.ofWithMetric` intertwines `withMetricComplexStructure` with
 `ofComplexManifold E M`. -/
-theorem mfderiv_ofWithMetric_withMetricComplexStructure (hσ : σ.IsKahler E)
+theorem mfderiv_ofWithMetric_withMetricComplexStructure (hσ : σ.IsKahlerForm E)
     (x : WithMetric hσ.toContMDiffRiemannianMetric) (v : TangentSpace 𝓘(ℝ, E) x) :
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (hσ.withMetricComplexStructure x v) =
       SmoothAlmostComplexStructure.ofComplexManifold E M x.ofWithMetric
@@ -131,7 +129,7 @@ theorem mfderiv_ofWithMetric_withMetricComplexStructure (hσ : σ.IsKahler E)
     (WithMetric.diffeomorph hσ.toContMDiffRiemannianMetric ∞) x v
   rwa [WithMetric.coe_diffeomorph] at h
 
-private lemma withMetricComplexStructure_toWithMetric (hσ : σ.IsKahler E) (x : M)
+private lemma withMetricComplexStructure_toWithMetric (hσ : σ.IsKahlerForm E) (x : M)
     (v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.withMetricComplexStructure (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric x)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric) x v) =
@@ -147,7 +145,7 @@ private lemma withMetricComplexStructure_toWithMetric (hσ : σ.IsKahler E) (x :
 
 /-- On `WithMetric hσ.toContMDiffRiemannianMetric`, `withMetricComplexStructure` is
 Riemannian-Hermitian. -/
-theorem isRiemannianHermitian_withMetricComplexStructure (hσ : σ.IsKahler E) :
+theorem isRiemannianHermitian_withMetricComplexStructure (hσ : σ.IsKahlerForm E) :
     let _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     hσ.withMetricComplexStructure.IsRiemannianHermitian := by
   dsimp only; have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -159,7 +157,7 @@ theorem isRiemannianHermitian_withMetricComplexStructure (hσ : σ.IsKahler E) :
 
 /-- The fundamental two-form of `withMetricComplexStructure` is the pullback of `σ` along
 `WithMetric.diffeomorph`. -/
-theorem fundamentalTwoForm_withMetricComplexStructure (hσ : σ.IsKahler E) :
+theorem fundamentalTwoForm_withMetricComplexStructure (hσ : σ.IsKahlerForm E) :
     let _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     hσ.withMetricComplexStructure.fundamentalTwoForm =
       SmoothForm.mpullback (WithMetric.diffeomorph hσ.toContMDiffRiemannianMetric ∞)
@@ -174,7 +172,7 @@ theorem fundamentalTwoForm_withMetricComplexStructure (hσ : σ.IsKahler E) :
 
 /-- On `WithMetric hσ.toContMDiffRiemannianMetric`, `withMetricComplexStructure` is a Kähler
 structure (`∇ J = 0`). -/
-theorem isKahlerStructure_withMetricComplexStructure (hσ : σ.IsKahler E) :
+theorem isKahlerStructure_withMetricComplexStructure (hσ : σ.IsKahlerForm E) :
     let _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     hσ.withMetricComplexStructure.IsKahlerStructure := by
   dsimp only; have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -488,12 +486,12 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
   {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
-private lemma t2Space_withMetric (hσ : σ.IsKahler E) :
+private lemma t2Space_withMetric (hσ : σ.IsKahlerForm E) :
     T2Space (WithMetric hσ.toContMDiffRiemannianMetric) :=
   (WithMetric.homeomorph hσ.toContMDiffRiemannianMetric).isEmbedding.t2Space
 
 /-- The Ricci tensor of a Kähler form `σ` on a Hausdorff complex manifold `M`. -/
-def ricciTensor (hσ : σ.IsKahler E) (x : M) :
+def ricciTensor (hσ : σ.IsKahlerForm E) (x : M) :
     TangentSpace 𝓘(ℝ, E) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, E) x →ₗ[ℝ] ℝ :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : T2Space (WithMetric hσ.toContMDiffRiemannianMetric) := t2Space_withMetric hσ
@@ -501,7 +499,7 @@ def ricciTensor (hσ : σ.IsKahler E) (x : M) :
     (WithMetric.toWithMetric hσ.toContMDiffRiemannianMetric x)
 
 /-- The Ricci form `ρ_σ` of a Kähler form `σ` on a Hausdorff complex manifold `M`. -/
-def ricciForm (hσ : σ.IsKahler E) : SmoothTwoForm 𝓘(ℝ, E) M :=
+def ricciForm (hσ : σ.IsKahlerForm E) : SmoothTwoForm 𝓘(ℝ, E) M :=
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : T2Space (WithMetric hσ.toContMDiffRiemannianMetric) := t2Space_withMetric hσ
   SmoothForm.mpullback (WithMetric.diffeomorph hσ.toContMDiffRiemannianMetric ∞).symm
@@ -509,7 +507,7 @@ def ricciForm (hσ : σ.IsKahler E) : SmoothTwoForm 𝓘(ℝ, E) M :=
     hσ.isKahlerStructure_withMetricComplexStructure.ricciForm
 
 /-- Evaluation of `hσ.ricciForm`: `ρ_σ(u, v) = Ric_σ(J_M u, v)`. -/
-theorem ricciForm_eval₂ (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
+theorem ricciForm_eval₂ (hσ : σ.IsKahlerForm E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.ricciForm.eval₂ x u v =
       hσ.ricciTensor x (SmoothAlmostComplexStructure.ofComplexManifold E M x u) v := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -521,7 +519,7 @@ theorem ricciForm_eval₂ (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘
     WithMetric.mfderiv_toWithMetric_apply, WithMetric.mfderiv_toWithMetric_apply]; rfl
 
 /-- `hσ.ricciTensor` agrees with the Ricci tensor of `hσ.toContMDiffRiemannianMetric` on `M`. -/
-theorem ricciTensor_eq_leviCivitaConnection (hσ : σ.IsKahler E) (x : M)
+theorem ricciTensor_eq_leviCivitaConnection (hσ : σ.IsKahlerForm E) (x : M)
     (u v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.ricciTensor x u v =
       (have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -552,7 +550,7 @@ theorem ricciTensor_eq_leviCivitaConnection (hσ : σ.IsKahler E) (x : M)
   exact h.symm
 
 /-- The Ricci tensor of a Kähler form is symmetric. -/
-theorem ricciTensor_comm (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
+theorem ricciTensor_comm (hσ : σ.IsKahlerForm E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.ricciTensor x u v = hσ.ricciTensor x v u := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : T2Space (WithMetric hσ.toContMDiffRiemannianMetric) := t2Space_withMetric hσ
@@ -561,7 +559,7 @@ theorem ricciTensor_comm (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(
   exact IsMetricCompatible.ricciTensor_comm _ hLC.isMetricCompatible hLC.torsion _ u v
 
 /-- The Ricci tensor of a Kähler form is `J_M`-invariant. -/
-theorem ricciTensor_apply_apply (hσ : σ.IsKahler E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
+theorem ricciTensor_apply_apply (hσ : σ.IsKahlerForm E) (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     hσ.ricciTensor x (SmoothAlmostComplexStructure.ofComplexManifold E M x u)
         (SmoothAlmostComplexStructure.ofComplexManifold E M x v) =
       hσ.ricciTensor x u v := by
@@ -576,19 +574,19 @@ theorem ricciTensor_apply_apply (hσ : σ.IsKahler E) (x : M) (u v : TangentSpac
     WithMetric.mfderiv_toWithMetric_apply, WithMetric.mfderiv_toWithMetric_apply] at h
 
 /-- The Ricci form of any Kähler form is `d`-closed. -/
-theorem isClosed_ricciForm (hσ : σ.IsKahler E) : hσ.ricciForm.IsClosed := by
+theorem isClosed_ricciForm (hσ : σ.IsKahlerForm E) : hσ.ricciForm.IsClosed := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : T2Space (WithMetric hσ.toContMDiffRiemannianMetric) := t2Space_withMetric hσ
   exact hσ.isKahlerStructure_withMetricComplexStructure.isClosed_ricciForm.mpullback _ _
 
 /-- The Ricci form of any Kähler form is `J_M`-invariant. -/
-theorem invariant_ricciForm (hσ : σ.IsKahler E) :
+theorem invariant_ricciForm (hσ : σ.IsKahlerForm E) :
     hσ.ricciForm.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M) :=
   SmoothTwoForm.invariant_iff.mpr fun x u v ↦ by
     rw [hσ.ricciForm_eval₂, hσ.ricciForm_eval₂, hσ.ricciTensor_apply_apply]
 
 /-- Constant positive rescaling of a Kähler form leaves its Ricci form unchanged. -/
-theorem ricciForm_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) :
+theorem ricciForm_smul_of_pos (hσ : σ.IsKahlerForm E) {c : ℝ} (hc : 0 < c) :
     (hσ.smul_of_pos hc).ricciForm = hσ.ricciForm := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   refine SmoothBundleForm.ext_eval₂ fun x u v ↦ ?_
@@ -601,7 +599,7 @@ theorem ricciForm_smul_of_pos (hσ : σ.IsKahler E) {c : ℝ} (hc : 0 < c) :
     (hσ.toContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const hc x)
 
 /-- The Ricci form vanishes if and only if the Ricci tensor vanishes everywhere. -/
-theorem ricciForm_eq_zero_iff_ricciTensor_eq_zero (hσ : σ.IsKahler E) :
+theorem ricciForm_eq_zero_iff_ricciTensor_eq_zero (hσ : σ.IsKahlerForm E) :
     hσ.ricciForm = 0 ↔ ∀ x, hσ.ricciTensor x = 0 := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
   refine ⟨fun h0 x ↦ LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_,
@@ -616,30 +614,30 @@ theorem ricciForm_eq_zero_iff_ricciTensor_eq_zero (hσ : σ.IsKahler E) :
   change hσ.ricciTensor x u v = 0 at hJu; simpa only [LinearMap.zero_apply] using hJu
 
 /-- The degree-`2` de Rham cohomology class `[ρ_σ] ∈ H²_dR(M, ℝ)` of the Ricci form. -/
-def ricciClass (hσ : σ.IsKahler E) : deRhamCohomology 𝓘(ℝ, E) M 2 :=
+def ricciClass (hσ : σ.IsKahlerForm E) : deRhamCohomology 𝓘(ℝ, E) M 2 :=
   deRhamCohomology.mk 𝓘(ℝ, E) 2
     ⟨hσ.ricciForm, (mem_closedForms 𝓘(ℝ, E) _).mpr
       ((SmoothForm.isClosed_def _).mp hσ.isClosed_ricciForm)⟩
 
 /-- Definitional unfolding of `IsKahler.ricciClass`. -/
-theorem ricciClass_def (hσ : σ.IsKahler E) :
+theorem ricciClass_def (hσ : σ.IsKahlerForm E) :
     hσ.ricciClass = deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨hσ.ricciForm, (mem_closedForms 𝓘(ℝ, E) _).mpr
         ((SmoothForm.isClosed_def _).mp hσ.isClosed_ricciForm)⟩ := (rfl)
 
 /-- The **first Chern class** `c₁(M) = (2π)⁻¹ [ρ_σ] ∈ H²_dR(M, ℝ)` represented by a Kähler form. -/
-def firstChernClass (hσ : σ.IsKahler E) : deRhamCohomology 𝓘(ℝ, E) M 2 :=
+def firstChernClass (hσ : σ.IsKahlerForm E) : deRhamCohomology 𝓘(ℝ, E) M 2 :=
   (2 * Real.pi)⁻¹ • hσ.ricciClass
 
 /-- Definitional unfolding of `IsKahler.firstChernClass`. -/
-theorem firstChernClass_def (hσ : σ.IsKahler E) :
+theorem firstChernClass_def (hσ : σ.IsKahlerForm E) :
     hσ.firstChernClass = (2 * Real.pi)⁻¹ • hσ.ricciClass := (rfl)
 
 /-- **Biholomorphic naturality of the Ricci form**: pulling back a Kähler form along a
 biholomorphism pulls back its Ricci form. -/
 theorem ricciForm_mpullback {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
     [FiniteDimensional ℂ E'] [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
-    [T2Space N] {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahler E')
+    [T2Space N] {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahlerForm E')
     (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) :
     (hτ.mpullback_diffeomorph Φ).ricciForm =
       SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff hτ.ricciForm := by

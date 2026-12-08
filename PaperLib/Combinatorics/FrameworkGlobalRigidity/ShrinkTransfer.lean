@@ -15,6 +15,8 @@ circuit `shrinkGraph G B p q z` is $3$-admissible in `G`.
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 variable {V : Type*}
 
 section ShrinkTransfer
@@ -560,7 +562,7 @@ private lemma shrink_threeConn_opp {G : SimpleGraph V} [DecidableRel G.Adj]
       intro t ht; rcases Finset.mem_insert.mp ht with rfl | ht'
       · exact Finset.mem_erase.mpr ⟨hq₁w, hq₁S⟩
       · rw [Finset.mem_singleton.mp ht']; exact Finset.mem_erase.mpr ⟨hzw, hzS⟩)
-    have hsep : Gt₁.IsTwoSep C₁ C₂ q₁' z' := by
+    have hsep : IsTwoSep Gt₁ C₁ C₂ q₁' z' := by
       refine ⟨?_, ?_, fun heq ↦ hq₁z (congrArg (fun r : Vt₁ ↦ r.1.1) heq), ?_, ?_, ?_⟩
       · ext r; simp only [C₁, C₂, liftS, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
           true_and, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, iff_true]
@@ -750,7 +752,7 @@ theorem IsOnePendant.isThreeAdmAt_of_shrinkGraph {G : SimpleGraph V} [DecidableR
       ⟨fun heq ↦ hwA (heq ▸ (Finset.mem_inter.mp ht).1), (Finset.mem_inter.mp ht).2⟩
     have hBS_sub : B₂ ∩ S ⊆ Sw := fun t ht ↦ Finset.mem_erase.mpr
       ⟨fun heq ↦ hwB₂ (heq ▸ (Finset.mem_inter.mp ht).1), (Finset.mem_inter.mp ht).2⟩
-    have hsep : Gt₁.IsTwoSep (liftS (A ∩ S)) (liftS (B₂ ∩ S)) a' b' := by
+    have hsep : IsTwoSep Gt₁ (liftS (A ∩ S)) (liftS (B₂ ∩ S)) a' b' := by
       refine ⟨?_, ?_, fun heq ↦ hab (congrArg (fun r : Vt₁ ↦ r.1.1) heq), ?_, ?_, ?_⟩
       · ext r; simp only [liftS, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_inter, iff_true]
@@ -907,7 +909,7 @@ theorem IsOnePendant.isThreeAdmAt_of_shrinkGraph {G : SimpleGraph V} [DecidableR
           (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).2 (Finset.mem_inter.mp haAB).1
         have hbR : b ∉ R := fun h' ↦
           (Finset.mem_sdiff.mp (Finset.mem_inter.mp h').2).2 (Finset.mem_inter.mp hbAB).1
-        have hsepB : ((G.addEdge p q).induce (B : Set V)).IsTwoSep
+        have hsepB : IsTwoSep ((G.addEdge p q).induce (B : Set V))
             (liftB (L ∪ {a, b})) (liftB (R ∪ {a, b})) ⟨a, haB⟩ ⟨b, hbB⟩ := by
           refine ⟨?_, ?_, fun heq ↦ hab (congrArg Subtype.val heq), ?_, ?_, ?_⟩
           · ext r; simp only [liftB, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,

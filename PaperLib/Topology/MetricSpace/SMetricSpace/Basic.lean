@@ -22,8 +22,8 @@ symmetric $G$-metrics/$g$-metrics, and separating witnesses:
    and the zero obstruction `PaperLib.SMetric.not_isSMetric_const_zero`.
 2. **Metric and $G$-metric/$g$-metric bridges**: `PaperLib.SMetric.fromMetricSum`,
    `PaperLib.SMetric.fromMetricMax`, and embeddings from symmetric Mustafa–Sims $G$-metrics
-   (`PaperLib.SMetric.isSMetric_of_isMustafaSimsGMetric`) and order-$2$ Choi–Kim–Yang $g$-metrics
-   (`PaperLib.SMetric.isSMetric_of_isGMetric_two`).
+   (`PaperLib.SMetric.isSMetric_of_isMustafaSimsGMetric`) and symmetric order-$2$ Choi–Kim–Yang
+   $g$-metrics (`PaperLib.SMetric.isSMetric_of_isGMetric_two`).
 3. **Separating witnesses**: `PaperLib.SMetric.not_isMustafaSimsGMetric_fromMetricSum_real`,
    `PaperLib.SMetric.not_isSMetric_asymMustafaSims`, and the real hub $S$-metric
    `PaperLib.SMetric.hubSMetric` whose two-point function is a $b$-metric with constant $2$ failing
@@ -316,12 +316,13 @@ theorem isSMetric_of_isMustafaSimsGMetric {G : X → X → X → ℝ}
   have hz : G a a z = G z z a := hsym a z
   linarith
 
-/-- Every Choi–Kim–Yang order-$2$ $g$-metric induces an $S$-metric via
+/-- Every symmetric Choi–Kim–Yang order-$2$ $g$-metric (satisfying
+$g(x, x, y) = g(y, y, x)$ for all $x, y \in X$) induces an $S$-metric via
 $(x, y, z) \mapsto g(x, y, z)$. -/
-theorem isSMetric_of_isGMetric_two {g : (Fin 3 → X) → ℝ} (hg : PaperLib.GMetric.IsGMetric 2 g) :
-    IsSMetric (fun x y z ↦ g ![x, y, z]) := by
-  have hpair := PaperLib.GMetric.isGMetric_two_iff_symmetric.mp hg
-  exact isSMetric_of_isMustafaSimsGMetric hpair.1 hpair.2
+theorem isSMetric_of_isGMetric_two {g : (Fin 3 → X) → ℝ} (hg : PaperLib.GMetric.IsGMetric 2 g)
+    (hsym : ∀ x y, g ![x, x, y] = g ![y, y, x]) :
+    IsSMetric (fun x y z ↦ g ![x, y, z]) :=
+  isSMetric_of_isMustafaSimsGMetric hg.isMustafaSimsGMetric hsym
 
 end Bridges
 

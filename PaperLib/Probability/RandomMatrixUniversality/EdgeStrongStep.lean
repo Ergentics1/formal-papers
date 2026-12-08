@@ -3,18 +3,16 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeFluctAvg
 
 /-!
-# Strong Edge Local Semicircle Step: Sharp LDI, Schur Fluctuation Split, and Dobrushin Stability
+# Strong Edge Local Semicircle Step: Semicircle Bounds and Sharp LDI
 
-This file builds the single-step machinery for the strong edge local semicircle law and edge upper
-rigidity:
-1. Block-total collapse `E.blockTotal g = E.B` on `supportEvent E`, semicircle monotonicity and
-   Lipschitz bounds for `edgeControl`, and sharp two-branch quadratic stability.
-2. Refined minor-bound event `MinorOffBdd` and sharp fiberwise LDI tail bounds (peeled off-block
-   linear form and left `M₂`-linear form), combined into `StrongPointLdi`.
-3. Deterministic sharp block-Schur residuals, exact `rowFluct` split for non-block vertices, and
-   symmetric double-sum off-block bounds.
-4. Fluctuation-averaged Dobrushin stability producing a purely quadratic self-consistent error
-   `B_strong` for `vbar` and sharp entrywise bounds.
+This file builds semicircle bounds, quadratic stability, and single-point large-deviation
+machinery for the strong edge local semicircle law:
+1. Block-total collapse `E.blockTotal g = E.B` on `supportEvent E`, semicircle decay and
+   monotonicity bounds, `edgeControl` stability, and sharp two-branch quadratic stability.
+2. Refined minor-bound event `MinorOffBdd`, its derivation from strong a priori resolvent
+   estimates, and sharp fiberwise LDI tail bounds (peeled off-block linear form and left
+   `M₂`-linear form), combined into `StrongPointLdi` with a union bound on its failure
+   probability.
 -/
 
 open MeasureTheory ProbabilityTheory Matrix Complex TauCeti.Probability

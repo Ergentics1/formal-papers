@@ -467,9 +467,7 @@ section GeneralStar
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {T : SimpleGraph V}
 
 /-- Every star graph is a tree. -/
-theorem isTree_of_isStar (hG : G.IsStar) : G.IsTree :=
-  let ⟨r, hr⟩ := hG
-  hr ▸ isTree_starGraph r
+theorem isTree_of_isStar (hG : G.IsStar) : G.IsTree := hG.isTree
 
 /-- Center-swapping isomorphism between `starGraph r₁` and `starGraph r₂` given by the
 transposition swapping `r₁` and `r₂`. -/
@@ -509,11 +507,6 @@ theorem starGraphSwapIso_apply_of_ne {r₁ r₂ x : V} (hx₁ : x ≠ r₁) (hx�
 theorem Iso.isStar_iff (e : G ≃g H) : G.IsStar ↔ H.IsStar :=
   ⟨fun h ↦ h.congr e, fun h ↦ h.congr e.symm⟩
 
-private lemma eq_starGraph_of_isTree_of_forall_adj (hT : T.IsTree) {c : V}
-    (hc : ∀ v : V, v ≠ c → T.Adj c v) : T = starGraph c :=
-  eq_starGraph_of_isUniversal_of_cliqueFree_three (fun _ hv ↦ hc _ hv.symm)
-    hT.isAcyclic.cliqueFree_three
-
 private lemma dist_eq_length_of_isPath (hG : G.IsAcyclic) {u v : V} {p : G.Walk u v}
     (hp : p.IsPath) : G.dist u v = p.length := by
   obtain ⟨q, hq_path, hq_len⟩ := p.reachable.exists_path_of_dist
@@ -547,7 +540,7 @@ theorem IsTree.isStar_iff_forall_dist_le_two (hT : T.IsTree) :
     T.IsStar ↔ ∀ u v : V, T.dist u v ≤ 2 := by
   constructor
   · intro hS u v
-    obtain ⟨c, rfl⟩ := hS
+    obtain ⟨c, rfl⟩ := isStar_iff_exists_starGraph.mp hS
     by_cases huv : u = v
     · simp [huv]
     · by_cases huc : u = c
@@ -567,11 +560,11 @@ theorem IsTree.isStar_iff_forall_dist_le_two (hT : T.IsTree) :
   · intro hdist
     obtain ⟨x⟩ := hT.connected.nonempty
     by_cases hx : ∀ v : V, v ≠ x → T.Adj x v
-    · exact ⟨x, eq_starGraph_of_isTree_of_forall_adj hT hx⟩
+    · exact ⟨hT, x, hx⟩
     · push Not at hx
       obtain ⟨w, hwx, hnadj_xw⟩ := hx
       obtain ⟨y, hxy, hyw⟩ := exists_mid_of_dist_le_two hT.connected hdist hwx.symm hnadj_xw
-      refine ⟨y, eq_starGraph_of_isTree_of_forall_adj hT fun z hzy ↦ ?_⟩
+      refine ⟨hT, y, fun z hzy ↦ ?_⟩
       by_contra hnadj_yz
       have hzx : z ≠ x := fun h ↦ hnadj_yz (h ▸ hxy.symm)
       obtain ⟨u, hyu, huz⟩ := exists_mid_of_dist_le_two hT.connected hdist hzy.symm hnadj_yz
@@ -627,7 +620,7 @@ variable {V : Type*} [Fintype V] {G T : SimpleGraph V}
 -/
 theorem IsStar.nonempty_iso_starGraph {n : ℕ} (hG : G.IsStar) (hn : Fintype.card V = n)
     (r : Fin n) : Nonempty (G ≃g starGraph r) := by
-  obtain ⟨c, rfl⟩ := hG
+  obtain ⟨c, rfl⟩ := isStar_iff_exists_starGraph.mp hG
   let e₀ : V ≃ Fin n := Fintype.equivFinOfCardEq hn
   let e₁ : starGraph c ≃g starGraph (e₀ c) :=
     { toEquiv := e₀

@@ -675,21 +675,21 @@ theorem edgeIsoperimetric_div_maxDegree_le_cheegerConstant {V : Type*} [Fintype 
   obtain ⟨S, hS, hvol_le, heq⟩ := H.exists_edgeExpansion_eq_cheegerConstant hne
   obtain ⟨hSne, hSn⟩ := (H.mem_cheegerCuts_iff_of_degree_pos hdeg S).mp hS
   have hΔ_pos : (0 : ℝ) < H.maxDegree := Nat.cast_pos.mpr hΔ
-  have hvolS_pos : (0 : ℝ) < H.vol S := Nat.cast_pos.mpr (H.vol_pos_of_nonempty hdeg hSne)
-  have hcc_eq : H.cheegerConstant = (H.edgeCutCount S : ℝ) / (H.vol S : ℝ) := by
+  have hvolS_pos : (0 : ℝ) < vol H S := Nat.cast_pos.mpr (H.vol_pos_of_nonempty hdeg hSne)
+  have hcc_eq : H.cheegerConstant = (H.edgeCutCount S : ℝ) / (vol H S : ℝ) := by
     rw [← heq, H.edgeExpansion_def, min_eq_left (Nat.cast_le.mpr hvol_le)]
-  have hvol_bound : ∀ T : Finset V, (H.vol T : ℝ) ≤ (H.maxDegree : ℝ) * (T.card : ℝ) := by
+  have hvol_bound : ∀ T : Finset V, (vol H T : ℝ) ≤ (H.maxDegree : ℝ) * (T.card : ℝ) := by
     intro T
     rw [H.vol_def, Nat.cast_sum]
     exact (Finset.sum_le_sum fun v _ ↦ Nat.cast_le.mpr (H.degree_le_maxDegree v)).trans_eq
       (by simp [mul_comm])
-  have hiso_mul : H.edgeIsoperimetric * (H.vol S : ℝ) ≤
+  have hiso_mul : H.edgeIsoperimetric * (vol H S : ℝ) ≤
       (H.maxDegree : ℝ) * (H.edgeCutCount S : ℝ) := by
     by_cases h2 : 2 * S.card ≤ Fintype.card V
     · have hcut := H.edgeIsoperimetric_le_div hSne.card_pos h2
       rw [outCutArcCount_toDigraph_eq_edgeCutCount,
         le_div_iff₀ (Nat.cast_pos.mpr hSne.card_pos)] at hcut
-      calc H.edgeIsoperimetric * (H.vol S : ℝ)
+      calc H.edgeIsoperimetric * (vol H S : ℝ)
           ≤ H.edgeIsoperimetric * ((H.maxDegree : ℝ) * (S.card : ℝ)) :=
             mul_le_mul_of_nonneg_left (hvol_bound S) H.edgeIsoperimetric_nonneg
         _ = (H.maxDegree : ℝ) * (H.edgeIsoperimetric * (S.card : ℝ)) := by ring
@@ -700,9 +700,9 @@ theorem edgeIsoperimetric_div_maxDegree_le_cheegerConstant {V : Type*} [Fintype 
       have hcut := H.edgeIsoperimetric_le_div hSnec.card_pos h2c
       rw [outCutArcCount_toDigraph_eq_edgeCutCount, H.edgeCutCount_compl,
         le_div_iff₀ (Nat.cast_pos.mpr hSnec.card_pos)] at hcut
-      have hvol_compl : (H.vol S : ℝ) ≤ (H.maxDegree : ℝ) * (Sᶜ.card : ℝ) :=
+      have hvol_compl : (vol H S : ℝ) ≤ (H.maxDegree : ℝ) * (Sᶜ.card : ℝ) :=
         (Nat.cast_le.mpr hvol_le).trans (hvol_bound Sᶜ)
-      calc H.edgeIsoperimetric * (H.vol S : ℝ)
+      calc H.edgeIsoperimetric * (vol H S : ℝ)
           ≤ H.edgeIsoperimetric * ((H.maxDegree : ℝ) * (Sᶜ.card : ℝ)) :=
             mul_le_mul_of_nonneg_left hvol_compl H.edgeIsoperimetric_nonneg
         _ = (H.maxDegree : ℝ) * (H.edgeIsoperimetric * (Sᶜ.card : ℝ)) := by ring
@@ -793,7 +793,7 @@ private lemma degInner_lazyWalkOp_le_of_vanish {V : Type*} [Fintype V] [Decidabl
     have h := hiso.trans_le (H.edgeIsoperimetric_le_degree hcard v)
     exact Nat.cast_pos.mp h
   have hconn : H.Connected := H.connected_of_edgeIsoperimetric_pos hiso
-  set M₂ : ℝ := (H.vol Finset.univ : ℝ)
+  set M₂ : ℝ := (vol H Finset.univ : ℝ)
   have hM2_pos : 0 < M₂ :=
     Nat.cast_pos.mpr (H.vol_pos_of_nonempty hdeg ⟨hconn.nonempty.some, Finset.mem_univ _⟩)
   have h11 : H.degInner (1 : V → ℝ) 1 = M₂ := by
@@ -831,36 +831,36 @@ private lemma degInner_lazyWalkOp_le_of_vanish {V : Type*} [Fintype V] [Decidabl
     by_cases hu : u ∈ W
     · simp [wCompl, hu, hfW u hu]
     · simp [wCompl, hu]
-  have hwCompl_sq : H.degInner wCompl wCompl = M₂ - (H.vol W : ℝ) := by
-    have hsum_vc : H.degInner wCompl wCompl = (H.vol Wᶜ : ℝ) := by
+  have hwCompl_sq : H.degInner wCompl wCompl = M₂ - (vol H W : ℝ) := by
+    have hsum_vc : H.degInner wCompl wCompl = (vol H Wᶜ : ℝ) := by
       rw [H.degInner_def, H.vol_def, Nat.cast_sum]
       have h1 : ∀ u : V, wCompl u * wCompl u * (H.degree u : ℝ) =
           if u ∈ Wᶜ then (H.degree u : ℝ) else 0 := fun u ↦ by
         by_cases hu : u ∈ W <;> simp [wCompl, hu]
       simp_rw [h1, ← Finset.sum_filter]
       exact Finset.sum_congr (by ext u; simp) fun _ _ ↦ rfl
-    have hpart : (H.vol W : ℝ) + (H.vol Wᶜ : ℝ) = M₂ := by
-      simpa [M₂] using congrArg (Nat.cast (R := ℝ)) (H.vol_add_vol_compl W)
+    have hpart : (vol H W : ℝ) + (vol H Wᶜ : ℝ) = M₂ := by
+      simpa [M₂] using congrArg (Nat.cast (R := ℝ)) (vol_add_vol_compl H W)
     linarith
-  have hc_bound : c ^ 2 * M₂ ≤ H.degInner f f * (1 - (H.vol W : ℝ) / M₂) := by
+  have hc_bound : c ^ 2 * M₂ ≤ H.degInner f f * (1 - (vol H W : ℝ) / M₂) := by
     have hcs := H.degInner_sq_le f wCompl
     rw [← hf_wCompl, hwCompl_sq] at hcs
     have hc2 : c ^ 2 * M₂ = (H.degInner f 1) ^ 2 / M₂ := by
       dsimp only [c]
       field_simp [hM2_pos.ne']
     rw [hc2, div_le_iff₀ hM2_pos]
-    have hmul_eq : H.degInner f f * (1 - (H.vol W : ℝ) / M₂) * M₂ =
-        H.degInner f f * (M₂ - (H.vol W : ℝ)) := by
+    have hmul_eq : H.degInner f f * (1 - (vol H W : ℝ) / M₂) * M₂ =
+        H.degInner f f * (M₂ - (vol H W : ℝ)) := by
       field_simp [hM2_pos.ne']
     exact hcs.trans_eq hmul_eq.symm
   have hwalk_bound :
       H.degInner f (H.normWalkMatrix *ᵥ f) ≤
-        (1 - (1 - μ₁) * ((H.vol W : ℝ) / M₂)) * H.degInner f f := by
+        (1 - (1 - μ₁) * ((vol H W : ℝ) / M₂)) * H.degInner f f := by
     have hgg_eq : H.degInner g g = H.degInner f f - c ^ 2 * M₂ := by linarith
     rw [hfPf_eq]
     rw [hgg_eq] at hray1
     have h2 : (1 - μ₁) * (c ^ 2 * M₂) ≤
-        (1 - μ₁) * (H.degInner f f * (1 - (H.vol W : ℝ) / M₂)) :=
+        (1 - μ₁) * (H.degInner f f * (1 - (vol H W : ℝ) / M₂)) :=
       mul_le_mul_of_nonneg_left hc_bound h1_sub_μ1_nn
     linarith
   have hcheeger_gap :
@@ -872,30 +872,30 @@ private lemma degInner_lazyWalkOp_le_of_vanish {V : Type*} [Fintype V] [Decidabl
     have h3 : H.cheegerConstant ^ 2 / 2 ≤ 1 - μ₁ :=
       hconn.cheegerConstant_sq_div_two_le hcard
     linarith
-  have hvolW_lb : H.edgeIsoperimetric * (W.card : ℝ) ≤ (H.vol W : ℝ) := by
+  have hvolW_lb : H.edgeIsoperimetric * (W.card : ℝ) ≤ (vol H W : ℝ) := by
     rw [H.vol_def, Nat.cast_sum]
     calc H.edgeIsoperimetric * (W.card : ℝ)
         = ∑ _w ∈ W, H.edgeIsoperimetric := by simp [mul_comm]
       _ ≤ ∑ w ∈ W, (H.degree w : ℝ) :=
           Finset.sum_le_sum fun w _ ↦ H.edgeIsoperimetric_le_degree hcard w
   have hM2_ub : M₂ ≤ (H.maxDegree : ℝ) * (Fintype.card V : ℝ) := by
-    rw [show M₂ = (H.vol Finset.univ : ℝ) from rfl, H.vol_def, Nat.cast_sum]
+    rw [show M₂ = (vol H Finset.univ : ℝ) from rfl, H.vol_def, Nat.cast_sum]
     exact (Finset.sum_le_sum fun v _ ↦ Nat.cast_le.mpr (H.degree_le_maxDegree v)).trans_eq
       (by simp [mul_comm])
   have hΔ_pos : (0 : ℝ) < H.maxDegree := Nat.cast_pos.mpr hΔ
   have hN_pos : (0 : ℝ) < Fintype.card V := Nat.cast_pos.mpr (by omega)
   have hmeasure_lb :
       H.edgeIsoperimetric * (W.card : ℝ) / ((H.maxDegree : ℝ) * (Fintype.card V : ℝ)) ≤
-        (H.vol W : ℝ) / M₂ := by
+        (vol H W : ℝ) / M₂ := by
     rw [div_le_div_iff₀ (mul_pos hΔ_pos hN_pos) hM2_pos]
     calc H.edgeIsoperimetric * (W.card : ℝ) * M₂
-        ≤ (H.vol W : ℝ) * M₂ := mul_le_mul_of_nonneg_right hvolW_lb hM2_pos.le
-      _ ≤ (H.vol W : ℝ) * ((H.maxDegree : ℝ) * (Fintype.card V : ℝ)) :=
+        ≤ (vol H W : ℝ) * M₂ := mul_le_mul_of_nonneg_right hvolW_lb hM2_pos.le
+      _ ≤ (vol H W : ℝ) * ((H.maxDegree : ℝ) * (Fintype.card V : ℝ)) :=
           mul_le_mul_of_nonneg_left hM2_ub (Nat.cast_nonneg _)
   have hprod_lb :
       H.edgeIsoperimetric ^ 3 * (W.card : ℝ) /
           (4 * (H.maxDegree : ℝ) ^ 3 * (Fintype.card V : ℝ)) ≤
-        ((1 - μ₁) / 2) * ((H.vol W : ℝ) / M₂) := by
+        ((1 - μ₁) / 2) * ((vol H W : ℝ) / M₂) := by
     have hmul := mul_le_mul hcheeger_gap hmeasure_lb (by positivity)
       (div_nonneg h1_sub_μ1_nn (by norm_num))
     have hlhs :
@@ -912,9 +912,9 @@ private lemma degInner_lazyWalkOp_le_of_vanish {V : Type*} [Fintype V] [Decidabl
   calc H.degInner f (lazyWalkOp H f)
       = (1 / 2 : ℝ) * (H.degInner f f + H.degInner f (H.normWalkMatrix *ᵥ f)) := hlazy_eq
     _ ≤ (1 / 2 : ℝ) *
-          (H.degInner f f + (1 - (1 - μ₁) * ((H.vol W : ℝ) / M₂)) * H.degInner f f) := by
+          (H.degInner f f + (1 - (1 - μ₁) * ((vol H W : ℝ) / M₂)) * H.degInner f f) := by
         linarith
-    _ = (1 - ((1 - μ₁) / 2) * ((H.vol W : ℝ) / M₂)) * H.degInner f f := by ring
+    _ = (1 - ((1 - μ₁) / 2) * ((vol H W : ℝ) / M₂)) * H.degInner f f := by ring
     _ ≤ (1 - H.edgeIsoperimetric ^ 3 * (W.card : ℝ) /
           (4 * (H.maxDegree : ℝ) ^ 3 * (Fintype.card V : ℝ))) * H.degInner f f :=
         mul_le_mul_of_nonneg_right (sub_le_sub_left hprod_lb 1) hff_nn
@@ -999,7 +999,7 @@ private lemma lazyAvoidVec_eq_sum_avoid {V : Type*} [Fintype V] [DecidableEq V]
 private lemma lazyWalkAvoidProb_eq_degInner_div {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj] (hE : 0 < H.edgeFinset.card) (W : Finset V) (t : ℕ) :
     lazyWalkAvoidProb H W t =
-      H.degInner (lazyAvoidVec H W 0) (lazyAvoidVec H W t) / (H.vol Finset.univ : ℝ) := by
+      H.degInner (lazyAvoidVec H W 0) (lazyAvoidVec H W t) / (vol H Finset.univ : ℝ) := by
   rw [lazyWalkAvoidProb_def]
   have hsplit :
       (∑ x : Fin (t + 1) → V,
@@ -1034,7 +1034,7 @@ private lemma lazyWalkAvoidProb_eq_degInner_div {V : Type*} [Fintype V] [Decidab
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   conv_lhs => rw [← lazyAvoidVec_zero_mul H W t u]
   rw [lazyStationaryProb_eq_of_edgeFinset_pos H hE u]
-  have hvol : (H.vol Finset.univ : ℝ) = 2 * (H.edgeFinset.card : ℝ) := by
+  have hvol : (vol H Finset.univ : ℝ) = 2 * (H.edgeFinset.card : ℝ) := by
     exact_mod_cast H.vol_univ
   rw [hvol]
   ring
@@ -1102,7 +1102,7 @@ theorem lazyWalkAvoidProb_le {V : Type*} [Fintype V] [DecidableEq V]
       exact (hle1.trans hle2).trans hle3
     have hnorm_pow : ∀ k : ℕ,
         H.degInner (lazyAvoidVec H W k) (lazyAvoidVec H W k) ≤
-          (1 - x) ^ k * (H.vol Finset.univ : ℝ) := by
+          (1 - x) ^ k * (vol H Finset.univ : ℝ) := by
       intro k
       induction k with
       | zero =>
@@ -1114,10 +1114,10 @@ theorem lazyWalkAvoidProb_le {V : Type*} [Fintype V] [DecidableEq V]
       | succ k ih =>
           calc H.degInner (lazyAvoidVec H W (k + 1)) (lazyAvoidVec H W (k + 1))
               ≤ (1 - x) * H.degInner (lazyAvoidVec H W k) (lazyAvoidVec H W k) := hstep_norm k
-            _ ≤ (1 - x) * ((1 - x) ^ k * (H.vol Finset.univ : ℝ)) :=
+            _ ≤ (1 - x) * ((1 - x) ^ k * (vol H Finset.univ : ℝ)) :=
                 mul_le_mul_of_nonneg_left ih h1x_nn
-            _ = (1 - x) ^ (k + 1) * (H.vol Finset.univ : ℝ) := by rw [pow_succ']; ring
-    set M₂ : ℝ := (H.vol Finset.univ : ℝ)
+            _ = (1 - x) ^ (k + 1) * (vol H Finset.univ : ℝ) := by rw [pow_succ']; ring
+    set M₂ : ℝ := (vol H Finset.univ : ℝ)
     have hM2_pos : 0 < M₂ := Nat.cast_pos.mpr (H.vol_pos_of_nonempty hdeg ⟨v₀, Finset.mem_univ v₀⟩)
     have h0_le : H.degInner (lazyAvoidVec H W 0) (lazyAvoidVec H W 0) ≤ M₂ := by
       simpa [M₂] using hnorm_pow 0

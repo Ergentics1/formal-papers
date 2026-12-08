@@ -611,7 +611,7 @@ theorem IsConverseInvariant.reverseArc_of_eraseArc {D : Digraph U}
   have h1 := ismCount_add_ismCount_reverseArc_eq_ismCount_eraseArc hD.isOriented huv hT
   have h2 := ismCount_add_ismCount_reverseArc_eq_ismCount_eraseArc
     (isOriented_reverse_iff.mpr hD.isOriented) (v := u) (u := v)
-    ((reverse_adj D v u).mpr huv) hT
+    (reverse_adj.mpr huv) hT
   rw [hD.ismCount_eq hT] at h1
   rw [← reverse_reverseArc, reverseArc_symm, ← eraseArc_reverse, ← her.ismCount_eq hT] at h2
   omega

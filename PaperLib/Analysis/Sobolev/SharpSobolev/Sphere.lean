@@ -316,16 +316,17 @@ theorem sharpSobolev_sphere_contMDiff_volume (hn : 2 < n) {u : sphere (0 : E) 1 
   have hstep : ∀ᶠ R : ℝ in atTop,
       ((n : ℝ) * (n - 2) / 4) * roundSphereVolume n ^ (2 / (n : ℝ)) *
           (∫ y, |χ (R⁻¹ • y) * bubble 1 0 y *
-            u (equatorialStereoInv v y)| ^ p) ^ (2 / p) ≤
+            u (equatorialStereoInv n v y)| ^ p) ^ (2 / p) ≤
         ∫ y, ‖fderiv ℝ (fun z ↦ χ (R⁻¹ • z) * bubble 1 0 z *
-          u (equatorialStereoInv v z)) y‖ ^ 2 := by
+          u (equatorialStereoInv n v z)) y‖ ^ 2 := by
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
     have hR0 : 0 < R := lt_of_lt_of_le one_pos hR
     let w : EuclideanSpace ℝ (Fin n) → ℝ :=
-      fun z ↦ χ (R⁻¹ • z) * bubble 1 0 z * u (equatorialStereoInv v z)
+      fun z ↦ χ (R⁻¹ • z) * bubble 1 0 z * u (equatorialStereoInv n v z)
     have hw_c1 : ContDiff ℝ 1 w :=
       ((((χ.contDiff : ContDiff ℝ ∞ χ).of_le (by simp)).comp (contDiff_const_smul R⁻¹)).mul
-        (contDiff_bubble 1 0)).mul (hu.comp (contMDiff_equatorialStereoInv v)).contDiff
+        (contDiff_bubble 1 0)).mul
+        (hu.comp ((contMDiff_equatorialStereoInv n v).of_le le_top)).contDiff
     have hw_cs : HasCompactSupport w :=
       ((χ.hasCompactSupport.comp_smul (inv_ne_zero hR0.ne')).mul_right).mul_right
     obtain ⟨K, hK⟩ := exists_lipschitzWith_of_contDiff_hasCompactSupport hw_c1 hw_cs
@@ -336,7 +337,7 @@ theorem sharpSobolev_sphere_contMDiff_volume (hn : 2 < n) {u : sphere (0 : E) 1 
     exact hsob
   have hlim_lhs : Tendsto (fun R : ℝ ↦
       ((n : ℝ) * (n - 2) / 4) * roundSphereVolume n ^ (2 / (n : ℝ)) *
-        (∫ y, |χ (R⁻¹ • y) * bubble 1 0 y * u (equatorialStereoInv v y)| ^ p) ^ (2 / p))
+        (∫ y, |χ (R⁻¹ • y) * bubble 1 0 y * u (equatorialStereoInv n v y)| ^ p) ^ (2 / p))
       atTop (𝓝 (((n : ℝ) * (n - 2) / 4) * roundSphereVolume n ^ (2 / (n : ℝ)) *
         (∫ x, |u x| ^ p ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1)) ^ (2 / p))) :=
     (((Real.continuous_rpow_const (div_nonneg zero_le_two (criticalExponent_pos hn).le)).tendsto

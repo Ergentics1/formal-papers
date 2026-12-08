@@ -112,7 +112,8 @@ theorem integral_prefixEventCount (μ : Measure Ω) [IsFiniteMeasure μ] {E : �
     (hE : ∀ k < n, MeasurableSet (E k)) :
     ∫ ω, prefixEventCount E n ω ∂μ = ∑ k ∈ Finset.range n, μ.real (E k) := by
   simp only [prefixEventCount_apply]
-  exact integral_sum_indicator_one μ (Finset.range n) E fun k hk ↦ hE k (Finset.mem_range.mp hk)
+  exact PaperLib.ProbabilityTheory.integral_sum_indicator_one μ (Finset.range n) E
+    fun k hk ↦ hE k (Finset.mem_range.mp hk)
 
 /-- Bochner integrability of `(prefixEventCount E n ·) ^ 2` on a finite measure space. -/
 theorem integrable_sq_prefixEventCount (μ : Measure Ω) [IsFiniteMeasure μ] {E : ℕ → Set Ω} {n : ℕ}

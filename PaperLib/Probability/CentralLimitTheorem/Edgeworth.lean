@@ -46,8 +46,7 @@ distributions under standard Lean axioms:
 * `ProbabilityTheory.IsCramerNonlattice`: Cramér's nonlattice condition
   `limsup_{t → +∞} ‖charFun μ t‖ < 1`, with `isCramerNonlattice_def`, `isCramerNonlattice_iff`,
   `isCramerNonlattice_iff_abs_ge`, `isCramerNonlattice_map_affine_iff`,
-  `isCramerNonlattice_map_affine`, `tendsto_charFun_cocompact_of_absolutelyContinuous`,
-  `tendsto_charFun_nhds_zero_of_absolutelyContinuous`,
+  `isCramerNonlattice_map_affine`, `tendsto_charFun_nhds_zero_of_absolutelyContinuous`,
   `isCramerNonlattice_of_absolutelyContinuous`, `isCramerNonlattice_withDensity`,
   `isCramerNonlattice_withDensity_ofReal`, `ae_mem_coset_of_norm_charFun_eq_one`,
   `norm_charFun_lt_one_of_isCramerNonlattice`, and
@@ -310,9 +309,8 @@ theorem isCramerNonlattice_map_affine {μ : Measure ℝ} (hμ : IsCramerNonlatti
   (isCramerNonlattice_map_affine_iff μ ha b).mpr hμ
 
 /-- **Riemann–Lebesgue decay for absolutely continuous finite measures**. -/
-private
-theorem tendsto_charFun_cocompact_of_absolutelyContinuous {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : μ ≪ volume) : Tendsto (charFun μ) (cocompact ℝ) (𝓝 0) := by
+private lemma tendsto_charFun_cocompact_of_absolutelyContinuous {μ : Measure ℝ}
+    [IsFiniteMeasure μ] (hμ : μ ≪ volume) : Tendsto (charFun μ) (cocompact ℝ) (𝓝 0) := by
   let f : ℝ → ℂ := fun x : ℝ ↦ ((μ.rnDeriv volume x).toReal : ℂ)
   have hchar (t : ℝ) : charFun μ t = ∫ x : ℝ, 𝐞 (-(x * (-t / (2 * Real.pi)))) • f x := by
     have h1 : charFun μ t =

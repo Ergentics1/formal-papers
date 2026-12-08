@@ -62,6 +62,7 @@ witness constructions on `Bool`.
 public section
 
 open MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
 open scoped ENNReal NNReal
 
 namespace InformationTheory

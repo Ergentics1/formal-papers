@@ -6,18 +6,19 @@ public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.PlanarCycles
 # Combinatorial Jordan Curve Theorem for Finite Planar Maps
 
 This module proves the purely combinatorial Jordan Curve Theorem for finite genus-0 planar maps
-(`SimpleGraph.IsPlanarMap`) and derives its structural separation corollaries:
+(`SimpleGraph.RotationScheme.IsPlanarMap`) and derives its structural separation corollaries:
 
 * `SimpleGraph.cycleOrderedPairs`, `SimpleGraph.cycleEdgeSet`: directed and undirected edges of a
   simple cycle `L : List V`.
-* `SimpleGraph.IsPlanarMap.exists_cycle_side`: every simple cycle `L` in a finite planar map
-  `(G, R)` admits a 2-coloring `χ : G.Dart → Bool` constant on faces, symmetric across edges off
-  `L`, flipping across edges of `L`, and taking `true` on forward darts of `L`.
+* `SimpleGraph.RotationScheme.IsPlanarMap.exists_cycle_side`: every simple cycle `L` in a finite
+  planar map `(G, R)` admits a 2-coloring `χ : G.Dart → Bool` constant on faces, symmetric across
+  edges off `L`, flipping across edges of `L`, and taking `true` on forward darts of `L`.
 * `SimpleGraph.IsCycleSide.eq_of_fst_eq_of_not_mem`, `SimpleGraph.IsCycleSide.eq_along_walk`,
   `SimpleGraph.IsCycleSide.rot_eq_iff`: exact side invariance off `L`, path propagation, and
   two-arc rotation split at every vertex of `L`.
-* `SimpleGraph.IsPlanarMap.not_same_side_crossing_paths`: no two internally vertex-disjoint paths
-  off `L` connecting alternating quadruples on `L` can lie on the same side of `L`.
+* `SimpleGraph.RotationScheme.IsPlanarMap.not_same_side_crossing_paths`: no two internally
+  vertex-disjoint paths off `L` connecting alternating quadruples on `L` can lie on the same side
+  of `L`.
 -/
 
 @[expose] public section
@@ -184,13 +185,13 @@ def IsCycleSide {G : SimpleGraph V} (R : G.RotationScheme) (L : List V)
 
 /-- **Combinatorial Jordan Curve Theorem** for finite genus-0 planar maps:
 every simple cycle `L` in a finite planar map `(G, R)` admits a Jordan side coloring `χ`. -/
-theorem IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hP : IsPlanarMap R) {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup)
-    (hlen : 3 ≤ L.length) :
+theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) {L : List V} (hcl : G.IsClosedSeqWalk L)
+    (hnd : L.Nodup) (hlen : 3 ≤ L.length) :
     ∃ χ : G.Dart → Bool, IsCycleSide R L χ := by
   classical
   suffices ∀ (n : ℕ) (H : SimpleGraph V) (RH : H.RotationScheme),
-      IsPlanarMap RH → H.IsClosedSeqWalk L →
+      RH.IsPlanarMap → H.IsClosedSeqWalk L →
       Nat.card (H.edgeSet \ cycleEdgeSet L : Set (Sym2 V)) = n →
       ∃ χ : H.Dart → Bool, IsCycleSide RH L χ by
     exact this _ G R hP hcl rfl
@@ -306,7 +307,7 @@ theorem IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph V} {R : G.Rota
       let H' := H.deleteEdges {d₁.edge}
       let RH' := RH.deleteEdgeDart d₁
       have hdel := hPH.deleteEdgeDart d₁
-      have hPH' : IsPlanarMap RH' := hdel.1
+      have hPH' : RH'.IsPlanarMap := hdel.1
       have hH'cl : H'.IsClosedSeqWalk L :=
         isClosedSeqWalk_deleteEdges_of_not_mem_cycleEdgeSet hHcl hlen hd₁_notL
       have hdiff' : Nat.card (H'.edgeSet \ cycleEdgeSet L : Set (Sym2 V)) = n := by
@@ -1116,7 +1117,7 @@ lemma exists_cycle_arc_walk {G : SimpleGraph V} {L : List V}
 /-- Helper: two internally vertex-disjoint paths off a simple cycle `L` between alternating
 quadruples cannot both leave `L` on the `true` side of a Jordan side coloring `χ`. -/
 private lemma not_true_side_crossing_paths [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hPM : IsPlanarMap R) {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup)
+    (hPM : R.IsPlanarMap) {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup)
     (hlen : 3 ≤ L.length) {χ : G.Dart → Bool} (hχ : IsCycleSide R L χ)
     {i₁ i₂ i₃ i₄ : ℕ} (hi12 : i₁ < i₂) (hi23 : i₂ < i₃) (hi34 : i₃ < i₄)
     (hi4 : i₄ < L.length)
@@ -1408,8 +1409,8 @@ private lemma not_true_side_crossing_paths [Finite V] {G : SimpleGraph V} {R : G
 /-- **Non-Crossing Paths Theorem**: in a finite genus-0 planar map `(G, R)`, no two internally
 vertex-disjoint paths off a simple cycle `L` between an alternating quadruple
 `L[i₁], L[i₂], L[i₃], L[i₄]` can lie on the same side of `L`. -/
-theorem IsPlanarMap.not_same_side_crossing_paths [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hPM : IsPlanarMap R) {L : List V} (hcl : G.IsClosedSeqWalk L)
+theorem RotationScheme.IsPlanarMap.not_same_side_crossing_paths [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hPM : R.IsPlanarMap) {L : List V} (hcl : G.IsClosedSeqWalk L)
     (hnd : L.Nodup) (hlen : 3 ≤ L.length) {χ : G.Dart → Bool} (hχ : IsCycleSide R L χ)
     {i₁ i₂ i₃ i₄ : ℕ} (hi12 : i₁ < i₂) (hi23 : i₂ < i₃) (hi34 : i₃ < i₄)
     (hi4 : i₄ < L.length)

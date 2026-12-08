@@ -24,10 +24,10 @@ asymptotic `ℱ`-free hypergraph enumeration, and log-free sparse random transfe
   `IsDisjointIncrementTuple`, `card_shrunk_container_le`, `sum_powersetLe_pow_le_exp`,
   `sum_disjointIncrement_mul_le`, `sum_bernoulliWeight_disjoint_mgf`,
   `bernoulliWeight_containerCell_le`, `ofEdgeSubset`, `IsFree`, `freeHypergraphs`, `turanNumber`,
-  `turanDensity`, `largeIsStrongIndepProb`
+  `turanDensity`, `largeIsWeakIndepProb`
 - `TauCeti.UniformHypergraph.exists_stepContainer`, `exists_iteratedContainerTree`,
-  `card_isStrongIndep_le_of_isBalancedSupersaturated`,
-  `tendsto_log_card_freeHypergraphs_of_supersaturation`, `largeIsStrongIndepProb_le`
+  `card_isWeakIndep_le_of_isBalancedSupersaturated`,
+  `tendsto_log_card_freeHypergraphs_of_supersaturation`, `largeIsWeakIndepProb_le`
 - `TauCeti.UniformHypergraph.exists_nontrivial_{codegreeFunctional_witness,
   isBalancedSupersaturated_and_not,isDisjointIncrementTuple_and_not,isFree_and_not}`
 -/
@@ -823,17 +823,17 @@ lemma turanDensity_le_turanNumber_div_choose {n : ℕ}
 
 /-- Probability under `p`-Bernoulli vertex sampling `Vp ⊆ univ` that `Vp` contains a strong
 independent set `I` of `H` of cardinality at least `β * p * |V|`. -/
-noncomputable def largeIsStrongIndepProb [Fintype V] [DecidableEq V]
+noncomputable def largeIsWeakIndepProb [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (p β : ℝ) : ℝ :=
   ∑ Vp ∈ (univ : Finset V).powerset.filter (fun Vp ↦ ∃ I : Finset V,
-      H.IsStrongIndep I ∧ I ⊆ Vp ∧ β * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)),
+      H.IsWeakIndep I ∧ I ⊆ Vp ∧ β * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)),
     Finset.bernoulliWeight p (univ : Finset V) Vp
 
-/-- Definitional equality unfolding `H.largeIsStrongIndepProb p β`. -/
-lemma largeIsStrongIndepProb_def [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    (p β : ℝ) : H.largeIsStrongIndepProb p β =
+/-- Definitional equality unfolding `H.largeIsWeakIndepProb p β`. -/
+lemma largeIsWeakIndepProb_def [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
+    (p β : ℝ) : H.largeIsWeakIndepProb p β =
       ∑ Vp ∈ (univ : Finset V).powerset.filter (fun Vp ↦ ∃ I : Finset V,
-          H.IsStrongIndep I ∧ I ⊆ Vp ∧ β * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)),
+          H.IsWeakIndep I ∧ I ⊆ Vp ∧ β * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)),
         Finset.bernoulliWeight p (univ : Finset V) Vp := by rfl
 
 end ExtremalAndProb
@@ -844,7 +844,7 @@ section ContainerCorollaries
 
 /-- **Single-step container shrinkage corollary**: derived from `hypergraph_container` at
 `ε = 1 / 2`, every `(α₀, K, τ)`-balanced supersaturated `r`-uniform hypergraph (`2 ≤ r`,
-`1 ≤ K`, `0 < τ ≤ 1`) shrinks every strong independent set inside `U` (`#U > α₀ * |V|`) into
+`1 ≤ K`, `0 < τ ≤ 1`) shrinks every weak independent set inside `U` (`#U > α₀ * |V|`) into
 a container `gU (fU I) ⊆ U` of size at most `(1 - 1 / (2 * K * r)) * #U` with fingerprint size
 at most `C * τ * |V|`. -/
 theorem exists_stepContainer.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK : 1 ≤ K) :
@@ -854,7 +854,7 @@ theorem exists_stepContainer.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK : 1 ≤ 
         0 < τ → τ ≤ 1 → H.IsBalancedSupersaturated α₀ K τ →
         ∀ U : Finset V, α₀ * (Fintype.card V : ℝ) < (#U : ℝ) →
           ∃ fU gU : Finset V → Finset V,
-            ∀ I : Finset V, H.IsStrongIndep I → I ⊆ U →
+            ∀ I : Finset V, H.IsWeakIndep I → I ⊆ U →
               fU I ⊆ I ∧ (#(fU I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧
               I ⊆ gU (fU I) ∧ gU (fU I) ⊆ U ∧
               (#(gU (fU I)) : ℝ) ≤ (1 - 1 / (2 * K * (r : ℝ))) * (#U : ℝ) := by
@@ -877,8 +877,8 @@ theorem exists_stepContainer.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK : 1 ≤ 
       Subtype.coe_eta]
     exact ⟨fun ⟨_, hxT⟩ ↦ hxT, fun hxT ↦ ⟨hx, hxT⟩⟩
   refine ⟨fun I ↦ ofSub (f' (toSub I)), fun S ↦ ofSub (g' (toSub S)), fun I hI hIU ↦ ?_⟩
-  have hIU_indep : H_U.IsStrongIndep (toSub I) := isStrongIndep_iff.mpr fun e he hsub ↦
-    isStrongIndep_iff.mp hI _ (hHom.image_mem he) fun v hv ↦ by
+  have hIU_indep : H_U.IsWeakIndep (toSub I) := isWeakIndep_iff.mpr fun e he hsub ↦
+    isWeakIndep_iff.mp hI _ (hHom.image_mem he) fun v hv ↦ by
       rcases mem_image.mp hv with ⟨x, hxe, rfl⟩; exact (mem_filter.mp (hsub hxe)).2
   rcases hfg' (toSub I) hIU_indep with ⟨hf_sub, hf_card, hIg, hind_le⟩
   have hdeg1 : (H_U.maxCodegree 1 : ℝ) ≤ K * H_U.avgDegree := by
@@ -952,7 +952,7 @@ at `ε = 1 / 2`, every `(α₀, K, τ)`-balanced supersaturated `r`-uniform hype
 `1 ≤ K`, `0 < α₀ < 1`, `0 < τ ≤ 1`) admits a depth-`L = containerTreeDepth r K α₀`
 disjoint-increment fingerprint map `Φ`, secondary choice family `M R` of size at most
 `2 ^ (L * ∑ i, #(R i))`, and containers `cont R μ` of size at most `α₀ * |V|` covering every
-strong independent set. -/
+weak independent set. -/
 theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK : 1 ≤ K) :
     ∃ C : ℝ, 0 < C ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) {α₀ τ : ℝ},
@@ -966,7 +966,7 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
           (∀ R, IsDisjointIncrementTuple L rStar R →
             #(M R) ≤ 2 ^ (L * ∑ i, #(R i)) ∧
             ∀ μ ∈ M R, (#(cont R μ) : ℝ) ≤ α₀ * (Fintype.card V : ℝ)) ∧
-          (∀ I : Finset V, H.IsStrongIndep I →
+          (∀ I : Finset V, H.IsWeakIndep I →
             IsDisjointIncrementTuple L rStar (Φ I) ∧
             ∃ μ ∈ M (Φ I), univ.biUnion (Φ I) ⊆ I ∧ I ⊆ cont (Φ I) μ) := by
   classical
@@ -975,7 +975,7 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
   let rStar := ⌊C * τ * (Fintype.card V : ℝ)⌋₊
   have hstep (U : Finset V) : ∃ fU gU : Finset V → Finset V,
       α₀ * (Fintype.card V : ℝ) < (#U : ℝ) →
-        ∀ I : Finset V, H.IsStrongIndep I → I ⊆ U →
+        ∀ I : Finset V, H.IsWeakIndep I → I ⊆ U →
           #(fU I) ≤ rStar ∧ fU I ⊆ I ∧ I ⊆ gU (fU I) ∧ gU (fU I) ⊆ U ∧
           (#(gU (fU I)) : ℝ) ≤ (1 - 1 / (2 * K * (r : ℝ))) * (#U : ℝ) :=
     if hU : α₀ * (Fintype.card V : ℝ) < (#U : ℝ) then
@@ -1026,17 +1026,17 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
     biUnion_subset.mpr fun i _ ↦ sdiff_subset.trans (hS i.1).2, hC_eq ▸ (hinv L).1⟩
 
 /-- **Finite independent-set enumeration from balanced supersaturation**: derived from
-`hypergraph_container`, when `C * τ ≤ 1 / 2`, the number of strong independent sets of an
+`hypergraph_container`, when `C * τ ≤ 1 / 2`, the number of weak independent sets of an
 `(α₀, K, τ)`-balanced supersaturated `r`-uniform hypergraph `H` is at most
 `2 ^ (α₀ * |V|) * exp (L * (C * τ) * log (e * 2 ^ L / (C * τ)) * |V|)`. -/
-theorem card_isStrongIndep_le_of_isBalancedSupersaturated.{u} {r : ℕ} (hr : 2 ≤ r)
+theorem card_isWeakIndep_le_of_isBalancedSupersaturated.{u} {r : ℕ} (hr : 2 ≤ r)
     {K : ℝ} (hK : 1 ≤ K) :
     ∃ C : ℝ, 0 < C ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
         (H : UniformHypergraph r V) {α₀ τ : ℝ},
         0 < α₀ → α₀ < 1 → 0 < τ → τ ≤ 1 → C * τ ≤ 1 / 2 →
         H.IsBalancedSupersaturated α₀ K τ →
-        (#{I : Finset V | H.IsStrongIndep I} : ℝ) ≤
+        (#{I : Finset V | H.IsWeakIndep I} : ℝ) ≤
           (2 : ℝ) ^ (α₀ * (Fintype.card V : ℝ)) *
             Real.exp ((containerTreeDepth r K α₀ : ℝ) * (C * τ) *
               Real.log (Real.exp 1 * (2 : ℝ) ^ containerTreeDepth r K α₀ / (C * τ)) *
@@ -1048,7 +1048,7 @@ theorem card_isStrongIndep_le_of_isBalancedSupersaturated.{u} {r : ℕ} (hr : 2 
   obtain ⟨Φ, Mf, cont, hM, hΦ⟩ := htree H hα0 hα1 hτ0 hτ1 hsup
   let D := (Fintype.piFinset fun _ : Fin L ↦ powersetLe (univ : Finset V) rStar).filter
     (IsDisjointIncrementTuple L rStar)
-  have hcard_nat : #{I : Finset V | H.IsStrongIndep I} ≤
+  have hcard_nat : #{I : Finset V | H.IsWeakIndep I} ≤
       ∑ R ∈ D, ∑ μ ∈ Mf R, 2 ^ #(cont R μ) :=
     (card_le_card (t := D.biUnion fun R ↦ (Mf R).biUnion fun μ ↦ (cont R μ).powerset)
       fun I hI ↦
@@ -1059,7 +1059,7 @@ theorem card_isStrongIndep_le_of_isBalancedSupersaturated.{u} {r : ℕ} (hr : 2 
       (sum_le_sum fun _ _ ↦ card_biUnion_le).trans_eq (by simp only [card_powerset])
   have h2L : (2 : ℝ) ≤ (2 : ℝ) ^ L := by
     simpa using pow_le_pow_right₀ (by norm_num) (one_le_containerTreeDepth hr hα0 hα1 hK)
-  have hreal : (#{I : Finset V | H.IsStrongIndep I} : ℝ) ≤
+  have hreal : (#{I : Finset V | H.IsWeakIndep I} : ℝ) ≤
       Real.exp ((L : ℝ) * (C * τ) * Real.log (Real.exp 1 * ((2 : ℝ) ^ L * 1) / (C * τ)) *
         (Fintype.card V : ℝ)) * (2 : ℝ) ^ (α₀ * (Fintype.card V : ℝ)) := by
     refine (Nat.cast_le.mpr hcard_nat).trans ?_; push_cast
@@ -1071,13 +1071,13 @@ theorem card_isStrongIndep_le_of_isBalancedSupersaturated.{u} {r : ℕ} (hr : 2 
 
 /-- **Asymptotic `ℱ`-free hypergraph enumeration**: if `k`-uniform encoding hypergraphs `E n`
 on `↥(complete r (Fin n)).edges` (`2 ≤ k`) encode `ℱ`-free `r`-uniform hypergraphs as their
-strong independent sets and satisfy balanced supersaturation above every `π(ℱ) + γ < 1` with
+weak independent sets and satisfy balanced supersaturation above every `π(ℱ) + γ < 1` with
 `τ n → 0`, then `logb 2 #(freeHypergraphs r ℱ n) / n.choose r → turanDensity r ℱ`. -/
 theorem tendsto_log_card_freeHypergraphs_of_supersaturation {r k : ℕ} (hk : 2 ≤ k)
     {ℱ : Set (Σ m : ℕ, UniformHypergraph r (Fin m))}
     {E : ∀ n : ℕ, UniformHypergraph k ↥(complete r (Fin n)).edges}
     (henc : ∀ᶠ n in Filter.atTop, ∀ I : Finset ↥(complete r (Fin n)).edges,
-      (E n).IsStrongIndep I ↔ (ofEdgeSubset I).IsFree ℱ)
+      (E n).IsWeakIndep I ↔ (ofEdgeSubset I).IsFree ℱ)
     (hsup : ∀ γ : ℝ, 0 < γ → turanDensity r ℱ + γ < 1 →
       ∃ (K : ℝ) (τ : ℕ → ℝ),
         1 ≤ K ∧ Filter.Tendsto τ Filter.atTop (nhds 0) ∧
@@ -1091,7 +1091,7 @@ theorem tendsto_log_card_freeHypergraphs_of_supersaturation {r k : ℕ} (hk : 2 
   let q (n : ℕ) := Real.logb 2 (#(freeHypergraphs r ℱ n) : ℝ) / (n.choose r : ℝ)
   have hempty : ∀ᶠ n in Filter.atTop, (empty r (Fin n)).IsFree ℱ :=
     henc.mono fun n hn ↦ by
-      rw [← ofEdgeSubset_empty, ← hn ∅]; exact isStrongIndep_empty (E n) (by omega)
+      rw [← ofEdgeSubset_empty, ← hn ∅]; exact isWeakIndep_empty (E n) (by omega)
   have hc_pos : ∀ᶠ n in Filter.atTop, 0 < (#(freeHypergraphs r ℱ n) : ℝ) :=
     hempty.mono fun n hn ↦
       mod_cast card_pos.mpr ⟨empty r (Fin n), mem_freeHypergraphs_iff.mpr hn⟩
@@ -1107,7 +1107,7 @@ theorem tendsto_log_card_freeHypergraphs_of_supersaturation {r k : ℕ} (hk : 2 
   have hupper (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in Filter.atTop, q n < π + ε := by
     by_cases hπ1 : π + ε / 2 < 1
     · obtain ⟨K, τ, hK, hτ_lim, hτ_sup⟩ := hsup (ε / 2) (half_pos hε) hπ1
-      obtain ⟨C, hC, hcard_all⟩ := card_isStrongIndep_le_of_isBalancedSupersaturated.{0} hk hK
+      obtain ⟨C, hC, hcard_all⟩ := card_isWeakIndep_le_of_isBalancedSupersaturated.{0} hk hK
       let L := containerTreeDepth k K (π + ε / 2); let A := Real.exp 1 * (2 : ℝ) ^ L
       have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
       let δ_τ := min 1 (min (1 / (2 * C))
@@ -1115,7 +1115,7 @@ theorem tendsto_log_card_freeHypergraphs_of_supersaturation {r k : ℕ} (hk : 2 
       filter_upwards [henc, hc_pos, hτ_sup, hτ_lim.eventually (gt_mem_nhds (by positivity :
         0 < δ_τ)), Filter.eventually_ge_atTop r] with n hencn hcpos ⟨hτ0, hsupn⟩ hτlt hnr
       have hcard_eq : #(freeHypergraphs r ℱ n) =
-          #{I : Finset ↥(complete r (Fin n)).edges | (E n).IsStrongIndep I} := by
+          #{I : Finset ↥(complete r (Fin n)).edges | (E n).IsWeakIndep I} := by
         rw [freeHypergraphs, card_map]
         exact congrArg Finset.card (filter_congr fun I _ ↦ (hencn I).symm)
       have hCτ : C * τ n ≤ 1 / 2 := le_of_lt <| (mul_comm C (τ n)).trans_lt <|
@@ -1166,17 +1166,17 @@ theorem tendsto_log_card_freeHypergraphs_of_supersaturation {r k : ℕ} (hk : 2 
 `ε = 1 / 2`, for `2 ≤ r`, `α₀ > 0`, `K ≥ 1`, and `γ ∈ (0, 1 - α₀)`, there is `C > 0`
 such that for every `(α₀, K, τ)`-balanced supersaturated `r`-uniform hypergraph `H`
 (`0 < τ ≤ 1`) and every sampling probability `p ∈ [C * τ, 1]`, the probability that a
-`p`-random vertex subset contains a strong independent set of size at least
+`p`-random vertex subset contains a weak independent set of size at least
 `(α₀ + γ) * p * |V|` is at most
 `2 ^ (containerTreeDepth r K α₀) * exp (-(γ ^ 2 / 12) * p * |V|)`. -/
-theorem largeIsStrongIndepProb_le.{u} {r : ℕ} (hr : 2 ≤ r) {α₀ K γ : ℝ}
+theorem largeIsWeakIndepProb_le.{u} {r : ℕ} (hr : 2 ≤ r) {α₀ K γ : ℝ}
     (hα0 : 0 < α₀) (hK : 1 ≤ K) (hγ0 : 0 < γ) (hγα : γ < 1 - α₀) :
     ∃ C : ℝ, 0 < C ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
         (H : UniformHypergraph r V) {τ p : ℝ},
         0 < τ → τ ≤ 1 → H.IsBalancedSupersaturated α₀ K τ →
         0 < p → p ≤ 1 → C * τ ≤ p →
-        H.largeIsStrongIndepProb p (α₀ + γ) ≤
+        H.largeIsWeakIndepProb p (α₀ + γ) ≤
           (2 : ℝ) ^ containerTreeDepth r K α₀ *
             Real.exp (-(γ ^ 2 / 12) * p * (Fintype.card V : ℝ)) := by
   classical
@@ -1204,7 +1204,7 @@ theorem largeIsStrongIndepProb_le.{u} {r : ℕ} (hr : 2 ≤ r) {α₀ K γ : ℝ
     (univ : Finset V).powerset.filter fun Vp ↦ univ.biUnion R ⊆ Vp ∧
       (α₀ + γ / 2) * p * (Fintype.card V : ℝ) ≤
         (#((Cf R μc \ univ.biUnion R) ∩ Vp) : ℝ)
-  have hcov : (univ : Finset V).powerset.filter (fun Vp ↦ ∃ I : Finset V, H.IsStrongIndep I ∧
+  have hcov : (univ : Finset V).powerset.filter (fun Vp ↦ ∃ I : Finset V, H.IsWeakIndep I ∧
         I ⊆ Vp ∧ (α₀ + γ) * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)) ⊆
       D.biUnion fun R ↦ (Mf R).biUnion fun μc ↦ cell R μc := fun Vp hVp ↦ by
     rcases mem_filter.mp hVp with ⟨hVpV, I, hI, hIVp, hIc⟩
@@ -1238,9 +1238,9 @@ theorem largeIsStrongIndepProb_le.{u} {r : ℕ} (hr : 2 ≤ r) {α₀ K γ : ℝ
     nlinarith [(mul_le_mul_of_nonneg_right (le_max_left _ _ : 2 * C₀ ≤ C) hτ0.le).trans hCp]
   have hbw : ∀ Vp : Finset V, 0 ≤ Finset.bernoulliWeight p (univ : Finset V) Vp :=
     Finset.bernoulliWeight_nonneg hp0.le hp1 univ
-  rw [largeIsStrongIndepProb_def]
+  rw [largeIsWeakIndepProb_def]
   have hfilt : ∑ Vp ∈ (univ : Finset V).powerset.filter (fun Vp ↦ ∃ I : Finset V,
-        H.IsStrongIndep I ∧ I ⊆ Vp ∧
+        H.IsWeakIndep I ∧ I ⊆ Vp ∧
         (α₀ + γ) * p * (Fintype.card V : ℝ) ≤ (#I : ℝ)),
       Finset.bernoulliWeight p univ Vp ≤ ∑ R ∈ D, ∑ μc ∈ Mf R,
         ∑ Vp ∈ cell R μc, Finset.bernoulliWeight p univ Vp :=

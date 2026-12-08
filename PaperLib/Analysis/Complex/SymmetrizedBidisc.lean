@@ -23,9 +23,9 @@ and the symmetrized bidisc $G \subseteq \mathbb{C}^2$ with the Waring--Lagrange 
 
 ## Main declarations
 
-* `Complex.closedEllipse`, `Complex.openEllipse`, `Complex.ellipseBoundary`, `Complex.openAnnulus`,
-  `Complex.closedUnitAnnulus`: elliptical domains and concentric annuli with `@[simp, grind =]`
-  APIs.
+* `Complex.closedEllipse`, `Complex.openEllipse`, `Complex.ellipseBoundary`,
+  `Complex.openUnitAnnulus`, `Complex.closedUnitAnnulus`: elliptical domains and concentric annuli
+  with `@[simp, grind =]` APIs.
 * `Complex.zhukovskii`, `Complex.annulusToEllipse`: bijections onto $\mathbb{C} \setminus K_\delta$,
   2-to-1 and focus fibers on $R_\delta$ and $A_\delta$, boundary image $\Gamma_\delta$, and
   inward-normal supporting half-plane characterization of $K_\delta$.
@@ -79,13 +79,13 @@ theorem ellipseBoundary_def (δ : ℝ) :
     z ∈ ellipseBoundary δ ↔ z.re ^ 2 / (1 + δ) ^ 2 + z.im ^ 2 / (1 - δ) ^ 2 = 1 := Iff.rfl
 
 /-- The open concentric annulus $R_\delta = \{z \in \mathbb{C} : \delta < \|z\| < 1\}$. -/
-def openAnnulus (δ : ℝ) : Set ℂ := {z | δ < ‖z‖ ∧ ‖z‖ < 1}
+def openUnitAnnulus (δ : ℝ) : Set ℂ := {z | δ < ‖z‖ ∧ ‖z‖ < 1}
 
-/-- Definitional formula for `Complex.openAnnulus`. -/
-theorem openAnnulus_def (δ : ℝ) : openAnnulus δ = {z | δ < ‖z‖ ∧ ‖z‖ < 1} := rfl
+/-- Definitional formula for `Complex.openUnitAnnulus`. -/
+theorem openUnitAnnulus_def (δ : ℝ) : openUnitAnnulus δ = {z | δ < ‖z‖ ∧ ‖z‖ < 1} := rfl
 
-@[simp, grind =] theorem mem_openAnnulus (δ : ℝ) (z : ℂ) :
-    z ∈ openAnnulus δ ↔ δ < ‖z‖ ∧ ‖z‖ < 1 := Iff.rfl
+@[simp, grind =] theorem mem_openUnitAnnulus (δ : ℝ) (z : ℂ) :
+    z ∈ openUnitAnnulus δ ↔ δ < ‖z‖ ∧ ‖z‖ < 1 := Iff.rfl
 
 /-- The closed concentric annulus $\overline{R_\delta} = \{z : \delta \le \|z\| \le 1\}$. -/
 def closedUnitAnnulus (δ : ℝ) : Set ℂ := {z | δ ≤ ‖z‖ ∧ ‖z‖ ≤ 1}
@@ -236,7 +236,7 @@ theorem closedBall_subset_closedEllipse {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ 
   rw [add_div] at hzn; linarith
 
 /-- The open annulus $R_\delta$ is open in $\mathbb{C}$. -/
-theorem isOpen_openAnnulus (δ : ℝ) : IsOpen (openAnnulus δ) :=
+theorem isOpen_openUnitAnnulus (δ : ℝ) : IsOpen (openUnitAnnulus δ) :=
   (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
 
 /-- The closed annulus $\overline{R_\delta}$ is closed in $\mathbb{C}$. -/
@@ -250,7 +250,7 @@ theorem isCompact_closedUnitAnnulus (δ : ℝ) : IsCompact (closedUnitAnnulus δ
     fun _ hz ↦ mem_closedBall_zero_iff.mpr hz.2
 
 /-- The open annulus $R_\delta$ is contained in $\overline{R_\delta}$. -/
-theorem openAnnulus_subset_closedAnnulus (δ : ℝ) : openAnnulus δ ⊆ closedUnitAnnulus δ :=
+theorem openAnnulus_subset_closedAnnulus (δ : ℝ) : openUnitAnnulus δ ⊆ closedUnitAnnulus δ :=
   fun _ hz ↦ ⟨le_of_lt hz.1, le_of_lt hz.2⟩
 
 end EllipticalDomains
@@ -371,8 +371,8 @@ private lemma quadratic_roots_pair {δ : ℝ} (hδ : δ ≠ 0) (μ : ℂ) :
     mul_assoc, mul_eq_zero, or_iff_right hδc, mul_eq_zero, sub_eq_zero, sub_eq_zero]
 
 private lemma inv_mem_openAnnulus_iff {δ : ℝ} (hδ0 : 0 < δ) (z : ℂ) :
-    z⁻¹ ∈ openAnnulus δ ↔ 1 < ‖z‖ ∧ ‖z‖ < 1 / δ := by
-  rw [mem_openAnnulus, norm_inv, one_div]; constructor
+    z⁻¹ ∈ openUnitAnnulus δ ↔ 1 < ‖z‖ ∧ ‖z‖ < 1 / δ := by
+  rw [mem_openUnitAnnulus, norm_inv, one_div]; constructor
   · rintro ⟨h1, h2⟩; have hzp := inv_pos.mp (hδ0.trans h1)
     exact ⟨(inv_lt_one₀ hzp).mp h2, (lt_inv_comm₀ hδ0 hzp).mp h1⟩
   · rintro ⟨h1, h2⟩
@@ -462,7 +462,7 @@ theorem bijOn_zhukovskii_exterior {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
 $z \in R_\delta$. -/
 theorem mem_openAnnulus_of_annulusToEllipse_eq_of_mem_openEllipse {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1) {z μ : ℂ} (hz : z ≠ 0) (hπ : annulusToEllipse δ z = μ)
-    (hμ : μ ∈ openEllipse δ) : z ∈ openAnnulus δ := by
+    (hμ : μ ∈ openEllipse δ) : z ∈ openUnitAnnulus δ := by
   have hinv := inv_mem_openAnnulus_iff hδ0 z⁻¹; rw [inv_inv] at hinv; rw [← zhukovskii_inv] at hπ
   exact hinv.mpr ((zhukovskii_mem_ellipse_iff hδ0 hδ1 (inv_ne_zero hz)).1.mp (hπ ▸ hμ))
 
@@ -480,7 +480,7 @@ theorem mem_closedAnnulus_of_annulusToEllipse_eq_of_mem_closedEllipse {δ : ℝ}
 /-- **(Lemma `ell.lem.10` (ii), annulus projection)**: For $\delta \in (0, 1)$, $\pi_\delta$
 maps $R_\delta$ onto $G_\delta$. -/
 theorem annulusToEllipse_image_openAnnulus {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    annulusToEllipse δ '' openAnnulus δ = openEllipse δ := by
+    annulusToEllipse δ '' openUnitAnnulus δ = openEllipse δ := by
   refine Subset.antisymm ?_ fun μ hμ ↦ ?_
   · rintro _ ⟨z, hz, rfl⟩
     have hinv := inv_mem_openAnnulus_iff hδ0 z⁻¹; rw [inv_inv] at hinv; rw [← zhukovskii_inv]
@@ -509,7 +509,7 @@ theorem zhukovskii_image_exteriorAnnulus {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ <
 
 private lemma annulusToEllipse_openAnnulus_fiber_focus {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
     (c : ℂ) (hc2 : c ^ 2 = (δ : ℂ)) (hcn : ‖c‖ = √δ) :
-    {z ∈ openAnnulus δ | annulusToEllipse δ z = 2 * c} = {c} := by
+    {z ∈ openUnitAnnulus δ | annulusToEllipse δ z = 2 * c} = {c} := by
   ext z; simp only [mem_sep_iff, mem_singleton_iff]; constructor
   · rintro ⟨hz, hπ⟩
     have hz0 : z ≠ 0 := norm_pos_iff.mp (hδ0.trans hz.1); rw [annulusToEllipse_apply] at hπ
@@ -518,19 +518,19 @@ private lemma annulusToEllipse_openAnnulus_fiber_focus {δ : ℝ} (hδ0 : 0 < δ
         field_simp [hz0]; ring, hπ, hc2]; ring))
   · rintro rfl; have hz0 : z ≠ 0 := norm_pos_iff.mp (hcn ▸ Real.sqrt_pos.mpr hδ0)
     refine ⟨?_, by rw [annulusToEllipse_apply]; field_simp [hz0]; linear_combination -hc2⟩
-    rw [mem_openAnnulus, hcn]
+    rw [mem_openUnitAnnulus, hcn]
     exact ⟨Real.lt_sqrt_of_sq_lt (by nlinarith), (Real.sqrt_lt' zero_lt_one).mpr (by nlinarith)⟩
 
 /-- Fiber of $\pi_\delta$ in $R_\delta$ over $+2\sqrt{\delta}$: $\{\sqrt{\delta}\}$. -/
 theorem annulusToEllipse_openAnnulus_fiber_pos_focus {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    {z ∈ openAnnulus δ | annulusToEllipse δ z = 2 * √δ} = {(√δ : ℂ)} :=
+    {z ∈ openUnitAnnulus δ | annulusToEllipse δ z = 2 * √δ} = {(√δ : ℂ)} :=
   annulusToEllipse_openAnnulus_fiber_focus hδ0 hδ1 (√δ : ℂ)
     (by norm_cast; exact Real.sq_sqrt hδ0.le)
     (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.sqrt_pos.mpr hδ0)])
 
 /-- Fiber of $\pi_\delta$ in $R_\delta$ over $-2\sqrt{\delta}$: $\{-\sqrt{\delta}\}$. -/
 theorem annulusToEllipse_openAnnulus_fiber_neg_focus {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    {z ∈ openAnnulus δ | annulusToEllipse δ z = -(2 * √δ)} = {-(√δ : ℂ)} := by
+    {z ∈ openUnitAnnulus δ | annulusToEllipse δ z = -(2 * √δ)} = {-(√δ : ℂ)} := by
   rw [show -(2 * ((√δ : ℝ) : ℂ)) = 2 * (-(√δ : ℂ)) by ring]
   exact annulusToEllipse_openAnnulus_fiber_focus hδ0 hδ1 (-(√δ : ℂ))
     (by rw [neg_sq]; norm_cast; exact Real.sq_sqrt hδ0.le)
@@ -540,7 +540,7 @@ theorem annulusToEllipse_openAnnulus_fiber_neg_focus {δ : ℝ} (hδ0 : 0 < δ) 
 $\{z \in R_\delta : \pi_\delta(z) = \mu\}$ consists of two distinct points. -/
 theorem annulusToEllipse_openAnnulus_fiber_two {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
     {μ : ℂ} (hμ : μ ∈ openEllipse δ) (hμ2 : μ ^ 2 ≠ 4 * (δ : ℂ)) :
-    ∃ z₁ z₂ : ℂ, z₁ ≠ z₂ ∧ {z ∈ openAnnulus δ | annulusToEllipse δ z = μ} = {z₁, z₂} := by
+    ∃ z₁ z₂ : ℂ, z₁ ≠ z₂ ∧ {z ∈ openUnitAnnulus δ | annulusToEllipse δ z = μ} = {z₁, z₂} := by
   obtain ⟨w₁, w₂, hw₁0, hw₂0, _, hdiff_sq, hroots⟩ := quadratic_roots_pair hδ0.ne' μ
   have hpi (w : ℂ) (hw0 : w ≠ 0) : annulusToEllipse δ w = μ ↔ w = w₁⁻¹ ∨ w = w₂⁻¹ := by
     rw [← zhukovskii_inv, zhukovskii_eq_iff_quadratic (inv_ne_zero hw0), hroots w⁻¹]
@@ -563,7 +563,7 @@ theorem annulusToEllipse_openAnnulus_fiber_two {δ : ℝ} (hδ0 : 0 < δ) (hδ1 
 
 private lemma zhukovskii_exteriorAnnulus_mem_iff {δ : ℝ} (hδ0 : 0 < δ) (z μ : ℂ) :
     ((1 < ‖z‖ ∧ ‖z‖ < 1 / δ) ∧ zhukovskii δ z = μ) ↔
-      z⁻¹ ∈ {w ∈ openAnnulus δ | annulusToEllipse δ w = μ} := by
+      z⁻¹ ∈ {w ∈ openUnitAnnulus δ | annulusToEllipse δ w = μ} := by
   simp only [mem_sep_iff, inv_mem_openAnnulus_iff hδ0]
   rw [show zhukovskii δ z = annulusToEllipse δ z⁻¹ by rw [← zhukovskii_inv, inv_inv]]
 
@@ -858,7 +858,7 @@ section AnnulusSymmetricHolomorphic
 /-- Uniqueness on $G_\delta$ of a factorization through $\pi_\delta : R_\delta \to G_\delta$. -/
 theorem eqOn_openEllipse_of_comp_annulusToEllipse {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
     {φ₁ φ₂ : ℂ → ℂ}
-    (h : ∀ z ∈ openAnnulus δ, φ₁ (annulusToEllipse δ z) = φ₂ (annulusToEllipse δ z)) :
+    (h : ∀ z ∈ openUnitAnnulus δ, φ₁ (annulusToEllipse δ z) = φ₂ (annulusToEllipse δ z)) :
     Set.EqOn φ₁ φ₂ (openEllipse δ) := fun μ hμ ↦ by
   rw [← annulusToEllipse_image_openAnnulus hδ0 hδ1] at hμ
   obtain ⟨z, hz, rfl⟩ := hμ; exact h z hz
@@ -911,14 +911,14 @@ private lemma localInverse_add_div {p z₀ s₀ : ℂ} (hz₀ : z₀ ≠ 0) (hsu
 $\psi = \varphi \circ \pi_\delta$ for $\varphi \in \mathcal{O}(G_\delta)$ iff $\psi(\delta / z)
 = \psi(z)$ on $R_\delta$. -/
 theorem exists_holomorphic_comp_annulusToEllipse_iff {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
-    {ψ : ℂ → ℂ} (hψ : DifferentiableOn ℂ ψ (openAnnulus δ)) :
+    {ψ : ℂ → ℂ} (hψ : DifferentiableOn ℂ ψ (openUnitAnnulus δ)) :
     (∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ (openEllipse δ) ∧
-      ∀ z ∈ openAnnulus δ, ψ z = φ (annulusToEllipse δ z)) ↔
-      ∀ z ∈ openAnnulus δ, ψ ((δ : ℂ) / z) = ψ z := by
+      ∀ z ∈ openUnitAnnulus δ, ψ z = φ (annulusToEllipse δ z)) ↔
+      ∀ z ∈ openUnitAnnulus δ, ψ ((δ : ℂ) / z) = ψ z := by
   constructor
   · rintro ⟨φ, _, hcomp⟩ z hz; have hzn : 0 < ‖z‖ := hδ0.trans hz.1
-    have hinv_mem : (δ : ℂ) / z ∈ openAnnulus δ := by
-      rw [mem_openAnnulus, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hδ0]
+    have hinv_mem : (δ : ℂ) / z ∈ openUnitAnnulus δ := by
+      rw [mem_openUnitAnnulus, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hδ0]
       exact ⟨(lt_div_iff₀ hzn).mpr (mul_lt_of_lt_one_right hδ0 hz.2), (div_lt_one hzn).mpr hz.1⟩
     rw [hcomp _ hinv_mem, annulusToEllipse_inv hδ0.ne' z, ← hcomp z hz]
   · intro hsym
@@ -930,7 +930,7 @@ theorem exists_holomorphic_comp_annulusToEllipse_iff {δ : ℝ} (hδ0 : 0 < δ) 
       have hq := hσ_quad μ; rw [h0] at hq; norm_num at hq; exact hδ0.ne' hq
     have hσ_pi (μ : ℂ) : annulusToEllipse δ (σ μ) = μ := by
       rw [annulusToEllipse_apply]; field_simp [hσ_ne μ]; linear_combination hσ_quad μ
-    have hcomp (z : ℂ) (hz : z ∈ openAnnulus δ) : ψ z = φ (annulusToEllipse δ z) := by
+    have hcomp (z : ℂ) (hz : z ∈ openUnitAnnulus δ) : ψ z = φ (annulusToEllipse δ z) := by
       set μ : ℂ := annulusToEllipse δ z; have hz0 : z ≠ 0 := norm_pos_iff.mp (hδ0.trans hz.1)
       have hfac : (σ μ - z) * (σ μ - (δ : ℂ) / z) = 0 := by
         rw [show (σ μ - z) * (σ μ - (δ : ℂ) / z) = ((σ μ) ^ 2 - μ * σ μ + (δ : ℂ)) -
@@ -945,7 +945,7 @@ theorem exists_holomorphic_comp_annulusToEllipse_iff {δ : ℝ} (hδ0 : 0 < δ) 
       have hz₀_mem := mem_openAnnulus_of_annulusToEllipse_eq_of_mem_openEllipse hδ0 hδ1
         (hσ_ne μ₀) (hσ_pi μ₀) hμ₀
       obtain ⟨g, hg_diff, hg_self, hg_inv⟩ := localInverse_add_div (hσ_ne μ₀) (hσ_pi μ₀) hμ₀2
-      have hg_nhds := (isOpen_openAnnulus δ).mem_nhds (hg_self ▸ hz₀_mem)
+      have hg_nhds := (isOpen_openUnitAnnulus δ).mem_nhds (hg_self ▸ hz₀_mem)
       have hev : φ =ᶠ[𝓝 μ₀] fun μ ↦ ψ (g μ) := by
         filter_upwards [hg_inv, hg_diff.continuousAt.eventually_mem hg_nhds] with μ h1 h2
         have h1' : annulusToEllipse δ (g μ) = μ := h1; rw [hcomp (g μ) h2, h1']
@@ -957,7 +957,7 @@ theorem exists_holomorphic_comp_annulusToEllipse_iff {δ : ℝ} (hδ0 : 0 < δ) 
           continuousAt_sqrt_zero.comp_of_eq (by fun_prop) (by rw [hμ₀2, sub_self])
         have hσ_mem := mem_openAnnulus_of_annulusToEllipse_eq_of_mem_openEllipse hδ0 hδ1
           (hσ_ne μ₀) (hσ_pi μ₀) hμ₀
-        exact (hψ.continuousOn.continuousAt ((isOpen_openAnnulus δ).mem_nhds hσ_mem)).comp
+        exact (hψ.continuousOn.continuousAt ((isOpen_openUnitAnnulus δ).mem_nhds hσ_mem)).comp
           ((continuousAt_id.add hsqrt).div_const 2)
       · exact (hdiff_off μ₀ hμ₀ hμ₀2).continuousAt
     · filter_upwards [(isOpen_openEllipse δ).mem_nhds hμ₀] with μ hμ _ hne2

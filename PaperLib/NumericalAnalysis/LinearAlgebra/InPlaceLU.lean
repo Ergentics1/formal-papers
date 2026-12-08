@@ -357,7 +357,7 @@ theorem isUnitLowerTriangular_one [Preorder m] [DecidableEq m] [Zero R] [One R] 
   ⟨blockTriangular_one, fun i ↦ by simp⟩
 
 /-- The product of two unit lower-triangular matrices is unit lower triangular. -/
-theorem IsUnitLowerTriangular.mul [Fintype m] [LinearOrder m] [Semiring R]
+theorem IsUnitLowerTriangular.mul [Fintype m] [LinearOrder m] [NonAssocSemiring R]
     {L₁ L₂ : Matrix m m R} (hL₁ : L₁.IsUnitLowerTriangular) (hL₂ : L₂.IsUnitLowerTriangular) :
     (L₁ * L₂).IsUnitLowerTriangular := by
   refine ⟨hL₁.1.mul hL₂.1, fun i ↦ ?_⟩

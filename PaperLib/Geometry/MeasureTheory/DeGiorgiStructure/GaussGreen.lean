@@ -481,7 +481,7 @@ theorem map_variationMeasure_eq_restrict_reducedBoundary (Ω : Opens E) (s : Set
     set lam := variationMeasure volume Ω (s.indicator 1); set μ := Measure.map ((↑) : Ω → E) lam
     set k := finrank ℝ E - 1; set R := reducedBoundary volume Ω s
     have hmeas : MeasurableSet R := measurableSet_reducedBoundary_measurability
-    have hrect : CountablyRectifiable k R := countablyRectifiable_reducedBoundary Ω s
+    have hrect : CountablyRectifiable k R := countablyRectifiable_reducedBoundary
     have hdens := fun x (hx : x ∈ R) ↦ tendsto_variationMeasure_closedBall_div_volume (by omega) hx
     have hRU_fin {U : Set E} (hU : IsOpen U) (hμU : μ U < ∞) : μHE[k] (R ∩ U) < ∞ := by
       have hle : ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * μHE[k] (R ∩ U) ≤ μ U := by

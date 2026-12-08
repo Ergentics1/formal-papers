@@ -940,20 +940,29 @@ theorem nmul_swap (v : Fin n → G) (i j : Fin n) :
 
 end CommNarySemigroup
 
-/-- An `n`-ary monoid with zero (`2 ≤ n`): an `n`-ary semigroup with scalar identity `1` and
-absorbing zero `0`. -/
+/-- An `n`-ary monoid with zero (`2 ≤ n`): an `n`-ary semigroup with all-slot scalar identity `1`
+and absorbing zero `0`. -/
 class NaryMonoidWithZero (G : Type*) (n : ℕ) [Zero G] extends NarySemigroup G n, One G where
   /-- Arity at least two (`2 ≤ n`). -/
   two_le_n : 2 ≤ n
-  /-- Scalar identity law `nmul (a, 1, ..., 1) = a`. -/
-  nmul_one_pad : ∀ a : G, nmul (NaryHyper.singlePad 1 a) = a
+  /-- Scalar identity law in every slot `i : Fin n`: `nmul (1, ..., 1, a, 1, ..., 1) = a`. -/
+  nmul_one : ∀ (i : Fin n) (a : G), nmul (Function.update (fun _ ↦ 1) i a) = a
   /-- Zero absorption in every slot `i : Fin n`. -/
   nmul_eq_zero_of_eq_zero : ∀ {v : Fin n → G} {i : Fin n}, v i = 0 → nmul v = 0
 
-attribute [simp] NaryMonoidWithZero.nmul_one_pad
+attribute [simp] NaryMonoidWithZero.nmul_one
 
 namespace NaryMonoidWithZero
 variable {G : Type*} {n : ℕ} [Zero G] [NaryMonoidWithZero G n]
+
+/-- Scalar identity law in slot `0`: `nmul (a, 1, ..., 1) = a`. -/
+@[simp] theorem nmul_one_pad (a : G) :
+    NaryMul.nmul (NaryHyper.singlePad (n := n) 1 a) = a := by
+  have hn : 0 < n := by have := NaryMonoidWithZero.two_le_n (G := G) (n := n); omega
+  have hpad : NaryHyper.singlePad (n := n) (1 : G) a =
+      Function.update (fun _ ↦ (1 : G)) ⟨0, hn⟩ a := by
+    ext k; simp only [NaryHyper.singlePad_apply, Function.update_apply, Fin.ext_iff]
+  rw [hpad, NaryMonoidWithZero.nmul_one]
 
 /-- Updating any slot `i : Fin n` of a tuple to `0` produces `0` under `nmul`. -/
 @[simp] theorem nmul_update_zero (v : Fin n → G) (i : Fin n) :
@@ -988,18 +997,12 @@ class CommKrasnerMnHyperring (G : Type*) (m n : ℕ) extends
 namespace CommKrasnerMnHyperring
 
 section Basic
-variable {G : Type*} {n : ℕ} [Zero G] [NaryMonoidWithZero G n] [CommNarySemigroup G n]
+variable {G : Type*} {n : ℕ} [Zero G] [NaryMonoidWithZero G n]
 
 /-- Scalar identity `1` is neutral in every slot `i : Fin n`. -/
-@[simp] theorem nmul_one_at (i : Fin n) (a : G) :
-    NaryMul.nmul (Function.update (fun _ ↦ (1 : G)) i a) = a := by
-  have hn : 2 ≤ n := NaryMonoidWithZero.two_le_n (G := G) (n := n)
-  let i₀ : Fin n := ⟨0, by omega⟩
-  have hcomp : Function.update (fun _ ↦ (1 : G)) i a ∘ Equiv.swap i₀ i =
-      NaryHyper.singlePad (1 : G) a := by
-    ext k; simp only [Function.comp_apply, Function.update_apply, NaryHyper.singlePad_apply,
-      Equiv.swap_apply_def, Fin.ext_iff]; split_ifs <;> simp_all [i₀]
-  rw [← CommNarySemigroup.nmul_swap _ i₀ i, hcomp, NaryMonoidWithZero.nmul_one_pad]
+theorem nmul_one_at (i : Fin n) (a : G) :
+    NaryMul.nmul (Function.update (fun _ ↦ (1 : G)) i a) = a :=
+  NaryMonoidWithZero.nmul_one i a
 
 end Basic
 

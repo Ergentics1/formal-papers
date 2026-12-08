@@ -16,10 +16,10 @@ import TauCeti.Combinatorics.Young.LongestSubsequence
 import TauCeti.Combinatorics.Young.Schensted.Shape
 
 /-!
-# Fomin Growth Diagrams, Longest Decreasing Subsequences, and Ferrers-Board Duality
+# Fomin Growth Diagrams and Longest Decreasing Subsequences
 
-This module develops **Fomin growth diagrams** on `YoungDiagram` and proves the Ferrers-board
-duality between longest increasing and decreasing chains:
+This module develops **Fomin growth diagrams** on `YoungDiagram`, longest strictly decreasing
+subsequences, and Ferrers-board boundary predicates:
 
 1. **Longest strictly decreasing subsequence (`List.lds`)**: extremal characterizations, recurrence,
    and `List.lds_eq_length_robinsonSchensted_fst` equating `w.lds` with
@@ -773,7 +773,7 @@ theorem fominForward_fominBackward {br tl tr : YoungDiagram}
 
 end YoungDiagram
 
-/-! ### 3. Growth Diagrams of Permutations and Ferrers-Board Duality -/
+/-! ### 3. Growth Diagrams of Permutations and Ferrers-Board Vertices -/
 
 namespace Equiv.Perm
 

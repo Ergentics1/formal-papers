@@ -11,7 +11,7 @@ large induced subgraphs always contain a high-degree vertex.
 
 ## Main declarations
 
-- `SimpleGraph.indepSetCount`, `SimpleGraph.indepSetCount_def`,
+- `SimpleGraph.nIndepSetCount`, `SimpleGraph.indepSetCount_def`,
   `SimpleGraph.indepSetCount_eq_card_indepSetFinset`, `SimpleGraph.indepSetCount_zero`,
   `SimpleGraph.indepSetCount_le_choose`, `SimpleGraph.Iso.indepSetCount_eq`.
 - `SimpleGraph.kleitman_winston_container_bound`: Kleitman–Winston container bound
@@ -34,28 +34,28 @@ section IndepSetCount
 variable {V W : Type*}
 
 /-- The number $i_k(G)$ of independent sets of cardinality `k` in a simple graph `G`. -/
-noncomputable def indepSetCount (G : SimpleGraph V) (k : ℕ) : ℕ :=
+noncomputable def nIndepSetCount (G : SimpleGraph V) (k : ℕ) : ℕ :=
   Nat.card {I : Finset V // G.IsNIndepSet k I}
 
 lemma indepSetCount_def (G : SimpleGraph V) (k : ℕ) :
-    G.indepSetCount k = Nat.card {I : Finset V // G.IsNIndepSet k I} := rfl
+    G.nIndepSetCount k = Nat.card {I : Finset V // G.IsNIndepSet k I} := rfl
 
-/-- On a finite decidable graph, `indepSetCount` agrees with the cardinality of
+/-- On a finite decidable graph, `nIndepSetCount` agrees with the cardinality of
 `SimpleGraph.indepSetFinset`. -/
 lemma indepSetCount_eq_card_indepSetFinset [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (k : ℕ) : G.indepSetCount k = (G.indepSetFinset k).card := by
+    [DecidableRel G.Adj] (k : ℕ) : G.nIndepSetCount k = (G.indepSetFinset k).card := by
   rw [indepSetCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
   rfl
 
 @[simp, grind =]
-lemma indepSetCount_zero (G : SimpleGraph V) : G.indepSetCount 0 = 1 := by
+lemma indepSetCount_zero (G : SimpleGraph V) : G.nIndepSetCount 0 = 1 := by
   rw [indepSetCount_def]
   have : Unique {I : Finset V // G.IsNIndepSet 0 I} :=
     ⟨⟨⟨∅, ⟨by simp, by simp⟩⟩⟩, fun ⟨I, hI⟩ ↦ Subtype.ext (Finset.card_eq_zero.mp hI.card_eq)⟩
   exact Nat.card_unique
 
 lemma indepSetCount_le_choose [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    G.indepSetCount k ≤ (Fintype.card V).choose k := by
+    G.nIndepSetCount k ≤ (Fintype.card V).choose k := by
   classical
   rw [indepSetCount_eq_card_indepSetFinset]
   calc (G.indepSetFinset k).card
@@ -65,7 +65,7 @@ lemma indepSetCount_le_choose [Fintype V] (G : SimpleGraph V) (k : ℕ) :
 
 /-- Graph isomorphisms preserve independent-set counts. -/
 lemma Iso.indepSetCount_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (k : ℕ) :
-    G.indepSetCount k = H.indepSetCount k := by
+    G.nIndepSetCount k = H.nIndepSetCount k := by
   classical
   rw [indepSetCount_def, indepSetCount_def]
   refine Nat.card_congr
@@ -122,7 +122,7 @@ private noncomputable def indepSetsIn (G : SimpleGraph V) (T : Finset V) (k : �
   exact (T.powersetCard k).filter (fun I ↦ G.IsIndepSet (I : Set V))
 
 private lemma card_indepSetsIn_univ [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    (indepSetsIn G Finset.univ k).card = G.indepSetCount k := by
+    (indepSetsIn G Finset.univ k).card = G.nIndepSetCount k := by
   classical
   rw [indepSetCount_eq_card_indepSetFinset]
   congr 1; ext I
@@ -268,7 +268,7 @@ theorem kleitman_winston_container_bound [Fintype V] (G : SimpleGraph V)
     (hdeg : ∀ U : Finset V, m ≤ U.card →
       ∃ w : (U : Set V), δ * (U.card : ℝ) ≤ (((G.induce (U : Set V)).neighborSet w).ncard : ℝ))
     (k : ℕ) :
-    G.indepSetCount k ≤
+    G.nIndepSetCount k ≤
       ∑ j ∈ Finset.range
           (min (Nat.floor (δ⁻¹ * Real.log ((Fintype.card V : ℝ) / m)) + 1) k + 1),
         (Fintype.card V).choose j * m.choose (k - j) := by
@@ -306,7 +306,7 @@ subgraphs on at least `m` vertices. -/
 theorem kleitman_winston_of_not_isEpsSparse [Fintype V] (G : SimpleGraph V)
     {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) {m : ℕ} (hm1 : 1 ≤ m) (hmn : m ≤ Fintype.card V)
     (hsp : ∀ U : Finset V, m ≤ U.card → ¬ (G.induce (U : Set V)).IsEpsSparse δ) (k : ℕ) :
-    G.indepSetCount k ≤
+    G.nIndepSetCount k ≤
       ∑ j ∈ Finset.range
           (min (Nat.floor (δ⁻¹ * Real.log ((Fintype.card V : ℝ) / m)) + 1) k + 1),
         (Fintype.card V).choose j * m.choose (k - j) :=
@@ -323,13 +323,13 @@ end ContainerBound
 
 section Witnesses
 
-/-- Nontrivial witness for `SimpleGraph.indepSetCount`: $K_2$ has no independent sets of size 2. -/
-theorem indepSetCount_top_fin_two : (⊤ : SimpleGraph (Fin 2)).indepSetCount 2 = 0 := by
+/-- Nontrivial witness for `SimpleGraph.nIndepSetCount`: $K_2$ has no independent sets of size 2. -/
+theorem indepSetCount_top_fin_two : (⊤ : SimpleGraph (Fin 2)).nIndepSetCount 2 = 0 := by
   rw [indepSetCount_eq_card_indepSetFinset]; decide
 
-/-- Nontrivial witness for `SimpleGraph.indepSetCount`: $\overline{K_2}$ has 1 independent set of
+/-- Nontrivial witness for `SimpleGraph.nIndepSetCount`: $\overline{K_2}$ has 1 independent set of
 size 2. -/
-theorem indepSetCount_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).indepSetCount 2 = 1 := by
+theorem indepSetCount_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).nIndepSetCount 2 = 1 := by
   rw [indepSetCount_eq_card_indepSetFinset]; decide
 
 end Witnesses

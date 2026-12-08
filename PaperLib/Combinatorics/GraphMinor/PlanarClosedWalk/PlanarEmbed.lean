@@ -227,8 +227,8 @@ private lemma permOrbitCount_sumCongr [Finite U₁] [Finite U₂]
 theorem isPlanarMap_sum [Finite U₁] [Finite U₂]
     {M₁ : SimpleGraph U₁} {M₂ : SimpleGraph U₂}
     {R₁ : M₁.RotationScheme} {R₂ : M₂.RotationScheme}
-    (hP₁ : IsPlanarMap R₁) (hP₂ : IsPlanarMap R₂) :
-    IsPlanarMap (sumRot R₁ R₂) := by
+    (hP₁ : R₁.IsPlanarMap) (hP₂ : R₂.IsPlanarMap) :
+    (sumRot R₁ R₂).IsPlanarMap := by
   let M := sumGraph M₁ M₂
   let R := sumRot R₁ R₂
   have hV : Nat.card (U₁ ⊕ U₂) = Nat.card U₁ + Nat.card U₂ := Nat.card_sum
@@ -393,12 +393,12 @@ theorem isPlanarMap_sum [Finite U₁] [Finite U₂]
   rw [hV, hE, hO, hI, hC]
   omega
 
-/-- Adding a bridge edge back to a finite planar map preserves `IsPlanarMap`. -/
+/-- Adding a bridge edge back to a finite planar map preserves `RotationScheme.IsPlanarMap`. -/
 theorem isPlanarMap_of_deleteEdgeDart_bridge [Finite U] {M : SimpleGraph U}
     {R : M.RotationScheme} (d₁ : M.Dart)
-    (hP : IsPlanarMap (R.deleteEdgeDart d₁))
+    (hP : (R.deleteEdgeDart d₁).IsPlanarMap)
     (hbr : ¬ (M.deleteEdges {d₁.edge}).Reachable d₁.fst d₁.snd) :
-    IsPlanarMap R := by
+    R.IsPlanarMap := by
   have hE := card_edgeSet_deleteEdgeDart d₁
   have hF := (R.faceCount_deleteEdgeDart d₁).1 (R.sameCycle_of_not_reachable_deleteEdge d₁ hbr)
   have hC := (compCount_deleteEdgeDart d₁).2 hbr
@@ -410,13 +410,14 @@ theorem isPlanarMap_of_deleteEdgeDart_bridge [Finite U] {M : SimpleGraph U}
     2 * (compCount M : ℤ)
   omega
 
-/-- Adding a face-splitting chord back to a finite planar map preserves `IsPlanarMap`. -/
+/-- Adding a face-splitting chord back to a finite planar map preserves
+`RotationScheme.IsPlanarMap`. -/
 theorem isPlanarMap_of_deleteEdgeDart_chord [Finite U] {M : SimpleGraph U}
     {R : M.RotationScheme} (d₁ : M.Dart)
-    (hP : IsPlanarMap (R.deleteEdgeDart d₁))
+    (hP : (R.deleteEdgeDart d₁).IsPlanarMap)
     (hreach : (M.deleteEdges {d₁.edge}).Reachable d₁.fst d₁.snd)
     (hnot : ¬ R.facePerm.SameCycle d₁ d₁.symm) :
-    IsPlanarMap R := by
+    R.IsPlanarMap := by
   have hE := card_edgeSet_deleteEdgeDart d₁
   have hF := (R.faceCount_deleteEdgeDart d₁).2 hnot
   have hC := (compCount_deleteEdgeDart d₁).1 hreach
@@ -456,12 +457,12 @@ lemma deleteEdgeDart_rot_of_fst_notMem {M : SimpleGraph U} (R : M.RotationScheme
   rw [RotationScheme.facePerm_apply, Dart.symm_symm,
     Equiv.swap_apply_of_ne_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne h3 h4]
 
-/-- Deleting all edges outside a vertex subset `A ⊆ U` preserves `IsPlanarMap` and preserves `R.rot`
-at every vertex whose `M`-neighbors all lie in `A`. -/
+/-- Deleting all edges outside a vertex subset `A ⊆ U` preserves `RotationScheme.IsPlanarMap` and
+preserves `R.rot` at every vertex whose `M`-neighbors all lie in `A`. -/
 theorem exists_isPlanarMap_deleteEdges_outside [Finite U] {M : SimpleGraph U}
-    {R : M.RotationScheme} (hP : IsPlanarMap R) (A : Set U) :
+    {R : M.RotationScheme} (hP : R.IsPlanarMap) (A : Set U) :
     let M' := M.deleteEdges {e : Sym2 U | ∃ u ∈ e, u ∉ A}
-    ∃ R' : M'.RotationScheme, IsPlanarMap R' ∧
+    ∃ R' : M'.RotationScheme, R'.IsPlanarMap ∧
       ∀ (d : M'.Dart), d.fst ∈ A → (∀ u, M.Adj d.fst u → u ∈ A) →
         (R'.rot d).snd = (R.rot ⟨d.toProd, (deleteEdges_adj.mp d.adj).1⟩).snd := by
   classical
@@ -469,7 +470,7 @@ theorem exists_isPlanarMap_deleteEdges_outside [Finite U] {M : SimpleGraph U}
   have hEfin : E_out.Finite := Set.toFinite _
   suffices h : ∀ (L : Finset (Sym2 U)),
       (∀ e ∈ L, e ∈ M.edgeSet ∧ ∃ u ∈ e, u ∉ A) →
-      ∃ R' : (M.deleteEdges (L : Set (Sym2 U))).RotationScheme, IsPlanarMap R' ∧
+      ∃ R' : (M.deleteEdges (L : Set (Sym2 U))).RotationScheme, R'.IsPlanarMap ∧
         ∀ (d : (M.deleteEdges (L : Set (Sym2 U))).Dart),
           d.fst ∈ A → (∀ u, M.Adj d.fst u → u ∈ A) →
           (R'.rot d).snd = (R.rot ⟨d.toProd, (deleteEdges_adj.mp d.adj).1⟩).snd by
@@ -540,11 +541,12 @@ theorem exists_isPlanarMap_deleteEdges_outside [Finite U] {M : SimpleGraph U}
     rw [deleteEdgeDart_rot_of_fst_notMem R₁ d₁ (iso.symm.dartEquiv d) hnot_e]
     exact hrot₁ ⟨d.toProd, (deleteEdges_adj.mp (iso.symm.dartEquiv d).adj).1⟩ hdA hnb
 
-/-- Removing isolated vertices outside `A ⊆ U` preserves `IsPlanarMap` and `R.rot`. -/
+/-- Removing isolated vertices outside `A ⊆ U` preserves `RotationScheme.IsPlanarMap` and
+`R.rot`. -/
 theorem isPlanarMap_induce_of_isolated_compl [Finite U] {M : SimpleGraph U}
-    {R : M.RotationScheme} (hP : IsPlanarMap R) (A : Set U)
+    {R : M.RotationScheme} (hP : R.IsPlanarMap) (A : Set U)
     (hiso : ∀ u : U, u ∉ A → ∀ w : U, ¬ M.Adj u w) :
-    ∃ RA : (M.induce A).RotationScheme, IsPlanarMap RA ∧
+    ∃ RA : (M.induce A).RotationScheme, RA.IsPlanarMap ∧
       ∀ d : (M.induce A).Dart,
         (RA.rot d).snd.1 = (R.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).snd := by
   classical
@@ -567,7 +569,7 @@ theorem isPlanarMap_induce_of_isolated_compl [Finite U] {M : SimpleGraph U}
             bot_adj, false_iff]
           exact fun h ↦ hiso x hx y h }
   let Rsum := iso.mapRotationScheme R
-  have hPsum : IsPlanarMap Rsum := iso.isPlanarMap_mapRotationScheme.mpr hP
+  have hPsum : Rsum.IsPlanarMap := iso.isPlanarMap_mapRotationScheme.mpr hP
   let dEq : (M.induce A).Dart ≃
       (sumGraph (M.induce A) (⊥ : SimpleGraph {u : U // u ∉ A})).Dart :=
     { toFun := fun d ↦ ⟨(.inl d.fst, .inl d.snd), d.adj⟩
@@ -599,7 +601,7 @@ theorem isPlanarMap_induce_of_isolated_compl [Finite U] {M : SimpleGraph U}
         have hpow : (dEq.symm.permCongr Rsum.rot) ^ k = dEq.symm.permCongr (Rsum.rot ^ k) :=
           (map_zpow (Equiv.permCongrHom dEq.symm) Rsum.rot k).symm
         rw [hpow, Equiv.permCongr_apply, Equiv.symm_symm, hk, dEq.symm_apply_apply] }
-  have hPRA : IsPlanarMap RA := by
+  have hPRA : RA.IsPlanarMap := by
     let B := {u : U // u ∉ A}
     let Gsum := sumGraph (M.induce A) (⊥ : SimpleGraph B)
     have hV : Nat.card (A ⊕ B) = Nat.card A + Nat.card B := Nat.card_sum
@@ -841,7 +843,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
     (hembed : ∀ F : Set W, F.Finite →
       ∃ (U : Type u) (_ : Finite U) (M : SimpleGraph U) (RM : M.RotationScheme)
         (ι : F → U),
-        IsPlanarMap RM ∧ Function.Injective ι ∧
+        RM.IsPlanarMap ∧ Function.Injective ι ∧
         (∀ x y : F, M.Adj (ι x) (ι y) ↔ H.Adj x.1 y.1) ∧
         (∀ x : F, (∀ w : W, H.Adj x.1 w → w ∈ F) →
           (∀ u : U, M.Adj (ι x) u → ∃ y : F, u = ι y) ∧
@@ -931,7 +933,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
           · exact huA ⟨x, rfl⟩
           · exact huA ⟨y, rfl⟩ }
     let RF : (H.induce F).RotationScheme := isoFA.symm.mapRotationScheme RA
-    have hPRF : IsPlanarMap RF := isoFA.symm.isPlanarMap_mapRotationScheme.mpr hPRA
+    have hPRF : RF.IsPlanarMap := isoFA.symm.isPlanarMap_mapRotationScheme.mpr hPRA
     let φ : F → H.CompContractV B := fun x ↦
       if hx : x.1 ∈ B then .inl ⟨x.1, hx⟩
       else .inr ((H.induce Bᶜ).connectedComponentMk ⟨x.1, hx⟩)
@@ -1129,7 +1131,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
   · -- Part 2: `H.IsWagnerPlanar`.
     have hnot_fin : ∀ (K_V : Type) [Finite K_V] (K : SimpleGraph K_V),
         (∀ (U : Type u) [Finite U] (M : SimpleGraph U) (RM : M.RotationScheme),
-          IsPlanarMap RM → ¬ K.IsMinor M) → ¬ K.IsMinor H := by
+          RM.IsPlanarMap → ¬ K.IsMinor M) → ¬ K.IsMinor H := by
       intro K_V _ K hno hKH
       obtain ⟨F, hFfin, hKF⟩ := isMinor_induce_finite_of_isMinor hKH
       obtain ⟨U, _, M, RM, ι, hPM, hι_inj, hι_adj, _⟩ := hembed F hFfin

@@ -13,11 +13,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# One-Dimensional Complex Helmholtz, Clamped Biharmonic, and Fourier-Mode Channel Stokes Solvers
+# One-Dimensional Complex Helmholtz and Clamped Biharmonic Solvers
 
-This module develops the one-dimensional complex Dirichlet Helmholtz solver, the clamped biharmonic
-solver on `(-1, 1)`, and the uniform-in-frequency Fourier-mode channel Stokes theory on top of
-`PaperLib.Analysis.PDE.ChannelStokes.FourierMode`.
+This module develops the one-dimensional complex Dirichlet Helmholtz solver and the clamped
+biharmonic solver on `(-1, 1)` on top of `PaperLib.Analysis.PDE.ChannelStokes.FourierMode`.
+These boundary-value solvers provide the elliptic foundation for the Fourier-mode channel Stokes
+system, whose solution predicate `IsModeStokesSol` and downstream solvability theory live in
+`PaperLib.Analysis.PDE.ChannelStokes.ModeStokesCore` and its dependents.
 
 ## Main declarations
 
@@ -25,18 +27,11 @@ solver on `(-1, 1)`, and the uniform-in-frequency Fourier-mode channel Stokes th
   `existsUnique_helmholtz_dirichlet`.
 * Clamped biharmonic solver: `biharmonic_apriori_estimate`, `biharmonic_apriori_estimate_l2`,
   `clamped_biharmonic_unique`, `existsUnique_clamped_biharmonic`.
-* Fourier-mode channel Stokes: `IsModeStokesSol`, `isModeStokesSol_def`, `isModeStokesSol_iff`,
-  `modeStokes_apriori_estimate`, `modeStokesSol_unique_ne_zero`, `modeStokesSol_unique_zero`,
-  `existsUnique_modeStokesSol_ne_zero`, `existsUnique_modeStokesSol_zero`,
-  `existsUnique_modeStokesSol`.
-* Positive and negative witnesses: `isInH3ZeroInterval_one_sub_sq_sq`,
-  `not_isInH2ZeroInterval_one_sub_sq`, `isModeStokesSol_poiseuille_witness`,
-  `isModeStokesSol_nonzero_freq_witness`, `not_isModeStokesSol_wrong_div_witness`.
 
 ## Source correspondence
 
-* Reusable 1D complex Fourier-mode channel Stokes infrastructure (`PaperLib`), independent of
-  any specific paper.
+* Reusable 1D complex Dirichlet Helmholtz and clamped biharmonic solver infrastructure
+  (`PaperLib`), independent of any specific paper.
 -/
 
 @[expose] public section

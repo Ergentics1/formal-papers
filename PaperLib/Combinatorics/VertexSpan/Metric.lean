@@ -1,6 +1,8 @@
 module
 
+public import PaperLib.Combinatorics.FailedZeroForcing.Products
 public import PaperLib.Combinatorics.SimpleGraph.HammingGraph
+public import PaperLib.Combinatorics.SimpleGraph.KonigRay
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Star
@@ -34,7 +36,7 @@ Hamming graphs, complete bipartite graphs, and complete graphs.
   `SimpleGraph.Iso.diam_eq`, `SimpleGraph.IsUniversal.eccent_eq_one`,
   `SimpleGraph.IsUniversal.radius_eq_one`, `SimpleGraph.IsUniversal.toNat_radius_eq_one`,
   `SimpleGraph.degree_eq_card_sub_one_iff_isUniversal`.
-* Constructions: `SimpleGraph.wheelGraph`, `SimpleGraph.IsWheel`, `SimpleGraph.IsStar`,
+* Constructions: `SimpleGraph.IsWheel`, `SimpleGraph.isStar_iff_exists_starGraph`,
   `SimpleGraph.coronaK1`, `SimpleGraph.radius_coronaK1`,
   `SimpleGraph.Connected.toNat_radius_coronaK1`.
 * Standard classes: `SimpleGraph.dist_pathGraph_eq_natDist`, `SimpleGraph.eccent_pathGraph`,
@@ -205,35 +207,8 @@ end MetricBridges
 
 section WheelStarCorona
 
-/-- The wheel graph $W_m$ on `Option (Fin m)`, with hub `none` adjacent to every rim vertex
-`some i` and rim edges given by `SimpleGraph.cycleGraph m`. -/
-def wheelGraph (m : ℕ) : SimpleGraph (Option (Fin m)) where
-  Adj u v :=
-    match u, v with
-    | none, none => False
-    | none, some _ => True
-    | some _, none => True
-    | some i, some j => (cycleGraph m).Adj i j
-  symm := ⟨fun u v h ↦ by cases u <;> cases v <;> simp_all [SimpleGraph.adj_comm]⟩
-  loopless := ⟨fun u h ↦ by
-    cases u with | none => exact h | some i => exact (cycleGraph m).loopless.irrefl i h⟩
-
-/-- Definitional expansion of `SimpleGraph.wheelGraph`. -/
-theorem wheelGraph_def (m : ℕ) :
-    wheelGraph m =
-      { Adj := fun u v ↦
-          match u, v with
-          | none, none => False
-          | none, some _ => True
-          | some _, none => True
-          | some i, some j => (cycleGraph m).Adj i j
-        symm := ⟨fun u v h ↦ by cases u <;> cases v <;> simp_all [SimpleGraph.adj_comm]⟩
-        loopless := ⟨fun u h ↦ by
-          cases u with | none => exact h | some i => exact (cycleGraph m).loopless.irrefl i h⟩ } :=
-  rfl
-
 /-- Adjacency characterization of `SimpleGraph.wheelGraph`. -/
-@[simp, grind =] theorem wheelGraph_adj {m : ℕ} {u v : Option (Fin m)} :
+@[grind =] theorem wheelGraph_adj {m : ℕ} {u v : Option (Fin m)} :
     (wheelGraph m).Adj u v ↔
       match u, v with
       | none, none => False
@@ -241,20 +216,9 @@ theorem wheelGraph_def (m : ℕ) :
       | some _, none => True
       | some i, some j => (cycleGraph m).Adj i j := Iff.rfl
 
-/-- Decidable adjacency for `SimpleGraph.wheelGraph`. -/
-instance instDecidableRelWheelGraphAdj (m : ℕ) : DecidableRel (wheelGraph m).Adj
-  | none, none => isFalse id
-  | none, some _ => isTrue trivial
-  | some _, none => isTrue trivial
-  | some i, some j => inferInstanceAs (Decidable ((cycleGraph m).Adj i j))
-
 /-- The hub vertex `none` of `SimpleGraph.wheelGraph m` is universal. -/
 theorem isUniversal_wheelGraph_none (m : ℕ) : (wheelGraph m).IsUniversal none := fun v hv ↦ by
   cases v with | none => exact (hv rfl).elim | some _ => trivial
-
-/-- Every wheel graph `SimpleGraph.wheelGraph m` is connected. -/
-theorem connected_wheelGraph (m : ℕ) : (wheelGraph m).Connected :=
-  Connected.of_isUniversal (isUniversal_wheelGraph_none m)
 
 /-- For `1 ≤ m`, the wheel graph `SimpleGraph.wheelGraph m` has radius `1`. -/
 theorem radius_wheelGraph {m : ℕ} (hm : 1 ≤ m) : (wheelGraph m).radius = 1 := by
@@ -323,20 +287,24 @@ theorem IsWheel.not_isBipartite {V : Type*} {G : SimpleGraph V} (hG : G.IsWheel)
   obtain ⟨_, hm, ⟨f⟩⟩ := hG
   rintro ⟨c⟩; exact not_isBipartite_wheelGraph hm ⟨c.comp f.symm.toHom⟩
 
-/-- Predicate asserting that `G` equals `SimpleGraph.starGraph r` for some center `r`. -/
-def IsStar {V : Type*} (G : SimpleGraph V) : Prop := ∃ r : V, G = starGraph r
-
-@[simp, grind =] theorem isStar_iff {V : Type*} {G : SimpleGraph V} :
-    G.IsStar ↔ ∃ r : V, G = starGraph r := Iff.rfl
+/-- A simple graph satisfies `SimpleGraph.IsStar` iff it equals `SimpleGraph.starGraph r` for some
+center `r`. -/
+theorem isStar_iff_exists_starGraph {V : Type*} {G : SimpleGraph V} :
+    G.IsStar ↔ ∃ r : V, G = starGraph r := by
+  rw [isStar_iff_exists_center_adj_iff]
+  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, fun u v ↦ ?_⟩⟩
+  · ext u v; rw [hr u v, starGraph_adj]
+  · rw [hr, starGraph_adj]
 
 /-- Every `SimpleGraph.starGraph r` satisfies `SimpleGraph.IsStar`. -/
-theorem isStar_starGraph {V : Type*} (r : V) : (starGraph r).IsStar := ⟨r, rfl⟩
+theorem isStar_starGraph {V : Type*} (r : V) : (starGraph r).IsStar :=
+  isStar_iff_exists_starGraph.mpr ⟨r, rfl⟩
 
 /-- `SimpleGraph.IsStar` is invariant under graph isomorphism. -/
 theorem IsStar.congr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : G.IsStar) (e : G ≃g H) : H.IsStar := by
-  obtain ⟨r, rfl⟩ := hG
-  refine ⟨e r, ?_⟩
+  obtain ⟨r, rfl⟩ := isStar_iff_exists_starGraph.mp hG
+  refine isStar_iff_exists_starGraph.mpr ⟨e r, ?_⟩
   ext x y
   have hrel : H.Adj x y ↔ (starGraph r).Adj (e.symm x) (e.symm y) := by
     simpa using (e.symm.map_rel_iff (a := x) (b := y)).symm
@@ -346,12 +314,12 @@ theorem IsStar.congr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- Every star graph is connected. -/
 theorem IsStar.connected {V : Type*} {G : SimpleGraph V} (hG : G.IsStar) : G.Connected :=
-  let ⟨r, hr⟩ := hG; hr ▸ connected_starGraph r
+  hG.isTree.connected
 
 /-- Every star graph on a nontrivial vertex type has radius `1`. -/
 theorem IsStar.radius_eq_one {V : Type*} [Nontrivial V] {G : SimpleGraph V} (hG : G.IsStar) :
     G.radius = 1 :=
-  let ⟨_, hr⟩ := hG; hr ▸ isUniversal_starGraph_self.radius_eq_one
+  let ⟨_, hr⟩ := isStar_iff_exists_starGraph.mp hG; hr ▸ isUniversal_starGraph_self.radius_eq_one
 
 /-- Every star graph on a nontrivial vertex type has `ℕ`-valued radius `1`. -/
 theorem IsStar.toNat_radius_eq_one {V : Type*} [Nontrivial V] {G : SimpleGraph V}
@@ -360,7 +328,7 @@ theorem IsStar.toNat_radius_eq_one {V : Type*} [Nontrivial V] {G : SimpleGraph V
 
 /-- Every star graph is bipartite. -/
 theorem IsStar.isBipartite {V : Type*} {G : SimpleGraph V} (hG : G.IsStar) : G.IsBipartite :=
-  let ⟨r, hr⟩ := hG; hr ▸ IsBipartite.starGraph r
+  let ⟨r, hr⟩ := isStar_iff_exists_starGraph.mp hG; hr ▸ IsBipartite.starGraph r
 
 /-- The unit-leaf corona $G \circ K_1$ on `V ⊕ V`, attaching a pendant leaf `.inr v` to each
 base vertex `.inl v` while preserving all edges of `G` on the base copy. -/

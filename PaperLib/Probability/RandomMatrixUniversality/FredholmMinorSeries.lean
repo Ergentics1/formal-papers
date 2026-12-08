@@ -13,32 +13,29 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
 /-!
-# Fredholm Determinant Series, Bordered Minors, and Exponential Trace Identity
+# Fredholm Determinant Series and Bordered Minors
 
-This module proves Fredholm's 1903 first-minor exponential trace identity
-$$D_K(z) = \sum_{k=0}^\infty \frac{(-z)^k}{k!} d_k(K)
-  = \exp\!\left(-\sum_{n=0}^\infty \frac{z^{n+1}}{n+1} \mathrm{tr}(K^{n+1})\right)$$
-for any continuous symmetric kernel $K : \mathbb{R} \times \mathbb{R} \to \mathbb{R}$ on
-$(0, \infty)^2$ with exponential decay $|K(x, y)| \le M e^{-c(x + y)}$ ($M \ge 0$, $c > 0$),
-valid throughout the spectral disk $|z| \cdot \|T_K\| < 1$.
+This module develops the Fredholm determinant series
+$D_K(z) = \sum_{k=0}^\infty \frac{(-z)^k}{k!} d_k(K)$ and the Fredholm first-minor series
+$N_K(z; x, y) = \sum_{k=0}^\infty \frac{(-z)^k}{k!} B_k(K; x, y)$ for any continuous kernel
+$K : \mathbb{R} \times \mathbb{R} \to \mathbb{R}$ on $[0, \infty)^2$ with exponential decay
+$|K(x, y)| \le M e^{-c(x + y)}$ ($M \ge 0$, $c > 0$).
 
-The proof avoids both permutation cycle decompositions and abstract trace-class theory:
-1. Row/column exponential rescaling plus Hadamard's inequality
-   (`OrthonormalBasis.norm_det_le_prod_norm`)
-   gives super-exponential decay of both principal minors $d_k(K)$ and bordered minors
-   $B_k(K; x, y)$, making $D_K(z)$ and $N_K(z; x, y)$ entire functions of $z \in \mathbb{C}$.
+Main results:
+1. Row/column exponential rescaling and Hadamard's inequality
+   (`OrthonormalBasis.norm_det_le_prod_norm`) yield super-exponential bounds on both principal
+   minors $d_k(K)$ (`abs_fredholmTerm_le`) and bordered minors $B_k(K; x, y)$
+   (`abs_borderedMinor_le`), giving summability of $D_K(z)$ and $N_K(z; x, y)$ for all
+   $z \in \mathbb{C}$ and exponential decay of $N_K(z; x, y)$ (`norm_fredholmMinorC_le`).
 2. Column-zero Laplace expansion with cyclic column permutation yields the exact recursion
-   $B_{k+1}(x, y) = d_{k+1} K(x, y) - (k + 1) \int_0^\infty B_k(x, u) K(u, y)\,du$, hence the
-   Fredholm resolvent equation
-   $N_K(z; x, y) = D_K(z) K(x, y) + z \int_0^\infty N_K(z; x, u) K(u, y)\,du$.
-3. For small $|z|$, contraction iteration identifies
-   $N_K(z; x, y) = D_K(z) \sum_{n=0}^\infty z^n K^{\star(n+1)}(x, y)$;
-   integrating on the diagonal gives
-   $D'_K(z) = -D_K(z) \sum_{n=0}^\infty z^n \mathrm{tr}(K^{n+1})$,
-   yielding the exponential identity on a small disk around $0$.
-4. The $L^2$ inner-product identity $K^{\star(n+2)}(x, y) = \langle T_K^n k_x, k_y \rangle$ gives
-   $|\mathrm{tr}(K^{n+2})| \le \|T_K\|^n \|K\|_{L^2}^2$, extending analyticity of the trace
-   series to $|z| < \|T_K\|^{-1}$ and completing the identity by analytic continuation.
+   $B_{k+1}(x, y) = d_{k+1} K(x, y) - (k + 1) \int_0^\infty B_k(x, u) K(u, y)\,du$
+   (`borderedMinor_succ`), hence Fredholm's first-minor integral equation
+   $N_K(z; x, y) = D_K(z) K(x, y) + z \int_0^\infty N_K(z; x, u) K(u, y)\,du$
+   (`fredholmMinorC_eq`).
+3. Integrating on the diagonal gives $\int_0^\infty B_k(K; x, x)\,dx = d_{k+1}(K)$
+   (`integral_borderedMinor_diag`) and term-by-term complex differentiation yields
+   $\frac{d}{dz} D_K(z) = -\int_0^\infty N_K(z; x, x)\,dx$ for every $z \in \mathbb{C}$
+   (`hasDerivAt_fredholmDetC`).
 -/
 
 public section
@@ -47,9 +44,11 @@ noncomputable section
 open MeasureTheory Filter Topology Real Complex InnerProductSpace
 open scoped ENNReal NNReal InnerProductSpace Matrix
 
-namespace ProbabilityTheory
+namespace PaperLib.Probability.RandomMatrixUniversality
 
-/-! ### Core Fredholm determinant, bordered minor, and iterated kernel definitions -/
+open ProbabilityTheory
+
+/-! ### Core Fredholm determinant and bordered minor definitions -/
 
 /-- The `k`-th Fredholm determinant integral term
 $d_k(K) = \int_{(0, \infty)^k} \det[K(t_i, t_j)]_{i,j}\,dt$. -/
@@ -62,6 +61,18 @@ theorem fredholmTerm_def (K : ℝ × ℝ → ℝ) (k : ℕ) :
     fredholmTerm K k =
       ∫ t : Fin k → ℝ, (Matrix.of fun i j : Fin k ↦ K (t i, t j)).det
         ∂Measure.pi (fun _ : Fin k ↦ airyPosMeasure) := rfl
+
+/-- Base case `fredholmTerm K 0 = 1`. -/
+@[simp]
+theorem fredholmTerm_zero (K : ℝ × ℝ → ℝ) : fredholmTerm K 0 = 1 := by
+  rw [fredholmTerm_def, Measure.pi_of_empty]
+  simp [Matrix.det_isEmpty]
+
+end PaperLib.Probability.RandomMatrixUniversality
+
+namespace ProbabilityTheory
+
+open PaperLib.Probability.RandomMatrixUniversality
 
 /-- The `(k + 1) × (k + 1)` bordered kernel matrix with border `(x, y)` and interior nodes `t`. -/
 @[expose] def borderedMatrix (K : ℝ × ℝ → ℝ) {k : ℕ} (x y : ℝ) (t : Fin k → ℝ) :
@@ -104,12 +115,6 @@ $N_K(z; x, y) = \sum_{k=0}^\infty \frac{(-z)^k}{k!} B_k(K; x, y)$. -/
 theorem fredholmMinorC_def (K : ℝ × ℝ → ℝ) (z : ℂ) (x y : ℝ) :
     fredholmMinorC K z x y =
       ∑' k : ℕ, (-z) ^ k / (k.factorial : ℂ) * (borderedMinor K k x y : ℂ) := rfl
-
-/-- Base case `fredholmTerm K 0 = 1`. -/
-@[simp]
-theorem fredholmTerm_zero (K : ℝ × ℝ → ℝ) : fredholmTerm K 0 = 1 := by
-  rw [fredholmTerm_def, Measure.pi_of_empty]
-  simp [Matrix.det_isEmpty]
 
 /-- Base case `borderedMinor K 0 x y = K (x, y)`. -/
 @[simp]

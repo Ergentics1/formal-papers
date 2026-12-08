@@ -34,8 +34,10 @@ compatibility of product differentials.
 * `TauCeti.SignedSym.IsTwoStageDifferential`, `TauCeti.SignedSym.twoStageDifferential`,
   `TauCeti.SignedSym.isDGAlgebra_of_isTwoStageDifferential`: two-stage differentials and automatic
   `d² = 0`.
-* `TauCeti.SignedSym.prodDifferential`, `TauCeti.SignedSym.ofProdDGAlgHom`,
-  `TauCeti.SignedSym.toProdDGAlgHom`: compatibility with `TauCeti.dgTensorDifferential`.
+* `PaperLib.AlgebraicTopology.RationalHomotopy.prodDifferential`,
+  `PaperLib.AlgebraicTopology.RationalHomotopy.ofProdDGAlgHom`,
+  `PaperLib.AlgebraicTopology.RationalHomotopy.toProdDGAlgHom`: compatibility with
+  `TauCeti.dgTensorDifferential`.
 -/
 
 @[expose] public section
@@ -791,6 +793,12 @@ theorem isMinimalDifferential_twoStageDifferential_iff (G_ev : InternalGrading R
   exact ⟨fun h y ↦ h (0, y), fun h z ↦ h z.2⟩
 end TwoStage
 
+end TauCeti.SignedSym
+
+namespace PaperLib.AlgebraicTopology.RationalHomotopy
+
+open TauCeti TauCeti.SignedSym
+
 /-! ### Product differentials and Koszul graded tensor product compatibility -/
 
 section ProdDifferential
@@ -806,7 +814,7 @@ noncomputable def prodDifferential (G₁ : InternalGrading R V₁ ℤ) (G₂ : I
     ((inl G₁ G₂).toAlgHom.toLinearMap.comp δ₁)
     ((inr G₁ G₂).toAlgHom.toLinearMap.comp δ₂)
 
-/-- Explicit definition of `TauCeti.SignedSym.prodDifferential`. -/
+/-- Explicit definition of `PaperLib.AlgebraicTopology.RationalHomotopy.prodDifferential`. -/
 theorem prodDifferential_def (G₁ : InternalGrading R V₁ ℤ) (G₂ : InternalGrading R V₂ ℤ)
     (δ₁ : V₁ →ₗ[R] SignedSym G₁) (δ₂ : V₂ →ₗ[R] SignedSym G₂) :
     prodDifferential G₁ G₂ δ₁ δ₂ =
@@ -1057,6 +1065,10 @@ theorem isMinimalDifferential_prodDifferential_iff (G₁ : InternalGrading R V�
     exact ⟨hv₂.1, hv₂.2.2⟩
   · exact ⟨by simp [(h₁ v₁).1, (h₂ v₂).1], (h₁ v₁).2, (h₂ v₂).2⟩
 end ProdDifferential
+
+end PaperLib.AlgebraicTopology.RationalHomotopy
+
+namespace TauCeti.SignedSym
 
 /-! ### Non-vacuity and non-tautology witnesses over `ℤ` -/
 

@@ -119,36 +119,6 @@ private lemma proximalMap_linearAddIndicator {C : Set H}
     linarith
   · simp [hyC]
 
-private lemma norm_sq_le_inner_minimalDisplacementVec_sub {C₁ C₂ : Set H}
-    (hC₁_ne : C₁.Nonempty) (hC₁_comp : IsCompact C₁) (hC₁_conv : Convex ℝ C₁)
-    (hC₂_ne : C₂.Nonempty) (hC₂_closed : IsClosed C₂) (hC₂_conv : Convex ℝ C₂)
-    {x z : H} (hx : x ∈ C₁) (hz : z ∈ C₂) :
-    let v := minimalDisplacementVec C₁ C₂ hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv
-    ‖v‖ ^ 2 ≤ ⟪v, x - z⟫_ℝ := by
-  dsimp only
-  rw [minimalDisplacementVec_def]
-  have h := GameTheory.inner_hilbertProjection_le_zero (hC₁_ne.sub hC₂_ne)
-    (isClosed_sub_of_isCompact_isClosed hC₁_comp hC₂_closed).isComplete
-    (hC₁_conv.sub hC₂_conv) 0 (Set.mem_sub.mpr ⟨x, hx, z, hz, rfl⟩)
-  rw [zero_sub, inner_neg_left, inner_sub_right, real_inner_self_eq_norm_sq] at h
-  linarith
-
-private lemma norm_minimalDisplacementVec_le_norm_sub {C₁ C₂ : Set H}
-    (hC₁_ne : C₁.Nonempty) (hC₁_comp : IsCompact C₁) (hC₁_conv : Convex ℝ C₁)
-    (hC₂_ne : C₂.Nonempty) (hC₂_closed : IsClosed C₂) (hC₂_conv : Convex ℝ C₂)
-    {x z : H} (hx : x ∈ C₁) (hz : z ∈ C₂) :
-    ‖minimalDisplacementVec C₁ C₂ hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv‖ ≤
-      ‖x - z‖ := by
-  set v := minimalDisplacementVec C₁ C₂ hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv
-  rcases eq_or_ne v 0 with hv0 | hv_ne
-  · simp [hv0]
-  · have h1 := norm_sq_le_inner_minimalDisplacementVec_sub
-      hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv hx hz
-    dsimp only at h1
-    have h2 : ⟪v, x - z⟫_ℝ ≤ ‖v‖ * ‖x - z‖ := real_inner_le_norm v (x - z)
-    have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv_ne
-    nlinarith
-
 omit [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] in
 private lemma bailion_bruck_reich_norm_sub_le {T : H → H}
     (hT_firm : ∀ x y : H, ‖T x - T y‖ ^ 2 + ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2)

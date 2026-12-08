@@ -1,6 +1,8 @@
 module
 
+public import PaperLib.Combinatorics.FailedZeroForcing.Products
 public import PaperLib.Combinatorics.GrundyDomination.Basic
+public import PaperLib.Combinatorics.SimpleGraph.PairStability.BoxProductRefinement
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 
 /-!
@@ -15,8 +17,7 @@ subgraphs of $G \boxtimes G$, $G \times G$, and $G \square G$.
 ## Main declarations
 
 - **Adjacency-or-equality & products**: `AdjOrEq`, `adjOrEq_def`, `adjOrEq_iff`, `adjOrEq_refl`,
-  `adjOrEq_symm`, `strongProd_adjOrEq_iff`, `boxProd_le_strongProd`, `tensorProd_le_strongProd`,
-  `Iso.boxProdCongr`.
+  `adjOrEq_symm`, `strongProd_adjOrEq_iff`.
 - **Traversal pairs, product subgraphs & spans**: `pairDistMin`, `IsTraversalPair`,
   `IsStrictTraversalPair`, `Subgraph.SpansBothFactors`, `Subgraph.projDistMin`,
   `traversalSubgraph`, `Subgraph.Connected.exists_isStrictTraversalPair`, `traversalSpanSet`,
@@ -47,12 +48,13 @@ subgraphs of $G \boxtimes G$, $G \times G$, and $G \square G$.
 
 namespace SimpleGraph
 
+open PaperLib.GrundyDomination (strongProd_adj)
+
 /-! ### 1. Adjacency-or-Equality and Graph Product Relations -/
 
 section AdjOrEq
 
-variable {V V' W W' : Type*} {G : SimpleGraph V} {G' : SimpleGraph V'}
-  {H : SimpleGraph W} {H' : SimpleGraph W'}
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- Reflexive closure of graph adjacency: `u` and `v` are either adjacent in `G` or equal. -/
 def AdjOrEq (G : SimpleGraph V) (u v : V) : Prop := G.Adj u v ∨ u = v
@@ -74,23 +76,6 @@ theorem strongProd_adjOrEq_iff {p q : V × W} :
   · subst hpq; simp [adjOrEq_iff]
   · simp only [adjOrEq_iff, strongProd_adj, hpq, or_false, ne_eq, not_false_eq_true, true_and]
     tauto
-
-/-- Every edge of `G □ H` is an edge of `G ⊠ H`. -/
-theorem boxProd_le_strongProd (G : SimpleGraph V) (H : SimpleGraph W) : G □ H ≤ G ⊠ H := by
-  rw [strongProd_eq_boxProd_sup_tensorProd]; exact le_sup_left
-
-/-- Every edge of `G.tensorProd H` is an edge of `G ⊠ H`. -/
-theorem tensorProd_le_strongProd (G : SimpleGraph V) (H : SimpleGraph W) :
-    G.tensorProd H ≤ G ⊠ H := by
-  rw [strongProd_eq_boxProd_sup_tensorProd]; exact le_sup_right
-
-/-- Congruence isomorphism for the Cartesian (box) product of simple graphs. -/
-@[simps!, simps toEquiv]
-def Iso.boxProdCongr (f : G ≃g G') (g : H ≃g H') : G □ H ≃g G' □ H' where
-  toEquiv := f.toEquiv.prodCongr g.toEquiv
-  map_rel_iff' {x y} := by
-    rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩
-    simp [boxProd_adj, f.map_rel_iff, g.map_rel_iff]
 
 end AdjOrEq
 

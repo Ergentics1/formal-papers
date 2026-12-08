@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.MeasureTheory.Integral.CurveIntegral.Poincare
+import PaperLib.Analysis.Matrix.LinearPerturbation
 
 /-!
 # Linear Stability Functions, Algebraic $B$-Stability, and Symplectic Integrators
@@ -16,7 +17,7 @@ and Poincaré modified-Hamiltonian potentials.
 - `ButcherTableau.stabilityPencil`, `ButcherTableau.stabilityFunction`,
   `ButcherTableau.IsAStable`, `ButcherTableau.IsLStable`, `ButcherTableau.burrageButcherMatrix`,
   `ButcherTableau.IsAlgebraicallyStable`, `ButcherTableau.IsSymplecticTableau`.
-- `Matrix.det_one_add_vecMulVec`, `ButcherTableau.stabilityFunction_eq_det_div`,
+- `Matrix.det_add_vecMulVec_of_isUnit`, `ButcherTableau.stabilityFunction_eq_det_div`,
   `ButcherTableau.tendsto_stabilityFunction_cobounded_zero`.
 - `ButcherTableau.norm_stageOut_sub_sq`, `Matrix.PosSemidef.sum_inner_nonneg`,
   `ButcherTableau.norm_stageOut_sub_le_of_dissipative`,
@@ -220,16 +221,6 @@ end ButcherTableau
 /-! ### Sylvester Rank-One Determinant Identity, Rational Formula, and Stiff Accuracy -/
 
 namespace Matrix
-/-- **Sylvester's Rank-One Determinant Identity**: for any commutative ring `K` and vectors
-`u, v : Fin s → K`, `det(I_s + u vᵀ) = 1 + vᵀ u`. -/
-theorem det_one_add_vecMulVec {s : ℕ} {K : Type*} [CommRing K] (u v : Fin s → K) :
-    (1 + Matrix.vecMulVec u v : Matrix (Fin s) (Fin s) K).det = 1 + dotProduct v u := by
-  have hv : Matrix.vecMulVec u v = Matrix.replicateCol Unit u * Matrix.replicateRow Unit v := by
-    ext i j
-    simp [Matrix.vecMulVec_apply, Matrix.mul_apply, Matrix.replicateCol, Matrix.replicateRow]
-  rw [hv, Matrix.det_one_add_mul_comm, Matrix.det_unique]
-  simp [Matrix.mul_apply, Matrix.replicateRow, Matrix.replicateCol, dotProduct]
-
 /-- **Invertible Rank-One Determinant Perturbation Formula**: for any commutative ring `K`,
 invertible `W : Matrix (Fin s) (Fin s) K` (`IsUnit W.det`), and `u, v : Fin s → K`,
 `det(W + u vᵀ) = det(W) * (1 + vᵀ W⁻¹ u)`. -/
@@ -247,7 +238,7 @@ theorem det_add_vecMulVec_of_isUnit {s : ℕ} {K : Type*} [CommRing K]
         Matrix.replicateCol Unit (W *ᵥ (W⁻¹ *ᵥ u)) := by
       ext i _; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.replicateCol]
     rw [hmul, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hW, Matrix.one_mulVec]
-  rw [hfac, Matrix.det_mul, Matrix.det_one_add_vecMulVec]
+  rw [hfac, Matrix.det_mul, Matrix.det_one_add_vecMulVec, dotProduct_comm]
 
 /-- Positive semidefinite real matrices induce non-negative Gram sums
 `0 ≤ ∑_i ∑_j M_{ij} ⟪v_i, v_j⟫` on any real inner product space `H`. -/

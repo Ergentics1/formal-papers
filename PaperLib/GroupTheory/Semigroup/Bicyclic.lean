@@ -329,7 +329,7 @@ theorem not_isStable : ¬ IsStable BicyclicMonoid := fun h ↦ by
 $(1, 1) <_{\mathcal{E}} (0, 0)$. -/
 theorem not_isCompletelySemisimple : ¬ IsCompletelySemisimple BicyclicMonoid := fun h ↦ by
   have heq : idem 1 = idem 0 :=
-    h (idem_mem_idempotents 1) (idem_mem_idempotents 0) (greenD _ _)
+    h.2 (idem_mem_idempotents 1) (idem_mem_idempotents 0) (greenD _ _)
       (by rw [idem_mul_idem]; rfl) (by rw [idem_mul_idem]; rfl)
   have h0 := congrArg left heq
   simp only [idem_left] at h0
@@ -765,8 +765,8 @@ theorem isCompletelySemisimple_iff_not_exists_injective_bicyclic
     have h01 : φ (BicyclicMonoid.idem 0) * φ (BicyclicMonoid.idem 1) =
         φ (BicyclicMonoid.idem 1) := by rw [← map_mul, BicyclicMonoid.idem_mul_idem]; rfl
     exact (bicyclic_mulHom_injective_iff φ).mp hinj
-      (hS (hidem 1) (hidem 0) ((BicyclicMonoid.greenD _ _).map φ) h10 h01)
-  · intro hno e f he hf hD hef hfe
+      (hS.2 (hidem 1) (hidem 0) ((BicyclicMonoid.greenD _ _).map φ) h10 h01)
+  · refine fun hno ↦ ⟨InverseSemigroup.isRegular S, fun e f he hf hD hef hfe ↦ ?_⟩
     by_contra hne
     obtain ⟨a, haf, hae⟩ := (InverseSemigroup.greenD_idempotents_iff hf he).mp hD.symm
     exact hno ⟨bicyclicOfElement a haf hae hfe, bicyclicOfElement_injective a haf hae hfe hne⟩

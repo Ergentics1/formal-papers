@@ -269,37 +269,48 @@ theorem id_not_isDissipative_adjoint {H : Type*} [NormedAddCommGroup H]
     by rwa [hadj_eq], fun hM ↦ hnotA hM.isDissipative⟩
 
 /-- Sharpness of dense domain: on any nontrivial real Hilbert space `H`, restricting `0` to `⊥`
-yields a closed, dissipative operator with dissipative adjoint that is neither densely defined nor
-m-dissipative. -/
+yields a closed, dissipative operator that is neither densely defined nor m-dissipative, and whose
+adjoint linear relation `A.graph.adjoint` equals `⊤` (so it is multi-valued and not the graph of
+any single-valued linear operator). -/
 theorem bot_zero_not_dense_not_isMDissipative {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [Nontrivial H] :
+    [InnerProductSpace ℝ H] [Nontrivial H] :
     let A : H →ₗ.[ℝ] H := (0 : H →ₗ.[ℝ] H).domRestrict ⊥
-    A.IsClosed ∧ IsDissipative A ∧ IsDissipative A† ∧ ¬ Dense (A.domain : Set H) ∧
-      ¬ IsMDissipative A := by
+    A.IsClosed ∧ IsDissipative A ∧ ¬ Dense (A.domain : Set H) ∧ ¬ IsMDissipative A ∧
+      A.graph.adjoint = ⊤ ∧ ¬ ∃ B : H →ₗ.[ℝ] H, B.graph = A.graph.adjoint := by
   intro A; obtain ⟨x₀, hx₀⟩ := exists_ne (0 : H)
+  have hgraph : (A.graph : Set (H × H)) = {(0, 0)} := by
+    ext p; rw [SetLike.mem_coe, LinearPMap.mem_graph_iff, Set.mem_singleton_iff]
+    refine ⟨fun ⟨u, hu1, hu2⟩ ↦ ?_, fun hp ↦ ⟨0, by simp [hp], by simp [hp]⟩⟩
+    have hu0 : (u : H) = 0 := by simpa [A] using u.2
+    have h0 : u = (0 : A.domain) := Subtype.ext hu0
+    exact Prod.ext (hu1.symm.trans hu0) (hu2.symm.trans (by rw [h0, LinearPMap.map_zero]))
   have hclosed : A.IsClosed := by
-    rw [LinearPMap.IsClosed]
-    have hgraph : (A.graph : Set (H × H)) = {(0, 0)} := by
-      ext p; rw [SetLike.mem_coe, LinearPMap.mem_graph_iff, Set.mem_singleton_iff]
-      refine ⟨fun ⟨u, hu1, hu2⟩ ↦ ?_, fun hp ↦ ⟨0, by simp [hp], by simp [hp]⟩⟩
-      have hu0 : (u : H) = 0 := by simpa [A] using u.2
-      have h0 : u = (0 : A.domain) := Subtype.ext hu0
-      exact Prod.ext (hu1.symm.trans hu0) (hu2.symm.trans (by rw [h0, LinearPMap.map_zero]))
-    rw [hgraph]; exact isClosed_singleton
+    rw [LinearPMap.IsClosed, hgraph]; exact isClosed_singleton
   have hA : IsDissipative A := IsDissipative.of_le isDissipative_zero LinearPMap.domRestrict_le
   have hnotDense : ¬ Dense (A.domain : Set H) := by
     rw [show A.domain = ⊥ by simp [A]]; intro hd
     have hmem : x₀ ∈ closure ((⊥ : Submodule ℝ H) : Set H) := hd x₀
     rw [Submodule.bot_coe, closure_singleton] at hmem; exact hx₀ hmem
-  have hadj : IsDissipative A† := by
-    rw [isDissipative_iff_real_inner_nonpos]; intro y
-    rw [LinearPMap.adjoint_apply_of_not_dense hnotDense y, inner_zero_left]
   have hnotM : ¬ IsMDissipative A := by
     rintro ⟨-, lambda, -, hsurj⟩; obtain ⟨u, hu⟩ := hsurj x₀
     have h0 : u = (0 : A.domain) := Subtype.ext (by simpa [A] using u.2)
     rw [h0] at hu; dsimp only at hu
     rw [ZeroMemClass.coe_zero, LinearPMap.map_zero, smul_zero, sub_zero] at hu; exact hx₀ hu.symm
-  exact ⟨hclosed, hA, hadj, hnotDense, hnotM⟩
+  have hadjTop : A.graph.adjoint = ⊤ := by
+    rw [eq_top_iff]; intro p _
+    rw [Submodule.mem_adjoint_iff]; intro a b hab
+    have hp0 : (a, b) = (0, 0) := by
+      rw [← Set.mem_singleton_iff, ← hgraph]; exact hab
+    rcases Prod.mk.inj hp0 with ⟨rfl, rfl⟩
+    simp
+  have hnotOp : ¬ ∃ B : H →ₗ.[ℝ] H, B.graph = A.graph.adjoint := by
+    rintro ⟨B, hB⟩
+    have hmem : (0, x₀) ∈ B.graph := by rw [hB, hadjTop]; trivial
+    rcases (LinearPMap.mem_graph_iff B).mp hmem with ⟨u, hu1, hu2⟩
+    have h0 : u = (0 : B.domain) := Subtype.ext hu1
+    rw [h0, LinearPMap.map_zero] at hu2
+    exact hx₀ hu2.symm
+  exact ⟨hclosed, hA, hnotDense, hnotM, hadjTop, hnotOp⟩
 
 private def finSuppL2 : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
   carrier := {x | ∃ N : ℕ, ∀ n ≥ N, x n = 0}

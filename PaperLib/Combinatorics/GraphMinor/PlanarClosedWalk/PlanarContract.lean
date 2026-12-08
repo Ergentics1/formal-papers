@@ -274,10 +274,10 @@ private lemma permOrbitCount_permSkipTwo_of_not_twoCycle (f : Equiv.Perm α) {a 
 neighbor (`G.neighborSet x ∩ G.neighborSet y = ∅`): produces a genus-0 planar map on
 `G.contractEdge s(x, y)` whose cyclic rotation is identical to `R` at every vertex `z ∉ {x, y}`. -/
 private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) {x y : V} (hxy : G.Adj x y)
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) {x y : V} (hxy : G.Adj x y)
     (hdisj : G.neighborSet x ∩ G.neighborSet y = ∅) :
     ∃ R' : (G.contractEdge s(x, y)).RotationScheme,
-      IsPlanarMap R' ∧
+      R'.IsPlanarMap ∧
       ∀ (d : G.Dart) (h1 : d.fst ≠ x ∧ d.fst ≠ y) (h2 : d.snd ≠ x ∧ d.snd ≠ y),
         let π := contractProj s(x, y)
         let d' : (G.contractEdge s(x, y)).Dart :=
@@ -785,7 +785,7 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
       have hnot_iso : ¬ ∀ w, ¬ H.Adj (π x) w := fun h ↦ h2c (h2c_iff.mpr h)
       split_ifs at hiso_eq
       omega
-  have hPR' : IsPlanarMap R' := by
+  have hPR' : R'.IsPlanarMap := by
     rw [isPlanarMap_iff]
     change (Nat.card (Quotient (edgeSetoid e)) : ℤ) - (Nat.card H.edgeSet : ℤ) +
       (R'.faceCount : ℤ) = 2 * (compCount H : ℤ)
@@ -822,9 +822,9 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
 `(G, R)` yields a genus-0 planar map `R'` on `G.contractEdge s(x, y)` whose cyclic rotation agrees
 with `R` at every vertex `z ∉ {x, y}` not adjacent to `y`. -/
 theorem exists_isPlanarMap_contractEdge [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) {x y : V} (hxy : G.Adj x y) :
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) {x y : V} (hxy : G.Adj x y) :
     ∃ R' : (G.contractEdge s(x, y)).RotationScheme,
-      IsPlanarMap R' ∧
+      R'.IsPlanarMap ∧
       ∀ (d : G.Dart) (_h1 : d.fst ≠ x ∧ d.fst ≠ y) (_h2 : d.snd ≠ x ∧ d.snd ≠ y)
         (_hny : ¬ G.Adj y d.fst),
         let π := contractProj s(x, y)
@@ -840,9 +840,9 @@ theorem exists_isPlanarMap_contractEdge [Finite V] {G : SimpleGraph V}
         (R'.rot d').fst = π d.fst ∧ (R'.rot d').snd = π (R.rot d).snd := by
   classical
   suffices hdel : ∀ (n : ℕ) (K : SimpleGraph V) (RK : K.RotationScheme),
-      IsPlanarMap RK → K.Adj x y → (K.neighborSet x ∩ K.neighborSet y).ncard = n →
+      RK.IsPlanarMap → K.Adj x y → (K.neighborSet x ∩ K.neighborSet y).ncard = n →
       ∃ (K₀ : SimpleGraph V) (RK₀ : K₀.RotationScheme),
-        IsPlanarMap RK₀ ∧ K₀.Adj x y ∧ K₀.neighborSet x ∩ K₀.neighborSet y = ∅ ∧
+        RK₀.IsPlanarMap ∧ K₀.Adj x y ∧ K₀.neighborSet x ∩ K₀.neighborSet y = ∅ ∧
         K₀.contractEdge s(x, y) = K.contractEdge s(x, y) ∧
         (∀ z : V, z ≠ y → ¬ K.Adj y z → ∀ w : V, K₀.Adj z w ↔ K.Adj z w) ∧
         (∀ (d : K.Dart) (hd0 : K₀.Adj d.fst d.snd), d.fst ≠ y → ¬ K.Adj y d.fst →
@@ -873,7 +873,7 @@ theorem exists_isPlanarMap_contractEdge [Finite V] {G : SimpleGraph V}
     let d_yw : K.Dart := ⟨(y, w), hyw⟩
     let K1 := K.deleteEdges {d_yw.edge}
     let RK1 := RK.deleteEdgeDart d_yw
-    have hPK1 : IsPlanarMap RK1 := (hPK.deleteEdgeDart d_yw).1
+    have hPK1 : RK1.IsPlanarMap := (hPK.deleteEdgeDart d_yw).1
     have hK1xy : K1.Adj x y := by
       rw [deleteEdges_adj]
       refine ⟨hKxy, fun hmem ↦ ?_⟩

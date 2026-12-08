@@ -7,9 +7,8 @@ import Mathlib.MeasureTheory.Constructions.Pi
 /-!
 # Submersion Open Mapping and Fiberwise Rank Stratification
 
-This module proves that every compact limit `A ∈ ℋ_n(D)` has frontier contained in a zero-volume
-compact limit `Z ∈ ℋ_n(D)`, along with the uniform parametric frontier witness needed to transfer
-frontier control to open-filtered projections `ℰ_n(D)` in `ComplementClosure.lean`.
+This module develops submersion, critical-measure, and fiberwise rank-stratification tools for
+pullbacks of Pfaffian 1-forms and Rolle leaves on `D`-definable `C²` cells.
 
 ## Main Results
 - `Real.mem_interior_image_of_li_submersion`: open-mapping / submersion criterion along a
@@ -19,13 +18,11 @@ frontier control to open-filtered projections `ℰ_n(D)` in `ComplementClosure.l
   span of the pullback Rolle 1-forms.
 - `Real.volume_crit_rho_values_eq_zero`: the set of critical values of `ρ` along the pullback
   Rolle leaves has Lebesgue measure zero in `ℝ`.
-- `Real.exists_uniform_box_components_proj`: uniform connected-component bound for intersections
-  of projected Pfaffian fibers with arbitrary closed boxes.
-- `Real.exists_uniform_frontier_witness`: uniform `D`-definable frontier witness `S'` for any
-  Pfaffian family `F(w)` (with `volume (K w R) = 0` for all `(w, R)` and compact exhaustions
-  `A_seq m ↗ F w` whose frontiers lie in `K w (R_seq m)`).
-- `Real.IsCompactLimit.exists_frontier_subset_zero_volume`: for every `A ∈ ℋ_n(D)`, there exists
-  `Z ∈ ℋ_n(D)` with `frontier A ⊆ Z` and `volume Z = 0`.
+- `Real.RankStratifiedCell`: a `C²` cell in `ℝ^{p + N}` equipped with a fiberwise proper `C²`
+  exhaustion and a fixed subset `I` of pullback 1-forms forming a fiberwise basis spanning all `k`
+  pullback 1-forms.
+- `Real.exists_rank_stratified_cells`: every `D`-definable set `S ⊆ ℝ^{p + N}` mapping into the
+  domains of `k` definable 1-forms is covered by finitely many `RankStratifiedCell`s.
 -/
 
 open Set Filter Topology MeasureTheory

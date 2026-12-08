@@ -4,6 +4,7 @@ public import PaperLib.Data.Nat.Popcount
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Order.Lattice.Nat
 
+import CslibFrontier.Foundations.Data.Nat.Choose.Factorization
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -36,9 +37,9 @@ Liu–Yeh).
   `Nat.popcount_dyadicOddHalfPred_eq_zero_iff`: the dyadic odd-part parameter `α(n)` with
   `n + 1 = 2 ^ v_2(n + 1) * (2 * α(n) + 1)` and binary Hamming-weight decomposition
   `n.popcount = (α(n)).popcount + v_2(n + 1)`.
-* `Nat.factorization_centralBinom_two`, `Nat.padicValNat_two_catalan_add`,
-  `Nat.padicValNat_two_catalan`, `Nat.padicValNat_two_catalan_eq_popcount_dyadicOddHalfPred`:
-  dyadic valuation formulas for central binomial coefficients and Catalan numbers.
+* `Nat.padicValNat_two_catalan_add`, `Nat.padicValNat_two_catalan`,
+  `Nat.padicValNat_two_catalan_eq_popcount_dyadicOddHalfPred`:
+  dyadic valuation formulas for Catalan numbers.
 * `Nat.odd_catalan_iff`, `Nat.catalan_modEq_zero_two_pow_iff`,
   `Nat.catalan_modEq_two_pow_succ_iff`, `Nat.catalan_modEq_two_pow_pred_iff`: parity
   characterization (`catalan n` is odd iff `n = 2 ^ s - 1`) and exact modulo-`2 ^ k` congruence
@@ -283,13 +284,6 @@ theorem popcount_dyadicOddHalfPred_eq_zero_iff {n : ℕ} :
 
 /-! ### Catalan dyadic valuation and modulo-`2 ^ k` congruences -/
 
-/-- The `2`-adic valuation of the `n`-th central binomial coefficient equals `n.popcount`. -/
-theorem factorization_centralBinom_two (n : ℕ) :
-    n.centralBinom.factorization 2 = n.popcount := by
-  have hkummer := popcount_add_add_factorization_choose_two n n
-  rw [← two_mul, popcount_two_mul, ← centralBinom_eq_two_mul_choose] at hkummer
-  omega
-
 private theorem catalan_ne_zero (n : ℕ) : catalan n ≠ 0 := by
   intro h0
   have hcb := succ_mul_catalan_eq_centralBinom n
@@ -302,7 +296,8 @@ theorem padicValNat_two_catalan_add (n : ℕ) :
     padicValNat 2 (catalan n) + padicValNat 2 (n + 1) = n.popcount := by
   rw [padicValNat_two_eq_factorization, padicValNat_two_eq_factorization, add_comm,
     ← Finsupp.add_apply, ← factorization_mul n.succ_ne_zero (catalan_ne_zero n),
-    succ_mul_catalan_eq_centralBinom, factorization_centralBinom_two]
+    succ_mul_catalan_eq_centralBinom, factorization_centralBinom_two,
+    popcount_eq_sum_digits_two]
 
 /-- **Alter–Kubota formula**: the `2`-adic valuation of the `n`-th Catalan number is
 `n.popcount - padicValNat 2 (n + 1)`. -/

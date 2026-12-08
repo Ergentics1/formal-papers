@@ -36,9 +36,13 @@ Ser. B 9 (2022):
    (`Nat.Partition.numPCorePartitions_two`), Granville–Ono's Legendre divisor-sum formula
    (`Nat.Partition.numPCorePartitions_three_eq_sum_legendreSym`), vanishing and square-parity
    characterizations, and concrete benchmark witnesses.
-4. **Gamma local limit conjecture for $t \ge 4$**: states
-   `Nat.Partition.HookLengthLocalLimitConjecture` and proves unconditional lattice-sequence
-   inhabitation (`Nat.Partition.exists_tendsto_hookDivLattice`).
+4. **Gamma limiting distribution conjecture for $t \ge 4$**: defines the empirical CDF
+   `Nat.Partition.hookDivCDF` of the rescaled statistic $\frac{(n - t\, h_t(\pi))\pi}{\sqrt{3(t -
+   1)n}}$, states the Griffin–Ono–Tsai Gamma distribution conjecture
+   `Nat.Partition.HookLengthGammaLimitConjecture` (convergence in distribution to
+   `ProbabilityTheory.gammaMeasure`), proves its integral and nonnegative-axis equivalences, and
+   proves unconditional lattice-sequence inhabitation
+   (`Nat.Partition.exists_tendsto_hookDivLattice`).
 
 ## Main declarations
 
@@ -57,7 +61,10 @@ Ser. B 9 (2022):
   `Nat.Partition.odd_numPCorePartitions_three_iff`,
   `Nat.Partition.numPCorePartitions_two_witnesses`,
   `Nat.Partition.numPCorePartitions_three_and_hookDiv_witnesses`.
-- `Nat.Partition.HookLengthLocalLimitConjecture`, `Nat.Partition.exists_tendsto_hookDivLattice`.
+- `Nat.Partition.hookDivCDF`, `Nat.Partition.hookDivCDF_eq_sum_numPartitionsWithHookDivCount`,
+  `Nat.Partition.HookLengthGammaLimitConjecture`,
+  `Nat.Partition.hookLengthGammaLimitConjecture_iff_integral`,
+  `Nat.Partition.hookDivCDF_tendsto_of_neg`, `Nat.Partition.exists_tendsto_hookDivLattice`.
 -/
 
 public section
@@ -1137,50 +1144,221 @@ theorem odd_numPCorePartitions_three_iff (k : ℕ) :
     · rwa [ite_eq_left h1, hodd_cast_succ]
     · simp [h2, Nat.not_odd_iff_even.mpr hevp]
 
-/-! ### Canonical open conjecture: Gamma local limit law for $t \ge 4$ hook lengths -/
+/-! ### Gamma limiting distribution conjecture for $t \ge 4$ hook lengths -/
 
-/-- **Griffin–Ono–Tsai local limit conjecture for $t$-divisible hook lengths** (Proc. Amer. Math.
-Soc. Ser. B 9 (2022)): for every integer $t \ge 4$, every real $x > 0$, and every lattice-index
-sequence $m : \mathbb{N} \to \mathbb{N}$ with $\frac{(n - t m_n)\pi}{\sqrt{3(t - 1)n}} \to x$,
-the rescaled point probabilities $\frac{\sqrt{3(t - 1)n}}{t\pi} \frac{p_t(m_n, n)}{p(n)}$ converge
-to `ProbabilityTheory.gammaPDFReal` with shape $(t - 1) / 2$ and rate $\sqrt{(t - 1) / 2}$ at $x$.
--/
-def HookLengthLocalLimitConjecture : Prop :=
-  ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ, 0 < x → ∀ m : ℕ → ℕ,
-    Filter.Tendsto (fun n : ℕ ↦ ((n : ℝ) - (t : ℝ) * (m n : ℝ)) * Real.pi /
-      Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ))) Filter.atTop (nhds x) →
-    Filter.Tendsto (fun n : ℕ ↦ (Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) /
-      ((t : ℝ) * Real.pi)) * ((numPartitionsWithHookDivCount t (m n) n : ℝ) /
-        (Fintype.card n.Partition : ℝ))) Filter.atTop
-      (nhds (ProbabilityTheory.gammaPDFReal (((t : ℝ) - 1) / 2)
-        (Real.sqrt (((t : ℝ) - 1) / 2)) x))
+open scoped Classical in
+/-- The empirical cumulative distribution function of the rescaled $t$-divisible hook-count
+statistic $\frac{(n - t\, h_t(\pi))\pi}{\sqrt{3(t - 1)n}}$ on uniformly random partitions
+$\pi \vdash n$:
+\[
+  F_{t, n}(x)
+    = \frac{1}{p(n)}
+      \left|\left\{\pi \vdash n :
+        \frac{(n - t\, h_t(\pi))\pi}{\sqrt{3(t - 1)n}} \le x\right\}\right|.
+\] -/
+noncomputable def hookDivCDF (t n : ℕ) (x : ℝ) : ℝ :=
+  (((Finset.univ : Finset n.Partition).filter fun π ↦
+    ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+      Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x).card : ℝ) /
+    (Fintype.card n.Partition : ℝ)
 
-/-- Definitional unfolding of `Nat.Partition.HookLengthLocalLimitConjecture`. -/
-theorem hookLengthLocalLimitConjecture_def :
-    HookLengthLocalLimitConjecture =
-      (∀ t : ℕ, 4 ≤ t → ∀ x : ℝ, 0 < x → ∀ m : ℕ → ℕ,
-        Filter.Tendsto (fun n : ℕ ↦ ((n : ℝ) - (t : ℝ) * (m n : ℝ)) * Real.pi /
-          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ))) Filter.atTop (nhds x) →
-        Filter.Tendsto (fun n : ℕ ↦ (Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) /
-          ((t : ℝ) * Real.pi)) * ((numPartitionsWithHookDivCount t (m n) n : ℝ) /
-            (Fintype.card n.Partition : ℝ))) Filter.atTop
-          (nhds (ProbabilityTheory.gammaPDFReal (((t : ℝ) - 1) / 2)
-            (Real.sqrt (((t : ℝ) - 1) / 2)) x))) := by rfl
+open scoped Classical in
+/-- Definitional formula for `Nat.Partition.hookDivCDF`. -/
+theorem hookDivCDF_def (t n : ℕ) (x : ℝ) :
+    hookDivCDF t n x =
+      (((Finset.univ : Finset n.Partition).filter fun π ↦
+        ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x).card : ℝ) /
+        (Fintype.card n.Partition : ℝ) := by rfl
+
+/-- The empirical CDF `hookDivCDF` is nonnegative. -/
+theorem hookDivCDF_nonneg (t n : ℕ) (x : ℝ) : 0 ≤ hookDivCDF t n x :=
+  div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+
+/-- The empirical CDF `hookDivCDF` is at most $1$. -/
+theorem hookDivCDF_le_one (t n : ℕ) (x : ℝ) : hookDivCDF t n x ≤ 1 := by
+  classical
+  rw [hookDivCDF_def]
+  exact div_le_one_of_le₀ (by exact_mod_cast Finset.card_filter_le _ _) (Nat.cast_nonneg _)
+
+/-- The empirical CDF `hookDivCDF t n` is monotone in $x$. -/
+theorem hookDivCDF_monotone (t n : ℕ) : Monotone (hookDivCDF t n) := by
+  classical
+  intro x y hxy
+  rw [hookDivCDF_def, hookDivCDF_def]
+  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
+  refine Nat.cast_le.mpr (Finset.card_le_card fun π hπ ↦ ?_)
+  obtain ⟨hmem, hle⟩ := Finset.mem_filter.mp hπ
+  exact Finset.mem_filter.mpr ⟨hmem, hle.trans hxy⟩
+
+/-- The empirical CDF `hookDivCDF t n x` vanishes for every $x < 0$, since
+$t\, h_t(\pi) \le n$ for every partition $\pi \vdash n$. -/
+theorem hookDivCDF_eq_zero_of_neg (t n : ℕ) {x : ℝ} (hx : x < 0) :
+    hookDivCDF t n x = 0 := by
+  classical
+  rw [hookDivCDF_def]
+  have hempty :
+      ((Finset.univ : Finset n.Partition).filter fun π ↦
+        ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x) = ∅ := by
+    rw [Finset.filter_eq_empty_iff]
+    intro π _
+    have hle : (t : ℝ) * (π.hookDivCount t : ℝ) ≤ (n : ℝ) := by
+      exact_mod_cast mul_hookDivCount_le t π
+    have hnn :
+        0 ≤ ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) :=
+      div_nonneg (mul_nonneg (sub_nonneg.mpr hle) Real.pi_pos.le) (Real.sqrt_nonneg _)
+    linarith
+  rw [hempty, Finset.card_empty, Nat.cast_zero, zero_div]
+
+/-- The empirical CDF `hookDivCDF t n x` equals $1$ once $x$ dominates the maximum rescaled value
+$\frac{n\pi}{\sqrt{3(t - 1)n}}$. -/
+theorem hookDivCDF_eq_one_of_le (t n : ℕ) {x : ℝ}
+    (hx : (n : ℝ) * Real.pi / Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x) :
+    hookDivCDF t n x = 1 := by
+  classical
+  rw [hookDivCDF_def]
+  have hall :
+      ((Finset.univ : Finset n.Partition).filter fun π ↦
+        ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x) = Finset.univ := by
+    rw [Finset.filter_eq_self]
+    intro π _
+    have hsub : (n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ) ≤ (n : ℝ) := by
+      linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) t)
+        (Nat.cast_nonneg (α := ℝ) (π.hookDivCount t))]
+    exact (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hsub Real.pi_pos.le)
+      (Real.sqrt_nonneg _)).trans hx
+  have hcard_pos : (0 : ℝ) < (Fintype.card n.Partition : ℝ) := by
+    have : Nonempty n.Partition := ⟨Nat.Partition.indiscrete n⟩
+    exact_mod_cast Fintype.card_pos (α := n.Partition)
+  rw [hall, Finset.card_univ, div_self hcard_pos.ne']
+
+open scoped Classical in
+/-- Fiber-sum representation of `hookDivCDF`: for $1 \le t$, the empirical CDF sums the fiber
+probabilities $p_t(m, n) / p(n)$ over $0 \le m \le \lfloor n / t \rfloor$ with
+$\frac{(n - t m)\pi}{\sqrt{3(t - 1)n}} \le x$. -/
+theorem hookDivCDF_eq_sum_numPartitionsWithHookDivCount {t : ℕ} (ht : 1 ≤ t) (n : ℕ) (x : ℝ) :
+    hookDivCDF t n x =
+      (∑ m ∈ (Finset.range (n / t + 1)).filter (fun m : ℕ ↦
+          ((n : ℝ) - (t : ℝ) * (m : ℝ)) * Real.pi /
+            Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x),
+        (numPartitionsWithHookDivCount t m n : ℝ)) /
+        (Fintype.card n.Partition : ℝ) := by
+  rw [hookDivCDF_def]
+  congr 1
+  rw [← Nat.cast_sum]
+  congr 1
+  have hmaps :
+      ∀ π ∈ (Finset.univ : Finset n.Partition).filter (fun π ↦
+          ((n : ℝ) - (t : ℝ) * (π.hookDivCount t : ℝ)) * Real.pi /
+            Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x),
+        π.hookDivCount t ∈ (Finset.range (n / t + 1)).filter (fun m : ℕ ↦
+          ((n : ℝ) - (t : ℝ) * (m : ℝ)) * Real.pi /
+            Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) ≤ x) := by
+    intro π hπ
+    obtain ⟨_, hle⟩ := Finset.mem_filter.mp hπ
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hookDivCount_le_div ht π)), hle⟩
+  rw [Finset.card_eq_sum_card_fiberwise hmaps]
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  have hm_le := (Finset.mem_filter.mp hm).2
+  rw [numPartitionsWithHookDivCount_def]
+  congr 1
+  ext π
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+  intro hπ
+  rwa [hπ]
+
+/-- **Griffin–Ono–Tsai Gamma distribution conjecture for $t$-divisible hook lengths** (Proc. Amer.
+Math. Soc. Ser. B 9 (2022)): for every integer $t \ge 4$ and every real $x \in \mathbb{R}$, the
+empirical cumulative distribution function `Nat.Partition.hookDivCDF` of
+$\frac{(n - t\, h_t(\pi))\pi}{\sqrt{3(t - 1)n}}$ converges as $n \to \infty$ to the cumulative
+distribution function `ProbabilityTheory.cdf` of `ProbabilityTheory.gammaMeasure` with shape
+$(t - 1) / 2$ and rate $\sqrt{(t - 1) / 2}$ (i.e. convergence in distribution to the Gamma law;
+a pointwise local limit fails due to arithmetic oscillations of $c_t(k)$, e.g. at $t = 5$ where
+$c_5(5^j - 1) / 5^j = 1$ whereas $c_5(2 \cdot 5^j - 1) / (2 \cdot 5^j) = 1/2$). -/
+def HookLengthGammaLimitConjecture : Prop :=
+  ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ,
+    Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+      (nhds (ProbabilityTheory.cdf
+        (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+          (Real.sqrt (((t : ℝ) - 1) / 2))) x))
+
+/-- Definitional unfolding of `Nat.Partition.HookLengthGammaLimitConjecture`. -/
+theorem hookLengthGammaLimitConjecture_def :
+    HookLengthGammaLimitConjecture =
+      (∀ t : ℕ, 4 ≤ t → ∀ x : ℝ,
+        Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+          (nhds (ProbabilityTheory.cdf
+            (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+              (Real.sqrt (((t : ℝ) - 1) / 2))) x))) := by rfl
 
 @[simp]
-theorem hookLengthLocalLimitConjecture_iff :
-    HookLengthLocalLimitConjecture ↔
-      ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ, 0 < x → ∀ m : ℕ → ℕ,
-        Filter.Tendsto (fun n : ℕ ↦ ((n : ℝ) - (t : ℝ) * (m n : ℝ)) * Real.pi /
-          Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ))) Filter.atTop (nhds x) →
-        Filter.Tendsto (fun n : ℕ ↦ (Real.sqrt (3 * ((t : ℝ) - 1) * (n : ℝ)) /
-          ((t : ℝ) * Real.pi)) * ((numPartitionsWithHookDivCount t (m n) n : ℝ) /
-            (Fintype.card n.Partition : ℝ))) Filter.atTop
-          (nhds (ProbabilityTheory.gammaPDFReal (((t : ℝ) - 1) / 2)
-            (Real.sqrt (((t : ℝ) - 1) / 2)) x)) :=
+theorem hookLengthGammaLimitConjecture_iff :
+    HookLengthGammaLimitConjecture ↔
+      ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ,
+        Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+          (nhds (ProbabilityTheory.cdf
+            (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+              (Real.sqrt (((t : ℝ) - 1) / 2))) x)) :=
   Iff.rfl
 
-/-- **Lattice-sequence non-vacuity for `HookLengthLocalLimitConjecture`**: for every integer
+/-- Equivalent integral formulation of `Nat.Partition.HookLengthGammaLimitConjecture` in terms of
+`ProbabilityTheory.gammaPDFReal`. -/
+theorem hookLengthGammaLimitConjecture_iff_integral :
+    HookLengthGammaLimitConjecture ↔
+      ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ,
+        Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+          (nhds (∫ y in Set.Iic x,
+            ProbabilityTheory.gammaPDFReal (((t : ℝ) - 1) / 2)
+              (Real.sqrt (((t : ℝ) - 1) / 2)) y)) := by
+  refine forall_congr' fun t ↦ forall_congr' fun ht ↦ forall_congr' fun x ↦ ?_
+  have ha : (0 : ℝ) < ((t : ℝ) - 1) / 2 := by
+    have : (4 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+    linarith
+  rw [ProbabilityTheory.cdf_gammaMeasure_eq_integral ha (Real.sqrt_pos.mpr ha) x]
+
+/-- Unconditional CDF convergence on the negative half-line: for every integer $t \ge 2$ and real
+$x < 0$, `hookDivCDF t n x` converges to the Gamma CDF at $x$ (both sides vanish identically). -/
+theorem hookDivCDF_tendsto_of_neg {t : ℕ} (ht : 2 ≤ t) {x : ℝ} (hx : x < 0) :
+    Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+      (nhds (ProbabilityTheory.cdf
+        (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+          (Real.sqrt (((t : ℝ) - 1) / 2))) x)) := by
+  have ha : (0 : ℝ) < ((t : ℝ) - 1) / 2 := by
+    have : (2 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+    linarith
+  have hcdf0 :
+      ProbabilityTheory.cdf
+        (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+          (Real.sqrt (((t : ℝ) - 1) / 2))) x = 0 := by
+    rw [ProbabilityTheory.cdf_gammaMeasure_eq_integral ha (Real.sqrt_pos.mpr ha) x]
+    refine MeasureTheory.setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
+    have hy' : ¬ (0 : ℝ) ≤ y := by
+      have : y ≤ x := hy
+      linarith
+    simp [ProbabilityTheory.gammaPDFReal, hy']
+  rw [hcdf0]
+  simp_rw [hookDivCDF_eq_zero_of_neg t _ hx]
+  exact tendsto_const_nhds
+
+/-- Restricting `Nat.Partition.HookLengthGammaLimitConjecture` to $x \ge 0$ is equivalent to the
+full statement on $\mathbb{R}$, since convergence for $x < 0$ holds unconditionally. -/
+theorem hookLengthGammaLimitConjecture_iff_nonneg :
+    HookLengthGammaLimitConjecture ↔
+      ∀ t : ℕ, 4 ≤ t → ∀ x : ℝ, 0 ≤ x →
+        Filter.Tendsto (fun n : ℕ ↦ hookDivCDF t n x) Filter.atTop
+          (nhds (ProbabilityTheory.cdf
+            (ProbabilityTheory.gammaMeasure (((t : ℝ) - 1) / 2)
+              (Real.sqrt (((t : ℝ) - 1) / 2))) x)) := by
+  refine ⟨fun h t ht x _ ↦ h t ht x, fun h t ht x ↦ ?_⟩
+  rcases lt_or_ge x 0 with hx | hx
+  · exact hookDivCDF_tendsto_of_neg (by omega) hx
+  · exact h t ht x hx
+
+/-- **Lattice-sequence approximation for the rescaled hook-divisibility scale**: for every integer
 $t \ge 2$ and real $x > 0$, there exists $m : \mathbb{N} \to \mathbb{N}$ satisfying $m_n \le
 \lfloor n / t \rfloor$ eventually and $\frac{(n - t m_n)\pi}{\sqrt{3(t - 1)n}} \to x$ as
 $n \to \infty$. -/

@@ -3,39 +3,44 @@ module
 public import PaperLib.Geometry.PseudoRiemannian.MovingFrame
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import TauCeti.Analysis.Complex.LogOneAddNormSq
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.EulerCharacteristic
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus
+public import TauCeti.Analysis.Complex.RiemannSurface.Genus
+public import TauCeti.Analysis.Complex.RiemannSurface.WeierstrassMap
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
+
+import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
 # Generalized Weierstrass Representation of Stationary Surfaces in $\mathbb{R}_1^4$
 
-Lorentz-Minkowski geometry of $\mathbb{R}_1^4$ (signature $(+,+,+,-)$), the generalized
-Weierstrass representation of spacelike stationary surfaces, Wirtinger calculus bridge,
-$\mathrm{O}(2)\times\mathrm{O}(1,1)$ and spinor $\mathrm{SL}(2,\mathbb{C})$ actions, regularity
-divisors, period closure, regular-end normalization, and the Gauss--Bonnet / Jorge--Meeks total
-curvature formula.
+Lorentz-Minkowski geometry of $\mathbb{R}_1^4$ (signature $(+,+,+,-)$), generalized Weierstrass
+representation, Wirtinger bridge, $\mathrm{O}(2)\times\mathrm{O}(1,1)$ and
+$\mathrm{SL}(2,\mathbb{C})$ actions, divisors, periods, regular-end normalization, conformal
+Gaussian curvature and total curvature integrals, and compact Riemann surface Weierstrass data
+with the Jorge--Meeks formula and genus-1 one-end bounds on complex tori.
 
 ## Main declarations
 
-- `PseudoEuclidean.minkowski31Sign`, `PseudoEuclidean.minkowski31Bilin`,
-  `PseudoEuclidean.minkowski31Inner`, `PseudoEuclidean.minkowski31Quad`,
-  `PseudoEuclidean.IsLorentz31Transformation`, `PseudoEuclidean.IsLorentz31Isometry`,
-  `PseudoEuclidean.IsBlockO2O11`, `PseudoEuclidean.blockO2O11RotBoost`,
-  `PseudoEuclidean.ContainedInAffine3Subspace`, `PseudoEuclidean.IsFullyImmersedInMinkowski31`.
-- `PseudoEuclidean.weierstrassVec`, `PseudoEuclidean.weierstrassVecOfForms`,
-  `PseudoEuclidean.weierstrassMetricFactor`,
-  `PseudoEuclidean.minkowski31Quad_fderiv_one_of_wirtingerDeriv_eq_weierstrassVec`,
-  `PseudoEuclidean.wirtingerDeriv_eq_weierstrassVec_of_conformal_spacelike`,
-  `PseudoEuclidean.exists_vertical_normal_orthogonal_weierstrassVec_iff_im_eq_zero`.
-- `PseudoEuclidean.WeierstrassDivisor`, `PseudoEuclidean.WeierstrassPeriods`,
-  `PseudoEuclidean.AlgebraicStationaryDivisor`, and its Jorge--Meeks curvature theorems
-  `degPhi_add_degPsi_eq_jorgeMeeks` and `neg_totalCurvature_eq_jorgeMeeks` on
-  `PseudoEuclidean.AlgebraicStationaryDivisor.IsAlgebraicStationarySurface`.
-- `PseudoEuclidean.sl2LorentzMap`, `PseudoEuclidean.sl2Phi`, `PseudoEuclidean.sl2Psi`,
-  `PseudoEuclidean.sl2Dh`, `PseudoEuclidean.normalizeRegularEnd`.
+- `minkowski31Sign`, `minkowski31Bilin`, `minkowski31Quad`, `IsLorentz31Transformation`,
+  `IsBlockO2O11`, `weierstrassVec`, `weierstrassMetricFactor`, `WeierstrassDivisor`,
+  `WeierstrassPeriods`, `sl2LorentzMap`, `sl2Phi`, `sl2Psi`, `sl2Dh`, `normalizeRegularEnd`.
+- `conformalGaussCurvature`, `conformalCurvatureDensity`, `totalGaussCurvature`,
+  `conformalGaussCurvature_weierstrassMetricFactor`,
+  `conformalGaussCurvature_of_wirtingerDeriv_eq_weierstrassVec`, `totalGaussCurvature_enneper`.
+- `AlgebraicWeierstrassData`, `AlgebraicWeierstrassData.degree_add_degree_eq_jorgeMeeks`,
+  `AlgebraicWeierstrassData.degree_add_degree_eq_jorgeMeeks_torus`,
+  `AlgebraicWeierstrassData.three_le_endMultiplicity_of_torus_one_end`,
+  `AlgebraicWeierstrassData.endMultiplicity_eq_three_iff_torus_one_end`, `torusMinimalOneEndData`.
 -/
 @[expose] public section
-open scoped BigOperators Matrix ComplexConjugate OnePoint
+open scoped BigOperators Matrix ComplexConjugate OnePoint Laplacian Manifold
 open Complex Matrix
 namespace PseudoEuclidean
 
@@ -1040,92 +1045,453 @@ theorem normalizeRegularEnd_spec {z₀ w₀ : ℂ} (h : z₀ ≠ conj w₀) :
   simpa using h1.symm
 end SL2CAction
 
-/-! ### 5. Gauss--Bonnet / Jorge--Meeks Formula and Genus-1 One-End Specialization -/
-section GaussBonnet
-/-- Divisor-level data of an algebraic stationary surface on a compactified Riemann surface. -/
-@[ext]
-structure AlgebraicStationaryDivisor (M : Type*) where
-  /-- Genus `g` of the compactified Riemann surface. -/
-  genus : ℕ
-  /-- Finite support of interior zeros/poles. -/
-  interiorSupport : Finset M
-  /-- Finite set of puncture ends. -/
-  ends : Finset M
-  /-- Pointwise values and vanishing/pole orders of `(φ, ψ, dh)`. -/
-  divisor : WeierstrassDivisor M
-namespace AlgebraicStationaryDivisor
-variable {M : Type*} (S : AlgebraicStationaryDivisor M)
-/-- Total pole degree of `φ` over `interiorSupport` and `ends`. -/
-def degPhi : ℤ :=
-  ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPhi p + ∑ p ∈ S.ends, S.divisor.poleOrdPhi p
-
-/-- Total pole degree of `ψ` over `interiorSupport` and `ends`. -/
-def degPsi : ℤ :=
-  ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPsi p + ∑ p ∈ S.ends, S.divisor.poleOrdPsi p
-
-/-- Total divisor degree of `dh` over `interiorSupport` and `ends`. -/
-def totalOrdDh : ℤ :=
-  ∑ p ∈ S.interiorSupport, S.divisor.ordDh p + ∑ p ∈ S.ends, S.divisor.ordDh p
-
-/-- Total Gaussian curvature `∫_M K dM = -2π (deg φ + deg ψ)`. -/
-noncomputable def totalCurvature : ℝ := -(2 * Real.pi * ((S.degPhi + S.degPsi : ℤ) : ℝ))
-
-lemma degPhi_def : S.degPhi =
-    ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPhi p + ∑ p ∈ S.ends, S.divisor.poleOrdPhi p := rfl
-
-lemma degPsi_def : S.degPsi =
-    ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPsi p + ∑ p ∈ S.ends, S.divisor.poleOrdPsi p := rfl
-
-lemma totalOrdDh_def : S.totalOrdDh =
-    ∑ p ∈ S.interiorSupport, S.divisor.ordDh p + ∑ p ∈ S.ends, S.divisor.ordDh p := rfl
-
-lemma totalCurvature_def :
-    S.totalCurvature = -(2 * Real.pi * ((S.degPhi + S.degPsi : ℤ) : ℝ)) := rfl
-
-/-- Regular algebraic stationary surface divisor conditions. -/
-def IsAlgebraicStationarySurface : Prop :=
-  Disjoint S.interiorSupport S.ends ∧
-    (∀ p ∈ S.interiorSupport, S.divisor.IsRegularGauge p ∧ S.divisor.MatchesPoleOrder p) ∧
-    (∀ p ∈ S.ends, S.divisor.IsRegularEnd p) ∧
-    S.totalOrdDh = 2 * (S.genus : ℤ) - 2 ∧ S.degPhi = S.degPsi
-
-@[simp, grind =] lemma isAlgebraicStationarySurface_iff : S.IsAlgebraicStationarySurface ↔
-    Disjoint S.interiorSupport S.ends ∧
-      (∀ p ∈ S.interiorSupport, S.divisor.IsRegularGauge p ∧ S.divisor.MatchesPoleOrder p) ∧
-      (∀ p ∈ S.ends, S.divisor.IsRegularEnd p) ∧
-      S.totalOrdDh = 2 * (S.genus : ℤ) - 2 ∧ S.degPhi = S.degPsi := Iff.rfl
-
-/-- **Jorge--Meeks degree formula**: `deg φ + deg ψ = 2g - 2 + r + ∑_{p ∈ ends} d_p`. -/
-theorem IsAlgebraicStationarySurface.degPhi_add_degPsi_eq_jorgeMeeks
-    {S : AlgebraicStationaryDivisor M} (hS : S.IsAlgebraicStationarySurface) :
-    S.degPhi + S.degPsi = 2 * (S.genus : ℤ) - 2 + (S.ends.card : ℤ) +
-      ∑ p ∈ S.ends, S.divisor.endMultiplicity p := by
-  have hint : ∑ p ∈ S.interiorSupport, S.divisor.ordDh p =
-      ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPhi p +
-        ∑ p ∈ S.interiorSupport, S.divisor.poleOrdPsi p := by
-    rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun p hp ↦ (hS.2.1 p hp).2
-  have hend : ∑ p ∈ S.ends, S.divisor.ordDh p + (S.ends.card : ℤ) +
-      ∑ p ∈ S.ends, S.divisor.endMultiplicity p =
-      ∑ p ∈ S.ends, S.divisor.poleOrdPhi p + ∑ p ∈ S.ends, S.divisor.poleOrdPsi p := by
-    simpa [Finset.sum_add_distrib] using
-      Finset.sum_congr rfl fun p (_ : p ∈ S.ends) ↦ S.divisor.ordDh_add_one_add_endMultiplicity p
-  have hcanon := hS.2.2.2.1; rw [totalOrdDh_def] at hcanon; rw [degPhi_def, degPsi_def]; linarith
-
-theorem IsAlgebraicStationarySurface.neg_totalCurvature_eq_four_pi_degPhi
-    {S : AlgebraicStationaryDivisor M} (hS : S.IsAlgebraicStationarySurface) :
-    -S.totalCurvature = 4 * Real.pi * (S.degPhi : ℝ) := by
-  rw [totalCurvature_def, neg_neg, hS.2.2.2.2]; push_cast; ring
-
-theorem IsAlgebraicStationarySurface.neg_totalCurvature_eq_four_pi_degPsi
-    {S : AlgebraicStationaryDivisor M} (hS : S.IsAlgebraicStationarySurface) :
-    -S.totalCurvature = 4 * Real.pi * (S.degPsi : ℝ) := by
-  rw [hS.neg_totalCurvature_eq_four_pi_degPhi, hS.2.2.2.2]
-
-theorem IsAlgebraicStationarySurface.neg_totalCurvature_eq_jorgeMeeks
-    {S : AlgebraicStationaryDivisor M} (hS : S.IsAlgebraicStationarySurface) :
-    -S.totalCurvature = 2 * Real.pi * ((2 * (S.genus : ℤ) - 2 + (S.ends.card : ℤ) +
-      ∑ p ∈ S.ends, S.divisor.endMultiplicity p : ℤ) : ℝ) := by
-  rw [totalCurvature_def, neg_neg, hS.degPhi_add_degPsi_eq_jorgeMeeks]
-end AlgebraicStationaryDivisor
-end GaussBonnet
+/-! ### 5. Conformal Gaussian Curvature and Total Curvature Integrals -/
+section ConformalCurvature
+open InnerProductSpace MeasureTheory Filter Topology Gradient
+/-- Isothermal Gaussian curvature `K(z) = -Δ(log E)(z) / (2 E(z))` of `ds² = E(z) (du² + dv²)`. -/
+noncomputable def conformalGaussCurvature (E : ℂ → ℝ) (z : ℂ) : ℝ :=
+  -(Δ (fun w ↦ Real.log (E w)) z) / (2 * E z)
+/-- Gaussian curvature area density `(K dA)(z) = K(z) E(z)` with respect to `du dv`. -/
+noncomputable def conformalCurvatureDensity (E : ℂ → ℝ) (z : ℂ) : ℝ :=
+  conformalGaussCurvature E z * E z
+/-- Total Gaussian curvature `∫_Ω K dA` as a Lebesgue integral over `Ω ⊆ ℂ`. -/
+noncomputable def totalGaussCurvature (E : ℂ → ℝ) (Ω : Set ℂ) : ℝ :=
+  ∫ z in Ω, conformalCurvatureDensity E z
+theorem conformalCurvatureDensity_eq_neg_half_laplacian_log {E : ℂ → ℝ} {z : ℂ} (hE : E z ≠ 0) :
+    conformalCurvatureDensity E z = -(Δ (fun w ↦ Real.log (E w)) z) / 2 := by
+  unfold conformalCurvatureDensity conformalGaussCurvature; field_simp [hE]
+private lemma laplacian_log_comp_normSq {u : ℂ → ℂ} {z : ℂ}
+    (hu : ContDiffAt ℝ 2 u z) (huz : u z ≠ 0) :
+    Δ (fun w ↦ Real.log (Complex.normSq (u w))) z =
+      -(‖u z‖ ^ 2)⁻¹ ^ 2 * ‖∇ (fun w ↦ ‖u w‖ ^ 2) z‖ ^ 2 +
+        (‖u z‖ ^ 2)⁻¹ * Δ (fun w ↦ ‖u w‖ ^ 2) z := by
+  have hpos : 0 < ‖u z‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr huz)
+  have hdF : deriv Real.log =ᶠ[𝓝 (‖u z‖ ^ 2)] fun t ↦ t⁻¹ :=
+    (lt_mem_nhds hpos).mono fun _ ht ↦ (Real.hasDerivAt_log ht.ne').deriv
+  rw [show (fun w ↦ Real.log (Complex.normSq (u w))) = Real.log ∘ fun w ↦ ‖u w‖ ^ 2 by
+      funext w; simp [Complex.sq_norm],
+    (show ContDiffAt ℝ 2 Real.log (‖u z‖ ^ 2) from contDiffAt_id.log hpos.ne').laplacian_comp
+      (q := fun w ↦ ‖u w‖ ^ 2) (hu.norm_sq ℝ),
+    (Real.hasDerivAt_log hpos.ne').deriv, hdF.deriv_eq, (hasDerivAt_inv hpos.ne').deriv, inv_pow]
+theorem laplacian_log_normSq_of_analyticAt {f : ℂ → ℂ} {z : ℂ}
+    (hf : AnalyticAt ℂ f z) (hfz : f z ≠ 0) :
+    Δ (fun w ↦ Real.log (Complex.normSq (f w))) z = 0 := by
+  rw [laplacian_log_comp_normSq (hf.contDiffAt.restrict_scalars ℝ) hfz,
+    TauCeti.norm_gradient_norm_sq_sq_of_differentiableAt hf.differentiableAt,
+    TauCeti.laplacian_norm_sq_of_analyticAt hf]
+  field_simp [(sq_pos_of_pos (norm_pos_iff.mpr hfz)).ne']; ring
+private lemma laplacian_conj_of_analyticAt {ψ : ℂ → ℂ} {z : ℂ} (hψ : AnalyticAt ℂ ψ z) :
+    Δ (fun w ↦ conj (ψ w)) z = 0 := by
+  rw [show (fun w ↦ conj (ψ w)) = (Complex.conjCLE : ℂ →L[ℝ] ℂ) ∘ ψ from rfl,
+    laplacian_eq_iteratedFDeriv_complexPlane]; dsimp only
+  rw [Complex.conjCLE.toContinuousLinearMap.iteratedFDeriv_comp_left
+    (hψ.contDiffAt.restrict_scalars ℝ) le_rfl]
+  change Complex.conjCLE (iteratedFDeriv ℝ 2 ψ z ![1, 1]) +
+    Complex.conjCLE (iteratedFDeriv ℝ 2 ψ z ![I, I]) = 0
+  rw [← map_add]; simpa [laplacian_eq_iteratedFDeriv_complexPlane] using
+    congrArg Complex.conjCLE (show Δ ψ z = 0 from hψ.harmonicAt.2.self_of_nhds)
+theorem laplacian_log_normSq_sub_conj_of_analyticAt {φ ψ : ℂ → ℂ} {z : ℂ}
+    (hφ : AnalyticAt ℂ φ z) (hψ : AnalyticAt ℂ ψ z) (hreg : φ z ≠ conj (ψ z)) :
+    Δ (fun w ↦ Real.log (Complex.normSq (φ w - conj (ψ w)))) z =
+      8 * (deriv φ z * conj (deriv ψ z) / (φ z - conj (ψ z)) ^ 2).re := by
+  set u : ℂ → ℂ := fun w ↦ φ w - conj (ψ w)
+  have hcψR : ContDiffAt ℝ 2 (fun w ↦ conj (ψ w)) z :=
+    Complex.conjCLE.contDiff.contDiffAt.comp z (hψ.contDiffAt.restrict_scalars ℝ)
+  have hu : ContDiffAt ℝ 2 u z := (hφ.contDiffAt.restrict_scalars ℝ).sub hcψR
+  have huz : u z ≠ 0 := sub_ne_zero.mpr hreg
+  have hfd_cψ := (Complex.conjCLE.hasFDerivAt.comp z
+    (hψ.differentiableAt.restrictScalars ℝ).hasFDerivAt).fderiv
+  have hfd_u : fderiv ℝ u z = fderiv ℝ φ z - fderiv ℝ (fun w ↦ conj (ψ w)) z :=
+    ((hφ.differentiableAt.restrictScalars ℝ).hasFDerivAt.sub
+      (hcψR.differentiableAt (by norm_num)).hasFDerivAt).fderiv
+  have hφd := hφ.differentiableAt.fderiv_restrictScalars_eq_smul_deriv ℝ
+  have hψd := hψ.differentiableAt.fderiv_restrictScalars_eq_smul_deriv ℝ
+  have hu1 : fderiv ℝ u z 1 = deriv φ z - conj (deriv ψ z) := by
+    simp [hfd_u, show fderiv ℝ (fun w ↦ conj (ψ w)) z = _ from hfd_cψ, hφd 1, hψd 1]
+  have huI : fderiv ℝ u z I = I * (deriv φ z + conj (deriv ψ z)) := by
+    simp only [hfd_u, sub_apply, show fderiv ℝ (fun w ↦ conj (ψ w)) z = _ from hfd_cψ,
+      ContinuousLinearMap.comp_apply, hφd I, hψd I, smul_eq_mul, ContinuousLinearEquiv.coe_coe,
+      Complex.conjCLE_apply, map_mul, conj_I]; ring
+  have hΔu : Δ u z = 0 := by
+    change Δ (φ - fun w ↦ conj (ψ w)) z = 0
+    rw [(hφ.contDiffAt.restrict_scalars ℝ).laplacian_sub hcψR,
+      show Δ φ z = 0 from hφ.harmonicAt.2.self_of_nhds, laplacian_conj_of_analyticAt hψ, sub_self]
+  have hΔq : Δ (fun w ↦ ‖u w‖ ^ 2) z = 4 * (‖deriv φ z‖ ^ 2 + ‖deriv ψ z‖ ^ 2) := by
+    rw [hu.laplacian_norm_sq Complex.orthonormalBasisOneI, hΔu, Fin.sum_univ_two]
+    simp only [Complex.coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one, hu1,
+      huI, inner_zero_right, norm_mul, norm_I, one_mul, Complex.sq_norm, Complex.normSq_apply,
+      sub_re, sub_im, add_re, add_im, conj_re, conj_im]; ring
+  have hgrad : ‖∇ (fun w ↦ ‖u w‖ ^ 2) z‖ ^ 2 = 4 * (‖u z‖ ^ 2 * (‖deriv φ z‖ ^ 2 +
+      ‖deriv ψ z‖ ^ 2) - 2 * (conj (u z) ^ 2 * deriv φ z * conj (deriv ψ z)).re) := by
+    rw [← Complex.orthonormalBasisOneI.sum_sq_inner_left,
+      Finset.sum_congr rfl fun i _ ↦ by rw [inner_gradient_left],
+      (hu.differentiableAt (by norm_num)).hasFDerivAt.norm_sq.fderiv, Fin.sum_univ_two,
+      Complex.sq_norm, Complex.sq_norm, Complex.sq_norm]
+    simp only [Complex.coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one,
+      smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, hu1, huI, Complex.inner,
+      Complex.normSq_apply, sq, mul_re, mul_im, add_re, add_im, sub_re, sub_im, conj_re, conj_im,
+      I_re, I_im]; ring
+  have hdiv : (deriv φ z * conj (deriv ψ z) / u z ^ 2).re =
+      (conj (u z) ^ 2 * deriv φ z * conj (deriv ψ z)).re / (‖u z‖ ^ 2) ^ 2 := by
+    rw [show deriv φ z * conj (deriv ψ z) / u z ^ 2 =
+      conj (u z) ^ 2 * deriv φ z * conj (deriv ψ z) / (((‖u z‖ ^ 2) ^ 2 : ℝ) : ℂ) by
+        rw [ofReal_pow, show ((‖u z‖ ^ 2 : ℝ) : ℂ) = u z * conj (u z) by
+          rw [Complex.mul_conj, Complex.sq_norm]]
+        field_simp [huz, (by rwa [ne_eq, map_eq_zero] : conj (u z) ≠ 0)],
+      Complex.div_ofReal_re]
+  rw [laplacian_log_comp_normSq hu huz, hgrad, hΔq, hdiv]
+  field_simp [(sq_pos_of_pos (norm_pos_iff.mpr huz)).ne']; ring
+section WeierstrassCurv
+variable {φ ψ f_h : ℂ → ℂ} {z : ℂ} (hφ : AnalyticAt ℂ φ z) (hψ : AnalyticAt ℂ ψ z)
+  (hf : AnalyticAt ℂ f_h z) (hreg : φ z ≠ conj (ψ z)) (hfz : f_h z ≠ 0)
+include hφ hψ hf hreg hfz
+private lemma laplacian_log_weierstrassMetricFactor :
+    Δ (fun w ↦ Real.log (4 * weierstrassMetricFactor (φ w) (ψ w) (f_h w))) z =
+      8 * (deriv φ z * conj (deriv ψ z) / (φ z - conj (ψ z)) ^ 2).re := by
+  have h1 : ContDiffAt ℝ 2 (fun w ↦ Complex.normSq (φ w - conj (ψ w))) z := by
+    simpa [Complex.sq_norm] using ((hφ.contDiffAt.restrict_scalars ℝ).sub
+      (Complex.conjCLE.contDiff.contDiffAt.comp z (hψ.contDiffAt.restrict_scalars ℝ))).norm_sq ℝ
+  have h2 : ContDiffAt ℝ 2 (fun w ↦ Complex.normSq (f_h w)) z := by
+    simpa [Complex.sq_norm] using (hf.contDiffAt.restrict_scalars ℝ).norm_sq ℝ
+  have h1p := Complex.normSq_pos.mpr (sub_ne_zero.mpr hreg); have h2p := Complex.normSq_pos.mpr hfz
+  have hev : (fun w ↦ Real.log (4 * weierstrassMetricFactor (φ w) (ψ w) (f_h w))) =ᶠ[𝓝 z]
+      ((fun _ ↦ Real.log 4) + fun w ↦ Real.log (Complex.normSq (φ w - conj (ψ w)))) +
+        fun w ↦ Real.log (Complex.normSq (f_h w)) :=
+    ((h1.continuousAt.eventually (lt_mem_nhds h1p)).and
+      (h2.continuousAt.eventually (lt_mem_nhds h2p))).mono fun w ⟨hw1, hw2⟩ ↦ by
+        simp only [Pi.add_apply, weierstrassMetricFactor_def]
+        rw [Real.log_mul (by norm_num) (mul_pos hw1 hw2).ne', Real.log_mul hw1.ne' hw2.ne',
+          add_assoc]
+  rw [(laplacian_congr_nhds hev).eq_of_nhds,
+    (show ContDiffAt ℝ 2 ((fun _ ↦ Real.log 4) +
+      fun w ↦ Real.log (Complex.normSq (φ w - conj (ψ w)))) z from
+      contDiffAt_const.add (h1.log h1p.ne')).laplacian_add (h2.log h2p.ne'),
+    laplacian_log_normSq_of_analyticAt hf hfz, add_zero,
+    contDiffAt_const.laplacian_add (h1.log h1p.ne'), laplacian_const, Pi.zero_apply, zero_add]
+  exact laplacian_log_normSq_sub_conj_of_analyticAt hφ hψ hreg
+theorem conformalCurvatureDensity_weierstrassMetricFactor :
+    conformalCurvatureDensity (fun w ↦ 4 * weierstrassMetricFactor (φ w) (ψ w) (f_h w)) z =
+      -4 * (deriv φ z * conj (deriv ψ z) / (φ z - conj (ψ z)) ^ 2).re := by
+  rw [conformalCurvatureDensity_eq_neg_half_laplacian_log (mul_pos (by norm_num)
+      ((weierstrassMetricFactor_pos_iff _ _ _).mpr ⟨hreg, hfz⟩)).ne',
+    laplacian_log_weierstrassMetricFactor hφ hψ hf hreg hfz]; ring
+/-- **Weierstrass Gaussian curvature**:
+`K(z) = -Re(φ' conj(ψ') / (φ - conj ψ)²) / (|φ - conj ψ|² |f_h|²)`. -/
+theorem conformalGaussCurvature_weierstrassMetricFactor :
+    conformalGaussCurvature (fun w ↦ 4 * weierstrassMetricFactor (φ w) (ψ w) (f_h w)) z =
+      -(deriv φ z * conj (deriv ψ z) / (φ z - conj (ψ z)) ^ 2).re /
+        weierstrassMetricFactor (φ z) (ψ z) (f_h z) := by
+  unfold conformalGaussCurvature; rw [laplacian_log_weierstrassMetricFactor hφ hψ hf hreg hfz]
+  field_simp [((weierstrassMetricFactor_pos_iff _ _ _).mpr ⟨hreg, hfz⟩).ne']; ring
+theorem conformalGaussCurvature_of_wirtingerDeriv_eq_weierstrassVec {X : ℂ → Fin 4 → ℝ}
+    (hX : ∀ᶠ w in 𝓝 z, DifferentiableAt ℝ X w) (hΘ : ∀ᶠ w in 𝓝 z,
+      TauCeti.wirtingerDeriv (fun y j ↦ (X y j : ℂ)) w 1 = weierstrassVec (φ w) (ψ w) (f_h w)) :
+    conformalGaussCurvature (fun w ↦ minkowski31Quad (fderiv ℝ X w 1)) z =
+      -(deriv φ z * conj (deriv ψ z) / (φ z - conj (ψ z)) ^ 2).re /
+        weierstrassMetricFactor (φ z) (ψ z) (f_h z) := by
+  have heq : (fun w ↦ minkowski31Quad (fderiv ℝ X w 1)) =ᶠ[𝓝 z]
+      fun w ↦ 4 * weierstrassMetricFactor (φ w) (ψ w) (f_h w) :=
+    (hX.and hΘ).mono fun _ ⟨hwX, hwΘ⟩ ↦
+      (minkowski31Quad_fderiv_one_of_wirtingerDeriv_eq_weierstrassVec hwX hwΘ).1
+  rw [conformalGaussCurvature, show minkowski31Quad (fderiv ℝ X z 1) =
+      4 * weierstrassMetricFactor (φ z) (ψ z) (f_h z) from heq.self_of_nhds,
+    (laplacian_congr_nhds (heq.mono fun _ hw ↦ congrArg Real.log hw)).eq_of_nhds]
+  exact conformalGaussCurvature_weierstrassMetricFactor hφ hψ hf hreg hfz
+end WeierstrassCurv
+theorem conformalCurvatureDensity_classicalMinimal {φ f_h : ℂ → ℂ} {z : ℂ}
+    (hφ : AnalyticAt ℂ φ z) (hφz : φ z ≠ 0) (hf : AnalyticAt ℂ f_h z) (hfz : f_h z ≠ 0) :
+    conformalCurvatureDensity (fun w ↦ 4 * weierstrassMetricFactor (φ w) (-(φ w)⁻¹) (f_h w)) z =
+      -(4 * ‖deriv φ z‖ ^ 2 / (1 + ‖φ z‖ ^ 2) ^ 2) := by
+  have hcj : conj (φ z) ≠ 0 := by rwa [ne_eq, map_eq_zero]
+  have hreg : φ z ≠ conj (-(φ z)⁻¹) := fun h ↦ by
+    have hre := congrArg (Complex.re ∘ (· * conj (φ z))) h
+    simp only [Function.comp_apply, map_neg, map_inv₀, neg_mul, inv_mul_cancel₀ hcj,
+      Complex.mul_conj, ofReal_re, neg_re, one_re] at hre; linarith [Complex.normSq_nonneg (φ z)]
+  rw [conformalCurvatureDensity_weierstrassMetricFactor hφ
+    (show AnalyticAt ℂ (fun w ↦ -(φ w)⁻¹) z from (hφ.inv hφz).neg) hf hreg hfz]
+  have hdψ : deriv (fun w ↦ -(φ w)⁻¹) z = deriv φ z / φ z ^ 2 := by
+    have h := ((hφ.differentiableAt.hasDerivAt.inv hφz).neg).deriv
+    change deriv (fun w ↦ -(φ w)⁻¹) z = _ at h; rw [h, neg_div, neg_neg]
+  have hden : φ z - conj (-(φ z)⁻¹) = ((1 + ‖φ z‖ ^ 2 : ℝ) : ℂ) / conj (φ z) := by
+    rw [map_neg, map_inv₀, sub_neg_eq_add]; field_simp [hcj]
+    rw [Complex.mul_conj, Complex.sq_norm]; push_cast; ring
+  have hpos : ((1 + ‖φ z‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < _).ne'
+  rw [hdψ, show deriv φ z * conj (deriv φ z / φ z ^ 2) / (φ z - conj (-(φ z)⁻¹)) ^ 2 =
+      ((‖deriv φ z‖ ^ 2 / (1 + ‖φ z‖ ^ 2) ^ 2 : ℝ) : ℂ) by
+    rw [hden, map_div₀, map_pow, ofReal_div, ofReal_pow, ofReal_pow]; field_simp [hcj, hpos]
+    rw [Complex.mul_conj, ← Complex.sq_norm, ofReal_pow], ofReal_re]; ring
+theorem conformalCurvatureDensity_classicalMinimal_nonpos {φ f_h : ℂ → ℂ} {z : ℂ}
+    (hφ : AnalyticAt ℂ φ z) (hφz : φ z ≠ 0) (hf : AnalyticAt ℂ f_h z) (hfz : f_h z ≠ 0) :
+    conformalCurvatureDensity
+      (fun w ↦ 4 * weierstrassMetricFactor (φ w) (-(φ w)⁻¹) (f_h w)) z ≤ 0 :=
+  conformalCurvatureDensity_classicalMinimal hφ hφz hf hfz ▸ neg_nonpos.mpr (by positivity)
+theorem exists_pos_conformalGaussCurvature_weierstrass :
+    0 < conformalGaussCurvature (fun w ↦ 4 * weierstrassMetricFactor w w 1) I ∧
+      conformalGaussCurvature (fun w ↦ 4 * weierstrassMetricFactor w w 1) I = 1 / 16 := by
+  have hval : conformalGaussCurvature (fun w ↦ 4 * weierstrassMetricFactor w w 1) I = 1 / 16 := by
+    have hK := conformalGaussCurvature_weierstrassMetricFactor (φ := id) (ψ := id)
+      (f_h := fun _ ↦ 1) (z := I) analyticAt_id analyticAt_id analyticAt_const
+      (fun h ↦ by have := congrArg Complex.im h; norm_num at this) one_ne_zero
+    change conformalGaussCurvature (fun w ↦ 4 * weierstrassMetricFactor w w 1) I = _ at hK
+    rw [hK]; simp only [id_eq, map_one, conj_I, sub_neg_eq_add, weierstrassMetricFactor_def,
+      mul_one, show (I + I) ^ 2 = (-4 : ℂ) by linear_combination 4 * I_sq,
+      show Complex.normSq (I + I) = 4 by simp [Complex.normSq_apply]; norm_num]; norm_num
+  exact ⟨by rw [hval]; norm_num, hval⟩
+theorem enneperMetric_eq_weierstrassMetricFactor (d : ℕ) {w : ℂ} (hw : w ≠ 0) :
+    4 * (1 + ‖w ^ d‖ ^ 2) ^ 2 = 4 * weierstrassMetricFactor (w ^ d) (-(w ^ d)⁻¹) (w ^ d) := by
+  have hcj : conj (w ^ d) ≠ 0 := by rw [ne_eq, map_eq_zero]; exact pow_ne_zero d hw
+  rw [weierstrassMetricFactor_def, map_neg, map_inv₀, sub_neg_eq_add,
+    show w ^ d + (conj (w ^ d))⁻¹ = ((1 + ‖w ^ d‖ ^ 2 : ℝ) : ℂ) / conj (w ^ d) by
+      field_simp [hcj]; rw [Complex.mul_conj, Complex.sq_norm]; push_cast; ring,
+    map_div₀, Complex.normSq_ofReal, Complex.normSq_conj,
+    div_mul_cancel₀ _ (Complex.normSq_pos.mpr (pow_ne_zero d hw)).ne', sq]
+theorem conformalCurvatureDensity_enneper {d : ℕ} (hd : 1 ≤ d) (z : ℂ) :
+    conformalCurvatureDensity (fun w ↦ 4 * (1 + ‖w ^ d‖ ^ 2) ^ 2) z =
+      -(4 * (d : ℝ) ^ 2 * ‖z‖ ^ (2 * d - 2) / (1 + ‖z‖ ^ (2 * d)) ^ 2) := by
+  rw [conformalCurvatureDensity_eq_neg_half_laplacian_log (by positivity)]
+  have hfun : (fun w : ℂ ↦ Real.log (4 * (1 + ‖w ^ d‖ ^ 2) ^ 2)) = (fun _ ↦ Real.log 4) +
+      ((fun w : ℂ ↦ Real.log (1 + ‖w ^ d‖ ^ 2)) + fun w : ℂ ↦ Real.log (1 + ‖w ^ d‖ ^ 2)) := by
+    funext w; simp only [Pi.add_apply]
+    rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]; push_cast; ring
+  have hf : AnalyticAt ℂ (fun w : ℂ ↦ w ^ d) z := analyticAt_id.pow d
+  have hlog : ContDiffAt ℝ 2 (fun w ↦ Real.log (1 + ‖w ^ d‖ ^ 2)) z :=
+    (contDiffAt_const.add ((hf.contDiffAt.restrict_scalars ℝ).norm_sq ℝ)).log (by positivity)
+  rw [hfun, contDiffAt_const.laplacian_add (show ContDiffAt ℝ 2
+      ((fun w : ℂ ↦ Real.log (1 + ‖w ^ d‖ ^ 2)) + fun w : ℂ ↦ Real.log (1 + ‖w ^ d‖ ^ 2)) z from
+      hlog.add hlog), laplacian_const, Pi.zero_apply, zero_add, hlog.laplacian_add hlog,
+    TauCeti.laplacian_log_one_add_norm_sq_of_analyticAt hf,
+    show deriv (fun w : ℂ ↦ w ^ d) z = (d : ℂ) * z ^ (d - 1) by simp, norm_mul,
+    Complex.norm_natCast, norm_pow, norm_pow, mul_pow, ← pow_mul, ← pow_mul,
+    show (d - 1) * 2 = 2 * d - 2 by omega, mul_comm d 2]; ring
+/-- **Genuine total Gaussian curvature integral**: `∫_ℂ K dA = -4π d` for `d ≥ 1`. -/
+theorem totalGaussCurvature_enneper {d : ℕ} (hd : 1 ≤ d) :
+    totalGaussCurvature (fun w ↦ 4 * (1 + ‖w ^ d‖ ^ 2) ^ 2) Set.univ = -(4 * Real.pi * d) := by
+  rw [totalGaussCurvature, setIntegral_univ,
+    show (fun z : ℂ ↦ conformalCurvatureDensity (fun w ↦ 4 * (1 + ‖w ^ d‖ ^ 2) ^ 2) z) =
+      fun z : ℂ ↦ -(4 * (d : ℝ) ^ 2 * ‖z‖ ^ (2 * d - 2) / (1 + ‖z‖ ^ (2 * d)) ^ 2) from
+      funext (conformalCurvatureDensity_enneper hd), ← Complex.integral_comp_polarCoord_symm]
+  set F : ℝ → ℝ := fun r ↦ -(4 * (d : ℝ) ^ 2 * r ^ (2 * d - 1) / (1 + r ^ (2 * d)) ^ 2)
+  have hpolar : (∫ p in polarCoord.target,
+      p.1 • -(4 * (d : ℝ) ^ 2 * ‖Complex.polarCoord.symm p‖ ^ (2 * d - 2) /
+        (1 + ‖Complex.polarCoord.symm p‖ ^ (2 * d)) ^ 2)) =
+      ∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, F p.1 * (fun _ : ℝ ↦ (1 : ℝ)) p.2 :=
+    setIntegral_congr_fun polarCoord.open_target.measurableSet fun p hp ↦ by
+      rw [Complex.norm_polarCoord_symm, abs_of_pos hp.1, smul_eq_mul, mul_one]
+      have hpow : p.1 * p.1 ^ (2 * d - 2) = p.1 ^ (2 * d - 1) := by
+        rw [mul_comm, ← pow_succ, show (2 * d - 2) + 1 = 2 * d - 1 by omega]
+      dsimp only [F]; rw [← hpow]; ring
+  have hrad : (∫ r in Set.Ioi (0 : ℝ), F r) = -(2 * (d : ℝ)) := by
+    set g : ℝ → ℝ := fun r ↦ 2 * (d : ℝ) / (1 + r ^ (2 * d))
+    have hderiv : ∀ r ∈ Set.Ici (0 : ℝ), HasDerivAt g (F r) r := fun r hr ↦ by
+      have hr0 : 0 ≤ r := hr; have hpos : 0 < 1 + r ^ (2 * d) := by positivity
+      convert (hasDerivAt_const r (2 * (d : ℝ))).div
+        ((hasDerivAt_pow (2 * d) r).const_add (1 : ℝ)) hpos.ne' using 1; dsimp [F]; push_cast; ring
+    have hnonpos : ∀ r ∈ Set.Ioi (0 : ℝ), F r ≤ 0 := fun r hr ↦ by
+      have hr0 : 0 ≤ r := hr.out.le; dsimp [F]; exact neg_nonpos.mpr (by positivity)
+    have htend : Tendsto g atTop (𝓝 0) := by
+      simpa [g] using tendsto_const_nhds.div_atTop
+        (tendsto_atTop_add_const_left atTop 1 (tendsto_pow_atTop (by omega)))
+    rw [integral_Ioi_of_hasDerivAt_of_nonpos' hderiv hnonpos htend,
+      show g 0 = 2 * (d : ℝ) by simp [g, zero_pow (show 2 * d ≠ 0 by omega)], zero_sub]
+  rw [hpolar, Measure.volume_eq_prod, setIntegral_prod_mul (f := F) (g := fun _ : ℝ ↦ (1 : ℝ)),
+    hrad, show (∫ _ in Set.Ioo (-Real.pi) Real.pi, (1 : ℝ)) = 2 * Real.pi by
+      rw [setIntegral_const, smul_eq_mul, mul_one,
+        Real.volume_real_Ioo_of_le (by linarith [Real.pi_pos])]; ring]; ring
+end ConformalCurvature
+/-! ### 6. Compact Riemann Surface Weierstrass Data, Jorge--Meeks, and Genus-1 One-End Bounds -/
+section AlgebraicRiemannSurface
+open TauCeti TauCeti.RiemannSurface TauCeti.AlgebraicGeometry
+/-- Global algebraic Weierstrass data `(φ, ψ, dh, ends)` on a compact Riemann surface `X`. -/
+structure AlgebraicWeierstrassData (X : Type*) [TopologicalSpace X] [ChartedSpace ℂ X] where
+  /-- First meromorphic Gauss map `φ : X → ℙ¹`. -/ φ : FiniteHolomorphicMap X (OnePoint ℂ)
+  /-- Second meromorphic Gauss map `ψ : X → ℙ¹`. -/ ψ : FiniteHolomorphicMap X (OnePoint ℂ)
+  /-- Meromorphic Weierstrass height 1-form `dh`. -/ dh : OneForm X
+  /-- Finite set of punctures (ends) on `X`. -/ ends : Finset X
+namespace AlgebraicWeierstrassData
+section Basic
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] (W : AlgebraicWeierstrassData X)
+/-- Polar Weil divisor `φ^*[∞]` of `φ` on `X`. -/
+noncomputable def poleDivisorPhi : WeilDivisor X :=
+  divisorPullback W.φ (WeilDivisor.ofPoint (∞ : OnePoint ℂ))
+/-- Polar Weil divisor `ψ^*[∞]` of `ψ` on `X`. -/
+noncomputable def poleDivisorPsi : WeilDivisor X :=
+  divisorPullback W.ψ (WeilDivisor.ofPoint (∞ : OnePoint ℂ))
+private lemma poleOrd_of_map (f : FiniteHolomorphicMap X (OnePoint ℂ)) (x : X) :
+    max (0 : ℤ) (-(open Classical in if f x = ∞ then -(localMultiplicity f x : ℤ)
+      else if f x = ((0 : ℂ) : OnePoint ℂ) then (localMultiplicity f x : ℤ) else 0)) =
+    (divisorPullback f (WeilDivisor.ofPoint (∞ : OnePoint ℂ))).coeff x := by
+  classical
+  rw [coeff_divisorPullback]; split_ifs with h1 <;> simp [h1, WeilDivisor.coeff_ofPoint_of_ne]
+open Classical in
+/-- Canonical extraction of pointwise `WeierstrassDivisor X` data from `W`. -/
+noncomputable def toWeierstrassDivisor [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] :
+    WeierstrassDivisor X where
+  φVal := W.φ; ψVal := W.ψ; ordDh x := W.dh.divisor.coeff x
+  ordPhi x := if W.φ x = ∞ then -(localMultiplicity W.φ x : ℤ)
+    else if W.φ x = ((0 : ℂ) : OnePoint ℂ) then (localMultiplicity W.φ x : ℤ) else 0
+  ordPsi x := if W.ψ x = ∞ then -(localMultiplicity W.ψ x : ℤ)
+    else if W.ψ x = ((0 : ℂ) : OnePoint ℂ) then (localMultiplicity W.ψ x : ℤ) else 0
+variable [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
+lemma poleOrdPhi_toWeierstrassDivisor (x : X) :
+    W.toWeierstrassDivisor.poleOrdPhi x = W.poleDivisorPhi.coeff x := poleOrd_of_map W.φ x
+lemma poleOrdPsi_toWeierstrassDivisor (x : X) :
+    W.toWeierstrassDivisor.poleOrdPsi x = W.poleDivisorPsi.coeff x := poleOrd_of_map W.ψ x
+/-- Interior pole-order regularity: `ord_x(dh) = poleOrdPhi x + poleOrdPsi x` for `x ∉ W.ends`. -/
+def HasInteriorPoleMatching : Prop := ∀ x, x ∉ W.ends → W.toWeierstrassDivisor.MatchesPoleOrder x
+/-- Everywhere regular Weierstrass gauge: `φ(x) ≠ conj (ψ(x))` for all `x : X`. -/
+def IsRegularEverywhere : Prop := ∀ x, W.toWeierstrassDivisor.IsRegularGauge x
+theorem IsRegularEverywhere.not_both_poles {W : AlgebraicWeierstrassData X}
+    (hreg : W.IsRegularEverywhere) (x : X) :
+    W.toWeierstrassDivisor.poleOrdPhi x = 0 ∨ W.toWeierstrassDivisor.poleOrdPsi x = 0 := by
+  rw [poleOrdPhi_toWeierstrassDivisor, poleOrdPsi_toWeierstrassDivisor, poleDivisorPhi,
+    poleDivisorPsi, coeff_divisorPullback, coeff_divisorPullback]
+  by_cases hφ : W.φ x = ∞
+  · right; have hψ : W.ψ x ≠ ∞ := fun h ↦ (hreg x).not_both_infty ⟨hφ, h⟩
+    rw [WeilDivisor.coeff_ofPoint_of_ne hψ, mul_zero]
+  · left; rw [WeilDivisor.coeff_ofPoint_of_ne hφ, mul_zero]
+lemma one_add_endMultiplicity_eq_coeff (p : X) :
+    1 + W.toWeierstrassDivisor.endMultiplicity p =
+      (W.poleDivisorPhi + W.poleDivisorPsi - W.dh.divisor).coeff p := by
+  have h := W.toWeierstrassDivisor.ordDh_add_one_add_endMultiplicity p
+  rw [poleOrdPhi_toWeierstrassDivisor, poleOrdPsi_toWeierstrassDivisor] at h
+  simp only [WeilDivisor.coeff_sub, WeilDivisor.coeff_add]
+  change W.dh.divisor.coeff p + 1 + W.toWeierstrassDivisor.endMultiplicity p = _ at h; linarith
+end Basic
+section CompactJorgeMeeks
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [CompactSpace X] [T2Space X]
+/-- **Master Jorge--Meeks identity**: `deg φ + deg ψ = deg (div dh) + #ends + ∑ d_p`. -/
+theorem degree_add_degree_eq_degree_dh_add_ends {W : AlgebraicWeierstrassData X}
+    (hmatch : W.HasInteriorPoleMatching) :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      W.dh.divisor.degree + (W.ends.card : ℤ) +
+        ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+  set D : WeilDivisor X := W.poleDivisorPhi + W.poleDivisorPsi - W.dh.divisor
+  have hsupp : D.support ⊆ W.ends := fun x hx ↦ by
+    by_contra hnot; have hm := hmatch x hnot
+    rw [WeierstrassDivisor.matchesPoleOrder_iff, W.poleOrdPhi_toWeierstrassDivisor,
+      W.poleOrdPsi_toWeierstrassDivisor] at hm
+    refine (WeilDivisor.mem_support_iff.mp hx) ?_
+    simp only [D, WeilDivisor.coeff_sub, WeilDivisor.coeff_add]
+    change W.dh.divisor.coeff x = _ at hm; linarith
+  have hdegD : D.degree = (W.ends.card : ℤ) +
+      ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+    rw [WeilDivisor.degree_apply, Finset.sum_subset hsupp (fun x _ hx ↦ by
+        simpa [WeilDivisor.mem_support_iff] using hx),
+      Finset.sum_congr rfl fun p _ ↦ show D p = _ from (W.one_add_endMultiplicity_eq_coeff p).symm,
+      Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
+  have hdegD' : D.degree = (RiemannSurface.degree W.φ : ℤ) +
+      (RiemannSurface.degree W.ψ : ℤ) - W.dh.divisor.degree := by
+    simp only [D, map_sub, map_add, poleDivisorPhi, poleDivisorPsi, degree_divisorPullback_ofPoint]
+  linarith
+theorem degree_add_degree_eq_jorgeMeeks_sphere {W : AlgebraicWeierstrassData (OnePoint ℂ)}
+    (hmer : ∀ x, W.dh.MeromorphicAt x) (hfin : ∀ x, W.dh.order x ≠ ⊤)
+    (hmatch : W.HasInteriorPoleMatching) :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      -2 + (W.ends.card : ℤ) + ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+  rw [W.degree_add_degree_eq_degree_dh_add_ends hmatch,
+    (isCanonicalDivisor_divisor hmer hfin).degree_eq_neg_two_of_sphere]
+end CompactJorgeMeeks
+section EulerCharJorgeMeeks
+variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [CompactSpace X] [ConnectedSpace X] [T2Space X] [FiniteCWType X] {W : AlgebraicWeierstrassData X}
+  (hmer : ∀ x, W.dh.MeromorphicAt x) (hfin : ∀ x, W.dh.order x ≠ ⊤)
+  (hmatch : W.HasInteriorPoleMatching)
+include hmer hfin hmatch
+theorem degree_add_degree_eq_neg_eulerChar_add_ends :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      -eulerChar X + (W.ends.card : ℤ) +
+        ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+  rw [W.degree_add_degree_eq_degree_dh_add_ends hmatch,
+    (isCanonicalDivisor_divisor hmer hfin).degree_eq_neg_eulerChar W.φ]
+/-- **Genus-form Jorge--Meeks formula**: `deg φ + deg ψ = 2g - 2 + #ends + ∑ d_p`. -/
+theorem degree_add_degree_eq_jorgeMeeks
+    (heuler : eulerChar X = 2 - 2 * (RiemannSurface.genus X : ℤ)) :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      2 * (RiemannSurface.genus X : ℤ) - 2 + (W.ends.card : ℤ) +
+        ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+  rw [W.degree_add_degree_eq_neg_eulerChar_add_ends hmer hfin hmatch, heuler]; ring
+end EulerCharJorgeMeeks
+section GenusOneTorus
+theorem two_le_degree_of_nonneg_canonical {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
+    [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [ConnectedSpace X] [T2Space X]
+    {K : WeilDivisor X} (hK : IsCanonicalDivisor K) (hKdeg : 0 ≤ K.degree)
+    (f : FiniteHolomorphicMap X (OnePoint ℂ)) : 2 ≤ RiemannSurface.degree f := by
+  have hpos := degree_pos f; by_contra hlt; have hdeg1 : RiemannSurface.degree f = 1 := by omega
+  have hunram : ∀ x : X, localMultiplicity f x = 1 := fun x ↦ by
+    have hsum := degree_eq_fiber_sum f (f x); have hmp := localMultiplicity_pos f x
+    have := Finset.single_le_sum (f := localMultiplicity f) (fun _ _ ↦ Nat.zero_le _)
+      (show x ∈ (f.finite_fiber (f x)).toFinset by simp); omega
+  have hrh := hK.degree_eq_neg_two_mul_degree_add_ramificationDegree f
+  rw [hdeg1, (ramificationDegree_eq_zero_iff f).mpr hunram] at hrh; omega
+theorem two_le_degree_of_torus (L : Submodule ℤ ℂ) [DiscreteTopology L] [IsZLattice ℝ L]
+    (f : FiniteHolomorphicMap (AddAction.orbitRel.Quotient L ℂ) (OnePoint ℂ)) :
+    2 ≤ RiemannSurface.degree f :=
+  two_le_degree_of_nonneg_canonical isCanonicalDivisor_zero_torus (by simp) f
+section TorusJM
+variable {L : Submodule ℤ ℂ} [DiscreteTopology L] [IsZLattice ℝ L]
+  {W : AlgebraicWeierstrassData (AddAction.orbitRel.Quotient L ℂ)}
+  (hmer : ∀ x, W.dh.MeromorphicAt x) (hfin : ∀ x, W.dh.order x ≠ ⊤)
+  (hmatch : W.HasInteriorPoleMatching)
+include hmer hfin hmatch
+/-- **Genus-1 Jorge--Meeks formula on `ℂ / L`**: `deg φ + deg ψ = #ends + ∑ d_p`. -/
+theorem degree_add_degree_eq_jorgeMeeks_torus :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      (W.ends.card : ℤ) + ∑ p ∈ W.ends, W.toWeierstrassDivisor.endMultiplicity p := by
+  rw [W.degree_add_degree_eq_degree_dh_add_ends hmatch,
+    degree_eq_zero_of_isCanonicalDivisor_torus (isCanonicalDivisor_divisor hmer hfin), zero_add]
+section OneEnd
+variable {p₀ : AddAction.orbitRel.Quotient L ℂ} (hends : W.ends = {p₀})
+include hends
+theorem degree_add_degree_eq_one_add_endMultiplicity_torus :
+    (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) =
+      1 + W.toWeierstrassDivisor.endMultiplicity p₀ := by
+  rw [W.degree_add_degree_eq_jorgeMeeks_torus hmer hfin hmatch, hends]; simp
+/-- **Genus-1 one-end sharp lower bound**: `deg φ + deg ψ ≥ 4` and `d_{p₀} ≥ 3`. -/
+theorem three_le_endMultiplicity_of_torus_one_end :
+    4 ≤ (RiemannSurface.degree W.φ : ℤ) + (RiemannSurface.degree W.ψ : ℤ) ∧
+      3 ≤ W.toWeierstrassDivisor.endMultiplicity p₀ := by
+  have := two_le_degree_of_torus L W.φ; have := two_le_degree_of_torus L W.ψ
+  have := W.degree_add_degree_eq_one_add_endMultiplicity_torus hmer hfin hmatch hends; omega
+/-- **Minimal genus-1 one-end characterization**: `d_{p₀} = 3 ↔ deg φ = 2 ∧ deg ψ = 2`. -/
+theorem endMultiplicity_eq_three_iff_torus_one_end :
+    W.toWeierstrassDivisor.endMultiplicity p₀ = 3 ↔
+      RiemannSurface.degree W.φ = 2 ∧ RiemannSurface.degree W.ψ = 2 := by
+  have := two_le_degree_of_torus L W.φ; have := two_le_degree_of_torus L W.ψ
+  have := W.degree_add_degree_eq_one_add_endMultiplicity_torus hmer hfin hmatch hends; omega
+theorem endMultiplicity_eq_two_mul_deg_sub_one_torus
+    (heq : RiemannSurface.degree W.φ = RiemannSurface.degree W.ψ) :
+    W.toWeierstrassDivisor.endMultiplicity p₀ = 2 * (RiemannSurface.degree W.φ : ℤ) - 1 := by
+  have := W.degree_add_degree_eq_one_add_endMultiplicity_torus hmer hfin hmatch hends; omega
+end OneEnd
+end TorusJM
+end GenusOneTorus
+end AlgebraicWeierstrassData
+/-- Explicit minimal genus-1 one-end Weierstrass data on `ℂ / L` from `℘` and `dz`. -/
+noncomputable def torusMinimalOneEndData (L : PeriodPair) :
+    AlgebraicWeierstrassData (AddAction.orbitRel.Quotient L.lattice ℂ) where
+  φ := L.weierstrassSphereMap; ψ := L.weierstrassSphereMap
+  dh := torusDifferential L.lattice; ends := {0}
+theorem torusMinimalOneEndData_spec (L : PeriodPair) :
+    (torusMinimalOneEndData L).HasInteriorPoleMatching ∧
+      RiemannSurface.degree (torusMinimalOneEndData L).φ = 2 ∧
+      RiemannSurface.degree (torusMinimalOneEndData L).ψ = 2 ∧
+      (torusMinimalOneEndData L).toWeierstrassDivisor.endMultiplicity 0 = 3 := by
+  have hmatch : (torusMinimalOneEndData L).HasInteriorPoleMatching := fun x hx ↦ by
+    have hinf : L.weierstrassSphereMap x ≠ ∞ := by
+      simpa [PeriodPair.weierstrassSphereMap_eq_infty_iff, torusMinimalOneEndData] using hx
+    rw [WeierstrassDivisor.matchesPoleOrder_iff,
+      (torusMinimalOneEndData L).poleOrdPhi_toWeierstrassDivisor,
+      (torusMinimalOneEndData L).poleOrdPsi_toWeierstrassDivisor,
+      AlgebraicWeierstrassData.poleDivisorPhi, AlgebraicWeierstrassData.poleDivisorPsi,
+      coeff_divisorPullback, coeff_divisorPullback]
+    change (torusDifferential L.lattice).divisor.coeff x = _
+    simp [torusMinimalOneEndData, divisor_torusDifferential, WeilDivisor.coeff_ofPoint_of_ne hinf]
+  have hd := L.degree_weierstrassSphereMap
+  exact ⟨hmatch, hd, hd, ((torusMinimalOneEndData L).endMultiplicity_eq_three_iff_torus_one_end
+    (fun x ↦ (holomorphicAt_torusDifferential x).meromorphicAt) (fun x ↦ by
+      simp [torusMinimalOneEndData,
+        (holomorphicAt_torusDifferential x).order_eq_zero (torusDifferential_apply_ne_zero x)])
+    hmatch rfl).mpr ⟨hd, hd⟩⟩
+end AlgebraicRiemannSurface
 end PseudoEuclidean

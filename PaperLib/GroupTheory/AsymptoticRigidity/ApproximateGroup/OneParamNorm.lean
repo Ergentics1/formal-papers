@@ -6,17 +6,17 @@ public import PaperLib.GroupTheory.AsymptoticRigidity.ApproximateGroup.GleasonMe
 # Gleason Data, Unique Square Roots, and Norm on One-Parameter Subgroups
 
 Using the Gleason subadditive norm and bilinear commutator contraction from `GleasonMetric.lean`,
-this module constructs the real normed Lie algebra structure on `Group.OneParam G` for any
-locally compact Hausdorff group `G` with no small subgroups:
+this module bundles the NSS Gleason norm data and develops the norm and uniqueness properties on
+`Group.OneParam G` for a topological group `G` with no small subgroups:
 
-* `Group.GleasonFrame`: bundled NSS Gleason norm data.
+* `Group.GleasonFrame` and `Group.exists_gleasonFrame`: bundled NSS Gleason norm data and its
+  existence for locally compact Hausdorff NSS groups.
 * `Group.GleasonFrame.exists_unique_sqrt`: local uniqueness of square roots via commutator
   contraction.
-* `Group.oneParamNorm`: exact vector-space norm on `OneParam G`, two-sidedly comparable to
-  `gleasonNorm` at small times.
-* `Group.OneParam.eq_of_gleasonNorm_sub_o`: first-order uniqueness of one-parameter subgroups.
-* Dyadic Trotter sum `γ + η` and Lie bracket `[γ, η]`, real normed space and Lie algebra laws,
-  the continuous adjoint representation `Ad`, and finite dimensionality of `OneParam G`.
+* `Group.oneParamNorm` and `Group.GleasonFrame.gleasonNorm_ge_mul_oneParamNorm`: positively
+  homogeneous norm on `OneParam G`, two-sidedly comparable to `gleasonNorm` at small times.
+* `Group.GleasonFrame.oneParam_eq_of_sub_o`: first-order uniqueness of one-parameter subgroups.
+* `Group.GleasonFrame.oneParam_eq_of_eval_one_eq`: local injectivity of `γ ↦ γ 1` on `OneParam G`.
 -/
 
 @[expose] public section

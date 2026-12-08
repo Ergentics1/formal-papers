@@ -48,7 +48,7 @@ standard Lean axioms.
 * `PaperLib.Optimization.not_exists_isLexminMin_fin1_Ioo`,
   `PaperLib.Optimization.not_exists_isLexminMin_fin2_nonconvex`,
   `PaperLib.Optimization.not_exists_isLexminMin_fin1_nonpos`,
-  `PaperLib.Optimization.not_existsUnique_isLexminMin_fin1_zero_weight`: sharpness
+  `PaperLib.Optimization.not_exists_isLexminMin_fin1_neg_weight`: sharpness
   counterexamples demonstrating the necessity of closedness, convexity, nonnegativity, and
   strictly positive weights.
 
@@ -604,25 +604,24 @@ theorem not_exists_isLexminMin_fin1_nonpos :
   simp only [Matrix.cons_val_zero, div_one, y] at hz_lt
   split_ifs at hz_lt <;> linarith
 
-/-- **Sharpness of strictly positive weights in `existsUnique_isLexminMin`**: when `lam = ![0]` on
-`Fin 1 → ℝ`, the closed convex nonnegative interval `{x | 0 ≤ x 0 ∧ x 0 ≤ 1}` has no lexmin
-minimizer (hence no unique one). -/
-theorem not_existsUnique_isLexminMin_fin1_zero_weight :
-    ¬ ∃! x : Fin 1 → ℝ, IsLexminMin (![0] : Fin 1 → ℝ) {y | 0 ≤ y 0 ∧ y 0 ≤ 1} x := by
-  rintro ⟨x, ⟨_, hmin⟩, _⟩
-  let y : Fin 1 → ℝ := if x 0 = 0 then ![1] else ![0]
-  have hyK : y ∈ {y : Fin 1 → ℝ | 0 ≤ y 0 ∧ y 0 ≤ 1} := by
-    by_cases h0 : x 0 = 0 <;> simp [y, h0]
+/-- **Sharpness of strictly positive weights in `existsUnique_isLexminMin`**: when `lam = ![-1]`
+on `Fin 1 → ℝ`, the closed convex nonnegative half-line `{x | 0 ≤ x 0}` has no lexmin
+minimizer. -/
+theorem not_exists_isLexminMin_fin1_neg_weight :
+    ¬ ∃ x : Fin 1 → ℝ, IsLexminMin (![-1] : Fin 1 → ℝ) {y | 0 ≤ y 0} x := by
+  rintro ⟨x, hxK, hmin⟩
+  let y : Fin 1 → ℝ := fun _ ↦ x 0 + 1
+  have hyK : y ∈ {y : Fin 1 → ℝ | 0 ≤ y 0} := by
+    change 0 ≤ x 0 + 1
+    linarith [show 0 ≤ x 0 from hxK]
   have hne : y ≠ x := fun h ↦ by
     have h0 := congr_fun h 0
-    by_cases hx0 : x 0 = 0
-    · simp [y, hx0] at h0
-    · simp [y, hx0] at h0
-      exact hx0 h0.symm
+    simp only [y] at h0
+    linarith
   obtain ⟨z, hz_lt, _⟩ := hmin y hyK hne
   rw [levelSetSize_fin1_eval, levelSetSize_fin1_eval] at hz_lt
-  simp only [Matrix.cons_val_zero, div_zero] at hz_lt
-  exact lt_irrefl _ hz_lt
+  simp only [Matrix.cons_val_zero, div_neg, div_one, y] at hz_lt
+  split_ifs at hz_lt <;> linarith
 
 end Witnesses
 

@@ -322,17 +322,17 @@ theorem IsIsolateFree.exists_isOpenIrredundantSet_dominationNumber [Fintype V]
   by_cases hnbr : ∃ u ∈ D.erase v, G.Adj v u
   · obtain ⟨u, hu, hvu⟩ := hnbr
     let D₀ : Finset V := D.erase v
-    have hD₀dom : G.IsDominatingSet (D₀ : Set V) := by
-      intro x hx
-      by_cases hxv : x = v
-      · subst hxv; exact ⟨u, hu, hvu⟩
-      · have hxD : x ∉ (D : Set V) := fun h ↦ hx (Finset.mem_erase.mpr ⟨hxv, h⟩)
-        obtain ⟨y, hyD, hxy⟩ := hDprop.1 x hxD
-        by_cases hyv : y = v
-        · subst hyv
-          obtain ⟨z, hzD, hxz, hzv⟩ := hv x hxD hxy.symm
-          exact ⟨z, Finset.mem_erase.mpr ⟨hzv, hzD⟩, hxz⟩
-        · exact ⟨y, Finset.mem_erase.mpr ⟨hyv, hyD⟩, hxy⟩
+    have hD₀dom : G.IsDominatingSet (D₀ : Set V) :=
+      isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ by
+        by_cases hxv : x = v
+        · subst hxv; exact ⟨u, hu, hvu⟩
+        · have hxD : x ∉ (D : Set V) := fun h ↦ hx (Finset.mem_erase.mpr ⟨hxv, h⟩)
+          obtain ⟨y, hyD, hxy⟩ := (isDominatingSet_iff.mp hDprop.1 x).resolve_left hxD
+          by_cases hyv : y = v
+          · subst hyv
+            obtain ⟨z, hzD, hxz, hzv⟩ := hv x hxD hxy.symm
+            exact ⟨z, Finset.mem_erase.mpr ⟨hzv, hzD⟩, hxz⟩
+          · exact ⟨y, Finset.mem_erase.mpr ⟨hyv, hyD⟩, hxy⟩
     have hle := G.dominationNumber_le_of_isDominatingSet hD₀dom
     have hcard0 : D₀.card = D.card - 1 := Finset.card_erase_of_mem hvD
     have hpos : 0 < D.card := Finset.card_pos.mpr ⟨v, hvD⟩
@@ -346,18 +346,18 @@ theorem IsIsolateFree.exists_isOpenIrredundantSet_dominationNumber [Fintype V]
       rw [Finset.card_insert_of_notMem hw_er, Finset.card_erase_of_mem hvD, hDprop.2]
       rw [← hDprop.2]
       exact Nat.sub_add_cancel (Finset.card_pos.mpr ⟨v, hvD⟩)
-    have hD'dom : G.IsDominatingSet (D' : Set V) := by
-      intro x hx
-      by_cases hxv : x = v
-      · subst hxv; exact ⟨w, Finset.mem_insert_self w _, hvw⟩
-      · have hxD : x ∉ (D : Set V) := fun h ↦
-          hx (Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxv, h⟩))
-        obtain ⟨y, hyD, hxy⟩ := hDprop.1 x hxD
-        by_cases hyv : y = v
-        · subst hyv
-          obtain ⟨z, hzD, hxz, hzv⟩ := hv x hxD hxy.symm
-          exact ⟨z, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hzv, hzD⟩), hxz⟩
-        · exact ⟨y, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hyv, hyD⟩), hxy⟩
+    have hD'dom : G.IsDominatingSet (D' : Set V) :=
+      isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ by
+        by_cases hxv : x = v
+        · subst hxv; exact ⟨w, Finset.mem_insert_self w _, hvw⟩
+        · have hxD : x ∉ (D : Set V) := fun h ↦
+            hx (Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxv, h⟩))
+          obtain ⟨y, hyD, hxy⟩ := (isDominatingSet_iff.mp hDprop.1 x).resolve_left hxD
+          by_cases hyv : y = v
+          · subst hyv
+            obtain ⟨z, hzD, hxz, hzv⟩ := hv x hxD hxy.symm
+            exact ⟨z, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hzv, hzD⟩), hxz⟩
+          · exact ⟨y, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hyv, hyD⟩), hxy⟩
     have hD'mem : D' ∈ ℱ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hD'dom, hD'card⟩
     have hsub : edgeFilter D ⊆ edgeFilter D' := by
       intro e he
@@ -399,7 +399,7 @@ theorem isMaximalOpenIrredundantSet_of_isDominatingSet_of_isOpenIrredundantSet
   obtain ⟨u, huins, _, huniq⟩ :=
     (isOpenIrredundantSet_iff G (insert x S)).mp hins x (Set.mem_insert x S)
   have huS : u ∉ S := fun hu ↦ huins (Set.mem_insert_of_mem x hu)
-  obtain ⟨w, hwS, huw⟩ := hD u huS
+  obtain ⟨w, hwS, huw⟩ := (isDominatingSet_iff.mp hD u).resolve_left huS
   have hwx : w = x := huniq w (Set.mem_insert_of_mem x hwS) huw
   exact hx (hwx ▸ hwS)
 
@@ -475,7 +475,7 @@ theorem IsIsolateFree.isDominatingSet_compl_of_isMinimalDominatingSet {G : Simpl
     (hG : G.IsIsolateFree) {M : Set V} (hM : IsMinimalDominatingSet G M) :
     G.IsDominatingSet Mᶜ := by
   rw [isMinimalDominatingSet_iff_not_sdiff] at hM
-  intro v hv
+  refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
   have hvM : v ∈ M := by simpa using hv
   have hnot := hM.2 v hvM
   rw [isDominatingSet_iff] at hnot
@@ -487,7 +487,7 @@ theorem IsIsolateFree.isDominatingSet_compl_of_isMinimalDominatingSet {G : Simpl
     refine ⟨w, fun hwM ↦ ?_, hxw⟩
     exact hxno w ⟨hwM, fun h ↦ G.ne_of_adj hxw h.symm⟩ hxw
   · have hxM : x ∉ M := fun h ↦ hxns ⟨h, hxv⟩
-    obtain ⟨y, hyM, hxy⟩ := hM.1 x hxM
+    obtain ⟨y, hyM, hxy⟩ := (isDominatingSet_iff.mp hM.1 x).resolve_left hxM
     have hyv : y = v := by_contra fun hne ↦ hxno y ⟨hyM, hne⟩ hxy
     exact ⟨x, hxM, hyv ▸ hxy.symm⟩
 
@@ -568,10 +568,11 @@ theorem dominationNumber_eq_one_of_universal [Fintype V] {G : SimpleGraph V} {u 
     (hu : ∀ v : V, v = u ∨ G.Adj u v) : G.dominationNumber = 1 := by
   let _ : Nonempty V := ⟨u⟩
   refine le_antisymm ?_ G.one_le_dominationNumber_of_nonempty
-  refine (G.dominationNumber_le_of_isDominatingSet (S := {u}) fun v hv ↦ ?_).trans_eq
-    (Finset.card_singleton u)
-  have hvu : v ≠ u := by simpa using hv
-  exact ⟨u, by simp, ((hu v).resolve_left hvu).symm⟩
+  refine (G.dominationNumber_le_of_isDominatingSet (S := {u})
+    (isDominatingSet_iff.mpr fun v ↦ ?_)).trans_eq (Finset.card_singleton u)
+  rcases hu v with rfl | huv
+  · exact Or.inl (by simp)
+  · exact Or.inr ⟨u, by simp, huv.symm⟩
 
 /-- A finite graph on at least two vertices with a universal vertex satisfies
 $\Gamma_{\mathrm{sp}}(G) = |V| - 1$. -/
@@ -586,8 +587,9 @@ theorem upperSuperDominationNumber_eq_card_sub_one_of_universal [Fintype V] [Non
     have hxu : x = u := by simpa using hx
     subst hxu
     exact ⟨v, by simpa using hvu, huv, fun w hw _ ↦ by simpa using hw⟩
-  have hdom : G.IsDominatingSet (({u} : Finset V) : Set V) := fun x hx ↦
-    ⟨u, by simp, ((hu x).resolve_left (by simpa using hx)).symm⟩
+  have hdom : G.IsDominatingSet (({u} : Finset V) : Set V) :=
+    isDominatingSet_iff.mpr fun x ↦ (hu x).elim
+      (fun hxu ↦ Or.inl (by simp [hxu])) fun hux ↦ Or.inr ⟨u, by simp, hux.symm⟩
   have hmax : IsMaximalOpenIrredundantSet G (({u} : Finset V) : Set V) :=
     isMaximalOpenIrredundantSet_of_isDominatingSet_of_isOpenIrredundantSet hdom hOI
   have hoir_le := (openIrredundanceNumber_le_of_isMaximalOpenIrredundantSet hmax).trans_eq
@@ -658,13 +660,14 @@ theorem bullGraph_strict_inequalities :
     · exact ⟨1, by simp [bull]⟩
     · exact ⟨2, by simp [bull]⟩
   have hdom12 : bull.IsDominatingSet (({1, 2} : Finset (Fin 5)) : Set (Fin 5)) := by
-    intro v hv
+    rw [isDominatingSet_iff]
+    intro v
     fin_cases v
-    · exact ⟨1, by simp, by simp [bull]⟩
-    · exact absurd (by simp) hv
-    · exact absurd (by simp) hv
-    · exact ⟨1, by simp, by simp [bull]⟩
-    · exact ⟨2, by simp, by simp [bull]⟩
+    · exact Or.inr ⟨1, by simp, by simp [bull]⟩
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨1, by simp, by simp [bull]⟩
+    · exact Or.inr ⟨2, by simp, by simp [bull]⟩
   have hdom : bull.dominationNumber = 2 := by
     refine le_antisymm
       ((bull.dominationNumber_le_of_isDominatingSet hdom12).trans_eq (by decide)) ?_
@@ -673,20 +676,21 @@ theorem bullGraph_strict_inequalities :
     by_contra hlt
     have h1 : S.card = 1 := by omega
     obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp h1
+    rw [isDominatingSet_iff] at hSdom
     fin_cases a
-    · obtain ⟨v, hv, hadj⟩ := hSdom 3 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 3).resolve_left (by simp)
       have hv0 : v = 0 := by simpa using hv
       simp [hv0, bull] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 4 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 4).resolve_left (by simp)
       have hv1 : v = 1 := by simpa using hv
       simp [hv1, bull] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 3 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 3).resolve_left (by simp)
       have hv2 : v = 2 := by simpa using hv
       simp [hv2, bull] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 0 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 0).resolve_left (by simp)
       have hv3 : v = 3 := by simpa using hv
       simp [hv3, bull] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 0 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 0).resolve_left (by simp)
       have hv4 : v = 4 := by simpa using hv
       simp [hv4, bull] at hadj
   have hΨ : enclavelessNumber bull = 3 := by
@@ -750,15 +754,15 @@ theorem pathSix_equality_criteria_separation :
   intro P6 D
   have hDc_eq : (Dᶜ : Finset (Fin 6)) = {1, 4} := by decide
   have hDc_dom : P6.IsDominatingSet ((Dᶜ : Finset (Fin 6)) : Set (Fin 6)) := by
-    rw [hDc_eq]
-    intro v hv
+    rw [hDc_eq, isDominatingSet_iff]
+    intro v
     fin_cases v
-    · exact ⟨1, by simp, by simp [P6]⟩
-    · exact absurd (by simp) hv
-    · exact ⟨1, by simp, by simp [P6]⟩
-    · exact ⟨4, by simp, by simp [P6]⟩
-    · exact absurd (by simp) hv
-    · exact ⟨4, by simp, by simp [P6]⟩
+    · exact Or.inr ⟨1, by simp, by simp [P6]⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨1, by simp, by simp [P6]⟩
+    · exact Or.inr ⟨4, by simp, by simp [P6]⟩
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨4, by simp, by simp [P6]⟩
   have hDc_OI : IsOpenIrredundantSet P6 ((Dᶜ : Finset (Fin 6)) : Set (Fin 6)) := by
     rw [hDc_eq, isOpenIrredundantSet_iff]
     intro u hu
@@ -787,23 +791,24 @@ theorem pathSix_equality_criteria_separation :
     by_contra hlt
     have h1 : S.card = 1 := by omega
     obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp h1
+    rw [isDominatingSet_iff] at hSdom
     fin_cases a
-    · obtain ⟨v, hv, hadj⟩ := hSdom 5 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 5).resolve_left (by simp)
       have hva : v = 0 := by simpa using hv
       simp [hva, P6] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 5 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 5).resolve_left (by simp)
       have hva : v = 1 := by simpa using hv
       simp [hva, P6] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 5 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 5).resolve_left (by simp)
       have hva : v = 2 := by simpa using hv
       simp [hva, P6] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 0 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 0).resolve_left (by simp)
       have hva : v = 3 := by simpa using hv
       simp [hva, P6] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 0 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 0).resolve_left (by simp)
       have hva : v = 4 := by simpa using hv
       simp [hva, P6] at hadj
-    · obtain ⟨v, hv, hadj⟩ := hSdom 0 (by simp)
+    · obtain ⟨v, hv, hadj⟩ := (hSdom 0).resolve_left (by simp)
       have hva : v = 5 := by simpa using hv
       simp [hva, P6] at hadj
   have hD_card : D.card = 4 := by decide
@@ -845,14 +850,14 @@ theorem pathSix_equality_criteria_separation :
   have hnotmin : ¬ IsMinimalDominatingSet P6 (D : Set (Fin 6)) := by
     rw [isMinimalDominatingSet_iff_not_sdiff]
     intro h
-    refine h.2 2 (by simp [D]) fun v hv ↦ ?_
+    refine h.2 2 (by simp [D]) (isDominatingSet_iff.mpr fun v ↦ ?_)
     fin_cases v
-    · exact absurd (by simp [D]) hv
-    · exact ⟨0, by simp [D], by simp [P6]⟩
-    · exact ⟨3, by simp [D], by simp [P6]⟩
-    · exact absurd (by simp [D]) hv
-    · exact ⟨3, by simp [D], by simp [P6]⟩
-    · exact absurd (by simp [D]) hv
+    · exact Or.inl (by simp [D])
+    · exact Or.inr ⟨0, by simp [D], by simp [P6]⟩
+    · exact Or.inr ⟨3, by simp [D], by simp [P6]⟩
+    · exact Or.inl (by simp [D])
+    · exact Or.inr ⟨3, by simp [D], by simp [P6]⟩
+    · exact Or.inl (by simp [D])
   exact ⟨hdom, hΓsp, hD_min, hD_card.trans hΓsp.symm, hD_min.1.isDominatingSet, hDc_dom, hnotmin⟩
 
 /-- Boundary behavior on $K_1$: the single-vertex graph has a universal vertex `0`, with

@@ -462,15 +462,19 @@ theorem exists_isNonsingularMMatrix_inv_strict_anti_twoByTwo :
 
 /-- Sharpness counterexample on `Matrix (Fin 2) (Fin 2) ℝ`: dropping `M₂.IsZMatrix` in
 `IsNonsingularMMatrix.inv_anti` fails even when `M₂` is an invertible P-matrix, as witnessed by
-`M₁ = 1 ≤ M₂ = ![![1, 1], ![0, 1]]` where `M₂⁻¹ 0 1 = -1 < 0 = M₁⁻¹ 0 1`. -/
+`M₁ = 1 ≤ M₂ = ![![1, 1], ![1, 2]]`, where `M₂⁻¹ = ![![2, -1], ![-1, 1]]` satisfies
+`M₁⁻¹ 0 0 = 1 < 2 = M₂⁻¹ 0 0` (violating `M₂⁻¹ ≤ M₁⁻¹`) and `M₂⁻¹ 0 1 = -1 < 0` (violating
+`0 ≤ M₂⁻¹`). -/
 theorem exists_isNonsingularMMatrix_le_isPMatrix_not_inv_anti_twoByTwo :
     ∃ M₁ M₂ : Matrix (Fin 2) (Fin 2) ℝ,
-      M₁ = 1 ∧ M₂ = Matrix.of ![![(1 : ℝ), 1], ![0, 1]] ∧
+      M₁ = 1 ∧ M₂ = Matrix.of ![![(1 : ℝ), 1], ![1, 2]] ∧
         M₁.IsNonsingularMMatrix ∧ M₂.IsPMatrix ∧ ¬ M₂.IsZMatrix ∧
         (∀ i j, M₁ i j ≤ M₂ i j) ∧
-        M₂⁻¹ 0 1 = -1 ∧ M₁⁻¹ 0 1 = 0 ∧ M₂⁻¹ 0 1 < M₁⁻¹ 0 1 := by
+        M₁⁻¹ 0 0 = 1 ∧ M₂⁻¹ 0 0 = 2 ∧ M₁⁻¹ 0 0 < M₂⁻¹ 0 0 ∧
+        ¬ (∀ i j, M₂⁻¹ i j ≤ M₁⁻¹ i j) ∧
+        M₂⁻¹ 0 1 = -1 ∧ ¬ (∀ i j, 0 ≤ M₂⁻¹ i j) := by
   let M₁ : Matrix (Fin 2) (Fin 2) ℝ := 1
-  let M₂ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(1 : ℝ), 1], ![0, 1]]
+  let M₂ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(1 : ℝ), 1], ![1, 2]]
   have hZ₁ : M₁.IsZMatrix := by
     change (1 : Matrix (Fin 2) (Fin 2) ℝ).IsZMatrix
     rw [← diagonal_one]
@@ -488,13 +492,21 @@ theorem exists_isNonsingularMMatrix_le_isPMatrix_not_inv_anti_twoByTwo :
     norm_num [M₂] at h01
   have hle : ∀ i j : Fin 2, M₁ i j ≤ M₂ i j := fun i j ↦ by
     fin_cases i <;> fin_cases j <;> norm_num [M₁, M₂]
-  have hinv₂ : M₂⁻¹ = Matrix.of ![![(1 : ℝ), -1], ![0, 1]] :=
+  have hinv₂ : M₂⁻¹ = Matrix.of ![![(2 : ℝ), -1], ![-1, 1]] :=
     Matrix.inv_eq_right_inv <| by
       ext i j; fin_cases i <;> fin_cases j <;>
         norm_num [M₂, Matrix.mul_apply, Fin.sum_univ_two]
+  have hM₁_00 : M₁⁻¹ 0 0 = 1 := by simp [M₁]
+  have hM₂_00 : M₂⁻¹ 0 0 = 2 := by rw [hinv₂]; norm_num
+  have hlt_00 : M₁⁻¹ 0 0 < M₂⁻¹ 0 0 := by linarith
+  have hnot_anti : ¬ (∀ i j, M₂⁻¹ i j ≤ M₁⁻¹ i j) := fun h ↦
+    hlt_00.not_ge (h 0 0)
   have hM₂_01 : M₂⁻¹ 0 1 = -1 := by rw [hinv₂]; norm_num
-  have hM₁_01 : M₁⁻¹ 0 1 = 0 := by simp [M₁]
-  exact ⟨M₁, M₂, rfl, rfl, hns₁, hP₂, hnotZ₂, hle, hM₂_01, hM₁_01, by linarith⟩
+  have hnot_nonneg : ¬ (∀ i j, 0 ≤ M₂⁻¹ i j) := fun h ↦ by
+    have h01 := h 0 1
+    linarith
+  exact ⟨M₁, M₂, rfl, rfl, hns₁, hP₂, hnotZ₂, hle,
+    hM₁_00, hM₂_00, hlt_00, hnot_anti, hM₂_01, hnot_nonneg⟩
 
 end Witnesses
 

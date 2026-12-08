@@ -174,7 +174,7 @@ theorem IsDSRGWith.eval_dsrgQuadPoly_k {V : Type*} [Fintype V] [Nonempty V] {D :
 /-- For any `(v, k, t, l, μ)`-DSRG and commutative ring `R`, `p(A) = μ • J`. -/
 theorem IsDSRGWith.aeval_adjMatrix_dsrgQuadPoly {V : Type*} [Fintype V] [DecidableEq V]
     {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) (R : Type*) [CommRing R] :
-    aeval (D.adjMatrix R) (dsrgQuadPoly t l μ) = (μ : R) • allOnes V R := by
+    aeval (adjMatrix D R) (dsrgQuadPoly t l μ) = (μ : R) • allOnes V R := by
   rw [dsrgQuadPoly_def, map_sub, map_sub, map_pow, map_mul, aeval_X, aeval_C, aeval_C,
     algebraMap_int_matrix, algebraMap_int_matrix, smul_mul_assoc, Matrix.one_mul, sq,
     h.adjMatrix_sq_eq_add_allOnes R]
@@ -186,7 +186,7 @@ theorem IsDSRGWith.aeval_adjMatrix_dsrgQuadPoly {V : Type*} [Fintype V] [Decidab
 /-- For any `(v, k, t, l, μ)`-DSRG and commutative ring `R`, `(A - k I) p(A) = 0`. -/
 theorem IsDSRGWith.aeval_adjMatrix_annihilating {V : Type*} [Fintype V] [DecidableEq V]
     {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) (R : Type*) [CommRing R] :
-    aeval (D.adjMatrix R) ((X - C (k : ℤ)) * dsrgQuadPoly t l μ) = 0 := by
+    aeval (adjMatrix D R) ((X - C (k : ℤ)) * dsrgQuadPoly t l μ) = 0 := by
   rw [map_mul, h.aeval_adjMatrix_dsrgQuadPoly R, map_sub, aeval_X, aeval_C, algebraMap_int_matrix,
     sub_mul, Matrix.mul_smul, h.adjMatrix_mul_allOnes R, smul_mul_assoc, Matrix.one_mul,
     smul_smul, smul_smul, Int.cast_natCast, mul_comm (k : R), sub_self]
@@ -228,9 +228,9 @@ theorem onePerp_eq_range_one_sub_inv_card_smul_allOnes (V K : Type*) [Fintype V]
 /-- For any `k`-regular digraph `D`, `∑ i, (A *ᵥ x) i = k * ∑ i, x i`. -/
 theorem IsRegularOfDegree.sum_mulVec_adjMatrix {V K : Type*} [Fintype V] [CommRing K]
     {D : _root_.Digraph V} {k : ℕ} (h : D.IsRegularOfDegree k) (x : V → K) :
-    ∑ i : V, (D.adjMatrix K *ᵥ x) i = (k : K) * ∑ j : V, x j := by
-  calc ∑ i : V, (D.adjMatrix K *ᵥ x) i
-      = ∑ j : V, (∑ i : V, D.adjMatrix K i j) * x j := by
+    ∑ i : V, (adjMatrix D K *ᵥ x) i = (k : K) * ∑ j : V, x j := by
+  calc ∑ i : V, (adjMatrix D K *ᵥ x) i
+      = ∑ j : V, (∑ i : V, adjMatrix D K i j) * x j := by
         simp_rw [Matrix.mulVec, dotProduct]; rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun j _ ↦ (Finset.sum_mul _ _ _).symm
     _ = ∑ j : V, (k : K) * x j := Finset.sum_congr rfl fun j _ ↦ by rw [h.sum_adjMatrix_col K j]
@@ -239,55 +239,55 @@ theorem IsRegularOfDegree.sum_mulVec_adjMatrix {V K : Type*} [Fintype V] [CommRi
 /-- For any `k`-regular digraph `D`, `onePerp V K` is `A`-invariant. -/
 theorem IsRegularOfDegree.onePerp_invariant {V : Type*} [Fintype V] {D : _root_.Digraph V} {k : ℕ}
     (h : D.IsRegularOfDegree k) (K : Type*) [CommRing K] :
-    ∀ x ∈ onePerp V K, (D.adjMatrix K).mulVecLin x ∈ onePerp V K := fun x hx ↦ by
+    ∀ x ∈ onePerp V K, (adjMatrix D K).mulVecLin x ∈ onePerp V K := fun x hx ↦ by
   rw [mem_onePerp_iff, Matrix.mulVecLin_apply, IsRegularOfDegree.sum_mulVec_adjMatrix h,
     (mem_onePerp_iff x).mp hx, mul_zero]
 
 /-- For any DSRG, `onePerp V K` is `A`-invariant. -/
 theorem IsDSRGWith.onePerp_invariant {V : Type*} [Fintype V] {D : _root_.Digraph V}
     {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) (K : Type*) [CommRing K] :
-    ∀ x ∈ onePerp V K, (D.adjMatrix K).mulVecLin x ∈ onePerp V K :=
+    ∀ x ∈ onePerp V K, (adjMatrix D K).mulVecLin x ∈ onePerp V K :=
   IsRegularOfDegree.onePerp_invariant h.isRegularOfDegree K
 
 /-- On `onePerp V K`, the restriction of `A` is annihilated by `dsrgQuadPoly t l μ`. -/
 theorem IsDSRGWith.aeval_restrict_onePerp_dsrgQuadPoly {V : Type*} [Fintype V]
     {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) (K : Type*) [CommRing K] :
-    aeval ((D.adjMatrix K).mulVecLin.restrict (h.onePerp_invariant K))
+    aeval ((adjMatrix D K).mulVecLin.restrict (h.onePerp_invariant K))
       (dsrgQuadPoly t l μ) = 0 := by
   classical
-  have hlin : (aeval (D.adjMatrix K) (dsrgQuadPoly t l μ)).mulVecLin =
-      aeval (D.adjMatrix K).mulVecLin (dsrgQuadPoly t l μ) := by
+  have hlin : (aeval (adjMatrix D K) (dsrgQuadPoly t l μ)).mulVecLin =
+      aeval (adjMatrix D K).mulVecLin (dsrgQuadPoly t l μ) := by
     let φ : Matrix V V K →ₐ[ℤ] Module.End K (V → K) :=
       (Matrix.toLinAlgEquiv' (R := K) (n := V)).toAlgHom.restrictScalars ℤ
-    exact (aeval_algHom_apply φ (D.adjMatrix K) (dsrgQuadPoly t l μ)).symm
+    exact (aeval_algHom_apply φ (adjMatrix D K) (dsrgQuadPoly t l μ)).symm
   ext ⟨x, hx⟩ i
   have hres : ∀ p : ℤ[X],
-      (aeval ((D.adjMatrix K).mulVecLin.restrict (h.onePerp_invariant K)) p ⟨x, hx⟩ : V → K) =
-        aeval (D.adjMatrix K).mulVecLin p x := fun p ↦ by
+      (aeval ((adjMatrix D K).mulVecLin.restrict (h.onePerp_invariant K)) p ⟨x, hx⟩ : V → K) =
+        aeval (adjMatrix D K).mulVecLin p x := fun p ↦ by
     induction p using Polynomial.induction_on' with
     | add p q hp hq => simp [map_add, hp, hq]
     | monomial n a =>
-      have hpow : ∀ m : ℕ, (((D.adjMatrix K).mulVecLin.restrict (h.onePerp_invariant K) ^ m)
-          ⟨x, hx⟩ : V → K) = ((D.adjMatrix K).mulVecLin ^ m) x := by
+      have hpow : ∀ m : ℕ, (((adjMatrix D K).mulVecLin.restrict (h.onePerp_invariant K) ^ m)
+          ⟨x, hx⟩ : V → K) = ((adjMatrix D K).mulVecLin ^ m) x := by
         intro m; induction m with
         | zero => rfl
         | succ m hm => simp [pow_succ', hm]
       simp [aeval_monomial, hpow n]
-  change (aeval ((D.adjMatrix K).mulVecLin.restrict (h.onePerp_invariant K))
+  change (aeval ((adjMatrix D K).mulVecLin.restrict (h.onePerp_invariant K))
     (dsrgQuadPoly t l μ) ⟨x, hx⟩ : V → K) i = 0
   rw [hres, ← hlin, h.aeval_adjMatrix_dsrgQuadPoly K]
   simp [Matrix.mulVec, dotProduct, (mem_onePerp_iff x).mp hx]
 
 /-- **Characteristic polynomial splitting on `𝟏⊥`**: for any nonempty `k`-regular digraph `D` and
-field `K`, `(D.adjMatrix K).charpoly = (X - C k) * (A|_{onePerp}).charpoly`. -/
+field `K`, `(adjMatrix D K).charpoly = (X - C k) * (A|_{onePerp}).charpoly`. -/
 theorem IsRegularOfDegree.charpoly_eq_X_sub_k_mul_restrict_onePerp {V : Type*} [Fintype V]
     [Nonempty V] [DecidableEq V] {D : _root_.Digraph V} {k : ℕ} (h : D.IsRegularOfDegree k)
     (K : Type*) [Field K] :
-    (D.adjMatrix K).charpoly =
+    (adjMatrix D K).charpoly =
       (X - C (k : K)) *
-        ((D.adjMatrix K).mulVecLin.restrict
+        ((adjMatrix D K).mulVecLin.restrict
           (IsRegularOfDegree.onePerp_invariant h K)).charpoly := by
-  let W := onePerp V K; let f := (D.adjMatrix K).mulVecLin
+  let W := onePerp V K; let f := (adjMatrix D K).mulVecLin
   have hinv : W ≤ W.comap f := IsRegularOfDegree.onePerp_invariant h K
   rw [← Matrix.charpoly_mulVecLin,
     LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W f hinv, mul_comm]
@@ -312,8 +312,8 @@ theorem IsRegularOfDegree.charpoly_eq_X_sub_k_mul_restrict_onePerp {V : Type*} [
 theorem IsDSRGWith.charpoly_eq_X_sub_k_mul_restrict_onePerp {V : Type*} [Fintype V] [Nonempty V]
     [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ)
     (K : Type*) [Field K] :
-    (D.adjMatrix K).charpoly =
-      (X - C (k : K)) * ((D.adjMatrix K).mulVecLin.restrict (h.onePerp_invariant K)).charpoly :=
+    (adjMatrix D K).charpoly =
+      (X - C (k : K)) * ((adjMatrix D K).mulVecLin.restrict (h.onePerp_invariant K)).charpoly :=
   IsRegularOfDegree.charpoly_eq_X_sub_k_mul_restrict_onePerp h.isRegularOfDegree K
 
 private lemma aeval_mulVec_of_mulVec_eq_smul {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
@@ -337,7 +337,7 @@ precisely the `1`-dimensional span of the all-ones vector. -/
 theorem IsDSRGWith.ker_adjMatrix_sub_k_eq_span_ones {V : Type*} [Fintype V] [Nonempty V]
     [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ)
     (hμ : 0 < μ) (K : Type*) [Field K] [CharZero K] :
-    LinearMap.ker ((D.adjMatrix K - (k : K) • 1).mulVecLin) =
+    LinearMap.ker ((adjMatrix D K - (k : K) • 1).mulVecLin) =
       Submodule.span K {fun _ : V ↦ (1 : K)} := by
   ext x
   simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec,
@@ -363,11 +363,11 @@ theorem IsDSRGWith.ker_adjMatrix_sub_k_eq_span_ones {V : Type*} [Fintype V] [Non
 /-- Every complex eigenvalue `θ` of a finite `k`-regular digraph satisfies `‖θ‖ ≤ k`. -/
 theorem IsRegularOfDegree.norm_le_of_isRoot_charpoly {V : Type*} [Fintype V] [Nonempty V]
     [DecidableEq V] {D : _root_.Digraph V} {k : ℕ} (hreg : D.IsRegularOfDegree k) {θ : ℂ}
-    (hθ : (D.adjMatrix ℂ).charpoly.IsRoot θ) : ‖θ‖ ≤ k := by
-  have hdet : (Matrix.scalar V θ - D.adjMatrix ℂ).det = 0 := by
+    (hθ : (adjMatrix D ℂ).charpoly.IsRoot θ) : ‖θ‖ ≤ k := by
+  have hdet : (Matrix.scalar V θ - adjMatrix D ℂ).det = 0 := by
     rw [← Matrix.eval_charpoly]; exact hθ
   obtain ⟨x, hx_ne, hx0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  have hAx : D.adjMatrix ℂ *ᵥ x = θ • x := mulVec_eq_smul_of_scalar_sub_mulVec_eq_zero hx0
+  have hAx : adjMatrix D ℂ *ᵥ x = θ • x := mulVec_eq_smul_of_scalar_sub_mulVec_eq_zero hx0
   obtain ⟨u, _, hmax⟩ := Finset.exists_max_image (univ : Finset V) (fun w ↦ ‖x w‖) univ_nonempty
   have hxu_pos : 0 < ‖x u‖ := by
     by_contra hle
@@ -375,17 +375,17 @@ theorem IsRegularOfDegree.norm_le_of_isRoot_charpoly {V : Type*} [Fintype V] [No
     exact hx_ne (funext fun w ↦ norm_eq_zero.mp (le_antisymm ((hmax w (mem_univ w)).trans h0.le)
       (norm_nonneg _)))
   have hstep : ‖θ‖ * ‖x u‖ ≤ (k : ℝ) * ‖x u‖ := by
-    calc ‖θ‖ * ‖x u‖ = ‖(D.adjMatrix ℂ *ᵥ x) u‖ := by rw [← norm_mul, hAx]; rfl
-      _ = ‖∑ w : V, D.adjMatrix ℂ u w * x w‖ := rfl
-      _ ≤ ∑ w : V, ‖D.adjMatrix ℂ u w‖ * ‖x w‖ := by
-          simpa only [norm_mul] using norm_sum_le univ fun w ↦ D.adjMatrix ℂ u w * x w
-      _ ≤ ∑ w : V, ‖D.adjMatrix ℂ u w‖ * ‖x u‖ :=
+    calc ‖θ‖ * ‖x u‖ = ‖(adjMatrix D ℂ *ᵥ x) u‖ := by rw [← norm_mul, hAx]; rfl
+      _ = ‖∑ w : V, adjMatrix D ℂ u w * x w‖ := rfl
+      _ ≤ ∑ w : V, ‖adjMatrix D ℂ u w‖ * ‖x w‖ := by
+          simpa only [norm_mul] using norm_sum_le univ fun w ↦ adjMatrix D ℂ u w * x w
+      _ ≤ ∑ w : V, ‖adjMatrix D ℂ u w‖ * ‖x u‖ :=
           Finset.sum_le_sum fun w _ ↦
             mul_le_mul_of_nonneg_left (hmax w (mem_univ w)) (norm_nonneg _)
-      _ = (∑ w : V, ‖D.adjMatrix ℂ u w‖) * ‖x u‖ := (Finset.sum_mul _ _ _).symm
+      _ = (∑ w : V, ‖adjMatrix D ℂ u w‖) * ‖x u‖ := (Finset.sum_mul _ _ _).symm
       _ = (k : ℝ) * ‖x u‖ := by
           congr 1; classical
-          have hnorm : ∀ w : V, ‖D.adjMatrix ℂ u w‖ = if D.Adj u w then (1 : ℝ) else 0 := fun w ↦ by
+          have hnorm : ∀ w : V, ‖adjMatrix D ℂ u w‖ = if D.Adj u w then (1 : ℝ) else 0 := fun w ↦ by
             by_cases hadj : D.Adj u w <;> simp [adjMatrix_apply, hadj]
           simp_rw [hnorm]; rw [Finset.sum_boole, ← outDegree_eq_card_filter, hreg.outDegree_eq u]
   exact le_of_mul_le_mul_right hstep hxu_pos
@@ -394,7 +394,7 @@ private lemma exists_complex_spectrum_of_isDSRGWith {V : Type*} [Fintype V] [Non
     [DecidableEq V] {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsDSRGWith D v k t l μ) :
     ∃ (α₁ α₂ : ℂ) (m₁ m₂ : ℕ),
       α₁ + α₂ = (l : ℂ) - μ ∧ α₁ * α₂ = (μ : ℂ) - t ∧ m₁ + m₂ = v - 1 ∧
-      (D.adjMatrix ℂ).charpoly = (X - C (k : ℂ)) * (X - C α₁) ^ m₁ * (X - C α₂) ^ m₂ ∧
+      (adjMatrix D ℂ).charpoly = (X - C (k : ℂ)) * (X - C α₁) ^ m₁ * (X - C α₂) ^ m₂ ∧
       (k : ℂ) + (m₁ : ℂ) * α₁ + (m₂ : ℂ) * α₂ = 0 := by
   let pC : ℂ[X] := (dsrgQuadPoly t l μ).map (Int.castRingHom ℂ)
   have hpC_monic : pC.Monic := (dsrgQuadPoly_monic t l μ).map _
@@ -418,13 +418,13 @@ private lemma exists_complex_spectrum_of_isDSRGWith {V : Type*} [Fintype V] [Non
     have hc0 := congrArg (fun q : ℂ[X] ↦ q.coeff 0) hpC_exp
     simp only [coeff_sub, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X, coeff_C] at hc0
     norm_num at hc0; linear_combination -hc0
-  let fR := (D.adjMatrix ℂ).mulVecLin.restrict (h.onePerp_invariant ℂ)
+  let fR := (adjMatrix D ℂ).mulVecLin.restrict (h.onePerp_invariant ℂ)
   let q := fR.charpoly
-  have hchar : (D.adjMatrix ℂ).charpoly = (X - C (k : ℂ)) * q :=
+  have hchar : (adjMatrix D ℂ).charpoly = (X - C (k : ℂ)) * q :=
     h.charpoly_eq_X_sub_k_mul_restrict_onePerp ℂ
   have hq_monic : q.Monic := LinearMap.charpoly_monic fR
   have hq_deg : q.natDegree = v - 1 := by
-    have hdegA : (D.adjMatrix ℂ).charpoly.natDegree = v := by
+    have hdegA : (adjMatrix D ℂ).charpoly.natDegree = v := by
       rw [Matrix.charpoly_natDegree_eq_dim, h.card_eq]
     have hmul := Polynomial.natDegree_mul (X_sub_C_ne_zero (k : ℂ)) hq_monic.ne_zero
     rw [← hchar, hdegA, Polynomial.natDegree_X_sub_C] at hmul; omega
@@ -450,7 +450,7 @@ private lemma exists_complex_spectrum_of_isDSRGWith {V : Type*} [Fintype V] [Non
   have hq_splits : q.Splits := IsAlgClosed.splits q
   have hq_roots_card : q.roots.card = v - 1 := by
     rw [hq_splits.natDegree_eq_card_roots.symm, hq_deg]
-  have htr0 : (D.adjMatrix ℂ).trace = 0 := by
+  have htr0 : (adjMatrix D ℂ).trace = 0 := by
     simp [Matrix.trace, Matrix.diag, adjMatrix_apply_of_not_adj (h.isLoopless.not_adj_self _)]
   by_cases hα : α₁ = α₂
   · have hq_roots_eq : q.roots = Multiset.replicate (v - 1) α₁ := by
@@ -461,7 +461,7 @@ private lemma exists_complex_spectrum_of_isDSRGWith {V : Type*} [Fintype V] [Non
         rw [hq_splits.eq_prod_roots_of_monic hq_monic, hq_roots_eq, Multiset.map_replicate,
           Multiset.prod_replicate]
       rw [hchar, hq_eq, pow_zero, mul_one]
-    · have hsum_tr := Matrix.trace_eq_sum_roots_charpoly (D.adjMatrix ℂ)
+    · have hsum_tr := Matrix.trace_eq_sum_roots_charpoly (adjMatrix D ℂ)
       rw [htr0, hchar, Polynomial.roots_mul (mul_ne_zero (X_sub_C_ne_zero _) hq_monic.ne_zero),
         Polynomial.roots_X_sub_C, hq_roots_eq] at hsum_tr
       simpa [Multiset.sum_replicate] using hsum_tr.symm
@@ -484,7 +484,7 @@ private lemma exists_complex_spectrum_of_isDSRGWith {V : Type*} [Fintype V] [Non
           Multiset.prod_add, Multiset.map_replicate, Multiset.map_replicate,
           Multiset.prod_replicate, Multiset.prod_replicate]
       rw [hchar, hq_eq, mul_assoc]
-    · have hsum_tr := Matrix.trace_eq_sum_roots_charpoly (D.adjMatrix ℂ)
+    · have hsum_tr := Matrix.trace_eq_sum_roots_charpoly (adjMatrix D ℂ)
       rw [htr0, hchar, Polynomial.roots_mul (mul_ne_zero (X_sub_C_ne_zero _) hq_monic.ne_zero),
         Polynomial.roots_X_sub_C, hq_roots_eq] at hsum_tr
       simp only [Multiset.singleton_add, Multiset.sum_cons, Multiset.sum_add,
@@ -654,7 +654,7 @@ theorem IsProperDSRGWith.exists_int_eigenvalues {V : Type*} [Fintype V] [Nonempt
       ((k : ℤ) - ρ) * ((k : ℤ) - σ) = (v : ℤ) * μ ∧
       |ρ| ≤ k ∧ |σ| ≤ k ∧ ρ < k ∧ σ < k ∧
       ((l : ℤ) - μ) ^ 2 + 4 * ((t : ℤ) - μ) = (ρ - σ) ^ 2 ∧
-      (D.adjMatrix ℤ).charpoly = (X - C (k : ℤ)) * (X - C ρ) ^ mρ * (X - C σ) ^ mσ := by
+      (adjMatrix D ℤ).charpoly = (X - C (k : ℤ)) * (X - C ρ) ^ mρ * (X - C σ) ^ mσ := by
   have hD := h.isDSRGWith; have hk_pos := h.k_pos; have hkv := h.lt_pred_card
   have hμ_pos := h.mu_pos
   obtain ⟨α₁, α₂, m₁, m₂, hsum, hprod, hm, hcharC, htr⟩ :=
@@ -691,7 +691,7 @@ theorem IsProperDSRGWith.exists_int_eigenvalues {V : Type*} [Fintype V] [Nonempt
   have hordered : ∃ (ρ σ : ℤ) (mρ mσ : ℕ),
       σ < ρ ∧ ρ + σ = (l : ℤ) - μ ∧ ρ * σ = (μ : ℤ) - t ∧ mρ + mσ = v - 1 ∧
       (k : ℤ) + (mρ : ℤ) * ρ + (mσ : ℤ) * σ = 0 ∧
-      (D.adjMatrix ℂ).charpoly =
+      (adjMatrix D ℂ).charpoly =
         (X - C (k : ℂ)) * (X - C (ρ : ℂ)) ^ mρ * (X - C (σ : ℂ)) ^ mσ := by
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact ⟨σ₀, ρ₀, m₂, m₁, hlt, by linarith, by linarith, by omega, by linarith,
@@ -713,9 +713,9 @@ theorem IsProperDSRGWith.exists_int_eigenvalues {V : Type*} [Fintype V] [Nonempt
   have hprod_k : ((k : ℤ) - ρ) * ((k : ℤ) - σ) = (v : ℤ) * μ := by
     have hev := hD.eval_dsrgQuadPoly_k; rw [dsrgQuadPoly_eval] at hev
     linear_combination hev - (k : ℤ) * hsum' + hprod'
-  have hrootρ : (D.adjMatrix ℂ).charpoly.IsRoot (ρ : ℂ) := by
+  have hrootρ : (adjMatrix D ℂ).charpoly.IsRoot (ρ : ℂ) := by
     simp [Polynomial.IsRoot, hcharC', zero_pow (Nat.ne_of_gt hmρ_pos)]
-  have hrootσ : (D.adjMatrix ℂ).charpoly.IsRoot (σ : ℂ) := by
+  have hrootσ : (adjMatrix D ℂ).charpoly.IsRoot (σ : ℂ) := by
     simp [Polynomial.IsRoot, hcharC', zero_pow (Nat.ne_of_gt hmσ_pos)]
   have hρ_abs : |ρ| ≤ (k : ℤ) := by
     have hR : |(ρ : ℝ)| ≤ (k : ℝ) := by
@@ -734,9 +734,9 @@ theorem IsProperDSRGWith.exists_int_eigenvalues {V : Type*} [Fintype V] [Nonempt
     rw [heq, sub_self, mul_zero] at hprod_k; omega
   have hdisc : ((l : ℤ) - μ) ^ 2 + 4 * ((t : ℤ) - μ) = (ρ - σ) ^ 2 := by
     rw [← hsum']; linear_combination 4 * hprod'
-  have hcharZ : (D.adjMatrix ℤ).charpoly = (X - C (k : ℤ)) * (X - C ρ) ^ mρ * (X - C σ) ^ mσ := by
+  have hcharZ : (adjMatrix D ℤ).charpoly = (X - C (k : ℤ)) * (X - C ρ) ^ mρ * (X - C σ) ^ mσ := by
     apply Polynomial.map_injective (Int.castRingHom ℂ) Int.cast_injective
-    have hmapA : (D.adjMatrix ℤ).charpoly.map (Int.castRingHom ℂ) = (D.adjMatrix ℂ).charpoly := by
+    have hmapA : (adjMatrix D ℤ).charpoly.map (Int.castRingHom ℂ) = (adjMatrix D ℂ).charpoly := by
       rw [← Matrix.charpoly_map]; congr 1; ext x y
       by_cases hadj : D.Adj x y
       · simp [Matrix.map_apply, adjMatrix_apply_of_adj hadj]
@@ -776,35 +776,35 @@ end DuvalSpectrumAndPrime
 section NormalAndAbelianCayley
 
 /-- **No normal proper DSRG**: the complex adjacency matrix of any nonempty proper DSRG is never
-normal (`¬ IsStarNormal (D.adjMatrix ℂ)`). -/
+normal (`¬ IsStarNormal (adjMatrix D ℂ)`). -/
 theorem IsProperDSRGWith.not_isStarNormal_adjMatrix {V : Type*} [Fintype V] [Nonempty V]
     {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsProperDSRGWith D v k t l μ) :
-    ¬ IsStarNormal (D.adjMatrix ℂ) := by
+    ¬ IsStarNormal (adjMatrix D ℂ) := by
   classical
   intro hnorm
   obtain ⟨U, hU, d, hdiag⟩ :=
-    Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal (D.adjMatrix ℂ)
+    Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal (adjMatrix D ℂ)
   obtain ⟨ρ, σ, _, _, _, hsum, hprod, _, _, _, _, _, _, _, _, _, _, _⟩ := h.exists_int_eigenvalues
   have hU_mul : U * star U = 1 := Matrix.mem_unitaryGroup_iff.mp hU
   have hstar_mul : star U * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hU
-  have hA_eq : D.adjMatrix ℂ = U * Matrix.diagonal d * star U := by
-    calc D.adjMatrix ℂ = (U * star U) * D.adjMatrix ℂ * (U * star U) := by
+  have hA_eq : adjMatrix D ℂ = U * Matrix.diagonal d * star U := by
+    calc adjMatrix D ℂ = (U * star U) * adjMatrix D ℂ * (U * star U) := by
           rw [hU_mul, Matrix.one_mul, Matrix.mul_one]
-      _ = U * (star U * D.adjMatrix ℂ * U) * star U := by simp only [Matrix.mul_assoc]
+      _ = U * (star U * adjMatrix D ℂ * U) * star U := by simp only [Matrix.mul_assoc]
       _ = U * Matrix.diagonal d * star U := by rw [hdiag]
   have hquad_fac : dsrgQuadPoly t l μ = (X - C ρ) * (X - C σ) := by
     rw [dsrgQuadPoly_def, ← hsum, show (t : ℤ) - μ = -(ρ * σ) by omega, map_add, map_neg,
       map_mul]; ring
   let P : ℤ[X] := (X - C (k : ℤ)) * (X - C ρ) * (X - C σ)
-  have hann : aeval (D.adjMatrix ℂ) P = 0 := by
-    change aeval (D.adjMatrix ℂ) ((X - C (k : ℤ)) * (X - C ρ) * (X - C σ)) = 0
+  have hann : aeval (adjMatrix D ℂ) P = 0 := by
+    change aeval (adjMatrix D ℂ) ((X - C (k : ℤ)) * (X - C ρ) * (X - C σ)) = 0
     rw [mul_assoc, ← hquad_fac]; exact h.isDSRGWith.aeval_adjMatrix_annihilating ℂ
   have hconj : ∀ p : ℤ[X],
-      aeval (Matrix.diagonal d) p = star U * aeval (D.adjMatrix ℂ) p * U := fun p ↦ by
+      aeval (Matrix.diagonal d) p = star U * aeval (adjMatrix D ℂ) p * U := fun p ↦ by
     induction p using Polynomial.induction_on' with
     | add p q hp hq => simp only [map_add, hp, hq, Matrix.mul_add, Matrix.add_mul]
     | monomial n a =>
-      have hpow : ∀ m : ℕ, Matrix.diagonal d ^ m = star U * (D.adjMatrix ℂ ^ m) * U := by
+      have hpow : ∀ m : ℕ, Matrix.diagonal d ^ m = star U * (adjMatrix D ℂ ^ m) * U := by
         intro m; induction m with
         | zero => simp [hstar_mul]
         | succ m hm =>
@@ -831,12 +831,12 @@ theorem IsProperDSRGWith.not_isStarNormal_adjMatrix {V : Type*} [Fintype V] [Non
     · subst hxy; simp [hd_real]
     · simp [Matrix.star_apply, Matrix.diagonal_apply_ne _ hxy,
         Matrix.diagonal_apply_ne _ (Ne.symm hxy)]
-  have hstarA : star (D.adjMatrix ℂ) = D.adjMatrix ℂ := by
+  have hstarA : star (adjMatrix D ℂ) = adjMatrix D ℂ := by
     conv_lhs => rw [hA_eq]
     rw [star_mul, star_mul, star_star, hstar_diag, ← Matrix.mul_assoc, ← hA_eq]
   have hsymm : D.IsSymmetric := fun x y hxy ↦ by
     have h1 := congr_fun (congr_fun hstarA y) x
-    change star (D.adjMatrix ℂ x y) = D.adjMatrix ℂ y x at h1
+    change star (adjMatrix D ℂ x y) = adjMatrix D ℂ y x at h1
     rw [adjMatrix_apply_of_adj hxy, star_one] at h1
     by_contra hna; rw [adjMatrix_apply_of_not_adj hna] at h1; exact one_ne_zero h1
   exact absurd (h.isDSRGWith.t_eq_k_iff_isSymmetric.mpr hsymm) (Nat.ne_of_lt h.t_lt_k)
@@ -844,18 +844,18 @@ theorem IsProperDSRGWith.not_isStarNormal_adjMatrix {V : Type*} [Fintype V] [Non
 /-- Explicit matrix form of `IsProperDSRGWith.not_isStarNormal_adjMatrix`: `A * Aᴴ ≠ Aᴴ * A`. -/
 theorem IsProperDSRGWith.adjMatrix_mul_conjTranspose_ne {V : Type*} [Fintype V] [Nonempty V]
     {D : _root_.Digraph V} {v k t l μ : ℕ} (h : IsProperDSRGWith D v k t l μ) :
-    D.adjMatrix ℂ * (D.adjMatrix ℂ)ᴴ ≠ (D.adjMatrix ℂ)ᴴ * D.adjMatrix ℂ := fun heq ↦
+    adjMatrix D ℂ * (adjMatrix D ℂ)ᴴ ≠ (adjMatrix D ℂ)ᴴ * adjMatrix D ℂ := fun heq ↦
   h.not_isStarNormal_adjMatrix ⟨heq.symm⟩
 
 /-- The complex adjacency matrix of any Cayley digraph on a finite commutative group is normal. -/
 theorem isStarNormal_adjMatrix_cayley_of_isMulCommutative {G : Type*} [Fintype G] [Group G]
-    [IsMulCommutative G] (S : Set G) : IsStarNormal ((cayley G S).adjMatrix ℂ) := by
+    [IsMulCommutative G] (S : Set G) : IsStarNormal (adjMatrix (cayley G S) ℂ) := by
   classical
   refine ⟨?_⟩
-  change ((cayley G S).adjMatrix ℂ)ᴴ * (cayley G S).adjMatrix ℂ =
-    (cayley G S).adjMatrix ℂ * ((cayley G S).adjMatrix ℂ)ᴴ
+  change (adjMatrix (cayley G S) ℂ)ᴴ * adjMatrix (cayley G S) ℂ =
+    adjMatrix (cayley G S) ℂ * (adjMatrix (cayley G S) ℂ)ᴴ
   ext x y; simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
-  have hreal : ∀ u w : G, star ((cayley G S).adjMatrix ℂ u w) = (cayley G S).adjMatrix ℂ u w :=
+  have hreal : ∀ u w : G, star (adjMatrix (cayley G S) ℂ u w) = adjMatrix (cayley G S) ℂ u w :=
     fun u w ↦ by by_cases _hadj : (cayley G S).Adj u w <;> simp [adjMatrix_apply]
   simp_rw [hreal]
   let φ : G ≃ G := (Equiv.inv G).trans (Equiv.mulLeft (x * y))
@@ -865,15 +865,15 @@ theorem isStarNormal_adjMatrix_cayley_of_isMulCommutative {G : Type*} [Fintype G
   have h2 : y⁻¹ * φ z = z⁻¹ * x := by
     change y⁻¹ * (x * y * z⁻¹) = z⁻¹ * x
     rw [mul_comm' x y, ← mul_assoc, inv_mul_cancel_left, mul_comm' x z⁻¹]
-  have ha1 : (cayley G S).adjMatrix ℂ x (φ z) = (cayley G S).adjMatrix ℂ z y := by
+  have ha1 : adjMatrix (cayley G S) ℂ x (φ z) = adjMatrix (cayley G S) ℂ z y := by
     simp only [adjMatrix_apply, cayley_adj, h1]
-  have ha2 : (cayley G S).adjMatrix ℂ y (φ z) = (cayley G S).adjMatrix ℂ z x := by
+  have ha2 : adjMatrix (cayley G S) ℂ y (φ z) = adjMatrix (cayley G S) ℂ z x := by
     simp only [adjMatrix_apply, cayley_adj, h2]
   rw [ha1, ha2, mul_comm]
 
 /-- The complex adjacency matrix of any Cayley digraph on a finite `CommGroup` is normal. -/
 theorem isStarNormal_adjMatrix_cayley_of_commGroup {G : Type*} [Fintype G] [CommGroup G]
-    (S : Set G) : IsStarNormal ((cayley G S).adjMatrix ℂ) := by
+    (S : Set G) : IsStarNormal (adjMatrix (cayley G S) ℂ) := by
   let _ : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   exact isStarNormal_adjMatrix_cayley_of_isMulCommutative S
 

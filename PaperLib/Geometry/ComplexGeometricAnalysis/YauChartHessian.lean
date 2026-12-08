@@ -25,9 +25,10 @@ the complex Monge–Ampère continuity method:
 2. **Chart Wirtinger and relative Hessian CLMs** (`chartWirtHessCLM`, `chartRelHessCLM`):
    represents `wirtHess u` and `H_σ⁻¹ * wirtHess u` on each compact chart support
    `A.chartSupport j` as continuous linear maps out of `ManifoldCkHolder 2 A α`.
-3. **Trace–Laplacian identity** (`traceReCLM_chartRelHess_eq_half_laplaceBeltrami`):
-   identifies `traceReCLM n (H_σ⁻¹ * wirtHess u)` with `(1/2) Δ_σ u` for every
-   `u : ManifoldCkHolder 2 A α` via a 2-jet Taylor polynomial pushforward.
+3. **Second-derivative Wirtinger Hessian helpers**
+   (`wirtHess_comp_atlasHoloEquiv_eq_of_sndFDeriv_eq`, `tendsto_wirtHess_comp_atlasHoloEquiv`):
+   relates equality and pointwise convergence of second Fréchet derivatives on `E_d` to those of
+   Wirtinger Hessians pulled back along `atlasHoloEquiv`.
 -/
 
 public section
@@ -336,7 +337,7 @@ omit [T2Space M] in
 `det(1 + H_σ⁻¹ W_f)` are chart-invariant for every `C²` real function `f` on `M`. -/
 theorem atlasHolo_posDef_and_logDet_invariant {n : ℕ}
     (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {f : M → ℝ} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 f)
     {j k : Fin A.count} {z : atlasHoloDom A hn j} {w : atlasHoloDom A hn k}
     (hzw : atlasHoloChart A hn j z = atlasHoloChart A hn k w) :
@@ -509,7 +510,7 @@ theorem atlasHolo_posDef_and_logDet_invariant {n : ℕ}
 
 end AtlasTransitions
 
-/-! ### Part 3: Chart Hessian CLMs and the Trace–Laplacian Identity -/
+/-! ### Chart Wirtinger and Relative Hessian CLMs -/
 
 section ChartRelHessian
 
@@ -1302,7 +1303,7 @@ theorem chartWirtHessCLM_apply {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas �
 
 /-- Smoothness-induced `HolderSpace` element `y ↦ (H_σ(y))⁻¹` on `A.chartSupport j`. -/
 private def invHermMatHolder {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M)
-    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) (j : Fin A.count) :
     HolderSpace α (A.chartSupport j) (Matrix (Fin n) (Fin n) ℂ) := by
   let E_d := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
@@ -1412,7 +1413,7 @@ private def invHermMatHolder {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(
 
 omit [T2Space M] in
 private lemma invHermMatHolder_apply {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M)
-    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) (j : Fin A.count) (y : A.chartSupport j) :
     invHermMatHolder A hn hσ hα1 j y =
       (hermMat (atlasPullbackForm A hn σ j)
@@ -1429,7 +1430,7 @@ private lemma invHermMatHolder_apply {n : ℕ} (A : TauCeti.Manifold.ManifoldAtl
 
 /-- The relative Hessian operator `u ↦ H_σ⁻¹ * wirtHess u` on `A.chartSupport j`. -/
 def chartRelHessCLM {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M)
-    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) (j : Fin A.count) :
     TauCeti.Manifold.ManifoldCkHolder 2 A α →L[ℝ]
       HolderSpace α (A.chartSupport j) (Matrix (Fin n) (Fin n) ℂ) :=
@@ -1438,7 +1439,7 @@ def chartRelHessCLM {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M
 
 @[simp]
 theorem chartRelHessCLM_apply {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M)
-    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn : Module.finrank ℂ E = n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) (j : Fin A.count)
     (u : TauCeti.Manifold.ManifoldCkHolder 2 A α) (y : A.chartSupport j) :
     chartRelHessCLM A hn hσ hα1 j u y =

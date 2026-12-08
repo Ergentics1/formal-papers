@@ -1,8 +1,7 @@
 module
 
-public import PaperLib.Combinatorics.PowerDomination.Basic
+public import PaperLib.Combinatorics.PowerDomination.Forts
 public import PaperLib.Combinatorics.SimpleGraph.RootedTree
-public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
@@ -14,22 +13,18 @@ import Mathlib.Order.Lattice.Nat
 /-!
 # Low-Degree Propagation, Complete Bipartite Power Domination, and Spider Covers
 
-This module extends `PaperLib.Combinatorics.PowerDomination.Basic` with propagation along
-paths of degree at most `2`, exact power domination characterizations for complete bipartite
-graphs, spider covers and the spider number of a simple graph, and the theorem of Haynes,
-Hedetniemi, Hedetniemi, and Henning (2002, Theorem 12) equating the power domination number and
-the spider number on every finite tree.
+This module extends `PaperLib.Combinatorics.PowerDomination.Basic` (via
+`PaperLib.Combinatorics.PowerDomination.Forts`) with propagation along paths of degree at most `2`,
+exact power domination characterizations for complete bipartite graphs, spider covers and the spider
+number of a simple graph, and the theorem of Haynes, Hedetniemi, Hedetniemi, and Henning (2002,
+Theorem 12) equating the power domination number and the spider number on every finite tree.
 
 ## Main declarations
 
-- `SimpleGraph.exists_isPowerDominatingSet_finset_card_eq`,
-  `SimpleGraph.powerDomNumber_le_card_of_isPowerDominatingSet`: finite `Finset` realizations for
-  `SimpleGraph.powerDomNumber`.
 - `SimpleGraph.closedNeighborSet_subset_of_walk_deg_le_two`,
   `SimpleGraph.isPowerDominatingSet_singleton_of_deg_le_two`,
-  `SimpleGraph.powerDomNumber_eq_one_of_deg_le_two`,
-  `SimpleGraph.powerDomNumber_starGraph`: propagation along low-degree paths and `γ_P = 1` on
-  connected graphs of maximum degree at most `2` and on star graphs.
+  `SimpleGraph.powerDomNumber_eq_one_of_deg_le_two`: propagation along low-degree paths and
+  `γ_P = 1` on connected graphs of maximum degree at most `2`.
 - `SimpleGraph.isPowerDominatingSet_completeBipartiteGraph_iff`,
   `SimpleGraph.powerDomNumber_completeBipartiteGraph`: power dominating sets and `γ_P(K_{n,m}) = 2`
   for `n, m ≥ 3`.
@@ -47,24 +42,6 @@ namespace SimpleGraph
 universe u
 
 variable {V : Type u}
-
-/-! ### Finite `Finset` helpers for `powerDomNumber` -/
-
-/-- Every finite simple graph admits a `Finset` power dominating set of minimum cardinality. -/
-theorem exists_isPowerDominatingSet_finset_card_eq [Finite V] (G : SimpleGraph V) :
-    ∃ S : Finset V, G.IsPowerDominatingSet (S : Set V) ∧ S.card = G.powerDomNumber := by
-  classical
-  have _ : Fintype V := Fintype.ofFinite V
-  obtain ⟨S, hS, hcard⟩ := G.exists_isPowerDominatingSet_ncard_eq
-  refine ⟨S.toFinset, ?_, ?_⟩
-  · simpa using hS
-  · rw [← hcard, Set.ncard_eq_toFinset_card' S]
-
-lemma powerDomNumber_le_card_of_isPowerDominatingSet {G : SimpleGraph V}
-    {S : Finset V} (hS : G.IsPowerDominatingSet (S : Set V)) :
-    G.powerDomNumber ≤ S.card := by
-  have h := G.powerDomNumber_le_of_isPowerDominatingSet hS
-  rwa [Set.ncard_coe_finset] at h
 
 /-! ### Propagation along degree-at-most-2 paths and closed-set invariance -/
 
@@ -156,20 +133,6 @@ theorem powerDomNumber_eq_one_of_deg_le_two [Finite V] {G : SimpleGraph V}
   · simpa using G.powerDomNumber_le_of_isPowerDominatingSet
       (isPowerDominatingSet_singleton_of_deg_le_two hconn hdeg x)
   · exact @one_le_powerDomNumber _ _ hconn.nonempty G
-
-/-- Every nonempty star graph has power domination number `1`. -/
-theorem powerDomNumber_starGraph [Finite V] (r : V) :
-    (starGraph r).powerDomNumber = 1 := by
-  apply le_antisymm
-  · have hdom : (starGraph r).IsDominatingSet {r} := by
-      rw [isDominatingSet_iff]
-      intro u hu
-      refine ⟨r, rfl, ?_⟩
-      rw [starGraph_adj]
-      exact ⟨fun h ↦ hu (Set.mem_singleton_iff.mpr h), Or.inr rfl⟩
-    simpa using (starGraph r).powerDomNumber_le_of_isPowerDominatingSet
-      hdom.isPowerDominatingSet
-  · exact @one_le_powerDomNumber _ _ (⟨r⟩ : Nonempty V) (starGraph r)
 
 /-! ### Complete bipartite graphs -/
 
@@ -346,10 +309,10 @@ theorem isPowerDominatingSet_completeBipartiteGraph_iff {n m : ℕ} (hn : 2 ≤ 
   · rintro (⟨⟨x, hx⟩, ⟨y, hy⟩⟩ | hX | hY)
     · apply IsDominatingSet.isPowerDominatingSet
       rw [isDominatingSet_iff]
-      intro v _
+      intro v
       cases v with
-      | inl _ => exact ⟨Sum.inr y, hy, by simp [completeBipartiteGraph_adj]⟩
-      | inr _ => exact ⟨Sum.inl x, hx, by simp [completeBipartiteGraph_adj]⟩
+      | inl _ => exact Or.inr ⟨Sum.inr y, hy, by simp [completeBipartiteGraph_adj]⟩
+      | inr _ => exact Or.inr ⟨Sum.inl x, hx, by simp [completeBipartiteGraph_adj]⟩
     · exact isPowerDominatingSet_completeBipartiteGraph_of_inl_large hn hm hX
     · rw [← e.isPowerDominatingSet_image_iff S]
       exact isPowerDominatingSet_completeBipartiteGraph_of_inl_large hm hn (himg_inr.symm ▸ hY)

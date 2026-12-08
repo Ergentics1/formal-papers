@@ -54,6 +54,7 @@ noise channels `Y = X + W` on `EuclideanSpace ℝ ι`:
 public section
 
 open Filter MeasureTheory ProbabilityTheory Real Set TauCeti.Probability
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
 open scoped ENNReal NNReal Matrix MatrixOrder RealInnerProductSpace Topology
 
 namespace InformationTheory

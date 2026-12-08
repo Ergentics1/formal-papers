@@ -20,14 +20,14 @@ Lovász $\vartheta$-number on `SimpleGraph`:
    diagonal vanishing on distinct non-adjacent vertex pairs of `G`, together with membership,
    monotonicity, submatrix restriction, and equivalence with real orthonormal representations.
 2. **Orthonormal representation infimum formula**: exact `sInf` characterization of
-   `G.lovaszTheta` over real orthonormal representations and non-orthogonal unit handles.
-3. **Spectral characterization of $\vartheta(\overline{G})$**: equality of `Gᶜ.lovaszTheta` with
+   `lovaszTheta G` over real orthonormal representations and non-orthogonal unit handles.
+3. **Spectral characterization of $\vartheta(\overline{G})$**: equality of `lovaszTheta Gᶜ` with
    the supremum (attained) of the largest eigenvalue `maxEigenvalue` over `M ∈ G.lovaszGramSet`,
    plus chromatic and induced-subgraph spectral bounds.
-4. **Submultiplicativity under graph union**: `(G₁ ⊔ G₂)ᶜ.lovaszTheta ≤ G₁ᶜ.lovaszTheta *
-   G₂ᶜ.lovaszTheta` via Hadamard products of dual certificates, yielding
-   `Fintype.card V ≤ ∏ i, (G i)ᶜ.lovaszTheta` for graph coverings of `⊤` and edge labelings.
-5. **Concrete evaluations on `Fin 3`**: `(⊤ : SimpleGraph V)ᶜ.lovaszTheta = Fintype.card V` and
+4. **Submultiplicativity under graph union**: `lovaszTheta (G₁ ⊔ G₂)ᶜ ≤ lovaszTheta G₁ᶜ *
+   lovaszTheta G₂ᶜ` via Hadamard products of dual certificates, yielding
+   `Fintype.card V ≤ ∏ i, lovaszTheta (G i)ᶜ` for graph coverings of `⊤` and edge labelings.
+5. **Concrete evaluations on `Fin 3`**: `lovaszTheta (⊤ : SimpleGraph V)ᶜ = Fintype.card V` and
    explicit identity and all-ones Gram witnesses on `K₃` and `⊥`.
 
 ## Main declarations
@@ -59,6 +59,8 @@ public section
 open scoped Finset Matrix Kronecker
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (lovaszTheta)
 
 /-! ### 1. Lovász Gram Feasible Set and Submatrix Restriction -/
 
@@ -231,11 +233,11 @@ theorem mem_lovaszGramSet_iff_exists_isOrthonormalRep {V : Type*} [Finite V] {G 
   · rw [← hinner u v, hM_off u v huv hna]
 
 /-- **Orthonormal representation characterization of Lovász $\vartheta$**: on a nonempty finite
-simple graph `G`, `G.lovaszTheta` equals the infimum of `max_i 1 / ⟪c, u i⟫^2` over all real
+simple graph `G`, `lovaszTheta G` equals the infimum of `max_i 1 / ⟪c, u i⟫^2` over all real
 orthonormal representations `u` of `G` and unit handles `c` not orthogonal to any `u i`. -/
 theorem lovaszTheta_eq_sInf_isOrthonormalRep {V : Type*} [Fintype V] [Nonempty V]
     (G : SimpleGraph V) :
-    G.lovaszTheta =
+    lovaszTheta G =
       sInf {t : ℝ | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d))
         (c : EuclideanSpace ℝ (Fin d)),
         G.IsOrthonormalRep u ∧ ‖c‖ = 1 ∧ (∀ i : V, inner ℝ c (u i) ≠ 0) ∧
@@ -245,12 +247,12 @@ theorem lovaszTheta_eq_sInf_isOrthonormalRep {V : Type*} [Fintype V] [Nonempty V
       (c : EuclideanSpace ℝ (Fin d)),
       G.IsOrthonormalRep u ∧ ‖c‖ = 1 ∧ (∀ i : V, inner ℝ c (u i) ≠ 0) ∧
       t = Finset.univ.sup' Finset.univ_nonempty fun i : V ↦ 1 / (inner ℝ c (u i)) ^ 2},
-      G.lovaszTheta ≤ t := by
+      lovaszTheta G ≤ t := by
     rintro _ ⟨d', u', c', hu', hc', hcu', rfl⟩
     exact lovaszTheta_le_max_inv_sq_of_isOrthonormalRep hu' hc' hcu'
   exact le_antisymm
-    (le_csInf ⟨G.lovaszTheta, d, u, c, hu, hc, hcu, hval.symm⟩ hlb)
-    (csInf_le ⟨G.lovaszTheta, hlb⟩ ⟨d, u, c, hu, hc, hcu, hval.symm⟩)
+    (le_csInf ⟨lovaszTheta G, d, u, c, hu, hc, hcu, hval.symm⟩ hlb)
+    (csInf_le ⟨lovaszTheta G, hlb⟩ ⟨d, u, c, hu, hc, hcu, hval.symm⟩)
 
 end OrthonormalGram
 
@@ -258,19 +260,19 @@ end OrthonormalGram
 
 section SpectralCharacterization
 
-/-- On an empty vertex type, `G.lovaszTheta = 0`. -/
+/-- On an empty vertex type, `lovaszTheta G = 0`. -/
 private lemma lovaszTheta_eq_zero_of_isEmpty {V : Type*} [Fintype V] [IsEmpty V]
-    (G : SimpleGraph V) : G.lovaszTheta = 0 := by
+    (G : SimpleGraph V) : lovaszTheta G = 0 := by
   have hS : G.lovaszThetaSet = ∅ := Set.eq_empty_of_forall_notMem fun B hB ↦ by
     have htr := hB.2.1
     simp [Matrix.trace] at htr
   simp [lovaszTheta_def, hS]
 
 /-- **Spectral lower bound for $\vartheta(\overline{G})$**: for any `M ∈ G.lovaszGramSet`,
-`λ_max(M) ≤ Gᶜ.lovaszTheta`. -/
+`λ_max(M) ≤ lovaszTheta Gᶜ`. -/
 theorem maxEigenvalue_le_lovaszTheta_compl {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     {G : SimpleGraph V} {M : Matrix V V ℝ} (hM : M ∈ G.lovaszGramSet) :
-    (isHermitian_of_mem_lovaszGramSet hM).maxEigenvalue ≤ Gᶜ.lovaszTheta := by
+    (isHermitian_of_mem_lovaszGramSet hM).maxEigenvalue ≤ lovaszTheta Gᶜ := by
   obtain ⟨hM_psd, hM_diag, hM_off⟩ := mem_lovaszGramSet_iff.mp hM
   have hMH : M.IsHermitian := isHermitian_of_mem_lovaszGramSet hM
   let e : Fin (Fintype.card V) ≃ V := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
@@ -304,11 +306,11 @@ theorem maxEigenvalue_le_lovaszTheta_compl {V : Type*} [Fintype V] [DecidableEq 
   exact hB_sum ▸ Gᶜ.sum_le_lovaszTheta hB_mem
 
 /-- **Attainment of the spectral characterization of $\vartheta(\overline{G})$**: there exists
-`M ∈ G.lovaszGramSet` with `λ_max(M) = Gᶜ.lovaszTheta`. -/
+`M ∈ G.lovaszGramSet` with `λ_max(M) = lovaszTheta Gᶜ`. -/
 theorem exists_mem_lovaszGramSet_maxEigenvalue_eq_lovaszTheta_compl {V : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] (G : SimpleGraph V) :
     ∃ (M : Matrix V V ℝ) (hM : M ∈ G.lovaszGramSet),
-      (isHermitian_of_mem_lovaszGramSet hM).maxEigenvalue = Gᶜ.lovaszTheta := by
+      (isHermitian_of_mem_lovaszGramSet hM).maxEigenvalue = lovaszTheta Gᶜ := by
   obtain ⟨Y, hY_mem, hY_sum⟩ := Gᶜ.exists_mem_lovaszThetaSet_eq_lovaszTheta
   obtain ⟨M, hM_psd, hM_diag, hM_zero, hM_quad⟩ :=
     exists_posSemidef_diag_one_quadForm_eq_of_mem_lovaszThetaSet_compl hY_mem
@@ -316,43 +318,43 @@ theorem exists_mem_lovaszGramSet_maxEigenvalue_eq_lovaszTheta_compl {V : Type*} 
   let x : V → ℝ := fun u ↦ Real.sqrt (Y.diag u)
   have hx_norm : x ⬝ᵥ x = 1 :=
     (Finset.sum_congr rfl fun _ _ ↦ Real.mul_self_sqrt hY_mem.1.diag_nonneg).trans hY_mem.2.1
-  have hx_M : x ⬝ᵥ (M *ᵥ x) = Gᶜ.lovaszTheta := by
+  have hx_M : x ⬝ᵥ (M *ᵥ x) = lovaszTheta Gᶜ := by
     rw [← hY_sum, ← hM_quad]
     simp only [x, dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc]
-  have hge : Gᶜ.lovaszTheta ≤ (isHermitian_of_mem_lovaszGramSet hM_mem).maxEigenvalue := by
+  have hge : lovaszTheta Gᶜ ≤ (isHermitian_of_mem_lovaszGramSet hM_mem).maxEigenvalue := by
     have hray := (isHermitian_of_mem_lovaszGramSet hM_mem).dotProduct_le_maxEigenvalue_mul x
     rwa [hx_M, hx_norm, mul_one] at hray
   exact ⟨M, hM_mem, le_antisymm (maxEigenvalue_le_lovaszTheta_compl hM_mem) hge⟩
 
 /-- **Spectral characterization of Lovász $\vartheta$**: on any nonempty finite simple graph `G`,
-`Gᶜ.lovaszTheta` equals the supremum of `λ_max(M)` over `M ∈ G.lovaszGramSet`. -/
+`lovaszTheta Gᶜ` equals the supremum of `λ_max(M)` over `M ∈ G.lovaszGramSet`. -/
 theorem lovaszTheta_compl_eq_sSup_maxEigenvalue {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (G : SimpleGraph V) :
-    Gᶜ.lovaszTheta =
+    lovaszTheta Gᶜ =
       sSup {t : ℝ | ∃ (M : Matrix V V ℝ) (hM : M ∈ G.lovaszGramSet),
         t = (isHermitian_of_mem_lovaszGramSet hM).maxEigenvalue} := by
   obtain ⟨M, hM, hMeq⟩ := G.exists_mem_lovaszGramSet_maxEigenvalue_eq_lovaszTheta_compl
   have hub : ∀ t ∈ {t : ℝ | ∃ (N : Matrix V V ℝ) (hN : N ∈ G.lovaszGramSet),
-      t = (isHermitian_of_mem_lovaszGramSet hN).maxEigenvalue}, t ≤ Gᶜ.lovaszTheta := by
+      t = (isHermitian_of_mem_lovaszGramSet hN).maxEigenvalue}, t ≤ lovaszTheta Gᶜ := by
     intro t ht
     rcases Set.mem_ofPred_eq.mp ht with ⟨N, hN, rfl⟩
     exact maxEigenvalue_le_lovaszTheta_compl hN
   exact le_antisymm
-    (le_csSup ⟨Gᶜ.lovaszTheta, hub⟩ ⟨M, hM, hMeq.symm⟩)
+    (le_csSup ⟨lovaszTheta Gᶜ, hub⟩ ⟨M, hM, hMeq.symm⟩)
     (csSup_le ⟨_, M, hM, hMeq.symm⟩ hub)
 
-/-- Monotonicity of `Gᶜ.lovaszTheta` under subgraph inclusion. -/
+/-- Monotonicity of `lovaszTheta Gᶜ` under subgraph inclusion. -/
 theorem lovaszTheta_compl_mono {V : Type*} [Fintype V] {G H : SimpleGraph V} (h : G ≤ H) :
-    Gᶜ.lovaszTheta ≤ Hᶜ.lovaszTheta := by
+    lovaszTheta Gᶜ ≤ lovaszTheta Hᶜ := by
   by_cases hV : Nonempty V
   · exact lovaszTheta_anti (compl_le_compl h)
   · have : IsEmpty V := not_nonempty_iff.mp hV
     simp [lovaszTheta_eq_zero_of_isEmpty]
 
 /-- Coloring upper bound for the complementary Lovász $\vartheta$-number: if `G` is
-`r`-colorable, then `Gᶜ.lovaszTheta ≤ r`. -/
+`r`-colorable, then `lovaszTheta Gᶜ ≤ r`. -/
 theorem lovaszTheta_compl_le_of_colorable {V : Type*} [Fintype V] [Nonempty V]
-    {G : SimpleGraph V} {r : ℕ} (hc : G.Colorable r) : Gᶜ.lovaszTheta ≤ r :=
+    {G : SimpleGraph V} {r : ℕ} (hc : G.Colorable r) : lovaszTheta Gᶜ ≤ r :=
   lovaszTheta_le_of_compl_colorable (G := Gᶜ) (by simpa only [compl_compl] using hc)
 
 /-- Induced-subgraph spectral coloring bound: if `M ∈ G.lovaszGramSet` and the induced subgraph
@@ -373,9 +375,9 @@ end SpectralCharacterization
 section Submultiplicativity
 
 /-- **Submultiplicativity of $\vartheta(\overline{G})$ under graph union**: for finite simple
-graphs `G₁, G₂` on `V`, `(G₁ ⊔ G₂)ᶜ.lovaszTheta ≤ G₁ᶜ.lovaszTheta * G₂ᶜ.lovaszTheta`. -/
+graphs `G₁, G₂` on `V`, `lovaszTheta (G₁ ⊔ G₂)ᶜ ≤ lovaszTheta G₁ᶜ * lovaszTheta G₂ᶜ`. -/
 theorem lovaszTheta_compl_sup_le {V : Type*} [Fintype V] (G₁ G₂ : SimpleGraph V) :
-    (G₁ ⊔ G₂)ᶜ.lovaszTheta ≤ G₁ᶜ.lovaszTheta * G₂ᶜ.lovaszTheta := by
+    lovaszTheta (G₁ ⊔ G₂)ᶜ ≤ lovaszTheta G₁ᶜ * lovaszTheta G₂ᶜ := by
   by_cases hV : Nonempty V
   · obtain ⟨C₁, _, hC₁_diag, hC₁_off, hC₁J⟩ := G₁ᶜ.exists_dual_certificate_eq_lovaszTheta
     obtain ⟨C₂, hC₂_psd, hC₂_diag, hC₂_off, hC₂J⟩ := G₂ᶜ.exists_dual_certificate_eq_lovaszTheta
@@ -409,13 +411,13 @@ theorem lovaszTheta_compl_sup_le {V : Type*} [Fintype V] (G₁ G₂ : SimpleGrap
     simp [lovaszTheta_eq_zero_of_isEmpty]
 
 /-- **Product lower bound for graph coverings**: if `⨆ i, G i = ⊤` on a finite vertex type `V`,
-then `(Fintype.card V : ℝ) ≤ ∏ i : ι, (G i)ᶜ.lovaszTheta`. -/
+then `(Fintype.card V : ℝ) ≤ ∏ i : ι, lovaszTheta (G i)ᶜ`. -/
 theorem card_le_prod_lovaszTheta_compl {V ι : Type*} [Fintype V] [Fintype ι]
     (G : ι → SimpleGraph V) (hcov : ⨆ i, G i = ⊤) :
-    (Fintype.card V : ℝ) ≤ ∏ i : ι, (G i)ᶜ.lovaszTheta := by
+    (Fintype.card V : ℝ) ≤ ∏ i : ι, lovaszTheta (G i)ᶜ := by
   classical
   by_cases hV : Nonempty V
-  · have hsub : ∀ s : Finset ι, (s.sup G)ᶜ.lovaszTheta ≤ ∏ i ∈ s, (G i)ᶜ.lovaszTheta := by
+  · have hsub : ∀ s : Finset ι, lovaszTheta (s.sup G)ᶜ ≤ ∏ i ∈ s, lovaszTheta (G i)ᶜ := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp
@@ -431,10 +433,10 @@ theorem card_le_prod_lovaszTheta_compl {V ι : Type*} [Fintype V] [Fintype ι]
 
 /-- **Product lower bound for edge labelings**: for any finite-color edge labeling `C` of the
 complete graph on a finite vertex type `V`,
-`(Fintype.card V : ℝ) ≤ ∏ i : ι, (C.labelGraph i)ᶜ.lovaszTheta`. -/
+`(Fintype.card V : ℝ) ≤ ∏ i : ι, lovaszTheta (C.labelGraph i)ᶜ`. -/
 theorem card_le_prod_lovaszTheta_compl_labelGraph {V ι : Type*} [Fintype V] [Fintype ι]
     (C : TopEdgeLabeling V ι) :
-    (Fintype.card V : ℝ) ≤ ∏ i : ι, (C.labelGraph i)ᶜ.lovaszTheta :=
+    (Fintype.card V : ℝ) ≤ ∏ i : ι, lovaszTheta (C.labelGraph i)ᶜ :=
   card_le_prod_lovaszTheta_compl C.labelGraph (EdgeLabeling.iSup_labelGraph C)
 
 end Submultiplicativity
@@ -443,25 +445,25 @@ end Submultiplicativity
 
 section ConcreteWitnesses
 
-/-- On any finite vertex type `V`, `(⊤ : SimpleGraph V)ᶜ.lovaszTheta = Fintype.card V`. -/
+/-- On any finite vertex type `V`, `lovaszTheta (⊤ : SimpleGraph V)ᶜ = Fintype.card V`. -/
 theorem lovaszTheta_compl_top_eq_card {V : Type*} [Fintype V] :
-    (⊤ : SimpleGraph V)ᶜ.lovaszTheta = Fintype.card V := by
+    lovaszTheta (⊤ : SimpleGraph V)ᶜ = Fintype.card V := by
   by_cases hV : Nonempty V
   · rw [compl_top, lovaszTheta_bot]
   · have : IsEmpty V := not_nonempty_iff.mp hV
     simp [lovaszTheta_eq_zero_of_isEmpty]
 
 /-- Concrete spectral witness on `Fin 3`: the identity matrix belongs to `lovaszGramSet` for
-both `⊥` and `⊤`, attains `(⊥ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 1`, and satisfies
-`λ_max(1) = 1 < 3 = (⊤ : SimpleGraph (Fin 3))ᶜ.lovaszTheta`. -/
+both `⊥` and `⊤`, attains `lovaszTheta (⊥ : SimpleGraph (Fin 3))ᶜ = 1`, and satisfies
+`λ_max(1) = 1 < 3 = lovaszTheta (⊤ : SimpleGraph (Fin 3))ᶜ`. -/
 theorem one_mem_lovaszGramSet_maxEigenvalue_fin_three :
     (1 : Matrix (Fin 3) (Fin 3) ℝ) ∈ (⊥ : SimpleGraph (Fin 3)).lovaszGramSet ∧
       (1 : Matrix (Fin 3) (Fin 3) ℝ) ∈ (⊤ : SimpleGraph (Fin 3)).lovaszGramSet ∧
       (Matrix.isHermitian_one : (1 : Matrix (Fin 3) (Fin 3) ℝ).IsHermitian).maxEigenvalue = 1 ∧
-      (⊥ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 1 ∧
-      (⊤ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 3 ∧
+      lovaszTheta (⊥ : SimpleGraph (Fin 3))ᶜ = 1 ∧
+      lovaszTheta (⊤ : SimpleGraph (Fin 3))ᶜ = 3 ∧
       (Matrix.isHermitian_one : (1 : Matrix (Fin 3) (Fin 3) ℝ).IsHermitian).maxEigenvalue <
-        (⊤ : SimpleGraph (Fin 3))ᶜ.lovaszTheta := by
+        lovaszTheta (⊤ : SimpleGraph (Fin 3))ᶜ := by
   have h1_bot : (1 : Matrix (Fin 3) (Fin 3) ℝ) ∈ (⊥ : SimpleGraph (Fin 3)).lovaszGramSet :=
     one_mem_lovaszGramSet _
   have h1_top : (1 : Matrix (Fin 3) (Fin 3) ℝ) ∈ (⊤ : SimpleGraph (Fin 3)).lovaszGramSet :=
@@ -469,8 +471,8 @@ theorem one_mem_lovaszGramSet_maxEigenvalue_fin_three :
   have hmax1 :
       (Matrix.isHermitian_one : (1 : Matrix (Fin 3) (Fin 3) ℝ).IsHermitian).maxEigenvalue = 1 :=
     Matrix.IsHermitian.maxEigenvalue_one
-  have hbot : (⊥ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 1 := by simp
-  have htop : (⊤ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 3 := by simp
+  have hbot : lovaszTheta (⊥ : SimpleGraph (Fin 3))ᶜ = 1 := by simp
+  have htop : lovaszTheta (⊤ : SimpleGraph (Fin 3))ᶜ = 3 := by simp
   refine ⟨h1_bot, h1_top, hmax1, hbot, htop, ?_⟩
   linarith
 
@@ -497,7 +499,7 @@ theorem allOnes_mem_lovaszGramSet_top_and_not_bot_fin_three :
     simp [J] at h01
   have hle : (isHermitian_of_mem_lovaszGramSet hJ_top).maxEigenvalue ≤ 3 := by
     have h := maxEigenvalue_le_lovaszTheta_compl hJ_top
-    rwa [show (⊤ : SimpleGraph (Fin 3))ᶜ.lovaszTheta = 3 by simp] at h
+    rwa [show lovaszTheta (⊤ : SimpleGraph (Fin 3))ᶜ = 3 by simp] at h
   have hge : 3 ≤ (isHermitian_of_mem_lovaszGramSet hJ_top).maxEigenvalue := by
     let x : Fin 3 → ℝ := fun _ ↦ 1
     have hray := (isHermitian_of_mem_lovaszGramSet hJ_top).dotProduct_le_maxEigenvalue_mul x

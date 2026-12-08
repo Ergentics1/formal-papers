@@ -16,14 +16,14 @@ import TauCeti.Analysis.Matrix.Resolvent.Derivative
 import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 
 /-!
-# Smooth Spectral Cutoff and Exterior Resolvent Variance Bounds
+# Smooth Spectral Cutoff and Cutoff-Poincaré Variance Bound
 
 This file builds the `C¹` trace-moment spectral cutoff `specCutoff` for generalized complex
-Hermitian Gaussian matrices `gaussianProfileMatrix a g`, proves the master cutoff-Poincaré
-variance bound `variance_specCutoff_mul_le`, derives cutoff variance bounds for perturbed trace
-resolvents, entrywise resolvents, and quadratic forms `N⁻¹ Tr(R² B)`, establishes sign-flip
-vanishing of off-diagonal resolvent expectations, and proves the individual-row Stein integration
-by parts identity with cutoff boundary control.
+Hermitian Gaussian matrices `gaussianProfileMatrix a g`, proves its diagonal sign-flip invariance
+`specCutoff_signFlip` and squared-gradient bound `sum_sq_deriv_specCutoff_le`, establishes
+differentiability and derivative formulas for the resolvent (including
+`profileComplexDeriv_resolvent_apply`), and proves the master cutoff-Poincaré variance bound
+`variance_specCutoff_mul_le` for `C¹` functionals on `{‖A(g)‖ < R₃}` multiplied by `specCutoff`.
 -/
 
 public section

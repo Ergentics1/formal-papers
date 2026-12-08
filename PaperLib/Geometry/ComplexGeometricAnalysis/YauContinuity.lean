@@ -41,19 +41,19 @@ namespace TauCeti
 /-- The continuity-path parameter set of `t : ℝ` for which `(σ + i∂∂̄ φ)^n = e^{t F + c} σ^n`
 admits a smooth Kähler potential `φ` and real constant `c`. -/
 def mongeAmpereContinuitySet {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+    [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     (σ : SmoothTwoForm 𝓘(ℝ, E) M) (n : ℕ) (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) : Set ℝ :=
   {t : ℝ | ∃ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (c : ℝ),
-    (σ.perturbedForm φ).IsKahler E ∧
+    (σ.perturbedForm φ).IsKahlerForm E ∧
     ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (t * F x + c) • (σ.wedgePow n).1 x}
 
 @[simp]
 theorem mem_mongeAmpereContinuitySet {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+    [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} {n : ℕ} {F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} {t : ℝ} :
     t ∈ mongeAmpereContinuitySet σ n F ↔
       ∃ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (c : ℝ),
-        (σ.perturbedForm φ).IsKahler E ∧
+        (σ.perturbedForm φ).IsKahlerForm E ∧
         ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x =
           Real.exp (t * F x + c) • (σ.wedgePow n).1 x :=
   Iff.rfl
@@ -380,7 +380,7 @@ omit [T2Space M] in
 `A.chartSupport j`. -/
 private lemma exists_chartSupport_posDef_margin {n : ℕ}
     (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (j : Fin A.count) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (j : Fin A.count) :
     ∃ η : ℝ, 0 < η ∧ ∀ (y : A.chartSupport j) (W : Matrix (Fin n) (Fin n) ℂ),
       W.IsHermitian → ‖W‖ < η →
       (hermMat (atlasPullbackForm A hn σ j)
@@ -673,7 +673,7 @@ private lemma exists_logDetOneAdd_ball (n : ℕ) :
 `atlasHoloChart A hn j z`. -/
 theorem traceReCLM_chartRelHess_eq_half_laplaceBeltrami {n : ℕ}
     (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {α : ℝ≥0}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {α : ℝ≥0}
     (u : TauCeti.Manifold.ManifoldCkHolder 2 A α) (j : Fin A.count) (z : atlasHoloDom A hn j) :
     let _ := kahlerRiemannianBundle hσ
     let _ := Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
@@ -807,7 +807,7 @@ theorem traceReCLM_chartRelHess_eq_half_laplaceBeltrami {n : ℕ}
     exact wirtHess_comp_atlasHoloEquiv_eq_of_sndFDeriv_eq hn hf_cd hφ_cd2 hφ_d2.symm
   rw [hwirt_eq, hlap_eq]
   have hψ := atlasHoloChart_isLocalDiffeomorph A hn j
-  have hσj : (atlasPullbackForm A hn σ j).IsKahler (Fin n → ℂ) :=
+  have hσj : (atlasPullbackForm A hn σ j).IsKahlerForm (Fin n → ℂ) :=
     hσ.mpullback_of_isLocalDiffeomorph hψ
   let φj : C^∞⟮𝓘(ℝ, Fin n → ℂ), atlasHoloDom A hn j; 𝓘(ℝ, ℝ), ℝ⟯ :=
     φ.comp ⟨atlasHoloChart A hn j, (hψ.restrictScalars ℝ).contMDiff⟩

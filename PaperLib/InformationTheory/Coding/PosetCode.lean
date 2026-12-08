@@ -620,7 +620,7 @@ lemma posetMinDist_discreteOrder {ι A : Type*} [Fintype ι] [AddCommGroup A] [D
 lemma exists_lowerSet_card_eq {ι : Type*} (P : PartialOrder ι) [Fintype ι]
     {k : ℕ} (hk : k ≤ Fintype.card ι) :
     ∃ I : @LowerSet ι P.toLE, Nat.card I = k := by
-  let _ := P; obtain ⟨e, he⟩ := Order.exists_linearExtension ι
+  let _ := P; obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension ι
   refine ⟨LowerSet.prefixChain he ⟨k, Nat.lt_succ_of_le hk⟩, ?_⟩
   let f : Fin k ≃ LowerSet.prefixChain he ⟨k, Nat.lt_succ_of_le hk⟩ :=
     { toFun := fun j ↦ ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp⟩
@@ -642,7 +642,7 @@ lemma exists_superset_lowerSet_card_eq {ι : Type*} (P : PartialOrder ι) [Finty
       @Nat.card_eq_fintype_card ι]
   have hm : m ≤ Fintype.card ↥(J : Set ι)ᶜ := by
     rw [← @Nat.card_eq_fintype_card ↥(J : Set ι)ᶜ]; omega
-  obtain ⟨e, he⟩ := Order.exists_linearExtension ↥(J : Set ι)ᶜ
+  obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension ↥(J : Set ι)ᶜ
   let S' : Set ι := {x : ι | ∃ hx : x ∈ (J : Set ι)ᶜ, (e.symm ⟨x, hx⟩ : ℕ) < m}
   let I : LowerSet ι :=
     { carrier := (J : Set ι) ∪ S'
@@ -779,7 +779,7 @@ lemma isMDSPosetCode_univ (ι : Type*) (P : PartialOrder ι) [Fintype ι]
     · have huniv : (Set.univ : Set (ι → A)) = {0} :=
         Set.ext fun x ↦ ⟨fun _ ↦ funext fun i ↦ Subsingleton.elim (x i) 0, fun _ ↦ Set.mem_univ x⟩
       rw [huniv, posetMinDist_eq_of_singleton, Nat.sub_self, pow_zero, Nat.card_unique]
-    · let _ := P; obtain ⟨e, he⟩ := Order.exists_linearExtension ι
+    · let _ := P; obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension ι
       let i₀ : ι := e ⟨0, Fintype.card_pos⟩
       have hi₀ : ∀ j : ι, P.le j i₀ → j = i₀ := fun j hj ↦ by
         have h0 : (e.symm j : ℕ) ≤ (e.symm i₀ : ℕ) := Fin.le_def.mp (he hj)

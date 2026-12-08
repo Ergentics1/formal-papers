@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Domination.Product
 public import PaperLib.GroupTheory.Quotient.Hopfian
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 
@@ -27,7 +28,7 @@ construct explicit finite RACG embeddings for free groups and closed surface gro
   `TauCeti.SurfaceGroup.orientableRACGGraph`, `TauCeti.SurfaceGroup.orientableRACGQ`,
   `TauCeti.SurfaceGroup.Orientable.toRACGHom`, `Group.instEmbedsInFiniteRACGMultiplicativeZModTwo`,
   `TauCeti.SurfaceGroup.Orientable.toRACGHom_injective`
-* `SimpleGraph.sigmaGraph`, `SimpleGraph.coprodIRACGEquiv`, `Monoid.Coprod.instEmbedsInFiniteRACG`,
+* `SimpleGraph.coprodIRACGEquiv`, `Monoid.Coprod.instEmbedsInFiniteRACG`,
   `Monoid.CoprodI.instEmbedsInFiniteRACG`,
   `Monoid.Coprod.surface_freeGroup_embedsInFiniteRACG_residuallyFinite_isHopfian`
 -/
@@ -1017,21 +1018,14 @@ end TauCeti.SurfaceGroup
 
 /-! ### Part 4: Disjoint-Union Right-Angled Coxeter Groups and Surface Free Products -/
 namespace SimpleGraph
-/-- Disjoint-union simple graph `∐_i Γ_i` on `Σ i, V i`. -/
-def sigmaGraph {ι : Type*} {V : ι → Type*} (Γ : ∀ i, SimpleGraph (V i)) :
-    SimpleGraph (Σ i, V i) where
-  Adj x y := ∃ h : x.1 = y.1, (Γ x.1).Adj x.2 (h ▸ y.2)
-  symm := ⟨by rintro ⟨i, u⟩ ⟨j, v⟩ ⟨h, hadj⟩; dsimp only at h hadj; subst h; exact ⟨rfl, hadj.symm⟩⟩
-  loopless := ⟨by rintro ⟨i, u⟩ ⟨_, hadj⟩; exact (Γ i).loopless.irrefl u hadj⟩
-
 /-- Definitional unfolding of adjacency in `SimpleGraph.sigmaGraph Γ`. -/
 theorem sigmaGraph_def {ι : Type*} {V : ι → Type*} (Γ : ∀ i, SimpleGraph (V i)) (x y : Σ i, V i) :
     (sigmaGraph Γ).Adj x y ↔ ∃ h : x.1 = y.1, (Γ x.1).Adj x.2 (h ▸ y.2) := Iff.rfl
 
 /-- Two vertices in the same component `i` are adjacent in `sigmaGraph Γ` iff adjacent in `Γ i`. -/
-@[simp, grind =] theorem sigmaGraph_adj_mk_self {ι : Type*} {V : ι → Type*}
+theorem sigmaGraph_adj_mk_self {ι : Type*} {V : ι → Type*}
     (Γ : ∀ i, SimpleGraph (V i)) {i : ι} {u v : V i} :
-    (sigmaGraph Γ).Adj ⟨i, u⟩ ⟨i, v⟩ ↔ (Γ i).Adj u v := ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨rfl, h⟩⟩
+    (sigmaGraph Γ).Adj ⟨i, u⟩ ⟨i, v⟩ ↔ (Γ i).Adj u v := sigmaGraph_adj_mk_mk Γ u v
 
 /-- Vertices in distinct components of `SimpleGraph.sigmaGraph Γ` are non-adjacent. -/
 theorem sigmaGraph_not_adj_of_ne {ι : Type*} {V : ι → Type*} (Γ : ∀ i, SimpleGraph (V i))

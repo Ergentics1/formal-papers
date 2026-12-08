@@ -18,7 +18,7 @@ every simple planar polygon, and concrete positive and negative witnesses.
 
 ## Main declarations
 
-* `Convex.IsPolyhedralSubdivision`, `isPolyhedralSubdivision_{def,iff}`,
+* `PaperLib.Polygon.IsPolyhedralSubdivision`, `isPolyhedralSubdivision_{def,iff}`,
   `IsPolyhedralSubdivision.{isFace_inter,filter_nonempty,image_continuousLinearEquiv}`,
   `IsPolyhedralSubdivision.{refineByHyperplane,refineByHyperplanes}`.
 * `Polygon.closedRegion`, `closedRegion_{def,rotate,reverse}`, `mem_closedRegion_iff`,
@@ -29,8 +29,8 @@ every simple planar polygon, and concrete positive and negative witnesses.
   `Polygon.IsSimple.exists_polyhedralSubdivision_closedRegion`,
   `Polygon.IsSimple.exists_biUnion_isPolytope_closedRegion`.
 * `Polygon.exists_polyhedralSubdivision_{unitSquareComplex,dartComplex}`,
-  `Convex.exists_refineByHyperplane_unitSquare`,
-  `Convex.not_isPolyhedralSubdivision_overlapping_rectangles`.
+  `PaperLib.Polygon.exists_refineByHyperplane_unitSquare`,
+  `PaperLib.Polygon.not_isPolyhedralSubdivision_overlapping_rectangles`.
 -/
 
 public section
@@ -40,7 +40,8 @@ open scoped Real
 
 /-! ### Section 1: Finite Polyhedral Subdivisions and Hyperplane Refinement -/
 
-namespace Convex
+namespace PaperLib.Polygon
+open Convex
 section PolyhedralSubdivision
 
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -53,14 +54,14 @@ if every cell is a convex polytope, the cells cover `P`, and distinct cells meet
   ∀ C₁ ∈ cells, ∀ C₂ ∈ cells, C₁ ≠ C₂ →
     Convex.IsFace C₁ (C₁ ∩ C₂) ∧ Convex.IsFace C₂ (C₁ ∩ C₂)
 
-/-- Definitional unfolding of `Convex.IsPolyhedralSubdivision`. -/
+/-- Definitional unfolding of `PaperLib.Polygon.IsPolyhedralSubdivision`. -/
 theorem isPolyhedralSubdivision_def (P : Set E) (cells : Finset (Set E)) :
     IsPolyhedralSubdivision P cells =
       ((∀ C ∈ cells, Convex.IsPolytope C) ∧ (⋃ C ∈ cells, C) = P ∧
         ∀ C₁ ∈ cells, ∀ C₂ ∈ cells, C₁ ≠ C₂ →
           Convex.IsFace C₁ (C₁ ∩ C₂) ∧ Convex.IsFace C₂ (C₁ ∩ C₂)) := rfl
 
-/-- Characterization of `Convex.IsPolyhedralSubdivision`. -/
+/-- Characterization of `PaperLib.Polygon.IsPolyhedralSubdivision`. -/
 @[simp, grind =] theorem isPolyhedralSubdivision_iff {P : Set E} {cells : Finset (Set E)} :
     IsPolyhedralSubdivision P cells ↔
       (∀ C ∈ cells, Convex.IsPolytope C) ∧ (⋃ C ∈ cells, C) = P ∧
@@ -220,7 +221,7 @@ theorem IsPolyhedralSubdivision.refineByHyperplanes [FiniteDimensional ℝ E]
             (fun hge x hx => hge x (hDD₁ hx))⟩
 
 end PolyhedralSubdivision
-end Convex
+end PaperLib.Polygon
 
 /-! ### Section 2: Closed Region of a Planar Polygon and Triangle Characterization -/
 
@@ -1036,7 +1037,7 @@ private theorem isConformingTriangle_split {n : ℕ} {poly : Polygon ℂ n}
 
 private theorem IsPositivelyOriented.exists_conformingTriangulation {n : ℕ} {poly : Polygon ℂ n}
     (hpos : poly.IsPositivelyOriented) :
-    ∃ cells : Finset (Set ℂ), Convex.IsPolyhedralSubdivision poly.closedRegion cells ∧
+    ∃ cells : Finset (Set ℂ), PaperLib.Polygon.IsPolyhedralSubdivision poly.closedRegion cells ∧
       ∀ C ∈ cells, IsConformingTriangle poly C := by
   classical
   induction n using Nat.strong_induction_on with
@@ -1137,12 +1138,12 @@ private theorem IsPositivelyOriented.exists_conformingTriangulation {n : ℕ} {p
 admits a finite polyhedral subdivision into nonempty triangles with vertices among `poly`'s. -/
 theorem IsSimple.exists_polyhedralSubdivision_closedRegion {n : ℕ} [NeZero n]
     {poly : Polygon ℂ n} (h : poly.IsSimple ℝ) :
-    ∃ cells : Finset (Set ℂ), Convex.IsPolyhedralSubdivision poly.closedRegion cells ∧
+    ∃ cells : Finset (Set ℂ), PaperLib.Polygon.IsPolyhedralSubdivision poly.closedRegion cells ∧
       ∀ C ∈ cells, ∃ a b c : ℂ, a ∈ Set.range poly ∧ b ∈ Set.range poly ∧
         c ∈ Set.range poly ∧ C = convexHull ℝ ({a, b, c} : Set ℂ) ∧ C.Nonempty := by
   have go : ∀ {P : Polygon ℂ n}, P.IsPositivelyOriented → P.closedRegion = poly.closedRegion →
       Set.range P ⊆ Set.range poly →
-      ∃ cells : Finset (Set ℂ), Convex.IsPolyhedralSubdivision poly.closedRegion cells ∧
+      ∃ cells : Finset (Set ℂ), PaperLib.Polygon.IsPolyhedralSubdivision poly.closedRegion cells ∧
         ∀ C ∈ cells, ∃ a b c : ℂ, a ∈ Set.range poly ∧ b ∈ Set.range poly ∧
           c ∈ Set.range poly ∧ C = convexHull ℝ ({a, b, c} : Set ℂ) ∧ C.Nonempty :=
     fun hP hcr hrg => by
@@ -1172,7 +1173,7 @@ section PolygonWitnesses
 /-- Positive convex witness: `unitSquareComplex.closedRegion` admits a finite triangulation. -/
 theorem exists_polyhedralSubdivision_unitSquareComplex :
     ∃ cells : Finset (Set ℂ),
-      Convex.IsPolyhedralSubdivision unitSquareComplex.closedRegion cells ∧
+      PaperLib.Polygon.IsPolyhedralSubdivision unitSquareComplex.closedRegion cells ∧
       ∀ C ∈ cells, ∃ a b c : ℂ, a ∈ Set.range unitSquareComplex ∧
         b ∈ Set.range unitSquareComplex ∧ c ∈ Set.range unitSquareComplex ∧
         C = convexHull ℝ ({a, b, c} : Set ℂ) ∧ C.Nonempty :=
@@ -1181,7 +1182,7 @@ theorem exists_polyhedralSubdivision_unitSquareComplex :
 /-- Positive non-convex witness: `dartComplex.closedRegion` admits a finite triangulation. -/
 theorem exists_polyhedralSubdivision_dartComplex :
     ∃ cells : Finset (Set ℂ),
-      Convex.IsPolyhedralSubdivision dartComplex.closedRegion cells ∧
+      PaperLib.Polygon.IsPolyhedralSubdivision dartComplex.closedRegion cells ∧
       ∀ C ∈ cells, ∃ a b c : ℂ, a ∈ Set.range dartComplex ∧
         b ∈ Set.range dartComplex ∧ c ∈ Set.range dartComplex ∧
         C = convexHull ℝ ({a, b, c} : Set ℂ) ∧ C.Nonempty :=
@@ -1190,7 +1191,7 @@ theorem exists_polyhedralSubdivision_dartComplex :
 end PolygonWitnesses
 end Polygon
 
-namespace Convex
+namespace PaperLib.Polygon
 section SubdivisionWitnesses
 
 /-- Positive hyperplane-refinement witness: slicing the unit square polytope by `Re(z) = 1/2`. -/
@@ -1208,7 +1209,7 @@ theorem exists_refineByHyperplane_unitSquare :
   exact ⟨cells, hsub, hne, hside⟩
 
 /-- Negative witness: overlapping rectangles `[0, 2] × [0, 1]` and `[1, 3] × [0, 1]` fail
-`Convex.IsPolyhedralSubdivision`. -/
+`PaperLib.Polygon.IsPolyhedralSubdivision`. -/
 theorem not_isPolyhedralSubdivision_overlapping_rectangles :
     let R₁ : Set ℂ := {z | 0 ≤ z.re ∧ z.re ≤ 2 ∧ 0 ≤ z.im ∧ z.im ≤ 1}
     let R₂ : Set ℂ := {z | 1 ≤ z.re ∧ z.re ≤ 3 ∧ 0 ≤ z.im ∧ z.im ≤ 1}
@@ -1223,4 +1224,4 @@ theorem not_isPolyhedralSubdivision_overlapping_rectangles :
   have hre : 1 ≤ ((1 / 2 : ℝ) : ℂ).re := hx.2.1; simp at hre; linarith
 
 end SubdivisionWitnesses
-end Convex
+end PaperLib.Polygon

@@ -617,9 +617,7 @@ end SchurBorderVector
 
 end Matrix
 
-namespace TauCeti
-
-section PermCongruence
+namespace PaperLib.LinearAlgebra.Matrix
 
 /-- Lift of `σ.permMatrix ℝ` to `Matrix.GeneralLinearGroup (Fin p) ℝ`. -/
 def permMatrixGL {p : ℕ} (σ : Equiv.Perm (Fin p)) : Matrix.GeneralLinearGroup (Fin p) ℝ where
@@ -630,6 +628,14 @@ def permMatrixGL {p : ℕ} (σ : Equiv.Perm (Fin p)) : Matrix.GeneralLinearGroup
 
 @[simp] theorem coe_permMatrixGL {p : ℕ} (σ : Equiv.Perm (Fin p)) :
     (permMatrixGL σ : Matrix (Fin p) (Fin p) ℝ) = σ.permMatrix ℝ := rfl
+
+end PaperLib.LinearAlgebra.Matrix
+
+namespace TauCeti
+
+section PermCongruence
+
+open PaperLib.LinearAlgebra.Matrix (permMatrixGL coe_permMatrixGL)
 
 /-- Permutation congruence on the symmetric subspace as a continuous linear automorphism. -/
 def symmetricPermCongruence {p : ℕ} (σ : Equiv.Perm (Fin p)) :

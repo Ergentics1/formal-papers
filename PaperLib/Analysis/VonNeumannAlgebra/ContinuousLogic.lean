@@ -8,9 +8,9 @@ import PaperLib.Analysis.OperatorAlgebraClassification.StandardHypertrace
 # Continuous First-Order Logic of Tracial von Neumann Algebras and Property Gamma
 
 This module formalizes the continuous first-order logic of concrete tracial von Neumann algebras
-(Farah–Hart–Sherman 2014), Murray–von Neumann Property $\Gamma$ together with its continuous
-axiomatization by the Farah–Hart–Sherman sentences, and concrete `[Nontrivial]` positive and
-negative witnesses on $\mathbb{C}^2$.
+(Farah–Hart–Sherman 2014), Murray–von Neumann Property $\Gamma$ together with the
+Farah–Hart–Sherman Property $\Gamma$ sentences (and their vanishing under Property $\Gamma$),
+and concrete `[Nontrivial]` positive and negative witnesses on $\mathbb{C}^2$.
 
 ## Main declarations
 
@@ -27,7 +27,7 @@ negative witnesses on $\mathbb{C}^2$.
   `VonNeumannAlgebra.TracialFormula.bddBelow_eval_ball`, `VonNeumannAlgebra.TracialSentence`,
   `VonNeumannAlgebra.TracialSentence.eval`, `VonNeumannAlgebra.TracialElemEquiv`,
   `VonNeumannAlgebra.TracialElemEquiv.of_starAlgEquiv`.
-* **Property $\Gamma$ and continuous axiomatizability**: `VonNeumannAlgebra.HasPropertyGamma`,
+* **Property $\Gamma$ and Farah–Hart–Sherman sentences**: `VonNeumannAlgebra.HasPropertyGamma`,
   `VonNeumannAlgebra.HasPropertyGamma.of_starAlgEquiv`, `VonNeumannAlgebra.propertyGammaBody`,
   `VonNeumannAlgebra.propertyGammaSentence`,
   `VonNeumannAlgebra.HasPropertyGamma.propertyGammaSentence_eval_eq_zero`.
@@ -548,7 +548,7 @@ end TracialElemEquiv
 
 end ContinuousLogic
 
-/-! ### Section 3: Property Gamma and Continuous Axiomatizability -/
+/-! ### Section 3: Property Gamma and Farah–Hart–Sherman Sentences -/
 
 section PropertyGamma
 

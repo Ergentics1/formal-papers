@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.InternalPartition.Basic
 public import PaperLib.Combinatorics.SimpleGraph.Degeneracy
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
@@ -26,9 +27,7 @@ into degenerate color classes, and Bickle's multicolor Ramsey core number formul
   `SimpleGraph.hasNonemptyCore_iff_exists_set_ncard`,
   `SimpleGraph.not_hasNonemptyCore_iff_isSubgraphDegenerate`,
   `SimpleGraph.not_hasNonemptyCore_iff_isDegenerate`
-- `SimpleGraph.IsDegeneracyOrdering.card_edgeFinset_add_choose_le`,
-  `SimpleGraph.IsDegeneracyOrdering.card_edgeFinset_le_mul_sub_choose`,
-  `SimpleGraph.IsDegenerate.card_edgeFinset_add_choose_le`,
+- `SimpleGraph.IsDegeneracyOrdering.card_edgeFinset_le_mul_sub_choose`,
   `SimpleGraph.IsDegenerate.card_edgeFinset_le_mul_sub_choose`
 - `SimpleGraph.exists_topEdgeLabeling_isDegenerate`,
   `SimpleGraph.exists_topEdgeLabeling_not_hasNonemptyCore`
@@ -265,43 +264,6 @@ private lemma sq_sum_eq_sum_sq_add_two_mul {ℓ : ℕ} (d : Fin ℓ → ℕ) :
   rw [h2, Finset.sum_add_distrib, ← Finset.mul_sum]
   omega
 
-/-- Sharp edge bound from a `d`-degeneracy ordering when `d ≤ Fintype.card V`:
-`#G.edgeFinset + (d + 1).choose 2 ≤ d * Fintype.card V`. -/
-theorem IsDegeneracyOrdering.card_edgeFinset_add_choose_le {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [Fintype G.edgeSet] {d n : ℕ} {ord : Fin n ≃ V}
-    (h : G.IsDegeneracyOrdering d ord) (hd : d ≤ Fintype.card V) :
-    #G.edgeFinset + (d + 1).choose 2 ≤ d * Fintype.card V := by
-  classical
-  have hn : n = Fintype.card V := by simpa [Fintype.card_fin] using Fintype.card_congr ord
-  have hdn : d ≤ n := hn ▸ hd
-  have hord := isDegeneracyOrdering_iff_card_earlierNeighborFinset_le.mp h
-  have hsum_le : #G.edgeFinset ≤ ∑ i : Fin n, min i.1 d := by
-    rw [G.card_edgeFinset_eq_sum_card_earlierNeighborFinset ord]
-    exact Finset.sum_le_sum fun i _ ↦ le_min (G.card_earlierNeighborFinset_le ord i) (hord i)
-  have hsplit : (∑ i : Fin n, min i.1 d) = d.choose 2 + (n - d) * d := by
-    rw [Fin.sum_univ_eq_sum_range (fun k ↦ min k d) n]
-    conv_lhs => rw [(Nat.add_sub_of_le hdn).symm]
-    rw [Finset.sum_range_add]
-    have hleft : (∑ x ∈ Finset.range d, min x d) = d.choose 2 := by
-      have heq : (∑ x ∈ Finset.range d, min x d) = ∑ x ∈ Finset.range d, x :=
-        Finset.sum_congr rfl fun x hx ↦ min_eq_left (Finset.mem_range.mp hx).le
-      rw [heq, Finset.sum_range_id, Nat.choose_two_right]
-    have hright : (∑ x ∈ Finset.range (n - d), min (d + x) d) = (n - d) * d := by
-      have heq : (∑ x ∈ Finset.range (n - d), min (d + x) d) = ∑ _ ∈ Finset.range (n - d), d :=
-        Finset.sum_congr rfl fun x _ ↦ min_eq_right (Nat.le_add_right d x)
-      rw [heq]
-      simp
-    rw [hleft, hright]
-  have hid : d.choose 2 + (n - d) * d + (d + 1).choose 2 = d * n := by
-    have hc := choose_two_add_choose_two_succ d
-    calc d.choose 2 + (n - d) * d + (d + 1).choose 2
-        = (d.choose 2 + (d + 1).choose 2) + (n - d) * d := by ring
-      _ = d * d + (n - d) * d := by rw [hc]
-      _ = (d + (n - d)) * d := (Nat.add_mul d (n - d) d).symm
-      _ = d * n := by rw [Nat.add_sub_of_le hdn, mul_comm]
-  rw [← hn, ← hid]
-  exact Nat.add_le_add_right (hsum_le.trans_eq hsplit) _
-
 /-- Subtracted form of `IsDegeneracyOrdering.card_edgeFinset_add_choose_le`: for
 `d ≤ Fintype.card V`, `#G.edgeFinset ≤ d * Fintype.card V - (d + 1).choose 2`. -/
 theorem IsDegeneracyOrdering.card_edgeFinset_le_mul_sub_choose {V : Type*} [Fintype V]
@@ -309,14 +271,6 @@ theorem IsDegeneracyOrdering.card_edgeFinset_le_mul_sub_choose {V : Type*} [Fint
     (h : G.IsDegeneracyOrdering d ord) (hd : d ≤ Fintype.card V) :
     #G.edgeFinset ≤ d * Fintype.card V - (d + 1).choose 2 :=
   Nat.le_sub_of_add_le (h.card_edgeFinset_add_choose_le hd)
-
-/-- Sharp edge bound for a `d`-degenerate finite graph when `d ≤ Fintype.card V`:
-`#G.edgeFinset + (d + 1).choose 2 ≤ d * Fintype.card V`. -/
-theorem IsDegenerate.card_edgeFinset_add_choose_le {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [Fintype G.edgeSet] {d : ℕ}
-    (h : G.IsDegenerate d) (hd : d ≤ Fintype.card V) :
-    #G.edgeFinset + (d + 1).choose 2 ≤ d * Fintype.card V :=
-  let ⟨_, hord⟩ := h; hord.card_edgeFinset_add_choose_le hd
 
 /-- Subtracted form of `IsDegenerate.card_edgeFinset_add_choose_le`: for `d ≤ Fintype.card V`,
 `#G.edgeFinset ≤ d * Fintype.card V - (d + 1).choose 2`. -/

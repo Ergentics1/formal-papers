@@ -20,30 +20,31 @@ import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Archimedean harmonic Gaussians, weighted theta kernels, and Mellin continuation
+# Archimedean harmonic Gaussians and Fourier duality
 
-This file develops Hecke's archimedean theta machinery for general unitary Hecke characters
+This file develops the harmonic polynomial Gaussian kernels for general unitary Hecke characters
 (Grössencharaktere) of a number field `K`:
 
-1. **Harmonic polynomial Gaussians** `harmonicPoly p m x * archGaussian y x`, with real parities
+1. **Harmonic polynomials and Gaussians on `mixedSpace K`**: for real parities
    `p : {w : InfinitePlace K // w.IsReal} → Bool` and complex angular frequencies
-   `m : {w : InfinitePlace K // w.IsComplex} → ℤ`. Using `SchwartzMap.lineDerivOp_fourier_eq` and
-   the Wirtinger operators `∂_{e₁} ± i ∂_{e₂}` at complex places, we prove exact Fourier
-   self-duality at `y = 1` (`mixedFourier_archGaussianHarmonic_one`) and general scaling at
-   positive `y` (`mixedFourier_archGaussianHarmonic`).
-2. **Imaginary-exponent archimedean weight and Gamma integral**: for exponents
-   `v : InfinitePlace K → ℝ` with `∑ w, mult w * v w = 0`, we define `archWeight p m v y`,
-   prove its uniform Gaussian domination by `archGaussian ((1 / 2) • y)`, and compute its
-   exact `archHaar K` Gamma integral (`integral_archWeight_mul_archGaussianHarmonic`).
-3. **Weighted shifted theta series, Poisson summation, and Mellin `WeakFEPair`**: for any full
-   lattice `L` with finite coset weights, we establish the theta transformation law, uniform
-   rapid decay, vanishing of the surface average of `archWeight` when `v ≠ 0`, and unit-quotient
-   unfolding of the Mellin integral.
+   `m : {w : InfinitePlace K // w.IsComplex} → ℤ`, we define the local and total harmonic degrees
+   (`harmonicPlaceDeg`, `harmonicDeg`), the harmonic polynomial `harmonicPoly p m`, and the
+   harmonic archimedean Gaussian `archGaussianHarmonic p m y x = harmonicPoly p m x *
+   archGaussian y x`, together with its Schwartz-space realization `archGaussianHarmonicSchwartz`
+   for strictly positive `y`.
+2. **Fourier self-duality and scaling of `archGaussianHarmonic`**: using
+   `SchwartzMap.lineDerivOp_fourier_eq` and the Wirtinger operators `∂_{e₁} ± i ∂_{e₂}` at complex
+   places, we prove exact Fourier self-duality at `y = 1` (`mixedFourier_archGaussianHarmonic_one`)
+   and general scaling at positive `y` (`mixedFourier_archGaussianHarmonic`).
+
+The archimedean weights (`archWeight`), characters (`archChar`), Hecke Gamma factors, uniform
+Gaussian domination, and `archHaar K` Gamma integrals built on top of `archGaussianHarmonic` are
+developed in `GrossencharacterGamma`.
 
 ## References
 
 * E. Hecke, *Eine neue Art von Zetafunktionen und ihre Beziehungen zur Verteilung der Primzahlen*,
-  Math. Z. 1 (1958), 357–376; Math. Z. 6 (1920), 11–51.
+  Math. Z. 1 (1918), 357–376; Math. Z. 6 (1920), 11–51.
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §§5–8.
 -/
 

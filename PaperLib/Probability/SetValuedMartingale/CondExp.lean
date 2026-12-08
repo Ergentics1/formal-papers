@@ -14,12 +14,9 @@ import PaperLib.Probability.SetValuedMartingale.Decomposable
 This module develops Aumann's set-valued integral and expectation, Hiai and Umegaki's set-valued
 conditional expectation $\mathbb{E}[F \mid \mathcal{A}]$ via decomposable closure in
 $L^1(\Omega, P; E)$, closure-free $L^1$ and $L^p$ selection formulas in reflexive Banach spaces via
-the Assani–Klei theorem, Molchanov's singleton degeneracy theorem for Aumann expectations and
-singleton-origin set-valued martingales, Tychonoff backward-limit existence of global martingale
-selections for reflexive integrably bounded set-valued submartingales, and Castaing-type
-decomposable-closure density of martingale selectors (both for set-valued submartingales across
-$0 \le r \le t$ and Kisielewicz's density theorem for square-integrably bounded set-valued
-martingales).
+the Assani–Klei theorem, set-valued martingales, submartingales, and supermartingales, and
+Molchanov's singleton degeneracy theorem for Aumann expectations and singleton-origin set-valued
+martingales.
 
 ## Main declarations
 

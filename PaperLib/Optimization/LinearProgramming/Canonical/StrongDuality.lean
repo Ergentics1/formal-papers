@@ -426,8 +426,9 @@ variable {m n F : Type*} [Fintype m] [Fintype n] [Field F] [LinearOrder F] [IsSt
 `b` lies in the finitely generated polyhedral cone `{A *ᵥ x | 0 ≤ x}` if and only if every linear
 functional `y` nonnegative on the columns of `A` (`0 ≤ Aᵀ *ᵥ y`) satisfies `0 ≤ b ⬝ᵥ y`. -/
 theorem farkas_cone_separation (A : Matrix m n F) (b : m → F) :
-    (∃ x : n → F, 0 ≤ x ∧ A *ᵥ x = b) ↔ ∀ y : m → F, 0 ≤ Aᵀ *ᵥ y → 0 ≤ b ⬝ᵥ y :=
-  Matrix.exists_nonneg_mulVec_eq_iff A b
+    (∃ x : n → F, 0 ≤ x ∧ A *ᵥ x = b) ↔ ∀ y : m → F, 0 ≤ Aᵀ *ᵥ y → 0 ≤ b ⬝ᵥ y := by
+  rw [Matrix.exists_nonneg_mulVec_eq_iff A b]
+  simp only [← Matrix.mulVec_transpose, dotProduct_comm _ b]
 
 /-- **Farkas's strict alternative for polyhedral cones**: over any linearly ordered field `F`,
 exactly one of the following holds: either `b = A *ᵥ x` for some `x ≥ 0`, or there exists a

@@ -1453,7 +1453,7 @@ theorem flatteningRank_kroneckerMul {F : Type*} [Field F] (U : Set (Fin k))
         fun d ↦ finProdFinEquiv (joinFlatteningIdx U rA cA d, joinFlatteningIdx U rB cB d) from
       funext fun d ↦ by by_cases hd : d ∈ U <;> simp [joinFlatteningIdx, hd, eRow, eCol]]
     simp only [Equiv.symm_apply_apply]
-  rw [← Matrix.rank_submatrix MAB eRow eCol, hsub, Matrix.rank_kronecker]
+  rw [← Matrix.rank_submatrix MAB eRow eCol, hsub, PaperLib.LinearAlgebra.Matrix.rank_kronecker]
 
 /-- **Flattening rank of the diagonal array**: when `U` is nonempty and proper (`U.Nonempty`,
 `Uᶜ.Nonempty`), `FR_U(Id_k(q)) = q`. -/

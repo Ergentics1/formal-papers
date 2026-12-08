@@ -1059,7 +1059,7 @@ theorem treewidth_cliqueSum [Finite U] [Finite V₁] [Finite V₂]
   refine le_antisymm ?_
     (max_le (isMinor_left_cliqueSum g₁ g₂).treewidth_le
       (isMinor_right_cliqueSum g₁ g₂).treewidth_le)
-  rw [treewidth_le_iff]
+  rw [treewidth_le_iff_hasTreewidthLe]
   exact HasTreewidthLe.cliqueSum
     ((hasTreewidthLe_treewidth G₁).mono (le_max_left _ _))
     ((hasTreewidthLe_treewidth G₂).mono (le_max_right _ _)) g₁ g₂

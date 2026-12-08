@@ -392,14 +392,15 @@ end OwaOp
 
 section Orness
 
-/-- The orness degree `∑ j, ((p - 1 - j) / (p - 1)) * lam j` of a weight vector `lam : Fin p → ℝ`
-under 0-based nondecreasing sorting (`j = 0` gives coefficient `1`, `j = p - 1` gives `0`). -/
+/-- Yager's orness degree `∑ j, (j / (p - 1)) * lam j` of a weight vector `lam : Fin p → ℝ`
+under 0-based nondecreasing sorting (`j = 0` corresponds to `min` with coefficient `0`, and
+`j = p - 1` corresponds to `max` with coefficient `1`). -/
 noncomputable def orness {p : ℕ} (lam : Fin p → ℝ) : ℝ :=
-  ∑ j : Fin p, (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * lam j
+  ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * lam j
 
 /-- Definitional equality for `PaperLib.Optimization.orness`. -/
 lemma orness_def {p : ℕ} (lam : Fin p → ℝ) :
-    orness lam = ∑ j : Fin p, (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * lam j := by
+    orness lam = ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * lam j := by
   rw [orness]
 
 /-- Nonnegativity of `orness lam` for `2 ≤ p` and simplex weights `lam`. -/
@@ -409,9 +410,7 @@ theorem orness_nonneg {p : ℕ} (hp : 2 ≤ p) {lam : Fin p → ℝ} (hlam : IsS
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     linarith
   refine Finset.sum_nonneg fun j _ ↦ mul_nonneg ?_ (hlam.1 j)
-  refine div_nonneg ?_ hp1.le
-  have hj : (j : ℝ) + 1 ≤ (p : ℝ) := by exact_mod_cast j.isLt
-  linarith
+  exact div_nonneg (Nat.cast_nonneg _) hp1.le
 
 /-- Upper bound `orness lam ≤ 1` for `2 ≤ p` and simplex weights `lam`. -/
 theorem orness_le_one {p : ℕ} (hp : 2 ≤ p) {lam : Fin p → ℝ} (hlam : IsSimplexWeights lam) :
@@ -421,11 +420,11 @@ theorem orness_le_one {p : ℕ} (hp : 2 ≤ p) {lam : Fin p → ℝ} (hlam : IsS
     linarith
   calc
     orness lam
-      = ∑ j : Fin p, (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * lam j := rfl
+      = ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * lam j := rfl
     _ ≤ ∑ j : Fin p, 1 * lam j := by
         refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (hlam.1 j)
         rw [div_le_one hp1]
-        have : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg _
+        have hj : (j : ℝ) + 1 ≤ (p : ℝ) := by exact_mod_cast j.isLt
         linarith
     _ = 1 := by simp [hlam.2]
 
@@ -502,15 +501,13 @@ theorem orness_avgOwaWeights {p : ℕ} (hp : 2 ≤ p) :
   rw [orness_def]
   simp only [avgOwaWeights_apply]
   have hsum :
-      ∑ j : Fin p, ((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1) * (p : ℝ)⁻¹ =
-      (∑ j : Fin p, ((p : ℝ) - 1 - (j : ℝ))) / (((p : ℝ) - 1) * (p : ℝ)) := by
+      ∑ j : Fin p, (j : ℝ) / ((p : ℝ) - 1) * (p : ℝ)⁻¹ =
+      (∑ j : Fin p, (j : ℝ)) / (((p : ℝ) - 1) * (p : ℝ)) := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     field_simp
-  rw [hsum, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, sum_fin_cast]
+  rw [hsum, sum_fin_cast]
   field_simp
-  ring
 
 /-- The Rawlsian (minimum) OWA weight vector putting weight `1` on index `0` and `0` elsewhere. -/
 def minOwaWeights (p : ℕ) : Fin p → ℝ :=
@@ -562,23 +559,19 @@ theorem owaOp_minOwaWeights {p : ℕ} [NeZero p] (W : Fin p → ℝ) :
   rw [hsum]
   simp
 
-/-- For `2 ≤ p`, the orness of `minOwaWeights p` is `1`. -/
+/-- For `2 ≤ p`, the orness of `minOwaWeights p` is `0`. -/
 theorem orness_minOwaWeights {p : ℕ} (hp : 2 ≤ p) :
-    orness (minOwaWeights p) = 1 := by
+    orness (minOwaWeights p) = 0 := by
   have : NeZero p := ⟨by omega⟩
-  have hp1 : (p : ℝ) - 1 ≠ 0 := by
-    have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
-    linarith
   rw [orness_def]
   have hsum :
-      ∑ j : Fin p, ((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1) * minOwaWeights p j =
-      ∑ j : Fin p,
-        if j = 0 then ((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1) else 0 := by
+      ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * minOwaWeights p j =
+      ∑ j : Fin p, if j = 0 then ((j : ℝ) / ((p : ℝ) - 1)) else 0 := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [minOwaWeights_apply, Fin.ext_iff, Fin.val_zero]
     split_ifs <;> simp
   rw [hsum]
-  simp [hp1]
+  simp
 
 /-- The $k$-average OWA weight vector placing weight `k⁻¹` on the `k` smallest coordinates
 (`(j : ℕ) < k`) and `0` on the remaining coordinates. -/
@@ -655,24 +648,23 @@ theorem owaOp_kAvgOwaWeights {p k : ℕ} (W : Fin p → ℝ) :
   split_ifs <;> simp
 
 /-- For `2 ≤ p`, `1 ≤ k`, and `k ≤ p`, the orness of `kAvgOwaWeights p k` is
-`1 - (k - 1) / (2 * (p - 1))`. -/
+`(k - 1) / (2 * (p - 1))`. -/
 theorem orness_kAvgOwaWeights {p k : ℕ} (hp : 2 ≤ p) (hk : 1 ≤ k) (hkp : k ≤ p) :
-    orness (kAvgOwaWeights p k) = 1 - ((k : ℝ) - 1) / (2 * ((p : ℝ) - 1)) := by
+    orness (kAvgOwaWeights p k) = ((k : ℝ) - 1) / (2 * ((p : ℝ) - 1)) := by
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     linarith
   rw [orness_def]
   have hite :
-      ∑ j : Fin p, ((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1) * kAvgOwaWeights p k j =
+      ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * kAvgOwaWeights p k j =
       ∑ j : Fin p,
-        if (j : ℕ) < k then (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * (k : ℝ)⁻¹ else 0 := by
+        if (j : ℕ) < k then ((j : ℝ) / ((p : ℝ) - 1)) * (k : ℝ)⁻¹ else 0 := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [kAvgOwaWeights_apply]
     split_ifs <;> simp
-  rw [hite, sum_filter_lt_fin hkp (fun n ↦ (((p : ℝ) - 1 - (n : ℝ)) / ((p : ℝ) - 1)) * (k : ℝ)⁻¹)]
-  rw [← Finset.sum_mul, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, sum_range_cast]
+  rw [hite, sum_filter_lt_fin hkp (fun n ↦ ((n : ℝ) / ((p : ℝ) - 1)) * (k : ℝ)⁻¹)]
+  rw [← Finset.sum_mul, ← Finset.sum_div, sum_range_cast]
   field_simp
 
 /-- The $\theta$-min-average OWA weight vector with parameter `θ`: weight
@@ -728,8 +720,9 @@ theorem isFairOwaWeights_minAvgOwaWeights {p : ℕ} {θ : ℝ}
     · exact div_le_div_of_nonneg_right hθ1 hden_pos.le
     · exact le_rfl
 
-/-- Operator formula for `minAvgOwaWeights p θ`: a convex combination of `min_j W j` and
-`∑ j, W j`. -/
+/-- Operator formula for `minAvgOwaWeights p θ`, expressing it as a linear combination of
+`min_j W j` and `∑ j, W j` (equivalently, for `θ ∈ [0, 1]`, a convex combination of
+`min_j W j` and the average `p⁻¹ * ∑ j, W j`). -/
 theorem owaOp_minAvgOwaWeights {p : ℕ} [NeZero p] {θ : ℝ} (W : Fin p → ℝ) :
     owaOp (minAvgOwaWeights p θ) W =
       ((1 - θ) / (1 + ((p : ℝ) - 1) * θ)) * Finset.univ.inf' Finset.univ_nonempty W +
@@ -748,11 +741,10 @@ theorem owaOp_minAvgOwaWeights {p : ℕ} [NeZero p] {θ : ℝ} (W : Fin p → �
     ← Finset.mul_sum]
 
 /-- For `2 ≤ p` and `0 ≤ θ`, the orness of `minAvgOwaWeights p θ` equals
-`(2 + (p - 2) * θ) / (2 * (1 + (p - 1) * θ))`. -/
+`(p * θ) / (2 * (1 + (p - 1) * θ))`. -/
 theorem orness_minAvgOwaWeights {p : ℕ} {θ : ℝ} (hp : 2 ≤ p) (hθ0 : 0 ≤ θ) :
     orness (minAvgOwaWeights p θ) =
-      (2 + ((p : ℝ) - 2) * θ) / (2 * (1 + ((p : ℝ) - 1) * θ)) := by
-  have : NeZero p := ⟨by omega⟩
+      ((p : ℝ) * θ) / (2 * (1 + ((p : ℝ) - 1) * θ)) := by
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     linarith
@@ -760,23 +752,18 @@ theorem orness_minAvgOwaWeights {p : ℕ} {θ : ℝ} (hp : 2 ≤ p) (hθ0 : 0 �
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     nlinarith
   rw [orness_def]
-  have hsplit :
+  have hterm :
       ∀ j : Fin p,
-        (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * minAvgOwaWeights p θ j =
-          (if j = 0 then
-            (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * ((1 - θ) / (1 + ((p : ℝ) - 1) * θ))
-          else 0) +
-            (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * (θ / (1 + ((p : ℝ) - 1) * θ)) := by
+        ((j : ℝ) / ((p : ℝ) - 1)) * minAvgOwaWeights p θ j =
+          ((j : ℝ) / ((p : ℝ) - 1)) * (θ / (1 + ((p : ℝ) - 1) * θ)) := by
     intro j
-    simp only [minAvgOwaWeights_apply, Fin.ext_iff, Fin.val_zero]
-    split_ifs <;> ring
-  simp_rw [hsplit]
-  rw [Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _),
-    ← Finset.sum_mul, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, sum_fin_cast]
-  simp only [Fin.val_zero, Nat.cast_zero, sub_zero]
+    simp only [minAvgOwaWeights_apply]
+    split_ifs with hj
+    · simp [hj]
+    · rfl
+  simp_rw [hterm]
+  rw [← Finset.sum_mul, ← Finset.sum_div, sum_fin_cast]
   field_simp
-  ring
 
 /-- The Gini OWA weight vector `fun j ↦ (2 * (p - 1 - j) + 1) / p ^ 2`. -/
 noncomputable def giniOwaWeights (p : ℕ) : Fin p → ℝ :=
@@ -827,26 +814,24 @@ theorem owaOp_giniOwaWeights {p : ℕ} (W : Fin p → ℝ) :
   simp only [giniOwaWeights_apply]
   ring
 
-/-- For `2 ≤ p`, the orness of `giniOwaWeights p` equals `(4 * p + 1) / (6 * p)`. -/
+/-- For `2 ≤ p`, the orness of `giniOwaWeights p` equals `(2 * p - 1) / (6 * p)`. -/
 theorem orness_giniOwaWeights {p : ℕ} (hp : 2 ≤ p) :
-    orness (giniOwaWeights p) = (4 * (p : ℝ) + 1) / (6 * (p : ℝ)) := by
+    orness (giniOwaWeights p) = (2 * (p : ℝ) - 1) / (6 * (p : ℝ)) := by
   have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     linarith
   rw [orness_def]
   have hsum :
-      ∑ j : Fin p, (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * giniOwaWeights p j =
-      (∑ j : Fin p,
-        (((p : ℝ) - 1) * (2 * (p : ℝ) - 1) - (4 * (p : ℝ) - 3) * (j : ℝ) + 2 * (j : ℝ) ^ 2)) /
+      ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * giniOwaWeights p j =
+      (∑ j : Fin p, ((2 * (p : ℝ) - 1) * (j : ℝ) - 2 * (j : ℝ) ^ 2)) /
         (((p : ℝ) - 1) * (p : ℝ) ^ 2) := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [giniOwaWeights_apply]
     field_simp
     ring
-  rw [hsum, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.mul_sum, sum_fin_cast,
+  rw [hsum, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, sum_fin_cast,
     sum_fin_sq_cast]
   field_simp
   ring
@@ -960,30 +945,26 @@ theorem owaOp_harmonicOwaWeights {p : ℕ} (W : Fin p → ℝ) :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [harmonicOwaWeights_apply, div_eq_inv_mul, mul_assoc]
 
-/-- For `2 ≤ p`, the orness of `harmonicOwaWeights p` is `3 / 4`. -/
+/-- For `2 ≤ p`, the orness of `harmonicOwaWeights p` is `1 / 4`. -/
 theorem orness_harmonicOwaWeights {p : ℕ} (hp : 2 ≤ p) :
-    orness (harmonicOwaWeights p) = 3 / 4 := by
+    orness (harmonicOwaWeights p) = 1 / 4 := by
   have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hp1 : (p : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp
     linarith
   rw [orness_def]
   have hsum :
-      ∑ j : Fin p, (((p : ℝ) - 1 - (j : ℝ)) / ((p : ℝ) - 1)) * harmonicOwaWeights p j =
-      (∑ j : Fin p,
-        (((p : ℝ) - 1) * (harmonicNumber p - harmonicNumber (j : ℕ)) -
-          (j : ℝ) * (harmonicNumber p - harmonicNumber (j : ℕ)))) /
+      ∑ j : Fin p, ((j : ℝ) / ((p : ℝ) - 1)) * harmonicOwaWeights p j =
+      (∑ j : Fin p, (j : ℝ) * (harmonicNumber p - harmonicNumber (j : ℕ))) /
         (((p : ℝ) - 1) * (p : ℝ)) := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [harmonicOwaWeights_apply]
     field_simp
-  rw [hsum, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    Fin.sum_univ_eq_sum_range (fun j ↦ harmonicNumber p - harmonicNumber j),
+  rw [hsum,
     Fin.sum_univ_eq_sum_range (fun j ↦ (j : ℝ) * (harmonicNumber p - harmonicNumber j)),
-    sum_harmonicNumber_range, sum_mul_harmonicNumber_range]
+    sum_mul_harmonicNumber_range]
   field_simp
-  ring
 
 end CanonicalFamilies
 

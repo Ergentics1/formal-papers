@@ -597,7 +597,8 @@ private lemma cliqueCount_first_moment (n k : ℕ) :
         ({G' : SimpleGraph (Fin n) | G'.IsClique (S : Set (Fin n))} :
           Set (SimpleGraph (Fin n))).indicator (1 : SimpleGraph (Fin n) → ℝ) G :=
     funext fun G ↦ cliqueFinset_card_eq_sum_indicator G
-  rw [hfun, integral_sum_indicator_one μ K _ fun _ _ ↦ (Set.toFinite _).measurableSet]
+  rw [hfun, PaperLib.ProbabilityTheory.integral_sum_indicator_one μ K _
+    fun _ _ ↦ (Set.toFinite _).measurableSet]
   have hterm : ∀ S ∈ K, μ.real {G : SimpleGraph (Fin n) | G.IsClique (S : Set (Fin n))} =
       (1 / 2 : ℝ) ^ k.choose 2 := fun S hS ↦ by
     rw [erdosRenyiMeasure_real_isClique, (Finset.mem_powersetCard.mp hS).2]

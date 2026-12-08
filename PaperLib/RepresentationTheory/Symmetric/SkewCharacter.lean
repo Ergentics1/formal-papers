@@ -387,11 +387,11 @@ theorem stableFrobeniusCharacteristicHomogeneous_skewSpechtClassFunction
 /-- **Graded stable Frobenius characteristic of a skew character** in `SymmetricFunction ℂ`. -/
 @[simp, grind =]
 theorem stableFrobeniusCharacteristic_skewSpechtClassFunction (inner outer : YoungDiagram) :
-    TauCeti.stableFrobeniusCharacteristic (outer.card - inner.card)
-        (skewSpechtClassFunction ℂ inner outer) =
+    PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic
+        (outer.card - inner.card) (skewSpechtClassFunction ℂ inner outer) =
       DirectSum.of (fun m ↦ TauCeti.stableSymmetricSubmodule ℂ m) (outer.card - inner.card)
         (TauCeti.stableSkewSchur ℂ inner outer) := by
-  rw [TauCeti.stableFrobeniusCharacteristic_apply,
+  rw [PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic_apply,
     stableFrobeniusCharacteristicHomogeneous_skewSpechtClassFunction]
 
 /-! ### Combinatorial degree formula and skew Specht module dimensions -/

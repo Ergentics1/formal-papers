@@ -12,20 +12,24 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Randomized CDF, Rademacher Quantile Coupling, and Bilinear Permutation Concentration
+# Randomized CDF, Bilinear Permutation Concentration, and Rademacher Sum Law
 
-This module provides the three foundational building blocks for the bounded-core dyadic KMT
+This module provides three foundational building blocks for the bounded-core dyadic KMT
 coupling (Stage 1 of `komlos_major_tusnady_strong_coupling`):
 
-1. **Randomized CDF (`randCdf`)**: for any probability measure `μ` on `ℝ`, pushing
-   `μ.prod (volume.restrict (Ioo 0 1))` forward by `(x, u) ↦ μ.real (Iio x) + u * μ.real {x}`
-   produces `volume.restrict (Ioo 0 1)`, and satisfies `μ.quantile (randCdf μ x u) = x` a.e.
-2. **Bilinear permutation concentration**: for bounded centered vectors `a, b : Fin k → ℝ`,
-   the random bilinear form `∑ j, a j * b (τ j)` over a uniform permutation `τ : Equiv.Perm (Fin k)`
-   has exact sub-Gaussian MGF bounded by `exp (2 * osc(a)^2 * osc(b)^2 * k * t^2)`.
-3. **Single-node Rademacher quantile coupling**: for a finite Rademacher sum
-   `D = ∑ j : Fin k, ε_j * d j` with `|d j| ≤ M`, the monotone quantile coupling to
-   `N(0, 2 k)` satisfies the uniform conditional exponential-moment bound.
+1. **Randomized CDF and Gaussian quantile coupling (`randCdf`, `randGaussianQuantile`)**: for any
+   probability measure `μ` on `ℝ`, pushing `μ.prod (volume.restrict (Ioo 0 1))` forward by
+   `(x, u) ↦ μ.real (Iio x) + u * μ.real {x}` produces `volume.restrict (Ioo 0 1)`, satisfies
+   `μ.quantile (randCdf μ x u) = x` a.e., and induces a Gaussian quantile coupling to
+   `gaussianReal 0 v`.
+2. **Bilinear permutation concentration (`perm_bilinear_mgf_le`, `perm_bilinear_sq_exp_moment`)**:
+   for bounded centered vectors `a, b : Fin k → ℝ`, the random bilinear form
+   `∑ j, a j * b (τ j)` over a uniform permutation `τ : Equiv.Perm (Fin k)` has sub-Gaussian MGF
+   bounded by `exp (2 * Da ^ 2 * Db ^ 2 * k * t ^ 2)` and a square exponential moment bound.
+3. **Rademacher sum law (`radSumLaw`)**: the distribution of `∑ j : Fin k, ε_j * d j` for i.i.d.
+   Rademacher signs `ε_j ∈ {-1, +1}`, together with joint measurability of
+   `randCdf (radSumLaw k d) x u`, invariance under negation, coordinate permutations, and sign
+   flips, exact MGF `∏ j, cosh (t * d j)`, and sub-Gaussian exponential moment bounds.
 -/
 
 @[expose] public section
@@ -831,7 +835,7 @@ theorem perm_bilinear_sq_exp_moment {k : ℕ} (hk : 1 ≤ k) (a b : Fin k → �
 
 end BilinearPerm
 
-/-! ### Section 3: Rademacher Sum Law, Symmetry, CGF, and Joint Measurability -/
+/-! ### Section 3: Rademacher Sum Law, Symmetry, MGF, and Joint Measurability -/
 
 section RadSumLaw
 

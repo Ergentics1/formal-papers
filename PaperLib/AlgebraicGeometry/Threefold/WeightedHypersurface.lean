@@ -964,15 +964,15 @@ namespace WeightedCompleteIntersectionThreefold
 def IsWellFormed (Y : WeightedCompleteIntersectionThreefold) : Prop :=
   (∀ i : Fin 6, 1 ≤ Y.w i) ∧ 1 ≤ Y.d1 ∧ 1 ≤ Y.d2 ∧
     (∀ S : Finset (Fin 6), S.card = 5 → S.gcd Y.w = 1) ∧
-    (∀ S : Finset (Fin 6), S.card = 4 → S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2) ∧
-    ∀ S : Finset (Fin 6), S.card = 3 → S.gcd Y.w ∣ Y.d1 ∧ S.gcd Y.w ∣ Y.d2
+    (∀ S : Finset (Fin 6), S.card = 4 → S.gcd Y.w ∣ Y.d1 ∧ S.gcd Y.w ∣ Y.d2) ∧
+    ∀ S : Finset (Fin 6), S.card = 3 → S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2
 
 /-- Characterization of `WeightedCompleteIntersectionThreefold.IsWellFormed`. -/
 @[grind =] lemma isWellFormed_iff (Y : WeightedCompleteIntersectionThreefold) :
     Y.IsWellFormed ↔ (∀ i : Fin 6, 1 ≤ Y.w i) ∧ 1 ≤ Y.d1 ∧ 1 ≤ Y.d2 ∧
       (∀ S : Finset (Fin 6), S.card = 5 → S.gcd Y.w = 1) ∧
-      (∀ S : Finset (Fin 6), S.card = 4 → S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2) ∧
-      ∀ S : Finset (Fin 6), S.card = 3 → S.gcd Y.w ∣ Y.d1 ∧ S.gcd Y.w ∣ Y.d2 := Iff.rfl
+      (∀ S : Finset (Fin 6), S.card = 4 → S.gcd Y.w ∣ Y.d1 ∧ S.gcd Y.w ∣ Y.d2) ∧
+      ∀ S : Finset (Fin 6), S.card = 3 → S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2 := Iff.rfl
 
 /-- Every coordinate weight of a well-formed complete intersection threefold is at least `1`. -/
 lemma IsWellFormed.w_pos {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
@@ -982,19 +982,25 @@ lemma IsWellFormed.w_pos {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsW
 lemma IsWellFormed.gcd_five {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
     {S : Finset (Fin 6)} (hS : S.card = 5) : S.gcd Y.w = 1 := hY.2.2.2.1 S hS
 
-/-- The gcd of any four ambient weights of a well-formed complete intersection divides `d1` or
-`d2`. -/
+/-- The gcd of any four ambient weights of a well-formed complete intersection divides both `d1`
+and `d2`. -/
 lemma IsWellFormed.gcd_four_dvd {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
     {S : Finset (Fin 6)} (hS : S.card = 4) :
-    S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2 := hY.2.2.2.2.1 S hS
+    S.gcd Y.w ∣ Y.d1 ∧ S.gcd Y.w ∣ Y.d2 := hY.2.2.2.2.1 S hS
 
-/-- The gcd of any three ambient weights of a well-formed complete intersection divides `d1`. -/
+/-- The gcd of any four ambient weights of a well-formed complete intersection divides `d1`. -/
 lemma IsWellFormed.gcd_dvd_d1 {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
-    {S : Finset (Fin 6)} (hS : S.card = 3) : S.gcd Y.w ∣ Y.d1 := (hY.2.2.2.2.2 S hS).1
+    {S : Finset (Fin 6)} (hS : S.card = 4) : S.gcd Y.w ∣ Y.d1 := (hY.gcd_four_dvd hS).1
 
-/-- The gcd of any three ambient weights of a well-formed complete intersection divides `d2`. -/
+/-- The gcd of any four ambient weights of a well-formed complete intersection divides `d2`. -/
 lemma IsWellFormed.gcd_dvd_d2 {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
-    {S : Finset (Fin 6)} (hS : S.card = 3) : S.gcd Y.w ∣ Y.d2 := (hY.2.2.2.2.2 S hS).2
+    {S : Finset (Fin 6)} (hS : S.card = 4) : S.gcd Y.w ∣ Y.d2 := (hY.gcd_four_dvd hS).2
+
+/-- The gcd of any three ambient weights of a well-formed complete intersection divides `d1` or
+`d2`. -/
+lemma IsWellFormed.gcd_three_dvd {Y : WeightedCompleteIntersectionThreefold} (hY : Y.IsWellFormed)
+    {S : Finset (Fin 6)} (hS : S.card = 3) :
+    S.gcd Y.w ∣ Y.d1 ∨ S.gcd Y.w ∣ Y.d2 := hY.2.2.2.2.2 S hS
 
 /-- Sum of the six ambient weights $\sum_{i=0}^5 w_i$. -/
 def weightSum (Y : WeightedCompleteIntersectionThreefold) : ℕ := ∑ i : Fin 6, Y.w i
@@ -1288,6 +1294,17 @@ lemma exists_weightedCompleteIntersection_witnesses :
    ⟨weightedCompleteIntersectionX46, weightedCompleteIntersectionX46_isFano⟩,
    ⟨weightedCompleteIntersectionX68, by
      rw [WeightedCompleteIntersectionThreefold.isFano_iff]; decide⟩⟩
+
+/-- Distinguishing well-formedness witnesses for codimension-$2$ complete intersections:
+$X_{4, 5} \subset \mathbb{P}(1, 1, 1, 2, 2, 2)$ is well-formed (its $3$-subset $\{2, 2, 2\}$ has
+$\gcd = 2 \mid 4$), whereas $X_{4, 5} \subset \mathbb{P}(1, 1, 2, 2, 2, 2)$ fails the $4$-subset
+condition ($\gcd(2, 2, 2, 2) = 2 \nmid 5$) and $X_{5, 7} \subset \mathbb{P}(1, 1, 1, 2, 2, 2)$
+fails the $3$-subset condition ($2 \nmid 5$ and $2 \nmid 7$). -/
+theorem weightedCompleteIntersection_isWellFormed_examples :
+    WeightedCompleteIntersectionThreefold.IsWellFormed ⟨![1, 1, 1, 2, 2, 2], 4, 5⟩ ∧
+    ¬ WeightedCompleteIntersectionThreefold.IsWellFormed ⟨![1, 1, 2, 2, 2, 2], 4, 5⟩ ∧
+    ¬ WeightedCompleteIntersectionThreefold.IsWellFormed ⟨![1, 1, 1, 2, 2, 2], 5, 7⟩ := by
+  refine ⟨?_, ?_, ?_⟩ <;> rw [WeightedCompleteIntersectionThreefold.isWellFormed_iff] <;> decide
 end WeightedCompleteIntersections
 
 end AlgebraicGeometry

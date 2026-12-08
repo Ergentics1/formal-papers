@@ -283,8 +283,9 @@ $i \mapsto d(x_i, z)$. -/
 theorem IsNearestNeighborEmbedding.dist_eq_orderStatistic {x : ι → α} {z : α} {σ : Fin m ↪ ι}
     (hσ : IsNearestNeighborEmbedding x z σ) (l : Fin m) :
     dist (x (σ l)) z =
-      Fintype.orderStatistic ⟨l.1, lt_of_lt_of_le l.2 hσ.le_card⟩ (fun i ↦ dist (x i) z) := by
-  symm; rw [Fintype.orderStatistic_eq_iff]
+      PaperLib.Fintype.orderStatistic ⟨l.1, lt_of_lt_of_le l.2 hσ.le_card⟩
+        (fun i ↦ dist (x i) z) := by
+  symm; rw [PaperLib.Fintype.orderStatistic_eq_iff]
   exact ⟨hσ.lt_card_filter_dist_le l, hσ.card_filter_dist_lt_le l⟩
 
 /-- Exact order-statistic equivalence: an embedding $\sigma : \mathrm{Fin}\,m \hookrightarrow \iota$
@@ -294,12 +295,13 @@ theorem isNearestNeighborEmbedding_iff_dist_eq_orderStatistic (x : ι → α) (z
     (σ : Fin m ↪ ι) :
     IsNearestNeighborEmbedding x z σ ↔
       ∀ l : Fin m, dist (x (σ l)) z =
-        Fintype.orderStatistic
+        PaperLib.Fintype.orderStatistic
           ⟨l.1, lt_of_lt_of_le l.2 (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
           (fun i ↦ dist (x i) z) := by
   refine ⟨fun hσ l ↦ hσ.dist_eq_orderStatistic l, fun h ↦ ?_⟩
   have hmono : Monotone (fun l : Fin m ↦ dist (x (σ l)) z) := fun l₁ l₂ hl ↦ by
-    dsimp only; rw [h l₁, h l₂]; exact Fintype.orderStatistic_mono (fun i ↦ dist (x i) z) hl
+    dsimp only; rw [h l₁, h l₂]
+    exact PaperLib.Fintype.orderStatistic_mono (fun i ↦ dist (x i) z) hl
   refine ⟨hmono, fun l j hj ↦ ?_⟩
   classical
   by_contra hlt; rw [not_le] at hlt
@@ -327,16 +329,16 @@ theorem isNearestNeighborEmbedding_iff_dist_eq_orderStatistic (x : ι → α) (z
     have hc : (insert j (S.map σ)).card = S.card + 1 := by
       rw [Finset.card_insert_of_notMem hj_not_map, Finset.card_map]
     have hle := Finset.card_le_card hins_sub; omega
-  have hos_le : Fintype.orderStatistic
+  have hos_le : PaperLib.Fintype.orderStatistic
       ⟨rk.1, lt_of_lt_of_le rk.2 (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
       (fun i ↦ dist (x i) z) ≤ dist (x j) z :=
-    (Fintype.orderStatistic_le_iff _ _ _).mpr hcard_ins
+    (PaperLib.Fintype.orderStatistic_le_iff _ _ _).mpr hcard_ins
   rw [← h rk] at hos_le; exact (not_le_of_gt hj_lt_rk) hos_le
 
 /-- Distance at rank $l$ along `nearestNeighborEmbedding` equals the $l$-th order statistic. -/
 @[simp] theorem dist_nearestNeighborEmbedding (hm : m ≤ Fintype.card ι) (x : ι → α) (z : α)
     (l : Fin m) : dist (x (nearestNeighborEmbedding hm x z l)) z =
-      Fintype.orderStatistic (l.castLE hm) (fun i ↦ dist (x i) z) :=
+      PaperLib.Fintype.orderStatistic (l.castLE hm) (fun i ↦ dist (x i) z) :=
   (isNearestNeighborEmbedding_nearestNeighborEmbedding hm x z).dist_eq_orderStatistic l
 
 /-- Under injective distances $i \mapsto d(x_i, z)$, every ordered $m$-nearest-neighbor embedding
@@ -353,7 +355,8 @@ theorem IsNearestNeighborEmbedding.dist_zero_eq_inf' {x : ι → α} {z : α}
     {σ : Fin (m + 1) ↪ ι} (hσ : IsNearestNeighborEmbedding x z σ) :
     dist (x (σ 0)) z = Finset.univ.inf' ⟨σ 0, Finset.mem_univ _⟩ (fun i ↦ dist (x i) z) := by
   have : Nonempty ι := ⟨σ 0⟩
-  rw [hσ.dist_eq_orderStatistic 0]; exact Fintype.orderStatistic_zero (fun i ↦ dist (x i) z)
+  rw [hσ.dist_eq_orderStatistic 0]
+  exact PaperLib.Fintype.orderStatistic_zero (fun i ↦ dist (x i) z)
 end FiniteExistenceAndOrderStatistic
 
 section RadialKernelSimilarity
@@ -636,7 +639,8 @@ theorem norm_knnSmoother_sub_le_orderStatistic_of_lipschitz [Fintype ι]
     {f : α → E} {y : ι → E} {L : ℝ} (hf : ∀ u : α, ‖f u - f z‖ ≤ L * dist u z)
     (hy : ∀ i : ι, y i = f (x i)) :
     ‖knnSmoother w y σ - f z‖ ≤
-      L * Fintype.orderStatistic ⟨m - 1, lt_of_lt_of_le (Nat.sub_lt hm Nat.one_pos) hσ.le_card⟩
+      L * PaperLib.Fintype.orderStatistic
+        ⟨m - 1, lt_of_lt_of_le (Nat.sub_lt hm Nat.one_pos) hσ.le_card⟩
         (fun i ↦ dist (x i) z) := by
   let lmax : Fin m := ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩
   have hbase := norm_knnSmoother_sub_le_of_lipschitz_nonneg σ hw_nonneg hw_sum hf hy
@@ -667,7 +671,8 @@ theorem norm_uniformKnnSmoother_sub_le_orderStatistic_of_lipschitz [Fintype ι]
     (hσ : IsNearestNeighborEmbedding x z σ) {f : α → E} {y : ι → E} {L : ℝ}
     (hf : ∀ u : α, ‖f u - f z‖ ≤ L * dist u z) (hy : ∀ i : ι, y i = f (x i)) :
     ‖uniformKnnSmoother y σ - f z‖ ≤
-      L * Fintype.orderStatistic ⟨m - 1, lt_of_lt_of_le (Nat.sub_lt hm Nat.one_pos) hσ.le_card⟩
+      L * PaperLib.Fintype.orderStatistic
+        ⟨m - 1, lt_of_lt_of_le (Nat.sub_lt hm Nat.one_pos) hσ.le_card⟩
         (fun i ↦ dist (x i) z) := by
   rw [uniformKnnSmoother_eq_knnSmoother]
   exact norm_knnSmoother_sub_le_orderStatistic_of_lipschitz hm hσ

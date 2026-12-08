@@ -5,29 +5,28 @@ public import PaperLib.Analysis.AnalyticOMinimality.PowerField.AnalyticStruct
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.UniformFinite
 
 /-!
-# Miller–Bianconi Valuation Property for `ℝ_an`-Bounded Restricted Power Models
+# Analytic Transfer Infrastructure for `ℝ_an`-Bounded Restricted Power Models
 
-This module proves the core valuation-theoretic engine behind the Miller–Bianconi pure
-power-field theorem (`Miller (1994)` / `Bianconi (2005)`):
+This module provides the o-minimality, syntactic transfer, and Puiseux-curve-selection lemmas
+used in the valuation-theoretic analysis of models of `realExpansionTheory
+(restrictedPowerFamily K)`:
 
 - `isStronglyOMinimal_restrictedPowerFamily`: `realExpansion (restrictedPowerFamily K)` is
   strongly o-minimal on `ℝ`.
 - `isOMinimal_of_models_restrictedPowerFamily`: every model `N ⊨ realExpansionTheory
   (restrictedPowerFamily K)` is o-minimal.
-- `exists_rat_valuation_of_not_mem_valGroup`: in any model `N ⊨ realExpansionTheory
-  (restrictedPowerFamily K)`, if `B ≼ N` is an elementary substructure, `b > 0` has Archimedean
-  valuation outside `v(B)`, and `g : N → N` is `B`-definable with `g b > 0`, then there exist
-  `a ∈ B` (`a > 0`), `m : ℤ`, and `k : ℕ` (`0 < k`) such that
-  `isPosUnitVal ((g b) ^ k / (a * b ^ m))`.
-
-The proof proceeds in three steps via Puiseux transfer to `ℝ_an`:
-1. Show `isPosUnitVal (g (2 * b) / g b)` (hence `isPosUnitVal (g (t * b) / g b)` for all `t > 0`),
-   ruling out superpolynomial doubling on `[b, 2 * t⁻¹ * b]` by Puiseux curve selection.
-2. Show `H(t) := stdPart (g (t * b) / g b)` equals `t ^ q` for a rational `q : ℚ`, using
-   multiplicativity from `stdPart_eq_on_cut_of_definableFun` and rationality of `log (H 2) / log 2`
-   from Puiseux curve selection on approximate doubling `(H 2 ± t)` over `[b, 2 * t⁻¹ * b]`.
-3. Write `q = m / k`, set `φ(x) := (g x) ^ k / x ^ m`, and show `v(φ b) ∈ v(B)` by applying
-   Step 1 to the `B`-definable local inverse `φ⁻¹` at `φ b`.
+- Syntactic formula combinators (`reConst`, `reAdd`, `reMul`, `reLe`, `reLt`, `reExLast`,
+  `reAllLast`, `reExSuffix`, `reEvalAtConst`), parameter extraction
+  (`exists_formula_graph_of_definableFun`), closure of `B`-definable unary functions under
+  field operations, and the cut-preservation lemma `mem_Icc_realEmbed_of_definable₁`.
+- Pure `ℝ_an` Puiseux transfer lemmas:
+  - `not_eventually_superpoly_doubling_analytic` (Lemma A): rules out superpolynomial doubling
+    in an `ℝ_an`-definable family of positive strictly increasing functions.
+  - `exists_rat_log_div_log_two_analytic` (Lemma B): deduces `Real.log lam / Real.log 2 ∈ ℚ`
+    from approximate doubling by `lam > 1` in an `ℝ_an`-definable family.
+- Syntactic witness formulas (`superpolyWitnessFormula`, `approxDoublingWitnessFormula`) and
+  their realization equivalences, together with `eq_rpow_of_mul_mono_or_anti` characterizing
+  positive multiplicative monotone/antitone functions on `(0, ∞)`.
 -/
 
 @[expose] public section
@@ -900,7 +899,7 @@ lemma exists_rat_log_div_log_two_analytic {m : ℕ} {lam : ℝ} (hlam : 1 < lam)
   have heq : Real.log lam / Real.log 2 = -(q : ℝ) := tendsto_nhds_unique hlim2 hlim1
   exact ⟨-q, by simpa only [Rat.cast_neg] using heq⟩
 
-/-! ### 5. Syntactic Transfer Formulas for Steps 1 and 2 -/
+/-! ### 5. Syntactic Transfer Formulas for Doubling Witnesses -/
 
 /-- Syntactic witness formula encoding superpolynomial doubling behavior of a definable graph. -/
 noncomputable def superpolyWitnessFormula (F : FunctionFamily) {m : ℕ}

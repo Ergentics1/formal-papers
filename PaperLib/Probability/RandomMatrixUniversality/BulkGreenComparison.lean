@@ -28,10 +28,10 @@ The proof integrates the coordinate-wise derivative from `BulkGreenDeriv` along
 -/
 
 public section
-
 noncomputable section
 
 open Complex Filter Function MeasureTheory ProbabilityTheory Set TauCeti.Probability Topology
+open PaperLib.Probability.RandomMatrixUniversality
 open scoped BigOperators ENNReal Matrix NNReal Matrix.Norms.L2Operator
 
 namespace ProbabilityTheory

@@ -1,9 +1,10 @@
 module
 
-public import PaperLib.RepresentationTheory.GeometricSatake.BadPrime
-public import TauCeti.LinearAlgebra.RootSystem.Duality
+public import PaperLib.LinearAlgebra.RootSystem.BadPrime.AffineCartan
 
 import Mathlib.Data.Nat.Squarefree
+import PaperLib.LinearAlgebra.RootSystem.BadPrime.BorelDeSiebenthal
+import PaperLib.LinearAlgebra.RootSystem.BadPrime.Embeddings
 
 /-!
 # Bad-Prime Products, Weyl Group Orders, and Centralizer Bad-Prime Closure
@@ -11,8 +12,9 @@ import Mathlib.Data.Nat.Squarefree
 This module develops explicit finite sets and squarefree products of Springer--Steinberg bad
 (torsion) primes on `TauCeti.DynkinType` and `Finset TauCeti.DynkinType`, Langlands/root-system
 duality invariance, Weyl group orders and the exact comparison between bad primes and Weyl prime
-divisors, and simple Lie algebra dimensions with Borel--de Siebenthal / Springer centralizer
-bad-prime monotonicity.
+divisors, and simple Lie algebra dimensions together with untwisted affine (extended) Cartan
+matrices, the Borel--de Siebenthal closed-subsystem relation, its complete classification, and
+Springer's centralizer bad-prime monotonicity.
 
 ## Main declarations
 
@@ -33,8 +35,13 @@ bad-prime monotonicity.
   Dynkin types (`B 2`, `F4`, `G2`) whose Weyl prime divisors coincide with their bad primes
   (`TauCeti.DynkinType.forall_prime_dvd_weylGroupOrder_iff_isBadPrime`).
 - `TauCeti.DynkinType.lieDim`, `TauCeti.DynkinType.IsTypeA`, `TauCeti.DynkinType.IsClassical`,
-  `TauCeti.DynkinType.IsAdmissibleCentralizerFactor`: simple Lie algebra dimensions, type-`A` and
-  classical family predicates, Borel--de Siebenthal / Springer centralizer admissibility, and
+  `TauCeti.DynkinType.affineMarks`, `TauCeti.DynkinType.extendedCartanMatrix`,
+  `TauCeti.DynkinType.IsOneStepCentralizerFactor`,
+  `TauCeti.DynkinType.IsAdmissibleCentralizerFactor`: simple Lie algebra dimensions, untwisted
+  affine Cartan matrices and marks (with `affineMarks_vecMul_extendedCartanMatrix` and
+  `isBadPrime_iff_exists_dvd_affineMarks`), Borel--de Siebenthal iterated proper subdiagram
+  deletion, its exact classification (`TauCeti.DynkinType.isAdmissibleCentralizerFactor_iff`),
+  failure of Langlands duality invariance (`not_isAdmissibleCentralizerFactor_dual_iff`), and
   Springer's bad-prime closure (`TauCeti.DynkinType.IsAdmissibleCentralizerFactor.isBadPrime`,
   `TauCeti.DynkinType.dvd_groupBadPrimeProd_of_admissibleCentralizerFactors`).
 -/
@@ -258,8 +265,10 @@ theorem groupBadPrimeFinset_union (factors₁ factors₂ : Finset DynkinType) :
       groupBadPrimeFinset factors₁ ∪ groupBadPrimeFinset factors₂ := by
   ext p
   simp only [mem_groupBadPrimeFinset_iff, Finset.mem_union]
-  exact ⟨fun ⟨t, ht, hp⟩ ↦ ht.elim (fun h ↦ Or.inl ⟨t, h, hp⟩) (fun h ↦ Or.inr ⟨t, h, hp⟩),
-    fun h ↦ h.elim (fun ⟨t, ht, hp⟩ ↦ ⟨t, Or.inl ht, hp⟩) (fun ⟨t, ht, hp⟩ ↦ ⟨t, Or.inr ht, hp⟩)⟩
+  exact ⟨fun ⟨t, ht, hp⟩ ↦ ht.elim (fun h ↦ Or.inl ⟨t, h, hp⟩)
+      (fun h ↦ Or.inr ⟨t, h, hp⟩),
+    fun h ↦ h.elim (fun ⟨t, ht, hp⟩ ↦ ⟨t, Or.inl ht, hp⟩)
+      (fun ⟨t, ht, hp⟩ ↦ ⟨t, Or.inr ht, hp⟩)⟩
 
 /-- Inserting a factor adjoins `t.badPrimeFinset` to `groupBadPrimeFinset factors`. -/
 @[simp, grind =]
@@ -303,7 +312,8 @@ theorem squarefree_groupBadPrimeProd (factors : Finset DynkinType) :
     Squarefree (groupBadPrimeProd factors) :=
   squarefree_prod_primes fun _ ↦ prime_of_mem_groupBadPrimeFinset
 
-/-- A prime `p` divides `groupBadPrimeProd factors` iff `p` is a bad prime of some `t ∈ factors`. -/
+/-- A prime `p` divides `groupBadPrimeProd factors` iff `p` is a bad prime of some
+`t ∈ factors`. -/
 theorem prime_dvd_groupBadPrimeProd_iff {factors : Finset DynkinType} {p : ℕ} (hp : p.Prime) :
     p ∣ groupBadPrimeProd factors ↔ ∃ t ∈ factors, t.IsBadPrime p := by
   rw [groupBadPrimeProd_def,
@@ -495,7 +505,8 @@ theorem badPrimeProd_dvd_weylGroupOrder {t : DynkinType} (ht : t.Valid) :
 
 private lemma prime_dvd_two_pow_three_iff {p : ℕ} (hp : p.Prime) : p ∣ 8 ↔ p = 2 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; decide⟩
-  exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow (show p ∣ 2 ^ 3 from h))
+  exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp
+    (hp.dvd_of_dvd_pow (show p ∣ 2 ^ 3 from h))
 
 private lemma prime_dvd_1152_iff {p : ℕ} (hp : p.Prime) : p ∣ 1152 ↔ p = 2 ∨ p = 3 := by
   refine ⟨fun h ↦ ?_, by rintro (rfl | rfl) <;> decide⟩
@@ -567,7 +578,8 @@ theorem forall_prime_dvd_weylGroupOrder_iff_isBadPrime {t : DynkinType} (ht : t.
 
 /-! ### 4. Simple Lie algebra dimensions and Borel--de Siebenthal / Springer centralizers -/
 
-/-- The dimension `dim 𝔤(Φ) = rank(Φ) + |Φ|` of the simple Lie algebra / algebraic group attached
+/-- The dimension `dim 𝔤(Φ) = rank(Φ) + |Φ|` of the simple Lie algebra / algebraic group
+attached
 to a Dynkin type: `n * (n + 2)` for `A n`, `n * (2 * n + 1)` for `B n` and `C n`,
 `n * (2 * n - 1)` for `D n` (`1 ≤ n`), `78` for `E6`, `133` for `E7`, `248` for `E8`, `52` for
 `F4`, and `14` for `G2`. -/
@@ -746,96 +758,201 @@ theorem IsTypeA.isClassical {t : DynkinType} (h : t.IsTypeA) : t.IsClassical := 
 theorem isClassical_dual_iff (t : DynkinType) : t.dual.IsClassical ↔ t.IsClassical := by
   cases t <;> simp
 
-/-- Borel--de Siebenthal / Springer centralizer admissibility: `child` is an admissible simple
-factor of a centralizer (or closed reductive subgroup of maximal rank) in `parent` if
-`child.lieDim ≤ parent.lieDim`, type-`A` parents have only type-`A` factors, and classical parents
-(`A`, `B`, `C`, `D`) have only classical factors. -/
-def IsAdmissibleCentralizerFactor (parent child : DynkinType) : Prop :=
-  child.lieDim ≤ parent.lieDim ∧
-    (parent.IsTypeA → child.IsTypeA) ∧
-    (parent.IsClassical → child.IsClassical)
 
-/-- Definitional unfolding of `TauCeti.DynkinType.IsAdmissibleCentralizerFactor`. -/
-theorem isAdmissibleCentralizerFactor_def (parent child : DynkinType) :
-    IsAdmissibleCentralizerFactor parent child =
-      (child.lieDim ≤ parent.lieDim ∧
-        (parent.IsTypeA → child.IsTypeA) ∧
-        (parent.IsClassical → child.IsClassical)) :=
-  rfl
+/-! ### 4b. Exact Borel--de Siebenthal classification and bad-prime closure -/
 
-/-- Characterization of `IsAdmissibleCentralizerFactor parent child`. -/
-@[simp, grind =]
+/-- **Exact Borel--de Siebenthal classification of centralizer factors**:
+`IsAdmissibleCentralizerFactor parent child` holds if and only if either `parent = child`, or both
+are valid Dynkin types lying in the exact Borel--de Siebenthal closed-subsystem hierarchy. -/
 theorem isAdmissibleCentralizerFactor_iff (parent child : DynkinType) :
     IsAdmissibleCentralizerFactor parent child ↔
-      child.lieDim ≤ parent.lieDim ∧
-        (parent.IsTypeA → child.IsTypeA) ∧
-        (parent.IsClassical → child.IsClassical) :=
-  Iff.rfl
+      parent = child ∨
+        (parent.Valid ∧ child.Valid ∧
+          match parent, child with
+          | .A n, .A m => m ≤ n
+          | .B n, .A m => m + 1 ≤ n ∨ (n = 3 ∧ m = 3)
+          | .B n, .B m => m ≤ n
+          | .B n, .D m => m ≤ n
+          | .C n, .A m => m + 1 ≤ n
+          | .C _, .B m => m = 2
+          | .C n, .C m => m ≤ n
+          | .D n, .A m => m + 1 ≤ n
+          | .D n, .D m => m ≤ n
+          | .E6, .A m => m ≤ 5
+          | .E6, .D m => m ≤ 5
+          | .E6, .E6 => True
+          | .E7, .A m => m ≤ 7
+          | .E7, .D m => m ≤ 6
+          | .E7, .E6 | .E7, .E7 => True
+          | .E8, .A m => m ≤ 8
+          | .E8, .D m => m ≤ 8
+          | .E8, .E6 | .E8, .E7 | .E8, .E8 => True
+          | .F4, .A m => m ≤ 3
+          | .F4, .B m => m ≤ 4
+          | .F4, .C m => m = 3
+          | .F4, .D m => m = 4
+          | .F4, .F4 => True
+          | .G2, .A m => m ≤ 2
+          | .G2, .G2 => True
+          | _, _ => False) := by
+  change IsAdmissibleCentralizerFactor parent child ↔
+    BorelDeSiebenthal.IsBorelDeSiebenthalClass parent child
+  refine ⟨fun h ↦ ?_, BorelDeSiebenthal.isAdmissibleCentralizerFactor_of_class⟩
+  induction h with
+  | refl => exact Or.inl rfl
+  | tail _ hstep ih =>
+    exact BorelDeSiebenthal.isBorelDeSiebenthalClass_trans ih
+      (BorelDeSiebenthal.isBorelDeSiebenthalClass_of_oneStep hstep)
 
-/-- Decidability of `TauCeti.DynkinType.IsAdmissibleCentralizerFactor`. -/
+/-- Computable decidability of `TauCeti.DynkinType.IsAdmissibleCentralizerFactor`, obtained from
+the exact Borel--de Siebenthal classification `isAdmissibleCentralizerFactor_iff`. -/
 instance instDecidableRelIsAdmissibleCentralizerFactor (parent : DynkinType) :
     DecidablePred (IsAdmissibleCentralizerFactor parent) := fun child ↦
-  inferInstanceAs
-    (Decidable
-      (child.lieDim ≤ parent.lieDim ∧
-        (parent.IsTypeA → child.IsTypeA) ∧
-        (parent.IsClassical → child.IsClassical)))
+  decidable_of_iff
+    ((match parent, child with
+      | .A n, .A m => decide (n = m) || decide (1 ≤ n ∧ 1 ≤ m ∧ m ≤ n)
+      | .B n, .A m => decide (2 ≤ n ∧ 1 ≤ m ∧ (m + 1 ≤ n ∨ (n = 3 ∧ m = 3)))
+      | .B n, .B m => decide (n = m) || decide (2 ≤ n ∧ 2 ≤ m ∧ m ≤ n)
+      | .B n, .D m => decide (2 ≤ n ∧ 4 ≤ m ∧ m ≤ n)
+      | .C n, .A m => decide (3 ≤ n ∧ 1 ≤ m ∧ m + 1 ≤ n)
+      | .C n, .B m => decide (3 ≤ n ∧ 2 ≤ m ∧ m = 2)
+      | .C n, .C m => decide (n = m) || decide (3 ≤ n ∧ 3 ≤ m ∧ m ≤ n)
+      | .D n, .A m => decide (4 ≤ n ∧ 1 ≤ m ∧ m + 1 ≤ n)
+      | .D n, .D m => decide (n = m) || decide (4 ≤ n ∧ 4 ≤ m ∧ m ≤ n)
+      | .E6, .A m => decide (1 ≤ m ∧ m ≤ 5)
+      | .E6, .D m => decide (4 ≤ m ∧ m ≤ 5)
+      | .E6, .E6 => true
+      | .E7, .A m => decide (1 ≤ m ∧ m ≤ 7)
+      | .E7, .D m => decide (4 ≤ m ∧ m ≤ 6)
+      | .E7, .E6 | .E7, .E7 => true
+      | .E8, .A m => decide (1 ≤ m ∧ m ≤ 8)
+      | .E8, .D m => decide (4 ≤ m ∧ m ≤ 8)
+      | .E8, .E6 | .E8, .E7 | .E8, .E8 => true
+      | .F4, .A m => decide (1 ≤ m ∧ m ≤ 3)
+      | .F4, .B m => decide (2 ≤ m ∧ m ≤ 4)
+      | .F4, .C m => decide (3 ≤ m ∧ m = 3)
+      | .F4, .D m => decide (4 ≤ m ∧ m = 4)
+      | .F4, .F4 => true
+      | .G2, .A m => decide (1 ≤ m ∧ m ≤ 2)
+      | .G2, .G2 => true
+      | _, _ => false) = true)
+    (by
+      rw [isAdmissibleCentralizerFactor_iff]
+      cases parent <;> cases child <;> simp)
 
-/-- Reflexivity of `IsAdmissibleCentralizerFactor`. -/
-theorem IsAdmissibleCentralizerFactor.refl (t : DynkinType) :
-    IsAdmissibleCentralizerFactor t t :=
-  ⟨le_rfl, id, id⟩
+/-- Every Borel--de Siebenthal centralizer factor satisfies `child.rank ≤ parent.rank`. -/
+theorem IsAdmissibleCentralizerFactor.rank_le {parent child : DynkinType}
+    (hadm : IsAdmissibleCentralizerFactor parent child) : child.rank ≤ parent.rank := by
+  induction hadm with
+  | refl => exact le_rfl
+  | tail _ hstep ih => exact (BorelDeSiebenthal.rank_le_of_oneStep hstep).trans ih
 
-/-- Transitivity of `IsAdmissibleCentralizerFactor`. -/
-theorem IsAdmissibleCentralizerFactor.trans {t₁ t₂ t₃ : DynkinType}
-    (h₁₂ : IsAdmissibleCentralizerFactor t₁ t₂) (h₂₃ : IsAdmissibleCentralizerFactor t₂ t₃) :
-    IsAdmissibleCentralizerFactor t₁ t₃ :=
-  ⟨h₂₃.1.trans h₁₂.1, fun hA ↦ h₂₃.2.1 (h₁₂.2.1 hA), fun hC ↦ h₂₃.2.2 (h₁₂.2.2 hC)⟩
+/-- Every Borel--de Siebenthal centralizer factor satisfies `child.lieDim ≤ parent.lieDim`. -/
+theorem IsAdmissibleCentralizerFactor.lieDim_le {parent child : DynkinType}
+    (hadm : IsAdmissibleCentralizerFactor parent child) : child.lieDim ≤ parent.lieDim := by
+  rw [isAdmissibleCentralizerFactor_iff] at hadm
+  rcases hadm with rfl | ⟨hpv, hcv, hrel⟩
+  · exact le_rfl
+  · cases parent with
+    | A n =>
+      cases child with
+      | A m => simp_all; nlinarith
+      | _ => simp_all
+    | B n =>
+      cases child with
+      | A m =>
+        rcases hrel with h | ⟨rfl, rfl⟩
+        · simp_all; nlinarith
+        · decide
+      | B m => simp_all; nlinarith
+      | D m =>
+        simp_all
+        have hm1 : 1 ≤ m := by omega
+        nlinarith [Nat.sub_add_cancel hm1]
+      | _ => simp_all
+    | C n =>
+      cases child with
+      | A m | B m | C m => simp_all; nlinarith
+      | _ => simp_all
+    | D n =>
+      cases child with
+      | A m =>
+        simp_all
+        have hn1 : 1 ≤ n := by omega
+        nlinarith [Nat.sub_add_cancel hn1]
+      | D m =>
+        simp_all
+        have hn1 : 1 ≤ n := by omega
+        have hm1 : 1 ≤ m := by omega
+        nlinarith [Nat.sub_add_cancel hn1, Nat.sub_add_cancel hm1]
+      | _ => simp_all
+    | E6 =>
+      cases child with
+      | A m => simp_all; nlinarith
+      | D m =>
+        simp_all
+        have hm1 : 1 ≤ m := by omega
+        nlinarith [Nat.sub_add_cancel hm1]
+      | _ => simp_all
+    | E7 =>
+      cases child with
+      | A m => simp_all; nlinarith
+      | D m =>
+        simp_all
+        have hm1 : 1 ≤ m := by omega
+        nlinarith [Nat.sub_add_cancel hm1]
+      | _ => simp_all
+    | E8 =>
+      cases child with
+      | A m => simp_all; nlinarith
+      | D m =>
+        simp_all
+        have hm1 : 1 ≤ m := by omega
+        nlinarith [Nat.sub_add_cancel hm1]
+      | _ => simp_all
+    | F4 =>
+      cases child with
+      | A m | B m => simp_all; nlinarith
+      | _ => simp_all
+    | G2 =>
+      cases child with
+      | A m => simp_all; nlinarith
+      | _ => simp_all
 
-/-- Langlands/root-system duality invariance of `IsAdmissibleCentralizerFactor`. -/
-@[grind =]
-theorem isAdmissibleCentralizerFactor_dual_iff (parent child : DynkinType) :
-    IsAdmissibleCentralizerFactor parent.dual child.dual ↔
-      IsAdmissibleCentralizerFactor parent child := by
-  simp
+/-- Every Borel--de Siebenthal centralizer factor of a type-`A` parent is of type `A`. -/
+theorem IsAdmissibleCentralizerFactor.isTypeA {parent child : DynkinType}
+    (hadm : IsAdmissibleCentralizerFactor parent child) (hA : parent.IsTypeA) : child.IsTypeA := by
+  rw [isAdmissibleCentralizerFactor_iff] at hadm
+  rcases hadm with rfl | ⟨_, _, hrel⟩
+  · exact hA
+  · cases parent <;> cases child <;> simp_all
 
-/-- **Springer's centralizer bad-prime monotonicity theorem**: if `child` is an admissible
+/-- Every Borel--de Siebenthal centralizer factor of a classical parent is classical. -/
+theorem IsAdmissibleCentralizerFactor.isClassical {parent child : DynkinType}
+    (hadm : IsAdmissibleCentralizerFactor parent child) (hCl : parent.IsClassical) :
+    child.IsClassical := by
+  rw [isAdmissibleCentralizerFactor_iff] at hadm
+  rcases hadm with rfl | ⟨_, _, hrel⟩
+  · exact hCl
+  · cases parent <;> cases child <;> simp_all
+
+/-- Every Borel--de Siebenthal centralizer factor of a simply-laced parent is simply laced. -/
+theorem IsAdmissibleCentralizerFactor.isSimplyLaced {parent child : DynkinType}
+    (hadm : IsAdmissibleCentralizerFactor parent child) (hsl : parent.IsSimplyLaced) :
+    child.IsSimplyLaced := by
+  induction hadm with
+  | refl => exact hsl
+  | tail _ hstep ih => exact BorelDeSiebenthal.isSimplyLaced_of_oneStep hstep ih
+
+/-- **Springer's centralizer bad-prime monotonicity theorem**: if `child` is a Borel--de Siebenthal
 centralizer factor of `parent`, then every bad prime of `child` is a bad prime of `parent`. -/
 theorem IsAdmissibleCentralizerFactor.isBadPrime {parent child : DynkinType} {p : ℕ}
     (hadm : IsAdmissibleCentralizerFactor parent child) (hp : child.IsBadPrime p) :
     parent.IsBadPrime p := by
-  obtain ⟨hdim, hA, hClass⟩ := hadm
-  cases parent with
-  | A n =>
-    obtain ⟨m, rfl⟩ := (isTypeA_iff_exists child).mp (hA (isTypeA_A n))
-    exact (not_isBadPrime_A m p hp).elim
-  | B n =>
-    have hcl := hClass (isClassical_B n)
-    cases child <;> simp_all
-  | C n =>
-    have hcl := hClass (isClassical_C n)
-    cases child <;> simp_all
-  | D n =>
-    have hcl := hClass (isClassical_D n)
-    cases child <;> simp_all
-  | E6 =>
-    cases child with
-    | E8 => simp only [lieDim_E8, lieDim_E6] at hdim; omega
-    | _ => simp_all
-  | E7 =>
-    cases child with
-    | E8 => simp only [lieDim_E8, lieDim_E7] at hdim; omega
-    | _ => simp_all
-  | F4 =>
-    cases child with
-    | E8 => simp only [lieDim_E8, lieDim_F4] at hdim; omega
-    | _ => simp_all
-  | G2 =>
-    cases child with
-    | E8 => simp only [lieDim_E8, lieDim_G2] at hdim; omega
-    | _ => simp_all
-  | E8 =>
-    cases child <;> simp_all <;> tauto
+  rw [isAdmissibleCentralizerFactor_iff] at hadm
+  rcases hadm with rfl | ⟨_, _, hrel⟩
+  · exact hp
+  · cases parent <;> cases child <;> simp_all <;> tauto
 
 /-- Single-factor divisibility under `IsAdmissibleCentralizerFactor`: `child.badPrimeProd` divides
 `parent.badPrimeProd`. -/
@@ -908,7 +1025,8 @@ theorem not_forall_prime_dvd_weylGroupOrder_E6 :
   rw [forall_prime_dvd_weylGroupOrder_iff_isBadPrime valid_E6]
   simp
 
-/-- Negative witness: `E8` has `7 ∣ |W(E₈)| = 696729600` while `7` is not a bad prime of `E8`. -/
+/-- Negative witness: `E8` has `7 ∣ |W(E₈)| = 696729600` while `7` is not a bad prime of
+`E8`. -/
 theorem not_forall_prime_dvd_weylGroupOrder_E8 :
     ¬ ∀ p, p.Prime → (p ∣ E8.weylGroupOrder ↔ E8.IsBadPrime p) := by
   rw [forall_prime_dvd_weylGroupOrder_iff_isBadPrime valid_E8]
@@ -928,18 +1046,54 @@ theorem groupBadPrimeProd_E6_G2 : groupBadPrimeProd {.E6, .G2} = 6 := by
 theorem groupBadPrimeProd_E8_singleton : groupBadPrimeProd {.E8} = 30 := by
   simp
 
-/-- Positive centralizer admissibility witness: `E6` is an admissible centralizer factor of `E7`
-(`78 ≤ 133`). -/
+/-- Positive centralizer witness: `E6` is a Borel--de Siebenthal centralizer factor of `E7`. -/
 theorem isAdmissibleCentralizerFactor_E7_E6 : IsAdmissibleCentralizerFactor .E7 .E6 := by decide
 
-/-- Negative centralizer admissibility witness: `E8` is not an admissible centralizer factor of `E7`
-(`248 > 133`). -/
+/-- Positive centralizer witness: `D 4` is the long-root closed subsystem of `B 4`. -/
+theorem isAdmissibleCentralizerFactor_B4_D4 : IsAdmissibleCentralizerFactor (.B 4) (.D 4) := by
+  decide
+
+/-- Positive two-step Borel--de Siebenthal witness: `D 4` is a closed subsystem of `F4` via
+`F4 → B 4 → D 4`. -/
+theorem isAdmissibleCentralizerFactor_F4_D4 : IsAdmissibleCentralizerFactor .F4 (.D 4) := by
+  decide
+
+/-- Negative centralizer witness: `E8` is not a centralizer factor of `E7`. -/
 theorem not_isAdmissibleCentralizerFactor_E7_E8 : ¬ IsAdmissibleCentralizerFactor .E7 .E8 := by
   decide
 
-/-- Negative centralizer admissibility witness: `G2` (`dim = 14`) is not an admissible centralizer
-factor of classical `B 3` (`dim = 21`). -/
+/-- Negative centralizer witness: `G2` is not a centralizer factor of `B 3`. -/
 theorem not_isAdmissibleCentralizerFactor_B3_G2 : ¬ IsAdmissibleCentralizerFactor (.B 3) .G2 := by
   decide
+
+/-- Negative centralizer witness: `A 5` (rank `5`) is not a centralizer factor of `B 4`
+(rank `4`). -/
+theorem not_isAdmissibleCentralizerFactor_B4_A5 : ¬ IsAdmissibleCentralizerFactor (.B 4) (.A 5) :=
+  by decide
+
+/-- Negative centralizer witness: `B 2` is not a centralizer factor of `G2`. -/
+theorem not_isAdmissibleCentralizerFactor_G2_B2 : ¬ IsAdmissibleCentralizerFactor .G2 (.B 2) := by
+  decide
+
+/-- Negative centralizer witness: non-simply-laced `F4` is not a centralizer factor of
+simply-laced `E6`. -/
+theorem not_isAdmissibleCentralizerFactor_E6_F4 : ¬ IsAdmissibleCentralizerFactor .E6 .F4 := by
+  decide
+
+/-- Negative centralizer witness: `D 4` is not a closed centralizer subsystem of `C 4` (the short
+roots of `C 4` are not closed under root addition). -/
+theorem not_isAdmissibleCentralizerFactor_C4_D4 : ¬ IsAdmissibleCentralizerFactor (.C 4) (.D 4) :=
+  by decide
+
+/-- **Failure of Langlands duality invariance for Borel--de Siebenthal centralizers**: `D 4` is a
+closed centralizer subsystem of `B 4`, whereas `(D 4).dual = D 4` is not a closed centralizer
+subsystem of `(B 4).dual = C 4`. -/
+theorem not_isAdmissibleCentralizerFactor_dual_iff :
+    ¬ ∀ parent child : DynkinType,
+      IsAdmissibleCentralizerFactor parent.dual child.dual ↔
+        IsAdmissibleCentralizerFactor parent child := by
+  intro h
+  exact not_isAdmissibleCentralizerFactor_C4_D4
+    ((h (.B 4) (.D 4)).mpr isAdmissibleCentralizerFactor_B4_D4)
 
 end TauCeti.DynkinType

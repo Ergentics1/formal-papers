@@ -716,8 +716,9 @@ local biholomorphism `Ψ : W → M` (`w₀ ∈ W`, `w₀.1 = 0`, `Ψ w₀ = x₀
 3. `‖D^k (H_{Ψ^* σ})_{a b}(0)‖ ≤ C_geom` for all `k ≤ 3` and `a, b : Fin n`;
 4. for any `f ∈ C^∞(M, ℝ)` with `C³` cover bound `C_f ≥ 0`, `‖D^k (f ∘ Ψ)(0)‖ ≤ C_fun * C_f`
    for all `k ≤ 3`. -/
-theorem exists_simultaneous_kahler_normal_coords {n : ℕ} (cov : HolomorphicCover E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
+    {n : ℕ} (cov : HolomorphicCover E M n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {r c₀ C₀ C_H : ℝ} (hr1 : 1 ≤ r) (hr2 : r ≤ 2) (hc₀ : 0 < c₀) (hCH : 1 ≤ C_H)
     (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ r →
       (∀ v : Fin n → ℂ,
@@ -727,7 +728,7 @@ theorem exists_simultaneous_kahler_normal_coords {n : ℕ} (cov : HolomorphicCov
         ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤
           C_H)) :
     ∃ C_geom C_fun : ℝ, 0 < C_geom ∧ 0 < C_fun ∧
-      ∀ (x₀ : M) (τ : SmoothTwoForm 𝓘(ℝ, E) M) (_hτ : τ.IsKahler E),
+      ∀ (x₀ : M) (τ : SmoothTwoForm 𝓘(ℝ, E) M) (_hτ : τ.IsKahlerForm E),
         ∃ (W : Opens (Fin n → ℂ)) (w₀ : W) (Ψ : W → M)
           (hΨ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ Ψ) (lam : Fin n → ℝ),
           w₀.1 = 0 ∧ Ψ w₀ = x₀ ∧ (∀ j, 0 < lam j) ∧
@@ -768,8 +769,8 @@ theorem exists_simultaneous_kahler_normal_coords {n : ℕ} (cov : HolomorphicCov
   have hz₀_le : ‖z₀.1‖ ≤ r := hz₀_lt.le.trans hr1
   let σi := cov.pullbackForm σ i
   let τi := cov.pullbackForm τ i
-  have hσi : σi.IsKahler (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
-  have hτi : τi.IsKahler (Fin n → ℂ) := cov.pullbackForm_isKahler hτ i
+  have hσi : σi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
+  have hτi : τi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hτ i
   obtain ⟨hell_z₀, hder_z₀⟩ := hcov_bounds i z₀ hz₀_le
   -- Step 1: Simultaneous diagonalization at `z₀`.
   obtain ⟨L, lam, hlam_pos, hL_H, hL_Ht, hL_op, hL_ent⟩ :=
@@ -839,7 +840,7 @@ theorem exists_simultaneous_kahler_normal_coords {n : ℕ} (cov : HolomorphicCov
     exact fun u ↦ P.isLocalDiffeomorphAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ (mem_univ u)
   let σ₁ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U1 :=
     SmoothForm.mpullback A_aff (hA_aff_ld.restrictScalars ℝ).contMDiff σi
-  have hσ₁ : σ₁.IsKahler (Fin n → ℂ) := hσi.mpullback_of_isLocalDiffeomorph hA_aff_ld
+  have hσ₁ : σ₁.IsKahlerForm (Fin n → ℂ) := hσi.mpullback_of_isLocalDiffeomorph hA_aff_ld
   have hJ_aff (u : U1) : holoJac A_aff u = L := by
     ext r s
     rw [holoJac_apply]

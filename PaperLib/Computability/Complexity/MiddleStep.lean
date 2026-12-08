@@ -39,9 +39,10 @@ partial state-transition systems (`StateTransition`), over universe-polymorphic 
    `Digraph.SavitchReach` and `Digraph.savitchDec` bridges respecting `Digraph.reverse` and
    spanning subdigraph order; deterministic `StateTransition` bridges connecting
    `SavitchReach (fun a b ↦ b ∈ f a) k` with `(flip bind f)^[j]` and `StateTransition.EvalsToInTime`
-   at horizon `2 ^ k`; and the canonical directed path `Digraph.directedPath n` on `Fin (n + 1)`,
-   establishing exact horizon separation at every depth `k : ℕ` on `Fin (2 ^ k + 2)` between
-   reachable midpoint `2 ^ k` (depth `k`) and endpoint `2 ^ k + 1` (requiring depth `k + 1`).
+   at horizon `2 ^ k`; and the canonical directed path `Digraph.directedPathSucc n` on
+   `Fin (n + 1)`, establishing exact horizon separation at every depth `k : ℕ` on
+   `Fin (2 ^ k + 2)` between reachable midpoint `2 ^ k` (depth `k`) and endpoint `2 ^ k + 1`
+   (requiring depth `k + 1`).
 
 ## Main declarations
 
@@ -57,7 +58,7 @@ partial state-transition systems (`StateTransition`), over universe-polymorphic 
   `Relation.exists_reachesExact_lt_card_of_reflTransGen`,
   `Relation.savitchReach_iff_reflTransGen_of_card_le`,
   `Relation.savitchReach_clog_iff_reflTransGen`
-- `Digraph.SavitchReach`, `Digraph.savitchDec`, `Digraph.directedPath`,
+- `Digraph.SavitchReach`, `Digraph.savitchDec`, `Digraph.directedPathSucc`,
   `Digraph.reachesExact_directedPath_iff`, `Digraph.reachesWithin_directedPath_iff`,
   `Digraph.not_savitchReach_directedPath_last`, `Digraph.savitchReach_succ_directedPath_last`
 - `StateTransition.nonempty_evalsToInTime_some_iff_reachesWithin`,
@@ -729,27 +730,27 @@ end SavitchDigraph
 section DirectedPath
 /-- The canonical directed path graph on `n + 1` vertices `Fin (n + 1)`, with directed arcs
 `i → i + 1` (`j.val = i.val + 1`) for `0 ≤ i < n`. -/
-def directedPath (n : ℕ) : Digraph (Fin (n + 1)) where
+def directedPathSucc (n : ℕ) : Digraph (Fin (n + 1)) where
   Adj i j := j.val = i.val + 1
 
-/-- Definitional unfolding of `Digraph.directedPath`. -/
-lemma directedPath_def (n : ℕ) :
-    directedPath n = ⟨fun i j : Fin (n + 1) ↦ j.val = i.val + 1⟩ := rfl
+/-- Definitional unfolding of `Digraph.directedPathSucc`. -/
+lemma directedPathSucc_def (n : ℕ) :
+    directedPathSucc n = ⟨fun i j : Fin (n + 1) ↦ j.val = i.val + 1⟩ := rfl
 
-/-- Adjacency characterization of `Digraph.directedPath`: `(directedPath n).Adj i j` holds iff
-`j.val = i.val + 1`. -/
+/-- Adjacency characterization of `Digraph.directedPathSucc`:
+`(directedPathSucc n).Adj i j` holds iff `j.val = i.val + 1`. -/
 @[simp, grind =]
-theorem directedPath_adj {n : ℕ} (i j : Fin (n + 1)) :
-    (directedPath n).Adj i j ↔ j.val = i.val + 1 := .rfl
+theorem directedPathSucc_adj {n : ℕ} (i j : Fin (n + 1)) :
+    (directedPathSucc n).Adj i j ↔ j.val = i.val + 1 := .rfl
 
-/-- Decidable adjacency on `Digraph.directedPath n`. -/
-instance instDecidableRelDirectedPathAdj (n : ℕ) : DecidableRel (directedPath n).Adj :=
+/-- Decidable adjacency on `Digraph.directedPathSucc n`. -/
+instance instDecidableRelDirectedPathAdj (n : ℕ) : DecidableRel (directedPathSucc n).Adj :=
   fun i j ↦ inferInstanceAs (Decidable (j.val = i.val + 1))
 
-/-- Exact `m`-step reachability in `directedPath n` shifts vertex indices by exactly `m`. -/
+/-- Exact `m`-step reachability in `directedPathSucc n` shifts vertex indices by exactly `m`. -/
 @[simp, grind =]
 theorem reachesExact_directedPath_iff {n m : ℕ} (i j : Fin (n + 1)) :
-    Relation.ReachesExact (directedPath n).Adj m i j ↔ j.val = i.val + m := by
+    Relation.ReachesExact (directedPathSucc n).Adj m i j ↔ j.val = i.val + m := by
   induction m generalizing i with
   | zero =>
     simp [Fin.ext_iff, eq_comm]
@@ -757,7 +758,7 @@ theorem reachesExact_directedPath_iff {n m : ℕ} (i j : Fin (n + 1)) :
     rw [Relation.reachesExact_succ]
     constructor
     · rintro ⟨z, hiz, hzj⟩
-      rw [directedPath_adj] at hiz
+      rw [directedPathSucc_adj] at hiz
       rw [ih z, hiz] at hzj
       omega
     · intro hjm
@@ -769,11 +770,12 @@ theorem reachesExact_directedPath_iff {n m : ℕ} (i j : Fin (n + 1)) :
       dsimp only
       omega
 
-/-- At-most-`m`-step reachability in `directedPath n` characterizes forward intervals of length at
-most `m`: `i.val ≤ j.val ∧ j.val ≤ i.val + m`. -/
+/-- At-most-`m`-step reachability in `directedPathSucc n` characterizes forward intervals of length
+at most `m`: `i.val ≤ j.val ∧ j.val ≤ i.val + m`. -/
 @[grind =]
 theorem reachesWithin_directedPath_iff {n m : ℕ} (i j : Fin (n + 1)) :
-    Relation.ReachesWithin (directedPath n).Adj m i j ↔ i.val ≤ j.val ∧ j.val ≤ i.val + m := by
+    Relation.ReachesWithin (directedPathSucc n).Adj m i j ↔
+      i.val ≤ j.val ∧ j.val ≤ i.val + m := by
   rw [Relation.reachesWithin_iff]
   constructor
   · rintro ⟨ℓ, hℓm, hℓ⟩
@@ -782,50 +784,52 @@ theorem reachesWithin_directedPath_iff {n m : ℕ} (i j : Fin (n + 1)) :
   · rintro ⟨hij, hjm⟩
     exact ⟨j.val - i.val, by omega, (reachesExact_directedPath_iff i j).mpr (by omega)⟩
 
-/-- Full reflexive-transitive reachability in `directedPath n` coincides with the standard order
+/-- Full reflexive-transitive reachability in `directedPathSucc n` coincides with the standard order
 `i ≤ j` on `Fin (n + 1)`. -/
 @[simp, grind =]
 theorem reflTransGen_directedPath_iff {n : ℕ} (i j : Fin (n + 1)) :
-    Relation.ReflTransGen (directedPath n).Adj i j ↔ i ≤ j := by
+    Relation.ReflTransGen (directedPathSucc n).Adj i j ↔ i ≤ j := by
   rw [Relation.reflTransGen_iff_exists_reachesExact]
   simp only [reachesExact_directedPath_iff, Fin.le_iff_val_le_val]
   exact ⟨fun ⟨m, hm⟩ ↦ by omega, fun hij ↦ ⟨j.val - i.val, by omega⟩⟩
 
-/-- Savitch reachability at depth `k` in `directedPath n` holds iff `i ≤ j` and
+/-- Savitch reachability at depth `k` in `directedPathSucc n` holds iff `i ≤ j` and
 `j.val ≤ i.val + 2 ^ k`. -/
 theorem savitchReach_directedPath_iff {n k : ℕ} (i j : Fin (n + 1)) :
-    (directedPath n).SavitchReach k i j ↔ i.val ≤ j.val ∧ j.val ≤ i.val + 2 ^ k := by
+    (directedPathSucc n).SavitchReach k i j ↔ i.val ≤ j.val ∧ j.val ≤ i.val + 2 ^ k := by
   rw [savitchReach_iff_reachesWithin, reachesWithin_directedPath_iff]
 
-/-- On the directed path `directedPath (2 ^ k + 1)` with `2 ^ k + 2` vertices (`Fin (2 ^ k + 2)`),
-the terminal vertex `Fin.last (2 ^ k + 1)` is reachable from `0` in `2 ^ k + 1` steps. -/
+/-- On the directed path `directedPathSucc (2 ^ k + 1)` with `2 ^ k + 2` vertices
+(`Fin (2 ^ k + 2)`), the terminal vertex `Fin.last (2 ^ k + 1)` is reachable from `0` in
+`2 ^ k + 1` steps. -/
 theorem reflTransGen_directedPath_zero_last (k : ℕ) :
-    Relation.ReflTransGen (directedPath (2 ^ k + 1)).Adj 0 (Fin.last (2 ^ k + 1)) := by
+    Relation.ReflTransGen (directedPathSucc (2 ^ k + 1)).Adj 0 (Fin.last (2 ^ k + 1)) := by
   rw [reflTransGen_directedPath_iff]
   exact Fin.zero_le _
 
-/-- On `directedPath (2 ^ k + 1)`, Savitch's middle-step predicate at depth `k + 1` reaches the
+/-- On `directedPathSucc (2 ^ k + 1)`, Savitch's middle-step predicate at depth `k + 1` reaches the
 terminal vertex `Fin.last (2 ^ k + 1)` from `0`. -/
 theorem savitchReach_succ_directedPath_last (k : ℕ) :
-    Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj (k + 1) 0 (Fin.last (2 ^ k + 1)) := by
+    Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj (k + 1) 0 (Fin.last (2 ^ k + 1)) := by
   rw [Relation.savitchReach_iff_reachesWithin, reachesWithin_directedPath_iff]
   simp only [Fin.val_zero, Fin.val_last, zero_add, Nat.zero_le, true_and]
   have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   rw [Nat.pow_succ]
   omega
 
-/-- On `directedPath (2 ^ k + 1)`, Savitch's middle-step predicate at depth `k` reaches vertex
+/-- On `directedPathSucc (2 ^ k + 1)`, Savitch's middle-step predicate at depth `k` reaches vertex
 `2 ^ k` from `0`. -/
 theorem savitchReach_directedPath_two_pow (k : ℕ) :
-    Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj k 0 ⟨2 ^ k, by omega⟩ := by
+    Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj k 0 ⟨2 ^ k, by omega⟩ := by
   rw [Relation.savitchReach_iff_reachesWithin, reachesWithin_directedPath_iff]
   simp
 
 /-- **Sharpness of Savitch's `2 ^ k` horizon at every depth `k : ℕ`**: on the `[Nontrivial]`
-directed path `directedPath (2 ^ k + 1)` over `Fin (2 ^ k + 2)`, vertex `Fin.last (2 ^ k + 1)` is
-reachable from `0` (and reached at depth `k + 1`), yet `SavitchReach` at depth `k` is **false**! -/
+directed path `directedPathSucc (2 ^ k + 1)` over `Fin (2 ^ k + 2)`, vertex `Fin.last (2 ^ k + 1)`
+is reachable from `0` (and reached at depth `k + 1`), yet `SavitchReach` at depth `k` is
+**false**! -/
 theorem not_savitchReach_directedPath_last (k : ℕ) :
-    ¬ Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj k 0 (Fin.last (2 ^ k + 1)) := by
+    ¬ Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj k 0 (Fin.last (2 ^ k + 1)) := by
   rw [Relation.savitchReach_iff_reachesWithin, reachesWithin_directedPath_iff]
   simp
 
@@ -834,10 +838,10 @@ theorem not_savitchReach_directedPath_last (k : ℕ) :
 `2 ^ k` at Savitch depth `k`, and strictly fails to reach `Fin.last (2 ^ k + 1)` at depth `k`. -/
 theorem directedPath_horizon_separation (k : ℕ) :
     Nontrivial (Fin (2 ^ k + 2)) ∧
-      Relation.ReflTransGen (directedPath (2 ^ k + 1)).Adj 0 (Fin.last (2 ^ k + 1)) ∧
-      Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj (k + 1) 0 (Fin.last (2 ^ k + 1)) ∧
-      Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj k 0 ⟨2 ^ k, by omega⟩ ∧
-      ¬ Relation.SavitchReach (directedPath (2 ^ k + 1)).Adj k 0 (Fin.last (2 ^ k + 1)) :=
+      Relation.ReflTransGen (directedPathSucc (2 ^ k + 1)).Adj 0 (Fin.last (2 ^ k + 1)) ∧
+      Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj (k + 1) 0 (Fin.last (2 ^ k + 1)) ∧
+      Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj k 0 ⟨2 ^ k, by omega⟩ ∧
+      ¬ Relation.SavitchReach (directedPathSucc (2 ^ k + 1)).Adj k 0 (Fin.last (2 ^ k + 1)) :=
   ⟨Fin.nontrivial_iff_two_le.mpr (Nat.le_add_left 2 (2 ^ k)),
     reflTransGen_directedPath_zero_last k,
     savitchReach_succ_directedPath_last k,

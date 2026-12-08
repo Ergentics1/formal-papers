@@ -8,45 +8,31 @@ import PaperLib.Computability.Complexity.PolynomialTime.Composition
 /-!
 # Polynomial-Time Operations on $4$-Bit Prefix Polish De Morgan Formulas
 
-General deterministic polynomial-time operations on $4$-bit Prefix Polish encoded De Morgan
-formulas (`BooleanCircuit.Formula.encodeFormula`): syntactic combinators, a general fixed-width
-bottom-up tree automaton framework (`PaperLib.Logic.ProofTheory.FormulaTreeAutomaton`) with its
-parameterized width-$w$, alternation-depth-$d$ bounded-depth recognizer family, variable-set
-extraction, polynomial-time evaluation, and prefix-free disjunction splitting.
-
-The width-$3$, depth-$1$/$3/2$ specialization (`depthTag`, `evalDepthTagBits`,
-`isPiDepthOneBits`, `isSigmaDepthOneBits`, `isDepth32Bits`) and auxiliary bitmask/capped-doubling
-helpers (`subsetByMask`, `pow2Capped`) are retained in `BooleanCircuit.Formula` for downstream
-proof-complexity compatibility.
+Deterministic polynomial-time operations on $4$-bit Prefix Polish encoded De Morgan formulas
+(`BooleanCircuit.Formula.encodeFormula`): syntactic combinators, an $8$-bit bottom-up tree
+automaton recognizing width-$3$ depth-$1$/$3/2$ formulas, variable-set extraction, polynomial-time
+evaluation, auxiliary bitmask and capped-doubling helpers, and prefix-free disjunction splitting.
 
 ## Main declarations
 
-- **General bottom-up tree automata & parameterized bounded-depth hierarchy
-  (`PaperLib.Logic.ProofTheory`)**: `FormulaTreeAutomaton`, `FormulaTreeAutomaton.run`,
-  `evalTreeAutomatonBits`, `evalTreeAutomatonBits_encodeFormula`,
-  `computableInPolyTime_evalTreeAutomatonBits`, `IsBoundedWidthClause`, `IsBoundedWidthTerm`,
-  `IsInfClosure`, `IsSupClosure`, `IsBoundedPi`, `IsBoundedSigma`, `boundedDepthAutomaton`,
-  `boundedDepthAutomaton_spec`, `isBoundedPiBits`, `isBoundedSigmaBits`, `isBoundedPiBits_iff`,
-  `isBoundedSigmaBits_iff`, `computableInPolyTime_isBoundedPiBits`,
-  `computableInPolyTime_isBoundedSigmaBits`, `isBoundedPi_three_one_iff`,
-  `isBoundedSigma_three_one_imp`.
 - **Syntactic combinators (`BooleanCircuit.Formula`)**: `botBits`, `topBits`, `complBits`,
   `infBits`, `supBits`, `computableInPolyTime_complBits`, `computableInPolyTime_infBits`,
   `computableInPolyTime_supBits`.
 - **Width-$3$ depth-$1$/$3/2$ automaton (`BooleanCircuit.Formula`)**: `depthTag`, `depthTag_spec`,
-  `evalDepthTagBits`, `isPiDepthOneBits`, `isSigmaDepthOneBits`, `isDepth32Bits`,
-  `isPiDepthOneBits_iff`, `isSigmaDepthOneBits_iff`, `isDepth32Bits_iff`,
+  `evalDepthTagBits`, `evalDepthTagBits_encodeFormula`, `isPiDepthOneBits`, `isSigmaDepthOneBits`,
+  `isDepth32Bits`, `isPiDepthOneBits_iff`, `isSigmaDepthOneBits_iff`, `isDepth32Bits_iff`,
   `computableInPolyTime_isPiDepthOneBits`, `computableInPolyTime_isSigmaDepthOneBits`,
   `computableInPolyTime_isDepth32Bits`.
 - **Evaluation & variable extraction (`BooleanCircuit.Formula`)**: `listMemEncoded`,
   `listMemEncoded_iff`, `computableInPolyTime_listMemEncoded`, `subsetByMask`,
   `mem_decodeBoolListList_subsetByMask`, `computableInPolyTime_subsetByMask`, `evalFormulaBits`,
   `evalFormulaBits_encodeFormula`, `computableInPolyTime_evalFormulaBits`, `varsOfFormulaBits`,
-  `varsOfFormulaBits_spec`, `segCount_varsOfFormulaBits`, `computableInPolyTime_varsOfFormulaBits`,
-  `pow2Capped`, `pow2Capped_eq`, `computableInPolyTime_pow2Capped`.
+  `varsOfFormulaBits_spec`, `segCount_varsOfFormulaBits`,
+  `computableInPolyTime_varsOfFormulaBits`, `pow2Capped`, `pow2Capped_eq`,
+  `computableInPolyTime_pow2Capped`.
 - **Disjunction splitting (`BooleanCircuit.Formula`)**: `firstFormulaEnd`,
-  `firstFormulaEnd_encodeFormula_append`, `unDisjListEncoded`, `unDisjListEncoded_disjList`,
-  `computableInPolyTime_unDisjListEncoded`.
+  `firstFormulaEnd_encodeFormula_append`, `computableInPolyTime_firstFormulaEnd`,
+  `unDisjListEncoded`, `unDisjListEncoded_disjList`, `computableInPolyTime_unDisjListEncoded`.
 -/
 
 public section

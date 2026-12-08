@@ -19,10 +19,13 @@ space over a normed field `𝕜`.
 
 ## Main definitions
 
-- `Asymptotics.IsAsymptoticSeq`: `φ : ℕ → α → E` satisfies `φ (n + 1) =o[l] φ n` for all `n`.
-- `Asymptotics.HasFiniteAsymptoticExpansion`: `f - ∑ k ∈ Finset.range (N + 1), a k • φ k =o[l] φ N`.
-- `Asymptotics.HasAsymptoticExpansion`: `HasFiniteAsymptoticExpansion l f a φ N` for all `N`.
-- `Asymptotics.IsAsymptoticallyEquivSeq`: `ψ n - φ n =o[l] φ N` whenever `n ≤ N`.
+- `PaperLib.Analysis.Asymptotics.IsAsymptoticSeq`: `φ : ℕ → α → E` satisfies `φ (n + 1) =o[l] φ n`
+  for all `n`.
+- `PaperLib.Analysis.Asymptotics.HasFiniteAsymptoticExpansion`:
+  `f - ∑ k ∈ Finset.range (N + 1), a k • φ k =o[l] φ N`.
+- `PaperLib.Analysis.Asymptotics.HasAsymptoticExpansion`:
+  `HasFiniteAsymptoticExpansion l f a φ N` for all `N`.
+- `PaperLib.Analysis.Asymptotics.IsAsymptoticallyEquivSeq`: `ψ n - φ n =o[l] φ N` whenever `n ≤ N`.
 
 ## Main results
 
@@ -50,9 +53,9 @@ All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
 
 public section
 
-open Filter Topology
+open Filter Topology Asymptotics
 
-namespace Asymptotics
+namespace PaperLib.Analysis.Asymptotics
 
 /-! ### Core definitions -/
 
@@ -521,7 +524,7 @@ theorem IsAsymptoticallyEquivSeq.hasFiniteAsymptoticExpansion_iff
       HasFiniteAsymptoticExpansion l f a φ' N → HasFiniteAsymptoticExpansion l f a ψ' N from
     ⟨imp h, imp h.symm⟩
   intro φ' ψ' heq hf
-  rw [Asymptotics.hasFiniteAsymptoticExpansion_iff] at hf ⊢
+  rw [PaperLib.Analysis.Asymptotics.hasFiniteAsymptoticExpansion_iff] at hf ⊢
   have hdiff : (fun x ↦ ∑ k ∈ Finset.range (N + 1), a k • (ψ' k x - φ' k x)) =o[l] φ' N := by
     have hsum : (∑ k ∈ Finset.range (N + 1), fun x ↦ a k • (ψ' k x - φ' k x)) =o[l] φ' N :=
       IsLittleO.sum fun k hk ↦
@@ -601,4 +604,4 @@ theorem not_isAsymptoticSeq_const_one :
 
 end Witnesses
 
-end Asymptotics
+end PaperLib.Analysis.Asymptotics

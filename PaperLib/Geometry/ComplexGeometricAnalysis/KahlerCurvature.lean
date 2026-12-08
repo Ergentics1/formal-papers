@@ -42,7 +42,7 @@ namespace TauCeti
 
 /-- Smooth Riemannian bundle instance induced by a Kähler form `σ` on `U ⊆ Fin n → ℂ`. -/
 theorem kahlerSmoothRiemannianBundle {n : ℕ} {U : Opens (Fin n → ℂ)}
-    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahler (Fin n → ℂ)) :
+    {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahlerForm (Fin n → ℂ)) :
     let _ := kahlerRiemannianBundle hσ
     IsContMDiffRiemannianBundle 𝓘(ℝ, Fin n → ℂ) ∞ (Fin n → ℂ)
       (fun y : U ↦ TangentSpace 𝓘(ℝ, Fin n → ℂ) y) :=
@@ -120,12 +120,12 @@ section LocalKahlerCurvature
 variable {n : ℕ} {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 
 /-- Christoffel vector `Γ(c, b)(z) = ∇_{e_c} (constVF e_b) (z)` in holomorphic coordinates. -/
-def kahlerChristoffel (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n) (z : U) : Fin n → ℂ :=
+def kahlerChristoffel (hσ : σ.IsKahlerForm (Fin n → ℂ)) (c b : Fin n) (z : U) : Fin n → ℂ :=
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
   leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U (constVF (stdReVec b)) z (constVF (stdReVec c) z)
 
-private lemma leviCivita_apply_J (hσ : σ.IsKahler (Fin n → ℂ))
+private lemma leviCivita_apply_J (hσ : σ.IsKahlerForm (Fin n → ℂ))
     {W : Π y : U, TangentSpace 𝓘(ℝ, Fin n → ℂ) y} {z : U}
     (hW : MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ).tangent
       (fun y : U ↦ (⟨y, W y⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) U)) z)
@@ -148,7 +148,7 @@ private lemma leviCivita_apply_J (hσ : σ.IsKahler (Fin n → ℂ))
   exact sub_eq_zero.mp h0
 
 /-- Symmetry of the coordinate Christoffel vectors: `Γ(c, b) = Γ(b, c)`. -/
-theorem kahlerChristoffel_comm (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n) (z : U) :
+theorem kahlerChristoffel_comm (hσ : σ.IsKahlerForm (Fin n → ℂ)) (c b : Fin n) (z : U) :
     kahlerChristoffel hσ c b z = kahlerChristoffel hσ b c z := by
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
@@ -159,7 +159,7 @@ theorem kahlerChristoffel_comm (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n)
   change (0 : TangentSpace 𝓘(ℝ, Fin n → ℂ) z) = _ at ht
   exact sub_eq_zero.mp ht.symm
 
-private lemma leviCivita_constVF_im_left (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n) (z : U) :
+private lemma leviCivita_constVF_im_left (hσ : σ.IsKahlerForm (Fin n → ℂ)) (c b : Fin n) (z : U) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
     leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U (constVF (stdReVec b)) z (constVF (stdImVec c) z) =
@@ -182,7 +182,7 @@ private lemma leviCivita_constVF_im_left (hσ : σ.IsKahler (Fin n → ℂ)) (c 
   exact congrArg (SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) U z)
     (kahlerChristoffel_comm hσ b c z)
 
-private lemma leviCivita_constVF_im_both (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n) (z : U) :
+private lemma leviCivita_constVF_im_both (hσ : σ.IsKahlerForm (Fin n → ℂ)) (c b : Fin n) (z : U) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
     leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U (constVF (stdImVec b)) z (constVF (stdImVec c) z) =
@@ -197,7 +197,7 @@ private lemma leviCivita_constVF_im_both (hσ : σ.IsKahler (Fin n → ℂ)) (c 
 
 /-- **Kähler `∂̄`-operator cancellation**: for any smooth vector field `W` on `U`,
 `∇_{e_a} W + J(∇_{i e_a} W) = 2 ∂_{ā} W` (all Christoffel terms cancel identically). -/
-theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahler (Fin n → ℂ))
+theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n → ℂ))
     {W : Π y : U, TangentSpace 𝓘(ℝ, Fin n → ℂ) y}
     (hW : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ).tangent ∞
       (fun y : U ↦ (⟨y, W y⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) U)))
@@ -407,7 +407,7 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahler (Fin n →
 
 /-- **Kähler Christoffel matrix formula**:
 `Γ(c, b)_k = ((H_σ)⁻¹ * ∂_c H_σ)_{k, b}`. -/
-theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahler (Fin n → ℂ))
+theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (c b : Fin n) (z : U) :
     kahlerChristoffel hσ c b z =
       (hermMat σ z)⁻¹ *ᵥ (fun a ↦ wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.1 c) := by
@@ -573,7 +573,7 @@ theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahler (Fin n �
      (σ.eval₂ z (constVF (kahlerChristoffel hσ c a z) z) (constVF (stdImVec b) z) : ℂ)) *
     hI2
 
-private lemma contMDiff_kahlerChristoffel (hσ : σ.IsKahler (Fin n → ℂ)) (c b : Fin n) :
+private lemma contMDiff_kahlerChristoffel (hσ : σ.IsKahlerForm (Fin n → ℂ)) (c b : Fin n) :
     ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ).tangent ∞
       (fun z : U ↦
         (⟨z, kahlerChristoffel hσ c b z⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) U)) := by
@@ -600,7 +600,7 @@ theorem curvatureTensor_apply_J_J {E' M' : Type*}
 
 /-- Local Kähler curvature formula on `(e_a, e_b)`:
 `(R(e_a, e_b) e_c)_k = ∂_{ā} Γ(b, c)_k - ∂_{b̄} Γ(a, c)_k`. -/
-theorem curvatureTensor_stdReVec_stdReVec (hσ : σ.IsKahler (Fin n → ℂ))
+theorem curvatureTensor_stdReVec_stdReVec (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (a b c : Fin n) (z : U) (k : Fin n) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
@@ -663,7 +663,7 @@ theorem curvatureTensor_stdReVec_stdReVec (hσ : σ.IsKahler (Fin n → ℂ))
 
 /-- Local Kähler curvature formula on `(e_a, i e_b)`:
 `(R(e_a, i e_b) e_c)_k = i * (∂_{ā} Γ(b, c)_k + ∂_{b̄} Γ(a, c)_k)`. -/
-theorem curvatureTensor_stdReVec_stdImVec (hσ : σ.IsKahler (Fin n → ℂ))
+theorem curvatureTensor_stdReVec_stdImVec (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (a b c : Fin n) (z : U) (k : Fin n) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
@@ -745,7 +745,7 @@ theorem curvatureTensor_stdReVec_stdImVec (hσ : σ.IsKahler (Fin n → ℂ))
 
 /-- Direct recovery of `∂_{ā} Γ(b, c)_k` from the Riemannian curvature tensor:
 `∂_{ā} Γ(b, c)_k = (1/2) ((R(e_a, e_b) e_c)_k - i (R(e_a, i e_b) e_c)_k)`. -/
-theorem wirtDelBar_kahlerChristoffel_eq (hσ : σ.IsKahler (Fin n → ℂ))
+theorem wirtDelBar_kahlerChristoffel_eq (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (a b c : Fin n) (z : U) (k : Fin n) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
@@ -765,7 +765,7 @@ theorem wirtDelBar_kahlerChristoffel_eq (hσ : σ.IsKahler (Fin n → ℂ))
      wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.1 b) * hI2
 
 /-- Smooth function `z ↦ log (det H_σ(z)).re` on `U ⊆ Fin n → ℂ`. -/
-def logDetHermMat (hσ : σ.IsKahler (Fin n → ℂ)) : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯ :=
+def logDetHermMat (hσ : σ.IsKahlerForm (Fin n → ℂ)) : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯ :=
   ⟨fun z ↦ Real.log (hermMat σ z).det.re, by
     have hdet : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ) ∞ (fun z : U ↦ (hermMat σ z).det.re) := by
       intro z
@@ -792,12 +792,12 @@ def logDetHermMat (hσ : σ.IsKahler (Fin n → ℂ)) : C^∞⟮𝓘(ℝ, Fin n 
     exact (Real.contDiffAt_log.mpr
       (RCLike.pos_iff.mp (hermMat_posDef hσ z).det_pos).1.ne').contMDiffAt.comp z (hdet z)⟩
 
-@[simp] theorem logDetHermMat_apply (hσ : σ.IsKahler (Fin n → ℂ)) (z : U) :
+@[simp] theorem logDetHermMat_apply (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) :
     logDetHermMat hσ z = Real.log (hermMat σ z).det.re := rfl
 
 /-- **Local Kähler Ricci formula**: on any open subset `U ⊆ Fin n → ℂ`,
 `ρ_σ = -i∂∂̄ (log det H_σ)`. -/
-theorem ricciForm_eq_neg_realIDelDelBar_log_det (hσ : σ.IsKahler (Fin n → ℂ)) :
+theorem ricciForm_eq_neg_realIDelDelBar_log_det (hσ : σ.IsKahlerForm (Fin n → ℂ)) :
     hσ.ricciForm = -(realIDelDelBar (Fin n → ℂ) (logDetHermMat hσ)) := by
   let logDet := logDetHermMat hσ
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
@@ -973,7 +973,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 `M` of complex dimension `n` satisfy `τ^n = e^F σ^n` for `F ∈ C^∞(M, ℝ)`, then
 `ρ_τ - ρ_σ = -i∂∂̄ F`. -/
 theorem SmoothTwoForm.IsKahler.ricciForm_sub_eq_neg_realIDelDelBar [T2Space M]
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hvol : ∀ x : M, (τ.wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) :
@@ -985,8 +985,8 @@ theorem SmoothTwoForm.IsKahler.ricciForm_sub_eq_neg_realIDelDelBar [T2Space M]
   obtain ⟨v₀, hv₀⟩ := (hψR.isInvertible_mfderiv (by simp) z₀).surjective (hψ0 ▸ v)
   let σU : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U := SmoothForm.mpullback ψ hψR.contMDiff σ
   let τU : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U := SmoothForm.mpullback ψ hψR.contMDiff τ
-  have hσU : σU.IsKahler (Fin n → ℂ) := hσ.mpullback_of_isLocalDiffeomorph hψ
-  have hτU : τU.IsKahler (Fin n → ℂ) := hτ.mpullback_of_isLocalDiffeomorph hψ
+  have hσU : σU.IsKahlerForm (Fin n → ℂ) := hσ.mpullback_of_isLocalDiffeomorph hψ
+  have hτU : τU.IsKahlerForm (Fin n → ℂ) := hτ.mpullback_of_isLocalDiffeomorph hψ
   let FU : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯ := F.comp ⟨ψ, hψR.contMDiff⟩
   -- Pull back `hτ.ricciForm - hσ.ricciForm` and `-realIDelDelBar E F` along `ψ`.
   have hric_sub :
@@ -1039,7 +1039,7 @@ theorem SmoothTwoForm.IsKahler.ricciForm_sub_eq_neg_realIDelDelBar [T2Space M]
 /-- **Local Laplacian–Wirtinger identity**: on `U ⊆ Fin n → ℂ` with Kähler form `τ`,
 `Δ_τ f(z) = 4 Re ∑_{a, b} (H_τ(z))⁻¹_{b a} ∂_{ā} ∂_b f(z)`. -/
 theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n → ℂ)}
-    {τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hτ : τ.IsKahler (Fin n → ℂ))
+    {τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hτ : τ.IsKahlerForm (Fin n → ℂ))
     (f : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯) (z : U) :
     let _ := kahlerRiemannianBundle hτ
     let _ := kahlerSmoothRiemannianBundle hτ
@@ -1211,7 +1211,7 @@ theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n 
 theorem laplaceBeltrami_comp_holomorphic {E' N : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
     [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
-    {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahler E')
+    {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahlerForm E')
     {ψ : M → N} (hψ : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ ψ)
     (f : C^∞⟮𝓘(ℝ, E'), N; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
     let hτM := hτ.mpullback_of_isLocalDiffeomorph hψ

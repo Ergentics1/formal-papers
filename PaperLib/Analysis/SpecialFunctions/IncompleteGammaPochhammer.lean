@@ -12,28 +12,34 @@ This module extends the real lower and upper incomplete Gamma functions
 `s : ℂ` and real cutoff `x : ℝ`, and develops the associated complex incomplete Pochhammer
 symbols `(c; x)_ν` (lower) and `[c; x]_ν` (upper):
 
-* `Complex.lowerIncompleteGamma s x`: `γ(s, x) = ∫ t in 0..max x 0, exp (-t) * t ^ (s - 1)`
-  for `0 < s.re`, extended by `0` for `s.re ≤ 0`.
-* `Complex.upperIncompleteGamma s x`: `Γ(s, x) = ∫ t in Set.Ioi x, t ^ (s - 1) * exp (-t)`
-  for `0 < x` (all `s : ℂ`), `Complex.Gamma s` for `x ≤ 0` with `0 < s.re`, and `0` otherwise.
+* `PaperLib.IncompleteGamma.lowerIncompleteGamma s x`:
+  `γ(s, x) = ∫ t in 0..max x 0, exp (-t) * t ^ (s - 1)` for `0 < s.re`, extended by `0` for
+  `s.re ≤ 0`.
+* `PaperLib.IncompleteGamma.upperIncompleteGamma s x`:
+  `Γ(s, x) = ∫ t in Set.Ioi x, t ^ (s - 1) * exp (-t)` for `0 < x` (all `s : ℂ`),
+  `Complex.Gamma s` for `x ≤ 0` with `0 < s.re`, and `0` otherwise.
 * `Complex.lowerIncompletePochhammer c x ν`: `(c; x)_ν = γ(c + ν, x) / Γ(c)`.
 * `Complex.upperIncompletePochhammer c x ν`: `[c; x]_ν = Γ(c + ν, x) / Γ(c)`.
 
 ## Main declarations
 
-* `Complex.lowerIncompleteGamma`, `Complex.upperIncompleteGamma`,
-  `Complex.lowerIncompleteGamma_def`, `Complex.upperIncompleteGamma_def`: definitions and
-  unfolding lemmas.
+* `PaperLib.IncompleteGamma.lowerIncompleteGamma`,
+  `PaperLib.IncompleteGamma.upperIncompleteGamma`,
+  `PaperLib.IncompleteGamma.lowerIncompleteGamma_def`,
+  `PaperLib.IncompleteGamma.upperIncompleteGamma_def`: definitions and unfolding lemmas.
 * `Complex.ofReal_lowerIncompleteGamma`, `Complex.ofReal_upperIncompleteGamma`: coercions from
   `TauCeti.lowerIncompleteGamma` and `Real.upperIncompleteGamma` on all of `ℝ × ℝ`.
 * `Complex.lowerIncompleteGamma_of_nonpos_left`, `Complex.lowerIncompleteGamma_of_nonpos_right`,
-  `Complex.upperIncompleteGamma_of_nonpos_right`, `Complex.upperIncompleteGamma_zero_right`,
+  `PaperLib.IncompleteGamma.lowerIncompleteGamma_zero_right`,
+  `Complex.upperIncompleteGamma_of_nonpos_right`,
+  `PaperLib.IncompleteGamma.upperIncompleteGamma_zero_right`,
   `Complex.upperIncompleteGamma_of_nonpos_left_nonpos_right`: boundary reductions.
 * `Complex.integrableOn_cpow_mul_exp_neg_Ioi`,
   `Complex.integrableOn_cpow_mul_exp_neg_Ioi_zero`,
   `Complex.integrableOn_cpow_mul_exp_neg_Ioi_of_re_pos`,
   `Complex.not_integrableOn_cpow_mul_exp_neg_Ioi_zero`,
-  `Complex.upperIncompleteGamma_eq_integral`: sharp integrability and integral formula.
+  `PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral`: sharp integrability and integral
+  formula.
 * `Complex.lowerIncompleteGamma_add_upperIncompleteGamma`,
   `Complex.lowerIncompleteGamma_add_upperIncompleteGamma_of_re_pos`,
   `Complex.upperIncompleteGamma_eq_gamma_sub`: complement identities `γ(s, x) + Γ(s, x) = Γ(s)`.
@@ -44,9 +50,9 @@ symbols `(c; x)_ν` (lower) and `[c; x]_ν` (upper):
   modulus bounds in terms of real incomplete and complete Gamma values.
 * `Complex.lowerIncompleteGamma_add_one`, `Complex.upperIncompleteGamma_add_one`,
   `Complex.upperIncompleteGamma_add_one_of_pos_right`, `Complex.lowerIncompleteGamma_one_left`,
-  `Complex.upperIncompleteGamma_one_left`, `Complex.upperIncompleteGamma_nat_add_one`,
-  `Complex.lowerIncompleteGamma_nat_add_one`: functional recurrences, exponential evaluations,
-  and Erlang finite series.
+  `PaperLib.IncompleteGamma.upperIncompleteGamma_one_left`,
+  `Complex.upperIncompleteGamma_nat_add_one`, `Complex.lowerIncompleteGamma_nat_add_one`:
+  functional recurrences, exponential evaluations, and Erlang finite series.
 * `Complex.upperIncompletePochhammer`, `Complex.lowerIncompletePochhammer`,
   `Complex.upperIncompletePochhammer_def`, `Complex.lowerIncompletePochhammer_def`,
   `Complex.upperIncompletePochhammer_zero_nat`,
@@ -70,7 +76,7 @@ noncomputable section
 open Filter MeasureTheory Set
 open scoped Nat Topology Interval
 
-namespace Complex
+namespace PaperLib.IncompleteGamma
 
 /-! ### Core definitions and real coercions -/
 
@@ -80,7 +86,7 @@ namespace Complex
 def lowerIncompleteGamma (s : ℂ) (x : ℝ) : ℂ :=
   if 0 < s.re then Complex.partialGamma s (max x 0) else 0
 
-/-- Unfolding lemma for `Complex.lowerIncompleteGamma`. -/
+/-- Unfolding lemma for `PaperLib.IncompleteGamma.lowerIncompleteGamma`. -/
 theorem lowerIncompleteGamma_def (s : ℂ) (x : ℝ) :
     lowerIncompleteGamma s x = if 0 < s.re then Complex.partialGamma s (max x 0) else 0 := by
   rfl
@@ -92,12 +98,18 @@ def upperIncompleteGamma (s : ℂ) (x : ℝ) : ℂ :=
   if 0 < x then ∫ t in Set.Ioi x, (t : ℂ) ^ (s - 1) * Complex.exp (-t)
   else if 0 < s.re then Complex.Gamma s else 0
 
-/-- Unfolding lemma for `Complex.upperIncompleteGamma`. -/
+/-- Unfolding lemma for `PaperLib.IncompleteGamma.upperIncompleteGamma`. -/
 theorem upperIncompleteGamma_def (s : ℂ) (x : ℝ) :
     upperIncompleteGamma s x =
       if 0 < x then ∫ t in Set.Ioi x, (t : ℂ) ^ (s - 1) * Complex.exp (-t)
       else if 0 < s.re then Complex.Gamma s else 0 := by
   rfl
+
+end PaperLib.IncompleteGamma
+
+open PaperLib.IncompleteGamma
+
+namespace Complex
 
 private lemma integrand_eq (s : ℂ) (t : ℝ) :
     (t : ℂ) ^ (s - 1) * Complex.exp (-t) = ((Real.exp (-t) : ℝ) : ℂ) * (t : ℂ) ^ (s - 1) := by
@@ -158,22 +170,30 @@ theorem lowerIncompleteGamma_of_nonpos_right (s : ℂ) {x : ℝ} (hx : x ≤ 0) 
   rw [lowerIncompleteGamma_def, max_eq_right hx, Complex.partialGamma,
     intervalIntegral.integral_same, ite_self]
 
-/-- At `x = 0`, `lowerIncompleteGamma s 0 = 0`. -/
-@[grind =]
-theorem lowerIncompleteGamma_zero_right (s : ℂ) : lowerIncompleteGamma s 0 = 0 :=
-  lowerIncompleteGamma_of_nonpos_right s le_rfl
-
 /-- For `0 < s.re` and `x ≤ 0`, `upperIncompleteGamma s x = Complex.Gamma s`. -/
 @[simp, grind =]
 theorem upperIncompleteGamma_of_nonpos_right {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx : x ≤ 0) :
     upperIncompleteGamma s x = Complex.Gamma s := by
   rw [upperIncompleteGamma_def, ite_eq_right (not_lt.2 hx), ite_eq_left hs]
 
+end Complex
+
+namespace PaperLib.IncompleteGamma
+
+/-- At `x = 0`, `lowerIncompleteGamma s 0 = 0`. -/
+@[grind =]
+theorem lowerIncompleteGamma_zero_right (s : ℂ) : lowerIncompleteGamma s 0 = 0 :=
+  Complex.lowerIncompleteGamma_of_nonpos_right s le_rfl
+
 /-- For `0 < s.re`, `upperIncompleteGamma s 0 = Complex.Gamma s`. -/
 @[grind =]
 theorem upperIncompleteGamma_zero_right {s : ℂ} (hs : 0 < s.re) :
     upperIncompleteGamma s 0 = Complex.Gamma s :=
-  upperIncompleteGamma_of_nonpos_right hs le_rfl
+  Complex.upperIncompleteGamma_of_nonpos_right hs le_rfl
+
+end PaperLib.IncompleteGamma
+
+namespace Complex
 
 /-- When `s.re ≤ 0` and `x ≤ 0`, `upperIncompleteGamma s x = 0`. -/
 @[simp, grind =]
@@ -226,6 +246,10 @@ private lemma integral_cpow_mul_exp_neg_Ioi_zero {s : ℂ} (hs : 0 < s.re) :
   rw [Complex.Gamma_eq_integral hs, Complex.GammaIntegral]
   exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ integrand_eq s t
 
+end Complex
+
+namespace PaperLib.IncompleteGamma
+
 /-- For `0 ≤ x` in the convergent domain `0 < s.re ∨ 0 < x`, `upperIncompleteGamma s x` equals
 the tail integral `∫ t in Set.Ioi x, (t : ℂ) ^ (s - 1) * Complex.exp (-t)`. -/
 theorem upperIncompleteGamma_eq_integral {s : ℂ} {x : ℝ} (hx : 0 ≤ x)
@@ -233,8 +257,12 @@ theorem upperIncompleteGamma_eq_integral {s : ℂ} {x : ℝ} (hx : 0 ≤ x)
     upperIncompleteGamma s x = ∫ t in Ioi x, (t : ℂ) ^ (s - 1) * Complex.exp (-t) := by
   rcases hx.eq_or_lt with rfl | hx_pos
   · have hs : 0 < s.re := hdom.resolve_right (lt_irrefl 0)
-    rw [upperIncompleteGamma_zero_right hs, integral_cpow_mul_exp_neg_Ioi_zero hs]
+    rw [upperIncompleteGamma_zero_right hs, Complex.integral_cpow_mul_exp_neg_Ioi_zero hs]
   · rw [upperIncompleteGamma_def, ite_eq_left hx_pos]
+
+end PaperLib.IncompleteGamma
+
+namespace Complex
 
 /-- For `0 < s.re` and `0 ≤ x`, `lowerIncompleteGamma s x = Complex.partialGamma s x`. -/
 theorem lowerIncompleteGamma_eq_partialGamma {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx : 0 ≤ x) :
@@ -407,14 +435,23 @@ theorem lowerIncompleteGamma_one_left {x : ℝ} (hx : 0 ≤ x) :
   rw [ofReal_lowerIncompleteGamma, ofReal_one, ofReal_sub, ofReal_one, ofReal_exp, ofReal_neg] at h
   exact h
 
+end Complex
+
+namespace PaperLib.IncompleteGamma
+
 /-- Exponential case for `upperIncompleteGamma`: for `0 ≤ x`,
 `upperIncompleteGamma 1 x = Complex.exp (-x)`. -/
 @[simp, grind =]
 theorem upperIncompleteGamma_one_left {x : ℝ} (hx : 0 ≤ x) :
     upperIncompleteGamma 1 x = Complex.exp (-x) := by
   have h := congrArg ((↑) : ℝ → ℂ) (Real.upperIncompleteGamma_one_left hx)
-  rw [ofReal_upperIncompleteGamma, ofReal_one, ofReal_exp, ofReal_neg] at h
+  rw [Complex.ofReal_upperIncompleteGamma, Complex.ofReal_one, Complex.ofReal_exp,
+    Complex.ofReal_neg] at h
   exact h
+
+end PaperLib.IncompleteGamma
+
+namespace Complex
 
 /-- Unnormalized Erlang tail series: for every `n : ℕ` and `0 ≤ x`,
 `Γ(n + 1, x) = n! * Complex.exp (-x) * ∑ k ∈ Finset.range (n + 1), (x : ℂ) ^ k / k!`. -/

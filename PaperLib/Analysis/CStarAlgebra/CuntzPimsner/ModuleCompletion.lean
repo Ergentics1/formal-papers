@@ -304,7 +304,8 @@ variable {A E₀ : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdere
 
 private lemma uniformContinuous_op_smul (a : A) : UniformContinuous (fun x : E₀ ↦ a • x) := by
   let f : E₀ →+ E₀ := ⟨⟨fun x ↦ a • x, op_smul_zero a⟩, op_smul_add a⟩
-  exact (AddMonoidHomClass.lipschitz_of_bound f ‖a‖ (norm_op_smul_le a)).uniformContinuous
+  exact (AddMonoidHomClass.lipschitz_of_bound f ‖a‖
+    (CStarModule.norm_smul_le a)).uniformContinuous
 
 /-- Action of `A` on `Completion A E₀` extending `x ↦ a • x` by continuity. -/
 noncomputable instance Completion.instSMul : SMul A (Completion A E₀) where

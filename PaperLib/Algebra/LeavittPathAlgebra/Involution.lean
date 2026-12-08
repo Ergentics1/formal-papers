@@ -450,7 +450,7 @@ variable (R : Type w) (E : Type u) [CommRing R] [StarRing R] [Quiver.{v} E] [Fin
 /-- The two-sided Cuntz--Krieger ideal `(leavittIdeal R E).asIdeal` in
 `pathAlgebra R (Symmetrify E)` is closed under the path-reversal involution `star`, endowing
 `leavittPathAlgebra R E` with a canonical `StarRing` instance via
-`Ideal.Quotient.instStarRing`. -/
+`PaperLib.Algebra.Star.instQuotientStarRing`. -/
 instance instIsStarClosedLeavittIdeal : (leavittIdeal R E).asIdeal.IsStarClosed where
   star_mem' {x} hx := by
     rw [TwoSidedIdeal.mem_asIdeal, leavittIdeal_def] at hx ⊢

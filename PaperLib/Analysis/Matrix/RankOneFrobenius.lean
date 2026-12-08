@@ -15,7 +15,7 @@ and global minimizer characterizations for rank-one approximations of the identi
 ## Main declarations
 
 - **Frobenius trace and outer-product identities**:
-  - `Matrix.frobenius_norm_sq_eq_sum`,
+  - `Matrix.frobenius_norm_sq_eq_sum_real`,
     `Matrix.frobenius_norm_sq_eq_trace_transpose_mul_real`,
     `Matrix.frobenius_norm_sq_eq_trace_mul_transpose_real`: entrywise sum-of-squares and trace
     expressions for the squared real Frobenius norm.
@@ -110,7 +110,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- Under `Matrix.Norms.Frobenius`, the squared Frobenius norm of a real matrix `A` equals
 the double sum of squared entries `∑ i, ∑ j, (A i j) ^ 2`. -/
-theorem frobenius_norm_sq_eq_sum (A : Matrix ι κ ℝ) :
+theorem frobenius_norm_sq_eq_sum_real (A : Matrix ι κ ℝ) :
     ‖A‖ ^ 2 = ∑ i : ι, ∑ j : κ, (A i j) ^ 2 := by
   have hsum : 0 ≤ ∑ i : ι, ∑ j : κ, ‖A i j‖ ^ (2 : ℝ) :=
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity
@@ -121,7 +121,7 @@ theorem frobenius_norm_sq_eq_sum (A : Matrix ι κ ℝ) :
 `(Aᵀ * A).trace`. -/
 theorem frobenius_norm_sq_eq_trace_transpose_mul_real (A : Matrix ι κ ℝ) :
     ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [frobenius_norm_sq_eq_sum A, Finset.sum_comm]
+  rw [frobenius_norm_sq_eq_sum_real A, Finset.sum_comm]
   simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply, sq]
 
 /-- Under `Matrix.Norms.Frobenius`, the squared Frobenius norm of a real matrix `A` equals
@@ -134,7 +134,7 @@ theorem frobenius_norm_sq_eq_trace_mul_transpose_real (A : Matrix ι κ ℝ) :
 `vecMulVec x y` equals `(x ⬝ᵥ x) * (y ⬝ᵥ y)`. -/
 theorem frobenius_norm_sq_vecMulVec (x : ι → ℝ) (y : κ → ℝ) :
     ‖vecMulVec x y‖ ^ 2 = (x ⬝ᵥ x) * (y ⬝ᵥ y) := by
-  rw [frobenius_norm_sq_eq_sum, dotProduct, dotProduct, Finset.sum_mul_sum]
+  rw [frobenius_norm_sq_eq_sum_real, dotProduct, dotProduct, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [vecMulVec_apply]
   ring

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.ONeill.Isometry
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
@@ -18,19 +19,21 @@ smooth Riemannian manifolds, with vertical distribution $\mathcal{V}_x = \ker(df
 distribution $\mathcal{H}_x = (\ker(df_x))^\perp$, isometric horizontal lift
 $\mathsf{L}_x : T_{f(x)} N \to \mathcal{H}_x$, and O'Neill horizontal integrability tensor $A$.
 
-This module establishes:
+Complementing `TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature` (which provides
+`TauCeti.IsRiemannianSubmersion.starProjection_orthogonal_ker_curvatureTensor_horizontalLift`,
+`TauCeti.IsRiemannianSubmersion.inner_curvatureTensor_self_of_mem_orthogonal_ker`, and
+`TauCeti.IsRiemannianSubmersion.sectionalCurvature_horizontalLift_le`), this module establishes:
 
 1. **Covariant derivative and Lie bracket decompositions on basic horizontal lifts** and
-   **O'Neill's horizontal $(0, 4)$ and $(1, 3)$ curvature equations**, expressing
+   **O'Neill's horizontal $(0, 4)$ curvature equations**, expressing
    $\mathrm{Rm}_x^M(\bar{u}, \bar{v}, \bar{w}, \bar{z})$ in terms of
    $\mathrm{Rm}_{f(x)}^N(u, v, w, z)$ and inner products of O'Neill's horizontal integrability
    tensor $A_x$.
-2. **The Gray–O'Neill sectional curvature formula and monotonicity**, showing
+2. **Additional Gray–O'Neill sectional curvature formulas and equality criteria**, showing
    $K_{f(x)}^N(u, v) = K_x^M(\bar{u}, \bar{v}) + 3 \|A_x(\bar{u}, \bar{v})\|^2 /
    (\|u\|^2 \|v\|^2 - \langle u, v \rangle^2)$ for linearly independent $u, v \in T_{f(x)} N$,
-   hence $K_x^M(\bar{u}, \bar{v}) \le K_{f(x)}^N(u, v)$ with pointwise equality if and only if
-   $A_x(\bar{u}, \bar{v}) = 0$ and global horizontal equality at $x$ if and only if $A_x = 0$ on
-   $\mathcal{H}_x \times \mathcal{H}_x$.
+   with pointwise equality if and only if $A_x(\bar{u}, \bar{v}) = 0$ and global horizontal
+   equality at $x$ if and only if $A_x = 0$ on $\mathcal{H}_x \times \mathcal{H}_x$.
 
 Horizontal geodesic projection, preservation of horizontality along geodesics, and the separating
 Riemannian product vs. Heisenberg $\mathrm{Nil} \to \mathbb{R}^2$ witnesses are developed in
@@ -42,16 +45,14 @@ Riemannian product vs. Heisenberg $\mathrm{Nil} \to \mathbb{R}^2$ witnesses are 
   `TauCeti.IsRiemannianSubmersion.mlieBracket_horizontalLift_submersion_curvature`: full
   Levi–Civita covariant derivative and Lie bracket decompositions of basic horizontal lifts.
 - `TauCeti.IsRiemannianSubmersion.riemannCurvatureTensor_horizontalLift`,
-  `TauCeti.IsRiemannianSubmersion.riemannCurvatureTensor_of_mem_orthogonal_ker`,
-  `TauCeti.IsRiemannianSubmersion.starProjection_orthogonal_ker_curvatureTensor_horizontalLift`:
-  O'Neill's horizontal $(0, 4)$ and $(1, 3)$ curvature equations.
+  `TauCeti.IsRiemannianSubmersion.riemannCurvatureTensor_of_mem_orthogonal_ker`:
+  O'Neill's horizontal $(0, 4)$ curvature equations.
 - `TauCeti.IsRiemannianSubmersion.inner_curvatureTensor_horizontalLift_self`,
   `TauCeti.IsRiemannianSubmersion.sectionalCurvature_eq_add_three_mul_norm_sq_of_orthonormal`,
   `TauCeti.IsRiemannianSubmersion.sectionalCurvature_eq_add_three_mul_norm_sq_div`,
-  `TauCeti.IsRiemannianSubmersion.sectionalCurvature_horizontalLift_le`,
   `TauCeti.IsRiemannianSubmersion.sectionalCurvature_horizontalLift_eq_iff`,
   `TauCeti.IsRiemannianSubmersion.forall_sectionalCurvature_horizontalLift_eq_iff`:
-  Gray–O'Neill sectional curvature formulas, monotonicity, and integrability equality criteria.
+  Gray–O'Neill sectional curvature formulas and integrability equality criteria.
 -/
 
 public section
@@ -379,54 +380,6 @@ theorem riemannCurvatureTensor_of_mem_orthogonal_ker (x : M) {ξ η ζ θ : Tang
   rwa [h.horizontalLift_mfderiv_of_mem x hξ, h.horizontalLift_mfderiv_of_mem x hη,
     h.horizontalLift_mfderiv_of_mem x hζ, h.horizontalLift_mfderiv_of_mem x hθ] at h1
 
-/-- **O'Neill's horizontal $(1, 3)$ curvature equation.** The horizontal projection of
-$R_x^M(\bar{u}, \bar{v})\bar{w}$ equals
-$\mathsf{L}_x(R_{f(x)}^N(u, v)w) - 2 A_x(\bar{w}, A_x(\bar{u}, \bar{v}))
-+ A_x(\bar{u}, A_x(\bar{v}, \bar{w})) - A_x(\bar{v}, A_x(\bar{u}, \bar{w}))$. -/
-theorem starProjection_orthogonal_ker_curvatureTensor_horizontalLift
-    (x : M) (u v w : TangentSpace J (f x)) :
-    (mfderiv I J f x).kerᗮ.starProjection
-        ((leviCivitaConnection I M).curvatureTensor x
-          (h.horizontalLift x u) (h.horizontalLift x v) (h.horizontalLift x w)) =
-      h.horizontalLift x ((leviCivitaConnection J N).curvatureTensor (f x) u v w) -
-        (2 : ℝ) • h.oneillA x (h.horizontalLift x w)
-          (h.oneillA x (h.horizontalLift x u) (h.horizontalLift x v)) +
-        h.oneillA x (h.horizontalLift x u)
-          (h.oneillA x (h.horizontalLift x v) (h.horizontalLift x w)) -
-        h.oneillA x (h.horizontalLift x v)
-          (h.oneillA x (h.horizontalLift x u) (h.horizontalLift x w)) := by
-  apply ext_inner_right ℝ
-  intro z
-  set rhs := h.horizontalLift x ((leviCivitaConnection J N).curvatureTensor (f x) u v w) -
-    (2 : ℝ) • h.oneillA x (h.horizontalLift x w)
-      (h.oneillA x (h.horizontalLift x u) (h.horizontalLift x v)) +
-    h.oneillA x (h.horizontalLift x u)
-      (h.oneillA x (h.horizontalLift x v) (h.horizontalLift x w)) -
-    h.oneillA x (h.horizontalLift x v)
-      (h.oneillA x (h.horizontalLift x u) (h.horizontalLift x w))
-  have hrhs_mem : rhs ∈ (mfderiv I J f x).kerᗮ :=
-    sub_mem (add_mem (sub_mem (h.horizontalLift_mem_orthogonal_ker x _)
-      (Submodule.smul_mem _ _ (h.oneillA_apply_mem_orthogonal_ker _
-        (h.oneillA_apply_mem_ker _ (h.horizontalLift_mem_orthogonal_ker x _)))))
-      (h.oneillA_apply_mem_orthogonal_ker _
-        (h.oneillA_apply_mem_ker _ (h.horizontalLift_mem_orthogonal_ker x _))))
-      (h.oneillA_apply_mem_orthogonal_ker _
-        (h.oneillA_apply_mem_ker _ (h.horizontalLift_mem_orthogonal_ker x _)))
-  rw [Submodule.inner_starProjection_left_eq_right, ← h.horizontalLift_mfderiv,
-    ← Submodule.starProjection_eq_self_iff.mpr hrhs_mem,
-    Submodule.inner_starProjection_left_eq_right, ← h.horizontalLift_mfderiv]
-  set z' := mfderiv I J f x z
-  have h1 := h.riemannCurvatureTensor_horizontalLift x u v w z'
-  rw [riemannCurvatureTensor_apply, riemannCurvatureTensor_apply] at h1
-  rw [h1]
-  simp only [rhs, inner_sub_left, inner_add_left, real_inner_smul_left,
-    (h.horizontalLift x).inner_map_map]
-  have hskew (a b : TangentSpace I x) :
-      ⟪b, h.oneillA x a (h.horizontalLift x z')⟫_ℝ =
-        -⟪h.oneillA x a b, h.horizontalLift x z'⟫_ℝ := by
-    rw [real_inner_comm, h.inner_oneillA, real_inner_comm]
-  rw [hskew, hskew, hskew]; ring
-
 /-! ### 3. Gray–O'Neill sectional curvature formula and monotonicity -/
 
 /-- **Unnormalized Gray–O'Neill sectional curvature numerator identity.** For all $x \in M$ and
@@ -458,20 +411,6 @@ theorem inner_curvatureTensor_eq_add_three_mul_norm_sq_horizontalLift
         h.horizontalLift x u⟫_ℝ +
         3 * ‖h.oneillA x (h.horizontalLift x u) (h.horizontalLift x v)‖ ^ 2 := by
   linarith [h.inner_curvatureTensor_horizontalLift_self x u v]
-
-/-- Horizontal-subspace unnormalized Gray–O'Neill numerator identity: for $\xi, \eta \in
-(\ker df_x)^\perp$, $\langle R_x^M(\xi, \eta)\eta, \xi \rangle =
-\langle R_{f(x)}^N(df_x \xi, df_x \eta)(df_x \eta), df_x \xi \rangle - 3 \|A_x(\xi, \eta)\|^2$. -/
-theorem inner_curvatureTensor_self_of_mem_orthogonal_ker (x : M) {ξ η : TangentSpace I x}
-    (hξ : ξ ∈ (mfderiv I J f x).kerᗮ) (hη : η ∈ (mfderiv I J f x).kerᗮ) :
-    ⟪(leviCivitaConnection I M).curvatureTensor x ξ η η, ξ⟫_ℝ =
-      ⟪(leviCivitaConnection J N).curvatureTensor (f x)
-          (mfderiv I J f x ξ) (mfderiv I J f x η) (mfderiv I J f x η),
-        mfderiv I J f x ξ⟫_ℝ -
-        3 * ‖h.oneillA x ξ η‖ ^ 2 := by
-  have h1 := h.inner_curvatureTensor_horizontalLift_self x
-    (mfderiv I J f x ξ) (mfderiv I J f x η)
-  rwa [h.horizontalLift_mfderiv_of_mem x hξ, h.horizontalLift_mfderiv_of_mem x hη] at h1
 
 /-- **Gray–O'Neill sectional curvature formula for orthonormal pairs.** If $u, v \in T_{f(x)} N$
 are orthonormal, $K_{f(x)}^N(u, v) = K_x^M(\bar{u}, \bar{v}) + 3 \|A_x(\bar{u}, \bar{v})\|^2$. -/
@@ -524,21 +463,6 @@ theorem sectionalCurvature_eq_add_three_mul_norm_sq_div
   have harea_pos : 0 < ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 := hdet_eq ▸ hdet_pos
   apply mul_right_cancel₀ harea_pos.ne'
   rw [h.sectionalCurvature_eq_add_three_mul_norm_sq_div_det_gram, hdet_eq]
-
-/-- **Riemannian submersions are sectional-curvature nondecreasing on horizontal planes.** For every
-linearly independent pair $u, v \in T_{f(x)} N$, $K_x^M(\bar{u}, \bar{v}) \le K_{f(x)}^N(u, v)$. -/
-theorem sectionalCurvature_horizontalLift_le (x : M) {u v : TangentSpace J (f x)}
-    (huv : LinearIndependent ℝ ![u, v]) :
-    (leviCivitaConnection I M).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection I) x
-        (h.horizontalLift x u) (h.horizontalLift x v) ≤
-      (leviCivitaConnection J N).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection J) (f x) u v := by
-  have hdet : 0 < (Matrix.gram ℝ ![u, v]).det :=
-    (Matrix.posDef_gram_of_linearIndependent huv).det_pos
-  have hnonneg : 0 ≤ 3 * ‖h.oneillA x (h.horizontalLift x u) (h.horizontalLift x v)‖ ^ 2 /
-      (Matrix.gram ℝ ![u, v]).det := div_nonneg (by positivity) hdet.le
-  linarith [h.sectionalCurvature_eq_add_three_mul_norm_sq_div_det_gram x u v]
 
 /-- **Pointwise Gray–O'Neill equality criterion.** For linearly independent $u, v \in T_{f(x)} N$,
 $K_x^M(\bar{u}, \bar{v}) = K_{f(x)}^N(u, v)$ if and only if $A_x(\bar{u}, \bar{v}) = 0$. -/

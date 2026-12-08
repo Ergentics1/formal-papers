@@ -4,6 +4,8 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import PaperLib.LinearAlgebra.Matrix.Adjugate
+public import PaperLib.LinearAlgebra.Matrix.Woodbury
 
 /-!
 # Sherman–Morrison–Woodbury Identity and Low-Rank Parameterized Pole-Residue Expansions
@@ -16,14 +18,15 @@ factored through a smaller index type `k`.
 1. **General Sherman–Morrison–Woodbury identity**: over any commutative ring `R`, for an
    invertible `A : Matrix n n R` and rectangular factors `U : Matrix n k R`, `V : Matrix k n R`,
    `A + U * V` is a unit iff the capacitance matrix `1 + V * A⁻¹ * U` is a unit
-   (`Matrix.isUnit_add_mul_iff`), with inverse
+   (`Matrix.isUnit_add_mul_iff` from `PaperLib.LinearAlgebra.Matrix.Woodbury`), with inverse
    `(A + U * V)⁻¹ = A⁻¹ - A⁻¹ * U * (1 + V * A⁻¹ * U)⁻¹ * V * A⁻¹`
    (`Matrix.inv_add_mul_eq_woodbury`), specializing `Matrix.det_add_mul` and
    `Matrix.add_mul_mul_inv_eq_sub`. Includes scalar-parameterized (`A + p • (U * V)`), transpose
    (`U * Vᵀ`), and conjugate-transpose (`U * Vᴴ`) variants.
 2. **Rank-deficiency criteria**: over a field `K`, if `Fintype.card k < Fintype.card n`, then
    `U * V` has rank at most `Fintype.card k` and cannot be invertible
-   (`Matrix.not_isUnit_mul_of_card_lt`, `Matrix.det_mul_eq_zero_of_card_lt`,
+   (`Matrix.not_isUnit_mul_of_card_lt`, `Matrix.det_mul_eq_zero_of_card_lt` from
+   `PaperLib.LinearAlgebra.Matrix.Adjugate`,
    `Matrix.not_isUnit_mul_transpose_of_card_lt`,
    `Matrix.not_isUnit_mul_conjTranspose_of_card_lt`).
 3. **Parameterized Woodbury pole-residue expansion with feedthrough**: for
@@ -41,12 +44,12 @@ factored through a smaller index type `k`.
 
 ## Main declarations
 
-* `Matrix.isUnit_add_mul_iff`, `Matrix.isUnit_add_smul_mul_iff`: unit criteria for additive
-  factored updates `A + U * V` and `A + p • (U * V)`.
+* `Matrix.isUnit_add_smul_mul_iff_one_add`: commutative-ring unit criterion for scalar-parameterized
+  additive factored updates `A + p • (U * V)` in terms of `1 + p • (V * A⁻¹ * U)`.
 * `Matrix.inv_add_mul_eq_woodbury`, `Matrix.inv_add_smul_mul_eq_woodbury`: general
   Sherman–Morrison–Woodbury inverse identities over a commutative ring.
-* `Matrix.not_isUnit_mul_of_card_lt`, `Matrix.det_mul_eq_zero_of_card_lt`,
-  `Matrix.not_isUnit_mul_transpose_of_card_lt`, `Matrix.not_isUnit_mul_conjTranspose_of_card_lt`:
+* `Matrix.not_isUnit_mul_of_card_lt`, `Matrix.not_isUnit_mul_transpose_of_card_lt`,
+  `Matrix.not_isUnit_mul_conjTranspose_of_card_lt`:
   rank-deficiency singularity criteria for low-rank factored matrices over a field.
 * `Matrix.woodburyFeedthrough`, `Matrix.woodburyResidue`: constant feedthrough matrix and
   rank-one pole residues of the low-rank Woodbury expansion.
@@ -70,21 +73,12 @@ section WoodburyCommRing
 
 variable {n k R : Type*} [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k] [CommRing R]
 
-/-- A factored update `A + U * V` of an invertible square matrix `A` is a unit if and only if the
-capacitance matrix `1 + V * A⁻¹ * U` is a unit. -/
-theorem isUnit_add_mul_iff (A : Matrix n n R) (hA : IsUnit A)
-    (U : Matrix n k R) (V : Matrix k n R) :
-    IsUnit (A + U * V) ↔ IsUnit (1 + V * A⁻¹ * U) := by
-  have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).1 hA
-  rw [isUnit_iff_isUnit_det, det_add_mul U V hAdet, IsUnit.mul_iff,
-    and_iff_right hAdet, ← isUnit_iff_isUnit_det]
-
 /-- A scalar-parameterized factored update `A + p • (U * V)` of an invertible matrix `A` is a unit
 if and only if `1 + p • (V * A⁻¹ * U)` is a unit. -/
-theorem isUnit_add_smul_mul_iff (A : Matrix n n R) (hA : IsUnit A)
+theorem isUnit_add_smul_mul_iff_one_add (A : Matrix n n R) (hA : IsUnit A)
     (p : R) (U : Matrix n k R) (V : Matrix k n R) :
     IsUnit (A + p • (U * V)) ↔ IsUnit (1 + p • (V * A⁻¹ * U)) := by
-  simpa only [Matrix.smul_mul, Matrix.mul_smul] using isUnit_add_mul_iff A hA (p • U) V
+  simpa only [Matrix.smul_mul, Matrix.mul_smul] using isUnit_add_mul_iff (p • U) V hA
 
 /-- **Sherman–Morrison–Woodbury identity**: over any commutative ring, if `A` and
 `1 + V * A⁻¹ * U` are units, then
@@ -99,7 +93,7 @@ theorem inv_add_mul_eq_woodbury (A : Matrix n n R) (hA : IsUnit A)
 theorem inv_add_mul_eq_woodbury_of_isUnit (A : Matrix n n R) (hA : IsUnit A)
     (U : Matrix n k R) (V : Matrix k n R) (hUV : IsUnit (A + U * V)) :
     (A + U * V)⁻¹ = A⁻¹ - A⁻¹ * U * (1 + V * A⁻¹ * U)⁻¹ * V * A⁻¹ :=
-  inv_add_mul_eq_woodbury A hA U V ((isUnit_add_mul_iff A hA U V).1 hUV)
+  inv_add_mul_eq_woodbury A hA U V ((isUnit_add_mul_iff U V hA).1 hUV)
 
 /-- Parameterized **Sherman–Morrison–Woodbury identity** for `A + p • (U * V)`. -/
 theorem inv_add_smul_mul_eq_woodbury (A : Matrix n n R) (hA : IsUnit A)
@@ -178,20 +172,8 @@ theorem rank_mul_le_card [Fintype m] (U : Matrix n k K) (V : Matrix k m K) :
 invertible over a field. -/
 theorem not_isUnit_mul_of_card_lt [Fintype n] [DecidableEq n]
     (U : Matrix n k K) (V : Matrix k n K) (hcard : Fintype.card k < Fintype.card n) :
-    ¬ IsUnit (U * V) := by
-  classical
-  intro hU
-  have hrk : (U * V).rank = Fintype.card n := Matrix.rank_of_isUnit (U * V) hU
-  have hle : (U * V).rank ≤ Fintype.card k := rank_mul_le_card U V
-  omega
-
-/-- Over a field, a square matrix `U * V` factoring through a strictly smaller index type `k`
-has determinant zero. -/
-theorem det_mul_eq_zero_of_card_lt [Fintype n] [DecidableEq n]
-    (U : Matrix n k K) (V : Matrix k n K) (hcard : Fintype.card k < Fintype.card n) :
-    (U * V).det = 0 := by
-  by_contra hne
-  exact not_isUnit_mul_of_card_lt U V hcard ((isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hne))
+    ¬ IsUnit (U * V) :=
+  fun hU ↦ ((isUnit_iff_isUnit_det _).1 hU).ne_zero (det_mul_eq_zero_of_card_lt U V hcard)
 
 /-- Transpose rank-deficiency criterion: if `Fintype.card k < Fintype.card n`, then `U * Vᵀ` is
 not invertible over a field. -/
@@ -378,7 +360,7 @@ theorem isUnit_add_smul_mul_iff_forall_ne_of_diag
     (hA₁ : IsUnit A₁) (hT : IsUnit T)
     (hdiag : V * A₁⁻¹ * U = T * diagonal d * T⁻¹) (hd : ∀ i, d i ≠ 0) :
     IsUnit (A₁ + p • (U * V)) ↔ ∀ i, p ≠ -(d i)⁻¹ := by
-  rw [isUnit_add_smul_mul_iff A₁ hA₁ p U V,
+  rw [isUnit_add_smul_mul_iff_one_add A₁ hA₁ p U V,
     isUnit_of_eq_mul_diagonal_mul_inv hT (one_add_smul_eq_mul_diagonal_mul_inv hT hdiag)]
   refine forall_congr' fun i ↦ ?_
   constructor

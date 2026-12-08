@@ -210,7 +210,7 @@ private lemma fredholmDet_of_pos_eigen
     (he_on : Orthonormal ℂ e) (hlam_pos : ∀ i, 0 < lam i) (hlam_sum : Summable lam)
     (hAe : ∀ i, A (e i) = (lam i : ℂ) • e i)
     (hsum : HasSum (fun i ↦ (lam i : ℂ) • InnerProductSpace.rankOne ℂ (e i) (e i)) A) :
-    (-A).fredholmDet = ∏' i, (1 - (lam i : ℂ)) := by
+    (-A).hilbertFredholmDet = ∏' i, (1 - (lam i : ℂ)) := by
   obtain ⟨κ, b, hb_inl, hb_inr⟩ := exists_hilbertBasis_extending_orthonormal he_on
   have hdiag (j : ι ⊕ κ) : (-A) (b j) =
       Sum.elim (fun i ↦ -(lam i : ℂ)) (fun _ ↦ (0 : ℂ)) j • b j := by
@@ -1374,7 +1374,7 @@ theorem exists_mercer_eigenexpansion
       (∀ [DecidableEq ι] (i j : ι),
         ∫ x, starRingEnd ℂ (e i x) * e j x ∂μ = if i = j then 1 else 0) ∧
       (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
-          l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).fredholmDet =
+          l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).hilbertFredholmDet =
         ∏' i, (1 - (lam i : ℂ)) ∧
       (∀ᵐ x ∂μ, HasSum (fun i ↦ lam i * ‖e i x‖ ^ 2) (φ x * (K x x).re)) ∧
       (∀ᵐ u ∂μ, ∀ᵐ v ∂μ,

@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import Mathlib.Probability.Independence.Basic
+public import PaperLib.Analysis.Matrix.AscendingWeyl
+public import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
@@ -25,7 +27,7 @@ flat-regime fourth-moment sample covariance Frobenius bounds, and non-vacuity wi
 
 ## Main declarations
 
-* `Matrix.IsHermitian.{smul_real, real_affine, conj_cfc, conj_diagonal}`.
+* `Matrix.IsHermitian.{real_affine, conj_cfc}`.
 * `ProbabilityTheory.TendstoSpectralDistributionInProb`, `_def`, `_iff`.
 * `ProbabilityTheory.tendstoSpectralDistributionInProb_{smul_one, of_affine, of_affine_tendsto,
   of_congr_inProb, of_levyProkhorov, iff_levyProkhorov, of_resolventTransform_closure,
@@ -50,12 +52,6 @@ open scoped ENNReal NNReal Topology
 
 namespace Matrix.IsHermitian
 
-/-- Real scalar multiplication preserves Hermiticity over any `RCLike` field. -/
-theorem smul_real {ι 𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) (a : ℝ) :
-    (a • A).IsHermitian := by
-  rw [IsHermitian, RCLike.real_smul_eq_coe_smul (K := 𝕜), conjTranspose_smul, RCLike.star_def,
-    RCLike.conj_ofReal, hA.eq]
-
 /-- Real affine combinations `a • A + b • 1` preserve Hermiticity. -/
 theorem real_affine {ι 𝕜 : Type*} [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
     (hA : A.IsHermitian) (a b : ℝ) : (a • A + b • (1 : Matrix ι ι 𝕜)).IsHermitian :=
@@ -68,12 +64,6 @@ theorem conj_cfc {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {
     simpa only [IsHermitian, isSelfAdjoint_iff, Matrix.star_eq_conjTranspose]
       using cfc_predicate f D
   rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, hcf.eq, hM.eq, Matrix.mul_assoc]
-
-/-- Real diagonal congruence `diagonal v * M * diagonal v` is Hermitian. -/
-theorem conj_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : M.IsHermitian) (v : ι → ℝ) : (Matrix.diagonal v * M * Matrix.diagonal v).IsHermitian := by
-  have hdv : (Matrix.diagonal v).IsHermitian := by ext i j; by_cases h : i = j <;> simp [h, Ne.symm]
-  rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, hdv.eq, hM.eq, Matrix.mul_assoc]
 
 end Matrix.IsHermitian
 

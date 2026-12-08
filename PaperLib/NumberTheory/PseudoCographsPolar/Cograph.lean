@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.ErdosHajnal.Basic
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 
 /-!
@@ -34,7 +35,7 @@ counterexample demonstrating the necessity of finiteness.
   `SimpleGraph.isCograph_sum_iff`, `SimpleGraph.isCograph_join_iff`,
   `SimpleGraph.isCograph_of_adj_iff_rel`: cographs, modular substitution, and relational blow-ups.
 * `SimpleGraph.clopenSumIso`, `SimpleGraph.exists_clopen_split_of_not_preconnected`,
-  `SimpleGraph.compl_induce`, `SimpleGraph.IsCograph.not_preconnected_or_not_preconnected_compl`,
+  `SimpleGraph.IsCograph.not_preconnected_or_not_preconnected_compl`,
   `SimpleGraph.isCograph_iff_forall_induce_not_preconnected`,
   `SimpleGraph.IsCograph.edist_le_two_of_reachable`: clopen splitting, Seinsche's dichotomy, and
   diameter-two bound.
@@ -496,11 +497,6 @@ theorem exists_clopen_split_of_not_preconnected (h : ¬ G.Preconnected) :
   obtain ⟨u₀, v₀, hnr⟩ := h
   exact ⟨{w | G.Reachable u₀ w}, ⟨u₀, Reachable.rfl⟩, ⟨v₀, hnr⟩,
     fun _ _ hu hv hadj ↦ hv (hu.trans hadj.reachable)⟩
-
-/-- Complementation commutes with taking an induced subgraph: `(G.induce s)ᶜ = Gᶜ.induce s`. -/
-@[simp]
-theorem compl_induce (G : SimpleGraph V) (s : Set V) : (G.induce s)ᶜ = Gᶜ.induce s := by
-  ext ⟨u, _⟩ ⟨v, _⟩; simp [Subtype.ext_iff]
 
 private lemma preconnected_induce_of_isInducedP4 {a b c d : V} (hp : G.IsInducedP4 a b c d)
     (s : Set V) (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) (hd : d ∈ s)

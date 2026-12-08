@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 
+import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
@@ -33,8 +34,9 @@ yielding the closed-form Fisher–Rao geodesic distance in terms of `Real.arcosh
 * `ProbabilityTheory.expPowerFisherLocConst`, `ProbabilityTheory.expPowerFisherScaleConst`:
   location and scale Fisher information constants `c_μ(d, q)` and `c_σ(d, q)`, with `_def`,
   positivity (`expPowerFisherLocConst_pos`, `expPowerFisherLocConst_pos_of_two_le`,
-  `expPowerFisherLocConst_pos_one`, `expPowerFisherScaleConst_pos`), and special-value lemmas at
-  `q = 2` and `d = 1`.
+  `expPowerFisherLocConst_pos_one`, `expPowerFisherScaleConst_pos`), special-value lemmas at
+  `q = 2` and `d = 1`, and boundary divergence `tendsto_expPowerFisherLocConst_one_atTop` as
+  `q → (1 / 2)⁺`.
 * `ProbabilityTheory.isoExpPowerLogDensity`, `ProbabilityTheory.exp_isoExpPowerLogDensity`:
   isotropic log-density and its exponential relation to `expPowerPDFReal`.
 * `ProbabilityTheory.hasDerivAt_isoExpPowerLogDensity_scale`,
@@ -81,7 +83,10 @@ section FisherConstants
 
 /-- Location Fisher information constant
 `2 ^ (-2 / q) / d * (Γ((d - 2) / q + 2) / Γ(d / q)) * q ^ 2` for the `d`-dimensional isotropic
-exponential power family with shape parameter `q`. -/
+exponential power family with shape parameter `q` in the regularity regime `0 < d`, `0 < q`, and
+`0 < ((d : ℝ) - 2) / q + 2`. Outside this regime (e.g., at `d = 1`, `q = 1 / 2`, where
+`Γ(2 - 1 / q)` has a pole), this real-valued formula evaluates Mathlib's junk value for
+`Real.Gamma` rather than a finite Fisher information. -/
 def expPowerFisherLocConst (d : ℕ) (q : ℝ) : ℝ :=
   2 ^ (-(2 : ℝ) / q) / (d : ℝ) *
     (Real.Gamma (((d : ℝ) - 2) / q + 2) / Real.Gamma ((d : ℝ) / q)) * q ^ 2
@@ -166,6 +171,65 @@ theorem expPowerFisherLocConst_one (q : ℝ) :
   rw [expPowerFisherLocConst, Nat.cast_one, div_one]
   have h : ((1 : ℝ) - 2) / q + 2 = 2 - 1 / q := by ring
   rw [h]
+  ring
+
+/-- As `q → (1 / 2)⁺`, the one-dimensional location Fisher information constant diverges to `+∞`,
+reflecting the pole of `Γ(2 - 1 / q)` at `q = 1 / 2`. -/
+theorem tendsto_expPowerFisherLocConst_one_atTop :
+    Filter.Tendsto (fun q : ℝ ↦ expPowerFisherLocConst 1 q)
+      (nhdsWithin (1 / 2) (Set.Ioi (1 / 2))) Filter.atTop := by
+  have hGamma_zero : Filter.Tendsto Real.Gamma (nhdsWithin 0 (Set.Ioi 0)) Filter.atTop := by
+    have hcont : ContinuousAt (fun x : ℝ ↦ Real.Gamma (x + 1)) 0 := by
+      have hG1 : ContinuousAt Real.Gamma ((0 : ℝ) + 1) :=
+        (Real.hasDerivAt_Gamma_of_pos (by norm_num)).continuousAt
+      exact hG1.comp (f := fun x : ℝ ↦ x + 1) (continuousAt_id.add continuousAt_const)
+    have hlim : Filter.Tendsto (fun x : ℝ ↦ Real.Gamma (x + 1))
+        (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
+      simpa [Real.Gamma_one] using hcont.tendsto.mono_left nhdsWithin_le_nhds
+    refine (hlim.pos_mul_atTop one_pos tendsto_inv_nhdsGT_zero).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    have hx' : (0 : ℝ) < x := hx
+    rw [Real.Gamma_add_one hx'.ne', mul_comm x, mul_inv_cancel_right₀ hx'.ne']
+  have harg : Filter.Tendsto (fun q : ℝ ↦ 2 - 1 / q)
+      (nhdsWithin (1 / 2) (Set.Ioi (1 / 2))) (nhdsWithin 0 (Set.Ioi 0)) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hcont : ContinuousAt (fun q : ℝ ↦ 2 - 1 / q) (1 / 2) :=
+        continuousAt_const.sub (continuousAt_const.div continuousAt_id (by norm_num))
+      simpa [show (2 : ℝ) - 1 / (1 / 2 : ℝ) = 0 by norm_num] using
+        hcont.tendsto.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with q hq
+      have hq' : (1 / 2 : ℝ) < q := hq
+      have hq0 : 0 < q := by linarith
+      change 0 < 2 - 1 / q
+      rw [show (2 : ℝ) - 1 / q = (2 * q - 1) / q by field_simp]
+      exact div_pos (by linarith) hq0
+  have hG_atTop : Filter.Tendsto (fun q : ℝ ↦ Real.Gamma (2 - 1 / q))
+      (nhdsWithin (1 / 2) (Set.Ioi (1 / 2))) Filter.atTop :=
+    hGamma_zero.comp harg
+  have hpref : Filter.Tendsto (fun q : ℝ ↦ 2 ^ (-(2 : ℝ) / q) * q ^ 2 / Real.Gamma (1 / q))
+      (nhdsWithin (1 / 2) (Set.Ioi (1 / 2))) (nhds (1 / 64 : ℝ)) := by
+    have hcont_pow : ContinuousAt (fun q : ℝ ↦ (2 : ℝ) ^ (-(2 : ℝ) / q)) (1 / 2) :=
+      continuousAt_const.rpow (continuousAt_const.div continuousAt_id (by norm_num))
+        (Or.inl two_ne_zero)
+    have hcont_sq : ContinuousAt (fun q : ℝ ↦ q ^ 2) (1 / 2) :=
+      continuousAt_id.pow 2
+    have hcont_den : ContinuousAt (fun q : ℝ ↦ Real.Gamma (1 / q)) (1 / 2) := by
+      have hG2 : ContinuousAt Real.Gamma (1 / (1 / 2 : ℝ)) :=
+        (Real.hasDerivAt_Gamma_of_pos (by norm_num)).continuousAt
+      exact hG2.comp (continuousAt_const.div continuousAt_id (by norm_num))
+    have hden_ne : Real.Gamma (1 / (1 / 2 : ℝ)) ≠ 0 := by
+      rw [show (1 : ℝ) / (1 / 2 : ℝ) = 2 by norm_num]
+      exact (Real.Gamma_pos_of_pos two_pos).ne'
+    have hcont : ContinuousAt (fun q : ℝ ↦ 2 ^ (-(2 : ℝ) / q) * q ^ 2 / Real.Gamma (1 / q))
+        (1 / 2) :=
+      (hcont_pow.mul hcont_sq).div hcont_den hden_ne
+    have hval : (2 : ℝ) ^ (-(2 : ℝ) / (1 / 2 : ℝ)) * (1 / 2 : ℝ) ^ 2 /
+        Real.Gamma (1 / (1 / 2 : ℝ)) = 1 / 64 := by
+      norm_num [Real.Gamma_two]
+    rw [← hval]
+    exact hcont.tendsto.mono_left nhdsWithin_le_nhds
+  refine (hpref.pos_mul_atTop (by norm_num) hG_atTop).congr fun q ↦ ?_
+  rw [expPowerFisherLocConst_one]
   ring
 
 end FisherConstants
@@ -1250,15 +1314,15 @@ theorem expPowerFisher_fin_two_witness {σ₀ σ₁ : ℝ} (hσ₀ : 0 < σ₀) 
   have h := expPowerFisherRaoDist_eq_upperHalfSpace_dist 2 3 μ₀ σ₀ μ₁ σ₁ hσ₀ hσ₁ hμc hσc
   rwa [expPowerFisherScaleConst, show (3 : ℝ) * (2 : ℕ) = 6 by norm_num] at h
 
-/-- One-dimensional regularity threshold witness: `expPowerFisherLocConst 1 1 = 1 / 4 > 0`
-(Laplace), whereas at the boundary `q = 1 / 2` the location Fisher constant vanishes. -/
+/-- One-dimensional regularity threshold witness: `expPowerFisherLocConst 1 1 = 1 / 4` (Laplace),
+whereas as `q → (1 / 2)⁺` the location Fisher constant diverges to `+∞`. -/
 theorem expPowerFisherLocConst_fin_one_threshold_witness :
-    expPowerFisherLocConst 1 1 = 1 / 4 ∧ expPowerFisherLocConst 1 (1 / 2) = 0 := by
-  constructor
-  · rw [expPowerFisherLocConst_one]
-    norm_num
-  · rw [expPowerFisherLocConst_one]
-    norm_num
+    expPowerFisherLocConst 1 1 = 1 / 4 ∧
+      Filter.Tendsto (fun q : ℝ ↦ expPowerFisherLocConst 1 q)
+        (nhdsWithin (1 / 2) (Set.Ioi (1 / 2))) Filter.atTop := by
+  refine ⟨?_, tendsto_expPowerFisherLocConst_one_atTop⟩
+  rw [expPowerFisherLocConst_one]
+  norm_num
 
 end Witnesses
 

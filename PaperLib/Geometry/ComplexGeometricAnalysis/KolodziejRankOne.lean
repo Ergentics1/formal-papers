@@ -19,20 +19,23 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
-# Euclidean Complex Evans–Krylov `C^{2,α}` Interior Estimate
+# Levi Matrix, Real Elliptic Correspondence, and Rank-1 Decomposition
 
-This module develops the (under standard Lean axioms) Euclidean complex Evans–Krylov regularity
-theory for the
-complex Monge–Ampère equation `log (det (leviMatrix u z)).re = G z` on balls in `ℂ^n`:
+This module develops foundational ingredients for the Euclidean complex Monge–Ampère equation
+`log (det (leviMatrix u z)).re = G z` on balls in `ℂ^n`:
 
 * `TauCeti.leviMatrix`, `TauCeti.leviMatrix_apply`, `TauCeti.isHermitian_leviMatrix`,
   `TauCeti.leviForm_eq_dotProduct_leviMatrix`: Hermitian matrix representation of the Levi form.
-* Real elliptic correspondence (`realCoordEquiv`, `realEllipticMatrix`), concavity of
-  `A ↦ log (det A).re`, subsolution inequality for pure directional derivatives `Re (L_u(γ, γ))`,
-  and finite-direction positive rank-1 decomposition (Gilbarg–Trudinger Lemma 17.13).
-* `TauCeti.complexEvansKrylov_holderOnWith_iteratedFDeriv_two`: interior `C^{2,α}` a priori
-  estimate via Krylov–Safonov superlevel power decay, oscillation iteration, and Laplacian Schauder
-  Laplacian Schauder regularity.
+* `TauCeti.realCoordEquiv`, `TauCeti.realEllipticMatrix`,
+  `TauCeti.realEllipticMatrix_dotProduct_mulVec`, `TauCeti.realEllipticMatrix_toQuadraticForm`:
+  real elliptic correspondence for Hermitian matrices.
+* `TauCeti.posDef_and_inv_bounds_of_loewner`, `TauCeti.log_det_sub_log_det_le_trace_inv_mul_sub`:
+  spectral/inverse bounds and concavity of `A ↦ log (det A).re` on positive-definite Hermitian
+  matrices.
+* `TauCeti.re_leviForm_le_sum_realEllipticMatrix_fderiv_fderiv`: subsolution inequality for pure
+  directional second derivatives `y ↦ (leviForm u y γ γ).re`.
+* `TauCeti.exists_finite_rankOne_decomp`: finite-direction positive rank-1 decomposition of
+  uniformly elliptic Hermitian matrices (Gilbarg–Trudinger Lemma 17.13 / Blocki Proposition 5.2).
 -/
 
 public section
@@ -44,7 +47,7 @@ open scoped ContDiff NNReal ENNReal Topology Matrix ComplexOrder RealInnerProduc
 
 namespace TauCeti
 
-/-! ### Part 2: Pure Euclidean Complex Evans–Krylov `C^{2,α}` interior estimate -/
+/-! ### Levi matrix, real elliptic correspondence, and rank-1 decomposition -/
 
 section ComplexEvansKrylov
 

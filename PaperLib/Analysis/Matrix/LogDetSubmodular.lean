@@ -28,11 +28,14 @@ and the disjoint Hadamard–Fischer specialization $\det(A[S \cup T]) \le \det(A
 Passing to logarithms via `Matrix.logPrincipalMinor A S = Real.log |A.principalMinor S|`, we
 establish submodularity (`TauCeti.IsSubmodular`) and diminishing marginal returns for
 positive-definite matrices, restricted submodularity on every positive-definite principal subblock
-$A[U]$ (covering singular graph Laplacians $L$ on proper vertex subsets $U$), diagonal-scaled
+$A[U]$ (covering singular graph Laplacians $L$ on proper vertex subsets $U$), global extended-real
+submodularity of `Matrix.elogPrincipalMinor : Finset ι → WithBot ℝ` in $[-\infty, \infty)$ for all
+positive-semidefinite matrices (including singular graph Laplacians), diagonal-scaled
 log-abs-minor identities and submodularity for $K = -(L \cdot \mathrm{diag}(d^{-1}))$, the exact
 bordered Schur complement marginal gain formula for `logPrincipalMinor (insert j S) -`
-`logPrincipalMinor S`, and concrete `Fin 3` strict diminishing-returns and `Fin 2`
-singular-Laplacian counterexample witnesses.
+`logPrincipalMinor S`, and concrete witnesses for strict diminishing returns, singular PSD
+extended-real submodularity, and genuine (positive-minor) failure of Koteljanskii and log-det
+submodularity on symmetric indefinite matrices.
 
 ## Main declarations
 
@@ -55,7 +58,12 @@ singular-Laplacian counterexample witnesses.
   `Matrix.principalMinor_pos_of_subset`, `Matrix.logPrincipalMinor_eq_log_of_subset`,
   `Matrix.isSubmodular_logPrincipalMinor_subblock`,
   `Matrix.logPrincipalMinor_union_add_inter_le_of_subset`,
-  `Matrix.logPrincipalMinor_insert_sub_le_of_subset`
+  `Matrix.logPrincipalMinor_insert_sub_le_of_subset`,
+  `Matrix.elogPrincipalMinor`, `Matrix.elogPrincipalMinor_def`,
+  `Matrix.elogPrincipalMinor_eq_bot_iff`, `Matrix.elogPrincipalMinor_eq_coe_of_ne_zero`,
+  `Matrix.elogPrincipalMinor_empty`, `Matrix.elogPrincipalMinor_transpose`,
+  `Matrix.elogPrincipalMinor_submatrix`, `Matrix.PosDef.elogPrincipalMinor_eq_coe`,
+  `Matrix.PosDef.elogPrincipalMinor_eq_log`, `Matrix.PosSemidef.isSubmodular_elogPrincipalMinor`
   (building on `Matrix.PosDef.principalMinor_pos`).
 - **Diagonal-scaled log-abs-minor submodularity (`DiagonalScaling`)**:
   `Matrix.principalMinor_mul_diagonal`, `Matrix.principalMinor_neg_mul_diagonal`,
@@ -72,13 +80,21 @@ singular-Laplacian counterexample witnesses.
   `Matrix.logDetSubmodWitnessMatrix`, `Matrix.logDetSubmodWitnessMatrix_def`,
   `Matrix.logDetSubmodWitnessMatrix_apply`, `Matrix.posDef_logDetSubmodWitnessMatrix`,
   `Matrix.logDetSubmodWitnessMatrix_strict_diminishing_returns`,
-  `Matrix.laplacianSubmodObstructionMatrix`, `Matrix.laplacianSubmodObstructionMatrix_def`,
-  `Matrix.laplacianSubmodObstructionMatrix_apply`,
-  `Matrix.posSemidef_laplacianSubmodObstructionMatrix`,
-  `Matrix.det_laplacianSubmodObstructionMatrix`,
-  `Matrix.posDef_laplacianSubmodObstructionMatrix_singleton`,
-  `Matrix.not_isSubmodular_logPrincipalMinor_laplacianSubmodObstruction`,
-  `Matrix.not_isSubmodular_log_principalMinor_laplacianSubmodObstruction`.
+  `Matrix.singularLaplacianWitnessMatrix`, `Matrix.singularLaplacianWitnessMatrix_def`,
+  `Matrix.singularLaplacianWitnessMatrix_apply`,
+  `Matrix.posSemidef_singularLaplacianWitnessMatrix`,
+  `Matrix.det_singularLaplacianWitnessMatrix`,
+  `Matrix.posDef_singularLaplacianWitnessMatrix_singleton`,
+  `Matrix.isSubmodular_elogPrincipalMinor_singularLaplacianWitness`,
+  `Matrix.indefiniteSubmodCounterexampleMatrix`,
+  `Matrix.indefiniteSubmodCounterexampleMatrix_def`,
+  `Matrix.indefiniteSubmodCounterexampleMatrix_apply`,
+  `Matrix.isHermitian_indefiniteSubmodCounterexampleMatrix`,
+  `Matrix.not_posSemidef_indefiniteSubmodCounterexampleMatrix`,
+  `Matrix.not_koteljanskii_indefiniteSubmodCounterexample`,
+  `Matrix.not_isSubmodular_elogPrincipalMinor_indefiniteSubmodCounterexample`,
+  `Matrix.not_isSubmodular_logPrincipalMinor_indefiniteSubmodCounterexample`,
+  `Matrix.not_isSubmodular_log_principalMinor_indefiniteSubmodCounterexample`.
 -/
 
 @[expose] public section
@@ -388,6 +404,100 @@ theorem logPrincipalMinor_insert_sub_le_of_subset {A : Matrix ι ι ℝ} {U : Fi
     rw [Finset.insert_inter_of_notMem hjY, Finset.inter_eq_left.mpr hXY]
   rw [hunion, hinter] at hsub
   linarith
+
+/-- The extended-real logarithmic absolute principal minor in $[-\infty, \infty)$ (`WithBot ℝ`),
+mapping singular principal blocks (`A.principalMinor S = 0`) to `⊥` ($-\infty$) and nonsingular
+blocks to `↑(Real.log |A.principalMinor S|)`. Unlike the real-valued totalization
+`Matrix.logPrincipalMinor` (which maps `0` to `Real.log 0 = 0`), `Matrix.elogPrincipalMinor` is
+globally submodular on every positive-semidefinite matrix, including singular graph Laplacians. -/
+noncomputable def elogPrincipalMinor (A : Matrix ι ι ℝ) (S : Finset ι) : WithBot ℝ :=
+  if A.principalMinor S = 0 then ⊥ else (Real.log |A.principalMinor S| : WithBot ℝ)
+
+/-- Definitional expansion of `Matrix.elogPrincipalMinor`. -/
+theorem elogPrincipalMinor_def (A : Matrix ι ι ℝ) (S : Finset ι) :
+    A.elogPrincipalMinor S =
+      if A.principalMinor S = 0 then ⊥ else (Real.log |A.principalMinor S| : WithBot ℝ) := rfl
+
+/-- `A.elogPrincipalMinor S = ⊥` if and only if the principal minor `A.principalMinor S` vanishes.
+-/
+theorem elogPrincipalMinor_eq_bot_iff (A : Matrix ι ι ℝ) (S : Finset ι) :
+    A.elogPrincipalMinor S = ⊥ ↔ A.principalMinor S = 0 := by
+  by_cases hS : A.principalMinor S = 0 <;> simp [elogPrincipalMinor_def, hS]
+
+/-- When `A.principalMinor S ≠ 0`, `A.elogPrincipalMinor S` coincides with the coercion of
+`A.logPrincipalMinor S`. -/
+theorem elogPrincipalMinor_eq_coe_of_ne_zero {A : Matrix ι ι ℝ} {S : Finset ι}
+    (hS : A.principalMinor S ≠ 0) :
+    A.elogPrincipalMinor S = (A.logPrincipalMinor S : WithBot ℝ) := by
+  simp [elogPrincipalMinor_def, logPrincipalMinor_def, hS]
+
+/-- The empty extended-real logarithmic principal minor vanishes (`↑(Real.log |1|) = 0`). -/
+@[simp, grind =]
+theorem elogPrincipalMinor_empty (A : Matrix ι ι ℝ) : A.elogPrincipalMinor ∅ = 0 := by
+  rw [elogPrincipalMinor_def, principalMinor_empty]
+  simp [Real.log_one]
+
+/-- Transposition preserves `Matrix.elogPrincipalMinor`. -/
+@[simp]
+theorem elogPrincipalMinor_transpose (A : Matrix ι ι ℝ) (S : Finset ι) :
+    Aᵀ.elogPrincipalMinor S = A.elogPrincipalMinor S := by
+  rw [elogPrincipalMinor_def, elogPrincipalMinor_def, principalMinor_transpose]
+
+/-- Restricting along an embedding `e : ι ↪ κ` maps `elogPrincipalMinor` to `S.map e`. -/
+theorem elogPrincipalMinor_submatrix {κ : Type*} [DecidableEq κ] (A : Matrix κ κ ℝ) (e : ι ↪ κ)
+    (S : Finset ι) :
+    (A.submatrix e e).elogPrincipalMinor S = A.elogPrincipalMinor (S.map e) := by
+  rw [elogPrincipalMinor_def, elogPrincipalMinor_def, principalMinor_submatrix]
+
+/-- For a positive-definite real matrix `A`, `A.elogPrincipalMinor S` equals the coercion of
+`A.logPrincipalMinor S`. -/
+theorem PosDef.elogPrincipalMinor_eq_coe {A : Matrix ι ι ℝ} (hA : A.PosDef) (S : Finset ι) :
+    A.elogPrincipalMinor S = (A.logPrincipalMinor S : WithBot ℝ) :=
+  elogPrincipalMinor_eq_coe_of_ne_zero (hA.principalMinor_pos S).ne'
+
+/-- For a positive-definite real matrix `A`, `A.elogPrincipalMinor S` equals
+`↑(Real.log (A.principalMinor S))`. -/
+theorem PosDef.elogPrincipalMinor_eq_log {A : Matrix ι ι ℝ} (hA : A.PosDef) (S : Finset ι) :
+    A.elogPrincipalMinor S = (Real.log (A.principalMinor S) : WithBot ℝ) := by
+  rw [hA.elogPrincipalMinor_eq_coe, hA.logPrincipalMinor_eq_log]
+
+/-- **Global extended-real log-det submodularity for all positive-semidefinite matrices**: for
+every positive-semidefinite real matrix `A` (possibly singular, such as a graph Laplacian),
+`A.elogPrincipalMinor : Finset ι → WithBot ℝ` satisfies `TauCeti.IsSubmodular` on the entire
+Boolean lattice `Finset ι`. -/
+theorem PosSemidef.isSubmodular_elogPrincipalMinor {A : Matrix ι ι ℝ} (hA : A.PosSemidef) :
+    TauCeti.IsSubmodular A.elogPrincipalMinor := by
+  rw [TauCeti.isSubmodular_def]
+  intro S T
+  by_cases hU : A.principalMinor (S ∪ T) = 0
+  · change A.elogPrincipalMinor (S ∪ T) + A.elogPrincipalMinor (S ∩ T) ≤
+      A.elogPrincipalMinor S + A.elogPrincipalMinor T
+    rw [(elogPrincipalMinor_eq_bot_iff A (S ∪ T)).mpr hU, WithBot.bot_add]
+    exact bot_le
+  · by_cases hI : A.principalMinor (S ∩ T) = 0
+    · change A.elogPrincipalMinor (S ∪ T) + A.elogPrincipalMinor (S ∩ T) ≤
+        A.elogPrincipalMinor S + A.elogPrincipalMinor T
+      rw [(elogPrincipalMinor_eq_bot_iff A (S ∩ T)).mpr hI, WithBot.add_bot]
+      exact bot_le
+    · have hnonneg (U : Finset ι) : 0 ≤ A.principalMinor U := hA.principalMinor_nonneg U
+      have hUpos : 0 < A.principalMinor (S ∪ T) := lt_of_le_of_ne (hnonneg _) (Ne.symm hU)
+      have hIpos : 0 < A.principalMinor (S ∩ T) := lt_of_le_of_ne (hnonneg _) (Ne.symm hI)
+      have hkot := hA.principalMinor_union_mul_inter_le_real S T
+      have hprod_pos : 0 < A.principalMinor S * A.principalMinor T :=
+        lt_of_lt_of_le (mul_pos hUpos hIpos) hkot
+      have hSne : A.principalMinor S ≠ 0 := fun h0 ↦ by simp [h0] at hprod_pos
+      have hTne : A.principalMinor T ≠ 0 := fun h0 ↦ by simp [h0] at hprod_pos
+      have hSpos : 0 < A.principalMinor S := lt_of_le_of_ne (hnonneg _) (Ne.symm hSne)
+      have hTpos : 0 < A.principalMinor T := lt_of_le_of_ne (hnonneg _) (Ne.symm hTne)
+      change A.elogPrincipalMinor (S ∪ T) + A.elogPrincipalMinor (S ∩ T) ≤
+        A.elogPrincipalMinor S + A.elogPrincipalMinor T
+      rw [elogPrincipalMinor_eq_coe_of_ne_zero hU, elogPrincipalMinor_eq_coe_of_ne_zero hI,
+        elogPrincipalMinor_eq_coe_of_ne_zero hSne, elogPrincipalMinor_eq_coe_of_ne_zero hTne,
+        ← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe,
+        logPrincipalMinor_def, logPrincipalMinor_def, logPrincipalMinor_def, logPrincipalMinor_def,
+        abs_of_pos hUpos, abs_of_pos hIpos, abs_of_pos hSpos, abs_of_pos hTpos,
+        ← Real.log_mul hU hI, ← Real.log_mul hSne hTne]
+      exact Real.log_le_log (mul_pos hUpos hIpos) hkot
 
 end LogPrincipalMinor
 
@@ -727,133 +837,224 @@ theorem logDetSubmodWitnessMatrix_strict_diminishing_returns :
     h0, h01, h02, h012, sub_self, sub_pos]
   exact Real.log_lt_log (by norm_num) (by norm_num)
 
-/-- Singular $2 \times 2$ positive-semidefinite Laplacian matrix
-$\begin{pmatrix} 1/2 & -1/2 \\ -1/2 & 1/2 \end{pmatrix}$, demonstrating that positive
-definiteness (or restriction to a positive-definite subblock) is essential for submodularity of
-`logPrincipalMinor`. -/
-noncomputable def laplacianSubmodObstructionMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
-  Matrix.of ![![1 / 2, -1 / 2], ![-1 / 2, 1 / 2]]
+/-- Singular $2 \times 2$ positive-semidefinite graph Laplacian matrix
+$\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}$, witnessing that a singular PSD matrix still
+has a positive-definite proper subblock (`{0}`) and satisfies global extended-real log-det
+submodularity in $[-\infty, \infty)$ (`WithBot ℝ`) via `PosSemidef.isSubmodular_elogPrincipalMinor`
+with `elogPrincipalMinor Finset.univ = ⊥`. -/
+def singularLaplacianWitnessMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of ![![1, -1], ![-1, 1]]
 
-/-- Definitional expansion of `Matrix.laplacianSubmodObstructionMatrix`. -/
-theorem laplacianSubmodObstructionMatrix_def :
-    laplacianSubmodObstructionMatrix = Matrix.of ![![1 / 2, -1 / 2], ![-1 / 2, 1 / 2]] := rfl
+/-- Definitional expansion of `Matrix.singularLaplacianWitnessMatrix`. -/
+theorem singularLaplacianWitnessMatrix_def :
+    singularLaplacianWitnessMatrix = Matrix.of ![![1, -1], ![-1, 1]] := rfl
 
-/-- Entrywise evaluation of `Matrix.laplacianSubmodObstructionMatrix`. -/
+/-- Entrywise evaluation of `Matrix.singularLaplacianWitnessMatrix`. -/
 @[simp, grind =]
-theorem laplacianSubmodObstructionMatrix_apply (i j : Fin 2) :
-    laplacianSubmodObstructionMatrix i j = ![![1 / 2, -1 / 2], ![-1 / 2, 1 / 2]] i j := rfl
+theorem singularLaplacianWitnessMatrix_apply (i j : Fin 2) :
+    singularLaplacianWitnessMatrix i j = ![![1, -1], ![-1, 1]] i j := rfl
 
-/-- `Matrix.laplacianSubmodObstructionMatrix` is positive semidefinite. -/
-theorem posSemidef_laplacianSubmodObstructionMatrix :
-    laplacianSubmodObstructionMatrix.PosSemidef := by
-  have hherm : laplacianSubmodObstructionMatrix.IsHermitian := by
+/-- `Matrix.singularLaplacianWitnessMatrix` is positive semidefinite. -/
+theorem posSemidef_singularLaplacianWitnessMatrix :
+    singularLaplacianWitnessMatrix.PosSemidef := by
+  have hherm : singularLaplacianWitnessMatrix.IsHermitian := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
   refine PosSemidef.of_dotProduct_mulVec_nonneg hherm fun x ↦ ?_
-  have hquad : star x ⬝ᵥ (laplacianSubmodObstructionMatrix *ᵥ x) =
-      (1 / 2 : ℝ) * (x 0 - x 1) ^ 2 := by
-    simp only [dotProduct, mulVec, Fin.sum_univ_two, laplacianSubmodObstructionMatrix_apply,
+  have hquad : star x ⬝ᵥ (singularLaplacianWitnessMatrix *ᵥ x) = (x 0 - x 1) ^ 2 := by
+    simp only [dotProduct, mulVec, Fin.sum_univ_two, singularLaplacianWitnessMatrix_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, star_trivial]
     ring
   rw [hquad]
   positivity
 
-/-- `Matrix.laplacianSubmodObstructionMatrix` is singular (`det = 0`). -/
+/-- `Matrix.singularLaplacianWitnessMatrix` is singular (`det = 0`). -/
 @[simp]
-theorem det_laplacianSubmodObstructionMatrix : laplacianSubmodObstructionMatrix.det = 0 := by
-  rw [laplacianSubmodObstructionMatrix_def, det_fin_two]
+theorem det_singularLaplacianWitnessMatrix : singularLaplacianWitnessMatrix.det = 0 := by
+  rw [singularLaplacianWitnessMatrix_def, det_fin_two]
   norm_num
 
-/-- The `{0}`-subblock of `Matrix.laplacianSubmodObstructionMatrix` is strictly positive
-definite. -/
-theorem posDef_laplacianSubmodObstructionMatrix_singleton :
-    (laplacianSubmodObstructionMatrix.submatrix
+/-- The `{0}`-subblock of `Matrix.singularLaplacianWitnessMatrix` is strictly positive definite. -/
+theorem posDef_singularLaplacianWitnessMatrix_singleton :
+    (singularLaplacianWitnessMatrix.submatrix
       (Subtype.val : ({0} : Finset (Fin 2)) → Fin 2) Subtype.val).PosDef := by
   let e : Fin 1 ≃ ↥({0} : Finset (Fin 2)) :=
     { toFun := fun _ ↦ ⟨0, by decide⟩
       invFun := fun _ ↦ 0
       left_inv := fun i ↦ by fin_cases i; rfl
       right_inv := fun ⟨x, hx⟩ ↦ by simp only [Finset.mem_singleton] at hx; subst hx; rfl }
-  have hsub : (laplacianSubmodObstructionMatrix.submatrix
+  have hsub : (singularLaplacianWitnessMatrix.submatrix
       (Subtype.val : ({0} : Finset (Fin 2)) → Fin 2) Subtype.val).submatrix e e =
-      diagonal (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) := by
+      diagonal (fun _ : Fin 1 ↦ (1 : ℝ)) := by
     ext i j
     fin_cases i; fin_cases j
     simp [e]
-  have hdiag : (diagonal (fun _ : Fin 1 ↦ (1 / 2 : ℝ))).PosDef :=
+  have hdiag : (diagonal (fun _ : Fin 1 ↦ (1 : ℝ))).PosDef :=
     posDef_diagonal_iff.mpr fun _ ↦ by norm_num
   have hres := hdiag.submatrix e.symm.injective
   rwa [← hsub, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] at hres
 
-private lemma laplacianSubmodObstruction_minors :
-    laplacianSubmodObstructionMatrix.principalMinor ({0} : Finset (Fin 2)) = 1 / 2 ∧
-      laplacianSubmodObstructionMatrix.principalMinor ({1} : Finset (Fin 2)) = 1 / 2 ∧
-      laplacianSubmodObstructionMatrix.principalMinor ({0} ∪ {1} : Finset (Fin 2)) = 0 := by
-  have h0 : laplacianSubmodObstructionMatrix.principalMinor ({0} : Finset (Fin 2)) = 1 / 2 := by
-    let e : Fin 1 ≃ ↥({0} : Finset (Fin 2)) :=
-      { toFun := fun _ ↦ ⟨0, by decide⟩
+/-- **Singular PSD extended-real submodularity witness**: `singularLaplacianWitnessMatrix` has
+globally submodular `elogPrincipalMinor` in `WithBot ℝ`, even though its full minor vanishes
+(`elogPrincipalMinor Finset.univ = ⊥`). -/
+theorem isSubmodular_elogPrincipalMinor_singularLaplacianWitness :
+    TauCeti.IsSubmodular singularLaplacianWitnessMatrix.elogPrincipalMinor ∧
+      singularLaplacianWitnessMatrix.elogPrincipalMinor Finset.univ = ⊥ := by
+  refine ⟨posSemidef_singularLaplacianWitnessMatrix.isSubmodular_elogPrincipalMinor, ?_⟩
+  rw [elogPrincipalMinor_eq_bot_iff]
+  let e : Fin 2 ≃ ↥(Finset.univ : Finset (Fin 2)) :=
+    { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩
+      invFun := fun x ↦ x.1
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  rw [principalMinor_def, ← det_submatrix_equiv_self e]
+  have hsub : (singularLaplacianWitnessMatrix.submatrix
+      (Subtype.val : ↥(Finset.univ : Finset (Fin 2)) → Fin 2) Subtype.val).submatrix e e =
+      singularLaplacianWitnessMatrix := by
+    ext i j; rfl
+  rw [hsub]
+  exact det_singularLaplacianWitnessMatrix
+
+/-- Symmetric indefinite $3 \times 3$ sharpness counterexample
+$\begin{pmatrix} -1 & 0 & 1 \\ 0 & -1 & 0 \\ 1 & 0 & 1 \end{pmatrix}$. At $S = \{0, 1\}$ and
+$T = \{2\}$, all four evaluated principal minors are strictly positive
+($\det(A[\emptyset]) = 1$, $\det(A[\{0, 1\}]) = 1$, $\det(A[\{2\}]) = 1$,
+$\det(A[\{0, 1, 2\}]) = 2$), yet Koteljanskii's inequality and both real-valued and extended-real
+log-det submodularity fail (`2 * 1 > 1 * 1` and `Real.log 2 + 0 > 0 + 0`), with no `Real.log 0`
+junk values involved. -/
+def indefiniteSubmodCounterexampleMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of ![![-1, 0, 1], ![0, -1, 0], ![1, 0, 1]]
+
+/-- Definitional expansion of `Matrix.indefiniteSubmodCounterexampleMatrix`. -/
+theorem indefiniteSubmodCounterexampleMatrix_def :
+    indefiniteSubmodCounterexampleMatrix = Matrix.of ![![-1, 0, 1], ![0, -1, 0], ![1, 0, 1]] := rfl
+
+/-- Entrywise evaluation of `Matrix.indefiniteSubmodCounterexampleMatrix`. -/
+@[simp, grind =]
+theorem indefiniteSubmodCounterexampleMatrix_apply (i j : Fin 3) :
+    indefiniteSubmodCounterexampleMatrix i j = ![![-1, 0, 1], ![0, -1, 0], ![1, 0, 1]] i j := rfl
+
+/-- `Matrix.indefiniteSubmodCounterexampleMatrix` is symmetric (`IsHermitian`). -/
+theorem isHermitian_indefiniteSubmodCounterexampleMatrix :
+    indefiniteSubmodCounterexampleMatrix.IsHermitian := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
+/-- `Matrix.indefiniteSubmodCounterexampleMatrix` is indefinite (not positive semidefinite). -/
+theorem not_posSemidef_indefiniteSubmodCounterexampleMatrix :
+    ¬ indefiniteSubmodCounterexampleMatrix.PosSemidef := by
+  intro hpsd
+  have h0 : 0 ≤ indefiniteSubmodCounterexampleMatrix 0 0 := hpsd.diag_nonneg
+  norm_num at h0
+
+private lemma indefiniteSubmodCounterexample_minors :
+    indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} : Finset (Fin 3)) = 1 ∧
+      indefiniteSubmodCounterexampleMatrix.principalMinor ({2} : Finset (Fin 3)) = 1 ∧
+      indefiniteSubmodCounterexampleMatrix.principalMinor (({0, 1} : Finset (Fin 3)) ∪ {2}) =
+        2 := by
+  have h01 : indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} : Finset (Fin 3)) = 1 := by
+    let e : Fin 2 ≃ ↥({0, 1} : Finset (Fin 3)) :=
+      { toFun := ![⟨0, by decide⟩, ⟨1, by decide⟩]
+        invFun := fun x ↦ if x.1 = 0 then 0 else 1
+        left_inv := fun i ↦ by fin_cases i <;> rfl
+        right_inv := fun ⟨x, hx⟩ ↦ by fin_cases x <;> simp at hx ⊢ }
+    rw [principalMinor_def, ← det_submatrix_equiv_self e, det_fin_two]
+    simp [e]
+  have h2 : indefiniteSubmodCounterexampleMatrix.principalMinor ({2} : Finset (Fin 3)) = 1 := by
+    let e : Fin 1 ≃ ↥({2} : Finset (Fin 3)) :=
+      { toFun := fun _ ↦ ⟨2, by decide⟩
         invFun := fun _ ↦ 0
         left_inv := fun i ↦ by fin_cases i; rfl
         right_inv := fun ⟨x, hx⟩ ↦ by simp only [Finset.mem_singleton] at hx; subst hx; rfl }
     rw [principalMinor_def, ← det_submatrix_equiv_self e, det_unique]
     simp [e]
-  have h1 : laplacianSubmodObstructionMatrix.principalMinor ({1} : Finset (Fin 2)) = 1 / 2 := by
-    let e : Fin 1 ≃ ↥({1} : Finset (Fin 2)) :=
-      { toFun := fun _ ↦ ⟨1, by decide⟩
-        invFun := fun _ ↦ 0
-        left_inv := fun i ↦ by fin_cases i; rfl
-        right_inv := fun ⟨x, hx⟩ ↦ by simp only [Finset.mem_singleton] at hx; subst hx; rfl }
-    rw [principalMinor_def, ← det_submatrix_equiv_self e, det_unique]
-    simp [e]
-  have hu : laplacianSubmodObstructionMatrix.principalMinor ({0} ∪ {1} : Finset (Fin 2)) = 0 := by
-    have huniv : ({0} ∪ {1} : Finset (Fin 2)) = Finset.univ := by decide
-    let e : Fin 2 ≃ ↥(Finset.univ : Finset (Fin 2)) :=
+  have hu :
+      indefiniteSubmodCounterexampleMatrix.principalMinor
+        (({0, 1} : Finset (Fin 3)) ∪ {2}) = 2 := by
+    have huniv : ({0, 1} : Finset (Fin 3)) ∪ {2} = Finset.univ := by decide
+    let e : Fin 3 ≃ ↥(Finset.univ : Finset (Fin 3)) :=
       { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩
         invFun := fun x ↦ x.1
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [huniv, principalMinor_def, ← det_submatrix_equiv_self e]
-    have hsub : (laplacianSubmodObstructionMatrix.submatrix
-        (Subtype.val : ↥(Finset.univ : Finset (Fin 2)) → Fin 2) Subtype.val).submatrix e e =
-        laplacianSubmodObstructionMatrix := by
+    have hsub : (indefiniteSubmodCounterexampleMatrix.submatrix
+        (Subtype.val : ↥(Finset.univ : Finset (Fin 3)) → Fin 3) Subtype.val).submatrix e e =
+        indefiniteSubmodCounterexampleMatrix := by
       ext i j; rfl
-    rw [hsub]
-    exact det_laplacianSubmodObstructionMatrix
-  exact ⟨h0, h1, hu⟩
+    rw [hsub, indefiniteSubmodCounterexampleMatrix_def, det_fin_three]
+    norm_num
+  exact ⟨h01, h2, hu⟩
 
-/-- **Sharpness counterexample**: `laplacianSubmodObstructionMatrix.logPrincipalMinor` is NOT
-submodular on `Finset (Fin 2)`, because at `S = {0}`, `T = {1}`,
-`logPrincipalMinor ({0, 1}) + logPrincipalMinor ∅ = 0 > -2 * Real.log 2 =
-logPrincipalMinor {0} + logPrincipalMinor {1}`. -/
-theorem not_isSubmodular_logPrincipalMinor_laplacianSubmodObstruction :
-    ¬ TauCeti.IsSubmodular laplacianSubmodObstructionMatrix.logPrincipalMinor := by
+/-- **Sharpness of Koteljanskii's inequality**: for the symmetric indefinite matrix
+`indefiniteSubmodCounterexampleMatrix` at `S = {0, 1}`, `T = {2}`, all four principal minors are
+strictly positive (`1, 1, 1, 2`), yet
+`det(A[S]) * det(A[T]) = 1 < 2 = det(A[S ∪ T]) * det(A[S ∩ T])`. -/
+theorem not_koteljanskii_indefiniteSubmodCounterexample :
+    indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} : Finset (Fin 3)) *
+        indefiniteSubmodCounterexampleMatrix.principalMinor ({2} : Finset (Fin 3)) <
+      indefiniteSubmodCounterexampleMatrix.principalMinor (({0, 1} : Finset (Fin 3)) ∪ {2}) *
+        indefiniteSubmodCounterexampleMatrix.principalMinor (({0, 1} : Finset (Fin 3)) ∩ {2}) := by
+  obtain ⟨h01, h2, hu⟩ := indefiniteSubmodCounterexample_minors
+  have hinter : ({0, 1} : Finset (Fin 3)) ∩ {2} = ∅ := by decide
+  rw [h01, h2, hu, hinter, principalMinor_empty]
+  norm_num
+
+/-- **Sharpness counterexample for extended-real log-det submodularity**: even in
+$[-\infty, \infty)$ (`WithBot ℝ`), `indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor` is
+NOT submodular, because at `S = {0, 1}`, `T = {2}` all four principal minors are strictly positive
+(`1, 1, 1, 2`) and `Real.log 2 + 0 > 0 + 0`. -/
+theorem not_isSubmodular_elogPrincipalMinor_indefiniteSubmodCounterexample :
+    ¬ TauCeti.IsSubmodular indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor := by
   intro hsub
-  have hineq := hsub.apply ({0} : Finset (Fin 2)) ({1} : Finset (Fin 2))
-  obtain ⟨h0, h1, hu⟩ := laplacianSubmodObstruction_minors
-  have hinter : ({0} : Finset (Fin 2)) ∩ {1} = ∅ := by decide
-  change laplacianSubmodObstructionMatrix.logPrincipalMinor ({0} ∪ {1}) +
-      laplacianSubmodObstructionMatrix.logPrincipalMinor ({0} ∩ {1}) ≤
-      laplacianSubmodObstructionMatrix.logPrincipalMinor {0} +
-      laplacianSubmodObstructionMatrix.logPrincipalMinor {1} at hineq
-  rw [hinter, logPrincipalMinor_empty, add_zero, logPrincipalMinor_def, hu, abs_zero,
-    Real.log_zero, logPrincipalMinor_def, h0, logPrincipalMinor_def, h1,
-    abs_of_pos (by norm_num), Real.log_div one_ne_zero two_ne_zero, Real.log_one, zero_sub] at hineq
+  have hineq := hsub.apply ({0, 1} : Finset (Fin 3)) ({2} : Finset (Fin 3))
+  obtain ⟨h01, h2, hu⟩ := indefiniteSubmodCounterexample_minors
+  have hinter : ({0, 1} : Finset (Fin 3)) ∩ {2} = ∅ := by decide
+  change indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor ({0, 1} ∪ {2}) +
+      indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor ({0, 1} ∩ {2}) ≤
+      indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor {0, 1} +
+      indefiniteSubmodCounterexampleMatrix.elogPrincipalMinor {2} at hineq
+  rw [hinter, elogPrincipalMinor_empty,
+    elogPrincipalMinor_eq_coe_of_ne_zero (by rw [hu]; norm_num),
+    elogPrincipalMinor_eq_coe_of_ne_zero (by rw [h01]; norm_num),
+    elogPrincipalMinor_eq_coe_of_ne_zero (by rw [h2]; norm_num),
+    logPrincipalMinor_def, hu, logPrincipalMinor_def, h01, logPrincipalMinor_def, h2,
+    abs_of_pos (by norm_num), abs_one, Real.log_one] at hineq
+  change (Real.log 2 : WithBot ℝ) + (0 : ℝ) ≤ (0 : ℝ) + (0 : ℝ) at hineq
+  rw [← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe] at hineq
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   linarith
 
-/-- Same sharpness counterexample for the un-absoluted `S ↦ Real.log (L.principalMinor S)`. -/
-theorem not_isSubmodular_log_principalMinor_laplacianSubmodObstruction :
-    ¬ TauCeti.IsSubmodular
-      (fun S : Finset (Fin 2) ↦ Real.log (laplacianSubmodObstructionMatrix.principalMinor S)) := by
+/-- **Sharpness counterexample for real-valued `logPrincipalMinor`**:
+`indefiniteSubmodCounterexampleMatrix.logPrincipalMinor` is NOT submodular on `Finset (Fin 3)`,
+using only strictly positive principal minors (`1, 1, 1, 2`) with no `Real.log 0` junk values. -/
+theorem not_isSubmodular_logPrincipalMinor_indefiniteSubmodCounterexample :
+    ¬ TauCeti.IsSubmodular indefiniteSubmodCounterexampleMatrix.logPrincipalMinor := by
   intro hsub
-  have hineq := hsub.apply ({0} : Finset (Fin 2)) ({1} : Finset (Fin 2))
-  obtain ⟨h0, h1, hu⟩ := laplacianSubmodObstruction_minors
-  have hinter : ({0} : Finset (Fin 2)) ∩ {1} = ∅ := by decide
-  change Real.log (laplacianSubmodObstructionMatrix.principalMinor ({0} ∪ {1})) +
-      Real.log (laplacianSubmodObstructionMatrix.principalMinor ({0} ∩ {1})) ≤
-      Real.log (laplacianSubmodObstructionMatrix.principalMinor {0}) +
-      Real.log (laplacianSubmodObstructionMatrix.principalMinor {1}) at hineq
-  rw [hinter, principalMinor_empty, Real.log_one, add_zero, hu, Real.log_zero,
-    h0, h1, Real.log_div one_ne_zero two_ne_zero, Real.log_one, zero_sub] at hineq
+  have hineq := hsub.apply ({0, 1} : Finset (Fin 3)) ({2} : Finset (Fin 3))
+  obtain ⟨h01, h2, hu⟩ := indefiniteSubmodCounterexample_minors
+  have hinter : ({0, 1} : Finset (Fin 3)) ∩ {2} = ∅ := by decide
+  change indefiniteSubmodCounterexampleMatrix.logPrincipalMinor ({0, 1} ∪ {2}) +
+      indefiniteSubmodCounterexampleMatrix.logPrincipalMinor ({0, 1} ∩ {2}) ≤
+      indefiniteSubmodCounterexampleMatrix.logPrincipalMinor {0, 1} +
+      indefiniteSubmodCounterexampleMatrix.logPrincipalMinor {2} at hineq
+  rw [hinter, logPrincipalMinor_empty, logPrincipalMinor_def, hu, logPrincipalMinor_def, h01,
+    logPrincipalMinor_def, h2, abs_of_pos (by norm_num), abs_one, Real.log_one] at hineq
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  linarith
+
+/-- Same positive-minor sharpness counterexample for `S ↦ Real.log (A.principalMinor S)`. -/
+theorem not_isSubmodular_log_principalMinor_indefiniteSubmodCounterexample :
+    ¬ TauCeti.IsSubmodular
+      (fun S : Finset (Fin 3) ↦
+        Real.log (indefiniteSubmodCounterexampleMatrix.principalMinor S)) := by
+  intro hsub
+  have hineq := hsub.apply ({0, 1} : Finset (Fin 3)) ({2} : Finset (Fin 3))
+  obtain ⟨h01, h2, hu⟩ := indefiniteSubmodCounterexample_minors
+  have hinter : ({0, 1} : Finset (Fin 3)) ∩ {2} = ∅ := by decide
+  change Real.log (indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} ∪ {2})) +
+      Real.log (indefiniteSubmodCounterexampleMatrix.principalMinor ({0, 1} ∩ {2})) ≤
+      Real.log (indefiniteSubmodCounterexampleMatrix.principalMinor {0, 1}) +
+      Real.log (indefiniteSubmodCounterexampleMatrix.principalMinor {2}) at hineq
+  rw [hinter, principalMinor_empty, hu, h01, h2, Real.log_one] at hineq
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   linarith
 

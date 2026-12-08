@@ -16,9 +16,11 @@ operators `X ↦ ∑ i, A i * X * B i` and two-sided Petrov–Galerkin projectio
 * **Operator & Fredholm**: `Matrix.multitermSylvesterMap`, `Matrix.multitermSylvesterKronecker`,
   `Matrix.vec_multitermSylvesterMap`, `Matrix.conj_vecLinearEquiv_multitermSylvesterMap`,
   `Matrix.multitermSylvesterMap_bijective_tfae`.
-* **Frobenius adjoint & symmetry**: `Matrix.frobenius_inner_mul_left`,
-  `Matrix.frobenius_inner_mul_right`, `Matrix.frobenius_inner_eq_dotProduct_vec`,
-  `Matrix.frobenius_inner_twoSided_mul`, `Matrix.frobenius_inner_multitermSylvesterMap_adjoint`,
+* **Frobenius adjoint & symmetry**:
+  `PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left`,
+  `PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right`,
+  `Matrix.frobenius_inner_eq_dotProduct_vec`, `Matrix.frobenius_inner_twoSided_mul`,
+  `Matrix.frobenius_inner_multitermSylvesterMap_adjoint`,
   `Matrix.frobenius_inner_multitermSylvesterMap_selfAdjoint`,
   `Matrix.isSymm_multitermSylvesterKronecker`, `Matrix.isSymm_of_injective_map_isSymm`.
 * **Frobenius SPD & solvability**: `Matrix.injective_of_frobenius_inner_pos`,
@@ -168,22 +170,35 @@ end MultitermFredholm
 
 /-! ### 2. Frobenius inner product, adjointness, and symmetry preservation -/
 
-section FrobeniusAdjoint
+end Matrix
 
+namespace PaperLib.NumericalAnalysis.LinearAlgebra
+
+open _root_.Matrix
 open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 /-- Left matrix multiplication adjoint identity: `⟪A * X, Y⟫_ℝ = ⟪X, Aᵀ * Y⟫_ℝ`. -/
-theorem frobenius_inner_mul_left {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+theorem frobenius_real_inner_mul_left {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
     (A : Matrix p m ℝ) (X : Matrix m n ℝ) (Y : Matrix p n ℝ) : ⟪A * X, Y⟫_ℝ = ⟪X, Aᵀ * Y⟫_ℝ := by
   simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial,
     transpose_mul, Matrix.mul_assoc]
 
 /-- Right matrix multiplication adjoint identity: `⟪X * B, Y⟫_ℝ = ⟪X, Y * Bᵀ⟫_ℝ`. -/
-theorem frobenius_inner_mul_right {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+theorem frobenius_real_inner_mul_right {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
     (X : Matrix m n ℝ) (B : Matrix n p ℝ) (Y : Matrix m p ℝ) : ⟪X * B, Y⟫_ℝ = ⟪X, Y * Bᵀ⟫_ℝ := by
   simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial,
     transpose_mul]
   rw [Matrix.mul_assoc Bᵀ, trace_mul_comm Bᵀ, Matrix.mul_assoc]
+
+end PaperLib.NumericalAnalysis.LinearAlgebra
+
+namespace Matrix
+
+open scoped Kronecker
+
+section FrobeniusAdjoint
+
+open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 /-- Real Frobenius inner product equals dot product of vectorized matrices:
 `⟪X, Y⟫_ℝ = X.vec ⬝ᵥ Y.vec`. -/
@@ -195,7 +210,8 @@ theorem frobenius_inner_eq_dotProduct_vec {m n : Type*} [Fintype m] [Fintype n]
 theorem frobenius_inner_twoSided_mul {m n p q : Type*} [Fintype m] [Fintype n] [Fintype p]
     [Fintype q] (P_l : Matrix m p ℝ) (α : Matrix p q ℝ) (P_r : Matrix n q ℝ) (R : Matrix m n ℝ) :
     ⟪P_l * α * P_rᵀ, R⟫_ℝ = ⟪α, P_lᵀ * R * P_r⟫_ℝ := by
-  rw [frobenius_inner_mul_right, transpose_transpose, frobenius_inner_mul_left, Matrix.mul_assoc]
+  rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right, transpose_transpose,
+    PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left, Matrix.mul_assoc]
 
 /-- Frobenius adjoint of `Matrix.multitermSylvesterMap A B` is
 `Matrix.multitermSylvesterMap (fun i ↦ (A i)ᵀ) (fun i ↦ (B i)ᵀ)`. -/
@@ -206,7 +222,8 @@ theorem frobenius_inner_multitermSylvesterMap_adjoint {ι m n : Type*}
       ⟪X, multitermSylvesterMap (fun i ↦ (A i)ᵀ) (fun i ↦ (B i)ᵀ) Y⟫_ℝ := by
   simp only [multitermSylvesterMap_apply, sum_inner, inner_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [frobenius_inner_mul_right, frobenius_inner_mul_left, Matrix.mul_assoc]
+    rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right,
+      PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left, Matrix.mul_assoc]
 
 /-- If every `A i`, `B i` is symmetric, `Matrix.multitermSylvesterMap A B` is Frobenius
 self-adjoint. -/
@@ -330,7 +347,7 @@ omit [Fintype m] [Fintype n] in
 /-- Sufficient SPD criterion: if every `A i`, `B i` is `PosSemidef` and at least one pair
 `(A i₀, B i₀)` is `PosDef`, then `Matrix.multitermSylvesterKronecker A B` is `PosDef`. -/
 theorem posDef_multitermSylvesterKronecker_of_posSemidef {ι : Type*} [Fintype ι]
-    [Finite m] [Finite n] {A : ι → Matrix m m ℝ} {B : ι → Matrix n n ℝ}
+    {A : ι → Matrix m m ℝ} {B : ι → Matrix n n ℝ}
     (hA_psd : ∀ i, (A i).PosSemidef) (hB_psd : ∀ i, (B i).PosSemidef)
     (h_pd : ∃ i, (A i).PosDef ∧ (B i).PosDef) :
     (multitermSylvesterKronecker A B).PosDef := by

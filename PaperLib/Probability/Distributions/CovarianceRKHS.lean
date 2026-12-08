@@ -142,7 +142,7 @@ private lemma memLp_id_map_of_memLp_id {X Y : Type*}
   exact (memLp_map_measure_iff hmeas L.continuous.measurable.aemeasurable).mpr (memLp_clm hν L)
 
 /-- Any Hilbert basis of a separable real inner product space has a countable index type. -/
-theorem countable_of_hilbertBasis {ι Y : Type*} [NormedAddCommGroup Y]
+private theorem countable_of_hilbertBasis {ι Y : Type*} [NormedAddCommGroup Y]
     [InnerProductSpace ℝ Y] [TopologicalSpace.SeparableSpace Y] (c : HilbertBasis ι ℝ Y) :
     Countable ι := by
   have hpair : Pairwise (fun i j : ι ↦ Disjoint (Metric.ball (c i) (1 / 2))

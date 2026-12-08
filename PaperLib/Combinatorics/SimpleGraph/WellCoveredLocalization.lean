@@ -292,8 +292,9 @@ lemma maximal_isIndepSet_finset_iff {G : SimpleGraph V} {S : Finset V} :
     Maximal G.IsIndepSet (S : Set V) ↔
       G.IsIndepSet (S : Set V) ∧ ∀ x : V, x ∉ S → ∃ y ∈ S, G.Adj y x := by
   rw [maximal_isIndepSet_iff_isDominatingSet, isDominatingSet_iff]
-  exact and_congr_right fun _ ↦ forall_congr' fun x ↦
-    imp_congr_right fun _ ↦ exists_congr fun y ↦ and_congr_right fun _ ↦ adj_comm G x y
+  refine and_congr_right fun _ ↦ forall_congr' fun x ↦ ?_
+  rw [or_iff_not_imp_left]
+  exact imp_congr_right fun _ ↦ exists_congr fun y ↦ and_congr_right fun _ ↦ adj_comm G x y
 
 /-- A finite simple graph `G` is well-covered if and only if every maximal independent finset has
 cardinality equal to `G.indepNum`. -/

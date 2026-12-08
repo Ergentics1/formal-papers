@@ -11,17 +11,21 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.DerivativeTest
 
 /-!
-# Yau's `C²` Laplacian Estimate via Quadratic Holomorphic Normal Coordinates
+# Local Yau Laplacian Estimate in Normal Coordinates on `Fin n → ℂ`
 
-Pure-proof under standard Lean axioms of Yau's a priori `C²` estimate for the positive-coefficient
-complex Monge–Ampère
-equation `(σ + i∂∂̄ φ)^n = e^{lam • φ + t • F} σ^n` (`lam > 0`, `t ∈ [0, 1]`) on a compact complex
-manifold `(M, σ)` with Kähler form `σ`.
+Local differential-calculus ingredients and Yau's local `C²` Laplacian differential inequality
+on `Fin n → ℂ` for the complex Monge–Ampère equation in normal coordinates.
 
-Using local 4th-derivative Clairaut commutation on `Fin n → ℂ` and quadratic holomorphic normal
-coordinates `Φ_w` killing the first derivatives of `G` at the maximizer of `log tr_g(g̃) - A φ`,
-the estimate avoids Riemannian curvature tensors altogether while giving uniform constants
-`0 < lam₀ ≤ Lam₀` independent of `t ∈ [0, 1]` and `φ` across a fixed finite holomorphic atlas.
+## Main results
+
+- `dirLap_comm`: local 4th-derivative Clairaut commutation of 2D coordinate Laplacians `dirLap`.
+- `leviMatrix_kahler_symmetry`: Kähler symmetry of the derivatives of `leviMatrix` for `C³`
+  real functions.
+- `yau_gradient_cancellation`: exact Yau gradient-term cancellation inequality for Hermitian
+  derivative matrices satisfying Kähler symmetry.
+- `local_yau_trace_bound`: local Yau trace bound at `0` assuming normal-coordinate conditions
+  `G 0 = 1`, `DG 0 = 0`, `M 0 = diagonal μ`, `M = G + 2 L_u`, and a local maximum of
+  `log Re tr(G⁻¹ M) - A u` at `0`.
 -/
 
 public section

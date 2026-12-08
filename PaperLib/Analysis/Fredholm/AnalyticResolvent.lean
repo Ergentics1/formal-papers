@@ -61,6 +61,9 @@ Banach spaces (Bleher, 1966; Steinberg, 1968; Gohberg–Sigal, 1971):
 - `PaperLib.ContinuousLinearMap.laurentPrincipalPart`,
   `PaperLib.ContinuousLinearMap.laurentPrincipalPart_apply`,
   `PaperLib.ContinuousLinearMap.laurentPrincipalPart_zero`,
+  `PaperLib.ContinuousLinearMap.laurentPrincipalPart_congr`,
+  `PaperLib.ContinuousLinearMap.laurentPrincipalPart_order_eq`,
+  `PaperLib.ContinuousLinearMap.laurentPrincipalPart_coeff_eq`,
   `PaperLib.ContinuousLinearMap.differentiableOn_laurentPrincipalPart`,
   `PaperLib.ContinuousLinearMap.hasFiniteRange_laurentPrincipalPart`,
   `PaperLib.ContinuousLinearMap.isCompactOperator_laurentPrincipalPart`
@@ -68,9 +71,12 @@ Banach spaces (Bleher, 1966; Steinberg, 1968; Gohberg–Sigal, 1971):
   `PaperLib.ContinuousLinearMap.fredholmResolvent`,
   `PaperLib.ContinuousLinearMap.index_eq_of_differentiableOn_isFredholm`,
   `PaperLib.ContinuousLinearMap.not_bijective_of_index_ne_zero`,
+  `PaperLib.ContinuousLinearMap.HasFiniteRankPoleAt`,
   `PaperLib.ContinuousLinearMap.analytic_fredholm_dichotomy`,
   `PaperLib.ContinuousLinearMap.fredholmPoleOrder`,
-  `PaperLib.ContinuousLinearMap.fredholmPolarCoeff`
+  `PaperLib.ContinuousLinearMap.fredholmPolarCoeff`,
+  `PaperLib.ContinuousLinearMap.fredholmPoleOrder_eq_of_laurent`,
+  `PaperLib.ContinuousLinearMap.fredholmPolarCoeff_eq_of_laurent`
 - `PaperLib.ContinuousLinearMap.analytic_fredholm_one_sub_compact`,
   `PaperLib.ContinuousLinearMap.lpCoordProjZero`
 -/
@@ -694,6 +700,105 @@ lemma laurentPrincipalPart_apply (m : ℕ) (A : ℕ → (F →L[ℂ] E)) (z_p z 
     laurentPrincipalPart 0 A z_p z = 0 := by
   simp [laurentPrincipalPart_apply]
 
+/-- Congruence of `laurentPrincipalPart` on the polar indices `k < m`. -/
+theorem laurentPrincipalPart_congr {m : ℕ} {A B : ℕ → (F →L[ℂ] E)} (h : ∀ k < m, A k = B k)
+    (z_p z : ℂ) : laurentPrincipalPart m A z_p z = laurentPrincipalPart m B z_p z :=
+  Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.mp hk)]
+
+private lemma tendsto_pow_smul_of_laurentPrincipalPart {R H : ℂ → (F →L[ℂ] E)} {z_p : ℂ}
+    {m : ℕ} (hm : 1 ≤ m) {A : ℕ → (F →L[ℂ] E)} {W : Set ℂ} (hW_open : IsOpen W)
+    (hz_pW : z_p ∈ W) (hH_cont : ContinuousAt H z_p)
+    (hEq : ∀ z ∈ W \ {z_p}, R z - laurentPrincipalPart m A z_p z = H z) :
+    Filter.Tendsto (fun z : ℂ ↦ (z - z_p) ^ m • R z) (nhdsWithin z_p {z_p}ᶜ)
+      (nhds (A (m - 1))) := by
+  have hsub : Filter.Tendsto (fun z : ℂ ↦ z - z_p) (nhds z_p) (nhds 0) := by
+    simpa [sub_self] using (continuous_sub_right z_p).tendsto z_p
+  have hreg : Filter.Tendsto (fun z : ℂ ↦ (z - z_p) ^ m • H z) (nhds z_p) (nhds 0) := by
+    simpa [zero_pow (Nat.one_le_iff_ne_zero.mp hm)] using (hsub.pow m).smul hH_cont.tendsto
+  have hlow : ∀ n ≤ m - 1, Filter.Tendsto (fun z : ℂ ↦
+      ∑ k ∈ Finset.range n, (z - z_p) ^ (m - 1 - k) • A k) (nhds z_p) (nhds 0) := fun n ↦ by
+    induction n with
+    | zero => intro _; simp
+    | succ n ih =>
+      intro hn; simp_rw [Finset.sum_range_succ]
+      simpa [zero_pow (show m - 1 - n ≠ 0 by omega)] using
+        (ih (by omega)).add ((hsub.pow (m - 1 - n)).smul (tendsto_const_nhds (x := A n)))
+  have hfull : Filter.Tendsto (fun z : ℂ ↦
+      (∑ k ∈ Finset.range (m - 1), (z - z_p) ^ (m - 1 - k) • A k + A (m - 1)) +
+        (z - z_p) ^ m • H z) (nhds z_p) (nhds (A (m - 1))) := by
+    simpa using ((hlow (m - 1) le_rfl).add (tendsto_const_nhds (x := A (m - 1)))).add hreg
+  refine (hfull.mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [Filter.inter_mem (nhdsWithin_le_nhds (hW_open.mem_nhds hz_pW))
+    self_mem_nhdsWithin] with z hz
+  have hzne : z - z_p ≠ 0 := sub_ne_zero.mpr hz.2
+  rw [eq_add_of_sub_eq' (hEq z hz), laurentPrincipalPart_apply, smul_add, Finset.smul_sum]; congr 1
+  conv_rhs => rw [show m = m - 1 + 1 from (Nat.sub_add_cancel hm).symm]
+  rw [Finset.sum_range_succ]; congr 1
+  · refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk; rw [smul_smul]; congr 1
+    calc (z - z_p) ^ (m - 1 - k)
+        = (z - z_p) ^ (m - 1 - k) * ((z - z_p) ^ (k + 1) * ((z - z_p) ^ (k + 1))⁻¹) := by
+            rw [mul_inv_cancel₀ (pow_ne_zero _ hzne), mul_one]
+      _ = (z - z_p) ^ (m - 1 + 1) * ((z - z_p) ^ (k + 1))⁻¹ := by
+            rw [← mul_assoc, ← pow_add, show m - 1 - k + (k + 1) = m - 1 + 1 by omega]
+  · rw [Nat.sub_add_cancel hm, smul_smul, mul_inv_cancel₀ (pow_ne_zero m hzne), one_smul]
+
+/-- Uniqueness of the exact pole order in a Laurent principal-part expansion with nonvanishing
+leading polar coefficient. -/
+theorem laurentPrincipalPart_order_eq {R H₁ H₂ : ℂ → (F →L[ℂ] E)} {z_p : ℂ}
+    {m₁ m₂ : ℕ} (hm₁ : 1 ≤ m₁) (hm₂ : 1 ≤ m₂) {A₁ A₂ : ℕ → (F →L[ℂ] E)}
+    (hA₁ : A₁ (m₁ - 1) ≠ 0) (hA₂ : A₂ (m₂ - 1) ≠ 0)
+    {W₁ W₂ : Set ℂ} (hW₁ : IsOpen W₁) (hz₁ : z_p ∈ W₁) (hW₂ : IsOpen W₂) (hz₂ : z_p ∈ W₂)
+    (hH₁ : ContinuousAt H₁ z_p) (hH₂ : ContinuousAt H₂ z_p)
+    (hEq₁ : ∀ z ∈ W₁ \ {z_p}, R z - laurentPrincipalPart m₁ A₁ z_p z = H₁ z)
+    (hEq₂ : ∀ z ∈ W₂ \ {z_p}, R z - laurentPrincipalPart m₂ A₂ z_p z = H₂ z) : m₁ = m₂ := by
+  have hnot_lt : ∀ {n₁ n₂ : ℕ} {B₁ B₂ : ℕ → (F →L[ℂ] E)} {V₁ V₂ : Set ℂ}
+      {G₁ G₂ : ℂ → (F →L[ℂ] E)}, 1 ≤ n₁ → 1 ≤ n₂ → B₂ (n₂ - 1) ≠ 0 →
+      IsOpen V₁ → z_p ∈ V₁ → IsOpen V₂ → z_p ∈ V₂ → ContinuousAt G₁ z_p → ContinuousAt G₂ z_p →
+      (∀ z ∈ V₁ \ {z_p}, R z - laurentPrincipalPart n₁ B₁ z_p z = G₁ z) →
+      (∀ z ∈ V₂ \ {z_p}, R z - laurentPrincipalPart n₂ B₂ z_p z = G₂ z) → ¬ n₁ < n₂ := by
+    intro n₁ n₂ B₁ B₂ V₁ V₂ G₁ G₂ hn₁ hn₂ hB₂ hV₁ hzV₁ hV₂ hzV₂ hG₁ hG₂ hE₁ hE₂ hlt
+    have hsub : Filter.Tendsto (fun z : ℂ ↦ z - z_p) (nhds z_p) (nhds 0) := by
+      simpa [sub_self] using (continuous_sub_right z_p).tendsto z_p
+    have hpow : Filter.Tendsto (fun z : ℂ ↦ (z - z_p) ^ (n₂ - n₁))
+        (nhdsWithin z_p {z_p}ᶜ) (nhds 0) := by
+      simpa [zero_pow (show n₂ - n₁ ≠ 0 by omega)] using
+        (hsub.pow (n₂ - n₁)).mono_left nhdsWithin_le_nhds
+    exact hB₂ (tendsto_nhds_unique (tendsto_pow_smul_of_laurentPrincipalPart hn₂ hV₂ hzV₂ hG₂ hE₂)
+      ((by simpa using hpow.smul (tendsto_pow_smul_of_laurentPrincipalPart hn₁ hV₁ hzV₁ hG₁ hE₁) :
+        Filter.Tendsto (fun z : ℂ ↦ (z - z_p) ^ (n₂ - n₁) • ((z - z_p) ^ n₁ • R z))
+          (nhdsWithin z_p {z_p}ᶜ) (nhds 0)).congr fun z ↦ by
+        rw [smul_smul, ← pow_add, Nat.sub_add_cancel hlt.le]))
+  exact le_antisymm
+    (not_lt.mp (hnot_lt hm₂ hm₁ hA₁ hW₂ hz₂ hW₁ hz₁ hH₂ hH₁ hEq₂ hEq₁))
+    (not_lt.mp (hnot_lt hm₁ hm₂ hA₂ hW₁ hz₁ hW₂ hz₂ hH₁ hH₂ hEq₁ hEq₂))
+
+/-- Uniqueness of the polar Laurent coefficients `A k` (`k < m`) in a Laurent principal-part
+expansion of a given order `m`. -/
+theorem laurentPrincipalPart_coeff_eq {z_p : ℂ} {W₁ W₂ : Set ℂ}
+    (hW₁ : IsOpen W₁) (hz₁ : z_p ∈ W₁) (hW₂ : IsOpen W₂) (hz₂ : z_p ∈ W₂)
+    {H₁ H₂ : ℂ → (F →L[ℂ] E)} (hH₁ : ContinuousAt H₁ z_p) (hH₂ : ContinuousAt H₂ z_p) :
+    ∀ {m : ℕ} {R : ℂ → (F →L[ℂ] E)} {A₁ A₂ : ℕ → (F →L[ℂ] E)},
+      (∀ z ∈ W₁ \ {z_p}, R z - laurentPrincipalPart m A₁ z_p z = H₁ z) →
+      (∀ z ∈ W₂ \ {z_p}, R z - laurentPrincipalPart m A₂ z_p z = H₂ z) →
+      ∀ k < m, A₁ k = A₂ k
+  | 0, _, _, _, _, _, _, hk => (Nat.not_lt_zero _ hk).elim
+  | m + 1, R, A₁, A₂, hEq₁, hEq₂, k, hk => by
+    have htop : A₁ m = A₂ m := tendsto_nhds_unique
+      (tendsto_pow_smul_of_laurentPrincipalPart (Nat.succ_le_succ (Nat.zero_le m)) hW₁ hz₁ hH₁ hEq₁)
+      (tendsto_pow_smul_of_laurentPrincipalPart (Nat.succ_le_succ (Nat.zero_le m)) hW₂ hz₂ hH₂ hEq₂)
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | rfl
+    · refine laurentPrincipalPart_coeff_eq hW₁ hz₁ hW₂ hz₂ hH₁ hH₂
+        (R := fun z ↦ R z - ((z - z_p) ^ (m + 1))⁻¹ • A₁ m) (fun z hz ↦ ?_) (fun z hz ↦ ?_) k hlt
+      · have h := hEq₁ z hz
+        rw [laurentPrincipalPart_apply, Finset.sum_range_succ, ← laurentPrincipalPart_apply] at h
+        rw [← h]; abel
+      · have h := hEq₂ z hz
+        rw [laurentPrincipalPart_apply, Finset.sum_range_succ, ← htop,
+          ← laurentPrincipalPart_apply] at h
+        rw [← h]; abel
+    · exact htop
+
 /-- Every singular Laurent principal part is holomorphic on $\mathbb{C} \setminus \{z_p\}$. -/
 theorem differentiableOn_laurentPrincipalPart (m : ℕ) (A : ℕ → (F →L[ℂ] E)) (z_p : ℂ) :
     DifferentiableOn ℂ (laurentPrincipalPart m A z_p) ({z_p}ᶜ) := by
@@ -753,10 +858,13 @@ theorem not_bijective_of_index_ne_zero {U : Set ℂ} (hU_conn : IsPreconnected U
 section CompleteCodomain
 variable [CompleteSpace F]
 
-/-- Isolated finite-rank Laurent expansion at a singular point `z_p` of `T` on `U`. -/
+/-- Isolated finite-rank Laurent pole at a singular point `z_p` of `T` on `U`:
+there exist an exact pole order `m ≥ 1` and finite-rank polar coefficients `A 0, ..., A (m - 1)`
+with nonvanishing leading coefficient `A (m - 1) ≠ 0` such that
+`fredholmResolvent T z - laurentPrincipalPart m A z_p z` extends holomorphically across `z_p`. -/
 @[expose] def HasFiniteRankPoleAt (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) : Prop :=
   ∃ m : ℕ, 1 ≤ m ∧ ∃ A : ℕ → (F →L[ℂ] E),
-    (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
+    A (m - 1) ≠ 0 ∧ (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
     ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ fredholmSingularSet U T = {z_p} ∧
       ∃ H : ℂ → (F →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
         ∀ z ∈ W \ {z_p}, fredholmResolvent T z - laurentPrincipalPart m A z_p z = H z
@@ -765,26 +873,79 @@ variable [CompleteSpace F]
 lemma hasFiniteRankPoleAt_def (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) :
     HasFiniteRankPoleAt U T z_p =
       (∃ m : ℕ, 1 ≤ m ∧ ∃ A : ℕ → (F →L[ℂ] E),
-        (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
+        A (m - 1) ≠ 0 ∧ (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
         ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ fredholmSingularSet U T = {z_p} ∧
           ∃ H : ℂ → (F →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
             ∀ z ∈ W \ {z_p},
               fredholmResolvent T z - laurentPrincipalPart m A z_p z = H z) := rfl
 
 /-- Equivalence unfolding `HasFiniteRankPoleAt U T z_p` to a finite-rank Laurent principal
-part. -/
+part with nonvanishing leading polar coefficient. -/
 @[grind =] lemma hasFiniteRankPoleAt_iff {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ} :
     HasFiniteRankPoleAt U T z_p ↔
       ∃ m : ℕ, 1 ≤ m ∧ ∃ A : ℕ → (F →L[ℂ] E),
-        (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
+        A (m - 1) ≠ 0 ∧ (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
         ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ fredholmSingularSet U T = {z_p} ∧
           ∃ H : ℂ → (F →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
             ∀ z ∈ W \ {z_p},
               fredholmResolvent T z - laurentPrincipalPart m A z_p z = H z := Iff.rfl
 
+/-- Every point satisfying `HasFiniteRankPoleAt U T z_p` belongs to `fredholmSingularSet U T`. -/
+theorem HasFiniteRankPoleAt.mem_fredholmSingularSet {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ}
+    (h : HasFiniteRankPoleAt U T z_p) : z_p ∈ fredholmSingularSet U T := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, hWS, _⟩ := h
+  exact (hWS ▸ Set.mem_singleton z_p).2
+
+private lemma bijective_of_fredholmResolvent_eq_continuousAt {U W : Set ℂ} {T : ℂ → E →L[ℂ] F}
+    {z₀ : ℂ} (hW_open : IsOpen W) (hz₀W : z₀ ∈ W) (hWU : W ⊆ U)
+    (hWS : W ∩ fredholmSingularSet U T = {z₀}) (hT_cont : ContinuousAt T z₀)
+    {H : ℂ → F →L[ℂ] E} (hH_cont : ContinuousAt H z₀)
+    (hEq : ∀ z ∈ W \ {z₀}, fredholmResolvent T z = H z) : Function.Bijective (T z₀) := by
+  have hmem : W \ {z₀} ∈ nhdsWithin z₀ {z₀}ᶜ :=
+    Filter.inter_mem (nhdsWithin_le_nhds (hW_open.mem_nhds hz₀W)) self_mem_nhdsWithin
+  have hbij_off : ∀ z ∈ W \ {z₀}, Function.Bijective (T z) := fun z hz ↦ by
+    by_contra hnbij; exact hz.2 (Set.mem_singleton_iff.mp (hWS ▸ ⟨hz.1, hWU hz.1, hnbij⟩))
+  have hR : (T z₀).comp (H z₀) = .id ℂ F := tendsto_nhds_unique
+    ((((_root_.ContinuousLinearMap.compL ℂ F E F).isBoundedBilinearMap.continuous.continuousAt).comp
+      (hT_cont.prodMk hH_cont)).tendsto.mono_left nhdsWithin_le_nhds)
+    ((tendsto_const_nhds (x := _root_.ContinuousLinearMap.id ℂ F)).congr' <| by
+      filter_upwards [hmem] with z hz
+      dsimp only [Function.comp_apply, _root_.ContinuousLinearMap.compL_apply]
+      rw [← hEq z hz, comp_fredholmResolvent_of_bijective (hbij_off z hz)])
+  have hL : (H z₀).comp (T z₀) = .id ℂ E := tendsto_nhds_unique
+    ((((_root_.ContinuousLinearMap.compL ℂ E F E).isBoundedBilinearMap.continuous.continuousAt).comp
+      (hH_cont.prodMk hT_cont)).tendsto.mono_left nhdsWithin_le_nhds)
+    ((tendsto_const_nhds (x := _root_.ContinuousLinearMap.id ℂ E)).congr' <| by
+      filter_upwards [hmem] with z hz
+      dsimp only [Function.comp_apply, _root_.ContinuousLinearMap.compL_apply]
+      rw [← hEq z hz, fredholmResolvent_comp_of_bijective (hbij_off z hz)])
+  exact (IsInvertible.of_inverse hR hL).bijective
+
+private lemma hasFiniteRankPoleAt_of_laurent {U W : Set ℂ} {T : ℂ → E →L[ℂ] F} {z₀ : ℂ}
+    (hW_open : IsOpen W) (hz₀W : z₀ ∈ W) (hWU : W ⊆ U)
+    (hWS : W ∩ fredholmSingularSet U T = {z₀}) (hT_cont : ContinuousAt T z₀) :
+    ∀ (m : ℕ) {A : ℕ → (F →L[ℂ] E)} (_ : ∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap)
+      {H : ℂ → (F →L[ℂ] E)} (_ : AnalyticOnNhd ℂ H W)
+      (_ : ∀ z ∈ W \ {z₀}, fredholmResolvent T z - laurentPrincipalPart m A z₀ z = H z),
+      HasFiniteRankPoleAt U T z₀
+  | 0, _, _, H, hAnH, hEq => ((hWS ▸ Set.mem_singleton z₀).2.2 <|
+      bijective_of_fredholmResolvent_eq_continuousAt hW_open hz₀W hWU hWS hT_cont
+        (hAnH z₀ hz₀W).continuousAt fun z hz ↦ by
+          simpa [laurentPrincipalPart_zero] using hEq z hz).elim
+  | m + 1, A, hAfin, H, hAnH, hEq => by
+      by_cases hAm : A m = 0
+      · exact hasFiniteRankPoleAt_of_laurent hW_open hz₀W hWU hWS hT_cont m
+          (fun k hk ↦ hAfin k (Nat.lt_succ_of_lt hk)) hAnH fun z hz ↦ by
+            have hstep : laurentPrincipalPart (m + 1) A z₀ z = laurentPrincipalPart m A z₀ z := by
+              rw [laurentPrincipalPart_apply, Finset.sum_range_succ, hAm, smul_zero, add_zero,
+                ← laurentPrincipalPart_apply]
+            rw [← hstep]; exact hEq z hz
+      · exact ⟨m + 1, Nat.succ_le_succ (Nat.zero_le m), A, by simpa using hAm, hAfin,
+          W, hW_open, hz₀W, hWU, hWS, H, hAnH, hAnH.differentiableOn, hEq⟩
+
 private lemma hasFiniteRankPoleAt_of_schur_factor {U W : Set ℂ} {T : ℂ → E →L[ℂ] F}
-    {z₀ : ℂ} {m d : ℕ} (hm : 1 ≤ m) (hW_open : IsOpen W) (hz₀W : z₀ ∈ W) (hWU : W ⊆ U)
-    (hWS : W ∩ fredholmSingularSet U T = {z₀})
+    {z₀ : ℂ} (m : ℕ) {d : ℕ} (hW_open : IsOpen W) (hz₀W : z₀ ∈ W) (hWU : W ⊆ U)
+    (hWS : W ∩ fredholmSingularSet U T = {z₀}) (hT_cont : ContinuousAt T z₀)
     {A_reg Ψ : ℂ → F →L[ℂ] E} (hAn_reg : AnalyticOnNhd ℂ A_reg W) (hAn_Ψ : AnalyticOnNhd ℂ Ψ W)
     (hΨ_sv : ∀ z ∈ W, (Ψ z).singularValue d = 0)
     (hR_eq : ∀ z ∈ W \ {z₀}, fredholmResolvent T z = A_reg z + ((z - z₀) ^ m)⁻¹ • Ψ z) :
@@ -801,8 +962,7 @@ private lemma hasFiniteRankPoleAt_of_schur_factor {U W : Set ℂ} {T : ℂ → E
   let H : ℂ → F →L[ℂ] E := fun z ↦ A_reg z + (Function.swap dslope z₀)^[m] Ψ z
   have hAn_H : AnalyticOnNhd ℂ H W := fun z hz ↦
     (hAn_reg z hz).add ((singularValue_iterate_dslope_eq_zero hW_open hAn_Ψ hz₀W hΨ_sv m).2 z hz)
-  refine ⟨m, hm, A_coeff, hA_fin, W, hW_open, hz₀W, hWU, hWS, H, hAn_H, hAn_H.differentiableOn,
-    fun z hz ↦ ?_⟩
+  refine hasFiniteRankPoleAt_of_laurent hW_open hz₀W hWU hWS hT_cont m hA_fin hAn_H fun z hz ↦ ?_
   have hsub_ne : z - z₀ ≠ 0 := sub_ne_zero.mpr (Set.mem_singleton_iff.not.mp hz.2)
   have hΨ_div : ((z - z₀) ^ m)⁻¹ • Ψ z =
       (∑ j ∈ Finset.range m, ((z - z₀) ^ m)⁻¹ • ((z - z₀) ^ j •
@@ -886,8 +1046,6 @@ private lemma local_laurent_or_zero_at {U : Set ℂ} (hU : IsOpen U) {T : ℂ �
       filter_upwards [Metric.ball_mem_nhds z₀ hr₁_pos, hf_ne] with z hz_ball hfz_ne hz_ne hzS
       exact hzS.2 ((hbij_f z hz_ball).mpr (hfz_ne hz_ne))
     refine Or.inr ⟨hIsol, fun hz₀_sing ↦ ?_⟩
-    have hfz₀0 : f z₀ = 0 := by_contra fun hne ↦
-      hz₀_sing.2 ((hbij_f z₀ (Metric.mem_ball_self hr₁_pos)).mpr hne)
     have hf_not_zero : ¬ ∀ᶠ z in nhds z₀, f z = 0 := fun hall ↦ by
       have hbot : (nhdsWithin z₀ {z₀}ᶜ).NeBot := inferInstance
       exact hbot.ne (Filter.eventually_false_iff_eq_bot.mp <| by
@@ -895,11 +1053,6 @@ private lemma local_laurent_or_zero_at {U : Set ℂ} (hU : IsOpen U) {T : ℂ �
     obtain ⟨g, hg_an, hgz₀_ne, hfg_ev⟩ :=
       hf_an.analyticOrderAt_ne_top.mp (mt analyticOrderAt_eq_top.mp hf_not_zero)
     set m : ℕ := analyticOrderNatAt f z₀
-    have hm_ge1 : 1 ≤ m := by
-      have hm_ne0 : m ≠ 0 := fun hm0 ↦ by
-        have hself : f z₀ = (z₀ - z₀) ^ m • g z₀ := hfg_ev.self_of_nhds
-        rw [hm0, pow_zero, one_smul, hfz₀0] at hself; exact hgz₀_ne hself.symm
-      omega
     rw [eventually_nhdsWithin_iff] at hIsol
     obtain ⟨r, hr_pos, hr_spec⟩ := Metric.eventually_nhds_iff_ball.mp (show ∀ᶠ z in nhds z₀,
         z ∈ V ∧ AnalyticAt ℂ g z ∧ g z ≠ 0 ∧
@@ -937,8 +1090,8 @@ private lemma local_laurent_or_zero_at {U : Set ℂ} (hU : IsOpen U) {T : ℂ �
       rw [_root_.ContinuousLinearMap.singularValue_smul, hG, mul_zero]
     have hAn_Areg : AnalyticOnNhd ℂ A_reg W := fun z hz ↦
       analyticAt_sandwich pkg.decDom.X₁.subtypeL pkg.decCodom.proj (hAn_Ainv z (hWV hz))
-    refine hasFiniteRankPoleAt_of_schur_factor hm_ge1 Metric.isOpen_ball hz₀W (hWV.trans hVU) hWS
-      hAn_Areg hAn_Ψ hΨ_sv fun z ⟨hzW, hz_ne⟩ ↦ ?_
+    refine hasFiniteRankPoleAt_of_schur_factor m Metric.isOpen_ball hz₀W (hWV.trans hVU) hWS
+      (hAnT z₀ hz₀).continuousAt hAn_Areg hAn_Ψ hΨ_sv fun z ⟨hzW, hz_ne⟩ ↦ ?_
     have hsub_ne : z - z₀ ≠ 0 := sub_ne_zero.mpr (Set.mem_singleton_iff.not.mp hz_ne)
     have hfz_eq : f z = (z - z₀) ^ m * g z := (hr_spec z hzW).2.2.2.1
     have hfz_ne : f z ≠ 0 := hfz_eq ▸ mul_ne_zero (pow_ne_zero m hsub_ne) (hr_spec z hzW).2.2.1
@@ -962,7 +1115,8 @@ $U \subseteq \mathbb{C}$ and holomorphic Fredholm $T \colon \mathbb{C} \to \math
 either $T(z)$ is nowhere bijective on $U$, or $\Sigma$ (`fredholmSingularSet U T`) is discrete in
 $U$ (finite in compacts), `fredholmResolvent T` is complex-analytic on the open dense complement
 $U \setminus \Sigma$ with two-sided inverse identities, and each $z_p \in \Sigma$ is a finite-order
-pole with finite-rank Laurent principal-part coefficients. -/
+pole with nonvanishing leading polar coefficient and finite-rank Laurent principal-part
+coefficients. -/
 theorem analytic_fredholm_dichotomy {U : Set ℂ} (hU_open : IsOpen U) (hU_conn : IsConnected U)
     {T : ℂ → E →L[ℂ] F} (hDiff : DifferentiableOn ℂ T U) (hFred : ∀ z ∈ U, (T z).IsFredholm) :
     (∀ z ∈ U, ¬ Function.Bijective (T z)) ∨
@@ -978,7 +1132,7 @@ theorem analytic_fredholm_dichotomy {U : Set ℂ} (hU_open : IsOpen U) (hU_conn 
         (fredholmResolvent T z).comp (T z) = .id ℂ E) ∧
       ∀ z_p ∈ fredholmSingularSet U T,
         ∃ m : ℕ, 1 ≤ m ∧ ∃ A : ℕ → (F →L[ℂ] E),
-          (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
+          A (m - 1) ≠ 0 ∧ (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
           ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ fredholmSingularSet U T = {z_p} ∧
             ∃ H : ℂ → (F →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
               ∀ z ∈ W \ {z_p},
@@ -1032,7 +1186,7 @@ theorem analytic_fredholm_dichotomy {U : Set ℂ} (hU_open : IsOpen U) (hU_conn 
       ((local_laurent_or_zero_at hU_open hDiff hFred hIdx hz_p.1).resolve_left
         (hNotSing z_p hz_p.1)).2 hz_p
     obtain ⟨hDisc, hFinK, hClos, hDense⟩ := discrete_and_dense_of_isolated hOpenReg fun z_p hz_p ↦
-      let ⟨_, _, _, _, W, hWo, hz_pW, hWU, hWS, _⟩ := hLaurent z_p hz_p
+      let ⟨_, _, _, _, _, W, hWo, hz_pW, hWU, hWS, _⟩ := hLaurent z_p hz_p
       ⟨W, hWo, hz_pW, hWU, hWS⟩
     have hAnRes : AnalyticOnNhd ℂ (fredholmResolvent T) (U \ Sset) := fun z hz ↦ by
       obtain ⟨hzU, hbij⟩ := mem_sdiff_fredholmSingularSet_iff.mp hz
@@ -1046,7 +1200,9 @@ theorem analytic_fredholm_dichotomy {U : Set ℂ} (hU_open : IsOpen U) (hU_conn 
     exact ⟨comp_fredholmResolvent_of_bijective hbij, fredholmResolvent_comp_of_bijective hbij⟩
   · push Not at hex; exact Or.inl hex
 
-/-- Canonical pole order extracted at each singular point of a holomorphic Fredholm family `T`. -/
+/-- Canonical pole order extracted at each singular point of a holomorphic Fredholm family `T`.
+At any `z_p` satisfying `HasFiniteRankPoleAt U T z_p`, this is the unique integer `m ≥ 1` whose
+leading polar coefficient `A (m - 1)` is nonzero; elsewhere it defaults to `0`. -/
 @[expose] def fredholmPoleOrder (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) : ℕ :=
   @dite _ (z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p) (Classical.propDecidable _)
     (fun h ↦ h.2.choose) (fun _ ↦ 0)
@@ -1057,16 +1213,20 @@ lemma fredholmPoleOrder_def (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ
       @dite _ (z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p)
         (Classical.propDecidable _) (fun h ↦ h.2.choose) (fun _ ↦ 0) := rfl
 
-/-- Canonical finite-rank polar Laurent coefficients at each singular point of `T`. -/
+/-- Canonical finite-rank polar Laurent coefficients at each singular point of `T`.
+At any `z_p` satisfying `HasFiniteRankPoleAt U T z_p` of canonical order `m`,
+`fredholmPolarCoeff U T z_p k` is the unique coefficient of `(z - z_p)^{-(k + 1)}` for `k < m`,
+and `0` for `k ≥ m`; outside such singular points it defaults to `0`. -/
 @[expose] def fredholmPolarCoeff (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) : ℕ → F →L[ℂ] E :=
   @dite _ (z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p) (Classical.propDecidable _)
-    (fun h ↦ h.2.choose_spec.2.choose) (fun _ _ ↦ 0)
+    (fun h k ↦ if k < h.2.choose then h.2.choose_spec.2.choose k else 0) (fun _ _ ↦ 0)
 
 /-- Definitional unfolding of `PaperLib.ContinuousLinearMap.fredholmPolarCoeff`. -/
 lemma fredholmPolarCoeff_def (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) :
     fredholmPolarCoeff U T z_p =
       @dite _ (z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p)
-        (Classical.propDecidable _) (fun h ↦ h.2.choose_spec.2.choose) (fun _ _ ↦ 0) := rfl
+        (Classical.propDecidable _)
+        (fun h k ↦ if k < h.2.choose then h.2.choose_spec.2.choose k else 0) (fun _ _ ↦ 0) := rfl
 
 /-- Outside `fredholmSingularSet U T`, `fredholmPoleOrder U T z` defaults to `0`. -/
 @[simp] theorem fredholmPoleOrder_of_not_mem {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z : ℂ}
@@ -1079,6 +1239,94 @@ to `0`. -/
     (hz : z ∉ fredholmSingularSet U T) (k : ℕ) : fredholmPolarCoeff U T z k = 0 :=
   congrFun (dite_eq_right fun h ↦ hz h.1) k
 
+/-- At any finite-rank pole `z_p`, the canonical pole order is at least `1`. -/
+theorem one_le_fredholmPoleOrder {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ}
+    (h : HasFiniteRankPoleAt U T z_p) : 1 ≤ fredholmPoleOrder U T z_p := by
+  have hcond : z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p :=
+    ⟨h.mem_fredholmSingularSet, h⟩
+  rw [fredholmPoleOrder_def, dite_eq_left hcond]; exact hcond.2.choose_spec.1
+
+/-- At any finite-rank pole `z_p`, the leading polar coefficient
+`fredholmPolarCoeff U T z_p (fredholmPoleOrder U T z_p - 1)` is nonzero. -/
+theorem fredholmPolarCoeff_leading_ne_zero {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ}
+    (h : HasFiniteRankPoleAt U T z_p) :
+    fredholmPolarCoeff U T z_p (fredholmPoleOrder U T z_p - 1) ≠ 0 := by
+  have hcond : z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p :=
+    ⟨h.mem_fredholmSingularSet, h⟩
+  rw [fredholmPoleOrder_def, fredholmPolarCoeff_def, dite_eq_left hcond, dite_eq_left hcond]
+  have hm : 1 ≤ hcond.2.choose := hcond.2.choose_spec.1
+  have hlt : hcond.2.choose - 1 < hcond.2.choose := by omega
+  simp only [hlt, ↓reduceIte]; exact hcond.2.choose_spec.2.choose_spec.1
+
+/-- Every canonical polar coefficient at index `k ≥ fredholmPoleOrder U T z_p` vanishes. -/
+theorem fredholmPolarCoeff_eq_zero_of_ge {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ} {k : ℕ}
+    (hk : fredholmPoleOrder U T z_p ≤ k) : fredholmPolarCoeff U T z_p k = 0 := by
+  by_cases hcond : z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p
+  · rw [fredholmPoleOrder_def, dite_eq_left hcond] at hk
+    rw [fredholmPolarCoeff_def, dite_eq_left hcond]
+    simp only [not_lt.mpr hk, ↓reduceIte]
+  · exact congrFun (dite_eq_right hcond) k
+
+/-- Every canonical polar coefficient `fredholmPolarCoeff U T z_p k` has finite range. -/
+theorem hasFiniteRange_fredholmPolarCoeff (U : Set ℂ) (T : ℂ → E →L[ℂ] F) (z_p : ℂ) (k : ℕ) :
+    LinearMap.HasFiniteRange (fredholmPolarCoeff U T z_p k).toLinearMap := by
+  by_cases hcond : z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p
+  · rw [fredholmPolarCoeff_def, dite_eq_left hcond]
+    by_cases hk : k < hcond.2.choose
+    · simp only [hk, ↓reduceIte]; exact hcond.2.choose_spec.2.choose_spec.2.1 k hk
+    · rw [ite_eq_right_iff.mpr fun hlt ↦ (hk hlt).elim]; simp
+  · rw [fredholmPolarCoeff_def, dite_eq_right hcond]; simp
+
+/-- At any finite-rank pole `z_p`, `fredholmResolvent T` admits a holomorphic remainder `H`
+against the canonical principal part built from `fredholmPoleOrder` and `fredholmPolarCoeff`. -/
+theorem exists_laurent_expansion_fredholmPoleOrder_polarCoeff {U : Set ℂ} {T : ℂ → E →L[ℂ] F}
+    {z_p : ℂ} (h : HasFiniteRankPoleAt U T z_p) :
+    ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ fredholmSingularSet U T = {z_p} ∧
+      ∃ H : ℂ → (F →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
+        ∀ z ∈ W \ {z_p},
+          fredholmResolvent T z -
+            laurentPrincipalPart (fredholmPoleOrder U T z_p)
+              (fredholmPolarCoeff U T z_p) z_p z = H z := by
+  have hcond : z_p ∈ fredholmSingularSet U T ∧ HasFiniteRankPoleAt U T z_p :=
+    ⟨h.mem_fredholmSingularSet, h⟩
+  rw [fredholmPoleOrder_def, fredholmPolarCoeff_def, dite_eq_left hcond, dite_eq_left hcond]
+  rcases hcond.2.choose_spec.2.choose_spec with
+    ⟨_, _, W, hW_open, hz_pW, hWU, hWS, H, hAnH, hDiffH, hEq⟩
+  exact ⟨W, hW_open, hz_pW, hWU, hWS, H, hAnH, hDiffH, fun z hz ↦ by
+    rw [laurentPrincipalPart_congr (fun k hk ↦ ite_eq_left_iff.mpr fun hnot ↦ (hnot hk).elim),
+      hEq z hz]⟩
+
+/-- **Canonicality of `fredholmPoleOrder`**: at any `z_p` with `HasFiniteRankPoleAt U T z_p`,
+`fredholmPoleOrder U T z_p` equals the exact pole order `m` of every Laurent principal-part
+expansion of `fredholmResolvent T` at `z_p` with `1 ≤ m` and `A (m - 1) ≠ 0`. -/
+theorem fredholmPoleOrder_eq_of_laurent {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ}
+    (hpole : HasFiniteRankPoleAt U T z_p) {m : ℕ} (hm : 1 ≤ m) {A : ℕ → (F →L[ℂ] E)}
+    (hAm : A (m - 1) ≠ 0) {W : Set ℂ} (hW_open : IsOpen W) (hz_pW : z_p ∈ W)
+    {H : ℂ → (F →L[ℂ] E)} (hH_cont : ContinuousAt H z_p)
+    (hEq : ∀ z ∈ W \ {z_p}, fredholmResolvent T z - laurentPrincipalPart m A z_p z = H z) :
+    fredholmPoleOrder U T z_p = m := by
+  obtain ⟨W₀, hW₀_open, hz_pW₀, _, _, H₀, hAnH₀, _, hEq₀⟩ :=
+    exists_laurent_expansion_fredholmPoleOrder_polarCoeff hpole
+  exact laurentPrincipalPart_order_eq (one_le_fredholmPoleOrder hpole) hm
+    (fredholmPolarCoeff_leading_ne_zero hpole) hAm hW₀_open hz_pW₀ hW_open hz_pW
+    (hAnH₀ z_p hz_pW₀).continuousAt hH_cont hEq₀ hEq
+
+/-- **Canonicality of `fredholmPolarCoeff`**: at any `z_p` with `HasFiniteRankPoleAt U T z_p`,
+for every Laurent principal-part expansion of `fredholmResolvent T` at `z_p` with `1 ≤ m` and
+`A (m - 1) ≠ 0`, `fredholmPolarCoeff U T z_p k = A k` for all `k < m` (and `0` for `m ≤ k`). -/
+theorem fredholmPolarCoeff_eq_of_laurent {U : Set ℂ} {T : ℂ → E →L[ℂ] F} {z_p : ℂ}
+    (hpole : HasFiniteRankPoleAt U T z_p) {m : ℕ} (hm : 1 ≤ m) {A : ℕ → (F →L[ℂ] E)}
+    (hAm : A (m - 1) ≠ 0) {W : Set ℂ} (hW_open : IsOpen W) (hz_pW : z_p ∈ W)
+    {H : ℂ → (F →L[ℂ] E)} (hH_cont : ContinuousAt H z_p)
+    (hEq : ∀ z ∈ W \ {z_p}, fredholmResolvent T z - laurentPrincipalPart m A z_p z = H z)
+    {k : ℕ} (hk : k < m) : fredholmPolarCoeff U T z_p k = A k := by
+  have hord := fredholmPoleOrder_eq_of_laurent hpole hm hAm hW_open hz_pW hH_cont hEq
+  obtain ⟨W₀, hW₀_open, hz_pW₀, _, _, H₀, hAnH₀, _, hEq₀⟩ :=
+    exists_laurent_expansion_fredholmPoleOrder_polarCoeff hpole
+  rw [hord] at hEq₀
+  exact laurentPrincipalPart_coeff_eq hW₀_open hz_pW₀ hW_open hz_pW
+    (hAnH₀ z_p hz_pW₀).continuousAt hH_cont hEq₀ hEq k hk
+
 end CompleteCodomain
 end MainTheorems
 
@@ -1090,7 +1338,8 @@ for open connected $U \subseteq \mathbb{C}$ and holomorphic compact $K \colon \m
 \mathcal{K}(E)$, either $1$ is an eigenvalue of $K(z)$ on all of $U$, or $\{z \in U \mid \neg
 \mathrm{IsUnit}(1 - K(z))\}$ is relatively closed and discrete in $U$ (finite in compacts),
 $z \mapsto \mathrm{Ring.inverse}(1 - K(z))$ is complex-analytic off it, and each singular point is
-an eigenvalue-$1$ point with finite-order finite-rank Laurent principal part. -/
+an eigenvalue-$1$ point with finite-order finite-rank Laurent principal part and nonvanishing
+leading polar coefficient. -/
 theorem analytic_fredholm_one_sub_compact {U : Set ℂ} (hU_open : IsOpen U) (hU_conn : IsConnected U)
     {K : ℂ → E →L[ℂ] E} (hDiff : DifferentiableOn ℂ K U)
     (hComp : ∀ z ∈ U, IsCompactOperator (K z)) :
@@ -1104,7 +1353,7 @@ theorem analytic_fredholm_one_sub_compact {U : Set ℂ} (hU_open : IsOpen U) (hU
       ∀ z_p ∈ {z ∈ U | ¬ IsUnit (1 - K z)},
         Module.End.HasEigenvalue (K z_p : Module.End ℂ E) 1 ∧
         ∃ m : ℕ, 1 ≤ m ∧ ∃ A : ℕ → (E →L[ℂ] E),
-          (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
+          A (m - 1) ≠ 0 ∧ (∀ k < m, LinearMap.HasFiniteRange (A k).toLinearMap) ∧
           ∃ W : Set ℂ, IsOpen W ∧ z_p ∈ W ∧ W ⊆ U ∧ W ∩ {z ∈ U | ¬ IsUnit (1 - K z)} = {z_p} ∧
             ∃ H : ℂ → (E →L[ℂ] E), AnalyticOnNhd ℂ H W ∧ DifferentiableOn ℂ H W ∧
               ∀ z ∈ W \ {z_p},
@@ -1199,76 +1448,51 @@ theorem isCompactOperator_lpCoordProjZero : IsCompactOperator lpCoordProjZero :=
         _ = v := by rw [hc, zero_smul, add_zero]
 
 private theorem analytic_fredholm_lp_two_meromorphic_witness :
-    ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) ∧ Nontrivial (lp (fun _ : ℕ ↦ ℂ) 2) ∧
-    {z ∈ (Set.univ : Set ℂ) | ¬ IsUnit (1 - z • lpCoordProjZero)} = {1} ∧
-    Module.End.HasEigenvalue (lpCoordProjZero : Module.End ℂ (lp (fun _ : ℕ ↦ ℂ) 2)) 1 ∧
-    ((∃ z₀ ∈ (Set.univ : Set ℂ),
-        Function.Bijective
-          ((1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - z₀ • lpCoordProjZero)) ∧
-      DifferentiableOn ℂ
-        (fredholmResolvent fun z : ℂ ↦
-          (1 - z • lpCoordProjZero : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2))
-        (Set.univ \ fredholmSingularSet Set.univ fun z : ℂ ↦
-          (1 - z • lpCoordProjZero : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)) ∧
-      ∀ z ∈ Set.univ \ fredholmSingularSet Set.univ (fun z : ℂ ↦
-          (1 - z • lpCoordProjZero : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)),
-        ((1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - z • lpCoordProjZero).comp
-          (fredholmResolvent (fun z : ℂ ↦
-            (1 - z • lpCoordProjZero : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)) z) =
-          .id ℂ (lp (fun _ : ℕ ↦ ℂ) 2) ∧
-        (fredholmResolvent (fun z : ℂ ↦
-            (1 - z • lpCoordProjZero : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)) z).comp
-          ((1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - z • lpCoordProjZero) =
-          .id ℂ (lp (fun _ : ℕ ↦ ℂ) 2)) := by
-  have hinf : ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := fun _ ↦
-    @not_finite ℕ _
-      (lp.linearIndependent_single_one (𝕜 := ℂ) (ι := ℕ) (p := 2)).finite_of_isNoetherian
-  have hnt : Nontrivial (lp (fun _ : ℕ ↦ ℂ) 2) := ⟨lp.single 2 0 (1 : ℂ), 0, fun h ↦
-    (one_ne_zero (α := ℂ)) (by simpa using congrArg (fun v : lp (fun _ : ℕ ↦ ℂ) 2 ↦ v 0) h)⟩
-  have hSing : {z ∈ (Set.univ : Set ℂ) | ¬ IsUnit (1 - z • lpCoordProjZero)} = {1} := by
-    ext z; simp [isUnit_one_sub_smul_lpCoordProjZero_iff]
+    let H : Type := lp (fun _ : ℕ ↦ ℂ) 2
+    let T : ℂ → H →L[ℂ] H := fun z ↦ 1 - z • lpCoordProjZero
+    ¬ FiniteDimensional ℂ H ∧ Nontrivial H ∧ {z ∈ (Set.univ : Set ℂ) | ¬ IsUnit (T z)} = {1} ∧
+    Module.End.HasEigenvalue (lpCoordProjZero : Module.End ℂ H) 1 ∧
+    ((∃ z₀ ∈ (Set.univ : Set ℂ), Function.Bijective (T z₀)) ∧
+      DifferentiableOn ℂ (fredholmResolvent T) (Set.univ \ fredholmSingularSet Set.univ T) ∧
+      ∀ z ∈ Set.univ \ fredholmSingularSet Set.univ T,
+        (T z).comp (fredholmResolvent T z) = .id ℂ H ∧
+        (fredholmResolvent T z).comp (T z) = .id ℂ H) := by
+  intro H T
+  have hinf : ¬ FiniteDimensional ℂ H := fun _ ↦ @not_finite ℕ _
+    (lp.linearIndependent_single_one (𝕜 := ℂ) (ι := ℕ) (p := 2)).finite_of_isNoetherian
+  have hnt : Nontrivial H := ⟨lp.single 2 0 (1 : ℂ), 0, fun h ↦
+    (one_ne_zero (α := ℂ)) (by simpa using congrArg (fun v : H ↦ v 0) h)⟩
+  have hSing : {z ∈ (Set.univ : Set ℂ) | ¬ IsUnit (T z)} = {1} := by
+    ext z; simp [T, H]
   have hDiffK : DifferentiableOn ℂ (fun z : ℂ ↦ z • lpCoordProjZero) Set.univ :=
     (differentiable_id.smul_const lpCoordProjZero).differentiableOn
   have hCompK : ∀ z ∈ (Set.univ : Set ℂ), IsCompactOperator (z • lpCoordProjZero) :=
     fun z _ ↦ by simpa using isCompactOperator_lpCoordProjZero.smul z
-  have hEig : Module.End.HasEigenvalue
-      (lpCoordProjZero : Module.End ℂ (lp (fun _ : ℕ ↦ ℂ) 2)) 1 := by
+  have hEig : Module.End.HasEigenvalue (lpCoordProjZero : Module.End ℂ H) 1 := by
     rcases analytic_fredholm_one_sub_compact isOpen_univ isConnected_univ hDiffK hCompK
       with hall | hdich
     · simpa using hall 1 (Set.mem_univ 1)
     · simpa using (hdich.2.2.2.2.2.2.2 1 (hSing ▸ Set.mem_singleton 1)).1
-  have hbij0 : Function.Bijective
-      ((1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - (0 : ℂ) • lpCoordProjZero) :=
-    isUnit_iff_bijective.mp ((isUnit_one_sub_smul_lpCoordProjZero_iff 0).mpr zero_ne_one)
   have hdich := (analytic_fredholm_dichotomy isOpen_univ isConnected_univ
     ((differentiableOn_const 1).sub hDiffK) fun z hz ↦ TauCeti.isFredholm_one_sub (hCompK z hz))
-    |>.resolve_left fun hall ↦ hall 0 (Set.mem_univ 0) hbij0
+    |>.resolve_left fun hall ↦ hall 0 (Set.mem_univ 0)
+      (isUnit_iff_bijective.mp ((isUnit_one_sub_smul_lpCoordProjZero_iff 0).mpr zero_ne_one))
   rcases hdich with ⟨hEx, _, _, _, _, _, hDiffR, _, hInv, _⟩
   exact ⟨hinf, hnt, hSing, hEig, hEx, hDiffR, hInv⟩
 
 private theorem analytic_fredholm_lp_two_singular_witness :
-    ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) ∧ Nontrivial (lp (fun _ : ℕ ↦ ℂ) 2) ∧
-    (∀ z ∈ (Set.univ : Set ℂ),
-      ((fun _ : ℂ ↦ (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - lpCoordProjZero)
-        z).IsFredholm ∧
-      ((fun _ : ℂ ↦ (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - lpCoordProjZero)
-        z).index = 0 ∧
-      ¬ Function.Bijective
-        ((fun _ : ℂ ↦ (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - lpCoordProjZero)
-          z) ∧
-      Module.End.HasEigenvalue
-        ((fun _ : ℂ ↦ lpCoordProjZero) z : Module.End ℂ (lp (fun _ : ℕ ↦ ℂ) 2)) 1) := by
+    let H : Type := lp (fun _ : ℕ ↦ ℂ) 2
+    let T : ℂ → H →L[ℂ] H := fun _ ↦ 1 - lpCoordProjZero
+    ¬ FiniteDimensional ℂ H ∧ Nontrivial H ∧
+    (∀ z ∈ (Set.univ : Set ℂ), (T z).IsFredholm ∧ (T z).index = 0 ∧ ¬ Function.Bijective (T z) ∧
+      Module.End.HasEigenvalue (lpCoordProjZero : Module.End ℂ H) 1) := by
+  intro H T
   obtain ⟨hinf, hnt, _, hEig, _⟩ := analytic_fredholm_lp_two_meromorphic_witness
-  have hnot_bij : ¬ Function.Bijective
-      ((1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) - lpCoordProjZero) :=
-    isUnit_iff_bijective.not.mp
-      (by simpa using (isUnit_one_sub_smul_lpCoordProjZero_iff 1).not.mpr (not_not.mpr rfl))
+  have hnot_bij : ¬ Function.Bijective (T 0) := isUnit_iff_bijective.not.mp
+    (by simpa [T] using (isUnit_one_sub_smul_lpCoordProjZero_iff 1).not.mpr (not_not.mpr rfl))
   exact ⟨hinf, hnt, fun _ _ ↦ ⟨TauCeti.isFredholm_one_sub isCompactOperator_lpCoordProjZero,
     _root_.ContinuousLinearMap.index_one_sub_eq_zero isCompactOperator_lpCoordProjZero,
     hnot_bij, hEig⟩⟩
-
 end LpTwoWitnesses
-
 end ContinuousLinearMap
-
 end PaperLib

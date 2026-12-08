@@ -156,7 +156,9 @@ theorem isMultiDominatingSet_one_iff (G : SimpleGraph V) (D : Set V) :
     G.IsMultiDominatingSet 1 D ↔ G.IsDominatingSet D := by
   simp only [isMultiDominatingSet_iff, isDominatingSet_iff, Nat.cast_one,
     Set.one_le_encard_iff_nonempty]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨v, hadj, hv⟩ ↦ ⟨v, hv, hadj⟩,
+  refine forall_congr' fun u ↦ ?_
+  rw [or_iff_not_imp_left]
+  exact imp_congr_right fun _ ↦ ⟨fun ⟨v, hadj, hv⟩ ↦ ⟨v, hv, hadj⟩,
     fun ⟨v, hv, hadj⟩ ↦ ⟨v, hadj, hv⟩⟩
 
 /-- `D` is `2`-dominating in `G` if and only if every vertex outside `D` has at least two distinct

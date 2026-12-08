@@ -4,29 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 
 import PaperLib.LinearAlgebra.Permanent.KroneckerBounds
-import Mathlib.GroupTheory.Perm.Finite
 
 /-!
 # Permanents of Block Triangular and Block Diagonal Matrices
 
-This module develops the multiplicativity of the matrix permanent under block-triangular and
-block-diagonal decompositions, together with arbitrary bijective submatrix reindexing invariance,
-non-vacuity evaluations, and non-zero off-diagonal sharpness witnesses.
+This module develops multi-block multiplicativity of the matrix permanent under block-diagonal
+decompositions, together with arbitrary bijective submatrix reindexing invariance, non-vacuity
+evaluations, and non-zero off-diagonal sharpness witnesses. The `2 × 2` block-triangular and
+block-diagonal identities (`Matrix.permanent_fromBlocks_zero₁₂`,
+`Matrix.permanent_fromBlocks_zero₂₁`, `Matrix.permanent_fromBlocks_zero`) are re-exported from
+`CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks`.
 
 ## Main declarations
 
-* `Matrix.permanent_fromBlocks_zero₁₂`:
-  `(fromBlocks A 0 C D).permanent = A.permanent * D.permanent`
-  for a block lower-triangular matrix over a commutative semiring.
-* `Matrix.permanent_fromBlocks_zero₂₁`:
-  `(fromBlocks A B 0 D).permanent = A.permanent * D.permanent`
-  for a block upper-triangular matrix over a commutative semiring.
-* `Matrix.permanent_fromBlocks_zero`:
-  `(fromBlocks A 0 0 D).permanent = A.permanent * D.permanent`.
 * `Matrix.permanent_submatrix_equiv_block_diagonal`: `(M.submatrix e₁ e₂).permanent = M.permanent`
   for any bijections `e₁, e₂ : m ≃ n`.
 * `Matrix.permanent_blockDiagonal'`:
@@ -42,174 +37,6 @@ non-vacuity evaluations, and non-zero off-diagonal sharpness witnesses.
 public section
 
 namespace Matrix
-
-/-! ### 1. Two-by-two block triangular and block diagonal matrices -/
-
-section FromBlocks
-
-private def sumLeftFun {m n : Type*} (σ : Equiv.Perm (m ⊕ n))
-    (hL : ∀ i : m, ∃ i' : m, σ (Sum.inl i) = Sum.inl i') (i : m) : m :=
-  match h : σ (Sum.inl i) with
-  | Sum.inl i' => i'
-  | Sum.inr _ => False.elim (by obtain ⟨i', hi'⟩ := hL i; rw [hi'] at h; cases h)
-
-private lemma sumLeftFun_spec {m n : Type*} (σ : Equiv.Perm (m ⊕ n))
-    (hL : ∀ i : m, ∃ i' : m, σ (Sum.inl i) = Sum.inl i') (i : m) :
-    Sum.inl (sumLeftFun σ hL i) = σ (Sum.inl i) := by
-  dsimp [sumLeftFun]
-  split
-  · next h => exact h.symm
-  · next h => exact False.elim (by obtain ⟨i', hi'⟩ := hL i; rw [hi'] at h; cases h)
-
-private def sumRightFun {m n : Type*} (σ : Equiv.Perm (m ⊕ n))
-    (hR : ∀ j : n, ∃ j' : n, σ (Sum.inr j) = Sum.inr j') (j : n) : n :=
-  match h : σ (Sum.inr j) with
-  | Sum.inr j' => j'
-  | Sum.inl _ => False.elim (by obtain ⟨j', hj'⟩ := hR j; rw [hj'] at h; cases h)
-
-private lemma sumRightFun_spec {m n : Type*} (σ : Equiv.Perm (m ⊕ n))
-    (hR : ∀ j : n, ∃ j' : n, σ (Sum.inr j) = Sum.inr j') (j : n) :
-    Sum.inr (sumRightFun σ hR j) = σ (Sum.inr j) := by
-  dsimp [sumRightFun]
-  split
-  · next h => exact h.symm
-  · next h => exact False.elim (by obtain ⟨j', hj'⟩ := hR j; rw [hj'] at h; cases h)
-
-private lemma mapsTo_inr_of_isRight {m n : Type*} {σ : Equiv.Perm (m ⊕ n)}
-    (h : ∀ j : n, (σ (Sum.inr j)).isRight = true) :
-    Set.MapsTo σ (Set.range Sum.inr) (Set.range Sum.inr) := by
-  rintro _ ⟨j, rfl⟩
-  have hj := h j
-  rcases hσ : σ (Sum.inr j) with i | j'
-  · rw [hσ] at hj
-    simp at hj
-  · exact ⟨j', rfl⟩
-
-private def sumPermToFun {m n : Type*} [Finite m] [Finite n]
-    (p : {σ : Equiv.Perm (m ⊕ n) // ∀ j : n, (σ (Sum.inr j)).isRight = true}) :
-    Equiv.Perm m × Equiv.Perm n :=
-  let σ := p.1
-  have hR : Set.MapsTo σ (Set.range Sum.inr) (Set.range Sum.inr) :=
-    mapsTo_inr_of_isRight p.2
-  have hL : Set.MapsTo σ (Set.range Sum.inl) (Set.range Sum.inl) :=
-    (Equiv.Perm.perm_mapsTo_inl_iff_mapsTo_inr σ).mpr hR
-  have hL' : Set.MapsTo σ.symm (Set.range Sum.inl) (Set.range Sum.inl) :=
-    (Equiv.Perm.perm_symm_mapsTo_iff_mapsTo (f := σ)).mpr hL
-  have hR' : Set.MapsTo σ.symm (Set.range Sum.inr) (Set.range Sum.inr) :=
-    (Equiv.Perm.perm_symm_mapsTo_iff_mapsTo (f := σ)).mpr hR
-  have hexL : ∀ i : m, ∃ i' : m, σ (Sum.inl i) = Sum.inl i' := fun i ↦ by
-    obtain ⟨i', hi'⟩ := hL ⟨i, rfl⟩
-    exact ⟨i', hi'.symm⟩
-  have hexL' : ∀ i : m, ∃ i' : m, σ.symm (Sum.inl i) = Sum.inl i' := fun i ↦ by
-    obtain ⟨i', hi'⟩ := hL' ⟨i, rfl⟩
-    exact ⟨i', hi'.symm⟩
-  have hexR : ∀ j : n, ∃ j' : n, σ (Sum.inr j) = Sum.inr j' := fun j ↦ by
-    obtain ⟨j', hj'⟩ := hR ⟨j, rfl⟩
-    exact ⟨j', hj'.symm⟩
-  have hexR' : ∀ j : n, ∃ j' : n, σ.symm (Sum.inr j) = Sum.inr j' := fun j ↦ by
-    obtain ⟨j', hj'⟩ := hR' ⟨j, rfl⟩
-    exact ⟨j', hj'.symm⟩
-  ( { toFun := sumLeftFun σ hexL
-      invFun := sumLeftFun σ.symm hexL'
-      left_inv := fun i ↦ Sum.inl_injective <| by
-        rw [sumLeftFun_spec, sumLeftFun_spec, Equiv.symm_apply_apply]
-      right_inv := fun i ↦ Sum.inl_injective <| by
-        rw [sumLeftFun_spec, sumLeftFun_spec, Equiv.apply_symm_apply] },
-    { toFun := sumRightFun σ hexR
-      invFun := sumRightFun σ.symm hexR'
-      left_inv := fun j ↦ Sum.inr_injective <| by
-        rw [sumRightFun_spec, sumRightFun_spec, Equiv.symm_apply_apply]
-      right_inv := fun j ↦ Sum.inr_injective <| by
-        rw [sumRightFun_spec, sumRightFun_spec, Equiv.apply_symm_apply] } )
-
-private def sumPermInvFun {m n : Type*} (q : Equiv.Perm m × Equiv.Perm n) :
-    {σ : Equiv.Perm (m ⊕ n) // ∀ j : n, (σ (Sum.inr j)).isRight = true} :=
-  ⟨Equiv.sumCongr q.1 q.2, fun j ↦ by simp⟩
-
-private lemma sumPermInvFun_injective {m n : Type*} :
-    Function.Injective (sumPermInvFun (m := m) (n := n)) := by
-  intro q₁ q₂ h
-  have h' : ∀ x, Equiv.sumCongr q₁.1 q₁.2 x = Equiv.sumCongr q₂.1 q₂.2 x :=
-    DFunLike.congr_fun (congrArg Subtype.val h)
-  ext x
-  · exact Sum.inl_injective (h' (Sum.inl x))
-  · exact Sum.inr_injective (h' (Sum.inr x))
-
-private lemma sumPerm_left_inv {m n : Type*} [Finite m] [Finite n]
-    (p : {σ : Equiv.Perm (m ⊕ n) // ∀ j : n, (σ (Sum.inr j)).isRight = true}) :
-    sumPermInvFun (sumPermToFun p) = p := by
-  ext x
-  rcases x with i | j
-  · simp [sumPermInvFun, sumPermToFun, Equiv.sumCongr_apply, sumLeftFun_spec]
-  · simp [sumPermInvFun, sumPermToFun, Equiv.sumCongr_apply, sumRightFun_spec]
-
-private def sumPermEquiv (m n : Type*) [Finite m] [Finite n] :
-    {σ : Equiv.Perm (m ⊕ n) // ∀ j : n, (σ (Sum.inr j)).isRight = true} ≃
-      Equiv.Perm m × Equiv.Perm n where
-  toFun := sumPermToFun
-  invFun := sumPermInvFun
-  left_inv := sumPerm_left_inv
-  right_inv q := sumPermInvFun_injective (sumPerm_left_inv (sumPermInvFun q))
-
-/-- The permanent of a `2 × 2` block lower-triangular matrix (whose upper-right block vanishes)
-equals the product of the permanents of its two diagonal blocks. -/
-theorem permanent_fromBlocks_zero₁₂ {m n R : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [CommSemiring R]
-    (A : Matrix m m R) (C : Matrix n m R) (D : Matrix n n R) :
-    (fromBlocks A 0 C D).permanent = A.permanent * D.permanent := by
-  let S : Finset (Equiv.Perm (m ⊕ n)) :=
-    Finset.univ.filter fun σ ↦ ∀ j : n, (σ (Sum.inr j)).isRight = true
-  have hzero : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (m ⊕ n))), σ ∉ S →
-      (∏ x : m ⊕ n, (fromBlocks A 0 C D) (σ x) x) = 0 := by
-    intro σ _ hσ
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hσ
-    obtain ⟨j, hj⟩ := hσ
-    rcases hval : σ (Sum.inr j) with i | j'
-    · refine Finset.prod_eq_zero (Finset.mem_univ (Sum.inr j)) ?_
-      rw [hval, fromBlocks_apply₁₂, Matrix.zero_apply]
-    · rw [hval] at hj
-      simp at hj
-  have hsub : (fromBlocks A 0 C D).permanent =
-      ∑ σ ∈ S, ∏ x : m ⊕ n, (fromBlocks A 0 C D) (σ x) x := by
-    rw [Matrix.permanent]
-    exact (Finset.sum_subset (Finset.subset_univ S) hzero).symm
-  let eS : {σ : Equiv.Perm (m ⊕ n) // σ ∈ S} ≃
-      {σ : Equiv.Perm (m ⊕ n) // ∀ j : n, (σ (Sum.inr j)).isRight = true} :=
-    Equiv.subtypeEquivRight fun σ ↦ by simp [S]
-  have hcoe : (∑ σ ∈ S, ∏ x : m ⊕ n, (fromBlocks A 0 C D) (σ x) x) =
-      ∑ p : Equiv.Perm m × Equiv.Perm n,
-        ∏ x : m ⊕ n, (fromBlocks A 0 C D) (Equiv.sumCongr p.1 p.2 x) x := by
-    rw [← Finset.sum_coe_sort S]
-    refine Fintype.sum_equiv (eS.trans (sumPermEquiv m n)) _ _ fun σ ↦ ?_
-    have hinv : (sumPermEquiv m n).symm ((sumPermEquiv m n) (eS σ)) = eS σ :=
-      (sumPermEquiv m n).symm_apply_apply _
-    have hcoe_eq : Equiv.sumCongr ((sumPermEquiv m n) (eS σ)).1
-        ((sumPermEquiv m n) (eS σ)).2 = σ.1 := by
-      simpa [sumPermEquiv, sumPermInvFun, eS] using congrArg Subtype.val hinv
-    simp [Equiv.trans_apply, hcoe_eq]
-  rw [hsub, hcoe]
-  simp_rw [Fintype.prod_sum_type, Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr,
-    fromBlocks_apply₁₁, fromBlocks_apply₂₂, Fintype.sum_prod_type]
-  rw [← Finset.sum_mul_sum, Matrix.permanent, Matrix.permanent]
-
-/-- The permanent of a `2 × 2` block upper-triangular matrix (whose lower-left block vanishes)
-equals the product of the permanents of its two diagonal blocks. -/
-theorem permanent_fromBlocks_zero₂₁ {m n R : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [CommSemiring R]
-    (A : Matrix m m R) (B : Matrix m n R) (D : Matrix n n R) :
-    (fromBlocks A B 0 D).permanent = A.permanent * D.permanent := by
-  rw [← permanent_transpose, fromBlocks_transpose, transpose_zero,
-    permanent_fromBlocks_zero₁₂, permanent_transpose, permanent_transpose]
-
-/-- The permanent of a `2 × 2` block diagonal matrix formed via `Matrix.fromBlocks` equals the
-product of the permanents of its two diagonal blocks. -/
-theorem permanent_fromBlocks_zero {m n R : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [CommSemiring R]
-    (A : Matrix m m R) (D : Matrix n n R) :
-    (fromBlocks A 0 0 D).permanent = A.permanent * D.permanent :=
-  permanent_fromBlocks_zero₁₂ A 0 D
-
-end FromBlocks
 
 /-! ### 2. Submatrix reindexing and multi-block diagonal matrices -/
 

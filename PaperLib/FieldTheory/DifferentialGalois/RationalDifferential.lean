@@ -84,7 +84,8 @@ theorem exists_deriv_eq_nsmul_mul_of_mem_constantSubfield_expRatFunc
   have heX : e RatFunc.X = y := by
     simp [e, RatFunc.algEquivOfTranscendental_X]
   let ek : RatFunc E ≃ₐ[k] F := e.restrictScalars k
-  let D_R : Derivation k (RatFunc E) (RatFunc E) := conjAlgEquiv ek.symm D_F
+  let D_R : Derivation k (RatFunc E) (RatFunc E) :=
+    PaperLib.DifferentialGalois.conjAlgEquiv ek.symm D_F
   have hD_R_C : ∀ a : E, D_R (RatFunc.C a) = RatFunc.C (D_E a) := fun a ↦ by
     apply e.injective
     have h1 : e (RatFunc.C a) = algebraMap E F a := by

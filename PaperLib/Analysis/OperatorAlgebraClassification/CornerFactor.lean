@@ -655,7 +655,12 @@ theorem isTypeII1Factor_cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} {D : M
         rw [hadd, hD.map_add_of_mul_eq_zero (hq₁.map ι) (hq₂.map ι) hmul0, mul_add],
       fun q₁ q₂ hq₁ hq₂ heq ↦ by
         change (D p)⁻¹ * D (ι q₁) = (D p)⁻¹ * D (ι q₂)
-        rw [hD.congr_of_murrayVonNeumannEquiv (hq₁.map ι) (hq₂.map ι) (heq.map ι)]⟩, ?_⟩
+        rw [hD.congr_of_murrayVonNeumannEquiv (hq₁.map ι) (hq₂.map ι) (heq.map ι)],
+      fun q hq ↦ by
+        change (D p)⁻¹ * D (ι q) < ⊤
+        exact lt_of_le_of_lt ((mul_le_mul_of_nonneg_left
+          (hD.mono_of_projLe hp (hq.isStarProjection.map ι) (hι_projLe q)) zero_le).trans hinv.le)
+          ENNReal.one_lt_top⟩, ?_⟩
   · apply hT.2.1 (ι q)
     refine ⟨fun h0 ↦ hq.ne_zero (hι_inj (h0.trans (map_zero ι).symm)),
       hq.isStarProjection.map ι, fun r hr hrq ↦ ?_⟩

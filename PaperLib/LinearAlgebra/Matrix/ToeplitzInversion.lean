@@ -21,9 +21,9 @@ fields under standard Lean axioms:
 
 1. **Lv–Huang circulant-triangular Toeplitz inversion** (Lv and Huang, *Appl. Math. Lett.*
    20(12), 2007, 1189–1193, Theorem 1): whenever the two `n × n` linear systems
-   `toeplitz n c *ᵥ x = toeplitzLvHuangVec n c` and `toeplitz n c *ᵥ y = Pi.single 0 1` admit
-   solutions over an arbitrary commutative ring `R` (`[NeZero n]`), the Toeplitz matrix
-   `toeplitz n c` is invertible and its inverse is expressed directly as the sum of two products
+   `diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c` and `diagToeplitz n c *ᵥ y = Pi.single 0 1`
+   admit solutions over an arbitrary commutative ring `R` (`[NeZero n]`), the Toeplitz matrix
+   `diagToeplitz n c` is invertible and its inverse is expressed directly as the sum of two products
    of circulant and upper-triangular circulant-slice matrices,
    `circulant y * unitUpperSubCirculant x + circulant x * upperCirculant y`, with no auxiliary
    component non-vanishing side conditions. Row-minus-column wrappers are also provided for
@@ -112,8 +112,9 @@ theorem unitUpperSubCirculant_zero {n : ℕ} {R : Type*} [AddGroupWithOne R] :
     unitUpperSubCirculant (0 : Fin n → R) = 1 := by
   simp [unitUpperSubCirculant_def]
 
-/-- The Lv–Huang right-hand side vector associated to `Matrix.toeplitz n c` (`T i j = c (j - i)`),
-equal to `0` at index `0` and `c (n - k) - c (-k)` at nonzero indices `k : Fin n`. -/
+/-- The Lv–Huang right-hand side vector associated to `Matrix.diagToeplitz n c`
+(`T i j = c (j - i)`), equal to `0` at index `0` and `c (n - k) - c (-k)` at nonzero indices
+`k : Fin n`. -/
 def toeplitzLvHuangVec (n : ℕ) {R : Type*} [Zero R] [Sub R] (c : ℤ → R) : Fin n → R :=
   fun k ↦ if k.val = 0 then 0 else c ((n - k.val : ℕ) : ℤ) - c (-(k.val : ℤ))
 
@@ -163,21 +164,21 @@ section LvHuangInversion
 
 /-- Persymmetry of a Toeplitz matrix with respect to the order-reversing involution `Fin.rev`. -/
 theorem toeplitz_rev_rev {R : Type*} (n : ℕ) (c : ℤ → R) (i j : Fin n) :
-    toeplitz n c (Fin.rev i) (Fin.rev j) = toeplitz n c j i := by
-  simp only [toeplitz_apply, Fin.val_rev]
+    diagToeplitz n c (Fin.rev i) (Fin.rev j) = diagToeplitz n c j i := by
+  simp only [diagToeplitz_apply, Fin.val_rev]
   congr 1
   omega
 
-/-- Bilinear persymmetry identity for `Matrix.toeplitz` against `Fin.rev`. -/
+/-- Bilinear persymmetry identity for `Matrix.diagToeplitz` against `Fin.rev`. -/
 theorem dotProduct_comp_rev_mulVec_toeplitz {R : Type*} [CommRing R] (n : ℕ) (c : ℤ → R)
     (u v : Fin n → R) :
-    (u ∘ Fin.rev) ⬝ᵥ (toeplitz n c *ᵥ v) = (toeplitz n c *ᵥ u) ⬝ᵥ (v ∘ Fin.rev) := by
+    (u ∘ Fin.rev) ⬝ᵥ (diagToeplitz n c *ᵥ v) = (diagToeplitz n c *ᵥ u) ⬝ᵥ (v ∘ Fin.rev) := by
   simp only [dotProduct, mulVec, Function.comp_apply]
   rw [← Equiv.sum_comp Fin.revPerm]
   simp only [Fin.revPerm_apply, Fin.rev_rev, Finset.mul_sum]
   have hinner : ∀ i : Fin n,
-      ∑ j : Fin n, u i * (toeplitz n c (Fin.rev i) j * v j) =
-        ∑ j : Fin n, (toeplitz n c j i * u i) * v (Fin.rev j) := by
+      ∑ j : Fin n, u i * (diagToeplitz n c (Fin.rev i) j * v j) =
+        ∑ j : Fin n, (diagToeplitz n c j i * u i) * v (Fin.rev j) := by
     intro i
     rw [← Equiv.sum_comp Fin.revPerm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -420,17 +421,17 @@ private lemma col_toeplitzLvHuangInv_succ {n : ℕ} [NeZero n] {R : Type*} [Comm
 
 private lemma toeplitz_mulVec_shift {n : ℕ} [NeZero n] {R : Type*} [CommRing R]
     (h1 : 1 < n) (c : ℤ → R) (w : Fin n → R) :
-    toeplitz n c *ᵥ (circulant (Pi.single ⟨1, h1⟩ (1 : R)) *ᵥ w) =
-      circulant (Pi.single ⟨1, h1⟩ (1 : R)) *ᵥ (toeplitz n c *ᵥ w) +
+    diagToeplitz n c *ᵥ (circulant (Pi.single ⟨1, h1⟩ (1 : R)) *ᵥ w) =
+      circulant (Pi.single ⟨1, h1⟩ (1 : R)) *ᵥ (diagToeplitz n c *ᵥ w) +
         ((toeplitzLvHuangVec n c ∘ Fin.rev) ⬝ᵥ w) • Pi.single 0 1 -
         w (Fin.rev 0) • toeplitzLvHuangVec n c := by
   let s1 : Fin n := ⟨1, h1⟩
   have hsum_shift : ∀ i : Fin n,
-      (toeplitz n c *ᵥ (circulant (Pi.single (⟨1, h1⟩ : Fin n) (1 : R)) *ᵥ w)) i =
+      (diagToeplitz n c *ᵥ (circulant (Pi.single (⟨1, h1⟩ : Fin n) (1 : R)) *ᵥ w)) i =
         ∑ m : Fin n, c (((m + s1 : Fin n) : ℤ) - (i : ℤ)) * w m := by
     intro i
     rw [mulVec, dotProduct]
-    simp only [toeplitz_apply, circulant_single_one_shift_mulVec h1]
+    simp only [diagToeplitz_apply, circulant_single_one_shift_mulVec h1]
     refine Fintype.sum_equiv (Equiv.subRight s1) _ _ fun k ↦ ?_
     simp [s1]
   have hm_succ : ∀ {m : Fin n}, m ≠ Fin.rev 0 → ((m + s1 : Fin n) : ℤ) = (m : ℤ) + 1 := by
@@ -459,7 +460,7 @@ private lemma toeplitz_mulVec_shift {n : ℕ} [NeZero n] {R : Type*} [CommRing R
       have hn : n - 1 + 1 = n := by omega
       rw [hn, Nat.mod_self]
     rw [h0s, toeplitzLvHuangVec_zero, mul_zero, sub_zero, Pi.single_eq_same, mul_one]
-    simp only [mulVec, dotProduct, toeplitz_apply, Function.comp_apply, Fin.val_zero,
+    simp only [mulVec, dotProduct, diagToeplitz_apply, Function.comp_apply, Fin.val_zero,
       Nat.cast_zero, sub_zero]
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -495,7 +496,7 @@ private lemma toeplitz_mulVec_shift {n : ℕ} [NeZero n] {R : Type*} [CommRing R
       omega
     rw [Pi.single_eq_of_ne hi0, mul_zero, add_zero,
       toeplitzLvHuangVec_apply_of_ne_zero c (Fin.val_ne_of_ne hi0)]
-    simp only [mulVec, dotProduct, toeplitz_apply, his]
+    simp only [mulVec, dotProduct, diagToeplitz_apply, his]
     rw [← Finset.sum_erase_add Finset.univ _ (Finset.mem_univ (Fin.rev (0 : Fin n))),
       ← Finset.sum_erase_add Finset.univ (fun m : Fin n ↦ c ((m : ℤ) - ((i : ℤ) - 1)) * w m)
         (Finset.mem_univ (Fin.rev (0 : Fin n)))]
@@ -518,15 +519,15 @@ private lemma toeplitz_mulVec_shift {n : ℕ} [NeZero n] {R : Type*} [CommRing R
     ring
 
 /-- **Lv–Huang Toeplitz right-inverse theorem** over an arbitrary commutative ring: if
-`toeplitz n c *ᵥ x = toeplitzLvHuangVec n c` and `toeplitz n c *ᵥ y = Pi.single 0 1`, then
-`toeplitzLvHuangInv x y` is a right inverse of `toeplitz n c`. -/
+`diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c` and `diagToeplitz n c *ᵥ y = Pi.single 0 1`, then
+`toeplitzLvHuangInv x y` is a right inverse of `diagToeplitz n c`. -/
 theorem toeplitz_mul_toeplitzLvHuangInv {n : ℕ} [NeZero n] {R : Type*} [CommRing R]
     (c : ℤ → R) {x y : Fin n → R}
-    (hx : toeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
-    (hy : toeplitz n c *ᵥ y = Pi.single 0 1) :
-    toeplitz n c * toeplitzLvHuangInv x y = 1 := by
+    (hx : diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
+    (hy : diagToeplitz n c *ᵥ y = Pi.single 0 1) :
+    diagToeplitz n c * toeplitzLvHuangInv x y = 1 := by
   have hcol : ∀ (k : ℕ) (hk : k < n),
-      toeplitz n c *ᵥ (fun i ↦ toeplitzLvHuangInv x y i ⟨k, hk⟩) = Pi.single ⟨k, hk⟩ 1 := by
+      diagToeplitz n c *ᵥ (fun i ↦ toeplitzLvHuangInv x y i ⟨k, hk⟩) = Pi.single ⟨k, hk⟩ 1 := by
     intro k
     induction k with
     | zero =>
@@ -537,7 +538,7 @@ theorem toeplitz_mul_toeplitzLvHuangInv {n : ℕ} [NeZero n] {R : Type*} [CommRi
       intro hk
       let j : Fin n := ⟨k, by omega⟩
       have h1 : 1 < n := by omega
-      have hj_ih : toeplitz n c *ᵥ (fun i ↦ toeplitzLvHuangInv x y i j) = Pi.single j 1 :=
+      have hj_ih : diagToeplitz n c *ᵥ (fun i ↦ toeplitzLvHuangInv x y i j) = Pi.single j 1 :=
         ih (by omega)
       have hZsingle := circulant_single_one_mulVec_single (R := R) h1 j hk
       have hdot :
@@ -558,29 +559,29 @@ theorem toeplitz_mul_toeplitzLvHuangInv {n : ℕ} [NeZero n] {R : Type*} [CommRi
 /-- **Lv–Huang Toeplitz left-inverse theorem** over an arbitrary commutative ring. -/
 theorem toeplitzLvHuangInv_mul_toeplitz {n : ℕ} [NeZero n] {R : Type*} [CommRing R]
     (c : ℤ → R) {x y : Fin n → R}
-    (hx : toeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
-    (hy : toeplitz n c *ᵥ y = Pi.single 0 1) :
-    toeplitzLvHuangInv x y * toeplitz n c = 1 :=
+    (hx : diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
+    (hy : diagToeplitz n c *ᵥ y = Pi.single 0 1) :
+    toeplitzLvHuangInv x y * diagToeplitz n c = 1 :=
   mul_eq_one_comm.mp (toeplitz_mul_toeplitzLvHuangInv c hx hy)
 
 /-- Solvability of the two Lv–Huang fundamental linear systems implies invertibility of
-`Matrix.toeplitz n c` over any commutative ring. -/
+`Matrix.diagToeplitz n c` over any commutative ring. -/
 theorem isUnit_toeplitz_of_lvHuang {n : ℕ} [NeZero n] {R : Type*} [CommRing R]
     (c : ℤ → R) {x y : Fin n → R}
-    (hx : toeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
-    (hy : toeplitz n c *ᵥ y = Pi.single 0 1) :
-    IsUnit (toeplitz n c) :=
-  ⟨⟨toeplitz n c, toeplitzLvHuangInv x y,
+    (hx : diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
+    (hy : diagToeplitz n c *ᵥ y = Pi.single 0 1) :
+    IsUnit (diagToeplitz n c) :=
+  ⟨⟨diagToeplitz n c, toeplitzLvHuangInv x y,
     toeplitz_mul_toeplitzLvHuangInv c hx hy,
     toeplitzLvHuangInv_mul_toeplitz c hx hy⟩, rfl⟩
 
 /-- **Lv–Huang Toeplitz inversion formula**: over any commutative ring `R`, the nonsingular
-inverse of `Matrix.toeplitz n c` equals `Matrix.toeplitzLvHuangInv x y`. -/
+inverse of `Matrix.diagToeplitz n c` equals `Matrix.toeplitzLvHuangInv x y`. -/
 theorem toeplitz_inv_eq_toeplitzLvHuangInv {n : ℕ} [NeZero n] {R : Type*} [CommRing R]
     (c : ℤ → R) {x y : Fin n → R}
-    (hx : toeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
-    (hy : toeplitz n c *ᵥ y = Pi.single 0 1) :
-    (toeplitz n c)⁻¹ = toeplitzLvHuangInv x y :=
+    (hx : diagToeplitz n c *ᵥ x = toeplitzLvHuangVec n c)
+    (hy : diagToeplitz n c *ᵥ y = Pi.single 0 1) :
+    (diagToeplitz n c)⁻¹ = toeplitzLvHuangInv x y :=
   inv_eq_right_inv (toeplitz_mul_toeplitzLvHuangInv c hx hy)
 
 end LvHuangInversion
@@ -589,20 +590,20 @@ end LvHuangInversion
 
 section RowToeplitzWrappers
 
-/-- Transposing `Matrix.toeplitz n c` negates the symbol index. -/
+/-- Transposing `Matrix.diagToeplitz n c` negates the symbol index. -/
 theorem transpose_toeplitz {R : Type*} (n : ℕ) (c : ℤ → R) :
-    (toeplitz n c)ᵀ = toeplitz n (fun k ↦ c (-k)) := by
+    (diagToeplitz n c)ᵀ = diagToeplitz n (fun k ↦ c (-k)) := by
   ext i j
-  simp only [transpose_apply, toeplitz_apply]
+  simp only [transpose_apply, diagToeplitz_apply]
   congr 1
   omega
 
 /-- Bridge from row-minus-column Toeplitz matrices `of fun i j ↦ a ((i : ℤ) - (j : ℤ))` to
-`Matrix.toeplitz` with reflected symbol `fun k ↦ a (-k)`. -/
+`Matrix.diagToeplitz` with reflected symbol `fun k ↦ a (-k)`. -/
 theorem of_sub_eq_toeplitz_neg {R : Type*} (n : ℕ) (a : ℤ → R) :
-    (of fun i j : Fin n ↦ a ((i : ℤ) - (j : ℤ))) = toeplitz n (fun k ↦ a (-k)) := by
+    (of fun i j : Fin n ↦ a ((i : ℤ) - (j : ℤ))) = diagToeplitz n (fun k ↦ a (-k)) := by
   ext i j
-  simp only [of_apply, toeplitz_apply]
+  simp only [of_apply, diagToeplitz_apply]
   congr 1
   omega
 
@@ -799,18 +800,18 @@ and `c (-1) = 3`, the Lv–Huang right-hand side `toeplitzLvHuangVec 2 c = ![0, 
 theorem exists_lvHuang_fin_two_witness :
     ∃ (c : ℤ → ℚ) (x y : Fin 2 → ℚ),
       toeplitzLvHuangVec 2 c ≠ 0 ∧
-      toeplitz 2 c *ᵥ x = toeplitzLvHuangVec 2 c ∧
-      toeplitz 2 c *ᵥ y = Pi.single 0 1 ∧
-      IsUnit (toeplitz 2 c) ∧
-      (toeplitz 2 c)⁻¹ = toeplitzLvHuangInv x y ∧
-      (toeplitz 2 c)⁻¹ = of ![![2, -1], ![-3, 2]] := by
+      diagToeplitz 2 c *ᵥ x = toeplitzLvHuangVec 2 c ∧
+      diagToeplitz 2 c *ᵥ y = Pi.single 0 1 ∧
+      IsUnit (diagToeplitz 2 c) ∧
+      (diagToeplitz 2 c)⁻¹ = toeplitzLvHuangInv x y ∧
+      (diagToeplitz 2 c)⁻¹ = of ![![2, -1], ![-3, 2]] := by
   let c : ℤ → ℚ := fun k ↦ if k = 0 then 2 else if k = 1 then 1 else if k = -1 then 3 else 0
   let x : Fin 2 → ℚ := ![2, -4]
   let y : Fin 2 → ℚ := ![2, -3]
-  have hx : toeplitz 2 c *ᵥ x = toeplitzLvHuangVec 2 c := by
+  have hx : diagToeplitz 2 c *ᵥ x = toeplitzLvHuangVec 2 c := by
     ext i
     fin_cases i <;> simp [c, x, mulVec, dotProduct, Fin.sum_univ_two] <;> norm_num
-  have hy : toeplitz 2 c *ᵥ y = Pi.single 0 1 := by
+  have hy : diagToeplitz 2 c *ᵥ y = Pi.single 0 1 := by
     ext i
     fin_cases i <;> simp [c, y, mulVec, dotProduct, Fin.sum_univ_two] <;> norm_num
   have hb : toeplitzLvHuangVec 2 c ≠ 0 := by
@@ -832,19 +833,19 @@ theorem exists_lvHuang_fin_two_witness :
 theorem exists_lvHuang_fin_three_witness :
     ∃ (c : ℤ → ℚ) (x y : Fin 3 → ℚ),
       toeplitzLvHuangVec 3 c ≠ 0 ∧
-      toeplitz 3 c *ᵥ x = toeplitzLvHuangVec 3 c ∧
-      toeplitz 3 c *ᵥ y = Pi.single 0 1 ∧
-      IsUnit (toeplitz 3 c) ∧
-      (toeplitz 3 c)⁻¹ = toeplitzLvHuangInv x y ∧
-      (toeplitz 3 c)⁻¹ = of ![![0, 1, -1], ![1, -1, 1], ![-1, 1, 0]] := by
+      diagToeplitz 3 c *ᵥ x = toeplitzLvHuangVec 3 c ∧
+      diagToeplitz 3 c *ᵥ y = Pi.single 0 1 ∧
+      IsUnit (diagToeplitz 3 c) ∧
+      (diagToeplitz 3 c)⁻¹ = toeplitzLvHuangInv x y ∧
+      (diagToeplitz 3 c)⁻¹ = of ![![0, 1, -1], ![1, -1, 1], ![-1, 1, 0]] := by
   let c : ℤ → ℚ := fun k ↦ if k = 0 ∨ k = 1 ∨ k = -1 then 1 else 0
   let x : Fin 3 → ℚ := ![-2, 2, -1]
   let y : Fin 3 → ℚ := ![0, 1, -1]
-  have hx : toeplitz 3 c *ᵥ x = toeplitzLvHuangVec 3 c := by
+  have hx : diagToeplitz 3 c *ᵥ x = toeplitzLvHuangVec 3 c := by
     ext i
     fin_cases i <;> simp [c, x, mulVec, dotProduct, Fin.sum_univ_three]
     norm_num
-  have hy : toeplitz 3 c *ᵥ y = Pi.single 0 1 := by
+  have hy : diagToeplitz 3 c *ᵥ y = Pi.single 0 1 := by
     ext i
     fin_cases i <;> simp [c, y, mulVec, dotProduct, Fin.sum_univ_three]
   have hb : toeplitzLvHuangVec 3 c ≠ 0 := by

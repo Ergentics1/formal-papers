@@ -364,20 +364,20 @@ private theorem subsingleton_of_isMinimal_of_gt :
       Submodule.mem_top
 
 /-- **Graded Hilbert Syzygy Theorem**: for every bounded-below graded
-`MvPolynomial (Fin n) K`-module `M`, `GradedExt` against `mvPolynomialResidueObj K n` vanishes in
-all homological degrees `i > n`. -/
+`MvPolynomial (Fin n) K`-module `M`, `GradedExt` against `mvPolynomialKoszulResidueObj K n`
+vanishes in all homological degrees `i > n`. -/
 theorem subsingleton_gradedExt_of_gt {n : ℕ}
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) (b : ℤ)
     (hb : ∀ p < b, M.grading.piece p = ⊥) :
     ∀ i > n, ∀ j : ℤ,
       Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        M (mvPolynomialResidueObj K n) i j) := by
+        M (mvPolynomialKoszulResidueObj K n) i j) := by
   obtain ⟨r, hr, hbelow⟩ := GradedProjectiveResolution.exists_isMinimal
     (fun p hp ↦ mvPolynomialIntegerGrade_of_neg K n hp) M b hb
   intro i hi j
   have hsub := subsingleton_of_isMinimal_of_gt n M b r hr hbelow i hi
   let Y := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K n)) ^ j).functor.obj
-    (mvPolynomialResidueObj K n)
+    (mvPolynomialKoszulResidueObj K n)
   have : Subsingleton (r.termObj i ⟶ Y) := subsingleton_of_forall_eq 0 fun f ↦
     GradedModuleCat.hom_ext (LinearMap.ext fun y ↦ by
       rw [hsub.elim y 0, map_zero, GradedModuleCat.hom_zero, LinearMap.zero_apply])
@@ -413,7 +413,7 @@ theorem castelnuovoMumfordReg_ne_top_of_finite {n : ℕ}
   classical
   obtain ⟨b, hb⟩ := exists_boundedBelow_of_finite M
   have hfin := GradedModuleCat.isGradedExtInternallyFinite_of_finite
-    (𝒜 := mvPolynomialIntegerGrade K n) M (mvPolynomialResidueObj K n)
+    (𝒜 := mvPolynomialIntegerGrade K n) M (mvPolynomialKoszulResidueObj K n)
   choose S hS using fun i : ℕ ↦ (hfin.finiteLaurentSupport i).exists_finset
   let r : WithBot ℤ := (Finset.Iic n).sup fun i ↦ (S i).sup fun j ↦ ((j - i : ℤ) : WithBot ℤ)
   have hle : castelnuovoMumfordReg M ≤ (r : WithTop (WithBot ℤ)) := by
@@ -512,14 +512,14 @@ private theorem castelnuovoMumfordReg_restrictScalarsObj_linearSubst
   let R_fun := GradedModuleCat.restrictScalars.{u} eA.toAlgHom hf
   have hEfun : E.functor = R_fun :=
     GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv_functor eA heA
-  let toRes : R_fun.obj (mvPolynomialResidueObj K n) → mvPolynomialResidueObj K n :=
+  let toRes : R_fun.obj (mvPolynomialKoszulResidueObj K n) → mvPolynomialKoszulResidueObj K n :=
     fun x ↦ x
-  let ofRes : mvPolynomialResidueObj K n → R_fun.obj (mvPolynomialResidueObj K n) :=
+  let ofRes : mvPolynomialKoszulResidueObj K n → R_fun.obj (mvPolynomialKoszulResidueObj K n) :=
     fun x ↦ x
-  have hres : R_fun.obj (mvPolynomialResidueObj K n) ≅ mvPolynomialResidueObj K n := by
+  have hres : R_fun.obj (mvPolynomialKoszulResidueObj K n) ≅ mvPolynomialKoszulResidueObj K n := by
     refine GradedModuleCat.isoMk
-      (M := R_fun.obj (mvPolynomialResidueObj K n))
-      (N := mvPolynomialResidueObj K n)
+      (M := R_fun.obj (mvPolynomialKoszulResidueObj K n))
+      (N := mvPolynomialKoszulResidueObj K n)
       { toFun := toRes
         invFun := ofRes
         left_inv := fun _ ↦ rfl
@@ -539,11 +539,11 @@ private theorem castelnuovoMumfordReg_restrictScalarsObj_linearSubst
   have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
   have hExt (i : ℕ) (j : ℤ) :
       GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        M (mvPolynomialResidueObj K n) i j ≃+
+        M (mvPolynomialKoszulResidueObj K n) i j ≃+
       GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        (E.functor.obj M) (mvPolynomialResidueObj K n) i j := by
+        (E.functor.obj M) (mvPolynomialKoszulResidueObj K n) i j := by
     let Y := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K n)) ^ j).functor.obj
-      (mvPolynomialResidueObj K n)
+      (mvPolynomialKoszulResidueObj K n)
     have hYiso : E.functor.obj Y ≅ Y :=
       eqToIso (congrArg (fun F ↦ F.obj Y) hEfun) ≪≫
         R_fun.mapIso ((GradedModuleCat.shiftPowIso (mvPolynomialIntegerGrade K n) j).app _) ≪≫
@@ -1024,7 +1024,7 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
           (K₀.grading.finite_piece_ne_bot.mem_toFinset.mpr hqne))) hq
       have hnsK : ¬ Subsingleton (GradedExt.{u}
           (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          K₀ (mvPolynomialResidueObj K n) n (d₀ + n)) :=
+          K₀ (mvPolynomialKoszulResidueObj K n) n (d₀ + n)) :=
         not_subsingleton_gradedExt_top_of_finite K₀
           (K₀.grading.finite_piece_ne_bot.mem_toFinset.mp hd₀_mem) htop
       let MK : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n) :=
@@ -1039,7 +1039,7 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
       obtain ⟨b, hb⟩ := exists_boundedBelow_of_finite MK
       have hsubMK : Subsingleton (GradedExt.{u}
           (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          MK (mvPolynomialResidueObj K n) (n + 1) (d₀ + n)) :=
+          MK (mvPolynomialKoszulResidueObj K n) (n + 1) (d₀ + n)) :=
         subsingleton_gradedExt_of_gt MK b hb (n + 1) (Nat.lt_succ_self n) (d₀ + n)
       let S₃ : ShortComplex (GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) :=
         ShortComplex.mk
@@ -1058,10 +1058,10 @@ theorem castelnuovoMumfordReg_eq_max_quot_ann_of_isQuasiRegularElem
           mono_f := (GradedModuleCat.mono_iff_injective _).mpr Subtype.val_injective
           epi_g := (GradedModuleCat.epi_iff_surjective _).mpr (Submodule.mkQ_surjective _) }
       let Y := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K n)) ^ (d₀ + n)).functor.obj
-        (mvPolynomialResidueObj K n)
+        (mvPolynomialKoszulResidueObj K n)
       have hnsM : ¬ Subsingleton (GradedExt.{u}
           (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          M (mvPolynomialResidueObj K n) n (d₀ + n)) := fun hsubM ↦ hnsK <|
+          M (mvPolynomialKoszulResidueObj K n) n (d₀ + n)) := fun hsubM ↦ hnsK <|
         subsingleton_of_forall_eq 0 fun x₁ ↦ by
           obtain ⟨x₂, rfl⟩ := Ext.contravariant_sequence_exact₁ hS₃ Y x₁
             (add_comm 1 n) (hsubMK.elim _ 0)
@@ -1241,14 +1241,15 @@ section Witnesses
 
 attribute [local instance] mvPolynomialIntegerGradedAlgebra
 
-/-- Positive regularity witness: the residue field `mvPolynomialResidueObj ℚ 2` is `0`-regular. -/
+/-- Positive regularity witness: the residue field `mvPolynomialKoszulResidueObj ℚ 2` is
+`0`-regular. -/
 theorem witness_isCastelnuovoMumfordRegular_residue_zero :
-    IsCastelnuovoMumfordRegular (mvPolynomialResidueObj ℚ 2) (0 : ℤ) :=
+    IsCastelnuovoMumfordRegular (mvPolynomialKoszulResidueObj ℚ 2) (0 : ℤ) :=
   castelnuovoMumfordReg_le_coe_iff.mp (by rw [castelnuovoMumfordReg_residue])
 
-/-- Negative regularity witness: `mvPolynomialResidueObj ℚ 2` is not `(-1)`-regular. -/
+/-- Negative regularity witness: `mvPolynomialKoszulResidueObj ℚ 2` is not `(-1)`-regular. -/
 theorem witness_not_isCastelnuovoMumfordRegular_residue_neg_one :
-    ¬ IsCastelnuovoMumfordRegular (mvPolynomialResidueObj ℚ 2) (-1 : ℤ) := by
+    ¬ IsCastelnuovoMumfordRegular (mvPolynomialKoszulResidueObj ℚ 2) (-1 : ℤ) := by
   intro h
   have hle := castelnuovoMumfordReg_le_coe_iff.mpr h
   rw [castelnuovoMumfordReg_residue] at hle
@@ -1256,14 +1257,14 @@ theorem witness_not_isCastelnuovoMumfordRegular_residue_neg_one :
   omega
 
 /-- Positive quasi-regularity witness: `MvPolynomial.X 0` is quasi-regular for the residue field
-`mvPolynomialResidueObj ℚ 2` (with nontrivial finite-dimensional annihilator). -/
+`mvPolynomialKoszulResidueObj ℚ 2` (with nontrivial finite-dimensional annihilator). -/
 theorem witness_isQuasiRegularElem_residue :
-    IsQuasiRegularElem (mvPolynomialResidueObj ℚ 2)
+    IsQuasiRegularElem (mvPolynomialKoszulResidueObj ℚ 2)
       (MvPolynomial.X 0) (X_mem_mvPolynomialIntegerGrade_one ℚ 2 0) := by
   rw [isQuasiRegularElem_iff]
   exact Module.Finite.of_injective
     ((LinearMap.ker (LinearMap.lsmul (MvPolynomial (Fin 2) ℚ)
-      (mvPolynomialResidueObj ℚ 2) (MvPolynomial.X 0))).subtype.restrictScalars ℚ)
+      (mvPolynomialKoszulResidueObj ℚ 2) (MvPolynomial.X 0))).subtype.restrictScalars ℚ)
     Subtype.val_injective
 
 /-- The principal ideal `⟨X₀ X₁⟩` in `ℚ[X₀, X₁]` is homogeneous. -/

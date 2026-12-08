@@ -608,13 +608,13 @@ theorem sum_weighted_norm_sub_sq_colStochastic_le [Nontrivial ι] {B : Matrix ι
     (Finset.sum_nonneg fun i _ ↦ mul_nonneg (hπ_pos i).le (sq_nonneg _)))
 
 /-- For an irreducible column-stochastic matrix with positive diagonal entries and strictly
-positive right stationary probability vector `π`, `directedContractionCoeffCol` lies in
+positive right stationary probability vector `π`, `directedContractionCoeffColSharp` lies in
 `[0, 1)`. -/
-lemma directedContractionCoeffCol_mem_Ico [Nontrivial ι] {B : Matrix ι ι ℝ}
+lemma directedContractionCoeffColSharp_mem_Ico [Nontrivial ι] {B : Matrix ι ι ℝ}
     (hB : B ∈ colStochastic ℝ ι) (hirr : B.IsIrreducible) (hdiag : ∀ i, 0 < B i i)
     {π : ι → ℝ} (hπ_pos : ∀ i, 0 < π i) (hπ_sum : ∑ i, π i = 1) (hπB : B *ᵥ π = π)
     (R : DirectedRouting B) :
-    directedContractionCoeffCol B π R.maxLength (maxEdgeUtility R) ∈ Set.Ico 0 1 := by
+    directedContractionCoeffColSharp B π R.maxLength (maxEdgeUtility R) ∈ Set.Ico 0 1 := by
   obtain ⟨u₀, u₁, hu⟩ := exists_pair_ne ι
   let e₀ : ι → ℝ := Pi.single u₀ 1
   let y : ι → ℝ := fun i ↦ π i * e₀ i
@@ -633,13 +633,32 @@ lemma directedContractionCoeffCol_mem_Ico [Nontrivial ι] {B : Matrix ι ι ℝ}
   have hsharp_nn : 0 ≤ directedContractionCoeffColSharp B π R.maxLength (maxEdgeUtility R) := by
     by_contra! hlt
     linarith [mul_neg_of_neg_of_pos hlt hpos_var]
+  have hnum_pos : 0 < 2 * (minVecEntry π * (leastPosEntry B) ^ 2) :=
+    mul_pos zero_lt_two (mul_pos (minVecEntry_pos_of_pos hπ_pos)
+      (pow_pos (leastPosEntry_pos_of_isIrreducible hirr) 2))
+  have hden_pos : 0 < (maxVecEntry π) ^ 2 * (R.maxLength : ℝ) * maxEdgeUtility R :=
+    mul_pos (mul_pos (pow_pos (maxVecEntry_pos_of_pos hπ_pos) 2)
+      (Nat.cast_pos.mpr R.one_le_maxLength)) (Nat.cast_pos.mpr R.one_le_maxEdgeUtility)
+  refine ⟨hsharp_nn, ?_⟩
+  unfold directedContractionCoeffColSharp
+  linarith [div_pos hnum_pos hden_pos]
+
+/-- For an irreducible column-stochastic matrix with positive diagonal entries and strictly
+positive right stationary probability vector `π`, `directedContractionCoeffCol` lies in
+`[0, 1)`. -/
+lemma directedContractionCoeffCol_mem_Ico [Nontrivial ι] {B : Matrix ι ι ℝ}
+    (hB : B ∈ colStochastic ℝ ι) (hirr : B.IsIrreducible) (hdiag : ∀ i, 0 < B i i)
+    {π : ι → ℝ} (hπ_pos : ∀ i, 0 < π i) (hπ_sum : ∑ i, π i = 1) (hπB : B *ᵥ π = π)
+    (R : DirectedRouting B) :
+    directedContractionCoeffCol B π R.maxLength (maxEdgeUtility R) ∈ Set.Ico 0 1 := by
+  have hsharp := directedContractionCoeffColSharp_mem_Ico hB hirr hdiag hπ_pos hπ_sum hπB R
   have hnum_pos : 0 < (minVecEntry π) ^ 2 * (leastPosEntry B) ^ 2 :=
     mul_pos (pow_pos (minVecEntry_pos_of_pos hπ_pos) 2)
       (pow_pos (leastPosEntry_pos_of_isIrreducible hirr) 2)
   have hden_pos : 0 < (maxVecEntry π) ^ 3 * (R.maxLength : ℝ) * maxEdgeUtility R :=
     mul_pos (mul_pos (pow_pos (maxVecEntry_pos_of_pos hπ_pos) 3)
       (Nat.cast_pos.mpr R.one_le_maxLength)) (Nat.cast_pos.mpr R.one_le_maxEdgeUtility)
-  refine ⟨hsharp_nn.trans (directedContractionCoeffColSharp_le B π hπ_pos _ _), ?_⟩
+  refine ⟨hsharp.1.trans (directedContractionCoeffColSharp_le B π hπ_pos _ _), ?_⟩
   unfold directedContractionCoeffCol
   linarith [div_pos hnum_pos hden_pos]
 

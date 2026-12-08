@@ -29,8 +29,8 @@ horizontal block replication, and normalized Laplacian spectral symmetry on bipa
    `k = 0` sharpness.
 2. **Oriented incidence rank, nullity, and range**: `(G.lapMatrix ℝ).rank = |V| - c(G)` where
    `c(G) = Fintype.card G.ConnectedComponent`; active-arc restriction `Digraph.arcIncMatrix` and
-   `SimpleGraph.orientedIncMatrix` / `blockIncidenceLinearMap` yield rank `|V| - c(G)` (`|V| - 1`
-   when connected), nullity `|E| - (|V| - c(G))`, and connected range
+   `PaperLib.SimpleGraph.orientedIncMatrix` / `blockIncidenceLinearMap` yield rank `|V| - c(G)`
+   (`|V| - 1` when connected), nullity `|E| - (|V| - c(G))`, and connected range
    `{x : V → ℝ | ∑ v, x v = 0}`.
 3. **Unoriented incidence rank, nullity, and signless Laplacian rank**: via
    `SimpleGraph.edgeIncMatrix`,
@@ -57,7 +57,8 @@ horizontal block replication, and normalized Laplacian spectral symmetry on bipa
   `Digraph.IsOrientationOf.rank_arcIncMatrix`,
   `Digraph.IsOrientationOf.finrank_ker_arcIncMatrix_mulVecLin`,
   `Digraph.IsOrientationOf.mem_range_arcIncMatrix_mulVecLin_iff_of_connected`.
-- `SimpleGraph.orientedIncMatrix` (`_def`, `_apply`, `_mulVec_eq_blockIncidence`),
+- `PaperLib.SimpleGraph.orientedIncMatrix`, `PaperLib.SimpleGraph.orientedIncMatrix_apply`,
+  `SimpleGraph.orientedIncMatrix_def`, `SimpleGraph.orientedIncMatrix_mulVec_eq_blockIncidence`,
   `SimpleGraph.IsGraphOrientation.orientedIncMatrix_mul_transpose_eq_lapMatrix`,
   `SimpleGraph.IsGraphOrientation.rank_orientedIncMatrix`,
   `SimpleGraph.IsGraphOrientation.finrank_range_blockIncidenceLinearMap`,
@@ -390,6 +391,29 @@ end ArcIncMatrix
 
 end Digraph
 
+namespace PaperLib.SimpleGraph
+
+section OrientedIncMatrix
+
+variable {V E : Type*}
+
+/-- The oriented incidence matrix `Matrix V E R` associated to endpoint maps `src tgt : E → V`. -/
+def orientedIncMatrix (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) : Matrix V E R :=
+  Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0)
+
+/-- Coordinate evaluation of `PaperLib.SimpleGraph.orientedIncMatrix`. -/
+@[simp, grind =]
+theorem orientedIncMatrix_apply (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V)
+    (v : V) (e : E) :
+    orientedIncMatrix R src tgt v e =
+      (if v = src e then (1 : R) else 0) - (if v = tgt e then 1 else 0) := rfl
+
+end OrientedIncMatrix
+
+end PaperLib.SimpleGraph
+
+open PaperLib.SimpleGraph (orientedIncMatrix orientedIncMatrix_apply)
+
 namespace SimpleGraph
 
 section LapAndBlockOriented
@@ -407,21 +431,10 @@ theorem Connected.rank_lapMatrix_real [Fintype V] [DecidableEq V] {G : SimpleGra
     (G.lapMatrix ℝ).rank = Fintype.card V - 1 := by
   rw [rank_lapMatrix_real_aux G, card_cc_of_connected hconn]
 
-/-- The oriented incidence matrix `Matrix V E R` associated to endpoint maps `src tgt : E → V`. -/
-def orientedIncMatrix (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) : Matrix V E R :=
-  Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0)
-
-/-- Definitional expansion of `SimpleGraph.orientedIncMatrix`. -/
+/-- Definitional expansion of `PaperLib.SimpleGraph.orientedIncMatrix`. -/
 theorem orientedIncMatrix_def (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) :
     orientedIncMatrix R src tgt =
       Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0) := rfl
-
-/-- Coordinate evaluation of `SimpleGraph.orientedIncMatrix`. -/
-@[simp, grind =]
-theorem orientedIncMatrix_apply (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V)
-    (v : V) (e : E) :
-    orientedIncMatrix R src tgt v e =
-      (if v = src e then (1 : R) else 0) - (if v = tgt e then 1 else 0) := rfl
 
 /-- Every column of `orientedIncMatrix R src tgt` sums to zero over finite `V`. -/
 theorem sum_orientedIncMatrix_col [Fintype V] (R : Type*) [Ring R] [DecidableEq V]

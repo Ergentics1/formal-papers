@@ -24,20 +24,17 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Finite-Precision Rational Central-Cut Ellipsoid Method
+# Finite-Precision Rational Central-Cut Ellipsoid Step
 
-This module formalizes the finite-precision rational central-cut ellipsoid method
+This module formalizes one finite-precision rational central-cut ellipsoid update
 [Grötschel–Lovász–Schrijver 1988, Section 3.2] on top of the exact real geometry in
-`Cslib.Algorithms.Ellipsoid` (`Matrix.centralCutShape`, `Matrix.centralCutCenter`,
-`Matrix.ellipsoid_inter_halfspace_subset`, `Matrix.det_centralCutShape`, `Matrix.volume_ellipsoid`).
+`CslibFrontier.Algorithms.Ellipsoid.Basic` (`Matrix.centralCutShape`, `Matrix.centralCutCenter`,
+`Matrix.ellipsoid_inter_halfspace_subset`, `Matrix.volume_ellipsoid`).
 
-Every step performs exact rational matrix-vector arithmetic, computes an upper-bounding rational
+Each step performs exact rational matrix-vector arithmetic, computes an upper-bounding rational
 square root of `aᵀ A a` via `Nat.sqrt`, inflates the shape matrix by `1 + 1 / (8 d (d + 1))`,
 rounds all entries of the center and symmetric shape matrix to a dyadic grid `2 ^ (-p) ℤ`, and adds
-the diagonal compensation `(d / 2 ^ p) • I`. An explicit entrywise safety guard bounds every
-reachable state uniformly in polynomial bit-length so the iteration is unconditionally
-`ComputableInPolyTime`, while never triggering whenever the target convex set contains a ball of
-radius `r` inside an initial ball of radius `R`.
+the diagonal compensation `(d / 2 ^ p) • I`.
 
 ## Main definitions
 
@@ -46,11 +43,8 @@ radius `r` inside an initial ball of radius `R`.
 * `PaperLib.Optimization.RationalEllipsoid.qRound`,
   `PaperLib.Optimization.RationalEllipsoid.qCeilSqrt`,
   `PaperLib.Optimization.RationalEllipsoid.qNormalizeCut`,
+  `PaperLib.Optimization.RationalEllipsoid.qSymRoundAddDiag`,
   `PaperLib.Optimization.RationalEllipsoid.rationalCutUpdate`: finite-precision rational cut step.
-* `PaperLib.Optimization.RationalEllipsoid.Params`,
-  `PaperLib.Optimization.RationalEllipsoid.State`,
-  `PaperLib.Optimization.RationalEllipsoid.run`: explicit parameter calculation and bounded
-  ellipsoid runner.
 
 ## Main results
 
@@ -59,14 +53,9 @@ radius `r` inside an initial ball of radius `R`.
   determinant monotonicity for positive definite real matrices.
 * `PaperLib.Optimization.RationalEllipsoid.ball_subset_ellipsoid_loewner_lower`: any ellipsoid
   containing a ball of radius `r` satisfies `r² • I ⪯ A`.
-* `PaperLib.Optimization.RationalEllipsoid.ellipsoid_inter_halfspace_subset_rationalCutUpdate`:
-  exact half-ellipsoid containment under finite-precision rounding.
-* `PaperLib.Optimization.RationalEllipsoid.volume_rationalCutUpdate_le`: per-step volume shrinkage
-  by `exp (-1 / (4 (d + 1)))`.
-* `PaperLib.Optimization.RationalEllipsoid.finds_point_of_ball_subset`: correctness of the
-  finite-precision rational ellipsoid method under a generalized separation oracle.
-* `PaperLib.Optimization.RationalEllipsoid.computableInPolyTime_run`: polynomial-time certificate
-  for the rational ellipsoid runner with any polynomial-time separation oracle.
+* `PaperLib.Optimization.RationalEllipsoid.rationalCutUpdate_spec`: positive definiteness, exact
+  half-ellipsoid containment, per-step volume shrinkage by `exp (-1 / (4 (d + 1)))`, and
+  quadratic-form growth bound for one finite-precision rational central-cut step.
 
 ## References
 

@@ -150,9 +150,11 @@ lemma isDomaticPartition_bot_top_graph [Fintype V] [DecidableEq V] :
   rw [isDomaticPartition_iff]
   intro A hA
   obtain ⟨u, _, rfl⟩ := Finpartition.mem_bot_iff.mp hA
-  intro w hw
-  exact ⟨u, Finset.mem_coe.mpr (Finset.mem_singleton_self u), by
-    simpa using (show w ≠ u from by simpa using hw)⟩
+  rw [isDominatingSet_iff]
+  intro w
+  by_cases hw : w = u
+  · exact Or.inl (by simp [hw])
+  · exact Or.inr ⟨u, Finset.mem_coe.mpr (Finset.mem_singleton_self u), by simpa using hw⟩
 
 /-- Every domatic partition has at most `G.degree v + 1` parts for any vertex `v`, because each
 part meets the closed neighborhood of `v`. -/
@@ -162,10 +164,10 @@ theorem IsDomaticPartition.card_le_degree_add_one [Fintype V] [DecidableEq V]
   have hsub : π.parts ⊆ (G.closedNeighborFinset v).image π.part := by
     intro A hA
     have hdom : G.IsDominatingSet (A : Set V) := (isDomaticPartition_iff G π).mp hπ A hA
-    by_cases hv : v ∈ A
-    · exact Finset.mem_image.mpr ⟨v, G.self_mem_closedNeighborFinset v, π.part_eq_of_mem hA hv⟩
-    · obtain ⟨u, huA, hadj⟩ := hdom v (by simpa using hv)
-      refine Finset.mem_image.mpr ⟨u, (G.mem_closedNeighborFinset v u).mpr (Or.inr hadj), ?_⟩
+    rcases isDominatingSet_iff.mp hdom v with hv | ⟨u, huA, hadj⟩
+    · exact Finset.mem_image.mpr
+        ⟨v, G.self_mem_closedNeighborFinset v, π.part_eq_of_mem hA (Finset.mem_coe.mp hv)⟩
+    · refine Finset.mem_image.mpr ⟨u, (G.mem_closedNeighborFinset v u).mpr (Or.inr hadj), ?_⟩
       exact π.part_eq_of_mem hA (Finset.mem_coe.mp huA)
   calc
     π.parts.card ≤ ((G.closedNeighborFinset v).image π.part).card := Finset.card_le_card hsub

@@ -463,7 +463,7 @@ private lemma dist_cycleGraph_of_le {n : ℕ} {u v : Fin n} (h : u.val ≤ v.val
     (cycleGraph n).dist u v = min (v.val - u.val) (n - (v.val - u.val)) := by
   have : NeZero n := u.neZero
   have hvu : (v - u).val = v.val - u.val := Fin.sub_val_of_le (Fin.le_iff_val_le_val.mpr h)
-  rw [dist_cycleGraph, min_comm, hvu]
+  rw [dist_cycleGraph_eq_min, min_comm, hvu]
   rcases eq_or_lt_of_le h with heq | hlt
   · obtain rfl : u = v := Fin.ext heq; simp
   · have hne : v - u ≠ 0 := fun h0 ↦ by

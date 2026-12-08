@@ -315,7 +315,7 @@ noncomputable def rankOneCLM (ξ : F) (η : E) : E →L[ℂ] F :=
       map_add' := fun ζ₁ ζ₂ ↦ by rw [inner_add_right, add_op_smul]
       map_smul' := fun c ζ ↦ by
         rw [inner_smul_right_complex, RingHom.id_apply, complex_smul_op_smul] }
-    (‖ξ‖ * ‖η‖) fun ζ ↦ (norm_op_smul_le _ _).trans <| by
+    (‖ξ‖ * ‖η‖) fun ζ ↦ (CStarModule.norm_smul_le _ _).trans <| by
       nlinarith [norm_inner_le (A := A) E (x := η) (y := ζ), norm_nonneg ξ]
 
 /-- The generalized rank-one operator `θ_{ξ, η} : AdjointableMap A E F` defined by
@@ -351,7 +351,7 @@ lemma rankOne_def (ξ : F) (η : E) : ⇑(rankOne A ξ η) = fun ζ ↦ ⟪η, �
 
 /-- Operator norm bound `‖θ_{ξ, η}‖ ≤ ‖ξ‖ * ‖η‖` for generalized rank-one operators. -/
 theorem norm_rankOne_le (ξ : F) (η : E) : ‖rankOne A ξ η‖ ≤ ‖ξ‖ * ‖η‖ :=
-  opNorm_le_bound _ (by positivity) fun ζ ↦ (norm_op_smul_le _ _).trans <| by
+  opNorm_le_bound _ (by positivity) fun ζ ↦ (CStarModule.norm_smul_le _ _).trans <| by
     nlinarith [norm_inner_le (A := A) E (x := η) (y := ζ), norm_nonneg ξ]
 
 @[simp, grind =] lemma rankOne_zero_left (η : E) : rankOne A (0 : F) η = 0 := ext fun _ ↦ by simp

@@ -68,9 +68,8 @@ structure on $S^1 \vee S^1$, contrasting with the vanishing of all Whitehead pro
   `HSpace.whiteheadBoundaryMap_nullhomotopic`: vanishing of all Whitehead products on H-spaces.
 * `HomotopyGroup.mul_comm_of_whiteheadProduct_eq_one`: degree-$(1, 1)$ commutator criterion.
 * `HomotopyGroup.whiteheadProduct_circle_eq_one`,
-  `TauCeti.exists_whiteheadProduct_wedgeSum_circle_fin_two_ne_one`,
-  `TauCeti.isEmpty_hSpace_wedgeSum_circle_fin_two`: positive vanishing witness on `Circle` and
-  `[Nontrivial]` non-vanishing / non-H-space witness on `S¹ ∨ S¹`.
+  `TauCeti.exists_whiteheadProduct_wedgeSum_circle_fin_two_ne_one`: positive vanishing witness on
+  `Circle` and `[Nontrivial]` non-vanishing Whitehead product witness on `S¹ ∨ S¹`.
 -/
 
 public section
@@ -1079,14 +1078,6 @@ theorem exists_whiteheadProduct_wedgeSum_circle_fin_two_ne_one :
   simp only [map_mul, FreeGroup.lift_apply_of, Equiv.Perm.mul_apply, φ] at hlift
   revert hlift
   decide
-
-/-- The figure-eight wedge sum `S¹ ∨ S¹` admits no `HSpace` structure, obstructed directly by its
-non-vanishing degree-`(1, 1)` Whitehead product. -/
-theorem isEmpty_hSpace_wedgeSum_circle_fin_two :
-    IsEmpty (HSpace (WedgeSum fun _ : Fin 2 ↦ (1 : Circle))) := by
-  refine ⟨fun hHS ↦ ?_⟩
-  obtain ⟨_, a, b, hne⟩ := exists_whiteheadProduct_wedgeSum_circle_fin_two_ne_one
-  exact hne (HSpace.whiteheadProduct_eq_one (X := WedgeSum fun _ : Fin 2 ↦ (1 : Circle)) 0 0 a b)
 
 end TauCeti
 

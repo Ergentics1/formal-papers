@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.MethodOfMoments
 public import PaperLib.Probability.ConvexOrder.Increasing
 
 import Mathlib.Analysis.Convex.Continuous
@@ -49,12 +50,6 @@ theorem integrable_id_of_integrable_abs_pow {μ : Measure ℝ} [IsFiniteMeasure 
     (hm : 1 ≤ m) (hμ : Integrable (fun y : ℝ ↦ |y| ^ m) μ) : Integrable (id : ℝ → ℝ) μ :=
   (integrable_norm_iff aestronglyMeasurable_id).mp
     (by simpa [Real.norm_eq_abs] using integrable_abs_pow_of_le hm hμ)
-
-/-- On `[IsFiniteMeasure μ]`, `|y| ^ m` integrable implies `y ^ k` integrable for `k ≤ m`. -/
-theorem integrable_pow_of_integrable_abs_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {k m : ℕ}
-    (hkm : k ≤ m) (hμ : Integrable (fun y : ℝ ↦ |y| ^ m) μ) : Integrable (fun y : ℝ ↦ y ^ k) μ :=
-  (integrable_abs_pow_of_le hkm hμ).mono' (by fun_prop)
-    (ae_of_all _ fun y ↦ by simp [Real.norm_eq_abs])
 
 private lemma integrable_of_norm_le_abs_add_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {k m : ℕ}
     {f : ℝ → ℝ} (hkm : k ≤ m) (hμ : Integrable (fun y : ℝ ↦ |y| ^ m) μ) (c : ℝ)

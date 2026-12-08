@@ -1043,8 +1043,9 @@ theorem hasSubgaussianMGF_linear_resolventTransform_companionSampleCovariance
       (norm_resolventTransform_companionSampleCovariance_sub_le hA k Y Y' hYY' hz)
   have hcols_indep := iIndepFun_cols_of_iIndepFun_entries hZ_meas hZ_indep
   have hcols_meas := aemeasurable_cols_of_entries hZ_meas
-  have hsub := hcols_indep.hasSubgaussianMGF_of_bounded_differences hcols_meas hf_meas
-    (fun _ ↦ 2 / ((n : ℝ) * |z.im|)) hf_bd
+  have hsub := hcols_indep.hasSubgaussianMGF_of_bounded_differences hcols_meas f hf_meas
+    (fun _ ↦ (2 / ((n : ℝ) * |z.im|)).toNNReal)
+    (fun k Y Y' hYY' ↦ (hf_bd k Y Y' hYY').trans_eq (Real.coe_toNNReal _ (by positivity)).symm)
   rw [sum_companion_stieltjes_proxy_eq n hz] at hsub
   simpa [f] using hsub
 
@@ -1160,9 +1161,12 @@ theorem measureReal_abs_spectralMeasure_companionSampleCovariance_Iic_sub_mean_g
     abs_spectralMeasure_companionSampleCovariance_Iic_sub_le hA k Y Y' hYY' t
   have hmc := (iIndepFun_cols_of_iIndepFun_entries hZ_meas
     hZ_indep).measureReal_abs_sub_integral_ge_le_of_bounded_differences
-    (aemeasurable_cols_of_entries hZ_meas) hf_meas (fun _ ↦ 2 / (n : ℝ)) hf_bd hε
-  have hexp : -ε ^ 2 / (2 * ∑ _ : Fin n, (2 / (n : ℝ) / 2) ^ 2) = -(n : ℝ) * ε ^ 2 / 2 := by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    (aemeasurable_cols_of_entries hZ_meas) f hf_meas (fun _ ↦ (2 / (n : ℝ)).toNNReal)
+    (fun k Y Y' hYY' ↦ (hf_bd k Y Y' hYY').trans_eq (Real.coe_toNNReal _ (by positivity)).symm) hε
+  have hexp : -2 * ε ^ 2 / (∑ _ : Fin n, (((2 / (n : ℝ)).toNNReal : ℝ≥0) : ℝ) ^ 2) =
+      -(n : ℝ) * ε ^ 2 / 2 := by
+    simp only [Real.coe_toNNReal _ (by positivity : (0 : ℝ) ≤ 2 / (n : ℝ)), Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fin.pos_iff_nonempty.mpr ‹_›).ne'
     field_simp [hn]
   rw [hexp] at hmc

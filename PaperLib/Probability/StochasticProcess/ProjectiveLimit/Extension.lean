@@ -139,7 +139,8 @@ theorem projectiveLimitOfInnerRegular_def {ι : Type*} {α : ι → Type*}
     projectiveLimitOfInnerRegular P hP =
       (projectiveFamilyContent hP).measure isSetSemiring_measurableCylinders
         generateFrom_measurableCylinders.ge
-        (isSigmaSubadditive_projectiveFamilyContent_of_innerRegular hP) := rfl
+        (PaperLib.MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegular hP) :=
+  rfl
 
 /-- **Kolmogorov's Extension Theorem on Hausdorff Spaces with Compact-Inner-Regular Marginals**:
 `projectiveLimitOfInnerRegular P hP` is a projective limit of `P`. -/
@@ -215,7 +216,7 @@ noncomputable def projectiveLimitExtension (P : ∀ J : Finset ι, Measure (∀ 
     [∀ J, IsFiniteMeasure (P J)] (hP : IsProjectiveMeasureFamily P) : Measure (∀ i, α i) :=
   (projectiveFamilyContent hP).measure isSetSemiring_measurableCylinders
     generateFrom_measurableCylinders.ge
-    (isSigmaSubadditive_projectiveFamilyContent hP)
+    (PaperLib.MeasureTheory.isSigmaSubadditive_projectiveFamilyContent hP)
 
 /-- Explicit Carathéodory extension definition of `projectiveLimitExtension`. -/
 theorem projectiveLimit_def (P : ∀ J : Finset ι, Measure (∀ j : J, α j))
@@ -223,7 +224,7 @@ theorem projectiveLimit_def (P : ∀ J : Finset ι, Measure (∀ j : J, α j))
     projectiveLimitExtension P hP =
       (projectiveFamilyContent hP).measure isSetSemiring_measurableCylinders
         generateFrom_measurableCylinders.ge
-        (isSigmaSubadditive_projectiveFamilyContent hP) := rfl
+        (PaperLib.MeasureTheory.isSigmaSubadditive_projectiveFamilyContent hP) := rfl
 
 /-- Evaluation of `projectiveLimitExtension P hP` on a measurable cylinder `cylinder I S`. -/
 @[simp, grind =]

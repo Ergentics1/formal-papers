@@ -13,7 +13,7 @@ import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
-# Lax Pair, Exact Gauge Transformation, and Ray Volterra Contraction for Painlevé I
+# Lax Pair, Exact Gauge Transformation, and Abstract Linear Resolvent for Painlevé I
 
 This module develops the isomonodromic Lax pair formalism for the first Painlevé equation
 $y'' = 6y^2 - x$ (Jimbo–Miwa 1981; Kapaev 1988, 2004; Fokas–Its–Kapaev–Novokshenov 2006):
@@ -23,13 +23,14 @@ $y'' = 6y^2 - x$ (Jimbo–Miwa 1981; Kapaev 1988, 2004; Fokas–Its–Kapaev–N
    constancy of Wronskians, five-fold rotational symmetry, and the exact diagonalization
    $T_y^{-1} A T_y - T_y^{-1} T_y' = \begin{pmatrix} \Phi_y' & q_+ \\ q_- & -\Phi_y' \end{pmatrix}$
    with zero diagonal error.
-2. **Global linear ODE existence, uniqueness, and $x$-transport (`laxFlow`,
-   `hasDerivAt_x_laxFlow`)**: unique entire extension of any solution of $\partial_\lambda \psi
-   = A(\lambda, x)\psi$, together with transport of the compatibility relation $\partial_x \psi
-   = B \psi$ along any complex segment.
-3. **Unified 1-step Volterra contraction (`rayVolterraOp`, `rayVolterraFix`)**: weighted
-   contraction on `BoundedContinuousFunction (Ici 0) (ℂ × ℂ)` producing subdominant solutions,
-   exact resolvent differences, and parameter differentiability.
+2. **Global linear ODE existence and uniqueness (`existsUnique_lax_entire`, `laxFlow`)**:
+   unique entire solution of $\partial_\lambda \psi = A(\lambda; x, y, y')\psi$ with prescribed
+   initial value, constancy of Wronskians (`laxDet_const_of_lax_ode`), and proportionality of
+   solutions with vanishing Wronskian (`eq_smul_of_laxDet_eq_zero`).
+3. **Abstract linear resolvent (`linResolvent`, `hasDerivAt_linResolvent`)**: fixed-point
+   resolvent $(I - K)^{-1} g_0$ on a complex Banach space for $\|K\| \le 1/2$, together with
+   norm bounds, exact resolvent difference estimates (`norm_linResolvent_diff_le`), and
+   parameter differentiability.
 
 ## References
 

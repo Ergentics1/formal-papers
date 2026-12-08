@@ -96,7 +96,7 @@ structure SmallN4Supermodule (σ : SmallN4Sector) where
   /-- Direct-sum decomposition `Carrier = grading 0 ⊕ grading 1`. -/
   [instDecomposition : DirectSum.Decomposition grading]
   /-- Graded Lie supermodule action of `SmallN4SCA ℂ σ`. -/
-  [instLieSupermodule : LieSupermodule ℂ (smallN4Grading ℂ σ) grading]
+  [instLieSupermodule : GradedLieSupermodule ℂ (smallN4Grading ℂ σ) grading]
 
 attribute [instance] SmallN4Supermodule.instAddCommGroup SmallN4Supermodule.instModule
   SmallN4Supermodule.instDecomposition SmallN4Supermodule.instLieSupermodule
@@ -116,10 +116,10 @@ theorem isZero_iff {σ : SmallN4Sector} (V : SmallN4Supermodule σ) :
 
 /-- Graded irreducibility of a bundled `SmallN4Supermodule σ`. -/
 def IsIrreducible {σ : SmallN4Sector} (V : SmallN4Supermodule σ) : Prop :=
-  LieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ) V.grading
+  GradedLieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ) V.grading
 
 theorem isIrreducible_iff {σ : SmallN4Sector} (V : SmallN4Supermodule σ) :
-    V.IsIrreducible ↔ LieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ) V.grading := Iff.rfl
+    V.IsIrreducible ↔ GradedLieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ) V.grading := Iff.rfl
 
 /-- Finite-dimensionality of all Cartan weight spaces of `V`. -/
 def HasFiniteWeightSpaces {σ : SmallN4Sector} (V : SmallN4Supermodule σ) : Prop :=
@@ -185,7 +185,7 @@ private instance zeroDecomposition : DirectSum.Decomposition zeroGrading :=
 
 @[instance_reducible]
 private def zeroLieSupermodule (σ : SmallN4Sector) :
-    LieSupermodule ℂ (smallN4Grading ℂ σ) zeroGrading where
+    GradedLieSupermodule ℂ (smallN4Grading ℂ σ) zeroGrading where
   act := 0
   act_mem_grading := fun {_ _ _ _} _ _ ↦ Submodule.zero_mem _
   act_bracket := fun {_ _ _ _} _ _ _ ↦ Subsingleton.elim _ _
@@ -260,7 +260,7 @@ private theorem isIrreducible_of_equiv {σ : SmallN4Sector} {V W : SmallN4Superm
         rw [heproj]
         exact hN.1 i (e v) hv,
        fun x v hv ↦ by
-        change e (LieSupermodule.act (smallN4Grading ℂ σ) V.grading x v) ∈ N
+        change e (GradedLieSupermodule.act (smallN4Grading ℂ σ) V.grading x v) ∈ N
         rw [e.map_act]
         exact hN.2 x (e v) hv⟩
     rcases h.eq_bot_or_eq_top P hP with hbot | htop
@@ -385,7 +385,7 @@ theorem prod_isIrreducible_iff {σ : SmallN4Sector} (V W : SmallN4Supermodule σ
       rw [proj_of_mem_ne _ h0 (by decide), proj_of_mem_same _ h1, zero_add]
   constructor
   · intro hirr
-    have hirr' : LieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ)
+    have hirr' : GradedLieSupermodule.IsIrreducible ℂ (smallN4Grading ℂ σ)
         (prodGrading V.grading W.grading) := hirr
     let N₁ : Submodule ℂ (V.Carrier × W.Carrier) := (⊤ : Submodule ℂ V.Carrier).prod ⊥
     have hN₁ : IsLieSuperSubmodule (smallN4Grading ℂ σ) (prodGrading V.grading W.grading) N₁ :=

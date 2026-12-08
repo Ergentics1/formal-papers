@@ -17,19 +17,26 @@ Choi–Kim–Yang order-$l$ $g$-metric spaces on a carrier $X$:
    together with evaluation and `Set.range` APIs.
 2. **Mustafa–Sims $G$-metric and order-$l$ $g$-metric predicates**:
    `PaperLib.GMetric.IsMustafaSimsGMetric` and `PaperLib.GMetric.IsGMetric`, basic projections,
-   permutation symmetries, zero-characterization, and range monotonicity.
-3. **Choi–Kim–Yang structural inequalities**: coincidence of two-value tuples with `pairVec`,
-   symmetry and triangle inequality for `twoValVec` and `pairVec`, linear scaling bounds, the
-   sum-of-pairs bound `PaperLib.GMetric.IsGMetric.le_sum_pair`, the single-coordinate Lipschitz
-   bound `PaperLib.GMetric.IsGMetric.abs_sub_cons_le_max`, index-count Lipschitz continuity
-   `PaperLib.GMetric.IsGMetric.abs_sub_twoVal_le`, and the reverse pair comparison
-   `PaperLib.GMetric.IsGMetric.pair_le_mul_twoVal`.
-4. **Metric bridges and concrete examples**: the induced metric `PaperLib.GMetric.inducedDist`
-   and `PaperLib.GMetric.IsGMetric.toMetricSpace`, equivalence at $l = 1$ with ordinary metrics
-   (`PaperLib.GMetric.isGMetric_one_iff`), embedding into Mustafa–Sims $G$-metrics at $l = 2$
-   (`PaperLib.GMetric.IsGMetric.isMustafaSimsGMetric`), the diameter/supremum $g$-metric
-   `PaperLib.GMetric.supDist`, the real-line example `PaperLib.GMetric.isGMetric_supDist_real`,
-   and the constant-zero counterexample `PaperLib.GMetric.not_isGMetric_const_zero`.
+   permutation symmetries, zero-characterization, and strict range monotonicity.
+3. **Choi–Kim–Yang structural inequalities**: block-reversal symmetry
+   `PaperLib.GMetric.IsGMetric.twoVal_rev`, block subadditivity
+   `PaperLib.GMetric.IsGMetric.twoVal_add_le`, triangle inequality for `twoValVec` and `pairVec`,
+   linear scaling bounds, the factor-$l$ asymmetry bound
+   `PaperLib.GMetric.IsGMetric.pair_swap_le_mul`, the sum-of-pairs bound
+   `PaperLib.GMetric.IsGMetric.le_sum_pair`, the single-coordinate Lipschitz bound
+   `PaperLib.GMetric.IsGMetric.abs_sub_cons_le_max`, directed and symmetric index-count Lipschitz
+   continuity (`PaperLib.GMetric.IsGMetric.twoVal_sub_le`,
+   `PaperLib.GMetric.IsGMetric.abs_sub_twoVal_le`), and the coprime reverse pair comparisons
+   (`PaperLib.GMetric.IsGMetric.pair_le_order_mul_twoVal`,
+   `PaperLib.GMetric.IsGMetric.pair_le_mul_twoVal`).
+4. **Metric bridges and concrete examples**: the symmetrized induced metric
+   `PaperLib.GMetric.inducedDist` and `PaperLib.GMetric.IsGMetric.toMetricSpace`, equivalence at
+   $l = 1$ with ordinary metrics (`PaperLib.GMetric.isGMetric_one_iff`), embedding into
+   Mustafa–Sims $G$-metrics at $l = 2$ (`PaperLib.GMetric.IsGMetric.isMustafaSimsGMetric`), the
+   diameter/supremum $g$-metric `PaperLib.GMetric.supDist`, the real-line example
+   `PaperLib.GMetric.isGMetric_supDist_real`, the multiplicity-dependent order-$3$ $g$-metric
+   `PaperLib.GMetric.twoTwoGMetric`, and the constant-zero counterexample
+   `PaperLib.GMetric.not_isGMetric_const_zero`.
 
 ## Main definitions
 
@@ -37,29 +44,38 @@ Choi–Kim–Yang order-$l$ $g$-metric spaces on a carrier $X$:
   `PaperLib.GMetric.consVec`, `PaperLib.GMetric.splitVec`, `PaperLib.GMetric.padConst`:
   tuple operations on `Fin (l + 1) → X`.
 - `PaperLib.GMetric.IsMustafaSimsGMetric`: Mustafa–Sims three-variable $G$-metric predicate.
-- `PaperLib.GMetric.IsGMetric`: Choi–Kim–Yang order-$l$ $g$-metric predicate.
-- `PaperLib.GMetric.inducedDist`, `PaperLib.GMetric.IsGMetric.toMetricSpace`: induced distance
-  and canonical `MetricSpace` structure from an order-$l$ $g$-metric.
+- `PaperLib.GMetric.IsGMetric`: Choi–Kim–Yang order-$l$ $g$-metric predicate (with strict range
+  monotonicity $\mathrm{range}(u) \subsetneq \mathrm{range}(v)$).
+- `PaperLib.GMetric.inducedDist`, `PaperLib.GMetric.IsGMetric.toMetricSpace`: symmetrized induced
+  distance $\max\{g(x, y, \dots, y), g(y, x, \dots, x)\}$ and canonical `MetricSpace` structure
+  from an order-$l$ $g$-metric.
 - `PaperLib.GMetric.supDist`: pairwise supremum order-$l$ $g$-metric on a pseudometric space.
+- `PaperLib.GMetric.twoTwoGMetric`: multiplicity-dependent order-$3$ $g$-metric family on `Bool`.
 
 ## Main results
 
 - `PaperLib.GMetric.IsMustafaSimsGMetric.symm_perm`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.eq_zero_iff`: full $S_3$ symmetry and diagonal
   vanishing for Mustafa–Sims $G$-metrics.
-- `PaperLib.GMetric.IsGMetric.twoVal_eq_pair`, `PaperLib.GMetric.IsGMetric.pair_comm`,
+- `PaperLib.GMetric.IsGMetric.twoVal_rev`, `PaperLib.GMetric.IsGMetric.twoVal_add_le`,
   `PaperLib.GMetric.IsGMetric.twoVal_triangle`, `PaperLib.GMetric.IsGMetric.pair_triangle`,
   `PaperLib.GMetric.IsGMetric.twoVal_le_mul_left`,
-  `PaperLib.GMetric.IsGMetric.twoVal_le_mul_right`, `PaperLib.GMetric.IsGMetric.le_sum_pair`,
-  `PaperLib.GMetric.IsGMetric.abs_sub_cons_le_max`,
-  `PaperLib.GMetric.IsGMetric.abs_sub_twoVal_le`, `PaperLib.GMetric.IsGMetric.pair_le_mul_twoVal`:
+  `PaperLib.GMetric.IsGMetric.twoVal_le_mul_right`, `PaperLib.GMetric.IsGMetric.pair_swap_le_mul`,
+  `PaperLib.GMetric.IsGMetric.le_sum_pair`, `PaperLib.GMetric.IsGMetric.abs_sub_cons_le_max`,
+  `PaperLib.GMetric.IsGMetric.twoVal_sub_le`, `PaperLib.GMetric.IsGMetric.abs_sub_twoVal_le`,
+  `PaperLib.GMetric.IsGMetric.pair_le_order_mul_twoVal`,
+  `PaperLib.GMetric.IsGMetric.pair_le_mul_twoVal`:
   structural inequalities for order-$l$ $g$-metrics.
-- `PaperLib.GMetric.isGMetric_one_iff`, `PaperLib.GMetric.IsGMetric.isMustafaSimsGMetric`:
-  equivalences and embeddings with metric spaces ($l = 1$) and Mustafa–Sims $G$-metrics ($l = 2$).
+- `PaperLib.GMetric.pair_le_inducedDist`, `PaperLib.GMetric.pair_swap_le_inducedDist`,
+  `PaperLib.GMetric.IsGMetric.inducedDist_le_mul_pair`,
+  `PaperLib.GMetric.isGMetric_one_iff`, `PaperLib.GMetric.IsGMetric.isMustafaSimsGMetric`:
+  induced-metric sandwich bounds and equivalences/embeddings with metric spaces ($l = 1$) and
+  Mustafa–Sims $G$-metrics ($l = 2$).
 - `PaperLib.GMetric.isGMetric_supDist`, `PaperLib.GMetric.supDist_one_eq`,
   `PaperLib.GMetric.supDist_two_eq`, `PaperLib.GMetric.supDist_pairVec`,
-  `PaperLib.GMetric.isGMetric_supDist_real`, `PaperLib.GMetric.not_isGMetric_const_zero`:
-  supremum $g$-metric construction and basic examples.
+  `PaperLib.GMetric.isGMetric_supDist_real`, `PaperLib.GMetric.isGMetric_twoTwoGMetric`,
+  `PaperLib.GMetric.not_isGMetric_const_zero`:
+  supremum $g$-metric construction, multiplicity-dependent witness, and basic examples.
 
 ## Implementation notes
 
@@ -525,15 +541,15 @@ theorem IsMustafaSimsGMetric.eq_zero_iff {G : X → X → X → ℝ} (hG : IsMus
 
 /-- A function $g : X^{l+1} \to \mathbb{R}$ is a *Choi–Kim–Yang $g$-metric of order $l$* if
 $1 \le l$, $g$ is nonnegative, $g(v) = 0$ if and only if all entries of $v$ are equal, $g$ is
-invariant under permutations of indices, $g$ is monotone with respect to inclusion of the value
-sets $\mathrm{range}(u) \subseteq \mathrm{range}(v)$, and $g$ satisfies the splitting rectangle
-inequality. -/
+invariant under permutations of indices, $g$ is monotone with respect to strict inclusion of the
+value sets $\mathrm{range}(u) \subsetneq \mathrm{range}(v)$, and $g$ satisfies the splitting
+rectangle inequality. -/
 @[expose] def IsGMetric (l : ℕ) (g : (Fin (l + 1) → X) → ℝ) : Prop :=
   1 ≤ l ∧
   (∀ v, 0 ≤ g v) ∧
   (∀ v, g v = 0 ↔ ∀ i j, v i = v j) ∧
   (∀ (σ : Equiv.Perm (Fin (l + 1))) v, g (v ∘ σ) = g v) ∧
-  (∀ u v, Set.range u ⊆ Set.range v → g u ≤ g v) ∧
+  (∀ u v, Set.range u ⊂ Set.range v → g u ≤ g v) ∧
   (∀ (s t : ℕ) (h : s + t + 1 = l) (u : Fin (s + 1) → X) (v : Fin (t + 1) → X) (w : X),
     g (splitVec h u v) ≤
       g (padConst l (s + 1) (by omega) u w) + g (padConst l (t + 1) (by omega) v w))
@@ -545,7 +561,7 @@ lemma isGMetric_def (l : ℕ) (g : (Fin (l + 1) → X) → ℝ) :
       (∀ v, 0 ≤ g v) ∧
       (∀ v, g v = 0 ↔ ∀ i j, v i = v j) ∧
       (∀ (σ : Equiv.Perm (Fin (l + 1))) v, g (v ∘ σ) = g v) ∧
-      (∀ u v, Set.range u ⊆ Set.range v → g u ≤ g v) ∧
+      (∀ u v, Set.range u ⊂ Set.range v → g u ≤ g v) ∧
       (∀ (s t : ℕ) (h : s + t + 1 = l) (u : Fin (s + 1) → X) (v : Fin (t + 1) → X) (w : X),
         g (splitVec h u v) ≤
           g (padConst l (s + 1) (by omega) u w) + g (padConst l (t + 1) (by omega) v w))) := rfl
@@ -557,7 +573,7 @@ lemma isGMetric_iff {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} :
       (∀ v, 0 ≤ g v) ∧
       (∀ v, g v = 0 ↔ ∀ i j, v i = v j) ∧
       (∀ (σ : Equiv.Perm (Fin (l + 1))) v, g (v ∘ σ) = g v) ∧
-      (∀ u v, Set.range u ⊆ Set.range v → g u ≤ g v) ∧
+      (∀ u v, Set.range u ⊂ Set.range v → g u ≤ g v) ∧
       (∀ (s t : ℕ) (h : s + t + 1 = l) (u : Fin (s + 1) → X) (v : Fin (t + 1) → X) (w : X),
         g (splitVec h u v) ≤
           g (padConst l (s + 1) (by omega) u w) + g (padConst l (t + 1) (by omega) v w)) := Iff.rfl
@@ -597,15 +613,10 @@ lemma IsGMetric.perm {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric
     (σ : Equiv.Perm (Fin (l + 1))) (v : Fin (l + 1) → X) : g (v ∘ σ) = g v :=
   hg.2.2.2.1 σ v
 
-/-- Monotonicity of an order-$l$ $g$-metric under inclusion of coordinate images. -/
+/-- Monotonicity of an order-$l$ $g$-metric under strict inclusion of coordinate images. -/
 lemma IsGMetric.mono_range {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
-    {u v : Fin (l + 1) → X} (hsub : Set.range u ⊆ Set.range v) : g u ≤ g v :=
+    {u v : Fin (l + 1) → X} (hsub : Set.range u ⊂ Set.range v) : g u ≤ g v :=
   hg.2.2.2.2.1 u v hsub
-
-/-- An order-$l$ $g$-metric depends only on the set of values appearing in a tuple. -/
-lemma IsGMetric.eq_of_range_eq {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
-    {u v : Fin (l + 1) → X} (heq : Set.range u = Set.range v) : g u = g v :=
-  le_antisymm (hg.mono_range heq.subset) (hg.mono_range heq.symm.subset)
 
 /-- Generalized rectangle inequality for an order-$l$ $g$-metric. -/
 lemma IsGMetric.rect_ineq {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
@@ -622,15 +633,96 @@ section StructuralInequalities
 
 variable {X : Type*} {l : ℕ} {g : (Fin (l + 1) → X) → ℝ}
 
-/-- For every cut $1 \le s \le l$, `g (twoValVec l s x y)` equals `g (pairVec l x y)`. -/
-theorem IsGMetric.twoVal_eq_pair (hg : IsGMetric l g) {s : ℕ} (hs₁ : 1 ≤ s) (hs₂ : s ≤ l)
-    (x y : X) : g (twoValVec l s x y) = g (pairVec l x y) :=
-  hg.eq_of_range_eq (by rw [range_twoValVec hs₁ hs₂, range_pairVec (hs₁.trans hs₂)])
+/-- Reversing indices in `twoValVec l s x y` swaps $x$ and $y$ and replaces $s$ by $l + 1 - s$. -/
+theorem IsGMetric.twoVal_rev (hg : IsGMetric l g) (s : ℕ) (x y : X) :
+    g (twoValVec l s x y) = g (twoValVec l (l + 1 - s) y x) := by
+  let σ : Equiv.Perm (Fin (l + 1)) := ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
+  rw [← twoValVec_comp_rev]
+  exact (hg.perm σ (twoValVec l s x y)).symm
 
-/-- Symmetry of `g (pairVec l x y)` in $x$ and $y$. -/
-theorem IsGMetric.pair_comm (hg : IsGMetric l g) (x y : X) :
-    g (pairVec l x y) = g (pairVec l y x) :=
-  hg.eq_of_range_eq (by rw [range_pairVec hg.one_le, range_pairVec hg.one_le, Set.pair_comm])
+/-- Subadditivity of `g (twoValVec l · x w)` in the block length for $a + b \le l + 1$. -/
+theorem IsGMetric.twoVal_add_le (hg : IsGMetric l g) {a b : ℕ} (hab : a + b ≤ l + 1) (x w : X) :
+    g (twoValVec l (a + b) x w) ≤ g (twoValVec l a x w) + g (twoValVec l b x w) := by
+  rcases Nat.eq_zero_or_pos a with rfl | ha_pos
+  · simp [hg.eq_zero_const]
+  · rcases Nat.eq_zero_or_pos b with rfl | hb_pos
+    · simp [hg.eq_zero_const]
+    · rcases lt_or_eq_of_le hab with hab_lt | hab_eq
+      · let s : ℕ := a - 1
+        let t : ℕ := l - a
+        have hst : s + t + 1 = l := by omega
+        let u : Fin (s + 1) → X := fun _ ↦ x
+        let v : Fin (t + 1) → X := fun j ↦ if j.val < b then x else w
+        have hsplit : splitVec hst u v = twoValVec l (a + b) x w := by
+          ext i
+          by_cases hi : i.val < s + 1
+          · rw [splitVec_lt hst u v hi, twoValVec_lt x w (by omega)]
+          · rw [splitVec_ge hst u v (not_lt.mp hi)]
+            by_cases hib : i.val < a + b
+            · have hj : i.val - (s + 1) < b := by omega
+              rw [twoValVec_lt x w hib]
+              simp [v, hj]
+            · have hj : ¬ i.val - (s + 1) < b := by omega
+              rw [twoValVec_of_le x w (not_lt.mp hib)]
+              simp [v, hj]
+        have hpad₁ : padConst l (s + 1) (by omega) u w = twoValVec l a x w := by
+          rw [padConst_const]
+          congr 1
+          omega
+        have hpad₂ : padConst l (t + 1) (by omega) v w = twoValVec l b x w := by
+          ext i
+          by_cases hi : i.val < t + 1
+          · rw [padConst_lt (by omega) v w hi]
+            by_cases hib : i.val < b
+            · rw [twoValVec_lt x w hib]; simp [v, hib]
+            · rw [twoValVec_of_le x w (not_lt.mp hib)]; simp [v, hib]
+          · rw [padConst_ge (by omega) v w (not_lt.mp hi), twoValVec_of_le x w (by omega)]
+        have hrect := hg.rect_ineq hst u v w
+        rwa [hsplit, hpad₁, hpad₂] at hrect
+      · rw [hab_eq, twoValVec_add_one, hg.eq_zero_const]
+        exact add_nonneg (hg.nonneg _) (hg.nonneg _)
+
+/-- Wrap-around subadditivity of `g (twoValVec l · x w)` when $a, b \le l + 1$ and
+$l + 1 \le a + b$. -/
+private lemma IsGMetric.twoVal_add_sub_le (hg : IsGMetric l g) {a b : ℕ}
+    (ha : a ≤ l + 1) (hb : b ≤ l + 1) (hab : l + 1 ≤ a + b) (x w : X) :
+    g (twoValVec l (a + b - (l + 1)) x w) ≤ g (twoValVec l a x w) + g (twoValVec l b x w) := by
+  rw [hg.twoVal_rev (a + b - (l + 1)) x w, hg.twoVal_rev a x w, hg.twoVal_rev b x w]
+  have heq : l + 1 - (a + b - (l + 1)) = (l + 1 - a) + (l + 1 - b) := by omega
+  rw [heq]
+  exact hg.twoVal_add_le (by omega) w x
+
+/-- Modular subadditivity of `g (twoValVec l (· % (l + 1)) x w)` on
+$\mathbb{Z}/(l + 1)\mathbb{Z}$. -/
+private lemma IsGMetric.twoVal_mod_add_le (hg : IsGMetric l g) (a b : ℕ) (x w : X) :
+    g (twoValVec l ((a + b) % (l + 1)) x w) ≤
+      g (twoValVec l (a % (l + 1)) x w) + g (twoValVec l (b % (l + 1)) x w) := by
+  have hm : 0 < l + 1 := Nat.succ_pos l
+  have ha : a % (l + 1) < l + 1 := Nat.mod_lt a hm
+  have hb : b % (l + 1) < l + 1 := Nat.mod_lt b hm
+  have hmod : (a + b) % (l + 1) = (a % (l + 1) + b % (l + 1)) % (l + 1) := Nat.add_mod a b (l + 1)
+  rw [hmod]
+  by_cases hlt : a % (l + 1) + b % (l + 1) < l + 1
+  · rw [Nat.mod_eq_of_lt hlt]
+    exact hg.twoVal_add_le hlt.le x w
+  · have hge : l + 1 ≤ a % (l + 1) + b % (l + 1) := not_lt.mp hlt
+    have hsub : (a % (l + 1) + b % (l + 1)) % (l + 1) = a % (l + 1) + b % (l + 1) - (l + 1) := by
+      rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
+    rw [hsub]
+    exact hg.twoVal_add_sub_le ha.le hb.le hge x w
+
+/-- Iterated modular scaling bound for `g (twoValVec l ((k * s) % (l + 1)) x w)`. -/
+private lemma IsGMetric.twoVal_mul_mod_le (hg : IsGMetric l g) (k s : ℕ) (x w : X) :
+    g (twoValVec l ((k * s) % (l + 1)) x w) ≤
+      (k : ℝ) * g (twoValVec l (s % (l + 1)) x w) := by
+  induction k with
+  | zero => simp [hg.eq_zero_const]
+  | succ k ih =>
+    have hmul : (k + 1) * s = k * s + s := by ring
+    rw [hmul]
+    have hstep := hg.twoVal_mod_add_le (k * s) s x w
+    push_cast
+    linarith
 
 /-- Triangle inequality for block two-value tuples `twoValVec l s` ($s \le l + 1$). -/
 theorem IsGMetric.twoVal_triangle (hg : IsGMetric l g) {s : ℕ} (hs : s ≤ l + 1) (x y w : X) :
@@ -638,8 +730,7 @@ theorem IsGMetric.twoVal_triangle (hg : IsGMetric l g) {s : ℕ} (hs : s ≤ l +
   rcases Nat.eq_zero_or_pos s with rfl | hs_pos
   · simp [hg.eq_zero_const]
   · rcases lt_or_eq_of_le hs with hs_lt | rfl
-    · have hs_le : s ≤ l := Nat.lt_succ_iff.mp hs_lt
-      let s' : ℕ := s - 1
+    · let s' : ℕ := s - 1
       let t' : ℕ := l - s
       have hst : s' + t' + 1 = l := by omega
       let u : Fin (s' + 1) → X := fun _ ↦ x
@@ -659,11 +750,12 @@ theorem IsGMetric.twoVal_triangle (hg : IsGMetric l g) {s : ℕ} (hs : s ≤ l +
         rw [padConst_const]
         congr 1
         omega
-      have hrange : Set.range (twoValVec l (l + 1 - s) y w) = Set.range (twoValVec l s w y) := by
-        rw [range_twoValVec (by omega) (by omega), range_twoValVec hs_pos hs_le, Set.pair_comm]
+      have hrev : g (twoValVec l (l + 1 - s) y w) = g (twoValVec l s w y) := by
+        rw [hg.twoVal_rev (l + 1 - s) y w]
+        congr 2
+        omega
       have hrect := hg.rect_ineq hst u v w
-      rw [hsplit, hpad₁, hpad₂, hg.eq_of_range_eq hrange] at hrect
-      exact hrect
+      rwa [hsplit, hpad₁, hpad₂, hrev] at hrect
     · simp [hg.eq_zero_const]
 
 /-- Triangle inequality for `pairVec l`. -/
@@ -675,30 +767,32 @@ theorem IsGMetric.pair_triangle (hg : IsGMetric l g) (x y w : X) :
 $s \le l + 1$. -/
 theorem IsGMetric.twoVal_le_mul_left (hg : IsGMetric l g) {s : ℕ} (hs : s ≤ l + 1) (x w : X) :
     g (twoValVec l s x w) ≤ (s : ℝ) * g (pairVec l x w) := by
-  rcases Nat.eq_zero_or_pos s with rfl | hs_pos
-  · simp [hg.eq_zero_const]
-  · rcases lt_or_eq_of_le hs with hs_lt | rfl
-    · have hs_le : s ≤ l := Nat.lt_succ_iff.mp hs_lt
-      rw [hg.twoVal_eq_pair hs_pos hs_le]
-      have h1 : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs_pos
-      simpa using mul_le_mul_of_nonneg_right h1 (hg.nonneg (pairVec l x w))
-    · rw [twoValVec_add_one, hg.eq_zero_const]
-      exact mul_nonneg (Nat.cast_nonneg _) (hg.nonneg _)
+  induction s with
+  | zero => simp [hg.eq_zero_const]
+  | succ s ih =>
+    have hstep : g (twoValVec l (s + 1) x w) ≤
+        g (twoValVec l s x w) + g (pairVec l x w) := by
+      simpa [twoValVec_one] using hg.twoVal_add_le (a := s) (b := 1) hs x w
+    have ih' := ih (by omega)
+    push_cast
+    linarith
 
 /-- Linear right scaling bound $g(x, \dots, x, w, \dots, w) \le (l + 1 - s) \, g(w, x, \dots, x)$
 for $s \le l + 1$. -/
 theorem IsGMetric.twoVal_le_mul_right (hg : IsGMetric l g) {s : ℕ} (hs : s ≤ l + 1) (x w : X) :
     g (twoValVec l s x w) ≤ ((l + 1 - s : ℕ) : ℝ) * g (pairVec l w x) := by
-  rcases lt_or_eq_of_le hs with hs_lt | rfl
-  · have hs_le : s ≤ l := Nat.lt_succ_iff.mp hs_lt
-    rcases Nat.eq_zero_or_pos s with rfl | hs_pos
-    · rw [twoValVec_zero, hg.eq_zero_const]
-      exact mul_nonneg (Nat.cast_nonneg _) (hg.nonneg _)
-    · rw [hg.twoVal_eq_pair hs_pos hs_le, hg.pair_comm x w]
-      have h1 : (1 : ℝ) ≤ ((l + 1 - s : ℕ) : ℝ) := by
-        exact_mod_cast show 1 ≤ l + 1 - s by omega
-      simpa using mul_le_mul_of_nonneg_right h1 (hg.nonneg (pairVec l w x))
-  · simp [hg.eq_zero_const]
+  rw [hg.twoVal_rev s x w]
+  exact hg.twoVal_le_mul_left (by omega) w x
+
+/-- Factor-$l$ asymmetry bound $g(y, x, \dots, x) \le l \, g(x, y, \dots, y)$ in any order-$l$
+$g$-metric space. -/
+theorem IsGMetric.pair_swap_le_mul (hg : IsGMetric l g) (x y : X) :
+    g (pairVec l y x) ≤ (l : ℝ) * g (pairVec l x y) := by
+  have hrev : g (pairVec l y x) = g (twoValVec l l x y) := by
+    rw [← twoValVec_one, hg.twoVal_rev 1 y x]
+    simp
+  rw [hrev]
+  exact hg.twoVal_le_mul_left (by omega) x y
 
 /-- Prefix sum bound used to prove `IsGMetric.le_sum_pair`. -/
 private lemma IsGMetric.padConst_le_sum_pair (hg : IsGMetric l g) (w : X) :
@@ -725,22 +819,19 @@ private lemma IsGMetric.padConst_le_sum_pair (hg : IsGMetric l g) (w : X) :
           rw [splitVec_ge hst u₁ v₁ (by omega), padConst_ge hk₂ u w (by omega)]
           simp [v₁, hne]
     have hpad₁ : padConst l (s + 1) (by omega) u₁ w = padConst l (k + 1) (by omega) u₁ w := rfl
-    have hrange₂ : Set.range (padConst l (t + 1) (by omega) v₁ w) =
-        Set.range (pairVec l (u ⟨k + 1, by omega⟩) w) := by
-      rw [range_padConst (by omega : t + 1 < l + 1), range_pairVec hg.one_le]
-      ext z
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range]
-      constructor
-      · rintro (rfl | ⟨j, rfl⟩)
-        · right; rfl
-        · by_cases hj : j.val = 0
-          · left; have hj0 : j = 0 := Fin.ext hj; simp [v₁, hj0]
-          · right; have hjne : j ≠ 0 := fun h ↦ hj (congrArg Fin.val h); simp [v₁, hjne]
-      · rintro (rfl | rfl)
-        · right; exact ⟨0, by simp [v₁]⟩
-        · left; rfl
+    have hpad₂ : padConst l (t + 1) (by omega) v₁ w =
+        pairVec l (u ⟨k + 1, by omega⟩) w := by
+      ext i
+      by_cases hi0 : i.val = 0
+      · rw [padConst_lt (by omega) v₁ w (by omega)]
+        simp [v₁, pairVec, hi0]
+      · by_cases hit : i.val < t + 1
+        · rw [padConst_lt (by omega) v₁ w hit]
+          simp [v₁, pairVec, hi0]
+        · rw [padConst_ge (by omega) v₁ w (not_lt.mp hit)]
+          simp [pairVec, hi0]
     have hrect := hg.rect_ineq hst u₁ v₁ w
-    rw [hsplit, hpad₁, hg.eq_of_range_eq hrange₂] at hrect
+    rw [hsplit, hpad₁, hpad₂] at hrect
     have ih := hg.padConst_le_sum_pair w (k + 1) (by omega) (by omega) u₁
     have hsum : (∑ j : Fin (k + 2), g (pairVec l (u j) w)) =
         (∑ j : Fin (k + 1), g (pairVec l (u₁ j) w)) +
@@ -770,19 +861,39 @@ private lemma IsGMetric.cons_le_pair_add_cons (hg : IsGMetric l g) (y w : X) (v 
       simp [splitVec_ge hst u v' hge, v']
   have hpad₁ : padConst l 1 (by omega) u w = pairVec l y w := by
     rw [padConst_one]
-  have hrange₂ : Set.range (padConst l (t + 1) (by omega) v' w) =
-      Set.range (Fin.cons w v) := by
-    rw [range_padConst (by omega : t + 1 < l + 1), Fin.range_cons]
-    congr 1
-    ext z
-    simp only [Set.mem_range]
-    constructor
-    · rintro ⟨j, rfl⟩
-      exact ⟨⟨j.val, by omega⟩, rfl⟩
-    · rintro ⟨j, rfl⟩
-      exact ⟨⟨j.val, by omega⟩, rfl⟩
+  let σ : Equiv.Perm (Fin (l + 1)) :=
+    { toFun := fun i ↦ if hi : i.val < l then ⟨i.val + 1, by omega⟩ else 0
+      invFun := fun i ↦ if hi : i.val = 0 then ⟨l, by omega⟩ else ⟨i.val - 1, by omega⟩
+      left_inv := fun i ↦ by
+        ext
+        by_cases hi : i.val < l
+        · simp [hi]
+        · have heq : i.val = l := by omega
+          simp [heq]
+      right_inv := fun i ↦ by
+        ext
+        by_cases hi : i.val = 0
+        · simp [hi]
+        · have hlt : i.val - 1 < l := by omega
+          simp [hi, hlt]
+          omega }
+  have hpad₂ : padConst l (t + 1) (by omega) v' w = Fin.cons w v ∘ σ := by
+    ext i
+    by_cases hi : i.val < l
+    · have hit : i.val < t + 1 := by omega
+      rw [padConst_lt (by omega) v' w hit]
+      have hσ : σ i = (⟨i.val, hi⟩ : Fin l).succ := by
+        ext
+        simp [σ, hi]
+      rw [Function.comp_apply, hσ, Fin.cons_succ]
+    · have hge : t + 1 ≤ i.val := by omega
+      rw [padConst_ge (by omega) v' w hge]
+      have hσ : σ i = 0 := by
+        ext
+        simp [σ, hi]
+      rw [Function.comp_apply, hσ, Fin.cons_zero]
   have hrect := hg.rect_ineq hst u v' w
-  rw [hsplit, hpad₁, hg.eq_of_range_eq hrange₂] at hrect
+  rw [hsplit, hpad₁, hpad₂, hg.perm σ (Fin.cons w v)] at hrect
   exact hrect
 
 /-- Single-coordinate perturbation bound in an order-$l$ $g$-metric space. -/
@@ -795,65 +906,104 @@ theorem IsGMetric.abs_sub_cons_le_max (hg : IsGMetric l g) (y w : X) (v : Fin l 
   · have h2 := hg.cons_le_pair_add_cons w y v
     linarith [le_max_right (g (pairVec l y w)) (g (pairVec l w y))]
 
-/-- Lipschitz dependence of `g (twoValVec l s x w)` on the block length $s \le l + 1$. -/
+/-- Directed Lipschitz bound for `g (twoValVec l s x w)` when $s' \le s \le l + 1$:
+$g(b_{l, s}(x, w)) - g(b_{l, s'}(x, w)) \le (s - s') \, g(x, w, \dots, w)$. -/
+theorem IsGMetric.twoVal_sub_le (hg : IsGMetric l g) {s s' : ℕ}
+    (hss' : s' ≤ s) (hs : s ≤ l + 1) (x w : X) :
+    g (twoValVec l s x w) - g (twoValVec l s' x w) ≤
+      ((s - s' : ℕ) : ℝ) * g (pairVec l x w) := by
+  have hadd : g (twoValVec l (s' + (s - s')) x w) ≤
+      g (twoValVec l s' x w) + g (twoValVec l (s - s') x w) :=
+    hg.twoVal_add_le (by omega) x w
+  rw [Nat.add_sub_of_le hss'] at hadd
+  have hmul := hg.twoVal_le_mul_left (s := s - s') (by omega) x w
+  linarith
+
+/-- Symmetric Lipschitz dependence of `g (twoValVec l s x w)` on the block length $s \le l + 1$:
+$|g(b_{l, s}(x, w)) - g(b_{l, s'}(x, w))|$ is bounded by
+$|s - s'| \max\{g(x, w, \dots, w),\, g(w, x, \dots, x)\}$. -/
 theorem IsGMetric.abs_sub_twoVal_le (hg : IsGMetric l g) {s s' : ℕ}
     (hs : s ≤ l + 1) (hs' : s' ≤ l + 1) (x w : X) :
     |g (twoValVec l s x w) - g (twoValVec l s' x w)| ≤
-      |(s : ℝ) - (s' : ℝ)| * g (pairVec l x w) := by
-  have hnonneg : 0 ≤ g (pairVec l x w) := hg.nonneg _
-  have hval : ∀ k, k ≤ l + 1 →
-      g (twoValVec l k x w) = if k = 0 ∨ k = l + 1 then 0 else g (pairVec l x w) := by
-    intro k hk
-    rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-    · simp [hg.eq_zero_const]
-    · rcases lt_or_eq_of_le hk with hk_lt | rfl
-      · have hne : ¬ (k = 0 ∨ k = l + 1) := by omega
-        simp [hne, hg.twoVal_eq_pair hk_pos (Nat.lt_succ_iff.mp hk_lt)]
-      · simp [hg.eq_zero_const]
-  rw [hval s hs, hval s' hs']
-  by_cases hs0 : s = 0 ∨ s = l + 1 <;> by_cases hs'0 : s' = 0 ∨ s' = l + 1
-  · simp only [hs0, hs'0, ↓reduceIte, sub_self, abs_zero]
-    exact mul_nonneg (abs_nonneg _) hnonneg
-  · simp only [hs0, hs'0, ↓reduceIte, zero_sub, abs_neg, abs_of_nonneg hnonneg]
-    have h1 : (1 : ℝ) ≤ |(s : ℝ) - (s' : ℝ)| := by
-      rcases hs0 with rfl | rfl
-      · have hs'_pos : (1 : ℝ) ≤ (s' : ℝ) := by exact_mod_cast show 1 ≤ s' by omega
-        rw [Nat.cast_zero, zero_sub, abs_neg, abs_of_nonneg (by positivity)]
-        exact hs'_pos
-      · have hs'_le : (s' : ℝ) ≤ (l : ℝ) := by exact_mod_cast show s' ≤ l by omega
-        rw [abs_of_nonneg (by push_cast; linarith)]
-        push_cast
-        linarith
-    simpa using mul_le_mul_of_nonneg_right h1 hnonneg
-  · simp only [hs0, hs'0, ↓reduceIte, sub_zero, abs_of_nonneg hnonneg]
-    have h1 : (1 : ℝ) ≤ |(s : ℝ) - (s' : ℝ)| := by
-      rcases hs'0 with rfl | rfl
-      · have hs_pos : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast show 1 ≤ s by omega
-        rw [Nat.cast_zero, sub_zero, abs_of_nonneg (by positivity)]
-        exact hs_pos
-      · have hs_le : (s : ℝ) ≤ (l : ℝ) := by exact_mod_cast show s ≤ l by omega
-        rw [abs_sub_comm, abs_of_nonneg (by push_cast; linarith)]
-        push_cast
-        linarith
-    simpa using mul_le_mul_of_nonneg_right h1 hnonneg
-  · simp only [hs0, hs'0, ↓reduceIte, sub_self, abs_zero]
-    exact mul_nonneg (abs_nonneg _) hnonneg
+      |(s : ℝ) - (s' : ℝ)| * max (g (pairVec l x w)) (g (pairVec l w x)) := by
+  have hbound : ∀ {a b : ℕ}, b ≤ a → a ≤ l + 1 →
+      |g (twoValVec l a x w) - g (twoValVec l b x w)| ≤
+        ((a - b : ℕ) : ℝ) * max (g (pairVec l x w)) (g (pairVec l w x)) := by
+    intro a b hba ha
+    rw [abs_sub_le_iff]
+    refine ⟨?_, ?_⟩
+    · have h1 := hg.twoVal_sub_le hba ha x w
+      have hmax : g (pairVec l x w) ≤ max (g (pairVec l x w)) (g (pairVec l w x)) :=
+        le_max_left _ _
+      exact h1.trans (mul_le_mul_of_nonneg_left hmax (Nat.cast_nonneg _))
+    · have h2 := hg.twoVal_sub_le (s := l + 1 - b) (s' := l + 1 - a) (by omega) (by omega) w x
+      rw [← hg.twoVal_rev b x w, ← hg.twoVal_rev a x w] at h2
+      have hdiff : l + 1 - b - (l + 1 - a) = a - b := by omega
+      rw [hdiff] at h2
+      have hmax : g (pairVec l w x) ≤ max (g (pairVec l x w)) (g (pairVec l w x)) :=
+        le_max_right _ _
+      exact h2.trans (mul_le_mul_of_nonneg_left hmax (Nat.cast_nonneg _))
+  rcases le_total s' s with hle | hle
+  · have habs : |(s : ℝ) - (s' : ℝ)| = ((s - s' : ℕ) : ℝ) := by
+      rw [abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr hle)), Nat.cast_sub hle]
+    rw [habs]
+    exact hbound hle hs
+  · have habs : |(s : ℝ) - (s' : ℝ)| = ((s' - s : ℕ) : ℝ) := by
+      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr hle)), Nat.cast_sub hle]
+    rw [abs_sub_comm, habs]
+    exact hbound hle hs'
 
-/-- Reverse polynomial comparison between `pairVec l` and `twoValVec l s` for $1 \le s \le l$. -/
+/-- Sharp linear reverse comparison between `pairVec l` and `twoValVec l s` whenever
+$s \le l$ and $\gcd(s, l + 1) = 1$: $g(x, w, \dots, w) \le l \, g(b_{l, s}(x, w))$. -/
+theorem IsGMetric.pair_le_order_mul_twoVal (hg : IsGMetric l g) {s : ℕ}
+    (hs : s ≤ l) (hcop : Nat.Coprime s (l + 1)) (x w : X) :
+    g (pairVec l x w) ≤ (l : ℝ) * g (twoValVec l s x w) := by
+  have hm_pos : (0 : ℤ) < (l + 1 : ℤ) := by omega
+  let m : ℤ := (l + 1 : ℤ)
+  let r : ℤ := Nat.gcdA s (l + 1) % m
+  have hr_nonneg : 0 ≤ r := Int.emod_nonneg _ hm_pos.ne'
+  have hr_lt : r < m := Int.emod_lt_of_pos _ hm_pos
+  let k : ℕ := r.toNat
+  have hk_cast : (k : ℤ) = r := Int.toNat_of_nonneg hr_nonneg
+  have hk_le : k ≤ l := by omega
+  have hbez : (1 : ℤ) = (s : ℤ) * Nat.gcdA s (l + 1) + m * Nat.gcdB s (l + 1) := by
+    have h := Nat.gcd_eq_gcd_ab s (l + 1)
+    rw [hcop.gcd_eq_one] at h
+    simpa [m, Nat.cast_add, Nat.cast_one] using h
+  have hmod_int : ((k * s : ℕ) : ℤ) % m = 1 := by
+    have h1 : ((k * s : ℕ) : ℤ) % m = (r * (s : ℤ)) % m := by
+      rw [Nat.cast_mul, hk_cast]
+    have h1' : (r * (s : ℤ)) % m = (Nat.gcdA s (l + 1) * (s : ℤ)) % m := by
+      rw [Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
+    rw [h1, h1']
+    have h2 : (Nat.gcdA s (l + 1) * (s : ℤ)) % m =
+        ((s : ℤ) * Nat.gcdA s (l + 1) + m * Nat.gcdB s (l + 1)) % m := by
+      rw [mul_comm (Nat.gcdA s (l + 1)) (s : ℤ), Int.add_mul_emod_self_left]
+    rw [h2, ← hbez, Int.emod_eq_of_lt zero_le_one (by have := hg.one_le; omega)]
+  have hmod : (k * s) % (l + 1) = 1 := by
+    have hcast : (((k * s) % (l + 1) : ℕ) : ℤ) = 1 := by
+      simpa [m, Int.natCast_emod, Nat.cast_add, Nat.cast_one] using hmod_int
+    exact_mod_cast hcast
+  have hs_mod : s % (l + 1) = s := Nat.mod_eq_of_lt (by omega)
+  have hmul := hg.twoVal_mul_mod_le k s x w
+  rw [hmod, hs_mod, twoValVec_one] at hmul
+  have hkl : (k : ℝ) ≤ (l : ℝ) := by exact_mod_cast hk_le
+  exact hmul.trans (mul_le_mul_of_nonneg_right hkl (hg.nonneg _))
+
+/-- Reverse polynomial comparison between `pairVec l` and `twoValVec l s` for $1 \le s \le l$
+with $\gcd(s, l + 1) = 1$. -/
 theorem IsGMetric.pair_le_mul_twoVal (hg : IsGMetric l g) {s : ℕ}
-    (hs₁ : 1 ≤ s) (hs₂ : s ≤ l) (x w : X) :
+    (hs₁ : 1 ≤ s) (hs₂ : s ≤ l) (hcop : Nat.Coprime s (l + 1)) (x w : X) :
     g (pairVec l x w) ≤
       (1 + ((s : ℝ) - 1) * ((l + 1 : ℝ) - (s : ℝ))) * g (twoValVec l s x w) := by
-  rw [hg.twoVal_eq_pair hs₁ hs₂]
-  have hs_ge : (0 : ℝ) ≤ (s : ℝ) - 1 := by
-    have : (1 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs₁
-    linarith
-  have hl_ge : (0 : ℝ) ≤ (l + 1 : ℝ) - (s : ℝ) := by
-    have : (s : ℝ) ≤ (l : ℝ) := by exact_mod_cast hs₂
-    linarith
-  have hmul_ge : (1 : ℝ) ≤ 1 + ((s : ℝ) - 1) * ((l + 1 : ℝ) - (s : ℝ)) :=
-    le_add_of_nonneg_right (mul_nonneg hs_ge hl_ge)
-  simpa using mul_le_mul_of_nonneg_right hmul_ge (hg.nonneg (pairVec l x w))
+  by_cases hs1 : s = 1
+  · subst hs1
+    simp [twoValVec_one]
+  · have hs2 : (2 : ℝ) ≤ (s : ℝ) := by exact_mod_cast show 2 ≤ s by omega
+    have hsl : (s : ℝ) ≤ (l : ℝ) := by exact_mod_cast hs₂
+    have hpoly : (l : ℝ) ≤ 1 + ((s : ℝ) - 1) * ((l + 1 : ℝ) - (s : ℝ)) := by nlinarith
+    exact (hg.pair_le_order_mul_twoVal hs₂ hcop x w).trans
+      (mul_le_mul_of_nonneg_right hpoly (hg.nonneg _))
 
 end StructuralInequalities
 
@@ -863,49 +1013,77 @@ section Bridges
 
 variable {X : Type*}
 
-/-- The induced distance $d_g(x, y) \coloneqq g(x, y, \dots, y)$ associated to a function
+/-- The symmetrized induced distance
+$d_g(x, y) \coloneqq \max\{g(x, y, \dots, y),\, g(y, x, \dots, x)\}$ associated to a function
 $g : X^{l+1} \to \mathbb{R}$. -/
 @[expose] def inducedDist {l : ℕ} (g : (Fin (l + 1) → X) → ℝ) (x y : X) : ℝ :=
-  g (pairVec l x y)
+  max (g (pairVec l x y)) (g (pairVec l y x))
 
 /-- Definitional unfolding of `PaperLib.GMetric.inducedDist`. -/
 lemma inducedDist_def {l : ℕ} (g : (Fin (l + 1) → X) → ℝ) (x y : X) :
-    inducedDist g x y = g (pairVec l x y) := rfl
+    inducedDist g x y = max (g (pairVec l x y)) (g (pairVec l y x)) := rfl
 
 @[grind =]
 lemma inducedDist_apply {l : ℕ} (g : (Fin (l + 1) → X) → ℝ) (x y : X) :
-    inducedDist g x y = g (pairVec l x y) := rfl
+    inducedDist g x y = max (g (pairVec l x y)) (g (pairVec l y x)) := rfl
+
+/-- Lower sandwich bound $g(x, y, \dots, y) \le d_g(x, y)$ for `PaperLib.GMetric.inducedDist`. -/
+theorem pair_le_inducedDist {l : ℕ} (g : (Fin (l + 1) → X) → ℝ) (x y : X) :
+    g (pairVec l x y) ≤ inducedDist g x y :=
+  le_max_left _ _
+
+/-- Swapped lower sandwich bound $g(y, x, \dots, x) \le d_g(x, y)$ for
+`PaperLib.GMetric.inducedDist`. -/
+theorem pair_swap_le_inducedDist {l : ℕ} (g : (Fin (l + 1) → X) → ℝ) (x y : X) :
+    g (pairVec l y x) ≤ inducedDist g x y :=
+  le_max_right _ _
+
+/-- Upper sandwich bound $d_g(x, y) \le l \, g(x, y, \dots, y)$ for an order-$l$ $g$-metric. -/
+theorem IsGMetric.inducedDist_le_mul_pair {l : ℕ} {g : (Fin (l + 1) → X) → ℝ}
+    (hg : IsGMetric l g) (x y : X) :
+    inducedDist g x y ≤ (l : ℝ) * g (pairVec l x y) := by
+  rw [inducedDist_apply]
+  refine max_le ?_ (hg.pair_swap_le_mul x y)
+  have hl : (1 : ℝ) ≤ (l : ℝ) := by exact_mod_cast hg.one_le
+  simpa using mul_le_mul_of_nonneg_right hl (hg.nonneg (pairVec l x y))
 
 /-- Nonnegativity of `PaperLib.GMetric.inducedDist`. -/
 lemma IsGMetric.inducedDist_nonneg {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
     (x y : X) : 0 ≤ inducedDist g x y :=
-  hg.nonneg (pairVec l x y)
+  le_max_of_le_left (hg.nonneg (pairVec l x y))
 
 /-- Self-distance vanishes for `PaperLib.GMetric.inducedDist`. -/
 lemma IsGMetric.inducedDist_self {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
-    (x : X) : inducedDist g x x = 0 :=
-  hg.self x
+    (x : X) : inducedDist g x x = 0 := by
+  rw [inducedDist_apply, hg.self x, max_self]
 
 /-- Separation of points for `PaperLib.GMetric.inducedDist`. -/
 lemma IsGMetric.inducedDist_eq_zero {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
     {x y : X} : inducedDist g x y = 0 ↔ x = y := by
-  rw [inducedDist_apply, hg.eq_zero_iff]
   constructor
-  · intro h
-    have h01 := h 0 ⟨1, Nat.succ_le_succ hg.one_le⟩
+  · intro h0
+    have hle : g (pairVec l x y) ≤ 0 := h0 ▸ pair_le_inducedDist g x y
+    have hp0 : g (pairVec l x y) = 0 := le_antisymm hle (hg.nonneg _)
+    have h01 := hg.eq_zero_iff.mp hp0 0 ⟨1, Nat.succ_le_succ hg.one_le⟩
     simpa [pairVec] using h01
-  · rintro rfl i j
-    simp
+  · rintro rfl
+    exact hg.inducedDist_self x
 
 /-- Symmetry of `PaperLib.GMetric.inducedDist`. -/
-lemma IsGMetric.inducedDist_comm {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
+lemma IsGMetric.inducedDist_comm {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (_hg : IsGMetric l g)
     (x y : X) : inducedDist g x y = inducedDist g y x :=
-  hg.pair_comm x y
+  max_comm _ _
 
 /-- Triangle inequality for `PaperLib.GMetric.inducedDist`. -/
 lemma IsGMetric.inducedDist_triangle {l : ℕ} {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
-    (x y z : X) : inducedDist g x z ≤ inducedDist g x y + inducedDist g y z :=
-  hg.pair_triangle x z y
+    (x y z : X) : inducedDist g x z ≤ inducedDist g x y + inducedDist g y z := by
+  rw [inducedDist_apply, inducedDist_apply, inducedDist_apply]
+  refine max_le ?_ ?_
+  · exact (hg.pair_triangle x z y).trans (add_le_add (le_max_left _ _) (le_max_left _ _))
+  · have h := hg.pair_triangle z x y
+    have h1 := le_max_right (g (pairVec l y z)) (g (pairVec l z y))
+    have h2 := le_max_right (g (pairVec l x y)) (g (pairVec l y x))
+    linarith
 
 /-- Canonical `MetricSpace` structure on $X$ induced by an order-$l$ $g$-metric via
 `PaperLib.GMetric.inducedDist`. -/
@@ -930,11 +1108,14 @@ theorem isGMetric_one_iff {d : X → X → ℝ} :
   constructor
   · intro hg
     have hpair1 : ∀ x y : X, pairVec 1 x y 1 = y := fun x y ↦ pairVec_succ 1 x y 0
-    refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x y ↦ ?_, fun x y z ↦ ?_⟩
-    · simpa [inducedDist_apply, hpair1] using hg.inducedDist_nonneg x y
-    · simpa [inducedDist_apply, hpair1] using hg.inducedDist_eq_zero (x := x) (y := y)
-    · simpa [inducedDist_apply, hpair1] using hg.inducedDist_comm x y
-    · simpa [inducedDist_apply, hpair1] using hg.inducedDist_triangle x z y
+    have hsymm : ∀ x y : X, d x y = d y x := fun x y ↦ by
+      have hp := hg.perm (Equiv.swap (0 : Fin 2) 1) (pairVec 1 x y)
+      simpa [pairVec_zero, hpair1] using hp.symm
+    refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, hsymm, fun x y z ↦ ?_⟩
+    · simpa [pairVec_zero, hpair1] using hg.nonneg (pairVec 1 x y)
+    · simpa [inducedDist_apply, pairVec_zero, hpair1, hsymm] using
+        hg.inducedDist_eq_zero (x := x) (y := y)
+    · simpa [pairVec_zero, hpair1] using hg.pair_triangle x y z
   · rintro ⟨hnonneg, heq, hsymm, htri⟩
     refine ⟨le_rfl, fun v ↦ hnonneg (v 0) (v 1), fun v ↦ ?_, fun σ v ↦ ?_,
       fun u v huv ↦ ?_, fun s t hst u v w ↦ ?_⟩
@@ -949,8 +1130,8 @@ theorem isGMetric_one_iff {d : X → X → ℝ} :
       generalize hb : σ 1 = b
       have hab : a ≠ b := by subst ha hb; exact hne
       fin_cases a <;> fin_cases b <;> simp_all
-    · have hu0 : u 0 ∈ Set.range v := huv ⟨0, rfl⟩
-      have hu1 : u 1 ∈ Set.range v := huv ⟨1, rfl⟩
+    · have hu0 : u 0 ∈ Set.range v := huv.subset ⟨0, rfl⟩
+      have hu1 : u 1 ∈ Set.range v := huv.subset ⟨1, rfl⟩
       rcases hu0 with ⟨i, hi⟩
       rcases hu1 with ⟨j, hj⟩
       dsimp only
@@ -979,7 +1160,7 @@ g(x, y, z)$. -/
 theorem IsGMetric.isMustafaSimsGMetric {g : (Fin 3 → X) → ℝ} (hg : IsGMetric 2 g) :
     IsMustafaSimsGMetric (fun x y z ↦ g ![x, y, z]) := by
   refine ⟨fun x y z ↦ hg.nonneg ![x, y, z], fun x ↦ ?_, fun x y hxy ↦ ?_,
-    fun x y z _ ↦ ?_, fun x y z ↦ ⟨?_, ?_⟩, fun x y z a ↦ ?_⟩
+    fun x y z hzy ↦ ?_, fun x y z ↦ ⟨?_, ?_⟩, fun x y z a ↦ ?_⟩
   · have heq : ![x, x, x] = constVec 2 x := by
       ext i
       fin_cases i <;> rfl
@@ -987,20 +1168,41 @@ theorem IsGMetric.isMustafaSimsGMetric {g : (Fin 3 → X) → ℝ} (hg : IsGMetr
     rw [heq]
     exact hg.eq_zero_const x
   · exact hg.pos (v := ![x, x, y]) (i := 0) (j := 2) (by simpa using hxy)
-  · apply hg.mono_range
-    rintro w ⟨i, rfl⟩
-    fin_cases i
-    · exact ⟨0, rfl⟩
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩
-  · apply hg.eq_of_range_eq
-    ext w
-    simp
-    tauto
-  · apply hg.eq_of_range_eq
-    ext w
-    simp
-    tauto
+  · classical
+    by_cases hxy : x = y
+    · subst hxy
+      have heq : ![x, x, x] = constVec 2 x := by
+        ext i; fin_cases i <;> rfl
+      dsimp only
+      rw [heq, hg.eq_zero_const x]
+      exact hg.nonneg _
+    · by_cases hzx : z = x
+      · rw [hzx]
+        have hcomp : ![x, y, x] = ![x, x, y] ∘ Equiv.swap (1 : Fin 3) 2 := by
+          ext i; fin_cases i <;> rfl
+        dsimp only
+        rw [hcomp, hg.perm]
+      · apply hg.mono_range
+        refine ⟨?_, ?_⟩
+        · rintro w ⟨i, rfl⟩
+          fin_cases i
+          · exact ⟨0, rfl⟩
+          · exact ⟨0, rfl⟩
+          · exact ⟨1, rfl⟩
+        · intro hsub
+          rcases hsub ⟨2, rfl⟩ with ⟨i, hi⟩
+          fin_cases i
+          · exact hzx hi.symm
+          · exact hzx hi.symm
+          · exact hzy hi.symm
+  · have hcomp : ![x, z, y] = ![x, y, z] ∘ Equiv.swap (1 : Fin 3) 2 := by
+      ext i; fin_cases i <;> rfl
+    dsimp only
+    rw [hcomp, hg.perm]
+  · have hcomp : ![y, x, z] = ![x, y, z] ∘ Equiv.swap (0 : Fin 3) 1 := by
+      ext i; fin_cases i <;> rfl
+    dsimp only
+    rw [hcomp, hg.perm]
   · have hst : 0 + 1 + 1 = 2 := rfl
     have hsplit : splitVec hst ![x] ![y, z] = ![x, y, z] := by
       ext i
@@ -1008,14 +1210,13 @@ theorem IsGMetric.isMustafaSimsGMetric {g : (Fin 3 → X) → ℝ} (hg : IsGMetr
     have hpad₁ : padConst 2 1 (by omega) ![x] a = ![x, a, a] := by
       ext i
       fin_cases i <;> rfl
-    have hrange₂ : Set.range (padConst 2 2 (by omega) ![y, z] a) = Set.range ![a, y, z] := by
-      rw [range_padConst (by omega : 2 < 3)]
-      ext w
-      simp
-      tauto
+    let σ : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
+    have hpad₂ : padConst 2 2 (by omega) ![y, z] a = ![a, y, z] ∘ σ := by
+      ext i
+      fin_cases i <;> rfl
     have hrect := hg.rect_ineq hst ![x] ![y, z] a
     dsimp only
-    rw [hsplit, hpad₁, hg.eq_of_range_eq hrange₂] at hrect
+    rw [hsplit, hpad₁, hpad₂, hg.perm σ ![a, y, z]] at hrect
     exact hrect
 
 /-- The diameter/supremum $g$-metric of order $l$ on a pseudometric space:
@@ -1066,8 +1267,8 @@ theorem isGMetric_supDist [MetricSpace X] {l : ℕ} (hl : 1 ≤ l) :
     · refine (supDist_le_iff l v (supDist l (v ∘ σ))).mpr fun i j ↦ ?_
       simpa using dist_le_supDist l (v ∘ σ) (σ.symm i) (σ.symm j)
   · refine (supDist_le_iff l u (supDist l v)).mpr fun i j ↦ ?_
-    rcases huv ⟨i, rfl⟩ with ⟨i', hi'⟩
-    rcases huv ⟨j, rfl⟩ with ⟨j', hj'⟩
+    rcases huv.subset ⟨i, rfl⟩ with ⟨i', hi'⟩
+    rcases huv.subset ⟨j, rfl⟩ with ⟨j', hj'⟩
     rw [← hi', ← hj']
     exact dist_le_supDist l v i' j'
   · refine (supDist_le_iff l (splitVec hst u v) _).mpr fun i j ↦ ?_
@@ -1147,6 +1348,114 @@ $l \ge 1$. -/
 theorem isGMetric_supDist_real {l : ℕ} (hl : 1 ≤ l) :
     IsGMetric l (supDist (X := ℝ) l) :=
   isGMetric_supDist hl
+
+/-- Multiplicity-dependent order-$3$ $g$-metric family on `Bool`: assigns `0` to constant
+$4$-tuples, `ε` to $(2, 2)$-splits (two `true` and two `false`), and `1` to $(3, 1)$-splits.
+For $0 < \varepsilon \le 1$, this is an order-$3$ Choi–Kim–Yang $g$-metric witnessing both
+multiplicity dependence and the necessity of $\gcd(s, l + 1) = 1$ in
+`PaperLib.GMetric.IsGMetric.pair_le_mul_twoVal`. -/
+@[expose] def twoTwoGMetric (ε : ℝ) (v : Fin 4 → Bool) : ℝ :=
+  let c := (Finset.univ.filter fun i : Fin 4 ↦ v i = true).card
+  if c = 0 ∨ c = 4 then 0 else if c = 2 then ε else 1
+
+/-- Definitional unfolding of `PaperLib.GMetric.twoTwoGMetric`. -/
+lemma twoTwoGMetric_def (ε : ℝ) (v : Fin 4 → Bool) :
+    twoTwoGMetric ε v =
+      let c := (Finset.univ.filter fun i : Fin 4 ↦ v i = true).card
+      if c = 0 ∨ c = 4 then 0 else if c = 2 then ε else 1 := rfl
+
+/-- Evaluation of `PaperLib.GMetric.twoTwoGMetric ε` on `pairVec 3 true false`. -/
+lemma twoTwoGMetric_pairVec (ε : ℝ) : twoTwoGMetric ε (pairVec 3 true false) = 1 := by
+  have hcard : (Finset.univ.filter fun i : Fin 4 ↦ pairVec 3 true false i = true).card = 1 := by
+    decide
+  simp [twoTwoGMetric_def, hcard]
+
+/-- Evaluation of `PaperLib.GMetric.twoTwoGMetric ε` on `twoValVec 3 2 true false`. -/
+lemma twoTwoGMetric_twoValVec (ε : ℝ) : twoTwoGMetric ε (twoValVec 3 2 true false) = ε := by
+  have hcard : (Finset.univ.filter fun i : Fin 4 ↦ twoValVec 3 2 true false i = true).card = 2 := by
+    decide
+  simp [twoTwoGMetric_def, hcard]
+
+/-- For every $0 < \varepsilon \le 1$, `PaperLib.GMetric.twoTwoGMetric ε` is an order-$3$
+Choi–Kim–Yang $g$-metric on `Bool`. -/
+theorem isGMetric_twoTwoGMetric {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) :
+    IsGMetric 3 (twoTwoGMetric ε) := by
+  let val : ℕ → ℝ := fun c ↦ if c = 0 ∨ c = 4 then 0 else if c = 2 then ε else 1
+  have hcount : ∀ v : Fin 4 → Bool,
+      (Finset.univ.filter fun i : Fin 4 ↦ v i = true).card =
+        (v 0).toNat + (v 1).toNat + (v 2).toNat + (v 3).toNat := by
+    intro v
+    rw [Finset.card_filter, Fin.sum_univ_four]
+    cases v 0 <;> cases v 1 <;> cases v 2 <;> cases v 3 <;> decide
+  have heval : ∀ v : Fin 4 → Bool,
+      twoTwoGMetric ε v = val ((v 0).toNat + (v 1).toNat + (v 2).toNat + (v 3).toNat) := by
+    intro v
+    simp only [twoTwoGMetric, val, hcount v]
+  have hval_nonneg : ∀ c, 0 ≤ val c := fun c ↦ by dsimp [val]; split_ifs <;> linarith
+  have hconst_zero : ∀ v : Fin 4 → Bool, (∀ i j, v i = v j) → twoTwoGMetric ε v = 0 := by
+    intro v hall
+    rw [heval]
+    cases h0' : v 0
+    · rw [(hall 1 0).trans h0', (hall 2 0).trans h0', (hall 3 0).trans h0']; simp [val]
+    · rw [(hall 1 0).trans h0', (hall 2 0).trans h0', (hall 3 0).trans h0']; simp [val]
+  have htri13 : ∀ a b c d w : Bool,
+      val (a.toNat + b.toNat + c.toNat + d.toNat) ≤
+        val (a.toNat + w.toNat + w.toNat + w.toNat) +
+          val (b.toNat + c.toNat + d.toNat + w.toNat) := by
+    intro a b c d w
+    cases a <;> cases b <;> cases c <;> cases d <;> cases w
+    all_goals simp [val]
+    all_goals linarith
+  have htri22 : ∀ a b c d w : Bool,
+      val (a.toNat + b.toNat + c.toNat + d.toNat) ≤
+        val (a.toNat + b.toNat + w.toNat + w.toNat) +
+          val (c.toNat + d.toNat + w.toNat + w.toNat) := by
+    intro a b c d w
+    cases a <;> cases b <;> cases c <;> cases d <;> cases w
+    all_goals simp [val]
+    all_goals linarith
+  refine ⟨by decide, fun v ↦ heval v ▸ hval_nonneg _, fun v ↦ ?_, fun σ v ↦ ?_,
+    fun u v huv ↦ ?_, fun s t hst u v w ↦ ?_⟩
+  · constructor
+    · intro h0
+      rw [heval] at h0
+      have hc04 : (v 0).toNat + (v 1).toNat + (v 2).toNat + (v 3).toNat = 0 ∨
+          (v 0).toNat + (v 1).toNat + (v 2).toNat + (v 3).toNat = 4 := by
+        dsimp only [val] at h0; split_ifs at h0 <;> first | assumption | linarith
+      cases h0' : v 0 <;> cases h1' : v 1 <;> cases h2' : v 2 <;> cases h3' : v 3 <;>
+        simp [h0', h1', h2', h3'] at hc04
+      · intro i j; fin_cases i <;> fin_cases j <;> simp [h0', h1', h2', h3']
+      · intro i j; fin_cases i <;> fin_cases j <;> simp [h0', h1', h2', h3']
+    · exact hconst_zero v
+  · unfold twoTwoGMetric
+    have hcard_perm :
+        (Finset.univ.filter fun i : Fin 4 ↦ (v ∘ σ) i = true).card =
+          (Finset.univ.filter fun i : Fin 4 ↦ v i = true).card := by
+      refine Finset.card_bij (fun i _ ↦ σ i) (fun i hi ↦ by simpa using hi)
+        (fun _ _ _ _ h ↦ σ.injective h) fun j hj ↦ ⟨σ.symm j, by simpa using hj, by simp⟩
+    simp only [hcard_perm]
+  · have hconst : ∀ i j : Fin 4, u i = u j := by
+      rcases Set.exists_of_ssubset huv with ⟨b, _, hb_not⟩
+      intro i j
+      have hi : u i ≠ b := fun h ↦ hb_not ⟨i, h⟩
+      have hj : u j ≠ b := fun h ↦ hb_not ⟨j, h⟩
+      cases b <;> cases h1 : u i <;> cases h2 : u j <;> simp_all
+    rw [hconst_zero u hconst, heval]
+    exact hval_nonneg _
+  · rw [heval, heval, heval]
+    have hst_cases : (s = 0 ∧ t = 2) ∨ (s = 1 ∧ t = 1) ∨ (s = 2 ∧ t = 0) := by omega
+    rcases hst_cases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · simp only [splitVec_def, padConst_def]; exact htri13 (u 0) (v 0) (v 1) (v 2) w
+    · simp only [splitVec_def, padConst_def]; exact htri22 (u 0) (u 1) (v 0) (v 1) w
+    · simp only [splitVec_def, padConst_def]
+      have h := htri13 (v 0) (u 0) (u 1) (u 2) w
+      have hsum : (u 0).toNat + (u 1).toNat + (u 2).toNat + (v 0).toNat =
+          (v 0).toNat + (u 0).toNat + (u 1).toNat + (u 2).toNat := by omega
+      change val ((u 0).toNat + (u 1).toNat + (u 2).toNat + (v 0).toNat) ≤
+        val ((u 0).toNat + (u 1).toNat + (u 2).toNat + w.toNat) +
+          val ((v 0).toNat + w.toNat + w.toNat + w.toNat)
+      rw [hsum, add_comm (val _)]
+      exact h
 
 /-- On any nontrivial carrier (in particular $\mathbb{R}$), the identically zero function is not
 an order-$l$ $g$-metric for any $l \in \mathbb{N}$. -/

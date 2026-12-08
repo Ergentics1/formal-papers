@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Manifold.Flow.Periodic
@@ -10,9 +9,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.Real.Irrational
+import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.AlgebraicTopology.Singular.Torus.AddCircle
+import TauCeti.Geometry.Diffeomorphism.Sphere
 import TauCeti.Geometry.Manifold.Morse.Polynomial
 import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
+import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
+import TauCeti.Geometry.Symplectic.Flux.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.Arnold
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Symplectic.Manifold.Surface
@@ -20,51 +23,35 @@ import TauCeti.Geometry.Symplectic.Manifold.Surface
 /-!
 # The Hamiltonian Arnold Fixed-Point Bound
 
-This module formalizes the canonical missing-pillar megatheorem for the **Hamiltonian Arnold
-fixed-point bound** on closed symplectic manifolds (Floer 1989; Fukaya–Ono 1999; Liu–Tian 1998):
-for every closed symplectic manifold $(M, \sigma)$ modelled on $E$, every nondegenerate Hamiltonian
-diffeomorphism $\varphi : M \to M$, and every field $k$ of characteristic zero,
-$\sum_{i = 0}^{\dim E} b_i(M; k) \le \#\mathrm{Fix}(\varphi)$.
+This module develops foundations and proved cases for the **Hamiltonian Arnold fixed-point bound**
+on symplectic manifolds:
 
-Alongside the `megatheorem`, we develop foundations under standard Lean axioms for Hamiltonian
-diffeomorphisms and
-total Betti numbers, prove (under standard Lean axioms) Morse and $S^2$ base cases with an exact
-sharpness witness on
-$(S^2, \sigma_{S^2})$, build (under standard Lean axioms) hypothesis-sharpness counterexamples on
-$\mathbb{T}^2$ and
-$\mathbb{R}^2$, and derive `@[megatheorem_corollary]` consequences (finite cardinality bound,
-$1$-periodic orbits, $S^2$ bound, and non-Hamiltonicity of irrational toral translations).
-
-## Main declarations
-
-- **standard Lean axioms APIs**: `SmoothTwoForm.IsHamiltonianDiffeomorphism` (`_def`, `_iff`,
-  `IsNondegenerate.isHamiltonianDiffeomorphism_id`,
-  `IsNondegenerate.isHamiltonianDiffeomorphism_of_autonomous`,
-  `IsNondegenerate.continuous_of_isHamiltonianDiffeomorphism`),
-  `SmoothTwoForm.IsNondegenerateHamiltonianDiffeomorphism` (`_def`, `_iff`,
-  `IsNondegenerate.finite_fixedPoints_of_isNondegenerateHamiltonianDiffeomorphism`), and
-  `totalBettiNumber` (`_def`, `_zero`, `bettiNumber_le_totalBettiNumber`,
-  `ContinuousMap.HomotopyEquiv.totalBettiNumber_eq`, `totalBettiNumber_sphere_two`).
-- **Canonical megatheorem**: `SmoothTwoForm.IsSymplectic.arnold_fixed_point_bound`.
-- **Base cases (under standard Lean axioms) & sharpness**:
-  `SmoothTwoForm.IsNondegenerate.totalBettiNumber_le_encard_fixedPoints_of_isMorse`,
-  `totalBettiNumber_le_encard_fixedPoints_sphere_two_autonomous`, `sphereZRotation`,
-  `isNondegenerateHamiltonianDiffeomorphism_sphereZRotation_one`,
-  `encard_fixedPoints_sphereZRotation_one_eq_totalBettiNumber`, `torusSymplecticForm`,
-  `isSymplectic_torusSymplecticForm`, `torusIrrationalTranslation`,
-  `mpullback_torusIrrationalTranslation_torusSymplecticForm`,
-  `fixedPoints_iterate_torusIrrationalTranslation`, `totalBettiNumber_torus_two`,
-  `encard_fixedPoints_torusIrrationalTranslation_lt_totalBettiNumber`, `planeTranslation`,
-  `isNondegenerateHamiltonianDiffeomorphism_planeTranslation`,
-  `encard_fixedPoints_planeTranslation_lt_totalBettiNumber`.
-- **Megatheorem corollaries (`@[megatheorem_corollary]`)**:
-  `SmoothTwoForm.IsSymplectic.arnold_fixed_point_bound_rat`,
-  `SmoothTwoForm.IsSymplectic.totalBettiNumber_le_ncard_fixedPoints`,
-  `SmoothTwoForm.IsSymplectic.two_le_encard_fixedPoints_sphere_two`,
-  `SmoothTwoForm.IsSymplectic.totalBettiNumber_le_encard_periodicSolutions`,
-  `SmoothTwoForm.IsSymplectic.not_isHamiltonianDiffeomorphism_of_fixedPoints_eq_empty`,
-  `not_isHamiltonianDiffeomorphism_torusSymplecticForm_of_fixedPoints_eq_empty`,
-  `not_isHamiltonianDiffeomorphism_torusIrrationalTranslation`.
+- **Hamiltonian diffeomorphisms and nondegeneracy**: `SmoothTwoForm.IsHamiltonianDiffeomorphism`,
+  `SmoothTwoForm.IsNondegenerateHamiltonianDiffeomorphism`, continuity of Hamiltonian
+  diffeomorphisms, autonomous Hamiltonian flows on compact manifolds, and finiteness of fixed
+  points for nondegenerate Hamiltonian diffeomorphisms on compact manifolds.
+- **Total singular Betti numbers**: `totalBettiNumber`, homotopy invariance, and explicit
+  computations on $S^2$, $\mathbb{T}^2$, and $\mathbb{R}^2$.
+- **Autonomous Morse bound**: for any smooth Morse function $f : M \to \mathbb{R}$ on a closed
+  manifold with a nondegenerate two-form $\sigma$ and any division ring $k$, the time-$1$ flow of
+  $X_f$ has at least $\sum_{i = 0}^{\dim E} b_i(M; k)$ fixed points
+  (`SmoothTwoForm.IsNondegenerate.totalBettiNumber_le_encard_fixedPoints_of_isMorse`).
+- **Two-sphere $(S^2, \sigma_{S^2})$**:
+  - autonomous bound (`totalBettiNumber_le_encard_fixedPoints_sphere_two_autonomous`),
+  - exact sharpness witness via the unit-angle $z$-axis rotation `sphereZRotation`
+    (`isNondegenerateHamiltonianDiffeomorphism_sphereZRotation_one`,
+    `encard_fixedPoints_sphereZRotation_one_eq_totalBettiNumber`).
+- **Hypothesis-sharpness counterexamples on $\mathbb{T}^2$ and $\mathbb{R}^2$**:
+  - the irrational toral translation `torusIrrationalTranslation` is a fixed-point-free
+    symplectomorphism of $(\mathbb{T}^2, \omega_{\mathbb{T}^2})$
+    (`mpullback_torusIrrationalTranslation_torusSymplecticForm`,
+    `fixedPoints_iterate_torusIrrationalTranslation`,
+    `encard_fixedPoints_torusIrrationalTranslation_lt_totalBettiNumber`) that is not Hamiltonian
+    (`not_isHamiltonianDiffeomorphism_torusIrrationalTranslation`),
+  - the planar translation `planeTranslation` is a fixed-point-free nondegenerate Hamiltonian
+    diffeomorphism of the noncompact symplectic plane $\mathbb{R}^2$
+    (`isNondegenerateHamiltonianDiffeomorphism_planeTranslation`,
+    `encard_fixedPoints_planeTranslation_lt_totalBettiNumber`).
 -/
 
 public section
@@ -238,22 +225,14 @@ theorem totalBettiNumber_sphere_two :
 
 end TotalBettiNumber
 
-/-! ### Canonical megatheorem: Hamiltonian Arnold fixed-point bound -/
-
-namespace SmoothTwoForm
-
-end SmoothTwoForm
-
-/-! ### Base cases (under standard Lean axioms) and exact sharpness witness on $S^2$ -/
+/-! ### Base cases, time-dependent $S^2$ bound, and exact sharpness witness on $S^2$ -/
 
 namespace SmoothTwoForm.IsNondegenerate
 
-/-- **Base case (under standard Lean axioms) 1 (autonomous Morse Hamiltonians on closed
-  manifolds).**
-For any smooth
-Morse function $f : M \to \mathbb{R}$ on a closed manifold with a nondegenerate two-form $\sigma$
-and any division ring $k$, the time-$1$ map of the autonomous Hamiltonian vector field $X_f$ has
-at least $\sum_{i = 0}^{\dim E} b_i(M; k)$ fixed points. -/
+/-- **Autonomous Morse bound on closed manifolds.** For any smooth Morse function
+$f : M \to \mathbb{R}$ on a closed manifold with a nondegenerate two-form $\sigma$ and any division
+ring $k$, the time-$1$ map of the autonomous Hamiltonian vector field $X_f$ has at least
+$\sum_{i = 0}^{\dim E} b_i(M; k)$ fixed points. -/
 theorem totalBettiNumber_le_encard_fixedPoints_of_isMorse
     {E H' : Type*} {M : Type u}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -285,11 +264,9 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 local notation "S²" => Metric.sphere (0 : ℝ³) 1
 local notation "ιS²" => ((↑) : S² → ℝ³)
 
-/-- **Base case (under standard Lean axioms) 2 (autonomous Hamiltonians on $S^2$).** For every
-  smooth
-autonomous
-Hamiltonian $f : S^2 \to \mathbb{R}$, the time-$1$ Hamiltonian flow on $(S^2, \sigma_{S^2})$ has
-at least $\sum_{i = 0}^{2} b_i(S^2; \mathbb{Q}) = 2$ fixed points. -/
+/-- **Autonomous Hamiltonian bound on $S^2$.** For every smooth autonomous Hamiltonian
+$f : S^2 \to \mathbb{R}$, the time-$1$ Hamiltonian flow on $(S^2, \sigma_{S^2})$ has at least
+$\sum_{i = 0}^{2} b_i(S^2; \mathbb{Q}) = 2$ fixed points. -/
 theorem totalBettiNumber_le_encard_fixedPoints_sphere_two_autonomous
     {f : S² → ℝ} (hf : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ f) :
     (totalBettiNumber ℚ S² 2 : ℕ∞) ≤
@@ -511,7 +488,7 @@ theorem encard_fixedPoints_sphereZRotation_one_eq_totalBettiNumber :
 
 end SphereBaseCase
 
-/-! ### Under standard Lean axioms, hypothesis-sharpness counterexamples -/
+/-! ### Hypothesis-sharpness counterexamples on $\mathbb{T}^2$ and $\mathbb{R}^2$ -/
 
 section TorusCounterexample
 
@@ -573,8 +550,7 @@ theorem mpullback_torusIrrationalTranslation_torusSymplecticForm :
   have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
   rw [hv, ← SmoothBundleForm.eval₂_apply _ x (v 0) (v 1),
     ← SmoothBundleForm.eval₂_apply torusSymplecticForm x (v 0) (v 1),
-    SmoothForm.eval₂_mpullback, eval₂_torusSymplecticForm, eval₂_torusSymplecticForm,
-    hmf, hmf]
+    SmoothForm.eval₂_mpullback, eval₂_torusSymplecticForm, eval₂_torusSymplecticForm, hmf, hmf]
 
 private theorem iterate_torusIrrationalTranslation (m : ℕ) (p : 𝕋²) :
     torusIrrationalTranslation^[m] p = (p.1 + m • (Real.sqrt 2 : AddCircle (1 : ℝ)), p.2) := by
@@ -618,14 +594,199 @@ theorem totalBettiNumber_torus_two : totalBettiNumber ℚ 𝕋² 2 = 4 := by
     (ModuleCat.of ℚ ℚ) (fun _ : Fin 2 ↦ (1 : ℝ))]
   norm_num
 
-/-- **Sharpness (under standard Lean axioms) counterexample 1 (Hamiltonian exactness cannot be
-dropped).** The
-irrational translation on $(\mathbb{T}^2, \omega_{\mathbb{T}^2})$ is a smooth symplectomorphism
-with $0$ fixed points while $\sum_{i = 0}^{2} b_i(\mathbb{T}^2; \mathbb{Q}) = 4$. -/
+/-- **Sharpness counterexample 1 (Hamiltonian exactness cannot be dropped).** The irrational
+translation on $(\mathbb{T}^2, \omega_{\mathbb{T}^2})$ is a smooth symplectomorphism with $0$ fixed
+points while $\sum_{i = 0}^{2} b_i(\mathbb{T}^2; \mathbb{Q}) = 4$. -/
 theorem encard_fixedPoints_torusIrrationalTranslation_lt_totalBettiNumber :
     (Function.fixedPoints torusIrrationalTranslation).encard <
       (totalBettiNumber ℚ 𝕋² 2 : ℕ∞) := by
   rw [fixedPoints_torusIrrationalTranslation, Set.encard_empty, totalBettiNumber_torus_two]; decide
+
+private def torusProdPiDiffeomorph :
+    𝕋² ≃ₘ⟮I₂, ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)⟯ (∀ _ : Fin 2, AddCircle (1 : ℝ)) where
+  toFun p i := if i = 0 then p.1 else p.2
+  invFun f := (f 0, f 1)
+  left_inv _ := rfl
+  right_inv f := funext fun i ↦ by fin_cases i <;> rfl
+  contMDiff_toFun := contMDiff_pi_iff.2 fun i ↦ by
+    fin_cases i; exacts [contMDiff_fst, contMDiff_snd]
+  contMDiff_invFun :=
+    (contMDiff_apply (i := (0 : Fin 2))).prodMk (contMDiff_apply (i := (1 : Fin 2)))
+
+private theorem mfderiv_torusProdPiDiffeomorph_apply (x : 𝕋²) (v : TangentSpace I₂ x) (i : Fin 2) :
+    mfderiv I₂ (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) torusProdPiDiffeomorph x v i =
+      if i = 0 then v.1 else v.2 := by
+  have hf (j : Fin 2) : MDifferentiableAt I₂ 𝓘(ℝ) (fun q : 𝕋² ↦ torusProdPiDiffeomorph q j) x := by
+    fin_cases j
+    · exact (contMDiff_fst (n := 1)).mdifferentiableAt one_ne_zero
+    · exact (contMDiff_snd (n := 1)).mdifferentiableAt one_ne_zero
+  rw [mfderiv_pi hf]
+  change (ContinuousLinearMap.pi fun j ↦
+    mfderiv I₂ 𝓘(ℝ) (fun q : 𝕋² ↦ torusProdPiDiffeomorph q j) x) v i = _
+  rw [ContinuousLinearMap.pi_apply]; fin_cases i
+  · change mfderiv I₂ 𝓘(ℝ) Prod.fst x v = v.1
+    rw [(hasMFDerivAt_fst (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) (x := x)).mfderiv]; rfl
+  · change mfderiv I₂ 𝓘(ℝ) Prod.snd x v = v.2
+    rw [(hasMFDerivAt_snd (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) (x := x)).mfderiv]; rfl
+
+private theorem mpullback_torusProdPiDiffeomorph_torusVolumeForm :
+    SmoothForm.mpullback torusProdPiDiffeomorph torusProdPiDiffeomorph.contMDiff
+      (torusVolumeForm (fun _ : Fin 2 ↦ (1 : ℝ))) = torusSymplecticForm := by
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
+  rw [hv, SmoothForm.coe_mpullback, mpullback_apply, torusVolumeForm_apply,
+    ← SmoothBundleForm.eval₂_apply torusSymplecticForm x (v 0) (v 1), eval₂_torusSymplecticForm]
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    mfderiv_torusProdPiDiffeomorph_apply, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide]
+
+/-- **Non-Hamiltonicity of the irrational toral translation.** The irrational translation
+$(x, y) \mapsto (x + \sqrt{2}, y)$ on $(\mathbb{T}^2, \omega_{\mathbb{T}^2})$ is not a
+Hamiltonian diffeomorphism: any Hamiltonian isotopy has zero flux in
+$H^1_{\mathrm{dR}}(\mathbb{T}^2)$, whereas the translation diffeotopy has flux
+$\sqrt{2}\,[d\theta_2] \notin \Gamma_{\omega_{\mathbb{T}^2}}$. -/
+theorem not_isHamiltonianDiffeomorphism_torusIrrationalTranslation :
+    ¬ torusSymplecticForm.IsHamiltonianDiffeomorphism torusIrrationalTranslation := by
+  rintro ⟨H, hH, hcomp, hflow⟩
+  set p : Fin 2 → ℝ := fun _ ↦ 1; set Ipi := ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)
+  set T2 := ∀ i : Fin 2, AddCircle (p i); set e : 𝕋² ≃ₘ⟮I₂, Ipi⟯ T2 := torusProdPiDiffeomorph
+  set X : ℝ → (x : 𝕋²) → TangentSpace I₂ x :=
+    fun t ↦ torusSymplecticForm.hamiltonianVectorField (H t)
+  have hnd := isSymplectic_torusSymplecticForm.isNondegenerate
+  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I₂) (I₂).tangent ∞
+      (fun q : ℝ × 𝕋² ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I₂ 𝕋²)) :=
+    hnd.contMDiff_hamiltonianVectorField_uncurry (n := ∞) le_rfl (by simpa using hH)
+  have hX₁ := hX.of_le (m := 1) (by simp)
+  have hs := contMDiff_timeDependentFlowOf hcomp (le_top : (1 : ℕ∞) ≤ ⊤) hX
+  set valI : unitInterval → ℝ := Subtype.val
+  have ht : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ valI := contMDiff_subtypeVal_Icc
+  let Φ : Diffeotopy Ipi ∞ T2 :=
+    { toDiffeomorph :=
+        { toFun := fun q ↦ (q.1, e (timeDependentFlowOf X 0 q.1 (e.symm q.2)))
+          invFun := fun q ↦ (q.1, e (timeDependentFlowOf X q.1 0 (e.symm q.2)))
+          left_inv := fun q ↦ Prod.ext rfl (by
+            simp [e.symm_apply_apply, timeDependentFlowOf_trans hcomp hX₁,
+              timeDependentFlowOf_self])
+          right_inv := fun q ↦ Prod.ext rfl (by
+            simp [e.symm_apply_apply, timeDependentFlowOf_trans hcomp hX₁,
+              timeDependentFlowOf_self])
+          contMDiff_toFun := contMDiff_fst.prodMk (e.contMDiff.comp (hs.comp
+            ((contMDiff_const.prodMk (ht.comp contMDiff_fst)).prodMk
+              (e.symm.contMDiff.comp contMDiff_snd))))
+          contMDiff_invFun := contMDiff_fst.prodMk (e.contMDiff.comp (hs.comp
+            (((ht.comp contMDiff_fst).prodMk contMDiff_const).prodMk
+              (e.symm.contMDiff.comp contMDiff_snd)))) }
+      fst_apply := fun _ ↦ rfl
+      snd_apply_zero' := fun y ↦
+        (congrArg e (timeDependentFlowOf_self X 0 (e.symm y))).trans (e.apply_symm_apply y) }
+  set σT : SmoothForm Ipi T2 ℝ 2 := (1 : ℝ) • torusVolumeForm p
+  have hσT_pull : SmoothForm.mpullback e e.contMDiff σT = torusSymplecticForm := by
+    rw [show σT = torusVolumeForm p from one_smul ℝ _]
+    exact mpullback_torusProdPiDiffeomorph_torusVolumeForm
+  let F : T2 × unitInterval → ℝ := fun q ↦ H q.2 (timeDependentFlowOf X 0 q.2 (e.symm q.1))
+  have hF_smooth : ContMDiff (Ipi.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F :=
+    hH.comp ((ht.comp contMDiff_snd).prodMk (hs.comp ((contMDiff_const.prodMk
+      (ht.comp contMDiff_snd)).prodMk (e.symm.contMDiff.comp contMDiff_fst))))
+  have hΦ_ham : Φ.HasHamiltonian σT F := by
+    refine Diffeotopy.hasHamiltonian_iff.2 ⟨hF_smooth, fun q w ↦ ?_⟩
+    let cyl : T2 × unitInterval → T2 := fun r ↦ e (timeDependentFlowOf X 0 r.2 (e.symm r.1))
+    have hcyl_eq : Φ.cylinderMap = cyl := funext (Diffeotopy.cylinderMap_apply Φ)
+    set t : ℝ := (q.2 : ℝ); set x : 𝕋² := e.symm q.1
+    set φ_t : 𝕋² → 𝕋² := timeDependentFlowOf X 0 t
+    set w' : TangentSpace I₂ (φ_t x) := mfderiv I₂ I₂ φ_t x (mfderiv Ipi I₂ e.symm q.1 w)
+    have hτ := (ht.mdifferentiableAt (by simp)).hasMFDerivAt.comp q
+      (hasMFDerivAt_snd (I := Ipi) (I' := 𝓡∂ 1) q)
+    have hv := (e.symm.contMDiff.mdifferentiableAt (by simp)).hasMFDerivAt.comp q
+      (hasMFDerivAt_fst (I := Ipi) (I' := 𝓡∂ 1) q)
+    have hflow_md := hasMFDerivAt_timeDependentFlowOf_comp hcomp hX₁ hτ hv 0
+    have hcyl_md : HasMFDerivAt (Ipi.prod (𝓡∂ 1)) Ipi cyl q _ :=
+      ((e.contMDiff.mdifferentiableAt (by simp)).hasMFDerivAt).comp q hflow_md
+    have hdt : mfderiv (Ipi.prod (𝓡∂ 1)) Ipi cyl q
+        ((0 : Fin 2 → ℝ), (1 : TangentSpace (𝓡∂ 1) q.2)) =
+        mfderiv I₂ Ipi e (φ_t x) (X t (φ_t x)) := by
+      refine (congrArg (fun L ↦ L ((0 : Fin 2 → ℝ), (1 : TangentSpace (𝓡∂ 1) q.2)))
+        hcyl_md.mfderiv).trans ?_
+      change mfderiv I₂ Ipi e (φ_t x) (mfderiv I₂ I₂ φ_t x (mfderiv Ipi I₂ e.symm q.1 0) +
+        (mvfderiv (𝓡∂ 1) valI q.2 (1 : TangentSpace (𝓡∂ 1) q.2)) • X t (φ_t x)) = _
+      rw [map_zero, map_zero, zero_add,
+        show mvfderiv (𝓡∂ 1) valI q.2 (1 : TangentSpace (𝓡∂ 1) q.2) = 1 from
+          mfderiv_subtypeVal_Icc_one q.2, one_smul]
+    have hdw : mfderiv (Ipi.prod (𝓡∂ 1)) Ipi cyl q (w, (0 : EuclideanSpace ℝ (Fin 1))) =
+        mfderiv I₂ Ipi e (φ_t x) w' := by
+      refine (congrArg (fun L ↦ L (w, (0 : EuclideanSpace ℝ (Fin 1)))) hcyl_md.mfderiv).trans ?_
+      change mfderiv I₂ Ipi e (φ_t x)
+        (w' + (mvfderiv (𝓡∂ 1) valI q.2 (0 : TangentSpace (𝓡∂ 1) q.2)) • X t (φ_t x)) = _
+      rw [map_zero, zero_smul, add_zero]
+    have hH_md : HasMFDerivAt (Ipi.prod (𝓡∂ 1)) 𝓘(ℝ) F q _ :=
+      (hH.mdifferentiableAt (by simp)).hasMFDerivAt.comp q (hτ.prodMk hflow_md)
+    have hF_dw : mvfderiv (Ipi.prod (𝓡∂ 1)) F q (w, (0 : EuclideanSpace ℝ (Fin 1))) =
+        mvfderiv I₂ (H t) (φ_t x) w' := by
+      have h1 : mvfderiv (Ipi.prod (𝓡∂ 1)) F q (w, (0 : EuclideanSpace ℝ (Fin 1))) =
+          mfderiv (𝓘(ℝ, ℝ).prod I₂) 𝓘(ℝ) (Function.uncurry H) (t, φ_t x) (0, w') := by
+        refine (congrArg (fun L ↦ L (w, (0 : EuclideanSpace ℝ (Fin 1)))) hH_md.mfderiv).trans ?_
+        change mfderiv (𝓘(ℝ, ℝ).prod I₂) 𝓘(ℝ) (Function.uncurry H) (t, φ_t x)
+          (mfderiv (𝓡∂ 1) 𝓘(ℝ, ℝ) valI q.2 (0 : TangentSpace (𝓡∂ 1) q.2),
+            w' + (mvfderiv (𝓡∂ 1) valI q.2 (0 : TangentSpace (𝓡∂ 1) q.2)) • X t (φ_t x)) = _
+        rw [map_zero, map_zero, zero_smul, add_zero]; rfl
+      rw [h1]
+      have hslice : HasMFDerivAt I₂ (𝓘(ℝ, ℝ).prod I₂) (fun y : 𝕋² ↦ (t, y)) (φ_t x)
+          (ContinuousLinearMap.inr ℝ ℝ (ℝ × ℝ)) :=
+        (hasMFDerivAt_const (I := I₂) (I' := 𝓘(ℝ, ℝ)) t (φ_t x)).prodMk
+          (hasMFDerivAt_id (I := I₂) (φ_t x))
+      exact (congrArg (fun L ↦ L w')
+        ((hH.mdifferentiableAt (by simp)).hasMFDerivAt.comp (φ_t x) hslice).mfderiv).symm
+    rw [hcyl_eq, mpullback_apply, hF_dw]
+    have harg : (fun i : Fin 2 ↦ mfderiv (Ipi.prod (𝓡∂ 1)) Ipi cyl q
+        (![((0 : Fin 2 → ℝ), (1 : TangentSpace (𝓡∂ 1) q.2)),
+          (w, (0 : EuclideanSpace ℝ (Fin 1)))] i)) =
+        (fun i : Fin 2 ↦ mfderiv I₂ Ipi e (φ_t x) (![X t (φ_t x), w'] i)) :=
+      funext fun i ↦ by fin_cases i; exacts [hdt, hdw]
+    refine (congrArg (σT.1 (cyl q)) harg).trans <|
+      (mpullback_apply (I := I₂) (I' := Ipi) e σT.1 (φ_t x) ![X t (φ_t x), w']).symm.trans ?_
+    rw [← SmoothForm.coe_mpullback e e.contMDiff σT, hσT_pull, ← SmoothBundleForm.eval₂_apply]
+    exact (SmoothTwoForm.isHamiltonianVectorField_iff.1
+      (hnd.isHamiltonianVectorField_hamiltonianVectorField (H t))) (φ_t x) _
+  -- Compare `Φ` with the translation diffeotopy `Ψ` along `v = (√2, 0)`.
+  set v : Fin 2 → ℝ := ![Real.sqrt 2, 0]
+  set Tr := torusTranslationDiffeotopy p; set Ψ : Diffeotopy Ipi ∞ T2 := Tr v
+  have hfin_eq : Φ.final = Ψ.final := by
+    ext y i; rw [Diffeotopy.final_apply, final_torusTranslationDiffeotopy_apply]
+    change e (timeDependentFlowOf X 0 1 (e.symm y)) i = y i + (v i : AddCircle (p i))
+    rw [hflow]; fin_cases i
+    · rfl
+    · change y 1 = y 1 + ((0 : ℝ) : AddCircle (1 : ℝ)); simp
+  have hσT_const (x : T2) : ((σT).1 x : (Fin 2 → ℝ) [⋀^Fin 2]→L[ℝ] ℝ) = (σT).1 0 :=
+    congrArg ((1 : ℝ) • ·) (torusVolumeForm_apply_eq_apply_zero p x)
+  set σTc : closedForms Ipi T2 2 := ⟨σT, mem_closedForms_of_finrank_le _ (by simp) _⟩
+  set stab := SmoothForm.diffeomorphStabilizer σTc.1
+  have hΨ_stab : Ψ.final ∈ stab :=
+    Diffeotopy.final_def Ψ ▸ timeSlice_torusTranslationDiffeotopy_mem_diffeomorphStabilizer
+      p v hσT_const 1
+  have hΦ_stab : Φ.final ∈ stab := hfin_eq ▸ hΨ_stab
+  have hloop : (Ψ.symm.trans Φ).final = 1 := by
+    rw [Diffeotopy.final_symm_trans, hfin_eq, mul_inv_cancel]
+  obtain ⟨u, hu, hflux_u⟩ := (Ψ.symm.trans Φ).exists_flux_torusTranslationDiffeotopy_eq_flux p hloop
+  have hu_stab : (Tr u).final ∈ stab := by
+    rw [(final_torusTranslationDiffeotopy_eq_refl_iff p u).2 hu]; exact Subgroup.one_mem _
+  have hL_stab : (Ψ.symm.trans Φ).final ∈ stab := by rw [hloop]; exact Subgroup.one_mem _
+  have hflux_eq : (Tr u).flux σTc hu_stab = -Ψ.flux σTc hΨ_stab := by
+    rw [hflux_u σTc hL_stab hu_stab, Φ.flux_symm_trans Ψ σTc hΦ_stab hΨ_stab hL_stab,
+      hΦ_ham.flux_eq_zero hΦ_stab, zero_sub]
+  have huv_stab : (Tr (u + v)).final ∈ stab :=
+    Diffeotopy.final_def (Tr (u + v)) ▸
+      timeSlice_torusTranslationDiffeotopy_mem_diffeomorphStabilizer p (u + v) hσT_const 1
+  have hsum_zero : (Tr (u + v)).flux σTc huv_stab = 0 := by
+    have hadd : (Tr (u + v)).flux σTc huv_stab = (Tr u).flux σTc hu_stab + Ψ.flux σTc hΨ_stab := by
+      rw [flux_torusTranslationDiffeotopy_smul_torusVolumeForm p (u + v) 1 huv_stab,
+        flux_torusTranslationDiffeotopy_smul_torusVolumeForm p u 1 hu_stab,
+        flux_torusTranslationDiffeotopy_smul_torusVolumeForm p v 1 hΨ_stab]
+      simp only [Pi.add_apply, one_smul, add_smul]; abel
+    rw [hadd, hflux_eq, neg_add_cancel]
+  have huv : u + v = 0 :=
+    ((flux_torusTranslationDiffeotopy_smul_torusVolumeForm_eq_zero_iff p (u + v) 1 huv_stab).1
+      hsum_zero).resolve_left one_ne_zero
+  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (hu 0); rw [zsmul_eq_mul, mul_one] at hk
+  have h0 : u 0 + Real.sqrt 2 = 0 := by simpa [v] using congrFun huv 0
+  refine irrational_sqrt_two ⟨(-k : ℤ), ?_⟩; push_cast; linarith
 
 end TorusCounterexample
 
@@ -718,21 +879,6 @@ theorem encard_fixedPoints_planeTranslation_lt_totalBettiNumber :
   rw [fixedPoints_planeTranslation, Set.encard_empty, totalBettiNumber_prod_real]; decide
 
 end PlaneCounterexample
-
-/-! ### Megatheorem corollaries -/
-
-namespace SmoothTwoForm.IsSymplectic
-
-section GeneralField
-
-variable {E H' : Type*} {M : Type u}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H' M] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
-
-end GeneralField
-
-end SmoothTwoForm.IsSymplectic
 
 end TauCeti
 

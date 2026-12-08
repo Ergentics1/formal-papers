@@ -16,7 +16,7 @@ exact invariance under invertible affine coordinate changes (`calabiS_comp_affin
 ## Main declarations
 
 - `TauCeti.stdBasis`: standard orthonormal basis `EuclideanSpace.basisFun (Fin n) ℝ`.
-- `TauCeti.calabiS`: Calabi's scalar third-derivative invariant `S_u(x)`.
+- `PaperLib.ChengYauClassification.calabiS`: Calabi's scalar third-derivative invariant `S_u(x)`.
 - `TauCeti.calabiS_comp_affine`: affine invariance of `calabiS`.
 - `TauCeti.norm_iteratedFDeriv_three_le_of_calabiS`: pointwise `‖D³ u(x)‖` bound from `calabiS`.
 -/
@@ -30,15 +30,21 @@ open scoped ContDiff Gradient InnerProductSpace Matrix NNReal Real
 
 namespace TauCeti
 
-section CalabiQuantity
+/-- The standard orthonormal basis of `EuclideanSpace ℝ (Fin n)`. -/
+abbrev stdBasis (n : ℕ) : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
+  EuclideanSpace.basisFun (Fin n) ℝ
+
+end TauCeti
+
+namespace PaperLib.ChengYauClassification
+
+section CalabiDef
+
+open TauCeti
 
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin n)
-
-/-- The standard orthonormal basis of `EuclideanSpace ℝ (Fin n)`. -/
-abbrev stdBasis (n : ℕ) : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
-  EuclideanSpace.basisFun (Fin n) ℝ
 
 /-- Calabi's third-derivative scalar invariant
 `S_u(x) = ∑ u^{ip}(x) u^{jq}(x) u^{kr}(x) u_{ijk}(x) u_{pqr}(x)` computed in `stdBasis n`. -/
@@ -49,6 +55,20 @@ def calabiS (u : E → ℝ) (x : E) : ℝ :=
     (hessMat (stdBasis n) u x)⁻¹ k r *
     dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) u)) x *
     dirDeriv (stdBasis n p) (dirDeriv (stdBasis n q) (dirDeriv (stdBasis n r) u)) x
+
+end CalabiDef
+
+end PaperLib.ChengYauClassification
+
+namespace TauCeti
+
+open PaperLib.ChengYauClassification
+
+section CalabiQuantity
+
+variable {n : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin n)
 
 @[simp]
 lemma calabiS_def (u : E → ℝ) (x : E) :
@@ -516,6 +536,20 @@ lemma calabiS_comp_affine {u : E → ℝ} (x₀ : E) (A : E →L[ℝ] E) {y : E}
     _ = ∑ a, ∑ b, ∑ c, ∑ a', ∑ b', ∑ c', _ :=
         Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ Finset.sum_comm
 
+end CalabiQuantity
+
+end TauCeti
+
+namespace PaperLib.ChengYauClassification
+
+section CalabiNonneg
+
+open TauCeti
+
+variable {n : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin n)
+
 lemma calabiS_nonneg {u : E → ℝ} {x : E} (hu : ContDiffAt ℝ 3 u x)
     (hSym : (fderiv ℝ (∇ u) x).toLinearMap.IsSymmetric)
     (hPos : ∀ v : E, v ≠ 0 → 0 < ⟪fderiv ℝ (∇ u) x v, v⟫_ℝ) :
@@ -535,6 +569,20 @@ lemma calabiS_nonneg {u : E → ℝ} {x : E} (hu : ContDiffAt ℝ 3 u x)
   rw [hS, calabiS_at_id (hessMat_comp_posDefInvSqrt (hu.of_le (by norm_num)) hSym hPos)]
   exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
+end CalabiNonneg
+
+end PaperLib.ChengYauClassification
+
+namespace TauCeti
+
+open PaperLib.ChengYauClassification
+
+section CalabiQuantity
+
+variable {n : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin n)
 
 /-- Pointwise control of `‖iteratedFDeriv ℝ 3 u x‖` by `Λ * √Λ * √(calabiS u x)` under a
 Hessian upper bound `⟪D² u(x) v, v⟫ ≤ Λ ‖v‖^2`. -/

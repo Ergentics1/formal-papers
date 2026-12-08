@@ -3,18 +3,20 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.StrongLocalLaw
 
 /-!
-# Sharp Spectral Edge Bound for Generalized Wigner Matrices
+# Far-Exterior Deterministic Estimates for Generalized Wigner Matrices
 
-Pure-proof under standard Lean axioms that all eigenvalues of an asymptotically generalized Wigner
-matrix with uniform
-finite moments lie inside `[-2 - N^(-2/3 + ε), 2 + N^(-2/3 + ε)]` with overwhelming probability:
-1. Coarse upper bound `‖H_N‖ ≤ 10` via a far-exterior `E`-continuity chain (`E ∈ [10, 2 N²]`
-   with `η = E N^(-7/12)`), direct self-consistent contraction, two-step LDI upgrade, and
-   `measureReal_fluctuation_average_gt_le`.
-2. Sharp edge exclusion on `[2 + N^(-2/3 + ε), 10]` via the exterior local semicircle law
-   (`isAsymptoticallyDominated_exterior_local_law`) and
-   `card_eigenvalues_Icc_le_two_mul_im_resolvent`.
-3. Two-sided sharp edge bound `|λ_k(H_N)| ≤ 2 + N^(-2/3 + ε)` by negation symmetry `-H_N`.
+Deterministic analytic and pointwise far-exterior resolvent estimates for asymptotically
+generalized Wigner matrices at `z = E + i η` (`E ≥ 10`, `η = E N^(-7/12)`):
+
+1. **Far-exterior `m_sc` and base-case resolvent bounds**: upper/lower bounds, `z⁻¹` asymptotics,
+   and imaginary-part decay for `resolventTransform (semicircleReal 0 1) z`, together with an
+   entrywise eigenvalue bound (`abs_eigenvalues₀_le_of_entry_bound`) and base-case resolvent
+   bounds at `E = 2 N²` (`far_base_resolvent_bounds`).
+2. **Deterministic contraction, two-step LDI upgrade, and exclusion**: direct far-exterior
+   diagonal contraction (`far_diag_contraction`), off-diagonal Schur bound (`far_offDiag_bound`),
+   pointwise two-step LDI upgrade (`far_two_step_upgrade`), normalized-trace eigenvalue counting
+   (`card_eigenvalues_abs_sub_le_two_mul_im_trace`), and pointwise eigenvalue exclusion on
+   `[E - η, E + η]` (`far_no_eigenvalue_Icc`).
 -/
 
 public section

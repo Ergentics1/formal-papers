@@ -14,11 +14,22 @@ import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
-# Guerra's Replica-Symmetric-Breaking Upper Bound for the SK Model
+# Analytical Prerequisites for Guerra's RSB Upper Bound
 
-Pure-proof under standard Lean axioms of Guerra's 2003 RSB upper bound for the finite-volume
-Sherrington–Kirkpatrick
-quenched free energy against any admissible discrete Parisi step parameter `(m, q)`.
+Formalizes (under standard Lean axioms) the analytical components underlying Guerra's 2003
+replica-symmetry-breaking (RSB) upper bound for the finite-volume Sherrington–Kirkpatrick model:
+
+- The discrete Parisi Gaussian step `guerraStep` and `k`-step cascade `guerraCascade`, together
+  with uniform continuity in the mass parameters `m ∈ [0, 1]^k` (`tendsto_guerraCascade_m`);
+- Finite-sum linearity, constant preservation, additivity, and positivity of the multi-replica
+  nested expectations `nestedExpect`, `nestedExpectPair`, and `nestedExpect2`;
+- Boundary evaluations of `nestedParisi` at zero coupling (`nestedParisi_zero_coupling`) and on
+  separable spin Hamiltonians (`nestedParisi_separable`);
+- Continuity of `zDerivTerm` (`continuous_zDerivTerm`) and the parametric chain rule for
+  `nestedParisi` along differentiable curves (`hasDerivAt_nestedParisi_comp`).
+
+The SK coupling field `skField` and Guerra's 2003 RSB upper bound `guerra_sk_upper_bound` are
+completed in `PaperLib.Probability.SpinGlassConformalKPZ.GuerraBound`.
 -/
 
 @[expose] public section
@@ -214,7 +225,8 @@ private lemma abs_guerraStep_sub_zero_le (β Δq : ℝ) {m : ℝ} (hm0 : 0 < m) 
       simpa using h2.symm
     have hpt (z : ℝ) : Real.exp (m * Y z) - 1 - m * Y z ≤
         (m ^ 2 * a ^ 2) * (z ^ 2 * Real.exp (|a| * |z|)) := by
-      have h1 := (le_abs_self _).trans (abs_exp_sub_one_sub_le (m * Y z))
+      have h1 := (le_abs_self _).trans
+        (PaperLib.Probability.SpinGlassConformalKPZ.abs_exp_sub_one_sub_le (m * Y z))
       have hYz : |Y z| ≤ |a| * |z| := by
         simpa [Y, add_sub_cancel_left, abs_mul] using hlip (x + a * z) x
       have hmYz : |m * Y z| ≤ |a| * |z| := by

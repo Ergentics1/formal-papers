@@ -3,10 +3,9 @@ module
 public import PaperLib.AlgebraicGeometry.Divisor.WeilCartier.Hartogs
 public import TauCeti.AlgebraicGeometry.CartierDivisor.ClassGroup
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Basic
+public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Cartier.Inverse
-
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 
 /-!
 # Weil–Cartier Comparison on Normal and Locally Factorial Schemes
@@ -29,7 +28,6 @@ $\mathrm{CaDiv}(X) \simeq \mathrm{Div}(X)$ and $\mathrm{Cl}(X) \simeq \mathrm{Ca
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.locallyPrincipalEquivCartierDivisor`.
 - `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.classGroupToWeilClassGroupHom`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.lineBundleClassToWeilClassGroupHom`,
-  `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.toWeilDivisorHom_injective`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.range_toWeilDivisorHom`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.classGroupToWeilClassGroupHom_injective`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.lineBundleClassToWeilClassGroupHom_injective`.
@@ -288,14 +286,6 @@ end ClassGroupHom
 section NormalInjectivity
 
 variable {X : Scheme.{u}} [IsIntegral X] [AlgebraicGeometry.IsNoetherian X] [IsNormalScheme X]
-
-/-- **Injectivity of Cartier-to-Weil on normal schemes.** -/
-theorem toWeilDivisorHom_injective : Function.Injective (toWeilDivisorHom (X := X)) := by
-  intro D E hDE
-  have h : D.toWeilDivisor = E.toWeilDivisor := by simpa only [toWeilDivisorHom_apply] using hDE
-  rw [← SchemeWeilDivisor.cartierDivisorOfIsNormalScheme_toWeilDivisor D,
-    ← SchemeWeilDivisor.cartierDivisorOfIsNormalScheme_toWeilDivisor E]
-  exact SchemeWeilDivisor.IsLocallyPrincipal.cartierDivisorOfIsNormalScheme_congr _ _ h
 
 /-- Range of `toWeilDivisorHom` on a Noetherian normal integral scheme. -/
 theorem range_toWeilDivisorHom :

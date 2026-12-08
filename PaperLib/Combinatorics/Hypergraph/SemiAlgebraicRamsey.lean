@@ -205,7 +205,7 @@ theorem isSemiAlgRamsey_of_isHypergraphRamsey₂ (h : Finset.IsHypergraphRamsey�
   rcases Finset.isHypergraphRamsey₂_iff.mp h col with ⟨S, hSc, hSm⟩ | ⟨T, hTc, hTm⟩
   · refine Or.inl (hSc ▸ (isClique_iff.mpr fun e he heS ↦ ?_).card_le_cliqueNum)
     have h0 := Finset.isUniformMono_iff.mp hSm e he heS; by_contra hnot; simp [col, hnot] at h0
-  · refine Or.inr (hTc ▸ (isStrongIndep_iff.mpr fun e he heT ↦ ?_).card_le_indepNum)
+  · refine Or.inr (hTc ▸ (isWeakIndep_iff.mpr fun e he heT ↦ ?_).card_le_indepNum)
     have h1 := Finset.isUniformMono_iff.mp hTm e (H.edge_card e he) heT; simp [col, he] at h1
 
 theorem exists_isSemiAlgRamsey (r d D m s n : ℕ) : ∃ N : ℕ, IsSemiAlgRamsey r d D m s n N :=
@@ -266,8 +266,8 @@ theorem semiAlgRamsey_self_left (hr : 1 ≤ r) (hrn : r ≤ n) : semiAlgRamsey r
         (eq_of_subset_of_card_le hfe (by rw [hf, H.edge_card e he])) ▸ he
       exact Or.inl ((H.edge_card e he) ▸ hcl.card_le_cliqueNum)
     · rw [Finset.not_nonempty_iff_eq_empty] at hne
-      exact Or.inr (by simpa using (isStrongIndep_iff.mpr fun e he _ ↦
-        absurd (hne ▸ he) (notMem_empty e) : H.IsStrongIndep univ).card_le_indepNum)
+      exact Or.inr (by simpa using (isWeakIndep_iff.mpr fun e he _ ↦
+        absurd (hne ▸ he) (notMem_empty e) : H.IsWeakIndep univ).card_le_indepNum)
   · by_contra! hlt
     have hR := isSemiAlgRamsey_semiAlgRamsey r d D m r n
       (empty r (Fin (semiAlgRamsey r d D m r n))) (isSemiAlg_empty r d D m)
@@ -1165,7 +1165,7 @@ private lemma singlePairFin3_bounds :
   · by_contra! hgt
     have hIeq : I = univ := eq_univ_of_card I
       (by have := card_le_univ I; rw [Fintype.card_fin] at this ⊢; omega)
-    exact isStrongIndep_iff.mp hI {0, 1} (mem_singlePairFin3_edges_iff.mpr rfl)
+    exact isWeakIndep_iff.mp hI {0, 1} (mem_singlePairFin3_edges_iff.mpr rfl)
       (by rw [hIeq]; exact subset_univ _)
 
 /-- `[Nontrivial]` positive and negative witnesses for `IsSemiAlgRamsey` and `semiAlgRamsey`. -/
@@ -1347,8 +1347,8 @@ theorem semiAlgRamsey_le_of_min_eq_zero {r d D m : ℕ} (hmin : min d D = 0) (n 
         have hle := hcl.card_le_cliqueNum
         simpa only [Finset.card_univ, Fintype.card_fin] using hle)
     · exact Or.inr (by
-        have hind : H.IsStrongIndep (univ : Finset (Fin n)) :=
-          isStrongIndep_iff.mpr fun e he _ ↦ hemp e (H.edge_card e he) he
+        have hind : H.IsWeakIndep (univ : Finset (Fin n)) :=
+          isWeakIndep_iff.mpr fun e he _ ↦ hemp e (H.edge_card e he) he
         have hle := hind.card_le_indepNum
         simpa only [Finset.card_univ, Fintype.card_fin] using hle)
   refine ⟨hle, ?_⟩

@@ -15,10 +15,11 @@ affine branch pullbacks on closed intervals, and combinatorial two-step index pr
 - `Dynamics.IsMonotoneOnSet`, `Dynamics.tentMap`, `Dynamics.IsSymmetricUnimodal`,
   `Dynamics.preimageCriticalSet`: subset monotonicity (`MonotoneOn` or `AntitoneOn`), the standard
   tent map $1 - |2x - 1|$, symmetric unimodal interval maps, and critical preimage sets.
-- `Dynamics.monotoneNeighborhood`, `Dynamics.convex_monotoneNeighborhood`,
-  `Dynamics.monotoneBranchRadius`, `Dynamics.monotoneBranchRadius_le_one`,
-  `Dynamics.le_monotoneBranchRadius_of_Icc_subset`: maximal convex monotone branch neighborhoods
-  $U_n(x) \subseteq [0, 1]$ and branch radius bounds $R_n(x) \le 1$ and $R_n(x) \ge (b - a) / 2$.
+- `Dynamics.monotoneNeighborhood`, `Dynamics.isMonotoneOnSet_monotoneNeighborhood`,
+  `Dynamics.convex_monotoneNeighborhood`, `Dynamics.monotoneBranchRadius`,
+  `Dynamics.monotoneBranchRadius_le_one`, `Dynamics.le_monotoneBranchRadius_of_Icc_subset`:
+  maximal branch-compatible convex monotone neighborhoods $U_n(x) \subseteq [0, 1]$ on which
+  $f^n$ is monotone, and branch radius bounds $R_n(x) \le 1$ and $R_n(x) \ge (b - a) / 2$.
 - `Dynamics.IsSymmetricUnimodal.countable_preimageCriticalSet_inter_Icc`,
   `Dynamics.dimH_sdiff_countable`, `Dynamics.dimH_Icc_eq_one`,
   `Dynamics.IsSymmetricUnimodal.dimH_Icc_sdiff_preimageCriticalSet`: countability of critical
@@ -55,14 +56,23 @@ affine branch pullbacks on closed intervals, and combinatorial two-step index pr
   `Dynamics.monotoneBranchRadius_def`, `Dynamics.monotoneBranchRadius_const_zero_succ`
 - `prop:monotone-branch-and-countable-preimages`: `Dynamics.subset_monotoneNeighborhood`,
   `Dynamics.monotoneNeighborhood_subset_Icc`, `Dynamics.convex_monotoneNeighborhood`,
-  `Dynamics.self_mem_monotoneNeighborhood`, `Dynamics.monotoneNeighborhood_eq_empty_of_notMem`,
+  `Dynamics.isMonotoneOnSet_monotoneNeighborhood`, `Dynamics.self_mem_monotoneNeighborhood`,
+  `Dynamics.monotoneNeighborhood_eq_empty_of_notMem`,
+  `Dynamics.monotoneNeighborhood_eq_Icc_of_isMonotoneOnSet`,
+  `Dynamics.subset_monotoneNeighborhood_of_strictMonoOn`,
+  `Dynamics.subset_monotoneNeighborhood_of_strictAntiOn`,
   `Dynamics.monotoneNeighborhood_zero_of_mem`, `Dynamics.monotoneNeighborhood_id_of_mem`,
-  `Dynamics.monotoneNeighborhood_const_of_mem`, `Dynamics.image_monotoneNeighborhood_subset_Icc`,
+  `Dynamics.monotoneNeighborhood_const_of_mem`,
+  `Dynamics.monotoneNeighborhood_tentMap_one_half`,
+  `Dynamics.monotoneNeighborhood_tentMap_one_of_mem_Ico`,
+  `Dynamics.monotoneNeighborhood_tentMap_one_of_mem_Ioc`,
+  `Dynamics.image_monotoneNeighborhood_subset_Icc`,
   `Dynamics.zero_mem_lowerBounds_image_monotoneNeighborhood`,
   `Dynamics.one_mem_upperBounds_image_monotoneNeighborhood`,
   `Dynamics.bddBelow_image_monotoneNeighborhood`, `Dynamics.bddAbove_image_monotoneNeighborhood`,
   `Dynamics.monotoneBranchRadius_nonneg`, `Dynamics.monotoneBranchRadius_zero_of_mem`,
-  `Dynamics.monotoneBranchRadius_const_succ_of_mem`, `Dynamics.monotoneBranchRadius_le_one`,
+  `Dynamics.monotoneBranchRadius_const_succ_of_mem`,
+  `Dynamics.monotoneBranchRadius_tentMap_one_half`, `Dynamics.monotoneBranchRadius_le_one`,
   `Dynamics.le_monotoneBranchRadius_of_Icc_subset`,
   `Dynamics.le_monotoneBranchRadius_of_mapsTo_of_Icc_subset`,
   `Dynamics.IsSymmetricUnimodal.countable_preimage_inter_Icc`,
@@ -77,7 +87,8 @@ affine branch pullbacks on closed intervals, and combinatorial two-step index pr
   `Dynamics.exists_isAffineOnIcc`, `Dynamics.not_isAffineOnIcc_const_zero`,
   `Dynamics.exists_not_isAffineOnIcc`
 - `prop:affine-branch-and-step-progression`: `Dynamics.IsAffineOnIcc.continuousOn`,
-  `Dynamics.IsAffineOnIcc.isMonotoneOnSet`, `Dynamics.IsAffineOnIcc.mono`,
+  `Dynamics.IsAffineOnIcc.isMonotoneOnSet`,
+  `Dynamics.IsAffineOnIcc.Icc_subset_monotoneNeighborhood`, `Dynamics.IsAffineOnIcc.mono`,
   `Dynamics.IsAffineOnIcc.mem_uIcc`, `Dynamics.IsAffineOnIcc.uIcc_subset_image`,
   `Dynamics.IsAffineOnIcc.image_Icc_eq_uIcc`, `Dynamics.IsAffineOnIcc.comp`,
   `Dynamics.IsAffineOnIcc.exists_sub_Icc_of_subset_uIcc`, `Dynamics.IsAffineOnIcc.comp_of_uIcc_eq`,
@@ -316,33 +327,134 @@ end TentAndSymmetricUnimodal
 section MonotoneBranch
 
 open Set
+open scoped Topology
 
-/-- Maximal convex neighborhood $U_n(x) \subseteq [0, 1]$ of $x \in \mathbb{R}$ on which $f^n$ is
-monotone (`Dynamics.IsMonotoneOnSet`). -/
+private lemma monotoneOn_union_of_convex {g : ℝ → ℝ} {J₁ J₂ : Set ℝ} {x : ℝ}
+    (hJ₁ : Convex ℝ J₁) (hJ₂ : Convex ℝ J₂) (hx₁ : x ∈ J₁) (hx₂ : x ∈ J₂)
+    (hg₁ : MonotoneOn g J₁) (hg₂ : MonotoneOn g J₂) :
+    MonotoneOn g (J₁ ∪ J₂) := by
+  intro y₁ hy₁ y₂ hy₂ hle
+  rcases hy₁ with hy₁ | hy₁ <;> rcases hy₂ with hy₂ | hy₂
+  · exact hg₁ hy₁ hy₂ hle
+  · rcases le_total y₁ x with h1x | hx1
+    · rcases le_total x y₂ with hx2 | h2x
+      · exact (hg₁ hy₁ hx₁ h1x).trans (hg₂ hx₂ hy₂ hx2)
+      · exact hg₁ hy₁ ((convex_iff_ordConnected.mp hJ₁).out hy₁ hx₁ ⟨hle, h2x⟩) hle
+    · exact hg₂ ((convex_iff_ordConnected.mp hJ₂).out hx₂ hy₂ ⟨hx1, hle⟩) hy₂ hle
+  · rcases le_total y₁ x with h1x | hx1
+    · rcases le_total x y₂ with hx2 | h2x
+      · exact (hg₂ hy₁ hx₂ h1x).trans (hg₁ hx₁ hy₂ hx2)
+      · exact hg₂ hy₁ ((convex_iff_ordConnected.mp hJ₂).out hy₁ hx₂ ⟨hle, h2x⟩) hle
+    · exact hg₁ ((convex_iff_ordConnected.mp hJ₁).out hx₁ hy₂ ⟨hx1, hle⟩) hy₂ hle
+  · exact hg₂ hy₁ hy₂ hle
+
+private lemma antitoneOn_union_of_convex {g : ℝ → ℝ} {J₁ J₂ : Set ℝ} {x : ℝ}
+    (hJ₁ : Convex ℝ J₁) (hJ₂ : Convex ℝ J₂) (hx₁ : x ∈ J₁) (hx₂ : x ∈ J₂)
+    (hg₁ : AntitoneOn g J₁) (hg₂ : AntitoneOn g J₂) :
+    AntitoneOn g (J₁ ∪ J₂) := by
+  intro y₁ hy₁ y₂ hy₂ hle
+  rcases hy₁ with hy₁ | hy₁ <;> rcases hy₂ with hy₂ | hy₂
+  · exact hg₁ hy₁ hy₂ hle
+  · rcases le_total y₁ x with h1x | hx1
+    · rcases le_total x y₂ with hx2 | h2x
+      · exact (hg₂ hx₂ hy₂ hx2).trans (hg₁ hy₁ hx₁ h1x)
+      · exact hg₁ hy₁ ((convex_iff_ordConnected.mp hJ₁).out hy₁ hx₁ ⟨hle, h2x⟩) hle
+    · exact hg₂ ((convex_iff_ordConnected.mp hJ₂).out hx₂ hy₂ ⟨hx1, hle⟩) hy₂ hle
+  · rcases le_total y₁ x with h1x | hx1
+    · rcases le_total x y₂ with hx2 | h2x
+      · exact (hg₁ hx₁ hy₂ hx2).trans (hg₂ hy₁ hx₂ h1x)
+      · exact hg₂ hy₁ ((convex_iff_ordConnected.mp hJ₂).out hy₁ hx₂ ⟨hle, h2x⟩) hle
+    · exact hg₁ ((convex_iff_ordConnected.mp hJ₁).out hx₁ hy₂ ⟨hx1, hle⟩) hy₂ hle
+  · exact hg₂ hy₁ hy₂ hle
+
+private def nondecreasingBranch (f : ℝ → ℝ) (n : ℕ) (x : ℝ) : Set ℝ :=
+  ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ MonotoneOn f^[n] J), J
+
+private def nonincreasingBranch (f : ℝ → ℝ) (n : ℕ) (x : ℝ) : Set ℝ :=
+  ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ AntitoneOn f^[n] J), J
+
+private lemma subset_nondecreasingBranch {f : ℝ → ℝ} {n : ℕ} {x : ℝ} {J : Set ℝ}
+    (hJ_sub : J ⊆ Icc 0 1) (hJ_conv : Convex ℝ J) (hx : x ∈ J)
+    (hmono : MonotoneOn f^[n] J) : J ⊆ nondecreasingBranch f n x :=
+  fun _ hy ↦ mem_iUnion₂.mpr ⟨J, ⟨hJ_sub, hJ_conv, hx, hmono⟩, hy⟩
+
+private lemma subset_nonincreasingBranch {f : ℝ → ℝ} {n : ℕ} {x : ℝ} {J : Set ℝ}
+    (hJ_sub : J ⊆ Icc 0 1) (hJ_conv : Convex ℝ J) (hx : x ∈ J)
+    (hanti : AntitoneOn f^[n] J) : J ⊆ nonincreasingBranch f n x :=
+  fun _ hy ↦ mem_iUnion₂.mpr ⟨J, ⟨hJ_sub, hJ_conv, hx, hanti⟩, hy⟩
+
+private lemma nondecreasingBranch_subset_Icc (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    nondecreasingBranch f n x ⊆ Icc 0 1 :=
+  iUnion₂_subset fun _ hJ ↦ hJ.1
+
+private lemma convex_nondecreasingBranch (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    Convex ℝ (nondecreasingBranch f n x) := by
+  rw [convex_iff_ordConnected]
+  refine ⟨fun y₁ hy₁ y₂ hy₂ z hz ↦ ?_⟩
+  obtain ⟨J₁, ⟨hJ₁_sub, hJ₁_conv, hx₁, hJ₁_mono⟩, hy₁J⟩ := mem_iUnion₂.mp hy₁
+  obtain ⟨J₂, ⟨hJ₂_sub, hJ₂_conv, hx₂, hJ₂_mono⟩, hy₂J⟩ := mem_iUnion₂.mp hy₂
+  rcases le_total z x with hzx | hxz
+  · exact subset_nondecreasingBranch hJ₁_sub hJ₁_conv hx₁ hJ₁_mono
+      ((convex_iff_ordConnected.mp hJ₁_conv).out hy₁J hx₁ ⟨hz.1, hzx⟩)
+  · exact subset_nondecreasingBranch hJ₂_sub hJ₂_conv hx₂ hJ₂_mono
+      ((convex_iff_ordConnected.mp hJ₂_conv).out hx₂ hy₂J ⟨hxz, hz.2⟩)
+
+private lemma monotoneOn_nondecreasingBranch (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    MonotoneOn f^[n] (nondecreasingBranch f n x) := by
+  intro y₁ hy₁ y₂ hy₂ hle
+  obtain ⟨J₁, ⟨_, hJ₁_conv, hx₁, hJ₁_mono⟩, hy₁J⟩ := mem_iUnion₂.mp hy₁
+  obtain ⟨J₂, ⟨_, hJ₂_conv, hx₂, hJ₂_mono⟩, hy₂J⟩ := mem_iUnion₂.mp hy₂
+  exact monotoneOn_union_of_convex hJ₁_conv hJ₂_conv hx₁ hx₂ hJ₁_mono hJ₂_mono
+    (Or.inl hy₁J) (Or.inr hy₂J) hle
+
+private lemma antitoneOn_nonincreasingBranch (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    AntitoneOn f^[n] (nonincreasingBranch f n x) := by
+  intro y₁ hy₁ y₂ hy₂ hle
+  obtain ⟨J₁, ⟨_, hJ₁_conv, hx₁, hJ₁_anti⟩, hy₁J⟩ := mem_iUnion₂.mp hy₁
+  obtain ⟨J₂, ⟨_, hJ₂_conv, hx₂, hJ₂_anti⟩, hy₂J⟩ := mem_iUnion₂.mp hy₂
+  exact antitoneOn_union_of_convex hJ₁_conv hJ₂_conv hx₁ hx₂ hJ₁_anti hJ₂_anti
+    (Or.inl hy₁J) (Or.inr hy₂J) hle
+
+/-- Maximal branch-compatible convex neighborhood $U_n(x) \subseteq [0, 1]$ of $x \in \mathbb{R}$
+on which $f^n$ is monotone (`Dynamics.IsMonotoneOnSet`). It is the union of all convex subsets
+$J \subseteq [0, 1]$ containing $x$ on which $f^n$ is monotone and compatible with every convex
+monotone subset $K \subseteq [0, 1]$ containing $x$ (meaning $f^n$ remains monotone on
+$J \cup K$). Equivalently, $U_n(x)$ is the unique maximal convex monotone branch containing $x$
+when one exists, and the intersection of the maximal nondecreasing and nonincreasing branches
+otherwise, so $f^n$ is always monotone on $U_n(x)$. -/
 def monotoneNeighborhood (f : ℝ → ℝ) (n : ℕ) (x : ℝ) : Set ℝ :=
-  ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J), J
+  ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J ∧
+    ∀ K : Set ℝ, K ⊆ Icc 0 1 → Convex ℝ K → x ∈ K → IsMonotoneOnSet f^[n] K →
+      IsMonotoneOnSet f^[n] (J ∪ K)), J
 
 /-- Explicit unfolding equation for `Dynamics.monotoneNeighborhood`. -/
 lemma monotoneNeighborhood_def (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
     monotoneNeighborhood f n x =
-      ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J), J :=
+      ⋃ (J : Set ℝ) (_ : J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J ∧
+        ∀ K : Set ℝ, K ⊆ Icc 0 1 → Convex ℝ K → x ∈ K → IsMonotoneOnSet f^[n] K →
+          IsMonotoneOnSet f^[n] (J ∪ K)), J :=
   rfl
 
 /-- Membership characterization for `Dynamics.monotoneNeighborhood`. -/
 @[simp, grind =]
 lemma mem_monotoneNeighborhood_iff {f : ℝ → ℝ} {n : ℕ} {x y : ℝ} :
     y ∈ monotoneNeighborhood f n x ↔
-      ∃ J : Set ℝ, J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J ∧ y ∈ J := by
+      ∃ J : Set ℝ, J ⊆ Icc 0 1 ∧ Convex ℝ J ∧ x ∈ J ∧ IsMonotoneOnSet f^[n] J ∧
+        (∀ K : Set ℝ, K ⊆ Icc 0 1 → Convex ℝ K → x ∈ K → IsMonotoneOnSet f^[n] K →
+          IsMonotoneOnSet f^[n] (J ∪ K)) ∧ y ∈ J := by
   simp only [monotoneNeighborhood_def, mem_iUnion, exists_prop]
-  exact ⟨fun ⟨J, ⟨h1, h2, h3, h4⟩, hy⟩ ↦ ⟨J, h1, h2, h3, h4, hy⟩,
-    fun ⟨J, h1, h2, h3, h4, hy⟩ ↦ ⟨J, ⟨h1, h2, h3, h4⟩, hy⟩⟩
+  exact ⟨fun ⟨J, ⟨h1, h2, h3, h4, h5⟩, hy⟩ ↦ ⟨J, h1, h2, h3, h4, h5, hy⟩,
+    fun ⟨J, h1, h2, h3, h4, h5, hy⟩ ↦ ⟨J, ⟨h1, h2, h3, h4, h5⟩, hy⟩⟩
 
-/-- Every convex subset $J \subseteq [0, 1]$ containing $x$ on which $f^n$ is monotone lies in
-$U_n(x)$. -/
+/-- Every branch-compatible convex subset $J \subseteq [0, 1]$ containing $x$ on which $f^n$ is
+monotone lies in $U_n(x)$. -/
 lemma subset_monotoneNeighborhood {f : ℝ → ℝ} {n : ℕ} {x : ℝ} {J : Set ℝ}
     (hJ_sub : J ⊆ Icc 0 1) (hJ_conv : Convex ℝ J) (hx : x ∈ J)
-    (hmono : IsMonotoneOnSet f^[n] J) : J ⊆ monotoneNeighborhood f n x :=
-  fun _ hy ↦ mem_monotoneNeighborhood_iff.mpr ⟨J, hJ_sub, hJ_conv, hx, hmono, hy⟩
+    (hmono : IsMonotoneOnSet f^[n] J)
+    (hcompat : ∀ K : Set ℝ, K ⊆ Icc 0 1 → Convex ℝ K → x ∈ K → IsMonotoneOnSet f^[n] K →
+      IsMonotoneOnSet f^[n] (J ∪ K)) :
+    J ⊆ monotoneNeighborhood f n x :=
+  fun _ hy ↦ mem_monotoneNeighborhood_iff.mpr ⟨J, hJ_sub, hJ_conv, hx, hmono, hcompat, hy⟩
 
 /-- Every monotone branch neighborhood $U_n(x)$ is contained in $[0, 1]$. -/
 lemma monotoneNeighborhood_subset_Icc (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
@@ -354,40 +466,154 @@ lemma convex_monotoneNeighborhood (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
     Convex ℝ (monotoneNeighborhood f n x) := by
   rw [convex_iff_ordConnected]
   refine ⟨fun y₁ hy₁ y₂ hy₂ z hz ↦ ?_⟩
-  obtain ⟨J₁, hJ₁_sub, hJ₁_conv, hx₁, hJ₁_mono, hy₁J⟩ := mem_monotoneNeighborhood_iff.mp hy₁
-  obtain ⟨J₂, hJ₂_sub, hJ₂_conv, hx₂, hJ₂_mono, hy₂J⟩ := mem_monotoneNeighborhood_iff.mp hy₂
+  obtain ⟨J₁, hJ₁_sub, hJ₁_conv, hx₁, hJ₁_mono, hJ₁_compat, hy₁J⟩ :=
+    mem_monotoneNeighborhood_iff.mp hy₁
+  obtain ⟨J₂, hJ₂_sub, hJ₂_conv, hx₂, hJ₂_mono, hJ₂_compat, hy₂J⟩ :=
+    mem_monotoneNeighborhood_iff.mp hy₂
   rcases le_total z x with hzx | hxz
-  · exact subset_monotoneNeighborhood hJ₁_sub hJ₁_conv hx₁ hJ₁_mono
+  · exact subset_monotoneNeighborhood hJ₁_sub hJ₁_conv hx₁ hJ₁_mono hJ₁_compat
       ((convex_iff_ordConnected.mp hJ₁_conv).out hy₁J hx₁ ⟨hz.1, hzx⟩)
-  · exact subset_monotoneNeighborhood hJ₂_sub hJ₂_conv hx₂ hJ₂_mono
+  · exact subset_monotoneNeighborhood hJ₂_sub hJ₂_conv hx₂ hJ₂_mono hJ₂_compat
       ((convex_iff_ordConnected.mp hJ₂_conv).out hx₂ hy₂J ⟨hxz, hz.2⟩)
+
+/-- For every $f : \mathbb{R} \to \mathbb{R}$, $n \in \mathbb{N}$, and $x \in \mathbb{R}$, the
+iterate $f^n$ is monotone (`Dynamics.IsMonotoneOnSet`) on $U_n(x)$. -/
+lemma isMonotoneOnSet_monotoneNeighborhood (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    IsMonotoneOnSet f^[n] (monotoneNeighborhood f n x) := by
+  by_cases hx : x ∈ Icc 0 1
+  · by_cases hsub : nondecreasingBranch f n x ⊆ nonincreasingBranch f n x
+    · refine Or.inr ((antitoneOn_nonincreasingBranch f n x).mono fun y hy ↦ ?_)
+      obtain ⟨J, hJ_sub, hJ_conv, hxJ, hJ_mono, _, hyJ⟩ := mem_monotoneNeighborhood_iff.mp hy
+      rcases hJ_mono with hJ_inc | hJ_dec
+      · exact hsub (subset_nondecreasingBranch hJ_sub hJ_conv hxJ hJ_inc hyJ)
+      · exact subset_nonincreasingBranch hJ_sub hJ_conv hxJ hJ_dec hyJ
+    · refine Or.inl ((monotoneOn_nondecreasingBranch f n x).mono fun y hy ↦ ?_)
+      obtain ⟨J, hJ_sub, hJ_conv, hxJ, _, hJ_compat, hyJ⟩ := mem_monotoneNeighborhood_iff.mp hy
+      have hxU : x ∈ nondecreasingBranch f n x :=
+        subset_nondecreasingBranch (singleton_subset_iff.mpr hx) (convex_singleton x)
+          (mem_singleton x) (monotoneOn_singleton (f := f^[n])) (mem_singleton x)
+      have hU_mono := hJ_compat (nondecreasingBranch f n x) (nondecreasingBranch_subset_Icc f n x)
+        (convex_nondecreasingBranch f n x) hxU (Or.inl (monotoneOn_nondecreasingBranch f n x))
+      rcases hU_mono with hinc | hdec
+      · exact subset_nondecreasingBranch hJ_sub hJ_conv hxJ (hinc.mono subset_union_left) hyJ
+      · exact absurd (subset_nonincreasingBranch (nondecreasingBranch_subset_Icc f n x)
+          (convex_nondecreasingBranch f n x) hxU (hdec.mono subset_union_right)) hsub
+  · have hemp : monotoneNeighborhood f n x = ∅ := by
+      refine eq_empty_iff_forall_notMem.mpr fun y hy ↦ hx ?_
+      obtain ⟨J, hJ_sub, _, hxJ, _, _, _⟩ := mem_monotoneNeighborhood_iff.mp hy
+      exact hJ_sub hxJ
+    rw [hemp]
+    exact isMonotoneOnSet_of_subsingleton _ subsingleton_empty
 
 /-- For every $x \in [0, 1]$ and $n \in \mathbb{N}$, $x$ belongs to $U_n(x)$. -/
 lemma self_mem_monotoneNeighborhood (f : ℝ → ℝ) (n : ℕ) {x : ℝ} (hx : x ∈ Icc 0 1) :
-    x ∈ monotoneNeighborhood f n x :=
-  subset_monotoneNeighborhood (singleton_subset_iff.mpr hx) (convex_singleton x)
-    (mem_singleton x) (isMonotoneOnSet_singleton f^[n] x) (mem_singleton x)
+    x ∈ monotoneNeighborhood f n x := by
+  refine subset_monotoneNeighborhood (singleton_subset_iff.mpr hx) (convex_singleton x)
+    (mem_singleton x) (isMonotoneOnSet_singleton f^[n] x) (fun K _ _ hxK hK_mono ↦ ?_)
+    (mem_singleton x)
+  rwa [singleton_union, insert_eq_of_mem hxK]
 
 /-- If $x \notin [0, 1]$, then the monotone branch neighborhood $U_n(x)$ is empty. -/
 lemma monotoneNeighborhood_eq_empty_of_notMem (f : ℝ → ℝ) (n : ℕ) {x : ℝ} (hx : x ∉ Icc 0 1) :
     monotoneNeighborhood f n x = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun y hy ↦ hx ?_
-  obtain ⟨J, hJ_sub, _, hxJ, _, _⟩ := mem_monotoneNeighborhood_iff.mp hy
+  obtain ⟨J, hJ_sub, _, hxJ, _, _, _⟩ := mem_monotoneNeighborhood_iff.mp hy
   exact hJ_sub hxJ
+
+/-- If $f^n$ is monotone on all of $[0, 1]$, then $U_n(x) = [0, 1]$ for every $x \in [0, 1]$. -/
+lemma monotoneNeighborhood_eq_Icc_of_isMonotoneOnSet {f : ℝ → ℝ} {n : ℕ} {x : ℝ}
+    (hx : x ∈ Icc 0 1) (hmono : IsMonotoneOnSet f^[n] (Icc 0 1)) :
+    monotoneNeighborhood f n x = Icc 0 1 := by
+  refine Subset.antisymm (monotoneNeighborhood_subset_Icc f n x) ?_
+  refine subset_monotoneNeighborhood Subset.rfl (convex_Icc 0 1) hx hmono
+    fun K hK_sub _ _ _ ↦ ?_
+  rwa [union_eq_left.mpr hK_sub]
+
+/-- If $J \subseteq [0, 1]$ is a convex relative neighborhood of $x$ in $[0, 1]$ on which $f^n$
+is strictly increasing, then $J \subseteq U_n(x)$. -/
+lemma subset_monotoneNeighborhood_of_strictMonoOn {f : ℝ → ℝ} {n : ℕ} {x : ℝ} {J : Set ℝ}
+    (hJ_sub : J ⊆ Icc 0 1) (hJ_conv : Convex ℝ J) (hx : x ∈ J)
+    (hJ_nhds : J ∈ 𝓝[Icc 0 1] x) (hstrict : StrictMonoOn f^[n] J) :
+    J ⊆ monotoneNeighborhood f n x := by
+  refine subset_monotoneNeighborhood hJ_sub hJ_conv hx (Or.inl hstrict.monotoneOn) ?_
+  intro K hK_sub hK_conv hxK hK_mono
+  rcases hK_mono with hK_inc | hK_dec
+  · exact Or.inl (monotoneOn_union_of_convex hJ_conv hK_conv hx hxK hstrict.monotoneOn hK_inc)
+  · have hK_sub_J : K ⊆ J := by
+      intro y hyK
+      by_contra hyJ
+      have hyx : y ≠ x := fun h ↦ hyJ (h ▸ hx)
+      obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hJ_nhds
+      rcases lt_or_gt_of_ne hyx with hlt | hgt
+      · set z := max y (x - ε / 2)
+        have hzx : z < x := max_lt hlt (by linarith)
+        have hzK : z ∈ K :=
+          (convex_iff_ordConnected.mp hK_conv).out hyK hxK ⟨le_max_left _ _, hzx.le⟩
+        have hzJ : z ∈ J := hball ⟨by
+          rw [Metric.mem_ball, Real.dist_eq, abs_of_neg (sub_neg.mpr hzx)]
+          have : x - ε / 2 ≤ z := le_max_right _ _
+          linarith, hK_sub hzK⟩
+        exact (hstrict hzJ hx hzx).not_ge (hK_dec hzK hxK hzx.le)
+      · set z := min y (x + ε / 2)
+        have hxz : x < z := lt_min hgt (by linarith)
+        have hzK : z ∈ K :=
+          (convex_iff_ordConnected.mp hK_conv).out hxK hyK ⟨hxz.le, min_le_left _ _⟩
+        have hzJ : z ∈ J := hball ⟨by
+          rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr hxz)]
+          have : z ≤ x + ε / 2 := min_le_right _ _
+          linarith, hK_sub hzK⟩
+        exact (hstrict hx hzJ hxz).not_ge (hK_dec hxK hzK hxz.le)
+    rw [union_eq_left.mpr hK_sub_J]
+    exact Or.inl hstrict.monotoneOn
+
+/-- If $J \subseteq [0, 1]$ is a convex relative neighborhood of $x$ in $[0, 1]$ on which $f^n$
+is strictly decreasing, then $J \subseteq U_n(x)$. -/
+lemma subset_monotoneNeighborhood_of_strictAntiOn {f : ℝ → ℝ} {n : ℕ} {x : ℝ} {J : Set ℝ}
+    (hJ_sub : J ⊆ Icc 0 1) (hJ_conv : Convex ℝ J) (hx : x ∈ J)
+    (hJ_nhds : J ∈ 𝓝[Icc 0 1] x) (hstrict : StrictAntiOn f^[n] J) :
+    J ⊆ monotoneNeighborhood f n x := by
+  refine subset_monotoneNeighborhood hJ_sub hJ_conv hx (Or.inr hstrict.antitoneOn) ?_
+  intro K hK_sub hK_conv hxK hK_mono
+  rcases hK_mono with hK_inc | hK_dec
+  · have hK_sub_J : K ⊆ J := by
+      intro y hyK
+      by_contra hyJ
+      have hyx : y ≠ x := fun h ↦ hyJ (h ▸ hx)
+      obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hJ_nhds
+      rcases lt_or_gt_of_ne hyx with hlt | hgt
+      · set z := max y (x - ε / 2)
+        have hzx : z < x := max_lt hlt (by linarith)
+        have hzK : z ∈ K :=
+          (convex_iff_ordConnected.mp hK_conv).out hyK hxK ⟨le_max_left _ _, hzx.le⟩
+        have hzJ : z ∈ J := hball ⟨by
+          rw [Metric.mem_ball, Real.dist_eq, abs_of_neg (sub_neg.mpr hzx)]
+          have : x - ε / 2 ≤ z := le_max_right _ _
+          linarith, hK_sub hzK⟩
+        exact (hstrict hzJ hx hzx).not_ge (hK_inc hzK hxK hzx.le)
+      · set z := min y (x + ε / 2)
+        have hxz : x < z := lt_min hgt (by linarith)
+        have hzK : z ∈ K :=
+          (convex_iff_ordConnected.mp hK_conv).out hxK hyK ⟨hxz.le, min_le_left _ _⟩
+        have hzJ : z ∈ J := hball ⟨by
+          rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr hxz)]
+          have : z ≤ x + ε / 2 := min_le_right _ _
+          linarith, hK_sub hzK⟩
+        exact (hstrict hx hzJ hxz).not_ge (hK_inc hxK hzK hxz.le)
+    rw [union_eq_left.mpr hK_sub_J]
+    exact Or.inr hstrict.antitoneOn
+  · exact Or.inr (antitoneOn_union_of_convex hJ_conv hK_conv hx hxK hstrict.antitoneOn hK_dec)
 
 /-- At iterate $n = 0$, $U_0(x) = [0, 1]$ for every $x \in [0, 1]$. -/
 lemma monotoneNeighborhood_zero_of_mem (f : ℝ → ℝ) {x : ℝ} (hx : x ∈ Icc 0 1) :
     monotoneNeighborhood f 0 x = Icc 0 1 :=
-  Subset.antisymm (monotoneNeighborhood_subset_Icc f 0 x)
-    (subset_monotoneNeighborhood Subset.rfl (convex_Icc 0 1) hx (isMonotoneOnSet_id (Icc 0 1)))
+  monotoneNeighborhood_eq_Icc_of_isMonotoneOnSet hx (isMonotoneOnSet_id (Icc 0 1))
 
 /-- For the identity map on $\mathbb{R}$, $U_n(x) = [0, 1]$ for all $n$ and $x \in [0, 1]$. -/
 lemma monotoneNeighborhood_id_of_mem (n : ℕ) {x : ℝ} (hx : x ∈ Icc 0 1) :
-    monotoneNeighborhood id n x = Icc 0 1 := by
-  refine Subset.antisymm (monotoneNeighborhood_subset_Icc id n x) ?_
-  refine subset_monotoneNeighborhood Subset.rfl (convex_Icc 0 1) hx ?_
-  rw [Function.iterate_id]
-  exact isMonotoneOnSet_id (Icc 0 1)
+    monotoneNeighborhood id n x = Icc 0 1 :=
+  monotoneNeighborhood_eq_Icc_of_isMonotoneOnSet hx (by
+    rw [Function.iterate_id]
+    exact isMonotoneOnSet_id (Icc 0 1))
 
 private lemma iterate_const_succ (c : ℝ) (n : ℕ) :
     (fun _ : ℝ ↦ c)^[n + 1] = fun _ ↦ c :=
@@ -398,10 +624,110 @@ lemma monotoneNeighborhood_const_of_mem (c : ℝ) (n : ℕ) {x : ℝ} (hx : x �
     monotoneNeighborhood (fun _ ↦ c) n x = Icc 0 1 := by
   rcases n with _ | n
   · exact monotoneNeighborhood_zero_of_mem _ hx
-  · refine Subset.antisymm (monotoneNeighborhood_subset_Icc _ (n + 1) x) ?_
-    refine subset_monotoneNeighborhood Subset.rfl (convex_Icc 0 1) hx ?_
-    rw [iterate_const_succ]
-    exact isMonotoneOnSet_const c (Icc 0 1)
+  · exact monotoneNeighborhood_eq_Icc_of_isMonotoneOnSet hx (by
+      rw [iterate_const_succ]
+      exact isMonotoneOnSet_const c (Icc 0 1))
+
+/-- At the turning point $x = 1 / 2$ of the standard tent map, $U_1(1 / 2) = \{1 / 2\}$ because
+the increasing branch $[0, 1 / 2]$ and decreasing branch $[1 / 2, 1]$ cannot be combined into a
+single monotone neighborhood. -/
+lemma monotoneNeighborhood_tentMap_one_half :
+    monotoneNeighborhood tentMap 1 (1 / 2) = {1 / 2} := by
+  refine Subset.antisymm ?_
+    (singleton_subset_iff.mpr (self_mem_monotoneNeighborhood tentMap 1 ⟨by norm_num, by norm_num⟩))
+  intro y hy
+  obtain ⟨J, hJ_sub, _, _, _, hJ_compat, hyJ⟩ := mem_monotoneNeighborhood_iff.mp hy
+  have h1 : y ≤ 1 / 2 := by
+    by_contra hgt
+    push Not at hgt
+    have hK := hJ_compat (Icc 0 (1 / 2)) (Icc_subset_Icc_right (by norm_num))
+      (convex_Icc 0 (1 / 2)) ⟨by norm_num, le_rfl⟩
+      (Or.inl (by simpa only [Function.iterate_one] using strictMonoOn_tentMap_left.monotoneOn))
+    rcases hK with hinc | hdec
+    · have hle := hinc (Or.inr ⟨by norm_num, le_rfl⟩) (Or.inl hyJ) hgt.le
+      simp only [Function.iterate_one] at hle
+      exact (strictAntiOn_tentMap_right ⟨le_rfl, by norm_num⟩ ⟨hgt.le, (hJ_sub hyJ).2⟩ hgt).not_ge
+        hle
+    · have hle := hdec (Or.inr ⟨le_rfl, by norm_num⟩) (Or.inr ⟨by norm_num, le_rfl⟩)
+        (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      simp only [Function.iterate_one, tentMap_zero, tentMap_half] at hle
+      linarith
+  have h2 : 1 / 2 ≤ y := by
+    by_contra hlt
+    push Not at hlt
+    have hK := hJ_compat (Icc (1 / 2) 1) (Icc_subset_Icc_left (by norm_num))
+      (convex_Icc (1 / 2) 1) ⟨le_rfl, by norm_num⟩
+      (Or.inr (by simpa only [Function.iterate_one] using strictAntiOn_tentMap_right.antitoneOn))
+    rcases hK with hinc | hdec
+    · have hle := hinc (Or.inr ⟨le_rfl, by norm_num⟩) (Or.inr ⟨by norm_num, le_rfl⟩)
+        (by norm_num : (1 / 2 : ℝ) ≤ 1)
+      simp only [Function.iterate_one, tentMap_half, tentMap_one] at hle
+      linarith
+    · have hle := hdec (Or.inl hyJ) (Or.inr ⟨le_rfl, by norm_num⟩) hlt.le
+      simp only [Function.iterate_one] at hle
+      exact (strictMonoOn_tentMap_left ⟨(hJ_sub hyJ).1, hlt.le⟩ ⟨by norm_num, le_rfl⟩ hlt).not_ge
+        hle
+  exact mem_singleton_iff.mpr (le_antisymm h1 h2)
+
+/-- For $x \in [0, 1 / 2)$, the first-iterate monotone neighborhood of the standard tent map is
+$U_1(x) = [0, 1 / 2]$. -/
+lemma monotoneNeighborhood_tentMap_one_of_mem_Ico {x : ℝ} (hx : x ∈ Ico 0 (1 / 2)) :
+    monotoneNeighborhood tentMap 1 x = Icc 0 (1 / 2) := by
+  refine Subset.antisymm ?_ ?_
+  · intro y hy
+    have hy01 : y ∈ Icc 0 1 := monotoneNeighborhood_subset_Icc tentMap 1 x hy
+    refine ⟨hy01.1, ?_⟩
+    by_contra hgt
+    push Not at hgt
+    have hxU : x ∈ monotoneNeighborhood tentMap 1 x :=
+      self_mem_monotoneNeighborhood tentMap 1 ⟨hx.1, hx.2.le.trans (by norm_num)⟩
+    have hhalfU : (1 / 2 : ℝ) ∈ monotoneNeighborhood tentMap 1 x :=
+      (convex_iff_ordConnected.mp (convex_monotoneNeighborhood tentMap 1 x)).out
+        hxU hy ⟨hx.2.le, hgt.le⟩
+    rcases isMonotoneOnSet_monotoneNeighborhood tentMap 1 x with hinc | hdec
+    · have hle := hinc hhalfU hy hgt.le
+      simp only [Function.iterate_one] at hle
+      exact (strictAntiOn_tentMap_right ⟨le_rfl, by norm_num⟩ ⟨hgt.le, hy01.2⟩ hgt).not_ge hle
+    · have hle := hdec hxU hhalfU hx.2.le
+      simp only [Function.iterate_one] at hle
+      exact (strictMonoOn_tentMap_left ⟨hx.1, hx.2.le⟩ ⟨by norm_num, le_rfl⟩ hx.2).not_ge hle
+  · refine subset_monotoneNeighborhood_of_strictMonoOn (Icc_subset_Icc_right (by norm_num))
+      (convex_Icc 0 (1 / 2)) ⟨hx.1, hx.2.le⟩ ?_
+      (by simpa only [Function.iterate_one] using strictMonoOn_tentMap_left)
+    rw [Metric.mem_nhdsWithin_iff]
+    refine ⟨1 / 2 - x, sub_pos.mpr hx.2, fun z ⟨hz_ball, hz01⟩ ↦ ⟨hz01.1, ?_⟩⟩
+    rw [Metric.mem_ball, Real.dist_eq] at hz_ball
+    linarith [(abs_lt.mp hz_ball).2]
+
+/-- For $x \in (1 / 2, 1]$, the first-iterate monotone neighborhood of the standard tent map is
+$U_1(x) = [1 / 2, 1]$. -/
+lemma monotoneNeighborhood_tentMap_one_of_mem_Ioc {x : ℝ} (hx : x ∈ Ioc (1 / 2) 1) :
+    monotoneNeighborhood tentMap 1 x = Icc (1 / 2) 1 := by
+  refine Subset.antisymm ?_ ?_
+  · intro y hy
+    have hy01 : y ∈ Icc 0 1 := monotoneNeighborhood_subset_Icc tentMap 1 x hy
+    refine ⟨?_, hy01.2⟩
+    by_contra hlt
+    push Not at hlt
+    have hxU : x ∈ monotoneNeighborhood tentMap 1 x :=
+      self_mem_monotoneNeighborhood tentMap 1 ⟨(by norm_num : (0 : ℝ) ≤ 1 / 2).trans hx.1.le, hx.2⟩
+    have hhalfU : (1 / 2 : ℝ) ∈ monotoneNeighborhood tentMap 1 x :=
+      (convex_iff_ordConnected.mp (convex_monotoneNeighborhood tentMap 1 x)).out
+        hy hxU ⟨hlt.le, hx.1.le⟩
+    rcases isMonotoneOnSet_monotoneNeighborhood tentMap 1 x with hinc | hdec
+    · have hle := hinc hhalfU hxU hx.1.le
+      simp only [Function.iterate_one] at hle
+      exact (strictAntiOn_tentMap_right ⟨le_rfl, by norm_num⟩ ⟨hx.1.le, hx.2⟩ hx.1).not_ge hle
+    · have hle := hdec hy hhalfU hlt.le
+      simp only [Function.iterate_one] at hle
+      exact (strictMonoOn_tentMap_left ⟨hy01.1, hlt.le⟩ ⟨by norm_num, le_rfl⟩ hlt).not_ge hle
+  · refine subset_monotoneNeighborhood_of_strictAntiOn (Icc_subset_Icc_left (by norm_num))
+      (convex_Icc (1 / 2) 1) ⟨hx.1.le, hx.2⟩ ?_
+      (by simpa only [Function.iterate_one] using strictAntiOn_tentMap_right)
+    rw [Metric.mem_nhdsWithin_iff]
+    refine ⟨x - 1 / 2, sub_pos.mpr hx.1, fun z ⟨hz_ball, hz01⟩ ↦ ⟨?_, hz01.2⟩⟩
+    rw [Metric.mem_ball, Real.dist_eq] at hz_ball
+    linarith [(abs_lt.mp hz_ball).1]
 
 /-- When $f([0, 1]) \subseteq [0, 1]$, the image $f^n(U_n(x))$ is contained in $[0, 1]$. -/
 lemma image_monotoneNeighborhood_subset_Icc {f : ℝ → ℝ} (hI : MapsTo f (Icc 0 1) (Icc 0 1))
@@ -476,6 +802,12 @@ lemma monotoneBranchRadius_const_zero_succ (n : ℕ) (x : ℝ) :
   · rw [monotoneBranchRadius_def, monotoneNeighborhood_eq_empty_of_notMem _ (n + 1) hx,
       iterate_const_succ, image_empty, Real.sInf_empty, Real.sSup_empty, sub_self, abs_zero,
       max_self]
+
+/-- At the turning point $x = 1 / 2$ of the standard tent map, $R_1(1 / 2) = 0$. -/
+lemma monotoneBranchRadius_tentMap_one_half :
+    monotoneBranchRadius tentMap 1 (1 / 2) = 0 := by
+  rw [monotoneBranchRadius_def, monotoneNeighborhood_tentMap_one_half, image_singleton,
+    csInf_singleton, csSup_singleton, sub_self, abs_zero, max_self]
 
 /-- When $f([0, 1]) \subseteq [0, 1]$ and $x \in [0, 1]$, we have $R_n(x) \le 1$. -/
 lemma monotoneBranchRadius_le_one {f : ℝ → ℝ} (hfI : MapsTo f (Icc 0 1) (Icc 0 1)) (n : ℕ)
@@ -678,6 +1010,28 @@ lemma IsAffineOnIcc.isMonotoneOnSet {g : ℝ → ℝ} {a b : ℝ} (hg : IsAffine
     intro x hx y hy hxy
     rw [h_eq x hx, h_eq y hy]
     linarith [mul_nonneg hpos.le (sub_nonneg.mpr hxy)]
+
+/-- If $f^n$ is affine with non-zero slope on $[a, b] \subseteq [0, 1]$ and $[a, b]$ is a relative
+neighborhood of $x \in [a, b]$ in $[0, 1]$ (in particular whenever $x \in (a, b)$), then
+$[a, b] \subseteq U_n(x)$. -/
+lemma IsAffineOnIcc.Icc_subset_monotoneNeighborhood {f : ℝ → ℝ} {n : ℕ} {a b x : ℝ}
+    (hg : IsAffineOnIcc f^[n] a b) (hsub : Set.Icc a b ⊆ Set.Icc 0 1)
+    (hx : x ∈ Set.Icc a b) (hnhds : Set.Icc a b ∈ nhdsWithin x (Set.Icc 0 1)) :
+    Set.Icc a b ⊆ monotoneNeighborhood f n x := by
+  obtain ⟨s, hs, h_eq⟩ := hg
+  rcases lt_or_gt_of_ne hs with hneg | hpos
+  · refine subset_monotoneNeighborhood_of_strictAntiOn hsub (convex_Icc a b) hx hnhds ?_
+    intro u hu v hv huv
+    rw [h_eq u hu, h_eq v hv]
+    have hmul : s * (v - a) < s * (u - a) :=
+      mul_lt_mul_of_neg_left (sub_lt_sub_right huv a) hneg
+    linarith
+  · refine subset_monotoneNeighborhood_of_strictMonoOn hsub (convex_Icc a b) hx hnhds ?_
+    intro u hu v hv huv
+    rw [h_eq u hu, h_eq v hv]
+    have hmul : s * (u - a) < s * (v - a) :=
+      mul_lt_mul_of_pos_left (sub_lt_sub_right huv a) hpos
+    linarith
 
 /-- Restriction of an affine branch on $[a, b]$ to $[a', b'] \subseteq [a, b]$ ($a' \le b'$)
 remains affine with non-zero slope. -/

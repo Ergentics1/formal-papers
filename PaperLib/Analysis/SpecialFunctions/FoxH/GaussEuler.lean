@@ -2,8 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.FractionalDerivative
 public import PaperLib.Analysis.SpecialFunctions.Wright
-
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Multiplication
 
 /-!
 # Gauss's Multiplication Formula, Riemann–Liouville Scaling, and Euler–Cauchy Factorization
@@ -11,11 +10,10 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
 Establishes four foundational special-function and differential-operator tools underlying the
 generalized Wright (Fox–Wright) series ${}_p\Psi_q$ and Fox $H$-functions $H_{p,q}^{m,l}$:
 
-1. **Gauss's multiplication formula** for Euler's Gamma function on $(0, \infty)$ (via the
-   Bohr–Mollerup characterization `Real.eq_Gamma_of_log_convex` and continuous Stirling asymptotics
-   `TauCeti.abs_log_norm_Gamma_sub_stirling_le`), extended by analytic continuation of the entire
-   reciprocal Gamma function to all $z \in \mathbb{C}$, together with pole-equivalence and the
-   $1$-indexed shifted Gamma ratio identity;
+1. **Gauss's multiplication formula** corollaries built on `TauCeti`'s
+   `Real.prod_Gamma_add_div` and `Complex.prod_Gamma_add_div`: the entire reciprocal Gamma
+   multiplication formula, pole-equivalence, $r = 1, 2$ specializations, and the $1$-indexed
+   shifted Gamma ratio identity;
 2. **Shifted Gamma step-product identity** relating $\prod_{i=1}^m \Gamma(i/a + b + 1)$ to
    $\prod_{i=1}^m \Gamma(i/a + b)$ over $\mathbb{C}$ and $\mathbb{R}$;
 3. **Positive-dilation scaling laws** for left-sided Riemann–Liouville fractional integrability,
@@ -29,13 +27,13 @@ generalized Wright (Fox–Wright) series ${}_p\Psi_q$ and Fox $H$-functions $H_{
 
 ## Main declarations
 
-- `Real.prod_Gamma_add_div`, `Real.prod_Gamma_add_div_one`, `Real.prod_Gamma_add_div_two`:
-  Gauss's multiplication formula on $(0, \infty)$ and specializations at $r = 1, 2$.
+- `Real.prod_Gamma_add_div_one`, `Real.prod_Gamma_add_div_two`:
+  specializations of `Real.prod_Gamma_add_div` at $r = 1, 2$ on $(0, \infty)$.
 - `Complex.prod_inv_Gamma_add_div`, `Complex.mul_ne_neg_natCast_iff_forall_add_div`,
-  `Complex.prod_Gamma_add_div`, `Complex.prod_inv_Gamma_add_div_one`,
-  `Complex.prod_Gamma_add_div_two`, `Complex.prod_Gamma_add_one_div_sub_div_Gamma`:
-  entire reciprocal and meromorphic complex Gauss multiplication formulas, pole equivalence, and
-  $1$-indexed shifted Gamma ratio corollary.
+  `Complex.prod_inv_Gamma_add_div_one`, `Complex.prod_Gamma_add_div_two`,
+  `Complex.prod_Gamma_add_one_div_sub_div_Gamma`:
+  entire reciprocal complex Gauss multiplication formula, pole equivalence, $r = 1, 2$
+  specializations, and $1$-indexed shifted Gamma ratio corollary.
 - `Complex.inv_Gamma_add_nat_mul_prod_Gamma_add_one`,
   `Complex.inv_Gamma_add_nat_mul_prod_fin_Gamma_add_one`,
   `Real.inv_Gamma_add_nat_mul_prod_Gamma_add_one`,
@@ -74,239 +72,18 @@ namespace Real
 
 section GaussMultiplication
 
-private noncomputable def gaussConst (r : ℕ) : ℝ :=
-  (r : ℝ) ^ (1 / 2 : ℝ) * ∏ j ∈ Finset.range r, Real.Gamma ((1 + (j : ℝ)) / (r : ℝ))
-
-private noncomputable def gaussAux (r : ℕ) (s : ℝ) : ℝ :=
-  (gaussConst r)⁻¹ * (r : ℝ) ^ (s - 1 / 2) *
-    ∏ j ∈ Finset.range r, Real.Gamma ((s + (j : ℝ)) / (r : ℝ))
-
-private lemma gaussConst_pos {r : ℕ} (hr : 1 ≤ r) : 0 < gaussConst r := by
-  have hr_pos : 0 < (r : ℝ) := by positivity
-  exact mul_pos (rpow_pos_of_pos hr_pos _)
-    (Finset.prod_pos fun j _ ↦ Gamma_pos_of_pos (div_pos (by positivity) hr_pos))
-
-private lemma gaussAux_pos {r : ℕ} (hr : 1 ≤ r) {s : ℝ} (hs : 0 < s) : 0 < gaussAux r s := by
-  have hr_pos : 0 < (r : ℝ) := by positivity
-  refine mul_pos (mul_pos (inv_pos.mpr (gaussConst_pos hr)) (rpow_pos_of_pos hr_pos _))
-    (Finset.prod_pos fun j _ ↦ ?_)
-  exact Gamma_pos_of_pos (div_pos (add_pos_of_pos_of_nonneg hs (Nat.cast_nonneg j)) hr_pos)
-
-private lemma gaussAux_one {r : ℕ} (hr : 1 ≤ r) : gaussAux r 1 = 1 := by
-  simp only [gaussAux, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
-  rw [mul_assoc, ← gaussConst, inv_mul_cancel₀ (gaussConst_pos hr).ne']
-
-private lemma gaussAux_add_one {r : ℕ} (hr : 1 ≤ r) {s : ℝ} (hs : 0 < s) :
-    gaussAux r (s + 1) = s * gaussAux r s := by
-  rcases r with _ | m
-  · omega
-  have hr_pos : 0 < ((m + 1 : ℕ) : ℝ) := by positivity
-  let F : ℕ → ℝ := fun j ↦ Real.Gamma ((s + (j : ℝ)) / ((m + 1 : ℕ) : ℝ))
-  have hshift : (∏ j ∈ Finset.range (m + 1),
-      Real.Gamma ((s + 1 + (j : ℝ)) / ((m + 1 : ℕ) : ℝ))) =
-      ∏ j ∈ Finset.range (m + 1), F (j + 1) :=
-    Finset.prod_congr rfl fun j _ ↦ by simp only [F, Nat.cast_add, Nat.cast_one]; ring_nf
-  have hFm : F (m + 1) = (s / ((m + 1 : ℕ) : ℝ)) * F 0 := by
-    simp only [F, Nat.cast_zero, add_zero]
-    rw [add_div, div_self hr_pos.ne', Gamma_add_one (div_pos hs hr_pos).ne']
-  have hprod : (∏ j ∈ Finset.range (m + 1), F (j + 1)) =
-      (s / ((m + 1 : ℕ) : ℝ)) * ∏ j ∈ Finset.range (m + 1), F j := by
-    rw [Finset.prod_range_succ (fun j ↦ F (j + 1)) m, hFm, Finset.prod_range_succ' F m]; ring
-  simp only [gaussAux]
-  rw [hshift, hprod, show s + 1 - 1 / 2 = (s - 1 / 2) + 1 by ring, rpow_add hr_pos, rpow_one]
-  calc (gaussConst (m + 1))⁻¹ * (((m + 1 : ℕ) : ℝ) ^ (s - 1 / 2) * ((m + 1 : ℕ) : ℝ)) *
-        (s / ((m + 1 : ℕ) : ℝ) * ∏ j ∈ Finset.range (m + 1), F j)
-      = (((m + 1 : ℕ) : ℝ) * (s / ((m + 1 : ℕ) : ℝ))) *
-        ((gaussConst (m + 1))⁻¹ * ((m + 1 : ℕ) : ℝ) ^ (s - 1 / 2) *
-          ∏ j ∈ Finset.range (m + 1), F j) := by ring
-    _ = s * ((gaussConst (m + 1))⁻¹ * ((m + 1 : ℕ) : ℝ) ^ (s - 1 / 2) *
-          ∏ j ∈ Finset.range (m + 1), F j) := by rw [mul_div_cancel₀ _ hr_pos.ne']
-
-private lemma convexOn_log_Gamma_shift_div {c d : ℝ} (hc : 0 ≤ c) (hd : 0 < d) :
-    ConvexOn ℝ (Ioi (0 : ℝ)) (fun s ↦ Real.log (Real.Gamma ((s + c) / d))) := by
-  refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  have hu : (x + c) / d ∈ Ioi (0 : ℝ) := div_pos (add_pos_of_pos_of_nonneg hx hc) hd
-  have hv : (y + c) / d ∈ Ioi (0 : ℝ) := div_pos (add_pos_of_pos_of_nonneg hy hc) hd
-  have hlin : (a • x + b • y + c) / d = a • ((x + c) / d) + b • ((y + c) / d) := by
-    simp only [smul_eq_mul]
-    calc (a * x + b * y + c) / d = (a * x + b * y + (a + b) * c) / d := by rw [hab, one_mul]
-      _ = a * ((x + c) / d) + b * ((y + c) / d) := by ring
-  simpa only [Function.comp_apply, hlin] using convexOn_log_Gamma.2 hu hv ha hb hab
-
-private lemma convexOn_log_gaussAux {r : ℕ} (hr : 1 ≤ r) :
-    ConvexOn ℝ (Ioi (0 : ℝ)) (Real.log ∘ gaussAux r) := by
-  have hr_pos : 0 < (r : ℝ) := by positivity
-  have hEq : EqOn (Real.log ∘ gaussAux r)
-      (fun s ↦ (-Real.log (gaussConst r) + (s - 1 / 2) * Real.log (r : ℝ)) +
-        ∑ j ∈ Finset.range r, Real.log (Real.Gamma ((s + (j : ℝ)) / (r : ℝ))))
-      (Ioi (0 : ℝ)) := by
-    intro s hs
-    have h1 : (gaussConst r)⁻¹ ≠ 0 := inv_ne_zero (gaussConst_pos hr).ne'
-    have h2 : (r : ℝ) ^ (s - 1 / 2) ≠ 0 := (rpow_pos_of_pos hr_pos _).ne'
-    have h3 : ∀ j ∈ Finset.range r, Real.Gamma ((s + (j : ℝ)) / (r : ℝ)) ≠ 0 := fun j _ ↦
-      (Gamma_pos_of_pos (div_pos (add_pos_of_pos_of_nonneg hs (Nat.cast_nonneg j)) hr_pos)).ne'
-    simp only [Function.comp_apply, gaussAux]
-    rw [log_mul (mul_ne_zero h1 h2) (Finset.prod_ne_zero_iff.mpr h3), log_mul h1 h2, log_inv,
-      log_rpow hr_pos, Real.log_prod h3]
-  have haff : ConvexOn ℝ (Ioi (0 : ℝ))
-      (fun s ↦ -Real.log (gaussConst r) + (s - 1 / 2) * Real.log (r : ℝ)) := by
-    refine ⟨convex_Ioi 0, fun x _ y _ a b _ _ hab ↦ le_of_eq ?_⟩
-    simp only [smul_eq_mul]
-    linear_combination (Real.log (gaussConst r) + 1 / 2 * Real.log (r : ℝ)) * hab
-  have hsum : ∀ n : ℕ, ConvexOn ℝ (Ioi (0 : ℝ))
-      (fun s ↦ ∑ j ∈ Finset.range n, Real.log (Real.Gamma ((s + (j : ℝ)) / (r : ℝ)))) := by
-    intro n
-    induction n with
-    | zero => simpa using convexOn_const (0 : ℝ) (convex_Ioi 0)
-    | succ n ih =>
-      exact (ih.add (convexOn_log_Gamma_shift_div (Nat.cast_nonneg n) hr_pos)).congr
-        fun s _ ↦ by simp [Finset.sum_range_succ]
-  exact (haff.add (hsum r)).congr hEq.symm
-
-private lemma gaussAux_eq_Gamma {r : ℕ} (hr : 1 ≤ r) {s : ℝ} (hs : 0 < s) :
-    gaussAux r s = Real.Gamma s :=
-  eq_Gamma_of_log_convex (convexOn_log_gaussAux hr)
-    (gaussAux_add_one hr) (gaussAux_pos hr) (gaussAux_one hr) hs
-
-private lemma prod_Gamma_add_div_eq_gaussConst {r : ℕ} (hr : 1 ≤ r) {x : ℝ} (hx : 0 < x) :
-    (∏ j ∈ Finset.range r, Real.Gamma (x + (j : ℝ) / (r : ℝ))) =
-      gaussConst r * (r : ℝ) ^ ((1 : ℝ) / 2 - (r : ℝ) * x) * Real.Gamma ((r : ℝ) * x) := by
-  have hr_pos : 0 < (r : ℝ) := by positivity
-  have hbm := gaussAux_eq_Gamma hr (mul_pos hr_pos hx)
-  simp only [gaussAux] at hbm
-  have hprod_eq : (∏ j ∈ Finset.range r, Real.Gamma (((r : ℝ) * x + (j : ℝ)) / (r : ℝ))) =
-      ∏ j ∈ Finset.range r, Real.Gamma (x + (j : ℝ) / (r : ℝ)) :=
-    Finset.prod_congr rfl fun j _ ↦ by rw [add_div, mul_div_cancel_left₀ x hr_pos.ne']
-  rw [hprod_eq] at hbm
-  rw [← hbm, ← mul_assoc, ← mul_assoc, mul_right_comm (gaussConst r) _ (gaussConst r)⁻¹,
-    mul_inv_cancel₀ (gaussConst_pos hr).ne', one_mul, ← rpow_add hr_pos,
-    show (1 : ℝ) / 2 - (r : ℝ) * x + ((r : ℝ) * x - 1 / 2) = 0 by ring, rpow_zero, one_mul]
-
-private lemma two_mul_sum_range_cast (n : ℕ) :
-    2 * (∑ j ∈ Finset.range n, (j : ℝ)) = (n : ℝ) * ((n : ℝ) - 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, mul_add, ih, Nat.cast_add, Nat.cast_one]; ring
-
-private lemma sum_range_div_self {r : ℕ} (hr : 1 ≤ r) :
-    (∑ j ∈ Finset.range r, (j : ℝ) / (r : ℝ)) = ((r : ℝ) - 1) / 2 := by
-  have hr_pos : (r : ℝ) ≠ 0 := by positivity
-  rw [← Finset.sum_div]
-  apply mul_left_cancel₀ (two_ne_zero' ℝ)
-  rw [← mul_div_assoc, two_mul_sum_range_cast, mul_div_cancel_left₀ _ hr_pos]; ring
-
-private noncomputable def realStirlingErr (t : ℝ) : ℝ :=
-  Real.log (Real.Gamma t) - ((t - 1 / 2) * Real.log t - t + Real.log (2 * Real.pi) / 2)
-
-private lemma abs_realStirlingErr_le {t : ℝ} (ht : 0 < t) : |realStirlingErr t| ≤ 2 / t := by
-  have harg : (t : ℂ).arg = 0 := Complex.arg_ofReal_of_nonneg ht.le
-  have hs_sec : |(t : ℂ).arg| ≤ Real.pi - Real.pi / 2 := by rw [harg, abs_zero]; linarith [pi_pos]
-  have h := TauCeti.abs_log_norm_Gamma_sub_stirling_le (by positivity) (half_lt_self pi_pos)
-    hs_sec (Complex.ofReal_ne_zero.mpr ht.ne')
-  rw [Complex.Gamma_ofReal, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
-    Real.norm_eq_abs, abs_of_pos (Gamma_pos_of_pos ht), abs_of_pos ht, harg,
-    Complex.ofReal_re, Complex.ofReal_im, Real.cos_pi_div_two] at h
-  simpa [realStirlingErr] using h
-
-private lemma tendsto_realStirlingErr_atTop : Tendsto realStirlingErr atTop (𝓝 0) := by
-  refine squeeze_zero_norm' (a := fun t : ℝ ↦ 2 / t) ?_ (tendsto_const_nhds.div_atTop tendsto_id)
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  exact (Real.norm_eq_abs _).trans_le (abs_realStirlingErr_le ht)
-
-private lemma log_gaussConst_eq {r : ℕ} (hr : 1 ≤ r) :
-    Real.log (gaussConst r) = ((r : ℝ) - 1) / 2 * Real.log (2 * Real.pi) := by
-  have hr_pos : 0 < (r : ℝ) := by positivity
-  let c : ℕ → ℝ := fun j ↦ (j : ℝ) / (r : ℝ)
-  have hsum_c : (∑ j ∈ Finset.range r, c j) = ((r : ℝ) - 1) / 2 := sum_range_div_self hr
-  let rem : ℝ → ℝ := fun x ↦
-    (∑ j ∈ Finset.range r, (x * Real.log (1 + c j / x) - c j +
-      (c j - 1 / 2) * Real.log (1 + c j / x) + realStirlingErr (x + c j))) -
-      realStirlingErr ((r : ℝ) * x)
-  have hconst : ∀ᶠ x : ℝ in atTop,
-      Real.log (gaussConst r) = ((r : ℝ) - 1) / 2 * Real.log (2 * Real.pi) + rem x := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    have hrx : 0 < (r : ℝ) * x := mul_pos hr_pos hx
-    have hprod_pos : ∀ j ∈ Finset.range r, 0 < Real.Gamma (x + c j) := fun j _ ↦
-      Gamma_pos_of_pos (add_pos_of_pos_of_nonneg hx (div_nonneg (Nat.cast_nonneg j) hr_pos.le))
-    have hlog := congr_arg Real.log (prod_Gamma_add_div_eq_gaussConst hr hx)
-    rw [Real.log_prod fun j hj ↦ (hprod_pos j hj).ne',
-      log_mul (mul_ne_zero (gaussConst_pos hr).ne' (rpow_pos_of_pos hr_pos _).ne')
-        (Gamma_pos_of_pos hrx).ne',
-      log_mul (gaussConst_pos hr).ne' (rpow_pos_of_pos hr_pos _).ne', log_rpow hr_pos] at hlog
-    have hE (t : ℝ) : Real.log (Real.Gamma t) =
-        (t - 1 / 2) * Real.log t - t + Real.log (2 * Real.pi) / 2 + realStirlingErr t := by
-      simp [realStirlingErr]
-    have hsum_expand : (∑ j ∈ Finset.range r, Real.log (Real.Gamma (x + c j))) =
-        (∑ j ∈ Finset.range r, (x + c j - 1 / 2)) * Real.log x - (r : ℝ) * x +
-          (r : ℝ) * (Real.log (2 * Real.pi) / 2) +
-          ∑ j ∈ Finset.range r, (x * Real.log (1 + c j / x) - c j +
-            (c j - 1 / 2) * Real.log (1 + c j / x) + realStirlingErr (x + c j)) := by
-      have h1 : ∀ j ∈ Finset.range r, Real.log (Real.Gamma (x + c j)) =
-          (x + c j - 1 / 2) * Real.log x - x + Real.log (2 * Real.pi) / 2 +
-            (x * Real.log (1 + c j / x) - c j +
-              (c j - 1 / 2) * Real.log (1 + c j / x) + realStirlingErr (x + c j)) := by
-        intro j _
-        have hcj : 0 ≤ c j := div_nonneg (Nat.cast_nonneg j) hr_pos.le
-        have hxc : x + c j = x * (1 + c j / x) := by field_simp [hx.ne']
-        rw [hE (x + c j), hxc, log_mul hx.ne' (by positivity), ← hxc]; ring
-      rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_add_distrib,
-        Finset.sum_sub_distrib, ← Finset.sum_mul, Finset.sum_const, Finset.sum_const,
-        Finset.card_range, nsmul_eq_mul, nsmul_eq_mul]
-    have hcoef_logx : (∑ j ∈ Finset.range r, (x + c j - 1 / 2)) = (r : ℝ) * x - 1 / 2 := by
-      rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.sum_const,
-        Finset.card_range, nsmul_eq_mul, nsmul_eq_mul, hsum_c]; ring
-    rw [hsum_expand, hcoef_logx, hE ((r : ℝ) * x), log_mul hr_pos.ne' hx.ne'] at hlog
-    dsimp only [rem]; linarith
-  have hrem_zero : Tendsto rem atTop (𝓝 0) := by
-    have hterm (j : ℕ) : Tendsto (fun x : ℝ ↦ x * Real.log (1 + c j / x) - c j +
-        (c j - 1 / 2) * Real.log (1 + c j / x) + realStirlingErr (x + c j)) atTop (𝓝 0) := by
-      have h1 := tendsto_mul_log_one_add_div_atTop (c j)
-      have hc_lim : Tendsto (fun x : ℝ ↦ 1 + c j / x) atTop (𝓝 (1 + 0)) :=
-        tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
-      have h2 : Tendsto (fun x : ℝ ↦ Real.log (1 + c j / x)) atTop (𝓝 0) := by
-        simpa only [add_zero, log_one, Function.comp_def] using
-          (continuousAt_log (by norm_num : (1 : ℝ) + 0 ≠ 0)).tendsto.comp hc_lim
-      have h3 := tendsto_realStirlingErr_atTop.comp
-        (tendsto_atTop_add_const_right atTop (c j) tendsto_id)
-      simpa using ((h1.sub_const (c j)).add (h2.const_mul (c j - 1 / 2))).add h3
-    have hsum0 : ∀ n : ℕ, Tendsto (fun x : ℝ ↦ ∑ j ∈ Finset.range n,
-        (x * Real.log (1 + c j / x) - c j +
-          (c j - 1 / 2) * Real.log (1 + c j / x) + realStirlingErr (x + c j))) atTop (𝓝 0) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ n ih => simpa only [Finset.sum_range_succ, add_zero] using ih.add (hterm n)
-    simpa [rem] using (hsum0 r).sub
-      (tendsto_realStirlingErr_atTop.comp (Tendsto.const_mul_atTop hr_pos tendsto_id))
-  exact tendsto_nhds_unique (tendsto_const_nhds.congr' hconst)
-    (by simpa using tendsto_const_nhds.add hrem_zero)
-
-private lemma gaussConst_eq {r : ℕ} (hr : 1 ≤ r) :
-    gaussConst r = (2 * Real.pi) ^ (((r : ℝ) - 1) / 2) := by
-  rw [← exp_log (gaussConst_pos hr), log_gaussConst_eq hr, rpow_def_of_pos (by positivity),
-    mul_comm]
-
-/-- **Gauss's multiplication formula** for the real Gamma function on $(0, \infty)$: for every
-integer $r \ge 1$ and $x > 0$,
-$\prod_{j=0}^{r-1} \Gamma(x + j / r) = (2\pi)^{(r - 1)/2} r^{1/2 - rx} \Gamma(rx)$. -/
-theorem prod_Gamma_add_div {r : ℕ} (hr : 1 ≤ r) {x : ℝ} (hx : 0 < x) :
-    (∏ j ∈ Finset.range r, Real.Gamma (x + (j : ℝ) / (r : ℝ))) =
-      (2 * Real.pi) ^ (((r : ℝ) - 1) / 2) * (r : ℝ) ^ ((1 : ℝ) / 2 - (r : ℝ) * x) *
-        Real.Gamma ((r : ℝ) * x) := by
-  rw [prod_Gamma_add_div_eq_gaussConst hr hx, gaussConst_eq hr]
-
 /-- Specialization of `Real.prod_Gamma_add_div` to $r = 1$. -/
-theorem prod_Gamma_add_div_one {x : ℝ} (hx : 0 < x) :
+theorem prod_Gamma_add_div_one {x : ℝ} (_hx : 0 < x) :
     (∏ j ∈ Finset.range 1, Real.Gamma (x + (j : ℝ) / (1 : ℝ))) = Real.Gamma x := by
-  have h := prod_Gamma_add_div (r := 1) le_rfl hx
+  have h := prod_Gamma_add_div (m := 1) Nat.one_pos x
   norm_num at h ⊢
 
 /-- Specialization of `Real.prod_Gamma_add_div` to $r = 2$ (Legendre's duplication formula on
 $(0, \infty)$). -/
-theorem prod_Gamma_add_div_two {x : ℝ} (hx : 0 < x) :
+theorem prod_Gamma_add_div_two {x : ℝ} (_hx : 0 < x) :
     Real.Gamma x * Real.Gamma (x + 1 / 2) =
       Real.sqrt Real.pi * (2 : ℝ) ^ (1 - 2 * x) * Real.Gamma (2 * x) := by
-  have h := prod_Gamma_add_div (r := 2) (by decide) hx
+  have h := prod_Gamma_add_div (m := 2) (by decide) x
   rw [Finset.prod_range_succ, Finset.prod_range_one] at h
   simp only [Nat.cast_zero, zero_div, add_zero, Nat.cast_one, Nat.cast_ofNat] at h
   rw [h, show ((2 : ℝ) - 1) / 2 = (1 / 2 : ℝ) by norm_num,
@@ -323,21 +100,6 @@ namespace Complex
 
 section GaussMultiplication
 
-private lemma differentiable_inv_Gamma : Differentiable ℂ (fun z : ℂ ↦ (Complex.Gamma z)⁻¹) := by
-  simpa only [one_div] using Complex.differentiable_one_div_Gamma
-
-private lemma differentiable_finset_prod {ι : Type*} (s : Finset ι) {f : ι → ℂ → ℂ}
-    (hf : ∀ i ∈ s, Differentiable ℂ (f i)) :
-    Differentiable ℂ (fun z ↦ ∏ i ∈ s, f i z) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [show (fun z ↦ ∏ i ∈ insert a s, f i z) = fun z ↦ f a z * ∏ i ∈ s, f i z from
-      funext fun _ ↦ Finset.prod_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 /-- **Gauss's multiplication formula** for the entire reciprocal Gamma function on $\mathbb{C}$:
 for every integer $r \ge 1$ and $z \in \mathbb{C}$,
 $\prod_{j=0}^{r-1} \Gamma(z + j/r)^{-1} = (2\pi)^{-(r-1)/2} r^{rz - 1/2} \Gamma(rz)^{-1}$. -/
@@ -345,34 +107,9 @@ theorem prod_inv_Gamma_add_div {r : ℕ} (hr : 1 ≤ r) (z : ℂ) :
     (∏ j ∈ Finset.range r, (Complex.Gamma (z + (j : ℂ) / (r : ℂ)))⁻¹) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (-(((r : ℂ) - 1) / 2)) *
         (r : ℂ) ^ ((r : ℂ) * z - 1 / 2) * (Complex.Gamma ((r : ℂ) * z))⁻¹ := by
-  have hr_ne : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  let L : ℂ → ℂ := fun w ↦ ∏ j ∈ Finset.range r, (Complex.Gamma (w + (j : ℂ) / (r : ℂ)))⁻¹
-  let R : ℂ → ℂ := fun w ↦ ((2 * Real.pi : ℝ) : ℂ) ^ (-(((r : ℂ) - 1) / 2)) *
-    (r : ℂ) ^ ((r : ℂ) * w - 1 / 2) * (Complex.Gamma ((r : ℂ) * w))⁻¹
-  suffices L = R from congr_fun this z
-  have hL : AnalyticOnNhd ℂ L univ :=
-    (differentiable_finset_prod (Finset.range r) fun _ _ ↦
-      differentiable_inv_Gamma.comp
-        (differentiable_id.add (differentiable_const _))).differentiableOn.analyticOnNhd isOpen_univ
-  have hR : AnalyticOnNhd ℂ R univ := by
-    refine (((differentiable_const _).mul ?_).mul ?_).differentiableOn.analyticOnNhd isOpen_univ
-    · exact fun _ ↦ DifferentiableAt.const_cpow
-        ((differentiableAt_id.const_mul _).sub_const _) (Or.inl hr_ne)
-    · exact differentiable_inv_Gamma.comp (differentiable_id.const_mul _)
-  have h3 : Tendsto ((↑) : ℝ → ℂ) (𝓝[≠] 1) (𝓝[≠] 1) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds continuous_ofReal.continuousAt,
-      eventually_nhdsWithin_iff.mpr (Eventually.of_forall fun _ ht ↦ ofReal_ne_one.mpr ht)⟩
-  refine AnalyticOnNhd.eq_of_frequently_eq hL hR (h3.frequently ?_)
-  refine ((Eventually.filter_mono nhdsWithin_le_nhds) ?_).frequently
-  refine (eventually_gt_nhds zero_lt_one).mp (Eventually.of_forall fun t ht ↦ ?_)
-  have hreal := congr_arg Inv.inv (Real.prod_Gamma_add_div hr ht)
-  rw [← Finset.prod_inv_distrib, mul_inv, mul_inv,
-    ← Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * Real.pi), ← Real.rpow_neg (Nat.cast_nonneg r),
-    show -((1 : ℝ) / 2 - (r : ℝ) * t) = (r : ℝ) * t - 1 / 2 by ring] at hreal
-  simpa only [L, R, ofReal_prod, ofReal_inv, ofReal_mul,
-    ofReal_cpow (by positivity : (0 : ℝ) ≤ 2 * Real.pi), ofReal_cpow (Nat.cast_nonneg r),
-    ← Gamma_ofReal, ofReal_add, ofReal_div, ofReal_natCast, ofReal_neg, ofReal_sub, ofReal_one,
-    ofReal_ofNat] using congr_arg ((↑) : ℝ → ℂ) hreal
+  have h := congr_arg Inv.inv (Complex.prod_Gamma_add_div (m := r) (by omega) z)
+  rw [← Finset.prod_inv_distrib, mul_inv, mul_inv, ← cpow_neg, ← cpow_neg, neg_sub] at h
+  simpa only [ofReal_mul, ofReal_ofNat] using h
 
 /-- Nonpositive integer pole equivalence for Gauss's multiplication formula: for $r \ge 1$ and
 $z \in \mathbb{C}$, $rz \notin -\mathbb{N}$ if and only if $z + j/r \notin -\mathbb{N}$ for every
@@ -394,42 +131,6 @@ theorem mul_ne_neg_natCast_iff_forall_add_div {r : ℕ} (hr : 1 ≤ r) (z : ℂ)
     apply mul_left_cancel₀ hr_ne
     rw [mul_add, mul_div_cancel₀ _ hr_ne, hrz, mul_neg]; linear_combination hdiv
 
-/-- **Gauss's multiplication formula** for the complex Gamma function away from poles: for every
-integer $r \ge 1$ and $z \in \mathbb{C}$ with $rz \notin -\mathbb{N}$,
-$\prod_{j=0}^{r-1} \Gamma(z + j/r) = (2\pi)^{(r-1)/2} r^{1/2 - rz} \Gamma(rz)$. -/
-theorem prod_Gamma_add_div {r : ℕ} (hr : 1 ≤ r) {z : ℂ}
-    (hz : ∀ k : ℕ, (r : ℂ) * z ≠ -(k : ℂ)) :
-    (∏ j ∈ Finset.range r, Complex.Gamma (z + (j : ℂ) / (r : ℂ))) =
-      ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) *
-        (r : ℂ) ^ ((1 : ℂ) / 2 - (r : ℂ) * z) * Complex.Gamma ((r : ℂ) * z) := by
-  have hΓ_rz : Complex.Gamma ((r : ℂ) * z) ≠ 0 := Complex.Gamma_ne_zero hz
-  have hj_poles := (mul_ne_neg_natCast_iff_forall_add_div hr z).mp hz
-  have hprod_ne : (∏ j ∈ Finset.range r, Complex.Gamma (z + (j : ℂ) / (r : ℂ))) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun j hj ↦ Complex.Gamma_ne_zero (hj_poles j hj)
-  have hinv := prod_inv_Gamma_add_div hr z
-  rw [Finset.prod_inv_distrib] at hinv
-  have h2pi_ne : ((2 * Real.pi : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-  have hr_ne : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hc1 : ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) *
-      ((2 * Real.pi : ℝ) : ℂ) ^ (-(((r : ℂ) - 1) / 2)) = 1 := by
-    rw [← cpow_add _ _ h2pi_ne, add_neg_cancel, cpow_zero]
-  have hc2 : (r : ℂ) ^ ((1 : ℂ) / 2 - (r : ℂ) * z) * (r : ℂ) ^ ((r : ℂ) * z - 1 / 2) = 1 := by
-    rw [← cpow_add _ _ hr_ne, show (1 : ℂ) / 2 - (r : ℂ) * z + ((r : ℂ) * z - 1 / 2) = 0 by ring,
-      cpow_zero]
-  let P := ∏ j ∈ Finset.range r, Complex.Gamma (z + (j : ℂ) / (r : ℂ))
-  calc P = P * ((((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) *
-          ((2 * Real.pi : ℝ) : ℂ) ^ (-(((r : ℂ) - 1) / 2))) *
-        ((r : ℂ) ^ ((1 : ℂ) / 2 - (r : ℂ) * z) * (r : ℂ) ^ ((r : ℂ) * z - 1 / 2)) *
-        (Complex.Gamma ((r : ℂ) * z) * (Complex.Gamma ((r : ℂ) * z))⁻¹)) := by
-        rw [hc1, hc2, mul_inv_cancel₀ hΓ_rz, mul_one, mul_one, mul_one]
-    _ = (((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) *
-          (r : ℂ) ^ ((1 : ℂ) / 2 - (r : ℂ) * z) * Complex.Gamma ((r : ℂ) * z)) *
-        (P * (((2 * Real.pi : ℝ) : ℂ) ^ (-(((r : ℂ) - 1) / 2)) *
-          (r : ℂ) ^ ((r : ℂ) * z - 1 / 2) * (Complex.Gamma ((r : ℂ) * z))⁻¹)) := by ring
-    _ = ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) *
-          (r : ℂ) ^ ((1 : ℂ) / 2 - (r : ℂ) * z) * Complex.Gamma ((r : ℂ) * z) := by
-        rw [← hinv, mul_inv_cancel₀ hprod_ne, mul_one]
-
 /-- Specialization of `Complex.prod_inv_Gamma_add_div` to $r = 1$. -/
 theorem prod_inv_Gamma_add_div_one (z : ℂ) :
     (∏ j ∈ Finset.range 1, (Complex.Gamma (z + (j : ℂ) / (1 : ℂ)))⁻¹) = (Complex.Gamma z)⁻¹ := by
@@ -438,13 +139,13 @@ theorem prod_inv_Gamma_add_div_one (z : ℂ) :
 
 /-- Specialization of `Complex.prod_Gamma_add_div` to $r = 2$ (Legendre's complex duplication
 formula away from poles). -/
-theorem prod_Gamma_add_div_two {z : ℂ} (hz : ∀ k : ℕ, (2 : ℂ) * z ≠ -(k : ℂ)) :
+theorem prod_Gamma_add_div_two {z : ℂ} (_hz : ∀ k : ℕ, (2 : ℂ) * z ≠ -(k : ℂ)) :
     Complex.Gamma z * Complex.Gamma (z + 1 / 2) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (1 / 2 : ℂ) * (2 : ℂ) ^ ((1 : ℂ) / 2 - 2 * z) *
         Complex.Gamma (2 * z) := by
-  have h := prod_Gamma_add_div (r := 2) (by decide) hz
+  have h := Complex.prod_Gamma_add_div (m := 2) (by decide) z
   rw [Finset.prod_range_succ, Finset.prod_range_one] at h
-  simpa [show ((2 : ℂ) - 1) / 2 = (1 / 2 : ℂ) by norm_num] using h
+  simpa [ofReal_mul, ofReal_ofNat, show ((2 : ℂ) - 1) / 2 = (1 / 2 : ℂ) by norm_num] using h
 
 /-- $1$-indexed shifted Gamma product ratio corollary of Gauss's multiplication formula: for
 $r \ge 1$ and $s \in \mathbb{C}$ with $1 - rs \notin -\mathbb{N}$,
@@ -461,11 +162,10 @@ theorem prod_Gamma_add_one_div_sub_div_Gamma {r : ℕ} (hr : 1 ≤ r) {s : ℂ}
   let z : ℂ := (1 : ℂ) / (r : ℂ) - s
   have hrz : (r : ℂ) * z = 1 - (r : ℂ) * s := by
     dsimp only [z]; rw [mul_sub, mul_one_div_cancel hr_ne]
-  have hz : ∀ k : ℕ, (r : ℂ) * z ≠ -(k : ℂ) := by rwa [hrz]
   have hprod_eq : (∏ j ∈ Finset.range r, Complex.Gamma (((j + 1 : ℕ) : ℂ) / (r : ℂ) - s)) =
       ∏ j ∈ Finset.range r, Complex.Gamma (z + (j : ℂ) / (r : ℂ)) :=
     Finset.prod_congr rfl fun _ _ ↦ congr_arg Complex.Gamma (by dsimp only [z]; push_cast; ring)
-  rw [hprod_eq, prod_Gamma_add_div hr hz, hrz,
+  rw [hprod_eq, Complex.prod_Gamma_add_div (m := r) (by omega) z, hrz,
     mul_div_cancel_right₀ _ (Complex.Gamma_ne_zero hs)]
   have hrpow_pos : 0 < (r : ℝ) ^ r := pow_pos hr_pos r
   have hexp_r : (r : ℂ) ^ ((1 : ℂ) / 2 - (1 - (r : ℂ) * s)) =
@@ -482,7 +182,7 @@ theorem prod_Gamma_add_one_div_sub_div_Gamma {r : ℕ} (hr : 1 ≤ r) {s : ℂ}
     rw [cpow_def_of_ne_zero hr_ne, cpow_def_of_ne_zero (ofReal_ne_zero.mpr hrpow_pos.ne'),
       hlog_r, hlog_rr, hsqrt_exp, ← Complex.exp_neg, ← Complex.exp_add]
     congr 1; push_cast; ring
-  rw [hexp_r]; ring
+  rw [hexp_r, ofReal_mul, ofReal_ofNat]; ring
 
 end GaussMultiplication
 

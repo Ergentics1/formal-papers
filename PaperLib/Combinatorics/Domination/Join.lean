@@ -60,27 +60,31 @@ theorem isDominatingSet_join_iff (G : SimpleGraph V) (H : SimpleGraph W) (S : Se
     constructor
     · by_cases hR : (Sum.inr ⁻¹' S).Nonempty
       · exact Or.inl hR
-      · refine Or.inr fun u hu ↦ ?_
-        obtain ⟨y, hy, hadj⟩ := h (.inl u) hu
-        rcases y with v | w
-        · exact ⟨v, hy, join_adj_inl.mp hadj⟩
-        · exact absurd ⟨w, hy⟩ hR
+      · refine Or.inr fun u ↦ ?_
+        rcases h (.inl u) with hu | ⟨y, hy, hadj⟩
+        · exact Or.inl hu
+        · rcases y with v | w
+          · exact Or.inr ⟨v, hy, join_adj_inl.mp hadj⟩
+          · exact absurd ⟨w, hy⟩ hR
     · by_cases hL : (Sum.inl ⁻¹' S).Nonempty
       · exact Or.inl hL
-      · refine Or.inr fun w hw ↦ ?_
-        obtain ⟨y, hy, hadj⟩ := h (.inr w) hw
-        rcases y with v | w'
-        · exact absurd ⟨v, hy⟩ hL
-        · exact ⟨w', hy, join_adj_inr.mp hadj⟩
-  · rintro ⟨h1, h2⟩ (u | w) hx
+      · refine Or.inr fun w ↦ ?_
+        rcases h (.inr w) with hw | ⟨y, hy, hadj⟩
+        · exact Or.inl hw
+        · rcases y with v | w'
+          · exact absurd ⟨v, hy⟩ hL
+          · exact Or.inr ⟨w', hy, join_adj_inr.mp hadj⟩
+  · rintro ⟨h1, h2⟩ (u | w)
     · rcases h1 with ⟨w, hw⟩ | hG
-      · exact ⟨.inr w, hw, join_adj_inl_inr u w⟩
-      · obtain ⟨v, hv, hadj⟩ := hG u hx
-        exact ⟨.inl v, hv, join_adj_inl.mpr hadj⟩
+      · exact Or.inr ⟨.inr w, hw, join_adj_inl_inr u w⟩
+      · rcases hG u with hu | ⟨v, hv, hadj⟩
+        · exact Or.inl hu
+        · exact Or.inr ⟨.inl v, hv, join_adj_inl.mpr hadj⟩
     · rcases h2 with ⟨v, hv⟩ | hH
-      · exact ⟨.inl v, hv, join_adj_inr_inl w v⟩
-      · obtain ⟨w', hw', hadj⟩ := hH w hx
-        exact ⟨.inr w', hw', join_adj_inr.mpr hadj⟩
+      · exact Or.inr ⟨.inl v, hv, join_adj_inr_inl w v⟩
+      · rcases hH w with hw | ⟨w', hw', hadj⟩
+        · exact Or.inl hw
+        · exact Or.inr ⟨.inr w', hw', join_adj_inr.mpr hadj⟩
 
 private lemma preimage_inl_coe_disjSum (s : Finset V) (t : Finset W) :
     Sum.inl ⁻¹' ((s.disjSum t : Finset (V ⊕ W)) : Set (V ⊕ W)) = (s : Set V) := by ext; simp

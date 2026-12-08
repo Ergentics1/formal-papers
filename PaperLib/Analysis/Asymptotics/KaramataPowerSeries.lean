@@ -12,14 +12,13 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import PaperLib.Analysis.Asymptotics.Karamata
 
 /-!
-# Karamata's Tauberian Theorem for Power-Series Partial Sums
+# Discrete Karamata Partial-Sum Asymptotics
 
-Building on `PaperLib.Analysis.Asymptotics.Karamata`, this module establishes the discrete
-Karamata partial-sum asymptotic equivalence for sequences asymptotic to a regularly varying
+Building on `PaperLib.Analysis.Asymptotics.Karamata`, this module establishes direct discrete
+Karamata partial-sum asymptotic equivalences for sequences asymptotic to a regularly varying
 profile `(c / Γ(ρ)) k^(ρ - 1) L(k)` with `ρ > 0`, `c > 0`, and `L` measurable and slowly
-varying at `+∞` (Bingham–Goldie–Teugels, *Regular Variation*, Corollary 1.7.3). All results
-are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
-`Quot.sound`).
+varying at `+∞`. All results are proved unconditionally under standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`).
 
 ## Main results
 
@@ -33,19 +32,16 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
 ## References
 
 - N. H. Bingham, C. M. Goldie, and J. L. Teugels, *Regular Variation*, Encyclopedia of
-  Mathematics and its Applications **27**, Cambridge University Press, 1987, Corollary 1.7.3,
+  Mathematics and its Applications **27**, Cambridge University Press, 1987,
   doi:10.1017/cbo9780511721434.
 - E. Seneta, *Regularly Varying Functions*, Lecture Notes in Mathematics **508**,
   Springer-Verlag, Berlin, 1976, doi:10.1007/bfb0079658.
-- J. Karamata, *Neuer Beweis und Verallgemeinerung der Tauberschen Sätze, welche die Laplacesche
-  und Stieltjessche Transformation betreffen*, J. Reine Angew. Math. **164** (1931), 27–39,
-  doi:10.1515/crll.1931.164.27.
 - R. Bojanic and E. Seneta, *A unified theory of regularly varying sequences*, Math. Z. **134**
   (1973), 91–106, doi:10.1007/bf01214468.
 
 ## Tags
 
-Karamata Tauberian theorem, slowly varying function, power series partial sums, regular variation
+Karamata summation, slowly varying function, partial sums, regular variation
 -/
 
 public section
@@ -154,7 +150,7 @@ private lemma isEquivalent_sum_Icc_of_isEquivalent_mul {a b : ℕ → ℝ} {γ :
     _ = 3 * η * (γ * ∑ j ∈ Finset.Icc 1 k, b j) := by ring
     _ ≤ ε * (γ * ∑ j ∈ Finset.Icc 1 k, b j) := by dsimp [η]; linarith
 
-/-- Discrete Karamata Tauberian theorem for partial sums over `Finset.Icc 1 k`: if `ρ > 0`,
+/-- Discrete Karamata partial-sum asymptotic equivalence over `Finset.Icc 1 k`: if `ρ > 0`,
 `c > 0`, `L` is measurable and slowly varying at `+∞`, and
 `a k ~ (c / Γ(ρ)) k^(ρ - 1) L(k)` as `k → ∞`, then
 `∑ j ∈ Finset.Icc 1 k, a j ~ (c / Γ(1 + ρ)) k^ρ L(k)` as `k → ∞`. -/
@@ -183,7 +179,7 @@ theorem isEquivalent_sum_Icc_of_isEquivalent_rpow_mul_slowlyVarying {L : ℝ →
   have h_γ_refl : (fun _ : ℕ ↦ γ) ~[atTop] (fun _ : ℕ ↦ γ) := IsEquivalent.refl
   exact h_sum_a.trans ((h_γ_refl.mul h_sum_b).congr_right (Filter.Eventually.of_forall h_gamma_id))
 
-/-- Discrete Karamata Tauberian theorem for partial sums over `Finset.range (k + 1)`
+/-- Discrete Karamata partial-sum asymptotic equivalence over `Finset.range (k + 1)`
 (`j = 0, ..., k`). -/
 theorem isEquivalent_sum_range_of_isEquivalent_rpow_mul_slowlyVarying {L : ℝ → ℝ}
     (hL : IsSlowlyVarying L) (hmeas : Measurable L) {ρ c : ℝ} (hρ : 0 < ρ) (hc : 0 < c)

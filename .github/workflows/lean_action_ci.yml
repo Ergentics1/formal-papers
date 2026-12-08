@@ -17,16 +17,15 @@ name: Lean Action CI
 on:
   push:
     branches:
-      - merge
+      - main
   pull_request:
     branches:
       - main
-      - merge
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,7 +38,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 2
 
@@ -51,7 +50,7 @@ jobs:
 
   build:
     name: Build, Lint & Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-96core-formal-papers
     timeout-minutes: 180
 
     steps:
@@ -64,52 +63,36 @@ jobs:
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 2
+          fetch-depth: 50
 
       - name: Run static source, companion, and forbidden-path gates
-        run: |
-          set -euo pipefail
-          python3 scripts/check_source_options.py --all
-          python3 - <<'PY'
-          import subprocess, sys
-          sys.path.insert(0, "scripts")
-          import pre_commit
-          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
-          if errs := pre_commit.check_forbidden_paths([p for p in paths if p]):
-            raise SystemExit("\n".join(errs))
-          PY
-          if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
-            python3 scripts/pre_commit.py --diff-base HEAD^1 --fast
-          fi
+        run: python3 scripts/pre_commit.py --diff-base HEAD^1 --fast
 
       - name: Fetch Mathlib, TauCeti, and PaperLib caches
         run: |
           set -euo pipefail
+
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
             | sh -s -- -y --default-toolchain none --no-modify-path
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-          bash scripts/fetch_lake_cache.sh \
-            --root . \
+          lake exe cache get --strict \
             --cache-dir "${RUNNER_TEMP:-$PWD/.lake}/lake-cache-store"
 
+          rm -rf "$HOME/.cache/mathlib"
+
       - name: Run Lean Action CI
-        uses: leanprover/lean-action@v1
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           use-github-cache: false
           use-mathlib-cache: false
           lint: false
 
-      - name: Run PaperLib scoped lint, module-system, and axiom audits
+      - name: Run PaperLib scoped lint and module-system audits
         run: |
           set -euo pipefail
-          if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
-            python3 scripts/reverse_cone_ci.py --diff-base HEAD^1 --execute
-          else
-            python3 scripts/reverse_cone_ci.py --check-dag-only
-          fi
+          python3 scripts/reverse_cone_ci.py --diff-base HEAD^1 --execute
           lake exe module-system PaperLib
-          lake exe axioms

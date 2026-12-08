@@ -36,7 +36,8 @@ This module establishes the Reichel--Trefethen exponential pseudospectrum theore
 Toeplitz matrices (Reichel and Trefethen, 1992; Trefethen and Embree, 2005) under standard Lean
 axioms:
 
-1. **Adjoint symmetry of matrix pseudospectra** (`Matrix.pseudospectrum_conjTranspose`):
+1. **Adjoint symmetry of matrix pseudospectra**
+   (`Matrix.mem_pseudospectrum_iff_star_mem_conjTranspose`):
    $z \in \Lambda_\varepsilon(A) \iff \overline{z} \in \Lambda_\varepsilon(A^*)$ for any square
    complex matrix $A$.
 2. **Banded Laurent symbols and Toeplitz operators** (`Matrix.bandedLaurentSymbol`,
@@ -56,7 +57,8 @@ axioms:
 
 ## Main declarations
 
-- `Matrix.pseudospectrum_conjTranspose`: conjugate-transpose symmetry of $\Lambda_\varepsilon(A)$.
+- `Matrix.mem_pseudospectrum_iff_star_mem_conjTranspose`: conjugate-transpose symmetry of
+  $\Lambda_\varepsilon(A)$.
 - `Matrix.bandedLaurentSymbol`, `Matrix.bandedLaurentSymbol_def`,
   `Matrix.bandedLaurentSymbol_apply`, `Matrix.star_bandedLaurentSymbol`,
   `Matrix.fourierCoeff_bandedLaurentSymbol`: Laurent symbol of a banded Toeplitz sequence.
@@ -103,7 +105,7 @@ private theorem mem_spectrum_iff_star_mem_conjTranspose {ι : Type*} [Fintype ι
 
 /-- Conjugate-transpose symmetry of the open $\varepsilon$-pseudospectrum:
 `z ∈ A.pseudospectrum ε ↔ star z ∈ Aᴴ.pseudospectrum ε`. -/
-theorem pseudospectrum_conjTranspose {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem mem_pseudospectrum_iff_star_mem_conjTranspose {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℂ) (ε : ℝ) (z : ℂ) :
     z ∈ A.pseudospectrum ε ↔ star z ∈ Aᴴ.pseudospectrum ε := by
   rw [mem_pseudospectrum_iff_exists_add_spectrum, mem_pseudospectrum_iff_exists_add_spectrum]
@@ -512,18 +514,18 @@ private theorem bandedLaurentSymbol_shift (w : ℕ) (c : ℤ → ℂ) (z : ℂ) 
   simp [h0mem]
 
 private theorem toeplitz_shift (n : ℕ) (c : ℤ → ℂ) (z : ℂ) :
-    Matrix.toeplitz n (fun k ↦ if k = 0 then c 0 - z else c k) =
-      Matrix.toeplitz n c - z • (1 : Matrix (Fin n) (Fin n) ℂ) := by
+    Matrix.toeplitzOfInt n (fun k ↦ if k = 0 then c 0 - z else c k) =
+      Matrix.toeplitzOfInt n c - z • (1 : Matrix (Fin n) (Fin n) ℂ) := by
   ext i j
   by_cases hij : i = j
-  · subst hij; simp [toeplitz_apply]
+  · subst hij; simp [toeplitzOfInt_apply]
   · have hne : (i : ℤ) - j ≠ 0 := fun h ↦ hij (Fin.ext (by omega))
-    simp [toeplitz_apply, hij, hne]
+    simp [toeplitzOfInt_apply, hij, hne]
 
 private theorem toeplitz_conjTranspose (n : ℕ) (c : ℤ → ℂ) :
-    (Matrix.toeplitz n c)ᴴ = Matrix.toeplitz n (fun k ↦ star (c (-k))) := by
+    (Matrix.toeplitzOfInt n c)ᴴ = Matrix.toeplitzOfInt n (fun k ↦ star (c (-k))) := by
   ext i j
-  simp only [conjTranspose_apply, toeplitz_apply, neg_sub]
+  simp only [conjTranspose_apply, toeplitzOfInt_apply, neg_sub]
 
 private theorem exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_neg (w : ℕ)
     (c : ℤ → ℂ) (hc : ∀ k : ℤ, w < k.natAbs → c k = 0) {z : ℂ}
@@ -531,7 +533,7 @@ private theorem exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_n
     (hwind : TauCeti.circleWindingNumber
       (bandedLaurentSymbol w c - ContinuousMap.const UnitAddCircle z) < 0) :
     ∃ M : ℝ, 1 < M ∧
-      ∀ᶠ n : ℕ in Filter.atTop, z ∈ (Matrix.toeplitz n c).pseudospectrum ((M ^ n)⁻¹) := by
+      ∀ᶠ n : ℕ in Filter.atTop, z ∈ (Matrix.toeplitzOfInt n c).pseudospectrum ((M ^ n)⁻¹) := by
   classical
   let c' : ℤ → ℂ := fun k ↦ if k = 0 then c 0 - z else c k
   have hc' : ∀ k : ℤ, w < k.natAbs → c' k = 0 := fun k hk ↦ by
@@ -689,14 +691,14 @@ private theorem exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_n
     have h0 : v ⟨0, hn_pos⟩ = u 0 := rfl
     rw [← h0]; exact PiLp.norm_apply_le v ⟨0, hn_pos⟩
   have hv_norm_pos : 0 < ‖v‖ := hu0_pos.trans_le hv_norm_ge
-  let y : EuclideanSpace ℂ (Fin n) := (Matrix.toeplitz n c').toEuclideanLin v
+  let y : EuclideanSpace ℂ (Fin n) := (Matrix.toeplitzOfInt n c').toEuclideanLin v
   have hy_coord : ∀ j : Fin n,
       y j = - ∑ ℓ ∈ (Finset.Icc (-(w : ℤ)) (w : ℤ)).filter (fun ℓ ↦ (n : ℤ) ≤ (j : ℤ) - ℓ),
         c' ℓ * u ((j : ℤ) - ℓ).toNat := by
     intro j
     have hyj : y j = ∑ k : Fin n, c' ((j : ℤ) - k) * u k.1 := by
-      change ((Matrix.toeplitz n c') *ᵥ (fun k : Fin n ↦ u k.1)) j = _
-      simp [mulVec, dotProduct, toeplitz_apply]
+      change ((Matrix.toeplitzOfInt n c') *ᵥ (fun k : Fin n ↦ u k.1)) j = _
+      simp [mulVec, dotProduct, toeplitzOfInt_apply]
     let I := Finset.Icc (-(w : ℤ)) (w : ℤ)
     have hsplit_rec :
         (∑ ℓ ∈ I.filter (fun ℓ ↦ 0 ≤ (j : ℤ) - ℓ ∧ (j : ℤ) - ℓ < (n : ℤ)),
@@ -788,10 +790,10 @@ private theorem exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_n
   refine ⟨inv_pos.mpr (pow_pos hM_pos n), ((‖v‖⁻¹ : ℝ) : ℂ) • v, ?_, ?_⟩
   · rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hv_norm_pos.le),
       inv_mul_cancel₀ hv_norm_pos.ne']
-  · have hlin : (z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitz n c).toEuclideanLin
+  · have hlin : (z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitzOfInt n c).toEuclideanLin
         (((‖v‖⁻¹ : ℝ) : ℂ) • v) = -(((‖v‖⁻¹ : ℝ) : ℂ) • y) := by
-      have hneg : z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitz n c =
-          -(Matrix.toeplitz n c') := by
+      have hneg : z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitzOfInt n c =
+          -(Matrix.toeplitzOfInt n c') := by
         rw [toeplitz_shift, neg_sub]
       rw [hneg, map_neg, LinearMap.neg_apply, map_smul]
     rw [hlin, norm_neg, norm_smul, Complex.norm_real,
@@ -814,14 +816,14 @@ private theorem exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_n
 /-- **Reichel--Trefethen exponential pseudospectrum theorem**: for a banded Toeplitz sequence
 `c : ℤ → ℂ` with bandwidth `w` and any `z : ℂ` off the symbol curve around which the Laurent
 symbol has nonzero winding number, there exists `M > 1` such that `z` belongs to the
-`(M ^ n)⁻¹`-pseudospectrum of `Matrix.toeplitz n c` for all sufficiently large `n`. -/
+`(M ^ n)⁻¹`-pseudospectrum of `Matrix.toeplitzOfInt n c` for all sufficiently large `n`. -/
 theorem exists_eventually_mem_pseudospectrum_bandedToeplitz (w : ℕ) (c : ℤ → ℂ)
     (hc : ∀ k : ℤ, w < k.natAbs → c k = 0) {z : ℂ}
     (hz : ∀ t : UnitAddCircle, bandedLaurentSymbol w c t ≠ z)
     (hwind : TauCeti.circleWindingNumber
       (bandedLaurentSymbol w c - ContinuousMap.const UnitAddCircle z) ≠ 0) :
     ∃ M : ℝ, 1 < M ∧
-      ∀ᶠ n : ℕ in Filter.atTop, z ∈ (Matrix.toeplitz n c).pseudospectrum ((M ^ n)⁻¹) := by
+      ∀ᶠ n : ℕ in Filter.atTop, z ∈ (Matrix.toeplitzOfInt n c).pseudospectrum ((M ^ n)⁻¹) := by
   rcases lt_or_gt_of_ne hwind with hneg | hpos
   · exact exists_eventually_mem_pseudospectrum_bandedToeplitz_of_winding_neg w c hc hz hneg
   · let cStar : ℤ → ℂ := fun k ↦ star (c (-k))
@@ -851,13 +853,13 @@ theorem exists_eventually_mem_pseudospectrum_bandedToeplitz (w : ℕ) (c : ℤ �
       w cStar hcStar hzStar hwindStar
     refine ⟨M, hM, ?_⟩
     filter_upwards [hev] with n hn
-    rw [pseudospectrum_conjTranspose, toeplitz_conjTranspose]
+    rw [mem_pseudospectrum_iff_star_mem_conjTranspose, toeplitz_conjTranspose]
     exact hn
 
 /-- **Exponential resolvent growth for banded Toeplitz matrices**: under the hypotheses of
 `Matrix.exists_eventually_mem_pseudospectrum_bandedToeplitz`, there exists `M > 1` such that for
-all sufficiently large `n`, either `z ∈ spectrum ℂ (Matrix.toeplitz n c)` or the Euclidean `ℓ²`
-operator norm of the resolvent satisfies `M ^ n < ‖(z • 1 - Matrix.toeplitz n c)⁻¹‖`. -/
+all sufficiently large `n`, either `z ∈ spectrum ℂ (Matrix.toeplitzOfInt n c)` or the Euclidean `ℓ²`
+operator norm of the resolvent satisfies `M ^ n < ‖(z • 1 - Matrix.toeplitzOfInt n c)⁻¹‖`. -/
 theorem exists_eventually_resolvent_norm_ge_pow_bandedToeplitz (w : ℕ) (c : ℤ → ℂ)
     (hc : ∀ k : ℤ, w < k.natAbs → c k = 0) {z : ℂ}
     (hz : ∀ t : UnitAddCircle, bandedLaurentSymbol w c t ≠ z)
@@ -865,8 +867,8 @@ theorem exists_eventually_resolvent_norm_ge_pow_bandedToeplitz (w : ℕ) (c : �
       (bandedLaurentSymbol w c - ContinuousMap.const UnitAddCircle z) ≠ 0) :
     ∃ M : ℝ, 1 < M ∧
       ∀ᶠ n : ℕ in Filter.atTop,
-        z ∈ spectrum ℂ (Matrix.toeplitz n c) ∨
-          M ^ n < ‖(z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitz n c)⁻¹‖ := by
+        z ∈ spectrum ℂ (Matrix.toeplitzOfInt n c) ∨
+          M ^ n < ‖(z • (1 : Matrix (Fin n) (Fin n) ℂ) - Matrix.toeplitzOfInt n c)⁻¹‖ := by
   obtain ⟨M, hM, hev⟩ :=
     exists_eventually_mem_pseudospectrum_bandedToeplitz w c hc hz hwind
   refine ⟨M, hM, ?_⟩

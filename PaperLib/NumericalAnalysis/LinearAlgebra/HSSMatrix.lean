@@ -59,7 +59,8 @@ section HadamardRankAndScaling
 theorem rank_hadamard_le {K m n : Type*} [Field K] [Fintype n] (A B : Matrix m n K) :
     (A ⊙ B).rank ≤ A.rank * B.rank := by
   rw [hadamard_eq_submatrix_kronecker]
-  exact (rank_submatrix_le (A ⊗ₖ B) (fun i ↦ (i, i)) (fun j ↦ (j, j))).trans_eq (rank_kronecker A B)
+  exact (rank_submatrix_le (A ⊗ₖ B) (fun i ↦ (i, i)) (fun j ↦ (j, j))).trans_eq
+    (PaperLib.LinearAlgebra.Matrix.rank_kronecker A B)
 
 /-- Modulating `C` by `vecMulVec u v` cannot increase rank: `(C ⊙ vecMulVec u v).rank ≤ C.rank`. -/
 theorem rank_hadamard_vecMulVec_le {K m n : Type*} [Field K] [Fintype n]

@@ -348,10 +348,10 @@ variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
 
 /-- The **Revan additive topological index** $\sum_{uv \in E(G)} w(r_u, r_v)$. -/
 def edgeRevanSum (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) : ℝ :=
-  G.edgeWeightSum (fun u v ↦ w (G.revanDegree u) (G.revanDegree v)) (fun _ _ ↦ hw _ _)
+  G.symEdgeWeightSum (fun u v ↦ w (G.revanDegree u) (G.revanDegree v)) (fun _ _ ↦ hw _ _)
 theorem edgeRevanSum_def (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) :
     G.edgeRevanSum w hw =
-      G.edgeWeightSum (fun u v ↦ w (G.revanDegree u) (G.revanDegree v)) (fun _ _ ↦ hw _ _) := rfl
+      G.symEdgeWeightSum (fun u v ↦ w (G.revanDegree u) (G.revanDegree v)) (fun _ _ ↦ hw _ _) := rfl
 /-- The **Revan multiplicative topological index** $\prod_{uv \in E(G)} w(r_u, r_v)$. -/
 def edgeRevanProd (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) : ℝ :=
   G.edgeWeightProd (fun u v ↦ w (G.revanDegree u) (G.revanDegree v)) (fun _ _ ↦ hw _ _)

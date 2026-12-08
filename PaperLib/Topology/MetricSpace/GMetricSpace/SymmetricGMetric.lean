@@ -5,21 +5,27 @@ public import PaperLib.Topology.MetricSpace.GMetricSpace.Basic
 import Mathlib.Tactic
 
 /-!
-# Symmetric Mustafa–Sims $G$-Metrics and Order-$2$ $g$-Metrics
+# Mustafa–Sims $G$-Metrics and Order-$2$ $g$-Metrics
 
-This module characterizes Choi–Kim–Yang order-$2$ $g$-metrics among Mustafa–Sims $G$-metrics and
-constructs a concrete asymmetric Mustafa–Sims $G$-metric on `Bool` that fails to be an order-$2$
-$g$-metric:
+This module establishes the exact equivalence between Mustafa–Sims $G$-metrics and Choi–Kim–Yang
+order-$2$ $g$-metrics, characterizes symmetric Mustafa–Sims $G$-metrics via non-strict range
+monotonicity, and exhibits a concrete asymmetric Mustafa–Sims $G$-metric (hence asymmetric
+order-$2$ $g$-metric) on `Bool`:
 
-1. **Order-$2$ characterization**: a Mustafa–Sims $G$-metric $G$ induces an order-$2$ $g$-metric
-   `(v : Fin 3 → X) ↦ G (v 0) (v 1) (v 2)` if and only if it satisfies the two-point symmetry
-   $G(x, x, y) = G(y, y, x)$ for all $x, y \in X$ (`PaperLib.GMetric.isGMetric_two_of_mustafaSims`,
-   `PaperLib.GMetric.isGMetric_two_iff_mustafaSims`,
-   `PaperLib.GMetric.isGMetric_two_iff_symmetric`).
-2. **Asymmetric witness on `Bool`**: `PaperLib.GMetric.asymMustafaSims` is a genuine Mustafa–Sims
-   $G$-metric on `Bool` (`PaperLib.GMetric.isMustafaSimsGMetric_asymMustafaSims`) with
-   `asymMustafaSims false false true = 1` and `asymMustafaSims true true false = 2`, so it is not
-   an order-$2$ $g$-metric (`PaperLib.GMetric.not_isGMetric_asymMustafaSims`).
+1. **Order-$2$ equivalence**: every Mustafa–Sims $G$-metric $G$ (symmetric or asymmetric) induces
+   a Choi–Kim–Yang order-$2$ $g$-metric `(v : Fin 3 → X) ↦ G (v 0) (v 1) (v 2)`
+   (`PaperLib.GMetric.isGMetric_two_of_mustafaSims`,
+   `PaperLib.GMetric.isGMetric_two_iff_mustafaSims`, `PaperLib.GMetric.isGMetric_two_iff`).
+2. **Symmetric $G$-metrics via non-strict range monotonicity**: an order-$2$ $g$-metric satisfies
+   non-strict range monotonicity $\operatorname{range}(u) \subseteq \operatorname{range}(v) \implies
+   g(u) \le g(v)$ if and only if the underlying Mustafa–Sims $G$-metric is symmetric, i.e.,
+   $G(x, x, y) = G(y, y, x)$ for all $x, y \in X$
+   (`PaperLib.GMetric.isGMetric_two_range_mono_iff_symmetric`).
+3. **Asymmetric witness on `Bool`**: `PaperLib.GMetric.asymMustafaSims` is a genuine Mustafa–Sims
+   $G$-metric on `Bool` (`PaperLib.GMetric.isMustafaSimsGMetric_asymMustafaSims`) and therefore an
+   order-$2$ $g$-metric (`PaperLib.GMetric.isGMetric_asymMustafaSims`) that fails two-point
+   symmetry (`PaperLib.GMetric.not_symm_asymMustafaSims`), since
+   `asymMustafaSims false false true = 1 ≠ 2 = asymMustafaSims true true false`.
 
 ## Main definitions
 
@@ -28,9 +34,10 @@ $g$-metric:
 ## Main results
 
 - `PaperLib.GMetric.isGMetric_two_of_mustafaSims`,
-  `PaperLib.GMetric.isGMetric_two_iff_mustafaSims`,
-  `PaperLib.GMetric.isGMetric_two_iff_symmetric`: characterization of order-$2$ $g$-metrics among
-  Mustafa–Sims $G$-metrics via two-point symmetry $G(x, x, y) = G(y, y, x)$.
+  `PaperLib.GMetric.isGMetric_two_iff_mustafaSims`, `PaperLib.GMetric.isGMetric_two_iff`:
+  exact equivalence between Mustafa–Sims $G$-metrics and Choi–Kim–Yang order-$2$ $g$-metrics.
+- `PaperLib.GMetric.isGMetric_two_range_mono_iff_symmetric`: characterization of symmetric
+  order-$2$ $g$-metrics via non-strict range monotonicity.
 - `PaperLib.GMetric.asymMustafaSims_def`, `PaperLib.GMetric.asymMustafaSims_self`,
   `PaperLib.GMetric.asymMustafaSims_false_false_false`,
   `PaperLib.GMetric.asymMustafaSims_true_true_true`,
@@ -42,9 +49,9 @@ $g$-metric:
   `PaperLib.GMetric.asymMustafaSims_false_true_true`: evaluation lemmas for
   `PaperLib.GMetric.asymMustafaSims`.
 - `PaperLib.GMetric.isMustafaSimsGMetric_asymMustafaSims`,
-  `PaperLib.GMetric.not_isGMetric_asymMustafaSims`: verification that
-  `PaperLib.GMetric.asymMustafaSims` is a Mustafa–Sims $G$-metric on `Bool` that fails to be an
-  order-$2$ $g$-metric.
+  `PaperLib.GMetric.isGMetric_asymMustafaSims`, `PaperLib.GMetric.not_symm_asymMustafaSims`:
+  verification that `PaperLib.GMetric.asymMustafaSims` is an asymmetric Mustafa–Sims $G$-metric
+  and order-$2$ $g$-metric on `Bool`.
 
 ## References
 
@@ -63,11 +70,56 @@ public section
 
 namespace PaperLib.GMetric
 
-/-! ### Characterization of Order-$2$ $g$-Metrics -/
+/-! ### Equivalence of Mustafa–Sims $G$-Metrics and Order-$2$ $g$-Metrics -/
 
 section Characterization
 
-private lemma pair_le_triple_aux {X : Type*} {G : X → X → X → ℝ}
+private lemma le_of_range_ssubset_aux {X : Type*} {G : X → X → X → ℝ}
+    (hG : IsMustafaSimsGMetric G) {u : Fin 3 → X} {a b c : X}
+    (hmem : ∀ i : Fin 3, u i = a ∨ u i = b) (hc : ∀ i : Fin 3, u i ≠ c) :
+    G (u 0) (u 1) (u 2) ≤ G a b c := by
+  rcases hmem 0 with h0 | h0 <;> rcases hmem 1 with h1 | h1 <;> rcases hmem 2 with h2 | h2
+  · rw [h0, h1, h2, hG.self]; exact hG.nonneg _ _ _
+  · rw [h0, h1, h2]; exact hG.le_of_ne fun h ↦ hc 2 (h2.trans h.symm)
+  · rw [h0, h1, h2, hG.symm_xzy]; exact hG.le_of_ne fun h ↦ hc 1 (h1.trans h.symm)
+  · rw [h0, h1, h2, hG.symm_zyx, hG.symm_yxz a b c]
+    exact hG.le_of_ne fun h ↦ hc 0 (h0.trans h.symm)
+  · rw [h0, h1, h2, hG.symm_yzx]; exact hG.le_of_ne fun h ↦ hc 0 (h0.trans h.symm)
+  · rw [h0, h1, h2, hG.symm_xzy, hG.symm_yxz a b c]
+    exact hG.le_of_ne fun h ↦ hc 1 (h1.trans h.symm)
+  · rw [h0, h1, h2, hG.symm_yxz a b c]
+    exact hG.le_of_ne fun h ↦ hc 2 (h2.trans h.symm)
+  · rw [h0, h1, h2, hG.self]; exact hG.nonneg _ _ _
+
+private lemma le_of_range_ssubset {X : Type*} {G : X → X → X → ℝ}
+    (hG : IsMustafaSimsGMetric G) {u v : Fin 3 → X} (hsub : Set.range u ⊂ Set.range v) :
+    G (u 0) (u 1) (u 2) ≤ G (v 0) (v 1) (v 2) := by
+  rcases Set.exists_of_ssubset hsub with ⟨_, ⟨k, rfl⟩, hnot⟩
+  have hc : ∀ i : Fin 3, u i ≠ v k := fun i hi ↦ hnot ⟨i, hi⟩
+  have hmem : ∀ i : Fin 3, u i = v 0 ∨ u i = v 1 ∨ u i = v 2 := by
+    intro i
+    rcases hsub.subset ⟨i, rfl⟩ with ⟨j, hj⟩
+    fin_cases j <;> simp [hj.symm]
+  fin_cases k
+  · rw [hG.symm_yzx (v 0) (v 1) (v 2)]
+    refine le_of_range_ssubset_aux hG (fun i ↦ ?_) hc
+    rcases hmem i with h | h | h
+    · exact (hc i h).elim
+    · exact Or.inl h
+    · exact Or.inr h
+  · rw [hG.symm_xzy (v 0) (v 1) (v 2)]
+    refine le_of_range_ssubset_aux hG (fun i ↦ ?_) hc
+    rcases hmem i with h | h | h
+    · exact Or.inl h
+    · exact (hc i h).elim
+    · exact Or.inr h
+  · refine le_of_range_ssubset_aux hG (fun i ↦ ?_) hc
+    rcases hmem i with h | h | h
+    · exact Or.inl h
+    · exact Or.inr h
+    · exact (hc i h).elim
+
+private lemma pair_le_triple_symm {X : Type*} {G : X → X → X → ℝ}
     (hG : IsMustafaSimsGMetric G) (hsym : ∀ x y, G x x y = G y y x) (a b c : X) :
     G a a b ≤ G a b c := by
   classical
@@ -76,22 +128,22 @@ private lemma pair_le_triple_aux {X : Type*} {G : X → X → X → ℝ}
     exact le_of_eq ((hG.symm_zyx a b b).trans (hsym b a)).symm
   · exact hG.le_of_ne hcb
 
-private lemma pair_le_of_mem {X : Type*} {G : X → X → X → ℝ}
+private lemma pair_le_of_mem_symm {X : Type*} {G : X → X → X → ℝ}
     (hG : IsMustafaSimsGMetric G) (hsym : ∀ x y, G x x y = G y y x)
     {a b x y z : X} (ha : a = x ∨ a = y ∨ a = z) (hb : b = x ∨ b = y ∨ b = z) :
     G a a b ≤ G x y z := by
   rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb <;> rw [ha, hb]
   · rw [hG.self]; exact hG.nonneg _ _ _
-  · exact pair_le_triple_aux hG hsym x y z
-  · rw [hG.symm_xzy x y z]; exact pair_le_triple_aux hG hsym x z y
-  · rw [hG.symm_yxz x y z]; exact pair_le_triple_aux hG hsym y x z
+  · exact pair_le_triple_symm hG hsym x y z
+  · rw [hG.symm_xzy x y z]; exact pair_le_triple_symm hG hsym x z y
+  · rw [hG.symm_yxz x y z]; exact pair_le_triple_symm hG hsym y x z
   · rw [hG.self]; exact hG.nonneg _ _ _
-  · rw [hG.symm_yzx x y z]; exact pair_le_triple_aux hG hsym y z x
-  · rw [hG.symm_zxy x y z]; exact pair_le_triple_aux hG hsym z x y
-  · rw [hG.symm_zyx x y z]; exact pair_le_triple_aux hG hsym z y x
+  · rw [hG.symm_yzx x y z]; exact pair_le_triple_symm hG hsym y z x
+  · rw [hG.symm_zxy x y z]; exact pair_le_triple_symm hG hsym z x y
+  · rw [hG.symm_zyx x y z]; exact pair_le_triple_symm hG hsym z y x
   · rw [hG.self]; exact hG.nonneg _ _ _
 
-private lemma le_of_range_subset {X : Type*} {G : X → X → X → ℝ}
+private lemma le_of_range_subset_symm {X : Type*} {G : X → X → X → ℝ}
     (hG : IsMustafaSimsGMetric G) (hsym : ∀ x y, G x x y = G y y x)
     {u v : Fin 3 → X} (hsub : Set.range u ⊆ Set.range v) :
     G (u 0) (u 1) (u 2) ≤ G (v 0) (v 1) (v 2) := by
@@ -105,13 +157,13 @@ private lemma le_of_range_subset {X : Type*} {G : X → X → X → ℝ}
     · rw [h01, h12, hG.self]
       exact hG.nonneg _ _ _
     · rw [← h01]
-      exact pair_le_of_mem hG hsym (hmem 0) (hmem 2)
+      exact pair_le_of_mem_symm hG hsym (hmem 0) (hmem 2)
   · by_cases h20 : u 2 = u 0
     · rw [h20, hG.symm_xzy (u 0) (u 1) (u 0)]
-      exact pair_le_of_mem hG hsym (hmem 0) (hmem 1)
+      exact pair_le_of_mem_symm hG hsym (hmem 0) (hmem 1)
     · by_cases h21 : u 2 = u 1
       · rw [h21, hG.symm_zyx (u 0) (u 1) (u 1), hsym (u 1) (u 0)]
-        exact pair_le_of_mem hG hsym (hmem 0) (hmem 1)
+        exact pair_le_of_mem_symm hG hsym (hmem 0) (hmem 1)
       · have hinj : Function.Injective u := by
           intro i j hij
           fin_cases i <;> fin_cases j <;> simp_all
@@ -160,15 +212,14 @@ private lemma split_rect_ineq {X : Type*} {G : X → X → X → ℝ} (hG : IsMu
       hG.symm_zxy (u 0) (u 1) w]
     linarith [hG.rect_ineq (v 0) (u 0) (u 1) w]
 
-/-- Every symmetric Mustafa–Sims $G$-metric (satisfying $G(x, x, y) = G(y, y, x)$ for all
-$x, y \in X$) induces a Choi–Kim–Yang order-$2$ $g$-metric
-`(v : Fin 3 → X) ↦ G (v 0) (v 1) (v 2)`. -/
+/-- Every Mustafa–Sims $G$-metric (symmetric or asymmetric) induces a Choi–Kim–Yang order-$2$
+$g$-metric `(v : Fin 3 → X) ↦ G (v 0) (v 1) (v 2)`. -/
 theorem isGMetric_two_of_mustafaSims {X : Type*} {G : X → X → X → ℝ}
-    (hG : IsMustafaSimsGMetric G) (hsym : ∀ x y, G x x y = G y y x) :
+    (hG : IsMustafaSimsGMetric G) :
     IsGMetric 2 (fun v : Fin 3 → X ↦ G (v 0) (v 1) (v 2)) := by
   rw [isGMetric_iff]
   refine ⟨by decide, fun v ↦ hG.nonneg (v 0) (v 1) (v 2), fun v ↦ ?_,
-    fun σ v ↦ hG.symm_perm σ v, fun u v hsub ↦ le_of_range_subset hG hsym hsub,
+    fun σ v ↦ hG.symm_perm σ v, fun u v hsub ↦ le_of_range_ssubset hG hsub,
     split_rect_ineq hG⟩
   rw [hG.eq_zero_iff]
   constructor
@@ -177,29 +228,16 @@ theorem isGMetric_two_of_mustafaSims {X : Type*} {G : X → X → X → ℝ}
   · intro h
     exact ⟨h 0 1, h 1 2⟩
 
-/-- A function $G : X \times X \times X \to \mathbb{R}$ induces an order-$2$ $g$-metric if and
-only if $G$ is a Mustafa–Sims $G$-metric satisfying $G(x, x, y) = G(y, y, x)$ for all
-$x, y \in X$. -/
+/-- A function $G : X \times X \times X \to \mathbb{R}$ induces a Choi–Kim–Yang order-$2$
+$g$-metric if and only if $G$ is a Mustafa–Sims $G$-metric. -/
 theorem isGMetric_two_iff_mustafaSims {X : Type*} {G : X → X → X → ℝ} :
-    IsGMetric 2 (fun v : Fin 3 → X ↦ G (v 0) (v 1) (v 2)) ↔
-      IsMustafaSimsGMetric G ∧ ∀ x y, G x x y = G y y x := by
-  constructor
-  · intro hg
-    refine ⟨hg.isMustafaSimsGMetric, fun x y ↦ ?_⟩
-    exact hg.eq_of_range_eq (u := ![x, x, y]) (v := ![y, y, x]) (by
-      ext w
-      simp only [Set.mem_range, Fin.exists_fin_succ, Fin.isValue, Matrix.cons_val_zero,
-        Matrix.cons_val_succ, IsEmpty.exists_iff, or_false]
-      tauto)
-  · rintro ⟨hG, hsym⟩
-    exact isGMetric_two_of_mustafaSims hG hsym
+    IsGMetric 2 (fun v : Fin 3 → X ↦ G (v 0) (v 1) (v 2)) ↔ IsMustafaSimsGMetric G :=
+  ⟨fun hg ↦ hg.isMustafaSimsGMetric, isGMetric_two_of_mustafaSims⟩
 
-/-- A function $g : X^3 \to \mathbb{R}$ is an order-$2$ $g$-metric if and only if
-$(x, y, z) \mapsto g(x, y, z)$ is a Mustafa–Sims $G$-metric satisfying
-$g(x, x, y) = g(y, y, x)$ for all $x, y \in X$. -/
-theorem isGMetric_two_iff_symmetric {X : Type*} {g : (Fin 3 → X) → ℝ} :
-    IsGMetric 2 g ↔
-      IsMustafaSimsGMetric (fun x y z ↦ g ![x, y, z]) ∧ ∀ x y, g ![x, x, y] = g ![y, y, x] := by
+/-- A function $g : X^3 \to \mathbb{R}$ is a Choi–Kim–Yang order-$2$ $g$-metric if and only if
+$(x, y, z) \mapsto g(x, y, z)$ is a Mustafa–Sims $G$-metric. -/
+theorem isGMetric_two_iff {X : Type*} {g : (Fin 3 → X) → ℝ} :
+    IsGMetric 2 g ↔ IsMustafaSimsGMetric (fun x y z ↦ g ![x, y, z]) := by
   have hfn : (fun v : Fin 3 → X ↦ g ![v 0, v 1, v 2]) = g := by
     ext v
     congr 1
@@ -207,6 +245,34 @@ theorem isGMetric_two_iff_symmetric {X : Type*} {g : (Fin 3 → X) → ℝ} :
     fin_cases i <;> rfl
   conv_lhs => rw [← hfn]
   exact isGMetric_two_iff_mustafaSims (G := fun x y z ↦ g ![x, y, z])
+
+/-- An order-$2$ $g$-metric $g : X^3 \to \mathbb{R}$ satisfies non-strict range monotonicity
+($\operatorname{range}(u) \subseteq \operatorname{range}(v) \implies g(u) \le g(v)$) if and only
+if $(x, y, z) \mapsto g(x, y, z)$ is a symmetric Mustafa–Sims $G$-metric
+($g(x, x, y) = g(y, y, x)$ for all $x, y \in X$). -/
+theorem isGMetric_two_range_mono_iff_symmetric {X : Type*} {g : (Fin 3 → X) → ℝ} :
+    (IsGMetric 2 g ∧ ∀ u v : Fin 3 → X, Set.range u ⊆ Set.range v → g u ≤ g v) ↔
+      IsMustafaSimsGMetric (fun x y z ↦ g ![x, y, z]) ∧ ∀ x y, g ![x, x, y] = g ![y, y, x] := by
+  have hfn : ∀ v : Fin 3 → X, ![v 0, v 1, v 2] = v := fun v ↦ by
+    ext i; fin_cases i <;> rfl
+  constructor
+  · rintro ⟨hg, hmono⟩
+    refine ⟨isGMetric_two_iff.mp hg, fun x y ↦ le_antisymm ?_ ?_⟩
+    · refine hmono ![x, x, y] ![y, y, x] ?_
+      rintro w ⟨i, rfl⟩
+      fin_cases i
+      · exact ⟨2, rfl⟩
+      · exact ⟨2, rfl⟩
+      · exact ⟨0, rfl⟩
+    · refine hmono ![y, y, x] ![x, x, y] ?_
+      rintro w ⟨i, rfl⟩
+      fin_cases i
+      · exact ⟨2, rfl⟩
+      · exact ⟨2, rfl⟩
+      · exact ⟨0, rfl⟩
+  · rintro ⟨hG, hsym⟩
+    refine ⟨isGMetric_two_iff.mpr hG, fun u v hsub ↦ ?_⟩
+    simpa only [hfn u, hfn v] using le_of_range_subset_symm hG hsym hsub
 
 end Characterization
 
@@ -288,14 +354,20 @@ theorem isMustafaSimsGMetric_asymMustafaSims : IsMustafaSimsGMetric asymMustafaS
         asymMustafaSims_true_true_false, asymMustafaSims_true_false_true,
         asymMustafaSims_false_true_true]; norm_num)
 
-/-- `PaperLib.GMetric.asymMustafaSims` does not induce an order-$2$ $g$-metric on `Bool`, since
+/-- `PaperLib.GMetric.asymMustafaSims` induces a genuine Choi–Kim–Yang order-$2$ $g$-metric on
+`Bool`. -/
+theorem isGMetric_asymMustafaSims :
+    IsGMetric 2 (fun v : Fin 3 → Bool ↦ asymMustafaSims (v 0) (v 1) (v 2)) :=
+  isGMetric_two_of_mustafaSims isMustafaSimsGMetric_asymMustafaSims
+
+/-- `PaperLib.GMetric.asymMustafaSims` is not symmetric, since
 `asymMustafaSims false false true = 1 ≠ 2 = asymMustafaSims true true false`. -/
-theorem not_isGMetric_asymMustafaSims :
-    ¬ IsGMetric 2 (fun v : Fin 3 → Bool ↦ asymMustafaSims (v 0) (v 1) (v 2)) := by
-  intro hg
-  have hsym := (isGMetric_two_iff_mustafaSims.mp hg).2 false true
-  simp only [asymMustafaSims_false_false_true, asymMustafaSims_true_true_false] at hsym
-  norm_num at hsym
+theorem not_symm_asymMustafaSims :
+    ¬ ∀ x y : Bool, asymMustafaSims x x y = asymMustafaSims y y x := by
+  intro hsym
+  have h := hsym false true
+  simp only [asymMustafaSims_false_false_true, asymMustafaSims_true_true_false] at h
+  norm_num at h
 
 end AsymmetricWitness
 

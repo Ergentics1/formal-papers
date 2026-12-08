@@ -12,27 +12,28 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Local Joint Smoothness Bootstrap for Diagonal Quasilinear Parabolic Systems
+# Spatial Jets and Hölder Calculus Helpers for Parabolic Regularity
 
-This module proves that any local `ParabolicC2HolderSpace α` (`0 < α < 1`) solution `u` of a
-uniformly elliptic diagonal quasilinear parabolic system
-`∂_t u_k - ∑_{p,q} A_{pq}(x, u) ∂_p ∂_q u_k = F_k(x, u, ∇u)` on `U × [t₀, t₁]` with
-smooth coefficients `A`, smooth lower-order nonlinearity `F`, and smooth initial data `u(·, t₀)`
-is jointly smooth (`ContDiffOn ℝ ∞`) on `U × [t₀, t₁]`.
+This module provides supporting definitions and lemmas for regularity arguments on parabolic slabs
+`U × [t₀, t₁]`:
 
-The proof proceeds in two modular stages:
-1. **Inductive spatial bootstrap**: using `SpatialJet n ι_sys m` and `spatialPartialDeriv`, we prove
-   by induction on `r : ℕ` that for every smooth compactly supported cutoff `χ` in `U`,
-   `χ • ∂_x^γ u_k` belongs to `ParabolicC2HolderSpace α_r` for some `0 < α_r < 1`, and
-   `∂_x^γ u_k` solves the differentiated parabolic equation with smooth RHS in
-   `jetVal u (r + 1)`.
-   Each step applies `ParabolicC2HolderSpace.exists_spatialFDeriv_mem_parabolicC2HolderSpace` to a
-   localized global equation whose principal symbol is extended to `ℝⁿ × [t₀, t₁]` via a
-   convex combination with `λ I`.
-2. **Joint space-time smoothness**: by induction on `d : ℕ`, every smooth function of
-   `(x, jetVal u m (x, t))` is `ContDiffOn ℝ d` on `U × [t₀, t₁]`, via a mean-value lemma
-   upgrading continuous partial derivatives on `U × [t₀, t₁]` to `HasFDerivWithinAt`. Applying
-   this at `m = 0` for all `d` yields `ContDiffOn ℝ ∞`.
+1. **Hölder composition, cutoffs, and partial-derivative calculus**:
+   - `HolderSpace.ofPi` and `HolderSpace.ofPiDep` for assembling finite families of Hölder maps.
+   - `HolderSpace.compLipSlab`, `HolderSpace.compCompactSupportContDiffSlab`, and
+     `exists_deriv_compCompactSupportContDiffSlab` for composing slab Hölder maps with Lipschitz
+     or compactly supported smooth maps.
+   - `CkHolderSpace.ofCompactSupportContDiff`, `ParabolicC2HolderSpace.ofCompactSupportSmooth`,
+     and `ParabolicC2HolderSpace.mulCompactSupportSmooth` for smooth compactly supported spatial
+     cutoffs.
+   - `hasFDerivWithinAt_of_continuous_partials_prod_Icc`, upgrading continuous spatial and time
+     partial derivatives on `U ×ˢ Icc t₀ t₁` to `HasFDerivWithinAt`.
+2. **Spatial jets, ellipticity, and difference quotients**:
+   - `SpatialJet`, `spatialPartialDeriv`, `jetVal`, `jetDom`, and continuous linear jet maps
+     (`jetTruncL`, `jetShiftL`, `jetBaseL`, `jetGradL`, `jetCoordL`).
+   - `exists_uniform_ellipticity_on_isCompact`, upgrading pointwise strict ellipticity on
+     `U ×ˢ Ω` to uniform ellipticity on compact subsets.
+   - `tendsto_diffQuotCk_of_compactSupport_contDiff`, proving `C^{2,β}` convergence (`0 < β < α`)
+     of `C^{2,α}` difference quotients for compactly supported smooth functions.
 -/
 
 public noncomputable section

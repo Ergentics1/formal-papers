@@ -99,10 +99,10 @@ theorem isDominatingSet_boxProd_prod_univ {V W : Type*} {G : SimpleGraph V} (H :
     {S : Set V} (hS : G.IsDominatingSet S) :
     (G □ H).IsDominatingSet (S ×ˢ Set.univ) := by
   rw [isDominatingSet_iff] at hS ⊢
-  rintro ⟨u, w⟩ huw
-  have hu : u ∉ S := fun hu ↦ huw ⟨hu, Set.mem_univ w⟩
-  obtain ⟨v, hv, hadj⟩ := hS u hu
-  exact ⟨(v, w), ⟨hv, Set.mem_univ w⟩, boxProd_adj_left.mpr hadj⟩
+  rintro ⟨u, w⟩
+  rcases hS u with hu | ⟨v, hv, hadj⟩
+  · exact Or.inl ⟨hu, Set.mem_univ w⟩
+  · exact Or.inr ⟨(v, w), ⟨hv, Set.mem_univ w⟩, boxProd_adj_left.mpr hadj⟩
 
 /-- The domination number of a Cartesian box product `G □ H` is at most
 `G.dominationNumber * Fintype.card W`. -/
@@ -338,7 +338,8 @@ private lemma exists_isDominatingSet_hypercubeGraph_pow_two_sub_one (r : ℕ) :
     Finset.univ.filter fun x ↦ cubeWordEquivZModTwo m x ∈ (hammingSyndrome r).ker
   refine ⟨D, ?_, ?_⟩
   · rw [isDominatingSet_iff]
-    intro y hy
+    intro y
+    refine or_iff_not_imp_left.mpr fun hy ↦ ?_
     have hnotmem : cubeWordEquivZModTwo m y ∉ (hammingSyndrome r).ker := by
       simpa [D] using hy
     rw [AddMonoidHom.mem_ker] at hnotmem
@@ -465,10 +466,10 @@ private lemma one_le_covCount {m : ℕ} {D : Finset (Fin m → Bool)}
     (hD : (hypercubeGraph m).IsDominatingSet (D : Set (Fin m → Bool))) (x : Fin m → Bool) :
     1 ≤ covCount D x := by
   rw [covCount, Finset.one_le_card]
-  by_cases hx : x ∈ D
-  · exact ⟨x, Finset.mem_filter.mpr ⟨hx, self_mem_closedNeighborFinset _ x⟩⟩
-  · obtain ⟨d, hd, hadj⟩ := (isDominatingSet_iff _ _).mp hD x (by simpa using hx)
-    exact ⟨d, Finset.mem_filter.mpr ⟨hd, (mem_closedNeighborFinset _ x d).mpr (Or.inr hadj)⟩⟩
+  rcases isDominatingSet_iff.mp hD x with hx | ⟨d, hd, hadj⟩
+  · exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hx, self_mem_closedNeighborFinset _ x⟩⟩
+  · exact ⟨d, Finset.mem_filter.mpr
+      ⟨Finset.mem_coe.mp hd, (mem_closedNeighborFinset _ x d).mpr (Or.inr hadj)⟩⟩
 
 private lemma sum_covCount {m : ℕ} (D : Finset (Fin m → Bool)) :
     ∑ x : Fin m → Bool, covCount D x = (m + 1) * D.card := by

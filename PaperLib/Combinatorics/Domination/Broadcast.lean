@@ -449,7 +449,8 @@ theorem Iso.limitedBroadcastDomNum_eq [Fintype W] {G : SimpleGraph V} {H : Simpl
     have hdom : G.IsDominatingBroadcast f := isDominatingBroadcast_iff.mpr fun v ↦ by
       by_cases hv : v ∈ S
       · exact ⟨v, by simp [f, hv]⟩
-      · obtain ⟨u, huS, hadj⟩ := hS v (Finset.mem_coe.not.mpr hv)
+      · obtain ⟨u, huS, hadj⟩ :=
+          (isDominatingSet_iff.mp hS v).resolve_left (Finset.mem_coe.not.mpr hv)
         have hu1 : f u = 1 := by simp [f, Finset.mem_coe.mp huS]
         exact ⟨u, by omega,
           by rw [hu1, Nat.cast_one, edist_le_one_iff_adj_or_eq]; exact Or.inl hadj.symm⟩
@@ -459,7 +460,8 @@ theorem Iso.limitedBroadcastDomNum_eq [Fintype W] {G : SimpleGraph V} {H : Simpl
     let S : Finset V := Finset.univ.filter fun u ↦ 0 < f u
     have hf_val : ∀ u, f u = if u ∈ S then 1 else 0 := fun u ↦ by
       have := hf.1 u; by_cases hu : 0 < f u <;> simp [S, hu] <;> omega
-    have hS_dom : G.IsDominatingSet (S : Set V) := fun v hv ↦ by
+    have hS_dom : G.IsDominatingSet (S : Set V) := by
+      refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
       have hv0 : ¬ 0 < f v := by simpa [S] using hv
       obtain ⟨u, hu_pos, hu_dist⟩ := isDominatingBroadcast_iff.mp hf.2 v
       rcases edist_le_one_iff_adj_or_eq.mp (hu_dist.trans (Nat.cast_le.mpr (hf.1 u))) with

@@ -15,10 +15,10 @@ import PaperLib.Topology.JordanCurve.PlanarGraph.Kuratowski
 # Outerplanar Combinatorial Maps, Hamiltonicity, Triangulations, and Subcubic Structure
 
 Develops the combinatorial genus-zero map theory of outerplanar simple graphs, bridging
-`SimpleGraph.IsOuterplanar` to combinatorial planar maps (`SimpleGraph.PlanarMap`), Hamiltonian
-cycles, Fiorini's degree-configuration lemma for subcubic $2$-vertex-connected outerplanar graphs,
-and intrinsic edge-count and common-neighbor characterizations of outerplanar triangulations,
-internal edges, and outerplanar internal triangles.
+`PaperLib.PlanarExtremal.IsOuterplanar` to combinatorial planar maps (`SimpleGraph.PlanarMap`),
+Hamiltonian cycles, Fiorini's degree-configuration lemma for subcubic $2$-vertex-connected
+outerplanar graphs, and intrinsic edge-count and common-neighbor characterizations of outerplanar
+triangulations, internal edges, and outerplanar internal triangles.
 
 ## Main declarations
 
@@ -123,11 +123,12 @@ end PlanarMap
 
 /-- If `G` is outerplanar, then its apex join `(⊤ : SimpleGraph Unit).join G` is Wagner-planar
 (excluding $K_5$ and $K_{3,3}$ as graph minors). -/
-theorem IsOuterplanar.isWagnerPlanar_join {G : SimpleGraph V} (hG : G.IsOuterplanar) :
+theorem IsOuterplanar.isWagnerPlanar_join {G : SimpleGraph V}
+    (hG : PlanarExtremal.IsOuterplanar G) :
     ((⊤ : SimpleGraph Unit).join G).IsWagnerPlanar :=
   isWagnerPlanar_of_not_isTopologicalMinor
-    (isOuterplanar_iff.mp hG).not_isTopologicalMinor_completeGraph_fin5
-    (isOuterplanar_iff.mp hG).not_isTopologicalMinor_completeBipartiteGraph_fin3
+    (PlanarExtremal.isOuterplanar_iff.mp hG).not_isTopologicalMinor_completeGraph_fin5
+    (PlanarExtremal.isOuterplanar_iff.mp hG).not_isTopologicalMinor_completeBipartiteGraph_fin3
 
 private lemma connected_join_compl_of_connected_induce {G : SimpleGraph V} {S : Set (Unit ⊕ V)}
     {T : Set V} (hconn : (G.induce T).Connected)
@@ -179,7 +180,7 @@ private lemma isVertexConnected_three_join_unit [Finite V] {G : SimpleGraph V}
 outerplanar simple graph `G` admits a combinatorial planar map `M` and reference dart `d_out` such
 that `PlanarMap.IsOuterplanarFace M d_out`. -/
 theorem IsOuterplanar.exists_planarMap_isOuterplanarFace [Finite V] {G : SimpleGraph V}
-    (hG : G.IsOuterplanar) (h2 : G.IsVertexConnected 2) :
+    (hG : PlanarExtremal.IsOuterplanar G) (h2 : G.IsVertexConnected 2) :
     ∃ (M : PlanarMap G) (d_out : G.Dart), PlanarMap.IsOuterplanarFace M d_out := by
   cases nonempty_fintype V
   let J := (⊤ : SimpleGraph Unit).join G
@@ -472,7 +473,7 @@ theorem PlanarMap.IsOuterplanarFace.cycleGraph_natCard_isContained [Finite V] {G
 /-- Every finite $2$-vertex-connected outerplanar simple graph contains a spanning cycle
 `cycleGraph (Nat.card V) ⊑ G`. -/
 theorem IsOuterplanar.cycleGraph_natCard_isContained_of_isVertexConnected_two [Finite V]
-    {G : SimpleGraph V} (hG : G.IsOuterplanar) (h2 : G.IsVertexConnected 2) :
+    {G : SimpleGraph V} (hG : PlanarExtremal.IsOuterplanar G) (h2 : G.IsVertexConnected 2) :
     cycleGraph (Nat.card V) ⊑ G :=
   let ⟨_, _, hout⟩ := IsOuterplanar.exists_planarMap_isOuterplanarFace hG h2
   PlanarMap.IsOuterplanarFace.cycleGraph_natCard_isContained h2 hout
@@ -480,7 +481,8 @@ theorem IsOuterplanar.cycleGraph_natCard_isContained_of_isVertexConnected_two [F
 /-- **Hamiltonicity of Finite $2$-Connected Outerplanar Graphs**: every finite $2$-vertex-connected
 outerplanar simple graph is Hamiltonian (`G.IsHamiltonian`). -/
 theorem IsOuterplanar.isHamiltonian_of_isVertexConnected_two [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} (hG : G.IsOuterplanar) (h2 : G.IsVertexConnected 2) : G.IsHamiltonian := by
+    {G : SimpleGraph V} (hG : PlanarExtremal.IsOuterplanar G) (h2 : G.IsVertexConnected 2) :
+    G.IsHamiltonian := by
   rw [isHamiltonian_iff_cycleGraph_isContained ((isVertexConnected_two_iff_card G).mp h2).1,
     ← Nat.card_eq_fintype_card]
   exact IsOuterplanar.cycleGraph_natCard_isContained_of_isVertexConnected_two hG h2
@@ -488,7 +490,7 @@ theorem IsOuterplanar.isHamiltonian_of_isVertexConnected_two [Fintype V] [Decida
 /-- Explicit Hamiltonian cycle walk extraction: every finite $2$-vertex-connected outerplanar
 simple graph possesses a Hamiltonian cycle walk `p : G.Walk v₀ v₀`. -/
 theorem IsOuterplanar.exists_isHamiltonianCycle_of_isVertexConnected_two [Finite V] [DecidableEq V]
-    {G : SimpleGraph V} (hG : G.IsOuterplanar) (h2 : G.IsVertexConnected 2) :
+    {G : SimpleGraph V} (hG : PlanarExtremal.IsOuterplanar G) (h2 : G.IsVertexConnected 2) :
     ∃ v₀ : V, ∃ p : G.Walk v₀ v₀, p.IsHamiltonianCycle := by
   cases nonempty_fintype V
   have hcard3 := ((isVertexConnected_two_iff_card G).mp h2).1
@@ -507,7 +509,7 @@ outerplanar simple graph `G` with maximum degree `G.maxDegree = 3` contains eith
 vertices of degree `2` or three mutually adjacent vertices of degrees `3`, `2`, and `3`. -/
 theorem IsOuterplanar.exists_adj_degree_two_or_triangle_of_maxDegree_eq_three [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (h2 : G.IsVertexConnected 2)
-    (hout : G.IsOuterplanar) (hΔ : G.maxDegree = 3) :
+    (hout : PlanarExtremal.IsOuterplanar G) (hΔ : G.maxDegree = 3) :
     (∃ u v : V, G.Adj u v ∧ G.degree u = 2 ∧ G.degree v = 2) ∨
       (∃ u v w : V, G.Adj u v ∧ G.Adj v w ∧ G.Adj u w ∧
         G.degree u = 3 ∧ G.degree w = 3 ∧ G.degree v = 2) := by
@@ -730,17 +732,17 @@ end PlanarMap
 (`PaperLib.SimpleGraph.IsOuterplanarTriangulation`) when `G` is outerplanar, $2$-vertex-connected,
 and admits a bounded-triangle outerplanar map `(M, d_out)`. -/
 @[expose] def IsOuterplanarTriangulation (G : SimpleGraph V) : Prop :=
-  G.IsOuterplanar ∧ G.IsVertexConnected 2 ∧
+  PlanarExtremal.IsOuterplanar G ∧ G.IsVertexConnected 2 ∧
     ∃ (M : PlanarMap G) (d_out : G.Dart), PlanarMap.IsBoundedTriangleMap M d_out
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.IsOuterplanarTriangulation`. -/
 theorem isOuterplanarTriangulation_def (G : SimpleGraph V) :
-    IsOuterplanarTriangulation G = (G.IsOuterplanar ∧ G.IsVertexConnected 2 ∧
+    IsOuterplanarTriangulation G = (PlanarExtremal.IsOuterplanar G ∧ G.IsVertexConnected 2 ∧
       ∃ (M : PlanarMap G) (d_out : G.Dart), PlanarMap.IsBoundedTriangleMap M d_out) := rfl
 
 @[grind =]
 theorem isOuterplanarTriangulation_iff {G : SimpleGraph V} :
-    IsOuterplanarTriangulation G ↔ G.IsOuterplanar ∧ G.IsVertexConnected 2 ∧
+    IsOuterplanarTriangulation G ↔ PlanarExtremal.IsOuterplanar G ∧ G.IsVertexConnected 2 ∧
       ∃ (M : PlanarMap G) (d_out : G.Dart), PlanarMap.IsBoundedTriangleMap M d_out := Iff.rfl
 
 /-- A finite vertex set `T : Finset V` is an **outerplanar internal triangle**
@@ -853,7 +855,8 @@ private lemma card_fiber_sameCycle_eq_minimalPeriod {X : Type*} [Fintype X]
 /-- Every finite outerplanar simple graph on at least `3` vertices achieving Euler's maximal edge
 count `|E(G)| + 3 = 2 |V|` is automatically $2$-vertex-connected. -/
 theorem IsOuterplanar.isVertexConnected_two_of_ncard_edgeSet [Finite V] {G : SimpleGraph V}
-    (hG : G.IsOuterplanar) (hV : 3 ≤ Nat.card V) (hE : G.edgeSet.ncard + 3 = 2 * Nat.card V) :
+    (hG : PlanarExtremal.IsOuterplanar G) (hV : 3 ≤ Nat.card V)
+    (hE : G.edgeSet.ncard + 3 = 2 * Nat.card V) :
     G.IsVertexConnected 2 := by
   classical
   cases nonempty_fintype V
@@ -993,7 +996,8 @@ outerplanar triangulation if and only if `G` is outerplanar, `3 ≤ Nat.card V`,
 `G.edgeSet.ncard + 3 = 2 * Nat.card V`. -/
 theorem isOuterplanarTriangulation_iff_ncard_edgeSet [Finite V] {G : SimpleGraph V} :
     IsOuterplanarTriangulation G ↔
-      G.IsOuterplanar ∧ 3 ≤ Nat.card V ∧ G.edgeSet.ncard + 3 = 2 * Nat.card V := by
+      PlanarExtremal.IsOuterplanar G ∧ 3 ≤ Nat.card V ∧
+        G.edgeSet.ncard + 3 = 2 * Nat.card V := by
   rw [isOuterplanarTriangulation_iff]
   refine ⟨fun ⟨hG, h2, M, d_out, hM⟩ ↦ ?_, fun ⟨hG, hcard3, hE⟩ ↦ ?_⟩
   · have hout := (PlanarMap.isBoundedTriangleMap_iff.mp hM).1
@@ -1009,7 +1013,8 @@ theorem isOuterplanarTriangulation_iff_ncard_edgeSet [Finite V] {G : SimpleGraph
 `PaperLib.SimpleGraph.isOuterplanarTriangulation_iff_ncard_edgeSet`. -/
 theorem isOuterplanarTriangulation_iff_card_edgeFinset [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] : IsOuterplanarTriangulation G ↔
-      G.IsOuterplanar ∧ 3 ≤ Fintype.card V ∧ G.edgeFinset.card + 3 = 2 * Fintype.card V := by
+      PlanarExtremal.IsOuterplanar G ∧ 3 ≤ Fintype.card V ∧
+        G.edgeFinset.card + 3 = 2 * Fintype.card V := by
   rw [isOuterplanarTriangulation_iff_ncard_edgeSet, ← Set.ncard_coe_finset, G.coe_edgeFinset,
     Nat.card_eq_fintype_card]
 
@@ -1255,7 +1260,7 @@ theorem IsOuterplanarTriangulation.six_le_card_of_hasOuterplanarInternalTriangle
   cases nonempty_fintype V
   obtain ⟨T, hT⟩ := hasOuterplanarInternalTriangle_iff.mp hsep
   obtain ⟨hclq, hcn_all⟩ := hG.isOuterplanarInternalTriangle_iff.mp hT
-  have hout : G.IsOuterplanar := (isOuterplanarTriangulation_iff.mp hG).1
+  have hout : PlanarExtremal.IsOuterplanar G := (isOuterplanarTriangulation_iff.mp hG).1
   rw [isNClique_iff] at hclq
   obtain ⟨x, y, z, hxy_ne, hxz_ne, hyz_ne, rfl⟩ := Finset.card_eq_three.mp hclq.2
   have hxy : G.Adj x y := hclq.1 (by simp) (by simp) hxy_ne
@@ -1301,7 +1306,7 @@ section Benchmarks
 theorem isOuterplanarTriangulation_completeGraph_fin_three :
     IsOuterplanarTriangulation (completeGraph (Fin 3)) := by
   rw [isOuterplanarTriangulation_iff_card_edgeFinset]
-  exact ⟨isOuterplanar_completeGraph_fin_three, by simp, by decide⟩
+  exact ⟨PlanarExtremal.isOuterplanar_completeGraph_fin_three, by simp, by decide⟩
 
 /-- The complete graph $K_3$ (`completeGraph (Fin 3)`) has no outerplanar internal triangles. -/
 theorem not_hasOuterplanarInternalTriangle_completeGraph_fin_three :

@@ -29,7 +29,7 @@ all-ones matrices (C. Adiga and B. R. Rakshith, *Opuscula Math.* 38 (2018), 5–
    root-multiset decomposition and real symmetric (`Matrix.IsSymm`) specializations.
 4. **Concrete block-join and non-normal separation witnesses**: the `1 × 1` baseline on `Fin 1`,
    the `4 × 4` real symmetric block join with `charpoly = (X + 1) ^ 2 * (X - 3) ^ 2` and
-   `traceNorm = 8`, the explicit real non-normal `Fin 2` separation matrix
+   `kyFanTraceNorm = 8`, the explicit real non-normal `Fin 2` separation matrix
    `[[2, -1], [0, 1]]`, and the `K_{2,2}` and `(I₂, J₂)` specializations.
 
 ## Main declarations
@@ -1039,7 +1039,7 @@ theorem witnessBlockJoinSymm_charpoly_and_traceNorm :
       witnessBlockJoinSymmLeft.HasConstRowSum 1 ∧
       witnessBlockJoinSymmRight.HasConstRowSum 1 ∧
       witnessBlockJoinSymm.charpoly = (Polynomial.X + 1) ^ 2 * (Polynomial.X - 3) ^ 2 ∧
-      witnessBlockJoinSymm.traceNorm = 8 := by
+      witnessBlockJoinSymm.kyFanTraceNorm = 8 := by
   have hsymm₁ : witnessBlockJoinSymmLeft.IsSymm := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [witnessBlockJoinSymmLeft]
@@ -1078,7 +1078,7 @@ theorem witnessBlockJoinSymm_charpoly_and_traceNorm :
   have hB_herm : witnessBlockJoinSymm.IsHermitian := by
     rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
     exact hB_symm
-  have htraceNorm : witnessBlockJoinSymm.traceNorm = 8 := by
+  have htraceNorm : witnessBlockJoinSymm.kyFanTraceNorm = 8 := by
     have hroots : witnessBlockJoinSymm.charpoly.roots = {(-1 : ℝ), -1, 3, 3} := by
       have hp1 : (Polynomial.X + 1 : ℝ[X]) = Polynomial.X - Polynomial.C (-1) := by
         simp [sub_eq_add_neg]
@@ -1096,7 +1096,7 @@ theorem witnessBlockJoinSymm_charpoly_and_traceNorm :
     have hmap : Multiset.map hB_herm.eigenvalues Finset.univ.val = {(-1 : ℝ), -1, 3, 3} := by
       have hre := hB_herm.roots_charpoly_eq_eigenvalues
       simpa [hroots] using hre.symm
-    rw [hB_herm.traceNorm_eq_sum_abs_eigenvalues]
+    rw [hB_herm.kyFanTraceNorm_eq_sum_abs_eigenvalues]
     change (Finset.univ.val.map (fun i ↦ |hB_herm.eigenvalues i|)).sum = 8
     have hcomp : Finset.univ.val.map (fun i ↦ |hB_herm.eigenvalues i|) =
         (Finset.univ.val.map hB_herm.eigenvalues).map abs := by

@@ -48,13 +48,13 @@ section PrivateHelpers
 
 private lemma traceNorm_sum_le {ι m n : Type*} [Fintype m] [Fintype n]
     (s : Finset ι) (f : ι → Matrix m n ℂ) :
-    (∑ i ∈ s, f i).traceNorm ≤ ∑ i ∈ s, (f i).traceNorm := by
+    (∑ i ∈ s, f i).kyFanTraceNorm ≤ ∑ i ∈ s, (f i).kyFanTraceNorm := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | @insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (Matrix.traceNorm_add_le _ _).trans (add_le_add_right ih _)
+    exact (Matrix.kyFanTraceNorm_add_le _ _).trans (add_le_add_right ih _)
 
 private lemma matrix_eq_sum_single {m : Type*} [Fintype m] [DecidableEq m]
     (M : Matrix m m ℂ) : M = ∑ p : m, ∑ q : m, M p q • Matrix.single p q (1 : ℂ) := by
@@ -67,7 +67,7 @@ private lemma matrix_eq_sum_single {m : Type*} [Fintype m] [DecidableEq m]
     exact Finset.sum_eq_zero fun q _ ↦ by rw [Matrix.single_apply_of_row_ne hp, mul_zero]
 
 private lemma norm_apply_le_traceNorm {m n : Type*} [Fintype m] [Fintype n]
-    (X : Matrix m n ℂ) (i : m) (j : n) : ‖X i j‖ ≤ X.traceNorm := by
+    (X : Matrix m n ℂ) (i : m) (j : n) : ‖X i j‖ ≤ X.kyFanTraceNorm := by
   classical
   let u : Unit → EuclideanSpace ℂ m := fun _ ↦ EuclideanSpace.basisFun m ℂ i
   let v : Unit → EuclideanSpace ℂ n := fun _ ↦ EuclideanSpace.basisFun n ℂ j
@@ -89,37 +89,37 @@ private lemma norm_apply_le_traceNorm {m n : Type*} [Fintype m] [Fintype n]
   exact hky.trans (hmono.trans_eq (Matrix.traceNorm_def X).symm)
 
 private lemma continuous_traceNorm {m : Type*} [Fintype m] :
-    Continuous (Matrix.traceNorm : Matrix m m ℂ → ℝ) := by
+    Continuous (Matrix.kyFanTraceNorm : Matrix m m ℂ → ℝ) := by
   classical
   rw [continuous_iff_continuousAt]
   intro A
-  change Filter.Tendsto Matrix.traceNorm (nhds A) (nhds A.traceNorm)
+  change Filter.Tendsto Matrix.kyFanTraceNorm (nhds A) (nhds A.kyFanTraceNorm)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hbound (B : Matrix m m ℂ) :
-      ‖B.traceNorm - A.traceNorm‖ ≤
-        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm := by
+      ‖B.kyFanTraceNorm - A.kyFanTraceNorm‖ ≤
+        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm := by
     rw [Real.norm_eq_abs, abs_sub_le_iff]
-    have hsub : (B - A).traceNorm ≤
-        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm := by
+    have hsub : (B - A).kyFanTraceNorm ≤
+        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm := by
       conv_lhs => rw [matrix_eq_sum_single (B - A)]
       refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun p _ ↦ ?_)
       refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-      rw [Matrix.sub_apply, Matrix.traceNorm_smul]
-    have h1 : B.traceNorm - A.traceNorm ≤ (B - A).traceNorm := by
-      have htri := Matrix.traceNorm_add_le (B - A) A; rw [sub_add_cancel] at htri; linarith
-    have h2 : A.traceNorm - B.traceNorm ≤ (B - A).traceNorm := by
-      have htri := Matrix.traceNorm_add_le (A - B) B
-      rw [sub_add_cancel, ← neg_sub B A, Matrix.traceNorm_neg] at htri; linarith
+      rw [Matrix.sub_apply, Matrix.kyFanTraceNorm_smul]
+    have h1 : B.kyFanTraceNorm - A.kyFanTraceNorm ≤ (B - A).kyFanTraceNorm := by
+      have htri := Matrix.kyFanTraceNorm_add_le (B - A) A; rw [sub_add_cancel] at htri; linarith
+    have h2 : A.kyFanTraceNorm - B.kyFanTraceNorm ≤ (B - A).kyFanTraceNorm := by
+      have htri := Matrix.kyFanTraceNorm_add_le (A - B) B
+      rw [sub_add_cancel, ← neg_sub B A, Matrix.kyFanTraceNorm_neg] at htri; linarith
     exact ⟨h1.trans hsub, h2.trans hsub⟩
   have hcont_bound : Continuous (fun B : Matrix m m ℂ ↦
-      ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm) := by fun_prop
+      ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm) := by fun_prop
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
     (fun _ ↦ norm_nonneg _) hbound
   simpa using (hcont_bound.continuousAt (x := A)).tendsto
 
 private lemma isCompact_setOf_traceNorm_le_one {m : Type*} [Fintype m] :
-    IsCompact {X : Matrix m m ℂ | X.traceNorm ≤ 1} := by
-  have hsub : {X : Matrix m m ℂ | X.traceNorm ≤ 1} ⊆
+    IsCompact {X : Matrix m m ℂ | X.kyFanTraceNorm ≤ 1} := by
+  have hsub : {X : Matrix m m ℂ | X.kyFanTraceNorm ≤ 1} ⊆
       Set.univ.pi (fun _ : m ↦ Set.univ.pi fun _ : m ↦ Metric.closedBall (0 : ℂ) 1) := by
     intro X hX p _ q _
     simpa [Metric.mem_closedBall, dist_zero_right] using
@@ -127,7 +127,7 @@ private lemma isCompact_setOf_traceNorm_le_one {m : Type*} [Fintype m] :
   have hcomp : IsCompact
       (Set.univ.pi (fun _ : m ↦ Set.univ.pi fun _ : m ↦ Metric.closedBall (0 : ℂ) 1)) :=
     isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : ℂ) 1
-  have hclosed : IsClosed {X : Matrix m m ℂ | X.traceNorm ≤ 1} :=
+  have hclosed : IsClosed {X : Matrix m m ℂ | X.kyFanTraceNorm ≤ 1} :=
     isClosed_le continuous_traceNorm continuous_const
   exact hcomp.of_isClosed_subset hclosed hsub
 
@@ -158,7 +158,7 @@ private lemma posSemidef_single_self {m : Type*} [DecidableEq m] (a₀ : m) :
 private lemma traceNorm_fromBlocks_zero {m k : Type*} [Fintype m] [Fintype k]
     (M : Matrix m m ℂ) :
     (Matrix.fromBlocks M (0 : Matrix m k ℂ) (0 : Matrix k m ℂ)
-      (0 : Matrix k k ℂ)).traceNorm = M.traceNorm := by
+      (0 : Matrix k k ℂ)).kyFanTraceNorm = M.kyFanTraceNorm := by
   classical
   obtain ⟨U, hU_mem, hUM_psd⟩ := Matrix.exists_unitary_mul_posSemidef M
   let P : Matrix (m ⊕ k) (m ⊕ k) ℂ :=
@@ -191,19 +191,19 @@ private lemma traceNorm_fromBlocks_zero {m k : Type*} [Fintype m] [Fintype k]
   have htr : (Matrix.fromBlocks (U * M) (0 : Matrix m k ℂ) (0 : Matrix k m ℂ)
       (0 : Matrix k k ℂ)).trace = (U * M).trace := by
     simp [Matrix.trace, Fintype.sum_sum_type]
-  calc P.traceNorm
-      = (V * P).traceNorm := (Matrix.traceNorm_unitary_mul ⟨V, hV_mem⟩ P).symm
+  calc P.kyFanTraceNorm
+      = (V * P).kyFanTraceNorm := (Matrix.traceNorm_unitary_mul ⟨V, hV_mem⟩ P).symm
     _ = (Matrix.fromBlocks (U * M) (0 : Matrix m k ℂ) (0 : Matrix k m ℂ)
-          (0 : Matrix k k ℂ)).traceNorm := by rw [hVP]
+          (0 : Matrix k k ℂ)).kyFanTraceNorm := by rw [hVP]
     _ = RCLike.re (Matrix.fromBlocks (U * M) (0 : Matrix m k ℂ) (0 : Matrix k m ℂ)
           (0 : Matrix k k ℂ)).trace := hQ_psd.traceNorm_eq_re_trace
     _ = RCLike.re (U * M).trace := by rw [htr]
-    _ = (U * M).traceNorm := hUM_psd.traceNorm_eq_re_trace.symm
-    _ = M.traceNorm := Matrix.traceNorm_unitary_mul ⟨U, hU_mem⟩ M
+    _ = (U * M).kyFanTraceNorm := hUM_psd.traceNorm_eq_re_trace.symm
+    _ = M.kyFanTraceNorm := Matrix.traceNorm_unitary_mul ⟨U, hU_mem⟩ M
 
 private lemma traceNorm_single_kronecker {A B : Type*}
     [Fintype A] [Fintype B] [DecidableEq A] (a₀ : A) (M : Matrix B B ℂ) :
-    (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ M).traceNorm = M.traceNorm := by
+    (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ M).kyFanTraceNorm = M.kyFanTraceNorm := by
   let Rest : Type _ := {a : A // a ≠ a₀} × B
   let e : B ⊕ Rest ≃ A × B :=
     { toFun := Sum.elim (fun b ↦ (a₀, b)) (fun p ↦ (p.1.1, p.2))
@@ -240,24 +240,24 @@ $\{X \in M_{A \times A}(\mathbb{C}) \mid \|X\|_1 \le 1\}$. -/
 @[expose] noncomputable def diamondNorm {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) : ℝ :=
   sSup {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-    X.traceNorm ≤ 1 ∧ r = (tensorId A Φ X).traceNorm}
+    X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A Φ X).kyFanTraceNorm}
 
 /-- Explicit supremum characterization of `PaperLib.QuantumChannel.diamondNorm` over the trace-norm
 unit ball. -/
 theorem diamondNorm_def {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) :
     diamondNorm Φ = sSup {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-      X.traceNorm ≤ 1 ∧ r = (tensorId A Φ X).traceNorm} := by
+      X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A Φ X).kyFanTraceNorm} := by
   rfl
 
 /-- The set of amplified trace norms over the trace-norm unit ball is bounded above. -/
 theorem bddAbove_diamondNorm_set {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) :
     BddAbove {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-      X.traceNorm ≤ 1 ∧ r = (tensorId A Φ X).traceNorm} := by
+      X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A Φ X).kyFanTraceNorm} := by
   classical
   refine ⟨∑ p : A × A, ∑ q : A × A,
-    (tensorId A Φ (Matrix.single p q (1 : ℂ))).traceNorm, ?_⟩
+    (tensorId A Φ (Matrix.single p q (1 : ℂ))).kyFanTraceNorm, ?_⟩
   rintro r ⟨X, hX, rfl⟩
   have hdecomp : tensorId A Φ X =
       ∑ p : A × A, ∑ q : A × A, X p q • tensorId A Φ (Matrix.single p q (1 : ℂ)) := by
@@ -266,21 +266,21 @@ theorem bddAbove_diamondNorm_set {A B : Type*} [Fintype A] [Fintype B]
   rw [hdecomp]
   refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun p _ ↦ ?_)
   refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-  rw [Matrix.traceNorm_smul]
-  exact mul_le_of_le_one_left (Matrix.traceNorm_nonneg _)
+  rw [Matrix.kyFanTraceNorm_smul]
+  exact mul_le_of_le_one_left (Matrix.kyFanTraceNorm_nonneg _)
     ((norm_apply_le_traceNorm X p q).trans hX)
 
 private lemma nonempty_diamondNorm_set {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) :
     {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-      X.traceNorm ≤ 1 ∧ r = (tensorId A Φ X).traceNorm}.Nonempty :=
+      X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A Φ X).kyFanTraceNorm}.Nonempty :=
   ⟨0, 0, by simp, by simp⟩
 
 /-- Nonnegativity of the diamond norm: $0 \le \|\Phi\|_\diamond$. -/
 theorem diamondNorm_nonneg {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) : 0 ≤ diamondNorm Φ := by
   rw [diamondNorm_def]
-  exact Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.traceNorm_nonneg _
+  exact Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.kyFanTraceNorm_nonneg _
 
 /-- The diamond norm of the zero superoperator is zero. -/
 @[simp, grind =]
@@ -296,7 +296,7 @@ theorem diamondNorm_neg {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) : diamondNorm (-Φ) = diamondNorm Φ := by
   rw [diamondNorm_def, diamondNorm_def]
   congr 1; ext r
-  simp only [Set.mem_ofPred_eq, tensorId_neg, LinearMap.neg_apply, Matrix.traceNorm_neg]
+  simp only [Set.mem_ofPred_eq, tensorId_neg, LinearMap.neg_apply, Matrix.kyFanTraceNorm_neg]
 
 /-- Absolute homogeneity of the diamond norm:
 $\|c \cdot \Phi\|_\diamond = \|c\| \|\Phi\|_\diamond$. -/
@@ -307,11 +307,11 @@ theorem diamondNorm_smul {A B : Type*} [Fintype A] [Fintype B]
   classical
   rw [diamondNorm_def, diamondNorm_def]
   have hset : {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-      X.traceNorm ≤ 1 ∧ r = (tensorId A (c • Φ) X).traceNorm} =
+      X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A (c • Φ) X).kyFanTraceNorm} =
       (fun x : ℝ ↦ ‖c‖ * x) '' {r : ℝ | ∃ X : Matrix (A × A) (A × A) ℂ,
-        X.traceNorm ≤ 1 ∧ r = (tensorId A Φ X).traceNorm} := by
+        X.kyFanTraceNorm ≤ 1 ∧ r = (tensorId A Φ X).kyFanTraceNorm} := by
     ext r; simp only [Set.mem_ofPred_eq, Set.mem_image, tensorId_smul, LinearMap.smul_apply,
-      Matrix.traceNorm_smul]
+      Matrix.kyFanTraceNorm_smul]
     exact ⟨fun ⟨X, hX, hr⟩ ↦ ⟨_, ⟨X, hX, rfl⟩, hr.symm⟩,
       fun ⟨_, ⟨X, hX, rfl⟩, hr⟩ ↦ ⟨X, hX, hr.symm⟩⟩
   rw [hset]
@@ -337,7 +337,7 @@ theorem diamondNorm_add_le {A B : Type*} [Fintype A] [Fintype B]
   refine csSup_le (nonempty_diamondNorm_set (Φ + Ψ)) ?_
   rintro r ⟨X, hX, rfl⟩
   rw [tensorId_add, LinearMap.add_apply]
-  exact (Matrix.traceNorm_add_le _ _).trans
+  exact (Matrix.kyFanTraceNorm_add_le _ _).trans
     (add_le_add (le_csSup (bddAbove_diamondNorm_set Φ) ⟨X, hX, rfl⟩)
       (le_csSup (bddAbove_diamondNorm_set Ψ) ⟨X, hX, rfl⟩))
 
@@ -346,8 +346,8 @@ $\|(\mathrm{id}_A \otimes \Phi)(X)\|_1 \le \|\Phi\|_\diamond$. -/
 theorem traceNorm_tensorId_le_diamondNorm_of_traceNorm_le_one {A B : Type*}
     [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ)
-    {X : Matrix (A × A) (A × A) ℂ} (hX : X.traceNorm ≤ 1) :
-    (tensorId A Φ X).traceNorm ≤ diamondNorm Φ := by
+    {X : Matrix (A × A) (A × A) ℂ} (hX : X.kyFanTraceNorm ≤ 1) :
+    (tensorId A Φ X).kyFanTraceNorm ≤ diamondNorm Φ := by
   rw [diamondNorm_def]; exact le_csSup (bddAbove_diamondNorm_set Φ) ⟨X, hX, rfl⟩
 
 /-- Multiplicative trace-norm bound for amplified superoperators: for every
@@ -356,17 +356,17 @@ $\|(\mathrm{id}_A \otimes \Phi)(X)\|_1 \le \|\Phi\|_\diamond \|X\|_1$. -/
 theorem traceNorm_tensorId_le_diamondNorm_mul {A B : Type*}
     [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) (X : Matrix (A × A) (A × A) ℂ) :
-    (tensorId A Φ X).traceNorm ≤ diamondNorm Φ * X.traceNorm := by
-  rcases eq_or_lt_of_le X.traceNorm_nonneg with h0 | hpos
-  · have hX0 : X = 0 := Matrix.traceNorm_eq_zero_iff.mp h0.symm
+    (tensorId A Φ X).kyFanTraceNorm ≤ diamondNorm Φ * X.kyFanTraceNorm := by
+  rcases eq_or_lt_of_le X.kyFanTraceNorm_nonneg with h0 | hpos
+  · have hX0 : X = 0 := Matrix.kyFanTraceNorm_eq_zero_iff.mp h0.symm
     simp [hX0]
-  · let Y : Matrix (A × A) (A × A) ℂ := ((X.traceNorm : ℝ)⁻¹ : ℂ) • X
-    have hnorm : ‖((X.traceNorm : ℝ)⁻¹ : ℂ)‖ = (X.traceNorm)⁻¹ := by
+  · let Y : Matrix (A × A) (A × A) ℂ := ((X.kyFanTraceNorm : ℝ)⁻¹ : ℂ) • X
+    have hnorm : ‖((X.kyFanTraceNorm : ℝ)⁻¹ : ℂ)‖ = (X.kyFanTraceNorm)⁻¹ := by
       rw [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hpos]
-    have hY_tn : Y.traceNorm ≤ 1 := by
-      rw [Matrix.traceNorm_smul, hnorm, inv_mul_cancel₀ hpos.ne']
+    have hY_tn : Y.kyFanTraceNorm ≤ 1 := by
+      rw [Matrix.kyFanTraceNorm_smul, hnorm, inv_mul_cancel₀ hpos.ne']
     have hle := traceNorm_tensorId_le_diamondNorm_of_traceNorm_le_one Φ hY_tn
-    rw [map_smul, Matrix.traceNorm_smul, hnorm] at hle
+    rw [map_smul, Matrix.kyFanTraceNorm_smul, hnorm] at hle
     exact ((inv_mul_le_iff₀ hpos).mp hle).trans_eq (mul_comm _ _)
 
 /-- For any bipartite density matrix $\rho \in \mathcal{D}(A \times A)$,
@@ -374,30 +374,32 @@ $\|(\mathrm{id}_A \otimes \Phi)(\rho)\|_1 \le \|\Phi\|_\diamond$. -/
 theorem traceNorm_tensorId_le_diamondNorm {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ)
     {ρ : Matrix (A × A) (A × A) ℂ} (hρ : ρ.IsDensityMatrix) :
-    (tensorId A Φ ρ).traceNorm ≤ diamondNorm Φ := by
-  have htn : ρ.traceNorm ≤ 1 := by simp [hρ.posSemidef.traceNorm_eq_re_trace, hρ.trace]
+    (tensorId A Φ ρ).kyFanTraceNorm ≤ diamondNorm Φ := by
+  have htn : ρ.kyFanTraceNorm ≤ 1 := by simp [hρ.posSemidef.traceNorm_eq_re_trace, hρ.trace]
   exact traceNorm_tensorId_le_diamondNorm_of_traceNorm_le_one Φ htn
 
 /-- Operator-norm dominance on unamplified inputs: for every $X \in M_A(\mathbb{C})$,
 $\|\Phi(X)\|_1 \le \|\Phi\|_\diamond \|X\|_1$. -/
 theorem traceNorm_apply_le_diamondNorm_mul {A B : Type*} [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) (X : Matrix A A ℂ) :
-    (Φ X).traceNorm ≤ diamondNorm Φ * X.traceNorm := by
+    (Φ X).kyFanTraceNorm ≤ diamondNorm Φ * X.kyFanTraceNorm := by
   classical
   by_cases hA : IsEmpty A
   · have hX0 : X = 0 := Subsingleton.elim X 0
     simp [hX0]
   · rw [not_isEmpty_iff] at hA
     obtain ⟨a₀⟩ := hA
-    have hin : (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X).traceNorm = X.traceNorm :=
+    have hin : (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X).kyFanTraceNorm = X.kyFanTraceNorm :=
       traceNorm_single_kronecker a₀ X
-    have hout : (tensorId A Φ (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X)).traceNorm = (Φ X).traceNorm := by
+    have hout :
+        (tensorId A Φ (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X)).kyFanTraceNorm =
+          (Φ X).kyFanTraceNorm := by
       rw [tensorId_kronecker, traceNorm_single_kronecker]
-    calc (Φ X).traceNorm
-        = (tensorId A Φ (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X)).traceNorm := hout.symm
-      _ ≤ diamondNorm Φ * (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X).traceNorm :=
+    calc (Φ X).kyFanTraceNorm
+        = (tensorId A Φ (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X)).kyFanTraceNorm := hout.symm
+      _ ≤ diamondNorm Φ * (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ X).kyFanTraceNorm :=
           traceNorm_tensorId_le_diamondNorm_mul Φ _
-      _ = diamondNorm Φ * X.traceNorm := by rw [hin]
+      _ = diamondNorm Φ * X.kyFanTraceNorm := by rw [hin]
 
 /-- Faithfulness (definiteness) of the diamond norm: $\|\Phi\|_\diamond = 0$ if and only if
 $\Phi = 0$. -/
@@ -409,8 +411,8 @@ theorem diamondNorm_eq_zero_iff {A B : Type*} [Fintype A] [Fintype B]
   ext X b₁ b₂
   have hle := traceNorm_apply_le_diamondNorm_mul Φ X
   rw [h0, zero_mul] at hle
-  have hΦX : Φ X = 0 := Matrix.traceNorm_eq_zero_iff.mp
-    (le_antisymm hle (Matrix.traceNorm_nonneg _))
+  have hΦX : Φ X = 0 := Matrix.kyFanTraceNorm_eq_zero_iff.mp
+    (le_antisymm hle (Matrix.kyFanTraceNorm_nonneg _))
   simp [hΦX]
 
 /-- Attainment of the diamond norm on the compact trace-norm unit ball: there exists
@@ -420,10 +422,10 @@ theorem exists_traceNorm_le_one_diamondNorm_eq {A B : Type*}
     [Fintype A] [Fintype B]
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ) :
     ∃ X : Matrix (A × A) (A × A) ℂ,
-      X.traceNorm ≤ 1 ∧ (tensorId A Φ X).traceNorm = diamondNorm Φ := by
-  let S : Set (Matrix (A × A) (A × A) ℂ) := {X | X.traceNorm ≤ 1}
+      X.kyFanTraceNorm ≤ 1 ∧ (tensorId A Φ X).kyFanTraceNorm = diamondNorm Φ := by
+  let S : Set (Matrix (A × A) (A × A) ℂ) := {X | X.kyFanTraceNorm ≤ 1}
   have hne : S.Nonempty := ⟨0, by simp [S]⟩
-  have hcont : Continuous (fun X : Matrix (A × A) (A × A) ℂ ↦ (tensorId A Φ X).traceNorm) :=
+  have hcont : Continuous (fun X : Matrix (A × A) (A × A) ℂ ↦ (tensorId A Φ X).kyFanTraceNorm) :=
     continuous_traceNorm.comp (LinearMap.continuous_of_finiteDimensional
       ((tensorId A Φ).restrictScalars ℝ))
   obtain ⟨X, hX, hmax⟩ := isCompact_setOf_traceNorm_le_one.exists_isMaxOn hne hcont.continuousOn
@@ -443,8 +445,8 @@ theorem diamondNorm_comp_le {A C : Type*} [Fintype A] [Fintype C]
   refine csSup_le (nonempty_diamondNorm_set (Ψ.comp Φ)) ?_
   rintro r ⟨X, hX, rfl⟩
   rw [tensorId_comp, LinearMap.comp_apply]
-  calc (tensorId A Ψ (tensorId A Φ X)).traceNorm
-      ≤ diamondNorm Ψ * (tensorId A Φ X).traceNorm := traceNorm_tensorId_le_diamondNorm_mul Ψ _
+  calc (tensorId A Ψ (tensorId A Φ X)).kyFanTraceNorm
+      ≤ diamondNorm Ψ * (tensorId A Φ X).kyFanTraceNorm := traceNorm_tensorId_le_diamondNorm_mul Ψ _
     _ ≤ diamondNorm Ψ * diamondNorm Φ :=
         mul_le_mul_of_nonneg_left
           (traceNorm_tensorId_le_diamondNorm_of_traceNorm_le_one Φ hX) (diamondNorm_nonneg Ψ)
@@ -461,7 +463,7 @@ $\mathrm{Re}\,\mathrm{tr}(H W) \le \|W\|_1$. -/
 theorem IsHermitian.hermTraceInner_le_traceNorm {n : Type*} [Fintype n] [DecidableEq n]
     {H W : Matrix n n ℂ} (_hH : H.IsHermitian) (hW : W.IsHermitian)
     (h1 : (1 - H).PosSemidef) (h2 : (1 + H).PosSemidef) :
-    Matrix.hermTraceInner H W ≤ W.traceNorm := by
+    Matrix.hermTraceInner H W ≤ W.kyFanTraceNorm := by
   let U : Matrix n n ℂ := hW.eigenvectorUnitary
   let D : Matrix n n ℂ := Matrix.diagonal fun i : n ↦ ((hW.eigenvalues i : ℝ) : ℂ)
   let H' : Matrix n n ℂ := Uᴴ * H * U
@@ -488,7 +490,7 @@ theorem IsHermitian.hermTraceInner_le_traceNorm {n : Type*} [Fintype n] [Decidab
     rw [Matrix.hermTraceInner_def, htr]
     simp only [Matrix.trace, Matrix.diag_apply, Complex.re_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [D, Matrix.mul_diagonal]
-  rw [hinner, hW.traceNorm_eq_sum_abs_eigenvalues]
+  rw [hinner, hW.kyFanTraceNorm_eq_sum_abs_eigenvalues]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   calc (H' i i).re * hW.eigenvalues i
       ≤ |(H' i i).re| * |hW.eigenvalues i| := (le_abs_self _).trans_eq (abs_mul _ _)
@@ -501,7 +503,7 @@ $\mathrm{Re}\,\mathrm{tr}(H W) = \|W\|_1$. -/
 theorem IsHermitian.exists_hermTraceInner_eq_traceNorm {n : Type*} [Fintype n] [DecidableEq n]
     {W : Matrix n n ℂ} (hW : W.IsHermitian) :
     ∃ H : Matrix n n ℂ, H.IsHermitian ∧ (1 - H).PosSemidef ∧ (1 + H).PosSemidef ∧
-      Matrix.hermTraceInner H W = W.traceNorm := by
+      Matrix.hermTraceInner H W = W.kyFanTraceNorm := by
   let U : Matrix n n ℂ := hW.eigenvectorUnitary
   let s : n → ℝ := fun i ↦ if 0 ≤ hW.eigenvalues i then 1 else -1
   let S : Matrix n n ℂ := Matrix.diagonal fun i : n ↦ ((s i : ℝ) : ℂ)
@@ -528,7 +530,7 @@ theorem IsHermitian.exists_hermTraceInner_eq_traceNorm {n : Type*} [Fintype n] [
     exact hpm_psd (-1) fun i ↦ by dsimp only [s]; split_ifs <;> norm_num
   have h2 : (1 + H).PosSemidef := by
     rw [← one_smul ℝ H]; exact hpm_psd 1 fun i ↦ by dsimp only [s]; split_ifs <;> norm_num
-  have htr : Matrix.hermTraceInner H W = W.traceNorm := by
+  have htr : Matrix.hermTraceInner H W = W.kyFanTraceNorm := by
     let D : Matrix n n ℂ := Matrix.diagonal fun i : n ↦ ((hW.eigenvalues i : ℝ) : ℂ)
     have hspec : W = U * D * Uᴴ := hW.spectral_theorem
     have hprod : H * W = U * (S * D) * Uᴴ := by
@@ -538,7 +540,8 @@ theorem IsHermitian.exists_hermTraceInner_eq_traceNorm {n : Type*} [Fintype n] [
     have htrace : (H * W).trace = (S * D).trace := by
       rw [hprod, Matrix.trace_mul_cycle, hU'U, Matrix.one_mul]
     rw [Matrix.hermTraceInner_def, htrace]
-    simp only [Matrix.trace, Matrix.diag_apply, Complex.re_sum, hW.traceNorm_eq_sum_abs_eigenvalues]
+    simp only [Matrix.trace, Matrix.diag_apply, Complex.re_sum,
+      hW.kyFanTraceNorm_eq_sum_abs_eigenvalues]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [S, D, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, ← Complex.ofReal_mul,
       Complex.ofReal_re, s]
@@ -586,7 +589,7 @@ theorem traceNorm_sqrt_kronecker_choiMatrix_le_diamondNorm {A B : Type*}
     (Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ)
     {σ : Matrix A A ℂ} (hσ : σ.IsDensityMatrix) :
     ((CFC.sqrt σ ⊗ₖ (1 : Matrix B B ℂ)) * choiMatrix Φ *
-      (CFC.sqrt σ ⊗ₖ (1 : Matrix B B ℂ))).traceNorm ≤ diamondNorm Φ := by
+      (CFC.sqrt σ ⊗ₖ (1 : Matrix B B ℂ))).kyFanTraceNorm ≤ diamondNorm Φ := by
   have : Nonempty A := ⟨(hσ.nonempty).some⟩
   let R : Matrix A A ℂ := CFC.sqrt σ
   have hR_psd : R.PosSemidef := Matrix.LE.le.posSemidef (CFC.sqrt_nonneg σ)
@@ -611,7 +614,7 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
     ∃ Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ,
       ¬ IsHermitianPreserving Φ ∧
       sSup {r : ℝ | ∃ ρ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ,
-        ρ.IsDensityMatrix ∧ r = (tensorId (Fin 2) Φ ρ).traceNorm} ≤ 1 / 2 ∧
+        ρ.IsDensityMatrix ∧ r = (tensorId (Fin 2) Φ ρ).kyFanTraceNorm} ≤ 1 / 2 ∧
       diamondNorm Φ = 1 := by
   let E₀₀ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 0 (1 : ℂ)
   let Φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
@@ -632,7 +635,7 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
         (Matrix.of fun a₁ a₂ : Fin 2 ↦ X (a₁, 0) (a₂, 1)) ⊗ₖ E₀₀ := by
     ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
     simp [Φ, E₀₀, tensorId_apply, Matrix.single_apply]
-  have hswap : ∀ M : Matrix (Fin 2) (Fin 2) ℂ, (M ⊗ₖ E₀₀).traceNorm = M.traceNorm := by
+  have hswap : ∀ M : Matrix (Fin 2) (Fin 2) ℂ, (M ⊗ₖ E₀₀).kyFanTraceNorm = M.kyFanTraceNorm := by
     intro M
     let σ : Fin 2 × Fin 2 ≃ Fin 2 × Fin 2 := Equiv.prodComm (Fin 2) (Fin 2)
     have hsub : (M ⊗ₖ E₀₀).submatrix σ σ = E₀₀ ⊗ₖ M := by
@@ -641,7 +644,7 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
     rw [← Matrix.traceNorm_submatrix_equiv σ σ, hsub]
     exact traceNorm_single_kronecker (0 : Fin 2) M
   have hblock_tn (X : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) :
-      (Matrix.of fun a₁ a₂ : Fin 2 ↦ X (a₁, 0) (a₂, 1)).traceNorm ≤ X.traceNorm := by
+      (Matrix.of fun a₁ a₂ : Fin 2 ↦ X (a₁, 0) (a₂, 1)).kyFanTraceNorm ≤ X.kyFanTraceNorm := by
     let M : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun a₁ a₂ ↦ X (a₁, 0) (a₂, 1)
     obtain ⟨W, hW_mem, hWM_psd⟩ := Matrix.exists_unitary_mul_posSemidef M
     let u : Fin 2 → EuclideanSpace ℂ (Fin 2 × Fin 2) := fun i ↦
@@ -672,16 +675,16 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
     have hcard_le : (Matrix.toEuclideanLin X).kyFanSum (Fintype.card (Fin 2)) ≤
         (Matrix.toEuclideanLin X).kyFanSum (Fintype.card (Fin 2 × Fin 2)) :=
       (Matrix.toEuclideanLin X).kyFanSum_mono (by decide)
-    calc M.traceNorm
-        = (W * M).traceNorm := (Matrix.traceNorm_unitary_mul ⟨W, hW_mem⟩ M).symm
+    calc M.kyFanTraceNorm
+        = (W * M).kyFanTraceNorm := (Matrix.traceNorm_unitary_mul ⟨W, hW_mem⟩ M).symm
       _ = RCLike.re (W * M).trace := hWM_psd.traceNorm_eq_re_trace
       _ ≤ ‖(W * M).trace‖ := RCLike.re_le_norm _
       _ = ‖∑ i : Fin 2, inner ℂ (u i) (Matrix.toEuclideanLin X (v i))‖ := by rw [hsum]
       _ ≤ (Matrix.toEuclideanLin X).kyFanSum (Fintype.card (Fin 2)) := hky
       _ ≤ (Matrix.toEuclideanLin X).kyFanSum (Fintype.card (Fin 2 × Fin 2)) := hcard_le
-      _ = X.traceNorm := (Matrix.traceNorm_def X).symm
+      _ = X.kyFanTraceNorm := (Matrix.traceNorm_def X).symm
   have hdm_bound : ∀ ρ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ,
-      ρ.IsDensityMatrix → (tensorId (Fin 2) Φ ρ).traceNorm ≤ 1 / 2 := by
+      ρ.IsDensityMatrix → (tensorId (Fin 2) Φ ρ).kyFanTraceNorm ≤ 1 / 2 := by
     intro ρ hρ
     let M : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun a₁ a₂ ↦ ρ (a₁, 0) (a₂, 1)
     obtain ⟨W, hW_mem, hWM_psd⟩ := Matrix.exists_unitary_mul_posSemidef M
@@ -730,12 +733,12 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
         linarith
       linarith
     rw [hout_eq, hswap]
-    calc M.traceNorm
-        = (W * M).traceNorm := (Matrix.traceNorm_unitary_mul ⟨W, hW_mem⟩ M).symm
+    calc M.kyFanTraceNorm
+        = (W * M).kyFanTraceNorm := (Matrix.traceNorm_unitary_mul ⟨W, hW_mem⟩ M).symm
       _ = RCLike.re (W * M).trace := hWM_psd.traceNorm_eq_re_trace
       _ ≤ 1 / 2 := hre_le
   have hsSup_le : sSup {r : ℝ | ∃ ρ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ,
-      ρ.IsDensityMatrix ∧ r = (tensorId (Fin 2) Φ ρ).traceNorm} ≤ 1 / 2 := by
+      ρ.IsDensityMatrix ∧ r = (tensorId (Fin 2) Φ ρ).kyFanTraceNorm} ≤ 1 / 2 := by
     refine Real.sSup_le ?_ (by norm_num)
     rintro r ⟨ρ, hρ, rfl⟩
     exact hdm_bound ρ hρ
@@ -748,7 +751,7 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
       exact (hblock_tn X).trans hX
     · let E₀₁ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 1 (1 : ℂ)
       let E₁₁ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 1 1 (1 : ℂ)
-      have hE₀₁_tn : E₀₁.traceNorm ≤ 1 := by
+      have hE₀₁_tn : E₀₁.kyFanTraceNorm ≤ 1 := by
         let U_swap : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
         have hU_mem : U_swap ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
           rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
@@ -758,17 +761,18 @@ theorem exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin
           ext i j; fin_cases i <;> fin_cases j <;>
             simp [U_swap, E₀₁, E₁₁, Matrix.mul_apply, Fin.sum_univ_two]
         have h11_psd : E₁₁.PosSemidef := posSemidef_single_self 1
-        calc E₀₁.traceNorm
-            = (U_swap * E₀₁).traceNorm := (Matrix.traceNorm_unitary_mul ⟨U_swap, hU_mem⟩ E₀₁).symm
-          _ = E₁₁.traceNorm := by rw [hUE]
+        calc E₀₁.kyFanTraceNorm
+            = (U_swap * E₀₁).kyFanTraceNorm :=
+              (Matrix.traceNorm_unitary_mul ⟨U_swap, hU_mem⟩ E₀₁).symm
+          _ = E₁₁.kyFanTraceNorm := by rw [hUE]
           _ = RCLike.re E₁₁.trace := h11_psd.traceNorm_eq_re_trace
           _ ≤ 1 := by simp [E₁₁]
       have hΦE : Φ E₀₁ = E₀₀ := by simp [Φ, E₀₁]
-      have h00_tn : E₀₀.traceNorm = 1 := by
+      have h00_tn : E₀₀.kyFanTraceNorm = 1 := by
         rw [(posSemidef_single_self (0 : Fin 2)).traceNorm_eq_re_trace]; simp
       have hle := traceNorm_apply_le_diamondNorm_mul Φ E₀₁
       rw [hΦE, h00_tn] at hle
-      have hle1 : diamondNorm Φ * E₀₁.traceNorm ≤ diamondNorm Φ * 1 :=
+      have hle1 : diamondNorm Φ * E₀₁.kyFanTraceNorm ≤ diamondNorm Φ * 1 :=
         mul_le_mul_of_nonneg_left hE₀₁_tn (diamondNorm_nonneg Φ)
       linarith
   exact ⟨Φ, hnot_hp, hsSup_le, hdnorm⟩

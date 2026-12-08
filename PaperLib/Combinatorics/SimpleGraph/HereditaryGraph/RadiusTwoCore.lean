@@ -7,8 +7,8 @@ module
 public import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 
-import PaperLib.Combinatorics.GirthRamseyTheory.RamseyArrows
 import PaperLib.Combinatorics.SimpleGraph.Degeneracy
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Ramsey.Basic
 
 /-!
 # Combinatorial Tools for Radius-Two Tree $\chi$-Boundedness
@@ -177,28 +177,12 @@ theorem exists_isNIndepSet_subset_of_cliqueFree {V : Type*} {G : SimpleGraph V} 
     (hr : 1 ≤ r) (hk : 1 ≤ k) (hcf : G.CliqueFree r) {S : Finset V}
     (hS : (r + k - 2).choose (r - 1) ≤ S.card) :
     ∃ B : Finset V, B ⊆ S ∧ G.IsNIndepSet k B := by
-  classical
-  have hcard : (r + k - 2).choose (r - 1) ≤ Nat.card (S : Set V) := by
-    simpa [Nat.card_coe_set_eq, Set.ncard_coe_finset] using hS
-  have hram := exists_isNClique_or_isNIndepSet (G.induce (S : Set V)) hr hk hcard
-  rcases hram with ⟨A, hA⟩ | ⟨B, hB⟩
-  · exfalso
-    let A' : Finset V := A.map (Function.Embedding.subtype _)
-    have hA'_clique : G.IsNClique r A' := by
-      refine ⟨?_, by simpa [A'] using hA.2⟩
-      intro u hu v hv huv
-      obtain ⟨⟨u, huS⟩, huA, rfl⟩ := Finset.mem_map.mp hu
-      obtain ⟨⟨v, hvS⟩, hvA, rfl⟩ := Finset.mem_map.mp hv
-      exact hA.1 huA hvA (fun h ↦ huv (congrArg Subtype.val h))
-    exact hcf A' hA'_clique
-  · refine ⟨B.map (Function.Embedding.subtype _), ?_, ?_, by simpa using hB.2⟩
-    · intro u hu
-      obtain ⟨⟨u, huS⟩, -, rfl⟩ := Finset.mem_map.mp hu
-      exact huS
-    · intro u hu v hv huv
-      obtain ⟨⟨u, huS⟩, huB, rfl⟩ := Finset.mem_map.mp hu
-      obtain ⟨⟨v, hvS⟩, hvB, rfl⟩ := Finset.mem_map.mp hv
-      exact hB.1 huB hvB (fun h ↦ huv (congrArg Subtype.val h))
+  have hS' : ((r - 1) + (k - 1)).choose (r - 1) ≤ S.card := by
+    rwa [show (r - 1) + (k - 1) = r + k - 2 by omega]
+  rcases G.exists_isNClique_or_isNIndepSet_of_choose_le (r - 1) (k - 1) S hS' with
+    ⟨A, -, hA⟩ | ⟨B, hBS, hB⟩
+  · exact False.elim (hcf A (Nat.sub_add_cancel hr ▸ hA))
+  · exact ⟨B, hBS, Nat.sub_add_cancel hk ▸ hB⟩
 
 /-- Excluding the complete `p`-partite equipartite graph `completeEquipartiteGraph p t` as a
 subgraph implies `G.CliqueFree (p * t)`. -/

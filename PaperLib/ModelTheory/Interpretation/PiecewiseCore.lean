@@ -36,9 +36,12 @@ interpretations with parameters (`FirstOrder.Language.PiecewiseInterpretation`).
   interpretations with parameters, semantic quotients, and validity predicates.
 - `FirstOrder.Language.PiecewiseInterpretation.ValidAt.quotientStructure`,
   `FirstOrder.Language.PiecewiseInterpretation.ValidAt.interpretsAt_quotient`,
-  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.validAt`,
-  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.quotientIso`: quotient structures and
-  first-order isomorphisms.
+  `FirstOrder.Language.PiecewiseInterpretation.ValidAt.quotientIso`,
+  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.quotientStructure`,
+  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.quotientStructure_eq_validAt`,
+  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.quotientIso`,
+  `FirstOrder.Language.PiecewiseInterpretation.InterpretsAt.validAt`: formula-induced quotient
+  structures and first-order isomorphisms.
 - `FirstOrder.Language.PiecewiseInterpretation.validityTheory`,
   `FirstOrder.Language.PiecewiseInterpretation.models_validityTheory_iff`,
   `FirstOrder.Language.PiecewiseInterpretation.validityTheory_finite`: first-order validity
@@ -619,24 +622,65 @@ lemma InterpretsAt.quotientEquiv_symm_apply {w : Fin I.paramDim → M} {π : I.P
     hI.quotientEquiv.symm (π x.1) = I.quotientMk hI.equivalence_equivRel x :=
   hI.quotientEquiv.symm_apply_eq.mpr rfl
 
-/-- The induced `L'`-structure on `I.InterpretedQuotient M w hI.equivalence_equivRel` transported
-from `N` along `hI.quotientEquiv`. -/
+/-- Function totality on `I.domSet M w` extracted from `I.InterpretsAt M N w π`. -/
+lemma InterpretsAt.funFormula_total {w : Fin I.paramDim → M} {π : I.PieceTuple M → N}
+    (hI : I.InterpretsAt M N w π) {m : ℕ} (f : L'.Functions m)
+    (zs : Fin m → I.PieceTuple M) (hzs : ∀ i, zs i ∈ I.domSet M w) :
+    ∃ y ∈ I.domSet M w, (I.funFormula f (fun i ↦ (zs i).1) y.1).Realize
+      (Sum.elim w (Sum.elim (fun a ↦ (zs a.1).2 a.2) y.2)) default := by
+  obtain ⟨y, hy, hyπ⟩ := hI.surjOn_dom (Structure.funMap f (π ∘ zs))
+  exact ⟨y, hy, (hI.funFormula_iff f zs y hzs hy).mpr hyπ.symm⟩
+
+/-- Induced `L'`-structure on `I.InterpretedQuotient M w hI.equivalence_equivRel` defined directly
+from `I.funFormula` and `I.relFormula` via quotient representatives (matching
+`ValidAt.quotientStructure`). -/
 @[instance_reducible]
 noncomputable def InterpretsAt.quotientStructure {w : Fin I.paramDim → M}
     {π : I.PieceTuple M → N} (hI : I.InterpretsAt M N w π) :
     L'.Structure (I.InterpretedQuotient M w hI.equivalence_equivRel) where
-  funMap f xs := hI.quotientEquiv.symm (Structure.funMap f (hI.quotientEquiv ∘ xs))
-  RelMap R xs := Structure.RelMap R (hI.quotientEquiv ∘ xs)
+  funMap {m} f qs := by
+    classical
+    have hex :=
+      hI.funFormula_total f (fun i ↦ (Quotient.out (qs i)).1) (fun i ↦ (Quotient.out (qs i)).2)
+    exact I.quotientMk hI.equivalence_equivRel ⟨hex.choose, hex.choose_spec.1⟩
+  RelMap {m} R qs :=
+    (I.relFormula R (fun i ↦ (Quotient.out (qs i)).1.1)).Realize
+      (Sum.elim w (fun a ↦ (Quotient.out (qs a.1)).1.2 a.2)) default
 
-/-- Canonical first-order `L'`-isomorphism between
-`I.InterpretedQuotient M w hI.equivalence_equivRel` and `N`. -/
+/-- `hI.quotientStructure` coincides with `hV.quotientStructure` for any `hV : I.ValidAt M w`
+(in particular, for `hI.validAt` when `Nonempty N`). -/
+theorem InterpretsAt.quotientStructure_eq_validAt {w : Fin I.paramDim → M}
+    {π : I.PieceTuple M → N} (hI : I.InterpretsAt M N w π) (hV : I.ValidAt M w) :
+    hI.quotientStructure = hV.quotientStructure := rfl
+
+/-- Canonical first-order `L'`-isomorphism between the formula-induced quotient structure
+`(I.InterpretedQuotient M w hI.equivalence_equivRel, hI.quotientStructure)` and `N`. -/
 noncomputable def InterpretsAt.quotientIso {w : Fin I.paramDim → M} {π : I.PieceTuple M → N}
     (hI : I.InterpretsAt M N w π) :
     @Language.Equiv L' (I.InterpretedQuotient M w hI.equivalence_equivRel) N
       hI.quotientStructure ‹_› :=
   let : L'.Structure (I.InterpretedQuotient M w hI.equivalence_equivRel) := hI.quotientStructure
-  { toEquiv := hI.quotientEquiv, map_fun' := fun _ _ ↦ hI.quotientEquiv.apply_symm_apply _,
-    map_rel' := fun _ _ ↦ Iff.rfl }
+  { toEquiv := hI.quotientEquiv
+    map_fun' := fun {m} f qs ↦ by
+      have hex :=
+        hI.funFormula_total f (fun i ↦ (Quotient.out (qs i)).1) (fun i ↦ (Quotient.out (qs i)).2)
+      have hq : (fun i ↦ hI.quotientEquiv (qs i)) = π ∘ fun i ↦ (Quotient.out (qs i)).1 := by
+        ext i; rw [← Quotient.out_eq (qs i)]; rfl
+      change hI.quotientEquiv
+        (I.quotientMk hI.equivalence_equivRel ⟨hex.choose, hex.choose_spec.1⟩) =
+          Structure.funMap f (fun i ↦ hI.quotientEquiv (qs i))
+      rw [hI.quotientEquiv_mk, hq]
+      exact ((hI.funFormula_iff f (fun i ↦ (Quotient.out (qs i)).1) hex.choose
+        (fun i ↦ (Quotient.out (qs i)).2) hex.choose_spec.1).mp hex.choose_spec.2).symm
+    map_rel' := fun {m} R qs ↦ by
+      have hq : (fun i ↦ hI.quotientEquiv (qs i)) = π ∘ fun i ↦ (Quotient.out (qs i)).1 := by
+        ext i; rw [← Quotient.out_eq (qs i)]; rfl
+      change Structure.RelMap R (fun i ↦ hI.quotientEquiv (qs i)) ↔
+        (I.relFormula R (fun i ↦ (Quotient.out (qs i)).1.1)).Realize
+          (Sum.elim w (fun a ↦ (Quotient.out (qs a.1)).1.2 a.2)) default
+      rw [hq]
+      exact (hI.relFormula_iff R (fun i ↦ (Quotient.out (qs i)).1)
+        (fun i ↦ (Quotient.out (qs i)).2)).symm }
 
 /-- `hI.quotientIso` maps the equivalence class of `x` to `π x.1`. -/
 @[simp, grind =]
@@ -645,14 +689,27 @@ lemma InterpretsAt.quotientIso_apply {w : Fin I.paramDim → M} {π : I.PieceTup
     @Language.Equiv.toEquiv L' _ N hI.quotientStructure _ hI.quotientIso
       (I.quotientMk hI.equivalence_equivRel x) = π x.1 := rfl
 
+/-- Canonical first-order `L'`-isomorphism between `hV.quotientStructure` and `N` whenever
+`hV : I.ValidAt M w` and `hI : I.InterpretsAt M N w π`. -/
+noncomputable def ValidAt.quotientIso {w : Fin I.paramDim → M} {π : I.PieceTuple M → N}
+    (hV : I.ValidAt M w) (hI : I.InterpretsAt M N w π) :
+    @Language.Equiv L' (I.InterpretedQuotient M w hV.equivalence) N
+      hV.quotientStructure ‹_› :=
+  hI.quotientIso
+
+/-- `hV.quotientIso hI` maps the equivalence class of `x` to `π x.1`. -/
+@[simp, grind =]
+lemma ValidAt.quotientIso_apply {w : Fin I.paramDim → M} {π : I.PieceTuple M → N}
+    (hV : I.ValidAt M w) (hI : I.InterpretsAt M N w π) (x : I.InterpretedDomain M w) :
+    @Language.Equiv.toEquiv L' _ N hV.quotientStructure _ (hV.quotientIso hI)
+      (I.quotientMk hV.equivalence x) = π x.1 := rfl
+
 /-- Every semantic interpretation `I.InterpretsAt M N w π` into nonempty `N` witnesses
 `I.ValidAt M w`. -/
 theorem InterpretsAt.validAt [Nonempty N] {w : Fin I.paramDim → M} {π : I.PieceTuple M → N}
     (hI : I.InterpretsAt M N w π) : I.ValidAt M w := by
   refine ⟨let ⟨b⟩ := ‹Nonempty N›; let ⟨a, ha, _⟩ := hI.surjOn_dom b; ⟨a, ha⟩,
-    hI.equivalence_equivRel, ?_, ?_, ?_, ?_⟩
-  · intro m f zs hzs; obtain ⟨y, hy, hyπ⟩ := hI.surjOn_dom (Structure.funMap f (π ∘ zs))
-    exact ⟨y, hy, (hI.funFormula_iff f zs y hzs hy).mpr hyπ.symm⟩
+    hI.equivalence_equivRel, fun f zs hzs ↦ hI.funFormula_total f zs hzs, ?_, ?_, ?_⟩
   · intro m f zs hzs y₁ y₂ hy₁ hy₂ h₁ h₂
     exact (hI.eqFormula_iff hy₁ hy₂).mpr
       (((hI.funFormula_iff f zs y₁ hzs hy₁).mp h₁).symm.trans

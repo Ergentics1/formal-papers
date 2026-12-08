@@ -13,16 +13,14 @@ import Mathlib.Tactic.Ring
 /-!
 # Series-Parallel Diamond Networks and Dynamic Unit-Capacity Routing
 
-This module constructs the recursive series-parallel diamond network family `D_m` (a simple planar
-graph with `4 ^ m` unit-capacity edges and `2 + 2 * (4 ^ m - 1) / 3` vertices) and proves an
-elementary `Ω(log |V|)` gap between static (oblivious) and dynamic fractional routing under
-polyhedral demand uncertainty:
+This module constructs the recursive series-parallel diamond network family `D_m` (a simple graph
+with `4 ^ m` unit-capacity edges and `2 + 2 * (4 ^ m - 1) / 3` vertices) together with its dynamic
+unit-capacity demand polytope `𝒟_m`, and establishes its basic structural and dynamic routing
+properties:
 
+* Exact vertex and edge counts and simplicity of `D_m`.
 * Dynamic congestion on `D_m` is exactly `1` for every `m ≥ 1`.
-* Static congestion on `D_m` is at least `m / 2` (hence at least `(1 / 4) * log₂ |V(D_m)|`).
-* By strong Lagrange duality (`exists_linearCost_gap_of_congestion_gap`), there exist strictly
-  positive linear reservation costs on `D_m` whose static-to-dynamic optimal linear-cost ratio is
-  at least `m / 4` (and hence `Ω(log |V(D_m)|)`).
+* The dynamic unit-capacity demand set `𝒟_m` is a polytope (the convex hull of a finite set).
 
 ## Main definitions
 

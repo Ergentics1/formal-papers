@@ -51,41 +51,41 @@ section DeCaenBound
 
 variable {r : ℕ} {V : Type*}
 
-private def strongIndepSets [Fintype V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (j : ℕ) : Finset (Finset V) :=
-  ((univ : Finset V).powersetCard j).filter H.IsStrongIndep
+private def weakIndepSets [Fintype V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (j : ℕ) : Finset (Finset V) :=
+  ((univ : Finset V).powersetCard j).filter H.IsWeakIndep
 
-private def strongIndepExt [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (i : ℕ) (A : Finset V) : Finset V :=
-  (univ \ A).filter fun z ↦ insert z A ∈ strongIndepSets H i
+private def weakIndepExt [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (i : ℕ) (A : Finset V) : Finset V :=
+  (univ \ A).filter fun z ↦ insert z A ∈ weakIndepSets H i
 
-private def strongIndepPairs [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (i : ℕ) : Finset (Σ _ : Finset V, V × V) :=
-  (strongIndepSets H (i - 1)).sigma fun A ↦
-    (strongIndepExt H i A ×ˢ strongIndepExt H i A).filter fun p ↦ p.1 ≠ p.2
+private def weakIndepPairs [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (i : ℕ) : Finset (Σ _ : Finset V, V × V) :=
+  (weakIndepSets H (i - 1)).sigma fun A ↦
+    (weakIndepExt H i A ×ˢ weakIndepExt H i A).filter fun p ↦ p.1 ≠ p.2
 
-private def strongIndepExtCand [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (i : ℕ) : Finset (Σ _ : Finset V, V) :=
-  (strongIndepSets H i).sigma fun B ↦ univ \ B
+private def weakIndepExtCand [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (i : ℕ) : Finset (Σ _ : Finset V, V) :=
+  (weakIndepSets H i).sigma fun B ↦ univ \ B
 
-private lemma mem_strongIndepSets_iff [Fintype V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (j : ℕ) (S : Finset V) :
-    S ∈ strongIndepSets H j ↔ #S = j ∧ H.IsStrongIndep S := by
-  simp [strongIndepSets, mem_filter, mem_powersetCard]
+private lemma mem_weakIndepSets_iff [Fintype V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (j : ℕ) (S : Finset V) :
+    S ∈ weakIndepSets H j ↔ #S = j ∧ H.IsWeakIndep S := by
+  simp [weakIndepSets, mem_filter, mem_powersetCard]
 
-private lemma card_sigma_self_strongIndepSets [Fintype V] (H : UniformHypergraph r V)
-    [DecidablePred H.IsStrongIndep] (j : ℕ) :
-    j * #(strongIndepSets H j) = #((strongIndepSets H j).sigma fun B ↦ B) := by
+private lemma card_sigma_self_weakIndepSets [Fintype V] (H : UniformHypergraph r V)
+    [DecidablePred H.IsWeakIndep] (j : ℕ) :
+    j * #(weakIndepSets H j) = #((weakIndepSets H j).sigma fun B ↦ B) := by
   rw [card_sigma]
-  calc j * #(strongIndepSets H j) = ∑ _ ∈ strongIndepSets H j, j := by
+  calc j * #(weakIndepSets H j) = ∑ _ ∈ weakIndepSets H j, j := by
         rw [sum_const, smul_eq_mul, mul_comm]
-    _ = ∑ B ∈ strongIndepSets H j, #B :=
-        sum_congr rfl fun B hB ↦ ((mem_strongIndepSets_iff H j B).mp hB).1.symm
+    _ = ∑ B ∈ weakIndepSets H j, #B :=
+        sum_congr rfl fun B hB ↦ ((mem_weakIndepSets_iff H j B).mp hB).1.symm
 
 private lemma deCaen_card_ext_sigma [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (i : ℕ) :
-    ∑ A ∈ strongIndepSets H (i - 1), #(strongIndepExt H i A) = i * #(strongIndepSets H i) := by
-  rw [← card_sigma, card_sigma_self_strongIndepSets H i]
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (i : ℕ) :
+    ∑ A ∈ weakIndepSets H (i - 1), #(weakIndepExt H i A) = i * #(weakIndepSets H i) := by
+  rw [← card_sigma, card_sigma_self_weakIndepSets H i]
   refine Finset.card_bij (fun p _ ↦ ⟨insert p.2 p.1, p.2⟩) ?_ ?_ ?_
   · intro ⟨A, z⟩ hp
     exact mem_sigma.mpr ⟨(mem_filter.mp (mem_sigma.mp hp).2).2, mem_insert_self z A⟩
@@ -98,62 +98,62 @@ private lemma deCaen_card_ext_sigma [Fintype V] [DecidableEq V]
     subst hzEq; subst hA_eq; rfl
   · intro ⟨B, y⟩ hB
     rcases mem_sigma.mp hB with ⟨hBC, hyB⟩
-    rcases (mem_strongIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
-    have hA_mem : B.erase y ∈ strongIndepSets H (i - 1) :=
-      (mem_strongIndepSets_iff H (i - 1) (B.erase y)).mpr
+    rcases (mem_weakIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
+    have hA_mem : B.erase y ∈ weakIndepSets H (i - 1) :=
+      (mem_weakIndepSets_iff H (i - 1) (B.erase y)).mpr
         ⟨by rw [card_erase_of_mem hyB, hBcard], hBind.subset (erase_subset y B)⟩
     refine ⟨⟨B.erase y, y⟩, mem_sigma.mpr ⟨hA_mem, mem_filter.mpr ⟨mem_sdiff.mpr
       ⟨mem_univ y, notMem_erase y B⟩, by rwa [insert_erase hyB]⟩⟩, ?_⟩
     ext <;> simp [insert_erase hyB]
 
 private lemma deCaen_card_pairs_lower [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (i : ℕ) :
-    i ^ 2 * (#(strongIndepSets H i)) ^ 2 ≤
-      #(strongIndepSets H (i - 1)) * (#(strongIndepPairs H i) + i * #(strongIndepSets H i)) := by
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (i : ℕ) :
+    i ^ 2 * (#(weakIndepSets H i)) ^ 2 ≤
+      #(weakIndepSets H (i - 1)) * (#(weakIndepPairs H i) + i * #(weakIndepSets H i)) := by
   have hsum_ext := deCaen_card_ext_sigma H i
-  have hP_card : #(strongIndepPairs H i) + i * #(strongIndepSets H i) =
-      ∑ A ∈ strongIndepSets H (i - 1), (#(strongIndepExt H i A)) ^ 2 := by
-    have h1 : #(strongIndepPairs H i) = ∑ A ∈ strongIndepSets H (i - 1),
-        (#(strongIndepExt H i A) * #(strongIndepExt H i A) - #(strongIndepExt H i A)) := by
-      rw [strongIndepPairs, card_sigma]
+  have hP_card : #(weakIndepPairs H i) + i * #(weakIndepSets H i) =
+      ∑ A ∈ weakIndepSets H (i - 1), (#(weakIndepExt H i A)) ^ 2 := by
+    have h1 : #(weakIndepPairs H i) = ∑ A ∈ weakIndepSets H (i - 1),
+        (#(weakIndepExt H i A) * #(weakIndepExt H i A) - #(weakIndepExt H i A)) := by
+      rw [weakIndepPairs, card_sigma]
       refine sum_congr rfl fun A _ ↦ ?_
-      have hdiag : ((strongIndepExt H i A ×ˢ strongIndepExt H i A).filter fun p ↦
-          p.1 = p.2).card = #(strongIndepExt H i A) := by
+      have hdiag : ((weakIndepExt H i A ×ˢ weakIndepExt H i A).filter fun p ↦
+          p.1 = p.2).card = #(weakIndepExt H i A) := by
         refine card_bij (fun p _ ↦ p.1) (fun _ hp ↦ (mem_product.mp (mem_filter.mp hp).1).1)
           (fun _ hp₁ _ hp₂ hEq ↦ Prod.ext hEq
             ((mem_filter.mp hp₁).2.symm.trans (hEq.trans (mem_filter.mp hp₂).2)))
           (fun a ha ↦ ⟨(a, a), mem_filter.mpr ⟨mem_product.mpr ⟨ha, ha⟩, rfl⟩, rfl⟩)
       have hpart := card_filter_add_card_filter_not
-        (s := strongIndepExt H i A ×ˢ strongIndepExt H i A) (fun p : V × V ↦ p.1 ≠ p.2)
+        (s := weakIndepExt H i A ×ˢ weakIndepExt H i A) (fun p : V × V ↦ p.1 ≠ p.2)
       simp only [not_not] at hpart
       rw [hdiag, card_product] at hpart; omega
     rw [h1, ← hsum_ext, ← sum_add_distrib]
     exact sum_congr rfl fun A _ ↦ by rw [sq, Nat.sub_add_cancel (Nat.le_mul_self _)]
   rw [hP_card]
-  have hcs : (∑ A ∈ strongIndepSets H (i - 1), #(strongIndepExt H i A)) ^ 2 ≤
-      #(strongIndepSets H (i - 1)) *
-        ∑ A ∈ strongIndepSets H (i - 1), (#(strongIndepExt H i A)) ^ 2 := by
+  have hcs : (∑ A ∈ weakIndepSets H (i - 1), #(weakIndepExt H i A)) ^ 2 ≤
+      #(weakIndepSets H (i - 1)) *
+        ∑ A ∈ weakIndepSets H (i - 1), (#(weakIndepExt H i A)) ^ 2 := by
     exact_mod_cast sq_sum_le_card_mul_sum_sq
-      (s := strongIndepSets H (i - 1)) (f := fun A ↦ (#(strongIndepExt H i A) : ℝ))
-  calc i ^ 2 * (#(strongIndepSets H i)) ^ 2 = (i * #(strongIndepSets H i)) ^ 2 := by ring
-    _ = (∑ A ∈ strongIndepSets H (i - 1), #(strongIndepExt H i A)) ^ 2 := by rw [hsum_ext]
-    _ ≤ #(strongIndepSets H (i - 1)) *
-          ∑ A ∈ strongIndepSets H (i - 1), (#(strongIndepExt H i A)) ^ 2 := hcs
+      (s := weakIndepSets H (i - 1)) (f := fun A ↦ (#(weakIndepExt H i A) : ℝ))
+  calc i ^ 2 * (#(weakIndepSets H i)) ^ 2 = (i * #(weakIndepSets H i)) ^ 2 := by ring
+    _ = (∑ A ∈ weakIndepSets H (i - 1), #(weakIndepExt H i A)) ^ 2 := by rw [hsum_ext]
+    _ ≤ #(weakIndepSets H (i - 1)) *
+          ∑ A ∈ weakIndepSets H (i - 1), (#(weakIndepExt H i A)) ^ 2 := hcs
 
 private lemma deCaen_card_Q [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (i : ℕ) :
-    #(strongIndepExtCand H i) = (Fintype.card V - i) * #(strongIndepSets H i) ∧
-      #((strongIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∈ strongIndepSets H (i + 1)) =
-        (i + 1) * #(strongIndepSets H (i + 1)) := by
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (i : ℕ) :
+    #(weakIndepExtCand H i) = (Fintype.card V - i) * #(weakIndepSets H i) ∧
+      #((weakIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∈ weakIndepSets H (i + 1)) =
+        (i + 1) * #(weakIndepSets H (i + 1)) := by
   refine ⟨?_, ?_⟩
-  · rw [strongIndepExtCand, card_sigma]
-    calc ∑ B ∈ strongIndepSets H i, #(univ \ B)
-        = ∑ _ ∈ strongIndepSets H i, (Fintype.card V - i) := sum_congr rfl fun B hB ↦ by
+  · rw [weakIndepExtCand, card_sigma]
+    calc ∑ B ∈ weakIndepSets H i, #(univ \ B)
+        = ∑ _ ∈ weakIndepSets H i, (Fintype.card V - i) := sum_congr rfl fun B hB ↦ by
           rw [card_sdiff_of_subset (subset_univ B), card_univ,
-            ((mem_strongIndepSets_iff H i B).mp hB).1]
-      _ = (Fintype.card V - i) * #(strongIndepSets H i) := by
+            ((mem_weakIndepSets_iff H i B).mp hB).1]
+      _ = (Fintype.card V - i) * #(weakIndepSets H i) := by
           rw [sum_const, smul_eq_mul, mul_comm]
-  · rw [card_sigma_self_strongIndepSets H (i + 1)]
+  · rw [card_sigma_self_weakIndepSets H (i + 1)]
     refine Finset.card_bij (fun q _ ↦ ⟨insert q.2 q.1, q.2⟩)
       (fun ⟨B, x⟩ hq ↦ mem_sigma.mpr ⟨(mem_filter.mp hq).2, mem_insert_self x B⟩) ?_ ?_
     · intro ⟨B₁, x₁⟩ hq₁ ⟨B₂, x₂⟩ hq₂ hEq
@@ -165,9 +165,9 @@ private lemma deCaen_card_Q [Fintype V] [DecidableEq V]
       subst hxEq; subst hB_eq; rfl
     · intro ⟨D, x⟩ hD
       rcases mem_sigma.mp hD with ⟨hDC, hxD⟩
-      rcases (mem_strongIndepSets_iff H (i + 1) D).mp hDC with ⟨hDcard, hDind⟩
-      have hB_mem : D.erase x ∈ strongIndepSets H i :=
-        (mem_strongIndepSets_iff H i (D.erase x)).mpr
+      rcases (mem_weakIndepSets_iff H (i + 1) D).mp hDC with ⟨hDcard, hDind⟩
+      have hB_mem : D.erase x ∈ weakIndepSets H i :=
+        (mem_weakIndepSets_iff H i (D.erase x)).mpr
           ⟨by rw [card_erase_of_mem hxD, hDcard, Nat.add_sub_cancel],
             hDind.subset (erase_subset x D)⟩
       refine ⟨⟨D.erase x, x⟩, mem_filter.mpr ⟨mem_sigma.mpr ⟨hB_mem, mem_sdiff.mpr
@@ -175,11 +175,11 @@ private lemma deCaen_card_Q [Fintype V] [DecidableEq V]
       ext <;> simp [insert_erase hxD]
 
 private lemma deCaen_card_pairs_eq_sum_fibers [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (i : ℕ) :
-    #(strongIndepPairs H i) =
-      ∑ q ∈ strongIndepExtCand H i,
-        #(q.1.filter fun y ↦ insert q.2 (q.1.erase y) ∈ strongIndepSets H i) := by
-  rw [← card_sigma, strongIndepPairs]
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (i : ℕ) :
+    #(weakIndepPairs H i) =
+      ∑ q ∈ weakIndepExtCand H i,
+        #(q.1.filter fun y ↦ insert q.2 (q.1.erase y) ∈ weakIndepSets H i) := by
+  rw [← card_sigma, weakIndepPairs]
   refine Finset.card_bij (fun p _ ↦ ⟨⟨insert p.2.1 p.1, p.2.2⟩, p.2.1⟩) ?_ ?_ ?_
   · intro ⟨A, y, x⟩ hp
     rcases mem_sigma.mp hp with ⟨_, hprod⟩
@@ -207,29 +207,29 @@ private lemma deCaen_card_pairs_eq_sum_fibers [Fintype V] [DecidableEq V]
     rcases mem_filter.mp hyf with ⟨hyB, hCins⟩
     have hx_notB : x ∉ B := (mem_sdiff.mp hxB).2
     have hxy_ne : y ≠ x := fun hEq ↦ hx_notB (hEq ▸ hyB)
-    rcases (mem_strongIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
-    have hA_mem : B.erase y ∈ strongIndepSets H (i - 1) :=
-      (mem_strongIndepSets_iff H (i - 1) (B.erase y)).mpr
+    rcases (mem_weakIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
+    have hA_mem : B.erase y ∈ weakIndepSets H (i - 1) :=
+      (mem_weakIndepSets_iff H (i - 1) (B.erase y)).mpr
         ⟨by rw [card_erase_of_mem hyB, hBcard], hBind.subset (erase_subset y B)⟩
-    have hy_ext : y ∈ strongIndepExt H i (B.erase y) := mem_filter.mpr
+    have hy_ext : y ∈ weakIndepExt H i (B.erase y) := mem_filter.mpr
       ⟨mem_sdiff.mpr ⟨mem_univ y, notMem_erase y B⟩, by rwa [insert_erase hyB]⟩
-    have hx_ext : x ∈ strongIndepExt H i (B.erase y) := mem_filter.mpr
+    have hx_ext : x ∈ weakIndepExt H i (B.erase y) := mem_filter.mpr
       ⟨mem_sdiff.mpr ⟨mem_univ x, fun hx ↦ hx_notB (erase_subset y B hx)⟩, hCins⟩
     refine ⟨⟨B.erase y, y, x⟩, mem_sigma.mpr ⟨hA_mem, mem_filter.mpr
       ⟨mem_product.mpr ⟨hy_ext, hx_ext⟩, hxy_ne⟩⟩, ?_⟩
     ext <;> simp [insert_erase hyB]
 
 private lemma deCaen_fiber_le_sub_one [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (i : ℕ) {B : Finset V} {x : V}
-    (hBC : B ∈ strongIndepSets H i) (hxB : x ∉ B)
-    (hnot : insert x B ∉ strongIndepSets H (i + 1)) :
-    #(B.filter fun y ↦ insert x (B.erase y) ∈ strongIndepSets H i) ≤ r - 1 := by
-  rcases (mem_strongIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
-  rw [isStrongIndep_iff] at hBind
-  have hnot_ind : ¬ H.IsStrongIndep (insert x B) := fun hind ↦ hnot
-    ((mem_strongIndepSets_iff H (i + 1) (insert x B)).mpr
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (i : ℕ) {B : Finset V} {x : V}
+    (hBC : B ∈ weakIndepSets H i) (hxB : x ∉ B)
+    (hnot : insert x B ∉ weakIndepSets H (i + 1)) :
+    #(B.filter fun y ↦ insert x (B.erase y) ∈ weakIndepSets H i) ≤ r - 1 := by
+  rcases (mem_weakIndepSets_iff H i B).mp hBC with ⟨hBcard, hBind⟩
+  rw [isWeakIndep_iff] at hBind
+  have hnot_ind : ¬ H.IsWeakIndep (insert x B) := fun hind ↦ hnot
+    ((mem_weakIndepSets_iff H (i + 1) (insert x B)).mpr
       ⟨by rw [card_insert_of_notMem hxB, hBcard], hind⟩)
-  rw [isStrongIndep_iff] at hnot_ind
+  rw [isWeakIndep_iff] at hnot_ind
   push Not at hnot_ind
   rcases hnot_ind with ⟨e, heH, hesub⟩
   have hx_e : x ∈ e := by
@@ -238,10 +238,10 @@ private lemma deCaen_fiber_le_sub_one [Fintype V] [DecidableEq V]
       rcases mem_insert.mp (hesub hv) with rfl | hvB
       · exact (hx_ne hv).elim
       · exact hvB
-  have hsub_erase : (B.filter fun y ↦ insert x (B.erase y) ∈ strongIndepSets H i) ⊆ e.erase x :=
+  have hsub_erase : (B.filter fun y ↦ insert x (B.erase y) ∈ weakIndepSets H i) ⊆ e.erase x :=
     fun y hy ↦ by
       rcases mem_filter.mp hy with ⟨hyB, hCins⟩
-      have hy_ind := isStrongIndep_iff.mp ((mem_strongIndepSets_iff H i _).mp hCins).2
+      have hy_ind := isWeakIndep_iff.mp ((mem_weakIndepSets_iff H i _).mp hCins).2
       have hye : y ∈ e := by
         by_contra hy_ne
         exact hy_ind e heH fun v hv ↦ by
@@ -252,61 +252,61 @@ private lemma deCaen_fiber_le_sub_one [Fintype V] [DecidableEq V]
   exact (card_le_card hsub_erase).trans_eq (by rw [card_erase_of_mem hx_e, H.edge_card e heH])
 
 private lemma deCaen_clique_step [Fintype V]
-    (H : UniformHypergraph r V) [DecidablePred H.IsStrongIndep] (hr : 1 ≤ r)
+    (H : UniformHypergraph r V) [DecidablePred H.IsWeakIndep] (hr : 1 ≤ r)
     {i : ℕ} (hri : r ≤ i) :
-    i ^ 2 * (#(strongIndepSets H i)) ^ 2 ≤
-      #(strongIndepSets H (i - 1)) * ((i - r + 1) * (i + 1) * #(strongIndepSets H (i + 1)) +
-        (i + (r - 1) * (Fintype.card V - i)) * #(strongIndepSets H i)) := by
+    i ^ 2 * (#(weakIndepSets H i)) ^ 2 ≤
+      #(weakIndepSets H (i - 1)) * ((i - r + 1) * (i + 1) * #(weakIndepSets H (i + 1)) +
+        (i + (r - 1) * (Fintype.card V - i)) * #(weakIndepSets H i)) := by
   classical
-  let Q₁ := (strongIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∈ strongIndepSets H (i + 1)
-  let Q₂ := (strongIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∉ strongIndepSets H (i + 1)
+  let Q₁ := (weakIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∈ weakIndepSets H (i + 1)
+  let Q₂ := (weakIndepExtCand H i).filter fun q ↦ insert q.2 q.1 ∉ weakIndepSets H (i + 1)
   let fibers : (Σ _ : Finset V, V) → Finset V :=
-    fun q ↦ q.1.filter fun y ↦ insert q.2 (q.1.erase y) ∈ strongIndepSets H i
+    fun q ↦ q.1.filter fun y ↦ insert q.2 (q.1.erase y) ∈ weakIndepSets H i
   have hP_lo := deCaen_card_pairs_lower H i
   obtain ⟨hQ_card, hQ₁_card⟩ := deCaen_card_Q H i
   have hP_eq_fibers := deCaen_card_pairs_eq_sum_fibers H i
-  have hQ_split : #Q₁ + #Q₂ = #(strongIndepExtCand H i) := by
-    simpa [Q₁, Q₂] using card_filter_add_card_filter_not (s := strongIndepExtCand H i)
-      (fun q : Σ _ : Finset V, V ↦ insert q.2 q.1 ∈ strongIndepSets H (i + 1))
+  have hQ_split : #Q₁ + #Q₂ = #(weakIndepExtCand H i) := by
+    simpa [Q₁, Q₂] using card_filter_add_card_filter_not (s := weakIndepExtCand H i)
+      (fun q : Σ _ : Finset V, V ↦ insert q.2 q.1 ∈ weakIndepSets H (i + 1))
   have hfib₁ : ∀ q ∈ Q₁, #(fibers q) ≤ i := fun ⟨B, x⟩ hq ↦
     (card_filter_le _ _).trans_eq
-      ((mem_strongIndepSets_iff H i B).mp (mem_sigma.mp (mem_filter.mp hq).1).1).1
+      ((mem_weakIndepSets_iff H i B).mp (mem_sigma.mp (mem_filter.mp hq).1).1).1
   have hfib₂ : ∀ q ∈ Q₂, #(fibers q) ≤ r - 1 := fun ⟨B, x⟩ hq ↦ by
     rcases mem_sigma.mp (mem_filter.mp hq).1 with ⟨hBC, hxB⟩
     exact deCaen_fiber_le_sub_one H i hBC (mem_sdiff.mp hxB).2 (mem_filter.mp hq).2
   have hdisj : Disjoint Q₁ Q₂ := disjoint_filter.mpr fun _ _ h₁ h₂ ↦ h₂ h₁
-  have hunion : Q₁ ∪ Q₂ = strongIndepExtCand H i := by
+  have hunion : Q₁ ∪ Q₂ = weakIndepExtCand H i := by
     ext q; simp only [Q₁, Q₂, mem_union, mem_filter]
     exact ⟨fun h ↦ h.elim And.left And.left, fun hq ↦
-      if h : insert q.2 q.1 ∈ strongIndepSets H (i + 1) then Or.inl ⟨hq, h⟩ else Or.inr ⟨hq, h⟩⟩
-  have hP_sum : #(strongIndepPairs H i) ≤ i * #Q₁ + (r - 1) * #Q₂ := by
-    calc #(strongIndepPairs H i) = ∑ q ∈ Q₁ ∪ Q₂, #(fibers q) := by rw [hP_eq_fibers, hunion]
+      if h : insert q.2 q.1 ∈ weakIndepSets H (i + 1) then Or.inl ⟨hq, h⟩ else Or.inr ⟨hq, h⟩⟩
+  have hP_sum : #(weakIndepPairs H i) ≤ i * #Q₁ + (r - 1) * #Q₂ := by
+    calc #(weakIndepPairs H i) = ∑ q ∈ Q₁ ∪ Q₂, #(fibers q) := by rw [hP_eq_fibers, hunion]
       _ = ∑ q ∈ Q₁, #(fibers q) + ∑ q ∈ Q₂, #(fibers q) := sum_union hdisj
       _ ≤ ∑ _ ∈ Q₁, i + ∑ _ ∈ Q₂, (r - 1) :=
           add_le_add (sum_le_sum hfib₁) (sum_le_sum hfib₂)
       _ = i * #Q₁ + (r - 1) * #Q₂ := by simp [sum_const, smul_eq_mul, mul_comm]
-  have hP_hi : #(strongIndepPairs H i) ≤
-      (i - r + 1) * (i + 1) * #(strongIndepSets H (i + 1)) +
-        (r - 1) * (Fintype.card V - i) * #(strongIndepSets H i) := by
-    zify [hr, show r ≤ i by omega, show #Q₁ ≤ #(strongIndepExtCand H i) by omega] at hP_sum ⊢
-    have hqsplitz : (#Q₁ : ℤ) + (#Q₂ : ℤ) = (#(strongIndepExtCand H i) : ℤ) := by
+  have hP_hi : #(weakIndepPairs H i) ≤
+      (i - r + 1) * (i + 1) * #(weakIndepSets H (i + 1)) +
+        (r - 1) * (Fintype.card V - i) * #(weakIndepSets H i) := by
+    zify [hr, show r ≤ i by omega, show #Q₁ ≤ #(weakIndepExtCand H i) by omega] at hP_sum ⊢
+    have hqsplitz : (#Q₁ : ℤ) + (#Q₂ : ℤ) = (#(weakIndepExtCand H i) : ℤ) := by
       exact_mod_cast hQ_split
-    have hq1z : (#Q₁ : ℤ) = ((i : ℤ) + 1) * (#(strongIndepSets H (i + 1)) : ℤ) := by
+    have hq1z : (#Q₁ : ℤ) = ((i : ℤ) + 1) * (#(weakIndepSets H (i + 1)) : ℤ) := by
       exact_mod_cast hQ₁_card
-    have hqz : (#(strongIndepExtCand H i) : ℤ) =
-        ((Fintype.card V - i : ℕ) : ℤ) * (#(strongIndepSets H i) : ℤ) := by
+    have hqz : (#(weakIndepExtCand H i) : ℤ) =
+        ((Fintype.card V - i : ℕ) : ℤ) * (#(weakIndepSets H i) : ℤ) := by
       exact_mod_cast hQ_card
     have hq2z : (#Q₂ : ℤ) =
-        ((Fintype.card V - i : ℕ) : ℤ) * (#(strongIndepSets H i) : ℤ) -
-          ((i : ℤ) + 1) * (#(strongIndepSets H (i + 1)) : ℤ) := by linarith
+        ((Fintype.card V - i : ℕ) : ℤ) * (#(weakIndepSets H i) : ℤ) -
+          ((i : ℤ) + 1) * (#(weakIndepSets H (i + 1)) : ℤ) := by linarith
     rw [hq1z, hq2z] at hP_sum; nlinarith
-  refine hP_lo.trans (Nat.mul_le_mul_left (#(strongIndepSets H (i - 1))) ?_)
-  calc #(strongIndepPairs H i) + i * #(strongIndepSets H i)
-      ≤ ((i - r + 1) * (i + 1) * #(strongIndepSets H (i + 1)) +
-          (r - 1) * (Fintype.card V - i) * #(strongIndepSets H i)) +
-          i * #(strongIndepSets H i) := Nat.add_le_add_right hP_hi _
-    _ = (i - r + 1) * (i + 1) * #(strongIndepSets H (i + 1)) +
-          (i + (r - 1) * (Fintype.card V - i)) * #(strongIndepSets H i) := by ring
+  refine hP_lo.trans (Nat.mul_le_mul_left (#(weakIndepSets H (i - 1))) ?_)
+  calc #(weakIndepPairs H i) + i * #(weakIndepSets H i)
+      ≤ ((i - r + 1) * (i + 1) * #(weakIndepSets H (i + 1)) +
+          (r - 1) * (Fintype.card V - i) * #(weakIndepSets H i)) +
+          i * #(weakIndepSets H i) := Nat.add_le_add_right hP_hi _
+    _ = (i - r + 1) * (i + 1) * #(weakIndepSets H (i + 1)) +
+          (i + (r - 1) * (Fintype.card V - i)) * #(weakIndepSets H i) := by ring
 
 private lemma deCaen_real_step {n r i : ℕ} {m : ℕ → ℕ}
     (hr : 1 ≤ r) (hri : r ≤ i) (hin : i ≤ n)
@@ -361,30 +361,30 @@ private lemma deCaen_real_step {n r i : ℕ} {m : ℕ → ℕ}
     rw [hch_rw]; field_simp; ring
   linarith
 
-private lemma deCaen_strongIndep_counts [Fintype V]
-    {H : UniformHypergraph r V} [DecidablePred H.IsStrongIndep] {k : ℕ}
+private lemma deCaen_weakIndep_counts [Fintype V]
+    {H : UniformHypergraph r V} [DecidablePred H.IsWeakIndep] {k : ℕ}
     (hH : IsTuranSystem H k) (hr : 1 ≤ r) :
-    #(strongIndepSets H (r - 1)) = (Fintype.card V).choose (r - 1) ∧
-      #(strongIndepSets H r) + #H.edges = (Fintype.card V).choose r ∧
-      #(strongIndepSets H k) = 0 := by
+    #(weakIndepSets H (r - 1)) = (Fintype.card V).choose (r - 1) ∧
+      #(weakIndepSets H r) + #H.edges = (Fintype.card V).choose r ∧
+      #(weakIndepSets H k) = 0 := by
   classical
   refine ⟨?_, ?_, ?_⟩
-  · have hfilt : strongIndepSets H (r - 1) = (univ : Finset V).powersetCard (r - 1) := by
-      rw [strongIndepSets, filter_eq_self]
+  · have hfilt : weakIndepSets H (r - 1) = (univ : Finset V).powersetCard (r - 1) := by
+      rw [weakIndepSets, filter_eq_self]
       intro S hS
-      refine isStrongIndep_iff.mpr fun e he heS ↦ ?_
+      refine isWeakIndep_iff.mpr fun e he heS ↦ ?_
       have hcard := H.edge_card e he
       have hsub := card_le_card heS
       rw [(mem_powersetCard.mp hS).2] at hsub; omega
     rw [hfilt, card_powersetCard, card_univ]
-  · have hpart : #(strongIndepSets H r) +
-        #(((univ : Finset V).powersetCard r).filter fun S ↦ ¬ H.IsStrongIndep S) =
+  · have hpart : #(weakIndepSets H r) +
+        #(((univ : Finset V).powersetCard r).filter fun S ↦ ¬ H.IsWeakIndep S) =
         (Fintype.card V).choose r := by
-      rw [strongIndepSets, card_filter_add_card_filter_not, card_powersetCard, card_univ]
-    have hcomp : ((univ : Finset V).powersetCard r).filter (fun S ↦ ¬ H.IsStrongIndep S) =
+      rw [weakIndepSets, card_filter_add_card_filter_not, card_powersetCard, card_univ]
+    have hcomp : ((univ : Finset V).powersetCard r).filter (fun S ↦ ¬ H.IsWeakIndep S) =
         H.edges := by
       ext e
-      simp only [mem_filter, mem_powersetCard, subset_univ, true_and, isStrongIndep_iff,
+      simp only [mem_filter, mem_powersetCard, subset_univ, true_and, isWeakIndep_iff,
         not_forall, not_not]
       exact ⟨fun ⟨hecard, f, hf, hfe⟩ ↦
         (eq_of_subset_of_card_le hfe (by rw [hecard, H.edge_card f hf])) ▸ hf,
@@ -393,9 +393,9 @@ private lemma deCaen_strongIndep_counts [Fintype V]
   · rw [card_eq_zero]
     ext S; simp only [notMem_empty, iff_false]
     intro hS
-    rcases (mem_strongIndepSets_iff H k S).mp hS with ⟨hSk, hSind⟩
+    rcases (mem_weakIndepSets_iff H k S).mp hS with ⟨hSk, hSind⟩
     rcases (isTuranSystem_iff.mp hH) S hSk with ⟨e, he, heS⟩
-    exact isStrongIndep_iff.mp hSind e he heS
+    exact isWeakIndep_iff.mp hSind e he heS
 
 /-- **De Caen's (1983) lower bound** on hyperedges of any Turán `(k, r)`-system `H` on finite `V`
 with `1 ≤ r ≤ k ≤ |V|`:
@@ -407,9 +407,9 @@ theorem deCaen_card_edges_lower_bound [Fintype V]
       (Fintype.card V + 1 - r) * (k - 1).choose (r - 1) * #H.edges := by
   classical
   set n := Fintype.card V
-  let m : ℕ → ℕ := fun j ↦ #(strongIndepSets H j)
+  let m : ℕ → ℕ := fun j ↦ #(weakIndepSets H j)
   obtain ⟨hm_pred, hm_r, hm_k⟩ : m (r - 1) = n.choose (r - 1) ∧
-      m r + #H.edges = n.choose r ∧ m k = 0 := deCaen_strongIndep_counts hH hr
+      m r + #H.edges = n.choose r ∧ m k = 0 := deCaen_weakIndep_counts hH hr
   have hid_nr : r * n.choose r = (n + 1 - r) * n.choose (r - 1) := by
     have hmul := Nat.choose_succ_right_eq n (r - 1)
     rw [show r - 1 + 1 = r by omega] at hmul

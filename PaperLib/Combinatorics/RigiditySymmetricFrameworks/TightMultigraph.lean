@@ -308,6 +308,36 @@ theorem IsKLTight.union_and_inf_isKLTight {G H₁ H₂ : Graph α β} {k l : ℕ
     hi_sp.ncard_edgeSet_add_le_of_one_le hlk hi_pos
   exact ⟨isKLTight_iff.mpr ⟨hu_sp, by omega⟩, isKLTight_iff.mpr ⟨hi_sp, by omega⟩⟩
 
+/-- **Lee--Streinu Lattice Closure (`l ≤ 2 * k`)**: for `l ≤ 2 * k`, if `H₁, H₂ ≤ G` are
+`(k, l)`-tight subgraphs of a `(k, l)`-sparse multigraph `G` with `2 ≤ |V(H₁) ∩ V(H₂)|`, then both
+their union and their intersection `H₁ ⊓ H₂` are `(k, l)`-tight. -/
+theorem IsKLTight.union_and_inf_isKLTight_of_two_le {G H₁ H₂ : Graph α β} {k l : ℕ}
+    (hl2k : l ≤ 2 * k) (hG : G.IsKLSparse k l) (h₁ : H₁ ≤ G) (h₂ : H₂ ≤ G)
+    (ht₁ : H₁.IsKLTight k l) (ht₂ : H₂.IsKLTight k l)
+    (hinter : 2 ≤ (V(H₁) ∩ V(H₂)).ncard) :
+    (Compatible.of_le_le h₁ h₂).union.IsKLTight k l ∧ (H₁ ⊓ H₂).IsKLTight k l := by
+  have hcompat : H₁.Compatible H₂ := Compatible.of_le_le h₁ h₂
+  have hu_le : hcompat.union ≤ G := IsSubgraph.union_le h₁ h₂
+  have hi_le : H₁ ⊓ H₂ ≤ G := inf_le_left.trans h₁
+  have hu_sp : hcompat.union.IsKLSparse k l := hG.mono_le hu_le
+  have hi_sp : (H₁ ⊓ H₂).IsKLSparse k l := hG.mono_le hi_le
+  have hV₁ := ht₁.isKLSparse.finite_vertexSet
+  have hV₂ := ht₂.isKLSparse.finite_vertexSet
+  have hE₁ := ht₁.isKLSparse.finite_edgeSet
+  have hE₂ := ht₂.isKLSparse.finite_edgeSet
+  have hcnt := hcompat.ncard_edgeSet_union_add_inter_add_eq hV₁ hV₂ hE₁ hE₂
+    ht₁.ncard_edgeSet_add_eq ht₂.ncard_edgeSet_add_eq
+  have hi_ge : 2 ≤ V(H₁ ⊓ H₂).ncard := by
+    rwa [vertexSet_inf]
+  have hu_ge : 2 ≤ V(hcompat.union).ncard := by
+    rw [hcompat.vertexSet_union]
+    exact hinter.trans (ncard_le_ncard (inter_subset_left.trans subset_union_left) (hV₁.union hV₂))
+  have hu_bound : E(hcompat.union).ncard + l ≤ k * V(hcompat.union).ncard :=
+    hu_sp.ncard_edgeSet_add_le_of_two_le hl2k hu_ge
+  have hi_bound : E(H₁ ⊓ H₂).ncard + l ≤ k * V(H₁ ⊓ H₂).ncard :=
+    hi_sp.ncard_edgeSet_add_le_of_two_le hl2k hi_ge
+  exact ⟨isKLTight_iff.mpr ⟨hu_sp, by omega⟩, isKLTight_iff.mpr ⟨hi_sp, by omega⟩⟩
+
 end ConnectedAndLattice
 
 /-! ### Graph Isomorphism Transfer for `(k, l)`-Sparsity and `(k, l)`-Tightness -/
@@ -497,7 +527,7 @@ private lemma isKLSparse_union_of_two_three_aux {H₁ H₂ : Graph α β} (h : H
 
 private lemma isKLSparse_union_of_two_three_bound {H₁ H₂ : Graph α β} (h : H₁.Compatible H₂)
     (h₁ : H₁.IsKLSparse 2 3) (h₂ : H₂.IsKLSparse 2 3) {G : Graph α β} (hGu : G ≤ h.union)
-    (hE1ne : E(G ⊓ H₁).Nonempty) (hE2ne : E(G ⊓ H₂).Nonempty) (hEinter : E(H₁ ⊓ H₂) = ∅)
+    (hE1ne : E(G ⊓ H₁).Nonempty) (hE2ne : E(G ⊓ H₂).Nonempty)
     {m : ℕ} (hVinter : (V(H₁) ∩ V(H₂)).ncard ≤ m) :
     E(G).ncard + 6 ≤ 2 * V(G).ncard + 2 * m := by
   have h1le := (h₁.mono_le (inf_le_right : G ⊓ H₁ ≤ H₁)).ncard_edgeSet_add_le_of_nonempty hE1ne
@@ -524,38 +554,43 @@ private lemma isKLSparse_union_of_two_three_bound {H₁ H₂ : Graph α β} (h :
       rw [vertexSet_inf, vertexSet_inf, vertexSet_inf]
       exact fun _ hx ↦ ⟨hx.1.2, hx.2.2⟩
     exact (ncard_le_ncard hsub (h₁.finite_vertexSet.inter_of_left _)).trans hVinter
-  have hEinter_sub : E((G ⊓ H₁) ⊓ (G ⊓ H₂)) = ∅ := by
-    rw [← subset_empty_iff, ← hEinter]
-    have hle : (G ⊓ H₁) ⊓ (G ⊓ H₂) ≤ H₁ ⊓ H₂ :=
-      le_inf (inf_le_left.trans inf_le_right) (inf_le_right.trans inf_le_right)
-    exact hle.edgeSet_mono
   have hEsum := hcompat12.ncard_edgeSet_union_add_inter hEfin1 hEfin2
   have hVsum := hcompat12.ncard_vertexSet_union_add_inter hVfin1 hVfin2
-  rw [hEinter_sub, ncard_empty, add_zero] at hEsum
   rw [hEG_eq]
+  omega
+
+/-- The union of two compatible `(2, 3)`-sparse multigraphs sharing at most one vertex is
+`(2, 3)`-sparse. -/
+theorem isKLSparse_two_three_union_of_ncard_inter_le_one {H₁ H₂ : Graph α β}
+    (h : H₁.Compatible H₂) (h₁ : H₁.IsKLSparse 2 3) (h₂ : H₂.IsKLSparse 2 3)
+    (hinter : (V(H₁) ∩ V(H₂)).ncard ≤ 1) : h.union.IsKLSparse 2 3 := by
+  refine isKLSparse_union_of_two_three_aux h h₁ h₂ le_rfl fun G hGu hE1ne hE2ne ↦ ?_
+  have hbd := isKLSparse_union_of_two_three_bound h h₁ h₂ hGu hE1ne hE2ne hinter
   omega
 
 /-- The union of two compatible `(2, 3)`-sparse multigraphs sharing exactly one vertex is
 `(2, 3)`-sparse. -/
 theorem isKLSparse_two_three_union_of_ncard_inter_eq_one {H₁ H₂ : Graph α β}
     (h : H₁.Compatible H₂) (h₁ : H₁.IsKLSparse 2 3) (h₂ : H₂.IsKLSparse 2 3)
-    (hinter : (V(H₁) ∩ V(H₂)).ncard = 1) : h.union.IsKLSparse 2 3 := by
-  have hEinter : E(H₁ ⊓ H₂) = ∅ :=
-    (h₁.mono_le inf_le_left).edgeSet_eq_empty_of_ncard_vertexSet_eq_one (by omega)
-      (by rwa [vertexSet_inf])
-  refine isKLSparse_union_of_two_three_aux h h₁ h₂ le_rfl fun G hGu hE1ne hE2ne ↦ ?_
-  have hbd := isKLSparse_union_of_two_three_bound h h₁ h₂ hGu hE1ne hE2ne hEinter hinter.le
+    (hinter : (V(H₁) ∩ V(H₂)).ncard = 1) : h.union.IsKLSparse 2 3 :=
+  isKLSparse_two_three_union_of_ncard_inter_le_one h h₁ h₂ hinter.le
+
+/-- The union of two compatible `(2, 3)`-sparse multigraphs sharing at most `2` vertices is
+`(2, 2)`-sparse. -/
+theorem isKLSparse_two_two_union_of_ncard_inter_le_two {H₁ H₂ : Graph α β}
+    (h : H₁.Compatible H₂) (h₁ : H₁.IsKLSparse 2 3) (h₂ : H₂.IsKLSparse 2 3)
+    (hinter : (V(H₁) ∩ V(H₂)).ncard ≤ 2) : h.union.IsKLSparse 2 2 := by
+  refine isKLSparse_union_of_two_three_aux h h₁ h₂ (by omega) fun G hGu hE1ne hE2ne ↦ ?_
+  have hbd := isKLSparse_union_of_two_three_bound h h₁ h₂ hGu hE1ne hE2ne hinter
   omega
 
 /-- The union of two compatible `(2, 3)`-sparse multigraphs sharing `2` vertices and no edges is
 `(2, 2)`-sparse. -/
 theorem isKLSparse_two_two_union_of_ncard_inter_eq_two {H₁ H₂ : Graph α β}
     (h : H₁.Compatible H₂) (h₁ : H₁.IsKLSparse 2 3) (h₂ : H₂.IsKLSparse 2 3)
-    (hinterV : (V(H₁) ∩ V(H₂)).ncard = 2) (hinterE : E(H₁ ⊓ H₂) = ∅) :
-    h.union.IsKLSparse 2 2 := by
-  refine isKLSparse_union_of_two_three_aux h h₁ h₂ (by omega) fun G hGu hE1ne hE2ne ↦ ?_
-  have hbd := isKLSparse_union_of_two_three_bound h h₁ h₂ hGu hE1ne hE2ne hinterE hinterV.le
-  omega
+    (hinterV : (V(H₁) ∩ V(H₂)).ncard = 2) (_hinterE : E(H₁ ⊓ H₂) = ∅) :
+    h.union.IsKLSparse 2 2 :=
+  isKLSparse_two_two_union_of_ncard_inter_le_two h h₁ h₂ hinterV.le
 
 end SparseTwoThree
 

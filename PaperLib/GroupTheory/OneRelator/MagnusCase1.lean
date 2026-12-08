@@ -1304,8 +1304,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         have hψ_mk : ψexp (PresentedGroup.mk ({w ^ m} : Set _) (FreeGroup.map Subtype.val u)) =
             FreeGroup.expSumHom t (FreeGroup.map Subtype.val u) := rfl
         rw [hu_map, map_one] at hψ_mk
-        change Multiplicative.toAdd (FreeGroup.expSumHom t (FreeGroup.map Subtype.val u)) = 0
-        rw [← hψ_mk]; rfl
+        exact (FreeGroup.expSumHom_eq_one_iff t _).mp hψ_mk.symm
       set u_val := FreeGroup.map (Subtype.val : {i : Fin k // i ≠ a} → Fin k) u
       set u₁ := FreeGroup.rsRewrite t u_val
       have hu₁_no_a : ∀ p ∈ u₁.toWord, p.1.1 ≠ ⟨a, hat⟩ := by

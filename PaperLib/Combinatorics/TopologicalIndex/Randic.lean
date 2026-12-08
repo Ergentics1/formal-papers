@@ -54,9 +54,9 @@ graphs:
   `SimpleGraph.isBiregularOfDegrees_self_iff`,
   `SimpleGraph.IsRegularOfDegree.isBiregularOfDegrees`,
   `SimpleGraph.IsBiregularOfDegrees.isBipartite`, `SimpleGraph.Iso.isBiregularOfDegrees_iff`,
-  `SimpleGraph.degree_completeBipartiteGraph_inl`,
-  `SimpleGraph.degree_completeBipartiteGraph_inr`,
-  `SimpleGraph.card_edgeFinset_completeBipartiteGraph`,
+  `SimpleGraph.degree_completeBipartiteGraph_fin_inl`,
+  `SimpleGraph.degree_completeBipartiteGraph_fin_inr`,
+  `SimpleGraph.card_edgeFinset_completeBipartiteGraph_fin`,
   `SimpleGraph.isBiregularOfDegrees_completeBipartiteGraph`,
   `SimpleGraph.minDegree_completeBipartiteGraph`,
   `SimpleGraph.maxDegree_completeBipartiteGraph`.
@@ -335,7 +335,7 @@ theorem Iso.isBiregularOfDegrees_iff {G : SimpleGraph V} {H : SimpleGraph W}
 /-- Every left-part vertex `Sum.inl u` of `completeBipartiteGraph (Fin r) (Fin s)` has degree
 `s`. -/
 @[simp]
-theorem degree_completeBipartiteGraph_inl (r s : ℕ)
+theorem degree_completeBipartiteGraph_fin_inl (r s : ℕ)
     [DecidableRel (completeBipartiteGraph (Fin r) (Fin s)).Adj] (u : Fin r) :
     (completeBipartiteGraph (Fin r) (Fin s)).degree (.inl u) = s := by
   rw [← card_neighborSet_eq_degree]
@@ -352,7 +352,7 @@ theorem degree_completeBipartiteGraph_inl (r s : ℕ)
 /-- Every right-part vertex `Sum.inr v` of `completeBipartiteGraph (Fin r) (Fin s)` has degree
 `r`. -/
 @[simp]
-theorem degree_completeBipartiteGraph_inr (r s : ℕ)
+theorem degree_completeBipartiteGraph_fin_inr (r s : ℕ)
     [DecidableRel (completeBipartiteGraph (Fin r) (Fin s)).Adj] (v : Fin s) :
     (completeBipartiteGraph (Fin r) (Fin s)).degree (.inr v) = r := by
   rw [← card_neighborSet_eq_degree]
@@ -367,12 +367,12 @@ theorem degree_completeBipartiteGraph_inr (r s : ℕ)
       right_inv := fun _ ↦ rfl }).trans (Fintype.card_fin r)
 
 /-- The complete bipartite graph `completeBipartiteGraph (Fin r) (Fin s)` has `r * s` edges. -/
-theorem card_edgeFinset_completeBipartiteGraph (r s : ℕ)
+theorem card_edgeFinset_completeBipartiteGraph_fin (r s : ℕ)
     [DecidableRel (completeBipartiteGraph (Fin r) (Fin s)).Adj] :
     #(completeBipartiteGraph (Fin r) (Fin s)).edgeFinset = r * s := by
   have hsum := (completeBipartiteGraph (Fin r) (Fin s)).sum_degrees_eq_twice_card_edges
   rw [Fintype.sum_sum_type] at hsum
-  simp only [degree_completeBipartiteGraph_inl, degree_completeBipartiteGraph_inr,
+  simp only [degree_completeBipartiteGraph_fin_inl, degree_completeBipartiteGraph_fin_inr,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum
   rw [mul_comm s r, ← two_mul] at hsum
   omega
@@ -384,8 +384,8 @@ theorem isBiregularOfDegrees_completeBipartiteGraph (r s : ℕ)
     (completeBipartiteGraph (Fin r) (Fin s)).IsBiregularOfDegrees r s := by
   refine ⟨fun x ↦ ?_, fun x y hxy ↦ ?_⟩
   · cases x with
-    | inl u => exact Or.inr (degree_completeBipartiteGraph_inl r s u)
-    | inr v => exact Or.inl (degree_completeBipartiteGraph_inr r s v)
+    | inl u => exact Or.inr (degree_completeBipartiteGraph_fin_inl r s u)
+    | inr v => exact Or.inl (degree_completeBipartiteGraph_fin_inr r s v)
   · cases x <;> cases y <;> simp_all
 
 /-- For `0 < r` and `0 < s`, the minimum degree of `completeBipartiteGraph (Fin r) (Fin s)` is
@@ -396,14 +396,14 @@ theorem minDegree_completeBipartiteGraph {r s : ℕ} (hr : 0 < r) (hs : 0 < s)
   have hne : Nonempty (Fin r ⊕ Fin s) := ⟨.inl ⟨0, hr⟩⟩
   refine le_antisymm ?_ ?_
   · refine le_min ?_ ?_
-    · simpa [degree_completeBipartiteGraph_inr] using
+    · simpa [degree_completeBipartiteGraph_fin_inr] using
         (completeBipartiteGraph (Fin r) (Fin s)).minDegree_le_degree (.inr ⟨0, hs⟩)
-    · simpa [degree_completeBipartiteGraph_inl] using
+    · simpa [degree_completeBipartiteGraph_fin_inl] using
         (completeBipartiteGraph (Fin r) (Fin s)).minDegree_le_degree (.inl ⟨0, hr⟩)
   · refine le_minDegree_of_forall_le_degree _ _ fun x ↦ ?_
     cases x with
-    | inl u => simp [degree_completeBipartiteGraph_inl]
-    | inr v => simp [degree_completeBipartiteGraph_inr]
+    | inl u => simp [degree_completeBipartiteGraph_fin_inl]
+    | inr v => simp [degree_completeBipartiteGraph_fin_inr]
 
 /-- For `0 < r` and `0 < s`, the maximum degree of `completeBipartiteGraph (Fin r) (Fin s)` is
 `max r s`. -/
@@ -413,12 +413,12 @@ theorem maxDegree_completeBipartiteGraph {r s : ℕ} (hr : 0 < r) (hs : 0 < s)
   refine le_antisymm ?_ ?_
   · refine maxDegree_le_of_forall_degree_le _ _ fun x ↦ ?_
     cases x with
-    | inl u => simp [degree_completeBipartiteGraph_inl]
-    | inr v => simp [degree_completeBipartiteGraph_inr]
+    | inl u => simp [degree_completeBipartiteGraph_fin_inl]
+    | inr v => simp [degree_completeBipartiteGraph_fin_inr]
   · refine max_le ?_ ?_
-    · simpa [degree_completeBipartiteGraph_inr] using
+    · simpa [degree_completeBipartiteGraph_fin_inr] using
         (completeBipartiteGraph (Fin r) (Fin s)).degree_le_maxDegree (.inr ⟨0, hs⟩)
-    · simpa [degree_completeBipartiteGraph_inl] using
+    · simpa [degree_completeBipartiteGraph_fin_inl] using
         (completeBipartiteGraph (Fin r) (Fin s)).degree_le_maxDegree (.inl ⟨0, hr⟩)
 
 end Biregularity
@@ -574,9 +574,9 @@ theorem IsComponentRegular.randicIndex_eq_card (h : G.IsComponentRegular)
     G.randicIndex = (Fintype.card V : ℝ) / 2 := by
   rw [randicIndex_eq_edgeDegreeSum_randicWeight, edgeDegreeSum_def]
   have hsum :
-      G.edgeWeightSum (fun u v ↦ randicWeight (G.degree u : ℝ) (G.degree v : ℝ))
+      G.symEdgeWeightSum (fun u v ↦ randicWeight (G.degree u : ℝ) (G.degree v : ℝ))
           (fun _ _ ↦ randicWeight_comm _ _) =
-        G.edgeWeightSum (fun u v ↦ 1 / (2 * (G.degree u : ℝ)) + 1 / (2 * (G.degree v : ℝ)))
+        G.symEdgeWeightSum (fun u v ↦ 1 / (2 * (G.degree u : ℝ)) + 1 / (2 * (G.degree v : ℝ)))
           (fun _ _ ↦ add_comm _ _) := by
     refine G.edgeWeightSum_congr _ _ fun u v huv ↦ ?_
     have heq : G.degree u = G.degree v := (isComponentRegular_iff_adj_degree_eq G).mp h huv
@@ -605,7 +605,7 @@ theorem IsBiregularOfDegrees.generalRandicIndex_eq {r s : ℕ} (hr : 1 ≤ r) (h
   have hs_pos : (0 : ℝ) < (s : ℝ) := by exact_mod_cast hs
   have hsum_pos : (r : ℝ) + (s : ℝ) ≠ 0 := by positivity
   have hdart :
-      G.edgeWeightSum (fun u v ↦ 1 / (G.degree u : ℝ) + 1 / (G.degree v : ℝ))
+      G.symEdgeWeightSum (fun u v ↦ 1 / (G.degree u : ℝ) + 1 / (G.degree v : ℝ))
           (fun _ _ ↦ add_comm _ _) = (Fintype.card V : ℝ) := by
     rw [G.edgeWeightSum_add_eq_sum_degree_mul (fun u ↦ (1 : ℝ) / (G.degree u : ℝ))]
     have hterm : ∀ u : V, (G.degree u : ℝ) * (1 / (G.degree u : ℝ)) = 1 := fun u ↦ by
@@ -616,9 +616,9 @@ theorem IsBiregularOfDegrees.generalRandicIndex_eq {r s : ℕ} (hr : 1 ≤ r) (h
       nsmul_eq_mul, mul_one]
   rw [generalRandicIndex_def, edgeDegreeSum_def]
   have hedge :
-      G.edgeWeightSum (fun u v ↦ ((G.degree u * G.degree v : ℕ) : ℝ) ^ α)
+      G.symEdgeWeightSum (fun u v ↦ ((G.degree u * G.degree v : ℕ) : ℝ) ^ α)
           (fun _ _ ↦ by rw [mul_comm]) =
-        G.edgeWeightSum
+        G.symEdgeWeightSum
           (fun u v ↦ (((r * s : ℕ) : ℝ) ^ (1 + α) / ((r + s : ℕ) : ℝ)) *
             (1 / (G.degree u : ℝ) + 1 / (G.degree v : ℝ)))
           (fun u v ↦ by rw [add_comm (1 / (G.degree u : ℝ))]) := by
@@ -680,7 +680,7 @@ theorem generalRandicIndex_completeBipartiteGraph (r s : ℕ)
     rcases (isBiregularOfDegrees_completeBipartiteGraph r s).2 hxy with ⟨hx, hy⟩ | ⟨hx, hy⟩
     · rw [hx, hy]
     · rw [hx, hy, mul_comm s r]
-  rw [hconst, edgeDegreeSum_const, card_edgeFinset_completeBipartiteGraph]
+  rw [hconst, edgeDegreeSum_const, card_edgeFinset_completeBipartiteGraph_fin]
 
 /-- Simplified power formula for the generalised Randić index of
 `completeBipartiteGraph (Fin r) (Fin s)` when `0 < r` and `0 < s`. -/
@@ -837,7 +837,7 @@ theorem not_isRegular_completeBipartiteGraph_one_two
   rintro ⟨d, hd⟩
   have h1 := hd (.inl 0)
   have h2 := hd (.inr 0)
-  simp only [degree_completeBipartiteGraph_inl, degree_completeBipartiteGraph_inr] at h1 h2
+  simp only [degree_completeBipartiteGraph_fin_inl, degree_completeBipartiteGraph_fin_inr] at h1 h2
   omega
 
 /-- Exact evaluation: $R(K_{1, 2}) = \sqrt{2}$. -/

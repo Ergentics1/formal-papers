@@ -398,10 +398,10 @@ theorem bandedToeplitzNormPairCorr_def (n k : ℕ) (σ τ : Fin k → ℝ) :
 
 /-- The set of real normal `(2k + 1)`-banded Toeplitz matrices of order `n`. -/
 def bandedToeplitzNormalSet (n k : ℕ) : Set (Matrix (Fin n) (Fin n) ℝ) :=
-  {N | N.IsToeplitz ∧ N.IsBanded k ∧ Nᵀ * N = N * Nᵀ}
+  {N | N.IsToeplitz ∧ N.IsSymmBanded k ∧ Nᵀ * N = N * Nᵀ}
 
 @[grind =] theorem mem_bandedToeplitzNormalSet_iff {n k : ℕ} {N : Matrix (Fin n) (Fin n) ℝ} :
-    N ∈ bandedToeplitzNormalSet n k ↔ N.IsToeplitz ∧ N.IsBanded k ∧ Nᵀ * N = N * Nᵀ :=
+    N ∈ bandedToeplitzNormalSet n k ↔ N.IsToeplitz ∧ N.IsSymmBanded k ∧ Nᵀ * N = N * Nᵀ :=
   Iff.rfl
 
 /-- Frobenius distance from `A : Matrix (Fin n) (Fin n) ℝ` to the variety of normal
@@ -415,7 +415,7 @@ theorem bandedToeplitzNormalDist_def (n k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ
 
 @[simp] theorem zero_mem_bandedToeplitzNormalSet (n k : ℕ) :
     (0 : Matrix (Fin n) (Fin n) ℝ) ∈ bandedToeplitzNormalSet n k :=
-  ⟨isToeplitz_zero, isBanded_zero k, by simp⟩
+  ⟨isToeplitz_zero, isSymmBanded_zero k, by simp⟩
 
 theorem bandedToeplitzNormalDist_nonneg (n k : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
     0 ≤ bandedToeplitzNormalDist n k A := by
@@ -435,12 +435,12 @@ theorem bandedToeplitzNormalDist_le_of_mem {n k : ℕ} {A N : Matrix (Fin n) (Fi
 
 @[simp] theorem isSymm_mem_bandedToeplitzNormalSet {n k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) :
     bandedToeplitz n k σ δ σ ∈ bandedToeplitzNormalSet n k :=
-  ⟨isToeplitz_bandedToeplitz σ δ σ, isBanded_bandedToeplitz σ δ σ, by
+  ⟨isToeplitz_bandedToeplitz σ δ σ, isSymmBanded_bandedToeplitz σ δ σ, by
     rw [(isSymm_bandedToeplitz_of_eq σ δ).eq]⟩
 
 @[simp] theorem isShiftedSkewSymm_mem_bandedToeplitzNormalSet {n k : ℕ} (τ : Fin k → ℝ) (δ : ℝ) :
     bandedToeplitz n k (-τ) δ τ ∈ bandedToeplitzNormalSet n k := by
-  refine ⟨isToeplitz_bandedToeplitz (-τ) δ τ, isBanded_bandedToeplitz (-τ) δ τ, ?_⟩
+  refine ⟨isToeplitz_bandedToeplitz (-τ) δ τ, isSymmBanded_bandedToeplitz (-τ) δ τ, ?_⟩
   refine transpose_mul_self_of_isShiftedSkewSymm (δ := δ) ?_
   rw [bandedToeplitz_sub_smul_one, sub_self, bandedToeplitz_transpose, bandedToeplitz_neg,
     neg_zero, neg_neg]
@@ -549,7 +549,7 @@ private lemma normal_bandedToeplitz_mem_cases {n k : ℕ} (hk : k ≤ n / 2)
     (∃ u : Fin k → ℝ, ∃ d : ℝ, N = bandedToeplitz n k u d u) ∨
       (∃ v : Fin k → ℝ, ∃ d : ℝ, N = bandedToeplitz n k (-v) d v) := by
   obtain ⟨hT, hB, hnorm⟩ := hN
-  obtain ⟨u, d, v, rfl⟩ := (isToeplitz_and_isBanded_iff_exists_bandedToeplitz N).mp ⟨hT, hB⟩
+  obtain ⟨u, d, v, rfl⟩ := (isToeplitz_and_isSymmBanded_iff_exists_bandedToeplitz N).mp ⟨hT, hB⟩
   rcases (isNormal_bandedToeplitz_iff hk u d v).mp hnorm with rfl | hneg
   · exact Or.inl ⟨u, d, rfl⟩
   · subst hneg

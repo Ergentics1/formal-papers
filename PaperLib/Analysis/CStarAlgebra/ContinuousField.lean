@@ -10,20 +10,25 @@ import Mathlib.Topology.UrysohnsLemma
 /-!
 # Fell's Continuous Fields of $C^*$-Algebras and Asymptotic Fields over $\mathbb{N} \cup \{\infty\}$
 
-This module formalizes Fell's algebraic theory of continuous fields of (possibly non-unital)
-complex $C^*$-algebras over topological spaces, trivial $C(T, B)$ and $C_0(T, B)$ fields, and
-asymptotic continuous fields over $\mathbb{N} \cup \{\infty\}$ (`OnePoint ℕ`) constructed from
-contractive, $*$-preserving, asymptotically multiplicative, and asymptotically isometric linear
-maps $\beta_n : A_\infty \to A_n$.
+This module formalizes Fell and Dixmier's theory of continuous fields of (possibly non-unital)
+complex $C^*$-algebras over topological spaces, their equivalence with $C_0(T)$-module closure over
+locally compact Hausdorff spaces, trivial $C(T, B)$ and $C_0(T, B)$ fields, and asymptotic
+continuous fields over $\mathbb{N} \cup \{\infty\}$ (`OnePoint ℕ`) constructed from contractive,
+$*$-preserving, asymptotically multiplicative, and asymptotically isometric linear maps
+$\beta_n : A_\infty \to A_n$.
 
 ## Main declarations
 
 - `CStarAlgebra.IsContinuousField`, `CStarAlgebra.IsContinuousField.fiberEquiv`,
+  `CStarAlgebra.IsContinuousField.exists_smul_zeroAtInfty`,
+  `CStarAlgebra.isContinuousField_iff_zeroAtInfty_smul`,
   `CStarAlgebra.IsContinuousField.comp_starAlgEquiv`, `CStarAlgebra.IsContinuousField.map_fiber`,
-  `CStarAlgebra.IsContinuousField.comapHomeomorph`, `CStarAlgebra.IsContinuousField.restrict_dense`,
+  `CStarAlgebra.IsContinuousField.comapHomeomorph`,
+  `CStarAlgebra.IsContinuousField.eq_zero_of_dense`,
   `CStarAlgebra.lpStarAlgHom`, `CStarAlgebra.IsContinuousField.norm_eq_sSup_of_compactSpace`,
-  `CStarAlgebra.IsContinuousField.exists_norm_eq_of_compactSpace`: Fell's axioms, structural
-  invariance, dense subspaces, isometric $\ell^\infty$-embedding, and compact supremum norm.
+  `CStarAlgebra.IsContinuousField.exists_norm_eq_of_compactSpace`: Fell–Dixmier axioms,
+  $C_0(T)$-module characterization, structural invariance, dense faithfulness, isometric
+  $\ell^\infty$-embedding, and compact supremum norm.
 - `CStarAlgebra.continuousMapEval`, `CStarAlgebra.isContinuousField_continuousMap`,
   `CStarAlgebra.zeroAtInftyEval`, `CStarAlgebra.isContinuousField_zeroAtInfty`: trivial continuous
   fields $C(T, B)$ and $C_0(T, B)$.
@@ -36,7 +41,9 @@ maps $\beta_n : A_\infty \to A_n$.
 - `CStarAlgebra.nontrivial_zeroAtInfty_real_complex`, `CStarAlgebra.asymptoticScalarMap`,
   `CStarAlgebra.isContinuousField_asymptoticScalarWitness`,
   `CStarAlgebra.not_isContinuousField_asymptoticZeroMapAlgebra`,
-  `CStarAlgebra.not_isContinuousField_lp_onePoint_nat`: positive and negative witnesses.
+  `CStarAlgebra.not_isContinuousField_lp_onePoint_nat`,
+  `CStarAlgebra.not_isContinuousField_const_Icc`, `CStarAlgebra.not_isContinuousField_const_real`,
+  `CStarAlgebra.not_isContinuousField_restrict_Ioo`: positive and negative sharpness witnesses.
 -/
 
 @[expose] public section
@@ -46,19 +53,30 @@ open scoped ENNReal ZeroAtInfty
 
 namespace CStarAlgebra
 
-/-! ### Fell's Continuous Fields of $C^*$-Algebras -/
+/-! ### Fell–Dixmier Continuous Fields of $C^*$-Algebras -/
 
 section FellAxioms
 
 /-- A *continuous field of $C^*$-algebras* over a topological space $T$ (Fell 1961; Dixmier 1977)
 consists of a complex $C^*$-algebra $A$, complex $C^*$-algebra fibers $(\mathrm{fiber}\,t)_{t \in
 T}$, and surjective $*$-homomorphisms $\pi_t : A \to \mathrm{fiber}\,t$ separating points of $A$
-such that $t \mapsto \|\pi_t(a)\|$ is continuous on $T$ for every $a \in A$. -/
+such that:
+1. for every $a \in A$, $t \mapsto \|\pi_t(a)\|$ is continuous on $T$ and vanishes at infinity
+   along `cocompact T` (automatic when $T$ is compact);
+2. *local closure* (Dixmier axiom (iv) for $C_0$-sections): any section $x \in \prod_{t \in T}
+   \mathrm{fiber}\,t$ with $\|x_t\| \to 0$ along `cocompact T` that is locally approximable at
+   every $t \in T$ by sections in $A$ arises as $x_t = \pi_t(a)$ for some $a \in A$. -/
 def IsContinuousField (T : Type*) [TopologicalSpace T] (A : Type*) [NonUnitalCStarAlgebra A]
     (fiber : T → Type*) [∀ t, NonUnitalCStarAlgebra (fiber t)] (π : ∀ t, A →⋆ₙₐ[ℂ] fiber t) :
     Prop :=
-  (∀ t, Function.Surjective (π t)) ∧ (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
-    (∀ a : A, Continuous fun t ↦ ‖π t a‖)
+  (∀ t, Function.Surjective (π t)) ∧
+  (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
+  (∀ a : A, Continuous fun t ↦ ‖π t a‖) ∧
+  (∀ a : A, Tendsto (fun t ↦ ‖π t a‖) (cocompact T) (𝓝 0)) ∧
+  (∀ x : ∀ t, fiber t,
+    Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0) →
+    (∀ t : T, ∀ ε > 0, ∃ a : A, ∀ᶠ s in 𝓝 t, ‖x s - π s a‖ < ε) →
+    ∃ a : A, ∀ t, π t a = x t)
 
 variable {T : Type*} [TopologicalSpace T] {A : Type*} [NonUnitalCStarAlgebra A]
   {fiber : T → Type*} [∀ t, NonUnitalCStarAlgebra (fiber t)] {π : ∀ t, A →⋆ₙₐ[ℂ] fiber t}
@@ -66,15 +84,27 @@ variable {T : Type*} [TopologicalSpace T] {A : Type*} [NonUnitalCStarAlgebra A]
 /-- Definitional unfolding of `CStarAlgebra.IsContinuousField`. -/
 theorem isContinuousField_def :
     IsContinuousField T A fiber π ↔
-      (∀ t, Function.Surjective (π t)) ∧ (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
-        (∀ a : A, Continuous fun t ↦ ‖π t a‖) := Iff.rfl
+      (∀ t, Function.Surjective (π t)) ∧
+      (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
+      (∀ a : A, Continuous fun t ↦ ‖π t a‖) ∧
+      (∀ a : A, Tendsto (fun t ↦ ‖π t a‖) (cocompact T) (𝓝 0)) ∧
+      (∀ x : ∀ t, fiber t,
+        Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0) →
+        (∀ t : T, ∀ ε > 0, ∃ a : A, ∀ᶠ s in 𝓝 t, ‖x s - π s a‖ < ε) →
+        ∃ a : A, ∀ t, π t a = x t) := Iff.rfl
 
 /-- Characterization of `CStarAlgebra.IsContinuousField`. -/
 @[grind =]
 theorem isContinuousField_iff :
     IsContinuousField T A fiber π ↔
-      (∀ t, Function.Surjective (π t)) ∧ (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
-        (∀ a : A, Continuous fun t ↦ ‖π t a‖) := Iff.rfl
+      (∀ t, Function.Surjective (π t)) ∧
+      (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
+      (∀ a : A, Continuous fun t ↦ ‖π t a‖) ∧
+      (∀ a : A, Tendsto (fun t ↦ ‖π t a‖) (cocompact T) (𝓝 0)) ∧
+      (∀ x : ∀ t, fiber t,
+        Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0) →
+        (∀ t : T, ∀ ε > 0, ∃ a : A, ∀ᶠ s in 𝓝 t, ‖x s - π s a‖ < ε) →
+        ∃ a : A, ∀ t, π t a = x t) := Iff.rfl
 
 /-- In a continuous field of $C^*$-algebras, every fiber projection $\pi_t$ is surjective. -/
 theorem IsContinuousField.surjective (h : IsContinuousField T A fiber π) (t : T) :
@@ -95,7 +125,66 @@ theorem IsContinuousField.ext_iff (h : IsContinuousField T A fiber π) {a b : A}
 
 /-- In a continuous field of $C^*$-algebras, $t \mapsto \|\pi_t(a)\|$ is continuous on $T$. -/
 theorem IsContinuousField.continuous_norm (h : IsContinuousField T A fiber π) (a : A) :
-    Continuous fun t ↦ ‖π t a‖ := h.2.2 a
+    Continuous fun t ↦ ‖π t a‖ := h.2.2.1 a
+
+/-- In a continuous field of $C^*$-algebras, $t \mapsto \|\pi_t(a)\|$ vanishes at infinity along
+`cocompact T`. -/
+theorem IsContinuousField.tendsto_norm_cocompact (h : IsContinuousField T A fiber π) (a : A) :
+    Tendsto (fun t ↦ ‖π t a‖) (cocompact T) (𝓝 0) := h.2.2.2.1 a
+
+/-- Local closure (Dixmier axiom (iv)): any section vanishing at infinity and locally approximable
+by elements of $A$ arises from an element of $A$. -/
+theorem IsContinuousField.exists_of_locally_approx (h : IsContinuousField T A fiber π)
+    (x : ∀ t, fiber t) (hx0 : Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0))
+    (hloc : ∀ t : T, ∀ ε > 0, ∃ a : A, ∀ᶠ s in 𝓝 t, ‖x s - π s a‖ < ε) :
+    ∃ a : A, ∀ t, π t a = x t :=
+  h.2.2.2.2 x hx0 hloc
+
+/-- Unique existence form of local closure in a continuous field of $C^*$-algebras. -/
+theorem IsContinuousField.existsUnique_of_locally_approx (h : IsContinuousField T A fiber π)
+    (x : ∀ t, fiber t) (hx0 : Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0))
+    (hloc : ∀ t : T, ∀ ε > 0, ∃ a : A, ∀ᶠ s in 𝓝 t, ‖x s - π s a‖ < ε) :
+    ∃! a : A, ∀ t, π t a = x t := by
+  obtain ⟨a, ha⟩ := h.exists_of_locally_approx x hx0 hloc
+  exact ⟨a, ha, fun b hb ↦ h.eq_of_forall fun t ↦ (hb t).trans (ha t).symm⟩
+
+/-- Every continuous field of $C^*$-algebras is closed under pointwise multiplication by
+$C_0(T, \mathbb{C})$. -/
+theorem IsContinuousField.exists_smul_zeroAtInfty (h : IsContinuousField T A fiber π)
+    (φ : C₀(T, ℂ)) (a : A) : ∃ b : A, ∀ t, π t b = φ t • π t a := by
+  refine h.exists_of_locally_approx (fun t ↦ φ t • π t a) ?_ fun t ε hε ↦ ?_
+  · refine squeeze_zero (g := fun t ↦ ‖φ t‖ * ‖a‖) (fun _ ↦ norm_nonneg _)
+      (fun t ↦ (norm_smul (φ t) (π t a)).le.trans <|
+        mul_le_mul_of_nonneg_left (NonUnitalStarAlgHom.norm_apply_le (π t) a) (norm_nonneg _))
+      ?_
+    have hφ0 : Tendsto (fun t ↦ ‖φ t‖) (cocompact T) (𝓝 0) :=
+      tendsto_zero_iff_norm_tendsto_zero.mp φ.zero_at_infty'
+    simpa only [zero_mul] using hφ0.mul_const ‖a‖
+  · refine ⟨φ t • a, ?_⟩
+    have hlim : Tendsto (fun s ↦ ‖φ s - φ t‖ * ‖a‖) (𝓝 t) (𝓝 0) := by
+      have hsub : Tendsto (fun s ↦ φ s - φ t) (𝓝 t) (𝓝 0) := by
+        have hc : Tendsto (fun s ↦ φ s) (𝓝 t) (𝓝 (φ t)) := (map_continuous φ).continuousAt
+        simpa only [sub_self] using hc.sub (tendsto_const_nhds (x := φ t))
+      simpa only [zero_mul] using (tendsto_zero_iff_norm_tendsto_zero.mp hsub).mul_const ‖a‖
+    filter_upwards [hlim.eventually (gt_mem_nhds hε)] with s hs
+    have hle : ‖φ s • π s a - π s (φ t • a)‖ ≤ ‖φ s - φ t‖ * ‖a‖ := by
+      rw [map_smul, ← sub_smul, norm_smul]
+      exact mul_le_mul_of_nonneg_left (NonUnitalStarAlgHom.norm_apply_le (π s) a) (norm_nonneg _)
+    exact hle.trans_lt hs
+
+/-- Unique $C_0(T, \mathbb{C})$-module action on sections of a continuous field of
+$C^*$-algebras. -/
+theorem IsContinuousField.existsUnique_smul_zeroAtInfty (h : IsContinuousField T A fiber π)
+    (φ : C₀(T, ℂ)) (a : A) : ∃! b : A, ∀ t, π t b = φ t • π t a := by
+  obtain ⟨b, hb⟩ := h.exists_smul_zeroAtInfty φ a
+  exact ⟨b, hb, fun c hc ↦ h.eq_of_forall fun t ↦ (hc t).trans (hb t).symm⟩
+
+/-- Over a compact base space $T$, every continuous field of $C^*$-algebras is closed under
+pointwise multiplication by $C(T, \mathbb{C})$. -/
+theorem IsContinuousField.exists_smul_continuousMap [CompactSpace T]
+    (h : IsContinuousField T A fiber π) (φ : C(T, ℂ)) (a : A) :
+    ∃ b : A, ∀ t, π t b = φ t • π t a :=
+  h.exists_smul_zeroAtInfty ⟨φ, by rw [Filter.cocompact_eq_bot]; exact tendsto_bot⟩ a
 
 /-- Isometric $*$-isomorphism $A / \ker(\pi_t) \simeq \mathrm{fiber}\,t$ induced by $\pi_t$. -/
 noncomputable def IsContinuousField.fiberEquiv (h : IsContinuousField T A fiber π) (t : T) :
@@ -150,10 +239,14 @@ variable {S T : Type*} [TopologicalSpace S] [TopologicalSpace T]
 /-- Pulling back a continuous field along a global $*$-isomorphism $e : A' \simeq A$. -/
 theorem IsContinuousField.comp_starAlgEquiv (h : IsContinuousField T A fiber π)
     (e : A' ≃⋆ₐ[ℂ] A) :
-    IsContinuousField T A' fiber (fun t ↦ (π t).comp e.toNonUnitalStarAlgHom) :=
-  ⟨fun t ↦ (h.surjective t).comp e.surjective,
-   fun a ha ↦ e.injective <| (h.eq_zero_of_forall (e a) ha).trans (map_zero e).symm,
-   fun a ↦ h.continuous_norm (e a)⟩
+    IsContinuousField T A' fiber (fun t ↦ (π t).comp e.toNonUnitalStarAlgHom) := by
+  refine ⟨fun t ↦ (h.surjective t).comp e.surjective,
+    fun a ha ↦ e.injective <| (h.eq_zero_of_forall (e a) ha).trans (map_zero e).symm,
+    fun a ↦ h.continuous_norm (e a), fun a ↦ h.tendsto_norm_cocompact (e a),
+    fun x hx0 hloc ↦ ?_⟩
+  obtain ⟨a, ha⟩ := h.exists_of_locally_approx x hx0 fun t ε hε ↦ by
+    obtain ⟨a', ha'⟩ := hloc t ε hε; exact ⟨e a', ha'⟩
+  exact ⟨e.symm a, fun t ↦ by simpa using ha t⟩
 
 /-- Equivalence of `IsContinuousField` under a global $*$-isomorphism $e : A' \simeq A$. -/
 @[simp]
@@ -167,12 +260,27 @@ theorem isContinuousField_comp_starAlgEquiv_iff (e : A' ≃⋆ₐ[ℂ] A) :
 theorem IsContinuousField.map_fiber (h : IsContinuousField T A fiber π)
     (e : ∀ t, fiber t ≃⋆ₐ[ℂ] fiber' t) :
     IsContinuousField T A fiber' (fun t ↦ (e t).toNonUnitalStarAlgHom.comp (π t)) := by
-  refine ⟨fun t ↦ (e t).surjective.comp (h.surjective t), fun a ha ↦ ?_, fun a ↦ ?_⟩
+  refine ⟨fun t ↦ (e t).surjective.comp (h.surjective t), fun a ha ↦ ?_, fun a ↦ ?_, fun a ↦ ?_,
+    fun x' hx'0 hloc ↦ ?_⟩
   · refine h.eq_zero_of_forall a fun t ↦ (e t).injective ?_
     rw [map_zero]; exact ha t
   · simp_rw [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
       StarAlgEquiv.norm_map]
     exact h.continuous_norm a
+  · simp_rw [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      StarAlgEquiv.norm_map]
+    exact h.tendsto_norm_cocompact a
+  · let x : ∀ t, fiber t := fun t ↦ (e t).symm (x' t)
+    have hx0 : Tendsto (fun t ↦ ‖x t‖) (cocompact T) (𝓝 0) := by
+      simpa only [x, StarAlgEquiv.norm_map] using hx'0
+    obtain ⟨a, ha⟩ := h.exists_of_locally_approx x hx0 fun t ε hε ↦ by
+      obtain ⟨a, ha⟩ := hloc t ε hε
+      refine ⟨a, ha.mono fun s hs ↦ ?_⟩
+      have hnorm : ‖x s - π s a‖ = ‖x' s - e s (π s a)‖ := by
+        rw [← StarAlgEquiv.norm_map (e s), map_sub]
+        simp [x]
+      simpa [hnorm] using hs
+    exact ⟨a, fun t ↦ by simp [x, ha t]⟩
 
 /-- Equivalence of `IsContinuousField` under fiberwise $*$-isomorphisms. -/
 @[simp]
@@ -182,13 +290,37 @@ theorem isContinuousField_map_fiber_iff (e : ∀ t, fiber t ≃⋆ₐ[ℂ] fiber
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_fiber e⟩
   convert h.map_fiber (fun t ↦ (e t).symm) using 1; funext t; ext a; simp
 
+private lemma eqRec_apply_symm {S T : Type*} [TopologicalSpace S] [TopologicalSpace T]
+    {fiber : T → Type*} (e : S ≃ₜ T) (x : ∀ s, fiber (e s)) (s : S) :
+    (e.apply_symm_apply (e s) ▸ x (e.symm (e s)) : fiber (e s)) = x s := by
+  have h : ∀ (s' : S) (he : e s' = e s), (he ▸ x s' : fiber (e s)) = x s := by
+    intro s' he; obtain rfl := e.injective he; rfl
+  exact h (e.symm (e s)) (e.apply_symm_apply (e s))
+
 /-- Pulling back a continuous field along a base homeomorphism $e : S \simeq_t T$. -/
 theorem IsContinuousField.comapHomeomorph (h : IsContinuousField T A fiber π) (e : S ≃ₜ T) :
     IsContinuousField S A (fun s ↦ fiber (e s)) (fun s ↦ π (e s)) := by
   refine ⟨fun s ↦ h.surjective (e s), fun a ha ↦ ?_,
-    fun a ↦ (h.continuous_norm a).comp e.continuous⟩
-  refine h.eq_zero_of_forall a fun t ↦ ?_
-  obtain ⟨s, rfl⟩ := e.surjective t; exact ha s
+    fun a ↦ (h.continuous_norm a).comp e.continuous,
+    fun a ↦ by
+      have hmap : Tendsto (fun t ↦ ‖π t a‖) (Filter.map e (cocompact S)) (𝓝 0) := by
+        rw [e.map_cocompact]; exact h.tendsto_norm_cocompact a
+      exact hmap.comp tendsto_map,
+    fun x hx0 hloc ↦ ?_⟩
+  · refine h.eq_zero_of_forall a fun t ↦ ?_
+    obtain ⟨s, rfl⟩ := e.surjective t; exact ha s
+  · let y : ∀ t, fiber t := fun t ↦ e.apply_symm_apply t ▸ x (e.symm t)
+    have hy_apply (s : S) : y (e s) = x s := eqRec_apply_symm e x s
+    have hy0 : Tendsto (fun t ↦ ‖y t‖) (cocompact T) (𝓝 0) := by
+      rw [← e.map_cocompact, tendsto_map'_iff]
+      simpa only [Function.comp_def, hy_apply] using hx0
+    obtain ⟨a, ha⟩ := h.exists_of_locally_approx y hy0 fun t ε hε ↦ by
+      obtain ⟨s₀, rfl⟩ := e.surjective t
+      obtain ⟨a, ha⟩ := hloc s₀ ε hε
+      refine ⟨a, ?_⟩
+      rw [← e.map_nhds_eq s₀, eventually_map]
+      exact ha.mono fun s hs ↦ by simpa only [hy_apply s] using hs
+    exact ⟨a, fun s ↦ (ha (e s)).trans (hy_apply s)⟩
 
 /-- Equivalence of `IsContinuousField` under pullback along $e : S \simeq_t T$. -/
 @[simp]
@@ -196,10 +328,23 @@ theorem isContinuousField_comapHomeomorph_iff (e : S ≃ₜ T) :
     IsContinuousField S A (fun s ↦ fiber (e s)) (fun s ↦ π (e s)) ↔
       IsContinuousField T A fiber π := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comapHomeomorph e⟩
-  refine ⟨fun t ↦ ?_, fun a ha ↦ h.eq_zero_of_forall a fun s ↦ ha (e s), fun a ↦ ?_⟩
+  refine ⟨fun t ↦ ?_, fun a ha ↦ h.eq_zero_of_forall a fun s ↦ ha (e s), fun a ↦ ?_,
+    fun a ↦ ?_, fun y hy0 hloc ↦ ?_⟩
   · obtain ⟨s, rfl⟩ := e.surjective t; exact h.surjective s
   · refine ((h.continuous_norm a).comp e.symm.continuous).congr fun t ↦ ?_
     obtain ⟨s, rfl⟩ := e.surjective t; dsimp only [Function.comp_def]; rw [e.symm_apply_apply]
+  · have hmap : Tendsto (fun s ↦ ‖π (e s) a‖) (Filter.map e.symm (cocompact T)) (𝓝 0) := by
+      rw [e.symm.map_cocompact]; exact h.tendsto_norm_cocompact a
+    refine (hmap.comp tendsto_map).congr fun t ↦ ?_
+    obtain ⟨s, rfl⟩ := e.surjective t; dsimp only [Function.comp_def]; rw [e.symm_apply_apply]
+  · have hx0 : Tendsto (fun s ↦ ‖y (e s)‖) (cocompact S) (𝓝 0) := by
+      rw [← e.map_cocompact, tendsto_map'_iff] at hy0; exact hy0
+    obtain ⟨a, ha⟩ := h.exists_of_locally_approx (fun s ↦ y (e s)) hx0 fun s ε hε ↦ by
+      obtain ⟨a, ha⟩ := hloc (e s) ε hε
+      rw [← e.map_nhds_eq s, eventually_map] at ha
+      exact ⟨a, ha⟩
+    refine ⟨a, fun t ↦ ?_⟩
+    obtain ⟨s, rfl⟩ := e.surjective t; exact ha s
 
 /-- Faithfulness of fiber evaluations along a dense subset $D \subseteq T$. -/
 theorem IsContinuousField.eq_zero_of_dense (h : IsContinuousField T A fiber π) {D : Set T}
@@ -207,13 +352,6 @@ theorem IsContinuousField.eq_zero_of_dense (h : IsContinuousField T A fiber π) 
   h.eq_zero_of_forall a fun t ↦ norm_eq_zero.mp <|
     closure_minimal (fun s hs ↦ by simp [ha s hs])
       (isClosed_singleton.preimage (h.continuous_norm a)) (hD t)
-
-/-- Restricting a continuous field of $C^*$-algebras to a dense subspace $D \subseteq T$. -/
-theorem IsContinuousField.restrict_dense (h : IsContinuousField T A fiber π) {D : Set T}
-    (hD : Dense D) :
-    IsContinuousField D A (fun t : D ↦ fiber t) (fun t : D ↦ π t) :=
-  ⟨fun t ↦ h.surjective t.1, fun _ ha ↦ h.eq_zero_of_dense hD fun t ht ↦ ha ⟨t, ht⟩,
-   fun a ↦ (h.continuous_norm a).comp continuous_subtype_val⟩
 
 /-- For a continuous field of $C^*$-algebras, `lpStarAlgHom π` is injective. -/
 theorem IsContinuousField.lpStarAlgHom_injective (h : IsContinuousField T A fiber π) :
@@ -256,11 +394,207 @@ theorem IsContinuousField.exists_norm_eq_of_compactSpace [CompactSpace T] [Nonem
   rw [h.norm_eq_sSup_of_compactSpace a]
   exact csSup_le (range_nonempty _) fun _ ⟨t, ht⟩ ↦ ht ▸ ht₀ (mem_univ t)
 
+private lemma telescoping_partition_sum (m : ℕ) (f : ℕ → ℝ) :
+    ∑ i ∈ Finset.range m, f i * ∏ j ∈ Finset.range i, (1 - f j) =
+      1 - ∏ i ∈ Finset.range m, (1 - f i) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, Finset.prod_range_succ, ih]
+    ring
+
+/-- **Fell–Dixmier Equivalence**: over a locally compact Hausdorff space $T$, a family of
+surjective, faithful, norm-continuous, $C_0$-vanishing fiber $*$-homomorphisms is a continuous
+field of $C^*$-algebras if and only if $A$ is closed under pointwise multiplication by
+$C_0(T, \mathbb{C})$. -/
+theorem isContinuousField_iff_zeroAtInfty_smul [LocallyCompactSpace T] [T2Space T] :
+    IsContinuousField T A fiber π ↔
+      (∀ t, Function.Surjective (π t)) ∧
+      (∀ a : A, (∀ t, π t a = 0) → a = 0) ∧
+      (∀ a : A, Continuous fun t ↦ ‖π t a‖) ∧
+      (∀ a : A, Tendsto (fun t ↦ ‖π t a‖) (cocompact T) (𝓝 0)) ∧
+      (∀ (φ : C₀(T, ℂ)) (a : A), ∃ b : A, ∀ t, π t b = φ t • π t a) := by
+  refine ⟨fun h ↦ ⟨h.surjective, h.eq_zero_of_forall, h.continuous_norm,
+    h.tendsto_norm_cocompact, h.exists_smul_zeroAtInfty⟩, ?_⟩
+  rintro ⟨hsurj, hfaith, hcont, hzero, hsmul⟩
+  refine ⟨hsurj, hfaith, hcont, hzero, fun x hx0 hloc ↦ ?_⟩
+  have hΦ_inj : Function.Injective (lpStarAlgHom π) := fun a b hab ↦
+    sub_eq_zero.mp <| hfaith (a - b) fun t ↦ by
+      have ht : π t a = π t b := congrFun (congrArg Subtype.val hab) t
+      rw [map_sub, ht, sub_self]
+  have hΦ_iso : Isometry (lpStarAlgHom π) := NonUnitalStarAlgHom.isometry (lpStarAlgHom π) hΦ_inj
+  -- Step 1: `x` is bounded, hence defines an element of `lp fiber ∞`.
+  have hx_bdd : ∃ C : ℝ, ∀ t : T, ‖x t‖ ≤ C := by
+    obtain ⟨K, hK, hK_lt⟩ := Filter.hasBasis_cocompact.eventually_iff.mp
+      (hx0.eventually (gt_mem_nhds one_pos))
+    have hcover : ∀ t : T, ∃ U : Set T, IsOpen U ∧ t ∈ U ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ s ∈ U, ‖x s‖ ≤ C := by
+      intro t
+      obtain ⟨a, ha⟩ := hloc t 1 one_pos
+      obtain ⟨U, hU_sub, hU_open, htU⟩ := mem_nhds_iff.mp ha
+      refine ⟨U, hU_open, htU, 1 + ‖a‖, by positivity, fun s hs ↦ ?_⟩
+      have h1 : ‖x s - π s a‖ < 1 := hU_sub hs
+      have h2 : ‖π s a‖ ≤ ‖a‖ := NonUnitalStarAlgHom.norm_apply_le (π s) a
+      have htri : ‖x s‖ ≤ ‖x s - π s a‖ + ‖π s a‖ := by
+        simpa only [sub_add_cancel] using norm_add_le (x s - π s a) (π s a)
+      linarith
+    choose U hU_open htU C hC_nonneg hC using hcover
+    obtain ⟨F, hKF⟩ := hK.elim_finite_subcover U hU_open (fun t _ ↦ mem_iUnion.mpr ⟨t, htU t⟩)
+    refine ⟨max 1 (∑ t ∈ F, C t), fun s ↦ ?_⟩
+    by_cases hsK : s ∈ K
+    · obtain ⟨t, htF, hst⟩ := mem_iUnion₂.mp (hKF hsK)
+      exact (hC t s hst).trans <|
+        (Finset.single_le_sum (fun u _ ↦ hC_nonneg u) htF).trans (le_max_right _ _)
+    · exact (le_of_lt (hK_lt hsK)).trans (le_max_left _ _)
+  let x_lp : lp fiber ∞ := ⟨x, memℓp_infty ⟨hx_bdd.choose, by
+    rintro _ ⟨t, rfl⟩; exact hx_bdd.choose_spec t⟩⟩
+  -- Step 2: `x_lp` lies in the closure of the range of `lpStarAlgHom π`.
+  have hx_mem_closure : x_lp ∈ closure (Set.range (lpStarAlgHom π)) := by
+    rw [Metric.mem_closure_iff]
+    intro ε hε
+    obtain ⟨K, hK, hK_lt⟩ := Filter.hasBasis_cocompact.eventually_iff.mp
+      (hx0.eventually (gt_mem_nhds (half_pos hε)))
+    have hlocal : ∀ t : T, ∃ a : A, ∃ V : Set T, IsCompact V ∧ t ∈ interior V ∧
+        ∃ f : C(T, ℝ), Set.EqOn f 1 V ∧ IsCompact (tsupport f) ∧
+          (∀ s ∈ tsupport f, ‖x s - π s a‖ < ε / 2) ∧ ∀ s, f s ∈ Set.Icc 0 1 := by
+      intro t
+      obtain ⟨a, ha⟩ := hloc t (ε / 2) (half_pos hε)
+      obtain ⟨U, hU_sub, hU_open, htU⟩ := mem_nhds_iff.mp ha
+      obtain ⟨V, hV_comp, hV_nhds, hV_sub⟩ := exists_compact_subset hU_open htU
+      obtain ⟨f, hf1, hfsupp_comp, hfsupp_sub, hf01⟩ :=
+        exists_continuousMap_one_of_isCompact_subset_isOpen hV_comp hU_open hV_sub
+      exact ⟨a, V, hV_comp, hV_nhds, f, hf1, hfsupp_comp,
+        fun s hs ↦ hU_sub (hfsupp_sub hs), hf01⟩
+    choose a_loc V_loc hV_comp hV_int f_loc hf1 hfsupp_comp hfsupp_lt hf01 using hlocal
+    obtain ⟨F, hKF⟩ := hK.elim_finite_subcover (fun t ↦ interior (V_loc t))
+      (fun _ ↦ isOpen_interior) (fun t _ ↦ mem_iUnion.mpr ⟨t, hV_int t⟩)
+    let L : List T := F.toList
+    let m : ℕ := L.length
+    have hL_cover : ∀ s ∈ K, ∃ i : Fin m, s ∈ V_loc (L.get i) := by
+      intro s hsK
+      obtain ⟨t, htF, hst⟩ := mem_iUnion₂.mp (hKF hsK)
+      obtain ⟨i, rfl⟩ := List.mem_iff_get.mp (Finset.mem_toList.mpr htF)
+      exact ⟨i, interior_subset hst⟩
+    let g : ℕ → C(T, ℝ) := fun i ↦
+      if hi : i < m then f_loc (L.get ⟨i, hi⟩) else 0
+    have hg01 : ∀ i s, g i s ∈ Set.Icc (0 : ℝ) 1 := by
+      intro i s; dsimp only [g]; split_ifs with hi
+      · exact hf01 _ s
+      · exact ⟨le_rfl, zero_le_one⟩
+    let φ_real : Fin m → T → ℝ := fun i s ↦
+      g i.1 s * ∏ j ∈ Finset.range i.1, (1 - g j s)
+    have hφ_cont : ∀ i : Fin m, Continuous (φ_real i) := fun i ↦ by
+      dsimp only [φ_real]
+      have hprod : Continuous fun s ↦ ∏ j ∈ Finset.range i.1, (1 - g j s) := by
+        induction i.1 with
+        | zero => simpa using continuous_const
+        | succ k ih =>
+          have hstep : Continuous fun s ↦
+              (∏ j ∈ Finset.range k, (1 - g j s)) * (1 - g k s) :=
+            ih.mul (continuous_const.sub (g k).continuous)
+          simpa only [Finset.prod_range_succ] using hstep
+      exact (g i.1).continuous.mul hprod
+    have hφ_nonneg : ∀ (i : Fin m) (s : T), 0 ≤ φ_real i s := fun i s ↦
+      mul_nonneg (hg01 i.1 s).1 <| Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (hg01 j s).2
+    have hφ_zero_of_notMem : ∀ (i : Fin m) (s : T),
+        s ∉ tsupport (f_loc (L.get i)) → φ_real i s = 0 := by
+      intro i s hs
+      have h0 : f_loc (L.get i) s = 0 := image_eq_zero_of_notMem_tsupport hs
+      have hg0 : g i.1 s = 0 := by dsimp only [g]; rw [dite_eq_left i.2]; exact h0
+      simp [φ_real, hg0]
+    let φ_c0 : Fin m → C₀(T, ℂ) := fun i ↦
+      { toFun := fun s ↦ (φ_real i s : ℂ)
+        continuous_toFun := Complex.continuous_ofReal.comp (hφ_cont i)
+        zero_at_infty' := tendsto_nhds.mpr fun W _ h0 ↦ by
+          filter_upwards [(hfsupp_comp (L.get i)).compl_mem_cocompact] with s hs
+          simp [hφ_zero_of_notMem i s hs, h0] }
+    have hb_ex : ∀ i : Fin m, ∃ b : A, ∀ s, π s b = φ_c0 i s • π s (a_loc (L.get i)) :=
+      fun i ↦ hsmul (φ_c0 i) (a_loc (L.get i))
+    choose b_part hb_part using hb_ex
+    let b : A := ∑ i : Fin m, b_part i
+    refine ⟨lpStarAlgHom π b, ⟨b, rfl⟩, ?_⟩
+    rw [dist_eq_norm]
+    have hnorm_le : ‖x_lp - lpStarAlgHom π b‖ ≤ ε / 2 := by
+      refine lp.norm_le_of_forall_le (half_pos hε).le fun s ↦ ?_
+      change ‖x s - π s b‖ ≤ ε / 2
+      have hsum_val : ∑ i : Fin m, φ_real i s =
+          1 - ∏ j ∈ Finset.range m, (1 - g j s) := by
+        rw [← telescoping_partition_sum m (fun j ↦ g j s)]
+        exact Fin.sum_univ_eq_sum_range (fun i ↦ g i s * ∏ j ∈ Finset.range i, (1 - g j s)) m
+      have hprod_mem : (∏ j ∈ Finset.range m, (1 - g j s)) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (hg01 j s).2,
+         Finset.prod_le_one₀ (fun j _ ↦ sub_nonneg.mpr (hg01 j s).2)
+           (fun j _ ↦ sub_le_self 1 (hg01 j s).1)⟩
+      let r : ℝ := ∏ j ∈ Finset.range m, (1 - g j s)
+      have hdecomp : x s - π s b =
+          (r : ℂ) • x s + ∑ i : Fin m, (φ_real i s : ℂ) • (x s - π s (a_loc (L.get i))) := by
+        simp only [b, map_sum, hb_part, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul]
+        have hcoe_sum : (∑ i : Fin m, (φ_real i s : ℂ)) = ((1 - r : ℝ) : ℂ) := by
+          rw [← Complex.ofReal_sum, hsum_val]
+        rw [hcoe_sum, Complex.ofReal_sub, Complex.ofReal_one, sub_smul, one_smul]
+        abel
+      have hterm_le : ∀ i : Fin m,
+          ‖(φ_real i s : ℂ) • (x s - π s (a_loc (L.get i)))‖ ≤ φ_real i s * (ε / 2) := by
+        intro i
+        by_cases hs : s ∈ tsupport (f_loc (L.get i))
+        · rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (hφ_nonneg i s)]
+          exact mul_le_mul_of_nonneg_left (hfsupp_lt (L.get i) s hs).le (hφ_nonneg i s)
+        · simp [hφ_zero_of_notMem i s hs]
+      have hrem_le : ‖(r : ℂ) • x s‖ ≤ r * (ε / 2) := by
+        by_cases hsK : s ∈ K
+        · obtain ⟨i₀, hi₀⟩ := hL_cover s hsK
+          have hg1 : g i₀.1 s = 1 := by
+            dsimp only [g]; rw [dite_eq_left i₀.2]; exact hf1 (L.get i₀) hi₀
+          have hr0 : r = 0 := Finset.prod_eq_zero (Finset.mem_range.mpr i₀.2) <| by
+            simp [hg1]
+          simp [hr0]
+        · rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hprod_mem.1]
+          exact mul_le_mul_of_nonneg_left (hK_lt hsK).le hprod_mem.1
+      calc ‖x s - π s b‖
+          = ‖(r : ℂ) • x s + ∑ i : Fin m, (φ_real i s : ℂ) • (x s - π s (a_loc (L.get i)))‖ :=
+            congrArg norm hdecomp
+        _ ≤ ‖(r : ℂ) • x s‖ +
+              ‖∑ i : Fin m, (φ_real i s : ℂ) • (x s - π s (a_loc (L.get i)))‖ :=
+            norm_add_le _ _
+        _ ≤ r * (ε / 2) + ∑ i : Fin m, φ_real i s * (ε / 2) :=
+            add_le_add hrem_le <| (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm_le i)
+        _ = (r + ∑ i : Fin m, φ_real i s) * (ε / 2) := by rw [← Finset.sum_mul, add_mul]
+        _ = ε / 2 := by rw [hsum_val]; ring
+    exact hnorm_le.trans_lt (half_lt_self hε)
+  -- Step 3: `lpStarAlgHom π` has closed range by completeness of `A` and isometricity.
+  have hclosed : IsClosed (Set.range (lpStarAlgHom π)) :=
+    hΦ_iso.isUniformInducing.isComplete_range.isClosed
+  obtain ⟨a, ha⟩ := hclosed.closure_subset hx_mem_closure
+  exact ⟨a, fun t ↦ congrFun (congrArg Subtype.val ha) t⟩
+
 end StructuralProperties
 
 /-! ### Trivial Continuous Fields $C(T, B)$ and $C_0(T, B)$ -/
 
 section TrivialContinuousFields
+
+private lemma continuous_of_locally_approx_continuous {T B : Type*} [TopologicalSpace T]
+    [SeminormedAddCommGroup B] {x : T → B}
+    (hloc : ∀ t : T, ∀ ε > 0, ∃ f : T → B, Continuous f ∧ ∀ᶠ s in 𝓝 t, ‖x s - f s‖ < ε) :
+    Continuous x := by
+  rw [continuous_iff_continuousAt]
+  intro t
+  change Tendsto x (𝓝 t) (𝓝 (x t))
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨f, hf_cont, hf_near⟩ := hloc t (ε / 3) (by positivity)
+  have hft : ‖x t - f t‖ < ε / 3 := hf_near.self_of_nhds
+  have hf_at : ∀ᶠ s in 𝓝 t, ‖f s - f t‖ < ε / 3 := by
+    simpa only [dist_eq_norm] using Metric.tendsto_nhds.mp hf_cont.continuousAt.tendsto (ε / 3)
+      (by positivity)
+  filter_upwards [hf_near, hf_at] with s hs1 hs2
+  rw [dist_eq_norm]
+  have hdecomp : x s - x t = (x s - f s) + (f s - f t) - (x t - f t) := by abel
+  calc ‖x s - x t‖
+      = ‖(x s - f s) + (f s - f t) - (x t - f t)‖ := congrArg norm hdecomp
+    _ ≤ ‖(x s - f s) + (f s - f t)‖ + ‖x t - f t‖ := norm_sub_le _ _
+    _ ≤ ‖x s - f s‖ + ‖f s - f t‖ + ‖x t - f t‖ := add_le_add (norm_add_le _ _) le_rfl
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
 
 /-- Point evaluation at $t \in T$ on $C(T, B)$ bundled as a non-unital $*$-homomorphism. -/
 def continuousMapEval (T : Type*) [TopologicalSpace T]
@@ -283,9 +617,13 @@ theorem continuousMapEval_apply {T : Type*} [TopologicalSpace T]
 /-- Over a compact space $T$, $C(T, B)$ with point evaluations is a continuous field. -/
 theorem isContinuousField_continuousMap (T : Type*) [TopologicalSpace T] [CompactSpace T]
     (B : Type*) [NonUnitalCStarAlgebra B] :
-    IsContinuousField T C(T, B) (fun _ ↦ B) (continuousMapEval T B) :=
-  ⟨fun _ b ↦ ⟨ContinuousMap.const T b, rfl⟩, fun _ hf ↦ ContinuousMap.ext hf,
-   fun f ↦ f.continuous.norm⟩
+    IsContinuousField T C(T, B) (fun _ ↦ B) (continuousMapEval T B) := by
+  refine ⟨fun _ b ↦ ⟨ContinuousMap.const T b, rfl⟩, fun _ hf ↦ ContinuousMap.ext hf,
+    fun f ↦ f.continuous.norm, fun _ ↦ by rw [Filter.cocompact_eq_bot]; exact tendsto_bot,
+    fun x _ hloc ↦ ?_⟩
+  have hx_cont : Continuous x := continuous_of_locally_approx_continuous fun t ε hε ↦ by
+    obtain ⟨f, hf⟩ := hloc t ε hε; exact ⟨f, f.continuous, hf⟩
+  exact ⟨⟨x, hx_cont⟩, fun _ ↦ rfl⟩
 
 /-- Point evaluation at $t \in T$ on $C_0(T, B)$ bundled as a non-unital $*$-homomorphism. -/
 def zeroAtInftyEval (T : Type*) [TopologicalSpace T]
@@ -310,15 +648,20 @@ point evaluations `zeroAtInftyEval T B` is a continuous field of $C^*$-algebras 
 theorem isContinuousField_zeroAtInfty (T : Type*) [TopologicalSpace T] [LocallyCompactSpace T]
     [T2Space T] (B : Type*) [NonUnitalCStarAlgebra B] :
     IsContinuousField T C₀(T, B) (fun _ ↦ B) (zeroAtInftyEval T B) := by
-  refine ⟨fun t b ↦ ?_, fun _ hf ↦ ZeroAtInftyContinuousMap.ext hf, fun f ↦ (map_continuous f).norm⟩
-  obtain ⟨φ, hφ1, hsupp, -, -⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
-    (isCompact_singleton (x := t)) isOpen_univ (subset_univ {t})
-  refine ⟨{ toFun := fun s ↦ (φ s : ℂ) • b
-            continuous_toFun := (Complex.continuous_ofReal.comp φ.continuous).smul continuous_const
-            zero_at_infty' := tendsto_nhds.mpr fun U _ h0 ↦ by
-              filter_upwards [hsupp.compl_mem_cocompact] with s hs
-              simp [image_eq_zero_of_notMem_tsupport hs, h0] }, ?_⟩
-  change (φ t : ℂ) • b = b; rw [hφ1 (mem_singleton t), Pi.one_apply, Complex.ofReal_one, one_smul]
+  refine ⟨fun t b ↦ ?_, fun _ hf ↦ ZeroAtInftyContinuousMap.ext hf, fun f ↦ (map_continuous f).norm,
+    fun f ↦ tendsto_zero_iff_norm_tendsto_zero.mp f.zero_at_infty', fun x hx0 hloc ↦ ?_⟩
+  · obtain ⟨φ, hφ1, hsupp, -, -⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
+      (isCompact_singleton (x := t)) isOpen_univ (subset_univ {t})
+    refine ⟨{ toFun := fun s ↦ (φ s : ℂ) • b
+              continuous_toFun :=
+                (Complex.continuous_ofReal.comp φ.continuous).smul continuous_const
+              zero_at_infty' := tendsto_nhds.mpr fun U _ h0 ↦ by
+                filter_upwards [hsupp.compl_mem_cocompact] with s hs
+                simp [image_eq_zero_of_notMem_tsupport hs, h0] }, ?_⟩
+    change (φ t : ℂ) • b = b; rw [hφ1 (mem_singleton t), Pi.one_apply, Complex.ofReal_one, one_smul]
+  · have hx_cont : Continuous x := continuous_of_locally_approx_continuous fun t ε hε ↦ by
+      obtain ⟨f, hf⟩ := hloc t ε hε; exact ⟨f, map_continuous f, hf⟩
+    exact ⟨⟨⟨x, hx_cont⟩, tendsto_zero_iff_norm_tendsto_zero.mpr hx0⟩, fun _ ↦ rfl⟩
 
 end TrivialContinuousFields
 
@@ -719,6 +1062,76 @@ theorem mem_ker_asymptoticFieldEval_infty_iff
   change (x : lp (AsymptoticFiber A_nat A_infty) ∞) - asymptoticSection β hcontr S ∈ _ at hsub
   rwa [h0, sub_zero] at hsub
 
+/-- Local closure of `asymptoticFieldSubalgebra` over `OnePoint ℕ`: any section locally
+approximable by elements of $A = J + B$ belongs to $A = J + B$. -/
+theorem exists_mem_asymptoticFieldSubalgebra_of_locally_approx
+    (x : ∀ t : OnePoint ℕ, AsymptoticFiber A_nat A_infty t)
+    (hloc : ∀ t : OnePoint ℕ, ∀ ε > 0,
+      ∃ a : asymptoticFieldSubalgebra β hcontr hstar hmul,
+        ∀ᶠ s in 𝓝 t, ‖x s - asymptoticFieldEval β hcontr hstar hmul s a‖ < ε) :
+    ∃ a : asymptoticFieldSubalgebra β hcontr hstar hmul,
+      ∀ t, asymptoticFieldEval β hcontr hstar hmul t a = x t := by
+  have hcoe : Tendsto (fun n : ℕ ↦ (n : OnePoint ℕ)) atTop (𝓝 OnePoint.infty) :=
+    (OnePoint.continuous_iff_from_nat (id : OnePoint ℕ → OnePoint ℕ)).mp continuous_id
+  let b_inf := asymptoticSection β hcontr (x OnePoint.infty)
+  have hlim : Tendsto (fun n : ℕ ↦ ‖x n - b_inf n‖) atTop (𝓝 0) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨a, ha⟩ := hloc OnePoint.infty (ε / 3) (by positivity)
+    have hainf : ‖x OnePoint.infty - a.1 OnePoint.infty‖ < ε / 3 := ha.self_of_nhds
+    have ha_sub : Tendsto
+        (fun n : ℕ ↦ ‖(a.1 - asymptoticSection β hcontr (a.1 OnePoint.infty)) n‖) atTop (𝓝 0) :=
+      (mem_asymptoticFieldSubalgebra_iff β hcontr hstar hmul).mp a.2
+    let b_a := asymptoticSection β hcontr (a.1 OnePoint.infty)
+    filter_upwards [hcoe.eventually ha,
+      (Metric.tendsto_nhds.mp ha_sub) (ε / 3) (by positivity)] with n hn1 hn2
+    rw [Real.dist_0_eq_abs, abs_norm] at hn2 ⊢
+    have hdecomp : x n - b_inf n =
+        (x n - a.1 n) + (a.1 n - b_a n) + (b_a n - b_inf n) := by abel
+    have hcontr_n : ‖b_a n - b_inf n‖ ≤ ‖x OnePoint.infty - a.1 OnePoint.infty‖ := by
+      let S_a : A_infty := a.1 OnePoint.infty
+      let S_x : A_infty := x OnePoint.infty
+      have hsub_sec : b_a - b_inf = asymptoticSection β hcontr (S_a - S_x) :=
+        (map_sub (asymptoticSection β hcontr) S_a S_x).symm
+      calc ‖b_a n - b_inf n‖
+          = ‖(b_a - b_inf) (n : OnePoint ℕ)‖ := rfl
+        _ ≤ ‖b_a - b_inf‖ :=
+            lp.norm_apply_le_norm ENNReal.top_ne_zero (b_a - b_inf) (n : OnePoint ℕ)
+        _ = ‖asymptoticSection β hcontr (S_a - S_x)‖ := congrArg norm hsub_sec
+        _ = ‖S_a - S_x‖ := norm_asymptoticSection β hcontr (S_a - S_x)
+        _ = ‖x OnePoint.infty - a.1 OnePoint.infty‖ := norm_sub_rev S_a S_x
+    have hn1' : ‖x n - a.1 n‖ < ε / 3 := hn1
+    have hn2' : ‖a.1 n - b_a n‖ < ε / 3 := hn2
+    calc ‖x n - b_inf n‖
+        = ‖(x n - a.1 n) + (a.1 n - b_a n) + (b_a n - b_inf n)‖ := congrArg norm hdecomp
+      _ ≤ ‖(x n - a.1 n) + (a.1 n - b_a n)‖ + ‖b_a n - b_inf n‖ := norm_add_le _ _
+      _ ≤ ‖x n - a.1 n‖ + ‖a.1 n - b_a n‖ + ‖x OnePoint.infty - a.1 OnePoint.infty‖ :=
+          add_le_add (norm_add_le _ _) hcontr_n
+      _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+      _ = ε := by ring
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (hlim.eventually (gt_mem_nhds one_pos))
+  let M : ℝ := max (1 + ‖x OnePoint.infty‖) (∑ k ∈ Finset.range N, ‖x (k : OnePoint ℕ)‖)
+  have hx_memℓp : Memℓp x ∞ := memℓp_infty ⟨M, by
+    rintro _ ⟨t, rfl⟩
+    refine OnePoint.rec (C := fun t ↦ ‖x t‖ ≤ M) ?_ (fun n ↦ ?_) t
+    · exact (show ‖x OnePoint.infty‖ ≤ 1 + ‖x OnePoint.infty‖ by linarith).trans (le_max_left _ _)
+    · by_cases hn : n < N
+      · exact (Finset.single_le_sum (f := fun k : ℕ ↦ ‖x (k : OnePoint ℕ)‖)
+          (fun k _ ↦ norm_nonneg (x (k : OnePoint ℕ)))
+          (Finset.mem_range.mpr hn)).trans (le_max_right _ _)
+      · have hle : ‖x n‖ ≤ ‖x n - b_inf n‖ + ‖b_inf n‖ := by
+          simpa only [sub_add_cancel] using norm_add_le (x n - b_inf n) (b_inf n)
+        have h1 : ‖x n - b_inf n‖ < 1 := hN n (Nat.le_of_not_lt hn)
+        have h2 : ‖b_inf n‖ ≤ ‖x OnePoint.infty‖ := by
+          calc ‖b_inf (n : OnePoint ℕ)‖
+              ≤ ‖b_inf‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero b_inf (n : OnePoint ℕ)
+            _ = ‖x OnePoint.infty‖ := norm_asymptoticSection β hcontr (x OnePoint.infty)
+        exact (show ‖x n‖ ≤ 1 + ‖x OnePoint.infty‖ by linarith).trans (le_max_left _ _)⟩
+  let x_lp : lp (AsymptoticFiber A_nat A_infty) ∞ := ⟨x, hx_memℓp⟩
+  have hx_mem : x_lp ∈ asymptoticFieldSubalgebra β hcontr hstar hmul :=
+    (mem_asymptoticFieldSubalgebra_iff β hcontr hstar hmul).mpr hlim
+  exact ⟨⟨x_lp, hx_mem⟩, fun _ ↦ rfl⟩
+
 /-- **Asymptotic Continuous Field Theorem**: if $\beta_n : A_\infty \to A_n$ is contractive,
 $*$-preserving, asymptotically multiplicative, and asymptotically isometric, then
 `asymptoticFieldSubalgebra` with coordinate evaluations is a continuous field over `OnePoint ℕ`. -/
@@ -729,7 +1142,9 @@ theorem isContinuousField_asymptotic
   ⟨asymptoticFieldEval_surjective β hcontr hstar hmul,
    fun _ hx ↦ Subtype.ext (lp.ext <| funext hx),
    fun x ↦ (OnePoint.continuous_iff_from_nat _).mpr
-     (tendsto_norm_of_mem_asymptoticSectionSumSubspace hisom x.2)⟩
+     (tendsto_norm_of_mem_asymptoticSectionSumSubspace hisom x.2),
+   fun _ ↦ by rw [Filter.cocompact_eq_bot]; exact tendsto_bot,
+   fun x _ hloc ↦ exists_mem_asymptoticFieldSubalgebra_of_locally_approx β hcontr hstar hmul x hloc⟩
 
 /-- Exact equivalence between `IsContinuousField` on `asymptoticFieldSubalgebra` and asymptotic
 isometricity of $(\beta_n)_{n \in \mathbb{N}}$. -/
@@ -914,6 +1329,48 @@ theorem not_isContinuousField_lp_onePoint_nat :
     exact tendsto_const_nhds
   rw [show ‖lpOnePointNatEval OnePoint.infty e‖ = 1 by simp [e]] at hcont
   exact zero_ne_one (tendsto_nhds_unique hlim0 hcont)
+
+/-- Negative sharpness witness: constant scalar sections $\mathbb{C}$ over $[0, 1]$ fail
+`IsContinuousField` (violating local closure / $C([0, 1])$-module closure despite satisfying
+surjectivity, faithfulness, norm continuity, and compactness). -/
+theorem not_isContinuousField_const_Icc :
+    ¬ IsContinuousField (Set.Icc (0 : ℝ) 1) ℂ (fun _ ↦ ℂ)
+      (fun _ ↦ NonUnitalStarAlgHom.id ℂ ℂ) := by
+  intro hcf
+  let φ : C(Set.Icc (0 : ℝ) 1, ℂ) :=
+    ⟨fun t ↦ (t.1 : ℂ), Complex.continuous_ofReal.comp continuous_subtype_val⟩
+  obtain ⟨b, hb⟩ := hcf.exists_smul_continuousMap φ (1 : ℂ)
+  have h0 : b = 0 := by simpa [φ] using hb ⟨0, left_mem_Icc.mpr zero_le_one⟩
+  have h1 : b = 1 := by simpa [φ] using hb ⟨1, right_mem_Icc.mpr zero_le_one⟩
+  exact zero_ne_one (h0.symm.trans h1)
+
+/-- Negative sharpness witness: constant scalar sections $\mathbb{C}$ over $\mathbb{R}$ fail
+`IsContinuousField` (violating vanishing at infinity along `cocompact ℝ`). -/
+theorem not_isContinuousField_const_real :
+    ¬ IsContinuousField ℝ ℂ (fun _ ↦ ℂ) (fun _ ↦ NonUnitalStarAlgHom.id ℂ ℂ) := by
+  intro hcf
+  have h1 : Tendsto (fun _ : ℝ ↦ (1 : ℝ)) (cocompact ℝ) (𝓝 0) := by
+    simpa using hcf.tendsto_norm_cocompact (1 : ℂ)
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h1)
+
+/-- Negative sharpness witness: restricting $C([0, 1], \mathbb{C})$ to the dense open subspace
+$(0, 1) \subset [0, 1]$ fails `IsContinuousField` (violating vanishing at infinity on $(0, 1)$). -/
+theorem not_isContinuousField_restrict_Ioo :
+    ¬ IsContinuousField (Set.Ioo (0 : ℝ) 1) C(Set.Icc (0 : ℝ) 1, ℂ) (fun _ ↦ ℂ)
+      (fun t ↦ continuousMapEval (Set.Icc (0 : ℝ) 1) ℂ ⟨t.1, Ioo_subset_Icc_self t.2⟩) := by
+  intro hcf
+  have hnc : NoncompactSpace (Set.Ioo (0 : ℝ) 1) := by
+    refine ⟨fun hcomp ↦ ?_⟩
+    have hclosed : IsClosed (Set.Ioo (0 : ℝ) 1) :=
+      (isCompact_iff_compactSpace.mpr ⟨hcomp⟩).isClosed
+    have h0mem : (0 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := by
+      rw [← hclosed.closure_eq, closure_Ioo zero_ne_one]
+      exact left_mem_Icc.mpr zero_le_one
+    exact lt_irrefl 0 h0mem.1
+  have h1 : Tendsto (fun _ : Set.Ioo (0 : ℝ) 1 ↦ (1 : ℝ))
+      (cocompact (Set.Ioo (0 : ℝ) 1)) (𝓝 0) := by
+    simpa using hcf.tendsto_norm_cocompact (ContinuousMap.const (Set.Icc (0 : ℝ) 1) (1 : ℂ))
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h1)
 
 end Witnesses
 end CStarAlgebra

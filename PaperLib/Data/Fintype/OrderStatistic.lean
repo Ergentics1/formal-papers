@@ -17,25 +17,29 @@ statistic.
 
 ## Main declarations
 
-- `Fintype.orderStatistic`, `Fintype.orderStatistic_def`
-- `Fintype.orderStatistic_eq_of_equiv`, `Fintype.orderStatistic_comp_equiv`,
-  `Fintype.orderStatistic_fin`
-- `Fintype.orderStatistic_le_iff`, `Fintype.orderStatistic_lt_iff`, `Fintype.orderStatistic_eq_iff`
-- `Fintype.card_filter_le_orderStatistic`, `Fintype.card_filter_orderStatistic_le`
-- `Fintype.exists_eq_orderStatistic`, `Fintype.orderStatistic_mono`
-- `Fintype.orderStatistic_le_of_forall_le`, `Fintype.le_orderStatistic_of_forall_le`,
-  `Fintype.orderStatistic_const`
-- `Fintype.orderStatistic_comp_of_monotoneOn`, `Fintype.orderStatistic_comp_of_monotone`
-- `Fintype.orderStatistic_add_const`, `Fintype.orderStatistic_const_add`
-- `Fintype.orderStatistic_zero`, `Fintype.orderStatistic_last`
-- `Fintype.exists_mem_le_orderStatistic_of_card_ge`, `Fintype.inf'_le_orderStatistic_of_card_ge`
-- `Fintype.exists_mem_orderStatistic_le_of_card_ge`, `Fintype.orderStatistic_le_sup'_of_card_ge`
-- `Fintype.orderStatistic_fin3_witness`
+- `PaperLib.Fintype.orderStatistic`, `PaperLib.Fintype.orderStatistic_def`
+- `PaperLib.Fintype.orderStatistic_eq_of_equiv`, `PaperLib.Fintype.orderStatistic_comp_equiv`,
+  `PaperLib.Fintype.orderStatistic_fin`
+- `PaperLib.Fintype.orderStatistic_le_iff`, `PaperLib.Fintype.orderStatistic_lt_iff`,
+  `PaperLib.Fintype.orderStatistic_eq_iff`
+- `PaperLib.Fintype.card_filter_le_orderStatistic`, `PaperLib.Fintype.card_filter_orderStatistic_le`
+- `PaperLib.Fintype.exists_eq_orderStatistic`, `PaperLib.Fintype.orderStatistic_mono`
+- `PaperLib.Fintype.orderStatistic_le_of_forall_le`,
+  `PaperLib.Fintype.le_orderStatistic_of_forall_le`, `PaperLib.Fintype.orderStatistic_const`
+- `PaperLib.Fintype.orderStatistic_comp_of_monotoneOn`,
+  `PaperLib.Fintype.orderStatistic_comp_of_monotone`
+- `PaperLib.Fintype.orderStatistic_add_const`, `PaperLib.Fintype.orderStatistic_const_add`
+- `PaperLib.Fintype.orderStatistic_zero`, `PaperLib.Fintype.orderStatistic_last`
+- `PaperLib.Fintype.exists_mem_le_orderStatistic_of_card_ge`,
+  `PaperLib.Fintype.inf'_le_orderStatistic_of_card_ge`
+- `PaperLib.Fintype.exists_mem_orderStatistic_le_of_card_ge`,
+  `PaperLib.Fintype.orderStatistic_le_sup'_of_card_ge`
+- `PaperLib.Fintype.orderStatistic_fin3_witness`
 -/
 
 @[expose] public section
 
-namespace Fintype
+namespace PaperLib.Fintype
 
 section OrderStatistic
 
@@ -43,18 +47,18 @@ variable {ι α : Type*} [Fintype ι] [LinearOrder α]
 
 /-- The `k`-th **order statistic** of a function `f : ι → α` on a finite type `ι` with values in a
 linear order `α`: the entry in position `k` (counting from `0`) once the values of `f` are sorted
-increasingly with multiplicity. By `Fintype.orderStatistic_eq_of_equiv`, it is canonically
+increasingly with multiplicity. By `PaperLib.Fintype.orderStatistic_eq_of_equiv`, it is canonically
 independent of the choice of enumeration `ι ≃ Fin (Fintype.card ι)`. -/
 noncomputable def orderStatistic (k : Fin (Fintype.card ι)) (f : ι → α) : α :=
   TauCeti.orderStatistic k (f ∘ (Fintype.equivFin ι).symm)
 
-/-- Definitional unfolding of `Fintype.orderStatistic` in terms of `TauCeti.orderStatistic` and
-`Fintype.equivFin`. -/
+/-- Definitional unfolding of `PaperLib.Fintype.orderStatistic` in terms of `TauCeti.orderStatistic`
+and `Fintype.equivFin`. -/
 theorem orderStatistic_def (k : Fin (Fintype.card ι)) (f : ι → α) :
     orderStatistic k f = TauCeti.orderStatistic k (f ∘ (Fintype.equivFin ι).symm) :=
   rfl
 
-/-- `Fintype.orderStatistic` is independent of the choice of enumeration
+/-- `PaperLib.Fintype.orderStatistic` is independent of the choice of enumeration
 `e : ι ≃ Fin (Fintype.card ι)`. -/
 theorem orderStatistic_eq_of_equiv (e : ι ≃ Fin (Fintype.card ι))
     (k : Fin (Fintype.card ι)) (f : ι → α) :
@@ -93,8 +97,8 @@ theorem orderStatistic_lt_iff (k : Fin (Fintype.card ι)) (f : ι → α) (t : �
   simp only [Function.comp_apply, hcard]
 
 /-- **Equality characterization of order statistics on finite types.** An element `t : α` equals
-`Fintype.orderStatistic k f` if and only if strictly more than `k` elements satisfy `f i ≤ t` and
-at most `k` elements satisfy `f i < t`. -/
+`PaperLib.Fintype.orderStatistic k f` if and only if strictly more than `k` elements satisfy
+`f i ≤ t` and at most `k` elements satisfy `f i < t`. -/
 theorem orderStatistic_eq_iff (k : Fin (Fintype.card ι)) (f : ι → α) (t : α) :
     orderStatistic k f = t ↔
       (k : ℕ) < (Finset.univ.filter fun i ↦ f i ≤ t).card ∧
@@ -114,19 +118,19 @@ theorem orderStatistic_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
     Finset.card_equiv e (by simp)
   rw [hcard]
 
-/-- On `Fin n`, `Fintype.orderStatistic` agrees with `TauCeti.orderStatistic`. -/
+/-- On `Fin n`, `PaperLib.Fintype.orderStatistic` agrees with `TauCeti.orderStatistic`. -/
 theorem orderStatistic_fin {n : ℕ} (k : Fin n) (f : Fin n → α) :
     orderStatistic (k.cast (Fintype.card_fin n).symm) f = TauCeti.orderStatistic k f := by
   refine eq_of_forall_ge_iff fun t ↦ ?_
   rw [orderStatistic_le_iff, TauCeti.orderStatistic_le_iff, Fin.val_cast]
 
-/-- At least `k + 1` elements of `ι` take a value at most `Fintype.orderStatistic k f`. -/
+/-- At least `k + 1` elements of `ι` take a value at most `PaperLib.Fintype.orderStatistic k f`. -/
 theorem card_filter_le_orderStatistic (k : Fin (Fintype.card ι)) (f : ι → α) :
     (k : ℕ) + 1 ≤ (Finset.univ.filter fun i ↦ f i ≤ orderStatistic k f).card :=
   Nat.succ_le_of_lt ((orderStatistic_le_iff k f (orderStatistic k f)).mp le_rfl)
 
 /-- At least `Fintype.card ι - k` elements of `ι` take a value at least
-`Fintype.orderStatistic k f`. -/
+`PaperLib.Fintype.orderStatistic k f`. -/
 theorem card_filter_orderStatistic_le (k : Fin (Fintype.card ι)) (f : ι → α) :
     Fintype.card ι - (k : ℕ) ≤ (Finset.univ.filter fun i ↦ orderStatistic k f ≤ f i).card := by
   have hlt : (Finset.univ.filter fun i ↦ f i < orderStatistic k f).card ≤ (k : ℕ) := by
@@ -138,7 +142,8 @@ theorem card_filter_orderStatistic_le (k : Fin (Fintype.card ι)) (f : ι → α
   simp only [not_le, Finset.card_univ] at hsum
   omega
 
-/-- Every order statistic `Fintype.orderStatistic k f` is attained as `f i` for some `i : ι`. -/
+/-- Every order statistic `PaperLib.Fintype.orderStatistic k f` is attained as `f i` for some
+`i : ι`. -/
 theorem exists_eq_orderStatistic (k : Fin (Fintype.card ι)) (f : ι → α) :
     ∃ i : ι, f i = orderStatistic k f := by
   by_contra h
@@ -232,7 +237,8 @@ theorem orderStatistic_last [Nonempty ι] (f : ι → α) :
   simp [hcard, Finset.filter_eq_self]
 
 /-- **Pigeonhole subset-minimum existence.** Any subset `s : Finset ι` of cardinality at least
-`Fintype.card ι - k` contains an element `i ∈ s` with `f i ≤ Fintype.orderStatistic k f`. -/
+`Fintype.card ι - k` contains an element `i ∈ s` with
+`f i ≤ PaperLib.Fintype.orderStatistic k f`. -/
 theorem exists_mem_le_orderStatistic_of_card_ge (k : Fin (Fintype.card ι)) (f : ι → α)
     {s : Finset ι} (hs : Fintype.card ι - (k : ℕ) ≤ s.card) :
     ∃ i ∈ s, f i ≤ orderStatistic k f := by
@@ -252,7 +258,7 @@ theorem exists_mem_le_orderStatistic_of_card_ge (k : Fin (Fintype.card ι)) (f :
   omega
 
 /-- **Pigeonhole subset-minimum bound.** Any nonempty subset `s : Finset ι` of cardinality at least
-`Fintype.card ι - k` satisfies `s.inf' hs f ≤ Fintype.orderStatistic k f`. -/
+`Fintype.card ι - k` satisfies `s.inf' hs f ≤ PaperLib.Fintype.orderStatistic k f`. -/
 theorem inf'_le_orderStatistic_of_card_ge (k : Fin (Fintype.card ι)) (f : ι → α)
     {s : Finset ι} (hs : s.Nonempty) (hcard : Fintype.card ι - (k : ℕ) ≤ s.card) :
     s.inf' hs f ≤ orderStatistic k f := by
@@ -260,7 +266,7 @@ theorem inf'_le_orderStatistic_of_card_ge (k : Fin (Fintype.card ι)) (f : ι �
   exact le_trans (Finset.inf'_le f his) hi
 
 /-- **Pigeonhole subset-maximum existence.** Any subset `s : Finset ι` of cardinality at least
-`k + 1` contains an element `i ∈ s` with `Fintype.orderStatistic k f ≤ f i`. -/
+`k + 1` contains an element `i ∈ s` with `PaperLib.Fintype.orderStatistic k f ≤ f i`. -/
 theorem exists_mem_orderStatistic_le_of_card_ge (k : Fin (Fintype.card ι)) (f : ι → α)
     {s : Finset ι} (hs : (k : ℕ) + 1 ≤ s.card) :
     ∃ i ∈ s, orderStatistic k f ≤ f i := by
@@ -274,7 +280,7 @@ theorem exists_mem_orderStatistic_le_of_card_ge (k : Fin (Fintype.card ι)) (f :
   exact (lt_irrefl (orderStatistic k f)) ((orderStatistic_lt_iff k f (orderStatistic k f)).mpr hlt)
 
 /-- **Pigeonhole subset-maximum bound.** Any nonempty subset `s : Finset ι` of cardinality at least
-`k + 1` satisfies `Fintype.orderStatistic k f ≤ s.sup' hs f`. -/
+`k + 1` satisfies `PaperLib.Fintype.orderStatistic k f ≤ s.sup' hs f`. -/
 theorem orderStatistic_le_sup'_of_card_ge (k : Fin (Fintype.card ι)) (f : ι → α)
     {s : Finset ι} (hs : s.Nonempty) (hcard : (k : ℕ) + 1 ≤ s.card) :
     orderStatistic k f ≤ s.sup' hs f := by
@@ -312,4 +318,4 @@ theorem orderStatistic_fin3_witness :
 
 end Witness
 
-end Fintype
+end PaperLib.Fintype

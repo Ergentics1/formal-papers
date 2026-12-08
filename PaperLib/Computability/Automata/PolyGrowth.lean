@@ -21,11 +21,13 @@ Szilard, Yu, Zhuang, and Salomaa (1992, Theorem 3) on top of Mathlib's `RegularE
    alternating products `v₀ (w₁)∗ v₁ ⋯ (wₘ)∗ vₘ`, together with `@[simp, grind =]` unfolding rules
    and exact word-membership characterizations (`Language.mem_starChain_nil_iff`,
    `Language.mem_starChain_cons_iff`).
-2. **Polynomial-growth languages (`Language.HasPolyGrowth`)**: languages whose length-`n` slice
-   cardinality `{w : List α | w.length = n ∧ w ∈ L}.ncard` is bounded by `C * (n + 1) ^ c`, with
-   closure under inclusion (over finite alphabets), language union (`+`, `⊔`), finite `Finset.sup`,
-   and finite unions, together with the asymptotic equivalence `Language.hasPolyGrowth_iff_isBigO`
-   to `=O[Filter.atTop]` on `fun n : ℕ ↦ ((n : ℝ) + 1) ^ c`.
+2. **Polynomial-growth languages (`Language.HasPolyGrowth`)**: languages whose length-`n` slices
+   `{w : List α | w.length = n ∧ w ∈ L}` are finite with cardinality bounded by `C * (n + 1) ^ c`,
+   with closure under inclusion (over any alphabet), language union (`+`, `⊔`), finite
+   `Finset.sup`, and finite unions, together with the asymptotic equivalences
+   `Language.hasPolyGrowth_iff_finite_and_isBigO` and (over finite alphabets)
+   `Language.hasPolyGrowth_iff_isBigO` to `=O[Filter.atTop]` on `fun n : ℕ ↦ ((n : ℝ) + 1) ^ c`,
+   and `Language.not_hasPolyGrowth_top` over infinite alphabets.
 3. **Star-chain decomposition without cycle branching
    (`DFA.accepts_eq_iUnion_starChain_of_not_hasCycleBranching`)**: when a finite-state `DFA` over a
    finite alphabet has no cycle branching, length-uniqueness of paths returning to each trimmed
@@ -50,11 +52,13 @@ Szilard, Yu, Zhuang, and Salomaa (1992, Theorem 3) on top of Mathlib's `RegularE
   `Language.starChain_cons`, `Language.mem_starChain_nil_iff`,
   `Language.mem_starChain_cons_iff`, `Language.singleton_mul_starChain`.
 - `Language.HasPolyGrowth`, `Language.hasPolyGrowth_def`, `Language.hasPolyGrowth_iff`,
+  `Language.hasPolyGrowth_iff_of_finite`, `Language.HasPolyGrowth.finite_slice`,
   `Language.hasPolyGrowth_zero`, `Language.hasPolyGrowth_bot`, `Language.hasPolyGrowth_one`,
   `Language.hasPolyGrowth_singleton`, `Language.HasPolyGrowth.of_finite`,
   `Language.HasPolyGrowth.mono`, `Language.HasPolyGrowth.add`, `Language.HasPolyGrowth.sup`,
   `Language.HasPolyGrowth.finset_sup`, `Language.HasPolyGrowth.biUnion`,
-  `Language.hasPolyGrowth_iff_isBigO`.
+  `Language.hasPolyGrowth_iff_finite_and_isBigO`, `Language.hasPolyGrowth_iff_isBigO`,
+  `Language.not_hasPolyGrowth_top`.
 - `DFA.accepts_eq_iUnion_starChain_of_not_hasCycleBranching`,
   `DFA.hasPolyGrowth_accepts_iff_not_hasCycleBranching`.
 - `Language.ncard_starChain_length_eq_le`, `Language.hasPolyGrowth_starChain`,
@@ -304,26 +308,48 @@ section PolyGrowth
 namespace Language
 
 /-- A language `L : Language α` has polynomial growth (`Language.HasPolyGrowth`) if there exist
-`C, c : ℕ` such that the length-`n` slice `{w : List α | w.length = n ∧ w ∈ L}` has cardinality at
-most `C * (n + 1) ^ c` for every `n : ℕ`. -/
+`C, c : ℕ` such that for every `n : ℕ`, the length-`n` slice `{w : List α | w.length = n ∧ w ∈ L}`
+is finite and has cardinality at most `C * (n + 1) ^ c`. -/
 def HasPolyGrowth {α : Type*} (L : Language α) : Prop :=
-  ∃ C c : ℕ, ∀ n : ℕ, {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c
+  ∃ C c : ℕ, ∀ n : ℕ,
+    {w : List α | w.length = n ∧ w ∈ L}.Finite ∧
+      {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c
 
 /-- Definitional unfolding of `Language.HasPolyGrowth`. -/
 theorem hasPolyGrowth_def {α : Type*} (L : Language α) :
     L.HasPolyGrowth =
-      (∃ C c : ℕ, ∀ n : ℕ, {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c) :=
+      (∃ C c : ℕ, ∀ n : ℕ,
+        {w : List α | w.length = n ∧ w ∈ L}.Finite ∧
+          {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c) :=
   rfl
 
 /-- Characterization of `Language.HasPolyGrowth`. -/
 theorem hasPolyGrowth_iff {α : Type*} (L : Language α) :
     L.HasPolyGrowth ↔
-      ∃ C c : ℕ, ∀ n : ℕ, {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c :=
+      ∃ C c : ℕ, ∀ n : ℕ,
+        {w : List α | w.length = n ∧ w ∈ L}.Finite ∧
+          {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c :=
   Iff.rfl
+
+/-- Over a finite alphabet, length-`n` slice finiteness is automatic, so `Language.HasPolyGrowth`
+reduces to a polynomial `Set.ncard` bound. -/
+theorem hasPolyGrowth_iff_of_finite {α : Type*} [Finite α] (L : Language α) :
+    L.HasPolyGrowth ↔
+      ∃ C c : ℕ, ∀ n : ℕ, {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ C * (n + 1) ^ c :=
+  ⟨fun ⟨C, c, hC⟩ ↦ ⟨C, c, fun n ↦ (hC n).2⟩,
+    fun ⟨C, c, hC⟩ ↦
+      ⟨C, c, fun n ↦ ⟨(finite_list_length_eq n).subset fun _ hw ↦ hw.1, hC n⟩⟩⟩
+
+/-- Every length-`n` slice of a polynomial-growth language is finite. -/
+theorem HasPolyGrowth.finite_slice {α : Type*} {L : Language α}
+    (h : L.HasPolyGrowth) (n : ℕ) :
+    {w : List α | w.length = n ∧ w ∈ L}.Finite := by
+  obtain ⟨_, _, hC⟩ := h
+  exact (hC n).1
 
 /-- The empty language `0 : Language α` has polynomial growth. -/
 theorem hasPolyGrowth_zero {α : Type*} : (0 : Language α).HasPolyGrowth :=
-  ⟨0, 0, fun n ↦ by simp⟩
+  ⟨0, 0, fun n ↦ ⟨by simp, by simp⟩⟩
 
 /-- The bottom language `⊥ : Language α` has polynomial growth. -/
 theorem hasPolyGrowth_bot {α : Type*} : (⊥ : Language α).HasPolyGrowth :=
@@ -334,30 +360,31 @@ theorem hasPolyGrowth_one {α : Type*} : (1 : Language α).HasPolyGrowth := by
   refine ⟨1, 0, fun n ↦ ?_⟩
   have hsub : {w : List α | w.length = n ∧ w ∈ (1 : Language α)} ⊆ {[]} := fun w hw ↦
     (Language.mem_one w).mp hw.2
-  exact (Set.ncard_le_ncard hsub (Set.finite_singleton [])).trans (by simp)
+  exact ⟨(Set.finite_singleton []).subset hsub,
+    (Set.ncard_le_ncard hsub (Set.finite_singleton [])).trans (by simp)⟩
 
 /-- Every singleton language `{w} : Language α` has polynomial growth. -/
 theorem hasPolyGrowth_singleton {α : Type*} (w : List α) : ({w} : Language α).HasPolyGrowth := by
   refine ⟨1, 0, fun n ↦ ?_⟩
   have hsub : {u : List α | u.length = n ∧ u ∈ ({w} : Language α)} ⊆ {w} := fun _ hu ↦ hu.2
-  exact (Set.ncard_le_ncard hsub (Set.finite_singleton w)).trans (by simp)
+  exact ⟨(Set.finite_singleton w).subset hsub,
+    (Set.ncard_le_ncard hsub (Set.finite_singleton w)).trans (by simp)⟩
 
 /-- Every finite language has polynomial growth. -/
 theorem HasPolyGrowth.of_finite {α : Type*} {L : Language α}
     (hL : (L : Set (List α)).Finite) : L.HasPolyGrowth := by
   refine ⟨(L : Set (List α)).ncard, 0, fun n ↦ ?_⟩
   have hsub : {w : List α | w.length = n ∧ w ∈ L} ⊆ (L : Set (List α)) := fun _ hw ↦ hw.2
-  exact (Set.ncard_le_ncard hsub hL).trans (by simp)
+  exact ⟨hL.subset hsub, (Set.ncard_le_ncard hsub hL).trans (by simp)⟩
 
-/-- Over a finite alphabet, `Language.HasPolyGrowth` is downward closed under inclusion. -/
-theorem HasPolyGrowth.mono {α : Type*} [Finite α] {L₁ L₂ : Language α}
+/-- `Language.HasPolyGrowth` is downward closed under inclusion. -/
+theorem HasPolyGrowth.mono {α : Type*} {L₁ L₂ : Language α}
     (hsub : L₁ ≤ L₂) (h₂ : L₂.HasPolyGrowth) : L₁.HasPolyGrowth := by
   obtain ⟨C, c, hC⟩ := h₂
   refine ⟨C, c, fun n ↦ ?_⟩
-  have hfin₂ : {w : List α | w.length = n ∧ w ∈ L₂}.Finite :=
-    (finite_list_length_eq n).subset fun _ hw ↦ hw.1
-  refine (Set.ncard_le_ncard (fun w hw ↦ ?_) hfin₂).trans (hC n)
-  exact ⟨(Set.mem_ofPred_eq.mp hw).1, hsub (Set.mem_ofPred_eq.mp hw).2⟩
+  have hsubn : {w : List α | w.length = n ∧ w ∈ L₁} ⊆ {w : List α | w.length = n ∧ w ∈ L₂} :=
+    fun _ hw ↦ ⟨hw.1, hsub hw.2⟩
+  exact ⟨(hC n).1.subset hsubn, (Set.ncard_le_ncard hsubn (hC n).1).trans (hC n).2⟩
 
 /-- Closure of `Language.HasPolyGrowth` under `+` (language union). -/
 theorem HasPolyGrowth.add {α : Type*} {L₁ L₂ : Language α}
@@ -375,11 +402,12 @@ theorem HasPolyGrowth.add {α : Type*} {L₁ L₂ : Language α}
   have h2 : (n + 1) ^ c₂ ≤ (n + 1) ^ max c₁ c₂ :=
     Nat.pow_le_pow_right (Nat.succ_pos n) (le_max_right c₁ c₂)
   rw [heq]
+  refine ⟨(hC₁ n).1.union (hC₂ n).1, ?_⟩
   calc
     ({w : List α | w.length = n ∧ w ∈ L₁} ∪ {w : List α | w.length = n ∧ w ∈ L₂}).ncard
         ≤ {w : List α | w.length = n ∧ w ∈ L₁}.ncard +
             {w : List α | w.length = n ∧ w ∈ L₂}.ncard := Set.ncard_union_le _ _
-    _ ≤ C₁ * (n + 1) ^ c₁ + C₂ * (n + 1) ^ c₂ := Nat.add_le_add (hC₁ n) (hC₂ n)
+    _ ≤ C₁ * (n + 1) ^ c₁ + C₂ * (n + 1) ^ c₂ := Nat.add_le_add (hC₁ n).2 (hC₂ n).2
     _ ≤ C₁ * (n + 1) ^ max c₁ c₂ + C₂ * (n + 1) ^ max c₁ c₂ :=
       Nat.add_le_add (Nat.mul_le_mul_left C₁ h1) (Nat.mul_le_mul_left C₂ h2)
     _ = (C₁ + C₂) * (n + 1) ^ max c₁ c₂ := (Nat.add_mul _ _ _).symm
@@ -426,25 +454,27 @@ theorem HasPolyGrowth.biUnion {α ι : Type*} (s : Finset ι) (f : ι → Langua
     Set.ext fun w ↦ (hmem_union w).trans (hmem_sup s w).symm
   exact heq ▸ HasPolyGrowth.finset_sup s f hf
 
-/-- `L.HasPolyGrowth` holds if and only if the slice counts are `O(((n : ℝ) + 1) ^ c)` along
-`Filter.atTop` for some `c : ℕ`. -/
-theorem hasPolyGrowth_iff_isBigO {α : Type*} (L : Language α) :
+/-- `L.HasPolyGrowth` holds if and only if every length-`n` slice is finite and the slice counts
+are `O(((n : ℝ) + 1) ^ c)` along `Filter.atTop` for some `c : ℕ`. -/
+theorem hasPolyGrowth_iff_finite_and_isBigO {α : Type*} (L : Language α) :
     L.HasPolyGrowth ↔
-      ∃ c : ℕ, (fun n : ℕ ↦ ({w : List α | w.length = n ∧ w ∈ L}.ncard : ℝ)) =O[Filter.atTop]
-        fun n : ℕ ↦ ((n : ℝ) + 1) ^ c := by
+      (∀ n : ℕ, {w : List α | w.length = n ∧ w ∈ L}.Finite) ∧
+        ∃ c : ℕ, (fun n : ℕ ↦ ({w : List α | w.length = n ∧ w ∈ L}.ncard : ℝ)) =O[Filter.atTop]
+          fun n : ℕ ↦ ((n : ℝ) + 1) ^ c := by
   constructor
   · rintro ⟨C, c, hC⟩
-    refine ⟨c, Asymptotics.IsBigO.of_bound (C : ℝ) (Filter.Eventually.of_forall fun n ↦ ?_)⟩
+    refine ⟨fun n ↦ (hC n).1, c,
+      Asymptotics.IsBigO.of_bound (C : ℝ) (Filter.Eventually.of_forall fun n ↦ ?_)⟩
     rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (by positivity)]
-    exact_mod_cast hC n
-  · rintro ⟨c, hO⟩
+    exact_mod_cast (hC n).2
+  · rintro ⟨hfin, c, hO⟩
     rw [Asymptotics.isBigO_iff] at hO
     obtain ⟨K, hK⟩ := hO
     rw [Filter.eventually_atTop] at hK
     obtain ⟨N, hN⟩ := hK
     obtain ⟨K₀, hK₀⟩ := exists_nat_ge K
     let M : ℕ := (Finset.range N).sup fun n ↦ {w : List α | w.length = n ∧ w ∈ L}.ncard
-    refine ⟨max M K₀, c, fun n ↦ ?_⟩
+    refine ⟨max M K₀, c, fun n ↦ ⟨hfin n, ?_⟩⟩
     by_cases hn : n < N
     · have hleM : {w : List α | w.length = n ∧ w ∈ L}.ncard ≤ M :=
         Finset.le_sup (f := fun k ↦ {w : List α | w.length = k ∧ w ∈ L}.ncard)
@@ -465,6 +495,27 @@ theorem hasPolyGrowth_iff_isBigO {α : Type*} (L : Language α) :
           ({w : List α | w.length = n ∧ w ∈ L}.ncard : ℝ) ≤ K * ((n : ℝ) + 1) ^ c := hbd
           _ ≤ ((max M K₀ : ℕ) : ℝ) * ((n : ℝ) + 1) ^ c := by gcongr
       exact_mod_cast hreal
+
+/-- Over a finite alphabet, `L.HasPolyGrowth` holds if and only if the slice counts are
+`O(((n : ℝ) + 1) ^ c)` along `Filter.atTop` for some `c : ℕ`. -/
+theorem hasPolyGrowth_iff_isBigO {α : Type*} [Finite α] (L : Language α) :
+    L.HasPolyGrowth ↔
+      ∃ c : ℕ, (fun n : ℕ ↦ ({w : List α | w.length = n ∧ w ∈ L}.ncard : ℝ)) =O[Filter.atTop]
+        fun n : ℕ ↦ ((n : ℝ) + 1) ^ c := by
+  rw [hasPolyGrowth_iff_finite_and_isBigO]
+  exact and_iff_right fun n ↦ (finite_list_length_eq n).subset fun _ hw ↦ hw.1
+
+/-- Over an infinite alphabet, the full language `⊤ : Language α` does not have polynomial growth
+because its length-`1` slice is infinite. -/
+theorem not_hasPolyGrowth_top {α : Type*} [Infinite α] : ¬ (⊤ : Language α).HasPolyGrowth := by
+  intro h
+  have hfin : {w : List α | w.length = 1 ∧ w ∈ (⊤ : Language α)}.Finite := h.finite_slice 1
+  have hsub : (fun a : α ↦ [a]) '' (Set.univ : Set α) ⊆
+      {w : List α | w.length = 1 ∧ w ∈ (⊤ : Language α)} := by
+    rintro _ ⟨a, _, rfl⟩
+    exact ⟨rfl, trivial⟩
+  have hinj : Function.Injective (fun a : α ↦ [a]) := fun _ _ hab ↦ (List.cons.inj hab).1
+  exact (Set.infinite_univ.image hinj.injOn) (hfin.subset hsub)
 
 end Language
 
@@ -1006,7 +1057,7 @@ theorem ncard_starChain_length_eq_le {α : Type*} (v₀ : List α)
 /-- Every `Language.starChain v₀ segs` has polynomial growth. -/
 theorem hasPolyGrowth_starChain {α : Type*} (v₀ : List α)
     (segs : List (List α × List α)) : (Language.starChain v₀ segs).HasPolyGrowth :=
-  ⟨1, segs.length, fun n ↦ by simpa using ncard_starChain_length_eq_le v₀ segs n⟩
+  ⟨1, segs.length, fun n ↦ by simpa using finite_and_ncard_starChain_length_eq_le segs v₀ n⟩
 
 end Language
 
@@ -1022,7 +1073,7 @@ theorem hasPolyGrowth_accepts_iff_not_hasCycleBranching {α σ : Type*} [Fintype
     let K := pIn.length + pOut.length + 1
     obtain ⟨r, hr⟩ := exists_mul_succ_pow_lt_two_pow (C * (M + K) ^ c) c
     let n := pIn.length + r * M + pOut.length
-    have h2r : 2 ^ r ≤ C * (n + 1) ^ c := (hpow r).trans (hC n)
+    have h2r : 2 ^ r ≤ C * (n + 1) ^ c := (hpow r).trans (hC n).2
     have hn_le : n + 1 ≤ (M + K) * (r + 1) := by
       have h1 : r * M ≤ (M + K) * r := by
         rw [mul_comm r M]
@@ -1284,7 +1335,7 @@ theorem not_hasPolyGrowth_kstar_two_pairs :
       C * (2 * r + 1) ^ c ≤ C * (3 * (r + 1)) ^ c :=
         Nat.mul_le_mul_left C (Nat.pow_le_pow_left (by omega) c)
       _ = C * 3 ^ c * (r + 1) ^ c := by rw [Nat.mul_pow, mul_assoc]
-  have h2r := hcard.trans (hC (2 * r))
+  have h2r := hcard.trans (hC (2 * r)).2
   omega
 
 /-- Negative representation witness: `({[false, true], [true, false]} : Language Bool)∗` is

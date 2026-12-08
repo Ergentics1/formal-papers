@@ -8,6 +8,7 @@ public import PaperLib.Combinatorics.SimpleGraph.PairStability.Basic
 public import PaperLib.Combinatorics.SimpleGraph.OddGirth
 public import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
 public import PaperLib.Combinatorics.Digraph.Isoperimetry
+public import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -40,10 +41,9 @@ elementary graph-invariant toolkit for complete graphs `completeGraph (Fin m)` a
   Weichsel connectivity and two-component theorem for direct products of connected graphs of
   order at least `2`.
 * `SimpleGraph.not_isBipartite_completeGraph`, `SimpleGraph.nontrivial_aut_completeGraph`,
-  `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.isVertexTransitive_cycleGraph`,
-  `SimpleGraph.isTwinFree_cycleGraph_iff`, `SimpleGraph.isBipartite_cycleGraph_iff`,
-  `SimpleGraph.nontrivial_aut_cycleGraph`: toolkit for `completeGraph (Fin m)` and
-  `cycleGraph m`.
+  `SimpleGraph.isVertexTransitive_cycleGraph`, `SimpleGraph.isTwinFree_cycleGraph_iff`,
+  `SimpleGraph.isBipartite_cycleGraph_iff`, `SimpleGraph.nontrivial_aut_cycleGraph`: toolkit for
+  `completeGraph (Fin m)` and `cycleGraph m`.
 * Witnesses: `SimpleGraph.exists_nontrivial_isTwinFree_not_tensorProd_isTwinFree`,
   `SimpleGraph.isTwinFree_fin_one_completeGraph_fin_two_not_tensorProd_isTwinFree`,
   `SimpleGraph.card_connectedComponent_cycleGraph_four_six`.
@@ -397,12 +397,6 @@ theorem nontrivial_aut_completeGraph {m : ℕ} (hm : 2 ≤ m) :
   have hv := congrArg Fin.val h1
   dsimp at hv
   omega
-
-/-- For `3 ≤ m`, `cycleGraph m` is `2`-regular. -/
-theorem isRegularOfDegree_cycleGraph {m : ℕ} (hm : 3 ≤ m) :
-    (cycleGraph m).IsRegularOfDegree 2 := by
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 3 := ⟨m - 3, by omega⟩
-  exact fun v ↦ cycleGraph_degree_three_le
 
 /-- Every cycle graph `cycleGraph m` is vertex-transitive. -/
 theorem isVertexTransitive_cycleGraph (m : ℕ) : (cycleGraph m).IsVertexTransitive := by

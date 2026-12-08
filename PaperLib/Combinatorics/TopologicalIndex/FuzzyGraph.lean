@@ -35,9 +35,9 @@ Vijayakumar (1999), together with the classical fuzzy degree-based topological i
    - `SimpleGraph.FuzzyGraph.fuzzyRandicIndex`
      ($R(\Gamma) = \sum_{uv \in E(\Gamma)} \mu(u, v) / \sqrt{\mu_u \mu_v}$),
    - `SimpleGraph.FuzzyGraph.fuzzyNirmalaIndex`
-     ($N(\Gamma) = \sum_{uv \in E(\Gamma)} (\mu_u + \mu_v) / \sqrt{\mu_u \mu_v}$),
+     ($N(\Gamma) = \sum_{uv \in E(\Gamma)} \sqrt{\mu_u + \mu_v}$),
    together with nonnegativity, empty-graph evaluations, edge-sum bridges via
-   `SimpleGraph.edgeWeightSum`, and exact evaluation on uniformly weighted simple graphs
+   `SimpleGraph.symEdgeWeightSum`, and exact evaluation on uniformly weighted simple graphs
    `SimpleGraph.fuzzySomborIndex_toFuzzyGraph`.
 
 ## Main declarations
@@ -341,19 +341,15 @@ theorem fuzzyRandicIndex_def : Γ.fuzzyRandicIndex =
     (∑ u : V, ∑ v : V, Γ.edgeMem u v / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v)) / 2 := rfl
 
 /-- The **fuzzy Nirmala index**
-$N(\Gamma) = \sum_{uv \in E(\Gamma)} \frac{\mu_u + \mu_v}{\sqrt{\mu_u \mu_v}}$. -/
+$N(\Gamma) = \sum_{uv \in E(\Gamma)} \sqrt{\mu_u + \mu_v}$. -/
 noncomputable def fuzzyNirmalaIndex : ℝ :=
   (∑ u : V, ∑ v : V,
-    if 0 < Γ.edgeMem u v then
-      (Γ.fuzzyDegree u + Γ.fuzzyDegree v) / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v)
-    else 0) / 2
+    if 0 < Γ.edgeMem u v then Real.sqrt (Γ.fuzzyDegree u + Γ.fuzzyDegree v) else 0) / 2
 
 /-- Definitional unfolding of `fuzzyNirmalaIndex`. -/
 theorem fuzzyNirmalaIndex_def : Γ.fuzzyNirmalaIndex =
     (∑ u : V, ∑ v : V,
-      if 0 < Γ.edgeMem u v then
-        (Γ.fuzzyDegree u + Γ.fuzzyDegree v) / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v)
-      else 0) / 2 := rfl
+      if 0 < Γ.edgeMem u v then Real.sqrt (Γ.fuzzyDegree u + Γ.fuzzyDegree v) else 0) / 2 := rfl
 
 @[simp, grind =]
 theorem fuzzySomborIndex_bot : (bot : FuzzyGraph V).fuzzySomborIndex = 0 := by
@@ -406,8 +402,7 @@ theorem fuzzyRandicIndex_nonneg : 0 ≤ Γ.fuzzyRandicIndex :=
 theorem fuzzyNirmalaIndex_nonneg : 0 ≤ Γ.fuzzyNirmalaIndex := by
   refine div_nonneg (Finset.sum_nonneg fun u _ ↦ Finset.sum_nonneg fun v _ ↦ ?_) (by norm_num)
   split_ifs
-  · exact div_nonneg (add_nonneg (Γ.fuzzyDegree_nonneg u) (Γ.fuzzyDegree_nonneg v))
-      (Real.sqrt_nonneg _)
+  · exact Real.sqrt_nonneg _
   · exact le_rfl
 
 /-- At $\alpha = 1$, the general fuzzy Sombor index coincides with `fuzzySomborIndex`. -/
@@ -421,11 +416,11 @@ theorem generalFuzzySomborIndex_one : Γ.generalFuzzySomborIndex 1 = Γ.fuzzySom
   · have he : Γ.edgeMem u v = 0 := le_antisymm (not_lt.mp h) (Γ.edgeMem_nonneg u v)
     simp [he]
 
-/-! ### 4. Bridges to `SimpleGraph.edgeWeightSum` and Crisp Topological Indices -/
+/-! ### 4. Bridges to `SimpleGraph.symEdgeWeightSum` and Crisp Topological Indices -/
 
 private theorem double_sum_eq_two_mul_edgeWeightSum {G : SimpleGraph V} [DecidableRel G.Adj]
     (w : V → V → ℝ) (hw : ∀ u v : V, w u v = w v u) :
-    (∑ u : V, ∑ v : V, if G.Adj u v then w u v else 0) = 2 * G.edgeWeightSum w hw := by
+    (∑ u : V, ∑ v : V, if G.Adj u v then w u v else 0) = 2 * G.symEdgeWeightSum w hw := by
   classical
   have hfiber : ∀ e ∈ G.edgeFinset,
       (∑ p ∈ (Finset.univ ×ˢ Finset.univ).filter (fun p : V × V ↦ G.Adj p.1 p.2 ∧ s(p.1, p.2) = e),
@@ -461,9 +456,9 @@ private theorem double_sum_eq_two_mul_edgeWeightSum {G : SimpleGraph V} [Decidab
   rw [Finset.filter_filter]
   exact hfiber e he
 
-/-- Express `fuzzySize` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `fuzzySize` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem fuzzySize_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
-    Γ.fuzzySize = Γ.support.edgeWeightSum Γ.edgeMem Γ.edgeMem_symm := by
+    Γ.fuzzySize = Γ.support.symEdgeWeightSum Γ.edgeMem Γ.edgeMem_symm := by
   rw [fuzzySize_def]
   have hsum : (∑ u : V, ∑ v : V, Γ.edgeMem u v) =
       ∑ u : V, ∑ v : V, if Γ.support.Adj u v then Γ.edgeMem u v else 0 := by
@@ -475,9 +470,9 @@ theorem fuzzySize_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
   rw [hsum, double_sum_eq_two_mul_edgeWeightSum Γ.edgeMem Γ.edgeMem_symm]
   ring
 
-/-- Express `fuzzySomborIndex` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `fuzzySomborIndex` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem fuzzySomborIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
-    Γ.fuzzySomborIndex = Γ.support.edgeWeightSum
+    Γ.fuzzySomborIndex = Γ.support.symEdgeWeightSum
       (fun u v ↦ Γ.edgeMem u v * Real.sqrt (Γ.fuzzyDegree u ^ 2 + Γ.fuzzyDegree v ^ 2))
       (fun u v ↦ by rw [Γ.edgeMem_symm, add_comm (Γ.fuzzyDegree u ^ 2)]) := by
   rw [fuzzySomborIndex_def]
@@ -495,9 +490,9 @@ theorem fuzzySomborIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
     (fun u v ↦ by rw [Γ.edgeMem_symm, add_comm (Γ.fuzzyDegree u ^ 2)])]
   ring
 
-/-- Express `generalFuzzySomborIndex` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `generalFuzzySomborIndex` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem generalFuzzySomborIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] (α : ℝ) :
-    Γ.generalFuzzySomborIndex α = Γ.support.edgeWeightSum
+    Γ.generalFuzzySomborIndex α = Γ.support.symEdgeWeightSum
       (fun u v ↦ (Γ.edgeMem u v * Real.sqrt (Γ.fuzzyDegree u ^ 2 + Γ.fuzzyDegree v ^ 2)) ^ α)
       (fun u v ↦ by rw [Γ.edgeMem_symm, add_comm (Γ.fuzzyDegree u ^ 2)]) := by
   rw [generalFuzzySomborIndex_def]
@@ -513,9 +508,9 @@ theorem generalFuzzySomborIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] (
     (fun u v ↦ by rw [Γ.edgeMem_symm, add_comm (Γ.fuzzyDegree u ^ 2)])]
   ring
 
-/-- Express `fuzzySecondZagrebIndex` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `fuzzySecondZagrebIndex` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem fuzzySecondZagrebIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
-    Γ.fuzzySecondZagrebIndex = Γ.support.edgeWeightSum
+    Γ.fuzzySecondZagrebIndex = Γ.support.symEdgeWeightSum
       (fun u v ↦ Γ.fuzzyDegree u * Γ.fuzzyDegree v)
       (fun _ _ ↦ mul_comm _ _) := by
   rw [fuzzySecondZagrebIndex_def]
@@ -527,9 +522,9 @@ theorem fuzzySecondZagrebIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
   rw [hsum, double_sum_eq_two_mul_edgeWeightSum _ (fun _ _ ↦ mul_comm _ _)]
   ring
 
-/-- Express `fuzzyRandicIndex` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `fuzzyRandicIndex` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem fuzzyRandicIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
-    Γ.fuzzyRandicIndex = Γ.support.edgeWeightSum
+    Γ.fuzzyRandicIndex = Γ.support.symEdgeWeightSum
       (fun u v ↦ Γ.edgeMem u v / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v))
       (fun u v ↦ by rw [Γ.edgeMem_symm, mul_comm (Γ.fuzzyDegree u)]) := by
   rw [fuzzyRandicIndex_def]
@@ -547,24 +542,19 @@ theorem fuzzyRandicIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
     (fun u v ↦ by rw [Γ.edgeMem_symm, mul_comm (Γ.fuzzyDegree u)])]
   ring
 
-/-- Express `fuzzyNirmalaIndex` as an `edgeWeightSum` over the crisp support graph. -/
+/-- Express `fuzzyNirmalaIndex` as an `symEdgeWeightSum` over the crisp support graph. -/
 theorem fuzzyNirmalaIndex_eq_edgeWeightSum [DecidableRel Γ.support.Adj] :
-    Γ.fuzzyNirmalaIndex = Γ.support.edgeWeightSum
-      (fun u v ↦
-        (Γ.fuzzyDegree u + Γ.fuzzyDegree v) / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v))
-      (fun u v ↦ by rw [add_comm (Γ.fuzzyDegree u), mul_comm (Γ.fuzzyDegree u)]) := by
+    Γ.fuzzyNirmalaIndex = Γ.support.symEdgeWeightSum
+      (fun u v ↦ Real.sqrt (Γ.fuzzyDegree u + Γ.fuzzyDegree v))
+      (fun u v ↦ by rw [add_comm (Γ.fuzzyDegree u)]) := by
   rw [fuzzyNirmalaIndex_def]
   have hsum : (∑ u : V, ∑ v : V,
-      if 0 < Γ.edgeMem u v then
-        (Γ.fuzzyDegree u + Γ.fuzzyDegree v) / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v)
-      else 0) =
-      ∑ u : V, ∑ v : V, if Γ.support.Adj u v then
-        (Γ.fuzzyDegree u + Γ.fuzzyDegree v) / Real.sqrt (Γ.fuzzyDegree u * Γ.fuzzyDegree v)
-      else 0 := by
+      if 0 < Γ.edgeMem u v then Real.sqrt (Γ.fuzzyDegree u + Γ.fuzzyDegree v) else 0) =
+      ∑ u : V, ∑ v : V,
+        if Γ.support.Adj u v then Real.sqrt (Γ.fuzzyDegree u + Γ.fuzzyDegree v) else 0 := by
     refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
     simp only [Γ.support_adj_iff]
-  rw [hsum, double_sum_eq_two_mul_edgeWeightSum _
-    (fun u v ↦ by rw [add_comm (Γ.fuzzyDegree u), mul_comm (Γ.fuzzyDegree u)])]
+  rw [hsum, double_sum_eq_two_mul_edgeWeightSum _ (fun u v ↦ by rw [add_comm (Γ.fuzzyDegree u)])]
   ring
 
 end FiniteDefs

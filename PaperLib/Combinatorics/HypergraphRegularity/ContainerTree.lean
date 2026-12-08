@@ -290,7 +290,7 @@ theorem exists_uniformHypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r) {K ε : 
       ∀ {V : Type u} [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) {τ : ℝ},
         0 < τ → H.edges.Nonempty → H.IsCodegreeBounded K τ →
         ∃ (S : Finset V → Fin D → Finset V) (g : (Fin D → Finset V) → Finset V),
-          ∀ I : Finset V, H.IsStrongIndep I →
+          ∀ I : Finset V, H.IsWeakIndep I →
             (∀ j : Fin D, S I j ⊆ I) ∧
             (∀ j : Fin D, (#(S I j) : ℝ) ≤ C * τ * (Fintype.card V : ℝ)) ∧
             I ⊆ g (S I) ∧
@@ -319,7 +319,7 @@ theorem exists_disjointContainerTree.{u} {r : ℕ} (hr : 1 ≤ r) {K ε : ℝ}
           (∀ R, IsDisjointIncrementTuple D rStar R →
             #(M R) ≤ 2 ^ (D * ∑ i, #(R i)) ∧
             ∀ μ ∈ M R, (#(H.induce (cont R μ)).edges : ℝ) ≤ ε * (#H.edges : ℝ)) ∧
-          (∀ I : Finset V, H.IsStrongIndep I →
+          (∀ I : Finset V, H.IsWeakIndep I →
             IsDisjointIncrementTuple D rStar (Φ I) ∧
             ∃ μ ∈ M (Φ I), univ.biUnion (Φ I) ⊆ I ∧ I ⊆ cont (Φ I) μ) := by
   classical

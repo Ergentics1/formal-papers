@@ -4,8 +4,6 @@ public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.WiringReali
 public import PaperLib.Geometry.HyperplaneArrangement.Pseudoline.WiringGraph
 public import PaperLib.Geometry.HyperplaneArrangement.Pseudoline.WiringCellulation
 
-import PaperLib.Geometry.HyperplaneArrangement.Pseudoline.WiringProjectiveModel
-
 import Mathlib.Data.Fintype.Card
 import Mathlib.Logic.Relation
 
@@ -627,15 +625,48 @@ private lemma lineMultiplicity_eq_natCard {n : ℕ} (W : WiringDiagram n)
     (v : W.VertexIndex) :
     (wiringSurfaceModel W).lineMultiplicity v =
       Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} := by
-  rw [lineMultiplicity_wiringSurfaceModel_eq_multiplicity W v, multiplicity_def,
-    ← Nat.card_coe_set_eq]
-  let eqv : ↥{L ∈ W.arrangement | (W.vertexEquiv v).1 ∈ L} ≃
-      {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} :=
-    { toFun := fun ⟨L, hL, hx⟩ ↦ ⟨W.lineEquiv.symm ⟨L, hL⟩, by simpa using hx⟩
-      invFun := fun ⟨c, hc⟩ ↦ ⟨(W.lineEquiv c).1, (W.lineEquiv c).2, hc⟩
-      left_inv := fun ⟨L, hL, hx⟩ ↦ Subtype.ext (by simp)
-      right_inv := fun ⟨c, hc⟩ ↦ Subtype.ext (W.lineEquiv.symm_apply_apply c) }
-  exact Nat.card_congr eqv
+  classical
+  refine ((wiringSurfaceModel W).lineMultiplicity_def v).trans ?_
+  change (wiringGraph W).vertexDegree v / 2 = _
+  refine (congrArg (· / 2) ((wiringGraph W).vertexDegree_def v)).trans ?_
+  let eDart : {d : WiringDart W // (wiringGraph W).src d = v} ≃
+      Σ c : {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1},
+        {g : WiringGeomEdge W // geomEdgeLine W g = c.1 ∧ geomEdgeIncident W g v} :=
+    { toFun := fun ⟨d, hd⟩ ↦
+        ⟨⟨geomEdgeLine W d.1, mem_lineEquiv_of_incident W (incident_geomEdge_of_dart_src W hd)⟩,
+          ⟨d.1, rfl, incident_geomEdge_of_dart_src W hd⟩⟩
+      invFun := fun ⟨⟨_, _⟩, ⟨g, _, hinc⟩⟩ ↦
+        if h : wiringSegSrc W g = v then ⟨(g, true), h⟩
+        else ⟨(g, false), hinc.resolve_left h⟩
+      left_inv := fun ⟨⟨g, b⟩, hd⟩ ↦ by
+        cases b with
+        | true =>
+          exact Subtype.ext (congrArg Subtype.val (dite_eq_left hd))
+        | false =>
+          have hne : wiringSegSrc W g ≠ v := fun h ↦
+            wiringSegSrc_ne_wiringSegTgt W g (h.trans hd.symm)
+          exact Subtype.ext (congrArg Subtype.val (dite_eq_right hne))
+      right_inv := by
+        rintro ⟨⟨c, hc⟩, ⟨g, hgl, hinc⟩⟩
+        dsimp only at hgl
+        subst hgl
+        by_cases h : wiringSegSrc W g = v
+        · dsimp only
+          rw [dite_eq_left h]
+        · dsimp only
+          rw [dite_eq_right h] }
+  have hdeg : Nat.card {d : WiringDart W // (wiringGraph W).src d = v} =
+      2 * Nat.card {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1} := by
+    rw [Nat.card_congr eDart, Nat.card_eq_fintype_card, Fintype.card_sigma]
+    have hsum : ∀ c : {c : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv c).1},
+        Fintype.card {g : WiringGeomEdge W // geomEdgeLine W g = c.1 ∧ geomEdgeIncident W g v} =
+          2 := fun c ↦ by
+      rw [← Nat.card_eq_fintype_card]
+      exact card_incident_geomEdge_on_line W c.2
+    simp_rw [hsum, Finset.sum_const, smul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card]
+    omega
+  change Nat.card {d : WiringDart W // (wiringGraph W).src d = v} / 2 = _
+  rw [hdeg, Nat.mul_div_right _ two_pos]
 
 private lemma exists_vertex_on_two_lines {n : ℕ} (W : WiringDiagram n)
     {a c : Fin (n + 1)} (hca : c ≠ a) :

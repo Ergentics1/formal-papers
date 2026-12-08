@@ -5,21 +5,20 @@ public import PaperLib.GroupTheory.AsymptoticRigidity.ApproximateGroup.PowerComm
 public import PaperLib.GroupTheory.AsymptoticRigidity.ApproximateGroup.HallCollect
 
 /-!
-# Telescoping BCH–Trotter Machinery and Progression Algebra
+# Progression Algebra and Finite-to-Lie Rescaling Bounds
 
-This module supplies the progression algebra, finite-to-Lie rescaling lower bounds, and
-BCH–Trotter theorems needed for the Breuillard–Green–Tao progressive basis and normal-form
-construction (`ProgressiveBasis.lean` and `NormalForm.lean`):
+This module supplies the progression algebra and finite-to-Lie rescaling lower bounds needed for
+the Breuillard–Green–Tao progressive basis and normal-form construction (`ProgressiveBasis.lean`
+and `NormalForm.lean`):
 
-* Progression calculus (`mul_mem_noncommProgression_add`, `pow_mem_noncommProgression_mul`,
-  `list_prod_mem_noncommProgression_mul`, `noncommProgression_finCons_subset`,
-  `Nilprogression.isUpperTriangular_of_raw`, `Nilprogression.isUpperTriangular_tail`,
-  `exists_evalOrderedBox_eq_one_of_eq`).
-* Rescaling lower bounds (`FiniteGleasonFrame.gleasonNorm_projL_le_of_eventually_le`,
+* Progression calculus and Hall injectivity reduction (`mul_mem_noncommProgression_add`,
+  `pow_mem_noncommProgression_mul`, `list_prod_mem_noncommProgression_mul`,
+  `noncommProgression_finCons_subset`, `Nilprogression.isUpperTriangular_of_raw`,
+  `Nilprogression.isUpperTriangular_tail`, `exists_evalOrderedBox_eq_one_of_eq`).
+* Finite-to-Lie rescaling lower bounds and direction extraction
+  (`FiniteGleasonFrame.gleasonNorm_projL_le_of_eventually_le`,
   `FiniteGleasonFrame.norm_oneParam_le`, `exists_coord_bound_of_linearIndependent`,
   `FiniteGleasonFrame.exists_infinitesimal_dir_outside`).
-* BCH–Trotter linear independence, injectivity, `p = 1` / uniform-`Q` word reduction, and
-  separated-set cardinality bounds.
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Computability.RE
 public import Mathlib.Data.Rat.Denumerable
 public import Mathlib.Topology.Constructions
+public import TauCeti.Computability.Partrec.List
 
 import PaperLib.Computability.Primrec.Arithmetic
 import Mathlib.Topology.Compactness.Compact
@@ -34,7 +35,7 @@ Reusable effective-encoding, binary-tree compactness, and c.e.-enumeration infra
   `computable_rat_ofNat`, `computable_rat_neg`, `computable_rat_add`, `computable_rat_sub`,
   `computable_rat_mul`, `computable_rat_inv`, `computable_rat_div`, `computable_rat_abs`,
   `computable_rat_pow`, `computable_rat_zpow`, `computablePred_rat_le`, `computablePred_rat_lt`.
-- `Computable.list_map`, `ratCombAdd`, `ratCombSMul`, `ratCombNeg`, `ratCombSub`, `ratCombBasis`,
+- `ratCombAdd`, `ratCombSMul`, `ratCombNeg`, `ratCombSub`, `ratCombBasis`,
   `computable_ratCombAdd`, `computable_ratCombSMul`, `computable_ratCombNeg`,
   `computable_ratCombSub`, `computable_ratCombBasis`.
 - `binaryWordEquiv`, `primrec_binaryWordEquiv`, `primrec_binaryWordEquiv_symm`,
@@ -450,35 +451,6 @@ end RatArithmetic
 /-! ### Coefficient-list linear combinations on `List ℚ` -/
 
 section RatComb
-
-/-- Mapping a computable binary function `g a : β → σ` over a computable list-valued map
-`f : α → List β` yields a computable list-valued map `a ↦ (f a).map (g a)`. -/
-theorem _root_.Computable.list_map {α β σ : Type*}
-    [Primcodable α] [Primcodable β] [Primcodable σ]
-    {f : α → List β} {g : α → β → σ} (hf : Computable f) (hg : Computable₂ g) :
-    Computable fun a ↦ (f a).map (g a) := by
-  have hstep := Computable.option_casesOn (α := α × (ℕ × List σ))
-    (Computable.list_getElem?.comp (hf.comp Computable.fst) (Computable.fst.comp Computable.snd))
-    (Computable.snd.comp Computable.snd)
-    (Computable.list_concat.comp (Computable.snd.comp (Computable.snd.comp Computable.fst))
-      (hg.comp (Computable.fst.comp Computable.fst) Computable.snd)).to₂
-  have hrec := Computable.nat_rec (α := α × ℕ) Computable.snd (Computable.const ([] : List σ))
-    (hstep.comp ((Computable.fst.comp Computable.fst).pair Computable.snd)).to₂
-  refine (hrec.comp (Computable.id.pair (Computable.list_length.comp hf))).of_eq fun a ↦ ?_
-  suffices ∀ k : ℕ,
-      Nat.rec ([] : List σ)
-        (fun k ih ↦ Option.casesOn (f a)[k]? ih fun b ↦ ih ++ [g a b]) k =
-      ((f a).take k).map (g a) by simpa using this (f a).length
-  intro k; induction k with
-  | zero => rfl
-  | succ k ih =>
-    dsimp only; rw [ih]
-    by_cases hk : k < (f a).length
-    · rw [List.getElem?_eq_getElem hk, List.take_succ_eq_append_getElem hk, List.map_append,
-        List.map_singleton]
-    · have hle : (f a).length ≤ k := not_lt.mp hk
-      rw [List.getElem?_eq_none hle, List.take_of_length_le hle,
-        List.take_of_length_le (hle.trans (Nat.le_succ k))]
 
 /-- Coordinatewise addition of rational coefficient lists, padding shorter lists with `0`. -/
 def ratCombAdd : List ℚ → List ℚ → List ℚ

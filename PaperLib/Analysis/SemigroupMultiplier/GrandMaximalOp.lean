@@ -16,11 +16,11 @@ import Mathlib.Order.Zorn
 # $\alpha$-Hölder Grand Maximal Operator, Nets, and Lebesgue-Point Domination
 
 This module defines normalized $\alpha$-Hölder bump functions (`IsHolderBump`) and the uncentered
-$\alpha$-Hölder grand maximal operator `grandMaximalOp` on a pseudometric measure space, proves
-that its strict superlevel sets are open (hence it is Borel measurable), constructs countable
-maximal separated nets in separable spaces, proves the dyadic polynomial-tail bound against the
-Hardy–Littlewood maximal function, and establishes almost-everywhere Lebesgue-point domination
-$\|g(x)\|_e \le C\,\mathcal{M}_\alpha g(x)$ for $g \in L^1(\mu)$.
+$\alpha$-Hölder grand maximal operator `PaperLib.MeasureTheory.grandMaximalOp` on a pseudometric
+measure space, proves that its strict superlevel sets are open (hence it is Borel measurable),
+constructs countable maximal separated nets in separable spaces, proves the dyadic polynomial-tail
+bound against the Hardy–Littlewood maximal function, and establishes almost-everywhere
+Lebesgue-point domination $\|g(x)\|_e \le C\,\mathcal{M}_\alpha g(x)$ for $g \in L^1(\mu)$.
 
 ## Main declarations
 
@@ -28,9 +28,11 @@ $\|g(x)\|_e \le C\,\mathcal{M}_\alpha g(x)$ for $g \in L^1(\mu)$.
   balls to `IsDoublingMetricMeasure`, yielding `SeparableSpace` and `SecondCountableTopology`.
 - `IsHolderBump`, `isHolderBump_def`, `isHolderBump_iff`, `IsHolderBump.continuous`: normalized
   $\alpha$-Hölder test functions supported in an open ball $B(z, r)$.
-- `grandMaximalOp`, `grandMaximalOp_def`, `le_grandMaximalOp`, `isOpen_lt_grandMaximalOp`,
-  `measurable_grandMaximalOp`, `grandMaximalOp_congr_ae`, `grandMaximalOp_zero`,
-  `grandMaximalOp_const_smul`: the uncentered $\alpha$-Hölder grand maximal operator.
+- `PaperLib.MeasureTheory.grandMaximalOp`, `PaperLib.MeasureTheory.grandMaximalOp_def`,
+  `le_grandMaximalOp`, `isOpen_lt_grandMaximalOp`,
+  `PaperLib.MeasureTheory.measurable_grandMaximalOp`, `grandMaximalOp_congr_ae`,
+  `PaperLib.MeasureTheory.grandMaximalOp_zero`, `grandMaximalOp_const_smul`: the uncentered
+  $\alpha$-Hölder grand maximal operator.
 - `tsum_rpow_le`: subadditivity $(\sum'_i a_i)^\theta \le \sum'_i a_i^\theta$ on
   $\mathbb{R}_{\ge 0}^\infty$ for $0 < \theta \le 1$.
 - `exists_maximal_separated_net`: countable maximal $\delta$-separated nets in separable spaces.
@@ -44,7 +46,7 @@ $\|g(x)\|_e \le C\,\mathcal{M}_\alpha g(x)$ for $g \in L^1(\mu)$.
 @[expose] public section
 
 open scoped ENNReal NNReal
-open MeasureTheory Metric Set Filter Topology TopologicalSpace
+open MeasureTheory Metric Set Filter Topology TopologicalSpace PaperLib.MeasureTheory
 
 namespace MeasureTheory
 
@@ -129,6 +131,16 @@ lemma IsHolderBump.continuous [MeasurableSpace Y] {μ : Measure Y} {α : ℝ} {z
         field_simp [hCpos.ne']
       _ < ε := half_lt_self hε
 
+end GrandMaximalDef
+
+end MeasureTheory
+
+namespace PaperLib.MeasureTheory
+
+section GrandMaximalOp
+
+variable {Y : Type*} [PseudoMetricSpace Y]
+
 /-- The uncentered `α`-Hölder grand maximal function of `g : Y → ℂ` with respect to `μ`:
 supremum of `‖∫ φ * g ∂μ‖ₑ` over all balls `ball z r` containing `x` and all normalized
 `α`-Hölder bumps `φ` on `ball z r`. -/
@@ -138,13 +150,29 @@ noncomputable def grandMaximalOp [MeasurableSpace Y] (μ : Measure Y) (α : ℝ)
     (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ}),
       ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ
 
-/-- Definitional unfolding of `grandMaximalOp`. -/
+/-- Definitional unfolding of `PaperLib.MeasureTheory.grandMaximalOp`. -/
 lemma grandMaximalOp_def [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (g : Y → ℂ) (x : Y) :
     grandMaximalOp μ α g x =
       ⨆ (z : Y) (r : Ioi (0 : ℝ)) (_ : x ∈ ball z r.1)
         (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ}),
           ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ :=
   rfl
+
+/-- `PaperLib.MeasureTheory.grandMaximalOp` of the zero function vanishes identically. -/
+@[simp]
+lemma grandMaximalOp_zero [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (x : Y) :
+    grandMaximalOp μ α (0 : Y → ℂ) x = 0 := by
+  simp [grandMaximalOp_def]
+
+end GrandMaximalOp
+
+end PaperLib.MeasureTheory
+
+namespace MeasureTheory
+
+section GrandMaximalProps
+
+variable {Y : Type*} [PseudoMetricSpace Y]
 
 /-- Pointwise bound for a single normalized `α`-Hölder bump against `grandMaximalOp`. -/
 lemma le_grandMaximalOp [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (g : Y → ℂ)
@@ -171,12 +199,6 @@ theorem isOpen_lt_grandMaximalOp [MeasurableSpace Y] (μ : Measure Y) (α : ℝ)
   exact isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦
     isOpen_iUnion fun _ ↦ isOpen_ball
 
-/-- The grand maximal function `grandMaximalOp μ α g` is Borel measurable. -/
-theorem measurable_grandMaximalOp [MeasurableSpace Y] [OpensMeasurableSpace Y]
-    (μ : Measure Y) (α : ℝ) (g : Y → ℂ) :
-    Measurable (grandMaximalOp μ α g) :=
-  measurable_of_Ioi fun s ↦ (isOpen_lt_grandMaximalOp μ α g s).measurableSet
-
 /-- Almost-everywhere equal functions have identical grand maximal functions everywhere. -/
 lemma grandMaximalOp_congr_ae [MeasurableSpace Y] {μ : Measure Y} (α : ℝ)
     {g₁ g₂ : Y → ℂ} (h : g₁ =ᵐ[μ] g₂) :
@@ -186,12 +208,6 @@ lemma grandMaximalOp_congr_ae [MeasurableSpace Y] {μ : Measure Y} (α : ℝ)
   refine iSup_congr fun z ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ iSup_congr fun φ ↦ ?_
   congr 1
   exact integral_congr_ae (h.mono fun y hy ↦ by simp [hy])
-
-/-- `grandMaximalOp` of the zero function vanishes identically. -/
-@[simp]
-lemma grandMaximalOp_zero [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (x : Y) :
-    grandMaximalOp μ α (0 : Y → ℂ) x = 0 := by
-  simp [grandMaximalOp_def]
 
 /-- Scaling invariance of `grandMaximalOp`. -/
 lemma grandMaximalOp_const_smul [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (c : ℂ)
@@ -206,7 +222,23 @@ lemma grandMaximalOp_const_smul [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) 
     rw [h1, integral_const_mul, eNorm_mul]
   simp_rw [hmul, ← ENNReal.mul_iSup]
 
-end GrandMaximalDef
+end GrandMaximalProps
+
+end MeasureTheory
+
+namespace PaperLib.MeasureTheory
+
+/-- The grand maximal function `PaperLib.MeasureTheory.grandMaximalOp μ α g` is Borel
+measurable. -/
+theorem measurable_grandMaximalOp {Y : Type*} [PseudoMetricSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    (μ : Measure Y) (α : ℝ) (g : Y → ℂ) :
+    Measurable (grandMaximalOp μ α g) :=
+  measurable_of_Ioi fun s ↦ (isOpen_lt_grandMaximalOp μ α g s).measurableSet
+
+end PaperLib.MeasureTheory
+
+namespace MeasureTheory
 
 /-! ### Auxiliary Summation, Net, and Dyadic Tail Lemmas -/
 

@@ -3,6 +3,7 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.Resolvent.RankBound
 public import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
+public import TauCeti.Probability.McDiarmid.Independent
 public import TauCeti.Probability.RandomMatrix.Wigner
 
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
@@ -11,7 +12,6 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Concentration.EfronStein
-import TauCeti.Probability.McDiarmid.Basic
 import TauCeti.Probability.Moments.Azuma
 
 /-!
@@ -23,9 +23,7 @@ CDFs and Stieltjes transforms of Wigner random matrices with mutually independen
 ## Main declarations
 
 * `ProbabilityTheory.iIndepFun.finsets_comp`, `hasSubgaussianMGF_of_bounded_differences_pi`,
-  `iIndepFun.hasSubgaussianMGF_of_bounded_differences`,
-  `iIndepFun.variance_le_of_bounded_differences`,
-  `iIndepFun.measureReal_abs_sub_integral_ge_le_of_bounded_differences`.
+  `iIndepFun.variance_le_of_bounded_differences`.
 * `Matrix.rank_le_two_of_eq_zero_of_ne`, `TauCeti.wignerSliceFinset`, `TauCeti.wignerOfSlices`,
   `TauCeti.rank_wignerOfSlices_sub_le_two`.
 * `hasSubgaussianMGF_spectralMeasure_wignerMatrix_Iic`,
@@ -242,27 +240,6 @@ theorem integrable_comp_of_bounded_differences {Ω ι : Type*} [MeasurableSpace 
     (ae_of_all _ fun ω ↦ (Real.norm_eq_abs _).trans_le
       (abs_le_sum_add_abs_of_bounded_differences_pi c f hbd x₀ (fun i ↦ X i ω)))
 
-/-- **Heterogeneous McDiarmid bounded-differences inequality for independent random variables.**
-For mutually independent almost-everywhere measurable coordinates `(X i)_{i ∈ ι}` and measurable `f`
-with bounded differences `c i`, `ω ↦ f (X ω) - ∫ f (X) dP` has sub-Gaussian variance proxy
-`∑ i, (c i).toNNReal ^ 2 / 4`. -/
-theorem iIndepFun.hasSubgaussianMGF_of_bounded_differences {Ω ι : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {X : ∀ i, Ω → α i} (hX : ∀ i, AEMeasurable (X i) P)
-    (hindep : iIndepFun X P) {f : (∀ i, α i) → ℝ} (hf : Measurable f) (c : ι → ℝ)
-    (hbd : ∀ (i : ι) (x x' : ∀ j, α j), (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i) :
-    HasSubgaussianMGF (fun ω ↦ f (fun i ↦ X i ω) - ∫ ω', f (fun i ↦ X i ω') ∂P)
-      (∑ i, (c i).toNNReal ^ 2 / 4) P := by
-  let μ : ∀ i, Measure (α i) := fun i ↦ P.map (X i)
-  have hX_tup : AEMeasurable (fun ω i ↦ X i ω) P := aemeasurable_pi_iff.2 hX
-  have hmap : P.map (fun ω i ↦ X i ω) = Measure.pi μ := hindep.map_fun_eq_pi_map hX
-  have hmean : (∫ ω', f (fun i ↦ X i ω') ∂P) = ∫ y, f y ∂Measure.pi μ := by
-    rw [← hmap, integral_map hX_tup hf.aestronglyMeasurable]
-  have hpi : HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi μ)
-      (∑ i, (c i).toNNReal ^ 2 / 4) (P.map (fun ω i ↦ X i ω)) :=
-    hmap ▸ hasSubgaussianMGF_of_bounded_differences_pi μ f hf c hbd
-  simpa only [Function.comp_def, hmean] using HasSubgaussianMGF.of_map hX_tup hpi
-
 private theorem evariance_le_ofReal_sq_of_abs_sub_le {β : Type*} [MeasurableSpace β]
     (ν : Measure β) [IsProbabilityMeasure ν] {g : β → ℝ} (hg : Measurable g)
     {C : ℝ} (hosc : ∀ a a', |g a - g a'| ≤ C) :
@@ -319,22 +296,6 @@ theorem iIndepFun.variance_le_of_bounded_differences {Ω ι : Type*} [Measurable
     rw [← hindep.map_fun_eq_pi_map hX]
     exact variance_map hf.aemeasurable (aemeasurable_pi_iff.2 hX)
   exact hvar ▸ variance_le_of_bounded_differences_pi μ f hf c hbd
-
-/-- **Two-sided heterogeneous McDiarmid exponential tail bound.**
-For mutually independent coordinates `X i`, measurable `f` with bounded differences `c i`, and
-`0 ≤ ε`, `P.real {ω | ε ≤ |f (X ω) - ∫ f (X) dP|} ≤ 2 * exp (-ε ^ 2 / (2 * ∑ i, (c i / 2) ^ 2))`. -/
-theorem iIndepFun.measureReal_abs_sub_integral_ge_le_of_bounded_differences {Ω ι : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {X : ∀ i, Ω → α i} (hX : ∀ i, AEMeasurable (X i) P)
-    (hindep : iIndepFun X P) {f : (∀ i, α i) → ℝ} (hf : Measurable f) (c : ι → ℝ)
-    (hbd : ∀ (i : ι) (x x' : ∀ j, α j), (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i)
-    {ε : ℝ} (hε : 0 ≤ ε) :
-    P.real {ω | ε ≤ |f (fun i ↦ X i ω) - ∫ ω', f (fun i ↦ X i ω') ∂P|} ≤
-      2 * Real.exp (-ε ^ 2 / (2 * ∑ i, (c i / 2) ^ 2)) := by
-  have hc := nonneg_of_bounded_differences P X f c hbd
-  have h := two_sided_measureReal_of_hasSubgaussianMGF
-    (hindep.hasSubgaussianMGF_of_bounded_differences hX hf c hbd) hε
-  rwa [TauCeti.Probability.coe_sum_toNNReal_sq_div_four hc] at h
 
 /-- Non-vacuity witness: on a product of two uniform Bernoulli laws on `Bool`, a weighted sum has
 strictly positive variance while satisfying the heterogeneous Efron–Stein and McDiarmid bounds. -/
@@ -670,8 +631,9 @@ private theorem hasSubgaussianMGF_linear_resolventTransform_wignerMatrix [IsProb
   have hW_indep := iIndepFun_wignerSliceSample hξ hη hindep n
   have hW_meas := aemeasurable_wignerSliceSample hξ hη n
   constructor
-  · have hsub := hW_indep.hasSubgaussianMGF_of_bounded_differences hW_meas hf_meas
-      (fun _ ↦ 2 / ((n + 1 : ℝ) * |z.im|)) hf_bd
+  · have hsub := hW_indep.hasSubgaussianMGF_of_bounded_differences hW_meas f hf_meas
+      (fun _ ↦ (2 / ((n + 1 : ℝ) * |z.im|)).toNNReal) fun k s s' hss' ↦
+        (hf_bd k s s' hss').trans_eq (Real.coe_toNNReal _ (by positivity)).symm
     rw [sum_wigner_stieltjes_proxy_eq n hz] at hsub
     refine hsub.congr (.of_forall fun ω ↦ ?_); dsimp only; simp only [hf_eq]
   · have hvar := hW_indep.variance_le_of_bounded_differences hW_meas hf_meas
@@ -704,9 +666,10 @@ theorem hasSubgaussianMGF_spectralMeasure_wignerMatrix_Iic [IsProbabilityMeasure
         (wignerMatrix_isHermitian ξ η ω (n + 1)) : Measure ℝ).real (Set.Iic t) := by
     dsimp only [f]; rw [spectralMeasure_wignerOfSlices_sample_eq]
   have hsub := (iIndepFun_wignerSliceSample hξ hη hindep n).hasSubgaussianMGF_of_bounded_differences
-    (f := f) (aemeasurable_wignerSliceSample hξ hη n)
-    (measurable_spectralMeasure_wignerOfSlices_Iic n t) (fun _ ↦ 2 / (n + 1 : ℝ))
-    (fun k s s' hss' ↦ abs_spectralMeasure_wignerOfSlices_Iic_sub_le k s s' hss' t)
+    (aemeasurable_wignerSliceSample hξ hη n) f
+    (measurable_spectralMeasure_wignerOfSlices_Iic n t) (fun _ ↦ (2 / (n + 1 : ℝ)).toNNReal)
+    (fun k s s' hss' ↦ (abs_spectralMeasure_wignerOfSlices_Iic_sub_le k s s' hss' t).trans_eq
+      (Real.coe_toNNReal _ (by positivity)).symm)
   rw [sum_wigner_cdf_proxy_eq n] at hsub
   refine hsub.congr (.of_forall fun ω ↦ ?_); dsimp only; simp only [hf_eq]
 

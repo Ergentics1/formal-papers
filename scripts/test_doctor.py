@@ -146,7 +146,12 @@ class TestScaffoldAndPrHygiene(unittest.TestCase):
             repo = root / "formal-papers-2025"
             repo.mkdir()
             (repo / "LICENSE").write_text("Apache License 2.0\n", encoding="utf-8")
-            route = doctor.compute_paper_route(arxiv="2501.00102")
+            unver_route = doctor.compute_paper_route(arxiv="2501.00102")
+            with self.assertRaisesRegex(ValueError, "Refusing to scaffold unversioned arXiv paper"):
+                doctor.scaffold_paper_package(unver_route, repo)
+            with self.assertRaisesRegex(ValueError, "Unrecognized arXiv version"):
+                doctor.compute_paper_route(arxiv="2501.00102v0")
+            route = doctor.compute_paper_route(arxiv="2501.00102v1")
             with mock.patch.object(doctor, "_repo_root_if_local", return_value=None):
                 info = doctor.scaffold_paper_package(
                     route,
@@ -195,7 +200,12 @@ class TestScaffoldAndPrHygiene(unittest.TestCase):
             subprocess.run(["git", "add", "README.md"], cwd=repo, check=True)
             subprocess.run(["git", "commit", "-m", "init"], cwd=repo, check=True, capture_output=True)
 
-            route = doctor.compute_paper_route(arxiv="2501.00102")
+            unver_route = doctor.compute_paper_route(arxiv="2501.00102")
+            with self.assertRaisesRegex(ValueError, "Refusing to scaffold unversioned arXiv paper"):
+                doctor.scaffold_paper_package(unver_route, repo)
+            with self.assertRaisesRegex(ValueError, "Unrecognized arXiv version"):
+                doctor.compute_paper_route(arxiv="2501.00102v0")
+            route = doctor.compute_paper_route(arxiv="2501.00102v1")
             doctor.scaffold_paper_package(route, repo)
             pkg = repo / route.subdir
 

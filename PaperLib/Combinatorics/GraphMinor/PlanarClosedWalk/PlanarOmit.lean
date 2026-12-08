@@ -9,12 +9,13 @@ This module proves two foundational finite planar-map theorems:
 
 * `SimpleGraph.ClosedWalkGenerated.map_walkStep`: pushforward of `ClosedWalkGenerated` along any
   `WalkStep`-preserving map.
-* `SimpleGraph.IsPlanarMap.generatesClosedWalks_faces_except_one`: in any finite genus-0 planar
-  map `(G, R)`, omitting any single face `F(d₀)` still leaves a generating set of all closed walks
-  (together with singletons).
-* `SimpleGraph.IsPlanarMap.exists_of_isMinor` and `SimpleGraph.IsPlanarMap.isWagnerPlanar`: every
-  finite minor of a finite genus-0 planar map admits a genus-0 planar map, and every finite genus-0
-  planar map is Wagner-planar (`K₅` and `K₃,₃` are not minors).
+* `SimpleGraph.RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one`: in any finite
+  genus-0 planar map `(G, R)`, omitting any single face `F(d₀)` still leaves a generating set of
+  all closed walks (together with singletons).
+* `SimpleGraph.RotationScheme.IsPlanarMap.exists_of_isMinor` and
+  `SimpleGraph.RotationScheme.IsPlanarMap.isWagnerPlanar`: every finite minor of a finite genus-0
+  planar map admits a genus-0 planar map, and every finite genus-0 planar map is Wagner-planar
+  (`K₅` and `K₃,₃` are not minors).
 -/
 
 @[expose] public section
@@ -558,15 +559,16 @@ private lemma closedWalkGenerated_elim_edge [Finite V] {H : SimpleGraph V}
 /-- **Facial Generation Omitting One Face**: in any finite genus-0 planar map `(G, R)` with any
 distinguished dart `d₀`, all facial walks NOT in `d₀`'s face together with singletons generate all
 closed sequential walks of `G`. -/
-theorem IsPlanarMap.generatesClosedWalks_faces_except_one [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) (d₀ : G.Dart) :
+theorem RotationScheme.IsPlanarMap.generatesClosedWalks_faces_except_one
+    [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (d₀ : G.Dart) :
     G.GeneratesClosedWalks
       ({L | ∃ d : G.Dart, ¬ R.facePerm.SameCycle d d₀ ∧ L = R.faceWalk d} ∪
         {L | ∃ v : V, L = [v]})
       G.closedSeqWalks := by
   classical
   suffices ∀ (n : ℕ) (H : SimpleGraph V) (RH : H.RotationScheme) (d₀ : H.Dart),
-      IsPlanarMap RH → Nat.card H.edgeSet = n →
+      RH.IsPlanarMap → Nat.card H.edgeSet = n →
       H.GeneratesClosedWalks
         ({L | ∃ d : H.Dart, ¬ RH.facePerm.SameCycle d d₀ ∧ L = RH.faceWalk d} ∪
           {L | ∃ v : V, L = [v]})
@@ -600,7 +602,7 @@ theorem IsPlanarMap.generatesClosedWalks_faces_except_one [Finite V] {G : Simple
       let RH' := RH.deleteEdgeDart d₁
       let e := deleteEdgeDartEquiv H d₁.edge
       have hdel := hPH.deleteEdgeDart d₁
-      have hPH' : IsPlanarMap RH' := hdel.1
+      have hPH' : RH'.IsPlanarMap := hdel.1
       have hnotsc : ¬ RH.facePerm.SameCycle d₁ d₁.symm := mt hdel.2.mp (not_not.mpr hreach)
       have hrot1 : RH.rot d₁ ≠ d₁ := fun h ↦ hnotsc (Equiv.Perm.SameCycle.symm
         ⟨1, by rw [zpow_one]; exact h⟩)
@@ -684,11 +686,11 @@ section PlanarIsWagner
 variable {V W : Type*}
 
 /-- Restricting a finite genus-0 planar map to a vertex subset `U` when all vertices outside `U`
-are isolated preserves `IsPlanarMap`. -/
+are isolated preserves `RotationScheme.IsPlanarMap`. -/
 private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) {U : Set V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) {U : Set V}
     (hiso : ∀ v ∉ U, ∀ w : V, ¬ G.Adj v w) :
-    ∃ RU : (G.induce U).RotationScheme, IsPlanarMap RU := by
+    ∃ RU : (G.induce U).RotationScheme, RU.IsPlanarMap := by
   classical
   let eD : (G.induce U).Dart ≃ G.Dart :=
     { toFun := fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩
@@ -818,9 +820,9 @@ private lemma exists_isPlanarMap_induce_of_isolated_compl [Finite V] {G : Simple
   omega
 
 /-- Every finite minor of a finite genus-0 planar map admits a genus-0 planar map. -/
-theorem IsPlanarMap.exists_of_isMinor [Finite V] [Finite W] {G : SimpleGraph V}
-    {H : SimpleGraph W} {R : G.RotationScheme} (hP : IsPlanarMap R) (hM : IsMinor H G) :
-    ∃ RH : H.RotationScheme, IsPlanarMap RH := by
+theorem RotationScheme.IsPlanarMap.exists_of_isMinor [Finite V] [Finite W] {G : SimpleGraph V}
+    {H : SimpleGraph W} {R : G.RotationScheme} (hP : R.IsPlanarMap) (hM : IsMinor H G) :
+    ∃ RH : H.RotationScheme, RH.IsPlanarMap := by
   classical
   obtain ⟨B, hBne, hBconn, hBdisj, hBadj⟩ := (isMinor_iff H G).mp hM
   let U : Set V := ⋃ w : W, B w
@@ -904,7 +906,7 @@ private lemma permOrbitCount_mul_le_card_dart [Finite W] {H : SimpleGraph W}
 
 /-- `K₅` does not admit a finite genus-0 planar map. -/
 private lemma not_isPlanarMap_K5 :
-    ¬ ∃ R : (completeGraph (Fin 5)).RotationScheme, IsPlanarMap R := by
+    ¬ ∃ R : (completeGraph (Fin 5)).RotationScheme, R.IsPlanarMap := by
   rintro ⟨R, hP⟩
   let K5 := completeGraph (Fin 5)
   have h2 : K5.IsVertexConnected 2 := by
@@ -960,7 +962,7 @@ private lemma not_isPlanarMap_K5 :
 
 /-- `K₃,₃` does not admit a finite genus-0 planar map. -/
 private lemma not_isPlanarMap_K33 :
-    ¬ ∃ R : (completeBipartiteGraph (Fin 3) (Fin 3)).RotationScheme, IsPlanarMap R := by
+    ¬ ∃ R : (completeBipartiteGraph (Fin 3) (Fin 3)).RotationScheme, R.IsPlanarMap := by
   rintro ⟨R, hP⟩
   let K33 := completeBipartiteGraph (Fin 3) (Fin 3)
   have h2 : K33.IsVertexConnected 2 := by
@@ -1103,8 +1105,8 @@ private lemma not_isPlanarMap_K33 :
 
 /-- **Converse Half of Wagner's Theorem**: every finite genus-0 planar map `(G, R)` is
 Wagner-planar (`K₅` and `K₃,₃` are not minors of `G`). -/
-theorem IsPlanarMap.isWagnerPlanar [Finite V] {G : SimpleGraph V}
-    {R : G.RotationScheme} (hP : IsPlanarMap R) : G.IsWagnerPlanar :=
+theorem RotationScheme.IsPlanarMap.isWagnerPlanar [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) : G.IsWagnerPlanar :=
   ⟨fun hK5 ↦ not_isPlanarMap_K5 (hP.exists_of_isMinor hK5),
     fun hK33 ↦ not_isPlanarMap_K33 (hP.exists_of_isMinor hK33)⟩
 

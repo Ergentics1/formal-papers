@@ -68,6 +68,7 @@ self-loops unless excluded explicitly) on arbitrary and finite vertex types:
 
 open Finset Function
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -170,7 +171,7 @@ theorem arcCount_tensorProd [Fintype V] [Fintype W] (D : Digraph V) (E : Digraph
 /-- Entrywise Kronecker product formula for `(D.tensorProd E).adjMatrix R`. -/
 theorem adjMatrix_tensorProd_apply (D : Digraph V) (E : Digraph W) (R : Type*)
     [MulZeroOneClass R] (p q : V × W) :
-    (D.tensorProd E).adjMatrix R p q = D.adjMatrix R p.1 q.1 * E.adjMatrix R p.2 q.2 := by
+    adjMatrix (D.tensorProd E) R p q = adjMatrix D R p.1 q.1 * adjMatrix E R p.2 q.2 := by
   classical
   simp only [adjMatrix_apply, tensorProd_adj]
   by_cases h1 : D.Adj p.1 q.1 <;> by_cases h2 : E.Adj p.2 q.2 <;> simp [h1, h2]
@@ -587,7 +588,7 @@ def finWalkEndpointsEquivArrowWalk (D : Digraph V) (m : ℕ) (s t : V) :
 `w : D.FinWalk m` from `s` to `t`. -/
 theorem adjMatrix_pow_apply_eq_card_finWalk [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [Semiring R] (m : ℕ) (s t : V) :
-    (D.adjMatrix R ^ m) s t =
+    (adjMatrix D R ^ m) s t =
       (Fintype.card { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } : R) := by
   rw [D.adjMatrix_pow_apply_eq_card_walk R m s t,
     Fintype.card_congr (D.finWalkEndpointsEquivArrowWalk m s t).symm]
@@ -596,7 +597,7 @@ theorem adjMatrix_pow_apply_eq_card_finWalk [Fintype V] [DecidableEq V] (D : Dig
 `FinWalk`s from `s` to `t`. -/
 theorem adjMatrix_pow_apply_nat_eq_card_finWalk [Fintype V] [DecidableEq V] (D : Digraph V)
     (m : ℕ) (s t : V) :
-    (D.adjMatrix ℕ ^ m) s t =
+    (adjMatrix D ℕ ^ m) s t =
       Fintype.card { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } := by
   simpa using D.adjMatrix_pow_apply_eq_card_finWalk ℕ m s t
 
@@ -604,12 +605,12 @@ theorem adjMatrix_pow_apply_nat_eq_card_finWalk [Fintype V] [DecidableEq V] (D :
 length `m` in `D`. -/
 theorem trace_adjMatrix_pow_eq_sum_card_closedFinWalk [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [Semiring R] (m : ℕ) :
-    Matrix.trace (D.adjMatrix R ^ m) =
+    Matrix.trace (adjMatrix D R ^ m) =
       ∑ v : V, (Fintype.card { w : D.FinWalk m // w 0 = v ∧ w (Fin.last m) = v } : R) := by
   simp only [Matrix.trace, Matrix.diag_apply, adjMatrix_pow_apply_eq_card_finWalk]
 
 /-- Total count of length-`m` indexed walks decomposed by initial and terminal vertices, matching
-the grand sum of entries of `D.adjMatrix ℕ ^ m`. -/
+the grand sum of entries of `adjMatrix D ℕ ^ m`. -/
 theorem card_finWalk_eq_sum_endpoints [Fintype V] [DecidableEq V] (D : Digraph V) (m : ℕ) :
     Fintype.card (D.FinWalk m) =
       ∑ s : V, ∑ t : V, Fintype.card { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } := by
@@ -815,22 +816,22 @@ theorem card_finWalk_tensorProd_endpoints [Fintype V] [Fintype W] [DecidableEq V
   rw [Fintype.card_congr (tensorProdFinWalkEndpointsEquiv D E m p q), Fintype.card_prod]
 
 /-- Entry `(p, q)` of `(D.tensorProd E).adjMatrix R ^ m` equals
-`(D.adjMatrix R ^ m) p.1 q.1 * (E.adjMatrix R ^ m) p.2 q.2` over any semiring `R`. -/
+`(adjMatrix D R ^ m) p.1 q.1 * (adjMatrix E R ^ m) p.2 q.2` over any semiring `R`. -/
 theorem adjMatrix_tensorProd_pow_apply [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
     (D : Digraph V) (E : Digraph W) (R : Type*) [Semiring R] (m : ℕ) (p q : V × W) :
-    ((D.tensorProd E).adjMatrix R ^ m) p q =
-      (D.adjMatrix R ^ m) p.1 q.1 * (E.adjMatrix R ^ m) p.2 q.2 := by
+    (adjMatrix (D.tensorProd E) R ^ m) p q =
+      (adjMatrix D R ^ m) p.1 q.1 * (adjMatrix E R ^ m) p.2 q.2 := by
   rw [(D.tensorProd E).adjMatrix_pow_apply_eq_card_finWalk R m p q,
     D.adjMatrix_pow_apply_eq_card_finWalk R m p.1 q.1,
     E.adjMatrix_pow_apply_eq_card_finWalk R m p.2 q.2,
     card_finWalk_tensorProd_endpoints, Nat.cast_mul]
 
 /-- The trace of `(D.tensorProd E).adjMatrix R ^ m` equals the product of the traces of
-`D.adjMatrix R ^ m` and `E.adjMatrix R ^ m` over any semiring `R`. -/
+`adjMatrix D R ^ m` and `adjMatrix E R ^ m` over any semiring `R`. -/
 theorem trace_adjMatrix_tensorProd_pow [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
     (D : Digraph V) (E : Digraph W) (R : Type*) [Semiring R] (m : ℕ) :
-    Matrix.trace ((D.tensorProd E).adjMatrix R ^ m) =
-      Matrix.trace (D.adjMatrix R ^ m) * Matrix.trace (E.adjMatrix R ^ m) := by
+    Matrix.trace (adjMatrix (D.tensorProd E) R ^ m) =
+      Matrix.trace (adjMatrix D R ^ m) * Matrix.trace (adjMatrix E R ^ m) := by
   simp only [Matrix.trace, Matrix.diag_apply, adjMatrix_tensorProd_pow_apply,
     Fintype.sum_prod_type, Finset.sum_mul_sum]
 
@@ -982,9 +983,9 @@ theorem card_finWalk_endpoints_directedCycleTwo_tensorProd_finThreeCycle :
 /-- Real adjacency matrix power witnesses at `(0, 0)` for
 `directedCycleTwo.tensorProd finThreeCycle` at lengths `2`, `3`, and `6`. -/
 theorem adjMatrix_pow_directedCycleTwo_tensorProd_finThreeCycle :
-    ((directedCycleTwo.tensorProd finThreeCycle).adjMatrix ℝ ^ 2) (0, 0) (0, 0) = 0 ∧
-      ((directedCycleTwo.tensorProd finThreeCycle).adjMatrix ℝ ^ 3) (0, 0) (0, 0) = 0 ∧
-      ((directedCycleTwo.tensorProd finThreeCycle).adjMatrix ℝ ^ 6) (0, 0) (0, 0) = 1 := by
+    (adjMatrix (directedCycleTwo.tensorProd finThreeCycle) ℝ ^ 2) (0, 0) (0, 0) = 0 ∧
+      (adjMatrix (directedCycleTwo.tensorProd finThreeCycle) ℝ ^ 3) (0, 0) (0, 0) = 0 ∧
+      (adjMatrix (directedCycleTwo.tensorProd finThreeCycle) ℝ ^ 6) (0, 0) (0, 0) = 1 := by
   obtain ⟨h2, h3, h6⟩ := card_finWalk_endpoints_directedCycleTwo_tensorProd_finThreeCycle
   rw [adjMatrix_pow_apply_eq_card_finWalk, adjMatrix_pow_apply_eq_card_finWalk,
     adjMatrix_pow_apply_eq_card_finWalk, h2, h3, h6]

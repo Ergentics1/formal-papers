@@ -484,8 +484,9 @@ theorem isGuardSecureDominatingSet_coe_iff [DecidableEq V] (G : SimpleGraph V) (
     subst hvv'
     exact ⟨u, hu, hadj, by simpa [Finset.coe_insert, Finset.coe_erase] using hdom'⟩
   · intro h
-    have hdom : G.IsDominatingSet (S : Set V) := fun v hv ↦
-      let ⟨u, hu, hadj, _⟩ := h v hv; ⟨u, hu, hadj.symm⟩
+    have hdom : G.IsDominatingSet (S : Set V) :=
+      isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦
+        let ⟨u, hu, hadj, _⟩ := h v hv; ⟨u, hu, hadj.symm⟩
     refine ⟨hdom, fun v hv ↦ ?_⟩
     obtain ⟨u, hu, hadj, hdom'⟩ := h v hv
     exact ⟨insert v ((S : Set V) \ {u}), ⟨hdom,
@@ -861,7 +862,7 @@ theorem eternalDominationNumber_le_of_clique_cover [Fintype V] {ι : Type*} [Fin
     apply Subtype.ext; by_contra hne
     exact Set.disjoint_left.mp (hDdisj hne) (hf k₁) (heq ▸ hf k₂)
   have hdom_range : ∀ {f : κ → V}, (∀ k : κ, f k ∈ D k.1) → G.IsDominatingSet (Set.range f) :=
-    fun {f} hf v hv ↦ by
+    fun {f} hf ↦ isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ by
       obtain ⟨i, hvi⟩ := hDcov v
       let k : κ := ⟨i, ⟨v, hvi⟩⟩
       exact ⟨f k, ⟨k, rfl⟩, hDclique i hvi (hf k) fun heq ↦ hv ⟨k, heq.symm⟩⟩
@@ -1104,7 +1105,7 @@ theorem IsFoolproofEternalDominatingFamily.isSetEternalDominatingFamily {G : Sim
     {ℱ : Set (Set V)} (hℱ : G.IsFoolproofEternalDominatingFamily ℱ) :
     G.IsSetEternalDominatingFamily ℱ := by
   refine ⟨hℱ.1, hℱ.2.1, fun S hS v hv ↦ ?_⟩
-  obtain ⟨w, hw, hadj⟩ := hℱ.2.1 S hS v hv
+  obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp (hℱ.2.1 S hS) v).resolve_left hv
   have hmem' : insert v (S \ {w}) ∈ ℱ := hℱ.2.2 S hS v hv w hw hadj
   exact ⟨insert v (S \ {w}), hmem',
     ⟨hℱ.2.1 S hS, hℱ.2.1 _ hmem', ⟨w, hw, v, hv, hadj.symm, rfl⟩⟩, Set.mem_insert v _⟩
@@ -1246,7 +1247,9 @@ theorem isDominatingSet_of_card_sub_minDegree_le [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {S : Finset V} (hcard : Fintype.card V - G.minDegree ≤ S.card) :
     G.IsDominatingSet (S : Set V) := by
   classical
-  intro u hu
+  rw [isDominatingSet_iff]
+  intro u
+  refine or_iff_not_imp_left.mpr fun hu ↦ ?_
   by_contra hno
   push Not at hno
   have hsub : insert u (G.neighborFinset u) ⊆ Finset.univ \ S := fun w hw ↦
@@ -1298,8 +1301,8 @@ theorem foolproofEternalDominationNumber_top [Fintype V] [Nonempty V] :
   let ℱ : Set (Set V) := {T | ∃ u : V, T = {u}}
   have hℱ : (⊤ : SimpleGraph V).IsFoolproofEternalDominatingFamily ℱ := by
     refine ⟨⟨{v₀}, v₀, rfl⟩, ?_, ?_⟩
-    · rintro _ ⟨u, rfl⟩ x hx
-      exact ⟨u, rfl, hx⟩
+    · rintro _ ⟨u, rfl⟩
+      exact isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ⟨u, rfl, hx⟩
     · rintro _ ⟨u, rfl⟩ v _ w hw _
       obtain rfl : w = u := by simpa using hw
       exact ⟨v, by ext x; simp⟩
@@ -1322,7 +1325,9 @@ theorem guardSecureDominationNumber_bot [Fintype V] :
   obtain ⟨S, hS, hcard⟩ :=
     (⊥ : SimpleGraph V).exists_isGuardSecureDominatingSet_card_eq_guardSecureDominationNumber
   have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu; obtain ⟨v, _, hadj⟩ := hS.isDominatingSet u hu; exact (bot_adj u v).mp hadj
+    by_contra hu
+    obtain ⟨v, _, hadj⟩ := (isDominatingSet_iff.mp hS.isDominatingSet u).resolve_left hu
+    exact (bot_adj u v).mp hadj
   rw [← hcard, huniv, Finset.card_univ]
 
 /-- The edgeless graph $\overline{K_V}$ on a finite vertex type `V` has foolproof eternal
@@ -1380,10 +1385,10 @@ theorem foolproofEternalDominationNumber_pathGraph_four :
           · simp [hxc, hxa]
       rwa [heq] at h'
     have h01 : ({0, 1} : Set (Fin 4)) ∉ ℱ := fun hm ↦ by
-      obtain ⟨v, hv, hadj⟩ := hℱ.2.1 _ hm 3 (by decide)
+      obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp (hℱ.2.1 _ hm) 3).resolve_left (by decide)
       rcases hv with rfl | rfl <;> revert hadj <;> decide
     have h23 : ({2, 3} : Set (Fin 4)) ∉ ℱ := fun hm ↦ by
-      obtain ⟨v, hv, hadj⟩ := hℱ.2.1 _ hm 0 (by decide)
+      obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp (hℱ.2.1 _ hm) 0).resolve_left (by decide)
       rcases hv with rfl | rfl <;> revert hadj <;> decide
     have h02 : ({0, 2} : Set (Fin 4)) ∉ ℱ := fun hm ↦
       h01 (hslide hm (by decide) (by decide) (by decide))

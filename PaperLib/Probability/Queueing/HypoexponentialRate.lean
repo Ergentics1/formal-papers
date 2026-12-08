@@ -90,11 +90,11 @@ lemma l1OpNorm_eq_sup_sum (M : Matrix m n ℝ) :
   rw [l1OpNorm_def, transpose_transpose]
 
 /-- Nonnegativity of `Matrix.linftyOpNorm`. -/
-lemma linftyOpNorm_nonneg (M : Matrix m n ℝ) : 0 ≤ M.linftyOpNorm := by
+@[simp] lemma linftyOpNorm_nonneg (M : Matrix m n ℝ) : 0 ≤ M.linftyOpNorm := by
   exact norm_nonneg M
 
 /-- Nonnegativity of `Matrix.l1OpNorm`. -/
-lemma l1OpNorm_nonneg (M : Matrix m n ℝ) : 0 ≤ M.l1OpNorm := Mᵀ.linftyOpNorm_nonneg
+@[simp] lemma l1OpNorm_nonneg (M : Matrix m n ℝ) : 0 ≤ M.l1OpNorm := Mᵀ.linftyOpNorm_nonneg
 
 private lemma abs_apply_le_l1OpNorm (M : Matrix m n ℝ) (i : m) (j : n) : |M i j| ≤ M.l1OpNorm := by
   exact (Real.norm_eq_abs (Mᵀ j i)).symm.trans_le (Matrix.norm_apply_le_linfty_opNorm Mᵀ j i)

@@ -16,7 +16,7 @@ Kruskal's greedy algorithm on `SimpleGraph V`:
 
 * **Graphic matroids**: `SimpleGraph.graphicMatroid` builds the finitary cycle matroid `M(G)` on
   `Sym2 V` with ground set `G.edgeSet` and acyclic edge subsets as independent sets, identifying
-  bases with `SimpleGraph.IsSpanningForest` and `SimpleGraph.IsSpanningTree`.
+  bases with `SimpleGraph.IsSpanningForest` and `PaperLib.SimpleGraph.IsSpanningTree`.
 * **Finite rank**: on finite vertex sets, acyclic `A` obeys `A.card + c(V, A) = |V|`, and every `F
   : Finset (Sym2 V)` obeys `G.graphicMatroid.finsetRk F + c(V, F ∩ E(G)) = |V|`.
 * **Cut–cycle duality and MST optimality**: in any finite tree `H`, `s(x, y)` lies on the unique
@@ -29,12 +29,13 @@ Kruskal's greedy algorithm on `SimpleGraph V`:
 ## Main declarations
 
 * `SimpleGraph.graphicMatroid`, `SimpleGraph.instFinitaryGraphicMatroid`,
-  `SimpleGraph.IsSpanningForest`, `SimpleGraph.IsSpanningTree`,
+  `SimpleGraph.IsSpanningForest`, `PaperLib.SimpleGraph.IsSpanningTree`,
   `SimpleGraph.graphicMatroid_isBase_iff`, `SimpleGraph.Connected.graphicMatroid_isBase_iff`.
 * `SimpleGraph.card_add_card_connectedComponent_fromEdgeSet`,
   `SimpleGraph.finsetRk_graphicMatroid_add_card_connectedComponent`,
   `SimpleGraph.card_add_card_connectedComponent_of_graphicMatroid_isBase`,
-  `SimpleGraph.Connected.finsetRk_graphicMatroid_edgeFinset`, `SimpleGraph.IsSpanningTree.card_eq`.
+  `SimpleGraph.Connected.finsetRk_graphicMatroid_edgeFinset`,
+  `PaperLib.SimpleGraph.IsSpanningTree.card_eq`.
 * `SimpleGraph.IsTree.mem_edges_iff_crosses_edgeSide`,
   `SimpleGraph.IsTree.fromEdgeSet_insert_sdiff_singleton`,
   `SimpleGraph.spanning_tree_cut_cycle_optimality_tfae`,
@@ -53,7 +54,17 @@ Kruskal's greedy algorithm on `SimpleGraph V`:
 
 open scoped BigOperators
 
+namespace PaperLib.SimpleGraph
+
+/-- `T` is a *spanning tree* of `G` if `T ⊆ G.edgeSet` and `(fromEdgeSet T).IsTree`. -/
+def IsSpanningTree {V : Type*} (G : _root_.SimpleGraph V) (T : Set (Sym2 V)) : Prop :=
+  T ⊆ G.edgeSet ∧ (_root_.SimpleGraph.fromEdgeSet T).IsTree
+
+end PaperLib.SimpleGraph
+
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph
 
 /-! ### Finite forest identity and finite character of acyclicity -/
 
@@ -210,28 +221,42 @@ theorem isSpanningForest_def (G : SimpleGraph V) (T : Set (Sym2 V)) : G.IsSpanni
     G.IsSpanningForest T ↔
       T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsAcyclic ∧ (fromEdgeSet T).Reachable = G.Reachable := Iff.rfl
 
-/-- `T` is a *spanning tree* of `G` if `T ⊆ G.edgeSet` and `(fromEdgeSet T).IsTree`. -/
-def IsSpanningTree (G : SimpleGraph V) (T : Set (Sym2 V)) : Prop :=
-  T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree
-
-/-- Definitional equality for `SimpleGraph.IsSpanningTree`. -/
+/-- Definitional equality for `PaperLib.SimpleGraph.IsSpanningTree`. -/
 theorem isSpanningTree_def (G : SimpleGraph V) (T : Set (Sym2 V)) :
-    G.IsSpanningTree T = (T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree) := rfl
+    IsSpanningTree G T = (T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree) := rfl
 
-/-- Characterization of `G.IsSpanningTree T` as edge inclusion together with `IsTree`. -/
+/-- Characterization of `PaperLib.SimpleGraph.IsSpanningTree G T` as edge inclusion together with
+`IsTree`. -/
 @[simp, grind =] theorem isSpanningTree_iff {G : SimpleGraph V} {T : Set (Sym2 V)} :
-    G.IsSpanningTree T ↔ T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree := Iff.rfl
+    IsSpanningTree G T ↔ T ⊆ G.edgeSet ∧ (fromEdgeSet T).IsTree := Iff.rfl
+
+end GraphicMatroid
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
 
 /-- Any graph admitting a spanning tree is connected. -/
-theorem IsSpanningTree.connected_graph {G : SimpleGraph V} {T : Set (Sym2 V)}
-    (hT : G.IsSpanningTree T) : G.Connected := hT.2.connected.mono (fromEdgeSet_le_of_subset hT.1)
+theorem IsSpanningTree.connected_graph {V : Type*} {G : _root_.SimpleGraph V} {T : Set (Sym2 V)}
+    (hT : IsSpanningTree G T) : G.Connected :=
+  hT.2.connected.mono (fromEdgeSet_le_of_subset hT.1)
 
 /-- Every spanning tree of `G` is a maximal spanning forest of `G`. -/
-theorem IsSpanningTree.isSpanningForest {G : SimpleGraph V} {T : Set (Sym2 V)}
-    (hT : G.IsSpanningTree T) : G.IsSpanningForest T := by
+theorem IsSpanningTree.isSpanningForest {V : Type*} {G : _root_.SimpleGraph V} {T : Set (Sym2 V)}
+    (hT : IsSpanningTree G T) : G.IsSpanningForest T := by
   refine ⟨hT.1, hT.2.isAcyclic, ?_⟩
   rw [(preconnected_iff_reachable_eq_top _).mp hT.2.connected.preconnected,
     (preconnected_iff_reachable_eq_top G).mp hT.connected_graph.preconnected]
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph
+
+section GraphicMatroid
+variable {V : Type*}
 
 /-- Bases of `G.graphicMatroid` are the acyclic `T ⊆ G.edgeSet` preserving `Reachable`. -/
 @[simp, grind =] theorem graphicMatroid_isBase_iff (G : SimpleGraph V) {T : Set (Sym2 V)} :
@@ -275,7 +300,7 @@ theorem graphicMatroid_isBase_iff_forall_adj_existsUnique_path (G : SimpleGraph 
 
 /-- When `G` is connected, maximal spanning forests of `G` coincide with spanning trees of `G`. -/
 theorem Connected.isSpanningForest_iff_isSpanningTree {G : SimpleGraph V} (hG : G.Connected)
-    {T : Set (Sym2 V)} : G.IsSpanningForest T ↔ G.IsSpanningTree T := by
+    {T : Set (Sym2 V)} : G.IsSpanningForest T ↔ IsSpanningTree G T := by
   have := hG.nonempty
   refine ⟨fun ⟨hTG, hA, hr⟩ ↦ ⟨hTG, ⟨Connected.mk ?_, hA⟩⟩, IsSpanningTree.isSpanningForest⟩
   rw [preconnected_iff_reachable_eq_top, hr, ← preconnected_iff_reachable_eq_top]
@@ -283,7 +308,7 @@ theorem Connected.isSpanningForest_iff_isSpanningTree {G : SimpleGraph V} (hG : 
 
 /-- When `G` is connected, bases of `G.graphicMatroid` are precisely spanning trees of `G`. -/
 theorem Connected.graphicMatroid_isBase_iff_isSpanningTree {G : SimpleGraph V} (hG : G.Connected)
-    {T : Set (Sym2 V)} : G.graphicMatroid.IsBase T ↔ G.IsSpanningTree T :=
+    {T : Set (Sym2 V)} : G.graphicMatroid.IsBase T ↔ IsSpanningTree G T :=
   G.graphicMatroid_isBase_iff_isSpanningForest.trans hG.isSpanningForest_iff_isSpanningTree
 
 /-- When `G` is connected, `G.graphicMatroid.IsBase T` holds iff `T ⊆ G.edgeSet` and `IsTree`. -/
@@ -391,16 +416,29 @@ theorem Connected.card_of_graphicMatroid_isBase [Fintype V] {G : SimpleGraph V}
     T.card = Fintype.card V - 1 :=
   Nat.eq_sub_of_add_eq (hG.card_add_one_of_graphicMatroid_isBase hT)
 
+end GraphicMatroidRank
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
+
 /-- Every finite spanning tree `T` of `G` on `[Fintype V]` satisfies `T.card + 1 = |V|`. -/
-theorem IsSpanningTree.card_add_one [Fintype V] {G : SimpleGraph V} {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) : T.card + 1 = Fintype.card V :=
+theorem IsSpanningTree.card_add_one {V : Type*} [Fintype V] {G : _root_.SimpleGraph V}
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) : T.card + 1 = Fintype.card V :=
   hT.connected_graph.card_add_one_of_graphicMatroid_isBase
     (hT.connected_graph.graphicMatroid_isBase_iff_isSpanningTree.mpr hT)
 
 /-- Every finite spanning tree `T` of `G` on `[Fintype V]` has size `Fintype.card V - 1`. -/
-theorem IsSpanningTree.card_eq [Fintype V] {G : SimpleGraph V} {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) : T.card = Fintype.card V - 1 := Nat.eq_sub_of_add_eq hT.card_add_one
-end GraphicMatroidRank
+theorem IsSpanningTree.card_eq {V : Type*} [Fintype V] {G : _root_.SimpleGraph V}
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) : T.card = Fintype.card V - 1 :=
+  Nat.eq_sub_of_add_eq hT.card_add_one
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph
 
 /-! ### Cut–cycle duality, tree exchange, and MST optimality characterizations -/
 
@@ -453,12 +491,22 @@ theorem IsTree.fromEdgeSet_insert_sdiff_singleton [Finite V] {T : Set (Sym2 V)}
     Set.ncard_sdiff_singleton_add_one (hedgeT ▸ p.edges_subset_edgeSet hf) hTfin, ← hedgeT]
   exact hT.ncard_edgeSet_add_one
 
+end CutCycleExchange
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
+
+section CutCycleExchange
+variable {V K : Type*}
+
 /-- `Finset`-level spanning tree exchange `(T \ {f}) ∪ {s(u, v)}` along `f ∈ p.edges`. -/
 theorem IsSpanningTree.sdiff_singleton_union_singleton_of_mem_edges [Finite V] [DecidableEq V]
-    {G : SimpleGraph V} {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T) {u v : V}
+    {G : _root_.SimpleGraph V} {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) {u v : V}
     (huv : G.Adj u v) (heT : s(u, v) ∉ T) {p : (fromEdgeSet (T : Set _)).Walk u v}
     (hp : p.IsPath) {f : Sym2 V} (hf : f ∈ p.edges) :
-    G.IsSpanningTree (((T \ {f}) ∪ {s(u, v)} : Finset (Sym2 V)) : Set (Sym2 V)) := by
+    IsSpanningTree G (((T \ {f}) ∪ {s(u, v)} : Finset (Sym2 V)) : Set (Sym2 V)) := by
   have hcoe : (((T \ {f}) ∪ {s(u, v)} : Finset (Sym2 V)) : Set (Sym2 V)) =
       insert s(u, v) ((T : Set (Sym2 V)) \ {f}) := by ext g; simp [Or.comm]
   rw [hcoe]; exact ⟨Set.insert_subset (G.mem_edgeSet.mpr huv) (Set.sdiff_subset.trans hT.1),
@@ -467,10 +515,10 @@ theorem IsSpanningTree.sdiff_singleton_union_singleton_of_mem_edges [Finite V] [
 
 /-- `Finset`-level spanning tree exchange `(T \ {s(x, y)}) ∪ {e}` across `edgeSide x y`. -/
 theorem IsSpanningTree.sdiff_singleton_union_singleton_of_crosses_edgeSide [Fintype V]
-    [DecidableEq V] {G : SimpleGraph V} {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T) {x y : V}
-    (hf : s(x, y) ∈ T) {e : Sym2 V} (heG : e ∈ G.edgeSet) (heT : e ∉ T)
+    [DecidableEq V] {G : _root_.SimpleGraph V} {T : Finset (Sym2 V)} (hT : IsSpanningTree G T)
+    {x y : V} (hf : s(x, y) ∈ T) {e : Sym2 V} (heG : e ∈ G.edgeSet) (heT : e ∉ T)
     (hcr : e.Crosses ((fromEdgeSet (T : Set _)).edgeSide x y)) :
-    G.IsSpanningTree (((T \ {s(x, y)}) ∪ {e} : Finset (Sym2 V)) : Set (Sym2 V)) := by
+    IsSpanningTree G (((T \ {s(x, y)}) ∪ {e} : Finset (Sym2 V)) : Set (Sym2 V)) := by
   have hadjT : (fromEdgeSet (T : Set (Sym2 V))).Adj x y := by
     rw [← mem_edgeSet, edgeSet_fromEdgeSet_of_subset hT.1]; exact hf
   induction e using Sym2.inductionOn with | _ u v =>
@@ -479,8 +527,8 @@ theorem IsSpanningTree.sdiff_singleton_union_singleton_of_crosses_edgeSide [Fint
       ((hT.2.mem_edges_iff_crosses_edgeSide hadjT hp).mpr hcr)
 
 /-- Cycle optimality over `G.edgeSet \ T` is equivalent to quantifying over all `G.Adj u v`. -/
-theorem IsSpanningTree.forall_sdiff_mem_edges_le_iff {G : SimpleGraph V} {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) [Preorder K] (c : Sym2 V → K) :
+theorem IsSpanningTree.forall_sdiff_mem_edges_le_iff {G : _root_.SimpleGraph V}
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) [Preorder K] (c : Sym2 V → K) :
     (∀ ⦃u v : V⦄, s(u, v) ∈ G.edgeSet \ (T : Set _) →
         ∀ p : (fromEdgeSet (T : Set _)).Walk u v, p.IsPath → ∀ f ∈ p.edges, c f ≤ c s(u, v)) ↔
       ∀ ⦃u v : V⦄, G.Adj u v →
@@ -494,6 +542,16 @@ theorem IsSpanningTree.forall_sdiff_mem_edges_le_iff {G : SimpleGraph V} {T : Fi
     rw [hp_eq] at hf; obtain rfl : f = s(u, v) := by simpa using hf
     exact le_rfl
   · exact h ⟨G.mem_edgeSet.mpr hadj, heT⟩ p hp f hf
+
+end CutCycleExchange
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph
+
+section CutCycleExchange
+variable {V K : Type*}
 
 /-- Equivalence between cycle (path-max) optimality and fundamental cut optimality. -/
 theorem spanning_tree_cycle_iff_cut_optimality [Fintype V] {G : SimpleGraph V} [Preorder K]
@@ -526,11 +584,11 @@ variable {V K : Type*} {G : SimpleGraph V} [AddCommGroup K] [LinearOrder K] [IsO
 theorem spanning_tree_min_cost_iff_cut_optimality [Fintype V] (c : Sym2 V → K)
     {T : Finset (Sym2 V)} (hTG : (T : Set (Sym2 V)) ⊆ G.edgeSet)
     (hT : (fromEdgeSet (T : Set (Sym2 V))).IsTree) :
-    (∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ↔
+    (∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ↔
       ∀ ⦃x y : V⦄, s(x, y) ∈ T → ∀ e ∈ G.edgeSet,
         e.Crosses ((fromEdgeSet (T : Set _)).edgeSide x y) → c s(x, y) ≤ c e := by
   classical
-  have hST : G.IsSpanningTree T := ⟨hTG, hT⟩; have hedgeT := edgeSet_fromEdgeSet_of_subset hTG
+  have hST : IsSpanningTree G T := ⟨hTG, hT⟩; have hedgeT := edgeSet_fromEdgeSet_of_subset hTG
   refine ⟨fun hopt ↦ (spanning_tree_cycle_iff_cut_optimality c hTG hT).mp
       fun u v huv p hp f hf ↦ ?_, fun hcut T' hT' ↦ ?_⟩
   · have hfT : f ∈ T := Finset.mem_coe.mp (hedgeT ▸ p.edges_subset_edgeSet hf)
@@ -541,7 +599,7 @@ theorem spanning_tree_min_cost_iff_cut_optimality [Fintype V] (c : Sym2 V → K)
     rw [← Finset.add_sum_erase T c hfT, hTeq,
       Finset.sum_insert (fun h ↦ huv.2 (Finset.mem_of_mem_erase h))] at hle
     exact le_of_add_le_add_right hle
-  · suffices ∀ n : ℕ, ∀ U : Finset (Sym2 V), G.IsSpanningTree U → (T \ U).card = n →
+  · suffices ∀ n : ℕ, ∀ U : Finset (Sym2 V), IsSpanningTree G U → (T \ U).card = n →
         ∑ g ∈ T, c g ≤ ∑ g ∈ U, c g from this (T \ T').card T' hT' rfl
     intro n; induction n with
     | zero =>
@@ -588,7 +646,7 @@ theorem spanning_tree_min_cost_iff_cut_optimality [Fintype V] (c : Sym2 V → K)
 theorem spanning_tree_min_cost_iff_cycle_optimality [Finite V] (c : Sym2 V → K)
     {T : Finset (Sym2 V)} (hTG : (T : Set (Sym2 V)) ⊆ G.edgeSet)
     (hT : (fromEdgeSet (T : Set (Sym2 V))).IsTree) :
-    (∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ↔
+    (∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ↔
       ∀ ⦃u v : V⦄, s(u, v) ∈ G.edgeSet \ (T : Set _) →
         ∀ p : (fromEdgeSet (T : Set _)).Walk u v, p.IsPath → ∀ f ∈ p.edges, c f ≤ c s(u, v) := by
   let _ := Fintype.ofFinite V
@@ -599,7 +657,7 @@ theorem spanning_tree_min_cost_iff_cycle_optimality [Finite V] (c : Sym2 V → K
 theorem spanning_tree_cut_cycle_optimality_tfae [Fintype V] (c : Sym2 V → K)
     {T : Finset (Sym2 V)} (hTG : (T : Set (Sym2 V)) ⊆ G.edgeSet)
     (hT : (fromEdgeSet (T : Set (Sym2 V))).IsTree) :
-    [∀ T' : Finset (Sym2 V), G.IsSpanningTree T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e,
+    [∀ T' : Finset (Sym2 V), IsSpanningTree G T' → ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e,
       ∀ ⦃u v : V⦄, s(u, v) ∈ G.edgeSet \ (T : Set _) →
         ∀ p : (fromEdgeSet (T : Set _)).Walk u v, p.IsPath → ∀ f ∈ p.edges, c f ≤ c s(u, v),
       ∀ ⦃x y : V⦄, s(x, y) ∈ T → ∀ e ∈ G.edgeSet,
@@ -791,7 +849,7 @@ theorem isSpanningForest_kruskalFinset (G : SimpleGraph V) [Fintype G.edgeSet]
 
 /-- When `G` is connected, `G.kruskalFinset τ` is a spanning tree of `G`. -/
 theorem Connected.isSpanningTree_kruskalFinset {G : SimpleGraph V} [Fintype G.edgeSet]
-    (hG : G.Connected) (τ : Fin m ≃ ↥G.edgeFinset) : G.IsSpanningTree (G.kruskalFinset τ) :=
+    (hG : G.Connected) (τ : Fin m ≃ ↥G.edgeFinset) : IsSpanningTree G (G.kruskalFinset τ) :=
   hG.isSpanningForest_iff_isSpanningTree.mp (G.isSpanningForest_kruskalFinset τ)
 
 /-- When `G` is connected on `[Fintype V]`, `(G.kruskalFinset τ).card + 1 = Fintype.card V`. -/
@@ -854,7 +912,7 @@ theorem sum_kruskalFinset_le_sum_of_isSpanningForest (G : SimpleGraph V) [Fintyp
 `∑ e ∈ T', c e` over all spanning trees `T'` of `G`. -/
 theorem Connected.sum_kruskalFinset_le_sum_of_isSpanningTree {G : SimpleGraph V}
     [Fintype G.edgeSet] (hG : G.Connected) {c : Sym2 V → K} {τ : Fin m ≃ ↥G.edgeFinset}
-    (hcτ : Monotone (fun i ↦ c (τ i))) {T' : Finset (Sym2 V)} (hT' : G.IsSpanningTree T') :
+    (hcτ : Monotone (fun i ↦ c (τ i))) {T' : Finset (Sym2 V)} (hT' : IsSpanningTree G T') :
     ∑ e ∈ G.kruskalFinset τ, c e ≤ ∑ e ∈ T', c e :=
   G.sum_kruskalFinset_le_sum_of_isSpanningForest hcτ
     (hG.isSpanningForest_iff_isSpanningTree.mpr hT')
@@ -863,9 +921,9 @@ theorem Connected.sum_kruskalFinset_le_sum_of_isSpanningTree {G : SimpleGraph V}
 theorem Connected.kruskal_minimum_spanning_tree [Fintype V] {G : SimpleGraph V} [Fintype G.edgeSet]
     (hG : G.Connected) {c : Sym2 V → K} {τ : Fin m ≃ ↥G.edgeFinset}
     (hcτ : Monotone (fun i ↦ c (τ i))) :
-    G.IsSpanningTree (G.kruskalFinset τ) ∧ (G.kruskalFinset τ).card + 1 = Fintype.card V ∧
+    IsSpanningTree G (G.kruskalFinset τ) ∧ (G.kruskalFinset τ).card + 1 = Fintype.card V ∧
       (G.kruskalFinset τ).card = Fintype.card V - 1 ∧
-      ∀ T' : Finset (Sym2 V), G.IsSpanningTree T' →
+      ∀ T' : Finset (Sym2 V), IsSpanningTree G T' →
         ∑ e ∈ G.kruskalFinset τ, c e ≤ ∑ e ∈ T', c e :=
   ⟨hG.isSpanningTree_kruskalFinset τ, hG.card_kruskalFinset_add_one τ, hG.card_kruskalFinset τ,
     fun _ hT' ↦ hG.sum_kruskalFinset_le_sum_of_isSpanningTree hcτ hT'⟩
@@ -930,13 +988,13 @@ theorem not_isSpanningForest_edgeFinset_top_fin_three :
 
 /-- The `1`-edge forest `{s(0, 1)}` on `Fin 3` is not a spanning tree of $K_3$. -/
 theorem not_isSpanningTree_singleton_top_fin_three :
-    ¬ (⊤ : SimpleGraph (Fin 3)).IsSpanningTree ({s(0, 1)} : Finset (Sym2 (Fin 3))) := by
+    ¬ IsSpanningTree (⊤ : SimpleGraph (Fin 3)) ({s(0, 1)} : Finset (Sym2 (Fin 3))) := by
   intro h; have hc := h.card_add_one; simp at hc
 
 private lemma isSpanningTree_pair_top_fin_three {e₁ e₂ : Sym2 (Fin 3)} (h₁ : ¬ e₁.IsDiag)
     (h₂ : ¬ e₂.IsDiag) (hne : e₁ ≠ e₂)
     (hc : ∀ v : Fin 3, v ≠ 0 → ∃ u < v, (fromEdgeSet ({e₁, e₂} : Set _)).Adj u v) :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree ({e₁, e₂} : Finset (Sym2 (Fin 3))) := by
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) ({e₁, e₂} : Finset (Sym2 (Fin 3))) := by
   have hsub : (({e₁, e₂} : Finset (Sym2 (Fin 3))) : Set _) ⊆ (⊤ : SimpleGraph (Fin 3)).edgeSet := by
     rintro e he; rcases Finset.mem_coe.mp he |> Finset.mem_insert.mp with rfl | he'
     · simpa [mem_edgeSet] using h₁
@@ -948,7 +1006,7 @@ private lemma isSpanningTree_pair_top_fin_three {e₁ e₂ : Sym2 (Fin 3)} (h₁
 
 /-- `optSpanningTreeFinThree` is a `2`-edge spanning tree of `⊤ : SimpleGraph (Fin 3)` ($K_3$). -/
 theorem isSpanningTree_optSpanningTreeFinThree :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree optSpanningTreeFinThree := by
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) optSpanningTreeFinThree := by
   rw [optSpanningTreeFinThree_def]
   refine isSpanningTree_pair_top_fin_three (by decide) (by decide) (by decide) fun v hv ↦ ?_
   fin_cases v <;> [exact absurd rfl hv; exact ⟨0, by decide, by simp [fromEdgeSet_adj]⟩;
@@ -962,7 +1020,7 @@ theorem isSpanningForest_optSpanningTreeFinThree :
 
 /-- `suboptSpanningTreeFinThree` is a `2`-edge spanning tree of `⊤ : SimpleGraph (Fin 3)`. -/
 theorem isSpanningTree_suboptSpanningTreeFinThree :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree suboptSpanningTreeFinThree := by
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) suboptSpanningTreeFinThree := by
   rw [suboptSpanningTreeFinThree_def]
   refine isSpanningTree_pair_top_fin_three (by decide) (by decide) (by decide) fun v hv ↦ ?_
   fin_cases v <;> [exact absurd rfl hv; exact ⟨0, by decide, by simp [fromEdgeSet_adj]⟩;
@@ -988,9 +1046,9 @@ private lemma cycle_optimal_optSpanningTreeFinThree :
 theorem exists_minimum_spanning_tree_cut_cycle_optimal_fin_three :
     (⊤ : SimpleGraph (Fin 3)).Connected ∧ ¬ (⊤ : SimpleGraph (Fin 3)).IsAcyclic ∧
     ∃ (c : Sym2 (Fin 3) → ℤ) (T T_sub : Finset (Sym2 (Fin 3))),
-      T.card = 2 ∧ (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T ∧
-      (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T_sub ∧ ∑ e ∈ T, c e < ∑ e ∈ T_sub, c e ∧
-      (∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+      T.card = 2 ∧ IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T ∧
+      IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T_sub ∧ ∑ e ∈ T, c e < ∑ e ∈ T_sub, c e ∧
+      (∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
         ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ∧
       (∀ ⦃u v : Fin 3⦄, s(u, v) ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet \ (T : Set _) →
         ∀ p : (fromEdgeSet (T : Set _)).Walk u v, p.IsPath → ∀ f ∈ p.edges, c f ≤ c s(u, v)) ∧
@@ -1009,15 +1067,15 @@ theorem exists_spanning_tree_not_cut_cycle_optimal_fin_three :
     (⊤ : SimpleGraph (Fin 3)).edgeFinset.card = 3 ∧
     ¬ (fromEdgeSet ((⊤ : SimpleGraph (Fin 3)).edgeFinset : Set (Sym2 (Fin 3)))).IsAcyclic ∧
     ∃ (c : Sym2 (Fin 3) → ℤ) (T : Finset (Sym2 (Fin 3))),
-      T.card = 2 ∧ (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T ∧
-      ¬ (∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+      T.card = 2 ∧ IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T ∧
+      ¬ (∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
         ∑ e ∈ T, c e ≤ ∑ e ∈ T', c e) ∧
       ¬ (∀ ⦃u v : Fin 3⦄, s(u, v) ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet \ (T : Set _) →
         ∀ p : (fromEdgeSet (T : Set _)).Walk u v, p.IsPath → ∀ f ∈ p.edges, c f ≤ c s(u, v)) ∧
       ¬ (∀ ⦃x y : Fin 3⦄, s(x, y) ∈ T → ∀ e ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet,
         e.Crosses ((fromEdgeSet (T : Set _)).edgeSide x y) → c s(x, y) ≤ c e) := by
   have hT := isSpanningTree_suboptSpanningTreeFinThree
-  have hnot_min : ¬ ∀ T' : Finset (Sym2 (Fin 3)), (⊤ : SimpleGraph (Fin 3)).IsSpanningTree T' →
+  have hnot_min : ¬ ∀ T' : Finset (Sym2 (Fin 3)), IsSpanningTree (⊤ : SimpleGraph (Fin 3)) T' →
       ∑ e ∈ suboptSpanningTreeFinThree, triangleEdgeCost e ≤ ∑ e ∈ T', triangleEdgeCost e :=
     fun h ↦ absurd (h optSpanningTreeFinThree isSpanningTree_optSpanningTreeFinThree) (by decide)
   refine ⟨by decide, by simpa only [coe_edgeFinset, fromEdgeSet_edgeSet] using

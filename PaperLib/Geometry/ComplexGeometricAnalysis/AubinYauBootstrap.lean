@@ -1243,7 +1243,7 @@ theorem contMDiff_infty_of_mongeAmpere_chartC2Holder {m : ℕ}
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
     {b : Basis (Fin (m + 1)) ℂ E} (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     (t : ℝ) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (u : ManifoldC2Holder 𝒜 α)
@@ -1255,7 +1255,7 @@ theorem contMDiff_infty_of_mongeAmpere_chartC2Holder {m : ℕ}
         u (𝒜.chartInv k ξ) + t * f (𝒜.chartInv k ξ)) :
     ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       (∀ x, φ x = u x) ∧
-      ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+      ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
         ∀ x, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x := by
   let L := realCoordEquiv b
   have hchart_smooth (k : Fin 𝒜.N) :
@@ -1311,7 +1311,7 @@ theorem contMDiff_infty_of_mongeAmpere_chartC2Holder {m : ℕ}
       rw [𝒜.chartInv_chartMap k hy]
     exact (h1.comp x h2).congr_of_eventuallyEq hev
   let φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨u, hu_smooth⟩
-  have hτ : (σ.perturbedForm φ).IsKahler E :=
+  have hτ : (σ.perturbedForm φ).IsKahlerForm E :=
     isKahler_perturbedForm_of_chartPosDef 𝒜 hσ fun k ξ hξ ↦
       hpos k ξ (ball_subset_ball (by linarith [𝒜.rad_pos k]) hξ)
   refine ⟨φ, fun _ ↦ rfl, hτ, fun x ↦ ?_⟩

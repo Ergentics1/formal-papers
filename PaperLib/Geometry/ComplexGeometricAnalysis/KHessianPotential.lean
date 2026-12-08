@@ -80,42 +80,43 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- The space $\mathcal{H}_k$ of smooth $k$-Hessian potentials (`eq:Hk-definition`):
 `{φ ∈ C^∞(M, ℝ) | IsKPositive hσ hn k (σ.perturbedForm φ)}`. -/
-def kHessianPotentials (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
+def kHessianPotentials (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
     Set C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
   {φ | IsKPositive hσ hn k (σ.perturbedForm φ)}
 
 /-- Definitional unfolding of `kHessianPotentials`. -/
-theorem kHessianPotentials_def (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
+theorem kHessianPotentials_def (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (k : ℕ) :
     kHessianPotentials hσ hn k = {φ | IsKPositive hσ hn k (σ.perturbedForm φ)} := rfl
 
-@[simp, grind =] theorem mem_kHessianPotentials_iff (hσ : σ.IsKahler E) {n : ℕ}
+@[simp, grind =] theorem mem_kHessianPotentials_iff (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (k : ℕ) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     φ ∈ kHessianPotentials hσ hn k ↔ IsKPositive hσ hn k (σ.perturbedForm φ) := Iff.rfl
 
 /-- The zero potential lies in `kHessianPotentials hσ hn k` for every `k ≤ n`. -/
-theorem zero_mem_kHessianPotentials (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n)
+theorem zero_mem_kHessianPotentials (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n)
     (hkn : k ≤ n) : (0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) ∈ kHessianPotentials hσ hn k := by
   rw [mem_kHessianPotentials_iff, σ.perturbedForm_zero]; exact isKPositive_kahler hσ hn hkn
 
 /-- Every constant smooth function lies in `kHessianPotentials hσ hn k` for `k ≤ n`. -/
-theorem const_mem_kHessianPotentials (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n)
+theorem const_mem_kHessianPotentials (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n)
     (hkn : k ≤ n) (c : ℝ) : ContMDiffMap.const c ∈ kHessianPotentials hσ hn k := by
   rw [mem_kHessianPotentials_iff, σ.perturbedForm_const]; exact isKPositive_kahler hσ hn hkn
 
 /-- Adding a constant preserves membership in `kHessianPotentials`. -/
-theorem add_const_mem_kHessianPotentials (hσ : σ.IsKahler E) {n : ℕ}
+theorem add_const_mem_kHessianPotentials (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (k : ℕ) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (c : ℝ) :
     φ + ContMDiffMap.const c ∈ kHessianPotentials hσ hn k ↔ φ ∈ kHessianPotentials hσ hn k := by
   rw [mem_kHessianPotentials_iff, mem_kHessianPotentials_iff, σ.perturbedForm_add_const]
 
 /-- Monotonicity of `kHessianPotentials` in `k`: `k₁ ≤ k₂ → ℋ_{k₂} ⊆ ℋ_{k₁}`. -/
-theorem kHessianPotentials_mono (hσ : σ.IsKahler E) {n k₁ k₂ : ℕ}
+theorem kHessianPotentials_mono (hσ : σ.IsKahlerForm E) {n k₁ k₂ : ℕ}
     (hn : Module.finrank ℂ E = n) (hk : k₁ ≤ k₂) :
     kHessianPotentials hσ hn k₂ ⊆ kHessianPotentials hσ hn k₁ := fun _ hφ ↦
   isKPositive_mono hσ hn hk hφ
 
 /-- At `k = n`, `kHessianPotentials hσ hn n` coincides with `σ.kahlerPotentials`. -/
-theorem kHessianPotentials_n_eq_kahlerPotentials (hσ : σ.IsKahler E) {n : ℕ}
+theorem kHessianPotentials_n_eq_kahlerPotentials (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     kHessianPotentials hσ hn n = σ.kahlerPotentials := by
   ext φ
@@ -124,8 +125,8 @@ theorem kHessianPotentials_n_eq_kahlerPotentials (hσ : σ.IsKahler E) {n : ℕ}
     hσ.isKahler_perturbedForm_iff φ]
 
 /-- Openness of `kHessianPotentials` along lines on a compact Kähler manifold. -/
-theorem add_smul_mem_kHessianPotentials_eventually [CompactSpace M] (hσ : σ.IsKahler E) {n k : ℕ}
-    (hn : Module.finrank ℂ E = n) (hkn : k ≤ n) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
+theorem add_smul_mem_kHessianPotentials_eventually [CompactSpace M] (hσ : σ.IsKahlerForm E)
+    {n k : ℕ} (hn : Module.finrank ℂ E = n) (hkn : k ≤ n) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ kHessianPotentials hσ hn k) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ, |t| < δ → φ + t • u ∈ kHessianPotentials hσ hn k := by
   obtain ⟨δ, hδ, hok⟩ := isKPositive_add_smul_eventually hσ hn hkn hφ (invariant_realIDelDelBar u)
@@ -211,7 +212,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 
 /-- Induced equivalence relation on `kHessianPotentials hσ hn k`. -/
-def kHessianPotentialSetoid (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
+def kHessianPotentialSetoid (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
     Setoid (kHessianPotentials hσ hn k) where
   r φ₁ φ₂ := (constDiffSetoid E M).r φ₁.1 φ₂.1
   iseqv :=
@@ -221,33 +222,34 @@ def kHessianPotentialSetoid (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank
 
 /-- The quotient space $\widetilde{\mathcal{H}}_k = \mathcal{H}_k / \mathbb{R}$ of $k$-Hessian
 potentials modulo global additive constants (`eq:Hk-quotient`). -/
-abbrev KHessianPotentialQuot (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
+abbrev KHessianPotentialQuot (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
     Type _ :=
   Quotient (kHessianPotentialSetoid hσ hn k)
 
 /-- The Guo–Smith–Tong Hessian–Mabuchi $L^2$ metric on $\mathcal{H}_k$ (`eq:GST-metric`):
 $G^{\mathrm{HM}, k}_\varphi(u, v) = \int_M u v \, (\omega_\varphi^k \wedge \omega^{n - k}) /
 \omega^n \, d\mathrm{Vol}_\omega$ (normalized with `hσ.kahlerVolMeasure`). -/
-def hessianMabuchiMetric [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahler E) {n : ℕ}
+def hessianMabuchiMetric [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (k : ℕ) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) : ℝ :=
   ∫ x, u x * v x * wedgePowerRatio hσ hn (σ.perturbedForm φ) k x ∂hσ.kahlerVolMeasure
 
 /-- Definitional unfolding of `hessianMabuchiMetric`. -/
-theorem hessianMabuchiMetric_def [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahler E) {n : ℕ}
-    (hn : Module.finrank ℂ E = n) (k : ℕ) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
+theorem hessianMabuchiMetric_def [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahlerForm E)
+    {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     hessianMabuchiMetric hσ hn k φ u v =
       ∫ x, u x * v x * wedgePowerRatio hσ hn (σ.perturbedForm φ) k x ∂hσ.kahlerVolMeasure := rfl
 
 /-- Symmetry of the Guo–Smith–Tong Hessian–Mabuchi metric. -/
-theorem hessianMabuchiMetric_symm [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahler E) {n : ℕ}
-    (hn : Module.finrank ℂ E = n) (k : ℕ) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
+theorem hessianMabuchiMetric_symm [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahlerForm E)
+    {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     hessianMabuchiMetric hσ hn k φ u v = hessianMabuchiMetric hσ hn k φ v u :=
   integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by dsimp only; ring)
 
 /-- At `k = n`, `hessianMabuchiMetric` reduces to the classical Mabuchi $L^2$ metric with weight
 `hσ.maRatio (σ.perturbedForm φ) hn`. -/
-theorem hessianMabuchiMetric_n_eq_mabuchi [MeasurableSpace M] [LindelofSpace M] (hσ : σ.IsKahler E)
-    {n : ℕ} (hn : Module.finrank ℂ E = n) (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
+theorem hessianMabuchiMetric_n_eq_mabuchi [MeasurableSpace M] [LindelofSpace M]
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (φ u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     hessianMabuchiMetric hσ hn n φ u v =
       ∫ x, u x * v x * hσ.maRatio (σ.perturbedForm φ) hn x ∂hσ.kahlerVolMeasure :=
   integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
@@ -268,7 +270,7 @@ omit [T2Space M] in
 /-- Fundamental integral bridge: for any smooth top-degree form `η` on a compact Kähler manifold
 `(M, σ)` of complex dimension `n > 0`,
 `n! * ∫ x, kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure = ∫_M η`. -/
-theorem factorial_mul_integral_kahlerFormRatio_eq (hσ : σ.IsKahler E) {n : ℕ}
+theorem factorial_mul_integral_kahlerFormRatio_eq (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     (n.factorial : ℝ) * ∫ x, kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
@@ -284,7 +286,7 @@ theorem factorial_mul_integral_kahlerFormRatio_eq (hσ : σ.IsKahler E) {n : ℕ
 omit [T2Space M] in
 /-- Product-of-function integral bridge:
 `n! * ∫ x, f x * kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure = ∫_M (f • η)`. -/
-theorem factorial_mul_integral_mul_kahlerFormRatio_eq (hσ : σ.IsKahler E) {n : ℕ}
+theorem factorial_mul_integral_mul_kahlerFormRatio_eq (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     (n.factorial : ℝ) * ∫ x, f x * kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure =
@@ -302,7 +304,7 @@ theorem factorial_mul_integral_mul_kahlerFormRatio_eq (hσ : σ.IsKahler E) {n :
 `k ≤ n` (`0 < n`),
 `∫ x, wedgePowerRatio hσ hn (σ.perturbedForm φ) k x ∂hσ.kahlerVolMeasure =
 (hσ.kahlerVolMeasure Set.univ).toReal`. -/
-theorem integral_wedgePowerRatio_perturbedForm_eq (hσ : σ.IsKahler E) {n k : ℕ}
+theorem integral_wedgePowerRatio_perturbedForm_eq (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (hkn : k ≤ n)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∫ x, wedgePowerRatio hσ hn (σ.perturbedForm φ) k x ∂hσ.kahlerVolMeasure =
@@ -420,7 +422,7 @@ private lemma wedgeProd_mixedTuple_eq (σ α : SmoothTwoForm 𝓘(ℝ, E) M) {k 
 /-- **Zero mean of the linearized $k$-Hessian operator** (`eq:dTk-zero-mean`):
 for any closed `2`-form `α`, any smooth `u`, and `1 ≤ k ≤ n`,
 `∫ x, mixedWedgeRatio hσ hn (realIDelDelBar E u) α k x ∂hσ.kahlerVolMeasure = 0`. -/
-theorem integral_mixedWedgeRatio_realIDelDelBar_eq_zero (hσ : σ.IsKahler E) {n k : ℕ}
+theorem integral_mixedWedgeRatio_realIDelDelBar_eq_zero (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -447,7 +449,7 @@ theorem integral_mixedWedgeRatio_realIDelDelBar_eq_zero (hσ : σ.IsKahler E) {n
 /-- **Formal self-adjointness of the linearized $k$-Hessian operator** (`eq:self-adjoint`):
 for any closed `J_M`-invariant `α`, smooth `u, v`, and `1 ≤ k ≤ n`,
 `∫ v · mixedWedgeRatio (i∂∂̄ u) α k = ∫ u · mixedWedgeRatio (i∂∂̄ v) α k`. -/
-theorem integral_mul_mixedWedgeRatio_symm (hσ : σ.IsKahler E) {n k : ℕ}
+theorem integral_mul_mixedWedgeRatio_symm (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed)
     (hα_inv : α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
@@ -536,7 +538,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- **Quadratic energy identity**: for closed `α` and `1 ≤ k ≤ n`,
 `-∫ u · mixedWedgeRatio (i∂∂̄ u) α k = ∫ mixedWedgeRatio (du ∧ d^c u) α k`. -/
-theorem neg_integral_mul_mixedWedgeRatio_eq (hσ : σ.IsKahler E) {n k : ℕ}
+theorem neg_integral_mul_mixedWedgeRatio_eq (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -608,7 +610,7 @@ private lemma du_wedge_realHalfDC_eval_J (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ,
 omit [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [T2Space M] in
 /-- Pointwise non-negativity of the quadratic integrand `(du ∧ d^c u ∧ α^{k - 1} ∧ σ^{n - k}) / σ^n`
 when `α` is $k$-positive (`1 ≤ k ≤ n`). -/
-theorem mixedWedgeRatio_du_wedge_realHalfDC_nonneg (hσ : σ.IsKahler E) {n k : ℕ}
+theorem mixedWedgeRatio_du_wedge_realHalfDC_nonneg (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
@@ -627,7 +629,7 @@ theorem mixedWedgeRatio_du_wedge_realHalfDC_nonneg (hσ : σ.IsKahler E) {n k : 
 
 /-- **Energy non-negativity**: for closed $k$-positive `α` (`1 ≤ k ≤ n`),
 `0 ≤ -∫ u · mixedWedgeRatio (i∂∂̄ u) α k`. -/
-theorem neg_integral_mul_mixedWedgeRatio_nonneg (hσ : σ.IsKahler E) {n k : ℕ}
+theorem neg_integral_mul_mixedWedgeRatio_nonneg (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed) (hα : IsKPositive hσ hn k α)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -639,7 +641,7 @@ theorem neg_integral_mul_mixedWedgeRatio_nonneg (hσ : σ.IsKahler E) {n k : ℕ
 on a compact connected Hausdorff Kähler manifold `(M, σ)`, if `α` is closed and $k$-positive
 (`1 ≤ k ≤ n`) and `mixedWedgeRatio hσ hn (realIDelDelBar E u) α k = 0`, then `u` is constant. -/
 theorem eq_const_of_mixedWedgeRatio_realIDelDelBar_eq_zero [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed) (hα : IsKPositive hσ hn k α)
     {u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hu : mixedWedgeRatio hσ hn (realIDelDelBar E u) α k = 0) :
@@ -707,7 +709,7 @@ theorem eq_const_of_mixedWedgeRatio_realIDelDelBar_eq_zero [ConnectedSpace M]
 /-- Full `↔` kernel characterization (`eq:L-kernel`):
 `mixedWedgeRatio hσ hn (realIDelDelBar E u) α k = 0 ↔ ∃ c : ℝ, ∀ x, u x = c`. -/
 theorem mixedWedgeRatio_realIDelDelBar_eq_zero_iff [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hσ : σ.IsKahlerForm E) {n k : ℕ} (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα_closed : α.IsClosed) (hα : IsKPositive hσ hn k α)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     mixedWedgeRatio hσ hn (realIDelDelBar E u) α k = 0 ↔ ∃ c : ℝ, ∀ x : M, u x = c := by
@@ -735,7 +737,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 positive density `F` with `∫ F ∂hσ.kahlerVolMeasure = (hσ.kahlerVolMeasure Set.univ).toReal`,
 there exists a smooth $k$-Hessian potential `φ ∈ kHessianPotentials hσ hn k` solving
 `wedgePowerRatio hσ hn (σ.perturbedForm φ) k = F`, unique modulo global additive constants. -/
-def ComplexKHessianSolvable (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+def ComplexKHessianSolvable (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (k : ℕ) : Prop :=
   ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
     (∀ x : M, 0 < F x) →
@@ -749,7 +751,7 @@ def ComplexKHessianSolvable (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank
 
 omit [BorelSpace M] [T2Space M] in
 /-- Definitional unfolding of `ComplexKHessianSolvable`. -/
-theorem complexKHessianSolvable_def (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+theorem complexKHessianSolvable_def (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (k : ℕ) :
     ComplexKHessianSolvable hσ hn k =
       ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
@@ -765,7 +767,7 @@ theorem complexKHessianSolvable_def (hσ : σ.IsKahler E) {n : ℕ} (hn : Module
 omit [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [T2Space M] in
 /-- Explicit Poisson identity for `k = 1`:
 `wedgePowerRatio hσ hn (σ.perturbedForm φ) 1 x = 1 + (2 * n)⁻¹ * kahlerLaplacian hσ φ x`. -/
-theorem wedgePowerRatio_perturbedForm_one (hσ : σ.IsKahler E) {n : ℕ}
+theorem wedgePowerRatio_perturbedForm_one (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
     wedgePowerRatio hσ hn (σ.perturbedForm φ) 1 x =
       1 + ((2 * (n : ℝ))⁻¹) * kahlerLaplacian hσ φ x := by
@@ -782,7 +784,7 @@ theorem wedgePowerRatio_perturbedForm_one (hσ : σ.IsKahler E) {n : ℕ}
 /-- **Unconditional complex $1$-Hessian (Poisson) solvability**: on any compact connected Hausdorff
 Kähler manifold `(M, σ)` of positive complex dimension `n`, `ComplexKHessianSolvable hσ hn 1`
 holds unconditionally under standard Lean axioms. -/
-theorem complexKHessianSolvable_one [ConnectedSpace M] (hσ : σ.IsKahler E) {n : ℕ}
+theorem complexKHessianSolvable_one [ConnectedSpace M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) :
     ComplexKHessianSolvable hσ hn 1 := by
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn0.ne'
@@ -830,7 +832,7 @@ connected Hausdorff Kähler manifold `(M, σ)` of positive complex dimension `n`
 theorem
 (`SmoothTwoForm.IsKahler.smoothYau_exists`) and Calabi uniqueness
 (`eq_const_of_perturbedForm_wedgePow_eq`). -/
-theorem complexKHessianSolvable_n [ConnectedSpace M] (hσ : σ.IsKahler E) {n : ℕ}
+theorem complexKHessianSolvable_n [ConnectedSpace M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) :
     ComplexKHessianSolvable hσ hn n := by
   intro F hF_pos hF_int
@@ -839,8 +841,8 @@ theorem complexKHessianSolvable_n [ConnectedSpace M] (hσ : σ.IsKahler E) {n : 
     fun φ₁ h₁_mem φ₂ h₂_mem h₁ h₂ ↦ ?_⟩
   · rw [wedgePowerRatio_n_eq_maRatio hσ hn]; exact hφ_ma x
   · rw [kHessianPotentials_n_eq_kahlerPotentials hσ hn] at h₁_mem h₂_mem
-    have hτ₁ : (σ.perturbedForm φ₁).IsKahler E := (hσ.isKahler_perturbedForm_iff φ₁).mpr h₁_mem
-    have hτ₂ : (σ.perturbedForm φ₂).IsKahler E := (hσ.isKahler_perturbedForm_iff φ₂).mpr h₂_mem
+    have hτ₁ : (σ.perturbedForm φ₁).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ₁).mpr h₁_mem
+    have hτ₂ : (σ.perturbedForm φ₂).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ₂).mpr h₂_mem
     have hpert : (σ.perturbedForm φ₂).perturbedForm (φ₁ - φ₂) = σ.perturbedForm φ₁ := by
       simp only [SmoothTwoForm.perturbedForm_def, map_sub]; abel
     have hτ_eq : (σ.perturbedForm φ₁).wedgePow n = (σ.perturbedForm φ₂).wedgePow n := by
@@ -854,7 +856,7 @@ theorem complexKHessianSolvable_n [ConnectedSpace M] (hσ : σ.IsKahler E) {n : 
 compact Hausdorff nontrivial complex manifold `M` with Kähler form `σ`,
 `ComplexKHessianSolvable hσ hn 0` is false because `wedgePowerRatio hσ hn α 0 = 1` identically,
 whereas `M` admits a non-constant positive smooth density of total mass `V`. -/
-theorem not_complexKHessianSolvable_zero [Nontrivial M] (hσ : σ.IsKahler E) {n : ℕ}
+theorem not_complexKHessianSolvable_zero [Nontrivial M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     ¬ ComplexKHessianSolvable hσ hn 0 := by
   intro hsolv

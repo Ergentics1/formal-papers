@@ -9,10 +9,10 @@ import Mathlib.Tactic.Positivity
 /-!
 # Nonnegative Rank, Nonnegative Integer Rank, and Low-Rank Equality
 
-Theory of nonnegative real rank (`Matrix.nonnegRank`, `\mathrm{rank}^+(A)`) and nonnegative integer
-rank (`Matrix.nonnegIntRank`, `\mathrm{rank}_{\mathbb{Z}}^+(A)`), ambient factorizations over `ℝ`
-and `ℤ` with entrywise-nonnegative factors, outer-product and block identities for the matrix entry
-sum (`Matrix.entrySum`), the semiring rank hierarchy
+Theory of nonnegative real rank (`PaperLib.LinearAlgebra.Matrix.nonnegRank`, `\mathrm{rank}^+(A)`)
+and nonnegative integer rank (`Matrix.nonnegIntRank`, `\mathrm{rank}_{\mathbb{Z}}^+(A)`), ambient
+factorizations over `ℝ` and `ℤ` with entrywise-nonnegative factors, outer-product and block
+identities for the matrix entry sum (`Matrix.entrySum`), the semiring rank hierarchy
 `\mathrm{rank}_{\mathbb{R}}(A) ≤ \mathrm{rank}^+(A) ≤ \mathrm{rank}_{\mathbb{Z}}^+(A)`, identity
 matrix evaluations, the Beasley–Laffey and Cohen–Rothblum low-rank equality
 `\mathrm{rank}^+(A) = \mathrm{rank}_{\mathbb{R}}(A)` whenever `\mathrm{rank}_{\mathbb{R}}(A) ≤ 2`,
@@ -21,9 +21,9 @@ and the `4 × 4` unit-square slack matrix (`Matrix.squareSlackMatrix`) witnessin
 
 ## Main declarations
 
-* `Matrix.nonnegRank`, `Matrix.nonnegIntRank`: nonnegative rank over `ℝ≥0` and nonnegative integer
-  rank over `ℕ`, with order, rank-one, multiplication, submatrix, reindexing, transpose,
-  subadditivity, and `2 × 2` block APIs.
+* `PaperLib.LinearAlgebra.Matrix.nonnegRank`, `Matrix.nonnegIntRank`: nonnegative rank over `ℝ≥0`
+  and nonnegative integer rank over `ℕ`, with order, rank-one, multiplication, submatrix,
+  reindexing, transpose, subadditivity, and `2 × 2` block APIs.
 * `Matrix.nonnegRank_le_iff_exists_real_mul`, `Matrix.nonnegRank_le_iff_exists_real_factorization`,
   `Matrix.nonnegRank_map_toNNReal_le_iff_exists_real_factorization`,
   `Matrix.nonnegIntRank_le_iff_exists_int_mul`,
@@ -40,7 +40,7 @@ and the `4 × 4` unit-square slack matrix (`Matrix.squareSlackMatrix`) witnessin
   `Matrix.nonnegIntRank_one_fin`: comparison hierarchy among real rank, nonnegative rank, and
   nonnegative integer rank, together with identity-matrix evaluations.
 * `Matrix.nonnegRank_eq_rank_of_rank_le_two`: Beasley–Laffey / Cohen–Rothblum theorem asserting
-  `A.nonnegRank = (A.map NNReal.toReal).rank` whenever `(A.map NNReal.toReal).rank ≤ 2`.
+  `nonnegRank A = (A.map NNReal.toReal).rank` whenever `(A.map NNReal.toReal).rank ≤ 2`.
 * `Matrix.squareSlackMatrix`, `Matrix.rank_map_toReal_squareSlackMatrix`,
   `Matrix.nonnegRank_squareSlackMatrix`: the `4 × 4` unit-square slack matrix satisfying
   `\mathrm{rank}_{\mathbb{R}} = 3 < 4 = \mathrm{rank}^+`.
@@ -50,7 +50,50 @@ public section
 
 open scoped NNReal
 
+namespace PaperLib.LinearAlgebra.Matrix
+
+open _root_.Matrix
+
+/-! ### Nonnegative rank over `ℝ≥0` (scoped under `PaperLib.Matrix`) -/
+
+section NonnegRankScoped
+
+variable {m m' n n' : Type*} [Finite n]
+
+/-- The nonnegative rank `\mathrm{rank}^+(A)` of a nonnegative real matrix `A : Matrix m n ℝ≥0`,
+defined as its semiring factorization rank over `ℝ≥0`. -/
+@[expose]
+noncomputable def nonnegRank (A : Matrix m n ℝ≥0) : ℕ := A.factorizationRank
+
+theorem nonnegRank_le_iff {A : Matrix m n ℝ≥0} {r : ℕ} :
+    nonnegRank A ≤ r ↔ A.HasFactorizationOfSize r := factorizationRank_le_iff
+
+theorem le_nonnegRank_iff {A : Matrix m n ℝ≥0} {r : ℕ} :
+    r ≤ nonnegRank A ↔ ∀ s, A.HasFactorizationOfSize s → r ≤ s := le_factorizationRank_iff
+
+@[simp, grind =]
+theorem nonnegRank_zero : nonnegRank (0 : Matrix m n ℝ≥0) = 0 :=
+  factorizationRank_zero
+
+@[simp, grind =]
+theorem nonnegRank_eq_zero_iff {A : Matrix m n ℝ≥0} :
+    nonnegRank A = 0 ↔ A = 0 := factorizationRank_eq_zero_iff
+
+/-- Monotonicity of nonnegative rank under arbitrary submatrix extraction. -/
+theorem nonnegRank_submatrix_le [Finite n'] (A : Matrix m n ℝ≥0) (f : m' → m) (g : n' → n) :
+    nonnegRank (A.submatrix f g) ≤ nonnegRank A := factorizationRank_submatrix_le A f g
+
+@[simp, grind =]
+theorem nonnegRank_transpose [Finite m] (A : Matrix m n ℝ≥0) :
+    nonnegRank Aᵀ = nonnegRank A := factorizationRank_transpose A
+
+end NonnegRankScoped
+
+end PaperLib.LinearAlgebra.Matrix
+
 namespace Matrix
+
+open PaperLib.LinearAlgebra.Matrix
 
 /-! ### Nonnegative rank over `ℝ≥0` -/
 
@@ -58,70 +101,43 @@ section NonnegRank
 
 variable {m m' n n' l : Type*} [Finite n]
 
-/-- The nonnegative rank `\mathrm{rank}^+(A)` of a nonnegative real matrix `A : Matrix m n ℝ≥0`,
-defined as its semiring factorization rank over `ℝ≥0`. -/
-@[expose]
-noncomputable def nonnegRank (A : Matrix m n ℝ≥0) : ℕ := A.factorizationRank
+theorem nonnegRank_def (A : Matrix m n ℝ≥0) : nonnegRank A = A.factorizationRank := rfl
 
-theorem nonnegRank_def (A : Matrix m n ℝ≥0) : A.nonnegRank = A.factorizationRank := rfl
-
-/-- Every nonnegative real matrix admits a factorization over `ℝ≥0` of size `A.nonnegRank`. -/
+/-- Every nonnegative real matrix admits a factorization over `ℝ≥0` of size `nonnegRank A`. -/
 theorem hasFactorizationOfSize_nonnegRank (A : Matrix m n ℝ≥0) :
-    A.HasFactorizationOfSize A.nonnegRank := hasFactorizationOfSize_factorizationRank A
+    A.HasFactorizationOfSize (nonnegRank A) := hasFactorizationOfSize_factorizationRank A
 
-theorem nonnegRank_le_iff {A : Matrix m n ℝ≥0} {r : ℕ} :
-    A.nonnegRank ≤ r ↔ A.HasFactorizationOfSize r := factorizationRank_le_iff
-
-theorem le_nonnegRank_iff {A : Matrix m n ℝ≥0} {r : ℕ} :
-    r ≤ A.nonnegRank ↔ ∀ s, A.HasFactorizationOfSize s → r ≤ s := le_factorizationRank_iff
-
-@[simp, grind =]
-theorem nonnegRank_zero : (0 : Matrix m n ℝ≥0).nonnegRank = 0 :=
-  factorizationRank_zero
-
-@[simp, grind =]
-theorem nonnegRank_eq_zero_iff {A : Matrix m n ℝ≥0} :
-    A.nonnegRank = 0 ↔ A = 0 := factorizationRank_eq_zero_iff
-
-theorem nonnegRank_pos_iff {A : Matrix m n ℝ≥0} : 0 < A.nonnegRank ↔ A ≠ 0 :=
+theorem nonnegRank_pos_iff {A : Matrix m n ℝ≥0} : 0 < nonnegRank A ↔ A ≠ 0 :=
   factorizationRank_pos_iff
 
 theorem nonnegRank_eq_one_iff {A : Matrix m n ℝ≥0} :
-    A.nonnegRank = 1 ↔ A ≠ 0 ∧ ∃ (u : m → ℝ≥0) (v : n → ℝ≥0), vecMulVec u v = A :=
+    nonnegRank A = 1 ↔ A ≠ 0 ∧ ∃ (u : m → ℝ≥0) (v : n → ℝ≥0), vecMulVec u v = A :=
   factorizationRank_eq_one_iff
 
 /-- The nonnegative rank of `A : Matrix m n ℝ≥0` is at most the number of rows `Fintype.card m`. -/
 theorem nonnegRank_le_card_left [Fintype m] (A : Matrix m n ℝ≥0) :
-    A.nonnegRank ≤ Fintype.card m := factorizationRank_le_card_left A
+    nonnegRank A ≤ Fintype.card m := factorizationRank_le_card_left A
 
 /-- Nonnegative rank is nonincreasing under right matrix multiplication. -/
 theorem nonnegRank_mul_le_left [Fintype l] (A : Matrix m l ℝ≥0) (B : Matrix l n ℝ≥0) :
-    (A * B).nonnegRank ≤ A.nonnegRank := factorizationRank_mul_le_left A B
+    nonnegRank (A * B) ≤ nonnegRank A := factorizationRank_mul_le_left A B
 
 /-- Nonnegative rank is nonincreasing under left matrix multiplication. -/
 theorem nonnegRank_mul_le_right [Fintype l] (A : Matrix m l ℝ≥0) (B : Matrix l n ℝ≥0) :
-    (A * B).nonnegRank ≤ B.nonnegRank := factorizationRank_mul_le_right A B
-
-/-- Monotonicity of nonnegative rank under arbitrary submatrix extraction. -/
-theorem nonnegRank_submatrix_le [Finite n'] (A : Matrix m n ℝ≥0) (f : m' → m) (g : n' → n) :
-    (A.submatrix f g).nonnegRank ≤ A.nonnegRank := factorizationRank_submatrix_le A f g
+    nonnegRank (A * B) ≤ nonnegRank B := factorizationRank_mul_le_right A B
 
 @[simp, grind =]
 theorem nonnegRank_submatrix [Finite n'] (e₁ : m' ≃ m) (e₂ : n' ≃ n)
-    (A : Matrix m n ℝ≥0) : (A.submatrix e₁ e₂).nonnegRank = A.nonnegRank :=
+    (A : Matrix m n ℝ≥0) : nonnegRank (A.submatrix e₁ e₂) = nonnegRank A :=
   factorizationRank_submatrix e₁ e₂ A
 
 /-- Invariance of nonnegative rank under `Matrix.reindex` along row and column equivalences. -/
 theorem nonnegRank_reindex [Finite n'] (e₁ : m ≃ m') (e₂ : n ≃ n') (A : Matrix m n ℝ≥0) :
-    (reindex e₁ e₂ A).nonnegRank = A.nonnegRank := factorizationRank_reindex e₁ e₂ A
-
-@[simp, grind =]
-theorem nonnegRank_transpose [Finite m] (A : Matrix m n ℝ≥0) :
-    Aᵀ.nonnegRank = A.nonnegRank := factorizationRank_transpose A
+    nonnegRank (reindex e₁ e₂ A) = nonnegRank A := factorizationRank_reindex e₁ e₂ A
 
 /-- Subadditivity of nonnegative rank under matrix addition. -/
 theorem nonnegRank_add_le (A₁ A₂ : Matrix m n ℝ≥0) :
-    (A₁ + A₂).nonnegRank ≤ A₁.nonnegRank + A₂.nonnegRank := factorizationRank_add_le A₁ A₂
+    nonnegRank (A₁ + A₂) ≤ nonnegRank A₁ + nonnegRank A₂ := factorizationRank_add_le A₁ A₂
 
 end NonnegRank
 
@@ -131,12 +147,12 @@ variable {m n : Type*} [Fintype n]
 
 /-- The nonnegative rank of `A : Matrix m n ℝ≥0` is at most the number of columns
 `Fintype.card n`. -/
-theorem nonnegRank_le_card_right (A : Matrix m n ℝ≥0) : A.nonnegRank ≤ Fintype.card n :=
+theorem nonnegRank_le_card_right (A : Matrix m n ℝ≥0) : nonnegRank A ≤ Fintype.card n :=
   factorizationRank_le_card_right A
 
-/-- For finite row and column index types, `A.nonnegRank ≤ min (card m) (card n)`. -/
+/-- For finite row and column index types, `nonnegRank A ≤ min (card m) (card n)`. -/
 theorem nonnegRank_le_min_card [Fintype m] (A : Matrix m n ℝ≥0) :
-    A.nonnegRank ≤ min (Fintype.card m) (Fintype.card n) := factorizationRank_le_min_card A
+    nonnegRank A ≤ min (Fintype.card m) (Fintype.card n) := factorizationRank_le_min_card A
 
 end NonnegRankCardRight
 
@@ -149,7 +165,7 @@ most that of the ambient block matrix. -/
 theorem le_nonnegRank_fromBlocks₁₁
     (A₁ : Matrix m₁ n₁ ℝ≥0) (B₁ : Matrix m₁ n₂ ℝ≥0)
     (B₂ : Matrix m₂ n₁ ℝ≥0) (A₂ : Matrix m₂ n₂ ℝ≥0) :
-    A₁.nonnegRank ≤ (fromBlocks A₁ B₁ B₂ A₂).nonnegRank :=
+    nonnegRank A₁ ≤ nonnegRank (fromBlocks A₁ B₁ B₂ A₂) :=
   le_factorizationRank_fromBlocks₁₁ A₁ B₁ B₂ A₂
 
 /-- The lower-right block `A₂` of a `2 × 2` nonnegative real block matrix has nonnegative rank at
@@ -157,14 +173,14 @@ most that of the ambient block matrix. -/
 theorem le_nonnegRank_fromBlocks₂₂
     (A₁ : Matrix m₁ n₁ ℝ≥0) (B₁ : Matrix m₁ n₂ ℝ≥0)
     (B₂ : Matrix m₂ n₁ ℝ≥0) (A₂ : Matrix m₂ n₂ ℝ≥0) :
-    A₂.nonnegRank ≤ (fromBlocks A₁ B₁ B₂ A₂).nonnegRank :=
+    nonnegRank A₂ ≤ nonnegRank (fromBlocks A₁ B₁ B₂ A₂) :=
   le_factorizationRank_fromBlocks₂₂ A₁ B₁ B₂ A₂
 
 /-- Block-diagonal `2 × 2` upper bound for nonnegative rank. -/
 theorem nonnegRank_fromBlocks_zero_le
     (A₁ : Matrix m₁ n₁ ℝ≥0) (A₂ : Matrix m₂ n₂ ℝ≥0) :
-    (fromBlocks A₁ (0 : Matrix m₁ n₂ ℝ≥0) (0 : Matrix m₂ n₁ ℝ≥0) A₂).nonnegRank ≤
-      A₁.nonnegRank + A₂.nonnegRank :=
+    nonnegRank (fromBlocks A₁ (0 : Matrix m₁ n₂ ℝ≥0) (0 : Matrix m₂ n₁ ℝ≥0) A₂) ≤
+      nonnegRank A₁ + nonnegRank A₂ :=
   factorizationRank_fromBlocks_zero_le A₁ A₂
 
 end NonnegRankBlocks
@@ -284,9 +300,9 @@ section AmbientFactorizations
 
 variable {m n : Type*} [Finite n]
 
-/-- Characterization of `A.nonnegRank ≤ r` via entrywise-nonnegative real factors `B * C`. -/
+/-- Characterization of `nonnegRank A ≤ r` via entrywise-nonnegative real factors `B * C`. -/
 theorem nonnegRank_le_iff_exists_real_mul (A : Matrix m n ℝ≥0) (r : ℕ) :
-    A.nonnegRank ≤ r ↔
+    nonnegRank A ≤ r ↔
       ∃ (B : Matrix m (Fin r) ℝ) (C : Matrix (Fin r) n ℝ),
         (∀ i k, 0 ≤ B i k) ∧ (∀ k j, 0 ≤ C k j) ∧ B * C = A.map NNReal.toReal := by
   rw [nonnegRank_le_iff, hasFactorizationOfSize_def]
@@ -301,21 +317,22 @@ theorem nonnegRank_le_iff_exists_real_mul (A : Matrix m n ℝ≥0) (r : ℕ) :
     simpa [Matrix.mul_apply, Real.coe_toNNReal _ (hB i _), Real.coe_toNNReal _ (hC _ j)] using
       congr_fun (congr_fun hBC i) j
 
-/-- Characterization of `A.nonnegRank ≤ r` via transposed entrywise-nonnegative real factors
+/-- Characterization of `nonnegRank A ≤ r` via transposed entrywise-nonnegative real factors
 `Bᵀ * C`. -/
 theorem nonnegRank_le_iff_exists_real_factorization (A : Matrix m n ℝ≥0) (r : ℕ) :
-    A.nonnegRank ≤ r ↔
+    nonnegRank A ≤ r ↔
       ∃ (B : Matrix (Fin r) m ℝ) (C : Matrix (Fin r) n ℝ),
         (∀ k i, 0 ≤ B k i) ∧ (∀ k j, 0 ≤ C k j) ∧ Bᵀ * C = A.map NNReal.toReal := by
   rw [nonnegRank_le_iff_exists_real_mul]
   exact ⟨fun ⟨B, C, hB, hC, h⟩ ↦ ⟨Bᵀ, C, fun k i ↦ hB i k, hC, by simpa using h⟩,
     fun ⟨B, C, hB, hC, h⟩ ↦ ⟨Bᵀ, C, fun i k ↦ hB k i, hC, h⟩⟩
 
-/-- For an entrywise-nonnegative real matrix `M : Matrix m n ℝ`, `(M.map Real.toNNReal).nonnegRank
-≤ r` holds if and only if `M = Bᵀ * C` for entrywise-nonnegative real matrices `B` and `C`. -/
+/-- For an entrywise-nonnegative real matrix `M : Matrix m n ℝ`,
+`nonnegRank (M.map Real.toNNReal) ≤ r` holds if and only if `M = Bᵀ * C` for entrywise-nonnegative
+real matrices `B` and `C`. -/
 theorem nonnegRank_map_toNNReal_le_iff_exists_real_factorization
     {M : Matrix m n ℝ} (hM : ∀ i j, 0 ≤ M i j) (r : ℕ) :
-    (M.map Real.toNNReal).nonnegRank ≤ r ↔
+    nonnegRank (M.map Real.toNNReal) ≤ r ↔
       ∃ (B : Matrix (Fin r) m ℝ) (C : Matrix (Fin r) n ℝ),
         (∀ k i, 0 ≤ B k i) ∧ (∀ k j, 0 ≤ C k j) ∧ Bᵀ * C = M := by
   have hmap : (M.map Real.toNNReal).map NNReal.toReal = M :=
@@ -425,22 +442,22 @@ section HierarchyAndBeasleyLaffey
 variable {m n : Type*}
 
 /-- For any nonnegative real matrix `A : Matrix m n ℝ≥0`, its linear-algebraic real rank is at most
-its nonnegative rank: `(A.map NNReal.toReal).rank ≤ A.nonnegRank`. -/
+its nonnegative rank: `(A.map NNReal.toReal).rank ≤ nonnegRank A`. -/
 theorem rank_map_toReal_le_nonnegRank [Fintype n] (A : Matrix m n ℝ≥0) :
-    (A.map NNReal.toReal).rank ≤ A.nonnegRank := by
+    (A.map NNReal.toReal).rank ≤ nonnegRank A := by
   rw [← factorizationRank_eq_rank, nonnegRank_def]
   exact factorizationRank_map_le A NNReal.toRealHom
 
 /-- For any nonnegative integer matrix `A : Matrix m n ℕ`, its nonnegative real rank is at most its
 nonnegative integer rank. -/
 theorem nonnegRank_map_natCast_le_nonnegIntRank [Finite n] (A : Matrix m n ℕ) :
-    (A.map (Nat.cast : ℕ → ℝ≥0)).nonnegRank ≤ A.nonnegIntRank :=
+    nonnegRank (A.map (Nat.cast : ℕ → ℝ≥0)) ≤ A.nonnegIntRank :=
   factorizationRank_map_le A (Nat.castRingHom ℝ≥0)
 
 /-- For any nonnegative integer matrix `A : Matrix m n ℕ`, its real rank is at most its nonnegative
 real rank. -/
 theorem rank_map_natCast_le_nonnegRank [Fintype n] (A : Matrix m n ℕ) :
-    (A.map (Nat.cast : ℕ → ℝ)).rank ≤ (A.map (Nat.cast : ℕ → ℝ≥0)).nonnegRank := by
+    (A.map (Nat.cast : ℕ → ℝ)).rank ≤ nonnegRank (A.map (Nat.cast : ℕ → ℝ≥0)) := by
   have hcast : (A.map (Nat.cast : ℕ → ℝ≥0)).map NNReal.toReal = A.map (Nat.cast : ℕ → ℝ) := by
     ext i j; simp
   rw [← hcast]
@@ -456,7 +473,7 @@ theorem rank_map_natCast_le_nonnegIntRank [Fintype n] (A : Matrix m n ℕ) :
 `Fintype.card n`. -/
 @[simp, grind =]
 theorem nonnegRank_one [Fintype n] [DecidableEq n] :
-    (1 : Matrix n n ℝ≥0).nonnegRank = Fintype.card n := by
+    nonnegRank (1 : Matrix n n ℝ≥0) = Fintype.card n := by
   apply le_antisymm (nonnegRank_le_card_right 1)
   have hmap : (1 : Matrix n n ℝ≥0).map NNReal.toReal = (1 : Matrix n n ℝ) := by
     ext i j
@@ -468,7 +485,7 @@ theorem nonnegRank_one [Fintype n] [DecidableEq n] :
 
 /-- The `k × k` identity matrix over `ℝ≥0` has nonnegative rank `k`. -/
 theorem nonnegRank_one_fin (k : ℕ) :
-    (1 : Matrix (Fin k) (Fin k) ℝ≥0).nonnegRank = k := by
+    nonnegRank (1 : Matrix (Fin k) (Fin k) ℝ≥0) = k := by
   simp
 
 /-- The identity matrix on a finite index type `n` over `ℕ` has nonnegative integer rank
@@ -499,7 +516,7 @@ private lemma col_mem_range_mulVecLin [Fintype n] {R : Type*} [CommSemiring R]
 has real rank at most `2`, then its nonnegative rank equals its real rank. -/
 theorem nonnegRank_eq_rank_of_rank_le_two [Finite m] [Fintype n] (A : Matrix m n ℝ≥0)
     (hA : (A.map NNReal.toReal).rank ≤ 2) :
-    A.nonnegRank = (A.map NNReal.toReal).rank := by
+    nonnegRank A = (A.map NNReal.toReal).rank := by
   cases nonempty_fintype m
   apply le_antisymm _ (rank_map_toReal_le_nonnegRank A)
   set Aᵣ : Matrix m n ℝ := A.map NNReal.toReal
@@ -750,7 +767,7 @@ private lemma card_product_le_two_of_subset_squareSlack (R C : Finset (Fin 4))
 /-- The `4 × 4` unit-square slack matrix has nonnegative rank `4`, strictly exceeding its real
 rank `3`. -/
 theorem nonnegRank_squareSlackMatrix :
-    squareSlackMatrix.nonnegRank = 4 := by
+    nonnegRank squareSlackMatrix = 4 := by
   apply le_antisymm (by simpa using nonnegRank_le_card_right squareSlackMatrix)
   rw [← not_lt, Nat.lt_succ_iff, nonnegRank_le_iff, hasFactorizationOfSize_iff_sum_vecMulVec]
   rintro ⟨u, v, hsum⟩

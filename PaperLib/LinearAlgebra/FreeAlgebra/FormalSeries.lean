@@ -71,15 +71,15 @@ $\delta_w \in R\langle\langle X \rangle\rangle$. -/
   rw [TauCeti.basisFreeMonoid_apply, toWordSeries_list_prod_map_ι, FreeMonoid.ofList_toList]
 
 /-- For every word $w \in X^*$ and every $p \in R\langle X \rangle$, the $w$-th coefficient of
-`toWordSeries R X p` equals the $w$-th word-basis coordinate `FreeAlgebra.coeff R w p`. -/
+`toWordSeries R X p` equals the $w$-th word-basis coordinate `FreeAlgebra.coeff w p`. -/
 @[simp, grind =] theorem coeff_toWordSeries {R X : Type*} [CommSemiring R] (w : FreeMonoid X)
     (p : FreeAlgebra R X) :
-    WordSeries.coeff w (toWordSeries R X p) = FreeAlgebra.coeff R w p := by
+    WordSeries.coeff w (toWordSeries R X p) = FreeAlgebra.coeff w p := by
   classical
   let coeffLM : WordSeries X R →ₗ[R] R :=
     ⟨⟨WordSeries.coeff w, WordSeries.coeff_add w⟩, WordSeries.coeff_smul w⟩
   refine LinearMap.congr_fun (f := coeffLM.comp (toWordSeries R X).toLinearMap)
-    (g := FreeAlgebra.coeff R w) ((basisFreeMonoid R X).ext fun v ↦ ?_) p
+    (g := FreeAlgebra.coeff w) ((basisFreeMonoid R X).ext fun v ↦ ?_) p
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, toWordSeries_basisFreeMonoid,
     coeffLM, LinearMap.coe_mk, AddHom.coe_mk, WordSeries.coeff_monomial, coeff_basisFreeMonoid]
   by_cases h : v = w
@@ -213,7 +213,7 @@ theorem truncLtFreeAlgebra_def (R X : Type*) [CommSemiring R] [Finite X] (n : �
 
 @[simp, grind =] theorem coeff_truncLtFreeAlgebra {R X : Type*} [CommSemiring R] [Finite X]
     (n : ℕ) (w : FreeMonoid X) (f : WordSeries X R) :
-    FreeAlgebra.coeff R w (truncLtFreeAlgebra R X n f) =
+    FreeAlgebra.coeff w (truncLtFreeAlgebra R X n f) =
       if w.toList.length < n then coeff w f else 0 := by
   rw [truncLtFreeAlgebra_def, map_sum]
   simp only [map_smul, smul_eq_mul]
@@ -274,7 +274,7 @@ theorem ker_truncLtFreeAlgebra (R X : Type*) [CommSemiring R] [Finite X] (n : �
   ext f
   simp only [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_filtration]
   refine ⟨fun hf w hw ↦ ?_, fun hf ↦ FreeAlgebra.ext_coeff fun w ↦ ?_⟩
-  · have hc := congrArg (FreeAlgebra.coeff R w) hf
+  · have hc := congrArg (FreeAlgebra.coeff (R := R) w) hf
     rwa [coeff_truncLtFreeAlgebra, map_zero, ite_eq_left hw] at hc
   · rw [map_zero, coeff_truncLtFreeAlgebra]
     split_ifs with hw

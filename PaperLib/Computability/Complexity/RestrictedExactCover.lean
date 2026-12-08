@@ -299,7 +299,7 @@ private theorem mem_of_oneSatisfiable {φ : CNF ℕ}
       have hred_wf := reduce_isWellFormed hs hne
       have hred_nd : ((List.range vs.length).flatMap fun k =>
           varClauses m (3 * m + 6 * gadgetPrefix φ vs k) (occIndices φ (vs.getD k 0))).Nodup := by
-        rw [hred] at hred_wf; exact hred_wf.2.2.1
+        rw [hred] at hred_wf; exact hred_wf.2.2.1.of_map _
       have hsel_nd : selList.Nodup := by
         rw [List.nodup_flatMap]
         refine ⟨fun k hk => hsel_nd_k k (List.mem_range.mp hk), ?_⟩
@@ -817,7 +817,7 @@ private theorem oneSatisfiable_of_mem {φ : CNF ℕ}
       have hred_wf := reduce_isWellFormed hs hne
       have hred_nd : ((List.range vs.length).flatMap fun j =>
           varClauses m (3 * m + 6 * gadgetPrefix φ vs j) (occIndices φ (vs.getD j 0))).Nodup := by
-        rw [hred] at hred_wf; exact hred_wf.2.2.1
+        rw [hred] at hred_wf; exact hred_wf.2.2.1.of_map _
       have hpw := (List.nodup_flatMap.mp hred_nd).2
       rw [List.pairwise_iff_getElem] at hpw
       have hne_idx : k ≠ k0 := fun h => hne_k (by rw [h])
@@ -1144,10 +1144,18 @@ theorem duplicate_mem_iff {k : ℕ} (hk : 1 ≤ k) (x : RXC3Instance) :
     · rintro ⟨_, D, hDsub, hDcov⟩
       rw [hdup]
       -- Well-formedness + cover of k disjoint copies
-      have hshift_nd : ∀ r, (shiftClauses (r * (3 * x.n)) x.clauses).Nodup := fun r => by
-        refine hwf.2.2.1.map ?_
-        intro c1 c2 h
-        exact List.map_injective_iff.mpr (add_left_injective _) h
+      have hshift_nd : ∀ r, ((shiftClauses (r * (3 * x.n)) x.clauses).map List.toFinset).Nodup := by
+        intro r
+        have hmap_eq : (shiftClauses (r * (3 * x.n)) x.clauses).map List.toFinset =
+            (x.clauses.map List.toFinset).map (Finset.image (· + r * (3 * x.n))) := by
+          simp only [shiftClauses, List.map_map]
+          refine List.map_congr_left fun c _ => ?_
+          ext u; simp
+        rw [hmap_eq]
+        refine hwf.2.2.1.map fun s₁ s₂ h => ?_
+        ext u
+        have := congrArg (u + r * (3 * x.n) ∈ ·) h
+        simpa using this
       have hdup_wf : (duplicate k x).IsWellFormed := by
         rw [hdup]
         refine ⟨by have := hwf.1; nlinarith, ?_, ?_, ?_, ?_⟩
@@ -1162,22 +1170,25 @@ theorem duplicate_mem_iff {k : ℕ} (hk : 1 ≤ k) (x : RXC3Instance) :
             | nil => simp
             | cons _ t ih => simp [Nat.succ_mul, Nat.add_comm]
           rw [hsum_c, List.length_range]; ring
-        · rw [List.nodup_flatMap]
+        · rw [List.map_flatMap, List.nodup_flatMap]
           refine ⟨fun r _ => hshift_nd r, ?_⟩
           rw [List.pairwise_iff_getElem]
           intro r1 r2 hr1 hr2 hlt
           simp only [List.getElem_range]
-          intro c hc1 hc2
-          obtain ⟨c1, hc1', rfl⟩ := List.mem_map.mp hc1
-          obtain ⟨c2, hc2', heq⟩ := List.mem_map.mp hc2
+          intro s hs1 hs2
+          obtain ⟨c1', hc1', rfl⟩ := List.mem_map.mp hs1
+          obtain ⟨c2', hc2', heq⟩ := List.mem_map.mp hs2
+          obtain ⟨c1, hc1, rfl⟩ := List.mem_map.mp hc1'
+          obtain ⟨c2, hc2, rfl⟩ := List.mem_map.mp hc2'
           have hne0 : c1 ≠ [] := by
-            have := (hwf.2.2.2.1 c1 hc1').1; cases c1 <;> simp_all
+            have := (hwf.2.2.2.1 c1 hc1).1; cases c1 <;> simp_all
           obtain ⟨u1, hu1⟩ := List.exists_mem_of_ne_nil c1 hne0
-          have hu1_lt := (hwf.2.2.2.1 c1 hc1').2.2 u1 hu1
+          have hu1_lt := (hwf.2.2.2.1 c1 hc1).2.2 u1 hu1
           have hmem : u1 + r1 * (3 * x.n) ∈ c2.map (· + r2 * (3 * x.n)) := by
-            rw [heq]; exact List.mem_map_of_mem hu1
+            rw [← List.mem_toFinset, heq, List.mem_toFinset]
+            exact List.mem_map_of_mem hu1
           obtain ⟨u2, hu2, hu2_eq⟩ := List.mem_map.mp hmem
-          have hu2_lt := (hwf.2.2.2.1 c2 hc2').2.2 u2 hu2
+          have hu2_lt := (hwf.2.2.2.1 c2 hc2).2.2 u2 hu2
           have h1 : (r1 + 1) * (3 * x.n) ≤ r2 * (3 * x.n) :=
             Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hlt)
           nlinarith

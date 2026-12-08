@@ -37,6 +37,7 @@ invariance and spherical radial-angular trace scaling.
   `Electromagnetism.curl3DC_pullbackField`, `Electromagnetism.curl3DC_pullbackField_of_symm`,
   `Electromagnetism.curl3DC_pullbackField_const`.
 * Transformation invariance of Maxwell's equations:
+  `Electromagnetism.differentiableAt_pullbackField`,
   `Electromagnetism.satisfiesComplexMaxwellEquations_pullback`,
   `Electromagnetism.satisfiesComplexMaxwellEquations_pullback_iff`,
   `Electromagnetism.satisfiesMaxwellEquations_pullback`,
@@ -51,7 +52,7 @@ public section
 namespace Electromagnetism
 
 open Matrix
-open scoped Matrix
+open scoped Matrix Topology
 
 /-! ### Jacobian Matrix, Field Pull-Back, Current Push-Forward, and Tensor Push-Forward -/
 
@@ -523,6 +524,39 @@ end PiolaCurl
 
 section MaxwellInvariance
 
+private lemma differentiableAt_transpose_mulVec_comp {A : Vec3R → Mat3R} {g : Vec3R → Vec3R}
+    {u : Vec3R → Vec3C} {x : Vec3R}
+    (hu : DifferentiableAt ℝ u (g x)) (hg : DifferentiableAt ℝ g x)
+    (hA : ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (A y)ᵀ *ᵥ realToComplexVec (stdBasisR m)) x) :
+    DifferentiableAt ℝ (fun y ↦ realToComplexMat (A y)ᵀ *ᵥ u (g y)) x := by
+  let v : Fin 3 → Vec3R → Vec3C := fun m y ↦
+    realToComplexMat (A y)ᵀ *ᵥ realToComplexVec (stdBasisR m)
+  let c : Fin 3 → Vec3R → ℂ := fun m y ↦ u (g y) m
+  let t : Fin 3 → Vec3R → Vec3C := fun m y ↦ c m y • v m y
+  have hdecomp : (fun y ↦ realToComplexMat (A y)ᵀ *ᵥ u (g y)) =
+      fun y ↦ t 0 y + (t 1 y + t 2 y) := by
+    ext y i
+    simp only [t, c, v, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
+      Fin.sum_univ_three, realToComplexVec_apply, stdBasisR_apply]
+    simp only [Fin.reduceEq, ↓reduceIte, Complex.ofReal_one, Complex.ofReal_zero]; ring
+  have hdc : ∀ m : Fin 3, DifferentiableAt ℝ (c m) x := fun m ↦
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 ↦ ℂ) m).differentiableAt.comp
+      (g x) hu).comp x hg
+  have hd_term : ∀ m : Fin 3, DifferentiableAt ℝ (t m) x := fun m ↦ (hdc m).smul (hA m)
+  rw [hdecomp]
+  exact (hd_term 0).add ((hd_term 1).add (hd_term 2))
+
+/-- Pointwise differentiability of the covariant pull-back field $(F^{-1})^* u$. -/
+theorem differentiableAt_pullbackField {F_inv : Vec3R → Vec3R} {M_inv : Vec3R → Mat3R}
+    {u : Vec3R → Vec3C} {x_tilde : Vec3R}
+    (hu : DifferentiableAt ℝ u (F_inv x_tilde))
+    (hF : DifferentiableAt ℝ F_inv x_tilde)
+    (hdM : ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M_inv (F_inv y))ᵀ *ᵥ realToComplexVec (stdBasisR m)) x_tilde) :
+    DifferentiableAt ℝ (pullbackField F_inv M_inv u) x_tilde :=
+  differentiableAt_transpose_mulVec_comp hu hF hdM
+
 /-- Transformation invariance of time-harmonic Maxwell equations with general complex tensors
 $(\varepsilon, \mu)$ under any coordinate map satisfying the Piola curl identity. -/
 theorem satisfiesComplexMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
@@ -531,6 +565,9 @@ theorem satisfiesComplexMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
     (hMax : SatisfiesComplexMaxwellEquations Ω ε μ J ω E H)
     (hMaps : ∀ x_tilde ∈ Ω_tilde, F_inv x_tilde ∈ Ω)
     (h_inv : ∀ x_tilde ∈ Ω_tilde, M_inv (F_inv x_tilde) * M (F_inv x_tilde) = 1)
+    (hdF_inv : ∀ x_tilde ∈ Ω_tilde, DifferentiableAt ℝ F_inv x_tilde)
+    (hdM_inv : ∀ x_tilde ∈ Ω_tilde, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M_inv (F_inv y))ᵀ *ᵥ realToComplexVec (stdBasisR m)) x_tilde)
     (hcurlE : ∀ x_tilde ∈ Ω_tilde,
       curl3DC (pullbackField F_inv M_inv E) x_tilde =
         (((M (F_inv x_tilde)).det : ℂ)⁻¹) •
@@ -544,9 +581,10 @@ theorem satisfiesComplexMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
       (pushforwardCurrent F_inv M J) ω
       (pullbackField F_inv M_inv E) (pullbackField F_inv M_inv H) := by
   intro x_tilde hx
-  rcases hMax (F_inv x_tilde) (hMaps x_tilde hx) with ⟨hE, hH⟩
+  rcases hMax (F_inv x_tilde) (hMaps x_tilde hx) with ⟨hdE, hdH, hE, hH⟩
   have hinv := h_inv x_tilde hx
-  refine ⟨?_, ?_⟩
+  refine ⟨differentiableAt_pullbackField hdE (hdF_inv x_tilde hx) (hdM_inv x_tilde hx),
+    differentiableAt_pullbackField hdH (hdF_inv x_tilde hx) (hdM_inv x_tilde hx), ?_, ?_⟩
   · rw [hcurlE x_tilde hx, hE, Matrix.mulVec_smul, smul_comm, pullbackField_apply,
       pushforwardComplexTensor_apply, pushforward_mulVec_transpose_mulVec hinv]
   · rw [hcurlH x_tilde hx, hH, Matrix.mulVec_add, Matrix.mulVec_smul, smul_add,
@@ -555,15 +593,22 @@ theorem satisfiesComplexMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
       pushforward_mulVec_transpose_mulVec hinv]
 
 /-- Two-way equivalence of time-harmonic Maxwell equations with general complex tensors under a
-bijective coordinate transformation. -/
+bijective coordinate transformation on an open domain $\Omega$. -/
 theorem satisfiesComplexMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
     {F F_inv : Vec3R → Vec3R} {M M_inv : Vec3R → Mat3R} {ε μ : Vec3R → Mat3C}
     {J : Vec3R → Vec3C} {ω : ℝ} {E H : Vec3R → Vec3C}
+    (hOpen : IsOpen Ω)
     (hMaps : ∀ x_tilde ∈ Ω_tilde, F_inv x_tilde ∈ Ω)
     (hMapsF : ∀ x ∈ Ω, F x ∈ Ω_tilde)
     (hFF_inv : ∀ x ∈ Ω, F_inv (F x) = x)
     (h_inv : ∀ x_tilde ∈ Ω_tilde, M_inv (F_inv x_tilde) * M (F_inv x_tilde) = 1)
     (hdet : ∀ x ∈ Ω, (M x).det ≠ 0)
+    (hdF : ∀ x ∈ Ω, DifferentiableAt ℝ F x)
+    (hdF_inv : ∀ x_tilde ∈ Ω_tilde, DifferentiableAt ℝ F_inv x_tilde)
+    (hdM : ∀ x ∈ Ω, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M y)ᵀ *ᵥ realToComplexVec (stdBasisR m)) x)
+    (hdM_inv : ∀ x_tilde ∈ Ω_tilde, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M_inv (F_inv y))ᵀ *ᵥ realToComplexVec (stdBasisR m)) x_tilde)
     (hcurlE : ∀ x_tilde ∈ Ω_tilde,
       curl3DC (pullbackField F_inv M_inv E) x_tilde =
         (((M (F_inv x_tilde)).det : ℂ)⁻¹) •
@@ -577,7 +622,8 @@ theorem satisfiesComplexMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
       (pushforwardCurrent F_inv M J) ω
       (pullbackField F_inv M_inv E) (pullbackField F_inv M_inv H) ↔
       SatisfiesComplexMaxwellEquations Ω ε μ J ω E H := by
-  refine ⟨?_, fun h ↦ satisfiesComplexMaxwellEquations_pullback h hMaps h_inv hcurlE hcurlH⟩
+  refine ⟨?_, fun h ↦
+    satisfiesComplexMaxwellEquations_pullback h hMaps h_inv hdF_inv hdM_inv hcurlE hcurlH⟩
   intro hMax_tilde x hx
   have hx_tilde : F x ∈ Ω_tilde := hMapsF x hx
   have hFx : F_inv (F x) = x := hFF_inv x hx
@@ -593,7 +639,23 @@ theorem satisfiesComplexMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
     have h1 := congr_arg (fun w : Vec3C ↦ ((M x).det : ℂ) • (realToComplexMat (M_inv x) *ᵥ w)) heq
     simpa [Matrix.mulVec_smul, smul_smul, mul_inv_cancel₀ hdetC, one_smul,
       Matrix.mulVec_mulVec, hMC] using h1
-  rcases hMax_tilde (F x) hx_tilde with ⟨hE_tilde, hH_tilde⟩
+  rcases hMax_tilde (F x) hx_tilde with ⟨hdE_tilde, hdH_tilde, hE_tilde, hH_tilde⟩
+  have hrec : ∀ u : Vec3R → Vec3C,
+      u =ᶠ[𝓝 x] fun y ↦ realToComplexMat (M y)ᵀ *ᵥ pullbackField F_inv M_inv u (F y) := by
+    intro u
+    filter_upwards [hOpen.mem_nhds hx] with y hy
+    have hFy : F_inv (F y) = y := hFF_inv y hy
+    have hinv_y : M_inv y * M y = 1 := by simpa [hFy] using h_inv (F y) (hMapsF y hy)
+    have hT : realToComplexMat (M y)ᵀ * realToComplexMat (M_inv y)ᵀ = 1 := by
+      rw [← realToComplexMat_mul, ← Matrix.transpose_mul, hinv_y, Matrix.transpose_one,
+        realToComplexMat_one]
+    rw [pullbackField_apply, hFy, Matrix.mulVec_mulVec, hT, Matrix.one_mulVec]
+  have hdE : DifferentiableAt ℝ E x :=
+    (differentiableAt_transpose_mulVec_comp hdE_tilde (hdF x hx) (hdM x hx)).congr_of_eventuallyEq
+      (hrec E)
+  have hdH : DifferentiableAt ℝ H x :=
+    (differentiableAt_transpose_mulVec_comp hdH_tilde (hdF x hx) (hdM x hx)).congr_of_eventuallyEq
+      (hrec H)
   rw [hcurlE (F x) hx_tilde, pullbackField_apply, pushforwardComplexTensor_apply,
     pushforward_mulVec_transpose_mulVec hinv_Fx, smul_comm (Complex.I * (ω : ℂ)), hFx] at hE_tilde
   rw [← Matrix.mulVec_smul (realToComplexMat (M x)) (Complex.I * (ω : ℂ))] at hE_tilde
@@ -602,7 +664,7 @@ theorem satisfiesComplexMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
     smul_comm (-Complex.I * (ω : ℂ)), ← smul_add, hFx] at hH_tilde
   rw [← Matrix.mulVec_smul (realToComplexMat (M x)) (-Complex.I * (ω : ℂ)),
     ← Matrix.mulVec_add] at hH_tilde
-  exact ⟨hcancel _ _ hE_tilde, hcancel _ _ hH_tilde⟩
+  exact ⟨hdE, hdH, hcancel _ _ hE_tilde, hcancel _ _ hH_tilde⟩
 
 /-- Transformation invariance of time-harmonic Maxwell equations with real material tensors
 $(\varepsilon, \mu, \sigma)$ under any coordinate map satisfying the Piola curl identity. -/
@@ -612,6 +674,9 @@ theorem satisfiesMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
     (hMax : SatisfiesMaxwellEquations Ω ε μ σ J ω E H)
     (hMaps : ∀ x_tilde ∈ Ω_tilde, F_inv x_tilde ∈ Ω)
     (h_inv : ∀ x_tilde ∈ Ω_tilde, M_inv (F_inv x_tilde) * M (F_inv x_tilde) = 1)
+    (hdF_inv : ∀ x_tilde ∈ Ω_tilde, DifferentiableAt ℝ F_inv x_tilde)
+    (hdM_inv : ∀ x_tilde ∈ Ω_tilde, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M_inv (F_inv y))ᵀ *ᵥ realToComplexVec (stdBasisR m)) x_tilde)
     (hcurlE : ∀ x_tilde ∈ Ω_tilde,
       curl3DC (pullbackField F_inv M_inv E) x_tilde =
         (((M (F_inv x_tilde)).det : ℂ)⁻¹) •
@@ -624,7 +689,8 @@ theorem satisfiesMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
       (pushforwardTensor F_inv M ε) (pushforwardTensor F_inv M μ) (pushforwardTensor F_inv M σ)
       (pushforwardCurrent F_inv M J) ω
       (pullbackField F_inv M_inv E) (pullbackField F_inv M_inv H) := by
-  have hC := satisfiesComplexMaxwellEquations_pullback hMax hMaps h_inv hcurlE hcurlH
+  have hC :=
+    satisfiesComplexMaxwellEquations_pullback hMax hMaps h_inv hdF_inv hdM_inv hcurlE hcurlH
   rw [satisfiesMaxwellEquations_def]
   have hε : relPermittivity (pushforwardTensor F_inv M ε) (pushforwardTensor F_inv M σ) ω =
       pushforwardComplexTensor F_inv M (relPermittivity ε σ ω) :=
@@ -635,15 +701,22 @@ theorem satisfiesMaxwellEquations_pullback {Ω Ω_tilde : Set Vec3R}
   rwa [hε, hμ]
 
 /-- Two-way equivalence of time-harmonic Maxwell equations with real material tensors under a
-bijective coordinate transformation. -/
+bijective coordinate transformation on an open domain $\Omega$. -/
 theorem satisfiesMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
     {F F_inv : Vec3R → Vec3R} {M M_inv ε μ σ : Vec3R → Mat3R}
     {J : Vec3R → Vec3C} {ω : ℝ} {E H : Vec3R → Vec3C}
+    (hOpen : IsOpen Ω)
     (hMaps : ∀ x_tilde ∈ Ω_tilde, F_inv x_tilde ∈ Ω)
     (hMapsF : ∀ x ∈ Ω, F x ∈ Ω_tilde)
     (hFF_inv : ∀ x ∈ Ω, F_inv (F x) = x)
     (h_inv : ∀ x_tilde ∈ Ω_tilde, M_inv (F_inv x_tilde) * M (F_inv x_tilde) = 1)
     (hdet : ∀ x ∈ Ω, (M x).det ≠ 0)
+    (hdF : ∀ x ∈ Ω, DifferentiableAt ℝ F x)
+    (hdF_inv : ∀ x_tilde ∈ Ω_tilde, DifferentiableAt ℝ F_inv x_tilde)
+    (hdM : ∀ x ∈ Ω, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M y)ᵀ *ᵥ realToComplexVec (stdBasisR m)) x)
+    (hdM_inv : ∀ x_tilde ∈ Ω_tilde, ∀ m : Fin 3, DifferentiableAt ℝ
+      (fun y ↦ realToComplexMat (M_inv (F_inv y))ᵀ *ᵥ realToComplexVec (stdBasisR m)) x_tilde)
     (hcurlE : ∀ x_tilde ∈ Ω_tilde,
       curl3DC (pullbackField F_inv M_inv E) x_tilde =
         (((M (F_inv x_tilde)).det : ℂ)⁻¹) •
@@ -664,7 +737,8 @@ theorem satisfiesMaxwellEquations_pullback_iff {Ω Ω_tilde : Set Vec3R}
       pushforwardComplexTensor F_inv M (fun x ↦ realToComplexMat (μ x)) :=
     funext (realToComplexMat_pushforwardTensor F_inv M μ)
   rw [satisfiesMaxwellEquations_def, satisfiesMaxwellEquations_def, hε, hμ]
-  exact satisfiesComplexMaxwellEquations_pullback_iff hMaps hMapsF hFF_inv h_inv hdet hcurlE hcurlH
+  exact satisfiesComplexMaxwellEquations_pullback_iff hOpen hMaps hMapsF hFF_inv h_inv hdet
+    hdF hdF_inv hdM hdM_inv hcurlE hcurlH
 
 end MaxwellInvariance
 

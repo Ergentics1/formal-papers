@@ -7,14 +7,14 @@ public import PaperLib.Combinatorics.PolygonalComplex.Realization.IsoRotate
 
 This module defines the mergeability predicate `IsMergeableFacePair` for two distinct faces of a
 `TauCeti.PolygonalComplex.{0, 0, 0}` sharing a strictly interior edge, constructs the merged
-polygonal complex `mergeFaces C h`, and provides `@[simp]` evaluation lemmas for its vertices,
+polygonal complex `mergeFacePair C h`, and provides `@[simp]` evaluation lemmas for its vertices,
 faces, and side counts.
 
 ## Main declarations
 
 - `TauCeti.PolygonalComplex.IsMergeableFacePair`: specification for two distinct faces sharing a
   strictly interior edge.
-- `TauCeti.PolygonalComplex.mergeFaces`, `TauCeti.PolygonalComplex.mergeFaces_graph_V`,
+- `TauCeti.PolygonalComplex.mergeFacePair`, `TauCeti.PolygonalComplex.mergeFaces_graph_V`,
   `TauCeti.PolygonalComplex.mergeFaces_Face`, `TauCeti.PolygonalComplex.mergeFaces_sides_none`,
   `TauCeti.PolygonalComplex.mergeFaces_sides_some`: merged polygonal complex and `@[simp]` API.
 -/
@@ -104,7 +104,7 @@ private theorem finRotate_val_eq_merge {n : ℕ} (k : Fin n) :
 /-- The merged polygonal complex obtained from `C` by deleting the interior edge `side f₁ 0`
 and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides f₂ - 1)`-sided face
 (`none`), while keeping all other faces (`some f`). -/
-@[expose] def mergeFaces (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
+@[expose] def mergeFacePair (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) : PolygonalComplex.{0, 0, 0} where
   graph := mergedSerreGraph C h
   Face := Option {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}
@@ -231,22 +231,22 @@ and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides 
 @[simp]
 theorem mergeFaces_graph_V (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) :
-    (C.mergeFaces h).graph.V = C.graph.V := rfl
+    (C.mergeFacePair h).graph.V = C.graph.V := rfl
 
 @[simp]
 theorem mergeFaces_Face (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) :
-    (C.mergeFaces h).Face = Option {f : C.Face // f ≠ f₁ ∧ f ≠ f₂} := rfl
+    (C.mergeFacePair h).Face = Option {f : C.Face // f ≠ f₁ ∧ f ≠ f₂} := rfl
 
 @[simp]
 theorem mergeFaces_sides_none (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) :
-    (C.mergeFaces h).sides none = (C.sides f₁ - 1) + (C.sides f₂ - 1) := rfl
+    (C.mergeFacePair h).sides none = (C.sides f₁ - 1) + (C.sides f₂ - 1) := rfl
 
 @[simp]
 theorem mergeFaces_sides_some (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) (f : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) :
-    (C.mergeFaces h).sides (some f) = C.sides f.1 := rfl
+    (C.mergeFacePair h).sides (some f) = C.sides f.1 := rfl
 
 end MergeFaces
 end TauCeti.PolygonalComplex

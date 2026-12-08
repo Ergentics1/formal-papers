@@ -7,22 +7,23 @@ public import PaperLib.SetTheory.InnerModel.Constructible
 # Relativized Constructibility $L[A]$ and Elementary Self-Embeddings
 
 Inner-model theory for Gödel's relativized constructible hierarchy $L[A]$
-(`ZFSet.relConstructibleClass`) and foundational preservation properties of nontrivial
-$\mathcal{L}_{\in, P}$-elementary self-embeddings $j : (L[a], \in, a) \hookrightarrow_e (L[a], \in,
-a)$ witnessing `Descriptive.HasRealSharp a`:
+(`ZFSet.relConstructibleClass`) and basic preservation properties of
+$\mathcal{L}_{\in, P}$-elementary self-embeddings $j : (L[a], \in, a) \hookrightarrow_e
+(L[a], \in, a)$:
 1. **Inner-model theorem for $L[A]$**: continuous cumulative filtration, almost-universality,
-   rudimentary closure, relativized Comprehension (via Montague–Lévy reflection), Power Set,
-   Replacement, and `ZFClass.IsInnerModel (ZFSet.relConstructibleClass A)`, together with
-   membership of the real code `ZFSet.baireRealToZFSet a ∈ Descriptive.relConstructibleReal a`.
+   rudimentary closure, relativized Comprehension (via Montague–Lévy reflection), and
+   `ZFClass.IsInnerModel (ZFSet.relConstructibleClass A)`, together with coincidence of the
+   stages $L_n[A] = V_n$ and $L_\omega[A] = V_\omega$ and membership of the real code
+   `ZFSet.baireRealToZFSet a ∈ Descriptive.relConstructibleReal a`.
 2. **$\mathcal{L}_{\in, P}$-to-$\mathcal{L}_{\in}$ reduction**: restriction of
-   `Language.setWithPred.ElementaryEmbedding` to `Language.set.ElementaryEmbedding`, and
-   definability of `ZFSet.baireRealToZFSet a` by a parameter-free $\mathcal{L}_{\in, P}$-formula.
-3. **Preservation laws for `HasRealSharp` embeddings**: preservation of ordinals, order, basic
-   set-theoretic operations, `omega`, `baireRealToZFSet a`, `IsFunc`, and the induced ordinal map
-   `jOrd` with `α ≤ jOrd j α` and `Ordinal.omega0 < κ`.
-4. **Derived $L[a]$-ultrafilter**: $U_j = \{X \in \mathcal{P}(\kappa) \cap L[a] \mid \kappa \in
-   j(X)\}$ is a nonprincipal, $L[a]$-$\kappa$-complete, $L[a]$-normal, and weakly amenable
-   $L[a]$-ultrafilter on $\kappa$.
+   `Language.setWithPred.ElementaryEmbedding` to `Language.set.ElementaryEmbedding`
+   (`Descriptive.elemToSet`).
+3. **Preservation laws for elementary self-embeddings**: preservation of membership, inclusion,
+   and ordinals; the induced ordinal map `Descriptive.jOrd` with strict monotonicity,
+   `α ≤ jOrd j α`, preservation of `0`, successors, and finite ordinals, and `Ordinal.omega0 < κ`
+   for any critical point `κ`.
+4. **Derived filter**: definition of `Descriptive.derivedFilter`,
+   $U_j = \{X \in \mathcal{P}(\kappa) \cap L[a] \mid \kappa \in j(X)\}$.
 
 ## Main declarations
 * `ZFSet.isCumulativeFiltration_relConstructible`, `ZFSet.isAlmostUniversal_relConstructibleClass`,

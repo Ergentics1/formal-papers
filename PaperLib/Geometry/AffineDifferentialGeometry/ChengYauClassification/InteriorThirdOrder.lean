@@ -42,6 +42,8 @@ open scoped ContDiff Gradient InnerProductSpace Matrix NNReal Real
 
 namespace TauCeti
 
+open PaperLib.ChengYauClassification
+
 section InteriorThirdOrder
 
 variable {n : ℕ}

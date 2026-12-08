@@ -13,13 +13,13 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
-# Randomly Shifted Lattice Rules in Weighted Anchored and Unanchored Sobolev Spaces
+# Randomly Shifted Quadrature in Weighted Anchored and Unanchored Sobolev Spaces
 
-This module develops randomly shifted quasi-Monte Carlo quadrature rules in reproducing kernel
-Hilbert spaces on the unit cube `[0, 1]^d`, the anchored and unanchored first-order mixed
-Sobolev inner products and their ANOVA reproducing kernels, and the exact shift-averaged
-worst-case error formulas for randomly shifted rank-one lattice rules under general subset
-weights and product weights.
+This module develops randomly shifted quasi-Monte Carlo quadrature rules and shift-averaged
+worst-case error bounds in reproducing kernel Hilbert spaces on the unit cube `[0, 1]^d`,
+together with the anchored and unanchored first-order mixed Sobolev inner products, their ANOVA
+reproducing identities, and the positive semidefiniteness and unit-cube kernel mean embeddings
+of the corresponding weighted reproducing kernels.
 
 ## Main declarations
 

@@ -48,7 +48,7 @@ This module develops three interconnected Frobenius-norm matrix approximation th
   `Matrix.eq_pinv_transpose_mul_transpose_mul_of_rank_eq_card`,
   `Matrix.frobenius_norm_le_pinv_mul_transpose_mul_of_rank_eq_card`.
 - **General-matrix PSD projection and Gillis–Sharma splitting**:
-  `Matrix.isHermitian_symPart`, `Matrix.posSemidefProj`, `Matrix.posSemidefProj_def`,
+  `Matrix.posSemidefProj`, `Matrix.posSemidefProj_def`,
   `Matrix.posSemidef_posSemidefProj`, `Matrix.isSymm_posSemidefProj`,
   `Matrix.transpose_posSemidefProj`, `Matrix.posSemidefProj_of_isSymm`,
   `Matrix.posSemidefProj_eq_self_iff`, `Matrix.posSemidefProj_zero`,
@@ -341,10 +341,6 @@ end FrobeniusLeastSquares
 /-! ### 2. General-Matrix PSD Cone Projection and Gillis–Sharma `(Skew, PosSemidef)` Splitting -/
 
 section GillisSharmaSplitting
-
-/-- The symmetric part `A.symPart` of any real square matrix `A : Matrix n n ℝ` is Hermitian. -/
-theorem isHermitian_symPart {n : Type*} (A : Matrix n n ℝ) : A.symPart.IsHermitian :=
-  isHermitian_iff_isSymm.mpr (isSymm_symPart A)
 
 /-- Orthogonal Frobenius residual splitting for any skew-symmetric `J` (`Jᵀ = -J`) and positive
 semidefinite `R`: `‖Z - (J - R)‖ ^ 2 = ‖Z.skewPart - J‖ ^ 2 + ‖Z.symPart + R‖ ^ 2`. -/

@@ -368,8 +368,7 @@ theorem IsKurepaTree.aleph_two_le_mk_cofinalBranches (h : IsKurepaTree T) :
 
 /-- Every Kurepa tree has total node cardinality exactly `ℵ₁`. -/
 theorem IsKurepaTree.mk_eq_aleph_one (h : IsKurepaTree T) : #T = Cardinal.aleph 1 :=
-  h.isOmega1Tree.mk_eq_aleph_one fun α hα ↦
-    Cardinal.mk_le_aleph0_iff.mp (h.mk_treeLevel_le_aleph0 (by simpa [Cardinal.ord_aleph] using hα))
+  h.isOmega1Tree.mk_eq_aleph_one
 
 theorem IsSlimKappaTree.isKappaTree (h : IsSlimKappaTree κ T) : IsKappaTree κ T := h.1
 
@@ -435,14 +434,14 @@ theorem isKurepaTree_iff_of_orderIso {S : Type u} [PartialOrder S] (e : S ≃o T
 end TreeProjectionsAndEquiv
 
 section BenchmarkWitnesses
-/-- Each level `β < κ.ord` of the canonical ordinal $\kappa$-tree `κ.ord.ToType` is a singleton. -/
+/-- Each level `β < κ.ord` of the canonical ordinal tree `κ.ord.ToType` is a singleton. -/
 theorem mk_treeLevel_ord_toType {κ : Cardinal.{u}} {β : Ordinal.{u}} (hβ : β < κ.ord) :
-    #(treeLevel (isKappaTree_ord_toType κ).isSetTheoreticTree β) = 1 := by
+    #(treeLevel (isSetTheoreticTree_of_wellFoundedLT κ.ord.ToType) β) = 1 := by
   have hβ' : β < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
   let x₀ : κ.ord.ToType := Ordinal.enum LT.lt ⟨β, hβ'⟩
-  have hEq : treeLevel (isKappaTree_ord_toType κ).isSetTheoreticTree β = {x₀} := by
+  have hEq : treeLevel (isSetTheoreticTree_of_wellFoundedLT κ.ord.ToType) β = {x₀} := by
     ext x; rw [mem_treeLevel_iff, Set.mem_singleton_iff]
-    have hht : treeHeight (isKappaTree_ord_toType κ).isSetTheoreticTree x =
+    have hht : treeHeight (isSetTheoreticTree_of_wellFoundedLT κ.ord.ToType) x =
         Ordinal.typein LT.lt x := treeHeight_of_wellFoundedLT x
     rw [hht]
     exact ⟨fun hx ↦ Ordinal.typein_injective LT.lt (hx.trans (Ordinal.typein_enum LT.lt hβ').symm),
@@ -451,29 +450,31 @@ theorem mk_treeLevel_ord_toType {κ : Cardinal.{u}} {β : Ordinal.{u}} (hβ : β
 
 /-- On `κ.ord.ToType`, `Set.univ` is the unique $\kappa$-cofinal branch. -/
 theorem cofinalBranches_ord_toType (κ : Cardinal.{u}) :
-    cofinalBranches (isKappaTree_ord_toType κ).isSetTheoreticTree κ = {Set.univ} := by
+    cofinalBranches (isSetTheoreticTree_of_wellFoundedLT κ.ord.ToType) κ = {Set.univ} := by
   ext b; rw [mem_cofinalBranches_iff, Set.mem_singleton_iff]
   refine ⟨fun hb ↦ Set.eq_univ_of_forall fun x ↦ ?_, fun hEq ↦ ?_⟩
   · obtain ⟨y, hyb, hyht⟩ := hb.inter_treeLevel_nonempty (Ordinal.typein_lt_self x)
     rw [mem_treeLevel_iff] at hyht
     rwa [Ordinal.typein_injective LT.lt ((treeHeight_of_wellFoundedLT y).symm.trans hyht)] at hyb
   · subst hEq; refine ⟨isTreeChain_iff.mpr fun x _ y _ _ ↦ le_total x y, fun α hα ↦ ?_⟩
-    obtain ⟨x, hx⟩ := (isKappaTree_ord_toType κ).treeLevel_nonempty hα
-    exact ⟨x, Set.mem_univ x, hx⟩
+    have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
+    exact ⟨Ordinal.enum LT.lt ⟨α, hα'⟩, Set.mem_univ _, by
+      rw [mem_treeLevel_iff, treeHeight_of_wellFoundedLT]; exact Ordinal.typein_enum LT.lt hα'⟩
 
 @[simp] theorem mk_cofinalBranches_ord_toType (κ : Cardinal.{u}) :
-    #(cofinalBranches (isKappaTree_ord_toType κ).isSetTheoreticTree κ) = 1 := by
+    #(cofinalBranches (isSetTheoreticTree_of_wellFoundedLT κ.ord.ToType) κ) = 1 := by
   rw [cofinalBranches_ord_toType, Cardinal.mk_singleton]
 
-/-- Positive witness: `κ.ord.ToType` is a slim $\kappa$-tree for every cardinal `κ`. -/
-theorem isSlimKappaTree_ord_toType (κ : Cardinal.{u}) : IsSlimKappaTree κ κ.ord.ToType :=
-  ⟨isKappaTree_ord_toType κ, fun _ hβ ↦
+/-- Positive witness: `κ.ord.ToType` is a slim $\kappa$-tree for every cardinal `κ > 1`. -/
+theorem isSlimKappaTree_ord_toType {κ : Cardinal.{u}} (hκ : 1 < κ) :
+    IsSlimKappaTree κ κ.ord.ToType :=
+  ⟨isKappaTree_ord_toType hκ, fun _ hβ ↦
     (mk_treeLevel_ord_toType hβ).trans_le (one_lt_aleph0.le.trans (le_max_right _ ℵ₀))⟩
 
-/-- Positive witness: `κ.ord.ToType` is a very slim $\kappa$-tree for every cardinal `κ`. -/
-theorem isVerySlimKappaTree_ord_toType (κ : Cardinal.{u}) :
+/-- Positive witness: `κ.ord.ToType` is a very slim $\kappa$-tree for every cardinal `κ > 1`. -/
+theorem isVerySlimKappaTree_ord_toType {κ : Cardinal.{u}} (hκ : 1 < κ) :
     IsVerySlimKappaTree κ κ.ord.ToType :=
-  ⟨isKappaTree_ord_toType κ, fun _ hω hβ ↦ (mk_treeLevel_ord_toType hβ).trans_lt <|
+  ⟨isKappaTree_ord_toType hκ, fun _ hω hβ ↦ (mk_treeLevel_ord_toType hβ).trans_lt <|
     one_lt_aleph0.trans_le (by simpa [Ordinal.card_omega0] using Ordinal.card_le_card hω)⟩
 
 /-- Negative witness: for `0 < κ`, `κ.ord.ToType` is not a slim $\kappa$-Kurepa tree. -/
@@ -496,52 +497,49 @@ theorem not_forall_mk_treeLevel_lt_card {κ : Cardinal.{u}} (hκ : 0 < κ) {T : 
   have hlt := hall 0 (Cardinal.ord_pos.mpr hκ); rw [Ordinal.card_zero] at hlt
   exact hlt.not_ge zero_le
 
-/-- The binary sequence tree `EndExtensionTree κ.ord.ToType (ULift.{u} Bool)` (${}^{<\kappa}2$ in
-universe `u`) is a $\kappa$-tree for every cardinal `κ`. -/
-theorem isKappaTree_endExtensionTree_ulift_bool (κ : Cardinal.{u}) :
-    IsKappaTree κ (EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) := by
-  refine ⟨isSetTheoreticTree_endExtensionTree _ (ULift.{u} Bool), fun α hα ↦ ?_,
-    Set.eq_empty_iff_forall_notMem.mpr fun s hs ↦ ?_⟩
-  · have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
-    exact ⟨⟨Ordinal.enum LT.lt ⟨α, hα'⟩, fun _ ↦ ULift.up false⟩, by
-      rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id]
-      exact Ordinal.typein_enum LT.lt hα'⟩
-  · rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id] at hs
-    exact (Ordinal.typein_lt_self s.len).ne hs
-
 /-- Level `β < κ.ord` of `EndExtensionTree κ.ord.ToType (ULift.{u} Bool)` has size `2 ^ β.card`. -/
 theorem mk_treeLevel_endExtensionTree_ulift_bool {κ : Cardinal.{u}} {β : Ordinal.{u}}
     (hβ : β < κ.ord) :
-    #(treeLevel (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree β) =
+    #(treeLevel (isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)) β) =
       (2 : Cardinal.{u}) ^ β.card := by
-  have hβ' : β < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
-  let x₀ : κ.ord.ToType := Ordinal.enum LT.lt ⟨β, hβ'⟩
-  have hx₀ : Ordinal.typein LT.lt x₀ = β := Ordinal.typein_enum LT.lt hβ'
-  have hlen_of : ∀ s : treeLevel (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree β,
-      x₀ = s.1.len := fun s ↦ Ordinal.typein_injective LT.lt <| by
-    have hs := mem_treeLevel_iff.mp s.2
-    rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id] at hs; exact hx₀.trans hs.symm
-  let e : (Set.Iio x₀ → ULift.{u} Bool) ≃
-      treeLevel (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree β :=
-    { toFun := fun v ↦ ⟨⟨x₀, v⟩, by
-        rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id]; exact hx₀⟩
-      invFun := fun s i ↦ s.1.val ⟨i.1, hlen_of s ▸ i.2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun s ↦ Subtype.ext (EndExtensionTree.ext (hlen_of s) fun _ _ ↦ rfl) }
-  have hcard : #(Set.Iio x₀) = β.card :=
-    (Ordinal.card_typein (r := LT.lt) x₀).symm.trans (congrArg Ordinal.card hx₀)
-  calc #(treeLevel (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree β)
-      = #(Set.Iio x₀ → ULift.{u} Bool) := (Cardinal.mk_congr e).symm
-    _ = (2 : Cardinal.{u}) ^ β.card := by
-          rw [Cardinal.mk_arrow, Cardinal.lift_id, Cardinal.lift_id, Cardinal.mk_uLift,
-            Cardinal.mk_bool, Cardinal.lift_ofNat, hcard]
+  have h := mk_treeLevel_endExtensionTree_lift κ (ULift.{u} Bool) hβ
+  simpa only [Ordinal.lift_id, Cardinal.lift_id, Cardinal.mk_uLift, Cardinal.mk_bool,
+    Cardinal.lift_ofNat] using h
+
+/-- The binary sequence tree `EndExtensionTree κ.ord.ToType (ULift.{u} Bool)` (${}^{<\kappa}2$ in
+universe `u`) is a $\kappa$-tree iff `κ` is a strong prelimit cardinal (`∀ μ < κ, 2 ^ μ < κ`). -/
+theorem isKappaTree_endExtensionTree_ulift_bool_iff (κ : Cardinal.{u}) :
+    IsKappaTree κ (EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) ↔ κ.IsStrongPrelimit := by
+  constructor
+  · intro h μ hμ
+    have hord : μ.ord < κ.ord := Cardinal.ord_lt_ord.mpr hμ
+    have hlt := h.mk_treeLevel_lt hord
+    rwa [mk_treeLevel_endExtensionTree_ulift_bool hord, Cardinal.card_ord] at hlt
+  · intro hκ
+    refine ⟨isSetTheoreticTree_endExtensionTree _ (ULift.{u} Bool), fun α hα ↦ ?_, fun α hα ↦ ?_,
+      Set.eq_empty_iff_forall_notMem.mpr fun s hs ↦ ?_⟩
+    · have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
+      exact ⟨⟨Ordinal.enum LT.lt ⟨α, hα'⟩, fun _ ↦ ULift.up false⟩, by
+        rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id]
+        exact Ordinal.typein_enum LT.lt hα'⟩
+    · rw [mk_treeLevel_endExtensionTree_ulift_bool hα]
+      exact hκ (Cardinal.lt_ord.mp hα)
+    · rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id] at hs
+      exact (Ordinal.typein_lt_self s.len).ne hs
+
+/-- For any strong prelimit cardinal `κ`, the binary sequence tree
+`EndExtensionTree κ.ord.ToType (ULift.{u} Bool)` (${}^{<\kappa}2$ in universe `u`) is a
+$\kappa$-tree. -/
+theorem isKappaTree_endExtensionTree_ulift_bool {κ : Cardinal.{u}} (hκ : κ.IsStrongPrelimit) :
+    IsKappaTree κ (EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) :=
+  (isKappaTree_endExtensionTree_ulift_bool_iff κ).mpr hκ
 
 /-- For infinite `κ` (`ℵ₀ ≤ κ`), full binary sequences `κ.ord.ToType → ULift.{u} Bool` correspond
 bijectively to $\kappa$-cofinal branches of `EndExtensionTree κ.ord.ToType (ULift.{u} Bool)`. -/
 noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
     (κ.ord.ToType → ULift.{u} Bool) ≃
-      cofinalBranches (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree κ := by
-  let hKT := isKappaTree_endExtensionTree_ulift_bool κ
+      cofinalBranches (isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)) κ := by
+  let hT := isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)
   let rk := Ordinal.typein (α := κ.ord.ToType) LT.lt
   have hlim : Order.IsSuccPrelimit (Ordinal.type (α := κ.ord.ToType) LT.lt) := by
     rw [Ordinal.type_toType]; exact (Cardinal.isSuccLimit_ord hκ).isSuccPrelimit
@@ -549,7 +547,7 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
   let branchSet (f : κ.ord.ToType → ULift.{u} Bool) :
       Set (EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) :=
     Set.range fun x : κ.ord.ToType ↦ ⟨x, fun i ↦ f i.1⟩
-  have branchOf : ∀ f, IsCofinalBranch hKT.isSetTheoreticTree κ (branchSet f) := fun f ↦ by
+  have branchOf : ∀ f, IsCofinalBranch hT κ (branchSet f) := fun f ↦ by
     refine ⟨isTreeChain_iff.mpr ?_, fun α hα ↦ ?_⟩
     · rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ _
       exact (le_total x y).imp (fun hxy ↦ ⟨hxy, fun _ _ ↦ rfl⟩) (fun hyx ↦ ⟨hyx, fun _ _ ↦ rfl⟩)
@@ -557,12 +555,16 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
       exact ⟨⟨Ordinal.enum LT.lt ⟨α, hα'⟩, fun i ↦ f i.1⟩, Set.mem_range_self _, by
         rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id]
         exact Ordinal.typein_enum LT.lt hα'⟩
-  have len_nodeAt : ∀ {b : Set _} (hb : IsCofinalBranch hKT.isSetTheoreticTree κ b)
+  have len_nodeAt : ∀ {b : Set _} (hb : IsCofinalBranch hT κ b)
       (y : κ.ord.ToType), (hb.nodeAt (rk y) (Ordinal.typein_lt_self y)).len = y := fun hb y ↦ by
     apply Ordinal.typein_injective LT.lt
     have hht := hb.treeHeight_nodeAt (rk y) (Ordinal.typein_lt_self y)
     rwa [treeHeight_endExtensionTree_lift, Ordinal.lift_id] at hht
-  let inv : cofinalBranches hKT.isSetTheoreticTree κ → κ.ord.ToType → ULift.{u} Bool := fun b x ↦
+  have hht_lt : ∀ s : EndExtensionTree κ.ord.ToType (ULift.{u} Bool), treeHeight hT s < κ.ord :=
+    fun s ↦ by
+      rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id]
+      exact Ordinal.typein_lt_self s.len
+  let inv : cofinalBranches hT κ → κ.ord.ToType → ULift.{u} Bool := fun b x ↦
     let hb := mem_cofinalBranches_iff.mp b.2; let y := (exists_gt x).choose
     (hb.nodeAt (rk y) (Ordinal.typein_lt_self y)).val
       ⟨x, (len_nodeAt hb y).symm ▸ (exists_gt x).choose_spec⟩
@@ -578,29 +580,38 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
       exact EndExtensionTree.val_eq_of_le hEq.symm.le _
     right_inv := fun b ↦ Subtype.ext <| by
       let hb := mem_cofinalBranches_iff.mp b.2; change branchSet (inv b) = b.1
-      refine IsCofinalBranch.ext_nodeAt hKT (branchOf (inv b)) hb fun α hα ↦ ?_
-      have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
-      let z : κ.ord.ToType := Ordinal.enum LT.lt ⟨α, hα'⟩
-      have hz : rk z = α := Ordinal.typein_enum LT.lt hα'
-      have h1 : (⟨z, fun i ↦ inv b i.1⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
-          (branchOf (inv b)).nodeAt α hα :=
-        (branchOf (inv b)).eq_nodeAt_of_mem hα (Set.mem_range_self z)
-          (by rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id]; exact hz)
-      have hbz : hb.nodeAt α hα = hb.nodeAt (rk z) (Ordinal.typein_lt_self z) := by
-        congr 1; exact hz.symm
-      rw [← h1, hbz]; refine EndExtensionTree.ext (len_nodeAt hb z).symm fun x hx ↦ ?_
-      let y : κ.ord.ToType := (exists_gt x).choose
-      rcases le_total y z with hyz | hzy
-      · exact EndExtensionTree.val_eq_of_le (hb.nodeAt_mono _ _ (rk.le_iff_le.mpr hyz))
-          ((len_nodeAt hb y).symm ▸ (exists_gt x).choose_spec)
-      · exact (EndExtensionTree.val_eq_of_le (hb.nodeAt_mono _ _ (rk.le_iff_le.mpr hzy))
-          ((len_nodeAt hb z).symm ▸ hx)).symm }
+      have hnode_eq : ∀ (α : Ordinal.{u}) (hα : α < κ.ord),
+          (branchOf (inv b)).nodeAt α hα = hb.nodeAt α hα := fun α hα ↦ by
+        have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
+        let z : κ.ord.ToType := Ordinal.enum LT.lt ⟨α, hα'⟩
+        have hz : rk z = α := Ordinal.typein_enum LT.lt hα'
+        have h1 : (⟨z, fun i ↦ inv b i.1⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
+            (branchOf (inv b)).nodeAt α hα :=
+          (branchOf (inv b)).eq_nodeAt_of_mem hα (Set.mem_range_self z)
+            (by rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id]; exact hz)
+        have hbz : hb.nodeAt α hα = hb.nodeAt (rk z) (Ordinal.typein_lt_self z) := by
+          congr 1; exact hz.symm
+        rw [← h1, hbz]; refine EndExtensionTree.ext (len_nodeAt hb z).symm fun x hx ↦ ?_
+        let y : κ.ord.ToType := (exists_gt x).choose
+        rcases le_total y z with hyz | hzy
+        · exact EndExtensionTree.val_eq_of_le (hb.nodeAt_mono _ _ (rk.le_iff_le.mpr hyz))
+            ((len_nodeAt hb y).symm ▸ (exists_gt x).choose_spec)
+        · exact (EndExtensionTree.val_eq_of_le (hb.nodeAt_mono _ _ (rk.le_iff_le.mpr hzy))
+            ((len_nodeAt hb z).symm ▸ hx)).symm
+      ext s
+      constructor
+      · intro hs
+        have hEq := (branchOf (inv b)).eq_nodeAt_of_mem (hht_lt s) hs rfl
+        rw [hEq, hnode_eq _ (hht_lt s)]; exact hb.nodeAt_mem _ _
+      · intro hs
+        have hEq := hb.eq_nodeAt_of_mem (hht_lt s) hs rfl
+        rw [hEq, ← hnode_eq _ (hht_lt s)]; exact (branchOf (inv b)).nodeAt_mem _ _ }
 
 /-- For `ℵ₀ ≤ κ`, `EndExtensionTree κ.ord.ToType (ULift.{u} Bool)` has `2 ^ κ` cofinal branches. -/
 theorem mk_cofinalBranches_endExtensionTree_ulift_bool {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
-    #(cofinalBranches (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree κ) =
+    #(cofinalBranches (isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)) κ) =
       (2 : Cardinal.{u}) ^ κ := by
-  calc #(cofinalBranches (isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree κ)
+  calc #(cofinalBranches (isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)) κ)
       = #(κ.ord.ToType → ULift.{u} Bool) :=
           (Cardinal.mk_congr (cofinalBranchesEndExtensionTreeEquiv hκ)).symm
     _ = (2 : Cardinal.{u}) ^ κ := by
@@ -1035,12 +1046,13 @@ theorem IsInaccessible.endExtensionTree_ulift_bool_kurepa_like
     {κ : Cardinal.{u}} (hκ : κ.IsInaccessible) :
     Order.IsKappaTree κ (Order.EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) ∧
       (∀ β < κ.ord,
-        #(Order.treeLevel (Order.isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree
+        #(Order.treeLevel
+          (Order.isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool))
           β) < κ) ∧
       Order.succ κ ≤
         #(Order.cofinalBranches
-          (Order.isKappaTree_endExtensionTree_ulift_bool κ).isSetTheoreticTree κ) :=
-  ⟨Order.isKappaTree_endExtensionTree_ulift_bool κ,
+          (Order.isSetTheoreticTree_endExtensionTree κ.ord.ToType (ULift.{u} Bool)) κ) :=
+  ⟨Order.isKappaTree_endExtensionTree_ulift_bool hκ.isStrongLimit.isStrongPrelimit,
     fun _ hβ ↦ (Order.mk_treeLevel_endExtensionTree_ulift_bool hβ).trans_lt
       (hκ.isStrongLimit.isStrongPrelimit (Cardinal.lt_ord.mp hβ)),
     (Order.succ_le_of_lt (Cardinal.cantor κ)).trans_eq

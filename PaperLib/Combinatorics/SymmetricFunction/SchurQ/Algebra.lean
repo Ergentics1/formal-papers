@@ -226,7 +226,10 @@ theorem thetaEndo_of_stablePsum (k : ℕ) (hk : 0 < k) :
   rw [thetaEndo_def, AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
     SymmetricFunction.comul_of_stablePsum R hk.ne', map_add, map_add, lmul'_map_omega_tmul,
     lmul'_map_omega_tmul, SymmetricFunction.omega_of_stablePsum, map_one, one_mul, mul_one,
-    add_smul, one_smul, add_comm]
+    add_smul, one_smul, Algebra.smul_def, map_pow, map_neg, map_one, add_comm]
+  have hpow : (-1 : SymmetricFunction R) ^ (k + 1) = (-1 : SymmetricFunction R) ^ (k - 1) := by
+    rw [show k + 1 = k - 1 + 2 by omega, pow_add, neg_one_sq, mul_one]
+  rw [hpow]
 
 /-- For odd $k > 0$, $\Theta(p_k) = 2 \cdot p_k$. -/
 theorem thetaEndo_of_stablePsum_odd {k : ℕ} (hk : Odd k) :
@@ -314,7 +317,7 @@ private lemma hallInner_of_stableSchur_shapePartition (μ ν : YoungDiagram) [De
       ite_eq_left rfl]
   · rw [ite_eq_right h]
     by_cases hc : μ.card = ν.card
-    · rw [SymmetricFunction.hallInner_of_of, dite_eq_left hc]
+    · rw [SymmetricFunction.hallInner_of_left, DirectSum.of_apply, dite_eq_left hc.symm]
       have hcast_schur :
           stableHallInner R μ.card (stableSchur R (shapePartition μ))
               (hc.symm ▸ stableSchur R (shapePartition ν)) =
@@ -585,7 +588,8 @@ theorem thetaEndo_eulerForm {n : ℕ} (hn : 1 ≤ n) : thetaEndo R (eulerForm R 
     rw [eulerForm_def, map_sum, map_sum]
     exact Finset.sum_congr rfl fun p _ ↦ by
       rw [LinearMap.rTensor_tmul, LinearMap.mul'_apply, SymmetricFunction.antipode_of_stableHsymm,
-        smul_mul_assoc, map_smul, map_smul, map_mul, map_mul, thetaEndo_of_stableEsymm]
+        Algebra.smul_def, map_pow, map_neg, map_one, map_mul, map_mul, map_mul, map_pow, map_neg,
+        map_one, map_mul, map_pow, map_neg, map_one, thetaEndo_of_stableEsymm, mul_assoc]
   rw [hsum, hant, map_zero]
 
 /-- For every $n \ge 1$, the $n$-th Euler form lies in $\ker(\Theta)$. -/

@@ -1,34 +1,36 @@
 module
 
-public import PaperLib.Combinatorics.SymmetricFunction.HookContent
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
+public import PaperLib.Combinatorics.SymmetricFunction.HookContent
+public import PaperLib.Combinatorics.Young.FrobeniusSymbol
 
 /-!
 # Staircase Young Diagrams and the Harris–Tu Skew-Symmetric Pfaffian Degree Formula
 
 This module develops the closed hook-length theory of staircase Young diagrams $\delta_p =
-(p, p - 1, \dots, 1)$ and establishes the Harris–Tu degree formula for degeneracy loci of
-skew-symmetric matrices of rank at most $2 r$ in $\mathbb{P}^{\binom{n}{2} - 1}$:
+(p, p - 1, \dots, 1)$ and studies the closed-form $\mathbb{N}$-valued Harris–Tu degree formula
+associated to skew-symmetric matrices of rank at most $2 r$ in $\mathbb{P}^{\binom{n}{2} - 1}$:
 
 1. **Staircase Young diagrams and hook lengths** (`YoungDiagram.staircase`): `(i, j) ∈ staircase p
    ↔ i + j < p`, self-conjugacy, closed row/column lengths and cell count $\binom{p + 1}{2}$, exact
    hook length $2 (p - i - j) - 1$, specialization of `TauCeti.card_boundedSSYT_mul_prod_hookLength`
    and `TauCeti.eval_one_diagramSchurPoly_eq_prod_div`, and $2$-adic divisibility
    `YoungDiagram.two_pow_choose_dvd_prod_content_staircase`.
-2. **Harris–Tu Pfaffian degree formula**: projective dimension `skewSymProjectiveDim`, codimension
-   `skewSymDegeneracyCodim` $\binom{n - 2 r}{2}$, and degree `skewSymDegeneracyDegree` for $n \times
-   n$ skew-symmetric matrices of rank $\le 2 r$, proved to be an exact integer quotient in
-   $\mathbb{N}$ via the $2^{\binom{n - 2 r}{2}}$ bridge to `TauCeti.BoundedSSYT` and
-   `TauCeti.diagramSchurPoly`.
-3. **Specializations and threefold numerics**: $r = 0$ (degree $1$), $r = 1$ (Plücker degree
-   `catalan (n - 2)`), corank $k \le 3$ ($n / 2$, $(n - 1) n (n + 1) / 24$, $\deg \mathrm{Gr}(2, 5)
-   = 5$, $\deg \mathrm{Gr}(2, 7) = 42$, $\deg \mathrm{Pfaff}(7) = 14$), Rødland and Kanazawa–Miura
-   threefold numerics, and `[Nontrivial]` / `[CharZero]` witnesses.
+2. **Harris–Tu Pfaffian degree formula**: closed-form $\mathbb{N}$ formulas for the ambient
+   projective dimension `skewSymProjectiveDim`, expected codimension `skewSymDegeneracyCodim`
+   $\binom{n - 2 r}{2}$, and Harris–Tu degree `skewSymDegeneracyDegree`, proved to be an exact
+   integer quotient in $\mathbb{N}$ via the $2^{\binom{n - 2 r}{2}}$ bridge to
+   `TauCeti.BoundedSSYT` and `TauCeti.diagramSchurPoly`.
+3. **Specializations and threefold numerics**: evaluations of `skewSymDegeneracyDegree` at $r = 0$
+   (value $1$), $r = 1$ (Catalan specialization `catalan (n - 2)`), corank $k \le 3$ ($n / 2$,
+   $(n - 1) n (n + 1) / 24$, and values $5, 42, 14$ at $(5, 1), (7, 1), (7, 2)$), Rødland and
+   Kanazawa–Miura numerical identities, and `[Nontrivial]` / `[CharZero]` witnesses.
 
 ## Main declarations
 
-- `YoungDiagram.staircase`, `YoungDiagram.mem_staircase_iff`, `YoungDiagram.staircase_transpose`,
-  `YoungDiagram.rowLen_staircase`, `YoungDiagram.colLen_staircase`, `YoungDiagram.card_staircase`,
+- `YoungDiagram.cells_staircase`, `YoungDiagram.mem_staircase_iff`,
+  `YoungDiagram.staircase_transpose`, `YoungDiagram.rowLen_staircase`,
+  `YoungDiagram.colLen_staircase`, `YoungDiagram.card_staircase_eq_choose`,
   `YoungDiagram.hookLength_staircase`,
   `YoungDiagram.card_boundedSSYT_staircase_mul_prod_hookLength`,
   `YoungDiagram.eval_one_diagramSchurPoly_staircase_eq_prod_div`,
@@ -58,47 +60,28 @@ namespace YoungDiagram
 
 open Finset Nat
 
-/-- The **staircase Young diagram** $\delta_p = (p, p - 1, \dots, 1)$ of order `p`, consisting of
-all cells `(i, j)` with `i + j < p`. -/
-def staircase (p : ℕ) : YoungDiagram where
-  cells := (Finset.range p ×ˢ Finset.range p).filter fun c ↦ c.1 + c.2 < p
-  isLowerSet := by
-    rintro ⟨i₂, j₂⟩ ⟨i₁, j₁⟩ ⟨hi, hj⟩ hcell
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-      at hcell ⊢
-    omega
-
-/-- Cells of `YoungDiagram.staircase p` as a filtered finite product. -/
-theorem cells_staircase (p : ℕ) :
-    (staircase p).cells = (Finset.range p ×ˢ Finset.range p).filter fun c ↦ c.1 + c.2 < p :=
-  (rfl)
+/-- The `i`-th row of `YoungDiagram.staircase p` has length `p - i`. -/
+@[simp, grind =]
+theorem rowLen_staircase (p i : ℕ) : (staircase p).rowLen i = p - i := by
+  rw [staircase_def, rowLen_shiftedStaircase, zero_add]
+  split_ifs <;> omega
 
 /-- Membership in `YoungDiagram.staircase p` is characterized by `c.1 + c.2 < p`. -/
 @[simp, grind =]
 theorem mem_staircase_iff {p : ℕ} {c : ℕ × ℕ} : c ∈ staircase p ↔ c.1 + c.2 < p := by
-  simp only [← mem_cells, cells_staircase, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-  omega
+  rw [mem_iff_lt_rowLen, rowLen_staircase]; omega
 
-/-- The order-zero staircase Young diagram is empty. -/
-@[simp]
-theorem staircase_zero : staircase 0 = ⊥ := by ext c; simp
+/-- Cells of `YoungDiagram.staircase p` as a filtered finite product. -/
+theorem cells_staircase (p : ℕ) :
+    (staircase p).cells = (Finset.range p ×ˢ Finset.range p).filter fun c ↦ c.1 + c.2 < p := by
+  ext c
+  simp only [mem_cells, mem_staircase_iff, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  omega
 
 /-- The staircase Young diagram is self-conjugate: `(staircase p).transpose = staircase p`. -/
 @[simp]
 theorem staircase_transpose (p : ℕ) : (staircase p).transpose = staircase p := by
   ext c; simp [add_comm]
-
-private theorem nat_eq_of_lt_iff_lt {a b : ℕ} (h : ∀ j, j < a ↔ j < b) : a = b := by
-  rcases lt_trichotomy a b with hab | rfl | hba
-  · exact absurd ((h a).mpr hab) (lt_irrefl a)
-  · rfl
-  · exact absurd ((h b).mp hba) (lt_irrefl b)
-
-/-- The `i`-th row of `YoungDiagram.staircase p` has length `p - i`. -/
-@[simp, grind =]
-theorem rowLen_staircase (p i : ℕ) : (staircase p).rowLen i = p - i := by
-  refine nat_eq_of_lt_iff_lt fun j ↦ ?_
-  rw [← mem_iff_lt_rowLen, mem_staircase_iff]; dsimp only; omega
 
 /-- The `j`-th column of `YoungDiagram.staircase p` has length `p - j`. -/
 @[simp, grind =]
@@ -112,20 +95,9 @@ private lemma sum_range_add_one_eq_choose (p : ℕ) :
   | succ p ih =>
     rw [Finset.sum_range_succ, ih, Nat.choose_succ_succ (p + 1) 1, Nat.choose_one_right]; ring
 
-/-- The staircase Young diagram `YoungDiagram.staircase p` has `p * (p + 1) / 2` cells. -/
-@[simp, grind =]
-theorem card_staircase (p : ℕ) : (staircase p).card = p * (p + 1) / 2 := by
-  rw [card_eq_sum_range_rowLen (staircase p) (by rw [colLen_staircase, Nat.sub_zero])]
-  have hsum : ∑ i ∈ Finset.range p, (staircase p).rowLen i = ∑ i ∈ Finset.range p, (i + 1) := by
-    rw [← Finset.sum_range_reflect (fun i ↦ i + 1) p]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hi' : i < p := Finset.mem_range.mp hi
-    rw [rowLen_staircase]; omega
-  rw [hsum, sum_range_add_one_eq_choose, Nat.choose_two_right, Nat.add_sub_cancel, Nat.mul_comm]
-
 /-- The staircase Young diagram `YoungDiagram.staircase p` has `(p + 1).choose 2` cells. -/
-theorem card_staircase_eq_choose (p : ℕ) : (staircase p).card = (p + 1).choose 2 := by
-  rw [card_staircase, Nat.choose_two_right, Nat.add_sub_cancel, Nat.mul_comm]
+theorem card_staircase_eq_choose (p : ℕ) : (staircase p).card = (p + 1).choose 2 :=
+  card_staircase p
 
 /-- Monotonicity of `YoungDiagram.staircase` in the order `p`. -/
 theorem staircase_mono {p q : ℕ} (hpq : p ≤ q) : staircase p ≤ staircase q := fun _ hc ↦
@@ -428,7 +400,8 @@ namespace AlgebraicGeometry
 
 open Finset
 
-/-- The projective dimension `\binom{n}{2} - 1` of `\mathbb{P}(\bigwedge^2 K^n)`. -/
+/-- Closed-form formula `\binom{n}{2} - 1` for the projective dimension of
+`\mathbb{P}(\bigwedge^2 K^n)`. -/
 def skewSymProjectiveDim (n : ℕ) : ℕ := n.choose 2 - 1
 
 /-- Unfolds `AlgebraicGeometry.skewSymProjectiveDim`. -/
@@ -447,8 +420,8 @@ theorem skewSymProjectiveDim_add_one {n : ℕ} (hn : 2 ≤ n) :
     skewSymProjectiveDim n + 1 = n.choose 2 := by
   have hpos : 1 ≤ n.choose 2 := Nat.choose_pos hn; rw [skewSymProjectiveDim_def]; omega
 
-/-- Expected codimension `\binom{n - 2 r}{2}` of the degeneracy locus of `n × n` skew-symmetric
-matrices of rank at most `2 r`. -/
+/-- Closed-form formula `\binom{n - 2 r}{2}` for the expected codimension of the degeneracy
+locus of `n × n` skew-symmetric matrices of rank at most `2 r`. -/
 def skewSymDegeneracyCodim (n r : ℕ) : ℕ := (n - 2 * r).choose 2
 
 /-- Unfolds `AlgebraicGeometry.skewSymDegeneracyCodim`. -/
@@ -466,13 +439,13 @@ theorem skewSymDegeneracyCodim_eq_zero_of_le {n r : ℕ} (h : n ≤ 2 * r + 1) :
 theorem skewSymDegeneracyCodim_zero_right (n : ℕ) :
     skewSymDegeneracyCodim n 0 = n.choose 2 := by simp [skewSymDegeneracyCodim_def]
 
-/-- The Pfaffian hypersurface locus (`n = 2 * r + 2`) has codimension `1`. -/
+/-- For `n = 2 * r + 2`, `skewSymDegeneracyCodim (2 * r + 2) r = 1`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyCodim_two_mul_add_two (r : ℕ) :
     skewSymDegeneracyCodim (2 * r + 2) r = 1 := by
   rw [skewSymDegeneracyCodim_def, show 2 * r + 2 - 2 * r = 2 by omega]; decide
 
-/-- For `n = 2 * r + 3`, the skew-symmetric degeneracy locus has codimension `3`. -/
+/-- For `n = 2 * r + 3`, `skewSymDegeneracyCodim (2 * r + 3) r = 3`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyCodim_two_mul_add_three (r : ℕ) :
     skewSymDegeneracyCodim (2 * r + 3) r = 3 := by
@@ -487,8 +460,8 @@ theorem skewSymDegeneracyCodim_pos_iff {n r : ℕ} :
     by_contra hlt; rw [Nat.choose_eq_zero_of_lt (by omega)] at h; exact Nat.lt_irrefl 0 h,
     fun h ↦ Nat.choose_pos (by omega)⟩
 
-/-- The **Harris–Tu degree** of the degeneracy locus of `n × n` skew-symmetric matrices of rank at
-most `2 r` in `\mathbb{P}^{\binom{n}{2} - 1}`, guarded to `0` when `n < 2 * r`. -/
+/-- Closed-form **Harris–Tu degree formula** in `ℕ` for the degeneracy locus of `n × n`
+skew-symmetric matrices of rank at most `2 r`, guarded to `0` when `n < 2 * r`. -/
 def skewSymDegeneracyDegree (n r : ℕ) : ℕ :=
   if 2 * r ≤ n then
     let k := n - 2 * r
@@ -601,12 +574,12 @@ theorem cast_two_pow_mul_skewSymDegeneracyDegree_eq_eval_one_diagramSchurPoly
 
 /-! ### Classical specializations and enumerative threefold numerics -/
 
-/-- At `n = 2 * r`, the entire skew-symmetric space has degree `1`. -/
+/-- At `n = 2 * r`, `skewSymDegeneracyDegree (2 * r) r = 1`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyDegree_two_mul (r : ℕ) :
     skewSymDegeneracyDegree (2 * r) r = 1 := by simp [skewSymDegeneracyDegree_def]
 
-/-- At `n = 2 * r + 1`, the entire skew-symmetric space has degree `1`. -/
+/-- At `n = 2 * r + 1`, `skewSymDegeneracyDegree (2 * r + 1) r = 1`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyDegree_two_mul_add_one (r : ℕ) :
     skewSymDegeneracyDegree (2 * r + 1) r = 1 := by simp [skewSymDegeneracyDegree_def]
@@ -648,7 +621,7 @@ private lemma prod_even_mul_odd_range (f : ℕ → ℕ) (p : ℕ) :
       show 2 * (p + 1) = 2 * p + 1 + 1 by omega, Finset.prod_range_succ, Finset.prod_range_succ,
       ← ih]; ring
 
-/-- For `r = 0`, the zero-rank locus `{0}` has degree `1` for every `n : ℕ`. -/
+/-- At `r = 0`, `skewSymDegeneracyDegree n 0 = 1` for every `n : ℕ`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyDegree_zero_right (n : ℕ) : skewSymDegeneracyDegree n 0 = 1 := by
   rcases n with _ | p
@@ -687,8 +660,8 @@ private lemma catalan_mul_factorial_mul_factorial (m : ℕ) :
     rw [show 2 * m - m = m by omega, mul_assoc] at hch; exact hch
   rw [Nat.factorial_succ m, ← hcb, ← succ_mul_catalan_eq_centralBinom]; ring
 
-/-- **Plücker degree of `Gr(2, n)`**: for `2 ≤ n`, the rank-at-most-two skew-symmetric
-degeneracy locus has degree `catalan (n - 2)`. -/
+/-- **Catalan specialization** (corresponding to the Plücker degree of `Gr(2, n)`): for
+`2 ≤ n`, `skewSymDegeneracyDegree n 1 = catalan (n - 2)`. -/
 theorem skewSymDegeneracyDegree_one_right {n : ℕ} (hn : 2 ≤ n) :
     skewSymDegeneracyDegree n 1 = catalan (n - 2) := by
   rcases eq_or_lt_of_le hn with rfl | hn3
@@ -735,7 +708,7 @@ theorem skewSymDegeneracyDegree_one_right {n : ℕ} (hn : 2 ≤ n) :
     rw [← mul_assoc, hmul, mul_comm _ (Nat.factorial (p + 1) * Nat.factorial (p + 2)), hid, ← hcat]
     ring
 
-/-- For Pfaffian hypersurfaces (`n = 2 * r + 2`), the degree equals `r + 1`. -/
+/-- For `n = 2 * r + 2`, `skewSymDegeneracyDegree (2 * r + 2) r = r + 1`. -/
 @[simp, grind =]
 theorem skewSymDegeneracyDegree_two_mul_add_two (r : ℕ) :
     skewSymDegeneracyDegree (2 * r + 2) r = r + 1 := by
@@ -743,13 +716,13 @@ theorem skewSymDegeneracyDegree_two_mul_add_two (r : ℕ) :
   rw [show 2 * r + 2 - 2 * r - 1 = 1 by omega, Finset.prod_range_one, Finset.prod_range_one] at h
   simp only [Nat.mul_zero, Nat.zero_add, add_zero, Nat.sub_zero, Nat.choose_one_right] at h; omega
 
-/-- For corank `n - 2 * r = 2`, the Pfaffian hypersurface has degree `n / 2`. -/
+/-- For `n - 2 * r = 2` with `2 * r ≤ n`, `skewSymDegeneracyDegree n r = n / 2`. -/
 theorem skewSymDegeneracyDegree_of_sub_eq_two {n r : ℕ} (h : 2 * r ≤ n) (hk : n - 2 * r = 2) :
     skewSymDegeneracyDegree n r = n / 2 := by
   obtain rfl : n = 2 * r + 2 := by omega
   rw [skewSymDegeneracyDegree_two_mul_add_two]; omega
 
-/-- For corank-three skew-symmetric loci (`n = 2 * r + 3`), the degree equals
+/-- For `n = 2 * r + 3`, `skewSymDegeneracyDegree (2 * r + 3) r` equals
 `(2 * r + 2) * (2 * r + 3) * (2 * r + 4) / 24`. -/
 theorem skewSymDegeneracyDegree_two_mul_add_three (r : ℕ) :
     skewSymDegeneracyDegree (2 * r + 3) r = (2 * r + 2) * (2 * r + 3) * (2 * r + 4) / 24 := by
@@ -768,32 +741,32 @@ theorem skewSymDegeneracyDegree_two_mul_add_three (r : ℕ) :
     rw [Nat.mul_div_cancel' hdiv] at hmul2; linarith
   exact (Nat.div_eq_of_eq_mul_right (by omega : 0 < 24) h24.symm).symm
 
-/-- For corank `n - 2 * r = 3`, the skew-symmetric degeneracy locus has degree
+/-- For `n - 2 * r = 3` with `2 * r ≤ n`, `skewSymDegeneracyDegree n r` equals
 `(n - 1) * n * (n + 1) / 24`. -/
 theorem skewSymDegeneracyDegree_of_sub_eq_three {n r : ℕ} (h : 2 * r ≤ n) (hk : n - 2 * r = 3) :
     skewSymDegeneracyDegree n r = (n - 1) * n * (n + 1) / 24 := by
   obtain rfl : n = 2 * r + 3 := by omega
   exact skewSymDegeneracyDegree_two_mul_add_three r
 
-/-- Plücker degree of `Gr(2, 5)`: `skewSymDegeneracyDegree 5 1 = 5`. -/
+/-- Evaluation at `(5, 1)` (matching `deg Gr(2, 5)`): `skewSymDegeneracyDegree 5 1 = 5`. -/
 @[simp]
 theorem skewSymDegeneracyDegree_five_one : skewSymDegeneracyDegree 5 1 = 5 := by
   rw [skewSymDegeneracyDegree_one_right (by omega), show (5 - 2 : ℕ) = 3 by decide, catalan_three]
 
-/-- Plücker degree of `Gr(2, 7)`: `skewSymDegeneracyDegree 7 1 = 42`. -/
+/-- Evaluation at `(7, 1)` (matching `deg Gr(2, 7)`): `skewSymDegeneracyDegree 7 1 = 42`. -/
 @[simp]
 theorem skewSymDegeneracyDegree_seven_one : skewSymDegeneracyDegree 7 1 = 42 := by
   rw [skewSymDegeneracyDegree_one_right (by omega), show (7 - 2 : ℕ) = 5 by decide,
     catalan_eq_centralBinom_div, Nat.centralBinom_eq_two_mul_choose]; decide
 
-/-- Degree of the Rødland Pfaffian variety `Pfaff(7)`: `skewSymDegeneracyDegree 7 2 = 14`. -/
+/-- Evaluation at `(7, 2)` (matching `deg Pfaff(7)`): `skewSymDegeneracyDegree 7 2 = 14`. -/
 @[simp]
 theorem skewSymDegeneracyDegree_seven_two : skewSymDegeneracyDegree 7 2 = 14 := by
   rw [skewSymDegeneracyDegree_two_mul_add_three 2]
 
-/-- **Rødland Pfaffian Calabi–Yau threefold numerics**: in `ℙ^{20}`, `Pfaff(7)` has codimension
-`3`, dimension `17`, degree `14`, and cutting by `14` hyperplanes gives dimension `3` (whereas `7`
-hyperplanes give `10 ≠ 3`). -/
+/-- **Rødland Pfaffian Calabi–Yau threefold numerics**: at `(n, r) = (7, 2)`, the closed-form
+formulas give ambient dimension `20`, codimension `3`, expected dimension `17`, degree `14`,
+and `17 - 14 = 3` (whereas `17 - 7 ≠ 3`). -/
 theorem rodland_pfaffian_calabiYau_numerics :
     skewSymProjectiveDim 7 = 20 ∧ skewSymDegeneracyCodim 7 2 = 3 ∧
       skewSymProjectiveDim 7 - skewSymDegeneracyCodim 7 2 = 17 ∧
@@ -804,9 +777,9 @@ theorem rodland_pfaffian_calabiYau_numerics :
   have hcod : skewSymDegeneracyCodim 7 2 = 3 := skewSymDegeneracyCodim_two_mul_add_three 2
   refine ⟨hdim, hcod, ?_, ?_, ?_, skewSymDegeneracyDegree_seven_two⟩ <;> omega
 
-/-- **Kanazawa–Miura complete intersection numerics**: in `ℙ^9`, `Gr(2, 5)` has codimension `3`,
-dimension `6`, degree `5`, and `Gr(2, 5) ∩ Gr(2, 5)` has expected dimension `3` and degree
-`25`. -/
+/-- **Kanazawa–Miura complete intersection numerics**: at `(n, r) = (5, 1)`, the closed-form
+formulas give ambient dimension `9`, codimension `3`, expected dimension `6`, self-intersection
+expected dimension `2 * 6 - 9 = 3`, and degree product `5 * 5 = 25`. -/
 theorem kanazawaMiura_completeIntersection_numerics :
     skewSymProjectiveDim 5 = 9 ∧ skewSymDegeneracyCodim 5 1 = 3 ∧
       skewSymProjectiveDim 5 - skewSymDegeneracyCodim 5 1 = 6 ∧
@@ -833,8 +806,8 @@ theorem skewSymDegeneracyDegree_witness_nontrivial (R : Type*) [CommRing R] [Non
   · exact TauCeti.diagramSchurPoly_eq_zero_of_lt_colLen
       (by rw [YoungDiagram.colLen_staircase, Nat.sub_zero]; omega)
 
-/-- Separation witness over any characteristic-zero field `K`: `Pfaff(7)` has degree
-`14 ≠ 42 = deg Gr(2, 7)` in `ℙ^{20}`, while `(n, r) = (3, 2)` has degree `0`. -/
+/-- Separation witness over any characteristic-zero field `K`: `skewSymDegeneracyDegree 7 2`
+equals `14 ≠ 42 = skewSymDegeneracyDegree 7 1`, while `skewSymDegeneracyDegree 3 2 = 0`. -/
 theorem skewSymDegeneracyDegree_witness_charZero (K : Type*) [Field K] [CharZero K] :
     (skewSymDegeneracyDegree 7 2 : K) = 14 ∧ (skewSymDegeneracyDegree 7 1 : K) = 42 ∧
       (skewSymDegeneracyDegree 7 2 : K) ≠ (skewSymDegeneracyDegree 7 1 : K) ∧

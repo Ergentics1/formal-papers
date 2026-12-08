@@ -8,35 +8,36 @@ public import Mathlib.SetTheory.Cardinal.Finite
 
 This module develops extended word transition semantics for deterministic finite automata (`DFA`),
 Brzozowski left residuals (`Language.leftQuotient`), the Myhill–Nerode syntactic congruence
-(`Language.NerodeCongruence`), the canonical minimal quotient automaton (`Language.nerodeDFA`) on
-`Language.NerodeQuotient` together with its state-index minimality bounds, and universe-polymorphic
-product automata (`DFA.prod`, `DFA.prodInter`, `DFA.prodUnion`, `DFA.sdiff`) witnessing closure of
-regular languages under Boolean operations including set difference (`Language.IsRegular.sub`).
+(`PaperLib.Automata.NerodeCongruence`), the canonical minimal quotient automaton
+(`Language.nerodeDFA`) on `PaperLib.Automata.NerodeQuotient` together with its state-index
+minimality bounds, and universe-polymorphic product automata (`DFA.prod`, `DFA.prodInter`,
+`DFA.prodUnion`, `DFA.sdiff`) witnessing closure of regular languages under Boolean operations
+including set difference (`Language.IsRegular.sub`).
 
 ## Main declarations
 
 * `DFA.ext`, `DFA.eval_append`, `DFA.acceptsFrom_evalFrom`, `DFA.mem_accepts_append_iff`:
   extensionality of `DFA`s and word-concatenation homomorphism identities for extended transition
   evaluation and acceptance.
-* `Language.nil_mem_leftQuotient_iff`, `Language.NerodeCongruence`,
-  `Language.NerodeCongruence.append_right`: empty-word characterization of left quotients, the
-  Nerode congruence equating words with identical left quotients, and right-invariance under word
-  concatenation.
-* `Language.nerodeSetoid`, `Language.NerodeQuotient`, `Language.nerodeQuotientMk`,
-  `Language.NerodeQuotient.out`: the Myhill–Nerode quotient state space of words modulo the Nerode
-  congruence, with canonical quotient projection and chosen representatives.
+* `Language.nil_mem_leftQuotient_iff`, `PaperLib.Automata.NerodeCongruence`,
+  `PaperLib.Automata.NerodeCongruence.append_right`: empty-word characterization of left quotients,
+  the Nerode congruence equating words with identical left quotients, and right-invariance under
+  word concatenation.
+* `Language.nerodeSetoid`, `PaperLib.Automata.NerodeQuotient`, `Language.nerodeQuotientMk`,
+  `PaperLib.Automata.NerodeQuotient.out`: the Myhill–Nerode quotient state space of words modulo
+  the Nerode congruence, with canonical quotient projection and chosen representatives.
 * `Language.nerodeDFA`, `Language.nerodeDFA_evalFrom`, `Language.nerodeDFA_accepts`:
-  the canonical Myhill–Nerode quotient `DFA` on `Language.NerodeQuotient` and its acceptance
-  theorem.
+  the canonical Myhill–Nerode quotient `DFA` on `PaperLib.Automata.NerodeQuotient` and its
+  acceptance theorem.
 * `Language.nerodeQuotientToRange`, `Language.nerodeQuotientEquivRange`,
   `Language.reindex_nerodeQuotientEquivRange_nerodeDFA`: canonical equivalence between
-  `Language.NerodeQuotient` and `Set.range L.leftQuotient`, reindexing `Language.nerodeDFA` to
-  `Language.toDFA`.
+  `PaperLib.Automata.NerodeQuotient` and `Set.range L.leftQuotient`, reindexing `Language.nerodeDFA`
+  to `Language.toDFA`.
 * `Language.reachableToNerodeQuotient`, `Language.nerodeQuotientToState`,
   `Language.nerodeQuotientToState_injective`, `Language.natCard_nerodeQuotient_le_of_accepts_eq`,
   `Language.card_nerodeQuotient_le_of_accepts_eq`, `Language.isRegular_iff_finite_nerodeQuotient`:
   the canonical surjection from reachable states of any recognizing `DFA` onto
-  `Language.NerodeQuotient`, its injective section into the state space, state-cardinality
+  `PaperLib.Automata.NerodeQuotient`, its injective section into the state space, state-cardinality
   minimality bounds, and the Myhill–Nerode regularity characterization.
 * `DFA.evalFrom_compl`, `DFA.eval_compl`, `DFA.coe_accepts_compl`: transition evaluation and
   set-difference acceptance characterization of the complement automaton `Mᶜ`.
@@ -88,100 +89,112 @@ end DFABasic
 
 section NerodeCongruence
 
-namespace Language
-
 variable {α : Type*}
+
+namespace Language
 
 /-- The empty word `[]` belongs to the left quotient `L.leftQuotient u` if and only if `u ∈ L`. -/
 theorem nil_mem_leftQuotient_iff (L : Language α) (u : List α) :
     [] ∈ L.leftQuotient u ↔ u ∈ L := by simp
+
+end Language
+
+namespace PaperLib.Automata
 
 /-- The Nerode congruence on `List α` associated with a language `L`, holding when the left
 residual languages `L.leftQuotient u` and `L.leftQuotient v` are equal. -/
 def NerodeCongruence (L : Language α) (u v : List α) : Prop :=
   L.leftQuotient u = L.leftQuotient v
 
-/-- Definitional unfolding of `Language.NerodeCongruence`. -/
+/-- If `u` and `v` are Nerode-congruent with respect to `L`, then `u ∈ L ↔ v ∈ L`. -/
+theorem NerodeCongruence.mem_iff {L : Language α} {u v : List α}
+    (h : NerodeCongruence L u v) : u ∈ L ↔ v ∈ L := by
+  have hnil : [] ∈ L.leftQuotient u ↔ [] ∈ L.leftQuotient v := by rw [h]
+  simpa using hnil
+
+/-- Reflexivity of `PaperLib.Automata.NerodeCongruence`. -/
+@[refl]
+theorem NerodeCongruence.refl (L : Language α) (u : List α) : NerodeCongruence L u u := rfl
+
+/-- Symmetry of `PaperLib.Automata.NerodeCongruence`. -/
+@[symm]
+theorem NerodeCongruence.symm {L : Language α} {u v : List α}
+    (h : NerodeCongruence L u v) : NerodeCongruence L v u := Eq.symm h
+
+/-- Transitivity of `PaperLib.Automata.NerodeCongruence`. -/
+@[trans]
+theorem NerodeCongruence.trans {L : Language α} {u v w : List α}
+    (huv : NerodeCongruence L u v) (hvw : NerodeCongruence L v w) :
+    NerodeCongruence L u w := Eq.trans huv hvw
+
+/-- Right-invariance of `PaperLib.Automata.NerodeCongruence`: if `NerodeCongruence L u v`, then
+`NerodeCongruence L (u ++ z) (v ++ z)` for every word `z : List α`. -/
+theorem NerodeCongruence.append_right {L : Language α} {u v : List α}
+    (h : NerodeCongruence L u v) (z : List α) :
+    NerodeCongruence L (u ++ z) (v ++ z) := by
+  simp only [NerodeCongruence, Language.leftQuotient_append] at h ⊢; rw [h]
+
+/-- Right-invariance of `PaperLib.Automata.NerodeCongruence` under appending a single symbol
+`a : α`. -/
+theorem NerodeCongruence.append_singleton {L : Language α} {u v : List α}
+    (h : NerodeCongruence L u v) (a : α) :
+    NerodeCongruence L (u ++ [a]) (v ++ [a]) := h.append_right [a]
+
+end PaperLib.Automata
+
+namespace Language
+
+open PaperLib.Automata
+
+/-- Definitional unfolding of `PaperLib.Automata.NerodeCongruence`. -/
 theorem nerodeCongruence_def (L : Language α) (u v : List α) :
-    L.NerodeCongruence u v = (L.leftQuotient u = L.leftQuotient v) := rfl
+    NerodeCongruence L u v = (L.leftQuotient u = L.leftQuotient v) := rfl
 
 /-- Two words are Nerode-congruent with respect to `L` iff they have equal left quotients. -/
 @[simp, grind =]
 theorem nerodeCongruence_iff (L : Language α) {u v : List α} :
-    L.NerodeCongruence u v ↔ L.leftQuotient u = L.leftQuotient v := Iff.rfl
+    NerodeCongruence L u v ↔ L.leftQuotient u = L.leftQuotient v := Iff.rfl
 
-/-- Pointwise characterization of `Language.NerodeCongruence`: two words `u` and `v` are
+/-- Pointwise characterization of `PaperLib.Automata.NerodeCongruence`: two words `u` and `v` are
 Nerode-congruent with respect to `L` if and only if `u ++ w ∈ L ↔ v ++ w ∈ L` for all suffixes
 `w : List α`. -/
 theorem nerodeCongruence_iff_forall (L : Language α) {u v : List α} :
-    L.NerodeCongruence u v ↔ ∀ w : List α, u ++ w ∈ L ↔ v ++ w ∈ L := by
+    NerodeCongruence L u v ↔ ∀ w : List α, u ++ w ∈ L ↔ v ++ w ∈ L := by
   simp [NerodeCongruence, Language.ext_iff]
 
-/-- If `u` and `v` are Nerode-congruent with respect to `L`, then `u ∈ L ↔ v ∈ L`. -/
-theorem NerodeCongruence.mem_iff {L : Language α} {u v : List α}
-    (h : L.NerodeCongruence u v) : u ∈ L ↔ v ∈ L := by
-  simpa using (L.nerodeCongruence_iff_forall).mp h []
-
-/-- Reflexivity of `Language.NerodeCongruence`. -/
-@[refl]
-theorem NerodeCongruence.refl (L : Language α) (u : List α) : L.NerodeCongruence u u := rfl
-
-/-- Symmetry of `Language.NerodeCongruence`. -/
-@[symm]
-theorem NerodeCongruence.symm {L : Language α} {u v : List α}
-    (h : L.NerodeCongruence u v) : L.NerodeCongruence v u := Eq.symm h
-
-/-- Transitivity of `Language.NerodeCongruence`. -/
-@[trans]
-theorem NerodeCongruence.trans {L : Language α} {u v w : List α}
-    (huv : L.NerodeCongruence u v) (hvw : L.NerodeCongruence v w) :
-    L.NerodeCongruence u w := Eq.trans huv hvw
-
-/-- `Language.NerodeCongruence` is an equivalence relation on `List α`. -/
-theorem nerodeCongruence_equivalence (L : Language α) : Equivalence L.NerodeCongruence :=
+/-- `PaperLib.Automata.NerodeCongruence` is an equivalence relation on `List α`. -/
+theorem nerodeCongruence_equivalence (L : Language α) : Equivalence (NerodeCongruence L) :=
   ⟨NerodeCongruence.refl L, NerodeCongruence.symm, NerodeCongruence.trans⟩
 
-/-- Right-invariance of `Language.NerodeCongruence`: if `L.NerodeCongruence u v`, then
-`L.NerodeCongruence (u ++ z) (v ++ z)` for every word `z : List α`. -/
-theorem NerodeCongruence.append_right {L : Language α} {u v : List α}
-    (h : L.NerodeCongruence u v) (z : List α) :
-    L.NerodeCongruence (u ++ z) (v ++ z) := by
-  simp only [nerodeCongruence_iff, Language.leftQuotient_append] at h ⊢; rw [h]
-
-/-- Right-invariance of `Language.NerodeCongruence` under appending a single symbol `a : α`. -/
-theorem NerodeCongruence.append_singleton {L : Language α} {u v : List α}
-    (h : L.NerodeCongruence u v) (a : α) :
-    L.NerodeCongruence (u ++ [a]) (v ++ [a]) := h.append_right [a]
-
-/-- The setoid on `List α` defined by `Language.NerodeCongruence`. -/
+/-- The setoid on `List α` defined by `PaperLib.Automata.NerodeCongruence`. -/
 def nerodeSetoid (L : Language α) : Setoid (List α) where
-  r := L.NerodeCongruence
+  r := NerodeCongruence L
   iseqv := L.nerodeCongruence_equivalence
 
 /-- Definitional unfolding of `Language.nerodeSetoid`. -/
 theorem nerodeSetoid_def (L : Language α) :
-    L.nerodeSetoid = ⟨L.NerodeCongruence, L.nerodeCongruence_equivalence⟩ := rfl
+    L.nerodeSetoid = ⟨NerodeCongruence L, L.nerodeCongruence_equivalence⟩ := rfl
 
 /-- Two words are related in `Language.nerodeSetoid` if and only if they satisfy
-`Language.NerodeCongruence`. -/
+`PaperLib.Automata.NerodeCongruence`. -/
 theorem nerodeSetoid_r (L : Language α) (u v : List α) :
-    L.nerodeSetoid.r u v ↔ L.NerodeCongruence u v := Iff.rfl
+    L.nerodeSetoid.r u v ↔ NerodeCongruence L u v := Iff.rfl
 
-/-- Non-vacuity witness for `Language.NerodeCongruence`: over any nontrivial alphabet `α`, there
-exist a proper nonempty language `L` and two distinct words `u ≠ v` satisfying
-`L.NerodeCongruence u v`. -/
+/-- Non-vacuity witness for `PaperLib.Automata.NerodeCongruence`: over any nontrivial alphabet `α`,
+there exist a proper nonempty language `L` and two distinct words `u ≠ v` satisfying
+`NerodeCongruence L u v`. -/
 theorem exists_ne_nerodeCongruence [Nontrivial α] :
-    ∃ (L : Language α) (u v : List α), u ≠ v ∧ L.NerodeCongruence u v := by
+    ∃ (L : Language α) (u v : List α), u ≠ v ∧ NerodeCongruence L u v := by
   obtain ⟨a, b, hab⟩ := exists_pair_ne α
   refine ⟨({[a]} : Language α), [b], [a, b], by simp, ?_⟩
   rw [nerodeCongruence_iff_forall]; intro w
   have hmem (x : List α) : x ∈ ({[a]} : Language α) ↔ x = [a] := Iff.rfl
   simp [hmem, hab.symm]
 
-/-- Non-tautology witness for `Language.NerodeCongruence`: over any nontrivial alphabet `α`, there
-exist a language `L` and words `u, v` failing `L.NerodeCongruence u v`. -/
+/-- Non-tautology witness for `PaperLib.Automata.NerodeCongruence`: over any nontrivial alphabet
+`α`, there exist a language `L` and words `u, v` failing `NerodeCongruence L u v`. -/
 theorem exists_not_nerodeCongruence [Nontrivial α] :
-    ∃ (L : Language α) (u v : List α), ¬ L.NerodeCongruence u v := by
+    ∃ (L : Language α) (u v : List α), ¬ NerodeCongruence L u v := by
   obtain ⟨a, b, _⟩ := exists_pair_ne α
   refine ⟨({[a]} : Language α), [], [b], ?_⟩
   rw [nerodeCongruence_iff_forall]
@@ -194,18 +207,33 @@ end NerodeCongruence
 
 section MyhillNerodeQuotientDFA
 
-namespace Language
-
 variable {α Q : Type*}
+
+namespace PaperLib.Automata
 
 /-- The Myhill–Nerode quotient state space of words over `α` modulo `Language.nerodeSetoid`. -/
 def NerodeQuotient (L : Language α) : Type _ := Quotient L.nerodeSetoid
 
-/-- Definitional unfolding of `Language.NerodeQuotient`. -/
-theorem nerodeQuotient_def (L : Language α) : L.NerodeQuotient = Quotient L.nerodeSetoid := rfl
+/-- Chosen representative word of an equivalence class `q` in
+`PaperLib.Automata.NerodeQuotient`. -/
+noncomputable def NerodeQuotient.out {L : Language α} (q : NerodeQuotient L) : List α :=
+  Quotient.out q
 
-/-- The canonical quotient projection from `List α` onto `Language.NerodeQuotient`. -/
-def nerodeQuotientMk (L : Language α) (u : List α) : L.NerodeQuotient :=
+/-- Definitional unfolding of `PaperLib.Automata.NerodeQuotient.out`. -/
+theorem NerodeQuotient.out_def {L : Language α} (q : NerodeQuotient L) :
+    q.out = Quotient.out q := rfl
+
+end PaperLib.Automata
+
+namespace Language
+
+open PaperLib.Automata
+
+/-- Definitional unfolding of `PaperLib.Automata.NerodeQuotient`. -/
+theorem nerodeQuotient_def (L : Language α) : NerodeQuotient L = Quotient L.nerodeSetoid := rfl
+
+/-- The canonical quotient projection from `List α` onto `PaperLib.Automata.NerodeQuotient`. -/
+def nerodeQuotientMk (L : Language α) (u : List α) : NerodeQuotient L :=
   Quotient.mk L.nerodeSetoid u
 
 /-- Definitional unfolding of `Language.nerodeQuotientMk`. -/
@@ -213,32 +241,24 @@ theorem nerodeQuotientMk_def (L : Language α) (u : List α) :
     L.nerodeQuotientMk u = Quotient.mk L.nerodeSetoid u := rfl
 
 /-- Two Nerode quotient classes `L.nerodeQuotientMk u` and `L.nerodeQuotientMk v` are equal if and
-only if `L.NerodeCongruence u v`. -/
+only if `NerodeCongruence L u v`. -/
 @[simp, grind =]
 theorem nerodeQuotientMk_eq_iff (L : Language α) {u v : List α} :
-    L.nerodeQuotientMk u = L.nerodeQuotientMk v ↔ L.NerodeCongruence u v := Quotient.eq
+    L.nerodeQuotientMk u = L.nerodeQuotientMk v ↔ NerodeCongruence L u v := Quotient.eq
 
 /-- The canonical quotient projection `Language.nerodeQuotientMk` is surjective. -/
 theorem nerodeQuotientMk_surjective (L : Language α) :
     Function.Surjective L.nerodeQuotientMk := Quotient.mk_surjective
 
-/-- Chosen representative word of an equivalence class `q` in `Language.NerodeQuotient`. -/
-noncomputable def NerodeQuotient.out {L : Language α} (q : L.NerodeQuotient) : List α :=
-  Quotient.out q
-
-/-- Definitional unfolding of `Language.NerodeQuotient.out`. -/
-theorem NerodeQuotient.out_def {L : Language α} (q : L.NerodeQuotient) :
-    q.out = Quotient.out q := rfl
-
 /-- Projecting `q.out` via `Language.nerodeQuotientMk` recovers `q`. -/
 @[simp, grind =]
-theorem nerodeQuotientMk_out (L : Language α) (q : L.NerodeQuotient) :
+theorem nerodeQuotientMk_out (L : Language α) (q : NerodeQuotient L) :
     L.nerodeQuotientMk q.out = q := Quotient.out_eq q
 
-/-- The canonical Myhill–Nerode quotient `DFA` on `Language.NerodeQuotient`, with initial state
-`L.nerodeQuotientMk []`, transition mapping `(L.nerodeQuotientMk u, a)` to
+/-- The canonical Myhill–Nerode quotient `DFA` on `PaperLib.Automata.NerodeQuotient`, with initial
+state `L.nerodeQuotientMk []`, transition mapping `(L.nerodeQuotientMk u, a)` to
 `L.nerodeQuotientMk (u ++ [a])`, and accepting set `{q | ∃ u ∈ L, L.nerodeQuotientMk u = q}`. -/
-def nerodeDFA (L : Language α) : DFA α L.NerodeQuotient where
+def nerodeDFA (L : Language α) : DFA α (NerodeQuotient L) where
   step q a := Quotient.liftOn q (fun u ↦ L.nerodeQuotientMk (u ++ [a]))
     (fun _ _ huv ↦ Quotient.sound (huv.append_singleton a))
   start := L.nerodeQuotientMk []
@@ -306,14 +326,14 @@ theorem nerodeDFA_acceptsFrom (L : Language α) (u : List α) :
 theorem nerodeDFA_accepts (L : Language α) : L.nerodeDFA.accepts = L := by
   ext w; simp [DFA.mem_accepts]
 
-/-- The canonical map from `Language.NerodeQuotient` to `Set.range L.leftQuotient` sending
+/-- The canonical map from `PaperLib.Automata.NerodeQuotient` to `Set.range L.leftQuotient` sending
 `L.nerodeQuotientMk u` to `⟨L.leftQuotient u, Set.mem_range_self u⟩`. -/
-def nerodeQuotientToRange (L : Language α) (q : L.NerodeQuotient) : Set.range L.leftQuotient :=
+def nerodeQuotientToRange (L : Language α) (q : NerodeQuotient L) : Set.range L.leftQuotient :=
   Quotient.liftOn q (fun u ↦ ⟨L.leftQuotient u, Set.mem_range_self u⟩)
     (fun _ _ huv ↦ Subtype.ext huv)
 
 /-- Definitional unfolding of `Language.nerodeQuotientToRange`. -/
-theorem nerodeQuotientToRange_def (L : Language α) (q : L.NerodeQuotient) :
+theorem nerodeQuotientToRange_def (L : Language α) (q : NerodeQuotient L) :
     L.nerodeQuotientToRange q =
       Quotient.liftOn (s := L.nerodeSetoid) q
         (fun u ↦ (⟨L.leftQuotient u, Set.mem_range_self u⟩ : Set.range L.leftQuotient))
@@ -334,9 +354,10 @@ theorem nerodeQuotientToRange_bijective (L : Language α) :
   obtain ⟨u, hu⟩ := Set.mem_range.mp s.prop
   exact ⟨L.nerodeQuotientMk u, Subtype.ext hu⟩
 
-/-- The canonical equivalence between `Language.NerodeQuotient` and `Set.range L.leftQuotient`. -/
+/-- The canonical equivalence between `PaperLib.Automata.NerodeQuotient` and
+`Set.range L.leftQuotient`. -/
 noncomputable def nerodeQuotientEquivRange (L : Language α) :
-    L.NerodeQuotient ≃ Set.range L.leftQuotient :=
+    NerodeQuotient L ≃ Set.range L.leftQuotient :=
   Equiv.ofBijective L.nerodeQuotientToRange L.nerodeQuotientToRange_bijective
 
 /-- Definitional unfolding of `Language.nerodeQuotientEquivRange`. -/
@@ -391,19 +412,19 @@ theorem reindex_nerodeQuotientEquivRange_nerodeDFA (L : Language α) :
 /-- If a `DFA` `M` reaches the same state on words `u` and `v`, then `u` and `v` are
 Nerode-congruent with respect to `M.accepts`. -/
 theorem nerodeCongruence_accepts_of_eval_eq (M : DFA α Q) {u v : List α}
-    (h : M.eval u = M.eval v) : M.accepts.NerodeCongruence u v := by
+    (h : M.eval u = M.eval v) : NerodeCongruence M.accepts u v := by
   simp [Language.leftQuotient_accepts_apply, h]
 
 /-- If a `DFA` `M` accepts `L` and reaches the same state on words `u` and `v`, then
-`L.NerodeCongruence u v`. -/
+`NerodeCongruence L u v`. -/
 theorem nerodeCongruence_of_eval_eq {M : DFA α Q} {L : Language α}
     (hM : M.accepts = L) {u v : List α} (h : M.eval u = M.eval v) :
-    L.NerodeCongruence u v := hM ▸ nerodeCongruence_accepts_of_eval_eq M h
+    NerodeCongruence L u v := hM ▸ nerodeCongruence_accepts_of_eval_eq M h
 
 /-- The canonical comparison map from reachable states `Set.range M.eval` of a `DFA` `M` to
-`L.NerodeQuotient`, sending `M.eval u` to `L.nerodeQuotientMk u`. -/
+`NerodeQuotient L`, sending `M.eval u` to `L.nerodeQuotientMk u`. -/
 noncomputable def reachableToNerodeQuotient (M : DFA α Q) (L : Language α)
-    (q : Set.range M.eval) : L.NerodeQuotient := L.nerodeQuotientMk q.prop.choose
+    (q : Set.range M.eval) : NerodeQuotient L := L.nerodeQuotientMk q.prop.choose
 
 /-- Definitional unfolding of `Language.reachableToNerodeQuotient`. -/
 theorem reachableToNerodeQuotient_def (M : DFA α Q) (L : Language α)
@@ -419,72 +440,73 @@ theorem reachableToNerodeQuotient_apply {M : DFA α Q} {L : Language α}
   exact nerodeCongruence_of_eval_eq hM hu.choose_spec
 
 /-- If `M` accepts `L`, the canonical map `Language.reachableToNerodeQuotient` from reachable
-states of `M` to `L.NerodeQuotient` is surjective. -/
+states of `M` to `NerodeQuotient L` is surjective. -/
 theorem reachableToNerodeQuotient_surjective {M : DFA α Q} {L : Language α}
     (hM : M.accepts = L) : Function.Surjective (reachableToNerodeQuotient M L) := fun q ↦ by
   obtain ⟨u, rfl⟩ := L.nerodeQuotientMk_surjective q
   exact ⟨⟨M.eval u, Set.mem_range_self u⟩,
     reachableToNerodeQuotient_apply hM u (Set.mem_range_self u)⟩
 
-/-- The canonical state assignment from `L.NerodeQuotient` into the state space `Q` of a `DFA` `M`,
+/-- The canonical state assignment from `NerodeQuotient L` into the state space `Q` of a `DFA` `M`,
 sending `q` to `M.eval q.out`. -/
 noncomputable def nerodeQuotientToState (M : DFA α Q) {L : Language α}
-    (q : L.NerodeQuotient) : Q := M.eval q.out
+    (q : NerodeQuotient L) : Q := M.eval q.out
 
 /-- Definitional unfolding of `Language.nerodeQuotientToState`. -/
-theorem nerodeQuotientToState_def (M : DFA α Q) {L : Language α} (q : L.NerodeQuotient) :
+theorem nerodeQuotientToState_def (M : DFA α Q) {L : Language α} (q : NerodeQuotient L) :
     nerodeQuotientToState M q = M.eval q.out := rfl
 
-/-- For every `q : L.NerodeQuotient`, `nerodeQuotientToState M q` belongs to `Set.range M.eval`. -/
-theorem nerodeQuotientToState_mem_range (M : DFA α Q) {L : Language α} (q : L.NerodeQuotient) :
+/-- For every `q : NerodeQuotient L`, `nerodeQuotientToState M q` belongs to `Set.range M.eval`. -/
+theorem nerodeQuotientToState_mem_range (M : DFA α Q) {L : Language α} (q : NerodeQuotient L) :
     nerodeQuotientToState M q ∈ Set.range M.eval := Set.mem_range_self q.out
 
 /-- Composing `Language.reachableToNerodeQuotient` with `Language.nerodeQuotientToState` is the
-identity on `L.NerodeQuotient` whenever `M` accepts `L`. -/
+identity on `NerodeQuotient L` whenever `M` accepts `L`. -/
 @[simp, grind =]
 theorem reachableToNerodeQuotient_nerodeQuotientToState {M : DFA α Q} {L : Language α}
-    (hM : M.accepts = L) (q : L.NerodeQuotient) :
+    (hM : M.accepts = L) (q : NerodeQuotient L) :
     reachableToNerodeQuotient M L ⟨nerodeQuotientToState M q,
       nerodeQuotientToState_mem_range M q⟩ = q :=
   (reachableToNerodeQuotient_apply hM q.out (nerodeQuotientToState_mem_range M q)).trans
     (nerodeQuotientMk_out L q)
 
 /-- If a `DFA` `M` accepts `L`, the canonical state assignment `Language.nerodeQuotientToState`
-from `L.NerodeQuotient` into `Q` is injective. -/
+from `NerodeQuotient L` into `Q` is injective. -/
 theorem nerodeQuotientToState_injective {M : DFA α Q} {L : Language α} (hM : M.accepts = L) :
-    Function.Injective (nerodeQuotientToState M : L.NerodeQuotient → Q) := fun q₁ q₂ h ↦ by
+    Function.Injective (nerodeQuotientToState M : NerodeQuotient L → Q) := fun q₁ q₂ h ↦ by
   simpa using (L.nerodeQuotientMk_eq_iff).mpr (nerodeCongruence_of_eval_eq hM h)
 
-/-- If a finite-state `DFA` `M` accepts `L`, then `L.NerodeQuotient` is finite. -/
+/-- If a finite-state `DFA` `M` accepts `L`, then `NerodeQuotient L` is finite. -/
 theorem finite_nerodeQuotient_of_accepts_eq {M : DFA α Q} {L : Language α} [Finite Q]
-    (hM : M.accepts = L) : Finite L.NerodeQuotient :=
+    (hM : M.accepts = L) : Finite (NerodeQuotient L) :=
   Finite.of_injective (nerodeQuotientToState M) (nerodeQuotientToState_injective hM)
 
-/-- Explicit `Fintype` structure on `L.NerodeQuotient` induced by any finite-state `DFA` `M`
+/-- Explicit `Fintype` structure on `NerodeQuotient L` induced by any finite-state `DFA` `M`
 accepting `L`. -/
 @[instance_reducible]
 noncomputable def fintypeNerodeQuotientOfAcceptsEq {M : DFA α Q} {L : Language α} [Fintype Q]
-    (hM : M.accepts = L) : Fintype L.NerodeQuotient :=
+    (hM : M.accepts = L) : Fintype (NerodeQuotient L) :=
   have := finite_nerodeQuotient_of_accepts_eq hM
-  Fintype.ofFinite L.NerodeQuotient
+  Fintype.ofFinite (NerodeQuotient L)
 
 /-- Index bound from any recognizing finite-state `DFA` (`Nat.card` form): if `M` accepts `L` and
-`Q` is finite, then `Nat.card L.NerodeQuotient ≤ Nat.card Q`. -/
+`Q` is finite, then `Nat.card (NerodeQuotient L) ≤ Nat.card Q`. -/
 theorem natCard_nerodeQuotient_le_of_accepts_eq {M : DFA α Q} {L : Language α} [Finite Q]
-    (hM : M.accepts = L) : Nat.card L.NerodeQuotient ≤ Nat.card Q :=
+    (hM : M.accepts = L) : Nat.card (NerodeQuotient L) ≤ Nat.card Q :=
   Nat.card_le_card_of_injective (nerodeQuotientToState M) (nerodeQuotientToState_injective hM)
 
 /-- Index bound from any recognizing finite-state `DFA` (`Fintype.card` form): if `M` accepts `L`,
-then `Fintype.card L.NerodeQuotient ≤ Fintype.card Q`. -/
+then `Fintype.card (NerodeQuotient L) ≤ Fintype.card Q`. -/
 theorem card_nerodeQuotient_le_of_accepts_eq {M : DFA α Q} {L : Language α}
-    [Fintype Q] [Fintype L.NerodeQuotient] (hM : M.accepts = L) :
-    Fintype.card L.NerodeQuotient ≤ Fintype.card Q :=
+    [Fintype Q] [Fintype (NerodeQuotient L)] (hM : M.accepts = L) :
+    Fintype.card (NerodeQuotient L) ≤ Fintype.card Q :=
   Fintype.card_le_of_injective (nerodeQuotientToState M) (nerodeQuotientToState_injective hM)
 
-/-- Myhill–Nerode characterization of regular languages in terms of `Language.NerodeQuotient`: a
-language `L` is regular if and only if `L.NerodeQuotient` is finite. -/
+/-- Myhill–Nerode characterization of regular languages in terms of
+`PaperLib.Automata.NerodeQuotient`: a language `L` is regular if and only if `NerodeQuotient L` is
+finite. -/
 theorem isRegular_iff_finite_nerodeQuotient (L : Language α) :
-    L.IsRegular ↔ Finite L.NerodeQuotient := by
+    L.IsRegular ↔ Finite (NerodeQuotient L) := by
   rw [Language.isRegular_iff_finite_range_leftQuotient]
   exact L.nerodeQuotientEquivRange.finite_iff.symm
 

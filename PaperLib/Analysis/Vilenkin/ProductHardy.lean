@@ -13,7 +13,7 @@ This module develops two-dimensional product Hardy spaces $H_p(G_m \times G_m)$ 
 groups `Vilenkin.Group m`: the product-base equivalence
 `(Group m × Group m) ≃ᵐ Group (prodBase m)`, radix-splitting and Bessel helpers, the 2D dyadic
 maximal function `dyadicMaximal2D`, the extended and real Hardy quasinorms `eHardyNorm2D` and
-`hardyNorm2D`, Weisz's $H_1$ maximal identity and $L^1 \hookrightarrow H_1$ embedding, and the 2D
+`hardyNorm2D`, Weisz's $H_1$ maximal identity and $H_1 \hookrightarrow L^1$ embedding, and the 2D
 atomic decomposition for $H_p(G_m \times G_m)$ ($0 < p \le 1$) on bounded Vilenkin groups.
 Following F. Weisz, *Summability of Multi-Dimensional Fourier Series and Hardy Spaces* (2002),
 and F. Schipp, W. R. Wade, P. Simon, and J. Pál, *Walsh Series: An Introduction to Dyadic Harmonic
@@ -1354,16 +1354,23 @@ private lemma partialSum2D_eq_tsum_of_radix {m : ℕ → ℕ} (hm : ∀ k, 2 ≤
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ mul_assoc _ _ _
 
-/-- Atomic decomposition of `MemHardy2D m hm p` (`0 < p ≤ 1`) on bounded Vilenkin groups. -/
+/-- Atomic decomposition of `MemHardy2D m hm p` (`0 < p ≤ 1`) on bounded Vilenkin groups, with a
+uniform constant `C < ⊤` (depending only on `m` and `p`) and two-sided quasinorm bounds. -/
 theorem exists_atomicDecomp_of_memHardy2D {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (hbdd : IsBounded m)
-    {p : ℝ} (hp1 : p ≤ 1) {f : Group m × Group m → ℂ} (hf : MemHardy2D m hm p f) :
-    ∃ (a : ℕ → Group m × Group m → ℂ) (μ : ℕ → ℂ) (C : ℝ≥0∞),
-      C < ⊤ ∧ (∀ k, IsPAtom2D m hm p (a k)) ∧
-        (∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ q, dyadicMaximal2D m hm f q ^ p ∂haarProd m hm) ∧
-        (∑' k, ‖μ k‖ₑ ^ p < ⊤) ∧
-        (∀ M N q, partialSum2D m hm M N f q = ∑' k, μ k * partialSum2D m hm M N (a k) q) := by
+    {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
+    ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ {f : Group m × Group m → ℂ},
+      MemHardy2D m hm p f →
+        ∃ (a : ℕ → Group m × Group m → ℂ) (μ : ℕ → ℂ),
+          (∀ k, IsPAtom2D m hm p (a k)) ∧
+            (∫⁻ q, dyadicMaximal2D m hm f q ^ p ∂haarProd m hm ≤ ∑' k, ‖μ k‖ₑ ^ p) ∧
+            (∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ q, dyadicMaximal2D m hm f q ^ p ∂haarProd m hm) ∧
+            (∑' k, ‖μ k‖ₑ ^ p < ⊤) ∧
+            (∀ M N q, partialSum2D m hm M N f q = ∑' k, μ k * partialSum2D m hm M N (a k) q) := by
   let e := prodGroupEquiv m hm
   let hm₂ := two_le_prodBase hm
+  obtain ⟨C, hC_lt, hdecomp⟩ :=
+    exists_atomicDecomp_of_memMartingaleHardy hm₂ (isBounded_prodBase hbdd) hp hp1
+  refine ⟨C, hC_lt, fun {f} hf ↦ ?_⟩
   let f₁ : Group (prodBase m) → ℂ := f ∘ e.symm
   have hf₁_int : Integrable f₁ (haarMeasure (prodBase m) hm₂) :=
     ((measurePreserving_prodGroupEquiv_symm m hm).integrable_comp_emb
@@ -1380,17 +1387,18 @@ theorem exists_atomicDecomp_of_memHardy2D {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m
       (fun x ↦ martingaleMaximal F x ^ p)]
     exact lintegral_congr fun q ↦ by rw [hmax_eq q]
   have hF_mem : MemMartingaleHardy (prodBase m) hm₂ p F := by
-    refine ⟨hf.1, ?_, ?_⟩
+    refine ⟨hp, ?_, ?_⟩
     · refine (isMartingale_partialSum_radix hm₂ hf₁_int).congr
         (fun n ↦ (stronglyMeasurable_cylinderFiltration_iff_dependsOn (prodBase m) n _).2
           (dependsOn_partialSum hm₂ le_rfl f₁))
         (fun n ↦ EventuallyEq.of_eq rfl)
     · rw [hlint_eq]
-      exact (memHardy2D_iff_lintegral_lt_top hm hf.1).1 hf |>.2
-  obtain ⟨a', μ, C, hC_lt, ha', _, hbound', htsum_lt', hrecon'⟩ :=
-    exists_atomicDecomp_of_memMartingaleHardy hm₂ (isBounded_prodBase hbdd) hf.1 hp1 hF_mem
+      exact (memHardy2D_iff_lintegral_lt_top hm hp).1 hf |>.2
+  obtain ⟨a', μ, ha', hlower', hbound', htsum_lt', hrecon'⟩ := hdecomp hF_mem
   let a : ℕ → Group m × Group m → ℂ := fun k ↦ a' k ∘ e
   have ha_atom : ∀ k, IsPAtom2D m hm p (a k) := fun k ↦ isPAtom2D_of_prodGroupEquiv hm (ha' k)
+  have hlower : ∫⁻ q, dyadicMaximal2D m hm f q ^ p ∂haarProd m hm ≤ ∑' k, ‖μ k‖ₑ ^ p :=
+    hlint_eq ▸ hlower'
   have hbound : ∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ q, dyadicMaximal2D m hm f q ^ p ∂haarProd m hm :=
     hlint_eq ▸ hbound'
   have hrecon_rad : ∀ n q,
@@ -1410,7 +1418,7 @@ theorem exists_atomicDecomp_of_memHardy2D {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m
         (gt_mem_nhds zero_lt_one)
     have hle : ∀ᶠ k in cofinite, ‖μ k‖ₑ ≤ ‖μ k‖ₑ ^ p := hlt1.mono fun k hk ↦ by
       have hk1 : ‖μ k‖ₑ ≤ 1 := by_contra fun hnot ↦
-        (not_lt.2 hk.le) (ENNReal.one_lt_rpow (not_le.1 hnot) hf.1)
+        (not_lt.2 hk.le) (ENNReal.one_lt_rpow (not_le.1 hnot) hp)
       simpa only [ENNReal.rpow_one] using ENNReal.rpow_le_rpow_of_exponent_ge hk1 hp1
     have hs_fin : {k | ¬ ‖μ k‖ₑ ≤ ‖μ k‖ₑ ^ p}.Finite := eventually_cofinite.1 hle
     have htsum_ne_top : ∑' k, ‖μ k‖ₑ ≠ ⊤ := by
@@ -1422,37 +1430,47 @@ theorem exists_atomicDecomp_of_memHardy2D {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m
     change Summable fun k ↦ (‖μ k‖₊ : ℝ)
     exact NNReal.summable_coe.2 (ENNReal.tsum_coe_ne_top_iff_summable.1
       (by simpa only [eNorm_eq_nnNorm] using htsum_ne_top))
-  exact ⟨a, μ, C, hC_lt, ha_atom, hbound, htsum_lt',
+  exact ⟨a, μ, ha_atom, hlower, hbound, htsum_lt',
     partialSum2D_eq_tsum_of_radix hm ha_atom hμ_sum hrecon_rad⟩
 
-/-- Atomic decomposition of `MemHardy2D m hm 1` on bounded Vilenkin groups with `L¹` bound. -/
-theorem exists_atomicDecomp2D_one {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (hbdd : IsBounded m)
-    {f : Group m × Group m → ℂ} (hf : MemHardy2D m hm 1 f) :
-    ∃ (a : ℕ → Group m × Group m → ℂ) (μ : ℕ → ℂ) (C : ℝ),
-      0 < C ∧ (∀ k, IsPAtom2D m hm 1 (a k)) ∧ Summable (fun k ↦ ‖μ k‖) ∧
-        (∑' k, ‖μ k‖ ≤ C * hardyNorm2D m hm 1 f) ∧
-        (∀ M N q, partialSum2D m hm M N f q = ∑' k, μ k * partialSum2D m hm M N (a k) q) := by
-  obtain ⟨a, μ, C_en, hC_lt, ha, hbound, htsum_lt, hrecon⟩ :=
-    exists_atomicDecomp_of_memHardy2D hm hbdd le_rfl hf
-  simp only [ENNReal.rpow_one] at hbound htsum_lt
-  have hμ_sum : Summable fun k ↦ ‖μ k‖ := by
-    have hnn : Summable fun k ↦ ‖μ k‖₊ :=
-      ENNReal.tsum_coe_ne_top_iff_summable.1 (by simpa only [eNorm_eq_nnNorm] using htsum_lt.ne)
-    simpa only [coe_nnNorm] using NNReal.summable_coe.2 hnn
+/-- Atomic decomposition of `MemHardy2D m hm 1` on bounded Vilenkin groups with a uniform constant
+`0 < C` (depending only on `m`) and two-sided `L¹` / `H₁` norm bounds. -/
+theorem exists_atomicDecomp2D_one {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (hbdd : IsBounded m) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {f : Group m × Group m → ℂ},
+      MemHardy2D m hm 1 f →
+        ∃ (a : ℕ → Group m × Group m → ℂ) (μ : ℕ → ℂ),
+          (∀ k, IsPAtom2D m hm 1 (a k)) ∧ Summable (fun k ↦ ‖μ k‖) ∧
+            (hardyNorm2D m hm 1 f ≤ ∑' k, ‖μ k‖) ∧
+            (∑' k, ‖μ k‖ ≤ C * hardyNorm2D m hm 1 f) ∧
+            (∀ M N q, partialSum2D m hm M N f q = ∑' k, μ k * partialSum2D m hm M N (a k) q) := by
+  obtain ⟨C_en, hC_lt, hdecomp⟩ :=
+    exists_atomicDecomp_of_memHardy2D hm hbdd zero_lt_one le_rfl
   let C : ℝ := max C_en.toReal 1
   have hC_pos : 0 < C := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   have hC_le : C_en ≤ ENNReal.ofReal C := by
     rw [← ENNReal.ofReal_toReal hC_lt.ne]
     exact ENNReal.ofReal_le_ofReal (le_max_left _ _)
+  refine ⟨C, hC_pos, fun {f} hf ↦ ?_⟩
+  obtain ⟨a, μ, ha, hlower, hbound, htsum_lt, hrecon⟩ := hdecomp hf
+  simp only [ENNReal.rpow_one] at hlower hbound htsum_lt
+  have hμ_sum : Summable fun k ↦ ‖μ k‖ := by
+    have hnn : Summable fun k ↦ ‖μ k‖₊ :=
+      ENNReal.tsum_coe_ne_top_iff_summable.1 (by simpa only [eNorm_eq_nnNorm] using htsum_lt.ne)
+    simpa only [coe_nnNorm] using NNReal.summable_coe.2 hnn
   have hofReal_tsum : ENNReal.ofReal (∑' k, ‖μ k‖) = ∑' k, ‖μ k‖ₑ := by
     rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hμ_sum]
     simp_rw [ofReal_norm]
+  have hreal_lower : hardyNorm2D m hm 1 f ≤ ∑' k, ‖μ k‖ := by
+    rw [← ENNReal.ofReal_le_ofReal_iff (tsum_nonneg fun _ ↦ norm_nonneg _),
+      hofReal_tsum, hardyNorm2D_def, ENNReal.ofReal_toReal hf.2.2.ne, eHardyNorm2D_def,
+      div_one, ENNReal.rpow_one]
+    simpa only [ENNReal.rpow_one] using hlower
   have hreal_bound : ∑' k, ‖μ k‖ ≤ C * hardyNorm2D m hm 1 f := by
     rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC_pos.le (hardyNorm2D_nonneg m hm 1 f)),
       hofReal_tsum, ENNReal.ofReal_mul hC_pos.le, hardyNorm2D_def,
       ENNReal.ofReal_toReal hf.2.2.ne, eHardyNorm2D_def, div_one, ENNReal.rpow_one]
     simp_rw [ENNReal.rpow_one]
     exact hbound.trans (mul_le_mul_of_nonneg_right hC_le zero_le)
-  exact ⟨a, μ, C, hC_pos, ha, hμ_sum, hreal_bound, hrecon⟩
+  exact ⟨a, μ, ha, hμ_sum, hreal_lower, hreal_bound, hrecon⟩
 
 end Vilenkin

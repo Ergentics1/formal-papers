@@ -20,12 +20,11 @@ import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Convex.Uniform.Basic
 
 /-!
-# Domain Variable Modulars, Luxemburg Norms, and `VarLp` Banach Spaces
+# Domain Variable Modulars and Luxemburg Norms
 
-Extended conjugate exponents, essential extrema on subsets $E \subseteq \mathbb{R}^n$, domain
-variable modulars and Luxemburg norms, and the Banach space structure of $L^{p(\cdot)}(E)$
-(`VarLp p E`), including completeness, separability, uniform convexity, and reflexivity in Lean
-with standard Lean axioms.
+Extended conjugate exponents, essential extrema on subsets $E \subseteq \mathbb{R}^n$, and domain
+variable modulars and Luxemburg norms for $L^{p(\cdot)}(E)$, including convexity, subadditivity,
+homogeneity, faithfulness, Fatou's lemma, and the unit-ball modular equivalence.
 
 ## Main declarations
 
@@ -37,11 +36,13 @@ with standard Lean axioms.
 - `MeasureTheory.VariableLebesgue.domModularENNReal`,
   `MeasureTheory.VariableLebesgue.domModular`,
   `MeasureTheory.VariableLebesgue.domLpNormENNReal`,
-  `MeasureTheory.VariableLebesgue.domLpNorm`, `MeasureTheory.VariableLebesgue.MemDomVarLp`,
-  `MeasureTheory.VariableLebesgue.varLpSubmodule`, `MeasureTheory.VariableLebesgue.VarLp`.
-- `MeasureTheory.VariableLebesgue.separableSpace_varLp`,
-  `MeasureTheory.VariableLebesgue.uniformConvexSpace_varLp`,
-  `MeasureTheory.VariableLebesgue.surjective_inclusionInDoubleDual_varLp`.
+  `MeasureTheory.VariableLebesgue.domLpNorm`, `MeasureTheory.VariableLebesgue.MemDomVarLp`.
+- `MeasureTheory.VariableLebesgue.domModularENNReal_convex`,
+  `MeasureTheory.VariableLebesgue.domLpNorm_add_le`,
+  `MeasureTheory.VariableLebesgue.domLpNorm_smul`,
+  `MeasureTheory.VariableLebesgue.domLpNorm_eq_zero_iff`,
+  `MeasureTheory.VariableLebesgue.domModularENNReal_liminf_le`,
+  `MeasureTheory.VariableLebesgue.domLpNorm_le_one_iff_domModular_le_one`.
 -/
 
 @[expose] public section
@@ -413,7 +414,7 @@ lemma ae_toReal_le_domEssSup (hsup : domEssSup p E < ⊤) :
 
 end DomainExtrema
 
-/-! ### Domain modular, Luxemburg norm, and Banach space `VarLp p E` -/
+/-! ### Domain modular and Luxemburg norm -/
 
 section DomainModularNorm
 

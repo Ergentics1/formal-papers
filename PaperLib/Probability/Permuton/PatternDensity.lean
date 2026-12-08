@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.PermutationPattern.Inflation
 public import PaperLib.Combinatorics.PermutationPattern.SeparableInflate
 public import PaperLib.Probability.Permuton.Empirical
 public import PaperLib.Probability.Permuton.Wasserstein
@@ -25,7 +26,7 @@ permutons under standard Lean axioms:
 
 ## Main declarations
 
-* `PatternPerm.{instNeZeroSize, instDiscreteMeasurableSpace, measurable_empiricalPermuton}`
+* `PatternPerm.{instDiscreteMeasurableSpace, measurable_empiricalPermuton}`
 * `ProbabilityTheory.Permuton.{patternDensity, continuous_patternDensity,
   measurable_sampledPermLaw, annealedSampledPermLaw}`
 * `ProbabilityTheory.{abs_patternDensity_empiricalPermuton_sub_le,
@@ -40,9 +41,6 @@ open Filter Function MeasureTheory Set Topology
 open scoped BoundedContinuousFunction ENNReal NNReal
 
 namespace PatternPerm
-
-/-- Every `PatternPerm` has nonzero size (`0 < σ.size`). -/
-instance instNeZeroSize (σ : PatternPerm) : NeZero σ.size := ⟨σ.size_pos.ne'⟩
 
 /-- Every subset of `PatternPerm` is measurable under its countable discrete σ-algebra. -/
 instance instDiscreteMeasurableSpace : DiscreteMeasurableSpace PatternPerm :=

@@ -43,6 +43,8 @@ open scoped Finset
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (IsProperColoring)
+
 /-! ### 1. Color-Class Neighborhoods and Odd Colorings -/
 
 section OddColoringDefs
@@ -110,18 +112,18 @@ lemma admitsOddColorAt_of_degree_eq_zero {G : SimpleGraph V} [Fintype V] [Decida
 /-- An *odd coloring* of `G` is a proper vertex coloring in which every non-isolated vertex admits
 a color appearing an odd number of times in its open neighborhood. -/
 def IsOddColoring (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] [DecidableEq C]
-    (c : V → C) : Prop := G.IsProperColoring c ∧ ∀ v : V, G.AdmitsOddColorAt c v
+    (c : V → C) : Prop := IsProperColoring G c ∧ ∀ v : V, G.AdmitsOddColorAt c v
 
 lemma isOddColoring_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] [DecidableEq C]
     (c : V → C) :
-    G.IsOddColoring c = (G.IsProperColoring c ∧ ∀ v : V, G.AdmitsOddColorAt c v) := rfl
+    G.IsOddColoring c = (IsProperColoring G c ∧ ∀ v : V, G.AdmitsOddColorAt c v) := rfl
 
 @[simp, grind =] lemma isOddColoring_iff {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     [DecidableEq C] {c : V → C} :
-    G.IsOddColoring c ↔ G.IsProperColoring c ∧ ∀ v : V, G.AdmitsOddColorAt c v := Iff.rfl
+    G.IsOddColoring c ↔ IsProperColoring G c ∧ ∀ v : V, G.AdmitsOddColorAt c v := Iff.rfl
 
 lemma IsOddColoring.isProperColoring {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
-    [DecidableEq C] {c : V → C} (hc : G.IsOddColoring c) : G.IsProperColoring c := hc.1
+    [DecidableEq C] {c : V → C} (hc : G.IsOddColoring c) : IsProperColoring G c := hc.1
 
 lemma IsOddColoring.admitsOddColorAt {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     [DecidableEq C] {c : V → C} (hc : G.IsOddColoring c) (v : V) :
@@ -344,7 +346,7 @@ theorem oddColorable_iff_forall_connectedComponent (G : SimpleGraph V) [Finite V
 
 /-- Every proper coloring of a complete graph `⊤` is injective. -/
 theorem IsProperColoring.injective_of_top {c : V → C}
-    (hc : (⊤ : SimpleGraph V).IsProperColoring c) : Function.Injective c :=
+    (hc : IsProperColoring (⊤ : SimpleGraph V) c) : Function.Injective c :=
   fun _ _ huv ↦ by_contra fun hne ↦ hc hne huv
 
 /-- The odd chromatic number of the complete graph on a finite type `V` equals `Fintype.card V`. -/
@@ -353,7 +355,8 @@ theorem oddChromaticNumber_top [Fintype V] :
   classical
   apply le_antisymm (oddChromaticNumber_le_card ⊤)
   obtain ⟨c, hc⟩ := oddColorable_iff.mp (oddChromaticNumber_spec (⊤ : SimpleGraph V))
-  simpa using Fintype.card_le_of_injective c hc.isProperColoring.injective_of_top
+  simpa using Fintype.card_le_of_injective c
+    (SimpleGraph.IsProperColoring.injective_of_top hc.isProperColoring)
 
 /-- The complete graph $K_7$ on `Fin 7` has odd chromatic number `7`. -/
 theorem oddChromaticNumber_top_fin_seven :
@@ -858,7 +861,7 @@ theorem not_oddColorable_top_fin_three_two : ¬ (⊤ : SimpleGraph (Fin 3)).OddC
 odd $2$-colorable. -/
 theorem exists_proper_not_isOddColoring_fin_three :
     ∃ (G : SimpleGraph (Fin 3)) (_ : DecidableRel G.Adj) (c : Fin 3 → Fin 2),
-      G.IsProperColoring c ∧ ¬ G.IsOddColoring c ∧ ¬ G.OddColorable 2 := by
+      IsProperColoring G c ∧ ¬ G.IsOddColoring c ∧ ¬ G.OddColorable 2 := by
   let G : SimpleGraph (Fin 3) := (⊤ : SimpleGraph (Fin 3)).deleteEdges {s(0, 2)}
   let c : Fin 3 → Fin 2 := fun i ↦ if i = 1 then 1 else 0
   have hdeg1 : G.degree 1 = 2 := by decide

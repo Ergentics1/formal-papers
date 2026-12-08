@@ -21,6 +21,7 @@ Schurian (group-orbital) matrix families, their automorphism groups, and Weisfei
 public section
 
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 namespace AssociationScheme
 
 /-- A matrix family `(A_i)_{i ∈ I}` on `X` is *Schurian* if it coincides, up to index
@@ -148,29 +149,29 @@ algebra of an association scheme `A`, then `SchemeAut A = D.digraphAutSubgroup`.
 theorem schemeAut_eq_digraphAutSubgroup_of_coherentClosure_eq {X I : Type*} [Fintype X]
     [DecidableEq X] [Fintype I] {i₀ : I} {A : I → Matrix X X ℂ}
     (hA : IsAssociationScheme i₀ A) {D : Digraph X}
-    (hWL : coherentClosure {D.adjMatrix ℂ} = hA.boseMesnerCoherentAlgebra) :
+    (hWL : coherentClosure {adjMatrix D ℂ} = hA.boseMesnerCoherentAlgebra) :
     SchemeAut A = D.digraphAutSubgroup := by
   classical
   ext σ; rw [mem_schemeAut_iff, Digraph.mem_digraphAutSubgroup_iff]; constructor
   · intro hσ x y
     obtain ⟨c, hc⟩ := (hA.mem_boseMesnerCoherentAlgebra_iff.trans
-      hA.mem_boseMesnerSubmodule_iff).mp (hWL ▸ subset_coherentClosure {D.adjMatrix ℂ} rfl)
-    have hmat : D.adjMatrix ℂ (σ x) (σ y) = D.adjMatrix ℂ x y := by
+      hA.mem_boseMesnerSubmodule_iff).mp (hWL ▸ subset_coherentClosure {adjMatrix D ℂ} rfl)
+    have hmat : adjMatrix D ℂ (σ x) (σ y) = adjMatrix D ℂ x y := by
       rw [hc]; simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [hσ i x y]
-    simp only [Digraph.adjMatrix_apply] at hmat
+    simp only [adjMatrix_apply] at hmat
     by_cases h1 : D.Adj (σ x) (σ y) <;> by_cases h2 : D.Adj x y <;> simp_all
   · intro hσ i x y
     refine coherentClosure_perm_invariant σ (fun N hN a b ↦ ?_)
       (hWL ▸ hA.mem_boseMesnerCoherentAlgebra_iff.mpr (hA.apply_mem_boseMesnerSubmodule i)) x y
-    rw [Set.mem_singleton_iff.mp hN]; simp [Digraph.adjMatrix_apply, hσ a b]
+    rw [Set.mem_singleton_iff.mp hN]; simp [adjMatrix_apply, hσ a b]
 
 /-- If the Weisfeiler--Leman coherent closure of a non-vertex-transitive digraph `D` equals the
 Bose--Mesner coherent algebra of an association scheme `A`, then `A` is not Schurian. -/
 theorem not_isSchurianScheme_of_coherentClosure_eq_of_not_isVertexTransitive {X I : Type*}
     [Fintype X] [DecidableEq X] [Fintype I] {i₀ : I} {A : I → Matrix X X ℂ}
     (hA : IsAssociationScheme i₀ A) {D : Digraph X}
-    (hWL : coherentClosure {D.adjMatrix ℂ} = hA.boseMesnerCoherentAlgebra)
+    (hWL : coherentClosure {adjMatrix D ℂ} = hA.boseMesnerCoherentAlgebra)
     (hnot : ¬ D.IsVertexTransitive) : ¬ IsSchurianScheme A := by
   intro hS; have htr := hS.isPretransitive_schemeAut hA.apply_i₀
   rw [schemeAut_eq_digraphAutSubgroup_of_coherentClosure_eq hA hWL] at htr

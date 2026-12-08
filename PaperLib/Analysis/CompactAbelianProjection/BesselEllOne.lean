@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Fourier.CompactAbelianProjection.FourierProjection
 public import PaperLib.Analysis.RadonTransform.BesselZero
+public import PaperLib.Analysis.SpecialFunctions.Bessel
 
 import PaperLib.Analysis.CompactAbelianProjection.Weissler
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -21,10 +22,11 @@ $\frac{\sqrt{\pi}}{2}\sqrt{n}$ asymptotic for the projection constant of $\ell_1
 
 ## Main declarations
 
-- `Real.ofReal_besselJ_intCast`, `Real.besselJ_neg_intCast`, `Real.besselJ_intCast_neg`,
+- `Real.besselJ_neg_intCast`, `Real.besselJ_intCast_neg`,
   `Real.abs_besselJ_intCast_le_one`, `Real.summable_abs_besselJ_intCast`,
   `Real.besselJ_natCast_bounds_of_mem_Icc`, `Real.besselJ_zero_bounds_of_abs_le_two`,
-  `Real.besselJ_zero_eq_integral_cos_cos`, `Real.tendsto_besselJ_zero_div_sqrt_pow`:
+  `Real.besselJ_zero_eq_inv_two_pi_mul_integral_cos_cos`,
+  `Real.tendsto_besselJ_zero_div_sqrt_pow`:
   integer-order Bessel reflection identities, Laurent summability, alternating-series bounds on
   $[0, 2]$, cosine integral of $J_0$, and $J_0(s/\sqrt{n})^n \to e^{-s^2/4}$.
 - `Circle.besselSineGen`, `Circle.besselCosineGen`, `Circle.hasSum_besselSineGen`,
@@ -61,20 +63,6 @@ theorem continuous_besselJ_zero : Continuous (besselJ 0) := by
 /-- Uniform bound `|J_0(t)| ≤ 1` for all `t : ℝ`. -/
 theorem abs_besselJ_zero_le_one (t : ℝ) : |besselJ 0 t| ≤ 1 := by
   simpa using abs_besselJ_natCast_le_one 0 t
-
-/-- For every `k : ℤ` and `t : ℝ`, `Real.besselJ (k : ℝ) t` casts in `ℂ` to
-`Complex.besselJ (k : ℂ) (t : ℂ)`. -/
-theorem ofReal_besselJ_intCast (k : ℤ) (t : ℝ) :
-    (besselJ (k : ℝ) t : ℂ) = Complex.besselJ (k : ℂ) (t : ℂ) := by
-  have hre : besselJ (k : ℝ) t = (Complex.besselJ (k : ℂ) (t : ℂ)).re := by
-    rw [besselJ_def, Complex.besselJ_def]; dsimp only; push_cast; rfl
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · simpa using ofReal_besselJ_natCast n t
-  · have hc : Complex.besselJ ((-(n : ℤ) : ℤ) : ℂ) (t : ℂ) =
-        (((-1 : ℝ) ^ n * besselJ (n : ℝ) t : ℝ) : ℂ) := by
-      have hneg := Complex.besselJ_neg_int (n : ℤ) (t : ℂ); push_cast at hneg
-      rw [Int.cast_neg, Int.cast_natCast, hneg, ← ofReal_besselJ_natCast n t]; push_cast; rfl
-    rw [hre, hc, Complex.ofReal_re]
 
 /-- Reflection identity $J_{-k}(t) = (-1)^k J_k(t)$ for all `k : ℤ` and `t : ℝ`. -/
 theorem besselJ_neg_intCast (k : ℤ) (t : ℝ) :
@@ -217,7 +205,7 @@ theorem besselJ_zero_bounds_of_abs_le_two {t : ℝ} (ht : |t| ≤ 2) :
 
 /-- Cosine integral representation
 $J_0(t) = \frac{1}{2\pi} \int_0^{2\pi} \cos(t \cos\varphi)\,d\varphi$. -/
-theorem besselJ_zero_eq_integral_cos_cos (t : ℝ) :
+theorem besselJ_zero_eq_inv_two_pi_mul_integral_cos_cos (t : ℝ) :
     besselJ 0 t = (2 * π)⁻¹ * ∫ φ in (0 : ℝ)..2 * π, cos (t * cos φ) := by
   have h := congrArg Complex.reCLM (integral_exp_I_mul_cos_sub t 0)
   have hcont : IntervalIntegrable

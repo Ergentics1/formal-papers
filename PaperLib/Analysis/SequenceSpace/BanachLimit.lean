@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.VectorLattice.OrderCauchy
 public import PaperLib.Analysis.Normed.BanachLattice.LpOrder
 public import PaperLib.Analysis.SequenceSpace.Basic
+public import PaperLib.Analysis.SequenceSpace.Order
 public import PaperLib.Topology.ContinuousMap.Cocompact.Order
 
 import Mathlib.Analysis.Convex.Cone.Extension
@@ -10,29 +11,24 @@ import Mathlib.Analysis.Convex.Cone.Extension
 /-!
 # Banach Lattice Structure on Convergent Sequences and Banach Limits
 
-This module equips the Banach space `SequenceSpace.ConvergentSeq ℝ` ($c(\mathbb{R})$) of real
-convergent sequences with its coordinatewise Banach-sublattice and Kakutani abstract $M$-norm
-structure, establishes lattice-homomorphism properties of the limit functional `cLimCLM ℝ` and the
-isometric inclusion `c0ToConvergentSeqLI ℝ`, proves the failure of Dedekind $\sigma$-completeness
-(and of order-continuous norm) on $c(\mathbb{R})$, and develops the unilateral left shift
-`lpShiftCLM` and Banach limit functionals (`IsBanachLimit`, `exists_isBanachLimit`) on
-$\ell^\infty(\mathbb{N}, \mathbb{R})$.
+This module builds on the coordinatewise Banach-lattice and Kakutani abstract $M$-norm structure on
+`SequenceSpace.ConvergentSeq ℝ` ($c(\mathbb{R})$) from `PaperLib.Analysis.SequenceSpace.Order` to
+record its sublattice compatibility with $\ell^\infty(\mathbb{N}, \mathbb{R})$, establishes
+lattice-homomorphism properties of the limit functional `cLimCLM ℝ` and the isometric inclusion
+`c0ToConvergentSeqLI ℝ`, proves the failure of Dedekind $\sigma$-completeness (and of
+order-continuous norm) on $c(\mathbb{R})$, and develops the unilateral left shift `lpShiftCLM` and
+Banach limit functionals (`IsBanachLimit`, `exists_isBanachLimit`) on $\ell^\infty(\mathbb{N},
+\mathbb{R})$.
 
 ## Main declarations
 
-* **Banach sublattice and $AM$-space structure on `ConvergentSeq ℝ`**:
+* **Banach sublattice compatibility on `ConvergentSeq ℝ`**:
   `SequenceSpace.MemConvergentSeq.sup`, `SequenceSpace.MemConvergentSeq.inf`,
-  `SequenceSpace.MemConvergentSeq.abs`, `SequenceSpace.instPosSMulMonoConvergentSeq`,
-  `SequenceSpace.instSMulPosMonoConvergentSeq`, `SequenceSpace.instSupConvergentSeq`,
-  `SequenceSpace.instInfConvergentSeq`, `SequenceSpace.instLatticeConvergentSeq`,
-  `SequenceSpace.ConvergentSeq.le_iff`,
-  `SequenceSpace.ConvergentSeq.nonneg_iff`, `SequenceSpace.ConvergentSeq.coe_sup`,
-  `SequenceSpace.ConvergentSeq.sup_apply`, `SequenceSpace.ConvergentSeq.coe_inf`,
-  `SequenceSpace.ConvergentSeq.inf_apply`, `SequenceSpace.ConvergentSeq.coe_abs`,
-  `SequenceSpace.ConvergentSeq.abs_apply`, `SequenceSpace.ConvergentSeq.coe_posPart`,
-  `SequenceSpace.ConvergentSeq.posPart_apply`, `SequenceSpace.ConvergentSeq.coe_negPart`,
-  `SequenceSpace.ConvergentSeq.negPart_apply`, `SequenceSpace.instHasSolidNormConvergentSeq`,
-  `SequenceSpace.instHasAMNormConvergentSeq`.
+  `SequenceSpace.MemConvergentSeq.abs`, `SequenceSpace.instSMulPosMonoConvergentSeq`,
+  `SequenceSpace.ConvergentSeq.le_iff`, `SequenceSpace.ConvergentSeq.nonneg_iff`,
+  `SequenceSpace.ConvergentSeq.coe_sup`, `SequenceSpace.ConvergentSeq.coe_inf`,
+  `SequenceSpace.ConvergentSeq.coe_abs`, `SequenceSpace.ConvergentSeq.coe_posPart`,
+  `SequenceSpace.ConvergentSeq.coe_negPart`.
 * **Riesz-homomorphism properties and order-completeness obstructions on `ConvergentSeq ℝ`**:
   `SequenceSpace.cLimCLM_mono`, `SequenceSpace.cLimCLM_nonneg`, `SequenceSpace.cLimCLM_sup`,
   `SequenceSpace.cLimCLM_inf`, `SequenceSpace.cLimCLM_abs`,
@@ -100,29 +96,13 @@ theorem MemConvergentSeq.abs {α : Type*} [TopologicalSpace α] [AddGroup α] [I
   change MemConvergentSeq (x ⊔ -x)
   exact hx.sup hneg
 
-/-- Coordinatewise nonnegative real scalar monotonicity (`PosSMulMono`) on `ConvergentSeq ℝ`. -/
-instance instPosSMulMonoConvergentSeq : PosSMulMono ℝ (ConvergentSeq ℝ) :=
-  PosSMulMono.lift Subtype.val .rfl fun _ _ ↦ rfl
-
 /-- Coordinatewise real scalar monotonicity on nonnegative vectors (`SMulPosMono`) on
 `ConvergentSeq ℝ`. -/
 instance instSMulPosMonoConvergentSeq : SMulPosMono ℝ (ConvergentSeq ℝ) :=
   SMulPosMono.lift Subtype.val .rfl (fun _ _ ↦ rfl) rfl
 
-/-- Coordinatewise binary supremum on `ConvergentSeq ℝ`. -/
-noncomputable instance instSupConvergentSeq : Max (ConvergentSeq ℝ) where
-  max x y := ⟨x.1 ⊔ y.1,
-    (mem_convergentSeq_iff ℝ (x.1 ⊔ y.1)).mpr
-      (((mem_convergentSeq_iff ℝ x.1).mp x.2).sup ((mem_convergentSeq_iff ℝ y.1).mp y.2))⟩
-
-/-- Coordinatewise binary infimum on `ConvergentSeq ℝ`. -/
-noncomputable instance instInfConvergentSeq : Min (ConvergentSeq ℝ) where
-  min x y := ⟨x.1 ⊓ y.1,
-    (mem_convergentSeq_iff ℝ (x.1 ⊓ y.1)).mpr
-      (((mem_convergentSeq_iff ℝ x.1).mp x.2).inf ((mem_convergentSeq_iff ℝ y.1).mp y.2))⟩
-
 /-- Order comparison in `ConvergentSeq ℝ` holds if and only if it holds at every coordinate. -/
-@[simp, grind =]
+@[grind =]
 theorem ConvergentSeq.le_iff {x y : ConvergentSeq ℝ} :
     x ≤ y ↔ ∀ n : ℕ, x.1 n ≤ y.1 n := Iff.rfl
 
@@ -137,65 +117,26 @@ theorem ConvergentSeq.coe_sup (x y : ConvergentSeq ℝ) :
     ((x ⊔ y : ConvergentSeq ℝ) : lp (fun _ : ℕ ↦ ℝ) ∞) =
       (x : lp (fun _ : ℕ ↦ ℝ) ∞) ⊔ (y : lp (fun _ : ℕ ↦ ℝ) ∞) := rfl
 
-/-- Coordinate evaluation of a join in `ConvergentSeq ℝ`. -/
-@[simp, grind =]
-theorem ConvergentSeq.sup_apply (x y : ConvergentSeq ℝ) (n : ℕ) :
-    (x ⊔ y).1 n = x.1 n ⊔ y.1 n := rfl
-
 /-- Coercion from `ConvergentSeq ℝ` to `lp (fun _ : ℕ ↦ ℝ) ∞` commutes with `⊓`. -/
 @[simp, norm_cast, grind =]
 theorem ConvergentSeq.coe_inf (x y : ConvergentSeq ℝ) :
     ((x ⊓ y : ConvergentSeq ℝ) : lp (fun _ : ℕ ↦ ℝ) ∞) =
       (x : lp (fun _ : ℕ ↦ ℝ) ∞) ⊓ (y : lp (fun _ : ℕ ↦ ℝ) ∞) := rfl
 
-/-- Coordinate evaluation of a meet in `ConvergentSeq ℝ`. -/
-@[simp, grind =]
-theorem ConvergentSeq.inf_apply (x y : ConvergentSeq ℝ) (n : ℕ) :
-    (x ⊓ y).1 n = x.1 n ⊓ y.1 n := rfl
-
-/-- Coordinatewise lattice structure on `ConvergentSeq ℝ`, whose underlying `PartialOrder` is
-definitionally equal to the `Submodule` partial order inherited from `lp.instPartialOrder`. -/
-noncomputable instance instLatticeConvergentSeq : Lattice (ConvergentSeq ℝ) :=
-  Subtype.coe_injective.lattice Subtype.val .rfl .rfl ConvergentSeq.coe_sup ConvergentSeq.coe_inf
-
 /-- Coercion from `ConvergentSeq ℝ` to `lp (fun _ : ℕ ↦ ℝ) ∞` commutes with `|·|`. -/
 @[simp, norm_cast, grind =]
 theorem ConvergentSeq.coe_abs (x : ConvergentSeq ℝ) :
     (|x| : lp (fun _ : ℕ ↦ ℝ) ∞) = |(x : lp (fun _ : ℕ ↦ ℝ) ∞)| := rfl
-
-/-- Coordinate evaluation of the modulus `|x|` in `ConvergentSeq ℝ`. -/
-@[simp, grind =]
-theorem ConvergentSeq.abs_apply (x : ConvergentSeq ℝ) (n : ℕ) :
-    |x|.1 n = |x.1 n| := rfl
 
 /-- Coercion from `ConvergentSeq ℝ` to `lp (fun _ : ℕ ↦ ℝ) ∞` commutes with `(·)⁺`. -/
 @[simp, norm_cast, grind =]
 theorem ConvergentSeq.coe_posPart (x : ConvergentSeq ℝ) :
     (x⁺ : lp (fun _ : ℕ ↦ ℝ) ∞) = (x : lp (fun _ : ℕ ↦ ℝ) ∞)⁺ := rfl
 
-/-- Coordinate evaluation of the positive part `x⁺` in `ConvergentSeq ℝ`. -/
-@[simp, grind =]
-theorem ConvergentSeq.posPart_apply (x : ConvergentSeq ℝ) (n : ℕ) :
-    x⁺.1 n = (x.1 n)⁺ := rfl
-
 /-- Coercion from `ConvergentSeq ℝ` to `lp (fun _ : ℕ ↦ ℝ) ∞` commutes with `(·)⁻`. -/
 @[simp, norm_cast, grind =]
 theorem ConvergentSeq.coe_negPart (x : ConvergentSeq ℝ) :
     (x⁻ : lp (fun _ : ℕ ↦ ℝ) ∞) = (x : lp (fun _ : ℕ ↦ ℝ) ∞)⁻ := rfl
-
-/-- Coordinate evaluation of the negative part `x⁻` in `ConvergentSeq ℝ`. -/
-@[simp, grind =]
-theorem ConvergentSeq.negPart_apply (x : ConvergentSeq ℝ) (n : ℕ) :
-    x⁻.1 n = (x.1 n)⁻ := rfl
-
-/-- `ConvergentSeq ℝ` carries a solid norm inherited from `lp (fun _ : ℕ ↦ ℝ) ∞`. -/
-instance instHasSolidNormConvergentSeq : HasSolidNorm (ConvergentSeq ℝ) where
-  solid _ _ hxy := HasSolidNorm.solid (α := lp (fun _ : ℕ ↦ ℝ) ∞) hxy
-
-/-- `ConvergentSeq ℝ` carries a Kakutani abstract `M`-norm inherited from `lp (fun _ : ℕ ↦ ℝ) ∞`. -/
-instance instHasAMNormConvergentSeq : HasAMNorm (ConvergentSeq ℝ) where
-  norm_sup_eq_max _ _ hx hy :=
-    HasAMNorm.norm_sup_eq_max (E := lp (fun _ : ℕ ↦ ℝ) ∞) hx hy
 
 /-! #### Riesz-Homomorphism Properties of `cLimCLM ℝ` and `c0ToConvergentSeqLI ℝ` -/
 
@@ -230,7 +171,7 @@ theorem cLimCLM_abs (x : ConvergentSeq ℝ) :
 @[grind =]
 theorem c0ToConvergentSeqLI_le_iff {f g : C₀(ℕ, ℝ)} :
     c0ToConvergentSeqLI ℝ f ≤ c0ToConvergentSeqLI ℝ g ↔ f ≤ g := by
-  simp [ConvergentSeq.le_iff, ZeroAtInftyContinuousMap.le_def]
+  simp [ZeroAtInftyContinuousMap.le_def]
 
 /-- Nonnegativity equivalence for `c0ToConvergentSeqLI ℝ`. -/
 @[grind =]

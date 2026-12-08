@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.ODE.RetardedWellPosedness
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
@@ -20,7 +21,8 @@ import TauCeti.Analysis.ODE.Gronwall
 /-!
 # Linear History Spaces, Delay Solution Predicates, and Grönwall Bounds
 
-This module defines the continuous history-segment map $x_t \in C([-r, 0], E)$, the solution
+This module builds on `ODE.historySlice` from `PaperLib.Analysis.ODE.RetardedWellPosedness`
+for the continuous history-segment map $x_t \in C([-r, 0], E)$, defines the solution
 predicates for nonhomogeneous and homogeneous linear delay differential equations
 $$x'(t) = L(t) x_t + z(t), \qquad t \ge s,$$
 with finite delay $r \ge 0$ and continuous operator family
@@ -31,8 +33,8 @@ Chapters 2 and 6).
 
 ## Main declarations
 
-* History slices: `ODE.historySlice`, `ODE.historySliceBCF`, linearity, norm, and continuity
-  lemmas (`ODE.historySlice_continuousOn`, `ODE.historySlice_continuous`).
+* History slices (building on `ODE.historySlice`): `ODE.historySliceBCF`, linearity, norm, and
+  continuity lemmas (`ODE.historySlice_continuousOn`, `ODE.historySlice_continuous`).
 * Solution predicates: `ODE.IsNonhomDelaySolOn`, `ODE.IsHomDelaySolOn`,
   `ODE.isNonhomDelaySolOn_iff_differentiableOn`, and linear closure properties.
 * Grönwall bound, uniqueness, and continuous dependence:
@@ -55,41 +57,10 @@ section HistorySlice
 
 variable {E : Type u} [NormedAddCommGroup E]
 
-/-- History segment $x_t \in C([-r, 0], E)$ defined by $x_t(\theta) = x(t + \theta)$ whenever
-$\theta \mapsto x(t + \theta)$ is continuous on $[-r, 0]$ (and $0$ otherwise). -/
-@[expose] def historySlice (r : ℝ) (x : ℝ → E) (t : ℝ) : C(Set.Icc (-r) (0 : ℝ), E) := by
-  classical
-  exact if h : Continuous (fun θ : Set.Icc (-r) (0 : ℝ) ↦ x (t + θ)) then
-    ⟨fun θ ↦ x (t + θ), h⟩
-  else 0
-
-lemma historySlice_def (r : ℝ) (x : ℝ → E) (t : ℝ) :
-    historySlice r x t = by
-      classical
-      exact if h : Continuous (fun θ : Set.Icc (-r) (0 : ℝ) ↦ x (t + θ)) then
-        ⟨fun θ ↦ x (t + θ), h⟩
-      else 0 :=
-  rfl
-
-private lemma continuous_shift_of_continuousOn {r t : ℝ} {x : ℝ → E}
-    (hx : ContinuousOn x (Set.Icc (t - r) t)) :
-    Continuous (fun θ : Set.Icc (-r) (0 : ℝ) ↦ x (t + θ)) :=
-  hx.comp_continuous (continuous_const.add continuous_subtype_val) fun θ ↦
-    ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
-
-lemma historySlice_apply_of_continuous {r t : ℝ} {x : ℝ → E}
-    (hx : Continuous (fun θ : Set.Icc (-r) (0 : ℝ) ↦ x (t + θ)))
-    (θ : Set.Icc (-r) (0 : ℝ)) :
-    historySlice r x t θ = x (t + θ) := by
-  classical
-  rw [historySlice_def, dite_eq_left hx]
-  rfl
-
-@[simp]
 lemma historySlice_apply {r t : ℝ} {x : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) (θ : Set.Icc (-r) (0 : ℝ)) :
     historySlice r x t θ = x (t + θ) :=
-  historySlice_apply_of_continuous (continuous_shift_of_continuousOn hx) θ
+  historySlice_apply_of_continuousOn hx θ
 
 lemma historySlice_apply_of_continuousOn_Ici {r a t : ℝ} {x : ℝ → E}
     (hx : ContinuousOn x (Set.Ici a)) (hat : a ≤ t - r) (θ : Set.Icc (-r) (0 : ℝ)) :
@@ -105,12 +76,14 @@ lemma historySlice_zero (r t : ℝ) : historySlice r (0 : ℝ → E) t = 0 := by
 lemma historySlice_congr {r t : ℝ} {x y : ℝ → E}
     (hxy : ∀ τ ∈ Set.Icc (t - r) t, x τ = y τ) :
     historySlice r x t = historySlice r y t := by
-  classical
-  have hfun : (fun θ : Set.Icc (-r) (0 : ℝ) ↦ x (t + θ)) =
-      fun θ : Set.Icc (-r) (0 : ℝ) ↦ y (t + θ) := by
-    ext θ
+  have hiff : ContinuousOn x (Set.Icc (t - r) t) ↔ ContinuousOn y (Set.Icc (t - r) t) :=
+    ⟨fun hx ↦ hx.congr fun τ hτ ↦ (hxy τ hτ).symm, fun hy ↦ hy.congr hxy⟩
+  by_cases hx : ContinuousOn x (Set.Icc (t - r) t)
+  · ext θ
+    rw [historySlice_apply hx, historySlice_apply (hiff.mp hx)]
     exact hxy (t + θ) ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
-  simp only [historySlice_def, hfun]
+  · have hy : ¬ ContinuousOn y (Set.Icc (t - r) t) := mt hiff.mpr hx
+    simp [historySlice_def, hx, hy]
 
 lemma historySlice_add {r t : ℝ} {x y : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) (hy : ContinuousOn y (Set.Icc (t - r) t)) :

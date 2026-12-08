@@ -1408,11 +1408,6 @@ theorem isBigO_weightedPartitionCount_const_three_sub :
 theorem weightedPartitionCount_const_two_two : weightedPartitionCount (fun _ ↦ 2) 2 = 5 := by
   rw [weightedPartitionCount_two]; decide
 
-/-- Concrete evaluation witness: there are $9$ three-colored partitions of $2$. -/
-private
-theorem weightedPartitionCount_const_three_two : weightedPartitionCount (fun _ ↦ 3) 2 = 9 := by
-  rw [weightedPartitionCount_two]; decide
-
 end Combinatorics
 
 namespace Nat.Partition

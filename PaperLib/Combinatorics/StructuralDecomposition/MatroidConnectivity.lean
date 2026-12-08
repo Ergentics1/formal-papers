@@ -5,16 +5,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.SeymourDecomposition
-public import PaperLib.Meta.Megatheorem
 
 /-!
 # Tutte Connectivity Separations, Binary Sum Obstructions, and Seymour's Trichotomy
 
 This module develops Tutte $k$-separations, $3$-connectivity, internal $4$-connectivity, binary
-$1$-, $2$-, and $3$-sum separation obstructions, the (under standard Lean axioms) internally
-$4$-connected trichotomy
-for Seymour-decomposable matroids, and Seymour's internally $4$-connected regular matroid
-trichotomy corollary.
+$1$-, $2$-, and $3$-sum separation obstructions, and the internally $4$-connected trichotomy for
+Seymour-decomposable matroids.
 
 ## Main declarations
 
@@ -34,8 +31,7 @@ trichotomy corollary.
   `Matroid.IsBinaryThreeSum.isTutteSeparation_three`,
   `Matroid.IsBinaryThreeSum.not_internallyFourConnected`.
 - Internally $4$-connected trichotomy:
-  `Matroid.IsSeymourDecomposable.trichotomy_of_internallyFourConnected`,
-  `Matroid.IsRegular.isGraphic_or_isCographic_or_isIso_matroidR10`.
+  `Matroid.IsSeymourDecomposable.trichotomy_of_internallyFourConnected`.
 -/
 
 @[expose] public section
@@ -45,7 +41,7 @@ open scoped symmDiff
 
 namespace Matroid
 
-/-! ### 1. Tutte $k$-Separations, $3$-Connectivity, Internal $4$-Connectivity, and Sums -/
+/-! ### Tutte $k$-Separations, $3$-Connectivity, Internal $4$-Connectivity, and Sums -/
 
 section TutteSeparations
 
@@ -548,10 +544,8 @@ theorem IsBinaryThreeSum.not_internallyFourConnected {M₁ M₂ : Matroid α} {T
   have h4l := h.four_le_ncard_left; have h4r := h.four_le_ncard_right
   rcases h4.2 (M₁.E \ T) h.isTutteSeparation_three with hl | hr <;> [omega; (rw [hE] at hr; omega)]
 
-/-- **Under standard Lean axioms, internally `4`-connected trichotomy for Seymour-decomposable
-matroids**: every
-internally `4`-connected Seymour-decomposable matroid is graphic, cographic, or isomorphic to
-$R_{10}$. -/
+/-- Internally `4`-connected trichotomy for Seymour-decomposable matroids: every internally
+`4`-connected Seymour-decomposable matroid is graphic, cographic, or isomorphic to $R_{10}$. -/
 theorem IsSeymourDecomposable.trichotomy_of_internallyFourConnected {α : Type*} {M : Matroid α}
     (hM : M.IsSeymourDecomposable) (hconn : M.InternallyFourConnected) :
     M.IsGraphic ∨ M.IsCographic ∨ M.IsIso matroidR10 := by
@@ -568,13 +562,5 @@ theorem IsSeymourDecomposable.trichotomy_of_internallyFourConnected {α : Type*}
   · exact (hsum.not_internallyFourConnected (hiso.internallyFourConnected_iff.mp hconn)).elim
 
 end TutteSeparations
-
-/-! ### 2. Seymour's Internally $4$-Connected Regular Matroid Trichotomy -/
-
-section SeymourTrichotomy
-
-universe u
-
-end SeymourTrichotomy
 
 end Matroid

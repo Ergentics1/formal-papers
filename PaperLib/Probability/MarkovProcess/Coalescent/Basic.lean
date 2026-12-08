@@ -7,13 +7,13 @@ public import Mathlib.Order.Setoid.Basic
 import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
-# Finite Partitions of `Fin n`, Merger Tuples, and Càdlàg Path Embeddings
+# Finite Partitions of `Fin n`, Merger Tuples, and Restrictions
 
 This module defines the space `ProbabilityTheory.FinPartition n` of partitions of `Fin n`,
 wrapping `Setoid (Fin n)` with its canonical refinement partial order, discrete `0`-`1` metric
 space and discrete measurable structure, canonical block enumeration by least elements, merger
 size tuples between comparable partitions, restriction maps along `m ≤ n` and from `Setoid ℕ`,
-and continuous time-scaled càdlàg path embeddings into `ProbabilityTheory.SkorokhodSpace`.
+and single-element extension fiber equivalences.
 
 ## Main declarations
 
@@ -805,8 +805,7 @@ lemma coarseEquiv_symm_val (π : FinPartition n) (σ : FinPartition π.numBlocks
     (π.coarseEquiv.symm σ).1 = π.liftBlocks σ := rfl
 
 /-- Under `liftBlocks`, the blocks of `π.liftBlocks σ` correspond order-isomorphically to the
-blocks of `σ`, so `(π.liftBlocks σ).numBlocks = σ.numBlocks` and
-`mergerSizes π (π.liftBlocks σ)` coincides with `mergerSizes ⊥ σ`. -/
+blocks of `σ`, so `(π.liftBlocks σ).numBlocks = σ.numBlocks`. -/
 theorem numBlocks_liftBlocks (π : FinPartition n) (σ : FinPartition π.numBlocks) :
     (π.liftBlocks σ).numBlocks = σ.numBlocks := by
   classical

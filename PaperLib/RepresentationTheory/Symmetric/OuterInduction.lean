@@ -31,9 +31,10 @@ symmetric polynomials and symmetric functions.
   finite-dimensional symmetric-group representations, character compatibility, and Frobenius
   reciprocity along `Equiv.Perm.finSumPermHom`.
 - `TauCeti.frobeniusCharacteristicPoly`, `TauCeti.stableFrobeniusCharacteristicHomogeneous`,
-  `TauCeti.stableFrobeniusCharacteristic`: the cycle-type polynomial map in any finite alphabet,
-  the degree-$n$ linear equivalence $\mathrm{CF}_{\mathbb{C}}(S_n) \simeq \Lambda_{\mathbb{C}}^n$,
-  and the stable Frobenius characteristic into $\Lambda_{\mathbb{C}}$.
+  `PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic`: the cycle-type
+  polynomial map in any finite alphabet, the degree-$n$ linear equivalence
+  $\mathrm{CF}_{\mathbb{C}}(S_n) \simeq \Lambda_{\mathbb{C}}^n$, and the stable Frobenius
+  characteristic into $\Lambda_{\mathbb{C}}$.
 - `TauCeti.frobeniusCharacteristicPoly_outerIndProd`,
   `TauCeti.stableFrobeniusCharacteristic_outerIndProd`: multiplicativity of the finite-alphabet and
   stable Frobenius characteristics under outer induction.
@@ -436,6 +437,12 @@ theorem stableFrobeniusCharacteristicHomogeneous_symm_stableSchur {n : ℕ} (lam
       ClassFunction.ofCharacter (spechtModuleℂ lam).ρ := by
   rw [LinearEquiv.symm_apply_eq, stableFrobeniusCharacteristicHomogeneous_spechtCharacter]
 
+end TauCeti
+
+namespace PaperLib.RepresentationTheory.Symmetric
+
+open TauCeti
+
 /-- The **stable Frobenius characteristic** $\mathrm{ch} : \mathrm{CF}_{\mathbb{C}}(S_n) \to
 \Lambda_{\mathbb{C}}$, embedding `TauCeti.stableFrobeniusCharacteristicHomogeneous n` in degree $n$.
 -/
@@ -444,37 +451,13 @@ noncomputable def stableFrobeniusCharacteristic (n : ℕ) :
   DirectSum.lof ℂ ℕ (fun m ↦ stableSymmetricSubmodule ℂ m) n ∘ₗ
     (stableFrobeniusCharacteristicHomogeneous n).toLinearMap
 
-/-- Defining equation for `TauCeti.stableFrobeniusCharacteristic` via `DirectSum.lof`. -/
-theorem stableFrobeniusCharacteristic_def (n : ℕ) :
-    stableFrobeniusCharacteristic n =
-      DirectSum.lof ℂ ℕ (fun m ↦ stableSymmetricSubmodule ℂ m) n ∘ₗ
-        (stableFrobeniusCharacteristicHomogeneous n).toLinearMap := (rfl)
-
 /-- Pointwise formula expressing `stableFrobeniusCharacteristic n f` via `DirectSum.of`. -/
 theorem stableFrobeniusCharacteristic_apply (n : ℕ)
     (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
     stableFrobeniusCharacteristic n f =
       DirectSum.of (fun m ↦ stableSymmetricSubmodule ℂ m) n
         (stableFrobeniusCharacteristicHomogeneous n f) := by
-  simp [stableFrobeniusCharacteristic_def, DirectSum.lof_eq_of]
-
-/-- Specializing `TauCeti.stableFrobeniusCharacteristic n f` to $d$ variables yields
-`TauCeti.frobeniusCharacteristicPoly (Fin d) f` for every $d \in \mathbb{N}$. -/
-@[simp, grind =]
-theorem specialization_stableFrobeniusCharacteristic (n d : ℕ)
-    (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
-    SymmetricFunction.specialization ℂ d (stableFrobeniusCharacteristic n f) =
-      frobeniusCharacteristicPoly (Fin d) f := by
-  simp [stableFrobeniusCharacteristic_apply]
-
-/-- When $n \le d$, specializing `TauCeti.stableFrobeniusCharacteristic n f` to $d$ variables agrees
-with `TauCeti.frobeniusCharacteristic (Fin d) n`. -/
-theorem specialization_stableFrobeniusCharacteristic_of_le {n d : ℕ} (hd : n ≤ d)
-    (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
-    SymmetricFunction.specialization ℂ d (stableFrobeniusCharacteristic n f) =
-      (frobeniusCharacteristic (Fin d) n (by simpa using hd) f : MvPolynomial (Fin d) ℂ) := by
-  rw [specialization_stableFrobeniusCharacteristic,
-    frobeniusCharacteristicPoly_eq_frobeniusCharacteristic (Fin d) (by simpa using hd) f]
+  simp [stableFrobeniusCharacteristic, DirectSum.lof_eq_of]
 
 /-- The stable Frobenius characteristic maps $\chi^\lambda$ to the degree-$n$ Schur function
 $s_\lambda \in \Lambda_{\mathbb{C}}$. -/
@@ -483,6 +466,39 @@ theorem stableFrobeniusCharacteristic_spechtCharacter {n : ℕ} (lam : n.Partiti
     stableFrobeniusCharacteristic n (ClassFunction.ofCharacter (spechtModuleℂ lam).ρ) =
       DirectSum.of (fun m ↦ stableSymmetricSubmodule ℂ m) n (stableSchur ℂ lam) := by
   simp [stableFrobeniusCharacteristic_apply]
+
+end PaperLib.RepresentationTheory.Symmetric
+
+namespace TauCeti
+
+open PaperLib.RepresentationTheory.Symmetric
+
+/-- Defining equation for `PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic`
+via `DirectSum.lof`. -/
+theorem stableFrobeniusCharacteristic_def (n : ℕ) :
+    stableFrobeniusCharacteristic n =
+      DirectSum.lof ℂ ℕ (fun m ↦ stableSymmetricSubmodule ℂ m) n ∘ₗ
+        (stableFrobeniusCharacteristicHomogeneous n).toLinearMap := (rfl)
+
+/-- Specializing `PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic n f` to
+$d$ variables yields `TauCeti.frobeniusCharacteristicPoly (Fin d) f` for every $d \in \mathbb{N}$.
+-/
+@[simp, grind =]
+theorem specialization_stableFrobeniusCharacteristic (n d : ℕ)
+    (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
+    SymmetricFunction.specialization ℂ d (stableFrobeniusCharacteristic n f) =
+      frobeniusCharacteristicPoly (Fin d) f := by
+  simp [stableFrobeniusCharacteristic_apply]
+
+/-- When $n \le d$, specializing
+`PaperLib.RepresentationTheory.Symmetric.stableFrobeniusCharacteristic n f` to $d$ variables agrees
+with `TauCeti.frobeniusCharacteristic (Fin d) n`. -/
+theorem specialization_stableFrobeniusCharacteristic_of_le {n d : ℕ} (hd : n ≤ d)
+    (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
+    SymmetricFunction.specialization ℂ d (stableFrobeniusCharacteristic n f) =
+      (frobeniusCharacteristic (Fin d) n (by simpa using hd) f : MvPolynomial (Fin d) ℂ) := by
+  rw [specialization_stableFrobeniusCharacteristic,
+    frobeniusCharacteristicPoly_eq_frobeniusCharacteristic (Fin d) (by simpa using hd) f]
 
 /-! ### Multiplicativity of the Frobenius characteristic under outer induction -/
 

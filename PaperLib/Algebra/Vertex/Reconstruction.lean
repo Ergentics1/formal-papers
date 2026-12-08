@@ -294,7 +294,8 @@ private theorem exists_isLocalOfOrder_gen_of_mem_genFieldSubmodule {F : ι → V
     (fun r _ h s ↦ (h s).imp fun _ hN ↦ hN.smul_left r)
     (fun i k _ h s ↦ by
       rcases h i, hloc i s, h s with ⟨⟨_, h12⟩, ⟨_, h13⟩, ⟨_, h23⟩⟩
-      exact ⟨_, IsLocalOfOrder.nthProduct_left h12.symm h13 h23 (-(k : ℤ) - 1)⟩)
+      exact ⟨_, PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.nthProduct_left
+        h12.symm h13 h23 (-(k : ℤ) - 1)⟩)
 
 private theorem exists_isLocalOfOrder_of_mem_genFieldSubmodule {F : ι → VertexOperator R V}
     (hloc : ∀ i j, ∃ N : ℕ, (F i).IsLocalOfOrder (F j) N)
@@ -310,7 +311,8 @@ private theorem exists_isLocalOfOrder_of_mem_genFieldSubmodule {F : ι → Verte
     fun i k _ h ↦ ⟨nthProduct_neg_succ_mem_genFieldSubmodule i k h.1, ?_⟩).2
   rcases exists_isLocalOfOrder_gen_of_mem_genFieldSubmodule hloc h.1 i, hC i, h.2 with
     ⟨⟨_, h12⟩, ⟨_, h13⟩, ⟨_, h23⟩⟩
-  exact ⟨_, IsLocalOfOrder.nthProduct_left h12 h13 h23 (-(k : ℤ) - 1)⟩
+  exact ⟨_, PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.nthProduct_left
+    h12 h13 h23 (-(k : ℤ) - 1)⟩
 
 private theorem ncoeff_apply_vacuum_eq_zero_of_nonneg {vacuum : V} {F : ι → VertexOperator R V}
     (hvac : ∀ (i : ι) (n : ℤ), 0 ≤ n → ((F i)[[n]]) vacuum = 0)

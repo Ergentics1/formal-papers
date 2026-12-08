@@ -7,11 +7,14 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.FactorDisintegration
 
 /-!
-# Fiber Hilbert Spaces, Borel Selection, and AFD Gluing
+# Fiber Hilbert Spaces via Gram-Schmidt Orthonormalization
 
-This module constructs the measurable Gram-Schmidt fiber Hilbert spaces `H_x ⊆ ℓ²(ℕ)` and
-fiber von Neumann algebras `N_x` over `(CantorSpace, domMeasure)`, proves that `N_x` is a.e. an
-injective factor, and proves Borel AFD gluing `(∀ᵐ x, N_x.IsAFD) → N.IsAFD`.
+This module constructs Gram-Schmidt embeddings of positive semidefinite kernels into `ℓ²(ℕ)`,
+bundles a countable skeleton (`CountableSkeleton`) of central projections, a SOT-dense
+`ℚ[i]`-*-subalgebra, and a dense vector sequence for a von Neumann algebra `N` on a separable
+Hilbert space, proves that the fiber inner-product kernel `fiberKernel` satisfies pointwise
+algebraic, positivity, and boundedness properties almost everywhere (`ae_goodFiber`), and defines
+the closed fiber Hilbert subspaces `fiberSubspace` in `ℓ²(ℕ)` over `(CantorSpace, skMeasure sk)`.
 -/
 
 @[expose] public section

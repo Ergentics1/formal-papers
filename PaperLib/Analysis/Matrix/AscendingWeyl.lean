@@ -137,10 +137,11 @@ theorem IsHermitian.real_smul_one_add_real_smul {𝕜 ι : Type*} [RCLike 𝕜] 
     ((c₁ : 𝕜) • (1 : Matrix ι ι 𝕜) + (c₂ : 𝕜) • A).IsHermitian :=
   (IsHermitian.real_smul_one c₁).add (hA.real_smul c₂)
 
-/-- Scaling a real symmetric matrix by a real scalar preserves Hermiticity. -/
-theorem IsHermitian.smul_real {ι : Type*} {A : Matrix ι ι ℝ} (hA : A.IsHermitian) (c : ℝ) :
-    (c • A).IsHermitian :=
-  hA.smul (IsSelfAdjoint.all c)
+/-- Scaling a Hermitian matrix over `[RCLike 𝕜]` by a real scalar preserves Hermiticity. -/
+theorem IsHermitian.smul_real {ι 𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    (c : ℝ) : (c • A).IsHermitian := by
+  rw [IsHermitian, RCLike.real_smul_eq_coe_smul (K := 𝕜), conjTranspose_smul, RCLike.star_def,
+    RCLike.conj_ofReal, hA.eq]
 
 /-- Any real scalar multiple of the real identity matrix is Hermitian. -/
 theorem IsHermitian.smul_one_real {ι : Type*} [DecidableEq ι] (c : ℝ) :

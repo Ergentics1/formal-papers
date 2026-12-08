@@ -309,11 +309,18 @@ theorem not_contDiff_or_not_lipschitzWith_of_globalSharpnessConjecture
       (K α r μ : ℝ) (f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)),
       HasUniformExpDichotomy (fun _ : ℝ ↦ A) (fun _ : ℝ ↦ P) K α ∧
       0 < r ∧ 0 < μ ∧ 2 * r * K < α ∧ ContDiff ℝ 1 f ∧ f 0 = 0 ∧
+      (∀ x : EuclideanSpace ℝ (Fin n), ‖f x‖ ≤ μ) ∧
+      (∀ x y : EuclideanSpace ℝ (Fin n), ‖f x - f y‖ ≤ r * ‖x - y‖) ∧
+      (∃ (H₀ G₀ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+        (L₀ C₀ : ℝ≥0) (β₀ : ℝ≥0),
+        0 < β₀ ∧ (β₀ : ℝ) < 1 ∧
+        IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H₀ G₀ ∧
+        LipschitzWith L₀ H₀ ∧ HolderWith C₀ β₀ G₀) ∧
       (∀ H G : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n),
         IsAutonomousTopologicalConjugacy (fun x ↦ A x + f x) (fun y ↦ A y) H G →
           H 0 = 0 ∧ G 0 = 0 ∧ ¬ ContDiff ℝ 1 H ∧ ∀ L : ℝ≥0, ¬ LipschitzWith L G) := by
-  obtain ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, _, _, _, hno⟩ := hConj n hn
-  refine ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, fun H G hHG ↦ ?_⟩
+  obtain ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, hfbdd, hflip, hEx, hno⟩ := hConj n hn
+  refine ⟨A, P, K, α, r, μ, f, hD, hr, hμ, hgap, hfC1, hf0, hfbdd, hflip, hEx, fun H G hHG ↦ ?_⟩
   obtain ⟨hH0, hG0⟩ := hHG.eq_zero_at_zero hD hf0
   obtain ⟨hnC1, hnLip⟩ := hno H G hHG
   exact ⟨hH0, hG0, hnC1, hnLip⟩

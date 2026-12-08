@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.WeightedGraphAlgebra.Basic
+public import PaperLib.Combinatorics.Quiver.Noetherian.MaximalPath
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 
 /-!
@@ -43,18 +44,6 @@ namespace Quiver
 section NoExitCycleCombinatorics
 
 variable {V : Type u} [Quiver.{v} V]
-
-/-- Decompose any positive-length path `p : Path u w` as `e.toPath.comp q`. -/
-theorem Path.exists_toPath_comp_of_length_pos {u w : V} {p : Path u w} (hp : 0 < p.length) :
-    ∃ (z : V) (e : u ⟶ z) (q : Path z w), p = e.toPath.comp q := by
-  induction p with
-  | nil => exact absurd hp (Nat.lt_irrefl 0)
-  | @cons x y p' f ih =>
-    cases p' with
-    | nil => exact ⟨y, f, Path.nil, rfl⟩
-    | @cons a b p'' g =>
-      obtain ⟨z, e, q, hq⟩ := ih (Nat.succ_pos _)
-      exact ⟨z, e, q.cons f, by rw [Path.comp_cons, ← hq]⟩
 
 private theorem Path.mem_vertices_comp_iff {u x w : V} (p : Path u x) (q : Path x w) (z : V) :
     z ∈ (p.comp q).vertices ↔ z ∈ p.vertices ∨ z ∈ q.vertices := by
@@ -155,7 +144,7 @@ private theorem Path.exists_split_of_mem_dropLast {u w x : V} {p : Path u w}
     | nil => exact ⟨w, p₁, f, Path.nil, rfl⟩
     | cons q g =>
       obtain ⟨y, e, r, hr⟩ :=
-        Path.exists_toPath_comp_of_length_pos (p := q.cons g) (Nat.succ_pos q.length)
+        Path.exists_toPath_comp_of_length_pos (r := q.cons g) (Nat.succ_pos q.length)
       refine ⟨y, p₁, e, r.cons f, ?_⟩
       rw [hr, Path.comp_cons, ← Path.comp_assoc, Path.comp_toPath_eq_cons]
 

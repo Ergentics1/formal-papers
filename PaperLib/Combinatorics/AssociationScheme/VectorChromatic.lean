@@ -27,9 +27,9 @@ semidefinite conic duality with the Lovász $\vartheta$-function and Schrijver's
    `EuclideanSpace ℝ (Fin (Fintype.card V))`.
 3. **Karger–Motwani–Sudan conic duality**: Weak and strong semidefinite duality via Slater's
    condition on `ProperCone.psdCone`, proving
-   `G.strictVectorChromaticNumber = max 2 Gᶜ.lovaszTheta` and
+   `G.strictVectorChromaticNumber = max 2 (lovaszTheta Gᶜ)` and
    `G.vectorChromaticNumber = max 2 Gᶜ.schrijverTheta` on nonempty finite graphs, hence
-   `G.strictVectorChromaticNumber = Gᶜ.lovaszTheta` and
+   `G.strictVectorChromaticNumber = lovaszTheta Gᶜ` and
    `G.vectorChromaticNumber = Gᶜ.schrijverTheta` whenever `G ≠ ⊥`.
 4. **Concrete finite witnesses**: Exact evaluations on `⊥` and `⊤` over `Fin 2` and `Fin 3`.
 
@@ -65,6 +65,8 @@ public section
 open scoped Finset InnerProductSpace Matrix
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (lovaszTheta)
 
 private lemma norm_eq_of_inner_self_eq {E F : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] {a : E} {b : F}
@@ -778,11 +780,11 @@ variable {V : Type*} [Fintype V] [Nonempty V]
 
 /-- **Weak semidefinite duality (strict vector colorings)**: any strict vector `κ`-coloring
 (`1 < κ`) of a nonempty finite graph `G` in a real inner product space satisfies
-`Gᶜ.lovaszTheta ≤ κ`. -/
+`lovaszTheta Gᶜ ≤ κ`. -/
 theorem lovaszTheta_compl_le_of_isStrictInnerVectorColoring {G : SimpleGraph V} {κ : ℝ}
     {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {x : V → E}
     (hκ : 1 < κ) (hx : G.IsStrictInnerVectorColoring κ x) :
-    Gᶜ.lovaszTheta ≤ κ := by
+    lovaszTheta Gᶜ ≤ κ := by
   rw [isStrictInnerVectorColoring_iff] at hx
   rw [SimpleGraph.lovaszTheta_le_iff]
   intro B hB
@@ -790,10 +792,10 @@ theorem lovaszTheta_compl_le_of_isStrictInnerVectorColoring {G : SimpleGraph V} 
   exact sum_le_of_gram_edge_mul_le hκ hB_psd hB_tr hB_zero hx.1 fun u v huv ↦ by rw [hx.2 u v huv]
 
 /-- **Weak semidefinite duality**: any strict vector `κ`-coloring (`1 < κ`) of a nonempty finite
-graph `G` satisfies `Gᶜ.lovaszTheta ≤ κ`. -/
+graph `G` satisfies `lovaszTheta Gᶜ ≤ κ`. -/
 theorem lovaszTheta_compl_le_of_isStrictVectorColoring {G : SimpleGraph V} {κ : ℝ} {d : ℕ}
     {x : V → EuclideanSpace ℝ (Fin d)} (hκ : 1 < κ) (hx : G.IsStrictVectorColoring κ x) :
-    Gᶜ.lovaszTheta ≤ κ :=
+    lovaszTheta Gᶜ ≤ κ :=
   lovaszTheta_compl_le_of_isStrictInnerVectorColoring hκ hx.isStrictInnerVectorColoring
 
 /-- **Weak semidefinite duality (vector colorings vs. Schrijver $\vartheta'$)**: any vector
@@ -817,9 +819,9 @@ theorem schrijverTheta_compl_le_of_isVectorColoring {G : SimpleGraph V} {κ : �
     Gᶜ.schrijverTheta ≤ κ :=
   schrijverTheta_compl_le_of_isInnerVectorColoring hκ hx.isInnerVectorColoring
 
-/-- On any nonempty finite graph `G`, `Gᶜ.lovaszTheta ≤ G.strictVectorChromaticNumber`. -/
+/-- On any nonempty finite graph `G`, `lovaszTheta Gᶜ ≤ G.strictVectorChromaticNumber`. -/
 theorem lovaszTheta_compl_le_strictVectorChromaticNumber (G : SimpleGraph V) :
-    Gᶜ.lovaszTheta ≤ G.strictVectorChromaticNumber := by
+    lovaszTheta Gᶜ ≤ G.strictVectorChromaticNumber := by
   obtain ⟨x, hx⟩ := G.exists_isStrictVectorColoring_strictVectorChromaticNumber
   exact lovaszTheta_compl_le_of_isStrictVectorColoring G.one_lt_strictVectorChromaticNumber hx
 
@@ -830,10 +832,10 @@ theorem schrijverTheta_compl_le_vectorChromaticNumber (G : SimpleGraph V) :
   exact schrijverTheta_compl_le_of_isVectorColoring G.one_lt_vectorChromaticNumber hx
 
 /-- Strong conic duality existence of a strict vector coloring with parameter
-`max 2 Gᶜ.lovaszTheta`. -/
+`max 2 (lovaszTheta Gᶜ)`. -/
 theorem exists_isStrictVectorColoring_max_lovaszTheta_compl (G : SimpleGraph V) :
     ∃ x : V → EuclideanSpace ℝ (Fin (Fintype.card V)),
-      G.IsStrictVectorColoring (max 2 Gᶜ.lovaszTheta) x := by
+      G.IsStrictVectorColoring (max 2 (lovaszTheta Gᶜ)) x := by
   classical
   let oneSymm : Matrix.SymmFrobenius V :=
     Matrix.SymmFrobenius.ofIsSymm (1 : Matrix V V ℝ) Matrix.isSymm_one
@@ -883,7 +885,7 @@ theorem exists_isStrictVectorColoring_max_lovaszTheta_compl (G : SimpleGraph V) 
       inner ℝ c X = -∑ u : V, ∑ v : V, X.toMatrix u v := fun X ↦ by
     simp [c, allOnesSymm, allOnesMat, inner_neg_left, Matrix.SymmFrobenius.inner_eq_sum,
       Matrix.SymmFrobenius.toMatrix_ofIsSymm]
-  have hopt : (ProperCone.psdCone V).primalOptVal A b c = ((-Gᶜ.lovaszTheta : ℝ) : EReal) := by
+  have hopt : (ProperCone.psdCone V).primalOptVal A b c = ((-lovaszTheta Gᶜ : ℝ) : EReal) := by
     refine le_antisymm ?_ ?_
     · obtain ⟨B, hB_mem, hB_sum⟩ := Gᶜ.exists_mem_lovaszThetaSet_eq_lovaszTheta
       have hB_symm : B.IsSymm := Matrix.isHermitian_iff_isSymm.mp hB_mem.1.isHermitian
@@ -892,7 +894,7 @@ theorem exists_isStrictVectorColoring_max_lovaszTheta_compl (G : SimpleGraph V) 
         rw [hprimal_iff, Matrix.SymmFrobenius.toMatrix_ofIsSymm]; exact hB_mem
       calc (ProperCone.psdCone V).primalOptVal A b c ≤ (inner ℝ c X : EReal) :=
             (ProperCone.psdCone V).primalOptVal_le_of_mem hX_mem
-        _ = ((-Gᶜ.lovaszTheta : ℝ) : EReal) := by
+        _ = ((-lovaszTheta Gᶜ : ℝ) : EReal) := by
             rw [hc_inner, Matrix.SymmFrobenius.toMatrix_ofIsSymm, hB_sum]
     · rw [ProperCone.le_primalOptVal_iff]
       intro X hX
@@ -923,7 +925,7 @@ theorem exists_isStrictVectorColoring_max_lovaszTheta_compl (G : SimpleGraph V) 
     (ProperCone.isDualOptimal_iff.mp hy_opt).1
   rw [ProperCone.mem_dualFeasible_iff, ProperCone.innerDual_psdCone, ProperCone.mem_psdCone_iff,
     hadj] at hy_feas
-  have hy1 : y.ofLp.1 = -Gᶜ.lovaszTheta := by
+  have hy1 : y.ofLp.1 = -lovaszTheta Gᶜ := by
     have hby : inner ℝ b y = y.ofLp.1 := by simp [b, WithLp.prod_inner_apply]
     rw [hby, hopt, EReal.coe_eq_coe_iff] at hy_val; exact hy_val
   refine exists_strict_of_psd_slack (le_max_left _ _) (le_max_right _ _) hy_feas
@@ -943,18 +945,18 @@ theorem exists_isStrictVectorColoring_max_lovaszTheta_compl (G : SimpleGraph V) 
       hPuv, smul_eq_mul]; ring
 
 /-- **Karger–Motwani–Sudan Duality Theorem**: for any nonempty finite simple graph `G`,
-`G.strictVectorChromaticNumber = max 2 Gᶜ.lovaszTheta`. -/
+`G.strictVectorChromaticNumber = max 2 (lovaszTheta Gᶜ)`. -/
 theorem strictVectorChromaticNumber_eq_max_lovaszTheta_compl (G : SimpleGraph V) :
-    G.strictVectorChromaticNumber = max 2 Gᶜ.lovaszTheta := by
+    G.strictVectorChromaticNumber = max 2 (lovaszTheta Gᶜ) := by
   refine le_antisymm ?_ (max_le G.two_le_strictVectorChromaticNumber
     G.lovaszTheta_compl_le_strictVectorChromaticNumber)
   obtain ⟨x, hx⟩ := G.exists_isStrictVectorColoring_max_lovaszTheta_compl
   exact strictVectorChromaticNumber_le_of_isStrictVectorColoring (le_max_left _ _) hx
 
 /-- Dual form of Karger–Motwani–Sudan duality on the complement graph:
-`Gᶜ.strictVectorChromaticNumber = max 2 G.lovaszTheta`. -/
+`Gᶜ.strictVectorChromaticNumber = max 2 (lovaszTheta G)`. -/
 theorem strictVectorChromaticNumber_compl_eq_max_lovaszTheta (G : SimpleGraph V) :
-    Gᶜ.strictVectorChromaticNumber = max 2 G.lovaszTheta := by
+    Gᶜ.strictVectorChromaticNumber = max 2 (lovaszTheta G) := by
   simpa using Gᶜ.strictVectorChromaticNumber_eq_max_lovaszTheta_compl
 
 omit [Nonempty V] in
@@ -1010,51 +1012,51 @@ theorem two_le_schrijverTheta_compl_of_ne_bot {G : SimpleGraph V} (hG : G ≠ �
     rw [hsum2, hs_card]; norm_num
   exact hB_sum ▸ SimpleGraph.sum_le_schrijverTheta hB_mem
 
-/-- Whenever `G ≠ ⊥` on a nonempty finite vertex set, `2 ≤ Gᶜ.lovaszTheta`. -/
+/-- Whenever `G ≠ ⊥` on a nonempty finite vertex set, `2 ≤ lovaszTheta Gᶜ`. -/
 theorem two_le_lovaszTheta_compl_of_ne_bot {G : SimpleGraph V} (hG : G ≠ ⊥) :
-    2 ≤ Gᶜ.lovaszTheta :=
+    2 ≤ lovaszTheta Gᶜ :=
   (two_le_schrijverTheta_compl_of_ne_bot hG).trans Gᶜ.schrijverTheta_le_lovaszTheta
 
-/-- Whenever `G ≠ ⊤` on a nonempty finite vertex set, `2 ≤ G.lovaszTheta`. -/
+/-- Whenever `G ≠ ⊤` on a nonempty finite vertex set, `2 ≤ lovaszTheta G`. -/
 theorem two_le_lovaszTheta_of_ne_top {G : SimpleGraph V} (hG : G ≠ ⊤) :
-    2 ≤ G.lovaszTheta := by
+    2 ≤ lovaszTheta G := by
   have hc : Gᶜ ≠ ⊥ := fun h ↦ hG (by simpa using congrArg Compl.compl h)
   simpa using two_le_lovaszTheta_compl_of_ne_bot hc
 
 /-- **Karger–Motwani–Sudan Duality (non-edgeless graphs)**: whenever `G ≠ ⊥`,
-`G.strictVectorChromaticNumber = Gᶜ.lovaszTheta`. -/
+`G.strictVectorChromaticNumber = lovaszTheta Gᶜ`. -/
 theorem strictVectorChromaticNumber_eq_lovaszTheta_compl {G : SimpleGraph V} (hG : G ≠ ⊥) :
-    G.strictVectorChromaticNumber = Gᶜ.lovaszTheta := by
+    G.strictVectorChromaticNumber = lovaszTheta Gᶜ := by
   rw [G.strictVectorChromaticNumber_eq_max_lovaszTheta_compl,
     max_eq_right (two_le_lovaszTheta_compl_of_ne_bot hG)]
 
 /-- **Karger–Motwani–Sudan Duality (non-complete graphs)**: whenever `G ≠ ⊤`,
-`Gᶜ.strictVectorChromaticNumber = G.lovaszTheta`. -/
+`Gᶜ.strictVectorChromaticNumber = lovaszTheta G`. -/
 theorem strictVectorChromaticNumber_compl_eq_lovaszTheta {G : SimpleGraph V} (hG : G ≠ ⊤) :
-    Gᶜ.strictVectorChromaticNumber = G.lovaszTheta := by
+    Gᶜ.strictVectorChromaticNumber = lovaszTheta G := by
   rw [G.strictVectorChromaticNumber_compl_eq_max_lovaszTheta,
     max_eq_right (two_le_lovaszTheta_of_ne_top hG)]
 
-/-- Attainment of a strict vector coloring of `G` (`G ≠ ⊥`) with parameter `Gᶜ.lovaszTheta` in
+/-- Attainment of a strict vector coloring of `G` (`G ≠ ⊥`) with parameter `lovaszTheta Gᶜ` in
 `EuclideanSpace ℝ (Fin (Fintype.card V))`. -/
 theorem exists_isStrictVectorColoring_lovaszTheta_compl {G : SimpleGraph V} (hG : G ≠ ⊥) :
     ∃ x : V → EuclideanSpace ℝ (Fin (Fintype.card V)),
-      G.IsStrictVectorColoring Gᶜ.lovaszTheta x := by
+      G.IsStrictVectorColoring (lovaszTheta Gᶜ) x := by
   rw [← strictVectorChromaticNumber_eq_lovaszTheta_compl hG]
   exact G.exists_isStrictVectorColoring_strictVectorChromaticNumber
 
-/-- Attainment of a strict vector coloring of `Gᶜ` (`G ≠ ⊤`) with parameter `G.lovaszTheta` in
+/-- Attainment of a strict vector coloring of `Gᶜ` (`G ≠ ⊤`) with parameter `lovaszTheta G` in
 `EuclideanSpace ℝ (Fin (Fintype.card V))`. -/
 theorem exists_compl_isStrictVectorColoring_lovaszTheta {G : SimpleGraph V} (hG : G ≠ ⊤) :
     ∃ x : V → EuclideanSpace ℝ (Fin (Fintype.card V)),
-      Gᶜ.IsStrictVectorColoring G.lovaszTheta x := by
+      Gᶜ.IsStrictVectorColoring (lovaszTheta G) x := by
   rw [← strictVectorChromaticNumber_compl_eq_lovaszTheta hG]
   exact Gᶜ.exists_isStrictVectorColoring_strictVectorChromaticNumber
 
 /-- For any nonempty finite graph `G` with at least one edge (`G ≠ ⊥`),
-`G.vectorChromaticNumber ≤ Gᶜ.lovaszTheta`. -/
+`G.vectorChromaticNumber ≤ lovaszTheta Gᶜ`. -/
 theorem vectorChromaticNumber_le_lovaszTheta_compl {G : SimpleGraph V} (hG : G ≠ ⊥) :
-    G.vectorChromaticNumber ≤ Gᶜ.lovaszTheta :=
+    G.vectorChromaticNumber ≤ lovaszTheta Gᶜ :=
   G.vectorChromaticNumber_le_strictVectorChromaticNumber.trans
     (strictVectorChromaticNumber_eq_lovaszTheta_compl hG).le
 

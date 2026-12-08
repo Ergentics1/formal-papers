@@ -23,8 +23,16 @@ partition rank and slice rank equal to `Fintype.card B`.
   Kronecker pivot-basis large-support lemma for finite-dimensional subspaces of `B → F`.
 - `PaperLib.Function.IsDiagonalTensor.partitionRank_eq_card`: `partitionRank T = Fintype.card B`.
 - `PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card`: `sliceRank T = Fintype.card B`.
-- `PaperLib.Function.partitionRank_lt_card_of_card_lt_two`: sharpness theorem showing that
-  `2 ≤ Fintype.card ι` cannot be relaxed to `Fintype.card ι < 2`.
+- `PaperLib.Function.not_hasPartitionRankLe_of_card_lt_two` and
+  `PaperLib.Function.IsDiagonalTensor.not_hasPartitionRankLe_of_card_lt_two`: when
+  `Fintype.card ι < 2`, no nonzero tensor (and in particular no diagonal tensor on a nonempty
+  alphabet `B`) admits a finite partition-rank decomposition.
+- `PaperLib.Function.hasSliceRankLe_one_of_card_eq_one`,
+  `PaperLib.Function.sliceRank_eq_one_of_card_eq_one`, and
+  `PaperLib.Function.sliceRank_lt_card_of_card_eq_one`: when `Fintype.card ι = 1`, every tensor
+  is a single mode slice (`HasSliceRankLe T 1`), every nonzero tensor has `sliceRank T = 1`, and
+  `sliceRank T < Fintype.card B` whenever `2 ≤ Fintype.card B`, showing that `2 ≤ Fintype.card ι`
+  cannot be relaxed to `Fintype.card ι = 1` in `IsDiagonalTensor.sliceRank_eq_card`.
 -/
 
 public section
@@ -391,29 +399,71 @@ end DiagonalLowerBound
 
 section Sharpness
 
-/-- When `Fintype.card ι < 2`, no nontrivial bipartition of `ι` exists, so `partitionRank T = 0`
-(strictly less than `Fintype.card B` whenever `2 ≤ Fintype.card B`), demonstrating the necessity
-of `2 ≤ Fintype.card ι` in `card_le_partitionRank_of_isDiagonalTensor`. -/
-theorem partitionRank_lt_card_of_card_lt_two
+/-- When `Fintype.card ι < 2`, no nontrivial bipartition of `ι` exists, so no nonzero tensor
+`T : (ι → B) → R` admits a finite partition-rank decomposition. -/
+theorem not_hasPartitionRankLe_of_card_lt_two
     {ι B R : Type*} [Fintype ι] (hι : Fintype.card ι < 2)
-    [Fintype B] (hB : 2 ≤ Fintype.card B) [CommSemiring R] (T : (ι → B) → R) :
-    partitionRank T < Fintype.card B := by
-  have hpr0 : partitionRank T = 0 := by
-    by_cases hT : T = 0
-    · subst hT; exact partitionRank_zero
-    · have hemp : {r : ℕ | HasPartitionRankLe T r} = ∅ := by
-        ext r; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-        rintro ⟨m, S, -, hS, rfl⟩
-        cases m with
-        | zero => exact hT (by simp)
-        | succ m =>
-          rcases isPartitionRankOne_iff_bipartition.mp (hS 0) with
-            ⟨A, ⟨a, ha⟩, ⟨b, hb⟩, -⟩
-          have hcard : 2 ≤ Fintype.card ι :=
-            Fintype.one_lt_card_iff.mpr ⟨a, b, fun h ↦ hb (h ▸ ha)⟩
-          omega
-      rw [partitionRank_def, hemp]; simp
+    [CommSemiring R] {T : (ι → B) → R} (hT : T ≠ 0) (r : ℕ) :
+    ¬ HasPartitionRankLe T r := by
+  rintro ⟨m, S, -, hS, rfl⟩
+  cases m with
+  | zero => exact hT (by simp)
+  | succ m =>
+    rcases isPartitionRankOne_iff_bipartition.mp (hS 0) with
+      ⟨A, ⟨a, ha⟩, ⟨b, hb⟩, -⟩
+    have hcard : 2 ≤ Fintype.card ι :=
+      Fintype.one_lt_card_iff.mpr ⟨a, b, fun h ↦ hb (h ▸ ha)⟩
+    omega
+
+/-- When `Fintype.card ι < 2` and `B` is nonempty, no diagonal tensor `T : (ι → B) → R` admits a
+finite partition-rank decomposition, showing why `2 ≤ Fintype.card ι` is required for partition
+rank to be finitely attained in `IsDiagonalTensor.partitionRank_eq_card`. -/
+theorem IsDiagonalTensor.not_hasPartitionRankLe_of_card_lt_two
+    {ι B R : Type*} [Fintype ι] (hι : Fintype.card ι < 2)
+    [Nonempty B] [CommSemiring R] {T : (ι → B) → R} (hT : IsDiagonalTensor T) (r : ℕ) :
+    ¬ HasPartitionRankLe T r := by
+  have hne : T ≠ 0 := by
+    intro h0
+    exact hT.diag_ne_zero (Classical.arbitrary B) (congr_fun h0 _)
+  exact PaperLib.Function.not_hasPartitionRankLe_of_card_lt_two hι hne r
+
+/-- When `Fintype.card ι = 1`, every tensor `T : (ι → B) → R` is a single mode slice and therefore
+satisfies `HasSliceRankLe T 1`. -/
+theorem hasSliceRankLe_one_of_card_eq_one
+    {ι B R : Type*} [Fintype ι] (hι : Fintype.card ι = 1)
+    [CommSemiring R] (T : (ι → B) → R) :
+    HasSliceRankLe T 1 := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.mp (by omega)
+  let i₀ : ι := Classical.arbitrary ι
+  refine IsModeSlice.hasSliceRankLe_one (i := i₀)
+    ⟨fun u ↦ T (fun _ ↦ u), fun _ ↦ 1, fun x ↦ ?_⟩
+  have hx : (fun _ : ι ↦ x i₀) = x := funext fun j ↦ congrArg x (Subsingleton.elim i₀ j)
+  dsimp only
+  rw [hx, mul_one]
+
+/-- When `Fintype.card ι = 1` and `B` is finite, every nonzero tensor `T : (ι → B) → R` has
+slice rank equal to `1` (genuinely attained via `HasSliceRankLe T 1`). -/
+theorem sliceRank_eq_one_of_card_eq_one
+    {ι B R : Type*} [Fintype ι] (hι : Fintype.card ι = 1)
+    [Finite B] [CommSemiring R] {T : (ι → B) → R} (hT : T ≠ 0) :
+    sliceRank T = 1 := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  have hle : sliceRank T ≤ 1 := (hasSliceRankLe_one_of_card_eq_one hι T).sliceRank_le
+  have hne0 : sliceRank T ≠ 0 := by
+    intro h0
+    exact hT (hasSliceRankLe_zero_iff.mp (sliceRank_le_iff.mp h0.le))
   omega
+
+/-- When `Fintype.card ι = 1` and `2 ≤ Fintype.card B`, every tensor `T : (ι → B) → R` satisfies
+`sliceRank T ≤ 1 < Fintype.card B` (attained via `HasSliceRankLe T 1`), showing that
+`2 ≤ Fintype.card ι` cannot be relaxed to `Fintype.card ι = 1` in
+`IsDiagonalTensor.sliceRank_eq_card`. -/
+theorem sliceRank_lt_card_of_card_eq_one
+    {ι B R : Type*} [Fintype ι] (hι : Fintype.card ι = 1)
+    [Fintype B] (hB : 2 ≤ Fintype.card B) [CommSemiring R] (T : (ι → B) → R) :
+    sliceRank T < Fintype.card B :=
+  lt_of_le_of_lt (hasSliceRankLe_one_of_card_eq_one hι T).sliceRank_le (by omega)
 
 /-- `constOneWitness32` on `(Fin 3 → Fin 2) → ℚ` is semi-diagonal (`IsSemiDiagonal`) yet has
 `partitionRank constOneWitness32 = 1 < 2 = Fintype.card (Fin 2)`, demonstrating that

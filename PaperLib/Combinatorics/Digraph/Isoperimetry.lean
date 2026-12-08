@@ -525,7 +525,7 @@ theorem IsBalanced.ncard_extBoundary_reverse_le {D : Digraph V} (hbal : D.IsBala
       fun v hv ↦ ?_).trans Finset.card_image_le
     obtain ⟨⟨u, hu, hvu⟩, hvA⟩ := Set.mem_toFinset.mp hv
     exact Finset.mem_image.mpr
-      ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvA, hu, (reverse_adj D u v).mp hvu⟩, rfl⟩
+      ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvA, hu, reverse_adj.mp hvu⟩, rfl⟩
   exact hrev.trans ((isBalanced_iff_forall_outCutArcCount_eq_inCutArcCount.mp hbal Af).symm ▸
     outCutArcCount_le_mul_ncard_extBoundary D Af D.inDegree_le_maxInDegree)
 

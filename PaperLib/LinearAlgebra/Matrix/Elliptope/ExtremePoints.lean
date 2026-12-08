@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.Elliptope.Basic
+public import PaperLib.Optimization.Conic.SymmetricKronecker
 
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.Matrix.PosDef
@@ -15,8 +16,9 @@ elliptope `Matrix.elliptope d` on top of `PaperLib.LinearAlgebra.Matrix.Elliptop
 
 1. **Rank positivity and upper-triangular symmetric coordinates**:
    `Matrix.rank_pos_of_mem_elliptope` shows `1 ≤ R.rank` for `R ∈ elliptope d` with `1 ≤ d`.
-   `Matrix.UpperTriIdx k` has cardinality `k * (k + 1) / 2` (`Matrix.card_upperTriIdx`), yielding
-   `Matrix.symmFromUpperTri`, `Matrix.upperTriFromMatrix`, and `Matrix.diagQuadLin`.
+   Using `Matrix.UpperTriIdx k` and `Matrix.card_upperTriIdx` (from
+   `PaperLib.Optimization.Conic.SymmetricKronecker`), we build `Matrix.symmFromUpperTri`,
+   `Matrix.upperTriFromMatrix`, and `Matrix.diagQuadLin`.
 2. **Grone–Pierce–Watkins / Ycart perturbation criterion**:
    `Matrix.mem_elliptopeExtremePoints_iff_diag_mul_transpose_eq_zero` characterizes extreme points
    via symmetric perturbations `D` with `(A * D * Aᵀ) i i = 0`, while
@@ -39,8 +41,7 @@ elliptope `Matrix.elliptope d` on top of `PaperLib.LinearAlgebra.Matrix.Elliptop
 ## Main declarations
 
 * `Matrix.rank_pos_of_mem_elliptope`: `1 ≤ R.rank` for `1 ≤ d` and `R ∈ elliptope d`.
-* `Matrix.UpperTriIdx`, `Matrix.card_upperTriIdx`, `Matrix.symmFromUpperTri`,
-  `Matrix.upperTriFromMatrix`, `Matrix.isSymm_symmFromUpperTri`,
+* `Matrix.symmFromUpperTri`, `Matrix.upperTriFromMatrix`, `Matrix.isSymm_symmFromUpperTri`,
   `Matrix.symmFromUpperTri_upperTriFromMatrix`, `Matrix.symmFromUpperTri_injective`,
   `Matrix.diagQuadLin`: upper-triangular symmetric coordinate linear maps and diagonal quadratic
   form map.
@@ -81,40 +82,6 @@ theorem rank_pos_of_mem_elliptope {d : ℕ} (hd : 1 ≤ d) {R : Matrix (Fin d) (
     simp [Matrix.mul_apply]
   have hdiag := diag_eq_one_of_mem_elliptope hR ⟨0, hd⟩
   simp [hzero] at hdiag
-
-/-- The subtype of upper-triangular index pairs `(r, s) : Fin k × Fin k` with `r ≤ s`. -/
-abbrev UpperTriIdx (k : ℕ) : Type :=
-  {p : Fin k × Fin k // p.1 ≤ p.2}
-
-/-- The cardinality of `UpperTriIdx k` is the `k`-th triangular number `k * (k + 1) / 2`. -/
-theorem card_upperTriIdx (k : ℕ) : Fintype.card (UpperTriIdx k) = k * (k + 1) / 2 := by
-  classical
-  have hcard : Fintype.card (UpperTriIdx k) =
-      ∑ r : Fin k, (Finset.univ.filter fun s : Fin k ↦ r ≤ s).card := by
-    rw [Fintype.card_subtype, ← Finset.card_sigma]
-    refine Finset.card_bij (fun p _ ↦ ⟨p.1, p.2⟩) (fun ⟨_, _⟩ h ↦ by simpa using h)
-      (fun ⟨_, _⟩ _ ⟨_, _⟩ _ h ↦ by cases h; rfl) (fun ⟨r, s⟩ h ↦ ⟨(r, s), by simpa using h, rfl⟩)
-  have hrow : ∀ r : Fin k, (Finset.univ.filter fun s : Fin k ↦ r ≤ s).card = k - (r : ℕ) := by
-    intro r
-    simpa using Finset.card_bij (s := Finset.univ.filter fun s : Fin k ↦ r ≤ s)
-      (t := Finset.range (k - (r : ℕ))) (fun s _ ↦ (s : ℕ) - (r : ℕ))
-      (fun s hs ↦ by rw [Finset.mem_filter] at hs; rw [Finset.mem_range]; omega)
-      (fun s₁ hs₁ s₂ hs₂ h ↦ by rw [Finset.mem_filter] at hs₁ hs₂; exact Fin.ext (by omega))
-      (fun t ht ↦ by
-        rw [Finset.mem_range] at ht
-        refine ⟨⟨(r : ℕ) + t, by omega⟩, ?_, by dsimp; omega⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]; omega)
-  rw [hcard]
-  simp_rw [hrow]
-  clear hcard hrow
-  induction k with
-  | zero => simp
-  | succ n ih =>
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.val_zero, Nat.sub_zero, Fin.val_succ, Nat.succ_sub_succ_eq_sub, ih]
-    have hmul : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
-    rw [hmul, Nat.add_mul_div_left _ _ (by norm_num : 0 < 2)]
-    omega
 
 /-- Construct a real symmetric `k × k` matrix from its upper-triangular entries. -/
 def symmFromUpperTri (k : ℕ) : (UpperTriIdx k → ℝ) →ₗ[ℝ] Matrix (Fin k) (Fin k) ℝ where

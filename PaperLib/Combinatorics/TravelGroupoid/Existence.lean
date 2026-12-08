@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.MatrixTree.ConeGraph
+public import PaperLib.Combinatorics.SimpleGraph.MutualVisibility
 public import PaperLib.Combinatorics.SpectralGraph.SpectralTuran
 public import PaperLib.Combinatorics.TravelGroupoid.Basic
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.TightGeodesic.RipsHyperbolic
@@ -47,7 +48,7 @@ simple, non-confusing, smooth, and proper subclasses on finite and general simpl
   `SimpleGraph.IsGeodetic.isSmooth_properTravelGroupoidOn_of_ediam_le_two`,
   `SimpleGraph.IsGeodetic.isSmooth_properTravelGroupoidOn_of_diam_le_two`,
   `SimpleGraph.IsGeodetic.isSmooth_properTravelGroupoidOn_of_diam_eq_two`,
-  `SimpleGraph.isGeodetic_cycleGraph_five`, `SimpleGraph.diam_cycleGraph_five`,
+  `SimpleGraph.isGeodetic_cycleGraph_five`,
   `SimpleGraph.isSmooth_properTravelGroupoidOn_cycleGraph_five`.
 -/
 
@@ -1112,19 +1113,6 @@ private lemma cycleGraph_five_dist_and_unique (u v : Fin 5) :
 /-- The five-cycle `cycleGraph 5` on `Fin 5` is a geodetic simple graph. -/
 theorem isGeodetic_cycleGraph_five : (cycleGraph 5).IsGeodetic :=
   ⟨connected_cycleGraph_add_one (n := 4), fun u v ↦ (cycleGraph_five_dist_and_unique u v).2⟩
-
-private lemma ediam_cycleGraph_five : (cycleGraph 5).ediam = 2 := by
-  have hconn : (cycleGraph 5).Connected := connected_cycleGraph_add_one (n := 4)
-  refine le_antisymm (ediam_le_of_edist_le fun u v ↦ ?_) ?_
-  · rw [← ENat.natCast_toNat (edist_ne_top_iff_reachable.mpr (hconn u v))]
-    exact_mod_cast (cycleGraph_five_dist_and_unique u v).1
-  · have hd2 : (cycleGraph 5).dist 0 2 = 2 := (cycleGraph_five_of_sub_eq_two rfl).1
-    have hed2 : (cycleGraph 5).edist 0 2 = 2 := by
-      rw [← ENat.natCast_toNat (edist_ne_top_iff_reachable.mpr (hconn 0 2))]; exact_mod_cast hd2
-    exact hed2 ▸ edist_le_ediam
-
-/-- The diameter of `cycleGraph 5` equals `2`. -/
-theorem diam_cycleGraph_five : (cycleGraph 5).diam = 2 := by rw [diam, ediam_cycleGraph_five]; rfl
 
 /-- The proper travel groupoid on `cycleGraph 5` is smooth. -/
 theorem isSmooth_properTravelGroupoidOn_cycleGraph_five :

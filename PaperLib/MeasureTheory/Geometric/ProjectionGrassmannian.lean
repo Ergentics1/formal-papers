@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
 
 /-!
@@ -323,23 +324,6 @@ end HilbertSchmidtNormSq
 end ContinuousLinearMap
 
 /-! ### Projection Grassmannian, Subspace Equivalence, and Allard's Tilt-Trace Identities -/
-
-namespace Submodule
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- On a finite-dimensional real inner product space `E`, the trace of the orthogonal projection
-`W.starProjection` equals `Module.finrank ℝ W`. -/
-@[simp]
-theorem trace_starProjection (W : Submodule ℝ E) :
-    LinearMap.trace ℝ E W.starProjection.toLinearMap = Module.finrank ℝ W := by
-  have hsplit : W.starProjection.toLinearMap =
-      W.subtype ∘ₗ W.orthogonalProjectionOnto.toLinearMap := rfl
-  have hid : W.orthogonalProjectionOnto.toLinearMap ∘ₗ W.subtype = LinearMap.id := by
-    ext x; simp
-  rw [hsplit, LinearMap.trace_comp_comm', hid, LinearMap.trace_id]
-
-end Submodule
 
 namespace MeasureTheory
 

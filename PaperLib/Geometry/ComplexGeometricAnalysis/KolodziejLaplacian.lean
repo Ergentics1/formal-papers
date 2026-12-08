@@ -382,14 +382,12 @@ private lemma invariant_eval_at {α : SmoothTwoForm 𝓘(ℝ, E) M}
   rw [hJv, hJw, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply] at h
   exact h
 
-omit [FiniteDimensional ℂ E] in
-private lemma isKahler_inv_at {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) :
+private lemma isKahler_inv_at {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
     ∀ v w : E, σ.1 x ![Complex.I • v, Complex.I • w] = σ.1 x ![v, w] :=
   invariant_eval_at hσ.invariant x
 
-omit [FiniteDimensional ℂ E] in
 private lemma isKahler_posDef_at {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
     (hermMatOfForm e (σ.1 x)).PosDef :=
   hermMatOfForm_posDef e (isKahler_inv_at hσ x) fun v hv ↦ by
     let vT : TangentSpace 𝓘(ℝ, E) x := v
@@ -467,7 +465,7 @@ private lemma inChartAt_inv_of_inv (x₀ : M) {w : E} (hw : w ∈ (extChartAt �
 
 /-- For any two Kähler forms `σ, τ` at `x`, `det H_τ(x) = maRatio hσ τ hn x * det H_σ(x)`. -/
 private lemma det_hermMatOfForm_eq_maRatio_mul {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     (hn : Module.finrank ℂ E = n) (x : M) :
     (hermMatOfForm e (τ.1 x)).det =
       (SmoothTwoForm.IsKahler.maRatio hσ τ hn x : ℂ) * (hermMatOfForm e (σ.1 x)).det := by
@@ -743,9 +741,8 @@ private lemma realIDelDelBar_inv_at (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ)
       (realIDelDelBar E f).1 x ![v, w] :=
   invariant_eval_at (invariant_realIDelDelBar f) x
 
-omit [FiniteDimensional ℂ E] in
 private lemma chartHermMat_posDef {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα : α.IsKahler E) (x₀ : M) {y : Fin n → ℂ}
+    {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα : α.IsKahlerForm E) (x₀ : M) {y : Fin n → ℂ}
     (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) : (chartHermMat e α x₀ y).PosDef := by
   obtain ⟨C, hC_det, hC⟩ := chartHermMat_eq_conj_hermMatOfForm e x₀ hy
   have hpos := isKahler_posDef_at e hα ((extChartAt 𝓘(ℂ, E) x₀).symm (e y))
@@ -758,10 +755,9 @@ private lemma chartHermMat_posDef {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hC_det),
       Matrix.one_mulVec, Matrix.mulVec_zero] at h1)
 
-omit [FiniteDimensional ℂ E] in
 /-- `kahlerTrace e σ τ` agrees with the chart trace on the chart target for `J`-invariant `τ`. -/
 private lemma kahlerTrace_eq_chart_of_inv {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : ∀ x : M, ∀ v w : E, τ.1 x ![Complex.I • v, Complex.I • w] = τ.1 x ![v, w])
     (x₀ : M) {y : Fin n → ℂ} (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     kahlerTrace e σ τ ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =
@@ -772,9 +768,8 @@ private lemma kahlerTrace_eq_chart_of_inv {n : ℕ} (e : (Fin n → ℂ) ≃L[�
   exact (congrArg Complex.re
     (trace_conj_inv_mul hC_det (det_ne_zero_of_posDef (isKahler_posDef_at e hσ x)))).symm
 
-omit [FiniteDimensional ℂ E] in
 private lemma kahlerTrace_eq_chart {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     (x₀ : M) {y : Fin n → ℂ} (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     kahlerTrace e σ τ ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =
       ((chartHermMat e σ x₀ y)⁻¹ * chartHermMat e τ x₀ y).trace.re :=
@@ -803,9 +798,8 @@ private lemma contDiffAt_chartHermMat_entry {n : ℕ} (e : (Fin n → ℂ) ≃L[
       ((evalAlt2 ![e (eVec i), e (eVec j)]).contDiff.contDiffAt.comp y hcomp)
   exact contDiffAt_const.mul (h1.add (contDiffAt_const.mul h2))
 
-omit [FiniteDimensional ℂ E] in
 private lemma continuous_kahlerTrace {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : ∀ x : M, ∀ v w : E, τ.1 x ![Complex.I • v, Complex.I • w] = τ.1 x ![v, w]) :
     Continuous (kahlerTrace e σ τ) := by
   refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
@@ -847,10 +841,9 @@ private lemma continuous_kahlerTrace {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     rwa [hx'] at h1
   exact (htr_cont.comp hφ_cont).congr heq.symm
 
-omit [FiniteDimensional ℂ E] in
 /-- `kahlerTrace e σ τ` is continuous on `M` and strictly positive when `0 < n`. -/
 private lemma continuous_and_pos_kahlerTrace {n : ℕ} (hn0 : 0 < n) (e : (Fin n → ℂ) ≃L[ℂ] E)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) :
     Continuous (kahlerTrace e σ τ) ∧ ∀ x : M, 0 < kahlerTrace e σ τ x :=
   ⟨continuous_kahlerTrace e hσ (isKahler_inv_at hτ), fun x ↦ by
     obtain ⟨Q, lam, hlam, hQA, hQB⟩ :=
@@ -880,7 +873,7 @@ private lemma chartHerm_eq_two_smul_transpose {n : ℕ} (b : Module.Basis (Fin n
   ring
 
 private lemma kahlerLaplacian_eq_two_mul_chart_trace {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M) {y : Fin n → ℂ}
     (hy : b.equivFun.symm.toContinuousLinearEquiv y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     let e : (Fin n → ℂ) ≃L[ℂ] E := b.equivFun.symm.toContinuousLinearEquiv
@@ -910,7 +903,7 @@ private lemma kahlerLaplacian_eq_two_mul_chart_trace {n : ℕ} (b : Module.Basis
     one_smul, ← Matrix.transpose_mul, Matrix.trace_transpose, Matrix.trace_mul_comm]
 
 private lemma kahlerLaplacian_eq_two_mul_chart_levi_trace {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M) {y : Fin n → ℂ}
     (hy : b.equivFun.symm.toContinuousLinearEquiv y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     let e : (Fin n → ℂ) ≃L[ℂ] E := b.equivFun.symm.toContinuousLinearEquiv
@@ -922,7 +915,7 @@ private lemma kahlerLaplacian_eq_two_mul_chart_levi_trace {n : ℕ} (b : Module.
     chartHermMat_realIDelDelBar e f x₀ hy (realIDelDelBar_inv_at f _)]
 
 private lemma continuous_kahlerLaplacian {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     Continuous (hσ.kahlerLaplacian F) := by
   let e : (Fin n → ℂ) ≃L[ℂ] E := b.equivFun.symm.toContinuousLinearEquiv
   have heq : hσ.kahlerLaplacian F = fun x ↦ 2 * kahlerTrace e σ (realIDelDelBar E F) x := by
@@ -937,7 +930,7 @@ private lemma continuous_kahlerLaplacian {n : ℕ} (b : Module.Basis (Fin n) ℂ
   exact continuous_const.mul (continuous_kahlerTrace e hσ (realIDelDelBar_inv_at F))
 
 private lemma kahlerLaplacian_smul_add_const {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (t c : ℝ) (x : M) :
     hσ.kahlerLaplacian (⇑(t • F + (ContMDiffMap.const c : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯))) x =
       t * hσ.kahlerLaplacian F x := by
@@ -981,12 +974,12 @@ every pair of smooth functions `f, φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ),
 `c₀ * σ(v, J v) ≤ (σ + realIDelDelBar E φ)(v, J v) ≤ C₀ * σ(v, J v)` on the entire tangent
 bundle `TM`. -/
 theorem exists_c2_metric_bounds_of_maRatio_eq_exp [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (M_osc M_F M_lap : ℝ) :
     ∃ c₀ C₀ : ℝ, 0 < c₀ ∧ 0 < C₀ ∧
       ∀ (f φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
-        (σ + realIDelDelBar E φ).IsKahler E →
+        (σ + realIDelDelBar E φ).IsKahlerForm E →
         (∀ x, hσ.maRatio (σ + realIDelDelBar E φ) hn x = Real.exp (f x)) →
         (∀ x y, |φ x - φ y| ≤ M_osc) →
         (∀ x, |f x| ≤ M_F) →
@@ -1441,14 +1434,14 @@ that every smooth Kähler potential `φ` solving
 `|φ x - φ y| ≤ M_osc`, and `|c| ≤ M_F` enjoys the uniform metric equivalence
 `c₀ * σ(v, J v) ≤ (σ + realIDelDelBar E φ)(v, J v) ≤ C₀ * σ(v, J v)` everywhere on `TM`. -/
 theorem exists_c2_metric_bounds_of_maRatio_exp [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (M_osc M_F : ℝ) :
     ∃ c₀ C₀ : ℝ, 0 < c₀ ∧ 0 < C₀ ∧
       ∀ (t : ℝ) (c : ℝ) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         0 ≤ t → t ≤ 1 →
-        (σ + realIDelDelBar E φ).IsKahler E →
+        (σ + realIDelDelBar E φ).IsKahlerForm E →
         (∀ x, hσ.maRatio (σ + realIDelDelBar E φ) hn x = Real.exp (t * F x + c)) →
         (∀ x y, |φ x - φ y| ≤ M_osc) →
         |c| ≤ M_F →

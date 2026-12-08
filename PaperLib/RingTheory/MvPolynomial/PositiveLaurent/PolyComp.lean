@@ -239,7 +239,7 @@ theorem computablePred_exists_lt_nat {α : Type*} [Primcodable α]
     (hn : Computable fn) (hP : ComputablePred P) :
     ComputablePred fun a ↦ ∃ i < fn a, P (a, i) := by
   have hmem : ComputablePred fun a ↦ ∃ i ∈ List.range (fn a), P (a, i) :=
-    ComputablePred.exists_mem_list (computable_list_range hn) hP
+    PaperLib.ComputablePred.exists_mem_list (computable_list_range hn) hP
   exact hmem.of_eq fun a ↦ by simp [List.mem_range]
 
 end ComputableCombinators
@@ -980,7 +980,7 @@ theorem computablePred_isPosCoeffP :
   exact (computablePred_and
     (ComputablePred.forall_mem_list Computable.snd
       (computablePred_rat_le_of (Computable.const (0 : ℚ)) hev))
-    (ComputablePred.exists_mem_list Computable.snd
+    (PaperLib.ComputablePred.exists_mem_list Computable.snd
       (computablePred_rat_lt_of (Computable.const (0 : ℚ)) hev))).of_eq fun _ ↦ Iff.rfl
 
 /-- Linear combination of `n`-tuples of `k`-variable sparse rational polynomials. -/

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.Hessenberg
 public import PaperLib.NumericalAnalysis.ModelReduction.Deim
 
 import PaperLib.LinearAlgebra.Matrix.Woodbury
@@ -39,9 +40,9 @@ selection (`Matrix.sOptIndices`), this module establishes:
 
 ## Main declarations
 
-- Projectors & invariance: `Matrix.pinv_mul_self_of_mulVec_injective`, `Matrix.gappyPodCoeff`,
-  `Matrix.gappyPodProj`, `Matrix.gappyPodApprox`, `Matrix.gappyPodProj_mul_self`,
-  `Matrix.isLeastSquaresSol_gappyPodCoeff`, `Matrix.norm_gappyPodCoeff_le_of_isLeastSquaresSol`,
+- Projectors & invariance: `Matrix.gappyPodCoeff`, `Matrix.gappyPodProj`, `Matrix.gappyPodApprox`,
+  `Matrix.gappyPodProj_mul_self`, `Matrix.isLeastSquaresSol_gappyPodCoeff`,
+  `Matrix.norm_gappyPodCoeff_le_of_isLeastSquaresSol`,
   `Matrix.norm_eq_norm_gappyPodCoeff_iff_eq`, `Matrix.existsUnique_isLeastSquaresSol_gappyPodCoeff`,
   `Matrix.eq_gappyPodCoeff_of_isLeastSquaresSol`,
   `Matrix.gappyPodCoeff_eq_inv_gram_of_mulVec_injective`, `Matrix.gappyPodProj_mul_isUnit_right`,
@@ -75,19 +76,6 @@ open scoped Matrix Matrix.Norms.L2Operator InnerProductSpace RealInnerProductSpa
 namespace Matrix
 
 /-! ### 1. Gappy POD Sketched Least-Squares Coefficients and Oblique Projectors -/
-
-section PinvLeftInverse
-variable {m n R : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
-  [Fintype m] [Fintype n] [DecidableEq n]
-
-/-- **Full-column-rank left-inverse identity for `Matrix.pinv`**: if `A.mulVec` is injective, then
-`A.pinv * A = 1`. -/
-theorem pinv_mul_self_of_mulVec_injective {A : Matrix m n R}
-    (hA : Function.Injective A.mulVec) : A.pinv * A = 1 := by
-  have hdet : IsUnit (Aᴴ * A).det :=
-    (isUnit_iff_isUnit_det _).mp ((isUnit_conjTranspose_mul_self_iff_mulVec_injective A).mpr hA)
-  rw [pinv_eq_of_mulVec_injective hA, Matrix.mul_assoc, (Aᴴ * A).nonsing_inv_mul hdet]
-end PinvLeftInverse
 
 section GappyPodDefs
 variable {ι κ ℓ : Type*} [Fintype ι] [Fintype κ] [Fintype ℓ]

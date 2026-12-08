@@ -1,20 +1,29 @@
 module
 
+public import PaperLib.AlgebraicGeometry.Analytification.Projective
 public import PaperLib.AlgebraicGeometry.Morphisms.Projective
+public import PaperLib.AlgebraicGeometry.NoriConnectivityLefschetz.QuadricSegreSharpness
 public import PaperLib.AlgebraicGeometry.Picard.Ample
+public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Basic
+public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Twisted.LocallyFinite.Functoriality
+public import TauCeti.Topology.ComplexProjectiveSpace.Basic
 public import TauCeti.Topology.Sheaves.SupportedCohomology
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
+import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Basic
+import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # Relative Blowup Twist Ampleness, Supported Localization, and Stratified Lefschetz Theory
 
 When a variety `Y` or a hypersurface section acquires singularities, passing to a projective
 resolution or blowup `μ : Z ⟶ Y` introduces exceptional divisors, while topological Lefschetz
-arguments pass to smooth complements `Y \ T` and stratified homology sequences. This module
-establishes unconditional scheme-theoretic relative ampleness and uniform twist ampleness along
-compositions of morphisms, projective bundles, and finite-type blowups, together with supported
-cohomology localization and Goresky–MacPherson / Borel–Moore stratified Lefschetz consequences:
+arguments pass to smooth complements `Y \ T` and relative/Borel–Moore homology sequences. This
+module establishes unconditional scheme-theoretic relative ampleness and uniform twist ampleness
+along compositions of morphisms, projective bundles, and finite-type blowups, together with
+supported cohomology localization and Goresky–MacPherson / Borel–Moore stratified Lefschetz
+consequences:
 
 * a Picard class `a ∈ Pic(Y)` is `f`-ample (`LineBundleClass.IsRelativelyAmple f a`) if its
   pullback to `f ⁻¹ᵁ U` is ample for every affine open `U ⊆ S`; relative ampleness implies
@@ -31,13 +40,22 @@ cohomology localization and Goresky–MacPherson / Borel–Moore stratified Lefs
   `H_S^{n+1}(W, F)` makes restriction `H^n(W, F) →+ H^n(W \ S, F)` bijective, surjectivity of
   restriction plus `H^{n+1}(W, F) = 0` forces `H_S^{n+1}(W, F) = 0`, and vanishing of
   `H_S^m(W \ T, F)` makes support enlargement `H_T^{m+1}(W, F) →+ H_S^{m+1}(W, F)` injective;
-* Borel–Moore exactness along closed immersions `T ↪ Y` combined with Goresky–MacPherson complement
-  Lefschetz connectivity and Poincaré–Lefschetz duality forces vanishing of open Borel–Moore
-  homology `H^{\mathrm{BM}}_{2m+1}(Y \ T) = 0`, injectivity of fundamental-class pushforward
-  `H_{2m}(T) →+ H_{2m}(Y)`, and `R`-linear independence of pushed-forward component bases, while
-  complete-intersection section Lefschetz connectivity gives sub-middle rigidity below degree `d`
-  and is sharp in middle degree `2r = d = 2 ≤ N = 3` (modeled by the two rulings of a smooth
-  quadric surface in `ℙ³`).
+* for proper continuous maps `j : X ⟶ Y` and continuous maps `f : X ⟶ Y`, the complement Lefschetz
+  property (`AlgebraicGeometry.HasComplementLefschetz`) on compactly supported integral singular
+  cohomology `H_c^k(-; ℤ)` transfers vanishing across `j^*` for `k + 1 < N`, while the section
+  Lefschetz property (`AlgebraicGeometry.HasSectionLefschetz`) on integral singular homology
+  `H_k(-; ℤ)` gives sub-middle kernel vanishing, cycle-class rigidity below degree `d`, and
+  equivalence with relative singular homology vanishing for topological pairs;
+* for any closed immersion `i : T ⟶ Y` of `ℂ`-schemes, the analytified topological pair
+  `(Y^{an}, T^{an})` carries an unconditional exact localization sequence
+  `H_{k+1}(Y^{an}, T^{an}; ℤ) → H_k(T^{an}; ℤ) → H_k(Y^{an}; ℤ)`, forcing injectivity and
+  `ℤ`-linear independence of pushed-forward homology bases (and of Borel–Moore homology pushforwards
+  when `T` and `Y` are projective over `ℂ`) whenever `H_{k+1}(Y^{an}, T^{an}; ℤ)` vanishes;
+* the actual Segre closed embedding `quadricSegreEmbedding : ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³` onto the smooth
+  quadric surface `{[z₀ : z₁ : z₂ : z₃] ∈ ℂℙ³ | z₀ z₃ = z₁ z₂}` satisfies both
+  `HasComplementLefschetz 3` and `HasSectionLefschetz 3 2` yet fails injectivity in middle degree
+  `2r = d = 2 ≤ N = 3`: under `H_2(ℂℙ¹ × ℂℙ¹; ℤ) ≃+ ℤ × ℤ` and `H_2(ℂℙ³; ℤ) ≃+ ℤ`, its
+  pushforward is `(a, b) ↦ a + b`, sending the two distinct ruling classes `(1, 0) ≠ (0, 1)` to `1`.
 
 ## Main declarations
 
@@ -56,15 +74,20 @@ cohomology localization and Goresky–MacPherson / Borel–Moore stratified Lefs
   `CategoryTheory.Sheaf.subsingleton_supportedH_succ_of_surjective`,
   `CategoryTheory.Sheaf.supportedHMap_succ_injective_of_subsingleton`:
   supported sheaf cohomology localization and nested-support injectivity.
-* `AlgebraicGeometry.IsBorelMooreExact`, `AlgebraicGeometry.HasComplementLefschetz`,
-  `AlgebraicGeometry.HasSectionLefschetz`,
-  `AlgebraicGeometry.subsingleton_hypBM_of_hasComplementLefschetz`,
-  `AlgebraicGeometry.injective_pushforward_of_hasComplementLefschetz`,
+* `AlgebraicGeometry.HasComplementLefschetz`, `AlgebraicGeometry.HasSectionLefschetz`,
+  `AlgebraicGeometry.subsingleton_compactSupportCohomology_of_hasComplementLefschetz`,
+  `AlgebraicGeometry.isZero_relative_singularHomology_of_hasSectionLefschetz`,
+  `AlgebraicGeometry.closedImmersionTopPair`,
+  `AlgebraicGeometry.exact_closedImmersion_singularHomologyδ_pushforward`,
+  `AlgebraicGeometry.injective_borelMooreHomologyMap_of_subsingleton_relative`,
   `AlgebraicGeometry.linearIndependent_pushforward_basis`,
   `AlgebraicGeometry.ker_eq_bot_of_hasSectionLefschetz`,
   `AlgebraicGeometry.eq_of_pushforward_eq_of_two_mul_lt`,
-  `AlgebraicGeometry.exists_quadric_middle_dimension_sharpness`:
-  stratified Borel–Moore / Goresky–MacPherson Lefschetz consequences and middle-dimension sharpness.
+  `AlgebraicGeometry.quadricSegreEmbedding`,
+  `AlgebraicGeometry.exists_quadric_middle_dimension_sharpness`,
+  `AlgebraicGeometry.infinitySection_complex_localization_zero`:
+  genuine stratified Lefschetz properties, analytified closed-immersion & Borel–Moore localization,
+  and middle-dimension sharpness on the smooth quadric surface `ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³`.
 -/
 
 public section
@@ -623,251 +646,498 @@ end SupportedLocalization
 
 end CategoryTheory.Sheaf
 
-/-! ### Borel–Moore localization and Goresky–MacPherson stratified Lefschetz consequences -/
+/-! ### Stratified Lefschetz properties, analytified localization, and quadric sharpness -/
 
 namespace AlgebraicGeometry
 
 section StratifiedLefschetz
 
-/-- Along a closed immersion `i : T ⟶ Y` of schemes, an additive pair of homomorphisms
-`boundary : BMOpen →+ HomT` and `pushforward : HomT →+ HomY` is **Borel–Moore exact** if
-`Function.Exact boundary pushforward` holds (`ker(pushforward) = range(boundary)`). -/
-class IsBorelMooreExact {T Y : Scheme.{u}} (i : T ⟶ Y) [IsClosedImmersion i]
-    {BMOpen HomT HomY : Type*} [AddCommGroup BMOpen] [AddCommGroup HomT] [AddCommGroup HomY]
-    (boundary : BMOpen →+ HomT) (pushforward : HomT →+ HomY) : Prop where
-  /-- Exactness `ker(pushforward) = range(boundary)` of the Borel–Moore localization pair. -/
-  exact : Function.Exact boundary pushforward
+open AlgebraicTopology MonoidalCategory
 
-/-- Unpacking characterization of `AlgebraicGeometry.IsBorelMooreExact`. -/
-@[grind =]
-theorem isBorelMooreExact_iff {T Y : Scheme.{u}} (i : T ⟶ Y) [IsClosedImmersion i]
-    {BMOpen HomT HomY : Type*} [AddCommGroup BMOpen] [AddCommGroup HomT] [AddCommGroup HomY]
-    (boundary : BMOpen →+ HomT) (pushforward : HomT →+ HomY) :
-    IsBorelMooreExact i boundary pushforward ↔ Function.Exact boundary pushforward :=
-  ⟨fun h ↦ h.exact, fun h ↦ ⟨h⟩⟩
+local notation3 "ℤₘ" => ModuleCat.of ℤ ℤ
 
-/-- A graded family of restriction homomorphisms `restrict k : AmbCoh k →+ HypCoh k` (`k : ℕ`)
-satisfies the **complement Lefschetz property** of ambient dimension `N` if `restrict k` is
-bijective for every `k : ℕ` with `k + 1 < N`. -/
-def HasComplementLefschetz (N : ℕ) {AmbCoh HypCoh : ℕ → Type*}
-    [∀ k, AddCommGroup (AmbCoh k)] [∀ k, AddCommGroup (HypCoh k)]
-    (restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k) : Prop :=
-  ∀ ⦃k : ℕ⦄, k + 1 < N → Function.Bijective (restrict k)
+/-- A proper continuous map `j : X ⟶ Y` satisfies the **complement Lefschetz property** of
+ambient dimension `N` if its pullback on compactly supported integral singular cohomology
+`j^* : H_c^k(Y; ℤ) ⟶ H_c^k(X; ℤ)` is bijective for every `k : ℕ` with `k + 1 < N`. -/
+def HasComplementLefschetz (N : ℕ) {X Y : TopCat.{0}} (j : X ⟶ Y) (hj : IsProperMap j) : Prop :=
+  ∀ ⦃k : ℕ⦄, k + 1 < N →
+    Function.Bijective
+      (TopCat.compactSupportCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) j hj k)
 
 /-- Definitional expansion of `AlgebraicGeometry.HasComplementLefschetz`. -/
-theorem hasComplementLefschetz_def (N : ℕ) {AmbCoh HypCoh : ℕ → Type*}
-    [∀ k, AddCommGroup (AmbCoh k)] [∀ k, AddCommGroup (HypCoh k)]
-    (restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k) :
-    HasComplementLefschetz N restrict =
-      ∀ ⦃k : ℕ⦄, k + 1 < N → Function.Bijective (restrict k) := by rfl
+theorem hasComplementLefschetz_def (N : ℕ) {X Y : TopCat.{0}} (j : X ⟶ Y) (hj : IsProperMap j) :
+    HasComplementLefschetz N j hj =
+      ∀ ⦃k : ℕ⦄, k + 1 < N →
+        Function.Bijective
+          (TopCat.compactSupportCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) j hj k) := by
+  rfl
 
 /-- Unpacking characterization of `AlgebraicGeometry.HasComplementLefschetz`. -/
 @[grind =]
-theorem hasComplementLefschetz_iff {N : ℕ} {AmbCoh HypCoh : ℕ → Type*}
-    [∀ k, AddCommGroup (AmbCoh k)] [∀ k, AddCommGroup (HypCoh k)]
-    {restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k} :
-    HasComplementLefschetz N restrict ↔ ∀ ⦃k : ℕ⦄, k + 1 < N → Function.Bijective (restrict k) :=
+theorem hasComplementLefschetz_iff {N : ℕ} {X Y : TopCat.{0}} {j : X ⟶ Y} {hj : IsProperMap j} :
+    HasComplementLefschetz N j hj ↔
+      ∀ ⦃k : ℕ⦄, k + 1 < N →
+        Function.Bijective
+          (TopCat.compactSupportCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) j hj k) :=
   Iff.rfl
 
-/-- A graded family of pushforward homomorphisms `pushforward k : SecHom k →+ AmbHom k` (`k : ℕ`)
-satisfies the **complete-intersection section Lefschetz property** of section dimension `d` in
-ambient dimension `N` if `d ≤ N` and `pushforward k` is bijective for every `k < d`. -/
-def HasSectionLefschetz (N d : ℕ) {SecHom AmbHom : ℕ → Type*}
-    [∀ k, AddCommGroup (SecHom k)] [∀ k, AddCommGroup (AmbHom k)]
-    (pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k) : Prop :=
-  d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d → Function.Bijective (pushforward k)
+/-- Below ambient dimension `N` (`k + 1 < N`), `HasComplementLefschetz N j hj` promotes
+`j^* : H_c^k(Y; ℤ) ⟶ H_c^k(X; ℤ)` to an additive equivalence. -/
+noncomputable def compactSupportCohomologyAddEquivOfHasComplementLefschetz {N : ℕ}
+    {X Y : TopCat.{0}} {j : X ⟶ Y} {hj : IsProperMap j} (hLef : HasComplementLefschetz N j hj)
+    {k : ℕ} (hk : k + 1 < N) :
+    Y.compactSupportCohomology ℤₘ ℤ ℤₘ k ≃+ X.compactSupportCohomology ℤₘ ℤ ℤₘ k :=
+  AddEquiv.ofBijective
+    (TopCat.compactSupportCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) j hj k).hom.toAddMonoidHom
+    (hLef hk)
+
+/-- **Complement Lefschetz vanishing transfer.** If `j : X ⟶ Y` satisfies
+`HasComplementLefschetz N j hj` and `H_c^k(Y; ℤ)` vanishes in degree `k + 1 < N`, then
+`H_c^k(X; ℤ)` also vanishes. -/
+theorem subsingleton_compactSupportCohomology_of_hasComplementLefschetz {N : ℕ}
+    {X Y : TopCat.{0}} {j : X ⟶ Y} {hj : IsProperMap j} (hLef : HasComplementLefschetz N j hj)
+    {k : ℕ} (hk : k + 1 < N) [Subsingleton (Y.compactSupportCohomology ℤₘ ℤ ℤₘ k)] :
+    Subsingleton (X.compactSupportCohomology ℤₘ ℤ ℤₘ k) :=
+  (compactSupportCohomologyAddEquivOfHasComplementLefschetz hLef hk).symm.injective.subsingleton
+
+/-- Categorical `IsZero` transfer for `HasComplementLefschetz` in degrees `k + 1 < N`. -/
+theorem isZero_compactSupportCohomology_of_hasComplementLefschetz {N : ℕ}
+    {X Y : TopCat.{0}} {j : X ⟶ Y} {hj : IsProperMap j} (hLef : HasComplementLefschetz N j hj)
+    {k : ℕ} (hk : k + 1 < N) (hY : Limits.IsZero (Y.compactSupportCohomology ℤₘ ℤ ℤₘ k)) :
+    Limits.IsZero (X.compactSupportCohomology ℤₘ ℤ ℤₘ k) := by
+  have : Subsingleton (Y.compactSupportCohomology ℤₘ ℤ ℤₘ k) :=
+    ModuleCat.subsingleton_of_isZero hY
+  have : Subsingleton (X.compactSupportCohomology ℤₘ ℤ ℤₘ k) :=
+    subsingleton_compactSupportCohomology_of_hasComplementLefschetz hLef hk
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- A continuous map `f : X ⟶ Y` satisfies the **section Lefschetz property** of section
+dimension `d` in ambient dimension `N` if `d ≤ N` and its pushforward on integral singular
+homology `f_* : H_k(X; ℤ) ⟶ H_k(Y; ℤ)` is bijective for every `k < d`. -/
+def HasSectionLefschetz (N d : ℕ) {X Y : TopCat.{0}} (f : X ⟶ Y) : Prop :=
+  d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d →
+    Function.Bijective (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map f)
 
 /-- Definitional expansion of `AlgebraicGeometry.HasSectionLefschetz`. -/
-theorem hasSectionLefschetz_def (N d : ℕ) {SecHom AmbHom : ℕ → Type*}
-    [∀ k, AddCommGroup (SecHom k)] [∀ k, AddCommGroup (AmbHom k)]
-    (pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k) :
-    HasSectionLefschetz N d pushforward =
-      (d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d → Function.Bijective (pushforward k)) := by rfl
+theorem hasSectionLefschetz_def (N d : ℕ) {X Y : TopCat.{0}} (f : X ⟶ Y) :
+    HasSectionLefschetz N d f =
+      (d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d →
+        Function.Bijective (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map f)) := by
+  rfl
 
 /-- Unpacking characterization of `AlgebraicGeometry.HasSectionLefschetz`. -/
 @[grind =]
-theorem hasSectionLefschetz_iff {N d : ℕ} {SecHom AmbHom : ℕ → Type*}
-    [∀ k, AddCommGroup (SecHom k)] [∀ k, AddCommGroup (AmbHom k)]
-    {pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k} :
-    HasSectionLefschetz N d pushforward ↔
-      d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d → Function.Bijective (pushforward k) := Iff.rfl
+theorem hasSectionLefschetz_iff {N d : ℕ} {X Y : TopCat.{0}} {f : X ⟶ Y} :
+    HasSectionLefschetz N d f ↔
+      d ≤ N ∧ ∀ ⦃k : ℕ⦄, k < d →
+        Function.Bijective (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map f) :=
+  Iff.rfl
 
-/-- **Complement Poincaré–Lefschetz vanishing.** When `m ≥ 1`, `N = 2 * m + 1`, `restrict`
-satisfies the complement Lefschetz property of ambient dimension `N`, the ambient Borel–Moore
-sequence `HomPOdd →+ AmbBMOpen →+ HomTHigh` is exact with vanishing outer groups, and
-Poincaré–Lefschetz duality identifies `AmbCoh (2 * m - 1) ≃+ AmbBMOpen` and
-`HypBMOpen ≃+ HypCoh (2 * m - 1)`, the open hypersurface Borel–Moore group `HypBMOpen` vanishes. -/
-theorem subsingleton_hypBM_of_hasComplementLefschetz {m N : ℕ} (hm : 1 ≤ m) (hN : N = 2 * m + 1)
-    {AmbCoh HypCoh : ℕ → Type*} [∀ k, AddCommGroup (AmbCoh k)] [∀ k, AddCommGroup (HypCoh k)]
-    {restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k} (hLef : HasComplementLefschetz N restrict)
-    {HomPOdd AmbBMOpen HomTHigh HypBMOpen : Type*}
-    [AddCommGroup HomPOdd] [AddCommGroup AmbBMOpen] [AddCommGroup HomTHigh] [AddCommGroup HypBMOpen]
-    (ambIn : HomPOdd →+ AmbBMOpen) (ambOut : AmbBMOpen →+ HomTHigh)
-    (hAmbExact : Function.Exact ambIn ambOut)
-    [Subsingleton HomPOdd] [Subsingleton HomTHigh]
-    (ambDual : AmbCoh (2 * m - 1) ≃+ AmbBMOpen)
-    (hypDual : HypBMOpen ≃+ HypCoh (2 * m - 1)) :
-    Subsingleton HypBMOpen := by
-  have : Subsingleton AmbBMOpen := by
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    obtain ⟨y, rfl⟩ := (hAmbExact x).mp (Subsingleton.elim (ambOut x) 0)
-    rw [Subsingleton.elim y 0, map_zero]
-  have : Subsingleton (AmbCoh (2 * m - 1)) := ambDual.injective.subsingleton
-  have hk : (2 * m - 1) + 1 < N := by omega
-  have : Subsingleton (HypCoh (2 * m - 1)) :=
-    (AddEquiv.ofBijective (restrict (2 * m - 1)) (hLef hk)).symm.injective.subsingleton
-  exact hypDual.injective.subsingleton
+/-- **Sub-middle section kernel vanishing.** If `f : X ⟶ Y` satisfies `HasSectionLefschetz N d f`,
+then `ker(f_* : H_k(X; ℤ) →+ H_k(Y; ℤ)) = ⊥` for every degree `k < d`. -/
+theorem ker_eq_bot_of_hasSectionLefschetz {N d : ℕ} {X Y : TopCat.{0}} {f : X ⟶ Y}
+    (hSec : HasSectionLefschetz N d f) {k : ℕ} (hk : k < d) :
+    ((((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map f).hom.toAddMonoidHom).ker =
+      ⊥ :=
+  (AddMonoidHom.ker_eq_bot_iff _).mpr (hSec.2 hk).injective
 
-/-- In any Borel–Moore exact sequence `BMOpen →+ HomT →+ HomY` along a closed immersion `i : T ⟶ Y`,
-vanishing of `BMOpen` forces `pushforward` to be injective. -/
-theorem injective_pushforward_of_isBorelMooreExact_of_subsingleton {T Y : Scheme.{u}}
-    (i : T ⟶ Y) [IsClosedImmersion i]
-    {BMOpen HomT HomY : Type*} [AddCommGroup BMOpen] [AddCommGroup HomT] [AddCommGroup HomY]
-    (boundary : BMOpen →+ HomT) (pushforward : HomT →+ HomY)
-    [hBM : IsBorelMooreExact i boundary pushforward] [Subsingleton BMOpen] :
-    Function.Injective pushforward := by
-  refine (injective_iff_map_eq_zero pushforward).mpr fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := (hBM.exact x).mp hx
-  rw [Subsingleton.elim y 0, map_zero]
-
-/-- **Fundamental-class pushforward injectivity from complement Lefschetz connectivity.** Under the
-hypotheses of `subsingleton_hypBM_of_hasComplementLefschetz`, for any Borel–Moore exact sequence
-`HypBMOpen →+ HomT →+ HomY` along a closed immersion `i : T ⟶ Y`, the pushforward `HomT →+ HomY`
-is injective. -/
-theorem injective_pushforward_of_hasComplementLefschetz {T Y : Scheme.{u}}
-    (i : T ⟶ Y) [IsClosedImmersion i] {m N : ℕ} (hm : 1 ≤ m) (hN : N = 2 * m + 1)
-    {AmbCoh HypCoh : ℕ → Type*} [∀ k, AddCommGroup (AmbCoh k)] [∀ k, AddCommGroup (HypCoh k)]
-    {restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k} (hLef : HasComplementLefschetz N restrict)
-    {HomPOdd AmbBMOpen HomTHigh HypBMOpen HomT HomY : Type*}
-    [AddCommGroup HomPOdd] [AddCommGroup AmbBMOpen] [AddCommGroup HomTHigh]
-    [AddCommGroup HypBMOpen] [AddCommGroup HomT] [AddCommGroup HomY]
-    (ambIn : HomPOdd →+ AmbBMOpen) (ambOut : AmbBMOpen →+ HomTHigh)
-    (hAmbExact : Function.Exact ambIn ambOut)
-    [Subsingleton HomPOdd] [Subsingleton HomTHigh]
-    (ambDual : AmbCoh (2 * m - 1) ≃+ AmbBMOpen)
-    (hypDual : HypBMOpen ≃+ HypCoh (2 * m - 1))
-    (boundary : HypBMOpen →+ HomT) (pushforward : HomT →+ HomY)
-    [IsBorelMooreExact i boundary pushforward] :
-    Function.Injective pushforward :=
-  have : Subsingleton HypBMOpen :=
-    subsingleton_hypBM_of_hasComplementLefschetz hm hN hLef ambIn ambOut hAmbExact ambDual hypDual
-  injective_pushforward_of_isBorelMooreExact_of_subsingleton i boundary pushforward
-
-/-- **Linear independence of pushed-forward fundamental component bases.** Along a closed immersion
-`i : T ⟶ Y`, if `BMOpen →+ HomT →+ HomY` is Borel–Moore exact with `BMOpen` subsingleton and
-`pushforwardLinear : HomT →ₗ[R] HomY` refines `pushforward`, then `pushforwardLinear ∘ b` is
-`R`-linearly independent for every `R`-basis `b` of `HomT`. -/
-theorem linearIndependent_pushforward_basis {T Y : Scheme.{u}} (i : T ⟶ Y) [IsClosedImmersion i]
-    {R : Type*} [Ring R] {BMOpen HomT HomY : Type*}
-    [AddCommGroup BMOpen] [AddCommGroup HomT] [AddCommGroup HomY] [Module R HomT] [Module R HomY]
-    (boundary : BMOpen →+ HomT) (pushforwardLinear : HomT →ₗ[R] HomY)
-    [IsBorelMooreExact i boundary pushforwardLinear.toAddMonoidHom] [Subsingleton BMOpen]
-    {ι : Type*} (b : Module.Basis ι R HomT) :
-    LinearIndependent R (pushforwardLinear ∘ b) :=
-  b.linearIndependent.map' pushforwardLinear <|
-    LinearMap.ker_eq_bot.mpr <|
-      injective_pushforward_of_isBorelMooreExact_of_subsingleton i boundary
-        pushforwardLinear.toAddMonoidHom
-
-/-- Over a nontrivial ring `R`, distinct basis elements `b α` and `b β` (`α ≠ β`) have nonzero
-difference after Borel–Moore-injective pushforward `HomT →+ HomY`. -/
-theorem pushforward_basis_sub_ne_zero {T Y : Scheme.{u}} (i : T ⟶ Y) [IsClosedImmersion i]
-    {R : Type*} [Ring R] [Nontrivial R] {BMOpen HomT HomY : Type*}
-    [AddCommGroup BMOpen] [AddCommGroup HomT] [AddCommGroup HomY] [Module R HomT]
-    (boundary : BMOpen →+ HomT) (pushforward : HomT →+ HomY)
-    [IsBorelMooreExact i boundary pushforward] [Subsingleton BMOpen]
-    {ι : Type*} (b : Module.Basis ι R HomT) {α β : ι} (hαβ : α ≠ β) :
-    pushforward (b α - b β) ≠ 0 := by
-  have hinj := injective_pushforward_of_isBorelMooreExact_of_subsingleton i boundary pushforward
-  intro hzero
-  have hbeq : b α = b β := sub_eq_zero.mp (hinj (hzero.trans (map_zero pushforward).symm))
-  exact hαβ (b.injective hbeq)
-
-/-- **Sub-middle complete-intersection kernel vanishing.** If `pushforward` satisfies the
-complete-intersection section Lefschetz property of section dimension `d` in ambient dimension `N`,
-then `(pushforward k).ker = ⊥` for every degree `k < d`. -/
-theorem ker_eq_bot_of_hasSectionLefschetz {N d : ℕ} {SecHom AmbHom : ℕ → Type*}
-    [∀ k, AddCommGroup (SecHom k)] [∀ k, AddCommGroup (AmbHom k)]
-    {pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k} (hSec : HasSectionLefschetz N d pushforward)
-    {k : ℕ} (hk : k < d) :
-    (pushforward k).ker = ⊥ :=
-  (AddMonoidHom.ker_eq_bot_iff (pushforward k)).mpr (hSec.2 hk).injective
-
-/-- **Sub-middle cycle-class rigidity.** If `pushforward` satisfies the complete-intersection
-section Lefschetz property of section dimension `d` in ambient dimension `N`, any two classes
-`c₁, c₂ : SecHom (2 * r)` in even degree `2 * r < d` with equal ambient pushforwards are equal. -/
-theorem eq_of_pushforward_eq_of_two_mul_lt {N d r : ℕ} {SecHom AmbHom : ℕ → Type*}
-    [∀ k, AddCommGroup (SecHom k)] [∀ k, AddCommGroup (AmbHom k)]
-    {pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k} (hSec : HasSectionLefschetz N d pushforward)
-    (hr : 2 * r < d) {c₁ c₂ : SecHom (2 * r)}
-    (heq : pushforward (2 * r) c₁ = pushforward (2 * r) c₂) :
+/-- **Sub-middle cycle-class rigidity.** If `f : X ⟶ Y` satisfies `HasSectionLefschetz N d f`,
+any two classes `c₁, c₂ ∈ H_{2r}(X; ℤ)` in even degree `2 * r < d` with equal pushforward in
+`H_{2r}(Y; ℤ)` are equal. -/
+theorem eq_of_pushforward_eq_of_two_mul_lt {N d r : ℕ} {X Y : TopCat.{0}} {f : X ⟶ Y}
+    (hSec : HasSectionLefschetz N d f) (hr : 2 * r < d)
+    {c₁ c₂ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * r)).obj ℤₘ).obj X}
+    (heq : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * r)).obj ℤₘ).map f c₁ =
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * r)).obj ℤₘ).map f c₂) :
     c₁ = c₂ :=
   (hSec.2 hr).injective heq
 
-private def quadricSecHom : ℕ → Type
-  | 2 => ℤ × ℤ
-  | _ => ℤ
+/-- **Relative homology vanishing from section Lefschetz.** For a topological pair `P : TopPair`,
+if `P.map : P.snd ⟶ P.fst` satisfies `HasSectionLefschetz N d P.map`, then the relative integral
+singular homology `H_k(P.fst, P.snd; ℤ)` vanishes for every `k < d`. -/
+theorem isZero_relative_singularHomology_of_hasSectionLefschetz {N d : ℕ} (P : TopPair.{0})
+    (hSec : HasSectionLefschetz N d P.map) {k : ℕ} (hk : k < d) :
+    Limits.IsZero (P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ k) := by
+  cases k with
+  | zero =>
+    have he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ 0) :=
+      (ModuleCat.epi_iff_surjective _).mpr (hSec.2 hk).surjective
+    exact P.isZero_singularHomology_zero_of_epi ℤₘ he
+  | succ m =>
+    have he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ (m + 1)) :=
+      (ModuleCat.epi_iff_surjective _).mpr (hSec.2 hk).surjective
+    have hm : Mono (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ m) :=
+      (ModuleCat.mono_iff_injective _).mpr (hSec.2 (Nat.lt_of_succ_lt hk)).injective
+    exact P.isZero_singularHomology_of_epi_of_mono ℤₘ rfl he hm
 
-private instance instAddCommGroupQuadricSecHom : ∀ k : ℕ, AddCommGroup (quadricSecHom k)
-  | 2 => inferInstanceAs (AddCommGroup (ℤ × ℤ))
-  | 0 | 1 | _ + 3 => inferInstanceAs (AddCommGroup ℤ)
+/-- **Section Lefschetz from relative homology vanishing.** For a topological pair `P : TopPair`
+with `d ≤ N`, if `H_k(P.fst, P.snd; ℤ) = 0` for all `k ≤ d`, then `P.map` satisfies
+`HasSectionLefschetz N d P.map`. -/
+theorem hasSectionLefschetz_of_isZero_relative_singularHomology {N d : ℕ} (P : TopPair.{0})
+    (hdN : d ≤ N)
+    (hrel : ∀ ⦃k : ℕ⦄, k ≤ d → Limits.IsZero (P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ k)) :
+    HasSectionLefschetz N d P.map := by
+  refine ⟨hdN, fun k hk ↦ ?_⟩
+  have hIso : IsIso (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ k) :=
+    P.isIso_homologyMap_map_of_isZero ℤₘ (hrel hk) (hrel hk.le)
+  exact (ConcreteCategory.isIso_iff_bijective _).mp hIso
 
-private def quadricPushforward : ∀ k : ℕ, quadricSecHom k →+ ℤ
-  | 2 => AddMonoidHom.fst ℤ ℤ + AddMonoidHom.snd ℤ ℤ
-  | 0 | 1 | _ + 3 => AddMonoidHom.id ℤ
+/-! #### Analytified closed-immersion localization and Borel–Moore pushforward -/
 
-/-- **Middle-dimension sharpness at `2r = d = 2 ≤ N = 3` (quadric rulings model).** At section
-dimension `d = 2` in ambient dimension `N = 3`, there exist graded homology/cohomology families
-satisfying both `HasComplementLefschetz 3` and `HasSectionLefschetz 3 2` whose degree-`2`
-pushforward `ℤ × ℤ →+ ℤ` (`(a, b) ↦ a + b`) sends the distinct ruling classes `(1, 0) ≠ (0, 1)` to
-the same ambient class `1`. -/
+section AnalytifiedLocalization
+
+variable {T Y : Scheme.{0}} [T.Over (Spec (.of ℂ))] [Y.Over (Spec (.of ℂ))]
+  (i : T ⟶ Y) [i.IsOver (Spec (.of ℂ))] [IsClosedImmersion i]
+
+/-- The continuous map `T^{an} ⟶ Y^{an}` in `TopCat` induced by a closed immersion `i : T ⟶ Y`
+of `ℂ`-schemes. -/
+@[expose] noncomputable def closedImmersionAnalytificationHom :
+    TopCat.of (T.Analytification ℂ) ⟶ TopCat.of (Y.Analytification ℂ) :=
+  TopCat.ofHom ⟨i.analytificationMap (K := ℂ), i.continuous_analytificationMap (K := ℂ)⟩
+
+/-- A closed immersion `i : T ⟶ Y` of `ℂ`-schemes induces a closed topological embedding on
+complex analytifications. -/
+theorem isClosedEmbedding_closedImmersionAnalytificationHom :
+    Topology.IsClosedEmbedding (closedImmersionAnalytificationHom i) :=
+  i.isClosedEmbedding_analytificationMap (K := ℂ)
+
+/-- A closed immersion `i : T ⟶ Y` of `ℂ`-schemes induces a proper map on complex
+analytifications. -/
+theorem isProperMap_closedImmersionAnalytificationHom :
+    IsProperMap (closedImmersionAnalytificationHom i) :=
+  (isClosedEmbedding_closedImmersionAnalytificationHom i).isProperMap
+
+/-- The topological pair `(Y^{an}, T^{an})` attached to a closed immersion `i : T ⟶ Y` of
+`ℂ`-schemes. -/
+@[expose] noncomputable def closedImmersionTopPair : TopPair.{0} :=
+  TopPair.of (closedImmersionAnalytificationHom i)
+    (isClosedEmbedding_closedImmersionAnalytificationHom i).isEmbedding
+
+/-- **Exactness of the relative singular homology localization sequence**
+`H_{k+1}(X, A; ℤ) → H_k(A; ℤ) → H_k(X; ℤ)` for any topological pair `P = (X, A)`. -/
+theorem exact_singularHomologyδ_pushforward (P : TopPair.{0}) (k : ℕ) :
+    Function.Exact
+      (P.singularHomologyδ (A := ModuleCat.{0} ℤ) ℤₘ (k + 1) k)
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map P.map) :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+    (P.singularHomology_exact_subspace (A := ModuleCat.{0} ℤ) ℤₘ (k + 1) k)
+
+/-- **Exactness of the analytified closed-immersion localization sequence**
+`H_{k+1}(Y^{an}, T^{an}; ℤ) → H_k(T^{an}; ℤ) → H_k(Y^{an}; ℤ)` for any closed immersion
+`i : T ⟶ Y` of `ℂ`-schemes. -/
+theorem exact_closedImmersion_singularHomologyδ_pushforward (k : ℕ) :
+    Function.Exact
+      ((closedImmersionTopPair i).singularHomologyδ (A := ModuleCat.{0} ℤ) ℤₘ (k + 1) k)
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map
+        (closedImmersionAnalytificationHom i)) :=
+  exact_singularHomologyδ_pushforward (closedImmersionTopPair i) k
+
+/-- For any topological pair `P = (X, A)`, vanishing of `H_{k+1}(X, A; ℤ)` forces the homology
+pushforward `H_k(A; ℤ) ⟶ H_k(X; ℤ)` to be injective. -/
+theorem injective_pushforward_of_subsingleton_relative (P : TopPair.{0}) (k : ℕ)
+    [Subsingleton ((P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ (k + 1) : ModuleCat.{0} ℤ))] :
+    Function.Injective (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map P.map) := by
+  have : Mono (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ k) :=
+    P.mono_homologyMap_map_of_isZero ℤₘ (ModuleCat.isZero_of_subsingleton _)
+  exact (ModuleCat.mono_iff_injective _).mp this
+
+/-- For any closed immersion `i : T ⟶ Y` of `ℂ`-schemes, vanishing of `H_{k+1}(Y^{an}, T^{an}; ℤ)`
+forces the singular homology pushforward `H_k(T^{an}; ℤ) ⟶ H_k(Y^{an}; ℤ)` to be injective. -/
+theorem injective_closedImmersion_pushforward_of_subsingleton_relative (k : ℕ)
+    [Subsingleton (((closedImmersionTopPair i).singularHomology (C := ModuleCat.{0} ℤ) ℤₘ
+      (k + 1) : ModuleCat.{0} ℤ))] :
+    Function.Injective (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map
+      (closedImmersionAnalytificationHom i)) :=
+  injective_pushforward_of_subsingleton_relative (closedImmersionTopPair i) k
+
+/-- **Linear independence of pushed-forward integral homology bases.** Along any closed immersion
+`i : T ⟶ Y` of `ℂ`-schemes, if `H_{k+1}(Y^{an}, T^{an}; ℤ)` vanishes, then pushing forward any
+`ℤ`-basis `b` of `H_k(T^{an}; ℤ)` produces a `ℤ`-linearly independent family in `H_k(Y^{an}; ℤ)`. -/
+theorem linearIndependent_pushforward_basis (k : ℕ)
+    [Subsingleton (((closedImmersionTopPair i).singularHomology (C := ModuleCat.{0} ℤ) ℤₘ
+      (k + 1) : ModuleCat.{0} ℤ))]
+    {ι : Type*}
+    (b : Module.Basis ι ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).obj
+      (TopCat.of (T.Analytification ℂ)))) :
+    LinearIndependent ℤ
+      ((((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map
+        (closedImmersionAnalytificationHom i)).hom ∘ b) :=
+  b.linearIndependent.map' _ <|
+    LinearMap.ker_eq_bot.mpr <|
+      injective_closedImmersion_pushforward_of_subsingleton_relative i k
+
+/-- Distinct basis elements `b α` and `b β` (`α ≠ β`) of `H_k(T^{an}; ℤ)` have nonzero
+pushed-forward difference in `H_k(Y^{an}; ℤ)` whenever `H_{k+1}(Y^{an}, T^{an}; ℤ)` vanishes. -/
+theorem pushforward_basis_sub_ne_zero (k : ℕ)
+    [Subsingleton (((closedImmersionTopPair i).singularHomology (C := ModuleCat.{0} ℤ) ℤₘ
+      (k + 1) : ModuleCat.{0} ℤ))]
+    {ι : Type*}
+    (b : Module.Basis ι ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).obj
+      (TopCat.of (T.Analytification ℂ)))) {α β : ι} (hαβ : α ≠ β) :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map
+      (closedImmersionAnalytificationHom i) (b α - b β) ≠ 0 := by
+  have hinj := injective_closedImmersion_pushforward_of_subsingleton_relative i k
+  intro hzero
+  have hbeq : b α = b β := sub_eq_zero.mp (hinj (hzero.trans (map_zero _).symm))
+  exact hαβ (b.injective hbeq)
+
+/-- **Borel–Moore pushforward injectivity for compact analytifications.** For a closed immersion
+`i : T ⟶ Y` of `ℂ`-schemes whose complex analytifications are compact (in particular, projective
+`ℂ`-schemes), vanishing of `H_{k+1}(Y^{an}, T^{an}; ℤ)` forces the genuine Borel–Moore homology
+pushforward `i_*^{BM} : H_k^{BM}(T^{an}; ℤ) ⟶ H_k^{BM}(Y^{an}; ℤ)` to be injective. -/
+theorem injective_borelMooreHomologyMap_of_subsingleton_relative (k : ℕ)
+    [CompactSpace (T.Analytification ℂ)] [CompactSpace (Y.Analytification ℂ)]
+    [Subsingleton (((closedImmersionTopPair i).singularHomology (C := ModuleCat.{0} ℤ) ℤₘ
+      (k + 1) : ModuleCat.{0} ℤ))] :
+    Function.Injective (TauCeti.LocalCoefficientSystem.borelMooreHomologyMap
+      (closedImmersionAnalytificationHom i)
+      (isProperMap_closedImmersionAnalytificationHom i)
+      ((TauCeti.LocalCoefficientSystem.constantFunctor
+        (TopCat.of (Y.Analytification ℂ))).obj ℤₘ) k) := by
+  let f := closedImmersionAnalytificationHom i
+  let hf := isProperMap_closedImmersionAnalytificationHom i
+  let L := (TauCeti.LocalCoefficientSystem.constantFunctor
+    (TopCat.of (Y.Analytification ℂ))).obj ℤₘ
+  let eSrc := TauCeti.LocalCoefficientSystem.twistedHomologyIsoBorelMooreHomology
+    ((TauCeti.LocalCoefficientSystem.pullback f.hom).obj L) k
+  let eTgt := TauCeti.LocalCoefficientSystem.twistedHomologyIsoBorelMooreHomology L k
+  have hchain :
+      eSrc.hom ≫ TauCeti.LocalCoefficientSystem.borelMooreHomologyMap f hf L k =
+      TauCeti.LocalCoefficientSystem.twistedHomologyMap f L k ≫ eTgt.hom := by
+    simp only [eSrc, eTgt, TauCeti.LocalCoefficientSystem.twistedHomologyIsoBorelMooreHomology_hom]
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+      TauCeti.LocalCoefficientSystem.toLocallyFiniteChainComplex_comp_locallyFiniteChainComplexMap]
+  have hconst :=
+    TauCeti.LocalCoefficientSystem.twistedHomologyConstantIso_hom_space_naturality f ℤₘ k
+  have hmonoSing : Mono (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj ℤₘ).map f) :=
+    (ModuleCat.mono_iff_injective _).mpr
+      (injective_closedImmersion_pushforward_of_subsingleton_relative i k)
+  have hmonoTw : Mono (TauCeti.LocalCoefficientSystem.twistedHomologyMap f L k) := by
+    have hcoeffIso : IsIso (TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap
+        (TauCeti.LocalCoefficientSystem.pullbackConstantIso f.hom ℤₘ).hom k) := by
+      let e := TauCeti.LocalCoefficientSystem.pullbackConstantIso f.hom ℤₘ
+      refine ⟨TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap e.inv k, ?_, ?_⟩
+      · rw [← TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
+          Iso.hom_inv_id, TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_id]
+      · rw [← TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
+          Iso.inv_hom_id, TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_id]
+    have hcompMono : Mono (TauCeti.LocalCoefficientSystem.twistedHomologyMap f L k ≫
+        (TauCeti.LocalCoefficientSystem.twistedHomologyConstantIso
+          (TopCat.of (Y.Analytification ℂ)) ℤₘ k).hom) := by
+      rw [hconst]
+      infer_instance
+    exact mono_of_mono _ (TauCeti.LocalCoefficientSystem.twistedHomologyConstantIso
+      (TopCat.of (Y.Analytification ℂ)) ℤₘ k).hom
+  have hcompMono :
+      Mono (eSrc.hom ≫ TauCeti.LocalCoefficientSystem.borelMooreHomologyMap f hf L k) := by
+    rw [hchain]
+    infer_instance
+  have hmonoBM : Mono (TauCeti.LocalCoefficientSystem.borelMooreHomologyMap f hf L k) := by
+    have hfac :
+        eSrc.inv ≫ eSrc.hom ≫ TauCeti.LocalCoefficientSystem.borelMooreHomologyMap f hf L k =
+        TauCeti.LocalCoefficientSystem.borelMooreHomologyMap f hf L k := by
+      rw [Iso.inv_hom_id_assoc]
+    rw [← hfac]
+    infer_instance
+  exact (ModuleCat.mono_iff_injective _).mp hmonoBM
+
+end AnalytifiedLocalization
+
+/-! #### Smooth quadric surface `ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³` and middle-dimension sharpness -/
+
+section SmoothQuadricSharpness
+
+open TauCeti
+
+/-- The smooth quadric embedding `quadricSegreEmbedding : ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³` satisfies the section
+Lefschetz property `HasSectionLefschetz 3 2` (bijective on `H_0` and `H_1`). -/
+theorem hasSectionLefschetz_quadricSegreEmbedding :
+    HasSectionLefschetz 3 2 quadricSegreEmbedding :=
+  ⟨by decide, fun _ hk ↦ quadricSegre_singularHomology_bijective hk⟩
+
+/-- The smooth quadric embedding `quadricSegreEmbedding : ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³` satisfies the
+complement Lefschetz property `HasComplementLefschetz 3` (bijective on `H_c^0` and `H_c^1`). -/
+theorem hasComplementLefschetz_quadricSegreEmbedding :
+    HasComplementLefschetz 3 quadricSegreEmbedding isProperMap_quadricSegreEmbedding :=
+  fun _ hk ↦ quadricSegre_compactSupportCohomology_bijective hk
+
+/-- **Middle-dimension sharpness at `2r = d = 2 ≤ N = 3` on the smooth quadric surface
+`ℂℙ¹ × ℂℙ¹ ↪ ℂℙ³`.** The Segre closed embedding `quadricSegreEmbedding` satisfies both
+`HasComplementLefschetz 3` and `HasSectionLefschetz 3 2`, yet its degree-`2` integral singular
+homology pushforward `H_2(ℂℙ¹ × ℂℙ¹; ℤ) ⟶ H_2(ℂℙ³; ℤ)` fails injectivity: under genuine
+identifications `eSec₂ : (ℤ × ℤ) ≃+ H_2(ℂℙ¹ × ℂℙ¹; ℤ)` and `eAmb₂ : H_2(ℂℙ³; ℤ) ≃+ ℤ`, it sends
+`(a, b) ↦ a + b`, mapping the two distinct ruling classes `eSec₂ (1, 0) ≠ eSec₂ (0, 1)` to the
+same ambient line class `1`. -/
 theorem exists_quadric_middle_dimension_sharpness :
-    ∃ (AmbCoh HypCoh SecHom AmbHom : ℕ → Type)
-      (instAmbCoh : ∀ k, AddCommGroup (AmbCoh k)) (instHypCoh : ∀ k, AddCommGroup (HypCoh k))
-      (instSecHom : ∀ k, AddCommGroup (SecHom k)) (instAmbHom : ∀ k, AddCommGroup (AmbHom k)),
-      let := instAmbCoh; let := instHypCoh; let := instSecHom; let := instAmbHom
-      ∃ (restrict : ∀ k : ℕ, AmbCoh k →+ HypCoh k)
-        (pushforward : ∀ k : ℕ, SecHom k →+ AmbHom k)
-        (eSec₂ : (ℤ × ℤ) ≃+ SecHom 2) (eAmb₂ : AmbHom 2 ≃+ ℤ),
-        HasComplementLefschetz 3 restrict ∧
-        HasSectionLefschetz 3 2 pushforward ∧
+    HasComplementLefschetz 3 quadricSegreEmbedding isProperMap_quadricSegreEmbedding ∧
+      HasSectionLefschetz 3 2 quadricSegreEmbedding ∧
+      ¬ Function.Injective (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+        quadricSegreEmbedding) ∧
+      ∃ (eSec₂ : (ℤ × ℤ) ≃+
+          ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).obj
+            (TopCat.of (ComplexProjectiveSpace 1 × ComplexProjectiveSpace 1)))
+        (eAmb₂ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).obj
+            (TopCat.of (ComplexProjectiveSpace 3)) ≃+ ℤ),
+        (∀ a b : ℤ, eAmb₂ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+          quadricSegreEmbedding (eSec₂ (a, b))) = a + b) ∧
         eSec₂ (1, 0) ≠ eSec₂ (0, 1) ∧
-        eAmb₂ (pushforward 2 (eSec₂ (1, 0))) = 1 ∧
-        eAmb₂ (pushforward 2 (eSec₂ (0, 1))) = 1 ∧
-        pushforward 2 (eSec₂ (1, 0)) = pushforward 2 (eSec₂ (0, 1)) := by
-  refine ⟨fun _ ↦ ℤ, fun _ ↦ ℤ, quadricSecHom, fun _ ↦ ℤ,
-    fun _ ↦ inferInstance, fun _ ↦ inferInstance,
-    instAddCommGroupQuadricSecHom, fun _ ↦ inferInstance,
-    fun _ ↦ AddMonoidHom.id ℤ, quadricPushforward,
-    AddEquiv.refl (ℤ × ℤ), AddEquiv.refl ℤ,
-    fun _ _ ↦ Function.bijective_id, ⟨by decide, fun k hk ↦ ?_⟩,
-    fun h ↦ one_ne_zero (congrArg Prod.fst h), rfl, rfl, rfl⟩
-  match k with
-  | 0 | 1 => exact Function.bijective_id
+        eAmb₂ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+          quadricSegreEmbedding (eSec₂ (1, 0))) = 1 ∧
+        eAmb₂ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+          quadricSegreEmbedding (eSec₂ (0, 1))) = 1 ∧
+        ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+          quadricSegreEmbedding (eSec₂ (1, 0)) =
+        ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+          quadricSegreEmbedding (eSec₂ (0, 1)) :=
+  ⟨hasComplementLefschetz_quadricSegreEmbedding, hasSectionLefschetz_quadricSegreEmbedding,
+    quadricSegre_middle_dimension_sharpness_core⟩
 
-/-- Concrete `[Nontrivial]` scheme witness for `IsBorelMooreExact` along the closed immersion
-`infinitySection ℚ : Spec ℚ ⟶ ℙ¹_ℚ`: the localization sequence `0 →+ ℤ →+ ℤ` (`∂ = 0`,
-`i_* = id_ℤ`) is Borel–Moore exact with injective fundamental-class pushforward. -/
-theorem exists_isBorelMooreExact_projectiveLine_rat :
-    Nontrivial (TauCeti.AlgebraicGeometry.projectiveLine ℚ) ∧
-      Nontrivial ℤ ∧
-      IsBorelMooreExact (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℚ)
-        (0 : PUnit →+ ℤ) (AddMonoidHom.id ℤ) := by
-  refine ⟨inferInstance, inferInstance, ⟨fun x ↦ ?_⟩⟩
-  simp only [AddMonoidHom.id_apply, AddMonoidHom.zero_apply, Set.mem_range, exists_const]
-  exact ⟨fun hx ↦ hx.symm, fun hx ↦ hx.symm⟩
+end SmoothQuadricSharpness
 
-/-- Negative `[Nontrivial]` scheme witness for `IsBorelMooreExact` along
-`infinitySection ℚ : Spec ℚ ⟶ ℙ¹_ℚ`: the pair `(0 : PUnit →+ ℤ, 0 : ℤ →+ ℤ)` is not Borel–Moore
-exact since `1 ∈ ker(0)` is not in `range(0)`. -/
-theorem exists_not_isBorelMooreExact_projectiveLine_rat :
-    Nontrivial (TauCeti.AlgebraicGeometry.projectiveLine ℚ) ∧
-      Nontrivial ℤ ∧
-      ¬ IsBorelMooreExact (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℚ)
-        (0 : PUnit →+ ℤ) (0 : ℤ →+ ℤ) := by
-  refine ⟨inferInstance, inferInstance, fun h ↦ ?_⟩
-  obtain ⟨y, hy⟩ := (h.exact (1 : ℤ)).mp rfl
-  exact one_ne_zero hy.symm
+/-! #### Concrete `ℙ¹_ℂ` localization witnesses along `infinitySection ℂ` -/
+
+section ProjectiveLineWitnesses
+
+/-- `TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ` is a morphism over `Spec ℂ`. -/
+instance instIsOverInfinitySectionComplex :
+    Scheme.Hom.IsOver (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ)
+      (Spec (.of ℂ)) where
+  comp_over := by
+    rw [TauCeti.AlgebraicGeometry.projectiveLine.infinitySection_over ℂ]
+    simp [specOverSpec_over]
+
+private noncomputable def projectiveLineComplexHomeomorph :
+    (TauCeti.AlgebraicGeometry.projectiveLine ℂ).Analytification ℂ ≃ₜ
+      TauCeti.ComplexProjectiveSpace 1 :=
+  (Scheme.Iso.analytificationHomeomorph
+      (projSymmetricAlgebraIsoProjectiveSpace (Pi.basisFun ℂ (Fin 2)))).trans
+    (complexProjectiveSpaceAnalytificationHomeomorph 1)
+
+private lemma pathConnectedSpace_spec_complex :
+    PathConnectedSpace ((Spec (.of ℂ)).Analytification ℂ) := by
+  let x₀ : (Spec (.of ℂ)).Analytification ℂ :=
+    Spec.analytificationEquivAlgHom.symm (AlgHom.id ℂ ℂ)
+  have : Subsingleton ((Spec (.of ℂ)).Analytification ℂ) :=
+    Spec.analytificationEquivAlgHom.injective.subsingleton
+  exact ⟨⟨x₀⟩, fun x y ↦ by rw [Subsingleton.elim x y]⟩
+
+private lemma pathConnectedSpace_projectiveLine_complex :
+    PathConnectedSpace ((TauCeti.AlgebraicGeometry.projectiveLine ℂ).Analytification ℂ) :=
+  projectiveLineComplexHomeomorph.symm.surjective.pathConnectedSpace
+    projectiveLineComplexHomeomorph.symm.continuous
+
+private lemma bijective_singularHomologyZero_of_pathConnected' {X Y : TopCat.{0}}
+    [PathConnectedSpace X] [PathConnectedSpace Y] (f : X ⟶ Y) :
+    Function.Bijective (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj ℤₘ).map f) := by
+  have hcomp := TauCeti.singularHomologyMap_singularHomology₀ε (C := ModuleCat.{0} ℤ) ℤₘ f
+  have hcompIso : IsIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj ℤₘ).map f ≫
+      Y.singularHomology₀ε ℤₘ) := by
+    rw [hcomp]
+    infer_instance
+  have hIso : IsIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj ℤₘ).map f) :=
+    IsIso.of_isIso_comp_right _ (Y.singularHomology₀ε ℤₘ)
+  exact (ConcreteCategory.isIso_iff_bijective _).mp hIso
+
+/-- **Concrete `ℙ¹_ℂ` localization witness (`k = 0`).** Along the genuine closed immersion
+`i = infinitySection ℂ : Spec ℂ ⟶ ℙ¹_ℂ`, the relative homology groups `H_0(ℙ¹_ℂ^{an}, {∞}; ℤ)`
+and `H_1(ℙ¹_ℂ^{an}, {∞}; ℤ)` both vanish and `i_* : H_0(Spec ℂ^{an}; ℤ) ⟶ H_0(ℙ¹_ℂ^{an}; ℤ)` is
+bijective (hence injective by `injective_closedImmersion_pushforward_of_subsingleton_relative`). -/
+theorem infinitySection_complex_localization_zero :
+    Limits.IsZero ((closedImmersionTopPair
+        (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ)).singularHomology
+          (C := ModuleCat.{0} ℤ) ℤₘ 0) ∧
+      Limits.IsZero ((closedImmersionTopPair
+        (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ)).singularHomology
+          (C := ModuleCat.{0} ℤ) ℤₘ 1) ∧
+      Function.Bijective (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj ℤₘ).map
+        (closedImmersionAnalytificationHom
+          (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ))) := by
+  let i := TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ
+  let P := closedImmersionTopPair i
+  have := pathConnectedSpace_spec_complex
+  have := pathConnectedSpace_projectiveLine_complex
+  have h0bij : Function.Bijective
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj ℤₘ).map
+        (closedImmersionAnalytificationHom i)) :=
+    bijective_singularHomologyZero_of_pathConnected' (closedImmersionAnalytificationHom i)
+  have h0zero : Limits.IsZero (P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ 0) :=
+    P.isZero_singularHomology_zero_of_epi ℤₘ ((ModuleCat.epi_iff_surjective _).mpr h0bij.surjective)
+  have h1amb : Limits.IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj ℤₘ).obj
+      (TopCat.of ((TauCeti.AlgebraicGeometry.projectiveLine ℂ).Analytification ℂ))) :=
+    (TauCeti.ComplexProjectiveSpace.isZero_singularHomology_of_odd (n := 1) ℤₘ ⟨0, rfl⟩).of_iso
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj ℤₘ).mapIso
+        (TopCat.isoOfHomeo projectiveLineComplexHomeomorph))
+  have h1epi : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ 1) := by
+    have : Subsingleton (((TopCat.toSSet.obj P.fst).homology
+        (C := ModuleCat.{0} ℤ) ℤₘ 1 : ModuleCat.{0} ℤ)) :=
+      ModuleCat.subsingleton_of_isZero h1amb
+    exact (ModuleCat.epi_iff_surjective _).mpr fun y ↦ ⟨0, Subsingleton.elim _ y⟩
+  have h0mono : Mono (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ 0) :=
+    (ModuleCat.mono_iff_injective _).mpr h0bij.injective
+  have h1zero : Limits.IsZero (P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ 1) :=
+    P.isZero_singularHomology_of_epi_of_mono ℤₘ rfl h1epi h0mono
+  exact ⟨h0zero, h1zero, h0bij⟩
+
+/-- **Concrete `ℙ¹_ℂ` non-vanishing witness (`k = 2`).** Along
+`i = infinitySection ℂ : Spec ℂ ⟶ ℙ¹_ℂ`, the fundamental class of `ℙ¹_ℂ` produces a nontrivial
+relative group `H_2(ℙ¹_ℂ^{an}, {∞}; ℤ)` and the pushforward
+`i_* : H_2(Spec ℂ^{an}; ℤ) ⟶ H_2(ℙ¹_ℂ^{an}; ℤ)` is not surjective. -/
+theorem infinitySection_complex_not_surjective_two :
+    Nontrivial (((closedImmersionTopPair
+        (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ)).singularHomology
+          (C := ModuleCat.{0} ℤ) ℤₘ 2 : ModuleCat.{0} ℤ)) ∧
+      ¬ Function.Surjective (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+        (closedImmersionAnalytificationHom
+          (TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ))) := by
+  let i := TauCeti.AlgebraicGeometry.projectiveLine.infinitySection ℂ
+  let P := closedImmersionTopPair i
+  have : Nonempty ((Spec (.of ℂ)).Analytification ℂ) :=
+    ⟨Spec.analytificationEquivAlgHom.symm (AlgHom.id ℂ ℂ)⟩
+  have : Subsingleton ((Spec (.of ℂ)).Analytification ℂ) :=
+    Spec.analytificationEquivAlgHom.injective.subsingleton
+  let ePt : TopCat.of ((Spec (.of ℂ)).Analytification ℂ) ≅
+      TopCat.of (TauCeti.ComplexProjectiveSpace 0) :=
+    TopCat.isoOfHomeo
+      { toFun := fun _ ↦ Classical.arbitrary _
+        invFun := fun _ ↦ Classical.arbitrary _
+        left_inv := fun _ ↦ Subsingleton.elim _ _
+        right_inv := fun _ ↦ Subsingleton.elim _ _
+        continuous_toFun := continuous_const
+        continuous_invFun := continuous_const }
+  have hsrcZero : Limits.IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).obj
+      (TopCat.of ((Spec (.of ℂ)).Analytification ℂ))) :=
+    (TauCeti.ComplexProjectiveSpace.isZero_singularHomology_of_lt (n := 0) ℤₘ (by decide)).of_iso
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).mapIso ePt)
+  have : Subsingleton (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).obj P.snd) :=
+    ModuleCat.subsingleton_of_isZero hsrcZero
+  let eAmb : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).obj
+      (TopCat.of ((TauCeti.AlgebraicGeometry.projectiveLine ℂ).Analytification ℂ)) ≅ ℤₘ :=
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).mapIso
+      (TopCat.isoOfHomeo projectiveLineComplexHomeomorph)) ≪≫
+    TauCeti.ComplexProjectiveSpace.singularHomologyIso (n := 1) (A := ModuleCat.{0} ℤ) ℤₘ
+      (i := 1) le_rfl
+  have hnotSurj : ¬ Function.Surjective
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj ℤₘ).map
+        (closedImmersionAnalytificationHom i)) := by
+    intro hsurj
+    obtain ⟨x, hx⟩ := hsurj (eAmb.inv (1 : ℤ))
+    have h0 : eAmb.inv (1 : ℤ) = 0 := by
+      rw [← hx, Subsingleton.elim x 0, map_zero]
+    have h1 : (1 : ℤ) = 0 := by
+      have := congrArg eAmb.hom h0
+      simp at this
+    exact one_ne_zero h1
+  have hrelNontriv : Nontrivial ((P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ 2 :
+      ModuleCat.{0} ℤ)) := by
+    by_contra hnot
+    have : Subsingleton ((P.singularHomology (C := ModuleCat.{0} ℤ) ℤₘ 2 : ModuleCat.{0} ℤ)) :=
+      not_nontrivial_iff_subsingleton.mp hnot
+    have hepi : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) ℤₘ 2) :=
+      P.epi_homologyMap_map_of_isZero ℤₘ (ModuleCat.isZero_of_subsingleton _)
+    exact hnotSurj ((ModuleCat.epi_iff_surjective _).mp hepi)
+  exact ⟨hrelNontriv, hnotSurj⟩
+
+end ProjectiveLineWitnesses
 
 end StratifiedLefschetz
 

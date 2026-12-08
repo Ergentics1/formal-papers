@@ -48,7 +48,7 @@ filtrations (requiring neither completeness nor right-continuity of the filtrati
   `MeasureTheory.Supermartingale.mul_lintegral_iSup_upcrossings_dyadic_le`,
   `MeasureTheory.Supermartingale.ae_iSup_upcrossings_dyadic_lt_top`,
   `MeasureTheory.Supermartingale.mul_measure_exists_dyadic_ge_le`,
-  `MeasureTheory.Supermartingale.mul_measure_exists_gt_le`,
+  `MeasureTheory.Supermartingale.mul_measure_exists_gt_le_of_rightContinuous`,
   `MeasureTheory.Supermartingale.ae_bddAbove_dyadic_of_nonneg`,
   `MeasureTheory.Supermartingale.ae_bddAbove_of_nonneg_of_rightContinuous`,
   `MeasureTheory.Supermartingale.ae_exists_tendsto_atTop_of_nonneg_of_rightContinuous`,
@@ -714,7 +714,7 @@ private lemma rightContinuous_le_of_dyadic_le {f : ℝ≥0 → ℝ} {M : ℝ}
 /-- **Continuous-time Ville maximal inequality** for a right-continuous nonnegative supermartingale
 on a finite measure space:
 `(ε : ℝ≥0∞) * P {ω | ∃ t : ℝ≥0, (ε : ℝ) < V t ω} ≤ ENNReal.ofReal (∫ ω, V 0 ω ∂P)`. -/
-theorem Supermartingale.mul_measure_exists_gt_le [IsFiniteMeasure P]
+theorem Supermartingale.mul_measure_exists_gt_le_of_rightContinuous [IsFiniteMeasure P]
     {V : ℝ≥0 → Ω → ℝ} (hV : Supermartingale V ℱ P)
     (hV0 : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, 0 ≤ V t ω)
     (hVrc : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, ContinuousWithinAt (V · ω) (Set.Ici t) t) (ε : ℝ≥0) :

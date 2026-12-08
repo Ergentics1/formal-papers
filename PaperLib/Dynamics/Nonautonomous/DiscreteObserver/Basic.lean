@@ -950,17 +950,18 @@ theorem isObserverLmiSolution_feasible
     nlinarith [sq_nonneg (Real.sqrt p₀ * ‖x‖ - (‖H‖ / Real.sqrt p₀) * ‖y‖)]
   exact ⟨hP_pos, hμ_pos, hobs, hperf⟩
 
-/-- **Existence and gain scaling of observer LMI solutions under left-invertible output**:
-when `0 < α < 1` and `C` admits a left inverse `K` (`K * C = 1`), there exist `p₀ > 0`
-(independent of `H`) and an $\ell_\infty$-gain observer LMI solution `(P, Z, μ)` satisfying
-`√μ = (1 / √p₀) * ‖H‖` whenever `H ≠ 0`, and `√μ ≤ (1 / √p₀) * (‖H‖ + 1)` in general. -/
+/-- **Existence and uniform gain scaling of observer LMI solutions under left-invertible output**:
+when `0 < α < 1` and `C` admits a left inverse `K` (`K * C = 1`), there exist `p₀ > 0` and
+matrices `(P, Z)` (independent of `q` and `H`) such that for every finite index type `q` and every
+performance matrix `H : Matrix q n ℝ`, there exists `μ` making `(P, Z, μ)` an $\ell_\infty$-gain
+observer LMI solution with `√μ = (1 / √p₀) * ‖H‖` whenever `H ≠ 0`, and
+`√μ ≤ (1 / √p₀) * (‖H‖ + 1)` in general. -/
 theorem exists_observerLmiSolution_of_leftInverse
-    {n m p q : Type*} [Fintype n] [DecidableEq n] [Finite m] [DecidableEq m]
-    [Fintype p] [Fintype q] [DecidableEq q]
+    {n m p : Type*} [Fintype n] [DecidableEq n] [Finite m] [DecidableEq m] [Fintype p]
     {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
     (A : Matrix n n ℝ) (B : Matrix n m ℝ) (C : Matrix p n ℝ) (D : Matrix p m ℝ)
-    (H : Matrix q n ℝ) (hC : ∃ K : Matrix n p ℝ, K * C = 1) :
-    ∃ p₀ > 0, ∃ P Z μ,
+    (hC : ∃ K : Matrix n p ℝ, K * C = 1) :
+    ∃ p₀ > 0, ∃ P Z, ∀ {q : Type*} [Fintype q] [DecidableEq q] (H : Matrix q n ℝ), ∃ μ,
       IsObserverLmiSolution α A B C D H P Z μ ∧
       (H ≠ 0 → Real.sqrt μ = (1 / Real.sqrt p₀) * ‖H‖) ∧
       Real.sqrt μ ≤ (1 / Real.sqrt p₀) * (‖H‖ + 1) := by
@@ -970,13 +971,14 @@ theorem exists_observerLmiSolution_of_leftInverse
   let p₀ : ℝ := α / (‖A * K * D - B‖ ^ 2 + 1)
   have hden_pos : 0 < ‖A * K * D - B‖ ^ 2 + 1 := by positivity
   have hp₀ : 0 < p₀ := div_pos hα₀ hden_pos
+  refine ⟨p₀, hp₀, observerFeasibleP α A B D K, observerFeasibleZ α A B D K,
+    fun {q} _ _ H ↦ ?_⟩
   have hexact : H ≠ 0 →
       Real.sqrt (observerFeasibleMu α A B D H K) = (1 / Real.sqrt p₀) * ‖H‖ := fun hH ↦ by
     simp only [observerFeasibleMu_def, ite_eq_right hH]
     rw [Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
     ring
-  refine ⟨p₀, hp₀, observerFeasibleP α A B D K, observerFeasibleZ α A B D K,
-    observerFeasibleMu α A B D H K, isObserverLmiSolution_feasible hα₀ hα₁ A B C D H hKC,
+  refine ⟨observerFeasibleMu α A B D H K, isObserverLmiSolution_feasible hα₀ hα₁ A B C D H hKC,
     hexact, ?_⟩
   by_cases hH : H = 0
   · have hmu0 : observerFeasibleMu α A B D H K = 1 / p₀ := by

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Probability.RandomMatrixUniversality.GueTridiagonalLaw
 public import PaperLib.Probability.RandomMatrixUniversality.WignerEnsemble
 public import Mathlib.LinearAlgebra.Vandermonde
 
@@ -321,14 +322,6 @@ theorem measurePreserving_gueConj {N : ℕ} (hN : 0 < N)
         rfl
     _ = gaussianMatrixMeasure N := by rw [stdGaussian_map L, hback]
 
-/-- Two Hermitian matrices with the same characteristic polynomial have the same ordered
-eigenvalues. -/
-theorem eigenvalues₀_eq_of_charpoly_eq {N : ℕ} {A B : Matrix (Fin N) (Fin N) ℂ}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) (hchar : A.charpoly = B.charpoly) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  have h1 := hA.sort_roots_charpoly_eq_eigenvalues₀; rw [hchar] at h1
-  exact List.ofFn_inj.mp (h1.symm.trans hB.sort_roots_charpoly_eq_eigenvalues₀)
-
 private lemma charpoly_conj_unitary {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
     (A : Matrix (Fin N) (Fin N) ℂ) :
     ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).charpoly =
@@ -519,7 +512,7 @@ instance isProbabilityMeasure_stdGaussPi (ι : Type*) [Fintype ι] :
 variable {ι : Type*} [Fintype ι]
 
 /-- One-dimensional Gaussian heat kernel of variance `t`. -/
-def heatKernel1D (t u : ℝ) : ℝ :=
+private def heatKernel1D (t u : ℝ) : ℝ :=
   (Real.sqrt (2 * Real.pi * t))⁻¹ * Real.exp (-(u ^ 2) / (2 * t))
 
 /-- Product Gaussian heat kernel of variance `t` on `ι → ℝ`. -/

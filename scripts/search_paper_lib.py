@@ -3901,7 +3901,7 @@ def _print_modules(
       else:
         cap_mg = len(megas_l) if max_decls == 0 else min(8, len(megas_l))
         mg_s = ", ".join(
-            f"{mg['theorem']} ({'direct' if mg.get('direct') else f"via {mg['module']}"})"
+            f"{mg['theorem']} ({'direct' if mg.get('direct') else 'via ' + str(mg['module'])})"
             for mg in megas_l[:cap_mg]
         )
         if len(megas_l) > cap_mg:

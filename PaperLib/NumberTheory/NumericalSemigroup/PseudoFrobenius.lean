@@ -27,8 +27,8 @@ and Wilf's inequality and open conjecture `AddSubmonoid.WilfConjecture`.
 - `AddSubmonoid.embeddingDimension`, `AddSubmonoid.lengthSet`, `AddSubmonoid.minimalLength`,
   `AddSubmonoid.IsHomogeneousNumerical`: embedding dimension `e(S)`, minimal-generator
   factorization length sets, minimal length `m_S(s)`, and homogeneity of a numerical semigroup.
-- `AddSubmonoid.IsClosedUnderAffineMap`, `AddSubmonoid.IsClosedUnderAffine`: closure of nonzero
-  elements under affine maps `x ↦ α x + β`.
+- `AddSubmonoid.IsClosedUnderAffineMap`, `AddSubmonoid.IsClosedUnderAffine`: invariance of nonzero
+  elements under nontrivial affine maps `x ↦ α x + β` (`0 < α`, `(α, β) ≠ (1, 0)`).
 - `AddSubmonoid.SemigroupLE`, `AddSubmonoid.semigroupMaximals`,
   `AddSubmonoid.pseudoFrobeniusSet`, `AddSubmonoid.numericalType`,
   `AddSubmonoid.pseudoFrobeniusSet_eq_image_semigroupMaximals_aperySet`: semigroup order `≤_S`,
@@ -52,19 +52,19 @@ section SelmerFormulas
 
 private lemma sSup_aperySet_mem {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) {d : ℕ}
     (hd_pos : 0 < d) : sSup (S.aperySet d) ∈ S.aperySet d :=
-  Nat.sSup_mem ⟨0, zero_mem_aperySet S hd_pos⟩ (hS.finite_aperySet d).bddAbove
+  Nat.sSup_mem ⟨0, zero_mem_aperySet hd_pos.ne'⟩ (hS.finite_aperySet (n := d)).bddAbove
 
 private lemma sSup_aperySet_eq_max' {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) {d : ℕ}
     (hd_pos : 0 < d) :
     sSup (S.aperySet d) =
-      (hS.finite_aperySet d).toFinset.max' ⟨0, by simp [zero_mem_aperySet S hd_pos]⟩ := by
-  have hne_fin : (hS.finite_aperySet d).toFinset.Nonempty :=
-    ⟨0, by simp [zero_mem_aperySet S hd_pos]⟩
+      (hS.finite_aperySet (n := d)).toFinset.max' ⟨0, by simp [zero_mem_aperySet hd_pos.ne']⟩ := by
+  have hne_fin : (hS.finite_aperySet (n := d)).toFinset.Nonempty :=
+    ⟨0, by simp [zero_mem_aperySet hd_pos.ne']⟩
   apply le_antisymm
-  · exact csSup_le ⟨0, zero_mem_aperySet S hd_pos⟩ fun x hx ↦
-      Finset.le_max' _ _ ((hS.finite_aperySet d).mem_toFinset.mpr hx)
-  · exact le_csSup (hS.finite_aperySet d).bddAbove
-      ((hS.finite_aperySet d).mem_toFinset.mp (Finset.max'_mem _ hne_fin))
+  · exact csSup_le ⟨0, zero_mem_aperySet hd_pos.ne'⟩ fun x hx ↦
+      Finset.le_max' _ _ ((hS.finite_aperySet (n := d)).mem_toFinset.mpr hx)
+  · exact le_csSup (hS.finite_aperySet (n := d)).bddAbove
+      ((hS.finite_aperySet (n := d)).mem_toFinset.mp (Finset.max'_mem _ hne_fin))
 
 /-- **Selmer's Frobenius formula**: for any numerical semigroup `S` (including `⊤`) and positive
 element `d ∈ S`, `S.numericalFrobenius = sSup (S.aperySet d) - d` in `ℤ`. -/
@@ -87,7 +87,7 @@ theorem numericalFrobenius_eq_sSup_aperySet_sub {S : AddSubmonoid ℕ}
       refine ⟨mem_of_numericalFrobenius_lt hS (by omega), fun _ ↦ ?_⟩
       simpa using numericalFrobenius_toNat_notMem hS htop
     have hm_le : S.numericalFrobenius.toNat + d ≤ sSup (S.aperySet d) :=
-      le_csSup (hS.finite_aperySet d).bddAbove hm_mem
+      le_csSup (hS.finite_aperySet (n := d)).bddAbove hm_mem
     have hsup_mem : sSup (S.aperySet d) ∈ S.aperySet d := sSup_aperySet_mem hS hd_pos
     have hsub_not : sSup (S.aperySet d) - d ∉ S :=
       (mem_aperySet_iff_sub.mp hsup_mem).2 (by omega)
@@ -102,14 +102,14 @@ theorem numericalFrobenius_eq_sSup_aperySet_sub {S : AddSubmonoid ℕ}
 theorem numericalFrobenius_eq_max'_aperySet_sub {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     S.numericalFrobenius =
-      (((hS.finite_aperySet d).toFinset.max' ⟨0, by simp [zero_mem_aperySet S hd_pos]⟩ : ℕ) : ℤ) -
-        d := by
+      (((hS.finite_aperySet (n := d)).toFinset.max'
+          ⟨0, by simp [zero_mem_aperySet hd_pos.ne']⟩ : ℕ) : ℤ) - d := by
   rw [← sSup_aperySet_eq_max' hS hd_pos]
   exact numericalFrobenius_eq_sSup_aperySet_sub hS hd hd_pos
 
 private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalGaps ≃ Σ w : (hS.finite_aperySet d).toFinset, Fin (w.1 / d) := by
+    S.numericalGaps ≃ Σ w : (hS.finite_aperySet (n := d)).toFinset, Fin (w.1 / d) := by
   classical
   let w_of : ℕ → ℕ := fun g ↦ (hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩
   have hw_mem : ∀ g, w_of g ∈ S.aperySet d := fun g ↦
@@ -135,7 +135,7 @@ private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeric
     obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hle).mp (hw_mod g)
     have hgS : g ∈ S := by
       rw [show g = w_of g + d * k by omega, mul_comm d k]
-      exact S.add_mem (hw_mem g).1 (S.nsmul_mem hd k)
+      exact S.add_mem (aperySet_subset (hw_mem g)) (S.nsmul_mem hd k)
     exact hg hgS
   have hdiv_lt : ∀ g ∈ S.numericalGaps, g / d < w_of g / d := fun g hg ↦ by
     have hlt := hg_lt_w g hg
@@ -147,12 +147,12 @@ private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeric
       omega
   refine
     { toFun := fun g ↦
-        ⟨⟨w_of g.1, (hS.finite_aperySet d).mem_toFinset.mpr (hw_mem g.1)⟩,
+        ⟨⟨w_of g.1, (hS.finite_aperySet (n := d)).mem_toFinset.mpr (hw_mem g.1)⟩,
           ⟨g.1 / d, hdiv_lt g.1 g.2⟩⟩
       invFun := fun p ↦ ⟨p.2.1 * d + p.1.1 % d, by
         rw [mem_numericalGaps]
         intro hmem
-        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet d).mem_toFinset.mp p.1.2
+        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp p.1.2
         have hleast := (mem_aperySet_iff_isLeast hd hd_pos).mp hw_ap
         have hmod : p.2.1 * d + p.1.1 % d ≡ p.1.1 [MOD d] := by
           simp [Nat.ModEq, Nat.add_mod]
@@ -170,7 +170,7 @@ private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeric
         rw [← hmod, mul_comm]
         exact Nat.div_add_mod g.1 d
       right_inv := fun ⟨⟨w, hw⟩, ⟨q, hq⟩⟩ ↦ by
-        have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet d).mem_toFinset.mp hw
+        have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp hw
         have hmod : (q * d + w % d) % d = w % d := by simp [Nat.add_mod]
         have hfin : (⟨(q * d + w % d) % d, Nat.mod_lt _ hd_pos⟩ : Fin d) =
             hS.aperySetEquivFin hd hd_pos ⟨w, hw_ap⟩ := by
@@ -190,35 +190,36 @@ private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeric
 `0 < d`, `S.numericalGenus = ∑ w ∈ Ap(S, d), w / d`. -/
 theorem numericalGenus_eq_sum_aperySet_div {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalGenus = ∑ w ∈ (hS.finite_aperySet d).toFinset, w / d := by
+    S.numericalGenus = ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d := by
   rw [numericalGenus_def, ← Nat.card_coe_set_eq,
     Nat.card_congr (aperyGapEquiv hS hd hd_pos), Nat.card_eq_fintype_card, Fintype.card_sigma]
   simp only [Fintype.card_fin]
-  exact Finset.sum_coe_sort (hS.finite_aperySet d).toFinset fun w ↦ w / d
+  exact Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w / d
 
 /-- Natural-number form of **Selmer's genus formula**: for any numerical semigroup `S` and `d ∈ S`
 with `0 < d`, `2 * d * g(S) + d * (d - 1) = 2 * ∑ w ∈ Ap(S, d), w`. -/
 theorem two_mul_mul_numericalGenus_add {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    2 * d * S.numericalGenus + d * (d - 1) = 2 * ∑ w ∈ (hS.finite_aperySet d).toFinset, w := by
-  have hdiv : ∀ w ∈ (hS.finite_aperySet d).toFinset, d * (w / d) + w % d = w :=
+    2 * d * S.numericalGenus + d * (d - 1) =
+      2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
+  have hdiv : ∀ w ∈ (hS.finite_aperySet (n := d)).toFinset, d * (w / d) + w % d = w :=
     fun w _ ↦ Nat.div_add_mod w d
   have hsum_w :
-      d * ∑ w ∈ (hS.finite_aperySet d).toFinset, w / d +
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d =
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w := by
+      d * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d +
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl hdiv
   have hsum_mod :
-      2 * ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d = d * (d - 1) := by
-    let eFin : (hS.finite_aperySet d).toFinset ≃ Fin d :=
-      (Equiv.subtypeEquivRight fun _ ↦ (hS.finite_aperySet d).mem_toFinset).trans
+      2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d = d * (d - 1) := by
+    let eFin : (hS.finite_aperySet (n := d)).toFinset ≃ Fin d :=
+      (Equiv.subtypeEquivRight fun _ ↦ (hS.finite_aperySet (n := d)).mem_toFinset).trans
         (hS.aperySetEquivFin hd hd_pos)
     have hsort :
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d =
-          ∑ w : (hS.finite_aperySet d).toFinset, w.1 % d :=
-      (Finset.sum_coe_sort (hS.finite_aperySet d).toFinset fun w ↦ w % d).symm
-    have hfin : ∑ w : (hS.finite_aperySet d).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
+          ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d :=
+      (Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w % d).symm
+    have hfin : ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
       refine Fintype.sum_equiv eFin _ _ fun x ↦ ?_
       simp [eFin]
     rw [hsort, hfin, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) d,
@@ -231,10 +232,10 @@ theorem two_mul_mul_numericalGenus_add {S : AddSubmonoid ℕ} (hS : S.IsNumerica
 theorem numericalGenus_cast_rat_eq {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     (S.numericalGenus : ℚ) =
-      (∑ w ∈ (hS.finite_aperySet d).toFinset, (w : ℚ)) / (d : ℚ) - ((d : ℚ) - 1) / 2 := by
+      (∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, (w : ℚ)) / (d : ℚ) - ((d : ℚ) - 1) / 2 := by
   have hmul :
       ((2 * d * S.numericalGenus + d * (d - 1) : ℕ) : ℚ) =
-        ((2 * ∑ w ∈ (hS.finite_aperySet d).toFinset, w : ℕ) : ℚ) := by
+        ((2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w : ℕ) : ℚ) := by
     rw [two_mul_mul_numericalGenus_add hS hd hd_pos]
   have hd_le : 1 ≤ d := hd_pos
   have hd0 : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
@@ -473,7 +474,7 @@ theorem isHomogeneousNumerical_iff_subsingleton :
   · rintro ⟨l, -, huniq⟩ a ha b hb
     exact (huniq a ha).trans (huniq b hb).symm
   · intro hsub
-    obtain ⟨l, hl⟩ := S.lengthSet_nonempty_iff.mpr hω.1
+    obtain ⟨l, hl⟩ := S.lengthSet_nonempty_iff.mpr (aperySet_subset hω)
     exact ⟨l, hl, fun k hk ↦ hsub hk hl⟩
 
 variable {S}
@@ -489,7 +490,7 @@ theorem IsHomogeneousNumerical.unique_length (h : S.IsHomogeneousNumerical) {ω 
 theorem IsHomogeneousNumerical.eq_minimalLength (h : S.IsHomogeneousNumerical) {ω l : ℕ}
     (hω : ω ∈ S.aperySet S.numericalMultiplicity) (hl : l ∈ S.lengthSet ω) :
     l = S.minimalLength ω :=
-  h.unique_length hω hl (minimalLength_mem_lengthSet hω.1)
+  h.unique_length hω hl (minimalLength_mem_lengthSet (aperySet_subset hω))
 
 /-- In a homogeneous numerical semigroup, `S.lengthSet ω = {S.minimalLength ω}` for all
 `ω ∈ Ap(S, m(S))`. -/
@@ -498,7 +499,7 @@ theorem IsHomogeneousNumerical.lengthSet_eq_singleton (h : S.IsHomogeneousNumeri
     S.lengthSet ω = {S.minimalLength ω} := by
   ext l
   rw [Set.mem_singleton_iff]
-  exact ⟨h.eq_minimalLength hω, fun hl ↦ hl ▸ minimalLength_mem_lengthSet hω.1⟩
+  exact ⟨h.eq_minimalLength hω, fun hl ↦ hl ▸ minimalLength_mem_lengthSet (aperySet_subset hω)⟩
 
 /-- The full semigroup `⊤ : AddSubmonoid ℕ` is homogeneous. -/
 theorem isHomogeneousNumerical_top : (⊤ : AddSubmonoid ℕ).IsHomogeneousNumerical := by
@@ -512,20 +513,43 @@ section AffineClosure
 
 variable (S : AddSubmonoid ℕ)
 
-/-- An additive submonoid `S ≤ ℕ` is *closed under the affine map* `x ↦ α * x + β` (`0 < α`,
-`β : ℤ`) if for every nonzero `s ∈ S`, `α * s + β` is represented by an element of `S`. -/
+/-- An additive submonoid `S ≤ ℕ` is *closed (invariant) under the nontrivial affine map*
+`x ↦ α * x + β` (`0 < α`, `(α, β) ≠ (1, 0)`, `β : ℤ`) if for every nonzero `x : ℕ`, `x ∈ S` if
+and only if `α * x + β` is represented by an element of `S` (combining forward closure
+`S \ {0} → S` with backward invariance on `ℕ \ {0}`). -/
 def IsClosedUnderAffineMap (α : ℕ) (β : ℤ) : Prop :=
-  0 < α ∧ ∀ s ∈ S, s ≠ 0 → ∃ t ∈ S, (t : ℤ) = (α : ℤ) * (s : ℤ) + β
+  0 < α ∧ (α ≠ 1 ∨ β ≠ 0) ∧
+    ∀ x : ℕ, x ≠ 0 → (x ∈ S ↔ ∃ t ∈ S, (t : ℤ) = (α : ℤ) * (x : ℤ) + β)
 
 /-- Characterization of `AddSubmonoid.IsClosedUnderAffineMap`. -/
 @[simp, grind =]
 theorem isClosedUnderAffineMap_iff {S : AddSubmonoid ℕ} {α : ℕ} {β : ℤ} :
     S.IsClosedUnderAffineMap α β ↔
-      0 < α ∧ ∀ s ∈ S, s ≠ 0 → ∃ t ∈ S, (t : ℤ) = (α : ℤ) * (s : ℤ) + β :=
+      0 < α ∧ (α ≠ 1 ∨ β ≠ 0) ∧
+        ∀ x : ℕ, x ≠ 0 → (x ∈ S ↔ ∃ t ∈ S, (t : ℤ) = (α : ℤ) * (x : ℤ) + β) :=
   Iff.rfl
 
-/-- An additive submonoid `S ≤ ℕ` is *closed under an affine map* if there exist `0 < α` and
-`β : ℤ` witnessing `S.IsClosedUnderAffineMap α β`. -/
+/-- No additive submonoid `S ≤ ℕ` is closed under the trivial identity affine map `x ↦ x`. -/
+theorem not_isClosedUnderAffineMap_one_zero : ¬ S.IsClosedUnderAffineMap 1 0 := by
+  rintro ⟨-, hne, -⟩
+  simp at hne
+
+/-- Forward-closure projection for `AddSubmonoid.IsClosedUnderAffineMap`: every nonzero `s ∈ S`
+maps to an element of `S`. -/
+theorem IsClosedUnderAffineMap.mem_image {S : AddSubmonoid ℕ} {α : ℕ} {β : ℤ}
+    (h : S.IsClosedUnderAffineMap α β) {s : ℕ} (hs : s ∈ S) (hs0 : s ≠ 0) :
+    ∃ t ∈ S, (t : ℤ) = (α : ℤ) * (s : ℤ) + β :=
+  (h.2.2 s hs0).mp hs
+
+/-- Backward-invariance projection for `AddSubmonoid.IsClosedUnderAffineMap`: any nonzero `x : ℕ`
+whose affine image lies in `S` belongs to `S`. -/
+theorem IsClosedUnderAffineMap.mem_of_image {S : AddSubmonoid ℕ} {α : ℕ} {β : ℤ}
+    (h : S.IsClosedUnderAffineMap α β) {x t : ℕ} (hx0 : x ≠ 0) (ht : t ∈ S)
+    (heq : (t : ℤ) = (α : ℤ) * (x : ℤ) + β) : x ∈ S :=
+  (h.2.2 x hx0).mpr ⟨t, ht, heq⟩
+
+/-- An additive submonoid `S ≤ ℕ` is *closed under a nontrivial affine map* if there exist
+`α : ℕ` and `β : ℤ` witnessing `S.IsClosedUnderAffineMap α β`. -/
 def IsClosedUnderAffine (S : AddSubmonoid ℕ) : Prop :=
   ∃ (α : ℕ) (β : ℤ), S.IsClosedUnderAffineMap α β
 
@@ -542,9 +566,9 @@ theorem IsClosedUnderAffineMap.isClosedUnderAffine {S : AddSubmonoid ℕ} {α : 
 
 /-- The full semigroup `⊤ : AddSubmonoid ℕ` is closed under `x ↦ x + 1`. -/
 theorem isClosedUnderAffineMap_top : (⊤ : AddSubmonoid ℕ).IsClosedUnderAffineMap 1 1 :=
-  ⟨one_pos, fun s _ _ ↦ ⟨s + 1, trivial, by omega⟩⟩
+  ⟨one_pos, Or.inr one_ne_zero, fun x _ ↦ ⟨fun _ ↦ ⟨x + 1, trivial, by omega⟩, fun _ ↦ trivial⟩⟩
 
-/-- The full semigroup `⊤ : AddSubmonoid ℕ` is closed under an affine map. -/
+/-- The full semigroup `⊤ : AddSubmonoid ℕ` is closed under a nontrivial affine map. -/
 theorem isClosedUnderAffine_top : (⊤ : AddSubmonoid ℕ).IsClosedUnderAffine :=
   isClosedUnderAffineMap_top.isClosedUnderAffine
 
@@ -689,9 +713,9 @@ theorem pos_of_mem_pseudoFrobeniusSet (hS : S.IsNumericalSemigroup) (hne : S ≠
       by_contra hw0
       have h0 : w = 0 := by omega
       simp [h0] at hw_mod1
-    have hm_le_w : m ≤ w := numericalMultiplicity_le hw_ap.1 hw_pos
+    have hm_le_w : m ≤ w := numericalMultiplicity_le (aperySet_subset hw_ap) hw_pos
     have hsub_not : w - m ∉ S := (mem_aperySet_iff_sub.mp hw_ap).2 hm_le_w
-    obtain ⟨t, htS, ht⟩ := hx.2 w hw_ap.1 hw_pos.ne'
+    obtain ⟨t, htS, ht⟩ := hx.2 w (aperySet_subset hw_ap) hw_pos.ne'
     have htw : t = w - m := by omega
     exact hsub_not (htw ▸ htS)
   · rcases eq_or_lt_of_le hxle with rfl | hxneg
@@ -788,7 +812,7 @@ theorem pseudoFrobeniusSet_eq_image_semigroupMaximals_aperySet {S : AddSubmonoid
       omega
     rw [mem_aperySet_iff] at hu_not
     push Not at hu_not
-    obtain ⟨t, htS, ht_eq⟩ := hu_not (S.add_mem hω_ap.1 hsS)
+    obtain ⟨t, htS, ht_eq⟩ := hu_not (S.add_mem (aperySet_subset hω_ap) hsS)
     exact ⟨t, htS, by omega⟩
 
 end SemigroupOrderAndPseudoFrobenius
@@ -1108,6 +1132,99 @@ theorem not_isWilfNumerical_closure_two_four :
     rw [isNumericalSemigroup_closure_pair_iff]
     decide
   exact hnot h.1
+
+/-- Positive affine-invariance witness: `⟨2, 3⟩` is invariant under `x ↦ 2 * x - 1`. -/
+theorem isClosedUnderAffineMap_closure_two_three :
+    (closure ({2, 3} : Set ℕ)).IsClosedUnderAffineMap 2 (-1) := by
+  refine ⟨by decide, Or.inl (by decide), fun x hx0 ↦ ?_⟩
+  rw [mem_closure_two_three_iff]
+  constructor
+  · intro hx
+    exact ⟨2 * x - 1, (mem_closure_two_three_iff _).mpr (Or.inr (by omega)), by omega⟩
+  · rintro ⟨t, ht, hteq⟩
+    rw [mem_closure_two_three_iff] at ht
+    omega
+
+/-- Positive witness: `⟨2, 3⟩` is closed under a nontrivial affine map. -/
+theorem isClosedUnderAffine_closure_two_three :
+    (closure ({2, 3} : Set ℕ)).IsClosedUnderAffine :=
+  isClosedUnderAffineMap_closure_two_three.isClosedUnderAffine
+
+/-- Positive affine-invariance witness: `⟨3, 4, 5⟩` is invariant under `x ↦ 2 * x - 3`. -/
+theorem isClosedUnderAffineMap_closure_three_four_five :
+    (closure ({3, 4, 5} : Set ℕ)).IsClosedUnderAffineMap 2 (-3) := by
+  refine ⟨by decide, Or.inl (by decide), fun x hx0 ↦ ?_⟩
+  rw [mem_closure_three_four_five_iff]
+  constructor
+  · intro hx
+    exact ⟨2 * x - 3, (mem_closure_three_four_five_iff _).mpr (Or.inr (by omega)), by omega⟩
+  · rintro ⟨t, ht, hteq⟩
+    rw [mem_closure_three_four_five_iff] at ht
+    omega
+
+/-- Positive witness: `⟨3, 4, 5⟩` is closed under a nontrivial affine map. -/
+theorem isClosedUnderAffine_closure_three_four_five :
+    (closure ({3, 4, 5} : Set ℕ)).IsClosedUnderAffine :=
+  isClosedUnderAffineMap_closure_three_four_five.isClosedUnderAffine
+
+private lemma mem_closure_three_five_iff (n : ℕ) :
+    n ∈ closure ({3, 5} : Set ℕ) ↔ n = 0 ∨ n = 3 ∨ n = 5 ∨ n = 6 ∨ 8 ≤ n := by
+  constructor
+  · intro hn
+    induction hn using closure_induction with
+    | mem x hx => rcases hx with rfl | rfl <;> omega
+    | zero => exact Or.inl rfl
+    | add x y _ _ ihx ihy => omega
+  · intro hn
+    have h3 : (3 : ℕ) ∈ closure ({3, 5} : Set ℕ) := subset_closure (by simp)
+    have h5 : (5 : ℕ) ∈ closure ({3, 5} : Set ℕ) := subset_closure (by simp)
+    rcases hn with rfl | rfl | rfl | rfl | hge
+    · exact zero_mem _
+    · exact h3
+    · exact h5
+    · simpa using add_mem h3 h3
+    · induction n using Nat.strong_induction_on with
+      | ind k ih =>
+        by_cases hk : k < 11
+        · rcases (by omega : k = 8 ∨ k = 9 ∨ k = 10) with rfl | rfl | rfl
+          · simpa using add_mem h3 h5
+          · simpa using add_mem (add_mem h3 h3) h3
+          · simpa using add_mem h5 h5
+        · have hprev : k - 3 ∈ closure ({3, 5} : Set ℕ) := ih (k - 3) (by omega) (by omega)
+          have heq : k - 3 + 3 = k := by omega
+          exact heq ▸ add_mem hprev h3
+
+/-- Non-degeneracy witness: the numerical semigroup `⟨3, 5⟩` is not closed under any nontrivial
+affine map. -/
+theorem not_isClosedUnderAffine_closure_three_five :
+    ¬ (closure ({3, 5} : Set ℕ)).IsClosedUnderAffine := by
+  rintro ⟨α, β, hα_pos, hne, hiff⟩
+  have h3 : (3 : ℕ) ∈ closure ({3, 5} : Set ℕ) := subset_closure (by simp)
+  have h5 : (5 : ℕ) ∈ closure ({3, 5} : Set ℕ) := subset_closure (by simp)
+  have h7 : (7 : ℕ) ∉ closure ({3, 5} : Set ℕ) := by
+    rw [mem_closure_three_five_iff]
+    omega
+  obtain ⟨t₃, ht₃, ht₃_eq⟩ := (hiff 3 (by decide)).mp h3
+  by_cases hα1 : α = 1
+  · subst hα1
+    have hβ0 : β ≠ 0 := hne.resolve_left (not_not.mpr rfl)
+    rcases lt_or_gt_of_ne hβ0 with hβneg | hβpos
+    · rw [mem_closure_three_five_iff] at ht₃
+      have hβ3 : β = -3 := by omega
+      obtain ⟨t₅, ht₅, ht₅_eq⟩ := (hiff 5 (by decide)).mp h5
+      rw [mem_closure_three_five_iff] at ht₅
+      omega
+    · have h7mem : (7 : ℕ) ∈ closure ({3, 5} : Set ℕ) :=
+        (hiff 7 (by decide)).mpr ⟨(7 + β).toNat,
+          (mem_closure_three_five_iff _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (by omega))))),
+          by omega⟩
+      exact h7 h7mem
+  · have hα2 : 2 ≤ α := by omega
+    have h7mem : (7 : ℕ) ∈ closure ({3, 5} : Set ℕ) :=
+      (hiff 7 (by decide)).mpr ⟨((α : ℤ) * 7 + β).toNat,
+        (mem_closure_three_five_iff _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (by omega))))),
+        by omega⟩
+    exact h7 h7mem
 
 end Witnesses
 

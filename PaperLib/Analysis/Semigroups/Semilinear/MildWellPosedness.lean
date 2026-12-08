@@ -229,7 +229,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
         let W := bieleckiEquiv (X := X) hT K A hA
         ∃ Φ : C(Set.Icc 0 T, X) → C(Set.Icc 0 T, X),
           (∀ (u : C(Set.Icc 0 T, X)) (t : Set.Icc 0 T),
-            Φ u t = S.duhamel
+            Φ u t = S.duhamelFlow
               (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.1) ∧
           ContractingWith (1 / 2 : ℝ≥0) (W ∘ Φ ∘ W.symm) := by
   obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
@@ -268,7 +268,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
           refine add_le_add (mul_le_mul (le_max_left (μ s) 0)
             (u.norm_coe_le_norm _) (norm_nonneg _) (le_max_right _ _)) le_rfl
   let Φ : C(Set.Icc 0 T, X) → C(Set.Icc 0 T, X) := fun u ↦
-    ⟨fun t ↦ S.duhamel
+    ⟨fun t ↦ S.duhamelFlow
         (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.1,
       by
         have h1 : ContinuousOn (fun t : ℝ ↦ S.realOperator t x) (Set.Icc 0 T) :=
@@ -278,7 +278,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
               (f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)))
             (Set.Icc 0 T) :=
           continuousOn_duhamelIntegral_of_integrableOn S (hf_int u)
-        have hsum : ContinuousOn (fun t : ℝ ↦ S.duhamel
+        have hsum : ContinuousOn (fun t : ℝ ↦ S.duhamelFlow
             (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t)
             (Set.Icc 0 T) :=
           (h1.add h2).congr fun t _ ↦ by
@@ -308,7 +308,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
     change bieleckiEquiv hT K A hA_cont (Φ u₁) t - bieleckiEquiv hT K A hA_cont (Φ u₂) t = _
     rw [bieleckiEquiv_apply, bieleckiEquiv_apply, ← smul_sub]
     congr 1
-    change S.duhamel g₁ x t.1 - S.duhamel g₂ x t.1 = _
+    change S.duhamelFlow g₁ x t.1 - S.duhamelFlow g₂ x t.1 = _
     rw [S.duhamel_apply, S.duhamel_apply, add_sub_add_left_eq_sub, ← integral_sub hint1 hint2]
   have hpt : ∀ s ∈ Set.Ioc 0 t.1,
       ‖S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s)‖ ≤
@@ -488,7 +488,7 @@ theorem existsUnique_semilinearMildSolution_of_integrableOn_lipschitz
     have hv_fix : Φ vMap = vMap := by
       ext ⟨s, hs⟩
       rw [hΦ_eq]
-      change S.duhamel
+      change S.duhamelFlow
         (fun r ↦ f r (vMap ⟨Set.projIcc 0 T hT r, (Set.projIcc 0 T hT r).property⟩)) x s = v s
       rw [hv.eq_duhamel hs, S.duhamel_apply, S.duhamel_apply]
       congr 1

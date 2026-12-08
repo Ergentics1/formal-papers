@@ -24,7 +24,7 @@ and the $\ell^1$ plane `WithLp 1 (ℝ × ℝ)`).
 
 ## Main declarations
 
-- `Metric.midpointSet`, `Metric.ratioSet`, `Metric.exists_geodesic_separation`.
+- `Metric.midpointSet`, `PaperLib.Geometry.Metric.ratioSet`, `Metric.exists_geodesic_separation`.
 - `Metric.IsBusemannOn`, `Metric.IsFourPointBusemannOn`,
   `Metric.isFourPointBusemannOn_iff_isBusemannOn`,
   `Metric.IsBusemannOn.midpointSet_subset_closedBall`.
@@ -82,6 +82,13 @@ theorem midpointSet_nonempty [TauCeti.IsGeodesicSpace X] (x y : X) :
   obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x y
   exact ⟨γ (1 / 2), hγ.isMetricMidpoint_apply_half⟩
 
+end MidpointAndRatioSets
+end Metric
+
+namespace PaperLib.Geometry.Metric
+section RatioSets
+variable {X : Type*} [PseudoMetricSpace X]
+
 /-- The ratio-$r$ set $\{z \in X \mid d(x, z) = r \, d(x, y) \land d(z, y) = (1 - r) d(x, y)\}$. -/
 def ratioSet (r : ℝ) (x y : X) : Set X :=
   {z | dist x z = r * dist x y ∧ dist z y = (1 - r) * dist x y}
@@ -93,20 +100,28 @@ lemma ratioSet_def (r : ℝ) (x y : X) :
     z ∈ ratioSet r x y ↔ dist x z = r * dist x y ∧ dist z y = (1 - r) * dist x y := by rfl
 
 @[simp, grind =] lemma ratioSet_half_eq_midpointSet (x y : X) :
-    ratioSet (2 : ℝ)⁻¹ x y = midpointSet x y := by
-  ext z; simp only [mem_ratioSet_iff, mem_midpointSet_iff_dist]
+    ratioSet (2 : ℝ)⁻¹ x y = _root_.Metric.midpointSet x y := by
+  ext z; simp only [mem_ratioSet_iff, _root_.Metric.mem_midpointSet_iff_dist]
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
-/-- Every point $\gamma(t)$ ($t \in [0, 1]$) on a geodesic segment lies in `Metric.ratioSet`. -/
+/-- Every point $\gamma(t)$ ($t \in [0, 1]$) on a geodesic segment lies in
+`PaperLib.Geometry.Metric.ratioSet`. -/
 theorem _root_.TauCeti.IsGeodesicSegment.apply_mem_ratioSet {γ : ℝ → X} {x y : X}
     (hγ : TauCeti.IsGeodesicSegment γ x y) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     γ t ∈ ratioSet t x y := ⟨hγ.dist_source_apply ht, hγ.dist_apply_target ht⟩
 
-/-- In a geodesic space, `Metric.ratioSet r x y` is nonempty for all $r \in [0, 1]$. -/
+/-- In a geodesic space, `PaperLib.Geometry.Metric.ratioSet r x y` is nonempty for all
+$r \in [0, 1]$. -/
 theorem ratioSet_nonempty [TauCeti.IsGeodesicSpace X] {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1)
     (x y : X) : (ratioSet r x y).Nonempty := by
   obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x y
   exact ⟨γ r, hγ.apply_mem_ratioSet hr⟩
+end RatioSets
+end PaperLib.Geometry.Metric
+
+namespace Metric
+section GeodesicSeparation
+variable {X : Type*} [PseudoMetricSpace X]
 
 /-- If $d(y, z) \le d(x, y)$ in a geodesic space, there exists $w \in X$ on a geodesic from $x$ to
 $y$ with $d(x, w) = d(y, z)$, $d(x, w) + d(w, y) = d(x, y)$, and $d(w, z) \le d(x, y)$. -/
@@ -117,7 +132,7 @@ theorem exists_mem_ratioSet_dist_le_of_le [TauCeti.IsGeodesicSpace X] {x y z : X
   rcases eq_or_lt_of_le (dist_nonneg (x := x) (y := y)) with h0 | hpos
   · have hyz : dist y z = 0 := le_antisymm (h.trans h0.symm.le) dist_nonneg
     exact ⟨x, by simp [hyz], by simp [← h0], by linarith [dist_triangle x y z]⟩
-  · obtain ⟨w, hw1, hw2⟩ := ratioSet_nonempty
+  · obtain ⟨w, hw1, hw2⟩ := PaperLib.Geometry.Metric.ratioSet_nonempty
       ⟨div_nonneg dist_nonneg hpos.le, (div_le_one hpos).2 h⟩ x y
     have hxw : dist x w = dist y z := by rw [hw1]; exact div_mul_cancel₀ _ hpos.ne'
     exact ⟨w, hxw, by rw [hw1, hw2]; ring, by linarith [dist_triangle w y z]⟩
@@ -133,7 +148,7 @@ theorem exists_geodesic_separation [TauCeti.IsGeodesicSpace X] (x y z : X) :
       exists_mem_ratioSet_dist_le_of_le (by simpa [dist_comm] using h : dist y x ≤ dist z y)
     rw [dist_comm z w, dist_comm y x] at h1; rw [dist_comm w x, dist_comm z y] at h3
     exact ⟨w, h3, h1.le, Or.inr h1⟩
-end MidpointAndRatioSets
+end GeodesicSeparation
 section MidpointSetMetric
 variable {X : Type*} [MetricSpace X]
 @[simp, grind =] lemma midpointSet_self (x : X) : midpointSet x x = {x} := by

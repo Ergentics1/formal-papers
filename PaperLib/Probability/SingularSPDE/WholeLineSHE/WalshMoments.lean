@@ -885,7 +885,7 @@ theorem walsh_bdg_step_finite_range
       linarith
     have hMK_rpow : MemLp (M K) (ENNReal.ofReal (2 * m : ℝ)) μ := by
       rw [h2m, ENNReal.ofReal_natCast]; exact hM_lp K (2 * m)
-    have hd := hM_mart.integral_rpow_partialSups_norm_le hp1 hMK_rpow
+    have hd := hM_mart.integral_rpow_partialSups_norm_le K hp1 hMK_rpow
     have hLHS : ∫ om, (Mstar om) ^ (2 * m) ∂μ =
         ∫ om, partialSups (fun n om ↦ ‖M n om‖) K om ^ (2 * m : ℝ) ∂μ := by
       refine integral_congr_ae (.of_forall fun om ↦ ?_)

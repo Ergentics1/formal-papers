@@ -175,30 +175,32 @@ theorem isDominatingSet_corona_iff (G : SimpleGraph V) (H : SimpleGraph W)
         (H.IsDominatingSet ((fun w ↦ Sum.inr (u, w)) ⁻¹' S) ∧
           ((∃ w : W, Sum.inr (u, w) ∈ S) ∨ ∃ v : V, Sum.inl v ∈ S ∧ G.Adj u v)) := by
   simp only [isDominatingSet_iff]
-  refine ⟨fun h u ↦ ?_, fun h x hx ↦ ?_⟩
+  refine ⟨fun h u ↦ ?_, fun h x ↦ ?_⟩
   · by_cases hu : Sum.inl u ∈ S
     · exact Or.inl hu
-    · refine Or.inr ⟨fun w hw ↦ ?_, ?_⟩
-      · obtain ⟨z, hz, hadj⟩ := h (Sum.inr (u, w)) hw
-        rcases z with v | ⟨v, b⟩
-        · obtain rfl : u = v := corona_adj_inr_inl.mp hadj
-          exact absurd hz hu
-        · obtain ⟨rfl, hadjH⟩ := corona_adj_inr_inr.mp hadj
-          exact ⟨b, hz, hadjH⟩
-      · obtain ⟨y, hy, hadj⟩ := h (Sum.inl u) hu
+    · refine Or.inr ⟨fun w ↦ ?_, ?_⟩
+      · rcases h (Sum.inr (u, w)) with hw | ⟨z, hz, hadj⟩
+        · exact Or.inl hw
+        · rcases z with v | ⟨v, b⟩
+          · obtain rfl : u = v := corona_adj_inr_inl.mp hadj
+            exact absurd hz hu
+          · obtain ⟨rfl, hadjH⟩ := corona_adj_inr_inr.mp hadj
+            exact Or.inr ⟨b, hz, hadjH⟩
+      · obtain ⟨y, hy, hadj⟩ := (h (Sum.inl u)).resolve_left hu
         rcases y with v | ⟨v, w⟩
         · exact Or.inr ⟨v, hy, corona_adj_inl_inl.mp hadj⟩
         · obtain rfl : u = v := corona_adj_inl_inr.mp hadj
           exact Or.inl ⟨w, hy⟩
   · rcases x with u | ⟨u, w⟩
     · rcases h u with hu | ⟨_, ⟨w, hw⟩ | ⟨v, hv, hadj⟩⟩
-      · exact absurd hu hx
-      · exact ⟨Sum.inr (u, w), hw, rfl⟩
-      · exact ⟨Sum.inl v, hv, hadj⟩
+      · exact Or.inl hu
+      · exact Or.inr ⟨Sum.inr (u, w), hw, rfl⟩
+      · exact Or.inr ⟨Sum.inl v, hv, hadj⟩
     · rcases h u with hu | ⟨hdom, _⟩
-      · exact ⟨Sum.inl u, hu, rfl⟩
-      · obtain ⟨b, hb, hadj⟩ := hdom w hx
-        exact ⟨Sum.inr (u, b), hb, rfl, hadj⟩
+      · exact Or.inr ⟨Sum.inl u, hu, rfl⟩
+      · rcases hdom w with hw | ⟨b, hb, hadj⟩
+        · exact Or.inl hw
+        · exact Or.inr ⟨Sum.inr (u, b), hb, rfl, hadj⟩
 
 /-- When `W` is nonempty, `S` dominates `G.corona H` iff for every base vertex `u : V`, either
 `Sum.inl u ∈ S` or the `u`-fiber slice `{w : W | Sum.inr (u, w) ∈ S}` dominates `H`. -/

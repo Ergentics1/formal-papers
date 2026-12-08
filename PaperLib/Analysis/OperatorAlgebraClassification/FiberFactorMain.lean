@@ -12,11 +12,12 @@ import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
 /-!
-# Borel Factoriality Main Theorem (`ae_isFactor_fiberAlg`)
+# Membership of `globalCentralOp` and Central Projections as Cantor Projections
 
-This module proves that `globalCentralOp` belongs to `N` via weak operator closure, establishes
-its disintegration into a Borel multiplier on `CantorSpace` via spectral layer-cake
-approximation and `fiberDensity_centralProj`, and concludes `ae_isFactor_fiberAlg`.
+This module proves that `globalCentralOp` belongs to `N` via weak operator closure
+(`globalCentralOp_mem_N`), and that every central star projection in `N` is of the form
+`cantorProj sk hF` for a measurable set `F ⊆ CantorSpace` (`central_proj_eq_cantorProj`),
+using `fiberDensity_centralProj`.
 -/
 
 @[expose] public section

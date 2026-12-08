@@ -20,21 +20,22 @@ import TauCeti.Probability.Renewal.Exponential.Independence
 import TauCeti.Probability.Renewal.Restart.Exponential
 
 /-!
-# Poisson Time Shifts, Past-Future Independence, Ergodicity, and Rate Superposition
+# Poisson Time Shifts, Past-Future Independence, and Spatial 0–1 Law
 
-This module develops the exact Poisson graphical-space symmetries and Markov-shift calculus on
+This module develops Poisson graphical-space shift symmetries and past-future independence on
 `ProbabilityTheory.ContactGraphicalSample`:
 
 * Single-stream restart `shiftStream` and past truncation `truncateStream` built on TauCeti's
-  exponential renewal restart and prefix-slice factorization.
+  exponential renewal restart and prefix-slice factorization, together with measure preservation,
+  past-future independence, and the semigroup property `shiftStream_add`.
 * Coordinatewise time-shift `timeShiftSample` and past truncation `truncateSample` on
   `ContactGraphicalSample V`: exact measure preservation, past-future independence
-  `IndepFun (truncateSample rate t) (timeShiftSample rate t)`, almost-sure agreement of
-  `canonicalHarrisEnv` under `timeShiftSample` and `truncateSample`, and ergodicity of the
-  unit time shift `timeShiftSample rate 1` and spatial shift `comapGraphicalSample (· + 1)`.
-* Exact rate-superposition map `mergeStream` and `superposeSample` pushing
-  `poissonStreamMeasure.prod poissonStreamMeasure` to `poissonStreamMeasure` via competing
-  exponential inter-arrivals.
+  `IndepFun (truncateSample rate t) (timeShiftSample rate t)`, semigroup property
+  `timeShiftSample_add`, and open-path invariance of `canonicalHarrisEnv` under `truncateSample`
+  and `timeShiftSample` on the almost-sure set `goodGraphicalSet V`.
+* Spatial 0–1 law `contactGraphicalMeasure_real_eq_zero_or_one_of_shift_invariant` for
+  `comapGraphicalSample (· + 1)` on `ℤ`, and convergence of the global survival probability from
+  `[-n, n]` to `1` whenever single-site survival has positive probability.
 -/
 
 @[expose] public section
@@ -395,7 +396,7 @@ theorem shiftStream_add {w : ℕ → ℝ}
 
 end SingleStream
 
-/-! ### Graphical-space time shift, past truncation, and ergodicity -/
+/-! ### Graphical-space time shift and past truncation -/
 
 section GraphicalShift
 

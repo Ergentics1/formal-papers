@@ -20,8 +20,8 @@ $\Omega_d = (\mathrm{Fin}\,d \to \mathrm{Bool})$:
    `BooleanFunction.IsConjClosed`, `BooleanFunction.cspClass`, Galois reconstruction via
    `BooleanFunction.satisfiedConstraints`, and the strict chain length bound $r \le |D|$.
 2. **Disjunctive clauses, simple $k$-clauses, Sauer--Shelah prefix sums, and clause padding**:
-   coordinate variables (`BooleanFunction.boolVar`, `BooleanFunction.negBoolVar`), disjunctive and
-   monotone clauses (`BooleanFunction.evalClause`, `BooleanFunction.evalMonotoneClause`) with De
+   coordinate variables (`BooleanFunction.posBoolVar`, `BooleanFunction.negBoolVar`), disjunctive
+   and monotone clauses (`BooleanFunction.evalClause`, `BooleanFunction.evalMonotoneClause`) with De
    Morgan bridges to `BooleanFunction.Term.eval`, simple $k$-clauses
    (`BooleanFunction.mkSimpleClause`, `BooleanFunction.simpleKClauses`) of cardinality
    $2^k \binom{d}{k}$, the Sauer--Shelah prefix sum `BooleanFunction.sauerBound` and monotone
@@ -35,7 +35,7 @@ $\Omega_d = (\mathrm{Fin}\,d \to \mathrm{Bool})$:
   `BooleanFunction.cspClass`, `BooleanFunction.satisfiedConstraints`,
   `BooleanFunction.strictChain_length_le_card_of_mem_cspClass`: finite conjunctions/disjunctions,
   conjunction-closed classes, $\mathcal{D}$-CSP Galois reconstruction, and chain bound $r \le |D|$.
-- `BooleanFunction.boolVar`, `BooleanFunction.negBoolVar`, `BooleanFunction.evalClause`,
+- `BooleanFunction.posBoolVar`, `BooleanFunction.negBoolVar`, `BooleanFunction.evalClause`,
   `BooleanFunction.term_eval_image_negate`, `BooleanFunction.evalClause_image_negate`,
   `BooleanFunction.evalMonotoneClause`: clauses and De Morgan bridges to
   `BooleanFunction.Term.eval`.
@@ -366,14 +366,14 @@ variable {d k : ℕ}
 
 /-- The $i$-th Boolean coordinate projection $x_i : (\mathrm{Fin}\,d \to \mathrm{Bool}) \to
 \mathrm{Bool}$ sending $x \mapsto x_i$. -/
-def boolVar (i : Fin d) (x : Fin d → Bool) : Bool := x i
+def posBoolVar (i : Fin d) (x : Fin d → Bool) : Bool := x i
 
-/-- Definitional unfolding of `BooleanFunction.boolVar`. -/
-lemma boolVar_def (i : Fin d) : boolVar i = fun x ↦ x i := rfl
+/-- Definitional unfolding of `BooleanFunction.posBoolVar`. -/
+lemma posBoolVar_def (i : Fin d) : posBoolVar i = fun x ↦ x i := rfl
 
-/-- Evaluating `BooleanFunction.boolVar` at $(i, x)$ returns $x_i$. -/
+/-- Evaluating `BooleanFunction.posBoolVar` at $(i, x)$ returns $x_i$. -/
 @[simp, grind =]
-lemma boolVar_apply (i : Fin d) (x : Fin d → Bool) : boolVar i x = x i := rfl
+lemma posBoolVar_apply (i : Fin d) (x : Fin d → Bool) : posBoolVar i x = x i := rfl
 
 /-- The negated $i$-th Boolean coordinate variable $\bar{x}_i : (\mathrm{Fin}\,d \to \mathrm{Bool})
 \to \mathrm{Bool}$ sending $x \mapsto \neg x_i$. -/
@@ -387,8 +387,9 @@ lemma negBoolVar_def (i : Fin d) : negBoolVar i = fun x ↦ !(x i) := rfl
 lemma negBoolVar_apply (i : Fin d) (x : Fin d → Bool) : negBoolVar i x = !(x i) := rfl
 
 /-- Evaluating the positive literal `(i, true)` via `BooleanFunction.Literal.eval` equals
-`BooleanFunction.boolVar` at $i$. -/
-lemma eval_literal_mk_true_eq_boolVar (i : Fin d) : (Literal.mk i true).eval = boolVar i := by
+`BooleanFunction.posBoolVar` at $i$. -/
+lemma eval_literal_mk_true_eq_posBoolVar (i : Fin d) :
+    (Literal.mk i true).eval = posBoolVar i := by
   ext x; simp
 
 /-- Evaluating the negated literal `(i, false)` via `BooleanFunction.Literal.eval` equals
@@ -480,12 +481,12 @@ lemma evalMonotoneClause_apply (M : Finset (Fin d)) (x : Fin d → Bool) :
     evalMonotoneClause M x = decide (∃ i ∈ M, x i = true) := rfl
 
 /-- Evaluating a monotone clause $M$ coincides with applying `BooleanFunction.boolDisj` to the image
-of $M$ under `BooleanFunction.boolVar`. -/
+of $M$ under `BooleanFunction.posBoolVar`. -/
 lemma evalMonotoneClause_eq_boolDisj_image (M : Finset (Fin d)) :
-    evalMonotoneClause M = boolDisj (M.image boolVar) := by
+    evalMonotoneClause M = boolDisj (M.image posBoolVar) := by
   ext x
   simp only [evalMonotoneClause_apply, boolDisj_apply, Finset.mem_image, exists_exists_and_eq_and,
-    boolVar_apply]
+    posBoolVar_apply]
 
 /-- A monotone clause $M$ evaluates to `true` at $x$ iff $x_i = \mathrm{true}$ for some $i \in M$.
 -/

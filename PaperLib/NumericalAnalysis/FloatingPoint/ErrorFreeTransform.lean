@@ -300,6 +300,56 @@ theorem rnBinade_add_add_fastTwoSumErr (p : ℕ) (a b : ℝ) :
     rnBinade p (a + b) + fastTwoSumErr p a b = a + b := by
   rw [fastTwoSumErr_def]; ring
 
+private lemma isBinaryFloat_rnBinade_add_sub_pos {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
+    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (ha_pos : 0 < a) (hba : |b| ≤ a) :
+    IsBinaryFloat p (rnBinade p (a + b) - a) := by
+  have hb_lo : -a ≤ b := (abs_le.mp hba).1
+  have hb_hi : b ≤ a := (abs_le.mp hba).2
+  by_cases hhalf : a / 2 ≤ a + b
+  · have hhalf_f : IsBinaryFloat p (a / 2) := ha.div_two hp
+    have h2a_f : IsBinaryFloat p (2 * a) := by
+      have h := ha.mul_zpow_two hp 1
+      rwa [zpow_one, mul_comm] at h
+    have hs_lo : a / 2 ≤ rnBinade p (a + b) := by
+      calc a / 2 = rnBinade p (a / 2) := (rnBinade_eq_self_of_isBinaryFloat hp hhalf_f).symm
+        _ ≤ rnBinade p (a + b) := rnBinade_mono hp hhalf
+    have hs_hi : rnBinade p (a + b) ≤ 2 * a := by
+      calc rnBinade p (a + b) ≤ rnBinade p (2 * a) := rnBinade_mono hp (by linarith)
+        _ = 2 * a := rnBinade_eq_self_of_isBinaryFloat hp h2a_f
+    exact sterbenz_sub_isBinaryFloat hp (isBinaryFloat_rnBinade hp (a + b)) ha ha_pos.le hs_lo hs_hi
+  · push Not at hhalf
+    have hab_f : IsBinaryFloat p (a + b) := by
+      have h := sterbenz_sub_isBinaryFloat hp ha hb.neg (by linarith) (by linarith) (by linarith)
+      rwa [sub_neg_eq_add] at h
+    rw [rnBinade_eq_self_of_isBinaryFloat hp hab_f, add_sub_cancel_left]
+    exact hb
+
+/-- Exactness of Dekker's Fast2Sum intermediate subtraction: for radix-2 precision `1 ≤ p` and
+precision-`p` binary floats `a, b` with `|b| ≤ |a|`, `rnBinade p (a + b) - a` is an exact
+precision-`p` binary float. -/
+theorem isBinaryFloat_rnBinade_add_sub {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
+    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (hba : |b| ≤ |a|) :
+    IsBinaryFloat p (rnBinade p (a + b) - a) := by
+  rcases lt_trichotomy a 0 with ha_neg | rfl | ha_pos
+  · have hneg := isBinaryFloat_rnBinade_add_sub_pos hp ha.neg hb.neg (neg_pos.mpr ha_neg)
+      (by simpa [abs_of_neg ha_neg] using hba)
+    have heq : rnBinade p (-a + -b) - -a = -(rnBinade p (a + b) - a) := by
+      rw [← neg_add, rnBinade_neg]; ring
+    rw [heq] at hneg
+    simpa using hneg.neg
+  · have hb0 : b = 0 := by simpa using hba
+    subst hb0
+    simp
+  · exact isBinaryFloat_rnBinade_add_sub_pos hp ha hb ha_pos
+      (by simpa [abs_of_pos ha_pos] using hba)
+
+/-- Under `1 ≤ p` and `|b| ≤ |a|`, rounding the intermediate Fast2Sum subtraction
+`rnBinade p (a + b) - a` returns `rnBinade p (a + b) - a` without rounding error. -/
+theorem rnBinade_rnBinade_add_sub {p : ℕ} (hp : 1 ≤ p) {a b : ℝ}
+    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (hba : |b| ≤ |a|) :
+    rnBinade p (rnBinade p (a + b) - a) = rnBinade p (a + b) - a :=
+  rnBinade_eq_self_of_isBinaryFloat hp (isBinaryFloat_rnBinade_add_sub hp ha hb hba)
+
 private lemma fastTwoSumErr_neg (p : ℕ) (a b : ℝ) :
     fastTwoSumErr p (-a) (-b) = -fastTwoSumErr p a b := by
   rw [fastTwoSumErr_def, fastTwoSumErr_def, ← neg_add, rnBinade_neg]; ring
@@ -557,6 +607,30 @@ theorem rnBinade_fastTwoSumErr {p : ℕ} (hp : 2 ≤ p) {a b : ℝ}
     (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (hba : |b| ≤ |a|) :
     rnBinade p (b - (rnBinade p (a + b) - a)) = fastTwoSumErr p a b :=
   rnBinade_eq_self_of_isBinaryFloat (by omega) (isBinaryFloat_fastTwoSumErr hp ha hb hba)
+
+/-- **Dekker's 3-FLOP Fast2Sum evaluation theorem**: for radix-2 precision `2 ≤ p` and
+precision-`p` binary floats `a, b` with `|b| ≤ |a|`, the three rounded floating-point operations
+`s = rnBinade p (a + b)`, `z = rnBinade p (s - a)`, `t = rnBinade p (b - z)` recover the exact
+rounding error `fastTwoSumErr p a b = (a + b) - rnBinade p (a + b)`. -/
+theorem rnBinade_fastTwoSum_eval {p : ℕ} (hp : 2 ≤ p) {a b : ℝ}
+    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) (hba : |b| ≤ |a|) :
+    rnBinade p (b - rnBinade p (rnBinade p (a + b) - a)) = fastTwoSumErr p a b := by
+  rw [rnBinade_rnBinade_add_sub (by omega) ha hb hba]
+  exact rnBinade_fastTwoSumErr hp ha hb hba
+
+/-- Symmetric representability of the addition rounding error: for radix-2 precision `2 ≤ p` and
+arbitrary precision-`p` binary floats `a, b` (without magnitude ordering),
+`(a + b) - rnBinade p (a + b)` is an exact precision-`p` binary float. -/
+theorem isBinaryFloat_add_sub_rnBinade_add {p : ℕ} (hp : 2 ≤ p) {a b : ℝ}
+    (ha : IsBinaryFloat p a) (hb : IsBinaryFloat p b) :
+    IsBinaryFloat p ((a + b) - rnBinade p (a + b)) := by
+  rcases le_total |b| |a| with hba | hab
+  · have h := isBinaryFloat_fastTwoSumErr hp ha hb hba
+    rwa [fastTwoSumErr_def, show b - (rnBinade p (a + b) - a) = (a + b) - rnBinade p (a + b) by
+      ring] at h
+  · have h := isBinaryFloat_fastTwoSumErr hp hb ha hab
+    rwa [fastTwoSumErr_def, add_comm b a,
+      show a - (rnBinade p (a + b) - b) = (a + b) - rnBinade p (a + b) by ring] at h
 
 end Fast2Sum
 

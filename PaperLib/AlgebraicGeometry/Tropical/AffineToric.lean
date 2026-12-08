@@ -48,7 +48,7 @@ of additive commutative monoids and dual semigroups of lattice-rational cones:
   `TauCeti.Toric.AffineExtendedTrop.natHomeomorph_symm_neg_one_notMem_nonnegLocus`,
   `TauCeti.Toric.AffineExtendedTrop.genEmbedding`, `TauCeti.Toric.AffineExtendedTrop.katoSupport`:
   affine extended tropicalization and its topological properties.
-- `TauCeti.Toric.IsLatticeRational.mem_iff_forall_dualSemigroup_nonneg`,
+- `PaperLib.AlgebraicGeometry.Tropical.IsLatticeRational.mem_iff_forall_dualSemigroup_nonneg`,
   `TauCeti.Toric.ofVector`, `TauCeti.Toric.instAddActionVectorAffineExtendedTrop`,
   `TauCeti.Toric.instContinuousVAddVectorAffineExtendedTrop`: rational cone bipolarity and
   continuous tropical torus action.
@@ -823,6 +823,80 @@ section RationalCone
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {σ : PointedCone ℝ V}
 
+/-- Tropical torus inclusion `V → Trop(S_σ)` sending `v` to `m ↦ m_ℝ(v)`. -/
+noncomputable def ofVector (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V) :
+    AffineExtendedTrop (dualSemigroup hi σ) where
+  toAddMonoidHom :=
+    { toFun := fun m ↦ ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ)
+      map_zero' := by simp
+      map_add' := fun a b ↦ by
+        rw [← WithTop.coe_add]; congr 1
+        change hi.realCharacter (a.1 + b.1) v = hi.realCharacter a.1 v + hi.realCharacter b.1 v
+        rw [map_add, LinearMap.add_apply] }
+
+/-- Evaluation of `ofVector hi σ v` at a dual semigroup element `m`. -/
+@[simp, grind =] theorem ofVector_apply (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V)
+    (m : dualSemigroup hi σ) :
+    ofVector hi σ v m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) := rfl
+
+/-- `ofVector hi σ` sends `0 : V` to `0 : AffineExtendedTrop (dualSemigroup hi σ)`. -/
+@[simp, grind =] theorem ofVector_zero (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
+    ofVector hi σ 0 = 0 := AffineExtendedTrop.ext fun _ ↦ by simp
+
+/-- `ofVector hi σ` is additive in `v : V`. -/
+@[simp, grind =] theorem ofVector_add (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (u v : V) :
+    ofVector hi σ (u + v) = ofVector hi σ u + ofVector hi σ v :=
+  AffineExtendedTrop.ext fun _ ↦ by simp [map_add, WithTop.coe_add]
+
+/-- Additive tropical torus action `(v +ᵥ x) m = m_ℝ(v) + x m` on `Trop(S_σ)`. -/
+noncomputable instance instVAddVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
+    VAdd V (AffineExtendedTrop (dualSemigroup hi σ)) where
+  vadd v x := ofVector hi σ v + x
+
+/-- Evaluation of the tropical torus translation `v +ᵥ x` at `m : dualSemigroup hi σ`. -/
+@[simp, grind =] theorem vadd_apply (hi : IsIntegralLattice i) (v : V)
+    (x : AffineExtendedTrop (dualSemigroup hi σ)) (m : dualSemigroup hi σ) :
+    (v +ᵥ x) m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) + x m := rfl
+
+/-- `V` acts additively on `AffineExtendedTrop (dualSemigroup hi σ)`. -/
+noncomputable instance instAddActionVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
+    AddAction V (AffineExtendedTrop (dualSemigroup hi σ)) where
+  zero_vadd x := AffineExtendedTrop.ext fun _ ↦ by simp
+  add_vadd u v x := AffineExtendedTrop.ext fun _ ↦ by simp [map_add, WithTop.coe_add, add_assoc]
+
+end RationalCone
+
+section TorusContinuity
+
+variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+  {i : N →+ V} {σ : PointedCone ℝ V}
+
+/-- Continuous tropical torus inclusion `ofVector hi σ` when `V` is a Hausdorff real TVS. -/
+@[fun_prop] theorem continuous_ofVector (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
+    Continuous (ofVector hi σ) := by
+  have := hi.finiteDimensional
+  exact AffineExtendedTrop.continuous_iff.mpr fun m ↦
+    WithTop.continuous_coe.comp (hi.realCharacter m.1).continuous_of_finiteDimensional
+
+/-- Joint continuity of the additive `V`-action on `Trop(S_σ)`. -/
+instance instContinuousVAddVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
+    ContinuousVAdd V (AffineExtendedTrop (dualSemigroup hi σ)) where
+  continuous_vadd := ((continuous_ofVector hi σ).comp continuous_fst).add continuous_snd
+
+end TorusContinuity
+
+end TauCeti.Toric
+
+namespace PaperLib.AlgebraicGeometry.Tropical
+
+section RationalConeBipolarity
+
+open TauCeti.Toric
+
+variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V} {σ : PointedCone ℝ V}
+
 private lemma exists_pos_smul_realCharacter {hi : IsIntegralLattice i}
     {φ : Module.Dual ℝ V} (hφ : IsRationalFunctional hi φ) :
     ∃ (c : ℝ) (m : N →+ ℤ), 0 < c ∧ c • φ = hi.realCharacter m := by
@@ -920,67 +994,6 @@ theorem IsLatticeRational.mem_iff_forall_dualSemigroup_nonneg (hi : IsIntegralLa
   rw [← hcm, LinearMap.smul_apply, smul_eq_mul] at hmv
   exact nonneg_of_mul_nonneg_right hmv hc
 
-/-- Tropical torus inclusion `V → Trop(S_σ)` sending `v` to `m ↦ m_ℝ(v)`. -/
-noncomputable def ofVector (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V) :
-    AffineExtendedTrop (dualSemigroup hi σ) where
-  toAddMonoidHom :=
-    { toFun := fun m ↦ ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ)
-      map_zero' := by simp
-      map_add' := fun a b ↦ by
-        rw [← WithTop.coe_add]; congr 1
-        change hi.realCharacter (a.1 + b.1) v = hi.realCharacter a.1 v + hi.realCharacter b.1 v
-        rw [map_add, LinearMap.add_apply] }
+end RationalConeBipolarity
 
-/-- Evaluation of `ofVector hi σ v` at a dual semigroup element `m`. -/
-@[simp, grind =] theorem ofVector_apply (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V)
-    (m : dualSemigroup hi σ) :
-    ofVector hi σ v m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) := rfl
-
-/-- `ofVector hi σ` sends `0 : V` to `0 : AffineExtendedTrop (dualSemigroup hi σ)`. -/
-@[simp, grind =] theorem ofVector_zero (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
-    ofVector hi σ 0 = 0 := AffineExtendedTrop.ext fun _ ↦ by simp
-
-/-- `ofVector hi σ` is additive in `v : V`. -/
-@[simp, grind =] theorem ofVector_add (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (u v : V) :
-    ofVector hi σ (u + v) = ofVector hi σ u + ofVector hi σ v :=
-  AffineExtendedTrop.ext fun _ ↦ by simp [map_add, WithTop.coe_add]
-
-/-- Additive tropical torus action `(v +ᵥ x) m = m_ℝ(v) + x m` on `Trop(S_σ)`. -/
-noncomputable instance instVAddVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
-    VAdd V (AffineExtendedTrop (dualSemigroup hi σ)) where
-  vadd v x := ofVector hi σ v + x
-
-/-- Evaluation of the tropical torus translation `v +ᵥ x` at `m : dualSemigroup hi σ`. -/
-@[simp, grind =] theorem vadd_apply (hi : IsIntegralLattice i) (v : V)
-    (x : AffineExtendedTrop (dualSemigroup hi σ)) (m : dualSemigroup hi σ) :
-    (v +ᵥ x) m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) + x m := rfl
-
-/-- `V` acts additively on `AffineExtendedTrop (dualSemigroup hi σ)`. -/
-noncomputable instance instAddActionVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
-    AddAction V (AffineExtendedTrop (dualSemigroup hi σ)) where
-  zero_vadd x := AffineExtendedTrop.ext fun _ ↦ by simp
-  add_vadd u v x := AffineExtendedTrop.ext fun _ ↦ by simp [map_add, WithTop.coe_add, add_assoc]
-
-end RationalCone
-
-section TorusContinuity
-
-variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
-  [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-  {i : N →+ V} {σ : PointedCone ℝ V}
-
-/-- Continuous tropical torus inclusion `ofVector hi σ` when `V` is a Hausdorff real TVS. -/
-@[fun_prop] theorem continuous_ofVector (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
-    Continuous (ofVector hi σ) := by
-  have := hi.finiteDimensional
-  exact AffineExtendedTrop.continuous_iff.mpr fun m ↦
-    WithTop.continuous_coe.comp (hi.realCharacter m.1).continuous_of_finiteDimensional
-
-/-- Joint continuity of the additive `V`-action on `Trop(S_σ)`. -/
-instance instContinuousVAddVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
-    ContinuousVAdd V (AffineExtendedTrop (dualSemigroup hi σ)) where
-  continuous_vadd := ((continuous_ofVector hi σ).comp continuous_fst).add continuous_snd
-
-end TorusContinuity
-
-end TauCeti.Toric
+end PaperLib.AlgebraicGeometry.Tropical

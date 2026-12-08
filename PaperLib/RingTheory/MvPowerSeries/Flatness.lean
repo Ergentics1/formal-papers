@@ -171,7 +171,7 @@ private lemma flat_of_field_extension_fin {F K : Type*} [Field F] [Field K] [Alg
   let rs : List (MvPowerSeries (Fin n) F) :=
     List.ofFn (MvPowerSeries.X : Fin n → MvPowerSeries (Fin n) F)
   have hrs : Ideal.ofList rs = IsLocalRing.maximalIdeal (MvPowerSeries (Fin n) F) := by
-    rw [MvPowerSeries.maximalIdeal_eq_span_range_X F (Fin n)]
+    rw [MvPowerSeries.maximalIdeal_eq_span_range_X]
     exact congrArg Ideal.span (Set.ext fun _ ↦ List.mem_ofFn)
   have hreg : RingTheory.Sequence.IsWeaklyRegular (MvPowerSeries (Fin n) K)
       (rs.map (algebraMap (MvPowerSeries (Fin n) F) (MvPowerSeries (Fin n) K))) := by
@@ -326,7 +326,7 @@ public theorem mem_maximalIdeal_pow_iff_homogeneousComponent {F σ : Type*} [Fie
     (d : ℕ) (f : MvPowerSeries σ F) :
     f ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ F) ^ d ↔
       ∀ k < d, MvPowerSeries.homogeneousComponent k f = 0 := by
-  rw [MvPowerSeries.maximalIdeal_eq_span_range_X F σ, mem_span_range_X_pow_iff]
+  rw [MvPowerSeries.maximalIdeal_eq_span_range_X, mem_span_range_X_pow_iff]
   constructor
   · intro hf k hk
     ext α
@@ -342,7 +342,7 @@ public theorem mem_maximalIdeal_pow_iff_homogeneousComponent {F σ : Type*} [Fie
 ideal. -/
 public theorem isAdicComplete_maximalIdeal_of_field {F σ : Type*} [Field F] [Finite σ] :
     IsAdicComplete (IsLocalRing.maximalIdeal (MvPowerSeries σ F)) (MvPowerSeries σ F) := by
-  rw [MvPowerSeries.maximalIdeal_eq_span_range_X F σ]
+  rw [MvPowerSeries.maximalIdeal_eq_span_range_X]
   infer_instance
 
 end IdealPowersAndCompleteness

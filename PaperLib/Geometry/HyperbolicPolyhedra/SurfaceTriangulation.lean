@@ -25,10 +25,14 @@ negative directional second derivatives, and variational uniqueness of interior 
   `idealEdgeCount_sub_idealTriangleCount_eq_neg_eulerChar`, `six_le_idealTriangleCount`, and
   `nine_le_idealEdgeCount`.
 * `HyperbolicSurface.TriangleSide`, `HyperbolicSurface.IdealTriangulation`: bundled combinatorial
-  ideal triangulation of $S_{g, n}$ (allowing loops, multiple edges, and self-glued faces), with
-  `IdealTriangulation.orientedEdgeReverse`, `IdealTriangulation.sideEquivOrientedEdge`, oriented
-  edge partitions (`orientedEdgesFrom`, `properOrientedEdgesFrom`, `loopOrientedEdgesAt`,
-  `directedProperEdges`), `card_corners_at_le`, and `hessian_row_sum_orientedEdges_identity`.
+  ideal triangulation of $S_{g, n}$ (allowing loops, multiple edges, and self-glued faces, with
+  single-orbit cusp fibers under vertex rotation), with `IdealTriangulation.orientedEdgeReverse`,
+  `IdealTriangulation.sideEquivOrientedEdge`, `IdealTriangulation.cornerRotate`,
+  `IdealTriangulation.cornerRotatePerm`,
+  `IdealTriangulation.cornerVertex_eq_iff_exists_iterate_cornerRotate`,
+  `IdealTriangulation.cornerOrbitEquivCusp`, oriented edge partitions (`orientedEdgesFrom`,
+  `properOrientedEdgesFrom`, `loopOrientedEdgesAt`, `directedProperEdges`), `card_corners_at_le`,
+  and `hessian_row_sum_orientedEdges_identity`.
 * `HyperbolicSurface.IsAdmissibleCurvature`, `HyperbolicSurface.isAdmissibleCurvature_iff`,
   `HyperbolicSurface.isAdmissibleCurvature_iff_sum_coneAngle_lt`,
   `HyperbolicSurface.isAdmissibleCurvature_zero`,
@@ -48,6 +52,7 @@ negative directional second derivatives, and variational uniqueness of interior 
 * `HyperbolicSurface.genusTwoTwoCuspTriangulation`,
   `HyperbolicSurface.genusTwoThreeCuspTriangulation`,
   `HyperbolicSurface.genusTwoThreeCuspTriangulation_directedProperEdges_zero_two`,
+  `HyperbolicSurface.octahedronGlue`, `HyperbolicSurface.not_exists_idealTriangulation_octahedron`,
   `HyperbolicSurface.isAdmissibleCurvature_witness`,
   `HyperbolicSurface.not_isAdmissibleCurvature_of_ge_two_pi`,
   `HyperbolicSurface.not_isAdmissibleCurvature_of_sum_le`: explicit nontrivial witnesses.
@@ -143,7 +148,9 @@ abbrev TriangleSide (F : Type*) := F × Fin 3
 `n > 0`) with face type `F` and undirected edge type `E`, allowing loops, multiple edges, and
 self-glued triangles. Side `(f, k)` lies opposite corner `k`, runs from corner `k + 1` to corner
 `k + 2`, and is glued to a distinct side `glue (f, k)` along the same edge with opposite
-orientation. -/
+orientation. The dual graph on faces is connected and each cusp fiber of `cornerVertex` is a single
+orbit under the vertex-rotation step `(f, k) ↦ ((glue (f, k + 2)).1, (glue (f, k + 2)).2 + 2)`, so
+the quotient surface is a genuine connected oriented surface of genus `g` with `n` cusps. -/
 @[ext]
 structure IdealTriangulation (g n : ℕ) (F E : Type*) [Fintype F] [Fintype E] where
   /-- Genus strictly exceeds `1`. -/
@@ -190,6 +197,12 @@ structure IdealTriangulation (g n : ℕ) (F E : Type*) [Fintype F] [Fintype E] w
   card_edges : Fintype.card E = idealEdgeCount g n
   /-- The dual graph on faces is connected across side gluings. -/
   connected : ∀ f₁ f₂ : F, Relation.ReflTransGen (fun a b ↦ ∃ k, (glue (a, k)).1 = b) f₁ f₂
+  /-- Corners assigned to the same cusp form a single orbit under the vertex-rotation step
+  `(f, k) ↦ ((glue (f, k + 2)).1, (glue (f, k + 2)).2 + 2)` around that cusp. -/
+  cornerVertex_single_orbit : ∀ c₁ c₂ : F × Fin 3,
+    cornerVertex c₁ = cornerVertex c₂ →
+      ∃ m : ℕ, (fun c : F × Fin 3 ↦
+        ((glue (c.1, c.2 + 2)).1, (glue (c.1, c.2 + 2)).2 + 2))^[m] c₁ = c₂
 
 namespace IdealTriangulation
 
@@ -306,6 +319,127 @@ theorem cornerVertex_next_eq_source (f : F) (k : Fin 3) :
 theorem cornerVertex_prev_eq_target (f : F) (k : Fin 3) :
     T.cornerVertex (f, k + 2) = T.orientedEdgeTarget (T.sideEquivOrientedEdge (f, k)) := by
   rw [T.cornerVertex_prev, orientedEdgeTarget_def, sideEquivOrientedEdge_apply]
+
+/-- One cyclic step around a cusp: from corner `(f, k)`, cross its outgoing side `(f, k + 2)` to
+the matching corner `(f', k' + 2)` of the glued face `(f', k') = glue (f, k + 2)`. -/
+def cornerRotate (c : F × Fin 3) : F × Fin 3 :=
+  ((T.glue (c.1, c.2 + 2)).1, (T.glue (c.1, c.2 + 2)).2 + 2)
+
+theorem cornerRotate_def (c : F × Fin 3) :
+    T.cornerRotate c = ((T.glue (c.1, c.2 + 2)).1, (T.glue (c.1, c.2 + 2)).2 + 2) := rfl
+
+/-- Inverse vertex-rotation step around a cusp: from corner `(f, k)`, cross its incoming side
+`(f, k + 1)` to the matching corner `(f', k' + 1)` of `(f', k') = glue (f, k + 1)`. -/
+def cornerRotateInv (c : F × Fin 3) : F × Fin 3 :=
+  ((T.glue (c.1, c.2 + 1)).1, (T.glue (c.1, c.2 + 1)).2 + 1)
+
+theorem cornerRotateInv_def (c : F × Fin 3) :
+    T.cornerRotateInv c = ((T.glue (c.1, c.2 + 1)).1, (T.glue (c.1, c.2 + 1)).2 + 1) := rfl
+
+@[simp, grind =] theorem cornerRotateInv_cornerRotate (c : F × Fin 3) :
+    T.cornerRotateInv (T.cornerRotate c) = c := by
+  rcases c with ⟨f, k⟩
+  dsimp only [cornerRotateInv_def, cornerRotate_def]
+  have h1 : (T.glue (f, k + 2)).2 + 2 + 1 = (T.glue (f, k + 2)).2 := by
+    generalize (T.glue (f, k + 2)).2 = j; fin_cases j <;> decide
+  rw [h1, Prod.mk.eta, T.glue_glue]
+  exact Prod.ext rfl (show k + 2 + 1 = k by fin_cases k <;> decide)
+
+@[simp, grind =] theorem cornerRotate_cornerRotateInv (c : F × Fin 3) :
+    T.cornerRotate (T.cornerRotateInv c) = c := by
+  rcases c with ⟨f, k⟩
+  dsimp only [cornerRotate_def, cornerRotateInv_def]
+  have h1 : (T.glue (f, k + 1)).2 + 1 + 2 = (T.glue (f, k + 1)).2 := by
+    generalize (T.glue (f, k + 1)).2 = j; fin_cases j <;> decide
+  rw [h1, Prod.mk.eta, T.glue_glue]
+  exact Prod.ext rfl (show k + 1 + 2 = k by fin_cases k <;> decide)
+
+/-- The vertex-rotation map `cornerRotate` is a bijection on triangle corners. -/
+theorem bijective_cornerRotate : Function.Bijective T.cornerRotate :=
+  ⟨Function.LeftInverse.injective T.cornerRotateInv_cornerRotate,
+   Function.RightInverse.surjective T.cornerRotate_cornerRotateInv⟩
+
+/-- The vertex-rotation permutation on triangle corners around each cusp. -/
+def cornerRotatePerm : Equiv.Perm (F × Fin 3) :=
+  ⟨T.cornerRotate, T.cornerRotateInv, T.cornerRotateInv_cornerRotate,
+   T.cornerRotate_cornerRotateInv⟩
+
+theorem cornerRotatePerm_def :
+    T.cornerRotatePerm =
+      ⟨T.cornerRotate, T.cornerRotateInv, T.cornerRotateInv_cornerRotate,
+       T.cornerRotate_cornerRotateInv⟩ := rfl
+
+@[simp, grind =] theorem cornerRotatePerm_apply (c : F × Fin 3) :
+    T.cornerRotatePerm c = T.cornerRotate c := rfl
+
+@[simp, grind =] theorem cornerRotatePerm_symm_apply (c : F × Fin 3) :
+    T.cornerRotatePerm.symm c = T.cornerRotateInv c := rfl
+
+/-- Vertex rotation preserves the assigned cusp `cornerVertex`. -/
+@[simp, grind =] theorem cornerVertex_cornerRotate (c : F × Fin 3) :
+    T.cornerVertex (T.cornerRotate c) = T.cornerVertex c := by
+  rcases c with ⟨f, k⟩
+  rw [cornerRotate_def, T.cornerVertex_prev_eq_target, Prod.mk.eta, T.sideEquivOrientedEdge_glue,
+    T.orientedEdgeTarget_reverse, ← T.cornerVertex_next_eq_source]
+  exact congrArg (fun j ↦ T.cornerVertex (f, j)) (show k + 2 + 1 = k by fin_cases k <;> decide)
+
+/-- Every iterate of `cornerRotate` preserves the assigned cusp `cornerVertex`. -/
+@[simp, grind =] theorem cornerVertex_iterate_cornerRotate (m : ℕ) (c : F × Fin 3) :
+    T.cornerVertex (T.cornerRotate^[m] c) = T.cornerVertex c := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [Function.iterate_succ_apply', T.cornerVertex_cornerRotate, ih]
+
+/-- Two corners belong to the same cusp if and only if one is a `cornerRotate`-iterate of the
+other. -/
+theorem cornerVertex_eq_iff_exists_iterate_cornerRotate (c₁ c₂ : F × Fin 3) :
+    T.cornerVertex c₁ = T.cornerVertex c₂ ↔ ∃ m : ℕ, T.cornerRotate^[m] c₁ = c₂ :=
+  ⟨T.cornerVertex_single_orbit c₁ c₂, fun ⟨m, hm⟩ ↦ by
+    rw [← hm, T.cornerVertex_iterate_cornerRotate]⟩
+
+/-- Two corners belong to the same cusp if and only if they are connected by `cornerRotate`
+steps. -/
+theorem cornerVertex_eq_iff_reflTransGen_cornerRotate (c₁ c₂ : F × Fin 3) :
+    T.cornerVertex c₁ = T.cornerVertex c₂ ↔
+      Relation.ReflTransGen (fun a b ↦ T.cornerRotate a = b) c₁ c₂ := by
+  rw [T.cornerVertex_eq_iff_exists_iterate_cornerRotate]
+  constructor
+  · rintro ⟨m, rfl⟩
+    induction m with
+    | zero => exact Relation.ReflTransGen.refl
+    | succ m ih =>
+      rw [Function.iterate_succ_apply']
+      exact ih.tail rfl
+  · intro h
+    induction h with
+    | refl => exact ⟨0, rfl⟩
+    | tail _ hstep ih =>
+      obtain ⟨m, hm⟩ := ih
+      exact ⟨m + 1, by rw [Function.iterate_succ_apply', hm, hstep]⟩
+
+/-- The orbit equivalence relation on corners generated by `cornerRotate`. -/
+def cornerOrbitSetoid : Setoid (F × Fin 3) where
+  r c₁ c₂ := ∃ m : ℕ, T.cornerRotate^[m] c₁ = c₂
+  iseqv :=
+    ⟨fun _ ↦ ⟨0, rfl⟩,
+     fun h ↦ (T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mp
+       ((T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mpr h).symm,
+     fun h₁ h₂ ↦ (T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mp
+       (((T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mpr h₁).trans
+         ((T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mpr h₂))⟩
+
+/-- Canonical bijection between the `cornerRotate`-orbits (topological cusps of the glued surface)
+and `Fin n`, induced by `cornerVertex`. -/
+noncomputable def cornerOrbitEquivCusp : Quotient T.cornerOrbitSetoid ≃ Fin n :=
+  Equiv.ofBijective
+    (Quotient.lift T.cornerVertex fun _ _ h ↦
+      (T.cornerVertex_eq_iff_exists_iterate_cornerRotate _ _).mpr h)
+    ⟨fun q₁ q₂ h ↦ Quotient.inductionOn₂ q₁ q₂ (fun c₁ c₂ h' ↦
+        Quotient.sound ((T.cornerVertex_eq_iff_exists_iterate_cornerRotate c₁ c₂).mp h')) h,
+     fun i ↦ let ⟨c, hc⟩ := T.surjective_cornerVertex i; ⟨⟦c⟧, hc⟩⟩
+
+theorem cornerOrbitEquivCusp_mk (c : F × Fin 3) :
+    T.cornerOrbitEquivCusp ⟦c⟧ = T.cornerVertex c := rfl
 
 /-- The finset `E^{or}_i(T)` of all oriented edges starting at cusp `i`. -/
 def orientedEdgesFrom (i : Fin n) : Finset (E × Bool) :=
@@ -518,6 +652,19 @@ theorem sum_row_eq_orientedEdgesFrom_of_entries (i : Fin n) (c : ℝ) (αSq w : 
   exact T.hessian_row_sum_orientedEdges_identity i c αSq w hα
 
 end Combinatorics
+
+/-- Helper to establish `cornerVertex_single_orbit` for a finite triangulation by checking
+reachability to and from a chosen basepoint corner in each cusp fiber within `N` steps. -/
+theorem cornerVertex_single_orbit_of_basepoint {α ι : Type*} (r : α → α) (v : α → ι)
+    (base : ι → α) (N : ℕ)
+    (hto : ∀ c : α, ∃ m : Fin N, r^[m.val] c = base (v c))
+    (hfrom : ∀ c : α, ∃ m : Fin N, r^[m.val] (base (v c)) = c) :
+    ∀ c₁ c₂ : α, v c₁ = v c₂ → ∃ m : ℕ, r^[m] c₁ = c₂ := by
+  intro c₁ c₂ hv
+  obtain ⟨m₁, hm₁⟩ := hto c₁
+  obtain ⟨m₂, hm₂⟩ := hfrom c₂
+  refine ⟨m₂.val + m₁.val, ?_⟩
+  rw [Function.iterate_add_apply, hm₁, hv, hm₂]
 
 end IdealTriangulation
 
@@ -851,6 +998,11 @@ def genusTwoTwoCuspTriangulation : IdealTriangulation 2 2 (Fin 8) (Fin 12) where
   card_faces := by decide
   card_edges := by decide
   connected := reflTransGen_cycle_connected (fun i ↦ ⟨1, by fin_cases i <;> decide⟩)
+  cornerVertex_single_orbit :=
+    IdealTriangulation.cornerVertex_single_orbit_of_basepoint
+      (fun c : Fin 8 × Fin 3 ↦ ((s22Glue (c.1, c.2 + 2)).1, (s22Glue (c.1, c.2 + 2)).2 + 2))
+      (fun s ↦ if s.2 = 0 then 1 else 0)
+      (fun i : Fin 2 ↦ if i = 0 then (0, 1) else (0, 0)) 16 (by decide) (by decide)
 
 private def s23Glue (s : Fin 10 × Fin 3) : Fin 10 × Fin 3 :=
   if s.2 = 0 then
@@ -922,6 +1074,12 @@ def genusTwoThreeCuspTriangulation : IdealTriangulation 2 3 (Fin 10) (Fin 15) wh
   card_faces := by decide
   card_edges := by decide
   connected := s23_connected
+  cornerVertex_single_orbit :=
+    IdealTriangulation.cornerVertex_single_orbit_of_basepoint
+      (fun c : Fin 10 × Fin 3 ↦ ((s23Glue (c.1, c.2 + 2)).1, (s23Glue (c.1, c.2 + 2)).2 + 2))
+      (fun s ↦ if s.2 = 0 then (if s.1.val < 8 then 0 else 2) else 1)
+      (fun i : Fin 3 ↦ if i = 0 then (0, 0) else if i = 1 then (0, 1) else (8, 0)) 20
+      (by decide) (by decide)
 
 /-- In `genusTwoThreeCuspTriangulation`, there are no proper oriented edges from cusp `0` to
 cusp `2`. -/
@@ -933,6 +1091,54 @@ theorem genusTwoThreeCuspTriangulation_directedProperEdges_zero_two :
   fin_cases b <;> fin_cases e <;>
     simp [IdealTriangulation.orientedEdgeSource_def, IdealTriangulation.orientedEdgeTarget_def,
       genusTwoThreeCuspTriangulation, s23EdgeEnd] at hs ht
+
+/-- Side-gluing involution of the regular octahedron (`S_{0, 6}`: `8` faces, `12` edges, `6`
+four-corner vertex orbits). -/
+def octahedronGlue (s : Fin 8 × Fin 3) : Fin 8 × Fin 3 :=
+  if s.2 = 0 then (if s.1.val < 4 then s.1 + 4 else s.1 - 4, 0)
+  else if s.1.val < 4 then
+    if s.2 = 1 then (if s.1 = 3 then 0 else s.1 + 1, 2)
+    else (if s.1 = 0 then 3 else s.1 - 1, 1)
+  else
+    if s.2 = 1 then (if s.1 = 4 then 7 else s.1 - 1, 2)
+    else (if s.1 = 7 then 4 else s.1 + 1, 1)
+
+theorem octahedronGlue_involutive : Function.Involutive octahedronGlue := fun s ↦ by
+  revert s; decide
+
+theorem octahedronGlue_ne (s : Fin 8 × Fin 3) : octahedronGlue s ≠ s := by
+  revert s; decide
+
+/-- **Negative witness (excluding merged-cusp lower-genus surfaces)**: the regular octahedron
+(`S_{0, 6}`, which has `8 = idealTriangleCount 2 2` faces and `12 = idealEdgeCount 2 2` edges but
+`6` vertex orbits) cannot carry any `IdealTriangulation 2 2 (Fin 8) (Fin 12)` structure. -/
+theorem not_exists_idealTriangulation_octahedron :
+    ¬ ∃ T : IdealTriangulation 2 2 (Fin 8) (Fin 12), T.glue = octahedronGlue := by
+  rintro ⟨T, hglue⟩
+  let r : Fin 8 × Fin 3 → Fin 8 × Fin 3 :=
+    fun c ↦ ((octahedronGlue (c.1, c.2 + 2)).1, (octahedronGlue (c.1, c.2 + 2)).2 + 2)
+  have hr4 : ∀ c : Fin 8 × Fin 3, r^[4] c = c := by decide
+  have hmod : ∀ (m : ℕ) (c : Fin 8 × Fin 3), r^[m] c = r^[m % 4] c := fun m c ↦ by
+    have hq : ∀ q : ℕ, r^[4 * q] c = c := fun q ↦ by
+      induction q with
+      | zero => rfl
+      | succ q ih =>
+        rw [show 4 * (q + 1) = 4 + 4 * q by omega, Function.iterate_add_apply, ih, hr4]
+    conv_lhs => rw [← Nat.div_add_mod m 4]
+    rw [Nat.add_comm, Function.iterate_add_apply, hq (m / 4)]
+  have hdisj : ∀ (x y : Fin 8 × Fin 3), (∀ k : Fin 4, r^[k.val] x ≠ y) →
+      T.cornerVertex x ≠ T.cornerVertex y := fun x y hne hv ↦ by
+    obtain ⟨m, hm⟩ := T.cornerVertex_single_orbit x y hv
+    have hm' : r^[m] x = y := by simpa [r, hglue] using hm
+    rw [hmod m x] at hm'
+    exact hne ⟨m % 4, Nat.mod_lt m (by decide)⟩ hm'
+  have h01 : T.cornerVertex (0, 0) ≠ T.cornerVertex (0, 1) := hdisj _ _ (by decide)
+  have h02 : T.cornerVertex (0, 0) ≠ T.cornerVertex (4, 0) := hdisj _ _ (by decide)
+  have h12 : T.cornerVertex (0, 1) ≠ T.cornerVertex (4, 0) := hdisj _ _ (by decide)
+  generalize T.cornerVertex (0, 0) = v₀ at h01 h02
+  generalize T.cornerVertex (0, 1) = v₁ at h01 h12
+  generalize T.cornerVertex (4, 0) = v₂ at h02 h12
+  fin_cases v₀ <;> fin_cases v₁ <;> fin_cases v₂ <;> simp_all
 
 /-- Positive witness for `IsAdmissibleCurvature` on `Fin 2` (`g = 2`, `n = 2`) with a nonzero
 prescribed curvature vector. -/

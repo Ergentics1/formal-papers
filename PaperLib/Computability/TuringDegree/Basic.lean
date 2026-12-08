@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Computability.RecursiveInCode
 public import PaperLib.Computability.Halting.Completeness
 public import Mathlib.Data.Set.Countable
 public import TauCeti.Computability.Join
@@ -68,7 +69,8 @@ theory of Turing degrees:
   `ManyOneDegree.toTuringDegree_sup`, `ManyOneDegree.not_injective_toTuringDegree`: canonical
   join-homomorphism from many-one degrees onto total Turing degrees.
 - `List.ofNatBool`, `Primrec.list_ofNatBool`, `countable_turingReducible_le`,
-  `TuringDegree.countable_Iic`, `TuringDegree.exists_set_not_le_of_countable`,
+  `TuringDegree.countable_ofSet_le`, `TuringDegree.countable_Iio`,
+  `TuringDegree.exists_set_not_le_of_countable`,
   `TuringDegree.not_countable_isTotal`, `TuringDegree.instUncountable`,
   `TuringDegree.instNoMaxOrder`, `TuringDegree.instNoMaxOrderSubtypeIsTotal`,
   `TuringDegree.not_isCofinal_of_countable`,
@@ -793,13 +795,6 @@ namespace TuringDegree
 theorem countable_ofSet_le (d : TuringDegree) : {A : Set ℕ | ofSet A ≤ d}.Countable := by
   induction d using TuringDegree.ind with | h g
   exact (countable_turingReducible_le g).preimage Set.oracle_injective
-
-/-- Every principal ideal `Set.Iic d` in `TuringDegree` is countable. -/
-theorem countable_Iic (d : TuringDegree) : (Set.Iic d : Set TuringDegree).Countable := by
-  induction d using TuringDegree.ind with | h g
-  refine ((countable_turingReducible_le g).image ofPFun).mono fun e he ↦ ?_
-  induction e using TuringDegree.ind with | h f
-  exact ⟨f, ofPFun_le_ofPFun_iff.mp he, rfl⟩
 
 /-- Every strict lower cone `Set.Iio d` in `TuringDegree` is countable. -/
 theorem countable_Iio (d : TuringDegree) : (Set.Iio d : Set TuringDegree).Countable :=

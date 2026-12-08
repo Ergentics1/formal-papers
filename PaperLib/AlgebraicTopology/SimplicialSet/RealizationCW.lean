@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.AlgebraicTopology.SimplicialSpace.Basic
+public import PaperLib.CategoryTheory.HigherToposAlgebra.RealizationCW
 public import Mathlib.Topology.CWComplex.Abstract.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
@@ -38,9 +39,10 @@ homeomorphisms `|X.op| ≃ₜ |X|` and `|nerve Cᵒᵖ| ≃ₜ |nerve C|`.
 * `SSet.toTopRelativeCWComplexOfMono`, `SSet.toTopCWComplex`, `SSet.instT2SpaceToTop`,
   `SSet.toTopClassicalCWComplex`, `SSet.toTopClassicalCWComplexCellEquiv`, `SSet.instCWTypeToTop`:
   CW structures, Hausdorffness, and `TauCeti.CWType |X|`.
-* `SSet.isClosedEmbedding_toTop_map_of_mono`,
+* `SSet.isClosedEmbedding_toTop_subcomplex_ι`,
   `SSet.hasHomotopyExtensionProperty_range_toTop_map_of_mono`: monomorphisms realize to closed
-  cofibrations.
+  cofibrations (re-exporting `SSet.isClosedEmbedding_toTop_map_of_mono` from
+  `PaperLib.CategoryTheory.HigherToposAlgebra.RealizationCW`).
 * `SSet.nonDegenerateSigmaEquivN`, `SSet.finite_iff_finite_sigma_nonDegenerate`,
   `SSet.finite_toTopClassicalCWComplex`, `SSet.instFiniteCWTypeToTop`: finite CW type for finite
   `X`.
@@ -286,12 +288,6 @@ noncomputable def toTopClassicalCWComplexCellEquiv (X : SSet.{u}) (n : ℕ) :
 /-- The geometric realization `|X|` of any simplicial set `X : SSet.{u}` has CW type
 (`TauCeti.CWType |X|`). -/
 instance instCWTypeToTop (X : SSet.{u}) : TauCeti.CWType |X| := (toTopCWComplex X).cwType
-
-/-- The geometric realization `|i| : |X| ⟶ |Y|` of any monomorphism `i : X ⟶ Y` of simplicial sets
-is a closed embedding. -/
-theorem isClosedEmbedding_toTop_map_of_mono {X Y : SSet.{u}} (i : X ⟶ Y) [Mono i] :
-    IsClosedEmbedding (toTop.map i) :=
-  (toTopRelativeCWComplexOfMono i).isClosedEmbedding
 
 /-- The geometric realization `|A.ι| : |A| ⟶ |X|` of any subcomplex inclusion is a closed
 embedding. -/

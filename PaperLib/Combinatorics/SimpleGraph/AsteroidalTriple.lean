@@ -552,10 +552,10 @@ example : ¬ IsDominatingPair (⊥ : SimpleGraph (Fin 2)) 0 1 :=
 example : IsDominatingPair (⊤ : SimpleGraph (Fin 2)) 0 1 := by
   refine ⟨⟨Adj.toWalk (by decide : (⊤ : SimpleGraph (Fin 2)).Adj 0 1)⟩, fun p ↦ ?_⟩
   rw [isDominatingSet_iff]
-  intro w hw
+  intro w
   fin_cases w
-  · exact absurd p.start_mem_support hw
-  · exact absurd p.end_mem_support hw
+  · exact Or.inl p.start_mem_support
+  · exact Or.inl p.end_mem_support
 
 end DominatingPairs
 
@@ -764,10 +764,10 @@ theorem isThresholdGraph_iff_exists_le [Finite V] :
 theorem diam_le_two_of_isDominatingSet_singleton {v : V} (hv : G.IsDominatingSet {v}) :
     G.diam ≤ 2 := by
   have hedist_v (x : V) : G.edist x v ≤ 1 := by
-    by_cases hxv : x = v
-    · simp [hxv]
-    · obtain ⟨_, hmem, hadj⟩ := isDominatingSet_iff G {v} |>.mp hv x hxv
-      rw [Set.mem_singleton_iff] at hmem
+    rcases isDominatingSet_iff.mp hv x with hxv | ⟨_, hmem, hadj⟩
+    · rw [Set.mem_singleton_iff] at hxv
+      simp [hxv]
+    · rw [Set.mem_singleton_iff] at hmem
       subst hmem
       exact (edist_eq_one_iff_adj.mpr hadj).le
   have hediam : G.ediam ≤ 2 := ediam_le_of_edist_le fun x y ↦
@@ -787,7 +787,7 @@ theorem IsThresholdGraph.exists_dominating_singleton [Finite V] (hG : G.Connecte
   have : Nonempty V := hG.nonempty
   obtain ⟨w, t, hGeq⟩ := isThresholdGraph_iff.mp hT
   obtain ⟨v, _, hvmax⟩ := Finset.exists_max_image Finset.univ w Finset.univ_nonempty
-  refine ⟨v, (isDominatingSet_iff G {v}).mpr fun u hu ↦ ?_⟩
+  refine ⟨v, isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   have huv : u ≠ v := Set.notMem_singleton_iff.mp hu
   obtain ⟨p⟩ := hG u v
   cases p with
@@ -870,15 +870,13 @@ theorem diam_le_three_of_adj_of_isDominatingSet_pair {a b : V} (hab : G.Adj a b)
     (hdom : G.IsDominatingSet {a, b}) : G.diam ≤ 3 := by
   have hedist_ab : G.edist a b = 1 := edist_eq_one_iff_adj.mpr hab
   have hedist_or (x : V) : G.edist x a ≤ 1 ∨ G.edist x b ≤ 1 := by
-    by_cases hxa : x = a
-    · exact .inl (by simp [hxa])
-    · by_cases hxb : x = b
-      · exact .inr (by simp [hxb])
-      · have hxnot : x ∉ ({a, b} : Set V) := by simp [hxa, hxb]
-        obtain ⟨z, hz, hadj⟩ := (isDominatingSet_iff G {a, b}).mp hdom x hxnot
-        rcases hz with rfl | rfl
-        · exact .inl (edist_eq_one_iff_adj.mpr hadj).le
-        · exact .inr (edist_eq_one_iff_adj.mpr hadj).le
+    rcases isDominatingSet_iff.mp hdom x with hx | ⟨z, hz, hadj⟩
+    · rcases hx with rfl | rfl
+      · exact .inl (by simp)
+      · exact .inr (by simp)
+    · rcases hz with rfl | rfl
+      · exact .inl (edist_eq_one_iff_adj.mpr hadj).le
+      · exact .inr (edist_eq_one_iff_adj.mpr hadj).le
   have hediam : G.ediam ≤ 3 := ediam_le_of_edist_le fun x y ↦ by
     rcases hedist_or x with hxa | hxb <;> rcases hedist_or y with hya | hyb
     · calc G.edist x y
@@ -942,7 +940,7 @@ theorem IsChainGraph.exists_dominating_pair_adj [Finite V] [Nontrivial V] (hG : 
     have hwW : w ∈ W := hbip.mem_of_mem_adj hu huw
     exact neighborSet_subset_of_comparable_of_card_le (hcmpW hwW hbW)
       (hbmax w (Set.mem_toFinset.mpr hwW)) huw.symm
-  refine ⟨a, b, hW_sub hbW, (isDominatingSet_iff G {a, b}).mpr fun x _ ↦ ?_⟩
+  refine ⟨a, b, hW_sub hbW, isDominatingSet_iff.mpr fun x ↦ Or.inr ?_⟩
   rcases Set.eq_univ_iff_forall.mp huniv x with hxU | hxW
   · exact ⟨b, .inr rfl, (hU_sub hxU).symm⟩
   · exact ⟨a, .inl rfl, (hW_sub hxW).symm⟩

@@ -608,11 +608,11 @@ section HarmonicBergmanKernel
 /-- The harmonic Bergman reproducing kernel
 $R(z, w) = K(z, w) + K(w, z) - 1 = (1 - \bar{z} w)^{-2} + (1 - \bar{w} z)^{-2} - 1$. -/
 def harmonicBergmanKernel (z w : ℂ) : ℂ :=
-  bergmanKernel z w + bergmanKernel w z - 1
+  diskBergmanKernel z w + diskBergmanKernel w z - 1
 
 /-- Definitional expansion of `Complex.harmonicBergmanKernel`. -/
 theorem harmonicBergmanKernel_def (z w : ℂ) :
-    harmonicBergmanKernel z w = bergmanKernel z w + bergmanKernel w z - 1 :=
+    harmonicBergmanKernel z w = diskBergmanKernel z w + diskBergmanKernel w z - 1 :=
   rfl
 
 /-- Symmetry of `Complex.harmonicBergmanKernel`:
@@ -624,8 +624,8 @@ theorem harmonicBergmanKernel_symm (z w : ℂ) :
 /-- `Complex.harmonicBergmanKernel` is real-valued (`star`-invariant). -/
 theorem harmonicBergmanKernel_conj (z w : ℂ) :
     star (harmonicBergmanKernel z w) = harmonicBergmanKernel z w := by
-  rw [harmonicBergmanKernel_def, star_sub, star_add, star_one, bergmanKernel_conj_symm,
-    bergmanKernel_conj_symm]
+  rw [harmonicBergmanKernel_def, star_sub, star_add, star_one, diskBergmanKernel_conj_symm,
+    diskBergmanKernel_conj_symm]
   ring
 
 /-- For fixed `z ∈ Metric.ball (0 : ℂ) 1`, `w ↦ harmonicBergmanKernel z w` is harmonic on
@@ -633,13 +633,14 @@ theorem harmonicBergmanKernel_conj (z w : ℂ) :
 theorem harmonicOnNhd_harmonicBergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     InnerProductSpace.HarmonicOnNhd (harmonicBergmanKernel z) (ball (0 : ℂ) 1) := by
   have heq : harmonicBergmanKernel z =
-      fun w ↦ bergmanKernel z w + star (bergmanKernel z w) - 1 := by
+      fun w ↦ diskBergmanKernel z w + star (diskBergmanKernel z w) - 1 := by
     ext w
-    rw [harmonicBergmanKernel_def, bergmanKernel_conj_symm]
+    rw [harmonicBergmanKernel_def, diskBergmanKernel_conj_symm]
   rw [heq]
-  have h1 : InnerProductSpace.HarmonicOnNhd (bergmanKernel z) (ball (0 : ℂ) 1) :=
+  have h1 : InnerProductSpace.HarmonicOnNhd (diskBergmanKernel z) (ball (0 : ℂ) 1) :=
     harmonicOnNhd_of_diff isOpen_ball (differentiableOn_bergmanKernel hz)
-  have h2 : InnerProductSpace.HarmonicOnNhd (fun w ↦ star (bergmanKernel z w)) (ball (0 : ℂ) 1) :=
+  have h2 :
+      InnerProductSpace.HarmonicOnNhd (fun w ↦ star (diskBergmanKernel z w)) (ball (0 : ℂ) 1) :=
     harmonicOnNhd_conj_iff.mpr h1
   exact (h1.add h2).sub (InnerProductSpace.harmonicOnNhd_const 1)
 
@@ -648,12 +649,13 @@ theorem harmonicOnNhd_harmonicBergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ)
 theorem memLp_harmonicBergmanKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     MemLp (harmonicBergmanKernel z) (ENNReal.ofReal 2) diskAreaMeasure := by
   have heq : harmonicBergmanKernel z =
-      fun w ↦ bergmanKernel z w + star (bergmanKernel z w) - 1 := by
+      fun w ↦ diskBergmanKernel z w + star (diskBergmanKernel z w) - 1 := by
     ext w
-    rw [harmonicBergmanKernel_def, bergmanKernel_conj_symm]
+    rw [harmonicBergmanKernel_def, diskBergmanKernel_conj_symm]
   rw [heq]
-  have h1 : MemLp (bergmanKernel z) (ENNReal.ofReal 2) diskAreaMeasure := memLp_bergmanKernel hz
-  have h2 : MemLp (fun w ↦ star (bergmanKernel z w)) (ENNReal.ofReal 2) diskAreaMeasure :=
+  have h1 : MemLp (diskBergmanKernel z) (ENNReal.ofReal 2) diskAreaMeasure :=
+    memLp_bergmanKernel hz
+  have h2 : MemLp (fun w ↦ star (diskBergmanKernel z w)) (ENNReal.ofReal 2) diskAreaMeasure :=
     h1.of_le_mul (c := 1) (continuous_star.comp_aestronglyMeasurable h1.aestronglyMeasurable)
       (Eventually.of_forall fun w ↦ by simp)
   exact (h1.add h2).sub (memLp_const 1)
@@ -696,7 +698,7 @@ theorem reproducingKernel_eq_add_sub {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
       ofBergman 2 (DiskBergmanSpace.reproducingKernel z hz) +
         conjBergman 2 (DiskBergmanSpace.reproducingKernel z hz) - monomial 2 0 := by
   ext w hw
-  simp [hw, harmonicBergmanKernel_def, bergmanKernel_conj_symm]
+  simp [hw, harmonicBergmanKernel_def, diskBergmanKernel_conj_symm]
 
 /-- **Reproducing-kernel property** of $b^2(\mathbb{D})$: for every `z ∈ Metric.ball (0 : ℂ) 1`
 and `u : DiskHarmonicBergmanSpace 2`, `⟪reproducingKernel z hz, u⟫_ℂ = u z`. -/
@@ -707,7 +709,7 @@ theorem inner_reproducingKernel {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
   dsimp only at hf0 hu_eq
   let kz := DiskBergmanSpace.reproducingKernel z hz
   have hkz0 : kz 0 = 1 := by
-    simp [kz, mem_ball_self zero_lt_one, bergmanKernel_def]
+    simp [kz, mem_ball_self zero_lt_one, diskBergmanKernel_def]
   let m0 := DiskBergmanSpace.monomial 2 0
   have hm0_0 : m0 0 = 1 := by simp [m0, mem_ball_self zero_lt_one]
   have hm0_eq : monomial 2 0 = ofBergman 2 m0 := (ofBergman_monomial 0).symm
@@ -1149,7 +1151,7 @@ theorem harmonicBergmanProjSpace_eq_harmonicBergmanProjL1Fun (f : Lp ℂ 2 diskA
     rw [hstar_int, hadd_sub]
     refine integral_congr_ae (ae_mem_ball_diskAreaMeasure.mono fun w _ ↦ ?_)
     dsimp only
-    rw [harmonicBergmanKernel_def, bergmanKernel_def, bergmanKernel_def]
+    rw [harmonicBergmanKernel_def, diskBergmanKernel_def, diskBergmanKernel_def]
     simp only [inv_pow, div_eq_mul_inv]
     ring
   rw [hid, hrhs, MeasureTheory.L2.inner_def]

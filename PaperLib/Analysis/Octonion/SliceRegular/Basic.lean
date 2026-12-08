@@ -1314,28 +1314,81 @@ theorem not_isLeftSliceRegularOn_star {U : Set DivisionOctonionReal} (hU : U.Non
   obtain ⟨b, hb⟩ := hreg hI _ hz
   exact not_hasLeftSliceDerivAt_star hI _ b hb
 
-/-- A subset $U \subseteq \mathbb{O}$ is a slice domain if it is open, preconnected, and meets the
-real axis $\mathbb{R} \cdot 1$. -/
+/-- A subset $U \subseteq \mathbb{O}$ is a slice domain if it is open, preconnected, meets the
+real axis $\mathbb{R} \cdot 1$, and every slice preimage $U_I = \iota_I^{-1}(U)$
+($I \in \mathbb{S}_{\mathbb{O}}$) is preconnected in $\mathbb{C}$. -/
 def IsSliceDomain (U : Set DivisionOctonionReal) : Prop :=
   IsOpen U ∧ IsPreconnected U ∧
-    (U ∩ Set.range (fun t : ℝ ↦ t • (1 : DivisionOctonionReal))).Nonempty
+    (U ∩ Set.range (fun t : ℝ ↦ t • (1 : DivisionOctonionReal))).Nonempty ∧
+    ∀ I ∈ imaginaryUnitSphere, IsPreconnected (slicePreimage U I)
 
 /-- Definitional characterization of `TauCeti.DivisionOctonionReal.IsSliceDomain`. -/
 @[simp, grind =]
 theorem isSliceDomain_iff {U : Set DivisionOctonionReal} :
     IsSliceDomain U ↔ IsOpen U ∧ IsPreconnected U ∧
-      (U ∩ Set.range (fun t : ℝ ↦ t • (1 : DivisionOctonionReal))).Nonempty :=
+      (U ∩ Set.range (fun t : ℝ ↦ t • (1 : DivisionOctonionReal))).Nonempty ∧
+      ∀ I ∈ imaginaryUnitSphere, IsPreconnected (slicePreimage U I) :=
   Iff.rfl
 
 /-- Every open ball $B_{\mathbb{O}}(0, R)$ with $R > 0$ is a slice domain. -/
 theorem isSliceDomain_ball {R : ℝ} (hR : 0 < R) :
     IsSliceDomain (Metric.ball (0 : DivisionOctonionReal) R) :=
   ⟨isOpen_ball, (convex_ball (0 : DivisionOctonionReal) R).isPreconnected,
-    ⟨0, mem_ball_self hR, ⟨0, zero_smul ℝ _⟩⟩⟩
+    ⟨0, mem_ball_self hR, ⟨0, zero_smul ℝ _⟩⟩,
+    fun _ hI ↦ by
+      rw [slicePreimage_ball hI R]
+      exact (convex_ball (0 : ℂ) R).isPreconnected⟩
 
 /-- The whole octonion space $\mathbb{O}$ is a slice domain. -/
 theorem isSliceDomain_univ : IsSliceDomain (Set.univ : Set DivisionOctonionReal) :=
-  ⟨isOpen_univ, isPreconnected_univ, ⟨0, Set.mem_univ _, ⟨0, zero_smul ℝ _⟩⟩⟩
+  ⟨isOpen_univ, isPreconnected_univ, ⟨0, Set.mem_univ _, ⟨0, zero_smul ℝ _⟩⟩,
+    fun _ _ ↦ isPreconnected_univ⟩
+
+/-- An axially symmetric open preconnected set $U \subseteq \mathbb{O}$ meeting the real axis
+$\mathbb{R} \cdot 1$ is automatically a slice domain: every slice preimage $U_I = \iota_I^{-1}(U)$
+($I \in \mathbb{S}_{\mathbb{O}}$) is preconnected in $\mathbb{C}$. -/
+theorem isSliceDomain_of_isAxiallySymmetric {U : Set DivisionOctonionReal}
+    (hU_sym : IsAxiallySymmetric U) (hU_open : IsOpen U) (hU_pre : IsPreconnected U)
+    (hU_real : (U ∩ Set.range (fun t : ℝ ↦ t • (1 : DivisionOctonionReal))).Nonempty) :
+    IsSliceDomain U := by
+  refine ⟨hU_open, hU_pre, hU_real, fun I hI ↦ ?_⟩
+  obtain ⟨_, ht₀U, t, rfl⟩ := hU_real
+  set S : Set ℂ := slicePreimage U I
+  set Splus : Set ℂ := S ∩ {z : ℂ | 0 ≤ z.im}
+  have hSplus_eq : Splus = sliceCoord '' U := by
+    ext z
+    constructor
+    · rintro ⟨hzS, hzim⟩
+      refine ⟨sliceEmbed I z, hzS, ?_⟩
+      apply Complex.ext
+      · exact re_sliceEmbed hI z
+      · rw [sliceCoord_im, re_sliceEmbed hI z, sliceEmbed_def, add_sub_cancel_left, norm_smul,
+          Real.norm_of_nonneg hzim, hI.2, mul_one]
+    · rintro ⟨x, hxU, rfl⟩
+      refine ⟨hU_sym hxU (sliceEmbed_sliceCoord_mem_axialSphere hI x), norm_nonneg _⟩
+  have hSplus_pre : IsPreconnected Splus := by
+    rw [hSplus_eq]
+    exact hU_pre.image sliceCoord continuous_sliceCoord.continuousOn
+  have hS_conj : Complex.IsConjInvariant S :=
+    isConjInvariant_slicePreimage_of_isAxiallySymmetric hU_sym hI
+  have hS_eq : S = Splus ∪ star '' Splus := by
+    ext z
+    constructor
+    · intro hzS
+      rcases le_total 0 z.im with hzim | hzim
+      · exact Or.inl ⟨hzS, hzim⟩
+      · refine Or.inr ⟨star z, ⟨hS_conj hzS, by simp [hzim]⟩, star_star z⟩
+    · rintro (⟨hzS, _⟩ | ⟨w, ⟨hwS, _⟩, rfl⟩)
+      · exact hzS
+      · exact hS_conj hwS
+  have ht_mem : (t : ℂ) ∈ Splus := by
+    refine ⟨?_, by simp⟩
+    rw [mem_slicePreimage_iff, sliceEmbed_ofReal]
+    exact ht₀U
+  have ht_inter : (Splus ∩ star '' Splus).Nonempty :=
+    ⟨(t : ℂ), ht_mem, ⟨(t : ℂ), ht_mem, by simp⟩⟩
+  rw [hS_eq]
+  exact hSplus_pre.union' ht_inter (hSplus_pre.image star continuous_star.continuousOn)
 
 end CullenDeriv
 

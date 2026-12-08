@@ -126,7 +126,12 @@ CANONICAL_LICENSE_URLS: dict[str, str] = {
 }
 
 CANONICAL_SOURCE_TYPES: tuple[str, ...] = ("article", "book", "other")
-CANONICAL_SOURCE_CATEGORIES: tuple[str, ...] = ("arxiv", "journals", "books", "other")
+CANONICAL_SOURCE_CATEGORIES: tuple[str, ...] = (
+    "arxiv",
+    "journals",
+    "books",
+    "other",
+)
 CANONICAL_SOURCE_RELATIONSHIPS: tuple[str, ...] = (
     "formalizes", "adapts", "independently-proves", "background", "other",
 )
@@ -198,7 +203,9 @@ _PATH_KEY_ORDERS: dict[tuple[str, ...], tuple[str, ...]] = {
         "method", "models", "framework", "tool_setup", "cost", "prompting_notes",
     ),
     ("automation", "methods", "[]", "cost"): ("wall_time", "spend_usd", "hardware"),
-    ("status",): ("scope", "axioms", "sorry_count", "sorry_in_definitions", "main_results"),
+    ("status",): (
+        "scope", "axioms", "sorry_count", "sorry_in_definitions", "main_results",
+    ),
     ("status", "main_results", "[]"): (
         "declaration", "file", "sorry_count", "comparator_config", "literature_dependencies",
     ),
@@ -214,7 +221,28 @@ _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DOI_RE = re.compile(r"^10\.\d{4,9}/[^\s<>\"',;]+(?:[\s,;]+10\.\d{4,9}/[^\s<>\"',;]+)*$")
 _ISBN_RE = re.compile(r"^(?:97[89][- ]?)?[0-9][- 0-9]{7,15}[0-9Xx]$")
 _LANGUAGE_RE = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
-_ARXIV_CATEGORY_RE = re.compile(r"^[a-z]{1,12}(?:-[a-z]{1,12})?(?:\.[A-Za-z-]{2,16})?$")
+_ARXIV_DOTTED_CATEGORY_RE = re.compile(
+    r"^(?:math|cs|stat|q-bio|q-fin|econ|eess|physics|astro-ph|cond-mat|nlin)"
+    r"\.[A-Za-z-]{2,16}$"
+)
+_ARXIV_DOTLESS_ARCHIVES: frozenset[str] = frozenset({
+    # Active dotless archives.
+    "gr-qc", "hep-ex", "hep-lat", "hep-ph", "hep-th", "math-ph",
+    "nucl-ex", "nucl-th", "quant-ph",
+    # Top-level archives that appear without subcategory on legacy records.
+    "astro-ph", "cond-mat", "nlin", "physics", "q-bio",
+    # Historical pre-2007 dotless archives.
+    "acc-phys", "adap-org", "alg-geom", "ao-sci", "atom-ph", "bayes-an",
+    "chao-dyn", "chem-ph", "cmp-lg", "comp-gas", "dg-ga", "funct-an",
+    "mtrl-th", "patt-sol", "plasm-ph", "q-alg", "solv-int", "supr-con",
+})
+_ARXIV_CATEGORY_RE = re.compile(
+    r"^(?:"
+    + _ARXIV_DOTTED_CATEGORY_RE.pattern[1:-1]
+    + r"|"
+    + "|".join(re.escape(a) for a in sorted(_ARXIV_DOTLESS_ARCHIVES))
+    + r")$"
+)
 _MSC2020_RE = re.compile(r"^\d{2}(?:-\d{2}|[A-Z](?:\d{2}|xx|XX))?$")
 _PLACEHOLDER_AUTHOR_RE = re.compile(
     r"^(?:unknown(?:\s+authors?)?|tbd|tba|todo|n/?a|none|anonymous|arxiv(?:\.org)?|"
@@ -1400,6 +1428,10 @@ def _check_closed_keys(
 _YAML_PROMPT_LEAK_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)\berrata\.md\b"), "dangling retired `ERRATA.md` reference (cite `README.md#formalization-notes`)"),
     (
+        re.compile(r"(?i)(?:\brefuted[ \t]+(?:(?:&|and)[ \t]+repaired[ \t]+)?key[ \t]+results?\b|#refuted-(?:and-repaired-)?key-results?\b)"),
+        "retired `Refuted Key Result(s)` phrase/anchor (fold collegially into `README.md#formalization-notes`)",
+    ),
+    (
         re.compile(r"(?i)\bCase[- ]?[12]\s+(?:discrepanc(?:y|ies)|source|refutation|errat(?:a|um)|disproof|repair)\b"),
         "internal workflow label (`Case-1`/`Case-2`); write standalone mathematical prose",
     ),
@@ -1457,6 +1489,111 @@ _FORBIDDEN_STATUS_AXIOMS: frozenset[str] = frozenset({
 })
 _LEAN_AXIOM_SEG = r"(?:«[^»\r\n]+»|[^\W\d][\w'!?]*)"
 _LEAN_AXIOM_IDENT_RE = re.compile(rf"^{_LEAN_AXIOM_SEG}(?:\.{_LEAN_AXIOM_SEG})+$")
+_PLAIN_YAML_AXIOM_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.'!?]*$")
+_AXIOMS_USED_LINE_RE = re.compile(r"^axioms-used:\s*(\[.*\])\s*$", re.MULTILINE)
+COPYBARA_STATUS_AXIOMS_RE = re.compile(r"(?m)^  axioms:(?: \[\]$|\r?\n    - )")
+
+
+def canonicalize_status_axioms(raw_axioms: Sequence[str]) -> list[str]:
+  """Deduplicates, strips `.megatheoremAx`, validates, and canonically orders axioms."""
+  cleaned: set[str] = set()
+  for raw in raw_axioms:
+    if not isinstance(raw, str):
+      raise ValueError(f"status.axioms entry must be str, got {type(raw).__name__}")
+    item = raw.strip()
+    if item.endswith(".megatheoremAx") and item.startswith("PaperLib."):
+      item = item[: -len(".megatheoremAx")]
+    if not item:
+      raise ValueError("status.axioms entry must be non-empty")
+    cleaned.add(item)
+  ordered = [a for a in STANDARD_LEAN_AXIOMS if a in cleaned]
+  ordered.extend(sorted(a for a in cleaned if a not in STANDARD_LEAN_AXIOMS))
+  errs: list[str] = []
+  validate_status_axioms(ordered, "$.status.axioms", errs)
+  if errs:
+    raise ValueError("; ".join(errs))
+  return ordered
+
+
+def parse_axioms_used_output(output: str) -> list[str] | None:
+  """Parses union of `axioms-used: [...]` lines emitted by `scripts/Axioms.lean`."""
+  matches = _AXIOMS_USED_LINE_RE.findall(output)
+  if not matches:
+    return None
+  combined: list[str] = []
+  for raw_json in matches:
+    parsed = json.loads(raw_json)
+    if not isinstance(parsed, list) or not all(isinstance(x, str) for x in parsed):
+      raise ValueError(f"malformed axioms-used payload: {raw_json!r}")
+    combined.extend(parsed)
+  return canonicalize_status_axioms(combined)
+
+
+def format_status_axioms_block(axioms: Sequence[str]) -> list[str]:
+  """Formats canonical 2-space-indented `status.axioms` lines matching Copybara."""
+  ordered = canonicalize_status_axioms(axioms)
+  if not ordered:
+    return ["  axioms: []"]
+  lines = ["  axioms:"]
+  for item in ordered:
+    rendered = item if _PLAIN_YAML_AXIOM_RE.fullmatch(item) else json.dumps(item, ensure_ascii=False)
+    lines.append(f"    - {rendered}")
+  return lines
+
+
+def stamp_status_axioms_text(yaml_text: str, axioms: Sequence[str]) -> str:
+  """Stamps canonical paper-level `status.axioms` into `yaml_text` in place."""
+  new_block = format_status_axioms_block(axioms)
+  has_trailing_nl = yaml_text.endswith("\n") or not yaml_text
+  lines = yaml_text.splitlines()
+  status_idx: int | None = None
+  for idx, line in enumerate(lines):
+    if re.match(r"^status:\s*(?:#.*)?$", line):
+      status_idx = idx
+      break
+  if status_idx is None:
+    raise ValueError("formalization.yaml lacks top-level `status:` mapping")
+  status_end = len(lines)
+  for idx in range(status_idx + 1, len(lines)):
+    s = lines[idx]
+    if s.strip() and not s.lstrip().startswith("#") and not s.startswith(" "):
+      status_end = idx
+      break
+
+  # Strip any existing 2-space `  axioms:` entry (inline or block list) inside `status:`.
+  body: list[str] = []
+  i = status_idx + 1
+  while i < status_end:
+    if re.match(r"^  axioms:(?:\s|$)", lines[i]):
+      i += 1
+      while i < status_end:
+        nxt = lines[i]
+        if not nxt.strip():
+          # Keep blank separator line before next key/section.
+          break
+        if nxt.startswith("    ") or re.match(r"^  -\s", nxt):
+          i += 1
+          continue
+        break
+      continue
+    body.append(lines[i])
+    i += 1
+
+  # Insert right after `  scope:` (including any multiline continuation), else at top of `status:`.
+  insert_at = 0
+  for j, bline in enumerate(body):
+    if re.match(r"^  scope:(?:\s|$)", bline):
+      k = j + 1
+      while k < len(body) and body[k].startswith("    "):
+        k += 1
+      insert_at = k
+      break
+  updated_body = [*body[:insert_at], *new_block, *body[insert_at:]]
+  out_lines = [*lines[: status_idx + 1], *updated_body, *lines[status_end:]]
+  rendered = "\n".join(out_lines) + ("\n" if has_trailing_nl else "")
+  if not COPYBARA_STATUS_AXIOMS_RE.search(rendered):
+    raise ValueError("stamped status.axioms failed Copybara format check")
+  return rendered
 
 
 def validate_status_axioms(val: Any, path: str, errs: list[str]) -> None:
@@ -1574,7 +1711,10 @@ def validate_formalization_yaml(
         errs.append(f"{sp}: missing required key `{req_k}`.")
     lic = src.get("license")
     if (
-        src.get("source_category") in ("arxiv", "journals")
+        src.get("source_category") in (
+            "arxiv",
+            "journals",
+        )
         or "arxiv" in src
         or "doi" in src
         or (isinstance(lic, str) and requires_cc_attribution(lic))
@@ -1608,12 +1748,13 @@ def validate_formalization_yaml(
       check_enum(src, ek, allowed, sp)
 
     valid_lic = isinstance(lic, str) and lic in CANONICAL_KNOWN_LICENSES
+    allowed_intake = is_allowed_source_license(lic) if valid_lic else False
     if "license" in src and not valid_lic:
       errs.append(
           f"{sp}.license: invalid license {lic!r}; must be a canonical SPDX/"
           f"LicenseRef identifier ({', '.join(CANONICAL_SOURCE_LICENSES)})."
       )
-    elif valid_lic and require_intake_license and not is_allowed_source_license(lic):
+    elif valid_lic and require_intake_license and not allowed_intake:
       errs.append(f"{sp}.license: license `{lic}` is disallowed by Formal Papers source policy.")
 
     if "year" in src:
@@ -1645,6 +1786,40 @@ def validate_formalization_yaml(
     ):
       if fk in src and (not isinstance(src[fk], str) or not pat.match(src[fk])):
         errs.append(f"{sp}.{fk}: must be {desc}, got {src[fk]!r}.")
+
+    src_cat_norm = str(src.get("source_category") or "").strip().lower()
+    src_rel_norm = str(src.get("relationship") or "").strip().lower()
+    src_id_str = src["id"].strip() if isinstance(src.get("id"), str) else ""
+    src_url_str = src["url"].strip() if isinstance(src.get("url"), str) else ""
+    id_ax_m = (
+        _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_id_str)
+        if src_id_str.lower().startswith("arxiv:")
+        else None
+    )
+    url_ax_m = (
+        _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_url_str)
+        if src_url_str.lower().startswith(("http://", "https://"))
+        else None
+    )
+    is_arxiv_entry = (
+        src_cat_norm == "arxiv"
+        or "arxiv" in src
+        or id_ax_m is not None
+        or url_ax_m is not None
+    )
+    if is_arxiv_entry and src_rel_norm != "background":
+      if "arxiv_version" not in src:
+        errs.append(
+            f"{sp}.arxiv_version: required for arXiv sources (matching `v<N>`, e.g. 'v1')."
+        )
+      elif isinstance(src["arxiv_version"], str) and _ARXIV_VERSION_RE.match(src["arxiv_version"]):
+        pinned_av = src["arxiv_version"]
+        for field_k, ax_m in (("id", id_ax_m), ("url", url_ax_m)):
+          if ax_m is not None and ax_m.group(2) and ax_m.group(2).lower() != pinned_av:
+            errs.append(
+                f"{sp}.{field_k}: explicit arXiv version {ax_m.group(2).lower()!r} "
+                f"conflicts with {sp}.arxiv_version {pinned_av!r}."
+            )
 
     for df in ("submitted_date", "updated_date"):
       if df in src and (not isinstance(src[df], str) or not _is_valid_iso_date(src[df])):
@@ -2048,7 +2223,10 @@ def build_formalization_record(
   )
   eff_type = (source_type or "").strip().lower() or (
       "book" if eff_category == "books"
-      else "article" if eff_category in ("arxiv", "journals")
+      else "article" if eff_category in (
+          "arxiv",
+          "journals",
+      )
       else "other"
   )
   eff_id = (source_id or "").strip() or (
@@ -2056,9 +2234,10 @@ def build_formalization_record(
       else f"doi:{clean_doi}" if clean_doi
       else slug.strip()
   )
+  doi_head = re.split(r"[\s,;]+", clean_doi)[0]
   eff_url = (url or "").strip() or (
       f"https://arxiv.org/abs/{clean_arxiv}" if clean_arxiv
-      else f"https://doi.org/{re.split(r'[\\s,;]+', clean_doi)[0]}" if clean_doi
+      else f"https://doi.org/{doi_head}" if clean_doi
       else ""
   )
 
@@ -2147,6 +2326,200 @@ def build_formalization_record(
         "Constructed formalization.yaml failed v0.4 validation:\n  - " + "\n  - ".join(errs)
     )
   return record
+
+
+_README_VERSION_NOTICE_LINE_RE = re.compile(
+    r"(?m)^>[ \t]*This formalization is of [^\n]*\[`?formalization\.yaml`?\]\(formalization\.yaml\)"
+    r"[^\n]*Any remarks here refer only to our attempt to formalize th(?:is|ese) specific versions?\.[ \t]*$"
+)
+_ARXIV_SOURCE_URL_OR_ID_RE = re.compile(
+    r"(?i)^(?:arxiv:|https?://(?:export\.)?arxiv\.org/(?:abs|pdf|e-print)/)"
+    r"([0-9]{4}\.[0-9]{4,5}|[a-z-]+/[0-9]{7})(v[1-9][0-9]*)?(?:\.pdf)?/?$"
+)
+_ARXIV_VER_ONLY_RE = re.compile(r"^[vV]([1-9][0-9]*)$")
+_HTML_COMMENT_BLOCK_RE = re.compile(r"^\s*<!--.*?-->[ \t]*\r?\n?", re.DOTALL)
+
+
+def _extract_source_arxiv(src: Mapping[str, Any]) -> tuple[str, str, bool]:
+  """Returns `(arxiv_id, arxiv_version, is_arxiv)` from a `formalization.yaml` source mapping."""
+  aid = ""
+  ver = ""
+  raw_ver = str(src.get("arxiv_version") or "").strip()
+  if m_v := _ARXIV_VER_ONLY_RE.fullmatch(raw_ver):
+    ver = f"v{m_v.group(1)}"
+  raw_ax = re.sub(r"(?i)^arxiv:", "", str(src.get("arxiv") or "").strip())
+  if raw_ax:
+    if m_av := re.search(r"([vV][1-9][0-9]*)$", raw_ax):
+      ver = ver or m_av.group(1).lower()
+      raw_ax = raw_ax[: m_av.start()]
+    aid = raw_ax
+  for field in ("url", "id"):
+    val = str(src.get(field) or "").strip()
+    if m_u := _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(val):
+      aid = aid or m_u.group(1)
+      if m_u.group(2) and not ver:
+        ver = m_u.group(2).lower()
+  cat = str(src.get("source_category") or "").strip().lower()
+  is_arxiv = bool(aid or ver or cat == "arxiv")
+  return aid, ver, is_arxiv
+
+
+def format_readme_version_notice(
+    sources: Sequence[Mapping[str, Any]] | None,
+) -> str:
+  """Renders the canonical `> This formalization is of ...` blockquote for a work `README.md`."""
+  link = "[`formalization.yaml`](formalization.yaml)"
+  tail_one = "Any remarks here refer only to our attempt to formalize this specific version."
+  tail_many = "Any remarks here refer only to our attempt to formalize these specific versions."
+  valid = [s for s in (sources or ()) if isinstance(s, Mapping)]
+  primary = [
+      s for s in valid
+      if str(s.get("relationship") or "").strip().lower() != "background"
+  ] or valid
+
+  if len(primary) > 1:
+    ax_infos = [_extract_source_arxiv(s) for s in primary]
+    if all(is_ax for _, _, is_ax in ax_infos):
+      if all(aid and ver for aid, ver, _ in ax_infos):
+        tags = [f"`arXiv:{aid}{ver}`" for aid, ver, _ in ax_infos]
+        joined = (
+            f"{tags[0]} and {tags[1]}"
+            if len(tags) == 2
+            else ", ".join(tags[:-1]) + f", and {tags[-1]}"
+        )
+        return (
+            f"> This formalization is of {joined} on arXiv — see {link} for details. "
+            "The author(s) may have revised or updated the works since then on arXiv or "
+            f"elsewhere, e.g. a journal publication. {tail_many}"
+        )
+      return (
+          f"> This formalization is of the specific arXiv versions recorded in {link}. "
+          "The author(s) may have revised or updated the works since then on arXiv or "
+          f"elsewhere, e.g. a journal publication. {tail_many}"
+      )
+    return (
+        f"> This formalization is of the specific source versions recorded in {link}. "
+        "The author(s) may have revised or updated the works since then or published "
+        f"newer versions elsewhere. {tail_many}"
+    )
+
+  if not primary:
+    return (
+        f"> This formalization is of the specific version of the work recorded in {link}. "
+        "The author(s) may have revised or updated the work since then or published a "
+        f"newer version elsewhere. {tail_one}"
+    )
+
+  src = primary[0]
+  _, arxiv_ver, is_arxiv = _extract_source_arxiv(src)
+  if is_arxiv:
+    lead = (
+        f"This formalization is of {arxiv_ver} of the paper on arXiv — see {link} for details."
+        if arxiv_ver
+        else f"This formalization is of a specific arXiv version of the paper — see {link} for details."
+    )
+    return (
+        f"> {lead} The author(s) may have revised or updated the work since then on arXiv "
+        f"or elsewhere, e.g. a journal publication. {tail_one}"
+    )
+
+  stype = str(src.get("type") or "").strip().lower()
+  scat = str(src.get("source_category") or "").strip().lower()
+  raw_doi = re.sub(
+      r"(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:)",
+      "",
+      str(src.get("doi") or "").strip(),
+  ).strip()
+  raw_isbn = re.sub(r"(?i)^isbn:\s*", "", str(src.get("isbn") or "").strip()).strip()
+  venue = str(src.get("venue") or "").strip()
+
+  if stype == "book" or scat == "books" or raw_isbn:
+    lead = (
+        f"This formalization is of the specific edition of the work (ISBN `{raw_isbn}`) — see {link} for details."
+        if raw_isbn
+        else f"This formalization is of the specific edition of the work recorded in {link}."
+    )
+    return (
+        f"> {lead} Other editions, translations, or subsequent revisions may differ. "
+        f"{tail_one}"
+    )
+
+  if (
+      scat == "journals"
+      or raw_doi
+      or (stype in ("article", "literature", "inproceedings", "proceedings") and venue)
+  ):
+    lead = (
+        f"This formalization is of the published version of the paper (DOI `{raw_doi}`) — see {link} for details."
+        if raw_doi
+        else f"This formalization is of the published version of the paper — see {link} for details."
+    )
+    return (
+        f"> {lead} The author(s) may have revised or updated the work since then, e.g. in a "
+        f"subsequent revision or extended publication. {tail_one}"
+    )
+
+  return (
+      f"> This formalization is of the specific version of the work recorded in {link}. "
+      "The author(s) may have revised or updated the work since then or published a "
+      f"newer version elsewhere. {tail_one}"
+  )
+
+
+def upsert_readme_version_notice(
+    readme_text: str,
+    sources: Sequence[Mapping[str, Any]] | None,
+) -> str:
+  """Idempotently inserts or updates the canonical source-version notice in `readme_text`."""
+  notice = format_readme_version_notice(sources)
+  had_trailing_nl = readme_text.endswith("\n") or not readme_text
+  norm = readme_text.replace("\r\n", "\n")
+
+  if _README_VERSION_NOTICE_LINE_RE.search(norm):
+    matches = list(_README_VERSION_NOTICE_LINE_RE.finditer(norm))
+    first = matches[0]
+    updated = norm[: first.start()] + notice + norm[first.end() :]
+    for extra in reversed(matches[1:]):
+      off = len(notice) - (first.end() - first.start())
+      s, e = extra.start() + off, extra.end() + off
+      if e < len(updated) and updated[e] == "\n":
+        e += 1
+      if s > 0 and e < len(updated) and updated[s - 1] == "\n" and updated[e] == "\n":
+        e += 1
+      updated = updated[:s] + updated[e:]
+    if had_trailing_nl and not updated.endswith("\n"):
+      updated += "\n"
+    return updated
+
+  # Find insertion point: immediately after the top `# ...` H1 line if present
+  # (skipping any leading blank lines or leading HTML comment block), otherwise at top.
+  pos = 0
+  while True:
+    m_ws = re.match(r"[ \t]*\n", norm[pos:])
+    if m_ws:
+      pos += m_ws.end()
+      continue
+    m_cm = _HTML_COMMENT_BLOCK_RE.match(norm[pos:])
+    if m_cm:
+      pos += m_cm.end()
+      continue
+    break
+
+  m_h1 = re.match(r"#[ \t]+[^\n]*(?:\n|$)", norm[pos:])
+  if m_h1:
+    after = pos + m_h1.end()
+    head = norm[:after].rstrip("\n")
+    rest = norm[after:].lstrip("\n")
+    out = f"{head}\n\n{notice}\n\n{rest}" if rest else f"{head}\n\n{notice}\n"
+  elif pos > 0:
+    head = norm[:pos].rstrip("\n")
+    rest = norm[pos:].lstrip("\n")
+    out = f"{head}\n\n{notice}\n\n{rest}" if rest else f"{head}\n\n{notice}\n"
+  else:
+    rest = norm.lstrip("\n")
+    out = f"{notice}\n\n{rest}" if rest else f"{notice}\n"
+
+  return out if had_trailing_nl else out.rstrip("\n")
 
 
 def _strip_legacy_status_axioms(doc: dict[str, Any]) -> None:

@@ -54,13 +54,12 @@ theorem exists_isIndepDominatingSet_finset_superset [Finite V] (G : SimpleGraph 
       intro J hn hJ
       have hcard : J.card = Fintype.card V := by have := J.card_le_univ; omega
       have hJuniv : J = Finset.univ := Finset.eq_univ_of_card J hcard
-      refine ⟨J, Finset.Subset.rfl, hJ, fun u hu ↦ ?_⟩
-      exact absurd (by simp [hJuniv]) hu
+      exact ⟨J, Finset.Subset.rfl, hJ, isDominatingSet_iff.mpr fun u ↦ Or.inl (by simp [hJuniv])⟩
     | succ n ih =>
       intro J hn hJ
       by_cases hdom : G.IsDominatingSet (J : Set V)
       · exact ⟨J, Finset.Subset.rfl, hJ, hdom⟩
-      · simp only [isDominatingSet_iff, not_forall, not_exists, not_and] at hdom
+      · simp only [isDominatingSet_iff, not_forall, not_or, not_exists, not_and] at hdom
         obtain ⟨u, huJ, hno⟩ := hdom
         have hJu : G.IsIndepSet ((insert u J : Finset V) : Set V) := by
           intro x hx y hy hxy
@@ -143,7 +142,7 @@ theorem indepDominationNumber_le_add_induce_compl_setClosedNeighborSet [Finite V
     · exact u'.2 ((G.mem_setClosedNeighborSet (S : Set V) u'.1).mpr (Or.inr ⟨v, hv, hadj.symm⟩))
     · exact hS'.isIndepSet hu' hv' (fun h ↦ huv (congrArg Subtype.val h)) hadj
   have hTdom : G.IsDominatingSet (T : Set V) := by
-    intro w hw
+    refine isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_
     simp only [T, Finset.mem_coe, Finset.mem_union, Finset.mem_map,
       Function.Embedding.coe_subtype, not_or, not_exists, not_and] at hw
     by_cases hwU : w ∈ U
@@ -152,7 +151,7 @@ theorem indepDominationNumber_le_add_induce_compl_setClosedNeighborSet [Finite V
       · exact ⟨v, Finset.mem_coe.mpr (Finset.mem_union_left _ hvS), hadj.symm⟩
     · let w' : ↑Uᶜ := ⟨w, hwU⟩
       have hw' : w' ∉ S' := fun h ↦ hw.2 w' h rfl
-      obtain ⟨v', hv', hadj⟩ := hS'.isDominatingSet w' hw'
+      obtain ⟨v', hv', hadj⟩ := (isDominatingSet_iff.mp hS'.isDominatingSet w').resolve_left hw'
       exact ⟨v'.1, Finset.mem_coe.mpr
         (Finset.mem_union_right _ (Finset.mem_map.mpr ⟨v', hv', rfl⟩)), hadj⟩
   have hle := G.indepDominationNumber_le_of_isIndepDominatingSet ⟨hTind, hTdom⟩

@@ -23,9 +23,9 @@ connected-open invariance of the projective linear span under holomorphic maps:
 1. **Projective span dimension and coordinate hyperplanes (`Projectivization`)**:
    - `Projectivization.spanFinrank`: the linear dimension (`Module.finrank`) of
      `(Subspace.span S).submodule`.
-   - `Projectivization.projDim`, `Projectivization.spanProjDim`: projective dimension `finrank - 1`
-     with `@[simp, grind =]` API, monotonicity, and guarded
-     `N ≤ projDim L ↔ N + 1 ≤ Module.finrank K L.submodule` and
+   - `Projectivization.Subspace.projDim`, `Projectivization.spanProjDim`: projective dimension
+     `finrank - 1` with `@[simp, grind =]` API, monotonicity, and guarded
+     `N ≤ Subspace.projDim L ↔ N + 1 ≤ Module.finrank K L.submodule` and
      `N ≤ spanProjDim S ↔ N + 1 ≤ spanFinrank S`.
    - `Projectivization.le_spanFinrank_image_iff`: finite linear-independence characterization of
      `k ≤ spanFinrank (f '' S)` via pointwise lifts.
@@ -45,11 +45,11 @@ connected-open invariance of the projective linear span under holomorphic maps:
 
 ## Main declarations
 
-* `Projectivization.spanFinrank`, `Projectivization.projDim`, `Projectivization.spanProjDim`,
-  `Projectivization.le_projDim_iff`, `Projectivization.le_spanProjDim_iff`,
-  `Projectivization.le_spanFinrank_image_iff`, `Projectivization.hyperplane`,
-  `Projectivization.finrank_submodule_hyperplane`, `Projectivization.projDim_hyperplane`,
-  `Projectivization.Subspace.isClosed_coe`.
+* `Projectivization.spanFinrank`, `Projectivization.Subspace.projDim`,
+  `Projectivization.spanProjDim`, `Projectivization.Subspace.le_projDim_iff`,
+  `Projectivization.le_spanProjDim_iff`, `Projectivization.le_spanFinrank_image_iff`,
+  `Projectivization.hyperplane`, `Projectivization.finrank_submodule_hyperplane`,
+  `Projectivization.projDim_hyperplane`, `Projectivization.Subspace.isClosed_coe`.
 * `Projectivization.isOpen_hyperplane_spanFinrank_ge`,
   `Projectivization.image_subset_of_isOpen_of_isPreconnected`,
   `Projectivization.span_image_eq_of_isOpen_of_isPreconnected`,
@@ -84,20 +84,20 @@ theorem spanFinrank_def (S : Set (ℙ K V)) :
 
 /-- The projective dimension of a projective subspace `L`, defined as `finrank K L.submodule - 1`
 (returning `0` on `⊥` and singletons). -/
-noncomputable def projDim (L : Subspace K V) : ℕ :=
+noncomputable def Subspace.projDim (L : Subspace K V) : ℕ :=
   Module.finrank K L.submodule - 1
 
-/-- Definitional unfolding of `Projectivization.projDim`. -/
-theorem projDim_def (L : Subspace K V) :
-    projDim L = Module.finrank K L.submodule - 1 := rfl
+/-- Definitional unfolding of `Projectivization.Subspace.projDim`. -/
+theorem Subspace.projDim_def (L : Subspace K V) :
+    Subspace.projDim L = Module.finrank K L.submodule - 1 := rfl
 
 /-- The projective dimension of the projective span of `S`. -/
 noncomputable def spanProjDim (S : Set (ℙ K V)) : ℕ :=
-  projDim (Subspace.span S)
+  Subspace.projDim (Subspace.span S)
 
 /-- Definitional unfolding of `Projectivization.spanProjDim`. -/
 theorem spanProjDim_def (S : Set (ℙ K V)) :
-    spanProjDim S = projDim (Subspace.span S) := rfl
+    spanProjDim S = Subspace.projDim (Subspace.span S) := rfl
 
 /-- `spanFinrank` of the empty set is `0`. -/
 @[simp, grind =] theorem spanFinrank_empty :
@@ -109,25 +109,25 @@ theorem spanProjDim_def (S : Set (ℙ K V)) :
     spanFinrank ({p} : Set (ℙ K V)) = 1 := by
   rw [spanFinrank_def, Subspace.submodule_span_singleton, Projectivization.finrank_submodule]
 
-/-- `projDim ⊥ = 0`. -/
-@[simp, grind =] theorem projDim_bot :
-    projDim (⊥ : Subspace K V) = 0 := by
-  rw [projDim_def, Subspace.submodule.map_bot, finrank_bot]
+/-- `Subspace.projDim ⊥ = 0`. -/
+@[simp, grind =] theorem Subspace.projDim_bot :
+    Subspace.projDim (⊥ : Subspace K V) = 0 := by
+  rw [Subspace.projDim_def, Subspace.submodule.map_bot, finrank_bot]
 
-/-- `projDim ⊤ = Module.finrank K V - 1`. -/
-@[simp, grind =] theorem projDim_top :
-    projDim (⊤ : Subspace K V) = Module.finrank K V - 1 := by
-  rw [projDim_def, Subspace.submodule.map_top, finrank_top]
+/-- `Subspace.projDim ⊤ = Module.finrank K V - 1`. -/
+@[simp, grind =] theorem Subspace.projDim_top :
+    Subspace.projDim (⊤ : Subspace K V) = Module.finrank K V - 1 := by
+  rw [Subspace.projDim_def, Subspace.submodule.map_top, finrank_top]
 
 /-- `spanProjDim` of the empty set is `0`. -/
 @[simp, grind =] theorem spanProjDim_empty :
     spanProjDim (∅ : Set (ℙ K V)) = 0 := by
-  rw [spanProjDim_def, Subspace.span_empty, projDim_bot]
+  rw [spanProjDim_def, Subspace.span_empty, Subspace.projDim_bot]
 
 /-- `spanProjDim` of a singleton is `0`. -/
 @[simp, grind =] theorem spanProjDim_singleton (p : ℙ K V) :
     spanProjDim ({p} : Set (ℙ K V)) = 0 := by
-  rw [spanProjDim_def, projDim_def, ← spanFinrank_def, spanFinrank_singleton]
+  rw [spanProjDim_def, Subspace.projDim_def, ← spanFinrank_def, spanFinrank_singleton]
 
 /-- `spanFinrank` of `Set.univ` is `Module.finrank K V`. -/
 @[simp, grind =] theorem spanFinrank_univ :
@@ -137,23 +137,26 @@ theorem spanProjDim_def (S : Set (ℙ K V)) :
 /-- `spanProjDim` of `Set.univ` is `Module.finrank K V - 1`. -/
 @[simp, grind =] theorem spanProjDim_univ :
     spanProjDim (Set.univ : Set (ℙ K V)) = Module.finrank K V - 1 := by
-  rw [spanProjDim_def, Subspace.span_univ, projDim_top]
+  rw [spanProjDim_def, Subspace.span_univ, Subspace.projDim_top]
 
-/-- `projDim` is monotone under subspace inclusion when `V` is finite-dimensional. -/
-theorem projDim_mono [FiniteDimensional K V] {L₁ L₂ : Subspace K V} (h : L₁ ≤ L₂) :
-    projDim L₁ ≤ projDim L₂ := by
-  rw [projDim_def, projDim_def]
+/-- `Subspace.projDim` is monotone under subspace inclusion when `V` is finite-dimensional. -/
+theorem Subspace.projDim_mono [FiniteDimensional K V]
+    {L₁ L₂ : Subspace K V} (h : L₁ ≤ L₂) :
+    Subspace.projDim L₁ ≤ Subspace.projDim L₂ := by
+  rw [Subspace.projDim_def, Subspace.projDim_def]
   exact Nat.sub_le_sub_right (Submodule.finrank_mono (Subspace.submodule.monotone h)) 1
 
-/-- Equivalence `N ≤ projDim L ↔ N + 1 ≤ Module.finrank K L.submodule` for `L ≠ ⊥`. -/
-theorem le_projDim_iff [FiniteDimensional K V] {L : Subspace K V} (hL : L ≠ ⊥) (N : ℕ) :
-    N ≤ projDim L ↔ N + 1 ≤ Module.finrank K L.submodule := by
+/-- Equivalence `N ≤ Subspace.projDim L ↔ N + 1 ≤ Module.finrank K L.submodule` for
+`L ≠ ⊥`. -/
+theorem Subspace.le_projDim_iff [FiniteDimensional K V]
+    {L : Subspace K V} (hL : L ≠ ⊥) (N : ℕ) :
+    N ≤ Subspace.projDim L ↔ N + 1 ≤ Module.finrank K L.submodule := by
   have hsub : L.submodule ≠ ⊥ := fun h ↦
     hL (Subspace.submodule.injective (h.trans Subspace.submodule.map_bot.symm))
   obtain ⟨v, hvL, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hsub
   have h1 : 1 ≤ Module.finrank K L.submodule := (finrank_span_singleton hv0).symm.trans_le
     (Submodule.finrank_mono (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hvL)))
-  rw [projDim_def]; omega
+  rw [Subspace.projDim_def]; omega
 
 /-- `spanFinrank` is monotone under set inclusion when `V` is finite-dimensional. -/
 theorem spanFinrank_mono [FiniteDimensional K V] {S T : Set (ℙ K V)} (hST : S ⊆ T) :
@@ -188,7 +191,7 @@ theorem one_le_spanFinrank_of_nonempty [FiniteDimensional K V] {S : Set (ℙ K V
 theorem le_spanProjDim_iff [FiniteDimensional K V] {S : Set (ℙ K V)} (hS : S.Nonempty) (N : ℕ) :
     N ≤ spanProjDim S ↔ N + 1 ≤ spanFinrank S := by
   have h1 := one_le_spanFinrank_of_nonempty hS
-  rw [spanProjDim_def, projDim_def, ← spanFinrank_def]; omega
+  rw [spanProjDim_def, Subspace.projDim_def, ← spanFinrank_def]; omega
 
 /-- Extract `k` indices from a family `g : α → V` whose span has `Module.finrank K ≥ k` so that
 `fun i ↦ g (s i)` is linearly independent. -/
@@ -345,8 +348,8 @@ theorem hyperplane_ne_top {a : Fin (n + 1) → K} (ha : a ≠ 0) : hyperplane a 
 
 /-- When `a ≠ 0`, `hyperplane a` has projective dimension `n - 1`. -/
 theorem projDim_hyperplane {a : Fin (n + 1) → K} (ha : a ≠ 0) :
-    projDim (hyperplane a) = n - 1 := by
-  rw [projDim_def, finrank_submodule_hyperplane ha]
+    Subspace.projDim (hyperplane a) = n - 1 := by
+  rw [Subspace.projDim_def, finrank_submodule_hyperplane ha]
 
 end Hyperplane
 
@@ -838,14 +841,14 @@ theorem exists_spanFinrank_witnesses :
   refine ⟨⟨{mk ℂ ![1, 0] e20, mk ℂ ![0, 1] e21},
     ⟨mk ℂ ![1, 0] e20, by simp⟩, fin2_pair_spanFinrank, ?_⟩,
     ⟨{mk ℂ ![1, 0] e20}, Set.singleton_nonempty _, by simp⟩, by simp⟩
-  rw [spanProjDim_def, projDim_def, ← spanFinrank_def, fin2_pair_spanFinrank]
+  rw [spanProjDim_def, Subspace.projDim_def, ← spanFinrank_def, fin2_pair_spanFinrank]
 
 /-- Positive, negative, and sharpness witnesses for `hyperplane` in `ℙ ℂ (Fin 3 → ℂ)`. -/
 theorem exists_hyperplane_witness :
     let a : Fin 3 → ℂ := ![1, 0, 0]
     (∃ p : ℙ ℂ (Fin 3 → ℂ), p ∈ hyperplane a) ∧
     (∃ p : ℙ ℂ (Fin 3 → ℂ), p ∉ hyperplane a) ∧
-    Module.finrank ℂ (hyperplane a).submodule = 2 ∧ projDim (hyperplane a) = 1 ∧
+    Module.finrank ℂ (hyperplane a).submodule = 2 ∧ Subspace.projDim (hyperplane a) = 1 ∧
     Module.finrank ℂ (hyperplane (0 : Fin 3 → ℂ)).submodule = 3 := by
   intro a
   refine ⟨⟨mk ℂ ![0, 1, 0] e31, by rw [mem_hyperplane_iff]; simp [a, Fin.sum_univ_three]⟩,

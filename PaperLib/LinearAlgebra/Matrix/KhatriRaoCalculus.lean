@@ -326,7 +326,8 @@ theorem rank_khatriRao_le_mul {K m n ℓ : Type*} [Field K] [Fintype ℓ]
     (A : Matrix m ℓ K) (B : Matrix n ℓ K) :
     (A.khatriRao B).rank ≤ A.rank * B.rank := by
   rw [khatriRao_eq_submatrix_kronecker]
-  exact (rank_submatrix_le (A ⊗ₖ B) id fun j ↦ (j, j)).trans_eq (rank_kronecker A B)
+  exact (rank_submatrix_le (A ⊗ₖ B) id fun j ↦ (j, j)).trans_eq
+    (PaperLib.LinearAlgebra.Matrix.rank_kronecker A B)
 
 /-- **Column-count rank bound for `Matrix.khatriRao`**: over any commutative semiring satisfying
 `StrongRankCondition`, `(A.khatriRao B).rank ≤ Fintype.card ℓ`. -/
@@ -589,7 +590,7 @@ theorem rank_khatriRao_one_fin_two :
 has rank `4`. -/
 theorem rank_kronecker_one_fin_two :
     ((1 : Matrix (Fin 2) (Fin 2) ℝ) ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℝ)).rank = 4 := by
-  rw [rank_kronecker, rank_one, Fintype.card_fin]
+  rw [PaperLib.LinearAlgebra.Matrix.rank_kronecker, rank_one, Fintype.card_fin]
 
 /-- **Strict rank gap between Khatri–Rao and Kronecker products on `Fin 2` over `ℝ`**:
 `(I₂.khatriRao I₂).rank = 2 < 4 = (I₂ ⊗ₖ I₂).rank`, demonstrating that `rank_khatriRao_le_mul` can

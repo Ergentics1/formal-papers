@@ -110,10 +110,10 @@ private lemma singularValue_one_sub_smul_le {W : Type*} [NormedAddCommGroup W]
 
 /-- **Lidskii's determinant singular-value bound.** For every trace-class operator `A : H →L[ℂ] H`
 on a complex Hilbert space and every `z : ℂ`,
-`‖((-z) • A).fredholmDet‖ ≤ ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ))`. -/
+`‖((-z) • A).hilbertFredholmDet‖ ≤ ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ))`. -/
 theorem norm_fredholmDet_neg_smul_le_tprod [CompleteSpace H] {A : H →L[ℂ] H}
     (hA : A.nuclearENorm < ∞) (z : ℂ) :
-    ‖((-z) • A).fredholmDet‖ ≤ ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ)) := by
+    ‖((-z) • A).hilbertFredholmDet‖ ≤ ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ)) := by
   classical
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℂ H
   let W : Finset ι → Submodule ℂ H := fun S ↦ Submodule.span ℂ (b '' (S : Set ι))
@@ -137,7 +137,7 @@ theorem norm_fredholmDet_neg_smul_le_tprod [CompleteSpace H] {A : H →L[ℂ] H}
   let F_W : W S →L[ℂ] W S := (W S).orthogonalProjectionOnto ∘L A ∘L (W S).subtypeL
   have hrange : LinearMap.range (P S ∘L ((-z) • A) ∘L P S).toLinearMap ≤ W S := by
     rintro _ ⟨x, rfl⟩; exact Submodule.starProjection_apply_mem (W S) _
-  have hdet_eq : (P S ∘L ((-z) • A) ∘L P S).fredholmDet =
+  have hdet_eq : (P S ∘L ((-z) • A) ∘L P S).hilbertFredholmDet =
       LinearMap.det (1 - (z • F_W).toLinearMap) := by
     rw [fredholmDet_eq_det_restrict hrange]
     congr 1; apply LinearMap.ext; rintro ⟨x, hx⟩; apply Subtype.ext
@@ -304,11 +304,12 @@ private lemma norm_det_mul_max_norm_ringInverse_le_prod_singularValue {W : Type*
 
 /-- **Lidskii's resolvent singular-value bound.** If `A : H →L[ℂ] H` is trace-class on a complex
 Hilbert space and `u : (H →L[ℂ] H)ˣ` satisfies `(u : H →L[ℂ] H) = 1 - z • A`, then
-`‖((-z) • A).fredholmDet‖ * ‖(u⁻¹ : H →L[ℂ] H)‖ ≤ ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ))`. -/
+`‖((-z) • A).hilbertFredholmDet‖ * ‖(u⁻¹ : H →L[ℂ] H)‖` is bounded by
+`∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ))`. -/
 theorem norm_fredholmDet_mul_inv_le_tprod [CompleteSpace H] {A : H →L[ℂ] H}
     (hA : A.nuclearENorm < ∞) (z : ℂ) (u : (H →L[ℂ] H)ˣ)
     (hu : (u : H →L[ℂ] H) = 1 - z • A) :
-    ‖((-z) • A).fredholmDet‖ * ‖((u⁻¹ : (H →L[ℂ] H)ˣ) : H →L[ℂ] H)‖ ≤
+    ‖((-z) • A).hilbertFredholmDet‖ * ‖((u⁻¹ : (H →L[ℂ] H)ˣ) : H →L[ℂ] H)‖ ≤
       ∏' n : ℕ, (1 + ‖z‖ * (A.singularValue n : ℝ)) := by
   classical
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℂ H
@@ -369,11 +370,11 @@ theorem norm_fredholmDet_mul_inv_le_tprod [CompleteSpace H] {A : H →L[ℂ] H}
   obtain ⟨huM, hTinv_le⟩ := norm_ringInverse_eq_max_finSubmodule M T hTW hTWperp hS_unit
   have hrange : LinearMap.range (P S ∘L ((-z) • A) ∘L P S).toLinearMap ≤ W S := by
     rintro _ ⟨x, rfl⟩; exact Submodule.starProjection_apply_mem (W S) _
-  have hdet_eq : (P S ∘L ((-z) • A) ∘L P S).fredholmDet = LinearMap.det M.toLinearMap := by
+  have hdet_eq : (P S ∘L ((-z) • A) ∘L P S).hilbertFredholmDet = LinearMap.det M.toLinearMap := by
     rw [fredholmDet_eq_det_restrict hrange]
     congr 1; apply LinearMap.ext; rintro ⟨x, hx⟩; apply Subtype.ext
     exact hTW ⟨x, hx⟩
-  calc ‖(P S ∘L ((-z) • A) ∘L P S).fredholmDet‖ * ‖Ring.inverse T‖
+  calc ‖(P S ∘L ((-z) • A) ∘L P S).hilbertFredholmDet‖ * ‖Ring.inverse T‖
       ≤ ‖LinearMap.det M.toLinearMap‖ * max ‖Ring.inverse M‖ 1 := by
         rw [hdet_eq]
         exact mul_le_mul_of_nonneg_left hTinv_le (norm_nonneg _)
@@ -880,10 +881,10 @@ theorem exists_fin2_eigenvalue_eq_singularValue_fredholmDet_bound :
       (∀ i, ∃ v : EuclideanSpace ℂ (Fin 2), v ≠ 0 ∧ T v = μ i • v) ∧
       ∏ i : Fin 2, ‖μ i‖ = ∏ i : Fin 2, (T.singularValue i : ℝ) ∧
       (u : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) = 1 - T ∧
-      ‖(-T).fredholmDet‖ * ‖((u⁻¹ : _ˣ) : EuclideanSpace ℂ (Fin 2) →L[ℂ]
+      ‖(-T).hilbertFredholmDet‖ * ‖((u⁻¹ : _ˣ) : EuclideanSpace ℂ (Fin 2) →L[ℂ]
         EuclideanSpace ℂ (Fin 2))‖ ≤
         ∏' n : ℕ, (1 + (T.singularValue n : ℝ)) ∧
-      ‖(-T).fredholmDet‖ ≤ ∏' n : ℕ, (1 + (T.singularValue n : ℝ)) := by
+      ‖(-T).hilbertFredholmDet‖ ≤ ∏' n : ℕ, (1 + (T.singularValue n : ℝ)) := by
   let e : OrthonormalBasis (Fin 2) ℂ (EuclideanSpace ℂ (Fin 2)) := EuclideanSpace.basisFun (Fin 2) ℂ
   let d : Fin 2 → ℂ := ![2, 2⁻¹]
   let M_lin : EuclideanSpace ℂ (Fin 2) →ₗ[ℂ] EuclideanSpace ℂ (Fin 2) :=
@@ -945,7 +946,7 @@ theorem exists_fin2_eigenvalue_eq_singularValue_fredholmDet_bound :
 /-- **Infinite-dimensional witness on `ℓ²(ℕ, ℂ)` (quasi-Schatten power regularization).** The
 harmonic diagonal operator `T = diag((n + 1)⁻¹)` on `ℓ²(ℕ, ℂ)` has infinite-dimensional range,
 belongs to `MemSchatten 2`, fails `MemSchatten 1` (hence `T.nuclearENorm = ⊤`), yet its square
-`T ^ 2` is trace-class (`(T ^ 2).nuclearENorm < ∞`), so `z ↦ ((-z) • T ^ 2).fredholmDet` is
+`T ^ 2` is trace-class (`(T ^ 2).nuclearENorm < ∞`), so `z ↦ ((-z) • T ^ 2).hilbertFredholmDet` is
 entire and satisfies Lidskii's singular-value determinant bound. -/
 theorem exists_infiniteRank_schatten_two_pow_nuclear_and_fredholmDet_bound :
     ∃ T : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ),
@@ -954,8 +955,8 @@ theorem exists_infiniteRank_schatten_two_pow_nuclear_and_fredholmDet_bound :
       ¬ T.MemSchatten 1 ∧
       T.nuclearENorm = ⊤ ∧
       (T ^ 2).nuclearENorm < ∞ ∧
-      Differentiable ℂ (fun z : ℂ ↦ ((-z) • (T ^ 2)).fredholmDet) ∧
-      ∀ z : ℂ, ‖((-z) • (T ^ 2)).fredholmDet‖ ≤
+      Differentiable ℂ (fun z : ℂ ↦ ((-z) • (T ^ 2)).hilbertFredholmDet) ∧
+      ∀ z : ℂ, ‖((-z) • (T ^ 2)).hilbertFredholmDet‖ ≤
         ∏' n : ℕ, (1 + ‖z‖ * ((T ^ 2).singularValue n : ℝ)) := by
   let d := lp.ofAntitone ℂ harmonicInvNN_antitone
   let T : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ) := lp.diagonalCLM (p := 2) d

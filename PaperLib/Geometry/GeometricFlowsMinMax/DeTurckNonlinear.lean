@@ -5,7 +5,7 @@ public import PaperLib.Geometry.GeometricFlowsMinMax.DeTurckOperator
 import PaperLib.Analysis.ParabolicEllipticSchauder.CauchyProblem.Forward
 
 /-!
-# Nonlinear Ricci–DeTurck Operator and Small-Time Contraction Bounds
+# Nonlinear Ricci–DeTurck Operator
 
 On the finite smooth atlas `DeTurckAtlas I M g₀`, this module builds:
 1. Smooth compactly supported background Christoffel cutoffs `Γ0Cut` and `dΓ0Cut` matching the
@@ -13,10 +13,10 @@ On the finite smooth atlas `DeTurckAtlas I M g₀`, this module builds:
 2. The chartwise nonlinear remainder `Nraw`, the glued global nonlinear operator
    `Nop : closedBall 0 1 → A.TensorY hT`, and the geometric Ricci–DeTurck residual `Rgeom`
    satisfying `(A.L0 hT w - A.Nop hT hTd w hw).1 = A.glueYRaw hT (A.Rgeom hT hTd w hw)`.
-3. Uniform derivative estimates for `recX`, `G0CutC2`, `linH1C2`, `Gext`, and `GextInv`.
-4. The small-time contraction estimate `exists_small_time_Nop_bounds`: for every `ε > 0`, on
-   sufficiently short slabs `0 < T ≤ T₁`, both `‖Nop 0‖ ≤ ε` and `Nop` is `ε`-Lipschitz on
-   the closed unit ball of `TensorX hT`.
+3. Uniform derivative estimates for `recX` (`norm_pd2L_recX_le`, `norm_pd1L_recX_le`),
+   `HolderSpace` derivative representations for `G0CutC2` and `linH1C2`, the time-independent
+   matrix inverse `G0CutInv`, and `ψSlab` cancellation identities including
+   `ψSlab_mul_G0CutInv_sub_a0Slab_eq_zero` and `ψSlab_mul_N0AtZero_eq_zero`.
 -/
 
 public noncomputable section

@@ -221,15 +221,15 @@ theorem indepDominationNumber_completeBipartiteGraph_eq (k : ℕ) :
     have hL_id :
         (completeBipartiteGraph (Fin k) (Fin k)).IsIndepDominatingSet
           (L : Set (Fin k ⊕ Fin k)) := by
-      rw [isIndepDominatingSet_iff]
-      refine ⟨fun u hu v hv _ hadj ↦ ?_, fun u hu ↦ ?_⟩
+      rw [isIndepDominatingSet_iff, isDominatingSet_iff]
+      refine ⟨fun u hu v hv _ hadj ↦ ?_, fun u ↦ ?_⟩
       · rw [Finset.mem_coe, Finset.mem_map] at hu hv
         rcases hu with ⟨a, _, rfl⟩
         rcases hv with ⟨b, _, rfl⟩
         exact absurd hadj (by simp)
       · rcases u with a | b
-        · exact absurd (Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a, Finset.mem_univ a, rfl⟩)) hu
-        · exact ⟨.inl b, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨b, Finset.mem_univ b, rfl⟩),
+        · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a, Finset.mem_univ a, rfl⟩))
+        · exact Or.inr ⟨.inl b, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨b, Finset.mem_univ b, rfl⟩),
             by simp⟩
     calc (completeBipartiteGraph (Fin k) (Fin k)).indepDominationNumber
         ≤ L.card := indepDominationNumber_le_of_isIndepDominatingSet hL_id
@@ -237,20 +237,20 @@ theorem indepDominationNumber_completeBipartiteGraph_eq (k : ℕ) :
   · let K := completeBipartiteGraph (Fin k) (Fin k)
     obtain ⟨S, hS, hcard⟩ := K.exists_isIndepDominatingSet_card_eq_indepDominationNumber
     rw [← hcard]
-    have hdom := (isDominatingSet_iff _ _).mp hS.isDominatingSet
+    have hdom := isDominatingSet_iff.mp hS.isDominatingSet
     have hL_or_R : (∀ a : Fin k, Sum.inl a ∈ S) ∨ (∀ b : Fin k, Sum.inr b ∈ S) := by
       by_cases hL : ∃ a : Fin k, Sum.inl a ∈ S
       · obtain ⟨a, ha⟩ := hL
         refine Or.inl fun c ↦ ?_
         by_contra hc
-        obtain ⟨v, hvS, hadj⟩ := hdom (.inl c) hc
+        obtain ⟨v, hvS, hadj⟩ := (hdom (.inl c)).resolve_left hc
         rcases v with a' | b'
         · exact absurd hadj (by simp [K])
         · exact hS.isIndepSet ha hvS (by simp) (by simp [K])
       · push Not at hL
         refine Or.inr fun b ↦ ?_
         by_contra hb
-        obtain ⟨v, hvS, hadj⟩ := hdom (.inr b) hb
+        obtain ⟨v, hvS, hadj⟩ := (hdom (.inr b)).resolve_left hb
         rcases v with a' | b'
         · exact hL a' hvS
         · exact absurd hadj (by simp [K])
@@ -282,22 +282,22 @@ theorem dominationNumber_completeBipartiteGraph_eq_two {k : ℕ} (hk : 2 ≤ k) 
     have hdom : (completeBipartiteGraph (Fin k) (Fin k)).IsDominatingSet
         (S : Set (Fin k ⊕ Fin k)) := by
       rw [isDominatingSet_iff]
-      intro u _
+      intro u
       rcases u with a | b
-      · exact ⟨.inr z₀, by simp [S], by simp⟩
-      · exact ⟨.inl z₀, by simp [S], by simp⟩
+      · exact Or.inr ⟨.inr z₀, by simp [S], by simp⟩
+      · exact Or.inr ⟨.inl z₀, by simp [S], by simp⟩
     calc (completeBipartiteGraph (Fin k) (Fin k)).dominationNumber
         ≤ S.card := dominationNumber_le_of_isDominatingSet hdom
       _ = 2 := by simp [S]
   · obtain ⟨T, hT, hcard⟩ :=
       (completeBipartiteGraph (Fin k) (Fin k)).exists_isDominatingSet_card_eq_dominationNumber
     rw [← hcard]
-    have hdom := (isDominatingSet_iff _ _).mp hT
+    have hdom := isDominatingSet_iff.mp hT
     by_contra! hlt
     rcases hTc : T.card with _ | m
     · rw [Finset.card_eq_zero] at hTc
       subst hTc
-      obtain ⟨v, hv, _⟩ := hdom (.inl z₀) (by simp)
+      obtain ⟨v, hv, _⟩ := (hdom (.inl z₀)).resolve_left (by simp)
       simp at hv
     · have hm0 : m = 0 := by omega
       subst hm0
@@ -308,7 +308,7 @@ theorem dominationNumber_completeBipartiteGraph_eq_two {k : ℕ} (hk : 2 ≤ k) 
           rcases eq_or_ne a z₀ with rfl | ha
           · simp [c, z₀, z₁]
           · simp [c, ha, ha.symm]
-        obtain ⟨v, hv, hadj⟩ := hdom (.inl c) (by simp [hca])
+        obtain ⟨v, hv, hadj⟩ := (hdom (.inl c)).resolve_left (by simp [hca])
         rw [Finset.mem_coe, Finset.mem_singleton] at hv
         subst hv
         exact absurd hadj (by simp)
@@ -317,7 +317,7 @@ theorem dominationNumber_completeBipartiteGraph_eq_two {k : ℕ} (hk : 2 ≤ k) 
           rcases eq_or_ne b z₀ with rfl | hb
           · simp [d, z₀, z₁]
           · simp [d, hb, hb.symm]
-        obtain ⟨v, hv, hadj⟩ := hdom (.inr d) (by simp [hdb])
+        obtain ⟨v, hv, hadj⟩ := (hdom (.inr d)).resolve_left (by simp [hdb])
         rw [Finset.mem_coe, Finset.mem_singleton] at hv
         subst hv
         exact absurd hadj (by simp)

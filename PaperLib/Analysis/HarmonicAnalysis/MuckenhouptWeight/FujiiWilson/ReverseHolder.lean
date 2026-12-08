@@ -10,7 +10,7 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
-# Flat Reverse Hölder Inequalities, Constant Rigidity, Left-Openness, and Doubling
+# Flat Reverse Hölder Inequalities, Constant Rigidity, and Subset Concentration
 
 This module establishes the quantitative flat reverse Hölder theory on `(ι → ℝ)` equipped with
 Lebesgue measure:
@@ -24,11 +24,6 @@ Lebesgue measure:
 * `MeasureTheory.IsFujiiWilsonWeight.withDensity_div_le_of_subset`,
   `MeasureTheory.IsFujiiWilsonWeight.withDensity_div_le_of_subset_hpr`: quantitative subset
   concentration estimates.
-* `MeasureTheory.IsMuckenhouptWeight.isFujiiWilsonWeight`,
-  `MeasureTheory.isMuckenhouptWeight_left_openness`: `A_p ⊆ A_∞` on `(ι → ℝ)` and sharp
-  quantitative left-openness of `A_p`.
-* `MeasureTheory.withDensity_ball_two_mul_le_exp_fujiiWilson`,
-  `MeasureTheory.withDensity_ball_two_mul_le_exp_hpr`: explicit flat and HPR doubling constants.
 -/
 
 @[expose] public section

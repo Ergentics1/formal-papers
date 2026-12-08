@@ -40,7 +40,7 @@ private lemma digitalContinuous_c4ContractStep :
   fin_cases x <;> fin_cases y <;> decide
 
 private lemma isPointedDigitalContractible_cycleGraph_four_zero :
-    (cycleGraph 4).IsPointedDigitalContractible 0 := by
+    (cycleGraph 4).IsPointedBoxerContractible 0 := by
   let H : Fin 4 → Set.Icc (0 : ℤ) 2 → Fin 4 := fun x t ↦ c4ContractHom x t.1
   have hicc : ∀ z : Set.Icc (0 : ℤ) 2, z.1 = 0 ∨ z.1 = 1 ∨ z.1 = 2 := fun z ↦ by
     have hz0 := z.2.1
@@ -62,7 +62,7 @@ private lemma isPointedDigitalContractible_cycleGraph_four_zero :
 
 /-- The `4`-cycle `SimpleGraph.cycleGraph 4` is pointed digitally contractible at every vertex. -/
 theorem isPointedDigitalContractible_cycleGraph_four (x₀ : Fin 4) :
-    (cycleGraph 4).IsPointedDigitalContractible x₀ := by
+    (cycleGraph 4).IsPointedBoxerContractible x₀ := by
   have h0 := isPointedDigitalContractible_cycleGraph_four_zero
   have hshift := ((cycleGraphShiftIso 4 x₀).isPointedDigitalContractible_iff 0).mp h0
   simpa [cycleGraphShiftIso] using hshift
@@ -553,13 +553,13 @@ theorem not_isBoxerHomotopic_cycleGraph_id_const {l : ℕ} (hl : 5 ≤ l) (c : F
 /-- For all `5 ≤ l`, `SimpleGraph.cycleGraph l` is not pointed digitally contractible at any
 vertex. -/
 theorem not_isPointedDigitalContractible_cycleGraph {l : ℕ} (hl : 5 ≤ l) (x₀ : Fin l) :
-    ¬ (cycleGraph l).IsPointedDigitalContractible x₀ := fun h ↦
+    ¬ (cycleGraph l).IsPointedBoxerContractible x₀ := fun h ↦
   not_isBoxerHomotopic_cycleGraph_id_const hl x₀ h.isBoxerHomotopic
 
 /-- For all `5 ≤ l`, `SimpleGraph.cycleGraph l` is not digitally homotopy equivalent to a
 single-vertex graph `⊥ : SimpleGraph PUnit`. -/
 theorem not_isDigitalHomotopyEquiv_cycleGraph_punit {l : ℕ} (hl : 5 ≤ l) :
-    ¬ (cycleGraph l).IsDigitalHomotopyEquiv (⊥ : SimpleGraph PUnit) := by
+    ¬ (cycleGraph l).IsBoxerHomotopyEquiv (⊥ : SimpleGraph PUnit) := by
   rintro ⟨f, g, _, _, hgf, _⟩
   have hconst : g ∘ f = fun _ ↦ g PUnit.unit := by
     ext x; rfl

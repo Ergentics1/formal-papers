@@ -21,10 +21,10 @@ calculus of Poincaré expansions under standard Lean axioms.
 
 ## Main declarations
 
-- `Asymptotics.IsAsymptoticScale.comp_tendsto`, `Asymptotics.HasPoincareExpansion.comp_tendsto`,
+- `Asymptotics.HasPoincareExpansion.comp_tendsto`,
   `Asymptotics.HasAllOrdersPoincareExpansion.comp_tendsto`: pullbacks along filter limits.
-- `Asymptotics.isAsymptoticScale_pow`, `Asymptotics.HasPoincareExpansion.sum`,
-  `Asymptotics.HasAllOrdersPoincareExpansion.sum`, `Asymptotics.HasPoincareExpansion.pow_pow`,
+- `Asymptotics.HasPoincareExpansion.sum`, `Asymptotics.HasAllOrdersPoincareExpansion.sum`,
+  `Asymptotics.HasPoincareExpansion.pow_pow`,
   `Asymptotics.HasAllOrdersPoincareExpansion.pow_pow`,
   `Asymptotics.HasAllOrdersPoincareExpansion.mul_psi`,
   `Asymptotics.HasAllOrdersPoincareExpansion.of_mul_psi`,
@@ -59,12 +59,6 @@ namespace Asymptotics
 
 section PullbackShiftAndPowers
 
-/-- Pulling back an asymptotic scale along a filter limit preserves the scale hierarchy. -/
-theorem IsAsymptoticScale.comp_tendsto {α β 𝕜 : Type*} [NormedField 𝕜] {l : Filter α}
-    {l' : Filter β} {φ : ℕ → β → 𝕜} {u : α → β} (hφ : IsAsymptoticScale l' φ)
-    (hu : Tendsto u l l') : IsAsymptoticScale l (fun k x ↦ φ k (u x)) := by
-  exact fun k ↦ (hφ k).comp_tendsto hu
-
 /-- Pulling back a finite-order Poincaré expansion along `Tendsto u l l'`. -/
 theorem HasPoincareExpansion.comp_tendsto {α β 𝕜 E : Type*} [NormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} {l' : Filter β} {φ : ℕ → β → 𝕜}
@@ -78,12 +72,6 @@ theorem HasAllOrdersPoincareExpansion.comp_tendsto {α β 𝕜 E : Type*} [Norme
     {f : β → E} {c : ℕ → E} {u : α → β} (hf : HasAllOrdersPoincareExpansion l' φ f c)
     (hu : Tendsto u l l') : HasAllOrdersPoincareExpansion l (fun k x ↦ φ k (u x)) (f ∘ u) c := by
   exact fun N ↦ (hf N).comp_tendsto hu
-
-/-- Nonnegative integer powers $\varphi_k(x) = \psi(x)^k$ of $\psi = o(1)$ form an asymptotic
-scale along $l$. -/
-theorem isAsymptoticScale_pow {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α} {ψ : α → 𝕜}
-    (hψ : ψ =o[l] (fun _ ↦ (1 : 𝕜))) : IsAsymptoticScale l (fun k x ↦ ψ x ^ k) := by
-  intro k; simpa [pow_succ'] using hψ.mul_isBigO (isBigO_refl (fun x ↦ ψ x ^ k) l)
 
 /-- Finite-sum linearity for Poincaré expansions of order $N$. -/
 theorem HasPoincareExpansion.sum {ι α 𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
@@ -127,7 +115,8 @@ theorem hasAllOrdersPoincareExpansion_pow_self {α 𝕜 : Type*} [NormedField �
   · exact (isBigO_zero (fun x ↦ ψ x ^ N) l).congr_left fun x ↦ by
       simp [smul_eq_mul, mem_range.mpr hmN]
   · have hNm : N ≤ m := le_of_not_gt hmN
-    refine ((isAsymptoticScale_pow hψ).isBigO_of_le hNm).congr_left fun x ↦ ?_
+    refine ((isAsymptoticScale_pow ((isLittleO_one_iff 𝕜).mp hψ)).isBigO_of_le hNm).congr_left
+      fun x ↦ ?_
     have hsum : ∑ k ∈ range N, ψ x ^ k • (if k = m then (1 : 𝕜) else 0) = 0 :=
       sum_eq_zero fun k hk ↦ by simp [ne_of_lt (lt_of_lt_of_le (mem_range.mp hk) hNm)]
     rw [hsum, sub_zero]
@@ -447,7 +436,8 @@ theorem HasAllOrdersPoincareExpansion.isTheta_of_coeff_zero_ne_zero {α 𝕜 : T
     (hc0 : c 0 = 0) (hc1 : c 1 ≠ 0) : u =Θ[l] ψ := by
   refine ⟨hu.isBigO_self_of_coeff_zero hc0, ?_⟩
   have herr : (fun x ↦ u x - c 1 * ψ x) =o[l] ψ := by
-    refine ((hu 2).isLittleO_sub_sum (isAsymptoticScale_pow hψ)).congr'
+    refine ((hu 2).isLittleO_sub_sum
+      (isAsymptoticScale_pow ((isLittleO_one_iff 𝕜).mp hψ))).congr'
       (Eventually.of_forall fun x ↦ ?_) (Eventually.of_forall fun x ↦ pow_one (ψ x))
     simp [sum_range_succ, hc0, smul_eq_mul, mul_comm]
   rw [isBigO_iff]

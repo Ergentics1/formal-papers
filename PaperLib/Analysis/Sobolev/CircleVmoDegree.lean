@@ -588,7 +588,7 @@ theorem circleMapDegree_zpow (f : C(AddCircle T, Circle)) (n : ℤ) :
     circleMapDegree (f ^ n) = n * circleMapDegree f := by
   let e : C(Circle, AddCircle T) := (homeomorphCircle hT.out.ne').symm
   have h : (f ^ n).comp e = (f.comp e) ^ n := by ext; simp
-  rw [circleMapDegree_def, circleMapDegree_def, h, ContinuousMap.circleDegree_zpow]
+  rw [circleMapDegree_def, circleMapDegree_def, h, PaperLib.Topology.Circle.circleDegree_zpow]
 
 @[simp]
 theorem circleMapDegree_neg (f : C(AddCircle T, Circle)) :

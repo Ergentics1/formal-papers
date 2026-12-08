@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -39,9 +40,10 @@ quadratic shift decoupling the gauge anomaly:
      identity, non-vanishing harmonic witness, and the centrally extended Lie algebra
      `SmoothKacMoody m`.
    - `SmoothKacMoodyDual m`, `kacMoodyPairing`, finite gauge coadjoint action
-     `kacMoodyCoadjointAct` ($A_g = g A g^{-1} - a g' g^{-1}$), finite adjoint action
-     `kacMoodyAdjointAct`, exact finite pairing invariance, and infinitesimal coadjoint pairing
-     invariance.
+     `kacMoodyCoadjointAct` ($A_g = g A g^{-1} + a g' g^{-1}$), finite adjoint action
+     `kacMoodyAdjointAct` (group action by Lie algebra automorphisms), exact finite pairing
+     invariance, linearization of `kacMoodyCoadjointAct` to `kacMoodyInfinitesimalCoadjoint`, and
+     infinitesimal coadjoint pairing invariance.
 3. **Semidirect derivation action and classical Sugawara quadratic shift**:
    - `circleVectToLoopDerivation m`: Lie algebra homomorphism
      $\mathrm{Vect}(S^1) \to \mathrm{Der}_{\mathbb{R}}(L\mathfrak{gl}_m(\mathbb{R}))$ sending
@@ -64,9 +66,11 @@ quadratic shift decoupling the gauge anomaly:
   `LieAlgebra.Virasoro.SmoothKacMoody`.
 * `LieAlgebra.Virasoro.SmoothKacMoodyDual`, `LieAlgebra.Virasoro.kacMoodyPairing`,
   `LieAlgebra.Virasoro.kacMoodyCoadjointAct`, `LieAlgebra.Virasoro.kacMoodyCoadjointAct_mul`,
-  `LieAlgebra.Virasoro.kacMoodyAdjointAct`,
+  `LieAlgebra.Virasoro.kacMoodyAdjointAct`, `LieAlgebra.Virasoro.kacMoodyAdjointAct_mul`,
+  `LieAlgebra.Virasoro.kacMoodyAdjointAct_lie`,
   `LieAlgebra.Virasoro.kacMoodyPairing_coadjointAct_adjointAct`,
   `LieAlgebra.Virasoro.kacMoodyInfinitesimalCoadjoint`,
+  `LieAlgebra.Virasoro.hasDerivAt_kacMoodyCoadjointAct`,
   `LieAlgebra.Virasoro.kacMoodyPairing_infinitesimalCoadjoint`.
 * `LieAlgebra.Virasoro.circleVectToLoopDerivation`,
   `LieAlgebra.Virasoro.sugawaraShiftedPotential`,
@@ -843,10 +847,10 @@ theorem kacMoodyPairing_def {m : ℕ} (w : SmoothKacMoodyDual m) (v : SmoothKacM
         Matrix.trace (w.conn θ * v.loop θ) := by rfl
 
 /-- Finite loop-group gauge coadjoint action on `SmoothKacMoodyDual m`:
-`kacMoodyCoadjointAct g (A, a) = (g A g⁻¹ - a g' g⁻¹, a)`. -/
+`kacMoodyCoadjointAct g (A, a) = (g A g⁻¹ + a g' g⁻¹, a)`. -/
 noncomputable def kacMoodyCoadjointAct {m : ℕ} (g : SmoothMatrixLoopGroup m)
     (w : SmoothKacMoodyDual m) : SmoothKacMoodyDual m where
-  conn := SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.mulLoop g.toLoop w.conn) g⁻¹.toLoop -
+  conn := SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.mulLoop g.toLoop w.conn) g⁻¹.toLoop +
     w.central • g.leftMaurerCartan
   central := w.central
 
@@ -854,7 +858,7 @@ noncomputable def kacMoodyCoadjointAct {m : ℕ} (g : SmoothMatrixLoopGroup m)
 theorem kacMoodyCoadjointAct_conn_apply {m : ℕ} (g : SmoothMatrixLoopGroup m)
     (w : SmoothKacMoodyDual m) (θ : ℝ) :
     (kacMoodyCoadjointAct g w).conn θ =
-      g θ * w.conn θ * (g θ)⁻¹ -
+      g θ * w.conn θ * (g θ)⁻¹ +
         w.central • (SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹) := by rfl
 
 @[simp, grind =]
@@ -885,15 +889,15 @@ theorem kacMoodyCoadjointAct_mul {m : ℕ} (g h : SmoothMatrixLoopGroup m)
   rw [kacMoodyCoadjointAct_conn_apply, kacMoodyCoadjointAct_conn_apply,
     kacMoodyCoadjointAct_conn_apply, kacMoodyCoadjointAct_central,
     SmoothMatrixLoopGroup.mul_apply, hmc, hinv]
-  simp only [mul_sub, sub_mul, Matrix.smul_mul, Matrix.mul_smul, smul_add, Matrix.mul_assoc]
+  simp only [mul_add, add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_add, Matrix.mul_assoc]
   abel
 
 /-- Finite loop-group adjoint action on `SmoothKacMoody m`:
-`kacMoodyAdjointAct g (Λ, α) = (g Λ g⁻¹, α + (1 / 2π) ∫_0^{2π} Tr(g' Λ g⁻¹) dθ)`. -/
+`kacMoodyAdjointAct g (Λ, α) = (g Λ g⁻¹, α - (1 / 2π) ∫_0^{2π} Tr(g' Λ g⁻¹) dθ)`. -/
 noncomputable def kacMoodyAdjointAct {m : ℕ} (g : SmoothMatrixLoopGroup m)
     (v : SmoothKacMoody m) : SmoothKacMoody m where
   loop := SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.mulLoop g.toLoop v.loop) g⁻¹.toLoop
-  central := v.central + (1 / (2 * Real.pi)) * ∫ θ in (0 : ℝ)..(2 * Real.pi),
+  central := v.central - (1 / (2 * Real.pi)) * ∫ θ in (0 : ℝ)..(2 * Real.pi),
     Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ * v.loop θ * (g θ)⁻¹)
 
 @[simp, grind =]
@@ -904,9 +908,180 @@ theorem kacMoodyAdjointAct_loop_apply {m : ℕ} (g : SmoothMatrixLoopGroup m)
 @[simp, grind =]
 theorem kacMoodyAdjointAct_central {m : ℕ} (g : SmoothMatrixLoopGroup m)
     (v : SmoothKacMoody m) :
-    (kacMoodyAdjointAct g v).central = v.central +
+    (kacMoodyAdjointAct g v).central = v.central -
       (1 / (2 * Real.pi)) * ∫ θ in (0 : ℝ)..(2 * Real.pi),
         Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ * v.loop θ * (g θ)⁻¹) := by rfl
+
+@[simp, grind =]
+theorem kacMoodyAdjointAct_one {m : ℕ} (v : SmoothKacMoody m) :
+    kacMoodyAdjointAct 1 v = v := by
+  refine SmoothKacMoody.ext (SmoothMatrixLoop.ext <| funext fun θ ↦ ?_) ?_
+  · simp
+  · rw [kacMoodyAdjointAct_central]
+    have h0 : ∀ θ : ℝ,
+        SmoothMatrixLoop.derivLoop m (1 : SmoothMatrixLoopGroup m).toLoop θ = 0 := by
+      intro θ; ext a b
+      change deriv (fun _ : ℝ ↦ (1 : Matrix (Fin m) (Fin m) ℝ) a b) θ = 0
+      exact deriv_const θ _
+    simp [h0]
+
+/-- **Left group action law for `kacMoodyAdjointAct`**:
+`kacMoodyAdjointAct g (kacMoodyAdjointAct h v) = kacMoodyAdjointAct (g * h) v`. -/
+theorem kacMoodyAdjointAct_mul {m : ℕ} (g h : SmoothMatrixLoopGroup m)
+    (v : SmoothKacMoody m) :
+    kacMoodyAdjointAct g (kacMoodyAdjointAct h v) = kacMoodyAdjointAct (g * h) v := by
+  refine SmoothKacMoody.ext (SmoothMatrixLoop.ext <| funext fun θ ↦ ?_) ?_
+  · rw [kacMoodyAdjointAct_loop_apply, kacMoodyAdjointAct_loop_apply,
+      kacMoodyAdjointAct_loop_apply, SmoothMatrixLoopGroup.mul_apply, Matrix.mul_inv_rev]
+    simp only [Matrix.mul_assoc]
+  · rw [kacMoodyAdjointAct_central, kacMoodyAdjointAct_central, kacMoodyAdjointAct_central]
+    have hpt : ∀ θ : ℝ,
+        Matrix.trace (SmoothMatrixLoop.derivLoop m (g * h).toLoop θ * v.loop θ * ((g * h) θ)⁻¹) =
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            (kacMoodyAdjointAct h v).loop θ * (g θ)⁻¹) +
+          Matrix.trace (SmoothMatrixLoop.derivLoop m h.toLoop θ * v.loop θ * (h θ)⁻¹) := fun θ ↦ by
+      have hloop : (g * h).toLoop = SmoothMatrixLoop.mulLoop g.toLoop h.toLoop := rfl
+      rw [hloop, SmoothMatrixLoop.derivLoop_mulLoop, SmoothMatrixLoopGroup.mul_apply,
+        Matrix.mul_inv_rev, SmoothMatrixLoopGroup.toLoop_apply, SmoothMatrixLoopGroup.toLoop_apply,
+        kacMoodyAdjointAct_loop_apply, add_mul, add_mul, Matrix.trace_add]
+      congr 1
+      · congr 1; simp only [Matrix.mul_assoc]
+      · have h1 : g θ * SmoothMatrixLoop.derivLoop m h.toLoop θ * v.loop θ *
+            ((h θ)⁻¹ * (g θ)⁻¹) =
+            g θ * (SmoothMatrixLoop.derivLoop m h.toLoop θ * v.loop θ * (h θ)⁻¹) * (g θ)⁻¹ := by
+          simp only [Matrix.mul_assoc]
+        rw [h1, Matrix.trace_mul_comm, ← Matrix.mul_assoc, g.inv_mul_self_apply θ, Matrix.one_mul]
+    have hi1 : IntervalIntegrable (fun θ ↦ Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+        (kacMoodyAdjointAct h v).loop θ * (g θ)⁻¹)) volume 0 (2 * Real.pi) :=
+      intervalIntegrable_trace_loop_mul
+        (SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.derivLoop m g.toLoop)
+          (kacMoodyAdjointAct h v).loop)
+        g⁻¹.toLoop
+    have hi2 : IntervalIntegrable (fun θ ↦ Matrix.trace (SmoothMatrixLoop.derivLoop m h.toLoop θ *
+        v.loop θ * (h θ)⁻¹)) volume 0 (2 * Real.pi) :=
+      intervalIntegrable_trace_loop_mul
+        (SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.derivLoop m h.toLoop) v.loop) h⁻¹.toLoop
+    rw [intervalIntegral.integral_congr fun θ _ ↦ hpt θ, intervalIntegral.integral_add hi1 hi2]
+    ring
+
+private lemma derivLoop_group_inv {m : ℕ} (g : SmoothMatrixLoopGroup m) (θ : ℝ) :
+    SmoothMatrixLoop.derivLoop m g⁻¹.toLoop θ =
+      -((g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹) := by
+  have hone : SmoothMatrixLoop.mulLoop g.toLoop g⁻¹.toLoop =
+      (1 : SmoothMatrixLoopGroup m).toLoop :=
+    SmoothMatrixLoop.ext (funext g.mul_inv_self_apply)
+  have h0 : SmoothMatrixLoop.derivLoop m (SmoothMatrixLoop.mulLoop g.toLoop g⁻¹.toLoop) θ = 0 := by
+    rw [hone]
+    ext a b
+    change deriv (fun _ : ℝ ↦ (1 : Matrix (Fin m) (Fin m) ℝ) a b) θ = 0
+    exact deriv_const θ _
+  rw [SmoothMatrixLoop.derivLoop_mulLoop] at h0
+  have hmul := congrArg (fun M ↦ (g θ)⁻¹ * M) h0
+  simp only [mul_add, mul_zero, SmoothMatrixLoopGroup.toLoop_apply,
+    SmoothMatrixLoopGroup.inv_apply] at hmul
+  rw [← Matrix.mul_assoc (g θ)⁻¹ (g θ), g.inv_mul_self_apply θ, Matrix.one_mul] at hmul
+  exact eq_neg_of_add_eq_zero_right (by simpa [Matrix.mul_assoc] using hmul)
+
+/-- **Lie algebra automorphism property of `kacMoodyAdjointAct`**:
+`kacMoodyAdjointAct g ⁅v₁, v₂⁆ = ⁅kacMoodyAdjointAct g v₁, kacMoodyAdjointAct g v₂⁆`. -/
+theorem kacMoodyAdjointAct_lie {m : ℕ} (g : SmoothMatrixLoopGroup m)
+    (v₁ v₂ : SmoothKacMoody m) :
+    kacMoodyAdjointAct g ⁅v₁, v₂⁆ =
+      ⁅kacMoodyAdjointAct g v₁, kacMoodyAdjointAct g v₂⁆ := by
+  refine SmoothKacMoody.ext (SmoothMatrixLoop.ext <| funext fun θ ↦ ?_) ?_
+  · rw [kacMoodyAdjointAct_loop_apply, SmoothKacMoody.lie_loop, SmoothKacMoody.lie_loop,
+      SmoothMatrixLoop.lie_apply, SmoothMatrixLoop.lie_apply,
+      kacMoodyAdjointAct_loop_apply, kacMoodyAdjointAct_loop_apply]
+    have h12 : (g θ * v₁.loop θ * (g θ)⁻¹) * (g θ * v₂.loop θ * (g θ)⁻¹) =
+        g θ * (v₁.loop θ * v₂.loop θ) * (g θ)⁻¹ := by
+      simp only [Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc (g θ)⁻¹ (g θ), g.inv_mul_self_apply θ, Matrix.one_mul]
+    have h21 : (g θ * v₂.loop θ * (g θ)⁻¹) * (g θ * v₁.loop θ * (g θ)⁻¹) =
+        g θ * (v₂.loop θ * v₁.loop θ) * (g θ)⁻¹ := by
+      simp only [Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc (g θ)⁻¹ (g θ), g.inv_mul_self_apply θ, Matrix.one_mul]
+    rw [h12, h21, mul_sub, sub_mul]
+  · rw [kacMoodyAdjointAct_central, SmoothKacMoody.lie_central, SmoothKacMoody.lie_central,
+      SmoothKacMoody.lie_loop, loopTraceCocycle_def, loopTraceCocycle_def]
+    have hpt : ∀ θ : ℝ,
+        Matrix.trace ((kacMoodyAdjointAct g v₁).loop θ *
+          SmoothMatrixLoop.derivLoop m (kacMoodyAdjointAct g v₂).loop θ) =
+          Matrix.trace (v₁.loop θ * SmoothMatrixLoop.derivLoop m v₂.loop θ) -
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            ⁅v₁.loop, v₂.loop⁆ θ * (g θ)⁻¹) := fun θ ↦ by
+      have hloop2 : (kacMoodyAdjointAct g v₂).loop =
+          SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.mulLoop g.toLoop v₂.loop) g⁻¹.toLoop := rfl
+      rw [hloop2, SmoothMatrixLoop.derivLoop_mulLoop, SmoothMatrixLoop.derivLoop_mulLoop,
+        derivLoop_group_inv, kacMoodyAdjointAct_loop_apply]
+      simp only [SmoothMatrixLoop.mulLoop_apply, SmoothMatrixLoopGroup.toLoop_apply,
+        SmoothMatrixLoopGroup.inv_apply, SmoothMatrixLoop.lie_apply]
+      have hconj : ∀ X : Matrix (Fin m) (Fin m) ℝ,
+          Matrix.trace (g θ * X * (g θ)⁻¹) = Matrix.trace X := fun X ↦ by
+        rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, g.inv_mul_self_apply θ, Matrix.one_mul]
+      have hd : (SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ +
+            g θ * SmoothMatrixLoop.derivLoop m v₂.loop θ) * (g θ)⁻¹ +
+          g θ * v₂.loop θ * -((g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹) =
+          SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ * (g θ)⁻¹ +
+          g θ * SmoothMatrixLoop.derivLoop m v₂.loop θ * (g θ)⁻¹ -
+          g θ * v₂.loop θ * (g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹ := by
+        rw [add_mul, mul_neg, ← sub_eq_add_neg]
+        simp only [Matrix.mul_assoc]
+      rw [hd, mul_sub, mul_add, Matrix.trace_sub, Matrix.trace_add]
+      have ht1 : Matrix.trace (g θ * v₁.loop θ * (g θ)⁻¹ *
+          (SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ * (g θ)⁻¹)) =
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            (v₂.loop θ * v₁.loop θ) * (g θ)⁻¹) := by
+        have hm : g θ * v₁.loop θ * (g θ)⁻¹ *
+            (SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ * (g θ)⁻¹) =
+            g θ * (v₁.loop θ * (g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ) *
+              (g θ)⁻¹ := by
+          simp only [Matrix.mul_assoc]
+        rw [hm, hconj]
+        have hm2 : v₁.loop θ * (g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ =
+            (v₁.loop θ * (g θ)⁻¹) * (SmoothMatrixLoop.derivLoop m g.toLoop θ * v₂.loop θ) := by
+          simp only [Matrix.mul_assoc]
+        rw [hm2, Matrix.trace_mul_comm]
+        congr 1
+        simp only [Matrix.mul_assoc]
+      have ht2 : Matrix.trace (g θ * v₁.loop θ * (g θ)⁻¹ *
+          (g θ * SmoothMatrixLoop.derivLoop m v₂.loop θ * (g θ)⁻¹)) =
+          Matrix.trace (v₁.loop θ * SmoothMatrixLoop.derivLoop m v₂.loop θ) := by
+        have hm : g θ * v₁.loop θ * (g θ)⁻¹ *
+            (g θ * SmoothMatrixLoop.derivLoop m v₂.loop θ * (g θ)⁻¹) =
+            g θ * (v₁.loop θ * SmoothMatrixLoop.derivLoop m v₂.loop θ) * (g θ)⁻¹ := by
+          simp only [Matrix.mul_assoc]
+          rw [← Matrix.mul_assoc (g θ)⁻¹ (g θ), g.inv_mul_self_apply θ, Matrix.one_mul]
+        rw [hm, hconj]
+      have ht3 : Matrix.trace (g θ * v₁.loop θ * (g θ)⁻¹ *
+          (g θ * v₂.loop θ * (g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹)) =
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            (v₁.loop θ * v₂.loop θ) * (g θ)⁻¹) := by
+        have hm : g θ * v₁.loop θ * (g θ)⁻¹ *
+            (g θ * v₂.loop θ * (g θ)⁻¹ * SmoothMatrixLoop.derivLoop m g.toLoop θ * (g θ)⁻¹) =
+            g θ * ((v₁.loop θ * v₂.loop θ * (g θ)⁻¹) *
+              SmoothMatrixLoop.derivLoop m g.toLoop θ) * (g θ)⁻¹ := by
+          simp only [Matrix.mul_assoc]
+          rw [← Matrix.mul_assoc (g θ)⁻¹ (g θ), g.inv_mul_self_apply θ, Matrix.one_mul]
+        rw [hm, hconj, Matrix.trace_mul_comm]
+        congr 1
+        simp only [Matrix.mul_assoc]
+      have hdiff : Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+          (v₁.loop θ * v₂.loop θ - v₂.loop θ * v₁.loop θ) * (g θ)⁻¹) =
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            (v₁.loop θ * v₂.loop θ) * (g θ)⁻¹) -
+          Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+            (v₂.loop θ * v₁.loop θ) * (g θ)⁻¹) := by
+        rw [mul_sub, sub_mul, Matrix.trace_sub]
+      rw [ht1, ht2, ht3, hdiff]
+      ring
+    have hi1 := intervalIntegrable_trace_loop_mul v₁.loop (SmoothMatrixLoop.derivLoop m v₂.loop)
+    have hi2 : IntervalIntegrable (fun θ ↦ Matrix.trace (SmoothMatrixLoop.derivLoop m g.toLoop θ *
+        ⁅v₁.loop, v₂.loop⁆ θ * (g θ)⁻¹)) volume 0 (2 * Real.pi) :=
+      intervalIntegrable_trace_loop_mul
+        (SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.derivLoop m g.toLoop) ⁅v₁.loop, v₂.loop⁆)
+        g⁻¹.toLoop
+    rw [intervalIntegral.integral_congr fun θ _ ↦ hpt θ, intervalIntegral.integral_sub hi1 hi2]
+    ring
 
 /-- **Exact finite gauge invariance of `kacMoodyPairing`**:
 `kacMoodyPairing (kacMoodyCoadjointAct g w) (kacMoodyAdjointAct g v) = kacMoodyPairing w v`. -/
@@ -918,11 +1093,11 @@ theorem kacMoodyPairing_coadjointAct_adjointAct {m : ℕ} (g : SmoothMatrixLoopG
     kacMoodyAdjointAct_central]
   have hpt : ∀ θ : ℝ,
       Matrix.trace ((kacMoodyCoadjointAct g w).conn θ * (kacMoodyAdjointAct g v).loop θ) =
-        Matrix.trace (w.conn θ * v.loop θ) -
+        Matrix.trace (w.conn θ * v.loop θ) +
           w.central * Matrix.trace
             (SmoothMatrixLoop.derivLoop m g.toLoop θ * v.loop θ * (g θ)⁻¹) := fun θ ↦ by
-    rw [kacMoodyCoadjointAct_conn_apply, kacMoodyAdjointAct_loop_apply, sub_mul,
-      Matrix.trace_sub, Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul]
+    rw [kacMoodyCoadjointAct_conn_apply, kacMoodyAdjointAct_loop_apply, add_mul,
+      Matrix.trace_add, Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul]
     have h1 : Matrix.trace (g θ * w.conn θ * (g θ)⁻¹ * (g θ * v.loop θ * (g θ)⁻¹)) =
         Matrix.trace (w.conn θ * v.loop θ) := by
       have hm : g θ * w.conn θ * (g θ)⁻¹ * (g θ * v.loop θ * (g θ)⁻¹) =
@@ -945,7 +1120,7 @@ theorem kacMoodyPairing_coadjointAct_adjointAct {m : ℕ} (g : SmoothMatrixLoopG
       (SmoothMatrixLoop.mulLoop (SmoothMatrixLoop.derivLoop m g.toLoop) v.loop)
       g⁻¹.toLoop).const_mul w.central
   rw [intervalIntegral.integral_congr fun θ _ ↦ hpt θ,
-    intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_const_mul]
+    intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul]
   ring
 
 /-- Infinitesimal Kac–Moody coadjoint operator `(A, a) ↦ ([Λ, A] + a Λ', 0)`. -/
@@ -965,6 +1140,136 @@ theorem kacMoodyInfinitesimalCoadjoint_conn_apply {m : ℕ} (Λ : SmoothMatrixLo
 theorem kacMoodyInfinitesimalCoadjoint_central {m : ℕ} (Λ : SmoothMatrixLoop m)
     (w : SmoothKacMoodyDual m) :
     (kacMoodyInfinitesimalCoadjoint Λ w).central = 0 := by rfl
+
+private lemma differentiableAt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {t : ℝ}
+    (hf : ∀ i ∈ s, DifferentiableAt ℝ (f i) t) :
+    DifferentiableAt ℝ (fun x ↦ ∑ i ∈ s, f i x) t := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hfun : (fun x ↦ ∑ i ∈ insert a s, f i x) = fun x ↦ f a x + ∑ i ∈ s, f i x := by
+      ext x; exact Finset.sum_insert ha
+    rw [hfun]
+    exact (hf a (Finset.mem_insert_self a s)).add
+      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+
+private lemma differentiableAt_finset_prod {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {t : ℝ}
+    (hf : ∀ i ∈ s, DifferentiableAt ℝ (f i) t) :
+    DifferentiableAt ℝ (fun x ↦ ∏ i ∈ s, f i x) t := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hfun : (fun x ↦ ∏ i ∈ insert a s, f i x) = fun x ↦ f a x * ∏ i ∈ s, f i x := by
+      ext x; exact Finset.prod_insert ha
+    rw [hfun]
+    exact (hf a (Finset.mem_insert_self a s)).mul
+      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+
+private lemma differentiableAt_matrix_det {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℝ} {t : ℝ}
+    (hM : ∀ i j : Fin m, DifferentiableAt ℝ (fun s ↦ M s i j) t) :
+    DifferentiableAt ℝ (fun s ↦ (M s).det) t := by
+  have hfun : (fun s ↦ (M s).det) = fun s ↦
+      ∑ σ : Equiv.Perm (Fin m),
+        ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ k : Fin m, M s (σ k) k := by
+    ext s; rw [Matrix.det_apply]
+    refine Finset.sum_congr rfl fun σ _ ↦ ?_
+    rw [Units.smul_def, zsmul_eq_mul]
+  rw [hfun]
+  exact differentiableAt_finset_sum Finset.univ fun σ _ ↦
+    (differentiableAt_const _).mul (differentiableAt_finset_prod Finset.univ fun k _ ↦ hM (σ k) k)
+
+private lemma differentiableAt_matrix_adjugate_entry {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℝ}
+    {t : ℝ} (hM : ∀ i j : Fin m, DifferentiableAt ℝ (fun s ↦ M s i j) t) (i j : Fin m) :
+    DifferentiableAt ℝ (fun s ↦ (M s).adjugate i j) t := by
+  have hfun : (fun s ↦ (M s).adjugate i j) =
+      fun s ↦ ((M s).updateRow j (Pi.single i 1)).det := by
+    ext s; rw [Matrix.adjugate_apply]
+  rw [hfun]
+  refine differentiableAt_matrix_det fun a b ↦ ?_
+  by_cases ha : a = j
+  · subst ha
+    have hconst : (fun s ↦ (M s).updateRow a (Pi.single i 1) a b) =
+        fun _ ↦ (Pi.single i (1 : ℝ) : Fin m → ℝ) b := by ext s; simp
+    rw [hconst]; exact differentiableAt_const _
+  · have hentry : (fun s ↦ (M s).updateRow j (Pi.single i 1) a b) = fun s ↦ M s a b := by
+      ext s; simp [ha]
+    rw [hentry]; exact hM a b
+
+private lemma hasDerivAt_matrix_mul_entry {m : ℕ} {A B : ℝ → Matrix (Fin m) (Fin m) ℝ}
+    {A' B' : Matrix (Fin m) (Fin m) ℝ} {t : ℝ}
+    (hA : ∀ i j : Fin m, HasDerivAt (fun s ↦ A s i j) (A' i j) t)
+    (hB : ∀ i j : Fin m, HasDerivAt (fun s ↦ B s i j) (B' i j) t) (i j : Fin m) :
+    HasDerivAt (fun s ↦ (A s * B s) i j) ((A' * B t + A t * B') i j) t := by
+  have hfun : (fun s ↦ (A s * B s) i j) = fun s ↦ ∑ k : Fin m, A s i k * B s k j := by
+    ext s; exact Matrix.mul_apply
+  rw [hfun]
+  refine (HasDerivAt.fun_sum fun k _ ↦ (hA i k).fun_mul (hB k j)).congr_deriv ?_
+  simp only [Matrix.add_apply, Matrix.mul_apply, Finset.sum_add_distrib]
+
+/-- **Linearization of `kacMoodyCoadjointAct` to `kacMoodyInfinitesimalCoadjoint`**:
+along any differentiable 1-parameter family `g : ℝ → SmoothMatrixLoopGroup m` through `g 0 = 1`
+with velocity `Λ` and spatial-derivative velocity `Λ'` at `t = 0`, the derivative of
+`kacMoodyCoadjointAct (g t) w` at `t = 0` equals `kacMoodyInfinitesimalCoadjoint Λ w`. -/
+theorem hasDerivAt_kacMoodyCoadjointAct {m : ℕ} (g : ℝ → SmoothMatrixLoopGroup m)
+    (Λ : SmoothMatrixLoop m) (w : SmoothKacMoodyDual m) (θ : ℝ)
+    (hg0 : g 0 = 1)
+    (hg : ∀ i j : Fin m, HasDerivAt (fun t ↦ g t θ i j) (Λ θ i j) 0)
+    (hg' : ∀ i j : Fin m,
+      HasDerivAt (fun t ↦ SmoothMatrixLoop.derivLoop m (g t).toLoop θ i j)
+        (SmoothMatrixLoop.derivLoop m Λ θ i j) 0) (i j : Fin m) :
+    HasDerivAt (fun t ↦ (kacMoodyCoadjointAct (g t) w).conn θ i j)
+      ((kacMoodyInfinitesimalCoadjoint Λ w).conn θ i j) 0 := by
+  have hone_inv : (1 : Matrix (Fin m) (Fin m) ℝ)⁻¹ = 1 := by simp
+  have hinv_diff : ∀ a b : Fin m, DifferentiableAt ℝ (fun t ↦ (g t θ)⁻¹ a b) 0 := fun a b ↦ by
+    have hfun : (fun t ↦ (g t θ)⁻¹ a b) = fun t ↦ (g t θ).adjugate a b / (g t θ).det := by
+      ext t
+      rw [Matrix.inv_def, Matrix.smul_apply, Ring.inverse_eq_inv', smul_eq_mul, inv_mul_eq_div]
+    rw [hfun]
+    exact (differentiableAt_matrix_adjugate_entry (fun c d ↦ (hg c d).differentiableAt) a b).div
+      (differentiableAt_matrix_det (fun c d ↦ (hg c d).differentiableAt)) ((g 0).det_ne_zero θ)
+  have hinv : ∀ a b : Fin m, HasDerivAt (fun t ↦ (g t θ)⁻¹ a b) ((-Λ θ) a b) 0 := fun a b ↦ by
+    have hprod := hasDerivAt_matrix_mul_entry hg
+      (B' := Matrix.of fun c d ↦ deriv (fun t ↦ (g t θ)⁻¹ c d) 0)
+      (fun c d ↦ (hinv_diff c d).hasDerivAt) a b
+    have hconst : (fun t ↦ (g t θ * (g t θ)⁻¹) a b) =
+        fun _ ↦ (1 : Matrix (Fin m) (Fin m) ℝ) a b := by
+      ext t; rw [(g t).mul_inv_self_apply θ]
+    have hzero : HasDerivAt (fun t ↦ (g t θ * (g t θ)⁻¹) a b) 0 0 := by
+      rw [hconst]; exact hasDerivAt_const 0 _
+    have heq := hprod.unique hzero
+    rw [hg0, SmoothMatrixLoopGroup.one_apply, hone_inv, Matrix.mul_one, Matrix.one_mul,
+      Matrix.add_apply] at heq
+    have hdval : deriv (fun t ↦ (g t θ)⁻¹ a b) 0 = (-Λ θ) a b := by
+      change Λ θ a b + deriv (fun t ↦ (g t θ)⁻¹ a b) 0 = 0 at heq
+      change deriv (fun t ↦ (g t θ)⁻¹ a b) 0 = -(Λ θ a b)
+      linarith
+    rw [← hdval]
+    exact (hinv_diff a b).hasDerivAt
+  have hA : ∀ a b : Fin m, HasDerivAt (fun _ : ℝ ↦ w.conn θ a b) ((0 : Matrix _ _ _) a b) 0 :=
+    fun a b ↦ hasDerivAt_const 0 (w.conn θ a b)
+  have hgA := hasDerivAt_matrix_mul_entry hg hA
+  have hconj := hasDerivAt_matrix_mul_entry hgA (B' := -Λ θ) hinv i j
+  have hmc := (hasDerivAt_matrix_mul_entry hg' (B' := -Λ θ) hinv i j).const_mul w.central
+  have hdg0 : SmoothMatrixLoop.derivLoop m (g 0).toLoop θ = 0 := by
+    rw [hg0]; ext a b
+    change deriv (fun _ : ℝ ↦ (1 : Matrix (Fin m) (Fin m) ℝ) a b) θ = 0
+    exact deriv_const θ _
+  have hfun : (fun t ↦ (kacMoodyCoadjointAct (g t) w).conn θ i j) =
+      fun t ↦ (g t θ * w.conn θ * (g t θ)⁻¹) i j +
+        w.central * (SmoothMatrixLoop.derivLoop m (g t).toLoop θ * (g t θ)⁻¹) i j := by
+    ext t
+    rw [kacMoodyCoadjointAct_conn_apply]
+    simp [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  rw [hfun]
+  refine (hconj.add hmc).congr_deriv ?_
+  rw [kacMoodyInfinitesimalCoadjoint_conn_apply, hdg0, hg0, SmoothMatrixLoopGroup.one_apply,
+    hone_inv]
+  simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, Matrix.mul_one, Matrix.one_mul,
+    Matrix.mul_neg, Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply, Matrix.zero_apply,
+    Matrix.smul_apply, smul_eq_mul]
+  ring
 
 /-- **Infinitesimal pairing invariance** for `SmoothKacMoody`:
 `kacMoodyPairing (kacMoodyInfinitesimalCoadjoint v₁.loop w) v₂ +

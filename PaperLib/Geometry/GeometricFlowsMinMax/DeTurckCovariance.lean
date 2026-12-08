@@ -719,7 +719,7 @@ theorem Rgeom_eq_geometric_of_matching_twoJet
     A.Rgeom hT hTd w hw m j k (slabMk (A.φ m y) t) =
       ParabolicC2HolderSpace.timeDerivL (A.Gext hT w m j k) (slabMk (A.φ m y) t) -
         ((-2 : ℝ) * metricRicciCLM g1 y (A.frame m j y) (A.frame m k y) +
-          lieDerivMetric g1 (deTurckField g1 g₀) y (A.frame m j y) (A.frame m k y)) := by
+          metricLieDeriv g1 (deTurckField g1 g₀) y (A.frame m j y) (A.frame m k y)) := by
   let z := A.φ m y
   have hzV : z ∈ A.V m := A.φ_mem_V hm
   have hz_tgt : A.eE.symm z ∈ (extChartAt I (A.pts m)).target := A.mem_V_iff.1 hzV
@@ -1058,10 +1058,10 @@ theorem Rgeom_transform {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     rw [map_smul, smul_apply, A.frame_change hs hr k, map_sum, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [map_smul, smul_eq_mul]; ring
-  have hlie_tr : lieDerivMetric g1 (deTurckField g1 g₀) y (A.frame s j y) (A.frame s k y) =
+  have hlie_tr : metricLieDeriv g1 (deTurckField g1 g₀) y (A.frame s j y) (A.frame s k y) =
       ∑ a : Fin A.n, ∑ c : Fin A.n,
         A.J r s (A.φ s y) a j * A.J r s (A.φ s y) c k *
-          lieDerivMetric g1 (deTurckField g1 g₀) y (A.frame r a y) (A.frame r c y) := by
+          metricLieDeriv g1 (deTurckField g1 g₀) y (A.frame r a y) (A.frame r c y) := by
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g1.toRiemannianMetric⟩
     have hW_md : MDiffAt (T% (deTurckField g1 g₀)) y :=
       (contMDiff_deTurckField g1 g₀ y).mdifferentiableAt (by simp)

@@ -79,6 +79,7 @@ harmonic expectations, disjoint-union product splitting, and extremal cycle-fact
 
 open Finset Function MeasureTheory ProbabilityTheory
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 /-! ### Section 1: Orbit Counts and the Fixed-Point Bound -/
 
@@ -533,7 +534,7 @@ theorem card_cycleFactors_eq_perfectMatchingCount [Fintype V] (D : Digraph V) :
 
 /-- The permanent of the `(0, 1)`-adjacency matrix `D.adjMatrix ℕ` equals `#D.cycleFactors`. -/
 theorem permanent_adjMatrix_eq_card_cycleFactors [Fintype V] [DecidableEq V] (D : Digraph V) :
-    (D.adjMatrix ℕ).permanent = #D.cycleFactors := by
+    (adjMatrix D ℕ).permanent = #D.cycleFactors := by
   classical
   rw [← Matrix.permanent_transpose, Matrix.permanent, D.cycleFactors_def, Finset.card_filter]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -555,21 +556,21 @@ theorem IsRegularOfDegree.cycleFactors_nonempty [Fintype V] {D : Digraph V} {d :
   set T : Finset V := (Set.toFinite {w : V | ∃ v ∈ S, D.Adj v w}).toFinset
   have hmemT : ∀ {u w : V}, u ∈ S → D.Adj u w → w ∈ T := fun hu hadj ↦ by
     simp only [T, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]; exact ⟨_, hu, hadj⟩
-  have hrow_all : ∀ u : V, ∑ w : V, D.adjMatrix ℕ u w = d := fun u ↦ by
+  have hrow_all : ∀ u : V, ∑ w : V, adjMatrix D ℕ u w = d := fun u ↦ by
     simpa using hreg.sum_adjMatrix_row ℕ u
-  have hcol_all : ∀ w : V, ∑ u : V, D.adjMatrix ℕ u w = d := fun w ↦ by
+  have hcol_all : ∀ w : V, ∑ u : V, adjMatrix D ℕ u w = d := fun w ↦ by
     simpa using hreg.sum_adjMatrix_col ℕ w
   have hout : #(D.interedges S T) = #S * d := by
     rw [D.card_interedges_eq_sum]
-    have hrow : ∀ u ∈ S, ∑ w ∈ T, D.adjMatrix ℕ u w = d := fun u hu ↦ by
+    have hrow : ∀ u ∈ S, ∑ w ∈ T, adjMatrix D ℕ u w = d := fun u hu ↦ by
       rw [← hrow_all u]; refine Finset.sum_subset (Finset.subset_univ T) fun w _ hwT ↦ ?_
       exact adjMatrix_apply_of_not_adj fun hadj ↦ hwT (hmemT hu hadj)
     rw [Finset.sum_congr rfl hrow, Finset.sum_const, smul_eq_mul]
   have hin : #(D.interedges S T) ≤ #T * d :=
     calc #(D.interedges S T) ≤ #(D.interedges Finset.univ T) :=
           Finset.card_le_card (D.interedges_mono le_rfl (Finset.subset_univ S) Subset.rfl)
-      _ = ∑ u : V, ∑ w ∈ T, D.adjMatrix ℕ u w := D.card_interedges_eq_sum Finset.univ T
-      _ = ∑ w ∈ T, ∑ u : V, D.adjMatrix ℕ u w := Finset.sum_comm
+      _ = ∑ u : V, ∑ w ∈ T, adjMatrix D ℕ u w := D.card_interedges_eq_sum Finset.univ T
+      _ = ∑ w ∈ T, ∑ u : V, adjMatrix D ℕ u w := Finset.sum_comm
       _ = ∑ _w ∈ T, d := Finset.sum_congr rfl fun w _ ↦ hcol_all w
       _ = #T * d := by rw [Finset.sum_const, smul_eq_mul]
   exact Nat.le_of_mul_le_mul_right (hout ▸ hin) (by omega)

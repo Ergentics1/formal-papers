@@ -1,27 +1,30 @@
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
+public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 
 /-!
 # Partition-Indexed Bases and the Hall Inner Product on Symmetric Functions
 
 This module develops the classical partition-indexed symmetric functions, their basis structures in
-each homogeneous degree of `TauCeti.SymmetricFunction R`, and the stable Hall inner product.
+each homogeneous degree of `TauCeti.SymmetricFunction R`, and dual-basis pairings for the stable
+Hall inner product.
 
 ## Main declarations
 
 - `TauCeti.symmetricHomogeneousSnocZeroEquiv`, `TauCeti.stableSymmetricProjSemiringEquiv`
 - `TauCeti.stableMsymm`, `TauCeti.stableEsymmPart`, `TauCeti.stableHsymmPart`,
   `TauCeti.stablePsumPartBases`
-- `TauCeti.stableMsymmBasis`, `TauCeti.SymmetricFunction.hsymmAlgEquiv`,
-  `TauCeti.stableEsymmBasis`, `TauCeti.stableHsymmBasis`, `TauCeti.stablePsumBasis`
-- `TauCeti.stableHallInner`, `TauCeti.SymmetricFunction.hallInner`,
-  `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`, `TauCeti.stableHallInner_stablePsumPart`
+- `TauCeti.stableMsymmBasis`, `TauCeti.stableEsymmBasis`, `TauCeti.stableHsymmBasis`,
+  `TauCeti.stablePsumBasis`
+- `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
+  `TauCeti.stableHallInner_stablePsumPart_stableSchur`
 -/
 
 public section
@@ -284,14 +287,15 @@ theorem stableHsymmPart_def (μ : n.Partition) : stableHsymmPart R μ =
       mem_stableSymmetricSubmodule.mpr fun d ↦ aeval_snoc_zero_hsymmPart d μ⟩ := (rfl)
 
 /-- The **power-sum symmetric function product** $p_\mu \in \Lambda_R^n$ of $\mu \vdash n$. -/
-noncomputable def stablePsumPartBases (μ : n.Partition) : stableSymmetricSubmodule R n :=
-  ⟨fun d ↦ ⟨psumPart (Fin d) R μ, psumPart_mem_symmetricHomogeneousSubmodule R μ⟩,
-    mem_stableSymmetricSubmodule.mpr fun d ↦ aeval_snoc_zero_psumPart d μ⟩
+noncomputable abbrev stablePsumPartBases (μ : n.Partition) : stableSymmetricSubmodule R n :=
+  stablePsumPart R μ
 
 /-- Definitional expansion of `TauCeti.stablePsumPartBases`. -/
 theorem stablePsumPart_def (μ : n.Partition) : stablePsumPartBases R μ =
     ⟨fun d ↦ ⟨psumPart (Fin d) R μ, psumPart_mem_symmetricHomogeneousSubmodule R μ⟩,
-      mem_stableSymmetricSubmodule.mpr fun d ↦ aeval_snoc_zero_psumPart d μ⟩ := (rfl)
+      mem_stableSymmetricSubmodule.mpr fun d ↦ aeval_snoc_zero_psumPart d μ⟩ :=
+  stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
+    rw [coe_stableSymmetricProj_stablePsumPart, stableSymmetricProj_mk]
 
 variable {R}
 
@@ -309,7 +313,7 @@ variable {R}
       hsymmPart (Fin d) R μ := by
   rw [stableHsymmPart_def, stableSymmetricProj_mk]
 
-@[simp, grind =] theorem coe_stableSymmetricProj_stablePsumPart_bases (d : ℕ) (μ : n.Partition) :
+@[grind =] theorem coe_stableSymmetricProj_stablePsumPart_bases (d : ℕ) (μ : n.Partition) :
     (stableSymmetricProj R n d (stablePsumPartBases R μ) : MvPolynomial (Fin d) R) =
       psumPart (Fin d) R μ := by
   rw [stablePsumPart_def, stableSymmetricProj_mk]
@@ -449,22 +453,10 @@ section HsymmAlgHomSemiring
 
 variable (R : Type*) [CommSemiring R]
 
-/-- The $R$-algebra map $\Phi_h : R[X_0, X_1, \dots] \to \Lambda_R$, $X_r \mapsto h_{r+1}$. -/
-noncomputable def hsymmAlgHom : MvPolynomial ℕ R →ₐ[R] SymmetricFunction R :=
-  aeval fun r ↦ DirectSum.of _ (r + 1) (stableHsymm R (r + 1))
-
 /-- Definitional expansion of `TauCeti.SymmetricFunction.hsymmAlgHom`. -/
 theorem hsymmAlgHom_def :
-    hsymmAlgHom R = aeval fun r ↦ DirectSum.of _ (r + 1) (stableHsymm R (r + 1)) := (rfl)
-
-@[simp, grind =] theorem hsymmAlgHom_X (r : ℕ) :
-    hsymmAlgHom R (X r) = DirectSum.of _ (r + 1) (stableHsymm R (r + 1)) := aeval_X _ _
-
-/-- Specializing `hsymmAlgHom` to $d$ variables substitutes $h_{r+1}(x_0, \dots, x_{d-1})$. -/
-theorem specialization_hsymmAlgHom (d : ℕ) (p : MvPolynomial ℕ R) :
-    specialization R d (hsymmAlgHom R p) = aeval (fun r ↦ hsymm (Fin d) R (r + 1)) p :=
-  DFunLike.congr_fun (MvPolynomial.algHom_ext (f := (specialization R d).comp (hsymmAlgHom R))
-    (g := aeval fun r ↦ hsymm (Fin d) R (r + 1)) fun _ ↦ by simp) p
+    hsymmAlgHom R = aeval fun r ↦ DirectSum.of _ (r + 1) (stableHsymm R (r + 1)) :=
+  MvPolynomial.algHom_ext fun r ↦ by simp [hsymmAlgHom_X]
 
 end HsymmAlgHomSemiring
 
@@ -528,77 +520,18 @@ theorem hsymmAlgHom_esymmAlgEquiv_symm_of_stableEsymm (n : ℕ) :
 theorem hsymmAlgHom_esymmAlgEquiv_symm_of_stableHsymm (n : ℕ) :
     hsymmAlgHom R ((esymmAlgEquiv R).symm (DirectSum.of _ n (stableHsymm R n))) =
       DirectSum.of _ n (stableEsymm R n) := by
-  let ω := (hsymmAlgHom R).comp (esymmAlgEquiv R).symm.toAlgHom
-  change ω (DirectSum.of _ n (stableHsymm R n)) = DirectSum.of _ n (stableEsymm R n)
-  induction n using Nat.strong_induction_on with
-  | _ m ih =>
-  cases m with
-  | zero => simp
-  | succ k =>
-    have h1 := congrArg ω (sum_range_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm R (k + 1))
-    rw [ite_eq_right_iff.mpr (Nat.succ_ne_zero k).elim, map_zero, Finset.sum_range_succ,
-      Nat.sub_self, pow_zero, stableEsymm_zero, of_stableSymmetricOne, one_mul, mul_one, map_add,
-      map_sum] at h1
-    have h2 := sum_range_of_stableEsymm_mul_neg_one_pow_mul_of_stableHsymm R (k + 1)
-    rw [ite_eq_right_iff.mpr (Nat.succ_ne_zero k).elim, Finset.sum_range_succ,
-      Nat.sub_self, pow_zero, stableHsymm_zero, of_stableSymmetricOne, one_mul, mul_one] at h2
-    have hsum : (∑ x ∈ range (k + 1),
-          ω (DirectSum.of _ x (stableHsymm R x) * ((-1 : SymmetricFunction R) ^ (k + 1 - x) *
-            DirectSum.of _ (k + 1 - x) (stableEsymm R (k + 1 - x))))) =
-        ∑ x ∈ range (k + 1),
-          DirectSum.of _ x (stableEsymm R x) * ((-1 : SymmetricFunction R) ^ (k + 1 - x) *
-            DirectSum.of _ (k + 1 - x) (stableHsymm R (k + 1 - x))) :=
-      Finset.sum_congr rfl fun x hx ↦ by
-        rw [map_mul, map_mul, map_pow, map_neg, map_one, ih x (mem_range.mp hx)]
-        exact congrArg _ (congrArg _ (hsymmAlgHom_esymmAlgEquiv_symm_of_stableEsymm R (k + 1 - x)))
-    rw [hsum] at h1
-    exact add_left_cancel (h1.trans h2.symm)
+  rw [← omega_esymmAlgHom, ← esymmAlgEquiv_apply, AlgEquiv.apply_symm_apply, omega_of_stableHsymm]
 
 /-- Over a commutative ring $R$, $\Phi_h : R[X_0, X_1, \dots] \to \Lambda_R$ is bijective. -/
-theorem hsymmAlgHom_bijective : Function.Bijective (hsymmAlgHom R) := by
-  let ω := (hsymmAlgHom R).comp (esymmAlgEquiv R).symm.toAlgHom
-  have hω_sq : ω.comp ω = AlgHom.id R (SymmetricFunction R) :=
-    algHom_ext fun r ↦ by
-      change ω (hsymmAlgHom R ((esymmAlgEquiv R).symm _)) = _
-      rw [hsymmAlgHom_esymmAlgEquiv_symm_of_stableEsymm]
-      exact hsymmAlgHom_esymmAlgEquiv_symm_of_stableHsymm R (r + 1)
-  let ψ := (esymmAlgEquiv R).symm.toAlgHom.comp (hsymmAlgHom R)
-  have hψ_sq (p : MvPolynomial ℕ R) : ψ (ψ p) = p :=
-    (esymmAlgEquiv R).injective <| by
-      simpa only [ω, ψ, AlgHom.comp_apply, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
-        AlgEquiv.symm_apply_apply, AlgEquiv.apply_symm_apply] using
-        DFunLike.congr_fun hω_sq (esymmAlgEquiv R p)
-  rw [show (hsymmAlgHom R : MvPolynomial ℕ R → SymmetricFunction R) = esymmAlgEquiv R ∘ ψ from
-    funext fun p ↦ ((esymmAlgEquiv R).apply_symm_apply (hsymmAlgHom R p)).symm]
-  exact (esymmAlgEquiv R).bijective.comp (Function.bijective_iff_has_inverse.mpr ⟨ψ, hψ_sq, hψ_sq⟩)
-
-/-- Over a commutative ring $R$, $h_1, h_2, \dots$ are algebraically independent over $R$. -/
-theorem hsymmAlgHom_injective : Function.Injective (hsymmAlgHom R) := (hsymmAlgHom_bijective R).1
-
-/-- Over a commutative ring $R$, $h_1, h_2, \dots$ generate $\Lambda_R$ as an $R$-algebra. -/
-theorem hsymmAlgHom_surjective : Function.Surjective (hsymmAlgHom R) := (hsymmAlgHom_bijective R).2
-
-/-- **Complete polynomial freedom**: $\Phi_h : R[X_0, X_1, \dots] \xrightarrow{\sim} \Lambda_R$. -/
-noncomputable def hsymmAlgEquiv : MvPolynomial ℕ R ≃ₐ[R] SymmetricFunction R :=
-  AlgEquiv.ofBijective (hsymmAlgHom R) (hsymmAlgHom_bijective R)
-
-@[simp, grind =] theorem hsymmAlgEquiv_apply (p : MvPolynomial ℕ R) :
-    hsymmAlgEquiv R p = hsymmAlgHom R p := (rfl)
-
-@[simp, grind =] theorem hsymmAlgEquiv_symm_of_stableHsymm (r : ℕ) :
-    (hsymmAlgEquiv R).symm (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))) = X r := by
-  rw [AlgEquiv.symm_apply_eq, hsymmAlgEquiv_apply, hsymmAlgHom_X]
+theorem hsymmAlgHom_bijective : Function.Bijective (hsymmAlgHom R) :=
+  ⟨hsymmAlgHom_injective R, hsymmAlgHom_surjective R⟩
 
 variable {R} in
 /-- Algebra homomorphisms out of $\Lambda_R$ are determined by their values on $h_1, h_2, \dots$. -/
 theorem algHom_ext_hsymm {A : Type*} [Semiring A] [Algebra R A] {f g : SymmetricFunction R →ₐ[R] A}
     (h : ∀ r, f (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))) =
       g (DirectSum.of _ (r + 1) (stableHsymm R (r + 1)))) : f = g :=
-  AlgHom.ext fun x ↦ by
-    obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
-    exact DFunLike.congr_fun (MvPolynomial.algHom_ext
-      (f := f.comp (hsymmAlgEquiv R).toAlgHom) (g := g.comp (hsymmAlgEquiv R).toAlgHom)
-      fun r ↦ by simpa using h r) p
+  algHom_ext_of_stableHsymm h
 
 end HsymmAlgEquivRing
 
@@ -616,64 +549,18 @@ theorem stablePsumPart_eq_sum_spechtCharValue_smul_stableSchur {n : ℕ} (ρ : n
   stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext <| by
     simp [map_sum, psumPart_eq_sum_spechtCharValue_smul_schurPoly]
 
-/-- **The degree-$n$ Hall inner product** $\langle \cdot, \cdot \rangle_n$ on $\Lambda_R^n$. -/
-noncomputable def stableHallInner (n : ℕ) :
-    LinearMap.BilinForm R (stableSymmetricSubmodule R n) := (stableSchurBasis R n).toDual
-
 /-- Definitional expansion of `TauCeti.stableHallInner`. -/
-theorem stableHallInner_def (n : ℕ) : stableHallInner R n = (stableSchurBasis R n).toDual := (rfl)
+theorem stableHallInner_def (n : ℕ) : stableHallInner R n = (stableSchurBasis R n).toDual := by
+  refine LinearMap.ext fun f ↦ LinearMap.ext fun g ↦ ?_
+  rw [stableHallInner_apply, Module.Basis.toDual_apply_eq_sum]
 
 variable {R} {n : ℕ}
-
-@[simp, grind =]
-theorem stableHallInner_stableSchur_right (f : stableSymmetricSubmodule R n) (μ : n.Partition) :
-    stableHallInner R n f (stableSchur R μ) = (stableSchurBasis R n).repr f μ := by
-  rw [stableHallInner_def, ← stableSchurBasis_apply]
-  exact Module.Basis.toDual_apply_left _ f μ
-
-@[simp, grind =] theorem stableHallInner_stableSchur_left (μ : n.Partition)
-    (f : stableSymmetricSubmodule R n) :
-    stableHallInner R n (stableSchur R μ) f = (stableSchurBasis R n).repr f μ := by
-  rw [stableHallInner_def, ← stableSchurBasis_apply]
-  exact Module.Basis.toDual_apply_right _ μ f
-
-/-- Orthonormality of $(s_\lambda)_{\lambda \vdash n}$ under `TauCeti.stableHallInner`. -/
-theorem stableHallInner_stableSchur (lam mu : n.Partition) :
-    stableHallInner R n (stableSchur R lam) (stableSchur R mu) = if lam = mu then 1 else 0 := by
-  rw [stableHallInner_stableSchur_right, ← stableSchurBasis_apply, Module.Basis.repr_self,
-    Finsupp.single_apply]
-
-/-- Coordinate formula for `TauCeti.stableHallInner` in the Schur basis. -/
-theorem stableHallInner_apply (f g : stableSymmetricSubmodule R n) :
-    stableHallInner R n f g =
-      ∑ μ : n.Partition, (stableSchurBasis R n).repr f μ * (stableSchurBasis R n).repr g μ := by
-  conv_lhs => rw [← (stableSchurBasis R n).sum_repr g]
-  simp only [map_sum, map_smul, stableSchurBasis_apply, stableHallInner_stableSchur_right,
-    smul_eq_mul, mul_comm]
-
-/-- Symmetry of the degree-$n$ Hall inner product. -/
-theorem stableHallInner_comm (f g : stableSymmetricSubmodule R n) :
-    stableHallInner R n f g = stableHallInner R n g f := by
-  simp only [stableHallInner_apply, mul_comm]
-
-/-- `TauCeti.stableHallInner` is a symmetric bilinear form. -/
-theorem isSymm_stableHallInner : (stableHallInner R n).IsSymm :=
-  LinearMap.BilinForm.isSymm_def.mpr stableHallInner_comm
-
-/-- `TauCeti.stableHallInner` is nondegenerate on $\Lambda_R^n$. -/
-theorem nondegenerate_stableHallInner : (stableHallInner R n).Nondegenerate :=
-  have hl : LinearMap.SeparatingLeft (stableHallInner R n) := fun f hf ↦
-    (stableSchurBasis R n).ext_elem fun μ ↦ by
-      rw [← stableHallInner_stableSchur_right, hf, map_zero, Finsupp.zero_apply]
-  ⟨hl, fun g hg ↦ hl g fun f ↦ (stableHallInner_comm g f).trans (hg f)⟩
 
 /-- For $d \ge n$, `TauCeti.stableHallInner` agrees with `TauCeti.hallInner` under $\pi_d^n$. -/
 theorem stableHallInner_eq_hallInner {d : ℕ} (hn : n ≤ d) (f g : stableSymmetricSubmodule R n) :
     stableHallInner R n f g =
-      hallInner (Fin d) R n (stableSymmetricProj R n d f) (stableSymmetricProj R n d g) := by
-  rw [stableHallInner_apply, hallInner_apply]
-  exact Fintype.sum_equiv (partitionEquivSchurIndex (Fin d) n (by simpa using hn)) _ _
-    fun μ ↦ by rw [stableSchurBasis_repr_apply hn, stableSchurBasis_repr_apply hn]
+      hallInner (Fin d) R n (stableSymmetricProj R n d f) (stableSymmetricProj R n d g) :=
+  (hallInner_stableSymmetricProj hn f g).symm
 
 @[simp, grind =] theorem stableSchurBasis_repr_stableHsymmPart (ν μ : n.Partition) :
     (stableSchurBasis R n).repr (stableHsymmPart R ν) μ = (kostkaNumber μ ν : R) := by
@@ -685,41 +572,24 @@ namespace SymmetricFunction
 
 variable (R)
 
-/-- **The graded Hall inner product** $\langle \cdot, \cdot \rangle$ on $\Lambda_R$. -/
-noncomputable def hallInner : LinearMap.BilinForm R (SymmetricFunction R) :=
-  DirectSum.toModule R ℕ _ fun n ↦
-    LinearMap.compl₂ (stableHallInner R n)
-      (DirectSum.component R ℕ (fun m ↦ stableSymmetricSubmodule R m) n)
-
 /-- Definitional expansion of `TauCeti.SymmetricFunction.hallInner`. -/
 theorem hallInner_def :
     hallInner R = DirectSum.toModule R ℕ _ fun n ↦
       LinearMap.compl₂ (stableHallInner R n)
-        (DirectSum.component R ℕ (fun m ↦ stableSymmetricSubmodule R m) n) := (rfl)
-
-variable {R}
-
-@[simp, grind =]
-theorem hallInner_of_left (n : ℕ) (f : stableSymmetricSubmodule R n) (y : SymmetricFunction R) :
-    hallInner R (DirectSum.of _ n f) y = stableHallInner R n f (y n) := by
-  change (hallInner R (DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n f)) y = _
-  rw [hallInner_def, DirectSum.toModule_lof, LinearMap.compl₂_apply, ← DirectSum.apply_eq_component]
-
-/-- Symmetry of the graded Hall inner product on $\Lambda_R$. -/
-theorem hallInner_comm (x y : SymmetricFunction R) : hallInner R x y = hallInner R y x := by
+        (DirectSum.component R ℕ (fun m ↦ stableSymmetricSubmodule R m) n) := by
+  refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
   induction x using DirectSum.induction_on with
   | zero => simp
-  | add _ _ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
   | of n f =>
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | add _ _ hy₁ hy₂ => simp only [map_add, LinearMap.add_apply, hy₁, hy₂]
-    | of m g =>
-      obtain rfl | h := eq_or_ne n m
-      · rw [hallInner_of_left, hallInner_of_left, DirectSum.of_eq_same, DirectSum.of_eq_same,
-          stableHallInner_comm]
-      · rw [hallInner_of_left, hallInner_of_left, DirectSum.of_eq_of_ne _ _ _ h,
-          DirectSum.of_eq_of_ne _ _ _ h.symm, map_zero, map_zero]
+    change hallInner R (DirectSum.of _ n f) y =
+      (DirectSum.toModule R ℕ _ (fun m ↦ LinearMap.compl₂ (stableHallInner R m)
+        (DirectSum.component R ℕ (fun k ↦ stableSymmetricSubmodule R k) m))
+        (DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n f)) y
+    rw [hallInner_of_left, DirectSum.toModule_lof, LinearMap.compl₂_apply,
+      ← DirectSum.apply_eq_component]
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
+
+variable {R}
 
 @[simp, grind =]
 theorem hallInner_of_right (x : SymmetricFunction R) (n : ℕ) (g : stableSymmetricSubmodule R n) :
@@ -728,35 +598,14 @@ theorem hallInner_of_right (x : SymmetricFunction R) (n : ℕ) (g : stableSymmet
 
 /-- On homogeneous elements of the same degree $n$, `hallInner` agrees with `stableHallInner`. -/
 theorem hallInner_of_same (n : ℕ) (f g : stableSymmetricSubmodule R n) :
-    hallInner R (DirectSum.of _ n f) (DirectSum.of _ n g) = stableHallInner R n f g := by
-  rw [hallInner_of_left, DirectSum.of_eq_same]
+    hallInner R (DirectSum.of _ n f) (DirectSum.of _ n g) = stableHallInner R n f g :=
+  hallInner_of_of f g
 
 /-- Homogeneous symmetric functions of distinct degrees are orthogonal under `hallInner`. -/
 theorem hallInner_of_ne {n m : ℕ} (hnm : n ≠ m) (f : stableSymmetricSubmodule R n)
     (g : stableSymmetricSubmodule R m) :
-    hallInner R (DirectSum.of _ n f) (DirectSum.of _ m g) = 0 := by
-  rw [hallInner_of_left, DirectSum.of_eq_of_ne _ _ _ hnm, map_zero]
-
-/-- General evaluation of `SymmetricFunction.hallInner` on homogeneous summands. -/
-theorem hallInner_of_of (n m : ℕ) (f : stableSymmetricSubmodule R n)
-    (g : stableSymmetricSubmodule R m) :
-    hallInner R (DirectSum.of _ n f) (DirectSum.of _ m g) =
-      if h : n = m then stableHallInner R n f (h ▸ g) else 0 := by
-  split_ifs with h
-  · subst h
-    exact hallInner_of_same n f g
-  · exact hallInner_of_ne h f g
-
-/-- `TauCeti.SymmetricFunction.hallInner` is a symmetric bilinear form on $\Lambda_R$. -/
-theorem isSymm_hallInner : (hallInner R).IsSymm :=
-  LinearMap.BilinForm.isSymm_def.mpr hallInner_comm
-
-/-- `TauCeti.SymmetricFunction.hallInner` is nondegenerate on $\Lambda_R$. -/
-theorem nondegenerate_hallInner : (hallInner R).Nondegenerate :=
-  have hl : LinearMap.SeparatingLeft (hallInner R) := fun x hx ↦
-    DirectSum.ext fun n ↦ nondegenerate_stableHallInner.1 (x n) fun g ↦ by
-      simpa only [hallInner_of_right] using hx (DirectSum.of _ n g)
-  ⟨hl, fun y hy ↦ hl y fun x ↦ (hallInner_comm y x).trans (hy x)⟩
+    hallInner R (DirectSum.of _ n f) (DirectSum.of _ m g) = 0 :=
+  hallInner_of_of_of_ne hnm f g
 
 end SymmetricFunction
 
@@ -798,16 +647,6 @@ theorem stableHallInner_stablePsumPart_stableSchur (ρ μ : n.Partition) :
 @[simp, grind =] theorem stableSchurBasis_repr_stablePsumPart (ρ μ : n.Partition) :
     (stableSchurBasis R n).repr (stablePsumPartBases R ρ) μ = spechtCharValue μ ρ := by
   rw [← stableHallInner_stableSchur_right, stableHallInner_stablePsumPart_stableSchur]
-
-/-- **Orthogonality**: $\langle p_\rho, p_{\rho'} \rangle_n = z_\rho \delta_{\rho,\rho'}$. -/
-@[simp, grind =] theorem stableHallInner_stablePsumPart (ρ ρ' : n.Partition) :
-    stableHallInner R n (stablePsumPartBases R ρ) (stablePsumPartBases R ρ') =
-      if ρ = ρ' then (zPart ρ : R) else 0 := by
-  have hp (τ : n.Partition) : stableSymmetricProj R n n (stablePsumPartBases R τ) =
-      ⟨psumPart (Fin n) R τ, psumPart_mem_symmetricHomogeneousSubmodule R τ⟩ :=
-    Subtype.ext (coe_stableSymmetricProj_stablePsumPart_bases n τ)
-  rw [stableHallInner_eq_hallInner (le_rfl : n ≤ n), hp ρ, hp ρ',
-    hallInner_psumPart (by simp : n ≤ Fintype.card (Fin n))]
 
 end StableHallInner
 

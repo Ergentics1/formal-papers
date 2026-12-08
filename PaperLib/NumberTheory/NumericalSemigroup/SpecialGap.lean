@@ -691,7 +691,7 @@ theorem mem_iff_aperySet_le {S : AddSubmonoid ℕ} {n : ℕ} (hn : n ∈ S) (hnp
     obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' hle).mp hmod
     have hqn : q • n ∈ S := S.nsmul_mem hn q
     rw [show x = w + q * n by rw [mul_comm]; omega]
-    exact S.add_mem (aperySet_subset S n hw_ap) (by simpa [smul_eq_mul] using hqn)
+    exact S.add_mem (aperySet_subset hw_ap) (by simpa [smul_eq_mul] using hqn)
 
 /-- Functional Apéry-set membership criterion on `ℕ`: for a numerical semigroup `S` and positive
 `n ∈ S`, `x ∈ S ↔ sInf {s ∈ S | s ≡ x % n [MOD n]} ≤ x`. -/
@@ -733,7 +733,7 @@ theorem mem_specialGaps_iff_aperySet {S : AddSubmonoid ℕ} (hS : S.IsNumericalS
       x ∉ S ∧ 2 * x ∈ S ∧ x + n ∈ S ∧ ∀ w ∈ S.aperySet n, w ≠ 0 → x + w ∈ S := by
   rw [mem_specialGaps_iff_add hS]; constructor
   · rintro ⟨hx, h2x, hadd⟩; exact ⟨hx, h2x, hadd n hn hnpos,
-      fun w hw hw0 ↦ hadd w (aperySet_subset S n hw) (Nat.pos_of_ne_zero hw0)⟩
+      fun w hw hw0 ↦ hadd w (aperySet_subset hw) (Nat.pos_of_ne_zero hw0)⟩
   · rintro ⟨hx, h2x, hxn, hap⟩; refine ⟨hx, h2x, fun s hs hspos ↦ ?_⟩
     obtain ⟨⟨q, w⟩, ⟨hw_ap, hseq⟩, -⟩ := existsUnique_aperySet_decomp hn hnpos hs
     dsimp only at hw_ap hseq; by_cases hw0 : w = 0
@@ -768,7 +768,8 @@ theorem aperySet_insertSpecialGap {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemi
   obtain ⟨w, ⟨hw_ap, hw_mod⟩, hw_uniq⟩ := existsUnique_aperySet_mem_modEq hS hn hnpos x
   have hmin_w : IsLeast {s ∈ S | s ≡ x [MOD n]} w := by
     have hm := (mem_aperySet_iff_isLeast hn hnpos).mp hw_ap
-    exact ⟨⟨hw_ap.1, hw_mod⟩, fun t ⟨htS, htmod⟩ ↦ hm.2 ⟨htS, htmod.trans hw_mod.symm⟩⟩
+    exact ⟨⟨aperySet_subset hw_ap, hw_mod⟩,
+      fun t ⟨htS, htmod⟩ ↦ hm.2 ⟨htS, htmod.trans hw_mod.symm⟩⟩
   have hx_lt_w : x < w := by
     by_contra! hle; exact hx.1 ((mem_iff_aperySet_le hn hnpos x).mpr ⟨w, hw_ap, hw_mod, hle⟩)
   rw [hmin_w.csInf_eq]; ext y; rw [mem_aperySet_iff_isLeast hnT hnpos]
@@ -787,7 +788,8 @@ theorem aperySet_insertSpecialGap {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemi
       exact htT.elim (fun h ↦ h ▸ le_rfl) fun htS ↦
         le_of_lt (lt_of_lt_of_le hx_lt_w (hmin_w.2 ⟨htS, htmod⟩))
     · have hy_minS := (mem_aperySet_iff_isLeast hn hnpos).mp hy_ap
-      refine ⟨⟨(mem_insertSpecialGap_iff hx).mpr (Or.inr hy_ap.1), rfl⟩, fun t ⟨htT, htmod⟩ ↦ ?_⟩
+      refine ⟨⟨(mem_insertSpecialGap_iff hx).mpr (Or.inr (aperySet_subset hy_ap)), rfl⟩,
+        fun t ⟨htT, htmod⟩ ↦ ?_⟩
       rw [mem_insertSpecialGap_iff hx] at htT
       exact htT.elim (fun h ↦ absurd (hw_uniq y ⟨hy_ap, h ▸ htmod.symm⟩) hyw)
         fun htS ↦ hy_minS.2 ⟨htS, htmod⟩
@@ -801,7 +803,7 @@ theorem minimalGenerators_eq_aperySet_sdiff_add {S : AddSubmonoid ℕ} {n : ℕ}
     S.minimalGenerators = {x ∈ B | ∀ a ∈ B, ∀ b ∈ B, x ≠ a + b} := by
   intro B
   have hB_sub : B ⊆ (S : Set ℕ) :=
-    Set.union_subset (fun _ h ↦ aperySet_subset S n h.1) (Set.singleton_subset_iff.mpr hn)
+    Set.union_subset (fun _ h ↦ aperySet_subset h.1) (Set.singleton_subset_iff.mpr hn)
   have hB_pos : ∀ x ∈ B, 0 < x := by
     rintro x (⟨_, hx0⟩ | rfl)
     · exact Nat.pos_of_ne_zero hx0

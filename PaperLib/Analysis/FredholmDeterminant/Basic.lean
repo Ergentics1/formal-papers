@@ -24,12 +24,12 @@ symmetry laws.
 
 - `ContinuousLinearMap.exists_finiteRank_tendsto_nuclearENorm`: density of finite-rank operators
   in the trace-class ideal between complex Hilbert spaces.
-- `ContinuousLinearMap.fredholmDet`, `ContinuousLinearMap.fredholmDet_def`,
+- `ContinuousLinearMap.hilbertFredholmDet`, `ContinuousLinearMap.hilbertFredholmDet_def`,
   `ContinuousLinearMap.fredholmDet_of_nuclearENorm_eq_top`: the Fredholm determinant $\det(I + A)$
   for trace-class operators (`A.nuclearENorm < ∞`), totalized to `0` when `A.nuclearENorm = ∞`.
 - `TauCeti.traceClassFredholmDet`, `TauCeti.traceClassFredholmDet_def`,
   `TauCeti.traceClassFredholmDet_apply`: bundled continuous map on the trace-class Banach carrier.
-- `ContinuousLinearMap.fredholmDet_zero`, `ContinuousLinearMap.fredholmDet_eq_det_restrict`,
+- `ContinuousLinearMap.hilbertFredholmDet_zero`, `ContinuousLinearMap.fredholmDet_eq_det_restrict`,
   `ContinuousLinearMap.fredholmDet_rankOne`, `ContinuousLinearMap.fredholmDet_mul_formula`:
   evaluation on zero, finite-rank, and rank-one operators, and multiplicativity.
 - `ContinuousLinearMap.fredholmDet_comp_comm_of_left`,
@@ -643,10 +643,10 @@ private lemma tendsto_finRankDet_unique {A : H →L[ℂ] H} (hA : A.nuclearENorm
   exact sub_eq_zero.1 (tendsto_nhds_unique (hL₁.sub hL₂) hdiff)
 
 /-- **Fredholm determinant of a trace-class operator.** For `A : H →L[ℂ] H` with finite trace norm
-(`A.nuclearENorm < ∞`), `A.fredholmDet` is the trace-norm continuous extension of
+(`A.nuclearENorm < ∞`), `A.hilbertFredholmDet` is the trace-norm continuous extension of
 $\det(I + F)$ from finite-rank operators; for non-trace-class operators (`A.nuclearENorm = ∞`),
 it takes the totalized value `0`. -/
-noncomputable def fredholmDet (A : H →L[ℂ] H) : ℂ :=
+noncomputable def hilbertFredholmDet (A : H →L[ℂ] H) : ℂ :=
   if hA : A.nuclearENorm < ∞ then
     limUnder atTop fun n ↦
       LinearMap.det ((1 + (exists_finiteRank_tendsto_nuclearENorm hA).choose n).toLinearMap.restrict
@@ -654,9 +654,9 @@ noncomputable def fredholmDet (A : H →L[ℂ] H) : ℂ :=
         fun x hx ↦ by simpa using Submodule.add_mem _ hx ⟨x, rfl⟩)
   else 0
 
-/-- Definitional unfolding of `ContinuousLinearMap.fredholmDet`. -/
-theorem fredholmDet_def (A : H →L[ℂ] H) :
-    A.fredholmDet =
+/-- Definitional unfolding of `ContinuousLinearMap.hilbertFredholmDet`. -/
+theorem hilbertFredholmDet_def (A : H →L[ℂ] H) :
+    A.hilbertFredholmDet =
       if hA : A.nuclearENorm < ∞ then
         limUnder atTop fun n ↦
           LinearMap.det
@@ -666,15 +666,15 @@ theorem fredholmDet_def (A : H →L[ℂ] H) :
               fun x hx ↦ by simpa using Submodule.add_mem _ hx ⟨x, rfl⟩)
       else 0 := (rfl)
 
-/-- Totalized-value guard: `A.fredholmDet = 0` whenever `A.nuclearENorm = ∞`. -/
+/-- Totalized-value guard: `A.hilbertFredholmDet = 0` whenever `A.nuclearENorm = ∞`. -/
 theorem fredholmDet_of_nuclearENorm_eq_top {A : H →L[ℂ] H} (hA : A.nuclearENorm = ∞) :
-    A.fredholmDet = 0 := by
-  rw [fredholmDet_def, dite_eq_right (by simp [hA])]
+    A.hilbertFredholmDet = 0 := by
+  rw [hilbertFredholmDet_def, dite_eq_right (by simp [hA])]
 
 private lemma tendsto_finRankDet_eq_fredholmDet {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {F : ℕ → (H →L[ℂ] H)} (hF_fd : ∀ n, FiniteDimensional ℂ (LinearMap.range (F n).toLinearMap))
     (hF_lim : Tendsto (fun n ↦ (F n - A).nuclearENorm.toReal) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ finRankDet (F n)) atTop (𝓝 A.fredholmDet) := by
+    Tendsto (fun n ↦ finRankDet (F n)) atTop (𝓝 A.hilbertFredholmDet) := by
   obtain ⟨L, hL⟩ := tendsto_finRankDet_of_finiteRank_seq hA hF_fd hF_lim
   let G := (exists_finiteRank_tendsto_nuclearENorm hA).choose
   have hG_fd := (exists_finiteRank_tendsto_nuclearENorm hA).choose_spec.1
@@ -684,23 +684,23 @@ private lemma tendsto_finRankDet_eq_fredholmDet {A : H →L[ℂ] H} (hA : A.nucl
       LinearMap.det ((1 + G n).toLinearMap.restrict (p := LinearMap.range (G n).toLinearMap)
         fun x hx ↦ by simpa using Submodule.add_mem _ hx ⟨x, rfl⟩) := by
     have := hG_fd n; exact finRankDet_eq_finRankDetOn (le_refl (LinearMap.range (G n).toLinearMap))
-  have hL'_eq : A.fredholmDet = L' := by
-    rw [fredholmDet_def, dite_eq_left hA]; exact (hL'.congr hG_eq).limUnder_eq
+  have hL'_eq : A.hilbertFredholmDet = L' := by
+    rw [hilbertFredholmDet_def, dite_eq_left hA]; exact (hL'.congr hG_eq).limUnder_eq
   rwa [hL'_eq, ← tendsto_finRankDet_unique hA hF_fd hG_fd hF_lim hG_lim hL hL']
 
 private lemma fredholmDet_eq_finRankDet {F : H →L[ℂ] H}
     (hF : FiniteDimensional ℂ (LinearMap.range F.toLinearMap)) :
-    F.fredholmDet = finRankDet F :=
+    F.hilbertFredholmDet = finRankDet F :=
   tendsto_nhds_unique (tendsto_finRankDet_eq_fredholmDet
     (nuclearENorm_lt_top_of_finiteDimensional hF) (F := fun _ ↦ F) (fun _ ↦ hF) (by simp))
     tendsto_const_nhds
 
 /-- For any finite-rank operator `F : H →L[ℂ] H` and any finite-dimensional subspace
-`W : Submodule ℂ H` containing `LinearMap.range F.toLinearMap`, `F.fredholmDet` equals the
+`W : Submodule ℂ H` containing `LinearMap.range F.toLinearMap`, `F.hilbertFredholmDet` equals the
 finite-dimensional determinant of `(1 + F)` restricted to `W`. -/
 theorem fredholmDet_eq_det_restrict {F : H →L[ℂ] H} {W : Submodule ℂ H}
     [FiniteDimensional ℂ W] (hW : LinearMap.range F.toLinearMap ≤ W) :
-    F.fredholmDet =
+    F.hilbertFredholmDet =
       LinearMap.det ((1 + F).toLinearMap.restrict (p := W) fun x hx ↦ by
         simpa using W.add_mem hx (hW ⟨x, rfl⟩)) := by
   rw [fredholmDet_eq_finRankDet (finiteDimensional_range_of_le hW),
@@ -708,16 +708,16 @@ theorem fredholmDet_eq_det_restrict {F : H →L[ℂ] H} {W : Submodule ℂ H}
 
 /-- The Fredholm determinant of the zero operator equals `1`. -/
 @[simp]
-theorem fredholmDet_zero : (0 : H →L[ℂ] H).fredholmDet = 1 := by
+theorem hilbertFredholmDet_zero : (0 : H →L[ℂ] H).hilbertFredholmDet = 1 := by
   have h0 : FiniteDimensional ℂ (LinearMap.range (0 : H →L[ℂ] H).toLinearMap) := by
     rw [show LinearMap.range (0 : H →L[ℂ] H).toLinearMap = ⊥ by ext x; simp]; infer_instance
   rw [fredholmDet_eq_finRankDet h0, finRankDet_zero]
 
 /-- **Rank-one Fredholm determinant formula.** For all `x, y : H`,
-`(InnerProductSpace.rankOne ℂ x y).fredholmDet = 1 + ⟪y, x⟫_ℂ`. -/
+`(InnerProductSpace.rankOne ℂ x y).hilbertFredholmDet = 1 + ⟪y, x⟫_ℂ`. -/
 @[simp]
 theorem fredholmDet_rankOne (x y : H) :
-    (rankOne ℂ x y).fredholmDet = 1 + ⟪y, x⟫_ℂ := by
+    (rankOne ℂ x y).hilbertFredholmDet = 1 + ⟪y, x⟫_ℂ := by
   have : FiniteDimensional ℂ (Submodule.span ℂ {x}) :=
     FiniteDimensional.span_of_finite ℂ (Set.finite_singleton x)
   have hfd : FiniteDimensional ℂ (LinearMap.range (rankOne ℂ x y).toLinearMap) :=
@@ -726,9 +726,9 @@ theorem fredholmDet_rankOne (x y : H) :
   rw [fredholmDet_eq_finRankDet hfd, finRankDet_rankOne]
 
 /-- **Hadamard exponential bound for the Fredholm determinant.** For every trace-class operator
-`A : H →L[ℂ] H`, `‖A.fredholmDet‖ ≤ Real.exp A.nuclearENorm.toReal`. -/
+`A : H →L[ℂ] H`, `‖A.hilbertFredholmDet‖ ≤ Real.exp A.nuclearENorm.toReal`. -/
 theorem norm_fredholmDet_le_exp {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    ‖A.fredholmDet‖ ≤ Real.exp A.nuclearENorm.toReal := by
+    ‖A.hilbertFredholmDet‖ ≤ Real.exp A.nuclearENorm.toReal := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   exact le_of_tendsto_of_tendsto (tendsto_finRankDet_eq_fredholmDet hA hF_fd hF_lim).norm
     (Real.continuous_exp.continuousAt.tendsto.comp
@@ -737,11 +737,12 @@ theorem norm_fredholmDet_le_exp {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) 
     (Eventually.of_forall fun n ↦ norm_finRankDet_le_exp (hF_fd n))
 
 /-- **Trace-norm local Lipschitz perturbation bound for the Fredholm determinant.** For any two
-trace-class operators `A, B : H →L[ℂ] H`, `‖A.fredholmDet - B.fredholmDet‖` is bounded by
+trace-class operators `A, B : H →L[ℂ] H`, `‖A.hilbertFredholmDet - B.hilbertFredholmDet‖` is
+bounded by
 `(A - B).nuclearENorm.toReal * Real.exp (max A.nuclearENorm.toReal B.nuclearENorm.toReal + 1)`. -/
 theorem norm_fredholmDet_sub_le {A B : H →L[ℂ] H}
     (hA : A.nuclearENorm < ∞) (hB : B.nuclearENorm < ∞) :
-    ‖A.fredholmDet - B.fredholmDet‖ ≤
+    ‖A.hilbertFredholmDet - B.hilbertFredholmDet‖ ≤
       (A - B).nuclearENorm.toReal *
         Real.exp (max A.nuclearENorm.toReal B.nuclearENorm.toReal + 1) := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
@@ -768,12 +769,12 @@ theorem norm_fredholmDet_sub_le {A B : H →L[ℂ] H}
 
 /-- **Trace-norm continuity of the Fredholm determinant.** If a net or sequence `A_n` of
 trace-class operators converges to a trace-class operator `A` in trace norm, then
-`(A_n).fredholmDet → A.fredholmDet`. -/
+`(A_n).hilbertFredholmDet → A.hilbertFredholmDet`. -/
 theorem tendsto_fredholmDet_of_tendsto_nuclearENorm {α : Type*} {l : Filter α}
     {A_n : α → H →L[ℂ] H} {A : H →L[ℂ] H}
     (hA : A.nuclearENorm < ∞) (hAn : ∀ᶠ n in l, (A_n n).nuclearENorm < ∞)
     (hlim : Tendsto (fun n ↦ (A_n n - A).nuclearENorm.toReal) l (𝓝 0)) :
-    Tendsto (fun n ↦ (A_n n).fredholmDet) l (𝓝 A.fredholmDet) := by
+    Tendsto (fun n ↦ (A_n n).hilbertFredholmDet) l (𝓝 A.hilbertFredholmDet) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero_norm' (a := fun n ↦
       (A_n n - A).nuclearENorm.toReal * Real.exp (A.nuclearENorm.toReal + 2)) ?_
@@ -802,10 +803,11 @@ variable {H H₁ H₂ : Type*}
   [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
 
 /-- **Multiplicativity of the Fredholm determinant.** For any trace-class operators
-`A, B : H →L[ℂ] H`, `(A + B + A ∘L B).fredholmDet = A.fredholmDet * B.fredholmDet`. -/
+`A, B : H →L[ℂ] H`,
+`(A + B + A ∘L B).hilbertFredholmDet = A.hilbertFredholmDet * B.hilbertFredholmDet`. -/
 theorem fredholmDet_mul_formula {A B : H →L[ℂ] H}
     (hA : A.nuclearENorm < ∞) (hB : B.nuclearENorm < ∞) :
-    (A + B + A ∘L B).fredholmDet = A.fredholmDet * B.fredholmDet := by
+    (A + B + A ∘L B).hilbertFredholmDet = A.hilbertFredholmDet * B.hilbertFredholmDet := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   obtain ⟨G, hG_fd, hG_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hB
   have hF_fin (n : ℕ) := nuclearENorm_lt_top_of_finiteDimensional (hF_fd n)
@@ -883,9 +885,9 @@ theorem fredholmDet_mul_formula {A B : H →L[ℂ] H}
 
 /-- **Rectangular Sylvester–Weinstein–Aronszajn identity (trace-class left factor).** If
 `A : H₁ →L[ℂ] H₂` is trace-class and `B : H₂ →L[ℂ] H₁` is bounded, then
-`(A ∘L B).fredholmDet = (B ∘L A).fredholmDet`. -/
+`(A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet`. -/
 theorem fredholmDet_comp_comm_of_left {A : H₁ →L[ℂ] H₂} (hA : A.nuclearENorm < ∞)
-    (B : H₂ →L[ℂ] H₁) : (A ∘L B).fredholmDet = (B ∘L A).fredholmDet := by
+    (B : H₂ →L[ℂ] H₁) : (A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   have hF_fin (n : ℕ) := nuclearENorm_lt_top_of_finiteDimensional (hF_fd n)
   have hAB := (nuclearENorm_comp_right_le A B).trans_lt (ENNReal.mul_lt_top hA eNorm_lt_top)
@@ -942,17 +944,17 @@ theorem fredholmDet_comp_comm_of_left {A : H₁ →L[ℂ] H₂} (hA : A.nuclearE
 
 /-- **Rectangular Sylvester–Weinstein–Aronszajn identity (trace-class right factor).** If
 `A : H₁ →L[ℂ] H₂` is bounded and `B : H₂ →L[ℂ] H₁` is trace-class, then
-`(A ∘L B).fredholmDet = (B ∘L A).fredholmDet`. -/
+`(A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet`. -/
 theorem fredholmDet_comp_comm_of_right (A : H₁ →L[ℂ] H₂) {B : H₂ →L[ℂ] H₁}
-    (hB : B.nuclearENorm < ∞) : (A ∘L B).fredholmDet = (B ∘L A).fredholmDet :=
+    (hB : B.nuclearENorm < ∞) : (A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet :=
   (fredholmDet_comp_comm_of_left hB A).symm
 
 /-- **Rectangular Sylvester–Weinstein–Aronszajn identity for Hilbert–Schmidt pairs.** For any
 Hilbert–Schmidt operators `A : H₁ →L[ℂ] H₂` and `B : H₂ →L[ℂ] H₁`, both `A ∘L B` and `B ∘L A` are
-trace-class and `(A ∘L B).fredholmDet = (B ∘L A).fredholmDet`. -/
+trace-class and `(A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet`. -/
 theorem fredholmDet_comp_comm_of_isHilbertSchmidt {A : H₁ →L[ℂ] H₂} {B : H₂ →L[ℂ] H₁}
     (hA : A.IsHilbertSchmidt) (hB : B.IsHilbertSchmidt) :
-    (A ∘L B).fredholmDet = (B ∘L A).fredholmDet := by
+    (A ∘L B).hilbertFredholmDet = (B ∘L A).hilbertFredholmDet := by
   classical
   let b₁ := (exists_hilbertBasis ℂ H₁).choose_spec.choose
   let J := (exists_hilbertBasis ℂ H₁).choose
@@ -1045,10 +1047,10 @@ theorem fredholmDet_comp_comm_of_isHilbertSchmidt {A : H₁ →L[ℂ] H₂} {B :
       h2_lim)
 
 /-- **Adjoint conjugation of the Fredholm determinant.** For every bounded operator
-`A : H →L[ℂ] H`, `A†.fredholmDet = starRingEnd ℂ A.fredholmDet`. -/
+`A : H →L[ℂ] H`, `A†.hilbertFredholmDet = starRingEnd ℂ A.hilbertFredholmDet`. -/
 @[simp]
 theorem fredholmDet_adjoint (A : H →L[ℂ] H) :
-    (adjoint A).fredholmDet = starRingEnd ℂ A.fredholmDet := by
+    (adjoint A).hilbertFredholmDet = starRingEnd ℂ A.hilbertFredholmDet := by
   by_cases hA : A.nuclearENorm < ∞
   · obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
     have hF_fin (n : ℕ) := nuclearENorm_lt_top_of_finiteDimensional (hF_fd n)
@@ -1061,7 +1063,8 @@ theorem fredholmDet_adjoint (A : H →L[ℂ] H) :
       (Eventually.of_forall hF_adj_fin) hF_adj_lim
     have hrhs := Complex.continuous_conj.continuousAt.tendsto.comp
       (tendsto_fredholmDet_of_tendsto_nuclearENorm hA (Eventually.of_forall hF_fin) hF_lim)
-    have hstep (n : ℕ) : (adjoint (F n)).fredholmDet = starRingEnd ℂ (F n).fredholmDet := by
+    have hstep (n : ℕ) :
+        (adjoint (F n)).hilbertFredholmDet = starRingEnd ℂ (F n).hilbertFredholmDet := by
       have := hF_fd n
       let W₀ := LinearMap.range (F n).toLinearMap
       have : CompleteSpace W₀ := FiniteDimensional.completeSpace ℂ W₀
@@ -1107,19 +1110,20 @@ theorem fredholmDet_adjoint (A : H →L[ℂ] H) :
 
 /-- **Unitary invariance of the Fredholm determinant.** For any linear isometry equivalence
 `U : H ≃ₗᵢ[ℂ] H` and any bounded operator `A : H →L[ℂ] H`, conjugating `A` by `U` preserves
-`A.fredholmDet`. -/
+`A.hilbertFredholmDet`. -/
 theorem fredholmDet_conj_linearIsometryEquiv (U : H ≃ₗᵢ[ℂ] H) (A : H →L[ℂ] H) :
     (U.toLinearIsometry.toContinuousLinearMap ∘L A ∘L
-      U.symm.toLinearIsometry.toContinuousLinearMap).fredholmDet = A.fredholmDet := by
+      U.symm.toLinearIsometry.toContinuousLinearMap).hilbertFredholmDet = A.hilbertFredholmDet := by
   let uL : H →L[ℂ] H := U.toLinearIsometry.toContinuousLinearMap
   let uR : H →L[ℂ] H := U.symm.toLinearIsometry.toContinuousLinearMap
-  change (uL ∘L A ∘L uR).fredholmDet = A.fredholmDet
+  change (uL ∘L A ∘L uR).hilbertFredholmDet = A.hilbertFredholmDet
   by_cases hA : A.nuclearENorm < ∞
   · have huLA : (uL ∘L A).nuclearENorm < ∞ :=
       (nuclearENorm_comp_left_le uL A).trans_lt (ENNReal.mul_lt_top eNorm_lt_top hA)
-    calc (uL ∘L A ∘L uR).fredholmDet = ((uL ∘L A) ∘L uR).fredholmDet := by rw [comp_assoc]
-      _ = (uR ∘L (uL ∘L A)).fredholmDet := fredholmDet_comp_comm_of_left huLA uR
-      _ = A.fredholmDet := by rw [show uR ∘L (uL ∘L A) = A by ext x; simp [uL, uR]]
+    calc (uL ∘L A ∘L uR).hilbertFredholmDet
+        = ((uL ∘L A) ∘L uR).hilbertFredholmDet := by rw [comp_assoc]
+      _ = (uR ∘L (uL ∘L A)).hilbertFredholmDet := fredholmDet_comp_comm_of_left huLA uR
+      _ = A.hilbertFredholmDet := by rw [show uR ∘L (uL ∘L A) = A by ext x; simp [uL, uR]]
   · have htop : A.nuclearENorm = ∞ := top_unique (not_lt.1 hA)
     have htop' : (uL ∘L A ∘L uR).nuclearENorm = ∞ := by
       by_contra hne
@@ -1145,11 +1149,11 @@ variable (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 
 /-- **The Fredholm determinant as a continuous map on the trace-class Banach space.**
 On `((OperatorIdealFamily.traceClass ℂ).operatorGauge H H).Carrier`,
-`traceClassFredholmDet H` evaluates `ContinuousLinearMap.fredholmDet` on the underlying
+`traceClassFredholmDet H` evaluates `ContinuousLinearMap.hilbertFredholmDet` on the underlying
 trace-class endomorphism. -/
 noncomputable def traceClassFredholmDet :
     C(((OperatorIdealFamily.traceClass.{0, u, u} ℂ).operatorGauge H H).Carrier, ℂ) where
-  toFun T := T.toContinuousLinearMap.fredholmDet
+  toFun T := T.toContinuousLinearMap.hilbertFredholmDet
   continuous_toFun := by
     rw [continuous_iff_continuousAt]; intro T
     have hT : T.toContinuousLinearMap.nuclearENorm < ∞ := by
@@ -1171,13 +1175,13 @@ variable {H}
 /-- Definitional unfolding of `TauCeti.traceClassFredholmDet`. -/
 theorem traceClassFredholmDet_def
     (T : ((OperatorIdealFamily.traceClass.{0, u, u} ℂ).operatorGauge H H).Carrier) :
-    traceClassFredholmDet H T = T.toContinuousLinearMap.fredholmDet := (rfl)
+    traceClassFredholmDet H T = T.toContinuousLinearMap.hilbertFredholmDet := (rfl)
 
 /-- Pointwise evaluation of `TauCeti.traceClassFredholmDet`. -/
 @[simp, grind =]
 theorem traceClassFredholmDet_apply
     (T : ((OperatorIdealFamily.traceClass.{0, u, u} ℂ).operatorGauge H H).Carrier) :
-    traceClassFredholmDet H T = T.toContinuousLinearMap.fredholmDet := (rfl)
+    traceClassFredholmDet H T = T.toContinuousLinearMap.hilbertFredholmDet := (rfl)
 
 end BundledFredholmDet
 

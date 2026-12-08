@@ -244,7 +244,7 @@ theorem dysonPhillipsTerm_succ_apply (S₀ : StronglyContinuousSemigroup X) (H :
 theorem dysonPhillipsTerm_succ_apply_eq_duhamel (S₀ : StronglyContinuousSemigroup X)
     (H : X →L[ℝ] X) (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : X) :
     S₀.dysonPhillipsTerm H (n + 1) t x =
-      S₀.duhamel (fun s ↦ H (S₀.dysonPhillipsTerm H n s x)) 0 t := by
+      S₀.duhamelFlow (fun s ↦ H (S₀.dysonPhillipsTerm H n s x)) 0 t := by
   rw [S₀.dysonPhillipsTerm_succ_apply H n ht x, S₀.duhamel_apply, ContinuousLinearMap.map_zero,
     zero_add]
 

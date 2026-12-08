@@ -870,8 +870,7 @@ theorem abs_eval_T_le_sq_mul_sub_smallestRoot {d : ℕ} (hd : 1 ≤ d) {x : ℝ}
       (fun y _ ↦ (T ℝ d).hasDerivAt y)
     have hc_Icc : c ∈ Set.Icc (-1 : ℝ) 1 :=
       ⟨(neg_one_lt_chebyshevSmallestRoot hd).le.trans hc.1.le, hc.2.le.trans hx.2⟩
-    have hdeg : ∀ j > d, (T ℝ d).coeff j = 0 := fun j hj ↦
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [natDegree_T]; simpa using hj)
+    have hdeg : (T ℝ d).natDegree ≤ d := by simp [natDegree_T]
     have hbnd : ∀ u ∈ Set.Icc (-1 : ℝ) 1, |(T ℝ d).eval u| ≤ 1 := fun u hu ↦
       abs_eval_T_real_le_one (d : ℤ) (abs_le.mpr hu)
     have hmk : |(T ℝ d).derivative.eval c| ≤ (d : ℝ) ^ 2 * 1 :=

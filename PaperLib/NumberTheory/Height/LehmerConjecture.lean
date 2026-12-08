@@ -33,19 +33,14 @@ order.
   `NumberField.LehmerConjecture.lehmerConjectureOn`, `NumberField.LehmerConjectureOn.mono`,
   `NumberField.LehmerConjectureOn.union`, `NumberField.lehmerConjectureOn_empty`: unfolding
   identities and structural closure properties.
-* `NumberField.lehmerConjectureOn_of_le_mul_absLogHeight₁`,
-  `NumberField.lehmerConjectureOn_of_tendsto_mul_absLogHeight₁`: Northcott reductions showing
-  that `LehmerConjectureOn S` holds whenever `deg(α) * absLogHeight₁ α` admits a positive lower
-  bound above some degree threshold (in particular, when it grows unboundedly with `deg(α)`) on
-  nonzero non-torsion algebraic elements in `S`.
-* `NumberField.log_two_le_natDegree_mul_absLogHeight₁_of_not_isIntegral`,
-  `NumberField.lehmerConjectureOn_not_isIntegral`: quantitative `Real.log 2` lower bound and
-  unconditional proof of Lehmer's lower bound on non-integral algebraic numbers
-  (`¬IsIntegral ℤ α`) with constant `Real.log 2 / 2`.
-* `NumberField.log_two_le_absLogHeight₁_ratCast`,
-  `NumberField.lehmerConjectureOn_range_ratCast`, `NumberField.lehmerConjecture_rat`:
-  quantitative `Real.log 2` lower bound and unconditional proof of Lehmer's lower bound on
-  rational elements in any characteristic-zero field `F` and for `F = ℚ`.
+* `NumberField.lehmerConjectureOn_of_tendsto_mul_absLogHeight₁`: Northcott asymptotic reduction
+  showing that `LehmerConjectureOn S` holds whenever `deg(α) * absLogHeight₁ α` grows without
+  bound with `deg(α)` on nonzero non-torsion algebraic elements in `S`.
+* `NumberField.lehmerConjectureOn_not_isIntegral`: unconditional proof of Lehmer's lower bound on
+  non-integral algebraic numbers (`¬IsIntegral ℤ α`) with constant `Real.log 2 / 2`.
+* `NumberField.lehmerConjectureOn_range_ratCast`, `NumberField.lehmerConjecture_rat`:
+  unconditional proof of Lehmer's lower bound on rational elements in any characteristic-zero
+  field `F` and for `F = ℚ`.
 -/
 
 public section

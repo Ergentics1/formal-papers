@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.VertexSpan.Metric
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Basic.Real.Basic
@@ -328,17 +329,6 @@ def Iso.distGraph {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) (i : �
 
 @[simp] theorem Iso.distGraph_symm_apply {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     (i : ℕ) (w : W) : (φ.distGraph i).symm w = φ.symm w := rfl
-
-/-- Graph isomorphisms preserve extended diameter `ediam`. -/
-theorem Iso.ediam_eq {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
-    G.ediam = H.ediam := by
-  refine le_antisymm ?_ ?_
-  · refine ediam_le_of_edist_le fun u v ↦ ?_; rw [← φ.edist_eq u v]; exact edist_le_ediam
-  · refine ediam_le_of_edist_le fun u v ↦ ?_; rw [← φ.symm.edist_eq u v]; exact edist_le_ediam
-
-/-- Graph isomorphisms preserve natural-number diameter `diam`. -/
-theorem Iso.diam_eq {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
-    G.diam = H.diam := by rw [diam, diam, φ.ediam_eq]
 
 /-- A simple graph `G` is *primitive* if it is connected and every distance-$i$ graph
 `G.distGraph i` (`1 ≤ i ≤ G.ediam`) is connected. -/
@@ -697,7 +687,7 @@ private lemma Iso.isDistanceRegular [Fintype V] [Fintype W] {G : SimpleGraph V}
     have hset : H.neighborSet w = φ '' G.neighborSet (φ.symm w) := by
       rw [φ.image_neighborSet, φ.apply_symm_apply]
     rw [hset, Set.ncard_image_of_injective _ φ.injective]; exact hG.regular (φ.symm w)
-  diam_eq := φ.diam_eq.symm.trans hG.diam_eq
+  diam_eq := φ.diam_eq.trans hG.diam_eq
   c_spec u' v' i huv := by
     have huv' : G.dist (φ.symm u') (φ.symm v') = i.val + 1 := by simpa using huv
     rw [← φ.symm.neighborSphereCount_eq u' v' i.val]; exact hG.c_spec i huv'
@@ -883,7 +873,7 @@ private lemma edist_cycleGraph_four (u v : Fin 4) :
   by_cases huv : u = v
   · subst huv; simp
   · by_cases hadj : (cycleGraph 4).Adj u v
-    · simp [huv, hadj]
+    · simp [huv, hadj, -edist_cycleGraph]
     · simp only [huv, ↓reduceIte, hadj]
       refine le_antisymm ?_ ?_
       · have h1 : (cycleGraph 4).Adj u (u + 1) := by fin_cases u <;> decide

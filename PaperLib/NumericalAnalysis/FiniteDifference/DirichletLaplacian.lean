@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.InformationTheory.QuantumEntropy.Multipartite
 public import PaperLib.LinearAlgebra.Matrix.Kronecker
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Poisson
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -37,7 +38,7 @@ preconditioners with sign-sharpness analysis.
   `Matrix.posSemidef_diffBidiag_mul_diagonal_mul_transpose`,
   `Matrix.posDef_diffBidiag_mul_diagonal_mul_transpose`: bidiagonal finite-difference incidence
   factorization `R * Rᵀ = T_m` and variable-coefficient diffusion operators `R * D * Rᵀ`.
-* `Matrix.exp_kronecker_one`, `Matrix.exp_one_kronecker`, `Matrix.exp_kroneckerSum`,
+* `Matrix.exp_kronecker_one`, `Matrix.exp_one_kronecker`,
   `Matrix.exp_smul_kroneckerSum`, `Matrix.kroneckerSum3`, `Matrix.exp_kroneckerSum3`,
   `Matrix.exp_smul_kroneckerSum3`, `Matrix.exp_smul_dirichletLaplacian1D`: matrix exponentials
   of 2- and 3-factor Kronecker sums and the DST-I spectral exponential formula.
@@ -481,15 +482,6 @@ theorem exp_one_kronecker {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] 
       simpa only [hzero] using hsum
     rw [kronecker_apply, Matrix.one_apply_ne hij, zero_mul]
     exact hsum0.unique hasSum_zero
-
-/-- **Fundamental Kronecker-sum exponential identity**:
-`exp (A ⊕ B) = exp A ⊗ₖ exp B`. -/
-theorem exp_kroneckerSum {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (A : Matrix m m ℝ) (B : Matrix n n ℝ) :
-    NormedSpace.exp (kroneckerSum A B) = NormedSpace.exp A ⊗ₖ NormedSpace.exp B := by
-  rw [kroneckerSum_def,
-    Matrix.exp_add_of_commute _ _ (commute_kronecker_one_one_kronecker A B),
-    exp_kronecker_one, exp_one_kronecker, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
 
 /-- Scaled Kronecker-sum exponential identity:
 `exp (t • (A ⊕ B)) = exp (t • A) ⊗ₖ exp (t • B)`. -/

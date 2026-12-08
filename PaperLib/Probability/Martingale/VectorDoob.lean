@@ -462,7 +462,7 @@ theorem integral_rpow_sum_mul_sq_partialSups_condExp_le {Ω ι E : Type*} [mΩ :
   have hholder := integral_mul_le_Lp_mul_Lq_of_nonneg hrq.symm
     (.of_forall hhStar_nn) (.of_forall hF_nn) hhStar_Lp hF_Lp
   have hdoob := hwProc_submg.integral_rpow_partialSups_le
-    (fun _ ↦ .of_forall fun _ ↦ le_max_right _ 0) hr'1 hwProc_Lp
+    (.of_forall fun _ ↦ le_max_right _ 0) hr'1 hwProc_Lp
   rw [show r' / (r' - 1) = r by dsimp only [r']; field_simp [hr1.ne']; ring] at hdoob
   have hwN_le_G : ∫ ω, wProc N ω ^ r' ∂μ ≤ ∫ ω, G ω ^ r ∂μ := by
     have hh_rpow_int : Integrable (fun ω ↦ ‖h ω‖ ^ r') μ := by

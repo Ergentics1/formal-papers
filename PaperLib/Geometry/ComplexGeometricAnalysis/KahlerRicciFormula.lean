@@ -122,7 +122,7 @@ theorem isKahlerStructure_of_inner_eq
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v)) :
     (SmoothAlmostComplexStructure.ofComplexManifold E M).IsKahlerStructure := by
@@ -231,7 +231,7 @@ private lemma christoffelMap_smul_I_left
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     {ι : Type*} [Fintype ι] (bℝ : Basis ι ℝ E) (x₀ : M) {y : M}
@@ -283,7 +283,7 @@ theorem christoffelMap_smul_I
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     {ι : Type*} [Fintype ι] (bℝ : Basis ι ℝ E) (x₀ : M) {y : M}
@@ -364,10 +364,10 @@ theorem eval_I_smul_eq_of_invariant {η : SmoothTwoForm 𝓘(ℝ, E) M}
     · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x v
   exact hL.symm.trans (h.trans (SmoothBundleForm.eval₂_apply η x u v))
 
-omit [FiniteDimensional ℂ E] [T2Space M] in
+omit [T2Space M] in
 /-- Smoothness (`C^2`) of `z ↦ (Real.log (chartHerm b η x₀ z).det.re : ℂ)` on the chart target. -/
 theorem contDiffAt_log_det_chartHerm {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℂ E) {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahler E)
+    (b : Basis ι ℂ E) {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahlerForm E)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) :
     ContDiffAt ℝ 2 (fun w ↦ (Real.log (chartHerm b η x₀ w).det.re : ℂ)) z := by
   have hz_nhds : (extChartAt 𝓘(ℝ, E) x₀).target ∈ 𝓝 z :=
@@ -448,7 +448,7 @@ private lemma wirtingerDel_chartHerm_eq_sum_christoffel
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     {ι : Type*} [Fintype ι] (b : Basis ι ℂ E) (x₀ : M) {y : M}
@@ -532,7 +532,7 @@ private lemma sum_christoffel_diag_eq_wirtingerDel_log_det
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℂ E) (x₀ : M) {y : M}
@@ -601,7 +601,7 @@ private lemma ricciTensor_symm_eq_wirtinger
     [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hg : ∀ x (u v : TangentSpace 𝓘(ℝ, E) x),
       inner ℝ u v = σ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x v))
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℂ E) (x₀ : M) {y : M}
@@ -795,7 +795,7 @@ private lemma ricciTensor_symm_eq_wirtinger
 /-- **The Kähler–Ricci coordinate formula**: in any holomorphic chart at `x₀`, the Hermitian matrix
 of the Ricci form `hσ.ricciForm` is `-2 ∂_γ ∂_{\bar δ} log((det H_σ).re)`. -/
 theorem chartHerm_ricciForm {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℂ E)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x₀ : M) {z : E}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x₀ : M) {z : E}
     (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (γ δ : ι) :
     chartHerm b hσ.ricciForm x₀ z γ δ =
       -2 * wirtingerDel b γ
@@ -854,7 +854,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {σ τ : SmoothTwoForm 𝓘(ℝ, E) M}
 
 /-- Smooth log of the Monge–Ampère volume ratio `log(τ^n / σ^n)`. -/
-@[expose] def logMongeAmpereRatio (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
+@[expose] def logMongeAmpereRatio (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) :
     C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
   ⟨fun x ↦ Real.log (mongeAmpereRatio hσ hτ x), by
     intro x
@@ -863,12 +863,12 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 omit [T2Space M] in
 @[simp]
-theorem logMongeAmpereRatio_apply (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) :
+theorem logMongeAmpereRatio_apply (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
     logMongeAmpereRatio hσ hτ x = Real.log (mongeAmpereRatio hσ hτ x) := rfl
 
 /-- **Global Kähler–Ricci difference formula**:
 `ρ_τ - ρ_σ = -i∂∂̄ log(τ^n / σ^n)`. -/
-theorem ricciForm_sub_ricciForm (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
+theorem ricciForm_sub_ricciForm (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) :
     hτ.ricciForm - hσ.ricciForm = -(realIDelDelBar E (logMongeAmpereRatio hσ hτ)) := by
   let b := Module.finBasis ℂ E
   let u := logMongeAmpereRatio hσ hτ
@@ -930,7 +930,7 @@ theorem ricciForm_sub_ricciForm (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
       rw [hmul, Complex.ofReal_re]
     rw [logMongeAmpereRatio_apply, hratio, hdet, Real.log_div hτ_pos.1.ne' hσ_pos.1.ne']
     push_cast; rfl
-  have hlog_c2 (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) :
+  have hlog_c2 (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
       ContDiffAt ℝ 2 (fun w ↦ (Real.log (chartHerm b η x₀ w).det.re : ℂ)) z :=
     contDiffAt_log_det_chartHerm b hη x₀ hz
   have hbar_eq : wirtingerDelBar b δ (fun w ↦ (u ((extChartAt 𝓘(ℝ, E) x₀).symm w) : ℂ)) =ᶠ[𝓝 z]
@@ -956,7 +956,7 @@ theorem ricciForm_sub_ricciForm (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
     rw [h1, wirtingerDelBar_add b δ hτd (hσd.const_mul (-1 : ℂ)),
       wirtingerDelBar_const_mul b δ (-1 : ℂ) hσd]
     ring
-  have hdel_diff (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) :
+  have hdel_diff (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
       DifferentiableAt ℝ
         (wirtingerDelBar b δ (fun w ↦ (Real.log (chartHerm b η x₀ w).det.re : ℂ))) z := by
     have hf1 : DifferentiableAt ℝ

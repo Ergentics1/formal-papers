@@ -17,7 +17,7 @@ This module develops vertex separators, cuts of bounded chromatic number, extrem
 sharpness witnesses, and Chen–Yu's exact edge-density threshold for stable cuts in finite simple
 graphs:
 
-1. **Vertex separators (`SimpleGraph.IsSeparator`)**:
+1. **Vertex separators (`PaperLib.SimpleGraph.IsSeparator`)**:
    A vertex subset `X : Set V` is a separator of `G : SimpleGraph V` if deleting `X` leaves a
    non-preconnected induced subgraph `G.induce Xᶜ`. We establish reachability characterizations,
    graph isomorphism invariance, spanning-subgraph antimonotonicity, empty/universal behavior,
@@ -48,7 +48,7 @@ graphs:
 
 ## Main declarations
 
-- `SimpleGraph.IsSeparator`, `SimpleGraph.isSeparator_def`, `SimpleGraph.isSeparator_iff`,
+- `PaperLib.SimpleGraph.IsSeparator`, `SimpleGraph.isSeparator_def`, `SimpleGraph.isSeparator_iff`,
   `SimpleGraph.isSeparator_iff_exists_not_reachable`, `SimpleGraph.Iso.isSeparator_iff`,
   `SimpleGraph.isSeparator_mono_graph`, `SimpleGraph.not_isSeparator_univ`,
   `SimpleGraph.isSeparator_empty_iff`, `SimpleGraph.isSeparator_neighborSet`
@@ -76,7 +76,18 @@ graphs:
 
 public section
 
+namespace PaperLib.SimpleGraph
+
+/-- A vertex subset `X ⊆ V` is a **separator** of `G` if the induced subgraph `G[V \ X]` is not
+preconnected (i.e. `V \ X` contains two vertices with no walk between them in `G[V \ X]`). -/
+def IsSeparator {V : Type*} (G : _root_.SimpleGraph V) (X : Set V) : Prop :=
+  ¬ (G.induce Xᶜ).Preconnected
+
+end PaperLib.SimpleGraph
+
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (IsSeparator)
 
 /-! ### 1. Vertex Separators -/
 
@@ -84,25 +95,21 @@ section Separator
 
 variable {V W : Type*} {G H : SimpleGraph V} {G' : SimpleGraph W}
 
-/-- A vertex subset `X ⊆ V` is a **separator** of `G` if the induced subgraph `G[V \ X]` is not
-preconnected (i.e. `V \ X` contains two vertices with no walk between them in `G[V \ X]`). -/
-def IsSeparator (G : SimpleGraph V) (X : Set V) : Prop :=
-  ¬ (G.induce Xᶜ).Preconnected
-
-/-- Definitional unfolding of `SimpleGraph.IsSeparator`. -/
+/-- Definitional unfolding of `PaperLib.SimpleGraph.IsSeparator`. -/
 theorem isSeparator_def (G : SimpleGraph V) (X : Set V) :
-    G.IsSeparator X = ¬ (G.induce Xᶜ).Preconnected := by
+    IsSeparator G X = ¬ (G.induce Xᶜ).Preconnected := by
   rfl
 
 @[simp, grind =]
 theorem isSeparator_iff {X : Set V} :
-    G.IsSeparator X ↔ ¬ (G.induce Xᶜ).Preconnected := by
+    IsSeparator G X ↔ ¬ (G.induce Xᶜ).Preconnected := by
   rfl
 
-/-- Explicit reachability characterization of `SimpleGraph.IsSeparator`: `X` separates `G` if and
-only if there exist two vertices outside `X` not reachable from one another in `G.induce Xᶜ`. -/
+/-- Explicit reachability characterization of `PaperLib.SimpleGraph.IsSeparator`: `X` separates `G`
+if and only if there exist two vertices outside `X` not reachable from one another in
+`G.induce Xᶜ`. -/
 theorem isSeparator_iff_exists_not_reachable {X : Set V} :
-    G.IsSeparator X ↔ ∃ u v : (Xᶜ : Set V), ¬ (G.induce Xᶜ).Reachable u v := by
+    IsSeparator G X ↔ ∃ u v : (Xᶜ : Set V), ¬ (G.induce Xᶜ).Reachable u v := by
   simp [IsSeparator, Preconnected]
 
 private def isoInduceSet (e : G ≃g G') (X : Set V) :
@@ -125,25 +132,25 @@ private def isoInduceCompl (e : G ≃g G') (X : Set V) :
 
 /-- Graph isomorphisms preserve and reflect vertex separators. -/
 theorem Iso.isSeparator_iff (e : G ≃g G') {X : Set V} :
-    G'.IsSeparator (e '' X) ↔ G.IsSeparator X := by
+    IsSeparator G' (e '' X) ↔ IsSeparator G X := by
   rw [SimpleGraph.isSeparator_iff, SimpleGraph.isSeparator_iff,
     (isoInduceCompl e X).preconnected_iff]
 
 /-- Deleting edges preserves separators: if `H ≤ G` and `X` separates `G`, then `X` separates
 `H`. -/
-theorem isSeparator_mono_graph (hHG : H ≤ G) {X : Set V} (hX : G.IsSeparator X) :
-    H.IsSeparator X := by
+theorem isSeparator_mono_graph (hHG : H ≤ G) {X : Set V} (hX : IsSeparator G X) :
+    IsSeparator H X := by
   rw [isSeparator_iff] at hX ⊢
   exact fun hp ↦ hX (hp.mono fun u v huv ↦ hHG huv)
 
 /-- The entire vertex set `Set.univ` is never a separator, because `∅` is vacuously
 preconnected. -/
-theorem not_isSeparator_univ (G : SimpleGraph V) : ¬ G.IsSeparator Set.univ := by
+theorem not_isSeparator_univ (G : SimpleGraph V) : ¬ IsSeparator G Set.univ := by
   rw [isSeparator_iff, Set.compl_univ]
   exact not_not.mpr Preconnected.of_subsingleton
 
 /-- The empty set `∅` separates `G` if and only if `G` itself is not preconnected. -/
-theorem isSeparator_empty_iff : G.IsSeparator ∅ ↔ ¬ G.Preconnected := by
+theorem isSeparator_empty_iff : IsSeparator G ∅ ↔ ¬ G.Preconnected := by
   let φ : G.induce (∅ : Set V)ᶜ ≃g G :=
     { toFun := Subtype.val
       invFun := fun v ↦ ⟨v, by simp⟩
@@ -156,7 +163,7 @@ theorem isSeparator_empty_iff : G.IsSeparator ∅ ↔ ¬ G.Preconnected := by
 outside `X`, then `X` separates `v` from `w` and hence is a separator of `G`. -/
 theorem isSeparator_neighborSet {X : Set V} {v : V}
     (hsub : G.neighborSet v ⊆ X) (hv : v ∉ X) (hw : ∃ w ∉ X, w ≠ v) :
-    G.IsSeparator X := by
+    IsSeparator G X := by
   obtain ⟨w, hwX, hwv⟩ := hw
   rw [isSeparator_iff_exists_not_reachable]
   refine ⟨⟨v, hv⟩, ⟨w, hwX⟩, ?_⟩
@@ -176,18 +183,18 @@ variable {V W : Type*} {G H : SimpleGraph V} {G' : SimpleGraph W}
 /-- A simple graph `G` admits a **cut of chromatic number less than `k`** if there exists a vertex
 separator `X ⊆ V` whose induced subgraph `G[X]` has chromatic number strictly less than `k`. -/
 def HasSmallChromaticCut (G : SimpleGraph V) (k : ℕ) : Prop :=
-  ∃ X : Set V, G.IsSeparator X ∧ (G.induce X).chromaticNumber < k
+  ∃ X : Set V, IsSeparator G X ∧ (G.induce X).chromaticNumber < k
 
 /-- Definitional unfolding of `SimpleGraph.HasSmallChromaticCut`. -/
 theorem hasSmallChromaticCut_def (G : SimpleGraph V) (k : ℕ) :
     G.HasSmallChromaticCut k =
-      ∃ X : Set V, G.IsSeparator X ∧ (G.induce X).chromaticNumber < k := by
+      ∃ X : Set V, IsSeparator G X ∧ (G.induce X).chromaticNumber < k := by
   rfl
 
 @[simp, grind =]
 theorem hasSmallChromaticCut_iff {k : ℕ} :
     G.HasSmallChromaticCut k ↔
-      ∃ X : Set V, G.IsSeparator X ∧ (G.induce X).chromaticNumber < k := by
+      ∃ X : Set V, IsSeparator G X ∧ (G.induce X).chromaticNumber < k := by
   rfl
 
 /-- Upward monotonicity of `SimpleGraph.HasSmallChromaticCut` in the chromatic threshold `k`. -/
@@ -221,7 +228,7 @@ theorem not_hasSmallChromaticCut_zero (G : SimpleGraph V) : ¬ G.HasSmallChromat
 /-- Characterization at `k + 1`: a graph admits a cut of chromatic number strictly less than
 `k + 1` if and only if it admits a `k`-colorable separator. -/
 theorem hasSmallChromaticCut_succ_iff {k : ℕ} :
-    G.HasSmallChromaticCut (k + 1) ↔ ∃ X : Set V, G.IsSeparator X ∧ (G.induce X).Colorable k := by
+    G.HasSmallChromaticCut (k + 1) ↔ ∃ X : Set V, IsSeparator G X ∧ (G.induce X).Colorable k := by
   simp_rw [hasSmallChromaticCut_iff, Nat.cast_add, Nat.cast_one, ENat.lt_add_one_iff
     (ENat.natCast_ne_top k), chromaticNumber_le_iff_colorable]
 
@@ -246,7 +253,7 @@ private lemma induce_eq_bot_iff_isIndepSet {X : Set V} :
 /-- Characterization at `k = 2`: `G` admits a cut of chromatic number `< 2` if and only if `G`
 admits a **stable cut** (a separator that is an independent set). -/
 theorem hasSmallChromaticCut_two_iff :
-    G.HasSmallChromaticCut 2 ↔ ∃ X : Set V, G.IsSeparator X ∧ G.IsIndepSet X := by
+    G.HasSmallChromaticCut 2 ↔ ∃ X : Set V, IsSeparator G X ∧ G.IsIndepSet X := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, hasSmallChromaticCut_succ_iff]
   simp_rw [colorable_one_iff, induce_eq_bot_iff_isIndepSet]
 
@@ -475,7 +482,7 @@ theorem two_mul_card_edgeFinset_cliqueJoinIndep {k n : ℕ} (hkn : k ≤ n) :
 `Set.range Sum.inl`, because any left vertex outside `X` is universal to every other vertex of
 `cliqueJoinIndep k m` (either directly or in at most two steps through it). -/
 theorem mem_of_isSeparator_cliqueJoinIndep {k m : ℕ} {X : Set (Fin k ⊕ Fin m)}
-    (hsep : (cliqueJoinIndep k m).IsSeparator X) (i : Fin k) :
+    (hsep : IsSeparator (cliqueJoinIndep k m) X) (i : Fin k) :
     Sum.inl i ∈ X := by
   by_contra hi
   apply hsep
@@ -499,7 +506,7 @@ theorem mem_of_isSeparator_cliqueJoinIndep {k m : ℕ} {X : Set (Fin k ⊕ Fin m
 /-- For every separator `X` of `cliqueJoinIndep k m`, the induced subgraph
 `(cliqueJoinIndep k m)[X]` has chromatic number at least `k`. -/
 theorem le_chromaticNumber_induce_of_isSeparator_cliqueJoinIndep {k m : ℕ}
-    {X : Set (Fin k ⊕ Fin m)} (hsep : (cliqueJoinIndep k m).IsSeparator X) :
+    {X : Set (Fin k ⊕ Fin m)} (hsep : IsSeparator (cliqueJoinIndep k m) X) :
     (k : ℕ∞) ≤ ((cliqueJoinIndep k m).induce X).chromaticNumber := by
   let f : (⊤ : SimpleGraph (Fin k)) →g (cliqueJoinIndep k m).induce X :=
     { toFun := fun i ↦ ⟨Sum.inl i, mem_of_isSeparator_cliqueJoinIndep hsep i⟩
@@ -516,7 +523,7 @@ theorem not_hasSmallChromaticCut_cliqueJoinIndep (k m : ℕ) :
 
 /-- For `2 ≤ m`, the left `k`-clique `Set.range Sum.inl` separates `cliqueJoinIndep k m`. -/
 theorem isSeparator_range_inl_cliqueJoinIndep {k m : ℕ} (hm : 2 ≤ m) :
-    (cliqueJoinIndep k m).IsSeparator (Set.range Sum.inl) := by
+    IsSeparator (cliqueJoinIndep k m) (Set.range Sum.inl) := by
   let a₀ : Fin m := ⟨0, by omega⟩
   let a₁ : Fin m := ⟨1, by omega⟩
   have ha₀ : Sum.inr a₀ ∉ Set.range (Sum.inl : Fin k → Fin k ⊕ Fin m) := by simp
@@ -569,12 +576,12 @@ separates `H`, and every independent separator `Y` of `contractEdgeInto H r v` a
 via `Subtype.val '' Y` to an independent separator of `H` avoiding `r`. -/
 private lemma contractEdgeInto_lifts {W : Type*} {H : SimpleGraph W} {r v : W}
     (hrv : H.Adj r v) :
-    ((contractEdgeInto H r v).IsSeparator {⟨r, hrv.ne⟩} → H.IsSeparator ({r, v} : Set W)) ∧
+    (IsSeparator (contractEdgeInto H r v) {⟨r, hrv.ne⟩} → IsSeparator H ({r, v} : Set W)) ∧
     (∀ {Y : Set ({v}ᶜ : Set W)},
-      (contractEdgeInto H r v).IsSeparator Y →
+      IsSeparator (contractEdgeInto H r v) Y →
       (contractEdgeInto H r v).IsIndepSet Y →
       ⟨r, hrv.ne⟩ ∉ Y →
-      H.IsSeparator (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y) ∧
+      IsSeparator H (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y) ∧
         r ∉ Subtype.val '' Y) := by
   classical
   let r' : ({v}ᶜ : Set W) := ⟨r, hrv.ne⟩
@@ -836,7 +843,7 @@ partitioning `W \ {u, v}` into one connected component and its nonempty compleme
 sides, no cross-edges outside `{u, v}`, and lifting of independent (and singleton) separators from
 either `H.induce Vᵢ` to `H`. -/
 private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u v : W}
-    (huv : H.Adj u v) (hsep : H.IsSeparator ({u, v} : Set W)) :
+    (huv : H.Adj u v) (hsep : IsSeparator H ({u, v} : Set W)) :
     ∃ V₁ V₂ : Set W,
       u ∈ V₁ ∧ v ∈ V₁ ∧ u ∈ V₂ ∧ v ∈ V₂ ∧
       V₁ ∪ V₂ = Set.univ ∧ V₁ ∩ V₂ = ({u, v} : Set W) ∧
@@ -844,8 +851,8 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
       (∃ c₂ ∈ V₂, c₂ ∉ ({u, v} : Set W)) ∧
       (∀ x ∈ V₁, ∀ y ∈ V₂, x ∉ ({u, v} : Set W) → y ∉ ({u, v} : Set W) → ¬ H.Adj x y) ∧
       (∀ (Vi : Set W), (Vi = V₁ ∨ Vi = V₂) →
-        ∀ {Y : Set Vi}, (H.induce Vi).IsSeparator Y → (H.induce Vi).IsIndepSet Y →
-          H.IsSeparator (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y)) := by
+        ∀ {Y : Set Vi}, IsSeparator (H.induce Vi) Y → (H.induce Vi).IsIndepSet Y →
+          IsSeparator H (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y)) := by
   classical
   rw [isSeparator_iff_exists_not_reachable] at hsep
   obtain ⟨c₁, c₂, hnot_reach⟩ := hsep
@@ -885,8 +892,8 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
   have lift_from_side : ∀ (Vi Vo : Set W),
       u ∈ Vi → v ∈ Vi → Vi ∪ Vo = Set.univ →
       (∀ x ∈ Vi, ∀ y ∈ Vo, x ∉ ({u, v} : Set W) → y ∉ ({u, v} : Set W) → ¬ H.Adj x y) →
-      ∀ {Y : Set Vi}, (H.induce Vi).IsSeparator Y → (H.induce Vi).IsIndepSet Y →
-        H.IsSeparator (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y) := by
+      ∀ {Y : Set Vi}, IsSeparator (H.induce Vi) Y → (H.induce Vi).IsIndepSet Y →
+        IsSeparator H (Subtype.val '' Y) ∧ H.IsIndepSet (Subtype.val '' Y) := by
     intro Vi Vo huVi hvVi hUV hno_cross Y hYsep hYind
     refine ⟨?_, ?_⟩
     · rw [isSeparator_iff] at hYsep ⊢
@@ -1001,20 +1008,20 @@ an independent separator avoiding `r`. -/
 private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (hedges : G.edgeFinset.card < 2 * Fintype.card V - 3) (r : V) :
-    G.IsSeparator {r} ∨ ∃ X : Set V, G.IsSeparator X ∧ G.IsIndepSet X ∧ r ∉ X := by
+    IsSeparator G {r} ∨ ∃ X : Set V, IsSeparator G X ∧ G.IsIndepSet X ∧ r ∉ X := by
   classical
   suffices hmain : ∀ n : ℕ, ∀ {W : Type u} [Fintype W] [DecidableEq W]
       (H : SimpleGraph W) [DecidableRel H.Adj],
       Fintype.card W = n → H.edgeFinset.card < 2 * n - 3 → ∀ r : W,
-      H.IsSeparator {r} ∨ ∃ X : Set W, H.IsSeparator X ∧ H.IsIndepSet X ∧ r ∉ X from
+      IsSeparator H {r} ∨ ∃ X : Set W, IsSeparator H X ∧ H.IsIndepSet X ∧ r ∉ X from
     hmain (Fintype.card V) G rfl hedges r
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro W _ _ H _ hcard hedges' r
     by_contra hno
-    have hnot_sep_r : ¬ H.IsSeparator {r} := fun h ↦ hno (Or.inl h)
-    have hnot_avoid : ∀ X : Set W, H.IsSeparator X → H.IsIndepSet X → r ∉ X → False :=
+    have hnot_sep_r : ¬ IsSeparator H {r} := fun h ↦ hno (Or.inl h)
+    have hnot_avoid : ∀ X : Set W, IsSeparator H X → H.IsIndepSet X → r ∉ X → False :=
       fun X h1 h2 h3 ↦ hno (Or.inr ⟨X, h1, h2, h3⟩)
     have hn2 : 2 ≤ n := by omega
     have hprec : H.Preconnected := by
@@ -1025,7 +1032,7 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
       by_contra! hlt
       have hlt1 : H.edgeFinset.card < Fintype.card W - 1 := by omega
       exact not_preconnected_of_card_edgeFinset_lt (by omega) hlt1 hprec
-    have hno_cut_vert : ∀ c : W, ¬ H.IsSeparator {c} := by
+    have hno_cut_vert : ∀ c : W, ¬ IsSeparator H {c} := by
       intro c hc
       by_cases hcr : c = r
       · exact hnot_sep_r (hcr ▸ hc)
@@ -1101,7 +1108,7 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
           exact hz.resolve_left hadj_val.ne'
         exact hnot_ab (hzb ▸ hadj_val)
     -- Step 4: Rule out any 2-vertex clique separator `{u, v}` (`H.Adj u v`).
-    have hno_two_clique_sep : ∀ u v : W, H.Adj u v → ¬ H.IsSeparator ({u, v} : Set W) := by
+    have hno_two_clique_sep : ∀ u v : W, H.Adj u v → ¬ IsSeparator H ({u, v} : Set W) := by
       intro u v huv hsep
       obtain ⟨V₁, V₂, hu1, hv1, hu2, hv2, hUV, hIV, ⟨c₁, hc₁1, hc₁_uv⟩, ⟨c₂, hc₂2, hc₂_uv⟩,
         _, hlift⟩ := two_clique_separator_reduction huv hsep
@@ -1253,7 +1260,7 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
 theorem exists_isIndepSet_separator_of_card_edgeFinset_lt.{u} {V : Type u} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (hedges : G.edgeFinset.card < 2 * Fintype.card V - 3) :
-    ∃ X : Set V, G.IsSeparator X ∧ G.IsIndepSet X := by
+    ∃ X : Set V, IsSeparator G X ∧ G.IsIndepSet X := by
   have hne : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨r⟩ := hne
   rcases isSeparator_singleton_or_exists_isIndepSet_separator_notMem hedges r with

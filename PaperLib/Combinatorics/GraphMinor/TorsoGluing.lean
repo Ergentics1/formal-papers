@@ -485,7 +485,7 @@ theorem AdmitsVortexOfWidthLe.pathwidth_le [Finite V] {J : SimpleGraph V} {m : �
 `J.treewidth ≤ k`. -/
 theorem AdmitsVortexOfWidthLe.treewidth_le [Finite V] {J : SimpleGraph V} {m : ℕ} {Ω : Fin m ↪ V}
     {k : ℕ} (h : J.AdmitsVortexOfWidthLe Ω k) : J.treewidth ≤ k :=
-  treewidth_le_iff.mpr h.hasTreewidthLe
+  treewidth_le_iff_hasTreewidthLe.mpr h.hasTreewidthLe
 
 /-- Endpoint boundary embedding `Ω = (0, 2) : Fin 2 ↪ Fin 3` for `pathGraph 3`. -/
 def pathThreeEndBoundary : Fin 2 ↪ Fin 3 where
@@ -939,8 +939,8 @@ theorem hasTreewidthLe_of_torso_hasTreewidthLe [Finite I] {G : SimpleGraph V} {T
 theorem treewidth_le_of_torso_treewidth_le [Finite V] [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) {w : ℕ}
     (htw : ∀ s : I, (X s).Nonempty → (G.torso T X s).treewidth ≤ w) : G.treewidth ≤ w :=
-  treewidth_le_iff.mpr (hasTreewidthLe_of_torso_hasTreewidthLe hTD fun s hne ↦
-    treewidth_le_iff.mp (htw s hne))
+  treewidth_le_iff_hasTreewidthLe.mpr (hasTreewidthLe_of_torso_hasTreewidthLe hTD fun s hne ↦
+    treewidth_le_iff_hasTreewidthLe.mp (htw s hne))
 
 /-- Deleting a finite vertex set `A` reduces treewidth by at most `A.ncard`: if `G.induce Aᶜ` has
 treewidth at most `w`, then `G` has treewidth at most `A.ncard + w`. -/
@@ -1102,13 +1102,13 @@ theorem IsSurfaceFreeNearlyEmbeddable.hasTreewidthLe {G : SimpleGraph V} {p k : 
 surface-free `(p, k)`-nearly embeddable graph satisfies `G.treewidth ≤ 2 * k`. -/
 theorem treewidth_le_of_surfaceFree_nearlyEmbeddable [Finite V] {G : SimpleGraph V} {p k : ℕ}
     (h : G.IsSurfaceFreeNearlyEmbeddable p k) : G.treewidth ≤ 2 * k :=
-  treewidth_le_iff.mpr h.hasTreewidthLe
+  treewidth_le_iff_hasTreewidthLe.mpr h.hasTreewidthLe
 
 /-- Sharp vortex-free surface-free bound (`V₀ = ∅` and `p = 0`): every finite surface-free
 `(0, k)`-nearly embeddable graph satisfies `G.treewidth ≤ k - 1`. -/
 theorem treewidth_le_of_surfaceFree_nearlyEmbeddable_zero [Finite V] {G : SimpleGraph V} {k : ℕ}
     (h : G.IsSurfaceFreeNearlyEmbeddable 0 k) : G.treewidth ≤ k - 1 :=
-  treewidth_le_iff.mpr h.hasTreewidthLe_sub_one_of_zero
+  treewidth_le_iff_hasTreewidthLe.mpr h.hasTreewidthLe_sub_one_of_zero
 
 /-- Surface-free torso specialization (`V₀ = ∅`): if `(T, X)` is a finite tree decomposition of `G`
 whose every nonempty torso is surface-free `(p, k)`-nearly embeddable, then `G.treewidth ≤ 2 * k`.

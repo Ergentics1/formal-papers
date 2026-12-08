@@ -82,7 +82,7 @@ lemma IsRomanDomination.exists_adj_eq_two {G : SimpleGraph V} {f : V → ℕ}
 of `G`. -/
 lemma IsRomanDomination.isDominatingSet_support {G : SimpleGraph V} {f : V → ℕ}
     (hf : G.IsRomanDomination f) : G.IsDominatingSet {v | f v ≠ 0} := by
-  intro u hu
+  refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
   have hu0 : f u = 0 := not_not.mp hu
   obtain ⟨v, hv2, hadj⟩ := hf.exists_adj_eq_two hu0
   exact ⟨v, by simp [hv2], hadj⟩
@@ -104,7 +104,7 @@ lemma isRomanDomination_two_mul_indicator_of_isDominatingSet {G : SimpleGraph V}
   refine ⟨fun v ↦ ?_, fun u hu ↦ ?_⟩
   · by_cases hv : v ∈ S <;> simp [hv]
   · have huS : u ∉ S := fun hmem ↦ by simp [hmem] at hu
-    obtain ⟨v, hvS, hadj⟩ := hS u huS
+    obtain ⟨v, hvS, hadj⟩ := (isDominatingSet_iff.mp hS u).resolve_left huS
     exact ⟨v, by simp [hvS], hadj⟩
 
 /-- Graph isomorphisms preserve Roman dominating functions via precomposition with the inverse
@@ -284,9 +284,9 @@ private lemma dominationNumber_bot_eq_card [Fintype V] :
   refine le_antisymm (⊥ : SimpleGraph V).dominationNumber_le_card ?_
   obtain ⟨S, hS, hcard⟩ := (⊥ : SimpleGraph V).exists_isDominatingSet_card_eq_dominationNumber
   have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu
-    obtain ⟨v, _, hadj⟩ := (isDominatingSet_iff _ _).mp hS u hu
-    exact (bot_adj u v).mp hadj
+    rcases isDominatingSet_iff.mp hS u with hu | ⟨v, _, hadj⟩
+    · exact hu
+    · exact False.elim ((bot_adj u v).mp hadj)
   rw [← hcard, huniv, Finset.card_univ]
 
 /-- The Roman domination number of any finite edgeless graph equals its vertex cardinality. -/
@@ -341,13 +341,14 @@ theorem romanDominationNumber_eq_dominationNumber_iff [Fintype V] (G : SimpleGra
       ext u v
       exact ⟨fun h ↦ absurd h (hnoadj u v), fun h ↦ by simp at h⟩
     obtain ⟨u, v, hadj⟩ := hex_adj
-    have herase : G.IsDominatingSet ((Finset.univ.erase u : Finset V) : Set V) := by
-      intro x hx
-      have hxu : x = u := by
-        by_contra hne_xu
-        exact hx (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hne_xu, Finset.mem_univ x⟩))
-      subst hxu
-      exact ⟨v, Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hadj.ne.symm, Finset.mem_univ v⟩), hadj⟩
+    have herase : G.IsDominatingSet ((Finset.univ.erase u : Finset V) : Set V) :=
+      isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ by
+        have hxu : x = u := by
+          by_contra hne_xu
+          exact hx (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hne_xu, Finset.mem_univ x⟩))
+        subst hxu
+        exact ⟨v, Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hadj.ne.symm, Finset.mem_univ v⟩),
+          hadj⟩
     have hlt : G.dominationNumber < Fintype.card V := by
       calc G.dominationNumber ≤ (Finset.univ.erase u).card :=
             G.dominationNumber_le_of_isDominatingSet herase
@@ -387,7 +388,8 @@ private lemma dominationNumber_top_eq_one [Fintype V] [Nonempty V] :
   refine le_antisymm ?_ (⊤ : SimpleGraph V).one_le_dominationNumber_of_nonempty
   obtain ⟨v₀⟩ := ‹Nonempty V›
   refine ((⊤ : SimpleGraph V).dominationNumber_le_of_isDominatingSet (S := {v₀})
-    fun u hu ↦ ?_).trans_eq (Finset.card_singleton v₀)
+    (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_)).trans_eq
+      (Finset.card_singleton v₀)
   exact ⟨v₀, Finset.mem_singleton_self v₀, by simpa using (show u ≠ v₀ from by simpa using hu)⟩
 
 /-- Every nontrivial finite complete graph $K_n$ ($n \ge 2$) has Roman domination number `2`. -/

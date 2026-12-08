@@ -6,25 +6,18 @@ import Mathlib.RingTheory.Polynomial.Basic
 /-!
 # Factorization and Vanishing Order of p-adic Entire Power Series
 
-This module proves the exact algebraic-multiplicity theorem for `p`-adic nuclear operators on
-`WeightedC0 p I w` (without compactness of `ℂ_[p]`), together with the intertwining eigenvector
-theorem needed for the global Dwork annulus Frobenius.
+This module develops linear factorization and vanishing orders for `p`-adic entire power series
+over `ℂ_[p]` at nonzero points `z ≠ 0`.
 
 ## Main Results
 
-- `Dwork.vanishingOrder_lt_of_poly_mul_eq`: strict order-of-vanishing increase at a zero of `Q`
-  when `P(T) * F(q T) = Q(T) * F(T)` with `P(z₀) ≠ 0` and `Q(z₀) = 0`.
-- `Dwork.exists_nuclear_proj`: finite-rank nuclear projection onto any finite-dimensional
-  subspace of `WeightedC0 p I w`, constructed by inverting a nonvanishing coordinate minor.
-- `Dwork.fredholmDet_eq_oneSubInvX_pow_mul`: block upper-triangular Fredholm factorization
-  `fredholmDet u = (1 - z⁻¹ X)^d * fredholmDet u₂` for a finite-dimensional `u`-invariant
-  subspace `E ⊆ ker((1 - z • u)^r)`.
-- `Dwork.finrank_genEigenspace_eq_vanishingOrder`: stabilization and exact equality between
-  `Module.finrank ℂ_[p] (genEigenspace u z m)` and the vanishing order `m` of `fredholmDet u`
-  at `z ≠ 0`.
-- `Dwork.exists_intertwining_eigenvector_of_poly_mul_fredholmDet_eq`: if `u ∘ L = q • (L ∘ u)`
-  and `P * fredholmDet (q • u) = Q * fredholmDet u` with `Q.eval z₀ = 0`, `P.eval z₀ ≠ 0`,
-  then there exists `v ≠ 0` with `L v = 0` and `u v = (q * z₀)⁻¹ • v`.
+- `Dwork.exists_entire_div_oneSubInvX`: division of an entire `p`-adic power series by
+  `1 - z⁻¹ X` at any zero `z ≠ 0`.
+- `Dwork.exists_vanishingOrder`: existence of a maximal vanishing order `m` and nonvanishing
+  entire quotient for an entire `p`-adic power series with `g 0 = 1` at `z ≠ 0`.
+- `Dwork.vanishingOrder_unique`: uniqueness of the vanishing order at `z ≠ 0`.
+- `Dwork.vanishingOrder_lt_of_poly_mul_eq`: strict order-of-vanishing increase at `q * z₀` over
+  `z₀` when `P(T) * F(q T) = Q(T) * F(T)` with `P(z₀) ≠ 0` and `Q(z₀) = 0`.
 -/
 
 @[expose] public section

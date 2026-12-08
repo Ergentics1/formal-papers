@@ -607,20 +607,20 @@ noncomputable instance instCommKrasnerMnHyperring :
     exact ⟨u i, CanonicalNaryHypergroup.mem_haddN_rev hw i, rfl⟩
   nmul_assoc i j v := by exact rawNmul_assoc i j v
   two_le_n := NaryMonoidWithZero.two_le_n (G := G) (n := n)
-  nmul_one_pad a := by
+  nmul_one i a := by
     refine ind (fun x s ↦ ?_) a
-    change rawNmul (NaryHyper.singlePad (n := n) (mk (hS := hS) 1 ⟨1, hS.one_mem⟩)
+    change rawNmul (Function.update (fun _ ↦ mk (hS := hS) 1 ⟨1, hS.one_mem⟩) i
       (mk (hS := hS) x s)) = mk (hS := hS) x s
-    refine (rawNmul_eq_mk (x := NaryHyper.singlePad (n := n) 1 x)
-      (s := NaryHyper.singlePad (n := n) ⟨1, hS.one_mem⟩ s) fun j ↦ ?_).trans ?_
-    · simp only [NaryHyper.singlePad_apply]; split_ifs <;> rfl
+    refine (rawNmul_eq_mk (x := Function.update (fun _ ↦ (1 : G)) i x)
+      (s := Function.update (fun _ ↦ (⟨1, hS.one_mem⟩ : S)) i s) fun j ↦ ?_).trans ?_
+    · simp only [Function.update_apply]; split_ifs <;> rfl
     · congr 1
-      · exact NaryMonoidWithZero.nmul_one_pad x
+      · exact NaryMonoidWithZero.nmul_one i x
       · apply Subtype.ext; dsimp only
-        have hs : (fun j : Fin n ↦ (NaryHyper.singlePad (n := n) ⟨1, hS.one_mem⟩ s j).1) =
-            NaryHyper.singlePad (n := n) 1 s.1 := by
-          ext j; simp only [NaryHyper.singlePad_apply]; split_ifs <;> rfl
-        rw [hs, NaryMonoidWithZero.nmul_one_pad]
+        have hs : (fun j : Fin n ↦ (Function.update (fun _ ↦ (⟨1, hS.one_mem⟩ : S)) i s j).1) =
+            Function.update (fun _ ↦ (1 : G)) i s.1 := by
+          ext j; simp only [Function.update_apply]; split_ifs <;> rfl
+        rw [hs, NaryMonoidWithZero.nmul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := by
     let x : Fin n → G := fun j ↦ (out (v j)).1
     have hvi : mk (hS := hS) (x i) (out (v i)).2 = mk (hS := hS) 0 ⟨1, hS.one_mem⟩ :=

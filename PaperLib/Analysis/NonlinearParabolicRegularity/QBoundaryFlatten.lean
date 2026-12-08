@@ -113,7 +113,7 @@ private lemma grad_holder_of_memC2Beta (hn : 0 < n) {r β C_w : ℝ} {I : Set �
         (max 2 (n : ℝ) + 2) * C_w * parabolicDist z₁ z₂ ^ β := by
   let S_y : Set (EuclideanSpace ℝ (Fin n)) :=
     closedBall (0 : EuclideanSpace ℝ (Fin n)) r ∩ {y | 0 ≤ y ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩}
-  obtain ⟨hβ0, hβ1, hCw, hpt, _, _, hgt⟩ := memParabolicHolderC2Beta_iff.mp hw_c2
+  obtain ⟨hβ0, hβ1, hCw, hpt, _, _, hgt, _⟩ := memParabolicHolderC2Beta_iff.mp hw_c2
   have hS_conv : Convex ℝ S_y :=
     (convex_closedBall (0 : EuclideanSpace ℝ (Fin n)) r).inter
       (convex_halfSpace_ge
@@ -574,7 +574,7 @@ theorem memParabolicHolderC2Beta_of_chart (hn : 0 < n)
   let S_y' : Set (EuclideanSpace ℝ (Fin n)) :=
     closedBall (0 : EuclideanSpace ℝ (Fin n)) r ∩
       {y | 0 ≤ y ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩}
-  obtain ⟨_, _, hCw_nn, hpt, hdt_h, hhess_h, hgt_h⟩ := memParabolicHolderC2Beta_iff.mp hw_c2
+  obtain ⟨_, _, hCw_nn, hpt, hdt_h, hhess_h, hgt_h, _⟩ := memParabolicHolderC2Beta_iff.mp hw_c2
   have hSy_R : ∀ y ∈ S_y', y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) C.R := fun y hy ↦
     closedBall_subset_closedBall hrR hy.1
   have hpar_dist_le : ∀ y₁ ∈ S_y', ∀ y₂ ∈ S_y', ∀ t₁ t₂ : ℝ,
@@ -627,7 +627,7 @@ theorem memParabolicHolderC2Beta_of_chart (hn : 0 < n)
     have := PiLp.norm_apply_le (gradient (fun y' ↦ w y' t) y) k
     rw [Real.norm_eq_abs] at this
     exact this.trans (hpt (y, t) ⟨hy, ht⟩).2.1
-  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, by positivity, ?_, ?_, ?_, ?_⟩
+  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, by positivity, ?_, ?_, ?_, ?_, ?_⟩
   · rintro ⟨x, t⟩ ⟨⟨y, hy, rfl⟩, ht⟩
     have hyR := hSy_R y hy
     exact chart_c2beta_pt_aux hn C hg hBg_nn hBJ_ge hBH_nn hCw_nn hK1 hK2 hK4 hyR
@@ -732,6 +732,8 @@ theorem memParabolicHolderC2Beta_of_chart (hn : 0 < n)
           have hnn : 0 ≤ (n : ℝ) ^ 2 * B_J := by positivity
           nlinarith
         exact h1.trans (mul_le_mul_of_nonneg_right hK2 (by linarith))
+  · rintro ⟨x, t⟩ ⟨⟨y, hy, rfl⟩, ht⟩
+    exact ⟨(hu_cd (C.e.symm y, t) ⟨⟨y, hy, rfl⟩, ht⟩).of_le (by decide), hgrad_y_cd y hy t ht⟩
 
 private lemma iteratedFDeriv_map_fst_time_shift {Φ : EuclideanSpace ℝ (Fin n) →
     EuclideanSpace ℝ (Fin n)} (hΦ : ContDiff ℝ ∞ Φ) {i : ℕ} (hi : 1 ≤ i)

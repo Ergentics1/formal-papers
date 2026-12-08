@@ -221,8 +221,8 @@ private def kahlerRealCoeff {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     (τ : SmoothTwoForm 𝓘(ℝ, E) M) (x₀ : M) (z : E) : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ :=
   hermToRealMat (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z))⁻¹
 
-private lemma contDiffOn_kahlerRealCoeff
-    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+private lemma contDiffOn_kahlerRealCoeff [FiniteDimensional ℂ E]
+    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (x₀ : M) (p q : Fin (2 * n)) :
     ContDiffOn ℝ ∞ (fun z ↦ kahlerRealCoeff e τ x₀ z p q) (extChartAt 𝓘(ℂ, E) x₀).target := by
   have : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -252,8 +252,8 @@ private lemma contDiffOn_kahlerRealCoeff
   · exact contDiffOn_const.mul (Complex.imCLM.contDiff.comp_contDiffOn (hinv_cd _ _))
   · exact contDiffOn_const.mul (Complex.reCLM.contDiff.comp_contDiffOn (hinv_cd _ _))
 
-private lemma kahlerRealCoeff_posDef
-    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+private lemma kahlerRealCoeff_posDef [FiniteDimensional ℂ E]
+    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     (kahlerRealCoeff e τ x₀ z).PosDef :=
   hermToRealMat_posDef (kahlerHermMat_inChartAt_posDef e hτ x₀ hz).inv
@@ -261,7 +261,7 @@ private lemma kahlerRealCoeff_posDef
 /-- Exact pure second-order representation of `kahlerLaplacian` in chart `extChartAt 𝓘(ℂ, E) x₀`
 using the real frame `realSplitEquiv e (EuclideanSpace.single p 1)`. -/
 private lemma kahlerLaplacian_eq_sum_kahlerRealCoeff [FiniteDimensional ℂ E]
-    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 u) (x₀ : M) {z : E}
     (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     kahlerLaplacian hτ u ((extChartAt 𝓘(ℂ, E) x₀).symm z) =
@@ -330,7 +330,7 @@ private lemma fderiv_fderiv_comp_cle {F : Type*} [NormedAddCommGroup F] [NormedS
 
 /-- Exact Euclidean-space PDE form of `kahlerLaplacian` matching `TauCeti.PDE` Schauder input. -/
 private lemma kahlerLaplacian_eq_sum_euclidean [FiniteDimensional ℂ E]
-    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 u) (x₀ : M)
     {w : EuclideanSpace ℝ (Fin (2 * n))}
     (hw : realSplitEquiv e w ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
@@ -372,7 +372,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- Smooth compactly supported product `A.ρChart i * kahlerRealCoeff` extended by `0`. -/
 private lemma kahlerCoeffCutoff_props {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (i : Fin A.nCharts) (p q : Fin (2 * n)) :
     let g : E → ℝ := fun z ↦ by
       classical exact if z ∈ (A.chart i).target then
@@ -396,7 +396,7 @@ variable [T2Space M]
 
 /-- Chart-level continuous linear component of `kahlerLaplacianCLM` in chart `i`. -/
 private def kahlerLaplacianChartCLM (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hτ : τ.IsKahler E) {α : ℝ≥0} (hα : α ≤ 1) (i : Fin A.nCharts) :
+    (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1) (i : Fin A.nCharts) :
     ManifoldC2Alpha A α →L[ℝ] HolderSpace α E ℝ :=
   let e := (Module.finBasis ℂ E).equivFunL.symm
   let L_i := ManifoldC2Alpha.localizeCLM A hα i (A.bump_spec i).1 (A.bump_spec i).2.1
@@ -408,7 +408,7 @@ private def kahlerLaplacianChartCLM (A : HolomorphicAtlas E M) {τ : SmoothTwoFo
         (realSplitEquiv e (EuclideanSpace.single q 1))).comp L_i)
 
 private lemma kahlerLaplacianChartCLM_apply (A : HolomorphicAtlas E M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {α : ℝ≥0} (hα : α ≤ 1)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1)
     (i : Fin A.nCharts) (u : ManifoldC2Alpha A α) (z : E) :
     kahlerLaplacianChartCLM A hτ hα i u z =
       A.ρChart i z * chartEval A i (kahlerLaplacian hτ (u : M → ℝ)) z := by
@@ -450,7 +450,7 @@ public section
 /-- The Kähler Laplacian as a bounded linear operator `ManifoldC2Alpha A α →L[ℝ]
 ManifoldC0Alpha A α`. -/
 def kahlerLaplacianCLM (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hτ : τ.IsKahler E) {α : ℝ≥0} (hα : α ≤ 1) :
+    (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1) :
     ManifoldC2Alpha A α →L[ℝ] ManifoldC0Alpha A α :=
   (ContinuousLinearMap.pi fun i ↦ kahlerLaplacianChartCLM A hτ hα i).codRestrict
     (c0AlphaSubmodule A α) fun u ↦
@@ -458,7 +458,7 @@ def kahlerLaplacianCLM (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, 
 
 /-- Pointwise evaluation formula for `kahlerLaplacianCLM`. -/
 theorem kahlerLaplacianCLM_apply (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hτ : τ.IsKahler E) {α : ℝ≥0} (hα : α ≤ 1) (u : ManifoldC2Alpha A α) (x : M) :
+    (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1) (u : ManifoldC2Alpha A α) (x : M) :
     kahlerLaplacianCLM A hτ hα u x = kahlerLaplacian hτ (u : M → ℝ) x := by
   have hmem (i : Fin A.nCharts) (z : E) : (kahlerLaplacianCLM A hτ hα u).1 i z =
       A.ρChart i z * chartEval A i (kahlerLaplacian hτ (u : M → ℝ)) z :=
@@ -643,7 +643,7 @@ private lemma holderOnWith_iteratedFDeriv_two_of_comp_cle {F : Type*} [NormedAdd
 
 /-- Chart-level Schauder estimate on `A.ball₁ i` when `Module.finrank ℂ E = m + 1`. -/
 private lemma exists_chart_schauder_bounds_pos {m : ℕ} (hm : Module.finrank ℂ E = m + 1)
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (i : Fin A.nCharts) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : ManifoldC2Alpha A α) (M₀ : ℝ), 0 ≤ M₀ → (∀ x : M, |u x| ≤ M₀) →
       (∀ z ∈ A.ball₁ i,
@@ -833,7 +833,7 @@ private lemma exists_chart_schauder_bounds_pos {m : ℕ} (hm : Module.finrank �
 
 /-- Global Schauder a priori estimate: `‖u‖_{C^{2,α}} ≤ C (‖Δ_τ u‖_{C^{0,α}} + sup |u|)`. -/
 private theorem exists_manifoldC2Alpha_norm_le_laplacian_add_c0
-    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E)
+    (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ (u : ManifoldC2Alpha A α) (M₀ : ℝ), 0 ≤ M₀ → (∀ x : M, |u x| ≤ M₀) →
       ‖u‖ ≤ C * (‖kahlerLaplacianCLM A hτ hα1.le u‖ + M₀) := by
@@ -881,7 +881,7 @@ omit [T2Space M] in
 /-- Pointwise convergence of `kahlerLaplacian` from pointwise convergence of second derivatives in
 every preferred chart `extChartAt 𝓘(ℂ, E) x₀`. -/
 private lemma tendsto_kahlerLaplacian_of_tendsto_secondFDeriv
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {u : ℕ → M → ℝ} {v : M → ℝ}
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {u : ℕ → M → ℝ} {v : M → ℝ}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 (u k)) (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 v) (x₀ : M)
     (hlim : Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ (u k ∘ (extChartAt 𝓘(ℂ, E) x₀).symm))
         (extChartAt 𝓘(ℂ, E) x₀ x₀)) atTop
@@ -905,7 +905,7 @@ private lemma tendsto_kahlerLaplacian_of_tendsto_secondFDeriv
 `‖u‖_{C^{2,α}} ≤ C ‖Δ_τ u‖_{C^{0,α}}` for all `u ∈ ManifoldC2AlphaZero A hτ α`. -/
 private theorem exists_manifoldC2AlphaZero_norm_le_laplacian [CompactSpace M] [ConnectedSpace M]
     [MeasurableSpace M] [BorelSpace M] (A : HolomorphicAtlas E M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ u : ManifoldC2AlphaZero A hτ α,
       ‖(u : ManifoldC2Alpha A α)‖ ≤
         C * ‖kahlerLaplacianCLM A hτ hα1.le (u : ManifoldC2Alpha A α)‖ := by
@@ -986,7 +986,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- Every `hτ`-zero-mean function `f ∈ ManifoldC0Alpha A α` (`0 < α < 1`) lies in the range of
 `kahlerLaplacianCLM A hτ hα1.le`. -/
 private theorem exists_kahlerLaplacianCLM_eq_of_integral_zero (A : HolomorphicAtlas E M)
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     (f : ManifoldC0Alpha A α) (hf : ∫ x, f x ∂hτ.kahlerVolMeasure = 0) :
     ∃ u : ManifoldC2Alpha A α, kahlerLaplacianCLM A hτ hα1.le u = f := by
   let μ := hτ.kahlerVolMeasure; have : IsFiniteMeasure μ := hτ.isFiniteMeasure_kahlerVolMeasure
@@ -1094,7 +1094,7 @@ theorem exists_kahlerLaplacian_add_const_equiv
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [T2Space M] [CompactSpace M] [ConnectedSpace M]
     (A : HolomorphicAtlas E M)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) :
     ∃ L : (ManifoldC2AlphaZero A hσ α × ℝ) ≃L[ℝ] ManifoldC0Alpha A α,
       ∀ (v : ManifoldC2AlphaZero A hσ α) (b : ℝ) (x : M),

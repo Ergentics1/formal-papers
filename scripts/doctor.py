@@ -198,6 +198,10 @@ def normalize_arxiv_input(raw: str) -> tuple[str, str]:
     vm = _VERSION_SUFFIX_RE.search(s)
     if vm:
         requested_version = vm.group(1).lower()
+        if not re.fullmatch(r"v[1-9]\d*", requested_version):
+            raise ValueError(
+                f"Unrecognized arXiv version in {raw!r}. Expected `v<N>` with N >= 1 (e.g. 'v1')."
+            )
         s = s[: vm.start()]
     s = s.strip("/")
     m_mod = _MODERN_ARXIV_RE.match(s)
@@ -251,15 +255,25 @@ def compute_paper_route(
             raise ValueError(f"Slug must contain at least one alphanumeric character: {slug!r}")
         if year is None:
             raise ValueError("--year <YYYY> is required when routing a non-arXiv work by --slug.")
-        if category not in ("journals", "books", "other"):
-            raise ValueError(f"Invalid --category {category!r}; expected one of journals, books, other.")
+        allowed_cats = (
+            "journals",
+            "books",
+            "other",
+        )
+        if category not in allowed_cats:
+            raise ValueError(
+                f"Invalid --category {category!r}; expected one of {', '.join(allowed_cats)}."
+            )
         resolved_year = year
         eff_cat = category
-        resolved_slug = work_id
-        mod_id = re.sub(r"[^a-zA-Z0-9]+", "_", work_id)
+        dir_id = ""
+        if not dir_id:
+            dir_id = work_id
+            resolved_slug = work_id
+            mod_id = re.sub(r"[^a-zA-Z0-9]+", "_", work_id)
         year_label = f"bce{abs(resolved_year)}" if resolved_year < 0 else str(resolved_year)
         year_prefix = f"{year_label}/" if resolved_year < 2000 else ""
-        subdir = f"{year_prefix}{eff_cat}/{work_id}"
+        subdir = f"{year_prefix}{eff_cat}/{dir_id}"
 
     repo_name = period_repo_for_year(resolved_year)
     pkg_name = re.sub(r"[^a-zA-Z0-9_-]+", "-", resolved_slug).strip("-")
@@ -807,9 +821,12 @@ def _render_starter_formalization_yaml(route: PaperRoute, *, source_url: str = "
         f'    source_category: "{route.category}"',
     ]
     if route.arxiv_id:
+        if not route.requested_version or not re.fullmatch(r"v[1-9]\d*", route.requested_version):
+            raise ValueError(
+                f"arXiv paper {route.arxiv_id!r} requires a verified version (e.g. '{route.arxiv_id}v1')."
+            )
         lines.append(f'    arxiv: "{route.arxiv_id}"')
-        if route.requested_version:
-            lines.append(f'    arxiv_version: "{route.requested_version}"')
+        lines.append(f'    arxiv_version: "{route.requested_version}"')
     lines.extend(
         [
             "",
@@ -834,6 +851,38 @@ def _render_starter_formalization_yaml(route: PaperRoute, *, source_url: str = "
     return "\n".join(lines) + "\n"
 
 
+def _render_starter_version_notice(route: PaperRoute) -> str:
+    """Renders the canonical source-version notice matching `formalization_yaml` (stdlib-only)."""
+    link = "[`formalization.yaml`](formalization.yaml)"
+    tail = "Any remarks here refer only to our attempt to formalize this specific version."
+    if route.arxiv_id or route.category == "arxiv":
+        lead = (
+            f"This formalization is of {route.requested_version} of the paper on arXiv — see {link} for details."
+            if route.requested_version
+            else f"This formalization is of a specific arXiv version of the paper — see {link} for details."
+        )
+        return (
+            f"> {lead} The author(s) may have revised or updated the work since then on arXiv "
+            f"or elsewhere, e.g. a journal publication. {tail}"
+        )
+    if route.category == "books":
+        return (
+            f"> This formalization is of the specific edition of the work recorded in {link}. "
+            f"Other editions, translations, or subsequent revisions may differ. {tail}"
+        )
+    if route.category == "journals":
+        return (
+            f"> This formalization is of the published version of the paper — see {link} for details. "
+            "The author(s) may have revised or updated the work since then, e.g. in a "
+            f"subsequent revision or extended publication. {tail}"
+        )
+    return (
+        f"> This formalization is of the specific version of the work recorded in {link}. "
+        "The author(s) may have revised or updated the work since then or published a "
+        f"newer version elsewhere. {tail}"
+    )
+
+
 def _render_starter_readme(route: PaperRoute, *, source_url: str = "") -> str:
     src_id = f"arxiv:{route.arxiv_id}" if route.arxiv_id else route.slug
     url = source_url or (
@@ -841,8 +890,10 @@ def _render_starter_readme(route: PaperRoute, *, source_url: str = "") -> str:
         if route.arxiv_id
         else "https://example.org/source"
     )
+    version_notice = _render_starter_version_notice(route)
     return (
         f"# Formalization of `{src_id}`\n\n"
+        f"{version_notice}\n\n"
         "## Source & Attribution\n\n"
         f"- **Source:** <{url}>\n"
         "- **License:** `CC-BY-4.0` (Lean 4 formalization licensed under Apache-2.0)\n\n"
@@ -881,6 +932,27 @@ def scaffold_paper_package(
     final_pkg = upstream_pkg_name.strip() or detected_pkg
 
     pkg_dir = (repo_dir / route.subdir).resolve()
+    if route.arxiv_id and not route.requested_version:
+        inferred_ver = ""
+        if source_url:
+            m_url = re.fullmatch(
+                rf"https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html|e-print|src)/"
+                rf"{re.escape(route.arxiv_id)}(v[1-9]\d*)(?:\.pdf)?/?",
+                source_url.strip(),
+                flags=re.IGNORECASE,
+            )
+            if m_url:
+                inferred_ver = m_url.group(1).lower()
+        if not inferred_ver and (marker := pkg_dir / ".source" / ".arxiv_version").is_file():
+            cand = marker.read_text(encoding="utf-8", errors="replace").strip().lower()
+            if re.fullmatch(r"v[1-9]\d*", cand):
+                inferred_ver = cand
+        if not inferred_ver:
+            raise ValueError(
+                f"Refusing to scaffold unversioned arXiv paper {route.arxiv_id!r}: pass an explicit "
+                f"version (e.g. `--arxiv {route.arxiv_id}v1`) or stage `.source/.arxiv_version` first."
+            )
+        route = dataclasses.replace(route, requested_version=inferred_ver)
     papers_dir = pkg_dir / "Papers" / route.mod_id
     if not force and papers_dir.is_dir() and any(papers_dir.rglob("*.lean")):
         raise FileExistsError(
@@ -1119,7 +1191,11 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument(
             "--category",
             default="journals",
-            choices=["journals", "books", "other"],
+            choices=[
+                "journals",
+                "books",
+                "other",
+            ],
             help="Category for non-arXiv works (default: journals).",
         )
         p.add_argument("--org", default=DEFAULT_ORG, help=f"GitHub org (default: {DEFAULT_ORG}).")

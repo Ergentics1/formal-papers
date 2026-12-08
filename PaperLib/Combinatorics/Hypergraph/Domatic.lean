@@ -325,10 +325,11 @@ private lemma isDominatingSet_iff_primalGraph_induce (H : Hypergraph V) {A : Set
       (H.primalGraph.comap (Subtype.val : V(H) → V)).IsDominatingSet
         ((Subtype.val : V(H) → V) ⁻¹' A) := by
   rw [isDominatingSet_iff, SimpleGraph.isDominatingSet_iff]
-  refine ⟨fun ⟨_, hdom⟩ u hu ↦ ?_, fun hdom ↦ ⟨hsub, fun x hx ↦ ?_⟩⟩
+  refine ⟨fun ⟨_, hdom⟩ u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+    fun hdom ↦ ⟨hsub, fun x hx ↦ ?_⟩⟩
   · obtain ⟨y, hyA, hadj⟩ := hdom u.1 ⟨u.2, hu⟩
     exact ⟨⟨y, hsub hyA⟩, hyA, ⟨fun h ↦ hu (show u.1 ∈ A from h.symm ▸ hyA), hadj⟩⟩
-  · obtain ⟨v, hvA, hadj⟩ := hdom ⟨x, hx.1⟩ hx.2
+  · obtain ⟨v, hvA, hadj⟩ := (hdom ⟨x, hx.1⟩).resolve_left hx.2
     exact ⟨v.1, hvA, hadj.2⟩
 
 private lemma isTotalDominatingSet_iff_primalGraph_induce (H : Hypergraph V) {A : Set V}
@@ -350,12 +351,13 @@ private lemma isEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set (Set
     H.IsEdgeDominatingSet C ↔
       H.lineGraph.IsDominatingSet ((Subtype.val : E(H) → Set V) ⁻¹' C) := by
   rw [isEdgeDominatingSet_iff, SimpleGraph.isDominatingSet_iff]
-  refine ⟨fun ⟨_, hdom⟩ e he ↦ ?_, fun hdom ↦ ⟨hsub, fun e he ↦ ?_⟩⟩
+  refine ⟨fun ⟨_, hdom⟩ e ↦ or_iff_not_imp_left.mpr fun he ↦ ?_,
+    fun hdom ↦ ⟨hsub, fun e he ↦ ?_⟩⟩
   · obtain ⟨f, hfC, hadj⟩ := hdom e.1 ⟨e.2, he⟩
     exact ⟨⟨f, hsub hfC⟩, hfC, lineGraph_adj.mpr
       ⟨fun h ↦ he (show e.1 ∈ C from (congrArg Subtype.val h).symm ▸ hfC),
         hadj.inter_nonempty⟩⟩
-  · obtain ⟨f, hfC, hadj⟩ := hdom ⟨e, he.1⟩ he.2
+  · obtain ⟨f, hfC, hadj⟩ := (hdom ⟨e, he.1⟩).resolve_left he.2
     exact ⟨f.1, hfC, ⟨he.1, f.2, Set.inter_nonempty.mp (lineGraph_adj.mp hadj).2⟩⟩
 
 private lemma isTotalEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set (Set V)}

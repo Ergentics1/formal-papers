@@ -355,7 +355,7 @@ theorem computablePred_exists_eval_fin_eq_zero_of_finite {R : Type*} [CommSemiri
     ComputablePred fun P : MvPolynomial (Fin n) R ↦ ∃ x : Fin n → R, eval x P = 0 := by
   classical
   let _ : Fintype (Fin n → R) := Fintype.ofFinite (Fin n → R)
-  exact (ComputablePred.exists_mem_list (Computable.const Finset.univ.toList)
+  exact (PaperLib.ComputablePred.exists_mem_list (Computable.const Finset.univ.toList)
     (((computable₂_eval_fin n).comp Computable.snd Computable.fst).computablePred_eq
       (Computable.const 0))).of_eq fun _ ↦ by simp
 

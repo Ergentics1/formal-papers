@@ -8,6 +8,7 @@ public import PaperLib.Optimization.Bilevel.Classical
 public import PaperLib.Optimization.VariationalAnalysis.GraphicalDerivative
 public import Mathlib.Topology.Semicontinuity.Defs
 
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
@@ -523,11 +524,16 @@ private lemma fderiv_uncurry_cubic_add_fst_sq (z d : ℝ × ℝ) :
     (h1.mul (h2.pow 2)).add h3
   rw [heq, h.fderiv]; simp; linarith
 
-/-- Sharpness witness (i): a smooth polynomial bilevel program on `ℝ × ℝ` with uncoupled upper
-constraints, nonempty compact `Φ`, nonempty `I`, and joint `(x, y)`-MFCQ at every point of `Φ`,
-for which lower-level MFCQ fails at `(0, 2) ∈ Φ` and no optimistic bilevel optimum exists. -/
+/-- Sharpness witness (i): a smooth (`C^∞`, realized by polynomials) bilevel program on
+`ℝ × ℝ` with uncoupled upper constraints, nonempty compact `Φ`, nonempty `I`, and joint
+`(x, y)`-MFCQ at every point of `Φ`, for which lower-level MFCQ fails at `(0, 2) ∈ Φ` and no
+optimistic bilevel optimum exists. -/
 theorem exists_optimistic_failure_joint_mfcq_uncoupled :
     ∃ P : BilevelProgram ℝ ℝ (Fin 2) (Fin 3),
+      ContDiff ℝ ∞ (Function.uncurry P.upperObj) ∧
+      ContDiff ℝ ∞ (Function.uncurry P.lowerObj) ∧
+      (∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p))) ∧
+      (∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q))) ∧
       P.IsUncoupled ∧ P.constraintSet.Nonempty ∧ IsCompact P.constraintSet ∧
       P.inducibleRegion.Nonempty ∧
       (∀ z ∈ P.constraintSet, ∃ d : ℝ × ℝ,
@@ -540,17 +546,23 @@ theorem exists_optimistic_failure_joint_mfcq_uncoupled :
       upperCon := fun p x _ ↦ match p with | 0 => -x - 1 | 1 => x - 1
       lowerCon := fun q x y ↦ match q with
         | 0 => -y | 1 => y - 3 | 2 => (y - 1) * (y - 2) ^ 2 + x }
+  have hF_smooth : ContDiff ℝ ∞ (Function.uncurry P.upperObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hf_smooth : ContDiff ℝ ∞ (Function.uncurry P.lowerObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hG_smooth : ∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p)) := fun p ↦ by
+    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hg_smooth : ∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q)) := fun q ↦ by
+    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
   have hunc : P.IsUncoupled := (P.isUncoupled_iff).mpr fun p _ _ _ ↦ by fin_cases p <;> rfl
   have h02Φ : ((0 : ℝ), (2 : ℝ)) ∈ P.constraintSet := (P.mem_constraintSet_iff).mpr
     ⟨fun p ↦ by fin_cases p <;> norm_num [P], fun q ↦ by fin_cases q <;> norm_num [P]⟩
-  have hG_cont : ∀ p, Continuous (Function.uncurry (P.upperCon p)) := fun p ↦ by
-    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
-  have hg_cont : ∀ q, Continuous (Function.uncurry (P.lowerCon q)) := fun q ↦ by
-    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
-  have hF_cont : Continuous (Function.uncurry P.upperObj) := by
-    dsimp [P, Function.uncurry]; fun_prop
-  have hf_cont : Continuous (Function.uncurry P.lowerObj) := by
-    dsimp [P, Function.uncurry]; fun_prop
+  have hG_cont : ∀ p, Continuous (Function.uncurry (P.upperCon p)) := fun p ↦
+    (hG_smooth p).continuous
+  have hg_cont : ∀ q, Continuous (Function.uncurry (P.lowerCon q)) := fun q ↦
+    (hg_smooth q).continuous
+  have hF_cont : Continuous (Function.uncurry P.upperObj) := hF_smooth.continuous
+  have hf_cont : Continuous (Function.uncurry P.lowerObj) := hf_smooth.continuous
   have hΦ_closed := BilevelProgram.isClosed_constraintSet_of_continuous P hG_cont hg_cont
   have hΦ_sub : P.constraintSet ⊆ Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 3 := fun z hz ↦ by
     have ⟨hG, hg⟩ := (P.mem_constraintSet_iff).mp hz
@@ -650,30 +662,45 @@ theorem exists_optimistic_failure_joint_mfcq_uncoupled :
       linarith [mul_nonneg (show 0 ≤ y₁ - 1 by linarith) (sq_nonneg (y₁ - 2))]
     have hmin_le := hz₀_min (x₁, y₁) ((P.mem_inducibleRegion_iff).mpr ⟨hy₁Φ, hy₁Ψ⟩)
     dsimp [P] at hmin_le; nlinarith
-  exact ⟨P, hunc, ⟨(0, 2), h02Φ⟩, hΦ_comp, ⟨(0, 2), h02I⟩, hmfcq_joint, h02Φ, hno_lmfcq, hno_opt⟩
+  exact ⟨P, hF_smooth, hf_smooth, hG_smooth, hg_smooth, hunc, ⟨(0, 2), h02Φ⟩, hΦ_comp,
+    ⟨(0, 2), h02I⟩, hmfcq_joint, h02Φ, hno_lmfcq, hno_opt⟩
 
-/-- Sharpness witness (ii): a smooth polynomial bilevel program on `ℝ × ℝ` with nonempty compact
-`Φ` and nonempty `I` satisfying both lower-level MFCQ and joint `(x, y)`-MFCQ at every point of
-`Φ`, yet lower-level MFCQ fails at `(0, 2) ∈ gph Ω \ Φ` and no optimistic optimum exists. -/
+/-- Sharpness witness (ii): a smooth (`C^∞`, realized by polynomials) bilevel program on
+`ℝ × ℝ` with nonempty compact `Φ` and nonempty `I` satisfying both lower-level MFCQ and joint
+`(x, y)`-MFCQ at every point of `Φ`, yet `0 ∈ pr₁(Φ)` and lower-level MFCQ fails at
+`(0, 2) ∈ gph Ω \ Φ` and no optimistic optimum exists. -/
 theorem exists_optimistic_failure_without_full_mfcq :
     ∃ P : BilevelProgram ℝ ℝ (Fin 4) (Fin 2),
+      ContDiff ℝ ∞ (Function.uncurry P.upperObj) ∧
+      ContDiff ℝ ∞ (Function.uncurry P.lowerObj) ∧
+      (∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p))) ∧
+      (∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q))) ∧
       P.constraintSet.Nonempty ∧ IsCompact P.constraintSet ∧ P.inducibleRegion.Nonempty ∧
       (∀ z ∈ P.constraintSet, P.HasLowerMFCQ z.1 z.2) ∧
       (∀ z ∈ P.constraintSet, ∃ d : ℝ × ℝ,
         (∀ p, P.upperCon p z.1 z.2 = 0 → fderiv ℝ (Function.uncurry (P.upperCon p)) z d < 0) ∧
         (∀ q, P.lowerCon q z.1 z.2 = 0 → fderiv ℝ (Function.uncurry (P.lowerCon q)) z d < 0)) ∧
-      (2 : ℝ) ∈ P.lowerFeasibleSet 0 ∧ ((0 : ℝ), (2 : ℝ)) ∉ P.constraintSet ∧
-      ¬ P.HasLowerMFCQ 0 2 ∧ ¬ ∃ z : ℝ × ℝ, P.IsOptimisticOptimum z := by
+      (0 : ℝ) ∈ Prod.fst '' P.constraintSet ∧ (2 : ℝ) ∈ P.lowerFeasibleSet 0 ∧
+      ((0 : ℝ), (2 : ℝ)) ∉ P.constraintSet ∧ ¬ P.HasLowerMFCQ 0 2 ∧
+      ¬ ∃ z : ℝ × ℝ, P.IsOptimisticOptimum z := by
   let P : BilevelProgram ℝ ℝ (Fin 4) (Fin 2) :=
     { upperObj := fun x _ ↦ x, lowerObj := fun _ y ↦ -y
       upperCon := fun p x y ↦ match p with | 0 => -x | 1 => x - 1 | 2 => -y | 3 => y - 1
       lowerCon := fun q x y ↦ match q with | 0 => -y | 1 => (y - 1) * (y - 2) ^ 2 + x ^ 2 }
+  have hF_smooth : ContDiff ℝ ∞ (Function.uncurry P.upperObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hf_smooth : ContDiff ℝ ∞ (Function.uncurry P.lowerObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hG_smooth : ∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p)) := fun p ↦ by
+    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hg_smooth : ∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q)) := fun q ↦ by
+    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
   have h00Φ : ((0 : ℝ), (0 : ℝ)) ∈ P.constraintSet := (P.mem_constraintSet_iff).mpr
     ⟨fun p ↦ by fin_cases p <;> norm_num [P], fun q ↦ by fin_cases q <;> norm_num [P]⟩
-  have hG_cont : ∀ p, Continuous (Function.uncurry (P.upperCon p)) := fun p ↦ by
-    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
-  have hg_cont : ∀ q, Continuous (Function.uncurry (P.lowerCon q)) := fun q ↦ by
-    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hG_cont : ∀ p, Continuous (Function.uncurry (P.upperCon p)) := fun p ↦
+    (hG_smooth p).continuous
+  have hg_cont : ∀ q, Continuous (Function.uncurry (P.lowerCon q)) := fun q ↦
+    (hg_smooth q).continuous
   have hΦ_closed := BilevelProgram.isClosed_constraintSet_of_continuous P hG_cont hg_cont
   have hΦ_sub : P.constraintSet ⊆ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 := fun z hz ↦ by
     have ⟨hG, _⟩ := (P.mem_constraintSet_iff).mp hz
@@ -760,21 +787,37 @@ theorem exists_optimistic_failure_without_full_mfcq :
     have hle := hz₀_min (x₁, y₁) hy₁I
     have hx₁_le : x₁ ≤ x₀ / 2 := min_le_right _ _
     dsimp [P] at hle; linarith
-  exact ⟨P, ⟨(0, 0), h00Φ⟩, hΦ_comp, ⟨(1 / 2, y_half), hy_half⟩, hmfcq_lower, hmfcq_joint, h2Ω0,
+  exact ⟨P, hF_smooth, hf_smooth, hG_smooth, hg_smooth, ⟨(0, 0), h00Φ⟩, hΦ_comp,
+    ⟨(1 / 2, y_half), hy_half⟩, hmfcq_lower, hmfcq_joint, ⟨(0, 0), h00Φ, rfl⟩, h2Ω0,
     h02_notΦ, hno_lmfcq02, hno_opt⟩
 
-/-- Sharpness witness (iii): a smooth coupled bilevel program on `ℝ × ℝ` with nonempty compact
-`Φ`, `I = Φ`, and constant (hence globally lower hemicontinuous) reaction mapping `Ψ(x) = [0, 1]`,
-whose pessimistic feasible set `I^p` is empty. -/
+/-- Sharpness witness (iii): a smooth (`C^∞`, realized by affine functions) coupled bilevel
+program on `ℝ × ℝ` with nonempty compact `Φ`, `I = Φ`, and constant (hence globally lower
+hemicontinuous) reaction mapping `Ψ(x) = [0, 1]`, whose pessimistic feasible set `I^p` is
+empty. -/
 theorem exists_pessimistic_empty_coupled :
     ∃ P : BilevelProgram ℝ ℝ (Fin 3) (Fin 2),
-      P.constraintSet.Nonempty ∧ IsCompact P.constraintSet ∧
-      P.inducibleRegion = P.constraintSet ∧ LowerHemicontinuous P.reactionSet ∧
-      P.pessimisticSet = ∅ := by
+      ContDiff ℝ ∞ (Function.uncurry P.upperObj) ∧
+      ContDiff ℝ ∞ (Function.uncurry P.lowerObj) ∧
+      (∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p))) ∧
+      (∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q))) ∧
+      ¬ P.IsUncoupled ∧ P.constraintSet.Nonempty ∧ IsCompact P.constraintSet ∧
+      P.inducibleRegion = P.constraintSet ∧ (∀ x : ℝ, P.reactionSet x = Icc (0 : ℝ) 1) ∧
+      LowerHemicontinuous P.reactionSet ∧ P.pessimisticSet = ∅ := by
   let P : BilevelProgram ℝ ℝ (Fin 3) (Fin 2) :=
     { upperObj := fun x y ↦ x + y, lowerObj := fun _ _ ↦ 0
       upperCon := fun p x y ↦ match p with | 0 => -x | 1 => x - 1 | 2 => y - 1 / 2
       lowerCon := fun q _ y ↦ match q with | 0 => -y | 1 => y - 1 }
+  have hF_smooth : ContDiff ℝ ∞ (Function.uncurry P.upperObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hf_smooth : ContDiff ℝ ∞ (Function.uncurry P.lowerObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hG_smooth : ∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p)) := fun p ↦ by
+    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hg_smooth : ∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q)) := fun q ↦ by
+    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hcoupled : ¬ P.IsUncoupled := fun h ↦ by
+    have h2 := (P.isUncoupled_iff).mp h 2 0 0 1; dsimp [P] at h2; norm_num at h2
   have hΦ_eq : P.constraintSet = Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) (1 / 2) := by
     ext ⟨x, y⟩; rw [P.mem_constraintSet_iff]
     refine ⟨fun ⟨hG, hg⟩ ↦ ?_, fun ⟨⟨hx0, hx1⟩, ⟨hy0, hy_half⟩⟩ ↦
@@ -800,15 +843,20 @@ theorem exists_pessimistic_empty_coupled :
       mem_empty_iff_false, iff_false]
     rintro ⟨⟨_, _, hy_half⟩, _, hmax⟩
     linarith [show x + 1 ≤ x + y from hmax 1 ⟨by norm_num, le_rfl⟩]
-  exact ⟨P, by rw [hΦ_eq]; exact ⟨(0, 0), ⟨le_rfl, by norm_num⟩, ⟨le_rfl, by norm_num⟩⟩,
-    by rw [hΦ_eq]; exact isCompact_Icc.prod isCompact_Icc, hI_eq, hΨ_lhc, hIp_empty⟩
+  exact ⟨P, hF_smooth, hf_smooth, hG_smooth, hg_smooth, hcoupled,
+    by rw [hΦ_eq]; exact ⟨(0, 0), ⟨le_rfl, by norm_num⟩, ⟨le_rfl, by norm_num⟩⟩,
+    by rw [hΦ_eq]; exact isCompact_Icc.prod isCompact_Icc, hI_eq, hΨ_eq, hΨ_lhc, hIp_empty⟩
 
-/-- Sharpness witness (iv): a smooth coupled bilevel program on `ℝ × ℝ` with `Φ = [0, 1]^2`,
-globally lower hemicontinuous `Ψ`, and nonempty `I^p = (0, 1] × {1}`, for which `Ψ(0) = ∅` and no
-pessimistic bilevel optimum exists. -/
+/-- Sharpness witness (iv): a smooth (`C^∞`, realized by polynomials) coupled bilevel program on
+`ℝ × ℝ` with `Φ = [0, 1]^2`, globally lower hemicontinuous `Ψ`, and nonempty
+`I^p = (0, 1] × {1}`, for which `Ψ(0) = ∅` and no pessimistic bilevel optimum exists. -/
 theorem exists_pessimistic_failure_empty_reaction :
     ∃ P : BilevelProgram ℝ ℝ (Fin 3) (Fin 2),
-      P.constraintSet = Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ∧
+      ContDiff ℝ ∞ (Function.uncurry P.upperObj) ∧
+      ContDiff ℝ ∞ (Function.uncurry P.lowerObj) ∧
+      (∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p))) ∧
+      (∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q))) ∧
+      ¬ P.IsUncoupled ∧ P.constraintSet = Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ∧
       LowerHemicontinuous P.reactionSet ∧ P.reactionSet 0 = ∅ ∧
       P.pessimisticSet = Ioc (0 : ℝ) 1 ×ˢ {(1 : ℝ)} ∧
       ¬ ∃ z : ℝ × ℝ, P.IsPessimisticOptimum z := by
@@ -816,6 +864,16 @@ theorem exists_pessimistic_failure_empty_reaction :
     { upperObj := fun x _ ↦ x, lowerObj := fun _ y ↦ -y
       upperCon := fun p x y ↦ match p with | 0 => -x | 1 => x - 1 | 2 => y - 1
       lowerCon := fun q x y ↦ match q with | 0 => -y | 1 => x * (y - 1) }
+  have hF_smooth : ContDiff ℝ ∞ (Function.uncurry P.upperObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hf_smooth : ContDiff ℝ ∞ (Function.uncurry P.lowerObj) := by
+    dsimp [P, Function.uncurry]; fun_prop
+  have hG_smooth : ∀ p, ContDiff ℝ ∞ (Function.uncurry (P.upperCon p)) := fun p ↦ by
+    fin_cases p <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hg_smooth : ∀ q, ContDiff ℝ ∞ (Function.uncurry (P.lowerCon q)) := fun q ↦ by
+    fin_cases q <;> dsimp [P, Function.uncurry] <;> fun_prop
+  have hcoupled : ¬ P.IsUncoupled := fun h ↦ by
+    have h2 := (P.isUncoupled_iff).mp h 2 0 0 1; dsimp [P] at h2; norm_num at h2
   have hΦ_eq : P.constraintSet = Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 := by
     ext ⟨x, y⟩; rw [P.mem_constraintSet_iff]
     refine ⟨fun ⟨hG, hg⟩ ↦ ?_, fun ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩⟩ ↦
@@ -864,7 +922,8 @@ theorem exists_pessimistic_failure_empty_reaction :
     rcases hopt with ⟨⟨⟨hx₀_pos, hx₀_le1⟩, _⟩, hmin⟩
     have hle := hmin (x₀ / 2, 1) ⟨⟨by linarith, by linarith⟩, rfl⟩
     dsimp [P] at hle; linarith
-  exact ⟨P, hΦ_eq, hΨ_lhc, hΨ_nonpos le_rfl, hIp_eq, hno_opt⟩
+  exact ⟨P, hF_smooth, hf_smooth, hG_smooth, hg_smooth, hcoupled, hΦ_eq, hΨ_lhc,
+    hΨ_nonpos le_rfl, hIp_eq, hno_opt⟩
 
 end SharpnessWitnesses
 

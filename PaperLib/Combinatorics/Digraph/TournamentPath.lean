@@ -658,16 +658,15 @@ theorem IsTournament.natCard_copy_orientedPath_eq_reverse [Finite V] {D : Digrap
   classical
   let ε : V → V → ℤ := fun u v ↦ if D.Adj u v then 1 else if D.Adj v u then -1 else 0
   let δ : Fin k → ℤ := fun i ↦ if dirs i then 1 else -1
-  have heps_rev : ∀ u v : V,
+  have heps_rev : ∀ (u v : V) [Decidable (D.reverse.Adj u v)] [Decidable (D.reverse.Adj v u)],
       (if D.reverse.Adj u v then (1 : ℤ) else if D.reverse.Adj v u then -1 else 0) = - ε u v :=
-    fun u v ↦ by
+    fun u v _ _ ↦ by
       dsimp only [ε]
-      simp only [reverse_adj]
       by_cases huv : u = v
-      · subst huv; simp [hD.isLoopless.not_adj_self u]
+      · subst huv; simp [reverse_adj, hD.isLoopless.not_adj_self u]
       · by_cases hadj : D.Adj u v
-        · simp [hadj, hD.isOriented.not_adj_symm hadj]
-        · simp [hadj, (hD.adj_iff_not_adj (Ne.symm huv)).mpr hadj]
+        · simp [reverse_adj, hadj, hD.isOriented.not_adj_symm hadj]
+        · simp [reverse_adj, hadj, (hD.adj_iff_not_adj (Ne.symm huv)).mpr hadj]
   have hsum_fwd := sum_prod_one_add_mul_eps hD dirs
   have hsum_rev_aux := sum_prod_one_add_mul_eps (isTournament_reverse_iff.mpr hD) dirs
   have hsum_rev :

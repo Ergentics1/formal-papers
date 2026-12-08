@@ -9,27 +9,32 @@ public import PaperLib.Topology.MetricSpace.QuasiIsometry
 # Unit-Edge Metric Graphs and Geodesic Blowups
 
 Given a connected simple graph `Γ` on a vertex type `V : Type u`, this module constructs its
-unit-edge metric realization `SimpleGraph.MetricGraph Γ : Type u` by attaching isometric unit
-intervals `[0, 1]` along the edges of `Γ`, establishes its geodesic metric structure and
+unit-edge metric realization `PaperLib.GroupTheory.MetricGraph Γ : Type u` by attaching isometric
+unit intervals `[0, 1]` along the edges of `Γ`, establishes its geodesic metric structure and
 nearest-vertex quasi-isometry, and proves geodesicity of BBF blowups over metric graphs.
 
 ## Main declarations
 
 - `Metric.exists_isGeodesicSegment_of_dist_eq_add`,
   `Metric.isGeodesicSegment_comp_of_dist_le_of_dist_eq`
-- `SimpleGraph.MetricGraph`, `SimpleGraph.MetricGraph.vertIncl`,
-  `SimpleGraph.MetricGraph.metricSpace`, `SimpleGraph.MetricGraph.dist_vertIncl`,
-  `SimpleGraph.MetricGraph.edgeCurve`, `SimpleGraph.MetricGraph.edgeCurve_zero`,
-  `SimpleGraph.MetricGraph.edgeCurve_one`, `SimpleGraph.MetricGraph.edgeCurve_symm`,
-  `SimpleGraph.MetricGraph.dist_edgeCurve_eq`, `SimpleGraph.MetricGraph.isGeodesicSegment_edgeCurve`
-- `SimpleGraph.MetricGraph.exists_anchor_vertDist`,
-  `SimpleGraph.MetricGraph.exists_vert_dist_le_half`, `SimpleGraph.MetricGraph.toVert`,
-  `SimpleGraph.MetricGraph.dist_self_vertIncl_toVert_le`,
-  `SimpleGraph.MetricGraph.isQuasiIsometricEmbedding_toVert`,
-  `SimpleGraph.MetricGraph.isQuasiIsometricEmbedding_toVert_wordMetricSpace`,
-  `SimpleGraph.MetricGraph.isGeodesicSpace`,
-  `SimpleGraph.MetricGraph.nontrivial_top_fin_two`,
-  `SimpleGraph.MetricGraph.dist_vertIncl_top_fin_two`
+- `PaperLib.GroupTheory.MetricGraph`, `PaperLib.GroupTheory.MetricGraph.vertIncl`,
+  `PaperLib.GroupTheory.MetricGraph.metricSpace`,
+  `PaperLib.GroupTheory.MetricGraph.dist_vertIncl`,
+  `PaperLib.GroupTheory.MetricGraph.edgeCurve`,
+  `PaperLib.GroupTheory.MetricGraph.edgeCurve_zero`,
+  `PaperLib.GroupTheory.MetricGraph.edgeCurve_one`,
+  `PaperLib.GroupTheory.MetricGraph.edgeCurve_symm`,
+  `PaperLib.GroupTheory.MetricGraph.dist_edgeCurve_eq`,
+  `PaperLib.GroupTheory.MetricGraph.isGeodesicSegment_edgeCurve`
+- `PaperLib.GroupTheory.MetricGraph.exists_anchor_vertDist`,
+  `PaperLib.GroupTheory.MetricGraph.exists_vert_dist_le_half`,
+  `PaperLib.GroupTheory.MetricGraph.toVert`,
+  `PaperLib.GroupTheory.MetricGraph.dist_self_vertIncl_toVert_le`,
+  `PaperLib.GroupTheory.MetricGraph.isQuasiIsometricEmbedding_toVert`,
+  `PaperLib.GroupTheory.MetricGraph.isQuasiIsometricEmbedding_toVert_wordMetricSpace`,
+  `PaperLib.GroupTheory.MetricGraph.isGeodesicSpace`,
+  `PaperLib.GroupTheory.MetricGraph.nontrivial_top_fin_two`,
+  `PaperLib.GroupTheory.MetricGraph.dist_vertIncl_top_fin_two`
 - `Metric.QuasiTreeOfSpaces.isGeodesicSpace_of_metricGraph`
 -/
 
@@ -104,9 +109,10 @@ end Metric
 
 /-! ### Unit-Edge Metric Graph Realization -/
 
-namespace SimpleGraph
+namespace PaperLib.GroupTheory
 
 section MetricGraphDef
+open SimpleGraph
 variable {V : Type*}
 
 private abbrev GEdge (Γ : SimpleGraph V) : Type _ := {e : V × V // Γ.Adj e.1 e.2}
@@ -138,7 +144,7 @@ private def gMkRaw {Γ : SimpleGraph V} (x : GRawPoint Γ) : MetricGraph Γ := Q
 private lemma exists_gMkRaw {Γ : SimpleGraph V} (z : MetricGraph Γ) :
     ∃ r : GRawPoint Γ, gMkRaw r = z := Quot.inductionOn z fun r ↦ ⟨r, rfl⟩
 
-/-- Canonical inclusion of vertices `V` into `SimpleGraph.MetricGraph Γ`. -/
+/-- Canonical inclusion of vertices `V` into `PaperLib.GroupTheory.MetricGraph Γ`. -/
 def MetricGraph.vertIncl {Γ : SimpleGraph V} (v : V) : MetricGraph Γ := gMkRaw (.inl v)
 
 private def gAnchor {Γ : SimpleGraph V} (x : GRawPoint Γ) (a : Bool) : V × ℝ :=
@@ -445,8 +451,8 @@ private lemma gQuot_eq_of_gRawDist_eq_zero {Γ : SimpleGraph V} (hconn : Γ.Conn
     rw [gQuot_eq_anchor_of_snd_zero x a (by linarith),
       gQuot_eq_anchor_of_snd_zero y b (by linarith), heq]
 
-/-- Shortest-path `MetricSpace` structure on `SimpleGraph.MetricGraph Γ` for any connected simple
-graph `Γ`. -/
+/-- Shortest-path `MetricSpace` structure on `PaperLib.GroupTheory.MetricGraph Γ` for any
+connected simple graph `Γ`. -/
 @[instance_reducible]
 noncomputable def MetricGraph.metricSpace {Γ : SimpleGraph V} (hconn : Γ.Connected) :
     MetricSpace (MetricGraph Γ) where
@@ -458,7 +464,8 @@ noncomputable def MetricGraph.metricSpace {Γ : SimpleGraph V} (hconn : Γ.Conne
   eq_of_dist_eq_zero {x y} := Quot.inductionOn x fun r₁ ↦ Quot.inductionOn y fun r₂ ↦
     gQuot_eq_of_gRawDist_eq_zero hconn
 
-/-- Vertex inclusion `SimpleGraph.MetricGraph.vertIncl` preserves graph distance identically. -/
+/-- Vertex inclusion `PaperLib.GroupTheory.MetricGraph.vertIncl` preserves graph distance
+identically. -/
 theorem MetricGraph.dist_vertIncl {Γ : SimpleGraph V} (hconn : Γ.Connected) (u v : V) :
     @Dist.dist _ (MetricGraph.metricSpace hconn).toDist
       (MetricGraph.vertIncl (Γ := Γ) u) (MetricGraph.vertIncl (Γ := Γ) v) =
@@ -466,7 +473,8 @@ theorem MetricGraph.dist_vertIncl {Γ : SimpleGraph V} (hconn : Γ.Connected) (u
   change gRawDist Γ (.inl u) (.inl v) = (Γ.dist u v : ℝ)
   simp only [gRawDist, gBridgeDist, gBridgeBranch, gAnchor, zero_add, add_zero, min_self]
 
-/-- Unit-interval edge curve along an edge `u ~ v` of `Γ` inside `SimpleGraph.MetricGraph Γ`. -/
+/-- Unit-interval edge curve along an edge `u ~ v` of `Γ` inside
+`PaperLib.GroupTheory.MetricGraph Γ`. -/
 noncomputable def MetricGraph.edgeCurve {Γ : SimpleGraph V} {u v : V} (hadj : Γ.Adj u v)
     (s : ℝ) : MetricGraph Γ :=
   gMkRaw (.inr (⟨(u, v), hadj⟩,
@@ -510,7 +518,7 @@ theorem MetricGraph.dist_edgeCurve_eq {Γ : SimpleGraph V} (hconn : Γ.Connected
   classical simp [gRawDist]
 
 /-- Each unit-interval edge curve along `u ~ v` is a `TauCeti.IsGeodesicSegment` from
-`vertIncl u` to `vertIncl v` in `SimpleGraph.MetricGraph Γ`. -/
+`vertIncl u` to `vertIncl v` in `PaperLib.GroupTheory.MetricGraph Γ`. -/
 theorem MetricGraph.isGeodesicSegment_edgeCurve {Γ : SimpleGraph V} (hconn : Γ.Connected)
     {u v : V} (hadj : Γ.Adj u v) :
     @TauCeti.IsGeodesicSegment (MetricGraph Γ) (MetricGraph.metricSpace hconn).toPseudoMetricSpace
@@ -524,9 +532,9 @@ theorem MetricGraph.isGeodesicSegment_edgeCurve {Γ : SimpleGraph V} (hconn : Γ
       rw [MetricGraph.dist_edgeCurve_eq hconn hadj hs ht, MetricGraph.dist_vertIncl hconn u v,
         hd1, mul_one, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hst)]
 
-/-- Two-branch vertex distance formula for `SimpleGraph.MetricGraph`: every point `z` has two
-endpoint vertices `u₀, u₁` and a parameter `t ∈ [0, 1]` such that its distance to every vertex `w`
-is `min (t + Γ.dist u₀ w) ((1 - t) + Γ.dist u₁ w)`. -/
+/-- Two-branch vertex distance formula for `PaperLib.GroupTheory.MetricGraph`: every point `z` has
+two endpoint vertices `u₀, u₁` and a parameter `t ∈ [0, 1]` such that its distance to every vertex
+`w` is `min (t + Γ.dist u₀ w) ((1 - t) + Γ.dist u₁ w)`. -/
 theorem MetricGraph.exists_anchor_vertDist {Γ : SimpleGraph V} (hconn : Γ.Connected)
     (z : MetricGraph Γ) :
     ∃ (u₀ u₁ : V) (t : ℝ), t ∈ Icc (0 : ℝ) 1 ∧
@@ -541,7 +549,8 @@ theorem MetricGraph.exists_anchor_vertDist {Γ : SimpleGraph V} (hconn : Γ.Conn
     change gRawDist Γ (.inr (e, s)) (.inl w) = _
     simp only [gRawDist, gBridgeDist, gBridgeBranch, gAnchor, add_zero, min_self]
 
-/-- Every point of `SimpleGraph.MetricGraph Γ` lies within distance `1 / 2` of some vertex. -/
+/-- Every point of `PaperLib.GroupTheory.MetricGraph Γ` lies within distance `1 / 2` of some
+vertex. -/
 theorem MetricGraph.exists_vert_dist_le_half {Γ : SimpleGraph V} (hconn : Γ.Connected)
     (z : MetricGraph Γ) :
     ∃ v : V, @Dist.dist _ (MetricGraph.metricSpace hconn).toDist z (MetricGraph.vertIncl v) ≤
@@ -555,21 +564,22 @@ theorem MetricGraph.exists_vert_dist_le_half {Γ : SimpleGraph V} (hconn : Γ.Co
     rw [hdist u₁]
     exact (min_le_right _ _).trans (by simp; linarith)
 
-/-- Chosen nearest vertex of a point in `SimpleGraph.MetricGraph Γ` (at distance `≤ 1 / 2`). -/
+/-- Chosen nearest vertex of a point in `PaperLib.GroupTheory.MetricGraph Γ`
+(at distance `≤ 1 / 2`). -/
 noncomputable def MetricGraph.toVert {Γ : SimpleGraph V} (hconn : Γ.Connected)
     (z : MetricGraph Γ) : V :=
   (MetricGraph.exists_vert_dist_le_half hconn z).choose
 
-/-- Every point `z` of `SimpleGraph.MetricGraph Γ` lies within distance `1 / 2` of its chosen
-nearest vertex `MetricGraph.toVert hconn z`. -/
+/-- Every point `z` of `PaperLib.GroupTheory.MetricGraph Γ` lies within distance `1 / 2` of its
+chosen nearest vertex `MetricGraph.toVert hconn z`. -/
 theorem MetricGraph.dist_self_vertIncl_toVert_le {Γ : SimpleGraph V} (hconn : Γ.Connected)
     (z : MetricGraph Γ) :
     @Dist.dist _ (MetricGraph.metricSpace hconn).toDist z
       (MetricGraph.vertIncl (MetricGraph.toVert hconn z)) ≤ (1 : ℝ) / 2 :=
   (MetricGraph.exists_vert_dist_le_half hconn z).choose_spec
 
-/-- The nearest-vertex retraction `SimpleGraph.MetricGraph.toVert` is a `(1, 1)`-quasi-isometric
-embedding into the vertex graph metric `hconn.metricSpace`. -/
+/-- The nearest-vertex retraction `PaperLib.GroupTheory.MetricGraph.toVert` is a
+`(1, 1)`-quasi-isometric embedding into the vertex graph metric `hconn.metricSpace`. -/
 theorem MetricGraph.isQuasiIsometricEmbedding_toVert {Γ : SimpleGraph V} (hconn : Γ.Connected) :
     @Metric.IsQuasiIsometricEmbedding (MetricGraph Γ) V
       (MetricGraph.metricSpace hconn).toPseudoMetricSpace hconn.metricSpace.toPseudoMetricSpace
@@ -701,7 +711,7 @@ theorem MetricGraph.isGeodesicSpace {Γ : SimpleGraph V} (hconn : Γ.Connected) 
     exact Metric.exists_isGeodesicSegment_of_dist_eq_add hγ₁₂ hγ₂.reverse (by linarith)
 
 /-- On the complete graph on `Fin 2`, the embedded vertices `0` and `1` lie at distance `1` in
-`SimpleGraph.MetricGraph (⊤ : SimpleGraph (Fin 2))`. -/
+`PaperLib.GroupTheory.MetricGraph (⊤ : SimpleGraph (Fin 2))`. -/
 theorem MetricGraph.dist_vertIncl_top_fin_two :
     @Dist.dist _ (MetricGraph.metricSpace
         (SimpleGraph.connected_top (V := Fin 2))).toDist
@@ -710,7 +720,8 @@ theorem MetricGraph.dist_vertIncl_top_fin_two :
   rw [MetricGraph.dist_vertIncl (SimpleGraph.connected_top (V := Fin 2))]
   exact_mod_cast (SimpleGraph.dist_eq_one_iff_adj (G := (⊤ : SimpleGraph (Fin 2)))).mpr (by decide)
 
-/-- Non-vacuity witness: `SimpleGraph.MetricGraph (⊤ : SimpleGraph (Fin 2))` is nontrivial. -/
+/-- Non-vacuity witness: `PaperLib.GroupTheory.MetricGraph (⊤ : SimpleGraph (Fin 2))` is
+nontrivial. -/
 theorem MetricGraph.nontrivial_top_fin_two :
     Nontrivial (MetricGraph (⊤ : SimpleGraph (Fin 2))) :=
   ⟨⟨MetricGraph.vertIncl 0, MetricGraph.vertIncl 1, fun h ↦ by
@@ -722,13 +733,14 @@ theorem MetricGraph.nontrivial_top_fin_two :
 
 end MetricGraphDef
 
-end SimpleGraph
+end PaperLib.GroupTheory
 
 /-! ### General Geodesicity of Blowups Over Metric-Graph Pieces -/
 
 namespace Metric
 
 section QuasiTreeGeodesic
+open PaperLib.GroupTheory
 
 private lemma mem_of_subset_finite_nat_shifts {T : Set ℝ} {d : ℝ}
     (hle : ∀ r ∈ T, d ≤ r) (happrox : ∀ ε > 0, ∃ r ∈ T, r < d + ε)
@@ -765,20 +777,20 @@ private lemma mem_of_subset_finite_nat_shifts {T : Set ℝ} {d : ℝ}
 
 private lemma walkChain_cost_from_vert {ι : Type*} {V : ι → Type*} {Γ : ∀ i, SimpleGraph (V i)}
     (hconnΓ : ∀ i, (Γ i).Connected)
-    {π : ∀ i, ι → Set (SimpleGraph.MetricGraph (Γ i))}
-    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : SimpleGraph.MetricGraph (Γ i)⦄,
-      p ∈ π i j → ∃ v : V i, p = SimpleGraph.MetricGraph.vertIncl v)
-    {K : ℝ} {L_nat : ℕ} {u v : Σ i, SimpleGraph.MetricGraph (Γ i)}
-    (w : @QuasiTreeOfSpaces.WalkChain ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-      (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K u v)
-    {v₀ : V u.1} (hu : u.2 = SimpleGraph.MetricGraph.vertIncl v₀) :
+    {π : ∀ i, ι → Set (MetricGraph (Γ i))}
+    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : MetricGraph (Γ i)⦄,
+      p ∈ π i j → ∃ v : V i, p = MetricGraph.vertIncl v)
+    {K : ℝ} {L_nat : ℕ} {u v : Σ i, MetricGraph (Γ i)}
+    (w : @QuasiTreeOfSpaces.WalkChain ι (fun i ↦ MetricGraph (Γ i))
+      (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K u v)
+    {v₀ : V u.1} (hu : u.2 = MetricGraph.vertIncl v₀) :
     ∃ (n : ℕ) (v_end : V v.1),
-      @QuasiTreeOfSpaces.WalkChain.cost ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-        (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K (L_nat : ℝ) u v w =
-        (n : ℝ) + @Dist.dist _ (SimpleGraph.MetricGraph.metricSpace (hconnΓ v.1)).toDist
-          (SimpleGraph.MetricGraph.vertIncl v_end) v.2 := by
-  let _ : ∀ i, MetricSpace (SimpleGraph.MetricGraph (Γ i)) :=
-    fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)
+      @QuasiTreeOfSpaces.WalkChain.cost ι (fun i ↦ MetricGraph (Γ i))
+        (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K (L_nat : ℝ) u v w =
+        (n : ℝ) + @Dist.dist _ (MetricGraph.metricSpace (hconnΓ v.1)).toDist
+          (MetricGraph.vertIncl v_end) v.2 := by
+  let _ : ∀ i, MetricSpace (MetricGraph (Γ i)) :=
+    fun i ↦ MetricGraph.metricSpace (hconnΓ i)
   induction w with
   | single p q =>
     refine ⟨0, v₀, ?_⟩
@@ -791,42 +803,42 @@ private lemma walkChain_cost_from_vert {ι : Type*} {V : ι → Type*} {Γ : ∀
     refine ⟨(Γ i).dist v₀ v_a + L_nat + n', v_end, ?_⟩
     dsimp only at hu
     have hd : dist p a = ((Γ i).dist v₀ v_a : ℝ) := by
-      rw [hu, hva]; exact SimpleGraph.MetricGraph.dist_vertIncl (hconnΓ i) v₀ v_a
+      rw [hu, hva]; exact MetricGraph.dist_vertIncl (hconnΓ i) v₀ v_a
     simp only [QuasiTreeOfSpaces.WalkChain.cost_step, hd, hrest, Nat.cast_add]
     ring
 
 private lemma exists_min_walkChain_of_metricGraph {ι : Type*} {V : ι → Type*}
     {Γ : ∀ i, SimpleGraph (V i)} (hconnΓ : ∀ i, (Γ i).Connected)
-    {π : ∀ i, ι → Set (SimpleGraph.MetricGraph (Γ i))}
+    {π : ∀ i, ι → Set (MetricGraph (Γ i))}
     (hπ_ne : ∀ ⦃i j : ι⦄, i ≠ j → (π i j).Nonempty)
-    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : SimpleGraph.MetricGraph (Γ i)⦄,
-      p ∈ π i j → ∃ v : V i, p = SimpleGraph.MetricGraph.vertIncl v)
-    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-      (fun i ↦ (SimpleGraph.MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
+    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : MetricGraph (Γ i)⦄,
+      p ∈ π i j → ∃ v : V i, p = MetricGraph.vertIncl v)
+    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ MetricGraph (Γ i))
+      (fun i ↦ (MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
       π K).Connected)
-    {L_nat : ℕ} (i j : ι) (p : SimpleGraph.MetricGraph (Γ i))
-    (q : SimpleGraph.MetricGraph (Γ j)) :
-    ∃ w : @QuasiTreeOfSpaces.WalkChain ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-        (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K ⟨i, p⟩ ⟨j, q⟩,
-      @QuasiTreeOfSpaces.WalkChain.cost ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-        (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) _ _ w =
-        @Dist.dist _ (@instDistQuasiTreeOfSpaces ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-          (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ))
-          (@QuasiTreeOfSpaces.pieceIncl ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-            (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) i p)
-          (@QuasiTreeOfSpaces.pieceIncl ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-            (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) j q) := by
+    {L_nat : ℕ} (i j : ι) (p : MetricGraph (Γ i))
+    (q : MetricGraph (Γ j)) :
+    ∃ w : @QuasiTreeOfSpaces.WalkChain ι (fun k ↦ MetricGraph (Γ k))
+        (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K ⟨i, p⟩ ⟨j, q⟩,
+      @QuasiTreeOfSpaces.WalkChain.cost ι (fun k ↦ MetricGraph (Γ k))
+        (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) _ _ w =
+        @Dist.dist _ (@instDistQuasiTreeOfSpaces ι (fun k ↦ MetricGraph (Γ k))
+          (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ))
+          (@QuasiTreeOfSpaces.pieceIncl ι (fun k ↦ MetricGraph (Γ k))
+            (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) i p)
+          (@QuasiTreeOfSpaces.pieceIncl ι (fun k ↦ MetricGraph (Γ k))
+            (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ) j q) := by
   classical
-  let _ : ∀ k, MetricSpace (SimpleGraph.MetricGraph (Γ k)) :=
-    fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)
+  let _ : ∀ k, MetricSpace (MetricGraph (Γ k)) :=
+    fun k ↦ MetricGraph.metricSpace (hconnΓ k)
   let d : ℝ := dist (QuasiTreeOfSpaces.pieceIncl π K (L_nat : ℝ) i p)
     (QuasiTreeOfSpaces.pieceIncl π K (L_nat : ℝ) j q)
   let T : Set ℝ := {r : ℝ | ∃ w : QuasiTreeOfSpaces.WalkChain π K ⟨i, p⟩ ⟨j, q⟩,
     w.cost (L_nat : ℝ) = r}
   obtain ⟨u₀, u₁, tp, _, hdp⟩ :=
-    SimpleGraph.MetricGraph.exists_anchor_vertDist (hconnΓ i) p
+    MetricGraph.exists_anchor_vertDist (hconnΓ i) p
   obtain ⟨w₀, w₁, tq, _, hdq⟩ :=
-    SimpleGraph.MetricGraph.exists_anchor_vertDist (hconnΓ j) q
+    MetricGraph.exists_anchor_vertDist (hconnΓ j) q
   let d₀ : ℝ := if h : i = j then dist (h ▸ p) q else 0
   let C : Finset ℝ := {d₀, tp + tq, tp + (1 - tq), (1 - tp) + tq, (1 - tp) + (1 - tq)}
   have hmem : d ∈ T := mem_of_subset_finite_nat_shifts (C := C)
@@ -849,12 +861,12 @@ private lemma exists_min_walkChain_of_metricGraph {ι : Type*} {V : ι → Type*
           walkChain_cost_from_vert hconnΓ hπ_vert (L_nat := L_nat) rest hvb
         let w' : QuasiTreeOfSpaces.WalkChain π K ⟨i, p⟩ ⟨j, q⟩ :=
           QuasiTreeOfSpaces.WalkChain.step
-            (X := fun k ↦ SimpleGraph.MetricGraph (Γ k)) p ha hadj hb rest
+            (X := fun k ↦ MetricGraph (Γ k)) p ha hadj hb rest
         have hcost : w'.cost (L_nat : ℝ) =
-            dist p (SimpleGraph.MetricGraph.vertIncl v_a) + ((L_nat + n : ℕ) : ℝ) +
-            dist q (SimpleGraph.MetricGraph.vertIncl v_end) := by
+            dist p (MetricGraph.vertIncl v_a) + ((L_nat + n : ℕ) : ℝ) +
+            dist q (MetricGraph.vertIncl v_end) := by
           simp only [w', QuasiTreeOfSpaces.WalkChain.cost_step, hrest, hva, Nat.cast_add,
-            dist_comm q (SimpleGraph.MetricGraph.vertIncl v_end)]
+            dist_comm q (MetricGraph.vertIncl v_end)]
           ring
         change ∃ c ∈ C, ∃ m : ℕ, w'.cost (L_nat : ℝ) = c + (m : ℝ)
         rw [hcost, hdp v_a, hdq v_end]
@@ -879,40 +891,40 @@ private lemma exists_min_walkChain_of_metricGraph {ι : Type*} {V : ι → Type*
 
 private lemma exists_geodesic_of_min_walkChain {ι : Type*} {V : ι → Type*}
     {Γ : ∀ i, SimpleGraph (V i)} (hconnΓ : ∀ i, (Γ i).Connected)
-    {π : ∀ i, ι → Set (SimpleGraph.MetricGraph (Γ i))}
+    {π : ∀ i, ι → Set (MetricGraph (Γ i))}
     (hπ_ne : ∀ ⦃i j : ι⦄, i ≠ j → (π i j).Nonempty)
-    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-      (fun i ↦ (SimpleGraph.MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
+    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ MetricGraph (Γ i))
+      (fun i ↦ (MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
       π K).Connected)
-    {L : ℝ} (hL : 0 < L) {u v : Σ i, SimpleGraph.MetricGraph (Γ i)}
-    (w : @QuasiTreeOfSpaces.WalkChain ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-      (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K u v)
-    (hw : @QuasiTreeOfSpaces.WalkChain.cost ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-        (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L u v w =
-      @Dist.dist _ (@instDistQuasiTreeOfSpaces ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-        (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L)
-        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-          (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L u.1 u.2)
-        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-          (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L v.1 v.2)) :
-    ∃ γ : ℝ → @QuasiTreeOfSpaces ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-        (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L,
+    {L : ℝ} (hL : 0 < L) {u v : Σ i, MetricGraph (Γ i)}
+    (w : @QuasiTreeOfSpaces.WalkChain ι (fun i ↦ MetricGraph (Γ i))
+      (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K u v)
+    (hw : @QuasiTreeOfSpaces.WalkChain.cost ι (fun i ↦ MetricGraph (Γ i))
+        (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L u v w =
+      @Dist.dist _ (@instDistQuasiTreeOfSpaces ι (fun i ↦ MetricGraph (Γ i))
+        (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L)
+        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ MetricGraph (Γ i))
+          (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L u.1 u.2)
+        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ MetricGraph (Γ i))
+          (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L v.1 v.2)) :
+    ∃ γ : ℝ → @QuasiTreeOfSpaces ι (fun i ↦ MetricGraph (Γ i))
+        (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L,
       @TauCeti.IsGeodesicSegment _
-        (@QuasiTreeOfSpaces.metricSpace ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-          (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π hπ_ne K hconn L
+        (@QuasiTreeOfSpaces.metricSpace ι (fun i ↦ MetricGraph (Γ i))
+          (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π hπ_ne K hconn L
           hL).toPseudoMetricSpace
-        γ (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-          (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L u.1 u.2)
-        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-          (fun i ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ i)) π K L v.1 v.2) := by
-  let _ : ∀ k, MetricSpace (SimpleGraph.MetricGraph (Γ k)) :=
-    fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)
+        γ (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ MetricGraph (Γ i))
+          (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L u.1 u.2)
+        (@QuasiTreeOfSpaces.pieceIncl ι (fun i ↦ MetricGraph (Γ i))
+          (fun i ↦ MetricGraph.metricSpace (hconnΓ i)) π K L v.1 v.2) := by
+  let _ : ∀ k, MetricSpace (MetricGraph (Γ k)) :=
+    fun k ↦ MetricGraph.metricSpace (hconnΓ k)
   let _ : MetricSpace (QuasiTreeOfSpaces π K L) := QuasiTreeOfSpaces.metricSpace hπ_ne hconn hL
   induction w with
   | @single i p q =>
     dsimp only at hw ⊢
     obtain ⟨γ, hγ⟩ :=
-      (SimpleGraph.MetricGraph.isGeodesicSpace (hconnΓ i)).exists_isGeodesicSegment p q
+      (MetricGraph.isGeodesicSpace (hconnΓ i)).exists_isGeodesicSegment p q
     exact ⟨_, isGeodesicSegment_comp_of_dist_le_of_dist_eq
       (fun a b ↦ QuasiTreeOfSpaces.pieceIncl_dist_le (π := π) (K := K) hL.le i a b) hγ hw.symm⟩
   | @step i j p a ha hadj b hb v rest ih =>
@@ -936,7 +948,7 @@ private lemma exists_geodesic_of_min_walkChain {ι : Type*} {V : ι → Type*}
       le_antisymm (dist_triangle z₀ z₁ z₂) (by linarith [dist_triangle z₀ z₂ z₃])
     have hcol03 : dist z₀ z₃ = dist z₀ z₂ + dist z₂ z₃ := by linarith
     obtain ⟨γ_in, hγ_in⟩ :=
-      (SimpleGraph.MetricGraph.isGeodesicSpace (hconnΓ i)).exists_isGeodesicSegment p a
+      (MetricGraph.isGeodesicSpace (hconnΓ i)).exists_isGeodesicSegment p a
     have hγ₀₁ : TauCeti.IsGeodesicSegment (QuasiTreeOfSpaces.pieceIncl π K L i ∘ γ_in) z₀ z₁ :=
       isGeodesicSegment_comp_of_dist_le_of_dist_eq
         (fun x y ↦ QuasiTreeOfSpaces.pieceIncl_dist_le (π := π) (K := K) hL.le i x y) hγ_in heq01
@@ -951,22 +963,22 @@ connected unit-edge metric graphs and whose projections land in vertices is a ge
 (`TauCeti.IsGeodesicSpace`). -/
 theorem QuasiTreeOfSpaces.isGeodesicSpace_of_metricGraph {ι : Type*} {V : ι → Type*}
     {Γ : ∀ i, SimpleGraph (V i)} (hconnΓ : ∀ i, (Γ i).Connected)
-    {π : ∀ i, ι → Set (SimpleGraph.MetricGraph (Γ i))}
+    {π : ∀ i, ι → Set (MetricGraph (Γ i))}
     (hπ_ne : ∀ ⦃i j : ι⦄, i ≠ j → (π i j).Nonempty)
-    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : SimpleGraph.MetricGraph (Γ i)⦄,
-      p ∈ π i j → ∃ v : V i, p = SimpleGraph.MetricGraph.vertIncl v)
-    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ SimpleGraph.MetricGraph (Γ i))
-      (fun i ↦ (SimpleGraph.MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
+    (hπ_vert : ∀ ⦃i j : ι⦄ ⦃p : MetricGraph (Γ i)⦄,
+      p ∈ π i j → ∃ v : V i, p = MetricGraph.vertIncl v)
+    {K : ℝ} (hconn : (@projectionGraph ι (fun i ↦ MetricGraph (Γ i))
+      (fun i ↦ (MetricGraph.metricSpace (hconnΓ i)).toPseudoMetricSpace)
       π K).Connected)
     {L_nat : ℕ} (hL_pos : 0 < L_nat) :
     @TauCeti.IsGeodesicSpace
-      (@QuasiTreeOfSpaces ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-        (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ))
-      (@QuasiTreeOfSpaces.metricSpace ι (fun k ↦ SimpleGraph.MetricGraph (Γ k))
-        (fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)) π hπ_ne K hconn (L_nat : ℝ)
+      (@QuasiTreeOfSpaces ι (fun k ↦ MetricGraph (Γ k))
+        (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π K (L_nat : ℝ))
+      (@QuasiTreeOfSpaces.metricSpace ι (fun k ↦ MetricGraph (Γ k))
+        (fun k ↦ MetricGraph.metricSpace (hconnΓ k)) π hπ_ne K hconn (L_nat : ℝ)
         (Nat.cast_pos.mpr hL_pos)).toPseudoMetricSpace := by
-  let _ : ∀ k, MetricSpace (SimpleGraph.MetricGraph (Γ k)) :=
-    fun k ↦ SimpleGraph.MetricGraph.metricSpace (hconnΓ k)
+  let _ : ∀ k, MetricSpace (MetricGraph (Γ k)) :=
+    fun k ↦ MetricGraph.metricSpace (hconnΓ k)
   have hL : (0 : ℝ) < (L_nat : ℝ) := Nat.cast_pos.mpr hL_pos
   let _ : MetricSpace (QuasiTreeOfSpaces π K (L_nat : ℝ)) :=
     QuasiTreeOfSpaces.metricSpace hπ_ne hconn hL

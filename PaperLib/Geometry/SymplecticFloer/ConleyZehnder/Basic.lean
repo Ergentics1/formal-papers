@@ -4,34 +4,43 @@ public import PaperLib.Geometry.SymplecticFloer.ConleyZehnder.Defs
 
 import Mathlib.Topology.Homotopy.Product
 import all TauCeti.Analysis.Matrix.UnitaryGroup.Maslov
+import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Multiplicity
 
 /-!
 # Axioms, Recapping Loop Shift Laws, and Direct-Sum Additivity of the Conley–Zehnder Index
 
 This module proves the structural axioms of the Robbin–Salamon–Conley–Zehnder path index
-`TauCeti.GLSymplectic.conleyZehnderIndex`: relative homotopy invariance, constant-path vanishing,
-concatenation additivity, reversal antisymmetry, the closed-loop Maslov identity
-`conleyZehnderIndex Φ = 2 * (maslovIndex Φ : ℝ)`, scalar rotation normalization, left and right
-recapping loop shift laws, and block-diagonal direct-sum additivity.
+`PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex`: relative homotopy invariance,
+constant-path vanishing, concatenation additivity, reversal antisymmetry, the zero axiom for paths
+of constant `1`-eigenspace dimension (in particular paths avoiding eigenvalue `1`), the closed-loop
+Maslov identity `conleyZehnderIndex Φ = 2 * (maslovIndex Φ : ℝ)`, scalar rotation normalization,
+left and right recapping loop shift laws, and block-diagonal direct-sum additivity.
 
 ## Main declarations
 
 - `Matrix.spectralAngleSum_submatrix_equiv`: invariance of the spectral angle sum under index
   reindexing.
-- `TauCeti.GLSymplectic.conleyZehnderIndex_eq_of_homotopic`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_congr`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_cast`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_refl`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_trans`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_symm`: homotopy invariance and path algebra laws.
-- `TauCeti.GLSymplectic.conleyZehnderIndex_loop_eq_two_mul_maslovIndex`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_scalarRotationLoop`: closed-loop Maslov relation and
-  scalar rotation normalization.
-- `TauCeti.GLSymplectic.conleyZehnderIndex_loop_mul`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_mul_loop`: left and right recapping loop shift laws.
-- `TauCeti.GLSymplectic.coe_graphUnitaryFrame_sum`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_sum`: direct-sum decomposition of the graph unitary
-  frame and direct-sum additivity of the Conley–Zehnder index.
+- `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_eq_of_homotopic`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_congr`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_cast`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_refl`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_trans`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_symm`: homotopy invariance and path
+  algebra laws.
+- `PaperLib.SymplecticFloer.ConleyZehnder.rootMultiplicity_one_charpoly_relativeGraphSouriau`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_eq_zero_of_forall_det_one_sub_ne_zero`:
+  eigenvalue-`1` multiplicity identification and the zero axiom.
+- `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_loop_eq_two_mul_maslovIndex`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_scalarRotationLoop`: closed-loop
+  Maslov relation and scalar rotation normalization.
+- `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_loop_mul`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_mul_loop`: left and right recapping
+  loop shift laws.
+- `PaperLib.SymplecticFloer.ConleyZehnder.coe_graphUnitaryFrame_sum`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.coe_relativeGraphUnitaryFrame_sum`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_sum`: direct-sum decomposition of
+  the graph unitary frames and direct-sum additivity of the Conley–Zehnder index.
 -/
 
 public section
@@ -94,7 +103,9 @@ end ReindexMaslov
 
 end Matrix
 
-namespace TauCeti.GLSymplectic
+namespace PaperLib.SymplecticFloer.ConleyZehnder
+
+open TauCeti TauCeti.GLSymplectic
 
 /-! ### Homotopy invariance, path operations, loop relation, and recapping shift -/
 
@@ -108,7 +119,7 @@ theorem conleyZehnderIndex_eq_of_homotopic {A B : GLSymplectic n ℝ} {Ψ₀ Ψ�
     (h : Ψ₀.Homotopic Ψ₁) : conleyZehnderIndex Ψ₀ = conleyZehnderIndex Ψ₁ := by
   rw [conleyZehnderIndex_def, conleyZehnderIndex_def]
   exact Matrix.UnitaryGroup.maslovIndex_eq_of_homotopic
-    (h.map ⟨graphUnitaryFrame, continuous_graphUnitaryFrame⟩)
+    (h.map ⟨relativeGraphUnitaryFrame, continuous_relativeGraphUnitaryFrame⟩)
 
 /-- Pointwise equal symplectic paths have the same Conley–Zehnder index. -/
 theorem conleyZehnderIndex_congr {A B : GLSymplectic n ℝ} (Ψ₀ Ψ₁ : Path A B)
@@ -126,8 +137,8 @@ theorem conleyZehnderIndex_cast {A B A' B' : GLSymplectic n ℝ} (Ψ : Path A B)
 theorem conleyZehnderIndex_refl (A : GLSymplectic n ℝ) :
     conleyZehnderIndex (Path.refl A) = 0 := by
   rw [conleyZehnderIndex_def,
-    show (Path.refl A).map continuous_graphUnitaryFrame = Path.refl (graphUnitaryFrame A) from
-      Path.ext rfl,
+    show (Path.refl A).map continuous_relativeGraphUnitaryFrame =
+        Path.refl (relativeGraphUnitaryFrame A) from Path.ext rfl,
     Matrix.UnitaryGroup.maslovIndex_refl]
 
 /-- **Concatenation additivity.** The Conley–Zehnder index of a concatenated symplectic path is the
@@ -145,6 +156,66 @@ theorem conleyZehnderIndex_symm {A B : GLSymplectic n ℝ} (Ψ : Path A B) :
   rw [conleyZehnderIndex_def, ← Path.map_symm, Matrix.UnitaryGroup.maslovIndex_symm,
     ← conleyZehnderIndex_def]
 
+/-- The multiplicity of `1` as an eigenvalue of `relativeGraphSouriau A` equals the dimension of
+the real fixed-point eigenspace `ker (A - 1)`. -/
+theorem rootMultiplicity_one_charpoly_relativeGraphSouriau (A : GLSymplectic n ℝ) :
+    (relativeGraphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ).charpoly.rootMultiplicity 1 =
+      Module.finrank ℝ (Module.End.eigenspace
+        (Matrix.toLin' ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) 1) := by
+  rw [relativeGraphSouriau_def, Matrix.UnitaryGroup.rootMultiplicity_one_charpoly_souriau]
+  let U₀ : unitaryGroup (n ⊕ n) ℂ := (graphUnitaryFrame (1 : GLSymplectic n ℝ))⁻¹
+  let T : EuclideanSpace ℂ (n ⊕ n) →ₗ[ℝ] EuclideanSpace ℂ (n ⊕ n) :=
+    (Matrix.toEuclideanCLM (𝕜 := ℂ) (U₀ : Matrix (n ⊕ n) (n ⊕ n) ℂ) :
+      EuclideanSpace ℂ (n ⊕ n) →ₗ[ℂ] EuclideanSpace ℂ (n ⊕ n)).restrictScalars ℝ
+  have hT : Function.Injective T := fun x y h ↦
+    (Matrix.UnitaryGroup.toLinearIsometryEquiv U₀).injective <| by
+      rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
+        Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
+      exact h
+  have h1 : ((U₀ : Matrix (n ⊕ n) (n ⊕ n) ℂ) *
+      Matrix.graphFrame (1 : Matrix (n ⊕ n) (n ⊕ n) ℝ)).realImage =
+      TauCeti.realSubspace (n ⊕ n) := by
+    have h := realImage_relativeGraphUnitaryFrame (1 : GLSymplectic n ℝ)
+    rw [relativeGraphUnitaryFrame_one] at h
+    have hone : (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ).realImage = TauCeti.realSubspace (n ⊕ n) := by
+      simpa [Matrix.map_one] using
+        realImage_map_ofReal (isUnit_one (M := Matrix (n ⊕ n) (n ⊕ n) ℝ))
+    simpa [U₀, hone] using h.symm
+  rw [realImage_relativeGraphUnitaryFrame A, ← h1, realImage_mul, realImage_mul,
+    ← Submodule.map_inf T hT, realImage_graphFrame_inf_realImage_graphFrame_one,
+    ← Submodule.map_comp]
+  exact (Submodule.equivMapOfInjective (T ∘ₗ Matrix.graphFrameLin _)
+    (hT.comp (Matrix.graphFrameLin_injective _)) _).finrank_eq.symm
+
+/-- **Zero axiom.** A continuous symplectic path along which the geometric multiplicity of the
+eigenvalue `1` (`dim ker (Ψ t - 1)`) is constant has Conley–Zehnder index `0`. -/
+theorem conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq {A B : GLSymplectic n ℝ}
+    (Ψ : Path A B) {k : ℕ}
+    (h : ∀ t, Module.finrank ℝ (Module.End.eigenspace
+      (Matrix.toLin' ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) 1) = k) :
+    conleyZehnderIndex Ψ = 0 := by
+  rw [conleyZehnderIndex_def]
+  exact Matrix.UnitaryGroup.maslovIndex_eq_zero_of_rootMultiplicity_eq _ (k := k) fun t ↦ by
+    rw [Path.map_coe, Function.comp_apply, ← relativeGraphSouriau_def,
+      rootMultiplicity_one_charpoly_relativeGraphSouriau, h t]
+
+/-- A continuous symplectic path avoiding the eigenvalue `1` (`det (1 - Ψ t) ≠ 0` for all `t`) has
+Conley–Zehnder index `0`. -/
+theorem conleyZehnderIndex_eq_zero_of_forall_det_one_sub_ne_zero {A B : GLSymplectic n ℝ}
+    (Ψ : Path A B)
+    (h : ∀ t, (1 - ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0) :
+    conleyZehnderIndex Ψ = 0 := by
+  refine conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq Ψ (k := 0) fun t ↦ ?_
+  have hbot : Module.End.eigenspace
+      (Matrix.toLin' ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) 1 = ⊥ := by
+    rw [Submodule.eq_bot_iff]
+    intro x hx
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply, one_smul] at hx
+    have hsub : (1 - ((Ψ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) *ᵥ x = 0 := by
+      rw [sub_mulVec, one_mulVec, hx, sub_self]
+    exact Matrix.eq_zero_of_mulVec_eq_zero (h t) hsub
+  rw [hbot, finrank_bot]
+
 /-- **Symplectic loop identity.** For every closed symplectic loop `Φ : Path A A`, the
 Conley–Zehnder index equals twice the integer-valued symplectic Maslov loop index
 `maslovIndex Φ`. -/
@@ -152,10 +223,15 @@ theorem conleyZehnderIndex_loop_eq_two_mul_maslovIndex {A : GLSymplectic n ℝ} 
     conleyZehnderIndex Φ = 2 * (maslovIndex Φ : ℝ) := by
   rw [conleyZehnderIndex_def, Matrix.UnitaryGroup.maslovIndex_eq_degree _ rfl]
   have hdeg :
-      Circle.degree ((detSouriauPath (Φ.map continuous_graphUnitaryFrame)).cast rfl rfl) =
-        Circle.degree (Φ.map continuous_graphPhase) :=
-    Circle.degree_congr _ _ fun t ↦ by
-      simp [detSouriauPath_apply, ← graphSouriau_def, detCircle_graphSouriau]
+      Circle.degree ((detSouriauPath (Φ.map continuous_relativeGraphUnitaryFrame)).cast rfl rfl) =
+        Circle.degree (Φ.map continuous_graphPhase) := by
+    let c : Circle := (graphPhase (1 : GLSymplectic n ℝ))⁻¹
+    have hmul :
+        Circle.degree ((detSouriauPath (Φ.map continuous_relativeGraphUnitaryFrame)).cast rfl rfl) =
+          Circle.degree ((Path.refl c).mul (Φ.map continuous_graphPhase)) :=
+      Circle.degree_congr _ _ fun t ↦ by
+        simp [detSouriauPath_apply, ← relativeGraphSouriau_def, detCircle_relativeGraphSouriau, c]
+    rw [hmul, Circle.degree_mul, Circle.degree_refl, zero_add]
   have hL₀ := isMaximalTotallyReal_realSubspace (n := n ⊕ n)
   have hphase (t : I) : ((Φ.map continuous_graphPhase) t : ℂ) =
       hL₀.maslovPhase ((graphLoop Φ).isMaximalTotallyReal t) := by
@@ -266,7 +342,7 @@ theorem coe_graphUnitaryFrame_sum (A : GLSymplectic n ℝ) (B : GLSymplectic m �
     simp [Usum, Matrix.UnitaryGroup.coe_reindexMulEquiv]
   have hmul : (Usum : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) ℂ) * Qsum =
       (graphGL (sum (A, B)) : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) ℂ) := by
-    rw [coe_graphGL, coe_sum, graphFrame_symplecticSum_conley_zehnder,
+    rw [coe_graphGL, GLSymplectic.coe_sum, graphFrame_symplecticSum_conley_zehnder,
       graphFrame_eq_graphUnitaryFrame_mul A, graphFrame_eq_graphUnitaryFrame_mul B, hcoe]
     have hprod :
         fromBlocks (graphUnitaryFrame A : Matrix (n ⊕ n) (n ⊕ n) ℂ) 0 0
@@ -288,6 +364,40 @@ theorem coe_graphUnitaryFrame_sum (A : GLSymplectic n ℝ) (B : GLSymplectic m �
   have heq := Units.polarUnitary_eq_of_mul_eq' (graphGL (sum (A, B))) hQnonneg hmul
   rw [graphUnitaryFrame_def, heq, hcoe]
 
+/-- Under `GLSymplectic.sum`, the diagonal-relative unitary graph frame is the regrouped
+block-diagonal sum of the component diagonal-relative unitary graph frames along
+`(Equiv.sumSumSumComm n m n m).symm`. -/
+theorem coe_relativeGraphUnitaryFrame_sum (A : GLSymplectic n ℝ) (B : GLSymplectic m ℝ) :
+    (relativeGraphUnitaryFrame (sum (A, B)) :
+        Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) ℂ) =
+      (fromBlocks (relativeGraphUnitaryFrame A : Matrix (n ⊕ n) (n ⊕ n) ℂ) 0 0
+          (relativeGraphUnitaryFrame B : Matrix (m ⊕ m) (m ⊕ m) ℂ)).submatrix
+        (Equiv.sumSumSumComm n m n m) (Equiv.sumSumSumComm n m n m) := by
+  let e := Equiv.sumSumSumComm n m n m
+  have hAB : graphUnitaryFrame (sum (A, B)) =
+      Matrix.UnitaryGroup.reindexMulEquiv e.symm
+        (Matrix.UnitaryGroup.sum (graphUnitaryFrame A, graphUnitaryFrame B)) :=
+    Subtype.ext (by
+      simpa [Matrix.UnitaryGroup.coe_reindexMulEquiv, Matrix.UnitaryGroup.coe_sum, e]
+        using coe_graphUnitaryFrame_sum A B)
+  have h1 : graphUnitaryFrame (1 : GLSymplectic (n ⊕ m) ℝ) =
+      Matrix.UnitaryGroup.reindexMulEquiv e.symm
+        (Matrix.UnitaryGroup.sum (graphUnitaryFrame (1 : GLSymplectic n ℝ),
+          graphUnitaryFrame (1 : GLSymplectic m ℝ))) := by
+    rw [show (1 : GLSymplectic (n ⊕ m) ℝ) =
+      GLSymplectic.sum ((1 : GLSymplectic n ℝ), (1 : GLSymplectic m ℝ)) from
+        (map_one GLSymplectic.sum).symm]
+    exact Subtype.ext (by
+      simpa [Matrix.UnitaryGroup.coe_reindexMulEquiv, Matrix.UnitaryGroup.coe_sum, e]
+        using coe_graphUnitaryFrame_sum (1 : GLSymplectic n ℝ) (1 : GLSymplectic m ℝ))
+  have hrel : relativeGraphUnitaryFrame (sum (A, B)) =
+      Matrix.UnitaryGroup.reindexMulEquiv e.symm
+        (Matrix.UnitaryGroup.sum (relativeGraphUnitaryFrame A, relativeGraphUnitaryFrame B)) := by
+    rw [relativeGraphUnitaryFrame_def, h1, hAB, ← map_inv, ← map_mul, ← map_inv, ← map_mul]
+    simp [relativeGraphUnitaryFrame_def]
+  simpa [Matrix.UnitaryGroup.coe_reindexMulEquiv, Matrix.UnitaryGroup.coe_sum, e] using
+    congrArg Subtype.val hrel
+
 /-- **Direct-sum additivity.** For continuous paths `Ψ₁` in `GLSymplectic n ℝ` and `Ψ₂` in
 `GLSymplectic m ℝ`, the symplectic direct-sum path `(Ψ₁.prod Ψ₂).map continuous_sum` has
 Conley–Zehnder index equal to `conleyZehnderIndex Ψ₁ + conleyZehnderIndex Ψ₂`. -/
@@ -296,19 +406,19 @@ theorem conleyZehnderIndex_sum {A₁ B₁ : GLSymplectic n ℝ} {A₂ B₂ : GLS
     conleyZehnderIndex ((Ψ₁.prod Ψ₂).map continuous_sum) =
       conleyZehnderIndex Ψ₁ + conleyZehnderIndex Ψ₂ := by
   let e := (Equiv.sumSumSumComm n m n m).symm
-  let γ₁ := Ψ₁.map continuous_graphUnitaryFrame
-  let γ₂ := Ψ₂.map continuous_graphUnitaryFrame
+  let γ₁ := Ψ₁.map continuous_relativeGraphUnitaryFrame
+  let γ₂ := Ψ₂.map continuous_relativeGraphUnitaryFrame
   let γsum := (γ₁.prod γ₂).map Matrix.UnitaryGroup.continuous_sum
   have hsouriau (t : I) :
       Matrix.UnitaryGroup.souriau
-        ((((Ψ₁.prod Ψ₂).map continuous_sum).map continuous_graphUnitaryFrame) t) =
+        ((((Ψ₁.prod Ψ₂).map continuous_sum).map continuous_relativeGraphUnitaryFrame) t) =
       Matrix.UnitaryGroup.souriau
         (γsum.map (Matrix.UnitaryGroup.continuous_reindexMulEquiv e) t) := by
     refine congrArg Matrix.UnitaryGroup.souriau (Subtype.ext ?_)
     simp only [Path.map_coe, Function.comp_apply, Path.prod_coe,
       Matrix.UnitaryGroup.coe_reindexMulEquiv, Matrix.UnitaryGroup.coe_sum, γsum, γ₁, γ₂, e,
       Equiv.symm_symm]
-    exact coe_graphUnitaryFrame_sum (Ψ₁ t) (Ψ₂ t)
+    exact coe_relativeGraphUnitaryFrame_sum (Ψ₁ t) (Ψ₂ t)
   rw [conleyZehnderIndex_def,
     Matrix.UnitaryGroup.maslovIndex_eq_of_souriau_eq _ _ hsouriau,
     Matrix.UnitaryGroup.maslovIndex_map_reindexMulEquiv,
@@ -316,4 +426,4 @@ theorem conleyZehnderIndex_sum {A₁ B₁ : GLSymplectic n ℝ} {A₂ B₂ : GLS
 
 end DirectSum
 
-end TauCeti.GLSymplectic
+end PaperLib.SymplecticFloer.ConleyZehnder

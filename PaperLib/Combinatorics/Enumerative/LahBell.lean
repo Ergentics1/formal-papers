@@ -1006,7 +1006,7 @@ private lemma eval_neg_descPochhammer_real (n : ℕ) (z : ℝ) :
 theorem Real.hasSum_ascPochhammer_div_factorial {t : ℝ} (ht : |t| < 1) (z : ℝ) :
     HasSum (fun n : ℕ ↦ (ascPochhammer ℝ n).eval z * t ^ n / (n.factorial : ℝ))
       (((1 - t)⁻¹ : ℝ) ^ z) := by
-  have hsum := Real.hasSum_choose_mul_pow (-z) (by simpa using ht : |-t| < 1)
+  have hsum := Real.hasSum_choose_mul_pow (a := -z) (by simpa using ht : |-t| < 1)
   have hpos : 0 ≤ 1 - t := by linarith [(abs_lt.mp ht).2]
   rw [← sub_eq_add_neg, Real.rpow_neg hpos, ← Real.inv_rpow hpos] at hsum
   refine hsum.congr_fun fun n ↦ ?_

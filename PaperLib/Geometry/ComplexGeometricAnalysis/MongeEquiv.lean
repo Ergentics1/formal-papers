@@ -878,7 +878,7 @@ theorem surjective_linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) :
     Function.Surjective (linearizedMAOp A hσ hφ hα hα1.le lam) := by
@@ -962,7 +962,7 @@ private theorem bijective_linearizedMAOp [FiniteDimensional ℂ E] [IsManifold �
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) :
     Function.Bijective (linearizedMAOp A hσ hφ hα hα1.le lam) := by
@@ -982,7 +982,7 @@ def linearizedMAEquiv [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) :
     AtlasHolder2 A α ≃L[ℝ] AtlasHolder0 A α :=
@@ -1005,7 +1005,7 @@ theorem linearizedMAEquiv_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, 
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (A : AyHolAtlas E M n) (hb : A.b = Module.finBasisOfFinrankEq ℂ E hn)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam)
     (u : AtlasHolder2 A α) :

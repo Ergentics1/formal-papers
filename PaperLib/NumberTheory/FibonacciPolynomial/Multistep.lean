@@ -302,16 +302,16 @@ theorem one_sub_sum_X_pow_mul_fibStepGenSeries (R : Type*) [CommRing R] {m : ℕ
 /-- Ordinary generating function `∑_{n ≥ 0} J_n X^n` of the Jacobsthal sequence over a semiring
 `R`. -/
 noncomputable def jacobsthalGenSeries (R : Type*) [Semiring R] : PowerSeries R :=
-  PowerSeries.mk fun n ↦ (Nat.jacobsthal n : R)
+  PowerSeries.mk fun n ↦ (Nat.jacobsthalSeq n : R)
 
 /-- Unfolding equation for `PowerSeries.jacobsthalGenSeries`. -/
 theorem jacobsthalGenSeries_def (R : Type*) [Semiring R] :
-    jacobsthalGenSeries R = PowerSeries.mk fun n ↦ (Nat.jacobsthal n : R) := by
+    jacobsthalGenSeries R = PowerSeries.mk fun n ↦ (Nat.jacobsthalSeq n : R) := by
   simp [jacobsthalGenSeries]
 
 @[simp, grind =]
 theorem coeff_jacobsthalGenSeries (R : Type*) [Semiring R] (n : ℕ) :
-    coeff n (jacobsthalGenSeries R) = (Nat.jacobsthal n : R) := by
+    coeff n (jacobsthalGenSeries R) = (Nat.jacobsthalSeq n : R) := by
   simp [jacobsthalGenSeries]
 
 @[simp, grind =]
@@ -331,7 +331,7 @@ theorem one_sub_X_sub_two_X_sq_mul_jacobsthalGenSeries (R : Type*) [CommRing R] 
   rcases n with _ | _ | k
   · simp
   · simp [coeff_one_X]
-  · simp [Nat.jacobsthal_add_two, coeff_X, show k + 1 + 1 = k + 2 by omega]
+  · simp [Nat.jacobsthalSeq_add_two, coeff_X, show k + 1 + 1 = k + 2 by omega]
     ring
 
 /-- Ordinary generating function `∑_{n ≥ 0} P_n X^n` of the Pell sequence over a semiring `R`. -/

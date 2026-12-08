@@ -651,10 +651,20 @@ theorem exists_boundary_point_c2beta_bound
       Prod.ext (zero_add y) (add_sub_cancel t₀ t)⟩
   have hw_c2b : MemParabolicHolderC2Beta β C_w (S_y ×ˢ I_t)
       (fun y s ↦ u (C.e.symm y) s - g (C.e.symm y)) := by
-    refine memParabolicHolderC2Beta_congr (hshifted.mono hSyI_sub) fun z hz ↦ ?_
-    have hp := hderivs_pos z ⟨⟨closedBall_subset_closedBall (by linarith : r_in ≤ r_out) hz.1.1,
-      hz.1.2⟩, hz.2.1⟩
-    exact ⟨hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1⟩
+    refine memParabolicHolderC2Beta_congr (hshifted.mono hSyI_sub) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    · have hp := hderivs_pos z ⟨⟨closedBall_subset_closedBall (by linarith : r_in ≤ r_out) hz.1.1,
+        hz.1.2⟩, hz.2.1⟩
+      exact ⟨hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1⟩
+    · have hzb := C.closedBall_sub_ball hr_in_le_R hz.1.1
+      have hxU := C.symm_maps_U hzb
+      have hxcl := (C.symm_mem_closure_iff z.1 hzb).mpr hz.1.2
+      have hmap : ContDiffAt ℝ ∞
+          (fun q : EuclideanSpace ℝ (Fin n) × ℝ ↦ (C.e.symm q.1, q.2)) z :=
+        ((C.symm_cd z.1 hzb).comp z contDiffAt_fst).prodMk contDiffAt_snd
+      have hcd := ((hu_cd (C.e.symm z.1, z.2) ⟨⟨hxU, hxcl⟩, hz.2.1⟩).comp z hmap).sub
+        (((hg_sm _ hxU).comp z.1 (C.symm_cd z.1 hzb)).comp z contDiffAt_fst)
+      exact ⟨hcd.of_le (by simp),
+        (hcd.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (by simp)⟩
   have hu_c2b := hback I_t u C_w
     (by
       rintro ⟨x, t⟩ ⟨⟨y, hy, rfl⟩, ht⟩

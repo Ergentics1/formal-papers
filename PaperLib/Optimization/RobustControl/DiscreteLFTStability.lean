@@ -16,12 +16,12 @@ import Mathlib.Data.List.OfFn
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Blockwise Quadratic Stability, Kalman Reduction, and `ℓ₂` Well-Posedness for Discrete LFTs
+# Quadratic Stability, Kalman Reduction, and Constant-Contraction Series for Discrete LFTs
 
 Quadratic stability (`DiscreteLFT.IsStable`), stability preservation under blockwise Kalman
-reduction, constant-contraction well-posedness and series expansions, and `ℓ₂` operator
-well-posedness and star-product expansions for discrete-time multidimensional linear fractional
-transformations (`DiscreteLFT`), following Beck (1999) and Ball–Groenewald–Malakorn (2005).
+reduction, and constant-contraction well-posedness and series expansions for discrete-time
+multidimensional linear fractional transformations (`DiscreteLFT`), following Beck (1999) and
+Ball–Groenewald–Malakorn (2005).
 
 All declarations are proved under standard Lean axioms.
 -/
@@ -972,8 +972,8 @@ theorem DiscreteLFT.evalConst_reindex
     (M.reindex e).evalConst p = M.evalConst p :=
   (DiscreteLFT.evalConst_eq_of_isIso (M.isIso_reindex e) p).symm
 
-/-- Quadratic stability yields a blockwise symmetric positive-definite square-root conjugation `C`
-such that `‖blockDiagonal' C * M.A * (blockDiagonal' C)⁻¹‖ < 1`. -/
+/-- Quadratic stability yields a blockwise invertible symmetric conjugation `C` such that
+`‖blockDiagonal' C * M.A * (blockDiagonal' C)⁻¹‖ < 1`. -/
 theorem DiscreteLFT.IsStable.opNorm_conj_lt_one
     [Fintype ι] [DecidableEq ι] [∀ i, Fintype (S i)] [∀ i, DecidableEq (S i)]
     {M : DiscreteLFT ι S U Y ℝ} (hS : M.IsStable) :
@@ -1087,8 +1087,8 @@ theorem DiscreteLFT.C_mul_deltaConst_mul_pow_mul_B
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [Matrix.mul_smul, Matrix.smul_mul, List.ofFn_succ, M.formalIO_def]
 
-/-- Homogeneous degree-series convergence of `M.evalConst p` across the entire closed unit
-polydisc `∀ i, |p i| ≤ 1`. -/
+/-- Homogeneous degree-series convergence to `M.C * Δ_p * (1 - M.A * Δ_p)⁻¹ * M.B` across the
+closed unit polydisc `∀ i, |p i| ≤ 1`. -/
 theorem DiscreteLFT.IsStable.hasSum_evalConst_degree
     [Fintype ι] [DecidableEq ι] [∀ i, Fintype (S i)] [∀ i, DecidableEq (S i)]
     [Fintype U] [DecidableEq U] [Fintype Y]

@@ -7,6 +7,7 @@ public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.WiringReali
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
+import PaperLib.Geometry.HyperplaneArrangement.Pseudoline.WiringFaceStructure
 
 /-!
 # Projective Arrangement Cellulations of Wiring Diagrams
@@ -315,11 +316,52 @@ theorem lineMultiplicity_wiringSurfaceModel_eq_multiplicity {n : ℕ} (W : Wirin
 cellulation `wiringSurfaceModel W` (`LineArrangement.HasProjectiveCellulation`). -/
 theorem hasProjectiveCellulation_wiringArrangement {n : ℕ} (W : WiringDiagram n) :
     HasProjectiveCellulation W.arrangement (wiringSurfaceModel W) := by
-  rw [hasProjectiveCellulation_iff]
-  refine ⟨W.isCrossingPseudolineArrangement.isTopologicalLineArrangement,
-    isProjectiveArrangementCellulation_wiringSurfaceModel W, W.vertexEquiv.symm, fun p ↦ ?_⟩
-  exact (lineMultiplicity_wiringSurfaceModel_eq_multiplicity W (W.vertexEquiv.symm p)).trans
-    (by rw [W.vertexEquiv.apply_symm_apply])
+  classical
+  let φ : ↥(vertices W.arrangement) ≃ (wiringSurfaceModel W).graph.V := W.vertexEquiv.symm
+  let ℓ : (wiringSurfaceModel W).graph.E → ↥W.arrangement :=
+    fun d ↦ W.lineEquiv (geomEdgeLine W d.1)
+  refine hasProjectiveCellulation_iff.mpr
+    ⟨W.isCrossingPseudolineArrangement.isTopologicalLineArrangement,
+      isProjectiveArrangementCellulation_wiringSurfaceModel W, φ, ℓ,
+      isArrangementCellulationMap_iff.mpr ?_⟩
+  refine ⟨fun _ ↦ rfl, wiringSrc_ne_wiringTgt W, fun d ↦ ?_, fun p L hpL ↦ ?_,
+    fun L p q hpL hqL ↦ ?_, fun f i₁ i₂ h ↦ face_geomEdgeLine_inj W f (W.lineEquiv.injective h)⟩
+  · change (W.vertexEquiv ((wiringGraph W).src d)).1 ∈ (W.lineEquiv (geomEdgeLine W d.1)).1
+    exact mem_lineEquiv_of_incident W (incident_geomEdge_of_dart_src W (d := d) rfl)
+  · obtain ⟨v, rfl⟩ := W.vertexEquiv.surjective p
+    obtain ⟨a, rfl⟩ := W.lineEquiv.surjective L
+    have hv : φ (W.vertexEquiv v) = v := W.vertexEquiv.symm_apply_apply v
+    rw [hv]
+    let e : {d : (wiringSurfaceModel W).graph.E //
+        (wiringSurfaceModel W).graph.src d = v ∧ ℓ d = W.lineEquiv a} ≃
+        {g : WiringGeomEdge W // geomEdgeLine W g = a ∧ geomEdgeIncident W g v} :=
+      { toFun := fun ⟨d, hsrc, hl⟩ ↦
+          ⟨d.1, W.lineEquiv.injective hl, incident_geomEdge_of_dart_src W hsrc⟩
+        invFun := fun ⟨g, hl, hinc⟩ ↦
+          if h : wiringSegSrc W g = v then
+            ⟨(g, true), h, congrArg W.lineEquiv hl⟩
+          else
+            ⟨(g, false), ((geomEdgeIncident_iff W g v).mp hinc).resolve_left h,
+              congrArg W.lineEquiv hl⟩
+        left_inv := fun ⟨⟨g, b⟩, hsrc, _⟩ ↦ by
+          cases b
+          · have hne : wiringSegSrc W g ≠ v := fun h ↦
+              wiringSegSrc_ne_wiringSegTgt W g (h.trans hsrc.symm)
+            simp [hne]
+          · simp [show wiringSegSrc W g = v from hsrc]
+        right_inv := fun ⟨g, hl, hinc⟩ ↦ by
+          by_cases h : wiringSegSrc W g = v <;> simp [h] }
+    exact (Nat.card_congr e).trans (card_incident_geomEdge_on_line W hpL)
+  · obtain ⟨a, rfl⟩ := W.lineEquiv.surjective L
+    obtain ⟨u, rfl⟩ := W.vertexEquiv.surjective p
+    obtain ⟨v, rfl⟩ := W.vertexEquiv.surjective q
+    have hu : φ (W.vertexEquiv u) = u := W.vertexEquiv.symm_apply_apply u
+    have hv : φ (W.vertexEquiv v) = v := W.vertexEquiv.symm_apply_apply v
+    rw [hu, hv]
+    exact (lineAdj_connected W a hpL hqL).lift id fun x y hxy ↦ by
+      obtain ⟨g, hg, ⟨hx, hy⟩ | ⟨hx, hy⟩⟩ := (lineAdj_iff W a x y).mp hxy
+      · exact ⟨(g, true), congrArg W.lineEquiv hg, hx, hy⟩
+      · exact ⟨(g, false), congrArg W.lineEquiv hg, hy, hx⟩
 
 /-- Non-vacuity witness: `triangleWiringDiagram.arrangement` admits the explicit projective
 surface cellulation `wiringSurfaceModel triangleWiringDiagram`. -/

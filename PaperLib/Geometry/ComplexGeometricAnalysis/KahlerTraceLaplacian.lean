@@ -54,7 +54,7 @@ private lemma ofComplexManifold_constVF {n : ℕ} {U : Opens (Fin n → ℂ)}
 /-- In holomorphic coordinates `U ⊆ ℂⁿ`, `kahlerTrace hσ α z` equals the complex matrix trace
 `((hermMat σ z)⁻¹ * hermMat α z).trace` (which is real since both factors are Hermitian). -/
 theorem kahlerTrace_eq_trace_inv_hermMat_mul {n : ℕ} {U : Opens (Fin n → ℂ)}
-    {σ α : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahler (Fin n → ℂ))
+    {σ α : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (hα : α.Invariant (.ofComplexManifold (Fin n → ℂ) U)) (z : U) :
     ((kahlerTrace hσ α z : ℝ) : ℂ) = ((hermMat σ z)⁻¹ * hermMat α z).trace := by
   let _ := kahlerRiemannianBundle hσ
@@ -185,7 +185,7 @@ theorem kahlerTrace_mpullback_holo {E M E' N : Type*}
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
     [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
-    {σ α : SmoothTwoForm 𝓘(ℝ, E') N} (hσ : σ.IsKahler E')
+    {σ α : SmoothTwoForm 𝓘(ℝ, E') N} (hσ : σ.IsKahlerForm E')
     (hα : α.Invariant (.ofComplexManifold E' N))
     {Ψ : M → N} (hΨ : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ Ψ) (x : M) :
     kahlerTrace (hσ.mpullback_of_isLocalDiffeomorph hΨ)
@@ -258,7 +258,7 @@ theorem kahlerTrace_pos_of_isKahler {E M : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) :
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
     0 < kahlerTrace hσ τ x := by
   let _ := kahlerRiemannianBundle hσ
   obtain ⟨b', -, hb'J, -, -, -⟩ := exists_unitaryBasis_isDiag hσ hn hτ.invariant x
@@ -273,7 +273,7 @@ theorem kahlerTrace_self_eq_finrank {E M : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (x : M) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
     kahlerTrace hσ σ x = (n : ℝ) := by
   let _ := kahlerRiemannianBundle hσ
   obtain ⟨b', -, hb'J, hσ_diag, -, -⟩ := exists_unitaryBasis_isDiag hσ hn hσ.invariant x
@@ -312,7 +312,7 @@ private lemma re_sum_diagonal_mul {n : ℕ} (μ : Fin n → ℝ) (M : Fin n → 
 /-- Derivative of `(H w)⁻¹` at normal coordinates `0` vanishes when `∂H(0) = 0`. -/
 private lemma wirtDel_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (a b c : Fin n) :
     wirtDel (fun w ↦ (extZero (hermMat σ₂) w)⁻¹ a b) 0 c = 0 := by
@@ -327,7 +327,7 @@ private lemma wirtDel_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} 
 /-- Antiholomorphic derivative of `(H w)⁻¹` at normal coordinates `0` vanishes when `∂̄H(0) = 0`. -/
 private lemma wirtDelBar_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (a b c : Fin n) :
     wirtDelBar (fun w ↦ (extZero (hermMat σ₂) w)⁻¹ a b) 0 c = 0 := by
@@ -342,7 +342,7 @@ private lemma wirtDelBar_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ
 /-- Second derivative `∂̄_q ∂_p (H⁻¹)_{a b}(0) = -∂̄_q ∂_p H_{a b}(0)` at normal coordinates `0`. -/
 private lemma wirtDelBar_wirtDel_inv_hermMat_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hH0 : hermMat σ₂ w₀ = 1)
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (a b p q : Fin n) :
@@ -400,7 +400,7 @@ private lemma wirtDelBar_wirtDel_inv_hermMat_at_normal {n : ℕ} {W : Opens (Fin
 /-- First and second Wirtinger derivatives of `Q₂ = kahlerTrace hσ₂ τ₂` at normal coords `0`. -/
 private lemma wirtDel_and_wirtDelBar_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ}
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
@@ -518,7 +518,7 @@ private lemma wirtDel_and_wirtDelBar_kahlerTrace_at_normal {n : ℕ} {W : Opens 
 `hermMat η w₀ = diag(μ)`. -/
 private lemma wirtDelBar_wirtDel_logDet_at_diag {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hη : η.IsKahler (Fin n → ℂ)) {μ : Fin n → ℝ} (hμ_pos : ∀ j, 0 < μ j)
+    (hη : η.IsKahlerForm (Fin n → ℂ)) {μ : Fin n → ℝ} (hμ_pos : ∀ j, 0 < μ j)
     (hη0 : hermMat η w₀ = Matrix.diagonal (fun j ↦ (μ j : ℂ))) (p : Fin n) :
     let g : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat η) w).det.re
     (wirtDelBar (fun w ↦ wirtDel (fun u ↦ (Real.log (g u) : ℂ)) w p) 0 p).re =
@@ -639,7 +639,7 @@ private lemma wirtDelBar_wirtDel_logDet_at_diag {n : ℕ} {W : Opens (Fin n → 
 determinant identity `det H̃ = e^{F₂} det H`. -/
 private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
@@ -657,7 +657,7 @@ private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ
   let gτ : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat τ₂) w).det.re
   let gσ : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat σ₂) w).det.re
   have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
-  have hcd_det (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W) (hη : η.IsKahler (Fin n → ℂ)) :
+  have hcd_det (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W) (hη : η.IsKahlerForm (Fin n → ℂ)) :
       ContDiffAt ℝ 2 (fun u ↦ (Real.log (extZero (hermMat η) u).det.re : ℂ)) 0 := by
     have hdet_cd : ContDiffAt ℝ ∞ (fun u ↦ (extZero (hermMat η) u).det) 0 := by
       have hfun : (fun u ↦ (extZero (hermMat η) u).det) =
@@ -710,7 +710,7 @@ private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ
 /-- **Exact Laplacian identity for `Q₂ = kahlerTrace hσ₂ τ₂` in simultaneous normal coords.** -/
 theorem laplaceBeltrami_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
     (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
@@ -793,7 +793,7 @@ coordinates. -/
 theorem laplaceBeltrami_log_kahlerTrace_ge_at_normal {n : ℕ} (hn_pos : 1 ≤ n)
     {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
-    (hσ₂ : σ₂.IsKahler (Fin n → ℂ)) (hτ₂ : τ₂.IsKahler (Fin n → ℂ))
+    (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))

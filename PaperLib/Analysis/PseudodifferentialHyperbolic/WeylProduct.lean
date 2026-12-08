@@ -6,7 +6,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
-# Weyl Operators, Exact Weyl Products, and Phase-Space Identities
+# Weyl Operators and Exact Weyl Products
 
 This module develops the exact algebraic identities of Weyl quantization needed for the
 Fefferman–Phong lower bound:
@@ -16,16 +16,12 @@ Fefferman–Phong lower bound:
    `(weylOp f u) w = ∫ p, 𝓕 f p * 𝐞 ⟪w + (1/2) y_p, η_p⟫ * u (w + y_p)`
    is a Schwartz function satisfying `∫ x, weylOp f u x * conj(v x) = quadTau (1/2) f u v`.
 2. **Exact Weyl products & sandwiches**: `weylProdLeft`, `weylProdRight`, and `weylSandwich`
-   defined as absolutely convergent Bochner integrals for any Schwartz cutoff `h₁, h₂` and any
+   defined as absolutely convergent Bochner integrals for any Schwartz cutoffs `h₁, h₂` and any
    polynomially bounded measurable symbol `a`, satisfying
-   `quadTau (1/2) a (weylOp f u) (weylOp g v) = quadTau (1/2) (weylSandwich (schwartzConj g) a f)`
+   `quadTau (1/2) a (weylOp f u) (weylOp g v) =`
+   `  quadTau (1/2) (weylSandwich (schwartzConj g) a f) u v`
    and the equivalent position-space formula
    `weylSandwich h₁ a h₂ z = 2^(2n) ∬ h₁ y₁ * h₂ y₂ * a (y₁ + y₂ - z) * 𝐞(2 σ(y₁ - z, y₂ - z))`.
-3. **Exact `Op^W(ζ₀)` identity**: for `schwartzD0 u = (2πi)⁻¹ ∂_{x₀} u`, exact formulas for
-   `quadTau (1/2) e (schwartzD0 u) v`, `quadTau (1/2) e u (schwartzD0 v)`, and
-   `quadTau (1/2) e (schwartzD0 u) (schwartzD0 v)`.
-4. **Exact Fourier-multiplier Wigner formula**: relating `quadTau (1/2) a (M_φ u) (M_φ v)` to an
-   explicit spatial convolution of `a`.
 -/
 
 public section

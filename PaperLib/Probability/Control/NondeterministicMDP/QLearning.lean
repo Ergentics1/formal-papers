@@ -1349,8 +1349,9 @@ private lemma finTwo_attach_sup'_eval (g : Fin 2 → ℝ) :
       (Finset.le_sup' (s := (Finset.univ : Finset (Fin 2)).attach) (fun b ↦ g b.1)
         ((Finset.univ : Finset (Fin 2)).mem_attach ⟨(1 : Fin 2), Finset.mem_univ 1⟩))
 
-/-- Concrete two-state convergence and interval-separation witness on `Fin 2`: under harmonic
-learning rates $\alpha_n = 1 / (n + 1)$, the upper and lower Q-learning iterates converge to
+/-- Concrete two-state convergence and interval-separation witness on `Fin 2`: starting from zero
+initialization under harmonic learning rates $\alpha_n = 1 / (n + 1)$, the deterministic upper
+and lower Q-learning iterates satisfy their Bellman update recurrences, converge to
 $\overline{q}^*$ and $\underline{q}^*$ respectively, and their limiting values strictly separate
 $\underline{q}^*(s, a) < \overline{q}^*(s, a)$ at every enabled state-action pair. -/
 theorem exists_ndMaxAndMinQLearning_tendsto_fin_two :
@@ -1358,6 +1359,13 @@ theorem exists_ndMaxAndMinQLearning_tendsto_fin_two :
       (Δ : Fin 2 → Fin 2 → Finset (Fin 2)) (hΔ : ∀ s, ∀ a ∈ E s, (Δ s a).Nonempty)
       (r : Fin 2 → Fin 2 → ℝ) (hγ₀ : (0 : ℝ) ≤ 1 / 2) (hγ₁ : (1 / 2 : ℝ) < 1)
       (qMax qMin : ℕ → (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ),
+      qMax 0 = 0 ∧ qMin 0 = 0 ∧
+      (∀ n sa, qMax (n + 1) sa =
+        (1 - 1 / ((n : ℝ) + 1)) * qMax n sa +
+          (1 / ((n : ℝ) + 1)) * ndMaxOptQBellmanOp E hE Δ hΔ r (1 / 2) (qMax n) sa) ∧
+      (∀ n sa, qMin (n + 1) sa =
+        (1 - 1 / ((n : ℝ) + 1)) * qMin n sa +
+          (1 / ((n : ℝ) + 1)) * ndMinOptQBellmanOp E hE Δ hΔ r (1 / 2) (qMin n) sa) ∧
       Tendsto qMax atTop (𝓝 (ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁)) ∧
       Tendsto qMin atTop (𝓝 (ndMinOptQValue E hE Δ hΔ r hγ₀ hγ₁)) ∧
       ∀ sa : Σ s : Fin 2, {a : Fin 2 // a ∈ E s},
@@ -1384,6 +1392,14 @@ theorem exists_ndMaxAndMinQLearning_tendsto_fin_two :
   let qMin : ℕ → (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ :=
     Nat.rec (fun _ ↦ 0) (fun n prev sa ↦
       (1 - α n sa) * prev sa + α n sa * ndMinOptQBellmanOp E hE Δ hΔ r (1 / 2) prev sa)
+  have hqMax_rec : ∀ n sa, qMax (n + 1) sa =
+      (1 - 1 / ((n : ℝ) + 1)) * qMax n sa +
+        (1 / ((n : ℝ) + 1)) * ndMaxOptQBellmanOp E hE Δ hΔ r (1 / 2) (qMax n) sa :=
+    fun _ _ ↦ rfl
+  have hqMin_rec : ∀ n sa, qMin (n + 1) sa =
+      (1 - 1 / ((n : ℝ) + 1)) * qMin n sa +
+        (1 / ((n : ℝ) + 1)) * ndMinOptQBellmanOp E hE Δ hΔ r (1 / 2) (qMin n) sa :=
+    fun _ _ ↦ rfl
   have hconvMax : Tendsto qMax atTop (𝓝 (ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁)) :=
     ndMaxQLearning_det_tendsto E hE Δ hΔ r hγ₀ hγ₁ (fun n sa ↦ by simp [qMax])
       hα₀ hα₁ hα_ns (fun _ ↦ tendsto_const_nhds)
@@ -1422,7 +1438,8 @@ theorem exists_ndMaxAndMinQLearning_tendsto_fin_two :
     rw [finTwo_inf'_eval]
     dsimp [qMinStar, r]
     norm_num
-  refine ⟨E, hE, Δ, hΔ, r, hγ₀, hγ₁, qMax, qMin, hconvMax, hconvMin, fun sa ↦ ?_⟩
+  refine ⟨E, hE, Δ, hΔ, r, hγ₀, hγ₁, qMax, qMin, rfl, rfl, hqMax_rec, hqMin_rec,
+    hconvMax, hconvMin, fun sa ↦ ?_⟩
   rw [hqMin_eq, hqMax_eq]
   dsimp [qMinStar, qMaxStar]
   linarith

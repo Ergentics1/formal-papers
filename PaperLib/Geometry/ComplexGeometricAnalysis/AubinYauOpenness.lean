@@ -183,10 +183,10 @@ private lemma exists_chart_complexHessian_bounds {m : ℕ}
 /-- `perturbedChartHerm 𝒜 σ u k ξ` is Hermitian for every `u : ManifoldC2Holder 𝒜 α` on
 `ball (𝒜.center k) (3 * 𝒜.rad k / 4)`. -/
 theorem isHermitian_perturbedChartHerm {m : ℕ}
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
     {b : Basis (Fin (m + 1)) ℂ E} (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1) (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N)
     {ξ : RealModel m} (hξ : ξ ∈ ball (𝒜.center k) (3 * 𝒜.rad k / 4)) :
     (perturbedChartHerm 𝒜 σ u k ξ).IsHermitian := by
@@ -242,10 +242,10 @@ private lemma perturbedChartHerm_sub {m : ℕ}
 /-- Chart-overlap invariance of `log det(H_u) - log det(H_σ)` for any `C²` potential `u` with
 positive definite chart Hessians on `k` and `j`. -/
 private lemma perturbedChartHerm_log_det_ratio_chartIndep {m : ℕ}
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {b : Basis (Fin (m + 1)) ℂ E} (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u)
     {k j : Fin 𝒜.N} {ξ : RealModel m}
     (hξ : ξ ∈ ball (𝒜.center k) (𝒜.rad k))
@@ -304,13 +304,13 @@ private lemma perturbedChartHerm_log_det_ratio_chartIndep {m : ℕ}
 `φ₀`, every `perturbedChartHerm 𝒜 σ u k ξ` satisfies a uniform positive quadratic lower bound
 `lam₀ / 2` on every `3/4`-radius ball. -/
 private lemma exists_ball_perturbedChartHerm_quad_lower {m : ℕ}
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [T2Space M] [Nonempty M]
     {b : Basis (Fin (m + 1)) ℂ E} (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα1 : α ≤ 1)
-    {φ₀ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hτ₀ : (σ.perturbedForm φ₀).IsKahler E) :
+    {φ₀ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hτ₀ : (σ.perturbedForm φ₀).IsKahlerForm E) :
     ∃ (lam₀ ε₀ : ℝ), 0 < lam₀ ∧ 0 < ε₀ ∧
       ∀ (u : ManifoldC2Holder 𝒜 α),
         u ∈ ball (ManifoldC2Holder.ofSmooth (𝒜 := 𝒜) (α := α) φ₀ hα1) ε₀ →
@@ -438,10 +438,10 @@ a small ball around a smooth Kähler potential `φ₀`. -/
 private lemma pair_remainder_bound
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     {φ₀ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
-    (hτ₀ : (σ.perturbedForm φ₀).IsKahler E)
+    (hτ₀ : (σ.perturbedForm φ₀).IsKahlerForm E)
     {lam₀ ε₀ : ℝ} (hlam₀_pos : 0 < lam₀) (hε₀_pos : 0 < ε₀)
     (hball_pos : ∀ u ∈ ball (ManifoldC2Holder.ofSmooth (𝒜 := 𝒜) (α := α) φ₀ hα1.le) ε₀,
       ∀ (k : Fin 𝒜.N), ∀ ξ ∈ ball (𝒜.center k) (3 * 𝒜.rad k / 4),
@@ -1045,15 +1045,15 @@ also admits a smooth solution. -/
 theorem exists_open_nhds_mongeAmpere_solution
     [T2Space M] [CompactSpace M] [ConnectedSpace M]
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     {t₀ : ℝ} {φ₀ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
-    (hτ₀ : (σ.perturbedForm φ₀).IsKahler E)
+    (hτ₀ : (σ.perturbedForm φ₀).IsKahlerForm E)
     (hMA₀ : ∀ x : M, Real.log (mongeAmpereRatio hσ hτ₀ x) = φ₀ x + t₀ * f x) :
     ∃ δ > 0, ∀ t ∈ ball t₀ δ,
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
           ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x := by
   let _ : Nonempty M := ConnectedSpace.toNonempty
   let L := realCoordEquiv b

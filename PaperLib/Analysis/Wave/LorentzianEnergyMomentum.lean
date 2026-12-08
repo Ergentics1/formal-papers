@@ -24,7 +24,8 @@ equivalence, and Tataru's nonlinear null condition on `Fin (n + 1) → ℝ`:
 
 1. **Minkowski and Symmetric Dual Lorentzian Metrics**:
    canonical dual Minkowski metric `TauCeti.minkowskiDual`, principal symbol
-   `TauCeti.principalSymbol`, and cotangent Poisson bracket `TauCeti.symbolPoissonBracket`.
+   `PaperLib.Analysis.Wave.LorentzianEnergyMomentum.principalSymbol`, and cotangent Poisson
+   bracket `TauCeti.symbolPoissonBracket`.
 2. **Divergence-Form Wave Operator and Energy-Momentum Tensor**:
    divergence and non-divergence second-order operators (`TauCeti.divWaveOp`,
    `TauCeti.nonDivWaveOp`), stress-energy tensor `TauCeti.energyMomentumTensor`, contracted
@@ -43,7 +44,8 @@ equivalence, and Tataru's nonlinear null condition on `Fin (n + 1) → ℝ`:
 
 ## Main declarations
 
-* `TauCeti.minkowskiDual`, `TauCeti.principalSymbol`, `TauCeti.symbolPoissonBracket`.
+* `TauCeti.minkowskiDual`, `PaperLib.Analysis.Wave.LorentzianEnergyMomentum.principalSymbol`,
+  `TauCeti.symbolPoissonBracket`.
 * `TauCeti.divWaveOp`, `TauCeti.nonDivWaveOp`, `TauCeti.divWaveOp_eq_nonDivWaveOp`,
   `TauCeti.energyMomentumTensor`, `TauCeti.contractedEnergyDensity`,
   `TauCeti.energyDensitySymbol`, `TauCeti.contractedEnergyDensity_eq_energyDensitySymbol`,
@@ -134,16 +136,35 @@ private lemma sum_minkowskiDual_succ_succ (ξ' : Fin n → ℝ) :
   · intro k _ hkj; simp [minkowskiDual_of_ne (Fin.succ_injective _ |>.ne hkj.symm)]
   · intro hm; exact (hm (Finset.mem_univ _)).elim
 
+end Symbols
+
+end TauCeti
+
+namespace PaperLib.Analysis.Wave.LorentzianEnergyMomentum
+
+variable {n : ℕ}
+
 /-- Principal symbol `p(x, ξ) = ∑ α β, g^{αβ}(x) ξ_α ξ_β` of a second-order operator with dual
 metric coefficients `g`. -/
 def principalSymbol (g : (Fin (n + 1) → ℝ) → Fin (n + 1) → Fin (n + 1) → ℝ)
     (x ξ : Fin (n + 1) → ℝ) : ℝ :=
   ∑ α : Fin (n + 1), ∑ β : Fin (n + 1), g x α β * ξ α * ξ β
 
-/-- Definitional unfolding of `TauCeti.principalSymbol`. -/
+/-- Definitional unfolding of
+`PaperLib.Analysis.Wave.LorentzianEnergyMomentum.principalSymbol`. -/
 theorem principalSymbol_def (g : (Fin (n + 1) → ℝ) → Fin (n + 1) → Fin (n + 1) → ℝ)
     (x ξ : Fin (n + 1) → ℝ) :
     principalSymbol g x ξ = ∑ α : Fin (n + 1), ∑ β : Fin (n + 1), g x α β * ξ α * ξ β := rfl
+
+end PaperLib.Analysis.Wave.LorentzianEnergyMomentum
+
+namespace TauCeti
+
+open PaperLib.Analysis.Wave.LorentzianEnergyMomentum (principalSymbol)
+
+section Symbols
+
+variable {n : ℕ}
 
 @[simp, grind =]
 theorem principalSymbol_zero_right (g : (Fin (n + 1) → ℝ) → Fin (n + 1) → Fin (n + 1) → ℝ)

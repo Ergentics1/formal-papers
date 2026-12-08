@@ -43,8 +43,8 @@ $\sigma \in \mathrm{SL}(2, \mathbb{Z})$, following Kubert and Lang (*Modular Uni
 
 ## Main results
 
-* `ModularForm.eta_add_one`, `ModularForm.exists_eta_sq_smul_eq_mul`: translation and weight-$1$
-  transformation of $\eta(\tau)^2$ on $\mathrm{SL}(2, \mathbb{Z})$.
+* `ModularForm.exists_eta_sq_smul_eq_mul`: weight-$1$ transformation of $\eta(\tau)^2$ on
+  $\mathrm{SL}(2, \mathbb{Z})$.
 * `ModularForm.gammaScaleConj_smul_scaleUpperHalfPlane`,
   `ModularForm.gammaScaleConj_automorphy_eq`: intertwining of level-$L$ scaling with $\Gamma(L)$.
 * `ModularForm.mdifferentiable_etaLevelQuotientSq`, `ModularForm.etaLevelQuotientSq_ne_zero`,
@@ -117,8 +117,8 @@ private lemma sl2zDenom_mul (g h : SL(2, ℤ)) (τ : ℍ) :
   field_simp [hden]
   ring
 
-/-- Translation of Dedekind's eta function by $1$: $\eta(\tau + 1) = e^{\pi i / 12} \eta(\tau)$. -/
-theorem eta_add_one (τ : ℂ) : ModularForm.eta (τ + 1) = cexp (π * I / 12) * ModularForm.eta τ := by
+private lemma eta_add_one (τ : ℂ) :
+    ModularForm.eta (τ + 1) = cexp (π * I / 12) * ModularForm.eta τ := by
   have hq : cexp (2 * π * I * (τ + 1)) = cexp (2 * π * I * τ) := by
     rw [mul_add, mul_one, Complex.exp_add, exp_two_pi_mul_I, mul_one]
   have he : cexp (2 * π * I * (τ + 1) / 24) = cexp (π * I / 12) * cexp (2 * π * I * τ / 24) := by

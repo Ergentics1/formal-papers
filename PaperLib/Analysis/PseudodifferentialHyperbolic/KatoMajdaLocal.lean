@@ -11,14 +11,14 @@ import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Local Existence, Strong `H^s` Continuity, and `C¹` Regularity for Kato–Majda Systems
+# Mollified Solutions, Uniqueness, and Strong `H^s` Continuity for Kato–Majda Systems
 
 This module constructs global-in-`[0, T_unif]` mollified ODE solutions via Picard–Lindelöf
-continuation, establishes weak-plus-energy strong `H^s` convergence, passes to the `ε → 0⁺`
-limit to obtain classical `H^s` solutions of global Kato–Majda systems (with strong right- and
-left-continuity in `H^s` obtained directly via mollified comparison and time reversal), upgrades
-the fundamental theorem of calculus to `H^{s-1}`, proves joint `C¹` regularity of
-`(t, x) ↦ kmRep hs0 (U t) x`, and localizes to open state domains `𝒪 ⊆ ℂ^M`.
+continuation, establishes weak convergence, lower semicontinuity of the weighted `H^s` energy,
+and weak-plus-energy strong `H^s` convergence, and proves uniqueness for bounded and continuous
+`H^s` solutions of global Kato–Majda systems. It then extracts the `ε → 0⁺` limit curve `U`
+with uniform `L²` and intermediate `H^r` (`0 ≤ r < s`) convergence and establishes strong right-
+and left-continuity of `U` in `H^s` via mollified comparison and time reversal.
 -/
 
 open scoped ENNReal NNReal InnerProductSpace FourierTransform ComplexOrder BesselPotentialSpace

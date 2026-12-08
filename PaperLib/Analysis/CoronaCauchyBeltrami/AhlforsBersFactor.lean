@@ -9,16 +9,22 @@ import TauCeti.Analysis.Complex.Conformal.LocalDegree
 # Normalized Beltrami Maps, Inversion at Zero, and Cutoff Factorization
 
 This module develops the global normalization, antipodal inversion, and two-step cutoff
-factorization (`w^μ = w_in ∘ H_out`) for smooth compactly supported Beltrami coefficients,
-yielding two key uniform estimates independent of the support radius `R`:
+factorization (`w^μ = normalize(F_in) ∘ H_out`) for smooth compactly supported Beltrami
+coefficients, yielding two main results independent of the support radius `R`:
 
-1. **Uniform bounds and equicontinuity** (`exists_uniform_bounds_equicontinuous_smoothBeltrami`):
+1. **Two-step cutoff factorization** (`exists_cutoff_factorization`):
+   every `(0, 1)`-normalized smooth compactly supported `k`-Beltrami homeomorphism `w^μ` factors as
+   `w^μ = normalize(F_in) ∘ H_out`, where `H_out = invert(F_out - F_out 0)` has outer coefficient
+   `μ̃` supported in `closedBall 0 2` and `F_in` has a continuous Beltrami coefficient `lam`
+   supported in a fixed ball `closedBall 0 R_in(k, p)` with `‖lam η‖ ≤ ‖μ (H_out.symm η)‖`.
+2. **Uniform bounds and equicontinuity** (`exists_uniform_bounds_equicontinuous_smoothBeltrami`):
    for every `0 ≤ k < 1` and `S ≥ 0`, all `(0, 1)`-normalized smooth compactly supported
    `k`-Beltrami homeomorphisms `w^μ` and their inverses `(w^μ)⁻¹` are uniformly bounded and
    uniformly equicontinuous on `closedBall 0 S`, with constants depending only on `(k, S)`.
-2. **Small-dilatation linear stability** (`exists_linear_bound_smoothBeltrami_small`):
-   for every `S ≥ 0`, there exists `C > 0` such that for all `0 ≤ ε ≤ 1 / 2` and all smooth
-   compactly supported `μ` with `∀ z, ‖μ z‖ ≤ ε`, `‖w^μ z - z‖ ≤ C * ε` on `closedBall 0 S`.
+
+The companion small-dilatation linear stability estimate
+(`exists_linear_bound_smoothBeltrami_small`) is proved from `exists_cutoff_factorization` in
+`PaperLib.Analysis.CoronaCauchyBeltrami.AhlforsBersSmall`.
 -/
 
 @[expose] public section
@@ -796,13 +802,14 @@ theorem exists_cutoff_factorization {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p)
           (hsupp_t : support μ_tilde ⊆ closedBall 0 2)
           (lam : ℂ → ℂ) (hlam : IsGlobalBeltramiCoeff k lam)
           (hsupp_lam : support lam ⊆ closedBall 0 R_in),
-          (∀ ζ, ‖μ_tilde ζ‖ ≤ if ζ = 0 then 0 else ‖μ ζ⁻¹‖) ∧
-          (∀ η, ∃ z, ‖lam η‖ ≤ ‖μ z‖) ∧
           let F_out := principalBeltramiHomeomorph hp2 (by norm_num : (0 : ℝ) ≤ 2)
             hμt hsupp_t hcontr
           let G_out : ℂ ≃ₜ ℂ := F_out.trans (Homeomorph.addRight (-F_out 0))
           let H_out := invertHomeomorphAtZero G_out (by simp [G_out])
           let F_in := principalBeltramiHomeomorph hp2 hR_in.le hlam hsupp_lam hcontr
+          Continuous lam ∧
+          (∀ ζ, ‖μ_tilde ζ‖ ≤ if ζ = 0 then 0 else ‖μ ζ⁻¹‖) ∧
+          (∀ η, ‖lam η‖ ≤ ‖μ (H_out.symm η)‖) ∧
           (∀ ζ, ‖F_out ζ - ζ‖ ≤ M_2) ∧
           (∀ ζ₁ ζ₂, ‖F_out ζ₁ - F_out ζ₂‖ ≤
             ‖ζ₁ - ζ₂‖ + C_up2 * ‖ζ₁ - ζ₂‖ ^ (1 - 2 / (p : ℝ))) ∧
@@ -1155,8 +1162,7 @@ theorem exists_cutoff_factorization {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p)
     rw [w.apply_symm_apply, hfwd, H_out.apply_symm_apply, F_in.apply_symm_apply]
     field_simp [hD_ne]
     ring
-  exact ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, hμt_norm,
-    fun η ↦ ⟨H_out.symm η, hlam_norm η⟩,
+  exact ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, hlam_cont, hμt_norm, hlam_norm,
     hF_out_disp, hF_out_up, hF_out_lo, ⟨hH_out_1_lo, hH_out_1_hi⟩, hfwd, hinv⟩
 
 /-- **Uniform bounds and equicontinuity** for all `(0, 1)`-normalized smooth compactly supported
@@ -1230,7 +1236,7 @@ theorem exists_uniform_bounds_equicontinuous_smoothBeltrami {k : ℝ} (hk : IsBe
         (∀ z, w z = (F_in (H_out z) - F_in 0) / (F_in (H_out 1) - F_in 0)) ∧
         (∀ u, w.symm u = H_out.symm (F_in.symm (F_in 0 + (F_in (H_out 1) - F_in 0) * u))) := by
     intro μ w a hμ hμ_sm ⟨R, hR, hsupp⟩ hw_cd ha hw_deriv hw0 hw1
-    obtain ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, _, _,
+    obtain ⟨μ_tilde, hμt, hsupp_t, lam, hlam, hsupp_lam, _, _, _,
       hF_disp, hF_up, hF_lo, ⟨hH1_lo, hH1_hi⟩, hfwd, hinv⟩ := hfac hR hμ hμ_sm hsupp
     -- Identify `w = normalizedBeltramiHomeomorph hp2 hR hμ hsupp hcontr` by `C¹` uniqueness.
     let w₀ := normalizedBeltramiHomeomorph (p := p) hp2 hR hμ hsupp hcontr

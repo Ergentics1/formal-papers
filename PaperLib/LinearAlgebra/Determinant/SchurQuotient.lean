@@ -17,9 +17,9 @@ import TauCeti.Combinatorics.Young.Diagram
 # Generalized Vandermonde Schur Quotients and Tableau Permutations
 
 Over an arbitrary commutative ring `R`, this module bridges generalized Vandermonde determinants
-`Matrix.genVandermonde` with Jacobi's bialternant formula for Schur polynomials, constructs a full
-symmetric-group action on bounded semistandard Young tableaux via Bender--Knuth involutions, and
-develops closed and recursive tableau-counting formulas from the branching rule:
+`Matrix.genVandermonde` with Jacobi's bialternant formula for Schur polynomials, constructs
+weight-permuting bijections on bounded semistandard Young tableaux via Bender--Knuth involutions,
+and develops closed and recursive tableau-counting formulas from the branching rule:
 
 1. **Reversed beta-numbers and exponent-to-diagram inversion** (`YoungDiagram.betaRev`,
    `YoungDiagram.diagramOfArray`): for a Young diagram `μ` with at most `M` rows, the reversed
@@ -37,12 +37,13 @@ develops closed and recursive tableau-counting formulas from the branching rule:
    classical Vandermonde determinant `(Matrix.vandermonde z).det`. Over a field with pairwise
    distinct nodes `z`, this expresses `eval z (diagramSchurPoly ...)` as the exact determinant
    quotient `(genVandermonde z r).det / (vandermonde z).det`.
-3. **Full permutation action on `TauCeti.BoundedSSYT`** (`TauCeti.BoundedSSYT.benderKnuthEquiv`,
-   `TauCeti.BoundedSSYT.permEquiv`, `TauCeti.BoundedSSYT.weight_permEquiv`): generating
-   `Equiv.Perm (Fin N)` by adjacent transpositions (`Equiv.Perm.mclosure_swap_castSucc_succ`)
-   lifts any permutation `τ` of the alphabet `Fin N` to a bijection `TauCeti.BoundedSSYT N μ ≃
-   TauCeti.BoundedSSYT N μ` transporting weights by `(permEquiv N μ τ T).weight i = T.weight
-   (τ⁻¹ i)` and preserving weight-fiber cardinalities.
+3. **Weight-permuting bijections on `TauCeti.BoundedSSYT`**
+   (`TauCeti.BoundedSSYT.benderKnuthEquiv`, `TauCeti.BoundedSSYT.permEquiv`,
+   `TauCeti.BoundedSSYT.weight_permEquiv`): generating `Equiv.Perm (Fin N)` by adjacent
+   transpositions (`Equiv.Perm.mclosure_swap_castSucc_succ`) associates to any permutation `τ` of
+   the alphabet `Fin N` a bijection `TauCeti.BoundedSSYT N μ ≃ TauCeti.BoundedSSYT N μ`
+   transporting weights by `(permEquiv N μ τ T).weight i = T.weight (τ⁻¹ i)` and preserving
+   weight-fiber cardinalities.
 4. **Branching-rule tableau cardinalities**
    (`TauCeti.BoundedSSYT.card_eq_eval_one_diagramSchurPoly`,
    `TauCeti.BoundedSSYT.card_of_colLen_le_one`, `TauCeti.BoundedSSYT.card_of_rowLen_le_one`):
@@ -456,7 +457,7 @@ end Matrix
 
 namespace TauCeti.BoundedSSYT
 
-/-! ### 3. Symmetric group action on `TauCeti.BoundedSSYT` via Bender--Knuth -/
+/-! ### 3. Weight-permuting bijections on `TauCeti.BoundedSSYT` via Bender--Knuth -/
 
 /-- A single Bender--Knuth involution packaged as a permutation of `BoundedSSYT N μ`. -/
 def benderKnuthEquiv (N : ℕ) (μ : YoungDiagram) {a b : Fin N} (hab : (b : ℕ) = (a : ℕ) + 1) :
@@ -519,8 +520,8 @@ private lemma weight_list_prod_benderKnuth {M : ℕ} (μ : YoungDiagram) (l : Li
       mul_inv_rev, Equiv.swap_inv]
     rw [weight_benderKnuthEquiv, ih]
 
-/-- Lift of a permutation `τ : Equiv.Perm (Fin N)` to a bijection
-`Equiv.Perm (BoundedSSYT N μ)` constructed by factoring `τ` as a product of adjacent
+/-- A bijection `Equiv.Perm (BoundedSSYT N μ)` associated to a permutation
+`τ : Equiv.Perm (Fin N)`, constructed by choosing a factorization of `τ` into adjacent
 transpositions (`Equiv.Perm.mclosure_swap_castSucc_succ`) and composing the corresponding
 Bender--Knuth involutions. -/
 noncomputable def permEquiv (N : ℕ) (μ : YoungDiagram) (τ : Equiv.Perm (Fin N)) :
@@ -536,7 +537,7 @@ noncomputable def permEquiv (N : ℕ) (μ : YoungDiagram) (τ : Equiv.Perm (Fin 
 theorem permEquiv_zero (μ : YoungDiagram) (τ : Equiv.Perm (Fin 0)) :
     permEquiv 0 μ τ = 1 := (rfl)
 
-/-- **Weight equivariance of the Bender--Knuth permutation action**: applying
+/-- **Weight transport of `TauCeti.BoundedSSYT.permEquiv`**: applying
 `TauCeti.BoundedSSYT.permEquiv` at `τ` transports the weight vector by `τ`, i.e.,
 `(permEquiv N μ τ T).weight i = T.weight (τ⁻¹ i)`. -/
 theorem weight_permEquiv {N : ℕ} {μ : YoungDiagram} (T : BoundedSSYT N μ)
@@ -548,7 +549,7 @@ theorem weight_permEquiv {N : ℕ} {μ : YoungDiagram} (T : BoundedSSYT N μ)
     rw [permEquiv, weight_list_prod_benderKnuth,
       Classical.choose_spec (exists_list_swap_prod_eq τ)]
 
-/-- Weight equivariance of the inverse bijection `(permEquiv N μ τ).symm`:
+/-- Weight transport of the inverse bijection `(permEquiv N μ τ).symm`:
 `((permEquiv N μ τ).symm T).weight i = T.weight (τ i)`. -/
 theorem weight_permEquiv_symm {N : ℕ} {μ : YoungDiagram} (T : BoundedSSYT N μ)
     (τ : Equiv.Perm (Fin N)) (i : Fin N) :

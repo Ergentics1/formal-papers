@@ -749,7 +749,7 @@ theorem roots_charpoly_bipartiteBlock_constMatrix_kronecker
   have hcnt : R.count 0 =
       Fintype.card α * Fintype.card m + Fintype.card β * Fintype.card n - 2 * B.rank := by
     rw [count_zero_roots_charpoly_bipartiteBlock, Fintype.card_prod, Fintype.card_prod,
-      rank_kronecker, rank_constMatrix hc₀.ne', one_mul]
+      PaperLib.LinearAlgebra.Matrix.rank_kronecker, rank_constMatrix hc₀.ne', one_mul]
   change R = _
   rw [hsplit, hcnt, roots_charpoly_bipartiteBlock_constMatrix_kronecker_filter_ne_zero hc₀ B]
 

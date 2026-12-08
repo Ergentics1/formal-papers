@@ -20,7 +20,7 @@ Theory (under standard Lean axioms) of degree-sequence equivalence (`SimpleGraph
 internal degree sequences of finite trees (`SimpleGraph.IsInternalDegSeq`,
 `SimpleGraph.HasInternalDegSeq`), crossing kernels (`SimpleGraph.IsCrossingKernel`,
 `SimpleGraph.IsStrictCrossingKernel`), and tree-preserving edge switches (`SimpleGraph.treeSwitch`)
-preserving `IsTree`, degrees, `SameDegreeSeq`, and `HasInternalDegSeq`, with `edgeWeightSum` and
+preserving `IsTree`, degrees, `SameDegreeSeq`, and `HasInternalDegSeq`, with `symEdgeWeightSum` and
 `edgeDegreeSum` balance identities, crossing-kernel monotonicity, and concrete witnesses.
 
 ## Main declarations
@@ -833,8 +833,8 @@ theorem edgeWeightSum_treeSwitch_add {T : SimpleGraph V} [DecidableRel T.Adj] {x
     [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y) (hxu : T.Adj x u)
     (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) (φ : V → V → ℝ) (hφ : ∀ a b, φ a b = φ b a) :
-    (T.treeSwitch x y u v).edgeWeightSum φ hφ + (φ x u + φ y v) =
-      T.edgeWeightSum φ hφ + (φ x v + φ y u) := by
+    (T.treeSwitch x y u v).symEdgeWeightSum φ hφ + (φ x u + φ y v) =
+      T.symEdgeWeightSum φ hφ + (φ x v + φ y u) := by
   classical
   have hs : hT.Switchable x y u v := ⟨hxy, hxu, hu, hyv, hv⟩
   let g : Sym2 V → ℝ := Sym2.lift ⟨φ, hφ⟩
@@ -842,7 +842,7 @@ theorem edgeWeightSum_treeSwitch_add {T : SimpleGraph V} [DecidableRel T.Adj] {x
   have hmem_xu : s(x, u) ∈ T.edgeFinset := T.mem_edgeFinset.mpr hxu
   have hmem_yv : s(y, v) ∈ T.edgeFinset.erase s(x, u) :=
     Finset.mem_erase.mpr ⟨hs.pair_ne_pair.symm, T.mem_edgeFinset.mpr hyv⟩
-  have hsum_T : T.edgeWeightSum φ hφ = g s(x, u) + g s(y, v) + ∑ e ∈ R, g e := by
+  have hsum_T : T.symEdgeWeightSum φ hφ = g s(x, u) + g s(y, v) + ∑ e ∈ R, g e := by
     rw [edgeWeightSum_def, ← Finset.add_sum_erase T.edgeFinset g hmem_xu,
       ← Finset.add_sum_erase (T.edgeFinset.erase s(x, u)) g hmem_yv]; ring
   have hxv_not : s(x, v) ∉ R := fun h ↦
@@ -850,7 +850,7 @@ theorem edgeWeightSum_treeSwitch_add {T : SimpleGraph V} [DecidableRel T.Adj] {x
   have hyu_not : s(y, u) ∉ insert s(x, v) R := by
     rw [Finset.mem_insert, not_or]; exact ⟨hs.new_pair_ne.symm, fun h ↦ hs.not_adj_right
       (T.mem_edgeFinset.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h)))⟩
-  have hsum_T' : (T.treeSwitch x y u v).edgeWeightSum φ hφ =
+  have hsum_T' : (T.treeSwitch x y u v).symEdgeWeightSum φ hφ =
       g s(x, v) + g s(y, u) + ∑ e ∈ R, g e := by
     rw [edgeWeightSum_def, edgeFinset_treeSwitch hs, Finset.sum_insert hyu_not,
       Finset.sum_insert hxv_not]
@@ -864,7 +864,7 @@ theorem edgeWeightSum_treeSwitch {T : SimpleGraph V} [DecidableRel T.Adj] {x y u
     [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y) (hxu : T.Adj x u)
     (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) (φ : V → V → ℝ) (hφ : ∀ a b, φ a b = φ b a) :
-    (T.treeSwitch x y u v).edgeWeightSum φ hφ - T.edgeWeightSum φ hφ =
+    (T.treeSwitch x y u v).symEdgeWeightSum φ hφ - T.symEdgeWeightSum φ hφ =
       φ x v + φ y u - (φ x u + φ y v) := by
   linarith [edgeWeightSum_treeSwitch_add hT hxy hxu hu hyv hv φ hφ]
 
@@ -877,7 +877,7 @@ theorem edgeDegreeSum_treeSwitch {T : SimpleGraph V} [DecidableRel T.Adj] {x y u
         (f (T.degree x) (T.degree u) + f (T.degree y) (T.degree v)) =
       T.edgeDegreeSum f hf + (f (T.degree x) (T.degree v) + f (T.degree y) (T.degree u)) := by
   have hdeg := degree_treeSwitch hT hxy hxu hu hyv hv
-  have hcongr : (T.treeSwitch x y u v).edgeDegreeSum f hf = (T.treeSwitch x y u v).edgeWeightSum
+  have hcongr : (T.treeSwitch x y u v).edgeDegreeSum f hf = (T.treeSwitch x y u v).symEdgeWeightSum
       (fun a b ↦ f (T.degree a) (T.degree b)) (fun _ _ ↦ hf _ _) := by
     rw [edgeDegreeSum_def]
     exact (T.treeSwitch x y u v).edgeWeightSum_congr _ _ fun a b _ ↦ by rw [hdeg a, hdeg b]
@@ -921,47 +921,49 @@ theorem edgeDegreeSum_treeSwitch_lt_edgeDegreeSum {T : SimpleGraph V} [Decidable
     (T.treeSwitch x y u v).edgeDegreeSum f hf.symm < T.edgeDegreeSum f hf.symm := by
   linarith [edgeDegreeSum_treeSwitch hT hxy hxu hu hyv hv f hf.symm, hf.strictCrossing hdx hdv]
 
-/-- Crossing-kernel monotonicity (nondecreasing) for vertex-weighted `edgeWeightSum`. -/
+/-- Crossing-kernel monotonicity (nondecreasing) for vertex-weighted `symEdgeWeightSum`. -/
 theorem edgeWeightSum_le_edgeWeightSum_treeSwitch {T : SimpleGraph V} [DecidableRel T.Adj]
     {x y u v : V} [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y)
     (hxu : T.Adj x u) (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f)
     (w : V → ℕ) (hwx : w y ≤ w x) (hwu : w u ≤ w v) :
-    T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-      (T.treeSwitch x y u v).edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+    T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+      (T.treeSwitch x y u v).symEdgeWeightSum
+        (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   linarith [edgeWeightSum_treeSwitch hT hxy hxu hu hyv hv
     (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _), hf.crossing hwx hwu]
 
-/-- Crossing-kernel monotonicity (nonincreasing) for vertex-weighted `edgeWeightSum`. -/
+/-- Crossing-kernel monotonicity (nonincreasing) for vertex-weighted `symEdgeWeightSum`. -/
 theorem edgeWeightSum_treeSwitch_le_edgeWeightSum {T : SimpleGraph V} [DecidableRel T.Adj]
     {x y u v : V} [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y)
     (hxu : T.Adj x u) (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f)
     (w : V → ℕ) (hwx : w y ≤ w x) (hwv : w v ≤ w u) :
-    (T.treeSwitch x y u v).edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-      T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+    (T.treeSwitch x y u v).symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+      T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   linarith [edgeWeightSum_treeSwitch hT hxy hxu hu hyv hv
     (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _), hf.crossing hwx hwv]
 
-/-- Strict crossing-kernel monotonicity (increasing) for vertex-weighted `edgeWeightSum`. -/
+/-- Strict crossing-kernel monotonicity (increasing) for vertex-weighted `symEdgeWeightSum`. -/
 theorem edgeWeightSum_lt_edgeWeightSum_treeSwitch {T : SimpleGraph V} [DecidableRel T.Adj]
     {x y u v : V} [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y)
     (hxu : T.Adj x u) (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) {f : ℕ → ℕ → ℝ} (hf : IsStrictCrossingKernel f)
     (w : V → ℕ) (hwx : w y < w x) (hwu : w u < w v) :
-    T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) <
-      (T.treeSwitch x y u v).edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+    T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) <
+      (T.treeSwitch x y u v).symEdgeWeightSum
+        (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   linarith [edgeWeightSum_treeSwitch hT hxy hxu hu hyv hv
     (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _), hf.strictCrossing hwx hwu]
 
-/-- Strict crossing-kernel monotonicity (decreasing) for vertex-weighted `edgeWeightSum`. -/
+/-- Strict crossing-kernel monotonicity (decreasing) for vertex-weighted `symEdgeWeightSum`. -/
 theorem edgeWeightSum_treeSwitch_lt_edgeWeightSum {T : SimpleGraph V} [DecidableRel T.Adj]
     {x y u v : V} [DecidableRel (T.treeSwitch x y u v).Adj] (hT : T.IsTree) (hxy : x ≠ y)
     (hxu : T.Adj x u) (hu : u ∉ (hT.uniquePath x y).support) (hyv : T.Adj y v)
     (hv : v ∉ (hT.uniquePath x y).support) {f : ℕ → ℕ → ℝ} (hf : IsStrictCrossingKernel f)
     (w : V → ℕ) (hwx : w y < w x) (hwv : w v < w u) :
-    (T.treeSwitch x y u v).edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) <
-      T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+    (T.treeSwitch x y u v).symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) <
+      T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   linarith [edgeWeightSum_treeSwitch hT hxy hxu hu hyv hv
     (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _), hf.strictCrossing hwx hwv]
 end FiniteTreeSwitch

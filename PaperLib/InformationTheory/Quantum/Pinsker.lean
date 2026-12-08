@@ -384,7 +384,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 /-- For a Hermitian matrix `A`, its Schatten-1 norm equals `∑ i, |hA.eigenvalues i|`. -/
 theorem IsHermitian.schattenNorm_one_eq_sum_abs_eigenvalues {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) : schattenNorm 1 A = ∑ i : n, |hA.eigenvalues i| := by
-  rw [schattenNorm_one, ← traceNorm_eq_sum_singularValues, hA.traceNorm_eq_sum_abs_eigenvalues]
+  rw [schattenNorm_one, ← traceNorm_eq_sum_singularValues, hA.kyFanTraceNorm_eq_sum_abs_eigenvalues]
 
 /-- **Quantum Pinsker's inequality (positive definite case)**: for positive definite density
 matrices `ρ` and `σ`, `(1 / 2) * ‖ρ - σ‖₁^2 ≤ Re Tr(ρ (log ρ - log σ))`. -/

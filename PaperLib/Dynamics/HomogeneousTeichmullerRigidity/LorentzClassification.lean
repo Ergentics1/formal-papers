@@ -904,7 +904,8 @@ theorem isParabolic_iff_exists_conj_similarity {g : OrthochronousLorentz (WithLp
   rw [← isParabolic_conj h g, hconj]
   refine ⟨fun q hq ↦ ?_, by simp⟩
   let p := hyperboloidToUpperHalfSpace q
-  have hp_fix : UpperHalfSpace.similarity 1 one_pos A b p = p := cayleyHomeomorph.injective <| by
+  have hp_fix : UpperHalfSpace.similarity 1 one_pos A b p = p :=
+    PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.injective <| by
     change cayleyToHyperboloid _ = cayleyToHyperboloid _
     rw [cayleyToHyperboloid_similarity, cayley_hyperboloidToUpperHalfSpace, hq]
   have hAx : A (p : WithLp 2 (E × ℝ)).fst + b = (p : WithLp 2 (E × ℝ)).fst := by
@@ -930,7 +931,7 @@ theorem isLoxodromic_iff_exists_conj_similarity {g : OrthochronousLorentz (WithL
   refine ⟨fun q hq ↦ ?_, by simp [abs_of_pos hℓ, hℓ]⟩
   let p := hyperboloidToUpperHalfSpace q
   have hp_fix : UpperHalfSpace.similarity (Real.exp ℓ) (Real.exp_pos ℓ) A 0 p = p :=
-    cayleyHomeomorph.injective <| by
+    PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.injective <| by
       change cayleyToHyperboloid _ = cayleyToHyperboloid _
       rw [cayleyToHyperboloid_similarity, cayley_hyperboloidToUpperHalfSpace, hq]
   have hht := congrArg UpperHalfSpace.height hp_fix

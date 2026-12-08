@@ -734,7 +734,7 @@ theorem eq_add_infDist_smul_inwardNormal {n : ℕ} {hn : 0 < n}
     · exact h1
     · exfalso
       have hout := (TauCeti.PDE.isBoundaryOutwardNormal_iff.mp
-        (TauCeti.PDE.isBoundaryOutwardNormal_c1OutwardNormal hΩ.isC11Domain.isC1Domain)).2 p hp
+        (TauCeti.PDE.isBoundaryOutwardNormal_c1OutwardNormal hΩ.isC11Domain.isC1Domain)).2.1 p hp
       obtain ⟨ε, hε, hε_spec⟩ := hout
       set t : ℝ := min (Metric.infDist x (frontier Ω) / 2) (ε / 2)
       have ht_pos : 0 < t := lt_min (half_pos hd_pos) (half_pos hε)

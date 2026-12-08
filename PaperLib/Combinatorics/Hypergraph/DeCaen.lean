@@ -11,7 +11,7 @@ import Mathlib.Algebra.Order.Chebyshev
 /-!
 # Hypergraph Independence Number, Clique-Complement Duality, and de Caen's Bound
 
-This module develops the strong independence number across both set-based hypergraphs
+This module develops the weak independence number across both set-based hypergraphs
 (`Hypergraph.indepNum`) and finite `r`-uniform set-system hypergraphs
 (`TauCeti.UniformHypergraph.indepNum`), establishes Gallai's transversal identity, connected
 component additivity, and uniform component lower bounds on `Hypergraph V`, proves the carrier
@@ -23,12 +23,12 @@ together with the exact benchmark `singleTuranNumber (complete 3 (Fin 4)) 6 = 14
 ## Main declarations
 
 - `Hypergraph.indepNum`, `Hypergraph.indepNum_add_vertexCoverNum_eq_order`,
-  `Hypergraph.indepNum_eq_sum_components_induce`: strong independence number on `Hypergraph V`,
+  `Hypergraph.indepNum_eq_sum_components_induce`: weak independence number on `Hypergraph V`,
   attainment on finite vertex sets with nonempty hyperedges, Gallai's identity
   `α(H) + τ(H) = |V(H)|`, connected-component additivity, and `r`-uniform component lower bounds.
 - `TauCeti.UniformHypergraph.indepNum`, `TauCeti.UniformHypergraph.toHypergraph_indepNum`,
   `TauCeti.UniformHypergraph.not_embeds_complete_iff_forall_card_eq_exists_subset_compl`,
-  `TauCeti.UniformHypergraph.not_embeds_complete_iff_compl_indepNum_lt`: finite strong independence
+  `TauCeti.UniformHypergraph.not_embeds_complete_iff_compl_indepNum_lt`: finite independence
   number on `TauCeti.UniformHypergraph r V`, agreement with `H.toHypergraph.indepNum`, and
   clique-complement duality characterizing `K_k^{(r)}`-freeness via `H.compl.indepNum < k`.
 - `TauCeti.UniformHypergraph.cliqueFinset`,
@@ -58,36 +58,36 @@ section IndepNum
 
 variable {V : Type*}
 
-/-- The *strong independence number* `α(H) : ℕ` of a set-based hypergraph `H`: the supremum of
-`I.ncard` over all strong independent subsets `I ⊆ V(H)` (defaulting to `0` when the set of
-cardinalities is empty or unbounded). -/
+/-- The *weak independence number* (or *independence number*) `α(H) : ℕ` of a set-based hypergraph
+`H`: the supremum of `I.ncard` over all weak independent subsets `I ⊆ V(H)` (defaulting to `0`
+when the set of cardinalities is empty or unbounded). -/
 noncomputable def indepNum (H : Hypergraph V) : ℕ :=
-  sSup {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsStrongIndep I ∧ I.ncard = c}
+  sSup {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsWeakIndep I ∧ I.ncard = c}
 
 /-- Definitional unfolding of `Hypergraph.indepNum`. -/
 lemma indepNum_def (H : Hypergraph V) :
-    H.indepNum = sSup {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsStrongIndep I ∧ I.ncard = c} := rfl
+    H.indepNum = sSup {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsWeakIndep I ∧ I.ncard = c} := rfl
 
-/-- The empty set `∅` is a strong independent set of `H` if and only if `H` has nonempty
+/-- The empty set `∅` is a weak independent set of `H` if and only if `H` has nonempty
 hyperedges. -/
 @[simp, grind =]
-theorem isStrongIndep_empty_iff_hasNonemptyEdges (H : Hypergraph V) :
-    H.IsStrongIndep ∅ ↔ H.HasNonemptyEdges := by
-  rw [isStrongIndep_iff, hasNonemptyEdges_def]
+theorem isWeakIndep_empty_iff_hasNonemptyEdges (H : Hypergraph V) :
+    H.IsWeakIndep ∅ ↔ H.HasNonemptyEdges := by
+  rw [isWeakIndep_iff, hasNonemptyEdges_def]
   refine forall₂_congr fun e _ ↦ ?_
   rw [Set.subset_empty_iff, Set.nonempty_iff_ne_empty]
 
-/-- When `H` has nonempty hyperedges, `∅` is a strong independent set of `H`. -/
-theorem HasNonemptyEdges.isStrongIndep_empty {H : Hypergraph V} (hne : H.HasNonemptyEdges) :
-    H.IsStrongIndep ∅ :=
-  H.isStrongIndep_empty_iff_hasNonemptyEdges.mpr hne
+/-- When `H` has nonempty hyperedges, `∅` is a weak independent set of `H`. -/
+theorem HasNonemptyEdges.isWeakIndep_empty {H : Hypergraph V} (hne : H.HasNonemptyEdges) :
+    H.IsWeakIndep ∅ :=
+  H.isWeakIndep_empty_iff_hasNonemptyEdges.mpr hne
 
 /-- The empty hypergraph `⊥` has independence number `0`. -/
 @[simp]
 theorem bot_indepNum : (⊥ : Hypergraph V).indepNum = 0 := by
   rw [indepNum_def]
   refine le_antisymm
-    (csSup_le ⟨0, ∅, Set.empty_subset _, bot_isStrongIndep ∅, Set.ncard_empty V⟩ ?_)
+    (csSup_le ⟨0, ∅, Set.empty_subset _, bot_isWeakIndep ∅, Set.ncard_empty V⟩ ?_)
     (Nat.zero_le _)
   rintro _ ⟨I, hI, _, rfl⟩
   rw [Set.subset_empty_iff.mp hI, Set.ncard_empty]
@@ -99,52 +99,52 @@ theorem trivialOn_indepNum {s : Set V} (hs : s.Finite) :
     (trivialOn s).indepNum = s.ncard := by
   rw [indepNum_def]
   have hbdd : BddAbove {c : ℕ | ∃ I : Set V,
-      I ⊆ V(trivialOn s) ∧ (trivialOn s).IsStrongIndep I ∧ I.ncard = c} :=
+      I ⊆ V(trivialOn s) ∧ (trivialOn s).IsWeakIndep I ∧ I.ncard = c} :=
     ⟨s.ncard, fun _ ⟨I, hI, _, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hI hs⟩
-  refine le_antisymm ?_ (le_csSup hbdd ⟨s, Set.Subset.rfl, trivialOn_isStrongIndep s s, rfl⟩)
-  exact csSup_le ⟨s.ncard, s, Set.Subset.rfl, trivialOn_isStrongIndep s s, rfl⟩
+  refine le_antisymm ?_ (le_csSup hbdd ⟨s, Set.Subset.rfl, trivialOn_isWeakIndep s s, rfl⟩)
+  exact csSup_le ⟨s.ncard, s, Set.Subset.rfl, trivialOn_isWeakIndep s s, rfl⟩
     fun _ ⟨I, hI, _, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hI hs
 
 /-- When `V(H)` is finite, `H.indepNum ≤ H.order`. -/
 theorem indepNum_le_order {H : Hypergraph V} (hV : V(H).Finite) :
     H.indepNum ≤ H.order := by
   rw [indepNum_def, order_def]
-  set S : Set ℕ := {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsStrongIndep I ∧ I.ncard = c}
+  set S : Set ℕ := {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsWeakIndep I ∧ I.ncard = c}
   rcases S.eq_empty_or_nonempty with hS | hS
   · simp [hS]
   · exact csSup_le hS fun _ ⟨I, hIV, _, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hIV hV
 
-/-- When `V(H)` is finite, every strong independent subset `I ⊆ V(H)` satisfies
+/-- When `V(H)` is finite, every weak independent subset `I ⊆ V(H)` satisfies
 `I.ncard ≤ H.indepNum`. -/
-theorem ncard_le_indepNum_of_isStrongIndep {H : Hypergraph V} {I : Set V} (hV : V(H).Finite)
-    (hIV : I ⊆ V(H)) (hI : H.IsStrongIndep I) :
+theorem ncard_le_indepNum_of_isWeakIndep {H : Hypergraph V} {I : Set V} (hV : V(H).Finite)
+    (hIV : I ⊆ V(H)) (hI : H.IsWeakIndep I) :
     I.ncard ≤ H.indepNum := by
   rw [indepNum_def]
   exact le_csSup ⟨V(H).ncard, fun _ ⟨J, hJV, _, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hJV hV⟩
     ⟨I, hIV, hI, rfl⟩
 
-/-- When `V(H)` is finite, every strong independent set `I : Set V` satisfies
+/-- When `V(H)` is finite, every weak independent set `I : Set V` satisfies
 `(I ∩ V(H)).ncard ≤ H.indepNum`. -/
-theorem ncard_inter_vertexSet_le_indepNum_of_isStrongIndep {H : Hypergraph V} {I : Set V}
-    (hV : V(H).Finite) (hI : H.IsStrongIndep I) :
+theorem ncard_inter_vertexSet_le_indepNum_of_isWeakIndep {H : Hypergraph V} {I : Set V}
+    (hV : V(H).Finite) (hI : H.IsWeakIndep I) :
     (I ∩ V(H)).ncard ≤ H.indepNum :=
-  H.ncard_le_indepNum_of_isStrongIndep hV Set.inter_subset_right
+  H.ncard_le_indepNum_of_isWeakIndep hV Set.inter_subset_right
     (hI.anti Set.inter_subset_left)
 
-/-- When `V(H)` is finite and `H` has nonempty hyperedges, there exists a strong independent subset
+/-- When `V(H)` is finite and `H` has nonempty hyperedges, there exists a weak independent subset
 `I ⊆ V(H)` attaining `I.ncard = H.indepNum`. -/
-theorem exists_isStrongIndep_ncard_eq_indepNum {H : Hypergraph V} (hV : V(H).Finite)
+theorem exists_isWeakIndep_ncard_eq_indepNum {H : Hypergraph V} (hV : V(H).Finite)
     (hne : H.HasNonemptyEdges) :
-    ∃ I : Set V, I ⊆ V(H) ∧ H.IsStrongIndep I ∧ I.ncard = H.indepNum :=
-  Nat.sSup_mem (s := {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsStrongIndep I ∧ I.ncard = c})
-    ⟨0, ∅, Set.empty_subset _, hne.isStrongIndep_empty, Set.ncard_empty V⟩
+    ∃ I : Set V, I ⊆ V(H) ∧ H.IsWeakIndep I ∧ I.ncard = H.indepNum :=
+  Nat.sSup_mem (s := {c : ℕ | ∃ I : Set V, I ⊆ V(H) ∧ H.IsWeakIndep I ∧ I.ncard = c})
+    ⟨0, ∅, Set.empty_subset _, hne.isWeakIndep_empty, Set.ncard_empty V⟩
     ⟨V(H).ncard, fun _ ⟨_, hJV, _, hc⟩ ↦ hc ▸ Set.ncard_le_ncard hJV hV⟩
 
-/-- For every `T : Set V`, `V(H) \ T` is a strong independent set of `H` if and only if `T` is a
+/-- For every `T : Set V`, `V(H) \ T` is a weak independent set of `H` if and only if `T` is a
 vertex cover of `H`. -/
-theorem isStrongIndep_sdiff_iff_isVertexCover (H : Hypergraph V) (T : Set V) :
-    H.IsStrongIndep (V(H) \ T) ↔ H.IsVertexCover T := by
-  rw [← H.isVertexCover_compl_iff_isStrongIndep, isVertexCover_iff, isVertexCover_iff]
+theorem isWeakIndep_sdiff_iff_isVertexCover (H : Hypergraph V) (T : Set V) :
+    H.IsWeakIndep (V(H) \ T) ↔ H.IsVertexCover T := by
+  rw [← H.isVertexCover_compl_iff_isWeakIndep, isVertexCover_iff, isVertexCover_iff]
   refine forall₂_congr fun e he ↦ ?_
   have heq : e ∩ (V(H) \ T)ᶜ = e ∩ T := by
     ext x
@@ -153,11 +153,11 @@ theorem isStrongIndep_sdiff_iff_isVertexCover (H : Hypergraph V) (T : Set V) :
       fun ⟨hxe, hxT⟩ ↦ ⟨hxe, fun _ ↦ hxT⟩⟩
   rw [heq]
 
-/-- For `I ⊆ V(H)`, `V(H) \ I` is a vertex cover of `H` if and only if `I` is a strong independent
+/-- For `I ⊆ V(H)`, `V(H) \ I` is a vertex cover of `H` if and only if `I` is a weak independent
 set of `H`. -/
-theorem isVertexCover_sdiff_iff_isStrongIndep {H : Hypergraph V} {I : Set V} (hIV : I ⊆ V(H)) :
-    H.IsVertexCover (V(H) \ I) ↔ H.IsStrongIndep I := by
-  rw [← H.isStrongIndep_sdiff_iff_isVertexCover, Set.sdiff_sdiff_right_self,
+theorem isVertexCover_sdiff_iff_isWeakIndep {H : Hypergraph V} {I : Set V} (hIV : I ⊆ V(H)) :
+    H.IsVertexCover (V(H) \ I) ↔ H.IsWeakIndep I := by
+  rw [← H.isWeakIndep_sdiff_iff_isVertexCover, Set.sdiff_sdiff_right_self,
     Set.inter_eq_self_of_subset_right hIV]
 
 /-- When `V(H)` is finite and `H` has nonempty hyperedges, the extended vertex-cover number equals
@@ -166,8 +166,8 @@ theorem vertexCoverNum_eq_sub_indepNum {H : Hypergraph V} (hV : V(H).Finite)
     (hne : H.HasNonemptyEdges) :
     H.vertexCoverNum = ((H.order - H.indepNum : ℕ) : ℕ∞) := by
   refine le_antisymm ?_ ?_
-  · obtain ⟨I, hIV, hI, hIcard⟩ := H.exists_isStrongIndep_ncard_eq_indepNum hV hne
-    have hcov : H.IsVertexCover (V(H) \ I) := (H.isVertexCover_sdiff_iff_isStrongIndep hIV).mpr hI
+  · obtain ⟨I, hIV, hI, hIcard⟩ := H.exists_isWeakIndep_ncard_eq_indepNum hV hne
+    have hcov : H.IsVertexCover (V(H) \ I) := (H.isVertexCover_sdiff_iff_isWeakIndep hIV).mpr hI
     have hfin : (V(H) \ I).Finite := hV.sdiff
     have hadd : (V(H) \ I).ncard + I.ncard = H.order := by
       rw [order_def]
@@ -181,10 +181,10 @@ theorem vertexCoverNum_eq_sub_indepNum {H : Hypergraph V} (hV : V(H).Finite)
     rintro _ ⟨T, hT, rfl⟩
     let T' : Set V := T ∩ V(H)
     have hT'fin : T'.Finite := hV.subset Set.inter_subset_right
-    have hI' : H.IsStrongIndep (V(H) \ T') :=
-      (H.isStrongIndep_sdiff_iff_isVertexCover T').mpr hT.inter_vertexSet
+    have hI' : H.IsWeakIndep (V(H) \ T') :=
+      (H.isWeakIndep_sdiff_iff_isVertexCover T').mpr hT.inter_vertexSet
     have hle : (V(H) \ T').ncard ≤ H.indepNum :=
-      H.ncard_le_indepNum_of_isStrongIndep hV Set.sdiff_subset hI'
+      H.ncard_le_indepNum_of_isWeakIndep hV Set.sdiff_subset hI'
     have hadd : (V(H) \ T').ncard + T'.ncard = H.order := by
       rw [order_def]
       exact Set.ncard_sdiff_add_ncard_of_subset Set.inter_subset_right hV
@@ -216,10 +216,10 @@ section ComponentAdditivity
 
 variable {V : Type*}
 
-private lemma isStrongIndep_iff_forall_components {H : Hypergraph V} (hne : H.HasNonemptyEdges)
+private lemma isWeakIndep_iff_forall_components {H : Hypergraph V} (hne : H.HasNonemptyEdges)
     {I : Set V} :
-    H.IsStrongIndep I ↔ ∀ C ∈ H.components, (H.induce C).IsStrongIndep (I ∩ C) := by
-  simp only [isStrongIndep_iff, mem_induce_edgeSet_iff]
+    H.IsWeakIndep I ↔ ∀ C ∈ H.components, (H.induce C).IsWeakIndep (I ∩ C) := by
+  simp only [isWeakIndep_iff, mem_induce_edgeSet_iff]
   refine ⟨fun hI C _ e ⟨he, _⟩ heIC ↦ hI e he (heIC.trans Set.inter_subset_left),
     fun hall e he heI ↦ ?_⟩
   obtain ⟨C, ⟨hC, heC⟩, -⟩ := H.existsUnique_mem_components_of_mem_edgeSet hne he
@@ -264,19 +264,19 @@ theorem indepNum_eq_sum_components_induce {H : Hypergraph V} (hV : V(H).Finite)
     rw [hasNonemptyEdges_def] at hne ⊢
     exact fun e he ↦ hne e (mem_induce_edgeSet_iff.mp he).1
   refine le_antisymm ?_ ?_
-  · obtain ⟨I, hIV, hI, hIcard⟩ := H.exists_isStrongIndep_ncard_eq_indepNum hV hne
+  · obtain ⟨I, hIV, hI, hIcard⟩ := H.exists_isWeakIndep_ncard_eq_indepNum hV hne
     rw [← hIcard, H.ncard_eq_sum_inter_components hV hIV]
     refine Finset.sum_le_sum fun C hCK ↦ ?_
     have hC : C ∈ H.components := (H.finite_components hV).mem_toFinset.mp hCK
-    refine (H.induce C).ncard_le_indepNum_of_isStrongIndep (hC_fin C hC) ?_
-      ((H.isStrongIndep_iff_forall_components hne).mp hI C hC)
+    refine (H.induce C).ncard_le_indepNum_of_isWeakIndep (hC_fin C hC) ?_
+      ((H.isWeakIndep_iff_forall_components hne).mp hI C hC)
     rw [H.induce_vertexSet_of_mem_components hC]
     exact Set.inter_subset_right
-  · have hex : ∀ C : ↥K, ∃ J : Set V, J ⊆ C.1 ∧ (H.induce C.1).IsStrongIndep J ∧
+  · have hex : ∀ C : ↥K, ∃ J : Set V, J ⊆ C.1 ∧ (H.induce C.1).IsWeakIndep J ∧
         J.ncard = (H.induce C.1).indepNum := fun C ↦ by
       have hC : C.1 ∈ H.components := (H.finite_components hV).mem_toFinset.mp C.2
       obtain ⟨J, hJV, hJind, hJcard⟩ :=
-        (H.induce C.1).exists_isStrongIndep_ncard_eq_indepNum (hC_fin C.1 hC) (hC_ne C.1)
+        (H.induce C.1).exists_isWeakIndep_ncard_eq_indepNum (hC_fin C.1 hC) (hC_ne C.1)
       rw [H.induce_vertexSet_of_mem_components hC] at hJV
       exact ⟨J, hJV, hJind, hJcard⟩
     choose J hJC hJind hJcard using hex
@@ -296,8 +296,8 @@ theorem indepNum_eq_sum_components_induce {H : Hypergraph V} (hV : V(H).Finite)
           (H.componentOf_eq_of_mem_components hC_mem hxC)
       obtain rfl : D = C := Subtype.ext hDC_val
       exact hxD
-    have hI : H.IsStrongIndep I := by
-      rw [H.isStrongIndep_iff_forall_components hne]
+    have hI : H.IsWeakIndep I := by
+      rw [H.isWeakIndep_iff_forall_components hne]
       intro C hC
       let C' : ↥K := ⟨C, (H.finite_components hV).mem_toFinset.mpr hC⟩
       have heq : I ∩ C = J C' := hI_inter C'
@@ -311,7 +311,7 @@ theorem indepNum_eq_sum_components_induce {H : Hypergraph V} (hV : V(H).Finite)
             Finset.sum_congr rfl fun C _ ↦ by rw [hI_inter C, hJcard C]
       _ = ∑ C ∈ K, (I ∩ C).ncard := Finset.sum_coe_sort K (fun C ↦ (I ∩ C).ncard)
       _ = I.ncard := (H.ncard_eq_sum_inter_components hV hIV).symm
-      _ ≤ H.indepNum := H.ncard_le_indepNum_of_isStrongIndep hV hIV hI
+      _ ≤ H.indepNum := H.ncard_le_indepNum_of_isWeakIndep hV hIV hI
 
 private lemma componentOf_eq_singleton_of_isIsolated {H : Hypergraph V} {v : V} (hv : v ∈ V(H))
     (hiso : H.IsIsolated v) : H.componentOf v = {v} := by
@@ -405,8 +405,8 @@ theorem sub_one_le_induce_indepNum_of_mem_components {H : Hypergraph V} {r : ℕ
   have hIC : I ⊆ C := fun x hx ↦ hCfin.mem_toFinset.mp (hsC hx)
   have hIV : I ⊆ V(H.induce C) := by
     rwa [H.induce_vertexSet_of_mem_components hC]
-  have hI_ind : (H.induce C).IsStrongIndep I := by
-    rw [isStrongIndep_iff]
+  have hI_ind : (H.induce C).IsWeakIndep I := by
+    rw [isWeakIndep_iff]
     intro e he heI
     have heH : e ∈ E(H) := (mem_induce_edgeSet_iff.mp he).1
     have hcard : e.ncard ≤ I.ncard := Set.ncard_le_ncard heI s.finite_toSet
@@ -416,7 +416,7 @@ theorem sub_one_le_induce_indepNum_of_mem_components {H : Hypergraph V} {r : ℕ
     rwa [H.induce_vertexSet_of_mem_components hC]
   calc
     r - 1 = I.ncard := by rw [Set.ncard_coe_finset, hscard]
-    _ ≤ (H.induce C).indepNum := (H.induce C).ncard_le_indepNum_of_isStrongIndep hV_ind hIV hI_ind
+    _ ≤ (H.induce C).indepNum := (H.induce C).ncard_le_indepNum_of_isWeakIndep hV_ind hIV hI_ind
 
 end ComponentAdditivity
 
@@ -430,15 +430,15 @@ section UniformIndepNum
 
 variable {r : ℕ} {U V : Type*}
 
-/-- The **strong independence number** `α(H) : ℕ` of a finite `r`-uniform hypergraph `H` on `V`:
-the maximum cardinality `#I` over all strong independent subsets `I : Finset V` (equal to `0` when
-no strong independent subset exists). -/
+/-- The **weak independence number** `α(H) : ℕ` of a finite `r`-uniform hypergraph `H` on `V`:
+the maximum cardinality `#I` over all weak independent subsets `I : Finset V` (equal to `0` when
+no weak independent subset exists). -/
 def indepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) : ℕ :=
-  (univ.powerset.filter H.IsStrongIndep).sup Finset.card
+  (univ.powerset.filter H.IsWeakIndep).sup Finset.card
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.indepNum`. -/
 lemma indepNum_def [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
-    H.indepNum = (univ.powerset.filter H.IsStrongIndep).sup Finset.card := rfl
+    H.indepNum = (univ.powerset.filter H.IsWeakIndep).sup Finset.card := rfl
 
 /-- The independence number `H.indepNum` never exceeds `Fintype.card V`. -/
 theorem indepNum_le_card [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
@@ -446,20 +446,20 @@ theorem indepNum_le_card [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
   rw [indepNum_def]
   exact Finset.sup_le fun s _ ↦ s.card_le_univ
 
-/-- Every strong independent set `I : Finset V` of `H` satisfies `#I ≤ H.indepNum`. -/
-theorem card_le_indepNum_of_isStrongIndep [Fintype V] [DecidableEq V]
-    {H : UniformHypergraph r V} {I : Finset V} (hI : H.IsStrongIndep I) :
+/-- Every weak independent set `I : Finset V` of `H` satisfies `#I ≤ H.indepNum`. -/
+theorem card_le_indepNum_of_isWeakIndep [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {I : Finset V} (hI : H.IsWeakIndep I) :
     #I ≤ H.indepNum := by
   rw [indepNum_def]
   exact Finset.le_sup (f := Finset.card) (mem_filter.mpr ⟨mem_powerset.mpr (subset_univ I), hI⟩)
 
-/-- When `1 ≤ r`, there exists a strong independent set `I : Finset V` attaining `#I = H.indepNum`.
+/-- When `1 ≤ r`, there exists a weak independent set `I : Finset V` attaining `#I = H.indepNum`.
 -/
-theorem exists_isStrongIndep_card_eq_indepNum [Fintype V] [DecidableEq V]
+theorem exists_isWeakIndep_card_eq_indepNum [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (hr : 1 ≤ r) :
-    ∃ I : Finset V, H.IsStrongIndep I ∧ #I = H.indepNum := by
-  have hmem : (∅ : Finset V) ∈ univ.powerset.filter H.IsStrongIndep :=
-    mem_filter.mpr ⟨mem_powerset.mpr (empty_subset _), H.isStrongIndep_empty hr⟩
+    ∃ I : Finset V, H.IsWeakIndep I ∧ #I = H.indepNum := by
+  have hmem : (∅ : Finset V) ∈ univ.powerset.filter H.IsWeakIndep :=
+    mem_filter.mpr ⟨mem_powerset.mpr (empty_subset _), H.isWeakIndep_empty hr⟩
   obtain ⟨I, hI, hEq⟩ := Finset.exists_mem_eq_sup _ ⟨∅, hmem⟩ Finset.card
   exact ⟨I, (mem_filter.mp hI).2, hEq.symm.trans H.indepNum_def.symm⟩
 
@@ -472,22 +472,22 @@ theorem indepNum_lt_iff [Fintype V] [DecidableEq V] {k : ℕ} (hr : 1 ≤ r)
   · intro hlt s hs
     by_contra hno
     push Not at hno
-    have hI : H.IsStrongIndep s := isStrongIndep_iff.mpr hno
-    exact (not_le_of_gt hlt) (hs ▸ H.card_le_indepNum_of_isStrongIndep hI)
+    have hI : H.IsWeakIndep s := isWeakIndep_iff.mpr hno
+    exact (not_le_of_gt hlt) (hs ▸ H.card_le_indepNum_of_isWeakIndep hI)
   · intro hall
     by_contra hge
     have hk : k ≤ H.indepNum := not_lt.mp hge
-    obtain ⟨I, hI, hIcard⟩ := H.exists_isStrongIndep_card_eq_indepNum hr
+    obtain ⟨I, hI, hIcard⟩ := H.exists_isWeakIndep_card_eq_indepNum hr
     obtain ⟨s, hsI, hscard⟩ := Finset.exists_subset_card_eq (hIcard ▸ hk)
     obtain ⟨e, he, hes⟩ := hall s hscard
-    exact isStrongIndep_iff.mp hI e he (hes.trans hsI)
+    exact isWeakIndep_iff.mp hI e he (hes.trans hsI)
 
-/-- A finset `s : Finset V` is strongly independent in `H` if and only if `(s : Set V)` is strongly
+/-- A finset `s : Finset V` is weakly independent in `H` if and only if `(s : Set V)` is weakly
 independent in `H.toHypergraph`. -/
 @[simp, grind =]
-theorem toHypergraph_isStrongIndep_coe_iff (H : UniformHypergraph r V) (s : Finset V) :
-    H.toHypergraph.IsStrongIndep (s : Set V) ↔ H.IsStrongIndep s := by
-  rw [Hypergraph.isStrongIndep_iff, isStrongIndep_iff, toHypergraph_edgeSet]
+theorem toHypergraph_isWeakIndep_coe_iff (H : UniformHypergraph r V) (s : Finset V) :
+    H.toHypergraph.IsWeakIndep (s : Set V) ↔ H.IsWeakIndep s := by
+  rw [Hypergraph.isWeakIndep_iff, isWeakIndep_iff, toHypergraph_edgeSet]
   constructor
   · intro h e he hes
     exact h (e : Set V) ⟨e, he, rfl⟩ (Finset.coe_subset.mpr hes)
@@ -502,32 +502,32 @@ theorem toHypergraph_indepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph
     H.toHypergraph.indepNum = H.indepNum := by
   have hV : H.toHypergraph.vertexSet.Finite := Set.toFinite _
   refine le_antisymm ?_ ?_
-  · obtain ⟨I, _, hI, hIcard⟩ := H.toHypergraph.exists_isStrongIndep_ncard_eq_indepNum hV
+  · obtain ⟨I, _, hI, hIcard⟩ := H.toHypergraph.exists_isWeakIndep_ncard_eq_indepNum hV
       (H.isUniform_toHypergraph.hasNonemptyEdges hr)
     have hIfin : I.Finite := Set.toFinite I
     let s : Finset V := hIfin.toFinset
-    have hs : H.IsStrongIndep s := by
-      rw [← H.toHypergraph_isStrongIndep_coe_iff]
+    have hs : H.IsWeakIndep s := by
+      rw [← H.toHypergraph_isWeakIndep_coe_iff]
       rwa [Set.Finite.coe_toFinset]
     rw [← hIcard, Set.ncard_eq_toFinset_card I hIfin]
-    exact H.card_le_indepNum_of_isStrongIndep hs
-  · obtain ⟨s, hs, hscard⟩ := H.exists_isStrongIndep_card_eq_indepNum hr
+    exact H.card_le_indepNum_of_isWeakIndep hs
+  · obtain ⟨s, hs, hscard⟩ := H.exists_isWeakIndep_card_eq_indepNum hr
     rw [← hscard, ← Set.ncard_coe_finset]
-    exact H.toHypergraph.ncard_le_indepNum_of_isStrongIndep hV
-      (by simp) ((H.toHypergraph_isStrongIndep_coe_iff s).mpr hs)
+    exact H.toHypergraph.ncard_le_indepNum_of_isWeakIndep hV
+      (by simp) ((H.toHypergraph_isWeakIndep_coe_iff s).mpr hs)
 
 private lemma iso_indepNum_le [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
     {F : UniformHypergraph r U} {H : UniformHypergraph r V} (φ : F.Iso H) :
     F.indepNum ≤ H.indepNum := by
   rw [indepNum_def]
   refine Finset.sup_le fun I hI ↦ ?_
-  have hI_ind : F.IsStrongIndep I := (mem_filter.mp hI).2
+  have hI_ind : F.IsWeakIndep I := (mem_filter.mp hI).2
   let J : Finset V := I.map φ.toEquiv.toEmbedding
-  have hJ_ind : H.IsStrongIndep J := by
-    rw [isStrongIndep_iff]
+  have hJ_ind : H.IsWeakIndep J := by
+    rw [isWeakIndep_iff]
     intro e he heJ
     have heF : e.map φ.symm.toEquiv.toEmbedding ∈ F.edges := φ.symm.map_mem_edges_iff.mpr he
-    refine isStrongIndep_iff.mp hI_ind _ heF fun u hu ↦ ?_
+    refine isWeakIndep_iff.mp hI_ind _ heF fun u hu ↦ ?_
     rcases mem_map.mp hu with ⟨v, hve, rfl⟩
     rcases mem_map.mp (heJ hve) with ⟨u', hu'I, hu'eq⟩
     have hv : φ.symm.toEquiv.toEmbedding v = u' := by
@@ -536,7 +536,7 @@ private lemma iso_indepNum_le [Fintype U] [DecidableEq U] [Fintype V] [Decidable
     exact hv ▸ hu'I
   calc
     #I = #J := (card_map _).symm
-    _ ≤ H.indepNum := H.card_le_indepNum_of_isStrongIndep hJ_ind
+    _ ≤ H.indepNum := H.card_le_indepNum_of_isWeakIndep hJ_ind
 
 /-- Isomorphic `r`-uniform hypergraphs on finite vertex types have equal independence numbers. -/
 theorem Iso.indepNum_eq [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
@@ -549,8 +549,8 @@ theorem Iso.indepNum_eq [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
 theorem indepNum_empty [Fintype V] [DecidableEq V] :
     (empty r V).indepNum = Fintype.card V := by
   refine le_antisymm (empty r V).indepNum_le_card ?_
-  have huniv : (empty r V).IsStrongIndep univ := by simp [isStrongIndep_iff]
-  simpa using (empty r V).card_le_indepNum_of_isStrongIndep huniv
+  have huniv : (empty r V).IsWeakIndep univ := by simp [isWeakIndep_iff]
+  simpa using (empty r V).card_le_indepNum_of_isWeakIndep huniv
 
 /-- When `1 ≤ r`, the complete `r`-uniform hypergraph on `V` has independence number
 `min (Fintype.card V) (r - 1)`. -/
@@ -562,20 +562,20 @@ theorem indepNum_complete [Fintype V] [DecidableEq V] (hr : 1 ≤ r) :
     refine ⟨(complete r V).indepNum_le_card, ?_⟩
     rw [indepNum_def]
     refine Finset.sup_le fun I hI ↦ ?_
-    have hI_ind : (complete r V).IsStrongIndep I := (mem_filter.mp hI).2
+    have hI_ind : (complete r V).IsWeakIndep I := (mem_filter.mp hI).2
     by_contra hgt
     have hrI : r ≤ #I := by omega
     obtain ⟨e, heI, hecard⟩ := Finset.exists_subset_card_eq hrI
-    exact isStrongIndep_iff.mp hI_ind e (mem_edges_complete.mpr hecard) heI
+    exact isWeakIndep_iff.mp hI_ind e (mem_edges_complete.mpr hecard) heI
   · obtain ⟨I, _, hIcard⟩ := Finset.exists_subset_card_eq
       (show min (Fintype.card V) (r - 1) ≤ #(univ : Finset V) by simp)
-    have hI_ind : (complete r V).IsStrongIndep I := by
-      rw [isStrongIndep_iff]
+    have hI_ind : (complete r V).IsWeakIndep I := by
+      rw [isWeakIndep_iff]
       intro e he heI
       have hle : #e ≤ #I := card_le_card heI
       rw [mem_edges_complete.mp he, hIcard] at hle
       omega
-    exact hIcard ▸ (complete r V).card_le_indepNum_of_isStrongIndep hI_ind
+    exact hIcard ▸ (complete r V).card_le_indepNum_of_isWeakIndep hI_ind
 
 /-- When `1 ≤ r` and `r - 1 ≤ Fintype.card V`, every `r`-uniform hypergraph `H` on `V` satisfies
 `r - 1 ≤ H.indepNum`. -/
@@ -584,13 +584,13 @@ theorem sub_one_le_indepNum [Fintype V] [DecidableEq V] {H : UniformHypergraph r
     r - 1 ≤ H.indepNum := by
   obtain ⟨I, _, hIcard⟩ := Finset.exists_subset_card_eq
     (show r - 1 ≤ #(univ : Finset V) by rw [card_univ]; exact hcard)
-  have hI_ind : H.IsStrongIndep I := by
-    rw [isStrongIndep_iff]
+  have hI_ind : H.IsWeakIndep I := by
+    rw [isWeakIndep_iff]
     intro e he heI
     have hle : #e ≤ #I := card_le_card heI
     rw [H.edge_card e he, hIcard] at hle
     omega
-  exact hIcard ▸ H.card_le_indepNum_of_isStrongIndep hI_ind
+  exact hIcard ▸ H.card_le_indepNum_of_isWeakIndep hI_ind
 
 private lemma embeds_complete_iff_exists_card_eq [DecidableEq V] {k : ℕ}
     (H : UniformHypergraph r V) :

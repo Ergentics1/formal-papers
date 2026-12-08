@@ -635,7 +635,7 @@ private lemma unitaryFormMatrix_posSemidef_of_isNonneg {n : ℕ} {x : M}
   rw [Complex.le_def]
   exact ⟨hquad ▸ hnn, him.symm⟩
 
-private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahler E) {n j : ℕ}
+private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahlerForm E) {n j : ℕ}
     (hn : Module.finrank ℂ E = n) (hjn : j ≤ n) {x : M}
     {b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)}
     (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
@@ -904,7 +904,7 @@ private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahler E) {n j : �
     wedgePowerRatio_eq_esymm_div_choose hσ hn hjn η x b' hσd' hηd',
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.choose_pos hjn).ne')]
 
-private lemma unitaryFormMatrix_isStrictHermitianGarding (hσ : σ.IsKahler E) {n k : ℕ}
+private lemma unitaryFormMatrix_isStrictHermitianGarding (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hkn : k ≤ n) {x : M}
     {b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)}
     (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
@@ -920,7 +920,7 @@ private lemma unitaryFormMatrix_isStrictHermitianGarding (hσ : σ.IsKahler E) {
 /-- **Semipositive monotonicity (mixed ratio)**: if `α` is `k`-positive with respect to `σ`
 (`1 ≤ k ≤ n`) and `β` is `J_M`-invariant and nonnegative, then `0 ≤ mixedWedgeRatio hσ hn β α k x`.
 -/
-theorem mixedWedgeRatio_nonneg_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
+theorem mixedWedgeRatio_nonneg_of_isNonneg (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α)
     (hβ_nn : ∀ y v, 0 ≤ β.eval₂ y v (SmoothAlmostComplexStructure.ofComplexManifold E M y v))
@@ -936,7 +936,7 @@ theorem mixedWedgeRatio_nonneg_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
 
 /-- **Semipositive monotonicity (`k`-positivity preservation)**: if `IsKPositive hσ hn k α`
 (`k ≤ n`) and `β` is `J_M`-invariant and nonnegative, then `IsKPositive hσ hn k (α + β)`. -/
-theorem isKPositive_add_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
+theorem isKPositive_add_of_isNonneg (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α)
     (hβ_inv : β.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
@@ -963,7 +963,7 @@ theorem isKPositive_add_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
 /-- **Semipositive monotonicity (wedge-power ratio)**: if `IsKPositive hσ hn k α` (`1 ≤ k ≤ n`) and
 `β` is `J_M`-invariant and nonnegative, then
 `wedgePowerRatio hσ hn α k x ≤ wedgePowerRatio hσ hn (α + β) k x`. -/
-theorem wedgePowerRatio_le_add_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
+theorem wedgePowerRatio_le_add_of_isNonneg (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α)
     (hβ_inv : β.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
@@ -985,7 +985,7 @@ theorem wedgePowerRatio_le_add_of_isNonneg (hσ : σ.IsKahler E) {n k : ℕ}
 /-- **Linearized Gårding mixed-wedge inequality** (`thm:cga-k-hessian-mixed-wedge-concavity(iii)`):
 if `α` and `β` are both `k`-positive with respect to `σ` (`1 ≤ k ≤ n`), then pointwise on `M`,
 `F_k(α)^((k - 1)/k) * F_k(β)^(1/k) ≤ F_k(β, α)`. -/
-theorem mixedWedgeRatio_ge_rpow (hσ : σ.IsKahler E) {n k : ℕ}
+theorem mixedWedgeRatio_ge_rpow (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : IsKPositive hσ hn k α) (hβ : IsKPositive hσ hn k β) (x : M) :
@@ -1088,7 +1088,7 @@ private lemma continuous_range_sum (m : ℕ) (f : ℕ → ℝ → ℝ) (hf : ∀
 (`thm:cga-k-hessian-mixed-wedge-concavity(iv)`): if `α` and `β` are `k`-positive with respect to
 `σ` (`1 ≤ k ≤ n`) and `r ∈ Set.Icc 0 1`, then `(1 - r) • α + r • β` is `k`-positive and
 `(1 - r) * F_k(α)^(1/k) + r * F_k(β)^(1/k) ≤ F_k((1 - r) • α + r • β)^(1/k)`. -/
-theorem isKPositive_and_rpow_convexCombo [CompactSpace M] (hσ : σ.IsKahler E) {n k : ℕ}
+theorem isKPositive_and_rpow_convexCombo [CompactSpace M] (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : IsKPositive hσ hn k α) (hβ : IsKPositive hσ hn k β)
@@ -1272,7 +1272,7 @@ theorem isKPositive_and_rpow_convexCombo [CompactSpace M] (hσ : σ.IsKahler E) 
   exact ⟨hr_kpos, fun x ↦ hγ_step r hr x hk1 le_rfl hr_kpos⟩
 
 /-- **Convexity of $k$-positivity**: convex combinations of `k`-positive forms are `k`-positive. -/
-theorem isKPositive_convexCombo [CompactSpace M] (hσ : σ.IsKahler E) {n k : ℕ}
+theorem isKPositive_convexCombo [CompactSpace M] (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : IsKPositive hσ hn k α) (hβ : IsKPositive hσ hn k β)
@@ -1282,7 +1282,7 @@ theorem isKPositive_convexCombo [CompactSpace M] (hσ : σ.IsKahler E) {n k : �
 
 /-- **$1/k$-concavity of `wedgePowerRatio`**: for `k`-positive `α, β` (`1 ≤ k ≤ n`) and
 `r ∈ Set.Icc 0 1`, `(1 - r) * F_k(α)^(1/k) + r * F_k(β)^(1/k) ≤ F_k((1 - r) • α + r • β)^(1/k)`. -/
-theorem wedgePowerRatio_rpow_convexCombo_ge [CompactSpace M] (hσ : σ.IsKahler E) {n k : ℕ}
+theorem wedgePowerRatio_rpow_convexCombo_ge [CompactSpace M] (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : IsKPositive hσ hn k α) (hβ : IsKPositive hσ hn k β)
@@ -1294,9 +1294,9 @@ theorem wedgePowerRatio_rpow_convexCombo_ge [CompactSpace M] (hσ : σ.IsKahler 
 
 /-- **Maclaurin power bound for Kähler forms** (`thm:cga-k-hessian-mixed-wedge-concavity(v)`, first
 part): if `β` is Kähler and `1 ≤ k ≤ n`, then `(β^n / σ^n)^(k/n) ≤ F_k(β)`. -/
-theorem wedgePowerRatio_ge_maRatio_rpow (hσ : σ.IsKahler E) {n k : ℕ}
+theorem wedgePowerRatio_ge_maRatio_rpow (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
-    {β : SmoothTwoForm 𝓘(ℝ, E) M} (hβ : β.IsKahler E) (x : M) :
+    {β : SmoothTwoForm 𝓘(ℝ, E) M} (hβ : β.IsKahlerForm E) (x : M) :
     hσ.maRatio β hn x ^ ((k : ℝ) / (n : ℝ)) ≤ wedgePowerRatio hσ hn β k x := by
   let _ := kahlerRiemannianBundle hσ
   have hn0 : 0 < n := Nat.lt_of_lt_of_le hk1 hkn
@@ -1329,10 +1329,10 @@ theorem wedgePowerRatio_ge_maRatio_rpow (hσ : σ.IsKahler E) {n k : ℕ}
 /-- **Monge–Ampère mixed-wedge bound** (`thm:cga-k-hessian-mixed-wedge-concavity(v)`, second
 part): if `β` is Kähler and `α` is `k`-positive (`1 ≤ k ≤ n`), then
 `F_k(α)^((k - 1)/k) * (β^n / σ^n)^(1/n) ≤ F_k(β, α)`. -/
-theorem mixedWedgeRatio_ge_maRatio (hσ : σ.IsKahler E) {n k : ℕ}
+theorem mixedWedgeRatio_ge_maRatio (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α β : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hα : IsKPositive hσ hn k α) (hβ : β.IsKahler E) (x : M) :
+    (hα : IsKPositive hσ hn k α) (hβ : β.IsKahlerForm E) (x : M) :
     wedgePowerRatio hσ hn α k x ^ (((k : ℝ) - 1) / (k : ℝ)) *
         hσ.maRatio β hn x ^ ((1 : ℝ) / (n : ℝ)) ≤
       mixedWedgeRatio hσ hn β α k x := by

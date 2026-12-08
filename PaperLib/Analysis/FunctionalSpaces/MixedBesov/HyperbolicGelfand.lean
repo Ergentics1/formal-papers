@@ -818,7 +818,7 @@ private theorem gelfandNumber_toContCLM_bounds {d : ℕ} {s : ℝ} (hd : 1 ≤ d
   let c_nn : ℝ≥0 := ⟨c₁ * rhs m, mul_nonneg hc₁_pos.le (hrhs_pos m hm).le⟩
   change (c_nn : ℝ) ≤ (T.gelfandNumber m : ℝ)
   rw [NNReal.coe_le_coe, ContinuousLinearMap.le_gelfandNumber_iff]
-  intro M hM
+  intro M _ hM
   rw [← NNReal.coe_le_coe]
   change c₁ * rhs m ≤ ‖T ∘L M.subtypeL‖
   let S := octadicShell d R
@@ -916,7 +916,7 @@ private theorem gelfandNumber_toLpCLM_lower_bound {d : ℕ} {q s : ℝ} (hd : 1 
   let c_nn : ℝ≥0 := ⟨c₁ * rhs, mul_nonneg hc₁_pos.le hrhs_pos.le⟩
   change (c_nn : ℝ) ≤ (T.gelfandNumber m : ℝ)
   rw [NNReal.coe_le_coe, ContinuousLinearMap.le_gelfandNumber_iff]
-  intro M hM
+  intro M _ hM
   rw [← NNReal.coe_le_coe]
   change c₁ * rhs ≤ ‖T ∘L M.subtypeL‖
   let ι := {r : Fin d → ℕ // r ∈ octadicShellIndices d R}

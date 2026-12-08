@@ -38,7 +38,7 @@ for the binomial Erdős–Rényi random graph `G(V, p)` (`SimpleGraph.binomialRa
 - Cut-empty cylinder, balanced disconnection cuts & connectivity threshold:
   `SimpleGraph.binomialRandom_real_forall_not_adj_finset`,
   `SimpleGraph.exists_cut_finset_of_not_connected`,
-  `SimpleGraph.binomialRandom_real_not_connected_le_sum`,
+  `PaperLib.SimpleGraph.binomialRandom_real_not_connected_le_sum`,
   `SimpleGraph.binomialRandom_real_not_connected_le_rpow`,
   `SimpleGraph.binomialRandom_real_not_connected_le_inv`,
   `SimpleGraph.tendsto_binomialRandom_real_connected_one`.
@@ -50,10 +50,10 @@ for the binomial Erdős–Rényi random graph `G(V, p)` (`SimpleGraph.binomialRa
 
 @[expose] public section
 
-namespace SimpleGraph
-
 open Filter MeasureTheory Measure ProbabilityTheory Real unitInterval
 open scoped ENNReal Finset ProbabilityTheory Topology
+
+namespace SimpleGraph
 
 /-! ### 1. Disjoint cherry independence, exact codegree law, and Chernoff upper tails -/
 
@@ -503,18 +503,26 @@ theorem exists_cut_finset_of_not_connected {V : Type*} [Fintype V] (hcard : 2 �
     push Not at hb
     exact hcutC b hb a ha hadj.symm
 
+end Connectivity
+
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
+
 /-- **Union-bound disconnection sum**: on any finite vertex type `V` with `2 ≤ |V|` and edge
 probability `p : unitInterval`, `(G(V, p)).real {G | ¬ G.Connected}` is at most
 `∑ k ∈ Icc 1 (|V| / 2), (|V|).choose k * (1 - p) ^ (k * (|V| - k))`. -/
 theorem binomialRandom_real_not_connected_le_sum {V : Type*} [Fintype V]
     (hcard : 2 ≤ Fintype.card V) (p : unitInterval) :
-    (G(V, p)).real {G : SimpleGraph V | ¬ G.Connected} ≤
+    (G(V, p)).real {G : _root_.SimpleGraph V | ¬ G.Connected} ≤
       ∑ k ∈ Finset.Icc 1 (Fintype.card V / 2),
         ((Fintype.card V).choose k : ℝ) * (1 - (p : ℝ)) ^ (k * (Fintype.card V - k)) := by
   classical
-  let cutEvent : Finset V → Set (SimpleGraph V) := fun S ↦
-    {G : SimpleGraph V | ∀ a ∈ S, ∀ b ∈ Finset.univ \ S, ¬ G.Adj a b}
-  have hsub : {G : SimpleGraph V | ¬ G.Connected} ⊆
+  let cutEvent : Finset V → Set (_root_.SimpleGraph V) := fun S ↦
+    {G : _root_.SimpleGraph V | ∀ a ∈ S, ∀ b ∈ Finset.univ \ S, ¬ G.Adj a b}
+  have hsub : {G : _root_.SimpleGraph V | ¬ G.Connected} ⊆
       ⋃ k ∈ Finset.Icc 1 (Fintype.card V / 2),
         ⋃ S ∈ (Finset.univ : Finset V).powersetCard k, cutEvent S := by
     intro G hG
@@ -523,7 +531,7 @@ theorem binomialRandom_real_not_connected_le_sum {V : Type*} [Fintype V]
     refine Set.mem_biUnion (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, rfl⟩) ?_
     intro a ha b hb
     exact hScut a ha b (Finset.mem_sdiff.mp hb).2
-  calc (G(V, p)).real {G : SimpleGraph V | ¬ G.Connected}
+  calc (G(V, p)).real {G : _root_.SimpleGraph V | ¬ G.Connected}
       ≤ (G(V, p)).real (⋃ k ∈ Finset.Icc 1 (Fintype.card V / 2),
           ⋃ S ∈ (Finset.univ : Finset V).powersetCard k, cutEvent S) :=
         measureReal_mono hsub (measure_ne_top _ _)
@@ -547,6 +555,12 @@ theorem binomialRandom_real_not_connected_le_sum {V : Type*} [Fintype V]
             hScard, hcompl_card]
         rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul,
           Finset.card_powersetCard, Finset.card_univ]
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+section Connectivity
 
 private lemma choose_le_pow_div_two {n k : ℕ} (hk : 2 ≤ k) :
     (n.choose k : ℝ) ≤ (n : ℝ) ^ k / 2 := by
@@ -675,7 +689,8 @@ theorem binomialRandom_real_not_connected_le_rpow {V : Type*} [Fintype V]
       _ = (1 / 2 : ℝ) * ((n : ℝ) * (n : ℝ) ^ (2 - c)) := by ring
       _ = (1 / 2 : ℝ) * (n : ℝ) ^ (3 - c) := by rw [hrpow_mul]
   calc (G(V, p)).real {G : SimpleGraph V | ¬ G.Connected}
-      ≤ ∑ k ∈ Finset.Icc 1 (n / 2), term k := binomialRandom_real_not_connected_le_sum hcard p
+      ≤ ∑ k ∈ Finset.Icc 1 (n / 2), term k :=
+        PaperLib.SimpleGraph.binomialRandom_real_not_connected_le_sum hcard p
     _ = term 1 + ∑ k ∈ Finset.Icc 2 (n / 2), term k := by
         rw [hIcc_split, Finset.sum_insert h1_notMem]
     _ ≤ (1 / 2 : ℝ) * (n : ℝ) ^ (3 - c) + (1 / 2 : ℝ) * (n : ℝ) ^ (3 - c) :=

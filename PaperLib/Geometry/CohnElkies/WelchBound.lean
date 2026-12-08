@@ -23,10 +23,11 @@ coherence bound on spherical caps / bands around `u`.
 
 We conclude with sharpness and threshold witnesses: equality at `c = 0` on
 `stdOrthonormalBasis ℝ (EuclideanSpace ℝ (Fin d))`, equality at `c = 1 / 2` in `ℝ²` via the
-`3`-vector equilateral frame `planarEquilateralFrame`, failure of the Welch fraction at the
-threshold `d * c ^ 2 = 1` (`c = 1 / √2` in `ℝ²`) via the `4`-vector mutually unbiased frame
-`planarThresholdFrame`, and equality in the relative coherence bound in `ℝ³` at `c = c₀ = 1 / 3`
-via the regular-tetrahedron cap configuration `tetrahedralCapFrame`.
+`3`-vector equilateral frame `planarEquilateralFrame`, exact Gram equality at the Welch threshold
+`d * c ^ 2 = 1` (`c = 1 / √2` in `ℝ²`) via the `4`-vector mutually unbiased frame
+`planarThresholdFrame` alongside unboundedness of the Welch fraction as `d * c ^ 2 ↗ 1` and of
+unit-vector family cardinalities at `c = 1`, and equality in the relative coherence bound in `ℝ³`
+at `c = c₀ = 1 / 3` via the regular-tetrahedron cap configuration `tetrahedralCapFrame`.
 
 ## Main declarations
 
@@ -48,7 +49,9 @@ via the regular-tetrahedron cap configuration `tetrahedralCapFrame`.
   `InnerProductGeometry.planarEquilateralFrame`,
   `InnerProductGeometry.welchBound_eq_planarEquilateralFrame`,
   `InnerProductGeometry.planarThresholdFrame`,
-  `InnerProductGeometry.not_card_le_welchBound_planarThresholdFrame`,
+  `InnerProductGeometry.gramBound_eq_planarThresholdFrame`,
+  `InnerProductGeometry.exists_welchBound_gt`,
+  `InnerProductGeometry.not_exists_card_bound_at_coherence_one`,
   `InnerProductGeometry.tetrahedralAnchor`, `InnerProductGeometry.tetrahedralCapFrame`,
   `InnerProductGeometry.relativeWelchBound_eq_tetrahedralCapFrame`: sharpness and threshold
   benchmark witnesses.
@@ -593,29 +596,109 @@ theorem planarThresholdFrame_injective : Function.Injective planarThresholdFrame
   have hlt : 1 / Real.sqrt 2 < 1 := (div_lt_one (by positivity)).mpr hgt
   linarith
 
-/-- **Threshold counterexample at `d * c ^ 2 = 1`**: in `EuclideanSpace ℝ (Fin 2)` at
-`c = 1 / Real.sqrt 2`, `planarThresholdFrame` gives `4` distinct unit vectors with pairwise
-`|⟪u i, u j⟫_ℝ| ≤ c` at `finrank * c ^ 2 = 1`, where the Welch fraction formula fails to bound
-`Fintype.card (Fin 4)` (showing `hdc : finrank * c ^ 2 < 1` in `card_le_of_abs_inner_le` cannot be
-relaxed to `≤ 1`). -/
-theorem not_card_le_welchBound_planarThresholdFrame :
+/-- Distinct vectors of `planarThresholdFrame` are not antipodal (hence pairwise non-collinear). -/
+theorem planarThresholdFrame_ne_neg {i j : Fin 4} (hij : i ≠ j) :
+    planarThresholdFrame i ≠ -planarThresholdFrame j := by
+  intro hneg
+  have habs := abs_inner_planarThresholdFrame_le hij
+  rw [hneg, inner_neg_left, real_inner_self_eq_norm_sq, norm_planarThresholdFrame j, one_pow,
+    abs_neg, abs_one] at habs
+  have hgt : 1 < Real.sqrt 2 := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hlt : 1 / Real.sqrt 2 < 1 := (div_lt_one (by positivity)).mpr hgt
+  linarith
+
+/-- The Gram fourth-moment sum of `planarThresholdFrame` equals `8 = 4 ^ 2 / 2`. -/
+theorem sum_inner_sq_planarThresholdFrame :
+    ∑ i : Fin 4, ∑ j : Fin 4, ⟪planarThresholdFrame i, planarThresholdFrame j⟫_ℝ ^ 2 = 8 := by
+  have hinv2 : (Real.sqrt 2)⁻¹ ^ 2 = 1 / 2 := by
+    rw [inv_pow, Real.sq_sqrt (by norm_num)]
+    norm_num
+  have hinv4 : (Real.sqrt 2)⁻¹ ^ 4 = 1 / 4 := by
+    rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, hinv2]
+    norm_num
+  simp only [Fin.sum_univ_four, planarThresholdFrame_zero, planarThresholdFrame_one,
+    planarThresholdFrame_two, planarThresholdFrame_three, inner_toLp_fin2]
+  ring_nf
+  rw [hinv2, hinv4]
+  norm_num
+
+/-- **Threshold tight-frame witness at `d * c ^ 2 = 1`**: in `EuclideanSpace ℝ (Fin 2)` at
+`c = 1 / Real.sqrt 2`, `planarThresholdFrame` gives `4` pairwise non-collinear unit vectors with
+off-diagonal coherence `|⟪u i, u j⟫_ℝ| ≤ c` at the Welch singularity `finrank * c ^ 2 = 1`
+(where `1 - finrank * c ^ 2 = 0` so `card_mul_one_sub_finrank_mul_sq_le` degenerates to `0 ≤ 1`),
+while attaining exact equality `4 ^ 2 = 2 * 8` in `card_sq_le_finrank_mul_sum_inner_sq`. -/
+theorem gramBound_eq_planarThresholdFrame :
+    let E := EuclideanSpace ℝ (Fin 2)
     let c := 1 / Real.sqrt 2
     Function.Injective planarThresholdFrame ∧
+      (∀ i j : Fin 4, i ≠ j → planarThresholdFrame i ≠ -planarThresholdFrame j) ∧
       (∀ i : Fin 4, ‖planarThresholdFrame i‖ = 1) ∧
       (∀ i j : Fin 4, i ≠ j → |⟪planarThresholdFrame i, planarThresholdFrame j⟫_ℝ| ≤ c) ∧
-      (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) * c ^ 2 = 1 ∧
-      ¬ ((Fintype.card (Fin 4) : ℝ) ≤
-          (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) * (1 - c ^ 2) /
-            (1 - (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) * c ^ 2)) := by
-  intro c
-  have hdc : (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) * c ^ 2 = 1 := by
-    simp only [finrank_euclideanSpace_fin, Nat.cast_ofNat, c]
+      (Module.finrank ℝ E : ℝ) * c ^ 2 = 1 ∧
+      (Fintype.card (Fin 4) : ℝ) ^ 2 =
+        (Module.finrank ℝ E : ℝ) *
+          ∑ i : Fin 4, ∑ j : Fin 4, ⟪planarThresholdFrame i, planarThresholdFrame j⟫_ℝ ^ 2 := by
+  intro E c
+  have hdc : (Module.finrank ℝ E : ℝ) * c ^ 2 = 1 := by
+    simp only [E, finrank_euclideanSpace_fin, Nat.cast_ofNat, c]
     rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
     norm_num
-  refine ⟨planarThresholdFrame_injective, norm_planarThresholdFrame,
-    fun _ _ hij ↦ abs_inner_planarThresholdFrame_le hij, hdc, ?_⟩
-  rw [hdc, sub_self, div_zero]
+  refine ⟨planarThresholdFrame_injective, fun _ _ hij ↦ planarThresholdFrame_ne_neg hij,
+    norm_planarThresholdFrame, fun _ _ hij ↦ abs_inner_planarThresholdFrame_le hij, hdc, ?_⟩
+  rw [sum_inner_sq_planarThresholdFrame]
+  simp only [E, finrank_euclideanSpace_fin, Fintype.card_fin]
   norm_num
+
+/-- **Divergence of the Welch bound at the threshold `d * c ^ 2 = 1`**: for every dimension
+`d ≥ 2`, the Welch fraction `d * (1 - c ^ 2) / (1 - d * c ^ 2)` is unbounded above on its valid
+domain `0 ≤ c`, `d * c ^ 2 < 1`. -/
+theorem exists_welchBound_gt {d : ℕ} (hd : 2 ≤ d) (B : ℝ) :
+    ∃ c : ℝ, 0 ≤ c ∧ (d : ℝ) * c ^ 2 < 1 ∧
+      B < (d : ℝ) * (1 - c ^ 2) / (1 - (d : ℝ) * c ^ 2) := by
+  set ε : ℝ := min (1 / 2) (1 / (max B 0 + 1))
+  have hε_pos : 0 < ε := by positivity
+  have hε_le_half : ε ≤ 1 / 2 := min_le_left _ _
+  have hε_le_inv : ε ≤ 1 / (max B 0 + 1) := min_le_right _ _
+  have hd_real : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+  have hd_pos : (0 : ℝ) < (d : ℝ) := by linarith
+  have hnonneg : 0 ≤ (1 - ε) / (d : ℝ) := div_nonneg (by linarith) hd_pos.le
+  refine ⟨Real.sqrt ((1 - ε) / (d : ℝ)), Real.sqrt_nonneg _, ?_, ?_⟩
+  · rw [Real.sq_sqrt hnonneg, mul_div_cancel₀ _ hd_pos.ne']
+    linarith
+  · rw [Real.sq_sqrt hnonneg, mul_div_cancel₀ _ hd_pos.ne']
+    have hnum : (d : ℝ) * (1 - (1 - ε) / (d : ℝ)) = (d : ℝ) - 1 + ε := by
+      field_simp [hd_pos.ne']
+      ring
+    rw [hnum, show 1 - (1 - ε) = ε by ring, lt_div_iff₀ hε_pos]
+    have hBε : B * ε ≤ 1 := by
+      calc
+        B * ε ≤ max B 0 * ε := mul_le_mul_of_nonneg_right (le_max_left _ _) hε_pos.le
+        _ ≤ max B 0 * (1 / (max B 0 + 1)) :=
+          mul_le_mul_of_nonneg_left hε_le_inv (le_max_right _ _)
+        _ ≤ (max B 0 + 1) * (1 / (max B 0 + 1)) := by
+          gcongr
+          linarith
+        _ = 1 := mul_one_div_cancel (by positivity)
+    linarith
+
+/-- **No uniform cardinality bound without `d * c ^ 2 < 1`**: in any positive-dimensional space
+`EuclideanSpace ℝ (Fin d)` (`1 ≤ d`) at `c = 1` (where `d * c ^ 2 ≥ 1`, and `d * c ^ 2 = 1` when
+`d = 1`), repeating a single unit vector yields arbitrarily large families with pairwise coherence
+`≤ 1`, showing `hdc : finrank * c ^ 2 < 1` in `card_le_of_abs_inner_le` cannot be relaxed to `≤ 1`
+even for an arbitrary finite upper bound. -/
+theorem not_exists_card_bound_at_coherence_one {d : ℕ} (hd : 1 ≤ d) :
+    ¬ ∃ B : ℝ, ∀ (N : ℕ) (u : Fin N → EuclideanSpace ℝ (Fin d)),
+      (∀ i, ‖u i‖ = 1) → (∀ i j, i ≠ j → |⟪u i, u j⟫_ℝ| ≤ (1 : ℝ)) → (N : ℝ) ≤ B := by
+  rintro ⟨B, hB⟩
+  let e : EuclideanSpace ℝ (Fin d) :=
+    EuclideanSpace.single ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_one hd⟩ (1 : ℝ)
+  have he : ‖e‖ = 1 := by simp [e]
+  obtain ⟨N, hN⟩ := exists_nat_gt B
+  have hle := hB N (fun _ ↦ e) (fun _ ↦ he) (fun _ _ _ ↦ by
+    rw [real_inner_self_eq_norm_sq, he, one_pow, abs_one])
+  linarith
 
 /-- North-pole unit anchor `(0, 0, 1)` in `EuclideanSpace ℝ (Fin 3)` for the tetrahedral relative
 coherence sharpness witness. -/

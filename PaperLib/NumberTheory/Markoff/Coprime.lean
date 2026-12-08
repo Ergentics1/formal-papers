@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.RingTheory.Coprime.Basic
+public import TauCeti.NumberTheory.Markoff.Coprime
 public import TauCeti.NumberTheory.Markoff.Tree
 
 import Mathlib.NumberTheory.SumTwoSquares
@@ -14,10 +15,10 @@ import Mathlib.RingTheory.Int.Basic
 /-!
 # Markoff Numbers, Pairwise Coprimality, Quadratic Obstructions, and Frobenius's Conjecture
 
-This module builds directly on `TauCeti.NumberTheory.Markoff.{Basic,Descent,Tree}` to develop the
-fundamental divisibility and congruence theory of positive Markoff triples and Markoff numbers,
-together with the canonical (under standard Lean axioms) formulation of Frobenius's Markoff
-uniqueness conjecture.
+This module builds directly on `TauCeti.NumberTheory.Markoff.{Basic,Coprime,Descent,Tree}` to
+develop the fundamental divisibility and congruence theory of positive Markoff triples and Markoff
+numbers, together with the canonical (under standard Lean axioms) formulation of Frobenius's
+Markoff uniqueness conjecture.
 
 Every declaration in this module uses only standard Lean axioms (zero `megatheorem`, zero
 `@[megatheorem_corollary]`, zero `sorry`, zero custom axioms).
@@ -31,7 +32,6 @@ Every declaration in this module uses only standard Lean axioms (zero `megatheor
   `TauCeti.IsMarkoffNumber.exists_ordered_triple`, concrete positive witnesses (`1`, `2`, `5`,
   `13`, `29`), and negative witnesses (`0`, `3`, `4`, `6`, `7`, `11`).
 - **Pairwise coprimality**: `TauCeti.isCoprime_of_mem_positiveMarkoffTriples`,
-  `TauCeti.gcd_eq_one_of_mem_positiveMarkoffTriples`,
   `TauCeti.not_three_dvd_of_mem_positiveMarkoffTriples`,
   `TauCeti.not_three_dvd_of_isMarkoffNumber`, and `TauCeti.isCoprime_markoffVieta_self`.
 - **Singular vs. non-singular triples**: `TauCeti.IsSingularMarkoffTriple`,
@@ -224,54 +224,11 @@ theorem isMarkoffNumber_twenty_nine : IsMarkoffNumber 29 :=
 
 /-! ### 2. Pairwise coprimality of positive Markoff triples -/
 
-/-- A single Vieta move preserves pairwise coprimality of the coordinates of a triple in `ℤ³`. -/
-private lemma isCoprime_markoffVieta (k : Fin 3) {x : Fin 3 → ℤ}
-    (hcop : ∀ {i j : Fin 3}, i ≠ j → IsCoprime (x i) (x j))
-    {i j : Fin 3} (hij : i ≠ j) :
-    IsCoprime (markoffVieta k x i) (markoffVieta k x j) := by
-  have step : ∀ {m : Fin 3}, m ≠ k → IsCoprime (markoffVieta k x k) (x m) := by
-    intro m hm
-    obtain ⟨u, v, huv⟩ := hcop hm.symm
-    have hcoeff : ∃ c : ℤ, markoffVieta k x k = c * x m - x k := by
-      fin_cases k <;> fin_cases m
-      · exact absurd rfl hm
-      · exact ⟨3 * x 2, by simp [markoffVieta_apply_self]; ring⟩
-      · exact ⟨3 * x 1, by simp [markoffVieta_apply_self]⟩
-      · exact ⟨3 * x 2, by simp [markoffVieta_apply_self]⟩
-      · exact absurd rfl hm
-      · exact ⟨3 * x 0, by simp [markoffVieta_apply_self]; ring⟩
-      · exact ⟨3 * x 1, by simp [markoffVieta_apply_self]; ring⟩
-      · exact ⟨3 * x 0, by simp [markoffVieta_apply_self]⟩
-      · exact absurd rfl hm
-    obtain ⟨c, hc⟩ := hcoeff
-    refine ⟨-u, v + u * c, ?_⟩
-    rw [hc]
-    linear_combination huv
-  rcases eq_or_ne i k with hik | hik <;> rcases eq_or_ne j k with hjk | hjk
-  · exact absurd (hik.trans hjk.symm) hij
-  · rw [hik, markoffVieta_apply_of_ne hjk]
-    exact step hjk
-  · rw [hjk, markoffVieta_apply_of_ne hik]
-    exact (step hik).symm
-  · rw [markoffVieta_apply_of_ne hik, markoffVieta_apply_of_ne hjk]
-    exact hcop hij
-
 /-- Any two distinct coordinates of a positive Markoff triple are coprime in `ℤ`. -/
 theorem isCoprime_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
     (hx : x ∈ positiveMarkoffTriples) {i j : Fin 3} (hij : i ≠ j) :
-    IsCoprime (x i) (x j) := by
-  obtain ⟨l, hl⟩ := mem_positiveMarkoffTriples_iff_exists_foldr.mp hx
-  clear hx
-  subst hl
-  induction l generalizing i j with
-  | nil => simp [isCoprime_one_left]
-  | cons k l ih => exact isCoprime_markoffVieta k (fun h ↦ ih h) hij
-
-/-- Any two distinct coordinates of a positive Markoff triple have `Int.gcd = 1`. -/
-theorem gcd_eq_one_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}
-    (hx : x ∈ positiveMarkoffTriples) {i j : Fin 3} (hij : i ≠ j) :
-    Int.gcd (x i) (x j) = 1 :=
-  Int.isCoprime_iff_gcd_eq_one.mp (isCoprime_of_mem_positiveMarkoffTriples hx hij)
+    IsCoprime (x i) (x j) :=
+  pairwise_isCoprime_of_mem_positiveMarkoffTriples hx hij
 
 /-- No coordinate of a positive Markoff triple is divisible by `3`. -/
 theorem not_three_dvd_of_mem_positiveMarkoffTriples {x : Fin 3 → ℤ}

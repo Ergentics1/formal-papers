@@ -78,6 +78,7 @@ public section
 
 namespace SimpleGraph
 
+open PaperLib.GrundyDomination (strongProd_adj)
 open scoped SimpleGraph
 
 universe u
@@ -203,8 +204,9 @@ private lemma card_le_of_isClique_strongProd_pathGraph {W U : Type*} [Finite W]
     {s : Finset (W × U)} (hs : (H ⊠ P).IsClique (s : Set (W × U))) : s.card ≤ (k + 1) * 2 := by
   classical
   obtain ⟨hs₁, hs₂, hcard⟩ := hs.image_fst_and_snd_card_of_strongProd
-  exact hcard.trans (Nat.mul_le_mul ((treewidth_le_iff.mp hH).card_le_of_isClique hs₁)
-    (card_le_two_of_cliqueFree_three hP.cliqueFree_three hs₂))
+  exact hcard.trans
+    (Nat.mul_le_mul ((treewidth_le_iff_hasTreewidthLe.mp hH).card_le_of_isClique hs₁)
+      (card_le_two_of_cliqueFree_three hP.cliqueFree_three hs₂))
 
 /-- If a finite graph `H` has `H.treewidth ≤ k`, `P` is a path graph, and `completeGraph (Fin N)`
 is contained in `H ⊠ P`, then `N ≤ (k + 1) * 2`. -/

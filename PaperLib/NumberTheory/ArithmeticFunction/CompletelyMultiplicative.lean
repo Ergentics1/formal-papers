@@ -2,6 +2,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.LSeries.Dirichlet
+public import TauCeti.NumberTheory.ArithmeticFunction.Additive
 public import TauCeti.NumberTheory.ArithmeticFunction.Independence
 
 import all TauCeti.NumberTheory.ArithmeticFunction.Independence
@@ -9,15 +10,16 @@ import all TauCeti.NumberTheory.ArithmeticFunction.Independence
 /-!
 # Completely Multiplicative and Additive Arithmetic Functions, Twist Endomorphisms, and Inverses
 
-This module develops completely multiplicative, additive, and completely additive arithmetic
-functions on `ArithmeticFunction R`, pointwise twist endomorphisms of the Dirichlet convolution
-algebra, the subgroup of multiplicative units, Apostol's five-way characterization of complete
-multiplicativity via the Möbius twist inverse, linear independence of completely multiplicative
-families over domains without zero divisors, and generalized von Mangoldt weights.
+This module develops completely multiplicative, additive (using `ArithmeticFunction.IsAdditive`
+from `TauCeti`), and completely additive arithmetic functions on `ArithmeticFunction R`, pointwise
+twist endomorphisms of the Dirichlet convolution algebra, the subgroup of multiplicative units,
+Apostol's five-way characterization of complete multiplicativity via the Möbius twist inverse,
+linear independence of completely multiplicative families over domains without zero divisors, and
+generalized von Mangoldt weights.
 
 ## Main declarations
 
-* `ArithmeticFunction.IsCompletelyMultiplicative`, `ArithmeticFunction.IsAdditive`,
+* `ArithmeticFunction.IsCompletelyMultiplicative`, `ArithmeticFunction.isAdditive_iff`,
   `ArithmeticFunction.IsCompletelyAdditive`, `ArithmeticFunction.eq_zero_of_forall_map_mul_add`,
   `ArithmeticFunction.completelyMultiplicativeEquivMonoidWithZeroHom`.
 * `ArithmeticFunction.IsMultiplicative.isCompletelyMultiplicative_iff_prime_pow`,
@@ -102,31 +104,25 @@ theorem IsCompletelyMultiplicative.iff_ne_zero [MonoidWithZero R] {f : Arithmeti
   · simp
   exact h hm hn
 
-/-- An arithmetic function `f` valued in an additive monoid `M` is additive if `f 1 = 0` and
-`f (m * n) = f m + f n` for all nonzero coprime `m, n : ℕ`. -/
-def IsAdditive [AddMonoid M] (f : ArithmeticFunction M) : Prop :=
-  f 1 = 0 ∧ ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → f (m * n) = f m + f n
-
-/-- Definitional unfolding of `ArithmeticFunction.IsAdditive`. -/
-theorem isAdditive_def [AddMonoid M] (f : ArithmeticFunction M) :
-    f.IsAdditive =
-      (f 1 = 0 ∧ ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → f (m * n) = f m + f n) := by rfl
-
 /-- Characterization of `ArithmeticFunction.IsAdditive`. -/
 @[simp, grind =]
-theorem isAdditive_iff [AddMonoid M] {f : ArithmeticFunction M} :
+theorem isAdditive_iff [Zero M] [Add M] {f : ArithmeticFunction M} :
     f.IsAdditive ↔
-      f 1 = 0 ∧ ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → f (m * n) = f m + f n := by rfl
+      f 1 = 0 ∧ ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → f (m * n) = f m + f n :=
+  ⟨fun h ↦ ⟨h.map_one, h.map_mul⟩, fun ⟨h1, hm⟩ ↦ ⟨⟨hm⟩, h1⟩⟩
 
-/-- An additive arithmetic function vanishes at `1`. -/
-theorem IsAdditive.map_one [AddMonoid M] {f : ArithmeticFunction M} (hf : f.IsAdditive) :
-    f 1 = 0 := hf.1
+/-- Propositional equality characterization of `ArithmeticFunction.IsAdditive`. -/
+theorem isAdditive_def [Zero M] [Add M] (f : ArithmeticFunction M) :
+    f.IsAdditive =
+      (f 1 = 0 ∧ ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → f (m * n) = f m + f n) :=
+  propext isAdditive_iff
 
 /-- An additive arithmetic function sends a product of nonzero coprime natural numbers to the sum
 of their values. -/
-theorem IsAdditive.map_mul_of_coprime [AddMonoid M] {f : ArithmeticFunction M} (hf : f.IsAdditive)
-    {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (hmn : m.Coprime n) : f (m * n) = f m + f n :=
-  hf.2 hm hn hmn
+theorem IsAdditive.map_mul_of_coprime [Zero M] [Add M] {f : ArithmeticFunction M}
+    (hf : f.IsAdditive) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (hmn : m.Coprime n) :
+    f (m * n) = f m + f n :=
+  hf.map_mul hm hn hmn
 
 /-- An arithmetic function `f` valued in an additive monoid `M` is completely additive if
 `f 1 = 0` and `f (m * n) = f m + f n` for all nonzero `m, n : ℕ`. -/
@@ -350,7 +346,7 @@ section Additive
 /-- Every completely additive arithmetic function is additive. -/
 theorem IsCompletelyAdditive.isAdditive {M : Type*} [AddMonoid M] {f : ArithmeticFunction M}
     (hf : f.IsCompletelyAdditive) : f.IsAdditive :=
-  ⟨hf.map_one, fun hm hn _ ↦ hf.map_mul hm hn⟩
+  ⟨⟨fun hm hn _ ↦ hf.map_mul hm hn⟩, hf.map_one⟩
 
 /-- Every completely additive arithmetic function satisfies `f (n ^ k) = k • f n` for all nonzero
 `n : ℕ` and all `k : ℕ`. -/
@@ -429,7 +425,7 @@ theorem IsCompletelyAdditive.eq_iff_eq_on_primes {M : Type*} [AddCommMonoid M]
 `ArithmeticFunction R` for any `AddMonoidWithOne R`. -/
 theorem IsAdditive.natCast {R : Type*} [AddMonoidWithOne R] {f : ArithmeticFunction ℕ}
     (hf : f.IsAdditive) : (f : ArithmeticFunction R).IsAdditive :=
-  ⟨by simp [hf.map_one], fun hm hn hcop ↦ by simp [hf.map_mul_of_coprime hm hn hcop]⟩
+  ⟨⟨fun hm hn hcop ↦ by simp [hf.map_mul hm hn hcop]⟩, by simp [hf.map_one]⟩
 
 /-- Complete additivity is preserved under canonical casts from `ArithmeticFunction ℕ` into
 `ArithmeticFunction R` for any `AddMonoidWithOne R`. -/
@@ -439,7 +435,7 @@ theorem IsCompletelyAdditive.natCast {R : Type*} [AddMonoidWithOne R] {f : Arith
 
 /-- The distinct-prime-factor count `ω` is an additive arithmetic function. -/
 theorem isAdditive_cardDistinctFactors : IsAdditive ω :=
-  ⟨cardDistinctFactors_one, fun _ _ hmn ↦ cardDistinctFactors_mul hmn⟩
+  ⟨⟨fun _ _ hmn ↦ cardDistinctFactors_mul hmn⟩, cardDistinctFactors_one⟩
 
 /-- The distinct-prime-factor count `ω : ArithmeticFunction ℕ` is not completely additive because
 `ω 4 = 1 ≠ 2 = ω 2 + ω 2`. -/

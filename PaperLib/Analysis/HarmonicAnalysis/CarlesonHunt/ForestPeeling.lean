@@ -5,20 +5,16 @@ public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.EnergySelection
 public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.BmoEnergy
 
 /-!
-# Forest Peeling and Restricted Weak-Type Bounds for the Discrete Carleson Form
+# Forest Peeling for the Discrete Carleson Form
 
-This module combines the single-tree estimate (`TreeEstimate`), greedy mass and energy tree
-selections (`MassSelection`, `EnergySelection`), and the `L^∞`/BMO energy bounds
-(`LInfEnergy`, `BmoEnergy`) to establish:
+This module combines the single-tree estimate (`TreeEstimate`) with greedy mass and energy tree
+selections (`MassSelection`, `EnergySelection`) to establish:
 
 * `hasMassBound_two`: every tile collection has universal mass bound `2`.
 * `norm_carlesonForm_tree_deep_le`: rapid spatial decay on trees whose tiles sit deep inside an
   exceptional set `Ω` disjoint from `G'`.
-* `norm_carlesonForm_peeling_le`: unified parameterized mass/energy peeling bound on a tile
-  collection with a tree bound of mass exponent `θ`.
-* `goodSet` and its measurability, measure-half lower bound, and affine equivariance.
-* `norm_carlesonForm_restricted_weak_type`: the restricted weak-type `(p, p)` bound for the
-  discrete Carleson bilinear form for every `1 < p < ∞` with `p ≠ 2`.
+* `peelConst` and `norm_carlesonForm_peeling_le`: unified parameterized mass/energy peeling bound
+  on a tile collection with a tree bound of mass exponent `θ`.
 -/
 
 public section

@@ -974,7 +974,7 @@ theorem OMinimalStructure.empty_interior_proj_of_rank_lt {D : OMinimalStructure}
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
     (Set.nonempty_iff_ne_empty.mpr hne)
-  obtain ⟨s, hs_map, hs_wit⟩ := OMinimalStructure.exists_definableMap_skolem m hM
+  obtain ⟨s, hs_map, hs_wit⟩ := OMinimalStructure.exists_definableMap_skolem hM
   have hs_box : D.IsDefinableMap (OpenBox a b) s :=
     OMinimalStructure.isDefinableMap_iff.mpr ⟨isDefinable_openBox D a b, fun i ↦
       ((OMinimalStructure.isDefinableMap_iff.mp hs_map).2 i).mono (isDefinable_openBox D a b)

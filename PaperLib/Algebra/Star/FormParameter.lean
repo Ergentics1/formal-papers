@@ -31,9 +31,9 @@ quotient pushforwards of form parameters.
 * `AddSubgroup.IsFormParameter`, `AddSubgroup.starDual`, `AddSubgroup.formScalarSubring`: Bak's
   `ε`-form parameter predicate, conjugate-dual subgroup `{a : R | star a ∈ Λ}`, and central
   self-adjoint stabilizing scalar subring.
-* `Ideal.IsStarClosed`, `Ideal.Quotient.instStar`, `Ideal.Quotient.instStarRing`,
-  `Ring.instIsStarClosedJacobson`: star-closed ideals, induced star-ring structure on `R ⧸ I`, and
-  star-closure of `Ring.jacobson R`.
+* `Ideal.IsStarClosed`, `PaperLib.Algebra.Star.instQuotientStar`,
+  `PaperLib.Algebra.Star.instQuotientStarRing`, `Ring.instIsStarClosedJacobson`: star-closed
+  ideals, induced star-ring structure on `R ⧸ I`, and star-closure of `Ring.jacobson R`.
 * `AddSubgroup.IsFormParameter.map_of_surjective`, `AddSubgroup.IsFormParameter.quotientMk`,
   `AddSubgroup.IsFormParameter.quotientJacobson`: pushforward of form parameters along surjective
   star-preserving ring homomorphisms and quotients modulo star-closed two-sided ideals.
@@ -707,16 +707,31 @@ section QuotientStarRing
 
 variable {R : Type*} [Ring R]
 
-namespace Ideal.Quotient
+namespace PaperLib.Algebra.Star
 
 /-- Star operation on the quotient `R ⧸ I` modulo a star-closed ideal `I`, induced by representative
 conjugation. -/
-instance instStar [StarAddMonoid R] (I : Ideal R) [I.IsStarClosed] :
+instance instQuotientStar [StarAddMonoid R] (I : Ideal R) [I.IsStarClosed] :
     Star (R ⧸ I) where
   star := Quotient.map' star fun a b hab ↦ by
     rw [Submodule.quotientRel_def] at hab ⊢
     rw [← star_sub]
     exact I.star_mem hab
+
+/-- Canonical `StarRing` structure on `R ⧸ I` for a star-closed two-sided ideal `I` of a star
+ring `R`. -/
+instance instQuotientStarRing [StarRing R] (I : Ideal R) [I.IsTwoSided] [I.IsStarClosed] :
+    StarRing (R ⧸ I) where
+  star_involutive x := Quotient.inductionOn' x fun a ↦
+    congrArg (Ideal.Quotient.mk I) (star_star a)
+  star_mul x y := Quotient.inductionOn₂' x y fun a b ↦
+    congrArg (Ideal.Quotient.mk I) (StarMul.star_mul a b)
+  star_add x y := Quotient.inductionOn₂' x y fun a b ↦
+    congrArg (Ideal.Quotient.mk I) (star_add a b)
+
+end PaperLib.Algebra.Star
+
+namespace Ideal.Quotient
 
 /-- The quotient projection `Ideal.Quotient.mk I` commutes with `star` for any star-closed
 two-sided ideal `I`. -/
@@ -725,17 +740,6 @@ lemma mk_star [StarAddMonoid R] (I : Ideal R) [I.IsTwoSided] [I.IsStarClosed]
     (r : R) :
     Ideal.Quotient.mk I (star r) = star (Ideal.Quotient.mk I r) :=
   rfl
-
-/-- Canonical `StarRing` structure on `R ⧸ I` for a star-closed two-sided ideal `I` of a star
-ring `R`. -/
-instance instStarRing [StarRing R] (I : Ideal R) [I.IsTwoSided] [I.IsStarClosed] :
-    StarRing (R ⧸ I) where
-  star_involutive x := Quotient.inductionOn' x fun a ↦
-    congrArg (Ideal.Quotient.mk I) (star_star a)
-  star_mul x y := Quotient.inductionOn₂' x y fun a b ↦
-    congrArg (Ideal.Quotient.mk I) (StarMul.star_mul a b)
-  star_add x y := Quotient.inductionOn₂' x y fun a b ↦
-    congrArg (Ideal.Quotient.mk I) (star_add a b)
 
 end Ideal.Quotient
 

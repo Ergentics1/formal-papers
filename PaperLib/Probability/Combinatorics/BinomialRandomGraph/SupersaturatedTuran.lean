@@ -1091,7 +1091,8 @@ theorem not_supersaturated_random_turan_below_threshold_triangle :
     decide
   have hE₂_tendsto :
       Filter.Tendsto (fun n : ℕ ↦ (G(Fin n, p n)).real (E₂ n)) Filter.atTop (nhds 0) := by
-    refine tendsto_binomialRandom_real_isContained (⊤ : SimpleGraph (Fin 3)) Fin p ?_
+    refine PaperLib.SimpleGraph.tendsto_binomialRandom_real_isContained
+      (⊤ : SimpleGraph (Fin 3)) Fin p ?_
     have hneg1 :
         Filter.Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (-(1 : ℝ))) Filter.atTop (nhds 0) :=
       (tendsto_rpow_neg_atTop zero_lt_one).comp tendsto_natCast_atTop_atTop

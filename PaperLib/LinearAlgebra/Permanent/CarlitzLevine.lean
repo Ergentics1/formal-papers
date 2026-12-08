@@ -4,20 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import CslibFrontier.Foundations.Data.Matrix.Permanent
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
-import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
 # Borchardt's Determinant-Permanent Identity and the Carlitz–Levine Theorem
 
-This module proves row/column scaling and row-zero expansion formulas for `Matrix.permanent`,
+This module proves row/column scaling formulas for `Matrix.permanent` (re-exporting the row-zero
+expansion `Matrix.permanent_succ_row_zero` from `CslibFrontier.Foundations.Data.Matrix.Permanent`),
 Borchardt's classical identity (1855) for Cauchy matrices of order two,
 $$
   \det\bigl[(a_i + b_j)^{-2}\bigr] = \det\bigl[(a_i + b_j)^{-1}\bigr]\,
@@ -34,7 +35,6 @@ where $M_p(i, j) = M(i, j)^p$ denotes the entrywise $p$-th Hadamard power.
 
 * `Matrix.permanent_mul_row`, `Matrix.permanent_mul_column`: row-wise and column-wise diagonal
   scaling formulas for `Matrix.permanent` over any commutative semiring.
-* `Matrix.permanent_succ_row_zero`: row-`0` expansion for `Matrix.permanent`.
 * `Matrix.exists_vecMulVec_add_vecMulVec_of_rank_le_two`: explicit two-term outer-product
   decomposition `M = vecMulVec u v + vecMulVec w x` for any matrix of rank at most `2` over a
   field.
@@ -50,7 +50,7 @@ open Equiv Equiv.Perm Finset
 
 namespace Matrix
 
-/-! ### 1. Scaling and Row-Zero Expansion for `Matrix.permanent` -/
+/-! ### 1. Scaling for `Matrix.permanent` -/
 
 section PermanentAPI
 
@@ -69,23 +69,6 @@ theorem permanent_mul_column [Fintype n] [DecidableEq n] (v : n → R) (A : Matr
   rw [← permanent_transpose, ← permanent_transpose A]
   have h : (of fun i j ↦ v i * A i j)ᵀ = of fun i j ↦ v j * Aᵀ i j := rfl
   rw [h, permanent_mul_row]
-
-/-- Cofactor-style expansion of the permanent of an `(n + 1) × (n + 1)` matrix along row `0`. -/
-theorem permanent_succ_row_zero {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
-    A.permanent =
-      ∑ j : Fin (n + 1), A 0 j * (A.submatrix Fin.succ j.succAbove).permanent := by
-  rw [← permanent_transpose, permanent]
-  simp only [transpose_apply]
-  rw [Finset.univ_perm_fin_succ, ← Finset.univ_product_univ, Finset.sum_map]
-  simp only [Equiv.toEmbedding_apply, Finset.sum_product, Fin.prod_univ_succ,
-    Equiv.Perm.decomposeFin_symm_apply_zero, Equiv.Perm.decomposeFin_symm_apply_succ]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← permanent_transpose (A.submatrix Fin.succ j.succAbove), permanent, Finset.mul_sum]
-  refine Fin.cases ?_ (fun i ↦ ?_) j
-  · simp [submatrix_apply]
-  · refine (Finset.sum_congr rfl fun σ _ ↦ ?_).trans
-      (Equiv.sum_comp (Equiv.mulLeft i.cycleRange) _)
-    simp [submatrix_apply, Equiv.Perm.mul_apply, Fin.succAbove_cycleRange]
 
 end PermanentAPI
 

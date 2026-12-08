@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.WalkAlgebra
+public import PaperLib.Combinatorics.StructuralDecomposition.ThomassenPlanarMap
 public import Mathlib.Combinatorics.SimpleGraph.Dart
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 
@@ -10,7 +11,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 This module develops combinatorial rotation systems on simple graphs (`SimpleGraph.RotationScheme`),
 pure permutation-algebra orbit counting under transpositions (`permOrbitCount_swap_mul`),
 edge-deletion face-count identities, Euler's inequality `χ(G, R) ≤ 2 c(G)`, genus-0 planar maps
-(`SimpleGraph.IsPlanarMap`), and spanning-subgraph heredity.
+(`SimpleGraph.RotationScheme.IsPlanarMap`), and spanning-subgraph heredity.
 
 ## Main declarations
 
@@ -21,12 +22,13 @@ edge-deletion face-count identities, Euler's inequality `χ(G, R) ≤ 2 c(G)`, g
   `SimpleGraph.RotationScheme.rev`, `SimpleGraph.RotationScheme.deleteEdge`,
   `SimpleGraph.Iso.mapRotationScheme`: combinatorial rotation systems on simple graphs.
 * `SimpleGraph.RotationScheme.faceCount`, `SimpleGraph.RotationScheme.eulerChar`,
-  `SimpleGraph.IsPlanarMap`: finite Euler characteristic and genus-0 planarity.
+  `SimpleGraph.RotationScheme.IsPlanarMap`: finite Euler characteristic and genus-0 planarity.
 * `SimpleGraph.RotationScheme.faceCount_deleteEdgeDart`,
   `SimpleGraph.RotationScheme.eulerChar_le_and_even`,
-  `SimpleGraph.IsPlanarMap.deleteEdgeDart`, `SimpleGraph.IsPlanarMap.deleteEdge`,
-  `SimpleGraph.IsPlanarMap.exists_of_le`: Euler's inequality, edge-deletion heredity, and
-  face-separation characterization of bridges.
+  `SimpleGraph.RotationScheme.IsPlanarMap.deleteEdgeDart`,
+  `SimpleGraph.RotationScheme.IsPlanarMap.deleteEdge`,
+  `SimpleGraph.RotationScheme.IsPlanarMap.exists_of_le`: Euler's inequality, edge-deletion
+  heredity, and face-separation characterization of bridges.
 -/
 
 @[expose] public section
@@ -403,16 +405,6 @@ section RotationSchemeDefs
 
 variable {V W : Type*}
 
-/-- Dart reversal as a permutation on `G.Dart`. -/
-def dartSymmPerm (G : SimpleGraph V) : Equiv.Perm G.Dart where
-  toFun := Dart.symm
-  invFun := Dart.symm
-  left_inv := Dart.symm_symm
-  right_inv := Dart.symm_symm
-
-@[simp] lemma dartSymmPerm_apply (G : SimpleGraph V) (d : G.Dart) :
-    dartSymmPerm G d = d.symm := rfl
-
 @[simp] lemma dartSymmPerm_symm (G : SimpleGraph V) :
     (dartSymmPerm G).symm = dartSymmPerm G := rfl
 
@@ -752,16 +744,16 @@ noncomputable def RotationScheme.faceCount {G : SimpleGraph V} (R : G.RotationSc
 noncomputable def RotationScheme.eulerChar {G : SimpleGraph V} (R : G.RotationScheme) : ℤ :=
   (Nat.card V : ℤ) - (Nat.card G.edgeSet : ℤ) + (R.faceCount : ℤ)
 
-/-- A rotation system `R` on a finite graph `G` is a *genus-0 planar map* (`IsPlanarMap R`) if
+/-- A rotation system `R` on a finite graph `G` is a *genus-0 planar map* (`R.IsPlanarMap`) if
 `χ(G, R) = 2 * compCount G`. -/
-def IsPlanarMap {G : SimpleGraph V} (R : G.RotationScheme) : Prop :=
+def RotationScheme.IsPlanarMap {G : SimpleGraph V} (R : G.RotationScheme) : Prop :=
   R.eulerChar = 2 * (compCount G : ℤ)
 
 lemma isPlanarMap_iff {G : SimpleGraph V} (R : G.RotationScheme) :
-    IsPlanarMap R ↔ R.eulerChar = 2 * (compCount G : ℤ) := Iff.rfl
+    R.IsPlanarMap ↔ R.eulerChar = 2 * (compCount G : ℤ) := Iff.rfl
 
 /-- Graph isomorphism invariance of `isoCount`, `compCount`, `faceCount`, `eulerChar`, and
-`IsPlanarMap`. -/
+`RotationScheme.IsPlanarMap`. -/
 theorem Iso.isoCount_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     isoCount G = isoCount H := by
   unfold isoCount
@@ -808,10 +800,11 @@ theorem Iso.eulerChar_mapRotationScheme {G : SimpleGraph V} {H : SimpleGraph W} 
   rw [hV, hE, e.faceCount_mapRotationScheme]
 
 theorem Iso.isPlanarMap_mapRotationScheme {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
-    {R : G.RotationScheme} : IsPlanarMap (e.mapRotationScheme R) ↔ IsPlanarMap R := by
+    {R : G.RotationScheme} : (e.mapRotationScheme R).IsPlanarMap ↔ R.IsPlanarMap := by
   simp only [isPlanarMap_iff, e.eulerChar_mapRotationScheme, e.compCount_eq]
 
-/-- Reversing a rotation system preserves `faceCount`, `eulerChar`, and `IsPlanarMap`. -/
+/-- Reversing a rotation system preserves `faceCount`, `eulerChar`, and
+`RotationScheme.IsPlanarMap`. -/
 theorem RotationScheme.faceCount_rev {G : SimpleGraph V} (R : G.RotationScheme) :
     R.rev.faceCount = R.faceCount := by
   unfold RotationScheme.faceCount
@@ -833,12 +826,12 @@ theorem RotationScheme.faceCount_rev {G : SimpleGraph V} (R : G.RotationScheme) 
   · intro q; exact Quotient.inductionOn q fun x ↦ ⟨⟦x⟧, rfl⟩
 
 theorem RotationScheme.isPlanarMap_rev {G : SimpleGraph V} {R : G.RotationScheme} :
-    IsPlanarMap R.rev ↔ IsPlanarMap R := by
+    R.rev.IsPlanarMap ↔ R.IsPlanarMap := by
   simp only [isPlanarMap_iff, RotationScheme.eulerChar, R.faceCount_rev]
 
 /-- On the empty graph `⊥`, every rotation system has `χ = 2 |V| = 2 c(⊥)` and is planar. -/
 theorem isPlanarMap_bot (R : (⊥ : SimpleGraph V).RotationScheme) :
-    IsPlanarMap R := by
+    R.IsPlanarMap := by
   classical
   have hD : IsEmpty (⊥ : SimpleGraph V).Dart := ⟨fun d ↦ d.adj⟩
   have hE : IsEmpty (⊥ : SimpleGraph V).edgeSet := ⟨fun e ↦ by
@@ -1273,9 +1266,9 @@ theorem RotationScheme.eulerChar_le_and_even [Finite V] {G : SimpleGraph V}
 
 /-- In a finite genus-0 planar map, deleting any edge yields a genus-0 planar map, and an edge's
 two darts lie in the same face if and only if the edge is a bridge. -/
-theorem IsPlanarMap.deleteEdgeDart [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hP : IsPlanarMap R) (d₁ : G.Dart) :
-    IsPlanarMap (R.deleteEdgeDart d₁) ∧
+theorem RotationScheme.IsPlanarMap.deleteEdgeDart [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (d₁ : G.Dart) :
+    (R.deleteEdgeDart d₁).IsPlanarMap ∧
       (R.facePerm.SameCycle d₁ d₁.symm ↔ ¬ (G.deleteEdges {d₁.edge}).Reachable d₁.fst d₁.snd) := by
   let G' := G.deleteEdges {d₁.edge}
   let R' := R.deleteEdgeDart d₁
@@ -1301,8 +1294,8 @@ theorem IsPlanarMap.deleteEdgeDart [Finite V] {G : SimpleGraph V} {R : G.Rotatio
     dsimp only [G', R', RotationScheme.eulerChar] at hP hE hCeq hFeq ⊢; omega
 
 /-- Edge-deletion heredity for `RotationScheme.deleteEdge`. -/
-theorem IsPlanarMap.deleteEdge [Finite V] {G : SimpleGraph V} {R : G.RotationScheme}
-    (hP : IsPlanarMap R) (e : Sym2 V) : IsPlanarMap (R.deleteEdge e) := by
+theorem RotationScheme.IsPlanarMap.deleteEdge [Finite V] {G : SimpleGraph V}
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) (e : Sym2 V) : (R.deleteEdge e).IsPlanarMap := by
   classical
   unfold RotationScheme.deleteEdge
   split_ifs with he
@@ -1312,13 +1305,13 @@ theorem IsPlanarMap.deleteEdge [Finite V] {G : SimpleGraph V} {R : G.RotationSch
 
 /-- Spanning-subgraph heredity: if `H ≤ G` and `G` admits a genus-0 planar map `R`, then `H`
 admits a genus-0 planar map obtained by deleting edges of `G \ H` one by one. -/
-theorem IsPlanarMap.exists_of_le [Finite V] {H G : SimpleGraph V} (hle : H ≤ G)
-    {R : G.RotationScheme} (hP : IsPlanarMap R) :
-    ∃ RH : H.RotationScheme, IsPlanarMap RH := by
+theorem RotationScheme.IsPlanarMap.exists_of_le [Finite V] {H G : SimpleGraph V} (hle : H ≤ G)
+    {R : G.RotationScheme} (hP : R.IsPlanarMap) :
+    ∃ RH : H.RotationScheme, RH.IsPlanarMap := by
   classical
   suffices ∀ (n : ℕ) (K : SimpleGraph V) (RK : K.RotationScheme),
-      H ≤ K → IsPlanarMap RK → Nat.card (K.edgeSet \ H.edgeSet : Set (Sym2 V)) = n →
-      ∃ RH : H.RotationScheme, IsPlanarMap RH by
+      H ≤ K → RK.IsPlanarMap → Nat.card (K.edgeSet \ H.edgeSet : Set (Sym2 V)) = n →
+      ∃ RH : H.RotationScheme, RH.IsPlanarMap by
     exact this _ G R hle hP rfl
   intro n
   induction n with

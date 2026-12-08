@@ -200,10 +200,12 @@ def opCLM : HilbertSchmidtSpace H →L[ℂ] (H →L[ℂ] H) :=
 @[simp] theorem opCLM_apply (Q : HilbertSchmidtSpace H) : opCLM Q = Q.op := by rfl
 
 /-- Sesquilinear inner product on `HilbertSchmidtSpace H` given by `hilbertSchmidtInner`. -/
-instance instInner : Inner ℂ (HilbertSchmidtSpace H) := ⟨fun Q R ↦ Q.op.hilbertSchmidtInner R.op⟩
+instance instInner : Inner ℂ (HilbertSchmidtSpace H) :=
+  ⟨fun Q R ↦ PaperLib.ContinuousLinearMap.hilbertSchmidtInner Q.op R.op⟩
 
 /-- Definitional expansion of the inner product on `HilbertSchmidtSpace H`. -/
-theorem inner_def (Q R : HilbertSchmidtSpace H) : ⟪Q, R⟫_ℂ = Q.op.hilbertSchmidtInner R.op := rfl
+theorem inner_def (Q R : HilbertSchmidtSpace H) :
+    ⟪Q, R⟫_ℂ = PaperLib.ContinuousLinearMap.hilbertSchmidtInner Q.op R.op := rfl
 
 /-- Complex polarization formula for the inner product on `HilbertSchmidtSpace H`. -/
 theorem four_mul_inner (Q R : HilbertSchmidtSpace H) :
@@ -216,15 +218,17 @@ theorem four_mul_inner (Q R : HilbertSchmidtSpace H) :
 /-- Inner product space structure on `HilbertSchmidtSpace H`. -/
 instance instInnerProductSpace : InnerProductSpace ℂ (HilbertSchmidtSpace H) where
   norm_sq_eq_re_inner Q := by
-    rw [inner_def, ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+    rw [inner_def,
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
       norm_eq_hilbertSchmidtNorm]; simp [sq]
   conj_inner_symm Q R := ContinuousLinearMap.hilbertSchmidtInner_conj_symm Q.op R.op
   add_left Q₁ Q₂ R := by
-    simpa only [inner_def, op_add] using ContinuousLinearMap.hilbertSchmidtInner_add_left
-      Q₁.isHilbertSchmidt_op Q₂.isHilbertSchmidt_op R.isHilbertSchmidt_op
+    simpa only [inner_def, op_add] using
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_left
+        Q₁.isHilbertSchmidt_op Q₂.isHilbertSchmidt_op R.isHilbertSchmidt_op
   smul_left Q R c := by
     simpa only [inner_def, op_smul] using
-      ContinuousLinearMap.hilbertSchmidtInner_smul_left c Q.op R.op
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_left c Q.op R.op
 
 /-- Hilbert-space adjoint endomorphism on `HilbertSchmidtSpace H`. -/
 def adjoint (Q : HilbertSchmidtSpace H) : HilbertSchmidtSpace H :=
@@ -326,7 +330,7 @@ def leftSchattenPVM (E₁ : TauCeti.ProjValMeasure X H) :
   diag_finite Q := sum_diag_lt_top E₁ Q.isHilbertSchmidt_op
   inner_proj A hA Q := by
     rw [sum_diag_toReal_eq E₁ Q.isHilbertSchmidt_op hA, HilbertSchmidtSpace.inner_def,
-      leftMulHS_op, ContinuousLinearMap.hilbertSchmidtInner_def]
+      leftMulHS_op, PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
     exact tsum_congr fun i ↦ E₁.inner_proj A hA _
   proj_univ := by ext Q : 1; apply HilbertSchmidtSpace.ext_op; simp
   proj_inter A₁ A₂ hA₁ hA₂ := by
@@ -353,8 +357,9 @@ def rightSchattenPVM (E₂ : TauCeti.ProjValMeasure Y H) :
       rw [ContinuousLinearMap.adjoint_comp,
         ContinuousLinearMap.isSelfAdjoint_iff'.mp (E₂.isSelfAdjoint_proj B hB)]
     have htsum : (∑' i, ((E₂.diag (Qs ((exists_hilbertBasis ℂ H).choose_spec.choose i))
-        B).toReal : ℂ)) = (E₂.proj B hB ∘L Qs).hilbertSchmidtInner Qs := by
-      rw [ContinuousLinearMap.hilbertSchmidtInner_def]
+        B).toReal : ℂ)) =
+        PaperLib.ContinuousLinearMap.hilbertSchmidtInner (E₂.proj B hB ∘L Qs) Qs := by
+      rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
       exact tsum_congr fun i ↦ (E₂.inner_proj_apply_left B hB _).symm
     rw [sum_diag_toReal_eq E₂ Q.isHilbertSchmidt_op.adjoint hB, htsum, hadj,
       ← ContinuousLinearMap.operatorTrace_adjoint_comp, ContinuousLinearMap.adjoint_adjoint,

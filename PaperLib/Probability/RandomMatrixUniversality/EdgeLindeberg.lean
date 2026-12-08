@@ -16,10 +16,6 @@ This module develops the deterministic 4-order Lindeberg calculus for the edge f
   for `|t| ≤ 1 / 16` whenever `Im(G₀ a a), Im(G₀ b b)` and off-diagonal `G₀ a b, G₀ b a` are `≤ β`.
 * **Faà di Bruno derivatives and Taylor bounds**: explicit order-2 and order-4 Taylor remainder
   bounds for `t ↦ gueEdgeCut (smoothedCount (A + t • B) E₁ E₂ η)`.
-* **2-vertex Schur minor decoupling for 3rd-order terms**: exact off-diagonal resolvent identity
-  `G₀ a b = (G₀ a a * G₀ b b - G₀ b a * G₀ a b) * u` and minor replacement of `edgeCutoff'` so
-  the 3rd-order derivative decouples up to `O(β ^ 2)` into a minor-conditioned quadratic form
-  whose expectation vanishes identically for centered independent rows `a, b`.
 -/
 
 open scoped ContDiff Matrix ComplexConjugate

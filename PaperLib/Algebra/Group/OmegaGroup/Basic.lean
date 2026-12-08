@@ -5,18 +5,21 @@ public import PaperLib.ModelTheory.UniversalAlgebra.Product
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
-# Higgins $\Omega$-Groups, Homomorphisms, Isomorphisms, and $\Omega$-Subgroups
+# Higgins $\Omega$-Groups, Distributive $\Omega$-Groups, Homomorphisms, and $\Omega$-Subgroups
 
 This module formalizes purely algebraic signatures
-(`PaperLib.FirstOrder.Language.ofAlgebraicSignature`), associative and Abelian $\Omega$-groups
-(`PaperLib.IsOmegaGroup`) over a first-order language $\mathcal{L}$, coordinate operation laws,
-non-Abelian subgroup difference closure, the Abelian telescoping difference identity,
-$\Omega$-group homomorphisms (`PaperLib.IsOmegaGroupHom`, `PaperLib.OmegaGroupHom`) and
-isomorphisms (`PaperLib.IsOmegaGroupEquiv`, `PaperLib.OmegaGroupEquiv`), $\Omega$-subgroups
+(`PaperLib.FirstOrder.Language.ofAlgebraicSignature`), Higgins (1956) $\Omega$-groups
+(`PaperLib.IsOmegaGroup`) and distributive $\Omega$-groups (`PaperLib.IsDistributiveOmegaGroup`)
+over a first-order language $\mathcal{L}$, coordinate operation laws, non-Abelian subgroup
+difference closure, the Abelian telescoping difference identity, $\Omega$-group homomorphisms
+(`PaperLib.IsOmegaGroupHom`, `PaperLib.OmegaGroupHom`) and isomorphisms
+(`PaperLib.IsOmegaGroupEquiv`, `PaperLib.OmegaGroupEquiv`), $\Omega$-subgroups
 (`PaperLib.IsOmegaSubgroup`, `PaperLib.OmegaSubgroup`) with their complete lattice structure,
 homomorphic images (`PaperLib.OmegaGroupHom.range`, `PaperLib.OmegaGroupHom.rangeEquiv`),
 canonical structures over `FirstOrder.Language.empty`, `PaperLib.mulLanguage`, and direct
-products, and separation witnesses on $\mathbb{Z}$ and $\mathbb{Z} \times \mathbb{Z}$.
+products, and separation witnesses on $\mathbb{Z}$ and $\mathbb{Z} \times \mathbb{Z}$ (including
+a zero-symmetric left near-ring separating Higgins $\Omega$-groups from distributive
+$\Omega$-groups).
 
 All results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
@@ -25,8 +28,11 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 - `PaperLib.FirstOrder.Language.ofAlgebraicSignature`: purely algebraic language on operation
   symbols `F`.
-- `PaperLib.IsOmegaGroup`: polyadditivity of all function symbols of $\mathcal{L}$ on an additive
-  group $G$.
+- `PaperLib.IsOmegaGroup`: Higgins's zero-preservation axiom $\omega^G(0, \dots, 0) = 0$ for all
+  arities $n \in \mathbb{N}$ (including $0$-ary constants) on an additive group $G$.
+- `PaperLib.IsDistributiveOmegaGroup`: distributive (polyadditive) Higgins $\Omega$-group predicate
+  requiring `IsOmegaGroup` together with coordinatewise additivity of all function symbols of
+  $\mathcal{L}$ on $G$.
 - `PaperLib.IsOmegaGroupHom`, `PaperLib.OmegaGroupHom`: $\mathcal{L}$-compatible additive monoid
   homomorphisms.
 - `PaperLib.IsOmegaGroupEquiv`, `PaperLib.OmegaGroupEquiv`: $\mathcal{L}$-compatible additive
@@ -40,20 +46,34 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 ## Main results
 
-- `PaperLib.IsOmegaGroup.funMap_update_zero`, `PaperLib.IsOmegaGroup.funMap_eq_zero_of_eq_zero`,
-  `PaperLib.IsOmegaGroup.funMap_update_neg`, `PaperLib.IsOmegaGroup.funMap_update_sub`,
-  `PaperLib.IsOmegaGroup.funMap_update_nsmul`, `PaperLib.IsOmegaGroup.funMap_update_zsmul`:
-  coordinate operation laws for $\Omega$-group operators.
-- `PaperLib.IsOmegaGroup.funMap_hybridTuple_eq_sub`,
-  `PaperLib.IsOmegaGroup.funMap_sub_mem_of_hybridTuple_mem`,
-  `PaperLib.IsOmegaGroup.funMap_sub_eq_sum_hybridTuple`: non-Abelian subgroup difference closure
-  and Abelian telescoping difference identity.
+- `PaperLib.IsOmegaGroup.funMap_zero`, `PaperLib.IsOmegaGroup.funMap_const_zero`,
+  `PaperLib.IsOmegaGroup.funMap_eq_zero_of_forall_eq_zero`: zero-preservation laws for Higgins
+  $\Omega$-groups across all arities (including $0$-ary constant symbols).
+- `PaperLib.IsDistributiveOmegaGroup.funMap_update_zero`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_eq_zero_of_eq_zero`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_update_neg`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_update_sub`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_update_nsmul`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_update_zsmul`: coordinate operation laws for
+  distributive $\Omega$-group operators.
+- `PaperLib.IsDistributiveOmegaGroup.funMap_hybridTuple_eq_sub`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_sub_mem_of_hybridTuple_mem`,
+  `PaperLib.IsDistributiveOmegaGroup.funMap_sub_eq_sum_hybridTuple`: non-Abelian subgroup
+  difference closure and Abelian telescoping difference identity.
 - `PaperLib.OmegaSubgroup.instCompleteLattice`,
-  `PaperLib.OmegaSubgroup.coe_bot_eq_singleton_zero_iff`, `PaperLib.OmegaSubgroup.isOmegaGroup`:
-  complete lattice of $\Omega$-subgroups, bottom characterization, and $\Omega$-group inheritance.
-- `PaperLib.isOmegaGroup_empty`, `PaperLib.isOmegaGroup_mulLanguage`, `PaperLib.IsOmegaGroup.pi`,
-  `PaperLib.IsOmegaGroup.prod`: canonical $\Omega$-group instances and direct products.
-- `PaperLib.exists_isOmegaGroup_nontrivial`, `PaperLib.exists_not_isOmegaGroup`,
+  `PaperLib.OmegaSubgroup.coe_bot_eq_singleton_zero_iff`,
+  `PaperLib.OmegaSubgroup.isOmegaSubgroup_bot`, `PaperLib.OmegaSubgroup.bot_eq`,
+  `PaperLib.OmegaSubgroup.coe_bot`, `PaperLib.OmegaSubgroup.mem_bot_iff_eq_zero`,
+  `PaperLib.OmegaSubgroup.isOmegaGroup`, `PaperLib.OmegaSubgroup.isDistributiveOmegaGroup`:
+  complete lattice of $\Omega$-subgroups, unconditional bottom characterization, and inheritance.
+- `PaperLib.isOmegaGroup_empty`, `PaperLib.isDistributiveOmegaGroup_empty`,
+  `PaperLib.isOmegaGroup_mulLanguage`, `PaperLib.isDistributiveOmegaGroup_mulLanguage`,
+  `PaperLib.IsOmegaGroup.pi`, `PaperLib.IsOmegaGroup.prod`,
+  `PaperLib.IsDistributiveOmegaGroup.pi`, `PaperLib.IsDistributiveOmegaGroup.prod`: canonical
+  instances and direct products.
+- `PaperLib.exists_isOmegaGroup_nontrivial`,
+  `PaperLib.exists_isDistributiveOmegaGroup_nontrivial`,
+  `PaperLib.exists_isOmegaGroup_not_isDistributiveOmegaGroup`, `PaperLib.exists_not_isOmegaGroup`,
   `PaperLib.exists_isOmegaGroupHom_nontrivial`, `PaperLib.exists_not_isOmegaGroupHom`,
   `PaperLib.exists_isOmegaGroupEquiv_nontrivial`, `PaperLib.exists_not_isOmegaGroupEquiv`,
   `PaperLib.exists_isOmegaSubgroup_nontrivial`, `PaperLib.exists_not_isOmegaSubgroup`: separation
@@ -68,7 +88,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 ## Tags
 
-omega-group, algebraic signature, homomorphism, isomorphism, omega-subgroup, complete lattice
+omega-group, distributive omega-group, algebraic signature, homomorphism, isomorphism,
+omega-subgroup, complete lattice
 -/
 
 public section
@@ -111,109 +132,177 @@ universe u v w₁
 variable {L : Language.{u, v}} {G : Type w₁} [AddGroup G] [L.Structure G]
 
 variable (L G) in
-/-- An *associative $\Omega$-group* (`IsOmegaGroup L G`) over a first-order language $\mathcal{L}$
-is an additive group $G$ with an $\mathcal{L}$-structure whose function symbols act polyadditively
-on $G$ (an *Abelian $\Omega$-group* when $G$ is Abelian). -/
+/-- A *Higgins $\Omega$-group* (`IsOmegaGroup L G`) over a first-order language $\mathcal{L}$ is a
+(not necessarily Abelian) additive group $G$ with an $\mathcal{L}$-structure satisfying Higgins's
+zero-preservation axiom $\omega^G(0, \dots, 0) = 0$ for every arity $n \in \mathbb{N}$ and every
+function symbol $\omega \in \mathcal{L}_{\mathrm{func}}(n)$ (in particular, every $0$-ary constant
+symbol evaluates to $0 \in G$). -/
 @[expose] def IsOmegaGroup : Prop :=
-  ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
-    Language.Structure.funMap ω (Function.update a i (x + y)) =
-      Language.Structure.funMap ω (Function.update a i x) +
-        Language.Structure.funMap ω (Function.update a i y)
+  ∀ ⦃n : ℕ⦄ (ω : L.Functions n), Language.Structure.funMap ω (fun _ ↦ (0 : G)) = 0
 
 variable (L G) in
 /-- Definitional equality for `IsOmegaGroup`. -/
 lemma isOmegaGroup_def :
-    IsOmegaGroup L G = ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
-      Language.Structure.funMap ω (Function.update a i (x + y)) =
-        Language.Structure.funMap ω (Function.update a i x) +
-          Language.Structure.funMap ω (Function.update a i y) := rfl
+    IsOmegaGroup L G =
+      ∀ ⦃n : ℕ⦄ (ω : L.Functions n), Language.Structure.funMap ω (fun _ ↦ (0 : G)) = 0 := rfl
 
 /-- Logical characterization of `IsOmegaGroup`. -/
 @[grind =] lemma isOmegaGroup_iff :
-    IsOmegaGroup L G ↔ ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
-      Language.Structure.funMap ω (Function.update a i (x + y)) =
-        Language.Structure.funMap ω (Function.update a i x) +
-          Language.Structure.funMap ω (Function.update a i y) := Iff.rfl
-
-/-- Characterization of `IsOmegaGroup` in terms of `IsPolyadditiveMap`. -/
-lemma isOmegaGroup_iff_forall_isPolyadditiveMap :
-    IsOmegaGroup L G ↔ ∀ ⦃n : ℕ⦄ (ω : L.Functions n),
-      IsPolyadditiveMap (Language.Structure.funMap ω : (Fin n → G) → G) := by
-  simp only [isOmegaGroup_iff, isPolyadditiveMap_iff]
+    IsOmegaGroup L G ↔
+      ∀ ⦃n : ℕ⦄ (ω : L.Functions n), Language.Structure.funMap ω (fun _ ↦ (0 : G)) = 0 := Iff.rfl
 
 namespace IsOmegaGroup
 
-/-- Every function symbol $\omega$ of an $\Omega$-group acts as a polyadditive map. -/
-lemma isPolyadditiveMap_funMap (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) :
+/-- Every function symbol $\omega$ of a Higgins $\Omega$-group sends the all-zero tuple to $0$. -/
+lemma funMap_zero (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) :
+    Language.Structure.funMap ω (fun _ ↦ (0 : G)) = 0 := hG ω
+
+/-- Every $0$-ary constant symbol $\omega$ of a Higgins $\Omega$-group evaluates to $0$. -/
+lemma funMap_const_zero (hG : IsOmegaGroup L G) (ω : L.Functions 0) (a : Fin 0 → G) :
+    Language.Structure.funMap ω a = 0 := by
+  have ha : a = fun _ ↦ (0 : G) := funext fun i ↦ Fin.elim0 i
+  rw [ha]; exact hG ω
+
+/-- If every entry of a tuple $a \in G^n$ is $0$, then $\omega^G(a) = 0$ in a Higgins
+$\Omega$-group. -/
+lemma funMap_eq_zero_of_forall_eq_zero (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    {a : Fin n → G} (ha : ∀ i, a i = 0) : Language.Structure.funMap ω a = 0 := by
+  have h : a = fun _ ↦ (0 : G) := funext ha
+  rw [h]; exact hG ω
+
+end IsOmegaGroup
+
+variable (L G) in
+/-- A *distributive $\Omega$-group* (`IsDistributiveOmegaGroup L G`) over a first-order language
+$\mathcal{L}$ is a Higgins $\Omega$-group (`IsOmegaGroup L G`) whose function symbols act
+polyadditively on $G$ (an *Abelian distributive $\Omega$-group* when $G$ is Abelian). -/
+@[expose] def IsDistributiveOmegaGroup : Prop :=
+  IsOmegaGroup L G ∧
+    ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
+      Language.Structure.funMap ω (Function.update a i (x + y)) =
+        Language.Structure.funMap ω (Function.update a i x) +
+          Language.Structure.funMap ω (Function.update a i y)
+
+variable (L G) in
+/-- Definitional equality for `IsDistributiveOmegaGroup`. -/
+lemma isDistributiveOmegaGroup_def :
+    IsDistributiveOmegaGroup L G =
+      (IsOmegaGroup L G ∧
+        ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
+          Language.Structure.funMap ω (Function.update a i (x + y)) =
+            Language.Structure.funMap ω (Function.update a i x) +
+              Language.Structure.funMap ω (Function.update a i y)) := rfl
+
+/-- Logical characterization of `IsDistributiveOmegaGroup`. -/
+@[grind =] lemma isDistributiveOmegaGroup_iff :
+    IsDistributiveOmegaGroup L G ↔
+      IsOmegaGroup L G ∧
+        ∀ ⦃n : ℕ⦄ (ω : L.Functions n) (i : Fin n) (a : Fin n → G) (x y : G),
+          Language.Structure.funMap ω (Function.update a i (x + y)) =
+            Language.Structure.funMap ω (Function.update a i x) +
+              Language.Structure.funMap ω (Function.update a i y) := Iff.rfl
+
+/-- Characterization of `IsDistributiveOmegaGroup` as $0$-ary zero preservation together with
+polyadditivity of every function symbol. -/
+lemma isDistributiveOmegaGroup_iff_forall_isPolyadditiveMap :
+    IsDistributiveOmegaGroup L G ↔
+      (∀ (ω : L.Functions 0) (a : Fin 0 → G), Language.Structure.funMap ω a = 0) ∧
+      ∀ ⦃n : ℕ⦄ (ω : L.Functions n),
+        IsPolyadditiveMap (Language.Structure.funMap ω : (Fin n → G) → G) := by
+  refine ⟨fun h ↦ ⟨fun ω a ↦ h.1.funMap_const_zero ω a,
+    fun {_} ω ↦ isPolyadditiveMap_iff.mpr (h.2 ω)⟩,
+    fun ⟨h0, hpoly⟩ ↦ ⟨fun {n} ω ↦ ?_, fun {_} ω ↦ isPolyadditiveMap_iff.mp (hpoly ω)⟩⟩
+  cases n with
+  | zero => exact h0 ω _
+  | succ n => exact (hpoly ω).map_eq_zero_of_eq_zero 0 rfl
+
+namespace IsDistributiveOmegaGroup
+
+/-- Every distributive $\Omega$-group is in particular a Higgins $\Omega$-group. -/
+lemma isOmegaGroup (hG : IsDistributiveOmegaGroup L G) : IsOmegaGroup L G := hG.1
+
+/-- Every function symbol $\omega$ of a distributive $\Omega$-group fixes the all-zero tuple. -/
+lemma funMap_zero (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n) :
+    Language.Structure.funMap ω (fun _ ↦ (0 : G)) = 0 := hG.1 ω
+
+/-- Every $0$-ary constant symbol $\omega$ of a distributive $\Omega$-group evaluates to $0$. -/
+lemma funMap_const_zero (hG : IsDistributiveOmegaGroup L G) (ω : L.Functions 0)
+    (a : Fin 0 → G) : Language.Structure.funMap ω a = 0 := hG.1.funMap_const_zero ω a
+
+/-- Every function symbol $\omega$ of a distributive $\Omega$-group acts as a polyadditive map. -/
+lemma isPolyadditiveMap_funMap (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n) :
     IsPolyadditiveMap (Language.Structure.funMap ω : (Fin n → G) → G) :=
-  isPolyadditiveMap_iff.mpr (hG ω)
+  isPolyadditiveMap_iff.mpr (hG.2 ω)
 
 /-- Distributivity of $\omega$ over addition in coordinate $i$. -/
-lemma funMap_update_add (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) (x y : G) :
+lemma funMap_update_add (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) (x y : G) :
     Language.Structure.funMap ω (Function.update a i (x + y)) =
       Language.Structure.funMap ω (Function.update a i x) +
-        Language.Structure.funMap ω (Function.update a i y) := hG ω i a x y
+        Language.Structure.funMap ω (Function.update a i y) := hG.2 ω i a x y
 
-/-- Updating coordinate $i$ with $0$ in an $\Omega$-group operation yields $0$. -/
-lemma funMap_update_zero (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) : Language.Structure.funMap ω (Function.update a i 0) = 0 :=
+/-- Updating coordinate $i$ with $0$ in a distributive $\Omega$-group operation yields $0$. -/
+lemma funMap_update_zero (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) : Language.Structure.funMap ω (Function.update a i 0) = 0 :=
   (hG.isPolyadditiveMap_funMap ω).map_update_zero i a
 
-/-- If any coordinate $a_i$ of a tuple $a$ is $0$, then $\omega^G(a) = 0$. -/
-lemma funMap_eq_zero_of_eq_zero (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+/-- If any coordinate $a_i$ of a tuple $a$ is $0$, then $\omega^G(a) = 0$ in a distributive
+$\Omega$-group. -/
+lemma funMap_eq_zero_of_eq_zero (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
     {a : Fin n → G} (i : Fin n) (hi : a i = 0) : Language.Structure.funMap ω a = 0 :=
   (hG.isPolyadditiveMap_funMap ω).map_eq_zero_of_eq_zero i hi
 
-/-- Updating coordinate $i$ with $-x$ in an $\Omega$-group operation negates the result. -/
-lemma funMap_update_neg (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) (x : G) :
+/-- Updating coordinate $i$ with $-x$ in a distributive $\Omega$-group operation negates the
+result. -/
+lemma funMap_update_neg (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) (x : G) :
     Language.Structure.funMap ω (Function.update a i (-x)) =
       -Language.Structure.funMap ω (Function.update a i x) :=
   (hG.isPolyadditiveMap_funMap ω).map_update_neg i a x
 
-/-- Updating coordinate $i$ with $x - y$ in an $\Omega$-group operation subtracts the results. -/
-lemma funMap_update_sub (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) (x y : G) :
+/-- Updating coordinate $i$ with $x - y$ in a distributive $\Omega$-group operation subtracts the
+results. -/
+lemma funMap_update_sub (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) (x y : G) :
     Language.Structure.funMap ω (Function.update a i (x - y)) =
       Language.Structure.funMap ω (Function.update a i x) -
         Language.Structure.funMap ω (Function.update a i y) :=
   (hG.isPolyadditiveMap_funMap ω).map_update_sub i a x y
 
 /-- Updating coordinate $i$ with $m \bullet x$ ($m \in \mathbb{N}$) scales the result by $m$. -/
-lemma funMap_update_nsmul (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) (m : ℕ) (x : G) :
+lemma funMap_update_nsmul (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) (m : ℕ) (x : G) :
     Language.Structure.funMap ω (Function.update a i (m • x)) =
       m • Language.Structure.funMap ω (Function.update a i x) :=
   (hG.isPolyadditiveMap_funMap ω).map_update_nsmul i a m x
 
 /-- Updating coordinate $i$ with $k \bullet x$ ($k \in \mathbb{Z}$) scales the result by $k$. -/
-lemma funMap_update_zsmul (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n) (i : Fin n)
-    (a : Fin n → G) (k : ℤ) (x : G) :
+lemma funMap_update_zsmul (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+    (i : Fin n) (a : Fin n → G) (k : ℤ) (x : G) :
     Language.Structure.funMap ω (Function.update a i (k • x)) =
       k • Language.Structure.funMap ω (Function.update a i x) :=
   (hG.isPolyadditiveMap_funMap ω).map_update_zsmul i a k x
 
-/-- Evaluating an $\Omega$-group operation at `hybridTuple a c i` yields the consecutive stage
-difference $\omega^G(P(a, c, i)) - \omega^G(P(a, c, i + 1))$. -/
-lemma funMap_hybridTuple_eq_sub (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
+/-- Evaluating a distributive $\Omega$-group operation at `hybridTuple a c i` yields the
+consecutive stage difference $\omega^G(P(a, c, i)) - \omega^G(P(a, c, i + 1))$. -/
+lemma funMap_hybridTuple_eq_sub (hG : IsDistributiveOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
     (a c : Fin n → G) (i : Fin n) :
     Language.Structure.funMap ω (hybridTuple a c i) =
       Language.Structure.funMap ω (partialHybridTuple a c i) -
         Language.Structure.funMap ω (partialHybridTuple a c ((i : ℕ) + 1)) :=
   (hG.isPolyadditiveMap_funMap ω).map_hybridTuple_eq_sub a c i
 
-/-- **Non-Abelian subgroup difference closure for $\Omega$-group operations**: on a (not
-necessarily Abelian) $\Omega$-group $G$, if $H$ is an additive subgroup of $G$ containing
-$\omega^G(\mathrm{hybridTuple}\;a\;c\;i)$ for every coordinate $i$, then
+/-- **Non-Abelian subgroup difference closure for distributive $\Omega$-group operations**: on a
+(not necessarily Abelian) distributive $\Omega$-group $G$, if $H$ is an additive subgroup of $G$
+containing $\omega^G(\mathrm{hybridTuple}\;a\;c\;i)$ for every coordinate $i$, then
 $\omega^G(c) - \omega^G(a) \in H$. -/
-theorem funMap_sub_mem_of_hybridTuple_mem (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
-    {S : Type*} [SetLike S G] [AddSubgroupClass S G] (H : S) {a c : Fin n → G}
-    (hmem : ∀ i : Fin n, Language.Structure.funMap ω (hybridTuple a c i) ∈ H) :
+theorem funMap_sub_mem_of_hybridTuple_mem (hG : IsDistributiveOmegaGroup L G) {n : ℕ}
+    (ω : L.Functions n) {S : Type*} [SetLike S G] [AddSubgroupClass S G] (H : S)
+    {a c : Fin n → G} (hmem : ∀ i : Fin n, Language.Structure.funMap ω (hybridTuple a c i) ∈ H) :
     Language.Structure.funMap ω c - Language.Structure.funMap ω a ∈ H :=
   (hG.isPolyadditiveMap_funMap ω).map_sub_mem_of_hybridTuple_mem H hmem
 
-end IsOmegaGroup
+end IsDistributiveOmegaGroup
 
 end OmegaGroupBasic
 
@@ -222,18 +311,18 @@ open _root_.FirstOrder
 universe u v w₁
 variable {L : Language.{u, v}} {G : Type w₁} [AddCommGroup G] [L.Structure G]
 
-namespace IsOmegaGroup
+namespace IsDistributiveOmegaGroup
 
-/-- **Telescoping difference identity for $\Omega$-group operations**: on an Abelian
-$\Omega$-group $G$, $\omega^G(c) - \omega^G(a) =
+/-- **Telescoping difference identity for distributive $\Omega$-group operations**: on an Abelian
+distributive $\Omega$-group $G$, $\omega^G(c) - \omega^G(a) =
 \sum_{i \in \mathrm{Fin}\;n} \omega^G(\mathrm{hybridTuple}\;a\;c\;i)$. -/
-theorem funMap_sub_eq_sum_hybridTuple (hG : IsOmegaGroup L G) {n : ℕ} (ω : L.Functions n)
-    (a c : Fin n → G) :
+theorem funMap_sub_eq_sum_hybridTuple (hG : IsDistributiveOmegaGroup L G) {n : ℕ}
+    (ω : L.Functions n) (a c : Fin n → G) :
     Language.Structure.funMap ω c - Language.Structure.funMap ω a =
       ∑ i : Fin n, Language.Structure.funMap ω (hybridTuple a c i) :=
   (hG.isPolyadditiveMap_funMap ω).map_sub_eq_sum_hybridTuple a c
 
-end IsOmegaGroup
+end IsDistributiveOmegaGroup
 
 end AbelianOmegaGroupTelescoping
 
@@ -733,47 +822,45 @@ instance instCompleteLattice : CompleteLattice (OmegaSubgroup L G) :=
     le_inf := fun _ _ _ ha hb _ hx ↦ ⟨ha hx, hb hx⟩
     inf_le_left := fun _ _ _ hx ↦ hx.1, inf_le_right := fun _ _ _ hx ↦ hx.2 }
 
-/-- On an $\Omega$-group $G$, the bottom $\Omega$-subgroup $\bot$ has underlying set $\{0\}$ if
-and only if every $0$-ary function symbol of $\mathcal{L}$ evaluates to $0$ in $G$. -/
-theorem coe_bot_eq_singleton_zero_iff (hG : IsOmegaGroup L G) :
-    ((⊥ : OmegaSubgroup L G) : Set G) = {0} ↔
-      ∀ (ω : L.Functions 0) (a : Fin 0 → G), Language.Structure.funMap ω a = 0 := by
-  refine ⟨fun hbot ω a ↦ ?_, fun h0 ↦ ?_⟩
-  · have hmem : Language.Structure.funMap ω a ∈ ((⊥ : OmegaSubgroup L G) : Set G) :=
-      (⊥ : OmegaSubgroup L G).funMap_mem ω fun i ↦ Fin.elim0 i
+/-- For any additive group $G$ equipped with an $\mathcal{L}$-structure, the bottom
+$\Omega$-subgroup $\bot$ has underlying set $\{0\}$ if and only if $G$ is a Higgins
+$\Omega$-group. -/
+theorem coe_bot_eq_singleton_zero_iff :
+    ((⊥ : OmegaSubgroup L G) : Set G) = {0} ↔ IsOmegaGroup L G := by
+  refine ⟨fun hbot {n} ω ↦ ?_, fun hG ↦ ?_⟩
+  · have hmem : Language.Structure.funMap ω (fun _ : Fin n ↦ (0 : G)) ∈
+        ((⊥ : OmegaSubgroup L G) : Set G) :=
+      (⊥ : OmegaSubgroup L G).funMap_mem ω fun _ ↦ zero_mem _
     rwa [hbot, Set.mem_singleton_iff] at hmem
-  · let Z : OmegaSubgroup L G := ⟨⊥, fun {n} ω {a} ha ↦ by
-      cases n with
-      | zero => exact AddSubgroup.mem_bot.mpr (h0 ω a)
-      | succ n =>
-        exact AddSubgroup.mem_bot.mpr
-          (hG.funMap_eq_zero_of_eq_zero ω 0 (AddSubgroup.mem_bot.mp (ha 0)))⟩
+  · let Z : OmegaSubgroup L G := ⟨⊥, fun {_} ω {_} ha ↦
+      AddSubgroup.mem_bot.mpr
+        (hG.funMap_eq_zero_of_forall_eq_zero ω fun i ↦ AddSubgroup.mem_bot.mp (ha i))⟩
     refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.singleton_subset_iff.mpr (zero_mem _))
     exact AddSubgroup.mem_bot.mp (sInf_le (Set.mem_univ Z) hx)
 
-/-- When $\mathcal{L}$ has no $0$-ary function symbols and $G$ is an $\Omega$-group, the trivial
-additive subgroup $\bot = \{0\}$ is an $\Omega$-subgroup of $G$. -/
-lemma isOmegaSubgroup_bot_of_isEmpty_constants [IsEmpty (L.Functions 0)]
-    (hG : IsOmegaGroup L G) : IsOmegaSubgroup L (⊥ : AddSubgroup G) := by
-  intro n ω a ha
-  cases n with
-  | zero => exact IsEmpty.elim' inferInstance ω
-  | succ n =>
-    exact AddSubgroup.mem_bot.mpr
-      (hG.funMap_eq_zero_of_eq_zero ω 0 (AddSubgroup.mem_bot.mp (ha 0)))
+/-- On any Higgins $\Omega$-group $G$, the trivial additive subgroup $\bot = \{0\}$ is an
+$\Omega$-subgroup of $G$. -/
+lemma isOmegaSubgroup_bot (hG : IsOmegaGroup L G) : IsOmegaSubgroup L (⊥ : AddSubgroup G) :=
+  fun {_} ω {_} ha ↦
+    AddSubgroup.mem_bot.mpr
+      (hG.funMap_eq_zero_of_forall_eq_zero ω fun i ↦ AddSubgroup.mem_bot.mp (ha i))
 
-/-- When $\mathcal{L}$ has no $0$-ary function symbols and $G$ is an $\Omega$-group, the bottom
-$\Omega$-subgroup of $G$ is the trivial subgroup $\{0\}$. -/
-lemma bot_eq_of_isEmpty_constants [IsEmpty (L.Functions 0)] (hG : IsOmegaGroup L G) :
-    (⊥ : OmegaSubgroup L G) = ⟨⊥, isOmegaSubgroup_bot_of_isEmpty_constants hG⟩ :=
+/-- On any Higgins $\Omega$-group $G$, the bottom $\Omega$-subgroup is the trivial subgroup
+$\{0\}$. -/
+lemma bot_eq (hG : IsOmegaGroup L G) :
+    (⊥ : OmegaSubgroup L G) = ⟨⊥, isOmegaSubgroup_bot hG⟩ :=
   le_antisymm (sInf_le (Set.mem_univ _))
     (fun _ hx ↦ (AddSubgroup.mem_bot.mp hx).symm ▸ zero_mem _)
 
-/-- When $\mathcal{L}$ has no $0$-ary function symbols and $G$ is an $\Omega$-group, an element
-belongs to $\bot \le_\Omega G$ if and only if it is $0$. -/
-lemma mem_bot_iff_eq_zero [IsEmpty (L.Functions 0)] (hG : IsOmegaGroup L G) {x : G} :
+/-- On any Higgins $\Omega$-group $G$, the underlying set of $\bot \le_\Omega G$ is $\{0\}$. -/
+lemma coe_bot (hG : IsOmegaGroup L G) : ((⊥ : OmegaSubgroup L G) : Set G) = {0} :=
+  coe_bot_eq_singleton_zero_iff.mpr hG
+
+/-- On any Higgins $\Omega$-group $G$, an element belongs to $\bot \le_\Omega G$ if and only if
+it is $0$. -/
+lemma mem_bot_iff_eq_zero (hG : IsOmegaGroup L G) {x : G} :
     x ∈ (⊥ : OmegaSubgroup L G) ↔ x = 0 := by
-  rw [bot_eq_of_isEmpty_constants hG]; exact AddSubgroup.mem_bot
+  rw [bot_eq hG]; exact AddSubgroup.mem_bot
 
 /-- The induced $\mathcal{L}$-structure on the carrier subtype of an $\Omega$-subgroup. -/
 instance instStructure (S : OmegaSubgroup L G) : L.Structure S where
@@ -802,10 +889,19 @@ lemma subtypeHom_def (S : OmegaSubgroup L G) :
 lemma subtypeHom_injective (S : OmegaSubgroup L G) : Function.Injective S.subtypeHom :=
   Subtype.val_injective
 
-/-- The carrier subtype of an $\Omega$-subgroup of an $\Omega$-group is itself an
+/-- The carrier subtype of an $\Omega$-subgroup of a Higgins $\Omega$-group is itself a Higgins
 $\Omega$-group. -/
 lemma isOmegaGroup (hG : IsOmegaGroup L G) (S : OmegaSubgroup L G) : IsOmegaGroup L S := by
-  intro n ω i a x y; ext
+  intro n ω; ext
+  simp only [coe_funMap, ZeroMemClass.coe_zero]
+  exact hG ω
+
+/-- The carrier subtype of an $\Omega$-subgroup of a distributive $\Omega$-group is itself a
+distributive $\Omega$-group. -/
+lemma isDistributiveOmegaGroup (hG : IsDistributiveOmegaGroup L G) (S : OmegaSubgroup L G) :
+    IsDistributiveOmegaGroup L S := by
+  refine ⟨S.isOmegaGroup hG.isOmegaGroup, fun {n} ω i a x y ↦ ?_⟩
+  ext
   simp only [coe_funMap, AddMemClass.coe_add]
   have hup : ∀ z : S, (fun j ↦ ((Function.update a i z j : S) : G)) =
       Function.update (fun j ↦ (a j : G)) i (z : G) :=
@@ -871,10 +967,16 @@ section CanonicalOmegaGroups
 open _root_.FirstOrder
 universe u v w₁ w₂
 
-/-- Every additive group $G$ equipped with an $\mathcal{L}_\emptyset$-structure is an
+/-- Every additive group $G$ equipped with an $\mathcal{L}_\emptyset$-structure is a Higgins
 $\Omega$-group over `FirstOrder.Language.empty`. -/
 lemma isOmegaGroup_empty (G : Type w₁) [AddGroup G] [Language.empty.Structure G] :
     IsOmegaGroup Language.empty G := fun {_} ω ↦ Empty.elim ω
+
+/-- Every additive group $G$ equipped with an $\mathcal{L}_\emptyset$-structure is a distributive
+$\Omega$-group over `FirstOrder.Language.empty`. -/
+lemma isDistributiveOmegaGroup_empty (G : Type w₁) [AddGroup G] [Language.empty.Structure G] :
+    IsDistributiveOmegaGroup Language.empty G :=
+  ⟨isOmegaGroup_empty G, fun {_} ω ↦ Empty.elim ω⟩
 
 /-- The arity-indexed operation-symbol family of `mulLanguage`, containing a single binary
 multiplication symbol `MulLanguageFunc.mul` in arity `2`. -/
@@ -913,17 +1015,46 @@ lemma mulLanguageOp_def : mulLanguageOp = MulLanguageFunc.mul := rfl
     (ω : mulLanguage.Functions 2) (a : Fin 2 → R) :
     Language.Structure.funMap (L := mulLanguage) ω a = a 0 * a 1 := by cases ω; rfl
 
-/-- Every non-unital, non-associative ring $R$ is an $\Omega$-group over `mulLanguage`. -/
+/-- Every non-unital, non-associative ring $R$ is a distributive $\Omega$-group over
+`mulLanguage`. -/
+lemma isDistributiveOmegaGroup_mulLanguage (R : Type w₁) [NonUnitalNonAssocRing R] :
+    IsDistributiveOmegaGroup mulLanguage R :=
+  ⟨fun {n} ω ↦ match n, ω with | _, .mul => zero_mul 0,
+    fun {n} ω ↦ match n, ω with | _, .mul => isPolyadditiveMap_mul_pair⟩
+
+/-- Every non-unital, non-associative ring $R$ is a Higgins $\Omega$-group over `mulLanguage`. -/
 lemma isOmegaGroup_mulLanguage (R : Type w₁) [NonUnitalNonAssocRing R] :
     IsOmegaGroup mulLanguage R :=
-  fun {n} ω ↦ match n, ω with | _, .mul => isPolyadditiveMap_mul_pair
+  (isDistributiveOmegaGroup_mulLanguage R).isOmegaGroup
 
-/-- An indexed direct product $\prod_{i : \iota} A_i$ of $\Omega$-groups is an $\Omega$-group under
-coordinatewise operations. -/
+/-- An indexed direct product $\prod_{i : \iota} A_i$ of Higgins $\Omega$-groups is a Higgins
+$\Omega$-group under coordinatewise operations. -/
 lemma IsOmegaGroup.pi {L : Language.{u, v}} {ι : Type w₂} {A : ι → Type w₁}
     [∀ i, AddGroup (A i)] [∀ i, L.Structure (A i)] (hA : ∀ i, IsOmegaGroup L (A i)) :
     IsOmegaGroup L (∀ i, A i) := by
-  intro n ω j g f₁ f₂; ext i
+  intro n ω; ext i
+  simp only [Language.pi_funMap_apply, Pi.zero_apply]
+  exact hA i ω
+
+/-- A binary direct product $A \times B$ of Higgins $\Omega$-groups is a Higgins $\Omega$-group
+under componentwise operations. -/
+lemma IsOmegaGroup.prod {L : Language.{u, v}} {A : Type w₁} {B : Type w₂}
+    [AddGroup A] [AddGroup B] [L.Structure A] [L.Structure B]
+    (hA : IsOmegaGroup L A) (hB : IsOmegaGroup L B) : IsOmegaGroup L (A × B) := by
+  intro n ω; ext
+  · simp only [Language.fst_funMap, Prod.fst_zero]
+    exact hA ω
+  · simp only [Language.snd_funMap, Prod.snd_zero]
+    exact hB ω
+
+/-- An indexed direct product $\prod_{i : \iota} A_i$ of distributive $\Omega$-groups is a
+distributive $\Omega$-group under coordinatewise operations. -/
+lemma IsDistributiveOmegaGroup.pi {L : Language.{u, v}} {ι : Type w₂} {A : ι → Type w₁}
+    [∀ i, AddGroup (A i)] [∀ i, L.Structure (A i)]
+    (hA : ∀ i, IsDistributiveOmegaGroup L (A i)) :
+    IsDistributiveOmegaGroup L (∀ i, A i) := by
+  refine ⟨IsOmegaGroup.pi fun i ↦ (hA i).isOmegaGroup, fun {n} ω j g f₁ f₂ ↦ ?_⟩
+  ext i
   simp only [Language.pi_funMap_apply, Pi.add_apply]
   have hup : ∀ h : ∀ i, A i, (fun k ↦ Function.update g j h k i) =
       Function.update (fun k ↦ g k i) j (h i) :=
@@ -931,12 +1062,14 @@ lemma IsOmegaGroup.pi {L : Language.{u, v}} {ι : Type w₂} {A : ι → Type w�
   rw [hup (f₁ + f₂), hup f₁, hup f₂, Pi.add_apply]
   exact (hA i).funMap_update_add ω j (fun k ↦ g k i) (f₁ i) (f₂ i)
 
-/-- A binary direct product $A \times B$ of $\Omega$-groups is an $\Omega$-group under
-componentwise operations. -/
-lemma IsOmegaGroup.prod {L : Language.{u, v}} {A : Type w₁} {B : Type w₂}
+/-- A binary direct product $A \times B$ of distributive $\Omega$-groups is a distributive
+$\Omega$-group under componentwise operations. -/
+lemma IsDistributiveOmegaGroup.prod {L : Language.{u, v}} {A : Type w₁} {B : Type w₂}
     [AddGroup A] [AddGroup B] [L.Structure A] [L.Structure B]
-    (hA : IsOmegaGroup L A) (hB : IsOmegaGroup L B) : IsOmegaGroup L (A × B) := by
-  intro n ω j g x y; ext
+    (hA : IsDistributiveOmegaGroup L A) (hB : IsDistributiveOmegaGroup L B) :
+    IsDistributiveOmegaGroup L (A × B) := by
+  refine ⟨hA.isOmegaGroup.prod hB.isOmegaGroup, fun {n} ω j g x y ↦ ?_⟩
+  ext
   · simp only [Language.fst_funMap, Function.comp_update, Prod.fst_add]
     exact hA.funMap_update_add ω j (Prod.fst ∘ g) x.1 y.1
   · simp only [Language.snd_funMap, Function.comp_update, Prod.snd_add]
@@ -947,6 +1080,53 @@ lemma exists_isOmegaGroup_nontrivial :
     ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (_ : mulLanguage.Structure G),
       IsOmegaGroup mulLanguage G :=
   ⟨ℤ, inferInstance, inferInstance, inferInstance, isOmegaGroup_mulLanguage ℤ⟩
+
+/-- Concrete satisfiability witness for `IsDistributiveOmegaGroup` on $\mathbb{Z}$ over
+`mulLanguage`. -/
+lemma exists_isDistributiveOmegaGroup_nontrivial :
+    ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (_ : mulLanguage.Structure G),
+      IsDistributiveOmegaGroup mulLanguage G :=
+  ⟨ℤ, inferInstance, inferInstance, inferInstance, isDistributiveOmegaGroup_mulLanguage ℤ⟩
+
+/-- A `mulLanguage`-structure on $\mathbb{Z}$ interpreting the binary operation as the associative,
+left-distributive, zero-symmetric near-ring product
+$(a_0, a_1) \mapsto \text{if } a_0 = 0 \text{ then } 0 \text{ else } a_1$. -/
+@[expose, instance_reducible] def IsOmegaGroup.leftNearRingMulStructure :
+    mulLanguage.Structure ℤ where
+  funMap {n} ω a := match n, ω with | _, .mul => if a 0 = 0 then 0 else a 1
+  RelMap {_} r _ := Empty.elim r
+
+/-- Under `IsOmegaGroup.leftNearRingMulStructure`, every binary function symbol of `mulLanguage`
+evaluates to `if a 0 = 0 then 0 else a 1`. -/
+@[simp, grind =] lemma IsOmegaGroup.leftNearRingMulStructure_funMap_two
+    (ω : mulLanguage.Functions 2) (a : Fin 2 → ℤ) :
+    @Language.Structure.funMap mulLanguage ℤ IsOmegaGroup.leftNearRingMulStructure 2 ω a =
+      if a 0 = 0 then 0 else a 1 := by
+  cases ω; rfl
+
+/-- Under `IsOmegaGroup.leftNearRingMulStructure`, $\mathbb{Z}$ is a Higgins $\Omega$-group over
+`mulLanguage`. -/
+lemma isOmegaGroup_leftNearRingMulStructure :
+    @IsOmegaGroup mulLanguage ℤ _ IsOmegaGroup.leftNearRingMulStructure :=
+  fun {n} ω ↦ match n, ω with | _, .mul => ite_self 0
+
+/-- Under `IsOmegaGroup.leftNearRingMulStructure`, $\mathbb{Z}$ is not a distributive
+$\Omega$-group over `mulLanguage` since $(1 + 1) \star 1 = 1 \ne 2 = (1 \star 1) + (1 \star 1)$. -/
+lemma not_isDistributiveOmegaGroup_leftNearRingMulStructure :
+    ¬ @IsDistributiveOmegaGroup mulLanguage ℤ _ IsOmegaGroup.leftNearRingMulStructure := by
+  intro h
+  have h1 := @h.2 2 mulLanguageOp 0 (fun _ ↦ 1) 1 1
+  simp only [IsOmegaGroup.leftNearRingMulStructure_funMap_two, Function.update_self,
+    Function.update_of_ne (by decide : (1 : Fin 2) ≠ 0)] at h1
+  omega
+
+/-- Concrete separation witness showing that Higgins $\Omega$-groups strictly generalize
+distributive $\Omega$-groups (via the zero-symmetric left near-ring on $\mathbb{Z}$). -/
+lemma exists_isOmegaGroup_not_isDistributiveOmegaGroup :
+    ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (S : mulLanguage.Structure G),
+      @IsOmegaGroup mulLanguage G _ S ∧ ¬ @IsDistributiveOmegaGroup mulLanguage G _ S :=
+  ⟨ℤ, inferInstance, inferInstance, IsOmegaGroup.leftNearRingMulStructure,
+    isOmegaGroup_leftNearRingMulStructure, not_isDistributiveOmegaGroup_leftNearRingMulStructure⟩
 
 /-- A `mulLanguage`-structure on $\mathbb{Z}$ interpreting the binary operation as $(a_0, a_1)
 \mapsto 1$. -/
@@ -961,11 +1141,11 @@ evaluates to `1`. -/
     @Language.Structure.funMap mulLanguage ℤ IsOmegaGroup.constOneMulStructure 2 ω a = 1 := by
   cases ω; rfl
 
-/-- Under `IsOmegaGroup.constOneMulStructure`, $\mathbb{Z}$ is not an $\Omega$-group over
-`mulLanguage` since $1 \ne 1 + 1$. -/
+/-- Under `IsOmegaGroup.constOneMulStructure`, $\mathbb{Z}$ is not a Higgins $\Omega$-group over
+`mulLanguage` since $1 \ne 0$. -/
 lemma not_isOmegaGroup_constOneMulStructure :
     ¬ @IsOmegaGroup mulLanguage ℤ _ IsOmegaGroup.constOneMulStructure := by
-  intro h; have h1 : (1 : ℤ) = 1 + 1 := @h 2 mulLanguageOp 0 (fun _ ↦ 0) 0 0; omega
+  intro h; have h1 : (1 : ℤ) = 0 := @h 2 mulLanguageOp; omega
 
 /-- Concrete non-tautology witness for `IsOmegaGroup` on $\mathbb{Z}$ over `mulLanguage`. -/
 lemma exists_not_isOmegaGroup :

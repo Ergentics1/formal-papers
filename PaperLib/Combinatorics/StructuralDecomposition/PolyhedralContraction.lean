@@ -1374,8 +1374,9 @@ theorem isMinor_completeGraph_fin5_of_cycle_three_common {V : Type*} {G : Simple
 
 /-- Four alternating neighbors of an edge `x ~ y` on a disjoint cycle `L` yield a $K_{3,3}$
 minor. -/
-theorem isMinor_completeBipartiteGraph_fin3_of_cycle_alternating {V : Type*} {G : SimpleGraph V}
-    {x y : V} (hxy : G.Adj x y) {L : List V} (hnodup : L.Nodup) (hdisj_xy : ∀ z ∈ L, z ≠ x ∧ z ≠ y)
+theorem isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating {V : Type*}
+    {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y) {L : List V} (hnodup : L.Nodup)
+    (hdisj_xy : ∀ z ∈ L, z ≠ x ∧ z ≠ y)
     (hcyc : ∀ i : Fin L.length,
       G.Adj L[i] (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))))
     {p₀ p₁ p₂ p₃ : ℕ} (h01 : p₀ < p₁) (h12 : p₁ < p₂) (h23 : p₂ < p₃) (h3L : p₃ < L.length)

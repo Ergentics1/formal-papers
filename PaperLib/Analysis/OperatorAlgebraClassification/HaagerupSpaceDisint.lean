@@ -7,13 +7,14 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.FiberModularDisint
 
 /-!
-# Vector and Operator Disintegration on `HaagerupSpace K`
+# Vector and Operator Block Disintegration on `HaagerupSpace K`
 
-This module disintegrates vectors in `K` (`disintVec`) and `HaagerupSpace K`
-(`disintHaagerupVec`) as well as operators on `HaagerupSpace K` commuting with
-`lpDiagConst (sk.z n)` (`haagerupDisint`). It establishes algebraic homomorphic properties a.e.,
-strong operator convergence preservation, and intertwining with `lpDiagConst`, `lpShift`, and
-`crossedRep`.
+This module disintegrates vectors in a Hilbert space (`disintVec`) and in `HaagerupSpace K`
+(`disintHaagerupVec`), establishing linearity, inner-product and norm formulas, compatibility
+with `disintOp`, and almost-everywhere convergence under geometric norm decay. It also defines
+coordinate blocks (`haagerupBlock`) for operators on `HaagerupSpace K` commuting with
+`lpDiagConst (sk.z n)` and establishes the almost-everywhere finite-sum disintegration norm
+bound (`HasHaagerupDisint`, `ae_hasHaagerupDisint`, and `hasHaagerupDisint_finset_general`).
 -/
 
 @[expose] public section

@@ -56,16 +56,16 @@ lemma sameBranchPath_of_adj {G : SimpleGraph V} {u v : V} (hadj : G.Adj u v) :
 lemma not_adj_of_not_sameBranchPath {G : SimpleGraph V} {u v : V} (h : ¬ G.SameBranchPath u v) :
     ¬ G.Adj u v := fun hadj ↦ h (sameBranchPath_of_adj hadj)
 
-/-- Lifting `SameBranchPath` back from `contractVertex G v w` (for a degree-2 vertex `w` with
+/-- Lifting `SameBranchPath` back from `contractEdgeSubtype G v w` (for a degree-2 vertex `w` with
 non-adjacent neighbors `u, v`) to `G`. -/
 lemma sameBranchPath_of_contractVertex {G : SimpleGraph V} [Finite V]
     {w u v : V} (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v) (huv_nadj : ¬ G.Adj u v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {a b : {t : V // t ≠ w}} (h : (contractVertex G v w).SameBranchPath a b) :
+    {a b : {t : V // t ≠ w}} (h : (contractEdgeSubtype G v w).SameBranchPath a b) :
     G.SameBranchPath a.1 b.1 := by
   classical
   obtain ⟨p, hp, hint⟩ := h
-  have hlift : ∀ {x y : {t : V // t ≠ w}} (q : (contractVertex G v w).Walk x y),
+  have hlift : ∀ {x y : {t : V // t ≠ w}} (q : (contractEdgeSubtype G v w).Walk x y),
       ∃ r : G.Walk x.1 y.1, ∀ z ∈ r.support, z = w ∨ ∃ t ∈ q.support, t.1 = z := by
     intro x y q
     induction q with
@@ -251,12 +251,12 @@ lemma isVertexConnected_three_of_subdiv_one_addEdge {H : SimpleGraph W} [Finite 
     {a u v b : W} (hu : H.Adj a u) (hv : H.Adj a v) (huv_ne : u ≠ v) (_huv_nadj : ¬ H.Adj u v)
     (hdeg : ∀ x, H.Adj a x → x = u ∨ x = v)
     (hba : b ≠ a) (hbu : b ≠ u) (hbv : b ≠ v)
-    (h3' : (H.contractVertex v a).IsVertexConnected 3) :
+    (h3' : (H.contractEdgeSubtype v a).IsVertexConnected 3) :
     (paAddEdge H a b).IsVertexConnected 3 := by
   classical
   cases nonempty_fintype W
   let H₁ := paAddEdge H a b
-  let H' := H.contractVertex v a
+  let H' := H.contractEdgeSubtype v a
   rw [isVertexConnected_three_iff_card]
   refine ⟨?_, fun S hS ↦ ?_⟩
   · have h4 : 4 ≤ Nat.card {t : W // t ≠ a} := h3'.add_one_le_natCard (n := 3)
@@ -416,20 +416,20 @@ lemma isVertexConnected_three_of_subdiv_two_addEdge {H : SimpleGraph W} [Finite 
     (_huv₂_nadj : ¬ H.Adj u₂ v₂) (hdeg₂ : ∀ x, H.Adj b x → x = u₂ ∨ x = v₂)
     (hba_nadj : ¬ H.Adj a b)
     (hpair_ne : s(u₁, v₁) ≠ s(u₂, v₂))
-    (h3'' : ((H.contractVertex v₁ a).contractVertex
+    (h3'' : ((H.contractEdgeSubtype v₁ a).contractEdgeSubtype
       ⟨v₂, fun h ↦ hba_nadj (h ▸ hv₂.symm)⟩ ⟨b, hab.symm⟩).IsVertexConnected 3) :
     (paAddEdge H a b).IsVertexConnected 3 := by
   classical
   cases nonempty_fintype W
   let H₁ := paAddEdge H a b
-  let Ha := H.contractVertex v₁ a
+  let Ha := H.contractEdgeSubtype v₁ a
   have hba : b ≠ a := hab.symm
   have hv₂a : v₂ ≠ a := fun h ↦ hba_nadj (h ▸ hv₂.symm)
   have hu₂a : u₂ ≠ a := fun h ↦ hba_nadj (h ▸ hu₂.symm)
   have hv₁b : v₁ ≠ b := fun h ↦ hba_nadj (h ▸ hv₁)
   have hu₁b : u₁ ≠ b := fun h ↦ hba_nadj (h ▸ hu₁)
   let W'' := {t : {s : W // s ≠ a} // t ≠ ⟨b, hba⟩}
-  let H'' := Ha.contractVertex ⟨v₂, hv₂a⟩ ⟨b, hba⟩
+  let H'' := Ha.contractEdgeSubtype ⟨v₂, hv₂a⟩ ⟨b, hba⟩
   have hH''_step : ∀ (p q : W''), H''.Adj p q →
       H.Adj p.1.1 q.1.1 ∨
         (p.1.1 = u₁ ∧ q.1.1 = v₁) ∨ (p.1.1 = v₁ ∧ q.1.1 = u₁) ∨
@@ -842,7 +842,7 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
       · obtain ⟨w, hdw, hwa, hwb⟩ := hex
         obtain ⟨u, v, hu, hv, huv_ne, hdeg⟩ := hasDegTwo_iff_degree_eq_two.mpr hdw
         have huv_nadj : ¬ G.Adj u v := hsub.not_adj_of_deg_two hu hv huv_ne hdeg
-        have hsub' : IsSubdivThreeConn (G.contractVertex v w) :=
+        have hsub' : IsSubdivThreeConn (G.contractEdgeSubtype v w) :=
           hsub.contractVertex_any hu hv huv_ne hdeg
         have hab_not_uv : ¬ ((a = u ∧ b = v) ∨ (a = v ∧ b = u)) := by
           rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
@@ -866,10 +866,10 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
                 · exact (hzv rfl).elim
                 · exact ⟨b, a, hu, hv, huv_ne, hdeg⟩
                 · exact (hzu rfl).elim⟩
-        have hnsbp' : ¬ (G.contractVertex v w).SameBranchPath
+        have hnsbp' : ¬ (G.contractEdgeSubtype v w).SameBranchPath
             ⟨a, hwa.symm⟩ ⟨b, hwb.symm⟩ :=
           fun h' ↦ hnsbp (sameBranchPath_of_contractVertex hu hv huv_ne huv_nadj hdeg h')
-        let G' := G.contractVertex v w
+        let G' := G.contractEdgeSubtype v w
         have hn' :
             (Finset.univ.filter fun x : {t : U // t ≠ w} ↦ G'.degree x = 2).card < n := by
           let S' := Finset.univ.filter fun x : {t : U // t ≠ w} ↦ G'.degree x = 2
@@ -891,7 +891,7 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
           change S'.card < n
           omega
         have hih := ih _ hn' rfl hsub' (fun h' ↦ hab (congrArg Subtype.val h')) hnsbp'
-        have heq_graph : (paAddEdge G a b).contractVertex v w =
+        have heq_graph : (paAddEdge G a b).contractEdgeSubtype v w =
             paAddEdge G' ⟨a, hwa.symm⟩ ⟨b, hwb.symm⟩ := by
           ext x y
           rw [contractVertex_adj_iff,
@@ -943,18 +943,18 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             hsub.not_adj_of_deg_two hu₁ hv₁ huv₁_ne hdeg₁
           have huv₂_nadj : ¬ G.Adj u₂ v₂ :=
             hsub.not_adj_of_deg_two hu₂ hv₂ huv₂_ne hdeg₂
-          have hsub1 : IsSubdivThreeConn (G.contractVertex v₁ a) :=
+          have hsub1 : IsSubdivThreeConn (G.contractEdgeSubtype v₁ a) :=
             hsub.contractVertex_any hu₁ hv₁ huv₁_ne hdeg₁
           have hv₂a : v₂ ≠ a := fun h ↦ hba_nadj (h ▸ hv₂.symm)
           have hu₂a : u₂ ≠ a := fun h ↦ hba_nadj (h ▸ hu₂.symm)
-          have hbu₂' : (G.contractVertex v₁ a).Adj ⟨b, hab.symm⟩ ⟨u₂, hu₂a⟩ :=
+          have hbu₂' : (G.contractEdgeSubtype v₁ a).Adj ⟨b, hab.symm⟩ ⟨u₂, hu₂a⟩ :=
             ⟨fun h' ↦ hu₂.ne (congrArg Subtype.val h'), Or.inl hu₂⟩
-          have hbv₂' : (G.contractVertex v₁ a).Adj ⟨b, hab.symm⟩ ⟨v₂, hv₂a⟩ :=
+          have hbv₂' : (G.contractEdgeSubtype v₁ a).Adj ⟨b, hab.symm⟩ ⟨v₂, hv₂a⟩ :=
             ⟨fun h' ↦ hv₂.ne (congrArg Subtype.val h'), Or.inl hv₂⟩
           have huv₂'_ne : (⟨u₂, hu₂a⟩ : {t : U // t ≠ a}) ≠ ⟨v₂, hv₂a⟩ :=
             fun h' ↦ huv₂_ne (congrArg Subtype.val h')
           have hdeg₂' : ∀ x : {t : U // t ≠ a},
-              (G.contractVertex v₁ a).Adj ⟨b, hab.symm⟩ x →
+              (G.contractEdgeSubtype v₁ a).Adj ⟨b, hab.symm⟩ x →
               x = ⟨u₂, hu₂a⟩ ∨ x = ⟨v₂, hv₂a⟩ := by
             intro x hx
             rw [contractVertex_adj_iff] at hx
@@ -966,7 +966,7 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
               exact (hba_nadj (hbv1'.symm ▸ hv₁)).elim
             · exact (hba_nadj hba'.symm).elim
           have huv₂'_nadj :
-              ¬ (G.contractVertex v₁ a).Adj ⟨u₂, hu₂a⟩ ⟨v₂, hv₂a⟩ :=
+              ¬ (G.contractEdgeSubtype v₁ a).Adj ⟨u₂, hu₂a⟩ ⟨v₂, hv₂a⟩ :=
             hsub1.not_adj_of_deg_two hbu₂' hbv₂' huv₂'_ne hdeg₂'
           have hpair_ne : s(u₁, v₁) ≠ s(u₂, v₂) := by
             intro hpeq
@@ -974,10 +974,10 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
             · exact huv₂'_nadj ⟨huv₂'_ne, Or.inr (Or.inr ⟨rfl, hu₁.symm⟩)⟩
             · exact huv₂'_nadj ⟨huv₂'_ne, Or.inr (Or.inl ⟨rfl, hu₁⟩)⟩
           have hsub2 : IsSubdivThreeConn
-              ((G.contractVertex v₁ a).contractVertex ⟨v₂, hv₂a⟩ ⟨b, hab.symm⟩) :=
+              ((G.contractEdgeSubtype v₁ a).contractEdgeSubtype ⟨v₂, hv₂a⟩ ⟨b, hab.symm⟩) :=
             hsub1.contractVertex_any hbu₂' hbv₂' huv₂'_ne hdeg₂'
           have h3'' :
-              ((G.contractVertex v₁ a).contractVertex
+              ((G.contractEdgeSubtype v₁ a).contractEdgeSubtype
                 ⟨v₂, hv₂a⟩ ⟨b, hab.symm⟩).IsVertexConnected 3 := by
             apply hsub2.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
@@ -990,9 +990,9 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
         · -- Subcase 2b (a has deg 2, b does not)
           obtain ⟨u, v, hu, hv, huv_ne, hdeg⟩ := ha2
           have huv_nadj : ¬ G.Adj u v := hsub.not_adj_of_deg_two hu hv huv_ne hdeg
-          have hsub' : IsSubdivThreeConn (G.contractVertex v a) :=
+          have hsub' : IsSubdivThreeConn (G.contractEdgeSubtype v a) :=
             hsub.contractVertex_any hu hv huv_ne hdeg
-          have h3' : (G.contractVertex v a).IsVertexConnected 3 := by
+          have h3' : (G.contractEdgeSubtype v a).IsVertexConnected 3 := by
             apply hsub'.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
             rw [hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg x] at hx
@@ -1004,9 +1004,9 @@ theorem IsSubdivThreeConn.addEdge_of_not_sameBranchPath {H : SimpleGraph W} [Fin
         · -- Subcase 2b (b has deg 2, a does not)
           obtain ⟨u, v, hu, hv, huv_ne, hdeg⟩ := hb2
           have huv_nadj : ¬ G.Adj u v := hsub.not_adj_of_deg_two hu hv huv_ne hdeg
-          have hsub' : IsSubdivThreeConn (G.contractVertex v b) :=
+          have hsub' : IsSubdivThreeConn (G.contractEdgeSubtype v b) :=
             hsub.contractVertex_any hu hv huv_ne hdeg
-          have h3' : (G.contractVertex v b).IsVertexConnected 3 := by
+          have h3' : (G.contractEdgeSubtype v b).IsVertexConnected 3 := by
             apply hsub'.isVertexConnected_three_of_forall_not_hasDegTwo
             intro x hx
             rw [hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg x] at hx
@@ -1094,7 +1094,7 @@ theorem IsSubdivThreeConn.subdivEdgeOne [DecidableEq V] {W : Finset V} {H : Simp
     · exact Or.inr (Subtype.ext hxb)
     · exact (hw ((show w = a.1 from hwa) ▸ a.2)).elim
     · exact (hw ((show w = b.1 from hwb) ▸ b.2)).elim
-  let e : H ≃g H'.contractVertex b' w' :=
+  let e : H ≃g H'.contractEdgeSubtype b' w' :=
     { toEquiv :=
         { toFun := fun x ↦ ⟨⟨x.1, Finset.mem_insert_of_mem x.2⟩,
             fun h' ↦ hw ((by rw [Subtype.ext_iff] at h'; exact h' : x.1 = w) ▸ x.2)⟩
@@ -1304,8 +1304,8 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
         (fun h' ↦ hb₀ ((hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg a₀').mp h'))
         (fun h' ↦ hb₁ ((hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg a₁').mp h'))
         (fun h' ↦ hb₂ ((hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg a₂').mp h'))
-      let e : addOpt (G.contractVertex v w) a₀' a₁' a₂' ≃g
-          (addOpt G a₀ a₁ a₂).contractVertex (some v) (some w) :=
+      let e : addOpt (G.contractEdgeSubtype v w) a₀' a₁' a₂' ≃g
+          (addOpt G a₀ a₁ a₂).contractEdgeSubtype (some v) (some w) :=
         { toEquiv :=
             { toFun := fun p ↦ match p with
                 | none => ⟨none, by simp⟩
@@ -1321,12 +1321,12 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
             | none =>
               cases q with
               | none =>
-                change ((addOpt G a₀ a₁ a₂).contractVertex
+                change ((addOpt G a₀ a₁ a₂).contractEdgeSubtype
                   (some v) (some w)).Adj _ _ ↔ False
                 rw [contractVertex_adj_iff]
                 simp
               | some y =>
-                change ((addOpt G a₀ a₁ a₂).contractVertex (some v) (some w)).Adj _ _ ↔
+                change ((addOpt G a₀ a₁ a₂).contractEdgeSubtype (some v) (some w)).Adj _ _ ↔
                   y = a₀' ∨ y = a₁' ∨ y = a₂'
                 rw [contractVertex_adj_iff]
                 constructor
@@ -1349,7 +1349,7 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
             | some x =>
               cases q with
               | none =>
-                change ((addOpt G a₀ a₁ a₂).contractVertex (some v) (some w)).Adj _ _ ↔
+                change ((addOpt G a₀ a₁ a₂).contractEdgeSubtype (some v) (some w)).Adj _ _ ↔
                   x = a₀' ∨ x = a₁' ∨ x = a₂'
                 rw [contractVertex_adj_iff]
                 constructor
@@ -1370,8 +1370,8 @@ theorem IsSubdivThreeConn.addVertexThree [DecidableEq V] {W : Finset V} {H : Sim
                   · exact ⟨(by intro h'; cases congrArg Subtype.val h'),
                       Or.inl (Or.inr (Or.inr rfl))⟩
               | some y =>
-                change ((addOpt G a₀ a₁ a₂).contractVertex (some v) (some w)).Adj _ _ ↔
-                  (G.contractVertex v w).Adj x y
+                change ((addOpt G a₀ a₁ a₂).contractEdgeSubtype (some v) (some w)).Adj _ _ ↔
+                  (G.contractEdgeSubtype v w).Adj x y
                 rw [contractVertex_adj_iff, contractVertex_adj_iff]
                 constructor
                 · rintro ⟨hne, h1 | ⟨h2, h3⟩ | ⟨h2, h3⟩⟩

@@ -74,7 +74,7 @@ open _root_.Digraph
 
 private lemma ncard_outNeighbor_inter_finset_eq_sum {V : Type*} (D : _root_.Digraph V)
     (u : V) (S : Finset V) :
-    (D.outNeighborSet u ∩ (S : Set V)).ncard = ∑ v ∈ S, D.adjMatrix ℕ u v := by
+    (D.outNeighborSet u ∩ (S : Set V)).ncard = ∑ v ∈ S, adjMatrix D ℕ u v := by
   classical
   have hset : D.outNeighborSet u ∩ (S : Set V) =
       ((S.filter fun v : V ↦ D.Adj u v : Finset V) : Set V) := by
@@ -85,7 +85,7 @@ private lemma ncard_outNeighbor_inter_finset_eq_sum {V : Type*} (D : _root_.Digr
 
 private lemma ncard_inNeighbor_inter_finset_eq_sum {V : Type*} (D : _root_.Digraph V)
     (v : V) (S : Finset V) :
-    (D.inNeighborSet v ∩ (S : Set V)).ncard = ∑ u ∈ S, D.adjMatrix ℕ u v := by
+    (D.inNeighborSet v ∩ (S : Set V)).ncard = ∑ u ∈ S, adjMatrix D ℕ u v := by
   rw [← outNeighborSet_reverse, ncard_outNeighbor_inter_finset_eq_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [← adjMatrix_transpose D ℕ]
@@ -140,17 +140,17 @@ theorem IsEquitablePartition.ncard_outNeighborSet_inter {V ι : Type*} {D : _roo
   h (part x) j x rfl
 
 /-- An equitable partition of a finite digraph `D` induces a `Matrix.IsEquitablePartition` of
-its adjacency matrix `D.adjMatrix R` over any semiring `R`. -/
+its adjacency matrix `adjMatrix D R` over any semiring `R`. -/
 theorem IsEquitablePartition.matrixIsEquitablePartition {V ι : Type*} [Fintype V]
     [DecidableEq ι] {D : _root_.Digraph V} {part : V → ι} {B : Matrix ι ι ℕ}
     (h : IsEquitablePartition D part B) (R : Type*) [Semiring R] :
-    Matrix.IsEquitablePartition part (B.map (Nat.cast : ℕ → R)) (D.adjMatrix R) := by
+    Matrix.IsEquitablePartition part (B.map (Nat.cast : ℕ → R)) (adjMatrix D R) := by
   classical
   rw [Matrix.isEquitablePartition_iff]
   intro x j
   have hncard := (isEquitablePartition_iff_filter_card.mp h) (part x) j x rfl
   have hsum :
-      ∑ y ∈ Finset.univ.filter (fun y : V ↦ part y = j), D.adjMatrix R x y =
+      ∑ y ∈ Finset.univ.filter (fun y : V ↦ part y = j), adjMatrix D R x y =
         ((Finset.univ.filter fun y : V ↦ D.Adj x y ∧ part y = j).card : R) := by
     rw [Finset.card_filter, Nat.cast_sum, Finset.sum_filter]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -159,12 +159,12 @@ theorem IsEquitablePartition.matrixIsEquitablePartition {V ι : Type*} [Fintype 
 
 /-- Over any field `K`, if `part : V → ι` is a surjective equitable partition of `D` with
 quotient matrix `B`, then the characteristic polynomial of `B.map Nat.cast` divides that of
-`D.adjMatrix K`. -/
+`adjMatrix D K`. -/
 theorem IsEquitablePartition.charpoly_dvd_adjMatrix {V ι : Type*} [Fintype V] [DecidableEq V]
     [Fintype ι] [DecidableEq ι] {D : _root_.Digraph V} {part : V → ι} {B : Matrix ι ι ℕ}
     (h : IsEquitablePartition D part B) (hpart : Function.Surjective part)
     (K : Type*) [Field K] :
-    (B.map (Nat.cast : ℕ → K)).charpoly ∣ (D.adjMatrix K).charpoly :=
+    (B.map (Nat.cast : ℕ → K)).charpoly ∣ (adjMatrix D K).charpoly :=
   (h.matrixIsEquitablePartition K).charpoly_dvd hpart
 
 /-- In an equitable partition `IsEquitablePartition D part B` on finite types, the `part x`-row
@@ -386,13 +386,13 @@ theorem IsAutAction.isEquitablePartition_rowOrbitMatrix {G V : Type*} [Group G] 
   exact (h.rowOrbitMatrix_apply ((mem_orbitSet_iff).mpr hx) ω₂).symm
 
 /-- For an automorphism group action `IsAutAction G V D` on a finite vertex set `V`, the
-characteristic polynomial of `rowOrbitMatrix G D` divides that of `D.adjMatrix K` over any field
+characteristic polynomial of `rowOrbitMatrix G D` divides that of `adjMatrix D K` over any field
 `K`. -/
 theorem IsAutAction.charpoly_rowOrbitMatrix_dvd {G V : Type*} [Group G] [MulAction G V]
     [Fintype V] [DecidableEq V] [Fintype (MulAction.orbitRel.Quotient G V)]
     [DecidableEq (MulAction.orbitRel.Quotient G V)]
     {D : _root_.Digraph V} (h : IsAutAction G V D) (K : Type*) [Field K] :
-    ((rowOrbitMatrix G D).map (Nat.cast : ℕ → K)).charpoly ∣ (D.adjMatrix K).charpoly :=
+    ((rowOrbitMatrix G D).map (Nat.cast : ℕ → K)).charpoly ∣ (adjMatrix D K).charpoly :=
   h.isEquitablePartition_rowOrbitMatrix.charpoly_dvd_adjMatrix Quotient.mk''_surjective K
 
 /-- **Fundamental orbit-matrix reciprocity**: for any automorphism group action `IsAutAction G V D`
@@ -414,12 +414,12 @@ theorem IsAutAction.ncard_orbitSet_mul_rowOrbitMatrix {G V : Type*} [Group G] [M
   have hB₂_card : B₂.card = (orbitSet G V ω₂).ncard := by
     rw [← Set.ncard_coe_finset, hB₂_set]
   have hrow_sum : ∀ u ∈ B₁,
-      ∑ v ∈ B₂, D.adjMatrix ℕ u v = rowOrbitMatrix G D ω₁ ω₂ := fun u hu ↦ by
+      ∑ v ∈ B₂, adjMatrix D ℕ u v = rowOrbitMatrix G D ω₁ ω₂ := fun u hu ↦ by
     have hu' : u ∈ orbitSet G V ω₁ := (Finset.mem_filter.mp hu).2
     rw [h.rowOrbitMatrix_apply hu' ω₂, ← hB₂_set]
     exact (ncard_outNeighbor_inter_finset_eq_sum D u B₂).symm
   have hcol_sum : ∀ v ∈ B₂,
-      ∑ u ∈ B₁, D.adjMatrix ℕ u v = colOrbitMatrix G D ω₁ ω₂ := fun v hv ↦ by
+      ∑ u ∈ B₁, adjMatrix D ℕ u v = colOrbitMatrix G D ω₁ ω₂ := fun v hv ↦ by
     have hv' : v ∈ orbitSet G V ω₂ := (Finset.mem_filter.mp hv).2
     rw [h.colOrbitMatrix_apply ω₁ hv', ← hB₁_set]
     exact (ncard_inNeighbor_inter_finset_eq_sum D v B₁).symm
@@ -427,8 +427,8 @@ theorem IsAutAction.ncard_orbitSet_mul_rowOrbitMatrix {G V : Type*} [Group G] [M
     rw [D.card_interedges_eq_sum B₁ B₂, Finset.sum_congr rfl hrow_sum, Finset.sum_const,
       smul_eq_mul, hB₁_card]
   have h2 : #(D.interedges B₁ B₂) = (orbitSet G V ω₂).ncard * colOrbitMatrix G D ω₁ ω₂ := by
-    have hcomm : (∑ u ∈ B₁, ∑ v ∈ B₂, D.adjMatrix ℕ u v) =
-        ∑ v ∈ B₂, ∑ u ∈ B₁, D.adjMatrix ℕ u v := Finset.sum_comm
+    have hcomm : (∑ u ∈ B₁, ∑ v ∈ B₂, adjMatrix D ℕ u v) =
+        ∑ v ∈ B₂, ∑ u ∈ B₁, adjMatrix D ℕ u v := Finset.sum_comm
     rw [D.card_interedges_eq_sum B₁ B₂, hcomm, Finset.sum_congr rfl hcol_sum,
       Finset.sum_const, smul_eq_mul, hB₂_card]
   exact h1.symm.trans h2
@@ -471,21 +471,21 @@ theorem IsAutAction.sum_rowOrbitMatrix_mul_rowOrbitMatrix {G V : Type*} [Group G
   have hF_set : ∀ ω', orbitSet G V ω' = (F ω' : Set V) := fun ω' ↦ by
     ext v; simp [F]
   have hentry : ∀ (ω : MulAction.orbitRel.Quotient G V) {u : V}, u ∈ orbitSet G V ω →
-      ∀ ω', rowOrbitMatrix G D ω ω' = ∑ v ∈ F ω', D.adjMatrix ℕ u v := fun ω u hu ω' ↦ by
+      ∀ ω', rowOrbitMatrix G D ω ω' = ∑ v ∈ F ω', adjMatrix D ℕ u v := fun ω u hu ω' ↦ by
     rw [h.rowOrbitMatrix_apply hu ω', hF_set ω']
     exact ncard_outNeighbor_inter_finset_eq_sum D u (F ω')
   calc ∑ ω₂ : MulAction.orbitRel.Quotient G V,
           rowOrbitMatrix G D ω₁ ω₂ * rowOrbitMatrix G D ω₂ ω₃
       = ∑ ω₂ : MulAction.orbitRel.Quotient G V,
-          (∑ z ∈ F ω₂, D.adjMatrix ℕ x z) * rowOrbitMatrix G D ω₂ ω₃ :=
+          (∑ z ∈ F ω₂, adjMatrix D ℕ x z) * rowOrbitMatrix G D ω₂ ω₃ :=
           Finset.sum_congr rfl fun ω₂ _ ↦ by rw [hentry ω₁ hx ω₂]
     _ = ∑ ω₂ : MulAction.orbitRel.Quotient G V,
-          ∑ z ∈ F ω₂, D.adjMatrix ℕ x z * ∑ y ∈ F ω₃, D.adjMatrix ℕ z y :=
+          ∑ z ∈ F ω₂, adjMatrix D ℕ x z * ∑ y ∈ F ω₃, adjMatrix D ℕ z y :=
           Finset.sum_congr rfl fun ω₂ _ ↦ by
             rw [Finset.sum_mul]
             exact Finset.sum_congr rfl fun z hz ↦ by
               rw [hentry ω₂ (Finset.mem_filter.mp hz).2 ω₃]
-    _ = ∑ z : V, D.adjMatrix ℕ x z * ∑ y ∈ F ω₃, D.adjMatrix ℕ z y := by
+    _ = ∑ z : V, adjMatrix D ℕ x z * ∑ y ∈ F ω₃, adjMatrix D ℕ z y := by
           have hfib : ∀ ω₂ : MulAction.orbitRel.Quotient G V,
               F ω₂ = Finset.univ.filter (fun z : V ↦ Quotient.mk'' z = ω₂) := fun ω₂ ↦ by
             ext z; simp [F]
@@ -493,12 +493,12 @@ theorem IsAutAction.sum_rowOrbitMatrix_mul_rowOrbitMatrix {G V : Type*} [Group G
           exact Finset.sum_fiberwise_of_maps_to
             (t := (Finset.univ : Finset (MulAction.orbitRel.Quotient G V)))
             (fun z _ ↦ Finset.mem_univ (Quotient.mk'' z)) _
-    _ = ∑ y ∈ F ω₃, ∑ z : V, D.adjMatrix ℕ x z * D.adjMatrix ℕ z y := by
+    _ = ∑ y ∈ F ω₃, ∑ z : V, adjMatrix D ℕ x z * adjMatrix D ℕ z y := by
           simp_rw [Finset.mul_sum]; exact Finset.sum_comm
     _ = ∑ y ∈ F ω₃, (D.outNeighborSet x ∩ D.inNeighborSet y).ncard :=
           Finset.sum_congr rfl fun y _ ↦ by
-            have hmul : (∑ z : V, D.adjMatrix ℕ x z * D.adjMatrix ℕ z y) =
-                (D.adjMatrix ℕ * D.adjMatrix ℕ) x y := Matrix.mul_apply.symm
+            have hmul : (∑ z : V, adjMatrix D ℕ x z * adjMatrix D ℕ z y) =
+                (adjMatrix D ℕ * adjMatrix D ℕ) x y := Matrix.mul_apply.symm
             rw [hmul, adjMatrix_mul_adjMatrix_apply, Nat.cast_id]
 
 /-- Quadratic orbit-matrix equation for the row orbit matrix of a `(v, k, t, l, μ)`-DSRG
@@ -524,7 +524,7 @@ theorem IsDSRGWith.sum_rowOrbitMatrix_mul_rowOrbitMatrix {G V : Type*} [Group G]
   have hsq : ∀ y : V,
       ((D.outNeighborSet x ∩ D.inNeighborSet y).ncard : ℤ) =
         ((t : ℤ) - μ) * (if x = y then 1 else 0) +
-          ((l : ℤ) - μ) * D.adjMatrix ℤ x y + (μ : ℤ) := fun y ↦ by
+          ((l : ℤ) - μ) * adjMatrix D ℤ x y + (μ : ℤ) := fun y ↦ by
     have hmat := congr_fun (congr_fun (hD.adjMatrix_sq_eq_add_allOnes ℤ) x) y
     rw [adjMatrix_mul_adjMatrix_apply] at hmat
     simpa only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
@@ -532,7 +532,7 @@ theorem IsDSRGWith.sum_rowOrbitMatrix_mul_rowOrbitMatrix {G V : Type*} [Group G]
   have hsum_eq :
       ∑ y ∈ F₃, ((D.outNeighborSet x ∩ D.inNeighborSet y).ncard : ℤ) =
         ((t : ℤ) - μ) * (∑ y ∈ F₃, if x = y then (1 : ℤ) else 0) +
-          ((l : ℤ) - μ) * (∑ y ∈ F₃, D.adjMatrix ℤ x y) +
+          ((l : ℤ) - μ) * (∑ y ∈ F₃, adjMatrix D ℤ x y) +
           (μ : ℤ) * (F₃.card : ℤ) := by
     simp_rw [hsq, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul,
       mul_comm (F₃.card : ℤ) (μ : ℤ)]
@@ -551,7 +551,7 @@ theorem IsDSRGWith.sum_rowOrbitMatrix_mul_rowOrbitMatrix {G V : Type*} [Group G]
           simp [hne]
       simp [h13, hzero]
   have hF₃_set : orbitSet G V ω₃ = (F₃ : Set V) := by ext y; simp [F₃]
-  have hadj : ∑ y ∈ F₃, D.adjMatrix ℤ x y = (rowOrbitMatrix G D ω₁ ω₃ : ℤ) := by
+  have hadj : ∑ y ∈ F₃, adjMatrix D ℤ x y = (rowOrbitMatrix G D ω₁ ω₃ : ℤ) := by
     have hnat := congrArg (Nat.cast (R := ℤ)) (ncard_outNeighbor_inter_finset_eq_sum D x F₃)
     push_cast at hnat
     rw [hG.rowOrbitMatrix_apply hx ω₃, hF₃_set, hnat]
@@ -1109,7 +1109,7 @@ under the `(0 2)(1 3)` involution does not satisfy `PaperLib.Digraph.IsRowOrbitM
 `t = 0`. -/
 private theorem exists_directedCycleFour_not_isRowOrbitMatrix_witness :
     ¬ IsDSRG directedCycleFour ∧
-      (∀ t l μ : ℕ, ¬ IsRowOrbitMatrix (directedCycleFour.adjMatrix ℕ) (fun _ : Fin 4 ↦ 1)
+      (∀ t l μ : ℕ, ¬ IsRowOrbitMatrix (adjMatrix directedCycleFour ℕ) (fun _ : Fin 4 ↦ 1)
         4 1 t l μ) ∧
       ∀ l μ : ℕ, ¬ IsRowOrbitMatrix (Matrix.of fun i j : Fin 2 ↦ if i = j then 0 else 1)
         (fun _ : Fin 2 ↦ 2) 4 1 0 l μ := by
@@ -1118,7 +1118,7 @@ private theorem exists_directedCycleFour_not_isRowOrbitMatrix_witness :
     have h02 := hquad 0 2
     have h03 := hquad 0 3
     have hadj_val : ∀ x y : Fin 4,
-        directedCycleFour.adjMatrix ℕ x y = if (x.val + 1) % 4 = y.val then 1 else 0 :=
+        adjMatrix directedCycleFour ℕ x y = if (x.val + 1) % 4 = y.val then 1 else 0 :=
       fun x y ↦ by
         by_cases hadj : directedCycleFour.Adj x y
         · have hadj' : (x.val + 1) % 4 = y.val := (directedCycleFour_adj x y).mp hadj

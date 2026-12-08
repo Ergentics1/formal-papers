@@ -242,7 +242,8 @@ lemma IsTotalDominatingSet.hasNoIsolatedVertices {G : SimpleGraph V} {S : Set V}
 
 /-- Every total dominating set is a dominating set. -/
 lemma IsTotalDominatingSet.isDominatingSet {G : SimpleGraph V} {S : Set V}
-    (hS : IsTotalDominatingSet G S) : G.IsDominatingSet S := fun v _ ↦ hS v
+    (hS : IsTotalDominatingSet G S) : G.IsDominatingSet S :=
+  isDominatingSet_iff.mpr fun v ↦ Or.inr (hS v)
 
 /-- Any superset of a total dominating set is a total dominating set. -/
 lemma IsTotalDominatingSet.mono {G : SimpleGraph V} {S T : Set V}
@@ -456,7 +457,7 @@ theorem totalDominationNumber_le_two_mul_dominationNumber [Fintype V] {G : Simpl
     by_cases hv : v ∈ D
     · exact ⟨nbr v, Finset.mem_coe.mpr (Finset.mem_union_right D
         (Finset.mem_image_of_mem nbr hv)), hnbr v⟩
-    · obtain ⟨u, hu, hadj⟩ := hD v hv
+    · obtain ⟨u, hu, hadj⟩ := (isDominatingSet_iff.mp hD v).resolve_left hv
       exact ⟨u, Finset.mem_coe.mpr (Finset.mem_union_left _ hu), hadj⟩
   have hle : S.card ≤ 2 * D.card := by
     calc S.card ≤ D.card + (D.image nbr).card := Finset.card_union_le D (D.image nbr)

@@ -18,6 +18,8 @@ universe u
 
 namespace ZFSet
 
+open PaperLib.SetTheory.FineStructureDeterminacy
+
 private lemma relMap_mem_coe_iff {C : ZFClass.{u}} (x y : C) :
     Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.1 ∈ y.1 := Iff.rfl
 
@@ -325,7 +327,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
         (ξ : Fin r → Ordinal.{u})
         (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
         (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α),
-        (∀ i, ξ i < ρ) ∧ θ.IsLevyPi k ∧
+        (∀ i, ξ i < ρ) ∧ IsLevyPi k θ ∧
         ∀ z : (jensen α : ZFClass.{u}), z.1 ∈ A ↔
           θ.ex.Realize Empty.elim
             (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -372,7 +374,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       (Term.var (Sum.inr 2)).bdMem (Term.var (Sum.inr 1))
     let φDiff : Language.set.BoundedFormula Empty 3 :=
       (memZA ⊓ memZB.not) ⊔ (memZB ⊓ memZA.not)
-    have hφDiffS : φDiff.IsLevySigma (k + 1) :=
+    have hφDiffS : IsLevySigma (k + 1) φDiff :=
       (((BoundedFormula.IsDelta0.mem _ _).inf (BoundedFormula.IsDelta0.mem _ _).not).sup
         ((BoundedFormula.IsDelta0.mem _ _).inf (BoundedFormula.IsDelta0.mem _ _).not)).isLevySigma
           (k + 1)
@@ -419,7 +421,7 @@ private lemma exists_hullParam_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     dsimp only [Function.comp_apply]
     rw [hπVal xs]
   have hπPiEx : ∀ {m : ℕ} (ψ : Language.set.BoundedFormula Empty (m + 1))
-      (xs : Fin m → (M : ZFClass.{u})), ψ.IsLevyPi k →
+      (xs : Fin m → (M : ZFClass.{u})), IsLevyPi k ψ →
       (ψ.ex.Realize Empty.elim xs ↔
         ψ.ex.Realize Empty.elim
           (fun i ↦ (⟨π (xs i).1, hHU (hπH _ (xs i).2)⟩ : (jensen α : ZFClass.{u})))) := by
@@ -644,7 +646,7 @@ theorem exists_isStandardJensenParam_aux {α : Ordinal.{u}} {n : ℕ}
               (ξ : Fin r → Ordinal.{u})
               (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
               (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α),
-              (∀ i, ξ i < sigmaProjectum n (jensen α)) ∧ φ.IsLevySigma n ∧
+              (∀ i, ξ i < sigmaProjectum n (jensen α)) ∧ IsLevySigma n φ ∧
               ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔
                 φ.Realize Empty.elim
                   (Fin.cons z (@Fin.addCases r p.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -658,7 +660,7 @@ theorem exists_isStandardJensenParam_aux {α : Ordinal.{u}} {n : ℕ}
                 (ξ : Fin r → Ordinal.{u})
                 (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
                 (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α),
-                (∀ i, ξ i < sigmaProjectum n (jensen α)) ∧ φ.IsLevySigma n ∧
+                (∀ i, ξ i < sigmaProjectum n (jensen α)) ∧ IsLevySigma n φ ∧
                 ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔
                   φ.Realize Empty.elim
                     (Fin.cons z (@Fin.addCases r q.length (fun _ ↦ (jensen α : ZFClass.{u}))

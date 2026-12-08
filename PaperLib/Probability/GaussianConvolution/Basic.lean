@@ -27,7 +27,7 @@ for continuous functions $\varphi : \mathbb{R} \to \mathbb{R}$ of polynomial gro
   `HasPolyGrowth.sub`, `HasPolyGrowth.neg`, `HasPolyGrowth.const_mul`, `HasPolyGrowth.mul`,
   `HasPolyGrowth.comp_affine`), and `[Nontrivial]` witnesses `hasPolyGrowth_sq` and
   `not_hasPolyGrowth_exp`.
-- `ProbabilityTheory.integrable_abs_rpow_gaussianReal`,
+- `PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal`,
   `HasPolyGrowth.integrable_comp_affine_gaussianReal`,
   `HasPolyGrowth.integrable_abs_rpow_mul_comp_affine_gaussianReal`,
   `HasPolyGrowth.integrable_mul_comp_affine_gaussianReal`,
@@ -269,8 +269,11 @@ end PolyGrowth
 
 /-! ### Gaussian moment and polynomial-growth integrability -/
 
-section GaussianIntegrability
+end ProbabilityTheory
 
+namespace PaperLib.GaussianConvolution
+
+open ProbabilityTheory in
 /-- Every nonnegative real absolute moment `|z| ^ k` (`k ≥ 0`) is integrable under any real
 Gaussian law `gaussianReal m v`. -/
 theorem integrable_abs_rpow_gaussianReal (m : ℝ) (v : ℝ≥0) {k : ℝ} (hk : 0 ≤ k) :
@@ -285,6 +288,12 @@ theorem integrable_abs_rpow_gaussianReal (m : ℝ) (v : ℝ≥0) {k : ℝ} (hk :
   rw [Real.norm_eq_abs, abs_of_nonneg (rpow_nonneg (abs_nonneg z) k)]
   simpa only [rpow_natCast] using rpow_le_one_add_rpow (abs_nonneg z) hk hkn
 
+end PaperLib.GaussianConvolution
+
+namespace ProbabilityTheory
+
+section GaussianIntegrability
+
 /-- For a continuous function `φ` of polynomial growth and any `k ≥ 0`, the weighted composition
 `z ↦ |z| ^ k * |φ (m + s * z)|` is integrable under the standard Gaussian `gaussianReal 0 1`. -/
 theorem HasPolyGrowth.integrable_abs_rpow_mul_comp_affine_gaussianReal {φ : ℝ → ℝ}
@@ -292,9 +301,9 @@ theorem HasPolyGrowth.integrable_abs_rpow_mul_comp_affine_gaussianReal {φ : ℝ
     Integrable (fun z : ℝ ↦ |z| ^ k * |φ (m + s * z)|) (gaussianReal 0 1) := by
   obtain ⟨c, hc, q, hq, h⟩ := hg.comp_affine m s
   have hzk : Integrable (fun z : ℝ ↦ |z| ^ k) (gaussianReal 0 1) :=
-    integrable_abs_rpow_gaussianReal 0 1 hk
+    PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hk
   have hzkq : Integrable (fun z : ℝ ↦ |z| ^ (k + q)) (gaussianReal 0 1) :=
-    integrable_abs_rpow_gaussianReal 0 1 (add_nonneg hk hq)
+    PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 (add_nonneg hk hq)
   have hdom : Integrable (fun z : ℝ ↦ 2 * c * (|z| ^ k + |z| ^ (k + q))) (gaussianReal 0 1) :=
     (hzk.add hzkq).const_mul (2 * c)
   refine hdom.mono' (by fun_prop) (ae_of_all _ fun z ↦ ?_)
@@ -479,11 +488,11 @@ theorem gaussianConv_semigroup {φ : ℝ → ℝ} (hφ : Continuous φ) (hg : Ha
     have h1 : Integrable (fun p : ℝ × ℝ ↦ |p.1| ^ q)
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
       ((measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).integrable_comp
-        (by fun_prop)).2 (integrable_abs_rpow_gaussianReal 0 1 hq)
+        (by fun_prop)).2 (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hq)
     have h2 : Integrable (fun p : ℝ × ℝ ↦ |p.2| ^ q)
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
       ((measurePreserving_snd (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).integrable_comp
-        (by fun_prop)).2 (integrable_abs_rpow_gaussianReal 0 1 hq)
+        (by fun_prop)).2 (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hq)
     let C0 : ℝ := c * (1 + (2 : ℝ) ^ q * (2 : ℝ) ^ q * |m| ^ q)
     let C1 : ℝ := c * (2 : ℝ) ^ q * (2 : ℝ) ^ q * |√η| ^ q
     let C2 : ℝ := c * (2 : ℝ) ^ q * |√(P - η)| ^ q
@@ -998,10 +1007,14 @@ private lemma continuous_integral_weight_mul_comp_affine {φ w : ℝ → ℝ}
   let bound : ℝ → ℝ := fun z ↦ cw * (1 + |z| ^ qw) * (C0 + C1 * |z| ^ q)
   have hbound_int : Integrable bound (gaussianReal 0 1) := by
     have h0 := integrable_const (cw * C0) (μ := gaussianReal 0 1)
-    have h1 := (integrable_abs_rpow_gaussianReal 0 1 hq).const_mul (cw * C1)
-    have h2 := (integrable_abs_rpow_gaussianReal 0 1 hqw).const_mul (cw * C0)
-    have h3 := (integrable_abs_rpow_gaussianReal 0 1 (add_nonneg hqw hq)).const_mul (cw * C1)
-    have h4 := (integrable_abs_rpow_gaussianReal 0 1 hqw).const_mul (cw * C1)
+    have h1 := (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hq).const_mul
+      (cw * C1)
+    have h2 := (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hqw).const_mul
+      (cw * C0)
+    have h3 := (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1
+      (add_nonneg hqw hq)).const_mul (cw * C1)
+    have h4 := (PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hqw).const_mul
+      (cw * C1)
     refine ((((h0.add h1).add h2).add h3).add h4).mono' (by fun_prop) (ae_of_all _ fun z ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (by dsimp only [bound, C0, C1]; positivity)]
     dsimp only [bound, Pi.add_apply]
@@ -1280,9 +1293,10 @@ theorem tendstoUniformlyOn_gaussianConv {φ : ℝ → ℝ} (hφ : Continuous φ)
   have hCtail_pos : 0 < Ctail := by dsimp only [Ctail]; positivity
   let Mtail : ℝ := ∫ z, (1 + |z| ^ q) * |z| ^ (2 : ℝ) ∂gaussianReal 0 1
   have hMtail_int : Integrable (fun z : ℝ ↦ (1 + |z| ^ q) * |z| ^ (2 : ℝ)) (gaussianReal 0 1) := by
-    have h2 := integrable_abs_rpow_gaussianReal 0 1 zero_le_two
-    have hq2 := integrable_abs_rpow_gaussianReal 0 1 (add_nonneg hq zero_le_two)
-    have hq0 := integrable_abs_rpow_gaussianReal 0 1 hq
+    have h2 := PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 zero_le_two
+    have hq2 := PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1
+      (add_nonneg hq zero_le_two)
+    have hq0 := PaperLib.GaussianConvolution.integrable_abs_rpow_gaussianReal 0 1 hq
     refine ((h2.add hq2).add hq0).mono' (by fun_prop) (ae_of_all _ fun z ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     dsimp only [Pi.add_apply]

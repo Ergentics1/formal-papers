@@ -66,7 +66,7 @@ private lemma frobenius_toNat_pos {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemi
 
 private lemma ncard_aperySet {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) {d : ℕ}
     (hd : d ∈ S) : (S.aperySet d).ncard = d := by
-  rw [Set.ncard_eq_toFinset_card _ (hS.finite_aperySet d), hS.card_toFinset_aperySet hd]
+  rw [Set.ncard_eq_toFinset_card _ (hS.finite_aperySet (n := d)), hS.card_toFinset_aperySet hd]
 
 /-- Every additive submonoid of `ℕ` containing a numerical semigroup is a numerical semigroup. -/
 theorem IsNumericalSemigroup.of_le {S T : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
@@ -524,10 +524,10 @@ private lemma ncard_aperySet_sdiff_zero_union_multiplicity {S : AddSubmonoid ℕ
       S.numericalMultiplicity ∧
       ((S.aperySet S.numericalMultiplicity \ {0}) ∪ {S.numericalMultiplicity}).Finite := by
   let m := S.numericalMultiplicity
-  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet m
+  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet
   have hfin_diff : (S.aperySet m \ {0}).Finite := hfin_ap.sdiff
   have hncard_ap : (S.aperySet m).ncard = m := ncard_aperySet hS (numericalMultiplicity_mem hS)
-  have h0_ap : 0 ∈ S.aperySet m := zero_mem_aperySet S (numericalMultiplicity_pos hS)
+  have h0_ap : 0 ∈ S.aperySet m := zero_mem_aperySet (numericalMultiplicity_pos hS).ne'
   have hncard_diff : (S.aperySet m \ {0}).ncard + 1 = m := by
     simpa [hncard_ap] using Set.ncard_sdiff_singleton_add_one h0_ap hfin_ap
   have hm_not : m ∉ S.aperySet m \ {0} := fun hm_in ↦

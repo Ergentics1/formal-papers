@@ -7,10 +7,10 @@ public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 
-import PaperLib.MeasureTheory.Group.TranslationOverlap
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
@@ -135,7 +135,7 @@ theorem pmfTvDist_map_le (f : α → β) (μ ν : PMF α) :
   rw [pmfTvDist_def, pmfTvDist_def,
     ← @PMF.toMeasure_map α β f ⊤ ⊤ μ hf,
     ← @PMF.toMeasure_map α β f ⊤ ⊤ ν hf]
-  exact MeasureTheory.tvDist_map_le hf μ.toMeasure ν.toMeasure
+  exact MeasureTheory.tvDist_map_le μ.toMeasure ν.toMeasure hf
 
 /-- Exact invariance of `ProbabilityTheory.pmfTvDist` under a bijection. -/
 theorem pmfTvDist_map_eq_of_equiv (e : α ≃ β) (μ ν : PMF α) :

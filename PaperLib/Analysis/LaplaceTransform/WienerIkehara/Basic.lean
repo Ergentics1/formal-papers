@@ -6,6 +6,8 @@ public import Mathlib.Analysis.Calculus.DSlope
 
 import PaperLib.Analysis.LaplaceTransform.WienerIkehara.BoundaryBridge
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
 
 /-!
 # Tauberian Extraction, Classical Wiener–Ikehara Theorem, and Oscillatory Branch Remainders
@@ -25,15 +27,16 @@ $O(1 / T)$ oscillatory integral decay for fractional branch-point remainders.
   theorem under boundary continuity of the subtracted simple pole.
 - `LaplaceTransform.dslopeIter`, `LaplaceTransform.analyticOnNhd_dslopeIter`,
   `LaplaceTransform.eq_sum_dslopeIter_add_pow_mul`,
+  `LaplaceTransform.intervalIntegrable_oscillatory_cpow_remainder`,
   `LaplaceTransform.tendsto_oscillatory_cpow_remainder_div_rpow`: finite analytic Taylor
-  expansion via iterated `dslope` and $O(1 / T)$ oscillatory integral decay for fractional
-  branch-point remainders.
+  expansion via iterated `dslope`, $L^1$ integrability for $\gamma > -1$, and $O(1 / T)$
+  oscillatory integral decay for fractional branch-point remainders.
 -/
 
 @[expose] public section
 
 open Filter MeasureTheory Set
-open scoped Topology
+open scoped FourierTransform RealInnerProductSpace Topology
 
 namespace LaplaceTransform
 
@@ -517,6 +520,51 @@ theorem nonneg_of_wiener_ikehara_monotoneOn {S : ℝ → ℝ} {a δ A : ℝ} {g 
   dsimp only [Q]
   linarith
 
+private lemma tendsto_intervalIntegral_fourier_atTop_of_intervalIntegrable {R : ℝ} (hR : 0 < R)
+    {Φ : ℝ → ℂ} (hΦ : IntervalIntegrable Φ volume (-R) R) :
+    Tendsto (fun T : ℝ ↦
+      ∫ u in (-R)..R, Φ u * Complex.exp (2 * Real.pi * Complex.I * u * T)) atTop (𝓝 0) := by
+  have hle : -R ≤ R := by linarith
+  let ψ : ℝ → ℂ := indicator (Ioc (-R) R) Φ
+  have hψ : Integrable ψ :=
+    (integrable_indicator_iff measurableSet_Ioc).mpr
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).mp hΦ)
+  have hrl_cocomp : Tendsto (fun w : ℝ ↦ ∫ v : ℝ, Real.fourierChar (-⟪v, w⟫) • ψ v)
+      (cocompact ℝ) (𝓝 0) := by
+    refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
+    obtain ⟨g, hg_supp, hfg, hg_cont, -⟩ :=
+      hψ.exists_hasCompactSupport_integral_sub_le (div_pos hε two_pos)
+    refine ((Metric.tendsto_nhds.mp
+        (tendsto_integral_exp_inner_smul_cocompact_of_continuous_compact_support
+          hg_cont hg_supp)) _ (div_pos hε two_pos)).mp (Eventually.of_forall fun w hI ↦ ?_)
+    rw [dist_eq_norm] at hI ⊢
+    have hsub : ‖(∫ v : ℝ, Real.fourierChar (-⟪v, w⟫) • ψ v) -
+        ∫ v : ℝ, Real.fourierChar (-⟪v, w⟫) • g v‖ ≤ ε / 2 := by
+      refine le_trans ?_ hfg
+      simp_rw [← integral_sub ((Real.fourierIntegral_convergent_iff w).2 hψ)
+        ((Real.fourierIntegral_convergent_iff w).2
+          (hg_cont.integrable_of_hasCompactSupport hg_supp)),
+        ← smul_sub, ← Pi.sub_apply]
+      exact Real.norm_fourier_le_integral_norm (ψ - g) w
+    have hlt := add_lt_add_of_le_of_lt hsub hI
+    rw [add_halves] at hlt
+    refine ((le_of_eq ?_).trans (norm_add_le _ _)).trans_lt hlt
+    simp only [sub_zero, sub_add_cancel]
+  have hcocomp : Tendsto (fun T : ℝ ↦ -T) atTop (cocompact ℝ) := by
+    rw [cocompact_eq_atBot_atTop]
+    exact tendsto_neg_atTop_atBot.mono_right le_sup_left
+  refine (hrl_cocomp.comp hcocomp).congr fun T ↦ ?_
+  dsimp only [Function.comp_def]
+  rw [intervalIntegral.integral_of_le hle, ← integral_indicator measurableSet_Ioc]
+  congr 1 with u
+  by_cases hu : u ∈ Ioc (-R) R
+  · simp only [ψ, indicator_of_mem hu, RCLike.inner_apply, conj_trivial, Circle.smul_def,
+      Real.fourierChar_apply, smul_eq_mul, mul_comm (Φ u)]
+    congr 2
+    push_cast
+    ring
+  · simp [ψ, indicator_of_notMem hu]
+
 /-- **Classical Wiener–Ikehara Tauberian Theorem** (strip version): let $S : \mathbb{R} \to
 \mathbb{R}$ be non-negative and non-decreasing on $[0, \infty)$, and let $a > 0$, $\delta > 0$,
 and $A \in \mathbb{R}$. Suppose $x \mapsto \mathrm{e}^{-\sigma x} S(x)$ is integrable on
@@ -580,12 +628,16 @@ theorem wiener_ikehara_monotoneOn {S : ℝ → ℝ} {a δ A : ℝ} {g : ℂ → 
         have hp := tendsto_rpow_tauberianKernelScale_div_rpow (β := 0) (by norm_num) hR
         simp only [sub_self, Real.rpow_zero, div_one] at hp ⊢
         simpa using ((Complex.continuous_ofReal.tendsto 1).comp hp).const_mul (A : ℂ)
+      have hΦ_cont : Continuous (fun u : ℝ ↦
+          tauberianSymbol (u / R) * Q (2 * Real.pi * Complex.I * u)) :=
+        (continuous_tauberianSymbol.comp (continuous_id.div_const R)).mul
+          (hQ_cont.comp_continuous (by fun_prop) fun u ↦ ⟨by simp, by simp [hδ.le]⟩)
       have h2 : Tendsto (fun T : ℝ ↦
           ∫ u in (-R)..R, tauberianSymbol (u / R) *
             Complex.exp (2 * Real.pi * Complex.I * u * T) *
             Q (2 * Real.pi * Complex.I * u)) atTop (𝓝 0) :=
-        (tendsto_intervalIntegral_fourier_atTop hR
-          (fun u ↦ tauberianSymbol (u / R) * Q (2 * Real.pi * Complex.I * u))).congr
+        (tendsto_intervalIntegral_fourier_atTop_of_intervalIntegrable hR
+          (hΦ_cont.intervalIntegrable (-R) R)).congr
           fun T ↦ intervalIntegral.integral_congr fun u _ ↦ by ring
       have h12 := h1.add h2
       rw [add_zero] at h12
@@ -710,47 +762,87 @@ private lemma continuous_pureImag_cpow {γ : ℝ} (hγ : 0 < γ) :
       exact mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hu
     exact ContinuousAt.cpow (by fun_prop) continuousAt_const hslit
 
-private lemma intervalIntegrable_mul_pureImag_cpow_sub_one {Θ : ℝ → ℂ} {R γ : ℝ}
-    (hΘ : Continuous Θ) (hR : 0 < R) (hγ : 0 < γ) :
+private lemma intervalIntegrable_mul_pureImag_cpow_pos {Θ : ℝ → ℂ} {R β : ℝ}
+    (hΘ : Continuous Θ) (hR : 0 < R) (hβ : -1 < β) :
     IntervalIntegrable
-      (fun u : ℝ ↦ Θ u * ((2 * Real.pi * Complex.I * u) ^ ((γ : ℂ) - 1) * (γ : ℂ) *
-        (2 * Real.pi * Complex.I))) volume 0 R := by
+      (fun u : ℝ ↦ Θ u * (2 * Real.pi * Complex.I * u) ^ (β : ℂ)) volume 0 R := by
   let cI : ℂ := 2 * Real.pi * Complex.I
   have hcI_ne : cI ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero
     (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
   obtain ⟨BΘ, hBΘ⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hΘ.continuousOn (s := Icc (-R) R))
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hR.le]
-  have hrpow : IntegrableOn (fun u : ℝ ↦
-      max BΘ 0 * ((2 * Real.pi) ^ (γ - 1) * γ * (2 * Real.pi)) * u ^ (γ - 1)) (Ioc 0 R) :=
+  have hrpow : IntegrableOn (fun u : ℝ ↦ max BΘ 0 * (2 * Real.pi) ^ β * u ^ β) (Ioc 0 R) :=
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le hR.le).mp
-      (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul _
+      (intervalIntegral.intervalIntegrable_rpow' hβ)).const_mul _
   refine hrpow.mono' ?_ ?_
   · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
-    refine hΘ.continuousOn.mul (((ContinuousOn.cpow_const (by fun_prop) fun u hu ↦
-      Or.inr ?_).mul continuousOn_const).mul continuousOn_const)
+    refine hΘ.continuousOn.mul (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ Or.inr ?_)
     have him : (2 * (Real.pi : ℂ) * Complex.I * u).im = 2 * Real.pi * u := by simp
     rw [him]; exact mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hu.1.ne'
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
     have hz_ne : cI * u ≠ 0 := mul_ne_zero hcI_ne (Complex.ofReal_ne_zero.mpr hu.1.ne')
-    have hexp_eq : ((γ : ℂ) - 1) = ((γ - 1 : ℝ) : ℂ) := by push_cast; rfl
     have hnorm_cI : ‖cI‖ = 2 * Real.pi := by simp [cI, abs_of_pos Real.pi_pos]
     have hnorm_z : ‖cI * u‖ = 2 * Real.pi * u := by
       rw [norm_mul, hnorm_cI, Complex.norm_real, Real.norm_of_nonneg hu.1.le]
     have h2pi_pos : 0 < 2 * Real.pi := by positivity
-    change ‖Θ u * ((cI * ↑u) ^ ((γ : ℂ) - 1) * ↑γ * cI)‖ ≤ _
-    rw [norm_mul (Θ u), norm_mul _ cI, norm_mul _ (γ : ℂ), hexp_eq,
-      norm_cpow_ofReal_of_ne_zero hz_ne (γ - 1), hnorm_z,
-      Real.mul_rpow h2pi_pos.le hu.1.le, Complex.norm_real,
-      Real.norm_of_nonneg hγ.le, hnorm_cI]
+    change ‖Θ u * (cI * ↑u) ^ (β : ℂ)‖ ≤ _
+    rw [norm_mul, norm_cpow_ofReal_of_ne_zero hz_ne β, hnorm_z,
+      Real.mul_rpow h2pi_pos.le hu.1.le, ← mul_assoc]
     have hΘ_u : ‖Θ u‖ ≤ max BΘ 0 :=
       (hBΘ u ⟨by linarith [hu.1], hu.2⟩).trans (le_max_left _ _)
-    calc
-      ‖Θ u‖ * ((2 * Real.pi) ^ (γ - 1) * u ^ (γ - 1) * γ * (2 * Real.pi)) ≤
-          max BΘ 0 * ((2 * Real.pi) ^ (γ - 1) * u ^ (γ - 1) * γ * (2 * Real.pi)) :=
-          mul_le_mul_of_nonneg_right hΘ_u (mul_nonneg (mul_nonneg (mul_nonneg
-            (Real.rpow_nonneg h2pi_pos.le _) (Real.rpow_nonneg hu.1.le _)) hγ.le) h2pi_pos.le)
-      _ = max BΘ 0 * ((2 * Real.pi) ^ (γ - 1) * γ * (2 * Real.pi)) * u ^ (γ - 1) := by ring
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hΘ_u (Real.rpow_nonneg h2pi_pos.le _))
+      (Real.rpow_nonneg hu.1.le _)
+
+private lemma intervalIntegrable_mul_pureImag_cpow {Θ : ℝ → ℂ} {R β : ℝ}
+    (hΘ : Continuous Θ) (hR : 0 < R) (hβ : -1 < β) :
+    IntervalIntegrable
+      (fun u : ℝ ↦ Θ u * (2 * Real.pi * Complex.I * u) ^ (β : ℂ)) volume (-R) R := by
+  let cI : ℂ := 2 * Real.pi * Complex.I
+  have hcI_ne : cI ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero
+    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
+  have hpos := intervalIntegrable_mul_pureImag_cpow_pos hΘ hR hβ
+  have hneg : IntervalIntegrable
+      (fun u : ℝ ↦ Θ u * (cI * u) ^ (β : ℂ)) volume (-R) 0 := by
+    have hdom : IntervalIntegrable
+        (fun u : ℝ ↦ ‖Θ u * (cI * (-u : ℝ)) ^ (β : ℂ)‖) volume (-R) 0 := by
+      have hbase := (intervalIntegrable_mul_pureImag_cpow_pos
+        (hΘ.comp continuous_neg) hR hβ).norm
+      have hcomp := IntervalIntegrable.comp_mul_left (c := (-1 : ℝ)) hbase
+      simpa only [Function.comp_def, div_neg, div_one, zero_div, neg_zero, neg_one_mul,
+        neg_neg, cI] using hcomp.symm
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le (by linarith)] at hdom ⊢
+    refine hdom.mono' ?_ ?_
+    · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioo
+      refine hΘ.continuousOn.mul (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ Or.inr ?_)
+      simpa [cI] using mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hu.2.ne
+    · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+      have hz1 : cI * u ≠ 0 := mul_ne_zero hcI_ne (Complex.ofReal_ne_zero.mpr hu.2.ne)
+      have hz2 : cI * (-u : ℝ) ≠ 0 :=
+        mul_ne_zero hcI_ne (Complex.ofReal_ne_zero.mpr (neg_pos.mpr hu.2).ne')
+      rw [norm_mul, norm_mul, norm_cpow_ofReal_of_ne_zero hz1 β,
+        norm_cpow_ofReal_of_ne_zero hz2 β]
+      have hn : ‖cI * (u : ℂ)‖ = ‖cI * ((-u : ℝ) : ℂ)‖ := by simp
+      rw [hn]
+  exact hneg.trans hpos
+
+private lemma intervalIntegrable_mul_pureImag_cpow_sub_one {Θ : ℝ → ℂ} {R γ : ℝ}
+    (hΘ : Continuous Θ) (hR : 0 < R) (hγ : 0 < γ) :
+    IntervalIntegrable
+      (fun u : ℝ ↦ Θ u * ((2 * Real.pi * Complex.I * u) ^ ((γ : ℂ) - 1) * (γ : ℂ) *
+        (2 * Real.pi * Complex.I))) volume 0 R := by
+  have hbase := intervalIntegrable_mul_pureImag_cpow_pos
+    (Θ := fun u ↦ Θ u * ((γ : ℂ) * (2 * Real.pi * Complex.I)))
+    (hΘ.mul continuous_const) hR (by linarith : -1 < γ - 1)
+  have heq : (fun u : ℝ ↦ Θ u * ((γ : ℂ) * (2 * Real.pi * Complex.I)) *
+      (2 * Real.pi * Complex.I * u) ^ ((γ - 1 : ℝ) : ℂ)) =
+      (fun u : ℝ ↦ Θ u * ((2 * Real.pi * Complex.I * u) ^ ((γ : ℂ) - 1) * (γ : ℂ) *
+        (2 * Real.pi * Complex.I))) := by
+    funext u
+    have hexp : ((γ - 1 : ℝ) : ℂ) = (γ : ℂ) - 1 := by push_cast; rfl
+    rw [hexp]; ring
+  exact heq ▸ hbase
 
 private lemma norm_intervalIntegral_mul_cexp_le_of_eq_zero {W W' : ℝ → ℂ} {a b T : ℝ}
     (hab : a ≤ b) (hT : 0 < T) (hW_cont : Continuous W)
@@ -795,13 +887,41 @@ private lemma norm_intervalIntegral_mul_cexp_le_of_eq_zero {W W' : ℝ → ℂ} 
     (hW'_int.norm.mul_const _)
   rwa [intervalIntegral.integral_mul_const] at h1
 
-/-- Oscillatory branch-point remainder decay: for $R > 0$, $l > -1$, $\delta > 0$, $\gamma \in
-\mathbb{R}$ with $l < 0 \implies \gamma > 0$, and $G_m$ analytic on a neighborhood of $\{0 \le
+/-- Integrability of the oscillatory branch-point remainder integrand: for $R > 0$, $\delta > 0$,
+$\gamma > -1$, $G_m$ analytic on a neighborhood of $\{0 \le \mathrm{Re}\,z \le \delta\}$, and any
+$T \in \mathbb{R}$, the integrand
+$u \mapsto \widehat{\Psi}(u / R)\mathrm{e}^{2\pi\mathrm{i} u T}(2\pi\mathrm{i} u)^\gamma
+G_m(2\pi\mathrm{i} u)$ is integrable on $[-R, R]$. -/
+theorem intervalIntegrable_oscillatory_cpow_remainder {R δ γ : ℝ} {Gm : ℂ → ℂ}
+    (hR : 0 < R) (hδ : 0 < δ) (hγ : -1 < γ)
+    (hGm : AnalyticOnNhd ℂ Gm {z : ℂ | 0 ≤ z.re ∧ z.re ≤ δ}) (T : ℝ) :
+    IntervalIntegrable (fun u : ℝ ↦ tauberianSymbol (u / R) *
+      Complex.exp (2 * Real.pi * Complex.I * u * T) *
+      ((2 * Real.pi * Complex.I * u) ^ (γ : ℂ) * Gm (2 * Real.pi * Complex.I * u)))
+      volume (-R) R := by
+  have him_mem : ∀ u : ℝ, (2 * Real.pi * Complex.I * u : ℂ) ∈
+      {z : ℂ | 0 ≤ z.re ∧ z.re ≤ δ} := fun u ↦ ⟨by simp, by simp [hδ.le]⟩
+  have hΘ_cont : Continuous (fun u : ℝ ↦
+      tauberianSymbol (u / R) * Complex.exp (2 * Real.pi * Complex.I * u * T) *
+        Gm (2 * Real.pi * Complex.I * u)) :=
+    ((continuous_tauberianSymbol.comp (continuous_id.div_const R)).mul (by fun_prop)).mul
+      (hGm.continuousOn.comp_continuous (by fun_prop) him_mem)
+  have heq : (fun u : ℝ ↦
+      tauberianSymbol (u / R) * Complex.exp (2 * Real.pi * Complex.I * u * T) *
+        Gm (2 * Real.pi * Complex.I * u) * (2 * Real.pi * Complex.I * u) ^ (γ : ℂ)) =
+      (fun u : ℝ ↦ tauberianSymbol (u / R) *
+        Complex.exp (2 * Real.pi * Complex.I * u * T) *
+        ((2 * Real.pi * Complex.I * u) ^ (γ : ℂ) * Gm (2 * Real.pi * Complex.I * u))) := by
+    funext u; ring
+  exact heq ▸ intervalIntegrable_mul_pureImag_cpow hΘ_cont hR hγ
+
+/-- Oscillatory branch-point remainder decay: for $R > 0$, $l > -1$, $\delta > 0$, $\gamma > -1$
+with $l < 0 \implies \gamma > 0$, and $G_m$ analytic on a neighborhood of $\{0 \le
 \mathrm{Re}\,z \le \delta\}$,
 $\lim_{T \to +\infty} \frac{1}{T^l} \int_{-R}^R \widehat{\Psi}(u / R) \mathrm{e}^{2\pi \mathrm{i}
 u T} (2\pi \mathrm{i} u)^\gamma G_m(2\pi \mathrm{i} u)\,\mathrm{d}u = 0.$ -/
 theorem tendsto_oscillatory_cpow_remainder_div_rpow {R l δ γ : ℝ} {Gm : ℂ → ℂ}
-    (hR : 0 < R) (hl : -1 < l) (hδ : 0 < δ) (hlγ : l < 0 → 0 < γ)
+    (hR : 0 < R) (hl : -1 < l) (hδ : 0 < δ) (hγ : -1 < γ) (hlγ : l < 0 → 0 < γ)
     (hGm : AnalyticOnNhd ℂ Gm {z : ℂ | 0 ≤ z.re ∧ z.re ≤ δ}) :
     Tendsto (fun T : ℝ ↦
       (∫ u in (-R)..R, tauberianSymbol (u / R) *
@@ -811,12 +931,18 @@ theorem tendsto_oscillatory_cpow_remainder_div_rpow {R l δ γ : ℝ} {Gm : ℂ 
   rcases le_or_gt 0 l with hl0 | hl_neg
   · let Φ : ℝ → ℂ := fun u ↦ tauberianSymbol (u / R) *
       ((2 * Real.pi * Complex.I * u) ^ (γ : ℂ) * Gm (2 * Real.pi * Complex.I * u))
+    have hΦ_int : IntervalIntegrable Φ volume (-R) R := by
+      have heq : (fun u : ℝ ↦ tauberianSymbol (u / R) *
+          Complex.exp (2 * Real.pi * Complex.I * u * (0 : ℝ)) *
+          ((2 * Real.pi * Complex.I * u) ^ (γ : ℂ) * Gm (2 * Real.pi * Complex.I * u))) = Φ := by
+        funext u; dsimp only [Φ]; simp
+      exact heq ▸ intervalIntegrable_oscillatory_cpow_remainder hR hδ hγ hGm 0
     have hrl : Tendsto (fun T : ℝ ↦
         ∫ u in (-R)..R, tauberianSymbol (u / R) *
           Complex.exp (2 * Real.pi * Complex.I * u * T) *
           ((2 * Real.pi * Complex.I * u) ^ (γ : ℂ) * Gm (2 * Real.pi * Complex.I * u)))
         atTop (𝓝 0) :=
-      (tendsto_intervalIntegral_fourier_atTop hR Φ).congr fun T ↦
+      (tendsto_intervalIntegral_fourier_atTop_of_intervalIntegrable hR hΦ_int).congr fun T ↦
         intervalIntegral.integral_congr fun u _ ↦ by dsimp only [Φ]; ring
     have hrl_norm : Tendsto (fun T : ℝ ↦ ‖∫ u in (-R)..R, tauberianSymbol (u / R) *
         Complex.exp (2 * Real.pi * Complex.I * u * T) *

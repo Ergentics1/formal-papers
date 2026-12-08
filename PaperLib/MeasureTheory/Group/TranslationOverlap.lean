@@ -9,7 +9,7 @@ import PaperLib.Probability.Coupling.MaximalCoupling
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
 # Total-Variation Duality, Translation Overlap, and Hawkes's Regularity Criterion
@@ -24,9 +24,9 @@ continuity of integrals.
 ## Main declarations
 
 - **Variational duality and functoriality**: `abs_integral_sub_le_mul_tvDist`,
-  `sSup_abs_integral_sub_eq_tvDist`, `etvDist_map_le`, `tvDist_map_le`,
-  `etvDist_map_eq_of_measurableEquiv`, `tvDist_map_eq_of_measurableEquiv`, `etvDist_bind_le`,
-  `tvDist_bind_le`, `etvDist_conv_right_le`, `tvDist_conv_right_le`, `etvDist_conv_left_le`,
+  `sSup_abs_integral_sub_eq_tvDist`, `etvDist_map_eq_of_measurableEquiv`,
+  `tvDist_map_eq_of_measurableEquiv`, `etvDist_bind_le`, `tvDist_bind_le`,
+  `etvDist_conv_right_le`, `tvDist_conv_right_le`, `etvDist_conv_left_le`,
   `tvDist_conv_left_le`, `etvDist_dirac_conv_dirac_conv`, `tvDist_dirac_conv_dirac_conv`,
   `etvDist_dirac_conv_self_neg`, `tvDist_dirac_conv_self_neg`, `etvDist_dirac_dirac`,
   `tvDist_dirac_dirac`, `etvDist_sum_le_tsum`, `tvDist_sum_le_tsum`,
@@ -145,39 +145,10 @@ private lemma etvDist_le_of_sub_inf_bound {μ ν : Measure α} {μ' ν' : Measur
   (etvDist_le_of_forall_le_add h1 h2).trans_eq
     (ProbabilityTheory.etvDist_eq_sub_inf_univ_add (μ := μ) (ν := ν)).symm
 
-/-- **Data-processing inequality for measurable pushforwards (`ℝ≥0∞`)**. -/
-theorem etvDist_map_le {f : α → β} (hf : Measurable f) (μ ν : Measure α) :
-    etvDist (μ.map f) (ν.map f) ≤ etvDist μ ν := by
-  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
-  · obtain ⟨_, _⟩ := hfin
-    have := Measure.isFiniteMeasure_map μ f; have := Measure.isFiniteMeasure_map ν f
-    rw [etvDist_eq_iSup_sub_add_iSup_sub, etvDist_eq_iSup_sub_add_iSup_sub]
-    refine add_le_add (iSup₂_le fun A hA ↦ ?_) (iSup₂_le fun A hA ↦ ?_)
-    · rw [Measure.map_apply hf hA, Measure.map_apply hf hA]
-      exact le_iSup₂ (f := fun (B : Set α) (_ : MeasurableSet B) ↦ μ B - ν B) (f ⁻¹' A) (hf hA)
-    · rw [Measure.map_apply hf hA, Measure.map_apply hf hA]
-      exact le_iSup₂ (f := fun (B : Set α) (_ : MeasurableSet B) ↦ ν B - μ B) (f ⁻¹' A) (hf hA)
-  · rw [etvDist_of_not_isFiniteMeasure hfin]; exact le_top
-
-/-- **Data-processing inequality for measurable pushforwards (`ℝ`)**. -/
-theorem tvDist_map_le {f : α → β} (hf : Measurable f) (μ ν : Measure α) :
-    tvDist (μ.map f) (ν.map f) ≤ tvDist μ ν := by
-  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
-  · obtain ⟨_, _⟩ := hfin
-    exact ENNReal.toReal_mono (etvDist_ne_top μ ν) (etvDist_map_le hf μ ν)
-  · have hmap : ¬ (IsFiniteMeasure (μ.map f) ∧ IsFiniteMeasure (ν.map f)) := fun ⟨h1, h2⟩ ↦ hfin
-      ⟨⟨by simpa [Measure.map_apply hf MeasurableSet.univ] using h1.measure_univ_lt_top⟩,
-       ⟨by simpa [Measure.map_apply hf MeasurableSet.univ] using h2.measure_univ_lt_top⟩⟩
-    rw [tvDist_of_not_isFiniteMeasure hmap, tvDist_of_not_isFiniteMeasure hfin]
-
 /-- Exact invariance of `etvDist` under a measurable equivalence `e : α ≃ᵐ β`. -/
 theorem etvDist_map_eq_of_measurableEquiv (e : α ≃ᵐ β) (μ ν : Measure α) :
-    etvDist (μ.map e) (ν.map e) = etvDist μ ν := by
-  refine le_antisymm (etvDist_map_le e.measurable μ ν) ?_
-  calc etvDist μ ν = etvDist ((μ.map e).map e.symm) ((ν.map e).map e.symm) := by
-        rw [Measure.map_map e.symm.measurable e.measurable,
-          Measure.map_map e.symm.measurable e.measurable]; simp
-    _ ≤ etvDist (μ.map e) (ν.map e) := etvDist_map_le e.symm.measurable (μ.map e) (ν.map e)
+    etvDist (μ.map e) (ν.map e) = etvDist μ ν :=
+  e.etvDist_map μ ν
 
 /-- Exact invariance of `tvDist` under a measurable equivalence `e : α ≃ᵐ β`. -/
 theorem tvDist_map_eq_of_measurableEquiv (e : α ≃ᵐ β) (μ ν : Measure α) :

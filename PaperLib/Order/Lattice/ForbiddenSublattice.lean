@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.Universal.DuallyBrouwerian
 public import PaperLib.Order.Lattice.IteratedOrdinalSum
 public import PaperLib.Order.Lattice.ModularHeightTwo
+public import PaperLib.Order.Lattice.Pentagon
 public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
@@ -11,16 +12,15 @@ public import Mathlib.LinearAlgebra.Span.Basic
 Dedekind–Birkhoff forbidden sublattice characterizations of modular and distributive lattices,
 reusing `PaperLib.IsDistribLattice` and `PaperLib.DiamondM3`
 (`PaperLib.Algebra.Universal.DuallyBrouwerian`), `PentagonN5`
-(`PaperLib.Order.Lattice.IteratedOrdinalSum`), and `ModularM`
-(`PaperLib.Order.Lattice.ModularHeightTwo`).
+(`PaperLib.Order.Lattice.IteratedOrdinalSum` and `PaperLib.Order.Lattice.Pentagon`), and
+`ModularM` (`PaperLib.Order.Lattice.ModularHeightTwo`).
 
 ## Main declarations
 
 - `not_isDistribLattice_iff`, `not_isModularLattice_iff`, `Sublattice.instIsModularLatticeCoe`,
   `Sublattice.instIsDistribLatticeCoe`, `OrderIso.isModularLattice`,
   `OrderIso.isModularLattice_iff`, `exists_sublattice_orderIso_iff_exists_injective_latticeHom`.
-- `PentagonN5.instBoundedOrder`, `PentagonN5.instFintype`, `PentagonN5.card`,
-  `PentagonN5.a_lt_b`, `PentagonN5.not_isModularLattice`, `PentagonN5.not_isDistribLattice`,
+- `PentagonN5.card`, `PentagonN5.a_lt_b`, `PentagonN5.not_isDistribLattice`,
   `ModularM.not_isDistribLattice_fin_three`, `DiamondM3.orderIsoModularMFinThree`.
 - `pentagonLower`, `pentagonUpper`, `pentagonBot`, `pentagonTop`, `pentagonBot_eq_inf`,
   `pentagonTop_eq_sup`, `pentagonSublattice`, `pentagonSublatticeOrderIso`,
@@ -129,45 +129,24 @@ end CriteriaAndInheritance
 section PentagonAndDiamondModels
 
 namespace PentagonN5
-/-- Bounded order structure on `PentagonN5` with bottom `bot` and top `top`. -/
-instance instBoundedOrder : BoundedOrder PentagonN5 where
-  bot := bot; bot_le x := by cases x <;> rfl
-  top := top; le_top x := by cases x <;> rfl
-
-/-- Computable decidability of `≤` on `PentagonN5`. -/
-instance instDecidableLE : DecidableRel (· ≤ · : PentagonN5 → PentagonN5 → Prop) :=
-  fun x y ↦ decEq (x ⊔ y) y
-
-/-- Computable decidability of `<` on `PentagonN5`. -/
-instance instDecidableLT : DecidableRel (· < · : PentagonN5 → PentagonN5 → Prop) :=
-  fun x y ↦ inferInstanceAs (Decidable (x ≤ y ∧ ¬ y ≤ x))
-
-/-- Explicit five-element `Fintype` structure on `PentagonN5`. -/
-instance instFintype : Fintype PentagonN5 where
-  elems := {bot, a, b, c, top}; complete x := by cases x <;> decide
-
 /-- `PentagonN5` has cardinality `5`. -/
-@[simp, grind =] theorem card : Fintype.card PentagonN5 = 5 := rfl
-
-@[simp, grind =] lemma bot_eq : (⊥ : PentagonN5) = bot := rfl
-
-@[simp, grind =] lemma top_eq : (⊤ : PentagonN5) = top := rfl
+@[simp, grind =] theorem card : Fintype.card PentagonN5 = 5 := card_pentagonN5
 
 @[simp, grind =] lemma bot_sup (x : PentagonN5) : bot ⊔ x = x := by cases x <;> rfl
 
-@[simp, grind =] lemma sup_bot (x : PentagonN5) : x ⊔ bot = x := by cases x <;> rfl
+@[grind =] lemma sup_bot (x : PentagonN5) : x ⊔ bot = x := by cases x <;> rfl
 
-@[simp, grind =] lemma top_sup (x : PentagonN5) : top ⊔ x = top := by cases x <;> rfl
+@[grind =] lemma top_sup (x : PentagonN5) : top ⊔ x = top := by cases x <;> rfl
 
-@[simp, grind =] lemma sup_top (x : PentagonN5) : x ⊔ top = top := by cases x <;> rfl
+@[grind =] lemma sup_top (x : PentagonN5) : x ⊔ top = top := by cases x <;> rfl
 
-@[simp, grind =] lemma bot_inf (x : PentagonN5) : bot ⊓ x = bot := by cases x <;> rfl
+@[grind =] lemma bot_inf (x : PentagonN5) : bot ⊓ x = bot := by cases x <;> rfl
 
-@[simp, grind =] lemma inf_bot (x : PentagonN5) : x ⊓ bot = bot := by cases x <;> rfl
+@[grind =] lemma inf_bot (x : PentagonN5) : x ⊓ bot = bot := by cases x <;> rfl
 
 @[simp, grind =] lemma top_inf (x : PentagonN5) : top ⊓ x = x := by cases x <;> rfl
 
-@[simp, grind =] lemma inf_top (x : PentagonN5) : x ⊓ top = x := by cases x <;> rfl
+@[grind =] lemma inf_top (x : PentagonN5) : x ⊓ top = x := by cases x <;> rfl
 
 @[simp, grind =] lemma a_sup_b : (a : PentagonN5) ⊔ b = b := rfl
 
@@ -195,10 +174,6 @@ instance instFintype : Fintype PentagonN5 where
 
 /-- Strict order `a < b` on the two-element side chain of `PentagonN5`. -/
 theorem a_lt_b : (a : PentagonN5) < b := by decide
-
-/-- The five-element pentagon lattice `PentagonN5` is not modular. -/
-theorem not_isModularLattice : ¬ IsModularLattice PentagonN5 :=
-  not_isModularLattice_iff.mpr ⟨b, c, a, a_lt_b, by decide⟩
 
 /-- The five-element pentagon lattice `PentagonN5` is not distributive. -/
 theorem not_isDistribLattice : ¬ IsDistribLattice PentagonN5 :=

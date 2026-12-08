@@ -94,9 +94,9 @@ private lemma charpoly_compoundMatrix_map_ofReal_eq_prod {n k : ℕ}
   set Aℂ : Matrix (Fin n) (Fin n) ℂ := A.map Complex.ofReal
   set T : Matrix (Fin n) (Fin n) ℂ := star U * Aℂ * U
   have hUk : compoundMatrix k U ∈ unitaryGroup (PluckerIdx n k) ℂ :=
-    compoundMatrix_mem_unitaryGroup k hU
+    pluckerCompoundMatrix_mem_unitaryGroup k hU
   have hstar_comp : star (compoundMatrix k U) = compoundMatrix k (star U) := by
-    rw [star_eq_conjTranspose, compoundMatrix_conjTranspose, ← star_eq_conjTranspose]
+    rw [star_eq_conjTranspose, pluckerCompoundMatrix_conjTranspose, ← star_eq_conjTranspose]
   have hT_comp : compoundMatrix k T =
       star (compoundMatrix k U) * compoundMatrix k Aℂ * compoundMatrix k U := by
     rw [hstar_comp, ← compoundMatrix_mul, ← compoundMatrix_mul]

@@ -6,8 +6,11 @@ public import PaperLib.NumericalAnalysis.Quadrature.LagrangeInterpolation
 public import Mathlib.Data.Matrix.Mul
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import PaperLib.NumericalAnalysis.Quadrature.SplineQuasiInterp.Helpers
+import PaperLib.NumericalAnalysis.Quadrature.SplineQuasiInterp.LocalWindow
 
 /-!
 # Symmetrized Banded Spline Quasi-Interpolation and Superconvergent Quadrature
@@ -16,11 +19,12 @@ Develops uniform open B-spline knot grids (`Quadrature.uniformOpenKnotVector`,
 `Quadrature.uniformBreakpoint`), the domain-independent symmetrized banded nodal-to-B-spline
 quasi-interpolation matrix (`Quadrature.splineQuasiInterpMatrix`) built from mirrored local
 Lagrange windows and de Boor–Fix dual functionals, the nodal spline quasi-interpolant
-(`Quadrature.nodalSplineQuasiInterp`) with exact degree-`p` polynomial reproduction and uniform
-$C^{p+1}$ error bounds under standard Lean axioms, and the induced spline quasi-interpolation
-quadrature rule (`Quadrature.splineQuasiInterpWeights`, `Quadrature.splineQuasiInterpQuad`,
-`Quadrature.splineQuasiInterpUnitRule`) with reflection-symmetric weights, even-degree `p + 1`
-polynomial superconvergence, $O(((b - a) / n)^{p + 2})$ error bounds, and sharp witnesses.
+(`Quadrature.nodalSplineQuasiInterp`) with exact degree-`p` polynomial reproduction and genuine
+mesh-independent $O(((b - a) / n)^{p + 1})$ $C^{p+1}$ error bounds under standard Lean axioms,
+and the induced spline quasi-interpolation quadrature rule (`Quadrature.splineQuasiInterpWeights`,
+`Quadrature.splineQuasiInterpQuad`, `Quadrature.splineQuasiInterpUnitRule`) with
+reflection-symmetric weights, even-degree `p + 1` polynomial superconvergence, genuine
+mesh-independent $O((b - a) ((b - a) / n)^{p + 2})$ error bounds, and sharp witnesses.
 
 ## Main declarations
 
@@ -42,6 +46,7 @@ polynomial superconvergence, $O(((b - a) / n)^{p + 2})$ error bounds, and sharp 
   `Quadrature.abs_integral_sub_splineQuasiInterpQuad_le_of_contDiffOn`,
   `Quadrature.abs_integral_sub_splineQuasiInterpQuad_le`,
   `Quadrature.splineQuasiInterpQuad_eval_poly_of_even`,
+  `Quadrature.splineQuasiInterpEvenQuadErrorConst`,
   `Quadrature.abs_integral_sub_splineQuasiInterpQuad_le_of_even_of_contDiffOn`,
   `Quadrature.abs_integral_sub_splineQuasiInterpQuad_le_of_even`,
   `Quadrature.splineQuasiInterpQuad_two_two_cube`,
@@ -54,6 +59,8 @@ open Finset Matrix MeasureTheory Polynomial
 open scoped BigOperators Matrix Polynomial
 
 namespace Quadrature
+
+open SplineQuasiInterpHelpers
 
 /-! ### 1. Uniform Breakpoints and Uniform Open Knot Vector -/
 
@@ -315,20 +322,6 @@ theorem splineQuasiInterpMatrix_def (n p : ℕ) :
             ((1 / 2 : ℝ) • (winPoly s₁ r + winPoly s₂ r))
       else 0 := by rfl
 
-private noncomputable def localWinNodes (n s p : ℕ) : Fin (p + 1) → ℝ :=
-  fun j ↦ ((s + j.val : ℕ) : ℝ) / (n : ℝ)
-
-private lemma injective_localWinNodes {n : ℕ} (hn : 1 ≤ n) (s p : ℕ) :
-    Function.Injective (localWinNodes n s p) := fun j₁ j₂ h ↦ by
-  have heq := (div_left_inj₀ (Nat.cast_ne_zero.mpr (by omega) : (n : ℝ) ≠ 0)).mp h
-  have hnat : s + j₁.val = s + j₂.val := Nat.cast_injective heq
-  exact Fin.ext (by omega)
-
-private noncomputable def localWinPoly (n p s : ℕ) (r : Fin (n + 1)) : ℝ[X] :=
-  if hsr : s ≤ r.val ∧ r.val ≤ s + p then
-    Lagrange.basis Finset.univ (localWinNodes n s p) ⟨r.val - s, by omega⟩
-  else 0
-
 private lemma splineQuasiInterpMatrix_apply_of_le {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
     (r : Fin (n + 1)) (m : Fin (n + p)) :
     splineQuasiInterpMatrix n p r m =
@@ -339,19 +332,6 @@ private lemma splineQuasiInterpMatrix_apply_of_le {n p : ℕ} (hn : 1 ≤ n) (hp
         ((Ξ₀.expandedKnot m.val + Ξ₀.expandedKnot (m.val + p + 1)) / 2)
         ((1 / 2 : ℝ) • (localWinPoly n p s₁ r + localWinPoly n p s₂ r)) := by
   rw [splineQuasiInterpMatrix_def]; simp only [hn, hpn, and_self, ↓reduceIte, Matrix.of_apply]; rfl
-
-private lemma iterate_derivative_smul_real (m : ℕ) (c : ℝ) (Q : ℝ[X]) :
-    derivative^[m] (c • Q) = c • derivative^[m] Q := by
-  induction m with | zero => rfl | succ m ih => simp [Function.iterate_succ_apply', ih]
-
-private lemma iterate_derivative_comp_one_sub_X (j : ℕ) (P : ℝ[X]) :
-    derivative^[j] (P.comp (1 - X)) = (-1 : ℝ) ^ j • (derivative^[j] P).comp (1 - X) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', ih, derivative_smul, derivative_comp,
-      show derivative (1 - X : ℝ[X]) = -1 by simp, neg_one_mul, smul_neg,
-      Function.iterate_succ_apply', pow_succ, mul_neg_one, neg_smul]
 
 private lemma marsdenPoly_unit_rev {n : ℕ} (hn : 1 ≤ n) (p : ℕ) (m : Fin (n + p)) :
     BSpline.marsdenPoly (uniformOpenKnotVector n p 0 1).expandedKnot p (Fin.rev m).val =
@@ -392,56 +372,6 @@ private lemma deBoorFixDual_unit_rev {n : ℕ} (hn : 1 ≤ n) (p : ℕ) (m : Fin
   linear_combination ((-1 : ℝ) ^ (p - ν) / (p.factorial : ℝ)) *
     ((derivative^[p - ν] (BSpline.marsdenPoly k p m.val)).eval τ) *
     ((derivative^[ν] f).eval τ) * hsign
-
-private lemma localWinPoly_rev_comp {n p s : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n) (hs : s ≤ n - p)
-    (r : Fin (n + 1)) :
-    (localWinPoly n p ((n - p) - s) (Fin.rev r)).comp (1 - X) = localWinPoly n p s r := by
-  have hne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hr_le : r.val ≤ n := Nat.lt_succ_iff.mp r.isLt
-  unfold localWinPoly
-  by_cases hsr : s ≤ r.val ∧ r.val ≤ s + p
-  · have hsr' : (n - p) - s ≤ (Fin.rev r).val ∧ (Fin.rev r).val ≤ (n - p) - s + p := by
-      rw [Fin.val_rev]; omega
-    simp only [hsr, hsr', and_self, ↓reduceDIte]
-    let j₀ : Fin (p + 1) := ⟨r.val - s, by omega⟩
-    let j₁ : Fin (p + 1) := ⟨(Fin.rev r).val - ((n - p) - s), by omega⟩
-    have hj : j₁ = Fin.rev j₀ := by ext; simp [j₀, j₁, Fin.val_rev]; omega
-    change (Lagrange.basis Finset.univ (localWinNodes n ((n - p) - s) p) j₁).comp (1 - X) =
-      Lagrange.basis Finset.univ (localWinNodes n s p) j₀
-    let Q := (Lagrange.basis Finset.univ (localWinNodes n ((n - p) - s) p) j₁).comp (1 - X)
-    have hQ_deg : Q.natDegree ≤ p := by
-      have hb_deg :
-          (Lagrange.basis Finset.univ (localWinNodes n ((n - p) - s) p) j₁).natDegree ≤ p := by
-        rw [Polynomial.natDegree_le_iff_degree_le,
-          Lagrange.degree_basis (injective_localWinNodes hn ((n - p) - s) p).injOn
-            (Finset.mem_univ j₁)]
-        simp
-      have h1X : (1 - X : ℝ[X]).natDegree ≤ 1 := (natDegree_sub_le _ _).trans (by simp)
-      exact natDegree_comp_le.trans ((Nat.mul_le_mul hb_deg h1X).trans (by omega))
-    refine Polynomial.funext fun t ↦ ?_
-    change Q.eval t = _
-    rw [← Lagrange.nodalReconstruct_eval_poly (injective_localWinNodes hn s p) hQ_deg t,
-      Lagrange.nodalReconstruct_apply]
-    have heval : ∀ k : Fin (p + 1), Q.eval (localWinNodes n s p k) = if k = j₀ then 1 else 0 := by
-      intro k
-      have hk_le : k.val ≤ p := Nat.lt_succ_iff.mp k.isLt
-      have hnode : 1 - localWinNodes n s p k = localWinNodes n ((n - p) - s) p (Fin.rev k) := by
-        have hrev : (Fin.rev k).val = p - k.val := by rw [Fin.val_rev]; omega
-        dsimp only [localWinNodes]
-        rw [hrev, show n - p - s + (p - k.val) = n - (s + k.val) by omega,
-          Nat.cast_sub (show s + k.val ≤ n by omega)]
-        field_simp [hne]
-      simp only [Q, eval_comp, eval_sub, eval_one, eval_X, hnode, hj]
-      split_ifs with hkj
-      · subst hkj
-        exact Lagrange.eval_basis_self (injective_localWinNodes hn ((n - p) - s) p).injOn
-          (Finset.mem_univ _)
-      · exact Lagrange.eval_basis_of_ne (Fin.rev_injective.ne (Ne.symm hkj)) (Finset.mem_univ _)
-    simp [heval]
-  · have hsr' : ¬ ((n - p) - s ≤ (Fin.rev r).val ∧ (Fin.rev r).val ≤ (n - p) - s + p) := by
-      rw [Fin.val_rev]; omega
-    rw [dite_eq_right_of_eq_false (eq_false hsr'), dite_eq_right_of_eq_false (eq_false hsr),
-      zero_comp]
 
 /-- **Reflection symmetry** of `Quadrature.splineQuasiInterpMatrix` under simultaneous reversal of
 node and basis indices when `1 ≤ n` and `p ≤ n`. -/
@@ -558,35 +488,6 @@ theorem nodalSplineQuasiInterp_mem_splineSpace (n p : ℕ) (a b : ℝ) (g : ℝ 
   exact Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem _ _
     (BSpline.clampedBasisFun_mem_splineSpace Ξ ⟨m.val, lt_of_lt_of_le m.isLt hdim⟩)
 
-private lemma bspline_basis_affine {k : ℕ → ℝ} {a h : ℝ} (hh : 0 < h) (p i : ℕ) (u : ℝ) :
-    BSpline.basis (fun j ↦ a + k j * h) p i (a + u * h) = BSpline.basis k p i u := by
-  have hne : h ≠ 0 := hh.ne'
-  induction p generalizing i with
-  | zero =>
-    rw [BSpline.basis_zero_apply, BSpline.basis_zero_apply]
-    have h1 : a + k i * h ≤ a + u * h ↔ k i ≤ u := ⟨fun hle ↦ by nlinarith, fun hle ↦ by nlinarith⟩
-    have h2 : a + u * h < a + k (i + 1) * h ↔ u < k (i + 1) :=
-      ⟨fun hlt ↦ by nlinarith, fun hlt ↦ by nlinarith⟩
-    simp [h1, h2]
-  | succ p ih =>
-    rw [BSpline.basis_succ_apply, BSpline.basis_succ_apply, ih i, ih (i + 1)]
-    congr 1
-    · by_cases hc : k (i + p + 1) = k i
-      · simp [hc]
-      · have hc' : a + k (i + p + 1) * h ≠ a + k i * h := fun heq ↦ hc (by nlinarith)
-        simp only [hc, hc', ↓reduceIte]
-        rw [show a + u * h - (a + k i * h) = (u - k i) * h by ring,
-          show a + k (i + p + 1) * h - (a + k i * h) = (k (i + p + 1) - k i) * h by ring,
-          mul_div_mul_right _ _ hne]
-    · by_cases hc : k (i + p + 2) = k (i + 1)
-      · simp [hc]
-      · have hc' : a + k (i + p + 2) * h ≠ a + k (i + 1) * h := fun heq ↦ hc (by nlinarith)
-        simp only [hc, hc', ↓reduceIte]
-        rw [show a + k (i + p + 2) * h - (a + u * h) = (k (i + p + 2) - u) * h by ring,
-          show a + k (i + p + 2) * h - (a + k (i + 1) * h) = (k (i + p + 2) - k (i + 1)) * h by
-            ring,
-          mul_div_mul_right _ _ hne]
-
 private lemma clampedBasisFun_uniformOpenKnotVector_affine {n : ℕ} (hn : 1 ≤ n) (p : ℕ)
     {a b : ℝ} (hab : a < b) (i : ℕ) (u : ℝ) :
     BSpline.clampedBasisFun (uniformOpenKnotVector n p a b) i (a + u * (b - a)) =
@@ -619,180 +520,6 @@ theorem nodalSplineQuasiInterp_affine {n : ℕ} (hn : 1 ≤ n) (p : ℕ) {a b : 
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hne : n ≠ 0 := by omega
   simp [uniformBreakpoint_apply, hne]
-
-private lemma deBoorFixDual_eq_of_natDegree_le (k : ℕ → ℝ) (p i : ℕ) (τ₁ τ₂ : ℝ) {P : ℝ[X]}
-    (hP : P.natDegree ≤ p) :
-    BSpline.deBoorFixDual k p i τ₁ P = BSpline.deBoorFixDual k p i τ₂ P := by
-  let Ψ := BSpline.marsdenPoly k p i
-  have hΨ : Ψ.natDegree ≤ p := by
-    dsimp only [Ψ]; rw [BSpline.marsdenPoly_def]
-    exact (Polynomial.natDegree_prod_le _ _).trans
-      ((Finset.sum_le_sum (g := fun _ ↦ 1) fun r _ ↦
-        (Polynomial.natDegree_sub_le _ _).trans (by simp)).trans_eq (by simp))
-  let c (ν : ℕ) : ℝ := (-1 : ℝ) ^ (p - ν) / (p.factorial : ℝ)
-  let Φ : ℝ[X] := ∑ ν ∈ Finset.range (p + 1),
-    c ν • (derivative^[p - ν] Ψ * derivative^[ν] P)
-  have heval : ∀ τ : ℝ, BSpline.deBoorFixDual k p i τ P = Φ.eval τ := fun τ ↦ by
-    simp only [BSpline.deBoorFixDual_def, Φ, c, Ψ, eval_finsetSum, eval_smul, eval_mul,
-      smul_eq_mul, mul_assoc]
-  rw [heval τ₁, heval τ₂]
-  have hd : derivative Φ = 0 := by
-    simp only [Φ, derivative_sum, derivative_smul, derivative_mul]
-    simp_rw [smul_add, Finset.sum_add_distrib]
-    have hleft0 : derivative (derivative^[p - 0] Ψ) = 0 := by
-      simpa [Function.iterate_succ_apply'] using
-        Polynomial.iterate_derivative_eq_zero (Nat.lt_succ_of_le hΨ)
-    have hright0 : derivative (derivative^[p] P) = 0 := by
-      simpa [Function.iterate_succ_apply'] using
-        Polynomial.iterate_derivative_eq_zero (Nat.lt_succ_of_le hP)
-    have hA : (∑ ν ∈ Finset.range (p + 1),
-          c ν • (derivative (derivative^[p - ν] Ψ) * derivative^[ν] P)) =
-        ∑ ν ∈ Finset.range p, c (ν + 1) • (derivative^[p - ν] Ψ * derivative^[ν + 1] P) := by
-      rw [Finset.sum_range_succ', hleft0, zero_mul, smul_zero, add_zero]
-      refine Finset.sum_congr rfl fun ν hν ↦ ?_
-      have := Finset.mem_range.mp hν
-      rw [← Function.iterate_succ_apply' derivative (p - (ν + 1)) Ψ,
-        show (p - (ν + 1)).succ = p - ν by omega]
-    have hB : (∑ ν ∈ Finset.range (p + 1),
-          c ν • (derivative^[p - ν] Ψ * derivative (derivative^[ν] P))) =
-        ∑ ν ∈ Finset.range p, c ν • (derivative^[p - ν] Ψ * derivative^[ν + 1] P) := by
-      rw [Finset.sum_range_succ, hright0, mul_zero, smul_zero, add_zero]
-      exact Finset.sum_congr rfl fun ν _ ↦ by rw [← Function.iterate_succ_apply' derivative ν P]
-    rw [hA, hB, ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun ν hν ↦ ?_
-    have := Finset.mem_range.mp hν
-    have hc : c (ν + 1) + c ν = 0 := by
-      dsimp [c]; rw [show p - ν = (p - (ν + 1)) + 1 by omega, pow_succ]; ring
-    rw [← add_smul, hc, zero_smul]
-  rw [Polynomial.eq_C_of_natDegree_eq_zero (Polynomial.derivative_eq_zero.mp hd)]; simp
-
-private lemma sum_localWinPoly_smul_eq_poly {n p s : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
-    (hs : s ≤ n - p) {P : ℝ[X]} (hP : P.natDegree ≤ p) :
-    ∑ r : Fin (n + 1), P.eval (uniformBreakpoint n 0 1 r) • localWinPoly n p s r = P := by
-  have hne : n ≠ 0 := by omega
-  let emb : Fin (p + 1) ↪ Fin (n + 1) :=
-    ⟨fun j ↦ ⟨s + j.val, by omega⟩, fun j₁ j₂ h ↦
-      Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
-  refine Polynomial.funext fun t ↦ ?_
-  rw [eval_finsetSum, ← Lagrange.nodalReconstruct_eval_poly (injective_localWinNodes hn s p) hP t,
-    Lagrange.nodalReconstruct_apply]
-  simp_rw [eval_smul, smul_eq_mul]
-  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
-  · rw [Finset.sum_map]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj_lt := j.isLt
-    have hval : (emb j).val = s + j.val := rfl
-    have hbp : uniformBreakpoint n 0 1 (emb j) = localWinNodes n s p j := by
-      simp [uniformBreakpoint_apply, hne, hval, localWinNodes]
-    have hsr : s ≤ (emb j).val ∧ (emb j).val ≤ s + p := by rw [hval]; omega
-    have hpoly : localWinPoly n p s (emb j) =
-        Lagrange.basis Finset.univ (localWinNodes n s p) j := by
-      simp only [localWinPoly, hsr, and_self, ↓reduceDIte]
-      congr 1; ext; dsimp; rw [hval]; omega
-    rw [hbp, hpoly, mul_comm]
-  · intro r _ hr
-    have hnot : ¬ (s ≤ r.val ∧ r.val ≤ s + p) := fun hsr ↦
-      hr (Finset.mem_map.mpr ⟨⟨r.val - s, by omega⟩, Finset.mem_univ _,
-        Fin.ext (by change s + (r.val - s) = r.val; omega)⟩)
-    simp [localWinPoly, hnot]
-
-private lemma iterate_derivative_X_pow_eval_zero (r ν : ℕ) :
-    (derivative^[ν] (X ^ r : ℝ[X])).eval 0 = if ν = r then (r.factorial : ℝ) else 0 := by
-  have hpol : derivative^[ν] (X ^ r : ℝ[X]) = C (r.descFactorial ν : ℝ) * X ^ (r - ν) := by
-    induction ν with
-    | zero => simp
-    | succ ν ih =>
-      rw [Function.iterate_succ_apply', ih, derivative_C_mul, derivative_X_pow]
-      rcases le_or_gt r ν with hle | hgt
-      · simp [Nat.sub_eq_zero_of_le hle]
-      · rw [Nat.descFactorial_succ, show r - ν - 1 = r - (ν + 1) by omega]
-        push_cast; simp only [C_mul]; ring
-  rw [hpol, eval_mul, eval_C, eval_pow, eval_X]
-  rcases lt_trichotomy ν r with hlt | rfl | hgt
-  · simp [show r - ν ≠ 0 by omega, show ν ≠ r by omega]
-  · simp [Nat.descFactorial_self]
-  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr hgt, show ν ≠ r by omega]
-
-private lemma iterate_derivative_C_sub_X_pow_eval_zero (x : ℝ) (m p : ℕ) :
-    (derivative^[m] ((C x - X) ^ p)).eval 0 =
-      (-1 : ℝ) ^ m * (p.descFactorial m : ℝ) * x ^ (p - m) := by
-  have hpol : derivative^[m] ((C x - X) ^ p) =
-      C ((-1 : ℝ) ^ m * (p.descFactorial m : ℝ)) * (C x - X) ^ (p - m) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [Function.iterate_succ_apply', ih, derivative_C_mul, derivative_pow]
-      simp only [derivative_sub, derivative_C, derivative_X, zero_sub]
-      rcases le_or_gt p m with hle | hgt
-      · simp [Nat.sub_eq_zero_of_le hle]
-      · rw [Nat.descFactorial_succ, show p - m - 1 = p - (m + 1) by omega, pow_succ]
-        push_cast; simp only [C_mul, C_neg, C_1]; ring
-  rw [hpol, eval_mul, eval_C, eval_pow, eval_sub, eval_C, eval_X, sub_zero]
-
-private lemma sum_deBoorFixDual_zero_mul_clampedBasis {k : ℕ → ℝ} (hk : Monotone k) {p N : ℕ}
-    (hpn : p ≤ N) (hk_lt : k p < k (N + 1)) (hclamp : ∀ r ∈ Finset.Icc 1 p, k (N + r) = k (N + 1))
-    {x : ℝ} (hx : x ∈ Set.Icc (k p) (k (N + 1))) {P : ℝ[X]} (hP : P.natDegree ≤ p) :
-    ∑ i ∈ Finset.range (N + 1),
-      BSpline.deBoorFixDual k p i 0 P * BSpline.clampedBasis k p N i x = P.eval x := by
-  have hmars : ∑ i ∈ Finset.range (N + 1),
-      BSpline.clampedBasis k p N i x • BSpline.marsdenPoly k p i = (C x - X) ^ p := by
-    refine Polynomial.funext fun y ↦ ?_
-    simp only [eval_finsetSum, eval_smul, smul_eq_mul, eval_pow, eval_sub, eval_C, eval_X]
-    simpa [mul_comm] using BSpline.sum_marsdenPoly_mul_clampedBasis hk hpn hk_lt hclamp hx y
-  have hmonom : ∀ r ≤ p, ∑ i ∈ Finset.range (N + 1),
-      BSpline.deBoorFixDual k p i 0 (X ^ r) * BSpline.clampedBasis k p N i x = x ^ r := by
-    intro r hr
-    have hdual : ∀ i, BSpline.deBoorFixDual k p i 0 (X ^ r) =
-        ((-1 : ℝ) ^ (p - r) * (r.factorial : ℝ) / (p.factorial : ℝ)) *
-          (derivative^[p - r] (BSpline.marsdenPoly k p i)).eval 0 := fun i ↦ by
-      rw [BSpline.deBoorFixDual_def, Finset.sum_eq_single r
-        (fun ν _ hν ↦ by simp [iterate_derivative_X_pow_eval_zero, hν])
-        (fun hnot ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hr)) hnot)]
-      simp only [iterate_derivative_X_pow_eval_zero, ↓reduceIte]; ring
-    have hder_sum : ∀ (m : ℕ) (S : Finset ℕ) (f : ℕ → ℝ[X]),
-        derivative^[m] (∑ i ∈ S, f i) = ∑ i ∈ S, derivative^[m] (f i) := fun m S f ↦ by
-      induction S using Finset.induction_on with
-      | empty => simp
-      | insert a S ha ih =>
-        have hadd : ∀ (q : ℕ) (A B : ℝ[X]),
-            derivative^[q] (A + B) = derivative^[q] A + derivative^[q] B := fun q A B ↦ by
-          induction q with | zero => rfl | succ q ihq => simp [Function.iterate_succ_apply', ihq]
-        rw [Finset.sum_insert ha, hadd, ih, Finset.sum_insert ha]
-    have hd := congrArg (fun Q : ℝ[X] ↦ (derivative^[p - r] Q).eval 0) hmars
-    rw [hder_sum, iterate_derivative_C_sub_X_pow_eval_zero, Nat.sub_sub_self hr,
-      eval_finsetSum] at hd
-    simp only [iterate_derivative_smul_real, eval_smul, smul_eq_mul] at hd
-    simp_rw [hdual]
-    rw [show ∑ i ∈ Finset.range (N + 1),
-          ((-1 : ℝ) ^ (p - r) * (r.factorial : ℝ) / (p.factorial : ℝ)) *
-            (derivative^[p - r] (BSpline.marsdenPoly k p i)).eval 0 *
-            BSpline.clampedBasis k p N i x =
-        ((-1 : ℝ) ^ (p - r) * (r.factorial : ℝ) / (p.factorial : ℝ)) *
-          ∑ i ∈ Finset.range (N + 1), BSpline.clampedBasis k p N i x *
-            (derivative^[p - r] (BSpline.marsdenPoly k p i)).eval 0 by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring, hd]
-    have hfac : (r.factorial : ℝ) * (p.descFactorial (p - r) : ℝ) = (p.factorial : ℝ) := by
-      have h := Nat.factorial_mul_descFactorial (show p - r ≤ p by omega)
-      rw [Nat.sub_sub_self hr] at h; exact_mod_cast h
-    have hsign : (-1 : ℝ) ^ (p - r) * (-1 : ℝ) ^ (p - r) = 1 := by
-      rw [← pow_add, ← two_mul, pow_mul]; norm_num
-    have hp_ne : (p.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero p)
-    calc ((-1 : ℝ) ^ (p - r) * (r.factorial : ℝ) / (p.factorial : ℝ)) *
-          ((-1 : ℝ) ^ (p - r) * (p.descFactorial (p - r) : ℝ) * x ^ r)
-        = ((-1 : ℝ) ^ (p - r) * (-1 : ℝ) ^ (p - r)) *
-            ((r.factorial : ℝ) * (p.descFactorial (p - r) : ℝ)) / (p.factorial : ℝ) * x ^ r := by
-              ring
-      _ = x ^ r := by rw [hsign, one_mul, hfac, div_self hp_ne, one_mul]
-  have hdecomp : P = ∑ r ∈ Finset.range (p + 1), P.coeff r • X ^ r := by
-    conv_lhs => rw [Polynomial.as_sum_range' P (p + 1) (Nat.lt_succ_of_le hP)]
-    exact Finset.sum_congr rfl fun r _ ↦ by rw [← Polynomial.C_mul_X_pow_eq_monomial, smul_eq_C_mul]
-  conv_lhs => arg 2; ext i; rw [hdecomp, BSpline.deBoorFixDual_sum]
-  simp_rw [BSpline.deBoorFixDual_smul, Finset.sum_mul]; rw [Finset.sum_comm]
-  conv_rhs => rw [hdecomp, eval_finsetSum]
-  refine Finset.sum_congr rfl fun r hr ↦ ?_
-  simp only [eval_smul, eval_pow, eval_X, smul_eq_mul]
-  rw [← hmonom r (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)), Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- **Degree-`p` polynomial reproduction** of `Quadrature.nodalSplineQuasiInterp` on `Set.Icc a b`
 when `1 ≤ n`, `p ≤ n`, and `a < b`. -/
@@ -832,7 +559,9 @@ theorem nodalSplineQuasiInterp_eval_poly {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤
       exact Finset.sum_congr rfl fun r _ ↦ (BSpline.deBoorFixDual_smul _ _ _ _ _ _).symm
     have hwin : ∑ r : Fin (n + 1), Q.eval (uniformBreakpoint n 0 1 r) •
           ((1 / 2 : ℝ) • (localWinPoly n p s₁ r + localWinPoly n p s₂ r)) = Q := by
-      simp_rw [smul_comm _ (1 / 2 : ℝ), smul_add]
+      have hbp : ∀ r : Fin (n + 1), uniformBreakpoint n 0 1 r = (r.val : ℝ) / (n : ℝ) := fun r ↦ by
+        rw [uniformBreakpoint_apply]; simp [show n ≠ 0 by omega]
+      simp_rw [hbp, smul_comm _ (1 / 2 : ℝ), smul_add]
       rw [Finset.sum_add_distrib, ← Finset.smul_sum, ← Finset.smul_sum,
         sum_localWinPoly_smul_eq_poly hn hpn (Nat.min_le_left _ _) hQ_deg,
         sum_localWinPoly_smul_eq_poly hn hpn (Nat.sub_le _ _) hQ_deg]
@@ -859,114 +588,267 @@ theorem nodalSplineQuasiInterp_eval_poly {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤
   exact sum_deBoorFixDual_zero_mul_clampedBasis (Ξ₀.expandedKnot_monotone hΞ₀.isAdmissible)
     (by omega) (by rw [hk0, hk1]; exact zero_lt_one) hclamp (by rwa [hk0, hk1]) hQ_deg
 
-/-- Explicit positive error constant depending solely on `(n, p)` (independent of `a, b, g, B`)
-for the nodal spline quasi-interpolant $C^{p+1}$ error bound. -/
-noncomputable def splineQuasiInterpErrorConst (n p : ℕ) : ℝ :=
-  (1 + ∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) *
-    (n : ℝ) ^ (p + 1) / (p.factorial : ℝ)
+private lemma sum_abs_splineQuasiInterpMatrix_col_le {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
+    (m : Fin (n + p)) :
+    ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m| ≤
+      ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p := by
+  let Ξ₀ := uniformOpenKnotVector n p 0 1
+  let s₁ := min (n - p) (m.val - p / 2)
+  let s₂ := (n - p) - min (n - p) ((Fin.rev m).val - p / 2)
+  let τ := (Ξ₀.expandedKnot m.val + Ξ₀.expandedKnot (m.val + p + 1)) / 2
+  have hs₁_le : s₁ ≤ n - p := Nat.min_le_left _ _
+  have hs₂_le : s₂ ≤ n - p := Nat.sub_le _ _
+  have hdist_aux : ∀ (k : Fin (n + p)),
+      |(((min n (k.val - p) : ℕ) : ℝ) + ((min n (k.val + 1) : ℕ) : ℝ)) / 2 -
+        ((min (n - p) (k.val - p / 2) : ℕ) : ℝ)| ≤ ((p + 1 : ℕ) : ℝ) := fun k ↦ by
+    have hk_lt := k.isLt
+    have hlo : 2 * min (n - p) (k.val - p / 2) ≤ min n (k.val - p) + min n (k.val + 1) := by omega
+    have hhi : min n (k.val - p) + min n (k.val + 1) ≤
+        2 * min (n - p) (k.val - p / 2) + 2 * (p + 1) := by omega
+    have hloR : 2 * ((min (n - p) (k.val - p / 2) : ℕ) : ℝ) ≤
+        ((min n (k.val - p) : ℕ) : ℝ) + ((min n (k.val + 1) : ℕ) : ℝ) := by exact_mod_cast hlo
+    have hhiR : ((min n (k.val - p) : ℕ) : ℝ) + ((min n (k.val + 1) : ℕ) : ℝ) ≤
+        2 * ((min (n - p) (k.val - p / 2) : ℕ) : ℝ) + 2 * ((p + 1 : ℕ) : ℝ) := by
+      exact_mod_cast hhi
+    rw [abs_le]; constructor <;> linarith
+  have hdist₁ :
+      |(((min n (m.val - p) : ℕ) : ℝ) + ((min n (m.val + 1) : ℕ) : ℝ)) / 2 - (s₁ : ℝ)| ≤
+        ((p + 1 : ℕ) : ℝ) := hdist_aux m
+  have hdist₂ :
+      |(((min n (m.val - p) : ℕ) : ℝ) + ((min n (m.val + 1) : ℕ) : ℝ)) / 2 - (s₂ : ℝ)| ≤
+        ((p + 1 : ℕ) : ℝ) := by
+    have hm_lt := m.isLt
+    have hrev := Fin.val_rev m
+    have hlo : 2 * s₂ ≤ min n (m.val - p) + min n (m.val + 1) + 2 * (p + 1) := by
+      dsimp only [s₂]; omega
+    have hhi : min n (m.val - p) + min n (m.val + 1) ≤ 2 * s₂ + 2 * (p + 1) := by
+      dsimp only [s₂]; omega
+    have hloR : 2 * (s₂ : ℝ) ≤
+        ((min n (m.val - p) : ℕ) : ℝ) + ((min n (m.val + 1) : ℕ) : ℝ) + 2 * ((p + 1 : ℕ) : ℝ) := by
+      exact_mod_cast hlo
+    have hhiR : ((min n (m.val - p) : ℕ) : ℝ) + ((min n (m.val + 1) : ℕ) : ℝ) ≤
+        2 * (s₂ : ℝ) + 2 * ((p + 1 : ℕ) : ℝ) := by exact_mod_cast hhi
+    rw [abs_le]; constructor <;> linarith
+  have hwin_sum : ∀ (s : ℕ) (hs : s ≤ n - p),
+      |(((min n (m.val - p) : ℕ) : ℝ) + ((min n (m.val + 1) : ℕ) : ℝ)) / 2 - (s : ℝ)| ≤
+        ((p + 1 : ℕ) : ℝ) →
+      ∑ r : Fin (n + 1),
+        |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s r)| ≤
+      ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p := fun s hs hdist ↦ by
+    let emb : Fin (p + 1) ↪ Fin (n + 1) :=
+      ⟨fun j ↦ ⟨s + j.val, by omega⟩, fun j₁ j₂ h ↦
+        Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
+    rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
+    · rw [Finset.sum_map]
+      calc ∑ j : Fin (p + 1),
+            |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s (emb j))|
+          ≤ ∑ _j : Fin (p + 1), ((3 * p + 2 : ℕ) : ℝ) ^ p :=
+            Finset.sum_le_sum fun j _ ↦
+              abs_deBoorFixDual_localWinPoly_le hn
+                (fun idx ↦ by simpa using expandedKnot_uniformOpenKnotVector hn p 0 1 idx)
+                m (emb j) hdist
+        _ = ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p := by simp
+    · intro r _ hr
+      have hnot : ¬ (s ≤ r.val ∧ r.val ≤ s + p) := fun hsr ↦
+        hr (Finset.mem_map.mpr ⟨⟨r.val - s, by omega⟩, Finset.mem_univ _,
+          Fin.ext (by change s + (r.val - s) = r.val; omega)⟩)
+      simp [localWinPoly, hnot, BSpline.deBoorFixDual_def]
+  have hsplit : ∀ r : Fin (n + 1),
+      |splineQuasiInterpMatrix n p r m| ≤
+        (1 / 2 : ℝ) *
+          |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₁ r)| +
+        (1 / 2 : ℝ) *
+          |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₂ r)| := by
+    intro r
+    rw [splineQuasiInterpMatrix_apply_of_le hn hpn r m]
+    change |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ
+        ((1 / 2 : ℝ) • (localWinPoly n p s₁ r + localWinPoly n p s₂ r))| ≤ _
+    rw [BSpline.deBoorFixDual_smul, BSpline.deBoorFixDual_add, abs_mul,
+      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+    linarith [abs_add_le
+      (BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₁ r))
+      (BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₂ r))]
+  calc ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|
+      ≤ ∑ r : Fin (n + 1),
+          ((1 / 2 : ℝ) *
+              |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₁ r)| +
+            (1 / 2 : ℝ) *
+              |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₂ r)|) :=
+        Finset.sum_le_sum fun r _ ↦ hsplit r
+    _ = (1 / 2 : ℝ) *
+          (∑ r : Fin (n + 1),
+            |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₁ r)|) +
+        (1 / 2 : ℝ) *
+          (∑ r : Fin (n + 1),
+            |BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ (localWinPoly n p s₂ r)|) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    _ ≤ (1 / 2 : ℝ) * (((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p) +
+        (1 / 2 : ℝ) * (((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p) := by
+        gcongr
+        · exact hwin_sum s₁ hs₁_le hdist₁
+        · exact hwin_sum s₂ hs₂_le hdist₂
+    _ = ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p := by ring
 
-theorem splineQuasiInterpErrorConst_def (n p : ℕ) :
-    splineQuasiInterpErrorConst n p =
-      (1 + ∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) *
-        (n : ℝ) ^ (p + 1) / (p.factorial : ℝ) := by rfl
+private lemma abs_uniformBreakpoint_sub_le_of_active {n p : ℕ} (hn : 1 ≤ n)
+    {a b : ℝ} (hab : a < b) {x : ℝ} (hx : x ∈ Set.Icc a b) {m : Fin (n + p)} {r : Fin (n + 1)}
+    (hb : BSpline.clampedBasisFun (uniformOpenKnotVector n p a b) m.val x ≠ 0)
+    (hA : splineQuasiInterpMatrix n p r m ≠ 0) :
+    |uniformBreakpoint n a b r - x| ≤ ((3 * p + 3 : ℕ) : ℝ) * ((b - a) / (n : ℝ)) := by
+  have hband : |(r.val : ℤ) - (m.val : ℤ)| ≤ 2 * (p : ℤ) + 2 := by
+    by_contra hgt
+    exact hA (splineQuasiInterpMatrix_eq_zero_of_bandwidth (not_le.mp hgt))
+  have hbp : uniformBreakpoint n a b r = a + (r.val : ℝ) / (n : ℝ) * (b - a) := by
+    rw [uniformBreakpoint_apply]; simp [show n ≠ 0 by omega]
+  rw [hbp]
+  exact abs_uniformNode_sub_le_of_clampedBasis_ne_zero hn hab
+    (isClampedGrid_uniformOpenKnotVector hab) (uniformOpenKnotVector_degree n p a b)
+    (numBasis_uniformOpenKnotVector hn p a b) (firstKnot_uniformOpenKnotVector n p a b)
+    (lastKnot_uniformOpenKnotVector n p a b) (fun j ↦ expandedKnot_uniformOpenKnotVector hn p a b j)
+    hx hb hband
+
+/-- Explicit positive mesh-independent error constant depending solely on the spline degree `p`
+(independent of `n, a, b, g, B`) for the nodal spline quasi-interpolant $C^{p+1}$ error bound. -/
+noncomputable def splineQuasiInterpErrorConst (p : ℕ) : ℝ :=
+  ((3 * p + 2 : ℕ) : ℝ) ^ p * ((3 * p + 3 : ℕ) : ℝ) ^ (p + 1) / (p.factorial : ℝ)
+
+theorem splineQuasiInterpErrorConst_def (p : ℕ) :
+    splineQuasiInterpErrorConst p =
+      ((3 * p + 2 : ℕ) : ℝ) ^ p * ((3 * p + 3 : ℕ) : ℝ) ^ (p + 1) / (p.factorial : ℝ) := by rfl
 
 @[simp, grind =]
-theorem splineQuasiInterpErrorConst_apply (n p : ℕ) :
-    splineQuasiInterpErrorConst n p =
-      (1 + ∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) *
-        (n : ℝ) ^ (p + 1) / (p.factorial : ℝ) := by rfl
+theorem splineQuasiInterpErrorConst_apply (p : ℕ) :
+    splineQuasiInterpErrorConst p =
+      ((3 * p + 2 : ℕ) : ℝ) ^ p * ((3 * p + 3 : ℕ) : ℝ) ^ (p + 1) / (p.factorial : ℝ) := by rfl
 
-/-- `Quadrature.splineQuasiInterpErrorConst n p` is strictly positive whenever `1 ≤ n`. -/
-theorem splineQuasiInterpErrorConst_pos {n : ℕ} (hn : 1 ≤ n) (p : ℕ) :
-    0 < splineQuasiInterpErrorConst n p := by
+/-- `Quadrature.splineQuasiInterpErrorConst p` is strictly positive for every degree `p`. -/
+theorem splineQuasiInterpErrorConst_pos (p : ℕ) :
+    0 < splineQuasiInterpErrorConst p := by
   rw [splineQuasiInterpErrorConst_apply]
-  have hsum : 0 ≤ ∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m| :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-  exact div_pos (mul_pos (by linarith) (pow_pos (Nat.cast_pos.mpr (by omega)) _))
-    (Nat.cast_pos.mpr (Nat.factorial_pos _))
+  positivity
 
-/-- **Uniform $C^{p+1}$ error bound** (`ContDiffOn` form) for `Quadrature.nodalSplineQuasiInterp`
-with constant `splineQuasiInterpErrorConst n p` completely independent of `a, b, g, B`. -/
+/-- **Uniform mesh-independent $C^{p+1}$ error bound** (`ContDiffOn` form) for
+`Quadrature.nodalSplineQuasiInterp` with constant `splineQuasiInterpErrorConst p` completely
+independent of `n, a, b, g, B`. -/
 theorem abs_sub_nodalSplineQuasiInterp_le_of_contDiffOn {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
     {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ} (hg : ContDiffOn ℝ (p + 1) g (Set.Icc a b))
     (hB : ∀ t ∈ Set.Icc a b, ‖iteratedDerivWithin (p + 1) g (Set.Icc a b) t‖ ≤ B)
     {x : ℝ} (hx : x ∈ Set.Icc a b) :
     |g x - nodalSplineQuasiInterp n p a b g x| ≤
-      splineQuasiInterpErrorConst n p * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
-  have hneR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      splineQuasiInterpErrorConst p * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB a (Set.left_mem_Icc.mpr hab.le))
   let T : ℝ[X] := ∑ k ∈ Finset.range (p + 1),
-    C ((k.factorial : ℝ)⁻¹ * iteratedDerivWithin k g (Set.Icc a b) a) * (X - C a) ^ k
+    C ((k.factorial : ℝ)⁻¹ * iteratedDerivWithin k g (Set.Icc a b) x) * (X - C x) ^ k
   have hT_deg : T.natDegree ≤ p := (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le
     fun k hk ↦ (Polynomial.natDegree_C_mul_le _ _).trans (by
       rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
       exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)))
-  have hT_eval : ∀ s : ℝ, T.eval s = taylorWithinEval g p (Set.Icc a b) a s := fun s ↦ by
+  have hT_eval : ∀ s : ℝ, T.eval s = taylorWithinEval g p (Set.Icc a b) x s := fun s ↦ by
     rw [taylor_within_apply, eval_finsetSum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, smul_eq_mul]; ring
-  set M : ℝ := B * (b - a) ^ (p + 1) / (p.factorial : ℝ)
-  have hrem : ∀ s ∈ Set.Icc a b, |g s - T.eval s| ≤ M := fun s hs ↦ by
-    rw [hT_eval, ← Real.norm_eq_abs]
-    refine (taylor_mean_remainder_bound hg hs hB).trans ?_
-    have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB a (Set.left_mem_Icc.mpr hab.le))
-    dsimp [M]; gcongr
-    · exact sub_nonneg.mpr hs.1
-    · linarith [hs.2]
+  have hT_x : T.eval x = g x := by rw [hT_eval, taylorWithinEval_self]
   have hsplit : g x - nodalSplineQuasiInterp n p a b g x =
-      (g x - T.eval x) - nodalSplineQuasiInterp n p a b (fun s ↦ g s - T.eval s) x := by
-    rw [nodalSplineQuasiInterp_sub, nodalSplineQuasiInterp_eval_poly hn hpn hab hT_deg hx]; ring
+      - nodalSplineQuasiInterp n p a b (fun s ↦ g s - T.eval s) x := by
+    rw [nodalSplineQuasiInterp_sub, nodalSplineQuasiInterp_eval_poly hn hpn hab hT_deg hx, hT_x]
+    ring
   let Ξ := uniformOpenKnotVector n p a b
-  have hk_mono : Monotone Ξ.expandedKnot :=
-    Ξ.expandedKnot_monotone (isClampedGrid_uniformOpenKnotVector hab).isAdmissible
-  have hqi_bound : |nodalSplineQuasiInterp n p a b (fun s ↦ g s - T.eval s) x| ≤
-      (∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) * M := by
-    rw [nodalSplineQuasiInterp_apply, Finset.sum_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ ↦ ?_)
-    have hb_nonneg : 0 ≤ BSpline.clampedBasisFun Ξ m.val x :=
-      BSpline.clampedBasis_nonneg hk_mono _ _ _ _
-    have hb_le : BSpline.clampedBasisFun Ξ m.val x ≤ 1 :=
-      BSpline.clampedBasis_le_one hk_mono _ _ _ _
-    rw [abs_mul, abs_of_nonneg hb_nonneg]
-    have hcoeff_le : |nodalSplineQuasiInterpCoeff n p a b (fun s ↦ g s - T.eval s) m| ≤
-        (∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) * M := by
-      rw [nodalSplineQuasiInterpCoeff_apply, Finset.sum_mul]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r _ ↦ ?_)
-      rw [abs_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_left (hrem _ (uniformBreakpoint_mem_Icc n hab.le r)) (abs_nonneg _)
-    exact (mul_le_mul_of_nonneg_left hb_le (abs_nonneg _)).trans (by simpa using hcoeff_le)
-  calc |g x - nodalSplineQuasiInterp n p a b g x|
-      ≤ |g x - T.eval x| + |nodalSplineQuasiInterp n p a b (fun s ↦ g s - T.eval s) x| := by
-          rw [hsplit]; exact abs_sub _ _
-    _ ≤ M + (∑ m : Fin (n + p), ∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) * M :=
-          add_le_add (hrem x hx) hqi_bound
-    _ = splineQuasiInterpErrorConst n p * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
-          rw [splineQuasiInterpErrorConst_apply, div_pow]; dsimp [M]
-          field_simp [hneR, Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero p)]
+  have hΞ : Ξ.IsClampedGrid := isClampedGrid_uniformOpenKnotVector hab
+  have hk_mono : Monotone Ξ.expandedKnot := Ξ.expandedKnot_monotone hΞ.isAdmissible
+  have hnum : Ξ.numBasis = n + p := numBasis_uniformOpenKnotVector hn p a b
+  set M_loc : ℝ :=
+    B * (((3 * p + 3 : ℕ) : ℝ) * ((b - a) / (n : ℝ))) ^ (p + 1) / ((p + 1).factorial : ℝ)
+  have hM_loc_nonneg : 0 ≤ M_loc := by
+    have hba : 0 ≤ b - a := sub_nonneg.mpr hab.le
+    dsimp [M_loc]; positivity
+  have hsum_basis : ∑ m : Fin (n + p), BSpline.clampedBasisFun Ξ m.val x = 1 := by
+    have hdeg : Ξ.degree = p := uniformOpenKnotVector_degree n p a b
+    simp_rw [BSpline.clampedBasisFun_apply, hnum, hdeg]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ BSpline.clampedBasis Ξ.expandedKnot p (n + p - 1) i x)
+      (n + p), show n + p = (n + p - 1) + 1 by omega]
+    have hk0 : Ξ.expandedKnot p = a := by
+      rw [hΞ.expandedKnot_eq_firstKnot_of_le (by simp [Ξ])]
+      exact firstKnot_uniformOpenKnotVector n p a b
+    have hk1 : Ξ.expandedKnot ((n + p - 1) + 1) = b := by
+      rw [hΞ.expandedKnot_eq_lastKnot_of_ge (by rw [hnum]; omega)]
+      exact lastKnot_uniformOpenKnotVector n p a b
+    exact BSpline.sum_clampedBasis_eq_one hk_mono (by omega) (by rw [hk0, hk1]; exact hab)
+      (by rwa [hk0, hk1])
+  rw [hsplit, abs_neg, nodalSplineQuasiInterp_apply]
+  calc |∑ m : Fin (n + p),
+          nodalSplineQuasiInterpCoeff n p a b (fun s ↦ g s - T.eval s) m *
+            BSpline.clampedBasisFun Ξ m.val x|
+      ≤ ∑ m : Fin (n + p),
+          |nodalSplineQuasiInterpCoeff n p a b (fun s ↦ g s - T.eval s) m *
+            BSpline.clampedBasisFun Ξ m.val x| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ m : Fin (n + p),
+          (((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p * M_loc) *
+            BSpline.clampedBasisFun Ξ m.val x := by
+        refine Finset.sum_le_sum fun m _ ↦ ?_
+        have hb_nonneg : 0 ≤ BSpline.clampedBasisFun Ξ m.val x :=
+          BSpline.clampedBasis_nonneg hk_mono _ _ _ _
+        rw [abs_mul, abs_of_nonneg hb_nonneg]
+        by_cases hb0 : BSpline.clampedBasisFun Ξ m.val x = 0
+        · rw [hb0, mul_zero, mul_zero]
+        · refine mul_le_mul_of_nonneg_right ?_ hb_nonneg
+          rw [nodalSplineQuasiInterpCoeff_apply]
+          calc |∑ r : Fin (n + 1),
+                  (g (uniformBreakpoint n a b r) - T.eval (uniformBreakpoint n a b r)) *
+                    splineQuasiInterpMatrix n p r m|
+              ≤ ∑ r : Fin (n + 1),
+                  |(g (uniformBreakpoint n a b r) - T.eval (uniformBreakpoint n a b r)) *
+                    splineQuasiInterpMatrix n p r m| := Finset.abs_sum_le_sum_abs _ _
+            _ ≤ ∑ r : Fin (n + 1), M_loc * |splineQuasiInterpMatrix n p r m| := by
+                refine Finset.sum_le_sum fun r _ ↦ ?_
+                rw [abs_mul]
+                by_cases hA0 : splineQuasiInterpMatrix n p r m = 0
+                · simp [hA0]
+                · refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+                  rw [hT_eval]
+                  refine (abs_sub_taylorWithinEval_le hab hg hB hx
+                    (uniformBreakpoint_mem_Icc n hab.le r)).trans ?_
+                  dsimp [M_loc]
+                  gcongr
+                  exact abs_uniformBreakpoint_sub_le_of_active hn hab hx hb0 hA0
+            _ = (∑ r : Fin (n + 1), |splineQuasiInterpMatrix n p r m|) * M_loc := by
+                rw [← Finset.mul_sum, mul_comm]
+            _ ≤ ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p * M_loc :=
+                mul_le_mul_of_nonneg_right (sum_abs_splineQuasiInterpMatrix_col_le hn hpn m)
+                  hM_loc_nonneg
+    _ = ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p * M_loc := by
+        rw [← Finset.mul_sum, hsum_basis, mul_one]
+    _ = splineQuasiInterpErrorConst p * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
+        rw [splineQuasiInterpErrorConst_apply]; dsimp [M_loc]
+        rw [mul_pow, Nat.factorial_succ, Nat.cast_mul]
+        have hp1_ne : ((p + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero p)
+        have hpf_ne : (p.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero p)
+        field_simp [hp1_ne, hpf_ne]
 
-/-- **Uniform $C^{p+1}$ error bound** (global `ContDiff` form) for
+/-- **Uniform mesh-independent $C^{p+1}$ error bound** (global `ContDiff` form) for
 `Quadrature.nodalSplineQuasiInterp`. -/
 theorem abs_sub_nodalSplineQuasiInterp_le {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
     {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ} (hg : ContDiff ℝ (p + 1) g)
     (hB : ∀ t ∈ Set.Icc a b, |iteratedDeriv (p + 1) g t| ≤ B)
     {x : ℝ} (hx : x ∈ Set.Icc a b) :
     |g x - nodalSplineQuasiInterp n p a b g x| ≤
-      splineQuasiInterpErrorConst n p * ((b - a) / (n : ℝ)) ^ (p + 1) * B :=
+      splineQuasiInterpErrorConst p * ((b - a) / (n : ℝ)) ^ (p + 1) * B :=
   abs_sub_nodalSplineQuasiInterp_le_of_contDiffOn hn hpn hab hg.contDiffOn (fun t ht ↦ by
     rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hg.contDiffAt ht,
       Real.norm_eq_abs]
     exact hB t ht) hx
 
-/-- Existential form of the domain-independent $C^{p+1}$ error bound for
-`Quadrature.nodalSplineQuasiInterp`. -/
-theorem exists_abs_sub_nodalSplineQuasiInterp_le {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n) :
-    ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ {a b B : ℝ}, a < b → ∀ (g : ℝ → ℝ),
+/-- Existential form of the mesh-independent $C^{p+1}$ error bound for
+`Quadrature.nodalSplineQuasiInterp`: the constant `L₀ > 0` depends solely on `p` and holds
+uniformly across all mesh sizes `n ≥ max 1 p`, intervals `[a, b]`, and `C^{p+1}` functions `g`. -/
+theorem exists_abs_sub_nodalSplineQuasiInterp_le (p : ℕ) :
+    ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ {n : ℕ}, 1 ≤ n → p ≤ n → ∀ {a b B : ℝ}, a < b → ∀ (g : ℝ → ℝ),
       ContDiffOn ℝ (p + 1) g (Set.Icc a b) →
       (∀ t ∈ Set.Icc a b, ‖iteratedDerivWithin (p + 1) g (Set.Icc a b) t‖ ≤ B) →
       ∀ x ∈ Set.Icc a b,
         |g x - nodalSplineQuasiInterp n p a b g x| ≤
           L₀ * ((b - a) / (n : ℝ)) ^ (p + 1) * B :=
-  ⟨splineQuasiInterpErrorConst n p, splineQuasiInterpErrorConst_pos hn p,
-    fun hab _ hg hB _ hx ↦ abs_sub_nodalSplineQuasiInterp_le_of_contDiffOn hn hpn hab hg hB hx⟩
+  ⟨splineQuasiInterpErrorConst p, splineQuasiInterpErrorConst_pos p,
+    fun {_} hn hpn {_ _ _} hab _ hg hB _ hx ↦
+      abs_sub_nodalSplineQuasiInterp_le_of_contDiffOn hn hpn hab hg hB hx⟩
 
 /-! ### 4. Spline Quasi-Interpolation Quadrature, Even-Degree Superconvergence, and Witnesses -/
 
@@ -1100,14 +982,14 @@ theorem splineQuasiInterpQuad_eq_evalInterval {n : ℕ} (hn : 1 ≤ n) (p : ℕ)
   rw [splineQuasiInterpWeights_eq_mul_unit hn p a b r, uniformBreakpoint_eq_affine,
     mul_comm (b - a) (equidistantUnitNodes n r), mul_assoc]
 
-/-- **Quadrature error bound** (`ContDiffOn` form) of order `O((b - a) * ((b - a) / n) ^ (p + 1))`
-for $C^{p+1}$ integrands. -/
+/-- **Mesh-independent quadrature error bound** (`ContDiffOn` form) of order
+`O((b - a) * ((b - a) / n) ^ (p + 1))` for $C^{p+1}$ integrands. -/
 theorem abs_integral_sub_splineQuasiInterpQuad_le_of_contDiffOn {n p : ℕ} (hn : 1 ≤ n)
     (hpn : p ≤ n) {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ}
     (hg : ContDiffOn ℝ (p + 1) g (Set.Icc a b))
     (hB : ∀ t ∈ Set.Icc a b, ‖iteratedDerivWithin (p + 1) g (Set.Icc a b) t‖ ≤ B) :
     |(∫ x in a..b, g x) - splineQuasiInterpQuad n p a b g| ≤
-      splineQuasiInterpErrorConst n p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
+      splineQuasiInterpErrorConst p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 1) * B := by
   have hba : 0 < b - a := sub_pos.mpr hab
   have hint_g : IntervalIntegrable g volume a b :=
     hg.continuousOn.intervalIntegrable_of_Icc hab.le
@@ -1129,7 +1011,7 @@ theorem abs_integral_sub_splineQuasiInterpQuad_le_of_contDiffOn {n p : ℕ} (hn 
     exact hb.const_mul _
   rw [splineQuasiInterpQuad_eq_integral hn hab, ← intervalIntegral.integral_sub hint_g hint_qi,
     ← Real.norm_eq_abs]
-  set C := splineQuasiInterpErrorConst n p * ((b - a) / (n : ℝ)) ^ (p + 1) * B
+  set C := splineQuasiInterpErrorConst p * ((b - a) / (n : ℝ)) ^ (p + 1) * B
   have hpt : ∀ x ∈ Set.uIoc a b, ‖g x - nodalSplineQuasiInterp n p a b g x‖ ≤ C := fun x hx ↦ by
     rw [Set.uIoc_of_le hab.le] at hx; rw [Real.norm_eq_abs]
     exact abs_sub_nodalSplineQuasiInterp_le_of_contDiffOn hn hpn hab hg hB
@@ -1137,13 +1019,13 @@ theorem abs_integral_sub_splineQuasiInterpQuad_le_of_contDiffOn {n p : ℕ} (hn 
   refine (intervalIntegral.norm_integral_le_of_norm_le_const hpt).trans_eq ?_
   rw [abs_of_pos hba]; dsimp [C]; ring
 
-/-- **Quadrature error bound** (global `ContDiff` form) of order
+/-- **Mesh-independent quadrature error bound** (global `ContDiff` form) of order
 `O((b - a) * ((b - a) / n) ^ (p + 1))` for $C^{p+1}$ integrands. -/
 theorem abs_integral_sub_splineQuasiInterpQuad_le {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
     {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ} (hg : ContDiff ℝ (p + 1) g)
     (hB : ∀ t ∈ Set.Icc a b, |iteratedDeriv (p + 1) g t| ≤ B) :
     |(∫ x in a..b, g x) - splineQuasiInterpQuad n p a b g| ≤
-      splineQuasiInterpErrorConst n p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 1) * B :=
+      splineQuasiInterpErrorConst p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 1) * B :=
   abs_integral_sub_splineQuasiInterpQuad_le_of_contDiffOn hn hpn hab hg.contDiffOn fun t ht ↦ by
     rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hg.contDiffAt ht,
       Real.norm_eq_abs]
@@ -1234,37 +1116,229 @@ theorem splineQuasiInterpQuad_eval_poly_of_even {n p : ℕ} (hp : Even p) (hn : 
     (isExactOfDegree_succ_splineQuasiInterpUnitRule_of_even hp hn hpn).evalInterval_poly
       a (b - a) hP, add_sub_cancel]
 
-/-- **Even-degree superconvergent quadrature error bound** (`ContDiffOn` form) of order
-`O((b - a) * ((b - a) / n) ^ (p + 2))` for $C^{p+2}$ integrands when `Even p`. -/
+/-- Explicit positive mesh-independent error constant depending solely on the spline degree `p`
+(independent of `n, a, b, g, B`) for the even-degree $C^{p+2}$ superconvergent quadrature error
+bound. -/
+noncomputable def splineQuasiInterpEvenQuadErrorConst (p : ℕ) : ℝ :=
+  (1 + ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p) *
+    ((3 * p + 4 : ℕ) : ℝ) ^ (p + 1) *
+    ((4 * p * (p + 2) + (3 * p + 4) : ℕ) : ℝ) / ((p + 2).factorial : ℝ)
+
+theorem splineQuasiInterpEvenQuadErrorConst_def (p : ℕ) :
+    splineQuasiInterpEvenQuadErrorConst p =
+      (1 + ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p) *
+        ((3 * p + 4 : ℕ) : ℝ) ^ (p + 1) *
+        ((4 * p * (p + 2) + (3 * p + 4) : ℕ) : ℝ) / ((p + 2).factorial : ℝ) := by rfl
+
+@[simp, grind =]
+theorem splineQuasiInterpEvenQuadErrorConst_apply (p : ℕ) :
+    splineQuasiInterpEvenQuadErrorConst p =
+      (1 + ((p + 1 : ℕ) : ℝ) * ((3 * p + 2 : ℕ) : ℝ) ^ p) *
+        ((3 * p + 4 : ℕ) : ℝ) ^ (p + 1) *
+        ((4 * p * (p + 2) + (3 * p + 4) : ℕ) : ℝ) / ((p + 2).factorial : ℝ) := by rfl
+
+/-- `Quadrature.splineQuasiInterpEvenQuadErrorConst p` is strictly positive for every degree `p`. -/
+theorem splineQuasiInterpEvenQuadErrorConst_pos (p : ℕ) :
+    0 < splineQuasiInterpEvenQuadErrorConst p := by
+  rw [splineQuasiInterpEvenQuadErrorConst_apply]
+  positivity
+
+private lemma splineQuasiInterpMatrix_interior_reflect {n p : ℕ} (hn : 1 ≤ n) (hpn : p ≤ n)
+    {e : Fin n} (he_lo : 2 * p ≤ e.val) (he_hi : e.val + 2 * p < n)
+    {m m' : Fin (n + p)} (hm_lo : e.val ≤ m.val) (hm_hi : m.val ≤ e.val + p)
+    (hmm : m.val + m'.val = 2 * e.val + p)
+    {r r' : Fin (n + 1)} (hrr : r.val + r'.val = 2 * e.val + 1) :
+    splineQuasiInterpMatrix n p r' m' = splineQuasiInterpMatrix n p r m := by
+  have hneR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  let Ξ₀ := uniformOpenKnotVector n p 0 1
+  let c : ℝ := ((2 * e.val + 1 : ℕ) : ℝ) / (n : ℝ)
+  have hk_ref : ∀ q ≤ p + 1,
+      Ξ₀.expandedKnot (m'.val + q) = c - Ξ₀.expandedKnot (m.val + (p + 1 - q)) := fun q hq ↦ by
+    dsimp only [Ξ₀, c]
+    rw [expandedKnot_uniformOpenKnotVector hn, expandedKnot_uniformOpenKnotVector hn]
+    have h1 : min n (m'.val + q - p) = m'.val + q - p := by omega
+    have h2 : min n (m.val + (p + 1 - q) - p) = m.val + (p + 1 - q) - p := by omega
+    rw [h1, h2]
+    have hnat : (m'.val + q - p) + (m.val + (p + 1 - q) - p) = 2 * e.val + 1 := by omega
+    have hcast : ((m'.val + q - p : ℕ) : ℝ) + ((m.val + (p + 1 - q) - p : ℕ) : ℝ) =
+        ((2 * e.val + 1 : ℕ) : ℝ) := by exact_mod_cast hnat
+    field_simp [hneR]; linarith
+  have hmars : BSpline.marsdenPoly Ξ₀.expandedKnot p m'.val =
+      (-1 : ℝ) ^ p • (BSpline.marsdenPoly Ξ₀.expandedKnot p m.val).comp (C c - X) := by
+    refine Polynomial.funext fun y ↦ ?_
+    rw [eval_smul, eval_comp, eval_sub, eval_C, eval_X, smul_eq_mul, BSpline.marsdenPoly_eval,
+      BSpline.marsdenPoly_eval]
+    have hprod : ∏ q ∈ Finset.Icc 1 p, (Ξ₀.expandedKnot (m'.val + q) - y) =
+        ∏ q ∈ Finset.Icc 1 p, (-(Ξ₀.expandedKnot (m.val + q) - (c - y))) :=
+      Finset.prod_bij (fun q _ ↦ p + 1 - q)
+        (fun q hq ↦ by rw [Finset.mem_Icc] at hq ⊢; omega)
+        (fun _ hq₁ _ hq₂ _ ↦ by rw [Finset.mem_Icc] at hq₁ hq₂; omega)
+        (fun q hq ↦ ⟨p + 1 - q, by rw [Finset.mem_Icc] at hq ⊢; omega,
+          by rw [Finset.mem_Icc] at hq; omega⟩) fun q hq ↦ by
+          rw [Finset.mem_Icc] at hq
+          rw [hk_ref q (by omega)]; ring
+    rw [hprod, Finset.prod_neg, Nat.card_Icc, show p + 1 - 1 = p by omega]
+  have hdual_ref : ∀ (τ : ℝ) (f : ℝ[X]),
+      BSpline.deBoorFixDual Ξ₀.expandedKnot p m'.val (c - τ) (f.comp (C c - X)) =
+        BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val τ f := fun τ f ↦ by
+    rw [BSpline.deBoorFixDual_def, BSpline.deBoorFixDual_def, hmars]
+    refine Finset.sum_congr rfl fun ν hν ↦ ?_
+    have hν_le : ν ≤ p := Nat.lt_succ_iff.mp (Finset.mem_range.mp hν)
+    have hcomp_eq : C c - X = C c + C (-1 : ℝ) * X := by simp [sub_eq_add_neg]
+    rw [hcomp_eq, iterate_derivative_smul_real, iterate_derivative_comp_affine,
+      iterate_derivative_comp_affine]
+    simp only [eval_smul, eval_mul, eval_C, eval_comp, eval_add, eval_X, smul_eq_mul]
+    have harg : c + -1 * (c - τ) = τ := by ring
+    rw [harg]
+    have hsign : (-1 : ℝ) ^ p * (-1 : ℝ) ^ (p - ν) * (-1 : ℝ) ^ ν = 1 := by
+      rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hν_le, ← pow_add, ← two_mul, pow_mul]; norm_num
+    linear_combination ((-1 : ℝ) ^ (p - ν) / (p.factorial : ℝ)) *
+      ((derivative^[p - ν] (BSpline.marsdenPoly Ξ₀.expandedKnot p m.val)).eval τ) *
+      ((derivative^[ν] f).eval τ) * hsign
+  rw [splineQuasiInterpMatrix_apply_of_le hn hpn r' m',
+    splineQuasiInterpMatrix_apply_of_le hn hpn r m]
+  let s₁ := min (n - p) (m.val - p / 2)
+  let s₂ := (n - p) - min (n - p) ((Fin.rev m).val - p / 2)
+  let s₁' := min (n - p) (m'.val - p / 2)
+  let s₂' := (n - p) - min (n - p) ((Fin.rev m').val - p / 2)
+  have hm_rev := Fin.val_rev m
+  have hm'_rev := Fin.val_rev m'
+  have hs₁_s₂' : s₁' + s₂ + p = 2 * e.val + 1 := by dsimp only [s₁', s₂]; omega
+  have hs₂_s₁' : s₂' + s₁ + p = 2 * e.val + 1 := by dsimp only [s₂', s₁]; omega
+  have hτ : (Ξ₀.expandedKnot m'.val + Ξ₀.expandedKnot (m'.val + p + 1)) / 2 =
+      c - (Ξ₀.expandedKnot m.val + Ξ₀.expandedKnot (m.val + p + 1)) / 2 := by
+    have h0 := hk_ref 0 (by omega)
+    have h1 := hk_ref (p + 1) (le_rfl)
+    simp only [Nat.add_zero, Nat.sub_zero, Nat.sub_self] at h0 h1
+    rw [show m'.val + p + 1 = m'.val + (p + 1) by omega,
+      show m.val + p + 1 = m.val + (p + 1) by omega, h0, h1]
+    ring
+  have hpoly : ((1 / 2 : ℝ) • (localWinPoly n p s₁' r' + localWinPoly n p s₂' r')).comp (C c - X) =
+      (1 / 2 : ℝ) • (localWinPoly n p s₁ r + localWinPoly n p s₂ r) := by
+    rw [smul_comp, add_comp,
+      localWinPoly_reflect_comp hn hs₁_s₂' hrr,
+      localWinPoly_reflect_comp hn hs₂_s₁' hrr,
+      add_comm]
+  change BSpline.deBoorFixDual Ξ₀.expandedKnot p m'.val
+      ((Ξ₀.expandedKnot m'.val + Ξ₀.expandedKnot (m'.val + p + 1)) / 2)
+      ((1 / 2 : ℝ) • (localWinPoly n p s₁' r' + localWinPoly n p s₂' r')) =
+    BSpline.deBoorFixDual Ξ₀.expandedKnot p m.val
+      ((Ξ₀.expandedKnot m.val + Ξ₀.expandedKnot (m.val + p + 1)) / 2)
+      ((1 / 2 : ℝ) • (localWinPoly n p s₁ r + localWinPoly n p s₂ r))
+  rw [hτ, ← hpoly]
+  have hinv_comp :
+      (((1 / 2 : ℝ) • (localWinPoly n p s₁' r' + localWinPoly n p s₂' r')).comp (C c - X)).comp
+        (C c - X) =
+      (1 / 2 : ℝ) • (localWinPoly n p s₁' r' + localWinPoly n p s₂' r') := by
+    refine Polynomial.funext fun t ↦ by simp [eval_comp]
+  conv_lhs => rw [← hinv_comp]
+  exact hdual_ref ((Ξ₀.expandedKnot m.val + Ξ₀.expandedKnot (m.val + p + 1)) / 2)
+    (((1 / 2 : ℝ) • (localWinPoly n p s₁' r' + localWinPoly n p s₂' r')).comp (C c - X))
+
+private lemma abs_integral_sub_splineQuasiInterpQuad_unit_le_of_even {n p : ℕ} (hp : Even p)
+    (hn : 1 ≤ n) (hpn : p ≤ n) {B : ℝ} {g : ℝ → ℝ}
+    (hg : ContDiffOn ℝ (p + 2) g (Set.Icc 0 1))
+    (hB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖iteratedDerivWithin (p + 2) g (Set.Icc 0 1) t‖ ≤ B) :
+    |(∫ x in (0 : ℝ)..1, g x) - splineQuasiInterpQuad n p 0 1 g| ≤
+      splineQuasiInterpEvenQuadErrorConst p * (1 / (n : ℝ)) ^ (p + 2) * B := by
+  have hunit_eq : ∀ (u : ℝ → ℝ) (x : ℝ),
+      unitClampedQI (uniformOpenKnotVector n p 0 1) (splineQuasiInterpMatrix n p) u x =
+        nodalSplineQuasiInterp n p 0 1 u x := fun u x ↦ by
+    simp only [unitClampedQI, nodalSplineQuasiInterp_apply, nodalSplineQuasiInterpCoeff_apply]
+    refine Finset.sum_congr rfl fun m _ ↦ congrArg (· * _) (Finset.sum_congr rfl fun r _ ↦ ?_)
+    rw [uniformBreakpoint_apply]; simp [show n ≠ 0 by omega]
+  have hA_zero : ∀ {e : Fin n}, 2 * p ≤ e.val → e.val + 2 * p < n →
+      ∀ {k : Fin (n + p)}, e.val ≤ k.val → k.val ≤ e.val + p →
+      ∀ {r : Fin (n + 1)}, ¬ (r.val ≤ 2 * e.val + 1 ∧ 2 * e.val + 1 - r.val ≤ n) →
+        splineQuasiInterpMatrix n p r k = 0 := by
+    intro e he_lo he_hi k hk_lo hk_hi r hr
+    rw [splineQuasiInterpMatrix_apply_of_le hn hpn r k]
+    have hk_rev := Fin.val_rev k
+    have h1 : ¬ (min (n - p) (k.val - p / 2) ≤ r.val ∧
+        r.val ≤ min (n - p) (k.val - p / 2) + p) := by omega
+    have h2 : ¬ ((n - p) - min (n - p) ((Fin.rev k).val - p / 2) ≤ r.val ∧
+        r.val ≤ (n - p) - min (n - p) ((Fin.rev k).val - p / 2) + p) := by omega
+    dsimp only
+    unfold localWinPoly
+    rw [dite_eq_right_of_eq_false (eq_false h1), dite_eq_right_of_eq_false (eq_false h2),
+      add_zero, smul_zero]
+    simp [BSpline.deBoorFixDual_def]
+  have hmain := abs_integral_sub_unitClampedQI_le_of_even hp hn
+    (isClampedGrid_uniformOpenKnotVector (n := n) (p := p) zero_lt_one)
+    (uniformOpenKnotVector_degree n p 0 1)
+    (numBasis_uniformOpenKnotVector hn p 0 1)
+    (firstKnot_uniformOpenKnotVector n p 0 1)
+    (lastKnot_uniformOpenKnotVector n p 0 1)
+    (fun j ↦ by simpa using expandedKnot_uniformOpenKnotVector hn p 0 1 j)
+    (sum_abs_splineQuasiInterpMatrix_col_le hn hpn)
+    (fun r m hA ↦ by
+      by_contra hgt; exact hA (splineQuasiInterpMatrix_eq_zero_of_bandwidth (not_le.mp hgt)))
+    (fun {P} hP x hx ↦ by
+      rw [hunit_eq]; exact nodalSplineQuasiInterp_eval_poly hn hpn zero_lt_one hP hx)
+    (fun {P} hP ↦ by
+      simp_rw [hunit_eq]
+      rw [← splineQuasiInterpQuad_eq_integral hn zero_lt_one]
+      exact splineQuasiInterpQuad_eval_poly_of_even hp hn hpn 0 1 hP)
+    (fun {e} he_lo he_hi {m m'} hm_lo hm_hi hmm {r r'} hrr ↦
+      splineQuasiInterpMatrix_interior_reflect hn hpn he_lo he_hi hm_lo hm_hi hmm hrr)
+    hA_zero hg hB
+  simp_rw [hunit_eq] at hmain
+  rw [← splineQuasiInterpQuad_eq_integral hn zero_lt_one] at hmain
+  refine hmain.trans_eq ?_
+  rw [splineQuasiInterpEvenQuadErrorConst_apply]; push_cast; ring
+
+/-- **Even-degree mesh-independent superconvergent quadrature error bound** (`ContDiffOn` form) of
+order `O((b - a) * ((b - a) / n) ^ (p + 2))` for $C^{p+2}$ integrands when `Even p`, with explicit
+constant `splineQuasiInterpEvenQuadErrorConst p` independent of `n, a, b, g, B`. -/
 theorem abs_integral_sub_splineQuasiInterpQuad_le_of_even_of_contDiffOn {n p : ℕ} (hp : Even p)
     (hn : 1 ≤ n) (hpn : p ≤ n) {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ}
     (hg : ContDiffOn ℝ (p + 2) g (Set.Icc a b))
     (hB : ∀ t ∈ Set.Icc a b, ‖iteratedDerivWithin (p + 2) g (Set.Icc a b) t‖ ≤ B) :
     |(∫ x in a..b, g x) - splineQuasiInterpQuad n p a b g| ≤
-      ((1 + (splineQuasiInterpUnitRule n p).weightNorm) * (n : ℝ) ^ (p + 2) /
-        ((p + 2).factorial : ℝ)) * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 2) * B := by
-  have hdt : 0 < b - a := sub_pos.mpr hab
-  have hneR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hab_eq : a + (b - a) = b := add_sub_cancel a b
-  have hbound := UnitRule.norm_integral_sub_evalInterval_le_of_contDiff
-    (isInUnitInterval_splineQuasiInterpUnitRule n p)
-    (isExactOfDegree_succ_splineQuasiInterpUnitRule_of_even hp hn hpn)
-    hdt (by rwa [hab_eq] : ContDiffOn ℝ ((p + 1) + 1) g (Set.Icc a (a + (b - a))))
-    (by rwa [hab_eq])
-  rw [hab_eq, ← splineQuasiInterpQuad_eq_evalInterval hn, Real.norm_eq_abs] at hbound
-  refine hbound.trans_eq ?_
-  rw [div_pow]; field_simp [hneR, Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (p + 2))]
-  rw [show p + 1 + 2 = (p + 2) + 1 by omega, pow_succ]; ring
+      splineQuasiInterpEvenQuadErrorConst p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 2) * B := by
+  have hba : 0 < b - a := sub_pos.mpr hab
+  let g₀ : ℝ → ℝ := fun u ↦ g (a + u * (b - a))
+  have hmaps : Set.MapsTo (fun u : ℝ ↦ a + u * (b - a)) (Set.Icc 0 1) (Set.Icc a b) :=
+    fun u hu ↦ ⟨by nlinarith [hu.1], by nlinarith [hu.2]⟩
+  have hg₀ : ContDiffOn ℝ (p + 2) g₀ (Set.Icc 0 1) :=
+    hg.comp (by fun_prop : ContDiff ℝ (p + 2) (fun u : ℝ ↦ a + u * (b - a))).contDiffOn hmaps
+  have hB₀ : ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      ‖iteratedDerivWithin (p + 2) g₀ (Set.Icc 0 1) u‖ ≤ (b - a) ^ (p + 2) * B := fun u hu ↦ by
+    rw [iteratedDerivWithin_comp_affine_Icc hab (p + 2) hg u hu, norm_mul,
+      Real.norm_eq_abs, abs_of_pos (pow_pos hba _)]
+    exact mul_le_mul_of_nonneg_left (hB _ (hmaps hu)) (pow_nonneg hba.le _)
+  have hint_eq : (∫ x in a..b, g x) = (b - a) * ∫ u in (0 : ℝ)..1, g₀ u := by
+    have h := intervalIntegral.integral_comp_mul_add (f := g) (a := (0 : ℝ)) (b := 1) hba.ne' a
+    simp only [mul_zero, zero_add, mul_one, show b - a + a = b by ring, smul_eq_mul] at h
+    have hfun : (fun u : ℝ ↦ g ((b - a) * u + a)) = g₀ := by ext u; dsimp [g₀]; ring_nf
+    rw [hfun] at h
+    have := congrArg (fun z ↦ (b - a) * z) h
+    simp only [mul_inv_cancel_left₀ hba.ne'] at this
+    exact this.symm
+  have hquad_eq : splineQuasiInterpQuad n p a b g = (b - a) * splineQuasiInterpQuad n p 0 1 g₀ := by
+    rw [splineQuasiInterpQuad_apply, splineQuasiInterpQuad_apply, dotProduct, dotProduct,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [splineQuasiInterpWeights_eq_mul_unit hn p a b r, uniformBreakpoint_eq_affine,
+      uniformBreakpoint_eq_affine]
+    dsimp only [g₀]; simp [mul_assoc]
+  rw [hint_eq, hquad_eq, ← mul_sub, abs_mul, abs_of_pos hba]
+  calc (b - a) * |(∫ u in (0 : ℝ)..1, g₀ u) - splineQuasiInterpQuad n p 0 1 g₀|
+      ≤ (b - a) * (splineQuasiInterpEvenQuadErrorConst p * (1 / (n : ℝ)) ^ (p + 2) *
+          ((b - a) ^ (p + 2) * B)) :=
+        mul_le_mul_of_nonneg_left
+          (abs_integral_sub_splineQuasiInterpQuad_unit_le_of_even hp hn hpn hg₀ hB₀) hba.le
+    _ = splineQuasiInterpEvenQuadErrorConst p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 2) * B := by
+        rw [div_pow, div_pow, one_pow]; ring
 
-/-- **Even-degree superconvergent quadrature error bound** (global `ContDiff` form) of order
-`O((b - a) * ((b - a) / n) ^ (p + 2))` for $C^{p+2}$ integrands when `Even p`. -/
+/-- **Even-degree mesh-independent superconvergent quadrature error bound** (global `ContDiff` form)
+of order `O((b - a) * ((b - a) / n) ^ (p + 2))` for $C^{p+2}$ integrands when `Even p`. -/
 theorem abs_integral_sub_splineQuasiInterpQuad_le_of_even {n p : ℕ} (hp : Even p)
     (hn : 1 ≤ n) (hpn : p ≤ n) {a b B : ℝ} (hab : a < b) {g : ℝ → ℝ}
     (hg : ContDiff ℝ (p + 2) g)
     (hB : ∀ t ∈ Set.Icc a b, |iteratedDeriv (p + 2) g t| ≤ B) :
     |(∫ x in a..b, g x) - splineQuasiInterpQuad n p a b g| ≤
-      ((1 + (splineQuasiInterpUnitRule n p).weightNorm) * (n : ℝ) ^ (p + 2) /
-        ((p + 2).factorial : ℝ)) * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 2) * B :=
+      splineQuasiInterpEvenQuadErrorConst p * (b - a) * ((b - a) / (n : ℝ)) ^ (p + 2) * B :=
   abs_integral_sub_splineQuasiInterpQuad_le_of_even_of_contDiffOn hp hn hpn hab hg.contDiffOn
     fun t ht ↦ by
       rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hg.contDiffAt ht,

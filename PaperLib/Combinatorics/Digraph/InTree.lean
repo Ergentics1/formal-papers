@@ -32,9 +32,9 @@ parent-map realizations on arbitrary universe-polymorphic vertex types `V`, reus
    `D.reverse.IsRootedTree` and `D.toSimpleGraphInclusive.IsTree`, satisfies the depth recurrence
    and graph-distance identity, and admits the recursive level decomposition.
 4. **Concrete `[Nontrivial]` witnesses on `Fin 3`**:
-   positive realizations on `Digraph.inStar 2` and `(Digraph.orientedPath 3).reverse`, alongside
+   positive realizations on `Digraph.inStar 2` and `(Digraph.directedPath 3).reverse`, alongside
    negative witnesses on `(⊥ : Digraph (Fin 3))` and chorded/back-arc modifications of
-   `(Digraph.orientedPath 3).reverse`.
+   `(Digraph.directedPath 3).reverse`.
 
 ### Boundary regimes (`\label{rem:digraph_in_tree_boundary}`)
 Defining `IsRootedInTree D r` via edge-simple trails (`q.arrows.Nodup`) for `v ≠ r` allows a
@@ -740,14 +740,14 @@ theorem inTreeDepth_inStar_two_two : (inStar 2).inTreeDepth 0 2 = 1 := by
   have h := isStrictRootedInTree_inStar_two.inTreeDepth_eq_succ_of_adj (u := 2) (v := 0) (by simp)
   simpa using h
 
-/-- The reversed directed path `(orientedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3` is a strict
+/-- The reversed directed path `(directedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3` is a strict
 rooted in-tree at `0`. -/
 theorem isStrictRootedInTree_reverse_orientedPath_three :
-    (orientedPath 3).reverse.IsStrictRootedInTree 0 := by
-  refine isStrictRootedInTree_of_parentMap (orientedPath 3).reverse 0
+    (directedPath 3).reverse.IsStrictRootedInTree 0 := by
+  refine isStrictRootedInTree_of_parentMap (directedPath 3).reverse 0
     (fun i : Fin 3 ↦ ⟨i.val - 1, by omega⟩) Fin.val ?_ ?_
   · intro u v
-    rw [reverse_adj, orientedPath_adj]
+    rw [reverse_adj, directedPath_adj]
     refine ⟨fun huv ↦ ⟨fun hu0 ↦ by subst hu0; simp at huv, ?_⟩, ?_⟩
     · apply Fin.ext
       dsimp only
@@ -761,28 +761,28 @@ theorem isStrictRootedInTree_reverse_orientedPath_three :
     change u.val - 1 < u.val
     omega
 
-/-- The reversed directed path `(orientedPath 3).reverse` on `Fin 3` is a rooted in-tree at `0`.
+/-- The reversed directed path `(directedPath 3).reverse` on `Fin 3` is a rooted in-tree at `0`.
 -/
 theorem isRootedInTree_reverse_orientedPath_three :
-    (orientedPath 3).reverse.IsRootedInTree 0 :=
+    (directedPath 3).reverse.IsRootedInTree 0 :=
   isStrictRootedInTree_reverse_orientedPath_three.isRootedInTree
 
-/-- In `(orientedPath 3).reverse`, vertex `0` has depth `0`. -/
+/-- In `(directedPath 3).reverse`, vertex `0` has depth `0`. -/
 theorem inTreeDepth_reverse_orientedPath_three_zero :
-    (orientedPath 3).reverse.inTreeDepth 0 0 = 0 :=
-  inTreeDepth_root (orientedPath 3).reverse 0
+    (directedPath 3).reverse.inTreeDepth 0 0 = 0 :=
+  inTreeDepth_root (directedPath 3).reverse 0
 
-/-- In `(orientedPath 3).reverse`, vertex `1` has depth `1`. -/
+/-- In `(directedPath 3).reverse`, vertex `1` has depth `1`. -/
 theorem inTreeDepth_reverse_orientedPath_three_one :
-    (orientedPath 3).reverse.inTreeDepth 0 1 = 1 := by
-  have h10 : (orientedPath 3).reverse.Adj 1 0 := by simp [orientedPath_adj]
+    (directedPath 3).reverse.inTreeDepth 0 1 = 1 := by
+  have h10 : (directedPath 3).reverse.Adj 1 0 := by simp [directedPath_adj]
   have h := isStrictRootedInTree_reverse_orientedPath_three.inTreeDepth_eq_succ_of_adj h10
   simpa using h
 
-/-- In `(orientedPath 3).reverse`, vertex `2` has depth `2`. -/
+/-- In `(directedPath 3).reverse`, vertex `2` has depth `2`. -/
 theorem inTreeDepth_reverse_orientedPath_three_two :
-    (orientedPath 3).reverse.inTreeDepth 0 2 = 2 := by
-  have h21 : (orientedPath 3).reverse.Adj 2 1 := by simp [orientedPath_adj]
+    (directedPath 3).reverse.inTreeDepth 0 2 = 2 := by
+  have h21 : (directedPath 3).reverse.Adj 2 1 := by simp [directedPath_adj]
   have h := isStrictRootedInTree_reverse_orientedPath_three.inTreeDepth_eq_succ_of_adj h21
   rw [inTreeDepth_reverse_orientedPath_three_one] at h
   exact h
@@ -791,18 +791,18 @@ theorem inTreeDepth_reverse_orientedPath_three_two :
 theorem not_isRootedInTree_bot_fin_three : ¬ (⊥ : Digraph (Fin 3)).IsRootedInTree 0 :=
   fun h ↦ not_isInTree_bot_of_nontrivial h.isInTree
 
-/-- Adding the shortcut chord `2 → 0` to `(orientedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3`. -/
+/-- Adding the shortcut chord `2 → 0` to `(directedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3`. -/
 def chordPathFinThree : Digraph (Fin 3) :=
-  (orientedPath 3).reverse ⊔ ⟨fun u v ↦ u = 2 ∧ v = 0⟩
+  (directedPath 3).reverse ⊔ ⟨fun u v ↦ u = 2 ∧ v = 0⟩
 
 /-- Definitional unfolding of `Digraph.chordPathFinThree`. -/
 lemma chordPathFinThree_def :
-    chordPathFinThree = (orientedPath 3).reverse ⊔ ⟨fun u v ↦ u = 2 ∧ v = 0⟩ := rfl
+    chordPathFinThree = (directedPath 3).reverse ⊔ ⟨fun u v ↦ u = 2 ∧ v = 0⟩ := rfl
 
 /-- Adjacency characterization for `Digraph.chordPathFinThree`. -/
 @[simp, grind =] theorem chordPathFinThree_adj (u v : Fin 3) :
     chordPathFinThree.Adj u v ↔ v.val + 1 = u.val ∨ (u = 2 ∧ v = 0) := by
-  simp [chordPathFinThree_def, orientedPath_adj]
+  simp [chordPathFinThree_def, directedPath_adj]
 
 /-- `chordPathFinThree` is acyclic (so acyclicity plus a sink root does not imply `IsRootedInTree`).
 -/
@@ -818,7 +818,7 @@ theorem isAcyclic_chordPathFinThree : chordPathFinThree.IsAcyclic := by
       rcases hxy with h | ⟨rfl, rfl⟩ <;> omega
   exact fun v hv ↦ Nat.lt_irrefl _ (hdesc hv)
 
-/-- Adding the chord `2 → 0` to `(orientedPath 3).reverse` fails `IsRootedInTree 0`, as `2` has
+/-- Adding the chord `2 → 0` to `(directedPath 3).reverse` fails `IsRootedInTree 0`, as `2` has
 two distinct directed trails `2 → 0` and `2 → 1 → 0` to `0`. -/
 theorem not_isRootedInTree_chordPathFinThree : ¬ chordPathFinThree.IsRootedInTree 0 := by
   intro h
@@ -843,20 +843,20 @@ theorem not_isRootedInTree_chordPathFinThree : ¬ chordPathFinThree.IsRootedInTr
   change 1 = 2 at hlen
   omega
 
-/-- Adding the back-arc `1 → 2` to `(orientedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3`. -/
+/-- Adding the back-arc `1 → 2` to `(directedPath 3).reverse` (`2 → 1 → 0`) on `Fin 3`. -/
 def backArcPathFinThree : Digraph (Fin 3) :=
-  (orientedPath 3).reverse ⊔ ⟨fun u v ↦ u = 1 ∧ v = 2⟩
+  (directedPath 3).reverse ⊔ ⟨fun u v ↦ u = 1 ∧ v = 2⟩
 
 /-- Definitional unfolding of `Digraph.backArcPathFinThree`. -/
 lemma backArcPathFinThree_def :
-    backArcPathFinThree = (orientedPath 3).reverse ⊔ ⟨fun u v ↦ u = 1 ∧ v = 2⟩ := rfl
+    backArcPathFinThree = (directedPath 3).reverse ⊔ ⟨fun u v ↦ u = 1 ∧ v = 2⟩ := rfl
 
 /-- Adjacency characterization for `Digraph.backArcPathFinThree`. -/
 @[simp, grind =] theorem backArcPathFinThree_adj (u v : Fin 3) :
     backArcPathFinThree.Adj u v ↔ v.val + 1 = u.val ∨ (u = 1 ∧ v = 2) := by
-  simp [backArcPathFinThree_def, orientedPath_adj]
+  simp [backArcPathFinThree_def, directedPath_adj]
 
-/-- Adding the back-arc `1 → 2` to `(orientedPath 3).reverse` fails `IsRootedInTree 0`, as `1`
+/-- Adding the back-arc `1 → 2` to `(directedPath 3).reverse` fails `IsRootedInTree 0`, as `1`
 has two distinct directed trails `1 → 0` and `1 → 2 → 1 → 0` to `0`. -/
 theorem not_isRootedInTree_backArcPathFinThree : ¬ backArcPathFinThree.IsRootedInTree 0 := by
   intro h

@@ -484,28 +484,36 @@ end ArithmeticProgression
 section Witnesses
 
 /-- Every vertex in the left part of `completeBipartiteGraph α β` has degree `Fintype.card β`. -/
-theorem degree_completeBipartiteGraph_inl {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableRel (completeBipartiteGraph α β).Adj] (a : α) :
+theorem degree_completeBipartiteGraph_inl {α β : Type*} [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
     (completeBipartiteGraph α β).degree (.inl a) = Fintype.card β := by
-  classical
-  rw [← card_neighborFinset_eq_degree]
-  have h : (completeBipartiteGraph α β).neighborFinset (.inl a) =
-      Finset.univ.map ⟨Sum.inr, Sum.inr_injective⟩ := by
-    ext x
-    cases x <;> simp [mem_neighborFinset, completeBipartiteGraph_adj]
-  rw [h, Finset.card_map, Finset.card_univ]
+  rw [← card_neighborSet_eq_degree]
+  refine Fintype.card_congr
+    { toFun := fun ⟨x, hx⟩ ↦ match x with
+        | .inl _ => False.elim (by simp [mem_neighborSet, completeBipartiteGraph_adj] at hx)
+        | .inr b => b
+      invFun := fun b ↦ ⟨.inr b, by simp [mem_neighborSet, completeBipartiteGraph_adj]⟩
+      left_inv := fun ⟨x, hx⟩ ↦ by
+        cases x with
+        | inl _ => simp [mem_neighborSet, completeBipartiteGraph_adj] at hx
+        | inr _ => rfl
+      right_inv := fun _ ↦ rfl }
 
 /-- Every vertex in the right part of `completeBipartiteGraph α β` has degree `Fintype.card α`. -/
-theorem degree_completeBipartiteGraph_inr {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableRel (completeBipartiteGraph α β).Adj] (b : β) :
+theorem degree_completeBipartiteGraph_inr {α β : Type*} [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
     (completeBipartiteGraph α β).degree (.inr b) = Fintype.card α := by
-  classical
-  rw [← card_neighborFinset_eq_degree]
-  have h : (completeBipartiteGraph α β).neighborFinset (.inr b) =
-      Finset.univ.map ⟨Sum.inl, Sum.inl_injective⟩ := by
-    ext x
-    cases x <;> simp [mem_neighborFinset, completeBipartiteGraph_adj]
-  rw [h, Finset.card_map, Finset.card_univ]
+  rw [← card_neighborSet_eq_degree]
+  refine Fintype.card_congr
+    { toFun := fun ⟨x, hx⟩ ↦ match x with
+        | .inl a => a
+        | .inr _ => False.elim (by simp [mem_neighborSet, completeBipartiteGraph_adj] at hx)
+      invFun := fun a ↦ ⟨.inl a, by simp [mem_neighborSet, completeBipartiteGraph_adj]⟩
+      left_inv := fun ⟨x, hx⟩ ↦ by
+        cases x with
+        | inl _ => rfl
+        | inr _ => simp [mem_neighborSet, completeBipartiteGraph_adj] at hx
+      right_inv := fun _ ↦ rfl }
 
 /-- The degree finset of `completeBipartiteGraph α β` on nonempty finite parts equals
 `{Fintype.card β, Fintype.card α}`. -/

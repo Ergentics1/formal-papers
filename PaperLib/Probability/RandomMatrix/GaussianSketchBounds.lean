@@ -292,7 +292,8 @@ theorem l2_opNorm_cfcSqrt_inv_eq {k : ℕ} (hk : 1 ≤ k)
         ‖S.toEuclideanLin.toContinuousLinearMap‖ * ‖S.toEuclideanLin.toContinuousLinearMap‖ at hcs
       rw [conjTranspose_eq_transpose_of_trivial, hSS] at hcs
       rw [sq, ← hcs]
-    rw [h1, ← hW.inv.posSemidef.maxEigenvalue_eq_l2_opNorm, hW.maxEigenvalue_inv, hW_min_eq]
+    rw [h1, ← hW.inv.posSemidef.maxEigenvalue_eq_l2_opNorm, hW.isSymm_maxEigenvalue_inv,
+      hW_min_eq]
   have hsq := congrArg Real.sqrt hnorm_sq
   rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_inv] at hsq
   exact hsq

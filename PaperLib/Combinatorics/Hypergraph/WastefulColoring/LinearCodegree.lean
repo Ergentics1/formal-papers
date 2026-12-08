@@ -232,7 +232,7 @@ theorem IsLinear.card_filter_both_mem_le_one {H : UniformHypergraph k V} (hlin :
   have h2 : 2 ≤ #(e₁ ∩ e₂) := by
     rw [← card_pair huv]
     exact card_le_card hsub
-  have hle1 : #(e₁ ∩ e₂) ≤ 1 := hlin he₁H he₂H hne
+  have hle1 : #(e₁ ∩ e₂) ≤ 1 := hlin.card_inter_le_one he₁H he₂H hne
   omega
 
 /-- **Punctured-star disjointness**: in a linear hypergraph `H`, the punctured hyperedges
@@ -256,7 +256,7 @@ theorem IsLinear.pairwiseDisjoint_erase_incEdges {H : UniformHypergraph k V} (hl
   have h2 : 2 ≤ #(f₁ ∩ f₂) := by
     rw [← card_pair hwv.symm]
     exact card_le_card hsub
-  have hle1 : #(f₁ ∩ f₂) ≤ 1 := hlin hf₁H hf₂H hne
+  have hle1 : #(f₁ ∩ f₂) ≤ 1 := hlin.card_inter_le_one hf₁H hf₂H hne
   omega
 
 /-- **Neighbor-slice disjointness**: for any edge `e ∈ H.edges` of a linear hypergraph `H`, the
@@ -281,7 +281,7 @@ theorem IsLinear.pairwiseDisjoint_incEdges_erase_of_mem {H : UniformHypergraph k
   have h2 : 2 ≤ #(e ∩ f) := by
     rw [← card_pair hne]
     exact card_le_card hsub
-  have hle1 : #(e ∩ f) ≤ 1 := hlin he hfH hfe.symm
+  have hle1 : #(e ∩ f) ≤ 1 := hlin.card_inter_le_one he hfH hfe.symm
   omega
 
 /-- **Punctured-star external intersection bound**: for any vertex `v` in a linear hypergraph `H`

@@ -31,8 +31,10 @@ instances on top of `PaperLib.Algebra.Hyperstructure.Nary.Morphism`:
 
 ## Main declarations
 
-- `DiscreteHyper.instNaryHyperAdd`, `DiscreteHyper.instNaryMul`,
-  `DiscreteHyper.instCanonicalNaryHypergroup`, `DiscreteHyper.instCommNarySemigroup`,
+- `PaperLib.Hyperstructure.Nary.DiscreteHyper.instNaryHyperAdd`,
+  `PaperLib.Hyperstructure.Nary.DiscreteHyper.instNaryMul`,
+  `PaperLib.Hyperstructure.Nary.DiscreteHyper.instCanonicalNaryHypergroup`,
+  `PaperLib.Hyperstructure.Nary.DiscreteHyper.instCommNarySemigroup`,
   `DiscreteHyper.instUnitalCommKrasnerMNHyperring`: discrete $(m,n)$-hyperring instances on
   `DiscreteHyper R`.
 - `DiscreteHyper.nhadd_def`, `DiscreteHyper.mem_nhadd_iff`, `DiscreteHyper.val_nmul`,
@@ -134,11 +136,13 @@ section Basic
 variable {R : Type*} {m n : ℕ}
 
 /-- Singleton $m$-ary hyperaddition `hadd v = {⟨∑ i, (v i).val⟩}` on `DiscreteHyper R`. -/
-instance instNaryHyperAdd [AddCommMonoid R] : NaryHyperAdd (DiscreteHyper R) m :=
+instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instNaryHyperAdd
+    [AddCommMonoid R] : NaryHyperAdd (DiscreteHyper R) m :=
   ⟨fun v ↦ {⟨∑ i : Fin m, (v i).val⟩}⟩
 
 /-- Single-valued $n$-ary multiplication `nmul x = ⟨∏ i, (x i).val⟩` on `DiscreteHyper R`. -/
-instance instNaryMul [CommMonoid R] : NaryMul (DiscreteHyper R) n :=
+instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instNaryMul
+    [CommMonoid R] : NaryMul (DiscreteHyper R) n :=
   ⟨fun x ↦ ⟨∏ i : Fin n, (x i).val⟩⟩
 
 /-- Definitional formula for $m$-ary `hadd` on `DiscreteHyper R`. -/
@@ -162,7 +166,8 @@ variable {R : Type*} {m n : ℕ}
 
 /-- Canonical $m$-ary hypergroup instance on `DiscreteHyper R` for an additive commutative
 group `R` and `2 ≤ m`. -/
-instance instCanonicalNaryHypergroup [AddCommGroup R] [hm : m.AtLeastTwo] :
+instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instCanonicalNaryHypergroup
+    [AddCommGroup R] [hm : m.AtLeastTwo] :
     CanonicalNaryHypergroup (DiscreteHyper R) m where
   hadd_total v := ⟨⟨∑ i : Fin m, (v i).val⟩, rfl⟩
   hadd_assoc i j v := by
@@ -260,7 +265,8 @@ instance instCanonicalNaryHypergroup [AddCommGroup R] [hm : m.AtLeastTwo] :
 
 /-- Commutative $n$-ary semigroup instance on `DiscreteHyper R` for a commutative monoid `R`
 and `2 ≤ n`. -/
-instance instCommNarySemigroup [CommMonoid R] [hn : n.AtLeastTwo] :
+instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instCommNarySemigroup
+    [CommMonoid R] [hn : n.AtLeastTwo] :
     CommNarySemigroup (DiscreteHyper R) n where
   nmul_assoc i j v := by
     have hn1 : 1 ≤ n := Nat.le_trans (by decide : 1 ≤ 2) hn.prop
@@ -411,12 +417,12 @@ open Hyperstructure.Nary
 section Ops
 variable {R₁ R₂ : Type*} {m n : ℕ}
 
-instance instNaryHyperAdd [NaryHyperAdd R₁ m] [NaryHyperAdd R₂ m] :
-    NaryHyperAdd (R₁ × R₂) m where
+instance _root_.PaperLib.Hyperstructure.Nary.Prod.instNaryHyperAdd
+    [NaryHyperAdd R₁ m] [NaryHyperAdd R₂ m] : NaryHyperAdd (R₁ × R₂) m where
   hadd v := NaryHyperAdd.hadd (Prod.fst ∘ v) ×ˢ NaryHyperAdd.hadd (Prod.snd ∘ v)
 
-instance instNaryMul [NaryMul R₁ n] [NaryMul R₂ n] :
-    NaryMul (R₁ × R₂) n where
+instance _root_.PaperLib.Hyperstructure.Nary.Prod.instNaryMul
+    [NaryMul R₁ n] [NaryMul R₂ n] : NaryMul (R₁ × R₂) n where
   nmul x := (NaryMul.nmul (Prod.fst ∘ x), NaryMul.nmul (Prod.snd ∘ x))
 
 /-- Membership characterization for $m$-ary `hadd` on `R₁ × R₂`. -/
@@ -478,8 +484,9 @@ end Helpers
 section Instances
 variable {R₁ R₂ : Type*} {m n : ℕ}
 
-instance instCanonicalNaryHypergroup [CanonicalNaryHypergroup R₁ m]
-    [CanonicalNaryHypergroup R₂ m] : CanonicalNaryHypergroup (R₁ × R₂) m where
+instance _root_.PaperLib.Hyperstructure.Nary.Prod.instCanonicalNaryHypergroup
+    [CanonicalNaryHypergroup R₁ m] [CanonicalNaryHypergroup R₂ m] :
+    CanonicalNaryHypergroup (R₁ × R₂) m where
   hadd_total v :=
     (CanonicalNaryHypergroup.hadd_nonempty (Prod.fst ∘ v)).prod
       (CanonicalNaryHypergroup.hadd_nonempty (Prod.snd ∘ v))
@@ -539,7 +546,8 @@ instance instCanonicalNaryHypergroup [CanonicalNaryHypergroup R₁ m]
     exact ⟨CanonicalNaryHypergroup.hadd_rev x.1 (Prod.fst ∘ v) i hx.1,
       CanonicalNaryHypergroup.hadd_rev x.2 (Prod.snd ∘ v) i hx.2⟩
 
-instance instCommNarySemigroup [CommNarySemigroup R₁ n] [CommNarySemigroup R₂ n] :
+instance _root_.PaperLib.Hyperstructure.Nary.Prod.instCommNarySemigroup
+    [CommNarySemigroup R₁ n] [CommNarySemigroup R₂ n] :
     CommNarySemigroup (R₁ × R₂) n where
   nmul_assoc i j v := by
     ext

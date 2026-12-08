@@ -811,7 +811,7 @@ dominating set. -/
 theorem not_isDominatingSet_pathGraph_three_singleton_zero :
     ¬ (pathGraph 3).IsDominatingSet ({0} : Set (Fin 3)) := by
   intro h
-  obtain ⟨v, hv, hadj⟩ := h 2 (by simp)
+  obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp h 2).resolve_left (by simp)
   rw [Set.mem_singleton_iff] at hv
   rw [hv] at hadj
   simp [pathGraph_adj] at hadj
@@ -906,8 +906,11 @@ theorem powerDomNumber_pathGraph_three : (pathGraph 3).powerDomNumber = 1 := by
 size `1`. -/
 theorem powerDomCount_pathGraph_three_one : (pathGraph 3).powerDomCount 1 = 3 := by
   have h1 : (pathGraph 3).IsPowerDominatingSet ({1} : Set (Fin 3)) := by
-    refine IsDominatingSet.isPowerDominatingSet fun u hu ↦ ⟨1, Set.mem_singleton 1, ?_⟩
-    fin_cases u <;> simp_all [pathGraph_adj]
+    refine IsDominatingSet.isPowerDominatingSet <| isDominatingSet_iff.mpr fun u ↦ ?_
+    fin_cases u
+    · exact Or.inr ⟨1, Set.mem_singleton 1, by simp [pathGraph_adj]⟩
+    · exact Or.inl (Set.mem_singleton 1)
+    · exact Or.inr ⟨1, Set.mem_singleton 1, by simp [pathGraph_adj]⟩
   have h2 : (pathGraph 3).IsPowerDominatingSet ({2} : Set (Fin 3)) := by
     have himg : pathGraphRevIso 3 '' ({0} : Set (Fin 3)) = {2} := by
       ext x; fin_cases x <;> simp [pathGraphRevIso]

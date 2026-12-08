@@ -26,6 +26,8 @@ universe u
 
 namespace ZFSet
 
+open PaperLib.SetTheory.FineStructureDeterminacy
+
 private lemma relMap_mem_coe_iff {C : ZFClass.{u}} (x y : C) :
     Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.1 ∈ y.1 := Iff.rfl
 
@@ -174,7 +176,7 @@ def InJensenSigmaHull (α : Ordinal.{u}) (n : ℕ) (ρ : Ordinal.{u}) (p : List 
       (ξ : Fin r → Ordinal.{u})
       (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
       (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α),
-      (∀ i, ξ i < ρ) ∧ φ.IsLevySigma n ∧
+      (∀ i, ξ i < ρ) ∧ IsLevySigma n φ ∧
       ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔
         φ.Realize Empty.elim
           (Fin.cons z (@Fin.addCases r p.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -189,7 +191,7 @@ theorem inJensenSigmaHull_def (α : Ordinal.{u}) (n : ℕ) (ρ : Ordinal.{u})
           (ξ : Fin r → Ordinal.{u})
           (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
           (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α),
-          (∀ i, ξ i < ρ) ∧ φ.IsLevySigma n ∧
+          (∀ i, ξ i < ρ) ∧ IsLevySigma n φ ∧
           ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔
             φ.Realize Empty.elim
               (Fin.cons z (@Fin.addCases r p.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -203,7 +205,7 @@ theorem inJensenSigmaHull_def (α : Ordinal.{u}) (n : ℕ) (ρ : Ordinal.{u})
           (ξ : Fin r → Ordinal.{u})
           (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
           (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α),
-          (∀ i, ξ i < ρ) ∧ φ.IsLevySigma n ∧
+          (∀ i, ξ i < ρ) ∧ IsLevySigma n φ ∧
           ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔
             φ.Realize Empty.elim
               (Fin.cons z (@Fin.addCases r p.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -265,10 +267,10 @@ private lemma subst_inHull_params {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 ≤ n)
       (_hξAcclt : ∀ i, ξAcc i < ρ)
       (_hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).1)
       (φ : Language.set.BoundedFormula Empty (((m + rAcc) + p.length) + 1)),
-      φ.IsLevySigma n →
+      IsLevySigma n φ →
       ∃ (r : ℕ) (χ : Language.set.BoundedFormula Empty ((r + p.length) + 1))
         (ξ : Fin r → Ordinal.{u}) (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α),
-        (∀ i, ξ i < ρ) ∧ χ.IsLevySigma n ∧
+        (∀ i, ξ i < ρ) ∧ IsLevySigma n χ ∧
         ∀ z : (jensen α : ZFClass.{u}),
           φ.Realize Empty.elim
             (Fin.cons z (@Fin.addCases (m + rAcc) p.length (fun _ ↦ (jensen α : ZFClass.{u}))
@@ -321,7 +323,7 @@ private lemma subst_inHull_params {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 ≤ n)
           (fun j : Fin p.length ↦ (Fin.natAdd (m + rNext) j).succ.castSucc))
     let φNext : Language.set.BoundedFormula Empty (((m + rNext) + p.length) + 1) :=
       (mapVars fDef φ0 ⊓ mapVars fPhi φ).ex
-    have hφNextS : φNext.IsLevySigma n := by
+    have hφNextS : IsLevySigma n φNext := by
       cases n with
       | zero => exact (Nat.not_succ_le_zero 0 hn).elim
       | succ n' => exact ((isLevySigma_mapVars hφ0S fDef).inf (isLevySigma_mapVars hφS fPhi)).ex
@@ -417,7 +419,7 @@ theorem inJensenSigmaHull_of_unique_def {α ρ : Ordinal.{u}} {n : ℕ} (hn : 1 
     {p : List Ordinal.{u}} (hpM : ∀ j : Fin p.length, (p.get j).toZFSet ∈ jensen α)
     {m : ℕ} (ps : Fin m → (jensen α : ZFClass.{u}))
     (hps : ∀ i, InJensenSigmaHull α n ρ p (ps i).1)
-    {φ : Language.set.BoundedFormula Empty (m + 1)} (hφS : φ.IsLevySigma n)
+    {φ : Language.set.BoundedFormula Empty (m + 1)} (hφS : IsLevySigma n φ)
     {y : ZFSet.{u}} (hy : y ∈ jensen α)
     (huniq : ∀ z : (jensen α : ZFClass.{u}), z = ⟨y, hy⟩ ↔ φ.Realize Empty.elim (Fin.cons z ps)) :
     InJensenSigmaHull α n ρ p y := by
@@ -455,7 +457,7 @@ theorem mem_inJensenSigmaHull_full {α : Ordinal.{u}} (hα : 0 < α) {y : ZFSet.
         (0 : Fin ((1 + 0) + 1)).castSucc.castSucc,
         Fin.last (((1 + 0) + 1) + 1)]
     let φS : Language.set.BoundedFormula Empty ((1 + 0) + 1) := (mapVars fSP φSP).ex.ex
-    have hφSS : φS.IsLevySigma 1 := ((isDelta0_mapVars hφSP0 fSP).isLevySigma 1).ex.ex
+    have hφSS : IsLevySigma 1 φS := ((isDelta0_mapVars hφSP0 fSP).isLevySigma 1).ex.ex
     refine ⟨hSM, 1, φS, fun _ ↦ μ, fun _ ↦ hμM, fun j ↦ j.elim0,
       fun _ ↦ hμ, hφSS, fun z ↦ ?_⟩
     simp only [φS, BoundedFormula.realize_ex, mapVars_realize, hφSPR]
@@ -529,14 +531,14 @@ to one using only ordinals `< ρ` and a strictly decreasing list `q` of ordinals
 theorem replace_params_by_ord_list {α ρ : Ordinal.{u}} {n : ℕ}
     (hα : 0 < α) (hn : 1 ≤ n)
     {m : ℕ} (ps : Fin m → (jensen α : ZFClass.{u}))
-    (φ : Language.set.BoundedFormula Empty (m + 1)) (hφS : φ.IsLevySigma n) :
+    (φ : Language.set.BoundedFormula Empty (m + 1)) (hφS : IsLevySigma n φ) :
     ∃ (q : List Ordinal.{u}) (r : ℕ)
       (ψ : Language.set.BoundedFormula Empty ((r + q.length) + 1))
       (ξ : Fin r → Ordinal.{u})
       (hξM : ∀ i, (ξ i).toZFSet ∈ jensen α)
       (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α),
       q.Pairwise (· > ·) ∧ (∀ o ∈ q, o < Ordinal.omega0 * α) ∧
-      (∀ i, ξ i < ρ) ∧ ψ.IsLevySigma n ∧
+      (∀ i, ξ i < ρ) ∧ IsLevySigma n ψ ∧
       ∀ z : (jensen α : ZFClass.{u}),
         φ.Realize Empty.elim (Fin.cons z ps) ↔
           ψ.Realize Empty.elim
@@ -873,7 +875,7 @@ theorem inJensenSigmaHull_tarskiVaught_sigma {α ρ : Ordinal.{u}} {k : ℕ}
     (hα : 0 < α) (hColl : HasLevyCollection α (k + 1))
     {q : List Ordinal.{u}} (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α)
     {m : ℕ} (φ : Language.set.BoundedFormula Empty (m + 1))
-    (hφS : φ.IsLevySigma (k + 1))
+    (hφS : IsLevySigma (k + 1) φ)
     (xs : Fin m → (((jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)) : ZFClass.{u}))
     (hex : ∃ y : (jensen α : ZFClass.{u}),
       φ.Realize Empty.elim
@@ -908,7 +910,7 @@ theorem inJensenSigmaHull_tarskiVaught_sigma {α ρ : Ordinal.{u}} {k : ℕ}
   exact ⟨⟨y.1, mem_sep.mpr ⟨y.2, hyHull⟩⟩, hφy⟩
 
 /-- Elementarity of `H := (jensen α).sep (InJensenSigmaHull α (k + 1) ρ q)` inside `jensen α` for
-all `IsDelta0` formulas, all `θ.ex` (`θ.IsLevyPi k`), and all `ψ.ex.ex` (`ψ.IsDelta0`). -/
+all `IsDelta0` formulas, all `θ.ex` (`IsLevyPi k θ`), and all `ψ.ex.ex` (`ψ.IsDelta0`). -/
 theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     (hα : 0 < α) (hColl : HasLevyCollection α (k + 1))
     {q : List Ordinal.{u}} (hqM : ∀ j : Fin q.length, (q.get j).toZFSet ∈ jensen α) :
@@ -918,7 +920,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), φ.IsDelta0 →
       ∀ xs : Fin m → (H : ZFClass.{u}),
         φ.Realize Empty.elim xs ↔ φ.Realize Empty.elim (coeH xs)) ∧
-    (∀ {m : ℕ} (θ : Language.set.BoundedFormula Empty (m + 1)), θ.IsLevyPi k →
+    (∀ {m : ℕ} (θ : Language.set.BoundedFormula Empty (m + 1)), IsLevyPi k θ →
       ∀ xs : Fin m → (H : ZFClass.{u}),
         θ.ex.Realize Empty.elim xs ↔ θ.ex.Realize Empty.elim (coeH xs)) ∧
     (∀ {m : ℕ} (ψ : Language.set.BoundedFormula Empty (m + 2)), ψ.IsDelta0 →
@@ -962,7 +964,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
         by_contra hnot
         let χ : Language.set.BoundedFormula Empty (m₀ + 1) :=
           ((Term.var (Sum.inr (Fin.last m₀))).bdMem (b.liftAt 1 m₀)) ⊓ ψ.not
-        have hχS : χ.IsLevySigma (k + 1) :=
+        have hχS : IsLevySigma (k + 1) χ :=
           ((BoundedFormula.IsDelta0.mem _ _).inf hψ.not).isLevySigma (k + 1)
         have hyχ : χ.Realize Empty.elim (Fin.snoc (coeH xs) y) := by
           simp only [χ, BoundedFormula.realize_inf, Term.realize_bdMem, BoundedFormula.realize_not,
@@ -991,7 +993,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
       · rintro ⟨y, hy, hψy⟩
         let χ : Language.set.BoundedFormula Empty (m₀ + 1) :=
           ((Term.var (Sum.inr (Fin.last m₀))).bdMem (b.liftAt 1 m₀)) ⊓ ψ
-        have hχS : χ.IsLevySigma (k + 1) :=
+        have hχS : IsLevySigma (k + 1) χ :=
           ((BoundedFormula.IsDelta0.mem _ _).inf hψ).isLevySigma (k + 1)
         have hyχ : χ.Realize Empty.elim (Fin.snoc (coeH xs) y) := by
           simp only [χ, BoundedFormula.realize_inf, Term.realize_bdMem, relMap_mem_coe_iff,
@@ -1004,10 +1006,10 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
         refine ⟨a, term_realize_coe_val hHU xs b ▸ haχ.1, ?_⟩
         rw [ih (Fin.snoc xs a), hSnocCoe]; exact haχ.2
   have hLevy : ∀ l : ℕ, l ≤ k →
-      (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), φ.IsLevySigma l →
+      (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), IsLevySigma l φ →
         ∀ xs : Fin m → (H : ZFClass.{u}),
           φ.Realize Empty.elim xs ↔ φ.Realize Empty.elim (coeH xs)) ∧
-      (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), φ.IsLevyPi l →
+      (∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), IsLevyPi l φ →
         ∀ xs : Fin m → (H : ZFClass.{u}),
           φ.Realize Empty.elim xs ↔ φ.Realize Empty.elim (coeH xs)) := by
     intro l
@@ -1015,11 +1017,11 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
     | zero => intro _; exact ⟨fun φ hφ ↦ hDelta0 φ hφ, fun φ hφ ↦ hDelta0 φ hφ⟩
     | succ l ihl =>
       intro hl1
-      have hSigma : ∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), φ.IsLevySigma (l + 1) →
+      have hSigma : ∀ {m : ℕ} (φ : Language.set.BoundedFormula Empty m), IsLevySigma (l + 1) φ →
           ∀ xs : Fin m → (H : ZFClass.{u}),
             φ.Realize Empty.elim xs ↔ φ.Realize Empty.elim (coeH xs) := by
         intro m φ hφ
-        have hStep := BoundedFormula.isLevySigma_succ_iff.mp hφ
+        have hStep := isLevySigma_succ_iff.mp hφ
         clear hφ
         induction hStep with
         | of_base hp => exact (ihl (Nat.le_of_succ_le hl1)).2 _ hp
@@ -1035,11 +1037,11 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
             by_contra hnot
             obtain ⟨ψNeg, hψNegPi, hψNegR⟩ :=
               exists_isLevyPi_not_of_isLevySigma.{u + 1}
-                (BoundedFormula.isLevySigma_succ_iff.mpr hψ)
-            have hψNegS : ψNeg.IsLevySigma (k + 1) := (hψNegPi.mono hl1).isLevySigma_succ
+                (isLevySigma_succ_iff.mpr hψ)
+            have hψNegS : IsLevySigma (k + 1) ψNeg := (hψNegPi.mono hl1).isLevySigma_succ
             let χ : Language.set.BoundedFormula Empty (m₀ + 1) :=
               ((Term.var (Sum.inr (Fin.last m₀))).bdMem (b.liftAt 1 m₀)) ⊓ ψNeg
-            have hχS : χ.IsLevySigma (k + 1) :=
+            have hχS : IsLevySigma (k + 1) χ :=
               ((BoundedFormula.IsDelta0.mem _ _).isLevySigma (k + 1)).inf hψNegS
             have hyχ : χ.Realize Empty.elim (Fin.snoc (coeH xs) y) := by
               simp only [χ, BoundedFormula.realize_inf, Term.realize_bdMem, relMap_mem_coe_iff,
@@ -1066,11 +1068,11 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
             rw [ihψ (Fin.snoc xs a), hSnocCoe] at hψa
             exact ⟨⟨a.1, hHU a.2⟩, term_realize_coe_val hHU xs b ▸ ha, hψa⟩
           · rintro ⟨y, hy, hψy⟩
-            have hψS : ψ.IsLevySigma (k + 1) :=
-              (BoundedFormula.isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
+            have hψS : IsLevySigma (k + 1) ψ :=
+              (isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
             let χ : Language.set.BoundedFormula Empty (m₀ + 1) :=
               ((Term.var (Sum.inr (Fin.last m₀))).bdMem (b.liftAt 1 m₀)) ⊓ ψ
-            have hχS : χ.IsLevySigma (k + 1) :=
+            have hχS : IsLevySigma (k + 1) χ :=
               ((BoundedFormula.IsDelta0.mem _ _).isLevySigma (k + 1)).inf hψS
             have hyχ : χ.Realize Empty.elim (Fin.snoc (coeH xs) y) := by
               simp only [χ, BoundedFormula.realize_inf, Term.realize_bdMem, relMap_mem_coe_iff,
@@ -1090,8 +1092,8 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
             rw [ihψ (Fin.snoc xs a), hSnocCoe] at hψa
             exact ⟨⟨a.1, hHU a.2⟩, hψa⟩
           · rintro ⟨y, hψy⟩
-            have hψS : ψ.IsLevySigma (k + 1) :=
-              (BoundedFormula.isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
+            have hψS : IsLevySigma (k + 1) ψ :=
+              (isLevySigma_succ_iff.mpr hψ).mono (Nat.le_succ_of_le hl1)
             obtain ⟨a, ha⟩ :=
               inJensenSigmaHull_tarskiVaught_sigma (ρ := ρ) hα hColl hqM ψ hψS xs ⟨y, hψy⟩
             refine ⟨a, ?_⟩
@@ -1118,7 +1120,7 @@ theorem inJensenSigmaHull_elem_pres {α ρ : Ordinal.{u}} {k : ℕ}
       rw [hDelta0 ψ hψD0 (Fin.snoc (Fin.snoc xs a₁) a₂), hSnocCoe, hSnocCoe] at hψa
       exact ⟨⟨a₁.1, hHU a₁.2⟩, ⟨a₂.1, hHU a₂.2⟩, hψa⟩
     · rintro ⟨y₁, y₂, hψy⟩
-      have hEx1S : ψ.ex.IsLevySigma (k + 1) :=
+      have hEx1S : IsLevySigma (k + 1) ψ.ex :=
         ((hψD0.isLevySigma 1).ex).mono (Nat.succ_le_succ (Nat.zero_le k))
       obtain ⟨a₁, ha₁⟩ := inJensenSigmaHull_tarskiVaught_sigma (ρ := ρ) hα hColl hqM
         ψ.ex hEx1S xs ⟨y₁, BoundedFormula.realize_ex.mpr ⟨y₂, hψy⟩⟩

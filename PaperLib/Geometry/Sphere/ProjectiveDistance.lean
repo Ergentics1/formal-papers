@@ -38,8 +38,9 @@ functions.
   `Metric.projSphereDist_eq_sphericalDist_neg_of_inner_nonpos`,
   `Metric.projSphereDist_eq_angle_of_inner_nonneg`, `Metric.projSphereDist_eq_zero_iff`,
   `Metric.projSphereDist_pos_iff`, `Metric.projSphereDist_triangle`,
-  `Metric.abs_projSphereDist_sub_le`: antipodal-quotient connection to `Metric.sphericalDist`,
-  vanishing/positivity characterizations, and triangle inequality on `Metric.sphere (0 : E) 1`.
+  `Metric.abs_projSphereDist_sub_le`: antipodal-quotient connection to
+  `PaperLib.Geometry.Sphere.sphericalDist`, vanishing/positivity characterizations, and triangle
+  inequality on `Metric.sphere (0 : E) 1`.
 * `Metric.norm_sub_eq_projSphereDist_mul_sinc_of_inner_nonneg`,
   `Metric.norm_sub_le_projSphereDist_of_inner_nonneg`,
   `Metric.projSphereDist_le_pi_div_two_sqrt_two_mul_norm_sub`,
@@ -66,7 +67,7 @@ functions.
 
 public section
 
-open Filter Set Topology
+open Filter Set Topology PaperLib.Geometry.Sphere
 open scoped RealInnerProductSpace
 
 namespace Metric
@@ -230,7 +231,7 @@ theorem projSphereDist_pos_iff {u v : E} (hu : u ∈ sphere (0 : E) 1)
   rw [(projSphereDist_nonneg u v).lt_iff_ne', ← not_or, ← projSphereDist_eq_zero_iff hu hv]
 
 /-- Triangle inequality for `Metric.projSphereDist` on `sphere (0 : E) 1`, deduced from
-`Metric.sphericalDist_triangle` by choosing acute antipodal representatives. -/
+`PaperLib.Geometry.Sphere.sphericalDist_triangle` by choosing acute antipodal representatives. -/
 theorem projSphereDist_triangle {u v w : E} (hu : u ∈ sphere (0 : E) 1)
     (hv : v ∈ sphere (0 : E) 1) (hw : w ∈ sphere (0 : E) 1) :
     projSphereDist u w ≤ projSphereDist u v + projSphereDist v w := by

@@ -49,6 +49,8 @@ open FirstOrder FirstOrder.Language Order Ordinal
 
 namespace ZFSet
 
+open PaperLib.SetTheory.FineStructureDeterminacy
+
 /-! ### 1. Bound-Variable Reindexing, Parameter Substitution, and Lévy Negation -/
 
 /-- Lift a bound-variable reindexing map `f : Fin n → Fin m` under one binder. -/
@@ -196,8 +198,8 @@ theorem isLevySigmaStep_mapVars
     (hP : ∀ {k l : ℕ} {ψ : Language.set.BoundedFormula Empty k} (g : Fin k → Fin l),
       P ψ → P (ZFSet.mapVars g ψ))
     {n m : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : BoundedFormula.IsLevySigmaStep P φ) (f : Fin n → Fin m) :
-    BoundedFormula.IsLevySigmaStep P (ZFSet.mapVars f φ) := by
+    (hφ : IsLevySigmaStep P φ) (f : Fin n → Fin m) :
+    IsLevySigmaStep P (ZFSet.mapVars f φ) := by
   induction hφ generalizing m with
   | of_base hp => exact .of_base (hP f hp)
   | inf _ _ ih₁ ih₂ => exact (ih₁ f).inf (ih₂ f)
@@ -212,8 +214,8 @@ theorem isLevyPiStep_mapVars
     (hP : ∀ {k l : ℕ} {ψ : Language.set.BoundedFormula Empty k} (g : Fin k → Fin l),
       P ψ → P (ZFSet.mapVars g ψ))
     {n m : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : BoundedFormula.IsLevyPiStep P φ) (f : Fin n → Fin m) :
-    BoundedFormula.IsLevyPiStep P (ZFSet.mapVars f φ) := by
+    (hφ : IsLevyPiStep P φ) (f : Fin n → Fin m) :
+    IsLevyPiStep P (ZFSet.mapVars f φ) := by
   induction hφ generalizing m with
   | of_base hp => exact .of_base (hP f hp)
   | inf _ _ ih₁ ih₂ => exact (ih₁ f).inf (ih₂ f)
@@ -224,9 +226,9 @@ theorem isLevyPiStep_mapVars
 
 private lemma isLevy_mapVars_aux (k : ℕ) :
     (∀ {n m : ℕ} {φ : Language.set.BoundedFormula Empty n} (f : Fin n → Fin m),
-      φ.IsLevySigma k → (mapVars f φ).IsLevySigma k) ∧
+      IsLevySigma k φ → IsLevySigma k (mapVars f φ)) ∧
     (∀ {n m : ℕ} {φ : Language.set.BoundedFormula Empty n} (f : Fin n → Fin m),
-      φ.IsLevyPi k → (mapVars f φ).IsLevyPi k) := by
+      IsLevyPi k φ → IsLevyPi k (mapVars f φ)) := by
   induction k with
   | zero => exact ⟨fun f h ↦ isDelta0_mapVars h f, fun f h ↦ isDelta0_mapVars h f⟩
   | succ k ih =>
@@ -235,12 +237,12 @@ private lemma isLevy_mapVars_aux (k : ℕ) :
 
 /-- `IsLevySigma k` is preserved by `mapVars`. -/
 theorem isLevySigma_mapVars {k n m : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : φ.IsLevySigma k) (f : Fin n → Fin m) : (ZFSet.mapVars f φ).IsLevySigma k :=
+    (hφ : IsLevySigma k φ) (f : Fin n → Fin m) : IsLevySigma k (ZFSet.mapVars f φ) :=
   (isLevy_mapVars_aux k).1 f hφ
 
 /-- `IsLevyPi k` is preserved by `mapVars`. -/
 theorem isLevyPi_mapVars {k n m : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : φ.IsLevyPi k) (f : Fin n → Fin m) : (ZFSet.mapVars f φ).IsLevyPi k :=
+    (hφ : IsLevyPi k φ) (f : Fin n → Fin m) : IsLevyPi k (ZFSet.mapVars f φ) :=
   (isLevy_mapVars_aux k).2 f hφ
 
 /-- General substitution of bound variables into free parameters and a target bound-variable
@@ -325,12 +327,12 @@ theorem mem_jensen_add_one_of_realize {β : Ordinal.{u}} {A : ZFSet.{u}}
 /-- Mutual syntactic negation duality between `IsLevySigma k` and `IsLevyPi k` over all
 `Language.set`-structures. -/
 private lemma exists_neg_levy_aux (k : ℕ) :
-    (∀ {n : ℕ} (φ : Language.set.BoundedFormula Empty n), φ.IsLevySigma k →
-      ∃ ψ : Language.set.BoundedFormula Empty n, ψ.IsLevyPi k ∧
+    (∀ {n : ℕ} (φ : Language.set.BoundedFormula Empty n), IsLevySigma k φ →
+      ∃ ψ : Language.set.BoundedFormula Empty n, IsLevyPi k ψ ∧
         ∀ (M : Type u) [Language.set.Structure M] (xs : Fin n → M),
           ψ.Realize Empty.elim xs ↔ ¬ φ.Realize Empty.elim xs) ∧
-    (∀ {n : ℕ} (φ : Language.set.BoundedFormula Empty n), φ.IsLevyPi k →
-      ∃ ψ : Language.set.BoundedFormula Empty n, ψ.IsLevySigma k ∧
+    (∀ {n : ℕ} (φ : Language.set.BoundedFormula Empty n), IsLevyPi k φ →
+      ∃ ψ : Language.set.BoundedFormula Empty n, IsLevySigma k ψ ∧
         ∀ (M : Type u) [Language.set.Structure M] (xs : Fin n → M),
           ψ.Realize Empty.elim xs ↔ ¬ φ.Realize Empty.elim xs) := by
   induction k with
@@ -400,16 +402,16 @@ private lemma exists_neg_levy_aux (k : ℕ) :
 
 /-- Every `IsLevySigma k` formula has an equivalent `IsLevyPi k` negation across all structures. -/
 theorem exists_isLevyPi_not_of_isLevySigma {k n : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : φ.IsLevySigma k) :
-    ∃ ψ : Language.set.BoundedFormula Empty n, ψ.IsLevyPi k ∧
+    (hφ : IsLevySigma k φ) :
+    ∃ ψ : Language.set.BoundedFormula Empty n, IsLevyPi k ψ ∧
       ∀ (M : Type u) [Language.set.Structure M] (xs : Fin n → M),
         ψ.Realize Empty.elim xs ↔ ¬ φ.Realize Empty.elim xs :=
   (exists_neg_levy_aux k).1 φ hφ
 
 /-- Every `IsLevyPi k` formula has an equivalent `IsLevySigma k` negation across all structures. -/
 theorem exists_isLevySigma_not_of_isLevyPi {k n : ℕ} {φ : Language.set.BoundedFormula Empty n}
-    (hφ : φ.IsLevyPi k) :
-    ∃ ψ : Language.set.BoundedFormula Empty n, ψ.IsLevySigma k ∧
+    (hφ : IsLevyPi k φ) :
+    ∃ ψ : Language.set.BoundedFormula Empty n, IsLevySigma k ψ ∧
       ∀ (M : Type u) [Language.set.Structure M] (xs : Fin n → M),
         ψ.Realize Empty.elim xs ↔ ¬ φ.Realize Empty.elim xs :=
   (exists_neg_levy_aux k).2 φ hφ
@@ -479,7 +481,7 @@ theorem IsD0.exists_boundedFormula_jensen {k : ℕ} {P : (Fin k → ZFSet.{u}) �
 def HasLevyCollection (α : Ordinal.{u}) (n : ℕ) : Prop :=
   ∀ (m : ℕ) (ψ : Language.set.BoundedFormula Empty (m + 2))
     (ps : Fin m → (jensen α : ZFClass.{u})) (b : (jensen α : ZFClass.{u})),
-    ψ.IsLevySigma n →
+    IsLevySigma n ψ →
     (∀ u : (jensen α : ZFClass.{u}), u.1 ∈ b.1 →
       ∃ z : (jensen α : ZFClass.{u}), ψ.Realize Empty.elim (Fin.cons z (Fin.cons u ps))) →
     ∃ w : (jensen α : ZFClass.{u}),
@@ -495,7 +497,7 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
     (hα : 0 < α) (hn : 1 ≤ n) (hnot : ¬ HasLevyCollection α n) :
     ∃ (r : ℕ) (params : Fin r → (jensen α : ZFClass.{u})),
       ∀ (k : ℕ) (φ : Language.set.BoundedFormula Empty k),
-        ∃ ψ : Language.set.BoundedFormula Empty (k + r), ψ.IsLevySigma n ∧
+        ∃ ψ : Language.set.BoundedFormula Empty (k + r), IsLevySigma n ψ ∧
           ∀ xs : Fin k → (jensen α : ZFClass.{u}),
             φ.Realize Empty.elim xs ↔ ψ.Realize Empty.elim (Fin.addCases xs params) := by
   unfold HasLevyCollection at hnot
@@ -508,8 +510,8 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
   -- Order of variables for θSP: ![ν, F, S, R]. Reindex to ![S, ν, F, R] then apply .ex.ex.ex.
   let φStage : Language.set.BoundedFormula Empty 1 :=
     (mapVars ![1, 2, 0, 3] θSP).ex.ex.ex
-  have hφStageS : φStage.IsLevySigma n := by
-    have h1 : φStage.IsLevySigma 1 :=
+  have hφStageS : IsLevySigma n φStage := by
+    have h1 : IsLevySigma 1 φStage :=
       (((isDelta0_mapVars hθSP0 _).isLevySigma 1).ex).ex.ex
     exact h1.mono hn
   have hφStageR : ∀ S : (jensen α : ZFClass.{u}),
@@ -532,10 +534,10 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
   refine ⟨r, params, fun k φ ↦ ?_⟩
   -- Prove simultaneously for φ and ¬ φ by structural induction on φ.
   suffices hboth :
-      (∃ ψ₁ : Language.set.BoundedFormula Empty (k + r), ψ₁.IsLevySigma n ∧
+      (∃ ψ₁ : Language.set.BoundedFormula Empty (k + r), IsLevySigma n ψ₁ ∧
         ∀ xs : Fin k → (jensen α : ZFClass.{u}),
           φ.Realize Empty.elim xs ↔ ψ₁.Realize Empty.elim (Fin.addCases xs params)) ∧
-      (∃ ψ₂ : Language.set.BoundedFormula Empty (k + r), ψ₂.IsLevySigma n ∧
+      (∃ ψ₂ : Language.set.BoundedFormula Empty (k + r), IsLevySigma n ψ₂ ∧
         ∀ xs : Fin k → (jensen α : ZFClass.{u}),
           (¬ φ.Realize Empty.elim xs) ↔ ψ₂.Realize Empty.elim (Fin.addCases xs params)) from
     hboth.1
@@ -588,7 +590,7 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
       Fin.addCases (Fin.snoc (fun i : Fin k₀ ↦ (Fin.castAdd r i).castSucc) (Fin.last (k₀ + r)))
         (fun j : Fin r ↦ (Fin.natAdd k₀ j).castSucc)
     let ψNeg : Language.set.BoundedFormula Empty (k₀ + r) := (mapVars fNeg q).ex
-    have hψNegS : ψNeg.IsLevySigma n := by
+    have hψNegS : IsLevySigma n ψNeg := by
       cases n with
       | zero => exact (Nat.not_succ_le_zero 0 hn).elim
       | succ n' => exact (isLevySigma_mapVars hqS fNeg).ex
@@ -627,8 +629,8 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
       (BoundedFormula.bdAll yTerm (mapVars fPos p))
     let ψPos : Language.set.BoundedFormula Empty (k₀ + r) :=
       BoundedFormula.bdAll bTerm innerBody.ex
-    have hψPosS : ψPos.IsLevySigma n := by
-      have h1 : innerBody.IsLevySigma n :=
+    have hψPosS : IsLevySigma n ψPos := by
+      have h1 : IsLevySigma n innerBody :=
         ((isLevySigma_mapVars hφStageS fStage).inf
           ((isLevySigma_mapVars hθS fTheta).bdEx yTerm)).inf
           ((isLevySigma_mapVars hpS fPos).bdAll yTerm)
@@ -721,15 +723,15 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
 introducing **zero** extra parameters. -/
 theorem exists_isLevyPi_ex_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     (hα : 0 < α) (hColl : HasLevyCollection α (k + 1))
-    {m : ℕ} {φ : Language.set.BoundedFormula Empty m} (hφ : φ.IsLevySigma (k + 1)) :
-    ∃ θ : Language.set.BoundedFormula Empty (m + 1), θ.IsLevyPi k ∧
+    {m : ℕ} {φ : Language.set.BoundedFormula Empty m} (hφ : IsLevySigma (k + 1) φ) :
+    ∃ θ : Language.set.BoundedFormula Empty (m + 1), IsLevyPi k θ ∧
       ∀ xs : Fin m → (jensen α : ZFClass.{u}),
         φ.Realize Empty.elim xs ↔
           ∃ z : (jensen α : ZFClass.{u}), θ.Realize Empty.elim (Fin.snoc xs z) := by
   have hrc : (jensen α).IsRudClosedSet := isRudClosedSet_jensen_of_pos hα
   have h0J : (∅ : ZFSet.{u}) ∈ jensen α := hrc.empty_mem
-  have hφStep : BoundedFormula.IsLevySigmaStep (fun ψ ↦ ψ.IsLevyPi k) φ :=
-    BoundedFormula.isLevySigma_succ_iff.mp hφ
+  have hφStep : IsLevySigmaStep (fun ψ ↦ IsLevyPi k ψ) φ :=
+    isLevySigma_succ_iff.mp hφ
   clear hφ
   induction hφStep with
   | @of_base m₀ φ₀ hp =>
@@ -871,7 +873,7 @@ theorem exists_isLevyPi_ex_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
       -- Apply HasLevyCollection α (k + 1) to θ reindexed to Fin.cons z (Fin.cons u xs).
       let fColl : Fin (m₀ + 2) → Fin (m₀ + 2) :=
         Fin.snoc (Fin.snoc (fun i : Fin m₀ ↦ i.succ.succ) (1 : Fin (m₀ + 2))) (0 : Fin (m₀ + 2))
-      have hθCollS : (mapVars fColl θ).IsLevySigma (k + 1) :=
+      have hθCollS : IsLevySigma (k + 1) (mapVars fColl θ) :=
         (isLevyPi_mapVars hθ fColl).isLevySigma_succ
       have hCollComp : ∀ u z : (jensen α : ZFClass.{u}),
           Fin.cons z (Fin.cons u xs) ∘ fColl = Fin.snoc (Fin.snoc xs u) z := fun u z ↦ by
@@ -901,8 +903,8 @@ given any `IsLevySigma (k + 1)` formula `φ(y, x, p)`, constructs an `IsLevySigm
 `ψ(y, x, p)` with the **exact same parameters** `p` uniformizing `φ` over `(jensen α, ∈)`. -/
 theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     (hα : 0 < α) (hColl : HasLevyCollection α (k + 1))
-    {m : ℕ} (φ : Language.set.BoundedFormula Empty (m + 2)) (hφ : φ.IsLevySigma (k + 1)) :
-    ∃ ψ : Language.set.BoundedFormula Empty (m + 2), ψ.IsLevySigma (k + 1) ∧
+    {m : ℕ} (φ : Language.set.BoundedFormula Empty (m + 2)) (hφ : IsLevySigma (k + 1) φ) :
+    ∃ ψ : Language.set.BoundedFormula Empty (m + 2), IsLevySigma (k + 1) ψ ∧
       (∀ (p : Fin m → (jensen α : ZFClass.{u})) (x y : (jensen α : ZFClass.{u})),
         ψ.Realize Empty.elim (Fin.cons y (Fin.cons x p)) →
         φ.Realize Empty.elim (Fin.cons y (Fin.cons x p))) ∧
@@ -962,15 +964,15 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
   let body : Language.set.BoundedFormula Empty (m + 8) :=
     mapVars fSP φSP ⊓ mapVars fPairW φPair ⊓ memWS ⊓ mapVars fTheta θ ⊓ minClause
   let ψ : Language.set.BoundedFormula Empty (m + 2) := body.ex.ex.ex.ex.ex.ex
-  have hψS : ψ.IsLevySigma (k + 1) := by
-    have h1 : (mapVars fSP φSP).IsLevySigma (k + 1) :=
+  have hψS : IsLevySigma (k + 1) ψ := by
+    have h1 : IsLevySigma (k + 1) (mapVars fSP φSP) :=
       (isDelta0_mapVars hφSP0 fSP).isLevySigma (k + 1)
-    have h2 : (mapVars fPairW φPair).IsLevySigma (k + 1) :=
+    have h2 : IsLevySigma (k + 1) (mapVars fPairW φPair) :=
       (isDelta0_mapVars hφPair0 fPairW).isLevySigma (k + 1)
-    have h3 : memWS.IsLevySigma (k + 1) := (BoundedFormula.IsDelta0.mem _ _).isLevySigma (k + 1)
-    have h4 : (mapVars fTheta θ).IsLevySigma (k + 1) :=
+    have h3 : IsLevySigma (k + 1) memWS := (BoundedFormula.IsDelta0.mem _ _).isLevySigma (k + 1)
+    have h4 : IsLevySigma (k + 1) (mapVars fTheta θ) :=
       (isLevyPi_mapVars hθPi fTheta).isLevySigma_succ
-    have h5 : minClause.IsLevySigma (k + 1) :=
+    have h5 : IsLevySigma (k + 1) minClause :=
       (((isDelta0_mapVars hφPM0 fLt).not.isLevySigma (k + 1)).sup <|
         ((((isDelta0_mapVars hφPair0 fPairW').not.isLevySigma (k + 1)).sup
           ((isLevySigma_mapVars hθNegS fThetaNeg).mono (Nat.le_succ k))).bdAll sTerm2).bdAll
@@ -1159,10 +1161,10 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
 `IsLevySigma n` binary relation over `(jensen α, ∈)`. -/
 theorem hasSigmaUniformization_jensen_aux {α : Ordinal.{u}} {n : ℕ} (hα : 0 < α) (hn : 1 ≤ n) :
     ∀ (k : ℕ) (φ : Language.set.BoundedFormula Empty (k + 2))
-      (p : Fin k → (jensen α : ZFClass.{u})), φ.IsLevySigma n →
+      (p : Fin k → (jensen α : ZFClass.{u})), IsLevySigma n φ →
       ∃ (m : ℕ) (ψ : Language.set.BoundedFormula Empty (m + 2))
         (q : Fin m → (jensen α : ZFClass.{u})),
-        ψ.IsLevySigma n ∧
+        IsLevySigma n ψ ∧
         (∀ x y : (jensen α : ZFClass.{u}),
           ψ.Realize Empty.elim (Fin.cons y (Fin.cons x q)) →
           φ.Realize Empty.elim (Fin.cons y (Fin.cons x p))) ∧

@@ -500,7 +500,7 @@ basepoint `x₀ : Set.range s`. -/
 theorem isPointedDigitalContractible_of_isSimpleClosedCurve_four
     {V : Type*} {G : SimpleGraph V} {s : Fin 4 → V}
     (hs : G.IsSimpleClosedCurve 4 s) (x₀ : Set.range s) :
-    (G.induce (Set.range s)).IsPointedDigitalContractible x₀ :=
+    (G.induce (Set.range s)).IsPointedBoxerContractible x₀ :=
   (hs.isoCycleGraph.isPointedDigitalContractible_iff x₀).mpr
     (SimpleGraph.isPointedDigitalContractible_cycleGraph_four (hs.isoCycleGraph x₀))
 
@@ -525,7 +525,7 @@ at any basepoint `x₀ : Set.range s`. -/
 theorem not_isPointedDigitalContractible_of_isSimpleClosedCurve
     {V : Type*} {G : SimpleGraph V} {l : ℕ} (hl : 5 ≤ l) {s : Fin l → V}
     (hs : G.IsSimpleClosedCurve l s) (x₀ : Set.range s) :
-    ¬ (G.induce (Set.range s)).IsPointedDigitalContractible x₀ :=
+    ¬ (G.induce (Set.range s)).IsPointedBoxerContractible x₀ :=
   fun h ↦ not_isBoxerHomotopic_id_const_of_isSimpleClosedCurve hl hs x₀ h.isBoxerHomotopic
 
 end SimpleClosedCurveTransfer
@@ -852,7 +852,7 @@ of its vertices. -/
 theorem isPointedDigitalContractible_scFourCycle (n t : ℕ) (hn : 2 ≤ n) (ht1 : 1 ≤ t)
     (htn : t ≤ n) (x₀ : Set.range (scFourCycle n t hn ht1 htn)) :
     ((SimpleGraph.digitalGridGraph n t).induce
-        (Set.range (scFourCycle n t hn ht1 htn))).IsPointedDigitalContractible x₀ :=
+        (Set.range (scFourCycle n t hn ht1 htn))).IsPointedBoxerContractible x₀ :=
   isPointedDigitalContractible_of_isSimpleClosedCurve_four
     (isSimpleClosedCurve_scFourCycle n t hn ht1 htn) x₀
 
@@ -862,7 +862,7 @@ digitally contractible at every basepoint. -/
 theorem isPointedDigitalContractible_scFourCycle_max (n : ℕ) (hn : 2 ≤ n) :
     let X := DigitalImage.ofSimpleClosedCurve (by omega : 1 ≤ n) (by omega : 1 ≤ n) le_rfl
       (scFourCycle n n hn (by omega) le_rfl)
-    X.adjNum = 3 ^ n - 1 ∧ ∀ x₀ : X.carrier, X.graph.IsPointedDigitalContractible x₀ := by
+    X.adjNum = 3 ^ n - 1 ∧ ∀ x₀ : X.carrier, X.graph.IsPointedBoxerContractible x₀ := by
   refine ⟨?_, fun x₀ ↦ ?_⟩
   · rw [DigitalImage.adjNum_def, DigitalImage.ofSimpleClosedCurve_adjParam,
       DigitalImage.ofSimpleClosedCurve_dim, SimpleGraph.digitalAdjacencyNum_self]
@@ -931,7 +931,7 @@ theorem isSimpleClosedCurve_scFiveCycle3D :
 theorem not_isPointedDigitalContractible_scFiveCycle3D
     (x₀ : Set.range scFiveCycle3D) :
     ¬ ((SimpleGraph.digitalGridGraph 3 3).induce
-        (Set.range scFiveCycle3D)).IsPointedDigitalContractible x₀ :=
+        (Set.range scFiveCycle3D)).IsPointedBoxerContractible x₀ :=
   not_isPointedDigitalContractible_of_isSimpleClosedCurve (by decide)
     isSimpleClosedCurve_scFiveCycle3D x₀
 
@@ -979,7 +979,7 @@ theorem isRadiusTwoLocalDigitalIso_wrap_scSixCycle2D :
 theorem not_isPointedDigitalContractible_scSixCycle2D
     (x₀ : Set.range scSixCycle2D) :
     ¬ ((SimpleGraph.digitalGridGraph 2 2).induce
-        (Set.range scSixCycle2D)).IsPointedDigitalContractible x₀ :=
+        (Set.range scSixCycle2D)).IsPointedBoxerContractible x₀ :=
   not_isPointedDigitalContractible_of_isSimpleClosedCurve (by decide)
     isSimpleClosedCurve_scSixCycle2D x₀
 
@@ -1196,7 +1196,7 @@ def scSixCycle2DPair : DigitalImagePair where
 /-- The pointed $3$-dimensional $5$-cycle `scFiveCycle3DPointed` is not pointed digitally
 contractible. -/
 theorem not_isPointedDigitalContractible_scFiveCycle3DPointed :
-    ¬ scFiveCycle3DPointed.image.graph.IsPointedDigitalContractible
+    ¬ scFiveCycle3DPointed.image.graph.IsPointedBoxerContractible
         scFiveCycle3DPointed.basepoint :=
   not_isPointedDigitalContractible_scFiveCycle3D scFiveCycle3DPointed.basepoint
 
@@ -1213,9 +1213,9 @@ theorem not_isStrongDigitalDeformationRetract_scSixCycle2DPair :
       (r x).2
     rw [Set.mem_singleton_iff] at hx
     exact hx
-  have hpt : scSixCycle2DPair.image.graph.IsPointedDigitalContractible
+  have hpt : scSixCycle2DPair.image.graph.IsPointedBoxerContractible
       ⟨scSixCycle2D 0, 0, rfl⟩ := by
-    rw [SimpleGraph.isPointedDigitalContractible_iff]
+    rw [SimpleGraph.isPointedBoxerContractible_iff]
     have hsym := hrel.symm
     rw [hconst] at hsym
     exact hsym

@@ -580,19 +580,24 @@ theorem vilenkinPartialSum_succ (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m
     Measurable (vilenkinPartialSum m n f) :=
   Finset.measurable_sum _ fun k _ ↦ (measurable_vilenkinChar m k).const_mul _
 
-/-- The `n`-th Vilenkin–Fejér (Cesàro) mean `σ_n f(x) = n⁻¹ * ∑ k < n, S_k f(x)`. -/
+/-- The `n`-th Vilenkin–Fejér (Cesàro) mean
+`σ_n f(x) = n⁻¹ * ∑ k ∈ range n, S_{k + 1} f(x) = n⁻¹ * ∑_{k = 1}^n S_k f(x)`. -/
 noncomputable def vilenkinFejerMean (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m → ℂ)
-    (x : VilenkinGroup m) : ℂ := (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinPartialSum m k f x
+    (x : VilenkinGroup m) : ℂ :=
+  (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinPartialSum m (k + 1) f x
 
 theorem vilenkinFejerMean_def (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m → ℂ)
     (x : VilenkinGroup m) :
-    vilenkinFejerMean m n f x = (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinPartialSum m k f x := rfl
+    vilenkinFejerMean m n f x =
+      (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinPartialSum m (k + 1) f x := rfl
 
 @[simp, grind =] theorem vilenkinFejerMean_zero (m : ℕ → ℕ) (f : VilenkinGroup m → ℂ)
     (x : VilenkinGroup m) : vilenkinFejerMean m 0 f x = 0 := by simp [vilenkinFejerMean_def]
 
 @[simp, grind =] theorem vilenkinFejerMean_one (m : ℕ → ℕ) (f : VilenkinGroup m → ℂ)
-    (x : VilenkinGroup m) : vilenkinFejerMean m 1 f x = 0 := by simp [vilenkinFejerMean_def]
+    (x : VilenkinGroup m) :
+    vilenkinFejerMean m 1 f x = ∫ t, f t ∂(vilenkinMeasure m) := by
+  simp [vilenkinFejerMean_def, vilenkinPartialSum_def]
 
 @[simp, grind =] theorem vilenkinFejerMean_zero_fun (m : ℕ → ℕ) (n : ℕ) (x : VilenkinGroup m) :
     vilenkinFejerMean m n 0 x = 0 := by simp [vilenkinFejerMean_def]
@@ -600,12 +605,12 @@ theorem vilenkinFejerMean_def (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m �
 /-- Continuity of `vilenkinFejerMean m n f` on `VilenkinGroup m`. -/
 @[fun_prop] theorem continuous_vilenkinFejerMean (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m → ℂ) :
     Continuous (vilenkinFejerMean m n f) :=
-  continuous_const.mul (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinPartialSum m k f)
+  continuous_const.mul (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinPartialSum m (k + 1) f)
 
 /-- Measurability of `vilenkinFejerMean m n f` on `VilenkinGroup m`. -/
 @[fun_prop] theorem measurable_vilenkinFejerMean (m : ℕ → ℕ) (n : ℕ) (f : VilenkinGroup m → ℂ) :
     Measurable (vilenkinFejerMean m n f) :=
-  (Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinPartialSum m k f).const_mul _
+  (Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinPartialSum m (k + 1) f).const_mul _
 
 /-- The `n`-th Vilenkin–Dirichlet kernel `D_n(x) = ∑ k < n, ψ_k(x)`. -/
 noncomputable def vilenkinDirichletKernel (m : ℕ → ℕ) (n : ℕ) (x : VilenkinGroup m) : ℂ :=
@@ -643,28 +648,59 @@ theorem norm_vilenkinDirichletKernel_le (m : ℕ → ℕ) (n : ℕ) (x : Vilenki
     Measurable (vilenkinDirichletKernel m n) :=
   Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinChar m k
 
-/-- The `n`-th Vilenkin–Fejér kernel `K_n(x) = n⁻¹ * ∑ k < n, D_k(x)`. -/
+/-- Integral of the `n`-th Dirichlet kernel: `∫ D_n dμ = 1` for `n ≠ 0` and `0` for `n = 0`. -/
+theorem integral_vilenkinDirichletKernel {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (n : ℕ) :
+    ∫ x, vilenkinDirichletKernel m n x ∂(vilenkinMeasure m) = if n = 0 then 0 else 1 := by
+  have : ∀ k, NeZero (m k) := fun k ↦ ⟨by have := hm k; omega⟩
+  have hint : ∀ k, Integrable (vilenkinChar m k) (vilenkinMeasure m) := fun k ↦
+    Integrable.of_bound (measurable_vilenkinChar m k).aestronglyMeasurable 1
+      (Eventually.of_forall fun x ↦ (norm_vilenkinChar m k x).le)
+  simp_rw [vilenkinDirichletKernel_def]
+  rw [integral_finsetSum _ fun k _ ↦ hint k]
+  simp_rw [integral_vilenkinChar hm]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp [hn, Nat.pos_of_ne_zero hn]
+
+/-- The `n`-th Vilenkin–Fejér kernel
+`K_n(x) = n⁻¹ * ∑ k ∈ range n, D_{k + 1}(x) = n⁻¹ * ∑_{k = 1}^n D_k(x)`. -/
 noncomputable def vilenkinFejerKernel (m : ℕ → ℕ) (n : ℕ) (x : VilenkinGroup m) : ℂ :=
-  (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinDirichletKernel m k x
+  (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinDirichletKernel m (k + 1) x
 
 theorem vilenkinFejerKernel_def (m : ℕ → ℕ) (n : ℕ) (x : VilenkinGroup m) :
-    vilenkinFejerKernel m n x = (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinDirichletKernel m k x := rfl
+    vilenkinFejerKernel m n x =
+      (n : ℂ)⁻¹ * ∑ k ∈ range n, vilenkinDirichletKernel m (k + 1) x := rfl
 
 @[simp, grind =] theorem vilenkinFejerKernel_zero (m : ℕ → ℕ) (x : VilenkinGroup m) :
     vilenkinFejerKernel m 0 x = 0 := by simp [vilenkinFejerKernel_def]
 
 @[simp, grind =] theorem vilenkinFejerKernel_one (m : ℕ → ℕ) (x : VilenkinGroup m) :
-    vilenkinFejerKernel m 1 x = 0 := by simp [vilenkinFejerKernel_def]
+    vilenkinFejerKernel m 1 x = 1 := by simp [vilenkinFejerKernel_def]
 
 /-- Continuity of `vilenkinFejerKernel m n` on `VilenkinGroup m`. -/
 @[fun_prop] theorem continuous_vilenkinFejerKernel (m : ℕ → ℕ) (n : ℕ) :
     Continuous (vilenkinFejerKernel m n) :=
-  continuous_const.mul (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinDirichletKernel m k)
+  continuous_const.mul
+    (continuous_sum_finset _ fun k _ ↦ continuous_vilenkinDirichletKernel m (k + 1))
 
 /-- Measurability of `vilenkinFejerKernel m n` on `VilenkinGroup m`. -/
 @[fun_prop] theorem measurable_vilenkinFejerKernel (m : ℕ → ℕ) (n : ℕ) :
     Measurable (vilenkinFejerKernel m n) :=
-  (Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinDirichletKernel m k).const_mul _
+  (Finset.measurable_sum _ fun k _ ↦ measurable_vilenkinDirichletKernel m (k + 1)).const_mul _
+
+/-- Integral of the `n`-th Fejér kernel: `∫ K_n dμ = 1` for `n ≠ 0` and `0` for `n = 0`. -/
+theorem integral_vilenkinFejerKernel {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) (n : ℕ) :
+    ∫ x, vilenkinFejerKernel m n x ∂(vilenkinMeasure m) = if n = 0 then 0 else 1 := by
+  have : ∀ k, NeZero (m k) := fun k ↦ ⟨by have := hm k; omega⟩
+  have hintD : ∀ k, Integrable (vilenkinDirichletKernel m k) (vilenkinMeasure m) := fun k ↦
+    Integrable.of_bound (measurable_vilenkinDirichletKernel m k).aestronglyMeasurable (k : ℝ)
+      (Eventually.of_forall (norm_vilenkinDirichletKernel_le m k))
+  simp_rw [vilenkinFejerKernel_def]
+  rw [integral_const_mul, integral_finsetSum _ fun k _ ↦ hintD (k + 1)]
+  simp_rw [integral_vilenkinDirichletKernel hm, Nat.succ_ne_zero, ite_false]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp [hn]
 
 /-! ### 5. Linearity, Convolution Formulas, and Exact Dirichlet Kernel Evaluations -/
 
@@ -729,7 +765,7 @@ theorem vilenkinFejerMean_add {m : ℕ → ℕ} (n : ℕ) {f g : VilenkinGroup m
     vilenkinFejerMean m n (f + g) x = vilenkinFejerMean m n f x + vilenkinFejerMean m n g x := by
   rw [vilenkinFejerMean_def, vilenkinFejerMean_def, vilenkinFejerMean_def, ← mul_add,
     ← Finset.sum_add_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ vilenkinPartialSum_add k hf hg x)
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ vilenkinPartialSum_add (k + 1) hf hg x)
 
 /-- Scalar linearity of `vilenkinFejerMean`. -/
 theorem vilenkinFejerMean_smul (m : ℕ → ℕ) (n : ℕ) (c : ℂ) (f : VilenkinGroup m → ℂ)
@@ -763,7 +799,7 @@ theorem vilenkinFejerMean_eq_integral_fejerKernel {m : ℕ → ℕ} (n : ℕ)
         funext fun t ↦ by rw [vilenkinDirichletKernel_def, Finset.mul_sum]
       rw [hrew]; exact integrable_finsetSum _ fun j _ ↦ integrable_mul_vilenkinChar_sub hf j x
   rw [vilenkinFejerMean_def]; simp_rw [vilenkinPartialSum_eq_integral_dirichletKernel _ hf x]
-  rw [← integral_finsetSum _ fun k _ ↦ hintD k, ← integral_const_mul]; congr 1; ext t
+  rw [← integral_finsetSum _ fun k _ ↦ hintD (k + 1), ← integral_const_mul]; congr 1; ext t
   simp only [vilenkinFejerKernel_def, ← Finset.mul_sum]; ring
 
 private lemma sum_range_mul_eq_sum_sum {α : Type*} [AddCommMonoid α] (q M : ℕ) (g : ℕ → α) :

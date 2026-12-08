@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.ContinuedFractions.Cylinders
 public import PaperLib.Algebra.GeneralisedGaussKuzmin.Ergodicity
+public import PaperLib.Dynamics.Ergodic.ErgodicBasin
 public import Mathlib.Dynamics.BirkhoffSum.Average
 
 import PaperLib.Algebra.ContinuedFractions.BorelBernstein
@@ -51,8 +52,7 @@ continued-fraction system `(ℝ, gaussMeasure, gaussMap)`:
   `GenContFract.tendsto_iSup_abs_measureReal_sub_tailSigmaAlgebra`,
   `GenContFract.tendsto_iSup_abs_measureReal_sub_tailSigmaAlgebra_of_ac_volume`,
   `GenContFract.forall_abs_measureReal_sub_lt_of_tailSigmaAlgebra`.
-- `MeasureTheory.IsStronglyMixing.iterate`,
-  `GenContFract.isStronglyMixing_iterate_two_gaussMap`,
+- `GenContFract.isStronglyMixing_iterate_two_gaussMap`,
   `GenContFract.ergodic_iterate_two_gaussMap`,
   `GenContFract.ae_tendsto_birkhoffAverage_iterate_two_gaussMap_of_ac`.
 - `GenContFract.gaussMeasure_real_cfDigit_ge_le`,
@@ -1167,21 +1167,6 @@ end TailSigmaAlgebraTV
 /-! ### 4. Ergodicity of `gaussMap^[2]` and Birkhoff Average Convergence -/
 
 section IterateTwoErgodicity
-
-/-- Every positive power `T^[d]` (`1 ≤ d`) of a strongly mixing transformation is strongly
-mixing. -/
-theorem _root_.MeasureTheory.IsStronglyMixing.iterate {X : Type*} [MeasurableSpace X]
-    {T : X → X} {μ : Measure X} (hT : IsStronglyMixing T μ) {d : ℕ} (hd : 1 ≤ d) :
-    IsStronglyMixing (T^[d]) μ := by
-  have : IsFiniteMeasure μ := hT.isFiniteMeasure
-  refine isStronglyMixing_iff_of_isFiniteMeasure.mpr ⟨hT.measurePreserving.iterate d, ?_⟩
-  intro A B hA hB
-  have hsub : Tendsto (fun n : ℕ ↦ d * n) atTop atTop :=
-    tendsto_atTop_atTop.mpr fun m ↦ ⟨m, fun n hn ↦ by nlinarith⟩
-  have hlim := (hT.tendsto_measureReal_inter hA hB).comp hsub
-  refine hlim.congr fun n ↦ ?_
-  dsimp only [Function.comp_def]
-  rw [Function.iterate_mul]
 
 /-- The squared Gauss map `gaussMap^[2]` is strongly mixing with respect to `gaussMeasure`. -/
 theorem isStronglyMixing_iterate_two_gaussMap :

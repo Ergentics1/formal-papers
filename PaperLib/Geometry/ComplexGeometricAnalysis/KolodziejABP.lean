@@ -278,7 +278,7 @@ private lemma abs_det_hessianOperator_le_of_basis {n : ℕ} (hn0 : 0 < n)
 `τ.inChartAt p z ![v j, I • v j] = 1` and `|(τ.volumeForm n).inChartAt p z (pair v)| = 1`. -/
 private lemma exists_darboux_inChartAt {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (p : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) p).target) :
     ∃ v : Fin n → E,
       (∀ j : Fin n, RoughForm.inChartAt τ.1 p z ![v j, Complex.I • v j] = 1) ∧
@@ -571,7 +571,7 @@ theorem exists_c0_bound_of_maRatio_le
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (B : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ φ ∈ σ.kahlerPotentials, sSup (Set.range φ) = 0 →
@@ -879,7 +879,7 @@ theorem exists_c0_bound_of_maRatio_le
       (extChartAt 𝓘(ℂ, E) (p i)).left_inv hx₀.1]
   have hg_min : ∀ z ∈ closedBall z₀ (r i), g z₀ ≤ g z := fun z _ ↦ by
     rw [hgz₀]; exact hmin_le _
-  have hτ : (σ.perturbedForm φ).IsKahler E :=
+  have hτ : (σ.perturbedForm φ).IsKahlerForm E :=
     (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   -- Hessian determinant bound on `upperContactSet u (ball z₀ (r i))`.
   have hdet_bound : ∀ z ∈ PDE.upperContactSet (fun y ↦ -g y - ε_c i * ‖y - z₀‖ ^ 2)
@@ -1181,7 +1181,7 @@ theorem exists_c0_bound_of_maRatio_exp
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (M₀ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (F : M → ℝ),

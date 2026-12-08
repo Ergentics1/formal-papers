@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.SkewHermitianSpectral
 public import PaperLib.Probability.SpikedSampleCovariance.SilversteinEdge
 
 import Mathlib.Analysis.Matrix.PosDef
@@ -534,70 +535,6 @@ theorem IsHermitian.eigenvalues₀_congruence_nonneg_iff {n : ℕ}
     (congrArg Matrix.charpoly hcancel)) j
   linarith
 
-/-- Shifting a Hermitian matrix by `-z • 1` shifts every sorted eigenvalue by `-z`. -/
-theorem IsHermitian.eigenvalues₀_sub_smul_one {n : ℕ} {X : Matrix (Fin n) (Fin n) ℝ}
-    (hX : X.IsHermitian) (z : ℝ) (j : Fin (Fintype.card (Fin n))) :
-    (hX.sub (Matrix.isHermitian_one.smul (star_trivial z))).eigenvalues₀ j =
-      hX.eigenvalues₀ j - z := by
-  let hU := hX.eigenvectorUnitary
-  have hu : (hU : Matrix (Fin n) (Fin n) ℝ) * star (hU : Matrix (Fin n) (Fin n) ℝ) = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp hU.2
-  have hu' : star (hU : Matrix (Fin n) (Fin n) ℝ) * (hU : Matrix (Fin n) (Fin n) ℝ) = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hU.2
-  have hspecX : X = (hU : Matrix (Fin n) (Fin n) ℝ) * Matrix.diagonal hX.eigenvalues *
-      star (hU : Matrix (Fin n) (Fin n) ℝ) := by
-    have hst := hX.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply] at hst
-    simpa [hU, RCLike.ofReal_real_eq_id, Function.comp_id] using hst
-  have hdiag_const :
-      Matrix.diagonal (fun _ : Fin n ↦ z) = z • (1 : Matrix (Fin n) (Fin n) ℝ) := by
-    ext a b; simp [Matrix.diagonal_apply, Matrix.one_apply]
-  have hspec : X - z • 1 = (hU : Matrix (Fin n) (Fin n) ℝ) *
-      Matrix.diagonal (fun a ↦ hX.eigenvalues a - z) *
-      star (hU : Matrix (Fin n) (Fin n) ℝ) := by
-    calc X - z • 1
-        = (hU : Matrix (Fin n) (Fin n) ℝ) * Matrix.diagonal hX.eigenvalues *
-            star (hU : Matrix (Fin n) (Fin n) ℝ) -
-          (hU : Matrix (Fin n) (Fin n) ℝ) * Matrix.diagonal (fun _ ↦ z) *
-            star (hU : Matrix (Fin n) (Fin n) ℝ) := by
-          conv_lhs => rw [hspecX]
-          congr 1
-          rw [hdiag_const, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hu]
-      _ = (hU : Matrix (Fin n) (Fin n) ℝ) *
-            (Matrix.diagonal hX.eigenvalues - Matrix.diagonal (fun _ ↦ z)) *
-            star (hU : Matrix (Fin n) (Fin n) ℝ) := by
-          rw [Matrix.mul_sub, Matrix.sub_mul]
-      _ = _ := by
-          congr 2; ext a b; simp only [Matrix.sub_apply, Matrix.diagonal_apply]
-          split_ifs <;> ring
-  have hch : (X - z • 1).charpoly =
-      ∏ i : Fin (Fintype.card (Fin n)),
-        (Polynomial.X - Polynomial.C (hX.eigenvalues₀ i - z)) := by
-    rw [hspec, Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hu', Matrix.one_mul,
-      Matrix.charpoly_diagonal]
-    let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin n)))
-    rw [← Equiv.prod_comp e]
-    exact Finset.prod_congr rfl fun i _ ↦ by
-      simp [e, IsHermitian.eigenvalues_apply_equivOfCardEq]
-  have hroots : (X - z • 1).charpoly.roots =
-      Multiset.map (fun i : Fin (Fintype.card (Fin n)) ↦ hX.eigenvalues₀ i - z)
-        Finset.univ.val := by
-    rw [hch, Polynomial.roots_prod]
-    · simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton]
-    · exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Polynomial.X_sub_C_ne_zero _
-  have hanti : Antitone (fun i : Fin (Fintype.card (Fin n)) ↦ hX.eigenvalues₀ i - z) :=
-    fun _ _ hab ↦ sub_le_sub_right (hX.eigenvalues₀_antitone hab) z
-  have hsort : List.ofFn (hX.sub (Matrix.isHermitian_one.smul (star_trivial z))).eigenvalues₀ =
-      List.ofFn (fun i : Fin (Fintype.card (Fin n)) ↦ hX.eigenvalues₀ i - z) := by
-    have hHz := hX.sub (Matrix.isHermitian_one.smul (star_trivial z))
-    rw [← hHz.sort_roots_charpoly_eq_eigenvalues₀, hroots]
-    simp only [RCLike.re_to_real, Fin.univ_val_map, Multiset.map_coe, List.map_ofFn,
-      Function.comp_def, Multiset.coe_sort]
-    apply List.mergeSort_of_pairwise
-    simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]
-    exact hanti.sortedGE_ofFn
-  exact congrFun (List.ofFn_inj.mp hsort) j
-
 /-- Positive definiteness of `z • 1 - S₀` when `S₀` is Hermitian and `λ₀(S₀) < z`. -/
 theorem IsHermitian.posDef_smul_one_sub {n : ℕ} [Nonempty (Fin n)]
     {S₀ : Matrix (Fin n) (Fin n) ℝ} (hS₀ : S₀.IsHermitian) {z : ℝ}
@@ -784,13 +721,13 @@ theorem spikedBlock_nthEigenvalue_gt_iff {n r : ℕ} [Nonempty (Fin n)]
     have h := (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvalues₀_sub_smul_one 1
       ⟨i.val, hi_n⟩
     rw [(posSemidef_self_mul_conjTranspose A).isHermitian.nthEigenvalue_of_lt hi_n]
-    simpa only [one_smul] using h
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, one_smul] using h
   have hshift2 : hAtA_H.eigenvalues₀ ⟨i.val, hi_r⟩ =
       (posSemidef_conjTranspose_mul_self A).isHermitian.nthEigenvalue i.val - 1 := by
     have h := (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀_sub_smul_one 1
       ⟨i.val, hi_r⟩
     rw [(posSemidef_conjTranspose_mul_self A).isHermitian.nthEigenvalue_of_lt hi_r]
-    simpa only [one_smul] using h
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, one_smul] using h
   rw [hshift1, hshift2, nthEigenvalue_mul_transpose_eq_transpose_mul A i.val]
 
 /-- Non-strict version of `spikedBlock_nthEigenvalue_gt_iff`:
@@ -840,13 +777,13 @@ theorem spikedBlock_nthEigenvalue_ge_iff {n r : ℕ} [Nonempty (Fin n)]
     have h := (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvalues₀_sub_smul_one 1
       ⟨i.val, hi_n⟩
     rw [(posSemidef_self_mul_conjTranspose A).isHermitian.nthEigenvalue_of_lt hi_n]
-    simpa only [one_smul] using h
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, one_smul] using h
   have hshift2 : hAtA_H.eigenvalues₀ ⟨i.val, hi_r⟩ =
       (posSemidef_conjTranspose_mul_self A).isHermitian.nthEigenvalue i.val - 1 := by
     have h := (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀_sub_smul_one 1
       ⟨i.val, hi_r⟩
     rw [(posSemidef_conjTranspose_mul_self A).isHermitian.nthEigenvalue_of_lt hi_r]
-    simpa only [one_smul] using h
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, one_smul] using h
   rw [hshift1, hshift2, nthEigenvalue_mul_transpose_eq_transpose_mul A i.val]
 
 /-- Rank-`r` interlacing upper bound: for `S = S₀ + W * diagonal α * Wᵀ` with `S₀` PSD,

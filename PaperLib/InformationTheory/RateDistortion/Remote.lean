@@ -367,12 +367,20 @@ theorem remoteAvgBlockDistortion_nonneg {α β γ : Type*} [MeasurableSpace α] 
   integral_nonneg fun _ ↦ div_nonneg (Finset.sum_nonneg fun _ _ ↦ hd _ _) (Nat.cast_nonneg S)
 
 /-- Operational achievability of a remote rate-distortion pair `(R, D)` (with rate `R` in bits per
-source symbol) for `(P, d)`. -/
+source symbol) for `(P, d)`: there exists a sequence of deterministic `(S, M S)` remote block codes
+with `1 ≤ M S` and `log₂ (M S) / S ≤ R` (for `S ≥ 1`) whose per-letter block distortion is
+eventually `P^{\otimes S}`-integrable and eventually at most `D + ε` for every `ε > 0`. -/
 def IsAchievableRemoteRD {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
     (P : Measure (α × γ)) (d : α → β → ℝ) (R D : ℝ) : Prop :=
   0 ≤ R ∧ ∃ (M : ℕ → ℕ) (C : ∀ S, RateDistortionCode γ β S (M S)),
     (∀ S, 1 ≤ S → 1 ≤ M S ∧ Real.logb 2 (M S) / (S : ℝ) ≤ R) ∧
-      ∀ ε > 0, ∀ᶠ S in Filter.atTop, remoteAvgBlockDistortion P d (C S) ≤ D + ε
+      ∀ ε > 0, ∀ᶠ S in Filter.atTop,
+        Integrable
+          (fun z : Fin S → α × γ ↦
+            (∑ i : Fin S,
+              d (z i).1 ((C S).decoder ((C S).encoder fun j ↦ (z j).2) i)) / (S : ℝ))
+          (Measure.pi fun _ : Fin S ↦ P) ∧
+        remoteAvgBlockDistortion P d (C S) ≤ D + ε
 
 /-- Definitional unfolding of `InformationTheory.IsAchievableRemoteRD`. -/
 lemma isAchievableRemoteRD_def {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
@@ -380,7 +388,13 @@ lemma isAchievableRemoteRD_def {α β γ : Type*} [MeasurableSpace α] [Measurab
     IsAchievableRemoteRD P d R D =
       (0 ≤ R ∧ ∃ (M : ℕ → ℕ) (C : ∀ S, RateDistortionCode γ β S (M S)),
         (∀ S, 1 ≤ S → 1 ≤ M S ∧ Real.logb 2 (M S) / (S : ℝ) ≤ R) ∧
-          ∀ ε > 0, ∀ᶠ S in Filter.atTop, remoteAvgBlockDistortion P d (C S) ≤ D + ε) := rfl
+          ∀ ε > 0, ∀ᶠ S in Filter.atTop,
+            Integrable
+              (fun z : Fin S → α × γ ↦
+                (∑ i : Fin S,
+                  d (z i).1 ((C S).decoder ((C S).encoder fun j ↦ (z j).2) i)) / (S : ℝ))
+              (Measure.pi fun _ : Fin S ↦ P) ∧
+            remoteAvgBlockDistortion P d (C S) ≤ D + ε) := rfl
 
 /-- Equivalence characterization of `InformationTheory.IsAchievableRemoteRD`. -/
 @[simp, grind =] theorem isAchievableRemoteRD_iff {α β γ : Type*} [MeasurableSpace α]
@@ -388,7 +402,13 @@ lemma isAchievableRemoteRD_def {α β γ : Type*} [MeasurableSpace α] [Measurab
     IsAchievableRemoteRD P d R D ↔
       0 ≤ R ∧ ∃ (M : ℕ → ℕ) (C : ∀ S, RateDistortionCode γ β S (M S)),
         (∀ S, 1 ≤ S → 1 ≤ M S ∧ Real.logb 2 (M S) / (S : ℝ) ≤ R) ∧
-          ∀ ε > 0, ∀ᶠ S in Filter.atTop, remoteAvgBlockDistortion P d (C S) ≤ D + ε := Iff.rfl
+          ∀ ε > 0, ∀ᶠ S in Filter.atTop,
+            Integrable
+              (fun z : Fin S → α × γ ↦
+                (∑ i : Fin S,
+                  d (z i).1 ((C S).decoder ((C S).encoder fun j ↦ (z j).2) i)) / (S : ℝ))
+              (Measure.pi fun _ : Fin S ↦ P) ∧
+            remoteAvgBlockDistortion P d (C S) ≤ D + ε := Iff.rfl
 
 /-- Upward monotonicity of `IsAchievableRemoteRD` in `R`. -/
 theorem IsAchievableRemoteRD.mono_rate {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
@@ -404,14 +424,20 @@ theorem IsAchievableRemoteRD.mono_distortion {α β γ : Type*} [MeasurableSpace
   obtain ⟨hR0, M, C, hM, hdist⟩ := h
   refine ⟨hR0, M, C, hM, fun ε hε ↦ ?_⟩
   filter_upwards [hdist ε hε] with S hS
-  linarith
+  exact ⟨hS.1, by linarith [hS.2]⟩
 
 /-- Diagonalization criterion for `IsAchievableRemoteRD`. -/
 theorem isAchievableRemoteRD_of_forall_pos {α β γ : Type*} [MeasurableSpace α]
     [MeasurableSpace γ] {P : Measure (α × γ)} {d : α → β → ℝ} {R D : ℝ} (hR0 : 0 ≤ R)
     (h : ∀ ε > 0, ∃ (M : ℕ → ℕ) (C : ∀ S, RateDistortionCode γ β S (M S)),
       (∀ S, 1 ≤ S → 1 ≤ M S ∧ Real.logb 2 (M S) / (S : ℝ) ≤ R) ∧
-        ∀ᶠ S in Filter.atTop, remoteAvgBlockDistortion P d (C S) ≤ D + ε) :
+        ∀ᶠ S in Filter.atTop,
+          Integrable
+            (fun z : Fin S → α × γ ↦
+              (∑ i : Fin S,
+                d (z i).1 ((C S).decoder ((C S).encoder fun j ↦ (z j).2) i)) / (S : ℝ))
+            (Measure.pi fun _ : Fin S ↦ P) ∧
+          remoteAvgBlockDistortion P d (C S) ≤ D + ε) :
     IsAchievableRemoteRD P d R D := by
   classical
   choose M_seq C_seq hM_seq hdist_seq using fun k : ℕ ↦ h (1 / ((k : ℝ) + 1)) (by positivity)
@@ -444,10 +470,9 @@ theorem isAchievableRemoteRD_of_forall_pos {α β γ : Type*} [MeasurableSpace �
   have hN_idx : N₀ (idx S) ≤ S :=
     (hN_ge (idx S)).trans (hp_min S (idx S) (Nat.sub_lt hp_pos Nat.one_pos))
   have hk_le_idx : k ≤ idx S := Nat.le_sub_one_of_lt hk_lt_p
-  have h1 : remoteAvgBlockDistortion P d (C S) ≤ D + 1 / ((idx S : ℝ) + 1) :=
-    hN₀ (idx S) S hN_idx
+  have h1 := hN₀ (idx S) S hN_idx
   have h2 : (1 : ℝ) / ((idx S : ℝ) + 1) ≤ 1 / ((k : ℝ) + 1) := by gcongr
-  linarith
+  exact ⟨h1.1, by linarith [h1.2]⟩
 
 /-- The **operational remote rate-distortion function** $R_{\mathrm{rem}}^{\mathrm{op}}(D)$. -/
 def remoteOpRateDistortion {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
@@ -497,7 +522,7 @@ theorem remoteOpDistortionRate_nonneg {α β γ : Type*} [MeasurableSpace α] [M
     obtain ⟨_, M, C, _, hdist⟩ := hD
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨n, hn⟩ := (hdist ε hε).exists
-    exact (remoteAvgBlockDistortion_nonneg P hd (C n)).trans hn
+    exact (remoteAvgBlockDistortion_nonneg P hd (C n)).trans hn.2
 
 /-- `remoteOpDistortionRate P d` is antitone in `R` when nonempty at `R₁` and bounded below at
 `R₂`. -/
@@ -518,7 +543,7 @@ theorem remoteOpDistortionRate_anti_of_nonneg {α β γ : Type*} [MeasurableSpac
   obtain ⟨_, M, C, _, hdist⟩ := hD
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨n, hn⟩ := (hdist ε hε).exists
-  exact (remoteAvgBlockDistortion_nonneg P hd (C n)).trans hn
+  exact (remoteAvgBlockDistortion_nonneg P hd (C n)).trans hn.2
 end OperationalRateDistortion
 
 /-! ### Uniform real and complex scalar quantizers -/
@@ -633,13 +658,18 @@ lemma reverseWaterfillDist_def {ι : Type*} [Fintype ι] (lam : ι → ℝ) (γ 
     reverseWaterfillDist lam γ = ∑ i : ι, min γ (lam i) := rfl
 
 /-- The **reverse water-filling level** $\gamma(\lambda, D_q) =
-\sup \{ \gamma \ge 0 : D_{\mathrm{rw}}(\lambda, \gamma) \le D_q \}$. -/
+\sup \{ \gamma \in [0, \max(0, \max_i \lambda_i)] : D_{\mathrm{rw}}(\lambda, \gamma) \le D_q \}$.
+Bounding $\gamma$ above by $\max(0, \max_i \lambda_i)$ ensures the supremum is taken over a bounded
+set and attains $\max(0, \max_i \lambda_i)$ for all $D_q \ge \sum_i \lambda_i$. -/
 def reverseWaterfillLevel {ι : Type*} [Fintype ι] (lam : ι → ℝ) (Dq : ℝ) : ℝ :=
-  sSup { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq }
+  sSup { γ : ℝ | 0 ≤ γ ∧ γ ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) ∧
+    reverseWaterfillDist lam γ ≤ Dq }
 
 /-- Definitional unfolding of `InformationTheory.reverseWaterfillLevel`. -/
 lemma reverseWaterfillLevel_def {ι : Type*} [Fintype ι] (lam : ι → ℝ) (Dq : ℝ) :
-    reverseWaterfillLevel lam Dq = sSup { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq } := rfl
+    reverseWaterfillLevel lam Dq =
+      sSup { γ : ℝ | 0 ≤ γ ∧ γ ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) ∧
+        reverseWaterfillDist lam γ ≤ Dq } := rfl
 
 /-- The **Gaussian rate-distortion function** $R_{\mathrm{G}}(\lambda, D_q) =
 R_{\mathrm{rw}}(\lambda, \gamma(\lambda, D_q))$ (in bits). -/
@@ -733,8 +763,17 @@ theorem reverseWaterfillLevel_eq_of_eq {ι : Type*} [Fintype ι] [Nonempty ι]
     by_contra hlt
     have hgt := reverseWaterfillDist_of_sup_le lam (not_le.mp hlt).le
     linarith
-  have hgreat : IsGreatest { x : ℝ | 0 ≤ x ∧ reverseWaterfillDist lam x ≤ Dq } γ := by
-    refine ⟨⟨hγ0.le, hγ.le⟩, fun x ⟨_, hx⟩ ↦ ?_⟩
+  obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty lam
+  have hγ_cap : γ ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) := by
+    calc γ ≤ lam i₀ := hi₀ ▸ hγM
+      _ ≤ (Real.toNNReal (lam i₀) : ℝ) := Real.le_coe_toNNReal (lam i₀)
+      _ ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) :=
+          NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun i ↦ Real.toNNReal (lam i))
+            (Finset.mem_univ i₀))
+  have hgreat : IsGreatest
+      { x : ℝ | 0 ≤ x ∧ x ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) ∧
+        reverseWaterfillDist lam x ≤ Dq } γ := by
+    refine ⟨⟨hγ0.le, hγ_cap, hγ.le⟩, fun x ⟨_, _, hx⟩ ↦ ?_⟩
     have hxM : x ≤ M := by
       by_contra hlt
       have hgt := reverseWaterfillDist_of_sup_le lam (not_le.mp hlt).le
@@ -751,11 +790,15 @@ theorem reverseWaterfillDist_reverseWaterfillLevel {ι : Type*} [Fintype ι] [No
     (hDq : Dq < ∑ i, lam i) :
     reverseWaterfillDist lam (reverseWaterfillLevel lam Dq) = Dq := by
   rcases eq_or_lt_of_le hDq0 with rfl | hpos
-  · have hzero : { x : ℝ | 0 ≤ x ∧ reverseWaterfillDist lam x ≤ 0 } = {0} := by
+  · have hzero :
+        { x : ℝ | 0 ≤ x ∧ x ≤ ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) ∧
+          reverseWaterfillDist lam x ≤ 0 } = {0} := by
       ext x
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-      refine ⟨fun ⟨hx0, hx⟩ ↦ ?_, fun h ↦ by
-        subst h; simp [reverseWaterfillDist_zero fun i ↦ (hlam i).le]⟩
+      refine ⟨fun ⟨hx0, _, hx⟩ ↦ ?_, fun h ↦ by
+        subst h
+        exact ⟨le_rfl, NNReal.coe_nonneg _, by
+          rw [reverseWaterfillDist_zero fun i ↦ (hlam i).le]⟩⟩
       by_contra hne
       have hpos_sum : 0 < reverseWaterfillDist lam x := Finset.sum_pos
         (fun i _ ↦ lt_min (lt_of_le_of_ne hx0 (Ne.symm hne)) (hlam i)) Finset.univ_nonempty
@@ -772,15 +815,42 @@ theorem reverseWaterfillLevel_pos {ι : Type*} [Fintype ι] [Nonempty ι]
   obtain ⟨γ, ⟨hγ0, hγeq⟩, _⟩ := existsUnique_reverseWaterfillDist_eq hlam hDq0 hDq
   rwa [reverseWaterfillLevel_eq_of_eq hγ0 hγeq hDq]
 
-/-- When `∑ i, lam i ≤ Dq`, `reverseWaterfillLevel lam Dq = 0`. -/
-lemma reverseWaterfillLevel_eq_zero_of_sum_le {ι : Type*} [Fintype ι]
-    {lam : ι → ℝ} {Dq : ℝ} (hDq : ∑ i, lam i ≤ Dq) : reverseWaterfillLevel lam Dq = 0 := by
-  have hset : { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq } = Set.Ici 0 := by
-    ext γ
-    simp only [Set.mem_ofPred_eq, Set.mem_Ici, and_iff_left_iff_imp]
-    intro _
-    exact (Finset.sum_le_sum fun i _ ↦ min_le_right γ (lam i)).trans hDq
-  rw [reverseWaterfillLevel_def, hset, Real.sSup_of_not_bddAbove (not_bddAbove_Ici (0 : ℝ))]
+/-- When `∑ i, lam i ≤ Dq`, `reverseWaterfillLevel lam Dq` attains the upper cap
+`max(0, max_i lam i)`. -/
+lemma reverseWaterfillLevel_eq_sup_of_sum_le {ι : Type*} [Fintype ι]
+    {lam : ι → ℝ} {Dq : ℝ} (hDq : ∑ i, lam i ≤ Dq) :
+    reverseWaterfillLevel lam Dq = ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ) := by
+  set M : ℝ := ((Finset.univ.sup fun i ↦ Real.toNNReal (lam i) : ℝ≥0) : ℝ)
+  have hgreat : IsGreatest
+      { γ : ℝ | 0 ≤ γ ∧ γ ≤ M ∧ reverseWaterfillDist lam γ ≤ Dq } M := by
+    refine ⟨⟨NNReal.coe_nonneg _, le_rfl, ?_⟩, fun γ hγ ↦ hγ.2.1⟩
+    exact (Finset.sum_le_sum fun i _ ↦ min_le_right M (lam i)).trans hDq
+  rw [reverseWaterfillLevel_def, hgreat.csSup_eq]
+
+/-- When `ι` is nonempty, `∀ i, 0 ≤ lam i`, and `∑ i, lam i ≤ Dq`, `reverseWaterfillLevel lam Dq`
+equals `max_i lam i`. -/
+lemma reverseWaterfillLevel_eq_sup'_of_sum_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {Dq : ℝ} (hDq : ∑ i, lam i ≤ Dq) :
+    reverseWaterfillLevel lam Dq = Finset.univ.sup' Finset.univ_nonempty lam := by
+  rw [reverseWaterfillLevel_eq_sup_of_sum_le hDq]
+  obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty lam
+  have hsup_nn : 0 ≤ Finset.univ.sup' Finset.univ_nonempty lam := hi₀ ▸ hlam i₀
+  refine le_antisymm ?_ ?_
+  · rw [← Real.coe_toNNReal _ hsup_nn, NNReal.coe_le_coe]
+    exact Finset.sup_le fun i _ ↦ Real.toNNReal_le_toNNReal (Finset.le_sup' lam (Finset.mem_univ i))
+  · rw [hi₀, ← Real.coe_toNNReal (lam i₀) (hlam i₀), NNReal.coe_le_coe]
+    exact Finset.le_sup (f := fun i ↦ Real.toNNReal (lam i)) (Finset.mem_univ i₀)
+
+/-- Exact inversion of `reverseWaterfillDist` by `reverseWaterfillLevel` on the closed interval
+`0 ≤ Dq ≤ ∑ i, lam i`. -/
+theorem reverseWaterfillDist_reverseWaterfillLevel_of_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 < lam i) {Dq : ℝ} (hDq0 : 0 ≤ Dq)
+    (hDq : Dq ≤ ∑ i, lam i) :
+    reverseWaterfillDist lam (reverseWaterfillLevel lam Dq) = Dq := by
+  rcases eq_or_lt_of_le hDq with rfl | hDq_lt
+  · rw [reverseWaterfillLevel_eq_sup'_of_sum_le (fun i ↦ (hlam i).le) le_rfl,
+      reverseWaterfillDist_of_sup_le lam le_rfl]
+  · exact reverseWaterfillDist_reverseWaterfillLevel hlam hDq0 hDq_lt
 
 /-- Continuity of `reverseWaterfillRate lam` on `(0, ∞)`. -/
 theorem continuousOn_reverseWaterfillRate {ι : Type*} [Fintype ι] (lam : ι → ℝ) :
@@ -829,7 +899,9 @@ theorem reverseWaterfillRate_strictAntiOn {ι : Type*} [Fintype ι] [Nonempty ι
   rw [max_eq_right h1, max_eq_right (h1.trans hlt.le)]
   exact hlt
 
-/-- At `γ = 0`, `reverseWaterfillRate lam 0 = 0`. -/
+/-- At `γ = 0`, `reverseWaterfillRate lam 0 = 0` by Lean's division-by-zero convention
+(`x / 0 = 0`, `Real.logb 2 0 = 0`); mathematically `reverseWaterfillRate` is considered on
+`(0, ∞)` and diverges as `γ → 0⁺` whenever some `lam i > 0`. -/
 @[simp] lemma reverseWaterfillRate_zero {ι : Type*} [Fintype ι] (lam : ι → ℝ) :
     reverseWaterfillRate lam 0 = 0 := by simp [reverseWaterfillRate_def]
 
@@ -918,11 +990,27 @@ theorem sInf_reverseWaterfillRate_le_pos {ι : Type*} [Fintype ι] [Nonempty ι]
   obtain ⟨γ', ⟨hγ'0, hγ'eq⟩, _⟩ := existsUnique_reverseWaterfillRate_eq hlam hR
   rwa [sInf_reverseWaterfillRate_le_eq hlam hγ'0 hγ'eq hR]
 
-/-- For `∑ i, lam i ≤ Dq`, `gaussianRateDistortion lam Dq = 0`. -/
+/-- For a nonnegative variance profile `∀ i, 0 ≤ lam i` and `∑ i, lam i ≤ Dq`,
+`gaussianRateDistortion lam Dq = 0`. -/
 lemma gaussianRateDistortion_eq_zero_of_sum_le {ι : Type*} [Fintype ι]
-    {lam : ι → ℝ} {Dq : ℝ} (hDq : ∑ i, lam i ≤ Dq) : gaussianRateDistortion lam Dq = 0 := by
-  rw [gaussianRateDistortion_def, reverseWaterfillLevel_eq_zero_of_sum_le hDq,
-    reverseWaterfillRate_zero]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {Dq : ℝ} (hDq : ∑ i, lam i ≤ Dq) :
+    gaussianRateDistortion lam Dq = 0 := by
+  rw [gaussianRateDistortion_def, reverseWaterfillLevel_eq_sup_of_sum_le hDq,
+    reverseWaterfillRate_def]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  set M : ℝ := ((Finset.univ.sup fun j ↦ Real.toNNReal (lam j) : ℝ≥0) : ℝ)
+  rcases eq_or_lt_of_le (hlam i) with hi0 | hi_pos
+  · simp [← hi0]
+  · have hle : lam i ≤ M := by
+      have h1 : (Real.toNNReal (lam i) : ℝ) ≤ M :=
+        NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun j ↦ Real.toNNReal (lam j))
+          (Finset.mem_univ i))
+      rwa [Real.coe_toNNReal (lam i) (hlam i)] at h1
+    have hM_pos : 0 < M := lt_of_lt_of_le hi_pos hle
+    refine max_eq_left ?_
+    rw [← Real.logb_one (b := 2)]
+    exact Real.logb_le_logb_of_le one_lt_two (div_pos hi_pos hM_pos)
+      ((div_le_one hM_pos).mpr hle)
 
 /-- For `R ≤ 0`, `gaussianDistortionRate lam R = ∑ i, max 0 (lam i)`. -/
 lemma gaussianDistortionRate_nonpos {ι : Type*} [Fintype ι] (lam : ι → ℝ) {R : ℝ}
@@ -936,7 +1024,8 @@ theorem gaussianDistortionRate_gaussianRateDistortion {ι : Type*} [Fintype ι] 
     (hDq : Dq ≤ ∑ i, lam i) :
     gaussianDistortionRate lam (gaussianRateDistortion lam Dq) = Dq := by
   rcases eq_or_lt_of_le hDq with rfl | hDq_lt
-  · rw [gaussianRateDistortion_eq_zero_of_sum_le le_rfl, gaussianDistortionRate_nonpos lam le_rfl]
+  · rw [gaussianRateDistortion_eq_zero_of_sum_le (fun i ↦ (hlam i).le) le_rfl,
+      gaussianDistortionRate_nonpos lam le_rfl]
     exact Finset.sum_congr rfl fun i _ ↦ max_eq_right (hlam i).le
   · obtain ⟨γ, ⟨hγ0, hγeq⟩, _⟩ := existsUnique_reverseWaterfillDist_eq hlam hDq0 hDq_lt
     have hlev : reverseWaterfillLevel lam Dq = γ := reverseWaterfillLevel_eq_of_eq hγ0 hγeq hDq_lt
@@ -963,7 +1052,7 @@ theorem gaussianRateDistortion_gaussianDistortionRate {ι : Type*} [Fintype ι] 
   · rw [gaussianDistortionRate_nonpos lam le_rfl]
     have hsum : (∑ i, max 0 (lam i)) = ∑ i, lam i :=
       Finset.sum_congr rfl fun i _ ↦ max_eq_right (hlam i).le
-    rw [hsum, gaussianRateDistortion_eq_zero_of_sum_le le_rfl]
+    rw [hsum, gaussianRateDistortion_eq_zero_of_sum_le (fun i ↦ (hlam i).le) le_rfl]
   · obtain ⟨γ', ⟨hγ'0, hγ'eq⟩, _⟩ := existsUnique_reverseWaterfillRate_eq hlam hR_pos
     have hsInf : sInf { γ : ℝ | 0 < γ ∧ reverseWaterfillRate lam γ ≤ R } = γ' :=
       sInf_reverseWaterfillRate_le_eq hlam hγ'0 hγ'eq hR_pos
@@ -1017,6 +1106,10 @@ theorem gaussianRateDistortion_of_le_card_mul_inf' {ι : Type*} [Fintype ι] [No
     (hDq_small : Dq ≤ (Fintype.card ι : ℝ) * Finset.univ.inf' Finset.univ_nonempty lam) :
     gaussianRateDistortion lam Dq = ∑ i, Real.logb 2 ((Fintype.card ι : ℝ) * lam i / Dq) := by
   have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+  have hlam_nn : ∀ i, 0 ≤ lam i := fun i ↦ by
+    have hγ_pos : 0 < Dq / (Fintype.card ι : ℝ) := div_pos hDq0 hcard_pos
+    exact hγ_pos.le.trans ((div_le_iff₀' hcard_pos).mpr (hDq_small.trans
+      (mul_le_mul_of_nonneg_left (Finset.inf'_le lam (Finset.mem_univ i)) hcard_pos.le)))
   have hDq_le_sum : Dq ≤ ∑ i, lam i := hDq_small.trans (by
     rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
     exact Finset.sum_le_sum fun i _ ↦ Finset.inf'_le lam (Finset.mem_univ i))
@@ -1032,7 +1125,7 @@ theorem gaussianRateDistortion_of_le_card_mul_inf' {ι : Type*} [Fintype ι] [No
       rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
         sub_nonneg.mpr (Finset.inf'_le lam (Finset.mem_univ i))] at hdiff
       exact fun i ↦ sub_eq_zero.mp (hdiff i (Finset.mem_univ i))
-    rw [gaussianRateDistortion_eq_zero_of_sum_le hDq_eq.ge]
+    rw [gaussianRateDistortion_eq_zero_of_sum_le hlam_nn hDq_eq.ge]
     symm
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     have hnum : (Fintype.card ι : ℝ) * lam i = Dq := by rw [hall_eq i, hinf_eq]

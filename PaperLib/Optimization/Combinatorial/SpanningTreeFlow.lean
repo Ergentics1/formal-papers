@@ -31,10 +31,10 @@ formulations for spanning trees on finite simple graphs `G : SimpleGraph V` (`s 
    (`SimpleGraph.connected_fromEdgeSet_activeSupportFinset`), so any integer-feasible `(x, y)`
    contains a spanning tree `T ⊆ G.activeEdgeFinset y` (extracted via
    `SimpleGraph.Connected.isSpanningTree_kruskalFinset`), with equality
-   `G.IsSpanningTree (G.activeEdgeFinset y)` under `|activeEdgeFinset y| = |V| - 1`,
-   `∑ y = |V| - 1`, or strict positivity of edge costs at an integer optimum; opposite-arc
-   cancellation `SimpleGraph.cancelOppositeFlow` enforces unidirectionality while preserving
-   feasibility.
+   `PaperLib.SimpleGraph.IsSpanningTree G (G.activeEdgeFinset y)` under
+   `|activeEdgeFinset y| = |V| - 1`, `∑ y = |V| - 1`, or strict positivity of edge costs at an
+   integer optimum; opposite-arc cancellation `SimpleGraph.cancelOppositeFlow` enforces
+   unidirectionality while preserving feasibility.
 5. **Separation witnesses on `Fin 3` ($K_3$)**: integer and real optimal witnesses for
    `optSpanningTreeFinThree` (cost `3`), a cyclic feasible (and zero-cost optimal) witness `y ≡ 1`
    whose active subgraph is not a tree, and a fractional LP witness `y ≡ 1/2` with
@@ -80,6 +80,8 @@ formulations for spanning trees on finite simple graphs `G : SimpleGraph V` (`s 
 open scoped BigOperators
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph
 
 /-! ### Discrete flow conservation and cut divergence on `G.Dart` -/
 
@@ -605,7 +607,7 @@ private lemma sum_children_card_sector_add_one [Finite V] {H : SimpleGraph V} (h
 
 /-- Any spanning tree `T` of `G` induces a rooted flow-conserving dart flow `G.treeFlow T s`. -/
 theorem isRootedFlowConserving_treeFlow [Ring R] {G : SimpleGraph V} [DecidableRel G.Adj]
-    {T : Finset (Sym2 V)} (hT : G.IsSpanningTree T) (s : V) :
+    {T : Finset (Sym2 V)} (hT : IsSpanningTree G T) (s : V) :
     G.IsRootedFlowConserving s (G.treeFlow T s : G.Dart → R) := by
   classical
   intro v
@@ -713,7 +715,7 @@ theorem isRootedFlowConserving_treeFlow [Ring R] {G : SimpleGraph V} [DecidableR
 `(G.treeFlow T s, edgeIndicator T)` for `G.IsSpanningTreeFlowFeasible` from any root `s`. -/
 theorem isSpanningTreeFlowFeasible_treeFlow [Ring R] [PartialOrder R] [IsOrderedRing R]
     {G : SimpleGraph V} [DecidableRel G.Adj] {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree T) (s : V) :
+    (hT : IsSpanningTree G T) (s : V) :
     G.IsSpanningTreeFlowFeasible s (G.treeFlow T s : G.Dart → R) (edgeIndicator T) :=
   ⟨isRootedFlowConserving_treeFlow hT s,
     isDartCapacityCoupled_treeFlow_edgeIndicator (isSpanningTree_iff.mp hT).2.isAcyclic s,
@@ -800,7 +802,7 @@ theorem connected_fromEdgeSet_activeEdgeFinset {s : V} {x : G.Dart → R} {y : S
 tree `T ⊆ G.activeEdgeFinset y` of `G`. -/
 theorem exists_isSpanningTree_subset_activeEdgeFinset {s : V} {x : G.Dart → R} {y : Sym2 V → R}
     (h : G.IsSpanningTreeFlowFeasible s x y) :
-    ∃ T ⊆ G.activeEdgeFinset y, G.IsSpanningTree T := by
+    ∃ T ⊆ G.activeEdgeFinset y, IsSpanningTree G T := by
   classical
   let H : SimpleGraph V := fromEdgeSet (G.activeEdgeFinset y : Set (Sym2 V))
   have hHG : (G.activeEdgeFinset y : Set (Sym2 V)) ⊆ G.edgeSet := fun e he ↦
@@ -811,7 +813,7 @@ theorem exists_isSpanningTree_subset_activeEdgeFinset {s : V} {x : G.Dart → R}
   let τ : Fin H.edgeFinset.card ≃ ↥H.edgeFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe H.edgeFinset)).symm
   let T : Finset (Sym2 V) := H.kruskalFinset τ
-  have hTH : H.IsSpanningTree T := hconn.isSpanningTree_kruskalFinset τ
+  have hTH : IsSpanningTree H T := hconn.isSpanningTree_kruskalFinset τ
   have hT_sub : T ⊆ G.activeEdgeFinset y := fun e he ↦ by
     have heH : e ∈ H.edgeSet := (isSpanningTree_iff.mp hTH).1 (Finset.mem_coe.mpr he)
     rwa [hHedge, Finset.mem_coe] at heH
@@ -823,7 +825,7 @@ tree `T ⊆ G.activeEdgeFinset y` of cost at most `G.edgeCostSum c y`. -/
 theorem exists_isSpanningTree_subset_and_cost_le {c : Sym2 V → R}
     (hc : ∀ e ∈ G.edgeFinset, 0 ≤ c e) {s : V} {x : G.Dart → R} {y : Sym2 V → R}
     (h : G.IsSpanningTreeFlowFeasible s x y) :
-    ∃ T ⊆ G.activeEdgeFinset y, G.IsSpanningTree T ∧ ∑ e ∈ T, c e ≤ G.edgeCostSum c y := by
+    ∃ T ⊆ G.activeEdgeFinset y, IsSpanningTree G T ∧ ∑ e ∈ T, c e ≤ G.edgeCostSum c y := by
   obtain ⟨T, hTsub, hT⟩ := exists_isSpanningTree_subset_activeEdgeFinset h
   refine ⟨T, hTsub, hT, ?_⟩
   rw [G.edgeCostSum_eq_sum_activeEdgeFinset c h.2.2.2]
@@ -835,7 +837,7 @@ theorem exists_isSpanningTree_subset_and_cost_le {c : Sym2 V → R}
 theorem isSpanningTree_activeEdgeFinset_of_card_eq {s : V} {x : G.Dart → R} {y : Sym2 V → R}
     (h : G.IsSpanningTreeFlowFeasible s x y)
     (hcard : (G.activeEdgeFinset y).card = Fintype.card V - 1) :
-    G.IsSpanningTree (G.activeEdgeFinset y) := by
+    IsSpanningTree G (G.activeEdgeFinset y) := by
   obtain ⟨T, hTsub, hT⟩ := exists_isSpanningTree_subset_activeEdgeFinset h
   have hTeq : T = G.activeEdgeFinset y :=
     Finset.eq_of_subset_of_card_le hTsub (by rw [hT.card_eq, hcard])
@@ -846,7 +848,7 @@ theorem isSpanningTree_activeEdgeFinset_of_card_eq {s : V} {x : G.Dart → R} {y
 theorem isSpanningTree_activeEdgeFinset_of_sum_eq {s : V} {x : G.Dart → R} {y : Sym2 V → R}
     (h : G.IsSpanningTreeFlowFeasible s x y)
     (hsum : ∑ e ∈ G.edgeFinset, y e = ((Fintype.card V - 1 : ℕ) : R)) :
-    G.IsSpanningTree (G.activeEdgeFinset y) := by
+    IsSpanningTree G (G.activeEdgeFinset y) := by
   have hcard_cast : ((G.activeEdgeFinset y).card : R) = ((Fintype.card V - 1 : ℕ) : R) := by
     have heq : ∑ e ∈ G.edgeFinset, y e = ∑ e ∈ G.edgeFinset, (1 : R) * y e := by simp
     have hcost := G.edgeCostSum_eq_sum_activeEdgeFinset (fun _ ↦ (1 : R)) h.2.2.2
@@ -855,13 +857,13 @@ theorem isSpanningTree_activeEdgeFinset_of_sum_eq {s : V} {x : G.Dart → R} {y 
   exact isSpanningTree_activeEdgeFinset_of_card_eq h (Nat.cast_injective hcard_cast)
 
 /-- Under strictly positive edge costs, any integer-feasible SCF pair `(x, y)` minimizing
-`G.edgeCostSum c` has `G.IsSpanningTree (G.activeEdgeFinset y)`. -/
+`G.edgeCostSum c` has `PaperLib.SimpleGraph.IsSpanningTree G (G.activeEdgeFinset y)`. -/
 theorem isSpanningTree_activeEdgeFinset_of_isMinCost_of_pos {c : Sym2 V → R}
     (hc : ∀ e ∈ G.edgeFinset, 0 < c e) {s : V} {x : G.Dart → R} {y : Sym2 V → R}
     (h : G.IsSpanningTreeFlowFeasible s x y)
     (hmin : ∀ (x' : G.Dart → R) (y' : Sym2 V → R),
       G.IsSpanningTreeFlowFeasible s x' y' → G.edgeCostSum c y ≤ G.edgeCostSum c y') :
-    G.IsSpanningTree (G.activeEdgeFinset y) := by
+    IsSpanningTree G (G.activeEdgeFinset y) := by
   obtain ⟨T, hTsub, hT⟩ := exists_isSpanningTree_subset_activeEdgeFinset h
   have hle := hmin (G.treeFlow T s) (edgeIndicator T) (isSpanningTreeFlowFeasible_treeFlow hT s)
   rw [G.edgeCostSum_eq_sum_activeEdgeFinset c h.2.2.2,
@@ -890,7 +892,7 @@ theorem connected_iff_exists_isSpanningTreeFlowFeasible (s : V) :
     let τ : Fin G.edgeFinset.card ≃ ↥G.edgeFinset :=
       (Fintype.equivFinOfCardEq (Fintype.card_coe G.edgeFinset)).symm
     let T : Finset (Sym2 V) := G.kruskalFinset τ
-    have hT : G.IsSpanningTree T := hG.isSpanningTree_kruskalFinset τ
+    have hT : IsSpanningTree G T := hG.isSpanningTree_kruskalFinset τ
     exact ⟨G.treeFlow T s, edgeIndicator T, isSpanningTreeFlowFeasible_treeFlow hT s⟩
   · obtain ⟨_, _, hT⟩ := exists_isSpanningTree_subset_activeEdgeFinset h
     exact hT.connected_graph

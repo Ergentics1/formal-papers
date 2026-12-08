@@ -549,6 +549,58 @@ def extract_tar_stream(tar_obj: tarfile.TarFile, dest_dir: Path) -> list[str]:
   return sorted(written)
 
 
+def extract_gzip_original_filename(raw_bytes: bytes) -> str:
+  """Extracts a sanitized basename from a gzip RFC 1952 `FNAME` header, or `""`."""
+  if len(raw_bytes) < 10 or raw_bytes[:2] != b"\x1f\x8b" or raw_bytes[2] != 8:
+    return ""
+  flg = raw_bytes[3]
+  if not (flg & 0x08):
+    return ""
+  pos = 10
+  if flg & 0x04:
+    if pos + 2 > len(raw_bytes):
+      return ""
+    xlen = int.from_bytes(raw_bytes[pos : pos + 2], "little")
+    pos += 2 + xlen
+  end = raw_bytes.find(b"\x00", pos)
+  if end < 0:
+    return ""
+  raw_name = raw_bytes[pos:end]
+  try:
+    decoded = raw_name.decode("utf-8")
+  except UnicodeDecodeError:
+    decoded = raw_name.decode("latin-1")
+  base = posixpath.basename(decoded.replace("\\", "/").strip())
+  base = re.sub(r"\.gz$", "", base, flags=re.I)
+  if (
+      not base
+      or base in (".", "..")
+      or base.startswith(".")
+      or any(ord(ch) < 32 or ord(ch) == 127 or ch in '<>:"|?*' for ch in base)
+      or base.lower() in BLOCKED_ARCHIVE_METADATA_LOWER
+  ):
+    return ""
+  return base
+
+
+def _single_file_gzip_target(raw_bytes: bytes, default_stem: str, *, is_pdf: bool) -> str:
+  """Resolves the output filename for a single-file gzip payload, preserving `FNAME`."""
+  fname = extract_gzip_original_filename(raw_bytes)
+  if not fname:
+    return f"{default_stem}.{'pdf' if is_pdf else 'tex'}"
+  root, ext = posixpath.splitext(fname)
+  ext_low = ext.lower()
+  if is_pdf:
+    if ext_low == ".pdf":
+      return fname
+    return f"{fname}.pdf" if (not ext or ext[1:].isdigit()) else f"{root}.pdf"
+  if ext_low in (".tex", ".ltx", ".latex"):
+    return fname
+  if not ext or ext[1:].isdigit():
+    return f"{fname}.tex"
+  return f"{root}.tex"
+
+
 def unpack_bytes_bundle(
     raw_bytes: bytes, dest_dir: Path, intake_dir: Path, default_stem: str = "main"
 ) -> tuple[list[str], list[str]]:
@@ -563,11 +615,13 @@ def unpack_bytes_bundle(
           return files, []
     except tarfile.TarError:
       pass
-    raw_bytes = gzip.decompress(raw_bytes)
-    if raw_bytes.startswith(b"%PDF-"):
-      return [], [str(safe_write_bytes(intake_dir, f"{default_stem}.pdf", raw_bytes))]
-    safe_write_bytes(dest_dir, f"{default_stem}.tex", raw_bytes)
-    return [f"{default_stem}.tex"], []
+    decompressed = gzip.decompress(raw_bytes)
+    if decompressed.startswith(b"%PDF-"):
+      target = _single_file_gzip_target(raw_bytes, default_stem, is_pdf=True)
+      return [], [str(safe_write_bytes(intake_dir, target, decompressed))]
+    target = _single_file_gzip_target(raw_bytes, default_stem, is_pdf=False)
+    safe_write_bytes(dest_dir, target, decompressed)
+    return [target], []
 
   if raw_bytes[:4] == b"PK\x03\x04":
     written: list[str] = []
@@ -741,7 +795,7 @@ def stage_local_input(
 
   low = input_path.name.lower()
   if low.endswith((".tar.gz", ".tgz", ".tar", ".zip")) or (low.endswith(".gz") and not low.endswith(".synctex.gz")):
-    stem = re.sub(r"\.(tar\.gz|tgz|tar|zip|gz)$", "", input_path.name, flags=re.I) or "main"
+    stem = re.sub(r"\.(?:tar\.gz|tgz|tar|zip|(?:tex|ltx|latex|pdf)\.gz|gz)$", "", input_path.name, flags=re.I) or "main"
     return unpack_bytes_bundle(input_path.read_bytes(), dest_dir, intake_dir, sanitize_slug(stem))[1]
 
   ext, data, name = input_path.suffix.lower(), input_path.read_bytes(), input_path.name
@@ -761,7 +815,13 @@ def stage_local_input(
 
 def _has_staged_files(src_d: Path, int_d: Path) -> bool:
   return (
-      src_d.is_dir() and any(p.is_file() and p.name.lower() not in BLOCKED_ARCHIVE_METADATA_LOWER for p in src_d.rglob("*"))
+      src_d.is_dir()
+      and any(
+          p.is_file()
+          and p.name.lower() not in BLOCKED_ARCHIVE_METADATA_LOWER
+          and not any(pt.startswith(".") for pt in p.relative_to(src_d).parts)
+          for p in src_d.rglob("*")
+      )
   ) or (int_d.is_dir() and any(p.is_file() for p in int_d.rglob("*")))
 
 
@@ -965,7 +1025,7 @@ def build_attribution_templates(
   src_ref = f"{id_paren}, {abs_url}" if abs_url else id_paren
   doi_ref = f", DOI: https://doi.org/{doi}" if doi else ""
   legal_part = f" (see {legalcode_url})" if has_legal else ""
-  target = readme_rel or f"Papers/{slug}/README.md"
+  target = readme_rel or "README.md"
   lead = f'Adapted (AI-generated Lean 4 formalization) from: {c_authors}, "{c_title}", {src_ref}{doi_ref}.'
   if req_attr:
     lic_lbl = f"{label} (ShareAlike)" if req_sa else label
@@ -1058,7 +1118,7 @@ def _finalize_staged_manifest(
     )
 
   is_dot = standalone or dest_dir.name == ".source"
-  readme_rel = "README.md" if is_dot else f"Papers/{slug}/README.md"
+  readme_rel = "README.md"
   base_id = (meta.arxiv_id if meta else "") or strip_arxiv_version(effective_arxiv_id)
   staged_ver = (meta.staged_version if meta else "") or extract_arxiv_version(effective_arxiv_id)
   latest_ver = (meta.latest_version if meta else "").lower()
@@ -1236,11 +1296,29 @@ def main(argv: list[str] | None = None) -> int:
     ), inferred_id)
 
   eff_arxiv_id = (
-      meta.arxiv_id if (meta and meta.source_category in ("journals", "books", "other") and not args.arxiv)
+      meta.arxiv_id if (
+          meta
+          and meta.source_category in (
+              "journals",
+              "books",
+              "other",
+          )
+          and not args.arxiv
+      )
       else (inferred_id or (meta.arxiv_id if meta else ""))
   )
   ver_pin = extract_arxiv_version(fetch_id) if args.arxiv else ""
-  prev_ver = meta.staged_version if meta else ""
+  if ver_pin and not re.fullmatch(r"v[1-9]\d*", ver_pin, flags=re.I):
+    print(f"ERROR: Invalid arXiv version {ver_pin!r} in {args.arxiv!r} (expected `v<N>` with N >= 1).", file=sys.stderr)
+    return 2
+  marker_ver = ""
+  if (ver_marker := dest_dir / ".arxiv_version").is_file():
+    cand = ver_marker.read_text(encoding="utf-8", errors="replace").strip().lower()
+    if re.fullmatch(r"v[1-9]\d*", cand):
+      marker_ver = cand
+  if meta and not meta.staged_version and marker_ver and not (args.force and not offline):
+    meta = dataclasses.replace(meta, staged_version=marker_ver)
+  prev_ver = (meta.staged_version if meta else "") or marker_ver
   fetched_remote = False
 
   if eff_arxiv_id and not offline and (
@@ -1282,6 +1360,19 @@ def main(argv: list[str] | None = None) -> int:
           file=sys.stderr,
       )
       return 2
+    dl_ver = extract_arxiv_version(dl_id) or (
+        meta.latest_version.lower()
+        if meta and re.fullmatch(r"v[1-9]\d*", meta.latest_version or "", flags=re.I)
+        else ""
+    )
+    if not dl_ver or not re.fullmatch(r"v[1-9]\d*", dl_ver, flags=re.I):
+      print(
+          f"ERROR: Could not determine verified arXiv version (`v<N>`) for `{strip_arxiv_version(dl_id)}`; "
+          f"pass an explicit version such as `--arxiv {strip_arxiv_version(dl_id)}v1`.",
+          file=sys.stderr,
+      )
+      return 2
+    dl_id = f"{strip_arxiv_version(dl_id)}{dl_ver.lower()}"
     raw_bundle = download_arxiv_eprint(dl_id)
 
   if (args.force or stale_refresh) and not offline:
@@ -1292,8 +1383,11 @@ def main(argv: list[str] | None = None) -> int:
   intake_files: list[str] = []
   if raw_bundle is not None:
     intake_files.extend(unpack_bytes_bundle(raw_bundle, dest_dir, intake_dir)[1])
-    if meta and (rver := extract_arxiv_version(dl_id) or meta.latest_version) and meta.staged_version != rver:
-      meta = dataclasses.replace(meta, staged_version=rver)
+    if meta and (rver := extract_arxiv_version(dl_id) or meta.latest_version):
+      if meta.staged_version != rver:
+        meta = dataclasses.replace(meta, staged_version=rver)
+      if dest_dir.is_dir() and re.fullmatch(r"v[1-9]\d*", rver, flags=re.I):
+        safe_write_bytes(dest_dir, ".arxiv_version", f"{rver.lower()}\n".encode("utf-8"))
 
   for raw_in in args.input:
     intake_files.extend(stage_local_input(Path(raw_in).expanduser(), dest_dir, intake_dir, args.wrap_tex, args.title))

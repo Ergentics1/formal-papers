@@ -926,8 +926,7 @@ theorem isConvexSet_Icc_pathGraph (n : ℕ) (a b : Fin n) :
   rw [isConvexSet_iff_edist_add_edist]
   intro u v hu hv _ z hsum
   simp only [edist_pathGraph] at hsum
-  have hnat : Int.natAbs ((u.val : ℤ) - z.val) + Int.natAbs ((z.val : ℤ) - v.val) =
-      Int.natAbs ((u.val : ℤ) - v.val) := by
+  have hnat : ((z : ℕ) - u + (u - z)) + ((v : ℕ) - z + (z - v)) = (v : ℕ) - u + (u - v) := by
     exact_mod_cast hsum
   rcases hu with ⟨hau, hub⟩
   rcases hv with ⟨hav, hbv⟩
@@ -949,14 +948,14 @@ theorem edist_pathGraph_cycleGraph_add {m s : ℕ} (hs : 0 < s) (hm : m ≤ s / 
     (pathGraph m).edist u v =
       (cycleGraph s).edist (off + Fin.castLE (hm.trans (by omega)) u)
         (off + Fin.castLE (hm.trans (by omega)) v) := by
-  rw [edist_pathGraph, edist_cycleGraph]
+  rw [edist_pathGraph, edist_cycleGraph_eq_min]
   congr 1
   have : NeZero s := ⟨hs.ne'⟩
   let u' : Fin s := Fin.castLE (hm.trans (by omega)) u
   let v' : Fin s := Fin.castLE (hm.trans (by omega)) v
   have hsub1 : (off + u') - (off + v') = u' - v' := add_sub_add_left_eq_sub u' v' off
   have hsub2 : (off + v') - (off + u') = v' - u' := add_sub_add_left_eq_sub v' u' off
-  change Int.natAbs ((u.val : ℤ) - v.val) =
+  change (v : ℕ) - u + (u - v) =
       min ((off + u') - (off + v')).val ((off + v') - (off + u')).val
   rw [hsub1, hsub2]
   have hu_val : u'.val = u.val := rfl

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.Semigroup.GreenRelations
+public import PaperLib.SetTheory.Descriptive.EOne
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.SetTheory.Cardinal.Basic
@@ -27,7 +28,8 @@ separation witnesses:
    homomorphisms and surjective images, and invariance under `MulEquiv`, `MulOpposite`, and binary
    products.
 3. **Kernel transversals, collapse cardinal, and range-deficiency cardinal (`Setoid`,
-   `Function`)**: `Setoid.IsTransversal`, characterization via `Set.BijOn (Quotient.mk r)`,
+   `Function`)**: characterizations of `Setoid.IsTransversal` (imported from
+   `PaperLib.SetTheory.Descriptive.EOne`) via `Set.BijOn (Quotient.mk r)`,
    canonical transversal `Set.range Quotient.out`, invariance of complement cardinalities across
    transversals (`Setoid.IsTransversal.cardinal_compl_eq`), `Function.collapseCard`,
    `Function.deficitCard`, transversal criterion for `f ∘ g ∘ f = f`, equality on finite equipotent
@@ -52,7 +54,7 @@ separation witnesses:
   `Monoid.isUnitRegularElem_prod_iff`, `Monoid.IsUnitRegular`, `Monoid.IsUnitRegular.isRegular`,
   `Monoid.IsUnitRegular.of_surjective`, `MulEquiv.isUnitRegular_iff`,
   `Monoid.isUnitRegular_op_iff`, `Monoid.isUnitRegular_prod_iff`, `Group.isUnitRegular`.
-- `Setoid.IsTransversal`, `Setoid.isTransversal_iff_existsUnique_rel`,
+- `Setoid.isTransversal_iff_existsUnique_rel`,
   `Setoid.isTransversal_iff_bijOn_mk`, `Setoid.isTransversal_range_out`,
   `Setoid.IsTransversal.cardinal_compl_eq`, `Function.collapseCard`,
   `Function.collapseCard_eq_cardinal_compl`, `Function.deficitCard`,
@@ -301,24 +303,11 @@ namespace Setoid
 
 section Transversal
 
-/-- A subset $T \subseteq X$ is a *transversal* of an equivalence relation $r$ on $X$ if every
-equivalence class $c \in r.\mathrm{classes}$ intersects $T$ in a unique element. -/
-def IsTransversal {X : Type*} (r : Setoid X) (T : Set X) : Prop :=
-  ∀ c ∈ r.classes, ∃! x : X, x ∈ c ∧ x ∈ T
-
-/-- Definitional unfolding of `Setoid.IsTransversal`. -/
-lemma isTransversal_def {X : Type*} (r : Setoid X) (T : Set X) :
-    r.IsTransversal T = ∀ c ∈ r.classes, ∃! x : X, x ∈ c ∧ x ∈ T := rfl
-
-/-- Characterization of `Setoid.IsTransversal`. -/
-@[simp, grind =]
-theorem isTransversal_iff {X : Type*} {r : Setoid X} {T : Set X} :
-    r.IsTransversal T ↔ ∀ c ∈ r.classes, ∃! x : X, x ∈ c ∧ x ∈ T := Iff.rfl
-
 /-- Elementwise relational characterization of `Setoid.IsTransversal`. -/
 theorem isTransversal_iff_existsUnique_rel {X : Type*} {r : Setoid X} {T : Set X} :
     r.IsTransversal T ↔ ∀ y : X, ∃! x : X, r x y ∧ x ∈ T :=
-  ⟨fun h y ↦ h {x : X | r x y} (r.mem_classes y), fun h _ ⟨y, hy⟩ ↦ hy ▸ h y⟩
+  forall_congr' fun _ ↦ existsUnique_congr fun _ ↦
+    ⟨fun ⟨hxT, hyx⟩ ↦ ⟨r.symm hyx, hxT⟩, fun ⟨hxy, hxT⟩ ↦ ⟨hxT, r.symm hxy⟩⟩
 
 /-- A subset $T \subseteq X$ is a transversal of $r$ iff `Quotient.mk r` restricts to a bijection
 from $T$ onto `Quotient r`. -/

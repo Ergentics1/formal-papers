@@ -26,7 +26,7 @@ a field `K` (`𝒜 = TauCeti.mvPolynomialIntegerGrade K n`).
 
 ## Main declarations
 
-- `TauCeti.mvPolynomialResidueObj`, `TauCeti.instHasExtGradedModuleCatMvPolynomial`:
+- `TauCeti.mvPolynomialKoszulResidueObj`, `TauCeti.instHasExtGradedModuleCatMvPolynomial`:
   the degree-`0` residue field object `R ⧸ 𝔪` and canonical `HasExt` instance.
 - `TauCeti.IsCastelnuovoMumfordRegular`, `TauCeti.castelnuovoMumfordReg`:
   canonical Castelnuovo–Mumford regularity via `GradedExt` against `R ⧸ 𝔪`, together with
@@ -91,7 +91,7 @@ variable (K : Type u) [Field K] (n : ℕ)
 
 /-- The canonical residue field object `R ⧸ 𝔪` (`R = MvPolynomial (Fin n) K`,
 `𝔪 = Ideal.span (Set.range MvPolynomial.X)`) concentrated in internal degree `0`. -/
-noncomputable abbrev mvPolynomialResidueObj :
+noncomputable abbrev mvPolynomialKoszulResidueObj :
     GradedModuleCat.{u} (mvPolynomialIntegerGrade K n) :=
   koszulQuotientObj (mvPolynomialIntegerGrade K n) (fun _ : Fin n ↦ 1)
     (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K) (X_mem_mvPolynomialIntegerGrade_one K n)
@@ -103,9 +103,10 @@ instance instHasExtGradedModuleCatMvPolynomial :
   CategoryTheory.hasExt_of_enoughProjectives.{u}
     (GradedModuleCat.{u} (mvPolynomialIntegerGrade K n))
 
-/-- The residue field object `mvPolynomialResidueObj K n` is concentrated in internal degree `0`. -/
-theorem mvPolynomialResidueObj_piece_eq_bot {q : ℤ} (hq : q ≠ 0) :
-    (mvPolynomialResidueObj K n).grading.piece q = ⊥ := by
+/-- The residue field object `mvPolynomialKoszulResidueObj K n` is concentrated in internal
+degree `0`. -/
+theorem mvPolynomialKoszulResidueObj_piece_eq_bot {q : ℤ} (hq : q ≠ 0) :
+    (mvPolynomialKoszulResidueObj K n).grading.piece q = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro y hy
   obtain ⟨a, ha, rfl⟩ := (mem_koszulQuotientGrading_piece_iff _ _ _ _).mp hy
@@ -119,22 +120,22 @@ theorem mvPolynomialResidueObj_piece_eq_bot {q : ℤ} (hq : q ≠ 0) :
       exact RingHom.mem_ker.mpr (constantCoeff_eq_zero_of_mem_grade_pos hgt ha)
     exact (Submodule.mem_bot K).mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
 
-/-- The residue field object `mvPolynomialResidueObj K n` is finite-dimensional over `K`. -/
-instance instFiniteMvPolynomialResidueObj : Module.Finite K (mvPolynomialResidueObj K n) :=
+/-- The residue field object `mvPolynomialKoszulResidueObj K n` is finite-dimensional over `K`. -/
+instance instFiniteMvPolynomialResidueObj : Module.Finite K (mvPolynomialKoszulResidueObj K n) :=
   Module.Finite.equiv (mvPolynomialQuotientVarsAlgEquiv K n).toLinearEquiv.symm
 
-/-- The residue field object `mvPolynomialResidueObj K n` has `K`-dimension `1`. -/
-theorem finrank_mvPolynomialResidueObj :
-    Module.finrank K (mvPolynomialResidueObj K n) = 1 := by
+/-- The residue field object `mvPolynomialKoszulResidueObj K n` has `K`-dimension `1`. -/
+theorem finrank_mvPolynomialKoszulResidueObj :
+    Module.finrank K (mvPolynomialKoszulResidueObj K n) = 1 := by
   rw [(mvPolynomialQuotientVarsAlgEquiv K n).toLinearEquiv.finrank_eq, Module.finrank_self]
 
-/-- The degree-`0` piece of `mvPolynomialResidueObj K n` is nonzero (`≠ ⊥`). -/
+/-- The degree-`0` piece of `mvPolynomialKoszulResidueObj K n` is nonzero (`≠ ⊥`). -/
 theorem mvPolynomialResidueObj_piece_zero_ne_bot :
-    (mvPolynomialResidueObj K n).grading.piece 0 ≠ ⊥ := by
-  have : Nontrivial (mvPolynomialResidueObj K n) :=
+    (mvPolynomialKoszulResidueObj K n).grading.piece 0 ≠ ⊥ := by
+  have : Nontrivial (mvPolynomialKoszulResidueObj K n) :=
     (mvPolynomialQuotientVarsAlgEquiv K n).toEquiv.nontrivial
   rw [GradedModuleCat.piece_eq_top_of_concentrated (fun _ hq ↦
-    mvPolynomialResidueObj_piece_eq_bot K n hq)]
+    mvPolynomialKoszulResidueObj_piece_eq_bot K n hq)]
   exact top_ne_bot
 
 end Setup
@@ -214,7 +215,7 @@ def IsCastelnuovoMumfordRegular
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) (r : WithBot ℤ) : Prop :=
   ∀ (i : ℕ) (j : ℤ), r < ((j - i : ℤ) : WithBot ℤ) →
     Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-      M (mvPolynomialResidueObj K n) i j)
+      M (mvPolynomialKoszulResidueObj K n) i j)
 
 /-- Defining equation for `IsCastelnuovoMumfordRegular`. -/
 theorem isCastelnuovoMumfordRegular_def
@@ -222,7 +223,7 @@ theorem isCastelnuovoMumfordRegular_def
     IsCastelnuovoMumfordRegular M r =
       ∀ (i : ℕ) (j : ℤ), r < ((j - i : ℤ) : WithBot ℤ) →
         Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          M (mvPolynomialResidueObj K n) i j) := rfl
+          M (mvPolynomialKoszulResidueObj K n) i j) := rfl
 
 /-- Characterization of `IsCastelnuovoMumfordRegular` via vanishing of `GradedExt`. -/
 @[grind =]
@@ -231,7 +232,7 @@ theorem isCastelnuovoMumfordRegular_iff
     IsCastelnuovoMumfordRegular M r ↔
       ∀ (i : ℕ) (j : ℤ), r < ((j - i : ℤ) : WithBot ℤ) →
         Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          M (mvPolynomialResidueObj K n) i j) := Iff.rfl
+          M (mvPolynomialKoszulResidueObj K n) i j) := Iff.rfl
 
 /-- The **canonical Castelnuovo–Mumford regularity** of a graded `MvPolynomial (Fin n) K`-module
 `M`, defined in `WithTop (WithBot ℤ)` as `sup {j - i | Ext^i(M, (R ⧸ 𝔪){j}) ≠ 0}`. -/
@@ -239,7 +240,7 @@ noncomputable def castelnuovoMumfordReg
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) : WithTop (WithBot ℤ) :=
   sSup ((fun p : ℕ × ℤ ↦ (((p.2 - p.1 : ℤ) : WithBot ℤ) : WithTop (WithBot ℤ))) ''
     {p | ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-      M (mvPolynomialResidueObj K n) p.1 p.2)})
+      M (mvPolynomialKoszulResidueObj K n) p.1 p.2)})
 
 /-- Defining equation for `castelnuovoMumfordReg`. -/
 theorem castelnuovoMumfordReg_def
@@ -247,7 +248,7 @@ theorem castelnuovoMumfordReg_def
     castelnuovoMumfordReg M =
       sSup ((fun p : ℕ × ℤ ↦ (((p.2 - p.1 : ℤ) : WithBot ℤ) : WithTop (WithBot ℤ))) ''
         {p | ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          M (mvPolynomialResidueObj K n) p.1 p.2)}) := rfl
+          M (mvPolynomialKoszulResidueObj K n) p.1 p.2)}) := rfl
 
 /-- `castelnuovoMumfordReg M ≤ r` (`r : WithBot ℤ`) holds if and only if `M` is `r`-regular. -/
 @[simp, grind =]
@@ -265,7 +266,7 @@ theorem castelnuovoMumfordReg_le_coe_iff
 theorem le_castelnuovoMumfordReg_of_not_subsingleton
     {M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)} {i : ℕ} {j : ℤ}
     (h : ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-      M (mvPolynomialResidueObj K n) i j)) :
+      M (mvPolynomialKoszulResidueObj K n) i j)) :
     (((j - i : ℤ) : WithBot ℤ) : WithTop (WithBot ℤ)) ≤ castelnuovoMumfordReg M :=
   le_sSup ⟨(i, j), h, rfl⟩
 
@@ -346,28 +347,30 @@ theorem castelnuovoMumfordReg_eq_of_isMinimal_free
       WithTop.some ((Finset.Iic N).sup fun i ↦
         Finset.univ.sup fun α : I i ↦ ((d i α - i : ℤ) : WithBot ℤ)) := by
   classical
-  have hKconc : ∀ q, q ≠ 0 → (mvPolynomialResidueObj K n).grading.piece q = ⊥ :=
-    fun _ hq ↦ mvPolynomialResidueObj_piece_eq_bot K n hq
+  have hKconc : ∀ q, q ≠ 0 → (mvPolynomialKoszulResidueObj K n).grading.piece q = ⊥ :=
+    fun _ hq ↦ mvPolynomialKoszulResidueObj_piece_eq_bot K n hq
   have hns_iff (i : ℕ) (j : ℤ) :
       ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-          M (mvPolynomialResidueObj K n) i j) ↔ ∃ α : I i, d i α = j := by
-    have hann := ((mvPolynomialResidueObj K n).shiftObj j).positive_smul_top_eq_bot_of_concentrated
+          M (mvPolynomialKoszulResidueObj K n) i j) ↔ ∃ α : I i, d i α = j := by
+    have hann :=
+      ((mvPolynomialKoszulResidueObj K n).shiftObj j).positive_smul_top_eq_bot_of_concentrated
       j fun q hq ↦ (Submodule.eq_bot_iff _).mpr fun y hy ↦ (Submodule.eq_bot_iff _).mp
         (hKconc (q - j) (sub_ne_zero.mpr hq)) y ((GradedModuleCat.mem_shiftObj_piece_iff ..).mp hy)
     have : ∀ α : I i, Module.Finite K
-        (((mvPolynomialResidueObj K n).shiftObj j).grading.piece (d i α)) := fun α ↦
+        (((mvPolynomialKoszulResidueObj K n).shiftObj j).grading.piece (d i α)) := fun α ↦
       Module.Finite.of_injective (Submodule.subtype _) Subtype.val_injective
-    have : Module.Finite K (Ext.{u} M ((mvPolynomialResidueObj K n).shiftObj j) i) :=
+    have : Module.Finite K (Ext.{u} M ((mvPolynomialKoszulResidueObj K n).shiftObj j) i) :=
       Module.Finite.equiv (((GradedModuleCat.freeHomEquiv _).symm.trans
         (Linear.homCongr K (e i).symm (Iso.refl _))).trans (hr.extLinearEquiv hann i))
     have hEq : GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        M (mvPolynomialResidueObj K n) i j ≃ₗ[K]
-        Ext.{u} M ((mvPolynomialResidueObj K n).shiftObj j) i :=
+        M (mvPolynomialKoszulResidueObj K n) i j ≃ₗ[K]
+        Ext.{u} M ((mvPolynomialKoszulResidueObj K n).shiftObj j) i :=
       extLinearEquivOfIso K (Iso.refl M)
         ((GradedModuleCat.shiftPowIso (mvPolynomialIntegerGrade K n) j).app
-          (mvPolynomialResidueObj K n)) i
+          (mvPolynomialKoszulResidueObj K n)) i
     rw [hEq.toEquiv.subsingleton_congr, ← Module.finrank_zero_iff (R := K),
-      hr.finrank_ext_shiftObj_of_iso_free_one (e i) hKconc (finrank_mvPolynomialResidueObj K n) j,
+      hr.finrank_ext_shiftObj_of_iso_free_one (e i) hKconc
+        (finrank_mvPolynomialKoszulResidueObj K n) j,
       Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     simp
   refine le_antisymm (castelnuovoMumfordReg_le_coe_iff.mpr fun i j hlt ↦ by_contra fun hns ↦ ?_)
@@ -396,13 +399,14 @@ section ResidueReg
 
 variable (K : Type u) [Field K] (n : ℕ)
 
-/-- The residue field object `mvPolynomialResidueObj K n` has Castelnuovo–Mumford regularity `0`. -/
+/-- The residue field object `mvPolynomialKoszulResidueObj K n` has Castelnuovo–Mumford
+regularity `0`. -/
 @[simp]
 theorem castelnuovoMumfordReg_residue :
-    castelnuovoMumfordReg (mvPolynomialResidueObj K n) =
+    castelnuovoMumfordReg (mvPolynomialKoszulResidueObj K n) =
       (((0 : ℤ) : WithBot ℤ) : WithTop (WithBot ℤ)) := by
   have he (i : ℕ) : (mvPolynomialKoszulResolution K n).termObj
-        (M := mvPolynomialResidueObj K n) i ≅
+        (M := mvPolynomialKoszulResidueObj K n) i ≅
       GradedModuleCat.free (mvPolynomialIntegerGrade K n)
         (fun _ : ULift.{u} (Set.powersetCard (Fin n) i) ↦ (i : ℤ)) :=
     mvPolynomialKoszulTermIsoFree K n i ≪≫
@@ -435,7 +439,7 @@ variable {K : Type u} [Field K] {n : ℕ}
 private noncomputable def residueShiftHomOfTopDeg
     {M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)} {d₀ : ℤ}
     (htop : ∀ q > d₀, M.grading.piece q = ⊥) (x : M) (hx : x ∈ M.grading.piece d₀) :
-    (mvPolynomialResidueObj K n).shiftObj d₀ ⟶ M := by
+    (mvPolynomialKoszulResidueObj K n).shiftObj d₀ ⟶ M := by
   let R := MvPolynomial (Fin n) K
   let 𝔪 : Ideal R := Ideal.span (Set.range (MvPolynomial.X : Fin n → R))
   have hker : 𝔪 ≤ LinearMap.ker (LinearMap.toSpanSingleton R M x) := by
@@ -449,7 +453,7 @@ private noncomputable def residueShiftHomOfTopDeg
   · subst hp; obtain ⟨a, ha, rfl⟩ := (mem_koszulQuotientGrading_piece_iff _ _ _ _).mp hy
     change a • x ∈ M.grading.piece p
     simpa [sub_self] using SetLike.GradedSMul.smul_mem ha hx
-  · rw [mvPolynomialResidueObj_piece_eq_bot K n (sub_ne_zero.mpr hp)] at hy
+  · rw [mvPolynomialKoszulResidueObj_piece_eq_bot K n (sub_ne_zero.mpr hp)] at hy
     rw [show y = 0 from hy, map_zero]; exact Submodule.zero_mem _
 
 private theorem mono_residueShiftHomOfTopDeg
@@ -466,14 +470,14 @@ private theorem mono_residueShiftHomOfTopDeg
     change (1 : MvPolynomial (Fin n) K) • x = 0 at h1
     exact hx0 (by rwa [one_smul] at h1)
   have hbotK := Submodule.finrank_eq_zero.mp (Nat.lt_one_iff.mp
-    ((finrank_mvPolynomialResidueObj K n) ▸ Submodule.finrank_lt hne))
+    ((finrank_mvPolynomialKoszulResidueObj K n) ▸ Submodule.finrank_lt hne))
   ext y; exact SetLike.ext_iff.mp hbotK y
 
 /-- Every finite-dimensional simple graded `MvPolynomial (Fin n) K`-module is isomorphic to a
-grading shift `(mvPolynomialResidueObj K n).shiftObj d` of the residue field. -/
+grading shift `(mvPolynomialKoszulResidueObj K n).shiftObj d` of the residue field. -/
 theorem exists_iso_residueObj_shiftObj_of_simple
     (S : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) [Module.Finite K S] [Simple S] :
-    ∃ d : ℤ, Nonempty (S ≅ (mvPolynomialResidueObj K n).shiftObj d) := by
+    ∃ d : ℤ, Nonempty (S ≅ (mvPolynomialKoszulResidueObj K n).shiftObj d) := by
   classical
   have hne : S.grading.finite_piece_ne_bot.toFinset.Nonempty := by
     by_contra hempty; rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -504,16 +508,16 @@ theorem exists_iso_residueObj_shiftObj_of_simple
   exact ⟨d₀, ⟨(asIso φ).symm⟩⟩
 
 /-- Every finite-dimensional graded `MvPolynomial (Fin n) K`-module has vanishing `GradedExt`
-against `mvPolynomialResidueObj K n` in all homological degrees `i > n`. -/
+against `mvPolynomialKoszulResidueObj K n` in all homological degrees `i > n`. -/
 theorem ext_eq_zero_of_gt_of_finite
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) [Module.Finite K M] :
     ∀ i > n, ∀ j : ℤ,
       Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        M (mvPolynomialResidueObj K n) i j) := by
+        M (mvPolynomialKoszulResidueObj K n) i j) := by
   let P : ObjectProperty (GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) :=
     fun X ↦ ∀ i > n, ∀ j : ℤ,
       Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        X (mvPolynomialResidueObj K n) i j)
+        X (mvPolynomialKoszulResidueObj K n) i j)
   change P M
   refine GradedModuleCat.finite_induction M P
     (fun _ hX i _ _ ↦ subsingleton_ext_of_isZero_left hX _ i)
@@ -527,15 +531,16 @@ theorem ext_eq_zero_of_gt_of_finite
       (mvPolynomialIntegerGrade K n) (fun _ ↦ 1) MvPolynomial.X
       (X_mem_mvPolynomialIntegerGrade_one K n) (isWeaklyRegular_mvPolynomial_X K n) hi
     let Y := ((GradedModuleCat.shift (mvPolynomialIntegerGrade K n)) ^ (j - d)).functor.obj
-      (mvPolynomialResidueObj K n)
-    have : Subsingleton (r.termObj (M := mvPolynomialResidueObj K n) i ⟶ Y) :=
+      (mvPolynomialKoszulResidueObj K n)
+    have : Subsingleton (r.termObj (M := mvPolynomialKoszulResidueObj K n) i ⟶ Y) :=
       subsingleton_of_forall_eq 0 fun f ↦ GradedModuleCat.hom_ext (LinearMap.ext fun y ↦ by
         rw [hsubX.elim y 0, map_zero, GradedModuleCat.hom_zero, LinearMap.zero_apply])
-    have : Subsingleton ((r.toProjectiveResolution (M := mvPolynomialResidueObj K n)).complex.X i ⟶
-        Y) := ((r.toProjectiveResolutionXIso (M := mvPolynomialResidueObj K n) i).homCongr
+    have : Subsingleton
+        ((r.toProjectiveResolution (M := mvPolynomialKoszulResidueObj K n)).complex.X i ⟶ Y) :=
+      ((r.toProjectiveResolutionXIso (M := mvPolynomialKoszulResidueObj K n) i).homCongr
         (Iso.refl Y)).injective.subsingleton
     exact (r.toProjectiveResolution
-      (M := mvPolynomialResidueObj K n)).subsingleton_ext_of_subsingleton_hom i
+      (M := mvPolynomialKoszulResidueObj K n)).subsingleton_ext_of_subsingleton_hom i
   · have := h₁ i hi j; have := h₃ i hi j
     exact subsingleton_of_exact (exact_precomp hS _ i)
 
@@ -546,7 +551,7 @@ theorem not_subsingleton_gradedExt_top_of_finite
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) [Module.Finite K M]
     {d₀ : ℤ} (hd₀ : M.grading.piece d₀ ≠ ⊥) (htop : ∀ q > d₀, M.grading.piece q = ⊥) :
     ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-      M (mvPolynomialResidueObj K n) n (d₀ + n)) := by
+      M (mvPolynomialKoszulResidueObj K n) n (d₀ + n)) := by
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hd₀
   let φ := residueShiftHomOfTopDeg htop x hx
   have : Mono φ := mono_residueShiftHomOfTopDeg htop hx hx0
@@ -557,19 +562,21 @@ theorem not_subsingleton_gradedExt_top_of_finite
   have hQ := ext_eq_zero_of_gt_of_finite (GradedModuleCat.cokernelObj φ) (n + 1)
     (Nat.lt_succ_self n) (d₀ + n)
   have hKns : ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-      ((mvPolynomialResidueObj K n).shiftObj d₀) (mvPolynomialResidueObj K n) n (d₀ + n)) := by
-    have hEq := (gradedExtShiftObjAddEquiv (mvPolynomialResidueObj K n)
-      (mvPolynomialResidueObj K n) d₀ n (d₀ + n)).trans
+      ((mvPolynomialKoszulResidueObj K n).shiftObj d₀)
+      (mvPolynomialKoszulResidueObj K n) n (d₀ + n)) := by
+    have hEq := (gradedExtShiftObjAddEquiv (mvPolynomialKoszulResidueObj K n)
+      (mvPolynomialKoszulResidueObj K n) d₀ n (d₀ + n)).trans
       (extAddEquivOfIso (Iso.refl _)
         ((GradedModuleCat.shiftPowIso (mvPolynomialIntegerGrade K n) ((d₀ + n) - d₀)).app
-          (mvPolynomialResidueObj K n)) n)
+          (mvPolynomialKoszulResidueObj K n)) n)
     intro hsub
-    have : Subsingleton (Ext.{u} (mvPolynomialResidueObj K n)
-        ((mvPolynomialResidueObj K n).shiftObj ((d₀ + n) - d₀)) n) :=
+    have : Subsingleton (Ext.{u} (mvPolynomialKoszulResidueObj K n)
+        ((mvPolynomialKoszulResidueObj K n).shiftObj ((d₀ + n) - d₀)) n) :=
       hEq.toEquiv.subsingleton_congr.mp hsub
     have hdim := (isMinimal_mvPolynomialKoszulResolution K n).finrank_ext_shiftObj_of_iso_free_one
-      (mvPolynomialKoszulTermIsoFree K n n) (fun _ hq ↦ mvPolynomialResidueObj_piece_eq_bot K n hq)
-      (finrank_mvPolynomialResidueObj K n) ((d₀ + n) - d₀)
+      (mvPolynomialKoszulTermIsoFree K n n)
+      (fun _ hq ↦ mvPolynomialKoszulResidueObj_piece_eq_bot K n hq)
+      (finrank_mvPolynomialKoszulResidueObj K n) ((d₀ + n) - d₀)
     rw [Module.finrank_zero_of_subsingleton (R := K)] at hdim
     have hfilt : (Finset.univ.filter fun _ : Set.powersetCard (Fin n) n ↦
         (n : ℤ) = (d₀ + n) - d₀) = Finset.univ := by ext s; simp
@@ -700,12 +707,12 @@ theorem castelnuovoMumfordReg_le_max_of_shortExact₃
         (castelnuovoMumfordReg_le_coe_iff.mp h₂.le) i j hlt
 
 /-- Every nonzero bounded-below graded `MvPolynomial (Fin n) K`-module admits a nonzero graded
-morphism into a shift of `mvPolynomialResidueObj K n` at its minimal nonzero degree. -/
+morphism into a shift of `mvPolynomialKoszulResidueObj K n` at its minimal nonzero degree. -/
 theorem exists_hom_residueObj_ne_zero_of_boundedBelow
     (M : GradedModuleCat.{u} (mvPolynomialIntegerGrade K n)) (b : ℤ)
     (hb : ∀ p < b, M.grading.piece p = ⊥) (hM : ¬ Subsingleton M) :
     ∃ p₀ : ℤ, b ≤ p₀ ∧ M.grading.piece p₀ ≠ ⊥ ∧ (∀ q < p₀, M.grading.piece q = ⊥) ∧
-      ∃ φ : M ⟶ (mvPolynomialResidueObj K n).shiftObj p₀, φ ≠ 0 := by
+      ∃ φ : M ⟶ (mvPolynomialKoszulResidueObj K n).shiftObj p₀, φ ≠ 0 := by
   classical
   have hex : ∃ m : ℕ, M.grading.piece (b + m) ≠ ⊥ := by
     by_contra h; push Not at h; apply hM
@@ -732,7 +739,7 @@ theorem exists_hom_residueObj_ne_zero_of_boundedBelow
       (LinearEquiv.toSpanNonzeroSingleton K _ _ hv').injective (by simp)
     simp [ℓ, Submodule.projectionOnto_apply_left hU ⟨⟨v, hv⟩, Submodule.mem_span_singleton_self _⟩,
       h1]
-  let ψ : M →ₗ[K] mvPolynomialResidueObj K n :=
+  let ψ : M →ₗ[K] mvPolynomialKoszulResidueObj K n :=
     (mvPolynomialQuotientVarsAlgEquiv K n).symm.toLinearMap.comp (ℓ.comp
       ((DirectSum.component K ℤ (fun p ↦ M.grading.piece p) p₀).comp
         (DirectSum.decomposeLinearEquiv M.grading.piece).toLinearMap))
@@ -770,13 +777,13 @@ theorem exists_hom_residueObj_ne_zero_of_boundedBelow
                 (SetLike.GradedSMul.smul_mem ha hx) hq)
         rw [hrhs]; change (mvPolynomialQuotientVarsAlgEquiv K n).symm
           (ℓ (DirectSum.decompose M.grading.piece (a • x) p₀)) = 0; simp [hlhs]
-  let φ : M ⟶ (mvPolynomialResidueObj K n).shiftObj p₀ :=
+  let φ : M ⟶ (mvPolynomialKoszulResidueObj K n).shiftObj p₀ :=
     GradedModuleCat.ofHom ⟨⟨ψ, ψ.map_add⟩, hψ_smul⟩
       (LinearMap.isHomogeneous_def.mpr fun p y hy ↦ by
         rw [add_zero, GradedModuleCat.mem_shiftObj_piece_iff]
         by_cases hp : p = p₀
         · subst hp; rw [sub_self, GradedModuleCat.piece_eq_top_of_concentrated
-            (fun _ hq ↦ mvPolynomialResidueObj_piece_eq_bot K n hq)]; exact Submodule.mem_top
+            (fun _ hq ↦ mvPolynomialKoszulResidueObj_piece_eq_bot K n hq)]; exact Submodule.mem_top
         · change (mvPolynomialQuotientVarsAlgEquiv K n).symm
             (ℓ (DirectSum.decompose M.grading.piece y p₀)) ∈ _
           rw [show DirectSum.decompose M.grading.piece y p₀ = 0 from
@@ -812,32 +819,32 @@ theorem castelnuovoMumfordReg_regular :
       have hj : 0 < j := by rw [Nat.cast_zero, sub_zero, WithBot.coe_lt_coe] at hlt; exact hlt
       have hEq := (Ext.linearEquiv₀ (R := K)).trans
         ((GradedModuleCat.homShiftPowEquiv (mvPolynomialIntegerGrade K n) R_obj
-          (mvPolynomialResidueObj K n) j).trans
+          (mvPolynomialKoszulResidueObj K n) j).trans
           ((Linear.homCongr K ((GradedModuleCat.shiftFunctorZeroIso _).app R_obj).symm
             (Iso.refl _)).trans (GradedModuleCat.regularShiftHomEquiv
-              ((mvPolynomialResidueObj K n).shiftObj j) 0)))
+              ((mvPolynomialKoszulResidueObj K n).shiftObj j) 0)))
       refine hEq.toEquiv.subsingleton_congr.mpr ?_
-      have hpiece : ((mvPolynomialResidueObj K n).shiftObj j).grading.piece 0 = ⊥ :=
+      have hpiece : ((mvPolynomialKoszulResidueObj K n).shiftObj j).grading.piece 0 = ⊥ :=
         (Submodule.eq_bot_iff _).mpr fun y hy ↦ (Submodule.eq_bot_iff _).mp
-          (mvPolynomialResidueObj_piece_eq_bot K n (neg_ne_zero.mpr hj.ne')) y
+          (mvPolynomialKoszulResidueObj_piece_eq_bot K n (neg_ne_zero.mpr hj.ne')) y
           (by simpa [GradedModuleCat.mem_shiftObj_piece_iff] using hy)
       rw [hpiece]; infer_instance
   · have hns : ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        R_obj (mvPolynomialResidueObj K n) 0 0) := by
+        R_obj (mvPolynomialKoszulResidueObj K n) 0 0) := by
       have hEq := (Ext.linearEquiv₀ (R := K)).trans
         (GradedModuleCat.homShiftPowEquiv (mvPolynomialIntegerGrade K n) R_obj
-          (mvPolynomialResidueObj K n) 0)
+          (mvPolynomialKoszulResidueObj K n) 0)
       intro hsub
-      let π : R_obj ⟶ (mvPolynomialResidueObj K n).shiftObj 0 :=
+      let π : R_obj ⟶ (mvPolynomialKoszulResidueObj K n).shiftObj 0 :=
         GradedModuleCat.ofHom (Ideal.Quotient.mkₐ (MvPolynomial (Fin n) K) _).toLinearMap
           (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
             rw [InternalGrading.ofDecomposition_piece] at ha
             rw [add_zero, GradedModuleCat.mem_shiftObj_piece_iff, sub_zero,
               mem_koszulQuotientGrading_piece_iff]
             exact ⟨a, ha, rfl⟩)
-      have h1 : (1 : mvPolynomialResidueObj K n) = 0 := LinearMap.congr_fun
+      have h1 : (1 : mvPolynomialKoszulResidueObj K n) = 0 := LinearMap.congr_fun
         (congrArg GradedModuleCat.Hom.hom ((hEq.toEquiv.subsingleton_congr.mp hsub).elim π 0)) 1
-      have : Nontrivial (mvPolynomialResidueObj K n) :=
+      have : Nontrivial (mvPolynomialKoszulResidueObj K n) :=
         (mvPolynomialQuotientVarsAlgEquiv K n).toEquiv.nontrivial
       exact one_ne_zero h1
     simpa using le_castelnuovoMumfordReg_of_not_subsingleton hns
@@ -1000,22 +1007,22 @@ theorem castelnuovoMumfordReg_eq_quotient_add_one
   have h0_le_quot : (((0 : ℤ) : WithBot ℤ) : WithTop (WithBot ℤ)) ≤
       TauCeti.castelnuovoMumfordReg (Ideal.quotientObj I hI) := by
     have hns : ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
-        (Ideal.quotientObj I hI) (mvPolynomialResidueObj K n) 0 0) := by
+        (Ideal.quotientObj I hI) (mvPolynomialKoszulResidueObj K n) 0 0) := by
       have hEq := (Ext.linearEquiv₀ (R := K)).trans
         (GradedModuleCat.homShiftPowEquiv (mvPolynomialIntegerGrade K n) (Ideal.quotientObj I hI)
-          (mvPolynomialResidueObj K n) 0)
+          (mvPolynomialKoszulResidueObj K n) 0)
       intro hsub
-      let π : Ideal.quotientObj I hI ⟶ (mvPolynomialResidueObj K n).shiftObj 0 :=
+      let π : Ideal.quotientObj I hI ⟶ (mvPolynomialKoszulResidueObj K n).shiftObj 0 :=
         GradedModuleCat.ofHom (Submodule.factor hle_m)
           (LinearMap.isHomogeneous_def.mpr fun p y hy ↦ by
             rw [add_zero, GradedModuleCat.mem_shiftObj_piece_iff, sub_zero,
               mem_koszulQuotientGrading_piece_iff]
             obtain ⟨a, ha, rfl⟩ := (mem_quotientObj_piece_iff I hI).mp hy
             exact ⟨a, ha, rfl⟩)
-      have h1 : (1 : mvPolynomialResidueObj K n) = 0 := LinearMap.congr_fun
+      have h1 : (1 : mvPolynomialKoszulResidueObj K n) = 0 := LinearMap.congr_fun
         (congrArg GradedModuleCat.Hom.hom ((hEq.toEquiv.subsingleton_congr.mp hsub).elim π 0))
         (Ideal.Quotient.mk I 1)
-      have : Nontrivial (mvPolynomialResidueObj K n) :=
+      have : Nontrivial (mvPolynomialKoszulResidueObj K n) :=
         (mvPolynomialQuotientVarsAlgEquiv K n).toEquiv.nontrivial
       exact one_ne_zero h1
     simpa using le_castelnuovoMumfordReg_of_not_subsingleton hns
@@ -1039,7 +1046,7 @@ theorem castelnuovoMumfordReg_eq_quotient_add_one
       exists_hom_residueObj_ne_zero_of_boundedBelow _ 1 hbelow hnsub
     have hns : ¬ Subsingleton (GradedExt.{u} (GradedModuleCat.shift (mvPolynomialIntegerGrade K n))
         (GradedModuleCat.ofIdeal (mvPolynomialIntegerGrade K n) I hI)
-        (mvPolynomialResidueObj K n) 0 p₀) := fun hsub ↦
+        (mvPolynomialKoszulResidueObj K n) 0 p₀) := fun hsub ↦
       hφ0 ((((Ext.linearEquiv₀ (R := K)).trans (GradedModuleCat.homShiftPowEquiv _ _ _ p₀)).toEquiv
         |>.subsingleton_congr.mp hsub).elim φ 0)
     have hle := le_castelnuovoMumfordReg_of_not_subsingleton hns
@@ -1085,7 +1092,7 @@ theorem castelnuovoMumfordReg_span_X (hn : 0 < n) :
       RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := Fin n) (R := K)) ▸ h1)
     rwa [map_one] at hc
   rw [castelnuovoMumfordReg_eq_quotient_add_one 𝔪 h𝔪 hbot htop]
-  have hiso : Ideal.quotientObj 𝔪 h𝔪 ≅ mvPolynomialResidueObj K n :=
+  have hiso : Ideal.quotientObj 𝔪 h𝔪 ≅ mvPolynomialKoszulResidueObj K n :=
     GradedModuleCat.isoMk (LinearEquiv.refl _ _) fun p y ↦ by
       rw [mem_quotientObj_piece_iff, mem_koszulQuotientGrading_piece_iff]; rfl
   rw [castelnuovoMumfordReg_eq_of_iso hiso, castelnuovoMumfordReg_residue]; rfl

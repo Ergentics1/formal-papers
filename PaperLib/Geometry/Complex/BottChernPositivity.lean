@@ -31,7 +31,7 @@ nonnegativity of curvature matrices, Griffiths tensor positivity, and quotient c
 
 ## Main declarations
 
-- `TauCeti.wedgeC`, `TauCeti.castForm`, `TauCeti.constForm`, `TauCeti.conjForm`,
+- `TauCeti.wedgeC`, `TauCeti.castFormC`, `TauCeti.constForm`, `TauCeti.conjForm`,
   `TauCeti.wedgeTwoProd`: pointwise complex alternating exterior algebra.
 - `TauCeti.interleaveJ`, `TauCeti.IsWeaklyNonnegPPForm`, `TauCeti.strongPPAtom`,
   `TauCeti.IsStrongNonnegPPForm`, `TauCeti.GradedEvenForm`, `TauCeti.strongNonnegEvenSubsemiring`.
@@ -125,61 +125,64 @@ theorem isOfType_wedgeC {J : V →L[ℝ] V} {k l p q p' q' : ℕ} {φ : V [⋀^F
     (wedgeC φ ψ).IsOfType J (p + p') (q + q') :=
   hφ.pairedWedge (fun c a b ↦ by simp [mul_assoc]) (fun c a b ↦ by simp; ring) hψ
 /-- Reindex a continuous alternating `ℂ`-valued `k`-form across a degree equality `h : k = l`. -/
-def castForm {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ) : V [⋀^Fin l]→L[ℝ] ℂ where
+def castFormC {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ) : V [⋀^Fin l]→L[ℝ] ℂ where
   toAlternatingMap := φ.toAlternatingMap.domDomCongr (finCongr h)
   cont := φ.cont.comp (continuous_pi fun i ↦ continuous_apply (Fin.cast h i))
-/-- Definitional formula for `TauCeti.castForm`. -/
-theorem castForm_def {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
-    castForm h φ =
+/-- Definitional formula for `TauCeti.castFormC`. -/
+theorem castFormC_def {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
+    castFormC h φ =
       { toAlternatingMap := φ.toAlternatingMap.domDomCongr (finCongr h)
         cont := φ.cont.comp (continuous_pi fun i ↦ continuous_apply (Fin.cast h i)) } := rfl
-@[simp, grind =] theorem castForm_apply {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ)
-    (v : Fin l → V) : castForm h φ v = φ (v ∘ Fin.cast h) := rfl
-@[simp] theorem castForm_refl {k : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) : castForm rfl φ = φ := by ext; rfl
-@[simp] theorem castForm_castForm {k l m : ℕ} (h₁ : k = l) (h₂ : l = m) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
-    castForm h₂ (castForm h₁ φ) = castForm (h₁.trans h₂) φ := by subst h₁; subst h₂; rfl
-@[simp] theorem castForm_zero {k l : ℕ} (h : k = l) : castForm h (0 : V [⋀^Fin k]→L[ℝ] ℂ) = 0 := by
+@[simp, grind =] theorem castFormC_apply {k l : ℕ} (h : k = l) (φ : V [⋀^Fin k]→L[ℝ] ℂ)
+    (v : Fin l → V) : castFormC h φ v = φ (v ∘ Fin.cast h) := rfl
+@[simp] theorem castFormC_refl {k : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) : castFormC rfl φ = φ := by ext; rfl
+@[simp] theorem castFormC_castFormC {k l m : ℕ} (h₁ : k = l) (h₂ : l = m) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
+    castFormC h₂ (castFormC h₁ φ) = castFormC (h₁.trans h₂) φ := by subst h₁; subst h₂; rfl
+@[simp] theorem castFormC_zero {k l : ℕ} (h : k = l) :
+    castFormC h (0 : V [⋀^Fin k]→L[ℝ] ℂ) = 0 := by
   ext; rfl
-@[simp] theorem castForm_add {k l : ℕ} (h : k = l) (φ ψ : V [⋀^Fin k]→L[ℝ] ℂ) :
-    castForm h (φ + ψ) = castForm h φ + castForm h ψ := by ext; rfl
-@[simp] theorem castForm_smul {k l : ℕ} (h : k = l) (c : ℂ) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
-    castForm h (c • φ) = c • castForm h φ := by ext; rfl
-@[simp] theorem castForm_real_smul {k l : ℕ} (h : k = l) (c : ℝ) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
-    castForm h (c • φ) = c • castForm h φ := by ext; rfl
-private theorem castForm_sum {k l : ℕ} {ι : Type*} (h : k = l) (s : Finset ι)
-    (φ : ι → V [⋀^Fin k]→L[ℝ] ℂ) : castForm h (∑ i ∈ s, φ i) = ∑ i ∈ s, castForm h (φ i) := by
-  ext v; simp [castForm_apply]
-private theorem castForm_wedgeC_left {k k' l : ℕ} (h : k = k') (φ : V [⋀^Fin k]→L[ℝ] ℂ)
-    (ψ : V [⋀^Fin l]→L[ℝ] ℂ) : wedgeC (castForm h φ) ψ = castForm (by omega) (wedgeC φ ψ) := by
+@[simp] theorem castFormC_add {k l : ℕ} (h : k = l) (φ ψ : V [⋀^Fin k]→L[ℝ] ℂ) :
+    castFormC h (φ + ψ) = castFormC h φ + castFormC h ψ := by ext; rfl
+@[simp] theorem castFormC_smul {k l : ℕ} (h : k = l) (c : ℂ) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
+    castFormC h (c • φ) = c • castFormC h φ := by ext; rfl
+@[simp] theorem castFormC_real_smul {k l : ℕ} (h : k = l) (c : ℝ) (φ : V [⋀^Fin k]→L[ℝ] ℂ) :
+    castFormC h (c • φ) = c • castFormC h φ := by ext; rfl
+private theorem castFormC_sum {k l : ℕ} {ι : Type*} (h : k = l) (s : Finset ι)
+    (φ : ι → V [⋀^Fin k]→L[ℝ] ℂ) : castFormC h (∑ i ∈ s, φ i) = ∑ i ∈ s, castFormC h (φ i) := by
+  ext v; simp [castFormC_apply]
+private theorem castFormC_wedgeC_left {k k' l : ℕ} (h : k = k') (φ : V [⋀^Fin k]→L[ℝ] ℂ)
+    (ψ : V [⋀^Fin l]→L[ℝ] ℂ) : wedgeC (castFormC h φ) ψ = castFormC (by omega) (wedgeC φ ψ) := by
   subst h; simp
-private theorem castForm_wedgeC_right {k l l' : ℕ} (h : l = l') (φ : V [⋀^Fin k]→L[ℝ] ℂ)
-    (ψ : V [⋀^Fin l]→L[ℝ] ℂ) : wedgeC φ (castForm h ψ) = castForm (by omega) (wedgeC φ ψ) := by
+private theorem castFormC_wedgeC_right {k l l' : ℕ} (h : l = l') (φ : V [⋀^Fin k]→L[ℝ] ℂ)
+    (ψ : V [⋀^Fin l]→L[ℝ] ℂ) : wedgeC φ (castFormC h ψ) = castFormC (by omega) (wedgeC φ ψ) := by
   subst h; simp
-private theorem castForm_wedgeC_assoc {k l m : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) (ψ : V [⋀^Fin l]→L[ℝ] ℂ)
+private theorem castFormC_wedgeC_assoc {k l m : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) (ψ : V [⋀^Fin l]→L[ℝ] ℂ)
     (χ : V [⋀^Fin m]→L[ℝ] ℂ) :
-    castForm (Nat.add_assoc k l m) (wedgeC (wedgeC φ ψ) χ) = wedgeC φ (wedgeC ψ χ) := by
-  ext v; rw [castForm_apply, wedgeC_assoc]; rfl
-private theorem castForm_wedgeC_comm {k l : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) (ψ : V [⋀^Fin l]→L[ℝ] ℂ) :
-    castForm (Nat.add_comm k l) (wedgeC φ ψ) = (-1 : ℂ) ^ (k * l) • wedgeC ψ φ := by
-  ext v; rw [castForm_apply, wedgeC_comm]; simp [Function.comp_def]
-@[simp] theorem isOfType_castForm_iff {J : V →L[ℝ] V} {k l p q : ℕ} (h : k = l)
-    (φ : V [⋀^Fin k]→L[ℝ] ℂ) : (castForm h φ).IsOfType J p q ↔ φ.IsOfType J p q := by subst h; simp
-private theorem castForm_wedgeC_four_swap {k₁ k₂ k₃ k₄ m : ℕ} (φ₁ : V [⋀^Fin k₁]→L[ℝ] ℂ)
+    castFormC (Nat.add_assoc k l m) (wedgeC (wedgeC φ ψ) χ) = wedgeC φ (wedgeC ψ χ) := by
+  ext v; rw [castFormC_apply, wedgeC_assoc]; rfl
+private theorem castFormC_wedgeC_comm {k l : ℕ} (φ : V [⋀^Fin k]→L[ℝ] ℂ) (ψ : V [⋀^Fin l]→L[ℝ] ℂ) :
+    castFormC (Nat.add_comm k l) (wedgeC φ ψ) = (-1 : ℂ) ^ (k * l) • wedgeC ψ φ := by
+  ext v; rw [castFormC_apply, wedgeC_comm]; simp [Function.comp_def]
+@[simp] theorem isOfType_castFormC_iff {J : V →L[ℝ] V} {k l p q : ℕ} (h : k = l)
+    (φ : V [⋀^Fin k]→L[ℝ] ℂ) : (castFormC h φ).IsOfType J p q ↔ φ.IsOfType J p q := by subst h; simp
+private theorem castFormC_wedgeC_four_swap {k₁ k₂ k₃ k₄ m : ℕ} (φ₁ : V [⋀^Fin k₁]→L[ℝ] ℂ)
     (φ₂ : V [⋀^Fin k₂]→L[ℝ] ℂ) (φ₃ : V [⋀^Fin k₃]→L[ℝ] ℂ) (φ₄ : V [⋀^Fin k₄]→L[ℝ] ℂ)
     (h₁ : (k₁ + k₂) + (k₃ + k₄) = m) (h₂ : (k₁ + k₃) + (k₂ + k₄) = m) :
-    castForm h₁ (wedgeC (wedgeC φ₁ φ₂) (wedgeC φ₃ φ₄)) =
-      (-1 : ℂ) ^ (k₂ * k₃) • castForm h₂ (wedgeC (wedgeC φ₁ φ₃) (wedgeC φ₂ φ₄)) := by
+    castFormC h₁ (wedgeC (wedgeC φ₁ φ₂) (wedgeC φ₃ φ₄)) =
+      (-1 : ℂ) ^ (k₂ * k₃) • castFormC h₂ (wedgeC (wedgeC φ₁ φ₃) (wedgeC φ₂ φ₄)) := by
   have ha {a b c : ℕ} (α : V [⋀^Fin a]→L[ℝ] ℂ) (β : V [⋀^Fin b]→L[ℝ] ℂ)
       (γ : V [⋀^Fin c]→L[ℝ] ℂ) :
-      wedgeC (wedgeC α β) γ = castForm (Nat.add_assoc a b c).symm (wedgeC α (wedgeC β γ)) := by
-    rw [← castForm_wedgeC_assoc, castForm_castForm, castForm_refl]
-  have hc : wedgeC φ₂ φ₃ = (-1 : ℂ) ^ (k₂ * k₃) • castForm (Nat.add_comm k₃ k₂) (wedgeC φ₃ φ₂) := by
-    have h := congrArg (castForm (Nat.add_comm k₃ k₂)) (castForm_wedgeC_comm φ₂ φ₃)
-    rwa [castForm_castForm, castForm_refl, castForm_smul] at h
-  rw [ha φ₁ φ₂ (wedgeC φ₃ φ₄), castForm_castForm, ← castForm_wedgeC_assoc φ₂ φ₃ φ₄,
-    castForm_wedgeC_right, castForm_castForm, hc, wedgeC_smul_left, wedgeC_smul_right,
-    castForm_smul, castForm_wedgeC_left, castForm_wedgeC_right, castForm_castForm, ha φ₃ φ₂ φ₄,
-    castForm_wedgeC_right, castForm_castForm, ← castForm_wedgeC_assoc φ₁ φ₃ _, castForm_castForm]
+      wedgeC (wedgeC α β) γ = castFormC (Nat.add_assoc a b c).symm (wedgeC α (wedgeC β γ)) := by
+    rw [← castFormC_wedgeC_assoc, castFormC_castFormC, castFormC_refl]
+  have hc : wedgeC φ₂ φ₃ =
+      (-1 : ℂ) ^ (k₂ * k₃) • castFormC (Nat.add_comm k₃ k₂) (wedgeC φ₃ φ₂) := by
+    have h := congrArg (castFormC (Nat.add_comm k₃ k₂)) (castFormC_wedgeC_comm φ₂ φ₃)
+    rwa [castFormC_castFormC, castFormC_refl, castFormC_smul] at h
+  rw [ha φ₁ φ₂ (wedgeC φ₃ φ₄), castFormC_castFormC, ← castFormC_wedgeC_assoc φ₂ φ₃ φ₄,
+    castFormC_wedgeC_right, castFormC_castFormC, hc, wedgeC_smul_left, wedgeC_smul_right,
+    castFormC_smul, castFormC_wedgeC_left, castFormC_wedgeC_right, castFormC_castFormC, ha φ₃ φ₂ φ₄,
+    castFormC_wedgeC_right, castFormC_castFormC, ← castFormC_wedgeC_assoc φ₁ φ₃ _,
+    castFormC_castFormC]
 /-- Constant `0`-form with complex scalar value `c`. -/
 def constForm (c : ℂ) : V [⋀^Fin 0]→L[ℝ] ℂ := ContinuousAlternatingMap.constOfIsEmpty ℝ V (Fin 0) c
 /-- Definitional formula for `TauCeti.constForm`. -/
@@ -247,31 +250,31 @@ private theorem isOfType_wedgeOneProd {J : V →L[ℝ] V} : ∀ {i : ℕ} {α : 
 /-- Left-associated iterated wedge product of `i` complex `2`-forms (degree `2 * i`). -/
 def wedgeTwoProd : ∀ {i : ℕ}, (Fin i → V [⋀^Fin 2]→L[ℝ] ℂ) → V [⋀^Fin (2 * i)]→L[ℝ] ℂ
   | 0, _ => constForm 1
-  | i + 1, β => castForm (by omega) (wedgeC (wedgeTwoProd (β ∘ Fin.castSucc)) (β (Fin.last i)))
+  | i + 1, β => castFormC (by omega) (wedgeC (wedgeTwoProd (β ∘ Fin.castSucc)) (β (Fin.last i)))
 @[simp] theorem wedgeTwoProd_zero (β : Fin 0 → V [⋀^Fin 2]→L[ℝ] ℂ) : wedgeTwoProd β = constForm 1 :=
   rfl
 @[simp] theorem wedgeTwoProd_succ {i : ℕ} (β : Fin (i + 1) → V [⋀^Fin 2]→L[ℝ] ℂ) :
     wedgeTwoProd β =
-      castForm (by omega) (wedgeC (wedgeTwoProd (β ∘ Fin.castSucc)) (β (Fin.last i))) := rfl
+      castFormC (by omega) (wedgeC (wedgeTwoProd (β ∘ Fin.castSucc)) (β (Fin.last i))) := rfl
 private theorem wedgeTwoProd_smul_const : ∀ {i : ℕ} (c : ℂ) (β : Fin i → V [⋀^Fin 2]→L[ℝ] ℂ),
     wedgeTwoProd (fun m ↦ c • β m) = c ^ i • wedgeTwoProd β
   | 0, _, _ => by simp
   | i + 1, c, β => by
     rw [wedgeTwoProd_succ, wedgeTwoProd_succ]
-    change castForm _ (wedgeC (wedgeTwoProd (fun m : Fin i ↦ c • (β ∘ Fin.castSucc) m))
+    change castFormC _ (wedgeC (wedgeTwoProd (fun m : Fin i ↦ c • (β ∘ Fin.castSucc) m))
       (c • β (Fin.last i))) = _
     rw [wedgeTwoProd_smul_const c (β ∘ Fin.castSucc), wedgeC_smul_left, wedgeC_smul_right,
-      castForm_smul, castForm_smul, smul_smul, ← pow_succ]
+      castFormC_smul, castFormC_smul, smul_smul, ← pow_succ]
 private theorem wedgeTwoProd_sum_univ {κ : Type*} [Fintype κ] :
     ∀ {i : ℕ} (β : Fin i → κ → V [⋀^Fin 2]→L[ℝ] ℂ),
       wedgeTwoProd (fun m ↦ ∑ u : κ, β m u) = ∑ u : (Fin i → κ), wedgeTwoProd (fun m ↦ β m (u m))
   | 0, _ => by simp
   | i + 1, β => by
     rw [wedgeTwoProd_succ]
-    change castForm _ (wedgeC (wedgeTwoProd (fun m : Fin i ↦ ∑ u : κ, β m.castSucc u))
+    change castFormC _ (wedgeC (wedgeTwoProd (fun m : Fin i ↦ ∑ u : κ, β m.castSucc u))
       (∑ u : κ, β (Fin.last i) u)) = _
     rw [wedgeTwoProd_sum_univ (fun m u ↦ β m.castSucc u), wedgeC_sum_left]
-    simp_rw [wedgeC_sum_right, castForm_sum]; rw [← Finset.sum_product']
+    simp_rw [wedgeC_sum_right, castFormC_sum]; rw [← Finset.sum_product']
     let e : (Fin i → κ) × κ ≃ (Fin (i + 1) → κ) :=
       { toFun := fun p ↦ Fin.snoc p.1 p.2, invFun := fun u ↦ (Fin.init u, u (Fin.last i))
         left_inv := fun ⟨a, b⟩ ↦ by ext m <;> simp [Fin.init]
@@ -281,15 +284,15 @@ private theorem wedgeTwoProd_sum_univ {κ : Type*} [Fintype κ] :
     congr 1; congr 1; congr 1; ext m v; simp [Fin.snoc_castSucc]
 private theorem wedgeTwoProd_wedgeC_oneForm : ∀ {i : ℕ} (α β : Fin i → V [⋀^Fin 1]→L[ℝ] ℂ),
     wedgeTwoProd (fun m ↦ wedgeC (α m) (β m)) = (-1 : ℂ) ^ (i * (i - 1) / 2) •
-      castForm (two_mul i).symm (wedgeC (wedgeOneProd α) (wedgeOneProd β))
+      castFormC (two_mul i).symm (wedgeC (wedgeOneProd α) (wedgeOneProd β))
   | 0, _, _ => by simp [wedgeOneProd]
   | i + 1, α, β => by
     rw [wedgeTwoProd_succ]
-    change castForm _ (wedgeC (wedgeTwoProd (fun m ↦ wedgeC ((α ∘ Fin.castSucc) m)
+    change castFormC _ (wedgeC (wedgeTwoProd (fun m ↦ wedgeC ((α ∘ Fin.castSucc) m)
       ((β ∘ Fin.castSucc) m))) (wedgeC (α (Fin.last i)) (β (Fin.last i)))) = _
     rw [wedgeTwoProd_wedgeC_oneForm (α ∘ Fin.castSucc) (β ∘ Fin.castSucc),
-      wedgeC_smul_left, castForm_smul, castForm_wedgeC_left, castForm_castForm,
-      castForm_wedgeC_four_swap _ _ _ _ _ (two_mul (i + 1)).symm, smul_smul, ← pow_add]
+      wedgeC_smul_left, castFormC_smul, castFormC_wedgeC_left, castFormC_castFormC,
+      castFormC_wedgeC_four_swap _ _ _ _ _ (two_mul (i + 1)).symm, smul_smul, ← pow_add]
     have hexp : i * (i - 1) / 2 + i * 1 = (i + 1) * i / 2 := by
       rcases i with _ | j; · simp
       rw [Nat.add_sub_cancel, mul_one, show (j + 1 + 1) * (j + 1) = (j + 1) * j + 2 * (j + 1) by
@@ -348,25 +351,26 @@ theorem IsWeaklyNonnegPPForm.sum {J : V →L[ℝ] V} {p : ℕ} {ι : Type*} (s :
     (isWeaklyNonnegPPForm_zero J p) hφ
 /-- Elementary strongly nonnegative `(p, p)`-form `i^(p^2) • (ψ ∧ conjForm ψ)`. -/
 def strongPPAtom {p : ℕ} (ψ : V [⋀^Fin p]→L[ℝ] ℂ) : V [⋀^Fin (2 * p)]→L[ℝ] ℂ :=
-  Complex.I ^ (p ^ 2) • castForm (two_mul p).symm (wedgeC ψ (conjForm ψ))
+  Complex.I ^ (p ^ 2) • castFormC (two_mul p).symm (wedgeC ψ (conjForm ψ))
 /-- Definitional formula for `TauCeti.strongPPAtom`. -/
 theorem strongPPAtom_def {p : ℕ} (ψ : V [⋀^Fin p]→L[ℝ] ℂ) :
-    strongPPAtom ψ = Complex.I ^ (p ^ 2) • castForm (two_mul p).symm (wedgeC ψ (conjForm ψ)) := rfl
+    strongPPAtom ψ = Complex.I ^ (p ^ 2) • castFormC (two_mul p).symm (wedgeC ψ (conjForm ψ)) := rfl
 @[simp] theorem strongPPAtom_zero (p : ℕ) : strongPPAtom (0 : V [⋀^Fin p]→L[ℝ] ℂ) = 0 := by
   simp [strongPPAtom_def]
 /-- If `ψ` has type `(p, 0)`, then `strongPPAtom ψ` has type `(p, p)`. -/
 theorem isOfType_strongPPAtom {J : V →L[ℝ] V} {p : ℕ} {ψ : V [⋀^Fin p]→L[ℝ] ℂ}
     (hψ : ψ.IsOfType J p 0) : (strongPPAtom ψ).IsOfType J p p := by
   rw [strongPPAtom_def]
-  have h := (isOfType_castForm_iff (two_mul p).symm (wedgeC ψ (conjForm ψ))).mpr
+  have h := (isOfType_castFormC_iff (two_mul p).symm (wedgeC ψ (conjForm ψ))).mpr
     (isOfType_wedgeC hψ (isOfType_conjForm hψ))
   rw [Nat.add_zero, Nat.zero_add] at h; exact h.smul _
 private theorem wedgeC_strongPPAtom {p q : ℕ} (ψ : V [⋀^Fin p]→L[ℝ] ℂ) (η : V [⋀^Fin q]→L[ℝ] ℂ) :
-    castForm (by omega) (wedgeC (strongPPAtom ψ) (strongPPAtom η)) = strongPPAtom (wedgeC ψ η) := by
-  simp only [strongPPAtom_def, wedgeC_smul_left, wedgeC_smul_right, castForm_smul, smul_smul,
+    castFormC (by omega) (wedgeC (strongPPAtom ψ) (strongPPAtom η)) =
+      strongPPAtom (wedgeC ψ η) := by
+  simp only [strongPPAtom_def, wedgeC_smul_left, wedgeC_smul_right, castFormC_smul, smul_smul,
     conjForm_wedgeC]
-  rw [castForm_wedgeC_left, castForm_wedgeC_right, castForm_castForm, castForm_castForm,
-    castForm_wedgeC_four_swap _ _ _ _ _ (two_mul (p + q)).symm, smul_smul]; congr 1
+  rw [castFormC_wedgeC_left, castFormC_wedgeC_right, castFormC_castFormC, castFormC_castFormC,
+    castFormC_wedgeC_four_swap _ _ _ _ _ (two_mul (p + q)).symm, smul_smul]; congr 1
   rw [show (-1 : ℂ) ^ (p * q) = Complex.I ^ (2 * p * q) by
     rw [show (-1 : ℂ) = Complex.I ^ 2 from Complex.I_sq.symm, ← pow_mul]; congr 1; ring,
     ← pow_add, ← pow_add]; congr 1; ring
@@ -426,11 +430,11 @@ theorem IsStrongNonnegPPForm.sum {J : V →L[ℝ] V} {p : ℕ} {ι : Type*} (s :
 theorem IsStrongNonnegPPForm.wedge {J : V →L[ℝ] V} {p q : ℕ} {φ : V [⋀^Fin (2 * p)]→L[ℝ] ℂ}
     {η : V [⋀^Fin (2 * q)]→L[ℝ] ℂ} (hφ : IsStrongNonnegPPForm J p φ)
     (hη : IsStrongNonnegPPForm J q η) :
-    IsStrongNonnegPPForm J (p + q) (castForm (by omega) (wedgeC φ η)) := by
+    IsStrongNonnegPPForm J (p + q) (castFormC (by omega) (wedgeC φ η)) := by
   rcases hφ with ⟨m₁, c₁, ψ₁, hc₁, hψ₁, rfl⟩; rcases hη with ⟨m₂, c₂, ψ₂, hc₂, hψ₂, rfl⟩
-  rw [wedgeC_sum_left]; simp_rw [wedgeC_sum_right, castForm_sum]
+  rw [wedgeC_sum_left]; simp_rw [wedgeC_sum_right, castFormC_sum]
   refine .sum Finset.univ fun i _ ↦ .sum Finset.univ fun j _ ↦ ?_
-  rw [wedgeC_real_smul_left, wedgeC_real_smul_right, castForm_real_smul, castForm_real_smul,
+  rw [wedgeC_real_smul_left, wedgeC_real_smul_right, castFormC_real_smul, castFormC_real_smul,
     wedgeC_strongPPAtom]
   exact ((isStrongNonnegPPForm_strongPPAtom (isOfType_wedgeC (hψ₁ i) (hψ₂ j))).smul_nonneg
     (hc₂ j)).smul_nonneg (hc₁ i)
@@ -531,7 +535,7 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
       strongPPAtom ψ (interleaveJ J v) = (((2 : ℝ) ^ p * ‖ψ v‖ ^ 2 : ℝ) : ℂ)
   | 0, ψ, _, v => by
     have h0 (w : Fin 0 → V) : w = 0 := Subsingleton.elim w 0
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castForm_apply,
+    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply,
       wedgeC_apply_zero_right, conjForm_apply, h0 (interleaveJ J v ∘ _), h0 v]
     simp [Complex.mul_conj']
   | p + 1, ψ, hψ, v => by
@@ -594,7 +598,7 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
               interleaveJ J v' ∘ Fin.cast (two_mul (q + 1)).symm from rfl,
           show interleaveJ J v' ∘ Fin.cast h2q =
               interleaveJ J v' ∘ Fin.cast (two_mul (q + 1)).symm from rfl, pow_succ]; ring
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castForm_apply, smul_eq_mul, hrec]
+    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply, smul_eq_mul, hrec]
     have hcoeff : Complex.I ^ ((p + 1) ^ 2) * (2 * (-1 : ℂ) ^ p * (-Complex.I)) =
         2 * Complex.I ^ (p ^ 2) := by
       have h1 : Complex.I ^ ((p + 1) ^ 2) = Complex.I ^ (p ^ 2) * (-1 : ℂ) ^ p * Complex.I := by
@@ -606,7 +610,7 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
         (-2 * Complex.I ^ (p ^ 2) * Complex.I ^ 2) * h2
     rw [← mul_assoc, hcoeff, mul_assoc]
     have hih := strongPPAtom_apply_interleaveJ hJ hψu v'
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castForm_apply, smul_eq_mul] at hih
+    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply, smul_eq_mul] at hih
     rw [hih, show curryLeftTopological ψ u v' = ψ v by
       rw [curryLeftTopological_apply_apply]; congr 1; exact Fin.cons_self_tail v]
     push_cast; rw [pow_succ']; ring
@@ -672,10 +676,10 @@ instance : Module ℂ (GradedEvenForm V) where
   zero_smul _ := by ext p : 1; exact zero_smul ℂ _
 /-- Embed a homogeneous `2p`-form into `GradedEvenForm V` at degree `p`. -/
 def single (p : ℕ) (φ : V [⋀^Fin (2 * p)]→L[ℝ] ℂ) : GradedEvenForm V where
-  coeff q := if h : p = q then castForm (by omega) φ else 0
+  coeff q := if h : p = q then castFormC (by omega) φ else 0
 /-- Definitional formula for `TauCeti.GradedEvenForm.single`. -/
 theorem single_def (p : ℕ) (φ : V [⋀^Fin (2 * p)]→L[ℝ] ℂ) (q : ℕ) :
-    (single p φ).coeff q = if h : p = q then castForm (by omega) φ else 0 := rfl
+    (single p φ).coeff q = if h : p = q then castFormC (by omega) φ else 0 := rfl
 @[simp, grind =] theorem single_coeff_self (p : ℕ) (φ : V [⋀^Fin (2 * p)]→L[ℝ] ℂ) :
     (single p φ).coeff p = φ := by simp [single_def]
 @[simp, grind =] theorem single_coeff_of_ne {p q : ℕ} (h : p ≠ q)
@@ -698,14 +702,14 @@ instance : One (GradedEvenForm V) := ⟨GradedEvenForm.single 0 (constForm 1)⟩
 /-- Wedge Cauchy multiplication on `GradedEvenForm V`. -/
 instance : Mul (GradedEvenForm V) where
   mul f g := ⟨fun n ↦ ∑ p ∈ Finset.range (n + 1),
-    if h : p ≤ n then castForm (by omega) (wedgeC (f.coeff p) (g.coeff (n - p))) else 0⟩
+    if h : p ≤ n then castFormC (by omega) (wedgeC (f.coeff p) (g.coeff (n - p))) else 0⟩
 private theorem one_coeff_zero : (1 : GradedEvenForm V).coeff 0 = constForm 1 := by
   change (GradedEvenForm.single 0 (constForm 1)).coeff 0 = _; simp
 private theorem one_coeff_succ (p : ℕ) : (1 : GradedEvenForm V).coeff (p + 1) = 0 := by
   change (GradedEvenForm.single 0 (constForm 1)).coeff (p + 1) = _; simp
 /-- Cauchy-product formula for the degree-`n` component of `f * g` in `GradedEvenForm V`. -/
 theorem mul_coeff (f g : GradedEvenForm V) (n : ℕ) : (f * g).coeff n = ∑ p ∈ Finset.range (n + 1),
-    if h : p ≤ n then castForm (by omega) (wedgeC (f.coeff p) (g.coeff (n - p))) else 0 := rfl
+    if h : p ≤ n then castFormC (by omega) (wedgeC (f.coeff p) (g.coeff (n - p))) else 0 := rfl
 /-- Commutative ring structure on `GradedEvenForm V`. -/
 instance : CommRing (GradedEvenForm V) where
   left_distrib a b c := by
@@ -721,7 +725,7 @@ instance : CommRing (GradedEvenForm V) where
   one_mul a := by
     ext n : 1; rw [mul_coeff, Finset.sum_eq_single 0]
     · simp only [Nat.zero_le, ↓reduceDIte, one_coeff_zero, Nat.sub_zero]
-      ext v; rw [castForm_apply, wedgeC_apply_zero_left, constForm_apply]; simp [Function.comp_def]
+      ext v; rw [castFormC_apply, wedgeC_apply_zero_left, constForm_apply]; simp [Function.comp_def]
     · intro p _ hp
       have h1 : (1 : GradedEvenForm V).coeff p = 0 := by
         cases p with | zero => exact absurd rfl hp | succ k => exact one_coeff_succ k
@@ -731,9 +735,9 @@ instance : CommRing (GradedEvenForm V) where
     ext n : 1; rw [mul_coeff, Finset.sum_eq_single n]
     · simp only [le_refl, ↓reduceDIte]
       have h0 : ∀ (k : ℕ) (hk : k = 0) (hc : 2 * n + 2 * k = 2 * n),
-          castForm hc (wedgeC (a.coeff n) ((1 : GradedEvenForm V).coeff k)) = a.coeff n := by
+          castFormC hc (wedgeC (a.coeff n) ((1 : GradedEvenForm V).coeff k)) = a.coeff n := by
         intro k hk hc; subst hk
-        rw [one_coeff_zero, wedgeC_constForm_right, one_smul, castForm_refl]
+        rw [one_coeff_zero, wedgeC_constForm_right, one_smul, castFormC_refl]
       exact h0 (n - n) (Nat.sub_self n) _
     · intro p hp hpn
       have hgt : 0 < n - p := by rw [Finset.mem_range] at hp; omega
@@ -750,7 +754,7 @@ instance : CommRing (GradedEvenForm V) where
       (fun p hp ↦ by rw [Finset.mem_range] at hp; omega) fun p hp ↦ ?_
     have hle : p ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp)
     simp only [hle, Nat.sub_le n p, ↓reduceDIte]
-    ext v; rw [castForm_apply, castForm_apply, wedgeC_comm]
+    ext v; rw [castFormC_apply, castFormC_apply, wedgeC_comm]
     rw [show (-1 : ℂ) ^ ((2 * p) * (2 * (n - p))) = 1 by
       rw [show 2 * p * (2 * (n - p)) = 2 * (2 * p * (n - p)) by ring, pow_mul, neg_one_sq, one_pow],
       one_mul]
@@ -763,24 +767,24 @@ instance : CommRing (GradedEvenForm V) where
     ext n : 1
     have hL : ((a * b) * c).coeff n =
         ∑ s ∈ (Finset.range (n + 1)).sigma (fun p ↦ Finset.range (p + 1)),
-          if h : s.2 ≤ s.1 ∧ s.1 ≤ n then castForm (by omega)
+          if h : s.2 ≤ s.1 ∧ s.1 ≤ n then castFormC (by omega)
             (wedgeC (wedgeC (a.coeff s.2) (b.coeff (s.1 - s.2))) (c.coeff (n - s.1))) else 0 := by
       rw [mul_coeff, Finset.sum_sigma]; refine Finset.sum_congr rfl fun p hp ↦ ?_
       have hpn : p ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp)
-      simp only [hpn, ↓reduceDIte, mul_coeff, wedgeC_sum_left, castForm_sum]
+      simp only [hpn, ↓reduceDIte, mul_coeff, wedgeC_sum_left, castFormC_sum]
       refine Finset.sum_congr rfl fun q hq ↦ ?_
       simp only [Nat.lt_succ_iff.mp (Finset.mem_range.mp hq), and_self, ↓reduceDIte,
-        castForm_wedgeC_left, castForm_castForm]
+        castFormC_wedgeC_left, castFormC_castFormC]
     have hR : (a * (b * c)).coeff n =
         ∑ t ∈ (Finset.range (n + 1)).sigma (fun p ↦ Finset.range (n - p + 1)),
-          if h : t.1 ≤ n ∧ t.2 ≤ n - t.1 then castForm (by omega)
+          if h : t.1 ≤ n ∧ t.2 ≤ n - t.1 then castFormC (by omega)
             (wedgeC (a.coeff t.1) (wedgeC (b.coeff t.2) (c.coeff (n - t.1 - t.2)))) else 0 := by
       rw [mul_coeff, Finset.sum_sigma]; refine Finset.sum_congr rfl fun p hp ↦ ?_
       have hpn : p ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp)
-      simp only [hpn, ↓reduceDIte, mul_coeff, wedgeC_sum_right, castForm_sum]
+      simp only [hpn, ↓reduceDIte, mul_coeff, wedgeC_sum_right, castFormC_sum]
       refine Finset.sum_congr rfl fun q hq ↦ ?_
       simp only [Nat.lt_succ_iff.mp (Finset.mem_range.mp hq), and_self, ↓reduceDIte,
-        castForm_wedgeC_right, castForm_castForm]
+        castFormC_wedgeC_right, castFormC_castFormC]
     rw [hL, hR]
     refine Finset.sum_nbij' (fun s ↦ ⟨s.2, s.1 - s.2⟩) (fun t ↦ ⟨t.1 + t.2, t.1⟩)
       (fun ⟨p, q⟩ h ↦ by simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega)
@@ -794,7 +798,7 @@ instance : CommRing (GradedEvenForm V) where
     simp only [Finset.mem_sigma, Finset.mem_range] at h
     simp only [show q ≤ p ∧ p ≤ n by omega, show q ≤ n ∧ p - q ≤ n - q by omega,
       and_self, ↓reduceDIte]
-    ext v; rw [castForm_apply, castForm_apply, wedgeC_assoc]
+    ext v; rw [castFormC_apply, castFormC_apply, wedgeC_assoc]
     have hterm : ∀ (k : ℕ) (hk : k = n - p) (w : Fin (2 * q + (2 * (p - q) + 2 * k)) → V),
         wedgeC (a.coeff q) (wedgeC (b.coeff (p - q)) (c.coeff k)) w =
         wedgeC (a.coeff q) (wedgeC (b.coeff (p - q)) (c.coeff (n - p)))
@@ -815,12 +819,12 @@ instance : Algebra ℂ (GradedEvenForm V) :=
 /-- Multiplication of homogeneous elements in `GradedEvenForm V` is the wedge product `wedgeC`. -/
 theorem single_mul_single (p q : ℕ) (φ : V [⋀^Fin (2 * p)]→L[ℝ] ℂ)
     (ψ : V [⋀^Fin (2 * q)]→L[ℝ] ℂ) : GradedEvenForm.single p φ * GradedEvenForm.single q ψ =
-      GradedEvenForm.single (p + q) (castForm (by omega) (wedgeC φ ψ)) := by
+      GradedEvenForm.single (p + q) (castFormC (by omega) (wedgeC φ ψ)) := by
   ext n : 1; rw [mul_coeff]; by_cases hn : p + q = n
   · subst hn; rw [Finset.sum_eq_single p]
     · simp only [Nat.le_add_right, ↓reduceDIte, single_coeff_self]
       have h0 : ∀ (k : ℕ) (hk : k = q) (hc : 2 * p + 2 * k = 2 * (p + q)),
-          castForm hc (wedgeC φ ((single q ψ).coeff k)) = castForm (by omega) (wedgeC φ ψ) := by
+          castFormC hc (wedgeC φ ((single q ψ).coeff k)) = castFormC (by omega) (wedgeC φ ψ) := by
         intro k hk hc; subst hk; rw [single_coeff_self]
       exact h0 (p + q - p) (Nat.add_sub_cancel_left p q) _
     · intro k _ hkp; split_ifs <;> simp [single_coeff_of_ne (Ne.symm hkp)]
@@ -851,8 +855,8 @@ def strongNonnegEvenSubsemiring (J : V →L[ℝ] V) : Subsemiring (GradedEvenFor
     simp only [hle, ↓reduceDIte]
     have hw := (hf p).wedge (hg (n - p))
     have h0 : ∀ (m : ℕ) (hm : p + (n - p) = m) (hc : 2 * p + 2 * (n - p) = 2 * m),
-        IsStrongNonnegPPForm J m (castForm hc (wedgeC (f.coeff p) (g.coeff (n - p)))) := by
-      intro m hm hc; subst hm; simpa [castForm_castForm] using hw
+        IsStrongNonnegPPForm J m (castFormC hc (wedgeC (f.coeff p) (g.coeff (n - p)))) := by
+      intro m hm hc; subst hm; simpa [castFormC_castFormC] using hw
     exact h0 n (Nat.add_sub_of_le hle) _
   one_mem'
     | 0 => by
@@ -1053,7 +1057,7 @@ theorem IsBottChernNonnegMatrix.griffithsTensor_isStrongNonneg {J : V →L[ℝ] 
       ∑ u : (Fin i → Fin k), ∑ j : Equiv.Perm (Fin i), (c₀ * d j) • strongPPAtom (ψ u j) := by
     have hterm (σ₁ σ₂ : Equiv.Perm (Fin i)) :
         wedgeTwoProd (fun m ↦ (Complex.I / (2 * Real.pi) : ℂ) • Ω (ρ (σ₁ m)) (ρ (σ₂ m))) =
-        ((c₀ : ℂ) * Complex.I ^ (i ^ 2)) • ∑ u : (Fin i → Fin k), castForm (two_mul i).symm
+        ((c₀ : ℂ) * Complex.I ^ (i ^ 2)) • ∑ u : (Fin i → Fin k), castFormC (two_mul i).symm
           (wedgeC (wedgeOneProd (fun m ↦ A (ρ (σ₁ m)) (u m)))
             (conjForm (wedgeOneProd (fun m ↦ A (ρ (σ₂ m)) (u m))))) := by
       rw [wedgeTwoProd_smul_const]; simp_rw [hΩ]
@@ -1069,7 +1073,7 @@ theorem IsBottChernNonnegMatrix.griffithsTensor_isStrongNonneg {J : V →L[ℝ] 
       ((Finset.sum_congr rfl fun σ₁ _ ↦ Finset.sum_comm).trans Finset.sum_comm)).trans ?_
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [strongPPAtom_def, ψ, conjForm_sum, conjForm_smul, wedgeC_sum_left,
-      wedgeC_sum_right, wedgeC_smul_left, wedgeC_smul_right, castForm_sum, castForm_smul,
+      wedgeC_sum_right, wedgeC_smul_left, wedgeC_smul_right, castFormC_sum, castFormC_smul,
       ← Complex.coe_smul, Complex.ofReal_mul, Finset.smul_sum, smul_smul]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun σ₁ _ ↦ Finset.sum_congr rfl fun σ₂ _ ↦ by congr 1; ring
   rw [hdecomp]; exact .sum Finset.univ fun u _ ↦ .sum Finset.univ fun j _ ↦

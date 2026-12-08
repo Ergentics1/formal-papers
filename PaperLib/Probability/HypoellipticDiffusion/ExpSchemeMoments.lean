@@ -78,7 +78,7 @@ lemma integral_frobNormSq_eq_sum {Ω ι : Type*} [MeasurableSpace Ω] {P : Measu
   exact Finset.sum_congr rfl fun i _ ↦
     integral_finsetSum Finset.univ fun j _ ↦ (hZ i j).integrable_sq
 
-lemma sq_setIntegral_Ioc_le {u v : ℝ≥0} (huv : u ≤ v) {f : ℝ≥0 → ℝ}
+private lemma sq_setIntegral_Ioc_le {u v : ℝ≥0} (huv : u ≤ v) {f : ℝ≥0 → ℝ}
     (hf : MemLp f 2 (nnvolume.restrict (Set.Ioc u v))) :
     (∫ s in Set.Ioc u v, f s ∂nnvolume) ^ 2 ≤
       ((v : ℝ) - (u : ℝ)) * ∫ s in Set.Ioc u v, (f s) ^ 2 ∂nnvolume := by
@@ -192,7 +192,7 @@ section WienerIncrMoments
 
 variable {κ : Type*} [Fintype κ]
 
-lemma integrable_pow_even_of_memLp {f : MultiWienerSpace κ → ℝ} {m : ℕ} (hm : 0 < m)
+private lemma integrable_pow_even_of_memLp {f : MultiWienerSpace κ → ℝ} {m : ℕ} (hm : 0 < m)
     (hf : MemLp f ((2 * m : ℕ) : ℝ≥0∞) (multiWienerMeasure κ)) :
     Integrable (fun ω ↦ (f ω) ^ (2 * m)) (multiWienerMeasure κ) :=
   (hf.integrable_norm_rpow (by positivity) (ENNReal.natCast_ne_top _)).congr

@@ -31,6 +31,8 @@ polynomial systems via Morse–Sard normal-distance critical points and global a
 * `Real.exists_khovanskii_nonsingular_bound`: uniform finiteness and cardinality bound on
   nonsingular zeros of `n × n` exponential-polynomial systems of Pfaffian length `r ≤ n` and
   degree `≤ d`.
+* `Real.exists_khovanskii_component_bound`: uniform finiteness and cardinality bound on connected
+  components of regular level sets `g⁻¹({ε})` of `n` exponential polynomials in `n + 1` variables.
 -/
 
 @[expose] public section
@@ -547,30 +549,16 @@ private lemma totalDegree_finset_sum_le {σ ι : Type*} (s : Finset ι)
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha]
-    refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_)
-    · exact hf a (Finset.mem_insert_self a s)
-    · exact ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
+    exact (MvPolynomial.totalDegree_add _ _).trans (max_le
+      (hf a (Finset.mem_insert_self a s)) (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)))
 
 private lemma totalDegree_sub_le {σ : Type*} (p q : MvPolynomial σ ℝ) :
     (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
-  rw [sub_eq_add_neg]
-  refine (MvPolynomial.totalDegree_add _ _).trans (max_le (le_max_left _ _) ?_)
-  have hneg : (-q).totalDegree ≤ q.totalDegree := by
-    rw [neg_eq_neg_one_mul]
-    have h1 : (-1 : MvPolynomial σ ℝ) = MvPolynomial.C (-1 : ℝ) := by simp
-    rw [h1]
-    exact (MvPolynomial.totalDegree_mul _ _).trans (by rw [MvPolynomial.totalDegree_C, zero_add])
-  exact hneg.trans (le_max_right _ _)
-
-private lemma totalDegree_finset_prod_le {σ ι : Type*} (s : Finset ι)
-    (f : ι → MvPolynomial σ ℝ) :
-    (∏ i ∈ s, f i).totalDegree ≤ ∑ i ∈ s, (f i).totalDegree := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha]
-    exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add_left ih _)
+  rw [sub_eq_add_neg, neg_eq_neg_one_mul,
+    show (-1 : MvPolynomial σ ℝ) = MvPolynomial.C (-1) by simp]
+  exact (MvPolynomial.totalDegree_add _ _).trans (max_le (le_max_left _ _)
+    (((MvPolynomial.totalDegree_mul _ _).trans (by rw [MvPolynomial.totalDegree_C, zero_add])).trans
+      (le_max_right _ _)))
 
 private lemma totalDegree_det_le {σ : Type*} {m : ℕ}
     (M : Matrix (Fin m) (Fin m) (MvPolynomial σ ℝ)) (d : Fin m → ℕ)
@@ -580,34 +568,33 @@ private lemma totalDegree_det_le {σ : Type*} {m : ℕ}
   refine totalDegree_finset_sum_le _ _ _ fun τ _ ↦ ?_
   have h1 : (((Equiv.Perm.sign τ : ℤ) : MvPolynomial σ ℝ) * ∏ i, M (τ i) i).totalDegree ≤
       (∏ i, M (τ i) i).totalDegree := by
-    have hC : ((Equiv.Perm.sign τ : ℤ) : MvPolynomial σ ℝ) =
-        MvPolynomial.C ((Equiv.Perm.sign τ : ℤ) : ℝ) := by
-      rw [map_intCast]
-    rw [hC]
+    rw [show ((Equiv.Perm.sign τ : ℤ) : MvPolynomial σ ℝ) =
+      MvPolynomial.C ((Equiv.Perm.sign τ : ℤ) : ℝ) by rw [map_intCast]]
     exact (MvPolynomial.totalDegree_mul _ _).trans (by rw [MvPolynomial.totalDegree_C, zero_add])
-  refine h1.trans ((totalDegree_finset_prod_le _ _).trans ?_)
-  calc ∑ i : Fin m, (M (τ i) i).totalDegree
-    _ ≤ ∑ i : Fin m, d (τ i) := Finset.sum_le_sum fun i _ ↦ hM (τ i) i
-    _ = ∑ i : Fin m, d i := Equiv.sum_comp τ d
+  have hprod : ∀ (s : Finset (Fin m)), (∏ i ∈ s, M (τ i) i).totalDegree ≤ ∑ i ∈ s, d (τ i) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.prod_insert ha, Finset.sum_insert ha]
+      exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add (hM (τ a) a) ih)
+  exact h1.trans ((hprod Finset.univ).trans (Equiv.sum_comp τ d).le)
 
 private lemma card_le_of_inj_bound {α : Type*} {Z : Set α} {K : ℕ}
-    (h : ∀ (m : ℕ) (a : Fin m → α),
-      Function.Injective a → (∀ k, a k ∈ Z) → m ≤ K) :
+    (h : ∀ (m : ℕ) (a : Fin m → α), Function.Injective a → (∀ k, a k ∈ Z) → m ≤ K) :
     Z.Finite ∧ Z.ncard ≤ K := by
   have hfin : Z.Finite := by
     by_contra hinf
     obtain ⟨s, hsZ, hscard⟩ := Set.Infinite.exists_subset_card_eq hinf (K + 1)
     let e : Fin (K + 1) ≃ s := (s.equivFinOfCardEq hscard).symm
-    have hle := h (K + 1) (fun k ↦ (e k).1)
-      (fun _ _ heq ↦ e.injective (Subtype.ext heq)) (fun k ↦ hsZ (e k).2)
+    have hle := h (K + 1) (fun k ↦ (e k).1) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
+      (fun k ↦ hsZ (e k).2)
     omega
   refine ⟨hfin, ?_⟩
-  let s : Finset α := hfin.toFinset
-  let e : Fin s.card ≃ s := s.equivFin.symm
-  have hle := h s.card (fun k ↦ (e k).1)
-    (fun _ _ heq ↦ e.injective (Subtype.ext heq)) (fun k ↦ (hfin.mem_toFinset).1 (e k).2)
+  let e : Fin hfin.toFinset.card ≃ hfin.toFinset := hfin.toFinset.equivFin.symm
   rw [Set.ncard_eq_toFinset_card Z hfin]
-  exact hle
+  exact h hfin.toFinset.card (fun k ↦ (e k).1) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
+    (fun k ↦ (hfin.mem_toFinset).1 (e k).2)
 
 private lemma exists_pos_neg_between_zeros {φ h c : ℝ → ℝ} {u v : ℝ}
     (huv : u < v) (hφu : φ u = 0) (hφv : φ v = 0)
@@ -846,6 +833,86 @@ private lemma exists_regular_perturb_zeros {n K : ℕ}
     refine ⟨?_, ?_, hdet_ne⟩
     · ext i; simpa [Φ, yε] using congrFun hΦeq i.castSucc
     · simpa [Φ, yε] using congrFun hΦeq (Fin.last n)
+
+/-- Bounds the number of pairwise distinct connected components of a regular level set
+`{w | ∀ i, evalExpPoly hr (Q i) w = ε i}` by the nonsingular zero bound for degree
+`n * (d + 1) + 1`. -/
+private lemma card_le_of_distinct_components {n r d L K_aux : ℕ} (hr : r ≤ n + 1)
+    {Q : Fin n → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ} (hQdeg : ∀ i, (Q i).totalDegree ≤ d)
+    (hK_aux : ∀ (P : Fin (n + 1) → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ),
+      (∀ i, (P i).totalDegree ≤ n * (d + 1) + 1) →
+      ({x | (∀ i, evalExpPoly hr (P i) x = 0) ∧ (expJacobian hr P x).det ≠ 0}).Finite ∧
+      ({x | (∀ i, evalExpPoly hr (P i) x = 0) ∧ (expJacobian hr P x).det ≠ 0}).ncard ≤ K_aux)
+    {ε : Fin n → ℝ}
+    (hreg : ∀ z, (fun i ↦ evalExpPoly hr (Q i) z) = ε → cofactorVec (expJacobian hr Q z) ≠ 0)
+    {z : Fin L → Fin (n + 1) → ℝ}
+    (hzM : ∀ l, (fun i ↦ evalExpPoly hr (Q i) (z l)) = ε)
+    (hdist : ∀ l₁ l₂, l₁ ≠ l₂ →
+      connectedComponentIn {w | (fun i ↦ evalExpPoly hr (Q i) w) = ε} (z l₁) ≠
+      connectedComponentIn {w | (fun i ↦ evalExpPoly hr (Q i) w) = ε} (z l₂)) :
+    L ≤ K_aux := by
+  obtain ⟨z₀, p, hp_inj, hp_prop⟩ := exists_morse_sard_normal_zeros
+    (contDiff_pi.2 fun i ↦ contDiff_evalExpPoly hr (Q i)) (hasFDerivAt_evalExpPoly_pi hr Q)
+    (fun i j ↦ contDiff_evalExpPoly hr (partialExpPoly j (Q i))) hreg hzM hdist
+  let Nmat : Matrix (Fin (n + 1)) (Fin (n + 1)) (MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ) :=
+    Matrix.of fun a b ↦ Fin.lastCases (MvPolynomial.X (Sum.inl b) - MvPolynomial.C (z₀ b))
+      (fun k ↦ partialExpPoly b (Q k)) a
+  let Nsys : Fin (n + 1) → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ :=
+    Fin.snoc (fun i ↦ Q i - MvPolynomial.C (ε i)) Nmat.det
+  have hNdeg : ∀ i, (Nsys i).totalDegree ≤ n * (d + 1) + 1 := fun i ↦ by
+    refine Fin.lastCases ?_ (fun k ↦ ?_) i
+    · let degRow : Fin (n + 1) → ℕ := Fin.snoc (fun _ : Fin n ↦ d + 1) 1
+      have hMdeg : ∀ a b, (Nmat a b).totalDegree ≤ degRow a := fun a b ↦ by
+        refine Fin.lastCases ?_ (fun k ↦ ?_) a
+        · simp only [Nmat, Matrix.of_apply, Fin.lastCases_last, degRow, Fin.snoc_last]
+          exact (totalDegree_sub_le _ _).trans (max_le (MvPolynomial.totalDegree_X _).le (by simp))
+        · simp only [Nmat, Matrix.of_apply, Fin.lastCases_castSucc, degRow, Fin.snoc_castSucc]
+          exact (totalDegree_partialExpPoly_le b (Q k)).trans (Nat.add_le_add_right (hQdeg k) 1)
+      have hsum : ∑ a : Fin (n + 1), degRow a = n * (d + 1) + 1 := by
+        rw [Fin.sum_univ_castSucc]; simp [degRow]
+      simpa only [Nsys, Fin.snoc_last] using (totalDegree_det_le Nmat degRow hMdeg).trans hsum.le
+    · simp only [Nsys, Fin.snoc_castSucc]
+      have h1 : (Q k - MvPolynomial.C (ε k)).totalDegree ≤ d :=
+        (totalDegree_sub_le _ _).trans (max_le (hQdeg k) (by simp))
+      have hn1 : 1 ≤ n := lt_of_le_of_lt (Nat.zero_le _) k.isLt
+      exact h1.trans (by nlinarith)
+  have hNeval_last : ∀ w, evalExpPoly hr Nmat.det w =
+      dotProduct (w - z₀) (cofactorVec (expJacobian hr Q w)) := fun w ↦ by
+    rw [dotProduct_cofactorVec, evalExpPoly_def, Matrix.det_apply', Matrix.det_apply', map_sum]
+    refine Finset.sum_congr rfl fun τ _ ↦ ?_
+    rw [map_mul, map_intCast, map_prod]
+    congr 1
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    refine Fin.lastCases ?_ (fun k ↦ ?_) (τ i) <;>
+      simp [Nmat, snocRow_last, snocRow_castSucc, expJacobian_def, evalExpPoly_def]
+  have hNsys_eq : (fun w i ↦ evalExpPoly hr (Nsys i) w) =
+      fun w ↦ Fin.snoc (α := fun _ ↦ ℝ) (fun i ↦ evalExpPoly hr (Q i) w - ε i)
+        (dotProduct (w - z₀) (cofactorVec (expJacobian hr Q w))) := by
+    ext w i
+    refine Fin.lastCases ?_ (fun k ↦ ?_) i
+    · simp only [Nsys, Fin.snoc_last, hNeval_last]
+    · simp [Nsys, Fin.snoc_castSucc, evalExpPoly_sub, evalExpPoly_C]
+  have hZ_bound := hK_aux Nsys hNdeg
+  have hp_mem : ∀ l : Fin L,
+      (∀ i, evalExpPoly hr (Nsys i) (p l) = 0) ∧ (expJacobian hr Nsys (p l)).det ≠ 0 := by
+    intro l
+    obtain ⟨hpM, hpdot, hpBij⟩ := hp_prop l
+    refine ⟨fun i ↦ ?_, ?_⟩
+    · rw [congrFun (congrFun hNsys_eq (p l)) i]
+      refine Fin.lastCases (by simpa using hpdot) (fun k ↦ ?_) i
+      simp [congrFun hpM k]
+    · have hf1 := hasFDerivAt_evalExpPoly_pi hr Nsys (p l)
+      rw [hNsys_eq] at hf1
+      rw [hf1.fderiv] at hpBij
+      intro hdet0
+      obtain ⟨v, hv_ne, hv0⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet0
+      exact hv_ne (hpBij.1 (by simpa [Matrix.mulVecLin_apply] using hv0))
+  have hsub : Set.range p ⊆ {w | (∀ i, evalExpPoly hr (Nsys i) w = 0) ∧
+      (expJacobian hr Nsys w).det ≠ 0} := by rintro _ ⟨l, rfl⟩; exact hp_mem l
+  have h1 := Set.ncard_le_ncard hsub hZ_bound.1
+  have h2 : (Set.range p).ncard = L := by
+    rw [Set.ncard_range_of_injective hp_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
+  omega
 
 /-- **Khovanskii's Uniform Nonsingular Fewnomial Bound**: for all `r ≤ n` and `d`, there exists
 `K : ℕ` bounding the cardinality of `{x ∈ ℝ^n | P x = 0 ∧ det J_P(x) ≠ 0}` uniformly over
@@ -1089,89 +1156,8 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
       apply hne; apply eCC.injective; apply Subtype.ext
       rw [← hkRep l₁, ← hkRep l₂]; exact heq
     -- Step A: Bound `L ≤ K_aux` using `exists_morse_sard_normal_zeros`.
-    have hL_le : L ≤ K_aux := by
-      obtain ⟨z₀, p, hp_inj, hp_prop⟩ :=
-        exists_morse_sard_normal_zeros hg_smooth hJ_fderiv hJ_smooth hreg_ε hzM hdist
-      let Jpoly : Matrix (Fin n) (Fin (n + 1)) (MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ) :=
-        Matrix.of fun i j ↦ partialExpPoly j (Q i)
-      let rowN : Fin (n + 1) → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ :=
-        fun j ↦ MvPolynomial.X (Sum.inl j) - MvPolynomial.C (z₀ j)
-      let Nmat : Matrix (Fin (n + 1)) (Fin (n + 1)) (MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ) :=
-        Matrix.of fun a b ↦ Fin.lastCases (rowN b) (fun k ↦ Jpoly k b) a
-      let Npoly : MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ := Nmat.det
-      let Nsys : Fin (n + 1) → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ :=
-        Fin.snoc (fun i ↦ Q i - MvPolynomial.C (ε i)) Npoly
-      have hNdeg : ∀ i, (Nsys i).totalDegree ≤ n * (d + 1) + 1 := by
-        intro i
-        refine Fin.lastCases ?_ (fun k ↦ ?_) i
-        · simp only [Nsys, Fin.snoc_last, Npoly]
-          let degRow : Fin (n + 1) → ℕ := Fin.snoc (fun _ : Fin n ↦ d + 1) 1
-          have hMdeg : ∀ a b, (Nmat a b).totalDegree ≤ degRow a := fun a b ↦ by
-            refine Fin.lastCases ?_ (fun k ↦ ?_) a
-            · simp only [Nmat, Matrix.of_apply, Fin.lastCases_last, degRow, Fin.snoc_last, rowN]
-              exact (totalDegree_sub_le _ _).trans
-                (max_le (MvPolynomial.totalDegree_X _).le (by simp))
-            · simp only [Nmat, Matrix.of_apply, Fin.lastCases_castSucc, degRow, Fin.snoc_castSucc,
-                Jpoly]
-              exact (totalDegree_partialExpPoly_le b (Q k)).trans (Nat.add_le_add_right (hQdeg k) 1)
-          have hsum : ∑ a : Fin (n + 1), degRow a = n * (d + 1) + 1 := by
-            rw [Fin.sum_univ_castSucc]; simp [degRow]
-          exact (totalDegree_det_le Nmat degRow hMdeg).trans hsum.le
-        · simp only [Nsys, Fin.snoc_castSucc]
-          have h1 : (Q k - MvPolynomial.C (ε k)).totalDegree ≤ d :=
-            (totalDegree_sub_le _ _).trans (max_le (hQdeg k) (by simp))
-          have hn1 : 1 ≤ n := by omega
-          exact h1.trans (by nlinarith)
-      have hNeval_last : ∀ w, evalExpPoly hr' Npoly w =
-          dotProduct (w - z₀) (cofactorVec (J w)) := by
-        intro w
-        rw [dotProduct_cofactorVec, evalExpPoly_def]
-        dsimp only [Npoly]
-        rw [Matrix.det_apply', Matrix.det_apply', map_sum]
-        refine Finset.sum_congr rfl fun τ _ ↦ ?_
-        rw [map_mul, map_intCast, map_prod]
-        congr 1
-        refine Finset.prod_congr rfl fun i _ ↦ ?_
-        refine Fin.lastCases ?_ (fun k ↦ ?_) (τ i)
-        · simp [Nmat, snocRow_last, rowN]
-        · simp [Nmat, snocRow_castSucc, Jpoly, J, expJacobian_def, evalExpPoly_def]
-      have hNsys_eq : (fun w i ↦ evalExpPoly hr' (Nsys i) w) =
-          fun w ↦ Fin.snoc (α := fun _ ↦ ℝ) (fun i ↦ g w i - ε i)
-            (dotProduct (w - z₀) (cofactorVec (J w))) := by
-        ext w i
-        refine Fin.lastCases ?_ (fun k ↦ ?_) i
-        · simp only [Nsys, Fin.snoc_last, hNeval_last]
-        · simp [Nsys, Fin.snoc_castSucc, evalExpPoly_sub, evalExpPoly_C, g]
-      have hZ_bound := hK_aux Nsys hNdeg
-      have hp_mem : ∀ l : Fin L,
-          (∀ i, evalExpPoly hr' (Nsys i) (p l) = 0) ∧
-          (expJacobian hr' Nsys (p l)).det ≠ 0 := by
-        intro l
-        obtain ⟨hpM, hpdot, hpBij⟩ := hp_prop l
-        refine ⟨fun i ↦ ?_, ?_⟩
-        · rw [congrFun (congrFun hNsys_eq (p l)) i]
-          refine Fin.lastCases ?_ (fun k ↦ ?_) i
-          · simpa using hpdot
-          · simp [hpM]
-        · have hf1 := hasFDerivAt_evalExpPoly_pi hr' Nsys (p l)
-          rw [hNsys_eq] at hf1
-          have hf_eq : fderiv ℝ (fun w : Fin (n + 1) → ℝ ↦
-              Fin.snoc (α := fun _ ↦ ℝ) (fun i ↦ g w i - ε i)
-                (dotProduct (w - z₀) (cofactorVec (J w)))) (p l) =
-              (expJacobian hr' Nsys (p l)).mulVecLin.toContinuousLinearMap := hf1.fderiv
-          rw [hf_eq] at hpBij
-          intro hdet0
-          obtain ⟨v, hv_ne, hv0⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet0
-          exact hv_ne (hpBij.1 (by simpa [Matrix.mulVecLin_apply] using hv0))
-      have hcard_le : L ≤ ({w | (∀ i, evalExpPoly hr' (Nsys i) w = 0) ∧
-          (expJacobian hr' Nsys w).det ≠ 0}).ncard := by
-        have hsub : Set.range p ⊆ {w | (∀ i, evalExpPoly hr' (Nsys i) w = 0) ∧
-            (expJacobian hr' Nsys w).det ≠ 0} := by rintro _ ⟨l, rfl⟩; exact hp_mem l
-        have h1 := Set.ncard_le_ncard hsub hZ_bound.1
-        have h2 : (Set.range p).ncard = L := by
-          rw [Set.ncard_range_of_injective hp_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
-        omega
-      exact hcard_le.trans hZ_bound.2
+    have hL_le : L ≤ K_aux :=
+      card_le_of_distinct_components hr' hQdeg hK_aux hreg_ε hzM hdist
     -- Step B: Bound `K - L ≤ K_aux` using arc decomposition and 1D Morse–Sard on `Hpoly`.
     have hKL_le : K - L ≤ K_aux := by
       classical
@@ -1483,5 +1469,26 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
           rw [Set.ncard_range_of_injective hpts_inj, Nat.card_eq_fintype_card, hIdx_card]
         omega
     omega
+
+/-- **Khovanskii's Uniform Connected-Component Bound**: for all `n, r, d` with `r ≤ n + 1`,
+there exists `K : ℕ` uniformly bounding the number of connected components of every regular
+level set `{z ∈ ℝ^(n+1) | ∀ i, evalExpPoly hr (Q i) z = ε i}` of `n` exponential polynomials
+of Pfaffian length `r` and total degree `≤ d`. -/
+theorem exists_khovanskii_component_bound (n r d : ℕ) (hr : r ≤ n + 1) :
+    ∃ K : ℕ, ∀ (Q : Fin n → MvPolynomial (Fin (n + 1) ⊕ Fin r) ℝ) (ε : Fin n → ℝ),
+      (∀ i, (Q i).totalDegree ≤ d) →
+      (∀ z, (fun i ↦ evalExpPoly hr (Q i) z) = ε →
+        Function.Surjective (expJacobian hr Q z).mulVecLin) →
+      let M : Set (Fin (n + 1) → ℝ) := {z | (fun i ↦ evalExpPoly hr (Q i) z) = ε}
+      let C : Set (Set (Fin (n + 1) → ℝ)) := connectedComponentIn M '' M
+      C.Finite ∧ C.ncard ≤ K := by
+  obtain ⟨K, hK⟩ := exists_khovanskii_nonsingular_bound (n + 1) r (n * (d + 1) + 1) hr
+  refine ⟨K, fun Q ε hQdeg hsurj ↦ ?_⟩
+  dsimp only
+  refine card_le_of_inj_bound fun L A hA_inj hA_mem ↦ ?_
+  choose z hzM hzA using hA_mem
+  exact card_le_of_distinct_components hr hQdeg hK
+    (fun w hw ↦ (cofactorVec_ne_zero_iff_surjective _).2 (hsurj w hw)) hzM
+    fun l₁ l₂ hne heq ↦ hne (hA_inj (by rw [← hzA l₁, ← hzA l₂, heq]))
 
 end Real

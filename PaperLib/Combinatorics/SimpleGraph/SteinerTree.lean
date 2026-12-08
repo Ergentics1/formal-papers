@@ -242,18 +242,6 @@ theorem IsTree.mem_edgeFinset'_subtreeHull_iff {T : SimpleGraph V} (hT : T.IsTre
       (∃ x ∈ U, x ∈ T.edgeSide u v) ∧ (∃ y ∈ U, y ∈ T.edgeSide v u) := by
   rw [Subgraph.mem_edgeFinset', hT.mem_edgeSet_subtreeHull_iff hU huv]
 
-/-- In a finite tree `T`, `PaperLib.SimpleGraph.steinerDist T U` equals the cardinality of the
-filter of `T.edgeFinset` selecting edges in `(T.subtreeHull U).edgeFinset'`. -/
-theorem IsTree.steinerDist_eq_card_separating_edges [DecidableEq V] {T : SimpleGraph V}
-    [Fintype T.edgeSet] (hT : T.IsTree) {U : Set V} (hU : U.Nonempty) :
-    PaperLib.SimpleGraph.steinerDist T U =
-      (T.edgeFinset.filter fun e ↦ e ∈ (T.subtreeHull U).edgeFinset').card := by
-  rw [hT.steinerDist_eq_card_edgeFinset'_subtreeHull hU]
-  congr 1
-  exact Finset.ext fun e ↦
-    ⟨fun h ↦ Finset.mem_filter.mpr ⟨(T.subtreeHull U).edgeFinset'_subset h, h⟩,
-      fun h ↦ (Finset.mem_filter.mp h).2⟩
-
 /-- Unordered-pair (`Sym2.lift`) characterization of edge membership in
 `(T.subtreeHull U).edgeFinset'` for a finite tree `T`. -/
 theorem IsTree.mem_edgeFinset'_subtreeHull_sym2_iff {T : SimpleGraph V} (hT : T.IsTree)
@@ -271,6 +259,23 @@ theorem IsTree.mem_edgeFinset'_subtreeHull_sym2_iff {T : SimpleGraph V} (hT : T.
     exact ⟨hadj, (hT.mem_edgeFinset'_subtreeHull_iff hU hadj).mp he⟩
   · rintro ⟨hadj, hsep⟩
     exact (hT.mem_edgeFinset'_subtreeHull_iff hU hadj).mpr hsep
+
+open scoped Classical in
+/-- **Separating-edge count formula**: in a finite tree `T`,
+`PaperLib.SimpleGraph.steinerDist T U` equals the number of edges `e = s(u, v) ∈ T.edgeFinset`
+whose two sides `T.edgeSide u v` and `T.edgeSide v u` both meet `U`. -/
+theorem IsTree.steinerDist_eq_card_separating_edges {T : SimpleGraph V} [Fintype T.edgeSet]
+    (hT : T.IsTree) {U : Set V} (hU : U.Nonempty) :
+    PaperLib.SimpleGraph.steinerDist T U =
+      (T.edgeFinset.filter fun e ↦
+        Sym2.lift
+          ⟨fun u v ↦ (∃ x ∈ U, x ∈ T.edgeSide u v) ∧ (∃ y ∈ U, y ∈ T.edgeSide v u),
+            fun _ _ ↦ propext and_comm⟩ e).card := by
+  rw [hT.steinerDist_eq_card_edgeFinset'_subtreeHull hU]
+  congr 1
+  ext e
+  rw [Finset.mem_filter, mem_edgeFinset]
+  exact hT.mem_edgeFinset'_subtreeHull_sym2_iff hU e
 
 /-- For an edge `e ∈ T.edgeSet` of a finite tree `T`, `e ∈ (T.subtreeHull U).edgeFinset'` iff
 `U` intersects both sides of `e` via `Sym2.lift`. -/
@@ -318,15 +323,24 @@ theorem IsTree.steinerDist_range_eq_card_edgeFinset' {T : SimpleGraph V} (hT : T
       (T.subtreeHull (Set.range i)).edgeFinset'.card :=
   hT.steinerDist_eq_card_edgeFinset'_subtreeHull ⟨i ⟨0, hk⟩, Set.mem_range_self _⟩
 
-/-- Tuple separating-edge count formula: for `i : Fin k → V` (`1 ≤ k`) in a finite tree `T`,
-`PaperLib.SimpleGraph.steinerDist T (Set.range i)` equals the cardinality of the filter of
-`T.edgeFinset` selecting edges in `(T.subtreeHull (Set.range i)).edgeFinset'`. -/
-theorem IsTree.steinerDist_range_eq_card_separating_edges [DecidableEq V]
-    {T : SimpleGraph V} [Fintype T.edgeSet] (hT : T.IsTree) {k : ℕ} (hk : 1 ≤ k)
-    (i : Fin k → V) :
+open scoped Classical in
+/-- **Tuple separating-edge count formula**: for `i : Fin k → V` (`1 ≤ k`) in a finite tree `T`,
+`PaperLib.SimpleGraph.steinerDist T (Set.range i)` equals the number of edges
+`e = s(u, v) ∈ T.edgeFinset` such that `i` visits both `T.edgeSide u v` and `T.edgeSide v u`. -/
+theorem IsTree.steinerDist_range_eq_card_separating_edges {T : SimpleGraph V}
+    [Fintype T.edgeSet] (hT : T.IsTree) {k : ℕ} (hk : 1 ≤ k) (i : Fin k → V) :
     PaperLib.SimpleGraph.steinerDist T (Set.range i) =
-      (T.edgeFinset.filter fun e ↦ e ∈ (T.subtreeHull (Set.range i)).edgeFinset').card :=
-  hT.steinerDist_eq_card_separating_edges ⟨i ⟨0, hk⟩, Set.mem_range_self _⟩
+      (T.edgeFinset.filter fun e ↦
+        Sym2.lift
+          ⟨fun u v ↦
+            (∃ j₁ : Fin k, i j₁ ∈ T.edgeSide u v) ∧
+              (∃ j₂ : Fin k, i j₂ ∈ T.edgeSide v u),
+            fun _ _ ↦ propext and_comm⟩ e).card := by
+  rw [hT.steinerDist_eq_card_separating_edges ⟨i ⟨0, hk⟩, Set.mem_range_self _⟩]
+  congr 1
+  ext e
+  induction e using Sym2.ind with | _ u v =>
+  simp only [Finset.mem_filter, Sym2.lift_mk, Set.mem_range, exists_exists_eq_and]
 
 end EdgeCutCharacterization
 

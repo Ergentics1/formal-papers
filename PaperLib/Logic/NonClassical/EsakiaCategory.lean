@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Logic.NonClassical.EsakiaDuality
 public import PaperLib.Order.Heyting.Term
+public import PaperLib.Topology.Order.Nachbin
 public import Mathlib.Order.Category.HeytAlg
 public import Mathlib.Order.Sigma
 public import Mathlib.Order.Sum.Order
@@ -662,14 +663,6 @@ noncomputable def esakiaDuality : HeytAlg.{u}ᵒᵖ ≌ EsakiaCat.{u} where
     rfl
 
 /-! ### Closed upper subspaces and disjoint unions -/
-
-/-- Any subtype of a Priestley space inherits the Priestley separation axiom. -/
-instance PriestleySpace.instSubtype {X : Type*} [Preorder X] [TopologicalSpace X]
-    [PriestleySpace X] (p : X → Prop) : PriestleySpace {x : X // p x} where
-  priestley {x y} hnot := by
-    obtain ⟨U, hUcl, hUup, hxU, hyU⟩ := @exists_isClopen_upper_of_not_le X _ _ _ x.1 y.1 hnot
-    exact ⟨Subtype.val ⁻¹' U, hUcl.preimage continuous_subtype_val,
-      hUup.preimage fun _ _ h ↦ h, hxU, hyU⟩
 
 /-- Every closed upper subset of a compact partially ordered Esakia space is an Esakia space. -/
 theorem EsakiaSpace.ofIsClosedUpper {X : Type*} [PartialOrder X] [TopologicalSpace X]

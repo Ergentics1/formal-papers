@@ -1204,7 +1204,7 @@ theorem IsK4MinorFree.hasTreewidthLe_two {V : Type*} [Finite V] {G : SimpleGraph
 theorem IsK4MinorFree.treewidth_le_two {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsK4MinorFree) :
     G.treewidth ≤ 2 :=
-  treewidth_le_iff.mpr hG.hasTreewidthLe_two
+  treewidth_le_iff_hasTreewidthLe.mpr hG.hasTreewidthLe_two
 
 end TreewidthTwo
 

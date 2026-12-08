@@ -5,6 +5,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
+public import TauCeti.GroupTheory.SurfaceGroup.Free
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
@@ -42,9 +43,9 @@ and low-genus presentations of compact orientable and non-orientable surface gro
 ## Main declarations
 
 - `Orientable.borderedEquivFreeGroup`, `Orientable.borderedBasis`,
-  `Orientable.instIsFreeGroupSucc`, `Orientable.borderedEquivFreeGroupFin`
+  `Orientable.borderedEquivFreeGroupFin`
 - `Nonorientable.borderedEquivFreeGroup`, `Nonorientable.borderedBasis`,
-  `Nonorientable.instIsFreeGroupSucc`, `Nonorientable.borderedEquivFreeGroupFin`
+  `Nonorientable.borderedEquivFreeGroupFin`
 - `Orientable.closedCommHomEquiv`, `Orientable.abelianizationMulEquiv`,
   `Nonorientable.prod_of_c_sq`, `Nonorientable.abelianizationMulEquiv`
 - `Orientable.nonempty_mulEquiv_iff`, `Nonorientable.nonempty_mulEquiv_iff`,
@@ -190,10 +191,6 @@ theorem borderedBasis_def (g m : ℕ) :
     borderedBasis g m (.inr j) = peripheral g (m + 1) j.castSucc :=
   borderedEquivFreeGroup_symm_of_inr j
 
-/-- Every bordered orientable surface group `Orientable g (m + 1)` is a free group. -/
-instance instIsFreeGroupSucc (g m : ℕ) : IsFreeGroup (Orientable g (m + 1)) :=
-  (borderedBasis g m).isFreeGroup
-
 /-- Explicit rank isomorphism between `Orientable g (m + 1)` and `FreeGroup (Fin (2 * g + m))`. -/
 def borderedEquivFreeGroupFin (g m : ℕ) :
     Orientable g (m + 1) ≃* FreeGroup (Fin (2 * g + m)) :=
@@ -300,10 +297,6 @@ theorem borderedBasis_def (g m : ℕ) :
 @[simp, grind =] theorem borderedBasis_inr {g m : ℕ} (j : Fin m) :
     borderedBasis g m (.inr j) = peripheral g (m + 1) j.castSucc :=
   borderedEquivFreeGroup_symm_of_inr j
-
-/-- Every bordered non-orientable surface group `Nonorientable g (m + 1)` is a free group. -/
-instance instIsFreeGroupSucc (g m : ℕ) : IsFreeGroup (Nonorientable g (m + 1)) :=
-  (borderedBasis g m).isFreeGroup
 
 /-- Explicit rank isomorphism between `Nonorientable g (m + 1)` and `FreeGroup (Fin (g + m))`. -/
 def borderedEquivFreeGroupFin (g m : ℕ) :

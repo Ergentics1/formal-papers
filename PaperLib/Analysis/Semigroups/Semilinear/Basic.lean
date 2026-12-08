@@ -15,7 +15,7 @@ semigroup `S : StronglyContinuousSemigroup X`.
 A trajectory `u : ℝ → X` is a semilinear mild solution on `[0, T]` when `X` is complete, `u` is
 continuous on `[0, T]`, and for every `t ∈ [0, T]` the Duhamel integrand
 `s ↦ S.realOperator (t - s) (f s (u s))` is Bochner integrable on `(0, t]` with
-`u t = S.duhamel (fun s ↦ f s (u s)) x t`. Explicitly requiring `CompleteSpace X` and
+`u t = S.duhamelFlow (fun s ↦ f s (u s)) x t`. Explicitly requiring `CompleteSpace X` and
 `IntegrableOn` on `(0, t]` guards against Mathlib's totalized zero value for unintegrable Bochner
 integrals.
 
@@ -50,7 +50,7 @@ def IsSemilinearMildSolution (S : StronglyContinuousSemigroup X) (f : ℝ → X 
   CompleteSpace X ∧ ContinuousOn u (Set.Icc 0 T) ∧
     ∀ t ∈ Set.Icc 0 T,
       IntegrableOn (fun s ↦ S.realOperator (t - s) (f s (u s))) (Set.Ioc 0 t) volume ∧
-        u t = S.duhamel (fun s ↦ f s (u s)) x t
+        u t = S.duhamelFlow (fun s ↦ f s (u s)) x t
 
 /-- Equational unfolding of `IsSemilinearMildSolution`. -/
 theorem isSemilinearMildSolution_def (S : StronglyContinuousSemigroup X) (f : ℝ → X → X)
@@ -59,7 +59,7 @@ theorem isSemilinearMildSolution_def (S : StronglyContinuousSemigroup X) (f : �
       (CompleteSpace X ∧ ContinuousOn u (Set.Icc 0 T) ∧
         ∀ t ∈ Set.Icc 0 T,
           IntegrableOn (fun s ↦ S.realOperator (t - s) (f s (u s))) (Set.Ioc 0 t) volume ∧
-            u t = S.duhamel (fun s ↦ f s (u s)) x t) := by
+            u t = S.duhamelFlow (fun s ↦ f s (u s)) x t) := by
   rw [IsSemilinearMildSolution]
 
 /-- Logical unfolding of `IsSemilinearMildSolution`. -/
@@ -70,7 +70,7 @@ theorem isSemilinearMildSolution_iff {S : StronglyContinuousSemigroup X} {f : �
       CompleteSpace X ∧ ContinuousOn u (Set.Icc 0 T) ∧
         ∀ t ∈ Set.Icc 0 T,
           IntegrableOn (fun s ↦ S.realOperator (t - s) (f s (u s))) (Set.Ioc 0 t) volume ∧
-            u t = S.duhamel (fun s ↦ f s (u s)) x t :=
+            u t = S.duhamelFlow (fun s ↦ f s (u s)) x t :=
   Iff.rfl
 
 /-- Extracting `CompleteSpace X` from a semilinear mild solution witness. -/
@@ -96,7 +96,7 @@ theorem IsSemilinearMildSolution.integrableOn {S : StronglyContinuousSemigroup X
 theorem IsSemilinearMildSolution.eq_duhamel {S : StronglyContinuousSemigroup X}
     {f : ℝ → X → X} {T : ℝ} {x : X} {u : ℝ → X}
     (hu : IsSemilinearMildSolution S f T x u) {t : ℝ} (ht : t ∈ Set.Icc 0 T) :
-    u t = S.duhamel (fun s ↦ f s (u s)) x t :=
+    u t = S.duhamelFlow (fun s ↦ f s (u s)) x t :=
   (hu.2.2 t ht).2
 
 /-- A semilinear mild solution on `[0, T]` (`0 ≤ T`) takes its prescribed initial value at `0`. -/
@@ -124,13 +124,13 @@ theorem IsSemilinearMildSolution.congr {S : StronglyContinuousSemigroup X}
     setIntegral_congr_fun measurableSet_Ioc hintegrand]
 
 /-- On a complete normed space, if `u` is continuous on `[0, T]`, `s ↦ f s (u s)` is continuous
-on `[0, T]`, and `u t = S.duhamel (fun s ↦ f s (u s)) x t` on `[0, T]`, then `u` is a semilinear
-mild solution on `[0, T]`. -/
+on `[0, T]`, and `u t = S.duhamelFlow (fun s ↦ f s (u s)) x t` on `[0, T]`, then `u` is a
+semilinear mild solution on `[0, T]`. -/
 theorem isSemilinearMildSolution_of_continuousOn [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} {f : ℝ → X → X} {T : ℝ} {x : X} {u : ℝ → X}
     (hu : ContinuousOn u (Set.Icc 0 T))
     (hf : ContinuousOn (fun s ↦ f s (u s)) (Set.Icc 0 T))
-    (heq : ∀ t ∈ Set.Icc 0 T, u t = S.duhamel (fun s ↦ f s (u s)) x t) :
+    (heq : ∀ t ∈ Set.Icc 0 T, u t = S.duhamelFlow (fun s ↦ f s (u s)) x t) :
     IsSemilinearMildSolution S f T x u := by
   refine ⟨inferInstance, hu, fun t ht ↦ ⟨?_, heq t ht⟩⟩
   have hcont : ContinuousOn (fun s ↦ S.realOperator (t - s) (f s (u s))) (Set.Icc 0 t) :=
@@ -146,8 +146,8 @@ theorem IsSemilinearMildSolution.isInhomogeneousMildSolution_projIcc
     {x : X} {u : ℝ → X} (hu : IsSemilinearMildSolution S f T x u)
     (hf : ContinuousOn (fun s ↦ f s (u s)) (Set.Icc 0 T)) :
     let g : ℝ → X := fun s ↦ f (Set.projIcc 0 T hT s) (u (Set.projIcc 0 T hT s))
-    IsInhomogeneousMildSolution S.generator g x (S.duhamel g x) ∧
-      Set.EqOn (S.duhamel g x) u (Set.Icc 0 T) := by
+    IsInhomogeneousMildSolution S.generator g x (S.duhamelFlow g x) ∧
+      Set.EqOn (S.duhamelFlow g x) u (Set.Icc 0 T) := by
   have : CompleteSpace X := hu.completeSpace
   intro g
   have hg_cont : ContinuousOn g (Set.Ici 0) :=

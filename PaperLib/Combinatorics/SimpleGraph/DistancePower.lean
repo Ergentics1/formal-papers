@@ -651,7 +651,7 @@ theorem distIndepNum_pathGraph_four_three : (pathGraph 4).distIndepNum 3 = 1 := 
     ext u v
     simp only [graphPower_adj, edist_pathGraph, top_adj, and_iff_left_iff_imp]
     intro _
-    exact_mod_cast (show Int.natAbs ((u.val : ℤ) - (v.val : ℤ)) ≤ 3 by omega)
+    exact_mod_cast (show (v : ℕ) - u + (u - v) ≤ 3 by omega)
   rw [distIndepNum_def, htop, ← distIndepNum_one, distIndepNum_top le_rfl]
 
 /-- On $K_2 = \top : \mathrm{SimpleGraph}\;(\mathrm{Fin}\;2)$, $\alpha_0(K_2) = 2$. -/

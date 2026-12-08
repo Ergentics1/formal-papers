@@ -396,31 +396,35 @@ private noncomputable def tubeCutoff (xBar : ℝ → ℝ × ℝ) (r₁ r₂ t : 
   Real.smoothTransition
     ((r₂ ^ 2 - ((z.1 - (xBar t).1) ^ 2 + (z.2 - (xBar t).2) ^ 2)) / (r₂ ^ 2 - r₁ ^ 2))
 
-/-- **Smooth periodic tubular cutoff extension**: multiplies a `T`-periodic `C¹` field `v` defined
-on `{q | ‖q.2 - xBar q.1‖ < 2 * r₂}` by a smooth cutoff around `xBar` to obtain a globally `C¹`,
-`T`-periodic extension `v_cut` with globally Lipschitz suspension, agreeing with `v` on
-`{‖z - xBar t‖ ≤ r₁ / 2}`, and obeying `‖fderiv ℝ (v_cut t) z‖ ≤ C_chi * Mv + M_Dv` with
-`C_chi` depending only on `(r₁, r₂)`. -/
-theorem smooth_periodic_tube_extension {T r₁ r₂ Mv M_Dv : ℝ} (hT : 0 < T)
-    (hr₁ : 0 < r₁) (hr₁₂ : r₁ < r₂) (hMv : 0 ≤ Mv) (hMDv : 0 ≤ M_Dv)
-    {xBar : ℝ → ℝ × ℝ} (hxBar_c1 : ContDiff ℝ 1 xBar) (hxBar_per : Function.Periodic xBar T)
-    {v : ℝ → (ℝ × ℝ) → (ℝ × ℝ)}
-    (hv_c1 : ContDiffOn ℝ 1 (Function.uncurry v) {q : ℝ × (ℝ × ℝ) | ‖q.2 - xBar q.1‖ < 2 * r₂})
-    (hv_per : ∀ t z, v (t + T) z = v t z)
-    (hv_bd : ∀ t ∈ Icc (0 : ℝ) T, ∀ z : ℝ × ℝ, ‖z - xBar t‖ ≤ r₂ →
-      ‖v t z‖ ≤ Mv ∧ ‖fderiv ℝ (v t) z‖ ≤ M_Dv) :
-    ∃ C_chi ≥ 0, ∃ v_cut : ℝ → (ℝ × ℝ) → (ℝ × ℝ),
-      (∀ t z, v_cut (t + T) z = v_cut t z) ∧
-      ContDiff ℝ 1 (Function.uncurry v_cut) ∧
-      (∃ K_lip : ℝ≥0, LipschitzWith K_lip (TauCeti.timeDependentSuspension v_cut)) ∧
-      (∀ t z, ‖z - xBar t‖ ≤ r₁ / 2 → v_cut t z = v t z) ∧
-      (∀ t z, ‖v_cut t z‖ ≤ Mv) ∧
-      (∀ t z, ‖fderiv ℝ (v_cut t) z‖ ≤ C_chi * Mv + M_Dv) := by
+/-- **Smooth periodic tubular cutoff extension**: for any `0 < r₁ < r₂`, there exists a constant
+`C_chi ≥ 0` (depending only on `(r₁, r₂)`) such that for any period `T > 0`, `T`-periodic `C¹`
+curve `xBar`, and `T`-periodic `C¹` field `v` defined on `{q | ‖q.2 - xBar q.1‖ < 2 * r₂}`,
+multiplying `v` by a smooth cutoff around `xBar` yields a globally `C¹`, `T`-periodic extension
+`v_cut` with globally Lipschitz suspension, agreeing with `v` on `{‖z - xBar t‖ ≤ r₁ / 2}`, such
+that whenever `‖v t z‖ ≤ Mv` and `‖fderiv ℝ (v t) z‖ ≤ M_Dv` on `[0, T] × {‖z - xBar t‖ ≤ r₂}`,
+we have `‖v_cut t z‖ ≤ Mv` and `‖fderiv ℝ (v_cut t) z‖ ≤ C_chi * Mv + M_Dv` everywhere. -/
+theorem smooth_periodic_tube_extension {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₁₂ : r₁ < r₂) :
+    ∃ C_chi ≥ 0, ∀ {T : ℝ}, 0 < T →
+      ∀ {xBar : ℝ → ℝ × ℝ}, ContDiff ℝ 1 xBar → Function.Periodic xBar T →
+      ∀ {v : ℝ → (ℝ × ℝ) → (ℝ × ℝ)},
+        ContDiffOn ℝ 1 (Function.uncurry v) {q : ℝ × (ℝ × ℝ) | ‖q.2 - xBar q.1‖ < 2 * r₂} →
+        (∀ t z, v (t + T) z = v t z) →
+        ∃ v_cut : ℝ → (ℝ × ℝ) → (ℝ × ℝ),
+          (∀ t z, v_cut (t + T) z = v_cut t z) ∧
+          ContDiff ℝ 1 (Function.uncurry v_cut) ∧
+          (∃ K_lip : ℝ≥0, LipschitzWith K_lip (TauCeti.timeDependentSuspension v_cut)) ∧
+          (∀ t z, ‖z - xBar t‖ ≤ r₁ / 2 → v_cut t z = v t z) ∧
+          (∀ {Mv M_Dv : ℝ},
+            (∀ t ∈ Icc (0 : ℝ) T, ∀ z : ℝ × ℝ, ‖z - xBar t‖ ≤ r₂ →
+              ‖v t z‖ ≤ Mv ∧ ‖fderiv ℝ (v t) z‖ ≤ M_Dv) →
+            (∀ t z, ‖v_cut t z‖ ≤ Mv) ∧
+            (∀ t z, ‖fderiv ℝ (v_cut t) z‖ ≤ C_chi * Mv + M_Dv)) := by
   obtain ⟨L_st, hL_st⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
   have hL_st0 : 0 ≤ L_st := (norm_nonneg _).trans (hL_st 0)
   have hden_pos : 0 < r₂ ^ 2 - r₁ ^ 2 := by nlinarith
   let C_chi : ℝ := L_st * (4 * r₂) / (r₂ ^ 2 - r₁ ^ 2)
   have hC_chi0 : 0 ≤ C_chi := div_nonneg (mul_nonneg hL_st0 (by linarith)) hden_pos.le
+  refine ⟨C_chi, hC_chi0, fun {T} hT {xBar} hxBar_c1 hxBar_per {v} hv_c1 hv_per ↦ ?_⟩
   let χ : ℝ × (ℝ × ℝ) → ℝ := fun q ↦ tubeCutoff xBar r₁ r₂ q.1 q.2
   have hχ_nonneg : ∀ q, 0 ≤ χ q := fun q ↦ Real.smoothTransition.nonneg _
   have hχ_le_one : ∀ q, χ q ≤ 1 := fun q ↦ Real.smoothTransition.le_one _
@@ -543,6 +547,14 @@ theorem smooth_periodic_tube_extension {T r₁ r₂ Mv M_Dv : ℝ} (hT : 0 < T)
     exact ((fderiv ℝ (Function.uncurry v_cut) q).le_opNorm w).trans
       (mul_le_mul_of_nonneg_right ((hfd_bd q).trans (le_add_of_nonneg_right zero_le_one))
         (norm_nonneg w))
+  refine ⟨v_cut, hv_cut_per, hv_cut_cd, hv_cut_lip,
+    fun t z hz ↦ by
+      have hlt : ‖z - xBar t‖ < 2 * r₂ := by linarith
+      simp [v_cut, hlt, hχ_one t z hz],
+    fun {Mv M_Dv} hv_bd ↦ ?_⟩
+  have hbd0 := hv_bd 0 ⟨le_rfl, hT.le⟩ (xBar 0) (by rw [sub_self, norm_zero]; linarith)
+  have hMv : 0 ≤ Mv := (norm_nonneg _).trans hbd0.1
+  have hMDv : 0 ≤ M_Dv := (norm_nonneg _).trans hbd0.2
   have hv_cut_bd_val : ∀ t z, ‖v_cut t z‖ ≤ Mv := fun t z ↦ by
     obtain ⟨k, hk⟩ := periodic_shift_mem_Icc_tube hT t
     let t₀ : ℝ := t - (k : ℝ) * T
@@ -663,11 +675,7 @@ theorem smooth_periodic_tube_extension {T r₁ r₂ Mv M_Dv : ℝ} (hT : 0 < T)
               hv_t0.2 (norm_nonneg _) zero_le_one)
             (mul_le_mul hχ_fd_bd hv_t0.1 (norm_nonneg _) hC_chi0)
         _ = C_chi * Mv + M_Dv := by ring
-  exact ⟨C_chi, hC_chi0, v_cut, hv_cut_per, hv_cut_cd, hv_cut_lip,
-    fun t z hz ↦ by
-      have hlt : ‖z - xBar t‖ < 2 * r₂ := by linarith
-      simp [v_cut, hlt, hχ_one t z hz],
-    hv_cut_bd_val, hv_cut_bd_fd⟩
+  exact ⟨hv_cut_bd_val, hv_cut_bd_fd⟩
 
 /-- **Period-`T` flow derivative equals variational monodromy**: if `v_cut` is globally `C¹` with
 globally Lipschitz suspension, agrees locally with `f` near every `(t, xStar t)` (`t ∈ [0, T]`),

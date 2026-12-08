@@ -263,7 +263,8 @@ theorem hasDerivAt_incompleteGamma_left_integral (a : ℂ) {z : ℂ} (hz : 0 < z
   let F' : ℂ → ℝ → ℂ :=
     fun w t ↦ (Real.log t : ℂ) * (t : ℂ) ^ (w - 1) * Complex.exp (-z * (t : ℂ))
   have hF_meas : ∀ w : ℂ, AEStronglyMeasurable (F w) (volume.restrict (Ioi (1 : ℝ))) :=
-    fun w ↦ (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi w hz).aestronglyMeasurable
+    fun w ↦
+      (PaperLib.IncompleteGamma.integrableOn_cpow_mul_exp_neg_mul_Ioi_one w hz).aestronglyMeasurable
   have hF'_meas : AEStronglyMeasurable (F' a) (volume.restrict (Ioi (1 : ℝ))) :=
     (integrableOn_log_mul_cpow_mul_exp_neg_Ioi a hz).aestronglyMeasurable
   have hbound : ∀ᵐ t ∂(volume.restrict (Ioi (1 : ℝ))),
@@ -306,7 +307,8 @@ theorem hasDerivAt_incompleteGamma_left_integral (a : ℂ) {z : ℂ} (hz : 0 < z
     ring
   have hJ :=
     (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds a zero_lt_one)
-      (Eventually.of_forall hF_meas) (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi a hz)
+      (Eventually.of_forall hF_meas)
+      (PaperLib.IncompleteGamma.integrableOn_cpow_mul_exp_neg_mul_Ioi_one a hz)
       hF'_meas hbound (Real.integrableOn_rpow_mul_exp_neg_mul_Ioi (s := a.re + 2) hz zero_lt_one)
       hdiff).2
   have hcpow : HasDerivAt (fun w : ℂ ↦ z ^ w) (z ^ a * Complex.log z) a :=

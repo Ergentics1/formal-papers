@@ -4,12 +4,15 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.CuntzComparison.Ba
 public import PaperLib.Analysis.OperatorAlgebraClassification.CuntzComparison.CutDown
 public import PaperLib.Analysis.OperatorAlgebraClassification.CuntzComparison.StrictComparison
 public import PaperLib.Analysis.OperatorAlgebraClassification.CuntzComparison.TracialRank
+public import PaperLib.Analysis.OperatorAlgebraClassification.HigsonKK
 public import PaperLib.Analysis.OperatorAlgebraClassification.MatrixK0
 public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Intertwining
 public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
+public import PaperLib.Analysis.OperatorAlgebraClassification.SpectralNuclearity
 public import PaperLib.Analysis.OperatorAlgebraClassification.UnitaryK1
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Topology.UnitInterval
+public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Full
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
@@ -22,9 +25,13 @@ infinite simple $C^*$-algebras (`CStarAlgebra.IsPurelyInfiniteSimple`) and Kirch
 (`CStarAlgebra.IsKirchbergAlgebra`) with the tracial state obstruction, prime dimension-drop
 algebras $I(p, q)$ (`CStarAlgebra.DimDropAlgebra`) and intrinsic Jiang--Su ($\mathcal{Z}$-)stability
 (`CStarAlgebra.IsJiangSuStable`) with an explicit $5$-term commutator decomposition of $1$ in
-$I(2, 3)$ refuting finite-dimensional $\mathcal{Z}$-stability, and the Rosenberg--Schochet UCT
-bootstrap class $\mathcal{N}$ (`CStarAlgebra.InBootstrapClass`) with separability,
-finite-dimensional membership, and a concrete non-separable counterexample.
+$I(2, 3)$ refuting finite-dimensional $\mathcal{Z}$-stability, Higson's universal bivariant
+category $\mathbf{KK}$ (`CStarAlgebra.KKHom`, `CStarAlgebra.IsKKEquiv`) with $K_0$/$K_1$
+realization and non-degeneracy, and the Rosenberg--Schochet UCT bootstrap class $\mathcal{N}$
+(`CStarAlgebra.InBootstrapClass`) of separable nuclear $C^*$-algebras with separability,
+nuclearity, $KK$-equivalence, Morita/stable-isomorphism descent, $\mathbb{Z}$- and
+$\mathbb{R}$-crossed products, finite-dimensional membership, and concrete non-separable and
+non-nuclear cone counterexamples.
 
 ## Main declarations
 - `ULift.instStar`, `ULift.instStarRing`, `ULift.instStarModule`, `ULift.instCStarRing`,
@@ -46,10 +53,28 @@ finite-dimensional membership, and a concrete non-separable counterexample.
   `CStarAlgebra.exists_commutator_decomp_dimDropAlgebra_two_three`,
   `CStarAlgebra.not_isJiangSuStable_complex`,
   `CStarAlgebra.not_isJiangSuStable_cstarMatrix`
+- `CStarAlgebra.IsSpectralNuclear`, `CStarAlgebra.isSpectralNuclear_iff`,
+  `CStarAlgebra.instIsNuclearCStarAlgebraCStarMatrixOfNuclear`,
+  `CStarAlgebra.instIsNuclearCStarAlgebraContinuousMapUnitInterval`,
+  `CStarAlgebra.isSpectralNuclear_compactStabilization_iff`,
+  `CStarAlgebra.not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra`
+- `CStarAlgebra.SepCStarAlg`, `CStarAlgebra.KKHom`, `CStarAlgebra.KKHom.toNonUnitalK0`,
+  `CStarAlgebra.KKHom.toNonUnitalK1`, `CStarAlgebra.IsKKEquiv`,
+  `CStarAlgebra.not_isKKEquiv_complex_punit`
 - `CStarAlgebra.HasSemisplitQuotient`, `CStarAlgebra.hasSemisplitQuotient_of_starAlgHom_section`,
   `CStarAlgebra.InBootstrapClass`, `CStarAlgebra.InBootstrapClass.separableSpace`,
+  `CStarAlgebra.InBootstrapClass.isSpectralNuclear`,
+  `CStarAlgebra.InBootstrapClass.isNuclearCStarAlgebra`,
   `CStarAlgebra.not_inBootstrapClass_of_not_separableSpace`,
+  `CStarAlgebra.not_inBootstrapClass_of_not_isNuclearCStarAlgebra`,
+  `CStarAlgebra.not_inBootstrapClass_cone_of_not_isNuclearCStarAlgebra`,
   `CStarAlgebra.not_inBootstrapClass_boundedContinuousFunction_nat`,
+  `CStarAlgebra.InBootstrapClass.of_homotopyEquiv`,
+  `CStarAlgebra.InBootstrapClass.compactStabilization`,
+  `CStarAlgebra.InBootstrapClass.of_compactStabilization`,
+  `CStarAlgebra.InBootstrapClass.compactStabilization_iff`,
+  `CStarAlgebra.InBootstrapClass.of_stablyIso`,
+  `CStarAlgebra.InBootstrapClass.of_matrix`,
   `CStarAlgebra.inBootstrapClass_complex`, `CStarAlgebra.inBootstrapClass_of_subsingleton`,
   `CStarAlgebra.inBootstrapClass_cstarMatrix`, `CStarAlgebra.inBootstrapClass_prod`,
   `CStarAlgebra.inBootstrapClass_multiMatrixCStar`
@@ -821,40 +846,54 @@ theorem hasSemisplitQuotient_of_starAlgHom_section (σ : (A ⧸ I) →⋆ₙₐ[
     CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom σ, hσ⟩
 end Semisplit
 
+
 /-- The Rosenberg--Schochet bootstrap / UCT class $\mathcal{N}$: the smallest class of separable
-non-unital $C^*$-algebras containing $\mathbb{C}$ and closed under $*$-isomorphisms, non-unital
-homotopy equivalence among separable $C^*$-algebras, finite matrix amplifications, countable
-functorial $C^*$-inductive limits, and 2-out-of-3 for semisplit short exact sequences of separable
-$C^*$-algebras. -/
+**nuclear** non-unital $C^*$-algebras containing $\mathbb{C}$ and closed under $*$-isomorphisms,
+$KK$-equivalence among separable nuclear $C^*$-algebras (which includes homotopy equivalence,
+finite matrix amplifications, and Morita/stable-isomorphism descent), countable functorial
+$C^*$-inductive limits, 2-out-of-3 for short exact sequences of separable nuclear $C^*$-algebras,
+and full crossed products by $\mathbb{Z}$ and $\mathbb{R}$. -/
 inductive InBootstrapClass.{u} : ∀ (A : Type u) [NonUnitalCStarAlgebra A], Prop
   | complex : InBootstrapClass (ULift.{u} ℂ)
   | of_equiv {A B : Type u} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
       (e : A ≃⋆ₐ[ℂ] B) : InBootstrapClass A → InBootstrapClass B
-  | of_homotopyEquiv {A B : Type u} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-      [SeparableSpace B]
-      (f : A →⋆ₙₐ[ℂ] B) (g : B →⋆ₙₐ[ℂ] A)
-      (hfg : HomotopicNonUnitalStarAlgHom (f.comp g) (NonUnitalStarAlgHom.id ℂ B))
-      (hgf : HomotopicNonUnitalStarAlgHom (g.comp f) (NonUnitalStarAlgHom.id ℂ A)) :
+  | of_kkEquiv {A B : Type u} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+      [SeparableSpace A] [SeparableSpace B]
+      (hB_nuc : IsSpectralNuclear B)
+      (hkk : IsKKEquiv A B) :
       InBootstrapClass A → InBootstrapClass B
-  | of_matrix {A : Type u} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-      (n : ℕ) (hn : 0 < n) :
-      InBootstrapClass A → InBootstrapClass (CStarMatrix (Fin n) (Fin n) A)
   | of_inductiveLimit {A : ℕ → Type u} [∀ n, NonUnitalCStarAlgebra (A n)]
       {A_inf : Type u} [NonUnitalCStarAlgebra A_inf]
       (α : ∀ m n, m ≤ n → (A m →⋆ₙₐ[ℂ] A n))
       [DirectedSystem A fun m n h ↦ ⇑(α m n h)]
       (μ : ∀ n, A n →⋆ₙₐ[ℂ] A_inf)
-      (hlim : PaperLib.CStarAlgebra.IsInductiveLimitCocone α μ) :
+      (hlim : PaperLib.CStarAlgebra.IsInductiveLimitCocone α μ)
+      (hinf_nuc : IsSpectralNuclear A_inf) :
       (∀ n, InBootstrapClass (A n)) → InBootstrapClass A_inf
-  | of_semisplit_ideal_quotient {A : Type u} [NonUnitalCStarAlgebra A] [SeparableSpace A]
-      (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (hs : HasSemisplitQuotient I) :
+  | of_extension_ideal_quotient {A : Type u} [NonUnitalCStarAlgebra A] [SeparableSpace A]
+      (hA_nuc : IsSpectralNuclear A)
+      (I : TwoSidedIdeal A) [IsClosed (I : Set A)] :
       InBootstrapClass I → InBootstrapClass (A ⧸ I) → InBootstrapClass A
-  | of_semisplit_ambient_quotient {A : Type u} [NonUnitalCStarAlgebra A]
-      (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (hs : HasSemisplitQuotient I) :
+  | of_extension_ambient_quotient {A : Type u} [NonUnitalCStarAlgebra A]
+      (I : TwoSidedIdeal A) [IsClosed (I : Set A)]
+      (hI_nuc : IsSpectralNuclear I) :
       InBootstrapClass A → InBootstrapClass (A ⧸ I) → InBootstrapClass I
-  | of_semisplit_ambient_ideal {A : Type u} [NonUnitalCStarAlgebra A]
-      (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (hs : HasSemisplitQuotient I) :
+  | of_extension_ambient_ideal {A : Type u} [NonUnitalCStarAlgebra A]
+      (I : TwoSidedIdeal A) [IsClosed (I : Set A)]
+      (hQ_nuc : IsSpectralNuclear (A ⧸ I)) :
       InBootstrapClass A → InBootstrapClass I → InBootstrapClass (A ⧸ I)
+  | of_crossedProductZ {A : Type u} [NonUnitalCStarAlgebra A]
+      (μ : MeasureTheory.Measure (Multiplicative ℤ)) [μ.IsHaarMeasure]
+      (α : TauCeti.CStarAction (Multiplicative ℤ) A)
+      [SeparableSpace (TauCeti.CStarAction.FullCrossedProduct α μ)]
+      (hcp_nuc : IsSpectralNuclear (TauCeti.CStarAction.FullCrossedProduct α μ)) :
+      InBootstrapClass A → InBootstrapClass (TauCeti.CStarAction.FullCrossedProduct α μ)
+  | of_crossedProductR {A : Type u} [NonUnitalCStarAlgebra A]
+      (μ : MeasureTheory.Measure (Multiplicative ℝ)) [μ.IsHaarMeasure]
+      (α : TauCeti.CStarAction (Multiplicative ℝ) A)
+      [SeparableSpace (TauCeti.CStarAction.FullCrossedProduct α μ)]
+      (hcp_nuc : IsSpectralNuclear (TauCeti.CStarAction.FullCrossedProduct α μ)) :
+      InBootstrapClass A → InBootstrapClass (TauCeti.CStarAction.FullCrossedProduct α μ)
 
 /-- Every $C^*$-algebra in the Rosenberg--Schochet bootstrap class $\mathcal{N}$ is separable. -/
 theorem InBootstrapClass.separableSpace.{u} {A : Type u} [NonUnitalCStarAlgebra A]
@@ -866,14 +905,8 @@ theorem InBootstrapClass.separableSpace.{u} {A : Type u} [NonUnitalCStarAlgebra 
   | of_equiv e _ ih =>
     have _ := ih
     exact e.surjective.denseRange.separableSpace (StarAlgEquiv.isometry e).continuous
-  | of_homotopyEquiv _ _ _ _ _ _ => infer_instance
-  | @of_matrix B _ _ _ n _ _ ih =>
-    have _ := ih
-    have _ : SeparableSpace (Matrix (Fin n) (Fin n) B) :=
-      show SeparableSpace (Fin n → Fin n → B) from inferInstance
-    exact (CStarMatrix.ofMatrixL (m := Fin n) (n := Fin n) (A := B)).surjective.denseRange
-      |>.separableSpace (CStarMatrix.ofMatrixL (m := Fin n) (n := Fin n) (A := B)).continuous
-  | of_inductiveLimit α μ hlim _ ih =>
+  | of_kkEquiv _ _ _ _ => infer_instance
+  | of_inductiveLimit α μ hlim _ _ ih =>
     choose D hD_count hD_dense using fun n ↦ (ih n).exists_countable_dense
     refine ⟨⋃ n : ℕ, μ n '' D n, Set.countable_iUnion fun n ↦ (hD_count n).image (μ n), ?_⟩
     rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
@@ -888,27 +921,69 @@ theorem InBootstrapClass.separableSpace.{u} {A : Type u} [NonUnitalCStarAlgebra 
         simpa using NonUnitalStarAlgHom.norm_apply_le (μ n) y).continuous
     exact closure_mono (Set.subset_iUnion (fun k ↦ μ k '' D k) n)
       (image_closure_subset_closure_image hcont (Set.mem_image_of_mem (μ n) ha))
-  | of_semisplit_ideal_quotient _ _ _ _ _ _ => infer_instance
-  | @of_semisplit_ambient_quotient A' _ I _ _ _ _ ihA _ =>
+  | of_extension_ideal_quotient _ _ _ _ _ _ => infer_instance
+  | @of_extension_ambient_quotient A' _ I _ _ _ _ ihA _ =>
     have _ := ihA
     have _ : SecondCountableTopology A' := UniformSpace.secondCountable_of_separable A'
     infer_instance
-  | of_semisplit_ambient_ideal I _ _ _ ihA _ =>
+  | of_extension_ambient_ideal I _ _ _ ihA _ =>
     have _ := ihA
     have hcont : Continuous (TwoSidedIdeal.Quotient.mkStarAlgHom I) :=
       (AddMonoidHomClass.lipschitz_of_bound (TwoSidedIdeal.Quotient.mkStarAlgHom I) 1 fun y ↦ by
         simpa using
           NonUnitalStarAlgHom.norm_apply_le (TwoSidedIdeal.Quotient.mkStarAlgHom I) y).continuous
     exact (TwoSidedIdeal.Quotient.mkStarAlgHom_surjective I).denseRange.separableSpace hcont
+  | of_crossedProductZ _ _ _ _ _ => infer_instance
+  | of_crossedProductR _ _ _ _ _ => infer_instance
+
+/-- Every $C^*$-algebra in the Rosenberg--Schochet bootstrap class $\mathcal{N}$ is spectrally
+nuclear. -/
+theorem InBootstrapClass.isSpectralNuclear.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    (hA : InBootstrapClass A) : IsSpectralNuclear A := by
+  induction hA with
+  | complex =>
+    exact (ULift.starAlgEquiv ℂ ℂ).isSpectralNuclear_iff.mpr
+      ((isSpectralNuclear_iff (A := ℂ)).mpr inferInstance)
+  | of_equiv e _ ih => exact e.isSpectralNuclear_iff.mp ih
+  | of_kkEquiv hB_nuc _ _ _ => exact hB_nuc
+  | of_inductiveLimit _ _ _ hinf_nuc _ _ => exact hinf_nuc
+  | of_extension_ideal_quotient hA_nuc _ _ _ _ _ => exact hA_nuc
+  | of_extension_ambient_quotient _ hI_nuc _ _ _ _ => exact hI_nuc
+  | of_extension_ambient_ideal _ hQ_nuc _ _ _ _ => exact hQ_nuc
+  | of_crossedProductZ _ _ hcp_nuc _ _ => exact hcp_nuc
+  | of_crossedProductR _ _ hcp_nuc _ _ => exact hcp_nuc
+
+/-- Every $C^*$-algebra in the Rosenberg--Schochet bootstrap class $\mathcal{N}$ is nuclear
+(`IsNuclearCStarAlgebra`). -/
+theorem InBootstrapClass.isNuclearCStarAlgebra.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] (hA : InBootstrapClass A) : IsNuclearCStarAlgebra A :=
+  (isSpectralNuclear_iff (A := A)).mp hA.isSpectralNuclear
 
 /-- No non-separable non-unital $C^*$-algebra belongs to the bootstrap class $\mathcal{N}$. -/
 theorem not_inBootstrapClass_of_not_separableSpace.{u} {A : Type u} [NonUnitalCStarAlgebra A]
     (h : ¬ SeparableSpace A) : ¬ InBootstrapClass A :=
   fun hB ↦ h hB.separableSpace
 
+/-- No non-nuclear non-unital $C^*$-algebra belongs to the bootstrap class $\mathcal{N}$. -/
+theorem not_inBootstrapClass_of_not_isNuclearCStarAlgebra.{u} {A : Type u}
+    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+    (h : ¬ IsNuclearCStarAlgebra A) : ¬ InBootstrapClass A :=
+  fun hB ↦ h hB.isNuclearCStarAlgebra
+
+/-- **Nuclearity sharpness witness:** the contractible cone $CD = C_0((0, 1], D)$ over any
+non-nuclear $C^*$-algebra $D$ is **not** in the bootstrap class $\mathcal{N}$ (even though $CD$
+is homotopy equivalent and hence $KK$-equivalent to $0$). -/
+theorem not_inBootstrapClass_cone_of_not_isNuclearCStarAlgebra.{u} {D : Type u}
+    [NonUnitalCStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
+    (hD : ¬ IsNuclearCStarAlgebra D) : ¬ InBootstrapClass (ConeCStar D) := by
+  let _ : PartialOrder (ConeCStar D) := CStarAlgebra.spectralOrder (ConeCStar D)
+  have _ : StarOrderedRing (ConeCStar D) := CStarAlgebra.spectralOrderedRing (ConeCStar D)
+  exact not_inBootstrapClass_of_not_isNuclearCStarAlgebra
+    (not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra hD)
+
 /-- **Under standard Lean axioms, bootstrap non-tautology witness:** $\ell^\infty(\mathbb{N},
-\mathbb{C}) =
-C_b(\mathbb{N}, \mathbb{C})$ is non-separable and therefore does not lie in $\mathcal{N}$. -/
+\mathbb{C}) = C_b(\mathbb{N}, \mathbb{C})$ is non-separable and therefore does not lie in
+$\mathcal{N}$. -/
 theorem not_inBootstrapClass_boundedContinuousFunction_nat :
     ¬ InBootstrapClass (BoundedContinuousFunction ℕ ℂ) := by
   refine not_inBootstrapClass_of_not_separableSpace fun hsep ↦ ?_
@@ -953,6 +1028,96 @@ theorem not_inBootstrapClass_boundedContinuousFunction_nat :
   obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
   exact Function.cantor_surjective f hf
 
+/-- Homotopy equivalence closure of $\mathcal{N}$ among separable **nuclear** $C^*$-algebras. -/
+theorem InBootstrapClass.of_homotopyEquiv.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] [SeparableSpace B]
+    [IsNuclearCStarAlgebra B]
+    (f : A →⋆ₙₐ[ℂ] B) (g : B →⋆ₙₐ[ℂ] A)
+    (hfg : HomotopicNonUnitalStarAlgHom (f.comp g) (NonUnitalStarAlgHom.id ℂ B))
+    (hgf : HomotopicNonUnitalStarAlgHom (g.comp f) (NonUnitalStarAlgHom.id ℂ A))
+    (hA : InBootstrapClass A) : InBootstrapClass B := by
+  have _ : SeparableSpace A := hA.separableSpace
+  exact .of_kkEquiv ((isSpectralNuclear_iff (A := B)).mpr inferInstance)
+    (IsKKEquiv.of_homotopyEquiv f g hfg hgf) hA
+
+/-- Semisplit extension closure (ideal + quotient $\implies$ ambient) for separable nuclear
+$C^*$-algebras. -/
+theorem InBootstrapClass.of_semisplit_ideal_quotient.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    [SeparableSpace A] (hA_nuc : IsSpectralNuclear A)
+    (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (_hs : HasSemisplitQuotient I)
+    (hI : InBootstrapClass I) (hQ : InBootstrapClass (A ⧸ I)) : InBootstrapClass A :=
+  .of_extension_ideal_quotient hA_nuc I hI hQ
+
+/-- Semisplit extension closure (ambient + quotient $\implies$ ideal) for separable nuclear
+$C^*$-algebras. -/
+theorem InBootstrapClass.of_semisplit_ambient_quotient.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (_hs : HasSemisplitQuotient I)
+    (hI_nuc : IsSpectralNuclear I)
+    (hA : InBootstrapClass A) (hQ : InBootstrapClass (A ⧸ I)) : InBootstrapClass I :=
+  .of_extension_ambient_quotient I hI_nuc hA hQ
+
+/-- Semisplit extension closure (ambient + ideal $\implies$ quotient) for separable nuclear
+$C^*$-algebras. -/
+theorem InBootstrapClass.of_semisplit_ambient_ideal.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    (I : TwoSidedIdeal A) [IsClosed (I : Set A)] (_hs : HasSemisplitQuotient I)
+    (hQ_nuc : IsSpectralNuclear (A ⧸ I))
+    (hA : InBootstrapClass A) (hI : InBootstrapClass I) : InBootstrapClass (A ⧸ I) :=
+  .of_extension_ambient_ideal I hQ_nuc hA hI
+
+
+/-- The bootstrap class $\mathcal{N}$ is closed under compact stabilization
+$A \mapsto A \otimes \mathcal{K}$. -/
+theorem InBootstrapClass.compactStabilization.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    (hA : InBootstrapClass A) : InBootstrapClass (CompactStabilization A) := by
+  have _ : SeparableSpace A := hA.separableSpace
+  exact .of_kkEquiv ((isSpectralNuclear_compactStabilization_iff A).mpr hA.isSpectralNuclear)
+    (IsKKEquiv.compactStabilization A) hA
+
+/-- **Morita / stable-isomorphism descent:** if $A \otimes \mathcal{K} \in \mathcal{N}$, then
+$A \in \mathcal{N}$ (separability and nuclearity of `A` descend automatically from
+`CompactStabilization A`). -/
+theorem InBootstrapClass.of_compactStabilization.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    (h : InBootstrapClass (CompactStabilization A)) : InBootstrapClass A := by
+  have _ : SeparableSpace (CompactStabilization A) := h.separableSpace
+  have _ : SecondCountableTopology (CompactStabilization A) :=
+    UniformSpace.secondCountable_of_separable _
+  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
+  have _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+  have hiso : Isometry (CompactStabilization.cornerToCompact A) :=
+    NonUnitalStarAlgHom.isometry _ (by
+      rw [CompactStabilization.cornerToCompact]
+      exact (CompactStabilization.cornerMat_injective A 1).comp
+        (fun a b hab ↦ by
+          have h0 := congrFun (congrFun hab 0) 0
+          simpa [cornerInclusion_apply] using h0))
+  have _ : SecondCountableTopology A := hiso.isUniformInducing.isInducing.secondCountableTopology
+  have _ : SeparableSpace A := inferInstance
+  exact .of_kkEquiv ((isSpectralNuclear_compactStabilization_iff A).mp h.isSpectralNuclear)
+    (IsKKEquiv.compactStabilization A).symm h
+
+/-- Compact stabilization equivalence for $\mathcal{N}$: $A \otimes \mathcal{K} \in \mathcal{N}$ if
+and only if $A \in \mathcal{N}$. -/
+theorem InBootstrapClass.compactStabilization_iff.{u} {A : Type u} [NonUnitalCStarAlgebra A] :
+    InBootstrapClass (CompactStabilization A) ↔ InBootstrapClass A :=
+  ⟨InBootstrapClass.of_compactStabilization, InBootstrapClass.compactStabilization⟩
+
+/-- **Stable isomorphism / strong Morita equivalence invariance of $\mathcal{N}$:** if
+$A \otimes \mathcal{K} \simeq_{\star a} B \otimes \mathcal{K}$ and $A \in \mathcal{N}$, then
+$B \in \mathcal{N}$. -/
+theorem InBootstrapClass.of_stablyIso.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] (e : CompactStabilization A ≃⋆ₐ[ℂ] CompactStabilization B)
+    (hA : InBootstrapClass A) : InBootstrapClass B :=
+  of_compactStabilization (.of_equiv e (compactStabilization hA))
+
+
+/-- The bootstrap class $\mathcal{N}$ is closed under finite matrix amplifications
+$A \mapsto \mathrm{M}_n(A)$ ($n > 0$). -/
+theorem InBootstrapClass.of_matrix.{u} {A : Type u} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A]
+    (n : ℕ) (hn : 0 < n) (hA : InBootstrapClass A) :
+    InBootstrapClass (CStarMatrix (Fin n) (Fin n) A) :=
+  InBootstrapClass.of_stablyIso (compactStabilizationMatrixEquiv n hn).symm hA
+
 /-- $\mathbb{C}$ belongs to the bootstrap class $\mathcal{N}$. -/
 theorem inBootstrapClass_complex : InBootstrapClass ℂ :=
   .of_equiv (ULift.starAlgEquiv ℂ ℂ) .complex
@@ -972,9 +1137,6 @@ theorem inBootstrapClass_of_subsingleton.{u} {A : Type u} [NonUnitalCStarAlgebra
       TwoSidedIdeal.Quotient.mkStarAlgHom_surjective I⟩
   let eQ : ULift.{u} ℂ ≃⋆ₐ[ℂ] (ULift.{u} ℂ) ⧸ I :=
     StarAlgEquiv.ofBijective (TwoSidedIdeal.Quotient.mkStarAlgHom I) hbij
-  have hs : HasSemisplitQuotient I :=
-    hasSemisplitQuotient_of_starAlgHom_section I eQ.symm.toNonUnitalStarAlgHom fun q ↦ by
-      rw [← TwoSidedIdeal.Quotient.mkStarAlgHom_apply]; exact eQ.apply_symm_apply q
   have _ : Subsingleton I := ⟨fun x y ↦ Subtype.ext <| by
     have hx := x.2; have hy := y.2
     rw [TwoSidedIdeal.mem_bot] at hx hy; exact hx.trans hy.symm⟩
@@ -983,7 +1145,8 @@ theorem inBootstrapClass_of_subsingleton.{u} {A : Type u} [NonUnitalCStarAlgebra
       left_inv := fun _ ↦ Subsingleton.elim _ _, right_inv := fun _ ↦ Subsingleton.elim _ _,
       map_mul' := fun _ _ ↦ (mul_zero 0).symm, map_add' := fun _ _ ↦ (add_zero 0).symm,
       map_smul' := fun _ _ ↦ (smul_zero _).symm, map_star' := fun _ ↦ by simp }
-  exact .of_equiv eIA (.of_semisplit_ambient_quotient I hs .complex (.of_equiv eQ .complex))
+  exact .of_equiv eIA (.of_extension_ambient_quotient I isSpectralNuclear_of_subsingleton
+    .complex (.of_equiv eQ .complex))
 
 /-- Every complex matrix $C^*$-algebra $\mathrm{M}_k(\mathbb{C})$ ($k \ge 1$) belongs to the
 bootstrap class $\mathcal{N}$. -/
@@ -997,6 +1160,13 @@ theorem inBootstrapClass_prod.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
     InBootstrapClass (A × B) := by
   have _ : SeparableSpace A := hA.separableSpace
   have _ : SeparableSpace B := hB.separableSpace
+  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
+  have _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+  let _ : PartialOrder B := CStarAlgebra.spectralOrder B
+  have _ : StarOrderedRing B := CStarAlgebra.spectralOrderedRing B
+  have _ : IsNuclearCStarAlgebra A := hA.isNuclearCStarAlgebra
+  have _ : IsNuclearCStarAlgebra B := hB.isNuclearCStarAlgebra
+  have hAB_nuc : IsSpectralNuclear (A × B) := (isSpectralNuclear_iff (A := A × B)).mpr inferInstance
   let π : A × B →⋆ₙₐ[ℂ] B := NonUnitalStarAlgHom.snd ℂ A B
   let I : TwoSidedIdeal (A × B) := TwoSidedIdeal.ker π
   have hI_closed : IsClosed (I : Set (A × B)) := NonUnitalStarAlgHom.isClosed_ker π
@@ -1009,15 +1179,7 @@ theorem inBootstrapClass_prod.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
       map_star' := fun _ ↦ Subtype.ext (Prod.ext rfl (by simp)) }
   let eQ : (A × B) ⧸ I ≃⋆ₐ[ℂ] B :=
     NonUnitalStarAlgHom.quotientKerEquivOfSurjective (φ := π) Prod.snd_surjective
-  have hs : HasSemisplitQuotient I := hasSemisplitQuotient_of_starAlgHom_section I
-      ((NonUnitalStarAlgHom.inr ℂ A B).comp eQ.toNonUnitalStarAlgHom) fun q ↦ by
-    obtain ⟨⟨a, b⟩, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q
-    have heq : eQ (TwoSidedIdeal.Quotient.mk I (a, b)) = b :=
-      NonUnitalStarAlgHom.quotientKerEquivOfSurjective_mk (φ := π) Prod.snd_surjective (a, b)
-    change TwoSidedIdeal.Quotient.mk I (0, eQ (TwoSidedIdeal.Quotient.mk I (a, b))) =
-      TwoSidedIdeal.Quotient.mk I (a, b)
-    rw [heq, TwoSidedIdeal.Quotient.eq]; change (0 - a, b - b).2 = 0; simp
-  exact .of_semisplit_ideal_quotient I hs (.of_equiv eI hA) (.of_equiv eQ.symm hB)
+  exact .of_extension_ideal_quotient hAB_nuc I (.of_equiv eI hA) (.of_equiv eQ.symm hB)
 
 /-- Every finite-dimensional multi-matrix $C^*$-algebra $\prod_{j=1}^m \mathrm{M}_{c_j}(\mathbb{C})$
 with $c_j \ge 1$ belongs to the bootstrap class $\mathcal{N}$. -/

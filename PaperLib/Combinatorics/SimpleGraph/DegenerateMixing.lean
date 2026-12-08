@@ -6,9 +6,9 @@ public import PaperLib.Combinatorics.SimpleGraph.Recoloring
 /-!
 # Degenerate Graph Recoloring, Mixing, and Diameter Bounds
 
-This module develops unbundled proper colorings (`SimpleGraph.IsProperColoring`), the canonical
-least free color on a bounded set (`SimpleGraph.leastFreeColor`), coloring restriction and single-
-vertex extension (`SimpleGraph.Coloring.induce`, `SimpleGraph.Coloring.extendOfNe`),
+This module develops unbundled proper colorings (`PaperLib.SimpleGraph.IsProperColoring`), the
+canonical least free color on a bounded set (`SimpleGraph.leastFreeColor`), coloring restriction
+and single-vertex extension (`SimpleGraph.Coloring.induce`, `SimpleGraph.Coloring.extendOfNe`),
 stuttering-free walk compression preserving per-vertex recolor counts
 (`SimpleGraph.IsRecoloringSeqFrom.exists_walk_vertexRecolorCount_le`), a general lookahead lifting
 lemma (`SimpleGraph.exists_isRecoloringSeqFrom_of_induce_ne`), the Dyer–Flaxman–Frieze–Vigoda and
@@ -18,7 +18,8 @@ and concrete `[Nontrivial]` witnesses on `Fin 3` and `cycleGraph 4`.
 
 ## Main declarations
 
-- `SimpleGraph.IsProperColoring`, `SimpleGraph.IsProperColoring.toColoring`,
+- `PaperLib.SimpleGraph.IsProperColoring`, `PaperLib.SimpleGraph.isProperColoring_iff`,
+  `PaperLib.SimpleGraph.IsProperColoring.toColoring`,
   `SimpleGraph.isProperColoring_update_of_forall_adj_ne`, `SimpleGraph.leastFreeColor`,
   `SimpleGraph.exists_free_color_of_card_le`
 - `SimpleGraph.Coloring.induce`, `SimpleGraph.Coloring.extendOfNe`,
@@ -61,7 +62,43 @@ and concrete `[Nontrivial]` witnesses on `Fin 3` and `cycleGraph 4`.
 
 open scoped Finset
 
+namespace PaperLib.SimpleGraph
+
+section ProperColoring
+
+variable {V α : Type*}
+
+/-- Unbundled proper coloring predicate: adjacent vertices receive distinct colors. -/
+def IsProperColoring (G : _root_.SimpleGraph V) (c : V → α) : Prop :=
+  ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v
+
+/-- Logical characterization of `PaperLib.SimpleGraph.IsProperColoring`. -/
+@[simp, grind =]
+theorem isProperColoring_iff {G : _root_.SimpleGraph V} {c : V → α} :
+    IsProperColoring G c ↔ ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v := Iff.rfl
+
+/-- Passing to a spanning subgraph preserves `PaperLib.SimpleGraph.IsProperColoring`. -/
+theorem IsProperColoring.mono_graph {G H : _root_.SimpleGraph V} {c : V → α}
+    (hc : IsProperColoring G c) (hHG : H ≤ G) : IsProperColoring H c :=
+  fun _ _ hadj ↦ hc (hHG hadj)
+
+/-- Bundle an unbundled proper coloring into `G.Coloring α`. -/
+def IsProperColoring.toColoring {G : _root_.SimpleGraph V} {c : V → α}
+    (hc : IsProperColoring G c) : G.Coloring α :=
+  _root_.SimpleGraph.Coloring.mk c fun h ↦ hc h
+
+/-- Coercion to `V → α` of `IsProperColoring.toColoring` recovers the underlying function. -/
+@[simp]
+theorem IsProperColoring.coe_toColoring {G : _root_.SimpleGraph V} {c : V → α}
+    (hc : IsProperColoring G c) : ⇑hc.toColoring = c := rfl
+
+end ProperColoring
+
+end PaperLib.SimpleGraph
+
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (IsProperColoring)
 
 /-! ### Unbundled Proper Colorings and Canonical Least Free Color -/
 
@@ -69,47 +106,23 @@ section ProperColoring
 
 variable {V α : Type*}
 
-/-- Unbundled proper coloring predicate: adjacent vertices receive distinct colors. -/
-def IsProperColoring (G : SimpleGraph V) (c : V → α) : Prop :=
-  ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v
-
-/-- Definitional expansion of `SimpleGraph.IsProperColoring`. -/
+/-- Definitional expansion of `PaperLib.SimpleGraph.IsProperColoring`. -/
 theorem isProperColoring_def (G : SimpleGraph V) (c : V → α) :
-    G.IsProperColoring c = ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v := rfl
-
-/-- Logical characterization of `SimpleGraph.IsProperColoring`. -/
-@[simp, grind =]
-theorem isProperColoring_iff {G : SimpleGraph V} {c : V → α} :
-    G.IsProperColoring c ↔ ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v := Iff.rfl
+    IsProperColoring G c = ∀ ⦃u v : V⦄, G.Adj u v → c u ≠ c v := rfl
 
 /-- Every vertex map is a proper coloring of the edgeless graph `⊥`. -/
-theorem isProperColoring_bot (c : V → α) : (⊥ : SimpleGraph V).IsProperColoring c :=
+theorem isProperColoring_bot (c : V → α) : IsProperColoring (⊥ : SimpleGraph V) c :=
   fun _ _ h ↦ h.elim
-
-/-- Passing to a spanning subgraph preserves `SimpleGraph.IsProperColoring`. -/
-theorem IsProperColoring.mono_graph {G H : SimpleGraph V} {c : V → α}
-    (hc : G.IsProperColoring c) (hHG : H ≤ G) : H.IsProperColoring c :=
-  fun _ _ hadj ↦ hc (hHG hadj)
 
 /-- Every bundled `G.Coloring α` induces an unbundled `IsProperColoring`. -/
 theorem Coloring.isProperColoring {G : SimpleGraph V} (c : G.Coloring α) :
-    G.IsProperColoring c := fun _ _ h ↦ c.valid h
-
-/-- Bundle an unbundled proper coloring into `G.Coloring α`. -/
-def IsProperColoring.toColoring {G : SimpleGraph V} {c : V → α}
-    (hc : G.IsProperColoring c) : G.Coloring α :=
-  Coloring.mk c fun h ↦ hc h
-
-/-- Coercion to `V → α` of `IsProperColoring.toColoring` recovers the underlying function. -/
-@[simp]
-theorem IsProperColoring.coe_toColoring {G : SimpleGraph V} {c : V → α}
-    (hc : G.IsProperColoring c) : ⇑hc.toColoring = c := rfl
+    IsProperColoring G c := fun _ _ h ↦ c.valid h
 
 /-- Updating a single vertex `v` in a proper coloring to a color `a` absent from its neighborhood
 yields a proper coloring. -/
 theorem isProperColoring_update_of_forall_adj_ne [DecidableEq V] {G : SimpleGraph V} {c : V → α}
-    (hc : G.IsProperColoring c) (v : V) {a : α} (ha : ∀ u : V, G.Adj v u → c u ≠ a) :
-    G.IsProperColoring (Function.update c v a) := by
+    (hc : IsProperColoring G c) (v : V) {a : α} (ha : ∀ u : V, G.Adj v u → c u ≠ a) :
+    IsProperColoring G (Function.update c v a) := by
   intro x y hxy
   by_cases hx : x = v <;> by_cases hy : y = v
   · exact (G.irrefl (hx ▸ hy ▸ hxy)).elim
@@ -1136,7 +1149,7 @@ section Witnesses
 and admits a proper `2`-coloring. -/
 theorem exists_nontrivial_isProperColoring :
     ∃ (G : SimpleGraph (Fin 3)) (c : Fin 3 → Fin 2),
-      Nontrivial (Fin 3) ∧ G ≠ ⊥ ∧ G.IsProperColoring c := by
+      Nontrivial (Fin 3) ∧ G ≠ ⊥ ∧ IsProperColoring G c := by
   refine ⟨pathGraph 3, fun i ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩, inferInstance, ?_, ?_⟩
   · intro hbot
     have hadj : (pathGraph 3).Adj 0 1 := by simp [pathGraph_adj]
@@ -1148,7 +1161,7 @@ theorem exists_nontrivial_isProperColoring :
 no proper `2`-coloring. -/
 theorem exists_nontrivial_not_isProperColoring :
     ∃ (G : SimpleGraph (Fin 3)),
-      Nontrivial (Fin 3) ∧ G ≠ ⊥ ∧ ∀ c : Fin 3 → Fin 2, ¬ G.IsProperColoring c := by
+      Nontrivial (Fin 3) ∧ G ≠ ⊥ ∧ ∀ c : Fin 3 → Fin 2, ¬ IsProperColoring G c := by
   refine ⟨completeGraph (Fin 3), inferInstance, ?_, fun c hc ↦ ?_⟩
   · intro hbot
     have hadj : (completeGraph (Fin 3)).Adj 0 1 := by simp

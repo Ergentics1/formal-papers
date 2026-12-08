@@ -11,11 +11,18 @@ import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
 /-!
-# Borel Factoriality and Central Projections of Fiber von Neumann Algebras
+# Fiber Central Witnesses and Cantor Spectral Projections
 
-This module proves that the measurable fiber von Neumann algebras `fiberAlg sk x` are `skMeasure sk`
-almost everywhere factors (`ae_isFactor_fiberAlg`), using Borel uniformization and WOT gluing via
-the spectral projection map `cantorProj`.
+This module provides two ingredients for analyzing the center of measurable fiber von Neumann
+algebras `fiberAlg sk x`:
+
+- `exists_isFiberCentralMatrix_of_not_isFactor`: on any good fiber where `fiberAlg sk x` is not a
+  factor, constructs a central witness matrix satisfying `IsFiberCentralMatrix` via Kaplansky
+  density.
+- `cantorProj`: constructs central spectral projections in `N` supported on measurable subsets of
+  `CantorSpace`, and establishes their membership (`cantorProj_mem`), centrality
+  (`cantorProj_comm_N`), multiplicativity (`cantorProj_mul`), star-projection property
+  (`cantorProj_isStarProjection`), and norm formula (`norm_sq_cantorProj`).
 -/
 
 @[expose] public section

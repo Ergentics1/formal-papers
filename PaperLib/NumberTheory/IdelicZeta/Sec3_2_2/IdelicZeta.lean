@@ -14,29 +14,30 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
-# Global Idelic Zeta Functions: Convergence, Meromorphic Continuation, and Distribution Continuity
+# Global Idelic Zeta Functions: Convergence and Meromorphic Continuation
 
-This module proves the full analytic theory of global idelic zeta functions (Section 3.2.2) built
-on `IdelicMellin`:
+This module proves the analytic theory of global idelic zeta functions (Section 3.2.2) built on
+`IdelicMellin`:
 
-1. **Theorem 3.2.2.1 (1), (1a), (1b) & Remark 3.2.2.2**:
+1. **Theorem 3.2.2.1 (1), (1a) & Remark 3.2.2.2**:
    - Absolute convergence of $L(f, c) = \int_{C_K} \Phi_K(f)(x) c(x)\,\mathrm{d}\mu(x)$ on
      $\Omega(C_K)_{>1}$ (`integrable_idelicZetaIntegrand_of_one_lt`).
    - Uniform convergence on compact subsets of $\{s : \mathrm{Re}(s) > 1\}$ for any growing
-     sequence $a_n \ge 1$ with $a_n \to \infty$ (`tendstoUniformlyOn_idelicZetaTruncated_of_one_lt`,
-     `tendstoLocallyUniformlyOn_idelicZetaTruncated_of_one_lt`).
+     sequence $a_n \ge 1$ with $a_n \to \infty$
+     (`tendstoUniformlyOn_idelicZetaTruncated_of_one_lt`).
    - Holomorphicity on $\Omega(C_K)_{> 1}$ (`differentiableOn_idelicZetaIntegral_of_one_lt`).
    - Agreement with the meromorphic continuation `globalIdelicZeta` on $\Omega(C_K)_{> 1}$
-     (`globalIdelicZeta_eq_idelicZetaIntegral_of_one_lt`), holomorphicity off $\{1, |\cdot|_K\}$
-     (`differentiableAt_globalIdelicZeta`), and exact simple-pole residues $-\mu_1(C_K^1) f(0)$
-     at $c = 1$ (`globalIdelicZeta_residue_zero`) and $+\mu_1(C_K^1) \hat{f}(0)$ at $c = |\cdot|_K$
-     (`globalIdelicZeta_residue_one`).
+     (`globalIdelicZeta_eq_idelicZetaIntegral_of_one_lt`), holomorphicity on the trivial component
+     off $\{0, 1\}$ (`differentiableAt_globalIdelicZeta_one`), and exact simple-pole residues
+     $-\mu_1(C_K^1) f(0)$ at $c = 1$ (`globalIdelicZeta_residue_zero`) and
+     $+\mu_1(C_K^1) \hat{f}(0)$ at $c = |\cdot|_K$ (`globalIdelicZeta_residue_one`).
 2. **Theorem 3.2.2.1 (2), (2a), (2b)**:
    - When $f(0) = \hat{f}(0) = 0$: absolute convergence on ALL of $\Omega(C_K)$
      (`integrable_idelicZetaIntegrand_of_vanish`), uniform convergence on every compact subset of
-     $\mathbb{C}$ (`tendstoUniformlyOn_idelicZetaTruncated_of_vanish`), entirety on every
-     component (`differentiable_idelicZetaIntegral_of_vanish`), and exact equality with
-     `globalIdelicZeta` everywhere (`globalIdelicZeta_eq_idelicZetaIntegral_of_vanish`).
+     $\mathbb{C}$ (`tendstoUniformlyOn_idelicZetaTruncated_of_vanish`), exact equality with
+     `globalIdelicZeta` everywhere (`globalIdelicZeta_eq_idelicZetaIntegral_of_vanish`), and
+     entirety of `globalIdelicZeta` on every component
+     (`differentiable_globalIdelicZeta_of_vanish`).
    - For every nontrivial character $\omega \neq 1$: with no vanishing assumptions on $f$, the
      truncated shell integrals over $C_K[1/a_n, a_n]$ converge uniformly on every compact subset of
      $\mathbb{C}$ to `globalIdelicZeta` (`tendstoUniformlyOn_idelicZetaTruncated_of_ne_one`), and
@@ -57,23 +58,10 @@ on `IdelicMellin`:
         `tendstoUniformlyOn_isotypicMellinTruncated_of_ne_one`,
         `differentiable_isotypicMellinIntegral_of_ne_one`).
    - Identity (3.2.2.5) equating `isotypicMellinIntegral`, `idelicZetaIntegral`, and
-     `globalIdelicZeta` (`isotypicMellinIntegral_eq_idelicZetaIntegral_of_one_lt`,
+     `globalIdelicZeta` (`idelicZetaIntegral_eq_isotypicMellinIntegral`,
      `isotypicMellinIntegral_eq_globalIdelicZeta_of_one_lt`,
      `isotypicMellinIntegral_eq_globalIdelicZeta_of_ne_one`,
      `isotypicMellinIntegral_eq_globalIdelicZeta_of_vanish`).
-4. **Lemma 3.2.2.3 (Tempered-distribution continuity)**:
-   - For every fixed $c \in \Omega(C_K)_{> 1}$ and fixed finite-adelic test component
-     `(finCenter, finScale, finFreq)`, the linear map
-     $\varphi \mapsto Z(\varphi \otimes \mathbf{1}_{\dots}, c)$ is a continuous linear functional
-     `idelicZetaDistribution : 𝓢(mixedSpace K, ℂ) →L[ℂ] ℂ`.
-5. **Dirichlet $\eta$-function & pole-resolution bridge**:
-   - Direct bridge to `dirichletEta` (`PaperLib.NumberTheory.LSeries.DirichletEta.Basic`) and
-     `completedRiemannZeta`: multiplying $\Lambda(s) = \pi^{-s/2}\Gamma(s/2)\zeta(s)$ by
-     $(1 - 2^{1-s})$ cancels the simple pole at $s = 1$
-     (`tendsto_one_sub_two_cpow_mul_completedRiemannZeta_one`),
-     paralleling the vanishing-at-zero resolution (`globalIdelicZeta_residue_one_of_vanish`,
-     `differentiable_globalIdelicZeta_of_vanish`, instantiated non-vacuously on
-     `vanishingAdelicSchwartz K`).
 -/
 
 public section

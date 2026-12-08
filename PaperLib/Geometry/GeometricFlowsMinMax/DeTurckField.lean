@@ -22,7 +22,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
    basis-independence (`deTurckField_eq_sum_basis`), coordinate formula
    `W^k = ∑ p q, g^{pq} (Γ(g)^k_{pq} - Γ(g₀)^k_{pq})`, and joint `C^∞` smoothness along any
    smooth 1-parameter metric family on `s ×ˢ univ` (`contMDiffOn_deTurckField_family`).
-3. **Lie derivative of a metric & DeTurck coordinate cancellation**: `lieDerivMetric`,
+3. **Lie derivative of a metric & DeTurck coordinate cancellation**: `metricLieDeriv`,
    `deTurckLowerOrder`, `contDiffOn_deTurckLowerOrder`, and `deTurck_coord_formula`, splitting
    `-2 Ric(g) + ℒ_W g` in charts into `∑ p q, G⁻¹ p q * ∂_p ∂_q G_{jk}` plus a smooth
    lower-order term in `(z, G, dG)`.
@@ -628,45 +628,45 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The **Lie derivative of a smooth Riemannian metric** `g` along a vector field `W`, expressed
 via the Levi-Civita connection of `g`:
 `(ℒ_W g)_x(v, w) = g_x(∇^g_v W, w) + g_x(v, ∇^g_w W)`. -/
-def lieDerivMetric
+def metricLieDeriv
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (W : Π x : M, TangentSpace I x) (x : M) (v w : TangentSpace I x) : ℝ :=
   g.inner x (g.toNondegenerateMetric.leviCivitaConnection W x v) w +
     g.inner x v (g.toNondegenerateMetric.leviCivitaConnection W x w)
 
-/-- `lieDerivMetric g W x` is symmetric in `v` and `w`. -/
+/-- `metricLieDeriv g W x` is symmetric in `v` and `w`. -/
 theorem lieDerivMetric_symm
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (W : Π x : M, TangentSpace I x) (x : M) (v w : TangentSpace I x) :
-    lieDerivMetric g W x v w = lieDerivMetric g W x w v := by
-  simp only [lieDerivMetric, g.symm x, add_comm]
+    metricLieDeriv g W x v w = metricLieDeriv g W x w v := by
+  simp only [metricLieDeriv, g.symm x, add_comm]
 
-/-- `lieDerivMetric g (-W) = - lieDerivMetric g W` for a differentiable vector field `W`. -/
+/-- `metricLieDeriv g (-W) = - metricLieDeriv g W` for a differentiable vector field `W`. -/
 theorem lieDerivMetric_neg
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     {W : Π x : M, TangentSpace I x} {x : M} (hW : MDiffAt (T% W) x)
     (v w : TangentSpace I x) :
-    lieDerivMetric g (fun y ↦ -W y) x v w = -lieDerivMetric g W x v w := by
+    metricLieDeriv g (fun y ↦ -W y) x v w = -metricLieDeriv g W x v w := by
   have hcov := g.toNondegenerateMetric.leviCivitaConnection.isCovariantDerivativeOn (s := Set.univ)
   have hneg (u : TangentSpace I x) :
       g.toNondegenerateMetric.leviCivitaConnection (fun y ↦ -W y) x u =
         -g.toNondegenerateMetric.leviCivitaConnection W x u :=
     congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L u)
       (hcov.neg hW (mem_univ x))
-  simp only [lieDerivMetric, hneg, map_neg, neg_apply]; ring
+  simp only [metricLieDeriv, hneg, map_neg, neg_apply]; ring
 
 /-- The Lie derivative of a metric along the zero vector field vanishes. -/
 @[simp]
-theorem lieDerivMetric_zero
+theorem metricLieDeriv_zero
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (x : M) (v w : TangentSpace I x) :
-    lieDerivMetric g (fun _ ↦ 0) x v w = 0 := by
+    metricLieDeriv g (fun _ ↦ 0) x v w = 0 := by
   have h := lieDerivMetric_neg g
     ((contMDiff_zeroSection (𝕜 := ℝ) (F := E) (E := TangentSpace I) (IB := I)
       (n := ∞) x).mdifferentiableAt (by simp)) v w
   simp only [neg_zero] at h; linarith
 
-/-- `lieDerivMetric g W` agrees with `⟪∇_v W, w⟫ + ⟪v, ∇_w W⟫` when `g` matches an
+/-- `metricLieDeriv g W` agrees with `⟪∇_v W, w⟫ + ⟪v, ∇_w W⟫` when `g` matches an
 installed `RiemannianBundle`. -/
 theorem lieDerivMetric_eq_leviCivita
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -675,7 +675,7 @@ theorem lieDerivMetric_eq_leviCivita
     (hg : ∀ y (u z : TangentSpace I y), g.inner y u z = inner ℝ u z)
     {W : Π y : M, TangentSpace I y} {x : M} (hW : MDiffAt (T% W) x)
     (v w : TangentSpace I x) :
-    lieDerivMetric g W x v w =
+    metricLieDeriv g W x v w =
       inner ℝ (leviCivitaConnection I M W x v) w +
         inner ℝ v (leviCivitaConnection I M W x w) := by
   have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection (leviCivitaConnection I M) :=
@@ -684,7 +684,7 @@ theorem lieDerivMetric_eq_leviCivita
   have heq (u : TangentSpace I x) :
       g.toNondegenerateMetric.leviCivitaConnection W x u = leviCivitaConnection I M W x u :=
     g.toNondegenerateMetric.isLeviCivitaConnection_leviCivitaConnection.uniqueness hlc hW u
-  simp only [lieDerivMetric, hg, heq]
+  simp only [metricLieDeriv, hg, heq]
 
 /-- Coordinate formula for `g(∇^g_{∂_j} W, ∂_k)` in a chart frame at an interior point `y`. -/
 theorem inner_leviCivita_localFrame_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1054,7 +1054,7 @@ theorem deTurck_coord_formula [T2Space M] [I.Boundaryless] {ι : Type*}
       fderiv ℝ (fun z' ↦ fderiv ℝ
         (fun z'' ↦ g.toNondegenerateMetric.chartMetric x₀ z'' (b a) (b c)) z' (b r)) z (b m);
     (-2) * metricRicciCLM g y (e.localFrame b j y) (e.localFrame b k y) +
-        lieDerivMetric g (deTurckField g g₀) y (e.localFrame b j y) (e.localFrame b k y) =
+        metricLieDeriv g (deTurckField g g₀) y (e.localFrame b j y) (e.localFrame b k y) =
       (∑ p, ∑ q, (Matrix.of G)⁻¹ p q * ddG p q j k) +
         deTurckLowerOrder g₀ b x₀ z G dG j k := by
   intro y e G dG ddG
@@ -1315,12 +1315,12 @@ theorem deTurck_coord_formula [T2Space M] [I.Boundaryless] {ι : Type*}
       rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [riemannOfJet_def, hDΓ_split, hDΓ_split]; ring
     rw [hexp]; ring
-  have hLie_eq : lieDerivMetric g (deTurckField g g₀) y
+  have hLie_eq : metricLieDeriv g (deTurckField g g₀) y
         (e.localFrame b j y) (e.localFrame b k y) =
       g.inner y (g.toNondegenerateMetric.leviCivitaConnection (deTurckField g g₀) y
           (e.localFrame b j y)) (e.localFrame b k y) +
       g.inner y (g.toNondegenerateMetric.leviCivitaConnection (deTurckField g g₀) y
-          (e.localFrame b k y)) (e.localFrame b j y) := by simp only [lieDerivMetric, g.symm y]
+          (e.localFrame b k y)) (e.localFrame b j y) := by simp only [metricLieDeriv, g.symm y]
   rw [hRic_split, hLie_eq, hhalf_eq j k, hhalf_eq k j]
   dsimp only [deTurckLowerOrder]
   linear_combination deTurck_principal_cancellation Gmat hdet hGs ddG hdd_d hdd_m j k

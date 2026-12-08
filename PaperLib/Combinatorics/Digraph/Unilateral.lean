@@ -71,6 +71,7 @@ self-loops unless excluded explicitly):
 @[expose] public section
 
 open Finset Function Relation
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -385,7 +386,7 @@ theorem finite_walkLists [Finite V] (D : Digraph V) (t : ℕ) (u v : V) :
 
 /-- The finite set of `t`-step vertex walk lists `(x₀, x₁, ..., xₜ)` of length `t + 1` from `u` to
 `v` in a digraph `D` on a finite vertex type `V`, defined classically without decidability binders
-to match `Digraph.adjMatrix`. -/
+to match `PaperLib.Digraph.adjMatrix`. -/
 noncomputable def finsetWalkLists [Fintype V] (D : Digraph V) (t : ℕ) (u v : V) :
     Finset (List V) :=
   (D.finite_walkLists t u v).toFinset
@@ -460,10 +461,10 @@ theorem finsetWalkLists_zero_of_ne [Fintype V] (D : Digraph V) {u v : V} (hne : 
   · simp at hlen
 
 /-- Step recurrence for walk-list counts: `#(D.finsetWalkLists (t + 1) u v)` decomposes over the
-penultimate vertex `w : V` weighted by `D.adjMatrix ℕ w v`. -/
+penultimate vertex `w : V` weighted by `adjMatrix D ℕ w v`. -/
 theorem card_finsetWalkLists_succ [Fintype V] (D : Digraph V) (t : ℕ) (u v : V) :
     #(D.finsetWalkLists (t + 1) u v) =
-      ∑ w : V, #(D.finsetWalkLists t u w) * D.adjMatrix ℕ w v := by
+      ∑ w : V, #(D.finsetWalkLists t u w) * adjMatrix D ℕ w v := by
   classical
   have hinj : Function.Injective (fun l : List V ↦ l ++ [v]) :=
     fun _ _ h ↦ List.append_cancel_right h
@@ -518,10 +519,10 @@ theorem card_finsetWalkLists_succ [Fintype V] (D : Digraph V) (t : ℕ) (u v : V
   by_cases hwv : D.Adj w v <;> simp [hwv]
 
 /-- **Directed walk-counting matrix power theorem**: over any semiring `R`, the `(u, v)`-entry of
-`D.adjMatrix R ^ t` equals the natural-number cast of `#(D.finsetWalkLists t u v)`. -/
+`adjMatrix D R ^ t` equals the natural-number cast of `#(D.finsetWalkLists t u v)`. -/
 theorem adjMatrix_pow_apply_eq_card_walkLists [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [Semiring R] (t : ℕ) (u v : V) :
-    (D.adjMatrix R ^ t) u v = (#(D.finsetWalkLists t u v) : R) := by
+    (adjMatrix D R ^ t) u v = (#(D.finsetWalkLists t u v) : R) := by
   induction t generalizing u v with
   | zero =>
     rw [pow_zero, Matrix.one_apply]
@@ -538,13 +539,13 @@ theorem adjMatrix_pow_apply_eq_card_walkLists [Fintype V] [DecidableEq V] (D : D
 `v` in `D`. -/
 theorem adjMatrix_pow_nat_apply_eq_card_walkLists [Fintype V] [DecidableEq V] (D : Digraph V)
     (t : ℕ) (u v : V) :
-    (D.adjMatrix ℕ ^ t) u v = #(D.finsetWalkLists t u v) := by
+    (adjMatrix D ℕ ^ t) u v = #(D.finsetWalkLists t u v) := by
   simpa using adjMatrix_pow_apply_eq_card_walkLists D ℕ t u v
 
 /-- Entry `(u, v)` of `D.adjMatrix ℕ ^ t` is strictly positive if and only if there exists a
 `t`-step directed walk list `(x₀, ..., xₜ)` from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_nat_pos_iff [Fintype V] [DecidableEq V] {D : Digraph V} {t : ℕ} {u v : V} :
-    0 < (D.adjMatrix ℕ ^ t) u v ↔
+    0 < (adjMatrix D ℕ ^ t) u v ↔
       ∃ l : List V,
         l.IsChain D.Adj ∧ l.head? = some u ∧ l.getLast? = some v ∧ l.length = t + 1 := by
   rw [adjMatrix_pow_nat_apply_eq_card_walkLists, Finset.card_pos]
@@ -552,11 +553,11 @@ theorem adjMatrix_pow_nat_pos_iff [Fintype V] [DecidableEq V] {D : Digraph V} {t
 
 /-- Between distinct vertices `u ≠ v` of a finite digraph `D`, directed reachability
 `Relation.ReflTransGen D.Adj u v` holds if and only if the `(u, v)`-entry of the truncated power sum
-`∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t` is strictly positive. -/
+`∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t` is strictly positive. -/
 theorem reflTransGen_iff_sum_adjMatrix_pow_pos_of_ne [Fintype V] [DecidableEq V] {D : Digraph V}
     {u v : V} (hne : u ≠ v) :
     ReflTransGen D.Adj u v ↔
-      0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t) u v := by
+      0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t) u v := by
   rw [Matrix.sum_apply, Nat.pos_iff_ne_zero, ne_eq, Finset.sum_eq_zero_iff]
   push Not
   constructor
@@ -575,12 +576,12 @@ theorem reflTransGen_iff_sum_adjMatrix_pow_pos_of_ne [Fintype V] [DecidableEq V]
 
 /-- **Finite adjacency-matrix characterization of unilateral connectivity**: a finite digraph `D` on
 `V` is unilaterally connected if and only if for all distinct `u ≠ v`, either the `(u, v)`-entry or
-the `(v, u)`-entry of `∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t` is positive. -/
+the `(v, u)`-entry of `∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t` is positive. -/
 theorem isUnilateral_iff_sum_adjMatrix_pow_pos [Fintype V] [DecidableEq V] {D : Digraph V} :
     D.IsUnilateral ↔
       ∀ u v : V, u ≠ v →
-        0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t) u v ∨
-          0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t) v u := by
+        0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t) u v ∨
+          0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t) v u := by
   refine forall₂_congr fun u v ↦ imp_congr_right fun hne ↦ ?_
   rw [reflTransGen_iff_sum_adjMatrix_pow_pos_of_ne hne,
     reflTransGen_iff_sum_adjMatrix_pow_pos_of_ne hne.symm]
@@ -589,8 +590,8 @@ theorem isUnilateral_iff_sum_adjMatrix_pow_pos [Fintype V] [DecidableEq V] {D : 
 theorem isUnilateral_fin_iff_sum_adjMatrix_pow_pos {n : ℕ} {D : Digraph (Fin n)} :
     D.IsUnilateral ↔
       ∀ u v : Fin n, u ≠ v →
-        0 < (∑ t ∈ Finset.Icc 1 (n - 1), D.adjMatrix ℕ ^ t) u v ∨
-          0 < (∑ t ∈ Finset.Icc 1 (n - 1), D.adjMatrix ℕ ^ t) v u := by
+        0 < (∑ t ∈ Finset.Icc 1 (n - 1), adjMatrix D ℕ ^ t) u v ∨
+          0 < (∑ t ∈ Finset.Icc 1 (n - 1), adjMatrix D ℕ ^ t) v u := by
   simpa [Fintype.card_fin] using isUnilateral_iff_sum_adjMatrix_pow_pos (D := D)
 
 private lemma lt_of_isChain_of_adj_lt [LinearOrder V] {D : Digraph V}
@@ -611,11 +612,11 @@ private lemma lt_of_isChain_of_adj_lt [LinearOrder V] {D : Digraph V}
     exact (hx ▸ hord hab).trans hby
 
 /-- **Strict upper-triangular vanishing of positive matrix powers**: if every arc of `D` strictly
-increases along a `LinearOrder` on a finite type `V`, then `(D.adjMatrix ℕ ^ t) v u = 0` for all
+increases along a `LinearOrder` on a finite type `V`, then `(adjMatrix D ℕ ^ t) v u = 0` for all
 `1 ≤ t` and `u ≤ v`. -/
 theorem adjMatrix_pow_apply_eq_zero_of_le [LinearOrder V] [Fintype V] [DecidableEq V]
     {D : Digraph V} (hord : ∀ ⦃u v : V⦄, D.Adj u v → u < v) {t : ℕ} (ht : 1 ≤ t) {u v : V}
-    (huv : u ≤ v) : (D.adjMatrix ℕ ^ t) v u = 0 := by
+    (huv : u ≤ v) : (adjMatrix D ℕ ^ t) v u = 0 := by
   by_contra hne
   obtain ⟨l, hchain, hhead, hlast, hlen⟩ :=
     adjMatrix_pow_nat_pos_iff.mp (Nat.pos_of_ne_zero hne)
@@ -624,14 +625,14 @@ theorem adjMatrix_pow_apply_eq_zero_of_le [LinearOrder V] [Fintype V] [Decidable
 /-- **Strict upper-triangular unilaterality criterion**: if every arc of a finite digraph `D`
 strictly increases along a `LinearOrder` on `V`, then `D` is unilateral if and only if every pair
 `u < v` has a positive `(u, v)`-entry in
-`∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t`. -/
+`∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t`. -/
 theorem isUnilateral_iff_sum_adjMatrix_pow_pos_of_lt [LinearOrder V] [Fintype V] [DecidableEq V]
     {D : Digraph V} (hord : ∀ ⦃u v : V⦄, D.Adj u v → u < v) :
     D.IsUnilateral ↔
       ∀ u v : V, u < v →
-        0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t) u v := by
+        0 < (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t) u v := by
   have hzero_of_lt : ∀ {a b : V}, a < b →
-      (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), D.adjMatrix ℕ ^ t) b a = 0 := by
+      (∑ t ∈ Finset.Icc 1 (Fintype.card V - 1), adjMatrix D ℕ ^ t) b a = 0 := by
     intro a b hab
     rw [Matrix.sum_apply]
     exact Finset.sum_eq_zero fun t ht ↦
@@ -648,7 +649,7 @@ theorem isUnilateral_fin_iff_sum_adjMatrix_pow_pos_of_lt {n : ℕ} {D : Digraph 
     (hord : ∀ ⦃u v : Fin n⦄, D.Adj u v → u < v) :
     D.IsUnilateral ↔
       ∀ u v : Fin n, u < v →
-        0 < (∑ t ∈ Finset.Icc 1 (n - 1), D.adjMatrix ℕ ^ t) u v := by
+        0 < (∑ t ∈ Finset.Icc 1 (n - 1), adjMatrix D ℕ ^ t) u v := by
   simpa [Fintype.card_fin] using isUnilateral_iff_sum_adjMatrix_pow_pos_of_lt (D := D) hord
 
 end WalkListsAndMatrixPowers

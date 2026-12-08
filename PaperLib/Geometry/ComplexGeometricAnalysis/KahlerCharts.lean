@@ -856,8 +856,9 @@ theorem chartHerm_isHermitian {ι : Type*} (b : Basis ι ℂ E) {η : SmoothTwoF
     (chartHerm b η x₀ z).IsHermitian :=
   hermMatrixOfForm_isHermitian b (inChartAt_invariant hinv x₀ hz)
 
-theorem chartHerm_posDef {ι : Type*} [Finite ι] (b : Basis ι ℂ E) {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) :
+theorem chartHerm_posDef [FiniteDimensional ℂ E] {ι : Type*} [Finite ι] (b : Basis ι ℂ E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x₀ : M)
+    {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) :
     (chartHerm b σ x₀ z).PosDef :=
   hermMatrixOfForm_posDef b (inChartAt_invariant hσ.invariant x₀ hz)
     (fun _ hv ↦ inChartAt_tames hσ.tames x₀ hz hv)
@@ -1072,10 +1073,9 @@ private lemma det_inv_mul_pos_of_posDef {ι : Type*} [Fintype ι] [DecidableEq �
   rw [hdet, Complex.ofReal_re, Complex.ofReal_im]
   exact ⟨mul_pos (inv_pos.mpr h1_det_pos.1) h2_det_pos.1, rfl⟩
 
-omit [FiniteDimensional ℂ E] in
 /-- The chart-independent smooth Monge–Ampère ratio `((H_σ⁻¹ H_τ).det).re` at `z` in chart `x₀`. -/
 private lemma det_chartHerm_ratio_eq_of_coordChange {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℂ E) (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    (b : Basis ι ℂ E) (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {x₀ x₁ : M} {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target)
     (hx₁ : (extChartAt 𝓘(ℝ, E) x₀).symm z ∈ (extChartAt 𝓘(ℝ, E) x₁).source) :
     ((chartHerm b σ x₀ z)⁻¹ * chartHerm b τ x₀ z).det =
@@ -1096,7 +1096,7 @@ private lemma det_chartHerm_ratio_eq_of_coordChange {ι : Type*} [Fintype ι] [D
 
 /-- The smooth strictly positive **Monge–Ampère volume ratio** `τ^n / σ^n` of two Kähler forms on a
 complex manifold `M`. -/
-def mongeAmpereRatio (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
+def mongeAmpereRatio (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) :
     C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
   let b := Module.finBasis ℂ E
   ⟨fun x ↦ (((chartHerm b σ x (extChartAt 𝓘(ℝ, E) x x))⁻¹ *
@@ -1144,7 +1144,7 @@ def mongeAmpereRatio (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) :
 /-- In any complex basis `b` and any preferred chart `x₀`, `mongeAmpereRatio hσ hτ` is given by
 `Re(det(H_σ⁻¹ H_τ))`. -/
 theorem mongeAmpereRatio_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℂ E)
-    (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x₀ : M) {z : E}
+    (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x₀ : M) {z : E}
     (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) :
     mongeAmpereRatio hσ hτ ((extChartAt 𝓘(ℝ, E) x₀).symm z) =
       (((chartHerm b σ x₀ z)⁻¹ * chartHerm b τ x₀ z).det).re := by
@@ -1220,14 +1220,14 @@ theorem mongeAmpereRatio_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b :
       chartHerm b₀ τ x (extChartAt 𝓘(ℝ, E) x x)).det).re = _
   rw [← congrArg Complex.re hchart, hbasis]
 
-theorem mongeAmpereRatio_pos (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) :
+theorem mongeAmpereRatio_pos (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
     0 < mongeAmpereRatio hσ hτ x := by
   let b := Module.finBasis ℂ E
   exact (det_inv_mul_pos_of_posDef (chartHerm_posDef b hσ x (mem_extChartAt_target x))
     (chartHerm_posDef b hτ x (mem_extChartAt_target x))).1
 
 /-- Pointwise top-form identity `τ^n(x) = mongeAmpereRatio hσ hτ x • σ^n(x)`. -/
-theorem wedgePow_eq_mongeAmpereRatio_smul (hσ : σ.IsKahler E) (hτ : τ.IsKahler E) (x : M) :
+theorem wedgePow_eq_mongeAmpereRatio_smul (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E) (x : M) :
     (τ.wedgePow (finrank ℂ E)).1 x =
       mongeAmpereRatio hσ hτ x • (σ.wedgePow (finrank ℂ E)).1 x := by
   let b := Module.finBasis ℂ E
@@ -1244,7 +1244,7 @@ theorem wedgePow_eq_mongeAmpereRatio_smul (hσ : σ.IsKahler E) (hτ : τ.IsKahl
   rw [hch σ, hch τ]
   exact h
 
-theorem mongeAmpereRatio_self (hσ : σ.IsKahler E) :
+theorem mongeAmpereRatio_self (hσ : σ.IsKahlerForm E) :
     mongeAmpereRatio hσ hσ = ContMDiffMap.const 1 := by
   ext x
   let b := Module.finBasis ℂ E

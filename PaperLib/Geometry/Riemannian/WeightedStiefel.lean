@@ -20,7 +20,8 @@ $S$-weighted Frobenius metric $\langle \mu, \mu' \rangle_S = \mathrm{tr}(\mu^\to
 
 ## Main declarations
 
-* `Matrix.symPart`, `Matrix.skewPart`, `Matrix.trace_mul_eq_zero_of_isSymm_of_transpose_eq_neg`,
+* `Matrix.symPart`, `Matrix.skewPart`, `Matrix.isHermitian_symPart`,
+  `Matrix.trace_mul_eq_zero_of_isSymm_of_transpose_eq_neg`,
   `Matrix.frobenius_inner_symPart_skewPart`, `Matrix.frobenius_norm_sq_eq_symPart_add_skewPart`.
 * `WeightedStiefel.weightedFrobInner`, `WeightedStiefel.weightedFrobNormSq`,
   `WeightedStiefel.weightedFrobNorm` with bilinearity, symmetry, `TauCeti` Frobenius bridges,
@@ -73,6 +74,10 @@ variable (M : Matrix n n ℝ)
 
 /-- `Matrix.symPart M` is symmetric. -/
 theorem isSymm_symPart : (symPart M).IsSymm := transpose_symPart M
+
+/-- `Matrix.symPart M` is Hermitian. -/
+theorem isHermitian_symPart : (symPart M).IsHermitian :=
+  isHermitian_iff_isSymm.mpr (isSymm_symPart M)
 
 @[simp] theorem transpose_skewPart : (skewPart M)ᵀ = -skewPart M := by ext i j; simp; ring
 

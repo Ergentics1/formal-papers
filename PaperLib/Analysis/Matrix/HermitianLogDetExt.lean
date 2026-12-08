@@ -22,9 +22,9 @@ extending `Mathlib.Analysis.Matrix.PosDef`, `TauCeti.Analysis.Matrix.Frobenius`,
 * **Frobenius norm and Gram trace bridges** (`open scoped Matrix.Norms.Frobenius`):
   `Matrix.re_trace_conjTranspose_mul_eq_norm_sq`, `Matrix.re_trace_mul_conjTranspose_eq_norm_sq`,
   `Matrix.re_trace_mul_conjTranspose_nonneg`, and `Matrix.re_trace_conjTranspose_mul_nonneg`.
-* **Positive definiteness, Hermitian determinant reality, and shift identities**:
-  `Matrix.posDef_real_smul_one_add_mul_conjTranspose`, `Matrix.im_det_eq_zero_of_isHermitian`,
-  `Matrix.re_det_pos_of_posDef`, `Matrix.det_real_smul_add`, `Matrix.re_det_real_smul_add`, and
+* **Positive definiteness, determinant positivity, and shift identities**:
+  `Matrix.posDef_real_smul_one_add_mul_conjTranspose`, `Matrix.re_det_pos_of_posDef`,
+  `Matrix.det_real_smul_add`, `Matrix.re_det_real_smul_add`, and
   `Matrix.re_det_one_add_mul_conjTranspose_comm`.
 * **Midpoint log-determinant concavity and Jensen trace bound**:
   `Matrix.PosDef.sq_re_det_midpoint_ge`, `Matrix.PosDef.log_re_det_midpoint_ge`, and
@@ -88,13 +88,6 @@ theorem posDef_real_smul_one_add_mul_conjTranspose {𝕜 m n : Type*} [RCLike �
     (posSemidef_self_mul_conjTranspose X)
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
-
-/-- Every complex Hermitian matrix has real determinant (zero imaginary part). -/
-private
-theorem im_det_eq_zero_of_isHermitian [DecidableEq m] {A : Matrix m m ℂ} (hA : A.IsHermitian) :
-    A.det.im = 0 := by
-  have h := congrArg Complex.im hA.ofReal_re_det
-  simpa using h.symm
 
 /-- The determinant of a positive-definite matrix over `𝕜` has strictly positive real part. -/
 theorem re_det_pos_of_posDef [DecidableEq m] {A : Matrix m m 𝕜} (hA : A.PosDef) :

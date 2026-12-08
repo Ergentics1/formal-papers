@@ -24,8 +24,8 @@ import Mathlib.Topology.Order.IntermediateValue
 # One-Species Reaction Networks, Arrow Diagrams, and MST Sufficiency
 
 Reusable theory for one-species chemical reaction networks, embedded one-species
-projections, arrow diagrams, and the **Meshkat–Shiu–Torres theorem** characterizing rank-one
-mass-action networks with stable absolute concentration robustness (ACR):
+projections, arrow diagrams, and the sufficiency direction of the **Meshkat–Shiu–Torres (MST)
+theorem** for rank-one mass-action networks with stable absolute concentration robustness (ACR):
 
 1. **Arrow signs and MST patterns**: `Dynamics.ArrowSign`, `Dynamics.ArrowDiagram`,
    `Dynamics.oneSpeciesReactants`, `Dynamics.oneSpeciesOrderEmb`, `Dynamics.arrowSignAt`,
@@ -34,11 +34,10 @@ mass-action networks with stable absolute concentration robustness (ACR):
 2. **Projected one-species subnetworks**: `ReactionNetwork.projOneSpeciesReactions`,
    `ReactionNetwork.oneSpeciesSubnetwork`, `ReactionNetwork.arrowDiagramAt`, and
    `ReactionNetwork.ReactantsAgreeOutside`.
-3. **Rank-one factorization and Meshkat–Shiu–Torres theorem**:
+3. **Rank-one factorization and MST sufficiency**:
    `ReactionNetwork.oneSpeciesCoeff`, `ReactionNetwork.speciesRate_factor_of_rank_one`,
-   `ReactionNetwork.hasStableACR_of_hasMstPattern`,
-   `ReactionNetwork.exists_posEquilibria_of_hasMstPattern`, and
-   `ReactionNetwork.exists_hasStableACR_iff_of_rank_one`.
+   `ReactionNetwork.hasStableACR_of_hasMstPattern`, and
+   `ReactionNetwork.exists_posEquilibria_of_hasMstPattern`.
 
 ## Main declarations
 
@@ -52,8 +51,7 @@ mass-action networks with stable absolute concentration robustness (ACR):
 - `Dynamics.ReactionNetwork.oneSpeciesCoeff`,
   `Dynamics.ReactionNetwork.speciesRate_factor_of_rank_one`,
   `Dynamics.ReactionNetwork.hasStableACR_of_hasMstPattern`,
-  `Dynamics.ReactionNetwork.exists_posEquilibria_of_hasMstPattern`,
-  `Dynamics.ReactionNetwork.exists_hasStableACR_iff_of_rank_one`
+  `Dynamics.ReactionNetwork.exists_posEquilibria_of_hasMstPattern`
 -/
 
 @[expose] public section

@@ -478,6 +478,7 @@ theorem ceil_div_log_le_dominationNumber_knodelGraph {n : ℕ} (hn : Even n) :
 /-- The Knödel graph $W_6$ on `6` vertices has domination number `2`. -/
 theorem knodelGraph_six_dominationNumber : (knodelGraph 6).dominationNumber = 2 := by
   have hdom : (knodelGraph 6).IsDominatingSet (({0, 5} : Finset (Fin 6)) : Set (Fin 6)) := by
+    simp only [isDominatingSet_iff, Finset.mem_coe]
     decide
   have hle : (knodelGraph 6).dominationNumber ≤ 2 :=
     (knodelGraph 6).dominationNumber_le_of_isDominatingSet hdom
@@ -491,6 +492,7 @@ theorem knodelGraph_six_dominationNumber : (knodelGraph 6).dominationNumber = 2 
 /-- The Knödel graph $W_8$ on `8` vertices has domination number `2`. -/
 theorem knodelGraph_eight_dominationNumber : (knodelGraph 8).dominationNumber = 2 := by
   have hdom : (knodelGraph 8).IsDominatingSet (({0, 5} : Finset (Fin 8)) : Set (Fin 8)) := by
+    simp only [isDominatingSet_iff, Finset.mem_coe]
     decide
   have hle : (knodelGraph 8).dominationNumber ≤ 2 :=
     (knodelGraph 8).dominationNumber_le_of_isDominatingSet hdom
@@ -521,6 +523,7 @@ bound `⌈12 / 4⌉ = 3` is strict at $n = 12$). -/
 theorem knodelGraph_twelve_dominationNumber : (knodelGraph 12).dominationNumber = 4 := by
   have hdom :
       (knodelGraph 12).IsDominatingSet (({0, 1, 4, 5} : Finset (Fin 12)) : Set (Fin 12)) := by
+    simp only [isDominatingSet_iff, Finset.mem_coe]
     decide
   have hle : (knodelGraph 12).dominationNumber ≤ 4 :=
     (knodelGraph 12).dominationNumber_le_of_isDominatingSet hdom
@@ -530,6 +533,7 @@ theorem knodelGraph_twelve_dominationNumber : (knodelGraph 12).dominationNumber 
   obtain ⟨a, b, c, hsub⟩ := exists_triple_subset_of_card_le_three (by omega : S.card ≤ 3)
   have hno3 : ∀ u v w : Fin 12,
       ¬ (knodelGraph 12).IsDominatingSet (({u, v, w} : Finset (Fin 12)) : Set (Fin 12)) := by
+    simp only [isDominatingSet_iff, Finset.mem_coe]
     decide
   exact hno3 a b c (hS.mono (Finset.coe_subset.mpr hsub))
 

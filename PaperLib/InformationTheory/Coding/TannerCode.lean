@@ -92,7 +92,7 @@ theorem two_mul_card_edgeFinset_induce_le_of_adjEigenvalues_le
     (2 : ℝ) * #(G.induce (U : Set V)).edgeFinset ≤
       ((d : ℝ) - μ) / Fintype.card V * (#U : ℝ) ^ 2 + μ * (#U : ℝ) := by
   let A : Matrix V V ℝ := G.adjMatrix ℝ
-  have hadj_eq : G.toDigraph.adjMatrix ℝ = A := by
+  have hadj_eq : PaperLib.Digraph.adjMatrix G.toDigraph ℝ = A := by
     classical ext x y; simp [A, SimpleGraph.adjMatrix_apply]
   have h2E : (2 : ℝ) * #(G.induce (U : Set V)).edgeFinset = ∑ x ∈ U, ∑ y ∈ U, A x y := by
     rw [← hadj_eq, ← Digraph.natCast_card_interedges_eq_sum (R := ℝ) G.toDigraph U U,

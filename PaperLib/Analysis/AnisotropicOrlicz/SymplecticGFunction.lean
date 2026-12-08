@@ -27,8 +27,10 @@ witnesses.
   `inner_symplecticJ_right`, `inner_symplecticJ_self`, `inner_symplecticJ_self_right`,
   `inner_symplecticJ_symplecticJ`.
 * `MeasureTheory.IsSymplecticBanachSpace`, `isSymplecticBanachSpace_def`,
-  `isSymplecticBanachSpace_iff`, `IsSymplecticBanachSpace.skew`,
-  `IsSymplecticBanachSpace.nondegenerate`, `IsSymplecticBanachSpace.self_eq_zero`,
+  `isSymplecticBanachSpace_iff`, `IsSymplecticBanachSpace.completeSpace`,
+  `IsSymplecticBanachSpace.continuous`, `IsSymplecticBanachSpace.exists_bound`,
+  `IsSymplecticBanachSpace.skew`, `IsSymplecticBanachSpace.nondegenerate`,
+  `IsSymplecticBanachSpace.self_eq_zero`, `isSymplecticBanachSpace_of_bound`,
   `MeasureTheory.canonicalSymplecticForm`, `canonicalSymplecticForm_def`,
   `canonicalSymplecticForm_apply`, `isSymplecticBanachSpace_canonicalSymplecticForm`.
 * `MeasureTheory.symplecticJacobianMatrix`, `symplecticJacobianMatrix_def`,
@@ -162,36 +164,112 @@ theorem inner_symplecticJ_symplecticJ (n : ℕ) (x y : EuclideanSpace ℝ (Fin n
   (symplecticJ n).inner_map_map x y
 
 /-- A real normed space `X` equipped with a bilinear form `ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ` is a
-*symplectic Banach space* (weak symplectic structure) if `ω` is skew-symmetric (`ω u v = -ω v u`)
+*symplectic Banach space* (weak symplectic structure) if `X` is complete (`CompleteSpace X`),
+`ω` is jointly continuous on `X × X` (equivalently, bounded), skew-symmetric (`ω u v = -ω v u`),
 and weakly nondegenerate (`(∀ v, ω u v = 0) → u = 0`). -/
 @[expose] def IsSymplecticBanachSpace (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X]
     (ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ) : Prop :=
-  (∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0)
+  CompleteSpace X ∧ Continuous (fun p : X × X ↦ ω p.1 p.2) ∧
+    (∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0)
 
 theorem isSymplecticBanachSpace_def (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X]
     (ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ) :
     IsSymplecticBanachSpace X ω =
-      ((∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0)) := rfl
+      (CompleteSpace X ∧ Continuous (fun p : X × X ↦ ω p.1 p.2) ∧
+        (∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0)) := rfl
 
 @[simp, grind =] theorem isSymplecticBanachSpace_iff {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} :
     IsSymplecticBanachSpace X ω ↔
-      (∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0) := Iff.rfl
+      CompleteSpace X ∧ Continuous (fun p : X × X ↦ ω p.1 p.2) ∧
+        (∀ u v, ω u v = -ω v u) ∧ (∀ u, (∀ v, ω u v = 0) → u = 0) := Iff.rfl
+
+theorem IsSymplecticBanachSpace.completeSpace {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) :
+    CompleteSpace X :=
+  hω.1
+
+theorem IsSymplecticBanachSpace.continuous {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) :
+    Continuous (fun p : X × X ↦ ω p.1 p.2) :=
+  hω.2.1
+
+theorem IsSymplecticBanachSpace.exists_bound {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) :
+    ∃ C ≥ (0 : ℝ), ∀ u v, |ω u v| ≤ C * ‖u‖ * ‖v‖ := by
+  obtain ⟨δ, hδ, hball⟩ :=
+    Metric.continuousAt_iff.1 (hω.continuous.continuousAt (x := (0, 0))) 1 zero_lt_one
+  refine ⟨4 / δ ^ 2, by positivity, fun u v ↦ ?_⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hu_pos : 0 < ‖u‖ := norm_pos_iff.2 hu
+  have hv_pos : 0 < ‖v‖ := norm_pos_iff.2 hv
+  set a : ℝ := (δ / 2) / ‖u‖
+  set b : ℝ := (δ / 2) / ‖v‖
+  have ha_pos : 0 < a := by positivity
+  have hb_pos : 0 < b := by positivity
+  have hau : ‖a • u‖ = δ / 2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos ha_pos]
+    dsimp [a]
+    exact div_mul_cancel₀ _ hu_pos.ne'
+  have hbv : ‖b • v‖ = δ / 2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hb_pos]
+    dsimp [b]
+    exact div_mul_cancel₀ _ hv_pos.ne'
+  have hdist : dist (a • u, b • v) (0, 0) < δ := by
+    rw [Prod.dist_eq, dist_zero_right, dist_zero_right, hau, hbv, max_self]
+    linarith
+  have hlt : |ω (a • u) (b • v)| < 1 := by
+    have h := hball hdist
+    simpa [Real.dist_eq] using h
+  have hscale : |ω (a • u) (b • v)| = (a * b) * |ω u v| := by
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [← mul_assoc, mul_comm b a, abs_mul, abs_of_pos (mul_pos ha_pos hb_pos)]
+  rw [hscale] at hlt
+  have hmul : |ω u v| < (a * b)⁻¹ := by
+    calc |ω u v| = (a * b)⁻¹ * (a * b * |ω u v|) := by
+          rw [← mul_assoc, inv_mul_cancel₀ (mul_pos ha_pos hb_pos).ne', one_mul]
+      _ < (a * b)⁻¹ * 1 := mul_lt_mul_of_pos_left hlt (inv_pos.2 (mul_pos ha_pos hb_pos))
+      _ = (a * b)⁻¹ := mul_one _
+  refine hmul.le.trans_eq ?_
+  dsimp [a, b]
+  field_simp [hδ.ne', hu_pos.ne', hv_pos.ne']
+  ring
 
 theorem IsSymplecticBanachSpace.skew {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) (u v : X) :
     ω u v = -ω v u :=
-  hω.1 u v
+  hω.2.2.1 u v
 
 theorem IsSymplecticBanachSpace.nondegenerate {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) {u : X}
     (hu : ∀ v, ω u v = 0) : u = 0 :=
-  hω.2 u hu
+  hω.2.2.2 u hu
 
 theorem IsSymplecticBanachSpace.self_eq_zero {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} (hω : IsSymplecticBanachSpace X ω) (u : X) : ω u u = 0 := by
   have h := hω.skew u u
   linarith
+
+/-- Constructor for `IsSymplecticBanachSpace` from completeness of `X` and a bilinear norm bound
+`|ω u v| ≤ C * ‖u‖ * ‖v‖`. -/
+theorem isSymplecticBanachSpace_of_bound {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [CompleteSpace X] {ω : X →ₗ[ℝ] X →ₗ[ℝ] ℝ} {C : ℝ}
+    (hbound : ∀ u v, |ω u v| ≤ C * ‖u‖ * ‖v‖) (hskew : ∀ u v, ω u v = -ω v u)
+    (hnondeg : ∀ u, (∀ v, ω u v = 0) → u = 0) :
+    IsSymplecticBanachSpace X ω := by
+  have hbil : IsBoundedBilinearMap ℝ (fun p : X × X ↦ ω p.1 p.2) :=
+    { add_left := fun x₁ x₂ y ↦ by simp
+      smul_left := fun c x y ↦ by simp
+      add_right := fun x y₁ y₂ ↦ by simp
+      smul_right := fun c x y ↦ by simp
+      bound := ⟨max C 1, by positivity, fun x y ↦ by
+        rw [Real.norm_eq_abs]
+        calc |ω x y| ≤ C * ‖x‖ * ‖y‖ := hbound x y
+          _ ≤ max C 1 * ‖x‖ * ‖y‖ := by gcongr; exact le_max_left C 1⟩ }
+  exact ⟨inferInstance, hbil.continuous, hskew, hnondeg⟩
 
 /-- The canonical symplectic bilinear form `ω(u, v) = ⟪J u, v⟫` on
 `EuclideanSpace ℝ (Fin n ⊕ Fin n)`. -/
@@ -215,7 +293,8 @@ theorem canonicalSymplecticForm_def (n : ℕ) :
 Banach space for every `n : ℕ`. -/
 theorem isSymplecticBanachSpace_canonicalSymplecticForm (n : ℕ) :
     IsSymplecticBanachSpace (EuclideanSpace ℝ (Fin n ⊕ Fin n)) (canonicalSymplecticForm n) := by
-  refine ⟨fun u v ↦ ?_, fun u hu ↦ ?_⟩
+  refine ⟨inferInstance, ?_, fun u v ↦ ?_, fun u hu ↦ ?_⟩
+  · exact ((symplecticJ n).continuous.comp continuous_fst).inner continuous_snd
   · simp only [canonicalSymplecticForm_apply]
     rw [inner_symplecticJ_left, real_inner_comm]
   · have hself : ⟪symplecticJ n u, symplecticJ n u⟫_ℝ = 0 := hu (symplecticJ n u)

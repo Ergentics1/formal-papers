@@ -263,9 +263,11 @@ $\langle \mathcal{T}_{K_1}, \mathcal{T}_{K_2} \rangle_{\mathrm{HS}} =
 theorem hilbertSchmidtInner_hilbertSchmidtIntegralCLM_of_separable [SFinite ν]
     [TopologicalSpace.SeparableSpace (Lp ℂ 2 ν)]
     (K₁ K₂ : Lp ℂ 2 (μ.prod ν)) :
-    (hilbertSchmidtIntegralCLM K₁).hilbertSchmidtInner (hilbertSchmidtIntegralCLM K₂) =
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        (hilbertSchmidtIntegralCLM K₁) (hilbertSchmidtIntegralCLM K₂) =
       ⟪K₁, K₂⟫_ℂ := by
-  have h4 : 4 * (hilbertSchmidtIntegralCLM K₁).hilbertSchmidtInner (hilbertSchmidtIntegralCLM K₂) =
+  have h4 : 4 * PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+      (hilbertSchmidtIntegralCLM K₁) (hilbertSchmidtIntegralCLM K₂) =
       4 * ⟪K₁, K₂⟫_ℂ := by
     rw [ContinuousLinearMap.four_mul_hilbertSchmidtInner
         (isHilbertSchmidt_hilbertSchmidtIntegralCLM K₁)
@@ -408,7 +410,8 @@ theorem existsUnique_hilbertSchmidtIntegralCLM_eq {ι₂ : Type*}
 /-- **Isometric Hilbert–Schmidt inner product identity**: the Hilbert–Schmidt inner product of
 two $L^2$-kernel integral operators equals the `L²(μ ⊗ ν)` inner product of their kernels. -/
 theorem hilbertSchmidtInner_hilbertSchmidtIntegralCLM (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) :
-    (hilbertSchmidtIntegralCLM K₁).hilbertSchmidtInner (hilbertSchmidtIntegralCLM K₂) =
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        (hilbertSchmidtIntegralCLM K₁) (hilbertSchmidtIntegralCLM K₂) =
       ⟪K₁, K₂⟫_𝕜 := by
   obtain ⟨_, b₁, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 μ)
   obtain ⟨_, b₂, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 ν)

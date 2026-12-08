@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Constructions.Pi
 Descending order statistics $\Gamma_\tau(a)$ for real-valued families $a : \kappa \to \mathbb{R}$
 indexed by an arbitrary finite type $\kappa$, defined via the nonincreasing multiset sort of
 $(a_i)_{i \in \kappa}$, together with counting characterizations, permutation invariance,
-monotonicity, extremal identifications, duality bridges to `Fintype.orderStatistic` and
+monotonicity, extremal identifications, duality bridges to `PaperLib.Fintype.orderStatistic` and
 `Tuple.descendingSort`, Borel measurability, the conformal sample-augmentation equivalence, and
 concrete distinct and tied witnesses on `Fin 3`, all proved under standard Lean axioms.
 
@@ -41,7 +41,7 @@ concrete distinct and tied witnesses on `Fin 3`, all proved under standard Lean 
   minimum.
 - `ProbabilityTheory.descOrderStat_eq_orderStatistic`,
   `ProbabilityTheory.descOrderStat_fin_eq_descendingSort`: canonical bridges to
-  `Fintype.orderStatistic` and `Tuple.descendingSort`.
+  `PaperLib.Fintype.orderStatistic` and `Tuple.descendingSort`.
 - `ProbabilityTheory.measurable_descOrderStat`: Borel measurability of $a \mapsto \Gamma_\tau(a)$
   on $\mathbb{R}^\kappa$.
 - `ProbabilityTheory.descOrderStat_castSucc_le_iff`: sample-augmentation equivalence
@@ -296,13 +296,13 @@ theorem descOrderStat_card_eq_inf' [Nonempty κ] (a : κ → ℝ) :
     exact Finset.inf'_le a (Finset.mem_univ i)
 
 /-- Reversal bridge identifying the `τ`-th largest descending order statistic on `κ` with the
-`(Fintype.card κ - τ)`-th ascending order statistic `Fintype.orderStatistic`. -/
+`(Fintype.card κ - τ)`-th ascending order statistic `PaperLib.Fintype.orderStatistic`. -/
 theorem descOrderStat_eq_orderStatistic (a : κ → ℝ) {τ : ℕ}
     (hτ1 : 1 ≤ τ) (hτn : τ ≤ Fintype.card κ) :
-    descOrderStat a τ = Fintype.orderStatistic ⟨Fintype.card κ - τ, by omega⟩ a := by
+    descOrderStat a τ = PaperLib.Fintype.orderStatistic ⟨Fintype.card κ - τ, by omega⟩ a := by
   classical
   refine eq_of_forall_ge_iff fun x ↦ ?_
-  rw [descOrderStat_le_iff a hτ1 hτn x, Fintype.orderStatistic_le_iff]
+  rw [descOrderStat_le_iff a hτ1 hτn x, PaperLib.Fintype.orderStatistic_le_iff]
   have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset κ))
     (p := fun i ↦ a i ≤ x)
   have hnot : (Finset.univ.filter fun i : κ ↦ ¬ a i ≤ x).card = Set.ncard {i : κ | x < a i} := by

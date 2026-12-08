@@ -237,8 +237,8 @@ theorem variance_sum_indicator_one_eq (s : Finset α) {A : α → Set Ω}
       (memLp_const (μ := P) (p := 2) (1 : ℝ)).indicator (hA i hi).nullMeasurableSet
   rw [variance_eq_sub hX_Lp]
   change (∫ ω, X ω ^ 2 ∂P) - (∫ ω, X ω ∂P) ^ 2 = _
-  rw [integral_sq_sum_indicator_one P s A hA, integral_sum_indicator_one P s A hA, sq,
-    Finset.sum_mul]
+  rw [integral_sq_sum_indicator_one P s A hA,
+    PaperLib.ProbabilityTheory.integral_sum_indicator_one P s A hA, sq, Finset.sum_mul]
   have hsplit : ∑ i ∈ s, ((∑ j ∈ s, P.real (A i ∩ A j)) - P.real (A i) * ∑ j ∈ s, P.real (A j)) =
       ∑ i ∈ s, (P.real (A i) * (1 - P.real (A i)) +
         ∑ j ∈ s with j ≠ i, (P.real (A i ∩ A j) - P.real (A i) * P.real (A j))) := by

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.FrameworkGlobalRigidity.GenericRigidity
+public import PaperLib.Combinatorics.StructuralDecomposition.PolyhedralGraph
 public import PaperLib.Meta.Megatheorem
 
 import PaperLib.Combinatorics.FrameworkGlobalRigidity.ConnellySufficiency
@@ -61,10 +62,9 @@ carriers:
 ## Main declarations
 
 * `SimpleGraph`: `isVertexConnected_three_top_fin_four`, `rigidityRank_two_top_fin_four`,
-  `isRedundantlyRigidGraph_top_fin_four_two`, `not_isVertexConnected_three_cycleGraph_four`,
-  `not_isRedundantlyRigidGraph_cycleGraph_four_two`, `not_isVertexConnected_three_top_fin_three`,
-  `not_isRedundantlyRigidGraph_top_fin_three_two`, `exists_nontrivial_isRedundantlyRigidGraph`,
-  `exists_nontrivial_not_isRedundantlyRigidGraph`.
+  `isRedundantlyRigidGraph_top_fin_four_two`, `not_isRedundantlyRigidGraph_cycleGraph_four_two`,
+  `not_isVertexConnected_three_top_fin_three`, `not_isRedundantlyRigidGraph_top_fin_three_two`,
+  `exists_nontrivial_isRedundantlyRigidGraph`, `exists_nontrivial_not_isRedundantlyRigidGraph`.
 * `EuclideanGeometry` (under standard Lean axioms):
   `isGloballyRigid_top_and_exists_stressMatrix_rank`,
   `isGloballyRigid_top_fin_four_and_char`, `not_isVertexConnected_three_planarDiamondGraph`,
@@ -175,13 +175,6 @@ theorem isRedundantlyRigidGraph_top_fin_four_two :
   refine ⟨by decide, by rw [rigidityRank_two_top_fin_four], fun e he ↦ ?_⟩
   rw [rigidityRank_two_eq_five_of_isInfinitesimallyRigid
     (EuclideanGeometry.isRedundantlyRigid_top_unitSquareConfig.deleteEdges_singleton he)]
-
-/-- The $4$-cycle $C_4$ on `Fin 4` is not $3$-vertex-connected (deleting $\{1, 3\}$ disconnects
-$0$ from $2$). -/
-theorem not_isVertexConnected_three_cycleGraph_four :
-    ¬ (cycleGraph 4).IsVertexConnected 3 :=
-  not_isVertexConnected_three_of_adj_zero fun j hj ↦ by
-    fin_cases j <;> revert hj <;> decide
 
 /-- The $4$-cycle $C_4$ on `Fin 4` has only $4 < 5$ edges and is not redundantly $2$-rigid. -/
 theorem not_isRedundantlyRigidGraph_cycleGraph_four_two :

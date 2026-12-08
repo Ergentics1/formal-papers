@@ -1,12 +1,12 @@
 module
 
 public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Combinatorics.SimpleGraph.GraphicalBell.Structure
 
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
 
 /-!
-# Maximal Independent Set Counts, Recurrences, and Maximum-Degree-Two Graphs
+# Maximal Independent Set Counts and Exact Recurrences on Paths and Cycles
 
 This module develops foundational counting theory for inclusion-maximal independent sets of finite
 simple graphs:
@@ -23,13 +23,14 @@ simple graphs:
 3. **Disjoint unions, connected-component factorization, and degree-`≤ 1` graphs**: multiplicativity
    `mis(G ⊕g H) = mis(G) * mis(H)`, product over connected components
    `mis(G) = ∏ c, mis(G[c])`, and the exact formula `mis(G) = 2 ^ |E(G)|` whenever `Δ(G) ≤ 1`.
-4. **Classification of finite connected graphs of maximum degree `≤ 2`**: every finite connected
-   graph with `∀ v, G.degree v ≤ 2` is isomorphic either to `pathGraph |V|` or (with `3 ≤ |V|`) to
-   `cycleGraph |V|`.
-5. **Füredi's exact recurrences for paths and cycles**: small values for `pathGraph 0..3` and
+4. **Füredi's exact recurrences for paths and cycles**: small values for `pathGraph 0..3` and
    `cycleGraph 3..5`, the path recurrence `mis(P_n) = mis(P_{n - 2}) + mis(P_{n - 3})` for `n ≥ 3`,
    the cycle-to-path decomposition `mis(C_n) = mis(P_{n - 3}) + mis(P_{n - 5}) + 2 * mis(P_{n - 6})`
    for `n ≥ 6`, and the cycle recurrence `mis(C_n) = mis(C_{n - 2}) + mis(C_{n - 3})` for `n ≥ 6`.
+
+Note: the path-or-cycle classification of finite connected graphs of maximum degree `≤ 2`
+(`SimpleGraph.Connected.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two`) is publicly
+re-exported from `PaperLib.Combinatorics.SimpleGraph.GraphicalBell.Structure`.
 
 ## Main declarations
 
@@ -50,7 +51,6 @@ simple graphs:
 * `SimpleGraph.misCount_sum`, `SimpleGraph.misCount_eq_prod_connectedComponent`,
   `SimpleGraph.two_mul_card_edgeFinset_eq_card_sub_isolated_of_forall_degree_le_one`,
   `SimpleGraph.misCount_eq_two_pow_card_edgeFinset_of_forall_degree_le_one`.
-* `SimpleGraph.Connected.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two`.
 * `SimpleGraph.misCount_pathGraph_zero`, `SimpleGraph.misCount_pathGraph_one`,
   `SimpleGraph.misCount_pathGraph_two`, `SimpleGraph.misCount_pathGraph_eq_add`,
   `SimpleGraph.misCount_pathGraph_three`, `SimpleGraph.misCount_cycleGraph_three`,
@@ -714,71 +714,7 @@ theorem misCount_eq_two_pow_card_edgeFinset_of_forall_degree_le_one
 
 end Components
 
-/-! ### 4. Classification of Finite Connected Graphs of Maximum Degree `≤ 2` -/
-
-section DegreeLeTwo
-
-variable {V : Type*}
-
-/-- Every finite connected graph of maximum degree at most `2` is isomorphic either to the path
-graph `pathGraph (Fintype.card V)` or (with `3 ≤ Fintype.card V`) to the cycle graph
-`cycleGraph (Fintype.card V)`. -/
-theorem Connected.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two
-    [Fintype V] {G : SimpleGraph V} [G.LocallyFinite]
-    (hconn : G.Connected) (hdeg : ∀ v, G.degree v ≤ 2) :
-    Nonempty (G ≃g pathGraph (Fintype.card V)) ∨
-      (3 ≤ Fintype.card V ∧ Nonempty (G ≃g cycleGraph (Fintype.card V))) := by
-  classical
-  by_cases hacyc : G.IsAcyclic
-  · exact Or.inl ((⟨hconn, hacyc⟩ : G.IsTree).nonempty_iso_pathGraph_of_degree_le_two hdeg)
-  · right
-    unfold IsAcyclic at hacyc
-    push Not at hacyc
-    obtain ⟨v, p, hp⟩ := hacyc
-    have hn : 3 ≤ p.length := hp.three_le_length
-    obtain ⟨f⟩ := (cycleGraph_isContained_iff (G := G) (n := p.length) (by omega)).mpr
-      ⟨v, p, hp, rfl⟩
-    generalize p.length = n at hn f
-    have hnbhd : ∀ i : Fin n, f.toHom '' (cycleGraph n).neighborSet i = G.neighborSet (f.toHom i) :=
-      by
-      intro i
-      have hsub : f.toHom '' (cycleGraph n).neighborSet i ⊆ G.neighborSet (f.toHom i) := by
-        rintro _ ⟨j, hj, rfl⟩
-        exact f.toHom.map_rel hj
-      have hcard_cyc : ((cycleGraph n).neighborSet i).ncard = 2 := by
-        obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-        rw [ncard_neighborSet, cycleGraph_degree_three_le]
-      have hcard_im : (f.toHom '' (cycleGraph n).neighborSet i).ncard = 2 := by
-        rw [Set.ncard_image_of_injective _ f.injective, hcard_cyc]
-      have hcard_G : (G.neighborSet (f.toHom i)).ncard ≤ 2 := by
-        rw [ncard_neighborSet]
-        exact hdeg (f.toHom i)
-      exact Set.eq_of_subset_of_ncard_le hsub (by omega) (Set.toFinite _)
-    have hsurj : Function.Surjective f.toHom := by
-      intro x
-      by_contra hx
-      obtain ⟨d, -, ⟨i, hi⟩, hd2⟩ :=
-        ((hconn.preconnected (f.toHom ⟨0, by omega⟩) x).some).exists_boundary_dart
-          (Set.range f.toHom) ⟨⟨0, by omega⟩, rfl⟩ hx
-      have hmem : d.snd ∈ G.neighborSet (f.toHom i) := by rw [hi]; exact d.adj
-      rw [← hnbhd i] at hmem
-      obtain ⟨j, -, hj⟩ := hmem
-      exact hd2 ⟨j, hj⟩
-    let iso : cycleGraph n ≃g G :=
-      { toEquiv := Equiv.ofBijective f.toHom ⟨f.injective, hsurj⟩
-        map_rel_iff' := by
-          intro i j
-          change G.Adj (f.toHom i) (f.toHom j) ↔ (cycleGraph n).Adj i j
-          rw [← mem_neighborSet, ← hnbhd i, f.injective.mem_set_image, mem_neighborSet] }
-    have hcard : n = Fintype.card V := by
-      rw [← Fintype.card_fin n]
-      exact Fintype.card_congr iso.toEquiv
-    subst hcard
-    exact ⟨hn, ⟨iso.symm⟩⟩
-
-end DegreeLeTwo
-
-/-! ### 5. Füredi's Exact Recurrences for Paths and Cycles -/
+/-! ### 4. Füredi's Exact Recurrences for Paths and Cycles -/
 
 section PathAndCycle
 

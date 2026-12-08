@@ -202,11 +202,11 @@ private lemma isSymm_transpose_mul_self_real {p q : Type*} [Fintype p]
     (B : Matrix p q ℝ) : (Bᵀ * B).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_transpose]
 
-private lemma posSemidef_self_mul_transpose_real {p q : Type*} [Finite p] [Fintype q]
+private lemma posSemidef_self_mul_transpose_real {p q : Type*} [Fintype q]
     (B : Matrix p q ℝ) : (B * Bᵀ).PosSemidef := by
   simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_self_mul_conjTranspose B
 
-private lemma posSemidef_transpose_mul_self_real {p q : Type*} [Fintype p] [Finite q]
+private lemma posSemidef_transpose_mul_self_real {p q : Type*} [Fintype p]
     (B : Matrix p q ℝ) : (Bᵀ * B).PosSemidef := by
   simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self B
 
@@ -226,7 +226,8 @@ private lemma mulVec_eq_smul_of_mulVec_inv_eq_smul [DecidableEq I] {A : Matrix I
 
 /-- For a real positive definite matrix `A`, `λ_min(A⁻¹) = (λ_max(A))⁻¹` on a nonempty index
 type. -/
-theorem PosDef.minEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I ℝ} (hA : A.PosDef) :
+theorem PosDef.isSymm_minEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I ℝ}
+    (hA : A.PosDef) :
     hA.inv.isHermitian.isSymm.minEigenvalue = (hA.isHermitian.isSymm.maxEigenvalue)⁻¹ := by
   have hdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA.isUnit
   have hmax_pos : 0 < hA.isHermitian.isSymm.maxEigenvalue := hA.maxEigenvalue_pos
@@ -246,7 +247,8 @@ theorem PosDef.minEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I �
 
 /-- For a real positive definite matrix `A`, `λ_max(A⁻¹) = (λ_min(A))⁻¹` on a nonempty index
 type. -/
-theorem PosDef.maxEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I ℝ} (hA : A.PosDef) :
+theorem PosDef.isSymm_maxEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I ℝ}
+    (hA : A.PosDef) :
     hA.inv.isHermitian.isSymm.maxEigenvalue = (hA.isHermitian.isSymm.minEigenvalue)⁻¹ := by
   have hdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA.isUnit
   have hmin_pos : 0 < hA.isHermitian.isSymm.minEigenvalue := hA.isSymm_minEigenvalue_pos
@@ -267,8 +269,8 @@ theorem PosDef.maxEigenvalue_inv [DecidableEq I] [Nonempty I] {A : Matrix I I �
 theorem PosDef.spectralCond_inv [DecidableEq I] {A : Matrix I I ℝ} (hA : A.PosDef) :
     hA.inv.spectralCond = hA.spectralCond := by
   by_cases hne : Nonempty I
-  · rw [PosDef.spectralCond_def, PosDef.spectralCond_def, hA.maxEigenvalue_inv,
-      hA.minEigenvalue_inv, inv_div_inv]
+  · rw [PosDef.spectralCond_def, PosDef.spectralCond_def, hA.isSymm_maxEigenvalue_inv,
+      hA.isSymm_minEigenvalue_inv, inv_div_inv]
   · have _ : IsEmpty I := not_nonempty_iff.mp hne
     rw [PosDef.spectralCond_def, PosDef.spectralCond_def, minEigenvalue_of_isEmpty,
       minEigenvalue_of_isEmpty, div_zero, div_zero]
@@ -413,8 +415,8 @@ theorem minEigenvalue_mul_transpose_self_eq_of_isUnit [DecidableEq I] {L : Matri
           (posDef_transpose_mul_self_of_isUnit hL).inv.isHermitian.isSymm.maxEigenvalue := by
       rw [isSymm_maxEigenvalue_congr _ (isSymm_transpose_mul_self_real L⁻¹) h1,
         isSymm_maxEigenvalue_congr _ (isSymm_self_mul_transpose_real L⁻¹) h2, hmax]
-    rw [(posDef_self_mul_transpose_of_isUnit hL).maxEigenvalue_inv,
-      (posDef_transpose_mul_self_of_isUnit hL).maxEigenvalue_inv] at hmax_eq
+    rw [(posDef_self_mul_transpose_of_isUnit hL).isSymm_maxEigenvalue_inv,
+      (posDef_transpose_mul_self_of_isUnit hL).isSymm_maxEigenvalue_inv] at hmax_eq
     exact inv_injective hmax_eq
   · have _ : IsEmpty I := not_nonempty_iff.mp hne
     rw [minEigenvalue_of_isEmpty, minEigenvalue_of_isEmpty]
@@ -621,7 +623,7 @@ section WoodburyAndPreconditioning
 
 /-- For `D : Matrix n n ℝ` positive definite, `C : Matrix k k ℝ` positive definite, and any
 `V : Matrix n k ℝ`, the low-rank update `D + V * C⁻¹ * Vᵀ` is positive definite. -/
-theorem PosDef.posDef_add_mul_inv_mul_transpose {n k : Type*} [Finite n] [Fintype k]
+theorem PosDef.posDef_add_mul_inv_mul_transpose {n k : Type*} [Fintype k]
     [DecidableEq k] {D : Matrix n n ℝ} (hD : D.PosDef) {C : Matrix k k ℝ} (hC : C.PosDef)
     (V : Matrix n k ℝ) : (D + V * C⁻¹ * Vᵀ).PosDef := by
   have hpsd : (V * C⁻¹ * Vᵀ).PosSemidef := by
@@ -631,7 +633,7 @@ theorem PosDef.posDef_add_mul_inv_mul_transpose {n k : Type*} [Finite n] [Fintyp
 
 /-- For `D : Matrix n n ℝ` positive definite, `C : Matrix k k ℝ` positive definite, and any
 `V : Matrix n k ℝ`, the capacitance matrix `C + Vᵀ * D⁻¹ * V` is positive definite. -/
-theorem PosDef.posDef_woodburyCapacitance {n k : Type*} [Fintype n] [DecidableEq n] [Finite k]
+theorem PosDef.posDef_woodburyCapacitance {n k : Type*} [Fintype n] [DecidableEq n]
     {D : Matrix n n ℝ} (hD : D.PosDef) {C : Matrix k k ℝ} (hC : C.PosDef) (V : Matrix n k ℝ) :
     (C + Vᵀ * D⁻¹ * V).PosDef := by
   have hpsd : (Vᵀ * D⁻¹ * V).PosSemidef := by

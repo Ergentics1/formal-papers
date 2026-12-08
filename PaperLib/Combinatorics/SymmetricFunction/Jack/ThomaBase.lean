@@ -492,7 +492,9 @@ theorem omegaTheta_zero : omegaTheta 0 = AlgEquiv.refl := dite_eq_left rfl
 theorem omegaTheta_one_eq_omega : omegaTheta 1 = omega ℝ :=
   AlgEquiv.ext fun x ↦ DFunLike.congr_fun ((algHom_ext_psum
     (f := (omegaTheta 1).toAlgHom) (g := (omega ℝ).toAlgHom)).mpr fun k hk ↦ by
-      simp [omegaTheta_of_stablePsum one_ne_zero hk]) x
+      have hpow : (-1 : SymmetricFunction ℝ) ^ (k + 1) = (-1 : SymmetricFunction ℝ) ^ (k - 1) := by
+        rw [show k + 1 = k - 1 + 2 by omega, pow_add, neg_one_sq, mul_one]
+      simp [omegaTheta_of_stablePsum one_ne_zero hk, Algebra.smul_def, hpow]) x
 
 /-- Composing `omegaTheta θ` with `omegaTheta θ⁻¹` yields the identity for $\theta \ne 0$. -/
 theorem omegaTheta_comp_inv {θ : ℝ} (hθ : θ ≠ 0) :

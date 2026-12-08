@@ -266,19 +266,26 @@ theorem symmApproxNumber_id (n : ℕ) :
   rw [symmApproxNumber_def, hcomp]
   have hbern : JE.toContinuousLinearMap.bernsteinNumber n =
       if (n : Cardinal) < Module.rank 𝕜 E then 1 else 0 := by
-    rw [← ContinuousLinearMap.bernsteinNumber_id (𝕜 := 𝕜) (E := E) n]
-    refine le_antisymm ?_ ?_
-    · rw [bernsteinNumber_le_iff]
-      intro r V hV hr
-      exact le_bernsteinNumber _ hV fun x hx ↦ by simpa [JE] using hr x hx
-    · rw [bernsteinNumber_le_iff]
-      intro r V hV hr
-      exact le_bernsteinNumber _ hV fun x hx ↦ by simpa [JE] using hr x hx
+    have heq : JE.toContinuousLinearMap.bernsteinNumber n =
+        (ContinuousLinearMap.id 𝕜 E).bernsteinNumber n := by
+      refine le_antisymm ?_ ?_
+      · rw [bernsteinNumber_le_iff]
+        intro V hV r hr
+        exact le_bernsteinNumber_of_rank_eq _ hV fun x hx ↦ by simpa [JE] using hr x hx
+      · rw [bernsteinNumber_le_iff]
+        intro V hV r hr
+        exact le_bernsteinNumber_of_rank_eq _ hV fun x hx ↦ by simpa [JE] using hr x hx
+    rw [heq]
+    split_ifs with hn
+    · exact ContinuousLinearMap.bernsteinNumber_id hn
+    · exact bernsteinNumber_eq_zero_of_rank_domain_le _ (le_of_not_gt hn)
   have hgelf : JE.toContinuousLinearMap.singularValue n =
       if (n : Cardinal) < Module.rank 𝕜 E then 1 else 0 := by
     rw [singularValue_eq_gelfandNumber_lp_infty JE.toContinuousLinearMap n, ← hcomp,
       gelfandNumber_linearIsometry_comp JE (ContinuousLinearMap.id 𝕜 E) n]
-    exact gelfandNumber_id (𝕜 := 𝕜) (E := E) n
+    split_ifs with hn
+    · exact gelfandNumber_id hn
+    · exact gelfandNumber_eq_zero_of_rank_le ((LinearMap.rank_le_domain _).trans (le_of_not_gt hn))
   have hle1 := JE.toContinuousLinearMap.bernsteinNumber_le_kolmogorovNumber n
   have hle2 := JE.toContinuousLinearMap.kolmogorovNumber_le_singularValue n
   rw [hbern] at hle1

@@ -1,27 +1,26 @@
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Pieri
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 
 /-!
 # Stable Pieri Rules, Alternating Vertical Strips, and Cycle-Matroid $Z$-Polynomials
 
-This module establishes the horizontal- and vertical-strip Pieri rules in
-`TauCeti.SymmetricFunction R` and in `TauCeti.stableSymmetricSubmodule R (n + r)`, introduces the
-canonical partition families `TauCeti.Nat.Partition.twoRowTail` ($(a, 2^k)$ for $a \ge 2$) and
-`TauCeti.Nat.Partition.twoOne` ($(2^k, 1^m)$), proves the Gao–Li–Xie alternating vertical-strip
-Pieri identity $\sum_{j=0}^m (-1)^j e_{m-j} s_{(j+2, 2^k)} = s_{(2^{k+1}, 1^m)}$, and proves the
-palindromicity of the cycle-matroid Kazhdan–Lusztig and $Z$-polynomial symmetric functions.
+This module builds on the horizontal- and vertical-strip Pieri rules from
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri`, provides decidable predicates and
+Schur-basis coordinate formulas, introduces the canonical partition families
+`TauCeti.Nat.Partition.twoRowTail` ($(a, 2^k)$ for $a \ge 2$) and `TauCeti.Nat.Partition.twoOne`
+($(2^k, 1^m)$), proves the Gao–Li–Xie alternating vertical-strip Pieri identity
+$\sum_{j=0}^m (-1)^j e_{m-j} s_{(j+2, 2^k)} = s_{(2^{k+1}, 1^m)}$, and proves the palindromicity
+of the cycle-matroid Kazhdan–Lusztig and $Z$-polynomial symmetric functions.
 
 ## Main declarations
 
 - `YoungDiagram.decidableInterlacedBy`, `YoungDiagram.decidableIsVerticalStrip`
-- `TauCeti.SymmetricFunction.of_stableHsymm_mul_of_stableSchur`,
-  `TauCeti.SymmetricFunction.of_stableEsymm_mul_of_stableSchur`,
-  `TauCeti.stableSymmetricMul_stableSchur_stableHsymm`,
-  `TauCeti.stableSymmetricMul_stableSchur_stableEsymm`,
-  `TauCeti.stableSchurBasis_repr_stableSchur_mul_stableHsymm`,
-  `TauCeti.stableSchurBasis_repr_stableSchur_mul_stableEsymm`
+- `TauCeti.stableSchurBasis_repr_stableSchur_mul_stableHsymm`,
+  `TauCeti.stableSchurBasis_repr_stableSchur_mul_stableEsymm`,
+  `TauCeti.stableSchurBasis_repr_of_stableHsymm_mul_of_stableSchur`,
+  `TauCeti.stableSchurBasis_repr_of_stableEsymm_mul_of_stableSchur`
 - `TauCeti.Nat.Partition.twoRowTail`, `TauCeti.Nat.Partition.twoOne`
 - `TauCeti.SymmetricFunction.sum_alternating_stableEsymm_mul_stableSchur_twoRowTail`,
   `TauCeti.SymmetricFunction.sum_alternating_stableEsymm_mul_stableSchur_twoRowTail_of_one_le`
@@ -68,70 +67,7 @@ namespace TauCeti
 open DirectSum Finset MvPolynomial
 open YoungDiagram (ofPartition card_ofPartition)
 
-/-! ### 1. Stable horizontal- and vertical-strip Pieri rules -/
-
-section StablePieriSemiring
-variable {R : Type*} [CommSemiring R] {n : ℕ}
-private theorem hsymm_fin_mul_schurPoly (d r : ℕ) (ν : n.Partition) :
-    hsymm (Fin d) R r * schurPoly (Fin d) R ν =
-      ∑ μ : (n + r).Partition with (ofPartition μ).InterlacedBy (ofPartition ν),
-        schurPoly (Fin d) R μ := by
-  convert hsymm_mul_schurPoly (σ := Fin d) (R := R) ν r
-
-namespace SymmetricFunction
-/-- **Stable horizontal-strip Pieri rule** in $\Lambda_R$: for every commutative semiring $R$,
-$r \in \mathbb{N}$, and $\nu \vdash n$, $h_r \cdot s_\nu = \sum_\mu s_\mu$ summed over all
-partitions $\mu \vdash n + r$ whose Young diagram is interlaced by that of $\nu$. -/
-theorem of_stableHsymm_mul_of_stableSchur (r : ℕ) (ν : n.Partition) :
-    (DirectSum.of _ r (stableHsymm R r) : SymmetricFunction R) *
-        DirectSum.of _ n (stableSchur R ν) =
-      ∑ μ ∈ {μ : (n + r).Partition | (ofPartition μ).InterlacedBy (ofPartition ν)},
-        DirectSum.of _ (n + r) (stableSchur R μ) :=
-  ext_specialization fun d ↦ by
-    rw [map_mul, map_sum, specialization_of, specialization_of, coe_stableSymmetricProj_stableHsymm,
-      coe_stableSymmetricProj_stableSchur, hsymm_fin_mul_schurPoly]
-    exact (Finset.sum_congr (by ext μ; simp) fun _ _ ↦ rfl).trans
-      (Finset.sum_congr rfl fun μ _ ↦ by
-        rw [specialization_of, coe_stableSymmetricProj_stableSchur])
-
-/-- **Stable vertical-strip (dual) Pieri rule** in $\Lambda_R$: for every commutative semiring $R$,
-$r \in \mathbb{N}$, and $\nu \vdash n$, $e_r \cdot s_\nu = \sum_\mu s_\mu$ summed over all
-partitions $\mu \vdash n + r$ for which $\mu / \nu$ is a vertical strip. -/
-theorem of_stableEsymm_mul_of_stableSchur (r : ℕ) (ν : n.Partition) :
-    (DirectSum.of _ r (stableEsymm R r) : SymmetricFunction R) *
-        DirectSum.of _ n (stableSchur R ν) =
-      ∑ μ ∈ {μ : (n + r).Partition | (ofPartition μ).IsVerticalStrip (ofPartition ν)},
-        DirectSum.of _ (n + r) (stableSchur R μ) :=
-  ext_specialization fun d ↦ by
-    rw [map_mul, map_sum, specialization_of, specialization_of, coe_stableSymmetricProj_stableEsymm,
-      coe_stableSymmetricProj_stableSchur, esymm_mul_schurPoly]
-    exact (Finset.sum_congr (by ext μ; simp) fun _ _ ↦ rfl).trans
-      (Finset.sum_congr rfl fun μ _ ↦ by
-        rw [specialization_of, coe_stableSymmetricProj_stableSchur])
-end SymmetricFunction
-
-/-- Homogeneous horizontal-strip Pieri rule in `stableSymmetricSubmodule R (n + r)`. -/
-theorem stableSymmetricMul_stableSchur_stableHsymm (ν : n.Partition) (r : ℕ) :
-    stableSymmetricMul R n r (stableSchur R ν) (stableHsymm R r) =
-      ∑ μ ∈ {μ : (n + r).Partition | (ofPartition μ).InterlacedBy (ofPartition ν)},
-        stableSchur R μ :=
-  stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
-    rw [coe_stableSymmetricProj_stableSymmetricMul, mul_comm, coe_stableSymmetricProj_stableHsymm,
-      coe_stableSymmetricProj_stableSchur, hsymm_fin_mul_schurPoly, map_sum, Submodule.coe_sum]
-    exact (Finset.sum_congr (by ext μ; simp) fun _ _ ↦ rfl).trans
-      (Finset.sum_congr rfl fun μ _ ↦ (coe_stableSymmetricProj_stableSchur d μ).symm)
-
-/-- Homogeneous vertical-strip Pieri rule in `stableSymmetricSubmodule R (n + r)`. -/
-theorem stableSymmetricMul_stableSchur_stableEsymm (ν : n.Partition) (r : ℕ) :
-    stableSymmetricMul R n r (stableSchur R ν) (stableEsymm R r) =
-      ∑ μ ∈ {μ : (n + r).Partition | (ofPartition μ).IsVerticalStrip (ofPartition ν)},
-        stableSchur R μ :=
-  stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
-    rw [coe_stableSymmetricProj_stableSymmetricMul, mul_comm, coe_stableSymmetricProj_stableEsymm,
-      coe_stableSymmetricProj_stableSchur, esymm_mul_schurPoly, map_sum, Submodule.coe_sum]
-    exact (Finset.sum_congr (by ext μ; simp) fun _ _ ↦ rfl).trans
-      (Finset.sum_congr rfl fun μ _ ↦ (coe_stableSymmetricProj_stableSchur d μ).symm)
-end StablePieriSemiring
+/-! ### 1. Schur-basis coordinate formulas for the stable Pieri rules -/
 
 section StablePieriRepr
 variable {R : Type*} [CommRing R] {n : ℕ}
@@ -165,7 +101,8 @@ theorem stableSchurBasis_repr_stableSchur_mul_stableHsymm (ν : n.Partition) (r 
     (stableSchurBasis R (n + r)).repr
         (stableSymmetricMul R n r (stableSchur R ν) (stableHsymm R r)) μ =
       if (ofPartition μ).InterlacedBy (ofPartition ν) then 1 else 0 := by
-  rw [stableSymmetricMul_stableSchur_stableHsymm, stableSchurBasis_repr_sum_filter]
+  rw [stableSymmetricMul_stableSchur_stableHsymm]
+  convert stableSchurBasis_repr_sum_filter (fun κ ↦ (ofPartition κ).InterlacedBy (ofPartition ν)) μ
 
 /-- Schur-basis coordinate of $s_\nu \cdot e_r$ in $\Lambda_R^{n+r}$. -/
 @[simp, grind =]
@@ -174,7 +111,9 @@ theorem stableSchurBasis_repr_stableSchur_mul_stableEsymm (ν : n.Partition) (r 
     (stableSchurBasis R (n + r)).repr
         (stableSymmetricMul R n r (stableSchur R ν) (stableEsymm R r)) μ =
       if (ofPartition μ).IsVerticalStrip (ofPartition ν) then 1 else 0 := by
-  rw [stableSymmetricMul_stableSchur_stableEsymm, stableSchurBasis_repr_sum_filter]
+  rw [stableSymmetricMul_stableSchur_stableEsymm]
+  convert stableSchurBasis_repr_sum_filter
+    (fun κ ↦ (ofPartition κ).IsVerticalStrip (ofPartition ν)) μ
 
 /-- Schur-basis coordinate of the degree-$(n+r)$ component of $h_r \cdot s_\nu$ in $\Lambda_R$. -/
 @[simp, grind =]
@@ -185,7 +124,7 @@ theorem stableSchurBasis_repr_of_stableHsymm_mul_of_stableSchur (r : ℕ) (ν : 
           DirectSum.of _ n (stableSchur R ν) : SymmetricFunction R)) (n + r)) μ =
       if (ofPartition μ).InterlacedBy (ofPartition ν) then 1 else 0 := by
   rw [SymmetricFunction.of_stableHsymm_mul_of_stableSchur]
-  exact stableSchurBasis_repr_sum_of_filter_cast rfl (·.InterlacedBy (ofPartition ν)) μ
+  convert stableSchurBasis_repr_sum_of_filter_cast rfl (·.InterlacedBy (ofPartition ν)) μ
 
 /-- Schur-basis coordinate of the degree-$(n+r)$ component of $e_r \cdot s_\nu$ in $\Lambda_R$. -/
 @[simp, grind =]
@@ -196,7 +135,7 @@ theorem stableSchurBasis_repr_of_stableEsymm_mul_of_stableSchur (r : ℕ) (ν : 
           DirectSum.of _ n (stableSchur R ν) : SymmetricFunction R)) (n + r)) μ =
       if (ofPartition μ).IsVerticalStrip (ofPartition ν) then 1 else 0 := by
   rw [SymmetricFunction.of_stableEsymm_mul_of_stableSchur]
-  exact stableSchurBasis_repr_sum_of_filter_cast rfl (·.IsVerticalStrip (ofPartition ν)) μ
+  convert stableSchurBasis_repr_sum_of_filter_cast rfl (·.IsVerticalStrip (ofPartition ν)) μ
 end StablePieriRepr
 
 /-! ### 2. Canonical partition constructors `twoRowTail` and `twoOne` -/
@@ -496,8 +435,10 @@ theorem sum_alternating_stableEsymm_mul_stableSchur_twoRowTail (k m : ℕ) :
     have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     rw [DirectSum.smul_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
       of_stableEsymm_mul_of_stableSchur]
-    exact congrArg ((-1 : R) ^ j * ·) (stableSchurBasis_repr_sum_of_filter_cast (by omega)
-      (·.IsVerticalStrip (ofPartition (Nat.Partition.twoRowTail (j + 2) k (by omega)))) μ)
+    refine congrArg ((-1 : R) ^ j * ·) ?_
+    have hcast : j + 2 + 2 * k + (m - j) = 2 * (k + 1) + m := by omega
+    convert stableSchurBasis_repr_sum_of_filter_cast hcast
+      (·.IsVerticalStrip (ofPartition (Nat.Partition.twoRowTail (j + 2) k (by omega)))) μ
   · rw [DirectSum.of_eq_of_ne _ _ _ hd]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
@@ -851,10 +792,13 @@ private theorem stableSchurBasis_repr_coeff_cycleZSym_interior {n d : ℕ} (hd1 
   have hi : i.1 ≤ min d (n - 2 - d) := Nat.lt_succ_iff.mp (Finset.mem_range.mp i.2)
   have hb := le_min_iff.mp hi
   rw [of_stableHsymm_mul_of_stableSchur]
-  refine (stableSchurBasis_repr_sum_of_filter_cast (by omega)
-    (·.InterlacedBy (ofPartition (Nat.Partition.twoRowTail (n - d - i.1) i.1 (by omega)))) μ).trans
-    (if_congr ?_ rfl rfl)
-  dsimp only [P]; rw [dite_eq_left hi]
+  have hcast : n - d - i.1 + 2 * i.1 + (d - i.1) = n := by omega
+  trans (if (ofPartition μ).InterlacedBy
+      (ofPartition (Nat.Partition.twoRowTail (n - d - i.1) i.1 (by omega))) then (1 : R) else 0)
+  · convert stableSchurBasis_repr_sum_of_filter_cast hcast
+      (·.InterlacedBy (ofPartition (Nat.Partition.twoRowTail (n - d - i.1) i.1 (by omega)))) μ
+  · refine if_congr ?_ rfl rfl
+    dsimp only [P]; rw [dite_eq_left hi]
 
 /-- **Palindromicity of the cycle-matroid $Z$-polynomial symmetric function**: for every
 $n \in \mathbb{N}$ and every $d \le n - 1$,

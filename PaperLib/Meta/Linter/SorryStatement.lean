@@ -3,6 +3,7 @@ module
 public meta import Batteries.Tactic.Lint.Basic
 public meta import PaperLib.Meta.Linter.Common
 public meta import Lean.Linter.Basic
+public meta import Lean.Meta.Match.MatcherInfo
 
 /-!
 # `PaperLib.Meta.Linter.SorryStatement`
@@ -31,9 +32,13 @@ contains `sorryAx`, or any non-`Prop` definition whose value contains `sorryAx`.
 @[env_linter] public def sorryStatement : Batteries.Tactic.Lint.Linter where
   noErrorsFound := "No declarations with sorryAx in types or non-Prop data"
   errorsFound := "FOUND declarations with sorryAx in types or non-Prop data"
-  test declName := do
-    if declName.isInternal || (← isAutoDecl declName) then return none
+  test declName := withoutExporting do
     let env ← getEnv
+    let userName := privateToUserName declName
+    if userName.isInternalDetail || env.isAutoDecl declName ||
+        Lean.isAuxRecursor env declName || Lean.isNoConfusion env declName ||
+        Lean.isRecCore env declName || Lean.Meta.isMatcherCore env declName then
+      return none
     let some cinfo := env.find? declName | return none
     if cinfo.type.hasSorry then
       return m!"declaration type signature contains `sorry`"

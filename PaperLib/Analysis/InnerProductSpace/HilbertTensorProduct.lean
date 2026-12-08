@@ -4,6 +4,7 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Topology.Algebra.LinearMapCompletion
+public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
@@ -57,9 +58,9 @@ concrete non-vacuity witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` and `EuclideanSpa
   `InnerProductSpace.HilbertTensorProduct.ext_inner_apply_hilbertBasis`: product Hilbert bases
   without finiteness assumptions, coordinate factorization, Parseval identity, and matrix-entry
   extensionality.
-* `Orthonormal.countable_of_separableSpace`, `HilbertBasis.countable_of_separableSpace`,
+* `HilbertBasis.countable_of_separableSpace`,
   `lp.not_separableSpace_of_not_countable`, `HilbertBasis.separableSpace_of_countable`,
-  `InnerProductSpace.HilbertTensorProduct.separableSpace`: countability of orthonormal families in
+  `InnerProductSpace.HilbertTensorProduct.separableSpace`: countability of Hilbert bases in
   separable spaces, non-separability of uncountable `ℓ^p` spaces, and separability of Hilbert
   tensor products.
 * `InnerProductSpace.HilbertTensorPowerSpace`, `InnerProductSpace.hilbertTensorPowerBundle`,
@@ -457,25 +458,6 @@ theorem InnerProductSpace.HilbertTensorProduct.ext_inner_apply_hilbertBasis
 end ProductHilbertBasis
 
 section Separability
-
-/-- Every orthonormal family in a separable inner product space has a countable index type. -/
-theorem Orthonormal.countable_of_separableSpace {𝕜 E ι : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] [TopologicalSpace.SeparableSpace E]
-    {v : ι → E} (hv : Orthonormal 𝕜 v) : Countable ι := by
-  refine Pairwise.countable_of_isOpen_disjoint
-    (s := fun i ↦ Metric.ball (v i) (1 / 2)) ?_
-    (fun _ ↦ Metric.isOpen_ball) (fun i ↦ ⟨v i, Metric.mem_ball_self (by norm_num)⟩)
-  intro i j hij
-  rw [Function.onFun]
-  refine Metric.ball_disjoint_ball ?_
-  have hsq : ‖v i - v j‖ ^ 2 = 2 := by
-    rw [@norm_sub_sq 𝕜, hv.norm_eq_one i, hv.norm_eq_one j, hv.inner_eq_zero hij]
-    norm_num
-  have hnorm : 1 ≤ ‖v i - v j‖ := by
-    have hle : (1 : ℝ) ^ 2 ≤ ‖v i - v j‖ ^ 2 := by linarith
-    exact (sq_le_sq₀ zero_le_one (norm_nonneg _)).mp hle
-  rw [dist_eq_norm]
-  linarith
 
 /-- Every Hilbert basis of a separable inner product space has a countable index type. -/
 theorem HilbertBasis.countable_of_separableSpace {ι 𝕜 E : Type*} [RCLike 𝕜]

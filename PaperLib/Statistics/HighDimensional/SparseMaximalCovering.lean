@@ -18,7 +18,7 @@ witnesses.
 
 - `Matrix.complexSparseSupport`, `Matrix.IsComplexSparseVec`, `Matrix.complexSparseUnitBall`,
   `Matrix.IsComplexRestrictedIsometry`, `Matrix.rowMaxSeminorm`, `Matrix.rowSqProfile`,
-  `Matrix.rowSubmatrix`.
+  `Matrix.rowSampleMatrix`.
 - `Matrix.exists_internal_cover_of_external_half`,
   `Matrix.exists_volumetric_finset_cover_complexSparseUnitBall`,
   `Matrix.exists_volumetric_internal_cover_rowMaxSeminorm`,
@@ -263,14 +263,14 @@ theorem abs_rowSqProfile_le_of_mem_complexSparseUnitBall [Fintype n]
     (mul_le_mul_of_nonneg_left (min_le_left _ _) (sq_nonneg K))
 /-- Row-subsampled complex matrix $B_{k, j} = (\Phi_0)_{t(k), j}$ along a sample map
 $t : m_{\mathrm{idx}} \to n$. -/
-def rowSubmatrix (Φ₀ : Matrix n n ℂ) (t : m_idx → n) : Matrix m_idx n ℂ := fun k j ↦ Φ₀ (t k) j
-lemma rowSubmatrix_def (Φ₀ : Matrix n n ℂ) (t : m_idx → n) :
-    rowSubmatrix Φ₀ t = fun k j ↦ Φ₀ (t k) j := rfl
-@[simp, grind =] theorem rowSubmatrix_apply (Φ₀ : Matrix n n ℂ) (t : m_idx → n) (k : m_idx)
-    (j : n) : rowSubmatrix Φ₀ t k j = Φ₀ (t k) j := rfl
-/-- Entrywise modulus bound inherited by `rowSubmatrix Φ₀ t` from $\Phi_0$. -/
+def rowSampleMatrix (Φ₀ : Matrix n n ℂ) (t : m_idx → n) : Matrix m_idx n ℂ := fun k j ↦ Φ₀ (t k) j
+lemma rowSampleMatrix_def (Φ₀ : Matrix n n ℂ) (t : m_idx → n) :
+    rowSampleMatrix Φ₀ t = fun k j ↦ Φ₀ (t k) j := rfl
+@[simp, grind =] theorem rowSampleMatrix_apply (Φ₀ : Matrix n n ℂ) (t : m_idx → n) (k : m_idx)
+    (j : n) : rowSampleMatrix Φ₀ t k j = Φ₀ (t k) j := rfl
+/-- Entrywise modulus bound inherited by `rowSampleMatrix Φ₀ t` from $\Phi_0$. -/
 theorem norm_rowSubmatrix_le {Φ₀ : Matrix n n ℂ} {K : ℝ} (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K)
-    (t : m_idx → n) (k : m_idx) (j : n) : ‖rowSubmatrix Φ₀ t k j‖ ≤ K := hΦ₀ (t k) j
+    (t : m_idx → n) (k : m_idx) (j : n) : ‖rowSampleMatrix Φ₀ t k j‖ ≤ K := hΦ₀ (t k) j
 
 end SparseCarriers
 
@@ -923,17 +923,17 @@ end CoveringAndDenseNets
 section DudleyRowProfile
 variable {n : Type*}
 /-- Empirical $L^2(\hat{P}_t)$ Lipschitz comparison for row-squared magnitude profiles: when
-$m^{-1/2} \|B z\|_2 \le \beta$ for all $z \in N$ ($B = \mathrm{rowSubmatrix}(\Phi_0, t)$, $m > 0$,
-$\beta \ge 0$), every pair $x, y \in N$ satisfies
+$m^{-1/2} \|B z\|_2 \le \beta$ for all $z \in N$ ($B = \mathrm{rowSampleMatrix}(\Phi_0, t)$,
+$m > 0$, $\beta \ge 0$), every pair $x, y \in N$ satisfies
 $d_{2, t}(g_x, g_y) \le 2 \beta \|x - y\|_B$. -/
 theorem empiricalL2Dist_rowSqProfile_le [Fintype n] {m : ℕ} (hm : 0 < m) (Φ₀ : Matrix n n ℂ)
     (t : Fin m → n) {N : Finset (n → ℂ)} {β : ℝ} (hβ : 0 ≤ β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β)
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β)
     {x y : n → ℂ} (hx : x ∈ N) (hy : y ∈ N) :
     ProbabilityTheory.empiricalL2Dist t (rowSqProfile Φ₀ x) (rowSqProfile Φ₀ y) ≤
-      2 * β * rowMaxSeminorm (rowSubmatrix Φ₀ t) (x - y) := by
-  set B : Matrix (Fin m) n ℂ := rowSubmatrix Φ₀ t
+      2 * β * rowMaxSeminorm (rowSampleMatrix Φ₀ t) (x - y) := by
+  set B : Matrix (Fin m) n ℂ := rowSampleMatrix Φ₀ t
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
   have hsqrt_m : 0 < Real.sqrt m := Real.sqrt_pos.mpr hm_pos
   have hnorm_sq : ∀ z ∈ N, ∑ k : Fin m, ‖(B.mulVec z) k‖ ^ 2 ≤ β ^ 2 * m := fun z hz ↦ by
@@ -987,10 +987,10 @@ private lemma intervalIntegrable_rowSqIntegrand [Fintype n] {m : ℕ} (Φ₀ : M
 private lemma coveringNumber_rowSqProfile_le [Fintype n] {m : ℕ} (hm : 0 < m)
     (Φ₀ : Matrix n n ℂ) (t : Fin m → n) {N : Finset (n → ℂ)} {β : ℝ} (hβ : 0 < β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β)
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β)
     {ε : ℝ} (hε : 0 < ε) {F : Finset (n → ℂ)} (hFN : (F : Set (n → ℂ)) ⊆ (N : Set (n → ℂ)))
     (hcov : ∀ x ∈ (N : Set (n → ℂ)), ∃ y ∈ F,
-      rowMaxSeminorm (rowSubmatrix Φ₀ t) (x - y) ≤ ε / (2 * β)) :
+      rowMaxSeminorm (rowSampleMatrix Φ₀ t) (x - y) ≤ ε / (2 * β)) :
     (Metric.coveringNumber (Real.toNNReal ε)
       (ProbabilityTheory.toEmpiricalL2 t '' (rowSqProfile Φ₀ '' (N : Set (n → ℂ))))).toNat ≤
         F.card := by
@@ -1021,7 +1021,7 @@ private lemma dudley_piece_one_le [Fintype n] (hn : 2 ≤ Fintype.card n) {m S :
     (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K) (t : Fin m → n) {N : Finset (n → ℂ)}
     (hN : (N : Set (n → ℂ)) ⊆ complexSparseUnitBall S n) {β : ℝ} (hβ : 0 < β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β) :
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β) :
     let S' : ℕ := min S (Fintype.card n)
     (∫ ε in (0 : ℝ)..(2 * β * K), rowSqIntegrand Φ₀ t N ε) ≤
       2 * Real.sqrt 10 * β * K * Real.sqrt ((S' : ℝ) * Real.log (Fintype.card n)) +
@@ -1138,7 +1138,7 @@ private lemma dudley_piece_two_le [Fintype n] (hn : 2 ≤ Fintype.card n) {m S :
     (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K) (t : Fin m → n) {N : Finset (n → ℂ)}
     (hN : (N : Set (n → ℂ)) ⊆ complexSparseUnitBall S n) {β : ℝ} (hβ : 0 < β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β) :
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β) :
     let S' : ℕ := min S (Fintype.card n)
     (∫ ε in (2 * β * K)..(2 * β * K * Real.sqrt S'), rowSqIntegrand Φ₀ t N ε) ≤
       19 * β * K * Real.sqrt S' * Real.log S' *
@@ -1227,7 +1227,7 @@ private lemma dudley_piece_three_le [Fintype n] {m S : ℕ} (hm : 0 < m)
     {Φ₀ : Matrix n n ℂ} {K : ℝ} (hK : 0 < K) (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K) (t : Fin m → n)
     {N : Finset (n → ℂ)} (h0 : 0 ∈ N) (hN : (N : Set (n → ℂ)) ⊆ complexSparseUnitBall S n)
     {β : ℝ} (hβ : 0 < β) (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β) :
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β) :
     let S' : ℕ := min S (Fintype.card n)
     (∫ ε in (2 * β * K * Real.sqrt S')..(4 * β * K * Real.sqrt S'),
         rowSqIntegrand Φ₀ t N ε) ≤
@@ -1242,7 +1242,7 @@ private lemma dudley_piece_three_le [Fintype n] {m S : ℕ} (hm : 0 < m)
     have hε0 : 0 < ε := lt_of_le_of_lt hb_nn hε.1
     have h0_sub : (({0} : Finset (n → ℂ)) : Set (n → ℂ)) ⊆ (N : Set (n → ℂ)) := by simpa using h0
     have h0_cov : ∀ x ∈ (N : Set (n → ℂ)), ∃ y ∈ ({0} : Finset (n → ℂ)),
-        rowMaxSeminorm (rowSubmatrix Φ₀ t) (x - y) ≤ ε / (2 * β) := fun x hx ↦ by
+        rowMaxSeminorm (rowSampleMatrix Φ₀ t) (x - y) ≤ ε / (2 * β) := fun x hx ↦ by
       refine ⟨0, Finset.mem_singleton_self 0, ?_⟩
       have hx_b := rowMaxSeminorm_le_of_mem_complexSparseUnitBall hK.le
         (norm_rowSubmatrix_le hΦ₀ t) (hN hx)
@@ -1271,7 +1271,7 @@ theorem absEmpiricalRademacherComplexity_rowSqProfile_image_le [Fintype n]
     {K : ℝ} (hK : 0 ≤ K) (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K) (t : Fin m → n) {N : Finset (n → ℂ)}
     (h0 : 0 ∈ N) (hN : (N : Set (n → ℂ)) ⊆ complexSparseUnitBall S n) {β : ℝ} (hβ : 0 < β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β) :
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β) :
     ProbabilityTheory.absEmpiricalRademacherComplexity
         (rowSqProfile Φ₀ '' (N : Set (n → ℂ))) t ≤
       1000 * β * (K * Real.sqrt S * Real.log S *
@@ -1309,7 +1309,7 @@ theorem absEmpiricalRademacherComplexity_rowSqProfile_image_le [Fintype n]
       have hy_b := rowMaxSeminorm_le_of_mem_complexSparseUnitBall hK_pos.le
         (norm_rowSubmatrix_le hΦ₀ t) (hN hy)
       rw [← Nat.cast_min] at hx_b hy_b
-      have hxy : rowMaxSeminorm (rowSubmatrix Φ₀ t) (x - y) ≤ 2 * K * Real.sqrt S' :=
+      have hxy : rowMaxSeminorm (rowSampleMatrix Φ₀ t) (x - y) ≤ 2 * K * Real.sqrt S' :=
         (rowMaxSeminorm_sub_le _ x y).trans (by linarith)
       exact (mul_le_mul_of_nonneg_left hxy (by positivity)).trans_eq (by dsimp only [D]; ring)
     have hne_m : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp (by omega)
@@ -1424,7 +1424,7 @@ theorem absEmpiricalRademacherComplexity_rowSqProfile_le [Fintype n] [DecidableE
     {K : ℝ} (hK : 0 ≤ K) (hΦ₀ : ∀ i j, ‖Φ₀ i j‖ ≤ K) (t : Fin m → n) {N : Finset (n → ℂ)}
     (h0 : 0 ∈ N) (hN : (N : Set (n → ℂ)) ⊆ complexSparseUnitBall S n) {β : ℝ} (hβ : 0 < β)
     (hN_norm : ∀ z ∈ N,
-      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSubmatrix Φ₀ t).mulVec z)‖ ≤ β) :
+      (Real.sqrt m)⁻¹ * ‖WithLp.toLp 2 ((rowSampleMatrix Φ₀ t).mulVec z)‖ ≤ β) :
     ProbabilityTheory.absEmpiricalRademacherComplexity
         ((N.image (rowSqProfile Φ₀) : Finset (n → ℝ)) : Set (n → ℝ)) t ≤
       1000 * β * (K * Real.sqrt S * Real.log S *

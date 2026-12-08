@@ -19,11 +19,10 @@ propositional formulas over an arbitrary universe-polymorphic variable type `Φ 
    the quotient type `PropositionalLogic.Lindenbaum`, quotient induction and representation API,
    a diamond-free `BooleanAlgebra` and `Nontrivial` instance, connective homomorphism lemmas, and
    model-existence separation lemmas for elements distinct from `⊥` and `⊤`.
-3. **Non-degenerate separation witnesses**:
-   for any variable `p : Φ`, the theory closure of `{.var p}` is a consistent semantically closed
-   theory whose Lindenbaum–Tarski Boolean algebra satisfies `mk _ (.var p) = ⊤` and, for any
-   `q ≠ p`, `mk _ (.var q) ≠ ⊥` and `mk _ (.var q) ≠ ⊤`, witnessing four pairwise distinct
-   elements (instantiated concretely on `Fin 2`).
+3. **Non-degenerate separation witnesses on `Fin 2`**:
+   over `Fin 2`, the theory closure of `{.var 0}` is a consistent semantically closed theory whose
+   Lindenbaum–Tarski Boolean algebra satisfies `mk _ (.var 0) = ⊤`, `mk _ (.var 1) ≠ ⊥`, and
+   `mk _ (.var 1) ≠ ⊤`, witnessing four pairwise distinct elements `⊥`, `x`, `xᶜ`, and `⊤`.
 
 ## Main declarations
 
@@ -41,13 +40,12 @@ propositional formulas over an arbitrary universe-polymorphic variable type `Φ 
   `PropositionalLogic.Lindenbaum.exists_eval_eq_true_of_ne_bot`,
   `PropositionalLogic.Lindenbaum.exists_eval_eq_false_of_ne_top`: Boolean algebra structure,
   nontriviality, and model separation.
-- `PropositionalLogic.consistent_singleton_var`,
-  `PropositionalLogic.isTheory_theoryClosure_singleton_var`,
-  `PropositionalLogic.lindenbaum_mk_var_eq_top`, `PropositionalLogic.lindenbaum_mk_var_ne_bot`,
-  `PropositionalLogic.lindenbaum_mk_var_ne_top`, `PropositionalLogic.lindenbaum_distinct_four`:
-  general four-element separation witnesses for distinct variables `p ≠ q` (specialized to
-  `Fin 2` in `PropositionalLogic.consistent_singleton_var_fin2` through
-  `PropositionalLogic.lindenbaum_fin2_distinct_four`).
+- `PropositionalLogic.consistent_singleton_var_fin2`,
+  `PropositionalLogic.isTheory_theoryClosure_singleton_var_fin2`,
+  `PropositionalLogic.lindenbaum_mk_var_zero_fin2`,
+  `PropositionalLogic.lindenbaum_mk_var_one_ne_bot_fin2`,
+  `PropositionalLogic.lindenbaum_mk_var_one_ne_top_fin2`,
+  `PropositionalLogic.lindenbaum_fin2_distinct_four`: four-element separation witnesses on `Fin 2`.
 -/
 
 public section

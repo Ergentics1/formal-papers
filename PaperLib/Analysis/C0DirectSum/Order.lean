@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.VectorLattice.OrderBounded
 public import PaperLib.Analysis.C0DirectSum.Theory
+public import PaperLib.Analysis.Normed.BanachLattice.DisjointSequence
 public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuity
 public import Mathlib.Algebra.Order.Monoid.Prod
 
@@ -10,7 +11,7 @@ public import Mathlib.Algebra.Order.Monoid.Prod
 
 This module develops the coordinatewise order, vector lattice, solid norm, order-closed topology,
 and order-continuous norm structure on $c_0$-direct sums `C0DirectSum 𝕜 X`, together with
-order-continuity instances for `ℝ`, products `E × F`, finite `PiLp` spaces, and the model spaces
+order-continuity instances for products `E × F`, finite `PiLp` spaces, and the model spaces
 `NormedSpace.c0SumLp ℝ p`, `NormedSpace.c0SumL1 ℝ`, and `NormedSpace.c0SumL2 ℝ`, culminating in
 Krengel's Walsh–Hadamard block-isometry counterexample:
 
@@ -20,10 +21,11 @@ Krengel's Walsh–Hadamard block-isometry counterexample:
    - Pointwise `Lattice`, `DistribLattice`, `HasSolidNorm`, `HasAMNorm`, and
      `HasOrderContinuousNorm` when the fibers carry compatible lattice and solid-norm structures.
 2. **Order-continuity instances**:
-   - `Real.instHasOrderContinuousNorm`, `Prod.hasSolidNorm`,
-     `Prod.instHasOrderContinuousNorm`, and `PiLp.instHasOrderContinuousNorm` (`1 ≤ p`, finite
-     index type), yielding `NormedSpace.hasOrderContinuousNorm_c0SumLp`,
-     `NormedSpace.hasOrderContinuousNorm_c0SumL1`, and `NormedSpace.hasOrderContinuousNorm_c0SumL2`.
+   - `Prod.hasSolidNorm`, `Prod.instHasOrderContinuousNorm`, and `PiLp.instHasOrderContinuousNorm`
+     (`1 ≤ p`, finite index type), yielding `NormedSpace.hasOrderContinuousNorm_c0SumLp`,
+     `NormedSpace.hasOrderContinuousNorm_c0SumL1`, and `NormedSpace.hasOrderContinuousNorm_c0SumL2`
+     (using `Real.instHasOrderContinuousNorm` from
+     `PaperLib.Analysis.Normed.BanachLattice.DisjointSequence`).
 3. **Walsh–Hadamard / Krengel isometric involution**:
    - Orthogonal involutive Hadamard matrices `C0DirectSum.hadamardMatrix n` of size `2^n × 2^n`
      with all entries of magnitude `2^(-n/2)` and nonnegative row sums.
@@ -42,9 +44,9 @@ Krengel's Walsh–Hadamard block-isometry counterexample:
   `C0DirectSum.abs_apply`, `C0DirectSum.posPart_apply`, `C0DirectSum.negPart_apply`,
   `C0DirectSum.instHasSolidNorm`, `C0DirectSum.instHasAMNorm`,
   `C0DirectSum.instHasOrderContinuousNorm`
-- `Real.instHasOrderContinuousNorm`, `Prod.hasSolidNorm`, `Prod.instHasOrderContinuousNorm`,
-  `PiLp.instHasOrderContinuousNorm`, `NormedSpace.hasOrderContinuousNorm_c0SumLp`,
-  `NormedSpace.hasOrderContinuousNorm_c0SumL1`, `NormedSpace.hasOrderContinuousNorm_c0SumL2`
+- `Prod.hasSolidNorm`, `Prod.instHasOrderContinuousNorm`, `PiLp.instHasOrderContinuousNorm`,
+  `NormedSpace.hasOrderContinuousNorm_c0SumLp`, `NormedSpace.hasOrderContinuousNorm_c0SumL1`,
+  `NormedSpace.hasOrderContinuousNorm_c0SumL2`
 - `C0DirectSum.KrengelSpace`, `C0DirectSum.hadamardMatrix`, `C0DirectSum.hadamardMatrix_mul_self`,
   `C0DirectSum.krengelBlockOp`, `C0DirectSum.krengelOperator`, `C0DirectSum.krengelWitness`,
   `C0DirectSum.not_bddAbove_krengelOperator_image_Icc`,
@@ -365,23 +367,7 @@ end Order
 
 end C0DirectSum
 
-/-! ### Section 2: Order-Continuous Norm Instances for `ℝ`, `E × F`, `PiLp`, and `c0SumLp` -/
-
-namespace Real
-
-/-- The real line `ℝ` has order-continuous norm. -/
-instance instHasOrderContinuousNorm : HasOrderContinuousNorm ℝ where
-  exists_tendsto S hne _ hdir hbdd := by
-    have hS_ne : Nonempty S := hne.to_subtype
-    have hS_dir : IsDirectedOrder S := isDirectedOrder_of_directedOn hdir
-    refine ⟨sSup S, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
-    obtain ⟨a, haS, ha⟩ := (lt_csSup_iff hbdd hne).1 (sub_lt_self (sSup S) hε)
-    refine ⟨⟨a, haS⟩, fun x hx ↦ ?_⟩
-    rw [Real.dist_eq, abs_sub_lt_iff]
-    have hx_le : x.1 ≤ sSup S := le_csSup hbdd x.2
-    exact ⟨by linarith, by linarith [show a ≤ x.1 from hx]⟩
-
-end Real
+/-! ### Section 2: Order-Continuous Norm Instances for `E × F`, `PiLp`, and `c0SumLp` -/
 
 namespace Prod
 

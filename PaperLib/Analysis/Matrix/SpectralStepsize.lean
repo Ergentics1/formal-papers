@@ -2,6 +2,7 @@ module
 
 public import PaperLib.LinearAlgebra.TensorProduct.TensorTrain
 public import PaperLib.NumericalAnalysis.LinearAlgebra.RandomizedSketching
+public import PaperLib.NumericalAnalysis.LinearAlgebra.SketchedLeastSquares
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -144,34 +145,6 @@ theorem norm_toContinuousLinearMap_toEuclideanLin_transpose_mul_self {m n : Type
           simp_rw [Finset.sum_mul, Finset.mul_sum]
   rw [hcomp, ContinuousLinearMap.norm_adjoint_comp_self, sq]
 
-/-- Left spectral-to-Frobenius submultiplicativity:
-`‖M * X‖_F ≤ ‖M.toEuclideanLin.toContinuousLinearMap‖ * ‖X‖_F`. -/
-theorem frobenius_norm_mul_le_opNorm_mul {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
-    [DecidableEq n] (M : Matrix m n ℝ) (X : Matrix n p ℝ) :
-    ‖M * X‖ ≤ ‖M.toEuclideanLin.toContinuousLinearMap‖ * ‖X‖ := by
-  have hsq : ‖M * X‖ ^ 2 ≤ (‖M.toEuclideanLin.toContinuousLinearMap‖ * ‖X‖) ^ 2 := by
-    rw [frobenius_norm_sq_eq_sum_col, mul_pow, frobenius_norm_sq_eq_sum_col, Finset.mul_sum]
-    refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hcol : (WithLp.toLp 2 ((M * X).col j) : EuclideanSpace ℝ m) =
-        M.toEuclideanLin.toContinuousLinearMap (WithLp.toLp 2 (X.col j)) := by
-      ext i; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-    rw [hcol, ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (M.toEuclideanLin.toContinuousLinearMap.le_opNorm _) 2
-  exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp hsq
-
-/-- Right spectral-to-Frobenius submultiplicativity:
-`‖D * N‖_F ≤ ‖N.toEuclideanLin.toContinuousLinearMap‖ * ‖D‖_F`. -/
-theorem frobenius_norm_mul_le_mul_opNorm {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
-    [DecidableEq p] (D : Matrix m n ℝ) (N : Matrix n p ℝ) :
-    ‖D * N‖ ≤ ‖N.toEuclideanLin.toContinuousLinearMap‖ * ‖D‖ := by
-  classical
-  calc ‖D * N‖ = ‖(D * N)ᵀ‖ := (frobenius_norm_transpose_eq _).symm
-    _ = ‖Nᵀ * Dᵀ‖ := by rw [Matrix.transpose_mul]
-    _ ≤ ‖Nᵀ.toEuclideanLin.toContinuousLinearMap‖ * ‖Dᵀ‖ :=
-        frobenius_norm_mul_le_opNorm_mul Nᵀ Dᵀ
-    _ = ‖N.toEuclideanLin.toContinuousLinearMap‖ * ‖D‖ := by
-        rw [norm_toContinuousLinearMap_toEuclideanLin_transpose, frobenius_norm_transpose_eq]
-
 private lemma isLittleO_sub_of_le_mul_norm_sq {E : Type*} [SeminormedAddCommGroup E]
     (x₀ : E) (C : ℝ) (hC : 0 ≤ C) {r : E → ℝ}
     (hr : ∀ x, 0 ≤ r x ∧ r x ≤ C * ‖x - x₀‖ ^ 2) :
@@ -249,7 +222,7 @@ theorem hasGradientAt_frobenius_norm_sq_sub_mul_left {m n p : Type*} [Fintype m]
   rw [hrem]
   refine isLittleO_sub_of_le_mul_norm_sq D (‖X.toEuclideanLin.toContinuousLinearMap‖ ^ 2)
     (by positivity) fun D' ↦ ⟨sq_nonneg _, ?_⟩
-  rw [← mul_pow]
+  rw [mul_comm, ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (frobenius_norm_mul_le_mul_opNorm (D' - D) X) 2
 
 /-- Exact Frobenius Fréchet gradient of a finite sum $G \mapsto \sum_i \|Y_i - G A_i\|_F^2$ at $G$,
@@ -291,7 +264,7 @@ theorem hasGradientAt_sum_frobenius_norm_sq_sub_mul_left {ι m n p : Type*} [Fin
       ⟨Finset.sum_nonneg fun _ _ ↦ sq_nonneg _, ?_⟩
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← mul_pow]
+  rw [mul_comm, ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (frobenius_norm_mul_le_mul_opNorm (G' - G) (A i)) 2
 
 /-- Optimal Lipschitz continuity of $X \mapsto 2 (A^\top A) X$ in Frobenius norm with constant
@@ -366,7 +339,7 @@ theorem lipschitzWith_two_smul_mul_right {m n : Type*} [Fintype m] [Fintype n] [
   rw [dist_eq_norm, dist_eq_norm, ← smul_sub, ← Matrix.sub_mul, norm_smul,
     Real.norm_of_nonneg zero_le_two, Real.coe_toNNReal _ (by positivity)]
   calc 2 * ‖(G₁ - G₂) * M‖
-      ≤ 2 * (‖M.toEuclideanLin.toContinuousLinearMap‖ * ‖G₁ - G₂‖) :=
+      ≤ 2 * (‖G₁ - G₂‖ * ‖M.toEuclideanLin.toContinuousLinearMap‖) :=
         mul_le_mul_of_nonneg_left (frobenius_norm_mul_le_mul_opNorm _ _) zero_le_two
     _ = 2 * ‖M.toEuclideanLin.toContinuousLinearMap‖ * ‖G₁ - G₂‖ := by ring
 

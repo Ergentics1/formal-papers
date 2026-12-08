@@ -97,18 +97,20 @@ end HasSolidNorm
 
 namespace BoundedContinuousFunction
 
-/-- Pointwise nonnegative real scalar monotonicity (`PosSMulMono`) on `α →ᵇ β` when `β` is a real
-normed space equipped with a lattice structure satisfying `PosSMulMono ℝ β`. -/
-instance instPosSMulMono {α β : Type*} [TopologicalSpace α] [NormedAddCommGroup β]
-    [NormedSpace ℝ β] [Lattice β] [PosSMulMono ℝ β] :
-    PosSMulMono ℝ (α →ᵇ β) where
+/-- Pointwise nonnegative scalar monotonicity (`PosSMulMono`) on `α →ᵇ β`. -/
+instance instPosSMulMono {α R β : Type*} [TopologicalSpace α]
+    [PseudoMetricSpace R] [Zero R] [Preorder R]
+    [NormedAddCommGroup β] [Lattice β]
+    [SMul R β] [IsBoundedSMul R β] [PosSMulMono R β] :
+    PosSMulMono R (α →ᵇ β) where
   smul_le_smul_of_nonneg_left _ hc _ _ hfg x := smul_le_smul_of_nonneg_left (hfg x) hc
 
-/-- Pointwise real scalar monotonicity on nonnegative functions (`SMulPosMono`) on `α →ᵇ β` when `β`
-is a real normed space equipped with a lattice structure satisfying `SMulPosMono ℝ β`. -/
-instance instSMulPosMono {α β : Type*} [TopologicalSpace α] [NormedAddCommGroup β]
-    [NormedSpace ℝ β] [Lattice β] [SMulPosMono ℝ β] :
-    SMulPosMono ℝ (α →ᵇ β) where
+/-- Pointwise scalar monotonicity on nonnegative functions (`SMulPosMono`) on `α →ᵇ β`. -/
+instance instSMulPosMono {α R β : Type*} [TopologicalSpace α]
+    [PseudoMetricSpace R] [Zero R] [Preorder R]
+    [NormedAddCommGroup β] [Lattice β]
+    [SMul R β] [IsBoundedSMul R β] [SMulPosMono R β] :
+    SMulPosMono R (α →ᵇ β) where
   smul_le_smul_of_nonneg_right _ hf _ _ hcd x := smul_le_smul_of_nonneg_right hcd (hf x)
 
 end BoundedContinuousFunction

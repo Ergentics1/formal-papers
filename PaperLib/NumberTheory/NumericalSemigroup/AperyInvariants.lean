@@ -99,11 +99,11 @@ theorem aperySetEquivFin_symm_eq_aperyMin {S : AddSubmonoid ℕ} (hS : S.IsNumer
     ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = S.aperyMin d r.1 := by
   rw [IsNumericalSemigroup.aperySetEquivFin_symm_apply, aperyMin_def]
 
-/-- For a numerical semigroup `S`, `d ∈ S`, and `0 < d`, `(hS.finite_aperySet d).toFinset` equals
-the image of `Finset.range d` under `S.aperyMin d`. -/
+/-- For a numerical semigroup `S`, `d ∈ S`, and `0 < d`, `(hS.finite_aperySet (n := d)).toFinset`
+equals the image of `Finset.range d` under `S.aperyMin d`. -/
 theorem toFinset_aperySet_eq_image_aperyMin {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    (hS.finite_aperySet d).toFinset = (Finset.range d).image (S.aperyMin d) := by
+    (hS.finite_aperySet (n := d)).toFinset = (Finset.range d).image (S.aperyMin d) := by
   ext s
   simp only [Set.Finite.mem_toFinset, Finset.mem_image, Finset.mem_range]
   constructor
@@ -432,7 +432,8 @@ theorem numericalFrobenius_eq_sup_Ico_aperyMin {S : AddSubmonoid ℕ} (hS : S.Is
 /-- Brauer–Shockley Frobenius formula directly in terms of `S.aperySet d`. -/
 theorem numericalFrobenius_eq_sup_aperySet {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalFrobenius = (((hS.finite_aperySet d).toFinset.sup id : ℕ) : ℤ) - (d : ℤ) := by
+    S.numericalFrobenius =
+      (((hS.finite_aperySet (n := d)).toFinset.sup id : ℕ) : ℤ) - (d : ℤ) := by
   rw [numericalFrobenius_eq_sup_aperyMin hS hd hd_pos,
     toFinset_aperySet_eq_image_aperyMin hS hd hd_pos, Finset.sup_image, Function.id_comp]
 
@@ -760,13 +761,13 @@ noncomputable def aperyPolynomial (S : AddSubmonoid ℕ) (R : Type*) [Semiring R
     Polynomial R :=
   by classical exact
     if h : S.IsNumericalSemigroup then
-      ∑ s ∈ (h.finite_aperySet d).toFinset, Polynomial.X ^ s
+      ∑ s ∈ (h.finite_aperySet (n := d)).toFinset, Polynomial.X ^ s
     else 0
 
 /-- Unfolding `AddSubmonoid.aperyPolynomial` when `S` is a numerical semigroup. -/
 theorem aperyPolynomial_of_isNumericalSemigroup (R : Type*) [Semiring R] {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) (d : ℕ) :
-    S.aperyPolynomial R d = ∑ s ∈ (hS.finite_aperySet d).toFinset, Polynomial.X ^ s := by
+    S.aperyPolynomial R d = ∑ s ∈ (hS.finite_aperySet (n := d)).toFinset, Polynomial.X ^ s := by
   classical
   simp [aperyPolynomial, hS]
 
@@ -781,7 +782,7 @@ theorem aperyPolynomial_of_not_isNumericalSemigroup (R : Type*) [Semiring R] {S 
 theorem aperyPolynomial_def (S : AddSubmonoid ℕ) (R : Type*) [Semiring R] (d : ℕ) :
     S.aperyPolynomial R d =
       @dite _ S.IsNumericalSemigroup (Classical.propDecidable _)
-        (fun h ↦ ∑ s ∈ (h.finite_aperySet d).toFinset, Polynomial.X ^ s) (fun _ ↦ 0) :=
+        (fun h ↦ ∑ s ∈ (h.finite_aperySet (n := d)).toFinset, Polynomial.X ^ s) (fun _ ↦ 0) :=
   rfl
 
 /-- Representation of `S.aperyPolynomial R d` indexed by `Finset.range d` via `S.aperyMin d`. -/
@@ -801,9 +802,9 @@ theorem coeff_aperyPolynomial {R : Type*} [Semiring R] {S : AddSubmonoid ℕ}
   rw [aperyPolynomial_of_isNumericalSemigroup R hS d, ← Polynomial.lcoeff_apply, map_sum]
   simp only [Polynomial.lcoeff_apply, Polynomial.coeff_X_pow]
   by_cases hn : n ∈ S.aperySet d
-  · have hmem : n ∈ (hS.finite_aperySet d).toFinset := (Set.Finite.mem_toFinset _).mpr hn
+  · have hmem : n ∈ (hS.finite_aperySet (n := d)).toFinset := (Set.Finite.mem_toFinset _).mpr hn
     simp [hn, hmem]
-  · have hnot : n ∉ (hS.finite_aperySet d).toFinset := by simpa using hn
+  · have hnot : n ∉ (hS.finite_aperySet (n := d)).toFinset := by simpa using hn
     simp [hn, hnot]
 
 /-- For `d = 0`, `S.aperyPolynomial R 0 = 0`. -/
@@ -833,7 +834,7 @@ theorem eval_one_aperyPolynomial {R : Type*} [Semiring R] {S : AddSubmonoid ℕ}
       map_zero' := Polynomial.eval_zero
       map_add' := fun p q ↦ Polynomial.eval_add }
   rw [aperyPolynomial_of_isNumericalSemigroup R hS d]
-  change evalOne (∑ s ∈ (hS.finite_aperySet d).toFinset, Polynomial.X ^ s) = _
+  change evalOne (∑ s ∈ (hS.finite_aperySet (n := d)).toFinset, Polynomial.X ^ s) = _
   rw [map_sum]
   simp [evalOne, Polynomial.eval_X_pow, hS.card_toFinset_aperySet hd]
 
@@ -1030,12 +1031,13 @@ theorem sum_aperyMin_pow_eq_sum_stirlingSecond {R : Type*} [CommSemiring R]
         (Nat.stirlingSecond μ k : R) *
           ((Polynomial.derivative^[k]) (S.aperyPolynomial R d)).eval 1 := by
   have hsum : ∑ r ∈ Finset.range d, (S.aperyMin d r : R) ^ μ =
-      ∑ s ∈ (hS.finite_aperySet d).toFinset, (1 : R) ^ s * (s : R) ^ μ := by
+      ∑ s ∈ (hS.finite_aperySet (n := d)).toFinset, (1 : R) ^ s * (s : R) ^ μ := by
     simp_rw [one_pow, one_mul]
     rw [toFinset_aperySet_eq_image_aperyMin hS hd hd_pos,
       Finset.sum_image (fun r₁ hr₁ r₂ hr₂ heq ↦ injOn_aperyMin_range hS hd_pos hr₁ hr₂ heq)]
   rw [hsum, aperyPolynomial_of_isNumericalSemigroup R hS d]
-  simpa using sum_stirlingSecond_eval_iterate_derivative (hS.finite_aperySet d).toFinset μ (1 : R)
+  simpa using
+    sum_stirlingSecond_eval_iterate_derivative (hS.finite_aperySet (n := d)).toFinset μ (1 : R)
 
 /-- Positive-residue `Finset.Ico 1 d` variant of `sum_aperyMin_pow_eq_sum_stirlingSecond` for
 `1 ≤ μ`. -/

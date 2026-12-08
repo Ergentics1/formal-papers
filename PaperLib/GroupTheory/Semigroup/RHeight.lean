@@ -886,7 +886,7 @@ theorem IsCompletelySemisimple.hHeight_le_idempotentHeight {S : Type*} [InverseS
   have hl_mul' : (star b * b) * (star a * a) = star a * a :=
     (comm_of_idempotent (star_mul_self_mem_idempotents b)
       (star_mul_self_mem_idempotents a)).trans hl_mul
-  have hl_eq := hCS (star_mul_self_mem_idempotents a) (star_mul_self_mem_idempotents b)
+  have hl_eq := hCS.2 (star_mul_self_mem_idempotents a) (star_mul_self_mem_idempotents b)
     hD_ab hl_mul hl_mul'
   have hL : GreenL a b := greenL_iff_star_mul_eq.mpr hl_eq
   exact ⟨hL.2, hR.2⟩

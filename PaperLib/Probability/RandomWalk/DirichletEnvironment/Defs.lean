@@ -73,7 +73,7 @@ abbrev InEdge (G : Digraph V) (x : V) : Type _ := {e : G.Edge // e.1.2 = x}
 /-- Decidability of adjacency in `G` transfers to its converse digraph `G.reverse`. -/
 scoped instance instDecidableRelReverseAdj (G : Digraph V) [DecidableRel G.Adj] :
     DecidableRel G.reverse.Adj :=
-  fun u v ↦ decidable_of_iff (G.Adj v u) (G.reverse_adj u v).symm
+  fun u v ↦ decidable_of_iff (G.Adj v u) G.reverse_adj.symm
 
 /-- Decidable equality on `G.Edge` induced by decidable equality on `V`. -/
 scoped instance instDecidableEqEdge [DecidableEq V] (G : Digraph V) : DecidableEq G.Edge :=
@@ -112,13 +112,13 @@ theorem InEdge.adj_source {G : Digraph V} {x : V} (e : G.InEdge x) : G.Adj e.1.1
 forward edge `G.Adj er.1.1.2 y`. -/
 theorem adj_of_reverse_outEdge {G : Digraph V} {y : V} (er : G.reverse.OutEdge y) :
     G.Adj er.1.1.2 y := by
-  have h := (G.reverse_adj er.1.1.1 er.1.1.2).mp er.1.2; rwa [er.2] at h
+  have h := G.reverse_adj.mp er.1.2; rwa [er.2] at h
 
 /-- Equivalence between directed edges of `G` and reversed edges of `G.reverse`, swapping
 endpoints `⟨(x, y), h⟩ ↦ ⟨(y, x), h⟩`. -/
 def edgeRev (G : Digraph V) : G.Edge ≃ G.reverse.Edge where
-  toFun e := ⟨(e.1.2, e.1.1), (G.reverse_adj e.1.2 e.1.1).mpr e.2⟩
-  invFun e := ⟨(e.1.2, e.1.1), (G.reverse_adj e.1.1 e.1.2).mp e.2⟩
+  toFun e := ⟨(e.1.2, e.1.1), G.reverse_adj.mpr e.2⟩
+  invFun e := ⟨(e.1.2, e.1.1), G.reverse_adj.mp e.2⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
 
@@ -279,10 +279,10 @@ lemma weightMatrix_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ)
     G.reverse.weightMatrix (G.revWeight a) = (G.weightMatrix a)ᵀ := by
   ext x y
   by_cases h : G.Adj y x
-  · have hr : G.reverse.Adj x y := (G.reverse_adj x y).mpr h
+  · have hr : G.reverse.Adj x y := G.reverse_adj.mpr h
     rw [weightMatrix_apply_of_adj _ _ hr, Matrix.transpose_apply,
       weightMatrix_apply_of_adj _ _ h, revWeight_apply]; rfl
-  · have hr : ¬ G.reverse.Adj x y := fun hxy ↦ h ((G.reverse_adj x y).mp hxy)
+  · have hr : ¬ G.reverse.Adj x y := fun hxy ↦ h (G.reverse_adj.mp hxy)
     rw [weightMatrix_apply_of_not_adj _ _ hr, Matrix.transpose_apply,
       weightMatrix_apply_of_not_adj _ _ h]
 

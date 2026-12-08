@@ -14,18 +14,21 @@ import CslibFrontier.Foundations.Data.List.EraseDupsBy
 import Mathlib.Data.List.GetD
 
 /-!
-# Restricted Exact Cover by 3-Sets (RXC3)
+# Restricted Exact Cover by 3-Sets (RXC3): Definitions and Choice Gadget
 
 An instance of *Restricted Exact Cover by 3-Sets* (RXC3) of size `n ≥ 1` consists of `3 * n`
 elements `{0, …, 3 * n - 1}` and `3 * n` distinct 3-element subsets (clauses) such that every
 element occurs in exactly three clauses. It is a yes-instance when a subset of `n` clauses
 partitions the `3 * n` elements.
 
-We prove that `RXC3` is `NP`-complete (Gonzalez 1985, Theorem A.1) under standard Lean axioms by a
-direct polynomial-time reduction from `Cslib.Complexity.PositiveOneInExactThreeSATThree` using a
-3-copy construction and a 6-element, 5-clause 3-regular choice gadget, and also establish
-`NP`-completeness when the size parameter `n` is restricted to multiples of any fixed `k ≥ 1` with
-a lower bound `N₀ ≤ n`.
+This module defines `RXC3Instance`, its binary encoding `encRXC3`, the well-formedness predicate
+`RXC3Instance.IsWellFormed` (requiring clauses to represent pairwise distinct 3-element subsets),
+the decision problems `RXC3` and `RXC3Scaled`, polynomial-time verifiers, the 6-element 5-clause
+choice gadget `choiceGadget`, and the 3-copy reduction `reduce` from
+`Cslib.Complexity.PositiveOneInExactThreeSATThree`. The `NP`-completeness theorems
+`PaperLib.Complexity.RXC3_mem_NP`, `PaperLib.Complexity.RXC3_npHard`,
+`PaperLib.Complexity.RXC3_npComplete`, and `PaperLib.Complexity.RXC3Scaled_npComplete` are proved
+in `PaperLib.Computability.Complexity.RestrictedExactCover`.
 
 ## Main definitions
 
@@ -35,13 +38,20 @@ a lower bound `N₀ ≤ n`.
 * `PaperLib.Complexity.RXC3Instance.IsExactCover`: an exact cover of `{0, …, 3 * n - 1}`.
 * `PaperLib.Complexity.RXC3`: the decision problem RXC3.
 * `PaperLib.Complexity.RXC3Scaled`: RXC3 restricted to `k ∣ n` and `N₀ ≤ n`.
+* `PaperLib.Complexity.RXC3.wellFormedBool`: polynomial-time decidable well-formedness check.
+* `PaperLib.Complexity.RXC3.checkCover`: polynomial-time verifier for exact covers.
+* `PaperLib.Complexity.RXC3.choiceGadget`: the 6-element, 5-clause 3-regular choice gadget `H₃`.
+* `PaperLib.Complexity.RXC3.reduce`: reduction from `PositiveOneInExactThreeSATThree` to `RXC3`.
 
 ## Main results
 
-* `PaperLib.Complexity.RXC3_mem_NP`: `RXC3 ∈ NP encRXC3`.
-* `PaperLib.Complexity.RXC3_npHard`: `NPHard encRXC3 RXC3`.
-* `PaperLib.Complexity.RXC3_npComplete`: `NPComplete encRXC3 RXC3` (Gonzalez 1985, Theorem A.1).
-* `PaperLib.Complexity.RXC3Scaled_npComplete`: `NPComplete encRXC3 (RXC3Scaled k N₀)` for `1 ≤ k`.
+* `PaperLib.Complexity.RXC3.wellFormedBool_eq_true_iff`: soundness and completeness of
+  `wellFormedBool`.
+* `PaperLib.Complexity.RXC3.computableInPolyTime_wellFormedBool`: `wellFormedBool` runs in
+  polynomial time.
+* `PaperLib.Complexity.RXC3.computableInPolyTime_checkCover`: `checkCover` runs in polynomial time.
+* `PaperLib.Complexity.RXC3.choiceGadget_sync`: synchronization lemma for `choiceGadget`.
+* `PaperLib.Complexity.RXC3.reduce_isWellFormed`: `reduce` produces a well-formed RXC3 instance.
 * `PaperLib.Complexity.RXC3.getD_mem_of_lt`: bounded `List.getD` membership lemma.
 
 ## References
@@ -76,14 +86,14 @@ enc_structure encRXC3 : RXC3Instance where
 
 attribute [fun_prop] encRXC3_n_polyTime encRXC3_clauses_polyTime encRXC3_mk_polyTime
 
-/-- A well-formed RXC3 instance has `1 ≤ n`, `3 * n` pairwise distinct clauses, each consisting of
-three distinct elements `< 3 * n`,
-  and every element `< 3 * n` occurring in exactly three clauses. -/
+/-- A well-formed RXC3 instance has `1 ≤ n`, `3 * n` clauses representing pairwise distinct
+3-element subsets of `{0, …, 3 * n - 1}`, each consisting of three distinct elements `< 3 * n`,
+and every element `< 3 * n` occurring in exactly three clauses. -/
 @[expose]
 def RXC3Instance.IsWellFormed (x : RXC3Instance) : Prop :=
   1 ≤ x.n ∧
     x.clauses.length = 3 * x.n ∧
-    x.clauses.Nodup ∧
+    (x.clauses.map List.toFinset).Nodup ∧
     (∀ c ∈ x.clauses, c.length = 3 ∧ c.Nodup ∧ ∀ u ∈ c, u < 3 * x.n) ∧
     (∀ u < 3 * x.n, (x.clauses.filter (fun c => decide (u ∈ c))).length = 3)
 
@@ -118,6 +128,48 @@ namespace RXC3
 
 /-! ### Executable well-formedness check and NP membership -/
 
+/-- Executable check that two lists represent the same finite set of natural numbers. -/
+private def sameSetBool (c₁ c₂ : List ℕ) : Bool :=
+  c₁.all (fun u => decide (u ∈ c₂)) && c₂.all (fun u => decide (u ∈ c₁))
+
+private theorem sameSetBool_eq_true_iff (c₁ c₂ : List ℕ) :
+    sameSetBool c₁ c₂ = true ↔ c₁.toFinset = c₂.toFinset := by
+  simp only [sameSetBool, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, Finset.ext_iff,
+    List.mem_toFinset]
+  exact ⟨fun ⟨h1, h2⟩ u => ⟨h1 u, h2 u⟩,
+    fun h => ⟨fun u hu => (h u).mp hu, fun u hu => (h u).mpr hu⟩⟩
+
+private theorem filter_sameSetBool_length (L : List (List ℕ)) (c : List ℕ) :
+    (L.filter (fun c' => sameSetBool c c')).length = (L.map List.toFinset).count c.toFinset := by
+  induction L with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.filter_cons, List.map_cons, List.count_cons, beq_iff_eq]
+    by_cases h : c.toFinset = a.toFinset
+    · have hs : sameSetBool c a = true := (sameSetBool_eq_true_iff c a).mpr h
+      simp [hs, h.symm, ih]
+    · have hs : sameSetBool c a = false :=
+        Bool.eq_false_iff.mpr fun ht => h ((sameSetBool_eq_true_iff c a).mp ht)
+      simp [hs, Ne.symm h, ih]
+
+private theorem all_filter_sameSetBool_iff (L : List (List ℕ)) :
+    L.all (fun c => (L.filter (fun c' => sameSetBool c c')).length == 1) = true ↔
+      (L.map List.toFinset).Nodup := by
+  simp only [List.all_eq_true, beq_iff_eq, filter_sameSetBool_length, List.nodup_iff_count_le_one]
+  constructor
+  · intro h s
+    by_cases hs : s ∈ L.map List.toFinset
+    · obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hs
+      have h1 := h c hc
+      omega
+    · rw [List.count_eq_zero.mpr hs]
+      exact Nat.zero_le 1
+  · intro h c hc
+    have hle := h c.toFinset
+    have hpos : 0 < (L.map List.toFinset).count c.toFinset :=
+      List.count_pos_iff.mpr (List.mem_map_of_mem hc)
+    omega
+
 /-- Executable check that a list has 3 distinct elements strictly less than `m`. -/
 private def isTripleLt (m : ℕ) (c : List ℕ) : Bool :=
   (c.length == 3) &&
@@ -144,22 +196,39 @@ private theorem isTripleLt_iff (m : ℕ) (c : List ℕ) :
 def wellFormedBool (x : RXC3Instance) : Bool :=
   decide (1 ≤ x.n) &&
     (x.clauses.length == 3 * x.n) &&
-    decide (x.clauses.Nodup) &&
+    x.clauses.all (fun c => (x.clauses.filter (fun c' => sameSetBool c c')).length == 1) &&
     x.clauses.all (isTripleLt (3 * x.n)) &&
     (List.range x.clauses.length).all fun u =>
       (x.clauses.filter (fun c => decide (u ∈ c))).length == 3
 
 theorem wellFormedBool_eq_true_iff (x : RXC3Instance) :
     wellFormedBool x = true ↔ x.IsWellFormed := by
-  simp only [wellFormedBool, RXC3Instance.IsWellFormed, Bool.and_eq_true, decide_eq_true_eq,
-    beq_iff_eq, List.all_eq_true, List.mem_range, isTripleLt_iff]
+  simp only [wellFormedBool, RXC3Instance.IsWellFormed, Bool.and_eq_true]
+  rw [all_filter_sameSetBool_iff]
+  simp only [decide_eq_true_eq, beq_iff_eq, List.all_eq_true, List.mem_range, isTripleLt_iff]
   constructor
   · rintro ⟨⟨⟨⟨h1, hlen⟩, hnd⟩, htri⟩, hdeg⟩
-    refine ⟨h1, hlen, hnd, htri, fun u hu => ?_⟩
-    exact hdeg u (hlen.symm ▸ hu)
+    exact ⟨h1, hlen, hnd, htri, fun u hu => hdeg u (hlen.symm ▸ hu)⟩
   · rintro ⟨h1, hlen, hnd, htri, hdeg⟩
-    refine ⟨⟨⟨⟨h1, hlen⟩, hnd⟩, htri⟩, fun u hu => ?_⟩
-    exact hdeg u (hlen ▸ hu)
+    exact ⟨⟨⟨⟨h1, hlen⟩, hnd⟩, htri⟩, fun u hu => hdeg u (hlen ▸ hu)⟩
+
+private theorem computableInPolyTime_sameSetBool :
+    ComputableInPolyTime (fun p : List ℕ × List ℕ => sameSetBool p.1 p.2)
+      (encPair (encList encNat) (encList encNat)) encBool := by
+  have hmem : ComputableInPolyTime (fun q : List ℕ × ℕ => decide (q.2 ∈ q.1))
+      (encPair (encList encNat) encNat) encBool := by fun_prop
+  have h1 : ComputableInPolyTime
+      (fun p : List ℕ × List ℕ => p.1.all (fun u => decide (u ∈ p.2)))
+      (encPair (encList encNat) (encList encNat)) encBool :=
+    ComputableInPolyTime.allWith hmem
+      (ComputableInPolyTime.snd _ _) (ComputableInPolyTime.fst _ _)
+  have h2 : ComputableInPolyTime
+      (fun p : List ℕ × List ℕ => p.2.all (fun u => decide (u ∈ p.1)))
+      (encPair (encList encNat) (encList encNat)) encBool :=
+    ComputableInPolyTime.allWith hmem
+      (ComputableInPolyTime.fst _ _) (ComputableInPolyTime.snd _ _)
+  unfold sameSetBool
+  fun_prop
 
 private theorem computableInPolyTime_isTripleLt :
     ComputableInPolyTime (fun p : ℕ × List ℕ => isTripleLt p.1 p.2)
@@ -181,9 +250,32 @@ theorem computableInPolyTime_wellFormedBool :
       ComputableInPolyTime.unary_to_binary.comp hlen
     exact (ComputableInPolyTime.decide_eq' hl hn_unary).of_enc_eq fun x => by
       cases h : (x.clauses.length == 3 * x.n) <;> simp_all
-  have h3 : ComputableInPolyTime (fun x : RXC3Instance => decide x.clauses.Nodup)
-      encRXC3 encBool :=
-    ComputableInPolyTime.decide_nodup (encRXC3_clauses_polyTime id')
+  have h3 : ComputableInPolyTime
+      (fun x : RXC3Instance =>
+        x.clauses.all (fun c => (x.clauses.filter (fun c' => sameSetBool c c')).length == 1))
+      encRXC3 encBool := by
+    have hstep : ComputableInPolyTime
+        (fun p : List (List ℕ) × List ℕ =>
+          (p.1.filter (fun c' => sameSetBool p.2 c')).length == 1)
+        (encPair (encList (encList encNat)) (encList encNat)) encBool := by
+      have hf : ComputableInPolyTime
+          (fun p : List (List ℕ) × List ℕ => p.1.filter (fun c' => sameSetBool p.2 c'))
+          (encPair (encList (encList encNat)) (encList encNat)) (encList (encList encNat)) :=
+        ComputableInPolyTime.filterWith computableInPolyTime_sameSetBool
+          (ComputableInPolyTime.snd _ _) (ComputableInPolyTime.fst _ _)
+      have hfl : ComputableInPolyTime
+          (fun p : List (List ℕ) × List ℕ =>
+            (p.1.filter (fun c' => sameSetBool p.2 c')).length)
+          (encPair (encList (encList encNat)) (encList encNat)) encUnary :=
+        (ComputableInPolyTime.length_list (encList encNat)).comp hf
+      have hflb : ComputableInPolyTime
+          (fun p : List (List ℕ) × List ℕ =>
+            (p.1.filter (fun c' => sameSetBool p.2 c')).length)
+          (encPair (encList (encList encNat)) (encList encNat)) encNat :=
+        ComputableInPolyTime.unary_to_binary.comp hfl
+      fun_prop
+    exact ComputableInPolyTime.allWith hstep (encRXC3_clauses_polyTime id')
+      (encRXC3_clauses_polyTime id')
   have h4 : ComputableInPolyTime
       (fun x : RXC3Instance => x.clauses.all (isTripleLt (3 * x.n))) encRXC3 encBool :=
     ComputableInPolyTime.allWith computableInPolyTime_isTripleLt hn_unary
@@ -323,78 +415,54 @@ theorem yesInstance_mem : yesInstance ∈ RXC3 := by
 
 theorem noInstance_notMem : noInstance ∉ RXC3 := by
   rintro ⟨-, D, hDsub, hDcov⟩
-  have hmem : ∀ c ∈ D, c ∈ noInstance.clauses := hDsub
-  have h0 : ∃ c ∈ D, 0 ∈ c := by
-    have := hDcov 0 (by simp [noInstance])
-    obtain ⟨c, hc⟩ := Finset.card_eq_one.mp this
-    have hm : c ∈ D.filter (fun c => 0 ∈ c) := hc ▸ Finset.mem_singleton_self c
+  have hcov_ex : ∀ u < 6, ∃ c ∈ D, u ∈ c := fun u hu => by
+    obtain ⟨c, hc⟩ := Finset.card_eq_one.mp (hDcov u (by simpa [noInstance] using hu))
+    have hm : c ∈ D.filter (u ∈ ·) := hc ▸ Finset.mem_singleton_self c
     exact ⟨c, (Finset.mem_filter.mp hm).1, (Finset.mem_filter.mp hm).2⟩
-  obtain ⟨c0, hc0D, h0c0⟩ := h0
-  have hc0 : c0 = [0, 1, 2] ∨ c0 = [0, 1, 3] ∨ c0 = [0, 4, 5] := by
-    have := hmem c0 hc0D
-    simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
   have hdisj : ∀ a ∈ D, ∀ b ∈ D, a ≠ b → ∀ u, u ∈ a → u ∉ b := by
     intro a ha b hb hab u hua hub
     have hcard := hDcov u (by
-      have := hmem a ha
+      have := hDsub a ha
       simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at this
       rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;>
         (simp only [List.mem_cons, List.not_mem_nil, or_false] at hua;
          simp only [noInstance]; omega))
     have hsub : ({a, b} : Finset (List ℕ)) ⊆ D.filter (u ∈ ·) := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rcases hx with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, by assumption⟩
     have h2 := Finset.card_le_card hsub
-    rw [Finset.card_pair hab, hcard] at h2
-    omega
-  rcases hc0 with rfl | rfl | rfl
-  · have h3 := hDcov 3 (by simp [noInstance])
-    obtain ⟨c3, hc3⟩ := Finset.card_eq_one.mp h3
-    have hm3 : c3 ∈ D.filter (fun c => 3 ∈ c) := hc3 ▸ Finset.mem_singleton_self c3
-    have hc3D : c3 ∈ D := (Finset.mem_filter.mp hm3).1
-    have h3c3 : 3 ∈ c3 := (Finset.mem_filter.mp hm3).2
+    rw [Finset.card_pair hab, hcard] at h2; omega
+  obtain ⟨c0, hc0D, h0c0⟩ := hcov_ex 0 (by omega)
+  have hc0 := hDsub c0 hc0D
+  simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at hc0
+  rcases hc0 with rfl | rfl | rfl | rfl | rfl | rfl
+  · obtain ⟨c3, hc3D, h3c3⟩ := hcov_ex 3 (by omega)
     have hne : [0, 1, 2] ≠ c3 := fun h => by rw [← h] at h3c3; simp at h3c3
-    have hcl := hmem c3 hc3D
+    have hcl := hDsub c3 hc3D
     simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at hcl
-    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hne rfl
-    · exact hdisj _ hc0D _ hc3D hne 0 (by simp) (by simp)
-    · simp at h3c3
-    · simp at h3c3
-    · exact hdisj _ hc0D _ hc3D hne 2 (by simp) (by simp)
-    · exact hdisj _ hc0D _ hc3D hne 2 (by simp) (by simp)
-  · have h2 := hDcov 2 (by simp [noInstance])
-    obtain ⟨c2, hc2⟩ := Finset.card_eq_one.mp h2
-    have hm2 : c2 ∈ D.filter (fun c => 2 ∈ c) := hc2 ▸ Finset.mem_singleton_self c2
-    have hc2D : c2 ∈ D := (Finset.mem_filter.mp hm2).1
-    have h2c2 : 2 ∈ c2 := (Finset.mem_filter.mp hm2).2
+    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl <;> first
+      | exact hne rfl | (exfalso; revert h3c3; decide)
+      | (apply hdisj _ hc0D _ hc3D hne 0 <;> decide)
+      | (apply hdisj _ hc0D _ hc3D hne 2 <;> decide)
+  · obtain ⟨c2, hc2D, h2c2⟩ := hcov_ex 2 (by omega)
     have hne : [0, 1, 3] ≠ c2 := fun h => by rw [← h] at h2c2; simp at h2c2
-    have hcl := hmem c2 hc2D
+    have hcl := hDsub c2 hc2D
     simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at hcl
-    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hdisj _ hc0D _ hc2D hne 0 (by simp) (by simp)
-    · exact hne rfl
-    · simp at h2c2
-    · simp at h2c2
-    · exact hdisj _ hc0D _ hc2D hne 3 (by simp) (by simp)
-    · exact hdisj _ hc0D _ hc2D hne 3 (by simp) (by simp)
-  · have h1 := hDcov 1 (by simp [noInstance])
-    obtain ⟨c1, hc1⟩ := Finset.card_eq_one.mp h1
-    have hm1 : c1 ∈ D.filter (fun c => 1 ∈ c) := hc1 ▸ Finset.mem_singleton_self c1
-    have hc1D : c1 ∈ D := (Finset.mem_filter.mp hm1).1
-    have h1c1 : 1 ∈ c1 := (Finset.mem_filter.mp hm1).2
+    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl <;> first
+      | exact hne rfl | (exfalso; revert h2c2; decide)
+      | (apply hdisj _ hc0D _ hc2D hne 0 <;> decide)
+      | (apply hdisj _ hc0D _ hc2D hne 3 <;> decide)
+  · obtain ⟨c1, hc1D, h1c1⟩ := hcov_ex 1 (by omega)
     have hne : [0, 4, 5] ≠ c1 := fun h => by rw [← h] at h1c1; simp at h1c1
-    have hcl := hmem c1 hc1D
+    have hcl := hDsub c1 hc1D
     simp only [noInstance, List.mem_cons, List.not_mem_nil, or_false] at hcl
-    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hdisj _ hc0D _ hc1D hne 0 (by simp) (by simp)
-    · exact hdisj _ hc0D _ hc1D hne 0 (by simp) (by simp)
-    · exact hne rfl
-    · exact hdisj _ hc0D _ hc1D hne 4 (by simp) (by simp)
-    · simp at h1c1
-    · simp at h1c1
+    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl <;> first
+      | exact hne rfl | (exfalso; revert h1c1; decide)
+      | (apply hdisj _ hc0D _ hc1D hne 0 <;> decide)
+      | (apply hdisj _ hc0D _ hc1D hne 4 <;> decide)
+  · simp at h0c0
+  · simp at h0c0
+  · simp at h0c0
 
 /-! ### Reduction from `PositiveOneInExactThreeSATThree` to `RXC3` -/
 
@@ -602,10 +670,24 @@ theorem choiceGadget_elem_range {b : ℕ} {c : List ℕ} (hc : c ∈ choiceGadge
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hu <;>
     rcases hu with rfl | rfl | rfl <;> omega
 
-private theorem choiceGadget_nodup (b : ℕ) : (choiceGadget b).Nodup := by
-  simp only [choiceGadget, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-    List.cons.injEq, and_true, List.nodup_nil]
-  grind
+private theorem toFinset_ne_of_mem_notMem {c₁ c₂ : List ℕ} {u : ℕ}
+    (h1 : u ∈ c₁) (h2 : u ∉ c₂) : c₁.toFinset ≠ c₂.toFinset :=
+  fun h => h2 (List.mem_toFinset.mp (h ▸ List.mem_toFinset.mpr h1))
+
+private theorem choiceGadget_toFinset_nodup (b : ℕ) :
+    ((choiceGadget b).map List.toFinset).Nodup := by
+  simp only [choiceGadget, List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons,
+    List.not_mem_nil, or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
+  refine ⟨⟨toFinset_ne_of_mem_notMem (u := b) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b + 1) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b) (by simp) (by simp)⟩,
+    ⟨toFinset_ne_of_mem_notMem (u := b + 5) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b + 3) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b + 4) (by simp) (by simp)⟩,
+    ⟨toFinset_ne_of_mem_notMem (u := b) (by simp) (by simp),
+    toFinset_ne_of_mem_notMem (u := b) (by simp) (by simp)⟩,
+    toFinset_ne_of_mem_notMem (u := b + 1) (by simp) (by simp)⟩
 
 private theorem choiceGadget_isTriple (b : ℕ) :
     ∀ c ∈ choiceGadget b, c.length = 3 ∧ c.Nodup := by
@@ -751,19 +833,15 @@ theorem gadgetPrefix_succ_le (φ : CNF ℕ) (vs : List ℕ) {k : ℕ} (hk : k < 
 theorem varClauses_elem_lt {m base : ℕ} {occ : List ℕ}
     (hocc : ∀ i ∈ occ, i < m) {c : List ℕ} (hc : c ∈ varClauses m base occ)
     {u : ℕ} (hu : u ∈ c) : u < 3 * m ∨ (base ≤ u ∧ u < base + 6 * gadgetCount occ.length) := by
-  unfold varClauses at hc
-  unfold gadgetCount
+  unfold varClauses at hc; unfold gadgetCount
   split_ifs at hc with h1 h2 h3
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
     rw [h1]; simp only [↓reduceIte]
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     rcases hc with ((rfl | rfl | rfl) | hcg) | hcg
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
     · right; have := choiceGadget_elem_range hcg hu; omega
     · right; have := choiceGadget_elem_range hcg hu; omega
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
@@ -771,34 +849,19 @@ theorem varClauses_elem_lt {m base : ℕ} {occ : List ℕ}
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
     rcases hc with (rfl | rfl | rfl) | hcg
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega
     · right; have := choiceGadget_elem_range hcg hu; omega
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
     rw [h3]; simp only [show (3 : ℕ) ≠ 1 by decide, show (3 : ℕ) ≠ 2 by decide, ↓reduceIte]
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi2 : occ.getD 2 0 < m := hocc _ (getD_mem_of_lt (by omega))
-    rcases hc with (((rfl | rfl | rfl | rfl | rfl | rfl) | hcg) | hcg) | hcg
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl | rfl <;> omega
-    · right; have := choiceGadget_elem_range hcg hu; omega
-    · right; have := choiceGadget_elem_range hcg hu; omega
-    · right; have := choiceGadget_elem_range hcg hu; omega
+    rcases hc with (((rfl | rfl | rfl | rfl | rfl | rfl) | hcg) | hcg) | hcg <;>
+      first
+      | (simp only [List.mem_cons, List.not_mem_nil, or_false] at hu; omega)
+      | (right; have := choiceGadget_elem_range hcg hu; omega)
   · simp at hc
 
 private theorem varClauses_isTriple {m base : ℕ} {occ : List ℕ}
@@ -809,15 +872,11 @@ private theorem varClauses_isTriple {m base : ℕ} {occ : List ℕ}
   split_ifs at hc with h1 h2 h3
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
-    rcases hc with ((rfl | rfl | rfl) | hcg) | hcg
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · exact choiceGadget_isTriple _ _ hcg
-    · exact choiceGadget_isTriple _ _ hcg
+    rcases hc with ((rfl | rfl | rfl) | hcg) | hcg <;>
+      first
+      | exact choiceGadget_isTriple _ _ hcg
+      | (refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
+          or_false, List.nodup_nil]; grind)
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
@@ -826,14 +885,11 @@ private theorem varClauses_isTriple {m base : ℕ} {occ : List ℕ}
       simp only [List.getD_eq_getElem _ 0 (by omega : 0 < occ.length),
         List.getD_eq_getElem _ 0 (by omega : 1 < occ.length)]
       intro heq; have := this heq; simp at this
-    rcases hc with (rfl | rfl | rfl) | hcg
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · exact choiceGadget_isTriple _ _ hcg
+    rcases hc with (rfl | rfl | rfl) | hcg <;>
+      first
+      | exact choiceGadget_isTriple _ _ hcg
+      | (refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
+          or_false, List.nodup_nil]; grind)
   · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
     have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
@@ -843,102 +899,112 @@ private theorem varClauses_isTriple {m base : ℕ} {occ : List ℕ}
       simp only [List.getD_eq_getElem _ 0 (by omega : 0 < occ.length),
         List.getD_eq_getElem _ 0 (by omega : 1 < occ.length)]
       intro heq; have := this heq; simp at this
-    rcases hc with (((rfl | rfl | rfl | rfl | rfl | rfl) | hcg) | hcg) | hcg
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-        List.nodup_nil]; grind
-    · exact choiceGadget_isTriple _ _ hcg
-    · exact choiceGadget_isTriple _ _ hcg
-    · exact choiceGadget_isTriple _ _ hcg
+    rcases hc with (((rfl | rfl | rfl | rfl | rfl | rfl) | hcg) | hcg) | hcg <;>
+      first
+      | exact choiceGadget_isTriple _ _ hcg
+      | (refine ⟨rfl, ?_⟩; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
+          or_false, List.nodup_nil]; grind)
   · simp at hc
 
-private theorem varClauses_nodup {m base : ℕ} {occ : List ℕ}
+private theorem list_toFinset_disj_of_lt {L₁ L₂ : List (List ℕ)} {k : ℕ}
+    (h1 : ∀ c ∈ L₁, ∃ u ∈ c, u < k) (h2 : ∀ c ∈ L₂, ∀ u ∈ c, k ≤ u) :
+    ∀ s ∈ L₁.map List.toFinset, ∀ s' ∈ L₂.map List.toFinset, s ≠ s' := by
+  intro s hs s' hs' heq
+  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hs
+  obtain ⟨c', hc', hce⟩ := List.mem_map.mp hs'
+  obtain ⟨u, hu, hlt⟩ := h1 c hc
+  have hu' : u ∈ c' := List.mem_toFinset.mp ((heq.trans hce.symm) ▸ List.mem_toFinset.mpr hu)
+  exact absurd hlt (not_lt.mpr (h2 c' hc' u hu'))
+
+private theorem varClauses_toFinset_nodup {m base : ℕ} {occ : List ℕ}
     (hbase : 3 * m ≤ base) (hocc : ∀ i ∈ occ, i < m) :
-    (varClauses m base occ).Nodup := by
+    ((varClauses m base occ).map List.toFinset).Nodup := by
+  have hCG (a b : ℕ) (hab : a + 6 ≤ b) :=
+    list_toFinset_disj_of_lt (L₁ := choiceGadget a) (L₂ := choiceGadget b) (k := b)
+      (fun c hc => by
+        rw [mem_choiceGadget_iff] at hc
+        rcases hc with rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, List.mem_cons_self, by omega⟩)
+      (fun _ hc _ hu => (choiceGadget_elem_range hc hu).1)
+  have hV_CG {V : List (List ℕ)} {b : ℕ} (hb : 3 * m ≤ b)
+      (hV : ∀ c ∈ V, ∃ u ∈ c, u < 3 * m) :=
+    list_toFinset_disj_of_lt (L₁ := V) (L₂ := choiceGadget b) (k := 3 * m) hV
+      (fun _ hc _ hu => le_trans hb (choiceGadget_elem_range hc hu).1)
   unfold varClauses
   split_ifs with h1 h2 h3
   · have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
-    rw [List.nodup_append, List.nodup_append]
-    refine ⟨⟨?_, choiceGadget_nodup _, ?_⟩, choiceGadget_nodup _, ?_⟩
-    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.cons.injEq,
-        and_true, List.nodup_nil]
-      grind
-    · intro c hc c' hc' heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-      rcases hc with rfl | rfl | rfl
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 1 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 2 ∈ _)).1; omega
-    · intro c hc c' hc' heq; subst heq
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hc
-      rcases hc with (rfl | rfl | rfl) | hcg
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 1 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 2 ∈ _)).1; omega
-      · rw [mem_choiceGadget_iff] at hcg
-        rcases hcg with rfl | rfl | rfl | rfl | rfl <;>
-          (have hlo := (choiceGadget_elem_range hc' List.mem_cons_self).1; omega)
+    have hV : ∀ c ∈ [[3 * occ.getD 0 0, base, base + 6],
+        [3 * occ.getD 0 0 + 1, base + 1, base + 7],
+        [3 * occ.getD 0 0 + 2, base + 2, base + 8]], ∃ u ∈ c, u < 3 * m := by
+      intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl | rfl <;> exact ⟨_, List.mem_cons_self, by omega⟩
+    simp only [List.map_append]; rw [List.nodup_append, List.nodup_append]
+    refine ⟨⟨?_, choiceGadget_toFinset_nodup _, hV_CG hbase hV⟩,
+      choiceGadget_toFinset_nodup _, fun s hs s' hs' => ?_⟩
+    · simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+        or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
+      refine ⟨⟨toFinset_ne_of_mem_notMem (u := base) (by simp)
+          (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega),
+        toFinset_ne_of_mem_notMem (u := base) (by simp)
+          (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)⟩,
+        toFinset_ne_of_mem_notMem (u := base + 1) (by simp)
+          (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)⟩
+    · rcases List.mem_append.mp hs with hv | hcg
+      · exact hV_CG (by omega) hV s hv s' hs'
+      · exact hCG _ _ (by omega) s hcg s' hs'
   · have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
-    rw [List.nodup_append]
-    refine ⟨?_, choiceGadget_nodup _, ?_⟩
-    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.cons.injEq,
-        and_true, List.nodup_nil]
-      grind
-    · intro c hc c' hc' heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-      rcases hc with rfl | rfl | rfl
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 1 ∈ _)).1; omega
-      · have := (choiceGadget_elem_range hc' (by simp : 3 * occ.getD 0 0 + 2 ∈ _)).1; omega
+    have hV : ∀ c ∈ [[3 * occ.getD 0 0, 3 * occ.getD 1 0, base],
+        [3 * occ.getD 0 0 + 1, 3 * occ.getD 1 0 + 1, base + 1],
+        [3 * occ.getD 0 0 + 2, 3 * occ.getD 1 0 + 2, base + 2]], ∃ u ∈ c, u < 3 * m := by
+      intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl | rfl <;> exact ⟨_, List.mem_cons_self, by omega⟩
+    simp only [List.map_append]; rw [List.nodup_append]
+    refine ⟨?_, choiceGadget_toFinset_nodup _, hV_CG hbase hV⟩
+    simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+      or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
+    refine ⟨⟨toFinset_ne_of_mem_notMem (u := base) (by simp)
+        (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega),
+      toFinset_ne_of_mem_notMem (u := base) (by simp)
+        (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)⟩,
+      toFinset_ne_of_mem_notMem (u := base + 1) (by simp)
+        (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)⟩
   · have hi0 : occ.getD 0 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi1 : occ.getD 1 0 < m := hocc _ (getD_mem_of_lt (by omega))
     have hi2 : occ.getD 2 0 < m := hocc _ (getD_mem_of_lt (by omega))
-    have hCG (a b : ℕ) (hab : a + 6 ≤ b) :
-        ∀ c ∈ choiceGadget a, ∀ c' ∈ choiceGadget b, c ≠ c' := by
-      intro c hc c' hc' heq; subst heq
-      rw [mem_choiceGadget_iff] at hc
-      rcases hc with rfl | rfl | rfl | rfl | rfl <;>
-        (have hlo := (choiceGadget_elem_range hc' List.mem_cons_self).1; omega)
-    have hV_CG (b : ℕ) (hb : 3 * m ≤ b) :
-        ∀ c ∈ [[3 * occ.getD 0 0, 3 * occ.getD 1 0, base],
-               [3 * occ.getD 2 0, base + 1, base + 2],
-               [3 * occ.getD 0 0 + 1, 3 * occ.getD 1 0 + 1, base + 6],
-               [3 * occ.getD 2 0 + 1, base + 7, base + 8],
-               [3 * occ.getD 0 0 + 2, 3 * occ.getD 1 0 + 2, base + 12],
-               [3 * occ.getD 2 0 + 2, base + 13, base + 14]],
-        ∀ c' ∈ choiceGadget b, c ≠ c' := by
-      intro c hc c' hc' heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-      rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (have hlo := (choiceGadget_elem_range hc' List.mem_cons_self).1; omega)
-    rw [List.nodup_append, List.nodup_append, List.nodup_append]
-    refine ⟨⟨⟨?_, choiceGadget_nodup _, hV_CG _ (by omega)⟩, choiceGadget_nodup _, ?_⟩,
-      choiceGadget_nodup _, ?_⟩
-    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.cons.injEq,
-        and_true, List.nodup_nil]
-      grind
-    · intro c hc c' hc' heq
-      simp only [List.mem_append] at hc
-      rcases hc with hv | hcg
-      · exact hV_CG _ (by omega) c hv c' hc' heq
-      · exact hCG _ _ (by omega) c hcg c' hc' heq
-    · intro c hc c' hc' heq
-      simp only [List.mem_append] at hc
-      rcases hc with (hv | hcg1) | hcg2
-      · exact hV_CG _ (by omega) c hv c' hc' heq
-      · exact hCG _ _ (by omega) c hcg1 c' hc' heq
-      · exact hCG _ _ (by omega) c hcg2 c' hc' heq
+    have hV : ∀ c ∈ [[3 * occ.getD 0 0, 3 * occ.getD 1 0, base],
+        [3 * occ.getD 2 0, base + 1, base + 2],
+        [3 * occ.getD 0 0 + 1, 3 * occ.getD 1 0 + 1, base + 6],
+        [3 * occ.getD 2 0 + 1, base + 7, base + 8],
+        [3 * occ.getD 0 0 + 2, 3 * occ.getD 1 0 + 2, base + 12],
+        [3 * occ.getD 2 0 + 2, base + 13, base + 14]], ∃ u ∈ c, u < 3 * m := by
+      intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, List.mem_cons_self, by omega⟩
+    simp only [List.map_append]; rw [List.nodup_append, List.nodup_append, List.nodup_append]
+    refine ⟨⟨⟨?_, choiceGadget_toFinset_nodup _, hV_CG hbase hV⟩,
+      choiceGadget_toFinset_nodup _, fun s hs s' hs' => ?_⟩,
+      choiceGadget_toFinset_nodup _, fun s hs s' hs' => ?_⟩
+    · simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+        or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;>
+        · refine toFinset_ne_of_mem_notMem
+            (by simp only [List.mem_cons]; exact Or.inr (Or.inr (Or.inl rfl))) ?_
+          simp only [List.mem_cons, List.not_mem_nil, or_false]; omega
+    · rcases List.mem_append.mp hs with hv | hcg
+      · exact hV_CG (by omega) hV s hv s' hs'
+      · exact hCG _ _ (by omega) s hcg s' hs'
+    · rcases List.mem_append.mp hs with h12 | hcg2
+      · rcases List.mem_append.mp h12 with hv | hcg1
+        · exact hV_CG (by omega) hV s hv s' hs'
+        · exact hCG _ _ (by omega) s hcg1 s' hs'
+      · exact hCG _ _ (by omega) s hcg2 s' hs'
   · exact List.nodup_nil
+
+private theorem filter_mem_length_eq_sum (a : ℕ) (L : List (List ℕ)) :
+    (L.filter (fun c => decide (a ∈ c))).length =
+      (L.map (fun c => if a ∈ c then 1 else 0)).sum := by
+  induction L with
+  | nil => simp
+  | cons c cs ih => by_cases h : a ∈ c <;> simp [h, ih, Nat.add_comm]
 
 theorem varClauses_clause_count {m base : ℕ} {occ : List ℕ}
     (hbase : 3 * m ≤ base) (hnd : occ.Nodup) (hocc : ∀ i ∈ occ, i < m)
@@ -949,41 +1015,20 @@ theorem varClauses_clause_count {m base : ℕ} {occ : List ℕ}
       ((choiceGadget b).filter (fun c => decide (3 * i + r ∈ c))).length = 0 := by
     intro b hb
     rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-    intro c hc
-    simp only [decide_eq_true_eq]
-    intro hmem
-    have := (choiceGadget_elem_range hc hmem).1
-    omega
-  have hcount_iff : ∀ (a : ℕ) (L : List (List ℕ)),
-      (L.filter (fun c => decide (a ∈ c))).length =
-        ((L.map (fun c => if a ∈ c then 1 else 0)).sum) := by
-    intro a L
-    induction L with
-    | nil => simp
-    | cons c cs ih =>
-      by_cases h : a ∈ c <;> simp [h, ih, Nat.add_comm]
+    intro c hc; simp only [decide_eq_true_eq]; intro hmem
+    have := (choiceGadget_elem_range hc hmem).1; omega
   unfold varClauses
   have hlen : occ.length = 1 ∨ occ.length = 2 ∨ occ.length = 3 := by omega
+  have hr3 : r = 0 ∨ r = 1 ∨ r = 2 := by omega
   rcases hlen with hl | hl | hl
-  · have hget0 : occ = [occ.getD 0 0] := by
-      rcases occ with _ | ⟨a, _ | ⟨b, t⟩⟩ <;> simp_all
-    have hi0 : occ.getD 0 0 < m := by
-      rw [hget0] at hocc; exact hocc _ (by simp)
+  · have hget0 : occ = [occ.getD 0 0] := by rcases occ with _ | ⟨a, _ | ⟨b, t⟩⟩ <;> simp_all
+    have hi0 : occ.getD 0 0 < m := by rw [hget0] at hocc; exact hocc _ (by simp)
     simp only [hl, ↓reduceIte, List.filter_append, List.length_append,
       hmem_cg base hbase, hmem_cg (base + 6) (by omega), Nat.add_zero]
     have hmem_iff : i ∈ occ ↔ i = occ.getD 0 0 := by nth_rw 1 [hget0]; exact List.mem_singleton
-    have : r = 0 ∨ r = 1 ∨ r = 2 := by omega
-    by_cases heq : i = occ.getD 0 0
-    · simp only [hmem_iff.mpr heq, ↓reduceIte]; subst heq
-      rcases this with rfl | rfl | rfl <;>
-        (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-          List.mem_cons, List.not_mem_nil,
-            or_false]; grind)
-    · simp only [show ¬ i ∈ occ from fun h => heq (hmem_iff.mp h), ↓reduceIte]
-      rcases this with rfl | rfl | rfl <;>
-        (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-          List.mem_cons, List.not_mem_nil,
-            or_false]; grind)
+    rw [filter_mem_length_eq_sum]; simp only [hmem_iff, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.mem_cons, List.not_mem_nil, or_false]
+    rcases hr3 with rfl | rfl | rfl <;> grind
   · have hget : occ = [occ.getD 0 0, occ.getD 1 0] := by
       rcases occ with _ | ⟨a, _ | ⟨b, _ | ⟨d, t⟩⟩⟩ <;> simp_all
     have hi0 : occ.getD 0 0 < m := by rw [hget] at hocc; exact hocc _ (by simp)
@@ -991,84 +1036,36 @@ theorem varClauses_clause_count {m base : ℕ} {occ : List ℕ}
     have hne : occ.getD 0 0 ≠ occ.getD 1 0 := by rw [hget] at hnd; simpa using hnd
     simp only [hl, show (2 : ℕ) ≠ 1 by decide, ↓reduceIte, List.filter_append, List.length_append,
       hmem_cg base hbase, Nat.add_zero]
-    have hmem_iff : i ∈ occ ↔ i = occ.getD 0 0 ∨ i = occ.getD 1 0 := by
-      nth_rw 1 [hget]; simp
-    have : r = 0 ∨ r = 1 ∨ r = 2 := by omega
-    by_cases heq0 : i = occ.getD 0 0
-    · simp only [hmem_iff.mpr (Or.inl heq0), ↓reduceIte]; subst heq0
-      rcases this with rfl | rfl | rfl <;>
-        (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-          List.mem_cons, List.not_mem_nil,
-            or_false]; grind)
-    · by_cases heq1 : i = occ.getD 1 0
-      · simp only [hmem_iff.mpr (Or.inr heq1), ↓reduceIte]; subst heq1
-        rcases this with rfl | rfl | rfl <;>
-          (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-            List.mem_cons, List.not_mem_nil,
-              or_false]; grind)
-      · simp only [show ¬ i ∈ occ from fun h => by
-        rcases hmem_iff.mp h with h0 | h1 <;> contradiction,
-          ↓reduceIte]
-        rcases this with rfl | rfl | rfl <;>
-          (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-            List.mem_cons, List.not_mem_nil,
-              or_false]; grind)
+    have hmem_iff : i ∈ occ ↔ i = occ.getD 0 0 ∨ i = occ.getD 1 0 := by nth_rw 1 [hget]; simp
+    rw [filter_mem_length_eq_sum]; simp only [hmem_iff, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.mem_cons, List.not_mem_nil, or_false]
+    rcases hr3 with rfl | rfl | rfl <;> grind
   · have hget : occ = [occ.getD 0 0, occ.getD 1 0, occ.getD 2 0] := by
       rcases occ with _ | ⟨a, _ | ⟨b, _ | ⟨d, _ | ⟨e, t⟩⟩⟩⟩ <;> simp_all
     have hi0 : occ.getD 0 0 < m := by rw [hget] at hocc; exact hocc _ (by simp)
     have hi1 : occ.getD 1 0 < m := by rw [hget] at hocc; exact hocc _ (by simp)
     have hi2 : occ.getD 2 0 < m := by rw [hget] at hocc; exact hocc _ (by simp)
-    have hne01 : occ.getD 0 0 ≠ occ.getD 1 0 := by
-      rw [hget] at hnd; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
-        or_false, not_or] at hnd; exact hnd.1.1
-    have hne02 : occ.getD 0 0 ≠ occ.getD 2 0 := by
-      rw [hget] at hnd; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
-        or_false, not_or] at hnd; exact hnd.1.2
-    have hne12 : occ.getD 1 0 ≠ occ.getD 2 0 := by
-      rw [hget] at hnd; simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
-        or_false, not_or] at hnd; exact hnd.2.1
+    rw [hget] at hnd
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
+    have hne01 : occ.getD 0 0 ≠ occ.getD 1 0 := hnd.1.1
+    have hne02 : occ.getD 0 0 ≠ occ.getD 2 0 := hnd.1.2
+    have hne12 : occ.getD 1 0 ≠ occ.getD 2 0 := hnd.2.1
     simp only [hl, show (3 : ℕ) ≠ 1 by decide, show (3 : ℕ) ≠ 2 by decide, ↓reduceIte,
       List.filter_append, List.length_append, hmem_cg base hbase, hmem_cg (base + 6) (by omega),
       hmem_cg (base + 12) (by omega), Nat.add_zero]
     have hmem_iff : i ∈ occ ↔ i = occ.getD 0 0 ∨ i = occ.getD 1 0 ∨ i = occ.getD 2 0 := by
       nth_rw 1 [hget]; simp
-    have : r = 0 ∨ r = 1 ∨ r = 2 := by omega
-    by_cases heq0 : i = occ.getD 0 0
-    · simp only [hmem_iff.mpr (Or.inl heq0), ↓reduceIte]; subst heq0
-      rcases this with rfl | rfl | rfl <;>
-        (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-          List.mem_cons, List.not_mem_nil,
-            or_false]; grind)
-    · by_cases heq1 : i = occ.getD 1 0
-      · simp only [hmem_iff.mpr (Or.inr (Or.inl heq1)), ↓reduceIte]; subst heq1
-        rcases this with rfl | rfl | rfl <;>
-          (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-            List.mem_cons, List.not_mem_nil,
-              or_false]; grind)
-      · by_cases heq2 : i = occ.getD 2 0
-        · simp only [hmem_iff.mpr (Or.inr (Or.inr heq2)), ↓reduceIte]; subst heq2
-          rcases this with rfl | rfl | rfl <;>
-            (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-              List.mem_cons, List.not_mem_nil,
-                or_false]; grind)
-        · simp only [show ¬ i ∈ occ from fun h => by
-              rcases hmem_iff.mp h with h0 | h1 | h2 <;> contradiction, ↓reduceIte]
-          rcases this with rfl | rfl | rfl <;>
-            (rw [hcount_iff]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-              List.mem_cons, List.not_mem_nil,
-                or_false]; grind)
+    rw [filter_mem_length_eq_sum]; simp only [hmem_iff, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.mem_cons, List.not_mem_nil, or_false]
+    have h3i : 3 * i + 2 < base := by omega
+    rcases hr3 with rfl | rfl | rfl <;> grind (splits := 16)
 
 theorem varClauses_dummy_count {m base : ℕ} {occ : List ℕ}
     (hbase : 3 * m ≤ base) (hocc : ∀ i ∈ occ, i < m)
     (h1 : 1 ≤ occ.length) (h3 : occ.length ≤ 3) {u : ℕ}
     (hu_lo : base ≤ u) (hu_hi : u < base + 6 * gadgetCount occ.length) :
     ((varClauses m base occ).filter (fun c => decide (u ∈ c))).length = 3 := by
-  have hcount_iff : ∀ (a : ℕ) (L : List (List ℕ)),
-      (L.filter (fun c => decide (a ∈ c))).length =
-        ((L.map (fun c => if a ∈ c then 1 else 0)).sum) := by
-    intro a L; induction L with
-    | nil => simp
-    | cons c cs ih => by_cases h : a ∈ c <;> simp [h, ih, Nat.add_comm]
+  have hcount_iff := filter_mem_length_eq_sum
   have hmem_cg_zero : ∀ b, (u < b ∨ b + 6 ≤ u) →
       ((choiceGadget b).filter (fun c => decide (u ∈ c))).length = 0 := by
     intro b hb
@@ -1266,25 +1263,28 @@ theorem reduce_isWellFormed {φ : CNF ℕ}
     have hfull := hmain vs.length le_rfl
     rw [hsum_occ] at hfull
     omega
-  · -- Nodup of clauses
+  · -- Nodup of clause subsets
     dsimp only
-    rw [List.nodup_flatMap]
-    refine ⟨fun k hk => varClauses_nodup (by omega) (hocc_lt k), ?_⟩
+    rw [List.map_flatMap, List.nodup_flatMap]
+    refine ⟨fun k _ => varClauses_toFinset_nodup (by omega) (hocc_lt k), ?_⟩
     rw [List.pairwise_iff_getElem]
     intro i j hi hj hij
     simp only [List.getElem_range]
-    intro c hc1 hc2
+    intro s hs1 hs2
+    obtain ⟨c1, hc1, rfl⟩ := List.mem_map.mp hs1
+    obtain ⟨c2, hc2, hce⟩ := List.mem_map.mp hs2
     have hdisj : ∀ a b, a < b → b < vs.length →
-        ∀ c ∈ varClauses m (3 * m + 6 * gadgetPrefix φ vs a) (occIndices φ (vs.getD a 0)),
-        c ∉ varClauses m (3 * m + 6 * gadgetPrefix φ vs b) (occIndices φ (vs.getD b 0)) := by
-      intro a b hab hb c hca hcb
+        ∀ c₁ ∈ varClauses m (3 * m + 6 * gadgetPrefix φ vs a) (occIndices φ (vs.getD a 0)),
+        ∀ c₂ ∈ varClauses m (3 * m + 6 * gadgetPrefix φ vs b) (occIndices φ (vs.getD b 0)),
+        c₁.toFinset ≠ c₂.toFinset := by
+      intro a b hab _ c₁ hca c₂ hcb hset
       have hba : 3 * m + 6 * gadgetPrefix φ vs a +
           6 * gadgetCount (occIndices φ (vs.getD a 0)).length ≤
           3 * m + 6 * gadgetPrefix φ vs b := by
         have := gadgetPrefix_mono φ vs hab
         simp only [gadgetPrefix] at this
         omega
-      have hhas_dummy : ∃ u ∈ c,
+      have hhas_dummy : ∃ u ∈ c₁,
           3 * m + 6 * gadgetPrefix φ vs a ≤ u ∧
             u < 3 * m + 6 * gadgetPrefix φ vs a +
               6 * gadgetCount (occIndices φ (vs.getD a 0)).length := by
@@ -1327,9 +1327,10 @@ theorem reduce_isWellFormed {φ : CNF ℕ}
           · obtain ⟨u, hu, _, _⟩ := hcg_d 6 _ hcg; exact ⟨u, hu, by omega, by omega⟩
           · obtain ⟨u, hu, _, _⟩ := hcg_d 12 _ hcg; exact ⟨u, hu, by omega, by omega⟩
         · simp at hca
-      obtain ⟨u, huc, hlo, hhi⟩ := hhas_dummy
-      rcases varClauses_elem_lt (hocc_lt b) hcb huc with hlt | ⟨hlo2, _⟩ <;> omega
-    exact hdisj i j hij (by simpa using hj) c hc1 hc2
+      obtain ⟨u, huc₁, hlo, hhi⟩ := hhas_dummy
+      have huc₂ : u ∈ c₂ := List.mem_toFinset.mp (hset ▸ List.mem_toFinset.mpr huc₁)
+      rcases varClauses_elem_lt (hocc_lt b) hcb huc₂ with hlt | ⟨hlo2, _⟩ <;> omega
+    exact hdisj i j hij (by simpa using hj) c1 hc1 c2 hc2 hce.symm
   · -- Each clause is a triple < 3 * (m + 2 * G)
     dsimp only
     intro c hc

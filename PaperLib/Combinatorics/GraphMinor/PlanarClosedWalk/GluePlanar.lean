@@ -74,7 +74,7 @@ finite genus-0 planar map. -/
 theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
     {M₁ : SimpleGraph U₁} {M₂ : SimpleGraph U₂}
     {R₁ : M₁.RotationScheme} {R₂ : M₂.RotationScheme}
-    (hP₁ : IsPlanarMap R₁) (hP₂ : IsPlanarMap R₂)
+    (hP₁ : R₁.IsPlanarMap) (hP₂ : R₂.IsPlanarMap)
     {p₁ : Fin (m + 1) → U₁} {p₂ : Fin (m + 1) → U₂} (hm : 1 ≤ m)
     (hp₁_inj : Function.Injective p₁) (hp₂_inj : Function.Injective p₂)
     (hp₁_adj : ∀ i j : Fin (m + 1), M₁.Adj (p₁ i) (p₁ j) ↔ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
@@ -83,7 +83,7 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
       R₁.facePerm (gluePathDart₁ hp₁_adj i) = gluePathDart₁ hp₁_adj ⟨i.1 + 1, hi⟩)
     (hface₂ : ∀ (i : Fin m) (hi : i.1 + 1 < m),
       R₂.facePerm (gluePathDart₂ hp₂_adj ⟨i.1 + 1, hi⟩) = gluePathDart₂ hp₂_adj i) :
-    IsPlanarMap (glueRot R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂) := by
+    (glueRot R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂).IsPlanarMap := by
   classical
   let Mg := glueGraph M₁ M₂ p₁ p₂
   let Rg := glueRot R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂

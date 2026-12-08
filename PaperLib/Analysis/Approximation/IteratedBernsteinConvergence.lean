@@ -24,9 +24,12 @@ compact intervals $[a, b]$.
   $C_{m, \ell} = \sum_{s = 0}^{\ell - 1} (I - A)^s$.
 - `Approximation.iteratedBernsteinOp_affine`,
   `Approximation.intervalSupNorm_sub_iteratedBernsteinOp_affine`,
+  `Approximation.intervalSupNorm_sub_iteratedBernsteinOp_sobolev_two_seminorm`,
   `Approximation.intervalSupNorm_sub_iteratedBernsteinOp_unit_sq_le`: unconditional base cases for
-  affine polynomials and the quadratic monomial on $[0, 1]$.
+  affine polynomials, the $W_2$-seminorm rate, and the quadratic monomial on $[0, 1]$.
 - `Approximation.not_iteratedBernsteinOp_rate_beyond_saturation`,
+  `Approximation.iteratedBernsteinOp_zero_degree`,
+  `Approximation.intervalSupNorm_sub_iteratedBernsteinOp_zero_degree_affine`,
   `Approximation.not_iteratedBernsteinOp_bound_at_zero_degree`: sharpness counterexamples when the
   saturation threshold $r \le 2\ell$ or positive-degree hypothesis $1 \le m$ is omitted.
 - `Approximation.intervalSupNorm_affine_pullback`,
@@ -255,7 +258,201 @@ theorem not_iteratedBernsteinOp_rate_beyond_saturation {ℓ : ℕ} (hℓ : 1 ≤
     linarith
   linarith
 
-private lemma iteratedBernsteinOp_zero_degree {a b : ℝ} {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (f : ℝ → ℝ)
+private lemma intervalSupNorm_le_ditzianTotikSeminorm_two {g : ℝ → ℝ}
+    (hg : InDitzianTotikSobolev 0 1 2 g) (hg0 : g 0 = 0) (hg1 : g 1 = 0) :
+    intervalSupNorm 0 1 g ≤ ditzianTotikSeminorm 0 1 2 g := by
+  have hg_orig := hg
+  rw [inDitzianTotikSobolev_def] at hg
+  rcases hg with ⟨_, hg_cont, hg_cd1, _⟩
+  obtain ⟨x₀, hx₀_mem, hx₀_max⟩ :=
+    isCompact_Icc.exists_isMaxOn ⟨0, ⟨le_rfl, zero_le_one⟩⟩ hg_cont.abs
+  refine intervalSupNorm_le (ditzianTotikSeminorm_nonneg 0 1 2 g) fun x hx ↦ ?_
+  refine (hx₀_max hx).trans ?_
+  by_cases hx0 : x₀ = 0
+  · subst hx0
+    simp [hg0, ditzianTotikSeminorm_nonneg]
+  by_cases hx1 : x₀ = 1
+  · subst hx1
+    simp [hg1, ditzianTotikSeminorm_nonneg]
+  have hx₀_oo : x₀ ∈ Set.Ioo (0 : ℝ) 1 :=
+    ⟨lt_of_le_of_ne hx₀_mem.1 (Ne.symm hx0), lt_of_le_of_ne hx₀_mem.2 hx1⟩
+  have hderiv_zero : deriv g x₀ = 0 := by
+    rcases le_total 0 (g x₀) with hge | hle
+    · have hloc : IsLocalMax g x₀ := by
+        filter_upwards [isOpen_Ioo.mem_nhds hx₀_oo] with y hy
+        calc g y ≤ |g y| := le_abs_self (g y)
+          _ ≤ |g x₀| := hx₀_max (Set.Ioo_subset_Icc_self hy)
+          _ = g x₀ := abs_of_nonneg hge
+      exact hloc.deriv_eq_zero
+    · have hloc : IsLocalMin g x₀ := by
+        filter_upwards [isOpen_Ioo.mem_nhds hx₀_oo] with y hy
+        have h1 : |g y| ≤ |g x₀| := hx₀_max (Set.Ioo_subset_Icc_self hy)
+        rw [abs_of_nonpos hle] at h1
+        linarith [neg_le_abs (g y)]
+      exact hloc.deriv_eq_zero
+  have htay_oo : ∀ v ∈ Set.Ioo (0 : ℝ) 1,
+      |g v - g x₀| ≤ ditzianTotikSeminorm 0 1 2 g * ((v - x₀) ^ 2 / (x₀ * (1 - x₀))) := by
+    intro v hv
+    have hψ_cont : ContinuousOn (fun s ↦ 1 / ditzianTotikWeight 0 1 s ^ 2) (Set.Ioo 0 1) := by
+      refine continuousOn_const.div ?_ fun s hs ↦
+        pow_ne_zero 2 (ditzianTotikWeight_pos_of_mem_Ioo hs).ne'
+      exact (((continuous_id.sub continuous_const).mul
+        (continuous_const.sub continuous_id)).sqrt.pow 2).continuousOn
+    have hmaj := abs_sub_deriv_le_taylorIntegralRem hx₀_oo hv hg_cd1 hψ_cont
+      (fun s _ ↦ div_nonneg zero_le_one (pow_nonneg (ditzianTotikWeight_nonneg 0 1 s) 2))
+      fun t ht ↦ by
+        have ht_oo : t ∈ Set.Ioo (0 : ℝ) 1 :=
+          Set.Icc_subset_Ioo (lt_min hx₀_oo.1 hv.1) (max_lt hx₀_oo.2 hv.2) ht
+        have hinc :=
+          abs_iteratedDeriv_sub_le_integral_of_inDitzianTotikSobolev hg_orig hx₀_oo ht_oo
+        have h21 : (2 : ℕ) - 1 = 1 := rfl
+        rw [h21, iteratedDeriv_one] at hinc
+        exact hinc
+    rw [hderiv_zero, zero_mul, sub_zero] at hmaj
+    exact hmaj.trans (mul_le_mul_of_nonneg_left (taylorIntegralRem_inv_weight_sq_le hx₀_oo hv)
+      (ditzianTotikSeminorm_nonneg 0 1 2 g))
+  have htay_cc : ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      |g u - g x₀| ≤ ditzianTotikSeminorm 0 1 2 g * ((u - x₀) ^ 2 / (x₀ * (1 - x₀))) := by
+    intro u hu
+    have hu_cl : u ∈ closure (Set.Ioo (0 : ℝ) 1) := by
+      rwa [closure_Ioo (zero_ne_one : (0 : ℝ) ≠ 1)]
+    have : (𝓝[Set.Ioo (0 : ℝ) 1] u).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hu_cl
+    have hL : ContinuousOn (fun v ↦ |g v - g x₀|) (Set.Icc 0 1) :=
+      (hg_cont.sub continuousOn_const).abs
+    have hR : ContinuousOn
+        (fun v ↦ ditzianTotikSeminorm 0 1 2 g * ((v - x₀) ^ 2 / (x₀ * (1 - x₀))))
+        (Set.Icc 0 1) :=
+      continuousOn_const.mul (((continuousOn_id.sub continuousOn_const).pow 2).div_const _)
+    exact le_of_tendsto_of_tendsto ((hL u hu).mono Set.Ioo_subset_Icc_self)
+      ((hR u hu).mono Set.Ioo_subset_Icc_self) (eventually_nhdsWithin_of_forall htay_oo)
+  have hx₀_pos : 0 < x₀ := hx₀_oo.1
+  have h1x₀_pos : 0 < 1 - x₀ := sub_pos.mpr hx₀_oo.2
+  rcases le_total x₀ (1 / 2) with hle | hge
+  · have h0 := htay_cc 0 ⟨le_rfl, zero_le_one⟩
+    rw [hg0, zero_sub, abs_neg] at h0
+    have hratio : (0 - x₀) ^ 2 / (x₀ * (1 - x₀)) ≤ 1 := by
+      rw [div_le_one (mul_pos hx₀_pos h1x₀_pos)]
+      nlinarith
+    calc |g x₀| ≤ ditzianTotikSeminorm 0 1 2 g * ((0 - x₀) ^ 2 / (x₀ * (1 - x₀))) := h0
+      _ ≤ ditzianTotikSeminorm 0 1 2 g * 1 :=
+          mul_le_mul_of_nonneg_left hratio (ditzianTotikSeminorm_nonneg 0 1 2 g)
+      _ = ditzianTotikSeminorm 0 1 2 g := mul_one _
+  · have h1 := htay_cc 1 ⟨zero_le_one, le_rfl⟩
+    rw [hg1, zero_sub, abs_neg] at h1
+    have hratio : (1 - x₀) ^ 2 / (x₀ * (1 - x₀)) ≤ 1 := by
+      rw [div_le_one (mul_pos hx₀_pos h1x₀_pos)]
+      nlinarith
+    calc |g x₀| ≤ ditzianTotikSeminorm 0 1 2 g * ((1 - x₀) ^ 2 / (x₀ * (1 - x₀))) := h1
+      _ ≤ ditzianTotikSeminorm 0 1 2 g * 1 :=
+          mul_le_mul_of_nonneg_left hratio (ditzianTotikSeminorm_nonneg 0 1 2 g)
+      _ = ditzianTotikSeminorm 0 1 2 g := mul_one _
+
+/-- Explicit $W_2$-seminorm convergence bound for positive degree $m \ge 1$ and $\ell \ge 1$:
+for every $f \in W_2([0, 1])$,
+$\|f - B_{m, \ell}^{[0, 1]} f\|_{C([0, 1])} \le \frac{2^\ell}{m} |f|_{W_2([0, 1])}$.
+Because $B_{m, \ell}^{[0, 1]}$ reproduces affine functions for $m \ge 1$, the bound depends
+purely on the weighted second-derivative seminorm $|f|_{W_2([0, 1])}$, contrasting sharply with
+degree $m = 0$ (`not_iteratedBernsteinOp_bound_at_zero_degree`). -/
+theorem intervalSupNorm_sub_iteratedBernsteinOp_sobolev_two_seminorm {m ℓ : ℕ}
+    (hm : 1 ≤ m) (hℓ : 1 ≤ ℓ) {f : ℝ → ℝ} (hf : InDitzianTotikSobolev 0 1 2 f) :
+    intervalSupNorm 0 1 (fun x ↦ f x - iteratedBernsteinOp 0 1 m ℓ f x) ≤
+      (2 : ℝ) ^ ℓ / (m : ℝ) * ditzianTotikSeminorm 0 1 2 f := by
+  let α : ℝ := f 1 - f 0
+  let β : ℝ := f 0
+  let L : ℝ → ℝ := fun t ↦ α * t + β
+  let g : ℝ → ℝ := fun t ↦ f t - L t
+  have hL_cd : ContDiff ℝ 2 L :=
+    (contDiff_const.mul contDiff_id).add contDiff_const
+  have hL_dt : InDitzianTotikSobolev 0 1 2 L :=
+    (InDitzianTotikSobolev.of_contDiffOn zero_lt_one (by norm_num) hL_cd.contDiffOn).1
+  have hg_dt : InDitzianTotikSobolev 0 1 2 g := hf.sub hL_dt
+  have hg0 : g 0 = 0 := by simp [g, L, β]
+  have hg1 : g 1 = 0 := by simp [g, L, α, β]
+  have hf_cd1 : ContDiffOn ℝ 1 f (Set.Ioo 0 1) := by
+    have hf' := hf
+    rw [inDitzianTotikSobolev_def] at hf'
+    exact hf'.2.2.1
+  have hsemi_eq : ditzianTotikSeminorm 0 1 2 g = ditzianTotikSeminorm 0 1 2 f := by
+    rw [ditzianTotikSeminorm_def, ditzianTotikSeminorm_def]
+    congr 1
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+    have hderiv_g : deriv g =ᶠ[𝓝 x] fun t ↦ deriv f t - α := by
+      filter_upwards [isOpen_Ioo.mem_nhds hx] with t ht
+      have hdf : DifferentiableAt ℝ f t :=
+        ((hf_cd1.differentiableOn one_ne_zero) t ht).differentiableAt (isOpen_Ioo.mem_nhds ht)
+      have hdL : HasDerivAt L α t := by
+        simpa [L, mul_one] using ((hasDerivAt_id t).const_mul α).add_const β
+      exact (hdf.hasDerivAt.sub hdL).deriv
+    have hiter2 : iteratedDeriv 2 g x = iteratedDeriv 2 f x := by
+      rw [iteratedDeriv_succ, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_one,
+        hderiv_g.deriv_eq, deriv_sub_const]
+    rw [hiter2]
+  have hg_norm_le : ditzianTotikSobolevNorm 0 1 2 g ≤ 2 * ditzianTotikSeminorm 0 1 2 f := by
+    rw [ditzianTotikSobolevNorm_def]
+    linarith [intervalSupNorm_le_ditzianTotikSeminorm_two hg_dt hg0 hg1, hsemi_eq]
+  have hstep_fn : (fun h t ↦ h t - Polynomial.intervalBernsteinApprox 0 1 m h t) =
+      bernsteinRemainder m := by
+    ext h t
+    exact (bernsteinRemainder_def m h t).symm
+  have herr_g : ∀ x : ℝ,
+      f x - iteratedBernsteinOp 0 1 m ℓ f x = ((bernsteinRemainder m)^[ℓ] g) x := by
+    have hlin : ∀ (p : ℕ) (x : ℝ),
+        ((bernsteinRemainder m)^[p] f) x = ((bernsteinRemainder m)^[p] g) x +
+          ((bernsteinRemainder m)^[p] L) x := by
+      intro p
+      induction p with
+      | zero =>
+          intro x
+          simp [g]
+      | succ p ih =>
+          intro x
+          rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
+            Function.iterate_succ_apply']
+          have hfp : (bernsteinRemainder m)^[p] f =
+              fun t ↦ ((bernsteinRemainder m)^[p] g) t + ((bernsteinRemainder m)^[p] L) t := by
+            ext t
+            exact ih t
+          rw [hfp, bernsteinRemainder_add]
+    have hL_zero : ∀ x : ℝ, ((bernsteinRemainder m)^[ℓ] L) x = 0 := by
+      intro x
+      rw [← hstep_fn, ← sub_iteratedBernsteinOp_eq_iterate 0 1 m ℓ L x]
+      dsimp only [L]
+      rw [iteratedBernsteinOp_affine zero_lt_one hm hℓ α β x, sub_self]
+    intro x
+    rw [sub_iteratedBernsteinOp_eq_iterate 0 1 m ℓ f x, hstep_fn, hlin ℓ x, hL_zero x, add_zero]
+  have hfun_eq : (fun x ↦ f x - iteratedBernsteinOp 0 1 m ℓ f x) =
+      (bernsteinRemainder m)^[ℓ - 1] (bernsteinRemainder m g) := by
+    ext x
+    rw [herr_g x, ← Function.iterate_succ_apply (bernsteinRemainder m) (ℓ - 1) g,
+      Nat.succ_eq_add_one, Nat.sub_add_cancel hℓ]
+  have hg_cont : ContinuousOn g (Set.Icc 0 1) := by
+    have hg' := hg_dt
+    rw [inDitzianTotikSobolev_def] at hg'
+    exact hg'.2.1
+  have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+  rw [hfun_eq]
+  calc intervalSupNorm 0 1 ((bernsteinRemainder m)^[ℓ - 1] (bernsteinRemainder m g))
+      ≤ (2 : ℝ) ^ (ℓ - 1) * intervalSupNorm 0 1 (bernsteinRemainder m g) :=
+        intervalSupNorm_iterate_bernsteinRemainder_le m (ℓ - 1)
+          (continuousOn_bernsteinRemainder m hg_cont)
+    _ ≤ (2 : ℝ) ^ (ℓ - 1) * (1 / (Real.sqrt m) ^ 2 * ditzianTotikSobolevNorm 0 1 2 g) :=
+        mul_le_mul_of_nonneg_left (intervalSupNorm_bernsteinRemainder_le_of_sobolev_two hm hg_dt)
+          (by positivity)
+    _ ≤ (2 : ℝ) ^ (ℓ - 1) * (1 / (m : ℝ) * (2 * ditzianTotikSeminorm 0 1 2 f)) := by
+        rw [Real.sq_sqrt hm_pos.le]
+        exact mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hg_norm_le (by positivity)) (by positivity)
+    _ = (2 : ℝ) ^ ℓ / (m : ℝ) * ditzianTotikSeminorm 0 1 2 f := by
+        have h2pow : (2 : ℝ) ^ ℓ = (2 : ℝ) ^ (ℓ - 1) * 2 := by
+          conv_lhs => rw [← Nat.sub_add_cancel hℓ, pow_succ]
+        rw [h2pow]
+        ring
+
+/-- Exact zero-degree collapse: at degree $m = 0$ and $\ell \ge 1$, the iterated Bernstein
+Boolean sum $B_{0, \ell}^{[a, b]} f$ is identically equal to the constant left-endpoint value
+$f(a)$. -/
+theorem iteratedBernsteinOp_zero_degree {a b : ℝ} {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (f : ℝ → ℝ)
     (x : ℝ) :
     iteratedBernsteinOp a b 0 ℓ f x = f a := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hℓ)
@@ -272,20 +469,58 @@ private lemma iteratedBernsteinOp_zero_degree {a b : ℝ} {ℓ : ℕ} (hℓ : 1 
         Polynomial.intervalBernsteinApprox_const]
       ring
 
-/-- Sharpness of $1 \le m$: at degree $m = 0$, no constant $C \in \mathbb{R}$ satisfies
-$\|f - B_{0, \ell}^{[0, 1]} f\|_{C([0, 1])} \le C / (\sqrt{0})^r \|f\|_{W_r([0, 1])}$ across
-$f \in W_r([0, 1])$ when $1 \le \ell$ and $1 \le r$. -/
-theorem not_iteratedBernsteinOp_bound_at_zero_degree {ℓ r : ℕ} (hℓ : 1 ≤ ℓ) (hr : 1 ≤ r) :
+/-- Sharpness of $1 \le m$ for affine reproduction: at degree $m = 0$ and $\ell \ge 1$, an affine
+function $t \mapsto \alpha t + \beta$ on $[a, b]$ ($a < b$) has uniform approximation error
+$\|(\alpha\,\mathrm{id} + \beta) - B_{0, \ell}^{[a, b]}(\alpha\,\mathrm{id} + \beta)\|_{C([a, b])}
+= |\alpha|(b - a)$, which is strictly positive whenever $\alpha \neq 0$ (contrasting with
+`intervalSupNorm_sub_iteratedBernsteinOp_affine` for $m \ge 1$). -/
+theorem intervalSupNorm_sub_iteratedBernsteinOp_zero_degree_affine {a b : ℝ} (hab : a < b)
+    {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (α β : ℝ) :
+    intervalSupNorm a b (fun x ↦
+      (α * x + β) - iteratedBernsteinOp a b 0 ℓ (fun t ↦ α * t + β) x) = |α| * (b - a) := by
+  have hba : 0 ≤ b - a := sub_nonneg.mpr hab.le
+  have hfun : (fun x : ℝ ↦
+      (α * x + β) - iteratedBernsteinOp a b 0 ℓ (fun t ↦ α * t + β) x) =
+      fun x ↦ α * (x - a) := by
+    ext x
+    rw [iteratedBernsteinOp_zero_degree hℓ]
+    ring
+  rw [hfun]
+  refine le_antisymm ?_ ?_
+  · refine intervalSupNorm_le (mul_nonneg (abs_nonneg α) hba) fun x hx ↦ ?_
+    rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr hx.1)]
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_right hx.2 a) (abs_nonneg α)
+  · have hcont : ContinuousOn (fun x : ℝ ↦ α * (x - a)) (Set.Icc a b) :=
+      continuousOn_const.mul (continuousOn_id.sub continuousOn_const)
+    have hb := abs_le_intervalSupNorm hcont (⟨hab.le, le_rfl⟩ : b ∈ Set.Icc a b)
+    simpa [abs_mul, abs_of_nonneg hba] using hb
+
+/-- Sharpness of $1 \le m$ for Ditzian--Totik seminorm bounds: at degree $m = 0$, for every
+$\ell \ge 1$ and $r \ge 2$, no constant $C \in \mathbb{R}$ satisfies
+$\|f - B_{0, \ell}^{[0, 1]} f\|_{C([0, 1])} \le C |f|_{W_r([0, 1])}$ across all
+$f \in W_r([0, 1])$. Indeed, $f = \mathrm{id} \in W_r([0, 1])$ has $r$-th derivative $0$ and hence
+$|f|_{W_r([0, 1])} = 0$, while $\|\mathrm{id} - B_{0, \ell}^{[0, 1]} \mathrm{id}\|_{C([0, 1])} = 1$.
+This contrasts directly with `intervalSupNorm_sub_iteratedBernsteinOp_sobolev_two_seminorm` at
+$r = 2$ and $m \ge 1$. -/
+theorem not_iteratedBernsteinOp_bound_at_zero_degree {ℓ r : ℕ} (hℓ : 1 ≤ ℓ) (hr : 2 ≤ r) :
     ¬ ∃ C : ℝ, ∀ f : ℝ → ℝ, InDitzianTotikSobolev 0 1 r f →
       intervalSupNorm 0 1 (fun x ↦ f x - iteratedBernsteinOp 0 1 0 ℓ f x) ≤
-        C / (Real.sqrt (0 : ℕ)) ^ r * ditzianTotikSobolevNorm 0 1 r f := by
+        C * ditzianTotikSeminorm 0 1 r f := by
   rintro ⟨C, hbound⟩
+  have hr1 : 1 ≤ r := le_trans (by norm_num) hr
   have hid_dt : InDitzianTotikSobolev 0 1 r id :=
-    (InDitzianTotikSobolev.of_contDiffOn zero_lt_one hr contDiff_id.contDiffOn).1
+    (InDitzianTotikSobolev.of_contDiffOn zero_lt_one hr1 contDiff_id.contDiffOn).1
   have hb := hbound id hid_dt
-  have hzero_pow : (Real.sqrt (0 : ℕ)) ^ r = 0 := by
-    rw [Nat.cast_zero, Real.sqrt_zero, zero_pow (Nat.ne_of_gt hr)]
-  rw [hzero_pow, div_zero, zero_mul] at hb
+  have hderiv_zero : ∀ x : ℝ, iteratedDeriv r (id : ℝ → ℝ) x = 0 := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hr
+    intro x
+    rw [show (2 : ℕ) + k = (k + 1) + 1 by omega, iteratedDeriv_succ', deriv_id',
+      iteratedDeriv_succ', deriv_const']
+    exact iteratedDeriv_const_zero
+  have hsemi_zero : ditzianTotikSeminorm 0 1 r id = 0 := by
+    rw [ditzianTotikSeminorm_def]
+    simp [hderiv_zero]
+  rw [hsemi_zero, mul_zero] at hb
   have herr_eq : (fun x : ℝ ↦ id x - iteratedBernsteinOp 0 1 0 ℓ id x) = id := by
     ext x
     simp [iteratedBernsteinOp_zero_degree hℓ id x]

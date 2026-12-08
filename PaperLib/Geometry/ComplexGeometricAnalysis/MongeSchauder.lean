@@ -77,8 +77,9 @@ private theorem trace_inv_mul_conj_eq {n : ℕ}
 /-- Uniform positivity, ellipticity bounds, and entrywise `α`-Hölder regularity for the inverse
 chart Hermitian matrix of `σ.perturbedForm φ` on any concentric closed ball `closedBall 0 R`
 with `0 < R < 4 * A.r a`. -/
-private theorem chartMetricInv_bounds_and_holder [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem chartMetricInv_bounds_and_holder [FiniteDimensional ℂ E]
+    [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα1 : α ≤ 1) (a : Fin A.N) {R : ℝ} (hR : 0 < R) (hR4 : R < 4 * A.r a) :
     let g : EuclideanSpace ℝ (Fin (2 * n)) → Matrix (Fin n) (Fin n) ℂ :=
@@ -91,7 +92,7 @@ private theorem chartMetricInv_bounds_and_holder [IsManifold 𝓘(ℂ, E) ∞ M]
             (star v ⬝ᵥ ((g x)⁻¹ *ᵥ v)).re ≤ LamG * (star v ⬝ᵥ v).re) ∧
       (∀ i j, HolderOnWith Cg α (fun x ↦ (g x)⁻¹ i j) (closedBall 0 R)) := by
   intro g
-  have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hK_sub : closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) R ⊆ chartBigBall A a :=
     closedBall_subset_ball hR4
   have hcd_g (i j : Fin n) : ContDiffOn ℝ 1 (fun x ↦ g x i j) (chartBigBall A a) := by
@@ -141,8 +142,8 @@ private theorem chartMetricInv_bounds_and_holder [IsManifold 𝓘(ℂ, E) ∞ M]
 
 /-- Inverse chart metric coefficient `(g_a(x)⁻¹)_{p, q}` as an element of
 `HolderSpace α (chartBall A a) ℂ`. -/
-def chartMetricInvHolder [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+def chartMetricInvHolder [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (p q : Fin n) :
     HolderSpace α (chartBall A a) ℂ :=
@@ -152,8 +153,8 @@ def chartMetricInvHolder [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
   holderSpaceOfHolderOnWith (isCompact_closedBall _ _) (hhol.continuousOn hα) hhol
 
 @[simp]
-theorem chartMetricInvHolder_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem chartMetricInvHolder_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (p q : Fin n)
     (x : chartBall A a) :
@@ -162,8 +163,8 @@ theorem chartMetricInvHolder_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
   holderSpaceOfHolderOnWith_apply _ _ _ x
 
 /-- Single-chart linearized complex Monge–Ampère continuous linear map. -/
-def linearizedChartCLM [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+def linearizedChartCLM [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N) :
     AtlasHolder2 A α →L[ℝ] HolderSpace α (chartBall A a) ℝ :=
@@ -186,8 +187,8 @@ private theorem linearizedTerm_apply {X U : Type*} [MetricSpace X] {α : ℝ≥0
   rfl
 
 /-- Explicit pointwise expansion of `linearizedChartCLM` in terms of `leviEntryMap`. -/
-theorem linearizedChartCLM_eval [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem linearizedChartCLM_eval [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N)
     (u : AtlasHolder2 A α) (x : chartBall A a) :
@@ -211,7 +212,7 @@ theorem linearizedChartCLM_eval [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
       toAtlasHolder0_apply, smul_eq_mul]
 
 theorem linearizedChartCLM_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N)
     (u : AtlasHolder2 A α) (x : chartBall A a) :
@@ -227,7 +228,7 @@ theorem linearizedChartCLM_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ,
 
 /-- The linearized complex Monge–Ampère operator on atlas Hölder spaces. -/
 def linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) :
     AtlasHolder2 A α →L[ℝ] AtlasHolder0 A α :=
@@ -237,7 +238,7 @@ def linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n 
       rw [mem_atlasHolder0Submodule_iff]
       intro a₁ a₂ x₁ x₂ hov
       simp only [ContinuousLinearMap.pi_apply, linearizedChartCLM_apply]
-      have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+      have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
       have hx₁_big : x₁.1 ∈ chartBigBall A a₁ := chartBall_subset_bigBall A a₁ x₁.2
       have hx₂_big : x₂.1 ∈ chartBigBall A a₂ := chartBall_subset_bigBall A a₂ x₂.2
       obtain ⟨T, hT, hg_ov, hL_ov⟩ :=
@@ -254,7 +255,7 @@ def linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n 
 
 @[simp]
 theorem linearizedMAOp_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ)
     (u : AtlasHolder2 A α) (a : Fin A.N) :
@@ -265,7 +266,7 @@ theorem linearizedMAOp_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 
 
 /-- Pointwise chart formula for `evalM0 (linearizedMAOp ... u)` on all of `chartBigBall A a`. -/
 theorem evalM0_linearizedMAOp_chartBigBall [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ)
     (u : AtlasHolder2 A α) (a : Fin A.N)
@@ -274,7 +275,7 @@ theorem evalM0_linearizedMAOp_chartBigBall [FiniteDimensional ℂ E] [IsManifold
       (((chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x))⁻¹ *
         ((2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x)).trace).re -
       lam * evalM2 u (chartMap A a x) := by
-  have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   obtain ⟨a₃, y₃, hy₃_ball, hy₃_eq⟩ := A.hcov (chartMap A a x)
   have hy₃_cl : y₃ ∈ chartBall A a₃ :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a₃]) hy₃_ball)
@@ -294,14 +295,14 @@ theorem evalM0_linearizedMAOp_chartBigBall [FiniteDimensional ℂ E] [IsManifold
 /-- On smooth functions `ofSmooth2 A hα1 ψ`, `linearizedMAOp` agrees everywhere on `M` with the
 intrinsic linearized complex Monge–Ampère operator. -/
 theorem evalM0_linearizedMAOp_ofSmooth2 [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ)
     (ψ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (q : M) :
     evalM0 (linearizedMAOp A hσ hφ hα hα1 lam (ofSmooth2 A hα1 ψ)) q =
       (((twoFormMatrix A.b (smoothTwoFormAt (σ.perturbedForm φ) q))⁻¹ *
         ((2 : ℂ) • manifoldLeviMatrix A.b ψ q)).trace).re - lam * ψ q := by
-  have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   obtain ⟨a, y, hy_ball, rfl⟩ := A.hcov q
   have hy_big : y ∈ chartBigBall A a :=
     ball_subset_ball (by linarith [A.hr a]) hy_ball
@@ -415,14 +416,14 @@ private theorem re_trace_inv_mul_nonpos_of_quad_nonpos {n : ℕ}
 /-- Global `C⁰` maximum principle for `linearizedMAOp`. -/
 theorem abs_evalM2_le_of_linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     [CompactSpace M] {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hσ : σ.IsKahler E) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
+    (hσ : σ.IsKahlerForm E) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) {lam : ℝ} (hlam : 0 < lam)
     (u : AtlasHolder2 A α) (q : M) :
     |evalM2 u q| ≤ lam⁻¹ * ‖linearizedMAOp A hσ hφ hα hα1 lam u‖ := by
   have hupper (w : AtlasHolder2 A α) (p : M) :
       evalM2 w p ≤ lam⁻¹ * ‖linearizedMAOp A hσ hφ hα hα1 lam w‖ := by
-    have hσ_φ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+    have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
     obtain ⟨q₀, -, hq₀_max⟩ :=
       isCompact_univ.exists_isMaxOn ⟨p, mem_univ p⟩ (continuous_evalM2 w).continuousOn
     obtain ⟨a, y, hy_ball, hy_eq⟩ := A.hcov q₀
@@ -624,7 +625,7 @@ private theorem holderOnWith_realifyHermitian {X : Type*} [PseudoMetricSpace X] 
 /-- Hölder bound on the second-order realified elliptic operator applied to
 `evalM2 u ∘ chartMap A a` on `ball 0 (3 * A.r a)`. -/
 private theorem chart_schauder_rhs_holder [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
-    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {n : ℕ} (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα_le : α ≤ 1) {lam : ℝ} (hlam : 0 < lam) (a : Fin A.N)
     {C_0 : ℝ≥0}
@@ -700,7 +701,7 @@ private theorem chart_schauder_rhs_holder [FiniteDimensional ℂ E] [IsManifold 
 `closedBall 0 ((3 / 2) * A.r a)`. -/
 private theorem chart_schauder_bound [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     [CompactSpace M] {n : ℕ} (hn1 : 1 ≤ n) (A : AyHolAtlas E M n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) (a : Fin A.N) :
     ∃ (C_S : ℝ) (C_0 : ℝ≥0), 0 ≤ C_S ∧
@@ -1005,7 +1006,7 @@ private theorem schauder_constants_exist {N : ℕ} (hN : N ≠ 0)
 there exists `C ≥ 0` independent of `u` such that `‖u‖ ≤ C * ‖linearizedMAOp ... u‖`. -/
 theorem exists_schauder_bound_linearizedMAOp [FiniteDimensional ℂ E]
     [IsManifold 𝓘(ℂ, E) ∞ M] [CompactSpace M] {n : ℕ} (hn1 : 1 ≤ n)
-    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (A : AyHolAtlas E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) :
     ∃ C : ℝ, 0 ≤ C ∧

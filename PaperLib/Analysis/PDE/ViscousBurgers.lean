@@ -32,17 +32,21 @@ $\varphi_k(x) = \sqrt{2} \sin((k + 1)\pi x)$.
   `TauCeti.PDE.contDiff_woodBurgersSol_time`,
   `TauCeti.PDE.isDirichletViscousBurgersOn_woodBurgersSol`: Wood's exact smooth positive-viscosity
   Dirichlet Burgers solution on $[0, 1] \times [0, \infty)$ and its non-vacuity witness.
-* `TauCeti.PDE.dirichletSineMode`, `TauCeti.PDE.hasDerivAt_dirichletSineMode`,
-  `TauCeti.PDE.deriv_deriv_dirichletSineMode`, `TauCeti.PDE.integral_dirichletSineMode_mul`,
-  `TauCeti.PDE.integral_deriv_dirichletSineMode_mul`: one-dimensional Dirichlet sine eigenmodes on
-  $[0, 1]$, their exact $L^2$ orthonormality, and their $H^1$ stiffness orthogonality.
+* `PaperLib.PDE.ViscousBurgers.dirichletSineMode`,
+  `PaperLib.PDE.ViscousBurgers.hasDerivAt_dirichletSineMode`,
+  `PaperLib.PDE.ViscousBurgers.deriv_deriv_dirichletSineMode`,
+  `PaperLib.PDE.ViscousBurgers.integral_dirichletSineMode_mul`,
+  `PaperLib.PDE.ViscousBurgers.integral_deriv_dirichletSineMode_mul`: one-dimensional Dirichlet
+  sine eigenmodes on $[0, 1]$, their exact $L^2$ orthonormality, and their $H^1$ stiffness
+  orthogonality.
 * `TauCeti.PDE.integral_convective_ibp`, `TauCeti.PDE.integral_mul_deriv_self_eq_zero`,
-  `TauCeti.PDE.integral_dirichletSineMode_mul_deriv_mul`,
-  `TauCeti.PDE.integral_dirichletSineMode_zero_mul_deriv_zero_mul_one`,
-  `TauCeti.PDE.integral_dirichletSineMode_one_mul_deriv_zero_mul_zero`,
-  `TauCeti.PDE.integral_dirichletSineMode_zero_mul_deriv_one_mul_zero`: convective integration by
-  parts, cubic self-cancellation on $C^1([0, 1])$ Dirichlet fields, the general sine-basis triad
-  selection rule, and exact nonzero multiscale triad evaluations for the first two modes.
+  `PaperLib.PDE.ViscousBurgers.integral_dirichletSineMode_mul_deriv_mul`,
+  `PaperLib.PDE.ViscousBurgers.integral_dirichletSineMode_zero_mul_deriv_zero_mul_one`,
+  `PaperLib.PDE.ViscousBurgers.integral_dirichletSineMode_one_mul_deriv_zero_mul_zero`,
+  `PaperLib.PDE.ViscousBurgers.integral_dirichletSineMode_zero_mul_deriv_one_mul_zero`:
+  convective integration by parts, cubic self-cancellation on $C^1([0, 1])$ Dirichlet fields,
+  the general sine-basis triad selection rule, and exact nonzero multiscale triad evaluations
+  for the first two modes.
 -/
 
 @[expose] public section
@@ -636,7 +640,75 @@ theorem exists_nontrivial_isDirichletViscousBurgersOn {ν : ℝ} (hν : 0 < ν) 
 
 end WoodSolution
 
+/-! ### Convective integration by parts on `[0, 1]` -/
+
+section ConvectiveIBP
+
+/-- Convective three-factor integration by parts on $[0, 1]$: for $C^1([0, 1])$ functions $u, v, w$
+whose triple product vanishes at $0$ and $1$,
+$$\int_0^1 u' v w + \int_0^1 u v' w + \int_0^1 u v w' = 0.$$ -/
+theorem integral_convective_ibp {u v w : ℝ → ℝ}
+    (hu : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ u x)
+    (hv : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ v x)
+    (hw : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ w x)
+    (hdu : ContinuousOn (deriv u) (Set.Icc 0 1))
+    (hdv : ContinuousOn (deriv v) (Set.Icc 0 1))
+    (hdw : ContinuousOn (deriv w) (Set.Icc 0 1))
+    (h0 : u 0 * v 0 * w 0 = 0) (h1 : u 1 * v 1 * w 1 = 0) :
+    (∫ x in (0 : ℝ)..1, deriv u x * v x * w x) +
+      (∫ x in (0 : ℝ)..1, u x * deriv v x * w x) +
+      (∫ x in (0 : ℝ)..1, u x * v x * deriv w x) = 0 := by
+  have hu_c : ContinuousOn u (Set.Icc 0 1) := fun x hx ↦ (hu x hx).continuousAt.continuousWithinAt
+  have hv_c : ContinuousOn v (Set.Icc 0 1) := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
+  have hw_c : ContinuousOn w (Set.Icc 0 1) := fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt
+  have hi1 : IntervalIntegrable (fun x ↦ deriv u x * v x * w x) MeasureTheory.volume 0 1 :=
+    ((hdu.mul hv_c).mul hw_c).intervalIntegrable_of_Icc zero_le_one
+  have hi2 : IntervalIntegrable (fun x ↦ u x * deriv v x * w x) MeasureTheory.volume 0 1 :=
+    ((hu_c.mul hdv).mul hw_c).intervalIntegrable_of_Icc zero_le_one
+  have hi3 : IntervalIntegrable (fun x ↦ u x * v x * deriv w x) MeasureTheory.volume 0 1 :=
+    ((hu_c.mul hv_c).mul hdw).intervalIntegrable_of_Icc zero_le_one
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun y ↦ u y * v y * w y)
+        (deriv u x * v x * w x + u x * deriv v x * w x + u x * v x * deriv w x) x := by
+    intro x hx
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    exact (((hu x hx).hasDerivAt.mul (hv x hx).hasDerivAt).mul (hw x hx).hasDerivAt).congr_deriv
+      (by simp only [Pi.mul_apply]; ring)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv ((hi1.add hi2).add hi3)
+  rw [h1, h0, sub_self, intervalIntegral.integral_add (hi1.add hi2) hi3,
+    intervalIntegral.integral_add hi1 hi2] at hftc
+  exact hftc
+
+/-- Convective energy self-cancellation on $C^1([0, 1])$ Dirichlet fields: if $u$ is differentiable
+on $[0, 1]$ with continuous derivative on $[0, 1]$ and $u(0) = u(1) = 0$, then
+$\int_0^1 u(x) u'(x) u(x)\,dx = 0$. -/
+theorem integral_mul_deriv_self_eq_zero {u : ℝ → ℝ}
+    (hu : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ u x)
+    (hcont : ContinuousOn (deriv u) (Set.Icc 0 1))
+    (h0 : u 0 = 0) (h1 : u 1 = 0) :
+    ∫ x in (0 : ℝ)..1, u x * deriv u x * u x = 0 := by
+  have hu_c : ContinuousOn u (Set.Icc 0 1) := fun x hx ↦ (hu x hx).continuousAt.continuousWithinAt
+  have hint : IntervalIntegrable (fun x ↦ u x * deriv u x * u x) MeasureTheory.volume 0 1 :=
+    ((hu_c.mul hcont).mul hu_c).intervalIntegrable_of_Icc zero_le_one
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun y ↦ (u y) ^ 3 / 3) (u x * deriv u x * u x) x := by
+    intro x hx
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    exact (((hu x hx).hasDerivAt.pow 3).div_const (3 : ℝ)).congr_deriv (by ring)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
+  rw [h1, h0] at hftc
+  simpa using hftc
+
+end ConvectiveIBP
+
+end TauCeti.PDE
+
 /-! ### 1D Dirichlet sine modes on `[0, 1]` and Galerkin stiffness / convective triad calculus -/
+
+namespace PaperLib.PDE.ViscousBurgers
+
+open Filter Set Topology
+open scoped Real
 
 section DirichletSineModes
 
@@ -645,16 +717,17 @@ $\varphi_k(x) = \sqrt{2} \sin((k + 1)\pi x)$ for $k \in \mathbb{N}$. -/
 def dirichletSineMode (k : ℕ) (x : ℝ) : ℝ :=
   Real.sqrt 2 * Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi * x)
 
-/-- Definitional expansion of `TauCeti.PDE.dirichletSineMode`. -/
+/-- Definitional expansion of `PaperLib.PDE.ViscousBurgers.dirichletSineMode`. -/
 theorem dirichletSineMode_def (k : ℕ) :
     dirichletSineMode k = fun x ↦ Real.sqrt 2 * Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi * x) := rfl
 
-/-- Pointwise evaluation of `TauCeti.PDE.dirichletSineMode`. -/
+/-- Pointwise evaluation of `PaperLib.PDE.ViscousBurgers.dirichletSineMode`. -/
 @[grind =]
 theorem dirichletSineMode_apply (k : ℕ) (x : ℝ) :
     dirichletSineMode k x = Real.sqrt 2 * Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi * x) := rfl
 
-/-- Every Dirichlet sine mode `TauCeti.PDE.dirichletSineMode k` is globally $C^\infty$. -/
+/-- Every Dirichlet sine mode `PaperLib.PDE.ViscousBurgers.dirichletSineMode k` is globally
+$C^\infty$. -/
 theorem contDiff_dirichletSineMode (k : ℕ) :
     ContDiff ℝ (⊤ : ℕ∞) (dirichletSineMode k) :=
   contDiff_const.mul (Real.contDiff_sin.comp (contDiff_const.mul contDiff_id))
@@ -669,22 +742,23 @@ theorem dirichletSineMode_zero (k : ℕ) : dirichletSineMode k 0 = 0 := by
 theorem dirichletSineMode_one (k : ℕ) : dirichletSineMode k 1 = 0 := by
   rw [dirichletSineMode_apply, mul_one, Real.sin_nat_mul_pi, mul_zero]
 
-/-- Pointwise first derivative of `TauCeti.PDE.dirichletSineMode k`. -/
+/-- Pointwise first derivative of `PaperLib.PDE.ViscousBurgers.dirichletSineMode k`. -/
 theorem hasDerivAt_dirichletSineMode (k : ℕ) (x : ℝ) :
     HasDerivAt (dirichletSineMode k)
       (Real.sqrt 2 * (((k + 1 : ℕ) : ℝ) * Real.pi) *
         Real.cos (((k + 1 : ℕ) : ℝ) * Real.pi * x)) x :=
-  ((hasDerivAt_sin_freq (((k + 1 : ℕ) : ℝ) * Real.pi) x).const_mul (Real.sqrt 2)).congr_deriv
-    (by ring)
+  ((TauCeti.PDE.hasDerivAt_sin_freq (((k + 1 : ℕ) : ℝ) * Real.pi) x).const_mul
+    (Real.sqrt 2)).congr_deriv (by ring)
 
-/-- Closed-form first derivative of `TauCeti.PDE.dirichletSineMode k`. -/
+/-- Closed-form first derivative of `PaperLib.PDE.ViscousBurgers.dirichletSineMode k`. -/
 theorem deriv_dirichletSineMode (k : ℕ) (x : ℝ) :
     deriv (dirichletSineMode k) x =
       Real.sqrt 2 * (((k + 1 : ℕ) : ℝ) * Real.pi) *
         Real.cos (((k + 1 : ℕ) : ℝ) * Real.pi * x) :=
   (hasDerivAt_dirichletSineMode k x).deriv
 
-/-- Pointwise second derivative eigenmode identity for `TauCeti.PDE.dirichletSineMode k`. -/
+/-- Pointwise second derivative eigenmode identity for
+`PaperLib.PDE.ViscousBurgers.dirichletSineMode k`. -/
 theorem hasDerivAt_deriv_dirichletSineMode (k : ℕ) (x : ℝ) :
     HasDerivAt (deriv (dirichletSineMode k))
       (-((((k + 1 : ℕ) : ℝ) * Real.pi) ^ 2) * dirichletSineMode k x) x := by
@@ -693,12 +767,12 @@ theorem hasDerivAt_deriv_dirichletSineMode (k : ℕ) (x : ℝ) :
         Real.cos (((k + 1 : ℕ) : ℝ) * Real.pi * y) :=
     funext fun y ↦ deriv_dirichletSineMode k y
   rw [heq]
-  exact ((hasDerivAt_cos_freq (((k + 1 : ℕ) : ℝ) * Real.pi) x).const_mul
+  exact ((TauCeti.PDE.hasDerivAt_cos_freq (((k + 1 : ℕ) : ℝ) * Real.pi) x).const_mul
     (Real.sqrt 2 * (((k + 1 : ℕ) : ℝ) * Real.pi))).congr_deriv
     (by rw [dirichletSineMode_apply]; ring)
 
 /-- Eigenmode equation $\varphi_k''(x) = -((k + 1)\pi)^2 \varphi_k(x)$ for
-`TauCeti.PDE.dirichletSineMode k`. -/
+`PaperLib.PDE.ViscousBurgers.dirichletSineMode k`. -/
 theorem deriv_deriv_dirichletSineMode (k : ℕ) (x : ℝ) :
     deriv (deriv (dirichletSineMode k)) x =
       -((((k + 1 : ℕ) : ℝ) * Real.pi) ^ 2) * dirichletSineMode k x :=
@@ -760,61 +834,6 @@ theorem integral_deriv_dirichletSineMode_mul (m i : ℕ) :
     intervalIntegral.integral_const_mul, integral_dirichletSineMode_mul m i] at hftc
   rw [sub_eq_zero.mp hftc]
   split_ifs <;> ring
-
-/-- Convective three-factor integration by parts on $[0, 1]$: for $C^1([0, 1])$ functions $u, v, w$
-whose triple product vanishes at $0$ and $1$,
-$$\int_0^1 u' v w + \int_0^1 u v' w + \int_0^1 u v w' = 0.$$ -/
-theorem integral_convective_ibp {u v w : ℝ → ℝ}
-    (hu : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ u x)
-    (hv : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ v x)
-    (hw : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ w x)
-    (hdu : ContinuousOn (deriv u) (Set.Icc 0 1))
-    (hdv : ContinuousOn (deriv v) (Set.Icc 0 1))
-    (hdw : ContinuousOn (deriv w) (Set.Icc 0 1))
-    (h0 : u 0 * v 0 * w 0 = 0) (h1 : u 1 * v 1 * w 1 = 0) :
-    (∫ x in (0 : ℝ)..1, deriv u x * v x * w x) +
-      (∫ x in (0 : ℝ)..1, u x * deriv v x * w x) +
-      (∫ x in (0 : ℝ)..1, u x * v x * deriv w x) = 0 := by
-  have hu_c : ContinuousOn u (Set.Icc 0 1) := fun x hx ↦ (hu x hx).continuousAt.continuousWithinAt
-  have hv_c : ContinuousOn v (Set.Icc 0 1) := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
-  have hw_c : ContinuousOn w (Set.Icc 0 1) := fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt
-  have hi1 : IntervalIntegrable (fun x ↦ deriv u x * v x * w x) MeasureTheory.volume 0 1 :=
-    ((hdu.mul hv_c).mul hw_c).intervalIntegrable_of_Icc zero_le_one
-  have hi2 : IntervalIntegrable (fun x ↦ u x * deriv v x * w x) MeasureTheory.volume 0 1 :=
-    ((hu_c.mul hdv).mul hw_c).intervalIntegrable_of_Icc zero_le_one
-  have hi3 : IntervalIntegrable (fun x ↦ u x * v x * deriv w x) MeasureTheory.volume 0 1 :=
-    ((hu_c.mul hv_c).mul hdw).intervalIntegrable_of_Icc zero_le_one
-  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun y ↦ u y * v y * w y)
-        (deriv u x * v x * w x + u x * deriv v x * w x + u x * v x * deriv w x) x := by
-    intro x hx
-    rw [Set.uIcc_of_le zero_le_one] at hx
-    exact (((hu x hx).hasDerivAt.mul (hv x hx).hasDerivAt).mul (hw x hx).hasDerivAt).congr_deriv
-      (by simp only [Pi.mul_apply]; ring)
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv ((hi1.add hi2).add hi3)
-  rw [h1, h0, sub_self, intervalIntegral.integral_add (hi1.add hi2) hi3,
-    intervalIntegral.integral_add hi1 hi2] at hftc
-  exact hftc
-
-/-- Convective energy self-cancellation on $C^1([0, 1])$ Dirichlet fields: if $u$ is differentiable
-on $[0, 1]$ with continuous derivative on $[0, 1]$ and $u(0) = u(1) = 0$, then
-$\int_0^1 u(x) u'(x) u(x)\,dx = 0$. -/
-theorem integral_mul_deriv_self_eq_zero {u : ℝ → ℝ}
-    (hu : ∀ x ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ u x)
-    (hcont : ContinuousOn (deriv u) (Set.Icc 0 1))
-    (h0 : u 0 = 0) (h1 : u 1 = 0) :
-    ∫ x in (0 : ℝ)..1, u x * deriv u x * u x = 0 := by
-  have hu_c : ContinuousOn u (Set.Icc 0 1) := fun x hx ↦ (hu x hx).continuousAt.continuousWithinAt
-  have hint : IntervalIntegrable (fun x ↦ u x * deriv u x * u x) MeasureTheory.volume 0 1 :=
-    ((hu_c.mul hcont).mul hu_c).intervalIntegrable_of_Icc zero_le_one
-  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun y ↦ (u y) ^ 3 / 3) (u x * deriv u x * u x) x := by
-    intro x hx
-    rw [Set.uIcc_of_le zero_le_one] at hx
-    exact (((hu x hx).hasDerivAt.pow 3).div_const (3 : ℝ)).congr_deriv (by ring)
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
-  rw [h1, h0] at hftc
-  simpa using hftc
 
 private lemma integral_cos_int_mul_pi (k : ℤ) :
     ∫ x in (0 : ℝ)..1, Real.cos ((k : ℝ) * Real.pi * x) = if k = 0 then 1 else 0 := by
@@ -941,4 +960,4 @@ theorem integral_dirichletSineMode_zero_mul_deriv_one_mul_zero_ne_zero :
 
 end DirichletSineModes
 
-end TauCeti.PDE
+end PaperLib.PDE.ViscousBurgers

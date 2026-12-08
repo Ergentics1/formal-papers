@@ -818,12 +818,15 @@ end GeneralQuasiNorm
 section MetricWitnesses
 
 /-- Euclidean space `Multiplicative (Fin d → ℝ)` carries the standard Euclidean quasi-norm
-$x \mapsto \|x\|_2$. -/
+$x \mapsto \|x\|_2 = \sqrt{\sum_{i=1}^d x_i^2}$. -/
 instance instIsQuasiNormEuclidean (d : ℕ) :
-    IsQuasiNorm (fun x : Multiplicative (Fin d → ℝ) ↦ ‖Multiplicative.toAdd x‖) where
-  continuous_norm := continuous_norm.comp continuous_id
+    IsQuasiNorm (fun x : Multiplicative (Fin d → ℝ) ↦
+      ‖WithLp.toLp 2 (Multiplicative.toAdd x)‖) where
+  continuous_norm :=
+    continuous_norm.comp ((PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).comp continuous_id)
   nonneg _ := norm_nonneg _
-  norm_inv x := norm_neg (Multiplicative.toAdd x)
+  norm_inv x := by
+    rw [toAdd_inv, WithLp.toLp_neg, norm_neg]
   norm_dilation {r} hr x := by
     have heq : Multiplicative.toAdd (dilation r x) = r • Multiplicative.toAdd x := by
       ext i
@@ -831,8 +834,10 @@ instance instIsQuasiNormEuclidean (d : ℕ) :
         ((multiplicativePiCoords d).symm fun j ↦ r ^ (1 : ℝ) * multiplicativePiCoords d x j) i =
         r * Multiplicative.toAdd x i
       simp [Real.rpow_one]
-    rw [heq, norm_smul, Real.norm_of_nonneg hr.le]
-  eq_zero_iff {x} := norm_eq_zero
+    rw [heq, WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hr.le]
+  eq_zero_iff {x} := by
+    rw [norm_eq_zero, WithLp.toLp_eq_zero]
+    rfl
 
 /-- The real Heisenberg group `TauCeti.HeisenbergGroup ℝ` carries the Korányi–Cygan homogeneous
 quasi-norm `TauCeti.HeisenbergGroup.koranyiNorm`. -/
@@ -856,17 +861,19 @@ instance instIsQuasiNormKoranyiNorm :
   eq_zero_iff := TauCeti.HeisenbergGroup.koranyiNorm_eq_zero_iff
 
 /-- For every $d \ge 1$ and every basepoint $a$, `Multiplicative (Fin d → ℝ)` with Euclidean
-distance admits a metric-measure polar decomposition at $a$ with Jacobian $r^{d - 1}$. -/
+distance $d(x, y) = \|y - x\|_2$ admits a metric-measure polar decomposition at $a$ with Jacobian
+$r^{d - 1}$. -/
 theorem hasPolarDecompositionAt_euclidean {d : ℕ} (hd : 0 < d)
     (a : Multiplicative (Fin d → ℝ)) :
-    let N : Multiplicative (Fin d → ℝ) → ℝ := fun x ↦ ‖Multiplicative.toAdd x‖
+    let N : Multiplicative (Fin d → ℝ) → ℝ :=
+      fun x ↦ ‖WithLp.toLp 2 (Multiplicative.toAdd x)‖
     HasPolarDecompositionAt (haarMeasure (Multiplicative (Fin d → ℝ)))
       (fun x y ↦ N (x⁻¹ * y)) a
       (Measure.comap Subtype.val (unitSphereMeasure N))
       (fun r (ω : unitSphere N) ↦ a * dilation r ω.1) (fun r _ ↦ r ^ (d - 1 : ℝ)) := by
   have : Nontrivial (Multiplicative (Fin d → ℝ)) := nontrivial_multiplicative_pi hd
   simpa using hasPolarDecompositionAt_of_isQuasiNorm
-    (fun x : Multiplicative (Fin d → ℝ) ↦ ‖Multiplicative.toAdd x‖) a
+    (fun x : Multiplicative (Fin d → ℝ) ↦ ‖WithLp.toLp 2 (Multiplicative.toAdd x)‖) a
 
 /-- On the real Heisenberg group `TauCeti.HeisenbergGroup ℝ` ($Q = 4$), the Korányi–Cygan gauge
 admits a metric-measure polar decomposition at every basepoint $a$ with Jacobian $r^3$. -/

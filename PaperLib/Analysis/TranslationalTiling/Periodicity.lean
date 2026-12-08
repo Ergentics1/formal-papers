@@ -3,11 +3,10 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import PaperLib.Analysis.RadonTransform.PaleyWiener
 
 import PaperLib.Topology.Instances.Real
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # Periodic Sets, Kronecker Commensurability, Finite Local Complexity, and Fourier Zeros
@@ -46,7 +45,7 @@ supported `L¹` functions via entire Fourier--Laplace extension and `L¹` Fourie
 noncomputable section
 
 open Filter Metric Set
-open scoped ContDiff FourierTransform Pointwise RealInnerProductSpace SchwartzMap Topology
+open scoped FourierTransform Pointwise Topology
 
 namespace MeasureTheory
 
@@ -785,30 +784,6 @@ theorem differentiable_complexFourierIntegral {φ : ℝ → ℂ} (hφ : Integrab
 theorem analyticOnNhd_complexFourierIntegral {φ : ℝ → ℂ} (hφ : Integrable φ volume)
     (hsupp : HasCompactSupport φ) : AnalyticOnNhd ℂ (complexFourierIntegral φ) Set.univ :=
   (differentiable_complexFourierIntegral hφ hsupp).differentiableOn.analyticOnNhd isOpen_univ
-
-/-- **`L¹` Fourier uniqueness on `ℝ`.** Integrable `φ` with `𝓕 φ = 0` satisfies `φ =ᵐ[volume] 0`. -/
-theorem ae_eq_zero_of_integrable_of_fourier_eq_zero {φ : ℝ → ℂ} (hφ : Integrable φ volume)
-    (hzero : ∀ ξ : ℝ, 𝓕 φ ξ = 0) : φ =ᵐ[volume] 0 := by
-  refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hφ.locallyIntegrable fun ψ₀ hsm hcpt ↦ ?_
-  let ψ : 𝓢(ℝ, ℂ) := (hcpt.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hsm); let η : 𝓢(ℝ, ℂ) := 𝓕⁻ ψ
-  have hη_fourier (x : ℝ) : 𝓕 (η : ℝ → ℂ) x = (ψ₀ x : ℂ) := by
-    have h1 : 𝓕 (𝓕⁻ (ψ : ℝ → ℂ)) = (ψ : ℝ → ℂ) :=
-      ψ.continuous.fourier_fourierInv_eq (ψ.integrable (μ := volume))
-        (by rw [← SchwartzMap.fourier_coe]; exact (𝓕 ψ).integrable (μ := volume))
-    rw [SchwartzMap.fourierInv_coe ψ, congrFun h1 x]; rfl
-  have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := innerₗ ℝ)
-    Real.continuous_fourierChar continuous_inner (η.integrable (μ := volume)) hφ
-  have hR (ξ : ℝ) : VectorFourier.fourierIntegral 𝐞 volume (innerₗ ℝ).flip φ ξ = 𝓕 φ ξ := by
-    rw [Real.fourier_eq, VectorFourier.fourierIntegral]
-    congr 1 with x; simp [innerₗ, innerₛₗ_apply_apply ℝ, mul_comm]
-  have hlhs : (∫ x : ℝ, ψ₀ x • φ x) =
-      ∫ x : ℝ, VectorFourier.fourierIntegral 𝐞 volume (innerₗ ℝ) (η : ℝ → ℂ) x • φ x :=
-    integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
-      dsimp only; change ψ₀ x • φ x = 𝓕 (η : ℝ → ℂ) x • φ x; rw [hη_fourier x, Complex.coe_smul])
-  rw [hlhs, hflip, show (fun ξ : ℝ ↦
-      η ξ • VectorFourier.fourierIntegral 𝐞 volume (innerₗ ℝ).flip φ ξ) = fun _ ↦ (0 : ℂ)
-    from funext fun ξ ↦ by rw [hR ξ, hzero ξ, smul_zero], integral_zero]
 
 /-- If `φ : ℝ → ℂ` is integrable and not a.e. zero, `𝓕 φ` does not vanish identically on `ℝ`. -/
 theorem exists_fourier_ne_zero_of_integrable {φ : ℝ → ℂ} (hφ : Integrable φ volume)

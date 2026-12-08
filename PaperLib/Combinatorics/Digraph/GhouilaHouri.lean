@@ -137,7 +137,7 @@ private lemma exists_directedPath_to_set_of_reflTransGen {V : Type*} {D : Digrap
   obtain ⟨v, hvS, Q, hQ, hQt⟩ :=
     exists_directedPath_from_set_of_reflTransGen S hv₀ hu (reflTransGen_reverse_iff.mpr h)
   refine ⟨v, hvS, Q.reverse, ⟨⟨by simp [hQ.1.ne_nil], List.nodup_reverse.mpr hQ.1.nodup,
-    List.isChain_reverse.mpr (hQ.1.isChain.imp fun _ _ hadj ↦ (reverse_adj D _ _).mp hadj)⟩,
+    List.isChain_reverse.mpr (hQ.1.isChain.imp fun _ _ hadj ↦ reverse_adj.mp hadj)⟩,
     by rw [List.head?_reverse, hQ.2.2], by rw [List.getLast?_reverse, hQ.2.1]⟩, fun w hw ↦ ?_⟩
   rw [List.dropLast_reverse, List.mem_reverse] at hw; exact hQt w hw
 

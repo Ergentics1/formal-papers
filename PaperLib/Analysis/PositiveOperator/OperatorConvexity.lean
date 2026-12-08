@@ -16,16 +16,14 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Operator Convexity, Convex-Combination Norm Bounds, and Operator Young Inequalities
 
-This module develops operator convexity and antitonicity of real powers in $C^*$-algebras,
+This module develops operator convexity of real powers in $C^*$-algebras,
 Aujla–Silva convex-combination norm inequalities for monotone convex functions in the continuous
 functional calculus, and Hirzallah–Kittaneh operator Young norm inequalities:
 
-1. **Operator convexity and antitonicity of fractional powers (`namespace CFC`)**:
-   - `CFC.convexOn_nnrpow_of_mem_Icc_one_two` and `CFC.convexOn_rpow_of_mem_Icc_one_two`:
+1. **Operator convexity of fractional powers (`namespace CFC`)**:
+   - `CFC.convexOn_nnrpow_of_mem_Icc_one_two`:
      $a \mapsto a^p$ is operator convex on $\{a \in A \mid 0 \le a\}$ for $p \in [1, 2]$, proved
      via the Löwner integral representation over resolvent kernels $(t + a)^{-1}$.
-   - `CFC.antitoneOn_rpow_of_mem_Icc_neg_one_zero`: $a \mapsto a^p$ is operator antitone on
-     $\{a \in A \mid \mathrm{IsStrictlyPositive}\,a\}$ for $p \in [-1, 0]$.
 2. **Aujla–Silva convex-combination norm bounds (`CStarAlgebra`, `ContinuousLinearMap`)**:
    - `CStarAlgebra.norm_cfc_of_monotoneOn` and `ContinuousLinearMap.norm_cfc_of_monotoneOn`:
      $\|\mathrm{cfc}\,f\,a\| = f(\|a\|)$ for continuous nonnegative nondecreasing $f$ on
@@ -56,8 +54,6 @@ functional calculus, and Hirzallah–Kittaneh operator Young norm inequalities:
 ## Main declarations
 
 * `CFC.convexOn_nnrpow_of_mem_Icc_one_two`
-* `CFC.convexOn_rpow_of_mem_Icc_one_two`
-* `CFC.antitoneOn_rpow_of_mem_Icc_neg_one_zero`
 * `CStarAlgebra.norm_cfc_of_monotoneOn`
 * `CStarAlgebra.norm_cfc_weightedAdd_le`
 * `CStarAlgebra.norm_cfc_sub_le_norm_cfc_add`
@@ -80,7 +76,7 @@ public section
 open Filter Topology
 open scoped InnerProduct InnerProductSpace NNReal CStarAlgebra
 
-/-! ### 1. Operator Convexity ($p \in [1, 2]$) and Antitonicity ($p \in [-1, 0]$) -/
+/-! ### 1. Operator Convexity ($p \in [1, 2]$) -/
 
 namespace CFC
 
@@ -173,21 +169,6 @@ private theorem convexOn_rpow_of_mem_Icc_one_two {A : Type*} [CStarAlgebra A] [P
   exact (convexOn_nnrpow_of_mem_Icc_one_two (A := A) (p := q)
     (by exact_mod_cast hp.1) (by exact_mod_cast hp.2)).congr
     fun _ _ ↦ nnrpow_eq_rpow (by exact_mod_cast zero_lt_one.trans_le hp.1)
-
-/-- **Operator antitonicity of `a ↦ a ^ p` for `p ∈ [-1, 0]`**: in any unital $C^*$-algebra,
-if `a ≤ b` and `IsStrictlyPositive a`, then `b ^ p ≤ a ^ p` whenever `-1 ≤ p ≤ 0`. -/
-private
-theorem antitoneOn_rpow_of_mem_Icc_neg_one_zero {A : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] {p : ℝ} (hp : p ∈ Set.Icc (-1 : ℝ) 0) :
-    AntitoneOn (fun a : A ↦ a ^ p) {a : A | IsStrictlyPositive a} := by
-  intro a (ha : IsStrictlyPositive a) b (hb : IsStrictlyPositive b) hab
-  have hle_pos := rpow_le_rpow (⟨neg_nonneg.mpr hp.2, by linarith [hp.1]⟩ : -p ∈ Set.Icc 0 1) hab
-  have ha_sp : IsStrictlyPositive (a ^ (-p)) := IsStrictlyPositive.rpow a (-p) ha
-  have hb_sp : IsStrictlyPositive (b ^ (-p)) := IsStrictlyPositive.rpow b (-p) hb
-  have hinv := CStarAlgebra.ringInverse_le_ringInverse hle_pos ha_sp
-  rw [inverse_eq_rpow_neg_one hb_sp, inverse_eq_rpow_neg_one ha_sp,
-    rpow_rpow b (-p) (-1) hb, rpow_rpow a (-p) (-1) ha, mul_neg_one] at hinv
-  simpa only [neg_neg] using hinv
 
 end OperatorConvexity
 

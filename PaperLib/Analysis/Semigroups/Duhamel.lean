@@ -20,11 +20,11 @@ normed space `X`, Duhamel's variation-of-constants formula, and bounded-perturba
   space under continuous forcing on `[0, ∞)`.
 * `TauCeti.Semigroups.IsInhomogeneousClassicalSolution.isInhomogeneousMildSolution`: classical
   solutions for closed operators under continuous forcing are mild solutions.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.duhamel`: Duhamel's variation-of-constants
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.duhamelFlow`: Duhamel's variation-of-constants
   operator `t ↦ S(t) x + ∫ s in (0, t], S(t - s) f(s)`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.duhamel_add_right`: evolution cocycle identity.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.continuousOn_duhamel`: continuity on `[0, ∞)`.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_duhamel_le`: exponential growth bound.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_duhamelFlow_le`: exponential growth bound.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isInhomogeneousMildSolution_duhamel`: existence
   of inhomogeneous mild solutions via Duhamel's formula.
 * `TauCeti.Semigroups.isInhomogeneousMildSolution_iff_eqOn_duhamel`: characterization of
@@ -401,61 +401,65 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- Duhamel's variation-of-constants formula for a strongly continuous semigroup `S`, forcing
 `f : ℝ → X`, and initial state `x : X`:
-`S.duhamel f x t = S.realOperator t x + ∫ s in (0, t], S.realOperator (t - s) (f s)`. -/
-noncomputable def duhamel (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) (t : ℝ) : X :=
+`S.duhamelFlow f x t = S.realOperator t x + ∫ s in (0, t], S.realOperator (t - s) (f s)`. -/
+noncomputable def duhamelFlow (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) (t : ℝ) : X :=
   S.realOperator t x + ∫ s in Set.Ioc 0 t, S.realOperator (t - s) (f s)
 
-/-- Function-level unfolding of `StronglyContinuousSemigroup.duhamel`. -/
-theorem duhamel_def (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) : S.duhamel f x =
-    fun t ↦ S.realOperator t x + ∫ s in Set.Ioc 0 t, S.realOperator (t - s) (f s) := by
-  ext t; rw [duhamel]
+/-- Function-level unfolding of `StronglyContinuousSemigroup.duhamelFlow`. -/
+theorem duhamelFlow_def (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) :
+    S.duhamelFlow f x =
+      fun t ↦ S.realOperator t x + ∫ s in Set.Ioc 0 t, S.realOperator (t - s) (f s) := by
+  ext t; rw [duhamelFlow]
 
-/-- Pointwise evaluation of `StronglyContinuousSemigroup.duhamel`. -/
+/-- Pointwise evaluation of `StronglyContinuousSemigroup.duhamelFlow`. -/
 @[simp, grind =]
 theorem duhamel_apply (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) (t : ℝ) :
-    S.duhamel f x t = S.realOperator t x + ∫ s in Set.Ioc 0 t, S.realOperator (t - s) (f s) := by
-  rw [duhamel]
+    S.duhamelFlow f x t =
+      S.realOperator t x + ∫ s in Set.Ioc 0 t, S.realOperator (t - s) (f s) := by
+  rw [duhamelFlow]
 
 /-- At time `0`, Duhamel's operator evaluates to the initial state `x`. -/
 theorem duhamel_zero_right (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) :
-    S.duhamel f x 0 = x := by simp [duhamel_apply]
+    S.duhamelFlow f x 0 = x := by simp [duhamel_apply]
 
 /-- For nonpositive time `t ≤ 0`, Duhamel's operator equals the initial state `x`. -/
-theorem duhamel_of_nonpos (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) {t : ℝ}
-    (ht : t ≤ 0) : S.duhamel f x t = x := by
+theorem duhamelFlow_of_nonpos (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) {t : ℝ}
+    (ht : t ≤ 0) : S.duhamelFlow f x t = x := by
   rw [duhamel_apply, S.realOperator_of_nonpos_apply ht, Set.Ioc_eq_empty (not_lt.mpr ht),
     setIntegral_empty, add_zero]
 
 /-- With zero forcing, Duhamel's operator reduces to the homogeneous orbit `S.realOperator t x`. -/
 theorem duhamel_zero_forcing (S : StronglyContinuousSemigroup X) (x : X) (t : ℝ) :
-    S.duhamel 0 x t = S.realOperator t x := by simp [duhamel_apply]
+    S.duhamelFlow 0 x t = S.realOperator t x := by simp [duhamel_apply]
 
 /-- With zero forcing and zero initial state, Duhamel's operator vanishes identically. -/
 theorem duhamel_zero_zero (S : StronglyContinuousSemigroup X) (t : ℝ) :
-    S.duhamel 0 0 t = 0 := by simp [duhamel_apply]
+    S.duhamelFlow 0 0 t = 0 := by simp [duhamel_apply]
 
-/-- Decomposition of `S.duhamel f x t` into homogeneous orbit plus zero-state forced response. -/
+/-- Decomposition of `S.duhamelFlow f x t` into homogeneous orbit plus zero-state forced
+response. -/
 theorem duhamel_eq_realOperator_add_duhamel_zero (S : StronglyContinuousSemigroup X) (f : ℝ → X)
-    (x : X) (t : ℝ) : S.duhamel f x t = S.realOperator t x + S.duhamel f 0 t := by
+    (x : X) (t : ℝ) : S.duhamelFlow f x t = S.realOperator t x + S.duhamelFlow f 0 t := by
   simp [duhamel_apply]
 
-/-- Interval-integral form of `S.duhamel f x t` at nonnegative time `0 ≤ t`. -/
+/-- Interval-integral form of `S.duhamelFlow f x t` at nonnegative time `0 ≤ t`. -/
 theorem duhamel_eq_add_intervalIntegral (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X)
     {t : ℝ} (ht : 0 ≤ t) :
-    S.duhamel f x t = S.realOperator t x + ∫ s in (0 : ℝ)..t, S.realOperator (t - s) (f s) := by
+    S.duhamelFlow f x t =
+      S.realOperator t x + ∫ s in (0 : ℝ)..t, S.realOperator (t - s) (f s) := by
   rw [duhamel_apply, intervalIntegral.integral_of_le ht]
 
 /-- Real scalar homogeneity of Duhamel's operator jointly in forcing and initial state. -/
-theorem duhamel_smul (S : StronglyContinuousSemigroup X) (c : ℝ) (f : ℝ → X) (x : X) (t : ℝ) :
-    S.duhamel (c • f) (c • x) t = c • S.duhamel f x t := by
+theorem duhamelFlow_smul (S : StronglyContinuousSemigroup X) (c : ℝ) (f : ℝ → X) (x : X) (t : ℝ) :
+    S.duhamelFlow (c • f) (c • x) t = c • S.duhamelFlow f x t := by
   rw [duhamel_apply, duhamel_apply, map_smul, smul_add]; congr 1
   simp only [Pi.smul_apply, map_smul]
   exact integral_smul c fun s ↦ S.realOperator (t - s) (f s)
 
 /-- Negating both forcing and initial state negates Duhamel's operator. -/
-theorem duhamel_neg (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) (t : ℝ) :
-    S.duhamel (-f) (-x) t = -S.duhamel f x t := by
-  simpa only [neg_one_smul] using S.duhamel_smul (-1 : ℝ) f x t
+theorem duhamelFlow_neg (S : StronglyContinuousSemigroup X) (f : ℝ → X) (x : X) (t : ℝ) :
+    S.duhamelFlow (-f) (-x) t = -S.duhamelFlow f x t := by
+  simpa only [neg_one_smul] using S.duhamelFlow_smul (-1 : ℝ) f x t
 
 end DuhamelAlgebra
 
@@ -470,9 +474,9 @@ private lemma continuousOn_convolution_integrand (S : StronglyContinuousSemigrou
     (hf.mono Icc_subset_Ici_self)
 
 /-- Additivity of Duhamel's operator on a Banach space for forcing terms continuous on `[0, ∞)`. -/
-theorem duhamel_add (S : StronglyContinuousSemigroup X) {f g : ℝ → X}
+theorem duhamelFlow_add (S : StronglyContinuousSemigroup X) {f g : ℝ → X}
     (hf : ContinuousOn f (Set.Ici 0)) (hg : ContinuousOn g (Set.Ici 0)) (x y : X) (t : ℝ) :
-    S.duhamel (f + g) (x + y) t = S.duhamel f x t + S.duhamel g y t := by
+    S.duhamelFlow (f + g) (x + y) t = S.duhamelFlow f x t + S.duhamelFlow g y t := by
   have hf_int := integrableOn_Ioc_of_continuousOn t (S.continuousOn_convolution_integrand hf t)
   have hg_int := integrableOn_Ioc_of_continuousOn t (S.continuousOn_convolution_integrand hg t)
   rw [duhamel_apply, duhamel_apply, duhamel_apply, ContinuousLinearMap.map_add]
@@ -484,17 +488,17 @@ theorem duhamel_add (S : StronglyContinuousSemigroup X) {f g : ℝ → X}
   rw [hint]; abel
 
 /-- Subtractivity of Duhamel's operator on a Banach space for forcing continuous on `[0, ∞)`. -/
-theorem duhamel_sub (S : StronglyContinuousSemigroup X) {f g : ℝ → X}
+theorem duhamelFlow_sub (S : StronglyContinuousSemigroup X) {f g : ℝ → X}
     (hf : ContinuousOn f (Set.Ici 0)) (hg : ContinuousOn g (Set.Ici 0)) (x y : X) (t : ℝ) :
-    S.duhamel (f - g) (x - y) t = S.duhamel f x t - S.duhamel g y t := by
-  simpa only [sub_eq_add_neg, S.duhamel_neg] using S.duhamel_add hf hg.neg x (-y) t
+    S.duhamelFlow (f - g) (x - y) t = S.duhamelFlow f x t - S.duhamelFlow g y t := by
+  simpa only [sub_eq_add_neg, S.duhamelFlow_neg] using S.duhamelFlow_add hf hg.neg x (-y) t
 
 /-- Cocycle (semiflow) evolution law for the Duhamel operator on a Banach space under continuous
-forcing on `[0, ∞)`: evolving by `t + h` for `0 ≤ t`, `0 ≤ h` equals evolving from `S.duhamel f x t`
-over time `h` under shifted forcing `s ↦ f (t + s)`. -/
+forcing on `[0, ∞)`: evolving by `t + h` for `0 ≤ t`, `0 ≤ h` equals evolving from
+`S.duhamelFlow f x t` over time `h` under shifted forcing `s ↦ f (t + s)`. -/
 theorem duhamel_add_right (S : StronglyContinuousSemigroup X) {f : ℝ → X}
     (hf : ContinuousOn f (Set.Ici 0)) (x : X) {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) :
-    S.duhamel f x (t + h) = S.realOperator h (S.duhamel f x t) +
+    S.duhamelFlow f x (t + h) = S.realOperator h (S.duhamelFlow f x t) +
       ∫ s in Set.Ioc 0 h, S.realOperator (h - s) (f (t + s)) := by
   have hth : 0 ≤ t + h := add_nonneg ht hh
   have h_iiv_full :
@@ -527,16 +531,17 @@ theorem duhamel_add_right (S : StronglyContinuousSemigroup X) {f : ℝ → X}
     rw [hts]
   rw [hpush, hshift, add_assoc]
 
-/-- Semiflow form of the cocycle law: `S.duhamel f x (t + h)` via time-shifted forcing. -/
+/-- Semiflow form of the cocycle law: `S.duhamelFlow f x (t + h)` via time-shifted forcing. -/
 theorem duhamel_add_eq_duhamel_shift (S : StronglyContinuousSemigroup X) {f : ℝ → X}
     (hf : ContinuousOn f (Set.Ici 0)) (x : X) {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) :
-    S.duhamel f x (t + h) = S.duhamel (fun s ↦ f (t + s)) (S.duhamel f x t) h :=
+    S.duhamelFlow f x (t + h) = S.duhamelFlow (fun s ↦ f (t + s)) (S.duhamelFlow f x t) h :=
   S.duhamel_add_right hf x ht hh
 
 /-- For continuous forcing `f` on `[0, ∞)` in a Banach space, the Duhamel trajectory
-`S.duhamel f x` is continuous on `[0, ∞)`. -/
+`S.duhamelFlow f x` is continuous on `[0, ∞)`. -/
 theorem continuousOn_duhamel (S : StronglyContinuousSemigroup X) {f : ℝ → X}
-    (hf : ContinuousOn f (Set.Ici 0)) (x : X) : ContinuousOn (S.duhamel f x) (Set.Ici 0) := by
+    (hf : ContinuousOn f (Set.Ici 0)) (x : X) :
+    ContinuousOn (S.duhamelFlow f x) (Set.Ici 0) := by
   refine (S.realOperator_continuousOn_Ici x).add (fun t₀ ht₀ ↦ ?_)
   set T : ℝ := t₀ + 1
   have h1T : (-1 : ℝ) ≤ T := by linarith [mem_Ici.mp ht₀]
@@ -579,9 +584,9 @@ theorem continuousOn_duhamel (S : StronglyContinuousSemigroup X) {f : ℝ → X}
 
 /-- Quantitative exponential growth estimate for the Duhamel trajectory under a semigroup growth
 bound `(ω, M)` and continuous forcing `f` on `[0, ∞)`. -/
-theorem norm_duhamel_le (S : StronglyContinuousSemigroup X) {ω M : ℝ}
+theorem norm_duhamelFlow_le (S : StronglyContinuousSemigroup X) {ω M : ℝ}
     (hb : S.HasGrowthBound ω M) {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0)) (x : X)
-    {t : ℝ} (ht : 0 ≤ t) : ‖S.duhamel f x t‖ ≤
+    {t : ℝ} (ht : 0 ≤ t) : ‖S.duhamelFlow f x t‖ ≤
       M * Real.exp (ω * t) * ‖x‖ + M * ∫ s in Set.Ioc 0 t, Real.exp (ω * (t - s)) * ‖f s‖ := by
   rw [duhamel_apply]
   have h1 : ‖S.realOperator t x‖ ≤ M * Real.exp (ω * t) * ‖x‖ :=
@@ -675,21 +680,21 @@ private lemma integral_duhamel_forcing_mem_domain (S : StronglyContinuousSemigro
       (hmap_int.trans (integral_sub hStf_int hf_int))⟩
 
 /-- For any continuous forcing `f : ℝ → X` on `[0, ∞)` and initial vector `x : X` in a Banach
-space, Duhamel's formula `S.duhamel f x` is an inhomogeneous mild solution for `S.generator`. -/
+space, Duhamel's formula `S.duhamelFlow f x` is an inhomogeneous mild solution for `S.generator`. -/
 theorem isInhomogeneousMildSolution_duhamel (S : StronglyContinuousSemigroup X) {f : ℝ → X}
     (hf : ContinuousOn f (Set.Ici 0)) (x : X) :
-    IsInhomogeneousMildSolution S.generator f x (S.duhamel f x) := by
-  have hzero : IsInhomogeneousMildSolution S.generator f 0 (S.duhamel f 0) := by
+    IsInhomogeneousMildSolution S.generator f x (S.duhamelFlow f x) := by
+  have hzero : IsInhomogeneousMildSolution S.generator f 0 (S.duhamelFlow f 0) := by
     refine ⟨inferInstance, hf, S.continuousOn_duhamel hf 0, S.duhamel_zero_right f 0, fun t _ ↦ ?_⟩
     obtain ⟨hut, hmap⟩ := S.integral_duhamel_forcing_mem_domain hf t
-    have heq : (∫ r in Ioc 0 t, S.duhamel f 0 r) =
+    have heq : (∫ r in Ioc 0 t, S.duhamelFlow f 0 r) =
         ∫ r in Ioc 0 t, ∫ s in Ioc 0 r, S.realOperator (r - s) (f s) :=
       setIntegral_congr_fun measurableSet_Ioc fun r _ ↦ by simp [duhamel_apply]
     refine ⟨heq.symm ▸ hut, ?_⟩
     calc S.generator ⟨_, heq.symm ▸ hut⟩
         = S.generator ⟨_, hut⟩ := congrArg S.generator (Subtype.ext heq)
       _ = (∫ s in Ioc 0 t, S.realOperator (t - s) (f s)) - ∫ s in Ioc 0 t, f s := hmap
-      _ = S.duhamel f 0 t - 0 - ∫ s in Ioc 0 t, f s := by simp [duhamel_apply]
+      _ = S.duhamelFlow f 0 t - 0 - ∫ s in Ioc 0 t, f s := by simp [duhamel_apply]
   have hsum := ((S.isMildSolution_realOperator x).isInhomogeneousMildSolution_zero).add hzero
   rw [zero_add, add_zero] at hsum
   exact hsum.congr (Set.eqOn_refl f _) fun t _ ↦
@@ -709,7 +714,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 at every nonnegative time. -/
 theorem IsInhomogeneousMildSolution.eq_duhamel {S : StronglyContinuousSemigroup X}
     {f : ℝ → X} {x : X} {u : ℝ → X} (hu : IsInhomogeneousMildSolution S.generator f x u)
-    {t : ℝ} (ht : 0 ≤ t) : u t = S.duhamel f x t := by
+    {t : ℝ} (ht : 0 ≤ t) : u t = S.duhamelFlow f x t := by
   have hdiff := hu.sub_same_forcing
     (S.isInhomogeneousMildSolution_duhamel hu.continuousOn_forcing x)
   rw [sub_self] at hdiff
@@ -724,11 +729,11 @@ theorem IsInhomogeneousMildSolution.unique {S : StronglyContinuousSemigroup X}
 
 /-- Exact characterization of inhomogeneous mild solutions for a semigroup generator under
 continuous forcing: `u` is an inhomogeneous mild solution if and only if `u` is continuous on
-`[0, ∞)` and agrees with `S.duhamel f x` on `[0, ∞)`. -/
+`[0, ∞)` and agrees with `S.duhamelFlow f x` on `[0, ∞)`. -/
 theorem isInhomogeneousMildSolution_iff_eqOn_duhamel {S : StronglyContinuousSemigroup X}
     {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0)) {x : X} {u : ℝ → X} :
     IsInhomogeneousMildSolution S.generator f x u ↔
-      ContinuousOn u (Set.Ici 0) ∧ Set.EqOn u (S.duhamel f x) (Set.Ici 0) :=
+      ContinuousOn u (Set.Ici 0) ∧ Set.EqOn u (S.duhamelFlow f x) (Set.Ici 0) :=
   ⟨fun hu ↦ ⟨hu.continuousOn, fun _ ht ↦ hu.eq_duhamel ht⟩,
     fun ⟨_, heq⟩ ↦ (S.isInhomogeneousMildSolution_duhamel hf x).congr (Set.eqOn_refl f _) heq.symm⟩
 
@@ -737,7 +742,7 @@ theorem isInhomogeneousMildSolution_iff_eqOn_duhamel {S : StronglyContinuousSemi
 theorem IsInhomogeneousClassicalSolution.eq_duhamel {S : StronglyContinuousSemigroup X}
     {f : ℝ → X} (hf : ContinuousOn f (Set.Ici 0)) {x : X} {u : ℝ → X}
     (hu : IsInhomogeneousClassicalSolution S.generator f x u) {t : ℝ} (ht : 0 ≤ t) :
-    u t = S.duhamel f x t :=
+    u t = S.duhamelFlow f x t :=
   (hu.isInhomogeneousMildSolution S.isClosed_generator hf).eq_duhamel ht
 
 /-- Inhomogeneous classical solutions for a semigroup generator with the same forcing and initial
@@ -751,7 +756,7 @@ theorem IsInhomogeneousClassicalSolution.unique {S : StronglyContinuousSemigroup
   simpa [Pi.sub_apply, sub_eq_zero] using hdiff.eq_realOperator ht
 
 /-- If `x ∈ S.domain`, `f` is continuous on `[0, ∞)`, and `f(s) ∈ S.domain` for all `s ≥ 0` with
-`s ↦ S.generator (f s)` continuous on `[0, ∞)`, then Duhamel's formula `S.duhamel f x` is a
+`s ↦ S.generator (f s)` continuous on `[0, ∞)`, then Duhamel's formula `S.duhamelFlow f x` is a
 classical solution of the inhomogeneous abstract Cauchy problem for `S.generator`. -/
 theorem StronglyContinuousSemigroup.isInhomogeneousClassicalSolution_duhamel
     (S : StronglyContinuousSemigroup X) {f : ℝ → X} {x : X}
@@ -759,37 +764,38 @@ theorem StronglyContinuousSemigroup.isInhomogeneousClassicalSolution_duhamel
     (hAf : ∃ g : ℝ → X, ContinuousOn g (Set.Ici 0) ∧
       ∀ s : ℝ, 0 ≤ s → ∃ hs : f s ∈ S.domain,
         S.generator ⟨f s, by rw [S.generator_domain]; exact hs⟩ = g s) :
-    IsInhomogeneousClassicalSolution S.generator f x (S.duhamel f x) := by
+    IsInhomogeneousClassicalSolution S.generator f x (S.duhamelFlow f x) := by
   obtain ⟨g, hg_cont, hg_eq⟩ := hAf
-  have hv_dom_eq : ∀ t : ℝ, 0 ≤ t → ∃ hvt : S.duhamel f 0 t ∈ S.generator.domain,
-      S.generator ⟨S.duhamel f 0 t, hvt⟩ = S.duhamel g 0 t := fun t _ ↦ by
+  have hv_dom_eq : ∀ t : ℝ, 0 ≤ t → ∃ hvt : S.duhamelFlow f 0 t ∈ S.generator.domain,
+      S.generator ⟨S.duhamelFlow f 0 t, hvt⟩ = S.duhamelFlow g 0 t := fun t _ ↦ by
     obtain ⟨hdom_int, hmap_int⟩ := closed_setIntegral_Ioc_mem_domain S.isClosed_generator
       (S.continuousOn_convolution_integrand hf t)
       (S.continuousOn_convolution_integrand hg_cont t) fun s hs ↦ by
         obtain ⟨hfs, hfgs⟩ := hg_eq s hs
         exact ⟨S.generator_domain.symm ▸ S.realOperator_mem_domain hfs,
           (S.realOperator_generator_map ⟨f s, hfs⟩).trans (congrArg (S.realOperator (t - s)) hfgs)⟩
-    have hdu_f : ∫ s in Ioc 0 t, S.realOperator (t - s) (f s) = S.duhamel f 0 t := by simp
-    have hdu_g : ∫ s in Ioc 0 t, S.realOperator (t - s) (g s) = S.duhamel g 0 t := by simp
+    have hdu_f : ∫ s in Ioc 0 t, S.realOperator (t - s) (f s) = S.duhamelFlow f 0 t := by simp
+    have hdu_g : ∫ s in Ioc 0 t, S.realOperator (t - s) (g s) = S.duhamelFlow g 0 t := by simp
     exact ⟨hdu_f ▸ hdom_int,
       (congrArg S.generator (Subtype.ext hdu_f.symm)).trans (hmap_int.trans hdu_g)⟩
   have hmild_f := S.isInhomogeneousMildSolution_duhamel hf 0
   have hint_eq : ∀ t : ℝ, 0 ≤ t →
-      S.duhamel f 0 t = ∫ s in (0 : ℝ)..t, (S.duhamel g 0 s + f s) := fun t ht ↦ by
+      S.duhamelFlow f 0 t = ∫ s in (0 : ℝ)..t, (S.duhamelFlow g 0 s + f s) := fun t ht ↦ by
     obtain ⟨_, hmap_int⟩ := closed_setIntegral_Ioc_mem_domain (t := t) S.isClosed_generator
       ((S.continuousOn_duhamel hf 0).mono Icc_subset_Ici_self)
       ((S.continuousOn_duhamel hg_cont 0).mono Icc_subset_Ici_self) hv_dom_eq
-    have h1 : S.generator ⟨∫ s in Ioc 0 t, S.duhamel f 0 s, hmild_f.integral_mem_domain ht⟩ =
-        S.duhamel f 0 t - ∫ s in Ioc 0 t, f s := by
+    have h1 : S.generator ⟨∫ s in Ioc 0 t, S.duhamelFlow f 0 s, hmild_f.integral_mem_domain ht⟩ =
+        S.duhamelFlow f 0 t - ∫ s in Ioc 0 t, f s := by
       simpa only [sub_zero] using hmild_f.map_integral_eq ht
-    have h2 : S.generator ⟨∫ s in Ioc 0 t, S.duhamel f 0 s, hmild_f.integral_mem_domain ht⟩ =
-        ∫ s in Ioc 0 t, S.duhamel g 0 s := (congrArg S.generator (Subtype.ext rfl)).trans hmap_int
+    have h2 : S.generator ⟨∫ s in Ioc 0 t, S.duhamelFlow f 0 s, hmild_f.integral_mem_domain ht⟩ =
+        ∫ s in Ioc 0 t, S.duhamelFlow g 0 s := (congrArg S.generator (Subtype.ext rfl)).trans
+      hmap_int
     rw [intervalIntegral.integral_of_le ht,
       integral_add (integrableOn_Ioc_of_continuousOn_Ici (S.continuousOn_duhamel hg_cont 0) t)
         (integrableOn_Ioc_of_continuousOn_Ici hf t)]
     exact eq_add_of_sub_eq (h1.symm.trans h2)
-  have hv_class : IsInhomogeneousClassicalSolution S.generator f 0 (S.duhamel f 0) := by
-    let w' : ℝ → X := fun s ↦ S.duhamel g 0 s + f s
+  have hv_class : IsInhomogeneousClassicalSolution S.generator f 0 (S.duhamelFlow f 0) := by
+    let w' : ℝ → X := fun s ↦ S.duhamelFlow g 0 s + f s
     have hw'_cont : ContinuousOn w' (Ici 0) := (S.continuousOn_duhamel hg_cont 0).add hf
     refine ⟨S.duhamel_zero_right f 0, w', hw'_cont, fun t ht ↦ ?_⟩
     obtain ⟨hvt, hveq⟩ := hv_dom_eq t ht
@@ -823,10 +829,11 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 
 /-- If `S` and `T` are strongly continuous semigroups on a Banach space `X` and `B : X →L[ℝ] X`
 satisfies `T.generator = (B : X →ₗ[ℝ] X) +ᵥ S.generator`, then for every `x : X` and `t ≥ 0`:
-`T.realOperator t x = S.duhamel (fun s ↦ B (T.realOperator s x)) x t`. -/
+`T.realOperator t x = S.duhamelFlow (fun s ↦ B (T.realOperator s x)) x t`. -/
 theorem realOperator_eq_duhamel_of_generator_eq_vadd {S T : StronglyContinuousSemigroup X}
     {B : X →L[ℝ] X} (hgen : T.generator = (B : X →ₗ[ℝ] X) +ᵥ S.generator) (x : X)
-    {t : ℝ} (ht : 0 ≤ t) : T.realOperator t x = S.duhamel (fun s ↦ B (T.realOperator s x)) x t := by
+    {t : ℝ} (ht : 0 ≤ t) :
+    T.realOperator t x = S.duhamelFlow (fun s ↦ B (T.realOperator s x)) x t := by
   have hmT := T.isMildSolution_realOperator x
   have hmS : IsInhomogeneousMildSolution S.generator (fun s ↦ B (T.realOperator s x)) x
       (fun s ↦ T.realOperator s x) := by
@@ -914,7 +921,7 @@ end StronglyContinuousSemigroup
 section Witnesses
 
 private theorem duhamel_id_const_one {x t : ℝ} (ht : 0 ≤ t) :
-    (StronglyContinuousSemigroup.id ℝ).duhamel (fun _ ↦ (1 : ℝ)) x t = x + t := by
+    (StronglyContinuousSemigroup.id ℝ).duhamelFlow (fun _ ↦ (1 : ℝ)) x t = x + t := by
   have hid : ∀ r : ℝ, (StronglyContinuousSemigroup.id ℝ).realOperator r =
       ContinuousLinearMap.id ℝ ℝ := fun r ↦ by
     rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.id_apply]

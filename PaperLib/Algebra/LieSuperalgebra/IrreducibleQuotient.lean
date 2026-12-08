@@ -81,38 +81,38 @@ private lemma isGradedSubmodule_iInf {R M : Type*} [Semiring R] [AddCommMonoid M
 theorem act_bracket_of_mem_zero_left {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
     (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ] [LieSuperalgebra R ℒ]
     {M : Type*} [AddCommGroup M] [Module R M] (ℳ : ZMod 2 → Submodule R M)
-    [DirectSum.Decomposition ℳ] [LieSupermodule R ℒ ℳ] {h y : L} (hh : h ∈ ℒ 0) (m : M) :
-    LieSupermodule.act ℒ ℳ (bracket ℒ h y) m =
-      LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ y m) -
-        LieSupermodule.act ℒ ℳ y (LieSupermodule.act ℒ ℳ h m) := by
-  have h0 : LieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y)) m =
-      LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ (proj ℒ 0 y) m) -
-        LieSupermodule.act ℒ ℳ (proj ℒ 0 y) (LieSupermodule.act ℒ ℳ h m) := by
+    [DirectSum.Decomposition ℳ] [GradedLieSupermodule R ℒ ℳ] {h y : L} (hh : h ∈ ℒ 0) (m : M) :
+    GradedLieSupermodule.act ℒ ℳ (bracket ℒ h y) m =
+      GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ y m) -
+        GradedLieSupermodule.act ℒ ℳ y (GradedLieSupermodule.act ℒ ℳ h m) := by
+  have h0 : GradedLieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y)) m =
+      GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y) m) -
+        GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y) (GradedLieSupermodule.act ℒ ℳ h m) := by
     simpa only [koszulSign_zero_left, one_smul] using
-      LieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) m hh (proj_mem ℒ 0 y)
-  have h1 : LieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 1 y)) m =
-      LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ (proj ℒ 1 y) m) -
-        LieSupermodule.act ℒ ℳ (proj ℒ 1 y) (LieSupermodule.act ℒ ℳ h m) := by
+      GradedLieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) m hh (proj_mem ℒ 0 y)
+  have h1 : GradedLieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 1 y)) m =
+      GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ (proj ℒ 1 y) m) -
+        GradedLieSupermodule.act ℒ ℳ (proj ℒ 1 y) (GradedLieSupermodule.act ℒ ℳ h m) := by
     simpa only [koszulSign_zero_left, one_smul] using
-      LieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) m hh (proj_mem ℒ 1 y)
-  calc LieSupermodule.act ℒ ℳ (bracket ℒ h y) m
-      = LieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y + proj ℒ 1 y)) m := by
+      GradedLieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) m hh (proj_mem ℒ 1 y)
+  calc GradedLieSupermodule.act ℒ ℳ (bracket ℒ h y) m
+      = GradedLieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y + proj ℒ 1 y)) m := by
           rw [proj_zero_add_proj_one]
-    _ = LieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y)) m +
-          LieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 1 y)) m := by
+    _ = GradedLieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 0 y)) m +
+          GradedLieSupermodule.act ℒ ℳ (bracket ℒ h (proj ℒ 1 y)) m := by
           simp only [map_add, LinearMap.add_apply]
-    _ = (LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ (proj ℒ 0 y) m) -
-          LieSupermodule.act ℒ ℳ (proj ℒ 0 y) (LieSupermodule.act ℒ ℳ h m)) +
-          (LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ (proj ℒ 1 y) m) -
-          LieSupermodule.act ℒ ℳ (proj ℒ 1 y) (LieSupermodule.act ℒ ℳ h m)) := by
+    _ = (GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y) m) -
+          GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y) (GradedLieSupermodule.act ℒ ℳ h m)) +
+          (GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ (proj ℒ 1 y) m) -
+          GradedLieSupermodule.act ℒ ℳ (proj ℒ 1 y) (GradedLieSupermodule.act ℒ ℳ h m)) := by
           rw [h0, h1]
-    _ = LieSupermodule.act ℒ ℳ h
-          (LieSupermodule.act ℒ ℳ (proj ℒ 0 y + proj ℒ 1 y) m) -
-          LieSupermodule.act ℒ ℳ (proj ℒ 0 y + proj ℒ 1 y)
-            (LieSupermodule.act ℒ ℳ h m) := by
+    _ = GradedLieSupermodule.act ℒ ℳ h
+          (GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y + proj ℒ 1 y) m) -
+          GradedLieSupermodule.act ℒ ℳ (proj ℒ 0 y + proj ℒ 1 y)
+            (GradedLieSupermodule.act ℒ ℳ h m) := by
           simp only [map_add, LinearMap.add_apply]; abel
-    _ = LieSupermodule.act ℒ ℳ h (LieSupermodule.act ℒ ℳ y m) -
-          LieSupermodule.act ℒ ℳ y (LieSupermodule.act ℒ ℳ h m) := by
+    _ = GradedLieSupermodule.act ℒ ℳ h (GradedLieSupermodule.act ℒ ℳ y m) -
+          GradedLieSupermodule.act ℒ ℳ y (GradedLieSupermodule.act ℒ ℳ h m) := by
           rw [proj_zero_add_proj_one]
 
 private lemma aeval_apply_of_apply_eq_smul {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M]
@@ -140,20 +140,21 @@ variable {K L : Type*} [CommRing K] [AddCommGroup L] [Module K L]
 variable {ℒ : ZMod 2 → Submodule K L} [DirectSum.Decomposition ℒ] [LieSuperalgebra K ℒ]
 variable (D : SuperTriangularDecomposition K L ℒ)
 variable {M : Type*} [AddCommGroup M] [Module K M]
-variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
+variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
 
 /-- The `n`-th lowered eigenspace of `D.gradingElem` with eigenvalue `lam D.gradingElem - n`. -/
 def shiftedEigenspace (lam : ↥D.H →ₗ[K] K) (n : ℕ) : Submodule K M :=
-  Module.End.eigenspace (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) (lam D.gradingElem - (n : K))
+  Module.End.eigenspace (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L))
+    (lam D.gradingElem - (n : K))
 
 theorem shiftedEigenspace_def (lam : ↥D.H →ₗ[K] K) (n : ℕ) :
     shiftedEigenspace D ℳ lam n =
-      Module.End.eigenspace (LieSupermodule.act ℒ ℳ (D.gradingElem : L))
+      Module.End.eigenspace (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L))
         (lam D.gradingElem - (n : K)) := (rfl)
 
 @[simp, grind =] theorem mem_shiftedEigenspace_iff {lam : ↥D.H →ₗ[K] K} {n : ℕ} {m : M} :
     m ∈ shiftedEigenspace D ℳ lam n ↔
-      LieSupermodule.act ℒ ℳ (D.gradingElem : L) m = (lam D.gradingElem - (n : K)) • m :=
+      GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L) m = (lam D.gradingElem - (n : K)) • m :=
   Module.End.mem_eigenspace_iff
 
 /-- The span of all strictly lowered `D.gradingElem`-eigenspaces (`n ≥ 1`). -/
@@ -176,20 +177,20 @@ theorem isGradedSubmodule_strictLowerSpan (lam : ↥D.H →ₗ[K] K) :
 theorem act_shiftedEigenspace_mem_of_mem_eigenspace {lam : ↥D.H →ₗ[K] K} {n : ℕ} {k : ℕ+}
     {x : L} (hx : x ∈ Module.End.eigenspace (bracket ℒ (D.gradingElem : L)) (-((k : ℕ) : K)))
     {m : M} (hm : m ∈ shiftedEigenspace D ℳ lam n) :
-    LieSupermodule.act ℒ ℳ x m ∈ shiftedEigenspace D ℳ lam (n + (k : ℕ)) := by
+    GradedLieSupermodule.act ℒ ℳ x m ∈ shiftedEigenspace D ℳ lam (n + (k : ℕ)) := by
   rw [Module.End.mem_eigenspace_iff] at hx
   rw [mem_shiftedEigenspace_iff] at hm ⊢
   have hbr := act_bracket_of_mem_zero_left ℒ ℳ (D.H_even D.gradingElem.2) m (y := x)
-  have heq : LieSupermodule.act ℒ ℳ (D.gradingElem : L) (LieSupermodule.act ℒ ℳ x m) =
-      LieSupermodule.act ℒ ℳ (bracket ℒ (D.gradingElem : L) x) m +
-        LieSupermodule.act ℒ ℳ x (LieSupermodule.act ℒ ℳ (D.gradingElem : L) m) := by
+  have heq : GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L) (GradedLieSupermodule.act ℒ ℳ x m) =
+      GradedLieSupermodule.act ℒ ℳ (bracket ℒ (D.gradingElem : L) x) m +
+        GradedLieSupermodule.act ℒ ℳ x (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L) m) := by
     rw [hbr, sub_add_cancel]
   rw [heq, hx, hm, map_smul, map_smul, LinearMap.smul_apply, neg_smul, Nat.cast_add]
   module
 
 private lemma act_nNeg_mem_strictLowerSpan_of_shiftedEigenspace {lam : ↥D.H →ₗ[K] K} {n : ℕ}
     {x : L} (hx : x ∈ D.nNeg) {m : M} (hm : m ∈ shiftedEigenspace D ℳ lam n) :
-    LieSupermodule.act ℒ ℳ x m ∈ strictLowerSpan D ℳ lam := by
+    GradedLieSupermodule.act ℒ ℳ x m ∈ strictLowerSpan D ℳ lam := by
   have hx' := D.nNeg_graded_by_elem hx
   clear hx
   induction hx' using Submodule.iSup_induction' with
@@ -266,7 +267,7 @@ variable {K L : Type*} [Field K] [CharZero K] [AddCommGroup L] [Module K L]
 variable {ℒ : ZMod 2 → Submodule K L} [DirectSum.Decomposition ℒ] [LieSuperalgebra K ℒ]
 variable (D : SuperTriangularDecomposition K L ℒ)
 variable {M : Type*} [AddCommGroup M] [Module K M]
-variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
+variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
 
 omit [CharZero K] in
 /-- Elements of `U(B)` preserve the `K`-span of any highest-weight vector `v`. -/
@@ -320,7 +321,7 @@ theorem envelopingOrbit_le_sup_strictLowerSpan {lam : ↥D.H →ₗ[K] K} {p₀ 
 /-- The `0`-th `D.gradingElem`-eigenspace and `strictLowerSpan` are disjoint. -/
 theorem disjoint_shiftedEigenspace_zero_strictLowerSpan (lam : ↥D.H →ₗ[K] K) :
     Disjoint (shiftedEigenspace D ℳ lam 0) (strictLowerSpan D ℳ lam) := by
-  let A : Module.End K M := LieSupermodule.act ℒ ℳ (D.gradingElem : L)
+  let A : Module.End K M := GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)
   let W : ℕ → Submodule K M := fun n ↦ if n = 0 then ⊥ else shiftedEigenspace D ℳ lam n
   let g : ℕ → K := fun n ↦ lam D.gradingElem - (n : K)
   have hsep := Module.End.biSup_inf_genEigenspace_eq_of_mem A W g (n := 1) (s := Set.univ)
@@ -353,7 +354,7 @@ theorem disjoint_shiftedEigenspace_zero_strictLowerSpan (lam : ↥D.H →ₗ[K] 
 theorem exists_poly_aeval_eq_zero_of_mem_strictLowerSpan {lam : ↥D.H →ₗ[K] K} {m : M}
     (hm : m ∈ strictLowerSpan D ℳ lam) :
     ∃ p : Polynomial K, p.eval (lam D.gradingElem) ≠ 0 ∧
-      Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p m = 0 := by
+      Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p m = 0 := by
   rw [strictLowerSpan_def] at hm
   induction hm using Submodule.iSup_induction' with
   | mem n x hx =>
@@ -368,32 +369,32 @@ theorem exists_poly_aeval_eq_zero_of_mem_strictLowerSpan {lam : ↥D.H →ₗ[K]
   | add x y _ _ hx hy =>
     obtain ⟨p₁, hp1_eval, hp1_aeval⟩ := hx; obtain ⟨p₂, hp2_eval, hp2_aeval⟩ := hy
     refine ⟨p₁ * p₂, by simp [Polynomial.eval_mul, hp1_eval, hp2_eval], ?_⟩
-    have hcomm : Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ *
-        Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ =
-        Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ *
-        Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ := by
+    have hcomm : Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ *
+        Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ =
+        Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ *
+        Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ := by
       rw [← map_mul, mul_comm p₁ p₂, map_mul]
     rw [map_mul, map_add, mul_apply_eq_comp, mul_apply_eq_comp, hp2_aeval, map_zero, add_zero]
-    calc (Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁)
-          ((Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂) x)
-        = (Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ *
-            Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂) x := rfl
-      _ = (Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ *
-            Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁) x :=
+    calc (Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁)
+          ((Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂) x)
+        = (Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁ *
+            Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂) x := rfl
+      _ = (Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₂ *
+            Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p₁) x :=
             DFunLike.congr_fun hcomm x
       _ = 0 := by rw [mul_apply_eq_comp, hp1_aeval, map_zero]
 
 omit [CharZero K] in
 private lemma aeval_mem_of_act_mem {N : Submodule K M}
-    (hact : ∀ x : L, ∀ m ∈ N, LieSupermodule.act ℒ ℳ x m ∈ N) (x : L)
+    (hact : ∀ x : L, ∀ m ∈ N, GradedLieSupermodule.act ℒ ℳ x m ∈ N) (x : L)
     (p : Polynomial K) {m : M} (hm : m ∈ N) :
-    Polynomial.aeval (LieSupermodule.act ℒ ℳ x) p m ∈ N := by
+    Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ x) p m ∈ N := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
     simp only [map_add, LinearMap.add_apply]
     exact add_mem hp hq
   | monomial n a =>
-    have hpow : (LieSupermodule.act ℒ ℳ x ^ n) m ∈ N := by
+    have hpow : (GradedLieSupermodule.act ℒ ℳ x ^ n) m ∈ N := by
       induction n with
       | zero => simpa using hm
       | succ k ih => rw [pow_succ', mul_apply_eq_comp]; exact hact x _ ih
@@ -406,7 +407,7 @@ lies inside `strictLowerSpan D ℳ lam`. -/
 theorem le_strictLowerSpan_of_act_mem_of_ne_top_of_envelopingOrbit {lam : ↥D.H →ₗ[K] K}
     {p₀ : ZMod 2} {v : M} (hv : IsHighestWeightSuperVector D ℳ lam p₀ v)
     (horb : envelopingOrbit ℒ ℳ v = ⊤) {N : Submodule K M}
-    (hact : ∀ x : L, ∀ m ∈ N, LieSupermodule.act ℒ ℳ x m ∈ N) (hN : N ≠ ⊤) :
+    (hact : ∀ x : L, ∀ m ∈ N, GradedLieSupermodule.act ℒ ℳ x m ∈ N) (hN : N ≠ ⊤) :
     N ≤ strictLowerSpan D ℳ lam := fun m hm ↦ by
   have hm_sup : m ∈ Submodule.span K {v} ⊔ strictLowerSpan D ℳ lam :=
     envelopingOrbit_le_sup_strictLowerSpan D ℳ hv (horb.symm ▸ Submodule.mem_top)
@@ -418,9 +419,9 @@ theorem le_strictLowerSpan_of_act_mem_of_ne_top_of_envelopingOrbit {lam : ↥D.H
   · subst hc; simpa using hs
   · exfalso
     obtain ⟨p, hpeval, hpaeval⟩ := exists_poly_aeval_eq_zero_of_mem_strictLowerSpan D ℳ hs
-    have hmem : Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p
+    have hmem : Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p
         (c • v + s) ∈ N := aeval_mem_of_act_mem ℳ hact (D.gradingElem : L) p hm
-    have hval : Polynomial.aeval (LieSupermodule.act ℒ ℳ (D.gradingElem : L)) p (c • v + s) =
+    have hval : Polynomial.aeval (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)) p (c • v + s) =
         (c * p.eval (lam D.gradingElem)) • v := by
       rw [map_add, map_smul, hpaeval, add_zero,
         aeval_apply_of_apply_eq_smul _ (hv.act_H D.gradingElem) p, smul_smul]
@@ -436,7 +437,7 @@ inside `strictLowerSpan D (superVermaGrading D lam p₀) lam`. -/
 theorem le_strictLowerSpan_of_act_mem_of_ne_top (lam : ↥D.H →ₗ[K] K) (p₀ : ZMod 2)
     {N : Submodule K (SuperVermaModule D lam p₀)}
     (hact : ∀ x : L, ∀ m ∈ N,
-      LieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N)
+      GradedLieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N)
     (hN : N ≠ ⊤) :
     N ≤ strictLowerSpan D (superVermaGrading D lam p₀) lam :=
   le_strictLowerSpan_of_act_mem_of_ne_top_of_envelopingOrbit D (superVermaGrading D lam p₀)
@@ -495,16 +496,16 @@ instance instDecompositionTrivialGrading (p₀ : ZMod 2) :
         simp [h0, h1])
 
 instance instLieSupermoduleTrivialGrading (p₀ : ZMod 2) :
-    LieSupermodule K ℒ (trivialGrading K p₀) where
+    GradedLieSupermodule K ℒ (trivialGrading K p₀) where
   act := 0
   act_mem_grading _ _ _ _ _ _ := zero_mem _
   act_bracket _ _ _ _ _ _ _ := by simp
 
 @[simp, grind =] theorem trivialGrading_act (p₀ : ZMod 2) (x : L) (c : K) :
-    LieSupermodule.act ℒ (trivialGrading K p₀) x c = 0 := (rfl)
+    GradedLieSupermodule.act ℒ (trivialGrading K p₀) x c = 0 := (rfl)
 
 instance instIsIrreducibleTrivialGrading (p₀ : ZMod 2) :
-    LieSupermodule.IsIrreducible K ℒ (trivialGrading K p₀) where
+    GradedLieSupermodule.IsIrreducible K ℒ (trivialGrading K p₀) where
   nontrivial := inferInstance
   eq_bot_or_eq_top N _ := by
     by_cases h : ∃ c ∈ N, c ≠ 0
@@ -529,12 +530,13 @@ variable (D : SuperTriangularDecomposition K L ℒ)
 
 /-- Parity shift preserves irreducibility of a graded Lie supermodule. -/
 instance instIsIrreducibleParityShift {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
-    [LieSupermodule.IsIrreducible K ℒ ℳ] :
-    LieSupermodule.IsIrreducible K ℒ (parityShift ℳ) where
-  nontrivial := LieSupermodule.IsIrreducible.nontrivial (R := K) (ℒ := ℒ) (ℳ := ℳ)
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
+    [GradedLieSupermodule.IsIrreducible K ℒ ℳ] :
+    GradedLieSupermodule.IsIrreducible K ℒ (parityShift ℳ) where
+  nontrivial := GradedLieSupermodule.IsIrreducible.nontrivial (R := K) (ℒ := ℒ) (ℳ := ℳ)
   eq_bot_or_eq_top N hN := by
-    refine LieSupermodule.IsIrreducible.eq_bot_or_eq_top (R := K) (ℒ := ℒ) (ℳ := ℳ) N ⟨?_, hN.2⟩
+    refine GradedLieSupermodule.IsIrreducible.eq_bot_or_eq_top (R := K) (ℒ := ℒ) (ℳ := ℳ)
+      N ⟨?_, hN.2⟩
     intro i m hm
     have hsum : proj (parityShift ℳ) 0 m + proj (parityShift ℳ) 1 m = m :=
       proj_zero_add_proj_one (parityShift ℳ) m
@@ -597,7 +599,7 @@ contained in `superMaximalSubmodule D lam p₀`. -/
 theorem le_superMaximalSubmodule_of_act_mem {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2}
     {N : Submodule K (SuperVermaModule D lam p₀)}
     (hact : ∀ x : L, ∀ m ∈ N,
-      LieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N)
+      GradedLieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N)
     (hN : N ≠ ⊤) :
     N ≤ superMaximalSubmodule D lam p₀ := by
   have hle : N ≤ strictLowerSpan D (superVermaGrading D lam p₀) lam :=
@@ -642,7 +644,7 @@ noncomputable instance instDecompositionSuperIrreducibleGrading (lam : ↥D.H �
 
 omit [CharZero K] in
 noncomputable instance instLieSupermoduleSuperIrreducibleGrading (lam : ↥D.H →ₗ[K] K)
-    (p₀ : ZMod 2) : LieSupermodule K ℒ (superIrreducibleGrading D lam p₀) :=
+    (p₀ : ZMod 2) : GradedLieSupermodule K ℒ (superIrreducibleGrading D lam p₀) :=
   let _ := decompositionQuotientGrading (superVermaGrading D lam p₀)
     (isLieSuperSubmodule_superMaximalSubmodule D lam p₀).graded
   quotientLieSupermodule ℒ (superVermaGrading D lam p₀)
@@ -688,10 +690,10 @@ theorem superIrreducibleGenerator_mem_grading (lam : ↥D.H →ₗ[K] K) (p₀ :
 omit [CharZero K] in
 @[simp] theorem superIrreducible_act_mk (lam : ↥D.H →ₗ[K] K) (p₀ : ZMod 2) (x : L)
     (m : SuperVermaModule D lam p₀) :
-    LieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x
+    GradedLieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x
         (superIrreducibleMk D lam p₀ m) =
       superIrreducibleMk D lam p₀
-        (LieSupermodule.act ℒ (superVermaGrading D lam p₀) x m) := by
+        (GradedLieSupermodule.act ℒ (superVermaGrading D lam p₀) x m) := by
   let _ := decompositionQuotientGrading (superVermaGrading D lam p₀)
     (isLieSuperSubmodule_superMaximalSubmodule D lam p₀).graded
   exact quotientLieSupermodule_act_mk ℒ (superVermaGrading D lam p₀)
@@ -747,13 +749,13 @@ either `⊥` or `⊤`. -/
 theorem superIrreducibleQuotient_eq_bot_or_eq_top_of_act_mem (lam : ↥D.H →ₗ[K] K) (p₀ : ZMod 2)
     {N : Submodule K (SuperIrreducibleQuotient D lam p₀)}
     (hact : ∀ x : L, ∀ m ∈ N,
-      LieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x m ∈ N) :
+      GradedLieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x m ∈ N) :
     N = ⊥ ∨ N = ⊤ := by
   let N' : Submodule K (SuperVermaModule D lam p₀) := N.comap (superIrreducibleMk D lam p₀)
   have hact' : ∀ x : L, ∀ m ∈ N',
-      LieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N' := fun x m hm ↦ by
+      GradedLieSupermodule.act ℒ (superVermaGrading D lam p₀) x m ∈ N' := fun x m hm ↦ by
     change superIrreducibleMk D lam p₀
-      (LieSupermodule.act ℒ (superVermaGrading D lam p₀) x m) ∈ N
+      (GradedLieSupermodule.act ℒ (superVermaGrading D lam p₀) x m) ∈ N
     rw [← superIrreducible_act_mk]
     exact hact x _ hm
   by_cases htop : N' = ⊤
@@ -771,13 +773,13 @@ theorem superIrreducibleQuotient_eq_bot_or_eq_top_of_act_mem (lam : ↥D.H →�
     exact hle hq
 
 instance instIsIrreducibleSuperIrreducibleQuotient (lam : ↥D.H →ₗ[K] K) (p₀ : ZMod 2) :
-    LieSupermodule.IsIrreducible K ℒ (superIrreducibleGrading D lam p₀) where
+    GradedLieSupermodule.IsIrreducible K ℒ (superIrreducibleGrading D lam p₀) where
   nontrivial := ⟨⟨superIrreducibleGenerator D lam p₀, 0,
     superIrreducibleGenerator_ne_zero D lam p₀⟩⟩
   eq_bot_or_eq_top _ hN := superIrreducibleQuotient_eq_bot_or_eq_top_of_act_mem D lam p₀ hN.act_mem
 
 private lemma ker_superVermaLift_le {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
     {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M} (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     LinearMap.ker
         (superVermaLift D ℳ lam p₀ v hv.mem_grading hv.act_H hv.act_nPos).toLinearMap ≤
@@ -791,8 +793,8 @@ private lemma ker_superVermaLift_le {M : Type*} [AddCommGroup M] [Module K M]
     hv.act_nPos).symm.trans hmem)
 
 private lemma superMaximalSubmodule_le_ker_superVermaLift {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
-    [LieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
+    [GradedLieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
     (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     superMaximalSubmodule D lam p₀ ≤ LinearMap.ker
       (superVermaLift D ℳ lam p₀ v hv.mem_grading hv.act_H hv.act_nPos).toLinearMap := by
@@ -810,14 +812,14 @@ private lemma superMaximalSubmodule_le_ker_superVermaLift {M : Type*} [AddCommGr
       superVermaGenerator_notMem_superMaximalSubmodule D lam p₀ (by simpa using hv_max)
   have hmap_sub := f.isLieSuperSubmodule_map (isLieSuperSubmodule_superMaximalSubmodule D lam p₀)
   have hmap_bot : (superMaximalSubmodule D lam p₀).map f.toLinearMap = ⊥ :=
-    (LieSupermodule.IsIrreducible.eq_bot_or_eq_top
+    (GradedLieSupermodule.IsIrreducible.eq_bot_or_eq_top
       (R := K) (ℒ := ℒ) (ℳ := ℳ) _ hmap_sub).resolve_right hmap_ne_top
   exact fun m hm ↦ LinearMap.mem_ker.mpr ((Submodule.mem_bot K).mp
     (hmap_bot ▸ Submodule.mem_map_of_mem hm))
 
 private noncomputable def quotientMaximalSubmoduleHom {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
-    [LieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
+    [GradedLieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
     (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     LieSupermoduleHom ℒ (superIrreducibleGrading D lam p₀) ℳ where
   toLinearMap := (superMaximalSubmodule D lam p₀).liftQ
@@ -830,17 +832,17 @@ private noncomputable def quotientMaximalSubmoduleHom {M : Type*} [AddCommGroup 
   map_act' := fun x q ↦ by
     obtain ⟨m, rfl⟩ := superIrreducibleMk_surjective D lam p₀ q
     change ((superMaximalSubmodule D lam p₀).liftQ _ _)
-        (LieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x
+        (GradedLieSupermodule.act ℒ (superIrreducibleGrading D lam p₀) x
           (superIrreducibleMk D lam p₀ m)) =
-      LieSupermodule.act ℒ ℳ x
+      GradedLieSupermodule.act ℒ ℳ x
         (((superMaximalSubmodule D lam p₀).liftQ _ _) (superIrreducibleMk D lam p₀ m))
     rw [superIrreducible_act_mk]
     simp only [superIrreducibleMk, Submodule.liftQ_apply, Submodule.mkQ_apply]
     exact (superVermaLift D ℳ lam p₀ v hv.mem_grading hv.act_H hv.act_nPos).map_act x m
 
 private lemma quotientMaximalSubmoduleHom_bijective {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
-    [LieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
+    [GradedLieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
     (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     Function.Bijective (quotientMaximalSubmoduleHom D ℳ hv) := by
   let f := superVermaLift D ℳ lam p₀ v hv.mem_grading hv.act_H hv.act_nPos
@@ -849,7 +851,7 @@ private lemma quotientMaximalSubmoduleHom_bijective {M : Type*} [AddCommGroup M]
   have hrange_ne_bot : LinearMap.range f.toLinearMap ≠ ⊥ := fun hbot ↦
     hv.ne_zero ((Submodule.mem_bot K).mp (hbot ▸ ⟨superVermaGenerator D lam p₀, hgen⟩))
   have hrange_top : LinearMap.range f.toLinearMap = ⊤ :=
-    (LieSupermodule.IsIrreducible.eq_bot_or_eq_top
+    (GradedLieSupermodule.IsIrreducible.eq_bot_or_eq_top
       (R := K) (ℒ := ℒ) (ℳ := ℳ) _ f.isLieSuperSubmodule_range).resolve_left hrange_ne_bot
   refine ⟨LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun q hq ↦ ?_), fun y ↦ ?_⟩
   · obtain ⟨m, rfl⟩ := superIrreducibleMk_surjective D lam p₀ q
@@ -861,8 +863,8 @@ private lemma quotientMaximalSubmoduleHom_bijective {M : Type*} [AddCommGroup M]
 /-- Every irreducible graded Lie supermodule containing a highest-weight vector of weight `lam`
 and parity `p₀` is isomorphic to `SuperIrreducibleQuotient D lam p₀`. -/
 noncomputable def quotientMaximalSubmoduleEquiv {M : Type*} [AddCommGroup M] [Module K M]
-    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
-    [LieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
+    (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
+    [GradedLieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K} {p₀ : ZMod 2} {v : M}
     (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     LieSupermoduleEquiv ℒ (superIrreducibleGrading D lam p₀) ℳ :=
   LieSupermoduleEquiv.ofBijective (quotientMaximalSubmoduleHom D ℳ hv)
@@ -870,7 +872,7 @@ noncomputable def quotientMaximalSubmoduleEquiv {M : Type*} [AddCommGroup M] [Mo
 
 @[simp, grind =] theorem quotientMaximalSubmoduleEquiv_apply_generator {M : Type*}
     [AddCommGroup M] [Module K M] (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule K ℒ ℳ] [LieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K}
+    [GradedLieSupermodule K ℒ ℳ] [GradedLieSupermodule.IsIrreducible K ℒ ℳ] {lam : ↥D.H →ₗ[K] K}
     {p₀ : ZMod 2} {v : M} (hv : IsHighestWeightSuperVector D ℳ lam p₀ v) :
     quotientMaximalSubmoduleEquiv D ℳ hv (superIrreducibleGenerator D lam p₀) = v := by
   rw [quotientMaximalSubmoduleEquiv, LieSupermoduleEquiv.ofBijective_apply]
@@ -899,13 +901,13 @@ noncomputable def superIrreducibleZeroEquivTrivial (p₀ : ZMod 2) :
 
 private lemma shiftedEigenspace_mem_strictLowerSpan_of_eq_sub {M : Type*} [AddCommGroup M]
     [Module K M] (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule K ℒ ℳ] {lam mu : ↥D.H →ₗ[K] K} {w : M} (hw_ne : w ≠ 0)
+    [GradedLieSupermodule K ℒ ℳ] {lam mu : ↥D.H →ₗ[K] K} {w : M} (hw_ne : w ≠ 0)
     (hw_hw : w ∈ shiftedEigenspace D ℳ lam 0)
     (hw_low : w ∈ strictLowerSpan D ℳ mu) :
     ∃ n : ℕ+, lam D.gradingElem = mu D.gradingElem - (n : K) := by
   by_contra hne
   push Not at hne
-  let A : Module.End K M := LieSupermodule.act ℒ ℳ (D.gradingElem : L)
+  let A : Module.End K M := GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L)
   let W : Option ℕ+ → Submodule K M := fun o ↦ match o with
     | none => ⊥
     | some n => shiftedEigenspace D ℳ mu n
@@ -981,19 +983,21 @@ private lemma eq_of_isHighestWeight_in_superIrreducible {lam mu : ↥D.H →ₗ[
         ((disjoint_shiftedEigenspace_zero_strictLowerSpan D ℳ mu).le_bot ⟨hv1_0, hv1_low⟩)
     have horb_ne_bot : envelopingOrbit ℒ ℳ w ≠ ⊥ := fun hbot ↦
       hw.ne_zero ((Submodule.mem_bot K).mp (hbot ▸ mem_envelopingOrbit_self ℒ ℳ w))
-    rcases LieSupermodule.IsIrreducible.eq_bot_or_eq_top (R := K) (ℒ := ℒ) (ℳ := ℳ) _
+    rcases GradedLieSupermodule.IsIrreducible.eq_bot_or_eq_top (R := K) (ℒ := ℒ) (ℳ := ℳ) _
         (isLieSuperSubmodule_envelopingOrbit ℒ ℳ hw.mem_grading) with hbot | htop
     · exact horb_ne_bot hbot
     · exact horb_ne_top htop
   have hact_h_low : ∀ h : ↥D.H, ∀ z ∈ strictLowerSpan D ℳ mu,
-      LieSupermodule.act ℒ ℳ (h : L) z ∈ strictLowerSpan D ℳ mu := fun h z hz ↦ by
+      GradedLieSupermodule.act ℒ ℳ (h : L) z ∈ strictLowerSpan D ℳ mu := fun h z hz ↦ by
     rw [strictLowerSpan_def] at hz ⊢
     induction hz using Submodule.iSup_induction' with
     | mem n u hu =>
       refine Submodule.mem_iSup_of_mem n ?_
       rw [mem_shiftedEigenspace_iff] at hu ⊢
-      have hcomm : LieSupermodule.act ℒ ℳ (D.gradingElem : L) (LieSupermodule.act ℒ ℳ (h : L) u) =
-          LieSupermodule.act ℒ ℳ (h : L) (LieSupermodule.act ℒ ℳ (D.gradingElem : L) u) := by
+      have hcomm :
+          GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L) (GradedLieSupermodule.act ℒ ℳ (h : L) u)
+          = GradedLieSupermodule.act ℒ ℳ (h : L)
+              (GradedLieSupermodule.act ℒ ℳ (D.gradingElem : L) u) := by
         have hbr := act_bracket_of_mem_zero_left ℒ ℳ (D.H_even D.gradingElem.2) u (y := (h : L))
         rw [D.H_abelian _ D.gradingElem.2 _ h.2, map_zero, LinearMap.zero_apply] at hbr
         exact (sub_eq_zero.mp hbr.symm)
@@ -1002,14 +1006,14 @@ private lemma eq_of_isHighestWeight_in_superIrreducible {lam mu : ↥D.H →ₗ[
     | add _ _ _ _ ha hb => rw [map_add]; exact add_mem ha hb
   have hlam : lam = mu := by
     ext h
-    have hact_w : LieSupermodule.act ℒ ℳ (h : L) w - mu h • w ∈ strictLowerSpan D ℳ mu := by
-      have heq_sub : LieSupermodule.act ℒ ℳ (h : L) (c • v₁ + s) - mu h • (c • v₁ + s) =
-          LieSupermodule.act ℒ ℳ (h : L) s - mu h • s := by
+    have hact_w : GradedLieSupermodule.act ℒ ℳ (h : L) w - mu h • w ∈ strictLowerSpan D ℳ mu := by
+      have heq_sub : GradedLieSupermodule.act ℒ ℳ (h : L) (c • v₁ + s) - mu h • (c • v₁ + s) =
+          GradedLieSupermodule.act ℒ ℳ (h : L) s - mu h • s := by
         rw [map_add, map_smul, hv₁.act_H h, smul_add, smul_smul, smul_smul, mul_comm c (mu h)]
         abel
       rw [← hws, heq_sub]
       exact sub_mem (hact_h_low h s hs) ((strictLowerSpan D ℳ mu).smul_mem (mu h) hs)
-    have hact_w2 : LieSupermodule.act ℒ ℳ (h : L) w - mu h • w =
+    have hact_w2 : GradedLieSupermodule.act ℒ ℳ (h : L) w - mu h • w =
         ((lam h - mu h) * c) • v₁ + (lam h - mu h) • s := by
       rw [hw.act_H h, ← sub_smul, ← hws, smul_add, smul_smul]
     rw [hact_w2] at hact_w
@@ -1075,18 +1079,18 @@ variable {K L : Type*} [CommRing K] [AddCommGroup L] [Module K L]
 variable {ℒ : ZMod 2 → Submodule K L} [DirectSum.Decomposition ℒ] [LieSuperalgebra K ℒ]
 variable (D : SuperTriangularDecomposition K L ℒ)
 variable {M : Type*} [AddCommGroup M] [Module K M]
-variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
+variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
 
 /-- The `H`-weight space `M_mu := ⋂ h ∈ H, ker(act(h) - mu(h) id)`. -/
 def weightSpace (mu : ↥D.H →ₗ[K] K) : Submodule K M :=
-  ⨅ h : ↥D.H, Module.End.eigenspace (LieSupermodule.act ℒ ℳ (h : L)) (mu h)
+  ⨅ h : ↥D.H, Module.End.eigenspace (GradedLieSupermodule.act ℒ ℳ (h : L)) (mu h)
 
 theorem weightSpace_def (mu : ↥D.H →ₗ[K] K) :
     weightSpace D ℳ mu =
-      ⨅ h : ↥D.H, Module.End.eigenspace (LieSupermodule.act ℒ ℳ (h : L)) (mu h) := (rfl)
+      ⨅ h : ↥D.H, Module.End.eigenspace (GradedLieSupermodule.act ℒ ℳ (h : L)) (mu h) := (rfl)
 
 @[simp, grind =] theorem mem_weightSpace_iff {mu : ↥D.H →ₗ[K] K} {m : M} :
-    m ∈ weightSpace D ℳ mu ↔ ∀ h : ↥D.H, LieSupermodule.act ℒ ℳ (h : L) m = mu h • m := by
+    m ∈ weightSpace D ℳ mu ↔ ∀ h : ↥D.H, GradedLieSupermodule.act ℒ ℳ (h : L) m = mu h • m := by
   simp only [weightSpace_def, Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
 
 theorem isGradedSubmodule_weightSpace (mu : ↥D.H →ₗ[K] K) :
@@ -1098,7 +1102,7 @@ theorem isGradedSubmodule_weightSpace (mu : ↥D.H →ₗ[K] K) :
   ext m; simp
 
 theorem mem_weightSpace_map_iff {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (mu : ↥D.H →ₗ[K] K) (m : M) :
     e m ∈ weightSpace D 𝒩 mu ↔ m ∈ weightSpace D ℳ mu := by
   simp only [mem_weightSpace_iff]
@@ -1159,26 +1163,26 @@ instance instDecompositionProdGrading [DirectSum.Decomposition ℳ] [DirectSum.D
           (proj_of_mem_same ℳ hy.1) (proj_of_mem_same 𝒩 hy.2)
         simp [h0, h1])
 
-instance instLieSupermoduleProdGrading [DirectSum.Decomposition ℳ] [LieSupermodule R ℒ ℳ]
-    [DirectSum.Decomposition 𝒩] [LieSupermodule R ℒ 𝒩] :
-    LieSupermodule R ℒ (prodGrading ℳ 𝒩) where
+instance instLieSupermoduleProdGrading [DirectSum.Decomposition ℳ] [GradedLieSupermodule R ℒ ℳ]
+    [DirectSum.Decomposition 𝒩] [GradedLieSupermodule R ℒ 𝒩] :
+    GradedLieSupermodule R ℒ (prodGrading ℳ 𝒩) where
   act :=
-    { toFun := fun x ↦ (LieSupermodule.act ℒ ℳ x).prodMap (LieSupermodule.act ℒ 𝒩 x)
+    { toFun := fun x ↦ (GradedLieSupermodule.act ℒ ℳ x).prodMap (GradedLieSupermodule.act ℒ 𝒩 x)
       map_add' := fun x y ↦ LinearMap.ext fun mn ↦ Prod.ext (by simp) (by simp)
       map_smul' := fun r x ↦ LinearMap.ext fun mn ↦ Prod.ext (by simp) (by simp) }
   act_mem_grading {i j x mn} hx hmn :=
-    ⟨LieSupermodule.act_mem_grading hx hmn.1, LieSupermodule.act_mem_grading hx hmn.2⟩
+    ⟨GradedLieSupermodule.act_mem_grading hx hmn.1, GradedLieSupermodule.act_mem_grading hx hmn.2⟩
   act_bracket {i j x y} mn hx hy := Prod.ext
-    (LieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) mn.1 hx hy)
-    (LieSupermodule.act_bracket (ℒ := ℒ) (ℳ := 𝒩) mn.2 hx hy)
+    (GradedLieSupermodule.act_bracket (ℒ := ℒ) (ℳ := ℳ) mn.1 hx hy)
+    (GradedLieSupermodule.act_bracket (ℒ := ℒ) (ℳ := 𝒩) mn.2 hx hy)
 
-@[simp, grind =] theorem prodGrading_act [DirectSum.Decomposition ℳ] [LieSupermodule R ℒ ℳ]
-    [DirectSum.Decomposition 𝒩] [LieSupermodule R ℒ 𝒩] (x : L) (mn : M × N) :
-    LieSupermodule.act ℒ (prodGrading ℳ 𝒩) x mn =
-      (LieSupermodule.act ℒ ℳ x mn.1, LieSupermodule.act ℒ 𝒩 x mn.2) := (rfl)
+@[simp, grind =] theorem prodGrading_act [DirectSum.Decomposition ℳ] [GradedLieSupermodule R ℒ ℳ]
+    [DirectSum.Decomposition 𝒩] [GradedLieSupermodule R ℒ 𝒩] (x : L) (mn : M × N) :
+    GradedLieSupermodule.act ℒ (prodGrading ℳ 𝒩) x mn =
+      (GradedLieSupermodule.act ℒ ℳ x mn.1, GradedLieSupermodule.act ℒ 𝒩 x mn.2) := (rfl)
 
-theorem weightSpace_prodGrading [DirectSum.Decomposition ℳ] [LieSupermodule R ℒ ℳ]
-    [DirectSum.Decomposition 𝒩] [LieSupermodule R ℒ 𝒩]
+theorem weightSpace_prodGrading [DirectSum.Decomposition ℳ] [GradedLieSupermodule R ℒ ℳ]
+    [DirectSum.Decomposition 𝒩] [GradedLieSupermodule R ℒ 𝒩]
     (D : SuperTriangularDecomposition R L ℒ) (mu : ↥D.H →ₗ[R] R) :
     weightSpace D (prodGrading ℳ 𝒩) mu =
       (weightSpace D ℳ mu).prod (weightSpace D 𝒩 mu) := by
@@ -1195,7 +1199,7 @@ variable {K L : Type*} [Field K] [AddCommGroup L] [Module K L]
 variable {ℒ : ZMod 2 → Submodule K L} [DirectSum.Decomposition ℒ] [LieSuperalgebra K ℒ]
 variable (D : SuperTriangularDecomposition K L ℒ)
 variable {M : Type*} [AddCommGroup M] [Module K M]
-variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [LieSupermodule K ℒ ℳ]
+variable (ℳ : ZMod 2 → Submodule K M) [DirectSum.Decomposition ℳ] [GradedLieSupermodule K ℒ ℳ]
 
 /-- Predicate asserting that every `H`-weight space of `(M, ℳ)` is finite-dimensional over `K`. -/
 def HasFiniteWeightSpaces : Prop :=
@@ -1234,7 +1238,7 @@ theorem hasFiniteWeightSpaces_parityShift (hM : HasFiniteWeightSpaces D ℳ) :
   exact hM mu
 
 private noncomputable def weightSliceEquiv {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (mu : ↥D.H →ₗ[K] K) (i : ZMod 2) :
     ↥(weightSpace D ℳ mu ⊓ ℳ i) ≃ₗ[K] ↥(weightSpace D 𝒩 mu ⊓ 𝒩 i) where
   toFun x := ⟨e x.1, (mem_weightSpace_map_iff D ℳ e mu x.1).mpr x.2.1, e.map_mem x.2.2⟩
@@ -1246,13 +1250,13 @@ private noncomputable def weightSliceEquiv {N : Type*} [AddCommGroup N] [Module 
   right_inv y := Subtype.ext (e.apply_symm_apply y.1)
 
 theorem weightEvenDim_congr {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (mu : ↥D.H →ₗ[K] K) :
     weightEvenDim D ℳ mu = weightEvenDim D 𝒩 mu :=
   (weightSliceEquiv D ℳ e mu 0).finrank_eq
 
 theorem weightOddDim_congr {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (mu : ↥D.H →ₗ[K] K) :
     weightOddDim D ℳ mu = weightOddDim D 𝒩 mu :=
   (weightSliceEquiv D ℳ e mu 1).finrank_eq
@@ -1274,7 +1278,7 @@ theorem character_parityShift (weightVal : (↥D.H →ₗ[K] K) → ℂ) :
   congr 1; ext mu; ring
 
 theorem character_congr {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (weightVal : (↥D.H →ₗ[K] K) → ℂ) :
     character D ℳ weightVal = character D 𝒩 weightVal := by
   simp only [character_def]
@@ -1302,7 +1306,7 @@ theorem superCharacter_parityShift (weightVal : (↥D.H →ₗ[K] K) → ℂ) :
   rw [hneg, tsum_neg]
 
 theorem superCharacter_congr {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (weightVal : (↥D.H →ₗ[K] K) → ℂ) :
     superCharacter D ℳ weightVal = superCharacter D 𝒩 weightVal := by
   simp only [superCharacter_def]
@@ -1330,7 +1334,7 @@ theorem signedCharacter_parityShift (sign : Bool) (weightVal : (↥D.H →ₗ[K]
   cases sign <;> simp [superCharacter_parityShift, character_parityShift]
 
 theorem signedCharacter_congr {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (e : LieSupermoduleEquiv ℒ ℳ 𝒩) (sign : Bool) (weightVal : (↥D.H →ₗ[K] K) → ℂ) :
     signedCharacter D ℳ sign weightVal = signedCharacter D 𝒩 sign weightVal := by
   cases sign
@@ -1342,14 +1346,14 @@ private lemma prod_inf_eq {N : Type*} [AddCommGroup N] [Module K N]
     A₁.prod B₁ ⊓ A₂.prod B₂ = (A₁ ⊓ A₂).prod (B₁ ⊓ B₂) := by ext ⟨m, n⟩; simp
 
 theorem hasFiniteWeightSpaces_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (hM : HasFiniteWeightSpaces D ℳ) (hN : HasFiniteWeightSpaces D 𝒩) :
     HasFiniteWeightSpaces D (prodGrading ℳ 𝒩) := fun mu ↦ by
   rw [weightSpace_prodGrading]; have := hM mu; have := hN mu
   exact Module.Finite.equiv (Submodule.prodEquiv (weightSpace D ℳ mu) (weightSpace D 𝒩 mu)).symm
 
 theorem weightEvenDim_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (hM : HasFiniteWeightSpaces D ℳ) (hN : HasFiniteWeightSpaces D 𝒩) (mu : ↥D.H →ₗ[K] K) :
     weightEvenDim D (prodGrading ℳ 𝒩) mu = weightEvenDim D ℳ mu + weightEvenDim D 𝒩 mu := by
   rw [weightEvenDim_def, weightEvenDim_def, weightEvenDim_def, weightSpace_prodGrading,
@@ -1360,7 +1364,7 @@ theorem weightEvenDim_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
   exact (Submodule.prodEquiv _ _).finrank_eq.trans (Module.finrank_prod (R := K))
 
 theorem weightOddDim_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (hM : HasFiniteWeightSpaces D ℳ) (hN : HasFiniteWeightSpaces D 𝒩) (mu : ↥D.H →ₗ[K] K) :
     weightOddDim D (prodGrading ℳ 𝒩) mu = weightOddDim D ℳ mu + weightOddDim D 𝒩 mu := by
   rw [weightOddDim_def, weightOddDim_def, weightOddDim_def, weightSpace_prodGrading,
@@ -1373,7 +1377,7 @@ theorem weightOddDim_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
 /-- Additivity of `signedCharacter` on direct sums under finite-dimensional weight spaces and
 summability of the individual weight series. -/
 theorem signedCharacter_prodGrading {N : Type*} [AddCommGroup N] [Module K N]
-    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [LieSupermodule K ℒ 𝒩]
+    {𝒩 : ZMod 2 → Submodule K N} [DirectSum.Decomposition 𝒩] [GradedLieSupermodule K ℒ 𝒩]
     (hM : HasFiniteWeightSpaces D ℳ) (hN : HasFiniteWeightSpaces D 𝒩) (sign : Bool)
     (weightVal : (↥D.H →ₗ[K] K) → ℂ)
     (hSumM : Summable fun mu : ↥D.H →ₗ[K] K ↦

@@ -55,20 +55,41 @@ unsafe def collectTaggedDecls (env : Environment) (extName : Name) : NameSet := 
           out := out.insert (unsafeCast entry : Name)
   return out
 
+private def isDigitsOnly (s : String) : Bool :=
+  !s.isEmpty && s.all Char.isDigit
+
+private def isCompilerEqOrSplitter (s : String) : Bool :=
+  s == "eq_def" || s == "eq_unfold" || s == "eq_spec" || s == "congr_simp" || s == "splitter" ||
+    (s.startsWith "eq_" && isDigitsOnly (s.drop 3).toString)
+
+private def isCompilerAuxSegment (s : String) : Bool :=
+  s.startsWith "_" || isCompilerEqOrSplitter s ||
+    (s.startsWith "match_" && isDigitsOnly (s.drop 6).toString) ||
+    (s.startsWith "proof_" && isDigitsOnly (s.drop 6).toString)
+
+private def isCompilerAuxDeclName (n : Name) : Bool :=
+  n.isInternalDetail || match n with
+    | .str _ s => isCompilerEqOrSplitter s
+    | _ => false
+
 private partial def stripCompilerAuxParent (n : Name) : Option Name :=
   let rec go (cur : Name) (stripped : Bool) : Option Name :=
     match cur with
     | .str p s =>
-      if #["_", "eq_", "match_", "proof_"].any (s.startsWith ·) then go p true
+      if isCompilerAuxSegment s then go p true
       else if stripped then some cur else none
     | .num p _ => go p true
     | .anonymous => none
-  go ((privateToUserName? n).getD n) false
+  go n false
 
 private def hasMegaAllowance (env : Environment) (megaSet corSet : NameSet) (decl : Name) : Bool :=
+  let privEnv := env.setExporting false
   let allowed (d : Name) := megaSet.contains d || corSet.contains d
-  allowed decl || (stripCompilerAuxParent decl).any fun parent =>
-    env.getModuleIdxFor? parent == env.getModuleIdxFor? decl && allowed parent
+  let sameModAllowed (p : Name) := privEnv.getModuleIdxFor? p == privEnv.getModuleIdxFor? decl && allowed p
+  allowed decl ||
+    ((declRangeExt.find? privEnv decl).isNone && isCompilerAuxDeclName decl &&
+      (stripCompilerAuxParent decl).any fun parent =>
+        sameModAllowed parent || (privateToUserName? parent).any sameModAllowed)
 
 /-- Kernel-environment check that `axName` is a private `<thm>.megatheoremAx` axiom in a
 non-`Meta` `PaperLib.*` module paired with an identical `@[megatheorem]` theorem. -/

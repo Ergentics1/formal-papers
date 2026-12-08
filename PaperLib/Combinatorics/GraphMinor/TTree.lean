@@ -532,7 +532,7 @@ theorem IsTTree.hasTreewidthLe {t : ℕ} {V : Type u} {G : SimpleGraph V} (h : I
 /-- On a finite vertex type, every $t$-tree satisfies `G.treewidth ≤ t`. -/
 theorem IsTTree.treewidth_le {t : ℕ} {V : Type u} [Finite V] {G : SimpleGraph V}
     (h : IsTTree t G) : G.treewidth ≤ t :=
-  treewidth_le_iff.mpr h.hasTreewidthLe
+  treewidth_le_iff_hasTreewidthLe.mpr h.hasTreewidthLe
 
 /-- Every $t$-tree with strictly more than `t` vertices has treewidth equal to `t`. -/
 theorem IsTTree.treewidth_eq_of_lt_natCard {t : ℕ} {V : Type u} [Finite V] {G : SimpleGraph V}
@@ -1039,11 +1039,12 @@ theorem treewidth_sum {V : Type u} {W : Type v} [Finite V] [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊕g H).treewidth = max G.treewidth H.treewidth := by
   apply le_antisymm
-  · rw [treewidth_le_iff, hasTreewidthLe_sum_iff]
+  · rw [treewidth_le_iff_hasTreewidthLe, hasTreewidthLe_sum_iff]
     exact ⟨G.hasTreewidthLe_treewidth.mono (le_max_left _ _),
       H.hasTreewidthLe_treewidth.mono (le_max_right _ _)⟩
   · have hsum := (G ⊕g H).hasTreewidthLe_treewidth
-    rw [hasTreewidthLe_sum_iff, ← treewidth_le_iff, ← treewidth_le_iff] at hsum
+    rw [hasTreewidthLe_sum_iff, ← treewidth_le_iff_hasTreewidthLe,
+      ← treewidth_le_iff_hasTreewidthLe] at hsum
     exact max_le hsum.1 hsum.2
 
 /-- A simple graph `G` is a *partial $t$-tree* (`IsPartialTTree G t`) if it is contained in a
@@ -1103,7 +1104,7 @@ theorem isPartialTTree_iff_hasTreewidthLe {V : Type u} [Finite V] {G : SimpleGra
 @[simp, grind =]
 theorem isPartialTTree_iff_treewidth_le {V : Type u} [Finite V] {G : SimpleGraph V} {t : ℕ} :
     G.IsPartialTTree t ↔ G.treewidth ≤ t :=
-  isPartialTTree_iff_hasTreewidthLe.trans treewidth_le_iff.symm
+  isPartialTTree_iff_hasTreewidthLe.trans treewidth_le_iff_hasTreewidthLe.symm
 
 /-- Width monotonicity for `IsPartialTTree`. -/
 theorem IsPartialTTree.mono {V : Type u} {G : SimpleGraph V} {t₁ t₂ : ℕ} (h12 : t₁ ≤ t₂)
@@ -1129,7 +1130,7 @@ theorem Iso.isPartialTTree_iff {V : Type u} {W : Type v}
 theorem treewidth_eq_sInf_isPartialTTree {V : Type u} [Finite V] (G : SimpleGraph V) :
     G.treewidth = sInf {t : ℕ | G.IsPartialTTree t} := by
   simp only [isPartialTTree_iff_hasTreewidthLe]
-  rfl
+  exact G.treewidth_def
 
 /-- Every complete bipartite graph with nonempty parts has clique number `2`. -/
 theorem cliqueNum_completeBipartiteGraph {V : Type u} {W : Type v}
@@ -1263,12 +1264,13 @@ theorem treewidth_completeBipartiteGraph {V : Type u} {W : Type v} [Finite V] [F
   let _ : Fintype V := Fintype.ofFinite V
   let _ : Fintype W := Fintype.ofFinite W
   apply le_antisymm
-  · refine le_min (treewidth_le_iff.mpr hasTreewidthLe_completeBipartiteGraph_left) ?_
+  · refine le_min
+      (treewidth_le_iff_hasTreewidthLe.mpr hasTreewidthLe_completeBipartiteGraph_left) ?_
     let iso : completeBipartiteGraph W V ≃g completeBipartiteGraph V W :=
       { toEquiv := Equiv.sumComm W V
         map_rel_iff' := by rintro (w₁ | v₁) (w₂ | v₂) <;> simp [completeBipartiteGraph_adj] }
     rw [← iso.treewidth_eq]
-    exact treewidth_le_iff.mpr hasTreewidthLe_completeBipartiteGraph_left
+    exact treewidth_le_iff_hasTreewidthLe.mpr hasTreewidthLe_completeBipartiteGraph_left
   · let k := min (Nat.card V) (Nat.card W)
     by_cases hk : k = 0
     · change k ≤ _

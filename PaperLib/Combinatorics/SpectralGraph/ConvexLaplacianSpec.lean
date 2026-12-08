@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.SpectralGraph.ConvexLaplacian
+public import PaperLib.Combinatorics.SpectralGraph.SquareSumConjecture
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
@@ -33,8 +34,7 @@ Closed-form $L_\alpha$-spectra and spectral characterizations for fundamental gr
 - **Regular & complete**: `IsRegularOfDegree.convexLapMatrix_eq`,
   `IsRegularOfDegree.convexLapSpectrum_eq`, `IsRegularOfDegree.sortedConvexLapEigenvalue_of_le_one`,
   `IsRegularOfDegree.sortedConvexLapEigenvalue_of_one_le`, `convexLapCharpoly_top`,
-  `convexLapSpectrum_top`, `sortedConvexLapEigenvalue_top_{of_lt_of_le_one,last_of_le_one}`,
-  `adjEigenvalues_top_zero`.
+  `convexLapSpectrum_top`, `sortedConvexLapEigenvalue_top_{of_lt_of_le_one,last_of_le_one}`.
 - **Bipartite**: `IsBipartite.convexLapCharpoly_eq_convexAdjCharpoly`,
   `IsBipartite.convexLapSpectrum_eq_convexAdjSpectrum`,
   `isBipartite_iff_convexLapSpectrum_eq_convexAdjSpectrum{_of_ne_one,}`,
@@ -287,17 +287,6 @@ theorem sortedConvexLapEigenvalue_top_last_of_le_one [Nonempty V] {α : ℝ} (h�
   rw [sortedConvexLapEigenvalue_top_eq_of_le_one hα]
   have := Fintype.card_pos (α := V)
   simp [show ¬ (Fintype.card V - 1 + 1 < Fintype.card V) by omega]
-
-/-- The largest real adjacency eigenvalue of $K_V$ equals `Fintype.card V - 1`. -/
-theorem adjEigenvalues_top_zero [Nonempty V] :
-    (⊤ : SimpleGraph V).adjEigenvalues ⟨0, Fintype.card_pos⟩ = (Fintype.card V : ℝ) - 1 := by
-  have h := (IsRegularOfDegree.top (V := V)).sortedConvexLapEigenvalue_of_le_one
-    (α := 0) zero_le_one ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
-  rw [sortedConvexLapEigenvalue_top_last_of_le_one zero_le_one,
-    show (⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ :
-      Fin (Fintype.card V)).rev = ⟨0, Fintype.card_pos⟩ by
-      ext; have := Fintype.card_pos (α := V); simp [Fin.rev]; omega] at h
-  linarith
 
 end CompleteGraph
 

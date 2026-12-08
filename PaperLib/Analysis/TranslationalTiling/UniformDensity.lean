@@ -21,7 +21,7 @@ the Kolountzakis–Lagarias density theorem relating tiling level to uniform den
 
 ## Main declarations
 
-- `MeasureTheory.closedCube`, `MeasureTheory.HasUniformDensity`,
+- `PaperLib.Analysis.TranslationalTiling.closedCube`, `MeasureTheory.HasUniformDensity`,
   `MeasureTheory.IsUniformlyDistributed`, `MeasureTheory.uniformDensity`: closed cubes $[0, r]^d$
   and uniform density in $\mathbb{R}^d$.
 - `MeasureTheory.HasUniformDensityReal`, `MeasureTheory.IsUniformlyDistributedReal`,
@@ -44,14 +44,11 @@ noncomputable section
 open Filter Metric Set
 open scoped ENNReal Pointwise Topology
 
-namespace MeasureTheory
-
 /-! ### 1. Closed Cubes and Uniform Density -/
 
-private abbrev finOne (t : ℝ) : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 (fun _ : Fin 1 ↦ t)
+namespace PaperLib.Analysis.TranslationalTiling
 
-private lemma finOne_ext {x y : EuclideanSpace ℝ (Fin 1)} (h : x 0 = y 0) : x = y := by
-  ext i; fin_cases i; exact h
+open MeasureTheory
 
 /-- The closed axis-aligned cube $[0, r]^d \subset \mathbb{R}^d$. -/
 def closedCube (d : ℕ) (r : ℝ) : Set (EuclideanSpace ℝ (Fin d)) :=
@@ -80,6 +77,17 @@ theorem volume_closedCube {d : ℕ} {r : ℝ} (hr : 0 ≤ r) :
   rw [hpre, (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin d)).measure_preimage
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc).nullMeasurableSet, volume_pi_pi]
   simp [Real.volume_Icc, ← ENNReal.ofReal_pow hr d]
+
+end PaperLib.Analysis.TranslationalTiling
+
+namespace MeasureTheory
+
+open PaperLib.Analysis.TranslationalTiling
+
+private abbrev finOne (t : ℝ) : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 (fun _ : Fin 1 ↦ t)
+
+private lemma finOne_ext {x y : EuclideanSpace ℝ (Fin 1)} (h : x 0 = y 0) : x = y := by
+  ext i; fin_cases i; exact h
 
 private lemma closedCube_mono {d : ℕ} {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) :
     closedCube d r₁ ⊆ closedCube d r₂ := fun _ hy i ↦ Set.Icc_subset_Icc_right hr (hy i)

@@ -39,8 +39,9 @@ differentiation.
   derivative, row/multi-row DAE differentiation, and Pryce's stage equations.
 - `NumericalAnalysis.IsSAmenableWith`, `NumericalAnalysis.IsSAmenableAt`: structural
   (`S`-)amenability at a jet point.
-- `NumericalAnalysis.daeIndexOneJet`, `NumericalAnalysis.daeCancelledJet`: concrete `Fin 2`
-  real DAE examples illustrating index-1 amenability and numerical Jacobian cancellation.
+- `NumericalAnalysis.daeIndexOneJet`, `NumericalAnalysis.daeIndexTwoJet`,
+  `NumericalAnalysis.daeCancelledJet`: concrete `Fin 2` real DAE examples illustrating index-1
+  and Hessenberg index-2 amenability and numerical Jacobian cancellation.
 
 ## Main results
 
@@ -76,6 +77,7 @@ differentiation.
   `NumericalAnalysis.IsSAmenableAt.diffRowDAE`,
   `NumericalAnalysis.IsSAmenableWith.diffMultiDAE`,
   `NumericalAnalysis.IsSAmenableAt.diffMultiDAE`,
+  `NumericalAnalysis.isSAmenableAt_daeIndexTwoJet`,
   `NumericalAnalysis.exists_jetDAE_witnesses`: equivalences, unconditional preservation of
   structural amenability, and concrete `Fin 2` examples.
 
@@ -807,8 +809,9 @@ theorem systemJacobian_diffMultiDAE {F : ι → 𝕜 → (ι → ℕ → 𝕜) �
   rw [diffMultiDAE_update_succ, hupd_c,
     systemJacobian_diffRowDAE_sub_one (hF.diffMultiDAE k₀) (hv.diffMultiSig hk₀) r, ih hk₀]
 
-/-- Index-0 reduction: differentiating equation `i` `(c i).toNat` times reduces feasible offsets
-`(c, d)` to `(0, d)` (structural index `0`) while preserving `systemJacobian` identically. -/
+/-- Equation-offset reduction: differentiating equation `i` `(c i).toNat` times reduces feasible
+offsets `(c, d)` to `(0, d)` (structural index `0` when all `d j > 0`, and `1` when some `d j = 0`)
+while preserving `systemJacobian` identically. -/
 theorem systemJacobian_diffMultiDAE_toNat
     {F : ι → 𝕜 → (ι → ℕ → 𝕜) → 𝕜} {S : Matrix ι ι (WithBot ℤ)}
     (hF : HasSignatureBound F S) {c d : ι → ℤ} (hv : IsFeasibleOffsets S c d)
@@ -945,14 +948,40 @@ end FintypeSystem
 
 /-! ### Concrete `Fin 2` examples over `ℝ` -/
 
-/-- Canonical semi-explicit index-1 DAE on `Fin 2` over `ℝ`: `x₀' + x₁ = 0` and `x₀ - t = 0`. -/
+/-- Canonical semi-explicit index-1 DAE on `Fin 2` over `ℝ`: `x₀' + x₁ = 0` and
+`x₀ + x₁ - t + 1 = 0`. -/
 @[expose] def daeIndexOneJet : Fin 2 → ℝ → (Fin 2 → ℕ → ℝ) → ℝ :=
+  fun i t X ↦ if i = 0 then X 0 1 + X 1 0 else X 0 0 + X 1 0 - t + 1
+
+/-- Canonical semi-explicit Hessenberg index-2 DAE on `Fin 2` over `ℝ`: `x₀' + x₁ = 0` and
+`x₀ - t = 0`. -/
+@[expose] def daeIndexTwoJet : Fin 2 → ℝ → (Fin 2 → ℕ → ℝ) → ℝ :=
   fun i t X ↦ if i = 0 then X 0 1 + X 1 0 else X 0 0 - t
 
 /-- Structurally nonsingular `Fin 2` DAE over `ℝ` whose Jacobian determinant cancels to `0`:
 `x₀' + x₁' = 0` and `x₀ + x₁ = 0`. -/
 @[expose] def daeCancelledJet : Fin 2 → ℝ → (Fin 2 → ℕ → ℝ) → ℝ :=
   fun i _ X ↦ if i = 0 then X 0 1 + X 1 1 else X 0 0 + X 1 0
+
+/-- Concrete Hessenberg index-2 DAE witness over `ℝ`: `daeIndexTwoJet` satisfies
+`HasSignatureBound` with `daeIndexTwoSig` and is `S`-amenable at every `(t, X)` with global
+solution `x s = (s, -1)`. -/
+theorem isSAmenableAt_daeIndexTwoJet :
+    (∀ t X, IsSAmenableAt daeIndexTwoJet daeIndexTwoSig t X) ∧
+    IsJetDAESolutionOn daeIndexTwoJet (fun s j ↦ if j = 0 then s else -1) Set.univ := by
+  obtain ⟨hnn, _, _, hcan, _⟩ := isCanonicalOffsets_daeIndexTwoSig
+  have hsig : HasSignatureBound daeIndexTwoJet daeIndexTwoSig := by
+    refine ⟨hnn, fun i j d hlt t X w ↦ ?_⟩; fin_cases i <;> fin_cases j
+    · have hd : (1 : ℕ) ≠ d := by have := WithBot.coe_lt_coe.mp (by simpa using hlt); omega
+      simp [daeIndexTwoJet, updateJet_ne_ord hd]
+    · have hd : (0 : ℕ) ≠ d := by have := WithBot.coe_lt_coe.mp (by simpa using hlt); omega
+      simp [daeIndexTwoJet, updateJet_ne_ord hd]
+    · have hd : (0 : ℕ) ≠ d := by have := WithBot.coe_lt_coe.mp (by simpa using hlt); omega
+      simp [daeIndexTwoJet, updateJet_ne_ord hd]
+    · simp [daeIndexTwoJet]
+  refine ⟨fun t X ↦ ⟨fun i ↦ if i = 0 then 0 else 1, fun j ↦ if j = 0 then 1 else 0, hsig, hcan.1,
+    by rw [Matrix.det_fin_two]; simp [systemJacobian_apply, partialJet_def, daeIndexTwoJet]⟩, ?_⟩
+  intro t _ i; fin_cases i <;> simp [daeIndexTwoJet, jetProlong_succ, jetProlong_zero]
 
 /-- Concrete `Fin 2` examples over `ℝ`: `daeIndexOneJet` satisfies `HasSignatureBound` with
 `daeIndexOneSig` and is `S`-amenable at every `(t, X)` with global solution `x s = (s, -1)`,
@@ -972,10 +1001,13 @@ theorem exists_jetDAE_witnesses : (∀ t X, IsSAmenableAt daeIndexOneJet daeInde
       simp [daeIndexOneJet, updateJet_ne_ord hd]
     · have hd : (0 : ℕ) ≠ d := by have := WithBot.coe_lt_coe.mp (by simpa using hlt); omega
       simp [daeIndexOneJet, updateJet_ne_ord hd]
-    · simp [daeIndexOneJet]
+    · have hd : (0 : ℕ) ≠ d := by have := WithBot.coe_lt_coe.mp (by simpa using hlt); omega
+      simp [daeIndexOneJet, updateJet_ne_ord hd]
   have ham1 : ∀ t X, IsSAmenableAt daeIndexOneJet daeIndexOneSig t X := fun t X ↦
-    ⟨fun i ↦ if i = 0 then 0 else 1, fun j ↦ if j = 0 then 1 else 0, hsig1, hcan.1, by
-      rw [Matrix.det_fin_two]; simp [systemJacobian_apply, partialJet_def, daeIndexOneJet]⟩
+    ⟨0, fun j ↦ if j = 0 then 1 else 0, hsig1, hcan.1, by
+      rw [Matrix.det_fin_two]
+      simp [systemJacobian_apply, partialJet_def, daeIndexOneJet, deriv_add_const,
+        deriv_sub_const]⟩
   have hsol1 : IsJetDAESolutionOn daeIndexOneJet (fun s j ↦ if j = 0 then s else -1) Set.univ := by
     intro t _ i; fin_cases i <;> simp [daeIndexOneJet, jetProlong_succ, jetProlong_zero]
   -- Step 2: construct the structurally nonsingular cancellation counterexample `daeCancelledJet`.

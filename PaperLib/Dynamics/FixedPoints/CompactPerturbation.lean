@@ -213,7 +213,8 @@ theorem equivariantDegree_aPrioriFamily_eq_one [Finite G] [NormedSpace ℝ E] [D
   have hhom := aPrioriFamily_isAdmissibleGHomotopy hiso hF hF_cont hbnd
   rw [T.homotopy (aPrioriFamily F) (Metric.ball (0 : E) R) hhom
       1 ⟨zero_le_one, le_rfl⟩ 0 ⟨le_rfl, zero_le_one⟩,
-    aPrioriFamily_zero, T.normalization_of_mem (Metric.mem_ball_self hR)]
+    aPrioriFamily_zero,
+    T.normalization_of_mem (isAdmissibleGPair_id_ball hiso hR) (Metric.mem_ball_self hR)]
 
 /-- Under the *a priori* bound on $B_R(0)$ ($R > 0$),
 `T.deg (fun x ↦ x - F x) (Metric.ball 0 R) = 1`. -/
@@ -282,7 +283,9 @@ theorem exists_fixedPoint_of_aPriori_bound_ball [Finite G] [NormedSpace ℝ E] [
       (T.deg (aPrioriFamily F 1) (Metric.ball (0 : E) R)).coeff (OrbitType.mk ⊤) ≠ 0 := by
     rw [coeff_top_equivariantDegree_aPriori_ball T hiso hR hF hF_cont hbnd]
     exact one_ne_zero
-  rcases T.existence (aPrioriFamily F 1) (Metric.ball (0 : E) R) ⊤ hcoeff with ⟨x, hx, h0⟩
+  have hadm : IsAdmissibleGPair G (aPrioriFamily F 1) (Metric.ball (0 : E) R) :=
+    (aPrioriFamily_isAdmissibleGHomotopy hiso hF hF_cont hbnd).admissible_at ⟨zero_le_one, le_rfl⟩
+  rcases T.existence (aPrioriFamily F 1) (Metric.ball (0 : E) R) ⊤ hadm hcoeff with ⟨x, hx, h0⟩
   rw [aPrioriFamily_one, sub_eq_zero] at h0
   exact ⟨x, hx, h0.symm⟩
 
@@ -355,18 +358,56 @@ private lemma openAnnulus_ball_additivity_conditions {f : E → E} {r R : ℝ} (
     · exact False.elim (hsphere x heq.symm hfx0)
     · exact Or.inr (by simpa [dist_zero_right] using hgt)
 
+private lemma norm_smul_eq_of_isInvariantSet_ball [NormedSpace ℝ E] [DistribMulAction G E]
+    [SMulCommClass G ℝ E] {R : ℝ} (hR : 0 < R)
+    (hinv : PaperLib.MulAction.IsInvariantSet G (Metric.ball (0 : E) R))
+    (g : G) (x : E) : ‖g • x‖ = ‖x‖ := by
+  have hle : ∀ (g : G) (x : E), ‖g • x‖ ≤ ‖x‖ := by
+    intro g x
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    have hpos : 0 < ‖x‖ + ε := by linarith [norm_nonneg x]
+    set c : ℝ := R / (‖x‖ + ε)
+    have hc : 0 < c := div_pos hR hpos
+    have hmem : c • x ∈ Metric.ball (0 : E) R := by
+      simp only [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg hc.le, c]
+      rw [div_mul_eq_mul_div, div_lt_iff₀ hpos]
+      nlinarith
+    have hmem' : g • (c • x) ∈ Metric.ball (0 : E) R :=
+      PaperLib.MulAction.isInvariantSet_iff.mp hinv g hmem
+    rw [smul_comm] at hmem'
+    simp only [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg hc.le, c] at hmem'
+    rw [div_mul_eq_mul_div, div_lt_iff₀ hpos] at hmem'
+    nlinarith
+  exact le_antisymm (hle g x) (by simpa using hle g⁻¹ (g • x))
+
 /-- Annulus degree subtraction formula for an axiomatic `EquivariantDegreeTheory`: for $r < R$ and
-any map $f : E \to E$ omitting $0$ on $\|x\| = r$,
+any map $f : E \to E$ forming an admissible $G$-pair on $B_R(0)$ and omitting $0$ on $\|x\| = r$,
 `T.deg f (openAnnulus r R) = T.deg f (Metric.ball 0 R) - T.deg f (Metric.ball 0 r)`. -/
-theorem equivariantDegree_openAnnulus_eq_sub [Finite G] [MulAction G E]
-    (T : EquivariantDegreeTheory G E) (f : E → E) {r R : ℝ} (hrR : r < R)
+theorem equivariantDegree_openAnnulus_eq_sub [Finite G] [NormedSpace ℝ E] [DistribMulAction G E]
+    [SMulCommClass G ℝ E] (T : EquivariantDegreeTheory G E) (f : E → E) {r R : ℝ} (hrR : r < R)
+    (hf : IsAdmissibleGPair G f (Metric.ball (0 : E) R))
     (hsphere : ∀ x : E, ‖x‖ = r → f x ≠ 0) :
     T.deg f (openAnnulus r R) =
       T.deg f (Metric.ball (0 : E) R) - T.deg f (Metric.ball (0 : E) r) := by
   have ⟨hsub1, hsub2, hzeros⟩ := openAnnulus_ball_additivity_conditions hrR hsphere
+  have ⟨hinv1, hinv2⟩ : PaperLib.MulAction.IsInvariantSet G (openAnnulus r R : Set E) ∧
+      PaperLib.MulAction.IsInvariantSet G (Metric.ball (0 : E) r) := by
+    by_cases hR : 0 < R
+    · have hiso := norm_smul_eq_of_isInvariantSet_ball hR hf.isInvariant
+      refine ⟨isInvariantSet_openAnnulus hiso r R, ?_⟩
+      rw [PaperLib.MulAction.isInvariantSet_iff]
+      intro g x hx
+      simp only [Metric.mem_ball, dist_zero_right] at hx ⊢
+      rwa [hiso g x]
+    · have hA : (openAnnulus r R : Set E) = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦
+        not_lt.mpr (le_trans (not_lt.mp hR) (norm_nonneg x)) hx.2
+      have hB : Metric.ball (0 : E) r = ∅ := Metric.ball_eq_empty.mpr (by linarith)
+      rw [hA, hB]
+      exact ⟨PaperLib.MulAction.isInvariantSet_empty, PaperLib.MulAction.isInvariantSet_empty⟩
   have hadd : T.deg f (Metric.ball (0 : E) R) =
       T.deg f (openAnnulus r R) + T.deg f (Metric.ball (0 : E) r) :=
-    T.additivity f (Metric.ball (0 : E) R) (openAnnulus r R) (Metric.ball (0 : E) r)
+    T.additivity f (Metric.ball (0 : E) R) (openAnnulus r R) (Metric.ball (0 : E) r) hf
+      (isOpen_openAnnulus r R) Metric.isOpen_ball hinv1 hinv2
       (disjoint_openAnnulus_ball r R) hsub1 hsub2 fun x ⟨hxR, hfx0⟩ ↦ hzeros x hxR hfx0
   rw [hadd, add_sub_cancel_right]
 
@@ -384,7 +425,9 @@ theorem equivariantDegree_openAnnulus_eq_one_sub [Finite G] [NormedSpace ℝ E] 
     (hsphere : ∀ x : E, ‖x‖ = r → aPrioriFamily F 1 x ≠ 0) :
     T.deg (aPrioriFamily F 1) (openAnnulus r R) =
       BurnsideRing.basis ⊤ - T.deg (aPrioriFamily F 1) (Metric.ball (0 : E) r) := by
-  rw [equivariantDegree_openAnnulus_eq_sub T (aPrioriFamily F 1) hrR hsphere,
+  have hadm : IsAdmissibleGPair G (aPrioriFamily F 1) (Metric.ball (0 : E) R) :=
+    (aPrioriFamily_isAdmissibleGHomotopy hiso hF hF_cont hbnd).admissible_at ⟨zero_le_one, le_rfl⟩
+  rw [equivariantDegree_openAnnulus_eq_sub T (aPrioriFamily F 1) hrR hadm hsphere,
     equivariantDegree_aPrioriFamily_eq_one T hiso hR hF hF_cont hbnd, BurnsideRing.one_def]
 
 /-- Annulus degree subtraction formula for `fixedPointRegularDegreeSubgroup` on a
@@ -449,12 +492,14 @@ theorem exists_nontrivial_fixedPoint_in_openAnnulus_of_regularEquivariantDegree
   exact ⟨x, ⟨hxA, hxH⟩, fun hx0 ↦ zero_notMem_openAnnulus hr (hx0 ▸ hxA), h0.symm⟩
 
 /-- Existence of a nonzero $H_0$-fixed point in $\Omega(r, R)$ ($0 \le r$) via an axiomatic
-`EquivariantDegreeTheory`. -/
-theorem exists_nontrivial_fixedPoint_in_openAnnulus [Finite G] [NormedSpace ℝ E] [MulAction G E]
+`EquivariantDegreeTheory` on an admissible $G$-pair $(\mathscr{F}_1, \Omega(r, R))$. -/
+theorem exists_nontrivial_fixedPoint_in_openAnnulus [Finite G] [NormedSpace ℝ E]
+    [DistribMulAction G E] [SMulCommClass G ℝ E]
     (T : EquivariantDegreeTheory G E) {F : E → E} {r R : ℝ} (hr : 0 ≤ r) (H₀ : Subgroup G)
+    (hadm : IsAdmissibleGPair G (aPrioriFamily F 1) (openAnnulus r R))
     (hcoeff : (T.deg (aPrioriFamily F 1) (openAnnulus r R)).coeff (OrbitType.mk H₀) ≠ 0) :
     ∃ x ∈ openAnnulus r R ∩ MulAction.fixedPointsSet H₀ E, x ≠ 0 ∧ F x = x := by
-  rcases T.existence (aPrioriFamily F 1) (openAnnulus r R) H₀ hcoeff with ⟨x, ⟨hxA, hxH⟩, h0⟩
+  rcases T.existence (aPrioriFamily F 1) (openAnnulus r R) H₀ hadm hcoeff with ⟨x, ⟨hxA, hxH⟩, h0⟩
   rw [aPrioriFamily_one, sub_eq_zero] at h0
   exact ⟨x, ⟨hxA, hxH⟩, fun hx0 ↦ zero_notMem_openAnnulus hr (hx0 ▸ hxA), h0.symm⟩
 
@@ -474,8 +519,21 @@ theorem exists_nontrivial_fixedPoint_in_openAnnulus_of_one_sub
       (OrbitType.mk H₀) ≠ 0) :
     ∃ x ∈ openAnnulus r R ∩ MulAction.fixedPointsSet H₀ E, x ≠ 0 ∧ F x = x := by
   have hR : 0 < R := lt_trans hr hrR
+  have hadm_ball : IsAdmissibleGPair G (aPrioriFamily F 1) (Metric.ball (0 : E) R) :=
+    (aPrioriFamily_isAdmissibleGHomotopy hiso hF hF_cont hbnd).admissible_at ⟨zero_le_one, le_rfl⟩
+  have ⟨hsub1, _, hzeros⟩ := openAnnulus_ball_additivity_conditions hrR hsphere
+  have hadm_ann : IsAdmissibleGPair G (aPrioriFamily F 1) (openAnnulus r R) := by
+    refine ⟨isOpen_openAnnulus r R, isBounded_openAnnulus r R, isInvariantSet_openAnnulus hiso r R,
+      hadm_ball.isEquivariant, hadm_ball.continuousOn.mono (closure_mono hsub1), fun x hx h0 ↦ ?_⟩
+    by_cases hxR : x ∈ Metric.ball (0 : E) R
+    · rcases hzeros x hxR h0 with hxA | hxr
+      · exact hx.2 ((isOpen_openAnnulus (E := E) r R).interior_eq.symm ▸ hxA)
+      · exact Set.disjoint_left.mp
+          ((disjoint_openAnnulus_ball (E := E) r R).closure_left Metric.isOpen_ball) hx.1 hxr
+    · exact hadm_ball.ne_zero_on_frontier x
+        ⟨closure_mono hsub1 hx.1, hadm_ball.isOpen.interior_eq.symm ▸ hxR⟩ h0
   rw [← equivariantDegree_openAnnulus_eq_one_sub T hiso hR hrR hF hF_cont hbnd hsphere] at hcoeff
-  exact exists_nontrivial_fixedPoint_in_openAnnulus T hr.le H₀ hcoeff
+  exact exists_nontrivial_fixedPoint_in_openAnnulus T hr.le H₀ hadm_ann hcoeff
 
 /-- Concrete non-vacuity witness for `exists_fixedPoint_of_aPriori_bound_ball` under
 $\mathbb{Z}^\times$ acting on $\mathbb{R}$ for the contraction $F(x) = x / 2$ on $B_1(0)$. -/

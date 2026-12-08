@@ -16,9 +16,10 @@ linear-independence criterion via localization to the fraction field, building d
 `Derivation.extendOfIsLocalization` (`TauCeti.RingTheory.Derivation.Localization`):
 
 1. **Wronskian matrices and characteristic-free determinantal identities
-   (`Derivation.wronskianMatrix`, `Derivation.wronskian_fin_two`, `Derivation.wronskian_comp_perm`,
-   `Derivation.map_wronskian`, `Derivation.wronskian_mul_left`)**:
-   explicit `n × n` Wronskian matrix `D.wronskianMatrix f` bridging via `det_wronskianMatrix` to
+   (`PaperLib.Derivation.wronskianMatrix`, `Derivation.wronskian_fin_two`,
+   `Derivation.wronskian_comp_perm`, `Derivation.map_wronskian`, `Derivation.wronskian_mul_left`)**:
+   explicit `n × n` Wronskian matrix `PaperLib.Derivation.wronskianMatrix D f` bridging via
+   `det_wronskianMatrix` to
    `D.wronskian f`, pair formula `a * D b - b * D a`, column-permutation sign alternation,
    vanishing on repeated or zero entries, constant-column block reduction
    `D.wronskian (Fin.cons 1 g) = D.wronskian (D ∘ g)`, covariance along intertwining ring
@@ -28,7 +29,8 @@ linear-independence criterion via localization to the fraction field, building d
    (`Derivation.apply_wronskian_succ`, `Derivation.apply_wronskian_of_linear_ode`,
    `Derivation.apply_wronskian_pair_of_second_order_ode`)**:
    for `f : Fin (n + 1) → A`, `D (D.wronskian f)` equals the determinant obtained from
-   `D.wronskianMatrix f` by replacing its last row `Fin.last n` with `(D : A → A)^[n + 1] ∘ f`;
+   `PaperLib.Derivation.wronskianMatrix D f` by replacing its last row `Fin.last n` with
+   `(D : A → A)^[n + 1] ∘ f`;
    consequently, solutions of a monic order-`(n + 1)` linear differential equation satisfy
    `D (D.wronskian f) = -a (Fin.last n) * D.wronskian f`, with constant Wronskian in the
    trace-free case `a (Fin.last n) = 0`.
@@ -49,8 +51,8 @@ linear-independence criterion via localization to the fraction field, building d
 
 ## Main declarations
 
-* `Derivation.wronskianMatrix`, `Derivation.det_wronskianMatrix`: `n × n` Wronskian matrix of jets
-  and determinant bridge to `Derivation.wronskian`.
+* `PaperLib.Derivation.wronskianMatrix`, `Derivation.det_wronskianMatrix`: `n × n` Wronskian matrix
+  of jets and determinant bridge to `Derivation.wronskian`.
 * `Derivation.wronskian_fin_two`, `Derivation.wronskian_pair`, `Derivation.wronskian_comp_perm`,
   `Derivation.wronskian_eq_zero_of_eq`, `Derivation.wronskian_cons_of_apply_eq_zero`,
   `Derivation.wronskian_cons_one`: low-order formulas, alternation, degeneracy, and constant-column
@@ -77,9 +79,7 @@ linear-independence criterion via localization to the fraction field, building d
 
 open scoped Matrix Polynomial LaurentPolynomial
 
-namespace Derivation
-
-/-! ### Wronskian matrices and basic jet identities -/
+namespace PaperLib.Derivation
 
 section Semiring
 
@@ -91,21 +91,35 @@ def wronskianMatrix (D : Derivation k A A) {n : ℕ} (f : Fin n → A) :
     Matrix (Fin n) (Fin n) A :=
   Matrix.of fun i j ↦ (D : A → A)^[i.val] (f j)
 
-/-- Definitional expansion of `Derivation.wronskianMatrix`. -/
+end Semiring
+
+end PaperLib.Derivation
+
+namespace Derivation
+
+open PaperLib.Derivation (wronskianMatrix)
+
+/-! ### Wronskian matrices and basic jet identities -/
+
+section Semiring
+
+variable {k A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
+
+/-- Definitional expansion of `PaperLib.Derivation.wronskianMatrix`. -/
 theorem wronskianMatrix_def (D : Derivation k A A) {n : ℕ} (f : Fin n → A) :
-    D.wronskianMatrix f = Matrix.of fun i j ↦ (D : A → A)^[i.val] (f j) :=
+    wronskianMatrix D f = Matrix.of fun i j ↦ (D : A → A)^[i.val] (f j) :=
   rfl
 
 @[simp, grind =]
 theorem wronskianMatrix_apply (D : Derivation k A A) {n : ℕ} (f : Fin n → A) (i j : Fin n) :
-    D.wronskianMatrix f i j = (D : A → A)^[i.val] (f j) :=
+    wronskianMatrix D f i j = (D : A → A)^[i.val] (f j) :=
   rfl
 
 /-- Reindexing a tuple `f : Fin n → A` along `τ : Fin n → Fin n` reindexes the columns of
-`D.wronskianMatrix f`. -/
+`PaperLib.Derivation.wronskianMatrix D f`. -/
 theorem wronskianMatrix_comp (D : Derivation k A A) {n : ℕ} (f : Fin n → A)
     (τ : Fin n → Fin n) :
-    D.wronskianMatrix (f ∘ τ) = (D.wronskianMatrix f).submatrix id τ :=
+    wronskianMatrix D (f ∘ τ) = (wronskianMatrix D f).submatrix id τ :=
   rfl
 
 /-- Every positive iterate of a derivation vanishes at `1`. -/
@@ -130,11 +144,12 @@ theorem map_iterate_of_intertwine (D : Derivation k₁ A A) (E : Derivation k₂
   | zero => rfl
   | succ m ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hφ, ih]
 
-/-- Applying an intertwining map `φ : A → B` entrywise to `D.wronskianMatrix f` produces
-`E.wronskianMatrix (φ ∘ f)`. -/
+/-- Applying an intertwining map `φ : A → B` entrywise to
+`PaperLib.Derivation.wronskianMatrix D f` produces
+`PaperLib.Derivation.wronskianMatrix E (φ ∘ f)`. -/
 theorem map_wronskianMatrix (D : Derivation k₁ A A) (E : Derivation k₂ B B) (φ : A → B)
     (hφ : ∀ a, φ (D a) = E (φ a)) {n : ℕ} (f : Fin n → A) :
-    (D.wronskianMatrix f).map φ = E.wronskianMatrix (φ ∘ f) := by
+    (wronskianMatrix D f).map φ = wronskianMatrix E (φ ∘ f) := by
   ext i j
   exact D.map_iterate_of_intertwine E φ hφ i.val (f j)
 
@@ -146,10 +161,11 @@ section DeterminantalIdentities
 
 variable {k A : Type*} [CommSemiring k] [CommRing A] [Algebra k A]
 
-/-- The determinant of `D.wronskianMatrix f` coincides with `D.wronskian f`. -/
+/-- The determinant of `PaperLib.Derivation.wronskianMatrix D f` coincides with
+`D.wronskian f`. -/
 @[simp]
 theorem det_wronskianMatrix (D : Derivation k A A) {n : ℕ} (f : Fin n → A) :
-    (D.wronskianMatrix f).det = D.wronskian f := by
+    (wronskianMatrix D f).det = D.wronskian f := by
   rw [wronskian_def, wronskianMatrix_def]
 
 /-- Explicit formula for the Wronskian of a `2`-tuple `f : Fin 2 → A`:
@@ -219,8 +235,8 @@ theorem wronskian_cons_of_apply_eq_zero (D : Derivation k A A) {c : A} (hc : D c
   have hzero : ∀ r : Fin n, (D : A → A)^[r.val + 1] c = 0 := fun r ↦ by
     rw [Function.iterate_succ_apply, hc, iterate_map_zero]
   have hsub :
-      (D.wronskianMatrix (Fin.cons c g)).submatrix Fin.succ Fin.succ =
-        D.wronskianMatrix (D ∘ g) := by
+      (wronskianMatrix D (Fin.cons c g)).submatrix Fin.succ Fin.succ =
+        wronskianMatrix D (D ∘ g) := by
     ext i j
     simp [Function.iterate_succ_apply]
   simp [hzero, hsub]
@@ -252,9 +268,9 @@ variable {k₁ k₂ A B F : Type*} [CommSemiring k₁] [CommSemiring k₂]
 theorem map_wronskian (D : Derivation k₁ A A) (E : Derivation k₂ B B) (φ : F)
     (hφ : ∀ a, φ (D a) = E (φ a)) {n : ℕ} (f : Fin n → A) :
     φ (D.wronskian f) = E.wronskian (φ ∘ f) := by
-  have hdet := RingHom.map_det (RingHomClass.toRingHom φ) (D.wronskianMatrix f)
+  have hdet := RingHom.map_det (RingHomClass.toRingHom φ) (wronskianMatrix D f)
   rw [RingHom.mapMatrix_apply] at hdet
-  change φ (D.wronskianMatrix f).det = ((D.wronskianMatrix f).map φ).det at hdet
+  change φ (wronskianMatrix D f).det = ((wronskianMatrix D f).map φ).det at hdet
   rw [D.map_wronskianMatrix E φ hφ f] at hdet
   simpa only [det_wronskianMatrix] using hdet
 
@@ -285,7 +301,7 @@ theorem wronskian_mul_left (D : Derivation k A A) (g : A) {n : ℕ} (f : Fin n �
   have htri : L.IsLowerTriangular := fun i m him ↦ by
     have hlt : i < m := him
     simp [L, not_le_of_gt hlt]
-  have hmat : D.wronskianMatrix (fun j ↦ g * f j) = L * D.wronskianMatrix f := by
+  have hmat : wronskianMatrix D (fun j ↦ g * f j) = L * wronskianMatrix D f := by
     ext i j
     rw [wronskianMatrix_apply, mul_comm g (f j), D.iterate_apply_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
@@ -393,17 +409,17 @@ private theorem apply_det_eq_sum_updateRow {ι : Type*} [Fintype ι] [DecidableE
       refine Finset.sum_congr rfl fun r _ ↦ Matrix.det_transpose _
 
 /-- **Bordered-row derivative formula**: for `f : Fin (n + 1) → A`, `D (D.wronskian f)` equals the
-determinant of the matrix obtained from `D.wronskianMatrix f` by replacing its last row
-`Fin.last n` with `j ↦ (D : A → A)^[n + 1] (f j)`. -/
+determinant of the matrix obtained from `PaperLib.Derivation.wronskianMatrix D f` by replacing its
+last row `Fin.last n` with `j ↦ (D : A → A)^[n + 1] (f j)`. -/
 theorem apply_wronskian_succ (D : Derivation k A A) {n : ℕ} (f : Fin (n + 1) → A) :
     D (D.wronskian f) =
-      ((D.wronskianMatrix f).updateRow (Fin.last n)
+      ((wronskianMatrix D f).updateRow (Fin.last n)
         (fun j ↦ (D : A → A)^[n + 1] (f j))).det := by
   rw [← det_wronskianMatrix, apply_det_eq_sum_updateRow, Fin.sum_univ_castSucc]
   have hinit :
       ∑ i : Fin n,
-        ((D.wronskianMatrix f).updateRow i.castSucc
-          (fun j ↦ D (D.wronskianMatrix f i.castSucc j))).det = 0 := by
+        ((wronskianMatrix D f).updateRow i.castSucc
+          (fun j ↦ D (wronskianMatrix D f i.castSucc j))).det = 0 := by
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     refine Matrix.det_zero_of_row_eq (i := i.castSucc) (j := i.succ)
       (by simp [Fin.ext_iff]) ?_
@@ -428,7 +444,7 @@ theorem apply_wronskian_of_linear_ode (D : Derivation k A A) {n : ℕ}
   rw [D.apply_wronskian_succ f]
   have hrow :
       (fun j : Fin (n + 1) ↦ (D : A → A)^[n + 1] (f j)) =
-        ∑ r : Fin (n + 1), (-a r) • (D.wronskianMatrix f r) := by
+        ∑ r : Fin (n + 1), (-a r) • (wronskianMatrix D f r) := by
     ext j
     rw [Finset.sum_apply]
     simp only [Pi.smul_apply, wronskianMatrix_apply, smul_eq_mul, neg_mul, Finset.sum_neg_distrib]

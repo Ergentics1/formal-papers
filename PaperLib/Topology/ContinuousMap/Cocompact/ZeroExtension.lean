@@ -9,32 +9,35 @@ This module constructs and characterizes extension by zero from an open subset $
 an $R_1$ (preregular) topological space $X$:
 
 * Extending any $f \in C_0(U, E)$ by $0$ outside $U$ yields a continuous map vanishing at infinity
-  $j_!(f) \in C_0(X, E)$ (`ZeroAtInftyContinuousMap.extendZero`).
+  $j_!(f) \in C_0(X, E)$ (`PaperLib.ZeroAtInftyContinuousMap.extendZero`).
 * The map $j_!$ is injective with range precisely $\{g \in C_0(X, E) : \forall x \notin U,\,
-  g(x) = 0\}$ (`ZeroAtInftyContinuousMap.range_extendZero`), which is closed whenever $E$ is a
-  normed additive commutative group (`ZeroAtInftyContinuousMap.isClosed_range_extendZero`).
+  g(x) = 0\}$ (`PaperLib.ZeroAtInftyContinuousMap.range_extendZero`), which is closed whenever $E$
+  is a normed additive commutative group
+  (`PaperLib.ZeroAtInftyContinuousMap.isClosed_range_extendZero`).
 * Algebraically and metrically, $j_!$ upgrades to a $\mathbb{K}$-linear isometry
-  (`ZeroAtInftyContinuousMap.extendZeroLinearIsometry`) and a non-unital $^*$-algebra homomorphism
-  (`ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`).
+  (`PaperLib.ZeroAtInftyContinuousMap.extendZeroLinearIsometry`) and a non-unital $^*$-algebra
+  homomorphism (`PaperLib.ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`).
 
 ## Main declarations
 
-- `ZeroAtInftyContinuousMap.extendZero`, `ZeroAtInftyContinuousMap.extendZero_coe`,
-  `ZeroAtInftyContinuousMap.extendZero_apply_of_mem`,
-  `ZeroAtInftyContinuousMap.extendZero_apply_of_notMem`,
-  `ZeroAtInftyContinuousMap.extendZero_injective`, `ZeroAtInftyContinuousMap.range_extendZero`
-- `ZeroAtInftyContinuousMap.norm_extendZero`,
-  `ZeroAtInftyContinuousMap.extendZeroLinearIsometry`,
-  `ZeroAtInftyContinuousMap.isClosed_range_extendZero`,
-  `ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`
+- `PaperLib.ZeroAtInftyContinuousMap.extendZero`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZero_coe`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_mem`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_notMem`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZero_injective`,
+  `PaperLib.ZeroAtInftyContinuousMap.range_extendZero`
+- `PaperLib.ZeroAtInftyContinuousMap.norm_extendZero`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZeroLinearIsometry`,
+  `PaperLib.ZeroAtInftyContinuousMap.isClosed_range_extendZero`,
+  `PaperLib.ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`
 -/
 
 @[expose] public section
 
-open Filter Set
+open Filter Set ZeroAtInftyContinuousMap
 open scoped Topology ZeroAtInfty
 
-namespace ZeroAtInftyContinuousMap
+namespace PaperLib.ZeroAtInftyContinuousMap
 
 /-! ### Isometric open zero-extension -/
 
@@ -104,7 +107,7 @@ noncomputable def extendZero (hU : IsOpen U) (f : C₀(U, E)) : C₀(X, E) where
   continuous_toFun := by exact continuous_extendZeroAux hU f
   zero_at_infty' := by exact tendsto_cocompact_extendZeroAux f
 
-/-- Definitional unfolding of `ZeroAtInftyContinuousMap.extendZero`. -/
+/-- Definitional unfolding of `PaperLib.ZeroAtInftyContinuousMap.extendZero`. -/
 lemma extendZero_def (hU : IsOpen U) (f : C₀(U, E)) :
     (extendZero hU f : X → E) = Function.extend Subtype.val (⇑f) (0 : X → E) :=
   rfl
@@ -236,7 +239,7 @@ noncomputable def extendZeroLinearIsometry (𝕜 E : Type*) [NormedField 𝕜]
   map_smul' := extendZero_smul hU
   norm_map' := norm_extendZero hU
 
-/-- Definitional unfolding of `ZeroAtInftyContinuousMap.extendZeroLinearIsometry`. -/
+/-- Definitional unfolding of `PaperLib.ZeroAtInftyContinuousMap.extendZeroLinearIsometry`. -/
 lemma extendZeroLinearIsometry_def (𝕜 E : Type*) [NormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (hU : IsOpen U) :
     extendZeroLinearIsometry 𝕜 E hU =
@@ -289,7 +292,7 @@ noncomputable def extendZeroNonUnitalStarAlgHom (hU : IsOpen U) :
   map_mul' := extendZero_mul hU
   map_star' := extendZero_star hU
 
-/-- Definitional unfolding of `ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`. -/
+/-- Definitional unfolding of `PaperLib.ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom`. -/
 lemma extendZeroNonUnitalStarAlgHom_def (hU : IsOpen U) :
     extendZeroNonUnitalStarAlgHom S R hU =
       { toFun := extendZero hU
@@ -310,4 +313,4 @@ end StarAlgHom
 
 end OpenZeroExtension
 
-end ZeroAtInftyContinuousMap
+end PaperLib.ZeroAtInftyContinuousMap

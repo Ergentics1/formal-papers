@@ -21,7 +21,7 @@ computable division rings, and the Mal'cev--Rabin non-auto-stability constructio
   `IsComputableGroup`, `IsComputableAddGroup`, `IsComputableSemiring`, `IsComputableRing`,
   `IsComputableSMul`, `IsComputableModule`, `computablePred_eq`, `Computable.computablePred_eq`.
 - List & predicate combinators: `Computable.list_foldr`, `ComputablePred.forall_mem_list`,
-  `ComputablePred.exists_mem_list` (with `Computable.list_map` re-exported from
+  `PaperLib.ComputablePred.exists_mem_list` (with `Computable.list_map` re-exported from
   `ComputableAnalysis.EffectiveEncoding`).
 - Derived operations: `computable₂_mul`, `computable₂_add`, `computable_inv`, `computable_neg`,
   `computable₂_smul`, `computable₂_npow`, `computable₂_nsmul`, `computable_list_prod`,
@@ -250,7 +250,7 @@ theorem ComputablePred.forall_mem_list {α β : Type*} [Primcodable α] [Primcod
 
 /-- Computable predicates are closed under bounded existential quantification along a computable
 list-valued map `L : α → List β`. -/
-theorem ComputablePred.exists_mem_list {α β : Type*} [Primcodable α] [Primcodable β]
+theorem PaperLib.ComputablePred.exists_mem_list {α β : Type*} [Primcodable α] [Primcodable β]
     {L : α → List β} {R : α × β → Prop} (hL : Computable L) (hR : ComputablePred R) :
     ComputablePred fun a ↦ ∃ b ∈ L a, R (a, b) :=
   (ComputablePred.forall_mem_list hL hR.not).not.of_eq fun _ ↦ by simp

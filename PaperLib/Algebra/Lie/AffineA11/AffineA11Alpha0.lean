@@ -188,10 +188,10 @@ theorem bracket_affCartanMap_a11F0 (u : Cartan) :
 
 private lemma act_affCartanMap_pow_a11F0 {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] {lam : Cartan} {v : M}
-    (hvH : ∀ u : Cartan, LieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] {lam : Cartan} {v : M}
+    (hvH : ∀ u : Cartan, GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
       bilinearForm lam u • v) (u : Cartan) :
-    ∀ m : ℕ, LieSupermodule.act affineA11Grading ℳ (affCartanMap u)
+    ∀ m : ℕ, GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u)
         (envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ m) v) =
       bilinearForm (lam - (m : ℂ) • alpha0) u •
         envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ m) v
@@ -201,13 +201,13 @@ private lemma act_affCartanMap_pow_a11F0 {M : Type*} [AddCommGroup M] [Module �
     have hcomm := act_bracket_of_mem_zero_left affineA11Grading ℳ
       (a11Triangular.H_even (a11Triangular_H.symm ▸ mem_a11H_iff.mpr ⟨u, rfl⟩))
       (envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ m) v) (y := a11F0)
-    rw [← sub_add_cancel (LieSupermodule.act affineA11Grading ℳ (affCartanMap u) _)
-      (LieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_affCartanMap_a11F0,
+    rw [← sub_add_cancel (GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) _)
+      (GradedLieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_affCartanMap_a11F0,
       act_affCartanMap_pow_a11F0 ℳ hvH u m, map_smul, LinearMap.smul_apply, map_smul, ← add_smul]
     congr 1; simp; ring
 
 private lemma act_a11E0_pow_a11F0 (lam : Cartan) (p₀ : ZMod 2) :
-    ∀ m : ℕ, LieSupermodule.act affineA11Grading
+    ∀ m : ℕ, GradedLieSupermodule.act affineA11Grading
         (superVermaGrading a11Triangular (a11Weight lam) p₀) a11E0
         (envelopingAct affineA11Grading (superVermaGrading a11Triangular (a11Weight lam) p₀)
           (envelopingι ℂ affineA11Grading a11F0 ^ (m + 1))
@@ -221,11 +221,11 @@ private lemma act_a11E0_pow_a11F0 (lam : Cartan) (p₀ : ZMod 2) :
     let v := superVermaGenerator a11Triangular (a11Weight lam) p₀
     have hv := isHighestWeightSuperVector_superVermaGenerator a11Triangular (a11Weight lam) p₀
     have hcomm := act_bracket_of_mem_zero_left affineA11Grading ℳ a11E0_mem_zero v (y := a11F0)
-    change LieSupermodule.act affineA11Grading ℳ a11E0
+    change GradedLieSupermodule.act affineA11Grading ℳ a11E0
       (envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ 1) v) = _
     rw [pow_one, pow_zero, map_one, one_apply_eq_self, envelopingAct_ι,
-      ← sub_add_cancel (LieSupermodule.act affineA11Grading ℳ a11E0 _)
-        (LieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_a11E0_a11F0,
+      ← sub_add_cancel (GradedLieSupermodule.act affineA11Grading ℳ a11E0 _)
+        (GradedLieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_a11E0_a11F0,
       a11H0_def, ← coe_affCartanEquiv, hv.act_H, a11Weight_apply_affCartanEquiv,
       hv.act_nPos a11E0 (a11Triangular_nPos.symm ▸ a11E0_mem_a11NPos), map_zero, add_zero]
     congr 1; simp
@@ -233,17 +233,17 @@ private lemma act_a11E0_pow_a11F0 (lam : Cartan) (p₀ : ZMod 2) :
     let ℳ := superVermaGrading a11Triangular (a11Weight lam) p₀
     let v := superVermaGenerator a11Triangular (a11Weight lam) p₀
     have hv := isHighestWeightSuperVector_superVermaGenerator a11Triangular (a11Weight lam) p₀
-    have hvH : ∀ u : Cartan, LieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
+    have hvH : ∀ u : Cartan, GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
         bilinearForm lam u • v := fun u ↦ by simpa using hv.act_H (affCartanEquiv u)
     rw [pow_succ' _ (m + 1), map_mul, mul_apply_eq_comp, envelopingAct_ι]
     have hcomm := act_bracket_of_mem_zero_left affineA11Grading ℳ a11E0_mem_zero
       (envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ (m + 1)) v)
       (y := a11F0)
-    rw [← sub_add_cancel (LieSupermodule.act affineA11Grading ℳ a11E0 _)
-      (LieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_a11E0_a11F0, a11H0_def,
-      act_affCartanMap_pow_a11F0 ℳ hvH alpha0 (m + 1), act_a11E0_pow_a11F0 lam p₀ m, map_smul,
-      ← envelopingAct_ι (R := ℂ) (ℒ := affineA11Grading), ← mul_apply_eq_comp, ← map_mul,
-      ← pow_succ', ← add_smul]
+    rw [← sub_add_cancel (GradedLieSupermodule.act affineA11Grading ℳ a11E0 _)
+      (GradedLieSupermodule.act affineA11Grading ℳ a11F0 _), ← hcomm, bracket_a11E0_a11F0,
+      a11H0_def, act_affCartanMap_pow_a11F0 ℳ hvH alpha0 (m + 1), act_a11E0_pow_a11F0 lam p₀ m,
+      map_smul, ← envelopingAct_ι (R := ℂ) (ℒ := affineA11Grading), ← mul_apply_eq_comp,
+      ← map_mul, ← pow_succ', ← add_smul]
     congr 1; simp; ring
 
 private lemma bracket_loopGen_zero_pos_a11F0 {x : psl22} (hx : x ∈ psl22PosSubmodule) :
@@ -258,10 +258,10 @@ private lemma bracket_loopGen_zero_pos_a11F0 {x : psl22} (hx : x ∈ psl22PosSub
 
 private lemma act_comm_pow_a11F0_eq_zero {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] {X : AffineA11Alg}
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] {X : AffineA11Alg}
     (hX : bracket affineA11Grading X a11F0 = 0) {v : M}
-    (hv : LieSupermodule.act affineA11Grading ℳ X v = 0) :
-    ∀ m : ℕ, LieSupermodule.act affineA11Grading ℳ X
+    (hv : GradedLieSupermodule.act affineA11Grading ℳ X v = 0) :
+    ∀ m : ℕ, GradedLieSupermodule.act affineA11Grading ℳ X
       (envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ m) v) = 0
   | 0 => by simpa using hv
   | m + 1 => by
@@ -274,26 +274,26 @@ private lemma act_comm_pow_a11F0_eq_zero {M : Type*} [AddCommGroup M] [Module �
 
 private lemma loopGen_mem_ann_of_deg1 {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] {w : M}
-    (hE0 : LieSupermodule.act affineA11Grading ℳ a11E0 w = 0)
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] {w : M}
+    (hE0 : GradedLieSupermodule.act affineA11Grading ℳ a11E0 w = 0)
     (hpos : ∀ x ∈ psl22PosSubmodule,
-      LieSupermodule.act affineA11Grading ℳ (loopGen 0 x) w = 0) :
-    ∀ x : psl22, LieSupermodule.act affineA11Grading ℳ (loopGen 1 x) w = 0 := by
+      GradedLieSupermodule.act affineA11Grading ℳ (loopGen 0 x) w = 0) :
+    ∀ x : psl22, GradedLieSupermodule.act affineA11Grading ℳ (loopGen 1 x) w = 0 := by
   let Ann : Submodule ℂ AffineA11Alg :=
-    LinearMap.ker ((LieSupermodule.act affineA11Grading ℳ).flip w)
+    LinearMap.ker ((GradedLieSupermodule.act affineA11Grading ℳ).flip w)
   have hstep : ∀ {i j : ZMod 2} {a b : psl22}, a ∈ psl22Grading i → b ∈ psl22Grading j →
       loopGen 1 a ∈ Ann → b ∈ psl22PosSubmodule → loopGen 1 (bracket psl22Grading a b) ∈ Ann := by
     intro i j a b ha hb h1a hbp
-    have h1a' : LieSupermodule.act affineA11Grading ℳ (loopGen 1 a) w = 0 :=
+    have h1a' : GradedLieSupermodule.act affineA11Grading ℳ (loopGen 1 a) w = 0 :=
       LinearMap.mem_ker.mp h1a
     rw [LinearMap.mem_ker]; dsimp only [LinearMap.flip_apply]
-    have h := LieSupermodule.act_bracket (ℒ := affineA11Grading) (ℳ := ℳ) w
+    have h := GradedLieSupermodule.act_bracket (ℒ := affineA11Grading) (ℳ := ℳ) w
       (loopGen_mem_grading (n := 1) ha) (loopGen_mem_grading (n := 0) hb)
     rw [bracket_loopGen_of_add_ne_zero (by decide), add_zero] at h
-    rw [h]; change LieSupermodule.act affineA11Grading ℳ (loopGen 1 a)
-      (LieSupermodule.act affineA11Grading ℳ (loopGen 0 b) w) - koszulSign i j •
-      LieSupermodule.act affineA11Grading ℳ (loopGen 0 b)
-        (LieSupermodule.act affineA11Grading ℳ (loopGen 1 a) w) = 0
+    rw [h]; change GradedLieSupermodule.act affineA11Grading ℳ (loopGen 1 a)
+      (GradedLieSupermodule.act affineA11Grading ℳ (loopGen 0 b) w) - koszulSign i j •
+      GradedLieSupermodule.act affineA11Grading ℳ (loopGen 0 b)
+        (GradedLieSupermodule.act affineA11Grading ℳ (loopGen 1 a) w) = 0
     rw [hpos b hbp, h1a', map_zero, map_zero, smul_zero, sub_self]
   have hp : ∀ x ∈ ({psl22E 0 2 (by decide), psl22E 2 3 (by decide), psl22E 3 1 (by decide),
       psl22E 0 3 (by decide), psl22E 2 1 (by decide), psl22E 0 1 (by decide)} : Set psl22),
@@ -366,14 +366,14 @@ private lemma cartan_theta_diff_ne_zero {i j : Fin 4} (hij : i ≠ j)
 
 private lemma loopGen_mem_ann_of_pos {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] {w : M}
-    (h1 : ∀ x : psl22, LieSupermodule.act affineA11Grading ℳ (loopGen 1 x) w = 0) :
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] {w : M}
+    (h1 : ∀ x : psl22, GradedLieSupermodule.act affineA11Grading ℳ (loopGen 1 x) w = 0) :
     ∀ (k : ℕ) (x : psl22),
-      LieSupermodule.act affineA11Grading ℳ (loopGen ((k + 1 : ℕ) : ℤ) x) w = 0
+      GradedLieSupermodule.act affineA11Grading ℳ (loopGen ((k + 1 : ℕ) : ℤ) x) w = 0
   | 0, x => by simpa using h1 x
   | k + 1, x => by
     let Ann : Submodule ℂ AffineA11Alg :=
-      LinearMap.ker ((LieSupermodule.act affineA11Grading ℳ).flip w)
+      LinearMap.ker ((GradedLieSupermodule.act affineA11Grading ℳ).flip w)
     have hbr0 : ∀ (a b : psl22), a ∈ psl22Grading 0 →
         loopGen ((k + 2 : ℕ) : ℤ) (bracket psl22Grading a b) ∈ Ann := fun a b ha ↦ by
       have hcomm := act_bracket_of_mem_zero_left affineA11Grading ℳ
@@ -431,19 +431,19 @@ theorem a11F0_pow_succ_act_irredGenerator_eq_zero (lam : Cartan) {n : ℕ}
   let v := superVermaGenerator a11Triangular (a11Weight lam) p₀
   let w := envelopingAct affineA11Grading ℳ (envelopingι ℂ affineA11Grading a11F0 ^ (n + 1)) v
   have hv := isHighestWeightSuperVector_superVermaGenerator a11Triangular (a11Weight lam) p₀
-  have hvH : ∀ u : Cartan, LieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
+  have hvH : ∀ u : Cartan, GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
       bilinearForm lam u • v := fun u ↦ by simpa using hv.act_H (affCartanEquiv u)
-  have hE0w : LieSupermodule.act affineA11Grading ℳ a11E0 w = 0 := by
+  have hE0w : GradedLieSupermodule.act affineA11Grading ℳ a11E0 w = 0 := by
     dsimp only [w]; rw [act_a11E0_pow_a11F0 lam p₀ n, ← hn, sub_self, mul_zero, zero_smul]
   have hpos0w : ∀ x ∈ psl22PosSubmodule,
-      LieSupermodule.act affineA11Grading ℳ (loopGen 0 x) w = 0 := fun x hx ↦
+      GradedLieSupermodule.act affineA11Grading ℳ (loopGen 0 x) w = 0 := fun x hx ↦
     act_comm_pow_a11F0_eq_zero ℳ (bracket_loopGen_zero_pos_a11F0 hx)
       (hv.act_nPos (loopGen 0 x) (a11Triangular_nPos.symm ▸ mem_a11NPos_iff.mpr <| by
         rw [loopGen_apply]
         exact ⟨rfl, rfl, fun k hk ↦ Finsupp.single_eq_of_ne (by omega), by simpa using hx⟩))
       (n + 1)
   have hposw := loopGen_mem_ann_of_pos ℳ (loopGen_mem_ann_of_deg1 ℳ hE0w hpos0w)
-  have hnPosw : ∀ X ∈ a11NPos, LieSupermodule.act affineA11Grading ℳ X w = 0 := fun X hX ↦ by
+  have hnPosw : ∀ X ∈ a11NPos, GradedLieSupermodule.act affineA11Grading ℳ X w = 0 := fun X hX ↦ by
     obtain ⟨hK, hd, hneg, h0⟩ := mem_a11NPos_iff.mp hX
     rw [affineA11_eq_lsum_loop hK hd, Finsupp.lsum_apply, Finsupp.sum, map_sum,
       LinearMap.sum_apply]
@@ -509,7 +509,7 @@ theorem a11F0_pow_succ_act_irredGenerator_eq_zero (lam : Cartan) {n : ℕ}
       (disjoint_shiftedEigenspace_zero_strictLowerSpan a11Triangular ℳ (a11Weight lam)).le_bot
         ⟨hv0, horb_le (htop.symm ▸ Submodule.mem_top)⟩
   have horb_act : ∀ X : AffineA11Alg, ∀ m ∈ envelopingOrbit affineA11Grading ℳ w,
-      LieSupermodule.act affineA11Grading ℳ X m ∈ envelopingOrbit affineA11Grading ℳ w := by
+      GradedLieSupermodule.act affineA11Grading ℳ X m ∈ envelopingOrbit affineA11Grading ℳ w := by
     intro X m hm; obtain ⟨u, rfl⟩ := (mem_envelopingOrbit_iff affineA11Grading ℳ).mp hm
     exact (mem_envelopingOrbit_iff affineA11Grading ℳ).mpr ⟨envelopingι ℂ affineA11Grading X * u,
       by rw [map_mul, mul_apply_eq_comp, envelopingAct_ι]⟩
@@ -1213,7 +1213,7 @@ private lemma envelopingSubalgebra_a11NNeg_le_right_span :
 
 private lemma wordProd_uNeg_mem_weightSpace {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] :
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] :
     ∀ (w : List UNegIdx) (ν : Cartan) {m : M},
       m ∈ weightSpace a11Triangular ℳ (a11Weight ν) →
       envelopingAct affineA11Grading ℳ (wordProd ℂ affineA11Grading uNegGen w) m ∈
@@ -1227,14 +1227,15 @@ private lemma wordProd_uNeg_mem_weightSpace {M : Type*} [AddCommGroup M] [Module
     have hcomm := act_bracket_of_mem_zero_left affineA11Grading ℳ
       (a11Triangular.H_even (a11Triangular_H.symm ▸ mem_a11H_iff.mpr ⟨u, rfl⟩))
       (envelopingAct affineA11Grading ℳ (wordProd ℂ affineA11Grading uNegGen w) m) (y := uNegGen s)
-    have ht : LieSupermodule.act affineA11Grading ℳ (affCartanMap u)
+    have ht : GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u)
         (envelopingAct affineA11Grading ℳ (wordProd ℂ affineA11Grading uNegGen w) m) =
         bilinearForm (ν - (w.map uNegRoot).sum) u •
           envelopingAct affineA11Grading ℳ (wordProd ℂ affineA11Grading uNegGen w) m := by
       have h1 := htail (affCartanEquiv u)
       rwa [coe_affCartanEquiv, a11Weight_apply_affCartanEquiv] at h1
-    rw [coe_affCartanEquiv, ← sub_add_cancel (LieSupermodule.act affineA11Grading ℳ (affCartanMap u)
-      _) (LieSupermodule.act affineA11Grading ℳ (uNegGen s) _), ← hcomm,
+    rw [coe_affCartanEquiv,
+      ← sub_add_cancel (GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) _)
+        (GradedLieSupermodule.act affineA11Grading ℳ (uNegGen s) _), ← hcomm,
       bracket_affCartanMap_uNegGen, map_smul, LinearMap.smul_apply, ht, map_smul, ← add_smul]
     congr 1; rw [a11Weight_apply_affCartanEquiv, map_sub, map_sub, map_add, LinearMap.sub_apply,
       LinearMap.sub_apply, LinearMap.add_apply]; ring
@@ -1255,7 +1256,7 @@ private lemma finsupp_sum_uNegRoot_eq_sort_sum (f : UNegIdx →₀ ℕ) :
 
 private lemma weightSpace_sum_eq_zero_of_ne {P M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] (e : P → M) (w : P → ↥a11Triangular.H →ₗ[ℂ] ℂ)
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] (e : P → M) (w : P → ↥a11Triangular.H →ₗ[ℂ] ℂ)
     (he : ∀ p, e p ∈ weightSpace a11Triangular ℳ (w p)) (mu : ↥a11Triangular.H →ₗ[ℂ] ℂ)
     (s : Finset P) :
     ∀ (f : P → ℂ), (∀ p ∈ s, w p ≠ mu) →
@@ -1270,7 +1271,7 @@ private lemma weightSpace_sum_eq_zero_of_ne {P M : Type*} [AddCommGroup M] [Modu
       exact hne q (Finset.mem_insert_self q s') (LinearMap.ext hall)
     obtain ⟨h, hh⟩ := hex
     let y : M := ∑ p ∈ insert q s', f p • e p
-    let y' : M := LieSupermodule.act affineA11Grading ℳ (h : AffineA11Alg) y - (w q h) • y
+    let y' : M := GradedLieSupermodule.act affineA11Grading ℳ (h : AffineA11Alg) y - (w q h) • y
     have hy'_eq : y' = (mu h - w q h) • y := by
       dsimp only [y']; rw [(mem_weightSpace_iff a11Triangular ℳ).mp hmem h, sub_smul]
     have hy'_sum : y' = ∑ p ∈ s', (f p * (w p h - w q h)) • e p := by
@@ -1299,7 +1300,7 @@ private lemma a11PBWVec_mem_weightSpace (lam : Cartan) (p₀ : ZMod 2) (f : UNeg
   let ℳ := a11IrredGrading lam p₀
   let v := superIrreducibleGenerator a11Triangular (a11Weight lam) p₀
   have hv := isHighestWeightSuperVector_superIrreducibleGenerator a11Triangular (a11Weight lam) p₀
-  have hvH : ∀ u : Cartan, LieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
+  have hvH : ∀ u : Cartan, GradedLieSupermodule.act affineA11Grading ℳ (affCartanMap u) v =
       bilinearForm lam u • v := fun u ↦ by
     have h1 := hv.act_H (affCartanEquiv u)
     rwa [coe_affCartanEquiv, a11Weight_apply_affCartanEquiv] at h1

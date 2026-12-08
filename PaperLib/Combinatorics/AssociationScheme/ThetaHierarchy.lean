@@ -13,9 +13,9 @@ import TauCeti.Combinatorics.Graph.Matching.VertexCover
 This module extends `PaperLib.Combinatorics.AssociationScheme.LovaszTheta` with:
 
 1. **Schrijver's $\vartheta'(G)$**: Entrywise-nonnegative spectraplex `G.schrijverThetaSet` and
-   supremum `G.schrijverTheta`, with `(G.indepNum : ℝ) ≤ G.schrijverTheta ≤ G.lovaszTheta`.
+   supremum `G.schrijverTheta`, with `(G.indepNum : ℝ) ≤ G.schrijverTheta ≤ lovaszTheta G`.
 2. **Szegedy's $\vartheta^+(G)$**: Edge-nonpositive spectraplex `G.szegedyThetaSet` and supremum
-   `G.szegedyTheta`, with `G.lovaszTheta ≤ G.szegedyTheta ≤ (Gᶜ.chromaticNumber.toNat : ℝ)`.
+   `G.szegedyTheta`, with `lovaszTheta G ≤ G.szegedyTheta ≤ (Gᶜ.chromaticNumber.toNat : ℝ)`.
 3. **Cleared-denominator Hoffman & Laplacian bounds**: Least adjacency eigenvalue `μ ≤ 0`, largest
    Laplacian eigenvalue `0 ≤ μ₁` with `0 < μ₁ ↔ G ≠ ⊥`, the van Dam–Haemers /
    Bachoc–Gundert–Passuello bound `μ₁ * G.szegedyTheta ≤ |V| * (μ₁ - G.minDegree)`, its regular
@@ -53,6 +53,8 @@ This module extends `PaperLib.Combinatorics.AssociationScheme.LovaszTheta` with:
 open scoped Finset Matrix Graph
 
 namespace SimpleGraph
+
+open PaperLib.SimpleGraph (lovaszTheta)
 
 /-! ### Common spectraplex helpers -/
 
@@ -244,8 +246,8 @@ theorem indepNum_le_schrijverTheta (G : SimpleGraph V) :
       rw [← Finset.sum_mul]; simp [x], inv_mul_cancel_left₀ hm_ne, hs_card]
   exact hB_sum ▸ sum_le_schrijverTheta hB_mem
 
-/-- **Schrijver–Lovász inequality**: `G.schrijverTheta ≤ G.lovaszTheta`. -/
-theorem schrijverTheta_le_lovaszTheta (G : SimpleGraph V) : G.schrijverTheta ≤ G.lovaszTheta :=
+/-- **Schrijver–Lovász inequality**: `G.schrijverTheta ≤ lovaszTheta G`. -/
+theorem schrijverTheta_le_lovaszTheta (G : SimpleGraph V) : G.schrijverTheta ≤ lovaszTheta G :=
   csSup_le_csSup G.bddAbove_image_lovaszThetaSet (G.schrijverThetaSet_nonempty.image _)
     (Set.image_mono G.schrijverThetaSet_subset_lovaszThetaSet)
 
@@ -391,8 +393,8 @@ theorem szegedyTheta_le_iff {G : SimpleGraph V} {c : ℝ} :
     G.szegedyTheta ≤ c ↔ ∀ B ∈ G.szegedyThetaSet, (∑ u : V, ∑ v : V, B u v) ≤ c :=
   sSup_entrySum_le_iff G.bddAbove_image_szegedyThetaSet G.szegedyThetaSet_nonempty
 
-/-- **Lovász–Szegedy inequality**: `G.lovaszTheta ≤ G.szegedyTheta`. -/
-theorem lovaszTheta_le_szegedyTheta (G : SimpleGraph V) : G.lovaszTheta ≤ G.szegedyTheta :=
+/-- **Lovász–Szegedy inequality**: `lovaszTheta G ≤ G.szegedyTheta`. -/
+theorem lovaszTheta_le_szegedyTheta (G : SimpleGraph V) : lovaszTheta G ≤ G.szegedyTheta :=
   csSup_le_csSup G.bddAbove_image_szegedyThetaSet (G.lovaszThetaSet_nonempty.image _)
     (Set.image_mono G.lovaszThetaSet_subset_szegedyThetaSet)
 
@@ -714,11 +716,11 @@ theorem lapEigenvalues₀_zero_mul_szegedyTheta_le :
   linarith
 
 /-- **Cleared-denominator Laplacian bound for Lovász's $\vartheta$**:
-`μ₁ * G.lovaszTheta ≤ |V| * (μ₁ - G.minDegree)`. -/
+`μ₁ * lovaszTheta G ≤ |V| * (μ₁ - G.minDegree)`. -/
 theorem lapEigenvalues₀_zero_mul_lovaszTheta_le :
     let hL := (G.posSemidef_lapMatrix (R := ℝ)).isHermitian
     let μ₁ := hL.eigenvalues₀ ⟨0, Fintype.card_pos⟩
-    μ₁ * G.lovaszTheta ≤ (Fintype.card V : ℝ) * (μ₁ - (G.minDegree : ℝ)) :=
+    μ₁ * lovaszTheta G ≤ (Fintype.card V : ℝ) * (μ₁ - (G.minDegree : ℝ)) :=
   (mul_le_mul_of_nonneg_left G.lovaszTheta_le_szegedyTheta
     G.lapEigenvalues₀_zero_nonneg).trans G.lapEigenvalues₀_zero_mul_szegedyTheta_le
 
@@ -733,7 +735,7 @@ theorem szegedyTheta_le_laplacian_bound (hne : G ≠ ⊥) :
 
 /-- **Laplacian upper bound for Lovász's $\vartheta$** on `G ≠ ⊥`. -/
 theorem lovaszTheta_le_laplacian_bound (hne : G ≠ ⊥) :
-    G.lovaszTheta ≤
+    lovaszTheta G ≤
       (Fintype.card V : ℝ) *
         ((G.posSemidef_lapMatrix (R := ℝ)).isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ -
           (G.minDegree : ℝ)) /
@@ -778,11 +780,11 @@ theorem laplacian_bound_eq_hoffman_ratio {Δ : ℕ} (hreg : G.IsRegularOfDegree 
   rw [G.lapEigenvalues₀_zero_eq_of_isRegularOfDegree hreg, hreg.minDegree_eq]; ring
 
 /-- **Cleared-denominator Hoffman bound**: for any nonempty finite `Δ`-regular graph `G`
-(including `Δ = 0`), `((Δ : ℝ) - μ) * G.lovaszTheta ≤ -(Fintype.card V : ℝ) * μ`. -/
+(including `Δ = 0`), `((Δ : ℝ) - μ) * lovaszTheta G ≤ -(Fintype.card V : ℝ) * μ`. -/
 theorem mul_lovaszTheta_le_hoffman {Δ : ℕ} (hreg : G.IsRegularOfDegree Δ) :
     let hA := (G.isSymm_adjMatrix (α := ℝ)).isHermitian
     let μ := hA.eigenvalues₀ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos one_pos⟩
-    ((Δ : ℝ) - μ) * G.lovaszTheta ≤ -(Fintype.card V : ℝ) * μ := by
+    ((Δ : ℝ) - μ) * lovaszTheta G ≤ -(Fintype.card V : ℝ) * μ := by
   intro hA μ
   have hlap := G.lapEigenvalues₀_zero_mul_lovaszTheta_le
   dsimp only at hlap
@@ -791,11 +793,11 @@ theorem mul_lovaszTheta_le_hoffman {Δ : ℕ} (hreg : G.IsRegularOfDegree Δ) :
 
 /-- **Cleared-denominator Hoffman bound (absolute-value form)**: for any nonempty finite
 `Δ`-regular graph `G` (including `Δ = 0`),
-`((Δ : ℝ) + |μ|) * G.lovaszTheta ≤ (Fintype.card V : ℝ) * |μ|`. -/
+`((Δ : ℝ) + |μ|) * lovaszTheta G ≤ (Fintype.card V : ℝ) * |μ|`. -/
 theorem add_abs_mul_lovaszTheta_le_hoffman {Δ : ℕ} (hreg : G.IsRegularOfDegree Δ) :
     let hA := (G.isSymm_adjMatrix (α := ℝ)).isHermitian
     let μ := hA.eigenvalues₀ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos one_pos⟩
-    ((Δ : ℝ) + |μ|) * G.lovaszTheta ≤ (Fintype.card V : ℝ) * |μ| := by
+    ((Δ : ℝ) + |μ|) * lovaszTheta G ≤ (Fintype.card V : ℝ) * |μ| := by
   intro hA μ
   rw [abs_of_nonpos G.eigenvalues₀_last_adjMatrix_nonpos]
   linarith [G.mul_lovaszTheta_le_hoffman hreg]

@@ -1,7 +1,7 @@
 module
 
+public import TauCeti.Analysis.BoundedVariation.Rectifiable
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.OneDim
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Equivariance
@@ -9,21 +9,20 @@ import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LowerDensityEstimates
 
 /-!
-# Countable `(n - 1)`-Rectifiability of the Reduced Boundary
+# Strict Countable `(n - 1)`-Rectifiability of the Reduced Boundary
 
-This module proves the rectifiability part of De Giorgi's structure theorem in all finite
-dimensions `n ≥ 0`: for every additive Haar measure `μ` on a finite-dimensional real inner product
-space `E`, open set `Ω ⊆ E`, and subset `s ⊆ E`, `TauCeti.reducedBoundary μ Ω s` is covered
+This module proves the strict Lipschitz covering version of De Giorgi's structure theorem in all
+finite dimensions `n ≥ 0`: for every additive Haar measure `μ` on a finite-dimensional real inner
+product space `E`, open set `Ω ⊆ E`, and subset `s ⊆ E`, `TauCeti.reducedBoundary μ Ω s` is covered
 everywhere (with no `μHE[n - 1]`-null remainder) by countably many Lipschitz maps defined on
-subsets of `EuclideanSpace ℝ (Fin (Module.finrank ℝ E - 1))`, and is therefore countably
-`(Module.finrank ℝ E - 1)`-rectifiable.
+subsets of `EuclideanSpace ℝ (Fin (Module.finrank ℝ E - 1))`. Countable rectifiability itself
+(`TauCeti.countablyRectifiable_reducedBoundary`) is re-exported from
+`TauCeti.Analysis.BoundedVariation.Rectifiable`.
 
 ## Main declarations
 
 - `TauCeti.exists_lipschitzWith_cover_reducedBoundary`: strict countable Lipschitz cover of
   `TauCeti.reducedBoundary μ Ω s` in all finite dimensions `n ≥ 0`.
-- `TauCeti.countablyRectifiable_reducedBoundary`: countable `(Module.finrank ℝ E - 1)`-
-  rectifiability of `TauCeti.reducedBoundary μ Ω s` for every additive Haar measure `μ`.
 -/
 
 @[expose] public section
@@ -273,14 +272,5 @@ theorem exists_lipschitzWith_cover_reducedBoundary {μ : Measure E} [μ.IsAddHaa
       refine ⟨fun _ ↦ univ, fun i _ ↦ g i, fun i ↦ ⟨0, LipschitzWith.const (g i)⟩, ?_⟩
       rw [hg]; rintro _ ⟨i, rfl⟩; exact mem_iUnion.mpr ⟨i, ⟨0, mem_univ 0⟩, rfl⟩
   · exact exists_lipschitzWith_cover_of_finrank_ge_two hn2 Ω s
-
-/-- **Countable `(n - 1)`-rectifiability of the reduced boundary.** For every additive Haar measure
-`μ` on `E`, open set `Ω ⊆ E`, and subset `s ⊆ E`, `TauCeti.reducedBoundary μ Ω s` is countably
-`(Module.finrank ℝ E - 1)`-rectifiable. -/
-theorem countablyRectifiable_reducedBoundary {μ : Measure E} [μ.IsAddHaarMeasure]
-    (Ω : Opens E) (s : Set E) :
-    CountablyRectifiable (finrank ℝ E - 1) (reducedBoundary μ Ω s) := by
-  obtain ⟨A, f, hf, hcov⟩ := exists_lipschitzWith_cover_reducedBoundary (μ := μ) Ω s
-  exact countablyRectifiable_iff.mpr ⟨A, f, hf, by rw [sdiff_eq_empty.mpr hcov, measure_empty]⟩
 
 end TauCeti

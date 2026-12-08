@@ -40,14 +40,14 @@ minimum-norm uniqueness), and unitary and $G$-unitary Procrustes optimal approxi
 
 ## Main declarations
 
-- **Scalar pseudoinverse & Gram scaling**: `Matrix.pinv_smul`, `Matrix.pinv_real_smul`,
-  `Matrix.conjTranspose_mul_pinv_self_mul_conjTranspose`,
+- **Scalar pseudoinverse & Gram scaling**: `Matrix.pinv_smul_of_ne_zero`,
+  `Matrix.pinv_real_smul_of_ne_zero`, `Matrix.conjTranspose_mul_pinv_self_mul_conjTranspose`,
   `Matrix.mul_pinv_eq_mul_conjTranspose_pinv`, `Matrix.pinv_mul_eq_conjTranspose_pinv_mul`,
   `Matrix.mul_pinv_eq_smul_mul_conjTranspose_pinv`,
   `Matrix.pinv_mul_eq_smul_conjTranspose_pinv_mul`.
 - **Frobenius least squares & diagonal weighting**: `Matrix.IsFrobeniusLeastSquares`,
   `Matrix.isFrobeniusLeastSquares_def`, `Matrix.isFrobeniusLeastSquares_iff`,
-  `Matrix.frobenius_norm_mul_sub_sq_eq_pinv`,
+  `Matrix.frobenius_norm_mul_sub_sq_eq_pinv_compl`,
   `Matrix.isFrobeniusLeastSquares_iff_mul_eq_mul_pinv_mul`,
   `Matrix.isFrobeniusLeastSquares_iff_normal_eq`,
   `Matrix.isFrobeniusLeastSquares_iff_conjTranspose_mul_eq`,
@@ -100,7 +100,7 @@ variable {R m n p : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedR
 
 /-- Over a star-ordered field `R`, the Moore–Penrose pseudoinverse satisfies
 `(c • A).pinv = c⁻¹ • A.pinv` for every nonzero scalar `c ≠ 0`. -/
-theorem pinv_smul {c : R} (hc : c ≠ 0) (A : Matrix m n R) :
+theorem pinv_smul_of_ne_zero {c : R} (hc : c ≠ 0) (A : Matrix m n R) :
     (c • A).pinv = c⁻¹ • A.pinv := by
   refine pinv_eq_iff_isMoorePenroseInverse.mpr ?_
   have hL : (c • A) * (c⁻¹ • A.pinv) = A * A.pinv := by
@@ -138,16 +138,16 @@ theorem pinv_mul_eq_conjTranspose_pinv_mul (A : Matrix m n R) (B : Matrix m p R)
 theorem mul_pinv_eq_smul_mul_conjTranspose_pinv {c : R} (hc : c ≠ 0)
     (A : Matrix m n R) (B : Matrix p n R) :
     B * A.pinv = (c • (B * Aᴴ)) * (c • (A * Aᴴ)).pinv := by
-  rw [pinv_smul hc, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
-    ← mul_pinv_eq_mul_conjTranspose_pinv]
+  rw [pinv_smul_of_ne_zero hc, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc,
+    one_smul, ← mul_pinv_eq_mul_conjTranspose_pinv]
 
 /-- Birkhoff-style scaled normal-equation identity (left pseudoinverse): for every `c ≠ 0`,
 `A.pinv * B = (c • (Aᴴ * A)).pinv * (c • (Aᴴ * B))`. -/
 theorem pinv_mul_eq_smul_conjTranspose_pinv_mul {c : R} (hc : c ≠ 0)
     (A : Matrix m n R) (B : Matrix m p R) :
     A.pinv * B = (c • (Aᴴ * A)).pinv * (c • (Aᴴ * B)) := by
-  rw [pinv_smul hc, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hc, one_smul,
-    ← pinv_mul_eq_conjTranspose_pinv_mul]
+  rw [pinv_smul_of_ne_zero hc, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hc,
+    one_smul, ← pinv_mul_eq_conjTranspose_pinv_mul]
 
 end ScalarPinvAndGram
 
@@ -156,13 +156,13 @@ section RealScalarPinv
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
 
 /-- Over `𝕜 ∈ {ℝ, ℂ}`, `(c • A).pinv = c⁻¹ • A.pinv` for every nonzero real scalar `c : ℝ`. -/
-theorem pinv_real_smul {c : ℝ} (hc : c ≠ 0) (A : Matrix m n 𝕜) :
+theorem pinv_real_smul_of_ne_zero {c : ℝ} (hc : c ≠ 0) (A : Matrix m n 𝕜) :
     (c • A).pinv = c⁻¹ • A.pinv := by
   have hc' : algebraMap ℝ 𝕜 c ≠ 0 := by
     rw [RCLike.algebraMap_eq_ofReal]
     exact RCLike.ofReal_ne_zero.mpr hc
   rw [← algebraMap_smul 𝕜 c A, ← algebraMap_smul 𝕜 c⁻¹ A.pinv, map_inv₀]
-  exact pinv_smul hc' A
+  exact pinv_smul_of_ne_zero hc' A
 
 end RealScalarPinv
 
@@ -270,7 +270,7 @@ private lemma frobenius_inner_mul_sub_pinv_compl [DecidableEq m] (A : Matrix m n
 
 /-- **Pythagorean Frobenius residual splitting**: for all `A`, `B`, `X`,
 `‖A * X - B‖ ^ 2 = ‖A * (X - A.pinv * B)‖ ^ 2 + ‖(1 - A * A.pinv) * B‖ ^ 2`. -/
-theorem frobenius_norm_mul_sub_sq_eq_pinv [DecidableEq m]
+theorem frobenius_norm_mul_sub_sq_eq_pinv_compl [DecidableEq m]
     (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) (X : Matrix n p 𝕜) :
     ‖A * X - B‖ ^ 2 = ‖A * (X - A.pinv * B)‖ ^ 2 + ‖(1 - A * A.pinv) * B‖ ^ 2 := by
   have hsplit : A * X - B = A * (X - A.pinv * B) - (1 - A * A.pinv) * B := by
@@ -289,15 +289,16 @@ theorem isFrobeniusLeastSquares_iff_mul_eq_mul_pinv_mul {A : Matrix m n 𝕜} {B
   refine ⟨fun hX ↦ ?_, fun hX Y ↦ ?_⟩
   · have hle : ‖A * X - B‖ ^ 2 ≤ ‖A * (A.pinv * B) - B‖ ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) (hX (A.pinv * B)) 2
-    rw [frobenius_norm_mul_sub_sq_eq_pinv, frobenius_norm_mul_sub_sq_eq_pinv, sub_self,
-      Matrix.mul_zero, norm_zero, zero_pow two_ne_zero, zero_add] at hle
+    rw [frobenius_norm_mul_sub_sq_eq_pinv_compl, frobenius_norm_mul_sub_sq_eq_pinv_compl,
+      sub_self, Matrix.mul_zero, norm_zero, zero_pow two_ne_zero, zero_add] at hle
     have hzero : A * (X - A.pinv * B) = 0 :=
       norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (by linarith) (sq_nonneg _)))
     rw [Matrix.mul_sub, sub_eq_zero] at hzero
     rwa [← Matrix.mul_assoc] at hzero
   · refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [frobenius_norm_mul_sub_sq_eq_pinv, frobenius_norm_mul_sub_sq_eq_pinv, Matrix.mul_sub,
-      ← Matrix.mul_assoc A A.pinv B, ← hX, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
+    rw [frobenius_norm_mul_sub_sq_eq_pinv_compl, frobenius_norm_mul_sub_sq_eq_pinv_compl,
+      Matrix.mul_sub, ← Matrix.mul_assoc A A.pinv B, ← hX, sub_self, norm_zero,
+      zero_pow two_ne_zero, zero_add]
     exact le_add_of_nonneg_left (sq_nonneg _)
 
 /-- **Normal equations characterization (`Aᴴ * (A * X - B) = 0`)** for
@@ -439,7 +440,7 @@ theorem isFrobeniusLeastSquares_iff_eq_pinv_mul_of_mulVec_injective {A : Matrix 
 theorem frobenius_norm_sub_mul_sq_eq_pinv [DecidableEq m]
     (A : Matrix n m 𝕜) (B : Matrix p m 𝕜) (X : Matrix p n 𝕜) :
     ‖B - X * A‖ ^ 2 = ‖(X - B * A.pinv) * A‖ ^ 2 + ‖B * (1 - A.pinv * A)‖ ^ 2 := by
-  have hL := frobenius_norm_mul_sub_sq_eq_pinv Aᴴ Bᴴ Xᴴ
+  have hL := frobenius_norm_mul_sub_sq_eq_pinv_compl Aᴴ Bᴴ Xᴴ
   have h1 : ‖B - X * A‖ = ‖Aᴴ * Xᴴ - Bᴴ‖ := by
     rw [← frobenius_norm_conjTranspose (B - X * A), conjTranspose_sub, conjTranspose_mul,
       ← neg_sub (Aᴴ * Xᴴ), norm_neg]

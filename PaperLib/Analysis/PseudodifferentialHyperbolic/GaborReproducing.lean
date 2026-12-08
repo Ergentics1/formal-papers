@@ -10,10 +10,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
-# Gabor Reproducing Formula and Uniform `S^0_{0,0}` Calderón–Vaillancourt Bounds
+# Gabor Reproducing Formula and Uniform Gaussian Wigner Derivative Bounds
 
-This file proves the quantitative `S^0_{0,0}` Calderón–Vaillancourt theorem for `quadTau τ`,
-uniform in `τ ∈ [0, 1]`:
+This file establishes Gabor matrix-element representations, uniform-in-`τ ∈ [0, 1]` derivative
+bounds on the Gaussian Wigner window, and the Gabor reproducing identities for `wignerTau τ`
+and `quadTau τ`:
 
 1. Universal phase-space shift identity `wignerTau_schwartzTranslateMod_left`, reducing matrix
    elements `Q_τ(f; g_w, g_{w'})` to Fourier transforms of `z ↦ f(z + c) * W_τ(φ₀, φ₀) z`.

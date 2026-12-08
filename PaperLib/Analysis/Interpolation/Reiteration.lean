@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Interpolation.Holmstedt
 public import PaperLib.MeasureTheory.Function.CalderonNormability
 
+import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
@@ -17,7 +18,7 @@ interpolation scale, and Peetre–Lions `(L^1, L^∞)` Lorentz/`L^p` identificat
 ## Main declarations
 
 - `TauCeti.map_multHaar_rpow`, `TauCeti.lintegral_rpow_multHaar`, `TauCeti.eLpNorm_rpow_multHaar`,
-  `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le`, `TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le`
+  `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`
 - `KMethodSpace.symmEquiv`, `reiterateCK`, `reiterateOfClassCK`, `exists_reiterateCJ_lift`,
   `reiterateCJ`, `reiterateOfClassCJ`, `reiterateEquiv`, `reiterateEquivOfClassC`,
   `kMethodReiterateEquiv`
@@ -39,8 +40,7 @@ interpolation scale, and Peetre–Lions `(L^1, L^∞)` Lorentz/`L^p` identificat
   `memLorentz_iff_eLpNorm_rpow_neg_mul_kFunctionalOneTop_lt_top`.
 - `subsec:interpolation-reiteration`, `lem:interpolation-multhaar-power-scaling`:
   `map_multHaar_rpow`, `lintegral_rpow_multHaar`, `eLpNorm_rpow_multHaar` (plus Lean-only
-  multiplicative Haar Hardy inequalities `eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le`,
-  `eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`, `eLpNorm_rpow_mul_setLIntegral_Ici_le`).
+  multiplicative Haar Hardy inequality `eLpNorm_rpow_neg_mul_setLIntegral_Iic_le`).
 - `thm:interpolation-class-k-reiteration`: `kMethodENorm_reiterateCK_le`, `reiterateCK`,
   `reiterateOfClassCK`.
 - `thm:interpolation-lions-peetre-reiteration`: `exists_reiterateCJ_lift`, `reiterateCJ`,
@@ -87,109 +87,16 @@ theorem eLpNorm_rpow_multHaar {ε : Type*} [TopologicalSpace ε] [ContinuousENor
   rw [one_div, ENNReal.toReal_inv, ENNReal.ofReal_rpow_of_pos (inv_pos.2 (abs_pos.2 hlam)),
     Real.inv_rpow (abs_nonneg lam), ← Real.rpow_neg (abs_nonneg lam)]
 
-private theorem setLIntegral_Iic_one_rpow_multHaar {α : ℝ} (hα : 0 < α) :
-    ∫⁻ s in Iic 1, ENNReal.ofReal (s ^ α) ∂multHaar = ENNReal.ofReal α⁻¹ := by
-  have hm : Measurable fun s : ℝ ↦ ENNReal.ofReal (s ^ α) := by fun_prop
-  rw [← lintegral_indicator measurableSet_Iic, ← map_volume_exp,
-    lintegral_map (hm.indicator measurableSet_Iic) Real.measurable_exp,
-    ← lintegral_Iic_ofReal_exp_mul hα, ← lintegral_indicator measurableSet_Iic]
-  refine lintegral_congr fun u ↦ ?_; by_cases hu : u ≤ 0 <;> simp [hu, ← Real.exp_mul, mul_comm]
-
-private def hardyKernel₁ (α t s : ℝ) : ℝ≥0∞ :=
-  if 0 < t ∧ 0 < s ∧ s ≤ t then ENNReal.ofReal ((s / t) ^ α) else 0
-
-private theorem measurable_hardyKernel₁ (α : ℝ) : Measurable (Function.uncurry (hardyKernel₁ α)) :=
-  have hs : {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.2 ≤ p.1} =
-      {p : ℝ × ℝ | 0 < p.1} ∩ ({p : ℝ × ℝ | 0 < p.2} ∩ {p : ℝ × ℝ | p.2 ≤ p.1}) := rfl
-  Measurable.ite (hs ▸ (measurableSet_lt measurable_const measurable_fst).inter
-    ((measurableSet_lt measurable_const measurable_snd).inter
-      (measurableSet_le measurable_snd measurable_fst)))
-    (ENNReal.measurable_ofReal.comp ((measurable_snd.div measurable_fst).pow_const α))
-    measurable_const
-
-private theorem lintegral_hardyKernel₁_row {α : ℝ} (hα : 0 < α) :
-    ∀ᵐ t ∂multHaar, ∫⁻ s, hardyKernel₁ α t s ∂multHaar ≤ ENNReal.ofReal α⁻¹ := by
-  filter_upwards [ae_pos_multHaar] with t ht
-  rw [← setLIntegral_Iic_one_rpow_multHaar hα, ← lintegral_indicator measurableSet_Iic]
-  conv_lhs => rw [← map_multHaar_mul_left ht, lintegral_map (f := fun s ↦ hardyKernel₁ α t s)
-    ((measurable_hardyKernel₁ α).comp measurable_prodMk_left) (measurable_const_mul t)]
-  refine (lintegral_congr_ae ?_).le; filter_upwards [ae_pos_multHaar] with τ hτ
-  by_cases hτ1 : τ ≤ 1 <;> simp [hardyKernel₁, ht, mul_pos ht hτ,
-    mul_le_of_le_one_right ht.le, hτ1, mul_div_cancel_left₀ τ ht.ne']
-
-private theorem lintegral_hardyKernel₁_col {α : ℝ} (hα : 0 < α) :
-    ∀ᵐ s ∂multHaar, ∫⁻ t, hardyKernel₁ α t s ∂multHaar ≤ ENNReal.ofReal α⁻¹ := by
-  filter_upwards [ae_pos_multHaar] with s hs
-  rw [← setLIntegral_Iic_one_rpow_multHaar hα, ← lintegral_indicator measurableSet_Iic]
-  conv_lhs => rw [← map_multHaar_mul_left hs, ← map_multHaar_inv, Measure.map_map
-    (measurable_const_mul s) measurable_inv, lintegral_map (f := fun t ↦ hardyKernel₁ α t s)
-    ((measurable_hardyKernel₁ α).comp measurable_prodMk_right)
-    ((measurable_const_mul s).comp measurable_inv)]
-  refine (lintegral_congr_ae ?_).le; filter_upwards [ae_pos_multHaar] with τ hτ
-  have hdiv : s / (s * τ⁻¹) = τ := by rw [div_mul_eq_div_div, div_self hs.ne', one_div, inv_inv]
-  have hle : s ≤ s * τ⁻¹ ↔ τ ≤ 1 := by rw [le_mul_iff_one_le_right hs, one_le_inv₀ hτ]
-  by_cases hτ1 : τ ≤ 1 <;> simp [hardyKernel₁, mul_pos hs (inv_pos.2 hτ), hs, hle, hτ1, hdiv]
-
 /-- **First multiplicative Hardy inequality (`Iic` form).** -/
 theorem eLpNorm_rpow_neg_mul_setLIntegral_Iic_le {q : ℝ≥0∞} (hq : 1 ≤ q) {α : ℝ} (hα : 0 < α)
     {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f multHaar) :
     eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-α)) * ∫⁻ s in Iic t, f s ∂multHaar) q multHaar ≤
       ENNReal.ofReal α⁻¹ * eLpNorm (fun s : ℝ ↦ ENNReal.ofReal (s ^ (-α)) * f s) q multHaar := by
-  set g : ℝ → ℝ≥0∞ := fun s ↦ ENNReal.ofReal (s ^ (-α)) * f s
-  have hg : AEMeasurable g multHaar :=
-    (by fun_prop : Measurable fun s : ℝ ↦ ENNReal.ofReal (s ^ (-α))).aemeasurable.mul hf
-  have hcongr : (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-α)) * ∫⁻ s in Iic t, f s ∂multHaar) =ᵐ[multHaar]
-      fun t : ℝ ↦ ∫⁻ s, hardyKernel₁ α t s * g s ∂multHaar := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    rw [← lintegral_const_mul'' _ hf.restrict, ← lintegral_indicator measurableSet_Iic]
-    refine lintegral_congr_ae ?_; filter_upwards [ae_pos_multHaar] with s hs; by_cases hst : s ≤ t
-    · simp only [indicator_of_mem (mem_Iic.2 hst), hardyKernel₁, ht, hs, hst, and_self, ↓reduceIte,
-        g, ← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg (div_nonneg hs.le ht.le) α)]
-      congr 2; rw [Real.div_rpow hs.le ht.le, div_eq_mul_inv, mul_right_comm, ← Real.rpow_add hs,
-        add_neg_cancel, Real.rpow_zero, one_mul, ← Real.rpow_neg ht.le]
-    · simp [mem_Iic, hst, hardyKernel₁]
-  rw [eLpNorm_congr_ae hcongr]; exact (eLpNorm_lintegral_mul_le
-    (measurable_hardyKernel₁ α).aemeasurable hg hq (lintegral_hardyKernel₁_row hα)
-    (lintegral_hardyKernel₁_col hα)).trans_eq <| by
-      rw [← ENNReal.rpow_add _ _ (ENNReal.ofReal_pos.2 (inv_pos.2 hα)).ne' ENNReal.ofReal_ne_top,
-        sub_add_cancel, ENNReal.rpow_one]
-
-/-- **First multiplicative Hardy inequality (`Ioc 0 t` form).** -/
-theorem eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le {q : ℝ≥0∞} (hq : 1 ≤ q) {α : ℝ} (hα : 0 < α)
-    {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f multHaar) :
-    eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-α)) * ∫⁻ s in Ioc 0 t, f s ∂multHaar) q multHaar ≤
-      ENNReal.ofReal α⁻¹ * eLpNorm (fun s : ℝ ↦ ENNReal.ofReal (s ^ (-α)) * f s) q multHaar := by
-  have heq (t : ℝ) : ∫⁻ s in Ioc 0 t, f s ∂multHaar = ∫⁻ s in Iic t, f s ∂multHaar := by
-    rw [← lintegral_indicator measurableSet_Ioc, ← lintegral_indicator measurableSet_Iic]
+  have heq (t : ℝ) : ∫⁻ s in Iic t, f s ∂multHaar = ∫⁻ s in Ioc 0 t, f s ∂multHaar := by
+    rw [← lintegral_indicator measurableSet_Iic, ← lintegral_indicator measurableSet_Ioc]
     refine lintegral_congr_ae ?_; filter_upwards [ae_pos_multHaar] with s hs
     by_cases hst : s ≤ t <;> simp [hs, hst]
-  simp_rw [heq]; exact eLpNorm_rpow_neg_mul_setLIntegral_Iic_le hq hα hf
-
-/-- **Second multiplicative Hardy inequality (`Ici t` form).** -/
-theorem eLpNorm_rpow_mul_setLIntegral_Ici_le {q : ℝ≥0∞} (hq : 1 ≤ q) {α : ℝ} (hα : 0 < α)
-    {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f multHaar) :
-    eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ α) * ∫⁻ s in Ici t, f s ∂multHaar) q multHaar ≤
-      ENNReal.ofReal α⁻¹ * eLpNorm (fun s : ℝ ↦ ENNReal.ofReal (s ^ α) * f s) q multHaar := by
-  set k₂ : ℝ → ℝ → ℝ≥0∞ := fun t s ↦ hardyKernel₁ α s t
-  set h : ℝ → ℝ≥0∞ := fun s ↦ ENNReal.ofReal (s ^ α) * f s
-  have hk₂ : Measurable (Function.uncurry k₂) := (measurable_hardyKernel₁ α).comp measurable_swap
-  have hh : AEMeasurable h multHaar :=
-    (by fun_prop : Measurable fun s : ℝ ↦ ENNReal.ofReal (s ^ α)).aemeasurable.mul hf
-  have hcongr : (fun t : ℝ ↦ ENNReal.ofReal (t ^ α) * ∫⁻ s in Ici t, f s ∂multHaar) =ᵐ[multHaar]
-      fun t : ℝ ↦ ∫⁻ s, k₂ t s * h s ∂multHaar := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    rw [← lintegral_const_mul'' _ hf.restrict, ← lintegral_indicator measurableSet_Ici]
-    refine lintegral_congr_ae ?_; filter_upwards [ae_pos_multHaar] with s hs; by_cases hts : t ≤ s
-    · simp only [indicator_of_mem (mem_Ici.2 hts), k₂, hardyKernel₁, hs, ht, hts, and_self,
-        ↓reduceIte, h, ← mul_assoc,
-        ← ENNReal.ofReal_mul (Real.rpow_nonneg (div_nonneg ht.le hs.le) α)]
-      congr 2; rw [Real.div_rpow ht.le hs.le, div_eq_mul_inv, mul_assoc, ← Real.rpow_neg hs.le,
-        ← Real.rpow_add hs, neg_add_cancel, Real.rpow_zero, mul_one]
-    · simp [mem_Ici, hts, k₂, hardyKernel₁]
-  rw [eLpNorm_congr_ae hcongr]; exact (eLpNorm_lintegral_mul_le hk₂.aemeasurable hh hq
-    (lintegral_hardyKernel₁_col hα) (lintegral_hardyKernel₁_row hα)).trans_eq <| by
-      rw [← ENNReal.rpow_add _ _ (ENNReal.ofReal_pos.2 (inv_pos.2 hα)).ne' ENNReal.ofReal_ne_top,
-        sub_add_cancel, ENNReal.rpow_one]
+  simp_rw [heq]; exact eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hα hq hf
 end TauCeti
 namespace TauCeti.CompatibleCouple
 /-! ### 2. Symmetry and the Lions–Peetre Reiteration Theorem -/

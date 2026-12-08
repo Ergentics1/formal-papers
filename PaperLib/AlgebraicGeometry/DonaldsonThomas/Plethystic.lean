@@ -3,11 +3,11 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Log
+public import PaperLib.RingTheory.PowerSeries.DieudonneDwork
 public import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.RingTheory.PowerSeries.Geometric
-import TauCeti.RingTheory.PowerSeries.Log
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -407,17 +407,6 @@ noncomputable def divisorLinearEquiv :
 end MoebiusInversion
 section ExpGroupIso
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
-/-- Formal exponential addition law under substitution on $A\llbracket X \rrbracket_+$. -/
-theorem subst_exp_add {h₁ h₂ : A⟦X⟧} (hh₁ : constantCoeff h₁ = 0) (hh₂ : constantCoeff h₂ = 0) :
-    (exp A).subst (h₁ + h₂) = (exp A).subst h₁ * (exp A).subst h₂ := by
-  have h12 : constantCoeff (h₁ + h₂) = 0 := by rw [map_add, hh₁, hh₂, add_zero]
-  have hc1 : constantCoeff ((exp A).subst h₁) = 1 := constantCoeff_subst_exp hh₁
-  have hc2 : constantCoeff ((exp A).subst h₂) = 1 := constantCoeff_subst_exp hh₂
-  have hc12 : constantCoeff ((exp A).subst h₁ * (exp A).subst h₂) = 1 := by
-    rw [map_mul, hc1, hc2, mul_one]
-  rw [← logOf_inj (constantCoeff_subst_exp h12) hc12, logOf_subst_exp h12,
-    logOf_mul hc1 hc2, logOf_subst_exp hh₁, logOf_subst_exp hh₂]
-
 /-- Substituting `0` into the formal exponential series `exp A` gives `1`. -/
 @[simp] theorem subst_exp_zero : (exp A).subst (0 : A⟦X⟧) = 1 := by
   rw [subst_zero_eq_C_constantCoeff, constantCoeff_exp]; simp

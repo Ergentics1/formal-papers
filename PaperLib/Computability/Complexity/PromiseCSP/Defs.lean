@@ -22,12 +22,12 @@ coordinate extractors and decoders.
 ## Main declarations
 
 - **Promise-problem complexity**: `Computability.PromiseInP`,
-  `Computability.PolyTimePromiseReducible`, `Computability.IsPromiseNPHard`,
+  `Computability.PolyTimePromiseReducible`, `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard`,
   `Computability.promiseInP_compl_iff_inP`, `Computability.polyTimePromiseReducible_compl_iff`,
   `Computability.isPromiseNPHard_compl_iff_isNPHard`,
-  `Computability.IsPromiseNPHard.of_same_reducible`,
-  `Computability.IsPromiseNPHard.of_retract_reducible`,
-  `Computability.IsPromiseNPHard.of_threeSAT_reducible`,
+  `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard.of_same_reducible`,
+  `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard.of_retract_reducible`,
+  `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard.of_threeSAT_reducible`,
   `Computability.inP_of_isPromiseNPHard_of_promiseInP`,
   `Computability.not_isPromiseNPHard_empty_no`.
 - **Single-relation structures & homomorphisms**: `Computability.RelStruct`,
@@ -147,6 +147,12 @@ theorem PromiseInP.of_reducible {α β αΓ βΓ : Type} {ea : α → List αΓ}
   exact promiseInP_iff.mpr
     ⟨d ∘ f, hf.comp hd, fun x hx ↦ hdy _ (hy x hx), fun x hx ↦ hdn _ (hn x hx)⟩
 
+end Computability
+
+namespace PaperLib.Complexity.PromiseCSP
+
+open Computability
+
 /-- A promise problem `(yes, no)` over `α` is $\mathrm{NP}$-hard relative to `ea` if every
 decision language `L' ∈ InNP ea` reduces to `(yes, no)` in polynomial time. -/
 def IsPromiseNPHard {α αΓ : Type} (ea : α → List αΓ) (yes no : Set α) : Prop :=
@@ -160,14 +166,6 @@ lemma isPromiseNPHard_def {α αΓ : Type} (ea : α → List αΓ) (yes no : Set
 lemma isPromiseNPHard_iff {α αΓ : Type} {ea : α → List αΓ} {yes no : Set α} :
     IsPromiseNPHard ea yes no ↔
       ∀ L' : Set α, InNP ea L' → PolyTimePromiseReducible ea ea L' L'ᶜ yes no := Iff.rfl
-
-/-- For a total decision language `L`, `IsPromiseNPHard ea L Lᶜ` coincides with
-`Computability.IsNPHard ea L`. -/
-theorem isPromiseNPHard_compl_iff_isNPHard {α αΓ : Type} (ea : α → List αΓ) (L : Set α) :
-    IsPromiseNPHard ea L Lᶜ ↔ IsNPHard ea L := by
-  rw [isPromiseNPHard_iff, isNPHard_iff]
-  exact forall_congr' fun L' ↦ imp_congr_right fun _ ↦
-    polyTimePromiseReducible_compl_iff ea ea L' L
 
 /-- Same-carrier upward transfer of `IsPromiseNPHard` under polynomial-time promise reductions. -/
 theorem IsPromiseNPHard.of_same_reducible {α αΓ : Type} {ea : α → List αΓ}
@@ -218,21 +216,35 @@ theorem IsPromiseNPHard.of_threeSAT_reducible {β βΓ : Type} [Finite βΓ]
       (polyTimeManyOneReducible_of_inNP_threeSAT hL')
   exact hg_prom.trans hred
 
-/-- If `(yes, no)` is both `IsPromiseNPHard ea` and `PromiseInP ea`, then every `L' ∈ InNP ea`
-lies in `InP ea`. -/
+end PaperLib.Complexity.PromiseCSP
+
+namespace Computability
+
+/-- For a total decision language `L`, `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea L Lᶜ`
+coincides with `Computability.IsNPHard ea L`. -/
+theorem isPromiseNPHard_compl_iff_isNPHard {α αΓ : Type} (ea : α → List αΓ) (L : Set α) :
+    PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea L Lᶜ ↔ IsNPHard ea L := by
+  rw [PaperLib.Complexity.PromiseCSP.isPromiseNPHard_iff, isNPHard_iff]
+  exact forall_congr' fun L' ↦ imp_congr_right fun _ ↦
+    polyTimePromiseReducible_compl_iff ea ea L' L
+
+/-- If `(yes, no)` is both `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea` and
+`PromiseInP ea`, then every `L' ∈ InNP ea` lies in `InP ea`. -/
 theorem inP_of_isPromiseNPHard_of_promiseInP {α αΓ : Type} {ea : α → List αΓ}
-    {yes no : Set α} (hhard : IsPromiseNPHard ea yes no) (hp : PromiseInP ea yes no)
-    {L' : Set α} (hL' : InNP ea L') : InP ea L' :=
-  (promiseInP_compl_iff_inP ea L').mp (hp.of_reducible (isPromiseNPHard_iff.mp hhard L' hL'))
+    {yes no : Set α} (hhard : PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea yes no)
+    (hp : PromiseInP ea yes no) {L' : Set α} (hL' : InNP ea L') : InP ea L' :=
+  (promiseInP_compl_iff_inP ea L').mp
+    (hp.of_reducible (PaperLib.Complexity.PromiseCSP.isPromiseNPHard_iff.mp hhard L' hL'))
 
 /-- No promise problem `(yes, ∅)` with an empty `no`-set over a nonempty carrier `α` and finite
-alphabet `αΓ` can be `IsPromiseNPHard`. -/
+alphabet `αΓ` can be `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard`. -/
 theorem not_isPromiseNPHard_empty_no {α αΓ : Type} [Nonempty α] [Finite αΓ]
     (ea : α → List αΓ) (yes : Set α) :
-    ¬ IsPromiseNPHard ea yes ∅ := by
+    ¬ PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea yes ∅ := by
   intro hhard
   have hemp : InNP ea (∅ : Set α) := (InP.empty ea).inNP
-  rcases polyTimePromiseReducible_iff.mp (isPromiseNPHard_iff.mp hhard ∅ hemp) with ⟨f, _, _, hno⟩
+  rcases polyTimePromiseReducible_iff.mp
+      (PaperLib.Complexity.PromiseCSP.isPromiseNPHard_iff.mp hhard ∅ hemp) with ⟨f, _, _, hno⟩
   obtain ⟨x₀⟩ := ‹Nonempty α›
   exact hno x₀ (fun h ↦ h)
 

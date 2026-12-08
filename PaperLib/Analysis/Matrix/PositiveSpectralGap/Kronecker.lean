@@ -19,7 +19,7 @@ Kronecker left and right identity-lift invariance (`1 ⊗ₖ A` and `A ⊗ₖ 1`
 * **Structural lifting**: `IsHermitian.one_kronecker`,
   `hermitianPseudoInverse_one_kronecker`, `hermitianRangeProj_one_kronecker`, and
   `hermitianPseudoInverse_kronecker_one`.
-* **Slice-wise action and kernel decomposition**: `one_kronecker_mulVec_apply`,
+* **Slice-wise action and kernel decomposition**: `PaperLib.Matrix.one_kronecker_mulVec_apply`,
   `pinv_one_kronecker_mulVec_apply`, `pinv_one_kronecker_mulVec_vec`,
   `hermitianPseudoInverse_one_kronecker_mulVec_apply`,
   `hermitianPseudoInverse_one_kronecker_mulVec_vec`,
@@ -41,6 +41,18 @@ None.
 
 open Module InnerProductSpace
 open scoped ComplexOrder InnerProductSpace Kronecker Matrix Matrix.Norms.L2Operator MatrixOrder
+
+namespace PaperLib.Matrix
+
+/-- Blockwise slice action of `(1 : Matrix p p 𝕜) ⊗ₖ M` on a vector `v : p × n → 𝕜`. -/
+theorem one_kronecker_mulVec_apply {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype p] [DecidableEq p]
+    [Fintype n] (M : Matrix m n 𝕜) (v : p × n → 𝕜) (i : p) (j : m) :
+    (((1 : Matrix p p 𝕜) ⊗ₖ M) *ᵥ v) (i, j) = (M *ᵥ (fun k ↦ v (i, k))) j := by
+  simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Fintype.sum_prod_type,
+    Matrix.one_apply, ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi'.symm]) (by simp)]; simp
+
+end PaperLib.Matrix
 
 namespace Matrix
 
@@ -67,20 +79,12 @@ theorem hermitianRangeProj_one_kronecker [Fintype p] [DecidableEq p] [Fintype n]
   rw [hermitianRangeProj_def, hermitianRangeProj_def, hermitianPseudoInverse_one_kronecker,
     ← mul_kronecker_mul, Matrix.one_mul]
 
-/-- Blockwise slice action of `(1 : Matrix p p 𝕜) ⊗ₖ M` on a vector `v : p × n → 𝕜`. -/
-theorem one_kronecker_mulVec_apply [Fintype p] [DecidableEq p] [Fintype n] (M : Matrix m n 𝕜)
-    (v : p × n → 𝕜) (i : p) (j : m) :
-    (((1 : Matrix p p 𝕜) ⊗ₖ M) *ᵥ v) (i, j) = (M *ᵥ (fun k ↦ v (i, k))) j := by
-  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Matrix.one_apply,
-    ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi'.symm]) (by simp)]; simp
-
 /-- Blockwise slice action of `((1 : Matrix p p 𝕜) ⊗ₖ M).pinv` on `v : p × m → 𝕜`. -/
 theorem pinv_one_kronecker_mulVec_apply [Fintype p] [DecidableEq p] [Fintype m]
     [Fintype n] (M : Matrix m n 𝕜) (v : p × m → 𝕜) (i : p) (j : n) :
     (((1 : Matrix p p 𝕜) ⊗ₖ M).pinv *ᵥ v) (i, j) = (M.pinv *ᵥ (fun k ↦ v (i, k))) j := by
   classical
-  rw [pinv_one_kronecker, one_kronecker_mulVec_apply]
+  rw [pinv_one_kronecker, PaperLib.Matrix.one_kronecker_mulVec_apply]
 
 /-- Vectorized block-column solve identity for `Matrix.pinv`:
 `((1 : Matrix p p 𝕜) ⊗ₖ M).pinv *ᵥ F.vec = (M.pinv * F).vec`. -/
@@ -96,7 +100,7 @@ theorem hermitianPseudoInverse_one_kronecker_mulVec_apply [Fintype p] [Decidable
     [DecidableEq n] (A : Matrix n n 𝕜) (v : p × n → 𝕜) (i : p) (j : n) :
     (((1 : Matrix p p 𝕜) ⊗ₖ A).hermitianPseudoInverse *ᵥ v) (i, j) =
       (A.hermitianPseudoInverse *ᵥ (fun k ↦ v (i, k))) j := by
-  rw [hermitianPseudoInverse_one_kronecker, one_kronecker_mulVec_apply]
+  rw [hermitianPseudoInverse_one_kronecker, PaperLib.Matrix.one_kronecker_mulVec_apply]
 
 /-- Vectorized block-column solve identity for `Matrix.hermitianPseudoInverse`:
 `((1 : Matrix p p 𝕜) ⊗ₖ A).hermitianPseudoInverse *ᵥ F.vec = (A.hermitianPseudoInverse * F).vec`.
@@ -116,9 +120,9 @@ theorem mem_ker_toEuclideanLin_one_kronecker_iff [Fintype p] [DecidableEq p]
   simp only [LinearMap.mem_ker]
   refine ⟨fun hx i ↦ WithLp.ofLp_injective 2 (funext fun j ↦ ?_),
     fun hx ↦ WithLp.ofLp_injective 2 (funext fun ⟨i, j⟩ ↦ ?_)⟩
-  · simpa [toLpLin_apply, one_kronecker_mulVec_apply] using
+  · simpa [toLpLin_apply, PaperLib.Matrix.one_kronecker_mulVec_apply] using
       congr_fun (congrArg WithLp.ofLp hx) (i, j)
-  · simpa [toLpLin_apply, one_kronecker_mulVec_apply] using
+  · simpa [toLpLin_apply, PaperLib.Matrix.one_kronecker_mulVec_apply] using
       congr_fun (congrArg WithLp.ofLp (hx i)) j
 
 /-- Orthogonal-complement kernel slice characterization for `(1 : Matrix p p 𝕜) ⊗ₖ M`:
@@ -166,11 +170,11 @@ theorem spectrum_real_one_kronecker [Fintype n] [DecidableEq n] (A : Matrix n n 
   constructor
   · rintro ⟨v, hv0, hmul⟩; obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.mp hv0
     refine ⟨fun j ↦ v (i₀, j), fun h0 ↦ hij (congr_fun h0 j₀), funext fun j ↦ ?_⟩
-    simpa [one_kronecker_mulVec_apply] using congr_fun hmul (i₀, j)
+    simpa [PaperLib.Matrix.one_kronecker_mulVec_apply] using congr_fun hmul (i₀, j)
   · rintro ⟨x, hx0, hmul⟩; obtain ⟨i₀⟩ := ‹Nonempty p›; obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hx0
     let v : p × n → 𝕜 := fun ij ↦ if ij.1 = i₀ then x ij.2 else 0
     refine ⟨v, fun h0 ↦ hj₀ (by simpa [v] using congr_fun h0 (i₀, j₀)), funext fun ⟨i, j⟩ ↦ ?_⟩
-    rw [one_kronecker_mulVec_apply]
+    rw [PaperLib.Matrix.one_kronecker_mulVec_apply]
     by_cases hi : i = i₀
     · subst hi; simpa [v] using congr_fun hmul j
     · simp [v, hi, mulVec, dotProduct]

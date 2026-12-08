@@ -564,13 +564,13 @@ theorem not_isEssentiallySelfAdjoint_of_closure_hasDeficiencyIndicesOneOne {T₀
     ¬ T₀.IsEssentiallySelfAdjoint := by
   intro hesa
   have hcl : T₀.closure.IsClosed := (hsym.isClosable hd).closure_isClosed
-  have hplus0 := ((isSelfAdjoint_iff_deficiencyIndex_eq_zero (dense_closure_domain hd)
-    hsym.closure hcl).mp hesa.isSelfAdjoint_closure).1
-  have hplus1 : T₀.closure.deficiencyIndexPlus = 1 := by
-    rw [deficiencyIndexPlus_def, deficiencyPlus_def]
-    exact ((hasDeficiencyIndices_iff T₀.closure 1 1).mp hidx).1
-  rw [hplus1] at hplus0
-  exact one_ne_zero hplus0
+  have hbot : T₀.closure.deficiencySubspace Complex.I = ⊥ :=
+    ((isSelfAdjoint_iff_deficiency_eq_bot (dense_closure_domain hd)
+      hsym.closure hcl).mp hesa.isSelfAdjoint_closure).1
+  have hfin : Module.finrank ℂ (T₀.closure.deficiencySubspace Complex.I) = 1 :=
+    ((hasDeficiencyIndicesOneOne_iff_finrank T₀.closure).mp hidx).1
+  rw [hbot, finrank_bot] at hfin
+  exact zero_ne_one hfin
 
 /-- Transfer of the circle classification to any densely defined symmetric operator `T₀` whose
 closure `T₀.closure` has deficiency indices `(1, 1)`: the self-adjoint extensions of `T₀` are

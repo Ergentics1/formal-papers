@@ -77,20 +77,26 @@ namespace LinearPMap
 
 /-! ### Spectral subsets and membership API -/
 
+section PointSpectrum
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+
+/-- The **point spectrum** `σ_p(T)` of a partial linear map `T : X →ₗ.[ℂ] X`: the set of scalars
+`z : ℂ` admitting a nonzero eigenvector `x ∈ D(T)` with `T x = z • x`. -/
+def pointSpectrum (T : X →ₗ.[ℂ] X) : Set ℂ :=
+  {z | ∃ x : T.domain, (x : X) ≠ 0 ∧ T x = z • (x : X)}
+
+theorem pointSpectrum_def (T : X →ₗ.[ℂ] X) :
+    T.pointSpectrum = {z | ∃ x : T.domain, (x : X) ≠ 0 ∧ T x = z • (x : X)} := rfl
+
+@[simp, grind =] theorem mem_pointSpectrum_iff {T : X →ₗ.[ℂ] X} {z : ℂ} :
+    z ∈ T.pointSpectrum ↔ ∃ x : T.domain, (x : X) ≠ 0 ∧ T x = z • (x : X) := Iff.rfl
+
+end PointSpectrum
+
 section Definitions
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- The **point spectrum** `σ_p(T)` of a partial linear map `T : H →ₗ.[ℂ] H`: the set of scalars
-`z : ℂ` admitting a nonzero eigenvector `x ∈ D(T)` with `T x = z • x`. -/
-def pointSpectrum (T : H →ₗ.[ℂ] H) : Set ℂ :=
-  {z | ∃ x : T.domain, (x : H) ≠ 0 ∧ T x = z • (x : H)}
-
-theorem pointSpectrum_def (T : H →ₗ.[ℂ] H) :
-    T.pointSpectrum = {z | ∃ x : T.domain, (x : H) ≠ 0 ∧ T x = z • (x : H)} := rfl
-
-@[simp, grind =] theorem mem_pointSpectrum_iff {T : H →ₗ.[ℂ] H} {z : ℂ} :
-    z ∈ T.pointSpectrum ↔ ∃ x : T.domain, (x : H) ≠ 0 ∧ T x = z • (x : H) := Iff.rfl
 
 /-- The **continuous spectrum** `σ_c(T)` of a partial linear map `T : H →ₗ.[ℂ] H`: the set of
 spectral values `z ∈ σ(T) \ σ_p(T)` for which `z • I - T` has dense range in `H`. -/
@@ -151,7 +157,8 @@ theorem realWeylSpectrum_def (T : H →ₗ.[ℂ] H) :
 /-! ### Core spectral inclusions and orthogonality -/
 
 /-- Every eigenvalue of `T` belongs to `T.spectrum`. -/
-theorem pointSpectrum_subset_spectrum (T : H →ₗ.[ℂ] H) : T.pointSpectrum ⊆ T.spectrum := by
+theorem pointSpectrum_subset_spectrum {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    (T : X →ₗ.[ℂ] X) : T.pointSpectrum ⊆ T.spectrum := by
   rintro z ⟨x, hx0, hTx⟩; rw [mem_spectrum_iff]; intro hz
   exact hx0 (congrArg Subtype.val (eq_zero_of_apply_eq_smul hz x hTx))
 

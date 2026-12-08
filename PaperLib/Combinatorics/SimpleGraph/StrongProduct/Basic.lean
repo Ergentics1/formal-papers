@@ -39,6 +39,7 @@ and concrete finite-graph witnesses on canonical Mathlib `SimpleGraph` carriers.
 public section
 
 open SimpleGraph
+open PaperLib.GrundyDomination (strongProd_adj)
 
 namespace PaperLib.SimpleGraph
 
@@ -189,7 +190,7 @@ def Iso.piStrongProdCongr {ι : Type*} {V W : ι → Type*} {G : ∀ i, SimpleGr
 the $k$-fold strong power and the constant indexed strong product on `Fin k`. -/
 @[expose, simps!, simps toEquiv]
 def Iso.strongPowEquivPiStrongProd {V : Type*} (G : SimpleGraph V) (k : ℕ) :
-    G.strongPow k ≃g piStrongProd (fun _ : Fin k ↦ G) where
+    strongPow G k ≃g piStrongProd (fun _ : Fin k ↦ G) where
   toEquiv := Equiv.refl (Fin k → V)
   map_rel_iff' := Iff.rfl
 

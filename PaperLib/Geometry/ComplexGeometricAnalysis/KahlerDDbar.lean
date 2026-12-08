@@ -73,13 +73,13 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- The `RiemannianBundle` instance on `TM` induced by a Kähler form `σ`. -/
 @[implicit_reducible]
-def kahlerRiemannianBundle (hσ : σ.IsKahler E) :
+def kahlerRiemannianBundle (hσ : σ.IsKahlerForm E) :
     RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
   ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
 
 /-- The canonical complex structure `ofComplexManifold E M` is a Kähler structure (`∇ J = 0`)
 for the Kähler metric induced by `σ`. -/
-theorem isKahlerStructure_ofComplexManifold (hσ : σ.IsKahler E) :
+theorem isKahlerStructure_ofComplexManifold (hσ : σ.IsKahlerForm E) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
       Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
@@ -103,7 +103,7 @@ theorem isKahlerStructure_ofComplexManifold (hσ : σ.IsKahler E) :
       exact SmoothTwoForm.invariant_iff.mp hσ.invariant x u v
   rwa [hfund]
 
-private lemma finrank_complex_tangentSpace (hσ : σ.IsKahler E) {n : ℕ}
+private lemma finrank_complex_tangentSpace (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
     let _ := kahlerRiemannianBundle hσ
     let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -126,7 +126,7 @@ private lemma finrank_complex_tangentSpace (hσ : σ.IsKahler E) {n : ℕ}
 /-- From a complex orthonormal basis `e : OrthonormalBasis (Fin n) ℂ T_x M`, construct the
 corresponding real orthonormal basis `b : OrthonormalBasis (Fin n × Fin 2) ℝ T_x M` with
 `b (i, 0) = e i` and `b (i, 1) = J_M (e i)`. -/
-def realOrthonormalBasisOfUnitary (hσ : σ.IsKahler E) {n : ℕ}
+def realOrthonormalBasisOfUnitary (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (e : let _ := kahlerRiemannianBundle hσ
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -178,7 +178,7 @@ def realOrthonormalBasisOfUnitary (hσ : σ.IsKahler E) {n : ℕ}
   let b0 := basisOfLinearIndependentOfCardEqFinrank' v horth.linearIndependent hcard
   exact b0.toOrthonormalBasis (by rwa [coe_basisOfLinearIndependentOfCardEqFinrank'])
 
-theorem realOrthonormalBasisOfUnitary_zero (hσ : σ.IsKahler E) {n : ℕ}
+theorem realOrthonormalBasisOfUnitary_zero (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (e : let _ := kahlerRiemannianBundle hσ
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -190,7 +190,7 @@ theorem realOrthonormalBasisOfUnitary_zero (hσ : σ.IsKahler E) {n : ℕ}
   rw [Module.Basis.coe_toOrthonormalBasis, coe_basisOfLinearIndependentOfCardEqFinrank']
   simp
 
-theorem realOrthonormalBasisOfUnitary_one (hσ : σ.IsKahler E) {n : ℕ}
+theorem realOrthonormalBasisOfUnitary_one (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (e : let _ := kahlerRiemannianBundle hσ
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -205,7 +205,7 @@ theorem realOrthonormalBasisOfUnitary_one (hσ : σ.IsKahler E) {n : ℕ}
 
 /-- The Kähler form `σ` is diagonal with all eigenvalues `1` in any unitary real orthonormal
 basis `realOrthonormalBasisOfUnitary hσ hn x e`. -/
-theorem isDiagTwoForm_kahler_of_unitary (hσ : σ.IsKahler E) {n : ℕ}
+theorem isDiagTwoForm_kahler_of_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (e : let _ := kahlerRiemannianBundle hσ
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -236,7 +236,7 @@ theorem isDiagTwoForm_kahler_of_unitary (hσ : σ.IsKahler E) {n : ℕ}
 
 /-- The interleaved `2n`-tuple built from a unitary real orthonormal basis is positively oriented
 for the canonical complex orientation of `M`. -/
-theorem orientation_interleave_of_unitary (hσ : σ.IsKahler E) {n : ℕ}
+theorem orientation_interleave_of_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (e : let _ := kahlerRiemannianBundle hσ
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
@@ -264,7 +264,7 @@ theorem orientation_interleave_of_unitary (hσ : σ.IsKahler E) {n : ℕ}
 
 /-- The symplectic volume form `σ^n / n!` of a Kähler form equals the Riemannian volume form of
 its induced Kähler metric. -/
-theorem kahler_volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahler E) {n : ℕ}
+theorem kahler_volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     let _ := kahlerRiemannianBundle hσ
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -297,7 +297,7 @@ theorem kahler_volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahler E) {n : ℕ
 /-- Integrating `f • (σ^n / n!)` as a top form on a compact Kähler manifold equals the Bochner
 integral of `f` against `riemannianVolume`. -/
 theorem integralTopForm_funSMul_volumeForm_eq_integral [CompactSpace M]
-    [MeasurableSpace M] [BorelSpace M] (hσ : σ.IsKahler E) {n : ℕ}
+    [MeasurableSpace M] [BorelSpace M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -329,7 +329,7 @@ theorem integralTopForm_funSMul_volumeForm_eq_integral [CompactSpace M]
 
 /-- Integrating `f • σ^n` as a top form on a compact Kähler manifold equals `n! * ∫ f dVol_g`. -/
 theorem integralTopForm_funSMul_wedgePow_eq_factorial_mul_integral [CompactSpace M]
-    [MeasurableSpace M] [BorelSpace M] (hσ : σ.IsKahler E) {n : ℕ}
+    [MeasurableSpace M] [BorelSpace M] (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -370,7 +370,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- **Simultaneous unitary diagonalization**: at every point `x` of a Kähler manifold `(M, σ)` of
 complex dimension `n`, any `J_M`-invariant smooth real `2`-form `α` can be simultaneously
 diagonalized with `σ` in a positively oriented unitary real orthonormal basis `b`. -/
-theorem exists_unitaryBasis_isDiag (hσ : σ.IsKahler E) {n : ℕ}
+theorem exists_unitaryBasis_isDiag (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) {α : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (x : M) :
     let _ := kahlerRiemannianBundle hσ
@@ -524,7 +524,7 @@ theorem twoFormJBiLinear_apply (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M)
 
 /-- The Kähler trace `tr_σ α = (1/2) tr_{g_σ}(u, v ↦ α(u, J_M v))`.
 On a unitary frame `(e_i, J e_i)`, this equals `∑_i α(e_i, J e_i)`. -/
-def kahlerTrace (hσ : σ.IsKahler E) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) : ℝ :=
+def kahlerTrace (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) : ℝ :=
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E) x) :=
@@ -532,7 +532,7 @@ def kahlerTrace (hσ : σ.IsKahler E) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M
   (2⁻¹ : ℝ) * bilinFormTrace (twoFormJBiLinear α x)
 
 @[simp]
-theorem kahlerTrace_zero (hσ : σ.IsKahler E) (x : M) :
+theorem kahlerTrace_zero (hσ : σ.IsKahlerForm E) (x : M) :
     kahlerTrace hσ (0 : SmoothTwoForm 𝓘(ℝ, E) M) x = 0 := by
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -543,7 +543,7 @@ theorem kahlerTrace_zero (hσ : σ.IsKahler E) (x : M) :
   simp [kahlerTrace, h0]
 
 @[simp]
-theorem kahlerTrace_add (hσ : σ.IsKahler E) (α β : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
+theorem kahlerTrace_add (hσ : σ.IsKahlerForm E) (α β : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
     kahlerTrace hσ (α + β) x = kahlerTrace hσ α x + kahlerTrace hσ β x := by
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -556,7 +556,7 @@ theorem kahlerTrace_add (hσ : σ.IsKahler E) (α β : SmoothTwoForm 𝓘(ℝ, E
   simp only [kahlerTrace, hadd, map_add, mul_add]
 
 @[simp]
-theorem kahlerTrace_sub (hσ : σ.IsKahler E) (α β : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
+theorem kahlerTrace_sub (hσ : σ.IsKahlerForm E) (α β : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
     kahlerTrace hσ (α - β) x = kahlerTrace hσ α x - kahlerTrace hσ β x := by
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -569,7 +569,7 @@ theorem kahlerTrace_sub (hσ : σ.IsKahler E) (α β : SmoothTwoForm 𝓘(ℝ, E
   simp only [kahlerTrace, hsub, map_sub, mul_sub]
 
 @[simp]
-theorem kahlerTrace_smul (hσ : σ.IsKahler E) (c : ℝ) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
+theorem kahlerTrace_smul (hσ : σ.IsKahlerForm E) (c : ℝ) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
     kahlerTrace hσ (c • α) x = c * kahlerTrace hσ α x := by
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -584,7 +584,7 @@ theorem kahlerTrace_smul (hσ : σ.IsKahler E) (c : ℝ) (α : SmoothTwoForm �
 
 /-- In any unitary real orthonormal basis `b` (`b (i, 1) = J_M (b (i, 0))`), the Kähler trace of
 a `J_M`-invariant two-form `α` is `∑ i, α(b (i, 0), b (i, 1))`. -/
-theorem kahlerTrace_eq_sum_unitary (hσ : σ.IsKahler E) {n : ℕ}
+theorem kahlerTrace_eq_sum_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
     {α : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (x : M)
     (b : let _ := kahlerRiemannianBundle hσ
@@ -610,7 +610,7 @@ theorem kahlerTrace_eq_sum_unitary (hσ : σ.IsKahler E) {n : ℕ}
   ring
 
 /-- The Kähler trace `kahlerTrace hσ α : M → ℝ` of any smooth two-form `α` is `C^∞`. -/
-theorem contMDiff_kahlerTrace (hσ : σ.IsKahler E) (α : SmoothTwoForm 𝓘(ℝ, E) M) :
+theorem contMDiff_kahlerTrace (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘(ℝ, E) M) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (kahlerTrace hσ α) := by
   let _ := kahlerRiemannianBundle hσ
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -686,7 +686,7 @@ theorem contMDiff_kahlerTrace (hσ : σ.IsKahler E) (α : SmoothTwoForm 𝓘(ℝ
 
 /-- Pointwise top-form ratio of `α ∧ σ^m` against the Kähler Riemannian volume form in complex
 dimension `m + 1`: `topFormRatio o (α ∧ σ^m) x = m! * kahlerTrace hσ α x`. -/
-theorem topFormRatio_wedge_wedgePow_eq (hσ : σ.IsKahler E) {m : ℕ}
+theorem topFormRatio_wedge_wedgePow_eq (hσ : σ.IsKahlerForm E) {m : ℕ}
     (hm : Module.finrank ℂ E = m + 1) {α : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα : α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (x : M) :
     let _ := kahlerRiemannianBundle hσ
@@ -714,7 +714,7 @@ theorem topFormRatio_wedge_wedgePow_eq (hσ : σ.IsKahler E) {m : ℕ}
 /-- **Coordinate-free `i∂∂̄`–Hessian identity**: on a Kähler manifold `(M, σ)`, for every smooth
 real function `φ`,
 `(i∂∂̄ φ)(u, J_M v) = (1/2) (Hess_g φ(u, v) + Hess_g φ(J_M u, J_M v))`. -/
-theorem realIDelDelBar_eval₂_J (hσ : σ.IsKahler E) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
+theorem realIDelDelBar_eval₂_J (hσ : σ.IsKahlerForm E) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -808,7 +808,7 @@ theorem realIDelDelBar_eval₂_J (hσ : σ.IsKahler E) (φ : C^∞⟮𝓘(ℝ, E
 
 /-- **Kähler trace of `i∂∂̄ φ` equals `(1/2) Δ_g φ`**: on any Kähler manifold `(M, σ)`,
 `kahlerTrace hσ (realIDelDelBar E φ) x = (1/2) * laplaceBeltrami 𝓘(ℝ, E) φ x`. -/
-theorem kahlerTrace_realIDelDelBar (hσ : σ.IsKahler E) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
+theorem kahlerTrace_realIDelDelBar (hσ : σ.IsKahlerForm E) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (x : M) :
     let _ := kahlerRiemannianBundle hσ
     let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -888,7 +888,7 @@ private lemma eval₂_eq_zero_of_isDiag_zero {n : ℕ} {β : SmoothTwoForm 𝓘(
 every `d`-exact `J_M`-invariant smooth real `2`-form `α` equals `realIDelDelBar E u` for some
 `u ∈ C^∞(M, ℝ)`. -/
 theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {α : SmoothTwoForm 𝓘(ℝ, E) M}
+    (hσ : σ.IsKahlerForm E) {α : SmoothTwoForm 𝓘(ℝ, E) M}
     (hα_exact : α ∈ exactForms 𝓘(ℝ, E) M 2)
     (hα_inv : α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :
     ∃ u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, α = realIDelDelBar E u := by
@@ -1038,7 +1038,7 @@ theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] 
 /-- Two closed `J_M`-invariant real `2`-forms in the same degree-`2` de Rham cohomology class on a
 compact connected Hausdorff Kähler manifold differ by `realIDelDelBar E u` for some smooth `u`. -/
 theorem exists_sub_eq_realIDelDelBar_of_deRhamCohomology_eq [T2Space M] [CompactSpace M]
-    [ConnectedSpace M] (hσ : σ.IsKahler E) {α₁ α₂ : SmoothTwoForm 𝓘(ℝ, E) M}
+    [ConnectedSpace M] (hσ : σ.IsKahlerForm E) {α₁ α₂ : SmoothTwoForm 𝓘(ℝ, E) M}
     (h₁_closed : α₁.IsClosed) (h₂_closed : α₂.IsClosed)
     (h₁_inv : α₁.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (h₂_inv : α₂.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
@@ -1220,9 +1220,9 @@ private lemma wedgePow_sub_eq_sum_wedge {τ₁ τ₀ : SmoothTwoForm 𝓘(ℝ, E
 `(M, σ)` of complex dimension `n`, if `τ = σ + i∂∂̄ φ` is Kähler and `τ^n = σ^n`, then `φ` is
 constant on `M`. -/
 theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
-    (hτ : (σ.perturbedForm φ).IsKahler E)
+    (hτ : (σ.perturbedForm φ).IsKahlerForm E)
     (heq : (σ.perturbedForm φ).wedgePow n = σ.wedgePow n) :
     ∃ c : ℝ, ∀ x : M, φ x = c := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -1451,9 +1451,9 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
 class have the same Monge–Ampère top form `τ^n = σ^n` on a compact connected Hausdorff complex
 manifold, then `τ = σ`. -/
 theorem perturbedForm_eq_of_wedgePow_eq [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
-    (hτ : (σ.perturbedForm φ).IsKahler E)
+    (hτ : (σ.perturbedForm φ).IsKahlerForm E)
     (heq : (σ.perturbedForm φ).wedgePow n = σ.wedgePow n) :
     σ.perturbedForm φ = σ := by
   obtain ⟨c, hc⟩ := eq_const_of_perturbedForm_wedgePow_eq hσ hn hτ heq

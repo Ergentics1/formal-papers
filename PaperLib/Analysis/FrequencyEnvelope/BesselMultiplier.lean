@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Analysis.PseudodifferentialHyperbolic.SobolevOperators
 public import TauCeti.Analysis.Fourier.PhaseGroup
-public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
@@ -21,12 +21,14 @@ interpolation, and real-valued subspaces on `H^{s}(E, F)`.
 * `BesselPotentialSpace.fourier_toLp_inclusion`, `BesselPotentialSpace.fourierMultiplierCLM`,
   `BesselPotentialSpace.phasePropagator`: bounded `L^∞` Fourier multipliers and unitary phase
   propagators on `H^{s}(E, F)`.
-* `BesselPotentialSpace.lineDerivCLM`, `BesselPotentialSpace.derivCLM`: directional and 1D
-  differentiation `H^{s} →L[ℂ] H^{s - 1}` and skew-symmetry in the `H^{s}` inner product.
-* `BesselPotentialSpace.toZeroAtInftyCLM`, `BesselPotentialSpace.toLinftyCLM`,
+* `BesselPotentialSpace.derivCLM`, `BesselPotentialSpace.fourier_toLp_lineDerivCLM`:
+  Fourier-side properties of `BesselPotentialSpace.besselLineDerivCLM` and 1D differentiation
+  `H^{s} →L[ℂ] H^{s - 1}` with skew-symmetry in the `H^{s}` inner product.
+* `BesselPotentialSpace.toLinftyCLM`, `BesselPotentialSpace.hasDerivAt_toZeroAtInftyCLM`,
   `BesselPotentialSpace.norm_inclusion_le_rpow_interpolate`, `BesselPotentialSpace.IsRealValued`:
-  Sobolev `C₀` / `L^∞` embeddings, classical derivative compatibility (`s > 3/2`), log-convexity
-  interpolation, and real-valued subspace with positive/negative `[Nontrivial]` witnesses.
+  Sobolev `L^∞` embedding (via `BesselPotentialSpace.toZeroAtInftyCLM`), classical derivative
+  compatibility (`s > 3/2`), log-convexity interpolation, and real-valued subspace with
+  positive/negative `[Nontrivial]` witnesses.
 -/
 
 public section
@@ -297,24 +299,18 @@ private theorem memLp_lineDerivSymbol (v : E) :
     (lineDerivSymbol v).HasTemperateGrowth).1.continuous.aestronglyMeasurable
     (2 * Real.pi * ‖v‖) (.of_forall (norm_lineDerivSymbol_le v))
 
-/-- **Directional differentiation on `H^{s}(E, F)`**: sends `u ∈ H^{s}(E, F)` to `∂_{v} u`. -/
-def lineDerivCLM (s : ℝ) (v : E) : H^{s}(E, F) →L[ℂ] H^{s - 1}(E, F) :=
-  ((toLpₗᵢ E F (s - 1) 2).symm.toContinuousLinearEquiv :
-      Lp F 2 (volume : Measure E) →L[ℂ] H^{s - 1}(E, F)) ∘L
-    Lp.fourierMultiplierCLM F ((memLp_lineDerivSymbol v).toLp _) ∘L
-    ((toLpₗᵢ E F s 2).toContinuousLinearEquiv : H^{s}(E, F) →L[ℂ] Lp F 2 (volume : Measure E))
-
-private theorem toLp_lineDerivCLM (s : ℝ) (v : E) (u : H^{s}(E, F)) :
-    (lineDerivCLM s v u).toLp =
+private theorem toLp_besselLineDerivCLM (s : ℝ) (v : E) (u : H^{s}(E, F)) :
+    (besselLineDerivCLM s v u).toLp =
       Lp.fourierMultiplierCLM F ((memLp_lineDerivSymbol v).toLp _) u.toLp := by
-  rw [← toLpₗᵢ_apply, lineDerivCLM]; simp
-
-@[simp, grind =] theorem toDistr_lineDerivCLM (s : ℝ) (v : E) (u : H^{s}(E, F)) :
-    (lineDerivCLM s v u).toDistr = ∂_{v} u.toDistr := by
+  let w : H^{s - 1}(E, F) :=
+    (toLpₗᵢ E F (s - 1) 2).symm
+      (Lp.fourierMultiplierCLM F ((memLp_lineDerivSymbol v).toLp _) u.toLp)
+  have hw_toLp : w.toLp = Lp.fourierMultiplierCLM F ((memLp_lineDerivSymbol v).toLp _) u.toLp := by
+    rw [← toLpₗᵢ_apply]; simp [w]
   have htg : (lineDerivSymbol v).HasTemperateGrowth := by unfold lineDerivSymbol; fun_prop
-  have hb : besselPotential E F (s - 1) (lineDerivCLM s v u).toDistr =
+  have hb : besselPotential E F (s - 1) w.toDistr =
       besselPotential E F (s - 1) (∂_{v} u.toDistr) := by
-    rw [bessel_toDistr_eq_toLp, toLp_lineDerivCLM,
+    rw [bessel_toDistr_eq_toLp, hw_toLp,
       ← Lp.fourierMultiplierCLM_toTemperedDistribution_eq u.toLp htg (memLp_lineDerivSymbol v),
       ← u.bessel_toDistr_eq_toLp, show besselPotential E F (s - 1) (∂_{v} u.toDistr) =
         besselPotential E F s (besselPotential E F (-1) (∂_{v} u.toDistr)) by
@@ -340,65 +336,64 @@ private theorem toLp_lineDerivCLM (s : ℝ) (v : E) (u : H^{s}(E, F)) :
     rw [SchwartzMap.smulLeftCLM_apply_apply htg, smul_apply,
       SchwartzMap.smulLeftCLM_apply_apply (by fun_prop), lineDerivSymbol, smul_eq_mul, smul_eq_mul,
       smul_eq_mul, mul_assoc]
-  simpa using congrArg (besselPotential E F (-(s - 1))) hb
+  have hEq : besselLineDerivCLM s v u = w := ext <| by
+    rw [toDistr_besselLineDerivCLM]
+    simpa using (congrArg (besselPotential E F (-(s - 1))) hb).symm
+  rw [hEq, hw_toLp]
 
-/-- Characterization of `lineDerivCLM` via `MemSobolev.lineDerivOp`. -/
+/-- Characterization of `besselLineDerivCLM` via `MemSobolev.lineDerivOp`. -/
 theorem lineDerivCLM_def (s : ℝ) (v : E) (u : H^{s}(E, F)) :
-    lineDerivCLM s v u = (u.memSobolev_toDistr.lineDerivOp (m := v)).toBesselPotentialSpace :=
-  ext (by rw [toDistr_lineDerivCLM, MemSobolev.toBesselPotentialSpace_toDistr])
+    besselLineDerivCLM s v u = (u.memSobolev_toDistr.lineDerivOp (m := v)).toBesselPotentialSpace :=
+  ext (by rw [toDistr_besselLineDerivCLM, MemSobolev.toBesselPotentialSpace_toDistr])
 
 theorem norm_lineDerivCLM_apply_le (s : ℝ) (v : E) (u : H^{s}(E, F)) :
-    ‖lineDerivCLM s v u‖ ≤ 2 * Real.pi * ‖v‖ * ‖u‖ := by
-  rw [← norm_toLp_eq, toLp_lineDerivCLM, ← norm_toLp_eq u]
-  refine (Lp.norm_fourierMultiplierCLM_apply_le _ _).trans
-    (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  rw [Lp.norm_toLp, eLpNorm_exponent_top (memLp_lineDerivSymbol v).aestronglyMeasurable]
-  exact ENNReal.toReal_le_of_le_ofReal (by positivity)
-    (eLpNormEssSup_le_of_ae_bound (.of_forall (norm_lineDerivSymbol_le v)))
+    ‖besselLineDerivCLM s v u‖ ≤ 2 * Real.pi * ‖v‖ * ‖u‖ :=
+  (besselLineDerivCLM s v).le_of_opNorm_le (norm_besselLineDerivCLM_le s v) u
 
-/-- Operator norm bound for `lineDerivCLM`: `‖lineDerivCLM s v‖ ≤ 2 * π * ‖v‖`. -/
+/-- Operator norm bound for `besselLineDerivCLM`: `‖besselLineDerivCLM s v‖ ≤ 2 * π * ‖v‖`. -/
 theorem norm_lineDerivCLM_le (s : ℝ) (v : E) :
-    ‖lineDerivCLM (E := E) (F := F) s v‖ ≤ 2 * Real.pi * ‖v‖ :=
-  opNorm_le_bound _ (by positivity) (norm_lineDerivCLM_apply_le s v)
+    ‖besselLineDerivCLM (E := E) (F := F) s v‖ ≤ 2 * Real.pi * ‖v‖ :=
+  norm_besselLineDerivCLM_le s v
 
-/-- On the Fourier side, `lineDerivCLM s v u` multiplies `𝓕 u.toLp` by
+/-- On the Fourier side, `besselLineDerivCLM s v u` multiplies `𝓕 u.toLp` by
 `2π i ⟪ξ, v⟫ (1 + ‖ξ‖ ^ 2) ^ (-1 / 2)`. -/
 theorem fourier_toLp_lineDerivCLM (s : ℝ) (v : E) (u : H^{s}(E, F)) :
-    (𝓕 (lineDerivCLM s v u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+    (𝓕 (besselLineDerivCLM s v u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ : E ↦ ((2 * Real.pi * Complex.I) *
           (((inner ℝ ξ v * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ))) •
           (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
-  rw [toLp_lineDerivCLM, Lp.fourier_fourierMultiplierCLM]
+  rw [toLp_besselLineDerivCLM, Lp.fourier_fourierMultiplierCLM]
   filter_upwards [Lp.coeFn_lpSMul (r := 2) ((memLp_lineDerivSymbol v).toLp _) (𝓕 u.toLp),
     (memLp_lineDerivSymbol v).coeFn_toLp] with ξ h₁ h₂
   rw [h₁, Pi.smul_apply', h₂]; rfl
 
 theorem lineDerivCLM_fourierMultiplierCLM (s : ℝ) (v : E) (m : Lp ℂ ∞ (volume : Measure E))
     (u : H^{s}(E, F)) :
-    lineDerivCLM s v (fourierMultiplierCLM s m u) =
-      fourierMultiplierCLM (s - 1) m (lineDerivCLM s v u) := by
+    besselLineDerivCLM s v (fourierMultiplierCLM s m u) =
+      fourierMultiplierCLM (s - 1) m (besselLineDerivCLM s v u) := by
   refine injective_toLp E F (s - 1) 2 ?_
-  rw [toLp_lineDerivCLM, toLp_fourierMultiplierCLM, toLp_fourierMultiplierCLM, toLp_lineDerivCLM,
-    Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply,
+  rw [toLp_besselLineDerivCLM, toLp_fourierMultiplierCLM, toLp_fourierMultiplierCLM,
+    toLp_besselLineDerivCLM, Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply,
     Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply, lp_smul_comm]
 
 theorem lineDerivCLM_phasePropagator (s : ℝ) (v : E) (ω : C(E, ℝ)) (t : ℝ) (u : H^{s}(E, F)) :
-    lineDerivCLM s v (phasePropagator s ω t u) =
-      phasePropagator (s - 1) ω t (lineDerivCLM s v u) :=
+    besselLineDerivCLM s v (phasePropagator s ω t u) =
+      phasePropagator (s - 1) ω t (besselLineDerivCLM s v u) :=
   lineDerivCLM_fourierMultiplierCLM s v _ u
 
 theorem inclusion_lineDerivCLM {r s : ℝ} (h : r ≤ s) (v : E) (u : H^{s}(E, F)) :
-    inclusion (sub_le_sub_right h 1) (lineDerivCLM s v u) = lineDerivCLM r v (inclusion h u) :=
+    inclusion (sub_le_sub_right h 1) (besselLineDerivCLM s v u) =
+      besselLineDerivCLM r v (inclusion h u) :=
   ext (by simp)
 
 /-- **One-dimensional differentiation** `∂_x : H^{s}(ℝ, F) →L[ℂ] H^{s - 1}(ℝ, F)`. -/
-def derivCLM (s : ℝ) : H^{s}(ℝ, F) →L[ℂ] H^{s - 1}(ℝ, F) := lineDerivCLM s (1 : ℝ)
+def derivCLM (s : ℝ) : H^{s}(ℝ, F) →L[ℂ] H^{s - 1}(ℝ, F) := besselLineDerivCLM s (1 : ℝ)
 
 /-- Defining specialization of `BesselPotentialSpace.derivCLM`. -/
-theorem derivCLM_def (s : ℝ) : derivCLM (F := F) s = lineDerivCLM s (1 : ℝ) := by rfl
+theorem derivCLM_def (s : ℝ) : derivCLM (F := F) s = besselLineDerivCLM s (1 : ℝ) := by rfl
 
 @[simp, grind =] theorem toDistr_derivCLM (s : ℝ) (u : H^{s}(ℝ, F)) :
-    (derivCLM s u).toDistr = ∂_{(1 : ℝ)} u.toDistr := toDistr_lineDerivCLM s (1 : ℝ) u
+    (derivCLM s u).toDistr = ∂_{(1 : ℝ)} u.toDistr := toDistr_besselLineDerivCLM s (1 : ℝ) u
 
 theorem norm_derivCLM_le (s : ℝ) : ‖derivCLM (F := F) s‖ ≤ 2 * Real.pi := by
   simpa [derivCLM_def] using norm_lineDerivCLM_le (E := ℝ) (F := F) s (1 : ℝ)
@@ -488,94 +483,18 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem nonneg_of_finrank_lt_two_mul {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) :
     0 ≤ s := by have := (Module.finrank ℝ E).cast_nonneg (α := ℝ); linarith
 
-private theorem exists_zeroAtInfty_ae_eq {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s)
-    (u : H^{s}(E, F)) :
-    ∃ g : C₀(E, F), (inclusion (nonneg_of_finrank_lt_two_mul hs) u).toLp =ᵐ[volume] g :=
-  ((toDistr_toLp_inclusion (nonneg_of_finrank_lt_two_mul hs) u).symm ▸
-    u.memSobolev_toDistr).exists_zeroAtInftyContinuousMap_ae_eq hs
-
-private theorem eq_of_inclusion_ae_eq {s : ℝ} {hs0 : 0 ≤ s} {u : H^{s}(E, F)} {g₁ g₂ : C₀(E, F)}
-    (h₁ : (inclusion hs0 u).toLp =ᵐ[volume] g₁) (h₂ : (inclusion hs0 u).toLp =ᵐ[volume] g₂) :
-    g₁ = g₂ :=
-  ZeroAtInftyContinuousMap.ext <| congrFun <|
-    (Continuous.ae_eq_iff_eq (volume : Measure E) g₁.continuous g₂.continuous).1 (h₁.symm.trans h₂)
-
-/-- **Sobolev embedding `H^{s}(E, F) →L[ℂ] C₀(E, F)`** for `dim E < 2 * s`. -/
-def toZeroAtInftyCLM {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) :
-    H^{s}(E, F) →L[ℂ] C₀(E, F) :=
-  LinearMap.mkContinuous
-    { toFun u := (exists_zeroAtInfty_ae_eq hs u).choose
-      map_add' u v := eq_of_inclusion_ae_eq (exists_zeroAtInfty_ae_eq hs (u + v)).choose_spec <| by
-        filter_upwards [Lp.coeFn_add (inclusion (nonneg_of_finrank_lt_two_mul hs) u).toLp
-            (inclusion (nonneg_of_finrank_lt_two_mul hs) v).toLp,
-          (exists_zeroAtInfty_ae_eq hs u).choose_spec,
-          (exists_zeroAtInfty_ae_eq hs v).choose_spec] with x hadd hu hv
-        rw [map_add, toLp_add, hadd, Pi.add_apply, hu, hv]; rfl
-      map_smul' c u := eq_of_inclusion_ae_eq (exists_zeroAtInfty_ae_eq hs (c • u)).choose_spec <| by
-        filter_upwards [Lp.coeFn_smul c (inclusion (nonneg_of_finrank_lt_two_mul hs) u).toLp,
-          (exists_zeroAtInfty_ae_eq hs u).choose_spec] with x hsm hu
-        rw [map_smul, toLp_smul, hsm, Pi.smul_apply, hu, RingHom.id_apply]; rfl }
-    (exists_forall_ae_norm_le_mul_norm_toBesselPotentialSpace (E := E) (F := F) hs).choose
-    fun u ↦ by
-      set C := (exists_forall_ae_norm_le_mul_norm_toBesselPotentialSpace
-        (E := E) (F := F) hs).choose
-      have hC := (exists_forall_ae_norm_le_mul_norm_toBesselPotentialSpace
-        (E := E) (F := F) hs).choose_spec
-      set g : C₀(E, F) := (exists_zeroAtInfty_ae_eq hs u).choose
-      change ‖g‖ ≤ C * ‖u‖
-      rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
-      refine (BoundedContinuousFunction.norm_le (mul_nonneg hC.1 (norm_nonneg u))).2 fun x ↦ ?_
-      have h0 := toDistr_toLp_inclusion (nonneg_of_finrank_lt_two_mul hs) u
-      have hu_mem : MemSobolev s 2 ((inclusion (nonneg_of_finrank_lt_two_mul hs) u).toLp :
-          𝓢'(E, F)) := h0.symm ▸ u.memSobolev_toDistr
-      have hu_eq : hu_mem.toBesselPotentialSpace = u :=
-        ext (by rw [MemSobolev.toBesselPotentialSpace_toDistr, h0])
-      have hae : ∀ᵐ y ∂(volume : Measure E), ‖g y‖ ≤ C * ‖u‖ := by
-        filter_upwards [hC.2 hu_mem, (exists_zeroAtInfty_ae_eq hs u).choose_spec] with y hy hg
-        rw [hu_eq] at hy; rwa [← hg]
-      by_contra hlt
-      exact ((isClosed_le g.continuous.norm continuous_const).isOpen_compl.measure_pos volume
-        ⟨x, hlt⟩).ne' (ae_iff.1 hae)
-
 /-- The `L²` part of `inclusion hs0 u` agrees a.e. with `toZeroAtInftyCLM hs u`. -/
 theorem inclusion_toLp_ae_eq_toZeroAtInftyCLM {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s)
     (hs0 : 0 ≤ s) (u : H^{s}(E, F)) :
     (inclusion hs0 u).toLp =ᵐ[volume] toZeroAtInftyCLM hs u :=
-  (exists_zeroAtInfty_ae_eq hs u).choose_spec
-
-theorem toZeroAtInftyCLM_eq_iff {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s)
-    (hs0 : 0 ≤ s) (u : H^{s}(E, F)) (g : C₀(E, F)) :
-    toZeroAtInftyCLM hs u = g ↔ (inclusion hs0 u).toLp =ᵐ[volume] g :=
-  ⟨fun h ↦ h ▸ inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 u,
-    fun h ↦ eq_of_inclusion_ae_eq (inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 u) h⟩
-
-/-- The Sobolev embedding `toZeroAtInftyCLM` is injective. -/
-theorem toZeroAtInftyCLM_injective {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) :
-    Function.Injective (toZeroAtInftyCLM (E := E) (F := F) hs) := fun u v huv ↦ by
-  have hs0 := nonneg_of_finrank_lt_two_mul hs
-  have h0 : (inclusion hs0 u).toLp = (inclusion hs0 v).toLp := Lp.ext <| by
-    filter_upwards [inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 u,
-      inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 v] with x hu hv; rw [hu, hv, huv]
-  exact ext (by simpa using congrArg toDistr (injective_toLp E F 0 2 h0))
+  ae_eq_toZeroAtInftyCLM hs u
 
 @[simp] theorem toZeroAtInftyCLM_inclusion {r s : ℝ} (hr : (Module.finrank ℝ E : ℝ) < 2 * r)
     (hrs : r ≤ s) (u : H^{s}(E, F)) :
     toZeroAtInftyCLM hr (inclusion hrs u) =
       toZeroAtInftyCLM (lt_of_lt_of_le hr (by linarith)) u := by
-  rw [toZeroAtInftyCLM_eq_iff _ (nonneg_of_finrank_lt_two_mul hr), inclusion_inclusion]
-  exact inclusion_toLp_ae_eq_toZeroAtInftyCLM _ _ u
-
-@[simp] theorem toZeroAtInftyCLM_toBesselPotentialSpaceCLM {s : ℝ}
-    (hs : (Module.finrank ℝ E : ℝ) < 2 * s) (φ : 𝓢(E, F)) (x : E) :
-    toZeroAtInftyCLM hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 φ) x = φ x := by
-  have hae : (toZeroAtInftyCLM hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 φ) : E → F) =ᵐ[volume]
-      φ := by
-    filter_upwards [inclusion_toLp_ae_eq_toZeroAtInftyCLM hs (nonneg_of_finrank_lt_two_mul hs)
-        (SchwartzMap.toBesselPotentialSpaceCLM s 2 φ), φ.coeFn_toLp 2 volume] with y hy hφ
-    rw [← hy, inclusion_toBesselPotentialSpaceCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
-      hφ]
-  exact congrFun ((Continuous.ae_eq_iff_eq volume (toZeroAtInftyCLM hs _).continuous
-    φ.continuous).1 hae) x
+  rw [toZeroAtInftyCLM_eq_iff, inclusion_inclusion]
+  exact ae_eq_toZeroAtInftyCLM _ u
 
 /-- **Sobolev embedding `H^{s}(E, F) →L[ℂ] L^∞(E, F)`** for `dim E < 2 * s`. -/
 def toLinftyCLM {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) :
@@ -907,7 +826,7 @@ theorem IsRealValued.fourierMultiplierCLM {s : ℝ} {m : Lp ℂ ∞ (volume : Me
     h₂, Pi.smul_apply', smul_eq_mul, mul_comm]
 
 theorem IsRealValued.lineDerivCLM {s : ℝ} (v : E) {u : H^{s}(E)} (hu : u.IsRealValued) :
-    (lineDerivCLM s v u).IsRealValued := by
+    (besselLineDerivCLM s v u).IsRealValued := by
   rw [isRealValued_iff] at hu ⊢
   have h1 := fourier_toLp_lineDerivCLM s v u
   filter_upwards [hu, h1, ae_comp_neg h1] with ξ hξ hξ₁ hξ₂
@@ -1011,16 +930,19 @@ theorem exists_ne_zero_isRealValued_and_not_isRealValued (s : ℝ) :
   refine ⟨w, fun h0 ↦ ?_, ?_, fun hI ↦ ?_⟩
   · have hw'0 : w' = 0 := ext (by simpa [w] using congrArg toDistr h0)
     have hval := congrArg (fun u : H^{s'}(E) ↦ toZeroAtInftyCLM hs' u 0) hw'0
-    rw [toZeroAtInftyCLM_toBesselPotentialSpaceCLM, hφ0] at hval
+    rw [toZeroAtInftyCLM_toBesselPotentialSpaceCLM, show φ.toZeroAtInfty 0 = φ 0 from rfl,
+      hφ0] at hval
     have hz : toZeroAtInftyCLM hs' (0 : H^{s'}(E)) = 0 := map_zero _
     rw [hz] at hval; exact one_ne_zero hval
   · rw [isRealValued_inclusion_iff, isRealValued_iff_im_toZeroAtInftyCLM_eq_zero hs']
-    intro x; rw [toZeroAtInftyCLM_toBesselPotentialSpaceCLM, hφ_coe, Complex.ofReal_im]
+    intro x
+    rw [toZeroAtInftyCLM_toBesselPotentialSpaceCLM, show φ.toZeroAtInfty x = φ x from rfl,
+      hφ_coe, Complex.ofReal_im]
   · have hIw' : (Complex.I • w').IsRealValued := by
       rw [← isRealValued_inclusion_iff (le_max_left s (Module.finrank ℝ E + 1))]; simpa [w] using hI
     have h0 := (isRealValued_iff_im_toZeroAtInftyCLM_eq_zero hs' (Complex.I • w')).1 hIw' 0
     rw [map_smul, smul_apply, toZeroAtInftyCLM_toBesselPotentialSpaceCLM,
-      hφ0, smul_eq_mul, mul_one, Complex.I_im] at h0
+      show φ.toZeroAtInfty 0 = φ 0 from rfl, hφ0, smul_eq_mul, mul_one, Complex.I_im] at h0
     exact one_ne_zero h0
 
 end RealValued

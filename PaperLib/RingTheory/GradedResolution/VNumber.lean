@@ -852,18 +852,18 @@ namespace Hypergraph
 section IndepAndVNumber
 
 /-- A vertex subset `A : Set V` is an *independent set* of `H : Hypergraph V` if `A ⊆ V(H)` and
-`A` contains no hyperedge of `H` (`H.IsStrongIndep A`). -/
+`A` contains no hyperedge of `H` (`H.IsWeakIndep A`). -/
 def IsIndepSet {V : Type*} (H : Hypergraph V) (A : Set V) : Prop :=
-  A ⊆ V(H) ∧ H.IsStrongIndep A
+  A ⊆ V(H) ∧ H.IsWeakIndep A
 
 /-- Definitional unfolding of `Hypergraph.IsIndepSet`. -/
 lemma isIndepSet_def {V : Type*} (H : Hypergraph V) (A : Set V) :
-    H.IsIndepSet A = (A ⊆ V(H) ∧ H.IsStrongIndep A) := rfl
+    H.IsIndepSet A = (A ⊆ V(H) ∧ H.IsWeakIndep A) := rfl
 
 /-- Characterization of `Hypergraph.IsIndepSet`. -/
 @[simp, grind =]
 theorem isIndepSet_iff {V : Type*} {H : Hypergraph V} {A : Set V} :
-    H.IsIndepSet A ↔ A ⊆ V(H) ∧ H.IsStrongIndep A := Iff.rfl
+    H.IsIndepSet A ↔ A ⊆ V(H) ∧ H.IsWeakIndep A := Iff.rfl
 
 private theorem exists_maximal_isIndepSet {V : Type*} [Finite V] (H : Hypergraph V)
     (hne : H.HasNonemptyEdges) : ∃ A : Set V, Maximal H.IsIndepSet A := by
@@ -920,10 +920,10 @@ private theorem exists_homogeneous_colon_witness_of_maximal_isIndepSet {V K : Ty
       exact ⟨v, ⟨H.mem_vertexSet_of_mem_edgeSet heE hve, hvA⟩,
         Finsupp.mem_support_iff.mp (hv_union.resolve_left hvA)⟩
     · rintro ⟨v, ⟨hvV, hvA⟩, hαv⟩
-      have hnot_strong : ¬ H.IsStrongIndep (insert v A) := fun hs ↦
-        hA.not_prop_of_gt (Set.ssubset_insert hvA) ⟨Set.insert_subset hvV hA_indep.1, hs⟩
-      rw [isStrongIndep_iff] at hnot_strong; push Not at hnot_strong
-      obtain ⟨E₀, hE₀E, hE₀_sub⟩ := hnot_strong
+      have hnot_weak : ¬ H.IsWeakIndep (insert v A) := fun hw ↦
+        hA.not_prop_of_gt (Set.ssubset_insert hvA) ⟨Set.insert_subset hvV hA_indep.1, hw⟩
+      rw [isWeakIndep_iff] at hnot_weak; push Not at hnot_weak
+      obtain ⟨E₀, hE₀E, hE₀_sub⟩ := hnot_weak
       have hE₀_fin : E₀.Finite := Set.toFinite E₀
       refine ⟨hE₀_fin.toFinset, by simpa [Set.Finite.coe_toFinset] using hE₀E, ?_⟩
       rw [← Finset.coe_subset, hsupp_eq, Set.Finite.coe_toFinset]
@@ -990,7 +990,7 @@ private theorem toHypergraph_hasNonemptyEdges {V : Type*} (G : SimpleGraph V) :
 
 private theorem isIndepSet_toHypergraph_iff {V : Type*} (G : SimpleGraph V) (A : Set V) :
     G.toHypergraph.IsIndepSet A ↔ G.IsIndepSet A := by
-  rw [Hypergraph.isIndepSet_iff, Hypergraph.isStrongIndep_iff, SimpleGraph.isIndepSet_iff]
+  rw [Hypergraph.isIndepSet_iff, Hypergraph.isWeakIndep_iff, SimpleGraph.isIndepSet_iff]
   simp only [SimpleGraph.toHypergraph_vertexSet, Set.subset_univ, true_and,
     SimpleGraph.toHypergraph_edgeSet, Set.mem_ofPred_eq]
   constructor

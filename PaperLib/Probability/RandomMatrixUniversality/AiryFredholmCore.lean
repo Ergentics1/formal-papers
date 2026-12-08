@@ -12,22 +12,18 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
-# Airy Hankel and GOE Matrix Fredholm Determinants: Core Analytic Theory
+# Airy Hankel Fredholm Determinant: Core Analytic Theory
 
-This module develops the analytic foundations of both the scalar Hankel Airy Fredholm
-determinant `airyHankelCdf` (`F₁(s) = det(I - B_s)`) and the `2 × 2` GOE Airy Fredholm
-determinant `goeAiryFredholmDet` (`det(I - K_GOE)` on `(s, ∞) × Fin 2`):
+This module develops the analytic foundations of the scalar Hankel Airy Fredholm determinant
+`airyHankelCdf` (`F₁(s) = det(I - B_s)`) and its entire complexification `airyHankelCdfC`:
 
-* Complex shifted-contour integral representation and uniform exponential right-tail bounds for
-  `TauCeti.airyAi` and `deriv TauCeti.airyAi` on horizontal strips of `ℂ`.
-* Identification of `airyHankelCdf` with `measureFredholmDet` on `Ioi 0` and `Ioi s`,
-  continuity, and the limit `airyHankelCdf s → 1` as `s → +∞`.
-* General `2 × 2` block kernel `blockKernel2`, `twBlockMeas₁`, `goeAiryKernel2`, and
-  `goeAiryFredholmDet`, with weighted gauge conjugation giving absolute summability and
-  continuity for all `s : ℝ`.
-* Entire complex analytic continuations `airyHankelCdfC` and `goeAiryFredholmDetC` on `ℂ`.
-* Nonnegativity `0 ≤ airyHankelCdf s` for all `s : ℝ` via Bessel's inequality for the GUE
-  Hermite kernel, diagonal Galerkin step compression, and symmetric eigenvalue bounds.
+* Complex shifted-contour integral representations and uniform exponential right-tail bounds for
+  `TauCeti.airyAi` and `deriv TauCeti.airyAi` on horizontal strips of `ℂ`, together with global
+  real exponential bounds for `Real.airyAi` and `deriv Real.airyAi`.
+* Identification of `airyHankelCdf` with `measureFredholmDet` on `Ioi 0` and `Ioi s`, absolute
+  summability, continuity on `ℝ`, and the right-tail limit `airyHankelCdf s → 1` as `s → +∞`.
+* Entire complex analytic continuation `airyHankelCdfC` on `ℂ` agreeing with `airyHankelCdf` on
+  real arguments.
 -/
 
 public section

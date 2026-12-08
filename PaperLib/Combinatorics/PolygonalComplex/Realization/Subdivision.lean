@@ -11,7 +11,7 @@ faces `f₁` and `f₂` across a strictly interior shared edge (`mergeFaces_real
 ## Main declarations
 
 - `TauCeti.PolygonalComplex.mergeFaces_realizationHomeomorph`: homeomorphism
-  `(C.mergeFaces h).Realization ≃ₜ C.Realization`.
+  `(C.mergeFacePair h).Realization ≃ₜ C.Realization`.
 -/
 
 public section
@@ -51,14 +51,14 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
   let disk₁ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 := radialHomeomorph arc₁
   let disk₂ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 := radialHomeomorph arc₂
   let inclSkel := mergeFacesInclSkel C h
-  have hincl_dart : ∀ (d : (C.mergeFaces h).graph.E) (t : I),
-      inclSkel ((C.mergeFaces h).dartPathTop d t) = C.dartPathTop d.1 t :=
+  have hincl_dart : ∀ (d : (C.mergeFacePair h).graph.E) (t : I),
+      inclSkel ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.1 t :=
     mergeFacesInclSkel_dartPathTop C h
-  let noneFace : (C.mergeFaces h).Face := none
-  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFaces h).Face := some g
+  let noneFace : (C.mergeFacePair h).Face := none
+  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFacePair h).Face := some g
   let chordPath := mergeFacesChordPath C h
   have hchordPath (t : I) :
-      ((C.mergeFaces h).realizationFace noneFace)
+      ((C.mergeFacePair h).realizationFace noneFace)
         (splitD.symm (diskTwoHomeomorphComplexClosedBall.symm
           ⟨((-Real.cos (Real.pi * t.1) : ℝ) : ℂ), mem_closedBall_zero_iff.mpr (by
             rw [Complex.norm_real, Real.norm_eq_abs, abs_neg]
@@ -68,7 +68,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
   let bwdFace := mergeFacesBwdFace C h
   have bwdSkelCast (d : C.graph.E) (hd : C.graph.toGeomEdge d ≠ e₀Geom) (t : I) :
       bwdSkel (C.dartPathTop d t) =
-        (C.mergeFaces h).realizationIncl ((C.mergeFaces h).dartPathTop ⟨d, hd⟩ t) :=
+        (C.mergeFacePair h).realizationIncl ((C.mergeFacePair h).dartPathTop ⟨d, hd⟩ t) :=
     mergeFacesBwdSkel_dartPathTop_ne C h d hd t
   have bwdSkelEdge0 (t : I) : bwdSkel (C.dartPathTop e₀ t) = chordPath t :=
     mergeFacesBwdSkel_dartPathTop_eq C h t
@@ -131,7 +131,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
       have htN_le : tN.1 ≤ (m : ℝ) / (N : ℝ) := by
         rw [htN_eq]; change t'.1 * u / (1 / 2) ≤ u
         rw [div_le_iff₀ (by norm_num)]; nlinarith [ht'le]
-      rw [(C.mergeFaces h).realizationFace_boundary noneFace
+      rw [(C.mergeFacePair h).realizationFace_boundary noneFace
           (diskBoundaryTwoHomeomorphCircle.symm (TauCeti.unitToCircle tN)),
         Homeomorph.apply_symm_apply, Path.toCircle_unitToCircle]
       have hm_eq : (1 + (N : ℝ) * tN.1) / (C.sides f₁ : ℝ) = t.1 := by
@@ -158,7 +158,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
         · rw [show j = m - 1 from min_eq_right (le_of_not_ge hmin),
             show ((m - 1 : ℕ) : ℝ) + 1 = (m : ℝ) by exact_mod_cast (by omega : m - 1 + 1 = m)]
           have := (le_div_iff₀ (by positivity : (0 : ℝ) < (N : ℝ))).mp htN_le; linarith
-      have hL := (C.mergeFaces h).faceBoundaryPath_subinterval_eq none j
+      have hL := (C.mergeFacePair h).faceBoundaryPath_subinterval_eq none j
         (by rw [mergeFaces_sides_none]; omega) tN hloN hhiN
       have ht1_mul : t.1 * (C.sides f₁ : ℝ) = 1 + (N : ℝ) * tN.1 := by
         rw [← hm_eq]; exact div_mul_cancel₀ _ (by have := h.two_le_sides₁; positivity)
@@ -170,11 +170,11 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
             exact mul_nonneg (by positivity) tN.2.1
           · linarith [mul_comm tN.1 (N : ℝ)]) (by
             rw [ht1_mul]; push_cast; linarith [mul_comm tN.1 (N : ℝ)])
-      have hside_j : (C.mergeFaces h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
+      have hside_j : (C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
           ⟨C.side f₁ ⟨j + 1, by have := h.two_le_sides₁; omega⟩,
             merge_side_ne₁ h (j + 1) (by omega) (by have := h.two_le_sides₁; omega)⟩ :=
         dite_eq_left hj_lt
-      have hparam_j : tN.1 * ((C.mergeFaces h).sides none : ℝ) - (j : ℝ) =
+      have hparam_j : tN.1 * ((C.mergeFacePair h).sides none : ℝ) - (j : ℝ) =
           t.1 * (C.sides f₁ : ℝ) - ((j + 1 : ℕ) : ℝ) := by
         change tN.1 * (N : ℝ) - (j : ℝ) = t.1 * (C.sides f₁ : ℝ) - ((j + 1 : ℕ) : ℝ)
         rw [ht1_mul]; push_cast; ring
@@ -292,7 +292,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
           have : 0 ≤ (t'.1 - 1 / 2) * (1 - u) / (1 - 1 / 2) :=
             div_nonneg (mul_nonneg (sub_nonneg.mpr ht'ge) (sub_nonneg.mpr hu1.le)) (by norm_num)
           linarith
-        rw [(C.mergeFaces h).realizationFace_boundary noneFace
+        rw [(C.mergeFacePair h).realizationFace_boundary noneFace
             (diskBoundaryTwoHomeomorphCircle.symm (TauCeti.unitToCircle tN)),
           Homeomorph.apply_symm_apply, Path.toCircle_unitToCircle]
         have hm_eq : (1 + (N : ℝ) * tN.1 - (m : ℝ)) / (C.sides f₂ : ℝ) = t.1 := by
@@ -323,7 +323,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
               show ((k - 1 : ℕ) : ℝ) + 1 = (k : ℝ) by exact_mod_cast (by omega : k - 1 + 1 = k)]
             have hmk : (m : ℝ) + (k : ℝ) = (N : ℝ) := by exact_mod_cast rfl
             nlinarith [tN.2.2]
-        have hL := (C.mergeFaces h).faceBoundaryPath_subinterval_eq none j
+        have hL := (C.mergeFacePair h).faceBoundaryPath_subinterval_eq none j
           (by rw [mergeFaces_sides_none]; omega) tN
           (Or.inr (by
             rw [mergeFaces_sides_none, show (j : ℝ) = (m : ℝ) + (r : ℝ) by exact_mod_cast rfl]
@@ -337,17 +337,17 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
           (by have := h.two_le_sides₂; omega) t
           (Or.inr (by rw [ht2_mul]; push_cast; linarith))
           (by rw [ht2_mul]; push_cast; linarith)
-        have hside_j : (C.mergeFaces h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
+        have hside_j : (C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
             ⟨C.side f₂ ⟨r + 1, by have := h.two_le_sides₂; omega⟩,
               merge_side_ne₂ h (r + 1) (by omega) (by have := h.two_le_sides₂; omega)⟩ := by
           have hj_lt_f₂ : j - m + 1 < C.sides f₂ := by
             have := h.two_le_sides₂; dsimp only [j, r, k] at *; omega
-          rw [show (C.mergeFaces h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
+          rw [show (C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
             ⟨C.side f₂ ⟨j - m + 1, hj_lt_f₂⟩,
               merge_side_ne₂ h (j - m + 1) (by omega) hj_lt_f₂⟩ from
             dite_eq_right (by dsimp only [j]; omega)]
           congr 1; exact congrArg (C.side f₂) (Fin.ext (by dsimp only [j]; omega))
-        have hparam_j : tN.1 * ((C.mergeFaces h).sides none : ℝ) - (j : ℝ) =
+        have hparam_j : tN.1 * ((C.mergeFacePair h).sides none : ℝ) - (j : ℝ) =
             t.1 * (C.sides f₂ : ℝ) - ((r + 1 : ℕ) : ℝ) := by
           change tN.1 * (N : ℝ) - (j : ℝ) = t.1 * (C.sides f₂ : ℝ) - ((r + 1 : ℕ) : ℝ)
           rw [ht2_mul, show (j : ℝ) = (m : ℝ) + (r : ℝ) by exact_mod_cast rfl]
@@ -408,7 +408,7 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
     · change bwdFace f (TopCat.diskBoundaryInclusion.{0} 2 s) =
         bwdSkel (C.faceAttachingMap f s)
       rw [mergeFacesBwdFace_other C h f hf₁ hf₂]
-      rw [(C.mergeFaces h).realizationFace_boundary (mergedFace ⟨f, hf₁, hf₂⟩) s]
+      rw [(C.mergeFacePair h).realizationFace_boundary (mergedFace ⟨f, hf₁, hf₂⟩) s]
       rw [C.faceAttachingMap_apply]
       obtain ⟨t, ht⟩ := TauCeti.unitToCircle_surjective (diskBoundaryTwoHomeomorphCircle s)
       rw [← ht, Path.toCircle_unitToCircle, Path.toCircle_unitToCircle]
@@ -429,32 +429,33 @@ private lemma mergeFacesBwd_compat (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
         · rw [show j = n - 1 from min_eq_right (le_of_not_ge hmin),
             show ((n - 1 : ℕ) : ℝ) + 1 = (n : ℝ) by exact_mod_cast (by omega : n - 1 + 1 = n)]
           nlinarith [t.2.2]
-      rw [(C.mergeFaces h).faceBoundaryPath_subinterval_eq (some ⟨f, hf₁, hf₂⟩) j hj_lt t hlo hhi,
+      rw [(C.mergeFacePair h).faceBoundaryPath_subinterval_eq
+          (some ⟨f, hf₁, hf₂⟩) j hj_lt t hlo hhi,
         C.faceBoundaryPath_subinterval_eq f j hj_lt t hlo hhi]
-      have hside : (C.mergeFaces h).side (some ⟨f, hf₁, hf₂⟩) ⟨j, hj_lt⟩ =
+      have hside : (C.mergeFacePair h).side (some ⟨f, hf₁, hf₂⟩) ⟨j, hj_lt⟩ =
           ⟨C.side f ⟨j, hj_lt⟩, merge_side_ne_other h hf₁ hf₂ ⟨j, hj_lt⟩⟩ := rfl
       rw [hside, bwdSkelCast]; rfl
 
 private def mergeFacesBwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
-    (h : IsMergeableFacePair C f₁ f₂) : C(C.Realization, (C.mergeFaces h).Realization) :=
+    (h : IsMergeableFacePair C f₁ f₂) : C(C.Realization, (C.mergeFacePair h).Realization) :=
   C.realizationLift (mergeFacesBwdSkel C h) (mergeFacesBwdFace C h) (mergeFacesBwd_compat C h)
 
 private lemma mergeFaces_left_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
-    (h : IsMergeableFacePair C f₁ f₂) (x : (C.mergeFaces h).Realization) :
+    (h : IsMergeableFacePair C f₁ f₂) (x : (C.mergeFacePair h).Realization) :
     mergeFacesBwd C h (mergeFacesFwd C h x) = x := by
   let splitD : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 := radialHomeomorph (mergeFacesSplitC C h)
   let disk₁ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 :=
     radialHomeomorph (mergeArc₁ (C.sides f₁) h.two_le_sides₁)
   let disk₂ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 :=
     radialHomeomorph (mergeArc₂ (C.sides f₂) h.two_le_sides₂)
-  let noneFace : (C.mergeFaces h).Face := none
-  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFaces h).Face := some g
+  let noneFace : (C.mergeFacePair h).Face := none
+  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFacePair h).Face := some g
   have hcomp : (mergeFacesBwd C h).comp (mergeFacesFwd C h) =
-      ContinuousMap.id (C.mergeFaces h).Realization := by
-    apply (C.mergeFaces h).realization_hom_ext
+      ContinuousMap.id (C.mergeFacePair h).Realization := by
+    apply (C.mergeFacePair h).realization_hom_ext
     · intro x
-      change mergeFacesBwd C h (mergeFacesFwd C h ((C.mergeFaces h).realizationIncl x)) = _
-      have h1 : mergeFacesFwd C h ((C.mergeFaces h).realizationIncl x) =
+      change mergeFacesBwd C h (mergeFacesFwd C h ((C.mergeFacePair h).realizationIncl x)) = _
+      have h1 : mergeFacesFwd C h ((C.mergeFacePair h).realizationIncl x) =
           C.realizationIncl (mergeFacesInclSkel C h x) :=
         mergeFacesFwd_realizationIncl C h x
       rw [h1]
@@ -465,24 +466,24 @@ private lemma mergeFaces_left_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : 
             (mergeFacesBwdSkel C h) (mergeFacesBwdFace C h) _)) (mergeFacesInclSkel C h x)
       rw [h2]
       have h3 : (mergeFacesBwdSkel C h).comp (mergeFacesInclSkel C h) =
-          (C.mergeFaces h).realizationIncl := by
-        apply (C.mergeFaces h).oneSkeleton_hom_ext
+          (C.mergeFacePair h).realizationIncl := by
+        apply (C.mergeFacePair h).oneSkeleton_hom_ext
         · intro v
           change mergeFacesBwdSkel C h
-            (mergeFacesInclSkel C h ((C.mergeFaces h).oneSkeletonVert v)) = _
+            (mergeFacesInclSkel C h ((C.mergeFacePair h).oneSkeletonVert v)) = _
           exact (congrArg (mergeFacesBwdSkel C h)
             (mergeFacesInclSkel_oneSkeletonVert C h v)).trans
             (mergeFacesBwdSkel_oneSkeletonVert C h v)
         · intro d t
           change mergeFacesBwdSkel C h
-            (mergeFacesInclSkel C h ((C.mergeFaces h).dartPathTop d t)) = _
+            (mergeFacesInclSkel C h ((C.mergeFacePair h).dartPathTop d t)) = _
           exact (congrArg (mergeFacesBwdSkel C h)
             (mergeFacesInclSkel_dartPathTop C h d t)).trans
             (mergeFacesBwdSkel_dartPathTop_ne C h d.1 d.2 t)
       exact congrFun (congrArg DFunLike.coe h3) x
     · intro f z
-      change mergeFacesBwd C h (mergeFacesFwd C h ((C.mergeFaces h).realizationFace f z)) = _
-      have hf_eq : mergeFacesFwd C h ((C.mergeFaces h).realizationFace f z) =
+      change mergeFacesBwd C h (mergeFacesFwd C h ((C.mergeFacePair h).realizationFace f z)) = _
+      have hf_eq : mergeFacesFwd C h ((C.mergeFacePair h).realizationFace f z) =
           (mergeFacesFwdFace C h f) z :=
         mergeFacesFwd_realizationFace C h f z
       rw [hf_eq]
@@ -510,7 +511,7 @@ private lemma mergeFaces_left_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : 
             (C.realizationLift_face (mergeFacesBwdSkel C h) (mergeFacesBwdFace C h) _ f₁) _
           rw [hb_eq]
           rw [mergeFacesBwdFace_f₁]
-          exact congrArg ((C.mergeFaces h).realizationFace noneFace)
+          exact congrArg ((C.mergeFacePair h).realizationFace noneFace)
             (by rw [Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply,
               upperFold_upperUnfold hw, ← hz_eq])
         · have hw' : (w : ℂ).im ≤ 0 := (not_le.mp hw).le
@@ -524,7 +525,7 @@ private lemma mergeFaces_left_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : 
             (C.realizationLift_face (mergeFacesBwdSkel C h) (mergeFacesBwdFace C h) _ f₂) _
           rw [hb_eq]
           rw [mergeFacesBwdFace_f₂]
-          exact congrArg ((C.mergeFaces h).realizationFace noneFace)
+          exact congrArg ((C.mergeFacePair h).realizationFace noneFace)
             (by rw [Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply,
               lowerFold_lowerUnfold hw', ← hz_eq])
   exact congrFun (congrArg DFunLike.coe hcomp) x
@@ -539,8 +540,8 @@ private lemma mergeFaces_right_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
     radialHomeomorph (mergeArc₁ (C.sides f₁) h.two_le_sides₁)
   let disk₂ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 :=
     radialHomeomorph (mergeArc₂ (C.sides f₂) h.two_le_sides₂)
-  let noneFace : (C.mergeFaces h).Face := none
-  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFaces h).Face := some g
+  let noneFace : (C.mergeFacePair h).Face := none
+  let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFacePair h).Face := some g
   have hcomp : (mergeFacesFwd C h).comp (mergeFacesBwd C h) = ContinuousMap.id C.Realization := by
     apply C.realization_hom_ext
     · intro x
@@ -722,10 +723,10 @@ private lemma mergeFaces_right_inv (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ :
 
 /-- **Edge-Merging Homeomorphism Theorem**: merging two distinct faces `f₁` and `f₂` of `C`
 across a strictly interior shared edge `side f₁ 0` yields a homeomorphic CW realization
-`(C.mergeFaces h).Realization ≃ₜ C.Realization`. -/
+`(C.mergeFacePair h).Realization ≃ₜ C.Realization`. -/
 def mergeFacesRealizationHomeomorph (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) :
-    (C.mergeFaces h).Realization ≃ₜ C.Realization where
+    (C.mergeFacePair h).Realization ≃ₜ C.Realization where
   toFun := mergeFacesFwd C h
   invFun := mergeFacesBwd C h
   left_inv := mergeFaces_left_inv C h

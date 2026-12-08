@@ -91,10 +91,10 @@ private lemma isWeightedIntegral_of_isEmpty {V : Type*} [Fintype V] [DecidableEq
     G.IsWeightedIntegral φ := by
   rw [isWeightedIntegral_iff]
   intro r hr
-  have hdeg : (G.weightedAdjMatrix φ).charpoly.natDegree = 0 := by
+  have hdeg : (G.degreeWeightedAdjMatrix φ).charpoly.natDegree = 0 := by
     rw [Matrix.charpoly_natDegree_eq_dim, Fintype.card_eq_zero]
-  have hone : (G.weightedAdjMatrix φ).charpoly = 1 :=
-    Polynomial.eq_one_of_monic_natDegree_zero (G.weightedAdjMatrix φ).charpoly_monic hdeg
+  have hone : (G.degreeWeightedAdjMatrix φ).charpoly = 1 :=
+    Polynomial.eq_one_of_monic_natDegree_zero (G.degreeWeightedAdjMatrix φ).charpoly_monic hdeg
   rw [hone, Polynomial.roots_one] at hr
   exact absurd hr (Multiset.notMem_zero r)
 
@@ -117,27 +117,28 @@ theorem adjMatrix_top_eq_onesSubOne (n : ℕ) :
 /-- The degree-weighted adjacency matrix of `⊤ : SimpleGraph (Fin n)` is the scalar multiple
 `φ (n - 1) (n - 1) • Matrix.onesSubOne (Fin n) ℝ`. -/
 theorem weightedAdjMatrix_top_eq_smul_onesSubOne (n : ℕ) (φ : ℝ → ℝ → ℝ) :
-    (⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ =
+    (⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ =
       φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ) • Matrix.onesSubOne (Fin n) ℝ := by
   have hreg : (⊤ : SimpleGraph (Fin n)).IsRegularOfDegree (n - 1) := by
     simpa only [Fintype.card_fin] using (IsRegularOfDegree.top (V := Fin n))
   rw [(⊤ : SimpleGraph (Fin n)).weightedAdjMatrix_eq_smul_adjMatrix_of_isRegularOfDegree φ hreg,
     adjMatrix_top_eq_onesSubOne]
 
-/-- For `1 ≤ n`, the characteristic polynomial of `(⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ`
-factors as `(X - C ((n - 1) * φ (n - 1) (n - 1))) * (X + C (φ (n - 1) (n - 1))) ^ (n - 1)`. -/
+/-- For `1 ≤ n`, the characteristic polynomial of
+`(⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ` factors as
+`(X - C ((n - 1) * φ (n - 1) (n - 1))) * (X + C (φ (n - 1) (n - 1))) ^ (n - 1)`. -/
 theorem charpoly_weightedAdjMatrix_top {n : ℕ} (hn : 1 ≤ n) (φ : ℝ → ℝ → ℝ) :
-    ((⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ).charpoly =
+    ((⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ).charpoly =
       (Polynomial.X - Polynomial.C (((n - 1 : ℕ) : ℝ) *
         φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ))) *
         (Polynomial.X + Polynomial.C (φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ))) ^ (n - 1) := by
   rw [weightedAdjMatrix_top_eq_smul_onesSubOne, Matrix.charpoly_smul_onesSubOne hn]
 
-/-- For `1 ≤ n`, the multiset of real eigenvalues of `(⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ`
-consists of `(n - 1) * φ (n - 1) (n - 1)` with multiplicity `1` and `-φ (n - 1) (n - 1)` with
-multiplicity `n - 1`. -/
+/-- For `1 ≤ n`, the multiset of real eigenvalues of
+`(⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ` consists of `(n - 1) * φ (n - 1) (n - 1)`
+with multiplicity `1` and `-φ (n - 1) (n - 1)` with multiplicity `n - 1`. -/
 theorem roots_charpoly_weightedAdjMatrix_top {n : ℕ} (hn : 1 ≤ n) (φ : ℝ → ℝ → ℝ) :
-    ((⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ).charpoly.roots =
+    ((⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ).charpoly.roots =
       {((n - 1 : ℕ) : ℝ) * φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ)} +
         Multiset.replicate (n - 1) (-φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ)) := by
   rw [charpoly_weightedAdjMatrix_top hn φ]
@@ -179,7 +180,7 @@ theorem weightedSpectralRadius_top {n : ℕ} [NeZero n] (φ : ℝ → ℝ → �
   have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (NeZero.ne n)
   apply le_antisymm
   · have hmem : (⊤ : SimpleGraph (Fin n)).weightedSpectralRadius φ hφ ∈
-        ((⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ).charpoly.roots := by
+        ((⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ).charpoly.roots := by
       rw [(⊤ : SimpleGraph (Fin n)).roots_charpoly_weightedAdjMatrix φ hφ,
         weightedSpectralRadius_def]
       exact Multiset.mem_map.mpr
@@ -192,7 +193,7 @@ theorem weightedSpectralRadius_top {n : ℕ} [NeZero n] (φ : ℝ → ℝ → �
         mul_nonneg (Nat.cast_nonneg _) hnn
       linarith
   · have hmem : ((n - 1 : ℕ) : ℝ) * φ ((n - 1 : ℕ) : ℝ) ((n - 1 : ℕ) : ℝ) ∈
-        ((⊤ : SimpleGraph (Fin n)).weightedAdjMatrix φ).charpoly.roots := by
+        ((⊤ : SimpleGraph (Fin n)).degreeWeightedAdjMatrix φ).charpoly.roots := by
       rw [roots_charpoly_weightedAdjMatrix_top hn φ]
       exact Multiset.mem_add.mpr (Or.inl (Multiset.mem_singleton_self _))
     rw [(⊤ : SimpleGraph (Fin n)).roots_charpoly_weightedAdjMatrix φ hφ] at hmem
@@ -352,10 +353,10 @@ matrix with zero intra-block weights and inter-block matrix `completeMultipartit
 -/
 theorem weightedAdjMatrix_completeMultipartiteGraphFin_eq_blockEquitableMatrix {t : ℕ}
     (p : Fin t → ℕ) (φ : ℝ → ℝ → ℝ) :
-    (completeMultipartiteGraphFin p).weightedAdjMatrix φ =
+    (completeMultipartiteGraphFin p).degreeWeightedAdjMatrix φ =
       Matrix.blockEquitableMatrix p 0 (completeMultipartiteWeightMatrix p φ) := by
   ext u v
-  rw [weightedAdjMatrix_apply, Matrix.blockEquitableMatrix_apply]
+  rw [degreeWeightedAdjMatrix_apply, Matrix.blockEquitableMatrix_apply]
   by_cases huv : u = v
   · subst huv; simp
   · by_cases h1 : u.1 = v.1
@@ -410,11 +411,11 @@ theorem charpoly_completeMultipartiteQuotientMatrix_eq_symm {t : ℕ} {p : Fin t
     Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hDinvD, Matrix.one_mul]
 
 /-- **Complete multipartite spectral factorization**: when all parts are nonempty (`∀ i, 1 ≤ p i`),
-the characteristic polynomial of `(completeMultipartiteGraphFin p).weightedAdjMatrix φ` equals
+the characteristic polynomial of `(completeMultipartiteGraphFin p).degreeWeightedAdjMatrix φ` equals
 `(completeMultipartiteQuotientMatrix p φ).charpoly * X ^ ((∑ i, p i) - t)`. -/
 theorem charpoly_weightedAdjMatrix_completeMultipartiteGraphFin {t : ℕ} {p : Fin t → ℕ}
     (hp : ∀ i, 1 ≤ p i) (φ : ℝ → ℝ → ℝ) :
-    ((completeMultipartiteGraphFin p).weightedAdjMatrix φ).charpoly =
+    ((completeMultipartiteGraphFin p).degreeWeightedAdjMatrix φ).charpoly =
       (completeMultipartiteQuotientMatrix p φ).charpoly *
         Polynomial.X ^ ((∑ i : Fin t, p i) - t) := by
   rw [weightedAdjMatrix_completeMultipartiteGraphFin_eq_blockEquitableMatrix,
@@ -435,11 +436,11 @@ theorem charpoly_weightedAdjMatrix_completeMultipartiteGraphFin {t : ℕ} {p : F
   rw [hprod, hsum]
 
 /-- When all parts are nonempty (`∀ i, 1 ≤ p i`), the root multiset of
-`((completeMultipartiteGraphFin p).weightedAdjMatrix φ).charpoly` is the root multiset of
+`((completeMultipartiteGraphFin p).degreeWeightedAdjMatrix φ).charpoly` is the root multiset of
 `(completeMultipartiteQuotientMatrix p φ).charpoly` together with `(∑ i, p i) - t` copies of `0`. -/
 theorem roots_charpoly_weightedAdjMatrix_completeMultipartiteGraphFin {t : ℕ} {p : Fin t → ℕ}
     (hp : ∀ i, 1 ≤ p i) (φ : ℝ → ℝ → ℝ) :
-    ((completeMultipartiteGraphFin p).weightedAdjMatrix φ).charpoly.roots =
+    ((completeMultipartiteGraphFin p).degreeWeightedAdjMatrix φ).charpoly.roots =
       (completeMultipartiteQuotientMatrix p φ).charpoly.roots +
         Multiset.replicate ((∑ i : Fin t, p i) - t) 0 := by
   rw [charpoly_weightedAdjMatrix_completeMultipartiteGraphFin hp φ]
@@ -486,7 +487,7 @@ degree-weighted adjacency matrix is `(X - C (√(a * b) * φ b a)) * (X + C (√
 X ^ (a + b - 2)`. -/
 theorem charpoly_weightedAdjMatrix_completeBipartiteFin {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     (φ : ℝ → ℝ → ℝ) (hφ : ∀ x y, φ x y = φ y x) :
-    ((completeMultipartiteGraphFin ![a, b]).weightedAdjMatrix φ).charpoly =
+    ((completeMultipartiteGraphFin ![a, b]).degreeWeightedAdjMatrix φ).charpoly =
       (Polynomial.X - Polynomial.C (Real.sqrt ((a : ℝ) * (b : ℝ)) * φ b a)) *
         (Polynomial.X + Polynomial.C (Real.sqrt ((a : ℝ) * (b : ℝ)) * φ b a)) *
         Polynomial.X ^ (a + b - 2) := by
@@ -546,11 +547,11 @@ theorem completeMultipartiteQuotientMatrix_const (t p : ℕ) (φ : ℝ → ℝ �
   by_cases h : i = j <;> simp [h]
 
 /-- For `1 ≤ t` and `1 ≤ p`, the characteristic polynomial of
-`(completeEquipartiteGraph t p).weightedAdjMatrix φ` factors into three linear-power factors with
-eigenvalues `(t - 1) * p * φ d d`, `-p * φ d d`, and `0` (where `d = (t - 1) * p`). -/
+`(completeEquipartiteGraph t p).degreeWeightedAdjMatrix φ` factors into three linear-power factors
+with eigenvalues `(t - 1) * p * φ d d`, `-p * φ d d`, and `0` (where `d = (t - 1) * p`). -/
 theorem charpoly_weightedAdjMatrix_completeEquipartiteGraph {t p : ℕ} (ht : 1 ≤ t) (hp : 1 ≤ p)
     (φ : ℝ → ℝ → ℝ) :
-    ((completeEquipartiteGraph t p).weightedAdjMatrix φ).charpoly =
+    ((completeEquipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly =
       (Polynomial.X - Polynomial.C (((t - 1 : ℕ) : ℝ) * (p : ℝ) *
         φ (((t - 1) * p : ℕ) : ℝ) (((t - 1) * p : ℕ) : ℝ))) *
         (Polynomial.X + Polynomial.C ((p : ℝ) *
@@ -562,11 +563,12 @@ theorem charpoly_weightedAdjMatrix_completeEquipartiteGraph {t p : ℕ} (ht : 1 
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_assoc]
 
 /-- For `1 ≤ t` and `1 ≤ p`, the root multiset of
-`((completeEquipartiteGraph t p).weightedAdjMatrix φ).charpoly` consists of `(t - 1) * p * φ d d`
-once, `-p * φ d d` with multiplicity `t - 1`, and `0` with multiplicity `t * p - t`. -/
+`((completeEquipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly` consists of
+`(t - 1) * p * φ d d` once, `-p * φ d d` with multiplicity `t - 1`, and `0` with multiplicity
+`t * p - t`. -/
 theorem roots_charpoly_weightedAdjMatrix_completeEquipartiteGraph {t p : ℕ} (ht : 1 ≤ t)
     (hp : 1 ≤ p) (φ : ℝ → ℝ → ℝ) :
-    ((completeEquipartiteGraph t p).weightedAdjMatrix φ).charpoly.roots =
+    ((completeEquipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly.roots =
       {((t - 1 : ℕ) : ℝ) * (p : ℝ) * φ (((t - 1) * p : ℕ) : ℝ) (((t - 1) * p : ℕ) : ℝ)} +
         Multiset.replicate (t - 1)
           (-((p : ℝ) * φ (((t - 1) * p : ℕ) : ℝ) (((t - 1) * p : ℕ) : ℝ))) +
@@ -675,7 +677,7 @@ theorem adjMatrix_crownMultipartiteGraph (t p : ℕ) :
 /-- The degree-weighted adjacency matrix of `crownMultipartiteGraph t p` is the scalar multiple
 `φ ((t - 1) * (p - 1)) ((t - 1) * (p - 1)) • (onesSubOne (Fin t) ℝ ⊗ₖ onesSubOne (Fin p) ℝ)`. -/
 theorem weightedAdjMatrix_crownMultipartiteGraph (t p : ℕ) (φ : ℝ → ℝ → ℝ) :
-    (crownMultipartiteGraph t p).weightedAdjMatrix φ =
+    (crownMultipartiteGraph t p).degreeWeightedAdjMatrix φ =
       φ (((t - 1) * (p - 1) : ℕ) : ℝ) (((t - 1) * (p - 1) : ℕ) : ℝ) •
         (Matrix.onesSubOne (Fin t) ℝ ⊗ₖ Matrix.onesSubOne (Fin p) ℝ) := by
   rw [(crownMultipartiteGraph t p).weightedAdjMatrix_eq_smul_adjMatrix_of_isRegularOfDegree φ
@@ -683,12 +685,12 @@ theorem weightedAdjMatrix_crownMultipartiteGraph (t p : ℕ) (φ : ℝ → ℝ �
     adjMatrix_crownMultipartiteGraph]
 
 /-- For `1 ≤ t` and `1 ≤ p`, the characteristic polynomial of
-`(crownMultipartiteGraph t p).weightedAdjMatrix φ` factors into four linear-power factors with
+`(crownMultipartiteGraph t p).degreeWeightedAdjMatrix φ` factors into four linear-power factors with
 eigenvalues `(t - 1) * (p - 1) * φ d d`, `-(p - 1) * φ d d`, `-(t - 1) * φ d d`, and `φ d d`
 (where `d = (t - 1) * (p - 1)`). -/
 theorem charpoly_weightedAdjMatrix_crownMultipartiteGraph {t p : ℕ} (ht : 1 ≤ t) (hp : 1 ≤ p)
     (φ : ℝ → ℝ → ℝ) :
-    ((crownMultipartiteGraph t p).weightedAdjMatrix φ).charpoly =
+    ((crownMultipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly =
       (Polynomial.X - Polynomial.C ((((t - 1) * (p - 1) : ℕ) : ℝ) *
         φ (((t - 1) * (p - 1) : ℕ) : ℝ) (((t - 1) * (p - 1) : ℕ) : ℝ))) *
         (Polynomial.X + Polynomial.C (((p - 1 : ℕ) : ℝ) *
@@ -701,10 +703,10 @@ theorem charpoly_weightedAdjMatrix_crownMultipartiteGraph {t p : ℕ} (ht : 1 �
   rw [weightedAdjMatrix_crownMultipartiteGraph, Matrix.charpoly_smul_onesSubOne_kronecker ht hp]
 
 /-- For `1 ≤ t` and `1 ≤ p`, the root multiset of
-`((crownMultipartiteGraph t p).weightedAdjMatrix φ).charpoly`. -/
+`((crownMultipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly`. -/
 theorem roots_charpoly_weightedAdjMatrix_crownMultipartiteGraph {t p : ℕ} (ht : 1 ≤ t)
     (hp : 1 ≤ p) (φ : ℝ → ℝ → ℝ) :
-    ((crownMultipartiteGraph t p).weightedAdjMatrix φ).charpoly.roots =
+    ((crownMultipartiteGraph t p).degreeWeightedAdjMatrix φ).charpoly.roots =
       {((((t - 1) * (p - 1) : ℕ) : ℝ) *
           φ (((t - 1) * (p - 1) : ℕ) : ℝ) (((t - 1) * (p - 1) : ℕ) : ℝ))} +
         Multiset.replicate (t - 1)
@@ -788,11 +790,11 @@ theorem isWeightedIntegral_crownMultipartiteGraph_iff {t p : ℕ} (ht : 2 ≤ t)
   have hne : (t - 1) * (p - 1) ≠ 0 := Nat.mul_ne_zero (by omega) (by omega)
   exact h c (Multiset.mem_add.mpr (Or.inr (Multiset.mem_replicate.mpr ⟨hne, rfl⟩)))
 
-/-- For `1 ≤ p`, the characteristic polynomial of `(crownGraph p).weightedAdjMatrix φ` factors as
-`(X - C ((p - 1) * c)) * (X + C ((p - 1) * c)) * (X + C c) ^ (p - 1) * (X - C c) ^ (p - 1)` where
-`c = φ (p - 1) (p - 1)`. -/
+/-- For `1 ≤ p`, the characteristic polynomial of `(crownGraph p).degreeWeightedAdjMatrix φ`
+factors as `(X - C ((p - 1) * c)) * (X + C ((p - 1) * c)) * (X + C c) ^ (p - 1) *
+(X - C c) ^ (p - 1)` where `c = φ (p - 1) (p - 1)`. -/
 theorem charpoly_weightedAdjMatrix_crownGraph {p : ℕ} (hp : 1 ≤ p) (φ : ℝ → ℝ → ℝ) :
-    ((crownGraph p).weightedAdjMatrix φ).charpoly =
+    ((crownGraph p).degreeWeightedAdjMatrix φ).charpoly =
       (Polynomial.X - Polynomial.C (((p - 1 : ℕ) : ℝ) * φ ((p - 1 : ℕ) : ℝ) ((p - 1 : ℕ) : ℝ))) *
         (Polynomial.X +
           Polynomial.C (((p - 1 : ℕ) : ℝ) * φ ((p - 1 : ℕ) : ℝ) ((p - 1 : ℕ) : ℝ))) *

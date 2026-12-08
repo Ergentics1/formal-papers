@@ -919,31 +919,39 @@ noncomputable def vanishingSubalgebraLinearIsometryEquiv {X : Type*} [Topologica
     [R1Space X] {K : Set X} (hK : IsClosed K) :
     C₀(↥(Kᶜ : Set X), ℂ) ≃ₗᵢ[ℂ] ↥(vanishingSubalgebra K) := by
   classical
-  have hmem (f : C₀(↥(Kᶜ : Set X), ℂ)) : extendZero hK.isOpen_compl f ∈ vanishingSubalgebra K :=
-    fun x hx ↦ extendZero_apply_of_notMem hK.isOpen_compl f (by simpa using hx)
-  have hex (g : ↥(vanishingSubalgebra K)) : ∃ f, extendZero hK.isOpen_compl f = g.1 := by
-    change g.1 ∈ Set.range (extendZero hK.isOpen_compl)
-    rw [range_extendZero hK.isOpen_compl]; exact fun x hx ↦ g.2 x (by simpa using hx)
+  have hmem (f : C₀(↥(Kᶜ : Set X), ℂ)) :
+      PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f ∈ vanishingSubalgebra K :=
+    fun x hx ↦ PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_notMem hK.isOpen_compl f
+      (by simpa using hx)
+  have hex (g : ↥(vanishingSubalgebra K)) :
+      ∃ f, PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f = g.1 := by
+    change g.1 ∈ Set.range (PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl)
+    rw [PaperLib.ZeroAtInftyContinuousMap.range_extendZero hK.isOpen_compl]
+    exact fun x hx ↦ g.2 x (by simpa using hx)
   exact
-    { toFun := fun f ↦ ⟨extendZero hK.isOpen_compl f, hmem f⟩, invFun := fun g ↦ (hex g).choose
-      left_inv := fun f ↦ extendZero_injective hK.isOpen_compl (hex _).choose_spec
+    { toFun := fun f ↦ ⟨PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f, hmem f⟩
+      invFun := fun g ↦ (hex g).choose
+      left_inv := fun f ↦
+        PaperLib.ZeroAtInftyContinuousMap.extendZero_injective hK.isOpen_compl (hex _).choose_spec
       right_inv := fun g ↦ Subtype.ext (hex g).choose_spec
-      map_add' := fun f₁ f₂ ↦ Subtype.ext (extendZero_add hK.isOpen_compl f₁ f₂)
-      map_smul' := fun c f ↦ Subtype.ext (extendZero_smul hK.isOpen_compl c f)
-      norm_map' := fun f ↦ norm_extendZero hK.isOpen_compl f }
+      map_add' := fun f₁ f₂ ↦
+        Subtype.ext (PaperLib.ZeroAtInftyContinuousMap.extendZero_add hK.isOpen_compl f₁ f₂)
+      map_smul' := fun c f ↦
+        Subtype.ext (PaperLib.ZeroAtInftyContinuousMap.extendZero_smul hK.isOpen_compl c f)
+      norm_map' := fun f ↦ PaperLib.ZeroAtInftyContinuousMap.norm_extendZero hK.isOpen_compl f }
 
 /-- Definitional evaluation formula for `vanishingSubalgebraLinearIsometryEquiv`. -/
 @[simp, grind =] theorem vanishingSubalgebraLinearIsometryEquiv_apply {X : Type*}
     [TopologicalSpace X] [R1Space X] {K : Set X} (hK : IsClosed K) (f : C₀(↥(Kᶜ : Set X), ℂ)) :
     ((vanishingSubalgebraLinearIsometryEquiv hK f : ↥(vanishingSubalgebra K)) : C₀(X, ℂ)) =
-      extendZero hK.isOpen_compl f := rfl
+      PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f := rfl
 
 /-- `vanishingSubalgebraLinearIsometryEquiv` preserves multiplication. -/
 theorem vanishingSubalgebraLinearIsometryEquiv_mul {X : Type*} [TopologicalSpace X]
     [R1Space X] {K : Set X} (hK : IsClosed K) (f₁ f₂ : C₀(↥(Kᶜ : Set X), ℂ)) :
     vanishingSubalgebraLinearIsometryEquiv hK (f₁ * f₂) =
       vanishingSubalgebraLinearIsometryEquiv hK f₁ * vanishingSubalgebraLinearIsometryEquiv hK f₂ :=
-  Subtype.ext (extendZero_mul hK.isOpen_compl f₁ f₂)
+  Subtype.ext (PaperLib.ZeroAtInftyContinuousMap.extendZero_mul hK.isOpen_compl f₁ f₂)
 
 /-- For `R1Space X` and closed `K`, `vanishingSubalgebra K` has a contractive approximate unit. -/
 theorem hasContractiveApproximateUnit_vanishingSubalgebra {X : Type u} [TopologicalSpace X]

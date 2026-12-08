@@ -127,9 +127,10 @@ theorem complexGaussianFourthMoment_eq_colSquare_add_rowSquare {ι : Type*} [Fin
         Complex.ofReal_pow,
         show (((adjoint S.toContinuousLinearMap).comp S.toContinuousLinearMap).hilbertSchmidtNorm :
             ℂ) ^ 2 =
-          ((adjoint S.toContinuousLinearMap).comp S.toContinuousLinearMap).hilbertSchmidtInner
+          PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+            ((adjoint S.toContinuousLinearMap).comp S.toContinuousLinearMap)
             ((adjoint S.toContinuousLinearMap).comp S.toContinuousLinearMap) from
-          (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm _).symm,
+          (PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm _).symm,
         ← operatorTrace_adjoint_comp, adjoint_comp, adjoint_adjoint]
     rw [hnorm4, hS_op]
     have hSS :

@@ -359,10 +359,9 @@ private lemma ncard_le_card_add_card_mul_of_isDominatingSet {V : Type*} [Fintype
     intro y hy
     have hyY : y ∈ Y := (Set.mem_toFinset).mp hy
     rw [Finset.mem_union, Finset.mem_biUnion]
-    by_cases hyS : y ∈ S
+    rcases isDominatingSet_iff.mp hS y with hyS | ⟨u, huS, hyu⟩
     · exact Or.inl (Finset.mem_filter.mpr ⟨hyS, hyY⟩)
-    · obtain ⟨u, huS, hyu⟩ := hS y hyS
-      have huX : u ∈ X := hXY.mem_of_mem_adj' hyY hyu.symm
+    · have huX : u ∈ X := hXY.mem_of_mem_adj' hyY hyu.symm
       exact Or.inr ⟨u, Finset.mem_filter.mpr ⟨huS, huX⟩, (G.mem_neighborFinset u y).mpr hyu.symm⟩
   have hcard : Yf.card ≤ SY.card + SX.card * k := by
     calc
@@ -592,7 +591,8 @@ theorem isDominatingSet_generalKnodelGraph_of_halfModulus {M m : ℕ}
     have hval := congrArg Fin.val hv
     dsimp [evenEmb, oddEmb, halfEvenMap, halfOddMap] at hval
     omega
-  refine ⟨D, fun x hxD ↦ ?_, ?_, fun x hxD ↦ ?_⟩
+  refine ⟨D, isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hxD ↦ ?_, ?_,
+    fun x hxD ↦ ?_⟩
   · have hxD' : x ∉ D := fun h ↦ hxD h
     rcases Nat.mod_two_eq_zero_or_one x.val with hpar | hpar
     · let u : Fin M := ⟨x.val / 2, by omega⟩
@@ -753,13 +753,16 @@ theorem isDominatingSet_knodelGraph_mod_eight {n : ℕ} (hdvd : 8 ∣ n) (hn8 : 
     rcases hmem z hz with ⟨u, hu, _⟩ | ⟨v, hv, _⟩
     · obtain ⟨k, _, _⟩ := mem_modFourFinset.mp hu; omega
     · obtain ⟨k, _, _⟩ := mem_modFourFinset.mp hv; omega
-  intro x hx
+  rw [isDominatingSet_iff]
+  intro x
   let x' : Fin (2 * (4 * q)) := ⟨x.val, by omega⟩
-  obtain ⟨y', hy'D, hadj'⟩ := hD x' (fun hx'D ↦ hx (hmemD x' hx'D))
-  obtain ⟨t, ht, hmod⟩ := (generalKnodelGraph_adj_iff_of_even (even_two_mul _) x' y').mp hadj'
-  exact ⟨⟨y'.val, by omega⟩, hmemD y' hy'D,
-    (knodelGraph_adj_iff_of_even ⟨4 * q, by omega⟩ x _).mpr ⟨t, Finset.Icc_subset_Icc_right hm3 ht,
-      by simpa [x', show 2 * (4 * q) = 8 * q by omega] using hmod⟩⟩
+  rcases isDominatingSet_iff.mp hD x' with hx'D | ⟨y', hy'D, hadj'⟩
+  · exact Or.inl (hmemD x' hx'D)
+  · obtain ⟨t, ht, hmod⟩ := (generalKnodelGraph_adj_iff_of_even (even_two_mul _) x' y').mp hadj'
+    exact Or.inr ⟨⟨y'.val, by omega⟩, hmemD y' hy'D,
+      (knodelGraph_adj_iff_of_even ⟨4 * q, by omega⟩ x _).mpr
+        ⟨t, Finset.Icc_subset_Icc_right hm3 ht,
+          by simpa [x', show 2 * (4 * q) = 8 * q by omega] using hmod⟩⟩
 
 /-- **Exact quarter upper bound when `8 ∣ n`**: for every `n ≥ 8` divisible by `8`,
 `γ(W_n) ≤ n / 4`. -/

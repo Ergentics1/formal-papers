@@ -423,6 +423,14 @@ private lemma map_disjointUnion (f : ConcreteLogicHom L₁ L₂) {A B : L₁}
 /-- Every concrete morphism induces an `OrthoposetHom` on the underlying orthomodular posets. -/
 @[expose] def toOrthoposetHom (f : ConcreteLogicHom L₁ L₂) : OrthoposetHom L₁ L₂ where
   toFun := f
+  monotone' A B hAB := by
+    have hdisj : Disjoint (A : Set P₁) (Bᶜ : L₁) :=
+      L₁.orthogonal_iff_disjoint.mp (by simpa [Orthoposet.orthogonal_iff] using hAB)
+    have hdisj' : Disjoint (f A : Set P₂) (f B : Set P₂)ᶜ := by
+      simpa only [f.map_compl, ConcreteLogic.coe_compl] using f.map_disjoint hdisj
+    have hsub : (f A : Set P₂) ⊆ ((f B : Set P₂)ᶜ)ᶜ :=
+      Set.subset_compl_iff_disjoint_right.mpr hdisj'
+    rwa [_root_.compl_compl] at hsub
   map_top' := f.map_top
   map_compl' := f.map_compl
   map_orthogonal_isLUB' {A B C} hAB hC := by
@@ -696,6 +704,14 @@ def mkTwoValuedState (L : ConcreteLogic P) (toFun : L → ℕ)
   toFun := toFun
   apply_eq_zero_or_one' := h01
   map_top' := htop
+  monotone' A B hAB := by
+    let D : L := ⟨(B : Set P) \ A, L.diff_mem_of_subset A.2 B.2 hAB⟩
+    have hAD : Disjoint (A : Set P) D := disjoint_sdiff_self_right
+    have heq : L.disjointUnion A D hAD = B :=
+      Subtype.ext (by rw [coe_disjointUnion]; exact Set.union_sdiff_cancel hAB)
+    have hsum := hadd hAD
+    rw [heq] at hsum
+    omega
   map_orthogonal_isLUB' {A B C} hAB hC := by
     have hdisj : Disjoint (A : Set P) B := L.orthogonal_iff_disjoint.mp hAB
     rw [(OrthomodularPoset.eq_orthJoin_of_isLUB hAB hC).trans

@@ -49,7 +49,7 @@ universe u
 namespace SetTheory.PGame
 
 /-- A pre-game `x` is *impartial* if `(-x).Equiv x` and all Left and Right options are impartial. -/
-class inductive IsImpartial : PGame.{u} → Prop
+@[class] inductive IsImpartial : PGame.{u} → Prop
   | mk {x : PGame.{u}} (hneg : (-x).Equiv x)
       (hL : ∀ i, IsImpartial (x.moveLeft i))
       (hR : ∀ j, IsImpartial (x.moveRight j)) : IsImpartial x

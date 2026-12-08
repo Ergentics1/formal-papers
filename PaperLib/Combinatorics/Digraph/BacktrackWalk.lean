@@ -322,13 +322,16 @@ section ToDigraphAdjMatrix
 /-- The `(0, 1)`-adjacency matrix of the bidirected digraph `G.toDigraph` agrees with Mathlib's
 `G.adjMatrix R`. -/
 @[simp] theorem adjMatrix_toDigraph {V : Type*} (G : SimpleGraph V) (R : Type*) [Zero R] [One R]
-    [DecidableRel G.Adj] : G.toDigraph.adjMatrix R = G.adjMatrix R := by
-  classical ext u v; simp only [Digraph.adjMatrix_apply, SimpleGraph.adjMatrix_apply, toDigraph_adj]
+    [DecidableRel G.Adj] : PaperLib.Digraph.adjMatrix G.toDigraph R = G.adjMatrix R := by
+  classical
+  ext u v
+  simp only [PaperLib.Digraph.adjMatrix_apply, SimpleGraph.adjMatrix_apply, toDigraph_adj]
 
 end ToDigraphAdjMatrix
 end SimpleGraph
 
 namespace Digraph
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 section WalkReversalAndCounting
 variable {V : Type*}
 
@@ -336,9 +339,9 @@ variable {V : Type*}
 def arrowWalkReverse (D : Digraph V) {u : V} :
     ∀ {v : V}, TauCeti.ArrowWalk D.AdjHom u v → TauCeti.ArrowWalk D.reverse.AdjHom v u
   | _, @Quiver.Path.nil _ .(_) _ => .nil u
-  | _, @Quiver.Path.cons _ .(_) _ x v q e =>
+  | _, @Quiver.Path.cons _ .(_) _ _ v q e =>
     TauCeti.ArrowWalk.comp (Q := D.reverse.AdjHom)
-      ((TauCeti.ArrowWalk.nil v).cons ⟨(D.reverse_adj v x).mpr e.down⟩)
+      ((TauCeti.ArrowWalk.nil v).cons ⟨reverse_adj.mpr e.down⟩)
       (D.arrowWalkReverse q)
 
 /-- Reversing the empty walk `nil u` gives `nil u` in `D.reverse`. -/
@@ -350,7 +353,7 @@ theorem arrowWalkReverse_cons (D : Digraph V) {u x v : V}
     (q : TauCeti.ArrowWalk D.AdjHom u x) (e : D.AdjHom x v) :
     D.arrowWalkReverse (q.cons e) =
       TauCeti.ArrowWalk.comp (Q := D.reverse.AdjHom)
-        ((TauCeti.ArrowWalk.nil v).cons ⟨(D.reverse_adj v x).mpr e.down⟩)
+        ((TauCeti.ArrowWalk.nil v).cons ⟨reverse_adj.mpr e.down⟩)
         (D.arrowWalkReverse q) := rfl
 
 /-- The vertex list of `D.arrowWalkReverse p` is the reversal of `p.vertices`. -/
@@ -362,7 +365,7 @@ theorem arrowWalkReverse_cons (D : Digraph V) {u x v : V}
   | @cons x w q e ih =>
     let q' : TauCeti.ArrowWalk D.AdjHom u x := q
     change (TauCeti.ArrowWalk.comp (Q := D.reverse.AdjHom)
-        ((TauCeti.ArrowWalk.nil w).cons ⟨(D.reverse_adj w x).mpr e.down⟩)
+        ((TauCeti.ArrowWalk.nil w).cons ⟨reverse_adj.mpr e.down⟩)
         (D.arrowWalkReverse q')).vertices =
       (TauCeti.ArrowWalk.cons (Q := D.AdjHom) q' e).vertices.reverse
     rw [TauCeti.ArrowWalk.vertices_nil_cons_comp, ih, TauCeti.ArrowWalk.vertices_cons,
@@ -521,7 +524,7 @@ noncomputable instance instFintypeWalkOfLength [Fintype V] (D : Digraph V) :
 from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_apply [Fintype V] [DecidableEq V] (D : Digraph V) (R : Type*) [Semiring R]
     (k : ℕ) (u v : V) :
-    (D.adjMatrix R ^ k) u v = (Fintype.card (D.WalkOfLength k u v) : R) := by
+    (adjMatrix D R ^ k) u v = (Fintype.card (D.WalkOfLength k u v) : R) := by
   classical
   induction k generalizing v with
   | zero =>
@@ -547,11 +550,11 @@ variable {V : Type*}
 /-- The reciprocal `(0, 1)`-adjacency matrix `(D ⊓ D.reverse).adjMatrix R` of a digraph `D`, with
 `(u, v)`-entry `1` when both `D.Adj u v` and `D.Adj v u` hold and `0` otherwise. -/
 noncomputable def recipAdjMatrix (D : Digraph V) (R : Type*) [Zero R] [One R] : Matrix V V R :=
-  (D ⊓ D.reverse).adjMatrix R
+  adjMatrix (D ⊓ D.reverse) R
 
 /-- Definitional unfolding of `Digraph.recipAdjMatrix`. -/
 lemma recipAdjMatrix_def (D : Digraph V) (R : Type*) [Zero R] [One R] :
-    D.recipAdjMatrix R = (D ⊓ D.reverse).adjMatrix R := rfl
+    D.recipAdjMatrix R = adjMatrix (D ⊓ D.reverse) R := rfl
 
 /-- Entrywise evaluation of `Digraph.recipAdjMatrix` under `[DecidableRel D.Adj]`. -/
 @[simp] theorem recipAdjMatrix_apply (D : Digraph V) (R : Type*) [Zero R] [One R]
@@ -560,9 +563,9 @@ lemma recipAdjMatrix_def (D : Digraph V) (R : Type*) [Zero R] [One R] :
   classical rw [recipAdjMatrix_def, adjMatrix_apply]; simp only [inf_adj, reverse_adj]
 
 /-- Each entry `(u, v)` of `D.recipAdjMatrix R` equals the product of the complementary entries
-`D.adjMatrix R u v` and `D.adjMatrix R v u`. -/
+`adjMatrix D R u v` and `adjMatrix D R v u`. -/
 theorem recipAdjMatrix_apply_eq_mul (D : Digraph V) (R : Type*) [MulZeroOneClass R] (u v : V) :
-    D.recipAdjMatrix R u v = D.adjMatrix R u v * D.adjMatrix R v u := by
+    D.recipAdjMatrix R u v = adjMatrix D R u v * adjMatrix D R v u := by
   classical
   simp only [recipAdjMatrix_apply, adjMatrix_apply]
   by_cases huv : D.Adj u v <;> by_cases hvu : D.Adj v u <;> simp [huv, hvu]
@@ -589,7 +592,7 @@ theorem IsOriented.recipAdjMatrix_eq_zero {D : Digraph V} (h : D.IsOriented) (R 
 
 /-- For a symmetric digraph, `recipAdjMatrix` coincides with `adjMatrix`. -/
 theorem IsSymmetric.recipAdjMatrix_eq_adjMatrix {D : Digraph V} (h : D.IsSymmetric) (R : Type*)
-    [Zero R] [One R] : D.recipAdjMatrix R = D.adjMatrix R := by
+    [Zero R] [One R] : D.recipAdjMatrix R = adjMatrix D R := by
   rw [recipAdjMatrix_def, isSymmetric_iff_reverse_eq.mp h, inf_idem]
 
 /-- On the bidirected digraph `G.toDigraph` of a simple graph `G`, `recipAdjMatrix` equals
@@ -599,30 +602,30 @@ theorem IsSymmetric.recipAdjMatrix_eq_adjMatrix {D : Digraph V} (h : D.IsSymmetr
   rw [(G.isSymmetric_toDigraph).recipAdjMatrix_eq_adjMatrix, G.adjMatrix_toDigraph R]
 
 /-- The return-degree diagonal matrix of a finite digraph `D`, whose `(u, u)`-entry is
-`(D.adjMatrix R ^ 2) u u` and whose off-diagonal entries vanish. -/
+`(adjMatrix D R ^ 2) u u` and whose off-diagonal entries vanish. -/
 noncomputable def returnDegMatrix [Fintype V] (D : Digraph V) (R : Type*) [Semiring R] :
-    Matrix V V R := by classical exact Matrix.diagonal fun u ↦ (D.adjMatrix R ^ 2) u u
+    Matrix V V R := by classical exact Matrix.diagonal fun u ↦ (adjMatrix D R ^ 2) u u
 
 /-- Definitional characterization of `Digraph.returnDegMatrix` as `Matrix.diagonal` under
 `[DecidableEq V]`. -/
 lemma returnDegMatrix_def [Fintype V] [DecidableEq V] (D : Digraph V) (R : Type*) [Semiring R] :
-    D.returnDegMatrix R = Matrix.diagonal fun u ↦ (D.adjMatrix R ^ 2) u u := by
+    D.returnDegMatrix R = Matrix.diagonal fun u ↦ (adjMatrix D R ^ 2) u u := by
   unfold returnDegMatrix; convert rfl
 
 /-- Entrywise evaluation of `Digraph.returnDegMatrix` under `[DecidableEq V]`. -/
 @[simp] theorem returnDegMatrix_apply [Fintype V] [DecidableEq V] (D : Digraph V) (R : Type*)
     [Semiring R] (u v : V) :
-    D.returnDegMatrix R u v = if u = v then (D.adjMatrix R ^ 2) u u else 0 := by
+    D.returnDegMatrix R u v = if u = v then (adjMatrix D R ^ 2) u u else 0 := by
   rw [returnDegMatrix_def, Matrix.diagonal_apply]
 
 /-- Diagonal entry `(u, u)` of `D.returnDegMatrix R` equals `(D.adjMatrix R ^ 2) u u`. -/
 theorem returnDegMatrix_apply_self [Fintype V] [DecidableEq V] (D : Digraph V) (R : Type*)
-    [Semiring R] (u : V) : D.returnDegMatrix R u u = (D.adjMatrix R ^ 2) u u := by simp
+    [Semiring R] (u : V) : D.returnDegMatrix R u u = (adjMatrix D R ^ 2) u u := by simp
 
 /-- Diagonal entry `(u, u)` of `D.returnDegMatrix R` equals `(D.adjMatrix R * D.adjMatrix R) u u`
 without requiring `[DecidableEq V]`. -/
 theorem returnDegMatrix_apply_self_eq_mul [Fintype V] (D : Digraph V) (R : Type*) [Semiring R]
-    (u : V) : D.returnDegMatrix R u u = (D.adjMatrix R * D.adjMatrix R) u u := by
+    (u : V) : D.returnDegMatrix R u u = (adjMatrix D R * adjMatrix D R) u u := by
   classical rw [returnDegMatrix_apply_self, sq]
 
 /-- Off-diagonal entries of `D.returnDegMatrix R` vanish without requiring `[DecidableEq V]`. -/
@@ -732,7 +735,7 @@ lemma nonbacktrackingWalkMatrix_def [Fintype V] [DecidableEq V] (D : Digraph V) 
 /-- Specializing `θ = 1` in `D.backtrackWalkMatrix` recovers `D.adjMatrix R ^ k`. -/
 @[simp] theorem backtrackWalkMatrix_one_weight [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [Semiring R] (k : ℕ) :
-    D.backtrackWalkMatrix (1 : R) k = D.adjMatrix R ^ k := by
+    D.backtrackWalkMatrix (1 : R) k = adjMatrix D R ^ k := by
   ext u v; rw [backtrackWalkMatrix_apply, D.adjMatrix_pow_apply R k u v]; simp
 
 /-- Semiring homomorphisms commute entrywise with `Digraph.backtrackWalkMatrix`. -/
@@ -793,7 +796,7 @@ private lemma sum_walkOfLength_succ [Fintype V] (D : Digraph V) [DecidableRel D.
 
 private lemma sum_adjHom_const (D : Digraph V) [DecidableRel D.Adj] {R : Type*} [Semiring R]
     (x w : V) (c : R) :
-    (Finset.univ.sum fun _ : D.AdjHom x w ↦ c) = c * D.adjMatrix R x w := by
+    (Finset.univ.sum fun _ : D.AdjHom x w ↦ c) = c * adjMatrix D R x w := by
   rw [adjMatrix_apply]; by_cases hxw : D.Adj x w
   · have huniq : Unique (D.AdjHom x w) := ⟨⟨⟨hxw⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩; simp [hxw]
   · have hemp : IsEmpty (D.AdjHom x w) := ⟨fun e ↦ hxw e.down⟩; simp [hxw]
@@ -814,12 +817,12 @@ private lemma sum_adjHom_const (D : Digraph V) [DecidableRel D.Adj] {R : Type*} 
 
 /-- At length `1`, `D.backtrackWalkMatrix θ 1` is `D.adjMatrix R` over any semiring. -/
 @[simp] theorem backtrackWalkMatrix_one [Fintype V] (D : Digraph V) {R : Type*} [Semiring R]
-    (θ : R) : D.backtrackWalkMatrix θ 1 = D.adjMatrix R := by
+    (θ : R) : D.backtrackWalkMatrix θ 1 = adjMatrix D R := by
   classical
   refine Matrix.ext fun u v ↦ ?_
   rw [backtrackWalkMatrix_apply, sum_walkOfLength_succ D 0 u v (fun q ↦ θ ^ q.backtrackCount)]
   have hterm : ∀ x : V, (∑ p : D.WalkOfLength 0 u x, ∑ e : D.AdjHom x v,
-      θ ^ (p.1.cons e).backtrackCount) = if u = x then D.adjMatrix R u v else 0 := fun x ↦ by
+      θ ^ (p.1.cons e).backtrackCount) = if u = x then adjMatrix D R u v else 0 := fun x ↦ by
     rw [← (D.walkOfLengthZeroEquiv u x).symm.sum_comp]
     by_cases hux : u = x
     · subst hux
@@ -850,8 +853,8 @@ private lemma backtrackCount_cons_eq_of_not_adj {D : Digraph V} {u z v : V} (hvz
 
 private lemma sub_recipAdjMatrix_mul_pow_backtrackCount {D : Digraph V} {R : Type*} [CommRing R]
     (θ : R) {u z v : V} (p₃ : TauCeti.ArrowWalk D.AdjHom u z) (e₃ : D.AdjHom z v) :
-    (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ (p₃.cons e₃).backtrackCount =
-      (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ p₃.backtrackCount := by
+    (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ (p₃.cons e₃).backtrackCount =
+      (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ p₃.backtrackCount := by
   classical
   by_cases hvz : D.Adj v z
   · have hzv : D.Adj z v := e₃.down; simp [adjMatrix_apply, recipAdjMatrix_apply, hzv, hvz]
@@ -859,17 +862,17 @@ private lemma sub_recipAdjMatrix_mul_pow_backtrackCount {D : Digraph V} {R : Typ
 
 private lemma sub_recipAdjMatrix_mul_adjMatrix (D : Digraph V) {R : Type*} [CommRing R]
     (z v : V) :
-    (D.adjMatrix R z v - D.recipAdjMatrix R z v) * D.adjMatrix R z v =
-      D.adjMatrix R z v - D.recipAdjMatrix R z v := by
+    (adjMatrix D R z v - D.recipAdjMatrix R z v) * adjMatrix D R z v =
+      adjMatrix D R z v - D.recipAdjMatrix R z v := by
   classical
   simp only [adjMatrix_apply, recipAdjMatrix_apply]
   by_cases hzv : D.Adj z v <;> by_cases hvz : D.Adj v z <;> simp [hzv, hvz]
 
 /-- At length `2` over a commutative ring, `D.backtrackWalkMatrix θ 2` equals
-`D.adjMatrix R ^ 2 - (1 - θ) • D.returnDegMatrix R`. -/
+`adjMatrix D R ^ 2 - (1 - θ) • D.returnDegMatrix R`. -/
 theorem backtrackWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) {R : Type*}
     [CommRing R] (θ : R) :
-    D.backtrackWalkMatrix θ 2 = D.adjMatrix R ^ 2 - (1 - θ) • D.returnDegMatrix R := by
+    D.backtrackWalkMatrix θ 2 = adjMatrix D R ^ 2 - (1 - θ) • D.returnDegMatrix R := by
   classical
   refine Matrix.ext fun u v ↦ ?_
   rw [backtrackWalkMatrix_apply, sum_walkOfLength_succ D 1 u v (fun q ↦ θ ^ q.backtrackCount)]
@@ -881,11 +884,11 @@ theorem backtrackWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) {R :
   simp_rw [hpeel0]
   have hinner : ∀ x : V, (∑ y : V, ∑ p₂ : D.WalkOfLength 0 u y, ∑ e₂ : D.AdjHom y x,
       ∑ e₁ : D.AdjHom x v, θ ^ ((p₂.1.cons e₂).cons e₁).backtrackCount) =
-      D.adjMatrix R u x * D.adjMatrix R x v * (1 - (1 - θ) * if u = v then 1 else 0) := fun x ↦ by
+      adjMatrix D R u x * adjMatrix D R x v * (1 - (1 - θ) * if u = v then 1 else 0) := fun x ↦ by
     have hy : ∀ y : V, (∑ p₂ : D.WalkOfLength 0 u y, ∑ e₂ : D.AdjHom y x, ∑ e₁ : D.AdjHom x v,
         θ ^ ((p₂.1.cons e₂).cons e₁).backtrackCount) =
         if u = y then
-          D.adjMatrix R u x * D.adjMatrix R x v * (1 - (1 - θ) * if u = v then 1 else 0)
+          adjMatrix D R u x * adjMatrix D R x v * (1 - (1 - θ) * if u = v then 1 else 0)
         else 0 := fun y ↦ by
       rw [← (D.walkOfLengthZeroEquiv u y).symm.sum_comp]
       by_cases huy : u = y
@@ -895,7 +898,7 @@ theorem backtrackWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) {R :
         rw [univ_unique, sum_singleton, hdef, walkOfLengthZeroEquiv_symm_up]
         have he₂ : ∀ e₂ : D.AdjHom u x, (∑ e₁ : D.AdjHom x v,
             θ ^ (((TauCeti.ArrowWalk.nil u).cons e₂).cons e₁).backtrackCount) =
-            (1 - (1 - θ) * if u = v then 1 else 0) * D.adjMatrix R x v := fun e₂ ↦ by
+            (1 - (1 - θ) * if u = v then 1 else 0) * adjMatrix D R x v := fun e₂ ↦ by
           simp_rw [pow_backtrackCount_cons_cons θ (.nil u) e₂,
             TauCeti.ArrowWalk.backtrackCount_singleton, pow_zero, one_mul]
           exact sum_adjHom_const D x v _
@@ -903,7 +906,7 @@ theorem backtrackWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) {R :
       · have hemp : IsEmpty (PLift (u = y)) := ⟨fun h ↦ huy h.down⟩; simp [huy]
     simp_rw [hy]; simp
   simp_rw [hinner, ← sum_mul]
-  have hsq : (∑ x : V, D.adjMatrix R u x * D.adjMatrix R x v) = (D.adjMatrix R ^ 2) u v := by
+  have hsq : (∑ x : V, adjMatrix D R u x * adjMatrix D R x v) = (adjMatrix D R ^ 2) u v := by
     rw [sq, Matrix.mul_apply]
   rw [hsq, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, returnDegMatrix_apply]
   by_cases huv : u = v; · subst huv; simp; ring
@@ -915,14 +918,14 @@ theorem backtrackWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) {R :
 theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V) {R : Type*}
     [CommRing R] (θ : R) (k : ℕ) :
     D.backtrackWalkMatrix θ (k + 3) =
-      D.backtrackWalkMatrix θ (k + 2) * D.adjMatrix R +
+      D.backtrackWalkMatrix θ (k + 2) * adjMatrix D R +
         (1 - θ) • (D.backtrackWalkMatrix θ (k + 1) *
           ((1 - θ) • (1 : Matrix V V R) - D.returnDegMatrix R)) -
-        (1 - θ) ^ 2 • (D.backtrackWalkMatrix θ k * (D.adjMatrix R - D.recipAdjMatrix R)) := by
+        (1 - θ) ^ 2 • (D.backtrackWalkMatrix θ k * (adjMatrix D R - D.recipAdjMatrix R)) := by
   classical
   refine Matrix.ext fun u v ↦ ?_
   have hpeel2 : D.backtrackWalkMatrix θ (k + 3) u v =
-      (D.backtrackWalkMatrix θ (k + 2) * D.adjMatrix R) u v -
+      (D.backtrackWalkMatrix θ (k + 2) * adjMatrix D R) u v -
         (1 - θ) * ∑ x : V, ∑ p₂ : D.WalkOfLength (k + 1) u v, ∑ e₂ : D.AdjHom v x,
           ∑ e₁ : D.AdjHom x v, θ ^ (p₂.1.cons e₂).backtrackCount := by
     rw [backtrackWalkMatrix_apply,
@@ -937,7 +940,7 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
     simp_rw [hpeel1]
     have hsplit : ∀ (x y : V) (p₂ : D.WalkOfLength (k + 1) u y) (e₂ : D.AdjHom y x),
         (∑ e₁ : D.AdjHom x v, θ ^ ((p₂.1.cons e₂).cons e₁).backtrackCount) =
-          θ ^ (p₂.1.cons e₂).backtrackCount * D.adjMatrix R x v -
+          θ ^ (p₂.1.cons e₂).backtrackCount * adjMatrix D R x v -
             (1 - θ) * (if y = v then
               ∑ e₁ : D.AdjHom x v, θ ^ (p₂.1.cons e₂).backtrackCount else 0) :=
       fun x y p₂ e₂ ↦ by
@@ -962,7 +965,7 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
           D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount := by
     have hx : ∀ x : V, (∑ p₂ : D.WalkOfLength (k + 1) u v, ∑ e₂ : D.AdjHom v x,
         ∑ e₁ : D.AdjHom x v, θ ^ (p₂.1.cons e₂).backtrackCount) =
-        D.backtrackWalkMatrix θ (k + 1) u v * (D.adjMatrix R v x * D.adjMatrix R x v) -
+        D.backtrackWalkMatrix θ (k + 1) u v * (adjMatrix D R v x * adjMatrix D R x v) -
           (1 - θ) * ∑ z : V, if z = x then ∑ p₃ : D.WalkOfLength k u z, ∑ e₃ : D.AdjHom z v,
             D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount else 0 := fun x ↦ by
       rw [sum_walkOfLength_succ D k u v
@@ -970,13 +973,13 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
       have hz : ∀ (z : V) (p₃ : D.WalkOfLength k u z) (e₃ : D.AdjHom z v),
           (∑ e₂ : D.AdjHom v x, ∑ e₁ : D.AdjHom x v,
             θ ^ ((p₃.1.cons e₃).cons e₂).backtrackCount) =
-            θ ^ (p₃.1.cons e₃).backtrackCount * (D.adjMatrix R v x * D.adjMatrix R x v) -
+            θ ^ (p₃.1.cons e₃).backtrackCount * (adjMatrix D R v x * adjMatrix D R x v) -
               (1 - θ) * if z = x then
                 D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount else 0 :=
         fun z p₃ e₃ ↦ by
           have he₂ : ∀ e₂ : D.AdjHom v x,
               (∑ e₁ : D.AdjHom x v, θ ^ ((p₃.1.cons e₃).cons e₂).backtrackCount) =
-                θ ^ ((p₃.1.cons e₃).cons e₂).backtrackCount * D.adjMatrix R x v :=
+                θ ^ ((p₃.1.cons e₃).cons e₂).backtrackCount * adjMatrix D R x v :=
             fun _ ↦ sum_adjHom_const D x v _
           simp_rw [he₂, pow_backtrackCount_cons_cons θ p₃.1 e₃]
           by_cases hzx : z = x
@@ -998,19 +1001,19 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
   have hterm3 : (∑ z : V, ∑ p₃ : D.WalkOfLength k u z, ∑ e₃ : D.AdjHom z v,
       D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount) =
       D.backtrackWalkMatrix θ (k + 1) u v -
-        (D.backtrackWalkMatrix θ k * (D.adjMatrix R - D.recipAdjMatrix R)) u v := by
+        (D.backtrackWalkMatrix θ k * (adjMatrix D R - D.recipAdjMatrix R)) u v := by
     have hpt : ∀ (z : V) (p₃ : D.WalkOfLength k u z) (e₃ : D.AdjHom z v),
         D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount =
           θ ^ (p₃.1.cons e₃).backtrackCount -
-            (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount :=
+            (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount :=
       fun z p₃ e₃ ↦ by
-        have hzv : D.adjMatrix R z v = 1 := adjMatrix_apply_of_adj e₃.down
+        have hzv : adjMatrix D R z v = 1 := adjMatrix_apply_of_adj e₃.down
         calc D.recipAdjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount
-            = D.adjMatrix R z v * θ ^ (p₃.1.cons e₃).backtrackCount -
-                (D.adjMatrix R z v - D.recipAdjMatrix R z v) *
+            = adjMatrix D R z v * θ ^ (p₃.1.cons e₃).backtrackCount -
+                (adjMatrix D R z v - D.recipAdjMatrix R z v) *
                   θ ^ (p₃.1.cons e₃).backtrackCount := by ring
           _ = θ ^ (p₃.1.cons e₃).backtrackCount -
-                (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount := by
+                (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount := by
             rw [sub_recipAdjMatrix_mul_pow_backtrackCount θ p₃.1 e₃, hzv, one_mul]
     simp_rw [hpt, sum_sub_distrib]
     congr 1
@@ -1019,14 +1022,14 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
     · rw [Matrix.mul_apply]; refine sum_congr rfl fun z _ ↦ ?_
       have he₃ : ∀ p₃ : D.WalkOfLength k u z,
           (∑ _ : D.AdjHom z v,
-            (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount) =
-            θ ^ p₃.1.backtrackCount * (D.adjMatrix R z v - D.recipAdjMatrix R z v) := fun p₃ ↦ by
+            (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount) =
+            θ ^ p₃.1.backtrackCount * (adjMatrix D R z v - D.recipAdjMatrix R z v) := fun p₃ ↦ by
         rw [sum_adjHom_const D z v]
-        calc (D.adjMatrix R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount *
-              D.adjMatrix R z v
+        calc (adjMatrix D R z v - D.recipAdjMatrix R z v) * θ ^ p₃.1.backtrackCount *
+              adjMatrix D R z v
             = θ ^ p₃.1.backtrackCount *
-                ((D.adjMatrix R z v - D.recipAdjMatrix R z v) * D.adjMatrix R z v) := by ring
-          _ = θ ^ p₃.1.backtrackCount * (D.adjMatrix R z v - D.recipAdjMatrix R z v) := by
+                ((adjMatrix D R z v - D.recipAdjMatrix R z v) * adjMatrix D R z v) := by ring
+          _ = θ ^ p₃.1.backtrackCount * (adjMatrix D R z v - D.recipAdjMatrix R z v) := by
             rw [sub_recipAdjMatrix_mul_adjMatrix]
       simp_rw [he₃, ← sum_mul, backtrackWalkMatrix_apply, Matrix.sub_apply]
   have hdiag : (D.backtrackWalkMatrix θ (k + 1) *
@@ -1050,10 +1053,10 @@ theorem backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V
 theorem backtrackWalkMatrix_add_three_left [Fintype V] [DecidableEq V] (D : Digraph V)
     {R : Type*} [CommRing R] (θ : R) (k : ℕ) :
     D.backtrackWalkMatrix θ (k + 3) =
-      D.adjMatrix R * D.backtrackWalkMatrix θ (k + 2) +
+      adjMatrix D R * D.backtrackWalkMatrix θ (k + 2) +
         (1 - θ) • (((1 - θ) • (1 : Matrix V V R) - D.returnDegMatrix R) *
           D.backtrackWalkMatrix θ (k + 1)) -
-        (1 - θ) ^ 2 • ((D.adjMatrix R - D.recipAdjMatrix R) * D.backtrackWalkMatrix θ k) := by
+        (1 - θ) ^ 2 • ((adjMatrix D R - D.recipAdjMatrix R) * D.backtrackWalkMatrix θ k) := by
   have h := congrArg Matrix.transpose (D.reverse.backtrackWalkMatrix_add_three θ k)
   simpa only [backtrackWalkMatrix_reverse, Matrix.transpose_transpose, Matrix.transpose_sub,
     Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_mul, Matrix.transpose_one,
@@ -1067,14 +1070,14 @@ theorem backtrackWalkMatrix_add_three_left [Fintype V] [DecidableEq V] (D : Digr
 
 /-- Bowen–Lanford length-$1$ evaluation: `D.nonbacktrackingWalkMatrix R 1 = D.adjMatrix R`. -/
 @[simp] theorem nonbacktrackingWalkMatrix_one [Fintype V] (D : Digraph V) (R : Type*)
-    [Semiring R] : D.nonbacktrackingWalkMatrix R 1 = D.adjMatrix R := by
+    [Semiring R] : D.nonbacktrackingWalkMatrix R 1 = adjMatrix D R := by
   rw [← backtrackWalkMatrix_zero_weight, backtrackWalkMatrix_one]
 
 /-- Bowen–Lanford length-$2$ evaluation:
-`D.nonbacktrackingWalkMatrix R 2 = D.adjMatrix R ^ 2 - D.returnDegMatrix R`. -/
+`D.nonbacktrackingWalkMatrix R 2 = adjMatrix D R ^ 2 - D.returnDegMatrix R`. -/
 theorem nonbacktrackingWalkMatrix_two [Fintype V] [DecidableEq V] (D : Digraph V) (R : Type*)
     [CommRing R] :
-    D.nonbacktrackingWalkMatrix R 2 = D.adjMatrix R ^ 2 - D.returnDegMatrix R := by
+    D.nonbacktrackingWalkMatrix R 2 = adjMatrix D R ^ 2 - D.returnDegMatrix R := by
   simpa using D.backtrackWalkMatrix_two (0 : R)
 
 /-- **Bowen–Lanford four-term right recurrence** (`θ = 0` specialization) for nonbacktracking walk
@@ -1082,9 +1085,9 @@ matrices on an arbitrary finite digraph (possibly with self-loops). -/
 theorem nonbacktrackingWalkMatrix_add_three [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [CommRing R] (k : ℕ) :
     D.nonbacktrackingWalkMatrix R (k + 3) =
-      D.nonbacktrackingWalkMatrix R (k + 2) * D.adjMatrix R +
+      D.nonbacktrackingWalkMatrix R (k + 2) * adjMatrix D R +
         D.nonbacktrackingWalkMatrix R (k + 1) * (1 - D.returnDegMatrix R) -
-        D.nonbacktrackingWalkMatrix R k * (D.adjMatrix R - D.recipAdjMatrix R) := by
+        D.nonbacktrackingWalkMatrix R k * (adjMatrix D R - D.recipAdjMatrix R) := by
   simpa using D.backtrackWalkMatrix_add_three (0 : R) k
 
 /-- **Bowen–Lanford four-term left recurrence** (`θ = 0` specialization) for nonbacktracking walk
@@ -1092,9 +1095,9 @@ matrices on an arbitrary finite digraph. -/
 theorem nonbacktrackingWalkMatrix_add_three_left [Fintype V] [DecidableEq V] (D : Digraph V)
     (R : Type*) [CommRing R] (k : ℕ) :
     D.nonbacktrackingWalkMatrix R (k + 3) =
-      D.adjMatrix R * D.nonbacktrackingWalkMatrix R (k + 2) +
+      adjMatrix D R * D.nonbacktrackingWalkMatrix R (k + 2) +
         (1 - D.returnDegMatrix R) * D.nonbacktrackingWalkMatrix R (k + 1) -
-        (D.adjMatrix R - D.recipAdjMatrix R) * D.nonbacktrackingWalkMatrix R k := by
+        (adjMatrix D R - D.recipAdjMatrix R) * D.nonbacktrackingWalkMatrix R k := by
   simpa using D.backtrackWalkMatrix_add_three_left (0 : R) k
 
 /-- **Three-term recurrence on symmetric digraphs**: when `D.IsSymmetric`, the asymmetry defect
@@ -1102,7 +1105,7 @@ theorem nonbacktrackingWalkMatrix_add_three_left [Fintype V] [DecidableEq V] (D 
 theorem IsSymmetric.backtrackWalkMatrix_add_three [Fintype V] [DecidableEq V] {D : Digraph V}
     (h : D.IsSymmetric) {R : Type*} [CommRing R] (θ : R) (k : ℕ) :
     D.backtrackWalkMatrix θ (k + 3) =
-      D.backtrackWalkMatrix θ (k + 2) * D.adjMatrix R +
+      D.backtrackWalkMatrix θ (k + 2) * adjMatrix D R +
         (1 - θ) • (D.backtrackWalkMatrix θ (k + 1) *
           ((1 - θ) • (1 : Matrix V V R) - D.returnDegMatrix R)) := by
   rw [D.backtrackWalkMatrix_add_three θ k, h.recipAdjMatrix_eq_adjMatrix]; simp
@@ -1128,18 +1131,18 @@ theorem IsOriented.isNonbacktracking {D : Digraph V} (h : D.IsOriented) {u v : V
     (h.backtrackCount_eq_zero p)
 
 /-- On an oriented (asymmetric) digraph, `D.backtrackWalkMatrix θ k` collapses to
-`D.adjMatrix R ^ k` for every weight `θ` over any semiring `R`. -/
+`adjMatrix D R ^ k` for every weight `θ` over any semiring `R`. -/
 theorem IsOriented.backtrackWalkMatrix_eq_pow [Fintype V] [DecidableEq V] {D : Digraph V}
     (h : D.IsOriented) {R : Type*} [Semiring R] (θ : R) (k : ℕ) :
-    D.backtrackWalkMatrix θ k = D.adjMatrix R ^ k := by
+    D.backtrackWalkMatrix θ k = adjMatrix D R ^ k := by
   ext u v; rw [backtrackWalkMatrix_apply, D.adjMatrix_pow_apply R k u v]
   simp [h.backtrackCount_eq_zero]
 
 /-- On an oriented (asymmetric) digraph, `D.nonbacktrackingWalkMatrix R k` collapses to
-`D.adjMatrix R ^ k` over any semiring `R`. -/
+`adjMatrix D R ^ k` over any semiring `R`. -/
 theorem IsOriented.nonbacktrackingWalkMatrix_eq_pow [Fintype V] [DecidableEq V] {D : Digraph V}
     (h : D.IsOriented) (R : Type*) [Semiring R] (k : ℕ) :
-    D.nonbacktrackingWalkMatrix R k = D.adjMatrix R ^ k := by
+    D.nonbacktrackingWalkMatrix R k = adjMatrix D R ^ k := by
   rw [← backtrackWalkMatrix_zero_weight, h.backtrackWalkMatrix_eq_pow]
 
 end Recurrence
@@ -1164,6 +1167,7 @@ end BacktrackRecurrence
 end SimpleGraph
 
 namespace Digraph
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 section Witnesses
 
 /-- Concrete nontrivial positive and negative witnesses for `TauCeti.ArrowWalk.IsNonbacktracking`
@@ -1183,7 +1187,7 @@ theorem exists_directedCycleTwo_isNonbacktracking_witnesses :
   · simp [TauCeti.ArrowWalk.isNonbacktracking_cons_cons]
 
 private lemma adjMatrix_sq_directedCycleTwo_zero_zero :
-    (directedCycleTwo.adjMatrix ℚ ^ 2) 0 0 = 1 := by
+    (adjMatrix directedCycleTwo ℚ ^ 2) 0 0 = 1 := by
   rw [sq, Matrix.mul_apply, Fin.sum_univ_two]; simp [adjMatrix_apply, directedCycleTwo_adj]
 
 /-- Concrete nontrivial witness on `directedCycleTwo` (`Fin 2`) over `ℚ` at length `k = 2` proving
@@ -1193,10 +1197,10 @@ theorem directedCycleTwo_backtrackWalkMatrix_strict_separation :
     directedCycleTwo.nonbacktrackingWalkMatrix ℚ 2 ≠
       directedCycleTwo.backtrackWalkMatrix (1 / 2 : ℚ) 2 ∧
     directedCycleTwo.backtrackWalkMatrix (1 / 2 : ℚ) 2 ≠
-      directedCycleTwo.adjMatrix ℚ ^ 2 ∧
+      adjMatrix directedCycleTwo ℚ ^ 2 ∧
     directedCycleTwo.nonbacktrackingWalkMatrix ℚ 2 ≠
-      directedCycleTwo.adjMatrix ℚ ^ 2 := by
-  have hsq : (directedCycleTwo.adjMatrix ℚ ^ 2) 0 0 = 1 := adjMatrix_sq_directedCycleTwo_zero_zero
+      adjMatrix directedCycleTwo ℚ ^ 2 := by
+  have hsq : (adjMatrix directedCycleTwo ℚ ^ 2) 0 0 = 1 := adjMatrix_sq_directedCycleTwo_zero_zero
   have hret : directedCycleTwo.returnDegMatrix ℚ 0 0 = 1 := by rw [returnDegMatrix_apply_self, hsq]
   have hnbt : directedCycleTwo.nonbacktrackingWalkMatrix ℚ 2 0 0 = 0 := by
     rw [nonbacktrackingWalkMatrix_two, Matrix.sub_apply, hsq, hret, sub_self]

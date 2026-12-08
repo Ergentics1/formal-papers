@@ -352,7 +352,7 @@ formulas), then `M = jensen β` for a unique ordinal `β ≤ α`. -/
 theorem jensen_condensation_aux {α : Ordinal.{u}} {M : ZFSet.{u}} {π : ZFSet.{u} → ZFSet.{u}}
     (hα : 0 < α) (hM : M.IsTransitive) (hmap : ∀ x ∈ M, π x ∈ jensen α)
     (helem : ∀ ⦃k : ℕ⦄ (φ : Language.set.BoundedFormula Empty k) (xs : Fin k → (M : ZFClass.{u})),
-      (φ.IsDelta0 ∨ φ.IsLevySigma 1) →
+      (φ.IsDelta0 ∨ PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma 1 φ) →
       (φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
           (fun i ↦ (⟨π (xs i).1, hmap _ (xs i).2⟩ : (jensen α : ZFClass.{u}))))) :

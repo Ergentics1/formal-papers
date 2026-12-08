@@ -711,7 +711,7 @@ theorem not_hasBoundedDepthTreewidth_completeGraph_fin3_two :
   intro h
   have htw : (completeGraph (Fin 3)).HasTreewidthLe 1 :=
     hasTreewidthLe_of_hasBoundedDepthTreewidth (by omega) h
-  have hle : (completeGraph (Fin 3)).treewidth ≤ 1 := treewidth_le_iff.mpr htw
+  have hle : (completeGraph (Fin 3)).treewidth ≤ 1 := treewidth_le_iff_hasTreewidthLe.mpr htw
   rw [treewidth_completeGraph_fin] at hle
   omega
 

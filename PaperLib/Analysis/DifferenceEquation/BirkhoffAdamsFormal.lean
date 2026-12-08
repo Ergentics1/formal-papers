@@ -94,11 +94,11 @@ private lemma isLittleO_invSqrtNat_one :
     (fun n : ℕ ↦ (((Real.sqrt (n : ℝ))⁻¹ : ℝ) : ℂ)) =o[atTop] (fun _ : ℕ ↦ (1 : ℂ)) :=
   (isLittleO_one_iff (F := ℂ)).mpr tendsto_inv_sqrt_nat_complex_zero
 /-- `invNatScale` is an asymptotic scale along `atTop`. -/
-theorem isAsymptoticScale_invNatScale : IsAsymptoticScale atTop invNatScale := fun k ↦
-  (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ) k).comp_tendsto tendsto_inv_nat_complex_zero
+theorem isAsymptoticScale_invNatScale : IsAsymptoticScale atTop invNatScale :=
+  (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ)).comp_tendsto tendsto_inv_nat_complex_zero
 /-- `invSqrtNatScale` is an asymptotic scale along `atTop`. -/
-theorem isAsymptoticScale_invSqrtNatScale : IsAsymptoticScale atTop invSqrtNatScale := fun k ↦
-  (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ) k).comp_tendsto tendsto_inv_sqrt_nat_complex_zero
+theorem isAsymptoticScale_invSqrtNatScale : IsAsymptoticScale atTop invSqrtNatScale :=
+  (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ)).comp_tendsto tendsto_inv_sqrt_nat_complex_zero
 /-- Every gauge `invNatScale k` is eventually nonzero along `atTop`. -/
 lemma invNatScale_eventually_ne_zero (k : ℕ) : ∀ᶠ n in atTop, invNatScale k n ≠ 0 :=
   (eventually_ge_atTop 1).mono fun _ hn ↦
@@ -497,7 +497,7 @@ private lemma baSubShiftFun_order5_expansion (h : ℕ) (γ β : ℂ) :
           sum_range_succ] <;> ring
 private lemma baSubShiftCoeff_eq_of_order5 (h : ℕ) (γ β : ℂ) {k : ℕ} (hk : k ≤ 4) :
     baSubShiftCoeff h γ β k = baSubShiftOrder5 h γ β k := HasPoincareExpansion.coeff_unique
-  (fun j ↦ (isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ) j).mono nhdsWithin_le_nhds)
+  ((isAsymptoticScale_pow_nhds_zero (𝕜 := ℂ)).mono nhdsWithin_le_nhds)
   (fun j _ ↦ eventually_nhdsWithin_of_forall fun _ hz ↦ pow_ne_zero j hz :
     ∀ j ≤ 4, ∀ᶠ z : ℂ in 𝓝[≠] (0 : ℂ), z ^ j ≠ 0)
   (IsBigO.mono (hasAllOrdersPoincareExpansion_baSubShiftFun h γ β 5) nhdsWithin_le_nhds)

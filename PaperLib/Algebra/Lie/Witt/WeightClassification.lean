@@ -11,7 +11,7 @@ Over an algebraically closed field $K$ of characteristic zero, every irreducible
 associative-compatible weight module $V$ over $A \rtimes \mathcal{W}_n$
 ($A = K[t_1^{\pm 1}, \dots, t_n^{\pm 1}]$, $\mathcal{W}_n = \mathrm{Der}_K(A)$) with
 finite-dimensional Cartan weight spaces is isomorphic to Larsson's tensor field module
-$F^\alpha(L(\mu))$ for some $\alpha \in K^n$ and a dominant integral weight
+$F^\alpha(L(\mu))$ for some $\alpha \in K^n$ and a unique dominant integral weight
 $\mu \in K^n$ of $\mathfrak{gl}_n(K)$.
 
 ## Main declarations
@@ -22,6 +22,14 @@ $\mu \in K^n$ of $\mathfrak{gl}_n(K)$.
 * `exists_wittCartanWeight_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField`
   (in `Derivation`): classification for any associative-compatible weight module $V$ with at least
   one nonzero weight space and finite-dimensional weight spaces.
+* `Derivation.larssonFiberLieModuleEquiv`,
+  `Derivation.eq_of_isGlDominantIntegral_lieModuleEquiv_larssonTensorField`:
+  recovery of the $\mathfrak{gl}_n(K)$-module $M$ (and dominant integral highest weight $\mu$)
+  from $F^\alpha(M)$ via the augmentation quotient $F^\alpha(M) / \mathfrak{m} F^\alpha(M)$.
+* `Derivation.existsUnique_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField`,
+  `Derivation.existsUnique_isGlDominantIntegral_exists_lieModuleEquiv_larssonTensorField`:
+  existence and uniqueness of the dominant integral weight $\mu \in K^n$ in Eswara Rao's
+  classification.
 
 ## References
 
@@ -721,5 +729,384 @@ theorem exists_wittCartanWeight_isGlDominantIntegral_nonempty_lieModuleEquiv_lar
   exact ⟨α, mu, hmu, hequiv⟩
 
 end WeightClassification
+
+section Uniqueness
+
+private noncomputable def larssonAugQuotEquiv {K : Type*} {n : ℕ} {M : Type*}
+    [CommRing K] [AddCommGroup M] [Module K M] (α : Fin n → K) :
+    M ≃ₗ[K] AugQuotient K n (LarssonTensorField K n M α) := by
+  let bilin : M →ₗ[K] AddMonoidAlgebra K (Fin n → ℤ) →ₗ[K] M :=
+    LinearMap.mk₂ K (fun v f ↦ AddMonoidAlgebra.evalOneAlgHom K n f • v)
+      (fun v₁ v₂ f ↦ smul_add _ v₁ v₂)
+      (fun c v f ↦ smul_comm _ c v)
+      (fun v f₁ f₂ ↦ by rw [_root_.map_add, add_smul])
+      (fun c v f ↦ by rw [_root_.map_smul, smul_eq_mul, mul_smul])
+  let evalMap : LarssonTensorField K n M α →ₗ[K] M :=
+    { toFun := fun t ↦ TensorProduct.lift bilin t.toTensor
+      map_add' := fun t₁ t₂ ↦ _root_.map_add (TensorProduct.lift bilin) t₁.toTensor t₂.toTensor
+      map_smul' := fun c t ↦ LinearMap.map_smul (TensorProduct.lift bilin) c t.toTensor }
+  have heval_tmul : ∀ (v : M) (f : AddMonoidAlgebra K (Fin n → ℤ)),
+      evalMap (LarssonTensorField.tmul v f) = AddMonoidAlgebra.evalOneAlgHom K n f • v :=
+    fun v f ↦ by
+      change TensorProduct.lift bilin (LarssonTensorField.tmul v f).toTensor = _
+      rw [LarssonTensorField.toTensor_tmul, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
+  have hker : augActionSubmodule K n (LarssonTensorField K n M α) ≤ LinearMap.ker evalMap := by
+    rw [augActionSubmodule_le_iff]
+    intro r ⟨ten⟩
+    change evalMap ((AddMonoidAlgebra.single r (1 : K) - 1) • ⟨ten⟩) = 0
+    induction ten using TensorProduct.inductionOn with
+    | tmul v f =>
+      have hmk : (⟨v ⊗ₜ[K] f⟩ : LarssonTensorField K n M α) = LarssonTensorField.tmul v f := by
+        ext; rw [LarssonTensorField.toTensor_tmul]
+      rw [hmk, LarssonTensorField.smul_laurent_tmul, heval_tmul, map_mul, map_sub,
+        AddMonoidAlgebra.evalOneAlgHom_single, map_one, sub_self, zero_mul, zero_smul]
+    | add a b ha hb =>
+      have hadd : (⟨a + b⟩ : LarssonTensorField K n M α) = ⟨a⟩ + ⟨b⟩ := rfl
+      rw [hadd, smul_add, _root_.map_add, ha, hb, add_zero]
+  let invMap : AugQuotient K n (LarssonTensorField K n M α) →ₗ[K] M :=
+    Submodule.liftQ (augActionSubmodule K n (LarssonTensorField K n M α)) evalMap hker
+  let toMap : M →ₗ[K] AugQuotient K n (LarssonTensorField K n M α) :=
+    { toFun := fun v ↦ Submodule.Quotient.mk
+        (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single 0 1))
+      map_add' := fun v₁ v₂ ↦ by
+        have h : LarssonTensorField.tmul (α := α) (v₁ + v₂) (AddMonoidAlgebra.single 0 1) =
+            LarssonTensorField.tmul v₁ (AddMonoidAlgebra.single 0 1) +
+              LarssonTensorField.tmul v₂ (AddMonoidAlgebra.single 0 1) := by
+          ext; simp [TensorProduct.add_tmul]
+        rw [h, Submodule.Quotient.mk_add]
+      map_smul' := fun c v ↦ by
+        have h : LarssonTensorField.tmul (α := α) (c • v) (AddMonoidAlgebra.single 0 1) =
+            c • LarssonTensorField.tmul v (AddMonoidAlgebra.single 0 1) := by
+          ext; simp [TensorProduct.smul_tmul']
+        rw [h, Submodule.Quotient.mk_smul, RingHom.id_apply] }
+  refine LinearEquiv.ofLinearMap toMap invMap (LinearMap.ext fun q ↦ ?_) (LinearMap.ext fun v ↦ ?_)
+  · induction q using Submodule.Quotient.induction_on with
+    | H t =>
+      rcases t with ⟨ten⟩
+      induction ten using TensorProduct.inductionOn with
+      | tmul v f =>
+        have hmk : (⟨v ⊗ₜ[K] f⟩ : LarssonTensorField K n M α) = LarssonTensorField.tmul v f := by
+          ext; rw [LarssonTensorField.toTensor_tmul]
+        rw [hmk]
+        induction f using AddMonoidAlgebra.induction_linear with
+        | zero =>
+          have hz : LarssonTensorField.tmul (α := α) v 0 = 0 := by ext; simp
+          rw [hz, Submodule.Quotient.mk_zero, _root_.map_zero, _root_.map_zero]
+        | add f₁ f₂ hf₁ hf₂ =>
+          have ha : LarssonTensorField.tmul (α := α) v (f₁ + f₂) =
+              LarssonTensorField.tmul v f₁ + LarssonTensorField.tmul v f₂ := by
+            ext; simp [TensorProduct.tmul_add]
+          rw [ha, Submodule.Quotient.mk_add, _root_.map_add, _root_.map_add,
+            hf₁ (by ext; rw [LarssonTensorField.toTensor_tmul]),
+            hf₂ (by ext; rw [LarssonTensorField.toTensor_tmul])]
+        | single m c =>
+          have hs : LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single m c) =
+              c • LarssonTensorField.tmul v (AddMonoidAlgebra.single m 1) := by
+            ext; rw [LarssonTensorField.toTensor_smul, LarssonTensorField.toTensor_tmul,
+              LarssonTensorField.toTensor_tmul, ← TensorProduct.tmul_smul,
+              AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
+          rw [hs, Submodule.Quotient.mk_smul, _root_.map_smul, _root_.map_smul]
+          congr 1
+          change Submodule.Quotient.mk
+              (LarssonTensorField.tmul (α := α)
+                (evalMap (LarssonTensorField.tmul v (AddMonoidAlgebra.single m 1)))
+                (AddMonoidAlgebra.single 0 1)) =
+            Submodule.Quotient.mk (LarssonTensorField.tmul v (AddMonoidAlgebra.single m 1))
+          rw [heval_tmul, AddMonoidAlgebra.evalOneAlgHom_single, one_smul]
+          symm
+          rw [Submodule.Quotient.eq]
+          have hdiff : LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single m 1) -
+              LarssonTensorField.tmul v (AddMonoidAlgebra.single 0 1) =
+              (AddMonoidAlgebra.single m (1 : K) - 1) •
+                LarssonTensorField.tmul v (AddMonoidAlgebra.single 0 1) := by
+            rw [LarssonTensorField.smul_laurent_tmul, sub_mul, one_mul,
+              AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
+            ext; simp [TensorProduct.tmul_sub]
+          rw [hdiff]
+          exact single_sub_one_smul_mem_augActionSubmodule m _
+      | add a b ha hb =>
+        have hadd : (⟨a + b⟩ : LarssonTensorField K n M α) = ⟨a⟩ + ⟨b⟩ := rfl
+        rw [hadd, Submodule.Quotient.mk_add, _root_.map_add, _root_.map_add, ha, hb]
+  · change evalMap (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single 0 1)) = v
+    rw [heval_tmul, AddMonoidAlgebra.evalOneAlgHom_single, one_smul]
+
+private theorem larssonAugQuotEquiv_apply {K : Type*} {n : ℕ} {M : Type*}
+    [CommRing K] [AddCommGroup M] [Module K M] (α : Fin n → K) (v : M) :
+    larssonAugQuotEquiv α v =
+      Submodule.Quotient.mk (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single 0 1)) :=
+  rfl
+
+private theorem mk_larsson_tmul_single_eq {K : Type*} {n : ℕ} {M : Type*}
+    [CommRing K] [AddCommGroup M] [Module K M] (α : Fin n → K) (v : M) (r : Fin n → ℤ) :
+    (Submodule.Quotient.mk (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single r 1)) :
+        AugQuotient K n (LarssonTensorField K n M α)) =
+      Submodule.Quotient.mk (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single 0 1)) := by
+  rw [Submodule.Quotient.eq]
+  have hdiff : LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single r 1) -
+      LarssonTensorField.tmul v (AddMonoidAlgebra.single 0 1) =
+      (AddMonoidAlgebra.single r (1 : K) - 1) •
+        LarssonTensorField.tmul v (AddMonoidAlgebra.single 0 1) := by
+    rw [LarssonTensorField.smul_laurent_tmul, sub_mul, one_mul,
+      AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
+    ext; simp [TensorProduct.tmul_sub]
+  rw [hdiff]
+  exact single_sub_one_smul_mem_augActionSubmodule r _
+
+private theorem larssonAugQuotEquiv_lie_single {K : Type*} {n : ℕ} {M : Type*}
+    [CommRing K] [AddCommGroup M] [Module K M]
+    [LieRingModule (Matrix (Fin n) (Fin n) K) M] [LieModule K (Matrix (Fin n) (Fin n) K) M]
+    (α : Fin n → K) (i j : Fin n) (v : M) :
+    let _ := instLieRingModuleAugQuotient (K := K) (n := n) (V := LarssonTensorField K n M α)
+    ⁅(⟨wittDeriv (Pi.single i 1) (Pi.single j 1) - wittDeriv (Pi.single i 1) 0,
+        wittDeriv_sub_mem_augIdealDerivSubalgebra _ _⟩ :
+      augIdealDerivSubalgebra K n 1 le_rfl),
+      larssonAugQuotEquiv α v⁆ =
+      larssonAugQuotEquiv α ⁅Matrix.single j i (1 : K), v⁆ := by
+  have h1 := lie_mk_augQuotient (K := K) (n := n) (V := LarssonTensorField K n M α)
+    ⟨wittDeriv (Pi.single i 1) (Pi.single j 1) - wittDeriv (Pi.single i 1) 0,
+      wittDeriv_sub_mem_augIdealDerivSubalgebra _ _⟩
+    (LarssonTensorField.tmul (α := α) v (AddMonoidAlgebra.single 0 1))
+  dsimp only at h1 ⊢
+  rw [larssonAugQuotEquiv_apply, larssonAugQuotEquiv_apply, h1]
+  have hsub : wittInr (wittDeriv (K := K) (Pi.single i 1) (Pi.single j 1) -
+        wittDeriv (Pi.single i 1) 0) =
+      wittSemiDirectDeriv (Pi.single i 1) (Pi.single j 1) -
+        wittSemiDirectDeriv (Pi.single i 1) 0 := by
+    rw [wittSemiDirectDeriv_def, wittSemiDirectDeriv_def, ← wittInr_sub]
+  rw [hsub, sub_lie, LarssonTensorField.wittSemiDirectDeriv_lie_tmul,
+    LarssonTensorField.wittSemiDirectDeriv_lie_tmul]
+  have hdot : ((Pi.single i (1 : K)) ⬝ᵥ fun k ↦ (((0 : Fin n → ℤ) k : K) + α k)) = α i := by
+    simp
+  have hsum_ij :
+      ∑ i' : Fin n, ∑ j' : Fin n,
+        ((Pi.single i (1 : K) : Fin n → K) i' * (((Pi.single j (1 : ℤ) : Fin n → ℤ) j' : ℤ) : K)) •
+          LarssonTensorField.tmul (α := α) ⁅Matrix.single j' i' (1 : K), v⁆
+            (AddMonoidAlgebra.single (0 + Pi.single j 1) 1) =
+      LarssonTensorField.tmul (α := α) ⁅Matrix.single j i (1 : K), v⁆
+        (AddMonoidAlgebra.single (0 + Pi.single j 1) 1) := by
+    rw [Fintype.sum_eq_single i (fun i' hi' ↦ by simp [Pi.single_eq_of_ne hi']),
+      Fintype.sum_eq_single j (fun j' hj' ↦ by simp [Pi.single_eq_of_ne hj'])]
+    simp
+  have hsum_zero :
+      ∑ i' : Fin n, ∑ j' : Fin n,
+        ((Pi.single i (1 : K) : Fin n → K) i' * (((0 : Fin n → ℤ) j' : ℤ) : K)) •
+          LarssonTensorField.tmul (α := α) ⁅Matrix.single j' i' (1 : K), v⁆
+            (AddMonoidAlgebra.single (0 + 0) 1) = 0 := by
+    simp
+  rw [hdot, hsum_ij, hsum_zero, add_zero, zero_add, Submodule.Quotient.mk_sub,
+    Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, Submodule.Quotient.mk_smul,
+    mk_larsson_tmul_single_eq α v (Pi.single j 1),
+    mk_larsson_tmul_single_eq α ⁅Matrix.single j i (1 : K), v⁆ (Pi.single j 1)]
+  abel
+
+private theorem augActionSubmodule_le_ker_mkQ_comp_equiv
+    {K : Type*} {n : ℕ} {V₁ V₂ : Type*} [CommRing K]
+    [AddCommGroup V₁] [Module K V₁]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [LieRingModule (wittSemiDirect K n) V₁] [LieModule K (wittSemiDirect K n) V₁]
+    [IsAssociativeWittSemiDirectModule K n V₁]
+    [AddCommGroup V₂] [Module K V₂]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [LieRingModule (wittSemiDirect K n) V₂] [LieModule K (wittSemiDirect K n) V₂]
+    [IsAssociativeWittSemiDirectModule K n V₂]
+    (e : V₁ ≃ₗ⁅K,wittSemiDirect K n⁆ V₂) :
+    augActionSubmodule K n V₁ ≤
+      LinearMap.ker ((augActionSubmodule K n V₂).mkQ.comp e.toLinearMap) := by
+  rw [augActionSubmodule_le_iff]
+  intro r v
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero]
+  change e.toLieModuleHom ((AddMonoidAlgebra.single r (1 : K) - 1) • v) ∈
+    augActionSubmodule K n V₂
+  rw [← IsAssociativeWittSemiDirectModule.wittInl_lie, e.map_lie,
+    IsAssociativeWittSemiDirectModule.wittInl_lie]
+  exact single_sub_one_smul_mem_augActionSubmodule r (e v)
+
+private noncomputable def augQuotEquivOfLieModuleEquiv
+    {K : Type*} {n : ℕ} {V₁ V₂ : Type*} [CommRing K]
+    [AddCommGroup V₁] [Module K V₁]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [LieRingModule (wittSemiDirect K n) V₁] [LieModule K (wittSemiDirect K n) V₁]
+    [IsAssociativeWittSemiDirectModule K n V₁]
+    [AddCommGroup V₂] [Module K V₂]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [LieRingModule (wittSemiDirect K n) V₂] [LieModule K (wittSemiDirect K n) V₂]
+    [IsAssociativeWittSemiDirectModule K n V₂]
+    (e : V₁ ≃ₗ⁅K,wittSemiDirect K n⁆ V₂) :
+    AugQuotient K n V₁ ≃ₗ[K] AugQuotient K n V₂ := by
+  let fwd : AugQuotient K n V₁ →ₗ[K] AugQuotient K n V₂ :=
+    Submodule.liftQ (augActionSubmodule K n V₁)
+      ((augActionSubmodule K n V₂).mkQ.comp e.toLinearMap)
+      (augActionSubmodule_le_ker_mkQ_comp_equiv e)
+  let bwd : AugQuotient K n V₂ →ₗ[K] AugQuotient K n V₁ :=
+    Submodule.liftQ (augActionSubmodule K n V₂)
+      ((augActionSubmodule K n V₁).mkQ.comp e.symm.toLinearMap)
+      (augActionSubmodule_le_ker_mkQ_comp_equiv e.symm)
+  refine LinearEquiv.ofLinearMap fwd bwd (LinearMap.ext fun q ↦ ?_) (LinearMap.ext fun q ↦ ?_)
+  · induction q using Submodule.Quotient.induction_on with
+    | H v =>
+      change (Submodule.Quotient.mk (e (e.symm v)) : AugQuotient K n V₂) = Submodule.Quotient.mk v
+      rw [e.apply_symm_apply]
+  · induction q using Submodule.Quotient.induction_on with
+    | H v =>
+      change (Submodule.Quotient.mk (e.symm (e v)) : AugQuotient K n V₁) = Submodule.Quotient.mk v
+      rw [e.symm_apply_apply]
+
+private theorem augQuotEquivOfLieModuleEquiv_lie
+    {K : Type*} {n : ℕ} {V₁ V₂ : Type*} [CommRing K]
+    [AddCommGroup V₁] [Module K V₁]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₁]
+    [LieRingModule (wittSemiDirect K n) V₁] [LieModule K (wittSemiDirect K n) V₁]
+    [IsAssociativeWittSemiDirectModule K n V₁]
+    [AddCommGroup V₂] [Module K V₂]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V₂]
+    [LieRingModule (wittSemiDirect K n) V₂] [LieModule K (wittSemiDirect K n) V₂]
+    [IsAssociativeWittSemiDirectModule K n V₂]
+    (e : V₁ ≃ₗ⁅K,wittSemiDirect K n⁆ V₂)
+    (x : augIdealDerivSubalgebra K n 1 le_rfl) (q : AugQuotient K n V₁) :
+    let _ := instLieRingModuleAugQuotient (K := K) (n := n) (V := V₁)
+    let _ := instLieRingModuleAugQuotient (K := K) (n := n) (V := V₂)
+    augQuotEquivOfLieModuleEquiv e ⁅x, q⁆ = ⁅x, augQuotEquivOfLieModuleEquiv e q⁆ := by
+  induction q using Submodule.Quotient.induction_on with
+  | H v =>
+    have h1 := lie_mk_augQuotient (K := K) (n := n) (V := V₁) x v
+    have h2 := lie_mk_augQuotient (K := K) (n := n) (V := V₂) x (e v)
+    dsimp only at h1 h2 ⊢
+    rw [h1]
+    change (Submodule.Quotient.mk (e.toLieModuleHom ⁅wittInr x.1, v⁆) : AugQuotient K n V₂) = _
+    rw [e.map_lie]
+    exact h2.symm
+
+/-- Any $(A \rtimes \mathcal{W}_n)$-module isomorphism between Larsson tensor field modules
+$F^{\alpha_1}(M_1) \simeq F^{\alpha_2}(M_2)$ induces a $\mathfrak{gl}_n(K)$-module isomorphism
+$M_1 \simeq M_2$ via the augmentation quotient $V / \mathfrak{m}V$. -/
+noncomputable def larssonFiberLieModuleEquiv
+    {K : Type*} {n : ℕ} {M₁ M₂ : Type*} [CommRing K]
+    [AddCommGroup M₁] [Module K M₁]
+    [LieRingModule (Matrix (Fin n) (Fin n) K) M₁]
+    [LieModule K (Matrix (Fin n) (Fin n) K) M₁]
+    [AddCommGroup M₂] [Module K M₂]
+    [LieRingModule (Matrix (Fin n) (Fin n) K) M₂]
+    [LieModule K (Matrix (Fin n) (Fin n) K) M₂]
+    {α₁ α₂ : Fin n → K}
+    (e : LarssonTensorField K n M₁ α₁ ≃ₗ⁅K,wittSemiDirect K n⁆
+      LarssonTensorField K n M₂ α₂) :
+    M₁ ≃ₗ⁅K,Matrix (Fin n) (Fin n) K⁆ M₂ :=
+  let ψ : M₁ ≃ₗ[K] M₂ :=
+    (larssonAugQuotEquiv α₁).trans
+      ((augQuotEquivOfLieModuleEquiv e).trans (larssonAugQuotEquiv α₂).symm)
+  { ψ with
+    map_lie' := fun {A v} ↦ by
+      change ψ ⁅A, v⁆ = ⁅A, ψ v⁆
+      have hA : A = ∑ i : Fin n, ∑ j : Fin n, A j i • Matrix.single j i (1 : K) := by
+        ext j₀ i₀
+        simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.single_apply, smul_eq_mul, mul_boole]
+        rw [Fintype.sum_eq_single i₀ (fun i hi ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [hi]),
+          Fintype.sum_eq_single j₀ (fun j hj ↦ by simp [hj])]
+        simp
+      have hsingle : ∀ (i j : Fin n),
+          ψ ⁅Matrix.single j i (1 : K), v⁆ = ⁅Matrix.single j i (1 : K), ψ v⁆ := fun i j ↦ by
+        let _ := instLieRingModuleAugQuotient (K := K) (n := n)
+          (V := LarssonTensorField K n M₁ α₁)
+        let _ := instLieRingModuleAugQuotient (K := K) (n := n)
+          (V := LarssonTensorField K n M₂ α₂)
+        let x : augIdealDerivSubalgebra K n 1 le_rfl :=
+          ⟨wittDeriv (Pi.single i 1) (Pi.single j 1) - wittDeriv (Pi.single i 1) 0,
+            wittDeriv_sub_mem_augIdealDerivSubalgebra _ _⟩
+        have hstep : augQuotEquivOfLieModuleEquiv e (larssonAugQuotEquiv α₁ v) =
+            larssonAugQuotEquiv α₂ (ψ v) :=
+          ((larssonAugQuotEquiv α₂).apply_symm_apply _).symm
+        change (larssonAugQuotEquiv α₂).symm
+          (augQuotEquivOfLieModuleEquiv e
+            (larssonAugQuotEquiv α₁ ⁅Matrix.single j i (1 : K), v⁆)) =
+          ⁅Matrix.single j i (1 : K), ψ v⁆
+        rw [← larssonAugQuotEquiv_lie_single α₁ i j v,
+          augQuotEquivOfLieModuleEquiv_lie e x (larssonAugQuotEquiv α₁ v), hstep,
+          larssonAugQuotEquiv_lie_single α₂ i j (ψ v), LinearEquiv.symm_apply_apply]
+      rw [hA, sum_lie, map_sum, sum_lie]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [sum_lie, map_sum, sum_lie]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [smul_lie, _root_.map_smul, smul_lie, hsingle i j] }
+
+/-- Over a field $K$ of characteristic zero, if $\mu_1, \mu_2 \in K^n$ are dominant integral
+weights of $\mathfrak{gl}_n(K)$ and $F^{\alpha_1}(L(\mu_1)) \simeq F^{\alpha_2}(L(\mu_2))$ as
+$(A \rtimes \mathcal{W}_n)$-modules, then $\mu_1 = \mu_2$. -/
+theorem eq_of_isGlDominantIntegral_lieModuleEquiv_larssonTensorField
+    {K : Type*} {n : ℕ} [Field K] [CharZero K]
+    {α₁ α₂ μ₁ μ₂ : Fin n → K}
+    (hμ₁ : TauCeti.IsGlDominantIntegral μ₁) (hμ₂ : TauCeti.IsGlDominantIntegral μ₂)
+    (e : LarssonTensorField K n (TauCeti.glIrreducible n μ₁) α₁ ≃ₗ⁅K,wittSemiDirect K n⁆
+      LarssonTensorField K n (TauCeti.glIrreducible n μ₂) α₂) :
+    μ₁ = μ₂ := by
+  have := TauCeti.isIrreducible_glIrreducible (K := K) (N := n) hμ₁
+  have eGl := larssonFiberLieModuleEquiv e
+  have hv₁ := TauCeti.isGlHighestWeightVector_glIrreducibleGenerator (K := K) (N := n) hμ₁
+  have hv₂ := (TauCeti.isGlHighestWeightVector_glIrreducibleGenerator (K := K) (N := n) hμ₂).congr
+    eGl.symm
+  exact (hv₁.weight_eq_of_isIrreducible hv₂).symm
+
+/-- **Classification with unique highest weight** (for a fixed base shift $\alpha \in K^n$):
+over an algebraically closed field $K$ of characteristic zero, if $V$ is an irreducible
+associative-compatible $(A \rtimes \mathcal{W}_n)$-module decomposing into finite-dimensional
+$\mathbb{Z}^n$-shifted weight spaces $V_{\lambda_{\alpha+m}}$, then there exists a unique dominant
+integral weight $\mu \in K^n$ of $\mathfrak{gl}_n(K)$ such that $V \simeq F^\alpha(L(\mu))$ as
+$(A \rtimes \mathcal{W}_n)$-modules. -/
+theorem existsUnique_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField
+    {K : Type*} {n : ℕ} {V : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+    [AddCommGroup V] [Module K V]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V]
+    [LieRingModule (wittSemiDirect K n) V] [LieModule K (wittSemiDirect K n) V]
+    [IsAssociativeWittSemiDirectModule K n V]
+    [LieModule.IsIrreducible K (wittSemiDirect K n) V]
+    (α : Fin n → K)
+    (hdir : DirectSum.IsInternal
+      (fun m : Fin n → ℤ ↦
+        LieModule.weightSpace V (wittCartanWeight K n (α + fun i ↦ (m i : K)))))
+    (hfin : FiniteDimensional K (LieModule.weightSpace V (wittCartanWeight K n α))) :
+    ∃! mu : Fin n → K, TauCeti.IsGlDominantIntegral mu ∧
+      Nonempty (V ≃ₗ⁅K,wittSemiDirect K n⁆
+        LarssonTensorField K n (TauCeti.glIrreducible n mu) α) := by
+  obtain ⟨mu, hmu, ⟨e⟩⟩ :=
+    exists_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField α hdir hfin
+  refine ⟨mu, ⟨hmu, ⟨e⟩⟩, fun nu ⟨hnu, ⟨e'⟩⟩ ↦ ?_⟩
+  exact (eq_of_isGlDominantIntegral_lieModuleEquiv_larssonTensorField hmu hnu
+    (e.symm.trans e')).symm
+
+/-- **Complete classification with unique highest weight**: over an algebraically closed field $K$
+of characteristic zero, if $V$ is an irreducible associative-compatible
+$(A \rtimes \mathcal{W}_n)$-module with at least one nonzero Cartan weight space and
+finite-dimensional weight spaces, then there exists a unique dominant integral weight
+$\mu \in K^n$ of $\mathfrak{gl}_n(K)$ such that $V \simeq F^\alpha(L(\mu))$ as
+$(A \rtimes \mathcal{W}_n)$-modules for some $\alpha \in K^n$. -/
+theorem existsUnique_isGlDominantIntegral_exists_lieModuleEquiv_larssonTensorField
+    {K : Type*} {n : ℕ} {V : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+    [AddCommGroup V] [Module K V]
+    [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
+    [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V]
+    [LieRingModule (wittSemiDirect K n) V] [LieModule K (wittSemiDirect K n) V]
+    [IsAssociativeWittSemiDirectModule K n V]
+    [LieModule.IsIrreducible K (wittSemiDirect K n) V]
+    (hwt : ∃ χ : Module.Dual K (wittSemiDirectCartan K n),
+      Nontrivial (LieModule.weightSpace V χ))
+    (hfin : ∀ χ : Module.Dual K (wittSemiDirectCartan K n),
+      FiniteDimensional K (LieModule.weightSpace V χ)) :
+    ∃! mu : Fin n → K, TauCeti.IsGlDominantIntegral mu ∧
+      ∃ α : Fin n → K, Nonempty (V ≃ₗ⁅K,wittSemiDirect K n⁆
+        LarssonTensorField K n (TauCeti.glIrreducible n mu) α) := by
+  obtain ⟨α, mu, hmu, ⟨e⟩⟩ :=
+    exists_wittCartanWeight_isGlDominantIntegral_nonempty_lieModuleEquiv_larssonTensorField hwt hfin
+  refine ⟨mu, ⟨hmu, α, ⟨e⟩⟩, fun nu ⟨hnu, β, ⟨e'⟩⟩ ↦ ?_⟩
+  exact (eq_of_isGlDominantIntegral_lieModuleEquiv_larssonTensorField hmu hnu
+    (e.symm.trans e')).symm
+
+end Uniqueness
 
 end Derivation

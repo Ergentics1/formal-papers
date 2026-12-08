@@ -1095,8 +1095,26 @@ theorem exists_sharp_dirichlet_poincare_unitInterval :
           ‖W1p.gradient
             (u : W1p volume (FiniteElement.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2)‖ := by
   have hab : ∀ i : Fin 1, (0 : Fin 1 → ℝ) i < (1 : Fin 1 → ℝ) i := fun _ ↦ zero_lt_one
-  obtain ⟨u0, hval, henergy⟩ :=
-    TauCeti.PDE.exists_value_ae_eq_boxSineMode_and_energyFormH1_eq hab (fun _ : Fin 1 ↦ 1)
+  have hmode :
+      ∃ u : W1p0 volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2,
+        W1p.value (u : W1p volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2)
+          =ᵐ[volume.restrict
+            (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ) :
+              Set (EuclideanSpace ℝ (Fin 1)))]
+            TauCeti.PDE.boxSineMode (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ) (fun _ ↦ 1) ∧
+        ∀ v : W1p0 volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2,
+          energyFormH1 (fun _ ↦ 1) 0 0
+              (u : W1p volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2)
+              (v : W1p volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2) =
+            (∑ i : Fin 1,
+              (((1 : ℕ) : ℝ) * π / ((1 : Fin 1 → ℝ) i - (0 : Fin 1 → ℝ) i)) ^ 2) *
+              ⟪W1p.value
+                  (u : W1p volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2),
+                W1p.value
+                  (v : W1p volume (TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)) 2)⟫_ℝ :=
+    TauCeti.PDE.exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume) hab
+      (fun _ : Fin 1 ↦ 1)
+  obtain ⟨u0, hval, henergy⟩ := hmode
   have hle : TauCeti.PDE.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ) ≤
       FiniteElement.openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ) :=
     (finiteElement_openBox_eq_pde_openBox (0 : Fin 1 → ℝ) (1 : Fin 1 → ℝ)).symm.le

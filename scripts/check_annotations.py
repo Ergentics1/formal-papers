@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 import dataclasses
+import json
 import os
 from pathlib import Path
 import re
@@ -37,6 +38,7 @@ import subprocess
 import sys
 from typing import Any
 import unicodedata
+from urllib import parse as urllib_parse
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 THIRD_PARTY_DIR = SCRIPT_DIR / "third_party"
@@ -48,9 +50,11 @@ from literature_links import discovery  # noqa: E402
 import search_paper_lib  # noqa: E402
 
 PROVENANCE_ROLES = frozenset({"used_to_build", "imported_by"})
-OPENALEX_ID_RE = re.compile(r"^W\d+$")
+OPENALEX_ID_RE = re.compile(r"^W[1-9]\d{3,14}$")
 ZBMATH_RE = re.compile(r"^(?:\d{4}\.\d{5}|\d{7,8})$")
 MR_RE = re.compile(r"^(?:MR)?\d{4,10}$")
+DOI_RE = re.compile(r"^10\.\d{4,9}/[^\s\"'`]+$")
+_DOI_URI_RE = re.compile(r"^https?://(?:dx\.)?doi\.org/(.+)$", re.IGNORECASE)
 _BIB_FIELD_HEAD_RE = re.compile(r"\s*,?\s*([A-Za-z0-9_-]+)\s*=\s*")
 _TEX_ACCENT_RE = re.compile(
     r"\\(?:[`'^\"~=.]\s*\{?\s*|[uvHtcdbk](?:\s*\{\s*|\s+))\\?([A-Za-z])\}?"
@@ -165,28 +169,91 @@ def _subject_isbns(s_end: dict[str, Any]) -> list[str]:
   return out
 
 
+def git_sparse_skipped_paths(repo_root: Path, rel_paths: Sequence[str]) -> list[str]:
+  """Returns the subset of `rel_paths` marked skip-worktree (`S`/`s`) in git's index."""
+  if not rel_paths:
+    return []
+  git_env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
+  uniq = sorted(set(rel_paths))
+  wanted = set(uniq)
+  cmd = (
+      ["git", "--literal-pathspecs", "ls-files", "-v", "-z", "--", *uniq]
+      if len(uniq) <= 400
+      else ["git", "ls-files", "-v", "-z"]
+  )
+  proc = subprocess.run(cmd, cwd=repo_root, capture_output=True, env=git_env, check=False)
+  if proc.returncode != 0:
+    return []
+  skipped = {
+      rec[2:]
+      for rec in proc.stdout.decode("utf-8", "replace").split("\0")
+      if len(rec) >= 3 and rec[0] in ("S", "s") and rec[1] == " " and rec[2:] in wanted
+  }
+  return [p for p in uniq if p in skipped]
+
+
+def _validate_object_uri(
+    uri: str,
+    rec_path: Path,
+    *,
+    repo_root: Path,
+    annotations_dir: Path,
+    require_http: bool,
+) -> str | None:
+  """Validates `object[].uri`, rejecting non-HTTP(S) schemes, bare paths, and `..` traversal."""
+  raw = uri.strip()
+  if not raw:
+    return "must specify a non-empty URI"
+  parsed = urllib_parse.urlsplit(raw)
+  if parsed.scheme:
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+      return f"disallowed non-HTTP(S) URI {raw!r}"
+    if any(seg == ".." for seg in re.split(r"[/\\]", urllib_parse.unquote(parsed.path))):
+      return f"URI {raw!r} must not contain '..' path traversal"
+    return None
+  if require_http:
+    return f"must use an HTTP(S) URI matching `_defaults.json`, got {raw!r}"
+  # Relative repo-root references (`..`, `../..`, ...) per `literature-links` are permitted
+  # only when `_defaults.json` is not HTTP(S) and the target stays inside the repo root.
+  norm = raw.rstrip("/")
+  segs = norm.split("/") if norm else []
+  if segs and all(s == ".." for s in segs):
+    try:
+      target = (rec_path.parent / raw).resolve()
+    except (OSError, ValueError):
+      return f"invalid relative URI {raw!r}"
+    if target.is_relative_to(repo_root) or target.is_relative_to(annotations_dir.parent):
+      return None
+    return f"relative URI {raw!r} escapes repository root"
+  return f"disallowed non-HTTP(S) URI {raw!r}"
+
+
 def git_read_blobs(repo_root: Path, rel_paths: list[str]) -> dict[str, str]:
   """Reads `HEAD:<rel_path>` blobs via batched `git cat-file --batch` for sparse checkouts."""
   if not rel_paths:
     return {}
+  # `GIT_NO_LAZY_FETCH` (git >= 2.45) is ignored by older git, unlike `--no-lazy-fetch`.
   git_env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
   sha_of: dict[str, str] = {}
   uniq = sorted(set(rel_paths))
   for i in range(0, len(uniq), 400):
     proc = subprocess.run(
-        ["git", "--no-lazy-fetch", "ls-tree", "-z", "HEAD", "--", *uniq[i : i + 400]],
+        ["git", "ls-tree", "-z", "HEAD", "--", *uniq[i : i + 400]],
         cwd=repo_root, capture_output=True, env=git_env, check=False,
     )
-    if proc.returncode == 0:
-      for rec in proc.stdout.decode("utf-8", "replace").split("\0"):
-        meta, sep, path = rec.partition("\t")
-        if sep and len(parts := meta.split()) == 3 and parts[1] == "blob":
-          sha_of[path] = parts[2]
+    if proc.returncode != 0:
+      print(f"git ls-tree failed ({proc.returncode}): "
+            f"{proc.stderr.decode('utf-8', 'replace').strip()}", file=sys.stderr)
+      continue
+    for rec in proc.stdout.decode("utf-8", "replace").split("\0"):
+      meta, sep, path = rec.partition("\t")
+      if sep and len(parts := meta.split()) == 3 and parts[1] == "blob":
+        sha_of[path] = parts[2]
   if not sha_of:
     return {}
   shas = sorted(set(sha_of.values()))
   proc = subprocess.run(
-      ["git", "--no-lazy-fetch", "cat-file", "--batch"],
+      ["git", "cat-file", "--batch"],
       cwd=repo_root, input=("\n".join(shas) + "\n").encode(),
       capture_output=True, env=git_env, check=False,
   )
@@ -227,6 +294,20 @@ def check_annotations(
   def err(gate: str, loc: str, msg: str) -> None:
     errors.append(GateError(gate, loc, msg))
 
+  resolved_repo_root = repo_root.resolve()
+  resolved_annotations_dir = annotations_dir.resolve()
+  require_http_object_uri = False
+  defaults_path = resolved_annotations_dir / discovery.DEFAULTS
+  if defaults_path.is_file():
+    try:
+      defaults_doc = json.loads(defaults_path.read_text(encoding="utf-8"))
+      if isinstance(defaults_doc, dict) and isinstance(defaults_doc.get("object"), dict):
+        uri_val = defaults_doc["object"].get("uri")
+        if isinstance(uri_val, str) and uri_val.strip().lower().startswith(("http://", "https://")):
+          require_http_object_uri = True
+    except (OSError, UnicodeError, ValueError):
+      pass
+
   missing_rels = [
       rel
       for rec in col.records
@@ -235,10 +316,11 @@ def check_annotations(
       and (segs := search_paper_lib.split_lean_name(mod))
       and not (repo_root / (rel := "/".join(segs) + ".lean")).is_file()
   ]
-  git_blobs = git_read_blobs(repo_root, missing_rels)
-  lean_cache: dict[str, tuple[int, set[str]] | None] = {}
+  sparse_missing = git_sparse_skipped_paths(repo_root, missing_rels)
+  git_blobs = git_read_blobs(repo_root, sparse_missing)
+  lean_cache: dict[str, tuple[int, set[str], set[str]] | None] = {}
 
-  def load_module(mod_name: str) -> tuple[int, set[str]] | None:
+  def load_module(mod_name: str) -> tuple[int, set[str], set[str]] | None:
     if mod_name not in lean_cache:
       segs = search_paper_lib.split_lean_name(mod_name)
       rel = "/".join(segs) + ".lean" if segs else ""
@@ -254,6 +336,7 @@ def check_annotations(
         lean_cache[mod_name] = (
             len(src.splitlines()),
             {search_paper_lib.normalize_fqn(d[2]) for d in decls},
+            {search_paper_lib.normalize_fqn(d[2]) for d in decls if d[1] in ("megatheorem", "axiom")},
         )
     return lean_cache[mod_name]
 
@@ -272,10 +355,22 @@ def check_annotations(
     loc_tag = f"{rec.path}:{rec.line}" if rec.line is not None else str(rec.path)
     ann = rec.annotation
 
-    for o_idx, o_end in enumerate(ann.get("object", [])):
+    linked_megatheorems: list[str] = []
+    objects = ann.get("object")
+    if not isinstance(objects, list) or not objects:
+      err("LEAN_DECL", loc_tag, "annotation must specify at least one lean object end")
+    for o_idx, o_end in enumerate(objects if isinstance(objects, list) else ()):
       if o_end.get("type") != "lean":
         err("LEAN_DECL", loc_tag, f"object[{o_idx}] has non-lean type {o_end.get('type')!r}")
         continue
+      if uri_err := _validate_object_uri(
+          str(o_end.get("uri") or ""),
+          Path(rec.path),
+          repo_root=resolved_repo_root,
+          annotations_dir=resolved_annotations_dir,
+          require_http=require_http_object_uri,
+      ):
+        err("LEAN_DECL", loc_tag, f"object[{o_idx}].uri {uri_err}")
       o_loc = o_end.get("location") or {}
       if not (mod_name := o_loc.get("module")):
         err("LEAN_DECL", loc_tag, f"object[{o_idx}] must specify location.module")
@@ -283,14 +378,17 @@ def check_annotations(
       if (loaded := load_module(mod_name)) is None:
         err("LEAN_DECL", loc_tag, f"module '{mod_name}' not found on disk or in git")
         continue
-      n_lines, fqns = loaded
+      n_lines, fqns, mega_fqns = loaded
       if decl_name := o_loc.get("declaration"):
         stats["decl_links"] += 1
-        if search_paper_lib.normalize_fqn(decl_name) not in fqns:
+        norm_decl = search_paper_lib.normalize_fqn(decl_name)
+        if norm_decl not in fqns:
           err(
               "LEAN_DECL", loc_tag,
               f"declaration '{decl_name}' not found among public declarations of '{mod_name}'",
           )
+        elif norm_decl in mega_fqns:
+          linked_megatheorems.append(decl_name)
       else:
         stats["module_links"] += 1
       if isinstance(lines := o_loc.get("lines"), list) and lines and max(lines) > n_lines:
@@ -300,14 +398,30 @@ def check_annotations(
       idents = s_end.get("identifiers") or {}
       cit = s_end.get("citation") or {}
       uri = s_end.get("uri") or ""
+      role = str(s_end.get("role") or "").strip()
 
-      if (s_end.get("role") or "") in PROVENANCE_ROLES:
+      if role in PROVENANCE_ROLES:
         stats["provenance_links"] += 1
         if s_end.get("type") != "latex":
           err("AUTHORITY", loc_tag, f"provenance link subject[{s_idx}] must have type 'latex'")
-        elif not (Path(rec.path).parent / uri).resolve().is_file():
-          err("AUTHORITY", loc_tag, f"provenance latex file '{uri}' ({uri.lstrip('./')}) does not exist")
+        else:
+          try:
+            tex_path = (Path(rec.path).parent / uri).resolve()
+          except (OSError, ValueError):
+            err("AUTHORITY", loc_tag, f"provenance latex file '{uri}' is not a valid path")
+          else:
+            if not tex_path.is_relative_to(resolved_repo_root):
+              err("AUTHORITY", loc_tag, f"provenance latex file '{uri}' escapes repo root")
+            elif not tex_path.is_file():
+              err("AUTHORITY", loc_tag, f"provenance latex file '{uri}' ({uri.lstrip('./')}) does not exist")
         continue
+
+      if linked_megatheorems and role == "proves":
+        err(
+            "LEAN_DECL", loc_tag,
+            f"subject[{s_idx}] uses role 'proves' for unproved megatheorem/axiom "
+            f"{linked_megatheorems!r}; use 'states' or 'exposition'",
+        )
 
       stats["external_citations"] += 1
       if not cit.get("title"):
@@ -319,6 +433,35 @@ def check_annotations(
       for raw_isbn in subj_isbns:
         if not isbn_valid(raw_isbn):
           err("AUTHORITY", loc_tag, f"subject[{s_idx}] ISBN '{raw_isbn}' fails ISBN-10/13 checksum")
+
+      seen_dois: list[tuple[str, str]] = []
+      for field_lbl, raw_doi in (
+          ("identifiers.doi", idents.get("doi")),
+          ("citation.DOI", cit.get("DOI")),
+      ):
+        if raw_doi not in (None, ""):
+          doi_s = str(raw_doi).strip()
+          if not DOI_RE.fullmatch(doi_s):
+            err(
+                "AUTHORITY", loc_tag,
+                f"subject[{s_idx}] invalid {field_lbl} '{doi_s}' (expected canonical 10.<registrant>/<suffix>)",
+            )
+          else:
+            seen_dois.append((field_lbl, doi_s))
+      if m_doi_uri := _DOI_URI_RE.match(uri.strip()):
+        uri_doi = urllib_parse.unquote(m_doi_uri.group(1)).strip()
+        if not DOI_RE.fullmatch(uri_doi):
+          err(
+              "AUTHORITY", loc_tag,
+              f"subject[{s_idx}] invalid DOI URI '{uri}' (expected https://doi.org/10.<registrant>/<suffix>)",
+          )
+        else:
+          seen_dois.append(("uri", uri_doi))
+      if len(seen_dois) >= 2:
+        norm_dois = {d.lower() for _, d in seen_dois}
+        if len(norm_dois) > 1:
+          detail = ", ".join(f"{k}={v!r}" for k, v in seen_dois)
+          err("AUTHORITY", loc_tag, f"subject[{s_idx}] inconsistent DOI values ({detail})")
 
       zb_id = str(idents.get("zbmath") or "").strip()
       mr_id = str(idents.get("mr") or "").strip()

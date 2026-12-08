@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Enumerative.Stirling
+public import CslibFrontier.Foundations.Analysis.SpecialFunctions.BinomialSeries
 public import Mathlib.Analysis.Analytic.Binomial
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Log
@@ -37,8 +38,8 @@ corresponding convergent real and complex power series.
   identities and compositional inversions.
 - `Complex.hasSum_signedStirlingFirst_div_factorial`,
   `Complex.hasSum_stirlingSecond_div_factorial`, `Complex.hasSum_choose_mul_pow`,
-  `Real.hasSum_signedStirlingFirst_div_factorial`, `Real.hasSum_stirlingSecond_div_factorial`,
-  `Real.hasSum_choose_mul_pow`: convergent complex and real Taylor expansions.
+  `Real.hasSum_signedStirlingFirst_div_factorial`, `Real.hasSum_stirlingSecond_div_factorial`:
+  convergent complex and real Taylor expansions.
 - `PowerSeries.exists_stirling_generating_witness`: non-vacuity witness on `ℚ`.
 -/
 
@@ -691,16 +692,6 @@ theorem hasSum_stirlingSecond_div_factorial (k : ℕ) (t : ℝ) :
       push_cast
       rfl
     rw [← Complex.ofReal_exp, hlim, Complex.ofReal_re]
-
-/-- Real Newton binomial series $\sum_{n=0}^{\infty} \binom{a}{n} t^n = (1 + t)^a$ on $(-1, 1)$. -/
-theorem hasSum_choose_mul_pow (a : ℝ) {t : ℝ} (ht : |t| < 1) :
-    HasSum (fun n : ℕ ↦ Ring.choose a n * t ^ n) ((1 + t) ^ a) := by
-  have hmem : t ∈ Metric.eball (0 : ℝ) 1 := by
-    rw [Metric.mem_eball, edist_zero_right, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_one,
-      ENNReal.ofReal_lt_ofReal_iff zero_lt_one]
-    exact ht
-  simpa [_root_.binomialSeries, FormalMultilinearSeries.coeff_ofScalars, mul_comm] using
-    (one_add_rpow_hasFPowerSeriesOnBall_zero (a := a)).hasSum_sub hmem
 
 end Real
 

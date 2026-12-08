@@ -995,7 +995,7 @@ theorem computablePred_hasRoot_gaussianInt :
     GaussianInt.primrec_gaussCands.to_comp.comp (Computability.primrec_int_natAbs.to_comp.comp
       (GaussianInt.primrec_norm.to_comp.comp (computable₂_eval.comp (Computable.const 0)
         Computable.id)))
-  refine (ComputablePred.exists_mem_list hcands ((computable₂_eval.comp Computable.snd
+  refine (PaperLib.ComputablePred.exists_mem_list hcands ((computable₂_eval.comp Computable.snd
     Computable.fst).computablePred_eq (Computable.const 0))).of_eq fun f ↦ ?_
   rw [hasRoot_iff]; refine ⟨fun ⟨z, _, hz⟩ ↦ ⟨z, hz⟩, fun ⟨z, hz⟩ ↦ ?_⟩
   by_cases hf0 : f.eval 0 = 0

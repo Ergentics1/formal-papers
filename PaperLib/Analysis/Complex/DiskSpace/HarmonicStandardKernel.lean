@@ -101,7 +101,7 @@ theorem harmonicStandardKernel_zero_right (α : ℝ) (z : ℂ) :
 $R(z, \zeta) = (1 - \bar z \zeta)^{-2} + (1 - z \bar \zeta)^{-2} - 1$. -/
 theorem harmonicBergmanKernel_eq_inv_sq (z ζ : ℂ) :
     harmonicBergmanKernel z ζ = (1 - star z * ζ)⁻¹ ^ 2 + (1 - z * star ζ)⁻¹ ^ 2 - 1 := by
-  rw [harmonicBergmanKernel_def, bergmanKernel_def, bergmanKernel_def, mul_comm (star ζ) z]
+  rw [harmonicBergmanKernel_def, diskBergmanKernel_def, diskBergmanKernel_def, mul_comm (star ζ) z]
 
 @[simp]
 theorem harmonicBergmanKernel_zero_left (ζ : ℂ) :

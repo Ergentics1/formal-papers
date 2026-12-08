@@ -3,6 +3,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Ramsey.Basic
+
 /-!
 # Vertex and Edge Ramsey Arrows, Chromatic Bounds, and Multicolor Graph Ramsey Numbers
 
@@ -31,9 +33,9 @@ and multicolor graph Ramsey numbers.
 - `SimpleGraph.colorable_sum_of_forall_induce_colorable`,
   `SimpleGraph.colorable_prod_of_edgeLabeling`: subadditivity and submultiplicativity of
   colorability across induced vertex partitions and edge labelings.
-- `SimpleGraph.isVertexRamsey_top_of_sum_lt`, `SimpleGraph.exists_isNClique_or_isNIndepSet`,
-  `SimpleGraph.exists_top_isEdgeRamsey₂`, `SimpleGraph.exists_top_isEdgeRamsey`: vertex pigeonhole
-  threshold, Erdős–Szekeres binomial theorem, and two-color and multicolor graph Ramsey theorems.
+- `SimpleGraph.isVertexRamsey_top_of_sum_lt`, `SimpleGraph.exists_top_isEdgeRamsey₂`,
+  `SimpleGraph.exists_top_isEdgeRamsey`: vertex pigeonhole threshold and two-color and multicolor
+  graph Ramsey theorems.
 - `SimpleGraph.edgeRamseyNumber_le_iff`, `SimpleGraph.edgeRamseyNumber₂_le_iff`,
   `SimpleGraph.edgeRamseyNumber₂_completeGraph_le_choose`: threshold equivalences and Erdős–Szekeres
   binomial bound for graph Ramsey numbers.
@@ -592,77 +594,6 @@ theorem isVertexRamsey_top_of_sum_lt {V κ : Type*} [Finite V] [Fintype κ]
   rw [induce_eq_top.mpr (.top _)]
   exact isContained_top_iff.mpr (Function.Embedding.nonempty_of_card_le hle)
 
-private lemma isNIndepSet_induce_iff {V : Type*} (G : SimpleGraph V) (s : Set V) (t : Finset s)
-    (n : ℕ) : (G.induce s).IsNIndepSet n t ↔ G.IsNIndepSet n (t.map (.subtype _)) := by
-  have hcompl : (G.induce s)ᶜ = Gᶜ.induce s := by ext u v; simp [Subtype.ext_iff]
-  rw [← isNClique_compl, hcompl, isNClique_induce_iff, isNClique_compl]
-
-/-- Erdős–Szekeres binomial clique/independent-set theorem (zero-indexed form): every finite graph
-`G` on at least `(s + t).choose s` vertices contains either an `(s + 1)`-clique or a
-`(t + 1)`-independent set. -/
-theorem exists_isNClique_or_isNIndepSet_of_choose_le {V : Type*} [Finite V] (G : SimpleGraph V)
-    {s t : ℕ} (h : (s + t).choose s ≤ Nat.card V) :
-    (∃ A, G.IsNClique (s + 1) A) ∨ (∃ B, G.IsNIndepSet (t + 1) B) := by
-  induction s generalizing V t with
-  | zero =>
-    rw [zero_add, Nat.choose_zero_right] at h
-    obtain ⟨v₀⟩ := (Nat.card_pos_iff.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one h)).1
-    exact Or.inl ⟨{v₀}, by simp⟩
-  | succ s ihs =>
-    induction t generalizing V with
-    | zero =>
-      rw [add_zero, Nat.choose_self] at h
-      obtain ⟨v₀⟩ := (Nat.card_pos_iff.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one h)).1
-      exact Or.inr ⟨{v₀}, by simp [← isNClique_compl]⟩
-    | succ t iht =>
-      classical
-      cases nonempty_fintype V
-      have hpos_choose : 0 < (s + 1 + (t + 1)).choose (s + 1) := Nat.choose_pos (by omega)
-      obtain ⟨v₀⟩ := (Nat.card_pos_iff.mp (lt_of_lt_of_le hpos_choose h)).1
-      let S₁ : Finset V := (Finset.univ.erase v₀).filter (G.Adj v₀)
-      let S₀ : Finset V := (Finset.univ.erase v₀).filter (fun u ↦ ¬ G.Adj v₀ u)
-      have hpart : S₁.card + S₀.card + 1 = Nat.card V := by
-        rw [Finset.card_filter_add_card_filter_not,
-          Finset.card_erase_add_one (Finset.mem_univ v₀), Finset.card_univ,
-          Nat.card_eq_fintype_card]
-      have hsplit :
-          (s + (t + 1)).choose s ≤ S₁.card ∨ (s + 1 + t).choose (s + 1) ≤ S₀.card := by
-        have hpascal : (s + (t + 1) + 1).choose (s + 1) =
-            (s + (t + 1)).choose s + (s + (t + 1)).choose (s + 1) :=
-          Nat.choose_succ_succ (s + (t + 1)) s
-        rw [show s + (t + 1) + 1 = s + 1 + (t + 1) by omega,
-          show (s + (t + 1)).choose (s + 1) = (s + 1 + t).choose (s + 1) by congr 1; omega]
-          at hpascal
-        omega
-      rcases hsplit with hle₁ | hle₀
-      · rcases ihs (G.induce (S₁ : Set V)) (by simpa using hle₁) with ⟨A', hA'⟩ | ⟨B', hB'⟩
-        · have hA : G.IsNClique (s + 1) (A'.map (.subtype _)) :=
-            (G.isNClique_induce_iff _ _ _).mp hA'
-          refine Or.inl ⟨insert v₀ (A'.map (.subtype _)), hA.insert fun u hu ↦ ?_⟩
-          obtain ⟨⟨u, huS⟩, -, rfl⟩ := Finset.mem_map.mp hu
-          exact (Finset.mem_filter.mp huS).2
-        · exact Or.inr ⟨B'.map (.subtype _), (isNIndepSet_induce_iff G _ _ _).mp hB'⟩
-      · rcases iht (G.induce (S₀ : Set V)) (by simpa using hle₀) with ⟨A', hA'⟩ | ⟨B', hB'⟩
-        · exact Or.inl ⟨A'.map (.subtype _), (G.isNClique_induce_iff _ _ _).mp hA'⟩
-        · have hB : Gᶜ.IsNClique (t + 1) (B'.map (.subtype _)) :=
-            G.isNClique_compl.mpr ((isNIndepSet_induce_iff G _ _ _).mp hB')
-          refine Or.inr ⟨insert v₀ (B'.map (.subtype _)), G.isNClique_compl.mp ?_⟩
-          refine hB.insert fun u hu ↦ ?_
-          obtain ⟨⟨u, huS⟩, -, rfl⟩ := Finset.mem_map.mp hu
-          obtain ⟨huErase, hnotAdj⟩ := Finset.mem_filter.mp huS
-          exact (G.compl_adj v₀ u).mpr ⟨(Finset.ne_of_mem_erase huErase).symm, hnotAdj⟩
-
-/-- Erdős–Szekeres binomial clique/independent-set theorem: for `1 ≤ s`, `1 ≤ t`, and any finite
-graph `G` with `(s + t - 2).choose (s - 1) ≤ Nat.card V`, `G` contains either an `s`-clique or a
-`t`-independent set. -/
-theorem exists_isNClique_or_isNIndepSet {V : Type*} [Finite V] (G : SimpleGraph V) {s t : ℕ}
-    (hs : 1 ≤ s) (ht : 1 ≤ t) (h : (s + t - 2).choose (s - 1) ≤ Nat.card V) :
-    (∃ A, G.IsNClique s A) ∨ (∃ B, G.IsNIndepSet t B) := by
-  have h' : ((s - 1) + (t - 1)).choose (s - 1) ≤ Nat.card V := by
-    rwa [show (s - 1) + (t - 1) = s + t - 2 by omega]
-  rcases exists_isNClique_or_isNIndepSet_of_choose_le G h' with ⟨A, hA⟩ | ⟨B, hB⟩
-  exacts [Or.inl ⟨A, Nat.sub_add_cancel hs ▸ hA⟩, Or.inr ⟨B, Nat.sub_add_cancel ht ▸ hB⟩]
-
 /-- Two-color Erdős–Szekeres edge-Ramsey bound for complete graphs: if `1 ≤ s`, `1 ≤ t`, and
 `(s + t - 2).choose (s - 1) ≤ N`, then `⊤ : SimpleGraph (Fin N)` is two-color edge-Ramsey for
 `(⊤ : SimpleGraph (Fin s), ⊤ : SimpleGraph (Fin t))`. -/
@@ -672,12 +603,16 @@ theorem isEdgeRamsey₂_top_completeGraph_of_choose_le {s t N : ℕ} (hs : 1 ≤
       (⊤ : SimpleGraph (Fin s)) (⊤ : SimpleGraph (Fin t)) := by
   rw [isEdgeRamsey₂_iff]
   intro C
-  rcases exists_isNClique_or_isNIndepSet (C.labelGraph 0) hs ht (by simpa using hN) with
-    ⟨A, hA⟩ | ⟨B, hB⟩
-  · exact Or.inl ((not_cliqueFree_iff_top_isContained s).mp hA.not_cliqueFree)
-  · have hB1 : (C.labelGraph 1).IsNClique t B := by
+  have h' : ((s - 1) + (t - 1)).choose (s - 1) ≤ (Finset.univ : Finset (Fin N)).card := by
+    simpa [show (s - 1) + (t - 1) = s + t - 2 by omega] using hN
+  rcases (C.labelGraph 0).exists_isNClique_or_isNIndepSet_of_choose_le (s - 1) (t - 1)
+      Finset.univ h' with ⟨A, -, hA⟩ | ⟨B, -, hB⟩
+  · have hAs : (C.labelGraph 0).IsNClique s A := Nat.sub_add_cancel hs ▸ hA
+    exact Or.inl ((not_cliqueFree_iff_top_isContained s).mp hAs.not_cliqueFree)
+  · have hBt : (C.labelGraph 0).IsNIndepSet t B := Nat.sub_add_cancel ht ▸ hB
+    have hB1 : (C.labelGraph 1).IsNClique t B := by
       rw [TopEdgeLabeling.labelGraph_one_eq_compl]
-      exact (C.labelGraph 0).isNClique_compl.mpr hB
+      exact (C.labelGraph 0).isNClique_compl.mpr hBt
     exact Or.inr ((not_cliqueFree_iff_top_isContained t).mp hB1.not_cliqueFree)
 
 /-- Two-color graph Ramsey theorem: for any pair of finite simple graphs `H₀` and `H₁`, there

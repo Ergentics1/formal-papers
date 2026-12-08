@@ -417,11 +417,13 @@ theorem isRipsHyperbolic_and_not_isFine_conedOffCayleyGraph_prod_int_axes :
 /-- A Mackay–Sisto blowup hierarchy for `(G, S, {H_k, S_k}_{k ∈ κ})` in `Type u` consists of:
 (a) undistortion of `(H k, d_{S_k}) ↪ (G, d_S)` for every `k : κ`; and
 (b) a finite factor type `A`, BBF projection systems `((X a i)_{i : I a}, π a, θ a)` with constants
-`K a > 0`, `L a > 0` such that each `projectionGraph (π a) (K a)` is connected and each
-`QuasiTreeOfSpaces (π a) (K a) (L a)` is a geodesic metric space, uniform constants `L₀ ≥ 1`,
-`C₀ ≥ 0`, peripheral assignments `μ a : I a → κ`, `(L₀, C₀)`-quasi-isometric embeddings
-`X a i → (H (μ a i), d_{S_{μ a i}})`, and a quasi-isometric embedding of `(G, d_S)` into the
-$\ell^\infty$ product `(∀ a : A, QuasiTreeOfSpaces (π a) (K a) (L a)) × V(\widehat{\Gamma})`. -/
+`L a > 0` satisfying the Bestvina–Bromberg–Fujiwara threshold `5 * θ a ≤ K a ≤ L a` such that each
+`projectionGraph (π a) (K a)` is connected and quasi-isometric to a metric tree
+(`Metric.IsRealTree`) and each `QuasiTreeOfSpaces (π a) (K a) (L a)` is a geodesic metric space,
+uniform constants `L₀ ≥ 1`, `C₀ ≥ 0`, peripheral assignments `μ a : I a → κ`,
+`(L₀, C₀)`-quasi-isometric embeddings `X a i → (H (μ a i), d_{S_{μ a i}})`, and a quasi-isometric
+embedding of `(G, d_S)` into the $\ell^\infty$ product
+`(∀ a : A, QuasiTreeOfSpaces (π a) (K a) (L a)) × V(\widehat{\Gamma})`. -/
 def AdmitsMackaySistoHierarchy.{u} {G : Type u} [Group G] {S : Set G}
     (hS : Subgroup.closure S = ⊤) {κ : Type u} {H : κ → Subgroup G}
     {S_H : ∀ k, Set (H k)} (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) : Prop :=
@@ -431,12 +433,16 @@ def AdmitsMackaySistoHierarchy.{u} {G : Type u} [Group G] {S : Set G}
       (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
       (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-      (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+      (hL : ∀ a : A, 0 < L a)
       (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
         (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
       (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
       (L_G C_G : ℝ)
       (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+      (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+      (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+        @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+          instT.toPseudoMetricSpace) ∧
       (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
         ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
           (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -464,13 +470,17 @@ theorem admitsMackaySistoHierarchy_def.{u} {G : Type u} [Group G] {S : Set G}
           (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
           (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
             (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-          (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+          (hL : ∀ a : A, 0 < L a)
           (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
             (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
           (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
           (L_G C_G : ℝ)
           (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) ×
             (G ⊕ Σ k : κ, G ⧸ H k)),
+          (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+          (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+            @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+              instT.toPseudoMetricSpace) ∧
           (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
             ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a)
               (π a) (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -499,13 +509,17 @@ theorem admitsMackaySistoHierarchy_def.{u} {G : Type u} [Group G] {S : Set G}
           (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
           (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
             (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-          (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+          (hL : ∀ a : A, 0 < L a)
           (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
             (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
           (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
           (L_G C_G : ℝ)
           (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) ×
             (G ⊕ Σ k : κ, G ⧸ H k)),
+          (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+          (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+            @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+              instT.toPseudoMetricSpace) ∧
           (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
             ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a)
               (π a) (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -544,8 +558,8 @@ theorem AdmitsMackaySistoHierarchy.congr_gen.{u}
     (hSH'_fin : ∀ k, (S_H' k).Finite) (hSH' : ∀ k, Subgroup.closure (S_H' k) = ⊤)
     (hadm : AdmitsMackaySistoHierarchy.{u} hS hSH) :
     AdmitsMackaySistoHierarchy.{u} hS' hSH' := by
-  rcases hadm with ⟨hundist, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
-    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hgeod, hL₀, hC₀, hpiece, hΦ⟩
+  rcases hadm with ⟨hundist, A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
+    L₀, C₀, μ, pieceEmb, L_G, C_G, Φ, hKL, hQT, hgeod, hL₀, hC₀, hpiece, hΦ⟩
   have hundist' : ∀ k : κ, (H k).IsUndistortedWRT (hSH' k) hS' := fun k ↦
     (Subgroup.isUndistortedWRT_congr (hSH_fin k) (hSH k) (hSH'_fin k) (hSH' k)
       hS_fin hS hS'_fin hS').mp (hundist k)
@@ -609,9 +623,9 @@ theorem AdmitsMackaySistoHierarchy.congr_gen.{u}
   have hΦ₂ := @Metric.IsQuasiIsometricEmbedding.comp G _ _
     (wordMetricSpace hS').toPseudoMetricSpace instProdS instProdS'
     (L₁ * L_G) (L_G * 0 + C_G) L₂ 0 id (Φ ∘ id) hqieProd hΦ₁
-  refine ⟨hundist', A, instFinA, I, X, instX, π, θ, K, L, hBBF, hK, hL, hconn,
+  refine ⟨hundist', A, instFinA, I, X, instX, π, θ, K, L, hBBF, hL, hconn,
     L₀ * L_K, L_K * C₀ + 0, μ, pieceEmb, L₁ * L_G * L₂, L₂ * (L_G * 0 + C_G) + 0, Φ,
-    hgeod, one_le_mul_of_one_le_of_one_le hL₀ hLK1, by positivity, fun a i ↦ ?_, hΦ₂⟩
+    hKL, hQT, hgeod, one_le_mul_of_one_le_of_one_le hL₀ hLK1, by positivity, fun a i ↦ ?_, hΦ₂⟩
   exact @Metric.IsQuasiIsometricEmbedding.comp (X a i) (H (μ a i)) (H (μ a i))
     (instX a i).toPseudoMetricSpace (wordMetricSpace (hSH (μ a i))).toPseudoMetricSpace
     (wordMetricSpace (hSH' (μ a i))).toPseudoMetricSpace L₀ C₀ L_K 0 id (pieceEmb a i)
@@ -642,9 +656,9 @@ private lemma admitsMackaySistoHierarchy_of_emptyFactor.{u} {G : Type u} [Group 
   let instCone := (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace
   let instProd := @Prod.pseudoMetricSpaceMax _ _ instPi instCone
   refine ⟨hundist, PEmpty.{u + 1}, inferInstance, I_emp, X_emp, instX_emp, π_emp,
-    fun a ↦ a.elim, fun a ↦ a.elim, fun a ↦ a.elim, hBBF_emp, fun a ↦ a.elim, hL_emp, hconn_emp,
+    fun a ↦ a.elim, fun a ↦ a.elim, fun a ↦ a.elim, hBBF_emp, hL_emp, hconn_emp,
     1, 0, fun a ↦ a.elim, fun a ↦ a.elim, L_G, C_G, fun g ↦ (z_emp, .inl g),
-    fun a ↦ a.elim, le_rfl, le_rfl, fun a ↦ a.elim, ?_⟩
+    fun a ↦ a.elim, fun a ↦ a.elim, fun a ↦ a.elim, le_rfl, le_rfl, fun a ↦ a.elim, ?_⟩
   rw [@Metric.isQuasiIsometricEmbedding_iff _ _ (wordMetricSpace hS).toPseudoMetricSpace instCone]
     at hqie
   rw [@Metric.isQuasiIsometricEmbedding_iff _ _ (wordMetricSpace hS).toPseudoMetricSpace instProd]

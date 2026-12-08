@@ -27,9 +27,10 @@ completely Jónsson cardinals unconditionally under standard Lean axioms:
    club intersections, Fodor's pressing-down theorem
    (`Set.IsGenStationary.exists_mem_of_regressive`), and non-stationarity of `∅` and `{∅}`.
 3. **Completely Jónsson cardinals (`Cardinal.IsCompletelyJonsson`)**: stationary inflation from
-   `Set.CountableSubset (H_ θ : Set ZFSet.{u})` to `V_ lam.ord`, Larson's theorem that every Ramsey
-   cardinal is completely Jónsson (`Cardinal.IsRamsey.isCompletelyJonsson`), and non-existence at
-   `0`, `ℵ₀`, `Order.succ θ`, and `ℵ₂`.
+   `Set.CountableSubset (H_ θ : Set ZFSet.{u})` to `V_ lam.ord`, implication of the Jónsson
+   property (`Cardinal.IsCompletelyJonsson.exists_ssubset_skolemClosureSets`), Larson's theorem
+   that every Ramsey cardinal is completely Jónsson (`Cardinal.IsRamsey.isCompletelyJonsson`), and
+   non-existence at `0`, `ℵ₀`, `ℵ₁`, `Order.succ θ` (for every regular `θ`), and every `ℵ_ n`.
 
 ## Main definitions
 
@@ -37,7 +38,7 @@ completely Jónsson cardinals unconditionally under standard Lean axioms:
   monochromatic subsets of `lam.ord.ToType` of size `lam` for every `2`-coloring.
 * `Set.skolemClosureSets`, `Set.IsGenClub`, `Set.IsGenStationary`: finitary Skolem-closed
   families, generalized clubs, and generalized stationary families on `Set A`.
-* `Cardinal.IsCompletelyJonsson`: uncountable cardinal `lam` witnessing generalized stationary
+* `Cardinal.IsCompletelyJonsson`: cardinal `lam > ℵ₁` witnessing generalized stationary
   inflation from `[H(θ)]^≤ω` to `V_ lam.ord` for every regular uncountable `θ < lam`.
 
 ## Main results
@@ -50,11 +51,15 @@ completely Jónsson cardinals unconditionally under standard Lean axioms:
   generalized clubs under binary, countable, and diagonal intersections.
 * `Set.IsGenStationary.exists_mem_of_regressive`: Fodor's pressing-down theorem for generalized
   stationary families on `Set A`.
+* `Cardinal.IsCompletelyJonsson.exists_ssubset_skolemClosureSets`: every completely Jónsson
+  cardinal is Jónsson (admits a proper finitary Skolem-closed subset of full cardinality).
 * `Cardinal.IsRamsey.isCompletelyJonsson`: Larson's theorem that every Ramsey cardinal is
   completely Jónsson.
 * `Cardinal.not_isCompletelyJonsson_succ_of_isRegular`,
-  `Cardinal.not_isCompletelyJonsson_aleph_two`: successor regular cardinals (such as `ℵ₂`) are not
-  completely Jónsson.
+  `Cardinal.not_isCompletelyJonsson_aleph_one`,
+  `Cardinal.not_isCompletelyJonsson_aleph_two`,
+  `Cardinal.not_isCompletelyJonsson_aleph_nat`: successors of regular cardinals (and hence every
+  `ℵ_ n` for `n : ℕ`, including `ℵ₁` and `ℵ₂`) are not completely Jónsson.
 
 ## References
 
@@ -815,13 +820,13 @@ private lemma skolemHull_union_eq_biUnion_finset {A : Type*} (F : List A → A) 
     rw [Function.iterate_succ_apply']
     exact Set.union_subset ih fun _ ⟨u, hu, hFu⟩ ↦ hFu ▸ hR_closed u fun a ha ↦ ih (hu a ha)
 
-/-- A cardinal `lam` is *completely Jónsson* if `ℵ₀ < lam` and for every uncountable regular
+/-- A cardinal `lam` is *completely Jónsson* if `aleph 1 < lam` and for every uncountable regular
 cardinal `θ < lam` and every stationary family `S` in `Set.CountableSubset (H_ θ : Set ZFSet.{u})`,
 the family of subsets `X : Set (V_ lam.ord : Set ZFSet.{u})` whose trace on `H_ θ` belongs to `S`
 and whose intersection with `lam.ord.toZFSet` has cardinality `lam` is generalized stationary on
 `V_ lam.ord`. -/
 @[expose] def IsCompletelyJonsson (lam : Cardinal.{u}) : Prop :=
-  ℵ₀ < lam ∧ ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
+  aleph 1 < lam ∧ ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
     ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
       Set.CountableSubset.IsStationary S → Set.IsGenStationary
         {X : Set (V_ lam.ord : Set ZFSet.{u}) |
@@ -833,31 +838,37 @@ and whose intersection with `lam.ord.toZFSet` has cardinality `lam` is generaliz
 
 /-- Unfolding equality for `Cardinal.IsCompletelyJonsson`. -/
 theorem isCompletelyJonsson_def (lam : Cardinal.{u}) :
-    IsCompletelyJonsson lam = (ℵ₀ < lam ∧ ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
-      ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
-        Set.CountableSubset.IsStationary S → Set.IsGenStationary
-          {X : Set (V_ lam.ord : Set ZFSet.{u}) |
-            (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
-                (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
-              (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
-            #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
-              Cardinal.lift.{u + 1, u} lam}) := rfl
+    IsCompletelyJonsson lam = (aleph 1 < lam ∧
+      ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
+        ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
+          Set.CountableSubset.IsStationary S → Set.IsGenStationary
+            {X : Set (V_ lam.ord : Set ZFSet.{u}) |
+              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
+                  (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
+                (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
+              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+                Cardinal.lift.{u + 1, u} lam}) := rfl
 
 /-- Characterization of `Cardinal.IsCompletelyJonsson`. -/
 theorem isCompletelyJonsson_iff {lam : Cardinal.{u}} :
-    lam.IsCompletelyJonsson ↔ ℵ₀ < lam ∧ ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
-      ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
-        Set.CountableSubset.IsStationary S → Set.IsGenStationary
-          {X : Set (V_ lam.ord : Set ZFSet.{u}) |
-            (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
-                (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
-              (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
-            #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
-              Cardinal.lift.{u + 1, u} lam} := Iff.rfl
+    lam.IsCompletelyJonsson ↔ aleph 1 < lam ∧
+      ∀ θ : Cardinal.{u}, ℵ₀ < θ → θ < lam → θ.IsRegular →
+        ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
+          Set.CountableSubset.IsStationary S → Set.IsGenStationary
+            {X : Set (V_ lam.ord : Set ZFSet.{u}) |
+              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
+                  (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
+                (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
+              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+                Cardinal.lift.{u + 1, u} lam} := Iff.rfl
+
+/-- Every completely Jónsson cardinal is strictly greater than `ℵ₁` (`aleph 1 < lam`). -/
+theorem IsCompletelyJonsson.aleph_one_lt {lam : Cardinal.{u}} (h : lam.IsCompletelyJonsson) :
+    aleph 1 < lam := h.1
 
 /-- Every completely Jónsson cardinal is uncountable (`ℵ₀ < lam`). -/
 theorem IsCompletelyJonsson.aleph0_lt {lam : Cardinal.{u}} (h : lam.IsCompletelyJonsson) :
-    ℵ₀ < lam := h.1
+    ℵ₀ < lam := aleph0_lt_aleph_one.trans h.1
 
 /-- `0` is not completely Jónsson. -/
 theorem not_isCompletelyJonsson_zero : ¬ IsCompletelyJonsson (0 : Cardinal.{u}) :=
@@ -867,6 +878,10 @@ theorem not_isCompletelyJonsson_zero : ¬ IsCompletelyJonsson (0 : Cardinal.{u})
 theorem not_isCompletelyJonsson_aleph0 : ¬ IsCompletelyJonsson (ℵ₀ : Cardinal.{u}) :=
   fun h ↦ h.aleph0_lt.false
 
+/-- `ℵ₁` is not completely Jónsson. -/
+theorem not_isCompletelyJonsson_aleph_one : ¬ IsCompletelyJonsson (aleph 1 : Cardinal.{u}) :=
+  fun h ↦ h.aleph_one_lt.false
+
 /-- **Every Ramsey Cardinal is Completely Jónsson** (Larson, *The Stationary Tower*, Remark 2.3.3):
 for any Ramsey cardinal `lam`, any uncountable regular `θ < lam`, and any stationary subset `S` of
 `Set.CountableSubset (H_ θ : Set ZFSet.{u})`, the family of subsets `X ⊆ V_ lam.ord` with trace in
@@ -874,7 +889,9 @@ for any Ramsey cardinal `lam`, any uncountable regular `θ < lam`, and any stati
 theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) :
     lam.IsCompletelyJonsson := by
   classical
-  refine ⟨hlam.aleph0_lt, fun θ hθ_unc hθ_lt _ S hS F ↦ ?_⟩
+  have hlam_gt1 : aleph 1 < lam :=
+    lt_of_le_of_ne (aleph_one_le_iff.mpr hlam.aleph0_lt) fun h ↦ not_isRamsey_aleph_one (h ▸ hlam)
+  refine ⟨hlam_gt1, fun θ hθ_unc hθ_lt _ S hS F ↦ ?_⟩
   -- Step 1: Embed `H_ θ` and `lam.ord.ToType` into `V_ lam.ord` and bound profile colors `< lam`.
   let A := (V_ lam.ord : Set ZFSet.{u}); let B := (H_ θ : Set ZFSet.{u})
   have hB_sub_V : H_ θ ⊆ V_ lam.ord := (ZFSet.hereditarilyLt_subset_vonNeumann_ord θ).trans
@@ -987,10 +1004,98 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
               Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt y.down.1)⟩⟩) fun _ _ h ↦
         ULift.ext (Subtype.ext (hembOrd_inj (congrArg Subtype.val h)))
 
-/-- Negative witness at an uncountable successor cardinal: for every regular uncountable cardinal
-`θ` (`ℵ₀ < θ`), `Order.succ θ` is not completely Jónsson. -/
-theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}} (hθ_unc : ℵ₀ < θ)
+private lemma card_traceOrd_eq {lam : Cardinal.{u}} {X : Set (V_ lam.ord : Set ZFSet.{u})}
+    (hX_card : #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+      Cardinal.lift.{u + 1, u} lam) :
+    #{ξ : lam.ord.ToType | ∃ hV : (toOrdVal ξ).toZFSet ∈ V_ lam.ord,
+      (⟨(toOrdVal ξ).toZFSet, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X} = lam := by
+  refine le_antisymm ((Cardinal.mk_set_le _).trans_eq (by rw [mk_toType, card_ord])) ?_
+  rw [← Cardinal.lift_le.{u + 1}, ← hX_card, ← Cardinal.mk_uLift]
+  refine Cardinal.mk_le_of_injective (f := fun x ↦ ?_) fun x₁ x₂ h ↦ ?_
+  · have hβ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x.2.2)
+    refine ULift.up ⟨mkOrdVal _ hβ.1, ?_⟩
+    change ∃ hV : (toOrdVal (mkOrdVal _ hβ.1)).toZFSet ∈ V_ lam.ord,
+      (⟨(toOrdVal (mkOrdVal _ hβ.1)).toZFSet, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X
+    rw [toOrdVal_mk hβ.1, hβ.2]; exact ⟨x.1.2, x.2.1⟩
+  · have hβ₁ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₁.2.2)
+    have hβ₂ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₂.2.2)
+    have hord_eq : Classical.choose (Ordinal.mem_toZFSet_iff.mp x₁.2.2) =
+        Classical.choose (Ordinal.mem_toZFSet_iff.mp x₂.2.2) := by
+      simpa using congrArg toOrdVal (congrArg (fun w ↦ w.down.1) h)
+    exact Subtype.ext (Subtype.ext
+      (hβ₁.2.symm.trans ((congrArg Ordinal.toZFSet hord_eq).trans hβ₂.2)))
+
+/-- Every completely Jónsson cardinal is Jónsson: for every finitary function
+`F : List lam.ord.ToType → lam.ord.ToType`, there exists a proper `F`-closed subset
+`X ⊂ Set.univ` of `lam.ord.ToType` of cardinality `lam`. -/
+theorem IsCompletelyJonsson.exists_ssubset_skolemClosureSets {lam : Cardinal.{u}}
+    (hlam : lam.IsCompletelyJonsson) (F : List lam.ord.ToType → lam.ord.ToType) :
+    ∃ X : Set lam.ord.ToType, X ⊂ Set.univ ∧ #X = lam ∧ X ∈ Set.skolemClosureSets F := by
+  classical
+  let A := (V_ lam.ord : Set ZFSet.{u}); let B := (H_ (aleph 1 : Cardinal.{u}) : Set ZFSet.{u})
+  have hord_mem_V : ∀ ξ : lam.ord.ToType, (toOrdVal ξ).toZFSet ∈ V_ lam.ord := fun ξ ↦ by
+    rw [ZFSet.mem_vonNeumann, Ordinal.rank_toZFSet]; exact toOrdVal_lt ξ
+  let embOrd (ξ : lam.ord.ToType) : A := ⟨(toOrdVal ξ).toZFSet, hord_mem_V ξ⟩
+  let decode (a : A) : lam.ord.ToType :=
+    if h : a.1 ∈ lam.ord.toZFSet then
+      mkOrdVal (Classical.choose (Ordinal.mem_toZFSet_iff.mp h))
+        (Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp h)).1
+    else mkOrdVal 0 (Cardinal.ord_pos.mpr (aleph0_pos.trans hlam.aleph0_lt))
+  have hdecode_emb : ∀ ξ : lam.ord.ToType, decode (embOrd ξ) = ξ := fun ξ ↦ by
+    have hmem : (embOrd ξ).1 ∈ lam.ord.toZFSet :=
+      Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt ξ)
+    dsimp only [decode]; rw [dite_eq_left hmem]
+    have hspec := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp hmem)
+    have hord_eq : Classical.choose (Ordinal.mem_toZFSet_iff.mp hmem) = toOrdVal ξ :=
+      Ordinal.toZFSet_injective hspec.2
+    exact (Ordinal.ToType.mk (o := lam.ord)).symm.injective
+      (Subtype.ext (by simp [hord_eq, toOrdVal]))
+  let FV (u : List A) : A := embOrd (F (u.map decode))
+  have hS_stat : Set.CountableSubset.IsStationary (Set.univ : Set (Set.CountableSubset B)) :=
+    (Set.CountableSubset.isClub_Ici ⊥).isStationary.mono (Set.subset_univ _)
+  obtain ⟨X, ⟨⟨hX_cnt, _⟩, hX_card⟩, hXF⟩ := hlam.2 (aleph 1) aleph0_lt_aleph_one
+    hlam.aleph_one_lt isRegular_aleph_one Set.univ hS_stat FV
+  let Xord : Set lam.ord.ToType :=
+    {ξ : lam.ord.ToType |
+      ∃ hV : (toOrdVal ξ).toZFSet ∈ V_ lam.ord, (⟨(toOrdVal ξ).toZFSet, hV⟩ : A) ∈ X}
+  refine ⟨Xord, ⟨Set.subset_univ _, fun huniv ↦ ?_⟩, card_traceOrd_eq hX_card, fun u hu ↦ ?_⟩
+  · have hω₁_lt : (aleph 1 : Cardinal.{u}).ord < lam.ord :=
+      Cardinal.ord_lt_ord.mpr hlam.aleph_one_lt
+    have hmem_H : ∀ i : (aleph 1 : Cardinal.{u}).ord.ToType,
+        (toOrdVal i).toZFSet ∈ H_ (aleph 1 : Cardinal.{u}) := fun i ↦ by
+      rw [ZFSet.mem_hereditarilyLt_iff,
+        (ZFSet.isOrdinal_toZFSet _).isTransitive.transitiveClosure_eq, Ordinal.card_toZFSet]
+      exact Cardinal.lt_ord.mp (toOrdVal_lt i)
+    let hitB (i : (aleph 1 : Cardinal.{u}).ord.ToType) :
+        {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := by
+      have hξ := huniv (Set.mem_univ (mkOrdVal (toOrdVal i) ((toOrdVal_lt i).trans hω₁_lt)))
+      refine ⟨⟨(toOrdVal i).toZFSet, hmem_H i⟩, ?_⟩
+      simpa [Xord] using hξ
+    have hhitB_inj : Function.Injective hitB := fun i j hij ↦ by
+      have hord_eq : toOrdVal i = toOrdVal j :=
+        Ordinal.toZFSet_injective (congrArg (fun q ↦ q.1.1) hij)
+      exact (Ordinal.ToType.mk (o := (aleph 1 : Cardinal.{u}).ord)).symm.injective
+        (Subtype.ext hord_eq)
+    have : Countable {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := hX_cnt.to_subtype
+    have hcnt_dom : Countable (aleph 1 : Cardinal.{u}).ord.ToType := hhitB_inj.countable
+    have hle_aleph0 : #(aleph 1 : Cardinal.{u}).ord.ToType ≤ ℵ₀ := Cardinal.mk_le_aleph0
+    rw [Cardinal.mk_toType, Cardinal.card_ord] at hle_aleph0
+    exact hle_aleph0.not_gt Cardinal.aleph0_lt_aleph_one
+  · have huX : ∀ a ∈ u.map embOrd, a ∈ X := by
+      intro a ha; rcases List.mem_map.mp ha with ⟨ξ, hξ, rfl⟩
+      obtain ⟨_, hξX⟩ := hu ξ hξ; exact hξX
+    have hres : FV (u.map embOrd) ∈ X := hXF (u.map embOrd) huX
+    have hmap : (u.map embOrd).map decode = u := by
+      rw [List.map_map]; exact List.map_id'' hdecode_emb u
+    refine ⟨hord_mem_V (F u), ?_⟩
+    simpa [FV, hmap] using hres
+
+/-- Negative witness at a successor of a regular cardinal: for every regular cardinal `θ`
+(including `θ = ℵ₀`), `Order.succ θ` is not completely Jónsson. -/
+theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}}
     (hθ_reg : θ.IsRegular) : ¬ IsCompletelyJonsson (Order.succ θ) := by
+  rcases eq_or_lt_of_le hθ_reg.aleph0_le with rfl | hθ_unc
+  · rw [succ_aleph0]; exact not_isCompletelyJonsson_aleph_one
   classical
   intro hCJ
   -- Step 1: Encode injections `g_α : α ↪ θ.ord` in `V_ (succ θ).ord` via a binary Skolem map `F`.
@@ -1034,22 +1139,7 @@ theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}} (hθ_unc :
   let Xord : Set lam.ord.ToType :=
     {ξ : lam.ord.ToType |
       ∃ hV : (toOrdVal ξ).toZFSet ∈ V_ lam.ord, (⟨(toOrdVal ξ).toZFSet, hV⟩ : A) ∈ X}
-  have hXord_card : #Xord = lam := by
-    refine le_antisymm ((Cardinal.mk_set_le _).trans_eq (by rw [mk_toType, card_ord])) ?_
-    rw [← Cardinal.lift_le.{u + 1}, ← hX_card, ← Cardinal.mk_uLift]
-    refine Cardinal.mk_le_of_injective (f := fun x ↦ ?_) fun x₁ x₂ h ↦ ?_
-    · have hβ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x.2.2)
-      refine ULift.up ⟨mkOrdVal _ hβ.1, ?_⟩
-      change ∃ hV : (toOrdVal (mkOrdVal _ hβ.1)).toZFSet ∈ V_ lam.ord,
-        (⟨(toOrdVal (mkOrdVal _ hβ.1)).toZFSet, hV⟩ : A) ∈ X
-      rw [toOrdVal_mk hβ.1, hβ.2]; exact ⟨x.1.2, x.2.1⟩
-    · have hβ₁ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₁.2.2)
-      have hβ₂ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₂.2.2)
-      have hord_eq : Classical.choose (Ordinal.mem_toZFSet_iff.mp x₁.2.2) =
-          Classical.choose (Ordinal.mem_toZFSet_iff.mp x₂.2.2) := by
-        simpa using congrArg toOrdVal (congrArg (fun w ↦ w.down.1) h)
-      exact Subtype.ext (Subtype.ext
-        (hβ₁.2.symm.trans ((congrArg Ordinal.toZFSet hord_eq).trans hβ₂.2)))
+  have hXord_card : #Xord = lam := card_traceOrd_eq hX_card
   -- Step 3: Embed `ω₁` into `Xord`, injecting `ω₁` into the countable trace `X ∩ H_ θ`.
   obtain ⟨e⟩ := exists_orderEmbedding_of_card_eq hXord_card
   have hω₁_lt : (aleph 1 : Cardinal.{u}).ord < lam.ord :=
@@ -1101,8 +1191,27 @@ theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}} (hθ_unc :
 theorem not_isCompletelyJonsson_aleph_two : ¬ IsCompletelyJonsson (aleph 2 : Cardinal.{u}) := by
   have h2 : (aleph 2 : Cardinal.{u}) = Order.succ (aleph 1) := by
     rw [Cardinal.succ_aleph, one_add_one_eq_two]
-  exact h2 ▸ not_isCompletelyJonsson_succ_of_isRegular
-    Cardinal.aleph0_lt_aleph_one Cardinal.isRegular_aleph_one
+  exact h2 ▸ not_isCompletelyJonsson_succ_of_isRegular Cardinal.isRegular_aleph_one
+
+/-- Negative witness: no finite aleph `ℵ_ n` (`n : ℕ`) is completely Jónsson. -/
+theorem not_isCompletelyJonsson_aleph_nat (n : ℕ) :
+    ¬ IsCompletelyJonsson (aleph (n : Ordinal.{u}) : Cardinal.{u}) := by
+  cases n with
+  | zero => simpa [Cardinal.aleph_zero] using not_isCompletelyJonsson_aleph0
+  | succ k =>
+    have hk_reg : (aleph (k : Ordinal.{u}) : Cardinal.{u}).IsRegular := by
+      cases k with
+      | zero => simpa [Cardinal.aleph_zero] using Cardinal.isRegular_aleph0
+      | succ m =>
+        have hm : (aleph ((m + 1 : ℕ) : Ordinal.{u}) : Cardinal.{u}) =
+            Order.succ (aleph (m : Ordinal.{u})) := by
+          rw [Nat.cast_add, Nat.cast_one, ← Cardinal.succ_aleph]
+        rw [hm]
+        exact Cardinal.isRegular_succ (Cardinal.aleph0_le_aleph _)
+    have hsucc : (aleph ((k + 1 : ℕ) : Ordinal.{u}) : Cardinal.{u}) =
+        Order.succ (aleph (k : Ordinal.{u})) := by
+      rw [Nat.cast_add, Nat.cast_one, ← Cardinal.succ_aleph]
+    exact hsucc ▸ not_isCompletelyJonsson_succ_of_isRegular hk_reg
 
 end CompletelyJonsson
 

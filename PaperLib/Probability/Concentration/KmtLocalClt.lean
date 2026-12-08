@@ -410,7 +410,8 @@ private lemma stage2_clt_pointwise_diff
       dsimp only [g]; rw [mul_sub, hzn]
     have h1 : ‖z ^ n - w ^ n‖ ≤
         (n : ℝ) * C₄ * t ^ 4 * Real.exp (-(((n : ℝ) - 1) / 8) * t ^ 2) := by
-      have hr := norm_pow_sub_pow_le (Real.exp_pos _).le hcent.2.1 hcent.2.2.1 n
+      have hr := PaperLib.Probability.Concentration.norm_pow_sub_pow_le
+        (Real.exp_pos _).le hcent.2.1 hcent.2.2.1 n
       calc ‖z ^ n - w ^ n‖
           ≤ (n : ℝ) * (Real.exp (-(σ2h * t ^ 2 / 4))) ^ (n - 1) * (C₄ * t ^ 4) :=
             hr.trans (mul_le_mul_of_nonneg_left hcent.1 (by positivity))

@@ -39,7 +39,7 @@ nonarchimedean (including complete ultrametric) commutative rings, this module e
    equal-size subsets `(I, J)` expresses `(A + B).det` as the signed sum of
    `det A[I, J] * det B[Iᶜ, Jᶜ]`.
 4. **Finite Cauchy–Binet for two and three factors and arbitrary submatrices**
-   (`Matrix.det_mul_eq_sum_powersetCard_fin`, `Matrix.det_mul_eq_sum_powersetCard`,
+   (`Matrix.det_mul_eq_sum_powersetCard_fin`, `PaperLib.Matrix.det_mul_eq_sum_powersetCard`,
    `Matrix.det_submatrixPowersetCard_mul`, `Matrix.det_mul_mul_eq_sum_powersetCard_fin`):
    matrix-level Cauchy–Binet expansions for `A * B`, `(A * B)[I, J]`, and `A * B * C` over finite
    linearly ordered middle index types.
@@ -66,7 +66,7 @@ nonarchimedean (including complete ultrametric) commutative rings, this module e
   `Matrix.sum_powersetCard_sign_mul_det_compl_eq_choose_smul_det`,
   `Matrix.det_add_eq_sum_powersetCard_minors_fin`,
   `Matrix.det_add_eq_sum_powersetCard_minors`
-* `Matrix.det_mul_eq_sum_powersetCard_fin`, `Matrix.det_mul_eq_sum_powersetCard`,
+* `Matrix.det_mul_eq_sum_powersetCard_fin`, `PaperLib.Matrix.det_mul_eq_sum_powersetCard`,
   `Matrix.det_submatrixPowersetCard_mul`, `Matrix.det_mul_mul_eq_sum_powersetCard_fin`
 * `Matrix.infiniteMul`, `Matrix.tendsto_det_partialMul_powersetCard`,
   `Matrix.hasSum_det_of_hasSum_mul_nonarchimedean`,
@@ -674,8 +674,8 @@ theorem det_mul_eq_sum_powersetCard_fin {n : ℕ} {β : Type*} [LinearOrder β] 
 
 /-- **Finite Cauchy–Binet formula** over any finite linearly ordered outer index type `α` and
 finite linearly ordered middle index type `β`. -/
-theorem det_mul_eq_sum_powersetCard {α β : Type*} [LinearOrder α] [Fintype α]
-    [LinearOrder β] [Fintype β] (A : Matrix α β R) (B : Matrix β α R) :
+theorem _root_.PaperLib.Matrix.det_mul_eq_sum_powersetCard {α β : Type*} [LinearOrder α]
+    [Fintype α] [LinearOrder β] [Fintype β] (A : Matrix α β R) (B : Matrix β α R) :
     (A * B).det =
       ∑ s : Set.powersetCard β (Fintype.card α),
         (A.submatrix ((Finset.univ : Finset α).orderEmbOfFin Finset.card_univ)

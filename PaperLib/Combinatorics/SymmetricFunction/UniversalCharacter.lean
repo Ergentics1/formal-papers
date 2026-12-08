@@ -135,11 +135,11 @@ theorem hsymmZ_of_nonneg {m : ℤ} (hm : 0 ≤ m) :
 
 /-- Specializing `hsymmZ R m` to $d$ variables yields `hsymmInt (Fin d) R m`. -/
 @[simp, grind =] theorem specialization_hsymmZ (d : ℕ) (m : ℤ) :
-    specialization R d (hsymmZ R m) = hsymmInt (Fin d) R m := by
+    specialization R d (hsymmZ R m) = TauCeti.hsymmInt (Fin d) R m := by
   by_cases hm : 0 ≤ m
   · rw [hsymmZ_of_nonneg hm, specialization_of, coe_stableSymmetricProj_stableHsymm,
-      hsymmInt_of_nonneg hm]
-  · rw [hsymmZ_of_neg (not_le.mp hm), map_zero, hsymmInt_of_neg (not_le.mp hm)]
+      TauCeti.hsymmInt_of_nonneg hm]
+  · rw [hsymmZ_of_neg (not_le.mp hm), map_zero, TauCeti.hsymmInt_of_neg (not_le.mp hm)]
 
 /-- For $0 \le m$, `esymmZ R m` is the homogeneous generator of degree `m.toNat`. -/
 theorem esymmZ_of_nonneg {m : ℤ} (hm : 0 ≤ m) :
@@ -158,11 +158,11 @@ theorem esymmZ_of_nonneg {m : ℤ} (hm : 0 ≤ m) :
 
 /-- Specializing `esymmZ R m` to $d$ variables yields `esymmInt (Fin d) R m`. -/
 @[simp, grind =] theorem specialization_esymmZ (d : ℕ) (m : ℤ) :
-    specialization R d (esymmZ R m) = esymmInt (Fin d) R m := by
+    specialization R d (esymmZ R m) = TauCeti.esymmInt (Fin d) R m := by
   by_cases hm : 0 ≤ m
   · rw [esymmZ_of_nonneg hm, specialization_of, coe_stableSymmetricProj_stableEsymm,
-      esymmInt_of_nonneg hm]
-  · rw [esymmZ_of_neg (not_le.mp hm), map_zero, esymmInt_of_neg (not_le.mp hm)]
+      TauCeti.esymmInt_of_nonneg hm]
+  · rw [esymmZ_of_neg (not_le.mp hm), map_zero, TauCeti.esymmInt_of_neg (not_le.mp hm)]
 
 /-- The fundamental involution $\omega$ sends $h_m$ to $e_m$ for every $m \in \mathbb{Z}$. -/
 @[simp, grind =] theorem omega_hsymmZ (m : ℤ) : omega R (hsymmZ R m) = esymmZ R m := by
@@ -1406,7 +1406,7 @@ private lemma hallInner_of_stableSchur_of_eq_deg {a b : ℕ} (hab : b = a) (μ :
     hallInner R (DirectSum.of _ a (stableSchur R μ)) (DirectSum.of _ b (stableSchur R κ)) =
       if κ = hab.symm ▸ μ then 1 else 0 := by
   subst hab
-  rw [hallInner_of_of, dite_eq_left rfl, stableHallInner_stableSchur_left,
+  rw [hallInner_of_of, stableHallInner_stableSchur_left,
     ← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
 
 private lemma ofPartition_cast_eq {a b : ℕ} (hab : b = a) (μ : a.Partition) :
@@ -1452,16 +1452,14 @@ theorem univOddOrthogonalMinus_ne_univOddOrthogonal {lam : YoungDiagram} (hlam :
       hallInner_of_stableSkewSchur_left hbox1_le, hbox1_esymm, of_stableEsymm_mul_of_stableSchur,
       map_sum]
     let μ₀ : (ν.card + 1).Partition := hν_succ ▸ shapePartition lam
-    have hmem : μ₀ ∈ ({μ : (ν.card + 1).Partition |
-        (ofPartition μ).IsVerticalStrip (ofPartition (shapePartition ν))} : Finset _) := by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, μ₀,
-        ofPartition_cast_eq hν_succ (shapePartition lam), ofPartition_shapePartition]
-      exact hvert
     rw [Finset.sum_eq_single μ₀]
     · rw [hallInner_of_stableSchur_of_eq_deg hν_succ (shapePartition lam) μ₀, ite_eq_left rfl]
     · intro μ _ hμne
       rw [hallInner_of_stableSchur_of_eq_deg hν_succ (shapePartition lam) μ, ite_eq_right hμne]
-    · intro hnot; exact absurd hmem hnot
+    · intro hnot
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, μ₀,
+        ofPartition_cast_eq hν_succ (shapePartition lam), ofPartition_shapePartition] at hnot
+      exact (hnot hvert).elim
   have hsum_deg : (univOddOrthogonalMinus R lam + univOddOrthogonal R lam) ν.card = 0 := by
     have hdeg : (univOddOrthogonalMinus R lam : SymmetricFunction R) =
         ((-1 : R) ^ lam.card) • degreeSignAlgEquiv R (univOddOrthogonal R lam) := by

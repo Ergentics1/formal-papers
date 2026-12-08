@@ -14,20 +14,18 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 /-!
 # Root Isolation, Logarithm Bounds, and Invertibility for Companion Certificates
 
-This module proves that every valid `CompanionCert` for a list-encoded unimodular matrix
-`L = toListList (g : Matrix (Fin n) (Fin n) ℤ)` certifies that `g` admits no integral cyclic
-vector, i.e., `∀ v : Fin n → ℤ, ¬ IsUnit (krylovMatrix (g : Matrix (Fin n) (Fin n) ℤ) v).det`.
+This module proves the root-isolation, logarithm-interval, and matrix-invertibility lemmas
+underlying companion certificate verification for `CompanionCert`.
 
 ## Main Results
 
-- `factorCert_roots`: extracts exact real and upper-half-plane complex roots of each factor
-  polynomial from `FactorCertValid`, accounting for all `deg p` roots without repetition.
-- `logEntry_bounds`: converts `LogEntryValid` into rigorous lower and upper bounds on
-  `Real.log ‖u(z)‖` for every `z` in the isolating disk `B(c, δ)`.
-- `invCert_det_ne_zero`: proves invertibility of the true logarithmic embedding matrix `M_log`
-  from `InvCertValid` via an `ℓ^∞` perturbation argument.
-- `certValid_sound`: main soundness theorem linking `CertValid` to non-existence of integral
-  cyclic vectors.
+- `factorCert_roots`: extracts exact real and complex roots (with their conjugates) of each factor
+  polynomial from `FactorCertValid`, matching the certificate centers and accounting for all roots.
+- `logEntry_bounds`: converts `LogEntryValid` into strict positivity of `‖u(z)‖` and rigorous lower
+  and upper bounds on `Real.log ‖u(z)‖` for every `z` in the isolating disk `B(c, δ)` with
+  `‖z‖ ≤ R - 1`.
+- `invCert_det_ne_zero`: proves that any real `r × r` matrix trapped entrywise within the certified
+  interval bounds from `InvCertValid` has nonzero determinant, via an `ℓ^∞` perturbation argument.
 
 ## References
 

@@ -12,12 +12,12 @@ Parameterizes Higgins's van der Waerden normal-form representation of `𝔸`-pat
 
 ## Main declarations
 
-* `TauCeti.GraphOfGroups.ωHom`, `TauCeti.GraphOfGroups.αHom`, `Path.Homotopic.dart_ωHom`
+* `TauCeti.GraphOfGroups.ωHom`, `TauCeti.GraphOfGroups.αHom`, `Path.Homotopic.dart_omegaHom`
 * `TauCeti.GraphOfGroups.IsRightTransversal`, `exists_isRightTransversal`,
   `defaultRightTransversal`, `IsRightTransversal.existsUnique_ω_mul_mem`,
   `IsRightTransversal.existsUnique_ωHom_mul_mem`, `IsRightTransversal.cosetRep`,
   `IsRightTransversal.cosetCoord`
-* `TauCeti.GraphOfGroups.RawTail`, `RawTail.IsNormal`, `NormalTail`, `NormalWord`,
+* `TauCeti.GraphOfGroups.RawTail`, `RawTail.IsNormal`, `NormalTail`, `CosetNormalWord`,
   `IsRightTransversal.evalPath`, `IsRightTransversal.toNormalWord`,
   `IsRightTransversal.existsUnique_normalWord_homotopic`, `Path.homotopic_iff_toNormalWord_eq`,
   `IsRightTransversal.quotientPathEquivNormalWord`, `FundamentalGroupoid.homEquivNormalWord`,
@@ -112,7 +112,7 @@ private theorem αHom_eq_of_val_eq {a b : Γ.V} (e : a ⟶ b) {d : Γ.E} (he : e
 variable {𝔸} in
 /-- Moving an edge-group element across a quiver arrow `e : a ⟶ b` gives homotopic `𝔸`-paths:
 `p · e · ωHom e c ~ p · αHom e c · e`. -/
-theorem Path.Homotopic.dart_ωHom {x : 𝔸.LetterVertex} {a b : Γ.V}
+theorem Path.Homotopic.dart_omegaHom {x : 𝔸.LetterVertex} {a b : Γ.V}
     (e : a ⟶ b) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (p : 𝔸.Path x ⟨a⟩) :
     Path.Homotopic ((p.cons (.dart e)).cons (.vertex (𝔸.ωHom e c)))
       ((p.cons (.vertex (𝔸.αHom e c))).cons (.dart e)) := by
@@ -398,68 +398,69 @@ abbrev NormalTail {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     (z a : Γ.V) : Type (max u v w) := { t : RawTail 𝔸 z a // t.IsNormal hS }
 
 /-- Higgins's normal-form word `(g₀; t)` from `a` to `z` relative to `hS`. -/
-abbrev NormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
+abbrev CosetNormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S)
     (z a : Γ.V) : Type (max u v w) := 𝔸.vertexGroup a × NormalTail hS z a
 
-namespace NormalWord
+namespace CosetNormalWord
 variable {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
   {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} {hS : 𝔸.IsRightTransversal S} {z : Γ.V}
 
-/-- Ordered list of darts traversed by a `NormalWord`. -/
-def darts {a : Γ.V} (w : NormalWord hS z a) : List Γ.E := w.2.1.darts
+/-- Ordered list of darts traversed by a `CosetNormalWord`. -/
+def darts {a : Γ.V} (w : CosetNormalWord hS z a) : List Γ.E := w.2.1.darts
 
-/-- Definitional unfolding of `NormalWord.darts` as the dart list of its normalized tail. -/
-theorem darts_def {a : Γ.V} (w : NormalWord hS z a) : w.darts = w.2.1.darts := (rfl)
+/-- Definitional unfolding of `CosetNormalWord.darts` as the dart list of its normalized tail. -/
+theorem darts_def {a : Γ.V} (w : CosetNormalWord hS z a) : w.darts = w.2.1.darts := (rfl)
 
 /-- The dart list of a normalized word `(g, t)` is `t.1.darts`. -/
 @[simp, grind =] theorem darts_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    NormalWord.darts (g, t) = t.1.darts := (rfl)
+    CosetNormalWord.darts (g, t) = t.1.darts := (rfl)
 
-/-- Number of darts in a `NormalWord`. -/
-def dartLength {a : Γ.V} (w : NormalWord hS z a) : ℕ := w.2.1.dartLength
+/-- Number of darts in a `CosetNormalWord`. -/
+def dartLength {a : Γ.V} (w : CosetNormalWord hS z a) : ℕ := w.2.1.dartLength
 
-/-- Definitional unfolding of `NormalWord.dartLength` as the dart length of its tail. -/
-theorem dartLength_def {a : Γ.V} (w : NormalWord hS z a) : w.dartLength = w.2.1.dartLength := (rfl)
+/-- Definitional unfolding of `CosetNormalWord.dartLength` as the dart length of its tail. -/
+theorem dartLength_def {a : Γ.V} (w : CosetNormalWord hS z a) :
+    w.dartLength = w.2.1.dartLength := (rfl)
 
 /-- The dart length of a normalized word `(g, t)` is `t.1.dartLength`. -/
 @[simp, grind =] theorem dartLength_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    NormalWord.dartLength (g, t) = t.1.dartLength := (rfl)
+    CosetNormalWord.dartLength (g, t) = t.1.dartLength := (rfl)
 
 /-- The length of a normalized word's dart list `w.darts` equals `w.dartLength`. -/
-@[simp] theorem darts_length_eq_dartLength {a : Γ.V} (w : NormalWord hS z a) :
+@[simp] theorem darts_length_eq_dartLength {a : Γ.V} (w : CosetNormalWord hS z a) :
     w.darts.length = w.dartLength := w.2.1.darts_length_eq_dartLength
 
-/-- The `𝔸`-path represented by a `NormalWord`. -/
-def toPath {a : Γ.V} (w : NormalWord hS z a) : 𝔸.Path ⟨a⟩ ⟨z⟩ :=
+/-- The `𝔸`-path represented by a `CosetNormalWord`. -/
+def toPath {a : Γ.V} (w : CosetNormalWord hS z a) : 𝔸.Path ⟨a⟩ ⟨z⟩ :=
   (Path.ofVertex w.1).comp w.2.1.toPath
 
-/-- Definitional unfolding of `NormalWord.toPath` from head element and tail path. -/
-theorem toPath_def {a : Γ.V} (w : NormalWord hS z a) :
+/-- Definitional unfolding of `CosetNormalWord.toPath` from head element and tail path. -/
+theorem toPath_def {a : Γ.V} (w : CosetNormalWord hS z a) :
     w.toPath = (Path.ofVertex w.1).comp w.2.1.toPath := (rfl)
 
 /-- The `𝔸`-path of `(g, t)` concatenates `Path.ofVertex g` with `t.1.toPath`. -/
 @[simp, grind =] theorem toPath_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    NormalWord.toPath (g, t) = (Path.ofVertex g).comp t.1.toPath := (rfl)
-end NormalWord
+    CosetNormalWord.toPath (g, t) = (Path.ofVertex g).comp t.1.toPath := (rfl)
+end CosetNormalWord
 
 namespace IsRightTransversal
 variable {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
-/-- Van der Waerden left action of a vertex-group element `h : A_a` on `NormalWord hS z a`. -/
+/-- Van der Waerden left action of a vertex-group element `h : A_a` on `CosetNormalWord hS z a`. -/
 def actVertex (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (h : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) : NormalWord hS z a := (h * w.1, w.2)
+    (w : CosetNormalWord hS z a) : CosetNormalWord hS z a := (h * w.1, w.2)
 
 /-- Definitional unfolding of `hS.actVertex h w` by left-multiplying the head element. -/
 theorem actVertex_def (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (h : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) : hS.actVertex h w = (h * w.1, w.2) := (rfl)
+    (w : CosetNormalWord hS z a) : hS.actVertex h w = (h * w.1, w.2) := (rfl)
 
 /-- Left vertex action `hS.actVertex h` sends `(g, t)` to `(h * g, t)`. -/
 @[simp, grind =] theorem actVertex_mk (hS : 𝔸.IsRightTransversal S) {z a : Γ.V}
     (h g : 𝔸.vertexGroup a) (t : NormalTail hS z a) : hS.actVertex h (g, t) = (h * g, t) := (rfl)
 
-/-- Van der Waerden left action of a quiver arrow `e : a ⟶ b` on `NormalWord hS z b`. -/
+/-- Van der Waerden left action of a quiver arrow `e : a ⟶ b` on `CosetNormalWord hS z b`. -/
 noncomputable def actDart (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (w : NormalWord hS z b) : NormalWord hS z a := by
+    (w : CosetNormalWord hS z b) : CosetNormalWord hS z a := by
   classical
   rcases w with ⟨g, ⟨t, ht⟩⟩
   cases t with
@@ -499,17 +500,17 @@ theorem actDart_cons_neg (hS : 𝔸.IsRightTransversal S) {z a b c : Γ.V} (e : 
   dsimp [actDart]; exact dite_eq_right_of_eq_false (eq_false h)
 
 /-- The identity vertex element acts trivially on normalized words. -/
-@[simp] theorem actVertex_one (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (w : NormalWord hS z a) :
-    hS.actVertex 1 w = w := by cases w; simp
+@[simp] theorem actVertex_one (hS : 𝔸.IsRightTransversal S) {z a : Γ.V}
+    (w : CosetNormalWord hS z a) : hS.actVertex 1 w = w := by cases w; simp
 
 /-- Vertex-group action on normalized words is associative. -/
 @[simp] theorem actVertex_mul (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (g h : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) : hS.actVertex g (hS.actVertex h w) = hS.actVertex (g * h) w := by
+    (w : CosetNormalWord hS z a) : hS.actVertex g (hS.actVertex h w) = hS.actVertex (g * h) w := by
   cases w; simp [mul_assoc]
 
 /-- The dart action intertwines `𝔸.ωHom e c` with `𝔸.αHom e c`. -/
 @[simp] theorem actDart_actVertex_ωHom (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (w : NormalWord hS z b) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (w : CosetNormalWord hS z b) :
     hS.actDart e (hS.actVertex (𝔸.ωHom e c) w) =
       hS.actVertex (𝔸.αHom e c) (hS.actDart e w) := by
   classical
@@ -539,7 +540,7 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
 
 /-- Applying `hS.actDart e` after `hS.actDart (Quiver.reverse e)` is the identity. -/
 @[simp] theorem actDart_reverse (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (w : NormalWord hS z a) : hS.actDart e (hS.actDart (Quiver.reverse e) w) = w := by
+    (w : CosetNormalWord hS z a) : hS.actDart e (hS.actDart (Quiver.reverse e) w) = w := by
   classical
   rcases w with ⟨g, ⟨t, ht⟩⟩
   have hcond : (Quiver.reverse e).1 = Γ.rev e.1 ∧
@@ -583,64 +584,64 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
 
 /-- Van der Waerden action of a single `𝔸`-letter on a normal word. -/
 noncomputable def actLetter (hS : 𝔸.IsRightTransversal S) {z : Γ.V} :
-    ∀ {x y : 𝔸.LetterVertex}, 𝔸.Letter x y → NormalWord hS z y.as → NormalWord hS z x.as
+    ∀ {x y : 𝔸.LetterVertex}, 𝔸.Letter x y → CosetNormalWord hS z y.as → CosetNormalWord hS z x.as
   | _, _, .vertex g, w => hS.actVertex g w
   | _, _, .dart e, w => hS.actDart e w
 
 /-- Letter action of `Letter.vertex g` agrees with `hS.actVertex g`. -/
 @[simp] theorem actLetter_vertex (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (g : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) : hS.actLetter (Letter.vertex g) w = hS.actVertex g w := (rfl)
+    (w : CosetNormalWord hS z a) : hS.actLetter (Letter.vertex g) w = hS.actVertex g w := (rfl)
 
 /-- Letter action of `Letter.dart e` agrees with `hS.actDart e`. -/
 @[simp] theorem actLetter_dart (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (w : NormalWord hS z b) : hS.actLetter (Letter.dart e) w = hS.actDart e w := (rfl)
+    (w : CosetNormalWord hS z b) : hS.actLetter (Letter.dart e) w = hS.actDart e w := (rfl)
 
 /-- Right-to-left van der Waerden evaluation of an `𝔸`-path on a normal word. -/
 noncomputable def evalPath (hS : 𝔸.IsRightTransversal S) {z : Γ.V} {x : 𝔸.LetterVertex} :
-    ∀ {y : 𝔸.LetterVertex}, 𝔸.Path x y → NormalWord hS z y.as → NormalWord hS z x.as
+    ∀ {y : 𝔸.LetterVertex}, 𝔸.Path x y → CosetNormalWord hS z y.as → CosetNormalWord hS z x.as
   | _, .nil, w => w
   | _, .cons p l, w => evalPath hS p (hS.actLetter l w)
 
 /-- Evaluating the empty `𝔸`-path acts trivially on a normalized word. -/
 @[simp, grind =] theorem evalPath_nil (hS : 𝔸.IsRightTransversal S) {z : Γ.V} {x : 𝔸.LetterVertex}
-    (w : NormalWord hS z x.as) : hS.evalPath (.nil : 𝔸.Path x x) w = w := (rfl)
+    (w : CosetNormalWord hS z x.as) : hS.evalPath (.nil : 𝔸.Path x x) w = w := (rfl)
 
 /-- Evaluating `p.cons l` applies `hS.actLetter l` and then evaluates `p`. -/
 @[simp] theorem evalPath_cons (hS : 𝔸.IsRightTransversal S) {z : Γ.V} {x y u : 𝔸.LetterVertex}
-    (p : 𝔸.Path x y) (l : 𝔸.Letter y u) (w : NormalWord hS z u.as) :
+    (p : 𝔸.Path x y) (l : 𝔸.Letter y u) (w : CosetNormalWord hS z u.as) :
     hS.evalPath (p.cons l) w = hS.evalPath p (hS.actLetter l w) := (rfl)
 
 /-- Evaluating `p.cons (.vertex g)` applies `hS.actVertex g` and then evaluates `p`. -/
 @[grind =] theorem evalPath_cons_vertex (hS : 𝔸.IsRightTransversal S) {z : Γ.V}
     {x : 𝔸.LetterVertex} {a : Γ.V} (p : 𝔸.Path x ⟨a⟩) (g : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) :
+    (w : CosetNormalWord hS z a) :
     hS.evalPath (p.cons (.vertex g)) w = hS.evalPath p (hS.actVertex g w) := (rfl)
 
 /-- Evaluating `p.cons (.dart e)` applies `hS.actDart e` and then evaluates `p`. -/
 @[grind =] theorem evalPath_cons_dart (hS : 𝔸.IsRightTransversal S) {z : Γ.V}
-    {x : 𝔸.LetterVertex} {a b : Γ.V} (p : 𝔸.Path x ⟨a⟩) (e : a ⟶ b) (w : NormalWord hS z b) :
+    {x : 𝔸.LetterVertex} {a b : Γ.V} (p : 𝔸.Path x ⟨a⟩) (e : a ⟶ b) (w : CosetNormalWord hS z b) :
     hS.evalPath (p.cons (.dart e)) w = hS.evalPath p (hS.actDart e w) := (rfl)
 
 /-- Path evaluation on normalized words is associative under path concatenation. -/
 @[simp] theorem evalPath_comp (hS : 𝔸.IsRightTransversal S) {z : Γ.V} {x y u : 𝔸.LetterVertex}
-    (p : 𝔸.Path x y) (q : 𝔸.Path y u) (w : NormalWord hS z u.as) :
+    (p : 𝔸.Path x y) (q : 𝔸.Path y u) (w : CosetNormalWord hS z u.as) :
     hS.evalPath (p.comp q) w = hS.evalPath p (hS.evalPath q w) := by
   induction q with | nil => rfl | cons q l ih => rw [Quiver.Path.comp_cons, evalPath_cons,
     evalPath_cons, ih]
 
 /-- Evaluating `Path.ofVertex g` agrees with `hS.actVertex g`. -/
 @[simp] theorem evalPath_ofVertex (hS : 𝔸.IsRightTransversal S) {z a : Γ.V} (g : 𝔸.vertexGroup a)
-    (w : NormalWord hS z a) : hS.evalPath (Path.ofVertex g) w = hS.actVertex g w := by
+    (w : CosetNormalWord hS z a) : hS.evalPath (Path.ofVertex g) w = hS.actVertex g w := by
   rw [ofVertex_eq_nil_cons, evalPath_cons_vertex, evalPath_nil]
 
 /-- Evaluating `Path.ofDart e` agrees with `hS.actDart e`. -/
 @[simp] theorem evalPath_ofDart (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (w : NormalWord hS z b) : hS.evalPath (Path.ofDart e) w = hS.actDart e w := by
+    (w : CosetNormalWord hS z b) : hS.evalPath (Path.ofDart e) w = hS.actDart e w := by
   rw [ofDart_eq_nil_cons, evalPath_cons_dart, evalPath_nil]
 
 /-- Higgins's normal-form representative of an `𝔸`-path `p : 𝔸.Path ⟨a⟩ ⟨b⟩` relative to `hS`. -/
 noncomputable def toNormalWord (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) :
-    NormalWord hS b a := hS.evalPath p (1, ⟨.nil, RawTail.isNormal_nil hS⟩)
+    CosetNormalWord hS b a := hS.evalPath p (1, ⟨.nil, RawTail.isNormal_nil hS⟩)
 
 /-- Definitional unfolding of `hS.toNormalWord p` via `hS.evalPath` on the trivial word. -/
 theorem toNormalWord_def (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) :
@@ -679,24 +680,24 @@ private theorem ofDart_comp_ofVertex_homotopic (hS : 𝔸.IsRightTransversal S) 
   refine (?_ : Path.Homotopic ((Path.ofDart e).comp (Path.ofVertex (𝔸.ωHom e (hS.cosetCoord e g))))
     ((Path.ofVertex (𝔸.αHom e (hS.cosetCoord e g))).comp (Path.ofDart e))).comp_right _
   rw [Path.comp_ofVertex, Path.comp_ofDart, ofDart_eq_nil_cons, ofVertex_eq_nil_cons]
-  exact Path.Homotopic.dart_ωHom e (hS.cosetCoord e g) .nil
+  exact Path.Homotopic.dart_omegaHom e (hS.cosetCoord e g) .nil
 
 private theorem toPath_actDart_homotopic (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (w : NormalWord hS z b) :
+    (w : CosetNormalWord hS z b) :
     (hS.actDart e w).toPath.Homotopic ((Path.ofDart e).comp w.toPath) := by
   classical
   rcases w with ⟨g, ⟨t, ht⟩⟩
   cases t with
   | nil =>
-    rw [actDart_nil, NormalWord.toPath_mk, NormalWord.toPath_mk, RawTail.toPath_cons,
+    rw [actDart_nil, CosetNormalWord.toPath_mk, CosetNormalWord.toPath_mk, RawTail.toPath_cons,
       RawTail.toPath_nil, Quiver.Path.comp_nil, Quiver.Path.comp_nil, ← Quiver.Path.comp_assoc]
     exact (hS.ofDart_comp_ofVertex_homotopic e g).symm
   | @cons _ c e' s' t' =>
     by_cases h : e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1
     · have hc : a = c := by rw [← e'.2.2, h.1, Γ.tgt_rev, e.2.1]
       subst hc; obtain rfl : e' = Quiver.reverse e := Subtype.ext (h.1.trans (Γ.reverse_val e).symm)
-      rw [hS.actDart_cons_pos e g (Quiver.reverse e) s' t' ht h, NormalWord.toPath_mk,
-        NormalWord.toPath_mk, RawTail.toPath_cons]
+      rw [hS.actDart_cons_pos e g (Quiver.reverse e) s' t' ht h, CosetNormalWord.toPath_mk,
+        CosetNormalWord.toPath_mk, RawTail.toPath_cons]
       conv_rhs => rw [show g = 𝔸.ωHom e (hS.cosetCoord e g) by
         simpa [h.2] using (hS.ωHom_cosetCoord_mul_cosetRep e g).symm]
       have h₁ : Path.Homotopic ((Path.ofDart e).comp
@@ -704,21 +705,22 @@ private theorem toPath_actDart_homotopic (hS : 𝔸.IsRightTransversal S) {z a b
           (Path.ofVertex (𝔸.αHom e (hS.cosetCoord e g))) := by
         rw [← Quiver.Path.comp_assoc, Path.comp_ofVertex, Path.comp_ofDart, ofDart_eq_nil_cons,
           ofVertex_eq_nil_cons]
-        exact ((Path.Homotopic.dart_ωHom e (hS.cosetCoord e g) .nil).cons
+        exact ((Path.Homotopic.dart_omegaHom e (hS.cosetCoord e g) .nil).cons
           (.dart (Quiver.reverse e))).trans (Path.Homotopic.dart_reverse _ e)
       have h₂ := (h₁.comp_right (Path.ofVertex s')).trans
         (ofVertex_comp_ofVertex_homotopic (𝔸.αHom e (hS.cosetCoord e g)) s')
       exact (by simpa only [Quiver.Path.comp_assoc] using h₂.comp_right t'.toPath :
         Path.Homotopic _ _).symm
-    · rw [hS.actDart_cons_neg e g e' s' t' ht h, NormalWord.toPath_mk, NormalWord.toPath_mk,
-        RawTail.toPath_cons, RawTail.toPath_cons, ← Quiver.Path.comp_assoc (Path.ofVertex _),
-        ← Quiver.Path.comp_assoc (Path.ofVertex _), ← Quiver.Path.comp_assoc (Path.ofDart e)]
+    · rw [hS.actDart_cons_neg e g e' s' t' ht h, CosetNormalWord.toPath_mk,
+        CosetNormalWord.toPath_mk, RawTail.toPath_cons, RawTail.toPath_cons,
+        ← Quiver.Path.comp_assoc (Path.ofVertex _), ← Quiver.Path.comp_assoc (Path.ofVertex _),
+        ← Quiver.Path.comp_assoc (Path.ofDart e)]
       exact ((hS.ofDart_comp_ofVertex_homotopic e g).symm).comp_right _
 
 /-- Evaluating a path `p` on a normal word `w` represents the concatenation `p.comp w.toPath`. -/
 theorem toPath_evalPath_homotopic (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩)
-    (w : NormalWord hS z b) : (hS.evalPath p w).toPath.Homotopic (p.comp w.toPath) := by
-  have aux : ∀ {y : 𝔸.LetterVertex} (p : 𝔸.Path ⟨a⟩ y) (w : NormalWord hS z y.as),
+    (w : CosetNormalWord hS z b) : (hS.evalPath p w).toPath.Homotopic (p.comp w.toPath) := by
+  have aux : ∀ {y : 𝔸.LetterVertex} (p : 𝔸.Path ⟨a⟩ y) (w : CosetNormalWord hS z y.as),
       (hS.evalPath p w).toPath.Homotopic ((show 𝔸.Path ⟨a⟩ ⟨y.as⟩ from p).comp w.toPath) := by
     intro y p; induction p with
     | nil => intro w; rw [evalPath_nil, Quiver.Path.nil_comp]; exact .refl _
@@ -726,7 +728,7 @@ theorem toPath_evalPath_homotopic (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V
       intro w; rcases l with g | e
       · rw [evalPath_cons_vertex]; refine (ih (hS.actVertex g w)).trans ?_
         rcases w with ⟨g', t⟩
-        rw [actVertex_mk, NormalWord.toPath_mk, NormalWord.toPath_mk,
+        rw [actVertex_mk, CosetNormalWord.toPath_mk, CosetNormalWord.toPath_mk,
           ← Path.comp_ofVertex (p : 𝔸.Path ⟨a⟩ ⟨_⟩) g, Quiver.Path.comp_assoc]
         exact (((ofVertex_comp_ofVertex_homotopic g g').symm.comp_right t.1.toPath).trans
           (by rw [Quiver.Path.comp_assoc]; exact .refl _)).comp_left _
@@ -739,7 +741,7 @@ theorem toPath_evalPath_homotopic (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V
 theorem toPath_toNormalWord_homotopic (hS : 𝔸.IsRightTransversal S) {a b : Γ.V}
     (p : 𝔸.Path ⟨a⟩ ⟨b⟩) : (hS.toNormalWord p).toPath.Homotopic p :=
   (hS.toPath_evalPath_homotopic p (1, ⟨.nil, RawTail.isNormal_nil hS⟩)).trans
-    (by simpa only [NormalWord.toPath_mk, RawTail.toPath_nil, Quiver.Path.comp_nil,
+    (by simpa only [CosetNormalWord.toPath_mk, RawTail.toPath_nil, Quiver.Path.comp_nil,
       Path.comp_ofVertex] using Path.Homotopic.one p)
 
 private theorem actDart_normalCons (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
@@ -754,8 +756,8 @@ private theorem actDart_normalCons (hS : 𝔸.IsRightTransversal S) {z a b : Γ.
 
 /-- Evaluating the path of a normal word yields the normal word itself. -/
 @[simp] theorem toNormalWord_toPath (hS : 𝔸.IsRightTransversal S) {z a : Γ.V}
-    (w : NormalWord hS z a) : hS.toNormalWord w.toPath = w := by
-  rcases w with ⟨g, ⟨t, ht⟩⟩; rw [NormalWord.toPath_mk, toNormalWord_comp_ofVertex]
+    (w : CosetNormalWord hS z a) : hS.toNormalWord w.toPath = w := by
+  rcases w with ⟨g, ⟨t, ht⟩⟩; rw [CosetNormalWord.toPath_mk, toNormalWord_comp_ofVertex]
   suffices ∀ {a : Γ.V} (t : RawTail 𝔸 z a) (ht : t.IsNormal hS),
       hS.toNormalWord t.toPath = (1, ⟨t, ht⟩) by rw [this t ht]; ext <;> simp
   intro a t ht; induction t with
@@ -764,11 +766,11 @@ private theorem actDart_normalCons (hS : 𝔸.IsRightTransversal S) {z a b : Γ.
       toNormalWord_comp_ofVertex, ih ht.2.2, actVertex_mk, mul_one, hS.actDart_normalCons e s t ht]
 end IsRightTransversal
 
-/-- Homotopic `𝔸`-paths induce the same van der Waerden action on `NormalWord hS`. -/
+/-- Homotopic `𝔸`-paths induce the same van der Waerden action on `CosetNormalWord hS`. -/
 theorem Path.Homotopic.evalPath_eq {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S)
     {z : Γ.V} {x y : 𝔸.LetterVertex} {p q : 𝔸.Path x y}
-    (h : p.Homotopic q) (w : NormalWord hS z y.as) : hS.evalPath p w = hS.evalPath q w := by
+    (h : p.Homotopic q) (w : CosetNormalWord hS z y.as) : hS.evalPath p w = hS.evalPath q w := by
   induction h with
   | refl => rfl
   | symm _ ih => exact (ih w).symm
@@ -788,10 +790,11 @@ theorem Path.Homotopic.toNormalWord_eq {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     hS.toNormalWord p = hS.toNormalWord q := h.evalPath_eq hS (1, ⟨.nil, RawTail.isNormal_nil hS⟩)
 
 /-- **Higgins's Normal Form Theorem (existence and uniqueness)**: every `𝔸`-path `p` from `a` to
-`b` is homotopic to `w.toPath` for a unique `w : NormalWord hS b a` (namely `hS.toNormalWord p`). -/
+`b` is homotopic to `w.toPath` for a unique `w : CosetNormalWord hS b a`
+(namely `hS.toNormalWord p`). -/
 theorem IsRightTransversal.existsUnique_normalWord_homotopic {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S)
-    {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) : ∃! w : NormalWord hS b a, p.Homotopic w.toPath :=
+    {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) : ∃! w : CosetNormalWord hS b a, p.Homotopic w.toPath :=
   ⟨hS.toNormalWord p, (hS.toPath_toNormalWord_homotopic p).symm, fun w hw ↦
     (hS.toNormalWord_toPath w).symm.trans (hw.toNormalWord_eq hS).symm⟩
 
@@ -803,10 +806,11 @@ theorem Path.homotopic_iff_toNormalWord_eq {𝔸 : GraphOfGroups.{u, v, w, x} Γ
   ⟨fun h ↦ h.toNormalWord_eq hS, fun h ↦
     (h ▸ (hS.toPath_toNormalWord_homotopic p).symm).trans (hS.toPath_toNormalWord_homotopic q)⟩
 
-/-- Equivalence between homotopy classes of `𝔸`-paths from `a` to `b` and `NormalWord hS b a`. -/
+/-- Equivalence between homotopy classes of `𝔸`-paths from `a` to `b` and
+`CosetNormalWord hS b a`. -/
 noncomputable def IsRightTransversal.quotientPathEquivNormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S) (a b : Γ.V) :
-    Quotient (Path.setoid 𝔸 ⟨a⟩ ⟨b⟩) ≃ NormalWord hS b a where
+    Quotient (Path.setoid 𝔸 ⟨a⟩ ⟨b⟩) ≃ CosetNormalWord hS b a where
   toFun := Quotient.lift hS.toNormalWord fun _ _ h ↦ h.toNormalWord_eq hS
   invFun w := Quotient.mk (Path.setoid 𝔸 ⟨a⟩ ⟨b⟩) w.toPath
   left_inv := Quotient.ind fun p ↦ Quotient.sound (hS.toPath_toNormalWord_homotopic p)
@@ -822,14 +826,15 @@ noncomputable def IsRightTransversal.quotientPathEquivNormalWord {𝔸 : GraphOf
 /-- Inverse evaluation of `quotientPathEquivNormalWord` sends `w` to the class of `w.toPath`. -/
 @[simp] theorem IsRightTransversal.quotientPathEquivNormalWord_symm_apply
     {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
-    (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (w : NormalWord hS b a) :
+    (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (w : CosetNormalWord hS b a) :
     (hS.quotientPathEquivNormalWord a b).symm w =
       Quotient.mk (Path.setoid 𝔸 ⟨a⟩ ⟨b⟩) w.toPath := (rfl)
 
-/-- Equivalence between morphisms `(⟨a⟩ : FundamentalGroupoid 𝔸) ⟶ ⟨b⟩` and `NormalWord hS b a`. -/
+/-- Equivalence between morphisms `(⟨a⟩ : FundamentalGroupoid 𝔸) ⟶ ⟨b⟩` and
+`CosetNormalWord hS b a`. -/
 noncomputable def FundamentalGroupoid.homEquivNormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S) (a b : Γ.V) :
-    ((⟨a⟩ : FundamentalGroupoid 𝔸) ⟶ ⟨b⟩) ≃ NormalWord hS b a :=
+    ((⟨a⟩ : FundamentalGroupoid 𝔸) ⟶ ⟨b⟩) ≃ CosetNormalWord hS b a :=
   hS.quotientPathEquivNormalWord a b
 
 /-- Forward evaluation of `FundamentalGroupoid.homEquivNormalWord` on `quotMk p`. -/
@@ -844,15 +849,15 @@ noncomputable def FundamentalGroupoid.homEquivNormalWord {𝔸 : GraphOfGroups.{
 `quotMk w.toPath`. -/
 @[simp] theorem FundamentalGroupoid.homEquivNormalWord_symm_apply
     {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
-    (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (w : NormalWord hS b a) :
+    (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (w : CosetNormalWord hS b a) :
     (FundamentalGroupoid.homEquivNormalWord hS a b).symm w =
       FundamentalGroupoid.quotMk w.toPath :=
   (FundamentalGroupoid.quotMk_def w.toPath).symm
 
-/-- Equivalence between `π₁(𝔸, a)` and closed normal words `NormalWord hS a a`. -/
+/-- Equivalence between `π₁(𝔸, a)` and closed normal words `CosetNormalWord hS a a`. -/
 noncomputable def π₁.equivNormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S) (a : Γ.V) :
-    π₁ 𝔸 a ≃ NormalWord hS a a where
+    π₁ 𝔸 a ≃ CosetNormalWord hS a a where
   toFun := π₁.lift hS.toNormalWord fun _ _ h ↦ h.toNormalWord_eq hS
   invFun w := π₁.mk w.toPath
   left_inv g := π₁.induction_on g fun p ↦ by
@@ -868,7 +873,7 @@ noncomputable def π₁.equivNormalWord {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
 /-- Inverse evaluation of `π₁.equivNormalWord` sends `w` to `π₁.mk w.toPath`. -/
 @[simp] theorem π₁.equivNormalWord_symm_apply {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
     {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S)
-    {a : Γ.V} (w : NormalWord hS a a) :
+    {a : Γ.V} (w : CosetNormalWord hS a a) :
     (π₁.equivNormalWord hS a).symm w = π₁.mk w.toPath := (rfl)
 
 /-- Two single-vertex `𝔸`-paths are homotopic if and only if their vertex-group elements are

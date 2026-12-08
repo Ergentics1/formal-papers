@@ -201,13 +201,11 @@ theorem powerDomNumber_zkcGraph [Finite W] (H : SimpleGraph W) (tri : W → Prop
   · let S : Set (W × Fin 3) := Set.range fun w : W ↦ (w, (0 : Fin 3))
     have hdom : G.IsDominatingSet S := by
       rw [isDominatingSet_iff]
-      intro p hp
-      refine ⟨(p.1, 0), ⟨p.1, rfl⟩, ?_⟩
-      have hp0 : p.2 ≠ 0 := by
-        intro h0
-        apply hp
-        exact ⟨p.1, Prod.ext rfl h0.symm⟩
-      exact (zkcGraph_adj H tri _ _).mpr (Or.inr ⟨rfl, Or.inr (Or.inl ⟨hp0, rfl⟩)⟩)
+      intro p
+      by_cases hp0 : p.2 = 0
+      · exact Or.inl ⟨p.1, Prod.ext rfl hp0.symm⟩
+      · exact Or.inr ⟨(p.1, 0), ⟨p.1, rfl⟩,
+          (zkcGraph_adj H tri _ _).mpr (Or.inr ⟨rfl, Or.inr (Or.inl ⟨hp0, rfl⟩)⟩)⟩
     have hle := G.powerDomNumber_le_of_isPowerDominatingSet hdom.isPowerDominatingSet
     have hcard : S.ncard = Nat.card W := by
       change (Set.range fun w : W ↦ (w, (0 : Fin 3))).ncard = Nat.card W

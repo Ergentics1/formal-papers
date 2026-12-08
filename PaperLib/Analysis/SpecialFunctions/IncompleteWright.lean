@@ -15,8 +15,8 @@ ${}_p\underline{\Psi}_q$ with optional per-factor truncation thresholds $\tau_i,
 \mathbb{R} \cup \{\bot\}$:
 
 * `Complex.gammaOrUpper x? s` and `Complex.gammaOrLower x? s`: factor evaluations returning
-  `Complex.Gamma s` for `none` ($\bot$) and `Complex.upperIncompleteGamma s x` /
-  `Complex.lowerIncompleteGamma s x` for `some x`.
+  `Complex.Gamma s` for `none` ($\bot$) and `PaperLib.IncompleteGamma.upperIncompleteGamma s x` /
+  `PaperLib.IncompleteGamma.lowerIncompleteGamma s x` for `some x`.
 * `Complex.foxWright a b z`: classical Fox–Wright series
   $\sum_{n=0}^{\infty} \frac{\prod_{i=1}^p \Gamma(A_i + \alpha_i n)}
   {\prod_{j=1}^q \Gamma(B_j + \beta_j n)} \frac{z^n}{n!}$.
@@ -62,7 +62,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory PaperLib.IncompleteGamma Set
 open scoped Nat Real Topology
 
 namespace Complex
@@ -70,18 +70,18 @@ namespace Complex
 /-! ### Core definitions, unfolding lemmas, and boundary specializations -/
 
 /-- Factor evaluation for the upper incomplete Fox–Wright series: returns `Complex.Gamma s`
-when the optional threshold is `none`, and `Complex.upperIncompleteGamma s x` when it is
-`some x`. -/
+when the optional threshold is `none`, and `PaperLib.IncompleteGamma.upperIncompleteGamma s x`
+when it is `some x`. -/
 def gammaOrUpper (x? : Option ℝ) (s : ℂ) : ℂ :=
   match x? with
   | none => Complex.Gamma s
-  | some x => Complex.upperIncompleteGamma s x
+  | some x => PaperLib.IncompleteGamma.upperIncompleteGamma s x
 
 /-- Unfolding lemma for `Complex.gammaOrUpper`. -/
 theorem gammaOrUpper_def (x? : Option ℝ) (s : ℂ) :
     gammaOrUpper x? s = match x? with
       | none => Complex.Gamma s
-      | some x => Complex.upperIncompleteGamma s x := by
+      | some x => PaperLib.IncompleteGamma.upperIncompleteGamma s x := by
   rfl
 
 @[simp, grind =]
@@ -90,22 +90,22 @@ theorem gammaOrUpper_none (s : ℂ) : gammaOrUpper none s = Complex.Gamma s := b
 
 @[simp, grind =]
 theorem gammaOrUpper_some (x : ℝ) (s : ℂ) :
-    gammaOrUpper (some x) s = Complex.upperIncompleteGamma s x := by
+    gammaOrUpper (some x) s = PaperLib.IncompleteGamma.upperIncompleteGamma s x := by
   rfl
 
 /-- Factor evaluation for the lower incomplete Fox–Wright series: returns `Complex.Gamma s`
-when the optional threshold is `none`, and `Complex.lowerIncompleteGamma s x` when it is
-`some x`. -/
+when the optional threshold is `none`, and `PaperLib.IncompleteGamma.lowerIncompleteGamma s x`
+when it is `some x`. -/
 def gammaOrLower (x? : Option ℝ) (s : ℂ) : ℂ :=
   match x? with
   | none => Complex.Gamma s
-  | some x => Complex.lowerIncompleteGamma s x
+  | some x => PaperLib.IncompleteGamma.lowerIncompleteGamma s x
 
 /-- Unfolding lemma for `Complex.gammaOrLower`. -/
 theorem gammaOrLower_def (x? : Option ℝ) (s : ℂ) :
     gammaOrLower x? s = match x? with
       | none => Complex.Gamma s
-      | some x => Complex.lowerIncompleteGamma s x := by
+      | some x => PaperLib.IncompleteGamma.lowerIncompleteGamma s x := by
   rfl
 
 @[simp, grind =]
@@ -114,7 +114,7 @@ theorem gammaOrLower_none (s : ℂ) : gammaOrLower none s = Complex.Gamma s := b
 
 @[simp, grind =]
 theorem gammaOrLower_some (x : ℝ) (s : ℂ) :
-    gammaOrLower (some x) s = Complex.lowerIncompleteGamma s x := by
+    gammaOrLower (some x) s = PaperLib.IncompleteGamma.lowerIncompleteGamma s x := by
   rfl
 
 /-- The `n`-th power-series coefficient of the classical Fox–Wright function `${}_p\Psi_q`. -/

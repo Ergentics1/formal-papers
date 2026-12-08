@@ -50,6 +50,7 @@ finite witnesses on `directedCycleTwo` and `inStar 2`.
 public section
 
 open Finset Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -142,20 +143,20 @@ variable {V : Type*}
 over `R`, defined as the difference of its in-degree matrix and adjacency matrix. -/
 noncomputable def lapMatrix (D : Digraph V) (R : Type*) [AddGroupWithOne R] [Fintype V]
     [DecidableEq V] : Matrix V V R :=
-  D.inDegMatrix R - D.adjMatrix R
+  D.inDegMatrix R - adjMatrix D R
 
 /-- Definitional expansion of `Digraph.lapMatrix`. -/
 theorem lapMatrix_def (D : Digraph V) (R : Type*) [AddGroupWithOne R] [Fintype V]
     [DecidableEq V] :
-    D.lapMatrix R = D.inDegMatrix R - D.adjMatrix R := by
+    D.lapMatrix R = D.inDegMatrix R - adjMatrix D R := by
   rfl
 
 /-- The diagonal `(v, v)` entry of `D.lapMatrix R` equals
-`(D.inDegree v : R) - D.adjMatrix R v v`. -/
+`(D.inDegree v : R) - adjMatrix D R v v`. -/
 @[simp, grind =]
 theorem lapMatrix_apply_eq (D : Digraph V) (R : Type*) [AddGroupWithOne R] [Fintype V]
     [DecidableEq V] (v : V) :
-    D.lapMatrix R v v = (D.inDegree v : R) - D.adjMatrix R v v := by
+    D.lapMatrix R v v = (D.inDegree v : R) - adjMatrix D R v v := by
   simp [lapMatrix_def]
 
 /-- For a loopless digraph `D`, the diagonal `(v, v)` entry of `D.lapMatrix R` equals
@@ -169,7 +170,7 @@ theorem IsLoopless.lapMatrix_apply_eq {D : Digraph V} (h : D.IsLoopless) (R : Ty
 @[simp, grind =]
 theorem lapMatrix_apply_ne (D : Digraph V) (R : Type*) [AddGroupWithOne R] [Fintype V]
     [DecidableEq V] {u v : V} (h : u ≠ v) :
-    D.lapMatrix R u v = -D.adjMatrix R u v := by
+    D.lapMatrix R u v = -adjMatrix D R u v := by
   simp [lapMatrix_def, h]
 
 /-- The directed Laplacian matrix of the empty digraph `⊥` is `0`. -/
@@ -196,7 +197,7 @@ theorem vecMul_one_lapMatrix (D : Digraph V) (R : Type*) [NonAssocRing R] [Finty
 /-- Left action of `D.lapMatrix R` on a row vector `x : V → R`. -/
 theorem vecMul_lapMatrix_apply (D : Digraph V) {R : Type*} [NonAssocRing R] [Fintype V]
     [DecidableEq V] (v : V) (x : V → R) :
-    (x ᵥ* D.lapMatrix R) v = x v * (D.inDegree v : R) - ∑ u : V, x u * D.adjMatrix R u v := by
+    (x ᵥ* D.lapMatrix R) v = x v * (D.inDegree v : R) - ∑ u : V, x u * adjMatrix D R u v := by
   rw [lapMatrix_def]
   simp only [Matrix.vecMul_apply_eq_sum, Matrix.sub_apply, mul_sub, Finset.sum_sub_distrib]
   rw [← Matrix.vecMul_apply_eq_sum (M := D.inDegMatrix R), D.vecMul_inDegMatrix_apply]
@@ -204,7 +205,7 @@ theorem vecMul_lapMatrix_apply (D : Digraph V) {R : Type*} [NonAssocRing R] [Fin
 /-- Right action of `D.lapMatrix R` on a column vector `x : V → R`. -/
 theorem lapMatrix_mulVec_apply (D : Digraph V) {R : Type*} [NonAssocRing R] [Fintype V]
     [DecidableEq V] (u : V) (x : V → R) :
-    (D.lapMatrix R *ᵥ x) u = (D.inDegree u : R) * x u - ∑ v : V, D.adjMatrix R u v * x v := by
+    (D.lapMatrix R *ᵥ x) u = (D.inDegree u : R) * x u - ∑ v : V, adjMatrix D R u v * x v := by
   rw [lapMatrix_def, Matrix.sub_mulVec, Pi.sub_apply, D.inDegMatrix_mulVec_apply]
   rfl
 
@@ -228,20 +229,20 @@ variable {V : Type*}
 `D` over `R`, defined as the sum of its in-degree matrix and adjacency matrix. -/
 noncomputable def signlessLapMatrix (D : Digraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
     [DecidableEq V] : Matrix V V R :=
-  D.inDegMatrix R + D.adjMatrix R
+  D.inDegMatrix R + adjMatrix D R
 
 /-- Definitional expansion of `Digraph.signlessLapMatrix`. -/
 theorem signlessLapMatrix_def (D : Digraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
     [DecidableEq V] :
-    D.signlessLapMatrix R = D.inDegMatrix R + D.adjMatrix R := by
+    D.signlessLapMatrix R = D.inDegMatrix R + adjMatrix D R := by
   rfl
 
 /-- The diagonal `(v, v)` entry of `D.signlessLapMatrix R` equals
-`(D.inDegree v : R) + D.adjMatrix R v v`. -/
+`(D.inDegree v : R) + adjMatrix D R v v`. -/
 @[simp, grind =]
 theorem signlessLapMatrix_apply_eq (D : Digraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
     [DecidableEq V] (v : V) :
-    D.signlessLapMatrix R v v = (D.inDegree v : R) + D.adjMatrix R v v := by
+    D.signlessLapMatrix R v v = (D.inDegree v : R) + adjMatrix D R v v := by
   simp [signlessLapMatrix_def]
 
 /-- For a loopless digraph `D`, the diagonal `(v, v)` entry of `D.signlessLapMatrix R` equals
@@ -252,11 +253,11 @@ theorem IsLoopless.signlessLapMatrix_apply_eq {D : Digraph V} (h : D.IsLoopless)
   rw [Digraph.signlessLapMatrix_apply_eq, adjMatrix_apply_of_not_adj (h v), add_zero]
 
 /-- Any off-diagonal `(u, v)` entry (`u ≠ v`) of `D.signlessLapMatrix R` equals
-`D.adjMatrix R u v`. -/
+`adjMatrix D R u v`. -/
 @[simp, grind =]
 theorem signlessLapMatrix_apply_ne (D : Digraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
     [DecidableEq V] {u v : V} (h : u ≠ v) :
-    D.signlessLapMatrix R u v = D.adjMatrix R u v := by
+    D.signlessLapMatrix R u v = adjMatrix D R u v := by
   simp [signlessLapMatrix_def, h]
 
 /-- The directed signless Laplacian matrix of the empty digraph `⊥` is `0`. -/
@@ -275,7 +276,7 @@ theorem signlessLapMatrix_nonneg (D : Digraph V) [Fintype V] [DecidableEq V] (u 
     by_cases h : u = v
     · subst h; simp
     · simp [h]
-  have h2 : 0 ≤ D.adjMatrix ℝ u v := by
+  have h2 : 0 ≤ adjMatrix D ℝ u v := by
     rw [adjMatrix_apply]
     split_ifs <;> norm_num
   exact add_nonneg h1 h2
@@ -315,16 +316,16 @@ theorem inDegree_deleteArc_of_adj [Fintype V] [DecidableEq V] {D : Digraph V} {u
 /-- Entrywise adjacency matrix of `D.deleteArc u v`. -/
 theorem adjMatrix_deleteArc_apply (D : Digraph V) (R : Type*) [Zero R] [One R] [DecidableEq V]
     (u v x y : V) :
-    (D.deleteArc u v).adjMatrix R x y = if x = u ∧ y = v then 0 else D.adjMatrix R x y := by
+    adjMatrix (D.deleteArc u v) R x y = if x = u ∧ y = v then 0 else adjMatrix D R x y := by
   classical
   simp only [adjMatrix_apply, deleteArc_adj]
   by_cases h : x = u ∧ y = v <;> simp [h]
 
 /-- Deleting an existing arc `(u, v)` subtracts the single-entry matrix `Matrix.single u v 1`
-from `D.adjMatrix R`. -/
+from `adjMatrix D R`. -/
 theorem adjMatrix_deleteArc {D : Digraph V} (R : Type*) [AddMonoidWithOne R] [DecidableEq V]
     {u v : V} (huv : D.Adj u v) :
-    D.adjMatrix R = (D.deleteArc u v).adjMatrix R + Matrix.single u v (1 : R) := by
+    adjMatrix D R = adjMatrix (D.deleteArc u v) R + Matrix.single u v (1 : R) := by
   ext x y
   rw [Matrix.add_apply, adjMatrix_deleteArc_apply]
   by_cases h : x = u ∧ y = v
@@ -370,11 +371,11 @@ theorem signlessLapMatrix_deleteArc [Fintype V] [DecidableEq V] {D : Digraph V} 
   abel
 
 /-- Deleting row `v` and column `v` from `(D.deleteArc u v).adjMatrix R` gives the same principal
-submatrix as deleting row `v` and column `v` from `D.adjMatrix R`. -/
+submatrix as deleting row `v` and column `v` from `adjMatrix D R`. -/
 theorem adjMatrix_deleteArc_submatrix_same (D : Digraph V) (R : Type*) [Zero R] [One R]
     (u v : V) :
-    ((D.deleteArc u v).adjMatrix R).submatrix (@Subtype.val V (· ≠ v)) (@Subtype.val V (· ≠ v)) =
-      (D.adjMatrix R).submatrix (@Subtype.val V (· ≠ v)) (@Subtype.val V (· ≠ v)) := by
+    (adjMatrix (D.deleteArc u v) R).submatrix (@Subtype.val V (· ≠ v)) (@Subtype.val V (· ≠ v)) =
+      (adjMatrix D R).submatrix (@Subtype.val V (· ≠ v)) (@Subtype.val V (· ≠ v)) := by
   classical
   ext x y
   simp only [Matrix.submatrix_apply, adjMatrix_apply, deleteArc_adj]
@@ -434,7 +435,7 @@ variable {V W : Type*}
 /-- A digraph isomorphism `φ : D.Iso E` conjugates `D.adjMatrix R` to `E.adjMatrix R`. -/
 theorem adjMatrix_reindex {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (R : Type*)
     [Zero R] [One R] :
-    (D.adjMatrix R).reindex φ.toEquiv φ.toEquiv = E.adjMatrix R := by
+    (adjMatrix D R).reindex φ.toEquiv φ.toEquiv = adjMatrix E R := by
   classical
   ext u v
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply, adjMatrix_apply]

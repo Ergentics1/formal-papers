@@ -161,7 +161,7 @@ theorem unitBallMobius_complex_eq_neg_unitDiscMoebius (a z : Complex.UnitDisc) :
   rw [unitBallMobius_complex_eq, norm_neg, TauCeti.pseudoHyperbolicExpr_def]
 
 /-- Ahlfors identity for `TauCeti.pseudoHyperbolicExpr` via `one_sub_norm_unitBallMobius_sq`. -/
-theorem one_sub_pseudoHyperbolicExpr_sq {a z : ℂ} (ha : a ∈ Metric.ball (0 : ℂ) 1)
+theorem one_sub_pseudoHyperbolicExpr_sq_of_mem_ball {a z : ℂ} (ha : a ∈ Metric.ball (0 : ℂ) 1)
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : 1 - TauCeti.pseudoHyperbolicExpr z a ^ 2 =
       (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) / ‖1 - starRingEnd ℂ a * z‖ ^ 2 := by
   rw [← norm_unitBallMobius_complex, one_sub_norm_unitBallMobius_sq ha hz, inner_complex_eq]

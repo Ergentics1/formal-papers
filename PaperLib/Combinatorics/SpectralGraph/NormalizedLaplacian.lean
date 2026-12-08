@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Cheeger
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
@@ -14,12 +15,13 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 /-!
 # The Normalized Graph Laplacian
 
-This module develops Fan Chung's normalized Laplacian matrix `SimpleGraph.normLapMatrix` of a
-finite simple graph with the Moore–Penrose diagonal convention at isolated vertices, together with
-the degree square-root scaling matrices `SimpleGraph.sqrtDegMatrix` and
-`SimpleGraph.invSqrtDegMatrix`, unconditional algebraic factorizations connecting the normalized
-and combinatorial Laplacians, edge-sum quadratic-form identities, positive semidefiniteness, the
-universal spectral enclosure `[0, 2]`, isomorphism invariance, and concrete sharpness witnesses.
+This module develops Fan Chung's normalized Laplacian matrix `SimpleGraph.normLapMatrix`
+(imported from `CslibFrontier.Foundations.Combinatorics.SimpleGraph.Cheeger`, with the
+Moore–Penrose diagonal convention at isolated vertices), together with the degree square-root
+scaling matrices `SimpleGraph.sqrtDegMatrix` and `SimpleGraph.invSqrtDegMatrix`, unconditional
+algebraic factorizations connecting the normalized and combinatorial Laplacians, edge-sum
+quadratic-form identities, the universal spectral enclosure `[0, 2]`, isomorphism invariance, and
+concrete sharpness witnesses.
 
 ## Main declarations
 
@@ -27,13 +29,16 @@ universal spectral enclosure `[0, 2]`, isomorphism invariance, and concrete shar
   `SimpleGraph.sqrtDegMatrix_def`, `SimpleGraph.invSqrtDegMatrix`,
   `SimpleGraph.invSqrtDegMatrix_def`, `SimpleGraph.sqrtDegMatrix_mul_invSqrtDegMatrix`,
   `SimpleGraph.invSqrtDegMatrix_mul_sqrtDegMatrix`.
-- **Normalized Laplacian definition and symmetry**: `SimpleGraph.normLapMatrix`,
-  `SimpleGraph.normLapMatrix_def`, `SimpleGraph.normLapMatrix_apply_self`,
+- **Normalized Laplacian entry API and trace** (extending `SimpleGraph.normLapMatrix`,
+  `SimpleGraph.normLapMatrix_def`, `SimpleGraph.isSymm_normLapMatrix`,
+  `SimpleGraph.isHermitian_normLapMatrix`, and `SimpleGraph.posSemidef_normLapMatrix` from
+  `CslibFrontier.Foundations.Combinatorics.SimpleGraph.Cheeger`):
+  `SimpleGraph.normLapMatrix_apply_self`,
   `SimpleGraph.normLapMatrix_apply_self_of_degree_eq_zero`,
   `SimpleGraph.normLapMatrix_apply_self_of_degree_pos`, `SimpleGraph.normLapMatrix_apply_of_adj`,
   `SimpleGraph.normLapMatrix_apply_of_adj_eq_inv_mul`,
   `SimpleGraph.normLapMatrix_apply_of_ne_not_adj`, `SimpleGraph.normLapMatrix_bot`,
-  `SimpleGraph.isSymm_normLapMatrix`, `SimpleGraph.isHermitian_normLapMatrix`.
+  `SimpleGraph.trace_normLapMatrix`.
 - **Unconditional factorizations and nullspace**:
   `SimpleGraph.normLapMatrix_eq_invSqrtDegMatrix_mul_lapMatrix_mul`,
   `SimpleGraph.sqrtDegMatrix_mul_normLapMatrix_mul_sqrtDegMatrix_eq_lapMatrix`,
@@ -44,12 +49,11 @@ universal spectral enclosure `[0, 2]`, isomorphism invariance, and concrete shar
   `SimpleGraph.dotProduct_lapMatrix_mulVec_eq_sum_edgeFinset`,
   `SimpleGraph.dotProduct_normLapMatrix_mulVec_eq_half_sum`,
   `SimpleGraph.dotProduct_normLapMatrix_mulVec_eq_sum_edgeFinset`,
-  `SimpleGraph.posSemidef_normLapMatrix`,
   `SimpleGraph.dotProduct_normLapMatrix_mulVec_eq_zero_iff`,
   `SimpleGraph.normLapMatrix_mulVec_eq_zero_iff`,
   `SimpleGraph.dotProduct_normLapMatrix_mulVec_le_two_mul`,
   `SimpleGraph.eigenvalues₀_normLapMatrix_nonneg`,
-  `SimpleGraph.eigenvalues₀_normLapMatrix_le_two`, `SimpleGraph.trace_normLapMatrix`.
+  `SimpleGraph.eigenvalues₀_normLapMatrix_le_two`.
 - **Isomorphism invariance**: `SimpleGraph.Iso.normLapMatrix_reindex`,
   `SimpleGraph.Iso.charpoly_normLapMatrix_eq`, `SimpleGraph.Iso.eigenvalues₀_normLapMatrix_eq`.
 - **Concrete witnesses**: `SimpleGraph.normLapMatrix_bot_fin_one`,
@@ -178,33 +182,10 @@ section NormLapMatrix
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- Fan Chung's normalized Laplacian matrix of a finite simple graph `G` with the Moore–Penrose
-convention at isolated vertices: diagonal entry `(u, u)` is `0` if `deg_G(u) = 0` and `1`
-otherwise; off-diagonal entry `(u, v)` (`u ≠ v`) is `-(√(deg_G(u) · deg_G(v)))⁻¹` if `G.Adj u v`
-and `0` otherwise. -/
-noncomputable def normLapMatrix : Matrix V V ℝ :=
-  Matrix.of fun u v ↦
-    if u = v then
-      if G.degree u = 0 then 0 else 1
-    else if G.Adj u v then
-      -(Real.sqrt ((G.degree u : ℝ) * G.degree v))⁻¹
-    else 0
-
-/-- Definitional expansion of `SimpleGraph.normLapMatrix`. -/
-theorem normLapMatrix_def :
-    G.normLapMatrix =
-      Matrix.of fun u v ↦
-        if u = v then
-          if G.degree u = 0 then 0 else 1
-        else if G.Adj u v then
-          -(Real.sqrt ((G.degree u : ℝ) * G.degree v))⁻¹
-        else 0 :=
-  rfl
-
 @[simp, grind =]
 theorem normLapMatrix_apply_self (u : V) :
     G.normLapMatrix u u = if G.degree u = 0 then 0 else 1 := by
-  simp [normLapMatrix_def]
+  simp [G.normLapMatrix_apply]
 
 /-- At an isolated vertex (`deg_G(u) = 0`), the diagonal entry of `G.normLapMatrix` is `0`. -/
 theorem normLapMatrix_apply_self_of_degree_eq_zero {u : V} (h : G.degree u = 0) :
@@ -219,7 +200,7 @@ theorem normLapMatrix_apply_self_of_degree_pos {u : V} (h : 0 < G.degree u) :
 @[simp, grind =]
 theorem normLapMatrix_apply_of_adj {u v : V} (h : G.Adj u v) :
     G.normLapMatrix u v = -(Real.sqrt ((G.degree u : ℝ) * G.degree v))⁻¹ := by
-  simp [normLapMatrix_def, h.ne, h]
+  simp [G.normLapMatrix_apply, h.ne, h]
 
 /-- Equivalent factored form of an adjacent off-diagonal entry of `G.normLapMatrix`. -/
 theorem normLapMatrix_apply_of_adj_eq_inv_mul {u v : V} (h : G.Adj u v) :
@@ -229,7 +210,7 @@ theorem normLapMatrix_apply_of_adj_eq_inv_mul {u v : V} (h : G.Adj u v) :
 @[simp, grind =]
 theorem normLapMatrix_apply_of_ne_not_adj {u v : V} (hne : u ≠ v) (hnadj : ¬ G.Adj u v) :
     G.normLapMatrix u v = 0 := by
-  simp [normLapMatrix_def, hne, hnadj]
+  simp [G.normLapMatrix_apply, hne, hnadj]
 
 @[simp]
 theorem normLapMatrix_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
@@ -238,22 +219,6 @@ theorem normLapMatrix_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
   by_cases h : u = v
   · subst h; simp
   · simp [h]
-
-/-- The normalized Laplacian matrix `G.normLapMatrix` is symmetric. -/
-theorem isSymm_normLapMatrix : G.normLapMatrix.IsSymm := by
-  ext u v
-  simp only [Matrix.transpose_apply]
-  by_cases huv : u = v
-  · subst huv; rfl
-  · by_cases hadj : G.Adj u v
-    · rw [G.normLapMatrix_apply_of_adj hadj.symm, G.normLapMatrix_apply_of_adj hadj, mul_comm]
-    · have hadj' : ¬ G.Adj v u := fun h ↦ hadj h.symm
-      rw [G.normLapMatrix_apply_of_ne_not_adj (Ne.symm huv) hadj',
-        G.normLapMatrix_apply_of_ne_not_adj huv hadj]
-
-/-- The normalized Laplacian matrix `G.normLapMatrix` is Hermitian. -/
-theorem isHermitian_normLapMatrix : G.normLapMatrix.IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, G.isSymm_normLapMatrix]
 
 /-- The trace of `G.normLapMatrix` counts the number of non-isolated vertices of `G`. -/
 theorem trace_normLapMatrix :
@@ -277,29 +242,7 @@ private lemma degree_pos_of_adj {u v : V} (h : G.Adj u v) : 0 < G.degree u := by
 presence of isolated vertices under the Moore–Penrose convention `0⁻¹ = 0`. -/
 theorem normLapMatrix_eq_invSqrtDegMatrix_mul_lapMatrix_mul :
     G.normLapMatrix = G.invSqrtDegMatrix * G.lapMatrix ℝ * G.invSqrtDegMatrix := by
-  ext u v
-  rw [invSqrtDegMatrix_def, Matrix.mul_diagonal, Matrix.diagonal_mul]
-  by_cases huv : u = v
-  · subst huv
-    simp only [normLapMatrix_apply_self, lapMatrix, Matrix.sub_apply, degMatrix,
-      Matrix.diagonal_apply_eq, adjMatrix_apply, G.loopless.irrefl u, ↓reduceIte, sub_zero]
-    by_cases hdeg : G.degree u = 0
-    · simp [hdeg]
-    · have hpos : (0 : ℝ) < G.degree u := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hdeg)
-      have hsq : Real.sqrt (G.degree u) * Real.sqrt (G.degree u) = G.degree u :=
-        Real.mul_self_sqrt hpos.le
-      have hne : Real.sqrt (G.degree u) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-      simp only [hdeg, ↓reduceIte]
-      field_simp [hne]
-      linarith
-  · by_cases hadj : G.Adj u v
-    · rw [G.normLapMatrix_apply_of_adj_eq_inv_mul hadj]
-      simp only [lapMatrix, Matrix.sub_apply, degMatrix, Matrix.diagonal_apply_ne _ huv,
-        adjMatrix_apply, hadj, ↓reduceIte, zero_sub]
-      rw [mul_inv]
-      ring
-    · rw [G.normLapMatrix_apply_of_ne_not_adj huv hadj]
-      simp [lapMatrix, degMatrix, huv, adjMatrix_apply, hadj]
+  rw [G.normLapMatrix_def, G.degInvSqrtMatrix_def, G.invSqrtDegMatrix_def]
 
 /-- Unconditional inverse congruence factorization `D^{1/2} ℒ(G) D^{1/2} = L(G)`, valid even when
 `G` has isolated vertices. -/
@@ -458,12 +401,6 @@ theorem dotProduct_normLapMatrix_mulVec_eq_sum_edgeFinset (y : V → ℝ) :
     G.sum_ite_adj_eq_two_nsmul_sum_edgeFinset g
   rw [G.dotProduct_normLapMatrix_mulVec_eq_half_sum y, hsum, nsmul_eq_mul, Nat.cast_ofNat,
     inv_mul_cancel_left₀ two_ne_zero]
-
-/-- The normalized Laplacian matrix `G.normLapMatrix` is positive semidefinite. -/
-theorem posSemidef_normLapMatrix : G.normLapMatrix.PosSemidef := by
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg G.isHermitian_normLapMatrix fun y ↦ ?_
-  rw [star_trivial, G.dotProduct_normLapMatrix_mulVec_eq_half_sum]
-  positivity
 
 /-- The normalized Laplacian quadratic form vanishes at `y` if and only if
 `v ↦ y v / √(deg_G(v))` is constant along every edge of `G`. -/

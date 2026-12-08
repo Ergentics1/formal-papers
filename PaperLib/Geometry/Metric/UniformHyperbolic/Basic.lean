@@ -49,7 +49,7 @@ witness (`WithLp 1 (ℝ × ℝ)`).
 -/
 
 public section
-open PaperLib.Geometry.Hyperbolic
+open PaperLib.Geometry.Hyperbolic PaperLib.Geometry.Metric
 noncomputable section
 
 open Filter Set

@@ -39,7 +39,7 @@ public section
 
 namespace SimpleGraph
 
-open Complex Function Set
+open Complex Function Set PaperLib
 
 /-! ### 1. Noncrossing linear orderings and their basic API -/
 
@@ -290,8 +290,8 @@ private lemma parabolic_arc_disjoint_of_noncrossing {G : SimpleGraph V} {f : V �
 
 /-- Every simple graph admitting a noncrossing real linear ordering `f : V → ℝ` is outerplanar. -/
 theorem IsNoncrossingOrdering.isOuterplanar {G : SimpleGraph V} {f : V → ℝ}
-    (hf : G.IsNoncrossingOrdering f) : G.IsOuterplanar := by
-  rw [isOuterplanar_iff]
+    (hf : G.IsNoncrossingOrdering f) : PlanarExtremal.IsOuterplanar G := by
+  rw [PlanarExtremal.isOuterplanar_iff]
   refine IsPlanarDrawing.of_unsymmetrized (injective_orderingJoinVertex hf.injective)
     (orderingJoinArc f) (fun _ _ h ↦ (orderingJoinArc_class hf.injective h).1) ?_ ?_
   · intro x y h w hz
@@ -485,12 +485,13 @@ theorem IsAcyclic.exists_isNoncrossingOrdering [Finite V] {G : SimpleGraph V}
 
 /-- Every finite acyclic simple graph (forest) is outerplanar. -/
 theorem isOuterplanar_of_isAcyclic_of_finite [Finite V] {G : SimpleGraph V} (hG : G.IsAcyclic) :
-    G.IsOuterplanar := by
+    PlanarExtremal.IsOuterplanar G := by
   obtain ⟨_, hf⟩ := hG.exists_isNoncrossingOrdering
   exact hf.isOuterplanar
 
 /-- Every finite tree is outerplanar. -/
-theorem IsTree.isOuterplanar [Finite V] {G : SimpleGraph V} (hG : G.IsTree) : G.IsOuterplanar :=
+theorem IsTree.isOuterplanar [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
+    PlanarExtremal.IsOuterplanar G :=
   isOuterplanar_of_isAcyclic_of_finite hG.isAcyclic
 
 end ForestAndTree
@@ -508,7 +509,7 @@ theorem isNoncrossingOrdering_pathGraph (n : ℕ) :
 
 /-- Positive witness: every finite star graph `starGraph r` is outerplanar. -/
 theorem isOuterplanar_starGraph {V : Type*} [Finite V] (r : V) :
-    (starGraph r).IsOuterplanar :=
+    PlanarExtremal.IsOuterplanar (starGraph r) :=
   isOuterplanar_of_isAcyclic_of_finite (isAcyclic_starGraph r)
 
 /-- Negative witness: `completeGraph (Fin 4)` ($K_4$) admits no noncrossing real linear
@@ -516,7 +517,7 @@ ordering. -/
 theorem not_exists_isNoncrossingOrdering_completeGraph_fin4 :
     ¬ ∃ f : Fin 4 → ℝ, (completeGraph (Fin 4)).IsNoncrossingOrdering f := by
   rintro ⟨_, hf⟩
-  exact not_isOuterplanar_completeGraph_fin4 hf.isOuterplanar
+  exact PlanarExtremal.not_isOuterplanar_completeGraph_fin4 hf.isOuterplanar
 
 end Witnesses
 

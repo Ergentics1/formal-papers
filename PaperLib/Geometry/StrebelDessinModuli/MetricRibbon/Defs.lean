@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.RibbonGraph.CleanMap.DegreeFormula
 public import PaperLib.Combinatorics.RibbonGraph.CleanMap.Duality
 public import PaperLib.Combinatorics.RibbonGraph.CleanMap.Subdivision
 public import PaperLib.Combinatorics.RibbonGraph.DegreeFormula
+public import PaperLib.Combinatorics.RibbonGraph.EdgeDeletion
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Basic.Real.Basic
 
@@ -14,9 +15,9 @@ public import Mathlib.Basic.Real.Basic
 Core definitions and linear-algebraic conservation laws for metric uncolored ribbon graphs on
 `PaperLib.RibbonGraph`:
 
-1. **Vertex and face degree bounds and trivalence**: `one_le_vertexDegree`, `one_le_faceDegree`,
-   Poincaré duality and Tutte subdivision degree identities, decidable predicates
-   `HasMinVertexDegreeThree` and `IsTrivalent`, and `Iso` invariance.
+1. **Vertex and face degree identities and trivalence**: Poincaré duality and Tutte subdivision
+   degree identities, decidable predicates `HasMinVertexDegreeThree` and `IsTrivalent`, and `Iso`
+   invariance.
 2. **Metric operators, double-length conservation, and Poincaré duality**: `dartWeight`,
    `totalLength`, `vertexPerimeterLinearMap`, `facePerimeterLinearMap`, the transpose
    `faceEdgeIncidenceLinearMap` (`sum_facePerimeterLinearMap_mul`), double-length conservation
@@ -47,14 +48,6 @@ open TauCeti
 section Degrees
 
 variable (M : RibbonGraph.{u})
-
-/-- Every vertex of a ribbon graph has degree at least `1`. -/
-theorem one_le_vertexDegree (v : M.Vertex) : 1 ≤ M.vertexDegree v :=
-  Nat.one_le_of_lt (M.vertexDegree_pos v)
-
-/-- Every face of a ribbon graph has degree at least `1`. -/
-theorem one_le_faceDegree (f : M.Face) : 1 ≤ M.faceDegree f :=
-  Nat.one_le_of_lt (M.faceDegree_pos f)
 
 /-- Vertex degrees on the Poincaré dual `M.dual` coincide with face degrees on `M`. -/
 @[simp, grind =]

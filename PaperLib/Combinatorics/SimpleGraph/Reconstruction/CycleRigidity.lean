@@ -32,7 +32,7 @@ graphs and unicyclic/cactus decompositions:
    three-point rigidity, antipode uniqueness, existence of a non-antipodal pair among any three
    vertices, and non-antipodal two-point rigidity on `cycleGraph n` (`3 ≤ n`) derived from
    `SimpleGraph.dihedralCycleGraphAutMulEquiv`
-   (`PaperLib.Combinatorics.SimpleGraph.PathCycleAut`) and `SimpleGraph.dist_cycleGraph`
+   (`PaperLib.Combinatorics.SimpleGraph.PathCycleAut`) and `SimpleGraph.dist_cycleGraph_eq_min`
    (`PaperLib.Combinatorics.SimpleGraph.Bandwidth.DistancePowers`), sharpness witnesses on
    `cycleGraph 4`, and transport to arbitrary chordless `SimpleGraph.SimpleCycle`s.
 
@@ -360,7 +360,7 @@ theorem cycleGraph_eq_of_two_mul_dist_eq {n : ℕ} (hn : 3 ≤ n) {x y z : Fin n
     (hy : 2 * (cycleGraph n).dist x y = n) (hz : 2 * (cycleGraph n).dist x z = n) :
     y = z := by
   have : NeZero n := x.neZero
-  rw [dist_cycleGraph] at hy hz
+  rw [dist_cycleGraph_eq_min] at hy hz
   have hxy : x ≠ y := by
     rintro rfl; simp only [sub_self, Fin.val_zero, min_self, mul_zero] at hy; omega
   have hxz : x ≠ z := by
@@ -411,7 +411,7 @@ theorem cycleGraph_aut_eq_refl_of_two_fixed {n : ℕ} (hn : 3 ≤ n)
     rw [← hg, hone, map_one]
   · exfalso
     apply hdist
-    rw [dist_cycleGraph]
+    rw [dist_cycleGraph_eq_min]
     have hax : a = 2 * (x.val : ZMod n) :=
       (dihedralCycleGraphAut_sr_eq_self_iff hn a x).mp (by rw [hg]; exact hx)
     have hay : a = 2 * (y.val : ZMod n) :=
@@ -711,13 +711,13 @@ section CycleGraphFourBenchmarks
 `2 * (cycleGraph 4).dist 0 2 = 4`. -/
 theorem two_mul_dist_cycleGraph_four_zero_two :
     2 * (cycleGraph 4).dist 0 2 = 4 := by
-  rw [dist_cycleGraph]; decide
+  rw [dist_cycleGraph_eq_min]; decide
 
 /-- Positive non-antipodal witness on `cycleGraph 4`: adjacent vertices `0` and `1` satisfy
 `2 * (cycleGraph 4).dist 0 1 ≠ 4`, so two-point rigidity applies to `{0, 1}`. -/
 theorem two_mul_dist_cycleGraph_four_zero_one_ne :
     2 * (cycleGraph 4).dist 0 1 ≠ 4 := by
-  rw [dist_cycleGraph]; decide
+  rw [dist_cycleGraph_eq_min]; decide
 
 /-- **Sharpness of `2 * dist x y ≠ n` on `cycleGraph 4`**: the reflection
 `dihedralCycleGraphAutMulEquiv _ (.sr 0)` fixes both antipodal vertices `0` and `2` (`0 ≠ 2`),

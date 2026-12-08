@@ -615,8 +615,9 @@ theorem IsUSQuasiInjective.prod_right (h : IsUSQuasiInjective R S (M₁ × M₂)
 /-- Every `u`-`S`-direct summand of a `u`-`S`-quasi-injective module is `u`-`S`-quasi-injective. -/
 theorem _root_.Submodule.IsUSDirectSummand.isUSQuasiInjective [IsUSQuasiInjective R S M]
     {N : Submodule R M} (hN : N.IsUSDirectSummand S) : IsUSQuasiInjective R S N := by
-  obtain ⟨N', _, _, hiso⟩ := Submodule.isUSDirectSummand_iff.mp hN
-  exact (hiso.isUSQuasiInjective_iff.mp ‹_›).prod_left
+  obtain ⟨N', hiso⟩ := Submodule.isUSDirectSummand_iff.mp hN
+  have hM : IsUSIsomorphic R S (N × N') M := ⟨_, hiso⟩
+  exact (hM.isUSQuasiInjective_iff.mpr ‹_›).prod_left
 
 /-- Binary self-product `M × M` of a `u`-`S`-quasi-injective module is `u`-`S`-quasi-injective. -/
 theorem IsUSQuasiInjective.prod_self (h : IsUSQuasiInjective R S M) :

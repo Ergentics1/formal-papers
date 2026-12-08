@@ -55,6 +55,8 @@ open scoped BigOperators
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph
+
 /-! ### 1-Trees and induced spanning tree characterizations -/
 
 section OneTree
@@ -65,7 +67,7 @@ from a spanning tree of `G.induce {v | v ≠ v₀}` and which has `2` edges inci
 def IsOneTree (G : SimpleGraph V) (v₀ : V) (T : Set (Sym2 V)) : Prop :=
   T ⊆ G.edgeSet ∧
     (∃ T₀ : Set (Sym2 {v : V // v ≠ v₀}),
-      (G.induce {v : V | v ≠ v₀}).IsSpanningTree T₀ ∧
+      IsSpanningTree (G.induce {v : V | v ≠ v₀}) T₀ ∧
       {e ∈ T | v₀ ∉ e} = Sym2.map Subtype.val '' T₀) ∧
     {e ∈ T | v₀ ∈ e}.ncard = 2
 
@@ -73,7 +75,7 @@ def IsOneTree (G : SimpleGraph V) (v₀ : V) (T : Set (Sym2 V)) : Prop :=
 theorem isOneTree_def (G : SimpleGraph V) (v₀ : V) (T : Set (Sym2 V)) :
     G.IsOneTree v₀ T = (T ⊆ G.edgeSet ∧
       (∃ T₀ : Set (Sym2 {v : V // v ≠ v₀}),
-        (G.induce {v : V | v ≠ v₀}).IsSpanningTree T₀ ∧
+        IsSpanningTree (G.induce {v : V | v ≠ v₀}) T₀ ∧
         {e ∈ T | v₀ ∉ e} = Sym2.map Subtype.val '' T₀) ∧
       {e ∈ T | v₀ ∈ e}.ncard = 2) := by rfl
 
@@ -81,7 +83,7 @@ theorem isOneTree_def (G : SimpleGraph V) (v₀ : V) (T : Set (Sym2 V)) :
 @[grind =] theorem isOneTree_iff {G : SimpleGraph V} {v₀ : V} {T : Set (Sym2 V)} :
     G.IsOneTree v₀ T ↔ T ⊆ G.edgeSet ∧
       (∃ T₀ : Set (Sym2 {v : V // v ≠ v₀}),
-        (G.induce {v : V | v ≠ v₀}).IsSpanningTree T₀ ∧
+        IsSpanningTree (G.induce {v : V | v ≠ v₀}) T₀ ∧
         {e ∈ T | v₀ ∉ e} = Sym2.map Subtype.val '' T₀) ∧
       {e ∈ T | v₀ ∈ e}.ncard = 2 := by rfl
 
@@ -93,7 +95,7 @@ theorem IsOneTree.subset_edgeSet {G : SimpleGraph V} {v₀ : V} {T : Set (Sym2 V
 theorem IsOneTree.exists_isSpanningTree_induce {G : SimpleGraph V} {v₀ : V} {T : Set (Sym2 V)}
     (hT : G.IsOneTree v₀ T) :
     ∃ T₀ : Set (Sym2 {v : V // v ≠ v₀}),
-      (G.induce {v : V | v ≠ v₀}).IsSpanningTree T₀ ∧
+      IsSpanningTree (G.induce {v : V | v ≠ v₀}) T₀ ∧
       {e ∈ T | v₀ ∉ e} = Sym2.map Subtype.val '' T₀ := hT.2.1
 
 /-- Every `1`-tree of `G` at `v₀` has `2` edges incident to `v₀`. -/
@@ -695,7 +697,7 @@ theorem isOneTree_minOneTreeFinset [Fintype V] [DecidableEq V] [LinearOrder K]
   let E₀ : Finset (Sym2 V) := {(σ ⟨0, by omega⟩).val, (σ ⟨1, by omega⟩).val}
   have heq : G.minOneTreeFinset v₀ c = T₀.image (Sym2.map Subtype.val) ∪ E₀ := by
     rw [minOneTreeFinset_def]; dsimp only; rw [dite_eq_left_of_eq_true (eq_true hcard)]
-  have hT₀ : (G.induce {v : V | v ≠ v₀}).IsSpanningTree (T₀ : Set _) :=
+  have hT₀ : IsSpanningTree (G.induce {v : V | v ≠ v₀}) (T₀ : Set _) :=
     hconn.isSpanningTree_kruskalFinset τ
   have he₁₂ : (σ ⟨0, by omega⟩).val ≠ (σ ⟨1, by omega⟩).val := fun h ↦ by
     have h01 := congrArg Fin.val (σ.injective (Subtype.ext h)); simp at h01
@@ -984,7 +986,7 @@ theorem isOneTree_cycleList_top_fin_three :
 /-- Negative `Fin 3` ($K_3$) witness: the `2`-edge spanning tree `{s(0, 1), s(1, 2)}` of $K_3$ is
 not a `1`-tree at `0`. -/
 theorem not_isOneTree_spanningTree_fin_three :
-    (⊤ : SimpleGraph (Fin 3)).IsSpanningTree ({s(0, 1), s(1, 2)} : Set (Sym2 (Fin 3))) ∧
+    IsSpanningTree (⊤ : SimpleGraph (Fin 3)) ({s(0, 1), s(1, 2)} : Set (Sym2 (Fin 3))) ∧
       ¬ (⊤ : SimpleGraph (Fin 3)).IsOneTree 0 ({s(0, 1), s(1, 2)} : Set (Sym2 (Fin 3))) := by
   refine ⟨by simpa [optSpanningTreeFinThree_def] using isSpanningTree_optSpanningTreeFinThree,
     fun h ↦ ?_⟩

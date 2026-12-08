@@ -5,6 +5,7 @@ public import PaperLib.Probability.Decision.MarkovDecisionProcess.LinearProgramm
 public import PaperLib.Probability.Decision.MarkovDecisionProcess.SoftBellman
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import PaperLib.Probability.Decision.MarkovDecisionProcess.PolicyGradientExt
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -54,55 +55,6 @@ end StateEntropy
 
 section RegCostObjective
 variable {S A : Type*} [Fintype S] [Fintype A] (P : S → A → PMF S) {γ : ℝ}
-
-/-- Additivity of `randPolicyValue` in the stage payoff function. -/
-private
-theorem randPolicyValue_add (r₁ r₂ : S → A → ℝ) (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A) :
-    randPolicyValue P (r₁ + r₂) hγ₀ hγ₁ π =
-      randPolicyValue P r₁ hγ₀ hγ₁ π + randPolicyValue P r₂ hγ₀ hγ₁ π := by
-  symm; refine randPolicyValue_unique P (r₁ + r₂) hγ₀ hγ₁ π ?_; ext s
-  have h₁ := congr_fun (randPolicyBellmanOp_randPolicyValue P r₁ hγ₀ hγ₁ π) s
-  have h₂ := congr_fun (randPolicyBellmanOp_randPolicyValue P r₂ hγ₀ hγ₁ π) s
-  simp only [randPolicyBellmanOp_apply, bellmanActionVal_def, Pi.add_apply] at h₁ h₂ ⊢
-  calc ∑ a : A, (π s a).toReal * (r₁ s a + r₂ s a + γ * ∑ s' : S, (P s a s').toReal *
-          (randPolicyValue P r₁ hγ₀ hγ₁ π s' + randPolicyValue P r₂ hγ₀ hγ₁ π s'))
-      = ∑ a : A, ((π s a).toReal * (r₁ s a + γ * ∑ s' : S, (P s a s').toReal *
-            randPolicyValue P r₁ hγ₀ hγ₁ π s') + (π s a).toReal * (r₂ s a + γ * ∑ s' : S,
-            (P s a s').toReal * randPolicyValue P r₂ hγ₀ hγ₁ π s')) :=
-          Finset.sum_congr rfl fun a _ ↦ by simp only [mul_add, Finset.sum_add_distrib]; ring
-    _ = randPolicyValue P r₁ hγ₀ hγ₁ π s + randPolicyValue P r₂ hγ₀ hγ₁ π s := by
-          rw [Finset.sum_add_distrib, h₁, h₂]
-
-/-- Scalar homogeneity of `randPolicyValue` in the stage payoff function. -/
-private theorem randPolicyValue_smul (α : ℝ) (r : S → A → ℝ) (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
-    (π : S → PMF A) :
-    randPolicyValue P (α • r) hγ₀ hγ₁ π = α • randPolicyValue P r hγ₀ hγ₁ π := by
-  symm; refine randPolicyValue_unique P (α • r) hγ₀ hγ₁ π ?_; ext s
-  have h := congr_fun (randPolicyBellmanOp_randPolicyValue P r hγ₀ hγ₁ π) s
-  simp only [randPolicyBellmanOp_apply, bellmanActionVal_def, Pi.smul_apply, smul_eq_mul] at h ⊢
-  calc ∑ a : A, (π s a).toReal * (α * r s a +
-          γ * ∑ s' : S, (P s a s').toReal * (α * randPolicyValue P r hγ₀ hγ₁ π s'))
-      = α * ∑ a : A, (π s a).toReal * (r s a +
-          γ * ∑ s' : S, (P s a s').toReal * randPolicyValue P r hγ₀ hγ₁ π s') := by
-          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_
-          have hsum : ∑ s' : S, (P s a s').toReal * (α * randPolicyValue P r hγ₀ hγ₁ π s') =
-              α * ∑ s' : S, (P s a s').toReal * randPolicyValue P r hγ₀ hγ₁ π s' := by
-            rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-          rw [hsum]; ring
-    _ = α * randPolicyValue P r hγ₀ hγ₁ π s := by rw [h]
-
-/-- Negation equivariance of `randPolicyValue` in the stage payoff function. -/
-private theorem randPolicyValue_neg (r : S → A → ℝ) (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A) :
-    randPolicyValue P (-r) hγ₀ hγ₁ π = -randPolicyValue P r hγ₀ hγ₁ π := by
-  have h : (-r : S → A → ℝ) = (-1 : ℝ) • r := by ext s a; simp
-  rw [h, randPolicyValue_smul, neg_one_smul]
-
-/-- Subtraction linearity of `randPolicyValue` in the stage payoff function. -/
-private
-theorem randPolicyValue_sub (r₁ r₂ : S → A → ℝ) (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A) :
-    randPolicyValue P (r₁ - r₂) hγ₀ hγ₁ π =
-      randPolicyValue P r₁ hγ₀ hγ₁ π - randPolicyValue P r₂ hγ₀ hγ₁ π := by
-  rw [sub_eq_add_neg, randPolicyValue_add, randPolicyValue_neg, sub_eq_add_neg]
 
 /-- Expected discounted infinite-horizon cost $V^\pi(\rho) = \sum_s \rho(s) V^\pi_c(s)$. -/
 def mdpCostValue (c : S → A → ℝ) (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A) (ρ : PMF S) : ℝ :=

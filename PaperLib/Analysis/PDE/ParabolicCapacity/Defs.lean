@@ -26,7 +26,8 @@ on a finite-dimensional real inner product space `E`.
 * `MeasureTheory.MemLpLoc`: local `L^p(U, μ)` membership on an arbitrary topological measure space
   via `MemLp f p (μ.restrict K)` on every compact subset `K ⊆ U`, with `_def`, `_iff`, monotonicity,
   `ContinuousOn.memLpLoc_of_isFiniteMeasureOnCompacts`, and `MemLpLoc.locallyIntegrableOn`.
-* `TauCeti.PDE.IsParabolicTestFun`, `TauCeti.PDE.parabolicTimeDeriv`,
+* `TauCeti.PDE.IsParabolicTestFun`,
+  `PaperLib.Analysis.PDE.ParabolicCapacity.parabolicTimeDeriv`,
   `TauCeti.PDE.parabolicSpatialDeriv`, `TauCeti.PDE.parabolicSpatialFDeriv2`,
   `TauCeti.PDE.parabolicSpatialLaplacian`: compactly supported $C_c^{1,2}((0, \infty) \times E)$
   test functions and their partial time derivative, spatial derivatives, and spatial Laplacian.
@@ -187,20 +188,27 @@ end MeasureTheory
 
 /-! ### 2. Parabolic Test Functions and Weak Semilinear Heat Formulation -/
 
+namespace PaperLib.Analysis.PDE.ParabolicCapacity
+
+/-- The partial time derivative $\partial_t \varphi(t, x)$ of a test function on
+$\mathbb{R} \times E$. -/
+def parabolicTimeDeriv {E : Type*} (φ : ℝ × E → ℝ) (p : ℝ × E) : ℝ :=
+  deriv (fun s ↦ φ (s, p.2)) p.1
+
+/-- Definitional unfolding of `parabolicTimeDeriv`. -/
+lemma parabolicTimeDeriv_def {E : Type*} (φ : ℝ × E → ℝ) (p : ℝ × E) :
+    parabolicTimeDeriv φ p = deriv (fun s ↦ φ (s, p.2)) p.1 :=
+  rfl
+
+end PaperLib.Analysis.PDE.ParabolicCapacity
+
 namespace TauCeti.PDE
+
+open PaperLib.Analysis.PDE.ParabolicCapacity
 
 section TestSpaceTime
 
 variable {E : Type*}
-
-/-- The partial time derivative $\partial_t \varphi(t, x)$ of a test function on
-$\mathbb{R} \times E$. -/
-def parabolicTimeDeriv (φ : ℝ × E → ℝ) (p : ℝ × E) : ℝ :=
-  deriv (fun s ↦ φ (s, p.2)) p.1
-
-lemma parabolicTimeDeriv_def (φ : ℝ × E → ℝ) (p : ℝ × E) :
-    parabolicTimeDeriv φ p = deriv (fun s ↦ φ (s, p.2)) p.1 :=
-  rfl
 
 @[simp]
 lemma parabolicTimeDeriv_zero : parabolicTimeDeriv (0 : ℝ × E → ℝ) = 0 := by

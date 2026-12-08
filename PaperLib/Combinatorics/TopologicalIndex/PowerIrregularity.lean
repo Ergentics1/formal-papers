@@ -149,17 +149,17 @@ variable {V W : Type*}
 
 /-- The **total $p$-power pair deviation**
 $D_t^p(f) = \sum_{\{u, v\} \in E(K_V)} |f(u) - f(v)|^p$ of a natural-valued vertex function
-`f : V → ℕ`, defined without `[DecidableEq V]` via `(⊤ : SimpleGraph V).edgeWeightSum`. -/
+`f : V → ℕ`, defined without `[DecidableEq V]` via `(⊤ : SimpleGraph V).symEdgeWeightSum`. -/
 noncomputable def pairPowerDeviation [Fintype V] (p : ℝ) (f : V → ℕ) : ℝ :=
   let _ := Classical.decEq V
-  (⊤ : SimpleGraph V).edgeWeightSum (fun u v ↦ |(f u : ℝ) - (f v : ℝ)| ^ p)
+  (⊤ : SimpleGraph V).symEdgeWeightSum (fun u v ↦ |(f u : ℝ) - (f v : ℝ)| ^ p)
     (fun _ _ ↦ by rw [abs_sub_comm])
 
 /-- Definitional unfolding of `SimpleGraph.pairPowerDeviation`. -/
 theorem pairPowerDeviation_def [Fintype V] (p : ℝ) (f : V → ℕ) :
     pairPowerDeviation p f =
       let _ := Classical.decEq V
-      (⊤ : SimpleGraph V).edgeWeightSum (fun u v ↦ |(f u : ℝ) - (f v : ℝ)| ^ p)
+      (⊤ : SimpleGraph V).symEdgeWeightSum (fun u v ↦ |(f u : ℝ) - (f v : ℝ)| ^ p)
         (fun _ _ ↦ by rw [abs_sub_comm]) := rfl
 
 /-- Evaluation of `SimpleGraph.pairPowerDeviation` as a `Finset.sum` over

@@ -535,14 +535,19 @@ public theorem isGaussianRoughProcess_fbm {Ω : Type*} [MeasurableSpace Ω] {d :
 
 /-- **Existence of $d$-dimensional fractional Brownian geometric rough path lift**: for every
 dimension $d : \mathbb{N}$ and Hurst exponent $1 / 3 < H \le 1 / 2$, there exist a probability
-space $(\Omega, P)$, a $d$-dimensional fractional Brownian motion $B$ on $\mathbb{R}$ with
+space $(\Omega, P)$, a $d$-dimensional fractional Brownian motion $B$ on $\mathbb{R}$ (whose
+coordinates on $\mathbb{R}_{\ge 0}$ satisfy `IsFractionalBrownianMotion H` and whose covariance
+satisfies $\mathbb{E}[B_s^i B_t^j] = \delta_{ij} \mathrm{fbmCov}\ H\ s_+\ t_+$) with
 `IsGaussianRoughProcess d H B P`, and a canonical geometric rough path lift $\mathbb{B}$
 satisfying `IsGaussianRoughPathLift d H B 𝔹 P`. -/
 public theorem exists_fbmGeometricRoughPathLift (d : ℕ) {H : ℝ}
     (hH3 : 1 / 3 < H) (hH1 : H ≤ 1 / 2) :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)
       (B : ℝ → Ω → Fin d → ℝ) (𝔹 : ℝ × ℝ → Ω → Matrix (Fin d) (Fin d) ℝ),
-      IsGaussianRoughProcess d H B P ∧ IsGaussianRoughPathLift d H B 𝔹 P := by
+      IsGaussianRoughProcess d H B P ∧ IsGaussianRoughPathLift d H B 𝔹 P ∧
+        (∀ i : Fin d, IsFractionalBrownianMotion H (fun (t : ℝ≥0) ω ↦ B t ω i) P) ∧
+        (∀ (s t : ℝ) (i j : Fin d),
+          ∫ ω, B s ω i * B t ω j ∂P = if i = j then fbmCov H s.toNNReal t.toNNReal else 0) := by
   have hH0 : 0 < H := by linarith
   obtain ⟨P₀, hP₀, X₀, hX₀_fbm, hX₀_cont, hX₀_hold, _⟩ :=
     exists_continuous_isFractionalBrownianMotion hH0 (by linarith : H ≤ 1)
@@ -601,40 +606,67 @@ public theorem exists_fbmGeometricRoughPathLift (d : ℕ) {H : ℝ}
     have hrew : (fun ω : Ω ↦ I.restrict (B · ω)) =
         e.symm.toContinuousLinearMap ∘ (fun ω : Ω ↦ fun (i : Fin d) (t : I) ↦ B t.1 ω i) := rfl
     rw [hrew]; exact hgauss_pi.map _⟩
+  have hB_mean : ∀ (t : ℝ) (i : Fin d), ∫ ω : Ω, B t ω i ∂P = 0 := fun t i ↦ by
+    rw [show (fun ω : Ω ↦ B t ω i) = fun ω ↦ X₁ t.toNNReal (ω i) from rfl,
+      ← integral_map (hmp i).measurable.aemeasurable
+        (hX₁_meas t.toNNReal).aestronglyMeasurable,
+      (hmp i).map_eq, hX₁_fbm.integral_eval]
+  have hB_off : ∀ (s t : ℝ) {i j : Fin d}, i ≠ j → ∫ ω : Ω, B s ω i * B t ω j ∂P = 0 :=
+    fun s t {i j} hij ↦ by
+      have hind_ij := (hind.indepFun hij).comp (hX₁_meas s.toNNReal) (hX₁_meas t.toNNReal)
+      have hmul := hind_ij.integral_fun_mul_eq_mul_integral
+        ((hX₁_meas s.toNNReal).comp (measurable_pi_apply i)).aestronglyMeasurable
+        ((hX₁_meas t.toNNReal).comp (measurable_pi_apply j)).aestronglyMeasurable
+      have hmul' : ∫ ω : Ω, B s ω i * B t ω j ∂P =
+          (∫ ω : Ω, X₁ s.toNNReal (ω i) ∂P) * ∫ ω : Ω, X₁ t.toNNReal (ω j) ∂P := by
+        simpa only [Function.comp_apply, B] using hmul
+      rw [hmul', show (∫ ω : Ω, X₁ s.toNNReal (ω i) ∂P) = 0 from hB_mean s i, zero_mul]
+  have hB_diag : ∀ (s t : ℝ) (i : Fin d),
+      ∫ ω : Ω, B s ω i * B t ω i ∂P = fbmCov H s.toNNReal t.toNNReal := fun s t i ↦ by
+    have hcov0 : ∫ x : ℝ≥0 → ℝ, (X₁ s.toNNReal * X₁ t.toNNReal) x ∂P₀ =
+        cov[X₁ s.toNNReal, X₁ t.toNNReal; P₀] := by
+      rw [covariance_eq_sub
+          (hX₁_fbm.isGaussianProcess.hasGaussianLaw_eval s.toNNReal).memLp_two
+          (hX₁_fbm.isGaussianProcess.hasGaussianLaw_eval t.toNNReal).memLp_two,
+        hX₁_fbm.integral_eval, hX₁_fbm.integral_eval]
+      simp [Pi.mul_apply]
+    rw [show (fun ω : Ω ↦ B s ω i * B t ω i) =
+        fun ω ↦ (X₁ s.toNNReal * X₁ t.toNNReal) (ω i) from rfl,
+      ← integral_map (hmp i).measurable.aemeasurable
+        ((hX₁_meas s.toNNReal).mul (hX₁_meas t.toNNReal)).aestronglyMeasurable,
+      (hmp i).map_eq, hcov0, hX₁_fbm.covariance_eval]
+  have hB_cov : ∀ (s t : ℝ) (i j : Fin d),
+      ∫ ω : Ω, B s ω i * B t ω j ∂P = if i = j then fbmCov H s.toNNReal t.toNNReal else 0 :=
+    fun s t i j ↦ by
+      split_ifs with hij
+      · subst hij; exact hB_diag s t i
+      · exact hB_off s t hij
+  have hB_fbm : ∀ i : Fin d,
+      IsFractionalBrownianMotion H (fun (t : ℝ≥0) ω ↦ B t ω i) P := fun i ↦ by
+    have hGP_i : IsGaussianProcess (fun (t : ℝ≥0) ω ↦ B t ω i) P := ⟨fun I ↦
+      { aemeasurable := (measurable_pi_iff.mpr fun (t : I) ↦
+          (hX₁_meas (t.1 : ℝ).toNNReal).comp (measurable_pi_apply i)).aemeasurable
+        isGaussian_map := by
+          have hrew : (fun ω : Ω ↦ I.restrict (fun (t : ℝ≥0) ↦ B t ω i)) =
+              (fun x : ℝ≥0 → ℝ ↦ I.restrict (X₁ · x)) ∘ (fun ω : Ω ↦ ω i) := by
+            ext ω t
+            change X₁ (t.1 : ℝ).toNNReal (ω i) = X₁ t.1 (ω i)
+            rw [Real.toNNReal_coe]
+          have hI_meas : Measurable (fun x : ℝ≥0 → ℝ ↦ I.restrict (X₁ · x)) :=
+            measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.1
+          rw [hrew, ← Measure.map_map hI_meas (hmp i).measurable, (hmp i).map_eq]
+          exact (hX₁_fbm.isGaussianProcess.hasGaussianLaw I).isGaussian_map }⟩
+    refine ⟨hGP_i, fun t ↦ hB_mean (t : ℝ) i, fun s t ↦ ?_,
+      .of_forall fun ω ↦ ((continuous_apply i).comp (hB_cont ω)).comp continuous_subtype_val⟩
+    rw [covariance_eq_sub (hGP_i.hasGaussianLaw_eval s).memLp_two
+        (hGP_i.hasGaussianLaw_eval t).memLp_two,
+      hB_mean (s : ℝ) i, hB_mean (t : ℝ) i, mul_zero, sub_zero]
+    simpa only [Pi.mul_apply, Real.toNNReal_coe] using hB_diag (s : ℝ) (t : ℝ) i
   have hB_proc : IsGaussianRoughProcess d H B P :=
-    isGaussianRoughProcess_fbm hH3 hH1 hGP_B hB_meas hB_cont
-      (fun t i ↦ by
-        rw [show (fun ω : Ω ↦ B t ω i) = fun ω ↦ X₁ t.toNNReal (ω i) from rfl,
-          ← integral_map (hmp i).measurable.aemeasurable
-            (hX₁_meas t.toNNReal).aestronglyMeasurable,
-          (hmp i).map_eq, hX₁_fbm.integral_eval])
-      (fun s t {i j} hij ↦ by
-        have hind_ij := (hind.indepFun hij).comp (hX₁_meas s.toNNReal) (hX₁_meas t.toNNReal)
-        have hmul := hind_ij.integral_fun_mul_eq_mul_integral
-          ((hX₁_meas s.toNNReal).comp (measurable_pi_apply i)).aestronglyMeasurable
-          ((hX₁_meas t.toNNReal).comp (measurable_pi_apply j)).aestronglyMeasurable
-        have hmul' : ∫ ω : Ω, B s ω i * B t ω j ∂P =
-            (∫ ω : Ω, X₁ s.toNNReal (ω i) ∂P) * ∫ ω : Ω, X₁ t.toNNReal (ω j) ∂P := by
-          simpa only [Function.comp_apply, B] using hmul
-        have hzero_i : ∫ ω : Ω, X₁ s.toNNReal (ω i) ∂P = 0 := by
-          rw [← integral_map (hmp i).measurable.aemeasurable
-            (hX₁_meas s.toNNReal).aestronglyMeasurable, (hmp i).map_eq, hX₁_fbm.integral_eval]
-        rw [hmul', hzero_i, zero_mul])
-      (fun {s t} hs ht i ↦ by
-        have hcov0 : ∫ x : ℝ≥0 → ℝ, (X₁ s.toNNReal * X₁ t.toNNReal) x ∂P₀ =
-            cov[X₁ s.toNNReal, X₁ t.toNNReal; P₀] := by
-          rw [covariance_eq_sub
-              (hX₁_fbm.isGaussianProcess.hasGaussianLaw_eval s.toNNReal).memLp_two
-              (hX₁_fbm.isGaussianProcess.hasGaussianLaw_eval t.toNNReal).memLp_two,
-            hX₁_fbm.integral_eval, hX₁_fbm.integral_eval]
-          simp [Pi.mul_apply]
-        rw [show (fun ω : Ω ↦ B s ω i * B t ω i) =
-            fun ω ↦ (X₁ s.toNNReal * X₁ t.toNNReal) (ω i) from rfl,
-          ← integral_map (hmp i).measurable.aemeasurable
-            ((hX₁_meas s.toNNReal).mul (hX₁_meas t.toNNReal)).aestronglyMeasurable,
-          (hmp i).map_eq, hcov0, hX₁_fbm.covariance_eval])
+    isGaussianRoughProcess_fbm hH3 hH1 hGP_B hB_meas hB_cont hB_mean hB_off
+      fun {s t} _ _ i ↦ hB_diag s t i
   obtain ⟨𝔹, h𝔹⟩ := exists_isGaussianRoughPathLift hB_proc
-  exact ⟨Ω, inferInstance, P, inferInstance, B, 𝔹, hB_proc, h𝔹⟩
+  exact ⟨Ω, inferInstance, P, inferInstance, B, 𝔹, hB_proc, h𝔹, hB_fbm, hB_cov⟩
 
 end OrthogonalAndFBM
 

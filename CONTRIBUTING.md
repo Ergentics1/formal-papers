@@ -157,7 +157,7 @@ Confirm `git status --ignored` shows `.source/` as ignored.
    python3 "$FP_DIR/scripts/search_paper_lib.py" --repo-root "$FP_DIR" --carriers <Concept>
    python3 "$FP_DIR/scripts/search_paper_lib.py" --repo-root "$FP_DIR" --topics <Area>
    ```
-4. Implement under `Papers/$MOD_ID/*.lean` (`module` header, 100% inside `namespace Papers.$MOD_ID`, no `Papers/$MOD_ID.lean` umbrella file, `0` `sorry`, standard Lean axioms + documented `PaperLib` `megatheorem`s, non-vacuity witnesses, totalization guards, attribution header if required). Author standalone `README.md` (`arXiv:<id>vN`, `## Source & Attribution`, section map, `## Formalization Notes`; do not hand-author `status.axioms`).
+4. Implement under `Papers/$MOD_ID/*.lean` (`module` header, 100% inside `namespace Papers.$MOD_ID`, no `Papers/$MOD_ID.lean` umbrella file, `0` `sorry`, standard Lean axioms + documented `PaperLib` `megatheorem`s, non-vacuity witnesses, totalization guards, attribution header if required). Author standalone `README.md` (preserving the top source-version notice from `scripts/new_work.py`, verified `arXiv:<id>vN`, `## Source & Attribution`, section map, `## Formalization Notes`; do not hand-author `status.axioms`).
 5. Review every elaborated declaration (`#check @decl`), definition body, `#print axioms` footprint, and `README.md` against the compiled source in `.source/`.
 
 #### Step 6: Run pre-PR verification gates

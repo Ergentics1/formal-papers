@@ -186,14 +186,14 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
   let X₂ := Lp ℝ q ((volume : Measure E).prod (volume : Measure E))
   let W : Set (X₁ × X₂) :=
     {P | ∀ᵐ z ∂((volume : Measure E).prod (volume : Measure E)),
-      P.2 z = fracDiffQuot p s (Ω.indicator P.1) z}
+      P.2 z = fracPDiffQuot p s (Ω.indicator P.1) z}
   have hind_zero : Ω.indicator (0 : X₁) =ᵐ[volume] (0 : E → ℝ) :=
     ((ae_eq_restrict_iff_indicator_ae_eq hΩ).mp (Lp.coeFn_zero ℝ q (volume.restrict Ω))).trans
       (Filter.Eventually.of_forall fun _ ↦ by simp)
   have hW_ne : W.Nonempty := ⟨(0, 0), by
     filter_upwards [Lp.coeFn_zero ℝ q ((volume : Measure E).prod (volume : Measure E)),
-      fracDiffQuot_congr_ae (p := p) (s := s) hind_zero] with z hz1 hz2
-    exact hz1.trans (hz2.trans (fracDiffQuot_zero p s z)).symm⟩
+      fracPDiffQuot_congr_ae (p := p) (s := s) hind_zero] with z hz1 hz2
+    exact hz1.trans (hz2.trans (fracPDiffQuot_zero p s z)).symm⟩
   have hW_lin : ∀ {P Q : X₁ × X₂}, P ∈ W → Q ∈ W → ∀ a b : ℝ, a • P + b • Q ∈ W := by
     intro P Q hP hQ a b
     have hcomb_res : ⇑(a • P.1 + b • Q.1) =ᵐ[volume.restrict Ω]
@@ -206,10 +206,10 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
       ((ae_eq_restrict_iff_indicator_ae_eq hΩ).mp hcomb_res).trans
         (Filter.Eventually.of_forall fun x ↦ by by_cases hx : x ∈ Ω <;> simp [hx])
     filter_upwards [Lp.coeFn_add (a • P.2) (b • Q.2), Lp.coeFn_smul a P.2, Lp.coeFn_smul b Q.2,
-      hP, hQ, fracDiffQuot_congr_ae (p := p) (s := s) hind_comb] with z hz ha hb hPz hQz hcz
-    change ⇑(a • P.2 + b • Q.2) z = fracDiffQuot p s (Ω.indicator ⇑(a • P.1 + b • Q.1)) z
+      hP, hQ, fracPDiffQuot_congr_ae (p := p) (s := s) hind_comb] with z hz ha hb hPz hQz hcz
+    change ⇑(a • P.2 + b • Q.2) z = fracPDiffQuot p s (Ω.indicator ⇑(a • P.1 + b • Q.1)) z
     rw [hz, Pi.add_apply, ha, hb, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
-      hPz, hQz, hcz, fracDiffQuot_add, fracDiffQuot_smul, fracDiffQuot_smul]
+      hPz, hQz, hcz, fracPDiffQuot_add, fracPDiffQuot_smul, fracPDiffQuot_smul]
   have hW_conv : Convex ℝ W := fun _ hP _ hQ a b _ _ _ ↦ hW_lin hP hQ a b
   have hW_closed : IsClosed W := isSeqClosed_iff_isClosed.mp fun seq P hseq hlim ↦ by
     obtain ⟨φ, hφ_mono, hφ⟩ :=
@@ -231,7 +231,7 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
     filter_upwards [hψ, ae_all_iff.mpr fun m ↦ hseq (φ (ψ m)),
       hqmp1.ae hind_lim, hqmp2.ae hind_lim] with z hz2 hzm hzf hzs
     refine tendsto_nhds_unique hz2 (Tendsto.congr (fun m ↦ (hzm m).symm) ?_)
-    simp_rw [fracDiffQuot_def]
+    simp_rw [fracPDiffQuot_def]
     exact ((hzf.comp hψ_mono.tendsto_atTop).sub
       (hzs.comp hψ_mono.tendsto_atTop)).div_const _
   obtain ⟨C_P, hCP_pos, hCP⟩ := exists_setLIntegral_le_gagliardoEnergy_of_isBounded hp0 hs0 hb
@@ -244,9 +244,9 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
         eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top (Lp.aestronglyMeasurable P.1),
         hq_real, ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
     have h2 : gagliardoEnergy p s Set.univ uP = ‖P.2‖ₑ ^ p := by
-      have hae2 : (fun z ↦ ‖fracDiffQuot p s uP z‖ₑ ^ p) =ᵐ[volume.prod volume]
+      have hae2 : (fun z ↦ ‖fracPDiffQuot p s uP z‖ₑ ^ p) =ᵐ[volume.prod volume]
           fun z ↦ ‖P.2 z‖ₑ ^ p := hP.mono fun z hz ↦ by dsimp only; rw [hz]
-      rw [gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp0 s
+      rw [gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp0 s
         ((aemeasurable_indicator_iff hΩ).mpr (Lp.aestronglyMeasurable P.1).aemeasurable),
         lintegral_congr_ae hae2, Lp.eNorm_def,
         eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top (Lp.aestronglyMeasurable P.2),
@@ -321,20 +321,20 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
     rw [Measure.restrict_univ]
     exact (memLp_indicator_iff_restrict hΩ.nullMeasurableSet).mpr
       ((Lp.memLp P₀.1).ae_eq (Lp.aestronglyMeasurable P₀.1).ae_eq_mk)
-  have hP₀2_ae : P₀.2 =ᵐ[volume.prod volume] fracDiffQuot p s u :=
-    Filter.EventuallyEq.trans hP₀W (fracDiffQuot_congr_ae hu_ae_ind.symm)
+  have hP₀2_ae : P₀.2 =ᵐ[volume.prod volume] fracPDiffQuot p s u :=
+    Filter.EventuallyEq.trans hP₀W (fracPDiffQuot_congr_ae hu_ae_ind.symm)
   have hu_gag : gagliardoEnergy p s Set.univ u ≠ ⊤ :=
-    (memLp_fracDiffQuot_iff hp0 s hu_meas.aemeasurable).mp ((Lp.memLp P₀.2).ae_eq hP₀2_ae)
+    (memLp_fracPDiffQuot_iff hp0 s hu_meas.aemeasurable).mp ((Lp.memLp P₀.2).ae_eq hP₀2_ae)
   have hu_wsp0 : MemWspZero p s Ω u := (memWspZero_iff p s Ω u).mpr
     ⟨(memWsp_iff p s Set.univ u).mpr ⟨hu_memLp_univ, hu_gag⟩,
       (ae_restrict_mem hΩ.compl).mono fun x hx ↦ hu_compl_all x hx⟩
   refine ⟨u, hu_meas, hu_compl_all, isWeakFracPLaplaceSol_iff.mpr
     ⟨hu_wsp0, fun v hv ↦ ⟨hf_q'.integrable_mul hv.memWsp.memLp, ?_⟩⟩⟩
   let V₁ : X₁ := hv.memWsp.memLp.toLp v
-  have hDv_mem : MemLp (fracDiffQuot p s v) q (volume.prod volume) :=
-    (memLp_fracDiffQuot_iff hp0 s (memWspZero_aemeasurable hv)).mpr
+  have hDv_mem : MemLp (fracPDiffQuot p s v) q (volume.prod volume) :=
+    (memLp_fracPDiffQuot_iff hp0 s (memWspZero_aemeasurable hv)).mpr
       hv.memWsp_univ.gagliardoEnergy_ne_top
-  let V₂ : X₂ := hDv_mem.toLp (fracDiffQuot p s v)
+  let V₂ : X₂ := hDv_mem.toLp (fracPDiffQuot p s v)
   have hind_V₁ : Ω.indicator V₁ =ᵐ[volume] v := by
     have h_on : Ω.indicator V₁ =ᵐ[volume.restrict Ω] v :=
       ((ae_restrict_mem hΩ).and hv.memWsp.memLp.coeFn_toLp).mono fun x ⟨hxΩ, hxv⟩ ↦ by
@@ -347,7 +347,7 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
     · exact h1 hx
     · exact h2 hx
   have hVW : (V₁, V₂) ∈ W :=
-    Filter.EventuallyEq.trans hDv_mem.coeFn_toLp (fracDiffQuot_congr_ae hind_V₁.symm)
+    Filter.EventuallyEq.trans hDv_mem.coeFn_toLp (fracPDiffQuot_congr_ae hind_V₁.symm)
   have hel : ∀ ψ : X₁ × X₂, ψ ∈ W →
       0 ≤ (∫ z, PDE.porosityPhi (p - 1) (P₀.2 z) * ψ.2 z ∂(volume.prod volume)) - L ψ := by
     intro ψ hψ
@@ -381,7 +381,7 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
     rw [setIntegral_nonlocalComplement_fracPLaplaceIntegrand_eq_integral p s Ω u
       hv.ae_eq_zero_compl]
     exact integral_congr_ae ((hP₀2_ae.and hDv_mem.coeFn_toLp).mono fun z ⟨hz1, hz2⟩ ↦ by
-      dsimp only; rw [fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s u v z, hz1, hz2])
+      dsimp only; rw [fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s u v z, hz1, hz2])
   have hRHS : L (V₁, V₂) = ∫ x in Ω, f x * v x ∂volume := by
     change L₁ V₁ = _; rw [ContinuousLinearMap.lpPairing_mul_eq_integral]
     exact integral_congr_ae ((hf_q'.coeFn_toLp.and hv.memWsp.memLp.coeFn_toLp).mono
@@ -449,13 +449,13 @@ theorem ae_le_of_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (
     rw [Measure.prod_apply (isClosed_eq continuous_fst continuous_snd).measurableSet, hsing,
       lintegral_zero]
   have hw_gag_zero : gagliardoEnergy p s Set.univ w = 0 := by
-    rw [gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp0 s hw_m]
+    rw [gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp0 s hw_m]
     refine (lintegral_eq_zero_iff'
-      ((aemeasurable_fracDiffQuot p s hw_m).eNorm.pow_const p)).mpr ?_
+      ((aemeasurable_fracPDiffQuot p s hw_m).eNorm.pow_const p)).mpr ?_
     filter_upwards [hae_zero, compl_mem_ae_iff.mpr hdiag_null] with z hz0 hzne
     have hweq : w z.1 = w z.2 :=
       (fracPLaplaceIntegrand_sub_posPart_eq_zero_iff hp s u₁ u₂ hzne).mp hz0
-    rw [fracDiffQuot_def, hweq]; simp [ENNReal.zero_rpow_of_pos hp0]
+    rw [fracPDiffQuot_def, hweq]; simp [ENNReal.zero_rpow_of_pos hp0]
   obtain ⟨C_P, -, hCP⟩ := exists_setLIntegral_le_gagliardoEnergy_of_isBounded hp0 hs0 hb
   have hlp_zero : ∫⁻ x in Ω, ‖w x‖ₑ ^ p ∂volume = 0 := by
     have hle := hCP w hw.ae_eq_zero_compl; rw [hw_gag_zero, mul_zero] at hle
@@ -750,11 +750,11 @@ theorem subgradient_le_of_isWeakFracPLaplaceSol {p s : ℝ} (hp : 1 < p) {Ω : S
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hdiff : MemWspZero p s Ω (φ - u) := hφ.sub hp.le hu.memWspZero
   have hint_self : ∀ {w : E → ℝ}, MemWspZero p s Ω w →
-      Integrable (fun z ↦ (1 / p) * |fracDiffQuot p s w z| ^ p) (volume.prod volume) ∧
-        ∫ z, (1 / p) * |fracDiffQuot p s w z| ^ p ∂(volume.prod volume) =
+      Integrable (fun z ↦ (1 / p) * |fracPDiffQuot p s w z| ^ p) (volume.prod volume) ∧
+        ∫ z, (1 / p) * |fracPDiffQuot p s w z| ^ p ∂(volume.prod volume) =
           (1 / p) * (gagliardoSeminorm p s Set.univ w) ^ p := fun {w} hw ↦ by
     have hw_m := memWspZero_aemeasurable hw
-    have hDw := (memLp_fracDiffQuot_iff hp0 s hw_m).mpr hw.memWsp_univ.gagliardoEnergy_ne_top
+    have hDw := (memLp_fracPDiffQuot_iff hp0 s hw_m).mpr hw.memWsp_univ.gagliardoEnergy_ne_top
     have hi := hDw.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
     rw [ENNReal.toReal_ofReal hp0.le] at hi
     refine ⟨by simpa [Real.norm_eq_abs] using hi.const_mul (1 / p), ?_⟩
@@ -762,19 +762,19 @@ theorem subgradient_le_of_isWeakFracPLaplaceSol {p s : ℝ} (hp : 1 < p) {Ω : S
       ← integral_fracPLaplaceIntegrand_self hp hw_m hw.memWsp_univ.gagliardoEnergy_ne_top]
     congr 1
     exact integral_congr_ae (Filter.Eventually.of_forall fun z ↦
-      (fracPLaplaceIntegrand_self_eq_abs_fracDiffQuot_rpow hp s w z).symm)
+      (fracPLaplaceIntegrand_self_eq_abs_fracPDiffQuot_rpow hp s w z).symm)
   have hint_pair := integrable_fracPLaplaceIntegrand hp
     (memWspZero_aemeasurable hu.memWspZero) (memWspZero_aemeasurable hdiff)
     hu.memWspZero.memWsp_univ.gagliardoEnergy_ne_top hdiff.memWsp_univ.gagliardoEnergy_ne_top
   have hpt : ∀ z : E × E,
-      ((fun z ↦ (1 / p) * |fracDiffQuot p s u z| ^ p) + fracPLaplaceIntegrand p s u (φ - u)) z ≤
-        (1 / p) * |fracDiffQuot p s φ z| ^ p :=
-    fracDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le hp s u φ
+      ((fun z ↦ (1 / p) * |fracPDiffQuot p s u z| ^ p) + fracPLaplaceIntegrand p s u (φ - u)) z ≤
+        (1 / p) * |fracPDiffQuot p s φ z| ^ p :=
+    fracPDiffQuot_rpow_div_add_fracPLaplaceIntegrand_sub_le hp s u φ
   have hint_le := integral_mono ((hint_self hu.memWspZero).1.add hint_pair) (hint_self hφ).1 hpt
   have hadd_eq : ∫ z,
-      ((fun z ↦ (1 / p) * |fracDiffQuot p s u z| ^ p) + fracPLaplaceIntegrand p s u (φ - u)) z
+      ((fun z ↦ (1 / p) * |fracPDiffQuot p s u z| ^ p) + fracPLaplaceIntegrand p s u (φ - u)) z
       ∂(volume.prod volume) =
-      (∫ z, (1 / p) * |fracDiffQuot p s u z| ^ p ∂(volume.prod volume)) +
+      (∫ z, (1 / p) * |fracPDiffQuot p s u z| ^ p ∂(volume.prod volume)) +
         ∫ z, fracPLaplaceIntegrand p s u (φ - u) z ∂(volume.prod volume) :=
     integral_add (hint_self hu.memWspZero).1 hint_pair
   rw [hadd_eq, (hint_self hu.memWspZero).2, (hint_self hφ).2, hu.integral_eq hdiff] at hint_le

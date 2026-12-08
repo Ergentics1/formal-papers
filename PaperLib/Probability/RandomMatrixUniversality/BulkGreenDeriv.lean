@@ -15,8 +15,9 @@ Provides the exact derivative, independence, and Gaussian integration-by-parts i
 short-time bulk Green function comparison along `interpWigner H P u`:
 
 * **Real-coordinate basis** `hermBasis`, `hermCoord`, `hermMat`, `gueScale`, `interpRest`,
-  `restCoords`: puts the `N²` real coordinates of a complex Hermitian matrix in bijection with
-  `Fin N × Fin N`, matching the i.i.d. coordinates of `gaussianMatrixMeasure N` one-to-one.
+  `PaperLib.Probability.RandomMatrixUniversality.restCoords`: puts the `N²` real coordinates of a
+  complex Hermitian matrix in bijection with `Fin N × Fin N`, matching the i.i.d. coordinates of
+  `gaussianMatrixMeasure N` one-to-one.
 * **Product-resolvent derivative** `prodImStieltjes`, `hasDerivAt_prodImStieltjes_interpWigner`,
   `hasDerivAt_integral_prodImStieltjes_interpWigner`: exact `u`-differentiation under the integral.
 * **Three-way coordinate independence** `indepFun_hermCoord_rest`, `indepFun_coord_fst_rest_snd`,
@@ -278,6 +279,26 @@ theorem hermCoord_interpWigner {Ω : Type*} [MeasurableSpace Ω]
       interpCoeff_symm hH P u p.2 p.1, hG]
     ring
 
+/-- Measurability of `hermCoord (H ·) p`. -/
+theorem measurable_hermCoord {Ω : Type*} [MeasurableSpace Ω]
+    {H : Ω → Matrix (Fin N) (Fin N) ℂ}
+    (hH_meas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j) (p : Fin N × Fin N) :
+    Measurable fun ω ↦ hermCoord (H ω) p := by
+  simp only [hermCoord_def]
+  split_ifs
+  · exact Complex.measurable_re.comp (hH_meas p.1 p.2)
+  · exact Complex.measurable_im.comp (hH_meas p.2 p.1)
+
+end RealCoordinates
+
+end ProbabilityTheory
+
+namespace PaperLib.Probability.RandomMatrixUniversality
+
+section RestCoords
+
+variable {N : ℕ}
+
 /-- Coordinates of `interpWigner H P u` with coordinate `p` zeroed out. -/
 def restCoords {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) (u : ℝ) (p : Fin N × Fin N)
@@ -285,13 +306,39 @@ def restCoords {Ω : Type*} [MeasurableSpace Ω]
   fun q ↦ if q = p then 0
     else interpCoeff H P u q.1 q.2 * hermCoord (H ωg.1) q + u * gueScale N q * ωg.2 q
 
-/-- Definitional expansion of `ProbabilityTheory.restCoords`. -/
+/-- Definitional expansion of `PaperLib.Probability.RandomMatrixUniversality.restCoords`. -/
 theorem restCoords_def {Ω : Type*} [MeasurableSpace Ω]
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) (u : ℝ) (p : Fin N × Fin N)
     (ωg : Ω × (Fin N × Fin N → ℝ)) (q : Fin N × Fin N) :
     restCoords H P u p ωg q =
       if q = p then 0
       else interpCoeff H P u q.1 q.2 * hermCoord (H ωg.1) q + u * gueScale N q * ωg.2 q := (rfl)
+
+/-- Measurability of `PaperLib.Probability.RandomMatrixUniversality.restCoords`. -/
+theorem measurable_restCoords {Ω : Type*} [MeasurableSpace Ω]
+    {H : Ω → Matrix (Fin N) (Fin N) ℂ}
+    (hH_meas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j)
+    (P : Measure Ω) (u : ℝ) (p : Fin N × Fin N) :
+    Measurable (restCoords H P u p) := by
+  rw [measurable_pi_iff]
+  intro q
+  simp only [restCoords_def]
+  split_ifs
+  · exact measurable_const
+  · exact (measurable_const.mul ((measurable_hermCoord hH_meas q).comp measurable_fst)).add
+      (measurable_const.mul ((measurable_pi_apply q).comp measurable_snd))
+
+end RestCoords
+
+end PaperLib.Probability.RandomMatrixUniversality
+
+open PaperLib.Probability.RandomMatrixUniversality
+
+namespace ProbabilityTheory
+
+section RealCoordinates
+
+variable {N : ℕ}
 
 /-- The `p`-th coordinate of `restCoords H P u p` is always zero. -/
 @[simp]
@@ -319,30 +366,6 @@ theorem interpWigner_eq_hermMat_restCoords_add {Ω : Type*} [MeasurableSpace Ω]
       rw [hermCoord_interpWigner hH P u ωg q, restCoords_def,
         ite_eq_right (Finset.ne_of_mem_erase hq)]
   · rw [hermCoord_interpWigner hH P u ωg p]
-
-/-- Measurability of `hermCoord (H ·) p`. -/
-theorem measurable_hermCoord {Ω : Type*} [MeasurableSpace Ω]
-    {H : Ω → Matrix (Fin N) (Fin N) ℂ}
-    (hH_meas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j) (p : Fin N × Fin N) :
-    Measurable fun ω ↦ hermCoord (H ω) p := by
-  simp only [hermCoord_def]
-  split_ifs
-  · exact Complex.measurable_re.comp (hH_meas p.1 p.2)
-  · exact Complex.measurable_im.comp (hH_meas p.2 p.1)
-
-/-- Measurability of `restCoords H P u p`. -/
-theorem measurable_restCoords {Ω : Type*} [MeasurableSpace Ω]
-    {H : Ω → Matrix (Fin N) (Fin N) ℂ}
-    (hH_meas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j)
-    (P : Measure Ω) (u : ℝ) (p : Fin N × Fin N) :
-    Measurable (restCoords H P u p) := by
-  rw [measurable_pi_iff]
-  intro q
-  simp only [restCoords_def]
-  split_ifs
-  · exact measurable_const
-  · exact (measurable_const.mul ((measurable_hermCoord hH_meas q).comp measurable_fst)).add
-      (measurable_const.mul ((measurable_pi_apply q).comp measurable_snd))
 
 end RealCoordinates
 

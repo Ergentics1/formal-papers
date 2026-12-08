@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.GeometricManifolds.MetricCompleteness
+public import TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
@@ -50,7 +51,6 @@ uniformization of complete hyperbolic manifolds:
   `TauCeti.WithInteriorCharts.riemannianIsometry`.
 - `TauCeti.isLocallyLipschitzStarShaped_of_riemannian`.
 - `TauCeti.IsLocalRiemannianIsometry.isLocalMetricIsometry`,
-  `TauCeti.IsLocalRiemannianIsometry.isCoveringMap_of_completeSpace`,
   `TauCeti.IsLocalRiemannianIsometry.toRiemannianIsometry`.
 - `TauCeti.expandingDiffeomorph`, `TauCeti.expDomain_upperHalfSpace_eq_univ`,
   `TauCeti.upperHalfSpaceExpDiffeomorph`.
@@ -708,14 +708,6 @@ theorem isLocalMetricIsometry {f : M → N} (hf : IsLocalRiemannianIsometry I J 
       _ ≤ Manifold.pathELength I γ 0 1 :=
         IsRiemannianManifold.edist_le_pathELength hγ zero_le_one
       _ = Manifold.pathELength J δ 0 1 := hplen
-
-/-- **Riemannian Covering Theorem**: a local Riemannian isometry from a complete smooth
-finite-dimensional boundaryless Riemannian manifold to a smooth finite-dimensional boundaryless
-Riemannian manifold is a covering map. -/
-theorem isCoveringMap_of_completeSpace [CompleteSpace M]
-    {f : M → N} (hf : IsLocalRiemannianIsometry I J f) : IsCoveringMap f := by
-  have _ : Metric.IsLocallyLipschitzStarShaped N := isLocallyLipschitzStarShaped_of_riemannian J
-  exact hf.isLocalMetricIsometry.isCoveringMap
 
 /-- A local Riemannian isometry from a complete connected Riemannian manifold onto a simply
 connected Riemannian manifold is a global smooth Riemannian isometry. -/

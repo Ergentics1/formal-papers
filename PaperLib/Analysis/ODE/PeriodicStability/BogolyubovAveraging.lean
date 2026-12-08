@@ -762,48 +762,13 @@ private lemma exists_fk_cutoff_along_orbit {T : ℝ} (hT : 0 < T) {U : Set (ℝ 
       fun t _ ↦ ⟨trivial, hx_k_U t⟩
   obtain ⟨r_xk, hr_xk, hUxk⟩ := exists_radius_of_periodic_in_open hT hU hx_k_sol.continuous
     hx_k_sol.1 hx_k_U
-  let K_x : Set (ℝ × ℝ) := (x_k '' Icc 0 T) + Metric.closedBall (0 : ℝ × ℝ) (r_xk / 2)
-  have hKx_cpt : IsCompact K_x :=
-    (isCompact_Icc.image hx_k_sol.continuous).add (isCompact_closedBall 0 (r_xk / 2))
-  have hKx_sub : K_x ⊆ U := by
-    rintro _ ⟨z₀, ⟨t₀, _, rfl⟩, v, hv, rfl⟩
-    have hle : ‖(x_k t₀ + v) - x_k t₀‖ ≤ r_xk := by
-      have hv' : ‖v‖ ≤ r_xk / 2 := by simpa [Metric.mem_closedBall, dist_zero_right] using hv
-      simpa only [add_sub_cancel_left] using hv'.trans (half_le_self hr_xk.le)
-    exact hUxk t₀ _ hle
-  have hIKx_cpt : IsCompact (Icc (0 : ℝ) T ×ˢ K_x) := isCompact_Icc.prod hKx_cpt
-  have hIKx_sub : Icc (0 : ℝ) T ×ˢ K_x ⊆ univ ×ˢ U := fun _ hq ↦ ⟨trivial, hKx_sub hq.2⟩
-  have hDf_cont : ContinuousOn (fun q : ℝ × (ℝ × ℝ) ↦ fderiv ℝ (f_k q.1) q.2) (univ ×ˢ U) :=
-    continuousOn_fderiv_snd_univ_prod hU hfk_c1
-  have hMv_bdd : BddAbove ((fun q : ℝ × (ℝ × ℝ) ↦ ‖f_k q.1 q.2‖) '' (Icc 0 T ×ˢ K_x)) :=
-    hIKx_cpt.bddAbove_image (hfk_c1.continuousOn.norm.mono hIKx_sub)
-  have hMDv_bdd :
-      BddAbove ((fun q : ℝ × (ℝ × ℝ) ↦ ‖fderiv ℝ (f_k q.1) q.2‖) '' (Icc 0 T ×ˢ K_x)) :=
-    hIKx_cpt.bddAbove_image (hDf_cont.norm.mono hIKx_sub)
-  have hMv_ex : ∃ Mv ≥ 0, ∀ t ∈ Icc (0 : ℝ) T, ∀ z : ℝ × ℝ, ‖z - x_k t‖ ≤ r_xk / 2 →
-      ‖f_k t z‖ ≤ Mv := by
-    refine ⟨max 0 (sSup ((fun q : ℝ × (ℝ × ℝ) ↦ ‖f_k q.1 q.2‖) '' (Icc 0 T ×ˢ K_x))),
-      le_max_left _ _, fun t ht z hz ↦ ?_⟩
-    have hzK : z ∈ K_x := ⟨x_k t, ⟨t, ht, rfl⟩, z - x_k t,
-      by simpa [Metric.mem_closedBall, dist_zero_right] using hz, by abel_nf⟩
-    exact (le_csSup hMv_bdd ⟨(t, z), ⟨ht, hzK⟩, rfl⟩).trans (le_max_right _ _)
-  have hMDv_ex : ∃ M_Dv ≥ 0, ∀ t ∈ Icc (0 : ℝ) T, ∀ z : ℝ × ℝ, ‖z - x_k t‖ ≤ r_xk / 2 →
-      ‖fderiv ℝ (f_k t) z‖ ≤ M_Dv := by
-    refine ⟨max 0 (sSup ((fun q : ℝ × (ℝ × ℝ) ↦ ‖fderiv ℝ (f_k q.1) q.2‖) ''
-        (Icc 0 T ×ˢ K_x))), le_max_left _ _, fun t ht z hz ↦ ?_⟩
-    have hzK : z ∈ K_x := ⟨x_k t, ⟨t, ht, rfl⟩, z - x_k t,
-      by simpa [Metric.mem_closedBall, dist_zero_right] using hz, by abel_nf⟩
-    exact (le_csSup hMDv_bdd ⟨(t, z), ⟨ht, hzK⟩, rfl⟩).trans (le_max_right _ _)
-  obtain ⟨Mv, hMv0, hMv⟩ := hMv_ex
-  obtain ⟨M_Dv, hMDv0, hMDv⟩ := hMDv_ex
   have htube_sub : {q : ℝ × (ℝ × ℝ) | ‖q.2 - x_k q.1‖ < 2 * (r_xk / 2)} ⊆ univ ×ˢ U :=
     fun q (hq : ‖q.2 - x_k q.1‖ < 2 * (r_xk / 2)) ↦
       ⟨trivial, hUxk q.1 q.2 (by linarith [hq])⟩
-  obtain ⟨_, _, fk_cut, _, hfk_cd, ⟨K_fk, hfk_lip⟩, hfk_agree, _, _⟩ :=
-    smooth_periodic_tube_extension hT (by positivity : 0 < r_xk / 4)
-      (by linarith : r_xk / 4 < r_xk / 2) hMv0 hMDv0 hx_k_c1 hx_k_sol.1
-      (hfk_c1.mono htube_sub) hfk_per
-      (fun t ht z hz ↦ ⟨hMv t ht z hz, hMDv t ht z hz⟩)
+  obtain ⟨_, _, hcut⟩ := smooth_periodic_tube_extension (by positivity : 0 < r_xk / 4)
+    (by linarith : r_xk / 4 < r_xk / 2)
+  obtain ⟨fk_cut, _, hfk_cd, ⟨K_fk, hfk_lip⟩, hfk_agree, _⟩ :=
+    hcut hT hx_k_c1 hx_k_sol.1 (hfk_c1.mono htube_sub) hfk_per
   exact ⟨r_xk, hr_xk, fk_cut, K_fk, hfk_lip, hfk_cd,
     fun t z hz ↦ hfk_agree t z (by linarith)⟩
 
@@ -1103,7 +1068,7 @@ theorem exists_asymptoticallyStable_periodic_sol_of_fastOscAveraging
       fun t _ ↦ ⟨trivial, hxBar_U_all t⟩
   obtain ⟨r₀, hr₀, hU_r₀, M₂, hM₂0, hf₀_bd⟩ :=
     exists_tube_bounds_f0 hT hU hf₀_an hf₀_per hxBar_per hxBar_U
-  obtain ⟨r_tub, C_u, C_g, C_dg, M_f, L₀, K₁, hr_tub, hCu0, hCg0, hCdg0, hMf0, hL₀0, hK₁_ge,
+  obtain ⟨r_tub, C_u, C_g, C_dg, _, L₀, K₁, hr_tub, hCu0, hCg0, hCdg0, _, hL₀0, hK₁_ge,
       hrect_k⟩ := exists_bogolyubov_rectification_field hT hω_pos hωT m hU hf₀_an hf₀_per
     hA_an hB_an hA_per hB_per hxBar_per hxBar_U
   let A₀ : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦ Matrix.of fun i j : Fin 2 ↦
@@ -1205,13 +1170,9 @@ theorem exists_asymptoticallyStable_periodic_sol_of_fastOscAveraging
     have := min_le_left (r_tub / 4) (r₀ / 2); dsimp only [r₂]; linarith
   have hg_c1_sub : {q : ℝ × (ℝ × ℝ) | ‖q.2 - xBar q.1‖ < 2 * r₂} ⊆
       {q : ℝ × (ℝ × ℝ) | ‖q.2 - xBar q.1‖ < r_tub / 2} := fun _ hq ↦ lt_of_lt_of_le hq hr₂_r4
-  have hg_bd_r2 : ∀ t ∈ Icc (0 : ℝ) T, ∀ z : ℝ × ℝ, ‖z - xBar t‖ ≤ r₂ →
-      ‖g_k t z‖ ≤ M_f ∧ ‖fderiv ℝ (g_k t) z‖ ≤ L₀ := fun t _ z hz ↦ by
-    obtain ⟨_, _, _, hgk_bd, _, _, hDgk_bd⟩ := hg_pt t z (hz.trans (min_le_left _ _))
-    exact ⟨hgk_bd, hDgk_bd⟩
-  obtain ⟨_, _, g_cut, hgc_per, hgc_cd, ⟨K_gc, hgc_lip⟩, hgc_agree, _, _⟩ :=
-    smooth_periodic_tube_extension hT hr₁ hr₁₂ hMf0 hL₀0 hxBar_c1 hxBar_per.1
-      (hg_c1.mono hg_c1_sub) hg_per hg_bd_r2
+  obtain ⟨_, _, hcut⟩ := smooth_periodic_tube_extension hr₁ hr₁₂
+  obtain ⟨g_cut, hgc_per, hgc_cd, ⟨K_gc, hgc_lip⟩, hgc_agree, _⟩ :=
+    hcut hT hxBar_c1 hxBar_per.1 (hg_c1.mono hg_c1_sub) hg_per
   let Pi_k : ℝ × ℝ → ℝ × ℝ := TauCeti.timeDependentFlow g_cut hgc_lip 0 T
   have hPi_cont : Continuous Pi_k := (TauCeti.continuous_timeDependentFlow g_cut hgc_lip).comp
     ((continuous_const.prodMk continuous_const).prodMk continuous_id)

@@ -32,8 +32,11 @@ entirely under standard Lean axioms.
   `ODE.IsDomainAsymptoticallyStable`, `ODE.IsDomainAsymptoticallyStable.exists_ball_tendsto`,
   `ODE.isDomainAsymptoticallyStable_iff_nhds`,
   `ODE.isDomainLyapunovStable_of_isDomainCompactTrapping_nhds`, `ODE.IsDomainUnstable`,
-  `ODE.IsDomainSetAsymptoticallyStable`, `ODE.IsDomainGloballySetAsymptoticallyStable`,
-  `ODE.approachesSet_omegaLimitSet_of_isCompact`.
+  `ODE.IsDomainSetLyapunovStable`, `ODE.isDomainSetLyapunovStable_of_isClosed`,
+  `ODE.isDomainSetLyapunovStable_singleton_iff`, `ODE.IsDomainSetAsymptoticallyStable`,
+  `ODE.isDomainSetAsymptoticallyStable_singleton_iff`,
+  `ODE.isDomainSetAsymptoticallyStable_iff_exists_open`,
+  `ODE.IsDomainGloballySetAsymptoticallyStable`, `ODE.approachesSet_omegaLimitSet_of_isCompact`.
 - **Lyapunov's direct method**: `ODE.lyapunov_stable`, `ODE.lyapunov_stable_of_contDiffOn`,
   `ODE.lyapunov_asymptoticallyStable`, `ODE.lyapunov_asymptoticallyStable_of_contDiffOn`.
 - **Krasovskii–LaSalle invariance principle**: `ODE.lasalle_invariance_of_continuousOn`,
@@ -42,7 +45,10 @@ entirely under standard Lean axioms.
   `ODE.tendsto_of_mem_omegaLimitSet_of_isDomainLyapunovStable`,
   `ODE.exists_tendsto_of_isCompact_of_subset_isDomainLyapunovStable`.
 - **Non-vacuity and sharpness witnesses**: `ODE.isDomainAsymptoticallyStable_neg_id`,
-  `ODE.isDomainUnstable_pos_id`.
+  `ODE.isDomainUnstable_pos_id`, `ODE.isDomainGloballySetAsymptoticallyStable_neg_id_zero`,
+  `ODE.not_isDomainSetLyapunovStable_neg_id_pair`,
+  `ODE.not_isDomainSetAsymptoticallyStable_neg_id_pair`,
+  `ODE.not_isDomainGloballySetAsymptoticallyStable_neg_id_pair`.
 -/
 
 public section
@@ -540,42 +546,237 @@ theorem isDomainUnstable_iff {v : E → E} {D : Set E} {x₀ : E} :
     IsDomainUnstable v D x₀ ↔ x₀ ∈ D ∧ IsFixedPoint v x₀ ∧ ¬ IsDomainLyapunovStable v D x₀ := by
   rfl
 
-/-- A set `S ⊆ D` is **(locally) asymptotically stable** for `v` on `D` if there exists an open
-neighborhood `R` with `S ⊆ R ⊆ D` from which every initial state admits a global forward ODE
-solution in `D` and every global forward ODE solution in `D` approaches `S` as `t → +∞`. -/
+/-- **Domain-restricted set Lyapunov stability** of a nonempty subset `S ⊆ D` for the autonomous
+ODE `v` on `D`: `S` is nonempty, contained in `D`, positively invariant under global forward
+solutions in `D`, and for every `ε > 0`, there exists `δ > 0` such that every
+`y ∈ Metric.thickening δ S ∩ D` admits a global forward solution in `D`, and every global forward
+solution in `D` starting at `y ∈ Metric.thickening δ S ∩ D` stays within distance `< ε` of `S` for
+all `t ≥ 0`. -/
+@[expose] def IsDomainSetLyapunovStable (v : E → E) (D S : Set E) : Prop :=
+  S.Nonempty ∧ S ⊆ D ∧
+    (∀ y ∈ S, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ∀ t ≥ 0, γ t ∈ S) ∧
+    ∀ ε > 0, ∃ δ > 0,
+      (∀ y ∈ Metric.thickening δ S ∩ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+      ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+        ∀ t ≥ 0, Metric.infDist (γ t) S < ε
+
+/-- Definitional equality for `IsDomainSetLyapunovStable`. -/
+theorem isDomainSetLyapunovStable_def (v : E → E) (D S : Set E) :
+    IsDomainSetLyapunovStable v D S =
+      (S.Nonempty ∧ S ⊆ D ∧
+        (∀ y ∈ S, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ∀ t ≥ 0, γ t ∈ S) ∧
+        ∀ ε > 0, ∃ δ > 0,
+          (∀ y ∈ Metric.thickening δ S ∩ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+          ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+            ∀ t ≥ 0, Metric.infDist (γ t) S < ε) :=
+  rfl
+
+/-- Characterization of `IsDomainSetLyapunovStable`. -/
+@[simp, grind =]
+theorem isDomainSetLyapunovStable_iff {v : E → E} {D S : Set E} :
+    IsDomainSetLyapunovStable v D S ↔
+      S.Nonempty ∧ S ⊆ D ∧
+        (∀ y ∈ S, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ∀ t ≥ 0, γ t ∈ S) ∧
+        ∀ ε > 0, ∃ δ > 0,
+          (∀ y ∈ Metric.thickening δ S ∩ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+          ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+            ∀ t ≥ 0, Metric.infDist (γ t) S < ε :=
+  Iff.rfl
+
+/-- A domain-set-Lyapunov-stable set is nonempty. -/
+theorem IsDomainSetLyapunovStable.nonempty {v : E → E} {D S : Set E}
+    (h : IsDomainSetLyapunovStable v D S) :
+    S.Nonempty :=
+  h.1
+
+/-- A domain-set-Lyapunov-stable set is contained in the domain `D`. -/
+theorem IsDomainSetLyapunovStable.subset_domain {v : E → E} {D S : Set E}
+    (h : IsDomainSetLyapunovStable v D S) :
+    S ⊆ D :=
+  h.2.1
+
+/-- Any global forward ODE solution starting in a domain-set-Lyapunov-stable set `S` remains in `S`
+for all `t ≥ 0`. -/
+theorem IsDomainSetLyapunovStable.mem_of_isGlobalForwardODESol {v : E → E} {D S : Set E}
+    (h : IsDomainSetLyapunovStable v D S) {y : E} (hy : y ∈ S) {γ : ℝ → E}
+    (hγ : IsGlobalForwardODESol v D y γ) {t : ℝ} (ht : 0 ≤ t) :
+    γ t ∈ S :=
+  h.2.2.1 y hy γ hγ t ht
+
+/-- The empty set is never domain-set-Lyapunov-stable (anti-vacuity guard). -/
+theorem not_isDomainSetLyapunovStable_empty (v : E → E) (D : Set E) :
+    ¬ IsDomainSetLyapunovStable v D (∅ : Set E) :=
+  fun h ↦ h.1.ne_empty rfl
+
+/-- No set outside `D` is domain-set-Lyapunov-stable on `D`. -/
+theorem not_isDomainSetLyapunovStable_of_not_subset {v : E → E} {D S : Set E} (hsub : ¬ S ⊆ D) :
+    ¬ IsDomainSetLyapunovStable v D S :=
+  fun h ↦ hsub h.2.1
+
+/-- For a closed nonempty subset `S ⊆ D`, the metric `ε`-`δ` Lyapunov stability condition
+automatically implies positive invariance of `S` under global forward solutions, hence yields
+`IsDomainSetLyapunovStable v D S`. -/
+theorem isDomainSetLyapunovStable_of_isClosed {v : E → E} {D S : Set E} (hS_ne : S.Nonempty)
+    (hSD : S ⊆ D) (hS_closed : IsClosed S)
+    (hlyap : ∀ ε > 0, ∃ δ > 0,
+      (∀ y ∈ Metric.thickening δ S ∩ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+      ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+        ∀ t ≥ 0, Metric.infDist (γ t) S < ε) :
+    IsDomainSetLyapunovStable v D S := by
+  refine ⟨hS_ne, hSD, fun y hy γ hγ t ht ↦ ?_, hlyap⟩
+  have hzero : Metric.infDist (γ t) S = 0 := by
+    refine le_antisymm ?_ Metric.infDist_nonneg
+    by_contra hle
+    have hpos : 0 < Metric.infDist (γ t) S := lt_of_not_ge hle
+    obtain ⟨δ, hδ, -, hbound⟩ := hlyap (Metric.infDist (γ t) S) hpos
+    have hlt := hbound y ⟨Metric.self_subset_thickening hδ S hy, hSD hy⟩ γ hγ t ht
+    exact lt_irrefl _ hlt
+  have hcl : γ t ∈ closure S := (Metric.mem_closure_iff_infDist_zero hS_ne).mpr hzero
+  rwa [hS_closed.closure_eq] at hcl
+
+/-- Set Lyapunov stability of a singleton `{x₀}` is equivalent to point Lyapunov stability
+`IsDomainLyapunovStable v D x₀`. -/
+theorem isDomainSetLyapunovStable_singleton_iff {v : E → E} {D : Set E} {x₀ : E} :
+    IsDomainSetLyapunovStable v D {x₀} ↔ IsDomainLyapunovStable v D x₀ := by
+  constructor
+  · intro ⟨_, hsub, hinv, hlyap⟩
+    have hx₀ : x₀ ∈ D := hsub (mem_singleton x₀)
+    have hfix : IsFixedPoint v x₀ := by
+      obtain ⟨δ, hδ, hex, -⟩ := hlyap 1 zero_lt_one
+      obtain ⟨γ, hγ⟩ := hex x₀ ⟨Metric.self_subset_thickening hδ {x₀} (mem_singleton x₀), hx₀⟩
+      have hconst : ∀ t ∈ Ici (0 : ℝ), γ t = x₀ := fun t ht ↦
+        mem_singleton_iff.mp (hinv x₀ (mem_singleton x₀) γ hγ t ht)
+      have hd1 : HasDerivWithinAt γ (v x₀) (Ici 0) 0 := by
+        simpa only [hγ.apply_zero] using hγ.hasDerivWithinAt le_rfl
+      have hd0 : HasDerivWithinAt γ 0 (Ici 0) 0 :=
+        (hasDerivWithinAt_const (0 : ℝ) (Ici 0) x₀).congr hconst hγ.apply_zero
+      exact isFixedPoint_iff.mpr
+        ((hd1.derivWithin (uniqueDiffWithinAt_Ici 0)).symm.trans
+          (hd0.derivWithin (uniqueDiffWithinAt_Ici 0)))
+    refine ⟨hx₀, hfix, ?_⟩
+    simpa only [Metric.thickening_singleton, Metric.infDist_singleton] using hlyap
+  · intro ⟨hx₀, _, hlyap⟩
+    refine isDomainSetLyapunovStable_of_isClosed (singleton_nonempty x₀)
+      (singleton_subset_iff.mpr hx₀) isClosed_singleton ?_
+    simpa only [Metric.thickening_singleton, Metric.infDist_singleton] using hlyap
+
+/-- A nonempty subset `S ⊆ D` is **(locally) set-asymptotically-stable** for `v` on `D` if `S` is
+domain-set-Lyapunov-stable on `D` and there exists `δ > 0` such that every global forward ODE
+solution in `D` starting in `Metric.thickening δ S ∩ D` approaches `S` as `t → +∞`. -/
 @[expose] def IsDomainSetAsymptoticallyStable (v : E → E) (D S : Set E) : Prop :=
-  ∃ R : Set E, IsOpen R ∧ S ⊆ R ∧ R ⊆ D ∧
-    (∀ y ∈ R, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
-    ∀ y ∈ R, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S
+  IsDomainSetLyapunovStable v D S ∧
+    ∃ δ > 0, ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+      ApproachesSet γ S
 
 /-- Definitional equality for `IsDomainSetAsymptoticallyStable`. -/
 theorem isDomainSetAsymptoticallyStable_def (v : E → E) (D S : Set E) :
     IsDomainSetAsymptoticallyStable v D S =
-      (∃ R : Set E, IsOpen R ∧ S ⊆ R ∧ R ⊆ D ∧
-        (∀ y ∈ R, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
-        ∀ y ∈ R, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S) :=
+      (IsDomainSetLyapunovStable v D S ∧
+        ∃ δ > 0, ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+          ApproachesSet γ S) :=
   rfl
 
 /-- Characterization of `IsDomainSetAsymptoticallyStable`. -/
 @[simp, grind =]
 theorem isDomainSetAsymptoticallyStable_iff {v : E → E} {D S : Set E} :
     IsDomainSetAsymptoticallyStable v D S ↔
-      ∃ R : Set E, IsOpen R ∧ S ⊆ R ∧ R ⊆ D ∧
-        (∀ y ∈ R, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
-        ∀ y ∈ R, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S :=
+      IsDomainSetLyapunovStable v D S ∧
+        ∃ δ > 0, ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+          ApproachesSet γ S :=
   Iff.rfl
 
-/-- A set `S` is **globally asymptotically stable** on `D` for `v` if every initial state in `D`
-admits a global forward ODE solution in `D` and every global forward ODE solution in `D`
-approaches `S` as `t → +∞`. -/
+/-- Domain set asymptotic stability implies domain set Lyapunov stability. -/
+theorem IsDomainSetAsymptoticallyStable.isDomainSetLyapunovStable {v : E → E} {D S : Set E}
+    (h : IsDomainSetAsymptoticallyStable v D S) :
+    IsDomainSetLyapunovStable v D S :=
+  h.1
+
+/-- A domain-set-asymptotically-stable set is nonempty. -/
+theorem IsDomainSetAsymptoticallyStable.nonempty {v : E → E} {D S : Set E}
+    (h : IsDomainSetAsymptoticallyStable v D S) :
+    S.Nonempty :=
+  h.1.1
+
+/-- A domain-set-asymptotically-stable set is contained in `D`. -/
+theorem IsDomainSetAsymptoticallyStable.subset_domain {v : E → E} {D S : Set E}
+    (h : IsDomainSetAsymptoticallyStable v D S) :
+    S ⊆ D :=
+  h.1.2.1
+
+/-- Extracting a uniform thickening around `S` inside `D` on which global forward solutions exist
+and approach `S` from `IsDomainSetAsymptoticallyStable`. -/
+theorem IsDomainSetAsymptoticallyStable.exists_thickening_approachesSet {v : E → E} {D S : Set E}
+    (h : IsDomainSetAsymptoticallyStable v D S) :
+    ∃ δ > 0,
+      (∀ y ∈ Metric.thickening δ S ∩ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+      ∀ y ∈ Metric.thickening δ S ∩ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ →
+        ApproachesSet γ S := by
+  obtain ⟨δ₁, hδ₁, hex, -⟩ := h.1.2.2.2 1 zero_lt_one
+  obtain ⟨δ₂, hδ₂, happ⟩ := h.2
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, ?_, ?_⟩
+  · intro y hy
+    exact hex y ⟨Metric.thickening_mono (min_le_left _ _) S hy.1, hy.2⟩
+  · intro y hy γ hγ
+    exact happ y ⟨Metric.thickening_mono (min_le_right _ _) S hy.1, hy.2⟩ γ hγ
+
+/-- Set asymptotic stability of a singleton `{x₀}` is equivalent to point asymptotic stability
+`IsDomainAsymptoticallyStable v D x₀`. -/
+theorem isDomainSetAsymptoticallyStable_singleton_iff {v : E → E} {D : Set E} {x₀ : E} :
+    IsDomainSetAsymptoticallyStable v D {x₀} ↔ IsDomainAsymptoticallyStable v D x₀ := by
+  rw [isDomainSetAsymptoticallyStable_iff, isDomainAsymptoticallyStable_iff,
+    isDomainSetLyapunovStable_singleton_iff]
+  simp only [Metric.thickening_singleton, approachesSet_singleton_iff]
+
+/-- On an open domain `D`, a compact subset `S` is domain-set-asymptotically-stable if and only if
+it is domain-set-Lyapunov-stable and admits an open attracting basin `R` with `S ⊆ R ⊆ D`. -/
+theorem isDomainSetAsymptoticallyStable_iff_exists_open {v : E → E} {D S : Set E}
+    (hD : IsOpen D) (hS : IsCompact S) :
+    IsDomainSetAsymptoticallyStable v D S ↔
+      IsDomainSetLyapunovStable v D S ∧
+        ∃ R : Set E, IsOpen R ∧ S ⊆ R ∧ R ⊆ D ∧
+          (∀ y ∈ R, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+          ∀ y ∈ R, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S := by
+  refine and_congr_right fun hstab ↦ ⟨fun ⟨δ₂, hδ₂, happ⟩ ↦ ?_, fun ⟨R, hR, hSR, _, _, happ⟩ ↦ ?_⟩
+  · obtain ⟨δ₁, hδ₁, hex, -⟩ := hstab.2.2.2 1 zero_lt_one
+    refine ⟨Metric.thickening (min δ₁ δ₂) S ∩ D, Metric.isOpen_thickening.inter hD,
+      subset_inter (Metric.self_subset_thickening (lt_min hδ₁ hδ₂) S) hstab.subset_domain,
+      inter_subset_right, fun y hy ↦ ?_, fun y hy γ hγ ↦ ?_⟩
+    · exact hex y ⟨Metric.thickening_mono (min_le_left _ _) S hy.1, hy.2⟩
+    · exact happ y ⟨Metric.thickening_mono (min_le_right _ _) S hy.1, hy.2⟩ γ hγ
+  · obtain ⟨δ, hδ, hthick⟩ := hS.exists_thickening_subset_open hR hSR
+    exact ⟨δ, hδ, fun y hy γ hγ ↦ happ y (hthick hy.1) γ hγ⟩
+
+/-- The empty set is never domain-set-asymptotically-stable. -/
+theorem not_isDomainSetAsymptoticallyStable_empty (v : E → E) (D : Set E) :
+    ¬ IsDomainSetAsymptoticallyStable v D (∅ : Set E) :=
+  fun h ↦ not_isDomainSetLyapunovStable_empty v D h.1
+
+/-- No set outside `D` is domain-set-asymptotically-stable on `D`. -/
+theorem not_isDomainSetAsymptoticallyStable_of_not_subset {v : E → E} {D S : Set E}
+    (hsub : ¬ S ⊆ D) :
+    ¬ IsDomainSetAsymptoticallyStable v D S :=
+  fun h ↦ hsub h.subset_domain
+
+/-- No domain-unstable equilibrium (even if attractive) is set-asymptotically-stable as a
+singleton. -/
+theorem not_isDomainSetAsymptoticallyStable_singleton_of_isDomainUnstable {v : E → E} {D : Set E}
+    {x₀ : E} (hu : IsDomainUnstable v D x₀) :
+    ¬ IsDomainSetAsymptoticallyStable v D {x₀} :=
+  fun h ↦ hu.2.2 (isDomainSetLyapunovStable_singleton_iff.mp h.1)
+
+/-- A nonempty subset `S ⊆ D` is **globally set-asymptotically-stable** on `D` for `v` if `S` is
+domain-set-Lyapunov-stable on `D`, every initial state in `D` admits a global forward ODE solution
+in `D`, and every global forward ODE solution in `D` approaches `S` as `t → +∞`. -/
 @[expose] def IsDomainGloballySetAsymptoticallyStable (v : E → E) (D S : Set E) : Prop :=
-  (∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+  IsDomainSetLyapunovStable v D S ∧
+    (∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
     ∀ y ∈ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S
 
 /-- Definitional equality for `IsDomainGloballySetAsymptoticallyStable`. -/
 theorem isDomainGloballySetAsymptoticallyStable_def (v : E → E) (D S : Set E) :
     IsDomainGloballySetAsymptoticallyStable v D S =
-      ((∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+      (IsDomainSetLyapunovStable v D S ∧
+        (∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
         ∀ y ∈ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S) :=
   rfl
 
@@ -583,9 +784,45 @@ theorem isDomainGloballySetAsymptoticallyStable_def (v : E → E) (D S : Set E) 
 @[simp, grind =]
 theorem isDomainGloballySetAsymptoticallyStable_iff {v : E → E} {D S : Set E} :
     IsDomainGloballySetAsymptoticallyStable v D S ↔
-      (∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
+      IsDomainSetLyapunovStable v D S ∧
+        (∀ y ∈ D, ∃ γ : ℝ → E, IsGlobalForwardODESol v D y γ) ∧
         ∀ y ∈ D, ∀ γ : ℝ → E, IsGlobalForwardODESol v D y γ → ApproachesSet γ S :=
   Iff.rfl
+
+/-- Global set asymptotic stability implies domain set Lyapunov stability. -/
+theorem IsDomainGloballySetAsymptoticallyStable.isDomainSetLyapunovStable {v : E → E} {D S : Set E}
+    (h : IsDomainGloballySetAsymptoticallyStable v D S) :
+    IsDomainSetLyapunovStable v D S :=
+  h.1
+
+/-- Global set asymptotic stability implies local set asymptotic stability. -/
+theorem IsDomainGloballySetAsymptoticallyStable.isDomainSetAsymptoticallyStable {v : E → E}
+    {D S : Set E} (h : IsDomainGloballySetAsymptoticallyStable v D S) :
+    IsDomainSetAsymptoticallyStable v D S :=
+  ⟨h.1, 1, zero_lt_one, fun y hy γ hγ ↦ h.2.2 y hy.2 γ hγ⟩
+
+/-- A globally set-asymptotically-stable set is nonempty. -/
+theorem IsDomainGloballySetAsymptoticallyStable.nonempty {v : E → E} {D S : Set E}
+    (h : IsDomainGloballySetAsymptoticallyStable v D S) :
+    S.Nonempty :=
+  h.1.1
+
+/-- A globally set-asymptotically-stable set is contained in `D`. -/
+theorem IsDomainGloballySetAsymptoticallyStable.subset_domain {v : E → E} {D S : Set E}
+    (h : IsDomainGloballySetAsymptoticallyStable v D S) :
+    S ⊆ D :=
+  h.1.2.1
+
+/-- The empty set is never globally set-asymptotically-stable. -/
+theorem not_isDomainGloballySetAsymptoticallyStable_empty (v : E → E) (D : Set E) :
+    ¬ IsDomainGloballySetAsymptoticallyStable v D (∅ : Set E) :=
+  fun h ↦ not_isDomainSetLyapunovStable_empty v D h.1
+
+/-- No set outside `D` is globally set-asymptotically-stable on `D`. -/
+theorem not_isDomainGloballySetAsymptoticallyStable_of_not_subset {v : E → E} {D S : Set E}
+    (hsub : ¬ S ⊆ D) :
+    ¬ IsDomainGloballySetAsymptoticallyStable v D S :=
+  fun h ↦ hsub h.subset_domain
 
 end StabilityPredicates
 
@@ -1027,6 +1264,54 @@ theorem isDomainUnstable_pos_id :
     linarith
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by linarith)] at hlt
   linarith
+
+private lemma isGlobalForwardODESol_neg_id (y : ℝ) :
+    IsGlobalForwardODESol (fun x : ℝ ↦ -x) Set.univ y (fun t ↦ y * Real.exp (-t)) := by
+  refine isGlobalForwardODESol_iff.mpr ⟨by simp, fun _ _ ↦ mem_univ _, fun t _ ↦ ?_⟩
+  have hd : HasDerivAt (fun s : ℝ ↦ y * Real.exp (-s)) (-(y * Real.exp (-t))) t := by
+    simpa only [mul_neg, mul_one] using ((hasDerivAt_neg t).exp).const_mul y
+  exact hd.hasDerivWithinAt
+
+/-- Active witness: `{0}` is globally set-asymptotically-stable for `x' = -x` on `ℝ`. -/
+theorem isDomainGloballySetAsymptoticallyStable_neg_id_zero :
+    IsDomainGloballySetAsymptoticallyStable (fun x : ℝ ↦ -x) Set.univ ({0} : Set ℝ) := by
+  refine ⟨isDomainSetLyapunovStable_singleton_iff.mpr
+    isDomainAsymptoticallyStable_neg_id.isDomainLyapunovStable,
+    fun y _ ↦ ⟨fun t ↦ y * Real.exp (-t), isGlobalForwardODESol_neg_id y⟩,
+    fun y _ γ hγ ↦ ?_⟩
+  have hlip : LocallyLipschitzOn Set.univ (fun x : ℝ ↦ -x) :=
+    locallyLipschitzOn_of_contDiffOn_isOpen isOpen_univ contDiff_neg.contDiffOn
+  have heq : ∀ t ≥ 0, γ t = y * Real.exp (-t) := fun t ht ↦
+    eqOn_Ici_of_locallyLipschitzOn hlip hγ (isGlobalForwardODESol_neg_id y) ht
+  have hlim : Tendsto (fun t : ℝ ↦ y * Real.exp (-t)) atTop (𝓝 0) := by
+    simpa only [mul_zero] using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul y
+  exact approachesSet_singleton_iff.mpr
+    (hlim.congr' (eventually_atTop.mpr ⟨0, fun t ht ↦ (heq t ht).symm⟩))
+
+/-- Sharpness witness: the non-invariant set `{0, 2}` is NOT domain-set-Lyapunov-stable for
+`x' = -x` on `ℝ`, since the trajectory starting at `2 ∈ {0, 2}` leaves `{0, 2}`. -/
+theorem not_isDomainSetLyapunovStable_neg_id_pair :
+    ¬ IsDomainSetLyapunovStable (fun x : ℝ ↦ -x) Set.univ ({0, 2} : Set ℝ) := by
+  intro h
+  have hmem := h.mem_of_isGlobalForwardODESol (by simp) (isGlobalForwardODESol_neg_id 2) zero_le_one
+  rw [mem_insert_iff, mem_singleton_iff] at hmem
+  have hpos : 0 < Real.exp (-1) := Real.exp_pos (-1)
+  have hlt : Real.exp (-1) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
+  rcases hmem with h0 | h2
+  · linarith
+  · linarith
+
+/-- Sharpness witness: the non-invariant set `{0, 2}` is NOT locally set-asymptotically-stable for
+`x' = -x` on `ℝ`. -/
+theorem not_isDomainSetAsymptoticallyStable_neg_id_pair :
+    ¬ IsDomainSetAsymptoticallyStable (fun x : ℝ ↦ -x) Set.univ ({0, 2} : Set ℝ) :=
+  fun h ↦ not_isDomainSetLyapunovStable_neg_id_pair h.isDomainSetLyapunovStable
+
+/-- Sharpness witness: the non-invariant set `{0, 2}` is NOT globally set-asymptotically-stable
+for `x' = -x` on `ℝ`. -/
+theorem not_isDomainGloballySetAsymptoticallyStable_neg_id_pair :
+    ¬ IsDomainGloballySetAsymptoticallyStable (fun x : ℝ ↦ -x) Set.univ ({0, 2} : Set ℝ) :=
+  fun h ↦ not_isDomainSetLyapunovStable_neg_id_pair h.isDomainSetLyapunovStable
 
 end Witnesses
 

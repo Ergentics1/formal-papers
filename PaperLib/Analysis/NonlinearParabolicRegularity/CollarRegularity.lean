@@ -183,7 +183,7 @@ private lemma collar_c2beta_gluing
       obtain ⟨ha, hb, hc, hd⟩ := hloc_p.2.2.2.1 z hz_mem
       have hCp := hC_le_B p hp_s
       exact ⟨ha.trans hCp, hb.trans hCp, hc.trans hCp, fun i j ↦ (hd i j).trans hCp⟩
-    refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_gt0, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_⟩
+    refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_gt0, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_, ?_⟩
     · intro z hz
       obtain ⟨ha, hb, hc, hd⟩ := hpt_B z hz
       have hBC : B ≤ C₂ := (by linarith : B ≤ 2 * B).trans h2B_le
@@ -300,7 +300,7 @@ private lemma collar_c2beta_gluing
           ⟨⟨hxW, h2m.1.2⟩, ⟨h2m.2, ⟨ht2a, ht2b⟩⟩⟩
         have hhol_B : ‖gradient (fun y ↦ u y t₁) x - gradient (fun y ↦ u y t₂) x‖ ≤
             B * |t₁ - t₂| ^ ((1 + β_loc p) / 2) :=
-          (hloc_p.2.2.2.2.2.2 x t₁ t₂ h1p h2p).trans
+          (hloc_p.2.2.2.2.2.2.1 x t₁ t₂ h1p h2p).trans
             (mul_le_mul_of_nonneg_right (hC_le_B p hp_s)
               (Real.rpow_nonneg (abs_nonneg _) _))
         exact (holder_downgrade_of_bound hβhalf_pos (by linarith [hβ_le p hp_s]) hB_nn
@@ -310,6 +310,12 @@ private lemma collar_c2beta_gluing
         exact (holder_large_of_bound hβhalf_pos (sq_pos_of_pos hr_min_pos) hB_nn
           ht_lt habs_2B).trans
           (mul_le_mul_of_nonneg_right hlarge_r (Real.rpow_nonneg (abs_nonneg _) _))
+    · intro z hz
+      obtain ⟨p, _, hzW⟩ := mem_iUnion₂.mp (hs_cov (hU'_sub_K hz.1))
+      have hloc_p := hbd_loc p T hT u h1 h2 h3 h4 h5 h6 z.2 hz.2
+      have hz_mem : z ∈ (W p ∩ closure Q) ×ˢ (Icc 0 T ∩ Icc (z.2 - r_loc p ^ 2) z.2) :=
+        ⟨⟨hzW, hz.1.2⟩, ⟨hz.2, ⟨by linarith [sq_nonneg (r_loc p)], le_rfl⟩⟩⟩
+      exact ⟨hloc_p.contDiffAt_one hz_mem, hloc_p.contDiffAt_two_space hz_mem⟩
   · refine ⟨1 / 2, 0, by norm_num, by norm_num, le_rfl, fun T _ u _ _ _ _ _ _ ↦ ?_⟩
     have hempty : ((U'_collar ∩ closure Q) ×ˢ Icc 0 T) = ∅ := by
       ext z; simp only [mem_empty_iff_false, iff_false]

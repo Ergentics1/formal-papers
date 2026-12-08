@@ -22,27 +22,32 @@ projective projection from one member lies in a Desarguesian spread, together wi
 positive and sharpness witnesses over `GF(9)` and `GF(4)`, proved under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`):
 
-1. **Quadratic relation linearization**: over a finite field extension `E / F` with `|F| ≥ 3`
-   and `[E : F] ≥ 2`, any two nonzero `F`-linear endomorphisms satisfying a nondegenerate
-   bilinear-linear relation `(r₂ - r₁) f₁(x) f₂(x) + r₁ x f₁(x) - r₂ x f₂(x) = 0` must be
-   `E`-scalar multiples of the identity.
+1. **Quadratic relation linearization**: over any finite field extension `E / F` (including
+   `|F| = 2` and `[E : F] = 1`), any two `F`-linear endomorphisms satisfying the nondegenerate
+   bilinear-linear relation `(r₂ - r₁) f₁(x) f₂(x) + r₁ x f₁(x) - r₂ x f₂(x) = 0` with
+   `r₁ ≠ 0`, `r₂ ≠ 0`, and `r₁ ≠ r₂` must be `E`-scalar multiples of the identity.
 2. **Desarguesian spread embedding**: in odd characteristic (`[E : F] ≥ 2`), a parameter-`3`
    pseudo-arc `π : ι → Submodule F V` (`7 ≤ |ι|`) whose projection from one member lies in a
    Desarguesian spread and whose associated trace-adjoint planar arcs lie on nondegenerate conics
    is contained in a Desarguesian spread modeled on `E^3`.
 3. **Concrete positive and sharpness witnesses**: non-prime scalar examples over `GaloisField 3 2`
-   and a `10`-element conic pseudo-arc, contrasted with characteristic-`2` Frobenius counterexamples
-   and a non-Desarguesian `5`-element pseudo-arc over `GaloisField 3 2` whose projection from
-   `π 0` lies in a Desarguesian spread.
+   and `GaloisField 2 2` (confirming the linearization theorem at `|F| = 2`), a sharpness witness
+   over `GaloisField 3 2` showing necessity of `r₁ ≠ 0` even when `r₁ ≠ r₂` and `f₁ ≠ f₂`, a
+   `10`-element conic pseudo-arc, and a non-Desarguesian `5`-element pseudo-arc over
+   `GaloisField 3 2` whose projection from `π 0` lies in a Desarguesian spread.
 
 ## Main results
 
-* `PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel`: `E`-linearity from the quadratic
-  `q`-linearized relation for `|F| ≥ 3` and `[E : F] ≥ 2`.
+* `PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel_of_ne`: unconditional `E`-linearity from
+  the quadratic `q`-linearized relation over any finite field extension `E / F` (including
+  `|F| = 2`).
+* `PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel`: specialization to `|F| ≥ 3` and
+  `[E : F] ≥ 2` with nonzero endomorphisms.
 * `PaperLib.Projectivization.exists_isDesarguesianSpread_of_odd_pseudoArc_proj`: Desarguesian
   spread embedding in odd characteristic from a Desarguesian projection and the conic property.
 * `PaperLib.FiniteField.exists_quad_rel_smul_id_galoisField_three_two`,
-  `PaperLib.FiniteField.exists_quad_rel_not_smul_id_char_two`,
+  `PaperLib.FiniteField.exists_quad_rel_smul_id_galoisField_two_two`,
+  `PaperLib.FiniteField.exists_quad_rel_not_smul_id_of_left_zero`,
   `PaperLib.Projectivization.exists_isPseudoArc_proj_conic_galoisField_three_two`,
   `PaperLib.Projectivization.exists_pseudoArc_proj_not_desarguesian_fin_five_galoisField_three_two`:
   concrete positive and sharpness witnesses.
@@ -92,14 +97,14 @@ private lemma natDegree_qPoly_le {E : Type*} [Field E] {q h : ℕ} (hq : 0 < q) 
   have hle : q ^ (i : ℕ) ≤ q ^ (h - 1) := Nat.pow_le_pow_right hq (by omega)
   omega
 
-private lemma eq_C_mul_X_of_natDegree_lt_three_qPoly {E : Type*} [Field E] {q h : ℕ}
-    (hq : 3 ≤ q) (hh : 2 ≤ h) (c : Fin h → E)
-    (hdeg : (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))).natDegree < 3) :
+private lemma eq_C_mul_X_of_natDegree_le_one_qPoly {E : Type*} [Field E] {q h : ℕ}
+    (hq : 2 ≤ q) (hh : 1 ≤ h) (c : Fin h → E)
+    (hdeg : (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))).natDegree ≤ 1) :
     (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))) = C (c ⟨0, by omega⟩) * X := by
   set P : Polynomial E := ∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))
   have hzero : ∀ i : Fin h, i ≠ ⟨0, by omega⟩ → c i = 0 := fun i hi ↦ by
     have hi1 : 1 ≤ (i : ℕ) := Nat.pos_of_ne_zero fun h0 ↦ hi (Fin.ext h0)
-    have hq_le : 3 ≤ q ^ (i : ℕ) := hq.trans (Nat.le_self_pow (by omega) q)
+    have hq_le : 2 ≤ q ^ (i : ℕ) := hq.trans (Nat.le_self_pow (by omega) q)
     rw [← coeff_qPoly_eq (by omega : 1 < q) c i]
     exact coeff_eq_zero_of_natDegree_lt (by change P.natDegree < _; omega)
   simp only [P]
@@ -108,32 +113,36 @@ private lemma eq_C_mul_X_of_natDegree_lt_three_qPoly {E : Type*} [Field E] {q h 
   · intro j _ hj; rw [hzero j hj, map_zero, zero_mul]
   · intro h0; exact False.elim (h0 (Finset.mem_univ _))
 
-private lemma three_le_natDegree_of_one_lt_qPoly {E : Type*} [Field E] {q h : ℕ}
-    (hq : 3 ≤ q) (hh : 2 ≤ h) (c : Fin h → E)
-    (hdeg : 1 < (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))).natDegree) :
-    3 ≤ (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))).natDegree := by
-  by_contra! hlt
-  have hP_eq := eq_C_mul_X_of_natDegree_lt_three_qPoly hq hh c hlt
-  have hdeg1 : (∑ i : Fin h, C (c i) * X ^ (q ^ (i : ℕ))).natDegree ≤ 1 := by
-    rw [hP_eq]; exact (natDegree_C_mul_le _ _).trans (by simp)
-  omega
-
-/-- If two nonzero `F`-linear endomorphisms `f₁, f₂` of a finite extension `E / F`
-(`|F| ≥ 3`, `[E : F] ≥ 2`) satisfy the quadratic relation
-`(r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0` for all `x : E` with
-`r₁, r₂ ≠ 0` and `r₁ ≠ r₂`, then both `f₁` and `f₂` are `E`-scalar multiples of the identity. -/
-theorem eq_smul_id_of_qLinearized_quad_rel
+/-- Unconditional quadratic-relation linearization over any finite field extension `E / F`
+(including `|F| = 2` and `[E : F] = 1`): if `F`-linear endomorphisms `f₁, f₂` satisfy the
+quadratic relation `(r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0` for all `x : E`
+with `r₁ ≠ 0`, `r₂ ≠ 0`, and `r₁ ≠ r₂`, then both `f₁` and `f₂` are `E`-scalar multiples of the
+identity. -/
+theorem eq_smul_id_of_qLinearized_quad_rel_of_ne
     {F E : Type*} [Field F] [Finite F] [Field E] [Finite E] [Algebra F E]
-    (hq : 3 ≤ Nat.card F) (hh2 : 2 ≤ Module.finrank F E)
-    {f₁ f₂ : E →ₗ[F] E} (hf₁ : f₁ ≠ 0) (hf₂ : f₂ ≠ 0)
+    {f₁ f₂ : E →ₗ[F] E}
     {r₁ r₂ : E} (hr₁ : r₁ ≠ 0) (hr₂ : r₂ ≠ 0) (hr : r₁ ≠ r₂)
     (hrel : ∀ x : E, (r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0) :
     ∃ d₁ d₂ : E, (∀ x : E, f₁ x = d₁ * x) ∧ (∀ x : E, f₂ x = d₂ * x) := by
   classical
   have := Fintype.ofFinite F
   have := Fintype.ofFinite E
+  by_cases hf₁ : f₁ = 0
+  · refine ⟨0, 0, fun x ↦ by simp [hf₁], fun x ↦ ?_⟩
+    by_cases hx : x = 0
+    · subst hx; simp
+    · have h0 : r₂ * x * f₂ x = 0 := by simpa [hf₁] using hrel x
+      simpa using (mul_eq_zero.mp h0).resolve_left (mul_ne_zero hr₂ hx)
+  by_cases hf₂ : f₂ = 0
+  · refine ⟨0, 0, fun x ↦ ?_, fun x ↦ by simp [hf₂]⟩
+    by_cases hx : x = 0
+    · subst hx; simp
+    · have h0 : r₁ * x * f₁ x = 0 := by simpa [hf₂] using hrel x
+      simpa using (mul_eq_zero.mp h0).resolve_left (mul_ne_zero hr₁ hx)
   set h := Module.finrank F E
   set q := Nat.card F
+  have hq : 2 ≤ q := Finite.one_lt_card
+  have hh1 : 1 ≤ h := Module.finrank_pos
   let c₁ : Fin h → E := (qLinearizedFinEquiv F E rfl).symm f₁
   let c₂ : Fin h → E := (qLinearizedFinEquiv F E rfl).symm f₂
   let P₁ : Polynomial E := ∑ i : Fin h, C (c₁ i) * X ^ (q ^ (i : ℕ))
@@ -144,136 +153,173 @@ theorem eq_smul_id_of_qLinearized_quad_rel
   have hP₂_eval : ∀ x : E, P₂.eval x = f₂ x := fun x ↦ by
     simp only [P₂, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, c₂]
     exact qLinearizedFinEquiv_symm_eval rfl f₂ x
-  have hP_ne_of : ∀ (f : E →ₗ[F] E), f ≠ 0 →
-      (∑ i : Fin h, C ((qLinearizedFinEquiv F E rfl).symm f i) * X ^ (q ^ (i : ℕ))) ≠ 0 :=
-    fun f hf h0 ↦ by
-      set c := (qLinearizedFinEquiv F E rfl).symm f
-      have hc_ne : c ≠ 0 :=
-        fun hc0 ↦ hf ((map_eq_zero_iff _ (qLinearizedFinEquiv F E rfl).symm.injective).mp hc0)
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp hc_ne
-      have hcoeff := coeff_qPoly_eq (by omega : 1 < q) c i
-      rw [h0, coeff_zero] at hcoeff
-      exact hi hcoeff.symm
-  have hP₁_ne : P₁ ≠ 0 := hP_ne_of f₁ hf₁
-  have hP₂_ne : P₂ ≠ 0 := hP_ne_of f₂ hf₂
-  have hP₁_deg : P₁.natDegree ≤ q ^ (h - 1) := natDegree_qPoly_le (by omega) (by omega) c₁
-  have hP₂_deg : P₂.natDegree ≤ q ^ (h - 1) := natDegree_qPoly_le (by omega) (by omega) c₂
-  let P : Polynomial E := C (r₂ - r₁) * P₁ * P₂ + C r₁ * X * P₁ - C r₂ * X * P₂
-  have hP_eval : ∀ x : E, P.eval x = 0 := fun x ↦ by
-    simp only [P, eval_sub, eval_add, eval_mul, eval_C, eval_X, hP₁_eval, hP₂_eval]; exact hrel x
-  have hP_zero : P = 0 := by
-    by_contra hPne
-    have hroots : ∀ x : E, x ∈ P.roots :=
-      fun x ↦ (mem_roots hPne).mpr (by rw [IsRoot.def, hP_eval])
-    have hcard_le : Fintype.card E ≤ P.natDegree := by
-      calc Fintype.card E = (Finset.univ : Finset E).card := Finset.card_univ.symm
-        _ ≤ P.roots.toFinset.card :=
-          Finset.card_le_card fun x _ ↦ Multiset.mem_toFinset.mpr (hroots x)
-        _ ≤ P.roots.card := Multiset.toFinset_card_le _
-        _ ≤ P.natDegree := Polynomial.card_roots' _
-    have hdeg1 : (C (r₂ - r₁) * P₁ * P₂).natDegree ≤ 2 * q ^ (h - 1) := by
-      have h1 := natDegree_C_mul_le (r₂ - r₁) P₁
-      have h2 := natDegree_mul_le (p := C (r₂ - r₁) * P₁) (q := P₂)
-      omega
-    have hdeg2 : (C r₁ * X * P₁).natDegree ≤ 1 + q ^ (h - 1) := by
-      have h1 : (C r₁ * X).natDegree ≤ 1 := (natDegree_C_mul_le _ _).trans (by simp)
-      have h2 := natDegree_mul_le (p := C r₁ * X) (q := P₁)
-      omega
-    have hdeg3 : (C r₂ * X * P₂).natDegree ≤ 1 + q ^ (h - 1) := by
-      have h1 : (C r₂ * X).natDegree ≤ 1 := (natDegree_C_mul_le _ _).trans (by simp)
-      have h2 := natDegree_mul_le (p := C r₂ * X) (q := P₂)
-      omega
-    have hq_pow_ge : 3 ≤ q ^ (h - 1) := hq.trans (Nat.le_self_pow (by omega) q)
-    have hP_deg_le : P.natDegree ≤ 2 * q ^ (h - 1) := by
-      have ha : (C (r₂ - r₁) * P₁ * P₂ + C r₁ * X * P₁).natDegree ≤ 2 * q ^ (h - 1) :=
-        (natDegree_add_le _ _).trans (max_le hdeg1 (by omega))
-      exact (natDegree_sub_le _ _).trans (max_le ha (by omega))
-    have hcardE : Fintype.card E = q ^ h := by
-      rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F) (V := E)]
-    have hpow_lt : 2 * q ^ (h - 1) < q ^ h := by
-      have hsplit : q ^ h = q * q ^ (h - 1) := by
-        conv_lhs => rw [show h = (h - 1) + 1 by omega, pow_succ, mul_comm]
-      rw [hsplit]
-      have : 0 < q ^ (h - 1) := by positivity
-      nlinarith
-    omega
-  have hr21 : r₂ - r₁ ≠ 0 := sub_ne_zero.mpr hr.symm
+  have hP₁_deg : P₁.natDegree ≤ q ^ (h - 1) := natDegree_qPoly_le (by omega) hh1 c₁
+  have hP₂_deg : P₂.natDegree ≤ q ^ (h - 1) := natDegree_qPoly_le (by omega) hh1 c₂
   have hdeg_le_one : P₁.natDegree ≤ 1 ∧ P₂.natDegree ≤ 1 := by
-    by_cases h1 : 1 < P₁.natDegree <;> by_cases h2 : 1 < P₂.natDegree
-    · exfalso
-      have hmul_eq : C (r₂ - r₁) * P₁ * P₂ = C r₂ * X * P₂ - C r₁ * X * P₁ := by
-        linear_combination hP_zero
-      have hLHS : (C (r₂ - r₁) * P₁ * P₂).natDegree = P₁.natDegree + P₂.natDegree := by
-        rw [mul_assoc, natDegree_C_mul hr21, natDegree_mul hP₁_ne hP₂_ne]
-      have hRHS1 : (C r₂ * X * P₂).natDegree ≤ 1 + P₂.natDegree :=
-        (natDegree_mul_le (p := C r₂ * X) (q := P₂)).trans
+    by_cases hh2 : 2 ≤ h
+    · have hP_ne_of : ∀ (f : E →ₗ[F] E), f ≠ 0 →
+          (∑ i : Fin h, C ((qLinearizedFinEquiv F E rfl).symm f i) * X ^ (q ^ (i : ℕ))) ≠ 0 :=
+        fun f hf h0 ↦ by
+          set c := (qLinearizedFinEquiv F E rfl).symm f
+          have hc_ne : c ≠ 0 :=
+            fun hc0 ↦ hf ((map_eq_zero_iff _ (qLinearizedFinEquiv F E rfl).symm.injective).mp hc0)
+          obtain ⟨i, hi⟩ := Function.ne_iff.mp hc_ne
+          have hcoeff := coeff_qPoly_eq (by omega : 1 < q) c i
+          rw [h0, coeff_zero] at hcoeff; exact hi hcoeff.symm
+      have hP₁_ne : P₁ ≠ 0 := hP_ne_of f₁ hf₁
+      have hP₂_ne : P₂ ≠ 0 := hP_ne_of f₂ hf₂
+      let P : Polynomial E := C (r₂ - r₁) * P₁ * P₂ + C r₁ * X * P₁ - C r₂ * X * P₂
+      have hP_eval : ∀ x : E, P.eval x = 0 := fun x ↦ by
+        simp only [P, eval_sub, eval_add, eval_mul, eval_C, eval_X, hP₁_eval, hP₂_eval]
+        exact hrel x
+      have hcardE : Fintype.card E = q ^ h := by
+        rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F) (V := E)]
+      have hqh_gt1 : 1 < q ^ h := by
+        have h4 : 4 ≤ q ^ h := calc
+          4 = 2 ^ 2 := by norm_num
+          _ ≤ q ^ 2 := Nat.pow_le_pow_left hq 2
+          _ ≤ q ^ h := Nat.pow_le_pow_right (by omega) hh2
+        omega
+      have hP_deg_le : P.natDegree ≤ q ^ h := by
+        have hdeg1 : (C (r₂ - r₁) * P₁ * P₂).natDegree ≤ 2 * q ^ (h - 1) := by
+          have := natDegree_C_mul_le (r₂ - r₁) P₁
+          have := natDegree_mul_le (p := C (r₂ - r₁) * P₁) (q := P₂); omega
+        have hdeg2 : (C r₁ * X * P₁).natDegree ≤ 1 + q ^ (h - 1) := by
+          have : (C r₁ * X).natDegree ≤ 1 := (natDegree_C_mul_le _ _).trans (by simp)
+          have := natDegree_mul_le (p := C r₁ * X) (q := P₁); omega
+        have hdeg3 : (C r₂ * X * P₂).natDegree ≤ 1 + q ^ (h - 1) := by
+          have : (C r₂ * X).natDegree ≤ 1 := (natDegree_C_mul_le _ _).trans (by simp)
+          have := natDegree_mul_le (p := C r₂ * X) (q := P₂); omega
+        have hq_pow_ge : 2 ≤ q ^ (h - 1) := hq.trans (Nat.le_self_pow (by omega) q)
+        have hP_le2 : P.natDegree ≤ 2 * q ^ (h - 1) := (natDegree_sub_le _ _).trans
+          (max_le ((natDegree_add_le _ _).trans (max_le hdeg1 (by omega))) (by omega))
+        have hsplit : q ^ h = q * q ^ (h - 1) := by
+          conv_lhs => rw [show h = (h - 1) + 1 by omega, pow_succ, mul_comm]
+        have hpow_le : 2 * q ^ (h - 1) ≤ q ^ h := hsplit ▸ Nat.mul_le_mul_right _ hq
+        omega
+      have hP_zero : P = 0 := by
+        set a : E := P.coeff (q ^ h)
+        let Q : Polynomial E := P - C a * (X ^ (q ^ h) - X)
+        have hQ_eval : ∀ x : E, Q.eval x = 0 := fun x ↦ by
+          have hxpow : x ^ (q ^ h) = x := by rw [← hcardE]; exact FiniteField.pow_card x
+          simp only [Q, eval_sub, eval_mul, eval_C, eval_pow, eval_X, hP_eval, hxpow, sub_self,
+            mul_zero]
+        have hQ_zero : Q = 0 := by
+          by_contra hQne
+          have hcard_le : Fintype.card E ≤ Q.natDegree := calc
+            Fintype.card E = (Finset.univ : Finset E).card := Finset.card_univ.symm
+            _ ≤ Q.roots.toFinset.card := Finset.card_le_card fun x _ ↦
+                Multiset.mem_toFinset.mpr ((mem_roots hQne).mpr (by rw [IsRoot.def, hQ_eval]))
+            _ ≤ Q.roots.card := Multiset.toFinset_card_le _
+            _ ≤ Q.natDegree := Polynomial.card_roots' _
+          have hQ_lt : Q.natDegree < q ^ h := by
+            rw [natDegree_lt_iff_degree_lt hQne, degree_lt_iff_coeff_zero]
+            intro n hn
+            simp only [Q, coeff_sub, coeff_C_mul, coeff_X_pow, coeff_X]
+            rcases eq_or_lt_of_le hn with rfl | hlt
+            · simp [a, Nat.ne_of_lt hqh_gt1]
+            · have hP0 : P.coeff n = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+              have h1n : (1 : ℕ) ≠ n := by omega
+              have hnq : n ≠ q ^ h := Nat.ne_of_gt hlt
+              simp [hP0, h1n, hnq]
+          omega
+        have hP_eq : P = C a * (X ^ (q ^ h) - X) := sub_eq_zero.mp hQ_zero
+        have hP₁_c0 : P₁.coeff 0 = 0 := by rw [coeff_zero_eq_eval_zero, hP₁_eval 0, map_zero]
+        have hP₂_c0 : P₂.coeff 0 = 0 := by rw [coeff_zero_eq_eval_zero, hP₂_eval 0, map_zero]
+        have hP_c1 : P.coeff 1 = 0 := by
+          have hmul1 : (P₁ * P₂).coeff 1 = 0 := by
+            rw [coeff_mul]
+            refine Finset.sum_eq_zero fun ab hab ↦ ?_
+            have hsum := Finset.mem_antidiagonal.mp hab
+            rcases Nat.eq_zero_or_pos ab.1 with h0 | hpos
+            · rw [h0, hP₁_c0, zero_mul]
+            · rw [show ab.2 = 0 by omega, hP₂_c0, mul_zero]
+          simp only [P, coeff_sub, coeff_add, mul_assoc, coeff_C_mul, coeff_X_mul, hmul1, hP₁_c0,
+            hP₂_c0, mul_zero, add_zero, sub_zero]
+        have ha_zero : a = 0 := by
+          have hc1 := congrArg (fun p : Polynomial E ↦ p.coeff 1) hP_eq
+          have h1q : (1 : ℕ) ≠ q ^ h := Nat.ne_of_lt hqh_gt1
+          simpa [hP_c1, coeff_X_pow, coeff_X, h1q] using hc1
+        rw [hP_eq, ha_zero, map_zero, zero_mul]
+      have hr21 : r₂ - r₁ ≠ 0 := sub_ne_zero.mpr hr.symm
+      by_cases h1 : 1 < P₁.natDegree <;> by_cases h2 : 1 < P₂.natDegree
+      · exfalso
+        have hmul_eq : C (r₂ - r₁) * P₁ * P₂ = C r₂ * X * P₂ - C r₁ * X * P₁ := by
+          linear_combination hP_zero
+        have hLHS : (C (r₂ - r₁) * P₁ * P₂).natDegree = P₁.natDegree + P₂.natDegree := by
+          rw [mul_assoc, natDegree_C_mul hr21, natDegree_mul hP₁_ne hP₂_ne]
+        have hRHS1 : (C r₂ * X * P₂).natDegree ≤ 1 + P₂.natDegree := (natDegree_mul_le).trans
           (Nat.add_le_add_right ((natDegree_C_mul_le _ _).trans (by simp)) _)
-      have hRHS2 : (C r₁ * X * P₁).natDegree ≤ 1 + P₁.natDegree :=
-        (natDegree_mul_le (p := C r₁ * X) (q := P₁)).trans
+        have hRHS2 : (C r₁ * X * P₁).natDegree ≤ 1 + P₁.natDegree := (natDegree_mul_le).trans
           (Nat.add_le_add_right ((natDegree_C_mul_le _ _).trans (by simp)) _)
-      have hRHS : (C r₂ * X * P₂ - C r₁ * X * P₁).natDegree < P₁.natDegree + P₂.natDegree :=
-        (natDegree_sub_le _ _).trans_lt (max_lt (by omega) (by omega))
-      rw [← hmul_eq, hLHS] at hRHS
-      exact Nat.lt_irrefl _ hRHS
-    · exfalso
-      have hP₂_eq :=
-        eq_C_mul_X_of_natDegree_lt_three_qPoly hq hh2 c₂ (by change P₂.natDegree < 3; omega)
-      change P₂ = _ at hP₂_eq
-      set b := c₂ ⟨0, by omega⟩
-      have hb : b ≠ 0 := fun hb0 ↦ hP₂_ne (by rw [hP₂_eq, hb0, map_zero, zero_mul])
-      have hmulX : X * (C ((r₂ - r₁) * b + r₁) * P₁ - C (r₂ * b) * X) = 0 := by
-        have hid : X * (C ((r₂ - r₁) * b + r₁) * P₁ - C (r₂ * b) * X) =
-            C (r₂ - r₁) * P₁ * (C b * X) + C r₁ * X * P₁ - C r₂ * X * (C b * X) := by
-          simp only [map_add, map_mul]; ring
-        rw [hid, ← hP₂_eq]; exact hP_zero
-      have hlin : C ((r₂ - r₁) * b + r₁) * P₁ = C (r₂ * b) * X :=
-        sub_eq_zero.mp ((mul_eq_zero.mp hmulX).resolve_left X_ne_zero)
-      have hRHS_ne : C (r₂ * b) * X ≠ 0 :=
-        mul_ne_zero (C_ne_zero.mpr (mul_ne_zero hr₂ hb)) X_ne_zero
-      have hcoeff_ne : (r₂ - r₁) * b + r₁ ≠ 0 := fun h0 ↦ by
-        rw [h0, map_zero, zero_mul] at hlin; exact hRHS_ne hlin.symm
-      have hLHS_deg : (C ((r₂ - r₁) * b + r₁) * P₁).natDegree = P₁.natDegree :=
-        natDegree_C_mul hcoeff_ne
-      have hRHS_deg : (C (r₂ * b) * X).natDegree = 1 := by
-        rw [natDegree_C_mul (mul_ne_zero hr₂ hb), natDegree_X]
-      rw [hlin, hRHS_deg] at hLHS_deg
-      have h3 : 3 ≤ P₁.natDegree := three_le_natDegree_of_one_lt_qPoly hq hh2 c₁ h1
-      omega
-    · exfalso
-      have hP₁_eq :=
-        eq_C_mul_X_of_natDegree_lt_three_qPoly hq hh2 c₁ (by change P₁.natDegree < 3; omega)
-      change P₁ = _ at hP₁_eq
-      set a := c₁ ⟨0, by omega⟩
-      have ha : a ≠ 0 := fun ha0 ↦ hP₁_ne (by rw [hP₁_eq, ha0, map_zero, zero_mul])
-      have hmulX : X * (C ((r₂ - r₁) * a - r₂) * P₂ + C (r₁ * a) * X) = 0 := by
-        have hid : X * (C ((r₂ - r₁) * a - r₂) * P₂ + C (r₁ * a) * X) =
-            C (r₂ - r₁) * (C a * X) * P₂ + C r₁ * X * (C a * X) - C r₂ * X * P₂ := by
-          simp only [map_sub, map_mul]; ring
-        rw [hid, ← hP₁_eq]; exact hP_zero
-      have hlin : C ((r₂ - r₁) * a - r₂) * P₂ = C (-(r₁ * a)) * X := by
-        have h0 := (mul_eq_zero.mp hmulX).resolve_left X_ne_zero
-        rw [map_neg]; linear_combination h0
-      have hRHS_ne : C (-(r₁ * a)) * X ≠ 0 :=
-        mul_ne_zero (C_ne_zero.mpr (neg_ne_zero.mpr (mul_ne_zero hr₁ ha))) X_ne_zero
-      have hcoeff_ne : (r₂ - r₁) * a - r₂ ≠ 0 := fun h0 ↦ by
-        rw [h0, map_zero, zero_mul] at hlin; exact hRHS_ne hlin.symm
-      have hLHS_deg : (C ((r₂ - r₁) * a - r₂) * P₂).natDegree = P₂.natDegree :=
-        natDegree_C_mul hcoeff_ne
-      have hRHS_deg : (C (-(r₁ * a)) * X).natDegree = 1 := by
-        rw [natDegree_C_mul (neg_ne_zero.mpr (mul_ne_zero hr₁ ha)), natDegree_X]
-      rw [hlin, hRHS_deg] at hLHS_deg
-      have h3 : 3 ≤ P₂.natDegree := three_le_natDegree_of_one_lt_qPoly hq hh2 c₂ h2
-      omega
-    · exact ⟨Nat.le_of_not_lt h1, Nat.le_of_not_lt h2⟩
-  have hP₁_eq :=
-    eq_C_mul_X_of_natDegree_lt_three_qPoly hq hh2 c₁ (by change P₁.natDegree < 3; omega)
-  have hP₂_eq :=
-    eq_C_mul_X_of_natDegree_lt_three_qPoly hq hh2 c₂ (by change P₂.natDegree < 3; omega)
-  change P₁ = _ at hP₁_eq
-  change P₂ = _ at hP₂_eq
-  refine ⟨c₁ ⟨0, by omega⟩, c₂ ⟨0, by omega⟩, fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [← hP₁_eval x, hP₁_eq, eval_mul, eval_C, eval_X]
-  · rw [← hP₂_eval x, hP₂_eq, eval_mul, eval_C, eval_X]
+        have hRHS : (C r₂ * X * P₂ - C r₁ * X * P₁).natDegree < P₁.natDegree + P₂.natDegree :=
+          (natDegree_sub_le _ _).trans_lt (max_lt (by omega) (by omega))
+        rw [← hmul_eq, hLHS] at hRHS; exact Nat.lt_irrefl _ hRHS
+      · exfalso
+        have hP₂_eq : P₂ = C (c₂ ⟨0, by omega⟩) * X :=
+          eq_C_mul_X_of_natDegree_le_one_qPoly hq hh1 c₂ (Nat.le_of_not_lt h2)
+        set b := c₂ ⟨0, by omega⟩
+        have hb : b ≠ 0 := fun hb0 ↦ hP₂_ne (by rw [hP₂_eq, hb0, map_zero, zero_mul])
+        have hmulX : X * (C ((r₂ - r₁) * b + r₁) * P₁ - C (r₂ * b) * X) = 0 := by
+          have hid : X * (C ((r₂ - r₁) * b + r₁) * P₁ - C (r₂ * b) * X) =
+              C (r₂ - r₁) * P₁ * (C b * X) + C r₁ * X * P₁ - C r₂ * X * (C b * X) := by
+            simp only [map_add, map_mul]; ring
+          rw [hid, ← hP₂_eq]; exact hP_zero
+        have hlin : C ((r₂ - r₁) * b + r₁) * P₁ = C (r₂ * b) * X :=
+          sub_eq_zero.mp ((mul_eq_zero.mp hmulX).resolve_left X_ne_zero)
+        have hcoeff_ne : (r₂ - r₁) * b + r₁ ≠ 0 := fun h0 ↦ by
+          rw [h0, map_zero, zero_mul] at hlin
+          exact mul_ne_zero (C_ne_zero.mpr (mul_ne_zero hr₂ hb)) X_ne_zero hlin.symm
+        have hdeg : P₁.natDegree = 1 := by
+          rw [← natDegree_C_mul hcoeff_ne, hlin, natDegree_C_mul (mul_ne_zero hr₂ hb), natDegree_X]
+        omega
+      · exfalso
+        have hP₁_eq : P₁ = C (c₁ ⟨0, by omega⟩) * X :=
+          eq_C_mul_X_of_natDegree_le_one_qPoly hq hh1 c₁ (Nat.le_of_not_lt h1)
+        set a := c₁ ⟨0, by omega⟩
+        have ha : a ≠ 0 := fun ha0 ↦ hP₁_ne (by rw [hP₁_eq, ha0, map_zero, zero_mul])
+        have hmulX : X * (C ((r₂ - r₁) * a - r₂) * P₂ + C (r₁ * a) * X) = 0 := by
+          have hid : X * (C ((r₂ - r₁) * a - r₂) * P₂ + C (r₁ * a) * X) =
+              C (r₂ - r₁) * (C a * X) * P₂ + C r₁ * X * (C a * X) - C r₂ * X * P₂ := by
+            simp only [map_sub, map_mul]; ring
+          rw [hid, ← hP₁_eq]; exact hP_zero
+        have hlin : C ((r₂ - r₁) * a - r₂) * P₂ = C (-(r₁ * a)) * X := by
+          have h0 := (mul_eq_zero.mp hmulX).resolve_left X_ne_zero
+          rw [map_neg]; linear_combination h0
+        have hcoeff_ne : (r₂ - r₁) * a - r₂ ≠ 0 := fun h0 ↦ by
+          rw [h0, map_zero, zero_mul] at hlin
+          exact mul_ne_zero (C_ne_zero.mpr (neg_ne_zero.mpr (mul_ne_zero hr₁ ha))) X_ne_zero
+            hlin.symm
+        have hdeg : P₂.natDegree = 1 := by
+          rw [← natDegree_C_mul hcoeff_ne, hlin,
+            natDegree_C_mul (neg_ne_zero.mpr (mul_ne_zero hr₁ ha)), natDegree_X]
+        omega
+      · exact ⟨Nat.le_of_not_lt h1, Nat.le_of_not_lt h2⟩
+    · have hh0 : h - 1 = 0 := by omega
+      rw [hh0, pow_zero] at hP₁_deg hP₂_deg; exact ⟨hP₁_deg, hP₂_deg⟩
+  have hP₁_eq : P₁ = C (c₁ ⟨0, by omega⟩) * X :=
+    eq_C_mul_X_of_natDegree_le_one_qPoly hq hh1 c₁ hdeg_le_one.1
+  have hP₂_eq : P₂ = C (c₂ ⟨0, by omega⟩) * X :=
+    eq_C_mul_X_of_natDegree_le_one_qPoly hq hh1 c₂ hdeg_le_one.2
+  refine ⟨c₁ ⟨0, by omega⟩, c₂ ⟨0, by omega⟩,
+    fun x ↦ by rw [← hP₁_eval x, hP₁_eq, eval_mul, eval_C, eval_X],
+    fun x ↦ by rw [← hP₂_eval x, hP₂_eq, eval_mul, eval_C, eval_X]⟩
+
+/-- If two nonzero `F`-linear endomorphisms `f₁, f₂` of a finite extension `E / F`
+(`|F| ≥ 3`, `[E : F] ≥ 2`) satisfy the quadratic relation
+`(r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0` for all `x : E` with
+`r₁, r₂ ≠ 0` and `r₁ ≠ r₂`, then both `f₁` and `f₂` are `E`-scalar multiples of the identity.
+(See `PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel_of_ne` for the unconditional form
+without cardinality or extension-degree restrictions.) -/
+theorem eq_smul_id_of_qLinearized_quad_rel
+    {F E : Type*} [Field F] [Finite F] [Field E] [Finite E] [Algebra F E]
+    (hq : 3 ≤ Nat.card F) (hh2 : 2 ≤ Module.finrank F E)
+    {f₁ f₂ : E →ₗ[F] E} (hf₁ : f₁ ≠ 0) (hf₂ : f₂ ≠ 0)
+    {r₁ r₂ : E} (hr₁ : r₁ ≠ 0) (hr₂ : r₂ ≠ 0) (hr : r₁ ≠ r₂)
+    (hrel : ∀ x : E, (r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0) :
+    ∃ d₁ d₂ : E, (∀ x : E, f₁ x = d₁ * x) ∧ (∀ x : E, f₂ x = d₂ * x) := by
+  have _ := hq; have _ := hh2; have _ := hf₁; have _ := hf₂
+  exact eq_smul_id_of_qLinearized_quad_rel_of_ne hr₁ hr₂ hr hrel
 
 end QLinearizedQuadRel
 
@@ -619,48 +665,104 @@ theorem exists_quad_rel_smul_id_galoisField_three_two :
       simpa [f₂, Algebra.coe_lmul_eq_mul, mul_apply'] using (he₂ 1).symm
     exact he ▸ hd₂1
 
-/-- Concrete negative sharpness witness over `ZMod 2` / `GaloisField 2 2`: when `r₁ = r₂ = 1`
-in characteristic `2`, the Frobenius endomorphism `x ↦ x^2` satisfies the quadratic
-relation `(r₂ - r₁) * f x * f x + r₁ * x * f x - r₂ * x * f x = 0` (`x * x^2 + x * x^2 = 0`)
-yet fails to be `E`-linear. -/
-theorem exists_quad_rel_not_smul_id_char_two :
-    ∃ (f : GaloisField 2 2 →ₗ[ZMod 2] GaloisField 2 2) (r₁ r₂ : GaloisField 2 2),
-      f ≠ 0 ∧ r₁ ≠ 0 ∧ r₂ ≠ 0 ∧
+/-- Concrete positive witness in characteristic `2` over `GaloisField 2 2` / `ZMod 2`:
+with `r₁ = 1`, `r₂ = ω` (`ω ∉ 𝔽₂`), `f₁(x) = ω * x`, and `f₂(x) = ω ^ 2 * x`, all hypotheses
+and non-prime-field scalar conclusions of
+`PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel_of_ne` hold at `|F| = 2`. -/
+theorem exists_quad_rel_smul_id_galoisField_two_two :
+    ∃ (r₁ r₂ : GaloisField 2 2) (f₁ f₂ : GaloisField 2 2 →ₗ[ZMod 2] GaloisField 2 2),
+      r₁ ≠ 0 ∧ r₂ ≠ 0 ∧ r₁ ≠ r₂ ∧ f₁ ≠ 0 ∧ f₂ ≠ 0 ∧
       (∀ x : GaloisField 2 2,
-        (r₂ - r₁) * f x * f x + r₁ * x * f x - r₂ * x * f x = 0) ∧
-      ¬ (∃ d : GaloisField 2 2, ∀ x : GaloisField 2 2, f x = d * x) := by
+        (r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0) ∧
+      (∃ d₁ d₂ : GaloisField 2 2, d₁ ≠ 1 ∧ d₂ ≠ 1 ∧ d₁ ≠ d₂ ∧
+        (∀ x, f₁ x = d₁ * x) ∧ (∀ x, f₂ x = d₂ * x)) := by
   classical
-  have := Fintype.ofFinite (GaloisField 2 2)
-  let f : GaloisField 2 2 →ₗ[ZMod 2] GaloisField 2 2 :=
-    (frobeniusAlgHom (ZMod 2) (GaloisField 2 2)).toLinearMap
-  have hf_app : ∀ x : GaloisField 2 2, f x = x ^ 2 := fun x ↦ by
-    change frobeniusAlgHom (ZMod 2) (GaloisField 2 2) x = _
-    rw [coe_frobeniusAlgHom, ZMod.card 2]
-  have hf_ne : f ≠ 0 := fun h0 ↦ by
-    have h1 : (1 : GaloisField 2 2) = 0 := by simpa [hf_app] using DFunLike.congr_fun h0 1
-    exact one_ne_zero h1
-  refine ⟨f, (1 : GaloisField 2 2), (1 : GaloisField 2 2), hf_ne, one_ne_zero, one_ne_zero,
-    fun x ↦ by ring, ?_⟩
-  rintro ⟨d, hd⟩
-  have hd1 : d = 1 := by simpa [hf_app] using (hd 1).symm
-  have hsq : ∀ x : GaloisField 2 2, x ^ 2 = x := fun x ↦ by simpa [hf_app, hd1] using hd x
-  let P : Polynomial (GaloisField 2 2) := X ^ 2 - X
-  have hP_ne : P ≠ 0 := fun h0 ↦ by
-    have h2 := congrArg (fun p : Polynomial (GaloisField 2 2) ↦ p.coeff 2) h0
-    simp [P, coeff_X] at h2
-  have hroots : ∀ x : GaloisField 2 2, x ∈ P.roots :=
-    fun x ↦ (mem_roots hP_ne).mpr (by simp [P, IsRoot.def, hsq x])
-  have hcard : Fintype.card (GaloisField 2 2) ≤ P.natDegree := by
-    calc Fintype.card (GaloisField 2 2) = (Finset.univ : Finset (GaloisField 2 2)).card :=
-          Finset.card_univ.symm
-      _ ≤ P.roots.toFinset.card :=
-        Finset.card_le_card fun x _ ↦ Multiset.mem_toFinset.mpr (hroots x)
+  let F := ZMod 2; let E := GaloisField 2 2
+  have := Fintype.ofFinite E
+  have hcardF : Nat.card F = 2 := Nat.card_zmod 2
+  have hcardE : Nat.card E = 4 := GaloisField.card 2 2 (by decide)
+  have h2E : (2 : E) = 0 := by
+    simpa only [map_ofNat, map_zero] using congrArg (algebraMap F E) (by decide : (2 : F) = 0)
+  obtain ⟨ω, hω⟩ : ∃ ω : E, ω ∉ Set.range (algebraMap F E) := by
+    by_contra! hsurj
+    have hbij := Nat.card_congr (Equiv.ofBijective (algebraMap F E) ⟨RingHom.injective _, hsurj⟩)
+    rw [hcardF, hcardE] at hbij; omega
+  have hω0 : ω ≠ 0 := fun h ↦ hω ⟨0, by simp [h]⟩
+  have hω1 : ω ≠ 1 := fun h ↦ hω ⟨1, by simp [h]⟩
+  have hω3 : ω ^ 3 = 1 := by
+    have hfin : Fintype.card E = 4 := by rw [← Nat.card_eq_fintype_card, hcardE]
+    simpa [hfin] using pow_card_sub_one_eq_one ω hω0
+  have hω2_ne1 : ω ^ 2 ≠ 1 := fun h ↦ hω1 (by calc ω = ω ^ 2 * ω := by rw [h, one_mul]
+    _ = ω ^ 3 := by ring
+    _ = 1 := hω3)
+  have hω_ne_sq : ω ≠ ω ^ 2 := fun h ↦ hω1 (mul_left_cancel₀ hω0 (by
+    rw [← pow_two, ← h, mul_one]))
+  let f₁ : E →ₗ[F] E := Algebra.lmul F E ω
+  let f₂ : E →ₗ[F] E := Algebra.lmul F E (ω ^ 2)
+  have hf₁ : f₁ ≠ 0 := fun h ↦
+    hω0 (by simpa [f₁, Algebra.coe_lmul_eq_mul, mul_apply'] using DFunLike.congr_fun h 1)
+  have hf₂ : f₂ ≠ 0 := fun h ↦
+    pow_ne_zero 2 hω0
+      (by simpa [f₂, Algebra.coe_lmul_eq_mul, mul_apply'] using DFunLike.congr_fun h 1)
+  have hrel : ∀ x : E, (ω - 1) * f₁ x * f₂ x + 1 * x * f₁ x - ω * x * f₂ x = 0 := fun x ↦ by
+    simp only [f₁, f₂, Algebra.coe_lmul_eq_mul, mul_apply']
+    have hid : (ω - 1) * (ω * x) * (ω ^ 2 * x) + 1 * x * (ω * x) - ω * x * (ω ^ 2 * x) =
+        (ω * (ω ^ 3 - 1) + 2 * (ω - ω ^ 3)) * (x * x) := by ring
+    rw [hid, hω3, h2E]; ring
+  obtain ⟨e₁, e₂, he₁, he₂⟩ :=
+    eq_smul_id_of_qLinearized_quad_rel_of_ne (one_ne_zero : (1 : E) ≠ 0) hω0 hω1.symm hrel
+  have he₁_eq : e₁ = ω := by
+    simpa [f₁, Algebra.coe_lmul_eq_mul, mul_apply'] using (he₁ 1).symm
+  have he₂_eq : e₂ = ω ^ 2 := by
+    simpa [f₂, Algebra.coe_lmul_eq_mul, mul_apply'] using (he₂ 1).symm
+  exact ⟨1, ω, f₁, f₂, one_ne_zero, hω0, hω1.symm, hf₁, hf₂, hrel,
+    e₁, e₂, he₁_eq ▸ hω1, he₂_eq ▸ hω2_ne1, he₁_eq ▸ he₂_eq ▸ hω_ne_sq, he₁, he₂⟩
+
+/-- Concrete sharpness witness for the hypothesis `r₁ ≠ 0` in
+`PaperLib.FiniteField.eq_smul_id_of_qLinearized_quad_rel_of_ne`: over `ZMod 3` / `GaloisField 3 2`,
+taking `r₁ = 0`, `r₂ = 1`, `f₁ = id`, and `f₂(x) = x ^ 3` satisfies `r₂ ≠ 0`, `r₁ ≠ r₂`,
+`f₁ ≠ 0`, `f₂ ≠ 0`, `f₁ ≠ f₂`, and
+`(r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0` for all `x` (with nonzero quadratic
+coefficient `r₂ - r₁ = 1`), yet `f₂` is not an `E`-scalar multiple of the identity. -/
+theorem exists_quad_rel_not_smul_id_of_left_zero :
+    ∃ (r₁ r₂ : GaloisField 3 2) (f₁ f₂ : GaloisField 3 2 →ₗ[ZMod 3] GaloisField 3 2),
+      r₁ = 0 ∧ r₂ ≠ 0 ∧ r₁ ≠ r₂ ∧ f₁ ≠ 0 ∧ f₂ ≠ 0 ∧ f₁ ≠ f₂ ∧
+      (∀ x : GaloisField 3 2,
+        (r₂ - r₁) * f₁ x * f₂ x + r₁ * x * f₁ x - r₂ * x * f₂ x = 0) ∧
+      ¬ (∃ d : GaloisField 3 2, ∀ x : GaloisField 3 2, f₂ x = d * x) := by
+  classical
+  have := Fintype.ofFinite (GaloisField 3 2)
+  let f₁ : GaloisField 3 2 →ₗ[ZMod 3] GaloisField 3 2 := LinearMap.id
+  let f₂ : GaloisField 3 2 →ₗ[ZMod 3] GaloisField 3 2 :=
+    (frobeniusAlgHom (ZMod 3) (GaloisField 3 2)).toLinearMap
+  have hf₂_app : ∀ x : GaloisField 3 2, f₂ x = x ^ 3 := fun x ↦ by
+    change frobeniusAlgHom (ZMod 3) (GaloisField 3 2) x = _; rw [coe_frobeniusAlgHom, ZMod.card 3]
+  have hf₁_ne : f₁ ≠ 0 := fun h0 ↦
+    one_ne_zero (by simpa [f₁] using DFunLike.congr_fun h0 1 : (1 : GaloisField 3 2) = 0)
+  have hf₂_ne : f₂ ≠ 0 := fun h0 ↦
+    one_ne_zero (by simpa [hf₂_app] using DFunLike.congr_fun h0 1 : (1 : GaloisField 3 2) = 0)
+  have hnot : ¬ (∃ d : GaloisField 3 2, ∀ x : GaloisField 3 2, f₂ x = d * x) := by
+    rintro ⟨d, hd⟩
+    have hd1 : d = 1 := by simpa [hf₂_app] using (hd 1).symm
+    have hcube : ∀ x : GaloisField 3 2, x ^ 3 = x := fun x ↦ by simpa [hf₂_app, hd1] using hd x
+    let P : Polynomial (GaloisField 3 2) := X ^ 3 - X
+    have hP_ne : P ≠ 0 := fun h0 ↦ by
+      have h3 := congrArg (fun p : Polynomial (GaloisField 3 2) ↦ p.coeff 3) h0
+      simp [P, coeff_X] at h3
+    have hcard : Fintype.card (GaloisField 3 2) ≤ P.natDegree := calc
+      Fintype.card (GaloisField 3 2) = (Finset.univ : Finset (GaloisField 3 2)).card :=
+        Finset.card_univ.symm
+      _ ≤ P.roots.toFinset.card := Finset.card_le_card fun x _ ↦
+          Multiset.mem_toFinset.mpr ((mem_roots hP_ne).mpr (by simp [P, IsRoot.def, hcube x]))
       _ ≤ P.roots.card := Multiset.toFinset_card_le _
       _ ≤ P.natDegree := Polynomial.card_roots' _
-  have hdeg : P.natDegree ≤ 2 := (natDegree_sub_le _ _).trans (max_le (by simp) (by simp))
-  have hcard4 : Fintype.card (GaloisField 2 2) = 4 := by
-    rw [← Nat.card_eq_fintype_card, GaloisField.card 2 2 (by decide)]; decide
-  omega
+    have hdeg : P.natDegree ≤ 3 := (natDegree_sub_le _ _).trans (max_le (by simp) (by simp))
+    have hcard9 : Fintype.card (GaloisField 3 2) = 9 := by
+      rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by decide)]; decide
+    omega
+  have hf₁₂ : f₁ ≠ f₂ := fun heq ↦ hnot ⟨1, fun x ↦ by rw [← heq]; simp [f₁]⟩
+  exact ⟨0, 1, f₁, f₂, rfl, one_ne_zero, zero_ne_one, hf₁_ne, hf₂_ne, hf₁₂,
+    fun x ↦ by simp [f₁], hnot⟩
 
 end FiniteField
 
@@ -896,71 +998,35 @@ private lemma gf9WitnessSub_span3 {F E : Type*} [Field F] [Field E] [Algebra F E
         (by
           ext k; fin_cases k
           · simp [t]
-          · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-              smul_eq_mul, mul_zero, mul_one, Matrix.smul_empty, Matrix.add_cons,
-              Matrix.head_cons, zero_add, Matrix.tail_cons, Matrix.empty_add_empty, Fin.mk_one,
+          · simp only [Fin.isValue, Matrix.smul_cons, smul_eq_mul, mul_zero, mul_one,
+              Matrix.add_cons, Matrix.head_cons, zero_add, Matrix.tail_cons, Fin.mk_one,
               Pi.add_apply, Matrix.cons_val_one, Matrix.cons_val_zero]
             dsimp [t]
             have hmul : (1 - i) * x = w 0 - w 1 :=
               mul_inv_cancel_left₀ (sub_ne_zero.mpr hi1.symm) _
             linear_combination -hmul
-          · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-              smul_eq_mul, mul_zero, mul_one, Matrix.smul_empty, Matrix.add_cons,
-              Matrix.head_cons, zero_add, Matrix.tail_cons, Matrix.empty_add_empty,
-              Fin.reduceFinMk, Pi.add_apply, Matrix.cons_val]
-            ring)
+          · simp [t]; ring)
   · obtain rfl | rfl : q = 2 ∨ q = 3 := by omega
     · obtain rfl | rfl : r = 3 ∨ r = 4 := by omega
       · exact hmem_add (hmem_span _ (w 0 - w 2)) (hmem_span _ (w 1 - w 2)) (hmem_span _ (w 2))
           (by ext k; fin_cases k <;> simp)
       · let x := (b⁻¹ * w 2) ^ 3
         exact hmem_add (hmem_span _ (w 0 - x)) (hmem_span _ (w 1 - i * x)) (hπ₄_mem x)
-          (by
-            ext k; fin_cases k
-            · simp
-            · simp
-            · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-                smul_eq_mul, mul_one, mul_zero, Matrix.smul_empty, Matrix.add_cons,
-                Matrix.head_cons, add_zero, Matrix.tail_cons, zero_add, Matrix.empty_add_empty,
-                Fin.reduceFinMk, Pi.add_apply, Matrix.cons_val]
-              dsimp [x]; rw [hσ_cube (b⁻¹ * w 2), mul_inv_cancel_left₀ hb0])
+          (by ext k; fin_cases k <;>
+            [simp; simp; simp [x, hσ_cube (b⁻¹ * w 2), mul_inv_cancel_left₀ hb0]])
     · obtain rfl : r = 4 := by omega
       obtain ⟨x, hx⟩ := hT1_surj (w 2 - w 1)
       have hx' : b * σ x = w 2 - w 1 + i * x := sub_eq_iff_eq_add.mp hx
       let t := w 1 - i * x
       exact hmem_add (hmem_span _ (w 0 - t - x)) (hmem_span _ t) (hπ₄_mem x)
-        (by
-          ext k; fin_cases k
-          · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-              smul_eq_mul, mul_one, mul_zero, Matrix.smul_empty, Matrix.add_cons,
-              Matrix.head_cons, Matrix.tail_cons, zero_add, Matrix.empty_add_empty,
-              Fin.zero_eta, Pi.add_apply, Matrix.cons_val_zero]
-            ring
-          · simp [t]
-          · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-              smul_eq_mul, mul_one, mul_zero, Matrix.smul_empty, Matrix.add_cons,
-              Matrix.head_cons, Matrix.tail_cons, zero_add, Matrix.empty_add_empty,
-              Fin.reduceFinMk, Pi.add_apply, Matrix.cons_val]
-            dsimp [t]; rw [hx']; ring)
+        (by ext k; fin_cases k <;> [(simp [t]; ring); simp [t]; simp [t, hx']])
   · obtain rfl : q = 3 := by omega
     obtain rfl : r = 4 := by omega
     obtain ⟨x, hx⟩ := hT2_surj (w 2 - w 0)
     have hx' : b * σ x = w 2 - w 0 + x := sub_eq_iff_eq_add.mp hx
     let t := w 0 - x
     exact hmem_add (hmem_span _ (w 1 - t - i * x)) (hmem_span _ t) (hπ₄_mem x)
-      (by
-        ext k; fin_cases k
-        · simp [t]
-        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-            smul_eq_mul, mul_zero, mul_one, Matrix.smul_empty, Matrix.add_cons,
-            Matrix.head_cons, zero_add, Matrix.tail_cons, Matrix.empty_add_empty,
-            Fin.mk_one, Pi.add_apply, Matrix.cons_val_one, Matrix.cons_val_zero]
-          ring
-        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.smul_cons,
-            smul_eq_mul, mul_one, mul_zero, Matrix.smul_empty, Matrix.add_cons,
-            Matrix.head_cons, Matrix.tail_cons, zero_add, Matrix.empty_add_empty,
-            Fin.reduceFinMk, Pi.add_apply, Matrix.cons_val]
-          dsimp [t]; rw [hx']; ring)
+      (by ext k; fin_cases k <;> [simp [t]; (simp [t]; ring); simp [t, hx']])
 
 private lemma gf9WitnessSub_isPseudoArc {F E : Type*} [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] (hfin2 : Module.finrank F E = 2) {b i : E} {σ : E →ₗ[F] E}
@@ -975,21 +1041,15 @@ private lemma gf9WitnessSub_isPseudoArc {F E : Type*} [Field F] [Field E] [Algeb
   have hdim_line : ∀ v : Fin 3 → E, v ≠ 0 →
       Module.finrank F ((Submodule.span E {v}).restrictScalars F) = 2 := fun v hv ↦ by
     simpa [hfin2] using hS.isSpread.1.1 _ (mem_stdDesarguesianSpread.mpr ⟨v, hv, rfl⟩)
-  rw [isPseudoArc_iff]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+  have hV_dim : Module.finrank F (Fin 3 → E) = 3 * Module.finrank F E := by
+    rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       smul_eq_mul]
-  · intro k
-    rcases k with ⟨k, hk⟩
-    interval_cases k
-    · change Module.finrank F (gf9WitnessSub b i σ 0) = _
-      exact (hdim_line ![0, 0, 1] (fun h ↦ one_ne_zero (congrFun h 2))).trans hfin2.symm
-    · change Module.finrank F (gf9WitnessSub b i σ 1) = _
-      exact (hdim_line ![1, 0, 0] (fun h ↦ one_ne_zero (congrFun h 0))).trans hfin2.symm
-    · change Module.finrank F (gf9WitnessSub b i σ 2) = _
-      exact (hdim_line ![0, 1, 0] (fun h ↦ one_ne_zero (congrFun h 1))).trans hfin2.symm
-    · change Module.finrank F (gf9WitnessSub b i σ 3) = _
-      exact (hdim_line ![1, 1, 1] (fun h ↦ one_ne_zero (congrFun h 0))).trans hfin2.symm
+  have hdim_all : ∀ k : Fin 5, Module.finrank F (π k) = Module.finrank F E := by
+    rintro ⟨k, hk⟩; interval_cases k
+    · exact (hdim_line ![0, 0, 1] (fun h ↦ one_ne_zero (congrFun h 2))).trans hfin2.symm
+    · exact (hdim_line ![1, 0, 0] (fun h ↦ one_ne_zero (congrFun h 0))).trans hfin2.symm
+    · exact (hdim_line ![0, 1, 0] (fun h ↦ one_ne_zero (congrFun h 1))).trans hfin2.symm
+    · exact (hdim_line ![1, 1, 1] (fun h ↦ one_ne_zero (congrFun h 0))).trans hfin2.symm
     · let φ_lin : E →ₗ[F] gf9WitnessSub b i σ 4 :=
         { toFun := fun x ↦ ⟨![x, i * x, b * σ x], ⟨rfl, rfl⟩⟩
           map_add' := fun x y ↦ Subtype.ext (by ext m; fin_cases m <;> simp [mul_add, map_add])
@@ -1003,65 +1063,35 @@ private lemma gf9WitnessSub_isPseudoArc {F E : Type*} [Field F] [Field E] [Algeb
          fun ⟨v, hv⟩ ↦ ⟨v 0, Subtype.ext (by
            ext m; fin_cases m <;> [rfl; exact hv.1.symm; exact hv.2.symm])⟩⟩
       change Module.finrank F (gf9WitnessSub b i σ 4) = _; rw [← φ.finrank_eq, hfin2]
-  · intro j₁ j₂ heq
-    by_contra hne
-    have hlt_ne : ∀ a b' : Fin 5, a < b' → π a ≠ π b' := by
-      rintro ⟨a, ha⟩ ⟨b', hb'⟩ hab' h
-      have hlt : a < b' := hab'
-      obtain rfl | rfl | rfl | rfl : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 := by omega
-      · obtain rfl | rfl | rfl | rfl : b' = 1 ∨ b' = 2 ∨ b' = 3 ∨ b' = 4 := by omega
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![0, 0, 1] : Fin 3 → E) ∈ π 1 from h ▸ Submodule.subset_span rfl)
-          exact one_ne_zero (α := E) (by simpa using (congrFun hα 2).symm)
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![0, 0, 1] : Fin 3 → E) ∈ π 2 from h ▸ Submodule.subset_span rfl)
-          exact one_ne_zero (α := E) (by simpa using (congrFun hα 2).symm)
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![0, 0, 1] : Fin 3 → E) ∈ π 3 from h ▸ Submodule.subset_span rfl)
-          have h0 : α = 0 := by simpa using congrFun hα 0
-          exact one_ne_zero (α := E) (by simpa [h0] using (congrFun hα 2).symm)
-        · have hm : (![0, 0, 1] : Fin 3 → E) ∈ π 4 := h ▸ Submodule.subset_span rfl
-          exact one_ne_zero (α := E) (by simpa [π, gf9WitnessSub] using hm.2)
-      · obtain rfl | rfl | rfl : b' = 2 ∨ b' = 3 ∨ b' = 4 := by omega
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![1, 0, 0] : Fin 3 → E) ∈ π 2 from h ▸ Submodule.subset_span rfl)
-          exact one_ne_zero (α := E) (by simpa using (congrFun hα 0).symm)
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![1, 0, 0] : Fin 3 → E) ∈ π 3 from h ▸ Submodule.subset_span rfl)
-          have h1 : α = 0 := by simpa using congrFun hα 1
-          exact one_ne_zero (α := E) (by simpa [h1] using (congrFun hα 0).symm)
-        · have hm : (![1, 0, 0] : Fin 3 → E) ∈ π 4 := h ▸ Submodule.subset_span rfl
-          exact hi0 (by simpa [π, gf9WitnessSub] using hm.1.symm)
-      · obtain rfl | rfl : b' = 3 ∨ b' = 4 := by omega
-        · obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-            (show (![0, 1, 0] : Fin 3 → E) ∈ π 3 from h ▸ Submodule.subset_span rfl)
-          have h0 : α = 0 := by simpa using congrFun hα 0
-          exact one_ne_zero (α := E) (by simpa [h0] using (congrFun hα 1).symm)
-        · have hm : (![0, 1, 0] : Fin 3 → E) ∈ π 4 := h ▸ Submodule.subset_span rfl
-          exact one_ne_zero (α := E) (by simpa [π, gf9WitnessSub] using hm.1)
-      · obtain rfl : b' = 4 := by omega
-        have hm : (![1, 1, 1] : Fin 3 → E) ∈ π 4 := h ▸ Submodule.subset_span rfl
-        exact hi1 (by simpa [π, gf9WitnessSub] using hm.1.symm)
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact hlt_ne j₁ j₂ hlt heq
-    · exact hlt_ne j₂ j₁ hgt heq.symm
+  have hspan_perm : ∀ x y z : Fin 5, x ≠ y → x ≠ z → y ≠ z → π x ⊔ π y ⊔ π z = ⊤ := by
+    intro x y z hxy hxz hyz
+    rcases lt_or_gt_of_ne hxy with h1 | h1 <;>
+      rcases lt_or_gt_of_ne hxz with h2 | h2 <;>
+      rcases lt_or_gt_of_ne hyz with h3 | h3
+    · exact gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj x y z h1 h3
+    · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj x z y h2 h3]; ac_rfl
+    · omega
+    · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj z x y h2 h1]; ac_rfl
+    · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj y x z h1 h2]; ac_rfl
+    · omega
+    · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj y z x h3 h2]; ac_rfl
+    · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj z y x h3 h1]; ac_rfl
+  rw [isPseudoArc_iff]
+  refine ⟨hV_dim, hdim_all, ?_, ?_⟩
+  · intro j₁ j₂ heq; by_contra hne
+    have hcard2 : ({j₁, j₂} : Finset (Fin 5)).card < Fintype.card (Fin 5) :=
+      Finset.card_le_two.trans_lt (by decide)
+    obtain ⟨j₃, hj₃⟩ := exists_notMem_finset {j₁, j₂} hcard2
+    rw [Finset.mem_insert, Finset.mem_singleton, not_or] at hj₃
+    have htop : π j₁ ⊔ π j₃ = ⊤ := by
+      have h := hspan_perm j₁ j₂ j₃ hne (Ne.symm hj₃.1) (Ne.symm hj₃.2)
+      rwa [show π j₂ = π j₁ from heq.symm, sup_idem] at h
+    have hsup := Submodule.finrank_sup_add_finrank_inf_eq (π j₁) (π j₃)
+    rw [htop, finrank_top, hV_dim, hdim_all j₁, hdim_all j₃, hfin2] at hsup
+    omega
   · intro s hs
     obtain ⟨a, b', d, hab, had, hbd, hseq⟩ := Finset.card_eq_three.mp hs
-    rw [hseq]
-    have hspan_perm : ∀ x y z : Fin 5, x ≠ y → x ≠ z → y ≠ z → π x ⊔ π y ⊔ π z = ⊤ := by
-      intro x y z hxy hxz hyz
-      rcases lt_or_gt_of_ne hxy with h1 | h1 <;>
-        rcases lt_or_gt_of_ne hxz with h2 | h2 <;>
-        rcases lt_or_gt_of_ne hyz with h3 | h3
-      · exact gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj x y z h1 h3
-      · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj x z y h2 h3]; ac_rfl
-      · omega
-      · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj z x y h2 h1]; ac_rfl
-      · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj y x z h1 h2]; ac_rfl
-      · omega
-      · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj y z x h3 h2]; ac_rfl
-      · rw [← gf9WitnessSub_span3 hb0 hi0 hi1 hσ_cube hT1_surj hT2_surj z y x h3 h1]; ac_rfl
-    rw [Finset.iSup_insert, Finset.iSup_insert, Finset.iSup_singleton, ← sup_assoc]
+    rw [hseq, Finset.iSup_insert, Finset.iSup_insert, Finset.iSup_singleton, ← sup_assoc]
     exact hspan_perm a b' d hab had hbd
 
 private lemma gf9WitnessSub_proj {F E : Type*} [Field F] [Field E] [Algebra F E]
@@ -1397,22 +1427,16 @@ theorem exists_pseudoArc_proj_not_desarguesian_fin_five_galoisField_three_two :
     have h4_ne : b ^ 4 ≠ 1 := fun h4 ↦ by
       have hdvd := orderOf_dvd_iff_pow_eq_one.mpr (Units.ext (by simpa [b] using h4))
       rw [hord] at hdvd; omega
-    have hmul : (b ^ 4 - 1) * (b ^ 4 + 1) = 0 := by
-      calc (b ^ 4 - 1) * (b ^ 4 + 1) = b ^ 8 - 1 := by ring
-        _ = 0 := sub_eq_zero.mpr hb8
+    have hmul : (b ^ 4 - 1) * (b ^ 4 + 1) = 0 := by linear_combination hb8
     exact eq_neg_of_add_eq_zero_left
       ((mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr h4_ne))
-  have hi2 : i ^ 2 = -1 := by
-    calc i ^ 2 = (b ^ 2) ^ 2 := rfl
-      _ = b ^ 4 := by ring
-      _ = -1 := hb4
+  have hi2 : i ^ 2 = -1 := by rw [show i ^ 2 = b ^ 4 by dsimp [i]; ring, hb4]
   have hi0 : i ≠ 0 := pow_ne_zero 2 hb0
   have h2E : (2 : E) ≠ 0 := by
     have h2F : (2 : F) ≠ 0 := by decide
     simpa only [map_ofNat, map_zero] using (RingHom.injective (algebraMap F E)).ne h2F
-  have hi1 : i ≠ 1 := fun h1 ↦ by
-    have hm1 : (-1 : E) = 1 := by rw [← hi2, h1, one_pow]
-    exact h2E (by linear_combination -hm1)
+  have hi1 : i ≠ 1 := fun h1 ↦
+    h2E (by linear_combination -((by rw [← hi2, h1, one_pow]) : (-1 : E) = 1))
   let σ : E →ₗ[F] E := (frobeniusAlgHom F E).toLinearMap
   have hσ_app : ∀ x : E, σ x = x ^ 3 := fun x ↦ by
     change frobeniusAlgHom F E x = _; rw [coe_frobeniusAlgHom, ZMod.card 3]
@@ -1421,44 +1445,31 @@ theorem exists_pseudoArc_proj_not_desarguesian_fin_five_galoisField_three_two :
   have hx8 : ∀ x : E, x ≠ 0 → x ^ 8 = 1 := fun x hx0 ↦ by
     simpa [hcardE] using pow_card_sub_one_eq_one x hx0
   have hσ_cube : ∀ z : E, σ (z ^ 3) = z := fun z ↦ by
-    rw [hσ_app]
-    by_cases hz : z = 0
+    rw [hσ_app]; by_cases hz : z = 0
     · subst hz; simp
-    · calc (z ^ 3) ^ 3 = z * z ^ 8 := by ring
-        _ = z := by rw [hx8 z hz, mul_one]
+    · rw [show (z ^ 3) ^ 3 = z * z ^ 8 by ring, hx8 z hz, mul_one]
   have hT1_inj : Function.Injective (fun z : E ↦ b * σ z - i * z) := by
     let T : E →ₗ[F] E := (Algebra.lmul F E b).comp σ - Algebra.lmul F E i
-    change Function.Injective T
-    rw [injective_iff_map_eq_zero]
+    change Function.Injective T; rw [injective_iff_map_eq_zero]
     intro z hz; by_contra hz0
     have hz1 : b * z ^ 3 = i * z :=
       sub_eq_zero.mp (by simpa [T, hσ_app, Algebra.coe_lmul_eq_mul, mul_apply'] using hz)
-    have hbz2 : b * z ^ 2 = b ^ 2 := mul_right_cancel₀ hz0 (by
-      calc b * z ^ 2 * z = b * z ^ 3 := by ring
-        _ = i * z := hz1
-        _ = b ^ 2 * z := rfl)
+    have hbz2 : b * z ^ 2 = b ^ 2 := mul_right_cancel₀ hz0 (by linear_combination hz1)
     have hz2_eq : z ^ 2 = b := mul_left_cancel₀ hb0 (by simpa [pow_two] using hbz2)
     have hm : (-1 : E) = 1 := by
-      calc (-1 : E) = b ^ 4 := hb4.symm
-        _ = (z ^ 2) ^ 4 := by rw [hz2_eq]
-        _ = z ^ 8 := by ring
-        _ = 1 := hx8 z hz0
+      rw [← hb4, ← hz2_eq, show (z ^ 2) ^ 4 = z ^ 8 by ring, hx8 z hz0]
     exact h2E (by linear_combination -hm)
   have hT2_inj : Function.Injective (fun z : E ↦ b * σ z - z) := by
     let T : E →ₗ[F] E := (Algebra.lmul F E b).comp σ - 1
-    change Function.Injective T
-    rw [injective_iff_map_eq_zero]
+    change Function.Injective T; rw [injective_iff_map_eq_zero]
     intro z hz; by_contra hz0
     have hz1 : b * z ^ 3 = z :=
       sub_eq_zero.mp (by simpa [T, hσ_app, Algebra.coe_lmul_eq_mul, mul_apply'] using hz)
-    have hbz2 : b * z ^ 2 = 1 := mul_right_cancel₀ hz0 (by
-      rw [one_mul]; calc b * z ^ 2 * z = b * z ^ 3 := by ring
-        _ = z := hz1)
+    have hbz2 : b * z ^ 2 = 1 := mul_right_cancel₀ hz0 (by linear_combination hz1)
     have hm : (-1 : E) = 1 := by
-      calc (-1 : E) = (-1 : E) * 1 := by ring
-        _ = b ^ 4 * z ^ 8 := by rw [hb4, hx8 z hz0]
-        _ = (b * z ^ 2) ^ 4 := by ring
-        _ = 1 := by rw [hbz2, one_pow]
+      have h1 : b ^ 4 * z ^ 8 = 1 := by
+        rw [show b ^ 4 * z ^ 8 = (b * z ^ 2) ^ 4 by ring, hbz2, one_pow]
+      rwa [hb4, hx8 z hz0, mul_one] at h1
     exact h2E (by linear_combination -hm)
   have hπ_arc := gf9WitnessSub_isPseudoArc hfin2 hb0 hi0 hi1 hσ_cube
     (Finite.injective_iff_surjective.mp hT1_inj) (Finite.injective_iff_surjective.mp hT2_inj)

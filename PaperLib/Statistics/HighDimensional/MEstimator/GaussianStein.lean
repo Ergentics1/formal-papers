@@ -44,7 +44,7 @@ This file proves:
 * `ProbabilityTheory.integral_mul_le_sqrt_sq_mul_sq`
 * `ProbabilityTheory.integral_abs_le_sqrt_sq_of_memLp`
 * `ProbabilityTheory.sum_sqrt_le_sqrt_card_mul_sum`
-* `ProbabilityTheory.memLp_eval_pi_gaussianReal`
+* `PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal`
 * `ProbabilityTheory.integral_eval_mul_eq_integral_fderiv_pi_gaussianReal`
 -/
 
@@ -176,19 +176,30 @@ theorem integral_opNorm_sq_stdGaussianMatrix_le (n p : ℕ) :
 
 /-! ### 2. Standard Gaussian second-order Stein identity on `Fin n → ℝ` -/
 
-section SecondOrderStein
+end ProbabilityTheory
 
+namespace PaperLib.Statistics.HighDimensional.MEstimator
+
+/-- Coordinate evaluation `x ↦ x a` lies in `L^q` of the product standard Gaussian measure
+for every finite exponent `q ≠ ∞`. -/
 theorem memLp_eval_pi_gaussianReal {ι : Type*} [Fintype ι] (a : ι) (q : ℝ≥0∞)
     (hq : q ≠ (∞ : ℝ≥0∞)) :
     MemLp (fun x : ι → ℝ ↦ x a) q (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
   (memLp_id_gaussianReal' q hq).comp_measurePreserving
     (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) a)
 
+end PaperLib.Statistics.HighDimensional.MEstimator
+
+namespace ProbabilityTheory
+
+section SecondOrderStein
+
 private lemma integrable_eval_mul_of_bdd {ι : Type*} [Fintype ι] (a : ι) {F : (ι → ℝ) → ℝ} {M : ℝ}
     (hFm : AEStronglyMeasurable F (Measure.pi fun _ : ι ↦ γ)) (hFb : ∀ x, |F x| ≤ M) :
     Integrable (fun x : ι → ℝ ↦ x a * F x) (Measure.pi fun _ : ι ↦ γ) := by
   have hx : Integrable (fun x : ι → ℝ ↦ |x a|) (Measure.pi fun _ : ι ↦ γ) :=
-    ((memLp_eval_pi_gaussianReal a 1 ENNReal.one_ne_top).integrable le_rfl).norm
+    ((PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal a 1
+      ENNReal.one_ne_top).integrable le_rfl).norm
   refine (hx.const_mul M).mono' (((continuous_apply a).aestronglyMeasurable).mul hFm)
     (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_eq_abs, abs_mul, mul_comm M]
@@ -199,8 +210,10 @@ private lemma integrable_eval_mul_eval_mul_of_bdd {ι : Type*} [Fintype ι] (a b
     (hFm : AEStronglyMeasurable F (Measure.pi fun _ : ι ↦ γ)) (hFb : ∀ x, |F x| ≤ M) :
     Integrable (fun x : ι → ℝ ↦ x a * (x b * F x)) (Measure.pi fun _ : ι ↦ γ) := by
   have hab : Integrable (fun x : ι → ℝ ↦ |x a * x b|) (Measure.pi fun _ : ι ↦ γ) :=
-    ((memLp_eval_pi_gaussianReal a 2 ENNReal.ofNat_ne_top).integrable_mul
-      (memLp_eval_pi_gaussianReal b 2 ENNReal.ofNat_ne_top)).norm
+    ((PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal a 2
+      ENNReal.ofNat_ne_top).integrable_mul
+      (PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal b 2
+        ENNReal.ofNat_ne_top)).norm
   refine (hab.const_mul M).mono'
     (((continuous_apply a).aestronglyMeasurable).mul
       (((continuous_apply b).aestronglyMeasurable).mul hFm))

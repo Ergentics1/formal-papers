@@ -262,12 +262,12 @@ variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableEq V] [DecidableR
 $\overline{X}_w(G) = \sum_{uv \in E(\overline{G})} w(d_u, d_v)$ for symmetric
 `w : ℕ → ℕ → ℝ`. -/
 def edgeDegreeCoindexSum (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) : ℝ :=
-  Gᶜ.edgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _)
+  Gᶜ.symEdgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _)
 
-/-- Definitional unfolding of `SimpleGraph.edgeDegreeCoindexSum` via `edgeWeightSum`. -/
+/-- Definitional unfolding of `SimpleGraph.edgeDegreeCoindexSum` via `symEdgeWeightSum`. -/
 theorem edgeDegreeCoindexSum_def (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) :
     G.edgeDegreeCoindexSum w hw =
-      Gᶜ.edgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _) := by rfl
+      Gᶜ.symEdgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _) := by rfl
 
 /-- Summation form of `edgeDegreeCoindexSum` over `Gᶜ.edgeFinset`. -/
 theorem edgeDegreeCoindexSum_eq_sum_compl_edgeFinset (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) :

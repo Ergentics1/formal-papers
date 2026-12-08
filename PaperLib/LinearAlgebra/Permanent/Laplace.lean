@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks
+public import CslibFrontier.Foundations.Data.Matrix.Permanent.Relay
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permanent
@@ -17,22 +19,22 @@ This module develops row and column Laplace expansion formulas for `Matrix.perma
 arbitrary commutative semiring, row- and column-linearity (`updateRow` / `updateCol`) identities
 for the permanent, the `2 × 2` permanent formula, and the `3 × 3` symmetric zero-diagonal
 determinant and rank criterion together with non-vacuity and characteristic-two sharpness
-witnesses.
+witnesses. The base identities `Matrix.permanent_succ_row`, `Matrix.permanent_succ_column_zero`,
+`Matrix.permanent_updateRow_add`, and `Matrix.permanent_updateCol_add` are re-exported from
+`CslibFrontier.Foundations.Data.Matrix.Permanent.Relay` and
+`CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks`.
 
 ## Main declarations
 
-* `Matrix.permanent_fin_succ_row_zero`, `Matrix.permanent_succ_row`,
-  `Matrix.permanent_succ_row_last`: row Laplace expansion for `Matrix.permanent` along row `0`,
-  an arbitrary row `i`, and row `Fin.last n`.
-* `Matrix.permanent_succ_column_zero`, `Matrix.permanent_succ_column_laplace`,
-  `Matrix.permanent_succ_column_last`: column Laplace expansion for `Matrix.permanent` along
-  column `0`, an arbitrary column `j`, and column `Fin.last n`.
-* `Matrix.permanent_updateRow_add`, `Matrix.permanent_updateCol_add`,
-  `Matrix.permanent_updateRow_zero`, `Matrix.permanent_updateCol_zero`,
+* `Matrix.permanent_fin_succ_row_zero`, `Matrix.permanent_succ_row_last`: row Laplace expansion
+  for `Matrix.permanent` along row `0` and row `Fin.last n`.
+* `Matrix.permanent_succ_column_laplace`, `Matrix.permanent_succ_column_last`: column Laplace
+  expansion for `Matrix.permanent` along an arbitrary column `j` and column `Fin.last n`.
+* `Matrix.permanent_updateRow_zero`, `Matrix.permanent_updateCol_zero`,
   `Matrix.permanent_updateRow_eq_sum_single`, `Matrix.permanent_updateCol_eq_sum_single`,
   `Matrix.permanent_updateRow_single_eq_sum_filter`, `Matrix.permanent_eq_sum_erase_row`,
-  `Matrix.permanent_eq_sum_erase_col`: additivity, zero annihilation, and `Pi.single` /
-  `Finset.univ.erase` Laplace expansion of `Matrix.permanent` over arbitrary finite index types.
+  `Matrix.permanent_eq_sum_erase_col`: zero annihilation and `Pi.single` / `Finset.univ.erase`
+  Laplace expansion of `Matrix.permanent` over arbitrary finite index types.
 * `Matrix.permanent_updateRow_single`, `Matrix.permanent_updateRow_fin_succ`,
   `Matrix.permanent_updateCol_single`, `Matrix.permanent_updateCol_fin_succ`: single-entry and
   `Fin (n + 1)` row/column-replacement formulas for `Matrix.permanent`.
@@ -62,79 +64,6 @@ private lemma permanent_eq_sum_row {n : Type*} [DecidableEq n] [Fintype n] (A : 
   rw [← permanent_transpose, permanent]
   rfl
 
-private def insertAtPerm {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm (Fin n)) :
-    Equiv.Perm (Fin (n + 1)) :=
-  (finSuccEquiv' i).trans (τ.optionCongr.trans (finSuccEquiv' j).symm)
-
-private def removeAtPerm {n : ℕ} (i j : Fin (n + 1)) (σ : Equiv.Perm (Fin (n + 1))) :
-    Equiv.Perm (Fin n) :=
-  Equiv.removeNone ((finSuccEquiv' i).symm.trans (σ.trans (finSuccEquiv' j)))
-
-private lemma insertAtPerm_self {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm (Fin n)) :
-    insertAtPerm i j τ i = j := by
-  simp [insertAtPerm]
-
-private lemma insertAtPerm_succAbove {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm (Fin n))
-    (r : Fin n) :
-    insertAtPerm i j τ (i.succAbove r) = j.succAbove (τ r) := by
-  simp [insertAtPerm]
-
-private lemma removeAtPerm_insertAtPerm {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm (Fin n)) :
-    removeAtPerm i j (insertAtPerm i j τ) = τ := by
-  ext r
-  have hsome :
-      ((finSuccEquiv' i).symm.trans ((insertAtPerm i j τ).trans (finSuccEquiv' j))) (some r) =
-        some (τ r) := by
-    simp [insertAtPerm]
-  exact congrArg Fin.val (Option.some_injective (Fin n)
-    ((Equiv.removeNone_some _ ⟨τ r, hsome⟩).trans hsome))
-
-private lemma insertAtPerm_removeAtPerm {n : ℕ} (i j : Fin (n + 1))
-    {σ : Equiv.Perm (Fin (n + 1))} (hσ : σ i = j) :
-    insertAtPerm i j (removeAtPerm i j σ) = σ := by
-  ext x
-  rcases hx : finSuccEquiv' i x with _ | r
-  · have hxi : x = i := (finSuccEquiv'_eq_none.mp hx).symm
-    subst hxi
-    simp [insertAtPerm, hσ]
-  · have hxr : x = i.succAbove r := finSuccEquiv'_eq_some.mp hx
-    have hne : σ x ≠ j := fun heq ↦
-      i.succAbove_ne r (hxr.symm.trans (σ.injective (heq.trans hσ.symm)))
-    obtain ⟨s, hs⟩ := Fin.exists_succAbove_eq hne
-    have hsome : ((finSuccEquiv' i).symm.trans (σ.trans (finSuccEquiv' j))) (some r) =
-        some s := by
-      simp [← hxr, ← hs]
-    have hrem : removeAtPerm i j σ r = s :=
-      Option.some_injective _ ((Equiv.removeNone_some _ ⟨s, hsome⟩).trans hsome)
-    simp [insertAtPerm, hxr, hrem, hs]
-
-private def permFinSuccEquiv {n : ℕ} (i : Fin (n + 1)) :
-    Equiv.Perm (Fin (n + 1)) ≃ Fin (n + 1) × Equiv.Perm (Fin n) where
-  toFun σ := (σ i, removeAtPerm i (σ i) σ)
-  invFun p := insertAtPerm i p.1 p.2
-  left_inv σ := insertAtPerm_removeAtPerm i (σ i) rfl
-  right_inv p := by
-    refine Prod.ext (insertAtPerm_self i p.1 p.2) ?_
-    dsimp only
-    rw [insertAtPerm_self]
-    exact removeAtPerm_insertAtPerm i p.1 p.2
-
-/-- Laplace expansion of `Matrix.permanent` along row `i` for an `(n + 1) × (n + 1)` matrix
-over any commutative semiring. -/
-theorem permanent_succ_row {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (i : Fin (n + 1)) :
-    A.permanent =
-      ∑ j : Fin (n + 1), A i j * (A.submatrix i.succAbove j.succAbove).permanent := by
-  rw [permanent_eq_sum_row, ← (permFinSuccEquiv i).symm.sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [permanent_eq_sum_row, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  change ∏ k : Fin (n + 1), A k (insertAtPerm i j τ k) =
-    A i j * ∏ r : Fin n, A (i.succAbove r) (j.succAbove (τ r))
-  rw [Fin.prod_univ_succAbove _ i, insertAtPerm_self]
-  congr 1
-  refine Finset.prod_congr rfl fun r _ ↦ ?_
-  rw [insertAtPerm_succAbove]
-
 /-- Laplace expansion of `Matrix.permanent` along row `0`. -/
 theorem permanent_fin_succ_row_zero {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     A.permanent = ∑ j : Fin (n + 1), A 0 j * (A.submatrix Fin.succ j.succAbove).permanent := by
@@ -156,11 +85,6 @@ theorem permanent_succ_column_laplace {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [transpose_apply, ← permanent_transpose, transpose_submatrix, transpose_transpose]
 
-/-- Laplace expansion of `Matrix.permanent` along column `0`. -/
-theorem permanent_succ_column_zero {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
-    A.permanent = ∑ i : Fin (n + 1), A i 0 * (A.submatrix i.succAbove Fin.succ).permanent := by
-  simpa [Fin.succAbove_zero] using permanent_succ_column_laplace A 0
-
 /-- Laplace expansion of `Matrix.permanent` along the last column `Fin.last n`. -/
 theorem permanent_succ_column_last {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     A.permanent =
@@ -174,32 +98,6 @@ end Laplace
 section UpdateLinearity
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
-
-/-- Additivity of `Matrix.permanent` in the `i`-th row. -/
-theorem permanent_updateRow_add (M : Matrix ι ι R) (i : ι) (u v : ι → R) :
-    (M.updateRow i (u + v)).permanent =
-      (M.updateRow i u).permanent + (M.updateRow i v).permanent := by
-  rw [← permanent_transpose (M.updateRow i (u + v)), ← permanent_transpose (M.updateRow i u),
-    ← permanent_transpose (M.updateRow i v), permanent, permanent, permanent,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-  have hrest : ∀ w : ι → R,
-      (∏ k ∈ Finset.univ.erase i, (M.updateRow i w)ᵀ (σ k) k) =
-        ∏ k ∈ Finset.univ.erase i, M k (σ k) := fun w ↦
-    Finset.prod_congr rfl fun k hk ↦ by
-      simp [transpose_apply, updateRow_ne (Finset.mem_erase.mp hk).1]
-  rw [hrest, hrest, hrest]
-  simp [transpose_apply, updateRow_self, add_mul]
-
-/-- Additivity of `Matrix.permanent` in the `j`-th column. -/
-theorem permanent_updateCol_add (M : Matrix ι ι R) (j : ι) (u v : ι → R) :
-    (M.updateCol j (u + v)).permanent =
-      (M.updateCol j u).permanent + (M.updateCol j v).permanent := by
-  rw [← permanent_transpose, ← updateRow_transpose, permanent_updateRow_add,
-    updateRow_transpose, updateRow_transpose, permanent_transpose, permanent_transpose]
 
 /-- Replacing row `i` with `0` annihilates `Matrix.permanent`. -/
 @[simp]

@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Geometry.Riemannian.BonnetMyers
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.Geometry.Manifold.Riemannian.Circle
 public import TauCeti.Geometry.Manifold.Riemannian.GeometricStructure.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic
@@ -23,30 +22,44 @@ import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
 
 /-!
-# Hamilton's Positive-Ricci 3-Manifold Theorem and the Brendle–Schoen Sphere Theorem
+# Hamilton's Positive-Ricci 3-Manifold Theorem and Curvature Pinching
 
 Canonical curvature pinching predicates (`HasPositiveRicciCurvature`, `IsStrictQuarterPinched`)
 and smooth spherical space forms (`IsSmoothSphericalSpaceForm`) on smooth Riemannian manifolds,
-(under standard Lean axioms) structural consequences, (under standard Lean axioms) base-case
-witnesses
-and hypothesis-sharpness
-counterexamples (`Sⁿ`, `Sⁿ(r)`, `S² × S¹`, `S² × S²`, `ℝ³`), the canonical `megatheorem` pillars
-for Hamilton (1982) and Brendle–Schoen (2009), and their tagged `@[megatheorem_corollary]`
-consequences.
+their structural consequences, base-case witnesses and hypothesis-sharpness counterexamples
+(`Sⁿ`, `Sⁿ(r)`, `S² × S¹`, `S² × S²`, `ℝ³`), a complete Ricci-flow proof of Hamilton's 1982
+positive-Ricci 3-manifold theorem (via `RicciDeTurck` and `FlowExtension`), and its standard
+corollaries for positive Ricci curvature and 3-dimensional strict quarter-pinching.
+
+The general-dimension (`n ≥ 4`) Brendle–Schoen differentiable `1/4`-pinched sphere theorem is not
+formalised in this module, though `IsStrictQuarterPinched` and the sharpness counterexample
+`S² × S²` are stated in general dimension and the 3-dimensional case follows from Hamilton's
+theorem.
 
 ## Main declarations
 
-* Under standard Lean axioms, predicates & structural consequences: `HasPositiveRicciCurvature`,
-  `IsStrictQuarterPinched`, `IsSmoothSphericalSpaceForm`, `exists_isConstantCurvatureTensor`,
-  `exists_hasPositiveScalarCurvature`, `compactSpace`, `hasGeometricStructure_spherical`,
-  `nonempty_diffeomorph_sphere`, `finite_fundamentalGroup`.
-* Base-case (under standard Lean axioms) witnesses & sharpness counterexamples: `Sⁿ`, `S³`, `Sⁿ(r)`,
-  `S³(r)`,
-  `S² × S¹` (sharpness of strict `Ric > 0`), `S² × S²` (sharpness of `dim = 3` and strict
+* Curvature pinching predicates & spherical space-form structural consequences:
+  `HasPositiveRicciCurvature`, `IsStrictQuarterPinched`, `IsSmoothSphericalSpaceForm`,
+  `exists_isConstantCurvatureTensor`, `exists_hasPositiveScalarCurvature`, `compactSpace`,
+  `hasGeometricStructure_spherical`, `nonempty_diffeomorph_sphere`, `finite_fundamentalGroup`.
+* Base-case witnesses & sharpness counterexamples: `Sⁿ`, `S³`, `Sⁿ(r)`, `S³(r)`,
+  `S² × S¹` (sharpness of strict `Ric > 0`), `S² × S²` (sharpness of `dim = 3` and of strict
   `1/4`-pinching via `H²_dR`), and `ℝ³` (sharpness of compactness).
-* Canonical `megatheorem` pillars & `@[megatheorem_corollary]` consequences:
-  `hamilton_positive_ricci_three_manifold`, `brendle_schoen_quarter_pinched_sphere`, and ten
-  tagged corollaries.
+* Hamilton's 1982 Positive-Ricci 3-Manifold Theorem & corollaries:
+  `hamilton_positive_ricci_three_manifold`,
+  `hamilton_positive_ricci_hasGeometricStructure_spherical`,
+  `hamilton_positive_ricci_diffeomorph_sphere_three`,
+  `hamilton_positive_ricci_exists_isConstantCurvatureTensor`,
+  `hamilton_positive_ricci_exists_hasPositiveScalarCurvature`,
+  `hamilton_positive_ricci_finite_fundamentalGroup`.
+* 3-Dimensional strict quarter-pinching corollaries (from Hamilton's theorem):
+  `strict_quarter_pinched_three_manifold`,
+  `strict_quarter_pinched_hasGeometricStructure_spherical`,
+  `strict_quarter_pinched_diffeomorph_sphere_three`,
+  `strict_quarter_pinched_exists_isConstantCurvatureTensor`,
+  `strict_quarter_pinched_exists_hasPositiveScalarCurvature`,
+  `strict_quarter_pinched_finite_fundamentalGroup`,
+  `global_quarter_pinched_diffeomorph_sphere_three`.
 -/
 
 public noncomputable section
@@ -58,7 +71,7 @@ open scoped TauCeti.WithMetric
 
 namespace TauCeti.Manifold
 
-/-! ### 1. standard Lean axioms Curvature Pinching Predicates -/
+/-! ### 1. Curvature Pinching Predicates -/
 
 section CurvaturePredicates
 
@@ -186,7 +199,7 @@ theorem IsStrictQuarterPinched.hasPositiveRicciCurvature
 
 end CurvaturePredicates
 
-/-! ### 2. Smooth Spherical Space Forms and standard Lean axioms Structural Consequences -/
+/-! ### 2. Smooth Spherical Space Forms and Structural Consequences -/
 
 section SmoothSphericalSpaceForm
 
@@ -380,7 +393,7 @@ theorem IsSmoothSphericalSpaceForm.finite_fundamentalGroup
 
 end SmoothSphericalSpaceForm
 
-/-! ### 3. Base-Case (under standard Lean axioms) Witnesses on `Sⁿ` and `Sⁿ(r)` -/
+/-! ### 3. Base-Case Witnesses on `Sⁿ` and `Sⁿ(r)` -/
 
 section BaseCaseWitnesses
 
@@ -522,7 +535,7 @@ theorem isSmoothSphericalSpaceForm_withMetric_sphereRoundMetricOfRadius_three
 
 end BaseCaseWitnesses
 
-/-! ### 4. Hypothesis (under standard Lean axioms)-Sharpness Counterexamples -/
+/-! ### 4. Hypothesis-Sharpness Counterexamples -/
 
 section DimOneCurvature
 
@@ -794,7 +807,7 @@ theorem isEmpty_diffeomorph_sphere_two_prod_sphere_two_sphere_four :
   exact not_subsingleton_iff_nontrivial.mpr hinj.nontrivial
     (deRhamCohomology.equivOfDiffeomorph Φ 2).symm.toEquiv.subsingleton
 
-/-- **Sharpness of `dim = 3` in Hamilton's theorem and strict `1/4`-pinching in Brendle–Schoen:**
+/-- **Sharpness of `dim = 3` in Hamilton's theorem and of strict `1/4`-pinching:**
 `S² × S²` is compact, simply connected, and 4-dimensional with `Ric > 0` and `0 ≤ K ≤ 1`, yet is
 not a smooth 4-dimensional spherical space form since it is not diffeomorphic to `S⁴`. -/
 theorem not_isSmoothSphericalSpaceForm_sphere_two_prod_sphere_two :
@@ -819,7 +832,7 @@ theorem not_isSmoothSphericalSpaceForm_euclideanSpace_three :
 
 end SharpnessCounterexamples
 
-/-! ### 5. Canonical `megatheorem` Pillars -/
+/-! ### 5. Hamilton's Positive-Ricci 3-Manifold Theorem -/
 
 /-- **Hamilton's Positive-Ricci 3-Manifold Theorem** (Hamilton 1982, *J. Differential Geom.*
 17(2), 255–306): every compact, connected, boundaryless, Hausdorff smooth 3-dimensional Riemannian
@@ -839,9 +852,9 @@ theorem hamilton_positive_ricci_three_manifold
       (hasPositiveRicciCurvature_iff.1 hRic)
       exists_short_time_smooth_ricci_flow
 
-/-! ### 6. Tagged `@[megatheorem_corollary]` Consequences -/
+/-! ### 6. Corollaries of Hamilton's Theorem and 3D Quarter-Pinching -/
 
-section MegatheoremCorollaries
+section HamiltonCorollaries
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -871,13 +884,80 @@ theorem hamilton_positive_ricci_exists_isConstantCurvatureTensor
       g.IsConstantCurvatureTensor k :=
   (hamilton_positive_ricci_three_manifold hdim hRic).exists_isConstantCurvatureTensor hk
 
+/-- A closed connected smooth 3-manifold with `Ric > 0` admits a metric of strictly positive scalar
+curvature. -/
+theorem hamilton_positive_ricci_exists_hasPositiveScalarCurvature
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hRic : HasPositiveRicciCurvature I M) :
+    ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+      g.HasPositiveScalarCurvature :=
+  (hamilton_positive_ricci_three_manifold hdim hRic).exists_hasPositiveScalarCurvature (by decide)
+
 /-- A closed connected smooth 3-manifold with `Ric > 0` has finite fundamental group. -/
 theorem hamilton_positive_ricci_finite_fundamentalGroup
     [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hRic : HasPositiveRicciCurvature I M) (x₀ : M) :
     Finite (FundamentalGroup M x₀) :=
   (hamilton_positive_ricci_three_manifold hdim hRic).finite_fundamentalGroup (by decide) x₀
 
-end MegatheoremCorollaries
+/-- **3-Dimensional Differentiable Strict Quarter-Pinched Sphere Theorem** (from Hamilton 1982):
+every compact, connected, boundaryless, Hausdorff smooth 3-dimensional Riemannian manifold that is
+pointwise strictly quarter-pinched is a smooth 3-dimensional spherical space form `S³ / Γ`. -/
+theorem strict_quarter_pinched_three_manifold
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M) :
+    IsSmoothSphericalSpaceForm I M 3 :=
+  hamilton_positive_ricci_three_manifold hdim (hpinch.hasPositiveRicciCurvature (by omega))
+
+/-- A closed connected pointwise strictly quarter-pinched smooth 3-manifold carries a Thurston
+spherical geometry. -/
+theorem strict_quarter_pinched_hasGeometricStructure_spherical
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M) :
+    HasGeometricStructure M .spherical :=
+  (strict_quarter_pinched_three_manifold hdim hpinch).hasGeometricStructure_spherical
+
+/-- A closed simply connected pointwise strictly quarter-pinched smooth 3-manifold is smoothly
+diffeomorphic to `S³`. -/
+theorem strict_quarter_pinched_diffeomorph_sphere_three
+    [SimplyConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M) :
+    Nonempty (M ≃ₘ^∞⟮I, 𝓡 3⟯ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
+  (strict_quarter_pinched_three_manifold hdim hpinch).nonempty_diffeomorph_sphere (by decide)
+
+/-- A closed connected pointwise strictly quarter-pinched smooth 3-manifold admits a smooth metric
+of constant curvature `k > 0`. -/
+theorem strict_quarter_pinched_exists_isConstantCurvatureTensor
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M)
+    {k : ℝ} (hk : 0 < k) :
+    ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+      g.IsConstantCurvatureTensor k :=
+  (strict_quarter_pinched_three_manifold hdim hpinch).exists_isConstantCurvatureTensor hk
+
+/-- A closed connected pointwise strictly quarter-pinched smooth 3-manifold admits a smooth metric
+of strictly positive scalar curvature. -/
+theorem strict_quarter_pinched_exists_hasPositiveScalarCurvature
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M) :
+    ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+      g.HasPositiveScalarCurvature :=
+  (strict_quarter_pinched_three_manifold hdim hpinch).exists_hasPositiveScalarCurvature (by decide)
+
+/-- A closed connected pointwise strictly quarter-pinched smooth 3-manifold has finite fundamental
+group. -/
+theorem strict_quarter_pinched_finite_fundamentalGroup
+    [ConnectedSpace M] (hdim : finrank ℝ E = 3) (hpinch : IsStrictQuarterPinched I M) (x₀ : M) :
+    Finite (FundamentalGroup M x₀) :=
+  (strict_quarter_pinched_three_manifold hdim hpinch).finite_fundamentalGroup (by decide) x₀
+
+/-- A closed simply connected smooth 3-manifold with global sectional curvature bounds
+`κ / 4 < K ≤ κ` (`κ > 0`) is smoothly diffeomorphic to `S³`. -/
+theorem global_quarter_pinched_diffeomorph_sphere_three
+    [SimplyConnectedSpace M] (hdim : finrank ℝ E = 3) {κ : ℝ} (hκ : 0 < κ)
+    (h : ∀ (x : M) (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
+      κ / 4 < (leviCivitaConnection I M).sectionalCurvature
+        (isMetricCompatible_leviCivitaConnection I) x u v ∧
+      (leviCivitaConnection I M).sectionalCurvature
+        (isMetricCompatible_leviCivitaConnection I) x u v ≤ κ) :
+    Nonempty (M ≃ₘ^∞⟮I, 𝓡 3⟯ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
+  strict_quarter_pinched_diffeomorph_sphere_three hdim
+    (isStrictQuarterPinched_of_global_bounds hκ h)
+
+end HamiltonCorollaries
 
 end TauCeti.Manifold
 

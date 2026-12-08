@@ -15,11 +15,11 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 
 /-!
-# Global Adelic Poisson Summation, Adelic Theta Function, and Rapid Decay
+# Global Adelic Poisson Summation and the Adelic Theta Function
 
-This module establishes the global adelic Poisson summation formula and the full theory of the
-global adelic theta function $\Phi_K(f)$ for a number field `K` and any global adelic
-Schwartz–Bruhat function `f : AdelicSchwartz K`:
+This module establishes the global adelic Poisson summation formula and defines the global adelic
+theta function $\Phi_K(f)$ for a number field `K` and any global adelic Schwartz–Bruhat function
+`f : AdelicSchwartz K`:
 
 1. **Global adelic Poisson summation** (`tsum_adelicSchwartz_mul_eq_inv_norm_mul_tsum_fourier`):
    $$\sum_{q \in K} f(g \cdot q) = |g|_K^{-1} \sum_{q \in K} \hat{f}(g^{-1} \cdot q)$$
@@ -31,12 +31,6 @@ Schwartz–Bruhat function `f : AdelicSchwartz K`:
      `adelicThetaClass K f : IdeleClassGroup (𝓞 K) K → ℂ`.
    - **Global theta inversion formula** (`adelicTheta_inversion`, `adelicThetaClass_inversion`):
      $$\Phi_K(f)(g) + f(0) = |g|_K^{-1}\bigl(\Phi_K(\hat{f})(g^{-1}) + \hat{f}(0)\bigr).$$
-   - **Continuity and rapid decay**: `adelicThetaClass K f` is continuous on `C_K`, and for every
-     exponent $N \in \mathbb{N}$ there exists $C \ge 0$ such that
-     $$\|\Phi_K(f)(g)\| \le C \cdot |g|_K^{-N}$$
-     for all $g \in \mathrm{GL}_1(\mathbb{A}_K)$ with $|g|_K \ge 1$ (and by theta inversion,
-     $\|\Phi_K(f)(g)\| \le C \cdot |g|_K^{-1}$ as $|g|_K \to 0$, or even rapid decay
-     $\|\Phi_K(f)(g)\| \le C \cdot |g|_K^N$ when $f(0) = \hat{f}(0) = 0$).
 
 ## Main declarations
 
@@ -48,12 +42,6 @@ Schwartz–Bruhat function `f : AdelicSchwartz K`:
   `NumberField.IdelicZeta.adelicTheta_inversion`,
   `NumberField.IdelicZeta.adelicThetaClass_inversion`: global adelic theta function $\Phi_K(f)$
   on $\mathrm{GL}_1(\mathbb{A}_K)$ and $C_K$, and its inversion identity.
-- `NumberField.IdelicZeta.continuous_adelicTheta`,
-  `NumberField.IdelicZeta.continuous_adelicThetaClass`: continuity on $\mathrm{GL}_1(\mathbb{A}_K)$
-  and $C_K$.
-- `NumberField.IdelicZeta.exists_norm_adelicTheta_le_rpow_neg`,
-  `NumberField.IdelicZeta.exists_norm_adelicTheta_le_rpow_pos_of_vanish`: rapid decay of
-  $\Phi_K(f)$ as $|g|_K \to \infty$, and rapid decay as $|g|_K \to 0$ when $f(0) = \hat{f}(0) = 0$.
 -/
 
 public section

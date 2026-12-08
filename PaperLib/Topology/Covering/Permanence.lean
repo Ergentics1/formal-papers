@@ -46,7 +46,8 @@ non-Hausdorff base.
   `IsCoveringMap.locallyCompactSpace_iff_of_surjective`,
   `IsCoveringMap.weaklyLocallyCompactSpace_of_surjective`, `IsCoveringMap.firstCountableTopology`,
   `IsCoveringMap.firstCountableTopology_of_surjective`,
-  `IsCoveringMap.firstCountableTopology_iff_of_surjective`, `IsCoveringMap.secondCountableTopology`,
+  `IsCoveringMap.firstCountableTopology_iff_of_surjective`,
+  `IsCoveringMap.secondCountableTopology_of_countable_fiber`,
   `IsCoveringMap.secondCountableTopology_of_surjective`,
   `IsCoveringMap.countable_fiber_of_secondCountableTopology`,
   `IsCoveringMap.secondCountableTopology_iff_of_surjective`,
@@ -352,8 +353,8 @@ theorem IsCoveringMap.countable_fiber_of_secondCountableTopology [SecondCountabl
   have _ := (hp x).discreteTopology_fiber; separableSpace_iff_countable.mp inferInstance
 
 /-- A covering map over a second-countable base with countable fibers is second-countable. -/
-theorem IsCoveringMap.secondCountableTopology [SecondCountableTopology X] (hp : IsCoveringMap p)
-    (hcnt : ∀ x, Countable (p ⁻¹' {x})) : SecondCountableTopology E := by
+theorem IsCoveringMap.secondCountableTopology_of_countable_fiber [SecondCountableTopology X]
+    (hp : IsCoveringMap p) (hcnt : ∀ x, Countable (p ⁻¹' {x})) : SecondCountableTopology E := by
   choose hd U hxU hUo hpUo H _ using hp
   obtain ⟨S, hSc, hScov⟩ :=
     TopologicalSpace.countable_cover_nhds fun x ↦ (hUo x).mem_nhds (hxU x)
@@ -376,7 +377,7 @@ theorem IsCoveringMap.secondCountableTopology_iff_of_surjective (hp : IsCovering
     SecondCountableTopology E ↔ SecondCountableTopology X ∧ ∀ x, Countable (p ⁻¹' {x}) :=
   ⟨fun _ ↦ ⟨hp.secondCountableTopology_of_surjective hsurj,
       hp.countable_fiber_of_secondCountableTopology⟩,
-    fun ⟨_, hcnt⟩ ↦ hp.secondCountableTopology hcnt⟩
+    fun ⟨_, hcnt⟩ ↦ hp.secondCountableTopology_of_countable_fiber hcnt⟩
 
 /-- For a finite cover `p : E → X`, `E` is second-countable iff `X` is. -/
 theorem TauCeti.IsFiniteCover.secondCountableTopology_iff (hp : TauCeti.IsFiniteCover p) :
@@ -387,7 +388,7 @@ theorem TauCeti.IsFiniteCover.secondCountableTopology_iff (hp : TauCeti.IsFinite
 /-- Urysohn metrizability lifting for covering maps with countable fibers. -/
 theorem IsCoveringMap.metrizableSpace_of_secondCountable [SecondCountableTopology X] [T3Space X]
     (hp : IsCoveringMap p) (hcnt : ∀ x, Countable (p ⁻¹' {x})) : MetrizableSpace E :=
-  have := hp.secondCountableTopology hcnt; have := hp.t3Space
+  have := hp.secondCountableTopology_of_countable_fiber hcnt; have := hp.t3Space
   metrizableSpace_of_t3_secondCountable E
 
 /-- Separable-metrizable lifting for covering maps with countable fibers. -/
@@ -398,7 +399,7 @@ theorem IsCoveringMap.metrizableSpace_of_separableSpace [SeparableSpace X] [Metr
   have : (uniformity X).IsCountablyGenerated :=
     pseudoMetrizableSpaceUniformity_countably_generated X
   have : SecondCountableTopology X := UniformSpace.secondCountable_of_separable X
-  have : SecondCountableTopology E := hp.secondCountableTopology hcnt
+  have : SecondCountableTopology E := hp.secondCountableTopology_of_countable_fiber hcnt
   exact ⟨inferInstance, hp.metrizableSpace_of_secondCountable hcnt⟩
 
 /-- For a finite cover `p : E → X`, `E` is second-countable and metrizable iff `X` is. -/

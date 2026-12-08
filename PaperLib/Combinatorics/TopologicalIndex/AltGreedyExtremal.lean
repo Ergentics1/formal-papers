@@ -60,8 +60,8 @@ private lemma star_step1 {V : Type*} [Fintype V] [DecidableEq V] {d : List ℕ} 
         ∀ [DecidableRel T'.Adj],
           T'.HasInternalDegSeq d ∧ r ∈ T'.internalNodes ∧ T'.degree r = d.getLast hdne ∧
           (∀ x ∈ T'.internalNodes.erase r, T'.Adj r x) ∧ LeafWeighting T' lw w ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro k
   induction k using Nat.strong_induction_on with | ind k ih =>
   intro T instT hT hcard hdT hr hrdeg hk w hw
@@ -191,8 +191,8 @@ private lemma star_step2 {V : Type*} [Fintype V] [DecidableEq V] {d : List ℕ} 
           (∀ x ∈ T'.internalNodes.erase r, T'.Adj r x) ∧ LeafWeighting T' lw w ∧
           (∀ l₁ ∈ T'.leaves, ∀ l₂ ∈ T'.leaves,
             leafNeighborDeg T' l₁ < leafNeighborDeg T' l₂ → w l₂ ≤ w l₁) ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro m
   induction m using Nat.strong_induction_on with | ind m ih =>
   intro T instT hT hcard hdT hr hrdeg hadj w hw hm
@@ -302,8 +302,8 @@ private lemma star_antitone_edgeWeightSum_eq {V₀ V₂ : Type*} [Fintype V₀] 
       leafNeighborDeg T₂ l₁ < leafNeighborDeg T₂ l₂ → w₂ l₂ ≤ w₂ l₁)
     {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f) :
     ∃ w₀ : V₀ → ℕ, LeafWeighting T₀ lw w₀ ∧
-      T₀.edgeWeightSum (fun a b ↦ f (w₀ a) (w₀ b)) (fun _ _ ↦ hf.symm _ _) =
-        T₂.edgeWeightSum (fun a b ↦ f (w₂ a) (w₂ b)) (fun _ _ ↦ hf.symm _ _) := by
+      T₀.symEdgeWeightSum (fun a b ↦ f (w₀ a) (w₀ b)) (fun _ _ ↦ hf.symm _ _) =
+        T₂.symEdgeWeightSum (fun a b ↦ f (w₂ a) (w₂ b)) (fun _ _ ↦ hf.symm _ _) := by
   have hc2 := hT₂_tree.hasInternalDegSeq_card_eq (by omega) hT₂_has
   have hc0 := hT₀_tree.hasInternalDegSeq_card_eq (by omega) hT₀_has
   have hcl2 : T₂.leaves.card = lw.card := by
@@ -345,8 +345,8 @@ private lemma star_antitone_edgeWeightSum_eq {V₀ V₂ : Type*} [Fintype V₀] 
       obtain ⟨l₂, hl₂, rfl⟩ := Multiset.mem_map.mp hq'
       exact hanti₂ l₁ hl₁ l₂ hl₂ hlt
   have hsum₀_eq :
-      T₀.edgeWeightSum (fun a b ↦ f (w₀ a) (w₀ b)) (fun _ _ ↦ hf.symm _ _) =
-        T₂.edgeWeightSum (fun a b ↦ f (w₂ a) (w₂ b)) (fun _ _ ↦ hf.symm _ _) := by
+      T₀.symEdgeWeightSum (fun a b ↦ f (w₀ a) (w₀ b)) (fun _ _ ↦ hf.symm _ _) =
+        T₂.symEdgeWeightSum (fun a b ↦ f (w₂ a) (w₂ b)) (fun _ _ ↦ hf.symm _ _) := by
     rw [star_edgeWeightSum_decomp hT₀_tree hcard₀ hr₀_int hadj₀ w₀ hw₀_int f hf.symm,
       star_edgeWeightSum_decomp hT₂_tree hcard₂ hr₂_int hadj₂ w₂ hw₂.1 f hf.symm]
     have hint_eq :
@@ -420,8 +420,8 @@ private lemma altGreedy_star_min {V : Type*} {U : Type} [Fintype V] [Fintype U] 
     {w : V → ℕ} (hw : LeafWeighting T lw w)
     {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f) :
     ∃ w_A : U → ℕ, LeafWeighting A lw w_A ∧
-      A.edgeWeightSum (fun a b ↦ f (w_A a) (w_A b)) (fun _ _ ↦ hf.symm _ _) ≤
-        T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+      A.symEdgeWeightSum (fun a b ↦ f (w_A a) (w_A b)) (fun _ _ ↦ hf.symm _ _) ≤
+        T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   let _ : DecidableEq V := Classical.decEq V
   obtain ⟨e⟩ := heA
   have hcardT : 3 ≤ Fintype.card V := hdT.three_le_card_of_ne_nil hdne
@@ -444,9 +444,9 @@ private lemma altGreedy_star_min {V : Type*} {U : Type} [Fintype V] [Fintype U] 
     (fun _ hx ↦ altGreedyStar_adj_internalNodes (d.getLast hdne) d.dropLast hq2 hx)
     hadj₂ hw₂ hanti₂ hf
   have hwA : LeafWeighting A lw (w₀ ∘ e) := hw₀.comp_iso e
-  have hleA : A.edgeWeightSum (fun a b ↦ f ((w₀ ∘ e) a) ((w₀ ∘ e) b)) (fun _ _ ↦ hf.symm _ _) ≤
-      T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
-    change A.edgeWeightSum (fun a b ↦ f (w₀ (e a)) (w₀ (e b))) (fun _ _ ↦ hf.symm _ _) ≤ _
+  have hleA : A.symEdgeWeightSum (fun a b ↦ f ((w₀ ∘ e) a) ((w₀ ∘ e) b)) (fun _ _ ↦ hf.symm _ _) ≤
+      T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+    change A.symEdgeWeightSum (fun a b ↦ f (w₀ (e a)) (w₀ (e b))) (fun _ _ ↦ hf.symm _ _) ≤ _
     rw [e.edgeWeightSum_eq (fun a b ↦ f (w₀ a) (w₀ b)) (fun _ _ ↦ hf.symm _ _), hsum₀_eq]
     exact hsum₂.trans hsum₁
   exact ⟨w₀ ∘ e, hwA, hleA⟩
@@ -466,8 +466,8 @@ private lemma altGreedyCore_le_edgeWeightSum :
         ∀ {w : V → ℕ}, LeafWeighting T lw w →
         ∀ {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f),
           ∃ w_A : U → ℕ, LeafWeighting A lw w_A ∧
-            A.edgeWeightSum (fun a b ↦ f (w_A a) (w_A b)) (fun _ _ ↦ hf.symm _ _) ≤
-              T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+            A.symEdgeWeightSum (fun a b ↦ f (w_A a) (w_A b)) (fun _ _ ↦ hf.symm _ _) ≤
+              T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro n; induction n using Nat.strong_induction_on with | ind n ih =>
   rintro d rfl hd U V _ _ A _ hA T _ hT hcardV hdT lw hbound w hw f hf
   classical
@@ -538,7 +538,7 @@ private lemma altGreedyCore_le_edgeWeightSum :
       exact hw_G
     refine ⟨w_G ∘ eA, hw_G'.comp_iso eA, ?_⟩
     have heA_sum := eA.edgeWeightSum_eq (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _)
-    change A.edgeWeightSum (fun a b ↦ f (w_G (eA a)) (w_G (eA b))) (fun _ _ ↦ hf.symm _ _) ≤ _
+    change A.symEdgeWeightSum (fun a b ↦ f (w_G (eA a)) (w_G (eA b))) (fun _ _ ↦ hf.symm _ _) ≤ _
     rw [heA_sum, hG_eq]
     linarith
 
@@ -572,7 +572,7 @@ theorem isAltGreedyTree_edgeDegreeSum_le {V W : Type*} [Fintype V] [Fintype W]
         rw [← hw_G.2]; exact Multiset.mem_map.mpr ⟨z, mem_leaves_iff.mpr hz1, rfl⟩
       obtain ⟨_, _, h1⟩ := Multiset.mem_map.mp hmem
       exact h1.symm.trans hz1.symm
-  have hG_sum : G.edgeWeightSum (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _) =
+  have hG_sum : G.symEdgeWeightSum (fun a b ↦ f (w_G a) (w_G b)) (fun _ _ ↦ hf.symm _ _) =
       G.edgeDegreeSum f hf.symm := by
     rw [edgeDegreeSum_def]
     exact G.edgeWeightSum_congr _ _ fun a b _ ↦ by rw [hG_deg a, hG_deg b]

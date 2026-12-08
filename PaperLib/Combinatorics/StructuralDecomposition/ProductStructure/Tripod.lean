@@ -20,11 +20,13 @@ on standard Lean axioms.
 
 ## Main definitions
 
-* `SimpleGraph.IsVerticalPath`: a subset `P : Set V` containing at most one vertex in each BFS
-  layer `{v | G.dist root v = d}` from `root`.
+* `SimpleGraph.IsVerticalPath`: a vertex subset `P : Set V` containing at most one vertex in each
+  BFS layer `{v | G.dist root v = d}` from `root` and connected by walks inside `P` (equivalently,
+  an induced geodesic path or ray in `G` visiting consecutive BFS layers).
 * `SimpleGraph.Tripod`: a triple `path : Fin 3 → Set V` of vertex subsets representing the three
-  branches of a tripod, with `Tripod.vertices`, `Tripod.IsVertical`, `Tripod.PairwiseDisjoint`,
-  `Tripod.Nonempty`, and `Tripod.reorder`.
+  branches of a tripod, with `Tripod.vertices`, `Tripod.IsVertical` (each branch is a vertical path
+  and `τ.vertices` is connected in `G`), `Tripod.PairwiseDisjoint`, `Tripod.Nonempty`, and
+  `Tripod.reorder`.
 * `SimpleGraph.HPartition.hasLayeredWidth_three_of_tripods`: an $H$-partition whose bags are
   contained in vertical tripods has layered width at most `3`.
 * `SimpleGraph.TouchesSet`, `SimpleGraph.MissesSet`: adjacency and non-adjacency between two
@@ -36,26 +38,35 @@ on standard Lean axioms.
 * `SimpleGraph.peelingDist`, `SimpleGraph.peelingLevel`, `SimpleGraph.IsLevelEdge`,
   `SimpleGraph.IsBindingEdge`, `SimpleGraph.IsNextLevelComponent`: shortest-path peeling distance
   from a root vertex set `R : Set W`, level/binding edge classification, and connected components of
-  the next peeling level adjacent to a parent vertex.
+  the next peeling level `H.peelingLevel R (k + 1)`.
 
 ## Main results
 
-* `SimpleGraph.isVerticalPath_iff_ncard_le_one`, `SimpleGraph.isVerticalPath_card_layer_le_one`:
-  equivalent characterizations of vertical paths via `Set.Subsingleton`, `Set.ncard`, and finite
-  `Finset.card` bounds per BFS layer.
+* `SimpleGraph.isVerticalPath_iff_ncard_le_one`, `SimpleGraph.isVerticalPath_card_layer_le_one`,
+  `SimpleGraph.IsVerticalPath.adj_iff_isInterLayer`,
+  `SimpleGraph.IsVerticalPath.exists_path_of_dist_le`,
+  `SimpleGraph.IsVerticalPath.exists_spanning_path_of_finite`,
+  `SimpleGraph.isVerticalPath_of_walk`:
+  characterizations of vertical paths via BFS-layer bounds and induced preconnectivity, layer
+  convexity, exact adjacency characterization, and equivalence with simple geodesic paths in `G`.
 * `SimpleGraph.Tripod.card_layer_le_three`, `SimpleGraph.Tripod.finset_card_layer_le_three`,
+  `SimpleGraph.Tripod.IsVertical.connected_induce`,
   `SimpleGraph.HPartition.hasLayeredWidth_three_of_tripods`: every vertical tripod meets each BFS
-  layer in a finite set of cardinality at most `3`, so tripod partitions have layered width `3`.
+  layer in a finite set of cardinality at most `3`, induces a connected subgraph when nonempty, and
+  yields tripod partitions of layered width `3`.
 * `SimpleGraph.Tripod.isVertical_reorder_iff`,
   `SimpleGraph.Tripod.not_missesSomePath_iff_touchesAllPaths`:
   invariance of tripod verticality under branch permutations and duality between missing a branch
   and touching all branches.
 * `SimpleGraph.isLevelEdge_or_isBindingEdge_of_adj`,
+  `SimpleGraph.exists_parent_of_peelingDist_eq_succ`,
   `SimpleGraph.isNextLevelComponent_iff_exists_connectedComponent`: level/binding dichotomy for
-  edges of a connected graph and characterization of next-level components via induced
-  connected components.
+  edges of a connected graph, parent-vertex binding edges from peeling level `k`, and
+  characterization of next-level components via induced connected components.
 * `SimpleGraph.cycleFourTripod_isVertical`, `SimpleGraph.cycleFourTripod_nonempty`,
-  `SimpleGraph.cycleFourNextLevel_isNextLevelComponent`: concrete non-degenerate witnesses on
+  `SimpleGraph.not_isVerticalPath_cycleFour_pair`,
+  `SimpleGraph.not_isVertical_disconnectedCycleFourTripod`,
+  `SimpleGraph.cycleFourNextLevel_isNextLevelComponent`: concrete positive and negative witnesses on
   `cycleGraph 4`.
 
 ## References
@@ -63,7 +74,7 @@ on standard Lean axioms.
 * V. Dujmović, G. Joret, P. Micek, P. Morin, T. Ueckerdt, and D. R. Wood (2020),
   *Planar graphs have bounded queue-number*, Journal of the ACM 67(4), Article 22.
 * M. A. Bekos, M. Gronemann, and C. N. Raftopoulou (2023),
-  *On the queue number of planar graphs*, Algorithmica 85, 2970–2992.
+  *An improved upper bound on the queue number of planar graphs*, Algorithmica 85(2), 544–562.
 -/
 
 @[expose] public section
@@ -77,57 +88,100 @@ variable {V W : Type*}
 section VerticalPath
 
 /-- A vertex subset `P : Set V` is a *vertical path* in `G` rooted at `root : V` if `P` contains at
-most one vertex in each BFS layer `{v | G.dist root v = d}`. -/
-def IsVerticalPath (G : SimpleGraph V) (root : V) (P : Set V) : Prop :=
-  ∀ ⦃u v : V⦄, u ∈ P → v ∈ P → G.dist root u = G.dist root v → u = v
+most one vertex in each BFS layer `{v | G.dist root v = d}` and any two vertices of `P` are joined
+by a `G`-walk whose support stays in `P` (equivalently, `G.induce P` is preconnected).
+
+Every vertical path is automatically an induced geodesic path (or ray) in `G` visiting consecutive
+BFS layers: two vertices of `P` are adjacent in `G` if and only if their BFS distances from `root`
+differ by `1`, and the BFS layers met by `P` form an interval in `ℕ`. -/
+structure IsVerticalPath (G : SimpleGraph V) (root : V) (P : Set V) : Prop where
+  /-- Two vertices in a vertical path lying in the same BFS layer are equal. -/
+  eq_of_dist_eq : ∀ {u v : V}, u ∈ P → v ∈ P → G.dist root u = G.dist root v → u = v
+  /-- Any two vertices in a vertical path are joined by a `G`-walk whose support stays in `P`. -/
+  connected_in : ∀ ⦃u v : V⦄, u ∈ P → v ∈ P → ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ P
 
 @[simp] theorem isVerticalPath_def (G : SimpleGraph V) (root : V) (P : Set V) :
     G.IsVerticalPath root P ↔
-      ∀ ⦃u v : V⦄, u ∈ P → v ∈ P → G.dist root u = G.dist root v → u = v := Iff.rfl
+      (∀ ⦃u v : V⦄, u ∈ P → v ∈ P → G.dist root u = G.dist root v → u = v) ∧
+        (∀ ⦃u v : V⦄, u ∈ P → v ∈ P → ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ P) :=
+  ⟨fun h ↦ ⟨fun _ _ hu hv hd ↦ h.eq_of_dist_eq hu hv hd, h.connected_in⟩,
+    fun ⟨h1, h2⟩ ↦ ⟨fun hu hv hd ↦ h1 hu hv hd, h2⟩⟩
 
-/-- Two vertices in a vertical path lying in the same BFS layer are equal. -/
-theorem IsVerticalPath.eq_of_dist_eq {G : SimpleGraph V} {root : V} {P : Set V}
-    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P)
-    (hd : G.dist root u = G.dist root v) : u = v := hP hu hv hd
-
-/-- Vertical paths are downward closed under set inclusion. -/
+/-- A connected subset (subpath) of a vertical path is a vertical path. -/
 theorem IsVerticalPath.mono {G : SimpleGraph V} {root : V} {P Q : Set V}
-    (hQ : G.IsVerticalPath root Q) (hPQ : P ⊆ Q) : G.IsVerticalPath root P :=
-  fun _ _ hu hv hd ↦ hQ (hPQ hu) (hPQ hv) hd
+    (hQ : G.IsVerticalPath root Q) (hPQ : P ⊆ Q)
+    (hconn : ∀ ⦃u v : V⦄, u ∈ P → v ∈ P → ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ P) :
+    G.IsVerticalPath root P :=
+  ⟨fun hu hv hd ↦ hQ.eq_of_dist_eq (hPQ hu) (hPQ hv) hd, hconn⟩
 
 /-- The empty set is a vertical path from any root. -/
-theorem isVerticalPath_empty (G : SimpleGraph V) (root : V) : G.IsVerticalPath root ∅ := by
-  intro _ _ hu; exact False.elim hu
+theorem isVerticalPath_empty (G : SimpleGraph V) (root : V) : G.IsVerticalPath root ∅ :=
+  ⟨fun hu ↦ False.elim hu, fun _ _ hu ↦ False.elim hu⟩
 
 /-- Every singleton set is a vertical path from any root. -/
 theorem isVerticalPath_singleton (G : SimpleGraph V) (root x : V) :
-    G.IsVerticalPath root {x} := by rintro u v rfl rfl _; rfl
+    G.IsVerticalPath root {x} := by
+  refine ⟨by rintro u v rfl rfl _; rfl, ?_⟩
+  rintro u v rfl rfl
+  exact ⟨Walk.nil, fun z hz ↦ by simp only [Walk.support_nil, List.mem_singleton] at hz; exact hz⟩
+
+/-- The induced subgraph `G.induce P` of a vertical path `P` is preconnected. -/
+theorem IsVerticalPath.preconnected_induce {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) : (G.induce P).Preconnected := by
+  intro ⟨u, hu⟩ ⟨v, hv⟩
+  rcases hP.connected_in hu hv with ⟨w, hw⟩
+  exact ⟨w.induce P fun z hz ↦ hw z hz⟩
+
+/-- The induced subgraph `G.induce P` of a nonempty vertical path `P` is connected. -/
+theorem IsVerticalPath.connected_induce {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) (hne : P.Nonempty) : (G.induce P).Connected := by
+  have : Nonempty P := hne.to_subtype
+  exact ⟨hP.preconnected_induce⟩
+
+private lemma connected_in_of_preconnected_induce {G : SimpleGraph V} {P : Set V}
+    (hconn : (G.induce P).Preconnected) :
+    ∀ ⦃u v : V⦄, u ∈ P → v ∈ P → ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ P := by
+  intro u v hu hv
+  rcases hconn ⟨u, hu⟩ ⟨v, hv⟩ with ⟨w⟩
+  refine ⟨w.map (SimpleGraph.Embedding.induce P).toHom, fun z hz ↦ ?_⟩
+  change z ∈ (w.map (SimpleGraph.Embedding.induce P).toHom).support at hz
+  rw [Walk.support_map, List.mem_map] at hz
+  rcases hz with ⟨a, _, rfl⟩
+  exact a.2
 
 /-- A set `P` is a vertical path from `root` iff its intersection with every BFS layer is a
-subsingleton. -/
+subsingleton and `G.induce P` is preconnected. -/
 theorem isVerticalPath_iff_subsingleton_inter (G : SimpleGraph V) (root : V) (P : Set V) :
-    G.IsVerticalPath root P ↔ ∀ d : ℕ, (P ∩ {v | G.dist root v = d}).Subsingleton := by
-  refine ⟨fun hP d u hu v hv ↦ hP hu.1 hv.1 (hu.2.trans hv.2.symm), ?_⟩
-  intro h u v hu hv hd; exact h (G.dist root u) ⟨hu, rfl⟩ ⟨hv, hd.symm⟩
+    G.IsVerticalPath root P ↔
+      (∀ d : ℕ, (P ∩ {v | G.dist root v = d}).Subsingleton) ∧ (G.induce P).Preconnected := by
+  refine ⟨fun hP ↦ ⟨fun d u hu v hv ↦ hP.eq_of_dist_eq hu.1 hv.1 (hu.2.trans hv.2.symm),
+    hP.preconnected_induce⟩, ?_⟩
+  rintro ⟨hsub, hconn⟩
+  refine ⟨fun hu hv hd ↦ hsub (G.dist root _) ⟨hu, rfl⟩ ⟨hv, hd.symm⟩,
+    connected_in_of_preconnected_induce hconn⟩
 
 /-- Every BFS layer intersection of a vertical path is finite. -/
 theorem IsVerticalPath.finite_inter_layer {G : SimpleGraph V} {root : V} {P : Set V}
     (hP : G.IsVerticalPath root P) (d : ℕ) : (P ∩ {v | G.dist root v = d}).Finite :=
-  ((isVerticalPath_iff_subsingleton_inter G root P).mp hP d).finite
+  ((isVerticalPath_iff_subsingleton_inter G root P).mp hP).1 d |>.finite
 
 /-- Every BFS layer intersection of a vertical path has cardinality at most `1`. -/
 theorem IsVerticalPath.ncard_inter_layer_le_one {G : SimpleGraph V} {root : V} {P : Set V}
     (hP : G.IsVerticalPath root P) (d : ℕ) : (P ∩ {v | G.dist root v = d}).ncard ≤ 1 := by
   have : Finite (P ∩ {v | G.dist root v = d} : Set V) := (hP.finite_inter_layer d).to_subtype
   exact Set.ncard_le_one_iff_subsingleton.mpr
-    ((isVerticalPath_iff_subsingleton_inter G root P).mp hP d)
+    (((isVerticalPath_iff_subsingleton_inter G root P).mp hP).1 d)
 
-/-- Characterization of `SimpleGraph.IsVerticalPath` via `Set.ncard` on BFS layers. -/
+/-- Characterization of `SimpleGraph.IsVerticalPath` via `Set.ncard` on BFS layers and induced
+preconnectivity. -/
 theorem isVerticalPath_iff_ncard_le_one (G : SimpleGraph V) (root : V) (P : Set V) :
     G.IsVerticalPath root P ↔
-      ∀ d : ℕ, (P ∩ {v | G.dist root v = d}).Finite ∧ (P ∩ {v | G.dist root v = d}).ncard ≤ 1 := by
-  refine ⟨fun hP d ↦ ⟨hP.finite_inter_layer d, hP.ncard_inter_layer_le_one d⟩, fun h ↦ ?_⟩
-  rw [isVerticalPath_iff_subsingleton_inter]; intro d
+      (∀ d : ℕ, (P ∩ {v | G.dist root v = d}).Finite ∧ (P ∩ {v | G.dist root v = d}).ncard ≤ 1) ∧
+        (G.induce P).Preconnected := by
+  refine ⟨fun hP ↦ ⟨fun d ↦ ⟨hP.finite_inter_layer d, hP.ncard_inter_layer_le_one d⟩,
+    hP.preconnected_induce⟩, fun ⟨h, hconn⟩ ↦ ?_⟩
+  rw [isVerticalPath_iff_subsingleton_inter]
+  refine ⟨fun d ↦ ?_, hconn⟩
   have : Finite (P ∩ {v | G.dist root v = d} : Set V) := (h d).1.to_subtype
   exact Set.ncard_le_one_iff_subsingleton.mp (h d).2
 
@@ -136,7 +190,163 @@ theorem isVerticalPath_card_layer_le_one [Fintype V] {G : SimpleGraph V} {root :
     (hP : G.IsVerticalPath root P) [DecidablePred (· ∈ P)] (d : ℕ) :
     (Finset.univ.filter (fun v : V ↦ v ∈ P ∧ G.dist root v = d)).card ≤ 1 := by
   rw [Finset.card_le_one_iff]; intro u v hu hv
-  rw [Finset.mem_filter] at hu hv; exact hP hu.2.1 hv.2.1 (hu.2.2.trans hv.2.2.symm)
+  rw [Finset.mem_filter] at hu hv; exact hP.eq_of_dist_eq hu.2.1 hv.2.1 (hu.2.2.trans hv.2.2.symm)
+
+/-- Every edge between vertices of a vertical path connects consecutive BFS layers. -/
+theorem IsVerticalPath.isInterLayer_of_adj {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P) (hadj : G.Adj u v) :
+    G.IsInterLayer root u v := by
+  rcases G.isIntraLayer_or_isInterLayer_of_adj root hadj with hintra | hinter
+  · exact absurd (hP.eq_of_dist_eq hu hv hintra) (G.ne_of_adj hadj)
+  · exact hinter
+
+private lemma walk_exists_step_of_dist_lt {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {a b : V} (w : G.Walk a b) (hw : ∀ z ∈ w.support, z ∈ P)
+    {d : ℕ} (ha : G.dist root a ≤ d) (hb : d < G.dist root b) :
+    ∃ x ∈ w.support, ∃ y ∈ w.support, G.Adj x y ∧ G.dist root x = d ∧ G.dist root y = d + 1 := by
+  induction w with
+  | nil => omega
+  | @cons u v _ huv q ih =>
+    have hu : u ∈ P := hw u (by simp)
+    have hv : v ∈ P := hw v (by simp)
+    have hq : ∀ z ∈ q.support, z ∈ P := fun z hz ↦ hw z (by simp [hz])
+    by_cases hvd : G.dist root v ≤ d
+    · rcases ih hq hvd hb with ⟨x, hx, y, hy, hxy, hxd, hyd⟩
+      exact ⟨x, by simp [hx], y, by simp [hy], hxy, hxd, hyd⟩
+    · have hinter := hP.isInterLayer_of_adj hu hv huv
+      rw [isInterLayer_def] at hinter
+      exact ⟨u, by simp, v, by simp, huv, by omega, by omega⟩
+
+/-- Layer convexity: the BFS layers met by a vertical path form an interval in `ℕ`. -/
+theorem IsVerticalPath.exists_mem_of_dist_between {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P)
+    {d : ℕ} (h1 : G.dist root u ≤ d) (h2 : d ≤ G.dist root v) :
+    ∃ z ∈ P, G.dist root z = d := by
+  by_cases heq : d = G.dist root v
+  · exact ⟨v, hv, heq.symm⟩
+  · rcases hP.connected_in hu hv with ⟨w, hw⟩
+    rcases walk_exists_step_of_dist_lt hP w hw h1 (by omega) with ⟨x, hx, _, _, _, hxd, _⟩
+    exact ⟨x, hw x hx, hxd⟩
+
+/-- Vertices of a vertical path lying in consecutive BFS layers are adjacent in `G`. -/
+theorem IsVerticalPath.adj_of_dist_succ {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P)
+    (hd : G.dist root u + 1 = G.dist root v) : G.Adj u v := by
+  rcases hP.connected_in hu hv with ⟨w, hw⟩
+  rcases walk_exists_step_of_dist_lt hP w hw le_rfl (by omega) with
+    ⟨x, hx, y, hy, hxy, hxd, hyd⟩
+  have hxu : x = u := hP.eq_of_dist_eq (hw x hx) hu hxd
+  have hyv : y = v := hP.eq_of_dist_eq (hw y hy) hv (hyd.trans hd)
+  exact hxu ▸ hyv ▸ hxy
+
+/-- Exact induced-path adjacency characterization: two vertices of a vertical path are adjacent in
+`G` if and only if their BFS distances from `root` differ by `1`. -/
+theorem IsVerticalPath.adj_iff_isInterLayer {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P) :
+    G.Adj u v ↔ G.IsInterLayer root u v := by
+  refine ⟨hP.isInterLayer_of_adj hu hv, fun h ↦ ?_⟩
+  rcases h with hd | hd
+  · exact hP.adj_of_dist_succ hu hv hd
+  · exact (hP.adj_of_dist_succ hv hu hd).symm
+
+/-- Between any two vertices `u, v` of a vertical path with `G.dist root u ≤ G.dist root v`, there
+is a simple path in `G` staying inside `P` (between their BFS layers) of exact length
+`G.dist root v - G.dist root u`. -/
+theorem IsVerticalPath.exists_path_of_dist_le {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) {u v : V} (hu : u ∈ P) (hv : v ∈ P)
+    (hle : G.dist root u ≤ G.dist root v) :
+    ∃ w : G.Walk u v, w.IsPath ∧ w.length = G.dist root v - G.dist root u ∧
+      (∀ z ∈ w.support, z ∈ P ∧ G.dist root u ≤ G.dist root z ∧ G.dist root z ≤ G.dist root v) := by
+  suffices ∀ k : ℕ, ∀ u ∈ P, G.dist root u ≤ G.dist root v →
+      G.dist root v - G.dist root u = k →
+      ∃ w : G.Walk u v, w.IsPath ∧ w.length = k ∧
+        (∀ z ∈ w.support, z ∈ P ∧ G.dist root u ≤ G.dist root z ∧ G.dist root z ≤ G.dist root v) by
+    exact this (G.dist root v - G.dist root u) u hu hle rfl
+  intro k
+  induction k with
+  | zero =>
+    intro u hu hle hdiff
+    have heq : u = v := hP.eq_of_dist_eq hu hv (by omega)
+    subst heq
+    refine ⟨Walk.nil, Walk.IsPath.nil, rfl, fun z hz ↦ ?_⟩
+    simp only [Walk.support_nil, List.mem_singleton] at hz
+    subst hz
+    exact ⟨hu, le_rfl, le_rfl⟩
+  | succ k ih =>
+    intro u hu hle hdiff
+    rcases hP.exists_mem_of_dist_between hu hv (d := G.dist root u + 1) (by omega) (by omega) with
+      ⟨u', hu', hdu'⟩
+    have hadj : G.Adj u u' := hP.adj_of_dist_succ hu hu' hdu'.symm
+    rcases ih u' hu' (by omega) (by omega) with ⟨w', hw'_path, hw'_len, hw'_supp⟩
+    have hu_not_mem : u ∉ w'.support := fun hmem ↦ by
+      have hge := (hw'_supp u hmem).2.1
+      omega
+    refine ⟨Walk.cons hadj w', Walk.IsPath.cons hw'_path hu_not_mem, by simp [hw'_len], ?_⟩
+    intro z hz
+    simp only [Walk.support_cons, List.mem_cons] at hz
+    rcases hz with rfl | hz
+    · exact ⟨hu, le_rfl, hle⟩
+    · rcases hw'_supp z hz with ⟨hzP, hge, hle'⟩
+      exact ⟨hzP, by omega, hle'⟩
+
+/-- Every BFS-layer interval slice of a vertical path is a vertical path. -/
+theorem IsVerticalPath.inter_Icc {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) (a b : ℕ) :
+    G.IsVerticalPath root (P ∩ {v | a ≤ G.dist root v ∧ G.dist root v ≤ b}) := by
+  refine hP.mono Set.inter_subset_left ?_
+  intro u v hu hv
+  rcases le_total (G.dist root u) (G.dist root v) with hle | hle
+  · rcases hP.exists_path_of_dist_le hu.1 hv.1 hle with ⟨w, _, _, hw⟩
+    refine ⟨w, fun z hz ↦ ?_⟩
+    rcases hw z hz with ⟨hzP, hge, hle'⟩
+    exact ⟨hzP, hu.2.1.trans hge, hle'.trans hv.2.2⟩
+  · rcases hP.exists_path_of_dist_le hv.1 hu.1 hle with ⟨w, _, _, hw⟩
+    refine ⟨w.reverse, fun z hz ↦ ?_⟩
+    rw [Walk.support_reverse, List.mem_reverse] at hz
+    rcases hw z hz with ⟨hzP, hge, hle'⟩
+    exact ⟨hzP, hv.2.1.trans hge, hle'.trans hu.2.2⟩
+
+/-- Every finite nonempty vertical path is literally the vertex set of a simple path in `G` whose
+length equals the difference of BFS distances of its endpoints. -/
+theorem IsVerticalPath.exists_spanning_path_of_finite {G : SimpleGraph V} {root : V} {P : Set V}
+    (hP : G.IsVerticalPath root P) (hfin : P.Finite) (hne : P.Nonempty) :
+    ∃ a ∈ P, ∃ b ∈ P, ∃ p : G.Walk a b,
+      p.IsPath ∧ p.length = G.dist root b - G.dist root a ∧ P = {z | z ∈ p.support} := by
+  have hs_ne : hfin.toFinset.Nonempty := by
+    rcases hne with ⟨x, hx⟩
+    exact ⟨x, hfin.mem_toFinset.mpr hx⟩
+  rcases Finset.exists_min_image hfin.toFinset (G.dist root) hs_ne with ⟨a, ha_mem, ha_min⟩
+  rcases Finset.exists_max_image hfin.toFinset (G.dist root) hs_ne with ⟨b, hb_mem, hb_max⟩
+  have ha : a ∈ P := hfin.mem_toFinset.mp ha_mem
+  have hb : b ∈ P := hfin.mem_toFinset.mp hb_mem
+  have hab : G.dist root a ≤ G.dist root b := ha_min b hb_mem
+  rcases hP.exists_path_of_dist_le ha hb hab with ⟨p, hp_path, hp_len, hp_supp⟩
+  refine ⟨a, ha, b, hb, p, hp_path, hp_len, ?_⟩
+  ext z
+  simp only [Set.mem_ofPred_eq]
+  refine ⟨fun hz ↦ ?_, fun hz ↦ (hp_supp z hz).1⟩
+  have hza : G.dist root a ≤ G.dist root z := ha_min z (hfin.mem_toFinset.mpr hz)
+  have hzb : G.dist root z ≤ G.dist root b := hb_max z (hfin.mem_toFinset.mpr hz)
+  by_cases hzeq : G.dist root z = G.dist root b
+  · have hzb_eq : z = b := hP.eq_of_dist_eq hz hb hzeq
+    exact hzb_eq ▸ p.end_mem_support
+  · rcases walk_exists_step_of_dist_lt hP p (fun x hx ↦ (hp_supp x hx).1) hza (by omega) with
+      ⟨x, hx_supp, _, _, _, hxd, _⟩
+    have hxz : x = z := hP.eq_of_dist_eq (hp_supp x hx_supp).1 hz hxd
+    exact hxz ▸ hx_supp
+
+/-- Conversely, the vertex set of any walk in `G` containing at most one vertex in each BFS layer
+is a vertical path in `G` rooted at `root`. -/
+theorem isVerticalPath_of_walk {G : SimpleGraph V} {root a b : V} (p : G.Walk a b)
+    (hinj : ∀ u ∈ p.support, ∀ v ∈ p.support, G.dist root u = G.dist root v → u = v) :
+    G.IsVerticalPath root {z | z ∈ p.support} := by
+  classical
+  refine ⟨fun hu hv hd ↦ hinj _ hu _ hv hd, fun u v hu hv ↦ ?_⟩
+  refine ⟨(p.takeUntil u hu).reverse.append (p.takeUntil v hv), fun x hx ↦ ?_⟩
+  rcases (Walk.mem_support_append_iff _ _).mp hx with hx1 | hx2
+  · rw [Walk.support_reverse, List.mem_reverse] at hx1
+    exact Walk.support_takeUntil_subset_support p hu hx1
+  · exact Walk.support_takeUntil_subset_support p hv hx2
 
 end VerticalPath
 
@@ -165,13 +375,23 @@ theorem vertices_def (τ : Tripod V) : τ.vertices = ⋃ j : Fin 3, τ.path j :=
 theorem path_subset_vertices (τ : Tripod V) (j : Fin 3) : τ.path j ⊆ τ.vertices :=
   Set.subset_iUnion τ.path j
 
-/-- A tripod `τ` is *vertical* in `G` from `root : V` if each of its three branches is a vertical
-path in `G` rooted at `root`. -/
-def IsVertical (G : SimpleGraph V) (root : V) (τ : Tripod V) : Prop :=
-  ∀ j : Fin 3, G.IsVerticalPath root (τ.path j)
+/-- A tripod `τ` is *vertical* (valid) in `G` from `root : V` if each of its three branches is a
+vertical path in `G` rooted at `root` and its total vertex set `τ.vertices` is connected in `G`
+(any two vertices of `τ.vertices` are joined by a `G`-walk whose support stays in `τ.vertices`). -/
+structure IsVertical (G : SimpleGraph V) (root : V) (τ : Tripod V) : Prop where
+  /-- Each of the three branches is a vertical path in `G` rooted at `root`. -/
+  branch_vertical : ∀ j : Fin 3, G.IsVerticalPath root (τ.path j)
+  /-- Any two vertices of `τ.vertices` are joined by a `G`-walk staying in `τ.vertices`. -/
+  connected_in :
+    ∀ ⦃u v : V⦄, u ∈ τ.vertices → v ∈ τ.vertices →
+      ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ τ.vertices
 
 @[simp] theorem isVertical_def (G : SimpleGraph V) (root : V) (τ : Tripod V) :
-    τ.IsVertical G root ↔ ∀ j : Fin 3, G.IsVerticalPath root (τ.path j) := Iff.rfl
+    τ.IsVertical G root ↔
+      (∀ j : Fin 3, G.IsVerticalPath root (τ.path j)) ∧
+        (∀ ⦃u v : V⦄, u ∈ τ.vertices → v ∈ τ.vertices →
+          ∃ w : G.Walk u v, ∀ z ∈ w.support, z ∈ τ.vertices) :=
+  ⟨fun h ↦ ⟨h.branch_vertical, h.connected_in⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- A tripod `τ` has *pairwise disjoint* branches if `τ.path j₁` and `τ.path j₂` are disjoint
 whenever `j₁ ≠ j₂`. -/
@@ -193,6 +413,19 @@ theorem nonempty_iff_exists_branch_nonempty (τ : Tripod V) :
   simp only [nonempty_def, vertices_def, Set.Nonempty, Set.mem_iUnion]
   exact ⟨fun ⟨v, j, hv⟩ ↦ ⟨j, v, hv⟩, fun ⟨j, v, hv⟩ ↦ ⟨v, j, hv⟩⟩
 
+/-- The induced subgraph `G.induce τ.vertices` of a vertical tripod is preconnected. -/
+theorem IsVertical.preconnected_induce {G : SimpleGraph V} {root : V} {τ : Tripod V}
+    (hτ : τ.IsVertical G root) : (G.induce τ.vertices).Preconnected := by
+  intro ⟨u, hu⟩ ⟨v, hv⟩
+  rcases hτ.connected_in hu hv with ⟨w, hw⟩
+  exact ⟨w.induce τ.vertices fun z hz ↦ hw z hz⟩
+
+/-- The induced subgraph `G.induce τ.vertices` of a nonempty vertical tripod is connected. -/
+theorem IsVertical.connected_induce {G : SimpleGraph V} {root : V} {τ : Tripod V}
+    (hτ : τ.IsVertical G root) (hne : τ.Nonempty) : (G.induce τ.vertices).Connected := by
+  have : _root_.Nonempty τ.vertices := hne.to_subtype
+  exact ⟨hτ.preconnected_induce⟩
+
 /-- Every vertical tripod meets each BFS layer in a finite set of cardinality at most `3`. -/
 theorem card_layer_le_three {G : SimpleGraph V} {root : V} {τ : Tripod V}
     (hτ : τ.IsVertical G root) (d : ℕ) :
@@ -200,11 +433,12 @@ theorem card_layer_le_three {G : SimpleGraph V} {root : V} {τ : Tripod V}
       (τ.vertices ∩ {v | G.dist root v = d}).ncard ≤ 3 := by
   have heq : τ.vertices ∩ {v | G.dist root v = d} =
       ⋃ j : Fin 3, (τ.path j ∩ {v | G.dist root v = d}) := by rw [vertices_def, Set.iUnion_inter]
-  rw [heq]; refine ⟨Set.finite_iUnion fun j ↦ (hτ j).finite_inter_layer d, ?_⟩
+  rw [heq]; refine ⟨Set.finite_iUnion fun j ↦ (hτ.branch_vertical j).finite_inter_layer d, ?_⟩
   calc (⋃ j : Fin 3, (τ.path j ∩ {v | G.dist root v = d})).ncard
       ≤ ∑ j : Fin 3, (τ.path j ∩ {v | G.dist root v = d}).ncard :=
           Set.ncard_iUnion_le_of_fintype _
-    _ ≤ ∑ _j : Fin 3, 1 := Finset.sum_le_sum fun j _ ↦ (hτ j).ncard_inter_layer_le_one d
+    _ ≤ ∑ _j : Fin 3, 1 :=
+        Finset.sum_le_sum fun j _ ↦ (hτ.branch_vertical j).ncard_inter_layer_le_one d
     _ = 3 := by decide
 
 /-- For a finite vertex type, every vertical tripod meets each BFS layer in at most `3` vertices. -/
@@ -235,8 +469,9 @@ def reorder (τ : Tripod V) (σ : Equiv.Perm (Fin 3)) : Tripod V where path j :=
 /-- Reordering the branches of a tripod preserves verticality. -/
 theorem isVertical_reorder_iff (G : SimpleGraph V) (root : V) (τ : Tripod V)
     (σ : Equiv.Perm (Fin 3)) : (τ.reorder σ).IsVertical G root ↔ τ.IsVertical G root := by
-  simp only [isVertical_def, reorder_apply]
-  exact ⟨fun h j ↦ by simpa using h (σ.symm j), fun h j ↦ h (σ j)⟩
+  simp only [isVertical_def, reorder_apply, vertices_reorder]
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ by simpa using h1 (σ.symm j), h2⟩,
+    fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 (σ j), h2⟩⟩
 
 /-- Reordering the branches of a tripod preserves pairwise disjointness. -/
 theorem pairwiseDisjoint_reorder_iff (τ : Tripod V) (σ : Equiv.Perm (Fin 3)) :
@@ -262,6 +497,14 @@ theorem HPartition.hasLayeredWidth_three_of_tripods {G : SimpleGraph V} {H : Sim
     fun v hv ↦ ⟨hbag x hv.1, hv.2⟩
   rcases Tripod.card_layer_le_three (hvalid x) d with ⟨hfin, hcard⟩
   exact ⟨hfin.subset hsub, (Set.ncard_le_ncard hsub hfin).trans hcard⟩
+
+/-- A bag of an $H$-partition equal to the vertex set of a nonempty vertical tripod induces a
+connected subgraph of `G`. -/
+theorem HPartition.connected_bag_of_tripod {G : SimpleGraph V} {H : SimpleGraph W}
+    (P : G.HPartition H) {root : V} {x : W} {τ : Tripod V}
+    (hvalid : τ.IsVertical G root) (hne : τ.Nonempty) (hbag : P.bag x = τ.vertices) :
+    (G.induce (P.bag x)).Connected :=
+  hbag ▸ hvalid.connected_induce hne
 
 end Tripod
 
@@ -428,6 +671,33 @@ theorem touchesAllPaths_of_two_subsets {G : SimpleGraph V} {τ : Tripod V} {S A 
   · exact hA.mono hAS
   · exact hB.mono hBS
 
+private lemma walk_exists_exit_edge {G : SimpleGraph V} {A B : Set V}
+    {a b : V} (w : G.Walk a b) (hw : ∀ z ∈ w.support, z ∈ B) (ha : a ∈ A) (hb : b ∉ A) :
+    ∃ x ∈ A, ∃ y ∈ B \ A, G.Adj x y := by
+  induction w with
+  | nil => exact absurd ha hb
+  | @cons u v _ huv q ih =>
+    have hq : ∀ z ∈ q.support, z ∈ B := fun z hz ↦ hw z (by simp [hz])
+    by_cases hv : v ∈ A
+    · exact ih hq hv hb
+    · exact ⟨u, ha, v, ⟨hw v (by simp), hv⟩, huv⟩
+
+/-- In a vertical tripod with pairwise disjoint branches, any nonempty branch touches at least one
+other branch whenever another branch is nonempty. -/
+theorem IsVertical.touches_other_branch {G : SimpleGraph V} {root : V} {τ : Tripod V}
+    (hτ : τ.IsVertical G root) (hdisj : τ.PairwiseDisjoint)
+    {j₁ j₂ : Fin 3} (hne : j₁ ≠ j₂)
+    (h1 : (τ.path j₁).Nonempty) (h2 : (τ.path j₂).Nonempty) :
+    ∃ k : Fin 3, k ≠ j₁ ∧ τ.TouchesPath G (τ.path j₁) k := by
+  rcases h1 with ⟨u, hu⟩
+  rcases h2 with ⟨v, hv⟩
+  have hv_not : v ∉ τ.path j₁ := Set.disjoint_right.mp (hdisj hne) hv
+  rcases hτ.connected_in (τ.path_subset_vertices j₁ hu) (τ.path_subset_vertices j₂ hv) with
+    ⟨w, hw⟩
+  rcases walk_exists_exit_edge w hw hu hv_not with ⟨x, hx, y, ⟨hy_vert, hy_not⟩, hxy⟩
+  rcases (mem_vertices_iff τ y).mp hy_vert with ⟨k, hyk⟩
+  refine ⟨k, fun hkj ↦ hy_not (hkj ▸ hyk), x, hx, y, hyk, hxy⟩
+
 end Tripod
 
 end Incidence
@@ -521,6 +791,35 @@ theorem isLevelEdge_or_isBindingEdge_of_connected {H : SimpleGraph W} (hconn : H
   rcases hR with ⟨r, hr⟩
   exact isLevelEdge_or_isBindingEdge_of_adj ⟨r, hr, hconn r x⟩ ⟨r, hr, hconn r y⟩ hadj
 
+/-- Every vertex at peeling level `k + 1` has an adjacent parent vertex at peeling level `k`,
+joined by a binding edge. -/
+theorem exists_parent_of_peelingDist_eq_succ {H : SimpleGraph W} {R : Set W} {k : ℕ} {x : W}
+    (hx : H.peelingDist R x = k + 1) :
+    ∃ p ∈ H.peelingLevel R k, H.IsBindingEdge R p x := by
+  have hne : {d : ℕ | ∃ r ∈ R, ∃ w : H.Walk r x, w.length = d}.Nonempty := by
+    by_contra hempty
+    rw [Set.not_nonempty_iff_eq_empty] at hempty
+    have h0 : H.peelingDist R x = 0 := by rw [peelingDist_def, hempty]; exact Nat.sInf_empty
+    omega
+  rcases Nat.sInf_mem hne with ⟨r, hr, w, hw⟩
+  have hw_len : w.reverse.length = k + 1 := by
+    rw [Walk.length_reverse, hw, ← peelingDist_def, hx]
+  cases hrev : w.reverse with
+  | nil =>
+    rw [hrev] at hw_len
+    simp at hw_len
+  | @cons _ p _ hxp q =>
+    rw [hrev, Walk.length_cons] at hw_len
+    have hle : H.peelingDist R p ≤ k := by
+      have := peelingDist_le_of_walk hr q.reverse
+      rw [Walk.length_reverse] at this
+      omega
+    have hge : k + 1 ≤ H.peelingDist R p + 1 := by
+      have := peelingDist_le_succ_of_adj ⟨r, hr, ⟨q.reverse⟩⟩ hxp.symm
+      omega
+    have hp : H.peelingDist R p = k := by omega
+    exact ⟨p, hp, hxp.symm, Or.inl (by omega)⟩
+
 /-- A subset `C : Set W` is a *next-level component* at peeling level `k` from `R` in `H` if `C`
 is nonempty, contained in `H.peelingLevel R (k + 1)`, connected by walks inside `C`, and closed
 under `H`-adjacency within `H.peelingLevel R (k + 1)`. -/
@@ -538,6 +837,15 @@ structure IsNextLevelComponent (H : SimpleGraph W) (R : Set W) (k : ℕ) (C : Se
 theorem IsNextLevelComponent.subset_peelingLevel {H : SimpleGraph W} {R : Set W} {k : ℕ}
     {C : Set W} (hC : H.IsNextLevelComponent R k C) : C ⊆ H.peelingLevel R (k + 1) :=
   fun _ hx ↦ hC.subset_nextLevel hx
+
+/-- Every next-level component at peeling level `k` is adjacent via a binding edge to some parent
+vertex in peeling level `k`. -/
+theorem IsNextLevelComponent.exists_parent_adj {H : SimpleGraph W} {R : Set W} {k : ℕ}
+    {C : Set W} (hC : H.IsNextLevelComponent R k C) :
+    ∃ p ∈ H.peelingLevel R k, ∃ x ∈ C, H.IsBindingEdge R p x := by
+  rcases hC.nonempty with ⟨x, hx⟩
+  rcases exists_parent_of_peelingDist_eq_succ (hC.subset_nextLevel hx) with ⟨p, hp, hbind⟩
+  exact ⟨p, hp, x, hx, hbind⟩
 
 private lemma walk_mem_of_closed {H : SimpleGraph W} {s C : Set W}
     (hclosed : ∀ ⦃x y : W⦄, x ∈ C → y ∈ s → H.Adj x y → y ∈ C)
@@ -626,10 +934,36 @@ def cycleFourTripod : Tripod (Fin 4) where
 /-- `cycleFourTripod` is a vertical tripod in `cycleGraph 4` rooted at `0`. -/
 theorem cycleFourTripod_isVertical : cycleFourTripod.IsVertical (cycleGraph 4) 0 := by
   rcases cycleFour_dist_zero with ⟨hd0, hd1, hd2, hd3⟩
-  intro j; fin_cases j
-  · rintro u v (rfl | rfl) (rfl | rfl) hd <;> first | rfl | omega
-  · rintro u v rfl rfl _; rfl
-  · rintro u v rfl rfl _; rfl
+  have h01 : (cycleGraph 4).Adj 0 1 := by decide
+  refine ⟨?_, ?_⟩
+  · intro j; fin_cases j
+    · refine ⟨?_, ?_⟩
+      · rintro u v (rfl | rfl) (rfl | rfl) hd <;> first | rfl | omega
+      · rintro u v (rfl | rfl) (rfl | rfl)
+        · exact ⟨Walk.nil, fun z hz ↦ by
+            simp only [Walk.support_nil, List.mem_singleton] at hz
+            exact Or.inl hz⟩
+        · exact ⟨Walk.cons h01 Walk.nil, fun z hz ↦ by
+            simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+              List.not_mem_nil, or_false] at hz
+            exact hz⟩
+        · exact ⟨Walk.cons h01.symm Walk.nil, fun z hz ↦ by
+            simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+              List.not_mem_nil, or_false] at hz
+            exact hz.symm⟩
+        · exact ⟨Walk.nil, fun z hz ↦ by
+            simp only [Walk.support_nil, List.mem_singleton] at hz
+            exact Or.inr hz⟩
+    · exact isVerticalPath_singleton (cycleGraph 4) 0 2
+    · exact isVerticalPath_singleton (cycleGraph 4) 0 3
+  · intro u v _ _
+    rcases (SimpleGraph.connected_cycleGraph_add_one (n := 3)) u v with ⟨w⟩
+    refine ⟨w, fun z _ ↦ ?_⟩
+    fin_cases z
+    · exact (Tripod.mem_vertices_iff cycleFourTripod 0).mpr ⟨0, Or.inl rfl⟩
+    · exact (Tripod.mem_vertices_iff cycleFourTripod 1).mpr ⟨0, Or.inr rfl⟩
+    · exact (Tripod.mem_vertices_iff cycleFourTripod 2).mpr ⟨1, rfl⟩
+    · exact (Tripod.mem_vertices_iff cycleFourTripod 3).mpr ⟨2, rfl⟩
 
 /-- `cycleFourTripod` is nonempty (its vertex set is all of `Fin 4`). -/
 theorem cycleFourTripod_nonempty : cycleFourTripod.Nonempty :=
@@ -648,6 +982,46 @@ theorem cycleFourTripod_reorder_properties (σ : Equiv.Perm (Fin 3)) :
   ⟨(Tripod.isVertical_reorder_iff _ _ _ σ).mpr cycleFourTripod_isVertical,
    (Tripod.nonempty_reorder_iff _ σ).mpr cycleFourTripod_nonempty,
    (Tripod.pairwiseDisjoint_reorder_iff _ σ).mpr cycleFourTripod_pairwiseDisjoint⟩
+
+/-- Negative witness: `{0, 2}` in `cycleGraph 4` has at most one vertex in each BFS layer from `0`
+(layers `0` and `2`), yet is not a vertical path because it skips layer `1` and is disconnected. -/
+theorem not_isVerticalPath_cycleFour_pair :
+    ¬ (cycleGraph 4).IsVerticalPath 0 ({0, 2} : Set (Fin 4)) := by
+  intro hP
+  rcases cycleFour_dist_zero with ⟨hd0, hd1, hd2, hd3⟩
+  rcases hP.exists_mem_of_dist_between (u := 0) (v := 2) (Or.inl rfl) (Or.inr rfl) (d := 1)
+    (by omega) (by omega) with ⟨z, rfl | rfl, hzd⟩ <;> omega
+
+/-- A triple of vertical paths `{0}`, `{2}`, and `∅` in `cycleGraph 4` whose union `{0, 2}` is
+disconnected. -/
+def disconnectedCycleFourTripod : Tripod (Fin 4) where
+  path
+    | ⟨0, _⟩ => {0}
+    | ⟨1, _⟩ => {2}
+    | ⟨2, _⟩ => ∅
+
+/-- Negative witness: `disconnectedCycleFourTripod` has vertical branches, yet fails
+`Tripod.IsVertical` because its vertex set `{0, 2}` is disconnected in `cycleGraph 4`. -/
+theorem not_isVertical_disconnectedCycleFourTripod :
+    ¬ disconnectedCycleFourTripod.IsVertical (cycleGraph 4) 0 := by
+  intro hτ
+  have h0 : (0 : Fin 4) ∈ disconnectedCycleFourTripod.vertices :=
+    (Tripod.mem_vertices_iff _ 0).mpr ⟨0, rfl⟩
+  have h2 : (2 : Fin 4) ∈ disconnectedCycleFourTripod.vertices :=
+    (Tripod.mem_vertices_iff _ 2).mpr ⟨1, rfl⟩
+  rcases hτ.connected_in h0 h2 with ⟨w, hw⟩
+  cases w with
+  | @cons _ v _ h0v _ =>
+    have hv : v ∈ disconnectedCycleFourTripod.vertices := hw v (by simp)
+    rcases (Tripod.mem_vertices_iff _ v).mp hv with ⟨j, hj⟩
+    fin_cases j
+    · simp only [disconnectedCycleFourTripod, Set.mem_singleton_iff] at hj
+      subst hj
+      exact (cycleGraph 4).ne_of_adj h0v rfl
+    · simp only [disconnectedCycleFourTripod, Set.mem_singleton_iff] at hj
+      subst hj
+      exact (by decide : ¬ (cycleGraph 4).Adj 0 2) h0v
+    · exact False.elim hj
 
 /-- For a singleton root set `{r}`, peeling distance coincides with graph distance `H.dist r x`. -/
 theorem peelingDist_singleton (H : SimpleGraph W) (r x : W) :

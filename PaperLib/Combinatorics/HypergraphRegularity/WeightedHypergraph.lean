@@ -129,8 +129,8 @@ lemma isUniformWeight_indicatorWeight [DecidableEq V] {r : ℕ}
 /-- `IsWeightIndep` of `indicatorWeight`. -/
 @[simp] lemma isWeightIndep_indicatorWeight_iff [DecidableEq V] {r : ℕ}
     (H : UniformHypergraph r V) (I : Finset V) :
-    IsWeightIndep (indicatorWeight H) I ↔ H.IsStrongIndep I := by
-  rw [isWeightIndep_def, isStrongIndep_iff]
+    IsWeightIndep (indicatorWeight H) I ↔ H.IsWeakIndep I := by
+  rw [isWeightIndep_def, isWeakIndep_iff]
   refine ⟨fun h e he ↦ h e (by simp [he]), fun h e he ↦ ?_⟩
   simp only [indicatorWeight] at he; split_ifs at he with hm
   exacts [h e hm, by omega]

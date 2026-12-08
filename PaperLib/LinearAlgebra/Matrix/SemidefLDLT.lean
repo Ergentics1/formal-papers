@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.LinearAlgebra.InPlaceLU
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
@@ -16,9 +17,9 @@ in real inner product spaces.
 
 ## Main declarations
 
-* `Matrix.IsUnitLowerTriangular`, `Matrix.IsUnitLowerTriangular.det_eq_one`,
-  `Matrix.IsUnitLowerTriangular.mul`, `Matrix.IsUnitLowerTriangular.inv`: unit-lower-triangular
-  matrices and closure under multiplication and inversion.
+* `Matrix.IsUnitLowerTriangular.submatrix`, `Matrix.IsUnitLowerTriangular.det_eq_one`,
+  `Matrix.IsUnitLowerTriangular.inv`: submatrix preservation, determinant, and inversion for
+  unit-lower-triangular matrices (extending `Matrix.IsUnitLowerTriangular` from `InPlaceLU`).
 * `Matrix.IsSemidefLDLT`, `Matrix.IsSemidefLDLT.unique`,
   `Matrix.IsSemidefLDLT.inv_mul_mul_inv_transpose`,
   `Matrix.IsSemidefLDLT.diag_eq_zero_iff_mulVec_inv_eq_zero`,
@@ -60,46 +61,11 @@ section UnitLowerTriangular
 
 variable {m R : Type*}
 
-section Defs
-
-variable [LT m] [Zero R] [One R]
-
-/-- A square matrix `L` over an ordered index type is *unit lower triangular* if it is lower
-triangular (`L i j = 0` for `i < j`) and every diagonal entry equals `1`. -/
-def IsUnitLowerTriangular (L : Matrix m m R) : Prop :=
-  L.IsLowerTriangular ∧ ∀ i, L i i = 1
-
-theorem isUnitLowerTriangular_def (L : Matrix m m R) :
-    L.IsUnitLowerTriangular ↔ L.IsLowerTriangular ∧ ∀ i, L i i = 1 := Iff.rfl
-
-theorem IsUnitLowerTriangular.isLowerTriangular {L : Matrix m m R}
-    (hL : L.IsUnitLowerTriangular) : L.IsLowerTriangular := hL.1
-
-theorem IsUnitLowerTriangular.apply_diag {L : Matrix m m R}
-    (hL : L.IsUnitLowerTriangular) (i : m) : L i i = 1 := hL.2 i
-
-theorem IsUnitLowerTriangular.apply_of_lt {L : Matrix m m R}
-    (hL : L.IsUnitLowerTriangular) {i j : m} (hij : i < j) : L i j = 0 := hL.1 hij
-
-end Defs
-
-@[simp]
-theorem isUnitLowerTriangular_one [Preorder m] [DecidableEq m] [Zero R] [One R] :
-    (1 : Matrix m m R).IsUnitLowerTriangular :=
-  ⟨blockTriangular_one, fun i ↦ by simp⟩
-
 /-- Selecting rows and columns by a strictly monotone map preserves unit lower triangularity. -/
 theorem IsUnitLowerTriangular.submatrix {k : Type*} [Preorder m] [Preorder k] [Zero R] [One R]
     {L : Matrix m m R} (hL : L.IsUnitLowerTriangular) {f : k → m} (hf : StrictMono f) :
     (L.submatrix f f).IsUnitLowerTriangular :=
   ⟨fun _ _ hij ↦ hL.1 (hf hij), fun i ↦ hL.2 (f i)⟩
-
-/-- A product of unit-lower-triangular matrices is unit lower triangular. -/
-theorem IsUnitLowerTriangular.mul [Fintype m] [LinearOrder m] [NonAssocSemiring R]
-    {L₁ L₂ : Matrix m m R} (h₁ : L₁.IsUnitLowerTriangular) (h₂ : L₂.IsUnitLowerTriangular) :
-    (L₁ * L₂).IsUnitLowerTriangular :=
-  ⟨h₁.1.mul h₂.1, fun i ↦ by
-    rw [mul_apply_diag_of_isLowerTriangular h₁.1 h₂.1, h₁.2 i, h₂.2 i, one_mul]⟩
 
 section CommRing
 

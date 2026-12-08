@@ -1027,7 +1027,7 @@ theorem IsSpectralExpander.card_interedges_compl_ge {V : Type*} [Fintype V] [Dec
   have hcontr : (G.adjMatrix ℝ *ᵥ g) ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) ≤ μ ^ 2 * (g ⬝ᵥ g) := by
     have hdir := (Digraph.isSpectralExpander_iff_transpose_mulVec.mp
       hG.toDigraph_isSpectralExpander).2.2 g hg_sum
-    have htr : (G.toDigraph.adjMatrix ℝ)ᵀ = G.adjMatrix ℝ := by
+    have htr : (PaperLib.Digraph.adjMatrix G.toDigraph ℝ)ᵀ = G.adjMatrix ℝ := by
       ext u v; simp [adjMatrix_apply, G.adj_comm]
     rwa [htr] at hdir
   have hquad_le : g ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) ≤ μ * (g ⬝ᵥ g) := by

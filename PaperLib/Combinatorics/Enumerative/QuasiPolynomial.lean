@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import PaperLib.RingTheory.PowerSeries.NaturalBoundary
 
 import PaperLib.NumberTheory.AlgebraicIntegers.PisotSalem
 import Mathlib.RingTheory.PowerSeries.Trunc
@@ -10,7 +11,8 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 # Quasi-Polynomials and the Stanley–Fatou–Kronecker Characterization
 
 Quasi-polynomial and eventually quasi-polynomial sequences over general semirings, rings, and
-fields, rational formal power series `PowerSeries.IsRational`, and the Stanley–Fatou–Kronecker
+fields, rational formal power series `PowerSeries.IsRational` (from
+`PaperLib.RingTheory.PowerSeries.NaturalBoundary`), and the Stanley–Fatou–Kronecker
 characterization of polynomial-growth integer sequences with rational generating series.
 
 ## Main declarations
@@ -20,9 +22,9 @@ characterization of polynomial-growth integer sequences with rational generating
 - `EventuallyIsQuasiPolynomialOfPeriod.unique_constituents`, `.gcd`,
   `minEventualQuasiPeriod_dvd_of_period`, `isQuasiPolynomialOfPeriod_natDiv`,
   `minEventualQuasiPeriod_natDiv`, `isQuasiPolynomialOfPeriod_choose`.
-- `PowerSeries.IsRational`, `PowerSeries.isRational_iff_exists_ne_zero`, closure lemmas,
-  `isRational_mk_geom`, `isRational_mk_two_pow`, `isRational_mk_natDiv_two`,
-  `not_isRational_mk_factorial`.
+- `PowerSeries.isRational_iff_exists_ne_zero`, `PowerSeries.IsRational.congr_eventually`,
+  `PowerSeries.isRational_mk_geom`, `PowerSeries.isRational_mk_two_pow`,
+  `PowerSeries.isRational_mk_natDiv_two`, `PowerSeries.not_isRational_mk_factorial`.
 - `PowerSeries.exists_mul_one_sub_X_pow_eq_polynomial`,
   `PowerSeries.isRational_mk_of_eventuallyIsQuasiPolynomial` (Stanley's forward theorem).
 - `PowerSeries.exists_monic_int_recurrence_of_isRational_mk_intCast` (Fatou's lemma).
@@ -509,21 +511,13 @@ end ArithmeticExamples
 
 namespace PowerSeries
 
-section RationalDefs
-variable {R : Type*} [CommSemiring R]
+section RationalRing
+variable {R : Type*} [CommRing R]
 
-/-- A formal power series `F : PowerSeries R` is *rational* if there exist polynomials
-`P, Q : R[X]` with `Q.coeff 0 ≠ 0` such that `(Q : PowerSeries R) * F = (P : PowerSeries R)`. -/
-def IsRational (F : PowerSeries R) : Prop :=
-  ∃ (P Q : R[X]), Q.coeff 0 ≠ 0 ∧ (Q : PowerSeries R) * F = (P : PowerSeries R)
-
-/-- Unfolding definition of `PowerSeries.IsRational`. -/
-theorem isRational_def {F : PowerSeries R} : F.IsRational ↔
-    ∃ (P Q : R[X]), Q.coeff 0 ≠ 0 ∧ (Q : PowerSeries R) * F = (P : PowerSeries R) := Iff.rfl
-
-private lemma isRational_of_exists_ne_zero_aux {F : PowerSeries R} :
+private lemma exists_coeff_zero_ne_zero_of_isRational_aux {F : PowerSeries R} :
     ∀ d : ℕ, ∀ (P Q : R[X]), Q.natDegree ≤ d → Q ≠ 0 →
-      (Q : PowerSeries R) * F = (P : PowerSeries R) → F.IsRational := by
+      (Q : PowerSeries R) * F = (P : PowerSeries R) →
+      ∃ (P' Q' : R[X]), Q'.coeff 0 ≠ 0 ∧ (Q' : PowerSeries R) * F = (P' : PowerSeries R) := by
   intro d; induction d with
   | zero =>
     intro P Q hd hQ hQF; refine ⟨P, Q, fun h0 ↦ hQ ?_, hQF⟩
@@ -542,61 +536,11 @@ private lemma isRational_of_exists_ne_zero_aux {F : PowerSeries R} :
           simpa [pow_one, ← mul_assoc, ← Polynomial.coe_X, ← Polynomial.coe_mul, hX, hXP] using hQF)
     · exact ⟨P, Q, h0, hQF⟩
 
-/-- Over any commutative semiring `R`, `F.IsRational` is equivalent to the existence of polynomials
+/-- Over any commutative ring `R`, `F.IsRational` is equivalent to the existence of polynomials
 `P, Q : R[X]` with `Q ≠ 0` and `(Q : PowerSeries R) * F = (P : PowerSeries R)`. -/
 theorem isRational_iff_exists_ne_zero {F : PowerSeries R} :
     F.IsRational ↔ ∃ (P Q : R[X]), Q ≠ 0 ∧ (Q : PowerSeries R) * F = (P : PowerSeries R) :=
-  ⟨fun ⟨P, Q, h0, hQF⟩ ↦ ⟨P, Q, fun h ↦ h0 (by simp [h]), hQF⟩,
-   fun ⟨P, Q, hQ, hQF⟩ ↦ isRational_of_exists_ne_zero_aux Q.natDegree P Q le_rfl hQ hQF⟩
-
-theorem isRational_polynomial [Nontrivial R] (P : R[X]) : (P : PowerSeries R).IsRational :=
-  ⟨P, 1, by simp, by simp⟩
-
-theorem isRational_zero [Nontrivial R] : (0 : PowerSeries R).IsRational := by
-  simpa using isRational_polynomial (R := R) 0
-
-theorem isRational_one [Nontrivial R] : (1 : PowerSeries R).IsRational := by
-  simpa using isRational_polynomial (R := R) 1
-
-theorem isRational_C [Nontrivial R] (c : R) : (PowerSeries.C c).IsRational := by
-  simpa using isRational_polynomial (R := R) (Polynomial.C c)
-
-theorem isRational_X [Nontrivial R] : (PowerSeries.X : PowerSeries R).IsRational := by
-  simpa using isRational_polynomial (R := R) Polynomial.X
-
-theorem IsRational.smul {F : PowerSeries R} (c : R) (hF : F.IsRational) : (c • F).IsRational :=
-  let ⟨P, Q, hQ, hQF⟩ := hF
-  ⟨c • P, Q, hQ, by
-    rw [mul_smul_comm, hQF, Algebra.smul_def, Algebra.smul_def, Polynomial.coe_mul]; simp⟩
-
-theorem IsRational.add [NoZeroDivisors R] {F G : PowerSeries R}
-    (hF : F.IsRational) (hG : G.IsRational) : (F + G).IsRational := by
-  obtain ⟨P₁, Q₁, hQ₁, h₁⟩ := hF; obtain ⟨P₂, Q₂, hQ₂, h₂⟩ := hG
-  refine ⟨Q₂ * P₁ + Q₁ * P₂, Q₁ * Q₂,
-    by rw [Polynomial.mul_coeff_zero]; exact mul_ne_zero hQ₁ hQ₂, ?_⟩
-  rw [Polynomial.coe_mul, mul_add, Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_mul]
-  calc (Q₁ : PowerSeries R) * Q₂ * F + (Q₁ : PowerSeries R) * Q₂ * G
-      = Q₂ * (Q₁ * F) + Q₁ * (Q₂ * G) := by ring
-    _ = Q₂ * P₁ + Q₁ * P₂ := by rw [h₁, h₂]
-
-theorem IsRational.mul [NoZeroDivisors R] {F G : PowerSeries R}
-    (hF : F.IsRational) (hG : G.IsRational) : (F * G).IsRational := by
-  obtain ⟨P₁, Q₁, hQ₁, h₁⟩ := hF; obtain ⟨P₂, Q₂, hQ₂, h₂⟩ := hG
-  refine ⟨P₁ * P₂, Q₁ * Q₂, by rw [Polynomial.mul_coeff_zero]; exact mul_ne_zero hQ₁ hQ₂, ?_⟩
-  rw [Polynomial.coe_mul, Polynomial.coe_mul]
-  calc (Q₁ : PowerSeries R) * Q₂ * (F * G) = (Q₁ * F) * (Q₂ * G) := by ring
-    _ = P₁ * P₂ := by rw [h₁, h₂]
-end RationalDefs
-
-section RationalRing
-variable {R : Type*} [CommRing R]
-
-theorem IsRational.neg {F : PowerSeries R} (hF : F.IsRational) : (-F).IsRational :=
-  let ⟨P, Q, hQ, hQF⟩ := hF; ⟨-P, Q, hQ, by rw [mul_neg, hQF, Polynomial.coe_neg]⟩
-
-theorem IsRational.sub [NoZeroDivisors R] {F G : PowerSeries R}
-    (hF : F.IsRational) (hG : G.IsRational) : (F - G).IsRational := by
-  simpa [sub_eq_add_neg] using hF.add hG.neg
+  isRational_def
 
 private lemma exists_poly_of_eventually_coeff_eq_zero {F : PowerSeries R} {N : ℕ}
     (hF : ∀ n : ℕ, N ≤ n → coeff n F = 0) : ∃ P : R[X], F = (P : PowerSeries R) :=
@@ -611,26 +555,19 @@ theorem IsRational.congr_eventually {F G : PowerSeries R} {N : ℕ}
     (hFG : ∀ n : ℕ, N ≤ n → coeff n F = coeff n G) : F.IsRational ↔ G.IsRational := by
   suffices h : ∀ A B : PowerSeries R, (∀ n, N ≤ n → coeff n A = coeff n B) →
       A.IsRational → B.IsRational from ⟨h F G hFG, h G F fun n hn ↦ (hFG n hn).symm⟩
-  rintro A B hAB ⟨P, Q, hQ, hQA⟩
+  intro A B hAB hA
+  obtain ⟨P, Q, hQ, hQA⟩ := isRational_def.mp hA
   obtain ⟨D, hD⟩ := exists_poly_of_eventually_coeff_eq_zero (F := B - A) (N := N) fun n hn ↦ by
     simp [hAB n hn]
-  exact ⟨P + Q * D, Q, hQ, by rw [show B = A + (D : PowerSeries R) by rw [← hD]; ring,
-    mul_add, hQA, Polynomial.coe_add, Polynomial.coe_mul]⟩
+  exact isRational_def.mpr ⟨P + Q * D, Q, hQ, by
+    rw [show B = A + (D : PowerSeries R) by rw [← hD]; ring,
+      mul_add, hQA, Polynomial.coe_add, Polynomial.coe_mul]⟩
 
 /-- The geometric formal power series `∑ a ^ n X ^ n` is rational over any nontrivial commutative
 ring, with denominator `1 - a X` and numerator `1`. -/
 theorem isRational_mk_geom [Nontrivial R] (a : R) :
-    (PowerSeries.mk fun n : ℕ ↦ a ^ n).IsRational := by
-  refine ⟨1, 1 - Polynomial.C a * Polynomial.X, by simp, PowerSeries.ext fun n ↦ ?_⟩
-  rw [Polynomial.coe_sub, Polynomial.coe_one, Polynomial.coe_mul, Polynomial.coe_C,
-    Polynomial.coe_X, sub_mul, one_mul, map_sub, mul_assoc, PowerSeries.coeff_C_mul]
-  cases n with
-  | zero => simp
-  | succ n =>
-    have hX : coeff (n + 1) (PowerSeries.X * PowerSeries.mk fun k : ℕ ↦ a ^ k) = a ^ n := by
-      rw [← pow_one (PowerSeries.X : PowerSeries R), PowerSeries.coeff_X_pow_mul]; simp
-    rw [PowerSeries.coeff_mk, hX, PowerSeries.coeff_one, ite_eq_right (Nat.succ_ne_zero n),
-      pow_succ', sub_self]
+    (PowerSeries.mk fun n : ℕ ↦ a ^ n).IsRational :=
+  isRational_mk_pow a
 
 /-- The series `∑ 2 ^ n X ^ n` over `ℚ` is rational. -/
 theorem isRational_mk_two_pow : (PowerSeries.mk fun n : ℕ ↦ (2 ^ n : ℚ)).IsRational :=
@@ -640,7 +577,10 @@ theorem isRational_mk_two_pow : (PowerSeries.mk fun n : ℕ ↦ (2 ^ n : ℚ)).I
 `(1 - X)(1 - X ^ 2) F(X) = X ^ 2`, and is therefore rational. -/
 theorem isRational_mk_natDiv_two :
     (PowerSeries.mk fun n : ℕ ↦ ((n / 2 : ℕ) : ℚ)).IsRational := by
-  refine ⟨Polynomial.X ^ 2, (1 - Polynomial.X) * (1 - Polynomial.X ^ 2), by simp, ?_⟩
+  refine isRational_def.mpr ⟨Polynomial.X ^ 2, (1 - Polynomial.X) * (1 - Polynomial.X ^ 2), ?_, ?_⟩
+  · intro h
+    have h0 := congrArg (Polynomial.eval (0 : ℚ)) h
+    simp at h0
   set F : PowerSeries ℚ := PowerSeries.mk fun n : ℕ ↦ ((n / 2 : ℕ) : ℚ)
   rw [show (((1 - Polynomial.X) * (1 - Polynomial.X ^ 2) : ℚ[X]) : PowerSeries ℚ) * F =
       F - PowerSeries.X ^ 1 * F - PowerSeries.X ^ 2 * F + PowerSeries.X ^ 3 * F by
@@ -749,8 +689,9 @@ theorem isRational_mk_of_eventuallyIsQuasiPolynomial [Nontrivial R] {f : ℕ →
     Polynomial.degree_le_natDegree.trans_lt <| WithBot.coe_lt_coe.mpr <|
       Nat.lt_succ_of_le (Finset.le_sup (f := fun s : Fin T ↦ (P s).natDegree) (Finset.mem_univ r))
   obtain ⟨num, hnum⟩ := exists_mul_one_sub_X_pow_eq_polynomial hT P hdeg hP
-  exact ⟨num, (1 - Polynomial.X ^ T) ^ d,
-    by rw [Polynomial.coeff_zero_eq_eval_zero]; simp [zero_pow hT.ne'], hnum⟩
+  exact isRational_def.mpr ⟨num, (1 - Polynomial.X ^ T) ^ d, fun h ↦ by
+    have h0 := congrArg (Polynomial.eval (0 : R)) h
+    simp [zero_pow hT.ne'] at h0, hnum⟩
 end StanleyForward
 
 /-! ### Non-rational witness: factorial generating series -/
@@ -759,12 +700,15 @@ private lemma exists_rat_recurrence_of_isRational_mk {a : ℕ → ℚ}
     (h : (PowerSeries.mk a).IsRational) :
     ∃ (d N₀ : ℕ) (c : Fin d → ℚ),
       ∀ m : ℕ, a (m + d + N₀) = ∑ j : Fin d, c j * a (m + j.val + N₀) := by
-  obtain ⟨P, Q, hQ0, hQF⟩ := h; set d := Q.natDegree; set N₀ := P.natDegree + 1
+  obtain ⟨P₀, Q₀, hQ₀, hQ₀F⟩ := isRational_def.mp h
+  obtain ⟨P, Q, hQ0, hQF⟩ :=
+    exists_coeff_zero_ne_zero_of_isRational_aux Q₀.natDegree P₀ Q₀ le_rfl hQ₀ hQ₀F
+  set d := Q.natDegree; set N₀ := P.natDegree + 1
   refine ⟨d, N₀, fun j ↦ -(Q.coeff (d - j.val) / Q.coeff 0), fun m ↦ ?_⟩
   have hcoeff := congrArg (PowerSeries.coeff (m + d + N₀)) hQF
   rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < _),
     PowerSeries.coeff_mul] at hcoeff
-  have hsum : ∑ x ∈ Finset.antidiagonal (m + d + N₀),
+  have hsum : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal (m + d + N₀),
       PowerSeries.coeff x.1 (Q : PowerSeries ℚ) * PowerSeries.coeff x.2 (PowerSeries.mk a) =
       ∑ i ∈ range (d + 1), Q.coeff i * a (m + d + N₀ - i) := by
     simp_rw [Polynomial.coeff_coe, PowerSeries.coeff_mk]
@@ -889,13 +833,14 @@ theorem PowerSeries.exists_monic_int_recurrence_of_isRational_mk_intCast (a : �
       intro v n; rw [pow_succ', mul_apply_eq_comp]
       exact (ih v (n + 1)).trans (congrArg v.1 (by omega))
   refine ⟨q, N₀, hq_monic, fun n hn ↦ ?_⟩
-  have hqeval : (aeval S q ⟨bZ, hbZ⟩).1 (n - N₀) = 0 := by rw [aeval_def, hq_zero]; rfl
+  have hqeval : (Polynomial.aeval S q ⟨bZ, hbZ⟩).1 (n - N₀) = 0 := by
+    rw [Polynomial.aeval_def, hq_zero]; rfl
   conv_lhs at hqeval => rw [q.as_sum_range_C_mul_X_pow]
   rw [map_sum, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply] at hqeval
   convert hqeval using 1; refine sum_congr rfl fun j _ ↦ ?_
-  simp only [map_mul, aeval_C, map_pow, aeval_X, mul_apply_eq_comp, Algebra.algebraMap_eq_smul_one,
-    LinearMap.smul_apply, one_apply_eq_self, SetLike.val_smul, Pi.smul_apply, smul_eq_mul, hSpow,
-    bZ, show n - N₀ + j + N₀ = n + j by omega]
+  simp only [map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X, mul_apply_eq_comp,
+    Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self, SetLike.val_smul,
+    Pi.smul_apply, smul_eq_mul, hSpow, bZ, show n - N₀ + j + N₀ = n + j by omega]
 
 end ShiftAndFatou
 
@@ -1139,7 +1084,7 @@ theorem PowerSeries.eventuallyIsQuasiPolynomial_of_isRational_mk_intCast (a : �
     PowerSeries.exists_monic_int_recurrence_of_isRational_mk_intCast a hrat
   obtain ⟨C, k, hbound⟩ := hgrowth
   set b : ℕ → ℚ := fun n ↦ (a (n + N₀) : ℚ); set qQ : ℚ[X] := q.map (Int.castRingHom ℚ)
-  have hqQ_ann : aeval (shiftMap ℚ) qQ b = 0 := funext fun n ↦ by
+  have hqQ_ann : Polynomial.aeval (shiftMap ℚ) qQ b = 0 := funext fun n ↦ by
     rw [aeval_shiftMap_apply, Pi.zero_apply, hq_monic.natDegree_map _]
     have hcastQ := congrArg (Int.cast (R := ℚ)) (hq_rec (n + N₀) (Nat.le_add_left N₀ n))
     simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at hcastQ
@@ -1148,11 +1093,11 @@ theorem PowerSeries.eventuallyIsQuasiPolynomial_of_isRational_mk_intCast (a : �
     exists_min_monic_annihilator b ⟨qQ, hq_monic.map _, hqQ_ann⟩
   set mC : ℂ[X] := m.map (algebraMap ℚ ℂ); have hmC_monic : mC.Monic := hm_monic.map _
   have hroot_fin : ∀ α ∈ mC.roots, α = 0 ∨ IsOfFinOrder α := fun α hα ↦ by
-    have hα_root : aeval α m = 0 := by
-      simpa [mC, IsRoot, aeval_def, eval_map] using (mem_roots hmC_monic.ne_zero).mp hα
+    have hα_root : Polynomial.aeval α m = 0 := by
+      simpa [mC, IsRoot, Polynomial.aeval_def, eval_map] using (mem_roots hmC_monic.ne_zero).mp hα
     have hint : IsIntegral ℤ α := ⟨q, hq_monic, by
       have hqα := aeval_eq_zero_of_dvd_aeval_eq_zero (hm_min qQ hqQ_ann) hα_root
-      rw [aeval_def, eval₂_map] at hqα
+      rw [Polynomial.aeval_def, eval₂_map] at hqα
       rwa [show (algebraMap ℚ ℂ).comp (Int.castRingHom ℚ) = algebraMap ℤ ℂ from
         RingHom.ext_int _ _] at hqα⟩
     exact hint.eq_zero_or_isOfFinOrder_of_norm_rootSet_le_one fun γ hγ ↦
@@ -1161,7 +1106,7 @@ theorem PowerSeries.eventuallyIsQuasiPolynomial_of_isRational_mk_intCast (a : �
           (aeval_eq_zero_of_mem_rootSet hγ))
   obtain ⟨T, hT_pos, hmC_dvd⟩ := monic_dvd_X_mul_X_pow_sub_one_pow hmC_monic hroot_fin
   set e : ℕ := mC.roots.card
-  have hQ_ann : aeval (shiftMap ℚ)
+  have hQ_ann : Polynomial.aeval (shiftMap ℚ)
       (((Polynomial.X : ℚ[X]) ^ T - 1) ^ e * (Polynomial.X : ℚ[X]) ^ e) b = 0 :=
     funext fun n ↦ by
       apply (algebraMap ℚ ℂ).injective; rw [map_aeval_shiftMap, Pi.zero_apply, map_zero]
@@ -1169,14 +1114,15 @@ theorem PowerSeries.eventuallyIsQuasiPolynomial_of_isRational_mk_intCast (a : �
           (algebraMap ℚ ℂ) = (Polynomial.X * (Polynomial.X ^ T - 1) : ℂ[X]) ^ e by
         simp [mul_pow, mul_comm]]
       obtain ⟨w, hw⟩ := hmC_dvd
-      have h0 : aeval (shiftMap ℂ) (mC * w) (fun i ↦ (algebraMap ℚ ℂ) (b i)) = 0 := by
+      have h0 : Polynomial.aeval (shiftMap ℂ) (mC * w) (fun i ↦ (algebraMap ℚ ℂ) (b i)) = 0 := by
         rw [mul_comm, map_mul, mul_apply_eq_comp,
           aeval_shiftMap_map_eq_zero (algebraMap ℚ ℂ) hm_ann, map_zero]
       rw [← hw] at h0; exact congrFun h0 n
   set u : ℕ → ℚ := fun n ↦ b (n + e)
   have hu_ann : ((shiftMap ℚ ^ T - 1) ^ e) u = 0 := by
     have hXe : (shiftMap ℚ ^ e) b = u := funext fun i ↦ shiftMap_pow_apply e b i
-    simpa [map_mul, mul_apply_eq_comp, map_pow, map_sub, aeval_X, map_one, hXe] using hQ_ann
+    simpa [map_mul, mul_apply_eq_comp, map_pow, map_sub, Polynomial.aeval_X, map_one, hXe]
+      using hQ_ann
   have hpoly_res : ∀ r : Fin T, ∃ P : ℚ[X], ∀ q : ℕ, u (r.val + q * T) = P.eval (q : ℚ) := fun r ↦
     exists_poly_of_iterated_diff_eq_zero e (fun q ↦ u (r.val + q * T)) (funext fun q ↦ by
       rw [← shift_pow_sub_one_pow_subseq T r.val e u q, hu_ann, Pi.zero_apply, Pi.zero_apply])

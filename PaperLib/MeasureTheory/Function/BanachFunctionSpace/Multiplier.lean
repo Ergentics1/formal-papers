@@ -27,8 +27,8 @@ Over a measure space $(\Omega, \Sigma, \mu)$, this module develops:
 
 ## Main declarations
 
-- `PositiveLinearMap`: `abs_apply_le_apply_abs`, `exists_norm_apply_le_of_banachLattice`,
-  `toContinuousLinearMapOfBanachLattice`.
+- `PositiveLinearMap`: `abs_apply_le_apply_abs_of_lattice`,
+  `exists_norm_apply_le_of_banachLattice`, `toContinuousLinearMapOfBanachLattice`.
 - `MultiplierSpace`: `ofAbsLe`, `mulLinearMap`, `mulOp`, `mulOpLM`, `mulOpLI`, `mulOp_injective`,
   `instCompleteSpace`, `instKoetheFunctionSpace`, `isBanachFunctionSpace_iff_range_subset`,
   `inclusionCLM`, `instHasIsometricFatouProperty`, `equivLpTop`, `lpEquivLp`,
@@ -50,7 +50,7 @@ variable {X Y : Type*} [AddCommGroup X] [Lattice X] [Module ℝ X]
   [AddCommGroup Y] [Lattice Y] [Module ℝ Y]
 
 /-- Every positive linear map between Riesz spaces satisfies `|T x| ≤ T |x|`. -/
-theorem abs_apply_le_apply_abs (T : X →ₚ[ℝ] Y) (x : X) : |T x| ≤ T |x| :=
+theorem abs_apply_le_apply_abs_of_lattice (T : X →ₚ[ℝ] Y) (x : X) : |T x| ≤ T |x| :=
   sup_le (OrderHomClass.mono T (le_abs_self x))
     ((map_neg T x).symm.trans_le (OrderHomClass.mono T (neg_le_abs x)))
 end OrderedLattice
@@ -77,7 +77,8 @@ theorem exists_norm_apply_le_of_banachLattice (T : X →ₚ[ℝ] Y) :
         inv_mul_cancel₀ hw_pos.ne']
     · rw [map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hw_pos),
         lt_inv_mul_iff₀' hw_pos]
-      exact hw.trans_le (HasSolidNorm.solid ((abs_apply_le_apply_abs T w).trans (le_abs_self _)))
+      exact hw.trans_le
+        (HasSolidNorm.solid ((abs_apply_le_apply_abs_of_lattice T w).trans (le_abs_self _)))
   choose u hu_nn hu_norm hu_gt using hex
   let g : ℕ → X := fun k ↦ ((2 : ℝ)⁻¹ ^ k) • u k
   have hg_sum : Summable g := .of_norm <| summable_geometric_two.congr fun k ↦ by

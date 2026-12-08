@@ -4,6 +4,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.DC
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 
@@ -26,8 +27,8 @@ zero-mean potential normalization, and `[Nontrivial]` witnesses on `ℂ`.
 ## Main declarations
 
 - `TauCeti.SmoothForm.ofFunctionₗ`, `TauCeti.SmoothTwoForm.invariant_iff_isOfType_one_one`,
-  `TauCeti.SmoothTwoForm.IsKahler`, `TauCeti.SmoothTwoForm.isKahler_iff`,
-  `TauCeti.SmoothTwoForm.IsKahler.isSymplectic`, `TauCeti.SmoothTwoForm.IsKahler.smul_of_pos`,
+  `TauCeti.SmoothTwoForm.IsKahlerForm`, `TauCeti.SmoothTwoForm.isKahlerForm_iff`,
+  `TauCeti.SmoothTwoForm.IsKahler.smul_of_pos`,
   `TauCeti.SmoothTwoForm.IsKahler.convex_combination`,
   `TauCeti.SmoothTwoForm.IsKahler.mpullback_of_isLocalDiffeomorph`,
   `Diffeomorph.isKahler_mpullback_iff`.
@@ -169,80 +170,71 @@ end AlmostComplexAlgebra
 
 section KahlerForm
 
-variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
-/-- A smooth real `2`-form `σ` on a complex manifold `M` modelled on `𝓘(ℂ, E)` is a **Kähler form**
-when `σ` is `d`-closed and compatible with `SmoothAlmostComplexStructure.ofComplexManifold E M`. -/
-def IsKahler (σ : SmoothTwoForm 𝓘(ℝ, E) M) : Prop :=
-  σ.IsClosed ∧ σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M)
+/-- A smooth real `2`-form `σ` on a finite-dimensional complex manifold `M` modelled on `𝓘(ℂ, E)`
+is a **Kähler form** when `σ` satisfies `TauCeti.SmoothTwoForm.IsKahler` with respect to
+`SmoothAlmostComplexStructure.ofComplexManifold E M`. -/
+abbrev IsKahlerForm (σ : SmoothTwoForm 𝓘(ℝ, E) M) : Prop :=
+  σ.IsKahler (SmoothAlmostComplexStructure.ofComplexManifold E M)
 
 variable {E} {σ σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ, E) M}
 
-/-- Definitional characterization of `SmoothTwoForm.IsKahler`. -/
-theorem isKahler_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) :
-    σ.IsKahler E ↔
-      σ.IsClosed ∧ σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) := Iff.rfl
+/-- Definitional characterization of `SmoothTwoForm.IsKahlerForm`. -/
+theorem isKahlerForm_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) :
+    σ.IsKahlerForm E ↔ σ.IsKahler (SmoothAlmostComplexStructure.ofComplexManifold E M) := Iff.rfl
 
-/-- Unfolding characterization of `SmoothTwoForm.IsKahler`. -/
-@[simp, grind =] theorem isKahler_iff :
-    σ.IsKahler E ↔
-      σ.IsClosed ∧ σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) := Iff.rfl
-
-/-- Every Kähler form on `M` is `d`-closed. -/
-theorem IsKahler.isClosed (hσ : σ.IsKahler E) : σ.IsClosed := hσ.1
-
-/-- Every Kähler form on `M` is compatible with `ofComplexManifold E M`. -/
-theorem IsKahler.compatible (hσ : σ.IsKahler E) :
-    σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.2
+/-- Unfolding characterization of `SmoothTwoForm.IsKahlerForm`. -/
+@[simp, grind =] theorem isKahlerForm_iff :
+    σ.IsKahlerForm E ↔
+      σ.IsClosed ∧ σ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) :=
+  isKahler_ofComplexManifold_iff
 
 /-- Every Kähler form on `M` is invariant under `ofComplexManifold E M`. -/
-theorem IsKahler.invariant (hσ : σ.IsKahler E) :
-    σ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.2.invariant
+theorem IsKahler.invariant (hσ : σ.IsKahlerForm E) :
+    σ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.compatible.invariant
 
 /-- Every Kähler form on `M` tames `ofComplexManifold E M`. -/
-theorem IsKahler.tames (hσ : σ.IsKahler E) :
-    σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.2.tames
-
-/-- Every Kähler form on `M` is nondegenerate. -/
-theorem IsKahler.isNondegenerate (hσ : σ.IsKahler E) : σ.IsNondegenerate := hσ.2.isNondegenerate
-
-/-- Every Kähler form on `M` is a symplectic form on the underlying real smooth manifold. -/
-theorem IsKahler.isSymplectic (hσ : σ.IsKahler E) : σ.IsSymplectic :=
-  ⟨hσ.isClosed, hσ.isNondegenerate⟩
+theorem IsKahler.tames (hσ : σ.IsKahlerForm E) :
+    σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.compatible.tames
 
 /-- The sum of two Kähler forms on `M` is a Kähler form. -/
-theorem IsKahler.add (h₁ : σ₁.IsKahler E) (h₂ : σ₂.IsKahler E) : (σ₁ + σ₂).IsKahler E :=
-  ⟨h₁.isClosed.add h₂.isClosed, h₁.compatible.add h₂.compatible⟩
+theorem IsKahler.add (h₁ : σ₁.IsKahlerForm E) (h₂ : σ₂.IsKahlerForm E) :
+    (σ₁ + σ₂).IsKahlerForm E :=
+  isKahlerForm_iff.mpr ⟨h₁.isClosed.add h₂.isClosed, h₁.compatible.add h₂.compatible⟩
 
 /-- Positive scalar multiples of a Kähler form are Kähler forms. -/
-theorem IsKahler.smul_of_pos {c : ℝ} (hc : 0 < c) (hσ : σ.IsKahler E) : (c • σ).IsKahler E :=
-  ⟨hσ.isClosed.smul c, hσ.compatible.smul_of_pos hc⟩
+theorem IsKahler.smul_of_pos {c : ℝ} (hc : 0 < c) (hσ : σ.IsKahlerForm E) :
+    (c • σ).IsKahlerForm E :=
+  isKahlerForm_iff.mpr ⟨hσ.isClosed.smul c, hσ.compatible.smul_of_pos hc⟩
 
 /-- Scaling by a positive real number preserves and reflects the Kähler condition. -/
-theorem isKahler_smul_iff_of_pos {c : ℝ} (hc : 0 < c) : (c • σ).IsKahler E ↔ σ.IsKahler E :=
+theorem isKahler_smul_iff_of_pos {c : ℝ} (hc : 0 < c) :
+    (c • σ).IsKahlerForm E ↔ σ.IsKahlerForm E :=
   ⟨fun h ↦ by simpa only [inv_smul_smul₀ hc.ne'] using h.smul_of_pos (inv_pos.mpr hc),
     fun h ↦ h.smul_of_pos hc⟩
 
 /-- Convex combinations of Kähler forms on `M` are Kähler forms. -/
 theorem IsKahler.convex_combination {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1)
-    (h₁ : σ₁.IsKahler E) (h₂ : σ₂.IsKahler E) : (s • σ₁ + t • σ₂).IsKahler E :=
-  ⟨(h₁.isClosed.smul s).add (h₂.isClosed.smul t),
+    (h₁ : σ₁.IsKahlerForm E) (h₂ : σ₂.IsKahlerForm E) : (s • σ₁ + t • σ₂).IsKahlerForm E :=
+  isKahlerForm_iff.mpr ⟨(h₁.isClosed.smul s).add (h₂.isClosed.smul t),
     h₁.compatible.convex_combination hs ht hst h₂.compatible⟩
 
 section Pullback
 
-variable {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+variable {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
   [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
   {τ : SmoothTwoForm 𝓘(ℝ, E') N}
 
 /-- Pullback along a smooth local biholomorphism preserves Kähler forms. -/
 theorem IsKahler.mpullback_of_isLocalDiffeomorph {f : M → N}
-    (hf : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) (hτ : τ.IsKahler E') :
-    SmoothTwoForm.IsKahler E (SmoothForm.mpullback f (hf.restrictScalars ℝ).contMDiff τ) := by
+    (hf : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) (hτ : τ.IsKahlerForm E') :
+    SmoothTwoForm.IsKahlerForm E
+      (SmoothForm.mpullback f (hf.restrictScalars ℝ).contMDiff τ) := by
   have hfR : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f := hf.restrictScalars ℝ
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.mpr (hf.contMDiff.mdifferentiable (by simp))
-  refine ⟨hτ.isClosed.mpullback f hfR.contMDiff, ⟨?_, ?_⟩⟩
+  refine isKahlerForm_iff.mpr ⟨hτ.isClosed.mpullback f hfR.contMDiff, ⟨?_, ?_⟩⟩
   · rw [invariant_iff]; intro x v w
     have hcomm := (isPseudoholomorphic_iff.mp hJ x).mfderiv_apply_commute
     rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback, hcomm v, hcomm w]
@@ -256,12 +248,12 @@ theorem IsKahler.mpullback_of_isLocalDiffeomorph {f : M → N}
 /-- Along a surjective smooth local biholomorphism, pullback preserves and reflects Kähler forms. -/
 theorem _root_.IsLocalDiffeomorph.isKahler_mpullback_iff {f : M → N}
     (hf : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) (hsurj : Function.Surjective f) :
-    SmoothTwoForm.IsKahler E (SmoothForm.mpullback f (hf.restrictScalars ℝ).contMDiff τ) ↔
-      τ.IsKahler E' := by
+    SmoothTwoForm.IsKahlerForm E (SmoothForm.mpullback f (hf.restrictScalars ℝ).contMDiff τ) ↔
+      τ.IsKahlerForm E' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.mpullback_of_isLocalDiffeomorph hf⟩
   have hfR : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f := hf.restrictScalars ℝ
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.mpr (hf.contMDiff.mdifferentiable (by simp))
-  refine ⟨(hfR.isClosed_mpullback_iff hsurj).mp h.isClosed, ⟨?_, ?_⟩⟩
+  refine isKahlerForm_iff.mpr ⟨(hfR.isClosed_mpullback_iff hsurj).mp h.isClosed, ⟨?_, ?_⟩⟩
   · rw [invariant_iff]; intro y v w
     obtain ⟨x, rfl⟩ := hsurj y
     have hinv := hfR.isInvertible_mfderiv (by simp) x
@@ -278,17 +270,17 @@ theorem _root_.IsLocalDiffeomorph.isKahler_mpullback_iff {f : M → N}
     exact tames_iff.mp h.tames x v₀ fun h0 ↦ hv (by simp [h0])
 
 /-- Pullback along a biholomorphism `Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N` preserves Kähler forms. -/
-theorem IsKahler.mpullback_diffeomorph (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) (hτ : τ.IsKahler E') :
-    SmoothTwoForm.IsKahler E
+theorem IsKahler.mpullback_diffeomorph (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) (hτ : τ.IsKahlerForm E') :
+    SmoothTwoForm.IsKahlerForm E
       (SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff τ) :=
   hτ.mpullback_of_isLocalDiffeomorph Φ.isLocalDiffeomorph
 
 /-- Pullback along a biholomorphism `Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N` preserves and reflects the
 Kähler condition. -/
 theorem _root_.Diffeomorph.isKahler_mpullback_iff (Φ : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) :
-    SmoothTwoForm.IsKahler E
+    SmoothTwoForm.IsKahlerForm E
       (SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff τ) ↔
-      τ.IsKahler E' :=
+      τ.IsKahlerForm E' :=
   Φ.isLocalDiffeomorph.isKahler_mpullback_iff Φ.surjective
 
 end Pullback
@@ -539,10 +531,11 @@ theorem deRhamCohomology_mk_perturbedForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
   exact σ.perturbedForm_sub_mem_exactForms φ
 
 /-- When `σ` is Kähler on `M`, `σ_φ` is Kähler on `M` if and only if `φ ∈ σ.kahlerPotentials`. -/
-theorem IsKahler.isKahler_perturbedForm_iff {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem IsKahler.isKahler_perturbedForm_iff [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    (σ.perturbedForm φ).IsKahler E ↔ φ ∈ σ.kahlerPotentials := by
-  rw [isKahler_iff, mem_kahlerPotentials_iff]
+    (σ.perturbedForm φ).IsKahlerForm E ↔ φ ∈ σ.kahlerPotentials := by
+  rw [isKahlerForm_iff, mem_kahlerPotentials_iff]
   exact ⟨fun h ↦ h.2.tames, fun htame ↦ ⟨hσ.isClosed.perturbedForm φ,
     ⟨hσ.invariant.perturbedForm φ, htame⟩⟩⟩
 
@@ -554,12 +547,14 @@ theorem add_const_mem_kahlerPotentials_iff {σ : SmoothTwoForm 𝓘(ℝ, E) M}
   simp only [mem_kahlerPotentials_iff, perturbedForm_add_const]
 
 /-- For a Kähler form `σ`, every constant real function belongs to `σ.kahlerPotentials`. -/
-theorem IsKahler.const_mem_kahlerPotentials {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem IsKahler.const_mem_kahlerPotentials [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (c : ℝ) : ContMDiffMap.const c ∈ σ.kahlerPotentials := by
   rw [mem_kahlerPotentials_iff, perturbedForm_const]; exact hσ.tames
 
 /-- For a Kähler form `σ`, the zero function belongs to `σ.kahlerPotentials`. -/
-theorem IsKahler.zero_mem_kahlerPotentials {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+theorem IsKahler.zero_mem_kahlerPotentials [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     (0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) ∈ σ.kahlerPotentials := by
   rw [mem_kahlerPotentials_iff, perturbedForm_zero]; exact hσ.tames
 
@@ -669,7 +664,7 @@ theorem SmoothForm.IsClosed.integralTopForm_perturbedForm_wedgePow_eq {n : ℕ} 
 `M` of complex dimension `n ≥ 1`, oriented by its canonical complex orientation, every smooth real
 function `φ` satisfies `∫_M (σ_φ)^n = ∫_M σ^n` for any Kähler form `σ`. -/
 theorem integralTopForm_perturbedForm_wedgePow_eq {n : ℕ} (hn : Module.finrank ℂ E = n)
-    (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         ((σ.perturbedForm φ).wedgePow n).1 =
@@ -680,7 +675,7 @@ theorem integralTopForm_perturbedForm_wedgePow_eq {n : ℕ} (hn : Module.finrank
 /-- **Stokes Monge–Ampère volume invariance (`ω_φ^n / n!`).** Normalized symplectic volume form
 companion to `TauCeti.integralTopForm_perturbedForm_wedgePow_eq`. -/
 theorem integralTopForm_perturbedForm_volumeForm_eq {n : ℕ} (hn : Module.finrank ℂ E = n)
-    (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         ((σ.perturbedForm φ).volumeForm n).1 =
@@ -749,7 +744,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- On a nonempty compact complex manifold of complex dimension `n ≥ 1`, any Kähler form `σ` has
 strictly positive normalized symplectic volume `∫_M σ^n / n! > 0`. -/
 theorem IsKahler.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempty M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (hn1 : 1 ≤ n) :
     0 < integralTopForm
       ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
@@ -777,7 +772,7 @@ theorem IsKahler.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempty M]
 dimension `n ≥ 1`, the total Monge–Ampère volume `V_σ = ∫_M σ^n` of any Kähler form `σ` is
 strictly positive. -/
 theorem IsKahler.mongeAmpereVolume_pos [CompactSpace M] [Nonempty M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (hn1 : 1 ≤ n) :
     0 < integralTopForm
       ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
@@ -813,7 +808,7 @@ complex dimension `n ≥ 1` with Kähler form `σ`, for every `φ ∈ σ.kahlerP
 unique real constant `c` (namely `σ.zeroMeanPotentialShift hn φ`) such that
 `φ + ContMDiffMap.const c ∈ σ.kahlerPotentials` and `∫_M (φ + c) σ^n = 0`. -/
 theorem IsKahler.existsUnique_add_const_integral_eq_zero [CompactSpace M] [Nonempty M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (hn1 : 1 ≤ n) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials) :
     ∃! c : ℝ, φ + ContMDiffMap.const c ∈ σ.kahlerPotentials ∧
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
@@ -879,8 +874,8 @@ theorem complexPlaneKahlerForm_eval₂ (z : ℂ) (v w : TangentSpace 𝓘(ℝ, �
     Complex.reCLM_apply, Complex.imCLM_apply, smul_eq_mul]
 
 /-- **Positive Kähler witness on `ℂ`**: `complexPlaneKahlerForm` is a Kähler form on `ℂ`. -/
-theorem isKahler_complexPlaneKahlerForm : complexPlaneKahlerForm.IsKahler ℂ := by
-  refine ⟨SmoothTwoForm.isClosed_const _, ⟨?_, ?_⟩⟩
+theorem isKahler_complexPlaneKahlerForm : complexPlaneKahlerForm.IsKahlerForm ℂ := by
+  refine SmoothTwoForm.isKahlerForm_iff.mpr ⟨SmoothTwoForm.isClosed_const _, ⟨?_, ?_⟩⟩
   · rw [SmoothTwoForm.invariant_iff]; intro z v w
     rw [complexPlaneKahlerForm_eval₂, complexPlaneKahlerForm_eval₂,
       fromTangentSpace_ofComplexManifold_complex, fromTangentSpace_ofComplexManifold_complex]
@@ -900,7 +895,7 @@ theorem isKahler_complexPlaneKahlerForm : complexPlaneKahlerForm.IsKahler ℂ :=
 theorem not_isKahler_neg_complexPlaneKahlerForm :
     (-complexPlaneKahlerForm).IsClosed ∧
       (-complexPlaneKahlerForm).Invariant (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) ∧
-      ¬ (-complexPlaneKahlerForm).IsKahler ℂ := by
+      ¬ (-complexPlaneKahlerForm).IsKahlerForm ℂ := by
   refine ⟨isKahler_complexPlaneKahlerForm.isClosed.neg,
     isKahler_complexPlaneKahlerForm.invariant.neg, fun h ↦ ?_⟩
   have htame := SmoothTwoForm.tames_iff.mp h.tames (0 : ℂ) _ fromTangentSpace_symm_one_ne_zero
@@ -997,10 +992,11 @@ theorem complexPlaneNegNormSq_notMem_kahlerPotentials :
 non-Kähler smooth two-forms on `ℂ`, as well as both valid and invalid smooth potentials for
 `complexPlaneKahlerForm`. -/
 theorem exists_nontrivial_kahler_and_potential_witnesses :
-    Nontrivial ℂ ∧ (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsKahler ℂ) ∧
+    Nontrivial ℂ ∧ (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsKahlerForm ℂ) ∧
       (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsClosed ∧
-        σ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) ∧ ¬ σ.IsKahler ℂ) ∧
-      (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsKahler ℂ ∧
+        σ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) ∧
+        ¬ σ.IsKahlerForm ℂ) ∧
+      (∃ σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ, σ.IsKahlerForm ℂ ∧
         (∃ φ : C^∞⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ, ℝ), ℝ⟯, φ ∈ σ.kahlerPotentials) ∧
         (∃ ψ : C^∞⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ, ℝ), ℝ⟯, ψ ∉ σ.kahlerPotentials)) :=
   ⟨inferInstance, ⟨complexPlaneKahlerForm, isKahler_complexPlaneKahlerForm⟩,

@@ -839,7 +839,7 @@ theorem IsConjSelfDualBentVector.kronecker {k : ℕ} {H : Matrix n n ℂ} {K : M
     (hx.isBent.isButson.kronecker hy.isBent.isButson)
     (fun ij ↦ by rw [mul_pow, hx.isBent.pow_eq_one ij.1, hy.isBent.pow_eq_one ij.2, mul_one])
     (μ := μ₁ * μ₂) (by rw [norm_mul, hμ₁, hμ₂, mul_one]) ?_
-  ext ⟨i, j⟩; rw [kronecker_mulVec_mul, hHx, hKy]
+  ext ⟨i, j⟩; rw [PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, hHx, hKy]
   simp only [Pi.smul_apply, smul_eq_mul, Pi.star_apply, star_mul, Fintype.card_prod, Nat.cast_mul,
     Real.sqrt_mul (Nat.cast_nonneg _), Complex.ofReal_mul]; ring
 end Bent

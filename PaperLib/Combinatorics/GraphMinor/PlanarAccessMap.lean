@@ -11,25 +11,21 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PlanarCircumference
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Combinatorial Spherical Rotation Maps and Whitney Uniqueness
+# Combinatorial Spherical Rotation Maps
 
 This module develops combinatorial rotation maps on simple graphs (`RotationMap G`) and proves,
 purely algebraically via the Euler bound
-(`Equiv.Perm.orbitCount_add_orbitCount_add_orbitCount_mul_le`)
-and $\mathbb{F}_2$ linear algebra, the core structural theorems for finite spherical maps:
+(`Equiv.Perm.orbitCount_add_orbitCount_add_orbitCount_mul_le`), the core structural theorems for
+finite spherical maps (`RotationMap.IsSpherical`):
 
-* **1-vertex split (2-connected)**: every face is a simple cycle of length at least 3, and every
-  edge lies on two distinct faces
-  (`RotationMap.IsSpherical.not_sameCycle_facePerm_of_twoConnected`).
-* **2-vertex split (3-connected)**: every face is an induced cycle with no chords, and two distinct
-  faces share at most one edge (and share two distinct vertices iff those vertices form their unique
-  common edge).
-* **$\mathbb{F}_2$ Dual Cycle Separation**: the facial boundary operator has image equal to the
-  $\mathbb{F}_2$ cycle space `ker ∂`.
-* **Tutte's Peripheral Cycle Characterization**: in any spherical rotation map on a finite
-  3-connected graph, the facial cycles are precisely the peripheral (non-separating induced) cycles.
-* **Whitney's Uniqueness Theorem**: any two spherical rotation maps on a finite 3-connected graph
-  are equal up to global orientation reversal (`M₂ = M₁ ∨ M₂ = M₁.reverse`).
+* **1-vertex split (2-connected)**: distinct darts at the same vertex lie on distinct faces
+  (`RotationMap.IsSpherical.not_sameCycle_facePerm_of_twoConnected`), opposite darts of any edge
+  lie on distinct faces (`RotationMap.IsSpherical.not_sameCycle_facePerm_symm_of_twoConnected`),
+  and every facial walk is a simple cycle (`RotationMap.IsSpherical.isCycle_faceCycle`).
+* **2-vertex split (3-connected)**: every face is an induced (chordless) cycle
+  (`RotationMap.IsSpherical.face_isInduced_of_threeConnected`), and two distinct faces share at
+  most two vertices, with two distinct shared vertices forming their unique common edge
+  (`RotationMap.IsSpherical.faces_inter_of_threeConnected`).
 -/
 
 @[expose] public section

@@ -438,7 +438,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- The integral of `maRatio hσ (σ.perturbedForm φ) hn` against `hσ.kahlerVolMeasure` equals the
 total Kähler volume `(hσ.kahlerVolMeasure Set.univ).toReal`. -/
 private lemma integral_maRatio_perturbedForm [MeasurableSpace M] [BorelSpace M]
-    [CompactSpace M] [T2Space M] (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n)
+    [CompactSpace M] [T2Space M] (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (hn0 : 0 < n) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials) :
     ∫ x, hσ.maRatio (σ.perturbedForm φ) hn x ∂hσ.kahlerVolMeasure =
       (hσ.kahlerVolMeasure Set.univ).toReal := by
@@ -465,7 +465,7 @@ private lemma integral_maRatio_perturbedForm [MeasurableSpace M] [BorelSpace M]
 `maRatio (σ + i∂∂̄ φ) = exp (t F + c)` (`0 ≤ t ≤ 1`, `|F| ≤ M_F`). -/
 theorem abs_const_le_of_maRatio_exp [MeasurableSpace M] [BorelSpace M]
     [CompactSpace M] [T2Space M] [Nonempty M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     {t c M_F : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hMF : 0 ≤ M_F)
     {F : M → ℝ} (hF : ∀ x, |F x| ≤ M_F)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
@@ -508,7 +508,7 @@ theorem abs_const_le_of_maRatio_exp [MeasurableSpace M] [BorelSpace M]
 /-- At `t = 1`, if `∫ exp F = Vol(M)` and `maRatio (σ + i∂∂̄ φ) = exp (F + c)`, then `c = 0`. -/
 theorem const_eq_zero_of_maRatio_exp_one [MeasurableSpace M] [BorelSpace M]
     [CompactSpace M] [T2Space M] [Nonempty M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     {c : ℝ} {F : M → ℝ}
     (hnorm : ∫ x, Real.exp (F x) ∂hσ.kahlerVolMeasure = (hσ.kahlerVolMeasure Set.univ).toReal)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
@@ -533,7 +533,7 @@ theorem const_eq_zero_of_maRatio_exp_one [MeasurableSpace M] [BorelSpace M]
 `maRatio (σ + i∂∂̄ φ) = exp (t F + c)` with `t ∈ [0, 1]`, `|F| ≤ M_F`, `|c| ≤ M_F`. -/
 theorem exists_c0_zeroMean_bound_of_maRatio_exp [MeasurableSpace M] [BorelSpace M]
     [CompactSpace M] [ConnectedSpace M]
-    (hσ : σ.IsKahler E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
+    (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn0 : 0 < n)
     {M_F : ℝ} (hMF : 0 ≤ M_F) :
     ∃ C₀ : ℝ, 0 ≤ C₀ ∧
       ∀ (t c : ℝ) (F : M → ℝ) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
@@ -623,7 +623,7 @@ theorem inChartAt_metric_bounds_of_global {τ : SmoothTwoForm 𝓘(ℝ, E) M} {c
 /-- Equivalence between the global Monge–Ampère equation
 `τ.wedgePow n = SmoothForm.funSMulₗ (expContMDiffMap G) (σ.wedgePow n)` and the ratio equation
 `∀ x, hσ.maRatio τ hn x = Real.exp (G x)`. -/
-theorem wedgePow_eq_funSMul_iff_maRatio_eq (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
+theorem wedgePow_eq_funSMul_iff_maRatio_eq (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (G : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     τ.wedgePow n = SmoothForm.funSMulₗ (expContMDiffMap G) (σ.wedgePow n) ↔
       ∀ x, hσ.maRatio τ hn x = Real.exp (G x) := by
@@ -644,7 +644,7 @@ theorem wedgePow_eq_funSMul_iff_maRatio_eq (hσ : σ.IsKahler E) (τ : SmoothTwo
 
 /-- Pointwise equivalence between `∀ x, (τ.1 x).wedgePow n = Real.exp (G x) • (σ.1 x).wedgePow n`
 and `∀ x, hσ.maRatio τ hn x = Real.exp (G x)`. -/
-theorem wedgePow_apply_eq_iff_maRatio_eq (hσ : σ.IsKahler E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
+theorem wedgePow_apply_eq_iff_maRatio_eq (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (G : M → ℝ) :
     (∀ x, (τ.1 x).wedgePow n = Real.exp (G x) • (σ.1 x).wedgePow n) ↔
       ∀ x, hσ.maRatio τ hn x = Real.exp (G x) := by

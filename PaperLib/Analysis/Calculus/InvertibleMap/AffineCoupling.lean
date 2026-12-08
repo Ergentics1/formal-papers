@@ -6,6 +6,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.MeasureTheory.Function.Jacobian
+
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Affine Coupling Layers, Coordinate Permutations, and Zero-Padded Embeddings
@@ -15,13 +19,19 @@ spaces `Fin n → ℝ`:
 
 1. **Prefix-dependent maps** (`PaperLib.Analysis.DependsOnlyOnPrefix`): maps out of `Fin n → α`
    depending solely on the first `d` coordinates, with stability and monotonicity API.
-2. **Affine coupling layers** (`PaperLib.Analysis.affineCouplingForward`,
-   `PaperLib.Analysis.affineCouplingInverse`, `PaperLib.Analysis.affineCouplingEquiv`,
-   `PaperLib.Analysis.affineCouplingHomeomorph`, `PaperLib.Analysis.affineCouplingLogDet`,
-   `PaperLib.Analysis.affineCouplingDet`): triangular invertible maps fixing the first `d`
-   coordinates and applying coordinatewise affine transformations
+2. **Affine coupling layers, Fréchet derivatives, triangular Jacobians, and volume preservation**
+   (`PaperLib.Analysis.affineCouplingForward`, `PaperLib.Analysis.affineCouplingInverse`,
+   `PaperLib.Analysis.affineCouplingEquiv`, `PaperLib.Analysis.affineCouplingHomeomorph`,
+   `PaperLib.Analysis.affineCouplingLogDet`, `PaperLib.Analysis.affineCouplingDet`,
+   `PaperLib.Analysis.det_fderiv_affineCouplingForward`,
+   `PaperLib.Analysis.volume_image_affineCouplingForward`,
+   `PaperLib.Analysis.measurePreserving_affineCouplingForward_zero`): triangular invertible maps
+   fixing the first `d` coordinates and applying coordinatewise affine transformations
    `x i ↦ x i * exp (s x i) + t x i` to the remaining coordinates, with explicit closed-form
-   inverses, homeomorphism lifts, and positive triangular Jacobian determinant formulas.
+   inverses, homeomorphism lifts, genuine Fréchet derivatives with lower-triangular Jacobian
+   matrices, exact identification of `(fderiv ℝ (affineCouplingForward d s t) x).det` with the
+   positive diagonal product `affineCouplingDet d s x`, Lebesgue volume scaling, and exact
+   volume preservation for zero-scale (additive) coupling layers.
 3. **Coordinate permutation layers** (`PaperLib.Analysis.permLayerFun`,
    `PaperLib.Analysis.permLayerEquiv`, `PaperLib.Analysis.permLayerHomeomorph`): coordinate
    permutations on `Fin n → ℝ` forming a group homomorphism into the homeomorphism group under
@@ -34,9 +44,9 @@ spaces `Fin n → ℝ`:
    `Fin m → ℝ` into `Fin n → ℝ` for `m ≤ n` by trailing zeros, prefix projection, and image
    characterization.
 6. **Nontrivial witnesses**: an explicit nonlinear affine coupling homeomorphism on `Fin 2 → ℝ`
-   with nonconstant Jacobian determinant `exp (x 0)`, and a sharp negative witness showing both
-   failure of `DependsOnlyOnPrefix` and failure of the closed-form inverse when the scale map
-   depends on index `1`.
+   whose actual Fréchet Jacobian determinant equals `exp (x 0)`, and a sharp negative witness
+   showing both failure of `DependsOnlyOnPrefix` and failure of the closed-form inverse when the
+   scale map depends on index `1`.
 
 ## Main declarations
 
@@ -49,8 +59,18 @@ spaces `Fin n → ℝ`:
   coupling maps, exact left/right inverse laws, equivalences, and homeomorphisms.
 * `PaperLib.Analysis.affineCouplingLogDet`, `PaperLib.Analysis.affineCouplingDet`,
   `PaperLib.Analysis.affineCouplingDet_eq_exp_logDet`, `PaperLib.Analysis.affineCouplingDet_pos`,
-  `PaperLib.Analysis.prod_diag_eq_affineCouplingDet`: log-determinant and triangular
-  diagonal-product identities.
+  `PaperLib.Analysis.prod_diag_eq_affineCouplingDet`: closed-form diagonal log-determinant and
+  determinant formulas and their algebraic properties.
+* `PaperLib.Analysis.fderiv_eq_zero_of_dependsOnlyOnPrefix`,
+  `PaperLib.Analysis.differentiableAt_affineCouplingForward`,
+  `PaperLib.Analysis.isLowerTriangular_toMatrix'_fderiv_affineCouplingForward`,
+  `PaperLib.Analysis.det_fderiv_affineCouplingForward`,
+  `PaperLib.Analysis.log_abs_det_fderiv_affineCouplingForward`,
+  `PaperLib.Analysis.det_fderiv_affineCouplingInverse`,
+  `PaperLib.Analysis.det_fderiv_affineCouplingForward_zero`,
+  `PaperLib.Analysis.volume_image_affineCouplingForward`,
+  `PaperLib.Analysis.measurePreserving_affineCouplingForward_zero`: genuine Fréchet derivatives,
+  lower-triangular Jacobian matrices, determinant identities, and Lebesgue volume preservation.
 * `PaperLib.Analysis.permLayerFun`, `PaperLib.Analysis.permLayerEquiv`,
   `PaperLib.Analysis.permLayerHomeomorph`, `PaperLib.Analysis.permLayerEquiv_one`,
   `PaperLib.Analysis.permLayerEquiv_mul`: coordinate permutation layers.
@@ -66,6 +86,7 @@ spaces `Fin n → ℝ`:
   `PaperLib.Analysis.exampleCouplingHomeomorph`,
   `PaperLib.Analysis.exampleCouplingHomeomorph_not_additive`,
   `PaperLib.Analysis.affineCouplingDet_exampleCouplingScale`,
+  `PaperLib.Analysis.det_fderiv_exampleCouplingHomeomorph`,
   `PaperLib.Analysis.not_dependsOnlyOnPrefix_coordOne`,
   `PaperLib.Analysis.affineCouplingInverse_ne_of_not_prefix`: positive and negative witnesses on
   `Fin 2 → ℝ`.
@@ -73,8 +94,8 @@ spaces `Fin n → ℝ`:
 
 public section
 
-open Set
-open scoped BigOperators
+open Set MeasureTheory
+open scoped BigOperators ENNReal
 
 namespace PaperLib.Analysis
 
@@ -298,14 +319,17 @@ theorem affineCouplingHomeomorph_toEquiv {n : ℕ} (d : ℕ) (s t : (Fin n → �
     (affineCouplingHomeomorph d s t hs ht hcs hct).toEquiv =
       affineCouplingEquiv d s t hs ht := rfl
 
-/-- Log-determinant of the triangular Jacobian of an affine coupling layer: the sum of `s x i`
-over all transformed indices `d ≤ i.val`. -/
+/-- Closed-form diagonal log-determinant formula for an affine coupling layer: the sum of `s x i`
+over all transformed indices `d ≤ i.val`. Proved in `log_abs_det_fderiv_affineCouplingForward` to
+equal `Real.log |(fderiv ℝ (affineCouplingForward d s t) x).det|` whenever `s` and `t` are
+prefix-dependent and differentiable at `x`. -/
 @[expose] def affineCouplingLogDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ)
     (x : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, if d ≤ i.val then s x i else 0
 
-/-- Jacobian determinant of an affine coupling layer, given by the diagonal product of its
-lower-triangular Jacobian matrix. -/
+/-- Closed-form diagonal-product determinant formula for an affine coupling layer. Proved in
+`det_fderiv_affineCouplingForward` to equal `(fderiv ℝ (affineCouplingForward d s t) x).det`
+whenever `s` and `t` are prefix-dependent and differentiable at `x`. -/
 @[expose] noncomputable def affineCouplingDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ)
     (x : Fin n → ℝ) : ℝ :=
   ∏ i : Fin n, if i.val < d then (1 : ℝ) else Real.exp (s x i)
@@ -319,14 +343,15 @@ theorem affineCouplingDet_def {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n
     affineCouplingDet d s x =
       ∏ i : Fin n, if i.val < d then (1 : ℝ) else Real.exp (s x i) := rfl
 
-/-- The triangular diagonal-product identity for the Jacobian determinant of an affine coupling
-layer. -/
+/-- Symmetric unfolding of `affineCouplingDet` as a diagonal product (see
+`det_fderiv_affineCouplingForward` for the theorem identifying this diagonal product with
+`(fderiv ℝ (affineCouplingForward d s t) x).det`). -/
 theorem prod_diag_eq_affineCouplingDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ)
     (x : Fin n → ℝ) :
     (∏ i : Fin n, if i.val < d then (1 : ℝ) else Real.exp (s x i)) =
       affineCouplingDet d s x := rfl
 
-/-- The Jacobian determinant equals the exponential of the log-determinant. -/
+/-- The closed-form determinant equals the exponential of the log-determinant. -/
 theorem affineCouplingDet_eq_exp_logDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ)
     (x : Fin n → ℝ) :
     affineCouplingDet d s x = Real.exp (affineCouplingLogDet d s x) := by
@@ -336,13 +361,13 @@ theorem affineCouplingDet_eq_exp_logDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ)
   · simp [hi, Nat.not_le.mpr hi]
   · simp [hi, Nat.le_of_not_lt hi]
 
-/-- The Jacobian determinant of an affine coupling layer is strictly positive everywhere. -/
+/-- The closed-form determinant of an affine coupling layer is strictly positive everywhere. -/
 theorem affineCouplingDet_pos {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ) (x : Fin n → ℝ) :
     0 < affineCouplingDet d s x := by
   rw [affineCouplingDet_eq_exp_logDet]
   exact Real.exp_pos _
 
-/-- Taking the natural logarithm of the Jacobian determinant recovers `affineCouplingLogDet`. -/
+/-- Taking the natural logarithm of `affineCouplingDet` recovers `affineCouplingLogDet`. -/
 @[simp]
 theorem log_affineCouplingDet {n : ℕ} (d : ℕ) (s : (Fin n → ℝ) → Fin n → ℝ) (x : Fin n → ℝ) :
     Real.log (affineCouplingDet d s x) = affineCouplingLogDet d s x := by
@@ -355,15 +380,15 @@ theorem affineCouplingLogDet_dependsOnlyOnPrefix {n : ℕ} {d : ℕ}
   intro x y hxy
   simp only [affineCouplingLogDet_def, hs x y hxy]
 
-/-- The Jacobian determinant depends only on the first `d` coordinates whenever `s` does. -/
+/-- The closed-form determinant depends only on the first `d` coordinates whenever `s` does. -/
 theorem affineCouplingDet_dependsOnlyOnPrefix {n : ℕ} {d : ℕ}
     {s : (Fin n → ℝ) → Fin n → ℝ} (hs : DependsOnlyOnPrefix d s) :
     DependsOnlyOnPrefix d (affineCouplingDet d s) := by
   intro x y hxy
   simp only [affineCouplingDet_def, hs x y hxy]
 
-/-- Evaluating the Jacobian determinant at the forward image leaves it unchanged when `s` depends
-only on the first `d` coordinates. -/
+/-- Evaluating `affineCouplingDet` at the forward image leaves it unchanged when `s` depends only
+on the first `d` coordinates. -/
 theorem affineCouplingDet_affineCouplingForward {n : ℕ} {d : ℕ}
     {s t : (Fin n → ℝ) → Fin n → ℝ} (hs : DependsOnlyOnPrefix d s) (x : Fin n → ℝ) :
     affineCouplingDet d s (affineCouplingForward d s t x) = affineCouplingDet d s x :=
@@ -383,7 +408,7 @@ theorem continuous_affineCouplingLogDet {n : ℕ} {d : ℕ} {s : (Fin n → ℝ)
     rw [heq]
     exact continuous_const
 
-/-- The Jacobian determinant is continuous whenever the scale map `s` is continuous. -/
+/-- The closed-form determinant is continuous whenever the scale map `s` is continuous. -/
 theorem continuous_affineCouplingDet {n : ℕ} {d : ℕ} {s : (Fin n → ℝ) → Fin n → ℝ}
     (hcs : Continuous s) : Continuous (affineCouplingDet d s) := by
   have heq : affineCouplingDet d s = fun x ↦ Real.exp (affineCouplingLogDet d s x) :=
@@ -391,17 +416,447 @@ theorem continuous_affineCouplingDet {n : ℕ} {d : ℕ} {s : (Fin n → ℝ) �
   rw [heq]
   exact Real.continuous_exp.comp (continuous_affineCouplingLogDet hcs)
 
-/-- A zero-scale (additive) coupling layer has vanishing log-determinant. -/
+/-- The closed-form log-determinant vanishes for a zero-scale (additive) coupling layer. -/
 @[simp]
 theorem affineCouplingLogDet_zero {n : ℕ} (d : ℕ) (x : Fin n → ℝ) :
     affineCouplingLogDet d (0 : (Fin n → ℝ) → Fin n → ℝ) x = 0 := by
   simp [affineCouplingLogDet_def]
 
-/-- A zero-scale (additive) coupling layer is volume-preserving (unit Jacobian determinant). -/
+/-- The closed-form determinant equals `1` for a zero-scale (additive) coupling layer (see
+`det_fderiv_affineCouplingForward_zero` and `measurePreserving_affineCouplingForward_zero` for the
+corresponding Jacobian determinant and Lebesgue volume-preservation theorems). -/
 @[simp]
 theorem affineCouplingDet_zero {n : ℕ} (d : ℕ) (x : Fin n → ℝ) :
     affineCouplingDet d (0 : (Fin n → ℝ) → Fin n → ℝ) x = 1 := by
   rw [affineCouplingDet_eq_exp_logDet, affineCouplingLogDet_zero, Real.exp_zero]
+
+/-! ### 2b. Fréchet Derivatives, Lower-Triangular Jacobians, and Volume Preservation -/
+
+/-- If `f : (Fin n → ℝ) → E` depends only on the first `d` coordinates and is Fréchet
+differentiable at `x`, then `fderiv ℝ f x v = 0` for every direction `v` vanishing on the first
+`d` coordinates. -/
+theorem fderiv_eq_zero_of_dependsOnlyOnPrefix {n : ℕ} {d : ℕ}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : (Fin n → ℝ) → E} {x v : Fin n → ℝ}
+    (hf : DependsOnlyOnPrefix d f) (hf' : DifferentiableAt ℝ f x)
+    (hv : ∀ i : Fin n, i.val < d → v i = 0) :
+    fderiv ℝ f x v = 0 := by
+  have hline : HasDerivAt (fun r : ℝ ↦ x + r • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
+  have hL0 : HasFDerivAt f (fderiv ℝ f x) (x + (0 : ℝ) • v) := by
+    simpa using hf'.hasFDerivAt
+  have hcomp : HasDerivAt (fun r : ℝ ↦ f (x + r • v)) (fderiv ℝ f x v) 0 :=
+    hL0.comp_hasDerivAt 0 hline
+  have hconst : (fun r : ℝ ↦ f (x + r • v)) = fun _ ↦ f x := by
+    funext r
+    refine hf (x + r • v) x fun i hi ↦ ?_
+    simp [hv i hi]
+  rw [hconst] at hcomp
+  exact hcomp.unique (hasDerivAt_const (0 : ℝ) (f x))
+
+private lemma fderiv_single_eq_zero_of_dependsOnlyOnPrefix {n : ℕ} {d : ℕ}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : (Fin n → ℝ) → E} {x : Fin n → ℝ} {j : Fin n}
+    (hf : DependsOnlyOnPrefix d f) (hf' : DifferentiableAt ℝ f x) (hj : d ≤ j.val) :
+    fderiv ℝ f x (Pi.single j (1 : ℝ)) = 0 := by
+  refine fderiv_eq_zero_of_dependsOnlyOnPrefix hf hf' fun i hi ↦ ?_
+  have hne : i ≠ j := fun h ↦ by
+    subst h
+    exact Nat.not_lt.mpr hj hi
+  simp [Pi.single_eq_of_ne hne]
+
+private lemma hasFDerivAt_affineCouplingForward_aux {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) :
+    HasFDerivAt (affineCouplingForward d s t)
+      (ContinuousLinearMap.pi fun i : Fin n ↦
+        if i.val < d then
+          ContinuousLinearMap.proj (R := ℝ) i
+        else
+          Real.exp (s x i) • ContinuousLinearMap.proj (R := ℝ) i +
+            (x i * Real.exp (s x i)) •
+              ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s x)) +
+            ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t x))) x := by
+  refine hasFDerivAt_pi'' fun i ↦ ?_
+  by_cases hi : i.val < d
+  · have hfun : (fun y ↦ affineCouplingForward d s t y i) = fun y ↦ y i :=
+      funext fun _ ↦ affineCouplingForward_of_lt hi
+    have hlin : (ContinuousLinearMap.proj (R := ℝ) i).comp
+        (ContinuousLinearMap.pi fun k : Fin n ↦
+          if k.val < d then
+            ContinuousLinearMap.proj (R := ℝ) k
+          else
+            Real.exp (s x k) • ContinuousLinearMap.proj (R := ℝ) k +
+              (x k * Real.exp (s x k)) •
+                ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ s x)) +
+              ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ t x))) =
+        ContinuousLinearMap.proj (R := ℝ) i := by
+      ext v
+      simp [hi]
+    rw [hfun, hlin]
+    exact hasFDerivAt_apply i x
+  · have hle : d ≤ i.val := Nat.le_of_not_lt hi
+    have hfun : (fun y ↦ affineCouplingForward d s t y i) =
+        fun y ↦ y i * Real.exp (s y i) + t y i :=
+      funext fun _ ↦ affineCouplingForward_of_le hle
+    have hsi : HasFDerivAt (fun y ↦ s y i)
+        ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s x)) x :=
+      (hasFDerivAt_pi'.mp hs'.hasFDerivAt) i
+    have hti : HasFDerivAt (fun y ↦ t y i)
+        ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t x)) x :=
+      (hasFDerivAt_pi'.mp ht'.hasFDerivAt) i
+    have hcoord := ((hasFDerivAt_apply i x).mul hsi.exp).add hti
+    have hlin : (ContinuousLinearMap.proj (R := ℝ) i).comp
+        (ContinuousLinearMap.pi fun k : Fin n ↦
+          if k.val < d then
+            ContinuousLinearMap.proj (R := ℝ) k
+          else
+            Real.exp (s x k) • ContinuousLinearMap.proj (R := ℝ) k +
+              (x k * Real.exp (s x k)) •
+                ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ s x)) +
+              ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ t x))) =
+        x i • (Real.exp (s x i) • ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s x))) +
+          Real.exp (s x i) • ContinuousLinearMap.proj (R := ℝ) i +
+          (ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t x) := by
+      ext v
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.pi_apply, hi, ↓reduceIte, add_apply, smul_apply, smul_eq_mul]
+      ring
+    rw [hfun, hlin]
+    exact hcoord
+
+/-- The forward affine coupling map is Fréchet differentiable at `x` whenever `s` and `t` are. -/
+theorem differentiableAt_affineCouplingForward {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) :
+    DifferentiableAt ℝ (affineCouplingForward d s t) x :=
+  (hasFDerivAt_affineCouplingForward_aux hs' ht').differentiableAt
+
+/-- Explicit coordinatewise formula for the Fréchet derivative of `affineCouplingForward d s t`
+at `x`. -/
+theorem fderiv_affineCouplingForward_apply {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) (v : Fin n → ℝ) (i : Fin n) :
+    fderiv ℝ (affineCouplingForward d s t) x v i =
+      if i.val < d then v i
+      else v i * Real.exp (s x i) + x i * Real.exp (s x i) * fderiv ℝ s x v i +
+        fderiv ℝ t x v i := by
+  rw [(hasFDerivAt_affineCouplingForward_aux hs' ht').fderiv]
+  by_cases hi : i.val < d
+  · simp [hi]
+  · simp only [ContinuousLinearMap.pi_apply, hi, ↓reduceIte, add_apply, smul_apply,
+      ContinuousLinearMap.proj_apply, ContinuousLinearMap.comp_apply, smul_eq_mul]
+    ring
+
+/-- The standard-basis Jacobian matrix of `affineCouplingForward d s t` at `x` is lower-triangular
+whenever `s` and `t` depend only on the first `d` coordinates and are differentiable at `x`. -/
+theorem isLowerTriangular_toMatrix'_fderiv_affineCouplingForward {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) :
+    (LinearMap.toMatrix' ((fderiv ℝ (affineCouplingForward d s t) x) :
+      (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ))).IsLowerTriangular := by
+  intro i j hij
+  have hij_lt : i < j := hij
+  have hne : i ≠ j := ne_of_lt hij_lt
+  rw [LinearMap.toMatrix'_apply]
+  change fderiv ℝ (affineCouplingForward d s t) x (Pi.single j (1 : ℝ)) i = 0
+  rw [fderiv_affineCouplingForward_apply hs' ht']
+  by_cases hi : i.val < d
+  · simp [hi, Pi.single_eq_of_ne hne]
+  · have hj : d ≤ j.val := le_trans (Nat.le_of_not_lt hi) (Nat.le_of_lt hij_lt)
+    have hs0 : fderiv ℝ s x (Pi.single j (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix hs hs' hj
+    have ht0 : fderiv ℝ t x (Pi.single j (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix ht ht' hj
+    simp [hi, Pi.single_eq_of_ne hne, hs0, ht0]
+
+/-- The diagonal entries of the standard-basis Jacobian matrix of `affineCouplingForward d s t`
+at `x` equal `1` for `i.val < d` and `Real.exp (s x i)` for `d ≤ i.val`. -/
+theorem toMatrix'_fderiv_affineCouplingForward_diag {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) (i : Fin n) :
+    LinearMap.toMatrix' ((fderiv ℝ (affineCouplingForward d s t) x) :
+      (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) i i =
+      if i.val < d then 1 else Real.exp (s x i) := by
+  rw [LinearMap.toMatrix'_apply]
+  change fderiv ℝ (affineCouplingForward d s t) x (Pi.single i (1 : ℝ)) i = _
+  rw [fderiv_affineCouplingForward_apply hs' ht']
+  by_cases hi : i.val < d
+  · simp [hi]
+  · have hle : d ≤ i.val := Nat.le_of_not_lt hi
+    have hs0 : fderiv ℝ s x (Pi.single i (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix hs hs' hle
+    have ht0 : fderiv ℝ t x (Pi.single i (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix ht ht' hle
+    simp [hi, hs0, ht0]
+
+/-- Triangular Jacobian determinant theorem for affine coupling layers: the determinant of the
+Fréchet derivative `fderiv ℝ (affineCouplingForward d s t) x` equals the diagonal product
+`affineCouplingDet d s x`. -/
+theorem det_fderiv_affineCouplingForward {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) :
+    (fderiv ℝ (affineCouplingForward d s t) x).det = affineCouplingDet d s x := by
+  change LinearMap.det ((fderiv ℝ (affineCouplingForward d s t) x) :
+    (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) = affineCouplingDet d s x
+  rw [← LinearMap.det_toMatrix',
+    Matrix.det_of_isLowerTriangular _
+      (isLowerTriangular_toMatrix'_fderiv_affineCouplingForward hs ht hs' ht'),
+    affineCouplingDet_def]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  exact toMatrix'_fderiv_affineCouplingForward_diag hs ht hs' ht' i
+
+/-- Log-absolute-determinant theorem for affine coupling layers:
+`Real.log |(fderiv ℝ (affineCouplingForward d s t) x).det| = affineCouplingLogDet d s x`. -/
+theorem log_abs_det_fderiv_affineCouplingForward {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s x) (ht' : DifferentiableAt ℝ t x) :
+    Real.log |(fderiv ℝ (affineCouplingForward d s t) x).det| = affineCouplingLogDet d s x := by
+  rw [det_fderiv_affineCouplingForward hs ht hs' ht', abs_of_pos (affineCouplingDet_pos d s x),
+    log_affineCouplingDet]
+
+private lemma hasFDerivAt_affineCouplingInverse_aux {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) :
+    HasFDerivAt (affineCouplingInverse d s t)
+      (ContinuousLinearMap.pi fun i : Fin n ↦
+        if i.val < d then
+          ContinuousLinearMap.proj (R := ℝ) i
+        else
+          Real.exp (-(s y i)) •
+            (ContinuousLinearMap.proj (R := ℝ) i -
+              (ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t y)) -
+          (Real.exp (-(s y i)) * (y i - t y i)) •
+            ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s y))) y := by
+  refine hasFDerivAt_pi'' fun i ↦ ?_
+  by_cases hi : i.val < d
+  · have hfun : (fun z ↦ affineCouplingInverse d s t z i) = fun z ↦ z i :=
+      funext fun _ ↦ affineCouplingInverse_of_lt hi
+    have hlin : (ContinuousLinearMap.proj (R := ℝ) i).comp
+        (ContinuousLinearMap.pi fun k : Fin n ↦
+          if k.val < d then
+            ContinuousLinearMap.proj (R := ℝ) k
+          else
+            Real.exp (-(s y k)) •
+              (ContinuousLinearMap.proj (R := ℝ) k -
+                (ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ t y)) -
+            (Real.exp (-(s y k)) * (y k - t y k)) •
+              ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ s y))) =
+        ContinuousLinearMap.proj (R := ℝ) i := by
+      ext v
+      simp [hi]
+    rw [hfun, hlin]
+    exact hasFDerivAt_apply i y
+  · have hle : d ≤ i.val := Nat.le_of_not_lt hi
+    have hfun : (fun z ↦ affineCouplingInverse d s t z i) =
+        fun z ↦ Real.exp (-(s z i)) * (z i - t z i) :=
+      funext fun _ ↦ affineCouplingInverse_of_le hle
+    have hsi : HasFDerivAt (fun z ↦ s z i)
+        ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s y)) y :=
+      (hasFDerivAt_pi'.mp hs'.hasFDerivAt) i
+    have hti : HasFDerivAt (fun z ↦ t z i)
+        ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t y)) y :=
+      (hasFDerivAt_pi'.mp ht'.hasFDerivAt) i
+    have hcoord := hsi.neg.exp.mul ((hasFDerivAt_apply i y).sub hti)
+    have hlin : (ContinuousLinearMap.proj (R := ℝ) i).comp
+        (ContinuousLinearMap.pi fun k : Fin n ↦
+          if k.val < d then
+            ContinuousLinearMap.proj (R := ℝ) k
+          else
+            Real.exp (-(s y k)) •
+              (ContinuousLinearMap.proj (R := ℝ) k -
+                (ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ t y)) -
+            (Real.exp (-(s y k)) * (y k - t y k)) •
+              ((ContinuousLinearMap.proj (R := ℝ) k).comp (fderiv ℝ s y))) =
+        Real.exp (-(s y i)) •
+          (ContinuousLinearMap.proj (R := ℝ) i -
+            (ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ t y)) +
+          (y i - t y i) •
+            (Real.exp (-(s y i)) •
+              -((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ s y))) := by
+      ext v
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.pi_apply, hi, ↓reduceIte, add_apply, sub_apply, smul_apply, neg_apply,
+        smul_eq_mul]
+      ring
+    rw [hfun, hlin]
+    exact hcoord
+
+/-- The inverse affine coupling map is Fréchet differentiable at `y` whenever `s` and `t` are. -/
+theorem differentiableAt_affineCouplingInverse {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) :
+    DifferentiableAt ℝ (affineCouplingInverse d s t) y :=
+  (hasFDerivAt_affineCouplingInverse_aux hs' ht').differentiableAt
+
+/-- Explicit coordinatewise formula for the Fréchet derivative of `affineCouplingInverse d s t`
+at `y`. -/
+theorem fderiv_affineCouplingInverse_apply {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) (v : Fin n → ℝ) (i : Fin n) :
+    fderiv ℝ (affineCouplingInverse d s t) y v i =
+      if i.val < d then v i
+      else Real.exp (-(s y i)) * (v i - fderiv ℝ t y v i) -
+        Real.exp (-(s y i)) * (y i - t y i) * fderiv ℝ s y v i := by
+  rw [(hasFDerivAt_affineCouplingInverse_aux hs' ht').fderiv]
+  by_cases hi : i.val < d
+  · simp [hi]
+  · simp only [ContinuousLinearMap.pi_apply, hi, ↓reduceIte, sub_apply, smul_apply,
+      ContinuousLinearMap.proj_apply, ContinuousLinearMap.comp_apply, smul_eq_mul]
+
+/-- The standard-basis Jacobian matrix of `affineCouplingInverse d s t` at `y` is lower-triangular
+whenever `s` and `t` depend only on the first `d` coordinates and are differentiable at `y`. -/
+theorem isLowerTriangular_toMatrix'_fderiv_affineCouplingInverse {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) :
+    (LinearMap.toMatrix' ((fderiv ℝ (affineCouplingInverse d s t) y) :
+      (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ))).IsLowerTriangular := by
+  intro i j hij
+  have hij_lt : i < j := hij
+  have hne : i ≠ j := ne_of_lt hij_lt
+  rw [LinearMap.toMatrix'_apply]
+  change fderiv ℝ (affineCouplingInverse d s t) y (Pi.single j (1 : ℝ)) i = 0
+  rw [fderiv_affineCouplingInverse_apply hs' ht']
+  by_cases hi : i.val < d
+  · simp [hi, Pi.single_eq_of_ne hne]
+  · have hj : d ≤ j.val := le_trans (Nat.le_of_not_lt hi) (Nat.le_of_lt hij_lt)
+    have hs0 : fderiv ℝ s y (Pi.single j (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix hs hs' hj
+    have ht0 : fderiv ℝ t y (Pi.single j (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix ht ht' hj
+    simp [hi, Pi.single_eq_of_ne hne, hs0, ht0]
+
+/-- The diagonal entries of the standard-basis Jacobian matrix of `affineCouplingInverse d s t`
+at `y` equal `1` for `i.val < d` and `Real.exp (-(s y i))` for `d ≤ i.val`. -/
+theorem toMatrix'_fderiv_affineCouplingInverse_diag {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) (i : Fin n) :
+    LinearMap.toMatrix' ((fderiv ℝ (affineCouplingInverse d s t) y) :
+      (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) i i =
+      if i.val < d then 1 else Real.exp (-(s y i)) := by
+  rw [LinearMap.toMatrix'_apply]
+  change fderiv ℝ (affineCouplingInverse d s t) y (Pi.single i (1 : ℝ)) i = _
+  rw [fderiv_affineCouplingInverse_apply hs' ht']
+  by_cases hi : i.val < d
+  · simp [hi]
+  · have hle : d ≤ i.val := Nat.le_of_not_lt hi
+    have hs0 : fderiv ℝ s y (Pi.single i (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix hs hs' hle
+    have ht0 : fderiv ℝ t y (Pi.single i (1 : ℝ)) = 0 :=
+      fderiv_single_eq_zero_of_dependsOnlyOnPrefix ht ht' hle
+    simp [hi, hs0, ht0]
+
+/-- Exact Jacobian determinant theorem for inverse affine coupling layers: the determinant of the
+Fréchet derivative `fderiv ℝ (affineCouplingInverse d s t) y` equals
+`(affineCouplingDet d s y)⁻¹`. -/
+theorem det_fderiv_affineCouplingInverse {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ} {y : Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : DifferentiableAt ℝ s y) (ht' : DifferentiableAt ℝ t y) :
+    (fderiv ℝ (affineCouplingInverse d s t) y).det = (affineCouplingDet d s y)⁻¹ := by
+  change LinearMap.det ((fderiv ℝ (affineCouplingInverse d s t) y) :
+    (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) = (affineCouplingDet d s y)⁻¹
+  rw [← LinearMap.det_toMatrix',
+    Matrix.det_of_isLowerTriangular _
+      (isLowerTriangular_toMatrix'_fderiv_affineCouplingInverse hs ht hs' ht'),
+    affineCouplingDet_def, ← Finset.prod_inv_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [toMatrix'_fderiv_affineCouplingInverse_diag hs ht hs' ht' i]
+  by_cases hi : i.val < d
+  · simp [hi]
+  · simp [hi, Real.exp_neg]
+
+/-- A differentiable zero-scale (additive) coupling layer has unit Fréchet Jacobian determinant
+everywhere. -/
+theorem det_fderiv_affineCouplingForward_zero {n : ℕ} {d : ℕ}
+    {t : (Fin n → ℝ) → Fin n → ℝ} {x : Fin n → ℝ}
+    (ht : DependsOnlyOnPrefix d t) (ht' : DifferentiableAt ℝ t x) :
+    (fderiv ℝ (affineCouplingForward d 0 t) x).det = 1 := by
+  have h0 : DependsOnlyOnPrefix d (0 : (Fin n → ℝ) → Fin n → ℝ) := dependsOnlyOnPrefix_const d 0
+  have h0' : DifferentiableAt ℝ (0 : (Fin n → ℝ) → Fin n → ℝ) x :=
+    differentiableAt_const (0 : Fin n → ℝ)
+  rw [det_fderiv_affineCouplingForward h0 ht h0' ht', affineCouplingDet_zero]
+
+/-- Exact Lebesgue volume-scaling formula for a differentiable affine coupling layer: the measure
+of the image of any measurable set `S` is the integral of `affineCouplingDet d s` over `S`. -/
+theorem volume_image_affineCouplingForward {n : ℕ} {d : ℕ}
+    {s t : (Fin n → ℝ) → Fin n → ℝ}
+    (hs : DependsOnlyOnPrefix d s) (ht : DependsOnlyOnPrefix d t)
+    (hs' : Differentiable ℝ s) (ht' : Differentiable ℝ t)
+    {S : Set (Fin n → ℝ)} (hS : MeasurableSet S) :
+    volume (affineCouplingForward d s t '' S) =
+      ∫⁻ x in S, ENNReal.ofReal (affineCouplingDet d s x) := by
+  have hF := MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hS
+    (fun x _ ↦
+      (differentiableAt_affineCouplingForward (hs' x) (ht' x)).hasFDerivAt.hasFDerivWithinAt)
+    (affineCouplingEquiv d s t hs ht).injective.injOn (fun _ ↦ (1 : ℝ≥0∞))
+  simp only [setLIntegral_one, mul_one] at hF
+  rw [hF]
+  refine setLIntegral_congr_fun hS fun x _ ↦ ?_
+  rw [det_fderiv_affineCouplingForward hs ht (hs' x) (ht' x),
+    abs_of_pos (affineCouplingDet_pos d s x)]
+
+/-- A differentiable zero-scale (additive) coupling layer preserves Lebesgue volume of every
+measurable image set. -/
+theorem volume_image_affineCouplingForward_zero {n : ℕ} {d : ℕ}
+    {t : (Fin n → ℝ) → Fin n → ℝ}
+    (ht : DependsOnlyOnPrefix d t) (ht' : Differentiable ℝ t)
+    {S : Set (Fin n → ℝ)} (hS : MeasurableSet S) :
+    volume (affineCouplingForward d 0 t '' S) = volume S := by
+  have h0 : DependsOnlyOnPrefix d (0 : (Fin n → ℝ) → Fin n → ℝ) := dependsOnlyOnPrefix_const d 0
+  have h0' : Differentiable ℝ (0 : (Fin n → ℝ) → Fin n → ℝ) := differentiable_const (0 : Fin n → ℝ)
+  rw [volume_image_affineCouplingForward h0 ht h0' ht' hS]
+  simp [affineCouplingDet_zero]
+
+/-- Pushing forward Lebesgue measure on `Fin n → ℝ` by a differentiable zero-scale (additive)
+coupling layer leaves Lebesgue measure invariant. -/
+theorem map_volume_affineCouplingForward_zero {n : ℕ} {d : ℕ}
+    {t : (Fin n → ℝ) → Fin n → ℝ}
+    (ht : DependsOnlyOnPrefix d t) (ht' : Differentiable ℝ t) :
+    Measure.map (affineCouplingForward d 0 t) volume = volume := by
+  have h0 : DependsOnlyOnPrefix d (0 : (Fin n → ℝ) → Fin n → ℝ) := dependsOnlyOnPrefix_const d 0
+  have h0' : Differentiable ℝ (0 : (Fin n → ℝ) → Fin n → ℝ) := differentiable_const (0 : Fin n → ℝ)
+  have hmeas : Measurable (affineCouplingForward d 0 t) :=
+    (continuous_affineCouplingForward continuous_const ht'.continuous).measurable
+  ext S hS
+  rw [Measure.map_apply hmeas hS]
+  let e := affineCouplingEquiv d 0 t h0 ht
+  have hpre : affineCouplingForward d 0 t ⁻¹' S = affineCouplingInverse d 0 t '' S := by
+    ext x
+    constructor
+    · intro hx
+      exact ⟨affineCouplingForward d 0 t x, hx,
+        affineCouplingInverse_affineCouplingForward h0 ht x⟩
+    · rintro ⟨y, hy, rfl⟩
+      change affineCouplingForward d 0 t (affineCouplingInverse d 0 t y) ∈ S
+      rw [affineCouplingForward_affineCouplingInverse h0 ht y]
+      exact hy
+  rw [hpre]
+  have hG := MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hS
+    (fun y _ ↦
+      (differentiableAt_affineCouplingInverse (h0' y) (ht' y)).hasFDerivAt.hasFDerivWithinAt)
+    e.symm.injective.injOn (fun _ ↦ (1 : ℝ≥0∞))
+  simp only [setLIntegral_one, mul_one] at hG
+  rw [hG]
+  have h1 : ∀ y ∈ S, ENNReal.ofReal |(fderiv ℝ (affineCouplingInverse d 0 t) y).det| = 1 := by
+    intro y _
+    rw [det_fderiv_affineCouplingInverse h0 ht (h0' y) (ht' y), affineCouplingDet_zero]
+    simp
+  rw [setLIntegral_congr_fun hS h1, setLIntegral_one]
+
+/-- A differentiable zero-scale (additive) coupling layer is Lebesgue volume-preserving. -/
+theorem measurePreserving_affineCouplingForward_zero {n : ℕ} {d : ℕ}
+    {t : (Fin n → ℝ) → Fin n → ℝ}
+    (ht : DependsOnlyOnPrefix d t) (ht' : Differentiable ℝ t) :
+    MeasurePreserving (affineCouplingForward d 0 t) volume volume :=
+  ⟨(continuous_affineCouplingForward continuous_const ht'.continuous).measurable,
+    map_volume_affineCouplingForward_zero ht ht'⟩
 
 /-! ### 3. Coordinate Permutation Layers -/
 
@@ -825,23 +1280,72 @@ theorem exampleCouplingHomeomorph_not_additive :
   rw [hx0, hx1] at h1
   norm_num at h1
 
-/-- The log-determinant of `exampleCouplingScale` at `x` equals `x 0`. -/
+/-- The closed-form log-determinant of `exampleCouplingScale` at `x` equals `x 0`. -/
 theorem affineCouplingLogDet_exampleCouplingScale (x : Fin 2 → ℝ) :
     affineCouplingLogDet 1 exampleCouplingScale x = x 0 := by
   rw [affineCouplingLogDet_def, Fin.sum_univ_two]
   simp [exampleCouplingScale_def]
 
-/-- The Jacobian determinant of `exampleCouplingScale` at `x` equals `Real.exp (x 0)`. -/
+/-- The closed-form determinant of `exampleCouplingScale` at `x` equals `Real.exp (x 0)`. -/
 theorem affineCouplingDet_exampleCouplingScale (x : Fin 2 → ℝ) :
     affineCouplingDet 1 exampleCouplingScale x = Real.exp (x 0) := by
   rw [affineCouplingDet_eq_exp_logDet, affineCouplingLogDet_exampleCouplingScale]
 
-/-- The Jacobian determinant of `exampleCouplingScale` is nontrivial (non-unit at `x = 1`). -/
+/-- The closed-form determinant of `exampleCouplingScale` is nontrivial (non-unit at `x = 1`). -/
 theorem exists_affineCouplingDet_exampleCouplingScale_ne_one :
     ∃ x : Fin 2 → ℝ, affineCouplingDet 1 exampleCouplingScale x ≠ 1 := by
   refine ⟨fun _ ↦ 1, ?_⟩
   rw [affineCouplingDet_exampleCouplingScale]
   simp
+
+/-- `exampleCouplingScale` is Fréchet differentiable everywhere on `Fin 2 → ℝ`. -/
+theorem differentiable_exampleCouplingScale : Differentiable ℝ exampleCouplingScale := by
+  intro x
+  refine differentiableAt_pi.mpr fun i ↦ ?_
+  by_cases hi : i = 1
+  · subst hi
+    have heq : (fun y ↦ exampleCouplingScale y 1) = fun y ↦ y 0 :=
+      funext fun _ ↦ by simp [exampleCouplingScale_def]
+    rw [heq]
+    exact (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x).differentiableAt
+  · have heq : (fun y ↦ exampleCouplingScale y i) = fun _ ↦ (0 : ℝ) :=
+      funext fun _ ↦ by simp [exampleCouplingScale_def, hi]
+    rw [heq]
+    exact differentiableAt_const (0 : ℝ)
+
+/-- `exampleCouplingShift` is Fréchet differentiable everywhere on `Fin 2 → ℝ`. -/
+theorem differentiable_exampleCouplingShift : Differentiable ℝ exampleCouplingShift := by
+  intro x
+  refine differentiableAt_pi.mpr fun i ↦ ?_
+  by_cases hi : i = 1
+  · subst hi
+    have heq : (fun y ↦ exampleCouplingShift y 1) = fun y ↦ y 0 * y 0 :=
+      funext fun _ ↦ by simp [exampleCouplingShift_def, sq]
+    rw [heq]
+    exact ((hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x).differentiableAt).mul
+      (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 2) x).differentiableAt
+  · have heq : (fun y ↦ exampleCouplingShift y i) = fun _ ↦ (0 : ℝ) :=
+      funext fun _ ↦ by simp [exampleCouplingShift_def, hi]
+    rw [heq]
+    exact differentiableAt_const (0 : ℝ)
+
+/-- The actual Fréchet Jacobian determinant of `exampleCouplingHomeomorph` at `x` equals
+`Real.exp (x 0)`. -/
+theorem det_fderiv_exampleCouplingHomeomorph (x : Fin 2 → ℝ) :
+    (fderiv ℝ exampleCouplingHomeomorph x).det = Real.exp (x 0) := by
+  have hfun : (exampleCouplingHomeomorph : (Fin 2 → ℝ) → Fin 2 → ℝ) =
+      affineCouplingForward 1 exampleCouplingScale exampleCouplingShift := rfl
+  rw [hfun,
+    det_fderiv_affineCouplingForward exampleCouplingScale_dependsOnlyOnPrefix
+      exampleCouplingShift_dependsOnlyOnPrefix (differentiable_exampleCouplingScale x)
+      (differentiable_exampleCouplingShift x),
+    affineCouplingDet_exampleCouplingScale]
+
+/-- The log-absolute-determinant of the Fréchet derivative of `exampleCouplingHomeomorph` at `x`
+equals `x 0`. -/
+theorem log_abs_det_fderiv_exampleCouplingHomeomorph (x : Fin 2 → ℝ) :
+    Real.log |(fderiv ℝ exampleCouplingHomeomorph x).det| = x 0 := by
+  rw [det_fderiv_exampleCouplingHomeomorph, abs_of_pos (Real.exp_pos _), Real.log_exp]
 
 /-- Negative witness: a map on `Fin 2 → ℝ` depending on index `1` fails `DependsOnlyOnPrefix 1`. -/
 theorem not_dependsOnlyOnPrefix_coordOne :

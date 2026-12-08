@@ -44,7 +44,7 @@ public section
 
 namespace TauCeti.SymmetricFunction
 
-open DirectSum Finset MvPolynomial TensorProduct
+open DirectSum Finset MvPolynomial TensorProduct PaperLib.RepresentationTheory.Symmetric
 
 /-! ### 1. Adams operations $\psi_k$ and plethysm $f[g]$ -/
 
@@ -1010,8 +1010,7 @@ theorem hallInner_symBaseChange {R S : Type*} [CommRing R] [CommRing S] (φ : R 
         simp only [Finset.mul_sum]
         refine Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun ν _ ↦ ?_
         split_ifs <;> simp
-      · rw [symBaseChange_of, symBaseChange_of, hallInner_of_of, dite_eq_right hmn,
-          hallInner_of_ne hmn, map_zero]
+      · rw [symBaseChange_of, symBaseChange_of, hallInner_of_ne hmn, hallInner_of_ne hmn, map_zero]
 
 /-- `symBaseChange φ` commutes with Adams operations $\psi_k$. -/
 theorem symBaseChange_adamsOp {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (k : ℕ+)

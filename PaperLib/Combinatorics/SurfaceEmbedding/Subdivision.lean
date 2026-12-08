@@ -637,16 +637,16 @@ private lemma suppressVertexMap_faceEquiv {G : SimpleGraph V}
     let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
     let u' : {x : V // x ≠ w} := ⟨u, hu.ne.symm⟩
     let v' : {x : V // x ≠ w} := ⟨v, hv.ne.symm⟩
-    let d_uv : (G.contractVertex v w).Dart :=
+    let d_uv : (G.contractEdgeSubtype v w).Dart :=
       ⟨(u', v'), ⟨fun h ↦ huv_ne (congrArg Subtype.val h), Or.inr (Or.inr ⟨rfl, hu.symm⟩)⟩⟩
     ∃ eF : M'.Face ≃ M.Face,
-      (∀ z : (G.contractVertex v w).Dart,
+      (∀ z : (G.contractEdgeSubtype v w).Dart,
         eF (M'.faceOf z) = M.faceOf (suppressDartIncl hu hv hdeg z)) ∧
       eF (M'.faceOf d_uv) = M.faceOf ⟨(w, v), hv⟩ ∧
       eF (M'.faceOf d_uv.symm) = M.faceOf ⟨(w, u), hu⟩ := by
   classical
   intro M' u' v' d_uv
-  let G' := G.contractVertex v w; let ψ : G'.Dart → G.Dart := suppressDartIncl hu hv hdeg
+  let G' := G.contractEdgeSubtype v w; let ψ : G'.Dart → G.Dart := suppressDartIncl hu hv hdeg
   have hψ : Function.Injective ψ := suppressDartIncl_injective hu hv huv_ne hdeg
   have hcompl := compl_range_suppressDartIncl hu hv huv_ne huv_nadj hdeg
   let d_wu : G.Dart := ⟨(w, u), hu⟩; let d_wv : G.Dart := ⟨(w, v), hv⟩
@@ -756,7 +756,7 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
       (∀ (f' : M'.Face) (x y : {z : V // z ≠ w}),
         G.Adj x.1 y.1 → (M.edgeInFace (eF f') s(x.1, y.1) ↔ M'.edgeInFace f' s(x, y))) := by
   intro M' u' v'
-  let G' := G.contractVertex v w; let ψ : G'.Dart → G.Dart := suppressDartIncl hu hv hdeg
+  let G' := G.contractEdgeSubtype v w; let ψ : G'.Dart → G.Dart := suppressDartIncl hu hv hdeg
   let d_uv : G'.Dart :=
     ⟨(u', v'), ⟨fun h ↦ huv_ne (congrArg Subtype.val h), Or.inr (Or.inr ⟨rfl, hu.symm⟩)⟩⟩
   obtain ⟨eF, heF_img, heF_wv, heF_wu⟩ :=
@@ -813,16 +813,16 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
       · obtain rfl : z = dxy'.symm := Dart.ext _ _ (Prod.ext h1 h2)
         exact ⟨dxy.symm, hψ_yx ▸ (heF_img dxy'.symm).symm.trans (congrArg eF hzf), Sym2.eq_swap⟩
 
-/-- Lifting preconnectedness of an induced subgraph of `contractVertex G v w` back to `G`
+/-- Lifting preconnectedness of an induced subgraph of `contractEdgeSubtype G v w` back to `G`
 when `w` has degree 2 with neighbors `u ≠ v`. -/
 private lemma preconnected_lift_subdiv {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
     {A : Set V} {A' : Set {z : V // z ≠ w}}
-    (hpre' : ((G.contractVertex v w).induce A').Preconnected)
+    (hpre' : ((G.contractEdgeSubtype v w).induce A').Preconnected)
     (hA_ne : ∀ z : {z : V // z ≠ w}, z.1 ∈ A ↔ z ∈ A')
     (hstep_uv : u ∈ A → v ∈ A → w ∈ A) (hstep_w : w ∈ A → u ∈ A ∨ v ∈ A) :
     (G.induce A).Preconnected := by
-  let G' := G.contractVertex v w
+  let G' := G.contractEdgeSubtype v w
   have hlift : ∀ {a b : A'}, (G'.induce A').Walk a b →
       (G.induce A).Reachable ⟨a.1.1, (hA_ne a.1).mpr a.2⟩ ⟨b.1.1, (hA_ne b.1).mpr b.2⟩ := by
     intro a b p
@@ -896,7 +896,7 @@ private lemma isStrongPolyhedralMap_of_isSubdivThreeConn {G : SimpleGraph V} [hf
   | @base W H h3 => intro hfin; exact isStrongPolyhedralMap_of_threeConnected h3 hM
   | @subdiv W H w u v hu hv huv_ne huv_nadj hdeg hprev ih =>
     intro hfin; classical
-    let H' := H.contractVertex v w
+    let H' := H.contractEdgeSubtype v w
     let M' := suppressVertexMap M hu hv huv_ne huv_nadj hdeg
     let u' : {z : W // z ≠ w} := ⟨u, hu.ne.symm⟩; let v' : {z : W // z ≠ w} := ⟨v, hv.ne.symm⟩
     have hsubH : H.IsSubdivThreeConn :=

@@ -21,22 +21,16 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Probability.Distributions.Levy.Transforms
 
 /-!
-# Poisson Semigroup, Fourier Transform, Vertical-Shift Representation, and Littlewood–Paley Energy
+# Poisson Semigroup, Fourier Transform, and Derivative Bounds
 
-This module develops the analytic theory of the Euclidean Poisson kernel `poissonKernel` and
-Poisson extension `poissonExtension` on finite-dimensional real inner product spaces:
+This module develops the analytic theory of the Euclidean Poisson kernel `poissonKernel` on
+finite-dimensional real inner product spaces:
 
 1. Exact bridge to `ProbabilityTheory.cauchyPoissonHeatKernel` and Bochner subordination,
    Fourier transform `𝓕 P_t(ξ) = exp(-2π t ‖ξ‖)`, and Chapman–Kolmogorov semigroup law
    `P_t ⋆ P_s = P_{t + s}`.
 2. Smoothness and harmonicity on the upper half-space, first- and second-derivative decay bounds
    `(‖x‖ + t)^{-(n + 1)}` and `(‖x‖ + t)^{-(n + 2)}`, and zero integral of all first derivatives.
-3. Harmonicity and differentiation under the integral sign of `poissonExtension f` under the
-   Poisson tail integrability condition, odd-reflection Liouville uniqueness, and the
-   vertical-shift representation `u(x, t + δ) = e^{-t√(-Δ)} u(·, δ)(x)` for `u ∈ H^{α, 2}`
-   (`α < 1`, `\label{lem:uhc-harmonic-interior}`(iii)).
-4. Exact Littlewood–Paley energy identity on `L²(E)` (and its polarized form) and `L²` boundary
-   approximation `P_t ⋆ g → g` as `t → 0⁺`.
 -/
 
 @[expose] public section

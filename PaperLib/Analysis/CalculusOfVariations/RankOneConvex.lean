@@ -32,7 +32,7 @@ convexity and Legendre–Hadamard second-variation theory of rank-one convex mat
   planar $2 \times 2$ cofactor operator $\mathrm{cof}(A) = (\mathrm{adj}\, A)^{\mathsf{T}}$,
   quarter-turn rotation $J$, diagonal constructor, and proper rotation predicate $\mathrm{SO}(2)$
   with full algebraic, norm, determinant, Hadamard bound, and quadratic expansion APIs.
-- `Matrix.rank_le_one_iff_exists_vecMulVec`, `Matrix.det_add_vecMulVec`,
+- `Matrix.rank_le_one_iff_exists_vecMulVec`, `Matrix.det_add_vecMulVec_adjugate_sum`,
   `Matrix.det_add_smul_vecMulVec_adjugate`, `Matrix.det_add_smul_vecMulVec_fin_two`:
   characterization of $\mathrm{rank}(A) \le 1$ by outer products `Matrix.vecMulVec a b` over any
   field, vanishing of $2 \times 2$ submatrix determinants, and universal $n \times n$ rank-one
@@ -505,7 +505,7 @@ theorem det_submatrix_fin_two_eq_zero_of_rank_le_one {K m n : Type*} [Field K] [
 
 /-- Universal rank-one perturbation formula for $n \times n$ determinants over any commutative ring:
 $\det(A + a \otimes b) = \det A + \sum_{i, j} (\mathrm{adj}\, A)_{ji} \, a_i b_j$. -/
-theorem det_add_vecMulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+theorem det_add_vecMulVec_adjugate_sum {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (A : Matrix n n R) (a b : n → R) :
     (A + Matrix.vecMulVec a b).det = A.det + ∑ i, ∑ j, A.adjugate j i * a i * b j := by
   let a' : n → n → R := fun i j ↦ A i j
@@ -587,7 +587,7 @@ theorem det_add_smul_vecMulVec_adjugate {n R : Type*} [Fintype n] [DecidableEq n
     (A : Matrix n n R) (a b : n → R) (t : R) :
     (A + t • Matrix.vecMulVec a b).det =
       A.det + t * ∑ i, ∑ j, A.adjugate j i * a i * b j := by
-  rw [← Matrix.smul_vecMulVec, det_add_vecMulVec]
+  rw [← Matrix.smul_vecMulVec, det_add_vecMulVec_adjugate_sum]
   congr 1
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

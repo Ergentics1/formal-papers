@@ -56,6 +56,7 @@ SYMBOL_PATTERN = re.compile("(?:" + "|".join(map(re.escape, SYMBOL_COMMANDS)) + 
 REGISTRATION_ATTRIBUTES = (
     "command_elab", "term_elab", "doElem_elab", "tactic", "grind_tactic",
     "try_tactic", "macro", "app_unexpander", "delab", "inductive_elab", "init",
+    "implemented_by", "extern", "csimp",
 )
 REGISTRATION_TOKEN_PATTERN = re.compile(
     r"(?:builtin_)?(?:" + "|".join(REGISTRATION_ATTRIBUTES) + ")" + AFTER_WORD
@@ -86,13 +87,23 @@ _LEFTOVER_HASH_CMD_RE = re.compile(
     rf"(?<![#{ID_REST}])(?:{'|'.join(map(re.escape, _LEFTOVER_HASH_COMMANDS))})[!?]?{AFTER_WORD}"
 )
 _SOUNDNESS_KEYWORDS = (
-    "opaque", "native_decide", "implemented_by", "extern",
+    "opaque", "native_decide", "bv_decide", "+native", "partial",
+    "implemented_by", "extern", "csimp",
     "skipKernelTC", "ofReduceBool", "trustCompiler", "maxHeartbeats",
 )
 _SOUNDNESS_BYPASS_RE = re.compile(
-    r"\b(?:opaque|native_decide|skipKernelTC|ofReduceBool|trustCompiler)\b"
-    r"|@\s*\[\s*(?:implemented_by|extern)\b"
+    r"\b(?:opaque|native_decide|bv_decide|skipKernelTC|ofReduceBool|trustCompiler)\b"
+    r"|\bdecide\b(?:\s+(?:[+-][A-Za-z_]\w*|\([^)\n]*\)))*\s+\+native\b"
+    r"|(?<![A-Za-z0-9_'.])partial(?=\s+(?:(?:noncomputable|private|protected|public|unsafe|local|scoped|@\[[^\]]*\])\s+)*(?:def|instance|abbrev)\b)"
     r"|\b(?:maxHeartbeats|synthInstance\.maxHeartbeats)\s+0\b"
+)
+_IMPORT_ALL_RE = re.compile(
+    r"^\s*(?:(?:public|private)\s+)?(?:meta\s+)?import\s+all\b",
+    re.MULTILINE,
+)
+_PUBLIC_IMPORT_ALL_RE = re.compile(
+    r"^\s*public\s+(?:meta\s+)?import\s+all\b",
+    re.MULTILINE,
 )
 _LOGICAL_SHADOW_NOTATION_RE = re.compile(
     r'\b(?:notation|infixl|infixr|infix|prefix|postfix)\b[^\n]*"\s*'
@@ -106,6 +117,15 @@ _DIRECT_COMPILER_IMPORT_RE = re.compile(
 _PAPERS_MEGATHEOREM_RE = re.compile(
     r"(?:^\s*(?:@\[[^\]]*\]\s*)*(?:public\s+)?megatheorem\b)"
     r"|(?:@\s*\[\s*[^\]]*\bmegatheorem(?:_corollary)?\b)",
+    re.MULTILINE,
+)
+_PAPERS_NS_RE = re.compile(
+    r"^\s*namespace\s+(?:_root_\.)?(?:«Papers»|Papers)(?:\.|\s|$)",
+    re.MULTILINE,
+)
+_DECL_KEYWORD_RE = re.compile(
+    r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputable|unsafe|partial)\s+)*"
+    r"(?:theorem|lemma|def|abbrev|structure|class|inductive|instance)\b",
     re.MULTILINE,
 )
 
@@ -140,8 +160,29 @@ def inside_identifier(source: str, position: int) -> bool:
   return start < position and ID_FIRST_PATTERN.fullmatch(source[start]) is not None
 
 
+def _find_matching_bracket(source: str, start: int) -> int:
+  """Finds the matching `]` for an already-opened `[` starting at `start`."""
+  depth = 1
+  i = start
+  n = len(source)
+  while i < n and depth > 0:
+    ch = source[i]
+    if ch == "[":
+      depth += 1
+    elif ch == "]":
+      depth -= 1
+      if depth == 0:
+        return i
+    i += 1
+  return n
+
+
 def forbidden_tokens(
-    source: str, *, check_headers: bool = False, in_papers: bool = False
+    source: str,
+    *,
+    check_headers: bool = False,
+    in_papers: bool = False,
+    forbid_import_all: bool = True,
 ) -> dict[int, set[str]]:
   positions: list[tuple[int, str]] = []
   blank: str | None = None
@@ -188,12 +229,13 @@ def forbidden_tokens(
         continue
       positions.append((m.start(grp), m.group(grp)))
     positions.extend((m.start(), m.group()) for m in SYMBOL_PATTERN.finditer(c))
-    for opener in ATTRIBUTE_OPENER_PATTERN.finditer(c):
-      if opener.group("command") and inside_identifier(c, opener.start()):
+    b = _blank()
+    for opener in ATTRIBUTE_OPENER_PATTERN.finditer(b):
+      if opener.group("command") and inside_identifier(b, opener.start()):
         continue
-      end = c.find("]", opener.end())
-      for m in REGISTRATION_TOKEN_PATTERN.finditer(c, opener.end(), len(c) if end == -1 else end):
-        if not inside_identifier(c, m.start()):
+      end = _find_matching_bracket(b, opener.end())
+      for m in REGISTRATION_TOKEN_PATTERN.finditer(b, opener.end(), end):
+        if not inside_identifier(b, m.start()):
           positions.append((m.start(), m.group()))
 
   if not has_balanced_comments_and_strings(source):
@@ -208,6 +250,9 @@ def forbidden_tokens(
     positions.extend((m.start(), m.group(0)) for m in _LEFTOVER_HASH_CMD_RE.finditer(_blank()))
   if any(k in source for k in _SOUNDNESS_KEYWORDS):
     positions.extend((m.start(), m.group(0)) for m in _SOUNDNESS_BYPASS_RE.finditer(_blank()))
+  if "import" in source and "all" in source:
+    imp_re = _IMPORT_ALL_RE if (forbid_import_all or in_papers) else _PUBLIC_IMPORT_ALL_RE
+    positions.extend((m.start(), "import_all") for m in imp_re.finditer(_blank()))
   if any(k in source for k in ("notation", "infix", "prefix", "postfix")):
     positions.extend(
         (m.start(), f"{m.group(0).split()[0]}_logical_shadow")
@@ -220,6 +265,10 @@ def forbidden_tokens(
     positions.extend((m.start(), "direct_compiler_import") for m in _DIRECT_COMPILER_IMPORT_RE.finditer(b))
   if in_papers and "megatheorem" in source:
     positions.extend((m.start(), "megatheorem_in_papers") for m in _PAPERS_MEGATHEOREM_RE.finditer(_blank()))
+  if in_papers and check_headers:
+    b = _blank()
+    if _DECL_KEYWORD_RE.search(b) and not _PAPERS_NS_RE.search(b):
+      positions.append((0, "missing_papers_namespace"))
 
   problems: dict[int, set[str]] = {}
   for pos, tok in sorted(positions):
@@ -368,7 +417,10 @@ def main(argv: list[str] | None = None) -> int:
       if (is_dir and _is_meta_infra(path)) or not path.is_file():
         continue
       probs = forbidden_tokens(
-          path.read_text(encoding="utf-8"), check_headers=True, in_papers=("Papers" in path.resolve().parts)
+          path.read_text(encoding="utf-8"),
+          check_headers=True,
+          in_papers=("Papers" in path.resolve().parts),
+          forbid_import_all=not args.all,
       )
       for line, tokens in probs.items():
         print(

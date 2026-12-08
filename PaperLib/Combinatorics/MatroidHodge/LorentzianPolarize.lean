@@ -1298,7 +1298,7 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
     let α : I →₀ ℕ := n.mapDomain Sigma.fst
     have hm_fst : m.mapDomain Sigma.fst = α := by
       rw [← hn_map, ← Finsupp.mapDomain_comp]
-      have hcomp : (Sigma.fst ∘ ι : PolarizeIdx κ' → I) = Sigma.fst := funext hι_fst
+      have hcomp : (Sigma.fst ∘ ι : PolarizeIdx κ' → I) = Sigma.fst := _root_.funext hι_fst
       rw [hcomp]
     have hadd_fst : (m + Finsupp.single w 1).mapDomain Sigma.fst = α + Finsupp.single i₀ 1 := by
       rw [Finsupp.mapDomain_add, hm_fst, Finsupp.mapDomain_single]
@@ -1411,9 +1411,9 @@ theorem IsLorentzian.polarize {I : Type*} [Fintype I] (κ : I → ℕ) {d : ℕ}
       obtain ⟨φ, hφ⟩ := hHf
       let L : (PolarizeIdx κ → ℝ) →ₗ[ℝ] (I → ℝ) :=
         { toFun := fun x i ↦ (κ i : ℝ)⁻¹ * ∑ r : Fin (κ i), x ⟨i, r⟩
-          map_add' := fun x₁ x₂ ↦ funext fun i ↦ by
+          map_add' := fun x₁ x₂ ↦ _root_.funext fun i ↦ by
             simp only [Pi.add_apply, Finset.sum_add_distrib, mul_add]
-          map_smul' := fun _ _ ↦ funext fun _ ↦ by
+          map_smul' := fun _ _ ↦ _root_.funext fun _ ↦ by
             simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]; ring }
       refine ⟨φ.comp L, fun x hx ↦ ?_⟩
       have hle_eval : eval x (MvPolynomial.polarize κ f) ≤ eval (L x) f :=

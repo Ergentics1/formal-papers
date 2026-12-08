@@ -343,7 +343,7 @@ theorem dominatingSetLanguage_inNP : InNP encodeDominatingSet dominatingSetLangu
     · by_cases huD : (⟨u, hu⟩ : Fin I.1.1) ∈ D
       · left; rw [hw_get hu]; exact decide_eq_true huD
       · right
-        obtain ⟨v, hvD, hadj⟩ := (I.1.2.isDominatingSet_iff (D : Set (Fin I.1.1))).mp hD ⟨u, hu⟩
+        obtain ⟨v, hvD, hadj⟩ := (SimpleGraph.isDominatingSet_iff.mp hD ⟨u, hu⟩).resolve_left
           (fun hm ↦ huD (Finset.mem_coe.mp hm))
         exact ⟨v.1, v.2, (hw_get v.2).trans (decide_eq_true hvD),
           (encodeFinGraph_getD_eq_true_iff I.1 hu v.2).mpr hadj⟩
@@ -355,11 +355,10 @@ theorem dominatingSetLanguage_inNP : InNP encodeDominatingSet dominatingSetLangu
             if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).1 false else false) :=
         List.filter_congr fun idx hidx ↦ by simp [List.mem_range.mp hidx]
       rwa [hflt, count_range_finset_filter I.1.1 (fun x ↦ w.getD x.1 false)] at hcard
-    refine ⟨D, (I.1.2.isDominatingSet_iff (D : Set (Fin I.1.1))).mpr fun u huD ↦ ?_, hD_card⟩
-    have hu_false : w.getD u.1 false ≠ true := by simpa [D] using huD
+    refine ⟨D, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ ?_, hD_card⟩
     rcases hdom u.1 u.2 with hself | ⟨v, hv, hwv, hadj⟩
-    · exact (hu_false hself).elim
-    · exact ⟨⟨v, hv⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwv⟩),
+    · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hself⟩))
+    · exact Or.inr ⟨⟨v, hv⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwv⟩),
         (encodeFinGraph_getD_eq_true_iff I.1 u.2 hv).mp hadj⟩
 
 /-- `posDominatingSetLanguage` belongs to `InNP encodeDominatingSet`. -/
@@ -457,7 +456,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
   rw [mem_threeSATLanguage_iff, ThreeSATInstance.isSatisfiable_iff]
   dsimp only [threeSATToDominatingSet] at h; rcases h with ⟨D, hD, hDcard⟩
   let n := Φ.numVars; let m := Φ.clauses.length; let N := 3 * n + m + 1
-  have hDdom := SimpleGraph.isDominatingSet_iff _ (D : Set (Fin N)) |>.mp hD
+  have hDdom := SimpleGraph.isDominatingSet_iff.mp hD
   let block (k : Fin (n + 1)) : Finset (Fin N) :=
     if k.1 < n then D.filter (fun u ↦ u.1 < 3 * n ∧ u.1 / 3 = k.1)
     else D.filter (fun u ↦ u.1 = 3 * n + m)
@@ -472,7 +471,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
       by_cases hw : w ∈ D
       · exact Finset.card_pos.mpr ⟨w, Finset.mem_filter.mpr ⟨hw, by dsimp [w]; omega⟩⟩
       · obtain ⟨v, hvD, _, ⟨_, hv_lt, hdiv⟩ | hcl1 | hcl2⟩ :=
-          hDdom w (fun hm ↦ hw (Finset.mem_coe.mp hm))
+          (hDdom w).resolve_left (fun hm ↦ hw (Finset.mem_coe.mp hm))
         · exact Finset.card_pos.mpr
             ⟨v, Finset.mem_filter.mpr ⟨hvD, hv_lt, by dsimp [w] at hdiv; omega⟩⟩
         · exact absurd hcl1.1 (by dsimp [w, n]; omega)
@@ -481,7 +480,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
       have hsent : sent ∈ D := by
         by_contra hns
         obtain ⟨v, _, _, ⟨hs_lt, _⟩ | hcl1 | hcl2⟩ :=
-          hDdom sent (fun hm ↦ hns (Finset.mem_coe.mp hm))
+          (hDdom sent).resolve_left (fun hm ↦ hns (Finset.mem_coe.mp hm))
         · dsimp [sent] at hs_lt; omega
         · have hs_lt := hcl1.2.1; dsimp [sent, n, m] at hs_lt; omega
         · have hs_lt := (domSetClauseAdj_target_lt hcl2).1; dsimp [sent, n] at hs_lt; omega
@@ -527,7 +526,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
     · have hlt := (Finset.mem_filter.mp huk).2.1; dsimp only [uCl] at hlt; omega
     · have heq := (Finset.mem_filter.mp huk).2; dsimp only [uCl, m] at heq; omega
   obtain ⟨v, hvD, _, ⟨hu_lt, _⟩ | ⟨_, _, hv_or⟩ | hcl2⟩ :=
-    hDdom uCl (fun hm ↦ huCl_not (Finset.mem_coe.mp hm))
+    (hDdom uCl).resolve_left (fun hm ↦ huCl_not (Finset.mem_coe.mp hm))
   · dsimp only [uCl] at hu_lt; omega
   · have hsub : uCl.1 - 3 * Φ.numVars = j := by dsimp [uCl, n]; omega
     rw [hsub, clauseLit1Var_of_lt hj, clauseLit1Pol_of_lt hj, clauseLit2Var_of_lt hj,
@@ -547,7 +546,8 @@ private lemma threeSATToDominatingSet_complete (Φ : ThreeSATInstance)
   let D : Finset (Fin N) := insert sent (Finset.univ.image litVert)
   have hD_card : D.card ≤ n + 1 := (Finset.card_insert_le _ _).trans
     ((Nat.add_le_add_right Finset.card_image_le 1).trans_eq (by simp [n]))
-  refine ⟨D, (SimpleGraph.isDominatingSet_iff _ (D : Set (Fin N))).mpr fun u huD ↦ ?_, hD_card⟩
+  refine ⟨D, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun huD ↦ ?_,
+    hD_card⟩
   by_cases hu3n : u.1 < 3 * n
   · let i : Fin n := ⟨u.1 / 3, by omega⟩
     have hi_mem : litVert i ∈ D := Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (by simp))

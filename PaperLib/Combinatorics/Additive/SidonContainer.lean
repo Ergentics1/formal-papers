@@ -20,7 +20,7 @@ quadruple hypergraph (`Nat.sidonQuadHypergraph`) and its subtype restrictions
 ## Main declarations
 
 - `Nat.exists_sidon_container_family`: iterative hypergraph container family on `Fin n` covering all
-  strongly independent subsets of `Nat.sidonQuadHypergraph n` with containers of size at most `S`.
+  weakly independent subsets of `Nat.sidonQuadHypergraph n` with containers of size at most `S`.
 - `Nat.exists_sidon_Icc_container_family`: shifted container family on `Finset.Icc 1 n` covering
   every additive Sidon subset `I ⊆ Finset.Icc 1 n` with containers of size at most `S`.
 - `Nat.sidon_Icc_four_container_witness`: concrete container family on `Finset.Icc 1 4` of size `4`
@@ -198,7 +198,7 @@ private lemma sidon_container_single_step
         H.unscaledCodegreeFunctional τ ≤ δ' →
         ∃ 𝒞 : Finset (Finset V),
           (#𝒞 : ℝ) ≤ Real.exp (τ * Real.log (1 / τ) * (Fintype.card V : ℝ) / δ') ∧
-          (∀ I : Finset V, H.IsStrongIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
+          (∀ I : Finset V, H.IsWeakIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
           (∀ C ∈ 𝒞, (#(H.induce C).edges : ℝ) ≤ (1 - δ') * (#H.edges : ℝ)))
     {n : ℕ} (hn : 2 ≤ n) {S : ℝ} (hS4 : 4 * Real.sqrt n ≤ S)
     {C : Finset (Fin n)} (hSC : S < (#C : ℝ))
@@ -207,7 +207,7 @@ private lemma sidon_container_single_step
     ∃ 𝒞 : Finset (Finset (Fin n)),
       (#𝒞 : ℝ) ≤ Real.exp (max (9216 / δ) (3072 / δ + 1) *
         max ((n : ℝ) / S) ((n : ℝ) ^ ((1 : ℝ) / 3)) * Real.log (n : ℝ) / δ) ∧
-      (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsStrongIndep I → I ⊆ C →
+      (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsWeakIndep I → I ⊆ C →
         ∃ D ∈ 𝒞, I ⊆ D) ∧
       (∀ D ∈ 𝒞, (#((sidonQuadHypergraph n).induce D).edges : ℝ) ≤
         (1 - δ) * (#((sidonQuadHypergraph n).induce C).edges : ℝ)) := by
@@ -279,7 +279,7 @@ private lemma sidon_container_single_step
       (Real.exp_le_exp.mpr hexp_arg)
   · intro I hI hIC
     obtain ⟨C', hC'mem, hIC'⟩ := h𝒞_cov (I.subtype (· ∈ C))
-      (isStrongIndep_sidonQuadSubHypergraph hI)
+      (isWeakIndep_sidonQuadSubHypergraph hI)
     refine ⟨C'.map ι, Finset.mem_image_of_mem _ hC'mem, fun x hx ↦ ?_⟩
     exact Finset.mem_map.mpr ⟨⟨x, hIC hx⟩, hIC' (Finset.mem_subtype.mpr hx), rfl⟩
   · intro D hD
@@ -293,13 +293,13 @@ private lemma sidon_container_iterate
     (hstep : ∀ C : Finset (Fin n), S < (#C : ℝ) →
       ∃ 𝒞_C : Finset (Finset (Fin n)),
         (#𝒞_C : ℝ) ≤ B_step ∧
-        (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsStrongIndep I → I ⊆ C →
+        (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsWeakIndep I → I ⊆ C →
           ∃ D ∈ 𝒞_C, I ⊆ D) ∧
         (∀ D ∈ 𝒞_C, (#((sidonQuadHypergraph n).induce D).edges : ℝ) ≤
           (1 - δ) * (#((sidonQuadHypergraph n).induce C).edges : ℝ))) :
     ∀ j : ℕ, ∃ 𝒞 : Finset (Finset (Fin n)),
       (#𝒞 : ℝ) ≤ B_step ^ j ∧
-      (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsStrongIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
+      (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsWeakIndep I → ∃ C ∈ 𝒞, I ⊆ C) ∧
       (∀ C ∈ 𝒞, (#C : ℝ) ≤ S ∨
         (#((sidonQuadHypergraph n).induce C).edges : ℝ) ≤ (1 - δ) ^ j * M) := by
   classical
@@ -365,7 +365,7 @@ private lemma sidon_container_iterate
 
 /-- Iterative hypergraph container theorem for `Nat.sidonQuadHypergraph n`: there exists an
 absolute constant `K > 0` such that for every `n ≥ 2` and `S ≥ 4 * √n` satisfying the codegree
-threshold `max (K * n / S ^ 2) (K * n ^ (1 / 3) / S) < 1 / 2`, every strongly independent subset
+threshold `max (K * n / S ^ 2) (K * n ^ (1 / 3) / S) < 1 / 2`, every weakly independent subset
 of `Nat.sidonQuadHypergraph n` is contained in a member of a family `𝒞` of size at most
 `exp (K * max (n / S) (n ^ (1 / 3)) * (log n) ^ 2)` whose containers all have size at most `S`. -/
 theorem exists_sidon_container_family :
@@ -376,7 +376,7 @@ theorem exists_sidon_container_family :
           (#𝒞 : ℝ) ≤
             Real.exp (K * max ((n : ℝ) / S) ((n : ℝ) ^ ((1 : ℝ) / 3)) * (Real.log n) ^ 2) ∧
           (∀ C ∈ 𝒞, (#C : ℝ) ≤ S) ∧
-          (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsStrongIndep I → ∃ C ∈ 𝒞, I ⊆ C) := by
+          (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsWeakIndep I → ∃ C ∈ 𝒞, I ⊆ C) := by
   obtain ⟨δ₀, hδ₀, hcont⟩ := TauCeti.UniformHypergraph.exists_container_family_four_uniform.{0}
   set δ : ℝ := min (δ₀ / 2) (1 / 2)
   have hδ0 : 0 < δ := lt_min (by positivity) (by norm_num)
@@ -401,7 +401,7 @@ theorem exists_sidon_container_family :
   have hstep : ∀ C : Finset (Fin n), S < (#C : ℝ) →
       ∃ 𝒞_C : Finset (Finset (Fin n)),
         (#𝒞_C : ℝ) ≤ B_step ∧
-        (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsStrongIndep I → I ⊆ C →
+        (∀ I : Finset (Fin n), (sidonQuadHypergraph n).IsWeakIndep I → I ⊆ C →
           ∃ D ∈ 𝒞_C, I ⊆ D) ∧
         (∀ D ∈ 𝒞_C, (#((sidonQuadHypergraph n).induce D).edges : ℝ) ≤
           (1 - δ) * (#((sidonQuadHypergraph n).induce C).edges : ℝ)) := by
@@ -526,8 +526,8 @@ theorem exists_sidon_Icc_container_family :
         refine ⟨⟨x - 1, by omega⟩, ?_, by dsimp; omega⟩
         have hsub : x - 1 + 1 = x := by omega
         simpa [hsub] using hx
-    have hI₀_indep : (sidonQuadHypergraph n).IsStrongIndep I₀ := by
-      apply isStrongIndep_sidonQuadHypergraph_of_isAddSidon
+    have hI₀_indep : (sidonQuadHypergraph n).IsWeakIndep I₀ := by
+      apply isWeakIndep_sidonQuadHypergraph_of_isAddSidon
       change Set.IsAddSidon ((shift I₀ : Finset ℕ) : Set ℕ)
       rw [hshift]
       exact hI_sid

@@ -299,7 +299,7 @@ private lemma derives_gnf2_inv {T : Type*} {g : ContextFreeGrammar T}
         rw [h2] at hder
         change g.Derives ([.terminal a] ++ [.nonterminal B]) (w.map .terminal) at hder
         rw [derives_append_iff] at hder
-        obtain ⟨t₁, t₂, heq, ht₁, ht₂⟩ := hder
+        obtain ⟨t₁, t₂, ht₁, ht₂, heq⟩ := hder
         rw [derives_terminal_iff] at ht₁
         subst ht₁
         cases w with
@@ -316,7 +316,7 @@ private lemma derives_gnf2_inv {T : Type*} {g : ContextFreeGrammar T}
         change g.Derives ([.terminal a] ++ ([.nonterminal B] ++ [.nonterminal C]))
           (w.map .terminal) at hder
         rw [derives_append_iff] at hder
-        obtain ⟨t₁, t₂₃, heq, ht₁, ht₂₃⟩ := hder
+        obtain ⟨t₁, t₂₃, ht₁, ht₂₃, heq⟩ := hder
         rw [derives_terminal_iff] at ht₁
         subst ht₁
         cases w with
@@ -326,7 +326,7 @@ private lemma derives_gnf2_inv {T : Type*} {g : ContextFreeGrammar T}
           have hab : a = b := Symbol.terminal.inj heq.1.symm
           subst hab
           rw [← heq.2, derives_append_iff] at ht₂₃
-          obtain ⟨t₂, t₃, heq', ht₂, ht₃⟩ := ht₂₃
+          obtain ⟨t₂, t₃, ht₂, ht₃, heq'⟩ := ht₂₃
           obtain ⟨u, v, rfl, rfl, rfl⟩ := map_terminal_eq_append heq'
           exact Or.inr (Or.inr ⟨a, B, C, u, v, hr', rfl,
             (mem_languageAt_iff g B u).mpr ht₂, (mem_languageAt_iff g C v).mpr ht₃⟩)

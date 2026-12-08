@@ -8,19 +8,16 @@ import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 
 /-!
-# Gauss's Three-Squares Counts and Class-Number Divisibility via Hurwitz Quaternions
+# Hurwitz Quaternion Prime Norm Shells and Three-Squares Counts at Prime Squares
 
-This module establishes the two arithmetic inputs on representations as sums of three squares
-`r3 n = #{(x, y, z) ∈ ℤ³ | x² + y² + z² = n}` needed for the Kohnen–Ono prime-indivisibility
-argument:
-1. `r3_prime_sq_sub_six`: for every odd prime `q`,
-   `r3 (q ^ 2) - 6 = 6 * (if q % 4 = 1 then q - 1 else q + 1)`, proved purely via Hurwitz
-   quaternion prime norm shells `(HurwitzQuaternion.normShell q).card = 24 * (q + 1)` and the
-   conjugation map `π ↦ star π * i * π`.
-2. `card_primitiveReducedForms_dvd_r3`: for every positive `n` whose squarefree part `s` gives
-   a negative fundamental discriminant `-D₀` with `5 ≤ D₀`, the class number
-   `#(primitiveReducedForms D₀)` divides `r3 n`, proved via Venkov's free action of the Picard
-   group `Pic(O_{-D})` on `HurwitzQuaternion.normShell 1`-orbits of primitive pure imaginary
+This module establishes the Hurwitz quaternion prime norm-shell count and the formula for
+representations of odd prime squares as sums of three integer squares
+`r3 n = #{(x, y, z) ∈ ℤ³ | x² + y² + z² = n}`:
+- `card_normShell_of_odd_prime`: for every odd prime `p`,
+  `(HurwitzQuaternion.normShell p).card = 24 * (p + 1)`.
+- `r3_prime_sq_sub_six`: for every odd prime `q`,
+  `r3 (q ^ 2) - 6 = 6 * (if q % 4 = 1 then q - 1 else q + 1)`, proved via the prime norm shell
+  `HurwitzQuaternion.normShell q` and the conjugation map `π ↦ star π * i * π`.
 -/
 
 public section

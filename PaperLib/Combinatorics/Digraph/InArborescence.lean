@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.Digraph.Arborescence
 public import PaperLib.Combinatorics.Digraph.DirectedPathCycle
 public import PaperLib.Combinatorics.Digraph.OutForest
 public import PaperLib.Combinatorics.Digraph.RootedForest
@@ -7,9 +8,11 @@ public import PaperLib.Combinatorics.Digraph.RootedForest
 /-!
 # Spanning In-Arborescences and Unique Directed Paths
 
-This module develops spanning in-arborescences (oriented spanning trees directed toward a root `r`)
-and their counting and path-uniqueness theory for directed graphs (`Digraph V`, permitting
-self-loops unless excluded explicitly), building on `PaperLib.Combinatorics.Digraph.OutForest`,
+This module develops spanning in-arborescences (oriented spanning trees directed toward a root `r`,
+using upstream `Digraph.IsInArborescence` from
+`CslibFrontier.Foundations.Combinatorics.Digraph.Arborescence`) and their counting and
+path-uniqueness theory for directed graphs (`Digraph V`, permitting self-loops unless excluded
+explicitly), building on `PaperLib.Combinatorics.Digraph.OutForest`,
 `PaperLib.Combinatorics.Digraph.RootedForest`, and
 `PaperLib.Combinatorics.Digraph.DirectedPathCycle`:
 
@@ -29,7 +32,7 @@ self-loops unless excluded explicitly), building on `PaperLib.Combinatorics.Digr
 
 ## Main declarations
 
-- `Digraph.IsInArborescence`, `Digraph.isInArborescence_def`, `Digraph.isInArborescence_iff`,
+- `Digraph.isInArborescence_def`, `Digraph.isInArborescence_iff`,
   `Digraph.IsInArborescence.reflTransGen`, `Digraph.IsInArborescence.isSink_root`,
   `Digraph.IsInArborescence.isAcyclic`, `Digraph.IsInArborescence.isOriented`,
   `Digraph.IsInArborescence.isLoopless`, `Digraph.IsInArborescence.existsUnique_adj_of_ne`,
@@ -62,52 +65,47 @@ namespace Digraph
 section InArborescence
 variable {V W : Type*}
 
-/-- A digraph `T` is an in-arborescence rooted at `r` if for every vertex `u : V`, there exists a
-unique directed walk in `T` from `u` to `r`. -/
-def IsInArborescence (T : Digraph V) (r : V) : Prop :=
-  ∀ u : V, ∃! _ : TauCeti.ArrowWalk T.AdjHom u r, True
-
-/-- Definitional unfolding of `Digraph.IsInArborescence`. -/
-lemma isInArborescence_def (T : Digraph V) (r : V) :
-    T.IsInArborescence r = ∀ u : V, ∃! _ : TauCeti.ArrowWalk T.AdjHom u r, True := (rfl)
-
-/-- Characterization of `Digraph.IsInArborescence` via existence and uniqueness of directed walks
-to `r`. -/
-@[grind =] theorem isInArborescence_iff {T : Digraph V} {r : V} :
-    T.IsInArborescence r ↔ ∀ u : V, ∃! _ : TauCeti.ArrowWalk T.AdjHom u r, True := .rfl
-
 /-- Every vertex reaches the root `r` along directed arcs of an in-arborescence `T`. -/
 theorem IsInArborescence.reflTransGen {T : Digraph V} {r : V} (h : T.IsInArborescence r)
-    (u : V) : ReflTransGen T.Adj u r := by
-  obtain ⟨p, -, -⟩ := h u
-  exact nonempty_arrowWalk_iff_reflTransGen.mp ⟨p⟩
+    (u : V) : ReflTransGen T.Adj u r :=
+  h.reachable u
 
 /-- The root `r` of an in-arborescence `T` is a sink of `T`. -/
 theorem IsInArborescence.isSink_root {T : Digraph V} {r : V} (h : T.IsInArborescence r) :
-    T.IsSink r := by
-  rw [isSink_iff]
-  intro w hrw
-  obtain ⟨p, -, -⟩ := h w
-  let q : TauCeti.ArrowWalk T.AdjHom r r := ((TauCeti.ArrowWalk.nil r).cons ⟨hrw⟩).comp p
-  have heq : q = TauCeti.ArrowWalk.nil r := (h r).unique trivial trivial
-  have hlen : q.length = (TauCeti.ArrowWalk.nil (Q := T.AdjHom) r).length :=
-    congrArg TauCeti.ArrowWalk.length heq
-  have hcomp : q.length = 1 + p.length :=
-    @Quiver.Path.length_comp V ⟨T.AdjHom⟩ r w ((TauCeti.ArrowWalk.nil r).cons ⟨hrw⟩) r p
-  change q.length = 0 at hlen
-  omega
+    T.IsSink r :=
+  isSink_iff.mpr h.not_adj_root
+
+/-- Every non-root vertex `u ≠ r` of an in-arborescence `T` has a unique out-neighbor in `T`. -/
+theorem IsInArborescence.existsUnique_adj_of_ne {T : Digraph V} {r : V}
+    (h : T.IsInArborescence r) {u : V} (hur : u ≠ r) : ∃! w : V, T.Adj u w :=
+  h.existsUnique_adj u hur
+
+/-- `T` is an in-arborescence rooted at `r` if and only if `r` is a sink of `T`, every vertex
+`u ≠ r` has a unique out-neighbor in `T`, and every vertex reaches `r` along directed arcs of `T`.
+-/
+theorem isInArborescence_iff_unique_out_and_reflTransGen {T : Digraph V} {r : V} :
+    T.IsInArborescence r ↔
+      T.IsSink r ∧ (∀ u : V, u ≠ r → ∃! w : V, T.Adj u w) ∧ ∀ u : V, ReflTransGen T.Adj u r :=
+  ⟨fun h ↦ ⟨h.isSink_root, h.existsUnique_adj, h.reachable⟩,
+    fun ⟨hsink, hout, hreach⟩ ↦ ⟨isSink_iff.mp hsink, hout, hreach⟩⟩
 
 /-- Every in-arborescence is directed-acyclic. -/
 theorem IsInArborescence.isAcyclic {T : Digraph V} {r : V} (h : T.IsInArborescence r) :
     T.IsAcyclic := by
-  rw [isAcyclic_iff_forall_arrowWalk_length_eq_zero]
-  intro u c
-  obtain ⟨p, -, _⟩ := h u
-  have heq : c.comp p = p := (h u).unique trivial trivial
-  have hlen : (c.comp p).length = p.length := congrArg TauCeti.ArrowWalk.length heq
-  have hcomp : (c.comp p).length = c.length + p.length :=
-    @Quiver.Path.length_comp V ⟨T.AdjHom⟩ u u c r p
-  omega
+  have hout_eq : ∀ {u w₁ w₂ : V}, T.Adj u w₁ → T.Adj u w₂ → w₁ = w₂ := fun {u w₁ w₂} h₁ h₂ ↦ by
+    by_cases hur : u = r
+    · subst hur; exact (h.not_adj_root w₁ h₁).elim
+    · exact (h.existsUnique_adj u hur).unique h₁ h₂
+  rw [isAcyclic_iff]
+  have hno_loop : ∀ {u : V}, ReflTransGen T.Adj u r → ¬ TransGen T.Adj u u := by
+    intro u hur
+    refine ReflTransGen.head_induction_on hur (fun hrr ↦ ?_) fun {a b} hab _ ih haa ↦ ?_
+    · obtain ⟨w, hrw, -⟩ := TransGen.head'_iff.mp hrr
+      exact h.not_adj_root w hrw
+    · obtain ⟨w, haw, hwa⟩ := TransGen.head'_iff.mp haa
+      rw [hout_eq haw hab] at hwa
+      exact ih (TransGen.tail' hwa hab)
+  exact fun u ↦ hno_loop (h.reachable u)
 
 /-- Every in-arborescence is oriented (asymmetric). -/
 theorem IsInArborescence.isOriented {T : Digraph V} {r : V} (h : T.IsInArborescence r) :
@@ -131,25 +129,6 @@ private lemma arrowWalk_eq_nil_or_head {D : Digraph V} {u v : V}
     · exact .inr ⟨z, e.down, .nil z, rfl⟩
     · exact .inr ⟨w, hw, q.cons e, rfl⟩
 
-/-- Every non-root vertex `u ≠ r` of an in-arborescence `T` has a unique out-neighbor in `T`. -/
-theorem IsInArborescence.existsUnique_adj_of_ne {T : Digraph V} {r : V}
-    (h : T.IsInArborescence r) {u : V} (hur : u ≠ r) : ∃! w : V, T.Adj u w := by
-  obtain ⟨p, -, -⟩ := h u
-  rcases arrowWalk_eq_nil_or_head p with ⟨heq, -⟩ | ⟨w, hw, _, -⟩
-  · exact (hur heq).elim
-  refine ⟨w, hw, fun w' hw' ↦ ?_⟩
-  obtain ⟨q, -, -⟩ := h w
-  obtain ⟨q', -, -⟩ := h w'
-  let p₁ : TauCeti.ArrowWalk T.AdjHom u r := ((TauCeti.ArrowWalk.nil u).cons ⟨hw⟩).comp q
-  let p₂ : TauCeti.ArrowWalk T.AdjHom u r := ((TauCeti.ArrowWalk.nil u).cons ⟨hw'⟩).comp q'
-  have hp : p₁ = p₂ := (h u).unique trivial trivial
-  have hv : p₁.vertices.tail.head? = p₂.vertices.tail.head? :=
-    congrArg (fun r : TauCeti.ArrowWalk T.AdjHom u r ↦ r.vertices.tail.head?) hp
-  rw [TauCeti.ArrowWalk.vertices_nil_cons_comp, TauCeti.ArrowWalk.vertices_nil_cons_comp,
-    List.tail_cons, List.tail_cons, @Quiver.Path.vertices_head? V ⟨T.AdjHom⟩ w r q,
-    @Quiver.Path.vertices_head? V ⟨T.AdjHom⟩ w' r q'] at hv
-  exact (Option.some.inj hv).symm
-
 /-- Two in-arborescences rooted at `r` satisfying `T₁ ≤ T₂` must coincide. -/
 theorem IsInArborescence.eq_of_le {T₁ T₂ : Digraph V} {r : V}
     (hle : T₁ ≤ T₂) (h₁ : T₁.IsInArborescence r) (h₂ : T₂.IsInArborescence r) : T₁ = T₂ := by
@@ -169,25 +148,77 @@ private noncomputable def arrowWalkReverseEquiv (D : Digraph V) (u v : V) :
     { toFun := fun l ↦ ⟨l.1.reverse, List.isChain_reverse.mpr l.2.1,
         by rw [List.head?_reverse, l.2.2.2], by rw [List.getLast?_reverse, l.2.2.1]⟩
       invFun := fun l ↦ ⟨l.1.reverse,
-        List.isChain_reverse.mpr (l.2.1.imp fun _ _ h ↦ (reverse_adj D _ _).mp h),
+        List.isChain_reverse.mpr (l.2.1.imp fun _ _ h ↦ reverse_adj.mp h),
         by rw [List.head?_reverse, l.2.2.2], by rw [List.getLast?_reverse, l.2.2.1]⟩
       left_inv := fun l ↦ Subtype.ext l.1.reverse_reverse
       right_inv := fun l ↦ Subtype.ext l.1.reverse_reverse }
   (arrowWalkEquiv D u v).trans (rev.trans (arrowWalkEquiv D.reverse v u).symm)
+
+/-- Characterization of `Digraph.IsInArborescence` via existence and uniqueness of directed walks
+to `r`. -/
+@[grind =] theorem isInArborescence_iff {T : Digraph V} {r : V} :
+    T.IsInArborescence r ↔ ∀ u : V, ∃! _ : TauCeti.ArrowWalk T.AdjHom u r, True := by
+  constructor
+  · intro h u
+    have hOF : T.reverse.IsOutForest := by
+      rw [isOutForest_iff, isAcyclic_reverse_iff]
+      refine ⟨h.isAcyclic, fun w₁ w₂ v hw₁ hw₂ ↦ ?_⟩
+      rw [reverse_adj] at hw₁ hw₂
+      by_cases hvr : v = r
+      · subst hvr; exact (h.not_adj_root w₁ hw₁).elim
+      · exact (h.existsUnique_adj v hvr).unique hw₁ hw₂
+    obtain ⟨p⟩ := nonempty_arrowWalk_iff_reflTransGen.mpr (h.reachable u)
+    refine ⟨p, trivial, fun q _ ↦ (arrowWalkReverseEquiv T u r).injective ?_⟩
+    exact (hOF.arrowWalk_subsingleton r u).elim _ _
+  · intro h
+    refine ⟨fun w hrw ↦ ?_, fun u hur ↦ ?_, fun u ↦ ?_⟩
+    · obtain ⟨p, -, -⟩ := h w
+      let q : TauCeti.ArrowWalk T.AdjHom r r := ((TauCeti.ArrowWalk.nil r).cons ⟨hrw⟩).comp p
+      have heq : q = TauCeti.ArrowWalk.nil r := (h r).unique trivial trivial
+      have hlen : q.length = (TauCeti.ArrowWalk.nil (Q := T.AdjHom) r).length :=
+        congrArg TauCeti.ArrowWalk.length heq
+      have hcomp : q.length = 1 + p.length :=
+        @Quiver.Path.length_comp V ⟨T.AdjHom⟩ r w ((TauCeti.ArrowWalk.nil r).cons ⟨hrw⟩) r p
+      change q.length = 0 at hlen
+      omega
+    · obtain ⟨p, -, -⟩ := h u
+      rcases arrowWalk_eq_nil_or_head p with ⟨heq, -⟩ | ⟨w, hw, _, -⟩
+      · exact (hur heq).elim
+      refine ⟨w, hw, fun w' hw' ↦ ?_⟩
+      obtain ⟨q, -, -⟩ := h w
+      obtain ⟨q', -, -⟩ := h w'
+      let p₁ : TauCeti.ArrowWalk T.AdjHom u r := ((TauCeti.ArrowWalk.nil u).cons ⟨hw⟩).comp q
+      let p₂ : TauCeti.ArrowWalk T.AdjHom u r := ((TauCeti.ArrowWalk.nil u).cons ⟨hw'⟩).comp q'
+      have hp : p₁ = p₂ := (h u).unique trivial trivial
+      have hv : p₁.vertices.tail.head? = p₂.vertices.tail.head? :=
+        congrArg (fun s : TauCeti.ArrowWalk T.AdjHom u r ↦ s.vertices.tail.head?) hp
+      rw [TauCeti.ArrowWalk.vertices_nil_cons_comp, TauCeti.ArrowWalk.vertices_nil_cons_comp,
+        List.tail_cons, List.tail_cons, @Quiver.Path.vertices_head? V ⟨T.AdjHom⟩ w r q,
+        @Quiver.Path.vertices_head? V ⟨T.AdjHom⟩ w' r q'] at hv
+      exact (Option.some.inj hv).symm
+    · obtain ⟨p, -, -⟩ := h u
+      exact nonempty_arrowWalk_iff_reflTransGen.mp ⟨p⟩
+
+/-- Equational characterization of `Digraph.IsInArborescence` via unique directed walks to `r`. -/
+lemma isInArborescence_def (T : Digraph V) (r : V) :
+    T.IsInArborescence r = ∀ u : V, ∃! _ : TauCeti.ArrowWalk T.AdjHom u r, True :=
+  propext isInArborescence_iff
 
 /-- `T` is an in-arborescence rooted at `r` if and only if `T.reverse` is an out-forest, `r` is a
 sink of `T` (equivalently a source of `T.reverse`), and every vertex reaches `r` in `T`. -/
 theorem isInArborescence_iff_reverse_isOutForest {T : Digraph V} {r : V} :
     T.IsInArborescence r ↔
       T.reverse.IsOutForest ∧ T.IsSink r ∧ ∀ u : V, ReflTransGen T.Adj u r := by
-  refine ⟨fun h ↦ ⟨?_, h.isSink_root, h.reflTransGen⟩, fun ⟨hOF, _, hreach⟩ u ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨?_, h.isSink_root, h.reflTransGen⟩, fun ⟨hOF, _, hreach⟩ ↦ ?_⟩
   · rw [isOutForest_iff, isAcyclic_reverse_iff]
     refine ⟨h.isAcyclic, fun w₁ w₂ u hw₁ hw₂ ↦ ?_⟩
     rw [reverse_adj] at hw₁ hw₂
     by_cases hur : u = r
     · subst hur; exact (h.isSink_root.not_adj w₁ hw₁).elim
     · exact (h.existsUnique_adj_of_ne hur).unique hw₁ hw₂
-  · obtain ⟨p⟩ := nonempty_arrowWalk_iff_reflTransGen.mpr (hreach u)
+  · rw [isInArborescence_iff]
+    intro u
+    obtain ⟨p⟩ := nonempty_arrowWalk_iff_reflTransGen.mpr (hreach u)
     refine ⟨p, trivial, fun q _ ↦ (arrowWalkReverseEquiv T u r).injective ?_⟩
     exact (hOF.arrowWalk_subsingleton r u).elim _ _
 
@@ -217,31 +248,6 @@ theorem Iso.isInArborescence_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) 
     exact hsink.not_adj u (φ.map_rel_iff.mp hrw)
   · obtain ⟨u, rfl⟩ := φ.surjective y
     exact hfwd (hreach u)
-
-/-- `T` is an in-arborescence rooted at `r` if and only if `r` is a sink of `T`, every vertex
-`u ≠ r` has a unique out-neighbor in `T`, and every vertex reaches `r` along directed arcs of `T`.
--/
-theorem isInArborescence_iff_unique_out_and_reflTransGen {T : Digraph V} {r : V} :
-    T.IsInArborescence r ↔
-      T.IsSink r ∧ (∀ u : V, u ≠ r → ∃! w : V, T.Adj u w) ∧ ∀ u : V, ReflTransGen T.Adj u r := by
-  refine ⟨fun h ↦ ⟨h.isSink_root, fun _ ↦ h.existsUnique_adj_of_ne, h.reflTransGen⟩, ?_⟩
-  rintro ⟨hsink, hout, hreach⟩
-  rw [isInArborescence_iff_reverse_isOutForest, isOutForest_iff, isAcyclic_reverse_iff]
-  have hout_eq : ∀ {u w₁ w₂ : V}, T.Adj u w₁ → T.Adj u w₂ → w₁ = w₂ := fun {u w₁ w₂} h₁ h₂ ↦ by
-    by_cases hur : u = r
-    · subst hur; exact (hsink.not_adj w₁ h₁).elim
-    · exact (hout u hur).unique h₁ h₂
-  refine ⟨⟨?_, fun w₁ w₂ u h₁ h₂ ↦ hout_eq h₁ h₂⟩, hsink, hreach⟩
-  rw [isAcyclic_iff]
-  have hno_loop : ∀ {u : V}, ReflTransGen T.Adj u r → ¬ TransGen T.Adj u u := by
-    intro u hur
-    refine ReflTransGen.head_induction_on hur (fun hrr ↦ ?_) fun {a b} hab _ ih haa ↦ ?_
-    · obtain ⟨w, hrw, -⟩ := TransGen.head'_iff.mp hrr
-      exact hsink.not_adj w hrw
-    · obtain ⟨w, haw, hwa⟩ := TransGen.head'_iff.mp haa
-      rw [hout_eq haw hab] at hwa
-      exact ih (TransGen.tail' hwa hab)
-  exact fun u ↦ hno_loop (hreach u)
 
 private lemma toInclusive_adj {D : Digraph V} (hloop : D.IsLoopless) {u w : V} (hadj : D.Adj u w) :
     D.toSimpleGraphInclusive.Adj u w :=
@@ -336,8 +342,9 @@ theorem isInArborescence_iff_isAcyclic_and_unique_path {T : Digraph V} {r : V} :
         invFun := fun P ↦ ⟨P.1, P.2.1.isChain, P.2.2.1, P.2.2.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-  refine ⟨fun h ↦ ⟨h.isAcyclic, fun u ↦ ?_⟩, fun ⟨hacyc, huniq⟩ u ↦ ?_⟩
-  · obtain ⟨p, -, hp⟩ := h u
+  refine ⟨fun h ↦ ⟨h.isAcyclic, fun u ↦ ?_⟩,
+    fun ⟨hacyc, huniq⟩ ↦ isInArborescence_iff.mpr fun u ↦ ?_⟩
+  · obtain ⟨p, -, hp⟩ := isInArborescence_iff.mp h u
     let e := hbij h.isAcyclic u
     exact ⟨(e p).1, (e p).2, fun P hP ↦
       congrArg Subtype.val

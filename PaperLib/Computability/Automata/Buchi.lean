@@ -555,8 +555,8 @@ def Reachable (M : TauCeti.DFAO α σ Δ) (q q' : σ) : Prop :=
   ∃ w : List α, M.evalFrom q w = q'
 
 /-- Definitional unfolding of `TauCeti.DFAO.Reachable`. -/
-lemma reachable_def (M : TauCeti.DFAO α σ Δ) (q q' : σ) :
-    M.Reachable q q' = ∃ w : List α, M.evalFrom q w = q' := rfl
+theorem reachable_iff_exists_evalFrom (M : TauCeti.DFAO α σ Δ) (q q' : σ) :
+    M.Reachable q q' ↔ ∃ w : List α, M.evalFrom q w = q' := Iff.rfl
 
 @[simp]
 theorem reachable_refl (M : TauCeti.DFAO α σ Δ) (q : σ) : M.Reachable q q :=

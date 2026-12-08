@@ -186,69 +186,107 @@ private lemma injOn_radical_of_isMinimalPrimaryDecomposition {I : Ideal R} {t : 
     (ht : I.IsMinimalPrimaryDecomposition t) : Set.InjOn Ideal.radical (t : Set (Ideal R)) :=
   Set.injOn_iff_pairwise_ne.mpr (isMinimalPrimaryDecomposition_iff_ideal.mp ht).2.2.1
 
-/-- `Q` is an isolated primary component of `I` when `Q` is primary and
-`Q.radical ∈ I.minimalPrimes`. -/
-def IsIsolatedComponent (I Q : Ideal R) : Prop := Q.IsPrimary ∧ Q.radical ∈ I.minimalPrimes
+/-- `Q` is an isolated primary component of `I` when `Q` belongs to some minimal primary
+decomposition of `I` and `Q.radical ∈ I.minimalPrimes`. -/
+def IsIsolatedComponent (I Q : Ideal R) : Prop :=
+  (∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+    Q.radical ∈ I.minimalPrimes
 
 /-- Definitional expansion of `Ideal.IsIsolatedComponent`. -/
 theorem isIsolatedComponent_def (I Q : Ideal R) :
-    I.IsIsolatedComponent Q = (Q.IsPrimary ∧ Q.radical ∈ I.minimalPrimes) := rfl
+    I.IsIsolatedComponent Q =
+      ((∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+        Q.radical ∈ I.minimalPrimes) := rfl
 
 /-- Simplification characterization of `Ideal.IsIsolatedComponent`: `Q` is an isolated component of
-`I` iff `Q` is primary and `Q.radical ∈ I.minimalPrimes`. -/
+`I` iff `Q` appears in some minimal primary decomposition of `I` and
+`Q.radical ∈ I.minimalPrimes`. -/
 @[simp, grind =]
 theorem isIsolatedComponent_iff {I Q : Ideal R} :
-    I.IsIsolatedComponent Q ↔ Q.IsPrimary ∧ Q.radical ∈ I.minimalPrimes := Iff.rfl
+    I.IsIsolatedComponent Q ↔
+      (∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+        Q.radical ∈ I.minimalPrimes := Iff.rfl
+
+/-- Every isolated component of `I` appears in some minimal primary decomposition of `I`. -/
+theorem IsIsolatedComponent.exists_isMinimalPrimaryDecomposition {I Q : Ideal R}
+    (h : I.IsIsolatedComponent Q) :
+    ∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t := h.1
 
 /-- Every isolated component of `I` is primary. -/
 theorem IsIsolatedComponent.isPrimary {I Q : Ideal R} (h : I.IsIsolatedComponent Q) :
-    Q.IsPrimary := h.1
+    Q.IsPrimary := by
+  obtain ⟨⟨_, ht, hQt⟩, _⟩ := h
+  exact ht.primary hQt
+
+/-- Every isolated component of `I` contains `I`. -/
+theorem IsIsolatedComponent.le {I Q : Ideal R} (h : I.IsIsolatedComponent Q) : I ≤ Q := by
+  obtain ⟨⟨_, ht, hQt⟩, _⟩ := h
+  exact ht.inf_eq.symm.trans_le (Finset.inf_le hQt)
 
 /-- The radical of an isolated component of `I` belongs to `I.minimalPrimes`. -/
 theorem IsIsolatedComponent.radical_mem_minimalPrimes {I Q : Ideal R}
     (h : I.IsIsolatedComponent Q) : Q.radical ∈ I.minimalPrimes := h.2
 
-/-- `Q` is an embedded primary component of `I` if `Q` is primary and `Q.radical` lies in
-`I.associatedPrimes \ I.minimalPrimes`. -/
+/-- `Q` is an embedded primary component of `I` when `Q` belongs to some minimal primary
+decomposition of `I` and `Q.radical ∉ I.minimalPrimes`. -/
 def IsEmbeddedComponent (I Q : Ideal R) : Prop :=
-  Q.IsPrimary ∧ Q.radical ∈ I.associatedPrimes ∧ Q.radical ∉ I.minimalPrimes
+  (∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+    Q.radical ∉ I.minimalPrimes
 
 /-- Definitional expansion of `Ideal.IsEmbeddedComponent`. -/
 theorem isEmbeddedComponent_def (I Q : Ideal R) :
     I.IsEmbeddedComponent Q =
-      (Q.IsPrimary ∧ Q.radical ∈ I.associatedPrimes ∧ Q.radical ∉ I.minimalPrimes) := rfl
+      ((∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+        Q.radical ∉ I.minimalPrimes) := rfl
 
 /-- Simplification characterization of `Ideal.IsEmbeddedComponent`: `Q` is an embedded component of
-`I` iff `Q` is primary and `Q.radical ∈ I.associatedPrimes \ I.minimalPrimes`. -/
+`I` iff `Q` appears in some minimal primary decomposition of `I` and
+`Q.radical ∉ I.minimalPrimes`. -/
 @[simp, grind =]
 theorem isEmbeddedComponent_iff {I Q : Ideal R} :
     I.IsEmbeddedComponent Q ↔
-      Q.IsPrimary ∧ Q.radical ∈ I.associatedPrimes ∧ Q.radical ∉ I.minimalPrimes := Iff.rfl
+      (∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t) ∧
+        Q.radical ∉ I.minimalPrimes := Iff.rfl
+
+/-- Every embedded component of `I` appears in some minimal primary decomposition of `I`. -/
+theorem IsEmbeddedComponent.exists_isMinimalPrimaryDecomposition {I Q : Ideal R}
+    (h : I.IsEmbeddedComponent Q) :
+    ∃ t : Finset (Ideal R), I.IsMinimalPrimaryDecomposition t ∧ Q ∈ t := h.1
 
 /-- Every embedded component of `I` is primary. -/
 theorem IsEmbeddedComponent.isPrimary {I Q : Ideal R} (h : I.IsEmbeddedComponent Q) :
-    Q.IsPrimary := h.1
+    Q.IsPrimary := by
+  obtain ⟨⟨_, ht, hQt⟩, _⟩ := h
+  exact ht.primary hQt
+
+/-- Every embedded component of `I` contains `I`. -/
+theorem IsEmbeddedComponent.le {I Q : Ideal R} (h : I.IsEmbeddedComponent Q) : I ≤ Q := by
+  obtain ⟨⟨_, ht, hQt⟩, _⟩ := h
+  exact ht.inf_eq.symm.trans_le (Finset.inf_le hQt)
 
 /-- The radical of an embedded component of `I` belongs to `I.associatedPrimes`. -/
 theorem IsEmbeddedComponent.radical_mem_associatedPrimes {I Q : Ideal R}
-    (h : I.IsEmbeddedComponent Q) : Q.radical ∈ I.associatedPrimes := h.2.1
+    (h : I.IsEmbeddedComponent Q) : Q.radical ∈ I.associatedPrimes := by
+  obtain ⟨⟨_, ht, hQt⟩, _⟩ := h
+  have hfun : (fun J : Ideal R ↦ (J.colon Set.univ).radical) = Ideal.radical :=
+    funext fun J ↦ by rw [Submodule.colon_univ]
+  exact (hfun ▸ ht.image_radical_eq_associated_primes) ▸ Set.mem_image_of_mem Ideal.radical hQt
 
 /-- The radical of an embedded component of `I` is not a minimal prime over `I`. -/
 theorem IsEmbeddedComponent.radical_notMem_minimalPrimes {I Q : Ideal R}
-    (h : I.IsEmbeddedComponent Q) : Q.radical ∉ I.minimalPrimes := h.2.2
+    (h : I.IsEmbeddedComponent Q) : Q.radical ∉ I.minimalPrimes := h.2
 
 /-- No ideal can be simultaneously an isolated component and an embedded component of `I`. -/
 theorem IsIsolatedComponent.not_isEmbeddedComponent {I Q : Ideal R} (h : I.IsIsolatedComponent Q) :
-    ¬ I.IsEmbeddedComponent Q := fun hemb ↦ hemb.2.2 h.2
+    ¬ I.IsEmbeddedComponent Q := fun hemb ↦ hemb.2 h.2
 
 /-- The radical of every embedded primary component `Q` of `I` strictly contains some minimal prime
 over `I`. -/
 theorem IsEmbeddedComponent.exists_minimalPrimes_lt {I Q : Ideal R} (h : I.IsEmbeddedComponent Q) :
     ∃ p ∈ I.minimalPrimes, p < Q.radical := by
   have : Q.radical.IsPrime := isPrime_radical h.isPrimary
-  obtain ⟨_, _, hrad⟩ := h.2.1
-  obtain ⟨p, hp, hple⟩ := exists_minimalPrimes_le (hrad ▸ le_colon.trans le_radical)
-  exact ⟨p, hp, lt_of_le_of_ne hple fun heq ↦ h.2.2 (heq ▸ hp)⟩
+  obtain ⟨p, hp, hple⟩ := exists_minimalPrimes_le (h.le.trans le_radical)
+  exact ⟨p, hp, lt_of_le_of_ne hple fun heq ↦ h.radical_notMem_minimalPrimes (heq ▸ hp)⟩
 
 end DecompositionDefs
 
@@ -342,8 +380,8 @@ theorem isIsolatedComponent_or_isEmbeddedComponent_of_mem {I Q : Ideal R} {t : F
     (ht : I.IsMinimalPrimaryDecomposition t) (hQ : Q ∈ t) :
     I.IsIsolatedComponent Q ∨ I.IsEmbeddedComponent Q := by
   by_cases hmin : Q.radical ∈ I.minimalPrimes
-  · exact Or.inl ⟨ht.primary hQ, hmin⟩
-  · exact Or.inr ⟨ht.primary hQ, radical_mem_associatedPrimes_of_mem ht hQ, hmin⟩
+  · exact Or.inl ⟨⟨t, ht, hQ⟩, hmin⟩
+  · exact Or.inr ⟨⟨t, ht, hQ⟩, hmin⟩
 
 /-- A component `Q ∈ t` of a minimal primary decomposition of `I` is embedded iff `Q.radical`
 strictly contains some minimal prime over `I`. -/
@@ -351,8 +389,7 @@ theorem isEmbeddedComponent_iff_exists_minimalPrimes_lt_of_mem {I Q : Ideal R}
     {t : Finset (Ideal R)} (ht : I.IsMinimalPrimaryDecomposition t) (hQ : Q ∈ t) :
     I.IsEmbeddedComponent Q ↔ ∃ p ∈ I.minimalPrimes, p < Q.radical :=
   ⟨IsEmbeddedComponent.exists_minimalPrimes_lt, fun ⟨_, hp, hlt⟩ ↦
-    ⟨ht.primary hQ, radical_mem_associatedPrimes_of_mem ht hQ,
-      fun hmin ↦ hlt.not_ge (hmin.2 ⟨hp.isPrime, hp.le⟩ hlt.le)⟩⟩
+    ⟨⟨t, ht, hQ⟩, fun hmin ↦ hlt.not_ge (hmin.2 ⟨hp.isPrime, hp.le⟩ hlt.le)⟩⟩
 
 /-- Every `p ∈ I.minimalPrimes` is the radical of a unique `Q ∈ t` in any minimal primary
 decomposition `t` of `I`. -/
@@ -368,7 +405,7 @@ theorem existsUnique_mem_of_mem_minimalPrimes {I p : Ideal R} {t : Finset (Ideal
 `Q` is an isolated primary component of `I`. -/
 theorem isIsolatedComponent_of_mem_of_radical_mem_minimalPrimes {I Q : Ideal R}
     {t : Finset (Ideal R)} (ht : I.IsMinimalPrimaryDecomposition t) (hQ : Q ∈ t)
-    (hp : Q.radical ∈ I.minimalPrimes) : I.IsIsolatedComponent Q := ⟨ht.primary hQ, hp⟩
+    (hp : Q.radical ∈ I.minimalPrimes) : I.IsIsolatedComponent Q := ⟨⟨t, ht, hQ⟩, hp⟩
 
 /-- Contraction of an extended ideal along `algebraMap R S` for `[IsLocalization M S]` coincides
 with `I.saturationBy M`. -/
@@ -438,6 +475,31 @@ theorem eq_of_mem_isMinimalPrimaryDecomposition_of_mem_minimalPrimes {I Q₁ Q�
   exact (eq_saturationBy_primeCompl_of_mem_minimalPrimes ht₁ hp hQ₁ hrad₁).trans
     (eq_saturationBy_primeCompl_of_mem_minimalPrimes ht₂ hp hQ₂ hrad₂).symm
 
+/-- Every isolated primary component `Q` of `I` equals `I.saturationBy Q.radical.primeCompl`. -/
+theorem IsIsolatedComponent.eq_saturationBy_primeCompl {I Q : Ideal R} [Q.radical.IsPrime]
+    (h : I.IsIsolatedComponent Q) : Q = I.saturationBy Q.radical.primeCompl := by
+  obtain ⟨⟨_, ht, hQt⟩, hp⟩ := h
+  exact eq_saturationBy_primeCompl_of_mem_minimalPrimes ht hp hQt rfl
+
+/-- Two isolated primary components of `I` with the same radical are equal. -/
+theorem IsIsolatedComponent.eq_of_radical_eq {I Q₁ Q₂ : Ideal R}
+    (h₁ : I.IsIsolatedComponent Q₁) (h₂ : I.IsIsolatedComponent Q₂)
+    (hrad : Q₁.radical = Q₂.radical) : Q₁ = Q₂ := by
+  obtain ⟨⟨_, ht₁, hQ₁⟩, hp₁⟩ := h₁
+  obtain ⟨⟨_, ht₂, hQ₂⟩, _⟩ := h₂
+  exact eq_of_mem_isMinimalPrimaryDecomposition_of_mem_minimalPrimes ht₁ ht₂ hp₁ hQ₁ hQ₂ rfl
+    hrad.symm
+
+/-- Every isolated primary component of `I` belongs to every minimal primary decomposition of
+`I`. -/
+theorem IsIsolatedComponent.mem_of_isMinimalPrimaryDecomposition {I Q : Ideal R}
+    {t : Finset (Ideal R)} (h : I.IsIsolatedComponent Q)
+    (ht : I.IsMinimalPrimaryDecomposition t) : Q ∈ t := by
+  obtain ⟨Q', ⟨hQ't, hQ'rad⟩, _⟩ :=
+    existsUnique_mem_of_mem_minimalPrimes ht h.radical_mem_minimalPrimes
+  have hQ' : I.IsIsolatedComponent Q' :=
+    ⟨⟨t, ht, hQ't⟩, hQ'rad.symm ▸ h.radical_mem_minimalPrimes⟩
+  exact h.eq_of_radical_eq hQ' hQ'rad.symm ▸ hQ't
 
 /-- Ring equivalences transport minimal primary decompositions of ideals. -/
 theorem map_ringEquiv_isMinimalPrimaryDecomposition {S : Type*} [CommSemiring S] (e : R ≃+* S)
@@ -474,9 +536,11 @@ theorem map_ringEquiv_isMinimalPrimaryDecomposition {S : Type*} [CommSemiring S]
 theorem IsIsolatedComponent.map_ringEquiv {S : Type*} [CommSemiring S] {I Q : Ideal R}
     (h : I.IsIsolatedComponent Q) (e : R ≃+* S) :
     (I.map e.toRingHom).IsIsolatedComponent (Q.map e.toRingHom) := by
-  obtain ⟨hprim, hp⟩ := isIsolatedComponent_iff.mp h
+  classical
+  obtain ⟨⟨t, ht, hQt⟩, hp⟩ := isIsolatedComponent_iff.mp h
   refine isIsolatedComponent_iff.mpr
-    ⟨(IsPPrimary.map_ringEquiv ⟨hprim, rfl⟩ e).isPrimary, ?_⟩
+    ⟨⟨t.image (Ideal.map e.toRingHom), map_ringEquiv_isMinimalPrimaryDecomposition e ht,
+      Finset.mem_image_of_mem _ hQt⟩, ?_⟩
   rw [map_ringEquiv_radical]
   have hp_prime : (Q.radical.map e.toRingHom).IsPrime :=
     map_ringEquiv_eq_comap_symm e Q.radical ▸ hp.isPrime.comap e.symm.toRingHom
@@ -491,21 +555,17 @@ theorem IsIsolatedComponent.map_ringEquiv {S : Type*} [CommSemiring S] {I Q : Id
 theorem IsEmbeddedComponent.map_ringEquiv {S : Type*} [CommSemiring S] {I Q : Ideal R}
     (h : I.IsEmbeddedComponent Q) (e : R ≃+* S) :
     (I.map e.toRingHom).IsEmbeddedComponent (Q.map e.toRingHom) := by
-  obtain ⟨hprim, ⟨hp_prime, x, hx⟩, hnotmin⟩ := isEmbeddedComponent_iff.mp h
-  refine isEmbeddedComponent_iff.mpr
-    ⟨(IsPPrimary.map_ringEquiv ⟨hprim, rfl⟩ e).isPrimary,
-      ⟨?_, e x, ?_⟩, fun hmin ↦ ?_⟩
-  · rw [map_ringEquiv_radical, map_ringEquiv_eq_comap_symm]
-    exact hp_prime.comap e.symm.toRingHom
-  · have hcol : (I.map e.toRingHom).colon {e x} = (I.colon {x}).map e.toRingHom := by
-      rw [← colon_span (S := {e x}), ← colon_span (S := {x}),
-        map_ringEquiv_colon_set e I (span {x}), map_span, Set.image_singleton]
-      rfl
-    rw [map_ringEquiv_radical, hx, hcol, map_ringEquiv_radical]
-  · have hiso := (show (I.map e.toRingHom).IsIsolatedComponent (Q.map e.toRingHom) from
-      ⟨(IsPPrimary.map_ringEquiv ⟨hprim, rfl⟩ e).isPrimary, hmin⟩).map_ringEquiv e.symm
-    simp only [RingEquiv.toRingHom_eq_coe, map_map, RingEquiv.symm_comp, map_id] at hiso
-    exact hnotmin hiso.radical_mem_minimalPrimes
+  classical
+  obtain ⟨⟨t, ht, hQt⟩, hnotmin⟩ := isEmbeddedComponent_iff.mp h
+  have hmem : ∃ u : Finset (Ideal S),
+      (I.map e.toRingHom).IsMinimalPrimaryDecomposition u ∧ Q.map e.toRingHom ∈ u :=
+    ⟨t.image (Ideal.map e.toRingHom), map_ringEquiv_isMinimalPrimaryDecomposition e ht,
+      Finset.mem_image_of_mem _ hQt⟩
+  refine isEmbeddedComponent_iff.mpr ⟨hmem, fun hmin ↦ ?_⟩
+  have hiso := (show (I.map e.toRingHom).IsIsolatedComponent (Q.map e.toRingHom) from
+    ⟨hmem, hmin⟩).map_ringEquiv e.symm
+  simp only [RingEquiv.toRingHom_eq_coe, map_map, RingEquiv.symm_comp, map_id] at hiso
+  exact hnotmin hiso.radical_mem_minimalPrimes
 
 end LaskerUniquenessSemiring
 
@@ -588,6 +648,34 @@ theorem not_isPPrimary_span_six_int (P : Ideal ℤ) : ¬ (span {(6 : ℤ)}).IsPP
     have hdvd : (2 : ℤ) ∣ 1 * (3 : ℤ) ^ n := ⟨3 * k, by linarith⟩
     obtain ⟨m, hm⟩ := hcop.dvd_of_dvd_mul_right hdvd
     omega
+
+/-- Negative witness on `ℤ`: `(2)` is not an isolated primary component of `(4)`, even though
+`(2)` is primary with radical `(2) ∈ (4).minimalPrimes`. -/
+theorem not_isIsolatedComponent_span_four_span_two_int :
+    ¬ (span {(4 : ℤ)}).IsIsolatedComponent (span {(2 : ℤ)}) := by
+  intro h
+  have hdec : (span {(4 : ℤ)}).IsMinimalPrimaryDecomposition {span {(4 : ℤ)}} := by
+    refine isMinimalPrimaryDecomposition_iff_ideal.mpr
+      ⟨by simp only [Finset.inf_singleton, id_eq], ?_, ?_, ?_⟩
+    · intro Q hQ
+      exact Finset.mem_singleton.mp hQ ▸ isPPrimary_span_four_span_two_int.isPrimary
+    · simp only [Finset.coe_singleton, Set.pairwise_singleton]
+    · intro Q hQ hle
+      obtain rfl := Finset.mem_singleton.mp hQ
+      rw [Finset.erase_singleton, Finset.inf_empty] at hle
+      exact isPPrimary_span_four_span_two_int.ne_top (top_le_iff.mp hle)
+  have hmem := h.mem_of_isMinimalPrimaryDecomposition hdec
+  have heq : span {(2 : ℤ)} = span {(4 : ℤ)} := Finset.mem_singleton.mp hmem
+  obtain ⟨k, hk⟩ := mem_span_singleton.mp (heq ▸ mem_span_singleton_self (2 : ℤ))
+  omega
+
+/-- Negative witness on `ℤ`: `(8)` is not an isolated primary component of `(4)` since
+`(4) ≰ (8)`. -/
+theorem not_isIsolatedComponent_span_four_span_eight_int :
+    ¬ (span {(4 : ℤ)}).IsIsolatedComponent (span {(8 : ℤ)}) := by
+  intro h
+  obtain ⟨k, hk⟩ := mem_span_singleton.mp (h.le (mem_span_singleton_self (4 : ℤ)))
+  omega
 
 end IntWitnesses
 
@@ -864,7 +952,9 @@ private lemma minimalPrimes_embIdeal : embIdeal.minimalPrimes = {compIso} := by
 
 /-- In `ℚ[X, Y]`, `(X)` is an isolated primary component of `(X^2, X Y)`. -/
 theorem isIsolatedComponent_embIdeal_compIso : embIdeal.IsIsolatedComponent compIso := by
-  refine isIsolatedComponent_iff.mpr ⟨isPrime_compIso.isPrimary, ?_⟩
+  refine isIsolatedComponent_iff.mpr
+    ⟨⟨{compIso, compEmb₁}, isMinimalPrimaryDecomposition_embIdeal_fst,
+      Finset.mem_insert_self _ _⟩, ?_⟩
   rw [isPrime_compIso.radical, minimalPrimes_embIdeal, Set.mem_singleton_iff]
 
 /-- Negative witness in `ℚ[X, Y]`: `(X)` is not an embedded primary component of `(X^2, X Y)`. -/
@@ -874,9 +964,8 @@ theorem not_isEmbeddedComponent_embIdeal_compIso : ¬ embIdeal.IsEmbeddedCompone
 /-- In `ℚ[X, Y]`, `(X^2, Y)` is an embedded primary component of `(X^2, X Y)`. -/
 theorem isEmbeddedComponent_embIdeal_compEmb₁ : embIdeal.IsEmbeddedComponent compEmb₁ := by
   refine isEmbeddedComponent_iff.mpr
-    ⟨isPPrimary_compEmb₁.isPrimary,
-      radical_mem_associatedPrimes_of_mem isMinimalPrimaryDecomposition_embIdeal_fst
-        (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)), ?_⟩
+    ⟨⟨{compIso, compEmb₁}, isMinimalPrimaryDecomposition_embIdeal_fst,
+      Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩, ?_⟩
   rw [radical_compEmb₁, minimalPrimes_embIdeal, Set.mem_singleton_iff]
   exact fun heq ↦ y_notMem_compIso
     (heq ▸ subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
@@ -885,6 +974,23 @@ theorem isEmbeddedComponent_embIdeal_compEmb₁ : embIdeal.IsEmbeddedComponent c
 `(X^2, X Y)`. -/
 theorem not_isIsolatedComponent_embIdeal_compEmb₁ : ¬ embIdeal.IsIsolatedComponent compEmb₁ :=
   fun h ↦ h.not_isEmbeddedComponent isEmbeddedComponent_embIdeal_compEmb₁
+
+/-- Negative witness in `ℚ[X, Y]`: the maximal ideal `(X, Y)` is not an embedded primary component
+of `(X^2, X Y)` despite being `(X, Y)`-primary, because `(X) ≤ (X, Y)` violates irredundancy in
+every minimal primary decomposition of `(X^2, X Y)`. -/
+theorem not_isEmbeddedComponent_embIdeal_span_X_Y :
+    ¬ embIdeal.IsEmbeddedComponent (span {MvPolynomial.X 0, MvPolynomial.X 1}) := by
+  classical
+  rintro ⟨⟨t, ht, hmem⟩, _⟩
+  have hIsoMem : compIso ∈ t :=
+    isIsolatedComponent_embIdeal_compIso.mem_of_isMinimalPrimaryDecomposition ht
+  have hne : compIso ≠ span {MvPolynomial.X (0 : Fin 2), MvPolynomial.X 1} := fun heq ↦
+    y_notMem_compIso (heq ▸ subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
+  have hle : compIso ≤ span {MvPolynomial.X (0 : Fin 2), MvPolynomial.X 1} := by
+    rw [compIso_def, span_singleton_le_iff_mem]
+    exact subset_span (Set.mem_insert _ _)
+  exact (isMinimalPrimaryDecomposition_iff_ideal.mp ht).2.2.2 hmem
+    ((Finset.inf_le (Finset.mem_erase.mpr ⟨hne, hIsoMem⟩)).trans hle)
 
 /-- In `ℚ[X, Y]`, `(X^2, X + Y)` is also an embedded primary component of `(X^2, X Y)`. -/
 theorem isEmbeddedComponent_embIdeal_compEmb₂ : embIdeal.IsEmbeddedComponent compEmb₂ := by

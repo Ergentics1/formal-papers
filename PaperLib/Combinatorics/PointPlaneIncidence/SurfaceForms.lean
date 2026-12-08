@@ -18,21 +18,19 @@ import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!
-# Fundamental Forms, Minors, and `GL₄`-Covariance on Surfaces in `ℙ³`
+# Fundamental Forms and Minors on Surfaces in `ℙ³`
 
 This module provides algebraic hypersurface and surface differential-form machinery used for
 irreducible surfaces `V(g) ⊂ ℙ³(K)` of degree `e ≥ 3`:
-1. `vanishes_on_zeroSet_imp_dvd_fin`, `exists_zero_and_ne_zero_fin` (and their `ℙ³`
-   specializations `vanishes_on_zeroSet_imp_dvd` and `exists_zero_and_ne_zero`): Nullstellensatz
-   for an irreducible homogeneous hypersurface in `ℙⁿ` over an algebraically closed field,
-   together with Euler's identity (`sum_X_mul_pderiv_eq`) and nonvanishing partial derivatives
-   (`exists_pderiv_ne_zero_of_cast_ne_zero`, `exists_pderiv_ne_zero`).
+1. `vanishes_on_zeroSet_imp_dvd`, `exists_zero_and_ne_zero`: Nullstellensatz for an irreducible
+   homogeneous hypersurface in `ℙ³` over an algebraically closed field, together with Euler's
+   identity (`sum_X_mul_pderiv_eq`) and nonvanishing partial derivatives (`exists_pderiv_ne_zero`).
 2. `quadDisc`, `minor0`–`minor3`: explicit polynomial formulas for the discriminant of a
    binary quadratic form and the four `3 × 3` Sylvester-type minors characterizing when a
    binary cubic form is divisible by a binary quadratic form.
-3. `taylorMap`, `surfA`–`surfD3`, `surfDisc`, `surfMinor0`–`surfMinor3`: the tangent-space
-   second and third fundamental forms of `V(g)`, their homogeneity degrees, vanishing at
-   intersections of pairs of lines on `V(g)`, and `GL₄`-invariance of divisibility by `g`.
+3. `lineTaylor`, `taylorMap`, `surfA`–`surfD3`, `surfDisc`, `surfMinor0`–`surfMinor3`: the
+   tangent-space second and third fundamental forms of `V(g)`, their homogeneity degrees, and
+   vanishing results at intersections of pairs of lines on `V(g)`.
 -/
 
 open scoped Finset

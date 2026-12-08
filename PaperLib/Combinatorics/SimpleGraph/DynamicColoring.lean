@@ -61,6 +61,8 @@ open scoped Finset
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (IsProperColoring)
+
 /-! ### 1. Definitions and Core API -/
 
 section DynamicColoringDefs
@@ -153,19 +155,19 @@ theorem Iso.isRDynamicAt_comp_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G
 /-- An `r`-dynamic coloring of `G : SimpleGraph V`: a proper vertex coloring `c : V → C` in which
 every vertex satisfies the `r`-dynamic neighborhood condition. -/
 def IsRDynamicColoring (G : SimpleGraph V) (r : ℕ) (c : V → C) : Prop :=
-  G.IsProperColoring c ∧ ∀ v : V, G.IsRDynamicAt r c v
+  IsProperColoring G c ∧ ∀ v : V, G.IsRDynamicAt r c v
 
 theorem isRDynamicColoring_def (G : SimpleGraph V) (r : ℕ) (c : V → C) :
-    G.IsRDynamicColoring r c = (G.IsProperColoring c ∧ ∀ v : V, G.IsRDynamicAt r c v) := by
+    G.IsRDynamicColoring r c = (IsProperColoring G c ∧ ∀ v : V, G.IsRDynamicAt r c v) := by
   rw [IsRDynamicColoring]
 
 @[simp, grind =]
 theorem isRDynamicColoring_iff {G : SimpleGraph V} {r : ℕ} {c : V → C} :
-    G.IsRDynamicColoring r c ↔ G.IsProperColoring c ∧ ∀ v : V, G.IsRDynamicAt r c v := by
+    G.IsRDynamicColoring r c ↔ IsProperColoring G c ∧ ∀ v : V, G.IsRDynamicAt r c v := by
   rw [IsRDynamicColoring]
 
 theorem IsRDynamicColoring.isProperColoring {G : SimpleGraph V} {r : ℕ} {c : V → C}
-    (h : G.IsRDynamicColoring r c) : G.IsProperColoring c :=
+    (h : G.IsRDynamicColoring r c) : IsProperColoring G c :=
   (isRDynamicColoring_iff.mp h).1
 
 theorem IsRDynamicColoring.at {G : SimpleGraph V} {r : ℕ} {c : V → C}
@@ -180,7 +182,7 @@ def IsRDynamicColoring.toColoring {G : SimpleGraph V} {r : ℕ} {c : V → C}
 @[simp]
 theorem IsRDynamicColoring.coe_toColoring {G : SimpleGraph V} {r : ℕ} {c : V → C}
     (h : G.IsRDynamicColoring r c) : ⇑h.toColoring = c := by
-  rw [IsRDynamicColoring.toColoring, IsProperColoring.coe_toColoring]
+  rw [IsRDynamicColoring.toColoring, PaperLib.SimpleGraph.IsProperColoring.coe_toColoring]
 
 theorem IsRDynamicColoring.of_le {G : SimpleGraph V} {r s : ℕ} {c : V → C}
     (h : G.IsRDynamicColoring s c) (hrs : r ≤ s) : G.IsRDynamicColoring r c :=
@@ -205,11 +207,11 @@ theorem isRDynamicColoring_of_injective (G : SimpleGraph V) (r : ℕ) {c : V →
     ⟨fun _ _ hadj heq ↦ G.ne_of_adj hadj (hc heq), fun v ↦ isRDynamicAt_of_injective G r hc v⟩
 
 theorem isRDynamicColoring_zero_iff {G : SimpleGraph V} {c : V → C} :
-    G.IsRDynamicColoring 0 c ↔ G.IsProperColoring c := by
+    G.IsRDynamicColoring 0 c ↔ IsProperColoring G c := by
   simp [isRDynamicColoring_iff]
 
 theorem isRDynamicColoring_one_iff {G : SimpleGraph V} {c : V → C} :
-    G.IsRDynamicColoring 1 c ↔ G.IsProperColoring c :=
+    G.IsRDynamicColoring 1 c ↔ IsProperColoring G c :=
   ⟨IsRDynamicColoring.isProperColoring,
     fun h ↦ isRDynamicColoring_iff.mpr ⟨h, fun v ↦ isRDynamicAt_one G c v⟩⟩
 
@@ -218,7 +220,7 @@ cardinalities. -/
 theorem isRDynamicColoring_iff_card_image {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     [DecidableEq C] {r : ℕ} {c : V → C} :
     G.IsRDynamicColoring r c ↔
-      G.IsProperColoring c ∧ ∀ v : V, min r (G.degree v) ≤ ((G.neighborFinset v).image c).card :=
+      IsProperColoring G c ∧ ∀ v : V, min r (G.degree v) ≤ ((G.neighborFinset v).image c).card :=
   isRDynamicColoring_iff.trans (and_congr_right fun _ ↦ forall_congr' fun _ ↦
     isRDynamicAt_iff_card_image)
 

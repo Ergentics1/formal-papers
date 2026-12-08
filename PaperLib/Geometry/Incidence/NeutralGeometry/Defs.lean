@@ -66,27 +66,32 @@ lemma AreCollinear.perm₁₃ {L : Set (Set P)} {p q r : P} :
 lemma AreCollinear.rot {L : Set (Set P)} {p q r : P} :
     AreCollinear L p q r → AreCollinear L q r p := fun ⟨l, hl, hp, hq, hr⟩ ↦ ⟨l, hl, hq, hr, hp⟩
 
-/-- A family $L$ of subsets of $P$ forms an *incidence geometry* if every line in $L$ is nonempty,
-every pair of distinct points lies on a unique line in $L$, and there exist three pairwise distinct
-points in $P$ that are not collinear with respect to $L$. -/
+/-- A family $L$ of subsets of $P$ forms an *incidence geometry* if every line in $L$ contains at
+least two distinct points (`Set.Nontrivial`), every pair of distinct points lies on a unique line
+in $L$, and there exist three pairwise distinct points in $P$ that are not collinear with respect
+to $L$. -/
 def IsIncidenceGeometry (L : Set (Set P)) : Prop :=
-  (∀ l ∈ L, l.Nonempty) ∧ (∀ p q : P, p ≠ q → ∃! l, l ∈ L ∧ p ∈ l ∧ q ∈ l) ∧
+  (∀ l ∈ L, l.Nontrivial) ∧ (∀ p q : P, p ≠ q → ∃! l, l ∈ L ∧ p ∈ l ∧ q ∈ l) ∧
     ∃ p q r : P, p ≠ q ∧ q ≠ r ∧ p ≠ r ∧ ¬ AreCollinear L p q r
 
 lemma isIncidenceGeometry_def (L : Set (Set P)) :
-    IsIncidenceGeometry L = ((∀ l ∈ L, l.Nonempty) ∧
+    IsIncidenceGeometry L = ((∀ l ∈ L, l.Nontrivial) ∧
       (∀ p q : P, p ≠ q → ∃! l, l ∈ L ∧ p ∈ l ∧ q ∈ l) ∧
       ∃ p q r : P, p ≠ q ∧ q ≠ r ∧ p ≠ r ∧ ¬ AreCollinear L p q r) := rfl
 
 /-- Characterization of `BirkhoffGeometry.IsIncidenceGeometry` by its three axioms. -/
 @[grind =] lemma isIncidenceGeometry_iff {L : Set (Set P)} :
-    IsIncidenceGeometry L ↔ (∀ l ∈ L, l.Nonempty) ∧
+    IsIncidenceGeometry L ↔ (∀ l ∈ L, l.Nontrivial) ∧
       (∀ p q : P, p ≠ q → ∃! l, l ∈ L ∧ p ∈ l ∧ q ∈ l) ∧
       ∃ p q r : P, p ≠ q ∧ q ≠ r ∧ p ≠ r ∧ ¬ AreCollinear L p q r := Iff.rfl
 
+/-- Every line in an incidence geometry contains at least two distinct points. -/
+lemma IsIncidenceGeometry.nontrivial_of_mem {L : Set (Set P)} (hL : IsIncidenceGeometry L)
+    {l : Set P} (hl : l ∈ L) : l.Nontrivial := hL.1 l hl
+
 /-- Every line in an incidence geometry is nonempty. -/
 lemma IsIncidenceGeometry.nonempty_of_mem {L : Set (Set P)} (hL : IsIncidenceGeometry L)
-    {l : Set P} (hl : l ∈ L) : l.Nonempty := hL.1 l hl
+    {l : Set P} (hl : l ∈ L) : l.Nonempty := (hL.nontrivial_of_mem hl).nonempty
 
 /-- Any two distinct points in an incidence geometry determine a unique line. -/
 lemma IsIncidenceGeometry.existsUnique_line {L : Set (Set P)} (hL : IsIncidenceGeometry L)
@@ -733,7 +738,9 @@ lemma lineThrough_comapLines (e : P₁ ≃ P₂) (L₂ : Set (Set P₂)) (p q : 
 lemma IsIncidenceGeometry.comap (e : P₁ ≃ P₂) {L₂ : Set (Set P₂)} (hL : IsIncidenceGeometry L₂) :
     IsIncidenceGeometry (comapLines e L₂) := by
   refine ⟨?_, ?_, ?_⟩
-  · rintro _ ⟨l, hl, rfl⟩; obtain ⟨y, hy⟩ := hL.nonempty_of_mem hl; exact ⟨e.symm y, by simp [hy]⟩
+  · rintro _ ⟨l, hl, rfl⟩
+    obtain ⟨y₁, hy₁, y₂, hy₂, hne⟩ := hL.nontrivial_of_mem hl
+    exact ⟨e.symm y₁, by simp [hy₁], e.symm y₂, by simp [hy₂], e.symm.injective.ne hne⟩
   · intro p q hpq
     obtain ⟨l, ⟨hl, hp, hq⟩, huniq⟩ := hL.existsUnique_line (e.injective.ne hpq)
     refine ⟨e ⁻¹' l, ⟨preimage_mem_comapLines_iff.mpr hl, hp, hq⟩, fun l₁ ⟨hl₁, hp₁, hq₁⟩ ↦ ?_⟩
@@ -877,7 +884,9 @@ lemma xAxis_mem_euclideanPlaneLines : {p : ℝ × ℝ | p.2 = 0} ∈ euclideanPl
 /-- The affine line family `BirkhoffGeometry.euclideanPlaneLines` on $\mathbb{R} \times \mathbb{R}$
 forms an incidence geometry. -/
 theorem isIncidenceGeometry_euclideanPlaneLines : IsIncidenceGeometry euclideanPlaneLines := by
-  refine ⟨fun _ ⟨p₀, _, _, hl⟩ ↦ hl ▸ ⟨p₀, 0, by simp⟩, fun p q hpq ↦ ?_, ?_⟩
+  refine ⟨fun _ ⟨p₀, v, hv, hl⟩ ↦ hl ▸
+    ⟨p₀, ⟨0, by simp⟩, p₀ + v, ⟨1, by simp⟩, fun h ↦ hv (by simpa using h.symm)⟩,
+    fun p q hpq ↦ ?_, ?_⟩
   · have hv : q - p ≠ 0 := sub_ne_zero.mpr hpq.symm
     refine ⟨{r | ∃ t : ℝ, r = p + t • (q - p)},
       ⟨paramLine_mem_euclideanPlaneLines p hv, ⟨0, by simp⟩, ⟨1, by simp⟩⟩, ?_⟩
@@ -911,6 +920,14 @@ $\mathbb{R} \times \mathbb{R}$. -/
 theorem not_isIncidenceGeometry_singleton_univ :
     ¬ IsIncidenceGeometry ({Set.univ} : Set (Set (ℝ × ℝ))) :=
   fun ⟨_, _, _, _, _, _, _, _, hnc⟩ ↦ hnc ⟨Set.univ, rfl, trivial, trivial, trivial⟩
+
+/-- Separating witness for `BirkhoffGeometry.IsIncidenceGeometry`: adjoining a singleton line to
+`BirkhoffGeometry.euclideanPlaneLines` violates the two-point-per-line axiom. -/
+theorem not_isIncidenceGeometry_insert_singleton :
+    ¬ IsIncidenceGeometry (insert ({((0 : ℝ), (0 : ℝ))} : Set (ℝ × ℝ)) euclideanPlaneLines) := by
+  intro hL
+  obtain ⟨p, hp, q, hq, hpq⟩ := hL.nontrivial_of_mem (Set.mem_insert _ _)
+  exact hpq (hp.trans hq.symm)
 
 /-- Distinct-point positive witness for `BirkhoffGeometry.AreCollinear` on
 `BirkhoffGeometry.euclideanPlaneLines`. -/

@@ -440,7 +440,7 @@ graph `G` and vertex vector `x : V → ℝ`,
 theorem dotProduct_adjMatrix_mulVec_eq_two_mul_edgeWeightSum (G : SimpleGraph V)
     [DecidableRel G.Adj] (x : V → ℝ) :
     x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) =
-      2 * G.edgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v)) := by
+      2 * G.symEdgeWeightSum (fun u v ↦ x u * x v) (fun u v ↦ mul_comm (x u) (x v)) := by
   rw [G.dotProduct_adjMatrix_mulVec_eq_sum_edgeFinset x x, edgeWeightSum_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ u v => simp only [Sym2.lift_mk]; ring

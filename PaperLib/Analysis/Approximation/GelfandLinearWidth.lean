@@ -1133,9 +1133,12 @@ theorem setGelfandWidth_closedBall_zero_one (𝕜 : Type*) {E : Type*} [RCLike �
   have hdense : DenseRange (ContinuousLinearMap.precomp 𝕜 (ContinuousLinearMap.id 𝕜 E) :
       StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 E) :=
     fun f ↦ subset_closure ⟨f, by ext x; rfl⟩
-  rw [← himg, setGelfandWidth_image_closedBall_eq_gelfandNumber hdense n,
-     ContinuousLinearMap.gelfandNumber_id]
-  split_ifs <;> simp
+  rw [← himg, setGelfandWidth_image_closedBall_eq_gelfandNumber hdense n]
+  split_ifs with hn
+  · rw [ContinuousLinearMap.gelfandNumber_id hn]; simp
+  · rw [ContinuousLinearMap.gelfandNumber_eq_zero_of_rank_le
+      ((LinearMap.rank_le_domain _).trans (le_of_not_gt hn))]
+    simp
 
 /-- Over a densely normed field, `Metric.linearWidth 𝕜 (Metric.closedBall (0 : E) 1) n` equals `1`
 below `Module.rank 𝕜 E` and `0` onwards. -/

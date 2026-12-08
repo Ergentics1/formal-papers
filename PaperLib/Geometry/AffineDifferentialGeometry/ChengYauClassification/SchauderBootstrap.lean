@@ -555,6 +555,20 @@ lemma contDiffOn_diffQuot {f : E → ℝ} {Ω : Set E} {x₀ : E} {R : ℝ}
   exact contDiffOn_const.mul ((hf.comp (contDiffOn_id.add contDiffOn_const) hshift).sub
     (hf.mono hsub))
 
+end SchauderEngine
+
+end TauCeti
+
+namespace PaperLib.Geometry.AffineDifferentialGeometry
+
+section
+
+open TauCeti
+
+variable {m : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin (m + 1))
+
 /-- The second Fréchet derivative commutes with forward difference quotients. -/
 lemma fderiv_fderiv_diffQuot {f : E → ℝ} {Ω : Set E} (hΩ : IsOpen Ω)
     {k : Fin (m + 1)} {h : ℝ} (hf : ContDiffOn ℝ 2 f Ω) {x : E}
@@ -597,6 +611,18 @@ lemma fderiv_fderiv_diffQuot {f : E → ℝ} {Ω : Set E} (hΩ : IsOpen Ω)
   have hfun : diffQuot f k h = h⁻¹ • fun y ↦ f (y + e) - f y := funext fun _ ↦ rfl
   rw [hfun, fderiv_fderiv_const_smul, hsub2]
   simp [smul_eq_mul]
+
+end
+
+end PaperLib.Geometry.AffineDifferentialGeometry
+
+namespace TauCeti
+
+section SchauderEngine
+
+variable {m : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin (m + 1))
 
 /-- Integral representation of a forward difference quotient via the fundamental theorem of
 calculus. -/
@@ -858,14 +884,16 @@ lemma diffQuot_boost_from_schauder
         (hseq p)⁻¹ • (fderiv ℝ (fderiv ℝ u) (x + hseq p • EuclideanSpace.single k 1) -
           fderiv ℝ (fderiv ℝ u) x) := by
       ext u₁ u₂
-      simpa [smul_eq_mul] using fderiv_fderiv_diffQuot hΩ hu.1 (h4r_sub hx4)
-        (h4r_sub (mem_closedBall_shift k hx2 (hh_pos p) (hh_lt p))) u₁ u₂
+      simpa [smul_eq_mul] using
+        PaperLib.Geometry.AffineDifferentialGeometry.fderiv_fderiv_diffQuot hΩ hu.1 (h4r_sub hx4)
+          (h4r_sub (mem_closedBall_shift k hx2 (hh_pos p) (hh_lt p))) u₁ u₂
     have hfd_y : fderiv ℝ (fderiv ℝ (w_seq p)) y =
         (hseq p)⁻¹ • (fderiv ℝ (fderiv ℝ u) (y + hseq p • EuclideanSpace.single k 1) -
           fderiv ℝ (fderiv ℝ u) y) := by
       ext u₁ u₂
-      simpa [smul_eq_mul] using fderiv_fderiv_diffQuot hΩ hu.1 (h4r_sub hy4)
-        (h4r_sub (mem_closedBall_shift k hy2 (hh_pos p) (hh_lt p))) u₁ u₂
+      simpa [smul_eq_mul] using
+        PaperLib.Geometry.AffineDifferentialGeometry.fderiv_fderiv_diffQuot hΩ hu.1 (h4r_sub hy4)
+          (h4r_sub (mem_closedBall_shift k hy2 (hh_pos p) (hh_lt p))) u₁ u₂
     rw [hfd_x, hfd_y, dist_eq_norm, ← smul_sub, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr (hh_pos p).le)]
     have htri : ‖(fderiv ℝ (fderiv ℝ u) (x + hseq p • EuclideanSpace.single k 1) -
@@ -1194,7 +1222,8 @@ private lemma linear_boost_one_deriv
           h4r_sub (mem_closedBall_shift k hx (hh_pos p) (hh_lt p))
         have h1 := hpde x hxΩ
         have h2 := hpde (x + hseq p • EuclideanSpace.single k 1) hxhΩ
-        simp_rw [fderiv_fderiv_diffQuot hΩ hv.1 hxΩ hxhΩ, smul_eq_mul, a_seq, diffQuot]
+        simp_rw [PaperLib.Geometry.AffineDifferentialGeometry.fderiv_fderiv_diffQuot
+          hΩ hv.1 hxΩ hxhΩ, smul_eq_mul, a_seq, diffQuot]
         rw [← h1, ← h2]
         simp_rw [smul_eq_mul, ← Finset.sum_sub_distrib, Finset.mul_sum]
         rw [← Finset.sum_sub_distrib]

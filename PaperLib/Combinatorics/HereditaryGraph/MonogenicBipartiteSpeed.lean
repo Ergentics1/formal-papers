@@ -431,7 +431,8 @@ theorem hasAtMostFactorialSpeed_p7FreeBipartite :
   · exact Or.inl hmod
   · right
     have hprime : PaperLib.SimpleGraph.IsBipartitePrime G A B :=
-      (PaperLib.SimpleGraph.isBipartitePrime_iff G A B).mpr fun U hUne hUmod ↦ by
+      (PaperLib.SimpleGraph.isBipartitePrime_iff_ncard (Set.toFinite A) (Set.toFinite B)).mpr
+        fun U hUne hUmod ↦ by
       by_contra hnot
       have hge : 2 ≤ (A ∩ U).ncard ∨ 2 ≤ (B ∩ U).ncard := by omega
       exact hmod ⟨U, hUne, hUmod, hge⟩

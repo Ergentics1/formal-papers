@@ -17,7 +17,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
-# Two-Sided Exponential Family: Densities, Moments, and Crossing Structure
+# Two-Sided Exponential Family: Densities and Moments
 
 This module develops the one-parameter and two-parameter two-sided exponential probability laws
 `X_{a, b} = a (E - 1) - b (E' - 1)` for independent unit-rate exponential random variables `E` and
@@ -46,11 +46,6 @@ This module develops the one-parameter and two-parameter two-sided exponential p
   `ProbabilityTheory.expLpConst`, `ProbabilityTheory.measureLpNorm_normTwoSidedExpMeasure_one`,
   `ProbabilityTheory.continuousOn_integral_abs_rpow_normTwoSidedExpMeasure`,
   `ProbabilityTheory.integral_abs_rpow_twoSidedExpMeasure_one`.
-- **Low-order moment monotonicity, unimodality, and three-crossing structure**:
-  `ProbabilityTheory.strictMonoOn_measureLpNorm_two`,
-  `ProbabilityTheory.unimodal_measureLpNorm_three`, `ProbabilityTheory.measureLpNorm_three_le_one`,
-  `ProbabilityTheory.strictAntiOn_measureLpNorm_four`,
-  `ProbabilityTheory.threeSignChanges_normTwoSidedExpAbsPDFReal_sub`.
 -/
 
 @[expose] public section

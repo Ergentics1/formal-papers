@@ -23,12 +23,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
-# Riemannian Volume Evolution, Backward Heat Estimates, and Scalar Curvature Bounds
+# Riemannian Volume Evolution and Backward Heat Estimates
 
 This module establishes the metric volume API, the first variation of Riemannian volume along
-smooth metric families and Hamilton's Ricci flow, backward heat maximum principles (including
-gradient evolution via Bochner's identity), and integral scalar curvature bounds along Ricci flow
-on compact manifolds:
+smooth metric families and Hamilton's Ricci flow, and backward heat maximum principles (including
+gradient evolution via Bochner's identity) on compact manifolds:
 
 1. **Metric volume API**: `metricRiemannianVolume`, `metricRiemannianVolume_def`,
    `metricRiemannianVolume_eq_riemannianVolume`, `isFiniteMeasure_metricRiemannianVolume`,
@@ -42,13 +41,6 @@ on compact manifolds:
    time-reversed scalar bounds (`IsBackwardHeatSolutionOn.le_sSup`, `sInf_le`, `abs_le_sSup`),
    gradient norm evolution `IsSmoothRicciFlowOn.hasDerivAt_metricGradNormSq` via Bochner's formula,
    and weighted gradient monotonicity `IsBackwardHeatSolutionOn.exp_mul_metricGradNorm_le_sSup`.
-4. **Weighted & total scalar curvature evolution**:
-   `IsSmoothRicciFlowOn.hasDerivAt_integral_mul_scalarCurvature`,
-   `IsSmoothRicciFlowOn.integral_scalarCurvature_sub`, and
-   `IsSmoothRicciFlowOn.exists_integral_abs_scalarCurvature_le`.
-5. **Concrete `[Nontrivial]` witnesses**: static flat Ricci flow and backward heat witnesses on
-   `Circle`, together with an exponentially rescaled non-Ricci-flow sharpness counterexample where
-   `d/dt Vol ≠ -∫ R`.
 
 ## Main declarations
 
@@ -62,9 +54,6 @@ on compact manifolds:
   `TauCeti.Manifold.IsBackwardHeatSolutionOn.abs_le_sSup`,
   `TauCeti.Manifold.IsSmoothRicciFlowOn.hasDerivAt_metricGradNormSq`,
   `TauCeti.Manifold.IsBackwardHeatSolutionOn.exp_mul_metricGradNorm_le_sSup`
-* `TauCeti.Manifold.IsSmoothRicciFlowOn.hasDerivAt_integral_mul_scalarCurvature`,
-  `TauCeti.Manifold.IsSmoothRicciFlowOn.integral_scalarCurvature_sub`,
-  `TauCeti.Manifold.IsSmoothRicciFlowOn.exists_integral_abs_scalarCurvature_le`
 -/
 
 public noncomputable section

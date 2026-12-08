@@ -17,8 +17,9 @@ cyclic-shift exterior-power trace theorem.
 
 ## Main declarations
 
-- `TauCeti.SymmetricFunction.psumAlgHom`, `TauCeti.SymmetricFunction.psumAlgEquiv`,
-  `TauCeti.SymmetricFunction.psumAlgHom_weightedHomogeneousComponent`,
+- `PaperLib.RepresentationTheory.Symmetric.psumAlgHom`,
+  `PaperLib.RepresentationTheory.Symmetric.psumAlgEquiv`,
+  `PaperLib.RepresentationTheory.Symmetric.psumAlgHom_weightedHomogeneousComponent`,
   `TauCeti.SymmetricFunction.algHom_ext_psum`: power-sum polynomial freedom and weighted grading.
 - `TauCeti.SymmetricFunction.psumMulOp`, `TauCeti.SymmetricFunction.psumAdjOp`,
   `TauCeti.SymmetricFunction.deformedPsumAdjOp`,
@@ -38,8 +39,6 @@ cyclic-shift exterior-power trace theorem.
 
 @[expose] public section
 
-namespace TauCeti.SymmetricFunction
-
 open DirectSum Finset MvPolynomial
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -50,14 +49,13 @@ section PsumAlgHom
 
 variable (R : Type*) [CommSemiring R]
 
+namespace PaperLib.RepresentationTheory.Symmetric
+
+open TauCeti TauCeti.SymmetricFunction
+
 /-- The $R$-algebra homomorphism $R[X_1, X_2, \dots] \to \Lambda_R$ sending $X_k \mapsto p_k$. -/
 noncomputable def psumAlgHom : MvPolynomial ℕ+ R →ₐ[R] SymmetricFunction R :=
   MvPolynomial.aeval fun k : ℕ+ ↦ DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)
-
-/-- Definitional expansion of `TauCeti.SymmetricFunction.psumAlgHom`. -/
-theorem psumAlgHom_def :
-    psumAlgHom R =
-      MvPolynomial.aeval fun k : ℕ+ ↦ DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := rfl
 
 @[simp, grind =] theorem psumAlgHom_X (k : ℕ+) :
     psumAlgHom R (MvPolynomial.X k) = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) :=
@@ -70,6 +68,17 @@ theorem specialization_psumAlgHom (d : ℕ) (p : MvPolynomial ℕ+ R) :
   DFunLike.congr_fun (MvPolynomial.algHom_ext (f := (specialization R d).comp (psumAlgHom R))
     (g := MvPolynomial.aeval fun k : ℕ+ ↦ psum (Fin d) R (k : ℕ)) fun _ ↦ by
       simp [psumAlgHom_X]) p
+
+end PaperLib.RepresentationTheory.Symmetric
+
+namespace TauCeti.SymmetricFunction
+
+open PaperLib.RepresentationTheory.Symmetric
+
+/-- Definitional expansion of `PaperLib.RepresentationTheory.Symmetric.psumAlgHom`. -/
+theorem psumAlgHom_def :
+    psumAlgHom R =
+      MvPolynomial.aeval fun k : ℕ+ ↦ DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := rfl
 
 private def weightFinsuppToPartition {n : ℕ} (s : ℕ+ →₀ ℕ)
     (hs : Finsupp.weight PNat.val s = n) : n.Partition where
@@ -161,6 +170,12 @@ private theorem psumAlgHom_monomial (s : ℕ+ →₀ ℕ) (a : R) :
       congrArg Nat.Partition.parts (weightFinsuppToPartition_partitionToFinsupp μ)
     simp [psumPart, hp]
 
+end TauCeti.SymmetricFunction
+
+namespace PaperLib.RepresentationTheory.Symmetric
+
+open TauCeti TauCeti.SymmetricFunction
+
 /-- `psumAlgHom` intertwines weight-$n$ components and degree-$n$ summands of $\Lambda_R$. -/
 theorem psumAlgHom_weightedHomogeneousComponent (p : MvPolynomial ℕ+ R) (n : ℕ) :
     psumAlgHom R (MvPolynomial.weightedHomogeneousComponent PNat.val n p) =
@@ -174,6 +189,12 @@ theorem psumAlgHom_weightedHomogeneousComponent (p : MvPolynomial ℕ+ R) (n : �
     · subst h; rw [DirectSum.of_eq_same, psumAlgHom_monomial]
     · rw [map_zero, DirectSum.of_eq_of_ne _ _ _ h, map_zero]
 
+end PaperLib.RepresentationTheory.Symmetric
+
+namespace TauCeti.SymmetricFunction
+
+open PaperLib.RepresentationTheory.Symmetric
+
 /-- A weighted-homogeneous polynomial of weight $n$ in the power sums maps into degree $n$. -/
 theorem psumAlgHom_of_isWeightedHomogeneous {p : MvPolynomial ℕ+ R} {n : ℕ}
     (hp : p.IsWeightedHomogeneous PNat.val n) :
@@ -181,11 +202,17 @@ theorem psumAlgHom_of_isWeightedHomogeneous {p : MvPolynomial ℕ+ R} {n : ℕ}
   conv_lhs => rw [← MvPolynomial.weightedHomogeneousComponent_eq_self hp]
   exact psumAlgHom_weightedHomogeneousComponent R p n
 
+end TauCeti.SymmetricFunction
+
 end PsumAlgHom
 
 section PsumAlgEquiv
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+namespace PaperLib.RepresentationTheory.Symmetric
+
+open TauCeti TauCeti.SymmetricFunction
 
 /-- Over any commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is injective. -/
 theorem psumAlgHom_injective : Function.Injective (psumAlgHom R) := by
@@ -239,34 +266,33 @@ theorem psumAlgHom_surjective : Function.Surjective (psumAlgHom R) := fun x ↦ 
     exact congrArg (DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n)
       (by simpa only [stablePsumBasis_apply] using (stablePsumBasis R n).sum_repr f)
 
+end PaperLib.RepresentationTheory.Symmetric
+
+namespace TauCeti.SymmetricFunction
+
+open PaperLib.RepresentationTheory.Symmetric
+
 /-- Over any commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is bijective. -/
 theorem psumAlgHom_bijective : Function.Bijective (psumAlgHom R) :=
   ⟨psumAlgHom_injective R, psumAlgHom_surjective R⟩
+
+end TauCeti.SymmetricFunction
+
+namespace PaperLib.RepresentationTheory.Symmetric
+
+open TauCeti TauCeti.SymmetricFunction
 
 /-- **Power-sum polynomial freedom**: over any commutative $\mathbb{Q}$-algebra $R$, $\Lambda_R$ is
 canonically isomorphic to $R[X_1, X_2, \dots]$ via $X_k \mapsto p_k$. -/
 noncomputable def psumAlgEquiv : MvPolynomial ℕ+ R ≃ₐ[R] SymmetricFunction R :=
   AlgEquiv.ofBijective (psumAlgHom R) (psumAlgHom_bijective R)
 
-/-- Definitional expansion of `TauCeti.SymmetricFunction.psumAlgEquiv`. -/
-theorem psumAlgEquiv_def :
-    psumAlgEquiv R = AlgEquiv.ofBijective (psumAlgHom R) (psumAlgHom_bijective R) := rfl
-
 @[simp, grind =] theorem psumAlgEquiv_apply (p : MvPolynomial ℕ+ R) :
     psumAlgEquiv R p = psumAlgHom R p := rfl
 
-theorem psumAlgEquiv_X (k : ℕ+) :
-    psumAlgEquiv R (MvPolynomial.X k) = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) :=
-  psumAlgHom_X R k
-
 @[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsum (k : ℕ+) :
     (psumAlgEquiv R).symm (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) = MvPolynomial.X k := by
-  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_X]
-
-@[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPartBases R μ)) =
-      MvPolynomial.monomial (partitionToFinsupp μ) 1 := by
-  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_monomial_partitionToFinsupp]
+  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_X]
 
 /-- Degree-$n$ symmetric functions map to weight-$n$ polynomials under `(psumAlgEquiv R).symm`. -/
 theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
@@ -278,6 +304,25 @@ theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetri
       rw [psumAlgEquiv_apply, psumAlgHom_weightedHomogeneousComponent, ← psumAlgEquiv_apply,
         AlgEquiv.apply_symm_apply, DirectSum.of_eq_same])
   exact heq ▸ MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous n _
+
+end PaperLib.RepresentationTheory.Symmetric
+
+namespace TauCeti.SymmetricFunction
+
+open PaperLib.RepresentationTheory.Symmetric
+
+/-- Definitional expansion of `PaperLib.RepresentationTheory.Symmetric.psumAlgEquiv`. -/
+theorem psumAlgEquiv_def :
+    psumAlgEquiv R = AlgEquiv.ofBijective (psumAlgHom R) (psumAlgHom_bijective R) := rfl
+
+theorem psumAlgEquiv_X (k : ℕ+) :
+    psumAlgEquiv R (MvPolynomial.X k) = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) :=
+  psumAlgHom_X R k
+
+@[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
+    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPartBases R μ)) =
+      MvPolynomial.monomial (partitionToFinsupp μ) 1 := by
+  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_monomial_partitionToFinsupp]
 
 /-- An element $f \in \Lambda_R$ vanishes above degree $N$ iff `(psumAlgEquiv R).symm f` has
 weighted total degree at most $N$. -/
@@ -321,7 +366,13 @@ theorem algHom_ext_psum {A : Type*} [Semiring A] [Algebra R A]
     exact DFunLike.congr_fun (MvPolynomial.algHom_ext (f := f.comp (psumAlgEquiv R).toAlgHom)
       (g := g.comp (psumAlgEquiv R).toAlgHom) fun k ↦ by simpa [psumAlgEquiv_X] using h k) p
 
+end TauCeti.SymmetricFunction
+
 end PsumAlgEquiv
+
+namespace TauCeti.SymmetricFunction
+
+open PaperLib.RepresentationTheory.Symmetric
 
 /-! ### Classical and $(q_1, q_2)$-deformed Heisenberg operators and Hall inner product -/
 

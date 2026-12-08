@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.RotationMap
 public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
 public import PaperLib.Combinatorics.SpectralGraph.SpectralCutBounds
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
@@ -48,7 +49,7 @@ graphs `G : SimpleGraph V`:
   `dartIncidence_transpose_mul_dartReversal_mul_dartIncidence`, `groverMatrix_mem_unitaryGroup`,
   `isStarNormal_groverMatrix`).
 - `SimpleGraph.IsGroverPeriodic`, `SimpleGraph.IsGroverPeriodicWith` (with `dvd_of_pow_eq_one`,
-  `exists_isGroverPeriodicWith`, `Iso.dartEquiv`, `Iso.groverMatrix_reindex`,
+  `exists_isGroverPeriodicWith`, `Iso.dartEquiv_apply`, `Iso.groverMatrix_reindex`,
   `Iso.isGroverPeriodic_iff`, `Iso.isGroverPeriodicWith_iff`,
   `groverMatrix_pow_eq_one_iff_forall_roots`,
   `isGroverPeriodic_iff_exists_forall_roots_pow_eq_one`,
@@ -1197,14 +1198,7 @@ section GroverIso
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
-/-- The bijection `G.Dart ≃ H.Dart` induced by a graph isomorphism `e : G ≃g H`. -/
-def Iso.dartEquiv (e : G ≃g H) : G.Dart ≃ H.Dart where
-  toFun := e.toHom.mapDart
-  invFun := e.symm.toHom.mapDart
-  left_inv d := Dart.ext _ _ (Prod.ext (e.symm_apply_apply d.fst) (e.symm_apply_apply d.snd))
-  right_inv d := Dart.ext _ _ (Prod.ext (e.apply_symm_apply d.fst) (e.apply_symm_apply d.snd))
-
-@[simp, grind =]
+@[grind =]
 theorem Iso.dartEquiv_apply (e : G ≃g H) (d : G.Dart) : e.dartEquiv d = e.toHom.mapDart d := rfl
 
 @[simp, grind =]

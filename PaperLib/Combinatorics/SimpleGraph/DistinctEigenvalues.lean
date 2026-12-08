@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Domination.Product
 public import PaperLib.Combinatorics.SimpleGraph.MinimumRank
+public import PaperLib.FieldTheory.Minpoly.Charpoly
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Data.Set.Card
@@ -29,8 +30,8 @@ This module develops the theory of the minimum number of distinct eigenvalues `q
   `Matrix.ncard_spectrum_real_mulVecLin_le_card`, `Matrix.IsSymm.splits_charpoly_real`,
   `Matrix.IsSymm.card_roots_charpoly_eq_card`, `Matrix.IsSymm.spectrum_complex_map_ofReal`,
   `Matrix.spectrum_mulVecLin_reindex`, `Matrix.spectrum_mulVecLin_fromBlocks_zero`,
-  `Matrix.isSymm_blockDiagonal'_iff`, `Matrix.charpoly_blockDiagonal'`,
-  `Matrix.roots_charpoly_blockDiagonal'`, `Matrix.spectrum_mulVecLin_blockDiagonal'`.
+  `Matrix.isSymm_blockDiagonal'_iff`, `Matrix.roots_charpoly_blockDiagonal'`,
+  `Matrix.spectrum_mulVecLin_blockDiagonal'`.
 - **Disjoint-sum and `sigmaGraph` pattern decompositions (`namespace SimpleGraph`)**:
   `SimpleGraph.fromBlocks_zero_mem_symmPattern_sum_iff`,
   `SimpleGraph.eq_fromBlocks_zero_of_mem_symmPattern_sum`,
@@ -197,42 +198,6 @@ theorem isSymm_blockDiagonal'_iff {ι R : Type*} {W : ι → Type*} [DecidableEq
     {M : ∀ i, Matrix (W i) (W i) R} :
     (Matrix.blockDiagonal' M).IsSymm ↔ ∀ i, (M i).IsSymm := by
   simp only [Matrix.IsSymm, Matrix.blockDiagonal'_transpose, Matrix.blockDiagonal'_inj, funext_iff]
-
-/-- Over any commutative ring `R`, the characteristic polynomial of an indexed block-diagonal
-matrix `Matrix.blockDiagonal' M` factors as the product of the block characteristic polynomials. -/
-@[simp]
-theorem charpoly_blockDiagonal' {ι R : Type*} {W : ι → Type*}
-    [Fintype ι] [DecidableEq ι] [∀ i, Fintype (W i)] [∀ i, DecidableEq (W i)] [CommRing R]
-    (M : ∀ i, Matrix (W i) (W i) R) :
-    (Matrix.blockDiagonal' M).charpoly = ∏ i : ι, (M i).charpoly := by
-  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  let b : (Σ i, W i) → Fin (Fintype.card ι) := fun x ↦ e x.1
-  have hbt : (Matrix.blockDiagonal' M).BlockTriangular b := by
-    rintro ⟨i, u⟩ ⟨j, v⟩ hlt
-    refine Matrix.blockDiagonal'_apply_ne M u v fun hij ↦ ?_
-    subst hij
-    exact lt_irrefl (e i) hlt
-  have hdet := hbt.charmatrix.det_fintype
-  simp only [← Matrix.charmatrix_toSquareBlock] at hdet
-  change (Matrix.blockDiagonal' M).charpoly =
-    ∏ k : Fin (Fintype.card ι), ((Matrix.blockDiagonal' M).toSquareBlock b k).charpoly at hdet
-  rw [hdet, ← Equiv.prod_comp e.symm]
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  let φ : W (e.symm k) ≃ { x : Σ i, W i // b x = k } :=
-    { toFun := fun w ↦ ⟨⟨e.symm k, w⟩, e.apply_symm_apply k⟩
-      invFun := fun x ↦ cast (congrArg W (e.symm_apply_eq.mpr x.2.symm).symm) x.1.2
-      left_inv := fun w ↦ cast_eq _ w
-      right_inv := by
-        rintro ⟨⟨i, w⟩, hx⟩
-        obtain rfl : e.symm k = i := e.symm_apply_eq.mpr hx.symm
-        ext1
-        dsimp only [b]
-        rw [cast_eq] }
-  have hsub : ((Matrix.blockDiagonal' M).toSquareBlock b k).reindex φ.symm φ.symm =
-      M (e.symm k) := by
-    ext u v
-    simp [φ, Matrix.toSquareBlock_def]
-  rw [← hsub, Matrix.charpoly_reindex]
 
 /-- Over a field `K`, the root multiset of `(Matrix.blockDiagonal' M).charpoly` is the sum of the
 root multisets of the diagonal blocks `(M i).charpoly`. -/

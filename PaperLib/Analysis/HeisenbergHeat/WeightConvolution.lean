@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.MetricMeasure.AhlforsRegular
+public import PaperLib.Analysis.MetricMeasure.RieszPotential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -18,9 +19,8 @@ Ahlfors $Q$-regular metric measure spaces $(X, d, \mu)$.
   `MeasureTheory.hasGaussianKernelUpperBound_iff`: predicate for measurable nonnegative kernels on
   $(0, \infty) \times X \times X$ with uniform $L^1$ bound and Gaussian pointwise upper bound
   $C_K t^{-Q/2} \exp(-c_K d(x,y)^2 / t)$, together with accessor and monotonicity lemmas.
-* `MeasureTheory.IsUpperAhlforsRegularWith.measure_closedBall_zero`,
-  `MeasureTheory.IsUpperAhlforsRegularWith.sigmaFinite`: zero-radius nullity ($Q > 0$) and
-  $\sigma$-finiteness of upper Ahlfors $Q$-regular measures.
+* `MeasureTheory.IsUpperAhlforsRegularWith.measure_closedBall_zero`: zero-radius nullity ($Q > 0$)
+  of upper Ahlfors $Q$-regular measures.
 * `MeasureTheory.lintegral_one_add_dist_sq_rpow_le`,
   `MeasureTheory.integrable_one_add_dist_sq_rpow`,
   `MeasureTheory.lintegral_dist_rpow_closedBall_le`, `MeasureTheory.lintegral_exp_neg_dist_sq_le`,
@@ -193,19 +193,6 @@ theorem IsUpperAhlforsRegularWith.measure_closedBall_zero {Q : ℝ} {C_vol : ℝ
     _ = ENNReal.ofReal ((C_vol : ℝ) * (((n : ℝ) + 1) ^ (-Q))) := by
       rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos (inv_pos.mpr hn),
         ← ENNReal.ofReal_mul C_vol.coe_nonneg, Real.inv_rpow hn.le, ← Real.rpow_neg hn.le]
-
-/-- Every upper Ahlfors `Q`-regular measure on a pseudometric space is `σ`-finite. -/
-theorem IsUpperAhlforsRegularWith.sigmaFinite {Q : ℝ} {C_vol : ℝ≥0} {μ : Measure X}
-    (hμ : IsUpperAhlforsRegularWith Q C_vol μ) : SigmaFinite μ := by
-  rcases isEmpty_or_nonempty X with _ | hN
-  · rw [Measure.eq_zero_of_isEmpty μ]; infer_instance
-  · obtain ⟨x₀⟩ := hN
-    exact ⟨⟨{
-      set := fun n : ℕ ↦ closedBall x₀ ((n : ℝ) + 1)
-      set_mem := fun _ ↦ trivial
-      finite := fun n ↦ hμ.measure_closedBall_lt_top x₀ (by positivity)
-      spanning := eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈dist y x₀⌉₊,
-        mem_closedBall.mpr ((Nat.le_ceil _).trans (by linarith))⟩ }⟩⟩
 
 end Definitions
 

@@ -1056,7 +1056,17 @@ private lemma toGammaRadonifyingOp_secondCountable {Y : Type*}
       ‖T‖ ^ 2 = ∫ h, ‖L h‖ ^ 2 ∂γ := by
   classical
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ (CovarianceRKHS γ)
-  have hcount : Countable ι := countable_of_hilbertBasis b
+  have hcount : Countable ι := by
+    have hpair : Pairwise (fun i j : ι ↦ Disjoint (Metric.ball (b i) (1 / 2))
+        (Metric.ball (b j) (1 / 2))) := fun i j hij ↦
+      Metric.ball_disjoint_ball <| by
+        rw [dist_eq_norm]
+        have hsq : ‖b i - b j‖ ^ 2 = 2 := by
+          rw [norm_sub_sq_real, b.orthonormal.1 i, b.orthonormal.1 j, b.orthonormal.2 hij]
+          norm_num
+        nlinarith [norm_nonneg (b i - b j)]
+    exact hpair.countable_of_isOpen_disjoint (fun _ ↦ Metric.isOpen_ball)
+      (fun i ↦ ⟨b i, Metric.mem_ball_self (by norm_num)⟩)
   by_cases hfin : Finite ι
   · exact toGammaRadonifyingOp_secondCountable_finite γ hγ0 L b
   · have hinf : Infinite ι := not_finite_iff_infinite.mp hfin

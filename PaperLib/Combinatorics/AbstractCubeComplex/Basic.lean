@@ -240,17 +240,41 @@ lemma cubicalDist_eq_zero_iff {X : AbstractCubeComplex V} {u v : V}
   hr.dist_eq_zero_iff
 
 /-- The cubical `k`-ball around vertex `v` in `X`, defined as the full subcomplex restricted to
-vertices at cubical distance at most `k` from `v`. -/
+vertices reachable from `v` in `X.cubicalAdjGraph` at cubical distance at most `k` from `v`. -/
 @[expose] def cubicalBall (X : AbstractCubeComplex V) (k : ℕ) (v : V) :
-    AbstractCubeComplex { u : V // X.cubicalDist v u ≤ k } :=
-  X.restrict { u : V | X.cubicalDist v u ≤ k }
+    AbstractCubeComplex { u : V // X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ k } :=
+  X.restrict { u : V | X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ k }
 
 lemma cubicalBall_def (X : AbstractCubeComplex V) (k : ℕ) (v : V) :
-    X.cubicalBall k v = X.restrict { u : V | X.cubicalDist v u ≤ k } := rfl
+    X.cubicalBall k v =
+      X.restrict { u : V | X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ k } := rfl
 
 @[simp, grind =] lemma mem_cubicalBall_iff [DecidableEq V] {X : AbstractCubeComplex V} {k : ℕ}
-    {v : V} {σ : Finset { u : V // X.cubicalDist v u ≤ k }} :
+    {v : V} {σ : Finset { u : V // X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ k }} :
     σ ∈ X.cubicalBall k v ↔ σ.image Subtype.val ∈ X := mem_restrict_iff
+
+/-- A vertex `u` belongs to the vertex set of `X.cubicalBall k v` iff its extended cubical
+distance from `v` in `X.cubicalAdjGraph` is at most `k`. -/
+lemma reachable_and_cubicalDist_le_iff_edist_le {X : AbstractCubeComplex V} {v u : V} {k : ℕ} :
+    (X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ k) ↔
+      X.cubicalAdjGraph.edist v u ≤ k := by
+  constructor
+  · rintro ⟨hr, hle⟩
+    rw [← hr.coe_dist_eq_edist]
+    exact Nat.cast_le.mpr hle
+  · intro hle
+    have hne : X.cubicalAdjGraph.edist v u ≠ ⊤ :=
+      ne_top_of_le_ne_top (ENat.natCast_ne_top k) hle
+    have hr : X.cubicalAdjGraph.Reachable v u := SimpleGraph.reachable_of_edist_ne_top hne
+    refine ⟨hr, (Nat.cast_le (α := ℕ∞)).mp ?_⟩
+    rwa [cubicalDist_def, hr.coe_dist_eq_edist]
+
+/-- The vertex set of the cubical `0`-ball around `v` consists solely of `v`, even when `X` is
+disconnected. -/
+lemma reachable_and_cubicalDist_le_zero_iff {X : AbstractCubeComplex V} {v u : V} :
+    (X.cubicalAdjGraph.Reachable v u ∧ X.cubicalDist v u ≤ 0) ↔ u = v := by
+  rw [reachable_and_cubicalDist_le_iff_edist_le, Nat.cast_zero, nonpos_iff_eq_zero,
+    SimpleGraph.edist_eq_zero_iff, eq_comm]
 
 /-- First barycentric subdivision of `X`: the order complex of the face poset `(X.cubes, ⊆)`. -/
 @[expose] def barycentricSubdivision (X : AbstractCubeComplex V) :

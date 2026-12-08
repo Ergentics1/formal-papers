@@ -15,19 +15,23 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.LpMatrixAmplificat
 import PaperLib.Analysis.VonNeumannAlgebra.KaplanskyDensity
 
 /-!
-# Transfer and Stability of Approximate Finite-Dimensionality
+# Order Isomorphisms and Automatic Strong-Operator Continuity of $*$-Isomorphisms
 
-This module establishes the fundamental transfer and structural properties of
-`VonNeumannAlgebra.IsAFD` on separable complex Hilbert spaces:
-* `VonNeumannAlgebra.starAlgEquiv_sot_tendsto_zero`: automatic strong-operator continuity on bounded
-  filters for $*$-isomorphisms between concrete von Neumann algebras on separable Hilbert spaces.
-* `VonNeumannAlgebra.IsAFD.of_starAlgEquiv` and `VonNeumannAlgebra.isAFD_iff_of_starAlgEquiv`:
-  invariance of `IsAFD` under arbitrary $*$-isomorphisms (on separable Hilbert spaces).
-* `VonNeumannAlgebra.IsAFD.of_isAbelian`: every abelian von Neumann algebra on a separable Hilbert
-  space is AFD.
-* `VonNeumannAlgebra.isAFD_of_central_proj_partition`: countable orthogonal central partitions of
-  AFD corners are AFD.
-* `VonNeumannAlgebra.IsAFD.lpMatrixVNA`: infinite matrix amplifications preserve `IsAFD`.
+This module establishes the order-theoretic and strong-operator continuity foundations for
+transferring structural properties along $*$-isomorphisms of concrete von Neumann algebras:
+* `VonNeumannAlgebra.starAlgEquivOrderIso`: every $*$-isomorphism between concrete von Neumann
+  algebras is an order isomorphism.
+* `VonNeumannAlgebra.starAlgEquiv_map_projSupFamily`: every $*$-isomorphism preserves suprema of
+  countable pairwise orthogonal families of $*$-projections.
+* `VonNeumannAlgebra.starAlgEquiv_sot_tendsto_zero`: automatic strong-operator continuity on
+  bounded filters for any $*$-isomorphism from a concrete von Neumann algebra on a separable
+  complex Hilbert space to an arbitrary concrete von Neumann algebra.
+
+The downstream permanence theorems for `VonNeumannAlgebra.IsAFD` built on this module reside in
+`PaperLib.Analysis.OperatorAlgebraClassification.AFDStructure` (`IsAFD.of_starAlgEquiv`,
+`isAFD_iff_of_starAlgEquiv`, `IsAFD.of_isAbelian`, `isAFD_of_central_proj_partition`) and
+`PaperLib.Analysis.OperatorAlgebraClassification.AFDMatrix` (`IsAFD.matrixVNA`,
+`IsAFD.lpMatrixVNA`).
 -/
 
 @[expose] public section
@@ -501,7 +505,8 @@ private lemma sot_norm_tail_combine {H₂ : Type*} [NormedAddCommGroup H₂]
     _ = ε := add_halves ε
 
 /-- Automatic strong-operator continuity on bounded filters: any $*$-isomorphism
-`θ : M₁ ≃⋆ₐ[ℂ] M₂` between concrete von Neumann algebras on separable Hilbert spaces sends every
+`θ : M₁ ≃⋆ₐ[ℂ] M₂` from a concrete von Neumann algebra on a separable complex Hilbert space `H₁`
+to a concrete von Neumann algebra on an arbitrary complex Hilbert space `H₂` sends every
 norm-bounded SOT-null filter in `M₁` to an SOT-null filter in `M₂`. -/
 theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H₁]
     [InnerProductSpace ℂ H₁] [CompleteSpace H₁] [SeparableSpace H₁]

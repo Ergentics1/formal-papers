@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.LinearAlgebra.Determinant.Cauchy
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -13,14 +14,13 @@ import Mathlib.Topology.ContinuousMap.Weierstrass
 /-!
 # Müntz–Szász Completeness Theorem in $L^2([0, 1])$ and $C([0, 1], \mathbb{R})$
 
-This module proves Cauchy's determinant identity over arbitrary fields, the Gram determinant
-projection distance formula in inner product spaces, the closed-form $L^2([0, 1])$ distance of a
-power function to a finite span of power functions, and the full Müntz–Szász completeness
-characterizations in $L^2([0, 1], \mathbb{R})$ and $C([0, 1], \mathbb{R})$.
+This module proves the Gram determinant projection distance formula in inner product spaces, the
+closed-form $L^2([0, 1])$ distance of a power function to a finite span of power functions (using
+Cauchy's determinant identity from `PaperLib.LinearAlgebra.Determinant.Cauchy`), and the full
+Müntz–Szász completeness characterizations in $L^2([0, 1], \mathbb{R})$ and $C([0, 1], \mathbb{R})$.
 
 ## Main declarations
 
-* `Matrix.cauchyMatrix`, `Matrix.det_cauchyMatrix`: Cauchy matrix and determinant identity.
 * `Submodule.instHasOrthogonalProjectionSpanRange`, `Matrix.re_det_gram_pos_of_linearIndependent`,
   `Matrix.det_gram_pos_of_linearIndependent`, `Matrix.det_gram_snoc`,
   `Matrix.infDist_span_range_eq_norm_sub_starProjection`,
@@ -70,90 +70,6 @@ instance instHasOrthogonalProjectionSpanRange {𝕜 H ι : Type*} [RCLike 𝕜] 
 end Submodule
 
 namespace Matrix
-
-/-- The $n \times n$ Cauchy matrix $((a_i + b_j)^{-1})_{0 \le i, j < n}$ over a field $F$. -/
-noncomputable def cauchyMatrix {F : Type*} [Field F] {n : ℕ} (a b : Fin n → F) :
-    Matrix (Fin n) (Fin n) F := Matrix.of fun i j ↦ (a i + b j)⁻¹
-
-/-- Definitional equation for `Matrix.cauchyMatrix`. -/
-theorem cauchyMatrix_def {F : Type*} [Field F] {n : ℕ} (a b : Fin n → F) :
-    cauchyMatrix a b = Matrix.of fun i j ↦ (a i + b j)⁻¹ := rfl
-
-@[simp, grind =] theorem cauchyMatrix_apply {F : Type*} [Field F] {n : ℕ} (a b : Fin n → F)
-    (i j : Fin n) : cauchyMatrix a b i j = (a i + b j)⁻¹ := rfl
-
-/-- Cauchy's determinant identity over a field $F$: when $a_i + b_j \ne 0$,
-$\det((a_i + b_j)^{-1}) = (\prod_{i < j} (a_j - a_i)(b_j - b_i)) / \prod_{i, j} (a_i + b_j)$. -/
-theorem det_cauchyMatrix {F : Type*} [Field F] {n : ℕ} (a b : Fin n → F)
-    (hab : ∀ i j : Fin n, a i + b j ≠ 0) :
-    (cauchyMatrix a b).det = (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (a j - a i) * (b j - b i)) /
-      ∏ i : Fin n, ∏ j : Fin n, (a i + b j) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let C := cauchyMatrix a b; let d : Fin (n + 1) → F := fun j ↦ a (Fin.last n) + b j
-    let C₁ := Matrix.of fun i j ↦
-      if i = Fin.last n then C (Fin.last n) j else C i j - C (Fin.last n) j
-    let C₂ := Matrix.of fun i j ↦ d j * C₁ i j
-    let C₃ := Matrix.of fun i j ↦
-      if j = Fin.last n then C₂ i (Fin.last n) else C₂ i j - C₂ i (Fin.last n)
-    have hdet₁ : C.det = C₁.det := Matrix.det_eq_of_forall_row_eq_smul_add_const
-      (fun i ↦ if i = Fin.last n then 0 else 1) (Fin.last n) (by simp) fun i j ↦ by
-        by_cases hi : i = Fin.last n <;> simp [C₁, C, hi]
-    have hdet₃ : C₂.det = C₃.det := by
-      rw [← Matrix.det_transpose C₂, ← Matrix.det_transpose C₃]
-      exact Matrix.det_eq_of_forall_row_eq_smul_add_const
-        (fun j ↦ if j = Fin.last n then 0 else 1) (Fin.last n) (by simp) fun j i ↦ by
-          by_cases hj : j = Fin.last n <;> simp [C₃, hj]
-    have hlast_C₃ (j : Fin (n + 1)) : C₃ (Fin.last n) j = if j = Fin.last n then 1 else 0 := by
-      have h₂ (k : Fin (n + 1)) : C₂ (Fin.last n) k = 1 := by
-        simp [C₂, C₁, C, d, mul_inv_cancel₀ (hab (Fin.last n) k)]
-      by_cases hj : j = Fin.last n <;> simp [C₃, hj, h₂]
-    have hdet_C₃ : C₃.det = (C₃.submatrix Fin.castSucc Fin.castSucc).det := by
-      rw [Matrix.det_succ_row C₃ (Fin.last n), Finset.sum_eq_single (Fin.last n)]
-      · simp [hlast_C₃, ← two_mul, pow_mul]
-      · intro j _ hj; simp [hlast_C₃, hj]
-      · simp
-    let M := Matrix.of fun i j : Fin n ↦ (b (Fin.last n) - b j.castSucc) *
-      cauchyMatrix (fun k ↦ a k.castSucc) (fun k ↦ b k.castSucc) i j
-    have hsub : C₃.submatrix Fin.castSucc Fin.castSucc = Matrix.of fun i j : Fin n ↦
-        ((a (Fin.last n) - a i.castSucc) / (a i.castSucc + b (Fin.last n))) * M i j := by
-      ext i j; have := hab i.castSucc j.castSucc; have := hab (Fin.last n) j.castSucc
-      have := hab i.castSucc (Fin.last n); have := hab (Fin.last n) (Fin.last n)
-      simp only [Matrix.submatrix_apply, C₃, C₂, C₁, C, d, M, Matrix.of_apply, cauchyMatrix_apply,
-        (Fin.castSucc_lt_last i).ne, (Fin.castSucc_lt_last j).ne, ↓reduceIte]
-      field_simp; ring
-    have hden1 : (∏ i : Fin n, ∏ j : Fin n, (a i.castSucc + b j.castSucc)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ ↦
-        Finset.prod_ne_zero_iff.mpr fun j _ ↦ hab i.castSucc j.castSucc
-    have hden2 : (∏ i : Fin n, (a i.castSucc + b (Fin.last n))) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ ↦ hab i.castSucc (Fin.last n)
-    have hmain : C.det * (∏ j : Fin (n + 1), d j) * (∏ i : Fin n, (a i.castSucc + b (Fin.last n))) =
-        ((∏ i : Fin n, (a (Fin.last n) - a i.castSucc)) *
-          ∏ j : Fin n, (b (Fin.last n) - b j.castSucc)) *
-          (cauchyMatrix (fun k ↦ a k.castSucc) (fun k ↦ b k.castSucc)).det := by
-      rw [mul_comm C.det, hdet₁, ← Matrix.det_mul_row d C₁, hdet₃, hdet_C₃, hsub,
-        Matrix.det_mul_column, Matrix.det_mul_row, Finset.prod_div_distrib,
-        div_mul_eq_mul_div, div_mul_cancel₀ _ hden2, mul_assoc]
-    have hprod_den : (∏ i : Fin (n + 1), ∏ j : Fin (n + 1), (a i + b j)) =
-        ((∏ i : Fin n, ∏ j : Fin n, (a i.castSucc + b j.castSucc)) *
-          ∏ i : Fin n, (a i.castSucc + b (Fin.last n))) * ∏ j : Fin (n + 1), d j := by
-      rw [Fin.prod_univ_castSucc, ← Finset.prod_mul_distrib]; congr 1
-      exact Finset.prod_congr rfl fun i _ ↦ Fin.prod_univ_castSucc fun j ↦ a i.castSucc + b j
-    rw [show (cauchyMatrix a b).det = C.det from rfl, eq_div_iff (Finset.prod_ne_zero_iff.mpr
-        fun i _ ↦ Finset.prod_ne_zero_iff.mpr fun j _ ↦ hab i j), hprod_den,
-      prod_Ioi_snoc (fun i j ↦ (a j - a i) * (b j - b i)), Finset.prod_mul_distrib]
-    have hih := ih (fun k ↦ a k.castSucc) (fun k ↦ b k.castSucc)
-      fun i j ↦ hab i.castSucc j.castSucc
-    calc C.det * (((∏ i : Fin n, ∏ j : Fin n, (a i.castSucc + b j.castSucc)) *
-          ∏ i : Fin n, (a i.castSucc + b (Fin.last n))) * ∏ j : Fin (n + 1), d j)
-        = (C.det * (∏ j : Fin (n + 1), d j) * ∏ i : Fin n, (a i.castSucc + b (Fin.last n))) *
-            ∏ i : Fin n, ∏ j : Fin n, (a i.castSucc + b j.castSucc) := by ring
-      _ = ((∏ i : Fin n, (a (Fin.last n) - a i.castSucc)) *
-            ∏ j : Fin n, (b (Fin.last n) - b j.castSucc)) *
-            ((cauchyMatrix (fun k ↦ a k.castSucc) (fun k ↦ b k.castSucc)).det *
-              ∏ i : Fin n, ∏ j : Fin n, (a i.castSucc + b j.castSucc)) := by rw [hmain, mul_assoc]
-      _ = _ := by rw [hih, div_mul_cancel₀ _ hden1, mul_comm]
 
 /-- The Gram matrix of a linearly independent tuple over `RCLike` has positive real determinant. -/
 theorem re_det_gram_pos_of_linearIndependent {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
@@ -316,7 +232,7 @@ private theorem det_gram_muntzPowerLp {m : ℕ} (lam : Fin m → ℝ) (hlam : �
   rw [show Matrix.gram ℝ (fun k ↦ muntzPowerLp (lam k) (hlam k)) =
     Matrix.cauchyMatrix lam (fun k ↦ lam k + 1) by
       ext; simp [Matrix.gram_apply, Matrix.cauchyMatrix_apply, one_div, add_assoc],
-    Matrix.det_cauchyMatrix lam (fun k ↦ lam k + 1) (fun i j ↦ by linarith [hlam i, hlam j])]
+    Matrix.det_cauchyMatrix (fun i j ↦ by linarith [hlam i, hlam j])]
   congr 1 <;> exact Finset.prod_congr rfl fun _ _ ↦ Finset.prod_congr rfl fun _ _ ↦ by ring
 
 /-- Any finite tuple of power functions $p_{\lambda_k} \in L^2([0, 1])$ with pairwise distinct

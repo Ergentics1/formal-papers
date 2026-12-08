@@ -29,6 +29,8 @@ open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
 
+open PaperLib.Probability.Concentration
+
 /-! ### Section 1: Finite Measure Sums, Double-Average Identity, and Tree Permutations -/
 
 section PermAvg

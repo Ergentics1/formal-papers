@@ -11,22 +11,18 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import PaperLib.Analysis.OperatorAlgebraClassification.Kirchberg.KirchbergIntertwining
 
 /-!
-# Elliott Invariant Equivalences, Kirchberg–Phillips, and Elliott–Gong–Lin–Niu Classification
+# Elliott Invariant Equivalences and Kirchberg–Phillips Homotopy Classification
 
 Constructs the weak-$*$ tracial state simplex `CStarAlgebra.TracialStateSpace` and the bundled
 ordered-$K_0$/$K_1$/tracial-simplex Elliott invariant equivalence
-`CStarAlgebra.ElliottInvariantEquiv` under standard Lean axioms, proves (Lean with standard
-axioms) classification base cases for
-matrix algebras $\mathrm{M}_k(\mathbb{C})$ and the CAR ($2^\infty$) UHF inductive system together
-with hypothesis-sharpness witnesses, proves the Kirchberg–Phillips UCT-free homotopy classification
-theorem and its corollaries under standard Lean axioms, and states the remaining UCT
-Kirchberg–Phillips and
-Elliott–Gong–Lin–Niu classification megatheorems with their standard `@[megatheorem_corollary]`
-consequences.
+`CStarAlgebra.ElliottInvariantEquiv` under standard Lean axioms, proves classification base cases
+for matrix algebras $\mathrm{M}_k(\mathbb{C})$ and the CAR ($2^\infty$) UHF inductive system
+together with hypothesis-sharpness witnesses, and proves the Kirchberg–Phillips UCT-free homotopy
+classification theorem and its corollaries under standard Lean axioms.
 
 ## Main declarations
 
-- **Under standard Lean axioms, tracial state simplex & Elliott invariant equivalences**:
+- **Tracial state simplex & Elliott invariant equivalences**:
   `CStarAlgebra.TracialStateSpace`, `CStarAlgebra.TracialStateSpace.ofTracialState`,
   `CStarAlgebra.TracialStateSpace.toPositiveLinearMap`,
   `CStarAlgebra.TracialStateSpace.k0TraceHom`,
@@ -38,7 +34,7 @@ consequences.
   `CStarAlgebra.ElliottInvariantEquiv.symm`, `CStarAlgebra.ElliottInvariantEquiv.trans`,
   `CStarAlgebra.ElliottInvariantEquiv.ofStarAlgEquiv`,
   `CStarAlgebra.nonempty_elliottInvariantEquiv_of_starAlgEquiv`.
-- **Base cases (under standard Lean axioms) & hypothesis-sharpness witnesses**:
+- **Base cases & hypothesis-sharpness witnesses**:
   `CStarAlgebra.nonempty_elliottInvariantEquiv_cstarMatrix_iff`,
   `CStarAlgebra.nonempty_starAlgEquiv_iff_elliottInvariantEquiv_cstarMatrix`,
   `CStarAlgebra.carStage`, `CStarAlgebra.carStep`, `CStarAlgebra.carConnect`,
@@ -50,15 +46,9 @@ consequences.
   `CStarAlgebra.isEmpty_starAlgEquiv_cstarMatrix_of_isKirchbergAlgebra`,
   `CStarAlgebra.homotopyEquiv_not_isKirchberg_sharpness`,
   `CStarAlgebra.nonSimple_and_nonJiangSu_sharpness`.
-- **standard Lean axioms Kirchberg–Phillips UCT-free homotopy classification**:
+- **Kirchberg–Phillips UCT-free homotopy classification**:
   `CStarAlgebra.kirchberg_phillips_homotopy_classification`,
   `CStarAlgebra.kirchberg_phillips_homotopy_corollaries`.
-- **Canonical `megatheorem` pillars**:
-  `CStarAlgebra.kirchberg_phillips_uct_classification`,
-  `CStarAlgebra.elliott_gong_lin_niu_classification`.
-- **Standard `@[megatheorem_corollary]` consequences**:
-  `CStarAlgebra.kirchberg_phillips_uct_corollaries`,
-  `CStarAlgebra.elliott_gong_lin_niu_corollaries`.
 -/
 
 @[expose] public section
@@ -626,6 +616,82 @@ theorem carStage_properties (n : ℕ) :
     K1Group.subsingleton_cstarMatrix (2 ^ n),
     ⟨TracialStateSpace.uniqueCStarMatrix Nat.one_le_two_pow⟩⟩
 
+private def carStepRetract (n : ℕ) : carStage (n + 1) →CP carStage n :=
+  (CStarMatrix.compressLeftCP (2 ^ n) (2 ^ n)).comp
+    (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+      (CStarMatrix.reindexₐ ℂ ℂ
+        (finCongr (by rw [Nat.pow_succ, mul_two]))).symm.toNonUnitalStarAlgHom)
+
+private lemma carStepRetract_isContractive (n : ℕ) : (carStepRetract n).IsContractive :=
+  (CStarMatrix.isContractive_compressLeftCP (2 ^ n) (2 ^ n)).comp
+    (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _)
+
+private lemma carStepRetract_carStep (n : ℕ) (X : carStage n) :
+    carStepRetract n (carStep n X) = X := by
+  simp [carStepRetract, carStep_apply]
+
+private def carRetract : ∀ (m n : ℕ), m ≤ n → (carStage n →CP carStage m)
+  | _, 0, h => (Nat.le_zero.mp h) ▸ CompletelyPositiveMap.id (carStage 0)
+  | m, n + 1, h =>
+    if hmn : m = n + 1 then hmn ▸ CompletelyPositiveMap.id (carStage (n + 1))
+    else (carRetract m n (Nat.le_of_lt_succ (lt_of_le_of_ne h hmn))).comp (carStepRetract n)
+
+private lemma carRetract_refl (m : ℕ) :
+    carRetract m m le_rfl = CompletelyPositiveMap.id (carStage m) := by
+  cases m with
+  | zero => rfl
+  | succ n => simp [carRetract]
+
+private lemma carRetract_isContractive {m n : ℕ} (h : m ≤ n) :
+    (carRetract m n h).IsContractive := by
+  induction n generalizing m with
+  | zero =>
+    obtain rfl : m = 0 := Nat.le_zero.mp h
+    exact CompletelyPositiveMap.isContractive_id
+  | succ n ih =>
+    by_cases hmn : m = n + 1
+    · subst hmn; rw [carRetract_refl]; exact CompletelyPositiveMap.isContractive_id
+    · simp only [carRetract, hmn, ↓reduceDIte]
+      exact (ih _).comp (carStepRetract_isContractive n)
+
+private lemma carRetract_comp {m n k : ℕ} (h₁ : m ≤ n) (h₂ : n ≤ k) :
+    (carRetract m n h₁).comp (carRetract n k h₂) = carRetract m k (h₁.trans h₂) := by
+  induction k generalizing m n with
+  | zero =>
+    obtain rfl : n = 0 := Nat.le_zero.mp h₂
+    obtain rfl : m = 0 := Nat.le_zero.mp h₁
+    apply CompletelyPositiveMap.ext; intro _; rfl
+  | succ k ih =>
+    by_cases hnk : n = k + 1
+    · subst hnk; rw [carRetract_refl]; apply CompletelyPositiveMap.ext; intro _; rfl
+    · have hnk_le : n ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne h₂ hnk)
+      have hmk : m ≠ k + 1 := by omega
+      simp only [carRetract, hnk, ↓reduceDIte, hmk]
+      apply CompletelyPositiveMap.ext; intro x
+      change carRetract m n h₁ (carRetract n k hnk_le (carStepRetract k x)) =
+        carRetract m k (h₁.trans hnk_le) (carStepRetract k x)
+      rw [← ih h₁ hnk_le]; rfl
+
+private lemma carRetract_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
+    carRetract m n h (carConnect m n h X) = X := by
+  induction n generalizing m with
+  | zero =>
+    obtain rfl : m = 0 := Nat.le_zero.mp h
+    rfl
+  | succ n ih =>
+    by_cases hmn : m = n + 1
+    · subst hmn; simp [carRetract_refl, carConnect_refl]
+    · have hmn_le : m ≤ n := Nat.le_of_lt_succ (lt_of_le_of_ne h hmn)
+      simp only [carRetract, carConnect, hmn, ↓reduceDIte, CompletelyPositiveMap.comp_apply,
+        StarAlgHom.comp_apply, carStepRetract_carStep]
+      exact ih hmn_le X
+
+private lemma norm_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
+    ‖carConnect m n h X‖ = ‖X‖ :=
+  le_antisymm (NonUnitalStarAlgHom.norm_apply_le (carConnect m n h).toNonUnitalStarAlgHom X) <| by
+    have h1 := (carRetract_isContractive h) (carConnect m n h X)
+    rwa [carRetract_carConnect] at h1
+
 /-- **standard Lean axioms CAR UHF limit properties:** every $C^*$-inductive limit cocone
 $(A_\infty, \mu)$
 of the CAR ($2^\infty$) system belongs to the UCT bootstrap class $\mathcal{N}$ and is separable. -/
@@ -633,10 +699,244 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
     {A_inf : Type} [NonUnitalCStarAlgebra A_inf] (μ : ∀ n, carStage n →⋆ₙₐ[ℂ] A_inf)
     (hlim : PaperLib.CStarAlgebra.IsInductiveLimitCocone
       (fun m n h ↦ (carConnect m n h).toNonUnitalStarAlgHom) μ) :
-    InBootstrapClass A_inf ∧ SeparableSpace A_inf :=
+    InBootstrapClass A_inf ∧ SeparableSpace A_inf := by
+  let _ : PartialOrder A_inf := CStarAlgebra.spectralOrder A_inf
+  have _ : StarOrderedRing A_inf := CStarAlgebra.spectralOrderedRing A_inf
+  have hlim_comm {i j : ℕ} (h : i ≤ j) (x : carStage i) :
+      μ j (carConnect i j h x) = μ i x := hlim.1 h x
+  have hnorm_μ (n : ℕ) (x : carStage n) : ‖μ n x‖ = ‖x‖ := by
+    rw [hlim.2.1 n x]
+    have hconst : (fun k : {k : ℕ // n ≤ k} ↦
+        ‖(carConnect n k.1 k.2).toNonUnitalStarAlgHom x‖) = fun _ ↦ ‖x‖ :=
+      funext fun k ↦ norm_carConnect k.2 x
+    rw [hconst, ciInf_const]
+  have hinj_μ (n : ℕ) : Function.Injective (μ n) := fun x y hxy ↦ by
+    have h0 : ‖μ n (x - y)‖ = 0 := by rw [map_sub, hxy, sub_self, norm_zero]
+    rw [hnorm_μ] at h0
+    exact sub_eq_zero.mp (norm_eq_zero.mp h0)
+  let U : Set A_inf := ⋃ n : ℕ, Set.range (μ n)
+  have hU_dense : Dense U := hlim.2.2
+  have hretract_exists (m : ℕ) :
+      ∃ ρ : A_inf →CP carStage m, ρ.IsContractive ∧ ∀ x : carStage m, ρ (μ m x) = x := by
+    classical
+    have hmem_ex (y : U) : ∃ n : ℕ, ∃ x : carStage n, μ n x = y.1 := by
+      rcases Set.mem_iUnion.mp y.2 with ⟨n, x, hx⟩
+      exact ⟨n, x, hx⟩
+    let f0 (y : U) : carStage m :=
+      let n := (hmem_ex y).choose
+      let x := (hmem_ex y).choose_spec.choose
+      carRetract m (max m n) (le_max_left m n) (carConnect n (max m n) (le_max_right m n) x)
+    have hf0_eval (n : ℕ) (x : carStage n) :
+        f0 ⟨μ n x, Set.mem_iUnion.mpr ⟨n, x, rfl⟩⟩ =
+          carRetract m (max m n) (le_max_left m n)
+            (carConnect n (max m n) (le_max_right m n) x) := by
+      dsimp only [f0]
+      set n' := (hmem_ex ⟨μ n x, Set.mem_iUnion.mpr ⟨n, x, rfl⟩⟩).choose
+      set x' := (hmem_ex ⟨μ n x, Set.mem_iUnion.mpr ⟨n, x, rfl⟩⟩).choose_spec.choose
+      have hx' : μ n' x' = μ n x :=
+        (hmem_ex ⟨μ n x, Set.mem_iUnion.mpr ⟨n, x, rfl⟩⟩).choose_spec.choose_spec
+      let N := max (max m n') (max m n)
+      have hN1 : max m n' ≤ N := le_max_left _ _
+      have hN2 : max m n ≤ N := le_max_right _ _
+      have hμN : μ N (carConnect n' N ((le_max_right m n').trans hN1) x') =
+          μ N (carConnect n N ((le_max_right m n).trans hN2) x) := by
+        rw [hlim_comm, hlim_comm, hx']
+      have hconn_eq : carConnect n' N ((le_max_right m n').trans hN1) x' =
+          carConnect n N ((le_max_right m n).trans hN2) x := hinj_μ N hμN
+      have hL : carRetract m (max m n') (le_max_left m n')
+            (carConnect n' (max m n') (le_max_right m n') x') =
+          carRetract m N ((le_max_left m n').trans hN1)
+            (carConnect n' N ((le_max_right m n').trans hN1) x') := by
+        rw [← carRetract_comp (le_max_left m n') hN1, CompletelyPositiveMap.comp_apply,
+          ← carConnect_comp (le_max_right m n') hN1, StarAlgHom.comp_apply, carRetract_carConnect]
+      have hR : carRetract m (max m n) (le_max_left m n)
+            (carConnect n (max m n) (le_max_right m n) x) =
+          carRetract m N ((le_max_left m n).trans hN2)
+            (carConnect n N ((le_max_right m n).trans hN2) x) := by
+        rw [← carRetract_comp (le_max_left m n) hN2, CompletelyPositiveMap.comp_apply,
+          ← carConnect_comp (le_max_right m n) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
+      rw [hL, hR, hconn_eq]
+    have hlip : LipschitzWith 1 f0 := LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ by
+      rw [NNReal.coe_one, one_mul]
+      rcases hmem_ex y₁ with ⟨n₁, x₁, hx₁⟩
+      rcases hmem_ex y₂ with ⟨n₂, x₂, hx₂⟩
+      have hy₁ : y₁ = ⟨μ n₁ x₁, Set.mem_iUnion.mpr ⟨n₁, x₁, rfl⟩⟩ := Subtype.ext hx₁.symm
+      have hy₂ : y₂ = ⟨μ n₂ x₂, Set.mem_iUnion.mpr ⟨n₂, x₂, rfl⟩⟩ := Subtype.ext hx₂.symm
+      rw [hy₁, hy₂, hf0_eval n₁ x₁, hf0_eval n₂ x₂]
+      let N := max (max m n₁) (max m n₂)
+      have hN1 : max m n₁ ≤ N := le_max_left _ _
+      have hN2 : max m n₂ ≤ N := le_max_right _ _
+      have hL : carRetract m (max m n₁) (le_max_left m n₁)
+            (carConnect n₁ (max m n₁) (le_max_right m n₁) x₁) =
+          carRetract m N ((le_max_left m n₁).trans hN1)
+            (carConnect n₁ N ((le_max_right m n₁).trans hN1) x₁) := by
+        rw [← carRetract_comp (le_max_left m n₁) hN1, CompletelyPositiveMap.comp_apply,
+          ← carConnect_comp (le_max_right m n₁) hN1, StarAlgHom.comp_apply, carRetract_carConnect]
+      have hR : carRetract m (max m n₂) (le_max_left m n₂)
+            (carConnect n₂ (max m n₂) (le_max_right m n₂) x₂) =
+          carRetract m N ((le_max_left m n₂).trans hN2)
+            (carConnect n₂ N ((le_max_right m n₂).trans hN2) x₂) := by
+        rw [← carRetract_comp (le_max_left m n₂) hN2, CompletelyPositiveMap.comp_apply,
+          ← carConnect_comp (le_max_right m n₂) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
+      rw [hL, hR, dist_eq_norm, Subtype.dist_eq, dist_eq_norm, ← map_sub]
+      calc ‖carRetract m N _ (carConnect n₁ N _ x₁ - carConnect n₂ N _ x₂)‖
+          ≤ ‖carConnect n₁ N ((le_max_right m n₁).trans hN1) x₁ -
+              carConnect n₂ N ((le_max_right m n₂).trans hN2) x₂‖ :=
+            carRetract_isContractive _ _
+        _ = ‖μ N (carConnect n₁ N ((le_max_right m n₁).trans hN1) x₁ -
+              carConnect n₂ N ((le_max_right m n₂).trans hN2) x₂)‖ := (hnorm_μ N _).symm
+        _ = ‖μ n₁ x₁ - μ n₂ x₂‖ := by rw [map_sub, hlim_comm, hlim_comm]
+    have huc : UniformContinuous f0 := hlip.uniformContinuous
+    let f : A_inf → carStage m := hU_dense.extend f0
+    have hf_cont : Continuous f := (hU_dense.uniformContinuous_extend huc).continuous
+    have hf_eval (n : ℕ) (x : carStage n) :
+        f (μ n x) = carRetract m (max m n) (le_max_left m n)
+          (carConnect n (max m n) (le_max_right m n) x) := by
+      change hU_dense.extend f0 (⟨μ n x, Set.mem_iUnion.mpr ⟨n, x, rfl⟩⟩ : U) = _
+      rw [hU_dense.extend_of_ind huc, hf0_eval]
+    have hf_eval_ge {n : ℕ} (hn : m ≤ n) (x : carStage n) : f (μ n x) = carRetract m n hn x := by
+      rw [hf_eval n x]
+      have hge : max m n ≤ n := max_le hn le_rfl
+      have h1 : carRetract m (max m n) (le_max_left m n)
+          (carConnect n (max m n) (le_max_right m n) x) =
+          carRetract m n hn (carConnect (max m n) n hge
+            (carConnect n (max m n) (le_max_right m n) x)) := by
+        rw [← carRetract_comp (le_max_left m n) hge, CompletelyPositiveMap.comp_apply,
+          carRetract_carConnect]
+      rw [h1, ← StarAlgHom.comp_apply, carConnect_comp, carConnect_refl]; rfl
+    have hf_add : ∀ a b : A_inf, f (a + b) = f a + f b := by
+      have hclosed : IsClosed {p : A_inf × A_inf | f (p.1 + p.2) = f p.1 + f p.2} :=
+        isClosed_eq (hf_cont.comp continuous_add)
+          ((hf_cont.comp continuous_fst).add (hf_cont.comp continuous_snd))
+      have hprod_dense : Dense (U ×ˢ U) := hU_dense.prod hU_dense
+      have hsub : U ×ˢ U ⊆ {p : A_inf × A_inf | f (p.1 + p.2) = f p.1 + f p.2} := by
+        rintro ⟨a, b⟩ ⟨ha, hb⟩
+        rcases Set.mem_iUnion.mp ha with ⟨n₁, x₁, rfl⟩
+        rcases Set.mem_iUnion.mp hb with ⟨n₂, x₂, rfl⟩
+        let N := max m (max n₁ n₂)
+        have h1 : n₁ ≤ N := (le_max_left n₁ n₂).trans (le_max_right m _)
+        have h2 : n₂ ≤ N := (le_max_right n₁ n₂).trans (le_max_right m _)
+        have hmN : m ≤ N := le_max_left m _
+        change f (μ n₁ x₁ + μ n₂ x₂) = f (μ n₁ x₁) + f (μ n₂ x₂)
+        rw [← hlim_comm h1 x₁, ← hlim_comm h2 x₂, ← map_add, hf_eval_ge hmN, hf_eval_ge hmN,
+          hf_eval_ge hmN, map_add]
+      intro a b
+      exact (Set.eq_univ_iff_forall.mp (Set.univ_subset_iff.mp
+        (hprod_dense.closure_eq ▸ closure_minimal hsub hclosed)) (a, b))
+    have hf_smul : ∀ (c : ℂ) (a : A_inf), f (c • a) = c • f a := by
+      intro c
+      have hclosed : IsClosed {a : A_inf | f (c • a) = c • f a} :=
+        isClosed_eq (hf_cont.comp (continuous_const_smul c))
+          ((continuous_const_smul c).comp hf_cont)
+      have hsub : U ⊆ {a : A_inf | f (c • a) = c • f a} := by
+        intro a ha
+        rcases Set.mem_iUnion.mp ha with ⟨n, x, rfl⟩
+        let N := max m n
+        have h1 : n ≤ N := le_max_right m n
+        have hmN : m ≤ N := le_max_left m n
+        change f (c • μ n x) = c • f (μ n x)
+        rw [← hlim_comm h1 x, ← map_smul, hf_eval_ge hmN, hf_eval_ge hmN, map_smul]
+      intro a
+      exact Set.eq_univ_iff_forall.mp (Set.univ_subset_iff.mp
+        (hU_dense.closure_eq ▸ closure_minimal hsub hclosed)) a
+    let fLin : A_inf →ₗ[ℂ] carStage m :=
+      { toFun := f, map_add' := hf_add, map_smul' := hf_smul }
+    let ρ : A_inf →CP carStage m :=
+      { toLinearMap := fLin
+        map_cstarMatrix_nonneg' k M hM := by
+          obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+          have happrox : ∀ (i j : Fin k) (l : ℕ), ∃ n : ℕ, ∃ x : carStage n,
+              dist (μ n x) (R i j) < (1 : ℝ) / ((l : ℝ) + 1) := fun i j l ↦ by
+            obtain ⟨y, hy_ball, hyU⟩ := Metric.dense_iff.mp hU_dense (R i j)
+              (1 / ((l : ℝ) + 1)) (by positivity)
+            rcases Set.mem_iUnion.mp hyU with ⟨n, x, rfl⟩
+            exact ⟨n, x, Metric.mem_ball.mp hy_ball⟩
+          choose nm xm hxm using happrox
+          let Rm (l : ℕ) : CStarMatrix (Fin k) (Fin k) A_inf :=
+            CStarMatrix.ofMatrix (Matrix.of fun i j ↦ μ (nm i j l) (xm i j l))
+          have hRm_tend : Filter.Tendsto Rm Filter.atTop (nhds R) := by
+            have hpi : Filter.Tendsto (fun l ↦ Matrix.of fun i j ↦ μ (nm i j l) (xm i j l))
+                Filter.atTop (nhds (Matrix.of fun i j ↦ R i j)) :=
+              tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ by
+                rw [Metric.tendsto_atTop]
+                intro ε hε
+                obtain ⟨K, hK⟩ := exists_nat_one_div_lt hε
+                refine ⟨K, fun l hl ↦ (hxm i j l).trans_le ?_⟩
+                calc (1 : ℝ) / ((l : ℝ) + 1) ≤ 1 / ((K : ℝ) + 1) :=
+                      one_div_le_one_div_of_le (by positivity)
+                        (by exact_mod_cast Nat.succ_le_succ hl)
+                  _ ≤ ε := hK.le
+            exact (CStarMatrix.ofMatrixL (m := Fin k) (n := Fin k)
+              (A := A_inf)).continuous.continuousAt.tendsto.comp hpi
+          have hMm_tend : Filter.Tendsto (fun l ↦ (star (Rm l) * Rm l).map fLin)
+              Filter.atTop (nhds (M.map fLin)) := by
+            rw [hR]
+            have hmul : Filter.Tendsto (fun l ↦ star (Rm l) * Rm l) Filter.atTop
+                (nhds (star R * R)) := (continuous_star.tendsto R |>.comp hRm_tend).mul hRm_tend
+            have hmap_cont : Continuous (fun Z : CStarMatrix (Fin k) (Fin k) A_inf ↦ Z.map fLin) :=
+              (CStarMatrix.ofMatrixL (m := Fin k) (n := Fin k) (A := carStage m)).continuous.comp <|
+                continuous_pi fun i ↦ continuous_pi fun j ↦
+                  hf_cont.comp ((continuous_apply j).comp ((continuous_apply i).comp
+                    (CStarMatrix.ofMatrixL (m := Fin k) (n := Fin k) (A := A_inf)).symm.continuous))
+            exact (hmap_cont.tendsto _).comp hmul
+          have hMm_nn : ∀ l : ℕ, 0 ≤ (star (Rm l) * Rm l).map fLin := fun l ↦ by
+            let N := max m (Finset.univ.sup fun p : Fin k × Fin k ↦ nm p.1 p.2 l)
+            have hle_N (i j : Fin k) : nm i j l ≤ N :=
+              (Finset.le_sup (f := fun p : Fin k × Fin k ↦ nm p.1 p.2 l)
+                (Finset.mem_univ (i, j))).trans (le_max_right _ _)
+            have hmN : m ≤ N := le_max_left _ _
+            let Ql : CStarMatrix (Fin k) (Fin k) (carStage N) :=
+              CStarMatrix.ofMatrix (Matrix.of fun i j ↦
+                carConnect (nm i j l) N (hle_N i j) (xm i j l))
+            have hQl_nn : 0 ≤ star Ql * Ql := star_mul_self_nonneg Ql
+            have heq : (star (Rm l) * Rm l).map fLin = (star Ql * Ql).map (carRetract m N hmN) := by
+              ext i j
+              simp only [CStarMatrix.map_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply,
+                Rm, Ql, CStarMatrix.ofMatrix_apply, Matrix.of_apply, fLin, LinearMap.coe_mk,
+                AddHom.coe_mk]
+              have hsum : (∑ r : Fin k, star (μ (nm r i l) (xm r i l)) * μ (nm r j l) (xm r j l)) =
+                  μ N (∑ r : Fin k, star (carConnect (nm r i l) N (hle_N r i) (xm r i l)) *
+                    carConnect (nm r j l) N (hle_N r j) (xm r j l)) := by
+                rw [map_sum]
+                refine Finset.sum_congr rfl fun r _ ↦ ?_
+                rw [map_mul, map_star, hlim_comm (hle_N r i), hlim_comm (hle_N r j)]
+              rw [hsum, hf_eval_ge hmN]
+            rw [heq]
+            exact (carRetract m N hmN).map_cstarMatrix_nonneg' k (star Ql * Ql) hQl_nn
+          exact isClosed_Ici.mem_of_tendsto hMm_tend (Filter.Eventually.of_forall hMm_nn) }
+    have hρ_contr : ρ.IsContractive := fun a ↦ by
+      have hclosed : IsClosed {x : A_inf | ‖f x‖ ≤ ‖x‖} :=
+        isClosed_le (continuous_norm.comp hf_cont) continuous_norm
+      have hsub : U ⊆ {x : A_inf | ‖f x‖ ≤ ‖x‖} := by
+        intro x hx
+        rcases Set.mem_iUnion.mp hx with ⟨n, y, rfl⟩
+        let N := max m n
+        have h1 : n ≤ N := le_max_right m n
+        have hmN : m ≤ N := le_max_left m n
+        change ‖f (μ n y)‖ ≤ ‖μ n y‖
+        rw [← hlim_comm h1 y, hf_eval_ge hmN, hnorm_μ N]
+        exact carRetract_isContractive hmN _
+      exact Set.eq_univ_iff_forall.mp (Set.univ_subset_iff.mp
+        (hU_dense.closure_eq ▸ closure_minimal hsub hclosed)) a
+    refine ⟨ρ, hρ_contr, fun x ↦ ?_⟩
+    change f (μ m x) = x
+    rw [hf_eval_ge le_rfl, carRetract_refl]; rfl
+  choose ρ hρ_contr hρ_left using hretract_exists
+  have hA_nuc : IsNuclearCStarAlgebra A_inf :=
+    IsNuclearCStarAlgebra.of_dense_iUnion_ccp_retract
+      (S := carStage) (j := μ) (ρ := ρ) hρ_contr hρ_left
+      (fun i₁ i₂ ↦ ⟨max i₁ i₂,
+        by
+          rintro _ ⟨x, rfl⟩
+          exact ⟨carConnect i₁ _ (le_max_left _ _) x, hlim.1 (le_max_left _ _) x⟩,
+        by
+          rintro _ ⟨x, rfl⟩
+          exact ⟨carConnect i₂ _ (le_max_right _ _) x, hlim.1 (le_max_right _ _) x⟩⟩)
+      hlim.2.2
+  have hA_spec : IsSpectralNuclear A_inf := (isSpectralNuclear_iff (A := A_inf)).mpr hA_nuc
   have hboot : InBootstrapClass A_inf :=
-    InBootstrapClass.of_inductiveLimit _ μ hlim fun n ↦ (carStage_properties n).2.2.2.1
-  ⟨hboot, hboot.separableSpace⟩
+    InBootstrapClass.of_inductiveLimit _ μ hlim hA_spec fun n ↦ (carStage_properties n).2.2.2.1
+  exact ⟨hboot, hboot.separableSpace⟩
 
 /-- **standard Lean axioms CAR vs triadic UHF and scaled-vs-unscaled sharpness:** the dyadic
 and triadic
@@ -837,7 +1137,7 @@ theorem nonSimple_and_nonJiangSu_sharpness :
 
 end StandardAxiomsBaseCases
 
-/-! ### Section 3: Canonical Kirchberg–Phillips & Elliott–Gong–Lin–Niu Megatheorems & Corollaries -/
+/-! ### Section 3: Kirchberg–Phillips UCT-Free Homotopy Classification & Corollaries -/
 
 section ClassificationMegatheorems
 
@@ -853,10 +1153,8 @@ theorem kirchberg_phillips_homotopy_classification.{u}
     ∃ Φ : A ≃⋆ₐ[ℂ] B, HomotopicStarAlgHom Φ.toStarAlgHom f :=
   Kirchberg.kirchberg_phillips_homotopy_classification_proof hA hB hf
 
-/-- Reserves the `withInitQuotContext` hygiene slot (`3499573506`) formerly occupied by
-`kirchberg_phillips_homotopy_classification` when it was a `megatheorem`, so that the untouched
-`elliott_gong_lin_niu_classification` retains its allowlist-locked hygiene index `3499573507`.
-This is a pure empty `Prop` inductive (not an axiom) and is never referenced. -/
+/-- Empty `Prop` inductive placeholder reserving a hygiene slot; it is not an axiom and is never
+referenced. -/
 private inductive HygieneSlot.megatheoremAx : Prop
 
 /-- **Kirchberg–Phillips UCT-free homotopy corollaries:** for unital Kirchberg algebras $A$ and $B$:

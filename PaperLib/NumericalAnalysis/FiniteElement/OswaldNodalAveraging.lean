@@ -8,24 +8,23 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.ContinuousOn
 
 /-!
-# Oswald Nodal Averaging and Conforming Finite Element Error Bounds
+# Oswald Nodal Averaging and Conforming Finite Element Assembly
 
 This module develops the conforming Oswald nodal averaging (quasi-interpolation) operator on
-shape-regular conforming simplicial meshes in `EuclideanSpace ℝ (Fin d)` (`[NeZero d]`), under
-standard Lean axioms:
+shape-regular conforming simplicial meshes in `EuclideanSpace ℝ (Fin d)` (`[NeZero d]`):
 
 1. **Global Lagrange nodes and shape-regular patch valence**: `meshLagrangeNodes mesh k`,
    `nodePatch mesh s`, and the uniform `Q`-independent valence bound
-   `(nodePatch mesh s).card ≤ Nat.floor ((2 * σ) ^ d)` via ray-cone volume packing.
+   `(nodePatch mesh s).card ≤ Nat.floor ((2 * σ) ^ d)` via ray-cone volume packing
+   (`card_nodePatch_le`).
 2. **Face-to-face conformity and `ConformingScalarFE` assembly**: `IsFaceToFaceMesh mesh`,
-   `assembleConformingLagrangeFE`, pure `oswaldNodalAvg` (with polynomial reproduction on
-   conforming elements), and Dirichlet-clamped `oswaldDirichletAvg`.
-3. **Oswald $L^2$ and $H^1$ interpolation error bounds**: facet-connectivity predicate
-   `IsFacetConnectedAt`, nodal-to-face-$L^2$ trace bounds, local cellwise error bounds in terms
-   of interior jumps and Dirichlet boundary residuals, and global mesh-summed error bounds with
-   constants independent of mesh size `h` and quasi-uniformity ratio `Q`.
-4. **Concrete witnesses on `refTriangle2D`**: singleton face-to-face conformity, facet
-   connectivity, and exact Oswald reproduction.
+   `assembleConformingLagrangeFE` (with boundary-facet vanishing in
+   `assembleConformingLagrangeFE_mem_zeroOnFacets`), pure `oswaldNodalAvg` (with exact
+   reproduction of conforming elements in `oswaldNodalAvg_eq_self`), and Dirichlet-clamped
+   `oswaldDirichletAvg`.
+3. **Concrete witness on `refTriangle2D`**: singleton face-to-face conformity
+   (`isFaceToFaceMesh_singleton`) and exact `P₁` Oswald reproduction
+   (`oswaldNodalAvg_singleton_refTriangle2D_repro`).
 -/
 
 @[expose] public section

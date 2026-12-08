@@ -181,14 +181,16 @@ private lemma consVec_comp_const (x y : X) :
   · rw [consVec_zero, pairVec_zero]
   · rw [consVec_succ, pairVec_succ]
 
-private lemma IsGMetric.consVec_le_sum_pair {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
+private lemma IsGMetric.consVec_le_mul_sum_pair {g : (Fin (l + 1) → X) → ℝ} (hg : IsGMetric l g)
     (x : X) (v : Fin l → X) :
-    g (consVec x v) ≤ ∑ j : Fin l, g (pairVec l x (v j)) := by
+    g (consVec x v) ≤ (l : ℝ) * ∑ j : Fin l, g (pairVec l x (v j)) := by
   have hsum := hg.le_sum_pair (consVec x v) x
   rw [Fin.sum_univ_succ, consVec_zero, hg.self x, zero_add] at hsum
-  refine hsum.trans_eq ?_
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [consVec_succ, hg.pair_comm]
+  refine hsum.trans ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  rw [consVec_succ]
+  exact hg.pair_swap_le_mul x (v j)
 
 /-- In an order-$l$ $g$-metric space, sequential convergence to `x` is equivalent to
 `g (pairVec l x (xseq n)) → 0`. -/
@@ -204,32 +206,44 @@ theorem IsGMetric.convergesTo_iff_tendsto_pair {g : (Fin (l + 1) → X) → ℝ}
     exact hN (fun _ ↦ n) fun _ ↦ hn
   · intro h ε hε
     have hl_pos : (0 : ℝ) < (l : ℝ) := by exact_mod_cast hg.one_le
-    have hδ : 0 < ε / (l : ℝ) := div_pos hε hl_pos
-    rcases h (ε / (l : ℝ)) hδ with ⟨N, hN⟩
+    have hδ : 0 < ε / ((l : ℝ) * (l : ℝ)) := div_pos hε (mul_pos hl_pos hl_pos)
+    rcases h (ε / ((l : ℝ) * (l : ℝ))) hδ with ⟨N, hN⟩
     refine ⟨N, fun f hf ↦ ?_⟩
-    have hle : g (consVec x (xseq ∘ f)) ≤ ∑ j : Fin l, g (pairVec l x (xseq (f j))) :=
-      hg.consVec_le_sum_pair x (xseq ∘ f)
+    have hle : g (consVec x (xseq ∘ f)) ≤
+        (l : ℝ) * ∑ j : Fin l, g (pairVec l x (xseq (f j))) :=
+      hg.consVec_le_mul_sum_pair x (xseq ∘ f)
     have hterm : ∀ j ∈ (Finset.univ : Finset (Fin l)),
-        g (pairVec l x (xseq (f j))) < ε / (l : ℝ) := by
+        g (pairVec l x (xseq (f j))) < ε / ((l : ℝ) * (l : ℝ)) := by
       intro j _
       have hdist := hN (f j) (hf j)
       rwa [Real.dist_eq, sub_zero, abs_of_nonneg (hg.nonneg _)] at hdist
     have hne : (Finset.univ : Finset (Fin l)).Nonempty :=
       ⟨⟨0, hg.one_le⟩, Finset.mem_univ _⟩
     have hsum_lt : ∑ j : Fin l, g (pairVec l x (xseq (f j))) <
-        ∑ _ : Fin l, ε / (l : ℝ) := Finset.sum_lt_sum_of_nonempty hne hterm
-    have hsum_eq : (∑ _ : Fin l, ε / (l : ℝ)) = ε := by
+        ∑ _ : Fin l, ε / ((l : ℝ) * (l : ℝ)) := Finset.sum_lt_sum_of_nonempty hne hterm
+    have hmul_lt : (l : ℝ) * ∑ j : Fin l, g (pairVec l x (xseq (f j))) <
+        (l : ℝ) * ∑ _ : Fin l, ε / ((l : ℝ) * (l : ℝ)) :=
+      mul_lt_mul_of_pos_left hsum_lt hl_pos
+    have hsum_eq : (l : ℝ) * (∑ _ : Fin l, ε / ((l : ℝ) * (l : ℝ))) = ε := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      exact mul_div_cancel₀ ε hl_pos.ne'
-    exact hle.trans_lt (hsum_lt.trans_eq hsum_eq)
+      field_simp
+    exact hle.trans_lt (hmul_lt.trans_eq hsum_eq)
 
 /-- In an order-$l$ $g$-metric space, sequential convergence to `x` is equivalent to
 `inducedDist g x (xseq n) → 0`. -/
 theorem IsGMetric.convergesTo_iff_tendsto_inducedDist {g : (Fin (l + 1) → X) → ℝ}
     (hg : IsGMetric l g) {xseq : ℕ → X} {x : X} :
     ConvergesTo g xseq x ↔ Tendsto (fun n ↦ inducedDist g x (xseq n)) atTop (𝓝 0) := by
-  simp only [inducedDist_apply]
-  exact hg.convergesTo_iff_tendsto_pair
+  rw [hg.convergesTo_iff_tendsto_pair]
+  constructor
+  · intro h
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using h.const_mul (l : ℝ))
+      (fun n ↦ hg.inducedDist_nonneg x (xseq n))
+      (fun n ↦ hg.inducedDist_le_mul_pair x (xseq n))
+  · intro h
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
+      (fun n ↦ hg.nonneg _) (fun n ↦ pair_le_inducedDist g x (xseq n))
 
 /-- In an order-$l$ $g$-metric space, `IsCauchySeq g xseq` is equivalent to the two-point Cauchy
 criterion for `g (pairVec l (xseq m) (xseq n))`. -/
@@ -289,20 +303,19 @@ theorem IsGMetric.convergesTo_unique {g : (Fin (l + 1) → X) → ℝ} (hg : IsG
     x = y := by
   have htx := hg.convergesTo_iff_tendsto_pair.mp hx
   have hty := hg.convergesTo_iff_tendsto_pair.mp hy
-  have hadd : Tendsto (fun n ↦ g (pairVec l x (xseq n)) + g (pairVec l y (xseq n)))
+  have hadd : Tendsto (fun n ↦ g (pairVec l x (xseq n)) + (l : ℝ) * g (pairVec l y (xseq n)))
       atTop (𝓝 0) := by
-    simpa only [add_zero] using htx.add hty
+    simpa only [mul_zero, add_zero] using htx.add (hty.const_mul (l : ℝ))
   have hle : g (pairVec l x y) ≤ 0 := by
     refine le_of_tendsto_of_tendsto tendsto_const_nhds hadd (Eventually.of_forall fun n ↦ ?_)
     calc
       g (pairVec l x y) ≤ g (pairVec l x (xseq n)) + g (pairVec l (xseq n) y) :=
         hg.pair_triangle x y (xseq n)
-      _ = g (pairVec l x (xseq n)) + g (pairVec l y (xseq n)) := by
-        rw [hg.pair_comm (xseq n) y]
-  have h0 : inducedDist g x y = 0 := by
-    rw [inducedDist_apply]
-    exact le_antisymm hle (hg.nonneg _)
-  exact hg.inducedDist_eq_zero.mp h0
+      _ ≤ g (pairVec l x (xseq n)) + (l : ℝ) * g (pairVec l y (xseq n)) :=
+        add_le_add_right (hg.pair_swap_le_mul y (xseq n)) _
+  have hp0 : g (pairVec l x y) = 0 := le_antisymm hle (hg.nonneg _)
+  have h01 := hg.eq_zero_iff.mp hp0 0 ⟨1, Nat.succ_le_succ hg.one_le⟩
+  simpa [pairVec] using h01
 
 /-- Reindexing a convergent sequence along any `φ : ℕ → ℕ` tending to `Filter.atTop` preserves
 convergence in an order-$l$ $g$-metric space. -/
@@ -324,21 +337,28 @@ theorem IsGMetric.isCauchySeq_of_convergesTo {g : (Fin (l + 1) → X) → ℝ} (
   rw [hg.isCauchySeq_iff_pair]
   have htx := Metric.tendsto_atTop.mp (hg.convergesTo_iff_tendsto_pair.mp hx)
   intro ε hε
-  rcases htx (ε / 2) (half_pos hε) with ⟨N, hN⟩
-  refine ⟨N, fun m n hm hn ↦ ?_⟩
-  have hm_lt : g (pairVec l x (xseq m)) < ε / 2 := by
-    have hd := hN m hm
+  have hl_pos : (0 : ℝ) < (l : ℝ) := by exact_mod_cast hg.one_le
+  have hδ : 0 < ε / (2 * (l : ℝ)) := div_pos hε (by positivity)
+  rcases htx (ε / (2 * (l : ℝ))) hδ with ⟨N₁, hN₁⟩
+  rcases htx (ε / 2) (half_pos hε) with ⟨N₂, hN₂⟩
+  refine ⟨max N₁ N₂, fun m n hm hn ↦ ?_⟩
+  have hm_lt : g (pairVec l x (xseq m)) < ε / (2 * (l : ℝ)) := by
+    have hd := hN₁ m ((le_max_left _ _).trans hm)
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg (hg.nonneg _)] at hd
   have hn_lt : g (pairVec l x (xseq n)) < ε / 2 := by
-    have hd := hN n hn
+    have hd := hN₂ n ((le_max_right _ _).trans hn)
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg (hg.nonneg _)] at hd
+  have hm_mul : (l : ℝ) * g (pairVec l x (xseq m)) < ε / 2 := by
+    have hlt := mul_lt_mul_of_pos_left hm_lt hl_pos
+    have heq : (l : ℝ) * (ε / (2 * (l : ℝ))) = ε / 2 := by field_simp
+    rwa [heq] at hlt
   calc
     g (pairVec l (xseq m) (xseq n))
         ≤ g (pairVec l (xseq m) x) + g (pairVec l x (xseq n)) :=
           hg.pair_triangle (xseq m) (xseq n) x
-    _ = g (pairVec l x (xseq m)) + g (pairVec l x (xseq n)) := by
-          rw [hg.pair_comm (xseq m) x]
-    _ < ε / 2 + ε / 2 := add_lt_add hm_lt hn_lt
+    _ ≤ (l : ℝ) * g (pairVec l x (xseq m)) + g (pairVec l x (xseq n)) :=
+          add_le_add_left (hg.pair_swap_le_mul x (xseq m)) _
+    _ < ε / 2 + ε / 2 := add_lt_add hm_mul hn_lt
     _ = ε := add_halves ε
 
 /-- Every constant sequence in an order-$l$ $g$-metric space is Cauchy. -/
@@ -369,9 +389,16 @@ theorem IsGMetric.isCauchySeq_iff_cauchySeq_toMetricSpace {g : (Fin (l + 1) → 
       @CauchySeq X ℕ hg.toMetricSpace.toUniformSpace _ xseq := by
   let inst : MetricSpace X := hg.toMetricSpace
   rw [hg.isCauchySeq_iff_pair, Metric.cauchySeq_iff]
-  simp only [← inducedDist_apply, ← hg.toMetricSpace_dist]
-  exact ⟨fun h ε hε ↦ let ⟨N, hN⟩ := h ε hε; ⟨N, fun m hm n hn ↦ hN m n hm hn⟩,
-    fun h ε hε ↦ let ⟨N, hN⟩ := h ε hε; ⟨N, fun m n hm hn ↦ hN m hm n hn⟩⟩
+  simp only [hg.toMetricSpace_dist]
+  constructor
+  · intro h ε hε
+    rcases h ε hε with ⟨N, hN⟩
+    refine ⟨N, fun m hm n hn ↦ ?_⟩
+    rw [inducedDist_apply]
+    exact max_lt (hN m n hm hn) (hN n m hn hm)
+  · intro h ε hε
+    rcases h ε hε with ⟨N, hN⟩
+    exact ⟨N, fun m n hm hn ↦ (pair_le_inducedDist g _ _).trans_lt (hN m hm n hn)⟩
 
 /-- An order-$l$ $g$-metric space is complete if and only if its induced `MetricSpace`
 (`PaperLib.GMetric.IsGMetric.toMetricSpace`) is complete. -/

@@ -317,20 +317,16 @@ theorem degree_wronskian_add_choose_le {K : Type*} [Field K] {n : ℕ} (f : Fin 
   rw [Derivation.wronskian_def, Matrix.det_apply]
   refine degree_sum_add_le Finset.univ _ ((n.choose 2 : ℕ) : WithBot ℕ)
     (∑ j : Fin n, (f j).degree) fun σ _ ↦ ?_
+  let W := PaperLib.Derivation.wronskianMatrix (Polynomial.derivative' : Derivation K K[X] K[X]) f
   have hsign :
-      (Equiv.Perm.sign σ •
-        ∏ i : Fin n,
-          (Polynomial.derivative' : Derivation K K[X] K[X]).wronskianMatrix f (σ i) i).degree ≤
-      (∏ i : Fin n,
-        (Polynomial.derivative' : Derivation K K[X] K[X]).wronskianMatrix f (σ i) i).degree := by
+      (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree ≤
+      (∏ i : Fin n, W (σ i) i).degree := by
     rw [Units.smul_def, zsmul_eq_mul]
     have h0 : ((Equiv.Perm.sign σ : ℤ) : K[X]).degree ≤ 0 := Polynomial.degree_intCast_le _
     refine (Polynomial.degree_mul_le _ _).trans ?_
-    simpa using add_le_add h0
-      (le_refl (∏ i : Fin n,
-        (Polynomial.derivative' : Derivation K K[X] K[X]).wronskianMatrix f (σ i) i).degree)
+    simpa using add_le_add h0 (le_refl (∏ i : Fin n, W (σ i) i).degree)
   refine (add_le_add hsign le_rfl).trans ?_
-  simp only [Derivation.wronskianMatrix_apply, iterate_derivative'_eq]
+  simp only [W, Derivation.wronskianMatrix_apply, iterate_derivative'_eq]
   have hchoose : ((n.choose 2 : ℕ) : WithBot ℕ) = ∑ i : Fin n, ((σ i).1 : WithBot ℕ) := by
     have hnat : n.choose 2 = ∑ i : Fin n, (σ i).1 := by
       rw [Equiv.sum_comp σ (fun k : Fin n ↦ k.1), Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n,
@@ -352,13 +348,14 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
     (D : Derivation R A A) {n : ℕ} (f : Fin n → A) (k : Fin n) (u v : A) :
     D.wronskian (Function.update f k (u + v)) =
       D.wronskian (Function.update f k u) + D.wronskian (Function.update f k v) := by
+  open PaperLib.Derivation in
   rw [← D.det_wronskianMatrix, ← D.det_wronskianMatrix, ← D.det_wronskianMatrix,
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k (u + v))),
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k u)),
-    ← Matrix.det_transpose (D.wronskianMatrix (Function.update f k v))]
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k (u + v))),
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k u)),
+    ← Matrix.det_transpose (wronskianMatrix D (Function.update f k v))]
   have hrow :
-      (D.wronskianMatrix (Function.update f k (u + v)))ᵀ =
-        (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k (u + v)))ᵀ =
+        (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
           ((fun i : Fin n ↦ (D : A → A)^[i.1] u) + (fun i : Fin n ↦ (D : A → A)^[i.1] v)) := by
     ext j i
     by_cases hj : j = k
@@ -366,18 +363,18 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
       simp
     · simp [Matrix.updateRow_ne hj, Function.update_of_ne hj]
   have hrowu :
-      (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
         (fun i : Fin n ↦ (D : A → A)^[i.1] u) =
-      (D.wronskianMatrix (Function.update f k u))ᵀ := by
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ := by
     ext j i
     by_cases hj : j = k
     · subst hj
       simp
     · simp [Matrix.updateRow_ne hj]
   have hrowv :
-      (D.wronskianMatrix (Function.update f k u))ᵀ.updateRow k
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
         (fun i : Fin n ↦ (D : A → A)^[i.1] v) =
-      (D.wronskianMatrix (Function.update f k v))ᵀ := by
+      (PaperLib.Derivation.wronskianMatrix D (Function.update f k v))ᵀ := by
     ext j i
     by_cases hj : j = k
     · subst hj

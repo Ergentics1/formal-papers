@@ -22,6 +22,8 @@ The proof combines:
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 section MinimalPendantExtDeg
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -91,7 +93,7 @@ private lemma exists_isOnePendant_extDeg_of_not_threeConn {G : SimpleGraph V} [D
       rw [← Finset.card_map f, hmap]
     have hpv : p ≠ v := fun h ↦ hvB (h ▸ hpB)
     have hqv : q ≠ v := fun h ↦ hvB (h ▸ hqB)
-    have hsep1 : (G.oneReduce v x y).IsTwoSep (liftV A) (liftV B) ⟨p, hpv⟩ ⟨q, hqv⟩ := by
+    have hsep1 : IsTwoSep (G.oneReduce v x y) (liftV A) (liftV B) ⟨p, hpv⟩ ⟨q, hqv⟩ := by
       refine ⟨?_, ?_, fun h ↦ hpq (congrArg Subtype.val h), ?_, ?_, ?_⟩
       · ext r; simp only [liftV, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
           iff_true]
@@ -258,7 +260,7 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
       exact hsep₀.2.2.2.2.2 q' hqC hqD p' hpD (fun h ↦ hneither.1 h hqC) hpq_adj.symm
   obtain ⟨C', D', a', b', hsep, hpC', hqC'⟩ :
       ∃ C' D' : Finset ↥(B : Set V), ∃ a' b' : ↥(B : Set V),
-        ((G.addEdge p q).induce (B : Set V)).IsTwoSep C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
+        IsTwoSep ((G.addEdge p q).induce (B : Set V)) C' D' a' b' ∧ p' ∈ C' ∧ q' ∈ C' := by
     rcases hor with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨C₀', D₀', a₀', b₀', hsep₀, h1, h2⟩
     · exact ⟨D₀', C₀', a₀', b₀', hsep₀.symm, h1, h2⟩
@@ -335,7 +337,7 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
       w' hw' (fun h ↦ hwC (Finset.mem_map.mpr ⟨w', h, rfl⟩)) (Or.inl hadj)
   have hz_in_Dsdiff : z ∈ D \ {a, b} := by
     by_contra hz_not
-    have hGsep : G.IsTwoSep (Dᶜ ∪ {a, b}) D a b := by
+    have hGsep : IsTwoSep G (Dᶜ ∪ {a, b}) D a b := by
       refine ⟨?_, ?_, hab, ?_, by omega, ?_⟩
       · ext u; simp only [Finset.mem_union, Finset.mem_compl, Finset.mem_univ, iff_true]
         by_cases hu : u ∈ D
@@ -493,7 +495,7 @@ private lemma exists_minimal_threeConn_extDeg {G : SimpleGraph V} [DecidableRel 
         have hle := Finset.card_le_card hsub
         rw [Finset.card_map] at hle
         exact hc2.trans hle
-  have hsep_swap : ((G.addEdge p q).induce (B : Set V)).IsTwoSep C' D' b' a' :=
+  have hsep_swap : IsTwoSep ((G.addEdge p q).induce (B : Set V)) C' D' b' a' :=
     ⟨hsep.1, by rw [hsep.2.1, Finset.pair_comm], hsep.2.2.1.symm, hsep.2.2.2.1,
       hsep.2.2.2.2.1, hsep.2.2.2.2.2⟩
   have hda2 := hext_ab a' (hGB.two_le_card_nbrs_sdiff hsep)

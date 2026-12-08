@@ -47,17 +47,22 @@ public def hasMegatheoremTag (env : Environment) (declName : Name) : Bool :=
 public def hasMegatheoremCorollaryTag (env : Environment) (declName : Name) : Bool :=
   megatheoremCorollaryAttr.hasTag env declName
 
-/-- Canonical module declaring the classical Riemann Hypothesis megatheorem. -/
-public def zetaRhMegatheoremModule : Name :=
-  `PaperLib.NumberTheory.LFunctions.RiemannHypothesis
+/-- Attributes forbidden on `megatheorem` declarations to prevent silent megatheorem contagion
+via global automation (`simp`, `sr_*`, `grind`, `aesop`, `ext`, `fun_prop`, `measurability`,
+`continuity`, `positivity`, `gcongr`, `norm_cast`, `push_cast`, `csimp`, `mono`, instances). -/
+public def forbiddenMegatheoremAttrs : List Name :=
+  [ `simp, `grind, `aesop, `instance,
+    `ext, `fun_prop, `measurability, `continuity, `positivity,
+    `gcongr, `norm_cast, `push_cast, `csimp, `mono,
+    `sr_algebra, `sr_number_theory, `sr_analysis, `sr_combinatorics,
+    `sr_geometry, `sr_probability, `sr_logic, `sr_tcs, `sr_special_fn ]
 
-/-- Canonical module declaring the Dirichlet Generalized Riemann Hypothesis megatheorem. -/
-public def dirichletGrhMegatheoremModule : Name :=
-  `PaperLib.NumberTheory.LFunctions.GeneralizedRiemannHypothesis
-
-/-- Returns `true` when `mod` is one of the two canonical RH / Dirichlet-GRH modules. -/
-public def isConjectureAxiomModule (mod : Name) : Bool :=
-  mod == zetaRhMegatheoremModule || mod == dirichletGrhMegatheoremModule
+/-- Returns `true` when attribute `attrName` is forbidden on `megatheorem` declarations. -/
+public def isForbiddenMegatheoremAttr (attrName : Name) : Bool :=
+  forbiddenMegatheoremAttrs.contains attrName ||
+    attrName.getRoot == `grind ||
+    attrName.getRoot == `aesop ||
+    attrName.toString.startsWith "sr_"
 
 /-- Returns the owning module `Name` for `declName` in `env`. -/
 public def declOwningModule (env : Environment) (declName : Name) : Name :=
@@ -71,11 +76,24 @@ public def isAllowedMegatheoremModule (mod : Name) : Bool :=
     mod != `PaperLib &&
     !(`PaperLib.Meta).isPrefixOf mod
 
+private def isDigitsOnly (s : String) : Bool :=
+  !s.isEmpty && s.all Char.isDigit
+
+private def isCompilerEqOrSplitter (s : String) : Bool :=
+  s == "eq_def" || s == "eq_unfold" || s == "eq_spec" || s == "congr_simp" || s == "splitter" ||
+    (s.startsWith "eq_" && isDigitsOnly (s.drop 3).toString)
+
 private def isCompilerAuxSegment (s : String) : Bool :=
-  s.startsWith "_" || s.startsWith "eq_" || s.startsWith "match_" || s.startsWith "proof_"
+  s.startsWith "_" || isCompilerEqOrSplitter s ||
+    (s.startsWith "match_" && isDigitsOnly (s.drop 6).toString) ||
+    (s.startsWith "proof_" && isDigitsOnly (s.drop 6).toString)
+
+private def isCompilerAuxDeclName (n : Name) : Bool :=
+  n.isInternalDetail || match n with
+    | .str _ s => isCompilerEqOrSplitter s
+    | _ => false
 
 private partial def stripCompilerAuxParent (n : Name) : Option Name :=
-  let base := (privateToUserName? n).getD n
   let rec go (cur : Name) (stripped : Bool) : Option Name :=
     match cur with
     | .str p s =>
@@ -87,19 +105,23 @@ private partial def stripCompilerAuxParent (n : Name) : Option Name :=
         none
     | .num p _ => go p true
     | .anonymous => none
-  go base false
+  go n false
 
 /-- Returns `true` when `declName` (or its same-module parent declaration if
-`declName` is a compiler-synthesized proof/match auxiliary) carries
-`@[megatheorem]` or `@[megatheorem_corollary]`. -/
+`declName` is a compiler-synthesized proof/match/equational auxiliary without explicit
+source ranges) carries `@[megatheorem]` or `@[megatheorem_corollary]`. -/
 public def hasMegatheoremAllowance (env : Environment) (declName : Name) : Bool :=
-  if hasMegatheoremTag env declName || hasMegatheoremCorollaryTag env declName then
+  let privEnv := env.setExporting false
+  let allowed (d : Name) : Bool := hasMegatheoremTag privEnv d || hasMegatheoremCorollaryTag privEnv d
+  let sameModAllowed (p : Name) : Bool :=
+    privEnv.getModuleIdxFor? p == privEnv.getModuleIdxFor? declName && allowed p
+  if allowed declName then
     true
+  else if (declRangeExt.find? privEnv declName).isSome || !isCompilerAuxDeclName declName then
+    false
   else
     match stripCompilerAuxParent declName with
-    | some parent =>
-      env.getModuleIdxFor? parent == env.getModuleIdxFor? declName &&
-        (hasMegatheoremTag env parent || hasMegatheoremCorollaryTag env parent)
+    | some parent => sameModAllowed parent || (privateToUserName? parent).any sameModAllowed
     | none => false
 
 /-- Pure kernel-environment check resolving a private `<thm>.megatheoremAx` axiom
@@ -143,32 +165,46 @@ elab doc?:(docComment)? attrs?:(Parser.Term.attributes)? ("public ")?
     | `(Parser.Command.declId| $_:ident $[.{$us,*}]?) =>
       `(Parser.Command.declId| $axIdent $[.{$us,*}]?)
     | _ => throwUnsupportedSyntax
-  elabCommand (← `(command| $[$doc?]? private axiom $axDeclId $sig))
-  let currNs ← getCurrNamespace
-  let env ← getEnv
-  let privAxName := mkPrivateName env (currNs ++ axShort)
-  let some (.axiomInfo axVal) := env.find? privAxName
-    | throwError m!"internal error: failed to locate private axiom `{privAxName}`"
-  let thmName := currNs ++ rawId
-  liftCoreM do
-    let propOk ← MetaM.run' (isProp axVal.type)
-    unless propOk do
-      throwErrorAt sig m!"megatheorem `{thmName}` must have a `Prop` target type, got `{axVal.type}`"
-    addDecl <| .thmDecl {
-      name := thmName
-      levelParams := axVal.levelParams
-      type := axVal.type
-      value := mkConst privAxName (axVal.levelParams.map mkLevelParam)
-    }
-    megatheoremAttr.setTag thmName
-  addDeclarationRangesFromSyntax thmName (← getRef) id
-  liftTermElabM do
-    addDocString' thmName id doc?
-    if let some attrs := attrs? then
-      let attrInsts ← elabDeclAttrs attrs
-      for inst in attrInsts do
-        if inst.name == `simp then
-          throwErrorAt attrs m!"`@[simp]` is forbidden on `megatheorem {thmName}` to prevent silent megatheorem contagion."
-      Term.applyAttributes thmName attrInsts
+  let numErrors0 := (← get).messages.toList.countP (·.severity == .error)
+  try
+    elabCommand (← `(command| $[$doc?]? private axiom $axDeclId $sig))
+    if (← get).messages.toList.countP (·.severity == .error) > numErrors0 then
+      setEnv env0
+      return
+    let currNs ← getCurrNamespace
+    let env ← getEnv
+    let privAxName := mkPrivateName env (currNs ++ axShort)
+    let some (.axiomInfo axVal) := env.find? privAxName
+      | throwError m!"internal error: failed to locate private axiom `{privAxName}`"
+    let thmName := currNs ++ rawId
+    liftCoreM do
+      let propOk ← MetaM.run' (isProp axVal.type)
+      unless propOk do
+        throwErrorAt sig
+          m!"megatheorem `{thmName}` must have a `Prop` target type, got `{axVal.type}`"
+      addDecl <| .thmDecl {
+        name := thmName
+        levelParams := axVal.levelParams
+        type := axVal.type
+        value := mkConst privAxName (axVal.levelParams.map mkLevelParam)
+      }
+      megatheoremAttr.setTag thmName
+    addDeclarationRangesFromSyntax thmName (← getRef) id
+    liftTermElabM do
+      addDocString' thmName id doc?
+      if let some attrs := attrs? then
+        let attrInsts ← elabDeclAttrs attrs
+        for inst in attrInsts do
+          if isForbiddenMegatheoremAttr inst.name then
+            throwErrorAt attrs
+              m!"`@[{inst.name}]` is forbidden on `megatheorem {thmName}` to prevent \
+                silent megatheorem contagion."
+        Term.applyAttributes thmName attrInsts
+    if (← get).messages.toList.countP (·.severity == .error) > numErrors0 then
+      setEnv env0
+      return
+  catch e =>
+    setEnv env0
+    throw e
 
 end

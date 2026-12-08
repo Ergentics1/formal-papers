@@ -115,7 +115,7 @@ theorem integral_windowEventCount (μ : Measure Ω) [IsFiniteMeasure μ] {E : �
     (hE : ∀ k ∈ Finset.Ico a b, MeasurableSet (E k)) :
     ∫ ω, windowEventCount E a b ω ∂μ = ∑ k ∈ Finset.Ico a b, μ.real (E k) := by
   simp only [windowEventCount_apply]
-  exact integral_sum_indicator_one μ (Finset.Ico a b) E hE
+  exact PaperLib.ProbabilityTheory.integral_sum_indicator_one μ (Finset.Ico a b) E hE
 
 /-- Bochner integrability of `(windowEventCount E a b ·) ^ 2` on a finite measure space. -/
 theorem integrable_sq_windowEventCount (μ : Measure Ω) [IsFiniteMeasure μ] {E : ℕ → Set Ω}
@@ -175,7 +175,8 @@ private lemma integral_sq_sum_indicator_sub_le {μ : Measure Ω} [IsProbabilityM
   have hint_diff : Integrable (fun ω ↦ W ω ^ 2 - 2 * Φ * W ω) μ := hint_sq.sub hint_lin
   rw [hexpand, integral_add hint_diff (integrable_const (Φ ^ 2)),
     integral_sub hint_sq hint_lin, integral_const_mul, integral_const, probReal_univ, one_smul,
-    integral_sq_sum_indicator_one μ s E hE, integral_sum_indicator_one μ s E hE]
+    integral_sq_sum_indicator_one μ s E hE,
+    PaperLib.ProbabilityTheory.integral_sum_indicator_one μ s E hE]
   have hΦ_sq : Φ ^ 2 = ∑ i ∈ s, ∑ j ∈ s, μ.real (E i) * μ.real (E j) := by
     simp only [Φ, sq, Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
   have hvar_eq :

@@ -21,8 +21,8 @@ relaxation for both decision and search PCSPs.
   `Computability.retractFinRelToBoolList_embedBoolListToFinRel`,
   `Computability.computableInPolyTime_embedBoolListToFinRel`,
   `Computability.computableInPolyTime_retractFinRelToBoolList`,
-  `Computability.IsPromiseNPHard.of_boolRetract_reducible`,
-  `Computability.IsPromiseNPHard.of_finRel_reducible`,
+  `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard.of_boolRetract_reducible`,
+  `PaperLib.Complexity.PromiseCSP.IsPromiseNPHard.of_finRel_reducible`,
   `Computability.inP_threeSATLanguage_of_boolRetract_isPromiseNPHard_of_promiseInP`,
   `Computability.inP_threeSATLanguage_of_finRel_isPromiseNPHard_of_promiseInP`.
 - **Decision & search PCSPs and homomorphic relaxation**: `Computability.pcspYes`,
@@ -99,6 +99,12 @@ theorem computableInPolyTime_retractFinRelToBoolList {r : ℕ} (hr : 1 ≤ r) :
   simp only [List.length_map, List.length_range] at hm
   simp [retractFinRelToBoolList, List.getElem?_eq_getElem hm]
 
+end Computability
+
+namespace PaperLib.Complexity.PromiseCSP
+
+open Computability
+
 /-- Upward transfer of `IsPromiseNPHard` between `FinRelInstance r₁` (`1 ≤ r₁`) and any target
 carrier `(β, eb)` encoded over `List Bool` admitting a polynomial-time left inverse `decodeB`. -/
 theorem IsPromiseNPHard.of_boolRetract_reducible {r₁ : ℕ} (hr₁ : 1 ≤ r₁)
@@ -130,6 +136,10 @@ theorem IsPromiseNPHard.of_finRel_reducible {r₁ r₂ : ℕ} (hr₁ : 1 ≤ r�
   h₁.of_boolRetract_reducible hr₁ hred (decodeFinRelInstance r₂)
     (computableInPolyTime_decodeFinRelInstance r₂)
     (decodeFinRelInstance_encodeFinRelInstance hr₂)
+
+end PaperLib.Complexity.PromiseCSP
+
+namespace Computability
 
 private def decodeThreeSATFromBoolList (bs : List Bool) : ThreeSATInstance :=
   let V := nthUnaryToken bs 0
@@ -333,12 +343,13 @@ private lemma computableInPolyTime_decodeThreeSATFromBoolList :
   · simp [h, encodeThreeSAT_def, List.flatMap_map, List.append_assoc]
   · simp [h, encodeThreeSAT_def]
 
-/-- If `(yes, no)` over `(α, ea)` (`ea : α → List Bool`) is both `IsPromiseNPHard` and `PromiseInP`
-and `List Bool` embeds as a polynomial-time retract into `(α, ea)`, then `threeSATLanguage` lies in
-`InP encodeThreeSAT`. -/
+/-- If `(yes, no)` over `(α, ea)` (`ea : α → List Bool`) is both
+`PaperLib.Complexity.PromiseCSP.IsPromiseNPHard` and `PromiseInP` and `List Bool` embeds as a
+polynomial-time retract into `(α, ea)`, then `threeSATLanguage` lies in `InP encodeThreeSAT`. -/
 theorem inP_threeSATLanguage_of_boolRetract_isPromiseNPHard_of_promiseInP {α : Type}
     {ea : α → List Bool} {yes no : Set α}
-    (hhard : IsPromiseNPHard ea yes no) (hp : PromiseInP ea yes no)
+    (hhard : PaperLib.Complexity.PromiseCSP.IsPromiseNPHard ea yes no)
+    (hp : PromiseInP ea yes no)
     (embed : List Bool → α) (retract : α → List Bool)
     (hembed : ComputableInPolyTime (id : List Bool → List Bool) ea embed)
     (hretract : ComputableInPolyTime ea (id : List Bool → List Bool) retract)
@@ -367,7 +378,7 @@ theorem inP_threeSATLanguage_of_boolRetract_isPromiseNPHard_of_promiseInP {α : 
 `FinRelInstance r` (`1 ≤ r`). -/
 theorem inP_threeSATLanguage_of_finRel_isPromiseNPHard_of_promiseInP {r : ℕ} (hr : 1 ≤ r)
     {yes no : Set (FinRelInstance r)}
-    (hhard : IsPromiseNPHard (encodeFinRelInstance r) yes no)
+    (hhard : PaperLib.Complexity.PromiseCSP.IsPromiseNPHard (encodeFinRelInstance r) yes no)
     (hp : PromiseInP (encodeFinRelInstance r) yes no) :
     InP encodeThreeSAT threeSATLanguage :=
   inP_threeSATLanguage_of_boolRetract_isPromiseNPHard_of_promiseInP hhard hp

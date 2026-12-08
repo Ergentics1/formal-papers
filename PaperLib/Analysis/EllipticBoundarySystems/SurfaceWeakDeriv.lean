@@ -89,15 +89,14 @@ theorem continuousOnClosureMulL_apply_ae (hb : IsBounded (Ω : Set ℝ²)) {g : 
   lpMulBound_apply_ae g ((hg.mono subset_closure).aestronglyMeasurable Ω.isOpen.measurableSet)
     _ _ u
 
-/-- Covariant surface derivative `v_{α|β} = (1/2)(∂_α v_β + ∂_β v_α) - ∑_σ Γ^σ_{αβ} v_σ`
-in `L²(Ω)` for a tangential displacement `v : SobolevH10Vec Ω` on a bounded domain `Ω` where
-`christoffelSecond` is continuous on `closure Ω`. -/
+/-- Covariant surface derivative `v_{α|β} = ∂_β v_α - ∑_σ Γ^σ_{αβ} v_σ` in `L²(Ω)` for a
+tangential displacement `v : SobolevH10Vec Ω` on a bounded domain `Ω` where `christoffelSecond` is
+continuous on `closure Ω`. -/
 def covariantDeriv2D (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
     (hΓ : ∀ σ α β : Fin 2,
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (v : SobolevH10Vec Ω) (α β : Fin 2) : Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) :=
-  (1 / 2 : ℝ) • (w1pPartialDerivL α (v β : W1p volume Ω 2) +
-      w1pPartialDerivL β (v α : W1p volume Ω 2)) -
+  w1pPartialDerivL β (v α : W1p volume Ω 2) -
     ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2))
 
 theorem covariantDeriv2D_def (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
@@ -105,8 +104,7 @@ theorem covariantDeriv2D_def (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → �
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (v : SobolevH10Vec Ω) (α β : Fin 2) :
     covariantDeriv2D hb θ hΓ v α β =
-      (1 / 2 : ℝ) • (w1pPartialDerivL α (v β : W1p volume Ω 2) +
-          w1pPartialDerivL β (v α : W1p volume Ω 2)) -
+      w1pPartialDerivL β (v α : W1p volume Ω 2) -
         ∑ σ : Fin 2, continuousOnClosureMulL hb (hΓ σ α β) (W1p.value (v σ : W1p volume Ω 2)) := by
   unfold covariantDeriv2D; rfl
 
@@ -114,11 +112,9 @@ private def sobolevH10Proj (i : Fin 2) : SobolevH10Vec Ω →L[ℝ] W1p volume �
   (w1p0Submodule volume Ω 2).toSubmodule.subtypeL.comp
     (PiLp.proj 2 (fun _ : Fin 2 ↦ W1p0 volume Ω 2) i)
 
-private def covariantDeriv2DSymPart (α β : Fin 2) :
+private def covariantDeriv2DPartialPart (α β : Fin 2) :
     SobolevH10Vec Ω →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) :=
-  (1 / 2 : ℝ) •
-    ((w1pPartialDerivL α).comp (sobolevH10Proj β) +
-      (w1pPartialDerivL β).comp (sobolevH10Proj α))
+  (w1pPartialDerivL β).comp (sobolevH10Proj α)
 
 private def covariantDeriv2DChristoffelPart (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
     (hΓ : ∀ σ α β : Fin 2,
@@ -132,14 +128,13 @@ def covariantDeriv2DL (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
     (hΓ : ∀ σ α β : Fin 2,
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (α β : Fin 2) : SobolevH10Vec Ω →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) :=
-  covariantDeriv2DSymPart α β - covariantDeriv2DChristoffelPart hb θ hΓ α β
+  covariantDeriv2DPartialPart α β - covariantDeriv2DChristoffelPart hb θ hΓ α β
 
-private lemma covariantDeriv2DSymPart_apply (α β : Fin 2) (v : SobolevH10Vec Ω) :
-    covariantDeriv2DSymPart α β v =
-      (1 / 2 : ℝ) • (w1pPartialDerivL α (v β : W1p volume Ω 2) +
-        w1pPartialDerivL β (v α : W1p volume Ω 2)) := by
-  dsimp only [covariantDeriv2DSymPart, sobolevH10Proj]
-  simp only [smul_apply, add_apply, ContinuousLinearMap.comp_apply,
+private lemma covariantDeriv2DPartialPart_apply (α β : Fin 2) (v : SobolevH10Vec Ω) :
+    covariantDeriv2DPartialPart α β v =
+      w1pPartialDerivL β (v α : W1p volume Ω 2) := by
+  dsimp only [covariantDeriv2DPartialPart, sobolevH10Proj]
+  simp only [ContinuousLinearMap.comp_apply,
     Submodule.coe_subtypeL, Submodule.coe_subtype, PiLp.proj_apply]
 
 private lemma covariantDeriv2DChristoffelPart_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
@@ -158,7 +153,7 @@ theorem covariantDeriv2DL_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² �
       ContinuousOn (fun p ↦ christoffelSecond θ p σ α β) (closure (Ω : Set ℝ²)))
     (α β : Fin 2) (v : SobolevH10Vec Ω) :
     covariantDeriv2DL hb θ hΓ α β v = covariantDeriv2D hb θ hΓ v α β :=
-  congrArg₂ (· - ·) (covariantDeriv2DSymPart_apply α β v)
+  congrArg₂ (· - ·) (covariantDeriv2DPartialPart_apply α β v)
     (covariantDeriv2DChristoffelPart_apply hb θ hΓ α β v)
 
 /-! #### Weak second-order partial derivatives `W^{2,2}_0(Ω) →L[ℝ] W^{1,2}_0(Ω)` -/

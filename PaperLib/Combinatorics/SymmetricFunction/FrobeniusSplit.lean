@@ -499,7 +499,8 @@ theorem frobeniusSplit_comp_omega_of_even {t : ℕ} (ht : 1 ≤ t) (heven : Even
         Nat.mul_div_right _ ht]
     have h2q : (-1 : R) ^ (2 * (q * (k - 1))) = 1 := by rw [pow_mul, neg_one_sq, one_pow]
     rw [ite_eq_left ⟨q, hq⟩, ite_eq_left ⟨q, hq⟩, hdiv, ← antipode_eq_antipodeAlgEquiv,
-      antipode_of_stableHsymm, hexp, pow_add, h2q, mul_one]
+      antipode_of_stableHsymm, hexp, pow_add, h2q, mul_one, Algebra.smul_def, map_pow, map_neg,
+      map_one]
   · rw [ite_eq_right hdvd, ite_eq_right hdvd, map_zero]
 
 private theorem of_stableHsymm_congr {a b : ℕ} (h : a = b) :
@@ -591,18 +592,17 @@ theorem mul_of_stableHsymm_eq_sum_of_stablePsum {k : ℕ} (hk : 1 ≤ k) :
   have hω := congrArg (omega R) he
   rw [map_mul, map_natCast, omega_of_stableEsymm, map_sum] at hω
   refine hω.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-  rw [map_mul, map_mul, map_pow, map_neg, map_one, omega_of_stableEsymm, omega_of_stablePsum,
-    Algebra.smul_def, map_pow, map_neg, map_one]
+  rw [map_mul, map_mul, map_pow, map_neg, map_one, omega_of_stableEsymm, omega_of_stablePsum]
   calc
     (-1 : SymmetricFunction R) ^ j * DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
-        ((-1) ^ (j + 1 - 1) * DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j))) =
-      ((-1 : SymmetricFunction R) ^ j * (-1) ^ j) *
+        ((-1) ^ (j + 1 + 1) * DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j))) =
+      (-1 : SymmetricFunction R) ^ (2 * (j + 1)) *
         (DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
           DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j))) := by
-      rw [Nat.add_sub_cancel]; ring
+      rw [show 2 * (j + 1) = j + (j + 1 + 1) by omega, pow_add]; ring
     _ = DirectSum.of _ (m - j) (stableHsymm R (m - j)) *
           DirectSum.of _ (j + 1) (stablePsum R (Nat.succ_ne_zero j)) := by
-      rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+      rw [pow_mul, neg_one_sq, one_pow, one_mul]
 
 private theorem frobeniusSplit_of_stablePsum_succ {t : ℕ} (ht : 1 ≤ t) (m : ℕ) :
     frobeniusSplit R t (DirectSum.of _ (m + 1) (stablePsum R (Nat.succ_ne_zero m))) =

@@ -17,9 +17,9 @@ import Mathlib.Tactic.Linarith
 # Combinatorial Disc Diagrams over Graphical Presentations
 
 Defines combinatorial disc diagrams `Group.ThetaDiagram` over a folded graphical presentation
-`Group.GraphicalPresentation`, constructs disc diagrams for null-homotopic words via polygon
-bouquets and free-cancellation zipping, and proves termination of interior backtrack folding and
-R3 face-merging to produce reduced disc diagrams.
+`Group.GraphicalPresentation`, establishes basic properties of boundary words, induced relator
+walks, and reducedness predicates, and constructs disc diagrams representing elements of the
+normal closure of the relators via polygon bouquets.
 
 ## Main declarations
 
@@ -28,8 +28,8 @@ R3 face-merging to produce reduced disc diagrams.
   `NoInternalMatch`, `NoSpurs`, `IsReduced`).
 * `Group.ThetaDiagram.singleFace`, `Group.ThetaDiagram.singleEdge`, `Group.ThetaDiagram.wedge`,
   `Group.ThetaDiagram.attachEdge`, `Group.ThetaDiagram.conjugate`: elementary diagram builders.
-* `Group.exists_thetaDiagram_of_evalGroup_eq_one`, `Group.reduce_thetaDiagram`,
-  `Group.exists_reduced_thetaDiagram`: existence and reduction theorems for disc diagrams.
+* `Group.exists_thetaDiagram_of_mem_normalClosure`: every nontrivial element of
+  `Subgroup.normalClosure P.relatorWords` is represented by the boundary word of a disc diagram.
 -/
 
 @[expose] public section

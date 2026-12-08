@@ -3,7 +3,9 @@ module
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ConedOffGraph.Defs
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ConeLinkProjection
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.MetricGraph
+public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.MetricTree
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ProjectionLowerBound
+import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.UltrametricTree
 
 /-!
 # Proof of the Mackay–Sisto Relatively Hyperbolic Blowup Theorem
@@ -13,11 +15,14 @@ $\kappa$, finite generating sets $S \subseteq G$ and $S_{H,k} \subseteq H_k$, an
 $\delta$-Rips hyperbolic, fine coned-off Cayley graph
 $\widehat{\Gamma} = \mathrm{conedOffCayleyGraph}(S, H)$, this module constructs:
 
-1. Singleton-valued Bestvina–Bromberg–Fujiwara projections `msProj` on the unit-edge peripheral
-   metric graphs $X_c = \mathrm{MetricGraph}(\mathrm{mulCayley}(S_{H,c.1}))$ indexed by
-   peripheral cosets $c \in \Sigma_{k : \kappa} G / H_k$, satisfying Behrstock's inequality and
-   finiteness via the Bounded Geodesic Image theorem (`Group.dist_coneProj_le_of_notMem_geodesic`).
-2. Connected projection graph and geodesic BBF blowup `Metric.QuasiTreeOfSpaces` via
+1. Canonical singleton-valued Bestvina–Bromberg–Fujiwara projections `msProj` on the unit-edge
+   peripheral metric graphs $X_c = \mathrm{MetricGraph}(\mathrm{mulCayley}(S_{H,c.1}))$ indexed by
+   peripheral cosets $c \in \Sigma_{k : \kappa} G / H_k$, satisfying Behrstock's inequality,
+   exact strong Behrstock, and finiteness via the Bounded Geodesic Image theorem
+   (`Group.dist_coneProj_le_of_notMem_geodesic`, `Group.mem_geodesic_of_bgi_lt`).
+2. Connected quasi-tree projection graph (via Manning's bottleneck criterion
+   `Metric.IsBBFProjection.exists_bottleneck_walk_projectionGraph` and `Metric.UltrametricTree`)
+   and geodesic BBF blowup `Metric.QuasiTreeOfSpaces` at threshold $5\theta \le K \le L$ via
    `Metric.IsBBFProjection.connected_projectionGraph` and
    `Metric.QuasiTreeOfSpaces.isGeodesicSpace_of_metricGraph`.
 3. A quasi-isometric embedding of $(G, d_S)$ into the $\ell^\infty$-product of the BBF blowup
@@ -31,6 +36,7 @@ $\widehat{\Gamma} = \mathrm{conedOffCayleyGraph}(S, H)$, this module constructs:
 public section
 
 namespace Group
+open PaperLib.GroupTheory
 
 section Helpers
 
@@ -252,6 +258,259 @@ private lemma walk_signedWordDist_le {G : Type*} [Group G] {κ : Type*}
             rw [hcone, List.map_cons, List.sum_cons, hlen_c]
             linarith
 
+private noncomputable def chooseFromSet {α : Type*} (s : Set α) (hs : s.Nonempty) : α :=
+  hs.choose
+
+private lemma chooseFromSet_mem {α : Type*} (s : Set α) (hs : s.Nonempty) :
+    chooseFromSet s hs ∈ s :=
+  hs.choose_spec
+
+private lemma chooseFromSet_congr {α : Type*} {s t : Set α} (hs : s.Nonempty) (ht : t.Nonempty)
+    (h : s = t) : chooseFromSet s hs = chooseFromSet t ht := by
+  subst h; rfl
+
+private lemma exists_isRealTree_isQuasiIsometric_of_bottleneck.{u}
+    {V : Type u} [Nonempty V] {G : SimpleGraph V} (hconn : G.Connected)
+    (hbottle : ∀ x z : V, ∃ α : G.Walk x z,
+      ∀ v ∈ α.support, ∀ w : G.Walk x z, ∃ u ∈ w.support, ∃ p : G.Walk u v, p.length ≤ 2) :
+    ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+      @Metric.IsQuasiIsometric V T hconn.metricSpace.toPseudoMetricSpace
+        instT.toPseudoMetricSpace := by
+  classical
+  let v₀ : V := Classical.arbitrary V
+  let connectedAbove (n : ℕ) (x y : V) : Prop :=
+    ∃ w : G.Walk x y, ∀ v ∈ w.support, n ≤ G.dist v₀ v
+  have hca_zero : ∀ x y : V, connectedAbove 0 x y := fun x y ↦
+    ⟨hconn.geodesicWalk x y, fun _ _ ↦ Nat.zero_le _⟩
+  have hca_symm : ∀ {n : ℕ} {x y : V}, connectedAbove n x y → connectedAbove n y x := by
+    rintro n x y ⟨w, hw⟩
+    refine ⟨w.reverse, fun v hv ↦ hw v ?_⟩
+    rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hv
+  have hca_trans : ∀ {n : ℕ} {x y z : V},
+      connectedAbove n x y → connectedAbove n y z → connectedAbove n x z := by
+    rintro n x y z ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩
+    refine ⟨w₁.append w₂, fun v hv ↦ ?_⟩
+    rw [SimpleGraph.Walk.support_append] at hv
+    rcases List.mem_append.mp hv with h1 | h2
+    · exact hw₁ v h1
+    · exact hw₂ v (List.tail_subset _ h2)
+  have hca_le_left : ∀ {n : ℕ} {x y : V}, connectedAbove n x y → n ≤ G.dist v₀ x := by
+    rintro n x y ⟨w, hw⟩; exact hw x w.start_mem_support
+  have hca_mono : ∀ {m n : ℕ} {x y : V}, m ≤ n → connectedAbove n x y → connectedAbove m x y := by
+    rintro m n x y hmn ⟨w, hw⟩; exact ⟨w, fun v hv ↦ hmn.trans (hw v hv)⟩
+  let overlapNat (x y : V) : ℕ :=
+    Nat.findGreatest (fun n ↦ connectedAbove n x y) (G.dist v₀ x)
+  have hov_le_left : ∀ x y : V, overlapNat x y ≤ G.dist v₀ x := fun x y ↦
+    Nat.findGreatest_le (G.dist v₀ x)
+  have hca_ov : ∀ x y : V, connectedAbove (overlapNat x y) x y := fun x y ↦
+    Nat.findGreatest_spec (P := fun n ↦ connectedAbove n x y) (m := 0)
+      (Nat.zero_le _) (hca_zero x y)
+  have hle_ov : ∀ {n : ℕ} {x y : V}, connectedAbove n x y → n ≤ overlapNat x y := fun h ↦
+    Nat.le_findGreatest (hca_le_left h) h
+  have hov_comm : ∀ x y : V, overlapNat x y = overlapNat y x := fun x y ↦
+    le_antisymm (hle_ov (hca_symm (hca_ov x y))) (hle_ov (hca_symm (hca_ov y x)))
+  have hov_self : ∀ x : V, overlapNat x x = G.dist v₀ x := fun x ↦
+    le_antisymm (hov_le_left x x) (hle_ov ⟨.nil, fun v hv ↦ by
+      simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at hv
+      rw [hv]⟩)
+  have hov_min_le : ∀ x y z : V, min (overlapNat x y) (overlapNat y z) ≤ overlapNat x z :=
+    fun x y z ↦ hle_ov (hca_trans (hca_mono (min_le_left _ _) (hca_ov x y))
+      (hca_mono (min_le_right _ _) (hca_ov y z)))
+  let D : Metric.UltrametricOverlap V :=
+    { depth := fun x ↦ (G.dist v₀ x : ℝ)
+      overlap := fun x y ↦ (overlapNat x y : ℝ)
+      overlap_nonneg := fun x y ↦ Nat.cast_nonneg _
+      overlap_comm := fun x y ↦ congrArg Nat.cast (hov_comm x y)
+      overlap_self := fun x ↦ congrArg Nat.cast (hov_self x)
+      overlap_le_left := fun x y ↦ Nat.cast_le.mpr (hov_le_left x y)
+      min_le_overlap := fun x y z ↦ by
+        exact_mod_cast hov_min_le x y z }
+  let T : Type u := Metric.UltrametricTree D
+  let instT : MetricSpace T := Metric.UltrametricTree.metricSpace D
+  have htree : @Metric.IsRealTree T instT :=
+    (Metric.isRealTree_iff T).mpr
+      ⟨Metric.UltrametricTree.isGeodesicSpace D,
+        Metric.UltrametricTree.isGromovHyperbolicWith_zero D⟩
+  have hgeod_drop_ca : ∀ (x : V) {k : ℕ} (hk : k ≤ G.dist v₀ x),
+      connectedAbove k ((hconn.geodesicWalk v₀ x).getVert k) x := by
+    intro x k hk
+    let γ := hconn.geodesicWalk v₀ x
+    have hγ := hconn.isGeodesic_geodesicWalk v₀ x
+    have hlen : γ.length = G.dist v₀ x := hconn.geodesicWalk_length v₀ x
+    refine ⟨γ.drop k, fun v hv ↦ ?_⟩
+    obtain ⟨j, hj_lt, hgj⟩ := List.mem_iff_getElem.mp hv
+    have hj_le : j ≤ (γ.drop k).length := by rw [SimpleGraph.Walk.length_support] at hj_lt; omega
+    have hv_eq : γ.getVert (k + j) = v := by
+      rw [← SimpleGraph.Walk.drop_getVert, (γ.drop k).getVert_eq_support_getElem hj_le]
+      exact hgj
+    have hkj : k + j ≤ γ.length := by rw [SimpleGraph.Walk.drop_length] at hj_le; omega
+    have hd := hγ.dist_getVert (Nat.zero_le (k + j)) hkj
+    rw [SimpleGraph.Walk.getVert_zero, hv_eq] at hd
+    omega
+  have hdist_sphere : ∀ {n : ℕ} {a b : V}, G.dist v₀ a = n → G.dist v₀ b = n →
+      connectedAbove n a b → G.dist a b ≤ 13 := by
+    rintro n a b ha hb ⟨w, hw⟩
+    obtain ⟨α, hα⟩ := hbottle a b
+    let γa := hconn.geodesicWalk v₀ a
+    let γb := hconn.geodesicWalk v₀ b
+    have hγa := hconn.isGeodesic_geodesicWalk v₀ a
+    have hγb := hconn.isGeodesic_geodesicWalk v₀ b
+    have hγa_len : γa.length = n := (hconn.geodesicWalk_length v₀ a).trans ha
+    have hγb_len : γb.length = n := (hconn.geodesicWalk_length v₀ b).trans hb
+    let w_root : G.Walk a b := γa.reverse.append γb
+    have hnear : ∀ v ∈ α.support, G.dist v a ≤ 6 ∨ G.dist v b ≤ 6 := by
+      intro v hv
+      obtain ⟨u, hu, p1, hp1⟩ := hα v hv w
+      have hduv : G.dist u v ≤ 2 := (SimpleGraph.dist_le p1).trans hp1
+      have hnu : n ≤ G.dist v₀ u := hw u hu
+      have htri_uv : G.dist v₀ u ≤ G.dist v₀ v + G.dist v u := hconn.dist_triangle
+      rw [SimpleGraph.dist_comm (u := v) (v := u)] at htri_uv
+      obtain ⟨z, hz, p2, hp2⟩ := hα v hv w_root
+      have hdzv : G.dist z v ≤ 2 := (SimpleGraph.dist_le p2).trans hp2
+      have htri_vz : G.dist v₀ v ≤ G.dist v₀ z + G.dist z v := hconn.dist_triangle
+      dsimp only [w_root] at hz
+      rw [SimpleGraph.Walk.support_append] at hz
+      rcases List.mem_append.mp hz with hza | hzb
+      · rw [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hza
+        obtain ⟨i, hi_lt, hgi⟩ := List.mem_iff_getElem.mp hza
+        have hi_le : i ≤ γa.length := by rw [SimpleGraph.Walk.length_support] at hi_lt; omega
+        have hzi : γa.getVert i = z := by rw [γa.getVert_eq_support_getElem hi_le]; exact hgi
+        have hd1 := hγa.dist_getVert (Nat.zero_le i) hi_le
+        have hd2 := hγa.dist_getVert hi_le le_rfl
+        rw [SimpleGraph.Walk.getVert_zero, hzi] at hd1
+        rw [SimpleGraph.Walk.getVert_length, hzi] at hd2
+        have htri_va : G.dist v a ≤ G.dist v z + G.dist z a := hconn.dist_triangle
+        rw [SimpleGraph.dist_comm (u := v) (v := z)] at htri_va
+        exact Or.inl (by omega)
+      · have hzb' := List.tail_subset _ hzb
+        obtain ⟨i, hi_lt, hgi⟩ := List.mem_iff_getElem.mp hzb'
+        have hi_le : i ≤ γb.length := by rw [SimpleGraph.Walk.length_support] at hi_lt; omega
+        have hzi : γb.getVert i = z := by rw [γb.getVert_eq_support_getElem hi_le]; exact hgi
+        have hd1 := hγb.dist_getVert (Nat.zero_le i) hi_le
+        have hd2 := hγb.dist_getVert hi_le le_rfl
+        rw [SimpleGraph.Walk.getVert_zero, hzi] at hd1
+        rw [SimpleGraph.Walk.getVert_length, hzi] at hd2
+        have htri_vb : G.dist v b ≤ G.dist v z + G.dist z b := hconn.dist_triangle
+        rw [SimpleGraph.dist_comm (u := v) (v := z)] at htri_vb
+        exact Or.inr (by omega)
+    have hstep : ∀ {u b' : V} (β : G.Walk u b'),
+        (∀ v ∈ β.support, G.dist v a ≤ 6 ∨ G.dist v b' ≤ 6) →
+        G.dist u a ≤ 6 → G.dist a b' ≤ 13 := by
+      intro u b' β
+      induction β with
+      | nil =>
+        intro _ hba
+        rw [SimpleGraph.dist_comm] at hba
+        omega
+      | @cons u m b' hadj rest ih =>
+        intro hβ hua
+        have hm_mem : m ∈ (SimpleGraph.Walk.cons hadj rest).support :=
+          List.mem_cons_of_mem u rest.start_mem_support
+        rcases hβ m hm_mem with hma | hmb
+        · exact ih (fun v hv ↦ hβ v (List.mem_cons_of_mem u hv)) hma
+        · have hd_um : G.dist u m = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr hadj
+          have htri1 : G.dist a b' ≤ G.dist a u + G.dist u b' := hconn.dist_triangle
+          have htri2 : G.dist u b' ≤ G.dist u m + G.dist m b' := hconn.dist_triangle
+          rw [SimpleGraph.dist_comm (u := a) (v := u)] at htri1
+          omega
+    exact hstep α hnear (by simp)
+  refine ⟨T, instT, htree, 1, 13, Metric.UltrametricTree.embed D, ?_, ?_⟩
+  · rw [@Metric.isQuasiIsometricEmbedding_iff V T hconn.metricSpace.toPseudoMetricSpace
+      instT.toPseudoMetricSpace]
+    refine ⟨le_rfl, by norm_num, fun x y ↦ ?_⟩
+    rw [hconn.metricSpace_dist_eq, Metric.UltrametricTree.dist_embed D x y]
+    dsimp only [D]
+    have hlow : (G.dist v₀ x : ℝ) + (G.dist v₀ y : ℝ) - 2 * (overlapNat x y : ℝ) ≤
+        (G.dist x y : ℝ) := by
+      let w := hconn.geodesicWalk x y
+      have hw : w.IsGeodesic := hconn.isGeodesic_geodesicWalk x y
+      have hw_len : w.length = G.dist x y := hconn.geodesicWalk_length x y
+      have hne_fin : w.support.toFinset.Nonempty := ⟨x, List.mem_toFinset.mpr w.start_mem_support⟩
+      obtain ⟨z, hz_fin, hz_min⟩ := Finset.exists_min_image w.support.toFinset (G.dist v₀) hne_fin
+      have hz_sup : z ∈ w.support := List.mem_toFinset.mp hz_fin
+      have hca_z : connectedAbove (G.dist v₀ z) x y :=
+        ⟨w, fun v hv ↦ hz_min v (List.mem_toFinset.mpr hv)⟩
+      have hz_le_ov : G.dist v₀ z ≤ overlapNat x y := hle_ov hca_z
+      obtain ⟨k, hk_lt, hgk⟩ := List.mem_iff_getElem.mp hz_sup
+      have hk_le : k ≤ w.length := by rw [SimpleGraph.Walk.length_support] at hk_lt; omega
+      have hzk : w.getVert k = z := by rw [w.getVert_eq_support_getElem hk_le]; exact hgk
+      have hd1 := hw.dist_getVert (Nat.zero_le k) hk_le
+      have hd2 := hw.dist_getVert hk_le le_rfl
+      rw [SimpleGraph.Walk.getVert_zero, hzk] at hd1
+      rw [SimpleGraph.Walk.getVert_length, hzk] at hd2
+      have htx : G.dist v₀ x ≤ G.dist v₀ z + G.dist z x := hconn.dist_triangle
+      have hty : G.dist v₀ y ≤ G.dist v₀ z + G.dist z y := hconn.dist_triangle
+      rw [SimpleGraph.dist_comm (u := z) (v := x)] at htx
+      have hnat : G.dist v₀ x + G.dist v₀ y ≤ 2 * overlapNat x y + G.dist x y := by omega
+      have hcast : (G.dist v₀ x : ℝ) + (G.dist v₀ y : ℝ) ≤
+          2 * (overlapNat x y : ℝ) + (G.dist x y : ℝ) := by exact_mod_cast hnat
+      linarith
+    have hhigh : (G.dist x y : ℝ) ≤
+        (G.dist v₀ x : ℝ) + (G.dist v₀ y : ℝ) - 2 * (overlapNat x y : ℝ) + 13 := by
+      set n := overlapNat x y with hn_def
+      have hnx : n ≤ G.dist v₀ x := hov_le_left x y
+      have hny : n ≤ G.dist v₀ y := hca_le_left (hca_symm (hca_ov x y))
+      let γx := hconn.geodesicWalk v₀ x
+      let γy := hconn.geodesicWalk v₀ y
+      have hγx : γx.IsGeodesic := hconn.isGeodesic_geodesicWalk v₀ x
+      have hγy : γy.IsGeodesic := hconn.isGeodesic_geodesicWalk v₀ y
+      have hγx_len : γx.length = G.dist v₀ x := hconn.geodesicWalk_length v₀ x
+      have hγy_len : γy.length = G.dist v₀ y := hconn.geodesicWalk_length v₀ y
+      let a := γx.getVert n
+      let b := γy.getVert n
+      have hda : G.dist v₀ a = n := by
+        have h := hγx.dist_getVert (Nat.zero_le n) (by omega)
+        rw [SimpleGraph.Walk.getVert_zero, Nat.sub_zero] at h
+        exact h
+      have hdb : G.dist v₀ b = n := by
+        have h := hγy.dist_getVert (Nat.zero_le n) (by omega)
+        rw [SimpleGraph.Walk.getVert_zero, Nat.sub_zero] at h
+        exact h
+      have hdax : G.dist a x = G.dist v₀ x - n := by
+        have h := hγx.dist_getVert (by omega : n ≤ γx.length) le_rfl
+        rw [SimpleGraph.Walk.getVert_length, hγx_len] at h
+        exact h
+      have hdby : G.dist b y = G.dist v₀ y - n := by
+        have h := hγy.dist_getVert (by omega : n ≤ γy.length) le_rfl
+        rw [SimpleGraph.Walk.getVert_length, hγy_len] at h
+        exact h
+      have hca_ab : connectedAbove n a b :=
+        hca_trans (hgeod_drop_ca x hnx) (hca_trans (hca_ov x y) (hca_symm (hgeod_drop_ca y hny)))
+      have hdab : G.dist a b ≤ 13 := hdist_sphere hda hdb hca_ab
+      have htri1 : G.dist x y ≤ G.dist x a + G.dist a y := hconn.dist_triangle
+      have htri2 : G.dist a y ≤ G.dist a b + G.dist b y := hconn.dist_triangle
+      rw [SimpleGraph.dist_comm (u := x) (v := a)] at htri1
+      have hnat : G.dist x y + 2 * n ≤ G.dist v₀ x + G.dist v₀ y + 13 := by omega
+      have hcast : (G.dist x y : ℝ) + 2 * (n : ℝ) ≤
+          (G.dist v₀ x : ℝ) + (G.dist v₀ y : ℝ) + 13 := by exact_mod_cast hnat
+      linarith
+    constructor <;> linarith
+  · intro q
+    refine Quotient.inductionOn q fun p ↦ ?_
+    let x : V := p.1.1
+    let t : ℝ := p.1.2
+    let k : ℕ := Nat.floor t
+    have hk_le_t : (k : ℝ) ≤ t := Nat.floor_le p.2.1
+    have ht_lt : t < (k : ℝ) + 1 := Nat.lt_floor_add_one t
+    have hk_le_dx : k ≤ G.dist v₀ x := Nat.cast_le.mp (hk_le_t.trans p.2.2)
+    let γ := hconn.geodesicWalk v₀ x
+    have hγ : γ.IsGeodesic := hconn.isGeodesic_geodesicWalk v₀ x
+    have hγ_len : γ.length = G.dist v₀ x := hconn.geodesicWalk_length v₀ x
+    let u : V := γ.getVert k
+    have hdu : G.dist v₀ u = k := by
+      have h := hγ.dist_getVert (Nat.zero_le k) (by omega)
+      rw [SimpleGraph.Walk.getVert_zero, Nat.sub_zero] at h
+      exact h
+    have hov_ux : k ≤ overlapNat u x := hle_ov (hgeod_drop_ca x hk_le_dx)
+    refine ⟨u, ?_⟩
+    change D.rawDist ⟨(u, D.depth u), D.depth_nonneg u, le_rfl⟩ p ≤ 13
+    have hdepth_u : D.depth u = (k : ℝ) := by dsimp only [D]; exact_mod_cast hdu
+    have hov_le : (k : ℝ) ≤ D.overlap u x := by dsimp only [D]; exact_mod_cast hov_ux
+    unfold Metric.UltrametricOverlap.rawDist Metric.UltrametricOverlap.rawOverlap
+    simp only [hdepth_u]
+    rw [min_eq_left hk_le_t, min_eq_left hov_le]
+    linarith
+
 end Helpers
 
 section MackaySistoConstruction
@@ -259,40 +518,41 @@ section MackaySistoConstruction
 private noncomputable def msProjG {G : Type*} [Group G] {κ : Type*}
     {S : Set G} {H : κ → Subgroup G} (hconn : (conedOffCayleyGraph S H).Connected)
     (c c' : Σ k : κ, G ⧸ H k) (hne : c ≠ c') : G :=
-  (exists_mem_coneProj hconn c (z := .inr c') (fun h ↦ hne (Sum.inr.inj h).symm)).choose
+  chooseFromSet (ConeProj S H c (.inr c'))
+    (exists_mem_coneProj hconn c (z := .inr c') (fun h ↦ hne (Sum.inr.inj h).symm))
 
 private lemma msProjG_mem {G : Type*} [Group G] {κ : Type*}
     {S : Set G} {H : κ → Subgroup G} (hconn : (conedOffCayleyGraph S H).Connected)
     (c c' : Σ k : κ, G ⧸ H k) (hne : c ≠ c') :
     msProjG hconn c c' hne ∈ ConeProj S H c (.inr c') :=
-  (exists_mem_coneProj hconn c (z := .inr c') (fun h ↦ hne (Sum.inr.inj h).symm)).choose_spec
+  chooseFromSet_mem _ _
 
 private noncomputable def msProjPt {G : Type*} [Group G] {κ : Type*}
     {S : Set G} {H : κ → Subgroup G} (S_H : ∀ k, Set (H k))
     (hconn : (conedOffCayleyGraph S H).Connected) (c c' : Σ k : κ, G ⧸ H k) :
-    SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1)) := by
+    MetricGraph (SimpleGraph.mulCayley (S_H c.1)) := by
   classical
   exact if h : c ≠ c' then
-    SimpleGraph.MetricGraph.vertIncl (toPeripheral H c (coneProj_adj (msProjG_mem hconn c c' h)))
-  else SimpleGraph.MetricGraph.vertIncl 1
+    MetricGraph.vertIncl (toPeripheral H c (coneProj_adj (msProjG_mem hconn c c' h)))
+  else MetricGraph.vertIncl 1
 
 private noncomputable def msProj {G : Type*} [Group G] {κ : Type*}
     {S : Set G} {H : κ → Subgroup G} (S_H : ∀ k, Set (H k))
     (hconn : (conedOffCayleyGraph S H).Connected) (c c' : Σ k : κ, G ⧸ H k) :
-    Set (SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
+    Set (MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
   {msProjPt S_H hconn c c'}
 
 private lemma dist_msProjPt_vertIncl {G : Type*} [Group G] {κ : Type*}
     {S : Set G} {H : κ → Subgroup G} {S_H : ∀ k, Set (H k)}
     (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) (hconn : (conedOffCayleyGraph S H).Connected)
     {c c' : Σ k : κ, G ⧸ H k} (hne : c ≠ c') {x : G} (hx : (x : G ⧸ H c.1) = c.2) :
-    @Dist.dist _ (SimpleGraph.MetricGraph.metricSpace (connected_mulCayley (hSH c.1))).toDist
-      (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c hx)) (msProjPt S_H hconn c c') =
+    @Dist.dist _ (MetricGraph.metricSpace (connected_mulCayley (hSH c.1))).toDist
+      (MetricGraph.vertIncl (toPeripheral H c hx)) (msProjPt S_H hconn c c') =
       (signedWordDist (S_H c.1) (toPeripheral H c hx)
         (toPeripheral H c (coneProj_adj (msProjG_mem hconn c c' hne))) : ℝ) := by
   dsimp only [msProjPt]
   split_ifs
-  rw [SimpleGraph.MetricGraph.dist_vertIncl (connected_mulCayley (hSH c.1)),
+  rw [MetricGraph.dist_vertIncl (connected_mulCayley (hSH c.1)),
     mulCayley_dist_eq_signedWordDist (hSH c.1)]
 
 private lemma bbfDist_msProj {G : Type*} [Group G] {κ : Type*}
@@ -300,20 +560,20 @@ private lemma bbfDist_msProj {G : Type*} [Group G] {κ : Type*}
     (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) (hconn : (conedOffCayleyGraph S H).Connected)
     {y x z : Σ k : κ, G ⧸ H k} (hxy : x ≠ y) (hzy : z ≠ y) :
     @Metric.bbfDist (Σ k : κ, G ⧸ H k)
-      (fun c ↦ SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1)))
-      (fun c ↦ (SimpleGraph.MetricGraph.metricSpace
+      (fun c ↦ MetricGraph (SimpleGraph.mulCayley (S_H c.1)))
+      (fun c ↦ (MetricGraph.metricSpace
         (connected_mulCayley (hSH c.1))).toPseudoMetricSpace)
       (msProj S_H hconn) y x z =
       (signedWordDist (S_H y.1)
         (toPeripheral H y (coneProj_adj (msProjG_mem hconn y x hxy.symm)))
         (toPeripheral H y (coneProj_adj (msProjG_mem hconn y z hzy.symm))) : ℝ) := by
   let _ : ∀ c : Σ k : κ, G ⧸ H k,
-      MetricSpace (SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
-    fun c ↦ SimpleGraph.MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
+      MetricSpace (MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
+    fun c ↦ MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
   rw [Metric.bbfDist_def, msProj, msProj, diam_singleton_union_singleton]
   dsimp only [msProjPt]
   split_ifs with h1 h2
-  · rw [SimpleGraph.MetricGraph.dist_vertIncl (connected_mulCayley (hSH y.1)),
+  · rw [MetricGraph.dist_vertIncl (connected_mulCayley (hSH y.1)),
       mulCayley_dist_eq_signedWordDist (hSH y.1)]
   · exact absurd hzy.symm h2
   · exact absurd hxy.symm h1
@@ -325,14 +585,14 @@ private lemma isBBFProjection_msProj {G : Type*} [Group G] {κ : Type*} [Finite 
     (hrips : (conedOffCayleyGraph S H).IsRipsHyperbolicWith δ)
     (hfine : (conedOffCayleyGraph S H).IsFine) :
     @Metric.IsBBFProjection (Σ k : κ, G ⧸ H k)
-      (fun c ↦ SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1)))
-      (fun c ↦ (SimpleGraph.MetricGraph.metricSpace
+      (fun c ↦ MetricGraph (SimpleGraph.mulCayley (S_H c.1)))
+      (fun c ↦ (MetricGraph.metricSpace
         (connected_mulCayley (hSH c.1))).toPseudoMetricSpace)
       ((5 * detourBound S H S_H (8 * δ + 6) + 1 : ℕ) : ℝ)
       (msProj S_H hrips.connected) := by
   let _ : ∀ c : Σ k : κ, G ⧸ H k,
-      MetricSpace (SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
-    fun c ↦ SimpleGraph.MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
+      MetricSpace (MetricGraph (SimpleGraph.mulCayley (S_H c.1))) :=
+    fun c ↦ MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
   have hconn := hrips.connected
   set B_nat : ℕ := 5 * detourBound S H S_H (8 * δ + 6)
   set θ_nat : ℕ := B_nat + 1
@@ -411,9 +671,109 @@ private lemma isBBFProjection_msProj {G : Type*} [Group G] {κ : Type*} [Finite 
         (msProjG_mem hconn y x hyx) (msProjG_mem hconn y z hyz) (by omega)
     exact ((List.finite_toSet γ.support).preimage Sum.inr_injective.injOn).subset hsub
 
+private lemma coneProj_eq_of_bgi_lt {G : Type*} [Group G] {κ : Type*} [Finite κ]
+    {S : Set G} {H : κ → Subgroup G} {S_H : ∀ k, Set (H k)}
+    (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) {δ : ℕ}
+    (hrips : (conedOffCayleyGraph S H).IsRipsHyperbolicWith δ)
+    (hfine : (conedOffCayleyGraph S H).IsFine)
+    {x y z : Σ k : κ, G ⧸ H k} (hxy : x ≠ y) {p₁ p₂ : G}
+    (hp₁ : p₁ ∈ ConeProj S H y (.inr x)) (hp₂ : p₂ ∈ ConeProj S H y (.inr z))
+    (hgt : 5 * detourBound S H S_H (8 * δ + 6) <
+      signedWordDist (S_H y.1) (toPeripheral H y (coneProj_adj hp₁))
+        (toPeripheral H y (coneProj_adj hp₂))) :
+    ConeProj S H x (.inr y) = ConeProj S H x (.inr z) := by
+  have hconn := hrips.connected
+  let γ := hconn.geodesicWalk (.inr x) (.inr z)
+  have hγ : γ.IsGeodesic := hconn.isGeodesic_geodesicWalk (.inr x) (.inr z)
+  have hγ_len : γ.length = (conedOffCayleyGraph S H).dist (.inr x) (.inr z) :=
+    hconn.geodesicWalk_length (.inr x) (.inr z)
+  have hy_mem : Sum.inr y ∈ γ.support :=
+    mem_geodesic_of_bgi_lt hSH hrips hfine hγ hp₁ hp₂ hgt
+  obtain ⟨m, hm_lt, hgm⟩ := List.mem_iff_getElem.mp hy_mem
+  have hm_le : m ≤ γ.length := by rw [SimpleGraph.Walk.length_support] at hm_lt; omega
+  have hmy : γ.getVert m = .inr y := by rw [γ.getVert_eq_support_getElem hm_le]; exact hgm
+  have hdx_y := hγ.dist_getVert (Nat.zero_le m) hm_le
+  have hdy_z := hγ.dist_getVert hm_le le_rfl
+  rw [SimpleGraph.Walk.getVert_zero, hmy] at hdx_y
+  rw [SimpleGraph.Walk.getVert_length, hmy] at hdy_z
+  have hadd : (conedOffCayleyGraph S H).dist (.inr x) (.inr y) +
+      (conedOffCayleyGraph S H).dist (.inr y) (.inr z) =
+      (conedOffCayleyGraph S H).dist (.inr x) (.inr z) := by omega
+  ext u
+  constructor
+  · intro hu
+    refine ⟨hu.1, ?_⟩
+    have htri1 : (conedOffCayleyGraph S H).dist (.inl u) (.inr z) ≤
+        (conedOffCayleyGraph S H).dist (.inl u) (.inr y) +
+        (conedOffCayleyGraph S H).dist (.inr y) (.inr z) := hconn.dist_triangle
+    have htri2 : (conedOffCayleyGraph S H).dist (.inr x) (.inr z) ≤
+        (conedOffCayleyGraph S H).dist (.inr x) (.inl u) +
+        (conedOffCayleyGraph S H).dist (.inl u) (.inr z) := hconn.dist_triangle
+    have hdu1 : (conedOffCayleyGraph S H).dist (.inr x) (.inl u) = 1 :=
+      SimpleGraph.dist_eq_one_iff_adj.mpr hu.1
+    have hu2 := hu.2
+    omega
+  · intro hu
+    refine ⟨hu.1, ?_⟩
+    let α := hconn.geodesicWalk (.inl u) (.inr z)
+    have hα : α.IsGeodesic := hconn.isGeodesic_geodesicWalk (.inl u) (.inr z)
+    have hα_len : α.length = (conedOffCayleyGraph S H).dist (.inl u) (.inr z) :=
+      hconn.geodesicWalk_length (.inl u) (.inr z)
+    let β : (conedOffCayleyGraph S H).Walk (.inr x) (.inr z) := .cons hu.1 α
+    have hβ : β.IsGeodesic := by
+      rw [SimpleGraph.Walk.isGeodesic_iff]
+      have hu2 := hu.2
+      simp only [β, SimpleGraph.Walk.length_cons, hα_len]
+      exact hu2
+    have hy_β : Sum.inr y ∈ β.support :=
+      mem_geodesic_of_bgi_lt hSH hrips hfine hβ hp₁ hp₂ hgt
+    have hy_α : Sum.inr y ∈ α.support := by
+      rcases List.mem_cons.mp hy_β with hEq | hIn
+      · exact absurd (Sum.inr.inj hEq).symm hxy
+      · exact hIn
+    obtain ⟨k, hk_lt, hgk⟩ := List.mem_iff_getElem.mp hy_α
+    have hk_le : k ≤ α.length := by rw [SimpleGraph.Walk.length_support] at hk_lt; omega
+    have hky : α.getVert k = .inr y := by rw [α.getVert_eq_support_getElem hk_le]; exact hgk
+    have hdu_y := hα.dist_getVert (Nat.zero_le k) hk_le
+    have hdy_z' := hα.dist_getVert hk_le le_rfl
+    rw [SimpleGraph.Walk.getVert_zero, hky] at hdu_y
+    rw [SimpleGraph.Walk.getVert_length, hky] at hdy_z'
+    have hu2 := hu.2
+    omega
+
+private lemma msProjPt_eq_of_gt {G : Type*} [Group G] {κ : Type*} [Finite κ]
+    {S : Set G} {H : κ → Subgroup G} {S_H : ∀ k, Set (H k)}
+    (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) {δ : ℕ}
+    (hrips : (conedOffCayleyGraph S H).IsRipsHyperbolicWith δ)
+    (hfine : (conedOffCayleyGraph S H).IsFine)
+    {x y z : Σ k : κ, G ⧸ H k} (hxy : x ≠ y) (hyz : y ≠ z) (hxz : x ≠ z)
+    (hgtR : ((5 * detourBound S H S_H (8 * δ + 6) + 1 : ℕ) : ℝ) <
+      @Metric.bbfDist (Σ k : κ, G ⧸ H k)
+        (fun c ↦ MetricGraph (SimpleGraph.mulCayley (S_H c.1)))
+        (fun c ↦ (MetricGraph.metricSpace
+          (connected_mulCayley (hSH c.1))).toPseudoMetricSpace)
+        (msProj S_H hrips.connected) y x z) :
+    msProjPt S_H hrips.connected x y = msProjPt S_H hrips.connected x z := by
+  have hconn := hrips.connected
+  rw [bbfDist_msProj hSH hconn hxy hyz.symm] at hgtR
+  have hgtN : 5 * detourBound S H S_H (8 * δ + 6) + 1 < signedWordDist (S_H y.1)
+      (toPeripheral H y (coneProj_adj (msProjG_mem hconn y x hxy.symm)))
+      (toPeripheral H y (coneProj_adj (msProjG_mem hconn y z hyz))) := by
+    exact_mod_cast hgtR
+  have hset : ConeProj S H x (.inr y) = ConeProj S H x (.inr z) :=
+    coneProj_eq_of_bgi_lt hSH hrips hfine hxy (msProjG_mem hconn y x hxy.symm)
+      (msProjG_mem hconn y z hyz) (by omega)
+  have hG_eq : msProjG hconn x y hxy = msProjG hconn x z hxz :=
+    chooseFromSet_congr _ _ hset
+  dsimp only [msProjPt]
+  rw [dite_eq_left hxy, dite_eq_left hxz]
+  congr 1
+  simp only [toPeripheral, hG_eq]
+
 /-- Nonempty-peripheral Mackay–Sisto blowup theorem: when `κ` is finite and nonempty and
 `conedOffCayleyGraph S H` is `δ`-Rips hyperbolic and fine, `(G, H)` admits a single-factor
-geodesic BBF blowup hierarchy. -/
+geodesic BBF blowup hierarchy at threshold `5 * θ ≤ K ≤ L` whose projection graph is a
+quasi-tree. -/
 theorem exists_mackaySistoHierarchy_nonempty.{u}
     {G : Type u} [Group G] {κ : Type u} [Finite κ] [Nonempty κ]
     {S : Set G} (hS : Subgroup.closure S = ⊤) {H : κ → Subgroup G}
@@ -427,12 +787,16 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
         (π : ∀ (a : A) (i : I a), I a → Set (X a i)) (θ K L : A → ℝ)
         (hBBF : ∀ a : A, @Metric.IsBBFProjection (I a) (X a)
           (fun i ↦ (instX a i).toPseudoMetricSpace) (θ a) (π a))
-        (_ : ∀ a : A, 0 < K a) (hL : ∀ a : A, 0 < L a)
+        (hL : ∀ a : A, 0 < L a)
         (hconn : ∀ a : A, (@Metric.projectionGraph (I a) (X a)
           (fun i ↦ (instX a i).toPseudoMetricSpace) (π a) (K a)).Connected)
         (L₀ C₀ : ℝ) (μ : ∀ a : A, I a → κ) (pieceEmb : ∀ (a : A) (i : I a), X a i → H (μ a i))
         (L_G C_G : ℝ)
         (Φ : G → (∀ a : A, Metric.QuasiTreeOfSpaces (π a) (K a) (L a)) × (G ⊕ Σ k : κ, G ⧸ H k)),
+        (∀ a : A, 5 * θ a ≤ K a ∧ K a ≤ L a) ∧
+        (∀ a : A, ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+          @Metric.IsQuasiIsometric (I a) T (hconn a).metricSpace.toPseudoMetricSpace
+            instT.toPseudoMetricSpace) ∧
         (∀ a : A, @TauCeti.IsGeodesicSpace (Metric.QuasiTreeOfSpaces (π a) (K a) (L a))
           ((@Metric.IsBBFProjection.metricSpaceQuasiTreeOfSpaces (I a) (X a) (instX a) (θ a) (π a)
             (hBBF a) (K a) (hconn a) (L a) (hL a)).toPseudoMetricSpace)) ∧
@@ -455,9 +819,9 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
   let P : Type u := Σ k : κ, G ⧸ H k
   let k₀ : κ := Classical.arbitrary κ
   have hneP : Nonempty P := ⟨⟨k₀, ((1 : G) : G ⧸ H k₀)⟩⟩
-  let X : P → Type u := fun c ↦ SimpleGraph.MetricGraph (SimpleGraph.mulCayley (S_H c.1))
+  let X : P → Type u := fun c ↦ MetricGraph (SimpleGraph.mulCayley (S_H c.1))
   let instX : ∀ c : P, MetricSpace (X c) :=
-    fun c ↦ SimpleGraph.MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
+    fun c ↦ MetricGraph.metricSpace (connected_mulCayley (hSH c.1))
   let _ : ∀ c : P, MetricSpace (X c) := instX
   let B_nat : ℕ := 5 * detourBound S H S_H (8 * δ + 6)
   let θ_nat : ℕ := B_nat + 1
@@ -469,7 +833,6 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
   have hθ_pos : 0 < θ := Nat.cast_pos.mpr (by omega)
   have hK_eq : K = 5 * θ := by dsimp only [K, K_nat, θ]; push_cast; rfl
   have hL_eq : L = 5 * θ := by dsimp only [L, L_nat, θ]; push_cast; rfl
-  have hK_pos : 0 < K := by linarith
   have hL_pos_nat : 0 < L_nat := by omega
   have hL_pos : 0 < L := by linarith
   let p_proj : ∀ c : P, P → X c := msProjPt S_H hconnΓ
@@ -478,8 +841,16 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
   have hBBF : Metric.IsBBFProjection θ π := isBBFProjection_msProj hSH hrips hfine
   have hconn_proj : (Metric.projectionGraph π K).Connected :=
     hBBF.connected_projectionGraph (by linarith)
+  have hstrong : ∀ ⦃x y z : P⦄, x ≠ y → y ≠ z → x ≠ z →
+      θ < Metric.bbfDist π y x z → p_proj x y = p_proj x z :=
+    fun x y z hxy hyz hxz hgt ↦ msProjPt_eq_of_gt hSH hrips hfine hxy hyz hxz hgt
+  have hqt_proj : ∃ (T : Type u) (instT : MetricSpace T), @Metric.IsRealTree T instT ∧
+      @Metric.IsQuasiIsometric P T hconn_proj.metricSpace.toPseudoMetricSpace
+        instT.toPseudoMetricSpace :=
+    exists_isRealTree_isQuasiIsometric_of_bottleneck hconn_proj
+      (hBBF.exists_bottleneck_walk_projectionGraph p_proj hπ_eq hstrong (by linarith))
   have hπ_vert : ∀ ⦃i j : P⦄ ⦃p : X i⦄, p ∈ π i j →
-      ∃ v : H i.1, p = SimpleGraph.MetricGraph.vertIncl v := by
+      ∃ v : H i.1, p = MetricGraph.vertIncl v := by
     intro i j p hp
     have hp' : p = p_proj i j := hp
     rw [hp']
@@ -493,7 +864,7 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
     hBBF.metricSpaceQuasiTreeOfSpaces hconn_proj hL_pos
   let coset0 : G → P := fun g ↦ ⟨k₀, (g : G ⧸ H k₀)⟩
   let vert0 : ∀ g : G, X (coset0 g) :=
-    fun g ↦ SimpleGraph.MetricGraph.vertIncl (toPeripheral H (coset0 g) rfl)
+    fun g ↦ MetricGraph.vertIncl (toPeripheral H (coset0 g) rfl)
   let Φ₁ : G → Metric.QuasiTreeOfSpaces π K L :=
     fun g ↦ Metric.QuasiTreeOfSpaces.pieceIncl π K L (coset0 g) (vert0 g)
   let Φ : G → (PUnit.{u + 1} → Metric.QuasiTreeOfSpaces π K L) × (G ⊕ P) :=
@@ -501,9 +872,9 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
   have hpiece_eq : ∀ {c c' : P} (_ : c = c') {x : G}
       (hx : (x : G ⧸ H c.1) = c.2) (hx' : (x : G ⧸ H c'.1) = c'.2),
       Metric.QuasiTreeOfSpaces.pieceIncl π K L c
-        (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c hx)) =
+        (MetricGraph.vertIncl (toPeripheral H c hx)) =
       Metric.QuasiTreeOfSpaces.pieceIncl π K L c'
-        (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c' hx')) := by
+        (MetricGraph.vertIncl (toPeripheral H c' hx')) := by
     rintro c _ rfl x hx hx'; rfl
   let M4 : ℕ := detourBound S H S_H 4
   have hadj_Φ₁ : ∀ {g h : G}, (SimpleGraph.mulCayley S).Adj g h →
@@ -516,20 +887,20 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
     by_cases hc : c₁ = c₂
     · have hq : (h : G ⧸ H c₁.1) = c₁.2 := by rw [hc]
       have hΦh : Φ₁ h = Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁
-          (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
+          (MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
         hpiece_eq hc.symm rfl hq
       rw [show Φ₁ g = Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁ (vert0 g) from rfl, hΦh]
       have hle_in : @Dist.dist _ instQT.toDist
           (Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁ (vert0 g))
           (Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁
-            (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq))) ≤
+            (MetricGraph.vertIncl (toPeripheral H c₁ hq))) ≤
           @Dist.dist _ (instX c₁).toDist (vert0 g)
-            (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
+            (MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
         Metric.QuasiTreeOfSpaces.pieceIncl_dist_le hL_pos.le c₁ _ _
       have hvd : @Dist.dist _ (instX c₁).toDist (vert0 g)
-          (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq)) =
+          (MetricGraph.vertIncl (toPeripheral H c₁ hq)) =
           (signedWordDist (S_H c₁.1) (toPeripheral H c₁ rfl) (toPeripheral H c₁ hq) : ℝ) := by
-        rw [SimpleGraph.MetricGraph.dist_vertIncl (connected_mulCayley (hSH c₁.1)),
+        rw [MetricGraph.dist_vertIncl (connected_mulCayley (hSH c₁.1)),
           mulCayley_dist_eq_signedWordDist (hSH c₁.1)]
       let w1 : (conedOffCayleyGraph S H).Walk (.inl g) (.inl h) :=
         SimpleGraph.Walk.cons hadjΓ .nil
@@ -674,18 +1045,18 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
     by_cases hc : c₁ = c₂
     · have hq : (h : G ⧸ H c₁.1) = c₁.2 := by rw [hc]
       have hΦh : Φ₁ h = Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁
-          (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
+          (MetricGraph.vertIncl (toPeripheral H c₁ hq)) :=
         hpiece_eq hc.symm rfl hq
       have hproj := Metric.QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl hBBF p_proj hπ_eq
         (by linarith : K ≤ L) hL_pos.le hconn_proj c₁ c₁ c₁ (vert0 g)
-        (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq))
+        (MetricGraph.vertIncl (toPeripheral H c₁ hq))
       simp only [Metric.projPoint_same] at hproj
-      rw [SimpleGraph.MetricGraph.dist_vertIncl (connected_mulCayley (hSH c₁.1)),
+      rw [MetricGraph.dist_vertIncl (connected_mulCayley (hSH c₁.1)),
         mulCayley_dist_eq_signedWordDist (hSH c₁.1)] at hproj
       have hDC_eq : @Dist.dist _ instQT.toDist
           (Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁ (vert0 g))
           (Metric.QuasiTreeOfSpaces.pieceIncl π K L c₁
-            (SimpleGraph.MetricGraph.vertIncl (toPeripheral H c₁ hq))) = D_C := by
+            (MetricGraph.vertIncl (toPeripheral H c₁ hq))) = D_C := by
         rw [← hΦh]
       rw [hDC_eq] at hproj
       have hS_le_nat : signedWordDist S g h ≤
@@ -953,10 +1324,11 @@ theorem exists_mackaySistoHierarchy_nonempty.{u}
       nlinarith
   refine ⟨hundist, PUnit.{u + 1}, inferInstance, fun _ ↦ P, fun _ c ↦ X c,
     fun _ c ↦ instX c, fun _ ↦ π, fun _ ↦ θ, fun _ ↦ K, fun _ ↦ L, fun _ ↦ hBBF,
-    fun _ ↦ hK_pos, fun _ ↦ hL_pos, fun _ ↦ hconn_proj, 1, 1, fun _ c ↦ c.1,
-    fun _ c ↦ SimpleGraph.MetricGraph.toVert (connected_mulCayley (hSH c.1)), L_G, 0, Φ,
+    fun _ ↦ hL_pos, fun _ ↦ hconn_proj, 1, 1, fun _ c ↦ c.1,
+    fun _ c ↦ MetricGraph.toVert (connected_mulCayley (hSH c.1)), L_G, 0, Φ,
+    fun _ ↦ ⟨by linarith, by linarith⟩, fun _ ↦ hqt_proj,
     fun _ ↦ hgeod_QT, le_rfl, zero_le_one, fun _ c ↦ ?_, ?_⟩
-  · exact SimpleGraph.MetricGraph.isQuasiIsometricEmbedding_toVert_wordMetricSpace (hSH c.1)
+  · exact MetricGraph.isQuasiIsometricEmbedding_toVert_wordMetricSpace (hSH c.1)
   · let instPi := @pseudoMetricSpacePi PUnit.{u + 1} _ inferInstance fun _ ↦
       instQT.toPseudoMetricSpace
     let instCone := (connected_conedOffCayleyGraph hS H).metricSpace.toPseudoMetricSpace

@@ -60,9 +60,16 @@ finite discrete groups (including `ZMod 2`) and for Dirac and uniform closed-bal
   uniform closed-ball entropy and relative-entropy formulas on `AddCircle (1 : ℝ)`.
 - `PaperLib.InformationTheory.haarDiffEntropy_dirac_conv_lt_jumpBound_of_fintype`,
   `PaperLib.InformationTheory.haarDiffEntropy_dirac_conv_lt_jumpBound_zmod_two`,
-  `PaperLib.InformationTheory.haarDiffEntropy_conv_dirac_lt_jumpBound`:
-  unconditional counterexamples showing that connectedness and finite relative entropy cannot be
-  omitted from quantitative compact-group entropy-jump inequalities.
+  `PaperLib.InformationTheory.not_haarDiffEntropy_dirac_lt_conv_dirac`,
+  `PaperLib.InformationTheory.not_haarDiffEntropy_dirac_lt_conv_dirac_addCircle_one`,
+  `PaperLib.InformationTheory.haarDiffEntropy_conv_sub_avg_eq_top_of_klDiv_eq_top`,
+  `PaperLib.InformationTheory.haarDiffEntropy_conv_dirac_sub_avg_eq_top`,
+  `PaperLib.InformationTheory.haarDiffEntropy_conv_dirac_sub_max_lt_jumpBound`:
+  unconditional sharpness results showing necessity of connectedness (on finite discrete groups),
+  necessity of finite relative entropy for strict self-convolution entropy growth (via `δ_0 ∗ δ_0`
+  when `μ_G {0} = 0`, including `AddCircle (1 : ℝ)`), the exact `EReal` `+∞` average-form jump
+  when one factor has finite and the other infinite relative entropy, and failure of replacing the
+  average `(h_G(P₁) + h_G(P₂)) / 2` by `max (h_G(P₁)) (h_G(P₂))`.
 
 ## References
 
@@ -624,26 +631,107 @@ theorem haarDiffEntropy_dirac_conv_lt_jumpBound_zmod_two :
       gavalakisJumpBound (haarDiffEntropy (ZMod 2) (Measure.dirac (0 : ZMod 2))).toReal :=
   haarDiffEntropy_dirac_conv_lt_jumpBound_of_fintype (ZMod 2)
 
-/-- **Necessity of finite relative entropy**: on any compact second-countable additive topological
-group `G` in which `{0}` has zero Haar measure, convolving any non-Haar finite-entropy Borel
-probability measure `P` with `Measure.dirac 0` yields a strictly negative finite-part entropy jump
-`(haarDiffEntropy G P).toReal / 2 < 0`, strictly below `gavalakisJumpBound`. -/
-theorem haarDiffEntropy_conv_dirac_lt_jumpBound
+/-- **Necessity of finite relative entropy (self-convolution)**: on any compact second-countable
+additive topological group `G` in which `{0}` has zero Haar measure, `Measure.dirac (0 : G)` is a
+non-Haar Borel probability measure with `haarDiffEntropy G (Measure.dirac 0) = ⊥` whose
+self-convolution `δ_0 ∗ δ_0 = δ_0` exhibits no strict entropy increase
+(`¬ haarDiffEntropy G (Measure.dirac 0) < haarDiffEntropy G (Measure.dirac 0 ∗ Measure.dirac 0)`).
+Thus the finite-relative-entropy hypothesis cannot be omitted from strict self-convolution entropy
+growth, even on connected compact abelian groups. -/
+theorem not_haarDiffEntropy_dirac_lt_conv_dirac
+    {G : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    [CompactSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+    (h0 : Measure.addHaarProbMeasure G {0} = 0) :
+    Measure.dirac (0 : G) ≠ Measure.addHaarProbMeasure G ∧
+      haarDiffEntropy G (Measure.dirac (0 : G)) = ⊥ ∧
+      ¬ haarDiffEntropy G (Measure.dirac (0 : G)) <
+          haarDiffEntropy G (Measure.dirac (0 : G) ∗ Measure.dirac 0) := by
+  have hne : Measure.dirac (0 : G) ≠ Measure.addHaarProbMeasure G := by
+    intro heq
+    have h1 : (Measure.dirac (0 : G)) {0} = Measure.addHaarProbMeasure G {0} :=
+      congrArg (fun μ : Measure G ↦ μ {0}) heq
+    rw [Measure.dirac_apply_of_mem (Set.mem_singleton (0 : G)), h0] at h1
+    exact one_ne_zero h1
+  have hbot : haarDiffEntropy G (Measure.dirac (0 : G)) = ⊥ :=
+    haarDiffEntropy_dirac_eq_bot_of_addHaarProbMeasure_singleton_zero h0
+  have hconv : Measure.dirac (0 : G) ∗ Measure.dirac 0 = Measure.dirac 0 :=
+    Measure.conv_dirac_zero _
+  exact ⟨hne, hbot, by rw [hconv]; exact lt_irrefl _⟩
+
+/-- **Necessity of finite relative entropy (`AddCircle (1 : ℝ)`)**: on the connected compact
+abelian group `AddCircle (1 : ℝ)`, `Measure.dirac 0` is non-Haar with infinite relative entropy
+(`haarDiffEntropy = ⊥`) and satisfies `δ_0 ∗ δ_0 = δ_0`, so strict self-convolution entropy growth
+fails without finite relative entropy. -/
+theorem not_haarDiffEntropy_dirac_lt_conv_dirac_addCircle_one :
+    Measure.dirac (0 : AddCircle (1 : ℝ)) ≠ Measure.addHaarProbMeasure (AddCircle (1 : ℝ)) ∧
+      haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0) = ⊥ ∧
+      ¬ haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0) <
+          haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0 ∗ Measure.dirac 0) :=
+  not_haarDiffEntropy_dirac_lt_conv_dirac (addHaarProbMeasure_addCircle_one_singleton 0)
+
+/-- **Mixed finite/infinite relative entropy in `EReal`**: on any compact second-countable additive
+topological group `G`, if `P₁` has finite relative entropy against normalized Haar measure and `P₂`
+has infinite relative entropy, then `P₁ ∗ P₂` has finite Haar differential entropy while
+`(h_G(P₁) + h_G(P₂)) / 2 = ⊥`, so the true extended-real average-form entropy jump equals `⊤`. -/
+theorem haarDiffEntropy_conv_sub_avg_eq_top_of_klDiv_eq_top
+    {G : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    [CompactSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+    {P₁ P₂ : Measure G} [IsProbabilityMeasure P₁] [IsProbabilityMeasure P₂]
+    (h₁ : klDiv P₁ (Measure.addHaarProbMeasure G) ≠ ⊤)
+    (h₂ : klDiv P₂ (Measure.addHaarProbMeasure G) = ⊤) :
+    haarDiffEntropy G (P₁ ∗ P₂) -
+        (haarDiffEntropy G P₁ + haarDiffEntropy G P₂) / 2 = ⊤ := by
+  have hconv_fin : klDiv (P₁ ∗ P₂) (Measure.addHaarProbMeasure G) ≠ ⊤ :=
+    ne_top_of_le_ne_top h₁ (klDiv_conv_le_left P₁ P₂)
+  have hconv_ne_bot : haarDiffEntropy G (P₁ ∗ P₂) ≠ ⊥ :=
+    (haarDiffEntropy_ne_bot_iff (P₁ ∗ P₂)).mpr hconv_fin
+  have hP₂_bot : haarDiffEntropy G P₂ = ⊥ := by
+    rw [haarDiffEntropy_eq_neg_klDiv, h₂]
+    simp
+  have hsum_bot : haarDiffEntropy G P₁ + haarDiffEntropy G P₂ = ⊥ := by
+    rw [hP₂_bot, EReal.add_bot]
+  have havg_bot : (haarDiffEntropy G P₁ + haarDiffEntropy G P₂) / 2 = ⊥ := by
+    rw [hsum_bot]
+    exact EReal.bot_div_of_pos_ne_top (by norm_num) (EReal.coe_ne_top 2)
+  rw [havg_bot]
+  exact EReal.sub_bot hconv_ne_bot
+
+/-- Convolving a finite-relative-entropy Borel probability measure `P` with `Measure.dirac 0` on a
+compact second-countable additive topological group `G` with `μ_G {0} = 0` yields an extended-real
+average-form entropy jump equal to `⊤` (`+∞`). -/
+theorem haarDiffEntropy_conv_dirac_sub_avg_eq_top
+    {G : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    [CompactSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+    (h0 : Measure.addHaarProbMeasure G {0} = 0)
+    (P : Measure G) [IsProbabilityMeasure P]
+    (hP_fin : klDiv P (Measure.addHaarProbMeasure G) ≠ ⊤) :
+    haarDiffEntropy G (P ∗ Measure.dirac 0) -
+        (haarDiffEntropy G P + haarDiffEntropy G (Measure.dirac 0)) / 2 = ⊤ :=
+  haarDiffEntropy_conv_sub_avg_eq_top_of_klDiv_eq_top hP_fin
+    (klDiv_dirac_eq_top_of_measure_singleton_zero h0)
+
+/-- **Failure of the maximum-factor entropy-jump bound**: on any compact second-countable additive
+topological group `G` with `μ_G {0} = 0`, convolving a non-Haar finite-entropy Borel probability
+measure `P` with `Measure.dirac 0` gives `h_G(P ∗ δ_0) = h_G(P) = max (h_G(P)) (h_G(δ_0))` (both
+finite), strictly below `max (h_G(P)) (h_G(δ_0)) + gavalakisJumpBound (h_G(P).toReal)`. Thus the
+average `(h_G(P₁) + h_G(P₂)) / 2` in the entropy-jump inequality cannot be replaced by
+`max (h_G(P₁)) (h_G(P₂))`. -/
+theorem haarDiffEntropy_conv_dirac_sub_max_lt_jumpBound
     {G : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [CompactSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
     (h0 : Measure.addHaarProbMeasure G {0} = 0)
     (P : Measure G) [IsProbabilityMeasure P]
     (hP_fin : klDiv P (Measure.addHaarProbMeasure G) ≠ ⊤)
     (hP_ne : P ≠ Measure.addHaarProbMeasure G) :
-    (haarDiffEntropy G (P ∗ Measure.dirac 0)).toReal -
-        ((haarDiffEntropy G P).toReal + (haarDiffEntropy G (Measure.dirac 0)).toReal) / 2 <
-      max (gavalakisJumpBound (haarDiffEntropy G P).toReal)
-          (gavalakisJumpBound (haarDiffEntropy G (Measure.dirac 0)).toReal) := by
+    haarDiffEntropy G (P ∗ Measure.dirac 0) <
+      max (haarDiffEntropy G P) (haarDiffEntropy G (Measure.dirac 0)) +
+        (gavalakisJumpBound (haarDiffEntropy G P).toReal : EReal) := by
   have hconv : P ∗ Measure.dirac (0 : G) = P := Measure.conv_dirac_zero P
-  have hdirac_kl : klDiv (Measure.dirac (0 : G)) (Measure.addHaarProbMeasure G) = ⊤ :=
-    klDiv_dirac_eq_top_of_measure_singleton_zero h0
-  have hdirac_toReal : (haarDiffEntropy G (Measure.dirac (0 : G))).toReal = 0 := by
-    rw [toReal_haarDiffEntropy, hdirac_kl, ENNReal.toReal_top, neg_zero]
+  have hdirac_bot : haarDiffEntropy G (Measure.dirac (0 : G)) = ⊥ :=
+    haarDiffEntropy_dirac_eq_bot_of_addHaarProbMeasure_singleton_zero h0
+  have hP_ne_bot : haarDiffEntropy G P ≠ ⊥ := (haarDiffEntropy_ne_bot_iff P).mpr hP_fin
+  have hP_eq : haarDiffEntropy G P = ((haarDiffEntropy G P).toReal : EReal) :=
+    (EReal.coe_toReal (haarDiffEntropy_ne_top P) hP_ne_bot).symm
   have hkl_ne_zero : klDiv P (Measure.addHaarProbMeasure G) ≠ 0 := by
     rwa [ne_eq, klDiv_eq_zero_iff]
   have hP_toReal_neg : (haarDiffEntropy G P).toReal < 0 := by
@@ -651,21 +739,22 @@ theorem haarDiffEntropy_conv_dirac_lt_jumpBound
     exact ENNReal.toReal_pos hkl_ne_zero hP_fin
   have hjump : 0 < gavalakisJumpBound (haarDiffEntropy G P).toReal :=
     gavalakisJumpBound_pos_of_neg hP_toReal_neg
-  rw [hconv, hdirac_toReal]
-  have hneg : (haarDiffEntropy G P).toReal - ((haarDiffEntropy G P).toReal + 0) / 2 < 0 := by
-    linarith
-  exact lt_of_lt_of_le (lt_trans hneg hjump) (le_max_left _ _)
+  rw [hconv, hdirac_bot, max_eq_left bot_le, hP_eq, EReal.toReal_coe, ← EReal.coe_add,
+    EReal.coe_lt_coe_iff]
+  linarith
 
 private example :
     let P₁ : Measure (AddCircle (1 : ℝ)) :=
       (Measure.addHaarProbMeasure (AddCircle (1 : ℝ))).withDensity
         ((Metric.closedBall (0 : AddCircle (1 : ℝ)) (1 / 4)).indicator
           (fun _ ↦ ENNReal.ofReal (2 * (1 / 4 : ℝ))⁻¹))
-    (haarDiffEntropy (AddCircle (1 : ℝ)) (P₁ ∗ Measure.dirac 0)).toReal -
-        ((haarDiffEntropy (AddCircle (1 : ℝ)) P₁).toReal +
-          (haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0)).toReal) / 2 <
-      max (gavalakisJumpBound (haarDiffEntropy (AddCircle (1 : ℝ)) P₁).toReal)
-          (gavalakisJumpBound (haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0)).toReal) := by
+    haarDiffEntropy (AddCircle (1 : ℝ)) (P₁ ∗ Measure.dirac 0) -
+        (haarDiffEntropy (AddCircle (1 : ℝ)) P₁ +
+          haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0)) / 2 = ⊤ ∧
+      haarDiffEntropy (AddCircle (1 : ℝ)) (P₁ ∗ Measure.dirac 0) <
+        max (haarDiffEntropy (AddCircle (1 : ℝ)) P₁)
+            (haarDiffEntropy (AddCircle (1 : ℝ)) (Measure.dirac 0)) +
+          (gavalakisJumpBound (haarDiffEntropy (AddCircle (1 : ℝ)) P₁).toReal : EReal) := by
   intro P₁
   have : IsProbabilityMeasure P₁ :=
     isProbabilityMeasure_withDensity_closedBall_addCircle_one 0 (by norm_num) (by norm_num)
@@ -680,8 +769,10 @@ private example :
     have hlog : Real.log (2 * (1 / 4 : ℝ)) = 0 := by
       exact_mod_cast hent
     exact (Real.log_neg (by norm_num) (by norm_num)).ne hlog
-  exact haarDiffEntropy_conv_dirac_lt_jumpBound
-    (addHaarProbMeasure_addCircle_one_singleton 0) P₁ hP₁_kl hP₁_ne
+  exact ⟨haarDiffEntropy_conv_dirac_sub_avg_eq_top
+      (addHaarProbMeasure_addCircle_one_singleton 0) P₁ hP₁_kl,
+    haarDiffEntropy_conv_dirac_sub_max_lt_jumpBound
+      (addHaarProbMeasure_addCircle_one_singleton 0) P₁ hP₁_kl hP₁_ne⟩
 
 end NecessityCounterexamples
 

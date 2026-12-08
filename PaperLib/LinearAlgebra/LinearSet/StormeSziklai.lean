@@ -4,6 +4,7 @@ public import PaperLib.FieldTheory.Finite.SubfieldLattice
 public import PaperLib.FieldTheory.FiniteDirection.Theorem
 public import PaperLib.LinearAlgebra.LinearSet.Basic
 public import PaperLib.LinearAlgebra.LinearSet.BlockingSet
+public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 
 import PaperLib.LinearAlgebra.LinearSet.AffineSliceCount
@@ -11,7 +12,6 @@ import PaperLib.LinearAlgebra.LinearSet.AffineSpaceGlue
 import PaperLib.LinearAlgebra.LinearSet.SubfieldSetSlice
 import PaperLib.LinearAlgebra.LinearSet.WeightRedeiProj
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -55,8 +55,12 @@ Lean axioms that whenever `D` satisfies the strict Rédei-type direction bound
   `Projectivization.storme_sziklai_isLinearOver_frobeniusPow`: submodule (`0 ∈ S`) and
   intermediate-field linearity consequences over `E / F` (`2 < Nat.card F`).
 * `Projectivization.storme_sziklai_planar_graph`,
+  `Projectivization.exists_affineSubspace_of_natCard_eq_two`,
+  `Projectivization.storme_sziklai_affineSubspace_of_natCard_eq_two`,
   `Projectivization.exists_not_affineSubspace_at_threshold_fin_three_zmod_three`,
-  `Projectivization.exists_not_affineSubspace_char_two_fin_three`: planar (`n = 2`) base case and
+  `Projectivization.exists_not_affineSubspace_char_two_fin_three`,
+  `Projectivization.exists_not_affineSubspace_maxPrimePow_one_galoisField_two_three`:
+  planar (`n = 2`) base case, characteristic-`2` (`q = 2`) affine-subspace closure, and
   hypothesis-sharpness counterexamples.
 -/
 
@@ -642,25 +646,115 @@ theorem exists_not_affineSubspace_at_threshold_fin_three_zmod_three :
         _ = 0 := by ring
     exact one_ne_zero h10
 
-/-- **Necessity of `2 < ringChar F ^ e` in characteristic `2` (`n = 3`, `q = 2`)**: in
-`V = Fin 3 → ZMod 2` (`p = 2`, `q = 2`), the subset `S = {0, e₀, e₁, e₂}` has size
-`4 = 2 ^ (3 - 1)` and is **not** an affine subspace over `ZMod 2`. -/
+/-- Over a finite field `F` of cardinality `2` (in particular `ZMod 2`), every affine line has
+only `2` points, so `HasAffineLineMultiplicityDvd F 2 S` already forces `S` to be an `F`-affine
+subspace. Consequently, no counterexample to `2 < ringChar F ^ e` can exist over `ZMod 2`. -/
+theorem exists_affineSubspace_of_natCard_eq_two {F V : Type*} [Field F] [Finite F]
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    (hF2 : Nat.card F = 2) {S : Set V}
+    (hdvd : HasAffineLineMultiplicityDvd F 2 S) :
+    ∃ A : AffineSubspace F V, (A : Set V) = S := by
+  classical
+  have : Finite V := Module.finite_of_finite F
+  let _ : Fintype F := Fintype.ofFinite F
+  have hF01 : ∀ c : F, c = 0 ∨ c = 1 := by
+    have hcard : ({0, 1} : Finset F).card = Fintype.card F := by
+      rw [Finset.card_pair zero_ne_one, ← Nat.card_eq_fintype_card, hF2]
+    have huniv : ({0, 1} : Finset F) = Finset.univ := Finset.eq_univ_of_card _ hcard
+    intro c
+    have hc : c ∈ ({0, 1} : Finset F) := huniv ▸ Finset.mem_univ c
+    simpa only [Finset.mem_insert, Finset.mem_singleton] using hc
+  refine ⟨⟨S, fun c p₁ p₂ p₃ hp₁ hp₂ hp₃ ↦ ?_⟩, rfl⟩
+  rcases hF01 c with rfl | rfl
+  · simpa using hp₃
+  · by_cases h12 : p₁ = p₂
+    · subst h12
+      simpa using hp₃
+    · have hne : p₁ - p₂ ≠ 0 := sub_ne_zero.mpr h12
+      set P : ℙ F V := mk F (p₁ - p₂) hne
+      have hP : P ∈ affineDirectionSet F S := ⟨p₁, hp₁, p₂, hp₂, hne, rfl⟩
+      let q : V := (1 : F) • (p₁ -ᵥ p₂) +ᵥ p₃
+      have hq_eq : q = p₃ + (p₁ - p₂) := by
+        simp [q, vsub_eq_sub, vadd_eq_add, add_comm]
+      have hL_eq : affineLine F p₃ P = {p₃, q} := by
+        ext w
+        rw [mem_affineLine_mk_iff F hne, Set.mem_insert_iff, Set.mem_singleton_iff]
+        constructor
+        · rintro ⟨t, rfl⟩
+          rcases hF01 t with rfl | rfl
+          · exact Or.inl (by simp)
+          · exact Or.inr (by simp [hq_eq])
+        · rintro (rfl | rfl)
+          · exact ⟨0, by simp⟩
+          · exact ⟨1, by simp [hq_eq]⟩
+      have hp3_ne_q : p₃ ≠ q := fun h ↦ hne (by
+        have h' : p₃ + 0 = p₃ + (p₁ - p₂) := by simpa [hq_eq] using h
+        exact (add_left_cancel h').symm)
+      have hL_card : (affineLine F p₃ P).ncard = 2 := by
+        rw [hL_eq, Set.ncard_pair hp3_ne_q]
+      have hp3_mem : p₃ ∈ S ∩ affineLine F p₃ P := ⟨hp₃, self_mem_affineLine F p₃ P⟩
+      have hpos : 0 < (S ∩ affineLine F p₃ P).ncard :=
+        (Set.ncard_pos (Set.toFinite _)).mpr ⟨p₃, hp3_mem⟩
+      have hge2 : 2 ≤ (S ∩ affineLine F p₃ P).ncard := Nat.le_of_dvd hpos (hdvd P hP p₃)
+      have hinter_eq : S ∩ affineLine F p₃ P = affineLine F p₃ P :=
+        Set.eq_of_subset_of_ncard_le Set.inter_subset_right (by omega) (Set.toFinite _)
+      have hq_mem : q ∈ S ∩ affineLine F p₃ P := by
+        rw [hinter_eq, hL_eq]
+        exact Set.mem_insert_of_mem p₃ (Set.mem_singleton q)
+      exact hq_mem.1
+
+/-- Under the Storme–Sziklai hypotheses over a field `F` of cardinality `2`, `S` is automatically
+an `F`-affine subspace (the hypothesis `2 < ringChar F ^ e` is unnecessary when `Nat.card F = 2`).
+-/
+theorem storme_sziklai_affineSubspace_of_natCard_eq_two {F V : Type*} [Field F] [Finite F]
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    (hF2 : Nat.card F = 2) (hn : 2 ≤ Module.finrank F V) {S : Set V}
+    (hS : S.ncard = Nat.card F ^ (Module.finrank F V - 1))
+    (hD : 2 * (affineDirectionSet F S).ncard <
+      (Nat.card F + 3) * Nat.card F ^ (Module.finrank F V - 2) +
+        2 * qSum (Nat.card F) (Module.finrank F V - 2)) :
+    ∃ A : AffineSubspace F V, (A : Set V) = S := by
+  obtain ⟨_, e, hmax, he1, h, hcard, hedvd⟩ := storme_sziklai_line_multiplicity hn hS hD
+  have hp : (ringChar F).Prime := CharP.char_is_prime F (ringChar F)
+  have hcard2 : ringChar F ^ h = 2 := hcard.symm.trans hF2
+  have hh_ne : h ≠ 0 := fun h0 ↦ by simp [h0] at hcard2
+  have hp_dvd : ringChar F ∣ 2 := hcard2 ▸ dvd_pow_self _ hh_ne
+  have hp2 : ringChar F = 2 := ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp hp_dvd)
+  rw [hp2] at hcard2
+  have hh1 : h = 1 := Nat.pow_right_injective (by norm_num : 2 ≤ 2) (hcard2.trans (pow_one 2).symm)
+  rw [hh1] at hedvd
+  have he_eq : e = 1 := Nat.eq_one_of_dvd_one hedvd
+  have hdvd2 : HasAffineLineMultiplicityDvd F 2 S := by
+    have h1 := hmax.1
+    rw [hp2, he_eq, pow_one] at h1
+    exact h1
+  exact exists_affineSubspace_of_natCard_eq_two hF2 hdvd2
+
+/-- **Sharpness of the Storme–Sziklai direction bound in characteristic `2` (`n = 3`, `q = 2`)**:
+in `V = Fin 3 → ZMod 2` (`p = 2`, `q = 2`), the subset `S = {0, e₀, e₁, e₂}` contains `0`, has
+size `4 = 2 ^ (3 - 1)`, attains equality `2 * D.ncard = 12` in the Storme–Sziklai bound
+`(2 + 3) * 2 ^ 1 + 2 * qSum 2 1 = 12`, has maximal prime-power multiplicity exponent `e = 0`
+(so `1 ≤ e` in `storme_sziklai_line_multiplicity` fails at threshold equality), and is **not** an
+affine subspace over `ZMod 2`. -/
 theorem exists_not_affineSubspace_char_two_fin_three :
     ∃ S : Set (Fin 3 → ZMod 2),
       (0 : Fin 3 → ZMod 2) ∈ S ∧
       S.ncard = Nat.card (ZMod 2) ^ (Module.finrank (ZMod 2) (Fin 3 → ZMod 2) - 1) ∧
+      2 * (affineDirectionSet (ZMod 2) S).ncard =
+        (Nat.card (ZMod 2) + 3) *
+          Nat.card (ZMod 2) ^ (Module.finrank (ZMod 2) (Fin 3 → ZMod 2) - 2) +
+          2 * qSum (Nat.card (ZMod 2)) (Module.finrank (ZMod 2) (Fin 3 → ZMod 2) - 2) ∧
+      IsMaxAffineDirectionPrimePow (ZMod 2) 0 S ∧
       ¬ ∃ A : AffineSubspace (ZMod 2) (Fin 3 → ZMod 2), (A : Set (Fin 3 → ZMod 2)) = S := by
   let v0 : Fin 3 → ZMod 2 := ![0, 0, 0]
   let v1 : Fin 3 → ZMod 2 := ![1, 0, 0]
   let v2 : Fin 3 → ZMod 2 := ![0, 1, 0]
   let v3 : Fin 3 → ZMod 2 := ![0, 0, 1]
+  let v111 : Fin 3 → ZMod 2 := ![1, 1, 1]
   let S : Set (Fin 3 → ZMod 2) := {v0, v1, v2, v3}
   have hv0_eq : (0 : Fin 3 → ZMod 2) = v0 := by
     ext i
-    fin_cases i
-    · rfl
-    · rfl
-    · rfl
+    fin_cases i <;> rfl
   have h01 : v0 ≠ v1 := fun h ↦
     zero_ne_one (α := ZMod 2) (by simpa [v0, v1] using congr_fun h (0 : Fin 3))
   have h02 : v0 ≠ v2 := fun h ↦
@@ -673,7 +767,64 @@ theorem exists_not_affineSubspace_char_two_fin_three :
     one_ne_zero (α := ZMod 2) (by simpa [v1, v3] using congr_fun h (0 : Fin 3))
   have h23 : v2 ≠ v3 := fun h ↦
     one_ne_zero (α := ZMod 2) (by simpa [v2, v3] using congr_fun h (1 : Fin 3))
-  refine ⟨S, ?_, ?_, ?_⟩
+  have hv111_ne : v111 ≠ 0 := fun h ↦
+    one_ne_zero (α := ZMod 2) (by simpa [v111] using congr_fun h (0 : Fin 3))
+  let P111 : ℙ (ZMod 2) (Fin 3 → ZMod 2) := mk (ZMod 2) v111 hv111_ne
+  have h110_notMem : (![1, 1, 0] : Fin 3 → ZMod 2) ∉ S := by
+    rintro (h | h | h | h)
+    · exact one_ne_zero (α := ZMod 2) (by simpa [v0] using congr_fun h (0 : Fin 3))
+    · exact one_ne_zero (α := ZMod 2) (by simpa [v1] using congr_fun h (1 : Fin 3))
+    · exact one_ne_zero (α := ZMod 2) (by simpa [v2] using congr_fun h (0 : Fin 3))
+    · exact one_ne_zero (α := ZMod 2) (by simpa [v3] using congr_fun h (0 : Fin 3))
+  have hunit1 : ∀ c : (ZMod 2)ˣ, (c : ZMod 2) = 1 := fun c ↦ by
+    have hne0 : (c : ZMod 2) ≠ 0 := c.ne_zero
+    generalize hc : (c : ZMod 2) = x at hne0 ⊢
+    fin_cases x
+    · exact absurd rfl hne0
+    · rfl
+  have hdir_eq : affineDirectionSet (ZMod 2) S =
+      (Set.univ : Set (ℙ (ZMod 2) (Fin 3 → ZMod 2))) \ {P111} := by
+    ext P
+    induction P using Projectivization.ind with | h w hw =>
+    simp only [Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff, true_and]
+    constructor
+    · rintro ⟨u₁, hu₁, u₂, hu₂, hne, hmk⟩ hP111
+      rw [hP111] at hmk
+      obtain ⟨c, hc⟩ := (mk_eq_mk_iff (ZMod 2) (u₁ - u₂) v111 hne hv111_ne).mp hmk
+      have hdiff : u₁ - u₂ = v111 := by
+        simpa [Units.smul_def, hunit1 c] using hc.symm
+      rcases hu₁ with rfl | rfl | rfl | rfl <;>
+        rcases hu₂ with rfl | rfl | rfl | rfl <;>
+        revert hdiff <;> decide
+    · intro hneP
+      have hmem_pair : ∀ u₁ ∈ S, ∀ u₂ ∈ S, u₁ - u₂ = w →
+          mk (ZMod 2) w hw ∈ affineDirectionSet (ZMod 2) S :=
+        fun u₁ hu₁ u₂ hu₂ heq ↦ ⟨u₁, hu₁, u₂, hu₂, heq ▸ hw, by simp [heq]⟩
+      have hv0S : v0 ∈ S := Set.mem_insert v0 _
+      have hv1S : v1 ∈ S := Set.mem_insert_of_mem v0 (Set.mem_insert v1 _)
+      have hv2S : v2 ∈ S :=
+        Set.mem_insert_of_mem v0 (Set.mem_insert_of_mem v1 (Set.mem_insert v2 _))
+      have hv3S : v3 ∈ S := Set.mem_insert_of_mem v0
+        (Set.mem_insert_of_mem v1 (Set.mem_insert_of_mem v2 (Set.mem_singleton v3)))
+      have hw_eq : w = ![w 0, w 1, w 2] := by
+        ext i
+        fin_cases i <;> rfl
+      generalize h0 : w 0 = a0
+      generalize h1 : w 1 = a1
+      generalize h2 : w 2 = a2
+      rw [h0, h1, h2] at hw_eq
+      fin_cases a0 <;> fin_cases a1 <;> fin_cases a2
+      · exact absurd (by rw [hw_eq]; ext i; fin_cases i <;> rfl) hw
+      · exact hmem_pair v3 hv3S v0 hv0S (by rw [hw_eq]; decide)
+      · exact hmem_pair v2 hv2S v0 hv0S (by rw [hw_eq]; decide)
+      · exact hmem_pair v2 hv2S v3 hv3S (by rw [hw_eq]; decide)
+      · exact hmem_pair v1 hv1S v0 hv0S (by rw [hw_eq]; decide)
+      · exact hmem_pair v1 hv1S v3 hv3S (by rw [hw_eq]; decide)
+      · exact hmem_pair v1 hv1S v2 hv2S (by rw [hw_eq]; decide)
+      · exact absurd (by
+          have hweq : w = v111 := hw_eq
+          simp [P111, hweq]) hneP
+  refine ⟨S, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hv0_eq]
     exact Set.mem_insert v0 _
   · have hnot0 : v0 ∉ ({v1, v2, v3} : Set (Fin 3 → ZMod 2)) := by simp [h01, h02, h03]
@@ -683,6 +834,39 @@ theorem exists_not_affineSubspace_char_two_fin_three :
       Set.ncard_insert_of_notMem hnot1 (Set.toFinite _),
       Set.ncard_pair h23, Nat.card_zmod, Module.finrank_fin_fun]
     norm_num
+  · have hDcard : (affineDirectionSet (ZMod 2) S).ncard = 6 := by
+      rw [hdir_eq, Set.ncard_sdiff (Set.subset_univ _) (Set.toFinite _),
+        ncard_univ_eq_qSum, Set.ncard_singleton, Nat.card_zmod, Module.finrank_fin_fun]
+      norm_num [qSum, Finset.sum_range_succ]
+    rw [hDcard, Nat.card_zmod, Module.finrank_fin_fun]
+    norm_num [qSum, Finset.sum_range_succ]
+  · refine ⟨fun _ _ _ ↦ by simp, fun e' he' ↦ ?_⟩
+    have h10_ne : v1 - v0 ≠ 0 := sub_ne_zero.mpr h01.symm
+    let P1 : ℙ (ZMod 2) (Fin 3 → ZMod 2) := mk (ZMod 2) (v1 - v0) h10_ne
+    have hP1 : P1 ∈ affineDirectionSet (ZMod 2) S :=
+      ⟨v1, Set.mem_insert_of_mem v0 (Set.mem_insert v1 _), v0, Set.mem_insert v0 _, h10_ne, rfl⟩
+    have hinter : S ∩ affineLine (ZMod 2) v2 P1 = {v2} := by
+      ext w
+      simp only [P1, Set.mem_inter_iff, mem_affineLine_mk_iff (ZMod 2) h10_ne,
+        Set.mem_singleton_iff]
+      constructor
+      · rintro ⟨hwS, c, rfl⟩
+        fin_cases c
+        · decide
+        · exfalso
+          have h110 : v2 + (1 : ZMod 2) • (v1 - v0) = ![1, 1, 0] := by decide
+          exact h110_notMem (h110 ▸ hwS)
+      · rintro rfl
+        exact ⟨Set.mem_insert_of_mem v0 (Set.mem_insert_of_mem v1 (Set.mem_insert v2 _)),
+          0, by simp⟩
+    have hdvd1 := he' P1 hP1 v2
+    rw [hinter, Set.ncard_singleton, ZMod.ringChar_zmod_n] at hdvd1
+    have hpow1 : 2 ^ e' = 1 := Nat.eq_one_of_dvd_one hdvd1
+    by_contra hne0
+    have hge2 : 2 ≤ 2 ^ e' := by
+      calc 2 = 2 ^ 1 := (pow_one 2).symm
+        _ ≤ 2 ^ e' := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
   · rintro ⟨A, hAS⟩
     have h0 : v0 ∈ A := SetLike.mem_coe.mp (hAS.symm ▸ Set.mem_insert v0 _)
     have h1 : v1 ∈ A :=
@@ -696,16 +880,58 @@ theorem exists_not_affineSubspace_char_two_fin_three :
         (A.direction.add_mem hd1 hd2) h0)
     have hsum_eq : ((v1 -ᵥ v0) + (v2 -ᵥ v0)) +ᵥ v0 = ![1, 1, 0] := by
       ext i
-      fin_cases i
-      · simp [v0, v1, v2]
-      · simp [v0, v1, v2]
-      · simp [v0, v1, v2]
-    rw [hsum_eq] at hsum
-    rcases hsum with h | h | h | h
-    · exact one_ne_zero (α := ZMod 2) (by simpa [v0] using congr_fun h (0 : Fin 3))
-    · exact one_ne_zero (α := ZMod 2) (by simpa [v1] using congr_fun h (1 : Fin 3))
-    · exact one_ne_zero (α := ZMod 2) (by simpa [v2] using congr_fun h (0 : Fin 3))
-    · exact one_ne_zero (α := ZMod 2) (by simpa [v3] using congr_fun h (0 : Fin 3))
+      fin_cases i <;> simp [v0, v1, v2]
+    exact h110_notMem (hsum_eq ▸ hsum)
+
+/-- **Necessity of `2 < ringChar F ^ e` in characteristic `2` (`n = 2`, `q = 8`, `p = 2`,
+`e = 1`)**: in `V = GaloisField 2 3 × GaloisField 2 3`, the hyperoval-minus-two-points graph
+`S = {(x, x ^ 6) | x : GaloisField 2 3}` contains `0`, has size `8 = 8 ^ (2 - 1)`, omits a
+projective direction (`∃ P₀, P₀ ∉ affineDirectionSet (GaloisField 2 3) S`), and satisfies
+`IsMaxAffineDirectionPrimePow (GaloisField 2 3) 1 S` (`ringChar F ^ 1 = 2`), yet is **not** an
+affine subspace over any subfield `K : Subfield (GaloisField 2 3)`.
+
+This witnesses necessity of `2 < ringChar F ^ e` for the direction-omitting subfield-linearity
+theorem (`SubfieldSetSlice.exists_subfield_affineSubspace_of_two_lt_primePow`) invoked in
+`storme_sziklai_subfield_affineSubspace` (for this witness `D.ncard = 7`, so `2 * D.ncard = 14`;
+over `ZMod 2`, `storme_sziklai_affineSubspace_of_natCard_eq_two` shows `2 < ringChar F ^ e` is not
+needed). -/
+theorem exists_not_affineSubspace_maxPrimePow_one_galoisField_two_three :
+    ∃ S : Set (GaloisField 2 3 × GaloisField 2 3),
+      (0 : GaloisField 2 3 × GaloisField 2 3) ∈ S ∧
+      S.ncard =
+        Nat.card (GaloisField 2 3) ^
+          (Module.finrank (GaloisField 2 3) (GaloisField 2 3 × GaloisField 2 3) - 1) ∧
+      (∃ P₀ : ℙ (GaloisField 2 3) (GaloisField 2 3 × GaloisField 2 3),
+        P₀ ∉ affineDirectionSet (GaloisField 2 3) S) ∧
+      IsMaxAffineDirectionPrimePow (GaloisField 2 3) 1 S ∧
+      ¬ ∃ (K : Subfield (GaloisField 2 3))
+          (A : AffineSubspace K (GaloisField 2 3 × GaloisField 2 3)),
+          (A : Set (GaloisField 2 3 × GaloisField 2 3)) = S := by
+  set F := GaloisField 2 3
+  set S : Set (F × F) := {p : F × F | p.2 = p.1 ^ 6}
+  obtain ⟨hdvd, hmax, hnotAff⟩ := LinearAlgebra.LinearSet.SubfieldSetSlice.sharpness_two_lt_primePow
+  refine ⟨S, ?_, ?_, ?_, ⟨hdvd, hmax⟩, hnotAff⟩
+  · change (0 : F) = (0 : F) ^ 6
+    norm_num
+  · have hS_img : S = (fun x : F ↦ (x, x ^ 6)) '' Set.univ := by
+      ext p
+      simp only [S, Set.mem_ofPred_eq, Set.mem_image, Set.mem_univ, true_and]
+      exact ⟨fun hp ↦ ⟨p.1, Prod.ext rfl hp.symm⟩, fun ⟨_, hx⟩ ↦ hx ▸ rfl⟩
+    have hfin : Module.finrank F (F × F) = 2 := by
+      rw [Module.finrank_prod, Module.finrank_self]
+    rw [hS_img, Set.ncard_image_of_injective _ (fun _ _ h ↦ congrArg Prod.fst h), Set.ncard_univ,
+      hfin]
+    simp [F]
+  · have hv01 : ((0 : F), (1 : F)) ≠ 0 := fun h ↦ one_ne_zero (congrArg Prod.snd h)
+    refine ⟨mk F (0, 1) hv01, ?_⟩
+    rintro ⟨u, hu, w, hw, hne, hmk⟩
+    obtain ⟨c, hc⟩ := (mk_eq_mk_iff F (u - w) (0, 1) hne hv01).mp hmk
+    have hx_eq : u.1 = w.1 :=
+      sub_eq_zero.mp (by simpa [Units.smul_def] using (congrArg Prod.fst hc).symm)
+    change u.2 = u.1 ^ 6 at hu
+    change w.2 = w.1 ^ 6 at hw
+    exact hne (Prod.ext (sub_eq_zero.mpr hx_eq) (by simp [hu, hw, hx_eq]))
+
 
 /-- **Closed ground witness for `HasAffineLineMultiplicityDvd` (`n = 3`, `q = 3`, `s = 3`)**: in
 `V = Fin 3 → ZMod 3`, the coordinate plane `ker (proj 2)` determines a nonempty projective

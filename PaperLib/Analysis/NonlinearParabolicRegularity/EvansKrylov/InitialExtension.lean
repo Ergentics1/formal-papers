@@ -1146,9 +1146,10 @@ theorem parabolic_initial_of_positiveTime {n : ℕ}
     have hmem_g : MemParabolicHolderC2Beta β C₂ (K ×ˢ Icc 0 T) g := by
       simpa only [neg_add_cancel] using
         hhold (-δ) T g (by linarith) hg_cd hg_jet hg_pde hg_par hg_bnd
-    obtain ⟨hb0, hb1, hC0, hp0, hp1, hp2, hp3⟩ := memParabolicHolderC2Beta_iff.mp hmem_g
+    obtain ⟨hb0, hb1, hC0, hp0, hp1, hp2, hp3, _⟩ := memParabolicHolderC2Beta_iff.mp hmem_g
     refine ⟨memParabolicHolderC2Beta_iff.mpr ⟨hb0, hb1, hC0, fun z hz ↦ ?_,
-      fun z₁ hz₁ z₂ hz₂ ↦ ?_, fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h₁ h₂ ↦ ?_⟩,
+      fun z₁ hz₁ z₂ hz₂ ↦ ?_, fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h₁ h₂ ↦ ?_,
+      fun z hz ↦ ?_⟩,
       fun m z hz ↦ ?_⟩
     · obtain ⟨e1, e2, e3, e4⟩ := hdn z.1 (hKV hz.1) z.2 hz.2
       have h0 := hp0 z hz; rwa [e1, e2, e3, e4] at h0
@@ -1161,6 +1162,9 @@ theorem parabolic_initial_of_positiveTime {n : ℕ}
     · obtain ⟨_, e2₁, _, _⟩ := hdn x (hKV h₁.1) t₁ h₁.2
       obtain ⟨_, e2₂, _, _⟩ := hdn x (hKV h₂.1) t₂ h₂.2
       have h3' := hp3 x t₁ t₂ h₁ h₂; rwa [e2₁, e2₂] at h3'
+    · have hsm := hu_cd z ⟨hV_U (hKV hz.1), hz.2⟩
+      exact ⟨hsm.of_le (natCast_le_infty 1),
+        (hsm.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (natCast_le_infty 2)⟩
     · have hz' : z ∈ K ×ˢ Icc (-δ + δ) T := by simpa only [neg_add_cancel] using hz
       have hbm := hC_seq m (-δ) T g (by linarith) hg_cd hg_jet hg_pde hg_par hg_bnd z hz'
       rwa [hifd_nn z.1 (hKV hz.1) z.2 hz.2 m] at hbm

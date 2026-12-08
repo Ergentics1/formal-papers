@@ -1,10 +1,10 @@
 module
 
+public import PaperLib.GroupTheory.Automorphism.RoseNorm
 public import PaperLib.GroupTheory.OneRelator.MagnusHelpers
 public import Mathlib.GroupTheory.SemidirectProduct
 
 import Mathlib.Data.List.Chain
-import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -34,7 +34,8 @@ induction on one-relator groups:
 
 ## Main declarations
 
-- `FreeGroup.expSumHom`, `FreeGroup.expSum`: exponent sum of a generator in a free group.
+- `FreeGroup.expSumHom`, `FreeGroup.listExpSum`: exponent-sum homomorphism and word-level exponent
+  sum (interoperating with `FreeGroup.expSum` from `PaperLib.GroupTheory.Automorphism.RoseNorm`).
 - `FreeGroup.rsAction`, `FreeGroup.rsSemidirectHom`, `FreeGroup.rsEval`, `FreeGroup.rsRewrite`:
   Reidemeister–Schreier semidirect-product homomorphism and evaluation inverse for a generator $t$.
 - `FreeGroup.rsRewriteList`, `FreeGroup.isCyclicallyReduced_rsRewriteList`,
@@ -58,37 +59,34 @@ generator `t : α`. -/
 def expSumHom (t : α) : FreeGroup α →* Multiplicative ℤ :=
   FreeGroup.lift fun a ↦ if a = t then Multiplicative.ofAdd (1 : ℤ) else 1
 
-/-- The integer exponent sum of a generator `t : α` in `w : FreeGroup α`. -/
-def expSum (t : α) (w : FreeGroup α) : ℤ :=
-  Multiplicative.toAdd (expSumHom t w)
-
 @[simp] theorem expSumHom_of_eq (t : α) :
     expSumHom t (FreeGroup.of t) = Multiplicative.ofAdd (1 : ℤ) := by simp [expSumHom]
 
 @[simp] theorem expSumHom_of_ne {t a : α} (h : a ≠ t) :
     expSumHom t (FreeGroup.of a) = 1 := by simp [expSumHom, h]
 
-@[simp] theorem expSum_one (t : α) : expSum t (1 : FreeGroup α) = 0 := by simp [expSum]
+private lemma toAdd_expSumHom (t : α) (w : FreeGroup α) :
+    Multiplicative.toAdd (expSumHom t w) = expSum t w := by
+  induction w using FreeGroup.induction_on with
+  | one => simp
+  | of a =>
+    by_cases ha : a = t
+    · subst ha; simp
+    · simp [ha]
+  | inv_of a =>
+    by_cases ha : a = t
+    · subst ha; simp
+    · simp [ha]
+  | mul u v ihu ihv =>
+    rw [_root_.map_mul, toAdd_mul, expSum_mul, ihu, ihv]
 
-@[simp] theorem expSum_mul (t : α) (u v : FreeGroup α) :
-    expSum t (u * v) = expSum t u + expSum t v := by simp [expSum]
-
-@[simp] theorem expSum_inv (t : α) (u : FreeGroup α) :
-    expSum t u⁻¹ = -expSum t u := by simp [expSum]
-
-@[simp] theorem expSum_zpow (t : α) (u : FreeGroup α) (n : ℤ) :
-    expSum t (u ^ n) = n * expSum t u := by simp [expSum]
-
-@[simp] theorem expSum_pow (t : α) (u : FreeGroup α) (n : ℕ) :
-    expSum t (u ^ n) = n * expSum t u := by simp [expSum]
-
-@[simp] theorem expSum_of_eq (t : α) : expSum t (FreeGroup.of t) = 1 := by simp [expSum]
-
-@[simp] theorem expSum_of_ne {t a : α} (h : a ≠ t) : expSum t (FreeGroup.of a) = 0 := by
-  simp [expSum, h]
+omit [DecidableEq α] in
+theorem expSum_of_eq (t : α) : expSum t (FreeGroup.of t) = 1 :=
+  expSum_of_self t
 
 theorem expSumHom_eq_one_iff (t : α) (w : FreeGroup α) :
     expSumHom t w = 1 ↔ expSum t w = 0 := by
+  rw [← toAdd_expSumHom]
   change expSumHom t w = Multiplicative.ofAdd (0 : ℤ) ↔ Multiplicative.toAdd (expSumHom t w) = 0
   constructor
   · intro h; rw [h]; rfl
@@ -139,10 +137,7 @@ theorem expSum_eq_listExpSum_toWord (t : α) (w : FreeGroup α) :
     expSum t w = listExpSum t w.toWord := by
   rw [← expSum_mk, FreeGroup.mk_toWord]
 
-theorem expSum_conj (t : α) (c w : FreeGroup α) :
-    expSum t (c * w * c⁻¹) = expSum t w := by
-  simp [expSum_mul, expSum_inv]
-
+omit [DecidableEq α] in
 theorem expSum_eq_of_isConj (t : α) {u v : FreeGroup α} (h : IsConj u v) :
     expSum t u = expSum t v := by
   obtain ⟨c, hc⟩ := isConj_iff.mp h
@@ -326,7 +321,7 @@ theorem rsEval_rsSemidirectHom_left (t : α) (w : FreeGroup α) :
           rsAction t (rsSemidirectHom t u).right (rsSemidirectHom t v).left := by
       rw [_root_.map_mul, SemidirectProduct.mul_left]
     have hright : (rsSemidirectHom t u).right = Multiplicative.ofAdd (expSum t u) := by
-      rw [rsSemidirectHom_right]; rfl
+      rw [rsSemidirectHom_right, ← toAdd_expSumHom]; rfl
     rw [hleft, _root_.map_mul, hright, rsEval_rsAction, expSum_mul, zpow_add]
     calc
       rsEval t (rsSemidirectHom t u).left *
@@ -350,8 +345,7 @@ theorem rsRewrite_mul_of_expSum_eq_zero (t : α) {u v : FreeGroup α} (hu : expS
     rsRewrite t (u * v) = rsRewrite t u * rsRewrite t v := by
   have hright : (rsSemidirectHom t u).right = 1 := by
     rw [rsSemidirectHom_right]
-    change expSumHom t u = Multiplicative.ofAdd (0 : ℤ)
-    simpa [expSum] using hu
+    exact (expSumHom_eq_one_iff t u).mpr hu
   simp [rsRewrite, hright]
 
 theorem rsRewrite_pow_of_expSum_eq_zero (t : α) {u : FreeGroup α} (hu : expSum t u = 0)

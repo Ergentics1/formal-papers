@@ -8,6 +8,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
 import PaperLib.Analysis.SpecialFunctions.Mehler
 import PaperLib.Probability.BrownianMotion.HermiteMartingale
+import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
@@ -23,16 +24,17 @@ Algebraic, umbral, complex, and bilinear series identities for `Polynomial.hermi
 4. Umbral addition via `ProbabilityTheory.scaledHermite` and reciprocal-root correlation identity.
 5. Complex imaginary convolution
    $\sum_{s=0}^n \binom{n}{s}\mathrm{He}_s(z)\, i^{n-s}\mathrm{He}_{n-s}(iz) = \delta_{n,0}$.
-6. Carlitz bilinear shift kernel `PaperLib.Real.carlitzHermiteQ`, shifted Mehler series
-   `PaperLib.Real.hasSum_hermite_bilinear_shift`, symmetry `PaperLib.Real.carlitzHermiteQ_comm`
-   ($|\rho| < 1$), and degree/sharpness witnesses.
+6. Carlitz bilinear shift kernel `PaperLib.Real.carlitzHermiteQ` on $|\rho| < 1$, shifted Mehler
+   series `PaperLib.Real.hasSum_hermite_bilinear_shift`, symmetry
+   `PaperLib.Real.carlitzHermiteQ_comm`, rational representation
+   `PaperLib.Real.carlitzHermiteQ_eq_sum_coeff`, and degree/sharpness witnesses.
 
 All declarations are proved using only standard Lean axioms.
 
 ## Main definitions
 
 * `PaperLib.Real.carlitzHermiteQ`: Carlitz bilinear Hermite shift kernel
-  $Q_{m, k}(x, y; \rho)$.
+  $Q_{m, k}(x, y; \rho)$ on $|\rho| < 1$.
 
 ## Main results
 
@@ -47,11 +49,12 @@ All declarations are proved using only standard Lean axioms.
   `PaperLib.Complex.sum_choose_hermite_mul_I_pow`.
 * `PaperLib.Real.carlitzHermiteQ_def`, `PaperLib.Real.carlitzHermiteQ_apply`,
   `PaperLib.Real.carlitzHermiteQ_zero_right`,
-  `PaperLib.Real.hasSum_hermite_bilinear_shift`, `PaperLib.Real.carlitzHermiteQ_comm`.
+  `PaperLib.Real.hasSum_hermite_bilinear_shift`, `PaperLib.Real.carlitzHermiteQ_comm`,
+  `PaperLib.Real.carlitzHermiteQ_eq_sum_coeff`.
 * `PaperLib.Polynomial.X_pow_four_eq_sum_hermite`,
   `PaperLib.Polynomial.hermite_two_mul_hermite_two`,
   `PaperLib.Real.carlitzHermiteQ_one_one`, `PaperLib.Real.carlitzHermiteQ_one_one_eval`,
-  `PaperLib.Real.carlitzHermiteQ_two_zero_ne_zero_two_of_gt_one`.
+  `PaperLib.Real.not_summable_hermite_bilinear_shift_of_one_le_abs`.
 
 ## References
 
@@ -754,9 +757,11 @@ open _root_.Polynomial PaperLib.Polynomial
 
 section CarlitzKernel
 
-/-- The **Carlitz bilinear Hermite shift kernel** $Q_{m, k}(x, y; \rho)$ defined by
+/-- The **Carlitz bilinear Hermite shift kernel** $Q_{m, k}(x, y; \rho)$ on $|\rho| < 1$, defined by
 $Q_{m,k}(x, y; \rho) = \sum_{s=0}^k \binom{k}{s} (-\rho)^s\, \mathrm{He}_{k-s}(y)\,
-\frac{\mathrm{He}_{m+s}((x - \rho y)/\sqrt{1 - \rho^2})}{(1 - \rho^2)^{(m+s)/2}}$. -/
+\frac{\mathrm{He}_{m+s}((x - \rho y)/\sqrt{1 - \rho^2})}{(1 - \rho^2)^{(m+s)/2}}$.
+On $|\rho| < 1$, all square roots cancel (`PaperLib.Real.carlitzHermiteQ_eq_sum_coeff`), so it
+coincides with a rational function of $(x, y, \rho)$ regular for all $\rho \ne \pm 1$. -/
 def carlitzHermiteQ (m k : ℕ) (x y ρ : ℝ) : ℝ :=
   ∑ s ∈ Finset.range (k + 1),
     (k.choose s : ℝ) * (-ρ) ^ s * aeval y (hermite (k - s)) *
@@ -1132,6 +1137,36 @@ theorem carlitzHermiteQ_comm (m k : ℕ) {ρ : ℝ} (hρ : |ρ| < 1) (x y : ℝ)
     exact mul_pos (one_div_pos.mpr (Real.sqrt_pos.mpr (sub_pos.mpr hsq))) (Real.exp_pos _)
   exact mul_right_cancel₀ hM_pos.ne' (by rw [← h1, hser, h2, hbase_comm])
 
+/-- Rational coefficient representation of `PaperLib.Real.carlitzHermiteQ` on $|\rho| < 1$:
+all square roots cancel, so $Q_{m, k}(x, y; \rho)$ agrees on $|\rho| < 1$ with a rational
+function of $(x, y, \rho)$ regular for all $\rho \ne \pm 1$:
+$Q_{m,k}(x, y; \rho) = \sum_{s=0}^k \binom{k}{s} (-\rho)^s\, \mathrm{He}_{k-s}(y)\,
+\frac{\sum_{j=0}^{m+s} c_{m+s, j} (1 - \rho^2)^{\lfloor(m + s - j)/2\rfloor} (x - \rho y)^j}
+{(1 - \rho^2)^{m+s}}$. -/
+theorem carlitzHermiteQ_eq_sum_coeff (m k : ℕ) {ρ : ℝ} (hρ : |ρ| < 1) (x y : ℝ) :
+    carlitzHermiteQ m k x y ρ =
+      ∑ s ∈ Finset.range (k + 1),
+        (k.choose s : ℝ) * (-ρ) ^ s * aeval y (hermite (k - s)) *
+          ((∑ j ∈ Finset.range (m + s + 1),
+            ((hermite (m + s)).coeff j : ℝ) *
+              (1 - ρ ^ 2) ^ ((m + s - j) / 2) * (x - ρ * y) ^ j) /
+            (1 - ρ ^ 2) ^ (m + s)) := by
+  have hd : 0 < 1 - ρ ^ 2 := by
+    have hsq : ρ ^ 2 < 1 := by simpa [sq_abs] using pow_lt_one₀ (abs_nonneg ρ) hρ two_ne_zero
+    linarith
+  rw [carlitzHermiteQ_def]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  congr 1
+  have hsc := ProbabilityTheory.scaledHermite_of_pos (m + s) hd (x - ρ * y)
+  rw [ProbabilityTheory.scaledHermite_def] at hsc
+  rw [hsc]
+  have hhalf : (1 - ρ ^ 2) ^ (((m + s : ℕ) : ℝ) / 2) * (1 - ρ ^ 2) ^ (((m + s : ℕ) : ℝ) / 2) =
+      (1 - ρ ^ 2) ^ (m + s) := by
+    rw [← Real.rpow_add hd, add_halves, Real.rpow_natCast]
+  have hpos : 0 < (1 - ρ ^ 2) ^ (((m + s : ℕ) : ℝ) / 2) := Real.rpow_pos_of_pos hd _
+  rw [← hhalf]
+  field_simp [hpos.ne']
+
 end CarlitzKernel
 
 end PaperLib.Real
@@ -1198,31 +1233,96 @@ $(x, y, \rho) = (1, 2, 1/2)$: $Q_{1,1}(1, 2; 1/2) = 2 / 3$. -/
 theorem carlitzHermiteQ_one_one_eval : carlitzHermiteQ 1 1 1 2 (1 / 2) = 2 / 3 := by
   rw [carlitzHermiteQ_one_one (by norm_num : |(1 / 2 : ℝ)| < 1)]; norm_num
 
+private lemma two_pow_mul_factorial_le (r : ℕ) (hr : 1 ≤ r) :
+    2 ^ r * r ! ≤ 2 * r * (2 * r - 1)‼ := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  clear hr
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hstep : 2 ^ (k + 1 + 1) * (k + 1 + 1)! =
+        2 * (k + 1 + 1) * (2 ^ (k + 1) * (k + 1)!) := by
+      rw [pow_succ, Nat.factorial_succ]; ring
+    have hdf : (2 * (k + 1 + 1) - 1)‼ = (2 * (k + 1) + 1) * (2 * (k + 1) - 1)‼ := by
+      rw [show 2 * (k + 1 + 1) - 1 = 2 * (k + 1) + 1 by omega]
+      simp [Nat.mul_add]
+    calc 2 ^ (k + 1 + 1) * (k + 1 + 1)!
+      _ = 2 * (k + 1 + 1) * (2 ^ (k + 1) * (k + 1)!) := hstep
+      _ ≤ 2 * (k + 1 + 1) * (2 * (k + 1) * (2 * (k + 1) - 1)‼) := Nat.mul_le_mul_left _ ih
+      _ ≤ 2 * (k + 1 + 1) * ((2 * (k + 1) + 1) * (2 * (k + 1) - 1)‼) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (by omega))
+      _ = 2 * (k + 1 + 1) * (2 * (k + 1 + 1) - 1)‼ := by rw [hdf]
+
 /-- Sharpness witness showing that $|\rho| < 1$ is genuinely needed in
-`PaperLib.Real.carlitzHermiteQ_comm`:
-at $\rho = 2$, $Q_{2, 0}(1, 0; 2) = 1 / 3 \ne 4 / 3 = Q_{0, 2}(0, 1; 2)$. -/
-theorem carlitzHermiteQ_two_zero_ne_zero_two_of_gt_one :
-    carlitzHermiteQ 2 0 1 0 2 ≠ carlitzHermiteQ 0 2 0 1 2 := by
-  have hsqrt : Real.sqrt (1 - (2 : ℝ) ^ 2) = 0 := Real.sqrt_eq_zero_of_nonpos (by norm_num)
-  have hL : carlitzHermiteQ 2 0 1 0 2 = 1 / 3 := by
-    rw [carlitzHermiteQ_zero_right, hsqrt, show (1 - 2 * (0 : ℝ)) / 0 = 0 by simp,
-      aeval_hermite_two_eq]; norm_num
-  have hR : carlitzHermiteQ 0 2 0 1 2 = 4 / 3 := by
-    rw [carlitzHermiteQ_apply, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
-    have h0y : aeval (1 : ℝ) (hermite 0) = 1 := by simp
-    have h1y : aeval (1 : ℝ) (hermite 1) = 1 := by simp
-    have hr1 : (1 - (2 : ℝ) ^ 2) ^ (1 / 2 : ℝ) = 0 := by
-      rw [show (1 - (2 : ℝ) ^ 2) = -3 by norm_num,
-        Real.rpow_def_of_neg (by norm_num : (-3 : ℝ) < 0),
-        show (1 / 2 : ℝ) * Real.pi = Real.pi / 2 by ring, Real.cos_pi_div_two]
-      norm_num
-    have hr2 : (1 - (2 : ℝ) ^ 2) ^ (((2 : ℕ) : ℝ) / 2) = -3 := by norm_num
-    simp only [Nat.choose_zero_right, Nat.choose_self, Nat.cast_one, pow_zero, pow_one,
-      mul_one, one_mul, zero_add, show 2 - 0 = 2 by rfl, show 2 - 1 = 1 by rfl,
-      show 2 - 2 = 0 by rfl]
-    rw [h0y, h1y, aeval_hermite_two_eq 1, hsqrt, show (0 - 2 : ℝ) / 0 = 0 by simp, hr1, hr2,
-      aeval_hermite_two_eq 0]; norm_num
-  rw [hL, hR]; norm_num
+`PaperLib.Real.hasSum_hermite_bilinear_shift`: for every $m \in \mathbb{N}$ and every
+$\rho \in \mathbb{R}$ with $|\rho| \ge 1$, the diagonal shifted Mehler series at $(0, 0)$
+diverges. -/
+theorem not_summable_hermite_bilinear_shift_of_one_le_abs (m : ℕ) {ρ : ℝ} (hρ : 1 ≤ |ρ|) :
+    ¬ Summable fun j : ℕ ↦
+      ρ ^ j / (j ! : ℝ) * aeval (0 : ℝ) (hermite (j + m)) *
+        aeval (0 : ℝ) (hermite (j + m)) := by
+  intro hs
+  let ε : ℝ := if 0 ≤ ρ then 1 else (-1 : ℝ) ^ m
+  have hsg : Summable fun j : ℕ ↦
+      ε * (ρ ^ j / (j ! : ℝ) * aeval (0 : ℝ) (hermite (j + m)) *
+        aeval (0 : ℝ) (hermite (j + m))) := hs.mul_left ε
+  have hsub : Summable fun r : ℕ ↦
+      ε * (ρ ^ (2 * r + m) / ((2 * r + m)! : ℝ) *
+        aeval (0 : ℝ) (hermite (2 * r + m + m)) *
+        aeval (0 : ℝ) (hermite (2 * r + m + m))) :=
+    hsg.comp_injective (fun a b h ↦ by omega)
+  have hshift : Summable fun r : ℕ ↦ (1 : ℝ) / (2 * ((r + (m + 1) : ℕ) : ℝ)) := by
+    refine Summable.of_nonneg_of_le (fun r ↦ by positivity) (fun r ↦ ?_)
+      ((summable_nat_add_iff 1).mpr hsub)
+    set n : ℕ := r + 1 + m
+    have hn1 : 1 ≤ n := by omega
+    have h2n : 2 * (r + 1) + m + m = 2 * n := by omega
+    have heps : ε * ρ ^ (2 * (r + 1) + m) = |ρ| ^ (2 * (r + 1) + m) := by
+      dsimp only [ε]
+      split_ifs with h0
+      · rw [one_mul, abs_of_nonneg h0]
+      · rw [abs_of_neg (not_le.mp h0)]
+        have hpow : ρ ^ (2 * (r + 1) + m) =
+            (-1 : ℝ) ^ (2 * (r + 1) + m) * (-ρ) ^ (2 * (r + 1) + m) := by
+          rw [← mul_pow]; ring_nf
+        rw [hpow, ← mul_assoc, ← pow_add,
+          show m + (2 * (r + 1) + m) = 2 * (r + 1 + m) by omega,
+          Even.neg_one_pow (even_two_mul _), one_mul]
+    have hpow_ge : (1 : ℝ) ≤ |ρ| ^ (2 * (r + 1) + m) := one_le_pow₀ hρ
+    have hH : aeval (0 : ℝ) (hermite (2 * n)) * aeval (0 : ℝ) (hermite (2 * n)) =
+        ((2 * n - 1)‼ : ℝ) ^ 2 := by
+      rw [aeval_zero_hermite, ite_eq_left (even_two_mul n), Nat.mul_div_cancel_left _ two_pos,
+        ← sq, mul_pow, ← pow_mul, mul_comm n 2, Even.neg_one_pow (even_two_mul n), one_mul]
+    have hfac_le : ((2 * (r + 1) + m)! : ℝ) ≤ ((2 * n)! : ℝ) := by
+      exact_mod_cast Nat.factorial_le (by omega : 2 * (r + 1) + m ≤ 2 * n)
+    have hnat : (2 * n)! ≤ (2 * n - 1)‼ ^ 2 * (2 * n) := by
+      calc (2 * n)!
+        _ = (2 * n - 1)‼ * (2 ^ n * n !) := two_mul_factorial_eq n
+        _ ≤ (2 * n - 1)‼ * (2 * n * (2 * n - 1)‼) :=
+            Nat.mul_le_mul_left _ (two_pow_mul_factorial_le n hn1)
+        _ = (2 * n - 1)‼ ^ 2 * (2 * n) := by ring
+    have hfrac : (1 : ℝ) / (2 * (n : ℝ)) ≤ ((2 * n - 1)‼ : ℝ) ^ 2 / ((2 * n)! : ℝ) := by
+      have hpos1 : (0 : ℝ) < 2 * (n : ℝ) := by positivity
+      have hpos2 : (0 : ℝ) < ((2 * n)! : ℝ) := Nat.cast_pos.mpr (2 * n).factorial_pos
+      rw [div_le_div_iff₀ hpos1 hpos2, one_mul]
+      exact_mod_cast hnat
+    have hfac_pos : (0 : ℝ) < ((2 * (r + 1) + m)! : ℝ) :=
+      Nat.cast_pos.mpr (2 * (r + 1) + m).factorial_pos
+    have hdiv_le : ((2 * n - 1)‼ : ℝ) ^ 2 / ((2 * n)! : ℝ) ≤
+        ((2 * n - 1)‼ : ℝ) ^ 2 / ((2 * (r + 1) + m)! : ℝ) :=
+      div_le_div_of_nonneg_left (sq_nonneg _) hfac_pos hfac_le
+    have hrhs : ε * (ρ ^ (2 * (r + 1) + m) / ((2 * (r + 1) + m)! : ℝ) *
+          aeval (0 : ℝ) (hermite (2 * (r + 1) + m + m)) *
+          aeval (0 : ℝ) (hermite (2 * (r + 1) + m + m))) =
+        |ρ| ^ (2 * (r + 1) + m) * (((2 * n - 1)‼ : ℝ) ^ 2 / ((2 * (r + 1) + m)! : ℝ)) := by
+      rw [h2n, mul_assoc (ρ ^ _ / _), hH, ← mul_assoc ε, ← mul_div_assoc, heps]; ring
+    rw [hrhs, show r + (m + 1) = n by omega]
+    exact hfrac.trans (hdiv_le.trans (le_mul_of_one_le_left (by positivity) hpow_ge))
+  have hharm : Summable fun r : ℕ ↦ (1 : ℝ) / ((r + (m + 1) : ℕ) : ℝ) := by
+    refine (hshift.mul_left 2).congr fun r ↦ ?_
+    have hr : (0 : ℝ) < ((r + (m + 1) : ℕ) : ℝ) := by positivity
+    field_simp [hr.ne']
+  exact Real.not_summable_one_div_natCast ((summable_nat_add_iff (m + 1)).mp hharm)
 
 end PaperLib.Real
 

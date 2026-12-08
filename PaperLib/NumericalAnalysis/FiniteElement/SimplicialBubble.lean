@@ -5,6 +5,7 @@ public import PaperLib.NumericalAnalysis.FiniteElement.BrokenPolynomial
 public import PaperLib.NumericalAnalysis.FiniteElement.ConformingMesh.BoundaryTrace
 public import PaperLib.NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import PaperLib.NumericalAnalysis.FiniteElement.PolynomialInverse
+public import PaperLib.NumericalAnalysis.FiniteElement.SimplexQuadrature
 
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
@@ -307,14 +308,6 @@ theorem barycentricCoord_simplexChart (T : MeshSimplex[d]) (i : Fin (d + 1)) (u 
       barycentricCoord (refSimplex d) i ((refSimplex d).points j)
     rw [simplexChart_apply_vertex, barycentricCoord_apply_vertex, barycentricCoord_apply_vertex]
   simp only [comp_apply, simplexAffineBasis_apply, hv]
-
-/-- Upper bound `barycentricCoord T i x ≤ 1` for `x ∈ T.closedInterior`. -/
-theorem barycentricCoord_le_one_of_mem_closedInterior {T : MeshSimplex[d]}
-    {x : Euc[d]} (hx : x ∈ T.closedInterior) (i : Fin (d + 1)) :
-    barycentricCoord T i x ≤ 1 := by
-  have hnn := (mem_closedInterior_iff_barycentricCoord_nonneg T x).mp hx
-  rw [← sum_barycentricCoord T x]
-  exact Finset.single_le_sum (fun j _ ↦ hnn j) (Finset.mem_univ i)
 
 /-- Every `x : Euc[d]` equals the barycentric combination
 `∑ i, barycentricCoord T i x • T.points i`. -/

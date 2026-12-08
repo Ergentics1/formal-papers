@@ -43,8 +43,8 @@ and sharpness counterexamples.
   `tendsto_courantFischer_of_coercive_form_bounds`.
 * Concrete witnesses & sharpness: `diagBilinForm`, `witness_courantFischer_smul_both`,
   `witness_courantFischer_add_smul`, `witness_subspaceRayleighSup_span_of_diag`,
-  `witness_tendsto_courantFischer`, `sharpness_courantFischer_add_smul_not_posDef`,
-  `sharpness_tendsto_courantFischer_nonuniform`.
+  `witness_tendsto_courantFischer`, `sharpness_subspaceRayleighSet_not_bddAbove_not_posDef`,
+  `sharpness_courantFischer_nonneg_not_posDef`, `sharpness_tendsto_courantFischer_nonuniform`.
 -/
 
 @[expose] public section
@@ -858,36 +858,73 @@ theorem witness_tendsto_courantFischer :
   rwa [diag_courantFischer_zero (by norm_num : (1 : ℝ) ≤ 4)] at ht
 
 /-- Sharpness witness on `Fin 2 → ℝ`: when `b` is only positive semidefinite (not strictly
-positive definite on `⊤`), the shift identity `courantFischer_add_smul` fails. -/
-theorem sharpness_courantFischer_add_smul_not_posDef :
+positive definite on `⊤`), the Rayleigh quotient is unbounded above even on the strictly positive
+denominator locus `{u | 0 < b u u}`, so `a.subspaceRayleighSet b ⊤` fails to be bounded above
+(`bddAbove_subspaceRayleighSet_of_finite` fails without `b.IsPosDefOn`). -/
+theorem sharpness_subspaceRayleighSet_not_bddAbove_not_posDef :
     ∃ a b : BilinForm ℝ (Fin 2 → ℝ),
-      b.IsNonnegOn ⊤ ∧ ¬ b.IsPosDefOn ⊤ ∧
-        (a + (2 : ℝ) • b).courantFischer b ⊤ 0 ≠ a.courantFischer b ⊤ 0 + 2 := by
+      a.IsPosDefOn ⊤ ∧ b.IsNonnegOn ⊤ ∧ ¬ b.IsPosDefOn ⊤ ∧
+        (∀ M : ℝ, ∃ u : Fin 2 → ℝ, 0 < b u u ∧ M < a.rayleighQuotient b u) ∧
+        ¬ BddAbove (a.subspaceRayleighSet b ⊤) := by
   set a := diagBilinForm ![1, 1]
   set b := diagBilinForm ![1, 0]
   have hb_nonneg : b.IsNonnegOn ⊤ := fun u _ ↦ by
     simp only [b, diagBilinForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, zero_mul,
-      add_zero, one_mul]; exact mul_self_nonneg (u 0)
-  refine ⟨a, b, hb_nonneg, fun hpos ↦ by
+      add_zero, one_mul]
+    exact mul_self_nonneg (u 0)
+  have hunbdd_pos : ∀ M : ℝ, ∃ u : Fin 2 → ℝ, 0 < b u u ∧ M < a.rayleighQuotient b u := fun M ↦ by
+    refine ⟨![1, |M| + 1], ?_, ?_⟩
+    · simp [b]
+    · simp only [a, b, rayleighQuotient_def, diagBilinForm_apply, Matrix.cons_val_zero,
+        Matrix.cons_val_one, one_mul, zero_mul, add_zero, div_one]
+      nlinarith [le_abs_self M, abs_nonneg M]
+  refine ⟨a, b, isPosDefOn_diag_one, hb_nonneg, fun hpos ↦ by
       have hlt := hpos (Pi.single 1 1) Submodule.mem_top (pi_single_ne_zero_fin2 1)
-      simp [b] at hlt, ?_⟩
-  have hzero_cf : ∀ q : BilinForm ℝ (Fin 2 → ℝ), q.IsNonnegOn ⊤ →
-      q.courantFischer b ⊤ 0 = 0 := fun q hq ↦ by
-    have hsup_nonneg : ∀ r ∈ q.courantFischerSet b ⊤ 0, 0 ≤ r := fun r hr ↦ by
-      obtain ⟨W, ⟨_, _, hDim⟩, rfl⟩ := hr
-      obtain ⟨u, huW, hune⟩ := exists_ne_zero_of_finrank_pos (by omega : 0 < Module.finrank ℝ W)
-      by_cases hbdd : BddAbove (q.subspaceRayleighSet b W)
-      · exact le_trans (div_nonneg (hq u Submodule.mem_top) (hb_nonneg u Submodule.mem_top))
-          (le_csSup hbdd ⟨u, ⟨huW, hune⟩, rfl⟩)
-      · simp [subspaceRayleighSup_def, Real.sSup_of_not_bddAbove hbdd]
-    exact le_antisymm (le_trans (courantFischer_zero_le_rayleighQuotient Submodule.mem_top
-      (pi_single_ne_zero_fin2 1) ⟨0, hsup_nonneg⟩) (by simp [rayleighQuotient_def, b]))
-      (Real.sInf_nonneg hsup_nonneg)
-  have ha0 : a.courantFischer b ⊤ 0 = 0 := hzero_cf a isPosDefOn_diag_one.isNonnegOn
-  have has0 : (a + (2 : ℝ) • b).courantFischer b ⊤ 0 = 0 := hzero_cf (a + (2 : ℝ) • b) fun u _ ↦
-    add_nonneg (isPosDefOn_diag_one.isNonnegOn u Submodule.mem_top)
-      (mul_nonneg (by norm_num) (hb_nonneg u Submodule.mem_top))
-  rw [ha0, has0]; norm_num
+      simp [b] at hlt,
+    hunbdd_pos, fun ⟨M, hM⟩ ↦ ?_⟩
+  obtain ⟨u, hbpos, hlt⟩ := hunbdd_pos M
+  have hune : u ≠ 0 := fun h0 ↦ by simp [h0] at hbpos
+  exact not_lt_of_ge (hM ⟨u, ⟨Submodule.mem_top, hune⟩, rfl⟩) hlt
+
+/-- Sharpness witness on `Fin 2 → ℝ`: when `b` is strictly negative definite (nowhere vanishing on
+nonzero vectors, so every Rayleigh quotient is genuinely finite, yet `¬ b.IsPosDefOn ⊤`),
+`a.IsPosDefOn ⊤` no longer implies `0 ≤ a.courantFischer b ⊤ 0` (`courantFischer_nonneg` fails
+without `b.IsPosDefOn`). -/
+theorem sharpness_courantFischer_nonneg_not_posDef :
+    ∃ a b : BilinForm ℝ (Fin 2 → ℝ),
+      a.IsPosDefOn ⊤ ∧ b.IsNegDefOn ⊤ ∧ ¬ b.IsPosDefOn ⊤ ∧
+        a.courantFischer b ⊤ 0 < 0 := by
+  set a := diagBilinForm ![1, 4]
+  set b := diagBilinForm ![-1, -1]
+  have ha_pos : a.IsPosDefOn ⊤ := fun x _ hxne ↦ by
+    simp only [a, diagBilinForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
+    by_cases h0 : x 0 = 0
+    · have h1 : x 1 ≠ 0 := fun h1 ↦ hxne (funext fun i ↦ by fin_cases i <;> assumption)
+      nlinarith [sq_pos_of_ne_zero h1]
+    · nlinarith [sq_pos_of_ne_zero h0, sq_nonneg (x 1)]
+  have hb_neg : b.IsNegDefOn ⊤ := fun x _ hxne ↦ by
+    have hpos := isPosDefOn_diag_one x Submodule.mem_top hxne
+    simp only [b, diagBilinForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one] at hpos ⊢
+    linarith
+  refine ⟨a, b, ha_pos, hb_neg, fun hpos ↦ by
+      have hlt := hpos (Pi.single 0 1) Submodule.mem_top (pi_single_ne_zero_fin2 0)
+      simp [b] at hlt; norm_num at hlt, ?_⟩
+  have hbdd : BddBelow (a.courantFischerSet b ⊤ 0) := by
+    refine ⟨-4, ?_⟩
+    rintro _ ⟨W, ⟨_, _, hDim⟩, rfl⟩
+    obtain ⟨u, huW, hune⟩ := exists_ne_zero_of_finrank_pos (by omega : 0 < Module.finrank ℝ W)
+    have hWspan : Submodule.span ℝ {u} = W := Submodule.eq_of_le_of_finrank_eq
+      (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr huW))
+      (by rw [finrank_span_singleton hune, hDim])
+    rw [← hWspan, subspaceRayleighSup_span_singleton a b hune, rayleighQuotient_def,
+      le_div_iff_of_neg (hb_neg u Submodule.mem_top hune)]
+    simp only [a, b, diagBilinForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+    nlinarith [sq_nonneg (u 0), sq_nonneg (u 1)]
+  have hle : a.courantFischer b ⊤ 0 ≤ a.rayleighQuotient b (Pi.single 1 1) :=
+    courantFischer_zero_le_rayleighQuotient Submodule.mem_top (pi_single_ne_zero_fin2 1) hbdd
+  have hval : a.rayleighQuotient b (Pi.single 1 1) = -4 := by
+    simp [a, b, rayleighQuotient_def]; norm_num
+  linarith
 
 /-- Sharpness witness on `Fin 2 → ℝ`: when the perturbation vanishes along one eigendirection but
 fails to vanish uniformly across `V`, the Courant–Fischer eigenvalue fails to converge. -/

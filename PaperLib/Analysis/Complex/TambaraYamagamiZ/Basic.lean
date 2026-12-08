@@ -45,7 +45,16 @@ and the $4 \times 4$ Narain generalized metric.
   `Complex.tDualityChargeMirror`, `Complex.tDualityChargeInvert`,
   `Complex.TorusBackground.generalizedMetric`,
   `Complex.TorusBackground.IsGeneralizedMetricInvariant`,
-  `Complex.TorusBackground.transpose_generalizedMetric`.
+  `Complex.TorusBackground.transpose_generalizedMetric`,
+  `Complex.TorusBackground.generalizedMetric_mul_narainEta_mul_generalizedMetric`,
+  `Complex.TorusBackground.generalizedMetric_quadForm_pos`,
+  `Complex.TorusBackground.shiftOrbifold_generalizedMetric`,
+  `Complex.TorusBackground.ofModuli_I_generalizedMetric`,
+  `Complex.TorusBackground.isGeneralizedMetricInvariant_ofModuli_I_iff`,
+  `Complex.TorusBackground.ofModuli_mirror_generalizedMetric`,
+  `Complex.TorusBackground.ofModuli_invert_generalizedMetric`,
+  `Complex.TorusBackground.ofModuli_slTau_generalizedMetric`,
+  `Complex.TorusBackground.ofModuli_slRho_generalizedMetric`.
 -/
 
 @[expose] public section
@@ -882,35 +891,35 @@ theorem tDualityChargeInvert_def :
     tDualityChargeInvert = Matrix.diagonal ![-1, 1, -1, 1] := by rfl
 
 /-- Generalized $4 \times 4$ Narain metric
-$\mathcal{G} = \frac{1}{\sqrt{2}} \begin{pmatrix} G^{-1} & B G^{-1} \\ -G^{-1} B & G - B G^{-1} B
-\end{pmatrix}$ indexed on `Fin 4`. -/
+$\mathcal{G} = \begin{pmatrix} G^{-1} & G^{-1} \widetilde{B} \\
+-\widetilde{B} G^{-1} & G - \widetilde{B} G^{-1} \widetilde{B} \end{pmatrix}$ indexed on `Fin 4`,
+where $G = \Lambda^{\top}\Lambda$ and $\widetilde{B} = \Lambda^{\top} B \Lambda$. -/
 noncomputable def TorusBackground.generalizedMetric (T : TorusBackground) :
     Matrix (Fin 4) (Fin 4) ℝ :=
   let G := T.gramMatrix
   let B := T.pullbackBField
-  ((1 / Real.sqrt 2) • Matrix.fromBlocks G⁻¹ (B * G⁻¹) (-G⁻¹ * B) (G - B * G⁻¹ * B)).submatrix
+  (Matrix.fromBlocks G⁻¹ (G⁻¹ * B) (-B * G⁻¹) (G - B * G⁻¹ * B)).submatrix
     (finSumFinEquiv (m := 2) (n := 2)).symm (finSumFinEquiv (m := 2) (n := 2)).symm
 
 /-- Unfolding identity for `Complex.TorusBackground.generalizedMetric`. -/
 theorem TorusBackground.generalizedMetric_def (T : TorusBackground) :
     T.generalizedMetric =
-      ((1 / Real.sqrt 2) •
-        Matrix.fromBlocks T.gramMatrix⁻¹ (T.pullbackBField * T.gramMatrix⁻¹)
-          (-T.gramMatrix⁻¹ * T.pullbackBField)
+      (Matrix.fromBlocks T.gramMatrix⁻¹ (T.gramMatrix⁻¹ * T.pullbackBField)
+          (-T.pullbackBField * T.gramMatrix⁻¹)
           (T.gramMatrix - T.pullbackBField * T.gramMatrix⁻¹ * T.pullbackBField)).submatrix
         (finSumFinEquiv (m := 2) (n := 2)).symm (finSumFinEquiv (m := 2) (n := 2)).symm := by rfl
 
-/-- Matrix self-duality condition $\mathcal{G} = M^{-1} \mathcal{G} M$ for invertible
-$M \in \mathrm{GL}_4(\mathbb{R})$. -/
+/-- Matrix self-duality (isometry) condition $\mathcal{G} = M^{\top} \mathcal{G} M$ for
+invertible $M \in \mathrm{GL}_4(\mathbb{R})$. -/
 def TorusBackground.IsGeneralizedMetricInvariant (T : TorusBackground)
     (M : GL (Fin 4) ℝ) : Prop :=
-  T.generalizedMetric = M.inv * T.generalizedMetric * M.val
+  T.generalizedMetric = M.val.transpose * T.generalizedMetric * M.val
 
 @[simp]
 theorem TorusBackground.isGeneralizedMetricInvariant_iff (T : TorusBackground)
     (M : GL (Fin 4) ℝ) :
     T.IsGeneralizedMetricInvariant M ↔
-      T.generalizedMetric = M.inv * T.generalizedMetric * M.val := by rfl
+      T.generalizedMetric = M.val.transpose * T.generalizedMetric * M.val := by rfl
 
 /-- The $4 \times 4$ generalized metric $\mathcal{G}$ of any `Complex.TorusBackground` is
 symmetric. -/
@@ -918,9 +927,471 @@ theorem TorusBackground.transpose_generalizedMetric (T : TorusBackground) :
     T.generalizedMetric.transpose = T.generalizedMetric := by
   have hGinv : T.gramMatrix⁻¹.transpose = T.gramMatrix⁻¹ := by
     rw [Matrix.transpose_nonsing_inv, T.transpose_gramMatrix]
-  rw [TorusBackground.generalizedMetric_def, Matrix.transpose_submatrix, Matrix.transpose_smul,
+  rw [TorusBackground.generalizedMetric_def, Matrix.transpose_submatrix,
     Matrix.fromBlocks_transpose, hGinv, Matrix.transpose_sub, T.transpose_gramMatrix]
   simp [Matrix.transpose_mul, T.transpose_pullbackBField, hGinv, Matrix.mul_assoc]
+
+private theorem TorusBackground.gramMatrix_inv_eq (T : TorusBackground) :
+    T.gramMatrix⁻¹ = T.lattice.inv * T.lattice.inv.transpose := by
+  have hdet : IsUnit T.gramMatrix.det := isUnit_iff_ne_zero.mpr T.det_gramMatrix_pos.ne'
+  have hmul : T.gramMatrix * (T.lattice.inv * T.lattice.inv.transpose) = 1 := by
+    rw [TorusBackground.gramMatrix_def]
+    calc
+      T.lattice.val.transpose * T.lattice.val * (T.lattice.inv * T.lattice.inv.transpose)
+          = T.lattice.val.transpose * (T.lattice.val * T.lattice.inv) *
+              T.lattice.inv.transpose := by simp only [Matrix.mul_assoc]
+      _ = T.lattice.val.transpose * T.lattice.inv.transpose := by
+            rw [T.lattice.val_inv, Matrix.mul_one]
+      _ = (T.lattice.inv * T.lattice.val).transpose := (Matrix.transpose_mul _ _).symm
+      _ = 1 := by rw [T.lattice.inv_val, Matrix.transpose_one]
+  calc
+    T.gramMatrix⁻¹ = T.gramMatrix⁻¹ * (T.gramMatrix * (T.lattice.inv * T.lattice.inv.transpose)) :=
+      by rw [hmul, Matrix.mul_one]
+    _ = (T.gramMatrix⁻¹ * T.gramMatrix) * (T.lattice.inv * T.lattice.inv.transpose) := by
+          rw [Matrix.mul_assoc]
+    _ = T.lattice.inv * T.lattice.inv.transpose := by
+          rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mul]
+
+private theorem submatrix_mul_submatrix {m n : Type*} [Fintype m] [Fintype n]
+    (A B : Matrix m m ℝ) (e : n ≃ m) :
+    A.submatrix e e * B.submatrix e e = (A * B).submatrix e e := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.submatrix_apply]
+  exact Equiv.sum_comp e fun k ↦ A (e i) k * B k (e j)
+
+/-- The $4 \times 4$ Narain generalized metric lies in $\mathrm{O}(2, 2; \mathbb{R})$:
+$\mathcal{G} \eta \mathcal{G} = \eta$. -/
+theorem TorusBackground.generalizedMetric_mul_narainEta_mul_generalizedMetric
+    (T : TorusBackground) :
+    T.generalizedMetric * narainEta.map (Int.cast : ℤ → ℝ) * T.generalizedMetric =
+      narainEta.map (Int.cast : ℤ → ℝ) := by
+  let e : Fin 4 ≃ Fin 2 ⊕ Fin 2 := (finSumFinEquiv (m := 2) (n := 2)).symm
+  have hdet : IsUnit T.gramMatrix.det := isUnit_iff_ne_zero.mpr T.det_gramMatrix_pos.ne'
+  have hmul1 : T.gramMatrix * T.gramMatrix⁻¹ = 1 := Matrix.mul_nonsing_inv _ hdet
+  have hmul2 : T.gramMatrix⁻¹ * T.gramMatrix = 1 := Matrix.nonsing_inv_mul _ hdet
+  have heta :
+      narainEta.map (Int.cast : ℤ → ℝ) =
+        (Matrix.fromBlocks (0 : Matrix (Fin 2) (Fin 2) ℝ) 1 1 0).submatrix e e := by
+    have he0 : e 0 = Sum.inl 0 := by decide
+    have he1 : e 1 = Sum.inl 1 := by decide
+    have he2 : e 2 = Sum.inr 0 := by decide
+    have he3 : e 3 = Sum.inr 1 := by decide
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [he0, he1, he2, he3, Matrix.fromBlocks]
+  rw [TorusBackground.generalizedMetric_def, heta]
+  change ((Matrix.fromBlocks T.gramMatrix⁻¹ (T.gramMatrix⁻¹ * T.pullbackBField)
+        (-T.pullbackBField * T.gramMatrix⁻¹)
+        (T.gramMatrix - T.pullbackBField * T.gramMatrix⁻¹ * T.pullbackBField)).submatrix e e *
+      (Matrix.fromBlocks (0 : Matrix (Fin 2) (Fin 2) ℝ) 1 1 0).submatrix e e) *
+    (Matrix.fromBlocks T.gramMatrix⁻¹ (T.gramMatrix⁻¹ * T.pullbackBField)
+      (-T.pullbackBField * T.gramMatrix⁻¹)
+      (T.gramMatrix - T.pullbackBField * T.gramMatrix⁻¹ * T.pullbackBField)).submatrix e e =
+    (Matrix.fromBlocks (0 : Matrix (Fin 2) (Fin 2) ℝ) 1 1 0).submatrix e e
+  rw [submatrix_mul_submatrix, submatrix_mul_submatrix]
+  congr 1
+  simp only [Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.mul_one, zero_add, add_zero]
+  rw [Matrix.fromBlocks_inj]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [Matrix.mul_assoc]
+  · simp [Matrix.mul_sub, Matrix.mul_assoc, hmul2]
+  · simp [Matrix.sub_mul, Matrix.mul_assoc, hmul1]
+  · simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc, hmul2]
+    rw [← Matrix.mul_assoc T.gramMatrix, hmul1, Matrix.one_mul, Matrix.mul_one]
+    simp only [Matrix.neg_mul]
+    abel
+
+/-- The $4 \times 4$ Narain generalized metric $\mathcal{G}$ of any `Complex.TorusBackground` is
+positive definite: $v^{\top} \mathcal{G} v > 0$ for all nonzero $v \in \mathbb{R}^4$. -/
+theorem TorusBackground.generalizedMetric_quadForm_pos (T : TorusBackground)
+    (v : Fin 4 → ℝ) (hv : v ≠ 0) :
+    0 < dotProduct v (T.generalizedMetric.mulVec v) := by
+  let e : Fin 4 ≃ Fin 2 ⊕ Fin 2 := (finSumFinEquiv (m := 2) (n := 2)).symm
+  let E : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ :=
+    Matrix.fromBlocks T.lattice.inv.transpose (T.lattice.inv.transpose * T.pullbackBField) 0
+      T.lattice.val
+  let Einv : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ :=
+    Matrix.fromBlocks T.lattice.val.transpose (-T.pullbackBField * T.lattice.inv) 0 T.lattice.inv
+  let F : Matrix (Fin 4) (Fin 4) ℝ := E.submatrix e e
+  let Finv : Matrix (Fin 4) (Fin 4) ℝ := Einv.submatrix e e
+  have hGinv : T.gramMatrix⁻¹ = T.lattice.inv * T.lattice.inv.transpose := T.gramMatrix_inv_eq
+  have hG : T.gramMatrix = T.lattice.val.transpose * T.lattice.val := rfl
+  have hFtF : T.generalizedMetric = F.transpose * F := by
+    rw [TorusBackground.generalizedMetric_def]
+    change _ = (E.submatrix e e).transpose * E.submatrix e e
+    rw [Matrix.transpose_submatrix, submatrix_mul_submatrix]
+    congr 1
+    simp only [E, Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply,
+      Matrix.transpose_transpose, Matrix.transpose_mul, T.transpose_pullbackBField,
+      Matrix.transpose_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero]
+    rw [Matrix.fromBlocks_inj]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · exact hGinv
+    · rw [hGinv, Matrix.mul_assoc]
+    · simp [hGinv, Matrix.mul_assoc]
+    · rw [hGinv, hG]
+      simp [Matrix.mul_assoc, sub_eq_add_neg, add_comm]
+  have hFinvF : Finv * F = 1 := by
+    change Einv.submatrix e e * E.submatrix e e = 1
+    rw [submatrix_mul_submatrix]
+    have hE : Einv * E = 1 := by
+      have htr : T.lattice.val.transpose * T.lattice.inv.transpose = 1 := by
+        rw [← Matrix.transpose_mul, T.lattice.inv_val, Matrix.transpose_one]
+      simp only [Einv, E, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
+        add_zero, zero_add, Matrix.mul_assoc, T.lattice.inv_val, htr]
+      rw [← Matrix.fromBlocks_one, Matrix.fromBlocks_inj]
+      refine ⟨rfl, ?_, rfl, rfl⟩
+      rw [← Matrix.mul_assoc T.lattice.val.transpose, htr, Matrix.one_mul]
+      simp
+    rw [hE]
+    ext i j
+    simp [Matrix.one_apply]
+  have hFv : F.mulVec v ≠ 0 := by
+    intro h0
+    apply hv
+    calc
+      v = (1 : Matrix (Fin 4) (Fin 4) ℝ).mulVec v := (Matrix.one_mulVec v).symm
+      _ = (Finv * F).mulVec v := by rw [hFinvF]
+      _ = Finv.mulVec (F.mulVec v) := (Matrix.mulVec_mulVec v Finv F).symm
+      _ = 0 := by rw [h0, Matrix.mulVec_zero]
+  rw [hFtF, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+  have ⟨i, hi⟩ : ∃ i : Fin 4, F.mulVec v i ≠ 0 := Function.ne_iff.mp hFv
+  rw [dotProduct]
+  exact Finset.sum_pos' (fun j _ ↦ mul_self_nonneg _)
+    ⟨i, Finset.mem_univ i, mul_self_pos.mpr hi⟩
+
+/-- Shift-orbifold covariance of the generalized metric:
+$\mathcal{G}(\mathcal{T}') = \Sigma^{\top} \mathcal{G}(\mathcal{T}) \Sigma$ where
+$\Sigma = \sigma_{N_1, W_1} \tilde{\sigma}_{N_2, W_2}$. -/
+theorem TorusBackground.shiftOrbifold_generalizedMetric (T : TorusBackground)
+    (N₁ N₂ W₁ W₂ : ℕ) (hN₁ : 0 < N₁) (hN₂ : 0 < N₂) (hW₁ : 0 < W₁) (hW₂ : 0 < W₂) :
+    (T.shiftOrbifold N₁ N₂ W₁ W₂ hN₁ hN₂ hW₁ hW₂).generalizedMetric =
+      (orbifoldChargeSigma1 N₁ W₁ * orbifoldChargeSigma2 N₂ W₂).transpose *
+        T.generalizedMetric * (orbifoldChargeSigma1 N₁ W₁ * orbifoldChargeSigma2 N₂ W₂) := by
+  let e : Fin 4 ≃ Fin 2 ⊕ Fin 2 := (finSumFinEquiv (m := 2) (n := 2)).symm
+  let D := orbifoldColumnScale N₁ N₂ W₁ W₂ hN₁ hN₂ hW₁ hW₂
+  have hDtr : D.val.transpose = D.val := by simp [D, orbifoldColumnScale]
+  have hDinv_tr : D.inv.transpose = D.inv := by simp [D, orbifoldColumnScale]
+  have hSigma :
+      orbifoldChargeSigma1 N₁ W₁ * orbifoldChargeSigma2 N₂ W₂ =
+        (Matrix.fromBlocks D.inv 0 0 D.val).submatrix e e := by
+    have he0 : e 0 = Sum.inl 0 := by decide
+    have he1 : e 1 = Sum.inl 1 := by decide
+    have he2 : e 2 = Sum.inr 0 := by decide
+    have he3 : e 3 = Sum.inr 1 := by decide
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [he0, he1, he2, he3, D, orbifoldColumnScale, Matrix.fromBlocks, Matrix.mul_apply,
+        Fin.sum_univ_four]
+  have hG' : (T.shiftOrbifold N₁ N₂ W₁ W₂ hN₁ hN₂ hW₁ hW₂).gramMatrix =
+      D.val * T.gramMatrix * D.val := by
+    simp [TorusBackground.gramMatrix_def, D, Matrix.transpose_mul, Matrix.mul_assoc]
+  have hB' : (T.shiftOrbifold N₁ N₂ W₁ W₂ hN₁ hN₂ hW₁ hW₂).pullbackBField =
+      D.val * T.pullbackBField * D.val := by
+    simp [TorusBackground.pullbackBField_def, D, Matrix.transpose_mul, Matrix.mul_assoc]
+  have hGinv' : (T.shiftOrbifold N₁ N₂ W₁ W₂ hN₁ hN₂ hW₁ hW₂).gramMatrix⁻¹ =
+      D.inv * T.gramMatrix⁻¹ * D.inv := by
+    rw [TorusBackground.gramMatrix_inv_eq, T.gramMatrix_inv_eq]
+    simp only [TorusBackground.shiftOrbifold_lattice]
+    have hinv : (T.lattice * D).inv = D.inv * T.lattice.inv := by
+      change ((T.lattice * D)⁻¹ : GL (Fin 2) ℝ).val = _
+      rw [_root_.mul_inv_rev]; rfl
+    rw [hinv, Matrix.transpose_mul, hDinv_tr]
+    simp only [Matrix.mul_assoc]
+  rw [TorusBackground.generalizedMetric_def, TorusBackground.generalizedMetric_def, hSigma]
+  rw [Matrix.transpose_submatrix, submatrix_mul_submatrix, submatrix_mul_submatrix]
+  congr 1
+  simp only [Matrix.fromBlocks_transpose, hDtr, hDinv_tr, Matrix.transpose_zero,
+    Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
+  rw [Matrix.fromBlocks_inj]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact hGinv'
+  · rw [hGinv', hB']
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc D.inv D.val, D.inv_val, Matrix.one_mul]
+  · rw [hB', hGinv']
+    simp only [Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc D.val D.inv, D.val_inv, Matrix.one_mul]
+  · rw [hGinv', hG', hB', Matrix.mul_sub, Matrix.sub_mul]
+    congr 1
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc D.val D.inv, D.val_inv, Matrix.one_mul,
+      ← Matrix.mul_assoc D.inv D.val, D.inv_val, Matrix.one_mul]
+
+private theorem ofModuli_gramMatrix_eq (τ ρ : ℍ) :
+    (TorusBackground.ofModuli τ ρ).gramMatrix =
+      Matrix.of fun i j ↦ match i, j with
+        | 0, 0 => ρ.im / τ.im
+        | 0, 1 => (ρ.im / τ.im) * τ.re
+        | 1, 0 => (ρ.im / τ.im) * τ.re
+        | 1, 1 => (ρ.im / τ.im) * (τ.re ^ 2 + τ.im ^ 2) := by
+  have hs : Real.sqrt (ρ.im / τ.im) ^ 2 = ρ.im / τ.im :=
+    Real.sq_sqrt (div_nonneg ρ.im_pos.le τ.im_pos.le)
+  ext i j
+  rw [TorusBackground.gramMatrix_def]
+  fin_cases i <;> fin_cases j <;>
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply,
+      TorusBackground.ofModuli_lattice_val, Matrix.of_apply]
+  · calc
+      Real.sqrt (ρ.im / τ.im) * Real.sqrt (ρ.im / τ.im) + 0 * 0
+          = Real.sqrt (ρ.im / τ.im) ^ 2 := by ring
+      _ = ρ.im / τ.im := hs
+  · calc
+      Real.sqrt (ρ.im / τ.im) * (Real.sqrt (ρ.im / τ.im) * τ.re) +
+          0 * (Real.sqrt (ρ.im / τ.im) * τ.im)
+          = Real.sqrt (ρ.im / τ.im) ^ 2 * τ.re := by ring
+      _ = (ρ.im / τ.im) * τ.re := by rw [hs]
+  · calc
+      Real.sqrt (ρ.im / τ.im) * τ.re * Real.sqrt (ρ.im / τ.im) +
+          Real.sqrt (ρ.im / τ.im) * τ.im * 0
+          = Real.sqrt (ρ.im / τ.im) ^ 2 * τ.re := by ring
+      _ = (ρ.im / τ.im) * τ.re := by rw [hs]
+  · calc
+      Real.sqrt (ρ.im / τ.im) * τ.re * (Real.sqrt (ρ.im / τ.im) * τ.re) +
+          Real.sqrt (ρ.im / τ.im) * τ.im * (Real.sqrt (ρ.im / τ.im) * τ.im)
+          = Real.sqrt (ρ.im / τ.im) ^ 2 * (τ.re ^ 2 + τ.im ^ 2) := by ring
+      _ = (ρ.im / τ.im) * (τ.re ^ 2 + τ.im ^ 2) := by rw [hs]
+
+private theorem ofModuli_gramMatrix_inv_eq (τ ρ : ℍ) :
+    (TorusBackground.ofModuli τ ρ).gramMatrix⁻¹ =
+      Matrix.of fun i j ↦ match i, j with
+        | 0, 0 => (τ.re ^ 2 + τ.im ^ 2) / (ρ.im * τ.im)
+        | 0, 1 => -τ.re / (ρ.im * τ.im)
+        | 1, 0 => -τ.re / (ρ.im * τ.im)
+        | 1, 1 => 1 / (ρ.im * τ.im) := by
+  have hτ : τ.im ≠ 0 := τ.im_ne_zero
+  have hρ : ρ.im ≠ 0 := ρ.im_ne_zero
+  have hs : Real.sqrt (ρ.im / τ.im) ^ 2 = ρ.im / τ.im :=
+    Real.sq_sqrt (div_nonneg ρ.im_pos.le τ.im_pos.le)
+  have hs0 : Real.sqrt (ρ.im / τ.im) ≠ 0 :=
+    (Real.sqrt_pos.mpr (div_pos ρ.im_pos τ.im_pos)).ne'
+  rw [TorusBackground.gramMatrix_inv_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply,
+      TorusBackground.ofModuli, Matrix.of_apply] <;>
+    field_simp [hs0, hτ, hρ] <;>
+    rw [hs] <;>
+    field_simp [hτ, hρ] <;>
+    ring
+
+private theorem ofModuli_pullbackBField_eq (τ ρ : ℍ) :
+    (TorusBackground.ofModuli τ ρ).pullbackBField =
+      Matrix.of fun i j ↦ match i, j with
+        | 0, 1 => ρ.re
+        | 1, 0 => -ρ.re
+        | _, _ => 0 := by
+  ext i j
+  rw [TorusBackground.pullbackBField_apply_fin_two, ofModuli_bFlux]
+  fin_cases i <;> fin_cases j <;> rfl
+
+private theorem ofModuli_generalizedMetric_apply (τ ρ : ℍ) (i j : Fin 4) :
+    (TorusBackground.ofModuli τ ρ).generalizedMetric i j =
+      (match i, j with
+        | 0, 0 => τ.re ^ 2 + τ.im ^ 2
+        | 0, 1 => -τ.re
+        | 0, 2 => ρ.re * τ.re
+        | 0, 3 => ρ.re * (τ.re ^ 2 + τ.im ^ 2)
+        | 1, 0 => -τ.re
+        | 1, 1 => 1
+        | 1, 2 => -ρ.re
+        | 1, 3 => -ρ.re * τ.re
+        | 2, 0 => ρ.re * τ.re
+        | 2, 1 => -ρ.re
+        | 2, 2 => ρ.re ^ 2 + ρ.im ^ 2
+        | 2, 3 => (ρ.re ^ 2 + ρ.im ^ 2) * τ.re
+        | 3, 0 => ρ.re * (τ.re ^ 2 + τ.im ^ 2)
+        | 3, 1 => -ρ.re * τ.re
+        | 3, 2 => (ρ.re ^ 2 + ρ.im ^ 2) * τ.re
+        | 3, 3 => (ρ.re ^ 2 + ρ.im ^ 2) * (τ.re ^ 2 + τ.im ^ 2)) / (ρ.im * τ.im) := by
+  have hτ : τ.im ≠ 0 := τ.im_ne_zero
+  have hρ : ρ.im ≠ 0 := ρ.im_ne_zero
+  let e : Fin 4 ≃ Fin 2 ⊕ Fin 2 := (finSumFinEquiv (m := 2) (n := 2)).symm
+  have he0 : e 0 = Sum.inl 0 := by decide
+  have he1 : e 1 = Sum.inl 1 := by decide
+  have he2 : e 2 = Sum.inr 0 := by decide
+  have he3 : e 3 = Sum.inr 1 := by decide
+  rw [TorusBackground.generalizedMetric_def, ofModuli_gramMatrix_inv_eq, ofModuli_gramMatrix_eq,
+    ofModuli_pullbackBField_eq]
+  change (Matrix.fromBlocks _ _ _ _).submatrix e e i j = _
+  fin_cases i <;> fin_cases j <;>
+    simp [he0, he1, he2, he3, Matrix.fromBlocks, Matrix.mul_apply, Fin.sum_univ_two] <;>
+    field_simp [hτ, hρ] <;>
+    ring
+
+/-- At the self-dual square torus $\tau = \rho = i$, the generalized metric is the identity
+matrix $I_4$. -/
+theorem TorusBackground.ofModuli_I_generalizedMetric :
+    (TorusBackground.ofModuli ⟨Complex.I, by simp⟩ ⟨Complex.I, by simp⟩).generalizedMetric = 1 := by
+  ext i j
+  rw [ofModuli_generalizedMetric_apply]
+  fin_cases i <;> fin_cases j <;> simp [UpperHalfPlane.re, UpperHalfPlane.im]
+
+/-- At $\tau = \rho = i$, `Complex.TorusBackground.IsGeneralizedMetricInvariant` characterizes
+orthogonal matrices $M^{\top} M = I_4$. -/
+theorem TorusBackground.isGeneralizedMetricInvariant_ofModuli_I_iff (M : GL (Fin 4) ℝ) :
+    (TorusBackground.ofModuli ⟨Complex.I, by simp⟩
+      ⟨Complex.I, by simp⟩).IsGeneralizedMetricInvariant M ↔ M.val.transpose * M.val = 1 := by
+  rw [isGeneralizedMetricInvariant_iff, ofModuli_I_generalizedMetric, Matrix.mul_one, eq_comm]
+
+/-- Mirror symmetry covariance of the generalized metric:
+$\mathcal{G}(\rho, \tau) = M_{\mathrm{ch}} \mathcal{G}(\tau, \rho) M_{\mathrm{ch}}^{\top}$. -/
+theorem TorusBackground.ofModuli_mirror_generalizedMetric (τ ρ : ℍ) :
+    (TorusBackground.ofModuli ρ τ).generalizedMetric =
+      tDualityChargeMirror.map (Int.cast : ℤ → ℝ) *
+        (TorusBackground.ofModuli τ ρ).generalizedMetric *
+        (tDualityChargeMirror.map (Int.cast : ℤ → ℝ)).transpose := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_four, ofModuli_generalizedMetric_apply] <;>
+    ring
+
+/-- Spacetime inversion covariance of the generalized metric:
+$\mathcal{G}(-\bar{\tau}, -\bar{\rho}) = I_{\mathrm{ch}} \mathcal{G}(\tau, \rho)
+I_{\mathrm{ch}}^{\top}$. -/
+theorem TorusBackground.ofModuli_invert_generalizedMetric (τ ρ : ℍ) :
+    (TorusBackground.ofModuli (UpperHalfPlane.J • τ) (UpperHalfPlane.J • ρ)).generalizedMetric =
+      tDualityChargeInvert.map (Int.cast : ℤ → ℝ) *
+        (TorusBackground.ofModuli τ ρ).generalizedMetric *
+        (tDualityChargeInvert.map (Int.cast : ℤ → ℝ)).transpose := by
+  have hre (z : ℍ) : (UpperHalfPlane.J • z).re = -z.re := by simp
+  have him (z : ℍ) : (UpperHalfPlane.J • z).im = z.im := by simp
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_four, ofModuli_generalizedMetric_apply, hre, him] <;>
+    ring
+
+private theorem sl2_smul_re_im (g : SL(2, ℤ)) (z : ℍ) :
+    let a : ℝ := Int.cast (g 0 0)
+    let b : ℝ := Int.cast (g 0 1)
+    let c : ℝ := Int.cast (g 1 0)
+    let d : ℝ := Int.cast (g 1 1)
+    let D : ℝ := (c * z.re + d) ^ 2 + (c * z.im) ^ 2
+    0 < D ∧
+      (g • z).re = ((a * z.re + b) * (c * z.re + d) + a * c * z.im ^ 2) / D ∧
+      (g • z).im = z.im / D := by
+  intro a b c d D
+  have hdet : a * d - b * c = 1 := by
+    have h := g.prop
+    rw [Matrix.det_fin_two] at h
+    dsimp only [a, b, c, d]
+    exact_mod_cast h
+  have hDpos : 0 < D := by
+    by_contra hle
+    push Not at hle
+    have h1 : (c * z.re + d) ^ 2 = 0 := by
+      nlinarith [sq_nonneg (c * z.re + d), sq_nonneg (c * z.im)]
+    have h2 : (c * z.im) ^ 2 = 0 := by
+      nlinarith [sq_nonneg (c * z.re + d), sq_nonneg (c * z.im)]
+    have hc : c = 0 := by
+      have : c * z.im = 0 := sq_eq_zero_iff.mp h2
+      exact (mul_eq_zero.mp this).resolve_right z.im_ne_zero
+    have hd : d = 0 := by
+      have : c * z.re + d = 0 := sq_eq_zero_iff.mp h1
+      simpa [hc] using this
+    rw [hc, hd] at hdet; norm_num at hdet
+  have hcoe : ((g • z : ℍ) : ℂ) =
+      (((a : ℂ) * (z : ℂ) + (b : ℂ)) / ((c : ℂ) * (z : ℂ) + (d : ℂ))) := by
+    simpa [a, b, c, d] using UpperHalfPlane.coe_specialLinearGroup_apply g z
+  have hden_re : ((c : ℂ) * (z : ℂ) + (d : ℂ)).re = c * z.re + d := by simp
+  have hden_im : ((c : ℂ) * (z : ℂ) + (d : ℂ)).im = c * z.im := by simp
+  have hnum_re : ((a : ℂ) * (z : ℂ) + (b : ℂ)).re = a * z.re + b := by simp
+  have hnum_im : ((a : ℂ) * (z : ℂ) + (b : ℂ)).im = a * z.im := by simp
+  have hns : Complex.normSq ((c : ℂ) * (z : ℂ) + (d : ℂ)) = D := by
+    rw [Complex.normSq_apply, hden_re, hden_im]; ring
+  refine ⟨hDpos, ?_, ?_⟩
+  · have h := congr_arg Complex.re hcoe
+    rw [Complex.div_re, hnum_re, hnum_im, hden_re, hden_im, hns] at h
+    have hre : (g • z).re = ((a * z.re + b) * (c * z.re + d) + a * z.im * (c * z.im)) / D := by
+      simpa [add_div] using h
+    rw [hre]; ring
+  · have h := congr_arg Complex.im hcoe
+    rw [Complex.div_im, hnum_re, hnum_im, hden_re, hden_im, hns] at h
+    calc
+      (g • z).im = (a * z.im * (c * z.re + d) - (a * z.re + b) * (c * z.im)) / D := by
+        simpa [sub_div] using h
+      _ = (a * d - b * c) * z.im / D := by ring
+      _ = z.im / D := by rw [hdet, one_mul]
+
+/-- $\mathrm{SL}(2, \mathbb{Z})_\tau$ covariance of the generalized metric:
+$\mathcal{G}(g \cdot \tau, \rho) = \rho_\tau(g) \mathcal{G}(\tau, \rho)
+\rho_\tau(g)^{\top}$. -/
+theorem TorusBackground.ofModuli_slTau_generalizedMetric (g : SL(2, ℤ)) (τ ρ : ℍ) :
+    (TorusBackground.ofModuli (g • τ) ρ).generalizedMetric =
+      (tDualityChargeSLTau g).map (Int.cast : ℤ → ℝ) *
+        (TorusBackground.ofModuli τ ρ).generalizedMetric *
+        ((tDualityChargeSLTau g).map (Int.cast : ℤ → ℝ)).transpose := by
+  obtain ⟨hDpos, hre, him⟩ := sl2_smul_re_im g τ
+  set a : ℝ := Int.cast (g 0 0)
+  set b : ℝ := Int.cast (g 0 1)
+  set c : ℝ := Int.cast (g 1 0)
+  set d : ℝ := Int.cast (g 1 1)
+  set D : ℝ := (c * τ.re + d) ^ 2 + (c * τ.im) ^ 2
+  have hD : D ≠ 0 := hDpos.ne'
+  have hτ : τ.im ≠ 0 := τ.im_ne_zero
+  have hρ : ρ.im ≠ 0 := ρ.im_ne_zero
+  have hdet : a * d - b * c = 1 := by
+    have h := g.prop
+    rw [Matrix.det_fin_two] at h
+    dsimp only [a, b, c, d]
+    exact_mod_cast h
+  have hnorm : (g • τ).re ^ 2 + (g • τ).im ^ 2 = ((a * τ.re + b) ^ 2 + (a * τ.im) ^ 2) / D := by
+    rw [hre, him]
+    field_simp [hD]
+    calc
+      ((a * τ.re + b) * (τ.re * c + d) + a * c * τ.im ^ 2) ^ 2 + τ.im ^ 2
+          = D * ((a * τ.re + b) ^ 2 + a ^ 2 * τ.im ^ 2) +
+              τ.im ^ 2 * (1 - (a * d - b * c) ^ 2) := by simp only [D]; ring
+      _ = D * ((a * τ.re + b) ^ 2 + a ^ 2 * τ.im ^ 2) := by rw [hdet]; ring
+  ext i j
+  rw [ofModuli_generalizedMetric_apply]
+  simp only [hnorm]
+  simp only [hre, him]
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_four, ofModuli_generalizedMetric_apply] <;>
+    field_simp [hD, hτ, hρ] <;>
+    dsimp only [D, a, b, c, d] <;>
+    ring
+
+/-- $\mathrm{SL}(2, \mathbb{Z})_\rho$ covariance of the generalized metric:
+$\mathcal{G}(\tau, g' \cdot \rho) = \rho_\rho(g') \mathcal{G}(\tau, \rho)
+\rho_\rho(g')^{\top}$. -/
+theorem TorusBackground.ofModuli_slRho_generalizedMetric (g' : SL(2, ℤ)) (τ ρ : ℍ) :
+    (TorusBackground.ofModuli τ (g' • ρ)).generalizedMetric =
+      (tDualityChargeSLRho g').map (Int.cast : ℤ → ℝ) *
+        (TorusBackground.ofModuli τ ρ).generalizedMetric *
+        ((tDualityChargeSLRho g').map (Int.cast : ℤ → ℝ)).transpose := by
+  obtain ⟨hDpos, hre, him⟩ := sl2_smul_re_im g' ρ
+  set a : ℝ := Int.cast (g' 0 0)
+  set b : ℝ := Int.cast (g' 0 1)
+  set c : ℝ := Int.cast (g' 1 0)
+  set d : ℝ := Int.cast (g' 1 1)
+  set D : ℝ := (c * ρ.re + d) ^ 2 + (c * ρ.im) ^ 2
+  have hD : D ≠ 0 := hDpos.ne'
+  have hτ : τ.im ≠ 0 := τ.im_ne_zero
+  have hρ : ρ.im ≠ 0 := ρ.im_ne_zero
+  have hdet : a * d - b * c = 1 := by
+    have h := g'.prop
+    rw [Matrix.det_fin_two] at h
+    dsimp only [a, b, c, d]
+    exact_mod_cast h
+  have hnorm : (g' • ρ).re ^ 2 + (g' • ρ).im ^ 2 = ((a * ρ.re + b) ^ 2 + (a * ρ.im) ^ 2) / D := by
+    rw [hre, him]
+    field_simp [hD]
+    calc
+      ((a * ρ.re + b) * (ρ.re * c + d) + a * c * ρ.im ^ 2) ^ 2 + ρ.im ^ 2
+          = D * ((a * ρ.re + b) ^ 2 + a ^ 2 * ρ.im ^ 2) +
+              ρ.im ^ 2 * (1 - (a * d - b * c) ^ 2) := by simp only [D]; ring
+      _ = D * ((a * ρ.re + b) ^ 2 + a ^ 2 * ρ.im ^ 2) := by rw [hdet]; ring
+  ext i j
+  rw [ofModuli_generalizedMetric_apply]
+  simp only [hnorm]
+  simp only [hre, him]
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_four, ofModuli_generalizedMetric_apply] <;>
+    field_simp [hD, hτ, hρ] <;>
+    dsimp only [D, a, b, c, d] <;>
+    ring
 
 end Complex
 

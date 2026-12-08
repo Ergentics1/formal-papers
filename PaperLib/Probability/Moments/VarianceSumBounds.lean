@@ -208,28 +208,28 @@ section RecursiveSampleMean
 inductively by `recursiveSampleMean y 0 = 0` and
 `recursiveSampleMean y (n + 1) = recursiveSampleMean y n +`
 `((n + 1 : α))⁻¹ * (y n - recursiveSampleMean y n)`. -/
-def recursiveSampleMean {α : Type*} [DivisionRing α] (y : ℕ → α) : ℕ → α
+@[expose] public def recursiveSampleMean {α : Type*} [DivisionRing α] (y : ℕ → α) : ℕ → α
   | 0 => 0
   | n + 1 => recursiveSampleMean y n + ((n + 1 : α))⁻¹ * (y n - recursiveSampleMean y n)
 
 @[simp, grind =]
-lemma recursiveSampleMean_zero {α : Type*} [DivisionRing α] (y : ℕ → α) :
+public lemma recursiveSampleMean_zero {α : Type*} [DivisionRing α] (y : ℕ → α) :
     recursiveSampleMean y 0 = 0 := rfl
 
 @[simp, grind =]
-lemma recursiveSampleMean_succ {α : Type*} [DivisionRing α] (y : ℕ → α) (n : ℕ) :
+public lemma recursiveSampleMean_succ {α : Type*} [DivisionRing α] (y : ℕ → α) (n : ℕ) :
     recursiveSampleMean y (n + 1) =
       recursiveSampleMean y n + ((n + 1 : α))⁻¹ * (y n - recursiveSampleMean y n) := rfl
 
 /-- After one observation, the recursive sample mean equals the first sample `y 0`. -/
-theorem recursiveSampleMean_one {α : Type*} [DivisionRing α] (y : ℕ → α) :
+public theorem recursiveSampleMean_one {α : Type*} [DivisionRing α] (y : ℕ → α) :
     recursiveSampleMean y 1 = y 0 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, recursiveSampleMean_succ, recursiveSampleMean_zero]
   simp
 
 /-- Sum-form invariant of the recursive sample mean: in any division ring of characteristic zero,
 `(N : α) * recursiveSampleMean y N = ∑ ℓ ∈ Finset.range N, y ℓ` for every `N : ℕ`. -/
-theorem natCast_mul_recursiveSampleMean {α : Type*} [DivisionRing α] [CharZero α]
+public theorem natCast_mul_recursiveSampleMean {α : Type*} [DivisionRing α] [CharZero α]
     (y : ℕ → α) (N : ℕ) :
     (N : α) * recursiveSampleMean y N = ∑ ℓ ∈ Finset.range N, y ℓ := by
   induction N with
@@ -245,7 +245,7 @@ theorem natCast_mul_recursiveSampleMean {α : Type*} [DivisionRing α] [CharZero
 /-- Exact closed-form equivalence of the recursive sample mean: in any division ring of
 characteristic zero, `recursiveSampleMean y N = (N : α)⁻¹ * ∑ ℓ ∈ Finset.range N, y ℓ` for every
 `N : ℕ` (including `N = 0`, where both sides equal `0`). -/
-theorem recursiveSampleMean_eq_avg {α : Type*} [DivisionRing α] [CharZero α]
+public theorem recursiveSampleMean_eq_avg {α : Type*} [DivisionRing α] [CharZero α]
     (y : ℕ → α) (N : ℕ) :
     recursiveSampleMean y N = (N : α)⁻¹ * ∑ ℓ ∈ Finset.range N, y ℓ := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
@@ -263,7 +263,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- Expectation of an empirical average: for `0 < N`, if `Y 0, ..., Y (N - 1)` are `μ`-integrable
 with common expectation `m`, then their average has expectation `m`. -/
-theorem integral_avg_eq {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {m : ℝ}
+public theorem integral_avg_eq {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {m : ℝ}
     (hY : ∀ ℓ ∈ Finset.range N, Integrable (Y ℓ) μ)
     (hm : ∀ ℓ ∈ Finset.range N, μ[Y ℓ] = m) :
     μ[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω] = m := by
@@ -271,11 +271,12 @@ theorem integral_avg_eq {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {m : ℝ
     Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hN.ne'), one_mul]
 
-/-- Variance of an empirical average of mutually independent `L²(μ)` random variables:
+/-- Variance of an empirical average of pairwise independent `L²(μ)` random variables:
 `Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ]` equals
 `((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ]`. -/
-theorem variance_avg_of_iIndepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
-    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
+public theorem variance_avg_of_pairwise_indepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
+    (hind : Set.Pairwise (Finset.range N : Set ℕ) fun i j ↦ IndepFun (Y i) (Y j) μ)
+    (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
     Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ] =
       ((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ] := by
   rw [variance_const_mul, inv_pow]
@@ -284,51 +285,90 @@ theorem variance_avg_of_iIndepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
     ext ω
     simp
   rw [hsum]
-  exact IndepFun.variance_sum hY fun i _ j _ hij ↦ hind.indepFun hij
+  exact IndepFun.variance_sum hY hind
+
+/-- Variance of an empirical average of mutually independent `L²(μ)` random variables:
+`Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ]` equals
+`((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ]`. -/
+public theorem variance_avg_of_iIndepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
+    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
+    Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ] =
+      ((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ] :=
+  variance_avg_of_pairwise_indepFun (fun _ _ _ _ hij ↦ hind.indepFun hij) hY
 
 /-- Homoscedastic `1 / N` variance decay for an empirical average: if `0 < N` and
-`Y 0, ..., Y (N - 1)` are mutually independent `L²(μ)` random variables with common variance `v`,
+`Y 0, ..., Y (N - 1)` are pairwise independent `L²(μ)` random variables with common variance `v`,
 then their empirical average has variance `v / N`. -/
-theorem variance_avg_eq_div_of_iIndepFun {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {v : ℝ}
-    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
+public theorem variance_avg_eq_div_of_pairwise_indepFun {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ}
+    {v : ℝ} (hind : Set.Pairwise (Finset.range N : Set ℕ) fun i j ↦ IndepFun (Y i) (Y j) μ)
+    (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
     (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
     Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ] = v / (N : ℝ) := by
-  rw [variance_avg_of_iIndepFun hind hY, Finset.sum_congr rfl hv, Finset.sum_const,
+  rw [variance_avg_of_pairwise_indepFun hind hY, Finset.sum_congr rfl hv, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   field_simp [hN0]
 
+/-- Homoscedastic `1 / N` variance decay for an empirical average: if `0 < N` and
+`Y 0, ..., Y (N - 1)` are mutually independent `L²(μ)` random variables with common variance `v`,
+then their empirical average has variance `v / N`. -/
+public theorem variance_avg_eq_div_of_iIndepFun {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {v : ℝ}
+    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
+    (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
+    Var[fun ω ↦ (N : ℝ)⁻¹ * ∑ ℓ ∈ Finset.range N, Y ℓ ω; μ] = v / (N : ℝ) :=
+  variance_avg_eq_div_of_pairwise_indepFun hN (fun _ _ _ _ hij ↦ hind.indepFun hij) hY hv
+
 /-- Expectation of the recursive sample mean of `N > 0` integrable random variables with common
 expectation `m`. -/
-theorem integral_recursiveSampleMean_eq {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {m : ℝ}
+public theorem integral_recursiveSampleMean_eq {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {m : ℝ}
     (hY : ∀ ℓ ∈ Finset.range N, Integrable (Y ℓ) μ)
     (hm : ∀ ℓ ∈ Finset.range N, μ[Y ℓ] = m) :
     μ[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N] = m := by
   simp_rw [recursiveSampleMean_eq_avg]
   exact integral_avg_eq hN hY hm
 
-/-- Variance of the recursive sample mean of mutually independent `L²(μ)` random variables. -/
-theorem variance_recursiveSampleMean_of_iIndepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
-    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
+/-- Variance of the recursive sample mean of pairwise independent `L²(μ)` random variables. -/
+public theorem variance_recursiveSampleMean_of_pairwise_indepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
+    (hind : Set.Pairwise (Finset.range N : Set ℕ) fun i j ↦ IndepFun (Y i) (Y j) μ)
+    (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
     Var[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N; μ] =
       ((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ] := by
   simp_rw [recursiveSampleMean_eq_avg]
-  exact variance_avg_of_iIndepFun hind hY
+  exact variance_avg_of_pairwise_indepFun hind hY
 
-/-- Homoscedastic `1 / N` variance decay for the recursive sample mean of `N > 0` mutually
+/-- Variance of the recursive sample mean of mutually independent `L²(μ)` random variables. -/
+public theorem variance_recursiveSampleMean_of_iIndepFun {N : ℕ} {Y : ℕ → Ω → ℝ}
+    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ) :
+    Var[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N; μ] =
+      ((N : ℝ) ^ 2)⁻¹ * ∑ ℓ ∈ Finset.range N, Var[Y ℓ; μ] :=
+  variance_recursiveSampleMean_of_pairwise_indepFun (fun _ _ _ _ hij ↦ hind.indepFun hij) hY
+
+/-- Homoscedastic `1 / N` variance decay for the recursive sample mean of `N > 0` pairwise
 independent `L²(μ)` random variables with common variance `v`. -/
-theorem variance_recursiveSampleMean_eq_div {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {v : ℝ}
-    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
+public theorem variance_recursiveSampleMean_eq_div_of_pairwise_indepFun {N : ℕ} (hN : 0 < N)
+    {Y : ℕ → Ω → ℝ} {v : ℝ}
+    (hind : Set.Pairwise (Finset.range N : Set ℕ) fun i j ↦ IndepFun (Y i) (Y j) μ)
+    (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
     (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
     Var[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N; μ] = v / (N : ℝ) := by
   simp_rw [recursiveSampleMean_eq_avg]
-  exact variance_avg_eq_div_of_iIndepFun hN hind hY hv
+  exact variance_avg_eq_div_of_pairwise_indepFun hN hind hY hv
+
+/-- Homoscedastic `1 / N` variance decay for the recursive sample mean of `N > 0` mutually
+independent `L²(μ)` random variables with common variance `v`. -/
+public theorem variance_recursiveSampleMean_eq_div {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {v : ℝ}
+    (hind : iIndepFun Y μ) (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
+    (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
+    Var[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N; μ] = v / (N : ℝ) :=
+  variance_recursiveSampleMean_eq_div_of_pairwise_indepFun hN
+    (fun _ _ _ _ hij ↦ hind.indepFun hij) hY hv
 
 /-- Mean squared error of the recursive sample mean: on a probability space, for `0 < N` and
-mutually independent `L²(μ)` random variables `Y 0, ..., Y (N - 1)` with common expectation `c` and
+pairwise independent `L²(μ)` random variables `Y 0, ..., Y (N - 1)` with common expectation `c` and
 common variance `v`, `∫ ω, (c - recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N) ^ 2 ∂μ = v / N`. -/
-theorem integral_sq_sub_recursiveSampleMean_eq_div [IsProbabilityMeasure μ] {N : ℕ} (hN : 0 < N)
-    {Y : ℕ → Ω → ℝ} {c v : ℝ} (hind : iIndepFun Y μ)
+public theorem integral_sq_sub_recursiveSampleMean_eq_div_of_pairwise_indepFun
+    [IsProbabilityMeasure μ] {N : ℕ} (hN : 0 < N) {Y : ℕ → Ω → ℝ} {c v : ℝ}
+    (hind : Set.Pairwise (Finset.range N : Set ℕ) fun i j ↦ IndepFun (Y i) (Y j) μ)
     (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
     (hm : ∀ ℓ ∈ Finset.range N, μ[Y ℓ] = c) (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
     ∫ ω, (c - recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N) ^ 2 ∂μ = v / (N : ℝ) := by
@@ -342,7 +382,18 @@ theorem integral_sq_sub_recursiveSampleMean_eq_div [IsProbabilityMeasure μ] {N 
   have hrec_int : μ[fun ω ↦ recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N] = c :=
     integral_recursiveSampleMean_eq hN (fun ℓ hℓ ↦ (hY ℓ hℓ).integrable one_le_two) hm
   rw [integral_sq_sub_eq_variance_of_integral_eq hrec_lp hrec_int,
-    variance_recursiveSampleMean_eq_div hN hind hY hv]
+    variance_recursiveSampleMean_eq_div_of_pairwise_indepFun hN hind hY hv]
+
+/-- Mean squared error of the recursive sample mean: on a probability space, for `0 < N` and
+mutually independent `L²(μ)` random variables `Y 0, ..., Y (N - 1)` with common expectation `c` and
+common variance `v`, `∫ ω, (c - recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N) ^ 2 ∂μ = v / N`. -/
+public theorem integral_sq_sub_recursiveSampleMean_eq_div [IsProbabilityMeasure μ] {N : ℕ}
+    (hN : 0 < N) {Y : ℕ → Ω → ℝ} {c v : ℝ} (hind : iIndepFun Y μ)
+    (hY : ∀ ℓ ∈ Finset.range N, MemLp (Y ℓ) 2 μ)
+    (hm : ∀ ℓ ∈ Finset.range N, μ[Y ℓ] = c) (hv : ∀ ℓ ∈ Finset.range N, Var[Y ℓ; μ] = v) :
+    ∫ ω, (c - recursiveSampleMean (fun ℓ ↦ Y ℓ ω) N) ^ 2 ∂μ = v / (N : ℝ) :=
+  integral_sq_sub_recursiveSampleMean_eq_div_of_pairwise_indepFun hN
+    (fun _ _ _ _ hij ↦ hind.indepFun hij) hY hm hv
 
 end EmpiricalAverageMoments
 
@@ -385,7 +436,7 @@ private lemma variance_rademacherBool :
 /-- Non-degenerate sharpness witness on the uniform two-point space `Bool`: for the Rademacher
 variable `X` (`Var[X; μ] = 1`), perfectly correlated linear combinations attain exact equality
 `Var[α₀ * X + α₁ * X; μ] = Var[X; μ] * (|α₀| + |α₁|) ^ 2` for all `0 ≤ α₀, α₁`. -/
-theorem exists_bool_variance_sum_mul_sharp :
+public theorem exists_bool_variance_sum_mul_sharp :
     ∃ (μ : Measure Bool) (X : Bool → ℝ),
       IsProbabilityMeasure μ ∧ MemLp X 2 μ ∧ Var[X; μ] = 1 ∧
       ∀ {α₀ α₁ : ℝ}, 0 ≤ α₀ → 0 ≤ α₁ →
@@ -403,7 +454,7 @@ theorem exists_bool_variance_sum_mul_sharp :
 /-- Non-degenerate negative-correlation cancellation witness on the uniform two-point space `Bool`:
 for the Rademacher variable `X` (`Var[X; μ] = 1`), `Var[X + (-X); μ] = 0 < 4 * Var[X; μ]`,
 showing strict inequality in `variance_sum_le_sq_sum_sqrt`. -/
-theorem exists_bool_variance_add_neg_strict :
+public theorem exists_bool_variance_add_neg_strict :
     ∃ (μ : Measure Bool) (X : Bool → ℝ),
       IsProbabilityMeasure μ ∧ MemLp X 2 μ ∧ Var[X; μ] = 1 ∧
       Var[fun ω ↦ X ω + (-X ω); μ] = 0 ∧
@@ -422,7 +473,7 @@ theorem exists_bool_variance_add_neg_strict :
 /-- Non-degenerate independence counterexample on the uniform two-point space `Bool`: when every
 `Y ℓ` equals the `±1` Rademacher variable (`Y 0 = Y 1`, `Var[Y 0; μ] = 1`), the two-sample average
 satisfies `Var[(Y 0 + Y 1) / 2; μ] = 1 ≠ 1 / 2 = Var[Y 0; μ] / 2`, and `¬ iIndepFun Y μ`. -/
-theorem exists_bool_variance_avg_ne_div :
+public theorem exists_bool_variance_avg_ne_div :
     ∃ (μ : Measure Bool) (Y : ℕ → Bool → ℝ),
       IsProbabilityMeasure μ ∧ (∀ ℓ, MemLp (Y ℓ) 2 μ) ∧
       Y 0 = Y 1 ∧ Var[Y 0; μ] = 1 ∧

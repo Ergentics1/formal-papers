@@ -19,7 +19,7 @@ three general tree-preservation theorems for rewiring rooted trees `(T, r)`:
    `¬ G.Adj v t`), neighborhood cardinalities and vertex degrees are preserved at every vertex,
    `(G.edgeSwitch u v w t).edgeFinset` equals
    `insert s(u, w) (insert s(v, t) ((G.edgeFinset.erase s(u, v)).erase s(w, t)))`, and both
-   `SimpleGraph.edgeWeightSum` and `SimpleGraph.edgeDegreeSum` shift by the exact four-term
+   `SimpleGraph.symEdgeWeightSum` and `SimpleGraph.edgeDegreeSum` shift by the exact four-term
    alternating difference.
 3. **Parent-map edge bijections and rooted-tree preservation (`SimpleGraph.IsTree`)**: exact
    equivalence between `IsTree.IsChild` and `IsTree.rootParent`, bijection `z ↦ s(z, p z)` between
@@ -250,13 +250,14 @@ theorem edgeFinset_edgeSwitch {V : Type*} [Fintype V] [DecidableEq V] (G : Simpl
   change (G.edgeSwitch u v w t).edgeFinset = R
   exact Finset.eq_of_subset_of_card_le hsub (by omega)
 
-/-- Four-term difference formula for `SimpleGraph.edgeWeightSum` under a valid two-edge switch. -/
+/-- Four-term difference formula for `SimpleGraph.symEdgeWeightSum` under a valid two-edge
+switch. -/
 theorem edgeWeightSum_sub_edgeWeightSum_edgeSwitch {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {u v w t : V} [DecidableRel (G.edgeSwitch u v w t).Adj]
     (huw : u ≠ w) (hut : u ≠ t) (hvw : v ≠ w) (hvt : v ≠ t)
     (huv : G.Adj u v) (hwt : G.Adj w t) (hnuw : ¬ G.Adj u w) (hnvt : ¬ G.Adj v t)
     (f : V → V → ℝ) (hf : ∀ a b, f a b = f b a) :
-    G.edgeWeightSum f hf - (G.edgeSwitch u v w t).edgeWeightSum f hf =
+    G.symEdgeWeightSum f hf - (G.edgeSwitch u v w t).symEdgeWeightSum f hf =
       f u v + f w t - f u w - f v t := by
   rw [G.edgeWeightSum_def, (G.edgeSwitch u v w t).edgeWeightSum_def]
   let EG : Finset (Sym2 V) := G.edgeFinset
@@ -310,10 +311,10 @@ theorem edgeDegreeSum_sub_edgeDegreeSum_edgeSwitch {V : Type*} [Fintype V] (G : 
   have hdeg : ∀ a : V, (G.edgeSwitch u v w t).degree a = G.degree a :=
     G.degree_edgeSwitch huw hut hvw hvt huv hwt hnuw hnvt
   have hcongr :
-      (G.edgeSwitch u v w t).edgeWeightSum
+      (G.edgeSwitch u v w t).symEdgeWeightSum
         (fun a b ↦ φ ((G.edgeSwitch u v w t).degree a) ((G.edgeSwitch u v w t).degree b))
         (fun _ _ ↦ hφ _ _) =
-      (G.edgeSwitch u v w t).edgeWeightSum
+      (G.edgeSwitch u v w t).symEdgeWeightSum
         (fun a b ↦ φ (G.degree a) (G.degree b)) (fun _ _ ↦ hφ _ _) :=
     (G.edgeSwitch u v w t).edgeWeightSum_congr _ _ fun a b _ ↦ by rw [hdeg a, hdeg b]
   rw [hcongr]

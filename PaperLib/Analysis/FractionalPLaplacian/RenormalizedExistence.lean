@@ -62,10 +62,10 @@ private lemma setIntegral_abs_le_of_nonneg_le {α : Type*} [MeasurableSpace α] 
   integral_mono_ae hf.abs hg.abs (hnn.mp (hle.mono fun _ h2 h1 ↦ by
     dsimp only; rw [abs_of_nonneg h1]; exact h2.trans (le_abs_self _)))
 
-private lemma memLp_fracDiffQuot_wsp {p s : ℝ} (hp0 : 0 < p) {Ω : Set E} {u : E → ℝ}
+private lemma memLp_fracPDiffQuot_wsp {p s : ℝ} (hp0 : 0 < p) {Ω : Set E} {u : E → ℝ}
     (hu : MemWspZero p s Ω u) :
-    MemLp (fracDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume) :=
-  (memLp_fracDiffQuot_iff hp0 s (memWspZero_aemeasurable hu)).mpr
+    MemLp (fracPDiffQuot p s u) (ENNReal.ofReal p) (volume.prod volume) :=
+  (memLp_fracPDiffQuot_iff hp0 s (memWspZero_aemeasurable hu)).mpr
     hu.memWsp_univ.gagliardoEnergy_ne_top
 
 private lemma integrable_fracPLaplaceIntegrand_wsp {p s : ℝ} (hp : 1 < p) {Ω : Set E}
@@ -392,23 +392,23 @@ theorem tendsto_gagliardoSeminorm_symmTrunc_sub_zero {p s : ℝ} (hp : 1 < p) {�
   have hp0 := zero_lt_one.trans hp; have hp1 := sub_pos.mpr hp
   set μ₂ : Measure (E × E) := volume.prod volume
   let w (n : ℕ) (x : E) : ℝ := PDE.symmTrunc k (v n x); let w₀ (x : E) := PDE.symmTrunc k (u x)
-  let D (n : ℕ) := fracDiffQuot p s (w n); let D₀ := fracDiffQuot p s w₀
+  let D (n : ℕ) := fracPDiffQuot p s (w n); let D₀ := fracPDiffQuot p s w₀
   have hw (n) := memWspZero_symmTrunc hp0.le hk.le (hv_sol n).memWspZero (k := k)
-  have hDw_lp (n) := memLp_fracDiffQuot_wsp hp0 (hw n)
-  have hDw₀_lp := memLp_fracDiffQuot_wsp hp0 huT
+  have hDw_lp (n) := memLp_fracPDiffQuot_wsp hp0 (hw n)
+  have hDw₀_lp := memLp_fracPDiffQuot_wsp hp0 huT
   have hdiff (n) : MemWspZero p s Ω (w n - w₀) := (hw n).sub hp.le huT
   have hint (n) {zFn : E → ℝ} (hzFn : MemWspZero p s Ω zFn) :
       Integrable (fracPLaplaceIntegrand p s zFn (w n - w₀)) μ₂ :=
     integrable_fracPLaplaceIntegrand_wsp hp hzFn (hdiff n)
   have hDw_bd (n) : (eLpNorm (D n) (ENNReal.ofReal p) μ₂).toReal ≤
       (k * ∫ x in Ω, |f₀ x| ∂volume) ^ (1 / p) := by
-    rw [eLpNorm_fracDiffQuot_toReal hp0 s (memWspZero_aemeasurable (hw n))]
+    rw [eLpNorm_fracPDiffQuot_toReal hp0 s (memWspZero_aemeasurable (hw n))]
     exact gagliardoSeminorm_symmTrunc_le_of_nonneg_le hp hk (hf_int n) hf₀ (hf_nn n) (hf_le n)
       (hv_sol n)
   have hDw_ae : ∀ᵐ z ∂μ₂, Tendsto (fun n ↦ D n z) atTop (𝓝 (D₀ z)) :=
     ((Measure.quasiMeasurePreserving_fst.ae hv_ae).and
       (Measure.quasiMeasurePreserving_snd.ae hv_ae)).mono fun z ⟨h1, h2⟩ ↦ by
-      simp only [D, D₀, fracDiffQuot_def]
+      simp only [D, D₀, fracPDiffQuot_def]
       exact (((PDE.continuous_symmTrunc k).continuousAt.tendsto.comp h1).sub
         ((PDE.continuous_symmTrunc k).continuousAt.tendsto.comp h2)).div_const _
   have hw₀_tend :
@@ -416,8 +416,8 @@ theorem tendsto_gagliardoSeminorm_symmTrunc_sub_zero {p s : ℝ} (hp : 1 < p) {�
     (tendsto_integral_mul_sub_zero_of_ae_of_eLpNorm_le hp
       ((Real.holderConjugate_iff_eq_conjExponent hp).mpr rfl) (memLp_porosityPhi_conjExponent' hp
       hDw₀_lp).1 hDw_lp hDw_bd hDw₀_lp hDw_ae).congr fun n ↦ by
-      simp only [fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s w₀ (w n - w₀),
-        fracDiffQuot_sub]; rfl
+      simp only [fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s w₀ (w n - w₀),
+        fracPDiffQuot_sub]; rfl
   have hwn_le_0 (n) : ∫ z, fracPLaplaceIntegrand p s (w n) (w n - w₀) z ∂μ₂ ≤ 0 := by
     refine (integral_mono_ae (hint n (hw n)) (hint n (hv_sol n).memWspZero) (by
       filter_upwards [Measure.quasiMeasurePreserving_fst.ae (hvu n),
@@ -432,9 +432,9 @@ theorem tendsto_gagliardoSeminorm_symmTrunc_sub_zero {p s : ℝ} (hp : 1 < p) {�
   have hJ_pt (n z) : fracPLaplaceIntegrand p s (w n) (w n - w₀) z -
       fracPLaplaceIntegrand p s w₀ (w n - w₀) z =
       (PDE.porosityPhi (p - 1) (D n z) - PDE.porosityPhi (p - 1) (D₀ z)) * (D n z - D₀ z) := by
-    rw [fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s (w n) (w n - w₀) z,
-      fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s w₀ (w n - w₀) z,
-      fracDiffQuot_sub p s (w n) w₀ z]; dsimp only [D, D₀]; ring
+    rw [fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s (w n) (w n - w₀) z,
+      fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s w₀ (w n - w₀) z,
+      fracPDiffQuot_sub p s (w n) w₀ z]; dsimp only [D, D₀]; ring
   have hJ_tend := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using hw₀_tend.neg) (fun n ↦ integral_nonneg fun z ↦ by
       rcases le_total (D n z) (D₀ z) with h | h
@@ -450,10 +450,10 @@ theorem tendsto_gagliardoSeminorm_symmTrunc_sub_zero {p s : ℝ} (hp : 1 < p) {�
     (fun n ↦ ((hint n (hw n)).sub (hint n huT)).congr (Eventually.of_forall (hJ_pt n))) hJ_tend
   have hgs_eq (n) : gagliardoSeminorm p s Set.univ (w n - w₀) =
       (∫ z, |D n z - D₀ z| ^ p ∂μ₂) ^ (1 / p) := by
-    have heq := integral_abs_rpow_eq_eLpNorm_rpow hp0 (memLp_fracDiffQuot_wsp hp0 (hdiff n))
-    rw [eLpNorm_fracDiffQuot_toReal hp0 s (memWspZero_aemeasurable (hdiff n)),
-      show (fun z ↦ |fracDiffQuot p s (w n - w₀) z| ^ p) = fun z ↦ |D n z - D₀ z| ^ p from
-        funext fun z ↦ by simp only [D, D₀, fracDiffQuot_sub]] at heq
+    have heq := integral_abs_rpow_eq_eLpNorm_rpow hp0 (memLp_fracPDiffQuot_wsp hp0 (hdiff n))
+    rw [eLpNorm_fracPDiffQuot_toReal hp0 s (memWspZero_aemeasurable (hdiff n)),
+      show (fun z ↦ |fracPDiffQuot p s (w n - w₀) z| ^ p) = fun z ↦ |D n z - D₀ z| ^ p from
+        funext fun z ↦ by simp only [D, D₀, fracPDiffQuot_sub]] at heq
     rw [heq, ← Real.rpow_mul (gagliardoSeminorm_nonneg _ _ _ _), mul_one_div_cancel hp0.ne',
       Real.rpow_one]
   change Tendsto (fun n ↦ gagliardoSeminorm p s Set.univ (w n - w₀)) atTop (𝓝 0)
@@ -516,7 +516,7 @@ private lemma memWspZero_comp_mul_of_symmTrunc_and_bound {p s M B_S B_φ : ℝ} 
     (hS_bd : ∀ t : ℝ, |S t| ≤ B_S) {u : E → ℝ} (hu_m : AEMeasurable u volume)
     (huT : MemWspZero p s Ω (fun x ↦ PDE.symmTrunc (M + 1) (u x))) :
     MemWspZero p s Ω (fun x ↦ S (u x) * φ x) ∧
-      (eLpNorm (fracDiffQuot p s (fun x ↦ S (u x) * φ x))
+      (eLpNorm (fracPDiffQuot p s (fun x ↦ S (u x) * φ x))
         (ENNReal.ofReal p) (volume.prod volume)).toReal ≤ B_S * gagliardoSeminorm p s Set.univ φ +
           B_φ * (L : ℝ) * gagliardoSeminorm p s Set.univ (fun x ↦ PDE.symmTrunc (M + 1) (u x)) := by
   have hp0 := zero_lt_one.trans_le hp
@@ -534,38 +534,39 @@ private lemma memWspZero_comp_mul_of_symmTrunc_and_bound {p s M B_S B_φ : ℝ} 
           hS_zero t (by rw [abs_of_nonneg (by linarith)]; linarith),
           hS_zero _ (by rw [abs_of_nonneg (by linarith)]; linarith)]
       · rw [PDE.symmTrunc_eq_self (abs_le.mpr ⟨h1.le, h2.le⟩)]
-  let T₁ : E × E → ℝ := B_S • fun z ↦ ‖fracDiffQuot p s φ z‖
-  let T₂ : E × E → ℝ := (B_φ * (L : ℝ)) • fun z ↦ ‖fracDiffQuot p s uT z‖
-  have hT₁_lp := (memLp_fracDiffQuot_wsp hp0 hφ_wsp).norm.const_smul B_S
-  have hT₂_lp := (memLp_fracDiffQuot_wsp hp0 huT).norm.const_smul (B_φ * (L : ℝ))
-  have hDw_le (z : E × E) : ‖fracDiffQuot p s w z‖ ≤ ‖(T₁ + T₂) z‖ := by
+  let T₁ : E × E → ℝ := B_S • fun z ↦ ‖fracPDiffQuot p s φ z‖
+  let T₂ : E × E → ℝ := (B_φ * (L : ℝ)) • fun z ↦ ‖fracPDiffQuot p s uT z‖
+  have hT₁_lp := (memLp_fracPDiffQuot_wsp hp0 hφ_wsp).norm.const_smul B_S
+  have hT₂_lp := (memLp_fracPDiffQuot_wsp hp0 huT).norm.const_smul (B_φ * (L : ℝ))
+  have hDw_le (z : E × E) : ‖fracPDiffQuot p s w z‖ ≤ ‖(T₁ + T₂) z‖ := by
     dsimp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, T₁, T₂]
     rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity),
-      show fracDiffQuot p s w z = S (u z.1) * fracDiffQuot p s φ z +
+      show fracPDiffQuot p s w z = S (u z.1) * fracPDiffQuot p s φ z +
         ((S (u z.1) - S (u z.2)) / ‖z.1 - z.2‖ ^ (((finrank ℝ E : ℝ) + p * s) / p)) * φ z.2 by
-        simp only [fracDiffQuot_def, w]; ring]
+        simp only [fracPDiffQuot_def, w]; ring]
     refine (abs_add_le _ _).trans (add_le_add
       (by rw [abs_mul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_right (hS_bd _) (abs_nonneg _))
       (by rw [abs_mul, mul_comm _ |φ z.2|, mul_assoc, Real.norm_eq_abs]
           refine mul_le_mul (hφ_bd _) ?_ (abs_nonneg _) hBφ
-          rw [abs_div, hS_tr (u z.1), hS_tr (u z.2), fracDiffQuot_def, abs_div, ← mul_div_assoc]
+          rw [abs_div, hS_tr (u z.1), hS_tr (u z.2), fracPDiffQuot_def, abs_div, ← mul_div_assoc]
           exact div_le_div_of_nonneg_right
             (by simpa [Real.dist_eq, uT] using hS_lip.dist_le_mul (uT z.1) (uT z.2))
             (abs_nonneg _)))
   have hDw_lp := (hT₁_lp.add hT₂_lp).mono
-    (aemeasurable_fracDiffQuot p s hw_m).aestronglyMeasurable (Eventually.of_forall hDw_le)
+    (aemeasurable_fracPDiffQuot p s hw_m).aestronglyMeasurable (Eventually.of_forall hDw_le)
   have hsmul (c : ℝ) (hc : 0 ≤ c) (v : E → ℝ) (hv : MemWspZero p s Ω v) :
-      (eLpNorm (c • fun z ↦ ‖fracDiffQuot p s v z‖) q μ₂).toReal =
+      (eLpNorm (c • fun z ↦ ‖fracPDiffQuot p s v z‖) q μ₂).toReal =
         c * gagliardoSeminorm p s Set.univ v := by
     rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal_abs, abs_of_nonneg hc, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal hc, eLpNorm_norm _ (memLp_fracDiffQuot_wsp hp0 hv).aestronglyMeasurable,
-      eLpNorm_fracDiffQuot_toReal hp0 s (memWspZero_aemeasurable hv)]
+      ENNReal.toReal_ofReal hc,
+      eLpNorm_norm _ (memLp_fracPDiffQuot_wsp hp0 hv).aestronglyMeasurable,
+      eLpNorm_fracPDiffQuot_toReal hp0 s (memWspZero_aemeasurable hv)]
   refine ⟨(memWspZero_iff p s Ω w).mpr ⟨(memWsp_iff p s Set.univ w).mpr ⟨by
       have hφ_lp := hφ_wsp.memWsp_univ.memLp; rw [Measure.restrict_univ] at hφ_lp ⊢
       exact (hφ_lp.const_smul B_S).mono hw_m.aestronglyMeasurable (Eventually.of_forall fun x ↦ by
         simp only [w, Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hBS]
         exact mul_le_mul_of_nonneg_right (hS_bd _) (abs_nonneg _)),
-      (memLp_fracDiffQuot_iff hp0 s hw_m).mp hDw_lp⟩,
+      (memLp_fracPDiffQuot_iff hp0 s hw_m).mp hDw_lp⟩,
     hφ_wsp.ae_eq_zero_compl.mono fun _ hx ↦ by simp [w, hx]⟩, ?_⟩
   have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hT₁_lp.eLpNorm_lt_top.ne,
     hT₂_lp.eLpNorm_lt_top.ne⟩) ((eLpNorm_mono_ae hDw_lp.aestronglyMeasurable
@@ -577,15 +578,15 @@ private lemma memWspZero_comp_mul_of_symmTrunc_and_bound {p s M B_S B_φ : ℝ} 
 private lemma gagliardoEnergy_le_of_tendsto_of_le {p s : ℝ} (hp0 : 0 < p) {B : ℝ≥0∞}
     {w : ℕ → E → ℝ} {w₀ : E → ℝ} (hw_m : ∀ n, AEMeasurable (w n) volume)
     (hw₀_m : AEMeasurable w₀ volume) (hlim : ∀ z : E × E,
-      Tendsto (fun n ↦ fracDiffQuot p s (w n) z) atTop (𝓝 (fracDiffQuot p s w₀ z)))
+      Tendsto (fun n ↦ fracPDiffQuot p s (w n) z) atTop (𝓝 (fracPDiffQuot p s w₀ z)))
     (hbd : ∀ n, gagliardoEnergy p s Set.univ (w n) ≤ B) :
     gagliardoEnergy p s Set.univ w₀ ≤ B := by
-  rw [gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp0 s hw₀_m]
+  rw [gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp0 s hw₀_m]
   refine (lintegral_congr fun z ↦ ((ENNReal.continuous_rpow_const.tendsto _).comp
     ((continuous_eNorm.tendsto _).comp (hlim z))).liminf_eq.symm).trans_le
     ((lintegral_liminf_le' fun n ↦
-      (aemeasurable_fracDiffQuot p s (hw_m n)).eNorm.pow_const p).trans ?_)
-  simp_rw [← gagliardoEnergy_univ_eq_lintegral_fracDiffQuot hp0 s (hw_m _)]
+      (aemeasurable_fracPDiffQuot p s (hw_m n)).eNorm.pow_const p).trans ?_)
+  simp_rw [← gagliardoEnergy_univ_eq_lintegral_fracPDiffQuot hp0 s (hw_m _)]
   exact Filter.liminf_le_of_frequently_le (Eventually.of_forall hbd).frequently
 
 private def shellBump (c h t : ℝ) : ℝ := PDE.symmTrunc 1 (c * (t - PDE.symmTrunc h t))
@@ -798,7 +799,7 @@ private lemma tendsto_gagliardoSeminorm_unit_shell {p s : ℝ} (hp : 1 < p) {Ω 
     have hFatou := gagliardoEnergy_le_of_tendsto_of_le hp0
       (fun n ↦ memWspZero_aemeasurable (hgn_wsp n))
       (hg_lip.continuous.measurable.comp hu_meas).aemeasurable (fun z ↦ by
-        simp only [fracDiffQuot_def]
+        simp only [fracPDiffQuot_def]
         exact (((hg_lip.continuous.continuousAt.tendsto.comp (hv_tend z.1)).sub
           (hg_lip.continuous.continuousAt.tendsto.comp (hv_tend z.2)))).div_const _) hgn_energy
     rw [funext fun x ↦ hshell_eq h (u x) hh (hu_nn x), gagliardoSeminorm_def]
@@ -920,7 +921,7 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
   obtain ⟨hw₀_wsp, _⟩ := memWspZero_comp_mul_of_symmTrunc_and_bound hp.le hM hBS hBφ hφ_wsp hφ_bd
     hS_lip hS_zero hS_bd hu_meas.aemeasurable (hu_trunc (M + 1) (by positivity))
   have hw_wsp_bd (n) : MemWspZero p s Ω (w n) ∧
-      (eLpNorm (fracDiffQuot p s (w n)) (ENNReal.ofReal p) μ₂).toReal ≤ B_S *
+      (eLpNorm (fracPDiffQuot p s (w n)) (ENNReal.ofReal p) μ₂).toReal ≤ B_S *
         gagliardoSeminorm p s Set.univ φ + B_φ * (L : ℝ) *
           ((M + 1) * ∫ x in Ω, |f x| ∂volume) ^ (1 / p) :=
     let ⟨hw, he⟩ := memWspZero_comp_mul_of_symmTrunc_and_bound hp.le hM hBS hBφ hφ_wsp hφ_bd
@@ -1022,14 +1023,14 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
       ((mul_le_mul_of_nonneg_left hK2_lt.le (by positivity)).trans h2B_mul)
   let uT (n : ℕ) (x : E) : ℝ := PDE.symmTrunc K' (v n x)
   let uT₀ (x : E) := PDE.symmTrunc K' (u x)
-  let D (n : ℕ) := fracDiffQuot p s (uT n); let D₀ := fracDiffQuot p s uT₀
+  let D (n : ℕ) := fracPDiffQuot p s (uT n); let D₀ := fracPDiffQuot p s uT₀
   let gₙ (n : ℕ) (z : E × E) : ℝ := PDE.porosityPhi (p - 1) (D n z)
   let g₀ (z : E × E) : ℝ := PDE.porosityPhi (p - 1) (D₀ z)
-  let Fₙ (n : ℕ) := (G n).indicator (fracDiffQuot p s (w n))
-  let F₀ := G₀.indicator (fracDiffQuot p s w₀)
+  let Fₙ (n : ℕ) := (G n).indicator (fracPDiffQuot p s (w n))
+  let F₀ := G₀.indicator (fracPDiffQuot p s w₀)
   have huT_wsp (n) := memWspZero_symmTrunc hp0.le hK'_pos.le (hv_sol n).memWspZero
-  have hD_lp (n) := memLp_fracDiffQuot_wsp hp0 (huT_wsp n)
-  have hD₀_lp := memLp_fracDiffQuot_wsp hp0 (hu_trunc K' hK'_pos)
+  have hD_lp (n) := memLp_fracPDiffQuot_wsp hp0 (huT_wsp n)
+  have hD₀_lp := memLp_fracPDiffQuot_wsp hp0 (hu_trunc K' hK'_pos)
   set q' : ℝ := p / (p - 1)
   have hpq : p.HolderConjugate q' := (Real.holderConjugate_iff_eq_conjExponent hp).mpr rfl
   have _ := hpq.symm.ennrealOfReal
@@ -1040,21 +1041,21 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
   set M_w : ℝ := B_S * gagliardoSeminorm p s Set.univ φ +
     B_φ * (L : ℝ) * ((M + 1) * ∫ x in Ω, |f x| ∂volume) ^ (1 / p)
   have hFn_lp (n) : MemLp (Fₙ n) (ENNReal.ofReal p) μ₂ :=
-    (memLp_fracDiffQuot_wsp hp0 (hw_wsp_bd n).1).indicator (hG_m n).nullMeasurableSet
+    (memLp_fracPDiffQuot_wsp hp0 (hw_wsp_bd n).1).indicator (hG_m n).nullMeasurableSet
   have hFn_bd (n) : (eLpNorm (Fₙ n) (ENNReal.ofReal p) μ₂).toReal ≤ M_w :=
-    (ENNReal.toReal_mono (memLp_fracDiffQuot_wsp hp0 (hw_wsp_bd n).1).eLpNorm_lt_top.ne
+    (ENNReal.toReal_mono (memLp_fracPDiffQuot_wsp hp0 (hw_wsp_bd n).1).eLpNorm_lt_top.ne
       (eLpNorm_indicator_le _ (hG_m n).nullMeasurableSet)).trans (hw_wsp_bd n).2
   have hF₀_lp : MemLp F₀ (ENNReal.ofReal p) μ₂ :=
-    (memLp_fracDiffQuot_wsp hp0 hw₀_wsp).indicator hG₀_m.nullMeasurableSet
+    (memLp_fracPDiffQuot_wsp hp0 hw₀_wsp).indicator hG₀_m.nullMeasurableSet
   have hD_sub_tend : Tendsto (fun n ↦ eLpNorm (D n - D₀) (ENNReal.ofReal p) μ₂) atTop (𝓝 0) := by
     have heq (n) : eLpNorm (D n - D₀) (ENNReal.ofReal p) μ₂ =
         ENNReal.ofReal (gagliardoSeminorm p s Set.univ (fun x ↦ uT n x - uT₀ x)) := by
       let wdiff : E → ℝ := fun x ↦ uT n x - uT₀ x
       have hdiff : MemWspZero p s Ω wdiff := (huT_wsp n).sub hp.le (hu_trunc K' hK'_pos)
-      rw [show D n - D₀ = fracDiffQuot p s wdiff from
-          funext fun z ↦ (fracDiffQuot_sub p s (uT n) uT₀ z).symm,
-        ← ENNReal.ofReal_toReal (memLp_fracDiffQuot_wsp hp0 hdiff).eLpNorm_lt_top.ne,
-        eLpNorm_fracDiffQuot_toReal hp0 s (memWspZero_aemeasurable hdiff)]
+      rw [show D n - D₀ = fracPDiffQuot p s wdiff from
+          funext fun z ↦ (fracPDiffQuot_sub p s (uT n) uT₀ z).symm,
+        ← ENNReal.ofReal_toReal (memLp_fracPDiffQuot_wsp hp0 hdiff).eLpNorm_lt_top.ne,
+        eLpNorm_fracPDiffQuot_toReal hp0 s (memWspZero_aemeasurable hdiff)]
     simp_rw [heq]; simpa only [ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal
       (tendsto_gagliardoSeminorm_symmTrunc_sub_zero hp hf hfₙ_int hfₙ_nn hfₙ_le hv_sol hv_nn
         (fun n ↦ Eventually.of_forall (hvu n)) (Eventually.of_forall hv_tend)
@@ -1076,7 +1077,7 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
     exact (tendsto_eLpNorm_sub_iff_of_ae (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne'
       ENNReal.ofReal_ne_top hgₙ_lp hg₀_lp (Eventually.of_forall fun z ↦
         (PDE.continuous_porosityPhi (sub_pos.mpr hp)).continuousAt.tendsto.comp (by
-          simp only [D, D₀, uT, uT₀, fracDiffQuot_def]
+          simp only [D, D₀, uT, uT₀, fracPDiffQuot_def]
           exact (((PDE.continuous_symmTrunc K').continuousAt.tendsto.comp (hv_tend z.1)).sub
             ((PDE.continuous_symmTrunc K').continuousAt.tendsto.comp
               (hv_tend z.2))).div_const _))).mpr hg_norm
@@ -1092,10 +1093,10 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
     filter_upwards [(Measure.quasiMeasurePreserving_fst (μ := volume) (ν := volume)).ae hne,
       (Measure.quasiMeasurePreserving_snd (μ := volume) (ν := volume)).ae hne] with z hne1 hne2
     by_cases hzG₀ : z ∈ G₀
-    · have hFn_eq (n) : Fₙ n z = fracDiffQuot p s (w n) z := indicator_of_mem (s := G n)
-        ⟨hzG₀.1, (max_le_max (hvu n z.1) (hvu n z.2)).trans_lt hzG₀.2⟩ (fracDiffQuot p s (w n))
-      simp only [hFn_eq, show F₀ z = fracDiffQuot p s w₀ z from indicator_of_mem hzG₀ _,
-        fracDiffQuot_def, w, w₀]
+    · have hFn_eq (n) : Fₙ n z = fracPDiffQuot p s (w n) z := indicator_of_mem (s := G n)
+        ⟨hzG₀.1, (max_le_max (hvu n z.1) (hvu n z.2)).trans_lt hzG₀.2⟩ (fracPDiffQuot p s (w n))
+      simp only [hFn_eq, show F₀ z = fracPDiffQuot p s w₀ z from indicator_of_mem hzG₀ _,
+        fracPDiffQuot_def, w, w₀]
       exact Tendsto.div_const
         (((hS_lip.continuous.continuousAt.tendsto.comp (hv_tend z.1)).mul tendsto_const_nhds).sub
           ((hS_lip.continuous.continuousAt.tendsto.comp (hv_tend z.2)).mul tendsto_const_nhds)) _
@@ -1114,13 +1115,13 @@ private lemma renormalized_pairing_eq [Nontrivial E] {p s : ℝ} (hp : 1 < p) (h
   have hG_int_eq (y : E → ℝ) (hy_nn : ∀ x, 0 ≤ y x) (Gy : Set (E × E))
       (hGy_m : MeasurableSet Gy) (hGy_sub : ∀ z ∈ Gy, max (y z.1) (y z.2) < K') :
       ∫ z in Gy, fracPLaplaceIntegrand p s y (fun x ↦ S (y x) * φ x) z ∂μ₂ =
-        ∫ z, PDE.porosityPhi (p - 1) (fracDiffQuot p s (fun x ↦ PDE.symmTrunc K' (y x)) z) *
-          Gy.indicator (fracDiffQuot p s (fun x ↦ S (y x) * φ x)) z ∂μ₂ := by
+        ∫ z, PDE.porosityPhi (p - 1) (fracPDiffQuot p s (fun x ↦ PDE.symmTrunc K' (y x)) z) *
+          Gy.indicator (fracPDiffQuot p s (fun x ↦ S (y x) * φ x)) z ∂μ₂ := by
     rw [← integral_indicator hGy_m]; refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
     dsimp only; by_cases hz : z ∈ Gy
     · rw [indicator_of_mem hz, indicator_of_mem hz,
-        fracPLaplaceIntegrand_eq_porosityPhi_fracDiffQuot hp s y _ z]
-      congr 2; simp only [fracDiffQuot_def]
+        fracPLaplaceIntegrand_eq_porosityPhi_fracPDiffQuot hp s y _ z]
+      congr 2; simp only [fracPDiffQuot_def]
       rw [PDE.symmTrunc_eq_self (by
             rw [abs_of_nonneg (hy_nn z.1)]; exact ((le_max_left _ _).trans_lt (hGy_sub z hz)).le),
         PDE.symmTrunc_eq_self (by
@@ -1295,7 +1296,7 @@ theorem exists_isRenormalizedFracPLaplaceSol_nonneg [Nontrivial E]
     have hFatou := gagliardoEnergy_le_of_tendsto_of_le hp0
       (fun n ↦ ((PDE.continuous_symmTrunc k).measurable.comp (hv_meas n)).aemeasurable)
       hw₀_m.aemeasurable (fun z ↦ by
-        simp only [fracDiffQuot_def, w₀]
+        simp only [fracPDiffQuot_def, w₀]
         exact (((PDE.continuous_symmTrunc k).continuousAt.tendsto.comp (hv_tend z.1)).sub
           ((PDE.continuous_symmTrunc k).continuousAt.tendsto.comp (hv_tend z.2))).div_const _)
       fun n ↦ (gagliardoEnergy_symmTrunc_le_of_isWeakFracPLaplaceSol hp (hv_sol n)

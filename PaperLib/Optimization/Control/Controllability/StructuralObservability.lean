@@ -5,6 +5,8 @@ public import PaperLib.Combinatorics.Digraph.Components
 public import PaperLib.Combinatorics.Digraph.DirectedPathCycle
 public import PaperLib.Optimization.Control.Controllability.Hautus
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+
 /-!
 # Structural Observability of Digraph-Supported Systems and Spanning In-Forests
 
@@ -23,11 +25,16 @@ standard Lean axioms:
   `iterate_parent_not_mem`, `path`, `self_mem_path`, `child_not_mem_path`,
   `unique_child_on_path`, `eq_root_of_mem_target_of_mem_path`, `downward_induction`,
   `exists_max_dist_support`), together with forest-weighted realizations
-  (`Matrix.reflexiveForestEdgeWeight`, `Matrix.reflexiveForestMatrix`).
+  (`Matrix.reflexiveForestEdgeWeight`, `Matrix.reflexiveForestMatrix`,
+  `Matrix.reflexiveForestMatrix_diag`, `Matrix.reflexiveForestMatrix_det`,
+  `Matrix.reflexiveForestMatrix_charpoly`, `Matrix.reflexiveForestMatrix_spectrum`,
+  `Matrix.reflexiveForestMatrix_spectrum_complex`).
 - **Reflexive realization with prescribed spectrum**:
   `Matrix.exists_reflexive_observable_realization` builds a nonsingular observable realization on
   any reflexive digraph with reachability to sensed vertices using a spanning in-forest and
-  prescribed injective nonzero diagonal entries.
+  prescribed injective nonzero diagonal entries `d`, guaranteeing diagonal entries `d`,
+  characteristic polynomial `∏ v, (X - C (d v))`, and real and complex spectrum equal to the
+  range of `d`.
 - **Sink-SCC necessity and concrete witness**: `Matrix.not_isObservable_of_sink_scc_unsensed`,
   `Matrix.not_isStructurallyObservable_of_sink_scc_unsensed`, and
   `Matrix.not_isStructurallyObservable_unsensed_sink_fin_two`.
@@ -313,10 +320,29 @@ end Digraph
 
 namespace Matrix
 
-private lemma det_ne_zero_of_mulVec_injective {V K : Type*} [Fintype V] [DecidableEq V] [Field K]
-    {A : Matrix V V K} (hinj : Function.Injective A.mulVec) : A.det ≠ 0 := fun hdet ↦ by
-  obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  exact hv (hinj (by rw [hAv, Matrix.mulVec_zero]))
+private lemma det_eq_prod_diag_of_dist_lt {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
+    (dist : V → ℕ) (B : Matrix V V R)
+    (hstrict : ∀ u v : V, u ≠ v → B u v ≠ 0 → dist u < dist v) :
+    B.det = ∏ v : V, B v v := by
+  rw [Matrix.det_apply, Finset.sum_eq_single (1 : Equiv.Perm V)]
+  · simp
+  · intro σ _ hσ
+    suffices ∃ v : V, B (σ v) v = 0 by
+      obtain ⟨v, hv⟩ := this
+      rw [Finset.prod_eq_zero (f := fun i ↦ B (σ i) i) (Finset.mem_univ v) hv, smul_zero]
+    by_contra hall; push Not at hall
+    have hle : ∀ v : V, dist (σ v) ≤ dist v := fun v ↦ by
+      by_cases heq : σ v = v
+      · rw [heq]
+      · exact (hstrict (σ v) v heq (hall v)).le
+    obtain ⟨v₀, hv₀⟩ : ∃ v : V, σ v ≠ v := by
+      by_contra h1; push Not at h1; exact hσ (Equiv.ext h1)
+    have hlt : ∑ v : V, dist (σ v) < ∑ v : V, dist v :=
+      Finset.sum_lt_sum (fun v _ ↦ hle v)
+        ⟨v₀, Finset.mem_univ v₀, hstrict (σ v₀) v₀ hv₀ (hall v₀)⟩
+    have heq : ∑ v : V, dist (σ v) = ∑ v : V, dist v := Equiv.sum_comp σ dist
+    omega
+  · intro h; exact absurd (Finset.mem_univ 1) h
 
 section ForestMatrix
 
@@ -342,6 +368,12 @@ theorem reflexiveForestEdgeWeight_eq_zero_iff (u v : V) :
   unfold reflexiveForestEdgeWeight; split_ifs with h
   · exact ⟨fun h1 ↦ absurd h1 one_ne_zero, fun h' ↦ absurd h h'⟩
   · exact ⟨fun _ ↦ h, fun _ ↦ rfl⟩
+
+/-- No vertex is its own forest parent, so every diagonal forest edge weight vanishes. -/
+@[simp]
+theorem reflexiveForestEdgeWeight_self (v : V) : reflexiveForestEdgeWeight F v v = 0 :=
+  (reflexiveForestEdgeWeight_eq_zero_iff F v v).mpr fun ⟨hv, hp⟩ ↦ by
+    have h := F.dist_parent hv; rw [hp] at h; omega
 
 /-- If `X` vanishes on all forest children of `u`, then the forest-weighted sum at `u` is `0`. -/
 theorem reflexiveForestEdgeWeight_sum_eq_zero {M : Type*} [Fintype V] [AddCommGroup M]
@@ -382,6 +414,18 @@ theorem reflexiveForestMatrix_apply [DecidableEq V] (d : V → ℝ) (u v : V) :
     reflexiveForestMatrix F d u v =
       (if u = v then d v else 0) + reflexiveForestEdgeWeight F u v := by rfl
 
+/-- The diagonal entries of `reflexiveForestMatrix F d` are precisely `d`. -/
+theorem reflexiveForestMatrix_diag [DecidableEq V] (d : V → ℝ) (v : V) :
+    reflexiveForestMatrix F d v v = d v := by
+  simp [reflexiveForestMatrix_apply]
+
+private lemma reflexiveForestMatrix_dist_lt_of_ne [DecidableEq V] (d : V → ℝ) {u v : V}
+    (hne : u ≠ v) (huv : reflexiveForestMatrix F d u v ≠ 0) : F.dist u < F.dist v := by
+  rw [reflexiveForestMatrix_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hne, zero_add] at huv
+  have hc : v ∉ U ∧ F.parent v = u := by
+    by_contra hnot; exact huv ((reflexiveForestEdgeWeight_eq_zero_iff F u v).mpr hnot)
+  have h := F.dist_parent hc.1; rw [hc.2] at h; omega
+
 /-- On a reflexive digraph `G`, `reflexiveForestMatrix F d` is supported on `G`. -/
 theorem reflexiveForestMatrix_isSupportedOnDigraph [DecidableEq V] (hrefl : G.IsReflexive)
     (d : V → ℝ) : (reflexiveForestMatrix F d).IsSupportedOnDigraph G := fun u v huv ↦ by
@@ -405,38 +449,81 @@ theorem reflexiveForestMatrix_mulVec_complex [Fintype V] [DecidableEq V] (d : V 
   · intro v _ hvu; simp [Ne.symm hvu]
   · intro hu; exact absurd (Finset.mem_univ u) hu
 
+/-- Because `reflexiveForestMatrix F d` is strictly triangular with respect to forest distance,
+its determinant equals the product of its diagonal entries `∏ v, d v`. -/
+theorem reflexiveForestMatrix_det [Fintype V] [DecidableEq V] (d : V → ℝ) :
+    (reflexiveForestMatrix F d).det = ∏ v : V, d v := by
+  rw [det_eq_prod_diag_of_dist_lt F.dist (reflexiveForestMatrix F d)
+    fun u v hne huv ↦ reflexiveForestMatrix_dist_lt_of_ne F d hne huv]
+  exact Finset.prod_congr rfl fun v _ ↦ reflexiveForestMatrix_diag F d v
+
 /-- If every diagonal entry `d v` is nonzero, then `reflexiveForestMatrix F d` is nonsingular. -/
 theorem reflexiveForestMatrix_det_ne_zero [Fintype V] [DecidableEq V] {d : V → ℝ}
     (hd0 : ∀ v, d v ≠ 0) : (reflexiveForestMatrix F d).det ≠ 0 := by
-  refine det_ne_zero_of_mulVec_injective fun x y hxy ↦ by
-    by_contra hne
-    have hsub : reflexiveForestMatrix F d *ᵥ (x - y) = 0 := by
-      rw [Matrix.mulVec_sub, hxy, sub_self]
-    let z : V → ℂ := fun v ↦ ((x - y) v : ℂ)
-    have hz : z ≠ 0 := fun h0 ↦
-      hne (sub_eq_zero.mp (funext fun v ↦ Complex.ofReal_injective (congr_fun h0 v)))
-    obtain ⟨u₀, hzu₀, hmax⟩ := F.exists_max_dist_support hz
-    have heq0 : ((reflexiveForestMatrix F d).map (algebraMap ℝ ℂ) *ᵥ z) u₀ = 0 := by
-      simpa [Matrix.mulVec, dotProduct, z] using congrArg (algebraMap ℝ ℂ) (congr_fun hsub u₀)
-    rw [reflexiveForestMatrix_mulVec_complex,
-      reflexiveForestEdgeWeight_sum_eq_zero F u₀ z fun v hv hp ↦ by
-        by_contra hvne; have hs := F.dist_parent hv
-        rw [hp] at hs; have := hmax v hvne; omega, add_zero] at heq0
-    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr (hd0 u₀)) hzu₀ heq0
+  rw [reflexiveForestMatrix_det]
+  exact Finset.prod_ne_zero_iff.mpr fun v _ ↦ hd0 v
+
+/-- The characteristic polynomial of `reflexiveForestMatrix F d` splits linearly over its
+prescribed diagonal entries `d`. -/
+theorem reflexiveForestMatrix_charpoly [Fintype V] [DecidableEq V] (d : V → ℝ) :
+    (reflexiveForestMatrix F d).charpoly = ∏ v : V, (Polynomial.X - Polynomial.C (d v)) := by
+  rw [Matrix.charpoly, det_eq_prod_diag_of_dist_lt F.dist (reflexiveForestMatrix F d).charmatrix]
+  · exact Finset.prod_congr rfl fun v _ ↦ by
+      rw [Matrix.charmatrix_apply_eq, reflexiveForestMatrix_diag]
+  · intro u v hne huv
+    rw [Matrix.charmatrix_apply_ne _ _ _ hne] at huv
+    exact reflexiveForestMatrix_dist_lt_of_ne F d hne fun h0 ↦ by rw [h0] at huv; simp at huv
+
+/-- The real spectrum of `reflexiveForestMatrix F d` equals the range of its diagonal entries
+`d`. -/
+theorem reflexiveForestMatrix_spectrum [Fintype V] [DecidableEq V] (d : V → ℝ) :
+    spectrum ℝ (reflexiveForestMatrix F d) = Set.range d := by
+  ext r
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot, reflexiveForestMatrix_charpoly,
+    Polynomial.eval_prod, Finset.prod_eq_zero_iff]
+  simp [sub_eq_zero, eq_comm]
+
+/-- The complex spectrum of the complexified `reflexiveForestMatrix F d` equals the image of its
+prescribed real diagonal entries `d`. -/
+theorem reflexiveForestMatrix_spectrum_complex [Fintype V] [DecidableEq V] (d : V → ℝ) :
+    spectrum ℂ ((reflexiveForestMatrix F d).map (algebraMap ℝ ℂ)) =
+      Set.range fun v : V ↦ (d v : ℂ) := by
+  have hcp : ((reflexiveForestMatrix F d).map (algebraMap ℝ ℂ)).charpoly =
+      ∏ v : V, (Polynomial.X - Polynomial.C (d v : ℂ)) := by
+    rw [Matrix.charpoly, det_eq_prod_diag_of_dist_lt F.dist]
+    · exact Finset.prod_congr rfl fun v _ ↦ by
+        rw [Matrix.charmatrix_apply_eq, Matrix.map_apply, reflexiveForestMatrix_diag,
+          Complex.coe_algebraMap]
+    · intro u v hne huv
+      rw [Matrix.charmatrix_apply_ne _ _ _ hne, Matrix.map_apply] at huv
+      exact reflexiveForestMatrix_dist_lt_of_ne F d hne fun h0 ↦ by rw [h0] at huv; simp at huv
+  ext z
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot, hcp,
+    Polynomial.eval_prod, Finset.prod_eq_zero_iff]
+  simp [sub_eq_zero, eq_comm]
 
 end ForestMatrix
 
 /-- Every reflexive digraph in which every vertex can reach a sensed vertex admits a nonsingular
-observable real matrix realization with prescribed injective nonzero diagonal entries. -/
+observable real matrix realization with prescribed injective nonzero diagonal entries `d`, whose
+characteristic polynomial is `∏ v, (X - C (d v))` and whose real and complex spectra equal the
+range of `d`. -/
 theorem exists_reflexive_observable_realization {S V : Type*} [Fintype V] [DecidableEq V]
     [Finite S] {G : Digraph V} {H : Matrix S V ℝ} (hrefl : G.IsReflexive)
     (hreach : ∀ v : V, ∃ u ∈ sensedVertices H, Relation.ReflTransGen G.Adj v u)
     (d : V → ℝ) (hd : Function.Injective d) (hd0 : ∀ v, d v ≠ 0) :
-    ∃ A : Matrix V V ℝ, A.IsSupportedOnDigraph G ∧ A.det ≠ 0 ∧ A.IsObservable H := by
+    ∃ A : Matrix V V ℝ,
+      A.IsSupportedOnDigraph G ∧ A.det ≠ 0 ∧ A.IsObservable H ∧
+        (∀ v : V, A v v = d v) ∧
+        A.charpoly = ∏ v : V, (Polynomial.X - Polynomial.C (d v)) ∧
+        spectrum ℝ A = Set.range d ∧
+        spectrum ℂ (A.map (algebraMap ℝ ℂ)) = Set.range fun v : V ↦ (d v : ℂ) := by
   classical
   obtain ⟨F⟩ := G.exists_reachabilityForest (sensedVertices H) hreach
   refine ⟨reflexiveForestMatrix F d, reflexiveForestMatrix_isSupportedOnDigraph F hrefl d,
-    reflexiveForestMatrix_det_ne_zero F hd0, ?_⟩
+    reflexiveForestMatrix_det_ne_zero F hd0, ?_, reflexiveForestMatrix_diag F d,
+    reflexiveForestMatrix_charpoly F d, reflexiveForestMatrix_spectrum F d,
+    reflexiveForestMatrix_spectrum_complex F d⟩
   rw [Matrix.isObservable_real_iff_pbh]
   intro lam x hx heig
   obtain ⟨u₀, hxu₀, hmax⟩ := F.exists_max_dist_support hx

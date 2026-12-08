@@ -4,15 +4,17 @@ public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.TreeEstimate
 public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt.MassSelection
 
 /-!
-# `L^∞` and BMO Energy Bounds for Tile Collections
+# `L^∞` Energy Bound and Maximal Function Estimates for Tile Collections
 
-This module establishes two energy bounds for finite collections of time-frequency tiles:
+This module establishes the `L^∞` energy bound for finite collections of time-frequency tiles,
+together with maximal-function shell estimates and finite Calderón–Zygmund dyadic splitting:
 
-* `hasEnergyBound_of_norm_le`: if `‖f x‖ ≤ C` everywhere, then `HasEnergyBound P f`.
-* `hasEnergyBound_of_not_subset_maximal_superlevel`: for any measurable `F ⊆ ℝ`, measurable `f` with
-  `‖f x‖ ≤ F.indicator 1 x`, threshold `λ' > 0`, and maximal superlevel set
-  `Ω' = {x | ENNReal.ofReal λ' < TauCeti.maximalFunction volume (F.indicator 1) x}`, if no tile
-  `Q ∈ S` satisfies `Q.spatialInt ⊆ Ω'`, then `HasEnergyBound S f (bmoEnergyConst * λ')`.
+* `hasEnergyBound_of_norm_le`: if `‖f x‖ ≤ C` everywhere with `0 ≤ C`, then
+  `HasEnergyBound P f (lInfEnergyConst * C)`.
+* `integral_indicator_bumpWeight_outside_le`: exterior shell estimate for `1_F * bumpWeight 4`
+  around a point outside the maximal superlevel set `maxSuperlevel F lam`.
+* `czSplit`: finite Calderón–Zygmund dyadic splitting down `fuel` levels, stopping whenever a
+  dyadic interval is contained in `Ω`.
 * `not_subset_maximal_superlevel_of_ball_not_subset`: translates non-containment of a dilated ball
   `ball P.spatialCenter (2^d * 2^P.k)` in `{M(1_F) > λ}` into non-containment of `P.spatialInt`
   in `{M(1_F) > 2^(d + 6) * λ}`.

@@ -305,11 +305,12 @@ theorem exists_isCoalitionPartition [Fintype V] [DecidableEq V] (G : SimpleGraph
     · obtain ⟨u, _, rfl⟩ := Finpartition.mem_bot_iff.mp hA; simp
   · have hRne : R.Nonempty := Finset.nonempty_iff_ne_empty.mpr hR
     have hRdom : G.IsDominatingSet (R : Set V) := by
-      intro x hx
+      refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
       have hxU : x ∈ U := by simpa [R] using (show x ∉ R by simpa using hx)
       obtain ⟨r, hr⟩ := hRne
       have hrx : r ∉ ({x} : Set V) := fun h ↦ hx (h ▸ hr)
-      obtain ⟨y, hy, hadj⟩ := (Finset.mem_filter.mp hxU).2 r hrx
+      obtain ⟨y, hy, hadj⟩ :=
+        (isDominatingSet_iff.mp (Finset.mem_filter.mp hxU).2 r).resolve_left hrx
       exact ⟨r, hr, (by simpa using hy : y = x) ▸ hadj.symm⟩
     let ℱ : Finset (Finpartition R) :=
       Finset.univ.filter fun σ : Finpartition R ↦ ∀ A ∈ σ.parts, ¬ G.IsDominatingSet (A : Set V)
@@ -438,8 +439,8 @@ lemma coalitionNumber_top [Fintype V] : (⊤ : SimpleGraph V).coalitionNumber = 
   have hbot : (⊤ : SimpleGraph V).IsCoalitionPartition ⊥ := by
     refine ⟨fun A hA hnA ↦ ?_, fun A hA _ ↦ ?_⟩
     · obtain ⟨u, _, rfl⟩ := Finpartition.mem_bot_iff.mp hA
-      exact absurd (fun w hw ↦ ⟨u, by simp, by simpa using (show w ≠ u from by simpa using hw)⟩)
-        hnA
+      refine absurd (isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ ?_) hnA
+      exact ⟨u, by simp, by simpa using (show w ≠ u from by simpa using hw)⟩
     · obtain ⟨u, _, rfl⟩ := Finpartition.mem_bot_iff.mp hA; simp
   simpa [Finpartition.card_bot] using card_le_coalitionNumber_of_isCoalitionPartition hbot
 
@@ -531,7 +532,7 @@ private lemma adj_mem_closedNeighborParts [Fintype V] [DecidableEq V] {G : Simpl
   · rcases hv with hvP | hvQ
     · exact absurd (Finset.disjoint_left.mp hdisj hvP (G.self_mem_closedNeighborFinset v)) id
     · exact ⟨v, hvQ, G.self_mem_closedNeighborFinset v⟩
-  · obtain ⟨w, hw, hadjvw⟩ := hadj.2.2.2 v hv
+  · obtain ⟨w, hw, hadjvw⟩ := (isDominatingSet_iff.mp hadj.2.2.2 v).resolve_left hv
     have hwN : w ∈ G.closedNeighborFinset v := (G.mem_closedNeighborFinset v w).mpr (Or.inr hadjvw)
     rcases hw with hwP | hwQ
     · exact absurd (Finset.disjoint_left.mp hdisj hwP hwN) id
@@ -727,7 +728,7 @@ private lemma card_parts_le_six_of_maxDegree_le_two [Fintype V] [DecidableEq V]
       ext v; simp only [Finset.mem_univ, G.mem_closedNeighborFinset, true_iff]
       by_cases hvu : v = u
       · exact Or.inl hvu
-      · obtain ⟨w, hw, hadj⟩ := hu v (by simpa using hvu)
+      · obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hu v).resolve_left (by simpa using hvu)
         exact Or.inr ((by simpa using hw : w = u) ▸ hadj.symm)
     have hcardV : Fintype.card V ≤ 3 := by
       rw [← Finset.card_univ, huniv]; exact card_closedNeighborFinset_le_three G hΔ u
@@ -924,7 +925,7 @@ theorem mem_of_degree_eq_one_of_isRestrainedDominatingSet {G : SimpleGraph V} {v
     (hdeg : G.degree v = 1) (hD : G.IsRestrainedDominatingSet D) : v ∈ D := by
   classical
   by_contra hvD
-  obtain ⟨x, hxD, hadj_x⟩ := hD.1 v hvD
+  obtain ⟨x, hxD, hadj_x⟩ := (isDominatingSet_iff.mp hD.1 v).resolve_left hvD
   obtain ⟨u, huD, hadj_u⟩ := hD.2 v hvD
   have htwo : 2 ≤ (G.neighborFinset v).card := Finset.one_lt_card.mpr
     ⟨x, (G.mem_neighborFinset v x).mpr hadj_x, u, (G.mem_neighborFinset v u).mpr hadj_u,
@@ -1236,7 +1237,8 @@ lemma restrainedCoalitionNumber_top [Fintype V] :
             hpair ▸ (⊤ : SimpleGraph V).isRestrainedDominatingSet_univ⟩⟩
       · have h3 : 3 ≤ Fintype.card V := by omega
         have hrd : (⊤ : SimpleGraph V).IsRestrainedDominatingSet (({u} : Finset V) : Set V) := by
-          refine ⟨fun w hw ↦ ⟨u, by simp, by simpa using (show w ≠ u from by simpa using hw)⟩,
+          refine ⟨isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦
+              ⟨u, by simp, by simpa using (show w ≠ u from by simpa using hw)⟩,
             fun w hw ↦ ?_⟩
           have hcard2 : 2 ≤ (Finset.univ.erase u).card := by
             rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ]; omega
@@ -1304,8 +1306,9 @@ section Witnesses
 
 /-- On $K_2$, `{0}` is a dominating set. -/
 theorem isDominatingSet_top_fin_two_zero :
-    (⊤ : SimpleGraph (Fin 2)).IsDominatingSet ({(0 : Fin 2)} : Set (Fin 2)) := by
-  intro u hu; exact ⟨0, rfl, by simpa using (show u ≠ 0 from by simpa using hu)⟩
+    (⊤ : SimpleGraph (Fin 2)).IsDominatingSet ({(0 : Fin 2)} : Set (Fin 2)) :=
+  isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+    ⟨0, rfl, by simpa using (show u ≠ 0 from by simpa using hu)⟩
 
 /-- On $K_2$, `{0}` is not a restrained dominating set because `1` has no neighbor outside `{0}`. -/
 theorem not_isRestrainedDominatingSet_top_fin_two_zero :

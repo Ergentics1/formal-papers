@@ -290,7 +290,7 @@ private lemma euclidEdgeLen_vertexScaling (l : V → V → ℝ) (u : V → ℝ) 
 
 /-- Vertex-scaling weights `η = ![l j k ^ 2 / 2, l i k ^ 2 / 2, l i j ^ 2 / 2]` with `ε ≡ 0`
 satisfy `EuclidTriStructCond` whenever the three edge lengths are strictly positive. -/
-lemma euclidTriStructCond_vertexScaling {l : V → V → ℝ} {i j k : V}
+private lemma euclidTriStructCond_vertexScaling {l : V → V → ℝ} {i j k : V}
     (hij : 0 < l i j) (hik : 0 < l i k) (hjk : 0 < l j k) :
     EuclidTriStructCond (fun _ ↦ 0) ![l j k ^ 2 / 2, l i k ^ 2 / 2, l i j ^ 2 / 2] := by
   rw [euclidTriStructCond_iff]; refine ⟨fun _ ↦ Or.inl rfl, fun m ↦ ?_, fun m ↦ ?_⟩ <;>

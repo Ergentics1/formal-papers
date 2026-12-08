@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.ErdosHajnal.KleitmanWinston
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
 
 import Mathlib.Algebra.Polynomial.BigOperators
 
@@ -17,12 +18,13 @@ Hosoya and Merrifield–Simmons indices on canonical Mathlib `SimpleGraph` carri
   `SimpleGraph.finsetNeighborFinset`, `SimpleGraph.finsetClosedNeighborFinset`,
   `SimpleGraph.setClosedNeighborSet_eq_biUnion_closedNeighborSet`,
   `SimpleGraph.finsetClosedNeighborFinset_eq_biUnion_closedNeighborFinset`.
-- **Domination**: `SimpleGraph.IsDominatingSet`, `SimpleGraph.isDominatingSet_iff`,
-  `SimpleGraph.isDominatingSet_univ`, `SimpleGraph.isDominatingSet_empty_iff`,
+- **Domination** (building on `SimpleGraph.IsDominatingSet`, `SimpleGraph.isDominatingSet_iff`,
+  `SimpleGraph.isDominatingSet_univ`, and `SimpleGraph.IsDominatingSet.mono` from
+  `CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet`):
+  `SimpleGraph.isDominatingSet_empty_iff`,
   `SimpleGraph.isDominatingSet_iff_setClosedNeighborSet_eq_univ`,
   `SimpleGraph.isDominatingSet_coe_iff_finsetClosedNeighborFinset_eq_univ`,
-  `SimpleGraph.IsDominatingSet.mono`, `SimpleGraph.IsDominatingSet.of_le`,
-  `SimpleGraph.Iso.isDominatingSet_image_iff`, `SimpleGraph.decidableIsDominatingSetCoe`,
+  `SimpleGraph.IsDominatingSet.of_le`, `SimpleGraph.Iso.isDominatingSet_image_iff`,
   `SimpleGraph.exists_isDominatingSet_nontrivial`,
   `SimpleGraph.exists_not_isDominatingSet_nontrivial`, `SimpleGraph.dominationNumber`,
   `SimpleGraph.exists_isDominatingSet_card_eq_dominationNumber`,
@@ -235,26 +237,18 @@ section Domination
 
 variable {V W : Type*}
 
-/-- A set of vertices `S` is a **dominating set** of `G` if every vertex outside `S` is adjacent
-to at least one vertex in `S`. -/
-def IsDominatingSet (G : SimpleGraph V) (S : Set V) : Prop := ∀ u, u ∉ S → ∃ v ∈ S, G.Adj u v
-
-lemma isDominatingSet_iff (G : SimpleGraph V) (S : Set V) :
-    G.IsDominatingSet S ↔ ∀ u, u ∉ S → ∃ v ∈ S, G.Adj u v := Iff.rfl
+attribute [simp] isDominatingSet_univ
 
 @[simp]
-lemma isDominatingSet_univ (G : SimpleGraph V) : G.IsDominatingSet Set.univ := fun _ hu ↦
-  absurd (Set.mem_univ _) hu
-
-@[simp]
-lemma isDominatingSet_empty_iff (G : SimpleGraph V) : G.IsDominatingSet ∅ ↔ IsEmpty V :=
-  ⟨fun h ↦ ⟨fun u ↦ let ⟨_, hv, _⟩ := h u (Set.notMem_empty u); hv⟩, fun _ u ↦ isEmptyElim u⟩
+lemma isDominatingSet_empty_iff (G : SimpleGraph V) : G.IsDominatingSet ∅ ↔ IsEmpty V := by
+  rw [isDominatingSet_iff]
+  exact ⟨fun h ↦ ⟨fun u ↦ (h u).elim id fun ⟨_, hv, _⟩ ↦ hv⟩, fun _ u ↦ isEmptyElim u⟩
 
 /-- `S` dominates `G` iff its closed neighborhood equals the full vertex set. -/
 theorem isDominatingSet_iff_setClosedNeighborSet_eq_univ (G : SimpleGraph V) (S : Set V) :
     G.IsDominatingSet S ↔ G.setClosedNeighborSet S = Set.univ := by
   simp only [isDominatingSet_iff, Set.eq_univ_iff_forall, mem_setClosedNeighborSet]
-  exact forall_congr' fun u ↦ by simp only [imp_iff_not_or, not_not, adj_comm]
+  exact forall_congr' fun u ↦ by simp only [adj_comm]
 
 /-- A finset `S` dominates `G` iff its closed neighborhood finset equals `Finset.univ`. -/
 theorem isDominatingSet_coe_iff_finsetClosedNeighborFinset_eq_univ [Fintype V] [DecidableEq V]
@@ -263,26 +257,21 @@ theorem isDominatingSet_coe_iff_finsetClosedNeighborFinset_eq_univ [Fintype V] [
   rw [isDominatingSet_iff_setClosedNeighborSet_eq_univ, ← coe_finsetClosedNeighborFinset,
     ← Finset.coe_univ, Finset.coe_inj]
 
-lemma IsDominatingSet.mono {G : SimpleGraph V} {S T : Set V} (hS : G.IsDominatingSet S)
-    (hST : S ⊆ T) : G.IsDominatingSet T := fun u hu ↦
-  let ⟨v, hv, hadj⟩ := hS u fun h ↦ hu (hST h); ⟨v, hST hv, hadj⟩
-
 lemma IsDominatingSet.of_le {G H : SimpleGraph V} {S : Set V} (hS : G.IsDominatingSet S)
-    (hGH : G ≤ H) : H.IsDominatingSet S := fun u hu ↦
-  let ⟨v, hv, hadj⟩ := hS u hu; ⟨v, hv, hGH hadj⟩
+    (hGH : G ≤ H) : H.IsDominatingSet S :=
+  isDominatingSet_iff.mpr fun u ↦
+    (isDominatingSet_iff.mp hS u).imp id fun ⟨v, hv, hadj⟩ ↦ ⟨v, hv, hGH hadj⟩
 
 lemma Iso.isDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : Set V) : H.IsDominatingSet (e '' S) ↔ G.IsDominatingSet S := by
-  refine ⟨fun h u hu ↦ ?_, fun h w hw ↦ ?_⟩
-  · obtain ⟨_, ⟨v, hv, rfl⟩, hadj⟩ := h (e u) fun ⟨v, hv, hvu⟩ ↦ hu (e.injective hvu ▸ hv)
-    exact ⟨v, hv, e.map_adj_iff.mp hadj⟩
-  · obtain ⟨v, hv, hadj⟩ := h (e.symm w) fun hmem ↦ hw ⟨e.symm w, hmem, e.apply_symm_apply w⟩
-    exact ⟨e v, ⟨v, hv, rfl⟩, by simpa using e.map_adj_iff.mpr hadj⟩
-
-/-- Decidability of domination for a finset in a finite decidable graph. -/
-instance decidableIsDominatingSetCoe [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (S : Finset V) : Decidable (G.IsDominatingSet (S : Set V)) :=
-  decidable_of_iff' (∀ u : V, u ∉ S → ∃ v ∈ S, G.Adj u v) (G.isDominatingSet_iff (S : Set V))
+  simp only [isDominatingSet_iff]
+  refine ⟨fun h u ↦ ?_, fun h w ↦ ?_⟩
+  · rcases h (e u) with ⟨v, hv, hvu⟩ | ⟨_, ⟨v, hv, rfl⟩, hadj⟩
+    · exact Or.inl (e.injective hvu ▸ hv)
+    · exact Or.inr ⟨v, hv, e.map_adj_iff.mp hadj⟩
+  · rcases h (e.symm w) with hmem | ⟨v, hv, hadj⟩
+    · exact Or.inl ⟨e.symm w, hmem, e.apply_symm_apply w⟩
+    · exact Or.inr ⟨e v, ⟨v, hv, rfl⟩, by simpa using e.map_adj_iff.mpr hadj⟩
 
 /-- Positive witness for `SimpleGraph.IsDominatingSet`: `Set.univ` dominates and is nontrivial. -/
 theorem exists_isDominatingSet_nontrivial [Nontrivial V] (G : SimpleGraph V) :
@@ -662,23 +651,23 @@ lemma independencePolynomial_def [Fintype V] (G : SimpleGraph V) :
 
 private lemma card_filter_indepFinsets_eq_indepSetCount [Fintype V]
     (G : SimpleGraph V) (i : ℕ) :
-    (G.indepFinsets.filter fun I ↦ I.card = i).card = G.indepSetCount i := by
+    (G.indepFinsets.filter fun I ↦ I.card = i).card = G.nIndepSetCount i := by
   classical rw [indepSetCount_eq_card_indepSetFinset]
   congr 1; ext I; simp [mem_indepSetFinset_iff, isNIndepSet_iff]
 
 /-- The Merrifield–Simmons index equals the sum of independent-set counts over sizes `0 .. |V|`. -/
 theorem merrifieldSimmonsIndex_eq_sum_indepSetCount [Fintype V] (G : SimpleGraph V) :
-    G.merrifieldSimmonsIndex = ∑ i ∈ Finset.range (Fintype.card V + 1), G.indepSetCount i := by
+    G.merrifieldSimmonsIndex = ∑ i ∈ Finset.range (Fintype.card V + 1), G.nIndepSetCount i := by
   classical
   rw [merrifieldSimmonsIndex_def, Finset.card_eq_sum_card_fiberwise (f := Finset.card)
     (t := Finset.range (Fintype.card V + 1))
     fun I _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le I.card_le_univ)]
   exact Finset.sum_congr rfl fun i _ ↦ card_filter_indepFinsets_eq_indepSetCount G i
 
-/-- Expanding the independence polynomial in terms of `SimpleGraph.indepSetCount`. -/
+/-- Expanding the independence polynomial in terms of `SimpleGraph.nIndepSetCount`. -/
 theorem independencePolynomial_eq_sum_indepSetCount [Fintype V] (G : SimpleGraph V) :
     G.independencePolynomial = ∑ i ∈ Finset.range (Fintype.card V + 1),
-        Polynomial.C (G.indepSetCount i : ℤ) * Polynomial.X ^ i := by
+        Polynomial.C (G.nIndepSetCount i : ℤ) * Polynomial.X ^ i := by
   classical
   rw [independencePolynomial_def, sum_X_pow_card_eq_sum_range]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [card_filter_indepFinsets_eq_indepSetCount G i]
@@ -709,15 +698,20 @@ section Witnesses
 /-- Nontrivial witness for domination number: $K_2$ has domination number `1`. -/
 theorem dominationNumber_top_fin_two : (⊤ : SimpleGraph (Fin 2)).dominationNumber = 1 := by
   refine le_antisymm ?_ (⊤ : SimpleGraph (Fin 2)).one_le_dominationNumber_of_nonempty
-  refine (⊤ : SimpleGraph (Fin 2)).dominationNumber_le_of_isDominatingSet (S := {0}) fun u hu ↦ ?_
-  exact ⟨0, Finset.mem_singleton_self 0, by simpa using (show u ≠ 0 from by simpa using hu)⟩
+  refine (⊤ : SimpleGraph (Fin 2)).dominationNumber_le_of_isDominatingSet (S := {0})
+    (isDominatingSet_iff.mpr fun u ↦ ?_)
+  by_cases hu : u = 0
+  · exact Or.inl (by simp [hu])
+  · exact Or.inr ⟨0, Finset.mem_singleton_self 0, by simpa using hu⟩
 
 /-- Nontrivial witness for domination number: $\overline{K_2}$ has domination number `2`. -/
 theorem dominationNumber_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).dominationNumber = 2 := by
   refine le_antisymm ((⊥ : SimpleGraph (Fin 2)).dominationNumber_le_card.trans_eq (by simp)) ?_
   obtain ⟨S, hS, hcard⟩ := (⊥ : SimpleGraph (Fin 2)).exists_isDominatingSet_card_eq_dominationNumber
   have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu; obtain ⟨v, _, hadj⟩ := hS u hu; exact (bot_adj u v).mp hadj
+    rcases isDominatingSet_iff.mp hS u with hu | ⟨v, _, hadj⟩
+    · exact hu
+    · exact False.elim ((bot_adj u v).mp hadj)
   rw [← hcard, huniv, Finset.card_univ, Fintype.card_fin]
 
 /-- Nontrivial witness for Hosoya index: $K_2$ has `2` matchings ($\emptyset$ and the edge). -/

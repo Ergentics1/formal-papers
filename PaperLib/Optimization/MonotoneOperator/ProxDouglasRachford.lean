@@ -44,6 +44,8 @@ minimal displacement vectors with strong hyperplane separation.
   `MonotoneOperator.minimalDisplacementVec`, `MonotoneOperator.minimalDisplacementVec_def`,
   `MonotoneOperator.minimalDisplacementVec_mem_sub`,
   `MonotoneOperator.minimalDisplacementVec_eq_zero_iff`,
+  `MonotoneOperator.norm_sq_le_inner_minimalDisplacementVec_sub`,
+  `MonotoneOperator.norm_minimalDisplacementVec_le_norm_sub`,
   `MonotoneOperator.strongly_separating_hyperplane_of_disjoint`.
 -/
 
@@ -766,7 +768,10 @@ theorem minimalDisplacementVec_eq_zero_iff {C₁ C₂ : Set H}
     exact GameTheory.hilbertProjection_eq_self _ _ _
       (Set.mem_sub.mpr ⟨x, hx₁, x, hx₂, sub_self x⟩)
 
-private lemma norm_sq_le_inner_minimalDisplacementVec_sub {C₁ C₂ : Set H}
+/-- **Variational inequality for the minimal displacement vector**: for all $x \in C_1$ and
+$z \in C_2$, the minimal displacement vector $v = \mathrm{proj}_{C_1 - C_2}(0)$ satisfies
+$\|v\|^2 \le \langle v, x - z \rangle$. -/
+theorem norm_sq_le_inner_minimalDisplacementVec_sub {C₁ C₂ : Set H}
     (hC₁_ne : C₁.Nonempty) (hC₁_comp : IsCompact C₁) (hC₁_conv : Convex ℝ C₁)
     (hC₂_ne : C₂.Nonempty) (hC₂_closed : IsClosed C₂) (hC₂_conv : Convex ℝ C₂)
     {x z : H} (hx : x ∈ C₁) (hz : z ∈ C₂) :
@@ -780,7 +785,9 @@ private lemma norm_sq_le_inner_minimalDisplacementVec_sub {C₁ C₂ : Set H}
   rw [zero_sub, inner_neg_left, inner_sub_right, real_inner_self_eq_norm_sq] at h
   linarith
 
-private lemma norm_minimalDisplacementVec_le_norm_sub {C₁ C₂ : Set H}
+/-- **Minimal-norm property of the minimal displacement vector**: for all $x \in C_1$ and
+$z \in C_2$, the minimal displacement vector satisfies $\|v\| \le \|x - z\|$. -/
+theorem norm_minimalDisplacementVec_le_norm_sub {C₁ C₂ : Set H}
     (hC₁_ne : C₁.Nonempty) (hC₁_comp : IsCompact C₁) (hC₁_conv : Convex ℝ C₁)
     (hC₂_ne : C₂.Nonempty) (hC₂_closed : IsClosed C₂) (hC₂_conv : Convex ℝ C₂)
     {x z : H} (hx : x ∈ C₁) (hz : z ∈ C₂) :
@@ -798,13 +805,20 @@ private lemma norm_minimalDisplacementVec_le_norm_sub {C₁ C₂ : Set H}
 
 /-- **Strong hyperplane separation via the minimal displacement vector**: if $C_1$ is nonempty
 compact convex, $C_2$ is nonempty closed convex, and $C_1 \cap C_2 = \varnothing$, then the minimal
-displacement vector $v = \mathrm{proj}_{C_1 - C_2}(0)$ strictly separates $C_1$ from $C_2$. -/
+displacement vector $v = \mathrm{proj}_{C_1 - C_2}(0)$ satisfies $\|v\|^2 > 0$ and strongly
+separates $C_1$ from $C_2$ with total margin $\|v\|^2$: there exists $m \in \mathbb{R}$ such that
+$m + \tfrac{1}{2}\|v\|^2 \le \langle v, x \rangle$ for all $x \in C_1$ and
+$\langle v, z \rangle + \tfrac{1}{2}\|v\|^2 \le m$ for all $z \in C_2$ (in particular,
+$\langle v, z \rangle < m < \langle v, x \rangle$ and
+$\langle v, z \rangle + \|v\|^2 \le \langle v, x \rangle$). -/
 theorem strongly_separating_hyperplane_of_disjoint {C₁ C₂ : Set H}
     (hC₁_ne : C₁.Nonempty) (hC₁_comp : IsCompact C₁) (hC₁_conv : Convex ℝ C₁)
     (hC₂_ne : C₂.Nonempty) (hC₂_closed : IsClosed C₂) (hC₂_conv : Convex ℝ C₂)
     (hdisj : Disjoint C₁ C₂) :
     let v := minimalDisplacementVec C₁ C₂ hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv
-    ∃ m : ℝ, (∀ x ∈ C₁, m ≤ ⟪v, x⟫_ℝ) ∧ (∀ z ∈ C₂, ⟪v, z⟫_ℝ < m) := by
+    0 < ‖v‖ ^ 2 ∧ ∃ m : ℝ,
+      (∀ x ∈ C₁, m + ‖v‖ ^ 2 / 2 ≤ ⟪v, x⟫_ℝ) ∧
+      (∀ z ∈ C₂, ⟪v, z⟫_ℝ + ‖v‖ ^ 2 / 2 ≤ m) := by
   intro v
   have hv_ne : v ≠ 0 := by
     intro hv0
@@ -812,27 +826,21 @@ theorem strongly_separating_hyperplane_of_disjoint {C₁ C₂ : Set H}
       hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv).mp hv0
     exact Set.not_disjoint_iff_nonempty_inter.mpr hinter hdisj
   have hv_sq_pos : 0 < ‖v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv_ne)
-  let S : Set ℝ := (fun x ↦ ⟪v, x⟫_ℝ) '' C₁
-  have hS_ne : S.Nonempty := hC₁_ne.image _
-  obtain ⟨z₀, hz₀⟩ := id hC₂_ne
-  have hS_bdd : BddBelow S := by
-    refine ⟨⟪v, z₀⟫_ℝ + ‖v‖ ^ 2, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    have h1 := norm_sq_le_inner_minimalDisplacementVec_sub
-      hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv hx hz₀
+  obtain ⟨x₁, hx₁, x₂, hx₂, hx₁₂⟩ := Set.mem_sub.mp (minimalDisplacementVec_mem_sub
+    hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv)
+  have hdiff : ⟪v, x₁⟫_ℝ - ⟪v, x₂⟫_ℝ = ‖v‖ ^ 2 := by
+    rw [← inner_sub_right, hx₁₂, real_inner_self_eq_norm_sq]
+  refine ⟨hv_sq_pos, (⟪v, x₁⟫_ℝ + ⟪v, x₂⟫_ℝ) / 2, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
+  · have h1 := norm_sq_le_inner_minimalDisplacementVec_sub
+      hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv hx hx₂
     dsimp only at h1
     rw [inner_sub_right] at h1
     linarith
-  refine ⟨sInf S, fun x hx ↦ csInf_le hS_bdd ⟨x, hx, rfl⟩, fun z hz ↦ ?_⟩
-  have hle : ⟪v, z⟫_ℝ + ‖v‖ ^ 2 ≤ sInf S := by
-    refine le_csInf hS_ne ?_
-    rintro _ ⟨x, hx, rfl⟩
-    have h1 := norm_sq_le_inner_minimalDisplacementVec_sub
-      hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv hx hz
-    dsimp only at h1
-    rw [inner_sub_right] at h1
+  · have h2 := norm_sq_le_inner_minimalDisplacementVec_sub
+      hC₁_ne hC₁_comp hC₁_conv hC₂_ne hC₂_closed hC₂_conv hx₁ hz
+    dsimp only at h2
+    rw [inner_sub_right] at h2
     linarith
-  linarith
 
 end MinimalDisplacement
 

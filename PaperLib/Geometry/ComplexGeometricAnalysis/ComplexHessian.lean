@@ -461,8 +461,8 @@ theorem perturbedChartHerm_eq_chartHerm_perturbedForm
 
 /-- Holomorphic coordinate-change law for `perturbedChartHerm`: for any `C²` function `u : M → ℝ`,
 `perturbedChartHerm 𝒜 σ u` transforms by `Pᵀ * · * conj(P)` on chart overlaps. -/
-theorem perturbedChartHerm_coordChange
-    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem perturbedChartHerm_coordChange [FiniteDimensional ℂ E]
+    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u)
     {k j : Fin 𝒜.N} {ξ : RealModel m}
     (hξ : ξ ∈ ball (𝒜.center k) (𝒜.rad k))
@@ -576,12 +576,12 @@ theorem perturbedChartHerm_coordChange
 
 /-- A smooth potential `φ` produces a Kähler form `σ.perturbedForm φ` whenever its perturbed chart
 Hermitian matrix is positive definite on the quarter-radius ball of every chart of `𝒜`. -/
-theorem isKahler_perturbedForm_of_chartPosDef
-    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem isKahler_perturbedForm_of_chartPosDef [FiniteDimensional ℂ E]
+    (𝒜 : FiniteHolomorphicAtlas b M) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯}
     (hpos : ∀ k : Fin 𝒜.N, ∀ ξ ∈ ball (𝒜.center k) (𝒜.rad k / 4),
       (perturbedChartHerm 𝒜 σ φ k ξ).PosDef) :
-    (σ.perturbedForm φ).IsKahler E := by
+    (σ.perturbedForm φ).IsKahlerForm E := by
   let τ := σ.perturbedForm φ
   rw [hσ.isKahler_perturbedForm_iff φ, SmoothTwoForm.mem_kahlerPotentials_iff,
     SmoothTwoForm.tames_iff]

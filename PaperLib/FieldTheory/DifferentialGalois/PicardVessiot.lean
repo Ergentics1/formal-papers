@@ -377,7 +377,8 @@ noncomputable def diffGalFractionLift (D_R : Derivation k R R) :
     rw [mem_diffGal_iff]
     let e : E ≃ₐ[F] E := IsFractionRing.fieldEquivOfAlgEquiv F E E σ.1
     let D_E : Derivation k E E := D_R.localization (nonZeroDivisors R) E
-    have h1 : conjAlgEquiv e.toRingEquiv.symm.toIntAlgEquiv (D_E.restrictScalars ℤ) =
+    have h1 : PaperLib.DifferentialGalois.conjAlgEquiv e.toRingEquiv.symm.toIntAlgEquiv
+        (D_E.restrictScalars ℤ) =
         (D_R.restrictScalars ℤ).localization (nonZeroDivisors R) E :=
       (D_R.restrictScalars ℤ).localization_unique (nonZeroDivisors R) E fun r ↦ by
         apply e.injective
@@ -389,7 +390,7 @@ noncomputable def diffGalFractionLift (D_R : Derivation k R R) :
     intro x
     apply e.symm.injective
     rw [e.symm_apply_apply]
-    simpa [conjAlgEquiv_apply] using
+    simpa [PaperLib.DifferentialGalois.conjAlgEquiv_apply] using
       (congrArg (fun D : Derivation ℤ E E ↦ D x) (h1.trans h2.symm)).symm⟩
   map_one' := Subtype.ext (IsFractionRing.fieldEquivOfAlgEquiv_refl F R F E)
   map_mul' σ τ := Subtype.ext (IsFractionRing.fieldEquivOfAlgEquiv_trans F E E E τ.1 σ.1)
@@ -778,13 +779,13 @@ private lemma exists_diffAlgEquiv_fractionRing_of_pvExtension {R₀ E₁ ι : Ty
   have he_alg : ∀ r : R₀, e (algebraMap R₀ (FractionRing R₀) r) = ψ r := fun r ↦
     IsLocalization.algEquivOfAlgEquiv_eq
       (MulEquivClass.map_nonZeroDivisors (AlgEquiv.refl : R₀ ≃ₐ[F] R₀)) r
-  have hconj : conjAlgEquiv (e.symm.restrictScalars k) D₁ =
+  have hconj : PaperLib.DifferentialGalois.conjAlgEquiv (e.symm.restrictScalars k) D₁ =
       D₀.localization (nonZeroDivisors R₀) (FractionRing R₀) :=
     D₀.localization_unique (nonZeroDivisors R₀) (FractionRing R₀) fun r₀ ↦ by
       apply e.injective
       simpa [he_alg] using (hψ_diff r₀).symm
   refine ⟨e, fun x ↦ e.symm.injective ?_⟩
-  simpa [conjAlgEquiv_apply] using
+  simpa [PaperLib.DifferentialGalois.conjAlgEquiv_apply] using
     (congrArg (fun D : Derivation k (FractionRing R₀) (FractionRing R₀) ↦ D x) hconj).symm
 
 /-- **Uniqueness of Picard--Vessiot field extensions**: in characteristic zero over an

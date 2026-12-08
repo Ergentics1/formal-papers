@@ -24,14 +24,16 @@ positive and negative witnesses for the Eskin–Mirzakhani–Mohammadi stratum p
    (`Dynamics.nonempty_translationStructure_torus`), paired with negative witnesses for
    `Dynamics.IsAbelianStratum` at genus $0$ (`Dynamics.not_isAbelianStratum_zero_genus`) and for
    non-quadratic area (`Dynamics.not_isAbelianStratum_torusPeriodCone_const`).
-3. **Genus-$1$ torus stratum quotient (`Dynamics.TorusStratum`) and positive
-   `Dynamics.IsAffineInvariantMeasure` witness**: equipping
-   $\mathcal{H}(0) \cong \mathbb{R}_{>0} \times (\mathrm{SL}_2(\mathbb{R}) /
+3. **Genus-$1$ torus stratum quotient (`Dynamics.TorusStratum`) and Masur–Veech cone measure**:
+   equipping $\mathcal{H}(0) \cong \mathbb{R}_{>0} \times (\mathrm{SL}_2(\mathbb{R}) /
    \mathrm{SL}_2(\mathbb{Z}))$ with its local-covering integral period atlas makes it a
    $2$-dimensional integral period manifold (`Dynamics.isIntegralPeriodManifold_torusStratum`)
-   with connected unit-area locus (`Dynamics.connectedSpace_unitAreaLocus_torusStratum`) whose
-   normalized Masur–Veech measure `Dynamics.torusStratumMasurVeechProb` is a full-support affine
-   invariant probability measure (`Dynamics.isAffineInvariantMeasure_torusStratum`).
+   with connected unit-area locus (`Dynamics.connectedSpace_unitAreaLocus_torusStratum`). Its
+   normalized Masur–Veech measure `Dynamics.torusStratumMasurVeechProb` is an
+   $\mathrm{SL}_2(\mathbb{R})$-preserving Borel probability measure
+   (`Dynamics.torusStratumMasurVeechProb_isProbabilityMeasure_and_sl2_mp`) whose degree-$4$
+   homogeneous cone measure pushes forward locally under period charts to $12 / \pi^2$ times
+   Lebesgue measure (`Dynamics.local_chart_map_homogeneousConeMeasure_torusStratum`).
 
 ## Main declarations
 
@@ -499,7 +501,7 @@ theorem not_isAbelianStratum_torusPeriodCone_const :
 
 end TorusTranslationStructure
 
-/-! ### 3. Genus-$1$ torus stratum quotient and positive `IsAffineInvariantMeasure` witness -/
+/-! ### 3. Genus-$1$ torus stratum quotient and Masur–Veech cone measure -/
 
 section TorusStratumQuotient
 

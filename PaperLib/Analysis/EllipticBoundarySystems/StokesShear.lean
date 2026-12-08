@@ -13,21 +13,21 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # Sheared Half-Space Stokes Operators and Difference-Quotient Identities
 
-Defines the sheared half-space gradient `shearGrad`, sheared divergence `shearDiv`, bounded `C^m`
-vector-valued coefficient predicate `IsBoundedContDiffVec`, and unified Dirichlet/Neumann flattened
-weak Stokes predicate `IsWeakFlattenedStokes` on `H = normalHalfSpace 0 ⊆ WithLp 2 (ℝ × E)`.
+Defines the extended half-space orthonormal basis `halfSpaceBasis`, the sheared half-space gradient
+`shearGrad`, the sheared divergence `shearDiv`, the bounded `C^m` vector-valued coefficient
+predicate `IsBoundedContDiffVec`, the unified Dirichlet/Neumann flattened weak Stokes predicate
+`IsWeakFlattenedStokes`, and tangential difference quotients `tangDQ` on
+`H = normalHalfSpace 0 ⊆ WithLp 2 (ℝ × E)`.
 
-Under small oscillation `∀ y, ‖a y - a₀‖ ≤ 1 / 4` of the graph-gradient field `a : E → E` with
-`IsBoundedContDiffVec b 1 a`, proves:
-1. Discrete tangential difference-quotient identities for the sheared viscous and divergence forms.
-2. Step A: uniform pressure difference-quotient estimate via the causal half-space Bogovskii right
-   inverse `exists_halfSpace_bogovskii_differenceQuotient`.
-3. Step B: uniform velocity gradient difference-quotient estimate in both Dirichlet and Neumann
-   boundary regimes, using `abs_integral_halfSpaceTrace_mul_differenceQuotient_le` on the Neumann
-   boundary.
-4. Weak tangential regularity `stokes_halfSpace_tangential_regularity`: tangential derivatives of
-   the velocity lift to `H¹(H)` and tangential derivatives of the pressure lift to `L²(H)` with a
-   uniform constant depending only on `(b, a, ν)`.
+Proves algebraic, `MemLp`, and norm/Lipschitz properties of these operators together with:
+1. Exact discrete tangential difference-quotient identities for the sheared viscous bilinear form
+   (`setIntegral_shearGrad_diffQuot`) and pressure-divergence pairing
+   (`setIntegral_shearDiv_diffQuot`).
+2. The almost-everywhere tangential difference-quotient identity for the sheared divergence
+   (`shearDiv_tangDQ_ae`).
+3. `L²` integral bounds for the sheared gradient pairing and difference-quotient commutator terms
+   (`abs_integral_shearGrad_inner_le`, `abs_integral_shearGrad_err_left_le`,
+   `abs_integral_mul_sum_inner_fst_le`).
 -/
 
 public section

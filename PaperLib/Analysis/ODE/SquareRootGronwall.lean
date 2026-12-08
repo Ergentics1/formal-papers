@@ -1153,19 +1153,23 @@ theorem causalPrimitive_energy_equality_witness {H : Type*} [NormedAddCommGroup 
   rw [show causalPrimitive (fun _ ↦ v) t = t • v by simp [causalPrimitive_def], norm_smul,
     Real.norm_of_nonneg ht, mul_pow]; ring
 
-/-- **Sharpness witness: dropping `g ∈ L¹(0, 1)` in Brézis' lemma.**
-On `(0, 1)`, `g s = s⁻¹ ∉ L¹(0, 1)` is nonnegative and `φ t = 2 * t` satisfies
-`φ t ^ 2 / 2 ≤ 0 ^ 2 / 2 + ∫ s in Ioo 0 t, g s * φ s` on `(0, 1)`, while
-`φ t ≤ 0 + ∫ s in Ioo 0 t, g s` fails everywhere on `(0, 1)`. -/
+/-- **Sharpness witness: dropping `g ∈ L¹([0, 1])` in Brézis' lemma.**
+On `(0, 1)`, `g s = s⁻¹ ∉ L¹(0, 1)` is nonnegative and its Lebesgue integral diverges on every
+`(0, t]` (`∫⁻ s in Ioo 0 t, ENNReal.ofReal (g s) = ⊤`). Moreover, no finite a priori upper bound
+can hold at any `t ∈ (0, 1]`: for every `t ∈ (0, 1]` and every `B : ℝ`, there exists a
+continuous nonnegative `φ` on `[0, 1]` with `g * φ ∈ L¹([0, 1])` satisfying Brézis' quadratic
+integral inequality `φ r ^ 2 / 2 ≤ 0 ^ 2 / 2 + ∫ s in 0..r, g s * φ s` on `[0, 1]` yet
+`B < φ t`. -/
 theorem brezis_gronwall_counterexample_not_integrable :
-    let φ : ℝ → ℝ := fun t ↦ 2 * t
     let g : ℝ → ℝ := fun s ↦ s⁻¹
-    ContinuousOn φ (Icc (0 : ℝ) 1) ∧ (∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ φ t) ∧
     (∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ g s) ∧ ¬ IntegrableOn g (Ioo (0 : ℝ) 1) volume ∧
-    (∀ t ∈ Ioo (0 : ℝ) 1,
-      φ t ^ 2 / 2 ≤ 0 ^ 2 / 2 + ∫ s in Ioo (0 : ℝ) t, g s * φ s) ∧
-    (∀ t ∈ Ioo (0 : ℝ) 1, ¬ (φ t ≤ 0 + ∫ s in Ioo (0 : ℝ) t, g s)) := by
-  intro φ g
+    (∀ t ∈ Ioc (0 : ℝ) 1, (∫⁻ s in Ioo (0 : ℝ) t, ENNReal.ofReal (g s)) = ⊤) ∧
+    (∀ t ∈ Ioc (0 : ℝ) 1, ∀ B : ℝ, ∃ φ : ℝ → ℝ,
+      ContinuousOn φ (Icc (0 : ℝ) 1) ∧ (∀ r ∈ Icc (0 : ℝ) 1, 0 ≤ φ r) ∧
+      IntegrableOn (fun s ↦ g s * φ s) (Icc (0 : ℝ) 1) volume ∧
+      (∀ r ∈ Icc (0 : ℝ) 1, φ r ^ 2 / 2 ≤ 0 ^ 2 / 2 + ∫ s in (0 : ℝ)..r, g s * φ s) ∧
+      B < φ t) := by
+  intro g
   have hnot_int_t : ∀ t : ℝ, 0 < t → t ≤ 1 →
       ¬ IntegrableOn g (Ioo (0 : ℝ) t) volume := by
     intro t ht ht1 hint
@@ -1180,17 +1184,73 @@ theorem brezis_gronwall_counterexample_not_integrable :
         by simp [sdiff_eq_empty.mpr (union_subset (Ioo_subset_Ioo_right ht1)
           (Ioo_subset_Ioo_left ht.le))]⟩
     exact MeasureTheory.not_integrableOn_inv_Ioo_zero_one ((hint.union hrest).congr_set_ae hunion)
-  refine ⟨(continuous_const.mul continuous_id).continuousOn,
-    fun t ht ↦ mul_nonneg zero_le_two ht.1, fun s hs ↦ inv_nonneg.mpr hs.1.le,
-    MeasureTheory.not_integrableOn_inv_Ioo_zero_one, fun t ht ↦ ?_, fun t ht hle ↦ ?_⟩
-  · have heq : EqOn (fun s ↦ g s * φ s) (fun _ ↦ (2 : ℝ)) (Ioo 0 t) := fun s hs ↦ by
-      dsimp only [g, φ]; field_simp [hs.1.ne']
-    rw [setIntegral_congr_fun measurableSet_Ioo heq,
-      setIntegral_const, Measure.real, Real.volume_Ioo, sub_zero, ENNReal.toReal_ofReal ht.1.le,
-      smul_eq_mul]
-    dsimp only [φ]; nlinarith [ht.1, ht.2]
-  · rw [integral_undef (hnot_int_t t ht.1 ht.2.le), add_zero] at hle
-    dsimp only [φ] at hle; linarith [ht.1]
+  refine ⟨fun s hs ↦ inv_nonneg.mpr hs.1.le, MeasureTheory.not_integrableOn_inv_Ioo_zero_one,
+    fun t ht ↦ ?_, fun t ht B ↦ ?_⟩
+  · have hmeas : AEStronglyMeasurable g (volume.restrict (Ioo (0 : ℝ) t)) :=
+      (ContinuousOn.inv₀ (s := Ioo (0 : ℝ) t) continuousOn_id fun s hs ↦
+        hs.1.ne').aestronglyMeasurable measurableSet_Ioo
+    have htop : (∫⁻ s in Ioo (0 : ℝ) t, ‖g s‖ₑ) = ⊤ := by
+      by_contra hne
+      exact hnot_int_t t ht.1 ht.2 ⟨hmeas, lt_top_iff_ne_top.mpr hne⟩
+    rw [← htop]
+    refine setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
+    rw [Real.eNorm_eq_ofReal (inv_nonneg.mpr hs.1.le)]
+  · let D : ℝ := 2 + 2 * (-Real.log t) + max B 0
+    have hlog_nonpos : Real.log t ≤ 0 := Real.log_nonpos ht.1.le ht.2
+    have hD_ge : 2 ≤ D := by dsimp only [D]; linarith [le_max_right B 0]
+    have hD_pos : 0 < D := by linarith
+    let α : ℝ := D⁻¹
+    have hα_pos : 0 < α := inv_pos.mpr hD_pos
+    have hα_lt_one : α < 1 := inv_lt_one_of_one_lt₀ (by linarith)
+    have hprod_nonneg : ∀ s : ℝ, 0 ≤ s →
+        g s * ((2 / α) * s ^ α) = (2 / α) * s ^ (α - 1) := by
+      intro s hs
+      rcases hs.eq_or_lt with rfl | hs_pos
+      · simp [g, Real.zero_rpow hα_pos.ne', Real.zero_rpow (sub_ne_zero.mpr hα_lt_one.ne)]
+      · dsimp only [g]
+        rw [← mul_left_comm, ← Real.rpow_neg_one s, ← Real.rpow_add hs_pos, neg_add_eq_sub]
+    refine ⟨fun r ↦ (2 / α) * r ^ α, ?_, ?_, ?_, ?_, ?_⟩
+    · exact (continuous_const.mul (continuous_id.rpow_const fun _ ↦ Or.inr hα_pos.le)).continuousOn
+    · intro r hr
+      exact mul_nonneg (div_nonneg zero_le_two hα_pos.le) (Real.rpow_nonneg hr.1 α)
+    · have hrpow_int : IntegrableOn (fun s : ℝ ↦ (2 / α) * s ^ (α - 1)) (Icc (0 : ℝ) 1) volume :=
+        ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mp
+          (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul (2 / α)
+      exact hrpow_int.congr_fun (fun s hs ↦ (hprod_nonneg s hs.1).symm) measurableSet_Icc
+    · intro r hr
+      have hprod : EqOn (fun s ↦ g s * ((2 / α) * s ^ α))
+          (fun s ↦ (2 / α) * s ^ (α - 1)) (uIcc (0 : ℝ) r) := by
+        rw [uIcc_of_le hr.1]
+        exact fun s hs ↦ hprod_nonneg s hs.1
+      rw [intervalIntegral.integral_congr hprod, intervalIntegral.integral_const_mul,
+        integral_rpow (Or.inl (by linarith))]
+      have hα1 : α - 1 + 1 = α := sub_add_cancel α 1
+      rw [hα1, Real.zero_rpow hα_pos.ne', sub_zero]
+      have hr_nonneg : 0 ≤ r ^ α := Real.rpow_nonneg hr.1 α
+      have hr_le_one : r ^ α ≤ 1 := Real.rpow_le_one hr.1 hr.2 hα_pos.le
+      have hsq_le : (r ^ α) ^ 2 ≤ r ^ α := by nlinarith
+      have hcoeff : 0 ≤ 2 / α ^ 2 := div_nonneg zero_le_two (sq_nonneg α)
+      have hlhs : ((2 / α) * r ^ α) ^ 2 / 2 = (2 / α ^ 2) * (r ^ α) ^ 2 := by ring
+      have hrhs : 0 ^ 2 / 2 + 2 / α * (r ^ α / α) = (2 / α ^ 2) * r ^ α := by ring
+      rw [hlhs, hrhs]
+      exact mul_le_mul_of_nonneg_left hsq_le hcoeff
+    · have hhalf : (1 / 2 : ℝ) ≤ t ^ α := by
+        rw [Real.rpow_def_of_pos ht.1]
+        have hmul : -Real.log t * α ≤ 1 / 2 := by
+          dsimp only [α]
+          rw [← div_eq_mul_inv, div_le_div_iff₀ hD_pos two_pos]
+          dsimp only [D]
+          linarith [le_max_right B 0]
+        have hlin : (1 / 2 : ℝ) ≤ Real.log t * α + 1 := by linarith
+        exact hlin.trans (Real.add_one_le_exp (Real.log t * α))
+      have hbound : D ≤ (2 / α) * t ^ α := by
+        have h2 : 0 ≤ 2 / α := div_nonneg zero_le_two hα_pos.le
+        have hstep : (2 / α) * (1 / 2) ≤ (2 / α) * t ^ α := mul_le_mul_of_nonneg_left hhalf h2
+        have heq : (2 / α) * (1 / 2) = D := by
+          dsimp only [α]; field_simp
+        linarith
+      have hB_lt : B < D := by dsimp only [D]; linarith [le_max_left B 0]
+      linarith
 
 /-- **Sharpness witness: dropping `g ≥ 0` in Brézis' lemma.**
 On `[0, 1]`, `c = 0`, `φ = 0`, and signed constant forcing `g = -1 ∈ L¹([0, 1])` satisfy

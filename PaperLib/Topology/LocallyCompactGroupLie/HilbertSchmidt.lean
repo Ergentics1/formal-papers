@@ -24,7 +24,7 @@ operators on Hilbert spaces, building directly on `TauCeti`'s Hilbert–Schmidt 
   basis-independence of finite Hilbert–Schmidt energy, square-summability of column norms,
   algebraic / adjoint / ideal closure, one-dimensional complex norm specialization, and
   nontrivial positive and negative witnesses on $\mathbb{C}$ and $\ell^2(\mathbb{N}, \mathbb{C})$.
-- `ContinuousLinearMap.hilbertSchmidtInner`,
+- `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`,
   `ContinuousLinearMap.hilbertSchmidtInner_eq_tsum`,
   `ContinuousLinearMap.four_mul_tsum_inner_apply`,
   `ContinuousLinearMap.four_mul_hilbertSchmidtInner`: the Hilbert–Schmidt inner product
@@ -46,11 +46,13 @@ operators on Hilbert spaces, building directly on `TauCeti`'s Hilbert–Schmidt 
 ## Source correspondence
 
 - `\label{sec:lcglie-plancherel}`: `ContinuousLinearMap.IsHilbertSchmidt`,
-  `ContinuousLinearMap.hilbertSchmidtInner`, `ContinuousLinearMap.HasSummableDiagonalTrace`,
+  `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`,
+  `ContinuousLinearMap.HasSummableDiagonalTrace`,
   `ContinuousLinearMap.operatorTrace`, `ContinuousLinearMap.nuclearENorm_adjoint_comp_le`
 - `\label{def:lcglie-hs-and-plancherel}`: `ContinuousLinearMap.IsHilbertSchmidt`,
   `ContinuousLinearMap.isHilbertSchmidt_iff_hilbertSchmidtEnergy_ne_top`,
-  `ContinuousLinearMap.hilbertSchmidtInner`, `ContinuousLinearMap.HasSummableDiagonalTrace`,
+  `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`,
+  `ContinuousLinearMap.HasSummableDiagonalTrace`,
   `ContinuousLinearMap.operatorTrace` (parts (a) and (b), reusing
   `ContinuousLinearMap.hilbertSchmidtEnergy`, `ContinuousLinearMap.hilbertSchmidtNorm`,
   `ContinuousLinearMap.singularValue`, and `ContinuousLinearMap.nuclearENorm` from `TauCeti`)
@@ -346,9 +348,15 @@ private lemma hasSum_ofReal_norm_sq_of_energy_ne_top {U : E →L[𝕜] F}
 
 end EnergyHelpers
 
+end ContinuousLinearMap
+
+namespace PaperLib.ContinuousLinearMap
+
+open _root_.ContinuousLinearMap
+
 section HilbertSchmidtInner
 
-variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
@@ -360,54 +368,38 @@ noncomputable def hilbertSchmidtInner (S T : E →L[𝕜] F) : 𝕜 :=
   ∑' i, ⟪S ((exists_hilbertBasis 𝕜 E).choose_spec.choose i),
     T ((exists_hilbertBasis 𝕜 E).choose_spec.choose i)⟫_𝕜
 
-/-- Definitional formula for `ContinuousLinearMap.hilbertSchmidtInner`. -/
+/-- Definitional formula for `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`. -/
 theorem hilbertSchmidtInner_def (S T : E →L[𝕜] F) :
-    S.hilbertSchmidtInner T =
+    hilbertSchmidtInner S T =
       ∑' i, ⟪S ((exists_hilbertBasis 𝕜 E).choose_spec.choose i),
         T ((exists_hilbertBasis 𝕜 E).choose_spec.choose i)⟫_𝕜 :=
   rfl
 
 @[simp]
 theorem hilbertSchmidtInner_zero_left (T : E →L[𝕜] F) :
-    (0 : E →L[𝕜] F).hilbertSchmidtInner T = 0 := by
+    hilbertSchmidtInner (0 : E →L[𝕜] F) T = 0 := by
   simp [hilbertSchmidtInner_def]
 
 @[simp]
 theorem hilbertSchmidtInner_zero_right (S : E →L[𝕜] F) :
-    S.hilbertSchmidtInner 0 = 0 := by
+    hilbertSchmidtInner S 0 = 0 := by
   simp [hilbertSchmidtInner_def]
-
-/-- Conjugate symmetry of the Hilbert–Schmidt inner product. -/
-theorem hilbertSchmidtInner_conj_symm (S T : E →L[𝕜] F) :
-    starRingEnd 𝕜 (T.hilbertSchmidtInner S) = S.hilbertSchmidtInner T := by
-  rw [hilbertSchmidtInner_def, hilbertSchmidtInner_def, ← RCLike.star_def, tsum_star]
-  simp_rw [RCLike.star_def, inner_conj_symm]
 
 @[simp]
 theorem hilbertSchmidtInner_smul_left (c : 𝕜) (S T : E →L[𝕜] F) :
-    (c • S).hilbertSchmidtInner T = starRingEnd 𝕜 c * S.hilbertSchmidtInner T := by
+    hilbertSchmidtInner (c • S) T = starRingEnd 𝕜 c * hilbertSchmidtInner S T := by
   simp_rw [hilbertSchmidtInner_def, smul_apply, inner_smul_left, tsum_mul_left]
 
 @[simp]
 theorem hilbertSchmidtInner_smul_right (c : 𝕜) (S T : E →L[𝕜] F) :
-    S.hilbertSchmidtInner (c • T) = c * S.hilbertSchmidtInner T := by
+    hilbertSchmidtInner S (c • T) = c * hilbertSchmidtInner S T := by
   simp_rw [hilbertSchmidtInner_def, smul_apply, inner_smul_right, tsum_mul_left]
-
-@[simp]
-theorem hilbertSchmidtInner_neg_left (S T : E →L[𝕜] F) :
-    (-S).hilbertSchmidtInner T = -S.hilbertSchmidtInner T := by
-  simpa using hilbertSchmidtInner_smul_left (-1 : 𝕜) S T
-
-@[simp]
-theorem hilbertSchmidtInner_neg_right (S T : E →L[𝕜] F) :
-    S.hilbertSchmidtInner (-T) = -S.hilbertSchmidtInner T := by
-  simpa using hilbertSchmidtInner_smul_right (-1 : 𝕜) S T
 
 /-- Additivity of the Hilbert–Schmidt inner product in its first argument. -/
 theorem hilbertSchmidtInner_add_left {S₁ S₂ T : E →L[𝕜] F}
     (hS₁ : S₁.IsHilbertSchmidt) (hS₂ : S₂.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    (S₁ + S₂).hilbertSchmidtInner T =
-      S₁.hilbertSchmidtInner T + S₂.hilbertSchmidtInner T := by
+    hilbertSchmidtInner (S₁ + S₂) T =
+      hilbertSchmidtInner S₁ T + hilbertSchmidtInner S₂ T := by
   rw [hilbertSchmidtInner_def, hilbertSchmidtInner_def, hilbertSchmidtInner_def]
   simp_rw [add_apply, inner_add_left]
   exact (summable_inner_of_energy_ne_top hS₁ hT).tsum_add
@@ -416,33 +408,17 @@ theorem hilbertSchmidtInner_add_left {S₁ S₂ T : E →L[𝕜] F}
 /-- Additivity of the Hilbert–Schmidt inner product in its second argument. -/
 theorem hilbertSchmidtInner_add_right {S T₁ T₂ : E →L[𝕜] F}
     (hS : S.IsHilbertSchmidt) (hT₁ : T₁.IsHilbertSchmidt) (hT₂ : T₂.IsHilbertSchmidt) :
-    S.hilbertSchmidtInner (T₁ + T₂) =
-      S.hilbertSchmidtInner T₁ + S.hilbertSchmidtInner T₂ := by
+    hilbertSchmidtInner S (T₁ + T₂) =
+      hilbertSchmidtInner S T₁ + hilbertSchmidtInner S T₂ := by
   rw [hilbertSchmidtInner_def, hilbertSchmidtInner_def, hilbertSchmidtInner_def]
   simp_rw [add_apply, inner_add_right]
   exact (summable_inner_of_energy_ne_top hS hT₁).tsum_add
     (summable_inner_of_energy_ne_top hS hT₂)
 
-/-- Subtraction in the first argument of the Hilbert–Schmidt inner product. -/
-theorem hilbertSchmidtInner_sub_left {S₁ S₂ T : E →L[𝕜] F}
-    (hS₁ : S₁.IsHilbertSchmidt) (hS₂ : S₂.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    (S₁ - S₂).hilbertSchmidtInner T =
-      S₁.hilbertSchmidtInner T - S₂.hilbertSchmidtInner T := by
-  rw [sub_eq_add_neg, hilbertSchmidtInner_add_left hS₁ hS₂.neg hT, hilbertSchmidtInner_neg_left,
-    sub_eq_add_neg]
-
-/-- Subtraction in the second argument of the Hilbert–Schmidt inner product. -/
-theorem hilbertSchmidtInner_sub_right {S T₁ T₂ : E →L[𝕜] F}
-    (hS : S.IsHilbertSchmidt) (hT₁ : T₁.IsHilbertSchmidt) (hT₂ : T₂.IsHilbertSchmidt) :
-    S.hilbertSchmidtInner (T₁ - T₂) =
-      S.hilbertSchmidtInner T₁ - S.hilbertSchmidtInner T₂ := by
-  rw [sub_eq_add_neg, hilbertSchmidtInner_add_right hS hT₁ hT₂.neg,
-    hilbertSchmidtInner_neg_right, sub_eq_add_neg]
-
 /-- The diagonal Hilbert–Schmidt inner product $\langle S, S \rangle_{\mathrm{HS}}$ equals the
 squared Hilbert–Schmidt norm $\|S\|_{\mathrm{HS}}^2$ coerced to $\mathbb{k}$. -/
 theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (S : E →L[𝕜] F) :
-    S.hilbertSchmidtInner S = (S.hilbertSchmidtNorm : 𝕜) ^ 2 := by
+    hilbertSchmidtInner S S = (S.hilbertSchmidtNorm : 𝕜) ^ 2 := by
   let b₀ := (exists_hilbertBasis 𝕜 E).choose_spec.choose
   rw [hilbertSchmidtInner_def, S.hilbertSchmidtNorm_eq_sqrt b₀]
   simp_rw [inner_self_eq_norm_sq_to_K]
@@ -454,6 +430,52 @@ theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (S : E →L[𝕜] F) :
     rw [tsum_eq_zero_of_not_summable hnsK, hS]
     simp
   · exact (hasSum_ofReal_norm_sq_of_energy_ne_top hS).tsum_eq
+
+end HilbertSchmidtInner
+
+end PaperLib.ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+open PaperLib.ContinuousLinearMap
+
+section HilbertSchmidtInner
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- Conjugate symmetry of the Hilbert–Schmidt inner product. -/
+theorem hilbertSchmidtInner_conj_symm (S T : E →L[𝕜] F) :
+    starRingEnd 𝕜 (hilbertSchmidtInner T S) = hilbertSchmidtInner S T := by
+  rw [hilbertSchmidtInner_def, hilbertSchmidtInner_def, ← RCLike.star_def, tsum_star]
+  simp_rw [RCLike.star_def, inner_conj_symm]
+
+@[simp]
+theorem hilbertSchmidtInner_neg_left (S T : E →L[𝕜] F) :
+    hilbertSchmidtInner (-S) T = -hilbertSchmidtInner S T := by
+  simpa using hilbertSchmidtInner_smul_left (-1 : 𝕜) S T
+
+@[simp]
+theorem hilbertSchmidtInner_neg_right (S T : E →L[𝕜] F) :
+    hilbertSchmidtInner S (-T) = -hilbertSchmidtInner S T := by
+  simpa using hilbertSchmidtInner_smul_right (-1 : 𝕜) S T
+
+/-- Subtraction in the first argument of the Hilbert–Schmidt inner product. -/
+theorem hilbertSchmidtInner_sub_left {S₁ S₂ T : E →L[𝕜] F}
+    (hS₁ : S₁.IsHilbertSchmidt) (hS₂ : S₂.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
+    hilbertSchmidtInner (S₁ - S₂) T =
+      hilbertSchmidtInner S₁ T - hilbertSchmidtInner S₂ T := by
+  rw [sub_eq_add_neg, hilbertSchmidtInner_add_left hS₁ hS₂.neg hT, hilbertSchmidtInner_neg_left,
+    sub_eq_add_neg]
+
+/-- Subtraction in the second argument of the Hilbert–Schmidt inner product. -/
+theorem hilbertSchmidtInner_sub_right {S T₁ T₂ : E →L[𝕜] F}
+    (hS : S.IsHilbertSchmidt) (hT₁ : T₁.IsHilbertSchmidt) (hT₂ : T₂.IsHilbertSchmidt) :
+    hilbertSchmidtInner S (T₁ - T₂) =
+      hilbertSchmidtInner S T₁ - hilbertSchmidtInner S T₂ := by
+  rw [sub_eq_add_neg, hilbertSchmidtInner_add_right hS hT₁ hT₂.neg,
+    hilbertSchmidtInner_neg_right, sub_eq_add_neg]
 
 /-- Absolute summability of the column inner products $i \mapsto \|\langle S b_i, T b_i \rangle\|$
 in every Hilbert basis $b$ of $E$ when $S$ and $T$ are Hilbert–Schmidt. -/
@@ -481,7 +503,7 @@ operators $S, T : E \to_L F$, $|\langle S, T \rangle_{\mathrm{HS}}| \le
 \|S\|_{\mathrm{HS}}\,\|T\|_{\mathrm{HS}}$. -/
 theorem norm_hilbertSchmidtInner_le {S T : E →L[𝕜] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    ‖S.hilbertSchmidtInner T‖ ≤ S.hilbertSchmidtNorm * T.hilbertSchmidtNorm := by
+    ‖hilbertSchmidtInner S T‖ ≤ S.hilbertSchmidtNorm * T.hilbertSchmidtNorm := by
   let b₀ := (exists_hilbertBasis 𝕜 E).choose_spec.choose
   rw [hilbertSchmidtInner_def]
   exact (norm_tsum_le_tsum_norm (hS.summable_norm_inner_apply hT b₀)).trans
@@ -521,7 +543,7 @@ $S, T : E \to_L F$, $\langle S, T \rangle_{\mathrm{HS}}$ agrees with
 $\sum_i \langle S b_i, T b_i \rangle$ in every Hilbert basis $b$ of $E$. -/
 theorem hilbertSchmidtInner_eq_tsum {S T : E →L[𝕜] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) (b : HilbertBasis ι 𝕜 E) :
-    S.hilbertSchmidtInner T = ∑' i, ⟪S (b i), T (b i)⟫_𝕜 := by
+    hilbertSchmidtInner S T = ∑' i, ⟪S (b i), T (b i)⟫_𝕜 := by
   rw [hilbertSchmidtInner_def,
     tsum_inner_apply_eq_polarized hS hT (exists_hilbertBasis 𝕜 E).choose_spec.choose,
     tsum_inner_apply_eq_polarized hS hT b]
@@ -587,7 +609,7 @@ $4 \langle S, T \rangle_{\mathrm{HS}}$ equals the complex polarization combinati
 $\|T \pm S\|_{\mathrm{HS}}^2$ and $\|T \pm i S\|_{\mathrm{HS}}^2$. -/
 theorem four_mul_hilbertSchmidtInner {S T : E →L[ℂ] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    4 * S.hilbertSchmidtInner T =
+    4 * hilbertSchmidtInner S T =
       ((T + S).hilbertSchmidtNorm : ℂ) ^ 2 - ((T - S).hilbertSchmidtNorm : ℂ) ^ 2 -
         Complex.I * ((T - Complex.I • S).hilbertSchmidtNorm : ℂ) ^ 2 +
         Complex.I * ((T + Complex.I • S).hilbertSchmidtNorm : ℂ) ^ 2 := by
@@ -598,7 +620,7 @@ omit [CompleteSpace E] in
 /-- On $\mathbb{C}$, the Hilbert–Schmidt inner product of $S, T : \mathbb{C} \to_L \mathbb{C}$
 equals $\langle S(1), T(1) \rangle$. -/
 theorem hilbertSchmidtInner_complex_eq (S T : ℂ →L[ℂ] ℂ) :
-    S.hilbertSchmidtInner T = ⟪S 1, T 1⟫_ℂ := by
+    hilbertSchmidtInner S T = ⟪S 1, T 1⟫_ℂ := by
   rw [hilbertSchmidtInner_eq_tsum (isHilbertSchmidt_complex S) (isHilbertSchmidt_complex T)
     unitHilbertBasisComplex, tsum_fintype]
   simp [unitHilbertBasisComplex_apply]
@@ -909,14 +931,14 @@ $\sum_i \langle b_i, S^\dagger T b_i \rangle$ equals $\langle S, T \rangle_{\mat
 theorem tsum_inner_adjoint_comp_eq_hilbertSchmidtInner {S T : H →L[𝕜] H}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) (b : HilbertBasis ι 𝕜 H) :
     (∑' i, ⟪b i, (ContinuousLinearMap.adjoint S ∘L T) (b i)⟫_𝕜) =
-      S.hilbertSchmidtInner T := by
+      hilbertSchmidtInner S T := by
   simp_rw [comp_apply, adjoint_inner_right]
   exact (hilbertSchmidtInner_eq_tsum hS hT b).symm
 
 /-- **Canonical trace of $S^\dagger T$.** The canonical operator trace of $S^\dagger T$ equals
 $\langle S, T \rangle_{\mathrm{HS}}$. -/
 theorem operatorTrace_adjoint_comp (S T : H →L[𝕜] H) :
-    (ContinuousLinearMap.adjoint S ∘L T).operatorTrace = S.hilbertSchmidtInner T := by
+    (ContinuousLinearMap.adjoint S ∘L T).operatorTrace = hilbertSchmidtInner S T := by
   simp only [operatorTrace_def, comp_apply, adjoint_inner_right, hilbertSchmidtInner_def]
 
 /-- A finite sum of trace-class products $\sum_{r \in s} S_r^\dagger T_r$ of Hilbert–Schmidt
@@ -944,7 +966,7 @@ theorem tsum_inner_sum_adjoint_comp {s : Finset α} {S T : α → H →L[𝕜] H
     (hS : ∀ r ∈ s, (S r).IsHilbertSchmidt) (hT : ∀ r ∈ s, (T r).IsHilbertSchmidt)
     (b : HilbertBasis ι 𝕜 H) :
     (∑' i, ⟪b i, (∑ r ∈ s, ContinuousLinearMap.adjoint (S r) ∘L T r) (b i)⟫_𝕜) =
-      ∑ r ∈ s, (S r).hilbertSchmidtInner (T r) := by
+      ∑ r ∈ s, hilbertSchmidtInner (S r) (T r) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -967,14 +989,14 @@ Hilbert–Schmidt products equals $\sum_{r \in s} \langle S_r, T_r \rangle_{\mat
 theorem operatorTrace_sum_adjoint_comp {s : Finset α} {S T : α → H →L[𝕜] H}
     (hS : ∀ r ∈ s, (S r).IsHilbertSchmidt) (hT : ∀ r ∈ s, (T r).IsHilbertSchmidt) :
     (∑ r ∈ s, ContinuousLinearMap.adjoint (S r) ∘L T r).operatorTrace =
-      ∑ r ∈ s, (S r).hilbertSchmidtInner (T r) :=
+      ∑ r ∈ s, hilbertSchmidtInner (S r) (T r) :=
   tsum_inner_sum_adjoint_comp hS hT (exists_hilbertBasis 𝕜 H).choose_spec.choose
 
 /-- On $\mathbb{C}$, the canonical operator trace of $A : \mathbb{C} \to_L \mathbb{C}$ equals
 $A(1)$. -/
 theorem operatorTrace_complex_eq_apply_one (A : ℂ →L[ℂ] ℂ) :
     A.operatorTrace = A 1 := by
-  have hid : A.operatorTrace = (ContinuousLinearMap.id ℂ ℂ).hilbertSchmidtInner A := rfl
+  have hid : A.operatorTrace = hilbertSchmidtInner (ContinuousLinearMap.id ℂ ℂ) A := rfl
   rw [hid, hilbertSchmidtInner_complex_eq]
   simp
 

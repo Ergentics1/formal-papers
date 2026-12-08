@@ -1143,6 +1143,13 @@ def toTwoValuedState (f : TwoValuedHom V) :
   { toFun := fun x ↦ if f x then 1 else 0
     apply_eq_zero_or_one' := fun x ↦ by cases f x <;> simp
     map_top' := by simp [f.map_top]
+    monotone' := fun x y hxy ↦ by
+      have h := f.map_mono hxy
+      cases hx : f x <;> cases hy : f y <;> rw [hx, hy] at h
+      · simp [hx, hy]
+      · simp [hx, hy]
+      · exact absurd h (by decide)
+      · simp [hx, hy]
     map_orthogonal_isLUB' := fun {x y z} hxy hz ↦ by
       have horth := toOrthomodularPoset_orthogonal_iff.mp hxy
       have hdisj := f.map_orthogonal horth

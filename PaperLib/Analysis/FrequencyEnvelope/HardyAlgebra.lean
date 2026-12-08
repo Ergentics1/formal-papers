@@ -318,7 +318,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   set hs0 := nonneg_of_finrank_lt_two_mul hs
   have hEq : toZeroAtInftyCLM hs (mulCLM hs u v) =
       toZeroAtInftyCLM hs u * toZeroAtInftyCLM hs v := by
-    rw [toZeroAtInftyCLM_eq_iff hs hs0]
+    rw [toZeroAtInftyCLM_eq_iff hs]
     filter_upwards [coeFn_toLp_inclusion_mulCLM hs hs0 u v,
       inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 u,
       inclusion_toLp_ae_eq_toZeroAtInftyCLM hs hs0 v] with y h₁ h₂ h₃

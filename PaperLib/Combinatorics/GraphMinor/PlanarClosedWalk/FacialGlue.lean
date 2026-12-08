@@ -3,13 +3,13 @@ module
 public import PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk.EdgeInsert
 
 /-!
-# Gluing Two Finite Planar Maps Along Induced Facial Paths
+# Gluing Two Finite Maps Along Induced Facial Paths
 
-Given two finite genus-0 planar maps `(M₁, R₁)` and `(M₂, R₂)` and two induced facial paths
-`p₁ : Fin (m + 1) → U₁` (traversed forward by `R₁.facePerm`) and `p₂ : Fin (m + 1) → U₂`
+Given two finite graphs with rotation schemes `(M₁, R₁)` and `(M₂, R₂)` and two induced facial
+paths `p₁ : Fin (m + 1) → U₁` (traversed forward by `R₁.facePerm`) and `p₂ : Fin (m + 1) → U₂`
 (traversed backward by `R₂.facePerm`) with `m ≥ 1`, this module constructs the glued graph
-`glueGraph M₁ M₂ p₁ p₂` on `GlueV U₁ p₂ := U₁ ⊕ {u : U₂ // u ∉ Set.range p₂}` and its genus-0
-planar rotation scheme `glueRot`.
+`glueGraph M₁ M₂ p₁ p₂` on `GlueV U₁ p₂ := U₁ ⊕ {u : U₂ // u ∉ Set.range p₂}` and its glued
+rotation scheme `glueRot`.
 
 The key design trick is to define the glued face permutation `glueFacePermAux` directly on the
 disjoint union of kept darts `GlueExtDart₁ ⊕ GlueExtDart₂` (deleting the `m` forward path darts of
@@ -21,11 +21,10 @@ degree-1 endpoints) uniformly without case splits.
 
 * `SimpleGraph.GlueV`, `SimpleGraph.glueInl`, `SimpleGraph.glueInr`, `SimpleGraph.glueGraph`:
   vertex type, canonical embeddings, and glued simple graph.
-* `SimpleGraph.glueRot` and `SimpleGraph.glueRot_isPlanarMap`: genus-0 planar rotation scheme on
-  `glueGraph`.
+* `SimpleGraph.glueRot`: glued rotation scheme on `glueGraph`.
 * `SimpleGraph.glueRot_rot_inl_of_notMem`, `SimpleGraph.glueRot_rot_inr_of_notMem`,
-  `SimpleGraph.glueRot_rot_path_interior_*`: exact rotation formulas at non-path and interior
-  path vertices.
+  `SimpleGraph.glueRot_rot_path_interior`: exact rotation formulas at non-path and interior path
+  vertices.
 * `SimpleGraph.glueRot_facePerm_inl_of_snd_notMem`,
   `SimpleGraph.glueRot_facePerm_inr_of_snd_notMem`: exact preservation of `facePerm` on all darts
   whose head lies outside the glued path.

@@ -187,15 +187,16 @@ private lemma degree_compl_cast (v : V) :
   rw [G.degree_compl, Nat.cast_sub hle, Nat.cast_sub hpos, Nat.cast_one]
 
 private lemma edgeWeightSum_add_edgeWeightSum_compl (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
-    G.edgeWeightSum w hw + Gᶜ.edgeWeightSum w hw = (⊤ : SimpleGraph V).edgeWeightSum w hw := by
+    G.symEdgeWeightSum w hw + Gᶜ.symEdgeWeightSum w hw =
+      (⊤ : SimpleGraph V).symEdgeWeightSum w hw := by
   rw [edgeWeightSum_def, edgeWeightSum_def, edgeWeightSum_def,
     ← Finset.sum_union G.disjoint_edgeFinset_compl, G.edgeFinset_union_compl]
 
 private lemma two_mul_edgeWeightSum_top (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
-    2 * (⊤ : SimpleGraph V).edgeWeightSum w hw =
+    2 * (⊤ : SimpleGraph V).symEdgeWeightSum w hw =
       (∑ u : V, ∑ v : V, w u v) - ∑ u : V, w u u := by
   have hdart : ∑ d : (⊤ : SimpleGraph V).Dart, w d.fst d.snd =
-      2 * (⊤ : SimpleGraph V).edgeWeightSum w hw := by
+      2 * (⊤ : SimpleGraph V).symEdgeWeightSum w hw := by
     rw [edgeWeightSum_def, ← Finset.sum_fiberwise_of_maps_to (g := Dart.edge)
       (t := (⊤ : SimpleGraph V).edgeFinset)
       (fun d _ ↦ (⊤ : SimpleGraph V).mem_edgeFinset.mpr d.edge_mem), Finset.mul_sum]
@@ -285,7 +286,7 @@ theorem secondZagrebIndex_compl :
         ((Fintype.card V : ℝ) - 3 / 2) * G.firstZagrebIndex - G.secondZagrebIndex := by
   have hsum_deg : ∑ u : V, (G.degree u : ℝ) = 2 * (#G.edgeFinset : ℝ) := by
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  have htop_add : (⊤ : SimpleGraph V).edgeWeightSum
+  have htop_add : (⊤ : SimpleGraph V).symEdgeWeightSum
       (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ)) (fun _ _ ↦ add_comm _ _) =
       2 * (#G.edgeFinset : ℝ) * ((Fintype.card V : ℝ) - 1) := by
     rw [(⊤ : SimpleGraph V).edgeWeightSum_add_eq_sum_degree_mul (fun u ↦ (G.degree u : ℝ))]
@@ -295,16 +296,16 @@ theorem secondZagrebIndex_compl :
       rw [complete_graph_degree u, Nat.cast_sub hpos, Nat.cast_one]
     simp_rw [hterm, ← Finset.mul_sum, hsum_deg]
     ring
-  have hcompl_add : Gᶜ.edgeWeightSum (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ))
+  have hcompl_add : Gᶜ.symEdgeWeightSum (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ))
       (fun _ _ ↦ add_comm _ _) =
       2 * (#G.edgeFinset : ℝ) * ((Fintype.card V : ℝ) - 1) - G.firstZagrebIndex := by
     have h := G.edgeWeightSum_add_edgeWeightSum_compl
       (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ)) (fun _ _ ↦ add_comm _ _)
-    have hG1 : G.edgeWeightSum (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ))
+    have hG1 : G.symEdgeWeightSum (fun u v ↦ (G.degree u : ℝ) + (G.degree v : ℝ))
         (fun _ _ ↦ add_comm _ _) = G.firstZagrebIndex := rfl
     rw [htop_add, hG1] at h
     linarith
-  have htop_mul : (⊤ : SimpleGraph V).edgeWeightSum
+  have htop_mul : (⊤ : SimpleGraph V).symEdgeWeightSum
       (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ)) (fun _ _ ↦ mul_comm _ _) =
       2 * (#G.edgeFinset : ℝ) ^ 2 - G.firstZagrebIndex / 2 := by
     have h2 := two_mul_edgeWeightSum_top
@@ -317,16 +318,16 @@ theorem secondZagrebIndex_compl :
       rw [← Finset.sum_mul_sum, hsum_deg]
       ring
     linarith
-  have hcompl_mul : Gᶜ.edgeWeightSum (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ))
+  have hcompl_mul : Gᶜ.symEdgeWeightSum (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ))
       (fun _ _ ↦ mul_comm _ _) =
       2 * (#G.edgeFinset : ℝ) ^ 2 - G.firstZagrebIndex / 2 - G.secondZagrebIndex := by
     have h := G.edgeWeightSum_add_edgeWeightSum_compl
       (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ)) (fun _ _ ↦ mul_comm _ _)
-    have hG2 : G.edgeWeightSum (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ))
+    have hG2 : G.symEdgeWeightSum (fun u v ↦ (G.degree u : ℝ) * (G.degree v : ℝ))
         (fun _ _ ↦ mul_comm _ _) = G.secondZagrebIndex := rfl
     rw [htop_mul, hG2] at h
     linarith
-  have hcongr : Gᶜ.secondZagrebIndex = Gᶜ.edgeWeightSum
+  have hcongr : Gᶜ.secondZagrebIndex = Gᶜ.symEdgeWeightSum
       (fun u v ↦ ((Fintype.card V : ℝ) - 1) ^ 2 +
         (-((Fintype.card V : ℝ) - 1)) * ((G.degree u : ℝ) + (G.degree v : ℝ)) +
         (G.degree u : ℝ) * (G.degree v : ℝ))
@@ -521,7 +522,7 @@ private lemma secondZagrebIndex_eq_of_degree_add [Fintype V] [DecidableEq V]
     H.secondZagrebIndex = (#H.edgeFinset : ℝ) * (d : ℝ) ^ 2 +
       (d : ℝ) * (2 * ((d : ℝ) + c) * c) + (if H.Adj u v then c ^ 2 else 0) := by
   let δ : V → ℝ := fun x ↦ if x = u ∨ x = v then c else 0
-  have hcongr : H.secondZagrebIndex = H.edgeWeightSum
+  have hcongr : H.secondZagrebIndex = H.symEdgeWeightSum
       (fun x y ↦ (d : ℝ) ^ 2 + (d : ℝ) * (δ x + δ y) + δ x * δ y)
       (fun x y ↦ by rw [add_comm (δ x), mul_comm (δ x)]) := by
     rw [secondZagrebIndex_def, edgeDegreeSum_def]
@@ -529,7 +530,7 @@ private lemma secondZagrebIndex_eq_of_degree_add [Fintype V] [DecidableEq V]
     rw [hdeg x, hdeg y]
     change ((d : ℝ) + δ x) * ((d : ℝ) + δ y) = (d : ℝ) ^ 2 + (d : ℝ) * (δ x + δ y) + δ x * δ y
     ring
-  have hlinear : H.edgeWeightSum (fun x y ↦ δ x + δ y) (fun _ _ ↦ add_comm _ _) =
+  have hlinear : H.symEdgeWeightSum (fun x y ↦ δ x + δ y) (fun _ _ ↦ add_comm _ _) =
       2 * ((d : ℝ) + c) * c := by
     rw [H.edgeWeightSum_add_eq_sum_degree_mul δ]
     have hsum : ∑ x : V, (H.degree x : ℝ) * δ x =
@@ -545,7 +546,7 @@ private lemma secondZagrebIndex_eq_of_degree_add [Fintype V] [DecidableEq V]
     rw [hsum, hdeg u, hdeg v]
     simp only [δ, true_or, or_true, ↓reduceIte]
     ring
-  have hquad : H.edgeWeightSum (fun x y ↦ δ x * δ y) (fun _ _ ↦ mul_comm _ _) =
+  have hquad : H.symEdgeWeightSum (fun x y ↦ δ x * δ y) (fun _ _ ↦ mul_comm _ _) =
       if H.Adj u v then c ^ 2 else 0 := by
     rw [edgeWeightSum_def]
     have hterm : ∀ e ∈ H.edgeFinset,

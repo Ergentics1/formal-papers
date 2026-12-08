@@ -24,8 +24,8 @@ This module develops the core multilinear and spectral calculus of third-order t
 3. **Periodic circulant differences, mode-`t` gradients, and Helmholtz variational inversion**:
    `circDiffMatrix`, `modeGrad`, `modeGradTranspose`, adjointness, coercivity of
    `id + modeGradTranspose t ∘ modeGrad t` (`frobInner_helmholtz_self`), linear bijectivity
-   (`helmholtzLinearEquiv`), and unique global quadratic variational optimality
-   (`helmholtz_variational_optimality`).
+   (`helmholtzLinearEquiv`), and quadratic variational optimality
+   (`helmholtz_variational_optimality`, `helmholtz_variational_optimality_le`).
 4. **Mode-3 DFT, circular t-product, real t-SVD, and mode-3 LTNN**:
    `dftMatrix`, `ofRealTensor`, `mode3DFT`, `mode3IDFT`, circular tube convolution `tProd`,
    `tTranspose`, `tEye`, `IsOrthogonalTensor`, `IsFDiagonal`, `RealTSVD`, and the mode-3
@@ -47,7 +47,8 @@ This module develops the core multilinear and spectral calculus of third-order t
 - `TubalTensor.circDiffMatrix`, `TubalTensor.modeGrad`, `TubalTensor.modeGradTranspose`,
   `TubalTensor.frobInner_modeGrad_left`, `TubalTensor.frobInner_helmholtz_self`,
   `TubalTensor.helmholtzLinearMap`, `TubalTensor.helmholtzLinearEquiv`,
-  `TubalTensor.helmholtz_variational_optimality`.
+  `TubalTensor.helmholtz_variational_optimality`,
+  `TubalTensor.helmholtz_variational_optimality_le`.
 - `TubalTensor.dftMatrix`, `TubalTensor.ofRealTensor`, `TubalTensor.mode3DFT`,
   `TubalTensor.mode3IDFT`, `TubalTensor.tProd`, `TubalTensor.tTranspose`, `TubalTensor.tEye`,
   `TubalTensor.IsOrthogonalTensor`, `TubalTensor.IsFDiagonal`, `TubalTensor.RealTSVD`,
@@ -569,9 +570,12 @@ noncomputable def helmholtzLinearEquiv (t : Fin 3) (I₁ I₂ I₃ : ℕ) :
       hj0 k (Finset.mem_univ k)
     exact sub_eq_zero.1 (sq_eq_zero_iff.1 hk0)
 
-/-- **Exact quadratic variational optimality of Helmholtz inversion**: for `μ > 0`,
+/-- **Exact quadratic variational identity of Helmholtz inversion**: for `μ > 0`
+(kept for variational positivity; the algebraic identity itself holds for all `μ : ℝ`),
 `G* = (helmholtzLinearEquiv t I₁ I₂ I₃).symm (A + modeGradTranspose t B)` satisfies
-`J(G) - J(G*) = μ * (‖G - G*‖_F^2 + ‖∇_t(G - G*)‖_F^2) ≥ μ * ‖G - G*‖_F^2`. -/
+`J(G) = J(G*) + μ * (‖G - G*‖_F^2 + ‖∇_t(G - G*)‖_F^2)`.
+See `helmholtz_variational_optimality_le` for the resulting lower bound
+`J(G*) + μ * ‖G - G*‖_F^2 ≤ J(G)`. -/
 theorem helmholtz_variational_optimality {μ : ℝ} (hμ : 0 < μ) (t : Fin 3)
     (A B G : Tensor3 ℝ I₁ I₂ I₃) :
     let G_opt := (helmholtzLinearEquiv t I₁ I₂ I₃).symm (A + modeGradTranspose t B)
@@ -643,6 +647,21 @@ theorem helmholtz_variational_optimality {μ : ℝ} (hμ : 0 < μ) (t : Fin 3)
           2 * μ * (frobInner (G_opt - A) H - frobInner (B - modeGrad t G_opt) (modeGrad t H)) := by
           ring
     _ = _ := by rw [horth]; ring
+
+/-- **Quadratic variational lower bound of Helmholtz inversion**: for `μ > 0`,
+`G* = (helmholtzLinearEquiv t I₁ I₂ I₃).symm (A + modeGradTranspose t B)` satisfies
+`J(G*) + μ * ‖G - G*‖_F^2 ≤ J(G)` for every `G : Tensor3 ℝ I₁ I₂ I₃`. -/
+theorem helmholtz_variational_optimality_le {μ : ℝ} (hμ : 0 < μ) (t : Fin 3)
+    (A B G : Tensor3 ℝ I₁ I₂ I₃) :
+    let G_opt := (helmholtzLinearEquiv t I₁ I₂ I₃).symm (A + modeGradTranspose t B)
+    μ * frobNorm (G_opt - A) ^ 2 + μ * frobNorm (B - modeGrad t G_opt) ^ 2 +
+        μ * frobNorm (G - G_opt) ^ 2 ≤
+      μ * frobNorm (G - A) ^ 2 + μ * frobNorm (B - modeGrad t G) ^ 2 := by
+  intro G_opt
+  rw [helmholtz_variational_optimality hμ t A B G]
+  have hgrad : 0 ≤ μ * frobNorm (modeGrad t (G - G_opt)) ^ 2 :=
+    mul_nonneg hμ.le (sq_nonneg _)
+  linarith
 
 end Helmholtz
 
@@ -720,6 +739,10 @@ structure RealTSVD (I₁ I₂ I₃ : ℕ) [NeZero I₃] (X : Tensor3 ℝ I₁ I�
     0 ≤ (frontalSlice (mode3DFT (ofRealTensor S)) k
       ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
       ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩).re
+  fourier_diag_im : ∀ (j : Fin (min I₁ I₂)) (k : Fin I₃),
+    (frontalSlice (mode3DFT (ofRealTensor S)) k
+      ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
+      ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩).im = 0
 
 /-- Mode-3 logarithmic tensor nuclear norm
 `‖X‖_{LTNN, ε} = (1 / I₃) ∑_{k < I₃} ∑_{j < min(I₁, I₂)} log(σ_j(X̄(:, :, k)) + ε)`. -/
@@ -746,7 +769,7 @@ theorem ltnnNorm_zero {ε : ℝ} {I₁ I₂ I₃ : ℕ} (hI₃ : 0 < I₃) :
   push_cast
   field_simp [hI₃_ne]
 
-/-- **Strict global lower bound at `0`**: for `0 < ε` and `0 < I₃`,
+/-- **Global lower bound at `0`**: for `0 < ε` and `0 < I₃`,
 `ltnnNorm ε 0 ≤ ltnnNorm ε X` for every `X : Tensor3 ℝ I₁ I₂ I₃`. -/
 theorem ltnnNorm_zero_le {ε : ℝ} (hε : 0 < ε) {I₁ I₂ I₃ : ℕ} (hI₃ : 0 < I₃)
     (X : Tensor3 ℝ I₁ I₂ I₃) :

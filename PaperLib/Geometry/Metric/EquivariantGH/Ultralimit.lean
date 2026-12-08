@@ -1,7 +1,9 @@
 module
 
+public import PaperLib.Geometry.Metric.CatZeroIsometry
 public import PaperLib.Geometry.Metric.GeodesicConvexHull
 public import PaperLib.Order.Filter.BoundedUltralimit
+public import PaperLib.Topology.MetricSpace.BoundedLipschitz
 public import TauCeti.Topology.MetricSpace.Isometry.Group
 
 import TauCeti.Topology.MetricSpace.Length.Lipschitz
@@ -9,19 +11,17 @@ import TauCeti.Topology.MetricSpace.Length.Lipschitz
 /-!
 # Pointed Metric Ultralimits and Geometric Permanence
 
-This module develops the canonical isometric continuous action of `X ≃ᵢ X`, uniform
-$D_0$-cocompactness, pointed metric ultralimits $(X_\omega, d_\omega, x_\omega)$ along arbitrary and
-free ultrafilters, completeness along free ultrafilters on $\mathbb{N}$, and geometric permanence of
-length-to-geodesic, geodesic, $\mathrm{CAT}(0)$, and geodesic ray extension structures.
+This module develops closedness of orbits and compactness of orbit-return subsets under the
+canonical isometric continuous action of `X ≃ᵢ X`, uniform $D_0$-cocompactness, pointed metric
+ultralimits $(X_\omega, d_\omega, x_\omega)$ along arbitrary and free ultrafilters, completeness
+along free ultrafilters on $\mathbb{N}$, and geometric permanence of length-to-geodesic, geodesic,
+$\mathrm{CAT}(0)$, and geodesic ray extension structures.
 
 ## Main declarations
 
-* `IsometryEquiv.instMulAction`, `IsometryEquiv.instIsIsometricSMul`,
-  `IsometryEquiv.instContinuousSMul`, `IsometryEquiv.conjMulEquiv`,
-  `IsometryEquiv.isCompact_closedBall_smul_of_isClosed`,
-  `IsometryEquiv.isClosed_orbit_of_isClosed`: canonical isometric continuous action of `X ≃ᵢ X` on
-  `X`, conjugation group isomorphism, compactness of closed orbit-return subsets, and closedness of
-  orbits of closed subgroups on proper metric spaces.
+* `IsometryEquiv.subgroup_smul_def`, `IsometryEquiv.isCompact_closedBall_smul_of_isClosed`,
+  `IsometryEquiv.isClosed_orbit_of_isClosed`: subgroup action unfolding, compactness of closed
+  orbit-return subsets, and closedness of orbits of closed subgroups on proper metric spaces.
 * `MulAction.IsCocompactWith`, `MulAction.isCocompactWith_def`, `MulAction.isCocompactWith_iff`,
   `MulAction.IsCocompactWith.compactSpace_orbitRelQuotient`: uniform $D_0$-cocompactness predicate
   $\forall x\, y,\, \exists g,\, d(g \cdot x, y) \le D_0$ and compactness of the orbit quotient.
@@ -52,59 +52,12 @@ section EMetricAction
 
 variable {X : Type*} [PseudoEMetricSpace X]
 
-/-- Canonical scalar action of `X ≃ᵢ X` on `X` by isometric evaluation `g • x = g x`. -/
-instance instMulAction : MulAction (X ≃ᵢ X) X where
-  smul g x := g x
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-
-@[simp, grind =]
-theorem smul_def (g : X ≃ᵢ X) (x : X) : g • x = g x :=
-  rfl
-
-/-- Evaluation of `X ≃ᵢ X` on `X` is an isometric scalar action. -/
-instance instIsIsometricSMul : IsIsometricSMul (X ≃ᵢ X) X where
-  isometry_smul g := g.isometry
-
-/-- Evaluation of `X ≃ᵢ X` on `X` is faithful. -/
-instance instFaithfulSMul : FaithfulSMul (X ≃ᵢ X) X where
-  eq_of_smul_eq_smul h := IsometryEquiv.ext h
-
 @[simp, grind =]
 theorem subgroup_smul_def {Γ : Subgroup (X ≃ᵢ X)} (g : Γ) (x : X) :
     g • x = (g : X ≃ᵢ X) x :=
   rfl
 
 end EMetricAction
-
-section PseudoMetricAction
-
-variable {X : Type*} [PseudoMetricSpace X]
-
-/-- Evaluation of `X ≃ᵢ X` on `X` is jointly continuous for the compact-open topology. -/
-instance instContinuousSMul : ContinuousSMul (X ≃ᵢ X) X where
-  continuous_smul := ContinuousEval.continuous_eval
-
-/-- Conjugating `g : X ≃ᵢ X` by `F : X ≃ᵢ Y` defines a group isomorphism `(X ≃ᵢ X) ≃* (Y ≃ᵢ Y)`. -/
-def conjMulEquiv {Y : Type*} [PseudoMetricSpace Y] (F : X ≃ᵢ Y) : (X ≃ᵢ X) ≃* (Y ≃ᵢ Y) where
-  toFun g := (F.symm.trans g).trans F
-  invFun h := (F.trans h).trans F.symm
-  left_inv g := by ext x; simp
-  right_inv h := by ext y; simp
-  map_mul' g₁ g₂ := by ext y; simp [mul_apply]
-
-@[simp, grind =]
-theorem conjMulEquiv_apply {Y : Type*} [PseudoMetricSpace Y] (F : X ≃ᵢ Y) (g : X ≃ᵢ X) (y : Y) :
-    conjMulEquiv F g y = F (g (F.symm y)) :=
-  rfl
-
-@[simp, grind =]
-theorem conjMulEquiv_symm {Y : Type*} [PseudoMetricSpace Y] (F : X ≃ᵢ Y) :
-    (conjMulEquiv F).symm = conjMulEquiv F.symm := by
-  ext h x
-  rfl
-
-end PseudoMetricAction
 
 section ProperClosedSubgroup
 

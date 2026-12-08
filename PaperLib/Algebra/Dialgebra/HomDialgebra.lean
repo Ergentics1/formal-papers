@@ -20,8 +20,9 @@ equivalences, automorphism groups, structure transport, and concrete product rea
 - `IsHomDialgebra`, `HomDialgebra`, `HomDialgebra.IsMultiplicative`: Hom-associative dialgebras,
   multiplicativity of $\alpha$, and power preservation $\alpha^k$.
 - `Dialgebra.toHomDialgebra`, `Dialgebra.yauTwist`, `HomDialgebra.IsUntwist`,
-  `HomDialgebra.IsHomBarUnit`, `HomDialgebra.IsStrictBarUnit`: untwisted embedding, Yau's twist,
-  untwisting relation, and Hom/strict bar-units.
+  `Dialgebra.isUntwist_yauTwist`, `HomDialgebra.untwist`, `HomDialgebra.yauTwist_untwist`,
+  `HomDialgebra.untwist_yauTwist`, `HomDialgebra.IsHomBarUnit`, `HomDialgebra.IsStrictBarUnit`:
+  untwisted embedding, Yau's twist, untwisting relation and bridge, and Hom/strict bar-units.
 - `IsHomDialgebraHom`, `HomDialgebraHom`, `HomDialgebraEquiv`, `HomDialgebra.Aut`: Hom-dialgebra
   morphisms, linear equivalences, and automorphism group structure.
 - `HomDialgebra.transport`, `HomDialgebra.transportEquiv`, `HomDialgebraEquiv.conjTransport`,
@@ -520,20 +521,21 @@ theorem IsMultiplicative.pow_rightMul {H : HomDialgebra R A} (hH : H.IsMultiplic
   | zero => simp
   | succ k ih => rw [Module.End.iterate_succ', LinearMap.comp_apply, ih, hH.2]; rfl
 
-/-- Untwisting relation $D = \alpha \circ H$ recovering dialgebra products from $H$. -/
+/-- Untwisting relation $H = \alpha \circ D$: the Hom-dialgebra products of $H$ arise from the
+associative dialgebra $D$ by composing with $\alpha = H.\mathrm{homMap}$. -/
 def IsUntwist (H : HomDialgebra R A) (D : Dialgebra R A) : Prop :=
-  (∀ x y : A, D.leftMul x y = H.homMap (H.leftMul x y)) ∧
-    ∀ x y : A, D.rightMul x y = H.homMap (H.rightMul x y)
+  (∀ x y : A, H.leftMul x y = H.homMap (D.leftMul x y)) ∧
+    ∀ x y : A, H.rightMul x y = H.homMap (D.rightMul x y)
 
 theorem isUntwist_def (H : HomDialgebra R A) (D : Dialgebra R A) :
     H.IsUntwist D =
-      ((∀ x y : A, D.leftMul x y = H.homMap (H.leftMul x y)) ∧
-        ∀ x y : A, D.rightMul x y = H.homMap (H.rightMul x y)) := rfl
+      ((∀ x y : A, H.leftMul x y = H.homMap (D.leftMul x y)) ∧
+        ∀ x y : A, H.rightMul x y = H.homMap (D.rightMul x y)) := rfl
 
 @[simp, grind =] lemma isUntwist_iff {H : HomDialgebra R A} {D : Dialgebra R A} :
     H.IsUntwist D ↔
-      (∀ x y : A, D.leftMul x y = H.homMap (H.leftMul x y)) ∧
-        ∀ x y : A, D.rightMul x y = H.homMap (H.rightMul x y) := Iff.rfl
+      (∀ x y : A, H.leftMul x y = H.homMap (D.leftMul x y)) ∧
+        ∀ x y : A, H.rightMul x y = H.homMap (D.rightMul x y) := Iff.rfl
 
 /-- An element $e \in A$ is a Hom-bar-unit of $H$ if $x \dashv e = \alpha(x) = e \vdash x$. -/
 def IsHomBarUnit (H : HomDialgebra R A) (e : A) : Prop :=
@@ -562,6 +564,36 @@ theorem isStrictBarUnit_def (H : HomDialgebra R A) (e : A) :
 theorem IsStrictBarUnit.isHomBarUnit {H : HomDialgebra R A} {e : A}
     (he : H.IsStrictBarUnit e) : H.IsHomBarUnit e :=
   fun x ↦ ⟨(he x).1.trans (he x).2.2.symm, (he x).2.1.trans (he x).2.2.symm⟩
+
+/-- If $D$ is an untwist of $H$, then every bar-unit of $D$ is a Hom-bar-unit of $H$. -/
+theorem IsUntwist.isHomBarUnit {H : HomDialgebra R A} {D : Dialgebra R A} {e : A}
+    (h : H.IsUntwist D) (he : D.IsBarUnit e) : H.IsHomBarUnit e :=
+  fun x ↦ ⟨by rw [h.1, (he x).1], by rw [h.2, (he x).2]⟩
+
+/-- When $H.\mathrm{homMap}$ is injective and $D$ is an untwist of $H$, bar-units of $D$ coincide
+with Hom-bar-units of $H$. -/
+theorem IsUntwist.isBarUnit_iff_of_injective {H : HomDialgebra R A} {D : Dialgebra R A} {e : A}
+    (h : H.IsUntwist D) (hinj : Function.Injective H.homMap) :
+    D.IsBarUnit e ↔ H.IsHomBarUnit e :=
+  ⟨h.isHomBarUnit, fun he x ↦
+    ⟨hinj (by rw [← h.1, (he x).1]), hinj (by rw [← h.2, (he x).2])⟩⟩
+
+/-- When $H.\mathrm{homMap}$ is injective, any untwist of $H$ is unique. -/
+theorem IsUntwist.eq_of_injective {H : HomDialgebra R A} {D₁ D₂ : Dialgebra R A}
+    (h₁ : H.IsUntwist D₁) (h₂ : H.IsUntwist D₂) (hinj : Function.Injective H.homMap) :
+    D₁ = D₂ := by
+  refine Dialgebra.ext (LinearMap.ext₂ fun x y ↦ hinj ?_) (LinearMap.ext₂ fun x y ↦ hinj ?_)
+  · rw [← h₁.1 x y, ← h₂.1 x y]
+  · rw [← h₁.2 x y, ← h₂.2 x y]
+
+/-- If $H$ is multiplicative with injective twisting map $\alpha$ and $D$ is an untwist of $H$,
+then $\alpha$ is a dialgebra endomorphism of $D$. -/
+theorem IsUntwist.isDialgebraHom_homMap_of_injective {H : HomDialgebra R A} {D : Dialgebra R A}
+    (h : H.IsUntwist D) (hH : H.IsMultiplicative) (hinj : Function.Injective H.homMap) :
+    IsDialgebraHom D D H.homMap := by
+  refine ⟨fun x y ↦ hinj ?_, fun x y ↦ hinj ?_⟩
+  · rw [← h.1 x y, hH.1, h.1]
+  · rw [← h.2 x y, hH.2, h.2]
 end HomDialgebra
 namespace Dialgebra
 
@@ -582,6 +614,10 @@ def toHomDialgebra (D : Dialgebra R A) : HomDialgebra R A :=
 /-- The Hom-dialgebra `D.toHomDialgebra` is multiplicative. -/
 theorem isMultiplicative_toHomDialgebra (D : Dialgebra R A) :
     D.toHomDialgebra.IsMultiplicative := ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+
+/-- Every associative dialgebra $D$ is an untwist of `D.toHomDialgebra`. -/
+theorem isUntwist_toHomDialgebra (D : Dialgebra R A) :
+    D.toHomDialgebra.IsUntwist D := ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 /-- Yau's twisting construction $(A, \alpha \circ \dashv, \alpha \circ \vdash, \alpha)$ on an
 associative dialgebra $D$ along an endomorphism $\alpha$. -/
@@ -621,7 +657,154 @@ theorem isMultiplicative_yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A)
     (hα : IsDialgebraHom D D α) : (D.yauTwist α hα).IsMultiplicative :=
   ⟨fun x y ↦ congrArg α (hα.1 x y), fun x y ↦ congrArg α (hα.2 x y)⟩
 
+/-- Every associative dialgebra $D$ is an untwist of its Yau twist `D.yauTwist α hα`. -/
+theorem isUntwist_yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A)
+    (hα : IsDialgebraHom D D α) : (D.yauTwist α hα).IsUntwist D :=
+  ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+
 end Dialgebra
+
+namespace HomDialgebra
+
+/-- When `H.homMap` is a dialgebra endomorphism of $D$, $D$ is an untwist of $H$ if and only if
+$H$ equals the Yau twist `D.yauTwist H.homMap hα`. -/
+theorem isUntwist_iff_eq_yauTwist {H : HomDialgebra R A} {D : Dialgebra R A}
+    (hα : IsDialgebraHom D D H.homMap) :
+    H.IsUntwist D ↔ H = D.yauTwist H.homMap hα := by
+  constructor
+  · intro h
+    exact HomDialgebra.ext (LinearMap.ext₂ h.1) (LinearMap.ext₂ h.2) rfl
+  · intro h
+    exact ⟨fun x y ↦ by rw [h]; rfl, fun x y ↦ by rw [h]; rfl⟩
+
+private theorem symm_leftMul_of_isMultiplicative {H : HomDialgebra R A} (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
+    e.symm (H.leftMul x y) = H.leftMul (e.symm x) (e.symm y) := by
+  have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+  apply e.injective
+  rw [e.apply_symm_apply, he_apply, hH.1, ← he_apply, ← he_apply,
+    e.apply_symm_apply, e.apply_symm_apply]
+
+private theorem symm_rightMul_of_isMultiplicative {H : HomDialgebra R A} (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
+    e.symm (H.rightMul x y) = H.rightMul (e.symm x) (e.symm y) := by
+  have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+  apply e.injective
+  rw [e.apply_symm_apply, he_apply, hH.2, ← he_apply, ← he_apply,
+    e.apply_symm_apply, e.apply_symm_apply]
+
+/-- Untwisting construction for a regular (multiplicative with invertible $\alpha$) Hom-dialgebra:
+given `e : A ≃ₗ[R] A` with `e.toLinearMap = H.homMap`, defines the associative dialgebra
+$(A, e^{-1} \circ \dashv, e^{-1} \circ \vdash)$. -/
+def untwist (H : HomDialgebra R A) (hH : H.IsMultiplicative) (e : A ≃ₗ[R] A)
+    (he : e.toLinearMap = H.homMap) : Dialgebra R A where
+  leftMul := LinearMap.mk₂ R (fun x y ↦ e.symm (H.leftMul x y))
+    (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
+    (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
+  rightMul := LinearMap.mk₂ R (fun x y ↦ e.symm (H.rightMul x y))
+    (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
+    (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
+  left_left_assoc' x y z := by
+    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+    dsimp
+    rw [symm_leftMul_of_isMultiplicative hH e he x y]
+    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
+    rw [H.left_left_homAssoc (e.symm x) (e.symm y) (e.symm z),
+      ← he_apply (e.symm x), e.apply_symm_apply x,
+      ← symm_leftMul_of_isMultiplicative hH e he y z]
+  left_right_assoc' x y z := by
+    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+    dsimp
+    rw [symm_leftMul_of_isMultiplicative hH e he x y]
+    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
+    rw [H.left_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
+      ← he_apply (e.symm x), e.apply_symm_apply x,
+      ← symm_rightMul_of_isMultiplicative hH e he y z]
+  right_left_assoc' x y z := by
+    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+    dsimp
+    rw [symm_rightMul_of_isMultiplicative hH e he x y]
+    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
+    rw [H.right_left_homAssoc (e.symm x) (e.symm y) (e.symm z),
+      ← he_apply (e.symm x), e.apply_symm_apply x,
+      ← symm_leftMul_of_isMultiplicative hH e he y z]
+  left_right_right_assoc' x y z := by
+    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+    dsimp
+    rw [symm_leftMul_of_isMultiplicative hH e he x y]
+    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
+    rw [H.left_right_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
+      ← he_apply (e.symm x), e.apply_symm_apply x,
+      ← symm_rightMul_of_isMultiplicative hH e he y z]
+  right_right_assoc' x y z := by
+    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+    dsimp
+    rw [symm_rightMul_of_isMultiplicative hH e he x y]
+    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
+    rw [H.right_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
+      ← he_apply (e.symm x), e.apply_symm_apply x,
+      ← symm_rightMul_of_isMultiplicative hH e he y z]
+
+@[simp, grind =] theorem untwist_leftMul_apply (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
+    (H.untwist hH e he).leftMul x y = e.symm (H.leftMul x y) := rfl
+
+@[simp, grind =] theorem untwist_rightMul_apply (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
+    (H.untwist hH e he).rightMul x y = e.symm (H.rightMul x y) := rfl
+
+/-- The associative dialgebra `H.untwist hH e he` satisfies the untwisting relation for $H$. -/
+theorem isUntwist_untwist (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) :
+    H.IsUntwist (H.untwist hH e he) := by
+  have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
+  exact ⟨fun x y ↦ by rw [untwist_leftMul_apply, ← he_apply, e.apply_symm_apply],
+    fun x y ↦ by rw [untwist_rightMul_apply, ← he_apply, e.apply_symm_apply]⟩
+
+/-- The twisting map `H.homMap` is a dialgebra endomorphism of `H.untwist hH e he`. -/
+theorem isDialgebraHom_untwist_homMap (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) :
+    IsDialgebraHom (H.untwist hH e he) (H.untwist hH e he) H.homMap :=
+  (H.isUntwist_untwist hH e he).isDialgebraHom_homMap_of_injective hH (he ▸ e.injective)
+
+/-- Yau-twisting `H.untwist hH e he` along `H.homMap` recovers the original Hom-dialgebra $H$. -/
+theorem yauTwist_untwist (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) :
+    (H.untwist hH e he).yauTwist H.homMap (H.isDialgebraHom_untwist_homMap hH e he) = H :=
+  ((isUntwist_iff_eq_yauTwist (H.isDialgebraHom_untwist_homMap hH e he)).mp
+    (H.isUntwist_untwist hH e he)).symm
+
+/-- Untwisting the Yau twist of an associative dialgebra $D$ along an invertible dialgebra
+endomorphism `e` recovers $D$. -/
+theorem untwist_yauTwist (D : Dialgebra R A) (e : A ≃ₗ[R] A)
+    (hα : IsDialgebraHom D D e.toLinearMap) :
+    (D.yauTwist e.toLinearMap hα).untwist
+      (D.isMultiplicative_yauTwist e.toLinearMap hα) e rfl = D := by
+  refine Dialgebra.ext (LinearMap.ext₂ fun x y ↦ ?_) (LinearMap.ext₂ fun x y ↦ ?_)
+  · exact e.symm_apply_apply (D.leftMul x y)
+  · exact e.symm_apply_apply (D.rightMul x y)
+
+/-- Any untwist of a regular multiplicative Hom-dialgebra coincides with `H.untwist hH e he`. -/
+theorem IsUntwist.eq_untwist {H : HomDialgebra R A} {D : Dialgebra R A}
+    (h : H.IsUntwist D) (hH : H.IsMultiplicative) (e : A ≃ₗ[R] A)
+    (he : e.toLinearMap = H.homMap) : D = H.untwist hH e he :=
+  h.eq_of_injective (H.isUntwist_untwist hH e he) (he ▸ e.injective)
+
+/-- A multiplicative Hom-dialgebra whose twisting map is realized by a linear equivalence
+`e : A ≃ₗ[R] A` admits a unique associative dialgebra untwist. -/
+theorem existsUnique_isUntwist (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) :
+    ∃! D : Dialgebra R A, H.IsUntwist D :=
+  ⟨H.untwist hH e he, H.isUntwist_untwist hH e he, fun _ hD ↦ hD.eq_untwist hH e he⟩
+
+/-- Every multiplicative Hom-dialgebra with bijective twisting map admits a unique associative
+dialgebra untwist. -/
+theorem existsUnique_isUntwist_of_bijective (H : HomDialgebra R A) (hH : H.IsMultiplicative)
+    (hbij : Function.Bijective H.homMap) :
+    ∃! D : Dialgebra R A, H.IsUntwist D :=
+  H.existsUnique_isUntwist hH (LinearEquiv.ofBijective H.homMap hbij) rfl
+
+end HomDialgebra
 
 /-! ### 3. Morphisms, equivalences, transport of structure, and automorphism conjugation -/
 

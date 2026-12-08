@@ -289,15 +289,15 @@ theorem kemenyEdgeDeriv_congr_decidable (G : SimpleGraph V)
       (Module.finrank ℝ E_μ : ℝ)⁻¹ * LinearMap.trace ℝ E_μ
         ((LinearMap.adjoint E_μ.subtype).comp (D.toEuclideanLin.comp E_μ.subtype)))
   have hF : ∀ inst : DecidableRel G.Adj, @kemenyEdgeDeriv V _ _ G inst E_C =
-      F (@normLapMatrix V _ _ G inst) (@isHermitian_normLapMatrix V _ _ G inst)
+      F (@normLapMatrix V _ G inst _) (@isHermitian_normLapMatrix V _ G inst _)
         (@normLapDeriv V _ _ G inst E_C) := fun inst ↦ by
     rw [@kemenyEdgeDeriv_eq_sum_univ V _ _ G inst]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [@normLapEdgeDeriv_def V _ _ G inst]
-  have hL : @normLapMatrix V _ _ G inst₁ = @normLapMatrix V _ _ G inst₂ := by
+  have hL : @normLapMatrix V _ G inst₁ _ = @normLapMatrix V _ G inst₂ _ := by
     ext u v
-    rw [@normLapMatrix_def V _ _ G inst₁, @normLapMatrix_def V _ _ G inst₂]
-    simp only [Matrix.of_apply, @degree_eq_ncard_neighborSet V _ G inst₁,
+    rw [@normLapMatrix_apply V _ G inst₁ _, @normLapMatrix_apply V _ G inst₂ _]
+    simp only [@degree_eq_ncard_neighborSet V _ G inst₁,
       @degree_eq_ncard_neighborSet V _ G inst₂]
   have hD : @normLapDeriv V _ _ G inst₁ E_C = @normLapDeriv V _ _ G inst₂ E_C := by
     ext u v

@@ -338,7 +338,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 @[instance_reducible]
-private def kahlerRiemannianBundleAux {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+private def kahlerRiemannianBundleAux {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
   ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
 
@@ -586,7 +586,7 @@ on a compact connected nonempty Hausdorff complex manifold `M` with a Kähler fo
 `φ ∈ σ.kahlerPotentials` with `φ ≤ 0` everywhere and `φ x₀ = 0` at some point `x₀`,
 `∫ x : KahlerSpace hσ, Real.exp (-α * φ x.ofWithMetric) ∂kahlerVolume hσ ≤ C`. -/
 theorem exists_tian_alpha_invariant_normalized [CompactSpace M] [ConnectedSpace M] [Nonempty M]
-    [T2Space M] {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    [T2Space M] {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     ∃ α C : ℝ, 0 < α ∧ 0 < C ∧
       ∀ φ ∈ σ.kahlerPotentials, (∀ x : M, φ x ≤ 0) → (∃ x₀ : M, φ x₀ = 0) →
         ∫ x : KahlerSpace hσ, Real.exp (-α * φ x.ofWithMetric) ∂kahlerVolume hσ ≤ C := by
@@ -1174,7 +1174,7 @@ on a compact connected nonempty Hausdorff complex manifold `M` with a Kähler fo
 `α > 0` and `C > 0` such that for EVERY `φ ∈ σ.kahlerPotentials`,
 `∫ x : KahlerSpace hσ, exp (-α * (φ x.ofWithMetric - sSup (Set.range φ))) ∂kahlerVolume hσ ≤ C`. -/
 theorem exists_tian_alpha_invariant [CompactSpace M] [ConnectedSpace M] [Nonempty M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     ∃ α C : ℝ, 0 < α ∧ 0 < C ∧
       ∀ φ ∈ σ.kahlerPotentials,
         ∫ x : KahlerSpace hσ,
@@ -1207,7 +1207,7 @@ theorem exists_tian_alpha_invariant [CompactSpace M] [ConnectedSpace M] [Nonempt
 there exists `C > 0` (depending only on `M` and `σ`) such that for every `φ ∈ σ.kahlerPotentials`,
 `sSup (Set.range φ) - (riemannianTotalVolume 𝓘(ℝ, E) (KahlerSpace hσ))⁻¹ * ∫ φ ≤ C`. -/
 theorem exists_sSup_sub_avg_le_of_isKahler [CompactSpace M] [ConnectedSpace M] [Nonempty M]
-    [T2Space M] {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    [T2Space M] {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     ∃ C : ℝ, 0 < C ∧ ∀ φ ∈ σ.kahlerPotentials,
       sSup (Set.range φ) -
@@ -1251,7 +1251,7 @@ theorem exists_sSup_sub_avg_le_of_isKahler [CompactSpace M] [ConnectedSpace M] [
 /-- **Pointwise `φ(x) - avg φ ≤ C` estimate for Kähler potentials** on a compact connected
 Kähler manifold `(M, σ)`. -/
 theorem exists_sub_avg_le_of_isKahler [CompactSpace M] [ConnectedSpace M] [Nonempty M] [T2Space M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) :
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     ∃ C : ℝ, 0 < C ∧ ∀ φ ∈ σ.kahlerPotentials, ∀ x : M,
       φ x -

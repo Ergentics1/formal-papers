@@ -1,10 +1,10 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.HyperbolicSecant
+public import CslibFrontier.Foundations.Analysis.SpecialFunctions.Hyperbolic
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
-public import TauCeti.Analysis.SpecialFunctions.Artanh
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -51,7 +51,7 @@ All results are proved under standard Lean axioms.
 * `Real.strictAntiOn_sech_Ici`, `Real.strictMonoOn_sech_Iic`
 * `Real.tanh_sub`, `Real.tanh_two_mul`, `Real.tanh_sub_tanh`
 * `Real.tanh_eq_exp_sub_div`, `Real.tanh_eq_one_sub_two_div`
-* `Real.tanh_eq_zero_iff`, `Real.tanh_pos_iff`, `Real.tanh_nonneg_iff`, `Real.tanh_nonpos_iff`
+* `Real.tanh_eq_zero_iff`, `Real.tanh_pos_iff`, `Real.tanh_nonpos_iff`
 * `Real.range_tanh`, `Real.tanh_abs`, `Real.abs_tanh_le_abs`, `Real.self_le_tanh_of_nonpos`
 * `Real.hasDerivAt_tanh_one_sub_sq`, `Real.hasDerivAt_tanh_sech_sq`
 * `Real.hasDerivAt_deriv_tanh`, `Real.deriv_deriv_tanh`
@@ -243,10 +243,6 @@ theorem tanh_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < tanh x :=
 /-- If `x < 0`, then `tanh x < 0`. -/
 theorem tanh_neg_of_neg {x : ℝ} (hx : x < 0) : tanh x < 0 :=
   tanh_neg_iff.mpr hx
-
-/-- `0 ≤ tanh x` if and only if `0 ≤ x`. -/
-theorem tanh_nonneg_iff {x : ℝ} : 0 ≤ tanh x ↔ 0 ≤ x := by
-  simpa [tanh_zero] using tanh_le_tanh_iff (a := 0) (b := x)
 
 /-- `tanh x ≤ 0` if and only if `x ≤ 0`. -/
 theorem tanh_nonpos_iff {x : ℝ} : tanh x ≤ 0 ↔ x ≤ 0 := by

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Basic
 public import TauCeti.Analysis.Pseudodifferential.CalderonVaillancourt
 public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
+public import TauCeti.Analysis.Pseudodifferential.L2
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -19,10 +20,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 This module develops the operator-level Sobolev algebra of compactly spatially supported
 pseudodifferential symbols on the `L²` Bessel-potential scale `H^{s}(CoordinateSpace n, V)`:
 spatial Schwartz multiplication symbols, order-inclusion and source-inclusion compatibility of
-`Symbol.quantizeSobolev`, operator-level `#` composition functoriality, the `H^{0}`
-Calderón–Vaillancourt extension `Symbol.quantizeUniformOrderZero`, Hilbert-space `L²`-adjoint
-duality on `H^{0}`, compactness of smoothing quantizations, and the obstruction ruling out
-simultaneous global ellipticity and global compact spatial support in positive dimension.
+`Symbol.quantizeSobolev`, operator-level `#` composition functoriality, characterizations of the
+`H^{0}` Calderón–Vaillancourt extension `Symbol.quantizeUniformOrderZero`, Hilbert-space
+`L²`-adjoint duality on `H^{0}`, compactness of smoothing quantizations, and the obstruction ruling
+out simultaneous global ellipticity and global compact spatial support in positive dimension.
 
 ## Main declarations
 
@@ -34,8 +35,7 @@ simultaneous global ellipticity and global compact spatial support in positive d
   `TauCeti.Symbol.quantizeSobolev_ofSpatial_eq_smulLeftCLM`,
   `TauCeti.Symbol.quantizeSobolev_ofSpatialSchwartz_eq_smulLeftCLM`,
   `TauCeti.Symbol.quantizeSobolev_sharp_algebra`
-* `TauCeti.Symbol.quantizeUniformOrderZero`, `TauCeti.Symbol.quantizeUniformOrderZero_def`,
-  `TauCeti.Symbol.toDistr_quantizeUniformOrderZero_toBesselPotentialSpaceCLM_apply`,
+* `TauCeti.Symbol.quantizeUniformOrderZero_def`,
   `TauCeti.Symbol.eq_quantizeUniformOrderZero_of_forall`,
   `TauCeti.Symbol.quantizeUniformOrderZero_eq_quantizeSobolev`
 * `TauCeti.Symbol.inner_quantizeSobolev_zero_eq`, `TauCeti.Symbol.adjoint_quantizeSobolev_zero`,
@@ -212,19 +212,7 @@ theorem quantizeSobolev_sharp_algebra {a : Symbol n W U m'} {b : Symbol n V W m}
   dsimp only
   rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u x]
 
-/-- **Calderón–Vaillancourt quantization on `H^{0}`.** The bounded operator
-`H^{0}(CoordinateSpace n, V) →L[ℂ] H^{0}(CoordinateSpace n, W)` of a uniform order-`0` symbol
-`a` between complex Hilbert spaces, obtained by conjugating the `L²` Calderón–Vaillancourt
-extension with the linear isometry `BesselPotentialSpace.toLpₗᵢ`. -/
-def quantizeUniformOrderZero (a : Symbol n V W 0) (ha : a.IsUniform) :
-    H^{0}(CoordinateSpace n, V) →L[ℂ] H^{0}(CoordinateSpace n, W) :=
-  ((BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) W 0 2).symm.toContinuousLinearEquiv :
-      Lp W 2 (volume : Measure (CoordinateSpace n)) →L[ℂ] H^{0}(CoordinateSpace n, W)) ∘L
-    (a.exists_quantizeUniformOrderZeroLp ha).choose ∘L
-    ((BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) V 0 2).toContinuousLinearEquiv :
-      H^{0}(CoordinateSpace n, V) →L[ℂ] Lp V 2 (volume : Measure (CoordinateSpace n)))
-
-/-- Definitional unfolding of `Symbol.quantizeUniformOrderZero` by conjugating the `L²`
+/-- Characterization of `Symbol.quantizeUniformOrderZero` by conjugating the `L²`
 Calderón–Vaillancourt operator with `BesselPotentialSpace.toLpₗᵢ`. -/
 theorem quantizeUniformOrderZero_def (a : Symbol n V W 0) (ha : a.IsUniform) :
     a.quantizeUniformOrderZero ha =
@@ -232,26 +220,21 @@ theorem quantizeUniformOrderZero_def (a : Symbol n V W 0) (ha : a.IsUniform) :
           Lp W 2 (volume : Measure (CoordinateSpace n)) →L[ℂ] H^{0}(CoordinateSpace n, W)) ∘L
         (a.exists_quantizeUniformOrderZeroLp ha).choose ∘L
         ((BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) V 0 2).toContinuousLinearEquiv :
-          H^{0}(CoordinateSpace n, V) →L[ℂ] Lp V 2 (volume : Measure (CoordinateSpace n))) :=
-  (rfl)
-
-/-- Distributional pairing of `Symbol.quantizeUniformOrderZero` on a Schwartz input `u` with a
-scalar Schwartz test function `φ`, matching the classical quantization integral
-`∫ x, φ x • Op(a) u x`. -/
-@[simp, grind =]
-theorem toDistr_quantizeUniformOrderZero_toBesselPotentialSpaceCLM_apply
-    (a : Symbol n V W 0) (ha : a.IsUniform) (u : 𝓢(CoordinateSpace n, V))
-    (φ : 𝓢(CoordinateSpace n, ℂ)) :
-    (a.quantizeUniformOrderZero ha (SchwartzMap.toBesselPotentialSpaceCLM 0 2 u)).toDistr φ =
-      ∫ x, φ x • quantizeSchwartzValue a.coefficient u x := by
-  rw [quantizeUniformOrderZero_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
+          H^{0}(CoordinateSpace n, V) →L[ℂ] Lp V 2 (volume : Measure (CoordinateSpace n))) := by
+  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦
+    BesselPotentialSpace.ext ?_
+  ext φ
+  rw [toDistr_quantizeUniformOrderZero_toBesselPotentialSpaceCLM_apply ha
+      ha.exists_eLpNorm_quantizeSchwartzValue_le,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, BesselPotentialSpace.toLpₗᵢ_apply,
     SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
     BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply, Lp.toTemperedDistribution_apply]
-  exact integral_congr_ae
-    (((a.exists_quantizeUniformOrderZeroLp ha).choose_spec u).mono fun x hx ↦ by simp only [hx])
+  exact (integral_congr_ae
+    (((a.exists_quantizeUniformOrderZeroLp ha).choose_spec u).mono
+      fun x hx ↦ by simp only [hx])).symm
 
 /-- **Uniqueness of the `H^{0}` Calderón–Vaillancourt extension.** Any bounded operator
 `H^{0} →L[ℂ] H^{0}` whose underlying tempered distribution on Schwartz inputs represents
@@ -265,7 +248,8 @@ theorem eq_quantizeUniformOrderZero_of_forall (a : Symbol n V W 0) (ha : a.IsUni
   refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦
     BesselPotentialSpace.ext ?_
   ext φ
-  rw [hT, toDistr_quantizeUniformOrderZero_toBesselPotentialSpaceCLM_apply]
+  rw [hT, toDistr_quantizeUniformOrderZero_toBesselPotentialSpaceCLM_apply ha
+    ha.exists_eLpNorm_quantizeSchwartzValue_le]
 
 /-- When `a` has compact spatial support, its uniform order-`0` quantization on `H^{0}` coincides
 with `quantizeSobolev` at `s = 0`. -/
@@ -283,13 +267,11 @@ private theorem coeFn_toLp_quantizeUniformOrderZero_toBesselPotentialSpaceCLM
     (a : Symbol n V W 0) (ha : a.IsUniform) (u : 𝓢(CoordinateSpace n, V)) :
     (a.quantizeUniformOrderZero ha (SchwartzMap.toBesselPotentialSpaceCLM 0 2 u)).toLp =ᵐ[volume]
       quantizeSchwartzValue a.coefficient u := by
-  rw [quantizeUniformOrderZero_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, BesselPotentialSpace.toLpₗᵢ_apply,
-    SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
-    ← BesselPotentialSpace.toLpₗᵢ_apply, LinearIsometryEquiv.apply_symm_apply]
-  exact (a.exists_quantizeUniformOrderZeroLp ha).choose_spec u
+  rw [quantizeUniformOrderZero_toBesselPotentialSpaceCLM ha
+      ha.exists_eLpNorm_quantizeSchwartzValue_le,
+    SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
+  filter_upwards [(quantizeUniformCLM a ha u).coeFn_toLp 2 volume] with x hx
+  rw [hx, coe_quantizeUniformCLM]
 
 /-- **`L²`-adjoint inner-product identity on `H^{0}`.** For an order-`0` symbol `a` with compact
 spatial support between complex Hilbert spaces, the `H^{0}` inner product pairs `Op_0(a) u` against

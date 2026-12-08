@@ -29,17 +29,19 @@ This module proves multidimensional periodic harmonic-analysis results on the un
 2. **Multidimensional Parseval identity on `[0, 1)^d`**
    (`PaperLib.hasSum_sq_fourierCoeff_unitCube` and `PaperLib.integral_unitCube_trigPoly_sq`):
    transferred from `UnitAddTorus.hasSum_sq_mFourierCoeff` on `UnitAddTorus (Fin d)`.
-3. **Unit cube and `ℤ^d`-periodization** (`PaperLib.unitCube`, `PaperLib.measurableSet_unitCube`,
-   `PaperLib.volume_unitCube`, `PaperLib.mem_unitCube`, `PaperLib.iUnion_translate_unitCube`,
+3. **Unit cube and `ℤ^d`-periodization** (`PaperLib.NazarovJaming.unitCube`,
+   `PaperLib.measurableSet_unitCube`, `PaperLib.NazarovJaming.volume_unitCube`,
+   `PaperLib.NazarovJaming.mem_unitCube`, `PaperLib.iUnion_translate_unitCube`,
    `PaperLib.pairwise_disjoint_translate_unitCube`, `PaperLib.lintegral_unitCube_tsum_translate`,
    `PaperLib.integral_eq_unitCube_sum`).
 
 ## Main declarations
 
-* `PaperLib.unitCube`: the half-open unit cube `Set.pi Set.univ (fun _ : Fin d ↦ Set.Ico 0 1)`.
+* `PaperLib.NazarovJaming.unitCube`: the half-open unit cube
+  `Set.pi Set.univ (fun _ : Fin d ↦ Set.Ico 0 1)`.
 * `PaperLib.measurableSet_unitCube`: measurability of `unitCube d`.
-* `PaperLib.volume_unitCube`: `volume (unitCube d) = 1`.
-* `PaperLib.mem_unitCube`: coordinatewise membership equivalence for `unitCube d`.
+* `PaperLib.NazarovJaming.volume_unitCube`: `volume (unitCube d) = 1`.
+* `PaperLib.NazarovJaming.mem_unitCube`: coordinatewise membership equivalence for `unitCube d`.
 * `PaperLib.iUnion_translate_unitCube`: `ℤ^d`-translates of `unitCube d` cover `Fin d → ℝ`.
 * `PaperLib.pairwise_disjoint_translate_unitCube`: distinct `ℤ^d`-translates are disjoint.
 * `PaperLib.lintegral_unitCube_tsum_translate`: Tonelli `ℤ^d`-periodization on `unitCube d`.
@@ -51,10 +53,11 @@ This module proves multidimensional periodic harmonic-analysis results on the un
 * `PaperLib.integral_unitCube_trigPoly_sq`: exact `L²` norm formula for finite multivariate
   trigonometric polynomials on `[0, 1)^d`.
 
-* `\label{def:fourier-nazarov-jaming-unit-cube}`: `PaperLib.unitCube`,
-  `PaperLib.measurableSet_unitCube`, `PaperLib.volume_unitCube`, `PaperLib.mem_unitCube`,
-  `PaperLib.iUnion_translate_unitCube`, `PaperLib.pairwise_disjoint_translate_unitCube`,
-  `PaperLib.lintegral_unitCube_tsum_translate`, `PaperLib.integral_eq_unitCube_sum`.
+* `\label{def:fourier-nazarov-jaming-unit-cube}`: `PaperLib.NazarovJaming.unitCube`,
+  `PaperLib.measurableSet_unitCube`, `PaperLib.NazarovJaming.volume_unitCube`,
+  `PaperLib.NazarovJaming.mem_unitCube`, `PaperLib.iUnion_translate_unitCube`,
+  `PaperLib.pairwise_disjoint_translate_unitCube`, `PaperLib.lintegral_unitCube_tsum_translate`,
+  `PaperLib.integral_eq_unitCube_sum`.
 * `\label{thm:fourier-nazarov-jaming-turan-multid}`: `PaperLib.turan_l2_multi_dim`.
 * `\label{cor:fourier-nazarov-jaming-turan-multid-half}`: `PaperLib.turan_l2_multi_dim_of_half_le`.
 * `\label{lem:fourier-nazarov-jaming-parseval-unit-cube}`:
@@ -70,15 +73,21 @@ open scoped ENNReal InnerProductSpace
 
 namespace PaperLib
 
+namespace NazarovJaming
+
 /-- The half-open unit cube `[0, 1)^d` in `Fin d → ℝ`. -/
 def unitCube (d : ℕ) : Set (Fin d → ℝ) :=
   Set.pi Set.univ fun _ : Fin d ↦ Set.Ico (0 : ℝ) 1
 
-lemma measurableSet_unitCube (d : ℕ) : MeasurableSet (unitCube d) :=
-  MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
-
 lemma volume_unitCube (d : ℕ) : volume (unitCube d) = 1 := by
   simp [unitCube, MeasureTheory.volume_pi, Measure.pi_pi]
+
+end NazarovJaming
+
+open NazarovJaming
+
+lemma measurableSet_unitCube (d : ℕ) : MeasurableSet (unitCube d) :=
+  MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
 
 section UnitAddTorusInternal
 
@@ -1180,7 +1189,7 @@ end UnitAddTorusInternal
 section UnitCubeTiling
 
 /-- Membership characterization of the half-open unit cube `unitCube d = [0, 1)^d`. -/
-lemma mem_unitCube {d : ℕ} {x : Fin d → ℝ} :
+lemma NazarovJaming.mem_unitCube {d : ℕ} {x : Fin d → ℝ} :
     x ∈ unitCube d ↔ ∀ i : Fin d, x i ∈ Set.Ico (0 : ℝ) 1 := by
   simp [unitCube]
 

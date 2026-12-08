@@ -3,23 +3,21 @@ module
 public import PaperLib.Probability.Concentration.KmtBoundedTree
 
 /-!
-# Stage 1 Bounded Tree Coupling: Prefix-Max Exponential Moment Bound
+# Stage 1 Bounded Tree Coupling: Prefix Deviations and Path Block Potential
 
-This module establishes the polynomial-in-`n` prefix-max exponential-moment bound for the Stage 1
-even-odd permutation-averaged tree coupling `boundedTreeKernel ν n` constructed in
-`KmtBoundedTree.lean`:
+This module develops the deterministic path-level inequalities and block-partition potential used
+to analyze the even-odd tree coupling from `KmtBoundedTree.lean`:
 
-* `bridgePrefixDev`: centered bridge prefix deviation `∑_{i < r} x_i - (r/n) ∑ x_i - ∑_{i < r} z_i`
-  with exact recursion bounds at odd (`2k + 1`) and even (`2k`) tree nodes and root recombination.
-* `treeBlocks` and `treeQuadPot`: the `O(log n)` disjoint-block partition along the root-to-leaf
-  path for a prefix `r ≤ n` together with its non-compounding quadratic potential, bounded via
-  `geom_parseval_sq_sum_le`.
-* `boundedTreeBridgeKernel_prefix_exp_moment_pointwise`: strong induction on `n ≥ 1` giving a
-  deterministic `x`-pointwise exponential-moment bound combining `rad_pointwise_exp_moment_le` and
-  `perm_bilinear_sq_exp_moment`.
-* `boundedTreeKernel_max_exp_moment` and `boundedTreeKernel_exp_moments`: full i.i.d. integration
-  via disjoint-block factorization and `lintegral_exp_sq_div_card_of_abs_le`, yielding uniform
-  endpoint and polynomial-in-`n` prefix-max exponential moments across all `n ≥ 1`.
+* `prefixSum` and `bridgePrefixDev`: centered bridge prefix deviation
+  `∑_{i < r} x_i - (r/n) ∑ x_i - ∑_{i < r} z_i`, with root recombination
+  (`abs_prefixSum_sub_addRootVec_le`) and one-step recursion bounds at odd (`2k + 1`) and even
+  (`2k`) tree nodes (`bridgePrefixDev_odd_le`, `bridgePrefixDev_even_le_left`,
+  `bridgePrefixDev_even_le_right`).
+* `treeBlocks` and `treeQuadPot`: the `O(log n)` disjoint-block partition of `[0, n)` along the
+  root-to-leaf path for a prefix `r`, its structural invariants (`treeBlocks_valid`), one-step
+  even/odd decompositions (`treeQuadPot_even_le_eq`, `treeQuadPot_even_gt_eq`,
+  `treeQuadPot_odd_ge`), and the non-compounding quadratic potential bound
+  `treeQuadPot_le_parseval` via `geom_parseval_sq_sum_le`.
 -/
 
 @[expose] public section

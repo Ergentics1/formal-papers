@@ -673,7 +673,7 @@ theorem hasSum_ofBessel_adjoint {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   have hterm : ∀ i : I, (ofBessel R C hC hsum hbd).adjoint (single (A := A) i (y i)) =
       (R i).adjoint (y i) := by
     intro i
-    refine ext_inner_left A fun x ↦ ?_
+    refine ext_inner_left (A := A) fun x ↦ ?_
     rw [← (ofBessel R C hC hsum hbd).inner_map_left, ← (R i).inner_map_left]
     have hinner : ⟪ofBessel R C hC hsum hbd x, single (A := A) i (y i)⟫_A = ⟪R i x, y i⟫_A := by
       rw [inner_single_right, ofBessel_apply]

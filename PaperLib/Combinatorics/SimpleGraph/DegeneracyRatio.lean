@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Basic
 public import PaperLib.Combinatorics.SimpleGraph.InducedDegenerate
 public import PaperLib.Combinatorics.SimpleGraph.Kneser
+public import PaperLib.Probability.Combinatorics.ExtremalGraph.Independence
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 import Mathlib.Algebra.BigOperators.Field
@@ -30,7 +31,6 @@ canonical open conjectures of Clow--Kim--Stacho (`SimpleGraph.TwoDegenerateInduc
 
 - **Alon--Kahn--Seymour & tangent bounds**:
   `SimpleGraph.sum_min_one_div_degree_add_one_le_inducedDegenerateNum`,
-  `SimpleGraph.sum_inv_degree_add_one_le_indepNum`,
   `SimpleGraph.card_div_sum_degree_div_card_add_one_le_inducedDegenerateNum`,
   `SimpleGraph.IsSubgraphDegenerate.sum_degree_div_card_le`,
   `SimpleGraph.IsSubgraphDegenerate.sum_degree_div_card_lt`,
@@ -292,21 +292,6 @@ theorem sum_min_one_div_degree_add_one_le_inducedDegenerateNum [Fintype V] (G : 
     ← Fintype.sum_equiv e (fun i ↦ min (1 : ℝ) (((d : ℝ) + 1) / ((G'.degree i : ℝ) + 1)))
       (fun v ↦ min (1 : ℝ) (((d : ℝ) + 1) / ((G.degree v : ℝ) + 1))) fun i ↦ by rw [hdeg i]]
   exact sum_min_one_div_degree_add_one_le_fin G' d
-
-/-- **Caro--Wei theorem**: the `d = 0` specialization of Alon--Kahn--Seymour gives
-`∑ v, 1 / (G.degree v + 1) ≤ G.indepNum`. -/
-theorem sum_inv_degree_add_one_le_indepNum [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    ∑ v : V, (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ (G.indepNum : ℝ) := by
-  have h := sum_min_one_div_degree_add_one_le_inducedDegenerateNum G 0
-  rw [inducedDegenerateNum_zero_eq_indepNum] at h
-  calc ∑ v : V, (1 : ℝ) / ((G.degree v : ℝ) + 1)
-      = ∑ v : V, min (1 : ℝ) ((((0 : ℕ) : ℝ) + 1) / ((G.degree v : ℝ) + 1)) := by
-        refine Finset.sum_congr rfl fun v _ ↦ ?_
-        have hle : (1 : ℝ) / ((G.degree v : ℝ) + 1) ≤ 1 := by
-          rw [div_le_one (by positivity)]; exact le_add_of_nonneg_left (Nat.cast_nonneg _)
-        rw [Nat.cast_zero, zero_add, min_eq_right hle]
-    _ ≤ (G.indepNum : ℝ) := h
 
 /-- **Alon--Kahn--Seymour average-degree corollary**: every nonempty finite simple graph `G` whose
 average degree `(∑ v, G.degree v) / |V|` is at least `2 * d` satisfies

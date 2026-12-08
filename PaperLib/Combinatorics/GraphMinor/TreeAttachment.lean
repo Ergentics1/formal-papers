@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 public import PaperLib.Combinatorics.VertexSpan.BridgeMetric
 
 /-!
@@ -7,13 +8,13 @@ public import PaperLib.Combinatorics.VertexSpan.BridgeMetric
 
 Arbitrary-vertex bridge splitting in trees, unique-crossing tree cuts (`SimpleGraph.IsTreeCut`),
 and disjoint-sum tree attachment (`SimpleGraph.attachTree`) on canonical `SimpleGraph` carriers,
-reusing `SimpleGraph.bridgeReachSet` and `SimpleGraph.IsBridgeCut` from
-`PaperLib.Combinatorics.VertexSpan.BridgeMetric`:
+reusing `SimpleGraph.IsTree.isBridge_of_adj` and `SimpleGraph.IsTree.isTree_induce_bridgeReachSet`
+from `PaperLib.Combinatorics.SimpleGraph.TreeSplitting`, and `SimpleGraph.bridgeReachSet` and
+`SimpleGraph.IsBridgeCut` from `PaperLib.Combinatorics.VertexSpan.BridgeMetric`:
 
 1. **Bridge splitting & oriented endpoints (`SimpleGraph.IsTree`)**: edge-deletion acyclicity,
-   bridgehood of tree edges, induced subtrees on `bridgeReachSet`, reachability dichotomies,
-   unique root-oriented bridge endpoints (`negEndpoint`/`posEndpoint`, distance step `+1`),
-   component sum partition (`compSumEquiv`), and finite cardinality
+   reachability dichotomies, unique root-oriented bridge endpoints (`negEndpoint`/`posEndpoint`,
+   distance step `+1`), component sum partition (`compSumEquiv`), and finite cardinality
    (`card_negComp_add_card_posComp`, `card_bridgeReachSet_lt`).
 2. **Tree cuts (`SimpleGraph.IsTreeCut`)**: equivalent to `SimpleGraph.IsBridgeCut`, with
    complement symmetry, crossing-edge uniqueness, isomorphism transport, `bridgeReachSet`
@@ -28,8 +29,7 @@ reusing `SimpleGraph.bridgeReachSet` and `SimpleGraph.IsBridgeCut` from
 
 ## Main declarations
 
-* Bridge splitting: `isAcyclic_deleteEdges`, `IsTree.isBridge_of_adj`,
-  `IsTree.isTree_induce_bridgeReachSet`, `bridgeReachSet_eq_singleton_of_forall_adj`,
+* Bridge splitting: `isAcyclic_deleteEdges`, `bridgeReachSet_eq_singleton_of_forall_adj`,
   `Preconnected.reachable_deleteEdges_pair`, `IsTree.reachable_deleteEdges_pair`,
   `reachable_root_iff_mem_bridgeReachSet`, `IsTree.reachable_pos_iff_not_reachable_root`,
   `IsTree.existsUnique_oriented_endpoints`, `IsTree.oriented_endpoints_eq`, `IsTree.negEndpoint`,
@@ -64,15 +64,6 @@ variable {V : Type*} {G T : SimpleGraph V}
 /-- Deleting any edge set from an acyclic simple graph preserves acyclicity. -/
 theorem isAcyclic_deleteEdges (hG : G.IsAcyclic) (s : Set (Sym2 V)) :
     (G.deleteEdges s).IsAcyclic := hG.anti (G.deleteEdges_le s)
-
-/-- Every edge of a tree is a bridge. -/
-theorem IsTree.isBridge_of_adj (hT : T.IsTree) {u v : V} (hadj : T.Adj u v) :
-    T.IsBridge s(u, v) := isAcyclic_iff_forall_adj_isBridge.mp hT.isAcyclic hadj
-
-/-- In a tree `T`, `T.induce (T.bridgeReachSet u v)` is again a tree. -/
-theorem IsTree.isTree_induce_bridgeReachSet (hT : T.IsTree) (u v : V) :
-    (T.induce (T.bridgeReachSet u v)).IsTree :=
-  ⟨T.connected_induce_bridgeReachSet u v, hT.isAcyclic.induce _⟩
 
 /-- If every neighbor of `u` in `G` equals `v`, then `G.bridgeReachSet u v = {u}`. -/
 theorem bridgeReachSet_eq_singleton_of_forall_adj {u v : V} (h : ∀ w, G.Adj u w → w = v) :

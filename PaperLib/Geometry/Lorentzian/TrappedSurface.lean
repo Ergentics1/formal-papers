@@ -719,18 +719,23 @@ theorem nullSecondFundForm_smul_of_ortho
     map_add, map_smul, map_smul, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
     hortho v, mul_zero, add_zero]
 
-/-- A smooth embedded closed spacelike submanifold `ι : S → X` is a **closed trapped surface**
-if `S` is nonempty and compact and admits an orthogonal future-pointing null normal pair
-`(e₃, e₄)` whose two null expansions are strictly negative at every point of `S`. -/
+/-- A smooth embedded closed codimension-two spacelike submanifold `ι : S → X` is a
+**closed trapped surface** if `S` is nonempty, compact, and boundaryless (`J.Boundaryless`),
+has codimension two in `X` (`Module.finrank ℝ F + 2 = Module.finrank ℝ E`), `ι` is a smooth
+spacelike embedding, and `S` admits an orthogonal future-pointing null normal pair `(e₃, e₄)`
+whose two null expansions are strictly negative at every point of `S`. -/
 def IsClosedTrappedSurface (g : ContMDiffNondegenerateMetric (I := I) (M := X))
     (τ : TimeOrientation g) (cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x))
     [FiniteDimensional ℝ F] (ι : S → X) : Prop :=
-  Nonempty S ∧ CompactSpace S ∧ IsSpacelikeEmbedding g (J := J) ι ∧
-    ∃ (e₃ e₄ : Π x : X, TangentSpace I x), (∀ s : S, MDiffAt (T% e₃) (ι s) ∧ MDiffAt (T% e₄) (ι s))
-      ∧ (∀ s : S, IsFutureNullNormalPair (g (ι s)).toBilinForm (τ (ι s)) (e₃ (ι s)) (e₄ (ι s)))
-      ∧ (∀ (s : S) (v : TangentSpace J s), g (ι s) (e₃ (ι s)) (mfderiv J I ι s v) = 0 ∧
-        g (ι s) (e₄ (ι s)) (mfderiv J I ι s v) = 0)
-      ∧ ∀ s : S, ∃ hnd : (inducedMetric g (J := J) ι s).Nondegenerate, IsTrappedAt
+  Nonempty S ∧ CompactSpace S ∧ J.Boundaryless ∧
+    Module.finrank ℝ F + 2 = Module.finrank ℝ E ∧
+    IsSpacelikeEmbedding g (J := J) ι ∧
+    ∃ (e₃ e₄ : Π x : X, TangentSpace I x),
+      (∀ s : S, MDiffAt (T% e₃) (ι s) ∧ MDiffAt (T% e₄) (ι s)) ∧
+      (∀ s : S, IsFutureNullNormalPair (g (ι s)).toBilinForm (τ (ι s)) (e₃ (ι s)) (e₄ (ι s))) ∧
+      (∀ (s : S) (v : TangentSpace J s), g (ι s) (e₃ (ι s)) (mfderiv J I ι s v) = 0 ∧
+        g (ι s) (e₄ (ι s)) (mfderiv J I ι s v) = 0) ∧
+      ∀ s : S, ∃ hnd : (inducedMetric g (J := J) ι s).Nondegenerate, IsTrappedAt
         (nullExpansion (inducedMetric g (J := J) ι s) hnd
           (nullSecondFundForm g cov (J := J) ι e₄ s))
         (nullExpansion (inducedMetric g (J := J) ι s) hnd
@@ -740,7 +745,9 @@ theorem isClosedTrappedSurface_def (g : ContMDiffNondegenerateMetric (I := I) (M
     (τ : TimeOrientation g) (cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x))
     [FiniteDimensional ℝ F] (ι : S → X) :
     IsClosedTrappedSurface g τ cov (J := J) ι ↔
-      Nonempty S ∧ CompactSpace S ∧ IsSpacelikeEmbedding g (J := J) ι ∧
+      Nonempty S ∧ CompactSpace S ∧ J.Boundaryless ∧
+        Module.finrank ℝ F + 2 = Module.finrank ℝ E ∧
+        IsSpacelikeEmbedding g (J := J) ι ∧
         ∃ (e₃ e₄ : Π x : X, TangentSpace I x),
           (∀ s : S, MDiffAt (T% e₃) (ι s) ∧ MDiffAt (T% e₄) (ι s)) ∧
           (∀ s : S, IsFutureNullNormalPair (g (ι s)).toBilinForm (τ (ι s)) (e₃ (ι s)) (e₄ (ι s)))
@@ -751,6 +758,84 @@ theorem isClosedTrappedSurface_def (g : ContMDiffNondegenerateMetric (I := I) (M
               (nullSecondFundForm g cov (J := J) ι e₄ s))
             (nullExpansion (inducedMetric g (J := J) ι s) hnd
               (nullSecondFundForm g cov (J := J) ι e₃ s)) := Iff.rfl
+
+/-- A closed trapped surface has boundaryless model space (`J.Boundaryless`). -/
+theorem IsClosedTrappedSurface.boundaryless
+    {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
+    {τ : TimeOrientation g} {cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x)}
+    [FiniteDimensional ℝ F] {ι : S → X}
+    (hcts : IsClosedTrappedSurface g τ cov (J := J) ι) : J.Boundaryless :=
+  hcts.2.2.1
+
+/-- A closed trapped surface has codimension two in the ambient manifold. -/
+theorem IsClosedTrappedSurface.codim_two
+    {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
+    {τ : TimeOrientation g} {cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x)}
+    [FiniteDimensional ℝ F] {ι : S → X}
+    (hcts : IsClosedTrappedSurface g τ cov (J := J) ι) :
+    Module.finrank ℝ F + 2 = Module.finrank ℝ E :=
+  hcts.2.2.2.1
+
+/-- The ambient model space of a closed trapped surface is finite-dimensional. -/
+theorem IsClosedTrappedSurface.finiteDimensional_ambient
+    {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
+    {τ : TimeOrientation g} {cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x)}
+    [FiniteDimensional ℝ F] {ι : S → X}
+    (hcts : IsClosedTrappedSurface g τ cov (J := J) ι) : FiniteDimensional ℝ E :=
+  Module.finite_of_finrank_pos (by have := hcts.codim_two; omega)
+
+/-- A closed trapped surface has strictly positive dimension (`0 < finrank ℝ F`), since on a
+zero-dimensional tangent space every null expansion vanishes. -/
+theorem IsClosedTrappedSurface.finrank_pos
+    {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
+    {τ : TimeOrientation g} {cov : CovariantDerivative I E (fun x : X ↦ TangentSpace I x)}
+    [FiniteDimensional ℝ F] {ι : S → X}
+    (hcts : IsClosedTrappedSurface g τ cov (J := J) ι) : 0 < Module.finrank ℝ F := by
+  by_contra h0
+  have hzero : Module.finrank ℝ F = 0 := by omega
+  obtain ⟨⟨s⟩, -, -, -, -, e₃, e₄, -, -, -, htrap⟩ := hcts
+  obtain ⟨hnd, hs⟩ := htrap s
+  have : Subsingleton (TangentSpace J s) := (Module.finrank_zero_iff (R := ℝ) (M := F)).mp hzero
+  have htr : nullExpansion (inducedMetric g (J := J) ι s) hnd
+      (nullSecondFundForm g cov (J := J) ι e₄ s) = 0 := by
+    rw [nullExpansion_def, LinearMap.BilinForm.metricTrace_def]
+    have hmap : (inducedMetric g (J := J) ι s).metricOp hnd
+        (nullSecondFundForm g cov (J := J) ι e₄ s) = 0 :=
+      LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+    rw [hmap, map_zero]
+  linarith [hs.1]
+
+/-- For a codimension-two spacelike embedding `ι : S → X` and an orthogonal null normal pair
+`(e₃, e₄)` at `ι s`, the image of `mfderiv J I ι s` equals `nullPerp (g (ι s)) e₃ e₄`. -/
+theorem range_mfderiv_eq_nullPerp_of_codim_two
+    {g : ContMDiffNondegenerateMetric (I := I) (M := X)} {ι : S → X}
+    (hι : IsSpacelikeEmbedding g (J := J) ι)
+    (hcodim : Module.finrank ℝ F + 2 = Module.finrank ℝ E)
+    {s : S} {e₃ e₄ : TangentSpace I (ι s)}
+    (hp : IsNullNormalPair (g (ι s)).toBilinForm e₃ e₄)
+    (hortho : ∀ v : TangentSpace J s,
+      g (ι s) e₃ (mfderiv J I ι s v) = 0 ∧ g (ι s) e₄ (mfderiv J I ι s v) = 0) :
+    LinearMap.range (mfderiv J I ι s).toLinearMap =
+      nullPerp (g (ι s)).toBilinForm e₃ e₄ := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  have hle : LinearMap.range (mfderiv J I ι s).toLinearMap ≤
+      nullPerp (g (ι s)).toBilinForm e₃ e₄ := by
+    rintro _ ⟨v, rfl⟩
+    exact hortho v
+  have hinj : Function.Injective (mfderiv J I ι s).toLinearMap := fun u v huv ↦ by
+    by_contra hne
+    have hpos := pos_inducedMetric_of_isSpacelikeEmbedding hι s (sub_ne_zero.mpr hne)
+    have hsub : mfderiv J I ι s (u - v) = 0 := by
+      rw [map_sub]; exact sub_eq_zero.mpr huv
+    simp only [inducedMetric_apply, hsub, map_zero] at hpos
+    exact lt_irrefl 0 hpos
+  have hrk_range : Module.finrank ℝ (LinearMap.range (mfderiv J I ι s).toLinearMap) =
+      Module.finrank ℝ F :=
+    LinearMap.finrank_range_of_inj hinj
+  have hrk_perp : Module.finrank ℝ (nullPerp (g (ι s)).toBilinForm e₃ e₄) + 2 =
+      Module.finrank ℝ E :=
+    hp.finrank_nullPerp (g.symm (ι s))
+  exact Submodule.eq_of_le_of_finrank_eq hle (by omega)
 end ClosedTrappedSurface
 
 section Raychaudhuri

@@ -46,6 +46,7 @@ noncomputable section
 namespace CurvatureFlow
 
 open Filter Function Matrix MeasureTheory Metric Set Topology TauCeti
+open PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
 open scoped ContDiff Matrix.Norms.Elementwise RealInnerProductSpace
 
 /-! ### Radial Taylor integration and Nguyen–Yuan ancient Liouville rigidity -/
@@ -232,7 +233,7 @@ theorem nguyen_yuan_ancient_lagrangian_liouville {Θ₀ T₀ Λ : ℝ} (hΛ : 0 
                 simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
                 ring
         exact hsum.trans (le_max_right _ _)
-    let Q_at : ℝ → Set (Euc n × ℝ) := fun ρ ↦ TauCeti.PDE.parabolicCylinder n Lam₁ 0 T₀ ρ
+    let Q_at : ℝ → Set (Euc n × ℝ) := fun ρ ↦ parabolicCylinder n Lam₁ 0 T₀ ρ
     have hQ_le_T0 : ∀ ρ > 0, ∀ z ∈ Q_at ρ, z.2 ≤ T₀ := fun ρ _ z hz ↦
       ((TauCeti.PDE.mem_parabolicCylinder).mp hz).2.2
     have hQ_ne : ∀ ρ > 0, (Q_at ρ).Nonempty := fun ρ hρ ↦

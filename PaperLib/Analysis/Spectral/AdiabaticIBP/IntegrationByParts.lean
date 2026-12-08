@@ -23,7 +23,7 @@ oscillatory commutator and vector-valued non-stationary-phase IBP, and 2D witnes
   `ContinuousLinearMap.norm_adiabatic_bootstrap_right`,
   `ContinuousLinearMap.norm_adiabatic_bootstrap_left`.
 * Non-stationary phase & witnesses: `intervalIntegral.integral_nonstationary_phase_eq`,
-  `intervalIntegral.norm_integral_nonstationary_phase_le`, `ContinuousLinearMap.skewRotFinTwo`,
+  `intervalIntegral.norm_integral_nonstationary_phase_le`, `PaperLib.AdiabaticIBP.skewRotFinTwo`,
   `ContinuousLinearMap.adiabatic_ibp_offDiagonal_witness`,
   `ContinuousLinearMap.adiabatic_ibp_diagonal_counterexample_witness`.
 -/
@@ -502,14 +502,15 @@ theorem norm_integral_nonstationary_phase_le {a b r t ε Δ M₀ M₁ Ω₁ : �
 end NonStationaryPhase
 end intervalIntegral
 
-namespace ContinuousLinearMap
-section FinTwoWitnesses
+namespace PaperLib.AdiabaticIBP
+section
+open ContinuousLinearMap
 
 /-- Off-diagonal skew-adjoint rotation generator `K(v_0, v_1) = (v_1, -v_0)` on `ℂ²`. -/
 def skewRotFinTwo : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) :=
   (coordProjFinTwo 0 - coordProjFinTwo 1) * swapFinTwo
 
-/-- Unfolding lemma for `ContinuousLinearMap.skewRotFinTwo`. -/
+/-- Unfolding lemma for `PaperLib.AdiabaticIBP.skewRotFinTwo`. -/
 theorem skewRotFinTwo_def :
     skewRotFinTwo = (coordProjFinTwo 0 - coordProjFinTwo 1) * swapFinTwo := by rfl
 
@@ -518,6 +519,14 @@ theorem skewRotFinTwo_def :
 
 @[simp, grind =] theorem skewRotFinTwo_apply_one (v : EuclideanSpace ℂ (Fin 2)) :
     skewRotFinTwo v 1 = -v 0 := by simp [skewRotFinTwo_def]
+
+end
+end PaperLib.AdiabaticIBP
+
+namespace ContinuousLinearMap
+section FinTwoWitnesses
+
+open PaperLib.AdiabaticIBP
 
 private lemma linearPropagator_mem_unitary_of_skew {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {p : ℝ → H →L[ℂ] H} (hp : Continuous p)

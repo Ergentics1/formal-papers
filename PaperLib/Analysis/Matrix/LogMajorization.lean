@@ -46,7 +46,7 @@ concrete `Fin 2` positive and negative witnesses.
   `Matrix.PosSemidef.isLogMajorizedBy_rpow_half_mul_mul_comm`.
 - `Matrix.PosSemidef.eigenvalues₀_rpow`, `Matrix.IsLogMajorizedBy.rpow`,
   `Matrix.IsLogMajorizedBy.rpow_of_nonneg`, `Matrix.IsLogMajorizedBy.smul`,
-  `Matrix.PosDef.eigenvalues₀_inv`, `Matrix.PosDef.isLogMajorizedBy_inv`,
+  `Matrix.PosDef.eigenvalues₀_inv_eq`, `Matrix.PosDef.isLogMajorizedBy_inv`,
   `Matrix.PosDef.isLogMajorizedBy_rpow`, `Matrix.IsLogMajorizedBy.l2_opNorm_le`,
   `Matrix.IsLogMajorizedBy.re_trace_le`, `Matrix.IsLogMajorizedBy.trace_le`,
   `Matrix.IsLogMajorizedBy.re_trace_rpow_le`, `Matrix.IsLogMajorizedBy.trace_rpow_le`,
@@ -744,7 +744,7 @@ theorem IsLogMajorizedBy.smul {A B : Matrix n n 𝕜} (h : IsLogMajorizedBy A B)
 
 /-- Decreasing sorted eigenvalues of the inverse of a positive definite matrix `A`:
 `λ_i(A⁻¹) = (λ_{m - 1 - i}(A))⁻¹`. -/
-theorem PosDef.eigenvalues₀_inv {A : Matrix n n 𝕜} (hA : A.PosDef) :
+theorem PosDef.eigenvalues₀_inv_eq {A : Matrix n n 𝕜} (hA : A.PosDef) :
     hA.inv.isHermitian.eigenvalues₀ = fun i ↦ (hA.isHermitian.eigenvalues₀ (Fin.rev i))⁻¹ := by
   have hpos : ∀ i, 0 < hA.isHermitian.eigenvalues₀ i := fun i ↦ by
     rw [← hA.isHermitian.eigenvalues_apply_equivOfCardEq]; exact hA.eigenvalues_pos _
@@ -814,7 +814,7 @@ theorem PosDef.isLogMajorizedBy_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB 
       rw [← one_div, ← mul_div_mul_left 1 _ hhead_pos.ne', mul_one]
   refine ⟨hA.inv.posSemidef, hB.inv.posSemidef, ?_,
     by rw [Matrix.det_nonsing_inv, Matrix.det_nonsing_inv, h.det_eq]⟩
-  rw [hA.eigenvalues₀_inv, hB.eigenvalues₀_inv]
+  rw [hA.eigenvalues₀_inv_eq, hB.eigenvalues₀_inv_eq]
   refine TauCeti.isLogMajorizedBy_iff.mpr
     ⟨fun i j hij ↦ inv_anti₀ (hposA (Fin.rev i))
         (hA.isHermitian.eigenvalues₀_antitone (Fin.rev_anti hij)),

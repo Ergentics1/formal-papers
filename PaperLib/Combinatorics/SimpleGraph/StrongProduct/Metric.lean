@@ -48,6 +48,7 @@ carriers.
 public section
 
 open SimpleGraph
+open PaperLib.GrundyDomination (strongProd_adj)
 
 namespace PaperLib.SimpleGraph
 

@@ -3,6 +3,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Nat.Digits.Lemmas
 
+import CslibFrontier.Computability.Complexity.Problems.SubsetSum.Digits
 import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Data.Fintype.Card
 
@@ -21,7 +22,6 @@ distinct partitions (`Nat.Partition.distincts n`).
 - `Nat.splitBase`, `Nat.splitBase_pow_mul`, `Nat.not_dvd_splitBase_snd`, `Nat.splitBase_snd_pos`,
   `Nat.splitBase_eq_of_pow_mul`: unique factorization of a positive integer as $m^k \cdot r$ with
   $m \nmid r$.
-- `Nat.sum_range_mul_pow_inj`: uniqueness of bounded finite base-$m$ digit expansions.
 - `Nat.Partition.glaisherExpandParts`, `Nat.Partition.glaisherContractParts`: the underlying
   multiset expansion (splitting $m^k \cdot r$ into $m^k$ copies of $r$) and base-$m$ contraction
   (merging multiplicity $c$ of $r$ via `Nat.digits m c` into parts $m^k \cdot r$).
@@ -127,41 +127,6 @@ theorem splitBase_eq_of_pow_mul {m k r x : ℕ} (hm : 2 ≤ m) (hx : 0 < x)
       · exfalso; exact hr (dvd_zero m)
       · exact Nat.mul_pos (pow_pos (by omega) k) hrpos
     rw [splitBase_of_dvd hm hx hd, ih hxdiv_pos hxdiv]
-
-/-- Uniqueness of finite base-`m` digit expansions with coefficients strictly less than `m`. -/
-theorem sum_range_mul_pow_inj {m N : ℕ} {f g : ℕ → ℕ}
-    (hf : ∀ k < N, f k < m) (hg : ∀ k < N, g k < m)
-    (h : ∑ k ∈ Finset.range N, f k * m ^ k = ∑ k ∈ Finset.range N, g k * m ^ k) :
-    ∀ k < N, f k = g k := by
-  induction N generalizing f g with
-  | zero => intro k hk; exact absurd hk (Nat.not_lt_zero k)
-  | succ N ih =>
-    have hf0 : f 0 < m := hf 0 (Nat.zero_lt_succ N)
-    have hg0 : g 0 < m := hg 0 (Nat.zero_lt_succ N)
-    have hm : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) hf0
-    have hsplit (u : ℕ → ℕ) :
-        ∑ k ∈ Finset.range (N + 1), u k * m ^ k =
-          u 0 + m * ∑ k ∈ Finset.range N, u (k + 1) * m ^ k := by
-      rw [Finset.sum_range_succ', pow_zero, mul_one, Finset.mul_sum, add_comm]
-      congr 1
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [pow_succ']
-      ring
-    rw [hsplit f, hsplit g] at h
-    have h0 : f 0 = g 0 := by
-      have hmod := congrArg (· % m) h
-      rwa [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
-        Nat.mod_eq_of_lt hf0, Nat.mod_eq_of_lt hg0] at hmod
-    have htail : ∑ k ∈ Finset.range N, f (k + 1) * m ^ k =
-        ∑ k ∈ Finset.range N, g (k + 1) * m ^ k := by
-      rw [h0] at h
-      exact Nat.eq_of_mul_eq_mul_left hm (Nat.add_left_cancel h)
-    have hih := ih (fun k hk ↦ hf (k + 1) (Nat.succ_lt_succ hk))
-      (fun k hk ↦ hg (k + 1) (Nat.succ_lt_succ hk)) htail
-    intro k hk
-    cases k with
-    | zero => exact h0
-    | succ k => exact hih k (Nat.lt_of_succ_lt_succ hk)
 
 namespace Partition
 
@@ -517,7 +482,7 @@ theorem glaisherContractParts_glaisherExpandParts {m n : ℕ} (hm : 2 ≤ m) {s 
       · exact hs_cnt _ hmem
       · rw [Multiset.count_eq_zero.mpr hmem]
         omega
-    have hinj := sum_range_mul_pow_inj hf_lt hg_lt hsum_eq
+    have hinj := (Nat.sum_range_mul_pow_inj hf_lt hg_lt).mp hsum_eq
     have hx_eq : m ^ k₀ * r₀ = x := splitBase_pow_mul hm
     by_cases hk₀ : k₀ < n + 1
     · rw [hinj k₀ hk₀, hx_eq]

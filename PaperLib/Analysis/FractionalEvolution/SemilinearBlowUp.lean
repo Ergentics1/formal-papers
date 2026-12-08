@@ -108,11 +108,11 @@ theorem IsSemilinearMildSolutionOn.apply_zero {S : StronglyContinuousSemigroup X
   simpa only [S.realOperator_zero_apply, intervalIntegral.integral_same, add_zero] using
     hu.eq_integral (left_mem_Icc.mpr hT)
 
-/-- Bridge to `StronglyContinuousSemigroup.duhamel`: every semilinear mild solution on `[0, T]`
-agrees with `S.duhamel (F ∘ u) u₀` on `[0, T]`. -/
+/-- Bridge to `StronglyContinuousSemigroup.duhamelFlow`: every semilinear mild solution on `[0, T]`
+agrees with `S.duhamelFlow (F ∘ u) u₀` on `[0, T]`. -/
 theorem IsSemilinearMildSolutionOn.eqOn_duhamel {S : StronglyContinuousSemigroup X} {F : X → X}
     {u₀ : X} {T : ℝ} {u : ℝ → X} (hu : IsSemilinearMildSolutionOn S F u₀ T u) :
-    EqOn u (S.duhamel (F ∘ u) u₀) (Icc 0 T) := fun t ht ↦ by
+    EqOn u (S.duhamelFlow (F ∘ u) u₀) (Icc 0 T) := fun t ht ↦ by
   rw [hu.eq_integral ht, S.duhamel_eq_add_intervalIntegral (F ∘ u) u₀ ht.1]; rfl
 
 /-- Congruence of `IsSemilinearMildSolutionOn` under agreement on `[0, T]`. -/
@@ -297,12 +297,12 @@ theorem exists_semilinear_mild_solution_local (S : StronglyContinuousSemigroup X
       fun s _ ↦ hnorm_le_r g hg (clamp s)
   let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
     if hg : g ∈ B then
-      ⟨fun t ↦ S.duhamel (fun s ↦ F (g (clamp s))) u₀ t.1,
+      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
         ((S.continuousOn_duhamel (hF_comp_cont g hg) u₀).mono Icc_subset_Ici_self).comp_continuous
           continuous_subtype_val fun t ↦ t.2⟩
     else g₀
   have hΦ_apply : ∀ g ∈ B, ∀ t : Icc (0 : ℝ) T,
-      Φ g t = S.duhamel (fun s ↦ F (g (clamp s))) u₀ t.1 := fun g hg t ↦ by
+      Φ g t = S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1 := fun g hg t ↦ by
     simp only [Φ, hg, ↓reduceDIte, ContinuousMap.coe_mk]
   have hΦ_maps : MapsTo Φ B B := fun g hg t ↦ by
     rw [hΦ_apply g hg t, S.duhamel_apply, add_sub_cancel_left]
@@ -1068,7 +1068,8 @@ theorem cone_positivity_of_linear_duhamel {S : StronglyContinuousSemigroup X}
     ⟨le_min (le_max_right s 0) hT, min_le_right _ _⟩
   have hclamp_eq : ∀ s ∈ Icc 0 T, clamp s = s := fun s hs ↦ by
     simp only [clamp, max_eq_left hs.1, min_eq_left hs.2]
-  let step : (ℝ → X) → (ℝ → X) := fun w ↦ S.duhamel (fun s ↦ M (clamp s) (w (clamp s))) v₀
+  let step : (ℝ → X) → (ℝ → X) := fun w ↦
+    S.duhamelFlow (fun s ↦ M (clamp s) (w (clamp s))) v₀
   let w : ℕ → ℝ → X := fun n ↦ step^[n] (fun t ↦ S.realOperator t v₀)
   have hw_cont_mem : ∀ n : ℕ, ContinuousOn (w n) (Icc 0 T) ∧ ∀ t ∈ Icc 0 T, w n t ∈ K := by
     intro n

@@ -37,8 +37,6 @@ Sklar-copula characterizations of independence, comonotonicity, and countermonot
   `ProbabilityTheory.IsComonotone`, `ProbabilityTheory.IsCountermonotone`,
   `ProbabilityTheory.nullSingletonClass_of_continuous_cdf`,
   `ProbabilityTheory.continuous_cdf_iff_forall_singleton_zero`,
-  `ProbabilityTheory.nullSingletonClass_fst_map_prodMk`,
-  `ProbabilityTheory.nullSingletonClass_snd_map_prodMk`,
   `ProbabilityTheory.indepFun_iff_sklarCopula_eq_indep`,
   `ProbabilityTheory.isComonotone_iff_sklarCopula_eq_frechetUpper`,
   `ProbabilityTheory.isCountermonotone_iff_sklarCopula_eq_frechetLower`,
@@ -697,16 +695,12 @@ private lemma snd_map_prodMk_eq (hX : Measurable X) (hY : Measurable Y) :
     (μ.map fun ω ↦ (X ω, Y ω)).snd = μ.map Y := by
   rw [Measure.snd, Measure.map_map measurable_snd (hX.prodMk hY)]; rfl
 
-/-- The first marginal of `μ.map (fun ω ↦ (X ω, Y ω))` inherits `NullSingletonClass` from
-`μ.map X`. -/
-theorem nullSingletonClass_fst_map_prodMk (hX : Measurable X) (hY : Measurable Y)
+private lemma nullSingletonClass_fst_map_prodMk (hX : Measurable X) (hY : Measurable Y)
     [NullSingletonClass (μ.map X)] :
     NullSingletonClass (μ.map fun ω ↦ (X ω, Y ω)).fst := by
   rw [fst_map_prodMk_eq hX hY]; infer_instance
 
-/-- The second marginal of `μ.map (fun ω ↦ (X ω, Y ω))` inherits `NullSingletonClass` from
-`μ.map Y`. -/
-theorem nullSingletonClass_snd_map_prodMk (hX : Measurable X) (hY : Measurable Y)
+private lemma nullSingletonClass_snd_map_prodMk (hX : Measurable X) (hY : Measurable Y)
     [NullSingletonClass (μ.map Y)] :
     NullSingletonClass (μ.map fun ω ↦ (X ω, Y ω)).snd := by
   rw [snd_map_prodMk_eq hX hY]; infer_instance

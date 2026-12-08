@@ -1069,27 +1069,29 @@ theorem nonempty_feasibleSet {dev : Device} (hdev : dev.Valid) (T : ℕ) :
     (greedyInfiniteSchedule_isInfiniteFeasible hdev).trunc T⟩
 
 /-- Attainment of an optimal finite-horizon schedule: for any valid storage device `dev`, horizon
-`T`, and price vector `price`, `objective dev T price` attains its maximum on the feasible
-schedule set `{y : Schedule T | IsFeasible dev T y}`. -/
+`T`, and price vector `price`, there exists a feasible schedule `x` at which `objective dev T price`
+attains its maximum on `{y : Schedule T | IsFeasible dev T y}`. -/
 theorem exists_isMaxOn_objective (dev : Device) (hdev : dev.Valid) (T : ℕ) (price : Fin T → ℝ) :
-    ∃ x : Schedule T, IsMaxOn (objective dev T price) {y | IsFeasible dev T y} x :=
-  let ⟨x, _, hx⟩ := (isCompact_feasibleSet hdev T).exists_isMaxOn (nonempty_feasibleSet hdev T)
+    ∃ x : Schedule T, IsFeasible dev T x ∧
+      IsMaxOn (objective dev T price) {y | IsFeasible dev T y} x :=
+  (isCompact_feasibleSet hdev T).exists_isMaxOn (nonempty_feasibleSet hdev T)
     (continuous_objective dev T price).continuousOn
-  ⟨x, hx⟩
 
 /-- Attainment of an optimal finite-horizon schedule with prescribed initial and terminal states:
 for any valid storage device `dev`, horizon `T`, boundary states `s0, sEnd`, and price vector
 `price`, whenever the fixed-endpoint feasible set
 `{y : Schedule T | IsFeasibleFrom dev s0 T y ∧ y.state (Fin.last T) = sEnd}` is nonempty,
-`objective dev T price` attains its maximum on that set. -/
+there exists a schedule `x` in that set at which `objective dev T price` attains its maximum. -/
 theorem exists_isMaxOn_objective_fixedEnd (dev : Device) (hdev : dev.Valid)
     (T : ℕ) (s0 sEnd : ℝ) (price : Fin T → ℝ)
     (hne : {x : Schedule T | IsFeasibleFrom dev s0 T x ∧ x.state (Fin.last T) = sEnd}.Nonempty) :
-    ∃ x : Schedule T, IsMaxOn (objective dev T price)
-      {y | IsFeasibleFrom dev s0 T y ∧ y.state (Fin.last T) = sEnd} x :=
-  let ⟨x, _, hx⟩ := (isCompact_feasibleFromSet_fixedEnd hdev.etaCharge_pos hdev.etaDischarge_pos
-    s0 sEnd T).exists_isMaxOn hne (continuous_objective dev T price).continuousOn
-  ⟨x, hx⟩
+    ∃ x : Schedule T, IsFeasibleFrom dev s0 T x ∧ x.state (Fin.last T) = sEnd ∧
+      IsMaxOn (objective dev T price)
+        {y | IsFeasibleFrom dev s0 T y ∧ y.state (Fin.last T) = sEnd} x :=
+  let ⟨x, ⟨hx, hxEnd⟩, hmax⟩ := (isCompact_feasibleFromSet_fixedEnd hdev.etaCharge_pos
+    hdev.etaDischarge_pos s0 sEnd T).exists_isMaxOn hne
+    (continuous_objective dev T price).continuousOn
+  ⟨x, hx, hxEnd, hmax⟩
 
 /-! ### Infinite-horizon summability, continuity, and attainment -/
 
@@ -1196,16 +1198,16 @@ theorem isCompact_infiniteFeasibleSet {dev : Device} (hc : 0 < dev.etaCharge)
         one_div_mul_cancel hd.ne', one_mul, max_zero_sub_max_neg_zero_eq_self, hx.state_succ t]]
 
 /-- Attainment of an optimal infinite-horizon schedule: for any valid storage device `dev` and
-absolutely summable price sequence `price`, `infiniteSeriesObj dev price` attains its maximum on
-the infinite-horizon feasible schedule set `{y : InfiniteSchedule | IsInfiniteFeasible dev y}`. -/
+absolutely summable price sequence `price`, there exists an infinite-horizon feasible schedule `x`
+at which `infiniteSeriesObj dev price` attains its maximum on
+`{y : InfiniteSchedule | IsInfiniteFeasible dev y}`. -/
 theorem exists_isMaxOn_infiniteSeriesObj (dev : Device) (hdev : dev.Valid)
     (price : ℕ → ℝ) (hprice : Summable (fun t ↦ |price t|)) :
-    ∃ x : InfiniteSchedule,
+    ∃ x : InfiniteSchedule, IsInfiniteFeasible dev x ∧
       IsMaxOn (infiniteSeriesObj dev price) {y | IsInfiniteFeasible dev y} x :=
-  let ⟨x, _, hx⟩ := (isCompact_infiniteFeasibleSet hdev.etaCharge_pos
+  (isCompact_infiniteFeasibleSet hdev.etaCharge_pos
     hdev.etaDischarge_pos).exists_isMaxOn (nonempty_infiniteFeasibleSet hdev)
     (continuousOn_infiniteSeriesObj_of_summable_price dev price hprice)
-  ⟨x, hx⟩
 
 /-! ### Non-vacuity witness -/
 

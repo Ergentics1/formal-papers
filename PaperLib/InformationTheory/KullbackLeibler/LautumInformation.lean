@@ -52,6 +52,7 @@ symmetric channel witness separating lautum information from mutual information.
 public section
 
 open Filter MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo)
 open scoped ENNReal NNReal
 
 namespace InformationTheory

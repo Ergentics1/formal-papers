@@ -132,23 +132,22 @@ section RIndependence
 variable {V W : Type*}
 
 /-- A vertex set `S` is `r`-independent in `G` if every connected component of the induced
-subgraph `G[S]` has cardinality at most `r`. -/
+subgraph `G[S]` has cardinality at most `r` (in particular, is finite). -/
 def IsRIndependent (G : SimpleGraph V) (r : ℕ) (S : Set V) : Prop :=
-  ∀ c : (G.induce S).ConnectedComponent, c.supp.ncard ≤ r
+  ∀ c : (G.induce S).ConnectedComponent, c.supp.encard ≤ r
 
 theorem isRIndependent_def (G : SimpleGraph V) (r : ℕ) (S : Set V) :
-    G.IsRIndependent r S ↔ ∀ c : (G.induce S).ConnectedComponent, c.supp.ncard ≤ r :=
+    G.IsRIndependent r S ↔ ∀ c : (G.induce S).ConnectedComponent, c.supp.encard ≤ r :=
   Iff.rfl
 
 theorem isRIndependent_iff {G : SimpleGraph V} {r : ℕ} {S : Set V} :
     G.IsRIndependent r S ↔
-      ∀ v : S, ((G.induce S).connectedComponentMk v).supp.ncard ≤ r :=
+      ∀ v : S, ((G.induce S).connectedComponentMk v).supp.encard ≤ r :=
   ConnectedComponent.forall
 
-/-- Passing to a subset preserves `r`-independence on finite vertex sets. -/
+/-- Passing to a subset preserves `r`-independence. -/
 theorem IsRIndependent.mono {G : SimpleGraph V} {r : ℕ} {S' S : Set V}
-    (hfin : S.Finite) (hsub : S' ⊆ S) (h : G.IsRIndependent r S) : G.IsRIndependent r S' := by
-  have := hfin.to_subtype
+    (hsub : S' ⊆ S) (h : G.IsRIndependent r S) : G.IsRIndependent r S' := by
   refine isRIndependent_iff.mpr fun v' => ?_
   let c' := (G.induce S').connectedComponentMk v'
   let v : S := ⟨v'.1, hsub v'.2⟩
@@ -159,29 +158,27 @@ theorem IsRIndependent.mono {G : SimpleGraph V} {r : ℕ} {S' S : Set V}
     rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hx' ⊢
     exact hx'.map (G.induceHomOfLE hsub).toHom
   calc
-    c'.supp.ncard = (Subtype.val '' c'.supp).ncard :=
-      (Set.ncard_image_of_injective _ Subtype.val_injective).symm
-    _ ≤ (Subtype.val '' c.supp).ncard :=
-      Set.ncard_le_ncard himg ((Set.toFinite _).image _)
-    _ = c.supp.ncard := Set.ncard_image_of_injective _ Subtype.val_injective
+    c'.supp.encard = (Subtype.val '' c'.supp).encard :=
+      (Subtype.val_injective.encard_image c'.supp).symm
+    _ ≤ (Subtype.val '' c.supp).encard := Set.encard_le_encard himg
+    _ = c.supp.encard := Subtype.val_injective.encard_image c.supp
     _ ≤ r := h c
 
 /-- Monotonicity of `IsRIndependent` in the component-size bound `r`. -/
 theorem IsRIndependent.mono_right {G : SimpleGraph V} {r₁ r₂ : ℕ} {S : Set V}
     (hr : r₁ ≤ r₂) (h : G.IsRIndependent r₁ S) : G.IsRIndependent r₂ S :=
-  fun c => (h c).trans hr
+  fun c => (h c).trans (Nat.cast_le.mpr hr)
 
-/-- Antitonicity of `IsRIndependent` in the graph `G` on finite vertex sets. -/
+/-- Antitonicity of `IsRIndependent` in the graph `G`. -/
 theorem IsRIndependent.anti_graph {G₁ G₂ : SimpleGraph V} {r : ℕ} {S : Set V}
-    (hfin : S.Finite) (hle : G₁ ≤ G₂) (h : G₂.IsRIndependent r S) : G₁.IsRIndependent r S := by
-  have := hfin.to_subtype
+    (hle : G₁ ≤ G₂) (h : G₂.IsRIndependent r S) : G₁.IsRIndependent r S := by
   refine isRIndependent_iff.mpr fun v => ?_
   have hsub : ((G₁.induce S).connectedComponentMk v).supp ⊆
       ((G₂.induce S).connectedComponentMk v).supp := by
     intro x hx
     rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hx ⊢
     exact hx.mono fun a b hab => hle hab
-  exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans (h _)
+  exact (Set.encard_le_encard hsub).trans (h _)
 
 /-- The empty vertex set is `r`-independent for every `r : ℕ`. -/
 theorem isRIndependent_empty (G : SimpleGraph V) (r : ℕ) : G.IsRIndependent r ∅ :=
@@ -191,39 +188,40 @@ theorem isRIndependent_empty (G : SimpleGraph V) (r : ℕ) : G.IsRIndependent r 
 theorem isRIndependent_singleton (G : SimpleGraph V) {r : ℕ} (hr : 1 ≤ r) (v : V) :
     G.IsRIndependent r {v} := by
   intro c
-  refine ((Set.ncard_le_one (Set.toFinite _)).mpr fun a _ b _ => ?_).trans hr
-  exact Subtype.ext ((Set.mem_singleton_iff.mp a.2).trans (Set.mem_singleton_iff.mp b.2).symm)
+  have hle : c.supp.encard ≤ 1 := Set.encard_le_one_iff.mpr fun a b _ _ =>
+    Subtype.ext ((Set.mem_singleton_iff.mp a.2).trans (Set.mem_singleton_iff.mp b.2).symm)
+  exact hle.trans (by exact_mod_cast hr)
 
 /-- Any finite vertex set of cardinality at most `r` is `r`-independent. -/
 theorem isRIndependent_of_ncard_le {G : SimpleGraph V} {r : ℕ} {S : Set V}
     (hfin : S.Finite) (hcard : S.ncard ≤ r) : G.IsRIndependent r S := by
-  have := hfin.to_subtype
   intro c
-  have hle : c.supp.ncard ≤ (Set.univ : Set S).ncard :=
-    Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
-  rw [Set.ncard_univ, Nat.card_coe_set_eq] at hle
-  exact hle.trans hcard
+  calc
+    c.supp.encard = (Subtype.val '' c.supp).encard :=
+      (Subtype.val_injective.encard_image c.supp).symm
+    _ ≤ S.encard := Set.encard_le_encard (Set.image_subset_iff.mpr fun x _ => x.2)
+    _ = S.ncard := hfin.cast_ncard_eq.symm
+    _ ≤ r := Nat.cast_le.mpr hcard
 
-/-- A finite vertex set is `0`-independent if and only if it is empty. -/
-theorem isRIndependent_zero_iff {G : SimpleGraph V} {S : Set V} (hfin : S.Finite) :
+/-- A vertex set is `0`-independent if and only if it is empty. -/
+theorem isRIndependent_zero_iff {G : SimpleGraph V} {S : Set V} :
     G.IsRIndependent 0 S ↔ S = ∅ := by
-  have := hfin.to_subtype
   constructor
   · intro h
     by_contra hne
     obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
-    have hpos : 0 < ((G.induce S).connectedComponentMk ⟨v, hv⟩).supp.ncard :=
-      (Set.ncard_pos (Set.toFinite _)).mpr
-        ⟨⟨v, hv⟩, ConnectedComponent.connectedComponentMk_mem⟩
-    exact Nat.not_lt_of_ge (h _) hpos
+    have h0 := h ((G.induce S).connectedComponentMk ⟨v, hv⟩)
+    rw [Nat.cast_zero, nonpos_iff_eq_zero, Set.encard_eq_zero] at h0
+    have hmem : (⟨v, hv⟩ : S) ∈ ((G.induce S).connectedComponentMk ⟨v, hv⟩).supp :=
+      ConnectedComponent.connectedComponentMk_mem
+    rw [h0] at hmem
+    exact hmem
   · rintro rfl
     exact G.isRIndependent_empty 0
 
-/-- On finite vertex sets, `1`-independence coincides with the standard independent-set
-condition. -/
-theorem isRIndependent_one_iff_isIndepSet {G : SimpleGraph V} {S : Set V} (hfin : S.Finite) :
+/-- `1`-independence coincides with the standard independent-set condition. -/
+theorem isRIndependent_one_iff_isIndepSet {G : SimpleGraph V} {S : Set V} :
     G.IsRIndependent 1 S ↔ G.IsIndepSet S := by
-  have := hfin.to_subtype
   constructor
   · intro h u hu v hv huv hadj
     let u' : S := ⟨u, hu⟩
@@ -233,13 +231,14 @@ theorem isRIndependent_one_iff_isIndepSet {G : SimpleGraph V} {S : Set V} (hfin 
     have hv'c : v' ∈ c.supp := c.mem_supp_of_adj_mem_supp hu'c hadj
     have hne : u' ≠ v' := fun hEq => huv (congrArg Subtype.val hEq)
     have hsub : ({u', v'} : Set S) ⊆ c.supp := Set.pair_subset hu'c hv'c
-    have hle : ({u', v'} : Set S).ncard ≤ c.supp.ncard :=
-      Set.ncard_le_ncard hsub (Set.toFinite _)
-    rw [Set.ncard_pair hne] at hle
-    exact Nat.not_succ_le_self 1 (hle.trans (h c))
+    have hle : (2 : ℕ∞) ≤ 1 := calc
+      (2 : ℕ∞) = ({u', v'} : Set S).encard := (Set.encard_pair hne).symm
+      _ ≤ c.supp.encard := Set.encard_le_encard hsub
+      _ ≤ (1 : ℕ) := h c
+    exact (by decide : ¬ (2 : ℕ∞) ≤ 1) hle
   · intro hind
     refine isRIndependent_iff.mpr fun v => ?_
-    refine (Set.ncard_le_one (Set.toFinite _)).mpr fun a ha b hb => ?_
+    refine Set.encard_le_one_iff.mpr fun a b ha hb => ?_
     have hadj_bot : ∀ x y : S, ¬ (G.induce S).Adj x y := fun x y hadj =>
       hind x.2 y.2 (fun hEq => (G.induce S).ne_of_adj hadj (Subtype.ext hEq)) hadj
     have ha_eq : a = v := by
@@ -264,7 +263,7 @@ def rIndepComplex (G : SimpleGraph V) (r : ℕ) : PreAbstractSimplicialComplex V
   isRelLowerSet_faces := by
     rintro σ ⟨hne, hind⟩
     refine ⟨hne, fun {τ} hτσ hτ => ?_⟩
-    exact ⟨hτ, hind.mono σ.finite_toSet (Finset.coe_subset.mpr hτσ)⟩
+    exact ⟨hτ, hind.mono (Finset.coe_subset.mpr hτσ)⟩
 
 theorem rIndepComplex_def (G : SimpleGraph V) (r : ℕ) :
     (G.rIndepComplex r).faces = {σ : Finset V | σ.Nonempty ∧ G.IsRIndependent r (σ : Set V)} :=
@@ -299,7 +298,7 @@ theorem mem_rIndepAbstractComplex_iff {G : SimpleGraph V} {r : ℕ} (hr : 1 ≤ 
 theorem rIndepComplex_zero_eq_bot (G : SimpleGraph V) :
     G.rIndepComplex 0 = ⊥ := by
   refine SetLike.ext fun σ => ?_
-  rw [mem_rIndepComplex_iff, isRIndependent_zero_iff σ.finite_toSet]
+  rw [mem_rIndepComplex_iff, isRIndependent_zero_iff]
   constructor
   · rintro ⟨hne, hcoe⟩
     exact hne.ne_empty (Finset.coe_eq_empty.mp hcoe)
@@ -313,7 +312,7 @@ theorem rIndepComplex_mono (G : SimpleGraph V) {r₁ r₂ : ℕ} (hr : r₁ ≤ 
 /-- Adding edges shrinks the `r`-independence complex. -/
 theorem rIndepComplex_anti_graph {G₁ G₂ : SimpleGraph V} (hle : G₁ ≤ G₂) (r : ℕ) :
     G₂.rIndepComplex r ≤ G₁.rIndepComplex r :=
-  fun σ hσ => ⟨hσ.1, hσ.2.anti_graph σ.finite_toSet hle⟩
+  fun _ hσ => ⟨hσ.1, hσ.2.anti_graph hle⟩
 
 /-- When `|V| ≤ r`, every nonempty finite subset of `V` is `r`-independent, so
 `G.rIndepComplex r` is the full simplex on `Finset.univ`. -/
@@ -331,7 +330,7 @@ theorem rIndepComplex_eq_simplex_univ_of_card_le [Fintype V] (G : SimpleGraph V)
 /-- For `r = 1`, `G.rIndepComplex 1` is the classical independence complex of `G`. -/
 theorem rIndepComplex_one_eq_indepComplex {G : SimpleGraph V} {σ : Finset V} :
     σ ∈ G.rIndepComplex 1 ↔ σ.Nonempty ∧ G.IsIndepSet (σ : Set V) := by
-  rw [mem_rIndepComplex_iff, isRIndependent_one_iff_isIndepSet σ.finite_toSet]
+  rw [mem_rIndepComplex_iff, isRIndependent_one_iff_isIndepSet]
 
 end RIndependence
 
@@ -339,16 +338,11 @@ section GraphOperations
 
 variable {V W V₁ V₂ : Type*}
 
-private lemma iso_ncard_supp_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+private lemma iso_encard_supp_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (c : G.ConnectedComponent) :
-    c.supp.ncard = (e.connectedComponentEquiv c).supp.ncard :=
-  Set.ncard_congr (fun x hx => ConnectedComponent.isoEquivSupp e c ⟨x, hx⟩)
-    (fun x hx => (ConnectedComponent.isoEquivSupp e c ⟨x, hx⟩).2)
-    (fun _ _ _ _ hInj =>
-      congrArg Subtype.val ((ConnectedComponent.isoEquivSupp e c).injective (Subtype.ext hInj)))
-    (fun y hy => ⟨((ConnectedComponent.isoEquivSupp e c).symm ⟨y, hy⟩).1,
-      ((ConnectedComponent.isoEquivSupp e c).symm ⟨y, hy⟩).2,
-      congrArg Subtype.val ((ConnectedComponent.isoEquivSupp e c).apply_symm_apply ⟨y, hy⟩)⟩)
+    c.supp.encard = (e.connectedComponentEquiv c).supp.encard := by
+  rw [← ENat.card_coe_set_eq, ← ENat.card_coe_set_eq]
+  exact ENat.card_congr (ConnectedComponent.isoEquivSupp e c)
 
 /-- Graph isomorphism between `(G.induce U).induce S` and `G.induce (Subtype.val '' S)`. -/
 private noncomputable def induceInduceIso (G : SimpleGraph V) (U : Set V) (S : Set U) :
@@ -377,10 +371,10 @@ theorem Iso.isRIndependent_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
     let c := eS.symm.connectedComponentEquiv c'
     have hEq : eS.connectedComponentEquiv c = c' :=
       eS.connectedComponentEquiv.apply_symm_apply c'
-    rw [← hEq, ← iso_ncard_supp_eq eS c]
+    rw [← hEq, ← iso_encard_supp_eq eS c]
     exact h c
   · intro h c
-    rw [iso_ncard_supp_eq eS c]
+    rw [iso_encard_supp_eq eS c]
     exact h (eS.connectedComponentEquiv c)
 
 private lemma isRIndependent_induce_set_univ_iff {α : Type*} (K : SimpleGraph α) (r : ℕ)
@@ -391,10 +385,10 @@ private lemma isRIndependent_induce_set_univ_iff {α : Type*} (K : SimpleGraph �
   · intro h c
     let c' := e.symm.connectedComponentEquiv c
     have hEq : e.connectedComponentEquiv c' = c := e.connectedComponentEquiv.apply_symm_apply c
-    rw [← hEq, ← iso_ncard_supp_eq e c']
+    rw [← hEq, ← iso_encard_supp_eq e c']
     exact h c'
   · intro h c'
-    rw [iso_ncard_supp_eq e c']
+    rw [iso_encard_supp_eq e c']
     exact h (e.connectedComponentEquiv c')
 
 /-- A subset `S` of an induced subgraph `G.induce U` is `r`-independent in `G.induce U` if and
@@ -532,28 +526,26 @@ private lemma supp_connectedComponentMk_sum_inr {A₁ A₂ : Type*}
 
 private lemma isRIndependent_sum_graph_iff {A₁ A₂ : Type*}
     (H₁ : SimpleGraph A₁) (H₂ : SimpleGraph A₂) (r : ℕ) :
-    (∀ c : (H₁ ⊕g H₂).ConnectedComponent, c.supp.ncard ≤ r) ↔
-      (∀ c₁ : H₁.ConnectedComponent, c₁.supp.ncard ≤ r) ∧
-        (∀ c₂ : H₂.ConnectedComponent, c₂.supp.ncard ≤ r) := by
+    (∀ c : (H₁ ⊕g H₂).ConnectedComponent, c.supp.encard ≤ r) ↔
+      (∀ c₁ : H₁.ConnectedComponent, c₁.supp.encard ≤ r) ∧
+        (∀ c₂ : H₂.ConnectedComponent, c₂.supp.encard ≤ r) := by
   constructor
   · intro h
     refine ⟨?_, ?_⟩
     · refine ConnectedComponent.forall.mpr fun x => ?_
       have h1 := h ((H₁ ⊕g H₂).connectedComponentMk (Sum.inl x))
-      rwa [supp_connectedComponentMk_sum_inl,
-        Set.ncard_image_of_injective _ Sum.inl_injective] at h1
+      rwa [supp_connectedComponentMk_sum_inl, Sum.inl_injective.encard_image] at h1
     · refine ConnectedComponent.forall.mpr fun y => ?_
       have h2 := h ((H₁ ⊕g H₂).connectedComponentMk (Sum.inr y))
-      rwa [supp_connectedComponentMk_sum_inr,
-        Set.ncard_image_of_injective _ Sum.inr_injective] at h2
+      rwa [supp_connectedComponentMk_sum_inr, Sum.inr_injective.encard_image] at h2
   · rintro ⟨h1, h2⟩
     refine ConnectedComponent.forall.mpr fun z => ?_
     cases z with
     | inl x =>
-      rw [supp_connectedComponentMk_sum_inl, Set.ncard_image_of_injective _ Sum.inl_injective]
+      rw [supp_connectedComponentMk_sum_inl, Sum.inl_injective.encard_image]
       exact h1 _
     | inr y =>
-      rw [supp_connectedComponentMk_sum_inr, Set.ncard_image_of_injective _ Sum.inr_injective]
+      rw [supp_connectedComponentMk_sum_inr, Sum.inr_injective.encard_image]
       exact h2 _
 
 /-- A subset `S ⊆ V₁ ⊕ V₂` is `r`-independent in `G₁ ⊕g G₂` if and only if its left and right
@@ -563,17 +555,17 @@ theorem isRIndependent_sum_iff (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V�
     (G₁ ⊕g G₂).IsRIndependent r S ↔
       G₁.IsRIndependent r (Sum.inl ⁻¹' S) ∧ G₂.IsRIndependent r (Sum.inr ⁻¹' S) := by
   let e := induceSumIso G₁ G₂ S
-  have hiso : (∀ c : ((G₁ ⊕g G₂).induce S).ConnectedComponent, c.supp.ncard ≤ r) ↔
+  have hiso : (∀ c : ((G₁ ⊕g G₂).induce S).ConnectedComponent, c.supp.encard ≤ r) ↔
       (∀ c' : ((G₁.induce (Sum.inl ⁻¹' S)) ⊕g
-        (G₂.induce (Sum.inr ⁻¹' S))).ConnectedComponent, c'.supp.ncard ≤ r) := by
+        (G₂.induce (Sum.inr ⁻¹' S))).ConnectedComponent, c'.supp.encard ≤ r) := by
     constructor
     · intro h c'
       let c := e.symm.connectedComponentEquiv c'
       have hEq : e.connectedComponentEquiv c = c' := e.connectedComponentEquiv.apply_symm_apply c'
-      rw [← hEq, ← iso_ncard_supp_eq e c]
+      rw [← hEq, ← iso_encard_supp_eq e c]
       exact h c
     · intro h c
-      rw [iso_ncard_supp_eq e c]
+      rw [iso_encard_supp_eq e c]
       exact h (e.connectedComponentEquiv c)
   exact hiso.trans (isRIndependent_sum_graph_iff _ _ r)
 
@@ -656,8 +648,7 @@ theorem link_rIndepComplex_of_connected [DecidableEq V] (G : SimpleGraph V) (r :
     mem_map_subtype_val_rIndepComplex_iff]
   constructor
   · rintro ⟨hFne, hdis, _, hFA⟩
-    refine ⟨hFne, hFA.mono (F ∪ A).finite_toSet
-      (Finset.coe_subset.mpr Finset.subset_union_left), ?_⟩
+    refine ⟨hFne, hFA.mono (Finset.coe_subset.mpr Finset.subset_union_left), ?_⟩
     intro w hwF hwN
     have hwA : w ∉ A := Finset.disjoint_left.mp hdis hwF
     obtain ⟨u, huA, hadj⟩ := (mem_setClosedNeighborhood_iff_eq_or_adj.mp hwN).resolve_left hwA
@@ -675,16 +666,16 @@ theorem link_rIndepComplex_of_connected [DecidableEq V] (G : SimpleGraph V) (r :
       · exact Adj.reachable hadj
       · exact (hconn ⟨u, huA⟩ ⟨x, hxA⟩).map
           (G.induceHomOfLE (Finset.coe_subset.mpr (Finset.subset_insert w A))).toHom
-    have hB : G.IsRIndependent r (B : Set V) := hFA.mono (F ∪ A).finite_toSet hBsub
+    have hB : G.IsRIndependent r (B : Set V) := hFA.mono hBsub
     let cB := (G.induce (B : Set V)).connectedComponentMk ⟨u, Finset.mem_insert_of_mem huA⟩
     have hcB_univ : cB.supp = Set.univ := by
       ext y
       simp only [ConnectedComponent.mem_supp_iff, Set.mem_univ, iff_true]
       exact ConnectedComponent.eq.mpr (hBconn _ _)
     have hle := hB cB
-    rw [hcB_univ, Set.ncard_univ, Nat.card_coe_set_eq, Set.ncard_coe_finset,
+    rw [hcB_univ, Set.encard_univ, ENat.card_coe_set_eq, Set.encard_coe_eq_coe_finsetCard,
       Finset.card_insert_of_notMem hwA, hcard] at hle
-    exact Nat.not_succ_le_self r hle
+    exact Nat.not_succ_le_self r (Nat.cast_le.mp hle)
   · rintro ⟨hFne, hF, hFcompl⟩
     have hdis : Disjoint F A := by
       refine Finset.disjoint_left.mpr fun w hwF hwA => hFcompl hwF ?_
@@ -858,91 +849,80 @@ theorem pathFreeComplex_anti_graph {G₁ G₂ : SimpleGraph V} (hle : G₁ ≤ G
     G₂.pathFreeComplex t ≤ G₁.pathFreeComplex t :=
   fun _ hσ => ⟨hσ.1, hσ.2.anti_graph hle⟩
 
-/-- On finite vertex sets, having no `3`-vertex induced path is equivalent to every connected
-component of `G[S]` having size at most `2`. -/
-theorem isPathFree_three_iff_isRIndependent_two {G : SimpleGraph V} {S : Set V} (hfin : S.Finite) :
+/-- A vertex set `S` contains no `3`-vertex simple path in `G[S]` if and only if every connected
+component of `G[S]` has cardinality at most `2`. -/
+theorem isPathFree_three_iff_isRIndependent_two {G : SimpleGraph V} {S : Set V} :
     G.IsPathFree 3 S ↔ G.IsRIndependent 2 S := by
   classical
-  have := hfin.to_subtype
   constructor
   · intro hpfree c
     by_contra hgt
-    have h3 : 3 ≤ c.supp.ncard := Nat.lt_of_not_ge hgt
-    obtain ⟨u₀, hu₀⟩ := c.nonempty_supp
-    let H := (G.induce S).induce c.supp
-    have hHconn : H.Connected := c.connected_toSimpleGraph
-    have hFintype : Fintype c.supp := Fintype.ofFinite c.supp
-    have hcard_le : 3 ≤ Fintype.card c.supp := by
-      rwa [Fintype.card_eq_nat_card, Nat.card_coe_set_eq]
-    obtain ⟨T, -, hTcard, hTconn⟩ :=
-      hHconn.exists_connected_finset_card_eq ⟨u₀, hu₀⟩ (by omega) hcard_le
-    obtain ⟨a, haT⟩ := Finset.card_pos.mp (by omega : 0 < T.card)
-    have herase_card : (T.erase a).card = 2 := by
-      rw [Finset.card_erase_of_mem haT, hTcard]
-    obtain ⟨b, d, hbd, herase_eq⟩ := Finset.card_eq_two.mp herase_card
-    have hb_erase : b ∈ T.erase a := by
-      rw [herase_eq]
-      exact Finset.mem_insert_self b {d}
-    have hd_erase : d ∈ T.erase a := by
-      rw [herase_eq]
-      exact Finset.mem_insert_of_mem (Finset.mem_singleton_self d)
-    have hbT : b ∈ T := Finset.mem_of_mem_erase hb_erase
-    have hdT : d ∈ T := Finset.mem_of_mem_erase hd_erase
-    have hab : a ≠ b := (Finset.ne_of_mem_erase hb_erase).symm
-    have had : a ≠ d := (Finset.ne_of_mem_erase hd_erase).symm
-    have hT_eq : T = {a, b, d} := by
-      rw [← Finset.insert_erase haT, herase_eq]
-    have hT_nontriv : Nontrivial (T : Set c.supp) :=
-      ⟨⟨⟨a, haT⟩, ⟨b, hbT⟩, Subtype.coe_ne_coe.mp hab⟩⟩
-    have exists_adj_in_T : ∀ x ∈ T, ∃ y ∈ T, H.Adj x y := by
-      intro x hxT
-      have hnot_iso := hTconn.preconnected.not_isIsolated ⟨x, hxT⟩
+    obtain ⟨a, ha⟩ := c.nonempty_supp
+    have hb_ex : ∃ b ∈ c.supp, b ≠ a := by
       by_contra hno
       push Not at hno
-      exact hnot_iso fun y hadj => hno y.1 y.2 hadj
-    have exists_chain3 : ∃ x y z : c.supp,
-        x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ H.Adj x y ∧ H.Adj y z := by
-      obtain ⟨y₁, hy₁T, hadj_a⟩ := exists_adj_in_T a haT
-      rw [hT_eq] at hy₁T
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy₁T
-      rcases hy₁T with hy₁_a | hy₁_b | hy₁_d
-      · rw [hy₁_a] at hadj_a
-        exact False.elim (H.ne_of_adj hadj_a rfl)
-      · rw [hy₁_b] at hadj_a
-        obtain ⟨z₁, hz₁T, hadj_d⟩ := exists_adj_in_T d hdT
-        rw [hT_eq] at hz₁T
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz₁T
-        rcases hz₁T with hz₁_a | hz₁_b | hz₁_d
-        · rw [hz₁_a] at hadj_d
-          exact ⟨d, a, b, had.symm, hbd.symm, hab, hadj_d, hadj_a⟩
-        · rw [hz₁_b] at hadj_d
-          exact ⟨a, b, d, hab, had, hbd, hadj_a, hadj_d.symm⟩
-        · rw [hz₁_d] at hadj_d
-          exact False.elim (H.ne_of_adj hadj_d rfl)
-      · rw [hy₁_d] at hadj_a
-        obtain ⟨z₁, hz₁T, hadj_b⟩ := exists_adj_in_T b hbT
-        rw [hT_eq] at hz₁T
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz₁T
-        rcases hz₁T with hz₁_a | hz₁_b | hz₁_d
-        · rw [hz₁_a] at hadj_b
-          exact ⟨b, a, d, hab.symm, hbd, had, hadj_b, hadj_a⟩
-        · rw [hz₁_b] at hadj_b
-          exact False.elim (H.ne_of_adj hadj_b rfl)
-        · rw [hz₁_d] at hadj_b
-          exact ⟨a, d, b, had, hab, hbd.symm, hadj_a, hadj_b.symm⟩
-    obtain ⟨x, y, z, hxy, hxz, hyz, hadj₁, hadj₂⟩ := exists_chain3
-    let f : c.supp → V := fun w => w.1.1
-    have hf_inj : Function.Injective f := fun w₁ w₂ hEq =>
-      Subtype.ext (Subtype.ext hEq)
-    refine hpfree [f x, f y, f z] ?_ rfl ?_ ?_
-    · simp [hf_inj.ne hxy, hf_inj.ne hxz, hf_inj.ne hyz]
+      have hle : c.supp.encard ≤ 2 := calc
+        c.supp.encard ≤ ({a} : Set S).encard := Set.encard_le_encard fun x hx => hno x hx
+        _ = 1 := Set.encard_singleton a
+        _ ≤ 2 := by decide
+      exact hgt hle
+    obtain ⟨b, hb, hba⟩ := hb_ex
+    have hd_ex : ∃ d ∈ c.supp, d ≠ a ∧ d ≠ b := by
+      by_contra hno
+      push Not at hno
+      have hsub : c.supp ⊆ {a, b} := by
+        intro x hx
+        by_cases hxa : x = a
+        · exact Or.inl hxa
+        · exact Or.inr (hno x hx hxa)
+      have hle : c.supp.encard ≤ 2 := calc
+        c.supp.encard ≤ ({a, b} : Set S).encard := Set.encard_le_encard hsub
+        _ = 2 := Set.encard_pair hba.symm
+      exact hgt hle
+    obtain ⟨d, hd, hda, hdb⟩ := hd_ex
+    have adj_of_mem_supp : ∀ {x y : S}, x ∈ c.supp → y ∈ c.supp → x ≠ y → G.Adj x.1 y.1 := by
+      intro x y hx hy hxy
+      rw [ConnectedComponent.mem_supp_iff] at hx hy
+      have hreach : (G.induce S).Reachable x y := ConnectedComponent.eq.mp (hx.trans hy.symm)
+      obtain ⟨w⟩ := hreach
+      obtain ⟨p, hp⟩ : ∃ p : (G.induce S).Walk x y, p.IsPath := ⟨w.toPath.1, w.toPath.2⟩
+      cases p with
+      | nil => exact False.elim (hxy rfl)
+      | @cons _ m _ hadj₁ q =>
+        cases q with
+        | nil => exact hadj₁
+        | @cons _ z _ hadj₂ q' =>
+          have hnodup : (Walk.cons hadj₁ (Walk.cons hadj₂ q')).support.Nodup := hp.support_nodup
+          rw [Walk.support_cons, Walk.support_cons] at hnodup
+          simp only [List.nodup_cons, List.mem_cons, not_or] at hnodup
+          have hz : z ∈ q'.support := q'.start_mem_support
+          have hxm : x ≠ m := hnodup.1.1
+          have hxz : x ≠ z := fun h => hnodup.1.2 (h ▸ hz)
+          have hmz : m ≠ z := fun h => hnodup.2.1 (h ▸ hz)
+          refine False.elim (hpfree [x.1, m.1, z.1] ?_ rfl ?_ ?_)
+          · simp [Subtype.coe_ne_coe.mpr hxm, Subtype.coe_ne_coe.mpr hxz,
+              Subtype.coe_ne_coe.mpr hmz]
+          · intro v hv
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+            rcases hv with rfl | rfl | rfl
+            · exact x.2
+            · exact m.2
+            · exact z.2
+          · exact List.isChain_cons_cons.mpr
+              ⟨hadj₁, List.isChain_cons_cons.mpr ⟨hadj₂, .singleton _⟩⟩
+    have hadj_ab : G.Adj a.1 b.1 := adj_of_mem_supp ha hb hba.symm
+    have hadj_ad : G.Adj a.1 d.1 := adj_of_mem_supp ha hd hda.symm
+    refine hpfree [b.1, a.1, d.1] ?_ rfl ?_ ?_
+    · simp [Subtype.coe_ne_coe.mpr hba, Subtype.coe_ne_coe.mpr hdb.symm,
+        Subtype.coe_ne_coe.mpr hda.symm]
     · intro v hv
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
       rcases hv with rfl | rfl | rfl
-      · exact x.1.2
-      · exact y.1.2
-      · exact z.1.2
-    · exact List.isChain_cons_cons.mpr ⟨hadj₁, List.isChain_cons_cons.mpr ⟨hadj₂, .singleton _⟩⟩
+      · exact b.2
+      · exact a.2
+      · exact d.2
+    · exact List.isChain_cons_cons.mpr
+        ⟨hadj_ab.symm, List.isChain_cons_cons.mpr ⟨hadj_ad, .singleton _⟩⟩
   · intro h2 p hnodup hlen hpS hchain
     rcases p with _ | ⟨u, _ | ⟨v, _ | ⟨w, _ | _⟩⟩⟩ <;> simp at hlen
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
@@ -967,22 +947,23 @@ theorem isPathFree_three_iff_isRIndependent_two {G : SimpleGraph V} {S : Set V} 
       · exact hu'c
       · exact hv'c
       · exact hw'c
-    have hcard3 : ({u', v', w'} : Set S).ncard = 3 := by
+    have hcard3 : ({u', v', w'} : Set S).encard = 3 := by
       have huv' : u' ≠ v' := fun hEq => huv (congrArg Subtype.val hEq)
       have huw' : u' ≠ w' := fun hEq => huw (congrArg Subtype.val hEq)
       have hvw' : v' ≠ w' := fun hEq => hvw (congrArg Subtype.val hEq)
-      rw [Set.ncard_insert_of_notMem (by simp [huv', huw']),
-        Set.ncard_pair hvw']
-    have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-    rw [hcard3] at hle
-    exact Nat.not_succ_le_self 2 (hle.trans (h2 c))
+      rw [Set.encard_insert_of_notMem (by simp [huv', huw']), Set.encard_pair hvw']
+      rfl
+    have hle : (3 : ℕ∞) ≤ 2 := calc
+      (3 : ℕ∞) = ({u', v', w'} : Set S).encard := hcard3.symm
+      _ ≤ c.supp.encard := Set.encard_le_encard hsub
+      _ ≤ (2 : ℕ) := h2 c
+    exact (by decide : ¬ (3 : ℕ∞) ≤ 2) hle
 
 /-- The `3`-path-free complex of `G` coincides with the `2`-independence complex of `G`. -/
 theorem pathFreeComplex_three_eq_rIndepComplex_two (G : SimpleGraph V) :
     G.pathFreeComplex 3 = G.rIndepComplex 2 := by
   refine SetLike.ext fun σ => ?_
-  rw [mem_pathFreeComplex_iff, mem_rIndepComplex_iff,
-    isPathFree_three_iff_isRIndependent_two σ.finite_toSet]
+  rw [mem_pathFreeComplex_iff, mem_rIndepComplex_iff, isPathFree_three_iff_isRIndependent_two]
 
 end PathFreeComplex
 
@@ -1016,9 +997,9 @@ theorem rIndepComplex_pathGraph_three_two :
       simp only [ConnectedComponent.mem_supp_iff, Set.mem_univ, iff_true]
       exact ConnectedComponent.eq.mpr (hconn _ _)
     have hle := hind c
-    rw [hsupp, Set.ncard_univ, Nat.card_coe_set_eq, Set.ncard_univ,
-      Nat.card_eq_fintype_card, Fintype.card_fin] at hle
-    omega
+    rw [hsupp, Set.encard_univ, ENat.card_coe_set_eq, Set.encard_univ,
+      ENat.card_eq_coe_fintype_card, Fintype.card_fin] at hle
+    exact (by decide : ¬ (3 : ℕ∞) ≤ 2) hle
   · intro hssub
     refine isRIndependent_of_ncard_le σ.finite_toSet ?_
     rw [Set.ncard_coe_finset]

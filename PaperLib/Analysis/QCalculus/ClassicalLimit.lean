@@ -28,7 +28,8 @@ Reusable Layer 3 theory of classical $q \uparrow 1$ limits along `𝓝[<] (1 : �
    infinite-series ${}_2\phi_2 \to {}_2F_2$ limit by dominated convergence.
 4. **Non-vacuity and sharpness witnesses**:
    explicit evaluations at $(a, t) = (1, 1/2)$ and ${}_2\phi_2(q, q; q, q; q, q - 1) \to e$, plus a
-   sharpness counterexample at $t = 2$ showing that $\lVert t \rVert < 1$ cannot be dropped.
+   sharpness counterexample at $(a, t) = (1 / 2, 2)$ showing that $\lVert t \rVert < 1$ cannot be
+   dropped even away from zeros of the denominator.
 
 ## Main declarations
 
@@ -903,45 +904,135 @@ theorem tendsto_basicHypergeom_two_two_exp_witness :
   simpa only [one_mul, hexp] using hlim
 
 /-- Sharpness witness for `QCalculus.tendsto_qPochhammerInf_cpow_div_nhdsLT_one`: outside the open
-unit disk (at $a = 1$ and $t = 2$, where $\lVert t \rVert = 2 > 1$), the denominator
-$(2; q)_\infty$ vanishes along the sequence $q_N = 2^{-1 / (N + 1)} \to 1^-$, so
-$(q^1 \cdot 2; q)_\infty / (2; q)_\infty$ does not converge to $(1 - 2)^{-1} = -1$ as
-$q \to 1^-$. -/
-theorem not_tendsto_qPochhammerInf_cpow_div_two_nhdsLT_one :
+unit disk (at $a = 1 / 2$ and $t = 2$, where $\lVert t \rVert = 2 > 1$), the ratio
+$(q^{1 / 2} \cdot 2; q)_\infty / (2; q)_\infty$ does not converge to any limit $L \in \mathbb{C}$
+as $q \to 1^-$, even when restricted to $\{q \in \mathbb{R} : (2; q)_\infty \ne 0\}$ where the
+quotient never divides by zero. Along the sequence $p_N = 2^{-1 / (N + 1)} \to 1^-$, the
+denominator $(2; p_N)_\infty$ vanishes while the numerator $(2 p_N^{1 / 2}; p_N)_\infty$ is nonzero,
+so the ratio is unbounded on every interval $(p_N, p_{N + 1}) \subseteq \{q < 1 : (2; q)_\infty \ne
+0\}$. -/
+theorem not_tendsto_qPochhammerInf_cpow_div_two_nhdsLT_one (L : ℂ) :
     ¬ Tendsto
         (fun q : ℝ ↦
-          TauCeti.qPochhammerInf ((q : ℂ) ^ (1 : ℂ) * 2) (q : ℂ) /
+          TauCeti.qPochhammerInf ((q : ℂ) ^ (1 / 2 : ℂ) * 2) (q : ℂ) /
             TauCeti.qPochhammerInf 2 (q : ℂ))
-        (𝓝[<] 1) (𝓝 ((1 - (2 : ℂ)) ^ (-(1 : ℂ)))) := by
+        (𝓝[<] 1 ⊓ Filter.principal {q : ℝ | TauCeti.qPochhammerInf 2 (q : ℂ) ≠ 0}) (𝓝 L) := by
   intro hlim
-  let qseq : ℕ → ℝ := fun N ↦ (1 / 2 : ℝ) ^ (1 / ((N : ℝ) + 1))
-  have hq_pos : ∀ N : ℕ, 0 < qseq N := fun _ ↦ Real.rpow_pos_of_pos (by norm_num) _
-  have hq_lt1 : ∀ N : ℕ, qseq N < 1 := fun _ ↦
+  let gNum : ℝ → ℂ := fun q ↦ TauCeti.qPochhammerInf ((q : ℂ) ^ (1 / 2 : ℂ) * 2) (q : ℂ)
+  let gDen : ℝ → ℂ := fun q ↦ TauCeti.qPochhammerInf 2 (q : ℂ)
+  let p : ℕ → ℝ := fun N ↦ (1 / 2 : ℝ) ^ (1 / ((N : ℝ) + 1))
+  have hp_pos : ∀ N : ℕ, 0 < p N := fun _ ↦ Real.rpow_pos_of_pos (by norm_num) _
+  have hp_lt1 : ∀ N : ℕ, p N < 1 := fun _ ↦
     Real.rpow_lt_one (by norm_num) (by norm_num) (by positivity)
-  have hq_tend : Tendsto qseq atTop (𝓝[<] (1 : ℝ)) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-      (Eventually.of_forall hq_lt1)
+  have hp_pow : ∀ N : ℕ, (p N) ^ (N + 1) = (1 / 2 : ℝ) := fun N ↦ by
+    dsimp only [p]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 1 / 2),
+      show (1 / ((N : ℝ) + 1)) * ((N + 1 : ℕ) : ℝ) = 1 by
+        push_cast; field_simp [(by positivity : (N : ℝ) + 1 ≠ 0)], Real.rpow_one]
+  have hp_strict : ∀ N : ℕ, p N < p (N + 1) := fun N ↦ by
+    dsimp only [p]
+    refine Real.rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num) ?_
+    exact one_div_lt_one_div_of_lt (by positivity) (by push_cast; linarith)
+  have hp_tend : Tendsto p atTop (𝓝 (1 : ℝ)) := by
     have hrpow := (Real.continuousAt_const_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)).tendsto.comp
       tendsto_one_div_add_atTop_nhds_zero_nat
     simpa only [Function.comp_def, Real.rpow_zero] using hrpow
-  have hvanish : ∀ N : ℕ, TauCeti.qPochhammerInf (2 : ℂ) (qseq N : ℂ) = 0 := fun N ↦ by
-    have hq_norm : ‖(qseq N : ℂ)‖ < 1 := by
-      rw [Complex.norm_of_nonneg (hq_pos N).le]; exact hq_lt1 N
-    rw [TauCeti.qPochhammerInf_eq_qPochhammer_mul hq_norm 2 (N + 2)]
-    have hpow_half : (qseq N) ^ (N + 1) = (1 / 2 : ℝ) := by
-      dsimp only [qseq]
-      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 1 / 2),
-        show (1 / ((N : ℝ) + 1)) * ((N + 1 : ℕ) : ℝ) = 1 by
-          push_cast; field_simp [(by positivity : (N : ℝ) + 1 ≠ 0)], Real.rpow_one]
-    have hfactor : TauCeti.qPochhammer (2 : ℂ) (qseq N : ℂ) (N + 2) = 0 :=
+  have hbound_ev : ∀ᶠ q : ℝ in 𝓝[<] 1, gDen q ≠ 0 → ‖gNum q / gDen q‖ < ‖L‖ + 1 := by
+    simpa only [Filter.eventually_inf_principal, Set.mem_ofPred_eq] using
+      hlim.norm.eventually (gt_mem_nhds (lt_add_one ‖L‖))
+  obtain ⟨δ, hδ_lt, hδ_sub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp hbound_ev
+  obtain ⟨N, hN⟩ := (hp_tend.eventually (lt_mem_nhds hδ_lt)).exists
+  have hden_ne_Ioo : ∀ q ∈ Set.Ioo (p N) (p (N + 1)), gDen q ≠ 0 := fun q hq ↦ by
+    have hq0 : 0 < q := (hp_pos N).trans hq.1
+    have hq1 : q < 1 := hq.2.trans (hp_lt1 (N + 1))
+    have hq_norm : ‖(q : ℂ)‖ < 1 := by rw [Complex.norm_of_nonneg hq0.le]; exact hq1
+    refine TauCeti.qPochhammerInf_ne_zero hq_norm fun k hk ↦ ?_
+    have hkR : (2 : ℝ) * q ^ k = 1 := by
+      exact_mod_cast (show (((2 : ℝ) * q ^ k : ℝ) : ℂ) = ((1 : ℝ) : ℂ) by simpa using hk)
+    by_cases hk0 : k = 0
+    · subst hk0; norm_num at hkR
+    · by_cases hk_le : k ≤ N + 1
+      · have h1 : (1 / 2 : ℝ) < q ^ (N + 1) := by
+          rw [← hp_pow N]
+          exact pow_lt_pow_left₀ hq.1 (hp_pos N).le (Nat.succ_ne_zero N)
+        have h2 : q ^ (N + 1) ≤ q ^ k := pow_le_pow_of_le_one hq0.le hq1.le hk_le
+        linarith
+      · have hk_ge : N + 2 ≤ k := by omega
+        have h1 : q ^ k ≤ q ^ (N + 2) := pow_le_pow_of_le_one hq0.le hq1.le hk_ge
+        have h2 : q ^ (N + 2) < (1 / 2 : ℝ) := by
+          rw [← hp_pow (N + 1)]
+          exact pow_lt_pow_left₀ hq.2 hq0.le (Nat.succ_ne_zero (N + 1))
+        linarith
+  have hden_zero : gDen (p N) = 0 := by
+    have hp_norm : ‖(p N : ℂ)‖ < 1 := by rw [Complex.norm_of_nonneg (hp_pos N).le]; exact hp_lt1 N
+    dsimp only [gDen]
+    rw [TauCeti.qPochhammerInf_eq_qPochhammer_mul hp_norm 2 (N + 2)]
+    have hfactor : TauCeti.qPochhammer (2 : ℂ) (p N : ℂ) (N + 2) = 0 :=
       TauCeti.qPochhammer_eq_zero_iff.mpr ⟨N + 1, by omega, by
-        rw [← Complex.ofReal_pow, hpow_half]; norm_num⟩
+        rw [← Complex.ofReal_pow, hp_pow N]; norm_num⟩
     rw [hfactor, zero_mul]
-  have hcomp : Tendsto (fun _ : ℕ ↦ (0 : ℂ)) atTop (𝓝 ((1 - (2 : ℂ)) ^ (-(1 : ℂ)))) :=
-    (hlim.comp hq_tend).congr fun N ↦ by simp [hvanish N]
-  have heq : (0 : ℂ) = (1 - (2 : ℂ)) ^ (-(1 : ℂ)) :=
-    tendsto_nhds_unique tendsto_const_nhds hcomp
-  rw [Complex.cpow_neg, Complex.cpow_one] at heq; norm_num at heq
+  have hnum_ne : gNum (p N) ≠ 0 := by
+    have hp_norm : ‖(p N : ℂ)‖ < 1 := by rw [Complex.norm_of_nonneg (hp_pos N).le]; exact hp_lt1 N
+    refine TauCeti.qPochhammerInf_ne_zero hp_norm fun k hk ↦ ?_
+    have hnorm := congrArg norm hk
+    rw [norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hp_pos N), norm_pow,
+      Complex.norm_of_nonneg (hp_pos N).le, norm_one] at hnorm
+    have hre : ((1 / 2 : ℂ)).re = 1 / 2 := by norm_num
+    have hnorm2 : ‖(2 : ℂ)‖ = 2 := by norm_num
+    rw [hre, hnorm2] at hnorm
+    have hpow_eq : (1 / 2 : ℝ) ^ ((1 / ((N : ℝ) + 1)) * ((k : ℝ) + 1 / 2)) =
+        (1 / 2 : ℝ) ^ (1 : ℝ) := by
+      rw [Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 1 / 2), Real.rpow_add (hp_pos N),
+        Real.rpow_natCast, Real.rpow_one]
+      linarith
+    have hexp_eq : (1 / ((N : ℝ) + 1)) * ((k : ℝ) + 1 / 2) = 1 :=
+      (Real.rpow_right_inj (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)).mp hpow_eq
+    have hmul : (2 : ℝ) * (k : ℝ) + 1 = 2 * (N : ℝ) + 2 := by
+      have hpos : (N : ℝ) + 1 ≠ 0 := by positivity
+      field_simp [hpos] at hexp_eq
+      linarith
+    have hnat : 2 * k + 1 = 2 * N + 2 := by exact_mod_cast hmul
+    omega
+  let U : Set ℂ := {z : ℂ | ‖z‖ < 1} ∩ Complex.slitPlane
+  have hU_open : IsOpen U :=
+    (isOpen_lt continuous_norm continuous_const).inter Complex.isOpen_slitPlane
+  have hp_mem_U : (p N : ℂ) ∈ U :=
+    ⟨show ‖(p N : ℂ)‖ < 1 by rw [Complex.norm_of_nonneg (hp_pos N).le]; exact hp_lt1 N,
+      Complex.ofReal_mem_slitPlane.mpr (hp_pos N)⟩
+  have hcpow_diff : DifferentiableOn ℂ (fun z : ℂ ↦ z ^ (1 / 2 : ℂ) * 2) U :=
+    (show DifferentiableOn ℂ (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) U from fun z hz ↦
+      (Complex.hasStrictDerivAt_cpow_const hz.2).hasDerivAt.differentiableAt.differentiableWithinAt)
+      |>.mul (differentiableOn_const 2)
+  have hgNum_cont : ContinuousAt gNum (p N) := by
+    have hprod := (TauCeti.differentiableOn_tprod_one_sub_pow_mul hU_open differentiableOn_id
+      (fun z hz ↦ hz.1) hcpow_diff).continuousOn
+    have hfull : ContinuousOn
+        (fun z : ℂ ↦ TauCeti.qPochhammerInf (z ^ (1 / 2 : ℂ) * 2) z) U := by
+      simpa only [TauCeti.qPochhammerInf_def, id_eq] using
+        (continuousOn_const.fun_sub hcpow_diff.continuousOn).fun_mul hprod
+    exact (hfull.continuousAt (hU_open.mem_nhds hp_mem_U)).comp
+      Complex.continuous_ofReal.continuousAt
+  have hgDen_cont : ContinuousAt gDen (p N) := by
+    have hprod := (TauCeti.differentiableOn_tprod_one_sub_pow_mul hU_open differentiableOn_id
+      (fun z hz ↦ hz.1) (differentiableOn_const 2)).continuousOn
+    have hfull : ContinuousOn (fun z : ℂ ↦ TauCeti.qPochhammerInf 2 z) U := by
+      simpa only [TauCeti.qPochhammerInf_def, id_eq] using continuousOn_const.fun_mul hprod
+    exact (hfull.continuousAt (hU_open.mem_nhds hp_mem_U)).comp
+      Complex.continuous_ofReal.continuousAt
+  have hineq_ev : ∀ᶠ q : ℝ in 𝓝[>] (p N), ‖gNum q‖ ≤ (‖L‖ + 1) * ‖gDen q‖ := by
+    filter_upwards [Ioo_mem_nhdsGT (hp_strict N)] with q hq
+    have hq_mem : q ∈ Set.Ioo δ 1 := ⟨hN.trans hq.1, hq.2.trans (hp_lt1 (N + 1))⟩
+    have hden_ne : gDen q ≠ 0 := hden_ne_Ioo q hq
+    have hlt : ‖gNum q / gDen q‖ < ‖L‖ + 1 := hδ_sub hq_mem hden_ne
+    rw [norm_div, div_lt_iff₀ (norm_pos_iff.mpr hden_ne)] at hlt
+    exact hlt.le
+  have hnum_tend : Tendsto (fun q : ℝ ↦ ‖gNum q‖) (𝓝[>] (p N)) (𝓝 ‖gNum (p N)‖) :=
+    hgNum_cont.norm.tendsto.mono_left nhdsWithin_le_nhds
+  have hden_tend : Tendsto (fun q : ℝ ↦ (‖L‖ + 1) * ‖gDen q‖) (𝓝[>] (p N)) (𝓝 0) := by
+    simpa only [hden_zero, norm_zero, mul_zero] using
+      (hgDen_cont.norm.tendsto.mono_left nhdsWithin_le_nhds).const_mul (‖L‖ + 1)
+  have hle_zero : ‖gNum (p N)‖ ≤ 0 := le_of_tendsto_of_tendsto hnum_tend hden_tend hineq_ev
+  exact hnum_ne (norm_le_zero_iff.mp hle_zero)
 
 end Witnesses
 

@@ -227,7 +227,7 @@ theorem exists_isSpanningForest_sum_eq_mstWeight (G : SimpleGraph V) [Fintype V]
 /-- On a connected graph `G`, `G.mstWeight w` is at most the weight of any spanning tree `T`. -/
 theorem Connected.mstWeight_le_of_isSpanningTree {G : SimpleGraph V} [Fintype V]
     (hG : G.Connected) (w : V → V → ℝ) {T : Finset (Sym2 V)}
-    (hT : G.IsSpanningTree (T : Set (Sym2 V))) :
+    (hT : PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V))) :
     G.mstWeight w ≤ ∑ e ∈ T, sym2EdgeWeight w e :=
   G.mstWeight_le_of_isSpanningForest w (hG.isSpanningForest_iff_isSpanningTree.mpr hT)
 
@@ -235,7 +235,8 @@ theorem Connected.mstWeight_le_of_isSpanningTree {G : SimpleGraph V} [Fintype V]
 theorem Connected.exists_isSpanningTree_sum_eq_mstWeight {G : SimpleGraph V} [Fintype V]
     (hG : G.Connected) (w : V → V → ℝ) :
     ∃ T : Finset (Sym2 V),
-      G.IsSpanningTree (T : Set (Sym2 V)) ∧ ∑ e ∈ T, sym2EdgeWeight w e = G.mstWeight w := by
+      PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V)) ∧
+        ∑ e ∈ T, sym2EdgeWeight w e = G.mstWeight w := by
   obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
   exact ⟨T, hG.isSpanningForest_iff_isSpanningTree.mp hT, hsum⟩
 
@@ -1214,7 +1215,8 @@ private lemma one_le_pathFourWeight (u v : Fin 4) : 1 ≤ pathFourWeight u v := 
   rw [pathFourWeight_apply]; split_ifs <;> norm_num
 
 private lemma isSpanningTree_top_pathGraph4 :
-    (⊤ : SimpleGraph (Fin 4)).IsSpanningTree ((pathGraph 4).edgeFinset : Set (Sym2 (Fin 4))) := by
+    PaperLib.SimpleGraph.IsSpanningTree (⊤ : SimpleGraph (Fin 4))
+      ((pathGraph 4).edgeFinset : Set (Sym2 (Fin 4))) := by
   refine ⟨fun e he ↦ ?_, ?_⟩
   · rw [Finset.mem_coe, mem_edgeFinset] at he
     induction e using Sym2.ind with

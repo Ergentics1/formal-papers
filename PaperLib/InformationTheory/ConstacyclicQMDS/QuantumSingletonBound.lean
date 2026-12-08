@@ -19,9 +19,10 @@ discrete Weyl operator Parseval identities and Shor–Laflamme / Rains weight en
    trace purities to support-filtered operator traces.
 2. **Quantum Singleton Bound** (`QuantumInformation.quantum_singleton_bound_le`,
    `QuantumInformation.quantum_singleton_bound_eq_one_of_lt`,
-   `QuantumInformation.quantum_singleton_bound_qary`): `K ≤ q ^ (n - 2(d - 1))` when
-   `2(d - 1) ≤ n`, `K = 1` when `n < 2(d - 1)`, and `k + 2 d ≤ n + 2` for every `[[n, k, d]]_q`
-   quantum code (`q ≥ 2`).
+   `QuantumInformation.quantum_singleton_bound_two_mul_le`,
+   `QuantumInformation.quantum_singleton_bound_qary`,
+   `QuantumInformation.IsQuantumCodeQary.quantum_singleton_bound`): `2(d - 1) ≤ n`,
+   `K ≤ q ^ (n - 2(d - 1))`, and `k + 2 d ≤ n + 2` for every `[[n, k, d]]_q` quantum code (`q ≥ 2`).
 
 ## Main declarations
 
@@ -29,7 +30,9 @@ discrete Weyl operator Parseval identities and Shor–Laflamme / Rains weight en
 - `QuantumInformation.rawWeightA`, `QuantumInformation.rawWeightB`
 - `QuantumInformation.quantum_singleton_bound_le`,
   `QuantumInformation.quantum_singleton_bound_eq_one_of_lt`,
-  `QuantumInformation.quantum_singleton_bound_qary`
+  `QuantumInformation.quantum_singleton_bound_two_mul_le`,
+  `QuantumInformation.quantum_singleton_bound_qary`,
+  `QuantumInformation.IsQuantumCodeQary.quantum_singleton_bound`
 -/
 
 @[expose] public section
@@ -806,7 +809,7 @@ theorem quantum_singleton_bound_le {Q ι : Type*} [Fintype Q] [DecidableEq Q] [F
     [DecidableEq ι] (hq : 2 ≤ Fintype.card Q) {C : Submodule ℂ (QuditSpace Q ι)} {K d : ℕ}
     (hC : IsQuantumCode C K d) (hdn : 2 * (d - 1) ≤ Fintype.card ι) :
     K ≤ Fintype.card Q ^ (Fintype.card ι - 2 * (d - 1)) := by
-  rcases hC with ⟨hK1, hd1, hdim, hdet⟩
+  rcases hC with ⟨hK1, hd1, hdim, hdet, -, -⟩
   set q := Fintype.card Q
   set n := Fintype.card ι
   set t := d - 1
@@ -879,12 +882,13 @@ theorem quantum_singleton_bound_eq_one_of_lt {Q ι : Type*} [Fintype Q] [Decidab
     [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card Q) {C : Submodule ℂ (QuditSpace Q ι)}
     {K d : ℕ} (hC : IsQuantumCode C K d) (hlt : Fintype.card ι < 2 * (d - 1)) :
     K = 1 := by
-  rcases hC with ⟨hK1, hd1, hdim, hdet⟩
+  rcases hC with ⟨hK1, hd1, hdim, hdet, hdn, hpure⟩
   set n := Fintype.card ι
   rcases Nat.even_or_odd' n with ⟨m, hn_even | hn_odd⟩
   · have hm_le : m ≤ d - 1 := by omega
     have hC' : IsQuantumCode C K (m + 1) :=
-      ⟨hK1, Nat.succ_pos m, hdim, by simpa using hdet.mono hm_le⟩
+      ⟨hK1, Nat.succ_pos m, hdim, by simpa using hdet.mono hm_le, by omega,
+        fun hK ↦ by simpa using (hpure hK).mono hm_le⟩
     have hle := quantum_singleton_bound_le hq hC' (by omega)
     have hsub0 : n - 2 * (m + 1 - 1) = 0 := by omega
     rw [hsub0, pow_zero] at hle
@@ -956,6 +960,104 @@ theorem quantum_singleton_bound_eq_one_of_lt {Q ι : Type*} [Fintype Q] [Decidab
       exact_mod_cast mul_right_cancel₀ hqX_pos.ne' hK_sq_eq
     nlinarith
 
+private lemma sum_diag_opMat_weylBasisOp_eq_zero {Q ι : Type*} [Fintype Q] [DecidableEq Q]
+    [Fintype ι] [DecidableEq ι] {q : ℕ} [NeZero q] (e : Q ≃ ZMod q)
+    {α : ι → ZMod q × ZMod q} (hα : α ≠ 0) :
+    (∑ x : ι → Q, opMat (weylBasisOp e α) x x) = 0 := by
+  have hprod : (∑ x : ι → Q, opMat (weylBasisOp e α) x x) =
+      ∏ i : ι, ∑ a : Q, singleWeyl e (α i) a a := by
+    simp only [weylBasisOp, opMat_matOp]
+    exact (Fintype.prod_sum fun i a ↦ singleWeyl e (α i) a a).symm
+  rw [hprod]
+  have hex : ∃ i₀ : ι, α i₀ ≠ 0 := by
+    by_contra hall; push Not at hall; exact hα (funext hall)
+  obtain ⟨i₀, hi₀⟩ := hex
+  refine Finset.prod_eq_zero (Finset.mem_univ i₀) ?_
+  by_cases ha : (α i₀).1 = 0
+  · have hb : (α i₀).2 ≠ 0 := fun hb ↦ hi₀ (Prod.ext ha hb)
+    have hsum : (∑ a : Q, singleWeyl e (α i₀) a a) =
+        ∑ y : ZMod q, ((ZMod.stdAddChar : AddChar (ZMod q) ℂ).mulShift (α i₀).2) y := by
+      rw [← Equiv.sum_comp e.symm]
+      refine Finset.sum_congr rfl fun y _ ↦ ?_
+      simp [singleWeyl, ha, AddChar.mulShift_apply, mul_comm]
+    rw [hsum]
+    exact AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar q hb)
+  · refine Finset.sum_eq_zero fun a _ ↦ ?_
+    have hne : e a ≠ e a + (α i₀).1 := fun h ↦ ha (by simpa using h.symm)
+    simp [singleWeyl, hne]
+
+/-- **Hilbert-space Quantum Singleton Distance Bound**: every `((n, K, d))_q` quantum code with
+`q ≥ 2` satisfies `2 * (d - 1) ≤ n` (both for `K ≥ 2` and for pure `K = 1` codes). -/
+theorem quantum_singleton_bound_two_mul_le {Q ι : Type*} [Fintype Q] [DecidableEq Q] [Fintype ι]
+    [DecidableEq ι] (hq : 2 ≤ Fintype.card Q) {C : Submodule ℂ (QuditSpace Q ι)} {K d : ℕ}
+    (hC : IsQuantumCode C K d) :
+    2 * (d - 1) ≤ Fintype.card ι := by
+  by_contra hlt
+  push Not at hlt
+  have hK : K = 1 := quantum_singleton_bound_eq_one_of_lt hq hC hlt
+  subst hK
+  rcases hC with ⟨_, hd1, hdim, hdet, hdn, hpure_imp⟩
+  have hpure : DetectsQuantumErrorsPure C (d - 1) := hpure_imp rfl
+  set q := Fintype.card Q
+  set n := Fintype.card ι
+  set t := d - 1
+  have ht_le : t ≤ n := by omega
+  have hq_nz : NeZero q := ⟨by omega⟩
+  let e : Q ≃ ZMod q := Fintype.equivOfCardEq (by simp [q, ZMod.card])
+  obtain ⟨b, hb_mem, hb_orth⟩ := exists_orthonormal_basis_of_finrank_eq C hdim
+  let P : (ι → Q) → (ι → Q) → ℂ := fun x y ↦ ∑ r : Fin 1, (b r).ofLp x * star ((b r).ofLp y)
+  have hA_zero : ∀ j : ℕ, 1 ≤ j → j ≤ t → rawWeightA e b j = 0 := by
+    intro j hj1 hjt
+    rw [rawWeightA]
+    refine Finset.sum_eq_zero fun α hα ↦ ?_
+    have hcard : (weylSupp α).card = j := (Finset.mem_filter.mp hα).2
+    have hα_ne : α ≠ 0 := by
+      intro h0
+      have hsupp0 : weylSupp α = ∅ := by
+        rw [h0, weylSupp, Finset.filter_eq_empty_iff]
+        intro _ _; simp
+      rw [hsupp0, Finset.card_empty] at hcard
+      omega
+    have hzero : ∀ r : Fin 1, ⟪b r, weylBasisOp e α (b r)⟫_ℂ = 0 := fun r ↦ by
+      rw [hpure (weylSupp α) (by omega) (weylBasisOp e α)
+        (isSupportedOn_weylBasisOp e α Subset.rfl) (b r) (hb_mem r) (b r) (hb_mem r),
+        sum_diag_opMat_weylBasisOp_eq_zero e hα_ne, mul_zero, zero_mul]
+    simp [hzero]
+  have hB_zero : ∀ j : ℕ, 1 ≤ j → j ≤ t → rawWeightB e b j = 0 := by
+    intro j hj1 hjt
+    have hAB := rawWeightA_eq_mul_rawWeightB_of_detects e hdet hb_mem hb_orth hjt
+    rw [hA_zero j hj1 hjt, Nat.cast_one, one_mul] at hAB
+    exact hAB.symm
+  have hB0 : rawWeightB e b 0 = 1 := by
+    have hAB := rawWeightA_eq_mul_rawWeightB_of_detects e hdet hb_mem hb_orth (Nat.zero_le t)
+    rw [rawWeightA_zero e hb_orth, Nat.cast_one, one_pow, one_mul] at hAB
+    exact hAB.symm
+  have hpur_t : (q : ℝ) ^ t * sizePurity P (n - t) = (n.choose t : ℝ) := by
+    rw [sizePurity_compl_mul_eq_sum_rawWeightB e b ht_le,
+      Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr (Nat.succ_pos t))]
+    · simp [hB0, n]
+    · intro j hj hne
+      rw [Finset.mem_range] at hj
+      rw [hB_zero j (by omega) (by omega), mul_zero]
+  have hpur_nt : (q : ℝ) ^ (n - t) * sizePurity P (n - t) = (n.choose t : ℝ) := by
+    rw [sizePurity_mul_eq_sum_rawWeightA e b (n - t),
+      Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr (Nat.succ_pos (n - t)))]
+    · rw [Nat.sub_zero, Nat.sub_zero, rawWeightA_zero e hb_orth, Nat.cast_one, one_pow, mul_one,
+        Nat.choose_symm ht_le]
+    · intro j hj hne
+      rw [Finset.mem_range] at hj
+      rw [hA_zero j (by omega) (by omega), mul_zero]
+  have hch_pos : (0 : ℝ) < (n.choose t : ℝ) := by exact_mod_cast Nat.choose_pos ht_le
+  have hpur_ne : sizePurity P (n - t) ≠ 0 := by
+    intro h0
+    rw [h0, mul_zero] at hpur_t
+    exact hch_pos.ne hpur_t
+  have hpow_real : (q : ℝ) ^ t = (q : ℝ) ^ (n - t) :=
+    mul_right_cancel₀ hpur_ne (hpur_t.trans hpur_nt.symm)
+  have hpow_nat : q ^ t = q ^ (n - t) := by exact_mod_cast hpow_real
+  have ht_eq : t = n - t := Nat.pow_right_injective (by omega) hpow_nat
+  omega
+
 /-- **`q`-ary Quantum Singleton Bound**: every `[[n, k, d]]_q` quantum code (`q ≥ 2`) with either
 `2 * (d - 1) ≤ n` or `1 ≤ k` satisfies `k + 2 * d ≤ n + 2`. -/
 theorem quantum_singleton_bound_qary {Q ι : Type*} [Fintype Q] [DecidableEq Q] [Fintype ι]
@@ -974,6 +1076,14 @@ theorem quantum_singleton_bound_qary {Q ι : Type*} [Fintype Q] [DecidableEq Q] 
       have hgt : 1 < Fintype.card Q ^ k :=
         lt_of_lt_of_le (by omega : 1 < Fintype.card Q) (Nat.le_self_pow (by omega) _)
       omega
+
+/-- **Unconditional `q`-ary Quantum Singleton Bound**: every `[[n, k, d]]_q` quantum code
+(`q ≥ 2`) satisfies `k + 2 * d ≤ n + 2`, with no side condition on `k` or `d`. -/
+theorem IsQuantumCodeQary.quantum_singleton_bound {Q ι : Type*} [Fintype Q] [DecidableEq Q]
+    [Fintype ι] [DecidableEq ι] (hq : 2 ≤ Fintype.card Q) {C : Submodule ℂ (QuditSpace Q ι)}
+    {k d : ℕ} (hC : IsQuantumCodeQary C k d) :
+    k + 2 * d ≤ Fintype.card ι + 2 :=
+  quantum_singleton_bound_qary hq hC (Or.inl (quantum_singleton_bound_two_mul_le hq hC))
 
 end QuantumSingletonBound
 

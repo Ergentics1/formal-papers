@@ -45,7 +45,7 @@ private def reverseArrowWalk {D : Digraph V} {u : V} :
     ∀ {v : V}, TauCeti.ArrowWalk D.AdjHom u v → TauCeti.ArrowWalk D.reverse.AdjHom v u
   | _, @Quiver.Path.nil _ .(_) _ => TauCeti.ArrowWalk.nil _
   | _, @Quiver.Path.cons _ .(_) _ _ _ p e =>
-    ((TauCeti.ArrowWalk.nil _).cons ⟨(reverse_adj D _ _).mpr e.down⟩).comp (reverseArrowWalk p)
+    ((TauCeti.ArrowWalk.nil _).cons ⟨reverse_adj.mpr e.down⟩).comp (reverseArrowWalk p)
 
 private lemma length_reverseArrowWalk {D : Digraph V} {u v : V}
     (p : TauCeti.ArrowWalk D.AdjHom u v) : (reverseArrowWalk p).length = p.length := by
@@ -473,16 +473,16 @@ theorem Iso.containsSubdivision_iff_right {F : Digraph W} {D₁ : Digraph U} {D�
 theorem IsSubdivisionModel.reverse {F : Digraph W} {D : Digraph V} {b : W → V}
     (hb : F.IsSubdivisionModel D b) : F.reverse.IsSubdivisionModel D.reverse b := by
   rcases hb with ⟨hinj, P, hpath, hpos, havoid, hdisj⟩
-  refine ⟨hinj, fun u v h ↦ reverseArrowWalk (P ((reverse_adj F u v).mp h)),
+  refine ⟨hinj, fun u v h ↦ reverseArrowWalk (P (reverse_adj.mp h)),
     fun u v h ↦ (TauCeti.ArrowWalk.isPath_def _).mpr ?_,
-    fun u v h ↦ (length_reverseArrowWalk _).symm ▸ hpos ((reverse_adj F u v).mp h),
+    fun u v h ↦ (length_reverseArrowWalk _).symm ▸ hpos (reverse_adj.mp h),
     fun u v h w hw ↦ ?_, fun u₁ v₁ u₂ v₂ h₁ h₂ hne z hz₁ hz₂ ↦ ?_⟩
   · rw [vertices_reverseArrowWalk, List.nodup_reverse]
-    exact (TauCeti.ArrowWalk.isPath_def _).mp (hpath ((reverse_adj F u v).mp h))
+    exact (TauCeti.ArrowWalk.isPath_def _).mp (hpath (reverse_adj.mp h))
   · rw [vertices_reverseArrowWalk, List.mem_reverse] at hw
-    exact (havoid ((reverse_adj F u v).mp h) w hw).symm
+    exact (havoid (reverse_adj.mp h) w hw).symm
   · rw [vertices_reverseArrowWalk, List.mem_reverse] at hz₁ hz₂
-    have h := hdisj ((reverse_adj F u₁ v₁).mp h₁) ((reverse_adj F u₂ v₂).mp h₂)
+    have h := hdisj (reverse_adj.mp h₁) (reverse_adj.mp h₂)
       (fun heq ↦ hne (Prod.ext (Prod.ext_iff.mp heq).2 (Prod.ext_iff.mp heq).1)) z hz₁ hz₂
     exact ⟨h.1.symm, h.2.symm⟩
 

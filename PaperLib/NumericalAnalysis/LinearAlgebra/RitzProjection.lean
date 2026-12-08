@@ -30,8 +30,8 @@ arbitrary (possibly rank-deficient or empty) column matrices $W \in M_{I \times 
 
 ## Main declarations
 
-- `Matrix.inner_toEuclideanLin_eq_dotProduct`, `Matrix.energyNorm_eq_sqrt_energyQuad`,
-  `Matrix.energyNorm_sq_eq_energyQuad`, `Matrix.energyNorm_le_iff_energyQuad_le`.
+- `Matrix.energyNorm_eq_sqrt_energyQuad`, `Matrix.energyNorm_sq_eq_energyQuad`,
+  `Matrix.energyNorm_le_iff_energyQuad_le`.
 - `Matrix.ritzCoeff`, `Matrix.ritzProjection`, `Matrix.PosDef.ritzCoeff_normal_eq`,
   `Matrix.PosDef.ritzProjection_orthog`, `Matrix.PosDef.mulVec_eq_ritzProjection_of_normal_eq`,
   `Matrix.PosDef.energyQuad_sub_mulVec_eq_add`, `Matrix.PosDef.energyQuad_sub_ritzProjection_le`,
@@ -99,9 +99,7 @@ section EnergyNormBridge
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
-/-- The real Euclidean inner product `⟪WithLp.toLp 2 u, A.toEuclideanLin (WithLp.toLp 2 v)⟫_ℝ`
-coincides with the matrix dot product `u ⬝ᵥ (A *ᵥ v)`. -/
-theorem inner_toEuclideanLin_eq_dotProduct (A : Matrix I I ℝ) (u v : I → ℝ) :
+private lemma inner_toEuclideanLin_eq_dotProduct (A : Matrix I I ℝ) (u v : I → ℝ) :
     ⟪WithLp.toLp 2 u, A.toEuclideanLin (WithLp.toLp 2 v)⟫_ℝ = u ⬝ᵥ (A *ᵥ v) := by
   simp only [PiLp.inner_apply, toEuclideanLin, toLpLin_toLp, toLin'_apply,
     RCLike.inner_apply', RCLike.conj_to_real, dotProduct]

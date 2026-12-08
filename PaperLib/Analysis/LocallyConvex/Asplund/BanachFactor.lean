@@ -21,8 +21,11 @@ import TauCeti.Analysis.Normed.Lp.Basic
 
 This module establishes the Namioka–Phelps duality equivalence for Asplund Banach spaces,
 automatic $G_\delta$ regularity of Fréchet differentiability loci of continuous convex functions on
-normed spaces, permanence of Asplund spaces under finite Banach products, and separation of weak
-Asplund from Asplund spaces on $\ell^1(\mathbb{N})$.
+normed spaces, continuous linear equivalence invariance of `VariationalAnalysis.IsAsplundSpace`,
+and finite-family product permanence for `VariationalAnalysis.IsAsplundSpace`.
+Corollaries for finite and arbitrary Banach products, finite-dimensional and Hilbert Asplund TVSs,
+and the $\ell^1(\mathbb{N})$ separation of weak Asplund from Asplund spaces are established in
+`PaperLib.Analysis.LocallyConvex.Asplund.OpenSurjectionFactor`.
 
 ## Main declarations
 
@@ -35,11 +38,7 @@ Asplund from Asplund spaces on $\ell^1(\mathbb{N})$.
   `IsAsplundTVS.of_isAsplundSpace`, `isAsplundTVS_iff_isAsplundSpace`,
   `isFrechetDiffTVS_iff_isAsplundSpace`, `isAsplundTVS_iff_forall_continuous_seminorm`.
 - `ContinuousLinearEquiv.isAsplundSpace`, `ContinuousLinearEquiv.isAsplundSpace_iff`,
-  `VariationalAnalysis.IsAsplundSpace.pi`, `VariationalAnalysis.IsAsplundSpace.prod`,
-  `IsAsplundTVS.prod_of_banach`, `IsAsplundTVS.pi_of_finite_banach`,
-  `IsAsplundTVS.of_finiteDimensional`, `IsAsplundTVS.of_separableSpace_strongDual`,
-  `IsAsplundTVS.of_hilbert`, `not_isAsplundTVS_l1`, `not_isFrechetDiffTVS_l1`,
-  `isWeakAsplundTVS_l1`, `isWeakAsplundTVS_and_not_isAsplundTVS_l1`.
+  `VariationalAnalysis.IsAsplundSpace.pi`.
 -/
 
 @[expose] public section
@@ -1292,7 +1291,7 @@ end ReverseDirection
 
 end NamiokaPhelps
 
-/-! ### Section 3: Banach Asplund products, Hilbert spaces, and $\mathrm{WASP} \ne \mathrm{ASP}$ -/
+/-! ### Section 3: Equivalence invariance and finite-family product permanence -/
 
 section BanachProductsAndWitnesses
 
@@ -1332,7 +1331,7 @@ theorem ContinuousLinearEquiv.isAsplundSpace {E F : Type*}
     ⟨g.comp (eZY.symm : Y →L[ℝ] Z), by ext z; simp⟩
 
 /-- Invariance of `VariationalAnalysis.IsAsplundSpace` across `e : E ≃L[ℝ] F`. -/
-private theorem ContinuousLinearEquiv.isAsplundSpace_iff {E F : Type*}
+theorem ContinuousLinearEquiv.isAsplundSpace_iff {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     (e : E ≃L[ℝ] F) : VariationalAnalysis.IsAsplundSpace E ↔ VariationalAnalysis.IsAsplundSpace F :=
   ⟨e.isAsplundSpace, e.symm.isAsplundSpace⟩

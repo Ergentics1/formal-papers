@@ -872,7 +872,9 @@ end CoreSchauderStep
 
 /-! ### Part 3: Linear elliptic interior Schauder bootstrap -/
 
-section LinearEllipticBootstrap
+end TauCeti
+
+namespace PaperLib.Geometry.ComplexGeometricAnalysis
 
 /-- Uniform sup and `α`-Hölder bounds on difference quotients of a `C¹` function whose directional
 derivative is `α`-Hölder on `closedBall x₀ (3 * r)`. -/
@@ -932,6 +934,12 @@ theorem diffQuot_holder_and_bound {E : Type*} [NormedAddCommGroup E] [NormedSpac
           rw [uIoc_of_le zero_le_one] at ht; rw [Real.norm_eq_abs, ← Real.dist_eq]
           simpa only [dist_add_right] using
             hDg_hol.dist_le (hmem x hx t ⟨ht.1.le, ht.2⟩) (hmem y hy t ⟨ht.1.le, ht.2⟩)
+
+end PaperLib.Geometry.ComplexGeometricAnalysis
+
+namespace TauCeti
+
+section LinearEllipticBootstrap
 
 /-- Fréchet derivative of a second directional derivative `y ↦ fderiv ℝ (fderiv ℝ w) y u v`. -/
 theorem hasFDerivAt_fderiv_fderiv_eval {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1089,10 +1097,12 @@ theorem linearElliptic_isCkAlphaLoc {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα
             exact_mod_cast (Finset.single_le_sum (f := fun q' ↦ Ha p q') (fun _ _ ↦ zero_le)
               (Finset.mem_univ q)).trans (Finset.single_le_sum (f := fun p' ↦ ∑ q', Ha p' q')
                 (fun _ _ ↦ zero_le) (Finset.mem_univ p))
-          · have hfq := diffQuot_holder_and_bound he hh0 hhr
-              ((hf.1.of_le (by norm_cast; omega)).mono h4rU) hBdf hHdf
-            have haq (p q : Fin (m + 1)) := diffQuot_holder_and_bound he hh0 hhr
-              (((ha_reg p q).1.of_le (by norm_cast; omega)).mono h4rU) (hBda p q) (hHda p q)
+          · have hfq :=
+              PaperLib.Geometry.ComplexGeometricAnalysis.diffQuot_holder_and_bound he hh0 hhr
+                ((hf.1.of_le (by norm_cast; omega)).mono h4rU) hBdf hHdf
+            have haq (p q : Fin (m + 1)) :=
+              PaperLib.Geometry.ComplexGeometricAnalysis.diffQuot_holder_and_bound he hh0 hhr
+                (((ha_reg p q).1.of_le (by norm_cast; omega)).mono h4rU) (hBda p q) (hHda p q)
             have hid (x : EuclideanSpace ℝ (Fin (m + 1))) (hx : x ∈ ball x₀ (2 * r)) :
                 ∑ p, ∑ q, a (x + h • e) p q •
                     fderiv ℝ (fderiv ℝ (fun y ↦ (w (y + h • e) - w y) / h)) x

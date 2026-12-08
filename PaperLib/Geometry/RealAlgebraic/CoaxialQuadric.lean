@@ -133,7 +133,9 @@ theorem columnCone_eq_pointedConeHull [Fintype ι] (A : Matrix μ ι ℝ) :
 /-- Farkas characterization of `Matrix.columnCone A` when the row index type `μ` is finite. -/
 theorem mem_columnCone_iff_farkas [Fintype μ] [Fintype ι] {A : Matrix μ ι ℝ} {c : μ → ℝ} :
     c ∈ columnCone A ↔ ∀ y : μ → ℝ, 0 ≤ Aᵀ *ᵥ y → 0 ≤ c ⬝ᵥ y := by
-  rw [mem_columnCone_iff, ← Matrix.exists_nonneg_mulVec_eq_iff A c]
+  rw [mem_columnCone_iff]
+  simp only [Matrix.mulVec_transpose, dotProduct_comm c]
+  rw [← Matrix.exists_nonneg_mulVec_eq_iff A c]
   exact ⟨fun ⟨x, hx, hAx⟩ ↦ ⟨x, hx, hAx⟩, fun ⟨x, hx, hAx⟩ ↦ ⟨x, hx, hAx⟩⟩
 
 end ColumnCone

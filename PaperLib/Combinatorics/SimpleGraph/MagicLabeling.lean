@@ -31,8 +31,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - `SimpleGraph.IsMagic`: finite simple graphs admitting an `M`-magic edge labeling.
 - `SimpleGraph.IsNonMagic`: finite simple graphs that are not `A`-magic for any additive abelian
   group `A : Type`.
-- `SimpleGraph.IsFullyMagic`: finite simple graphs that are `A`-magic for every additive abelian
-  group `A : Type`.
+- `SimpleGraph.IsFullyMagic`: finite simple graphs that are `A`-magic for every nontrivial additive
+  abelian group `A : Type`.
 - `SimpleGraph.intMagicSpectrum`: the integer-magic spectrum of a finite simple graph.
 
 ## Main results
@@ -45,19 +45,23 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   weighted handshaking, and isomorphism equivariance for magic labelings.
 - `SimpleGraph.Iso.isMagic_iff`, `SimpleGraph.Iso.isNonMagic_iff`,
   `SimpleGraph.Iso.isFullyMagic_iff`, `SimpleGraph.Iso.intMagicSpectrum_eq`,
-  `SimpleGraph.intMagicSpectrum_mem_of_dvd`: isomorphism invariance, trivial-group and edgeless
-  evaluations, and divisibility closure of integer-magic spectra.
+  `SimpleGraph.intMagicSpectrum_eq_of_isFullyMagic`, `SimpleGraph.intMagicSpectrum_mem_of_dvd`:
+  isomorphism invariance, trivial-group and edgeless evaluations, fully magic spectrum evaluation,
+  and divisibility closure of integer-magic spectra.
 - `SimpleGraph.not_isMagic_of_isPendant_adj_degree_two`,
   `SimpleGraph.isNonMagic_of_isPendant_adj_degree_two`,
   `SimpleGraph.intMagicSpectrum_eq_empty_of_isPendant_adj_degree_two`,
   `SimpleGraph.not_isMagic_zmod_two_of_odd_card_of_isPendant`: pendant-next-to-degree-2 and
   `ZMod 2` parity obstructions.
-- `SimpleGraph.IsRegularOfDegree.isMagic_of_one_ne_zero`,
+- `SimpleGraph.IsRegularOfDegree.isMagic_of_nontrivial`,
+  `SimpleGraph.IsRegularOfDegree.isFullyMagic`,
+  `SimpleGraph.IsRegularOfDegree.isMagic_of_one_ne_zero`,
   `SimpleGraph.IsRegularOfDegree.intMagicSpectrum_eq`,
-  `SimpleGraph.intMagicSpectrum_starGraph_add_one`: exact integer-magic spectra of nonempty
-  regular graphs of positive degree and star graphs $K_{1, m}$ ($m \ge 2$).
-- `SimpleGraph.intMagicSpectrum_pathGraph_two`, `SimpleGraph.isNonMagic_pathGraph_three`,
-  `SimpleGraph.intMagicSpectrum_pathGraph_three`, `SimpleGraph.intMagicSpectrum_cycleGraph`,
+  `SimpleGraph.intMagicSpectrum_starGraph_add_one`: full magicness and exact integer-magic spectra
+  of regular graphs and star graphs $K_{1, m}$ ($m \ge 2$).
+- `SimpleGraph.isFullyMagic_pathGraph_two`, `SimpleGraph.intMagicSpectrum_pathGraph_two`,
+  `SimpleGraph.isNonMagic_pathGraph_three`, `SimpleGraph.intMagicSpectrum_pathGraph_three`,
+  `SimpleGraph.isFullyMagic_cycleGraph`, `SimpleGraph.intMagicSpectrum_cycleGraph`,
   `SimpleGraph.intMagicSpectrum_starGraph_three`: concrete evaluations on $P_2$, $P_3$, $C_n$,
   and $K_{1, 3}$.
 
@@ -307,31 +311,31 @@ theorem Iso.isNonMagic_iff {G : SimpleGraph V} {H : SimpleGraph W}
     G.IsNonMagic ↔ H.IsNonMagic :=
   forall₂_congr fun A _ ↦ not_congr (e.isMagic_iff A)
 
-/-- A finite simple graph `G` is *fully magic* if it is `A`-magic for every additive commutative
-group `A : Type`. -/
+/-- A finite simple graph `G` is *fully magic* if it is `A`-magic for every nontrivial additive
+commutative group `A : Type`. -/
 @[expose] def IsFullyMagic (G : SimpleGraph V) [Finite V] : Prop :=
-  ∀ (A : Type) [AddCommGroup A], G.IsMagic A
+  ∀ (A : Type) [AddCommGroup A] [Nontrivial A], G.IsMagic A
 
 /-- Definitional unfolding of `SimpleGraph.IsFullyMagic`. -/
 lemma isFullyMagic_def (G : SimpleGraph V) [Finite V] :
-    G.IsFullyMagic = (∀ (A : Type) [AddCommGroup A], G.IsMagic A) :=
+    G.IsFullyMagic = (∀ (A : Type) [AddCommGroup A] [Nontrivial A], G.IsMagic A) :=
   rfl
 
 /-- Logical characterization of `SimpleGraph.IsFullyMagic`. -/
 lemma isFullyMagic_iff {G : SimpleGraph V} [Finite V] :
-    G.IsFullyMagic ↔ ∀ (A : Type) [AddCommGroup A], G.IsMagic A :=
+    G.IsFullyMagic ↔ ∀ (A : Type) [AddCommGroup A] [Nontrivial A], G.IsMagic A :=
   Iff.rfl
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.IsFullyMagic`. -/
 theorem Iso.isFullyMagic_iff {G : SimpleGraph V} {H : SimpleGraph W}
     [Finite V] [Finite W] (e : G ≃g H) :
     G.IsFullyMagic ↔ H.IsFullyMagic :=
-  forall₂_congr fun A _ ↦ e.isMagic_iff A
+  forall₃_congr fun A _ _ ↦ e.isMagic_iff A
 
 /-- The edgeless graph `⊥` on any finite vertex type is fully magic. -/
 @[simp]
 theorem isFullyMagic_bot [Finite V] : (⊥ : SimpleGraph V).IsFullyMagic :=
-  fun A _ ↦ isMagic_bot A
+  fun A _ _ ↦ isMagic_bot A
 
 /-- The *integer-magic spectrum* of a finite simple graph `G` is the set of positive natural
 numbers `h` such that `G` is `ZMod h`-magic. -/
@@ -377,6 +381,20 @@ theorem intMagicSpectrum_eq_empty_of_isNonMagic {G : SimpleGraph V} [Finite V]
   simp only [mem_intMagicSpectrum_iff, Set.mem_empty_iff_false, iff_false, not_and]
   intro _
   exact h (ZMod h')
+
+/-- Every fully magic finite simple graph with at least one edge has integer-magic spectrum
+`{h : ℕ | 1 < h}`. -/
+theorem intMagicSpectrum_eq_of_isFullyMagic {G : SimpleGraph V} [Finite V]
+    (hG : G.IsFullyMagic) (hne : Nonempty G.edgeSet) :
+    G.intMagicSpectrum = {h : ℕ | 1 < h} := by
+  ext h
+  simp only [mem_intMagicSpectrum_iff, Set.mem_ofPred_eq]
+  refine ⟨fun ⟨hpos, hmag⟩ ↦ ?_, fun hgt ↦ ⟨by omega, ?_⟩⟩
+  · have hne1 : h ≠ 1 := fun heq ↦
+      one_notMem_intMagicSpectrum_of_nonempty_edgeSet G hne (heq ▸ ⟨hpos, hmag⟩)
+    omega
+  · have _ : Fact (1 < h) := ⟨hgt⟩
+    exact hG (ZMod h)
 
 /-- The integer-magic spectrum of the edgeless graph `⊥` consists of all positive natural
 numbers. -/
@@ -512,17 +530,32 @@ theorem not_isMagic_zmod_two_of_odd_card_of_isPendant [Fintype V] [DecidableRel 
     rw [EdgeLabeling.IsMagicLabeling.eq_of_isPendant_of_const hc hu huv, hc_zero]
   exact hne ⟨s(u, v), huv⟩ hweight
 
+/-- Every `d`-regular finite graph is `M`-magic over any nontrivial additive commutative monoid `M`
+(assigning a fixed nonzero weight to every edge). -/
+theorem IsRegularOfDegree.isMagic_of_nontrivial [Fintype V] [DecidableRel G.Adj]
+    {d : ℕ} (hreg : G.IsRegularOfDegree d) (M : Type*) [AddCommMonoid M] [Nontrivial M] :
+    G.IsMagic M := by
+  obtain ⟨a, ha⟩ := exists_ne (0 : M)
+  refine isMagic_iff.mpr ⟨EdgeLabeling.mk (fun _ _ _ ↦ a) fun _ _ _ ↦ rfl, ?_⟩
+  refine ⟨fun ⟨e, he⟩ ↦ ?_, d • a, fun v ↦ ?_⟩
+  · induction e using Sym2.inductionOn with
+    | _ u v => exact ha
+  · rw [EdgeLabeling.weightedDegree_const, hreg v]
+
+/-- Every `d`-regular finite graph is fully magic. -/
+theorem IsRegularOfDegree.isFullyMagic [Fintype V] [DecidableRel G.Adj]
+    {d : ℕ} (hreg : G.IsRegularOfDegree d) :
+    G.IsFullyMagic :=
+  fun A _ _ ↦ hreg.isMagic_of_nontrivial A
+
 /-- Every `d`-regular finite graph is `M`-magic over any additive commutative monoid with one `M`
 satisfying `1 ≠ 0` (assigning weight `1` to every edge). -/
 theorem IsRegularOfDegree.isMagic_of_one_ne_zero [Fintype V] [DecidableRel G.Adj]
     {d : ℕ} (hreg : G.IsRegularOfDegree d) (M : Type*) [AddCommMonoidWithOne M]
     (h1 : (1 : M) ≠ 0) :
     G.IsMagic M := by
-  refine isMagic_iff.mpr ⟨EdgeLabeling.mk (fun _ _ _ ↦ (1 : M)) fun _ _ _ ↦ rfl, ?_⟩
-  refine ⟨fun ⟨e, he⟩ ↦ ?_, d • (1 : M), fun v ↦ ?_⟩
-  · induction e using Sym2.inductionOn with
-    | _ u v => exact h1
-  · rw [EdgeLabeling.weightedDegree_const, hreg v]
+  have _ : Nontrivial M := ⟨⟨1, 0, h1⟩⟩
+  exact hreg.isMagic_of_nontrivial M
 
 /-- Every nonempty regular graph of positive degree has integer-magic spectrum `{h | 1 < h}`. -/
 theorem IsRegularOfDegree.intMagicSpectrum_eq [Fintype V] [DecidableRel G.Adj]
@@ -535,20 +568,20 @@ theorem IsRegularOfDegree.intMagicSpectrum_eq [Fintype V] [DecidableRel G.Adj]
       exact hd
     obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
     exact ⟨⟨s(v, w), (G.mem_neighborFinset v w).mp hw⟩⟩
-  ext h
-  simp only [mem_intMagicSpectrum_iff, Set.mem_ofPred_eq]
-  refine ⟨fun ⟨hpos, hmag⟩ ↦ ?_, fun hgt ↦ ⟨by omega, ?_⟩⟩
-  · have hne1 : h ≠ 1 := fun heq ↦
-      one_notMem_intMagicSpectrum_of_nonempty_edgeSet G hne (heq ▸ ⟨hpos, hmag⟩)
-    omega
-  · have _ : Fact (1 < h) := ⟨hgt⟩
-    exact hreg.isMagic_of_one_ne_zero (ZMod h) one_ne_zero
+  exact intMagicSpectrum_eq_of_isFullyMagic hreg.isFullyMagic hne
 
 end StructuralTheorems
 
 /-! ### 4. Path Graphs, Cycle Graphs, and Star Graphs -/
 
 section ConcreteGraphs
+
+/-- The path graph $P_2 = \mathrm{pathGraph}\ 2$ is fully magic. -/
+theorem isFullyMagic_pathGraph_two : (pathGraph 2).IsFullyMagic := by
+  have hreg : (pathGraph 2).IsRegularOfDegree 1 := by
+    intro v
+    fin_cases v <;> decide
+  exact hreg.isFullyMagic
 
 /-- The integer-magic spectrum of $P_2 = \mathrm{pathGraph}\ 2$ is `{h : ℕ | 1 < h}`. -/
 theorem intMagicSpectrum_pathGraph_two :
@@ -568,6 +601,16 @@ theorem isNonMagic_pathGraph_three : (pathGraph 3).IsNonMagic := by
 /-- The integer-magic spectrum of $P_3 = \mathrm{pathGraph}\ 3$ is empty. -/
 theorem intMagicSpectrum_pathGraph_three : (pathGraph 3).intMagicSpectrum = ∅ :=
   intMagicSpectrum_eq_empty_of_isNonMagic isNonMagic_pathGraph_three
+
+/-- For every `n ≥ 3`, the cycle graph $C_n = \mathrm{cycleGraph}\ n$ is fully magic. -/
+theorem isFullyMagic_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
+    (cycleGraph n).IsFullyMagic := by
+  have _ : NeZero n := ⟨by omega⟩
+  have hreg : (cycleGraph n).IsRegularOfDegree 2 := fun v ↦ by
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+    rw [← (cycleGraph (m + 2)).card_neighborFinset_eq_degree, cycleGraph_neighborFinset]
+    exact Finset.card_pair (TauCeti.add_one_ne_sub_one hn v).symm
+  exact hreg.isFullyMagic
 
 /-- For every `n ≥ 3`, the cycle graph $C_n = \mathrm{cycleGraph}\ n$ has integer-magic spectrum
 `{h : ℕ | 1 < h}`. -/

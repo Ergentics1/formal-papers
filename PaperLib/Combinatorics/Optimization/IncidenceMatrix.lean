@@ -2,11 +2,11 @@ module
 
 public import PaperLib.Combinatorics.Digraph.Basic
 public import PaperLib.Optimization.IntegerProgramming.Basic
+public import PaperLib.Optimization.IntegerProgramming.DifferenceConstraints
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 
 import PaperLib.Combinatorics.Graph.Bipartite
-import PaperLib.Optimization.IntegerProgramming.TotalUnimodularity
 
 /-!
 # Incidence Matrices, Total Unimodularity Criteria, and Bipartite Matching Polytopes
@@ -16,8 +16,8 @@ directed graphs and their Laplacian factorization, the König–Hoffman–Kruska
 bipartite simple graphs via total unimodularity of unoriented incidence matrices (over arbitrary,
 possibly infinite vertex types), and integrality of fractional matching polytopes:
 
-- **Combinatorial total unimodularity criteria**: ring-homomorphism pushforward,
-  Poincaré–Veblen–Alexander signed columns, and Heller–Tompkins row bipartitions.
+- **Combinatorial total unimodularity criteria**: Poincaré–Veblen–Alexander signed columns and
+  Heller–Tompkins row bipartitions.
 - **Directed incidence matrices and Laplacians**: `Digraph.incMatrix`, zero column sums, coboundary
   evaluation, universal total unimodularity, and `D.incMatrix R * (D.incMatrix R)ᵀ = G.lapMatrix R`.
 - **König odd-cycle theorem and bipartite incidence unimodularity**: equivalence on arbitrary
@@ -27,9 +27,8 @@ possibly infinite vertex types), and integrality of fractional matching polytope
   integrality and integer-hull exactness, and `K₃` sharpness via `SimpleGraph.k3HalfMatching`.
 
 ## Main declarations
-- `Matrix.IsTotallyUnimodular.map`, `Matrix.isTotallyUnimodular_of_col_signed`,
-  `Matrix.isTotallyUnimodular_of_row_bipartition`: ring-homomorphism pushforward,
-  Poincaré–Veblen–Alexander signed-column criterion, and Heller–Tompkins row-bipartition criterion.
+- `Matrix.isTotallyUnimodular_of_col_signed`, `Matrix.isTotallyUnimodular_of_row_bipartition`:
+  Poincaré–Veblen–Alexander signed-column criterion and Heller–Tompkins row-bipartition criterion.
 - `Digraph.incMatrix`, `Digraph.sum_incMatrix_col`, `Digraph.incMatrix_transpose_mulVec_apply`,
   `Digraph.isTotallyUnimodular_incMatrix`,
   `Digraph.IsOrientationOf.incMatrix_mul_transpose_eq_lapMatrix`: oriented incidence matrix and
@@ -48,23 +47,10 @@ possibly infinite vertex types), and integrality of fractional matching polytope
 
 open scoped Matrix
 
-/-! ### Total unimodularity criteria: ring homomorphisms, Poincaré–Veblen–Alexander,
-Heller–Tompkins -/
+/-! ### Total unimodularity criteria: Poincaré–Veblen–Alexander, Heller–Tompkins -/
 
 namespace Matrix
 section Criteria
-
-/-- Pushing a totally unimodular matrix forward along any ring homomorphism between commutative
-rings preserves total unimodularity. -/
-theorem IsTotallyUnimodular.map {m n R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
-    {A : Matrix m n R₁} (hA : A.IsTotallyUnimodular) (φ : R₁ →+* R₂) :
-    (A.map φ).IsTotallyUnimodular := by
-  rw [isTotallyUnimodular_iff] at hA ⊢
-  intro k f g
-  have hdet : ((A.map φ).submatrix f g).det = φ (A.submatrix f g).det :=
-    (φ.map_det (A.submatrix f g)).symm
-  obtain ⟨s, hs⟩ := hA k f g
-  refine ⟨s, ?_⟩; rw [hdet, ← hs]; cases s <;> simp
 
 private lemma eq_one_or_eq_neg_one_of_mem_range_signType_cast {z : ℤ}
     (hs : z ∈ Set.range SignType.cast) (hne : z ≠ 0) : z = 1 ∨ z = -1 := by

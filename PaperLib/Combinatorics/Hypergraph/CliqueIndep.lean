@@ -9,15 +9,15 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
 /-!
-# Cliques, Strong Independence Numbers, and Lexicographic First-Difference Combinatorics
+# Cliques, Weak Independence Numbers, and Lexicographic First-Difference Combinatorics
 
-This module extends cliques, clique numbers, and strong independence numbers (building on
+This module extends cliques, clique numbers, and weak independence numbers (building on
 `TauCeti.UniformHypergraph.indepNum` from `PaperLib.Combinatorics.Hypergraph.DeCaen`) together
 with lexicographic first-difference combinatorics on `TauCeti.UniformHypergraph`:
 
-1. **Cliques, clique numbers, and strong independence API** (`IsClique`, `IsNClique`,
-   `IsNStrongIndep`, `cliqueNum`, `IsStrongIndep.card_le_indepNum`, `indepNum_le_iff`): downward
-   closure, vacuous small-subset cliques and strong independent sets, maximum attainment,
+1. **Cliques, clique numbers, and weak independence API** (`IsClique`, `IsNClique`,
+   `IsNWeakIndep`, `cliqueNum`, `IsWeakIndep.card_le_indepNum`, `indepNum_le_iff`): downward
+   closure, vacuous small-subset cliques and weak independent sets, maximum attainment,
    complementation duality `H.edgeCompl.cliqueNum = H.indepNum` and
    `H.edgeCompl.indepNum = H.cliqueNum`, functoriality along `IsInducedEmbed` and `mapEquiv`,
    and exact compatibility with `SimpleGraph.cliqueNum` and `SimpleGraph.indepNum` via
@@ -32,13 +32,13 @@ with lexicographic first-difference combinatorics on `TauCeti.UniformHypergraph`
 
 ## Main declarations
 
-- `TauCeti.UniformHypergraph.IsClique`, `IsNClique`, `IsNStrongIndep`, `cliqueNum`
-- `TauCeti.UniformHypergraph.IsStrongIndep.card_le_indepNum`, `indepNum_le_iff`,
-  `exists_isNStrongIndep_indepNum`, `min_card_sub_one_le_indepNum`, `indepNum_mapEquiv`
-- `TauCeti.UniformHypergraph.isClique_compl_iff_isStrongIndep`,
-  `isStrongIndep_compl_iff_isClique`, `cliqueNum_compl`, `indepNum_compl`
+- `TauCeti.UniformHypergraph.IsClique`, `IsNClique`, `IsNWeakIndep`, `cliqueNum`
+- `TauCeti.UniformHypergraph.IsWeakIndep.card_le_indepNum`, `indepNum_le_iff`,
+  `exists_isNWeakIndep_indepNum`, `min_card_sub_one_le_indepNum`, `indepNum_mapEquiv`
+- `TauCeti.UniformHypergraph.isClique_compl_iff_isWeakIndep`,
+  `isWeakIndep_compl_iff_isClique`, `cliqueNum_compl`, `indepNum_compl`
 - `SimpleGraph.isClique_toUniformHypergraph_iff`,
-  `SimpleGraph.isStrongIndep_toUniformHypergraph_iff_isIndepSet`,
+  `SimpleGraph.isWeakIndep_toUniformHypergraph_iff_isIndepSet`,
   `SimpleGraph.cliqueNum_toUniformHypergraph`, `SimpleGraph.indepNum_toUniformHypergraph`
 - `Pi.firstDiff`, `Pi.lex_lt_iff_ofLex_lt_firstDiff`, `Pi.min_firstDiff_le`,
   `Pi.firstDiff_ne_of_lt_of_lt`, `Pi.firstDiff_eq_min_of_lt_of_lt`,
@@ -50,7 +50,7 @@ with lexicographic first-difference combinatorics on `TauCeti.UniformHypergraph`
 
 open Finset
 
-/-! ### 1. Cliques, Clique Numbers, and Strong Independence Numbers -/
+/-! ### 1. Cliques, Clique Numbers, and Weak Independence Numbers -/
 
 namespace TauCeti.UniformHypergraph
 
@@ -95,24 +95,24 @@ lemma IsNClique.isClique {H : UniformHypergraph r V} {s : ℕ} {C : Finset V}
 lemma IsNClique.card_eq {H : UniformHypergraph r V} {s : ℕ} {C : Finset V}
     (h : H.IsNClique s C) : #C = s := h.2
 
-/-- A finite vertex subset `I : Finset V` is a **strong `s`-independent set** of `H` if `I` is a
-strong independent set of `H` of cardinality `s`. -/
-def IsNStrongIndep (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) : Prop :=
-  H.IsStrongIndep I ∧ #I = s
+/-- A finite vertex subset `I : Finset V` is a **weak `s`-independent set** of `H` if `I` is a
+weak independent set of `H` of cardinality `s`. -/
+def IsNWeakIndep (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) : Prop :=
+  H.IsWeakIndep I ∧ #I = s
 
-/-- Definitional unfolding of `H.IsNStrongIndep s I`. -/
-lemma isNStrongIndep_def (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) :
-    H.IsNStrongIndep s I = (H.IsStrongIndep I ∧ #I = s) := by rfl
+/-- Definitional unfolding of `H.IsNWeakIndep s I`. -/
+lemma isNWeakIndep_def (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) :
+    H.IsNWeakIndep s I = (H.IsWeakIndep I ∧ #I = s) := by rfl
 
-/-- Characterization of `H.IsNStrongIndep s I`. -/
-@[simp, grind =] lemma isNStrongIndep_iff {H : UniformHypergraph r V} {s : ℕ} {I : Finset V} :
-    H.IsNStrongIndep s I ↔ H.IsStrongIndep I ∧ #I = s := Iff.rfl
+/-- Characterization of `H.IsNWeakIndep s I`. -/
+@[simp, grind =] lemma isNWeakIndep_iff {H : UniformHypergraph r V} {s : ℕ} {I : Finset V} :
+    H.IsNWeakIndep s I ↔ H.IsWeakIndep I ∧ #I = s := Iff.rfl
 
-lemma IsNStrongIndep.isStrongIndep {H : UniformHypergraph r V} {s : ℕ} {I : Finset V}
-    (h : H.IsNStrongIndep s I) : H.IsStrongIndep I := h.1
+lemma IsNWeakIndep.isWeakIndep {H : UniformHypergraph r V} {s : ℕ} {I : Finset V}
+    (h : H.IsNWeakIndep s I) : H.IsWeakIndep I := h.1
 
-lemma IsNStrongIndep.card_eq {H : UniformHypergraph r V} {s : ℕ} {I : Finset V}
-    (h : H.IsNStrongIndep s I) : #I = s := h.2
+lemma IsNWeakIndep.card_eq {H : UniformHypergraph r V} {s : ℕ} {I : Finset V}
+    (h : H.IsNWeakIndep s I) : #I = s := h.2
 
 /-- Cliques are closed downwards under subset inclusion. -/
 lemma IsClique.subset {H : UniformHypergraph r V} {C₁ C₂ : Finset V}
@@ -128,10 +128,10 @@ lemma isClique_of_card_lt (H : UniformHypergraph r V) {S : Finset V} (hS : #S < 
 lemma isClique_empty (H : UniformHypergraph r V) (hr : 1 ≤ r) : H.IsClique ∅ :=
   H.isClique_of_card_lt (by rw [card_empty]; exact hr)
 
-/-- Every vertex subset `S : Finset V` with `#S < r` is a strong independent set of `H`. -/
-lemma isStrongIndep_of_lt_card (H : UniformHypergraph r V) {S : Finset V} (hS : #S < r) :
-    H.IsStrongIndep S :=
-  isStrongIndep_iff.mpr fun e he heS ↦
+/-- Every vertex subset `S : Finset V` with `#S < r` is a weak independent set of `H`. -/
+lemma isWeakIndep_of_lt_card (H : UniformHypergraph r V) {S : Finset V} (hS : #S < r) :
+    H.IsWeakIndep S :=
+  isWeakIndep_iff.mpr fun e he heS ↦
     absurd (H.edge_card e he ▸ card_le_card heS) (not_le_of_gt hS)
 
 /-- In the complete `r`-uniform hypergraph on `V`, every vertex subset is a clique. -/
@@ -139,10 +139,10 @@ lemma isClique_complete [Fintype V] (C : Finset V) :
     (complete r V).IsClique C :=
   fun _ her _ ↦ mem_edges_complete.mpr her
 
-/-- In the empty `r`-uniform hypergraph on `V`, every vertex subset is strongly independent. -/
-lemma isStrongIndep_empty_hypergraph (I : Finset V) :
-    (empty r V).IsStrongIndep I := by
-  simp [isStrongIndep_iff]
+/-- In the empty `r`-uniform hypergraph on `V`, every vertex subset is weakly independent. -/
+lemma isWeakIndep_empty_hypergraph (I : Finset V) :
+    (empty r V).IsWeakIndep I := by
+  simp [isWeakIndep_iff]
 
 /-- In `H.induce S`, a subset `C ⊆ S` is a clique iff `C` is a clique of `H`. -/
 lemma isClique_induce_iff [DecidableEq V] {H : UniformHypergraph r V} {S C : Finset V}
@@ -150,14 +150,14 @@ lemma isClique_induce_iff [DecidableEq V] {H : UniformHypergraph r V} {S C : Fin
   ⟨fun h _ her heC ↦ (mem_induce_edges_iff.mp (h her heC)).1,
    fun h _ her heC ↦ mem_induce_edges_iff.mpr ⟨h her heC, heC.trans hCS⟩⟩
 
-/-- In `H.induce S`, a subset `I ⊆ S` is strongly independent iff `I` is strongly independent in
+/-- In `H.induce S`, a subset `I ⊆ S` is weakly independent iff `I` is weakly independent in
 `H`. -/
-lemma isStrongIndep_induce_iff [DecidableEq V] {H : UniformHypergraph r V} {S I : Finset V}
-    (hIS : I ⊆ S) : (H.induce S).IsStrongIndep I ↔ H.IsStrongIndep I :=
-  ⟨fun h ↦ isStrongIndep_iff.mpr fun e he heI ↦
-      isStrongIndep_iff.mp h e (mem_induce_edges_iff.mpr ⟨he, heI.trans hIS⟩) heI,
-   fun h ↦ isStrongIndep_iff.mpr fun e he heI ↦
-      isStrongIndep_iff.mp h e (mem_induce_edges_iff.mp he).1 heI⟩
+lemma isWeakIndep_induce_iff [DecidableEq V] {H : UniformHypergraph r V} {S I : Finset V}
+    (hIS : I ⊆ S) : (H.induce S).IsWeakIndep I ↔ H.IsWeakIndep I :=
+  ⟨fun h ↦ isWeakIndep_iff.mpr fun e he heI ↦
+      isWeakIndep_iff.mp h e (mem_induce_edges_iff.mpr ⟨he, heI.trans hIS⟩) heI,
+   fun h ↦ isWeakIndep_iff.mpr fun e he heI ↦
+      isWeakIndep_iff.mp h e (mem_induce_edges_iff.mp he).1 heI⟩
 
 /-- The **clique number** `ω(H)` of an `r`-uniform hypergraph `H` on `V`: the supremum in `ℕ` of
 cardinalities `#C` of finite cliques `C : Finset V` of `H` (attained when `V` is finite and
@@ -179,10 +179,10 @@ lemma IsClique.card_le_cliqueNum [Finite V] {H : UniformHypergraph r V} {C : Fin
     (hC : H.IsClique C) : #C ≤ H.cliqueNum :=
   le_csSup H.bddAbove_isNClique ⟨C, hC, rfl⟩
 
-/-- Every strong independent set `I` of `H` has cardinality at most `H.indepNum`. -/
-lemma IsStrongIndep.card_le_indepNum [Fintype V] [DecidableEq V] {H : UniformHypergraph r V}
-    {I : Finset V} (hI : H.IsStrongIndep I) : #I ≤ H.indepNum :=
-  H.card_le_indepNum_of_isStrongIndep hI
+/-- Every weak independent set `I` of `H` has cardinality at most `H.indepNum`. -/
+lemma IsWeakIndep.card_le_indepNum [Fintype V] [DecidableEq V] {H : UniformHypergraph r V}
+    {I : Finset V} (hI : H.IsWeakIndep I) : #I ≤ H.indepNum :=
+  H.card_le_indepNum_of_isWeakIndep hI
 
 /-- Upper bound criterion for `H.cliqueNum`: if every clique of `H` has size at most `k`, then
 `H.cliqueNum ≤ k`. -/
@@ -191,10 +191,10 @@ lemma cliqueNum_le_iff [Finite V] {H : UniformHypergraph r V} {k : ℕ} :
   ⟨fun hk _ hC ↦ hC.card_le_cliqueNum.trans hk,
    fun h ↦ csSup_le' fun _ ⟨C, hC, hcard⟩ ↦ hcard ▸ h C hC⟩
 
-/-- Upper bound criterion for `H.indepNum`: if every strong independent set of `H` has size at most
+/-- Upper bound criterion for `H.indepNum`: if every weak independent set of `H` has size at most
 `k`, then `H.indepNum ≤ k`. -/
 lemma indepNum_le_iff [Fintype V] [DecidableEq V] {H : UniformHypergraph r V} {k : ℕ} :
-    H.indepNum ≤ k ↔ ∀ I : Finset V, H.IsStrongIndep I → #I ≤ k :=
+    H.indepNum ≤ k ↔ ∀ I : Finset V, H.IsWeakIndep I → #I ≤ k :=
   ⟨fun hk _ hI ↦ hI.card_le_indepNum.trans hk,
    fun h ↦ by rw [indepNum_def]; exact Finset.sup_le fun I hI ↦ h I (mem_filter.mp hI).2⟩
 
@@ -207,10 +207,10 @@ theorem exists_isNClique_cliqueNum [Finite V] (H : UniformHypergraph r V) (hr : 
   Nat.sSup_mem (s := {s : ℕ | ∃ C : Finset V, H.IsNClique s C})
     ⟨0, ∅, H.isClique_empty hr, card_empty⟩ H.bddAbove_isNClique
 
-/-- For `1 ≤ r`, `H.indepNum` is attained by a strong independent set of `H`. -/
-theorem exists_isNStrongIndep_indepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    (hr : 1 ≤ r) : ∃ I : Finset V, H.IsNStrongIndep H.indepNum I :=
-  let ⟨I, hI, hIc⟩ := H.exists_isStrongIndep_card_eq_indepNum hr
+/-- For `1 ≤ r`, `H.indepNum` is attained by a weak independent set of `H`. -/
+theorem exists_isNWeakIndep_indepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
+    (hr : 1 ≤ r) : ∃ I : Finset V, H.IsNWeakIndep H.indepNum I :=
+  let ⟨I, hI, hIc⟩ := H.exists_isWeakIndep_card_eq_indepNum hr
   ⟨I, hI, hIc⟩
 
 /-- The clique number of `H` is at most `Fintype.card V`. -/
@@ -232,7 +232,7 @@ theorem min_card_sub_one_le_indepNum [Fintype V] [DecidableEq V] (H : UniformHyp
     (hr : 1 ≤ r) : min (Fintype.card V) (r - 1) ≤ H.indepNum := by
   obtain ⟨S, -, hScard⟩ := exists_subset_card_eq (s := (univ : Finset V))
     (by simp : min (Fintype.card V) (r - 1) ≤ #(univ : Finset V))
-  exact hScard ▸ (H.isStrongIndep_of_lt_card (by omega)).card_le_indepNum
+  exact hScard ▸ (H.isWeakIndep_of_lt_card (by omega)).card_le_indepNum
 
 /-- Exact clique number of the complete `r`-uniform hypergraph: `Fintype.card V`. -/
 @[simp] theorem cliqueNum_complete [Fintype V] :
@@ -255,31 +255,31 @@ theorem min_card_sub_one_le_indepNum [Fintype V] [DecidableEq V] (H : UniformHyp
 
 /-! ### Complementation Duality and Functoriality -/
 
-/-- **Clique–strong-independence complementation duality**: in the hypergraph complement
-`H.edgeCompl`, `S` is a clique of `H.edgeCompl` if and only if `S` is a strong independent set of
+/-- **Clique–weak-independence complementation duality**: in the hypergraph complement
+`H.edgeCompl`, `S` is a clique of `H.edgeCompl` if and only if `S` is a weak independent set of
 `H`. -/
-theorem isClique_compl_iff_isStrongIndep [Fintype V] [DecidableEq V]
+theorem isClique_compl_iff_isWeakIndep [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} {S : Finset V} :
-    H.edgeCompl.IsClique S ↔ H.IsStrongIndep S := by
-  simp only [isClique_iff, mem_edgeCompl_edges_iff, isStrongIndep_iff]
+    H.edgeCompl.IsClique S ↔ H.IsWeakIndep S := by
+  simp only [isClique_iff, mem_edgeCompl_edges_iff, isWeakIndep_iff]
   exact ⟨fun h e he heS ↦ (h (H.edge_card e he) heS).2 he,
          fun h e her heS ↦ ⟨her, fun he ↦ h e he heS⟩⟩
 
-/-- Dual **complementation equivalence**: `S` is a strong independent set of `H.edgeCompl` if and
+/-- Dual **complementation equivalence**: `S` is a weak independent set of `H.edgeCompl` if and
 only if `S` is a clique of `H`. -/
-theorem isStrongIndep_compl_iff_isClique [Fintype V] [DecidableEq V]
+theorem isWeakIndep_compl_iff_isClique [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} {S : Finset V} :
-    H.edgeCompl.IsStrongIndep S ↔ H.IsClique S := by
-  rw [← isClique_compl_iff_isStrongIndep, edgeCompl_edgeCompl]
+    H.edgeCompl.IsWeakIndep S ↔ H.IsClique S := by
+  rw [← isClique_compl_iff_isWeakIndep, edgeCompl_edgeCompl]
 
-/-- The clique number of `H.edgeCompl` equals the strong independence number of `H`. -/
+/-- The clique number of `H.edgeCompl` equals the weak independence number of `H`. -/
 @[simp, grind =] theorem cliqueNum_compl [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
     H.edgeCompl.cliqueNum = H.indepNum :=
   le_antisymm
-    (cliqueNum_le_iff.mpr fun _ hC ↦ (isClique_compl_iff_isStrongIndep.mp hC).card_le_indepNum)
-    (indepNum_le_iff.mpr fun _ hI ↦ (isClique_compl_iff_isStrongIndep.mpr hI).card_le_cliqueNum)
+    (cliqueNum_le_iff.mpr fun _ hC ↦ (isClique_compl_iff_isWeakIndep.mp hC).card_le_indepNum)
+    (indepNum_le_iff.mpr fun _ hI ↦ (isClique_compl_iff_isWeakIndep.mpr hI).card_le_cliqueNum)
 
-/-- The strong independence number of `H.edgeCompl` equals the clique number of `H`. -/
+/-- The weak independence number of `H.edgeCompl` equals the clique number of `H`. -/
 @[simp, grind =] theorem indepNum_compl [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
     H.edgeCompl.indepNum = H.cliqueNum := by
   rw [← cliqueNum_compl, edgeCompl_edgeCompl]
@@ -304,15 +304,15 @@ theorem IsInducedEmbed.isClique_iff [DecidableEq V] {F : UniformHypergraph r U}
   rw [← himg]
   exact (hiff her).mp (h her (filter_subset _ C))
 
-/-- Induced embeddings preserve and reflect strong independent sets via `Finset.image`. -/
-theorem IsInducedEmbed.isStrongIndep_iff [DecidableEq V] {F : UniformHypergraph r U}
+/-- Induced embeddings preserve and reflect weak independent sets via `Finset.image`. -/
+theorem IsInducedEmbed.isWeakIndep_iff [DecidableEq V] {F : UniformHypergraph r U}
     {H : UniformHypergraph r V} {f : U → V} (hf : F.IsInducedEmbed H f) {I : Finset U} :
-    H.IsStrongIndep (I.image f) ↔ F.IsStrongIndep I := by
+    H.IsWeakIndep (I.image f) ↔ F.IsWeakIndep I := by
   rcases isInducedEmbed_iff.mp hf with ⟨hfinj, hiff⟩
-  refine ⟨fun h ↦ TauCeti.UniformHypergraph.isStrongIndep_iff.mpr fun e he heI ↦
-      TauCeti.UniformHypergraph.isStrongIndep_iff.mp h (e.image f)
+  refine ⟨fun h ↦ TauCeti.UniformHypergraph.isWeakIndep_iff.mpr fun e he heI ↦
+      TauCeti.UniformHypergraph.isWeakIndep_iff.mp h (e.image f)
         ((hiff (F.edge_card e he)).mp he) (image_subset_image heI),
-    fun h ↦ TauCeti.UniformHypergraph.isStrongIndep_iff.mpr fun e' he' he'I ↦ ?_⟩
+    fun h ↦ TauCeti.UniformHypergraph.isWeakIndep_iff.mpr fun e' he' he'I ↦ ?_⟩
   classical
   let e : Finset U := I.filter fun u ↦ f u ∈ e'
   have himg : e.image f = e' := by
@@ -322,7 +322,7 @@ theorem IsInducedEmbed.isStrongIndep_iff [DecidableEq V] {F : UniformHypergraph 
     obtain ⟨u, huI, rfl⟩ := mem_image.mp (he'I hv)
     exact ⟨u, ⟨huI, hv⟩, rfl⟩
   have her : #e = r := by rw [← card_image_of_injective e hfinj, himg, H.edge_card e' he']
-  exact TauCeti.UniformHypergraph.isStrongIndep_iff.mp h e ((hiff her).mpr (himg.symm ▸ he'))
+  exact TauCeti.UniformHypergraph.isWeakIndep_iff.mp h e ((hiff her).mpr (himg.symm ▸ he'))
     (filter_subset _ I)
 
 /-- Monotonicity of `cliqueNum` along an induced embedding `F.IsInducedEmbed H f`. -/
@@ -339,7 +339,7 @@ theorem IsInducedEmbed.indepNum_le [Fintype U] [DecidableEq U] [Fintype V] [Deci
     (hf : F.IsInducedEmbed H f) : F.indepNum ≤ H.indepNum := by
   refine indepNum_le_iff.mpr fun I hI ↦ ?_
   rw [← card_image_of_injective I (isInducedEmbed_iff.mp hf).1]
-  exact (hf.isStrongIndep_iff.mpr hI).card_le_indepNum
+  exact (hf.isWeakIndep_iff.mpr hI).card_le_indepNum
 
 /-- Isomorphic `r`-uniform hypergraphs have equal clique numbers. -/
 theorem Iso.cliqueNum_eq [Finite U] [Finite V] {F : UniformHypergraph r U}
@@ -386,11 +386,11 @@ is an `s`-clique of `G`. -/
   rw [TauCeti.UniformHypergraph.isNClique_iff, G.isClique_toUniformHypergraph_iff,
     SimpleGraph.isNClique_iff]
 
-/-- A vertex subset `S : Finset V` is a strong independent set of `G.toUniformHypergraph` if and
+/-- A vertex subset `S : Finset V` is a weak independent set of `G.toUniformHypergraph` if and
 only if `S` is an independent set of `G`. -/
-@[grind =] theorem isStrongIndep_toUniformHypergraph_iff_isIndepSet {S : Finset V} :
-    G.toUniformHypergraph.IsStrongIndep S ↔ G.IsIndepSet (S : Set V) := by
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff, SimpleGraph.isIndepSet_iff]
+@[grind =] theorem isWeakIndep_toUniformHypergraph_iff_isIndepSet {S : Finset V} :
+    G.toUniformHypergraph.IsWeakIndep S ↔ G.IsIndepSet (S : Set V) := by
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff, SimpleGraph.isIndepSet_iff]
   refine ⟨fun h u hu v hv _ hadj ↦ h {u, v}
       (SimpleGraph.insert_mem_toUniformHypergraph_edges.mpr hadj)
       (insert_subset hu (singleton_subset_iff.mpr hv)),
@@ -399,12 +399,12 @@ only if `S` is an independent set of `G`. -/
   exact h (heS (mem_insert_self u {v})) (heS (mem_insert_of_mem (mem_singleton_self v))) huv
     (SimpleGraph.insert_mem_toUniformHypergraph_edges.mp he)
 
-/-- A vertex subset `S : Finset V` is a strong `s`-independent set of `G.toUniformHypergraph` if
+/-- A vertex subset `S : Finset V` is a weak `s`-independent set of `G.toUniformHypergraph` if
 and only if `S` is an `s`-independent set of `G`. -/
-@[grind =] theorem isNStrongIndep_toUniformHypergraph_iff {s : ℕ} {S : Finset V} :
-    G.toUniformHypergraph.IsNStrongIndep s S ↔ G.IsNIndepSet s S := by
-  rw [TauCeti.UniformHypergraph.isNStrongIndep_iff,
-    G.isStrongIndep_toUniformHypergraph_iff_isIndepSet, SimpleGraph.isNIndepSet_iff]
+@[grind =] theorem isNWeakIndep_toUniformHypergraph_iff {s : ℕ} {S : Finset V} :
+    G.toUniformHypergraph.IsNWeakIndep s S ↔ G.IsNIndepSet s S := by
+  rw [TauCeti.UniformHypergraph.isNWeakIndep_iff,
+    G.isWeakIndep_toUniformHypergraph_iff_isIndepSet, SimpleGraph.isNIndepSet_iff]
 
 /-- Exact equality `G.toUniformHypergraph.cliqueNum = G.cliqueNum`. -/
 @[simp, grind =] theorem cliqueNum_toUniformHypergraph :
@@ -417,11 +417,11 @@ and only if `S` is an `s`-independent set of `G`. -/
     G.toUniformHypergraph.indepNum = G.indepNum := by
   refine le_antisymm
     (TauCeti.UniformHypergraph.indepNum_le_iff.mpr fun I hI ↦
-      (G.isStrongIndep_toUniformHypergraph_iff_isIndepSet.mp hI).card_le_indepNum)
+      (G.isWeakIndep_toUniformHypergraph_iff_isIndepSet.mp hI).card_le_indepNum)
     ?_
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
-  have hns := G.isNStrongIndep_toUniformHypergraph_iff.mpr hs
-  exact hns.card_eq ▸ hns.isStrongIndep.card_le_indepNum
+  have hns := G.isNWeakIndep_toUniformHypergraph_iff.mpr hs
+  exact hns.card_eq ▸ hns.isWeakIndep.card_le_indepNum
 
 end SimpleGraph
 
@@ -682,7 +682,7 @@ theorem cliqueNum_singleEdgeFin2 : singleEdgeFin2.cliqueNum = 2 := by
     ext e; rw [edges_singleEdgeFin2, mem_edges_complete]; revert e; decide
   rw [hcomp, cliqueNum_complete, Fintype.card_fin]
 
-/-- Exact strong independence number `singleEdgeFin2.indepNum = 1`. -/
+/-- Exact weak independence number `singleEdgeFin2.indepNum = 1`. -/
 theorem indepNum_singleEdgeFin2 : singleEdgeFin2.indepNum = 1 := by
   have hcomp : singleEdgeFin2 = complete 2 (Fin 2) := by
     ext e; rw [edges_singleEdgeFin2, mem_edges_complete]; revert e; decide

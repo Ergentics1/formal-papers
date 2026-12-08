@@ -587,11 +587,11 @@ private lemma surjective_aperyQuotLinearMap (k : Type u) [Field k]
   intro f
   let m := S.numericalMultiplicity
   let A := semigroupSubalgebra k S
-  have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet m).fintype
+  have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet (n := m)).fintype
   let p : k[X] := ∑ w : ↥(S.aperySet m), C (f w) * X ^ w.1
   have hp_mem : p ∈ A := A.sum_mem fun w _ ↦
     A.mul_mem (A.algebraMap_mem _)
-      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset S m w.2))
+      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.2))
   refine ⟨⟨p, hp_mem⟩, funext fun w ↦ ?_⟩
   change p.coeff w.1 = f w
   dsimp [p]
@@ -655,11 +655,11 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
   let qRA := originModMultiplicityEquiv k hS
   let apEq := aperyQuotLinearEquiv k hS
   let e := originModAperyEquiv k hS
-  have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet m).fintype
+  have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet (n := m)).fintype
   let zPoly : k[X] := ∑ w : ↥(S.aperySet m), C (e z w) * X ^ w.1
   have hzPoly_mem : zPoly ∈ A := A.sum_mem fun w _ ↦
     A.mul_mem (A.algebraMap_mem _)
-      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset S m w.2))
+      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.2))
   let zA : A := ⟨zPoly, hzPoly_mem⟩
   have hz_eq : qRA z = Ideal.Quotient.mk (Ideal.span {xmA}) zA := by
     apply apEq.injective
@@ -1034,7 +1034,7 @@ private lemma moduleType_origin_eq (k : Type u) [Field k]
   have htype := moduleType_eq_finrank_socle_quot_span (originXm_mem_maximalIdeal k hS)
     (originXm_isSMulRegular k hS) hdepth
   have _ : Fintype ↥(S.aperySet S.numericalMultiplicity) :=
-    (hS.finite_aperySet S.numericalMultiplicity).fintype
+    (hS.finite_aperySet (n := S.numericalMultiplicity)).fintype
   have hfin_soc :
       Module.finrank (ResidueField (Localization.AtPrime (monomialCurveOriginPrime k S)))
         (TauCeti.socle (Localization.AtPrime (monomialCurveOriginPrime k S))
@@ -1050,7 +1050,7 @@ private lemma moduleType_origin_eq (k : Type u) [Field k]
   have hM_sub : S.semigroupMaximals (S.aperySet S.numericalMultiplicity) ⊆
       S.aperySet S.numericalMultiplicity := fun _ hw ↦ (mem_semigroupMaximals_iff.mp hw).1
   have _ : Fintype ↥(S.semigroupMaximals (S.aperySet S.numericalMultiplicity)) :=
-    ((hS.finite_aperySet S.numericalMultiplicity).subset hM_sub).fintype
+    ((hS.finite_aperySet (n := S.numericalMultiplicity)).subset hM_sub).fintype
   have hcard_eq : Fintype.card {w : ↥(S.aperySet S.numericalMultiplicity) //
         w.1 ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity)} =
       Fintype.card ↥(S.semigroupMaximals (S.aperySet S.numericalMultiplicity)) := by

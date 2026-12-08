@@ -7,32 +7,45 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov
 # Graph Unitary Frames, Real Gram Factorization, and the Conley–Zehnder Index
 
 This module introduces the polar unitary framing of complexified symplectic graphs, establishes the
-real Hermitian Gram factorization via the real positive-definite square root `graphGramSqrt`, and
-defines the Robbin–Salamon–Conley–Zehnder path index on `TauCeti.GLSymplectic n ℝ` via Souriau's
-spectral Maslov index on `unitaryGroup (n ⊕ n) ℂ`.
+real Hermitian Gram factorization via the real positive-definite square root `graphGramSqrt`,
+constructs the diagonal-relative unitary frame `relativeGraphUnitaryFrame` and Souriau matrix
+`relativeGraphSouriau` straightening the diagonal Lagrangian `Γ_1` onto `ℝ^{n ⊕ n}`, and defines
+the Robbin–Salamon–Conley–Zehnder path index on `TauCeti.GLSymplectic n ℝ` via Souriau's spectral
+Maslov index on `unitaryGroup (n ⊕ n) ℂ`.
 
 ## Main declarations
 
 - `Matrix.conjTranspose_graphFrame_mul_self_of_mem_symplecticGroup`,
   `Matrix.conjTranspose_graphFrame_one_mul_self`, `Matrix.graphFrame_realify_conley_zehnder`,
   `Matrix.graphFrame_one`,
-    `Matrix.graphFrame_symplecticSum_conley_zehnder`: Gram and block identities for
+  `Matrix.graphFrame_symplecticSum_conley_zehnder`: Gram and block identities for
   complexified symplectic graph frames.
-- `TauCeti.GLSymplectic.graphGL`, `TauCeti.GLSymplectic.continuous_graphGL`: invertible lift of
+- `PaperLib.SymplecticFloer.ConleyZehnder.graphGL`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.continuous_graphGL`: invertible lift of
   `Matrix.graphFrame A` to `GL (n ⊕ n) ℂ`.
-- `TauCeti.GLSymplectic.graphUnitaryFrame`, `TauCeti.GLSymplectic.continuous_graphUnitaryFrame`:
-  polar unitary frame `𝓤_Γ(A) ∈ unitaryGroup (n ⊕ n) ℂ`.
-- `TauCeti.GLSymplectic.graphSouriau`, `TauCeti.GLSymplectic.continuous_graphSouriau`: symmetric
-  unitary Souriau graph matrix `𝓦_Γ(A) = 𝓤_Γ(A) 𝓤_Γ(A)ᵀ`.
-- `TauCeti.GLSymplectic.conleyZehnderIndex`,
-  `TauCeti.GLSymplectic.conleyZehnderIndex_eq_angleChange_sub_spectralAngleSum`: the
-  Robbin–Salamon–Conley–Zehnder path index and its spectral angle formula.
-- `TauCeti.GLSymplectic.graphGramSqrt`, `TauCeti.GLSymplectic.graphFrame_eq_graphUnitaryFrame_mul`,
-  `TauCeti.GLSymplectic.coe_graphUnitaryFrame_eq_mul_inv`,
-  `TauCeti.GLSymplectic.realImage_graphUnitaryFrame`,
-  `TauCeti.GLSymplectic.coe_detCircle_graphUnitaryFrame`,
-  `TauCeti.GLSymplectic.detCircle_graphSouriau`: right-real positive-definite polar factorization,
-  Lagrangian graph identification, and circle-determinant formulas.
+- `PaperLib.SymplecticFloer.ConleyZehnder.graphUnitaryFrame`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.continuous_graphUnitaryFrame`: polar unitary frame
+  `𝓤_Γ(A) ∈ unitaryGroup (n ⊕ n) ℂ`.
+- `PaperLib.SymplecticFloer.ConleyZehnder.graphSouriau`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.continuous_graphSouriau`: symmetric unitary Souriau graph
+  matrix `𝓦_Γ(A) = 𝓤_Γ(A) 𝓤_Γ(A)ᵀ`.
+- `PaperLib.SymplecticFloer.ConleyZehnder.relativeGraphUnitaryFrame`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.relativeGraphSouriau`: diagonal-relative unitary frame
+  `𝓤_Δ(A) = 𝓤_Γ(1)⁻¹ 𝓤_Γ(A)` and diagonal-relative Souriau matrix `𝓦_Δ(A) = 𝓤_Δ(A) 𝓤_Δ(A)ᵀ`.
+- `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex_eq_angleChange_sub_spectralAngleSum`:
+  the Robbin–Salamon–Conley–Zehnder path index relative to the diagonal and its spectral angle
+  formula.
+- `PaperLib.SymplecticFloer.ConleyZehnder.graphGramSqrt`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.graphFrame_eq_graphUnitaryFrame_mul`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.coe_graphUnitaryFrame_eq_mul_inv`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.realImage_graphUnitaryFrame`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.realImage_relativeGraphUnitaryFrame`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.coe_detCircle_graphUnitaryFrame`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.detCircle_graphSouriau`,
+  `PaperLib.SymplecticFloer.ConleyZehnder.detCircle_relativeGraphSouriau`: right-real
+  positive-definite polar factorization, Lagrangian graph identification, and circle-determinant
+  formulas.
 -/
 
 public section
@@ -216,7 +229,9 @@ private theorem posSemidef_map_ofReal {n : Type*} [Finite n] {Q : Matrix n n ℝ
 
 end Matrix
 
-namespace TauCeti.GLSymplectic
+namespace PaperLib.SymplecticFloer.ConleyZehnder
+
+open TauCeti TauCeti.GLSymplectic
 
 section Defs
 
@@ -229,7 +244,7 @@ noncomputable def graphGL (A : GLSymplectic n ℝ) : GL (n ⊕ n) ℂ :=
     (Matrix.graphFrame ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))
     (isUnit_iff_ne_zero.2 (det_graphFrame_ne_zero A))
 
-/-- Explicit definition of `TauCeti.GLSymplectic.graphGL`. -/
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.graphGL`. -/
 theorem graphGL_def (A : GLSymplectic n ℝ) :
     graphGL A = Matrix.GeneralLinearGroup.mk''
       (Matrix.graphFrame ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))
@@ -260,7 +275,7 @@ unitary factor `Units.polarUnitary (graphGL A)` of its complexified graph frame.
 noncomputable def graphUnitaryFrame (A : GLSymplectic n ℝ) : unitaryGroup (n ⊕ n) ℂ :=
   Units.polarUnitary (graphGL A)
 
-/-- Explicit definition of `TauCeti.GLSymplectic.graphUnitaryFrame`. -/
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.graphUnitaryFrame`. -/
 theorem graphUnitaryFrame_def (A : GLSymplectic n ℝ) :
     graphUnitaryFrame A = Units.polarUnitary (graphGL A) := by rfl
 
@@ -269,7 +284,7 @@ theorem graphUnitaryFrame_def (A : GLSymplectic n ℝ) :
 noncomputable def graphSouriau (A : GLSymplectic n ℝ) : unitaryGroup (n ⊕ n) ℂ :=
   Matrix.UnitaryGroup.souriau (graphUnitaryFrame A)
 
-/-- Explicit definition of `TauCeti.GLSymplectic.graphSouriau`. -/
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.graphSouriau`. -/
 theorem graphSouriau_def (A : GLSymplectic n ℝ) :
     graphSouriau A = Matrix.UnitaryGroup.souriau (graphUnitaryFrame A) := by rfl
 
@@ -304,31 +319,95 @@ theorem continuous_graphSouriau :
     Continuous (graphSouriau : GLSymplectic n ℝ → unitaryGroup (n ⊕ n) ℂ) :=
   continuous_souriau.comp continuous_graphUnitaryFrame
 
-/-- The **Robbin–Salamon–Conley–Zehnder index** `μ_CZ(Ψ) ∈ ℝ` of a continuous path `Ψ : Path A B`
-in `GLSymplectic n ℝ`, defined as Souriau's spectral Maslov path index of the induced unitary frame
-path `t ↦ graphUnitaryFrame (Ψ t)`. -/
-noncomputable def conleyZehnderIndex {A B : GLSymplectic n ℝ} (Ψ : Path A B) : ℝ :=
-  Matrix.UnitaryGroup.maslovIndex (Ψ.map continuous_graphUnitaryFrame)
+/-- The **diagonal-relative graph unitary frame**
+`𝓤_Δ(A) = (graphUnitaryFrame 1)⁻¹ * graphUnitaryFrame A ∈ U(n ⊕ n)` of a real symplectic matrix
+`A`. Left multiplication by `(graphUnitaryFrame 1)⁻¹` maps the diagonal Lagrangian `Γ_1` onto
+`ℝ^{n ⊕ n}`, so `𝓤_Δ(A)` frames the straightened graph `(graphUnitaryFrame 1)⁻¹ Γ_A`. -/
+noncomputable def relativeGraphUnitaryFrame (A : GLSymplectic n ℝ) : unitaryGroup (n ⊕ n) ℂ :=
+  (graphUnitaryFrame (1 : GLSymplectic n ℝ))⁻¹ * graphUnitaryFrame A
 
-/-- Explicit definition of `TauCeti.GLSymplectic.conleyZehnderIndex`. -/
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.relativeGraphUnitaryFrame`. -/
+theorem relativeGraphUnitaryFrame_def (A : GLSymplectic n ℝ) :
+    relativeGraphUnitaryFrame A =
+      (graphUnitaryFrame (1 : GLSymplectic n ℝ))⁻¹ * graphUnitaryFrame A := by rfl
+
+/-- At the identity `1 : GLSymplectic n ℝ`, the diagonal-relative graph unitary frame is `1`. -/
+@[simp]
+theorem relativeGraphUnitaryFrame_one :
+    relativeGraphUnitaryFrame (1 : GLSymplectic n ℝ) = 1 := by
+  simp [relativeGraphUnitaryFrame_def]
+
+/-- The diagonal-relative graph unitary frame map `A ↦ 𝓤_Δ(A)` is continuous from
+`GLSymplectic n ℝ` to `unitaryGroup (n ⊕ n) ℂ`. -/
+theorem continuous_relativeGraphUnitaryFrame :
+    Continuous (relativeGraphUnitaryFrame : GLSymplectic n ℝ → unitaryGroup (n ⊕ n) ℂ) :=
+  continuous_const.mul continuous_graphUnitaryFrame
+
+/-- The **diagonal-relative graph Souriau matrix**
+`𝓦_Δ(A) = souriau (relativeGraphUnitaryFrame A) = 𝓤_Δ(A) 𝓤_Δ(A)ᵀ ∈ U(n ⊕ n)` of a real symplectic
+matrix `A`, representing the Lagrangian graph `Γ_A` relative to the diagonal `Γ_1`. -/
+noncomputable def relativeGraphSouriau (A : GLSymplectic n ℝ) : unitaryGroup (n ⊕ n) ℂ :=
+  Matrix.UnitaryGroup.souriau (relativeGraphUnitaryFrame A)
+
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.relativeGraphSouriau`. -/
+theorem relativeGraphSouriau_def (A : GLSymplectic n ℝ) :
+    relativeGraphSouriau A = Matrix.UnitaryGroup.souriau (relativeGraphUnitaryFrame A) := by rfl
+
+/-- Matrix coercion of `relativeGraphSouriau A` as `𝓤_Δ(A) * 𝓤_Δ(A)ᵀ`. -/
+@[grind =]
+theorem coe_relativeGraphSouriau (A : GLSymplectic n ℝ) :
+    (relativeGraphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ) =
+      (relativeGraphUnitaryFrame A : Matrix (n ⊕ n) (n ⊕ n) ℂ) *
+        (relativeGraphUnitaryFrame A : Matrix (n ⊕ n) (n ⊕ n) ℂ)ᵀ := by
+  rw [relativeGraphSouriau_def, coe_souriau]
+
+/-- The diagonal-relative graph Souriau matrix is symmetric (`𝓦_Δ(A)ᵀ = 𝓦_Δ(A)`). -/
+@[simp]
+theorem transpose_coe_relativeGraphSouriau (A : GLSymplectic n ℝ) :
+    (relativeGraphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ)ᵀ =
+      (relativeGraphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ) := by
+  simp [coe_relativeGraphSouriau, transpose_mul]
+
+/-- At the identity `1 : GLSymplectic n ℝ`, the diagonal-relative graph Souriau matrix is `1`. -/
+@[simp]
+theorem relativeGraphSouriau_one :
+    relativeGraphSouriau (1 : GLSymplectic n ℝ) = 1 := by
+  refine Subtype.ext ?_
+  simp [coe_relativeGraphSouriau]
+
+/-- The diagonal-relative graph Souriau map `A ↦ 𝓦_Δ(A)` is continuous from `GLSymplectic n ℝ` to
+`unitaryGroup (n ⊕ n) ℂ`. -/
+theorem continuous_relativeGraphSouriau :
+    Continuous (relativeGraphSouriau : GLSymplectic n ℝ → unitaryGroup (n ⊕ n) ℂ) :=
+  continuous_souriau.comp continuous_relativeGraphUnitaryFrame
+
+/-- The **Robbin–Salamon–Conley–Zehnder index** `μ_CZ(Ψ) ∈ ℝ` of a continuous path `Ψ : Path A B`
+in `GLSymplectic n ℝ`, defined as Souriau's spectral Maslov path index of the diagonal-relative
+unitary frame path `t ↦ relativeGraphUnitaryFrame (Ψ t)` (measuring the Lagrangian graph path
+`Γ_{Ψ(t)}` relative to the diagonal `Γ_1`). -/
+noncomputable def conleyZehnderIndex {A B : GLSymplectic n ℝ} (Ψ : Path A B) : ℝ :=
+  Matrix.UnitaryGroup.maslovIndex (Ψ.map continuous_relativeGraphUnitaryFrame)
+
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.conleyZehnderIndex`. -/
 theorem conleyZehnderIndex_def {A B : GLSymplectic n ℝ} (Ψ : Path A B) :
     conleyZehnderIndex Ψ =
-      Matrix.UnitaryGroup.maslovIndex (Ψ.map continuous_graphUnitaryFrame) := by rfl
+      Matrix.UnitaryGroup.maslovIndex (Ψ.map continuous_relativeGraphUnitaryFrame) := by rfl
 
 /-- Souriau's explicit spectral formula for the Conley–Zehnder path index in terms of the swept
-angle of `t ↦ detCircle (graphSouriau (Ψ t))` and the endpoint spectral angle sums. -/
+angle of `t ↦ detCircle (relativeGraphSouriau (Ψ t))` and the endpoint spectral angle sums of
+`relativeGraphSouriau`. -/
 theorem conleyZehnderIndex_eq_angleChange_sub_spectralAngleSum
     {A B : GLSymplectic n ℝ} (Ψ : Path A B) :
     conleyZehnderIndex Ψ =
-      Circle.angleChange (Ψ.map (continuous_detCircle.comp continuous_graphSouriau)) /
+      Circle.angleChange (Ψ.map (continuous_detCircle.comp continuous_relativeGraphSouriau)) /
           (2 * Real.pi) -
-        (spectralAngleSum (graphSouriau B : Matrix (n ⊕ n) (n ⊕ n) ℂ) -
-          spectralAngleSum (graphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ)) := by
+        (spectralAngleSum (relativeGraphSouriau B : Matrix (n ⊕ n) (n ⊕ n) ℂ) -
+          spectralAngleSum (relativeGraphSouriau A : Matrix (n ⊕ n) (n ⊕ n) ℂ)) := by
   rw [conleyZehnderIndex_def, Matrix.UnitaryGroup.maslovIndex_def]
-  have hang : Circle.angleChange (detSouriauPath (Ψ.map continuous_graphUnitaryFrame)) =
-      Circle.angleChange (Ψ.map (continuous_detCircle.comp continuous_graphSouriau)) :=
-    Circle.angleChange_congr _ _ fun t ↦ by simp [detSouriauPath_apply, ← graphSouriau_def]
-  rw [hang, ← graphSouriau_def, ← graphSouriau_def]
+  have hang : Circle.angleChange (detSouriauPath (Ψ.map continuous_relativeGraphUnitaryFrame)) =
+      Circle.angleChange (Ψ.map (continuous_detCircle.comp continuous_relativeGraphSouriau)) :=
+    Circle.angleChange_congr _ _ fun t ↦ by simp [detSouriauPath_apply, ← relativeGraphSouriau_def]
+  rw [hang, ← relativeGraphSouriau_def, ← relativeGraphSouriau_def]
 
 /-! ### Real Gram identity and right-real positive-definite framing -/
 
@@ -355,7 +434,7 @@ noncomputable def graphGramSqrt (A : GLSymplectic n ℝ) : Matrix (n ⊕ n) (n �
   CFC.sqrt (1 + ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)ᵀ *
     ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))
 
-/-- Explicit definition of `TauCeti.GLSymplectic.graphGramSqrt`. -/
+/-- Explicit definition of `PaperLib.SymplecticFloer.ConleyZehnder.graphGramSqrt`. -/
 theorem graphGramSqrt_def (A : GLSymplectic n ℝ) :
     graphGramSqrt A = CFC.sqrt (1 + ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)ᵀ *
       ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) := by rfl
@@ -434,6 +513,17 @@ theorem realImage_graphUnitaryFrame (A : GLSymplectic n ℝ) :
   rw [realImage_mul_map_ofReal _ (isUnit_graphGramSqrt A), heq] at h
   exact h.symm
 
+/-- The diagonal-relative graph unitary frame `relativeGraphUnitaryFrame A` frames the straightened
+Lagrangian graph `(graphUnitaryFrame 1)⁻¹ Γ_A`. -/
+theorem realImage_relativeGraphUnitaryFrame (A : GLSymplectic n ℝ) :
+    (relativeGraphUnitaryFrame A : Matrix (n ⊕ n) (n ⊕ n) ℂ).realImage =
+      ((((graphUnitaryFrame (1 : GLSymplectic n ℝ))⁻¹ : unitaryGroup (n ⊕ n) ℂ) :
+          Matrix (n ⊕ n) (n ⊕ n) ℂ) *
+        Matrix.graphFrame ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).realImage := by
+  rw [graphFrame_eq_graphUnitaryFrame_mul A, ← Matrix.mul_assoc,
+    realImage_mul_map_ofReal _ (isUnit_graphGramSqrt A)]
+  rfl
+
 /-- The circle-valued determinant of `graphUnitaryFrame A` is
 `det (graphFrame A) / ‖det (graphFrame A)‖`. -/
 theorem coe_detCircle_graphUnitaryFrame (A : GLSymplectic n ℝ) :
@@ -466,6 +556,15 @@ theorem coe_detCircle_graphSouriau (A : GLSymplectic n ℝ) :
         conj (Matrix.graphFrame ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det := by
   rw [detCircle_graphSouriau, coe_graphPhase]
 
+/-- The circle-valued determinant of the diagonal-relative Souriau matrix `relativeGraphSouriau A`
+equals `(graphPhase 1)⁻¹ * graphPhase A`. -/
+theorem detCircle_relativeGraphSouriau (A : GLSymplectic n ℝ) :
+    detCircle (relativeGraphSouriau A) =
+      (graphPhase (1 : GLSymplectic n ℝ))⁻¹ * graphPhase A := by
+  rw [relativeGraphSouriau_def, relativeGraphUnitaryFrame_def, detCircle_souriau, map_mul,
+    map_inv, mul_pow, inv_pow, ← detCircle_souriau, ← graphSouriau_def, ← detCircle_souriau,
+    ← graphSouriau_def, detCircle_graphSouriau, detCircle_graphSouriau]
+
 end Defs
 
-end TauCeti.GLSymplectic
+end PaperLib.SymplecticFloer.ConleyZehnder

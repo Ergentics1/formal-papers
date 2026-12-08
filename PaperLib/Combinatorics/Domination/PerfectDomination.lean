@@ -101,7 +101,10 @@ lemma isPerfectDomination_iff (G : SimpleGraph V) (S : Set V) :
 /-- Every perfect dominating set of `G` is a dominating set of `G`. -/
 theorem IsPerfectDomination.isDominatingSet {G : SimpleGraph V} {S : Set V}
     (h : G.IsPerfectDomination S) : G.IsDominatingSet S :=
-  fun v hv ↦ (h v hv).exists
+  isDominatingSet_iff.mpr fun v ↦ by
+    by_cases hv : v ∈ S
+    · exact Or.inl hv
+    · exact Or.inr (h v hv).exists
 
 /-- The full vertex set `Set.univ` is always a perfect dominating set of `G`. -/
 lemma isPerfectDomination_univ (G : SimpleGraph V) : G.IsPerfectDomination Set.univ :=
@@ -161,7 +164,7 @@ theorem isPerfectCode_iff_isDominatingSet_and_isTwoPacking {G : SimpleGraph V} {
   refine ⟨fun hC ↦ ⟨hC.isDominatingSet, hC.pairwiseDisjoint_closedNeighborSet⟩, ?_⟩
   rintro ⟨hdom, hpack⟩
   refine ⟨hpack.isIndepSet, fun v hv ↦ ?_⟩
-  obtain ⟨c, hc, hadj⟩ := hdom v hv
+  obtain ⟨c, hc, hadj⟩ := (isDominatingSet_iff.mp hdom v).resolve_left hv
   refine ⟨c, ⟨hc, hadj⟩, fun c' ⟨hc', hadj'⟩ ↦ by_contra fun hne ↦ ?_⟩
   have hdisj := (G.isTwoPacking_iff C).mp hpack hc' hc hne
   exact Set.disjoint_left.mp hdisj
@@ -551,7 +554,7 @@ private lemma dominationNumber_cycleGraph_five : (cycleGraph 5).dominationNumber
       subst hDv
       have hn : v + 2 ∉ (({v} : Finset (Fin 5)) : Set (Fin 5)) := by
         fin_cases v <;> decide
-      obtain ⟨w, hw, hadj⟩ := hD (v + 2) hn
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD (v + 2)).resolve_left hn
       have hwv : w = v := by simpa using hw
       rw [hwv] at hadj
       revert hadj

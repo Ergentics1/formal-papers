@@ -69,7 +69,8 @@ theorem dominationNumber_anti_of_le [Fintype V] {H G : SimpleGraph V} (hHG : H �
 theorem Connected.exists_isTree_le_isDominatingSet {G : SimpleGraph V} (hG : G.Connected)
     {D : Set V} (hD : G.IsDominatingSet D) : ∃ T ≤ G, T.IsTree ∧ T.IsDominatingSet D := by
   classical
-  have hchoice : ∀ u : V, u ∉ D → ∃ v ∈ D, G.Adj u v := fun u hu ↦ hD u hu
+  have hchoice : ∀ u : V, u ∉ D → ∃ v ∈ D, G.Adj u v :=
+    fun u hu ↦ (isDominatingSet_iff.mp hD u).resolve_left hu
   let par : V → V := fun u ↦ if hu : u ∉ D then (hchoice u hu).choose else u
   have hpar_mem : ∀ {u : V} (hu : u ∉ D), par u ∈ D := fun hu ↦ by
     dsimp [par]; rw [dite_eq_left hu]; exact (hchoice _ hu).choose_spec.1
@@ -94,8 +95,9 @@ theorem Connected.exists_isTree_le_isDominatingSet {G : SimpleGraph V} (hG : G.C
       · exact hvw.elim (fun ⟨_, h⟩ ↦ h.symm) (fun ⟨hwD, h⟩ ↦ (hvD (h ▸ hpar_mem hwD)).elim)
       · exact (hvD (heq ▸ hpar_mem huD)).elim
   obtain ⟨T, hFT, hTG, hTtree⟩ := hG.exists_isTree_le_of_le_of_isAcyclic hFG hF_acyc
-  exact ⟨T, hTG, hTtree, (show F.IsDominatingSet D from fun u hu ↦
-    ⟨par u, hpar_mem hu, Or.inl ⟨hu, rfl⟩⟩).of_le hFT⟩
+  exact ⟨T, hTG, hTtree,
+    (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+      ⟨par u, hpar_mem hu, Or.inl ⟨hu, rfl⟩⟩).of_le hFT⟩
 
 /-- For any connected finite graph `G` and minimum dominating finset `D`, there is a spanning tree
 `T ≤ G` dominated by `D` with `T.dominationNumber = G.dominationNumber`. -/
@@ -177,17 +179,19 @@ theorem IsTree.exists_isDominatingSet_card_eq_and_forall_adj_degree_eq_one
       have := two_le_degree_of_adj_degree_eq_one hT h3 hw_deg hvw; omega
     have hvD : v ∈ D := by
       by_contra hvD
-      obtain ⟨z, hzD, hvz⟩ := hDdom v hvD
+      obtain ⟨z, hzD, hvz⟩ := (isDominatingSet_iff.mp hDdom v).resolve_left hvD
       have hle1 : (T.neighborFinset v).card ≤ 1 := by rw [card_neighborFinset_eq_degree, hv_deg]
       exact huD (Finset.card_le_one.mp hle1 z ((T.mem_neighborFinset v z).mpr hvz)
         u ((T.mem_neighborFinset v u).mpr huv.symm) ▸ hzD)
     let D' : Finset V := insert u (D.erase v)
-    have hD'dom : T.IsDominatingSet (D' : Set V) := fun w hw ↦ by
+    have hD'dom : T.IsDominatingSet (D' : Set V) :=
+      isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ by
       simp only [D', Finset.coe_insert, Finset.coe_erase, Set.mem_insert_iff,
         Set.mem_sdiff, Finset.mem_coe, Set.mem_singleton_iff, not_or, not_and, not_not] at hw
       by_cases hwv : w = v
       · exact ⟨u, by simp [D'], hwv ▸ huv.symm⟩
-      · obtain ⟨z, hzD, hwz⟩ := hDdom w fun hmem ↦ hwv (hw.2 hmem)
+      · obtain ⟨z, hzD, hwz⟩ :=
+          (isDominatingSet_iff.mp hDdom w).resolve_left fun hmem ↦ hwv (hw.2 hmem)
         have hzv : z ≠ v := fun h ↦ by
           have hle1 : (T.neighborFinset v).card ≤ 1 := by rw [card_neighborFinset_eq_degree, hv_deg]
           exact hw.1 (Finset.card_le_one.mp hle1 w ((T.mem_neighborFinset v w).mpr (h ▸ hwz.symm))
@@ -281,7 +285,7 @@ theorem Connected.exists_ne_dist_le_three_of_isDominatingSet {G : SimpleGraph V}
     (dist_le (p.drop 2)).trans (by rw [p.drop_length 2, hp])
   have hwu : w ≠ u := fun hwu ↦ by rw [hwu] at hdist_wv; omega
   have hwD : w ∉ D := fun hwD ↦ by have := hno u hu w hwD hwu.symm; omega
-  obtain ⟨z, hzD, hwz⟩ := hD w hwD
+  obtain ⟨z, hzD, hwz⟩ := (isDominatingSet_iff.mp hD w).resolve_left hwD
   have hdist_wz : G.dist w z = 1 := dist_eq_one_iff_adj.mpr hwz
   have hzu : z ≠ u := fun hzu ↦ by
     have h1 : G.dist u w = 1 := dist_eq_one_iff_adj.mpr (hzu ▸ hwz).symm
@@ -310,7 +314,8 @@ theorem not_forall_exists_ne_dist_le_three_of_isDominatingSet.{u} :
     if h : x = c then h ▸ .refl _ else Adj.reachable (starGraph_adj.mpr ⟨h, Or.inr rfl⟩)
   have hconn : S₄.Connected :=
     (connected_iff S₄).mpr ⟨fun x y ↦ (hreach x).trans (hreach y).symm, ⟨c⟩⟩
-  have hdom : S₄.IsDominatingSet (({c} : Finset (ULift.{u} (Fin 4))) : Set _) := fun x hx ↦
+  have hdom : S₄.IsDominatingSet (({c} : Finset (ULift.{u} (Fin 4))) : Set _) :=
+    isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦
     ⟨c, Finset.mem_coe.mpr (Finset.mem_singleton_self c),
       starGraph_adj.mpr ⟨fun h ↦ hx (by simp [h]), Or.inr rfl⟩⟩
   have hcard : ({c} : Finset (ULift.{u} (Fin 4))).card = S₄.dominationNumber := by
@@ -329,7 +334,7 @@ theorem exists_three_le_card_neighborFinset_sdiff_of_three_mul_lt [Fintype V] [D
   push Not at hno
   have hsub : Finset.univ \ D ⊆ D.biUnion fun v ↦ G.neighborFinset v \ D := fun u hu ↦ by
     rw [Finset.mem_sdiff] at hu
-    obtain ⟨v, hvD, huv⟩ := hD u hu.2
+    obtain ⟨v, hvD, huv⟩ := (isDominatingSet_iff.mp hD u).resolve_left hu.2
     exact Finset.mem_biUnion.mpr ⟨v, hvD, Finset.mem_sdiff.mpr
       ⟨(G.mem_neighborFinset v u).mpr huv.symm, hu.2⟩⟩
   have hcard_sdiff : (Finset.univ \ D).card ≤ 2 * D.card :=
@@ -355,7 +360,7 @@ theorem Connected.two_mul_dominationNumber_le_card [Fintype V] {G : SimpleGraph 
     obtain ⟨p, _⟩ := hTtree.connected.exists_isPath u v
     exact ⟨p.snd, p.adj_snd (Walk.not_nil_of_ne hv.symm)⟩
   have hDom : ∀ k : Fin 2, T.IsDominatingSet ((Finset.univ.filter fun v ↦ c v = k) : Set V) :=
-    fun k u hu ↦ by
+    fun k ↦ isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ by
       obtain ⟨w, huw⟩ := hadj_of_ne u
       have hcu : c u ≠ k := by simpa using hu
       have hne : c u ≠ c w := c.valid huw
@@ -392,9 +397,10 @@ theorem dominationNumber_coronaK1 [Fintype V] (G : SimpleGraph V) :
   refine le_antisymm ?_ ?_
   · let D : Finset (V ⊕ V) := Finset.univ.image Sum.inl
     have hD : G.coronaK1.IsDominatingSet (D : Set (V ⊕ V)) := by
-      rintro (a | a) ha
-      · exact (ha (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ a)))).elim
-      · exact ⟨.inl a, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ a)),
+      rw [isDominatingSet_iff]
+      rintro (a | a)
+      · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ a)))
+      · exact Or.inr ⟨.inl a, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ a)),
           (coronaK1_adj_inr_inl G a a).mpr rfl⟩
     exact (G.coronaK1.dominationNumber_le_of_isDominatingSet hD).trans_eq
       (by rw [Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ])
@@ -402,7 +408,7 @@ theorem dominationNumber_coronaK1 [Fintype V] (G : SimpleGraph V) :
     have hcov : ∀ v : V, Sum.inl v ∈ D ∨ Sum.inr v ∈ D := fun v ↦ by
       by_cases hr : Sum.inr v ∈ D
       · exact Or.inr hr
-      · obtain ⟨a | a, hzD, hadj⟩ := hD (Sum.inr v) hr
+      · obtain ⟨a | a, hzD, hadj⟩ := (isDominatingSet_iff.mp hD (Sum.inr v)).resolve_left hr
         · rw [coronaK1_adj_inr_inl] at hadj; exact Or.inl (hadj ▸ Finset.mem_coe.mp hzD)
         · exact (not_coronaK1_adj_inr_inr G v a hadj).elim
     let f : V → D := fun v ↦
@@ -515,8 +521,9 @@ private lemma three_le_length_of_max_isPath [Fintype V] {T : SimpleGraph V}
             ((Walk.cons_isPath_iff _ _).mpr ⟨hq, hu₀_not⟩)
           rw [Walk.length_cons] at hqlen; omega
       have hdom1 : T.dominationNumber ≤ 1 :=
-        (T.dominationNumber_le_of_isDominatingSet (S := {c}) fun z hz ↦
-          ⟨c, Finset.mem_singleton_self c, (hc_adj z (by simpa using hz)).symm⟩).trans_eq
+        (T.dominationNumber_le_of_isDominatingSet (S := {c})
+          (isDominatingSet_iff.mpr fun z ↦ or_iff_not_imp_left.mpr fun hz ↦
+            ⟨c, Finset.mem_singleton_self c, (hc_adj z (by simpa using hz)).symm⟩)).trans_eq
           (Finset.card_singleton c)
       omega
 
@@ -616,7 +623,8 @@ private lemma exists_iso_coronaK1_inl_of_branch [Fintype V] {T : SimpleGraph V}
       have hww₁ : H'.Adj w q.snd := q.adj_snd (Walk.not_nil_of_ne hw'_ne.symm)
       let Dsmall : Finset V := insert v₁
         ((Finset.univ.erase w).image fun x : Fin n ↦ (e'.symm (.inl x)).1)
-      have hDsmall_dom : T.IsDominatingSet (Dsmall : Set V) := fun z hz ↦ by
+      have hDsmall_dom : T.IsDominatingSet (Dsmall : Set V) :=
+        isDominatingSet_iff.mpr fun z ↦ or_iff_not_imp_left.mpr fun hz ↦ by
         simp only [Dsmall, Finset.coe_insert, Finset.coe_image, Finset.coe_erase,
           Set.mem_insert_iff, Set.mem_image, Finset.mem_coe, Finset.mem_univ,
           Set.mem_sdiff, Set.mem_singleton_iff, true_and, not_or, not_exists, not_and] at hz
@@ -795,14 +803,17 @@ private lemma exists_isTree_coronaK1_iso_of_dominationNumber_eq :
     have hdom_le : T.dominationNumber ≤ T'.dominationNumber + 1 := by
       obtain ⟨D', hD', hD'c⟩ := T'.exists_isDominatingSet_card_eq_dominationNumber
       let D : Finset V := insert v₁ (D'.map ⟨Subtype.val, Subtype.val_injective⟩)
-      have hD_dom : T.IsDominatingSet (D : Set V) := fun w hw ↦ by
+      have hD_dom : T.IsDominatingSet (D : Set V) :=
+        isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ by
         simp only [D, Finset.coe_insert, Finset.coe_map, Set.mem_insert_iff,
           Set.mem_image, Finset.mem_coe, Function.Embedding.coeFn_mk, not_or, not_exists,
           not_and] at hw
         by_cases hwL : w ∈ L
         · exact ⟨v₁, Finset.mem_insert_self _ _,
             (T.mem_neighborFinset v₁ w).mp (Finset.mem_of_mem_erase hwL) |>.symm⟩
-        · obtain ⟨y, hyD', hwy⟩ := hD' ⟨w, hw.1, hwL⟩ fun h ↦ hw.2 ⟨w, hw.1, hwL⟩ h rfl
+        · obtain ⟨y, hyD', hwy⟩ :=
+            (isDominatingSet_iff.mp hD' ⟨w, hw.1, hwL⟩).resolve_left fun h ↦
+              hw.2 ⟨w, hw.1, hwL⟩ h rfl
           exact ⟨y.1, Finset.mem_insert_of_mem (Finset.mem_map.mpr
             ⟨y, Finset.mem_coe.mp hyD', rfl⟩), hwy⟩
       exact (T.dominationNumber_le_of_isDominatingSet hD_dom).trans
@@ -860,10 +871,11 @@ theorem dominationNumber_le_dominationNumber_subdivideEdge [Fintype V] {G : Simp
   let S₀ : Finset V := S.preimage Sum.inl Sum.inl_injective.injOn
   by_cases hr : Sum.inr () ∈ S
   · let D : Finset V := insert u S₀
-    have hD_dom : G.IsDominatingSet (D : Set V) := fun w hw ↦ by
+    have hD_dom : G.IsDominatingSet (D : Set V) :=
+      isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ by
       simp only [D, S₀, Finset.coe_insert, Finset.coe_preimage, Set.mem_insert_iff,
         Set.mem_preimage, Finset.mem_coe, not_or] at hw
-      obtain ⟨z, hzS, hadj⟩ := hS (Sum.inl w) hw.2
+      obtain ⟨z, hzS, hadj⟩ := (isDominatingSet_iff.mp hS (Sum.inl w)).resolve_left hw.2
       rcases z with x | ⟨⟩
       · rw [subdivideEdge_adj_inl_inl] at hadj
         exact ⟨x, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
@@ -884,8 +896,10 @@ theorem dominationNumber_le_dominationNumber_subdivideEdge [Fintype V] {G : Simp
         _ ≤ S.card := Finset.card_le_card himg
     exact (G.dominationNumber_le_of_isDominatingSet hD_dom).trans
       ((Finset.card_insert_le _ _).trans (hS₀_card.trans_eq hcard))
-  · have hD_dom : G.IsDominatingSet (S₀ : Set V) := fun w hw ↦ by
-      obtain ⟨z, hzS, hadj⟩ := hS (Sum.inl w) fun h ↦ hw (by simpa [S₀] using h)
+  · have hD_dom : G.IsDominatingSet (S₀ : Set V) :=
+      isDominatingSet_iff.mpr fun w ↦ or_iff_not_imp_left.mpr fun hw ↦ by
+      obtain ⟨z, hzS, hadj⟩ :=
+        (isDominatingSet_iff.mp hS (Sum.inl w)).resolve_left fun h ↦ hw (by simpa [S₀] using h)
       rcases z with x | ⟨⟩
       · rw [subdivideEdge_adj_inl_inl] at hadj; exact ⟨x, by simpa [S₀] using hzS, hadj.1⟩
       · exact (hr (Finset.mem_coe.mp hzS)).elim
@@ -904,17 +918,19 @@ theorem dominationNumber_subdivideEdge_le_add_one [Fintype V] (G : SimpleGraph V
   obtain ⟨D, hD, hcard⟩ := G.exists_isDominatingSet_card_eq_dominationNumber
   let D' : Finset (V ⊕ Unit) := insert (Sum.inr ()) (D.image Sum.inl)
   have hD'_dom : (G.subdivideEdge e).IsDominatingSet (D' : Set (V ⊕ Unit)) := by
-    rintro (w | ⟨⟩) hw
-    · have hwD : w ∉ D := fun h ↦ hw (Finset.mem_coe.mpr
+    rw [isDominatingSet_iff]
+    rintro (w | ⟨⟩)
+    · refine or_iff_not_imp_left.mpr fun hw ↦ ?_
+      have hwD : w ∉ D := fun h ↦ hw (Finset.mem_coe.mpr
         (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ h)))
-      obtain ⟨x, hxD, hwx⟩ := hD w hwD
+      obtain ⟨x, hxD, hwx⟩ := (isDominatingSet_iff.mp hD w).resolve_left hwD
       by_cases hwe : s(w, x) = e
       · exact ⟨.inr (), by simp [D'], (subdivideEdge_adj_inl_inr G e w ()).mpr
           (hwe ▸ Sym2.mem_mk_left w x)⟩
       · exact ⟨.inl x, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
           (Finset.mem_image_of_mem _ (Finset.mem_coe.mp hxD))),
           (subdivideEdge_adj_inl_inl G e w x).mpr ⟨hwx, hwe⟩⟩
-    · exact (hw (by simp [D'])).elim
+    · exact Or.inl (by simp [D'])
   exact ((G.subdivideEdge e).dominationNumber_le_of_isDominatingSet hD'_dom).trans
     ((Finset.card_insert_le _ _).trans_eq (by
       rw [Finset.card_image_of_injective _ (Sum.inl_injective : Function.Injective
@@ -929,8 +945,10 @@ private lemma dominationNumber_subdivideEdge_eq_aux [Fintype V] {G : SimpleGraph
   refine le_antisymm ?_ (dominationNumber_le_dominationNumber_subdivideEdge hadj)
   let D' : Finset (V ⊕ Unit) := D.image Sum.inl
   have hD'_dom : (G.subdivideEdge s(u, v)).IsDominatingSet (D' : Set (V ⊕ Unit)) := by
-    rintro (x | ⟨⟩) hx
-    · have hxD : x ∉ D := fun h ↦ hx (by simpa [D'] using h)
+    rw [isDominatingSet_iff]
+    rintro (x | ⟨⟩)
+    · refine or_iff_not_imp_left.mpr fun hx ↦ ?_
+      have hxD : x ∉ D := fun h ↦ hx (by simpa [D'] using h)
       by_cases hxv : x = v
       · rcases hv with hvD | ⟨w, hwD, hwu, hvw⟩
         · exact (hxD (hxv ▸ hvD)).elim
@@ -939,12 +957,12 @@ private lemma dominationNumber_subdivideEdge_eq_aux [Fintype V] {G : SimpleGraph
             exact heq.elim (fun ⟨h, _⟩ ↦ hadj.ne h.symm) (fun ⟨_, h⟩ ↦ hwu h)
           exact ⟨.inl w, by simp [D', hwD],
             (subdivideEdge_adj_inl_inl G s(u, v) x w).mpr ⟨hxv ▸ hvw, hne_e⟩⟩
-      · obtain ⟨y, hyD, hxy⟩ := hD x hxD
+      · obtain ⟨y, hyD, hxy⟩ := (isDominatingSet_iff.mp hD x).resolve_left hxD
         have hne_e : s(x, y) ≠ s(u, v) := fun heq ↦ by
           rw [Sym2.eq_iff] at heq; exact heq.elim (fun ⟨h, _⟩ ↦ hxD (h ▸ hu)) (fun ⟨h, _⟩ ↦ hxv h)
         exact ⟨.inl y, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_coe.mp hyD)),
           (subdivideEdge_adj_inl_inl G s(u, v) x y).mpr ⟨hxy, hne_e⟩⟩
-    · exact ⟨.inl u, by simp [D', hu],
+    · exact Or.inr ⟨.inl u, by simp [D', hu],
         (subdivideEdge_adj_inr_inl G s(u, v) () u).mpr (Sym2.mem_mk_left u v)⟩
   exact ((G.subdivideEdge s(u, v)).dominationNumber_le_of_isDominatingSet hD'_dom).trans_eq
     (by rw [Finset.card_image_of_injective _ Sum.inl_injective, hcard])
@@ -976,7 +994,9 @@ theorem not_dominationNumber_subdivideEdge_eq_pathGraph_three :
       (pathGraph 3).Adj u v ∧ u ∈ D ∧
       ((pathGraph 3).subdivideEdge s(u, v)).dominationNumber ≠ (pathGraph 3).dominationNumber := by
   refine ⟨{1}, 1, 0, ?_, ?_, by decide, Finset.mem_singleton_self 1, ?_⟩
-  · intro x hx; refine ⟨1, Finset.mem_singleton_self 1, ?_⟩
+  · rw [isDominatingSet_iff]
+    intro x
+    refine or_iff_not_imp_left.mpr fun hx ↦ ⟨1, Finset.mem_singleton_self 1, ?_⟩
     have hx' : x ≠ 1 := by simpa using hx
     fin_cases x <;> simp_all [pathGraph_adj]
   · rw [dominationNumber_pathGraph]; decide

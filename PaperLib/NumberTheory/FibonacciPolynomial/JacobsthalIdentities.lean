@@ -12,14 +12,14 @@ import Mathlib.Tactic.Ring
 
 This module establishes positivity, monotonicity, Binet-type, addition, splitting,
 weighted finite-sum, and linear recurrence identities for the Jacobsthal sequence
-`Nat.jacobsthal` (`J_0 = 0`, `J_1 = 1`, `J_{n + 2} = J_{n + 1} + 2 * J_n`) and the
+`Nat.jacobsthalSeq` (`J_0 = 0`, `J_1 = 1`, `J_{n + 2} = J_{n + 1} + 2 * J_n`) and the
 Fibonacci sequence `Nat.fib` over arbitrary commutative rings and characteristic-zero
 fields.
 
 ## Main results
 
 - `Nat.zero_lt_jacobsthal`, `Nat.jacobsthal_mono_succ`, `Nat.jacobsthal_le_of_le`:
-  positivity for `1 ≤ n` and monotonicity of `Nat.jacobsthal`.
+  positivity for `1 ≤ n` and monotonicity of `Nat.jacobsthalSeq`.
 - `Nat.jacobsthal_eq_binet`: Binet formula `J_n = (2 ^ n - (-1) ^ n) / 3` over any
   characteristic-zero field.
 - `Nat.jacobsthal_add_one_add`, `Nat.jacobsthal_add_one_add_ring`,
@@ -43,8 +43,8 @@ namespace Nat
 
 /-! ### Positivity, monotonicity, and Binet formula -/
 
-/-- The Jacobsthal number `Nat.jacobsthal n` is strictly positive for every `n ≥ 1`. -/
-theorem zero_lt_jacobsthal {n : ℕ} (hn : 1 ≤ n) : 0 < jacobsthal n := by
+/-- The Jacobsthal number `Nat.jacobsthalSeq n` is strictly positive for every `n ≥ 1`. -/
+theorem zero_lt_jacobsthal {n : ℕ} (hn : 1 ≤ n) : 0 < jacobsthalSeq n := by
   induction n using Nat.twoStepInduction with
   | zero => omega
   | one => simp
@@ -52,43 +52,43 @@ theorem zero_lt_jacobsthal {n : ℕ} (hn : 1 ≤ n) : 0 < jacobsthal n := by
     cases k with
     | zero => decide
     | succ m =>
-      rw [jacobsthal_add_two]
-      have h1 : 0 < jacobsthal (m + 2) := ih1 (by omega)
+      rw [jacobsthalSeq_add_two]
+      have h1 : 0 < jacobsthalSeq (m + 2) := ih1 (by omega)
       omega
 
-/-- Consecutive Jacobsthal numbers satisfy `jacobsthal n ≤ jacobsthal (n + 1)`. -/
-theorem jacobsthal_mono_succ (n : ℕ) : jacobsthal n ≤ jacobsthal (n + 1) := by
+/-- Consecutive Jacobsthal numbers satisfy `jacobsthalSeq n ≤ jacobsthalSeq (n + 1)`. -/
+theorem jacobsthal_mono_succ (n : ℕ) : jacobsthalSeq n ≤ jacobsthalSeq (n + 1) := by
   rcases n with _ | _ | m
   · decide
   · decide
-  · rw [jacobsthal_add_two (m + 1)]
+  · rw [jacobsthalSeq_add_two (m + 1)]
     omega
 
-/-- The Jacobsthal sequence `Nat.jacobsthal` is monotone increasing on `ℕ`. -/
-theorem jacobsthal_le_of_le {m n : ℕ} (h : m ≤ n) : jacobsthal m ≤ jacobsthal n :=
+/-- The Jacobsthal sequence `Nat.jacobsthalSeq` is monotone increasing on `ℕ`. -/
+theorem jacobsthal_le_of_le {m n : ℕ} (h : m ≤ n) : jacobsthalSeq m ≤ jacobsthalSeq n :=
   monotone_nat_of_le_succ jacobsthal_mono_succ h
 
 /-- Binet formula `J_n = (2 ^ n - (-1) ^ n) / 3` over any field `K` of characteristic zero. -/
 theorem jacobsthal_eq_binet {K : Type*} [Field K] [CharZero K] (n : ℕ) :
-    (jacobsthal n : K) = ((2 : K) ^ n - (-1 : K) ^ n) / 3 := by
-  have h := Nat.three_mul_cast_jacobsthal_eq K n
+    (jacobsthalSeq n : K) = ((2 : K) ^ n - (-1 : K) ^ n) / 3 := by
+  have h := Nat.three_mul_cast_jacobsthalSeq_eq K n
   rw [eq_div_iff (by norm_num : (3 : K) ≠ 0), mul_comm]
   exact h
 
 /-! ### First-order linear relations -/
 
 /-- Sum of consecutive Jacobsthal numbers: `J_{n + 1} + J_n = 2 ^ n` in `ℕ`. -/
-theorem jacobsthal_add_one_add (n : ℕ) : jacobsthal (n + 1) + jacobsthal n = 2 ^ n := by
+theorem jacobsthal_add_one_add (n : ℕ) : jacobsthalSeq (n + 1) + jacobsthalSeq n = 2 ^ n := by
   induction n with
   | zero => decide
   | succ n ih =>
-    rw [jacobsthal_add_two, pow_succ']
+    rw [jacobsthalSeq_add_two, pow_succ']
     omega
 
 /-- Sum of consecutive Jacobsthal numbers over any commutative ring `R`:
 `J_{n + 1} + J_n = 2 ^ n`. -/
 theorem jacobsthal_add_one_add_ring (R : Type*) [CommRing R] (n : ℕ) :
-    (jacobsthal (n + 1) : R) + (jacobsthal n : R) = (2 : R) ^ n := by
+    (jacobsthalSeq (n + 1) : R) + (jacobsthalSeq n : R) = (2 : R) ^ n := by
   have h := congrArg (Nat.cast : ℕ → R) (jacobsthal_add_one_add n)
   push_cast at h
   exact h
@@ -96,11 +96,11 @@ theorem jacobsthal_add_one_add_ring (R : Type*) [CommRing R] (n : ℕ) :
 /-- Alternating difference of consecutive Jacobsthal numbers over any commutative ring `R`:
 `J_{n + 1} - 2 * J_n = (-1) ^ n`. -/
 theorem jacobsthal_add_one_sub_two_mul (R : Type*) [CommRing R] (n : ℕ) :
-    (jacobsthal (n + 1) : R) - 2 * (jacobsthal n : R) = (-1 : R) ^ n := by
+    (jacobsthalSeq (n + 1) : R) - 2 * (jacobsthalSeq n : R) = (-1 : R) ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [jacobsthal_add_two]
+    rw [jacobsthalSeq_add_two]
     push_cast
     rw [pow_succ]
     linear_combination -ih
@@ -111,9 +111,9 @@ theorem jacobsthal_add_one_sub_two_mul (R : Type*) [CommRing R] (n : ℕ) :
 for `1 ≤ m` and `1 ≤ n`,
 `J_m * (J_{n + 1} + 2 * J_{n - 1}) + J_n * (J_{m + 1} + 2 * J_{m - 1}) = 2 * J_{m + n}`. -/
 theorem jacobsthal_add_identity (R : Type*) [CommRing R] {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
-    (jacobsthal m : R) * ((jacobsthal (n + 1) : R) + 2 * (jacobsthal (n - 1) : R)) +
-      (jacobsthal n : R) * ((jacobsthal (m + 1) : R) + 2 * (jacobsthal (m - 1) : R)) =
-      2 * (jacobsthal (m + n) : R) := by
+    (jacobsthalSeq m : R) * ((jacobsthalSeq (n + 1) : R) + 2 * (jacobsthalSeq (n - 1) : R)) +
+      (jacobsthalSeq n : R) * ((jacobsthalSeq (m + 1) : R) + 2 * (jacobsthalSeq (m - 1) : R)) =
+      2 * (jacobsthalSeq (m + n) : R) := by
   have h1 := LinearRecurrence.lucasU_add_one (1 : R) (-2 : R) (m - 1) n
   have h2 := LinearRecurrence.lucasU_add_one (1 : R) (-2 : R) m (n - 1)
   have hm1 : m - 1 + 1 = m := Nat.sub_add_cancel hm
@@ -122,36 +122,37 @@ theorem jacobsthal_add_identity (R : Type*) [CommRing R] {m n : ℕ} (hm : 1 ≤
   have hmn2 : m + (n - 1) + 1 = m + n := by omega
   rw [hm1, hmn1] at h1
   rw [hn1, hmn2] at h2
-  simp only [← cast_jacobsthal_eq_lucasU] at h1 h2
+  simp only [← cast_jacobsthalSeq_eq_lucasU] at h1 h2
   linear_combination -(h1 + h2)
 
 /-- Index-splitting convolution identity for Jacobsthal numbers over any commutative ring `R`:
 for `1 ≤ j` and `j < n`, `J_{n - 1} = J_j * J_{n - j} + 2 * J_{j - 1} * J_{n - j - 1}`. -/
 theorem jacobsthal_split_ring (R : Type*) [CommRing R] {j n : ℕ} (hj : 1 ≤ j) (hjn : j < n) :
-    (jacobsthal (n - 1) : R) =
-      (jacobsthal j : R) * (jacobsthal (n - j) : R) +
-        2 * (jacobsthal (j - 1) : R) * (jacobsthal (n - j - 1) : R) := by
+    (jacobsthalSeq (n - 1) : R) =
+      (jacobsthalSeq j : R) * (jacobsthalSeq (n - j) : R) +
+        2 * (jacobsthalSeq (j - 1) : R) * (jacobsthalSeq (n - j - 1) : R) := by
   have h := LinearRecurrence.lucasU_add_one (1 : R) (-2 : R) (j - 1) (n - j - 1)
   have hj1 : j - 1 + 1 = j := Nat.sub_add_cancel hj
   have hnj1 : n - j - 1 + 1 = n - j := by omega
   have hsum : j - 1 + (n - j - 1) + 1 = n - 1 := by omega
   rw [hj1, hnj1, hsum] at h
-  simp only [← cast_jacobsthal_eq_lucasU] at h
+  simp only [← cast_jacobsthalSeq_eq_lucasU] at h
   linear_combination h
 
 /-- Index-splitting convolution identity for Jacobsthal numbers in `ℕ`:
 for `1 ≤ j` and `j < n`, `J_{n - 1} = J_j * J_{n - j} + 2 * J_{j - 1} * J_{n - j - 1}`. -/
 theorem jacobsthal_split {j n : ℕ} (hj : 1 ≤ j) (hjn : j < n) :
-    jacobsthal (n - 1) =
-      jacobsthal j * jacobsthal (n - j) + 2 * jacobsthal (j - 1) * jacobsthal (n - j - 1) := by
+    jacobsthalSeq (n - 1) =
+      jacobsthalSeq j * jacobsthalSeq (n - j) +
+        2 * jacobsthalSeq (j - 1) * jacobsthalSeq (n - j - 1) := by
   exact_mod_cast jacobsthal_split_ring ℤ hj hjn
 
 /-! ### Weighted finite sums of Jacobsthal numbers -/
 
 private theorem sum_two_pow_mul_jacobsthal_succ (R : Type*) [CommRing R] (n : ℕ) :
-    (∑ j ∈ Finset.Icc 1 (n + 1), (2 : R) ^ j * (jacobsthal (n + 1 - j) : R)) =
-      2 * (jacobsthal n : R) +
-        2 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthal (n - j) : R) := by
+    (∑ j ∈ Finset.Icc 1 (n + 1), (2 : R) ^ j * (jacobsthalSeq (n + 1 - j) : R)) =
+      2 * (jacobsthalSeq n : R) +
+        2 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthalSeq (n - j) : R) := by
   have hsplit : Finset.Icc 1 (n + 1) = insert 1 (Finset.Icc 2 (n + 1)) := by
     ext x
     simp only [Finset.mem_Icc, Finset.mem_insert]
@@ -178,41 +179,44 @@ private theorem sum_two_pow_mul_jacobsthal_succ (R : Type*) [CommRing R] (n : �
 `3 * ∑_{j=1}^n 2^j * J_{n - j} = 2 * (n * J_{n - 1} + (n - 1) * J_n)` over any commutative
 ring `R` (using truncated `ℕ` subtraction `0 - 1 = 0` when `n = 0`). -/
 theorem three_mul_sum_two_pow_mul_jacobsthal (R : Type*) [CommRing R] (n : ℕ) :
-    3 * (∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthal (n - j) : R)) =
-      2 * ((n : R) * (jacobsthal (n - 1) : R) + ((n : R) - 1) * (jacobsthal n : R)) := by
+    3 * (∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthalSeq (n - j) : R)) =
+      2 * ((n : R) * (jacobsthalSeq (n - 1) : R) + ((n : R) - 1) * (jacobsthalSeq n : R)) := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [sum_two_pow_mul_jacobsthal_succ, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
     have hlin :
-        3 * (2 * (jacobsthal n : R) +
-          2 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthal (n - j) : R)) =
-        6 * (jacobsthal n : R) +
-          2 * (3 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthal (n - j) : R)) := by ring
+        3 * (2 * (jacobsthalSeq n : R) +
+          2 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthalSeq (n - j) : R)) =
+        6 * (jacobsthalSeq n : R) +
+          2 * (3 * ∑ j ∈ Finset.Icc 1 n, (2 : R) ^ j * (jacobsthalSeq (n - j) : R)) := by ring
     rw [hlin, ih]
     rcases n with _ | m
     · simp
     · simp only [Nat.add_sub_cancel]
-      rw [jacobsthal_add_two]
+      rw [jacobsthalSeq_add_two]
       push_cast
       ring
 
 /-- Closed form for `∑_{j=1}^n 2^j * J_{n - j}` over any field `K` of characteristic zero. -/
 theorem sum_two_pow_mul_jacobsthal (K : Type*) [Field K] [CharZero K] (n : ℕ) :
-    ∑ j ∈ Finset.Icc 1 n, (2 : K) ^ j * (jacobsthal (n - j) : K) =
-      (2 / 3 : K) * ((n : K) * (jacobsthal (n - 1) : K) + ((n : K) - 1) * (jacobsthal n : K)) := by
+    ∑ j ∈ Finset.Icc 1 n, (2 : K) ^ j * (jacobsthalSeq (n - j) : K) =
+      (2 / 3 : K) *
+        ((n : K) * (jacobsthalSeq (n - 1) : K) + ((n : K) - 1) * (jacobsthalSeq n : K)) := by
   have h := three_mul_sum_two_pow_mul_jacobsthal K n
   have hdiv :
-      (2 / 3 : K) * ((n : K) * (jacobsthal (n - 1) : K) + ((n : K) - 1) * (jacobsthal n : K)) =
-      (2 * ((n : K) * (jacobsthal (n - 1) : K) + ((n : K) - 1) * (jacobsthal n : K))) / 3 := by
+      (2 / 3 : K) *
+        ((n : K) * (jacobsthalSeq (n - 1) : K) + ((n : K) - 1) * (jacobsthalSeq n : K)) =
+      (2 *
+        ((n : K) * (jacobsthalSeq (n - 1) : K) + ((n : K) - 1) * (jacobsthalSeq n : K))) / 3 := by
     ring
   rw [hdiv, eq_div_iff (by norm_num : (3 : K) ≠ 0), mul_comm]
   exact h
 
 private theorem sum_neg_one_pow_mul_jacobsthal_succ (R : Type*) [CommRing R] (n : ℕ) :
-    (∑ j ∈ Finset.Icc 1 (n + 1), (-1 : R) ^ (n + 1 + j) * (jacobsthal j : R)) =
-      (jacobsthal (n + 1) : R) -
-        ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthal j : R) := by
+    (∑ j ∈ Finset.Icc 1 (n + 1), (-1 : R) ^ (n + 1 + j) * (jacobsthalSeq j : R)) =
+      (jacobsthalSeq (n + 1) : R) -
+        ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthalSeq j : R) := by
   have hsplit : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
     ext x
     simp only [Finset.mem_Icc, Finset.mem_insert]
@@ -232,30 +236,30 @@ private theorem sum_neg_one_pow_mul_jacobsthal_succ (R : Type*) [CommRing R] (n 
 `3 * ∑_{j=1}^n (-1)^{n + j} * J_j = (n + 2) * J_n - 2 * n * J_{n - 1}` over any commutative
 ring `R` (using truncated `ℕ` subtraction `0 - 1 = 0` when `n = 0`). -/
 theorem three_mul_sum_neg_one_pow_mul_jacobsthal (R : Type*) [CommRing R] (n : ℕ) :
-    3 * (∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthal j : R)) =
-      ((n : R) + 2) * (jacobsthal n : R) - 2 * (n : R) * (jacobsthal (n - 1) : R) := by
+    3 * (∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthalSeq j : R)) =
+      ((n : R) + 2) * (jacobsthalSeq n : R) - 2 * (n : R) * (jacobsthalSeq (n - 1) : R) := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [sum_neg_one_pow_mul_jacobsthal_succ, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
     have hlin :
-        3 * ((jacobsthal (n + 1) : R) -
-          ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthal j : R)) =
-        3 * (jacobsthal (n + 1) : R) -
-          3 * ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthal j : R) := by ring
+        3 * ((jacobsthalSeq (n + 1) : R) -
+          ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthalSeq j : R)) =
+        3 * (jacobsthalSeq (n + 1) : R) -
+          3 * ∑ j ∈ Finset.Icc 1 n, (-1 : R) ^ (n + j) * (jacobsthalSeq j : R) := by ring
     rw [hlin, ih]
     rcases n with _ | m
     · simp
       norm_num
     · simp only [Nat.add_sub_cancel]
-      rw [jacobsthal_add_two]
+      rw [jacobsthalSeq_add_two]
       push_cast
       ring
 
 /-- Closed form for `∑_{j=1}^n (-1)^{n + j} * J_j` over any field `K` of characteristic zero. -/
 theorem sum_neg_one_pow_mul_jacobsthal (K : Type*) [Field K] [CharZero K] (n : ℕ) :
-    ∑ j ∈ Finset.Icc 1 n, (-1 : K) ^ (n + j) * (jacobsthal j : K) =
-      (((n : K) + 2) * (jacobsthal n : K) - 2 * (n : K) * (jacobsthal (n - 1) : K)) / 3 := by
+    ∑ j ∈ Finset.Icc 1 n, (-1 : K) ^ (n + j) * (jacobsthalSeq j : K) =
+      (((n : K) + 2) * (jacobsthalSeq n : K) - 2 * (n : K) * (jacobsthalSeq (n - 1) : K)) / 3 := by
   have h := three_mul_sum_neg_one_pow_mul_jacobsthal K n
   rw [eq_div_iff (by norm_num : (3 : K) ≠ 0), mul_comm]
   exact h

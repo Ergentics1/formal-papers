@@ -178,11 +178,11 @@ theorem IsLocalDivFormDiffusion.lintegral_ballExitTime_le_dirichlet_energy
       rw [h2_eq] at hlp; exact hlp.integrable_sq
     have hNT_int : Integrable (fun ω' ↦ (N T ω') ^ 2) P_R := hNT_Lp.integrable_sq
     have hDoob_M : ∫ ω', (M_sup m ω') ^ 2 ∂P_R ≤ 4 * ∫ ω', (M T ω') ^ 2 ∂P_R := by
-      have hd := hMm.integral_rpow_partialSups_norm_le one_lt_two hMT_Lp'
+      have hd := hMm.integral_rpow_partialSups_norm_le (2 ^ m) one_lt_two hMT_Lp'
       simpa only [M_sup, Real.rpow_two, show ((2 : ℝ) / (2 - 1)) ^ 2 = 4 by norm_num,
         hMT_eq, Real.norm_eq_abs, sq_abs] using hd
     have hDoob_N : ∫ ω', (N_sup m ω') ^ 2 ∂P_R ≤ 4 * ∫ ω', (N T ω') ^ 2 ∂P_R := by
-      have hd := hNm.integral_rpow_partialSups_norm_le one_lt_two hNT_Lp'
+      have hd := hNm.integral_rpow_partialSups_norm_le (2 ^ m) one_lt_two hNT_Lp'
       simpa only [N_sup, Real.rpow_two, show ((2 : ℝ) / (2 - 1)) ^ 2 = 4 by norm_num,
         hNT_eq, Real.norm_eq_abs, sq_abs] using hd
     have hcs : ∀ ω', (Z m ω') ^ 2 ≤

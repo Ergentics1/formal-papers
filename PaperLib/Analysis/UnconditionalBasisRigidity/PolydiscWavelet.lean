@@ -6,23 +6,22 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Data.Nat.Log
 
 /-!
-# Coifman–Meyer Local Cosine / DCT-IV Analytic Wavelets on the Unit Circle
+# Coifman–Meyer Local Cosine / DCT-IV Wavelet Coefficients
 
-This module constructs an exact orthonormal basis `{waveletPoly N I}` (`I : DyadicInterval`) of
-the analytic Hardy space $H^2(\mathbb{T})$ consisting of trigonometric polynomials in $z^n$
-($n \in \mathbb{N}$), indexed one-to-one by `DyadicInterval`, with smooth frequency bells and
-two-packet spatial $N$-decay:
+This module constructs an exact orthonormal basis `{waveletCoeff N I}` (`I : DyadicInterval`) of
+$\ell^2(\mathbb{N})$ consisting of finitely supported real sequences indexed by `DyadicInterval`,
+together with their smooth frequency-bell factorization:
 
 1. Dyadic block partition `blockStart j := 2 ^ j - 1` of exact length `2 ^ j` and folding radii
    `foldRadius j := if j ≤ 1 then 0 else 2 ^ (j - 2)`.
-2. Symmetric DCT-IV orthogonal matrix `dct4Z` with even left / odd right boundary polarity.
-3. Unitary folding operators `unfoldOp` and `foldOp` preserving inner products and unfolding
-   each block DCT-IV vector (`j ≥ 2`) into a single smooth compactly supported bell `bell N j`.
-4. Analytic wavelet polynomials `waveletPoly N I z`, exact $\ell^2(\mathbb{N})$ and
-   $L^2(\mathbb{T})$ orthonormality, and exact finite expansion of every monomial $z^n$.
-5. Two-packet split `waveletPoly N I (cexp (2πi θ)) = waveletPos N I θ + waveletNeg N I θ` with
-   $N$-decay around `1 - halfCenter I` and `halfCenter I`, plus derivative-weighted dual kernels
-   `waveletDualPos/Neg N I r θ` for `j ≥ 2` and `r ∈ [1 - 2^{-j}, 1 - 2^{-(j+1)}]`.
+2. Symmetric DCT-IV orthogonal matrix `dct4Z` with even left / odd right boundary polarity and
+   block-localized basis `dctBlock`.
+3. Unitary folding operators `unfoldOp` and `foldOp` preserving finite inner products.
+4. Compactly supported wavelet coefficient sequences `waveletCoeff N I`, exact
+   $\ell^2(\mathbb{N})$ orthonormality (`waveletCoeff_orthonormal`), and completeness
+   (`waveletCoeff_complete`).
+5. Smooth frequency bell `bell N j` and product representation `waveletCoeff_eq_bell_mul_dct4Z`
+   factoring each level-`j` (`j ≥ 2`) coefficient sequence as `bell N j n * dct4Z ...`.
 -/
 
 @[expose] public section
@@ -840,7 +839,7 @@ theorem sum_unfoldOp_mul_unfoldOp (N K : ℕ) (x y : ℕ → ℝ)
   refine sum_congr rfl fun n _ ↦ ?_
   rw [foldOp_unfoldOp]
 
-/-! ### Section 4: Wavelet coefficients, polynomials, orthonormality, and monomial expansion -/
+/-! ### Section 4: Wavelet coefficients, orthonormality, and completeness -/
 
 /-- Wavelet Fourier coefficient sequence `waveletCoeff N I n := unfoldOp N (dctBlock I) n`. -/
 noncomputable def waveletCoeff (N : ℕ) (I : DyadicInterval) (n : ℕ) : ℝ :=

@@ -24,8 +24,8 @@ import TauCeti.RingTheory.NormTrace.BaseChange
 
 This module develops Jury's inner matrix and inner determinants for univariate polynomials,
 establishes the Toeplitz–Hermite determinant identity relating `PaperLib.Polynomial.juryInnerDet`
-to leading principal minors of `Polynomial.hermiteMatrix p 1`, proves Jacobi's signature formula
-from symmetric `LDLᵀ` factorization, and deduces Jury's real-root counting theorem via sign
+to leading principal minors of `PaperLib.Polynomial.hermiteMatrix p 1`, proves Jacobi's signature
+formula from symmetric `LDLᵀ` factorization, and deduces Jury's real-root counting theorem via sign
 variations of the Jury inner determinants. All results are proved unconditionally under standard
 Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
@@ -41,8 +41,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 * `PaperLib.Polynomial.trace_adjoinRoot_X_pow_eq_newtonPowerSum`,
   `PaperLib.Polynomial.hermiteMatrix_one_apply_eq_newtonPowerSum`: trace of `X ^ t` in
-  `AdjoinRoot p` and entries of `Polynomial.hermiteMatrix p 1` expressed as formal Girard–Newton
-  power sums of the monic normalization `p * C (p.coeff m)⁻¹`.
+  `AdjoinRoot p` and entries of `PaperLib.Polynomial.hermiteMatrix p 1` expressed as formal
+  Girard–Newton power sums of the monic normalization `p * C (p.coeff m)⁻¹`.
 * `PaperLib.Polynomial.juryInnerMatrix_apply`, `PaperLib.Polynomial.juryInnerMatrix_apply_of_lt`,
   `PaperLib.Polynomial.juryInnerMatrix_apply_of_ge`, `PaperLib.Polynomial.juryInnerSubmatrix_apply`,
   `PaperLib.Polynomial.juryInnerDet_of_lt`, `PaperLib.Polynomial.juryInnerDet_of_not_lt`,
@@ -219,8 +219,9 @@ theorem trace_adjoinRoot_X_pow_eq_newtonPowerSum {K : Type*} [Field K] {p : K[X]
       (by rw [hb_monic.natDegree_map, hb_deg]) t,
     newtonPowerSum_map]
 
-/-- Each `(i, j)` entry of `Polynomial.hermiteMatrix p 1` agrees with `b.newtonPowerSum m (i + j)`
-for the monic normalization `b := p * C (p.coeff m)⁻¹` (`0 < m = p.natDegree`). -/
+/-- Each `(i, j)` entry of `PaperLib.Polynomial.hermiteMatrix p 1` agrees with
+`b.newtonPowerSum m (i + j)` for the monic normalization `b := p * C (p.coeff m)⁻¹`
+(`0 < m = p.natDegree`). -/
 theorem hermiteMatrix_one_apply_eq_newtonPowerSum {K : Type*} [Field K] {p : K[X]} {m : ℕ}
     (hm : 0 < m) (hdeg : p.natDegree = m) (i j : Fin p.natDegree) :
     hermiteMatrix p 1 i j = (p * C (p.coeff m)⁻¹).newtonPowerSum m (i.val + j.val) := by
@@ -661,7 +662,7 @@ private lemma juryInnerSubmatrix_mul_bot_block {p : K[X]} {m k : ℕ} (hm : 0 < 
 
 /-- **Toeplitz–Hermite determinant bridge**: for `p : K[X]` of positive degree `m = p.natDegree`
 and `k < m`, the `k`-th Jury inner determinant equals `p.coeff m ^ (2 * k + 1)` times the
-`(k + 1) × (k + 1)` leading principal minor of `Polynomial.hermiteMatrix p 1`. -/
+`(k + 1) × (k + 1)` leading principal minor of `PaperLib.Polynomial.hermiteMatrix p 1`. -/
 theorem juryInnerDet_eq_coeff_pow_mul_leadingPrincipalMinor {p : K[X]} {m k : ℕ}
     (hm : 0 < m) (hdeg : p.natDegree = m) (hk : k < m) :
     juryInnerDet p m k =

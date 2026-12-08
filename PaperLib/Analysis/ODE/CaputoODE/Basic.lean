@@ -5,16 +5,14 @@ public import PaperLib.Analysis.FractionalCalculus.DirichletLyapunov
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
-# Regularized Diethelm–Caputo Derivatives, Volterra Equivalence, Fractional MVT, and Convex Bounds
+# Regularized Diethelm–Caputo Derivatives and Volterra Equivalence
 
 Develops the regularized Diethelm–Caputo fractional derivative of order $m \in (0, 1]$ on Banach
 spaces over $\mathbb{R}$ (`MeasureTheory.caputoRegularizedDeriv` and
 `MeasureTheory.HasCaputoDerivAt`), its coincidence with the classical Caputo derivative on $C^1$
-functions and Beta power rules, the generalized fractional mean value theorem with anchor sign
-comparison and sharpness counterexamples, the Aguila-Camacho convex Caputo inequality with
-Vargas-De-León's Volterra–Lyapunov specialization, and the Caputo initial value problem solution
-predicates (`ODE.IsCaputoIVPSolOn`, `ODE.IsCaputoIVPSolIci`) together with Diethelm's bidirectional
-Volterra integral equivalence.
+functions and fractional power rules, the Volterra inversion helper on $[a, b]$, and the Caputo
+initial value problem solution predicates (`ODE.IsCaputoIVPSolOn`, `ODE.IsCaputoIVPSolIci`)
+together with Diethelm's bidirectional Volterra integral equivalence.
 
 ## Main declarations
 
@@ -778,7 +776,7 @@ theorem caputoRegularizedDeriv_sub_rpow_self {m a t : ℝ}
 
 end PowerRules
 
-/-! ### Volterra Inversion Helper, Fractional MVT, Anchor Sign Comparison, and Counterexamples -/
+/-! ### Volterra Inversion Helper -/
 
 section VolterraInversionHelper
 

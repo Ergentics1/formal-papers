@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.Matrix.BlockPerturbation
 public import PaperLib.Combinatorics.SpectralGraph.Nosal
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
@@ -22,8 +23,9 @@ This module develops three reusable spectral tools in matrix analysis and spectr
    and `Matrix.IsHermitian.sum_max_zero_eigenvalues₀_sub_le_trace_sub` (together with its
    `PosSemidef` form) proves the Weyl positive-part trace bound
    `∑ i, max (λᵢ(X) - λᵢ(Y)) 0 ≤ tr M - tr Y` whenever `X ≤ M` and `Y ≤ M`. We also prove
-   negation reversal `Matrix.IsHermitian.eigenvalues₀_neg` and `±1`-diagonal orthogonal conjugation
-   invariance `Matrix.IsHermitian.eigenvalues₀_conj_diagonal_sign` (and its negated counterpart).
+   `±1`-diagonal orthogonal conjugation invariance
+   `Matrix.IsHermitian.eigenvalues₀_conj_diagonal_sign` (and its negated counterpart, using
+   `Matrix.IsHermitian.eigenvalues₀_neg` from `PaperLib.Analysis.Matrix.BlockPerturbation`).
 2. **Perron–Frobenius spectral characterization of bipartiteness**:
    `SimpleGraph.abs_adjEigenvalues_le_adjSpectralRadius` (with lower/upper bounds),
    `SimpleGraph.IsBipartite.adjEigenvalues_rev` for arbitrary finite bipartite graphs, and the
@@ -54,7 +56,6 @@ This module develops three reusable spectral tools in matrix analysis and spectr
   `Matrix.IsHermitian.eigenvalues₀_le_of_posSemidef_sub`,
   `Matrix.IsHermitian.sum_max_zero_eigenvalues₀_sub_le_trace_sub`,
   `Matrix.IsHermitian.sum_max_zero_eigenvalues₀_sub_le_trace_sub_of_posSemidef`,
-  `Matrix.IsHermitian.eigenvalues₀_neg`,
   `Matrix.IsHermitian.conj_diagonal`,
   `Matrix.IsHermitian.eigenvalues₀_conj_diagonal_sign`,
   `Matrix.IsHermitian.eigenvalues₀_neg_conj_diagonal_sign`.
@@ -83,7 +84,7 @@ This module develops three reusable spectral tools in matrix analysis and spectr
 
 @[expose] public section
 
-open scoped Matrix Polynomial MatrixOrder ComplexOrder
+open scoped Matrix MatrixOrder ComplexOrder
 
 /-! ### 1. Weyl Loewner Monotonicity, Positive-Part Trace Bound, and Sign Conjugation -/
 
@@ -169,73 +170,7 @@ end WeylLoewner
 
 section NegationAndSignConjugation
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-
-private lemma isHermitian_eigenvalues₀_eq_of_roots_charpoly_eq {A : Matrix ι ι 𝕜}
-    (hA : A.IsHermitian) (f : Fin (Fintype.card ι) → ℝ) (hf : Antitone f)
-    (hroots : A.charpoly.roots = Multiset.map (RCLike.ofReal ∘ f) Finset.univ.val) :
-    hA.eigenvalues₀ = f := by
-  have hsort := hA.sort_roots_charpoly_eq_eigenvalues₀
-  rw [hroots, Fin.univ_val_map, Multiset.map_coe, List.map_ofFn] at hsort
-  have hcomp : ((RCLike.re (K := 𝕜)) ∘ RCLike.ofReal ∘ f) = f := by
-    ext i
-    simp
-  rw [hcomp, Multiset.coe_sort, List.mergeSort_of_pairwise (by
-    simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]
-    exact hf.sortedGE_ofFn)] at hsort
-  exact List.ofFn_inj.mp hsort.symm
-
-/-- Negating a Hermitian matrix reverses and negates its decreasingly sorted eigenvalues:
-`hA.neg.eigenvalues₀ i = -hA.eigenvalues₀ (Fin.rev i)`. -/
-theorem IsHermitian.eigenvalues₀_neg {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
-    (i : Fin (Fintype.card ι)) :
-    hA.neg.eigenvalues₀ i = -hA.eigenvalues₀ (Fin.rev i) := by
-  let f : Fin (Fintype.card ι) → ℝ := fun k ↦ -hA.eigenvalues₀ (Fin.rev k)
-  have hf : Antitone f := fun a b hab ↦
-    neg_le_neg (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hab))
-  have hchar : (-A).charpoly =
-      ∏ k : Fin (Fintype.card ι), (Polynomial.X - Polynomial.C (RCLike.ofReal (f k))) := by
-    have hA_prod : A.charpoly =
-        ∏ k : Fin (Fintype.card ι),
-          (Polynomial.X - Polynomial.C (RCLike.ofReal (hA.eigenvalues₀ k))) := by
-      rw [hA.charpoly_eq]
-      exact Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin _)).symm _ _ fun _ ↦ rfl
-    have hneg_char : (-A).charpoly =
-        (-1 : 𝕜[X]) ^ Fintype.card ι * Polynomial.comp A.charpoly (-Polynomial.X) := by
-      rw [Matrix.charpoly, Matrix.charpoly]
-      have hmat :
-          (-A).charmatrix = -(A.charmatrix.map (Polynomial.compRingHom (-Polynomial.X))) := by
-        refine Matrix.ext fun a b ↦ ?_
-        by_cases hab : a = b
-        · subst hab
-          simp [Matrix.charmatrix_apply_eq]
-          ring
-        · simp [Matrix.charmatrix_apply_ne, hab]
-      rw [hmat, Matrix.det_neg, ← RingHom.mapMatrix_apply]
-      rw [← RingHom.map_det]
-      rfl
-    rw [hneg_char, hA_prod, Polynomial.prod_comp]
-    have hpow : (-1 : 𝕜[X]) ^ Fintype.card ι = ∏ _k : Fin (Fintype.card ι), (-1 : 𝕜[X]) := by
-      simp
-    rw [hpow, ← Finset.prod_mul_distrib]
-    calc
-      ∏ k : Fin (Fintype.card ι),
-          (-1 : 𝕜[X]) *
-            Polynomial.comp (Polynomial.X - Polynomial.C (RCLike.ofReal (hA.eigenvalues₀ k)))
-              (-Polynomial.X)
-          = ∏ k : Fin (Fintype.card ι),
-              (Polynomial.X - Polynomial.C (RCLike.ofReal (-hA.eigenvalues₀ k))) := by
-            refine Finset.prod_congr rfl fun k _ ↦ ?_
-            simp only [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, map_neg]
-            ring
-      _ = ∏ k : Fin (Fintype.card ι), (Polynomial.X - Polynomial.C (RCLike.ofReal (f k))) := by
-            exact Fintype.prod_equiv Fin.revPerm _ _ fun k ↦ by simp [f]
-  have hroots : (-A).charpoly.roots =
-      Multiset.map (RCLike.ofReal ∘ f) Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod]
-    · simp
-    · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  exact congrFun (isHermitian_eigenvalues₀_eq_of_roots_charpoly_eq hA.neg f hf hroots) i
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Conjugating a real symmetric matrix `A` by a diagonal matrix `Matrix.diagonal s` preserves
 symmetry (`IsHermitian`). -/

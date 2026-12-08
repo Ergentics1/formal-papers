@@ -157,6 +157,8 @@ end Matrix.IsHermitian
 
 namespace SimpleGraph
 
+open PaperLib.GrundyDomination (strongProd_adj)
+
 /-! ### 2. Shifted Kronecker Adjacency Matrix Identity for Strong Products -/
 
 section ShiftedKronecker

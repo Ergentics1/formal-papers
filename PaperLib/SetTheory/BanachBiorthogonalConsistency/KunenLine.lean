@@ -3,7 +3,6 @@ module
 public import PaperLib.SetTheory.BanachBiorthogonalConsistency.MartinsAxiom
 public import PaperLib.SetTheory.BanachBiorthogonalConsistency.Semibiorthogonal
 
-import PaperLib.SetTheory.BanachBiorthogonalConsistency.ScatteredDual
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Nat.Pairing
 import Mathlib.Topology.Compactification.OnePoint.Basic
@@ -26,13 +25,13 @@ compact Hausdorff scattered topology on `ω₁` refining the Cantor topology (Ku
    arising from earlier enumerated sequences `enum δ` (`δ < α`).
 3. Let `KunenPt.{u} hch` carry the generated locally compact Hausdorff topology, and let
    `K := OnePoint (KunenPt.{u} hch)` be its Alexandrov one-point compactification.
-4. Establish all eight clauses of `ContinuousMap.IsKunenCompactum K`:
+4. Establish all six topological clauses of `ContinuousMap.IsKunenCompactum K`:
    compactness and Hausdorffness (from `OnePoint`), scatteredness (least ordinal in any nonempty
-   subset meeting `KunenPt`), cardinality and weight `ℵ₁`, norm-dense Dirac span in the dual
-   (via `ContinuousMap.topologicalClosure_span_range_evalCLM_of_isScatteredSpace`), hereditary
-   separability of every finite power `Fin n → K` (via the hybrid-closure induction and finite
-   decomposition into diagonals, strict-monotone cones, and `OnePoint` slices), and an
-   `ω₁`-indexed semibiorthogonal Dirac system (using the clopen indicators of `kunenU α 0`).
+   subset meeting `KunenPt`), weight and cardinality `ℵ₁`, and hereditary separability of every
+   finite power `Fin n → K` (via the hybrid-closure induction and finite decomposition into
+   diagonals, strict-monotone cones, and `OnePoint` slices); norm-dense Dirac span and existence
+   of an `ω₁`-indexed semibiorthogonal Dirac system then follow automatically from
+   `ContinuousMap.IsKunenCompactum`.
 
 ## Main declarations
 
@@ -1076,69 +1075,13 @@ private theorem topologicalWeight_onePoint (hch : Cardinal.ContinuumHypothesis) 
       _ ≤ #B := Cardinal.mk_le_of_injective hφ_inj
       _ = TopologicalSpace.topologicalWeight (OnePoint (KunenPt.{u} hch)) := hB_card
 
-private theorem exists_omega_one_isSemibiorthogonal_onePoint (hch : Cardinal.ContinuumHypothesis) :
-    ∃ (x : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → C(OnePoint (KunenPt.{u} hch), ℝ))
-      (t : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → OnePoint (KunenPt.{u} hch)),
-      NormedSpace.IsSemibiorthogonal x (fun α ↦ ContinuousMap.evalCLM ℝ (t α)) := by
-  classical
-  let φ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) ≃o Omega1.{u} :=
-    Ordinal.ToType.mk (o := (Ordinal.omega 1 : Ordinal.{u}))
-  let U : Omega1.{u} → Set (OnePoint (KunenPt.{u} hch)) :=
-    fun α ↦ (↑) '' kunenU'.{u} hch ⟨α⟩ 0
-  have hU_clopen : ∀ α : Omega1.{u}, IsClopen (U α) := fun α ↦ by
-    have hcomp : IsCompact (kunenU'.{u} hch ⟨α⟩ 0) := isCompact_kunenU' hch α 0
-    exact ⟨OnePoint.isClosed_image_coe.mpr ⟨hcomp.isClosed, hcomp⟩,
-      OnePoint.isOpen_image_coe.mpr (isOpen_kunenU' hch ⟨α⟩ 0)⟩
-  let ind : Omega1.{u} → C(OnePoint (KunenPt.{u} hch), ℝ) := fun α ↦
-    ⟨fun y ↦ if y ∈ U α then (1 : ℝ) else 0, by
-      refine continuous_def.mpr fun s _ ↦ ?_
-      let f : OnePoint (KunenPt.{u} hch) → ℝ := fun y ↦ if y ∈ U α then 1 else 0
-      by_cases h1 : (1 : ℝ) ∈ s <;> by_cases h0 : (0 : ℝ) ∈ s
-      · have hEq : f ⁻¹' s = Set.univ := by
-          ext y; by_cases hy : y ∈ U α <;> simp [f, hy, h1, h0]
-        rw [hEq]; exact isOpen_univ
-      · have hEq : f ⁻¹' s = U α := by
-          ext y; by_cases hy : y ∈ U α <;> simp [f, hy, h1, h0]
-        rw [hEq]; exact (hU_clopen α).isOpen
-      · have hEq : f ⁻¹' s = (U α)ᶜ := by
-          ext y; by_cases hy : y ∈ U α <;> simp [f, hy, h1, h0]
-        rw [hEq]; exact (hU_clopen α).isClosed.isOpen_compl
-      · have hEq : f ⁻¹' s = ∅ := by
-          ext y; by_cases hy : y ∈ U α <;> simp [f, hy, h1, h0]
-        rw [hEq]; exact isOpen_empty⟩
-  let x : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → C(OnePoint (KunenPt.{u} hch), ℝ) :=
-    fun α ↦ ind (φ α)
-  let t : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → OnePoint (KunenPt.{u} hch) :=
-    fun α ↦ (⟨φ α⟩ : KunenPt.{u} hch)
-  refine ⟨x, t, NormedSpace.isSemibiorthogonal_iff.mpr ⟨NormedSpace.isHalfBiorthogonal_iff.mpr
-    ⟨fun α ↦ ?_, fun α β hβα ↦ ?_⟩, fun α β _ ↦ ?_⟩⟩
-  · change (if t α ∈ U (φ α) then (1 : ℝ) else 0) = 1
-    have hmem : t α ∈ U (φ α) := ⟨⟨φ α⟩, mem_kunenU'_self hch ⟨φ α⟩ 0, rfl⟩
-    simp [hmem]
-  · change (if t α ∈ U (φ β) then (1 : ℝ) else 0) = 0
-    have hnot : t α ∉ U (φ β) := by
-      rintro ⟨⟨γ⟩, hγU, hγeq⟩
-      have hγ : γ = φ α := congrArg KunenPt.val (OnePoint.coe_injective hγeq)
-      subst hγ
-      exact not_lt_of_ge (kunenU_subset_Iic hch (φ β) 0 hγU) (φ.lt_iff_lt.mpr hβα)
-    simp [hnot]
-  · change 0 ≤ if t α ∈ U (φ β) then (1 : ℝ) else 0
-    split_ifs <;> norm_num
-
 /-- Under the Continuum Hypothesis (`CH`), there exists a Kunen compactum `K : Type u`, realized as
 the one-point compactification of Kunen's locally compact scattered topology on `ω₁`. -/
 theorem exists_isKunenCompactum_of_ch (hch : Cardinal.ContinuumHypothesis) :
-    ∃ (K : Type u) (hT : TopologicalSpace K), @ContinuousMap.IsKunenCompactum K hT := by
-  let K := OnePoint (KunenPt.{u} hch)
-  have hScat : TopologicalSpace.IsScatteredSpace K := isScatteredSpace_onePoint.{u} hch
-  have hSpan :
-      (Submodule.span ℝ
-        (Set.range (ContinuousMap.evalCLM ℝ : K → StrongDual ℝ C(K, ℝ)))).topologicalClosure =
-          ⊤ :=
-    topologicalClosure_span_range_evalCLM_of_isScatteredSpace hScat
-  exact ⟨K, inferInstance, inferInstance, inferInstance, hScat, topologicalWeight_onePoint.{u} hch,
-    mk_onePoint.{u} hch, hSpan, isHereditarilySeparable_fin_onePoint.{u} hch,
-    exists_omega_one_isSemibiorthogonal_onePoint.{u} hch⟩
+    ∃ (K : Type u) (hT : TopologicalSpace K), @ContinuousMap.IsKunenCompactum K hT :=
+  ⟨OnePoint (KunenPt.{u} hch), inferInstance, inferInstance, inferInstance,
+    isScatteredSpace_onePoint.{u} hch, topologicalWeight_onePoint.{u} hch,
+    mk_onePoint.{u} hch, isHereditarilySeparable_fin_onePoint.{u} hch⟩
 
 end KunenLine
 

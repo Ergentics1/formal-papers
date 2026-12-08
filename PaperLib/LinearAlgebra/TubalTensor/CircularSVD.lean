@@ -337,7 +337,12 @@ def canonicalRealTSVD [NeZero I₃] (X : Tensor3 ℝ I₁ I₂ I₃) : RealTSVD 
         hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
           ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩,
         ite_eq_left rfl, Complex.ofReal_re]
-      exact LinearMap.singularValues_nonneg _ _ }
+      exact LinearMap.singularValues_nonneg _ _
+    fourier_diag_im := fun j k ↦ by
+      rw [frontalSlice_mode3DFT_eq_fft3,
+        hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
+          ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩,
+        ite_eq_left rfl, Complex.ofReal_im] }
 
 /-- Every real third-order tensor (`0 < I₃`) admits a `TubalTensor.RealTSVD` factorization. -/
 theorem exists_realTSVD [NeZero I₃] (X : Tensor3 ℝ I₁ I₂ I₃) :

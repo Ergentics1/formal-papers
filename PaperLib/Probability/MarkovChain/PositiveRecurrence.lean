@@ -1,14 +1,14 @@
 module
 
+public import TauCeti.Probability.MarkovChain.Classification
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
+public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Classification
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Recurrence
 
 import TauCeti.Probability.Kernel.Invariance
-import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Recurrence
-import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.ReturnMean
 
 /-!
 # Excursion Occupation Measures, Kac's Theorem, and the Positive Recurrence Dichotomy
@@ -31,11 +31,11 @@ automatic positive recurrence on finite state spaces.
 
 ## Main declarations
 
-* `Kernel.IsPositiveRecurrent`, `Kernel.IsNullRecurrent`, `Kernel.excursionMeasure`,
-  `Kernel.excursionProbMeasure`: recurrence regimes and excursion occupation measures.
-* `Kernel.trichotomy_recurrence`, `Kernel.isRecurrent_iff_isPositiveRecurrent_or_isNullRecurrent`,
-  `Kernel.excursionMeasure_singleton_self`, `Kernel.excursionMeasure_univ`,
-  `Kernel.isFiniteMeasure_excursionMeasure_iff`, `Kernel.lintegral_excursionMeasure`.
+* `Kernel.excursionMeasure`, `Kernel.excursionProbMeasure`: excursion occupation measures and their
+  normalized probability versions.
+* `Kernel.trichotomy_recurrence`, `Kernel.excursionMeasure_singleton_self`,
+  `Kernel.excursionMeasure_univ`, `Kernel.isFiniteMeasure_excursionMeasure_iff`,
+  `Kernel.lintegral_excursionMeasure`.
 * `Kernel.IsRecurrent.invariant_excursionMeasure`,
   `Kernel.IsRecurrent.tsum_excursionMeasure_singleton_mul_eq`,
   `Kernel.excursionMeasure_singleton_pos_iff_reaches`,
@@ -50,11 +50,10 @@ automatic positive recurrence on finite state spaces.
   `Kernel.Invariant.meanReturnTime_eq_inv_apply_singleton`,
   `Kernel.Invariant.eq_excursionProbMeasure`, `Kernel.Invariant.eq_of_isProbabilityMeasure`,
   `Kernel.tfae_isPositiveRecurrent_of_isIrreducible`.
-* `Kernel.Communicates.isPositiveRecurrent_iff`, `Kernel.Communicates.isNullRecurrent_iff`,
-  `Kernel.IsRecurrent.isPositiveRecurrent_of_finite`, `Kernel.isPositiveRecurrent_of_finite`,
+* `Kernel.IsRecurrent.isPositiveRecurrent_of_finite`,
   `Kernel.existsUnique_invariant_probabilityMeasure`.
-* `TauCeti.Probability.cycleKernel_isPositiveRecurrent`,
-  `TauCeti.Probability.integerWalk_isNullRecurrent_iff`,
+* `TauCeti.Probability.cycleKernel_two_isPositiveRecurrent_zero`,
+  `TauCeti.Probability.integerWalk_half_isNullRecurrent_zero`,
   `TauCeti.Probability.integerWalk_one_isTransient_zero`,
   `TauCeti.Probability.absorbingChain_isPositiveRecurrent_true`,
   `TauCeti.Probability.absorbingChain_isTransient_false`.
@@ -77,16 +76,6 @@ variable {S : Type*} [MeasurableSpace S]
 theorem isPositiveRecurrent_iff_ne_top {κ : Kernel S S} [IsMarkovKernel κ] {x : S} :
     κ.IsPositiveRecurrent x ↔ κ.meanReturnTime x ≠ ∞ :=
   (κ.isPositiveRecurrent_iff x).trans lt_top_iff_ne_top
-
-/-- A state `x : S` is **null recurrent** for a Markov kernel `κ` if it is recurrent and its
-extended mean positive return time is infinite. -/
-def IsNullRecurrent (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : Prop :=
-  κ.IsRecurrent x ∧ κ.meanReturnTime x = ∞
-
-/-- Definitional unfolding of `ProbabilityTheory.Kernel.IsNullRecurrent`. -/
-@[simp, grind =]
-theorem isNullRecurrent_iff {κ : Kernel S S} [IsMarkovKernel κ] {x : S} :
-    κ.IsNullRecurrent x ↔ κ.IsRecurrent x ∧ κ.meanReturnTime x = ∞ := Iff.rfl
 
 /-- The **excursion occupation measure** (or cycle occupation measure) `γ_x` of a Markov kernel `κ`
 based at `x : S`: the sum over `n : ℕ` of the time-`n` state distribution restricted to paths that
@@ -132,11 +121,8 @@ theorem excursionProbMeasure_apply (κ : Kernel S S) [IsMarkovKernel κ] (x : S)
 
 /-- A positive recurrent state is not null recurrent. -/
 theorem IsPositiveRecurrent.not_isNullRecurrent {κ : Kernel S S} [IsMarkovKernel κ] {x : S}
-    (hx : κ.IsPositiveRecurrent x) : ¬ κ.IsNullRecurrent x := fun h ↦ hx.meanReturnTime_ne_top h.2
-
-/-- A null recurrent state is not positive recurrent. -/
-theorem IsNullRecurrent.not_isPositiveRecurrent {κ : Kernel S S} [IsMarkovKernel κ] {x : S}
-    (hx : κ.IsNullRecurrent x) : ¬ κ.IsPositiveRecurrent x := fun h ↦ h.meanReturnTime_ne_top hx.2
+    (hx : κ.IsPositiveRecurrent x) : ¬ κ.IsNullRecurrent x :=
+  fun h ↦ hx.meanReturnTime_ne_top h.meanReturnTime_eq_top
 
 /-- Positive recurrence and null recurrence are mutually exclusive. -/
 theorem not_isPositiveRecurrent_and_isNullRecurrent (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
@@ -157,7 +143,7 @@ theorem not_isPositiveRecurrent_and_isTransient (κ : Kernel S S) [IsMarkovKerne
 
 /-- A null recurrent state is not transient. -/
 theorem IsNullRecurrent.not_isTransient {κ : Kernel S S} [IsMarkovKernel κ] {x : S}
-    (hx : κ.IsNullRecurrent x) : ¬ κ.IsTransient x := fun h ↦ isTransient_iff.mp h hx.1
+    (hx : κ.IsNullRecurrent x) : ¬ κ.IsTransient x := fun h ↦ isTransient_iff.mp h hx.isRecurrent
 
 /-- A transient state is not null recurrent. -/
 theorem IsTransient.not_isNullRecurrent {κ : Kernel S S} [IsMarkovKernel κ] {x : S}
@@ -166,14 +152,6 @@ theorem IsTransient.not_isNullRecurrent {κ : Kernel S S} [IsMarkovKernel κ] {x
 /-- Null recurrence and transience are mutually exclusive. -/
 theorem not_isNullRecurrent_and_isTransient (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
     ¬ (κ.IsNullRecurrent x ∧ κ.IsTransient x) := fun ⟨h₁, h₂⟩ ↦ h₁.not_isTransient h₂
-
-/-- A state is recurrent if and only if it is either positive recurrent or null recurrent. -/
-theorem isRecurrent_iff_isPositiveRecurrent_or_isNullRecurrent {κ : Kernel S S} [IsMarkovKernel κ]
-    {x : S} : κ.IsRecurrent x ↔ κ.IsPositiveRecurrent x ∨ κ.IsNullRecurrent x := by
-  refine ⟨fun hx ↦ ?_, fun h ↦ h.elim IsPositiveRecurrent.isRecurrent And.left⟩
-  by_cases hm : κ.meanReturnTime x = ∞
-  · exact Or.inr ⟨hx, hm⟩
-  · exact Or.inl ((κ.isPositiveRecurrent_iff x).mpr (lt_top_iff_ne_top.mpr hm))
 
 /-- **Three-way recurrence partition.** Every state of a Markov kernel is positive recurrent, null
 recurrent, or transient. -/
@@ -793,20 +771,6 @@ section ClassAndFinite
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 
-/-- Null recurrence is constant on communicating classes. -/
-theorem Communicates.isNullRecurrent_iff {κ : Kernel S S} [IsMarkovKernel κ] {x y : S}
-    (hxy : κ.Communicates x y) : κ.IsNullRecurrent x ↔ κ.IsNullRecurrent y := by
-  have hiff (z : S) : κ.IsNullRecurrent z ↔ κ.IsRecurrent z ∧ ¬ κ.IsPositiveRecurrent z := by
-    rw [Kernel.isNullRecurrent_iff, isPositiveRecurrent_iff_ne_top, not_ne_iff]
-  rw [hiff x, hiff y]
-  exact and_congr hxy.isRecurrent_iff (not_congr hxy.isPositiveRecurrent_iff)
-
-/-- Every state reachable from a null recurrent state is null recurrent. -/
-theorem IsNullRecurrent.of_reaches {κ : Kernel S S} [IsMarkovKernel κ] {x y : S}
-    (hx : κ.IsNullRecurrent x) (hxy : κ.Reaches x y) : κ.IsNullRecurrent y :=
-  (Communicates.isNullRecurrent_iff
-    ((communicates_def x y).mpr ⟨hxy, hx.1.reaches_of_reaches hxy⟩)).mp hx
-
 /-- On a finite state space, every recurrent state is positive recurrent. -/
 theorem IsRecurrent.isPositiveRecurrent_of_finite [Finite S] {κ : Kernel S S} [IsMarkovKernel κ]
     {x : S} (hx : κ.IsRecurrent x) : κ.IsPositiveRecurrent x := by
@@ -819,15 +783,6 @@ theorem IsRecurrent.isPositiveRecurrent_of_finite [Finite S] {κ : Kernel S S} [
   · rw [nonpos_iff_eq_zero.mp (not_lt.mp fun hpos ↦
       hxz ((excursionMeasure_singleton_pos_iff_reaches x z).mp hpos))]
     exact ENNReal.zero_lt_top
-
-/-- On a finite state space, no state is null recurrent. -/
-theorem not_isNullRecurrent_of_finite [Finite S] (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
-    ¬ κ.IsNullRecurrent x := fun hx ↦ hx.not_isPositiveRecurrent hx.1.isPositiveRecurrent_of_finite
-
-/-- On a finite state space, recurrence and positive recurrence coincide. -/
-theorem isRecurrent_iff_isPositiveRecurrent_of_finite [Finite S] {κ : Kernel S S}
-    [IsMarkovKernel κ] {x : S} : κ.IsRecurrent x ↔ κ.IsPositiveRecurrent x :=
-  ⟨fun hx ↦ hx.isPositiveRecurrent_of_finite, fun hx ↦ hx.isRecurrent⟩
 
 /-- Every finite nonempty irreducible Markov chain admits a unique invariant probability measure. -/
 theorem existsUnique_invariant_probabilityMeasure [Finite S] [Nonempty S] (κ : Kernel S S)
@@ -853,22 +808,6 @@ theorem cycleKernel_two_isPositiveRecurrent_zero :
       ¬ (cycleKernel 2).IsNullRecurrent 0 ∧ ¬ (cycleKernel 2).IsTransient 0 := by
   have h := cycleKernel_isPositiveRecurrent 2 0
   exact ⟨inferInstance, h, h.not_isNullRecurrent, h.not_isTransient⟩
-
-/-- For every right-step parameter `p : unitInterval` and state `x : ℤ`, the nearest-neighbor
-integer walk `integerWalk p` is never positive recurrent. -/
-theorem integerWalk_not_isPositiveRecurrent (p : unitInterval) (x : ℤ) :
-    ¬ (integerWalk p).IsPositiveRecurrent x := by
-  rw [Kernel.isPositiveRecurrent_iff, not_lt, top_le_iff]
-  by_cases hp : (p : ℝ) = 1 / 2
-  · exact integerWalk_meanReturnTime_eq_top p hp x
-  · exact ((integerWalk_isTransient_iff p x).mpr hp).meanReturnTime_eq_top
-
-/-- The nearest-neighbor integer walk `integerWalk p` is null recurrent at `x : ℤ` if and only if
-it is symmetric (`(p : ℝ) = 1 / 2`). -/
-theorem integerWalk_isNullRecurrent_iff (p : unitInterval) (x : ℤ) :
-    (integerWalk p).IsNullRecurrent x ↔ (p : ℝ) = 1 / 2 := by
-  rw [Kernel.isNullRecurrent_iff, integerWalk_isRecurrent_iff]
-  exact ⟨fun h ↦ h.1, fun hp ↦ ⟨hp, integerWalk_meanReturnTime_eq_top p hp x⟩⟩
 
 /-- Positive witness for `IsNullRecurrent` on `ℤ`: `integerWalk ⟨1 / 2, _⟩` at `0 : ℤ`. -/
 theorem integerWalk_half_isNullRecurrent_zero : Nontrivial ℤ ∧

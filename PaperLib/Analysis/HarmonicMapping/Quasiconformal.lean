@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.HarmonicMapping.Basic
 
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.Analysis.Complex.Schwarz
 
@@ -22,8 +23,11 @@ $K$-quasiconformal planar harmonic mappings `f : ℂ → ℂ` on top of
   holomorphicity and complex analyticity of `harmonicDilatation f` on any open set where `f` is
   harmonic and sense-preserving.
 * `Complex.IsKQuasiconformalHarmonicOn`: sense-preserving $K$-quasiconformal harmonic mappings on
-  `U : Set ℂ`, together with monotonicity in the domain and dilatation parameter, open-set
-  congruence, equivalence with the holomorphic-dilatation bound
+  `U : Set ℂ` (harmonic on neighborhoods of `U`, sense-preserving on `U`, a topological embedding
+  on `U`—equivalently injective and automatically an open embedding / homeomorphism onto an open
+  image when `U` is open—with `1 ≤ K` and dilatation bounded by `beltramiEccentricity K`), together
+  with open-image and homeomorphism extractions, monotonicity in the domain and dilatation
+  parameter, open-set congruence, equivalence with the holomorphic-dilatation bound
   `‖harmonicDilatation f z‖ ≤ beltramiEccentricity K` and with the directional stretch bound
   `maxDirectionalStretch f z ≤ K * minDirectionalStretch f z`, and canonical decomposition on open
   balls.
@@ -184,25 +188,27 @@ end HarmonicDilatation
 section QuasiconformalHarmonic
 
 /-- A planar mapping `f : ℂ → ℂ` is a sense-preserving `K`-quasiconformal harmonic mapping on
-`U : Set ℂ` if `f` is harmonic on neighborhoods of `U`, sense-preserving on `U`, `1 ≤ K`, and
+`U : Set ℂ` if `f` is harmonic on neighborhoods of `U`, sense-preserving on `U`, a topological
+embedding on `U` (hence a homeomorphism from `U` onto `f '' U`, and automatically an open
+embedding onto an open set when `U` is open), `1 ≤ K`, and
 `‖∂_{\bar z} f(z)‖ ≤ beltramiEccentricity K * ‖∂_z f(z)‖` for every `z ∈ U`. -/
 def IsKQuasiconformalHarmonicOn (K : ℝ) (f : ℂ → ℂ) (U : Set ℂ) : Prop :=
-  HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ 1 ≤ K ∧
+  HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Topology.IsEmbedding (U.domRestrict f) ∧ 1 ≤ K ∧
     ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤ beltramiEccentricity K * ‖planarWirtingerDeriv f z‖
 
 /-- Predicate-level unfolding of `Complex.IsKQuasiconformalHarmonicOn`. -/
 lemma isKQuasiconformalHarmonicOn_def (K : ℝ) (f : ℂ → ℂ) (U : Set ℂ) :
     IsKQuasiconformalHarmonicOn K f U =
-      (HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ 1 ≤ K ∧
-        ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤
+      (HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Topology.IsEmbedding (U.domRestrict f) ∧
+        1 ≤ K ∧ ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤
           beltramiEccentricity K * ‖planarWirtingerDeriv f z‖) := rfl
 
 /-- Definitional characterization of `Complex.IsKQuasiconformalHarmonicOn`. -/
 @[simp, grind =]
 lemma isKQuasiconformalHarmonicOn_iff {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ} :
     IsKQuasiconformalHarmonicOn K f U ↔
-      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ 1 ≤ K ∧
-        ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤
+      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Topology.IsEmbedding (U.domRestrict f) ∧
+        1 ≤ K ∧ ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤
           beltramiEccentricity K * ‖planarWirtingerDeriv f z‖ := Iff.rfl
 
 /-- Harmonicity projection from `IsKQuasiconformalHarmonicOn`. -/
@@ -213,15 +219,35 @@ theorem IsKQuasiconformalHarmonicOn.harmonicOnNhd {K : ℝ} {f : ℂ → ℂ} {U
 theorem IsKQuasiconformalHarmonicOn.isSensePreservingOn {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
     (h : IsKQuasiconformalHarmonicOn K f U) : IsSensePreservingOn f U := h.2.1
 
+/-- Topological embedding projection from `IsKQuasiconformalHarmonicOn`. -/
+theorem IsKQuasiconformalHarmonicOn.isEmbedding_domRestrict {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) : Topology.IsEmbedding (U.domRestrict f) := h.2.2.1
+
+/-- Global injectivity (univalence) on `U` from `IsKQuasiconformalHarmonicOn`. -/
+theorem IsKQuasiconformalHarmonicOn.injOn {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) : Set.InjOn f U :=
+  Set.injOn_iff_injective.mpr h.isEmbedding_domRestrict.injective
+
+/-- Homeomorphism from `U` onto its image `f '' U` induced by `IsKQuasiconformalHarmonicOn`. -/
+noncomputable def IsKQuasiconformalHarmonicOn.toHomeomorph {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) : U ≃ₜ (f '' U) :=
+  h.isEmbedding_domRestrict.toHomeomorph.trans (Homeomorph.setCongr (Set.range_domRestrict f U))
+
+/-- Pointwise evaluation of `IsKQuasiconformalHarmonicOn.toHomeomorph`. -/
+@[simp]
+lemma IsKQuasiconformalHarmonicOn.toHomeomorph_apply {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) (z : U) :
+    (h.toHomeomorph z : ℂ) = f z := rfl
+
 /-- Dilatation threshold `1 ≤ K` from `IsKQuasiconformalHarmonicOn`. -/
 theorem IsKQuasiconformalHarmonicOn.one_le {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
-    (h : IsKQuasiconformalHarmonicOn K f U) : 1 ≤ K := h.2.2.1
+    (h : IsKQuasiconformalHarmonicOn K f U) : 1 ≤ K := h.2.2.2.1
 
 /-- Pointwise antiholomorphic Wirtinger bound from `IsKQuasiconformalHarmonicOn`. -/
 theorem IsKQuasiconformalHarmonicOn.norm_bar_le {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
     (h : IsKQuasiconformalHarmonicOn K f U) {z : ℂ} (hz : z ∈ U) :
     ‖planarWirtingerDerivBar f z‖ ≤ beltramiEccentricity K * ‖planarWirtingerDeriv f z‖ :=
-  h.2.2.2 z hz
+  h.2.2.2.2 z hz
 
 /-- Pointwise holomorphic-dilatation bound `‖harmonicDilatation f z‖ ≤ beltramiEccentricity K` from
 `IsKQuasiconformalHarmonicOn`. -/
@@ -230,6 +256,105 @@ theorem IsKQuasiconformalHarmonicOn.norm_harmonicDilatation_le {K : ℝ} {f : �
     ‖harmonicDilatation f z‖ ≤ beltramiEccentricity K :=
   (h.isSensePreservingOn.norm_harmonicDilatation_le_iff hz).mpr (h.norm_bar_le hz)
 
+private noncomputable def mulLeftRealCLE (c : ℂ) (hc : c ≠ 0) : ℂ ≃L[ℝ] ℂ where
+  toFun v := c * v
+  map_add' _ _ := mul_add c _ _
+  map_smul' r v := by simp only [Complex.real_smul, RingHom.id_apply]; ring
+  invFun v := c⁻¹ * v
+  left_inv v := inv_mul_cancel_left₀ hc v
+  right_inv v := mul_inv_cancel_left₀ hc v
+  continuous_toFun := continuous_const.mul continuous_id
+  continuous_invFun := continuous_const.mul continuous_id
+
+private noncomputable def sensePreservingLinearEquiv (a b : ℂ) (hlt : ‖b‖ < ‖a‖) :
+    ℂ ≃L[ℝ] ℂ := by
+  have ha0 : a ≠ 0 := norm_pos_iff.mp ((norm_nonneg b).trans_lt hlt)
+  have hns : normSq (b / a) ≠ 1 := by
+    rw [normSq_eq_norm_sq, norm_div]
+    have hlt1 : ‖b‖ / ‖a‖ < 1 := (div_lt_one (norm_pos_iff.mpr ha0)).mpr hlt
+    intro h1
+    nlinarith [div_nonneg (norm_nonneg b) (norm_nonneg a)]
+  exact (TauCeti.Beltrami.linearEquiv (b / a) hns).trans (mulLeftRealCLE a ha0)
+
+private lemma sensePreservingLinearEquiv_apply (a b : ℂ) (hlt : ‖b‖ < ‖a‖) (v : ℂ) :
+    sensePreservingLinearEquiv a b hlt v = a * v + b * conj v := by
+  have ha0 : a ≠ 0 := norm_pos_iff.mp ((norm_nonneg b).trans_lt hlt)
+  simp only [sensePreservingLinearEquiv, ContinuousLinearEquiv.trans_apply,
+    TauCeti.Beltrami.linearEquiv_apply, mulLeftRealCLE, ContinuousLinearEquiv.coe_mk,
+    LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
+  field_simp [ha0]
+
+private lemma isOpen_image_of_harmonicOnNhd_isSensePreservingOn {f : ℂ → ℂ} {U : Set ℂ}
+    (hU : IsOpen U) (hf : HarmonicOnNhd f U) (hsp : IsSensePreservingOn f U) :
+    IsOpen (f '' U) := by
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨z, hz, rfl⟩
+  let e : ℂ ≃L[ℝ] ℂ :=
+    sensePreservingLinearEquiv (planarWirtingerDeriv f z) (planarWirtingerDerivBar f z)
+      (isSensePreservingOn_iff.mp hsp z hz)
+  have hfderiv : fderiv ℝ f z = (e : ℂ →L[ℝ] ℂ) := by
+    ext v
+    rw [fderiv_apply_eq_planarWirtingerDeriv_add_planarWirtingerDerivBar,
+      ContinuousLinearEquiv.coe_coe, sensePreservingLinearEquiv_apply]
+  have hstrict : HasStrictFDerivAt f (e : ℂ →L[ℝ] ℂ) z := by
+    rw [← hfderiv]
+    exact (hf z hz).1.hasStrictFDerivAt_fderiv two_ne_zero
+  rw [← hstrict.map_nhds_eq_of_equiv]
+  exact image_mem_map (hU.mem_nhds hz)
+
+/-- Automatic open-embedding upgrade on open sets: an injective sense-preserving harmonic mapping
+on an open set `U` restricts to an open embedding `U.domRestrict f` (in particular a homeomorphism
+onto the open image `f '' U`). -/
+theorem isOpenEmbedding_domRestrict_of_harmonicOnNhd_isSensePreservingOn_injOn
+    {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hf : HarmonicOnNhd f U)
+    (hsp : IsSensePreservingOn f U) (hinj : Set.InjOn f U) :
+    Topology.IsOpenEmbedding (U.domRestrict f) := by
+  have hcont : Continuous (U.domRestrict f) :=
+    continuousOn_iff_continuous_domRestrict.mp fun z hz ↦
+      ((hf z hz).1.continuousAt).continuousWithinAt
+  have hopen : IsOpenMap (U.domRestrict f) := by
+    intro V hV
+    have hW_open : IsOpen ((↑) '' V : Set ℂ) := hU.isOpenMap_subtype_val V hV
+    have hW_sub : ((↑) '' V : Set ℂ) ⊆ U := Subtype.coe_image_subset U V
+    have himg : U.domRestrict f '' V = f '' ((↑) '' V) := by
+      ext w
+      simp [Set.domRestrict]
+    rw [himg]
+    exact isOpen_image_of_harmonicOnNhd_isSensePreservingOn hW_open (hf.mono hW_sub)
+      (isSensePreservingOn_iff.mpr fun z hz ↦ isSensePreservingOn_iff.mp hsp z (hW_sub hz))
+  exact Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap hcont
+    (Set.injOn_iff_injective.mp hinj) hopen
+
+/-- Open-image theorem: a sense-preserving `K`-quasiconformal harmonic mapping sends any open
+domain `U` onto an open set `f '' U`. -/
+theorem IsKQuasiconformalHarmonicOn.isOpen_image {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) (hU : IsOpen U) : IsOpen (f '' U) :=
+  isOpen_image_of_harmonicOnNhd_isSensePreservingOn hU h.harmonicOnNhd h.isSensePreservingOn
+
+/-- On an open set `U`, a sense-preserving `K`-quasiconformal harmonic mapping restricts to an open
+embedding `U.domRestrict f : U → ℂ`. -/
+theorem IsKQuasiconformalHarmonicOn.isOpenEmbedding_domRestrict {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ}
+    (h : IsKQuasiconformalHarmonicOn K f U) (hU : IsOpen U) :
+    Topology.IsOpenEmbedding (U.domRestrict f) :=
+  isOpenEmbedding_domRestrict_of_harmonicOnNhd_isSensePreservingOn_injOn hU h.harmonicOnNhd
+    h.isSensePreservingOn h.injOn
+
+/-- On an open set `U`, `IsKQuasiconformalHarmonicOn K f U` is equivalent to harmonicity,
+sense-preservation, global injectivity `Set.InjOn f U`, `1 ≤ K`, and the pointwise Wirtinger
+dilatation bound. -/
+theorem isKQuasiconformalHarmonicOn_iff_injOn {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) :
+    IsKQuasiconformalHarmonicOn K f U ↔
+      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Set.InjOn f U ∧ 1 ≤ K ∧
+        ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ ≤
+          beltramiEccentricity K * ‖planarWirtingerDeriv f z‖ := by
+  refine ⟨fun h ↦ ⟨h.harmonicOnNhd, h.isSensePreservingOn, h.injOn, h.one_le,
+    fun _ hz ↦ h.norm_bar_le hz⟩, ?_⟩
+  rintro ⟨hf, hsp, hinj, hK, hbar⟩
+  exact ⟨hf, hsp,
+    (isOpenEmbedding_domRestrict_of_harmonicOnNhd_isSensePreservingOn_injOn hU hf hsp
+      hinj).isEmbedding,
+    hK, hbar⟩
+
 /-- Domain monotonicity of `IsKQuasiconformalHarmonicOn`. -/
 theorem IsKQuasiconformalHarmonicOn.mono {K : ℝ} {f : ℂ → ℂ} {U U' : Set ℂ}
     (h : IsKQuasiconformalHarmonicOn K f U) (hsub : U' ⊆ U) :
@@ -237,6 +362,7 @@ theorem IsKQuasiconformalHarmonicOn.mono {K : ℝ} {f : ℂ → ℂ} {U U' : Set
   ⟨h.harmonicOnNhd.mono hsub,
     isSensePreservingOn_iff.mpr fun z hz ↦
       isSensePreservingOn_iff.mp h.isSensePreservingOn z (hsub hz),
+    h.isEmbedding_domRestrict.comp (Topology.IsEmbedding.inclusion hsub),
     h.one_le,
     fun _ hz ↦ h.norm_bar_le (hsub hz)⟩
 
@@ -246,14 +372,16 @@ theorem IsKQuasiconformalHarmonicOn.mono_K {K K' : ℝ} {f : ℂ → ℂ} {U : S
     IsKQuasiconformalHarmonicOn K' f U := by
   have hk_mono : beltramiEccentricity K ≤ beltramiEccentricity K' :=
     beltramiEccentricity_mono (by linarith [h.one_le]) hK
-  exact ⟨h.harmonicOnNhd, h.isSensePreservingOn, h.one_le.trans hK, fun z hz ↦
-    (h.norm_bar_le hz).trans (mul_le_mul_of_nonneg_right hk_mono (norm_nonneg _))⟩
+  exact ⟨h.harmonicOnNhd, h.isSensePreservingOn, h.isEmbedding_domRestrict, h.one_le.trans hK,
+    fun z hz ↦ (h.norm_bar_le hz).trans (mul_le_mul_of_nonneg_right hk_mono (norm_nonneg _))⟩
 
 /-- Congruence of `IsKQuasiconformalHarmonicOn` on an open set `U`. -/
 theorem IsKQuasiconformalHarmonicOn.congr {K : ℝ} {f₁ f₂ : ℂ → ℂ} {U : Set ℂ}
     (h : IsKQuasiconformalHarmonicOn K f₁ U) (hU : IsOpen U) (heq : EqOn f₁ f₂ U) :
     IsKQuasiconformalHarmonicOn K f₂ U := by
-  refine ⟨fun z hz ↦ ?_, isSensePreservingOn_iff.mpr fun z hz ↦ ?_, h.one_le, fun z hz ↦ ?_⟩
+  have hrest : U.domRestrict f₁ = U.domRestrict f₂ := funext fun z ↦ heq z.2
+  refine ⟨fun z hz ↦ ?_, isSensePreservingOn_iff.mpr fun z hz ↦ ?_,
+    hrest ▸ h.isEmbedding_domRestrict, h.one_le, fun z hz ↦ ?_⟩
   · exact (harmonicAt_congr_nhds (heq.eventuallyEq_of_mem (hU.mem_nhds hz))).mp
       (h.harmonicOnNhd z hz)
   · have hev := heq.eventuallyEq_of_mem (hU.mem_nhds hz)
@@ -268,22 +396,22 @@ theorem IsKQuasiconformalHarmonicOn.congr {K : ℝ} {f₁ f₂ : ℂ → ℂ} {U
 theorem isKQuasiconformalHarmonicOn_iff_norm_harmonicDilatation_le
     {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ} :
     IsKQuasiconformalHarmonicOn K f U ↔
-      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ 1 ≤ K ∧
-        ∀ z ∈ U, ‖harmonicDilatation f z‖ ≤ beltramiEccentricity K := by
-  refine ⟨fun h ↦ ⟨h.harmonicOnNhd, h.isSensePreservingOn, h.one_le,
+      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Topology.IsEmbedding (U.domRestrict f) ∧
+        1 ≤ K ∧ ∀ z ∈ U, ‖harmonicDilatation f z‖ ≤ beltramiEccentricity K := by
+  refine ⟨fun h ↦ ⟨h.harmonicOnNhd, h.isSensePreservingOn, h.isEmbedding_domRestrict, h.one_le,
     fun z hz ↦ h.norm_harmonicDilatation_le hz⟩, ?_⟩
-  rintro ⟨hf, hsp, hK, hdil⟩
-  exact ⟨hf, hsp, hK, fun z hz ↦ (hsp.norm_harmonicDilatation_le_iff hz).mp (hdil z hz)⟩
+  rintro ⟨hf, hsp, hemb, hK, hdil⟩
+  exact ⟨hf, hsp, hemb, hK, fun z hz ↦ (hsp.norm_harmonicDilatation_le_iff hz).mp (hdil z hz)⟩
 
 /-- Characterization of `IsKQuasiconformalHarmonicOn` via the directional stretch bound
 `maxDirectionalStretch f z ≤ K * minDirectionalStretch f z`. -/
 theorem isKQuasiconformalHarmonicOn_iff_stretch {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ} :
     IsKQuasiconformalHarmonicOn K f U ↔
-      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ 1 ≤ K ∧
-        ∀ z ∈ U, maxDirectionalStretch f z ≤ K * minDirectionalStretch f z := by
+      HarmonicOnNhd f U ∧ IsSensePreservingOn f U ∧ Topology.IsEmbedding (U.domRestrict f) ∧
+        1 ≤ K ∧ ∀ z ∈ U, maxDirectionalStretch f z ≤ K * minDirectionalStretch f z := by
   rw [isKQuasiconformalHarmonicOn_iff]
-  refine and_congr_right fun _ ↦ and_congr_right fun hsp ↦ and_congr_right fun hK ↦
-    forall₂_congr fun z hz ↦ ?_
+  refine and_congr_right fun _ ↦ and_congr_right fun hsp ↦ and_congr_right fun _ ↦
+    and_congr_right fun hK ↦ forall₂_congr fun z hz ↦ ?_
   have hlt := isSensePreservingOn_iff.mp hsp z hz
   have hpos : 0 < K + 1 := by linarith
   rw [maxDirectionalStretch_apply, minDirectionalStretch_apply,
@@ -297,14 +425,15 @@ theorem IsKQuasiconformalHarmonicOn.maxDirectionalStretch_le
     {K : ℝ} {f : ℂ → ℂ} {U : Set ℂ} (h : IsKQuasiconformalHarmonicOn K f U)
     {z : ℂ} (hz : z ∈ U) :
     maxDirectionalStretch f z ≤ K * minDirectionalStretch f z :=
-  (isKQuasiconformalHarmonicOn_iff_stretch.mp h).2.2.2 z hz
+  (isKQuasiconformalHarmonicOn_iff_stretch.mp h).2.2.2.2 z hz
 
 /-- Decomposed characterization of `IsKQuasiconformalHarmonicOn` for `f = h + conj g` with
 `h, g` complex-analytic on neighborhoods of `U`. -/
 theorem isKQuasiconformalHarmonicOn_add_conj_iff {K : ℝ} {h g : ℂ → ℂ} {U : Set ℂ}
     (hh : AnalyticOnNhd ℂ h U) (hg : AnalyticOnNhd ℂ g U) :
     IsKQuasiconformalHarmonicOn K (fun z ↦ h z + conj (g z)) U ↔
-      1 ≤ K ∧ (∀ z ∈ U, ‖deriv g z‖ < ‖deriv h z‖) ∧
+      Topology.IsEmbedding (U.domRestrict fun z ↦ h z + conj (g z)) ∧ 1 ≤ K ∧
+        (∀ z ∈ U, ‖deriv g z‖ < ‖deriv h z‖) ∧
         (∀ z ∈ U, ‖deriv g z‖ ≤ beltramiEccentricity K * ‖deriv h z‖) := by
   rw [isKQuasiconformalHarmonicOn_iff,
     isSensePreservingOn_add_conj_iff (fun z hz ↦ (hh z hz).differentiableAt)
@@ -319,20 +448,31 @@ theorem isKQuasiconformalHarmonicOn_add_conj_iff {K : ℝ} {h g : ℂ → ℂ} {
       planarWirtingerDeriv_add_conj (hh z hz).differentiableAt (hg z hz).differentiableAt,
       norm_conj]
   rw [hbar]
-  exact ⟨fun ⟨_, hsp, hK, hle⟩ ↦ ⟨hK, hsp, hle⟩, fun ⟨hK, hsp, hle⟩ ↦ ⟨hharm, hsp, hK, hle⟩⟩
+  exact ⟨fun ⟨_, hsp, hemb, hK, hle⟩ ↦ ⟨hemb, hK, hsp, hle⟩,
+    fun ⟨hemb, hK, hsp, hle⟩ ↦ ⟨hharm, hsp, hemb, hK, hle⟩⟩
 
-/-- Constructing `IsKQuasiconformalHarmonicOn` for `h + conj g` from `1 ≤ K`, nonvanishing of
-`deriv h` on `U`, and `‖deriv g z‖ ≤ beltramiEccentricity K * ‖deriv h z‖` on `U`. -/
+/-- Constructing `IsKQuasiconformalHarmonicOn` for `h + conj g` on an open set `U` from
+injectivity of `h + conj g` on `U`, `1 ≤ K`, nonvanishing of `deriv h` on `U`, and
+`‖deriv g z‖ ≤ beltramiEccentricity K * ‖deriv h z‖` on `U`. -/
 theorem isKQuasiconformalHarmonicOn_add_conj_of_deriv_ne_zero {K : ℝ} {h g : ℂ → ℂ} {U : Set ℂ}
-    (hh : AnalyticOnNhd ℂ h U) (hg : AnalyticOnNhd ℂ g U) (hK : 1 ≤ K)
+    (hU : IsOpen U) (hh : AnalyticOnNhd ℂ h U) (hg : AnalyticOnNhd ℂ g U)
+    (hinj : Set.InjOn (fun z ↦ h z + conj (g z)) U) (hK : 1 ≤ K)
     (hdh : ∀ z ∈ U, deriv h z ≠ 0)
     (hle : ∀ z ∈ U, ‖deriv g z‖ ≤ beltramiEccentricity K * ‖deriv h z‖) :
     IsKQuasiconformalHarmonicOn K (fun z ↦ h z + conj (g z)) U := by
-  rw [isKQuasiconformalHarmonicOn_add_conj_iff hh hg]
   have hk_lt : beltramiEccentricity K < 1 := (isBeltramiCoeff_beltramiEccentricity hK).lt_one
-  refine ⟨hK, fun z hz ↦ ?_, hle⟩
-  have hpos : 0 < ‖deriv h z‖ := norm_pos_iff.mpr (hdh z hz)
-  exact (hle z hz).trans_lt (by simpa [one_mul] using mul_lt_mul_of_pos_right hk_lt hpos)
+  have hsp_deriv : ∀ z ∈ U, ‖deriv g z‖ < ‖deriv h z‖ := fun z hz ↦ by
+    have hpos : 0 < ‖deriv h z‖ := norm_pos_iff.mpr (hdh z hz)
+    exact (hle z hz).trans_lt (by simpa [one_mul] using mul_lt_mul_of_pos_right hk_lt hpos)
+  have hharm : HarmonicOnNhd (fun z ↦ h z + conj (g z)) U :=
+    harmonicOnNhd_add_conj_of_analyticOnNhd hh hg
+  have hsp : IsSensePreservingOn (fun z ↦ h z + conj (g z)) U :=
+    (isSensePreservingOn_add_conj_iff (fun z hz ↦ (hh z hz).differentiableAt)
+      (fun z hz ↦ (hg z hz).differentiableAt)).mpr hsp_deriv
+  have hemb : Topology.IsEmbedding (U.domRestrict fun z ↦ h z + conj (g z)) :=
+    (isOpenEmbedding_domRestrict_of_harmonicOnNhd_isSensePreservingOn_injOn hU hharm hsp
+      hinj).isEmbedding
+  exact (isKQuasiconformalHarmonicOn_add_conj_iff hh hg).mpr ⟨hemb, hK, hsp_deriv, hle⟩
 
 /-- Canonical decomposition of a sense-preserving `K`-quasiconformal harmonic mapping on an open
 ball `Metric.ball c R` into complex-analytic components `h, g` with `g c = 0`,
@@ -348,7 +488,7 @@ theorem exists_analyticOnNhd_add_conj_of_isKQuasiconformalHarmonicOn_ball
     exists_analyticOnNhd_add_conj_of_harmonicOnNhd_ball hqc.harmonicOnNhd
   have hqc_sum : IsKQuasiconformalHarmonicOn K (fun z ↦ h z + conj (g z)) (ball c R) :=
     hqc.congr isOpen_ball hfg
-  obtain ⟨_, hlt, hle⟩ := (isKQuasiconformalHarmonicOn_add_conj_iff hh hg).mp hqc_sum
+  obtain ⟨_, _, hlt, hle⟩ := (isKQuasiconformalHarmonicOn_add_conj_iff hh hg).mp hqc_sum
   exact ⟨h, g, hh, hg, hgc, hfg, hlt, hle⟩
 
 end QuasiconformalHarmonic
@@ -483,7 +623,7 @@ theorem isKQuasiconformalHarmonicOn_id {K : ℝ} (hK : 1 ≤ K) (U : Set ℂ) :
       simp
     rw [hid]
     exact harmonicOnNhd_add_conj_of_analyticOnNhd analyticOnNhd_id analyticOnNhd_const
-  refine ⟨hharm, isSensePreservingOn_id U, hK, fun z _ ↦ ?_⟩
+  refine ⟨hharm, isSensePreservingOn_id U, Topology.IsEmbedding.subtypeVal, hK, fun z _ ↦ ?_⟩
   rw [planarWirtingerDerivBar_id', planarWirtingerDeriv_id', norm_zero, norm_one, mul_one]
   exact (isBeltramiCoeff_beltramiEccentricity hK).nonneg
 
@@ -508,10 +648,17 @@ theorem isKQuasiconformalHarmonicOn_affineBeltramiMap {K : ℝ} {c : ℂ}
     (hK : 1 ≤ K) (hc : ‖c‖ ≤ beltramiEccentricity K) (U : Set ℂ) :
     IsKQuasiconformalHarmonicOn K (affineBeltramiMap c) U := by
   have hc_lt : ‖c‖ < 1 := hc.trans_lt (isBeltramiCoeff_beltramiEccentricity hK).lt_one
+  have hemb : Topology.IsEmbedding (U.domRestrict (affineBeltramiMap c)) := by
+    have hrest : U.domRestrict (affineBeltramiMap c) =
+        (affineBeltramiHomeomorph c hc_lt) ∘ (Subtype.val : U → ℂ) := by
+      ext z
+      simp [Set.domRestrict]
+    rw [hrest]
+    exact (affineBeltramiHomeomorph c hc_lt).isEmbedding.comp Topology.IsEmbedding.subtypeVal
   refine ⟨harmonicOnNhd_affineBeltramiMap c U,
     isSensePreservingOn_iff_complexJacobian_pos.mpr
       (fun z _ ↦ complexJacobian_affineBeltramiMap_pos hc_lt z),
-    hK, fun z _ ↦ ?_⟩
+    hemb, hK, fun z _ ↦ ?_⟩
   rw [planarWirtingerDerivBar_affineBeltramiMap_eq_mul, norm_mul]
   exact mul_le_mul_of_nonneg_right hc (norm_nonneg _)
 
@@ -535,8 +682,40 @@ theorem isKQuasiconformalHarmonicOn_add_half_beltramiEccentricity_mul_conj_sq
       (fun z : ℂ ↦ z + ((beltramiEccentricity K / 2 : ℝ) : ℂ) * conj (z ^ 2))
       (ball (0 : ℂ) 1) := by
   rw [eq_add_conj_quadratic]
-  refine isKQuasiconformalHarmonicOn_add_conj_of_deriv_ne_zero analyticOnNhd_id
-    (analyticOnNhd_const.mul (analyticOnNhd_id.pow 2)) hK (fun z _ ↦ ?_) (fun z hz ↦ ?_)
+  have hk := isBeltramiCoeff_beltramiEccentricity hK
+  have hinj : Set.InjOn (fun z : ℂ ↦ z + conj (((beltramiEccentricity K / 2 : ℝ) : ℂ) * z ^ 2))
+      (ball (0 : ℂ) 1) := by
+    intro z hz w hw hzw
+    by_contra hne
+    have hdiff : z - w =
+        -(((beltramiEccentricity K / 2 : ℝ) : ℂ) * conj ((z - w) * (z + w))) := by
+      have hfac : ((beltramiEccentricity K / 2 : ℝ) : ℂ) * z ^ 2 -
+          ((beltramiEccentricity K / 2 : ℝ) : ℂ) * w ^ 2 =
+          ((beltramiEccentricity K / 2 : ℝ) : ℂ) * ((z - w) * (z + w)) := by ring
+      calc
+        z - w = -(conj (((beltramiEccentricity K / 2 : ℝ) : ℂ) * z ^ 2) -
+            conj (((beltramiEccentricity K / 2 : ℝ) : ℂ) * w ^ 2)) := by
+              linear_combination hzw
+        _ = -conj (((beltramiEccentricity K / 2 : ℝ) : ℂ) * z ^ 2 -
+            ((beltramiEccentricity K / 2 : ℝ) : ℂ) * w ^ 2) := by rw [map_sub]
+        _ = -conj (((beltramiEccentricity K / 2 : ℝ) : ℂ) * ((z - w) * (z + w))) := by rw [hfac]
+        _ = -(((beltramiEccentricity K / 2 : ℝ) : ℂ) * conj ((z - w) * (z + w))) := by
+              rw [map_mul, conj_ofReal]
+    have hnorm := congrArg norm hdiff
+    rw [norm_neg, norm_mul, norm_conj, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (by linarith [hk.nonneg])] at hnorm
+    have hpos : 0 < ‖z - w‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
+    have hsum : ‖z + w‖ < 2 :=
+      (norm_add_le z w).trans_lt (by linarith [mem_ball_zero_iff.mp hz, mem_ball_zero_iff.mp hw])
+    have hlt : beltramiEccentricity K / 2 * (‖z - w‖ * ‖z + w‖) < ‖z - w‖ := by
+      have hcoef : beltramiEccentricity K / 2 * ‖z + w‖ < 1 := by
+        have hle : beltramiEccentricity K / 2 * ‖z + w‖ ≤ beltramiEccentricity K / 2 * 2 :=
+          mul_le_mul_of_nonneg_left hsum.le (by linarith [hk.nonneg])
+        linarith [hk.lt_one]
+      nlinarith
+    linarith
+  refine isKQuasiconformalHarmonicOn_add_conj_of_deriv_ne_zero isOpen_ball analyticOnNhd_id
+    (analyticOnNhd_const.mul (analyticOnNhd_id.pow 2)) hinj hK (fun z _ ↦ ?_) (fun z hz ↦ ?_)
   · rw [(hasDerivAt_id' z).deriv]
     exact one_ne_zero
   · have hd : deriv (fun w : ℂ ↦ ((beltramiEccentricity K / 2 : ℝ) : ℂ) * w ^ 2) z =
@@ -545,9 +724,8 @@ theorem isKQuasiconformalHarmonicOn_add_half_beltramiEccentricity_mul_conj_sq
       push_cast
       ring
     rw [hd, (hasDerivAt_id' z).deriv, norm_one, mul_one, norm_mul, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_nonneg (isBeltramiCoeff_beltramiEccentricity hK).nonneg]
-    exact mul_le_of_le_one_right (isBeltramiCoeff_beltramiEccentricity hK).nonneg
-      (mem_ball_zero_iff.mp hz).le
+      Real.norm_eq_abs, abs_of_nonneg hk.nonneg]
+    exact mul_le_of_le_one_right hk.nonneg (mem_ball_zero_iff.mp hz).le
 
 /-- The nonlinear quadratic harmonic witness
 `z ↦ z + (beltramiEccentricity K / 2) * conj (z ^ 2)` has vanishing antiholomorphic Wirtinger
@@ -648,6 +826,39 @@ theorem not_isKQuasiconformalHarmonicOn_affineBeltramiMap_of_lt_norm {K : ℝ} {
   have hbar := h.norm_bar_le hz
   rw [planarWirtingerDerivBar_affineBeltramiMap_eq_mul, norm_mul] at hbar
   exact not_le_of_gt hc (le_of_mul_le_mul_right hbar hpos)
+
+/-- Negative non-injectivity witness: although `z ↦ z ^ 2` is locally conformal on `{0}ᶜ`, it is
+not injective on `{0}ᶜ` and hence not `K`-quasiconformal harmonic on `{0}ᶜ` for any `K : ℝ`. -/
+theorem not_isKQuasiconformalHarmonicOn_sq_compl_zero (K : ℝ) :
+    ¬ IsKQuasiconformalHarmonicOn K (fun z : ℂ ↦ z ^ 2) ({0}ᶜ) := by
+  intro h
+  have h1 : (1 : ℂ) ∈ ({0}ᶜ : Set ℂ) := one_ne_zero
+  have hm1 : (-1 : ℂ) ∈ ({0}ᶜ : Set ℂ) := neg_ne_zero.mpr one_ne_zero
+  have heq : (1 : ℂ) = -1 := h.injOn h1 hm1 (by norm_num)
+  norm_num at heq
+
+/-- Negative non-injectivity witness: although `z ↦ Complex.exp (10 * z)` is locally conformal on
+`Metric.ball (0 : ℂ) 1`, it is not injective on `Metric.ball (0 : ℂ) 1` and hence not
+`K`-quasiconformal harmonic there for any `K : ℝ`. -/
+theorem not_isKQuasiconformalHarmonicOn_exp_ten_mul_ball (K : ℝ) :
+    ¬ IsKQuasiconformalHarmonicOn K (fun z : ℂ ↦ Complex.exp (10 * z)) (ball (0 : ℂ) 1) := by
+  intro h
+  let z₂ : ℂ := ((2 * π / 10 : ℝ) : ℂ) * I
+  have hz₁ : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
+  have hz₂ : z₂ ∈ ball (0 : ℂ) 1 := by
+    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_I, mul_one,
+      abs_of_pos (by positivity)]
+    linarith [Real.pi_le_four]
+  have hval : Complex.exp (10 * (0 : ℂ)) = Complex.exp (10 * z₂) := by
+    have hmul : (10 : ℂ) * z₂ = 2 * π * I := by
+      simp only [z₂]
+      push_cast
+      ring
+    rw [mul_zero, Complex.exp_zero, hmul, Complex.exp_two_pi_mul_I]
+  have heq : (0 : ℂ) = z₂ := h.injOn hz₁ hz₂ hval
+  have him := congrArg Complex.im heq
+  simp only [z₂, zero_im, mul_I_im, ofReal_re] at him
+  linarith [Real.pi_pos]
 
 end Witnesses
 

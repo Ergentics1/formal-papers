@@ -4,7 +4,7 @@ public import PaperLib.SetTheory.FineStructureDeterminacy.JensenParam
 public import PaperLib.SetTheory.FineStructureDeterminacy.JensenSquareClub
 
 /-!
-# Amenable $J$-Structures, $\Delta_0(A)$ Formulas, and $\Sigma_1(A)$-Skolem Hulls
+# Amenable $J$-Structures, $\Delta_0(A)$ Formulas, and $\Sigma_1(A)$-Uniformization
 
 This module builds the lightweight fine-structural engine over amenable structures
 `⟨jensen ρ, A⟩` (`A ⊆ jensen ρ`, `∀ u ∈ jensen ρ, u.sep (· ∈ A) ∈ jensen ρ`) needed to
@@ -12,16 +12,14 @@ construct Jensen's $\Box_\kappa$ sequence in $L$:
 
 1. **`ZFSet.Delta0A n`**: syntactic $\Delta_0$ formulas in the language `{∈, A}` with a single
    unary predicate `A`, equipped with absolute transitive semantics `Delta0A.Eval A`, variable
-   reindexing `mapVarsA`, countable coding `encodeDelta0A`, translation to `Language.set`
-   $\Delta_0$ formulas with parameter `A ∩ S`, and import `ofIsDelta0` from `Language.set`.
-2. **`ZFSet.IsAmenable ρ A`** and $\Delta_0(A)$-separation inside `jensen ρ`.
-3. **Parameter-free $\Sigma_1(A)$-uniformization (`ZFSet.unifDelta0A`)** via `<_J`-minimal
+   reindexing `Delta0A.mapVars`, countable coding `Delta0A.encodeList` / `Delta0A.code`,
+   translation `Delta0A.toDelta0WithSet` to `Language.set` $\Delta_0$ formulas with parameter
+   `A ∩ S`, and import `Delta0A.ofIsDelta0` from `Language.set`.
+2. **`ZFSet.IsAmenable ρ A`** and $\Delta_0(A)$-separation inside `jensen ρ`
+   (`ZFSet.sep_delta0A_mem_jensen`).
+3. **Parameter-free strict $\Sigma_1(A)$-uniformization (`ZFSet.unifDelta0A`)** via `<_J`-minimal
    stage-bounded witnesses (`sStage`, `sOrder`), valid for every `0 < ρ` (limit or successor)
    without requiring `HasLevyCollection`.
-4. **Canonical $\Sigma_1(A)$-Skolem hull (`ZFSet.StrictHullA ρ A X`)**, Tarski–Vaught
-   $\Sigma_1(A)$-elementarity, idempotence, continuity along directed unions, pushforward/exact
-   reflection along $\Sigma_1(A)$-elementary embeddings, and Mostowski collapse via
-   `jensen_condensation_of_strictSigma1`.
 -/
 
 @[expose] public section

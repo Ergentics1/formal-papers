@@ -5,11 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Computability.Partrec
 public import PaperLib.Combinatorics.Graph.Degree
 public import PaperLib.Computability.Automata.AutomaticStructure
 
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Set.Card.Arithmetic
+import PaperLib.Computability.Automata.RawDFATable
 import TauCeti.Computability.Primrec.Bitwise
 
 /-!
@@ -1165,6 +1167,191 @@ theorem decideCountingFOSentence_eq_true_iff {V : Type u} {G : SimpleGraph V} {k
 end Computability
 
 end KuskeLohrey
+
+section UniformComputability
+
+namespace Computability
+
+open RawDFATable
+
+private theorem getD_rawTailCountVec {k n : ℕ}
+    {M' : FinDFA (Fin (n + 1) → Option (Fin k))} {T' : RawTable}
+    (hT' : TableMatches (tupleOptionEquiv k (n + 1)) M' T') :
+    ∀ (ℓ : ℕ) (q : Fin M'.stateCount), (rawTailCountVec k T' ℓ).getD q.val 0 = tailCount M' ℓ q
+  | 0, q => by
+    have hlen : q.val < T'.2.2.2.length := hT'.2.2.2.2.1.symm ▸ q.isLt
+    have hacc := hT'.2.2.2.2.2 q
+    simp only [rawTailCountVec, Function.iterate_zero, id_eq, List.getD_eq_getElem?_getD,
+      List.getElem?_map, tailCount_zero, rawAcc, List.getElem?_eq_getElem hlen,
+      Option.getD_some] at hacc ⊢
+    rw [hacc, Option.map_some, Option.getD_some]
+  | ℓ + 1, q => by
+    rw [rawTailCountVec, Function.iterate_succ_apply', rawTailCountStep,
+      getD_map_range _ _ _ (hT'.1.symm ▸ q.isLt), sum_map_range_eq_fin_sum, tailCount_succ]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [← tupleOptionEquiv_snoc_none_some k n c, hT'.step_eq q (Fin.snoc (fun _ ↦ none) (some c))]
+    exact getD_rawTailCountVec hT' ℓ _
+
+private theorem getD_rawHasInfTail {k n : ℕ}
+    {M' : FinDFA (Fin (n + 1) → Option (Fin k))} {T' : RawTable}
+    (hT' : TableMatches (tupleOptionEquiv k (n + 1)) M' T') (q : Fin M'.stateCount) :
+    (rawHasInfTail k T').getD q.val false = projHasInfTail M' q := by
+  rw [rawHasInfTail, getD_map_range _ _ _ (hT'.1.symm ▸ q.isLt), projHasInfTail_def, hT'.1]
+  refine Bool.eq_iff_iff.mpr ?_
+  simp only [List.any_eq_true, List.mem_range, decide_eq_true_eq]
+  exact exists_congr fun d ↦ and_congr_right fun _ ↦ by rw [getD_rawTailCountVec hT']
+
+private theorem getD_rawShortTailSumOdd {k n : ℕ}
+    {M' : FinDFA (Fin (n + 1) → Option (Fin k))} {T' : RawTable}
+    (hT' : TableMatches (tupleOptionEquiv k (n + 1)) M' T') (q : Fin M'.stateCount) :
+    (rawShortTailSumOdd k T').getD q.val false = decide (Odd (projShortTailSum M' q)) := by
+  rw [rawShortTailSumOdd, getD_map_range _ _ _ (hT'.1.symm ▸ q.isLt), hT'.1,
+    sum_map_range_eq_finset_sum, projShortTailSum_def,
+    Finset.sum_congr rfl fun ℓ _ ↦ getD_rawTailCountVec hT' ℓ q]
+  exact decide_eq_decide.mpr Nat.odd_iff.symm
+
+private theorem tableMatches_rawProjInfDFA {k n : ℕ}
+    {M : FinDFA (Fin (n + 1) → Option (Fin k))} {T : RawTable}
+    (hT : TableMatches (tupleOptionEquiv k (n + 1)) M T) :
+    TableMatches (tupleOptionEquiv k n) (projInfDFA M) (rawProjInfDFA k n T) := by
+  rw [projInfDFA_def]
+  exact tableMatches_rawSubsetProj
+    (tableMatches_rawProd (· && ·) (tableMatches_rawConvWordDFA k (n + 1)) hT) _ _
+    (getD_rawHasInfTail (tableMatches_rawProd (· && ·) (tableMatches_rawConvWordDFA k (n + 1)) hT))
+
+private theorem tableMatches_rawParityDFA {k n : ℕ}
+    {M' : FinDFA (Fin (n + 1) → Option (Fin k))} {T' : RawTable}
+    (hT' : TableMatches (tupleOptionEquiv k (n + 1)) M' T') (oddPred : List Bool)
+    (hpred : ∀ q : Fin M'.stateCount,
+      oddPred.getD q.val false = decide (Odd (projShortTailSum M' q))) :
+    TableMatches (tupleOptionEquiv k n)
+      (FinDFA.ofEquiv (FinDFA.boolFunEquivFin M'.stateCount)
+        (projParityStep M') (fun q ↦ q == M'.start)
+        (fun S ↦ decide (Odd (Finset.univ.filter fun q : Fin M'.stateCount ↦
+          S q = true ∧ Odd (projShortTailSum M' q)).card)))
+      (rawParityDFA k n T' oddPred) := by
+  rw [FinDFA.ofEquiv_def]; have hN := hT'.1
+  refine ⟨by simp [rawParityDFA, hN], by simp [rawParityDFA, hN], fun mask ↦ ?_, ?_,
+    by simp [rawParityDFA, hN], fun mask ↦ ?_⟩
+  · have hmask : mask.val < 2 ^ T'.1 := hN.symm ▸ mask.isLt
+    refine ⟨by dsimp only [rawParityDFA]; rw [getD_map_range _ _ _ hmask]; simp, fun a ↦ ?_⟩
+    dsimp only [rawParityDFA, rawStep]
+    rw [getD_map_range _ _ _ hmask, getD_map_range _ _ _ a.isLt, hN]
+    refine packBits_map_range M'.stateCount _ _ fun q' ↦ ?_
+    rw [rawParityBit, hN, projParityStep_def, sum_map_range_eq_fin_sum]
+    have hinner : ∀ q : Fin M'.stateCount,
+        ((List.range (k + 1)).map fun b ↦
+          if mask.val.testBit q.val && decide (rawStep T' q.val (a.val * (k + 1) + b) = q'.val)
+          then 1 else 0).sum =
+        ∑ b : Option (Fin k),
+          if (FinDFA.boolFunEquivFin M'.stateCount).symm mask q = true ∧
+              M'.step q (Fin.snoc ((tupleOptionEquiv k n).symm a) b) = q'
+          then 1 else 0 := fun q ↦ by
+      rw [sum_map_range_eq_fin_sum]
+      refine Fintype.sum_equiv (optionFinSuccEquiv k).symm _ _ fun b ↦ ?_
+      have hsnoc : a.val * (k + 1) + b.val = (tupleOptionEquiv k (n + 1)
+          (Fin.snoc ((tupleOptionEquiv k n).symm a) ((optionFinSuccEquiv k).symm b))).val := by
+        rw [tupleOptionEquiv_snoc, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+      rw [hsnoc, hT'.step_eq, FinDFA.boolFunEquivFin_symm_apply]
+      simp only [Fin.val_inj]
+      by_cases h1 : mask.val.testBit q.val = true <;>
+        by_cases h2 : M'.step q (Fin.snoc ((tupleOptionEquiv k n).symm a)
+          ((optionFinSuccEquiv k).symm b)) = q' <;>
+        simp [h1, h2]
+    simp_rw [hinner]; rw [← Fintype.sum_prod_type', ← Finset.card_filter]
+    exact decide_eq_decide.mpr Nat.odd_iff.symm
+  · dsimp only [rawParityDFA]; rw [hN, hT'.2.2.2.1]
+    exact packBits_map_range M'.stateCount _ _ fun q ↦ by simp [beq_eq_decide, Fin.ext_iff]
+  · have hmask : mask.val < 2 ^ T'.1 := hN.symm ▸ mask.isLt
+    dsimp only [rawParityDFA, rawAcc]
+    rw [getD_map_range _ _ _ hmask, hN, sum_map_range_eq_fin_sum, decide_eq_decide,
+      ← Nat.odd_iff, Finset.card_filter]
+    refine iff_of_eq (congrArg Odd (Finset.sum_congr rfl fun q _ ↦ ?_))
+    rw [hpred q, FinDFA.boolFunEquivFin_symm_apply]
+    by_cases h1 : mask.val.testBit q.val = true <;>
+      by_cases h2 : Odd (projShortTailSum M' q) <;> simp [h1, h2]
+
+private theorem tableMatches_rawProjOddDFA {k n : ℕ}
+    {M : FinDFA (Fin (n + 1) → Option (Fin k))} {T : RawTable}
+    (hT : TableMatches (tupleOptionEquiv k (n + 1)) M T) :
+    TableMatches (tupleOptionEquiv k n) (projOddDFA M) (rawProjOddDFA k n T) := by
+  rw [projOddDFA_def]
+  have hT' := tableMatches_rawProd (· && ·) (tableMatches_rawConvWordDFA k (n + 1)) hT
+  exact tableMatches_rawInterRelDFA (tableMatches_rawComplRelDFA (tableMatches_rawProjInfDFA hT))
+    (tableMatches_rawParityDFA hT' _ (getD_rawShortTailSumOdd hT'))
+
+private theorem tableMatches_rawProjEvenDFA {k n : ℕ}
+    {M : FinDFA (Fin (n + 1) → Option (Fin k))} {T : RawTable}
+    (hT : TableMatches (tupleOptionEquiv k (n + 1)) M T) :
+    TableMatches (tupleOptionEquiv k n) (projEvenDFA M) (rawProjEvenDFA k n T) := by
+  rw [projEvenDFA_def]
+  exact tableMatches_rawInterRelDFA (tableMatches_rawComplRelDFA (tableMatches_rawProjInfDFA hT))
+    (tableMatches_rawComplRelDFA (tableMatches_rawProjOddDFA hT))
+
+private theorem foldl_rawCompileStep_toPostfix {k : ℕ} (P : AutomaticPresentationCode k)
+    {Tcan Teq Tadj : RawTable}
+    (hc : TableMatches (Equiv.refl (Fin k)) (canonicalDomainDFA P) Tcan)
+    (he : TableMatches (pairOptionFinEquiv k) P.eqDFA Teq)
+    (ha : TableMatches (pairOptionFinEquiv k) P.adjDFA Tadj) :
+    ∀ {n : ℕ} (φ : CountingFOFormula n) (stk : List RawTable),
+      ∃ T : RawTable, φ.toPostfix.foldl (rawCompileStep k Tcan Teq Tadj) stk = T :: stk ∧
+        TableMatches (tupleOptionEquiv k n) (compileFormula P φ) T
+  | n, .falsum, _ => ⟨rawFalsum ((k + 1) ^ n), rfl, tableMatches_rawFalsum k n⟩
+  | n, .eq i j, _ => ⟨rawReindexPair k n i.val j.val Teq, rfl, tableMatches_rawReindexPair i j he⟩
+  | n, .adj i j, _ => ⟨rawReindexPair k n i.val j.val Tadj, rfl, tableMatches_rawReindexPair i j ha⟩
+  | n, .imp φ ψ, stk => by
+    obtain ⟨Tφ, hφ, hmφ⟩ := foldl_rawCompileStep_toPostfix P hc he ha φ stk
+    obtain ⟨Tψ, hψ, hmψ⟩ := foldl_rawCompileStep_toPostfix P hc he ha ψ (Tφ :: stk)
+    exact ⟨_, by simp [CountingFOFormula.toPostfix, hφ, hψ, rawCompileStep],
+      tableMatches_rawProd (fun a b ↦ !a || b) hmφ hmψ⟩
+  | n, .ex φ, stk => by
+    obtain ⟨_, h, m⟩ := foldl_rawCompileStep_toPostfix P hc he ha φ stk
+    exact ⟨_, by simp [CountingFOFormula.toPostfix, h, rawCompileStep],
+      tableMatches_rawProjLastDFA (tableMatches_rawProd (· && ·) (tableMatches_rawLiftLast hc) m)⟩
+  | n, .exInf φ, stk => by
+    obtain ⟨_, h, m⟩ := foldl_rawCompileStep_toPostfix P hc he ha φ stk
+    exact ⟨_, by simp [CountingFOFormula.toPostfix, h, rawCompileStep],
+      tableMatches_rawProjInfDFA (tableMatches_rawProd (· && ·) (tableMatches_rawLiftLast hc) m)⟩
+  | n, .exEven φ, stk => by
+    obtain ⟨_, h, m⟩ := foldl_rawCompileStep_toPostfix P hc he ha φ stk
+    exact ⟨_, by simp [CountingFOFormula.toPostfix, h, rawCompileStep],
+      tableMatches_rawProjEvenDFA (tableMatches_rawProd (· && ·) (tableMatches_rawLiftLast hc) m)⟩
+  | n, .exOdd φ, stk => by
+    obtain ⟨_, h, m⟩ := foldl_rawCompileStep_toPostfix P hc he ha φ stk
+    exact ⟨_, by simp [CountingFOFormula.toPostfix, h, rawCompileStep],
+      tableMatches_rawProjOddDFA (tableMatches_rawProd (· && ·) (tableMatches_rawLiftLast hc) m)⟩
+
+/-- Uniform primitive recursiveness of `decideCountingFOSentence` on bundled automatic
+presentation codes and closed counting sentences. -/
+theorem primrec_decideCountingFOSentence :
+    Primrec fun x : (Σ k : ℕ, AutomaticPresentationCode k) × CountingFOSentence ↦
+      decideCountingFOSentence x.1.2 x.2 := by
+  let : Primcodable { toks // IsFormulaCode 0 toks } :=
+    Primcodable.subtype (primrecPred_isFormulaCode 0)
+  have hf : Primrec fun σ : CountingFOSentence ↦ (equivFormulaCode 0 σ).1 :=
+    Primrec.subtype_val.comp (Primrec.of_equiv (e := equivFormulaCode 0))
+  refine (primrec₂_rawDecide.comp
+    (primrec_equivSigmaPresentationTable_val.comp Primrec.fst) (hf.comp Primrec.snd)).of_eq ?_
+  rintro ⟨⟨k, P⟩, σ⟩
+  simp only [rawDecide, equivSigmaPresentationTable_val, equivFormulaCode_val]
+  have hcan := tableMatches_rawCanonicalDomainDFA P
+    (tableMatches_equivTableCodeOfEquiv (Equiv.refl (Fin k)) P.domainDFA)
+    (tableMatches_equivTableCodeOfEquiv (pairOptionFinEquiv k) P.eqDFA)
+  obtain ⟨T, hfold, hmatch⟩ := foldl_rawCompileStep_toPostfix P hcan
+    (tableMatches_equivTableCodeOfEquiv (pairOptionFinEquiv k) P.eqDFA)
+    (tableMatches_equivTableCodeOfEquiv (pairOptionFinEquiv k) P.adjDFA) σ []
+  rw [hfold]; exact hmatch.evalBool_nil
+
+/-- Uniform computability of `decideCountingFOSentence` on bundled automatic presentation codes
+and closed counting sentences. -/
+theorem computable_decideCountingFOSentence :
+    Computable fun x : (Σ k : ℕ, AutomaticPresentationCode k) × CountingFOSentence ↦
+      decideCountingFOSentence x.1.2 x.2 :=
+  primrec_decideCountingFOSentence.to_comp
+
+end Computability
+
+end UniformComputability
 
 section EulerianSentences
 

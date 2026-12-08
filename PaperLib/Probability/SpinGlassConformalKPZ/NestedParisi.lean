@@ -12,12 +12,12 @@ import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
-# Nested Parisi Cascades, Parametric Differentiation, and Gaussian Integration by Parts
+# Nested Parisi Cascades and Multi-Replica Gibbs Expectations
 
-Foundations (under standard Lean axioms) for `r`-level nested Parisi log-moment cascades, their
-multi-replica
-Gibbs expectations `nestedExpect`, `nestedExpectPair`, `nestedExpect2`, parametric shift
-derivatives (Lemmas A and B), and coordinate-wise Gaussian integration by parts `zDerivTerm_eq`.
+Foundations for `r`-level nested Parisi log-moment cascades `nestedParisi`, their multi-replica
+Gibbs expectations `nestedExpect`, `nestedExpectPair`, and `nestedExpect2`, and the derivative
+functional `zDerivTerm`, together with Lipschitz bounds, integrability, continuity, and
+factorization (`nestedExpectPair_mul`).
 -/
 
 @[expose] public section
@@ -25,9 +25,7 @@ derivatives (Lemmas A and B), and coordinate-wise Gaussian integration by parts 
 open Filter Finset MeasureTheory Set
 open scoped NNReal Topology
 
-namespace ProbabilityTheory
-
-section GuerraUtilities
+namespace PaperLib.Probability.SpinGlassConformalKPZ
 
 lemma abs_exp_sub_one_sub_le (u : ℝ) : |Real.exp u - 1 - u| ≤ u ^ 2 * Real.exp |u| := by
   let f : ℝ → ℝ := fun t ↦ Real.exp (t * u) - 1 - t * u
@@ -62,6 +60,12 @@ lemma abs_exp_sub_one_sub_le (u : ℝ) : |Real.exp u - 1 - u| ≤ u ^ 2 * Real.e
   have hres := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (x := 0) (y := 1)
     hderiv hbound (convex_Icc (0 : ℝ) 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   simpa [f, Real.norm_eq_abs] using hres
+
+end PaperLib.Probability.SpinGlassConformalKPZ
+
+namespace ProbabilityTheory
+
+section GuerraUtilities
 
 lemma integrable_exp_abs_mul_gaussianReal (c : ℝ) :
     Integrable (fun z : ℝ ↦ Real.exp (c * |z|)) (gaussianReal 0 1) := by

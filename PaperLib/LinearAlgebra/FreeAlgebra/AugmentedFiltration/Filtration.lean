@@ -57,10 +57,10 @@ variable (R X : Type*) [CommSemiring R]
 
 variable {R X} in
 /-- The augmentation counit `FreeAlgebra.algebraMapInv` evaluates the empty-word coordinate
-`FreeAlgebra.coeff R 1`. -/
+`FreeAlgebra.coeff 1`. -/
 @[simp, grind =]
 theorem algebraMapInv_eq_coeff_one (x : FreeAlgebra R X) :
-    algebraMapInv x = coeff R (1 : FreeMonoid X) x := by
+    algebraMapInv x = coeff (1 : FreeMonoid X) x := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp
   | grade1 a => classical simp [algebraMapInv]
@@ -85,12 +85,12 @@ variable {R X}
 
 @[simp, grind =]
 theorem mem_augIdeal_iff {x : FreeAlgebra R X} :
-    x ∈ augIdeal R X ↔ coeff R (1 : FreeMonoid X) x = 0 := by
+    x ∈ augIdeal R X ↔ coeff (1 : FreeMonoid X) x = 0 := by
   rw [augIdeal_def, RingHom.mem_ker, algebraMapInv_eq_coeff_one]
 
 @[simp, grind =]
 theorem coeff_one_ι (a : X) :
-    coeff R (1 : FreeMonoid X) (ι R a) = 0 := by
+    coeff (1 : FreeMonoid X) (ι R a) = 0 := by
   classical simp
 
 /-- Every generator `ι R a` belongs to `FreeAlgebra.augIdeal R X`. -/
@@ -139,8 +139,8 @@ variable (R X) in
 /-- The `n`-th stage of the descending augmentation filtration on `FreeAlgebra R X`, consisting of
 elements whose word-basis coordinates vanish on all words of length strictly less than `n`. -/
 noncomputable def augFiltration (n : ℕ) : Ideal (FreeAlgebra R X) where
-  carrier := {x | ∀ w : FreeMonoid X, w.toList.length < n → coeff R w x = 0}
-  zero_mem' w _ := map_zero (coeff R w)
+  carrier := {x | ∀ w : FreeMonoid X, w.toList.length < n → coeff w x = 0}
+  zero_mem' w _ := map_zero (coeff (R := R) w)
   add_mem' hx hy w hw := by rw [map_add, hx w hw, hy w hw, add_zero]
   smul_mem' a x hx w hw := by
     rw [smul_eq_mul, coeff_mul]
@@ -151,7 +151,7 @@ noncomputable def augFiltration (n : ℕ) : Ideal (FreeAlgebra R X) where
 @[simp, grind =]
 theorem mem_augFiltration_iff {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ augFiltration R X n ↔
-      ∀ w : FreeMonoid X, w.toList.length < n → coeff R w x = 0 :=
+      ∀ w : FreeMonoid X, w.toList.length < n → coeff w x = 0 :=
   Iff.rfl
 
 variable (R X) in
@@ -223,14 +223,14 @@ theorem iInf_augFiltration :
 
 private theorem coeff_constr_ite (p : FreeMonoid X → Prop) [DecidablePred p]
     (w : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R w
+    coeff w
       ((basisFreeMonoid R X).constr R (fun v ↦ if p v then basisFreeMonoid R X v else 0) x) =
-      if p w then coeff R w x else 0 := by
+      if p w then coeff w x else 0 := by
   classical
   have h := LinearMap.congr_fun
-    (f := (coeff R w).comp ((basisFreeMonoid R X).constr R fun v ↦
+    (f := (coeff w).comp ((basisFreeMonoid R X).constr R fun v ↦
       if p v then basisFreeMonoid R X v else 0))
-    (g := if p w then coeff R w else 0) ((basisFreeMonoid R X).ext fun v ↦ by
+    (g := if p w then coeff w else 0) ((basisFreeMonoid R X).ext fun v ↦ by
       simp only [LinearMap.comp_apply, Module.Basis.constr_basis]
       by_cases hv : p v <;> by_cases hw : p w
       · simp [hv, hw]
@@ -251,12 +251,12 @@ noncomputable def truncGtLinearMap (n : ℕ) : FreeAlgebra R X →ₗ[R] FreeAlg
 
 @[simp, grind =]
 theorem coeff_truncLeLinearMap (n : ℕ) (w : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R w (truncLeLinearMap R X n x) = if w.toList.length ≤ n then coeff R w x else 0 :=
+    coeff w (truncLeLinearMap R X n x) = if w.toList.length ≤ n then coeff w x else 0 :=
   coeff_constr_ite _ w x
 
 @[simp, grind =]
 theorem coeff_truncGtLinearMap (n : ℕ) (w : FreeMonoid X) (x : FreeAlgebra R X) :
-    coeff R w (truncGtLinearMap R X n x) = if n < w.toList.length then coeff R w x else 0 :=
+    coeff w (truncGtLinearMap R X n x) = if n < w.toList.length then coeff w x else 0 :=
   coeff_constr_ite _ w x
 
 /-- Decomposition of any `x : FreeAlgebra R X` into its `≤ n` and `> n` word-length truncations. -/
@@ -316,15 +316,15 @@ theorem equivDegreeLeProdAugFiltration_symm_apply (n : ℕ)
 @[simp, grind =]
 theorem coeff_equivDegreeLeProdAugFiltration_fst (n : ℕ) (w : FreeMonoid X)
     (x : FreeAlgebra R X) :
-    coeff R w ((equivDegreeLeProdAugFiltration R X n x).1 : FreeAlgebra R X) =
-      if w.toList.length ≤ n then coeff R w x else 0 :=
+    coeff w ((equivDegreeLeProdAugFiltration R X n x).1 : FreeAlgebra R X) =
+      if w.toList.length ≤ n then coeff w x else 0 :=
   coeff_truncLeLinearMap n w x
 
 @[simp, grind =]
 theorem coeff_equivDegreeLeProdAugFiltration_snd (n : ℕ) (w : FreeMonoid X)
     (x : FreeAlgebra R X) :
-    coeff R w ((equivDegreeLeProdAugFiltration R X n x).2 : FreeAlgebra R X) =
-      if n < w.toList.length then coeff R w x else 0 :=
+    coeff w ((equivDegreeLeProdAugFiltration R X n x).2 : FreeAlgebra R X) =
+      if n < w.toList.length then coeff w x else 0 :=
   coeff_truncGtLinearMap n w x
 
 variable (R X) in
@@ -376,7 +376,7 @@ theorem augIdeal_pow_eq_augFiltration (n : ℕ) :
 /-- Characterization of `x ∈ augIdeal R X ^ n` by vanishing of word coordinates of length `< n`. -/
 theorem mem_augIdeal_pow_iff_coeff_eq_zero {n : ℕ} {x : FreeAlgebra R X} :
     x ∈ augIdeal R X ^ n ↔
-      ∀ w : FreeMonoid X, w.toList.length < n → coeff R w x = 0 := by
+      ∀ w : FreeMonoid X, w.toList.length < n → coeff w x = 0 := by
   rw [augIdeal_pow_eq_augFiltration, mem_augFiltration_iff]
 
 variable (R X) in
@@ -403,7 +403,7 @@ theorem augIdeal_isAugmentation :
   AlgHom.isAugmentation_ker (algebraMapInv : FreeAlgebra R X →ₐ[R] R)
 
 /-- Canonical `R`-linear splitting `FreeAlgebra R X ≃ₗ[R] R × augIdeal R X` sending `x` to
-`(coeff R 1 x, x - algebraMap R _ (coeff R 1 x))`. -/
+`(coeff 1 x, x - algebraMap R _ (coeff 1 x))`. -/
 noncomputable def equivProdAugIdeal :
     FreeAlgebra R X ≃ₗ[R] R × ↥(augIdeal R X) :=
   AlgHom.equivProdKer (algebraMapInv : FreeAlgebra R X →ₐ[R] R)
@@ -415,14 +415,14 @@ theorem equivProdAugIdeal_def :
 
 @[simp, grind =]
 theorem equivProdAugIdeal_apply_fst (x : FreeAlgebra R X) :
-    (equivProdAugIdeal R X x).1 = coeff R (1 : FreeMonoid X) x := by
+    (equivProdAugIdeal R X x).1 = coeff (1 : FreeMonoid X) x := by
   change (AlgHom.equivProdKer (algebraMapInv : FreeAlgebra R X →ₐ[R] R) x).1 = _
   rw [AlgHom.equivProdKer_apply_fst, algebraMapInv_eq_coeff_one]
 
 @[simp, grind =]
 theorem coe_equivProdAugIdeal_apply_snd (x : FreeAlgebra R X) :
     ((equivProdAugIdeal R X x).2 : FreeAlgebra R X) =
-      x - algebraMap R (FreeAlgebra R X) (coeff R (1 : FreeMonoid X) x) := by
+      x - algebraMap R (FreeAlgebra R X) (coeff (1 : FreeMonoid X) x) := by
   change ((AlgHom.equivProdKer (algebraMapInv : FreeAlgebra R X →ₐ[R] R) x).2 : FreeAlgebra R X) = _
   rw [AlgHom.coe_equivProdKer_apply_snd, algebraMapInv_eq_coeff_one]
 
@@ -443,7 +443,7 @@ theorem ι_mul_ι_ne_comm_int {X : Type*} {x₀ x₁ : X} (hne : x₀ ≠ x₁) 
     ι ℤ x₀ * ι ℤ x₁ ≠ ι ℤ x₁ * ι ℤ x₀ := by
   classical
   intro h
-  have hc := congrArg (coeff ℤ (FreeMonoid.ofList [x₀, x₁])) h
+  have hc := congrArg (coeff (R := ℤ) (FreeMonoid.ofList [x₀, x₁])) h
   have hp01 : ι ℤ x₀ * ι ℤ x₁ = (([x₀, x₁] : List X).map (ι ℤ)).prod := by simp
   have hp10 : ι ℤ x₁ * ι ℤ x₀ = (([x₁, x₀] : List X).map (ι ℤ)).prod := by simp
   rw [hp01, hp10, coeff_list_prod_map_ι, coeff_list_prod_map_ι] at hc

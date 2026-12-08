@@ -50,6 +50,8 @@ open scoped Finset Matrix
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (lovaszTheta)
+
 /-! ### Graph positive-semidefinite cones -/
 
 section GraphConesBasic
@@ -655,9 +657,9 @@ theorem weightedSzegedyTheta_def (G : SimpleGraph V) (w : V → ℝ) :
       sSup ((fun X : Matrix V V ℝ ↦ ∑ u, ∑ v, Real.sqrt (w u) * X u v * Real.sqrt (w v)) ''
         G.szegedyThetaSet) := rfl
 
-/-- At the all-ones weight, `G.weightedLovaszTheta` coincides with `G.lovaszTheta`. -/
+/-- At the all-ones weight, `G.weightedLovaszTheta` coincides with `lovaszTheta G`. -/
 @[simp] theorem weightedLovaszTheta_ones (G : SimpleGraph V) :
-    G.weightedLovaszTheta (fun _ ↦ 1) = G.lovaszTheta := by
+    G.weightedLovaszTheta (fun _ ↦ 1) = lovaszTheta G := by
   simp [weightedLovaszTheta_def, lovaszTheta_def]
 
 /-- At the all-ones weight, `G.weightedSchrijverTheta` coincides with `G.schrijverTheta`. -/

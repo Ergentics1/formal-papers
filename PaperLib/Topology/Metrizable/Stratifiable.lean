@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Topology.Cardinal.CompactSneider
 public import PaperLib.Topology.Compactness.Michael
+public import PaperLib.Topology.DomainTopology.Rudin
 public import PaperLib.Topology.Metrizable.Bing
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -1373,12 +1374,6 @@ theorem exists_isGDeltaDiagonalSequence_real :
     ∃ 𝒱 : ℕ → Set (Set ℝ), IsGDeltaDiagonalSequence 𝒱 :=
   let ⟨𝒱, h𝒱⟩ := exists_isKGSequence_real; ⟨𝒱, h𝒱.isGDeltaDiagonalSequence⟩
 
-/-- `TopologicalSpace.CocountableSetNat` is a $T_1$ topological space. -/
-theorem t1Space_cocountableSetNat : T1Space CocountableSetNat :=
-  ⟨fun x ↦ by
-    rw [← isOpen_compl_iff, isOpen_cocountableSetNat_iff, compl_compl]
-    exact Or.inr (countable_singleton x)⟩
-
 /-- No singleton in `TopologicalSpace.CocountableSetNat` is a $G_\delta$ set. -/
 theorem not_isGδ_singleton_cocountableSetNat (x : CocountableSetNat) :
     ¬ IsGδ ({x} : Set CocountableSetNat) := by
@@ -1393,9 +1388,8 @@ theorem not_isGδ_singleton_cocountableSetNat (x : CocountableSetNat) :
   exact not_countable_univ_cocountableSetNat (heq ▸ hxc_cnt.insert x)
 
 /-- `TopologicalSpace.CocountableSetNat` is $T_1$ yet not semi-stratifiable. -/
-theorem not_isSemiStratifiable_cocountableSetNat : ¬ IsSemiStratifiable CocountableSetNat := by
-  have : T1Space CocountableSetNat := t1Space_cocountableSetNat
-  exact fun h ↦ not_isGδ_singleton_cocountableSetNat ⟨∅⟩ (h.isGδ_singleton ⟨∅⟩)
+theorem not_isSemiStratifiable_cocountableSetNat : ¬ IsSemiStratifiable CocountableSetNat :=
+  fun h ↦ not_isGδ_singleton_cocountableSetNat ⟨∅⟩ (h.isGδ_singleton ⟨∅⟩)
 
 /-- `TopologicalSpace.CocountableSetNat` is not stratifiable. -/
 theorem not_isStratifiable_cocountableSetNat : ¬ IsStratifiable CocountableSetNat :=

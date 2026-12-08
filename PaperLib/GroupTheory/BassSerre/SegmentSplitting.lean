@@ -916,8 +916,8 @@ instance instIsSegmentActionBassSerreGTree :
     obtain ⟨d₁, rfl⟩ := (bassSerreGTree f g hf hg).toGeomEdge_surjective x
     obtain ⟨d₂, rfl⟩ := (bassSerreGTree f g hf hg).toGeomEdge_surjective y
     let g₁ := T₀.ofComapE e₀.toMonoidHom d₁; let g₂ := T₀.ofComapE e₀.toMonoidHom d₂
-    let u₁ := ((GraphOfGroups.segment f g hf hg).bassSerreProj v₀).mapE g₁
-    let u₂ := ((GraphOfGroups.segment f g hf hg).bassSerreProj v₀).mapE g₂
+    let u₁ := ((GraphOfGroups.segment f g hf hg).bassSerrePathProj v₀).mapE g₁
+    let u₂ := ((GraphOfGroups.segment f g hf hg).bassSerrePathProj v₀).mapE g₂
     have hsmul : ∀ (γ : GraphOfGroups.π₁ (GraphOfGroups.segment f g hf hg) v₀) (g₀ : T₀.E),
         γ • g₁ = g₀ → e₀.symm γ • d₁ = T₀.toComapE e₀.toMonoidHom g₀ := fun γ g₀ hγ ↦
       (GTree.comap_smul_dart T₀ e₀.toMonoidHom (e₀.symm γ) d₁).trans <| by
@@ -931,7 +931,7 @@ instance instIsSegmentActionBassSerreGTree :
         (congrArg (bassSerreGTree f g hf hg).toGeomEdge (hsmul γ g₂ hγ))⟩
     · obtain ⟨γ, hγ⟩ := ((GraphOfGroups.segment f g hf hg).orbit_bassSerreGTree_dart_eq_iff
         v₀ g₁ (T₀.rev g₂)).mpr
-        (hrev.trans (((GraphOfGroups.segment f g hf hg).bassSerreProj v₀).map_rev g₂).symm)
+        (hrev.trans (((GraphOfGroups.segment f g hf hg).bassSerrePathProj v₀).map_rev g₂).symm)
       refine ⟨e₀.symm γ, (GTree.smul_toGeomEdge_def (e₀.symm γ) d₁).trans
         (((bassSerreGTree f g hf hg).toGeomEdge_eq_toGeomEdge_iff).mpr (.inr ?_))⟩
       rw [hsmul γ (T₀.rev g₂) hγ]; exact ((bassSerreGTree f g hf hg).rev_rev d₂).symm⟩
@@ -940,15 +940,16 @@ instance instIsSegmentActionBassSerreGTree :
     let T₀ := (GraphOfGroups.segment f g hf hg).bassSerreGTree v₀
     let e₀ := segmentPiOneEquiv f g hf hg v₀; let gd := T₀.ofComapE e₀.toMonoidHom d
     have hsmul : ((e₀ x • T₀.src gd : T₀.V) :
-        ((GraphOfGroups.segment f g hf hg).bassSerreGraph v₀).V) =
-        e₀ x • ((GraphOfGroups.segment f g hf hg).bassSerreGraph v₀).src gd :=
+        ((GraphOfGroups.segment f g hf hg).bassSerrePathGraph v₀).V) =
+        e₀ x • ((GraphOfGroups.segment f g hf hg).bassSerrePathGraph v₀).src gd :=
       (GraphOfGroups.segment f g hf hg).bassSerreToAut_smul_vertex v₀ (e₀ x) _
-    have hproj := congrArg ((GraphOfGroups.segment f g hf hg).bassSerreProj v₀).mapV
-      ((hsmul.symm.trans h).trans (rfl : _ = ((GraphOfGroups.segment f g hf hg).bassSerreGraph
+    have hproj := congrArg ((GraphOfGroups.segment f g hf hg).bassSerrePathProj v₀).mapV
+      ((hsmul.symm.trans h).trans (rfl : _ = ((GraphOfGroups.segment f g hf hg).bassSerrePathGraph
         v₀).tgt gd))
     rw [GraphOfGroups.bassSerreProj_mapV_smul,
-      ← ((GraphOfGroups.segment f g hf hg).bassSerreProj v₀).map_src gd,
-      ← SerreGraph.Hom.map_tgt ((GraphOfGroups.segment f g hf hg).bassSerreGraph v₀) _ gd] at hproj
+      ← ((GraphOfGroups.segment f g hf hg).bassSerrePathProj v₀).map_src gd,
+      ← SerreGraph.Hom.map_tgt
+        ((GraphOfGroups.segment f g hf hg).bassSerrePathGraph v₀) _ gd] at hproj
     exact SerreGraph.segment_isTree.isAcyclic.src_ne_tgt _ hproj
 
 /-- **Global Fixed-Point Criterion for Amalgamated Free Products**: `A ∗_C B` fixes a vertex of its

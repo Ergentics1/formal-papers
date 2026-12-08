@@ -52,6 +52,7 @@ noise).
 public section
 
 open Filter MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo_def)
 open scoped ENNReal NNReal ComplexOrder Matrix
 
 namespace InformationTheory

@@ -288,7 +288,7 @@ theorem ikehara_delange_monotoneOn {S : ℝ → ℝ} {a l δ : ℝ} {G : ℂ →
       atTop (𝓝 (d 0)) := by
     have hsum_lim :=
       tendsto_sum_gamma_poles_tauberianKernelScale_div_rpow (d := d) hl hR hm_pos hα_pos
-    have hrem_lim := tendsto_oscillatory_cpow_remainder_div_rpow hR hl hδ₀ hlγ hGm
+    have hrem_lim := tendsto_oscillatory_cpow_remainder_div_rpow hR hl hδ₀ (by linarith) hlγ hGm
     have htot := hsum_lim.add hrem_lim
     rw [add_zero] at htot
     refine htot.congr' ?_

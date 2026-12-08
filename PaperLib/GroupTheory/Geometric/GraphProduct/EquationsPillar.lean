@@ -565,7 +565,7 @@ theorem computablePred_exists_solution_of_finite {H : Type*} [Group H] [Finite H
       ∃ t ∈ allFinTuples k (sysVarBound c),
         (∀ w ∈ c.1, evalWord t w = oneFin) ∧
         (∀ q ∈ c.2, memLFin q.2 (t.getD q.1 oneFin) = true) :=
-    ComputablePred.exists_mem_list
+    PaperLib.ComputablePred.exists_mem_list
       ((primrec_allFinTuples k).comp primrec_sysVarBound).to_comp
       (ComputablePred.and hcheckEq hcheckCon)
   refine hsearch.of_eq fun c ↦ ?_

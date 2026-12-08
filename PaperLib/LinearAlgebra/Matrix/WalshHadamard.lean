@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 This module develops finite-dimensional Kronecker products indexed by `Fin`, iterated qubit
 tensor products `Matrix.qubitTensor` over `Fin (2 ^ n)`, binary bit-tuple indexing
 `Matrix.bitsEquiv` / `Matrix.bitIndex`, and the real Sylvester-Hadamard matrices
-`Matrix.sylvesterHadamard`. All results are proved using standard Lean axioms.
+`PaperLib.LinearAlgebra.sylvesterHadamard`. All results are proved using standard Lean axioms.
 -/
 
 public section
@@ -385,19 +385,30 @@ theorem det_hadamardCore2 : hadamardCore2.det = -2 := by
 
 end HadamardCore
 
-section SylvesterHadamard
+end Matrix
 
-/-- The unnormalized `2 ^ m × 2 ^ m` Sylvester-Hadamard matrix `H_m = H_1^{\otimes m}`. -/
+namespace PaperLib.LinearAlgebra
+
+/-- The unnormalized `2 ^ m × 2 ^ m` real Sylvester-Hadamard matrix `H_m = H_1^{\otimes m}`. -/
 def sylvesterHadamard (m : ℕ) : Matrix (Fin (2 ^ m)) (Fin (2 ^ m)) ℝ :=
-  qubitTensor m (fun _ ↦ hadamardCore2)
+  Matrix.qubitTensor m (fun _ ↦ Matrix.hadamardCore2)
+
+theorem sylvesterHadamard_zero : sylvesterHadamard 0 = 1 := by
+  unfold sylvesterHadamard
+  rw [Matrix.qubitTensor_zero]
+
+end PaperLib.LinearAlgebra
+
+namespace Matrix
+
+open PaperLib.LinearAlgebra (sylvesterHadamard sylvesterHadamard_zero)
+
+section SylvesterHadamard
 
 theorem sylvesterHadamard_def (m : ℕ) :
     sylvesterHadamard m = qubitTensor m (fun _ ↦ hadamardCore2) := by
   unfold sylvesterHadamard
   rfl
-
-theorem sylvesterHadamard_zero : sylvesterHadamard 0 = 1 := by
-  rw [sylvesterHadamard_def, qubitTensor_zero]
 
 theorem sylvesterHadamard_succ (m : ℕ) :
     sylvesterHadamard (m + 1) = qubitKronecker (sylvesterHadamard m) hadamardCore2 := by

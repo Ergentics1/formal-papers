@@ -352,7 +352,7 @@ private lemma singularValue_one_add_comp_le {F : H →L[ℂ] H} {W : Submodule �
 
 private lemma norm_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
     (hF : FiniteDimensional ℂ (LinearMap.range F.toLinearMap)) :
-    ‖F.fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (F.singularValue n : ℝ))) := by
+    ‖F.hilbertFredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (F.singularValue n : ℝ))) := by
   let W := LinearMap.range F.toLinearMap
   have : FiniteDimensional ℂ W := hF
   have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
@@ -370,9 +370,9 @@ private lemma norm_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
     singularValue_one_add_comp_le i
 
 /-- **Carleman's determinant growth bound.** For every trace-class operator `A : H →L[ℂ] H`,
-`‖A.fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ)))`. -/
+`‖A.hilbertFredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ)))`. -/
 theorem norm_fredholmDet_le_exp_tsum_log {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    ‖A.fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ))) := by
+    ‖A.hilbertFredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ))) := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   have hF_lt (n : ℕ) := nuclearENorm_lt_top_of_fd (hF_fd n)
   exact le_of_tendsto_of_tendsto
@@ -417,7 +417,7 @@ private lemma exists_fd_subspace_range_and_adjoint_le {F : H →L[ℂ] H}
 private lemma norm_inv_mul_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
     (hF : FiniteDimensional ℂ (LinearMap.range F.toLinearMap))
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + F) :
-    ‖(u.inv : H →L[ℂ] H)‖ * ‖F.fredholmDet‖ ≤
+    ‖(u.inv : H →L[ℂ] H)‖ * ‖F.hilbertFredholmDet‖ ≤
       Real.exp (∑' n : ℕ, Real.log (1 + (F.singularValue n : ℝ))) := by
   obtain ⟨W, hW_fd, hFW, hadjW⟩ := exists_fd_subspace_range_and_adjoint_le hF
   have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
@@ -491,7 +491,7 @@ private lemma norm_inv_mul_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
       linarith [h1, h2]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg hmax_nn (norm_nonneg x)) two_ne_zero).1
       hsq
-  have hT_det : F.fredholmDet = LinearMap.det (T : W →ₗ[ℂ] W) := by
+  have hT_det : F.hilbertFredholmDet = LinearMap.det (T : W →ₗ[ℂ] W) := by
     rw [fredholmDet_eq_det_restrict hFW]
     congr 1; exact LinearMap.ext fun w ↦ Subtype.ext (hT_apply w).symm
   let m := Module.finrank ℂ W
@@ -577,10 +577,11 @@ private lemma norm_inv_mul_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
 
 /-- **Carleman's resolvent inequality.** For every trace-class operator `A : H →L[ℂ] H` and every
 unit `u : (H →L[ℂ] H)ˣ` with `(u : H →L[ℂ] H) = 1 + A`,
-`‖(u.inv : H →L[ℂ] H)‖ * ‖A.fredholmDet‖ ≤ Real.exp (∑' n, Real.log (1 + A.singularValue n))`. -/
+`‖(u.inv : H →L[ℂ] H)‖ * ‖A.hilbertFredholmDet‖` is bounded by
+`Real.exp (∑' n, Real.log (1 + A.singularValue n))`. -/
 theorem norm_inv_mul_fredholmDet_le_exp_tsum_log {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A) :
-    ‖(u.inv : H →L[ℂ] H)‖ * ‖A.fredholmDet‖ ≤
+    ‖(u.inv : H →L[ℂ] H)‖ * ‖A.hilbertFredholmDet‖ ≤
       Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ))) := by
   rcases subsingleton_or_nontrivial H with _ | _
   · have hinv0 : (u.inv : H →L[ℂ] H) = 0 := Subsingleton.elim _ _
@@ -620,7 +621,7 @@ theorem norm_inv_mul_fredholmDet_le_exp_tsum_log {A : H →L[ℂ] H} (hA : A.nuc
 
 end CarlemanResolvent
 
-/-! ### Entirety and growth bound of `z ↦ ((-z) • A).fredholmDet` -/
+/-! ### Entirety and growth bound of `z ↦ ((-z) • A).hilbertFredholmDet` -/
 
 section EntireFredholmDet
 
@@ -628,7 +629,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 private lemma differentiable_fredholmDet_smul_of_fd {F : H →L[ℂ] H}
     (hF : FiniteDimensional ℂ (LinearMap.range F.toLinearMap)) :
-    Differentiable ℂ (fun z : ℂ ↦ (z • F).fredholmDet) := by
+    Differentiable ℂ (fun z : ℂ ↦ (z • F).hilbertFredholmDet) := by
   classical
   let W := LinearMap.range F.toLinearMap
   have : FiniteDimensional ℂ W := hF
@@ -636,7 +637,7 @@ private lemma differentiable_fredholmDet_smul_of_fd {F : H →L[ℂ] H}
   let T₁ : W →ₗ[ℂ] W := F.toLinearMap.restrict (p := W) fun x _ ↦ ⟨x, rfl⟩
   let M : Matrix (Fin (Module.finrank ℂ W)) (Fin (Module.finrank ℂ W)) ℂ :=
     LinearMap.toMatrix b b T₁
-  have heq (z : ℂ) : (z • F).fredholmDet = ((1 : Matrix _ _ ℂ) + z • M).det := by
+  have heq (z : ℂ) : (z • F).hilbertFredholmDet = ((1 : Matrix _ _ ℂ) + z • M).det := by
     have hzW : LinearMap.range (z • F).toLinearMap ≤ W := by
       rintro _ ⟨x, rfl⟩; exact W.smul_mem z ⟨x, rfl⟩
     have hres : ((1 + z • F).toLinearMap.restrict (p := W) fun x hx ↦ by
@@ -654,10 +655,10 @@ private lemma differentiable_fredholmDet_smul_of_fd {F : H →L[ℂ] H}
     (Differentiable.fun_finsetProd fun _ _ ↦
       (differentiable_const _).add (differentiable_id.mul_const _)) _
 
-/-- **Entirety of `z ↦ (z • A).fredholmDet`.** For every trace-class operator `A : H →L[ℂ] H`,
-the function `z ↦ (z • A).fredholmDet` is entire on `ℂ`. -/
+/-- **Entirety of `z ↦ (z • A).hilbertFredholmDet`.** For every trace-class operator
+`A : H →L[ℂ] H`, the function `z ↦ (z • A).hilbertFredholmDet` is entire on `ℂ`. -/
 theorem differentiable_fredholmDet_smul {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    Differentiable ℂ (fun z : ℂ ↦ (z • A).fredholmDet) := by
+    Differentiable ℂ (fun z : ℂ ↦ (z • A).hilbertFredholmDet) := by
   rw [← differentiableOn_univ]
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   have hF_lt (n : ℕ) := nuclearENorm_lt_top_of_fd (hF_fd n)
@@ -665,8 +666,8 @@ theorem differentiable_fredholmDet_smul {A : H →L[ℂ] H} (hA : A.nuclearENorm
     filter_upwards [(tendsto_nuclearENorm_toReal_of_tendsto hA (Eventually.of_forall hF_lt)
       hF_lim).eventually (gt_mem_nhds (lt_add_one A.nuclearENorm.toReal))] with n hn
     exact hn.le
-  have hloc : TendstoLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ (z • F n).fredholmDet)
-      (fun z : ℂ ↦ (z • A).fredholmDet) atTop Set.univ := by
+  have hloc : TendstoLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ (z • F n).hilbertFredholmDet)
+      (fun z : ℂ ↦ (z • A).hilbertFredholmDet) atTop Set.univ := by
     rw [Metric.tendstoLocallyUniformlyOn_iff]
     intro ε hε z₀ _
     refine ⟨Metric.ball z₀ 1, nhdsWithin_le_nhds (Metric.ball_mem_nhds z₀ one_pos), ?_⟩
@@ -696,7 +697,7 @@ theorem differentiable_fredholmDet_smul {A : H →L[ℂ] H} (hA : A.nuclearENorm
         ENNReal.toReal_ofReal (norm_nonneg _)]
       exact mul_le_mul hz_norm (by linarith) ENNReal.toReal_nonneg (by positivity)
     rw [dist_eq_norm]
-    calc ‖(z • A).fredholmDet - (z • F n).fredholmDet‖
+    calc ‖(z • A).hilbertFredholmDet - (z • F n).hilbertFredholmDet‖
         ≤ (z • A - z • F n).nuclearENorm.toReal *
             Real.exp (max (z • A).nuclearENorm.toReal (z • F n).nuclearENorm.toReal + 1) :=
           norm_fredholmDet_sub_le hzA hzF
@@ -717,45 +718,46 @@ theorem differentiable_fredholmDet_smul {A : H →L[ℂ] H} (hA : A.nuclearENorm
       (differentiable_fredholmDet_smul_of_fd (hF_fd n)).differentiableOn)
     isOpen_univ
 
-/-- **Entirety of `z ↦ ((-z) • A).fredholmDet`.** For every trace-class operator `A : H →L[ℂ] H`,
-the function `z ↦ ((-z) • A).fredholmDet` is entire on `ℂ`. -/
+/-- **Entirety of `z ↦ ((-z) • A).hilbertFredholmDet`.** For every trace-class operator
+`A : H →L[ℂ] H`, the function `z ↦ ((-z) • A).hilbertFredholmDet` is entire on `ℂ`. -/
 theorem differentiable_fredholmDet_neg_smul {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    Differentiable ℂ (fun z : ℂ ↦ ((-z) • A).fredholmDet) :=
+    Differentiable ℂ (fun z : ℂ ↦ ((-z) • A).hilbertFredholmDet) :=
   (differentiable_fredholmDet_smul hA).comp differentiable_neg
 
-/-- Value of `z ↦ ((-z) • A).fredholmDet` at `z = 0`. -/
-theorem fredholmDet_neg_smul_zero (A : H →L[ℂ] H) : ((-(0 : ℂ)) • A).fredholmDet = 1 := by
-  rw [neg_zero, zero_smul, fredholmDet_zero]
+/-- Value of `z ↦ ((-z) • A).hilbertFredholmDet` at `z = 0`. -/
+theorem fredholmDet_neg_smul_zero (A : H →L[ℂ] H) : ((-(0 : ℂ)) • A).hilbertFredholmDet = 1 := by
+  rw [neg_zero, zero_smul, hilbertFredholmDet_zero]
 
-/-- **Logarithmic singular-value growth bound for `z ↦ (z • A).fredholmDet`.** For every
-trace-class operator `A : H →L[ℂ] H` and `z : ℂ`,
-`‖(z • A).fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ)))`. -/
+/-- **Logarithmic singular-value growth bound for `z ↦ (z • A).hilbertFredholmDet`.** For every
+trace-class operator `A : H →L[ℂ] H` and `z : ℂ`, `‖(z • A).hilbertFredholmDet‖` is bounded by
+`Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ)))`. -/
 theorem norm_fredholmDet_smul_le_exp_tsum_log {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     (z : ℂ) :
-    ‖(z • A).fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ))) := by
+    ‖(z • A).hilbertFredholmDet‖ ≤
+      Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ))) := by
   have hzA : (z • A).nuclearENorm < ∞ := by
     rw [nuclearENorm_smul]; exact ENNReal.mul_lt_top eNorm_lt_top hA
   refine (norm_fredholmDet_le_exp_tsum_log hzA).trans_eq ?_
   congr 1; refine tsum_congr fun n ↦ ?_
   rw [singularValue_smul, NNReal.coe_mul, coe_nnNorm]
 
-/-- **Logarithmic singular-value growth bound for `z ↦ ((-z) • A).fredholmDet`.** For every
-trace-class operator `A : H →L[ℂ] H` and `z : ℂ`,
-`‖((-z) • A).fredholmDet‖ ≤ Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ)))`. -/
+/-- **Logarithmic singular-value growth bound for `z ↦ ((-z) • A).hilbertFredholmDet`.** For every
+trace-class operator `A : H →L[ℂ] H` and `z : ℂ`, `‖((-z) • A).hilbertFredholmDet‖` is bounded by
+`Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ)))`. -/
 theorem norm_fredholmDet_neg_smul_le_exp_tsum_log {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     (z : ℂ) :
-    ‖((-z) • A).fredholmDet‖ ≤
+    ‖((-z) • A).hilbertFredholmDet‖ ≤
       Real.exp (∑' n : ℕ, Real.log (1 + ‖z‖ * (A.singularValue n : ℝ))) := by
   simpa only [norm_neg] using norm_fredholmDet_smul_le_exp_tsum_log hA (-z)
 
-/-- **Jacobi derivative for `z ↦ ((-z) • A).fredholmDet` at invertible points.** If `A` is
+/-- **Jacobi derivative for `z ↦ ((-z) • A).hilbertFredholmDet` at invertible points.** If `A` is
 trace-class and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + (-z₀) • A`, then
-`z ↦ ((-z) • A).fredholmDet` has derivative `-(((-z₀) • A).fredholmDet * tr(u.inv ∘L A))`
-at `z₀`. -/
+`z ↦ ((-z) • A).hilbertFredholmDet` has derivative
+`-(((-z₀) • A).hilbertFredholmDet * tr(u.inv ∘L A))` at `z₀`. -/
 theorem hasDerivAt_fredholmDet_neg_smul_of_isUnit {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {z₀ : ℂ} {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + (-z₀) • A) :
-    HasDerivAt (fun z : ℂ ↦ ((-z) • A).fredholmDet)
-      (-(((-z₀) • A).fredholmDet * (u.inv ∘L A).operatorTrace)) z₀ := by
+    HasDerivAt (fun z : ℂ ↦ ((-z) • A).hilbertFredholmDet)
+      (-(((-z₀) • A).hilbertFredholmDet * (u.inv ∘L A).operatorTrace)) z₀ := by
   have hd := hasDerivAt_fredholmDet_of_tendsto_nuclearENorm (A := fun z : ℂ ↦ (-z) • A)
     (A' := -A) (z₀ := z₀)
     (by rw [nuclearENorm_smul]; exact ENNReal.mul_lt_top eNorm_lt_top hA)
@@ -1168,13 +1170,13 @@ section CarlemanIntegralComplex
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- **Carleman's counting-function growth bound for `z ↦ ((-z) • A).fredholmDet`.** For a
+/-- **Carleman's counting-function growth bound for `z ↦ ((-z) • A).hilbertFredholmDet`.** For a
 trace-class operator `A : H →L[ℂ] H`, `0 < r`, and `‖z‖ ≤ r`,
-`‖((-z) • A).fredholmDet‖` is bounded by `exp` of the two-interval `recipSingularCount`
+`‖((-z) • A).hilbertFredholmDet‖` is bounded by `exp` of the two-interval `recipSingularCount`
 integral bound at radius `r`. -/
 theorem norm_fredholmDet_neg_smul_le_exp_integral {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {z : ℂ} {r : ℝ} (hr : 0 < r) (hz : ‖z‖ ≤ r) :
-    ‖((-z) • A).fredholmDet‖ ≤
+    ‖((-z) • A).hilbertFredholmDet‖ ≤
       Real.exp ((∫ t in Set.Ioc 0 r, (A.recipSingularCount t : ℝ) / t) +
         r * (∫ t in Set.Ioi r, (A.recipSingularCount t : ℝ) / t ^ 2)) := by
   refine (norm_fredholmDet_neg_smul_le_exp_tsum_log hA z).trans (Real.exp_le_exp.2 ?_)
@@ -1263,8 +1265,8 @@ private theorem infiniteRank_of_diagonal_nonzero (A : ℓ^2(ℕ, ℂ) →L[ℂ] 
 
 /-- **Trace-class diagonal witness on `ℓ²(ℕ, ℂ)` verifying Carleman's inequality and integral
 bound.** The diagonal operator `A eₙ = (n + 1)⁻² eₙ` has infinite rank, `A.nuclearENorm < ∞`,
-`1 + A` invertible, `A.fredholmDet ≠ 0`, and verifies both Carleman's resolvent inequality and
-Carleman's `recipSingularCount` integral bound at every radius `0 < r`. -/
+`1 + A` invertible, `A.hilbertFredholmDet ≠ 0`, and verifies both Carleman's resolvent inequality
+and Carleman's `recipSingularCount` integral bound at every radius `0 < r`. -/
 theorem exists_traceClass_diagonal_carleman_witness :
     ∃ (A : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ)) (u : (ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ))ˣ),
       (∀ n : ℕ, A (lp.single 2 n (1 : ℂ)) = ((n + 1 : ℂ) ^ 2)⁻¹ • lp.single 2 n (1 : ℂ)) ∧
@@ -1272,8 +1274,8 @@ theorem exists_traceClass_diagonal_carleman_witness :
       ¬ FiniteDimensional ℂ (LinearMap.range A.toLinearMap) ∧
       A.nuclearENorm < ∞ ∧
       (u : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ)) = 1 + A ∧
-      A.fredholmDet ≠ 0 ∧
-      ‖(u.inv : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ))‖ * ‖A.fredholmDet‖ ≤
+      A.hilbertFredholmDet ≠ 0 ∧
+      ‖(u.inv : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ))‖ * ‖A.hilbertFredholmDet‖ ≤
         Real.exp (∑' n : ℕ, Real.log (1 + (A.singularValue n : ℝ))) ∧
       (∀ r : ℝ, 0 < r →
         (∑' n : ℕ, Real.log (1 + r * (A.singularValue n : ℝ))) ≤
@@ -1299,7 +1301,7 @@ theorem exists_traceClass_diagonal_carleman_witness :
     rw [norm_inv, norm_pow, show (n : ℂ) + 1 = ((n + 1 : ℕ) : ℂ) by push_cast; rfl,
       Complex.norm_natCast]
   obtain ⟨hA_tc, _, hA_prod⟩ := fredholmDet_eq_tprod_of_hilbertBasis_diagonal b hc_sum hA_diag
-  have hdet_ne : A.fredholmDet ≠ 0 := by
+  have hdet_ne : A.hilbertFredholmDet ≠ 0 := by
     rw [hA_prod]
     refine tprod_one_add_ne_zero_of_summable (fun n h0 ↦ ?_) hc_sum
     have hre := congrArg Complex.re h0
@@ -1317,14 +1319,14 @@ theorem exists_traceClass_diagonal_carleman_witness :
 
 /-- **Non-trace-class totalization and Schatten-2 power witness on `ℓ²(ℕ, ℂ)`.** The harmonic
 diagonal operator `D eₙ = (n + 1)⁻¹ eₙ` is not trace-class (`D.nuclearENorm = ∞`), so
-`D.fredholmDet = 0` by totalization and `fun n ↦ Real.log (1 + (D.singularValue n : ℝ))` fails
-to be summable even though `1 + D` is invertible; yet `D.MemSchatten (1 + 1 : ℝ)` and hence
+`D.hilbertFredholmDet = 0` by totalization and `fun n ↦ Real.log (1 + (D.singularValue n : ℝ))`
+fails to be summable even though `1 + D` is invertible; yet `D.MemSchatten (1 + 1 : ℝ)` and hence
 `(D ^ 2).nuclearENorm < ∞`. -/
 theorem exists_nonTraceClass_schattenTwo_carleman_totalization_witness :
     ∃ (D : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ)) (u : (ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ))ˣ),
       (∀ n : ℕ, D (lp.single 2 n (1 : ℂ)) = (n + 1 : ℂ)⁻¹ • lp.single 2 n (1 : ℂ)) ∧
       D.nuclearENorm = ∞ ∧
-      D.fredholmDet = 0 ∧
+      D.hilbertFredholmDet = 0 ∧
       ¬ Summable (fun n : ℕ ↦ Real.log (1 + (D.singularValue n : ℝ))) ∧
       (u : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ)) = 1 + D ∧
       D.MemSchatten (1 + 1 : ℝ) ∧

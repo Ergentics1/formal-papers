@@ -172,7 +172,7 @@ section ReproducingKernel
 theorem reproducingKernel_zero :
     reproducingKernel 0 (mem_ball_self zero_lt_one) = monomial 2 0 := by
   ext z hz
-  simp [hz, bergmanKernel_def]
+  simp [hz, diskBergmanKernel_def]
 
 /-- **Reproducing property of the Bergman kernel (right version)**:
 `⟪f, reproducingKernel w hw⟫_ℂ = star (f w)` for every `f : DiskBergmanSpace 2` and
@@ -187,7 +187,7 @@ theorem inner_reproducingKernel_right {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1)
 theorem inner_reproducingKernel_reproducingKernel {w z : ℂ} (hw : w ∈ ball (0 : ℂ) 1)
     (hz : z ∈ ball (0 : ℂ) 1) :
     ⟪reproducingKernel w hw, reproducingKernel z hz⟫_ℂ = ((1 - star z * w) ^ 2)⁻¹ := by
-  rw [inner_reproducingKernel hw, reproducingKernel_apply_of_mem z hz hw, bergmanKernel_def,
+  rw [inner_reproducingKernel hw, reproducingKernel_apply_of_mem z hz hw, diskBergmanKernel_def,
     inv_pow]
 
 /-- Exact $A^2(\mathbb{D})$ norm of `reproducingKernel w hw`:
@@ -207,7 +207,7 @@ theorem norm_evalCLM_two (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
   · have hub := norm_evalCLM_le (p := 2) z hz
     rwa [div_self (by norm_num : (2 : ℝ) ≠ 0), Real.rpow_neg_one] at hub
   · have hev : ‖evalCLM 2 z hz (reproducingKernel z hz)‖ = ((1 - ‖z‖ ^ 2) ^ 2)⁻¹ := by
-      rw [evalCLM_apply, reproducingKernel_apply_of_mem z hz hz, bergmanKernel_def, inv_pow]
+      rw [evalCLM_apply, reproducingKernel_apply_of_mem z hz hz, diskBergmanKernel_def, inv_pow]
       have hmul : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
         rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
       rw [hmul, show (1 : ℂ) - ((‖z‖ ^ 2 : ℝ) : ℂ) = ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) by push_cast; rfl,
@@ -558,7 +558,7 @@ theorem kernel_restrictedBergman (z w : U) :
   have hw : (w : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball w.2
   have hz : (z : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball z.2
   rw [← RKHS.kerFun_apply, kerFun_restrictedBergman, restrictUnitary_apply,
-    reproducingKernel_apply_of_mem w.1 hw hz, bergmanKernel_def, inv_pow]
+    reproducingKernel_apply_of_mem w.1 hw hz, diskBergmanKernel_def, inv_pow]
 
 /-- Linear independence of the reproducing kernel sections
 `w ↦ RKHS.kerFun (RestrictedBergman U) w 1` in `RestrictedBergman U` for any nonempty open subset

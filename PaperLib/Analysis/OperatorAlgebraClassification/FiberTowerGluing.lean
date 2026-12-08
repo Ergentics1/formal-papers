@@ -15,9 +15,12 @@ import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 # Borel Gluing of Fiber Matrix-Unit Towers
 
 This module glues Borel families of fiber matrix units `matEntry (σ x) n r i j` via `fiberGluedOp`
-into operators `gluedMatUnit sk hF hσ hσ_mem n r i j` in `N`, proves their matrix-unit relations
-(`gluedMatUnit_star`, `gluedMatUnit_mul`, `sum_diag_gluedMatUnit`, `gluedMatUnit_incl`), and
-proves Condition (10) compression membership `compressOp_a0_mem_adjoin`.
+into bounded operators `gluedMatUnit sk hF hσ hσ_mem n r i j` on `H`. It proves basic algebraic
+and norm properties (`gluedMatUnit_star`, `norm_gluedMatUnit_le`, `gluedMatUnit_union_disjoint`),
+fiberwise matrix-unit multiplication (`fiberTowerMatOp_mul`), WOT approximation by skeleton
+operators (`gluedMatUnit_wot_approx`), membership in `N` (`gluedMatUnit_mem_N`), and compatibility
+with Cantor spectral projections (`cantorProj_mul_gluedMatUnit_self`,
+`cantorProj_mul_gluedMatUnit_disjoint`).
 -/
 
 @[expose] public section

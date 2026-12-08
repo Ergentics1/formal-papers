@@ -9,12 +9,15 @@ import Mathlib.Analysis.Normed.Group.Tannery
 # Jackson's Terminating, Rogers's Non-Terminating, and Confluent ${}_6\phi_5$ Summations
 
 This module develops Jackson's terminating very-well-poised ${}_6\phi_5$ summation, Rogers's
-non-terminating very-well-poised ${}_6\phi_5$ summation, and the unrestricted-ratio confluent
-very-well-poised ${}_5\phi_5$ summation over arbitrary and complete normed fields, including the
-pole-free $d = 1$ locus via the Kronecker-delta Bailey pair (`QCalculus.deltaBaileyAlpha`).
+genuine 3-parameter non-terminating very-well-poised ${}_6\phi_5$ summation with its 4-over-4
+infinite product evaluation, and the unrestricted-ratio confluent very-well-poised ${}_5\phi_5$
+summation over arbitrary and complete normed fields, including the pole-free $d = 1$ locus via
+`QCalculus.vwpFactor` and `QCalculus.deltaBaileyAlpha`.
 
 ## Main declarations
 
+* `QCalculus.vwpFactor`, `QCalculus.vwpFactor_def`, `QCalculus.vwpFactor_zero`,
+  `QCalculus.vwpFactor_succ`, `QCalculus.vwpFactor_eq_of_one_sub_ne_zero`.
 * `QCalculus.sum_jackson_6phi5_poleFree`, `QCalculus.sum_jackson_6phi5`.
 * `QCalculus.summable_norm_rogers_6phi5_poleFree`, `QCalculus.summable_rogers_6phi5_poleFree`,
   `QCalculus.tsum_rogers_6phi5_poleFree`, `QCalculus.summable_rogers_6phi5`,
@@ -69,6 +72,22 @@ private lemma sum_range_triangular_swap {M : Type*} [AddCommMonoid M]
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hk
         exact ⟨k - j, Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega)), by dsimp; omega⟩)
       (fun _ _ ↦ rfl)
+
+private lemma tendsto_qPochhammer_of_tendsto_zero {𝕜 : Type*} [NormedField 𝕜]
+    (q : 𝕜) (x : ℕ) {f : ℕ → 𝕜}
+    (hf : Filter.Tendsto f Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun N : ℕ ↦ qPochhammer (f N) q x) Filter.atTop (nhds 1) := by
+  induction x with
+  | zero => simp
+  | succ x ih =>
+    have hstep : Filter.Tendsto (fun N : ℕ ↦ 1 - f N * q ^ x) Filter.atTop (nhds 1) := by
+      simpa using tendsto_const_nhds.sub (hf.mul_const (q ^ x))
+    simpa [TauCeti.qPochhammer_succ] using ih.mul hstep
+
+private lemma qPochhammerInf_mul_pow_ne_zero {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {a q : 𝕜} (hq : ‖q‖ < 1) (ha : qPochhammerInf a q ≠ 0) (k : ℕ) :
+    qPochhammerInf (a * q ^ k) q ≠ 0 :=
+  right_ne_zero_of_mul (TauCeti.qPochhammerInf_eq_qPochhammer_mul hq a k ▸ ha)
 
 end PrivateHelpers
 
@@ -370,191 +389,781 @@ end JacksonTerminating
 
 /-! ### Rogers's non-terminating very-well-poised ${}_6\phi_5$ summation -/
 
+section VeryWellPoisedFactor
+
+variable {F : Type*} [Field F]
+
+/-- Pole-free very-well-poised leading factor
+$\gamma_n(d; q) = \frac{(1 - d q^{2n})(d q; q)_{n - 1}}{(q; q)_n}$ for $n \ge 1$ and $1$ for
+$n = 0$, matching $\frac{1 - d q^{2n}}{1 - d} \frac{(d; q)_n}{(q; q)_n}$ whenever $1 - d \ne 0$
+while remaining well-defined at $d = 1$. -/
+def vwpFactor (d q : F) (n : ℕ) : F :=
+  if n = 0 then 1 else
+    (1 - d * q ^ (2 * n)) * qPochhammer (d * q) q (n - 1) / qPochhammer q q n
+
+/-- Defining formula for `QCalculus.vwpFactor`. -/
+theorem vwpFactor_def (d q : F) (n : ℕ) :
+    vwpFactor d q n = if n = 0 then 1 else
+      (1 - d * q ^ (2 * n)) * qPochhammer (d * q) q (n - 1) / qPochhammer q q n := rfl
+
+@[simp, grind =] theorem vwpFactor_zero (d q : F) : vwpFactor d q 0 = 1 := rfl
+
+@[simp, grind =] theorem vwpFactor_succ (d q : F) (n : ℕ) :
+    vwpFactor d q (n + 1) =
+      (1 - d * q ^ (2 * (n + 1))) * qPochhammer (d * q) q n / qPochhammer q q (n + 1) := rfl
+
+/-- Standard very-well-poised form of `QCalculus.vwpFactor` when `1 - d ≠ 0`. -/
+theorem vwpFactor_eq_of_one_sub_ne_zero {d q : F} (hd : 1 - d ≠ 0) (n : ℕ) :
+    vwpFactor d q n =
+      ((1 - d * q ^ (2 * n)) / (1 - d)) * (qPochhammer d q n / qPochhammer q q n) := by
+  cases n with
+  | zero => simp [div_self hd]
+  | succ r =>
+    rw [vwpFactor_succ, TauCeti.qPochhammer_succ_left d q r]; field_simp [hd]
+
+private def rogersTerm (d ρ₁ ρ₂ ρ₃ q : F) (n : ℕ) : F :=
+  vwpFactor d q n *
+    (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+      (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+        qPochhammer (d * q / ρ₃) q n)) *
+    (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n
+
+private def rogersTail (d ρ₁ ρ₂ ρ₃ q : F) (n : ℕ) : F :=
+  (qPochhammer (d * q) q n * qPochhammer (ρ₁ * q) q n *
+      qPochhammer ρ₂ q (n + 1) * qPochhammer ρ₃ q (n + 1) /
+    (qPochhammer q q n * qPochhammer (d * q / ρ₁) q n *
+      qPochhammer (d * q / ρ₂) q (n + 1) * qPochhammer (d * q / ρ₃) q (n + 1))) *
+    (d * q / (ρ₂ * ρ₃)) * (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n
+
+private lemma rogersTerm_cycle (d ρ₁ ρ₂ ρ₃ q : F) (n : ℕ) :
+    rogersTerm d ρ₁ ρ₂ ρ₃ q n = rogersTerm d ρ₂ ρ₃ ρ₁ q n := by
+  simp only [rogersTerm, show ρ₁ * ρ₂ * ρ₃ = ρ₂ * ρ₃ * ρ₁ by ring]
+  ring
+
+private lemma rogers_telescoping_poly {d ρ₁ ρ₂ ρ₃ q u : F}
+    (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0) :
+    (1 - d * q ^ 2 * u ^ 2) * (1 - ρ₁) * (1 - d * q ^ 2 * u / ρ₂) *
+        (1 - d * q ^ 2 * u / ρ₃) * (d * q / (ρ₁ * ρ₂ * ρ₃)) -
+      (1 - d * q ^ 3 * u ^ 2) * (1 - d * q * u) * (1 - ρ₁ * q * u) *
+        (1 - d * q / (ρ₂ * ρ₃)) * (d * q / (ρ₁ * ρ₂ * ρ₃)) =
+    (1 - d * q * u) * (1 - ρ₁ * q * u) * (1 - ρ₂ * q * u) * (1 - ρ₃ * q * u) *
+        (d * q / (ρ₂ * ρ₃)) * (d * q / (ρ₁ * ρ₂ * ρ₃)) -
+      (1 - q * u) * (1 - d * q * u / ρ₁) * (1 - d * q ^ 2 * u / ρ₂) *
+        (1 - d * q ^ 2 * u / ρ₃) * (d * q / (ρ₂ * ρ₃)) := by
+  field_simp [hρ₁, hρ₂, hρ₃]; ring
+
+private lemma rogersTerm_shift_zero {d ρ₁ ρ₂ ρ₃ q : F}
+    (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (h12 : 1 - d * q / ρ₂ ≠ 0) (h13 : 1 - d * q / ρ₃ ≠ 0) :
+    rogersTerm d ρ₁ ρ₂ ρ₃ q 0 -
+      ((1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))) *
+        rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q 0 =
+      rogersTail d ρ₁ ρ₂ ρ₃ q 0 := by
+  simp only [rogersTerm, rogersTail, vwpFactor_zero, zero_add, TauCeti.qPochhammer_zero,
+    TauCeti.qPochhammer_one, pow_zero, mul_one, one_mul, div_one]
+  refine mul_right_cancel₀ (mul_ne_zero h12 h13) ?_
+  rw [sub_mul, one_mul, div_mul_cancel₀ _ (mul_ne_zero h12 h13), mul_right_comm,
+    div_mul_cancel₀ _ (mul_ne_zero h12 h13)]
+  field_simp [hρ₂, hρ₃]; ring
+
+private lemma rogersTerm_shift_succ {d ρ₁ ρ₂ ρ₃ q : F} {k : ℕ}
+    (hq : q ≠ 0) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hqk : qPochhammer q q (k + 1) ≠ 0)
+    (hdρ₁ : qPochhammer (d * q / ρ₁) q (k + 1) ≠ 0)
+    (hdρ₂ : qPochhammer (d * q / ρ₂) q (k + 2) ≠ 0)
+    (hdρ₃ : qPochhammer (d * q / ρ₃) q (k + 2) ≠ 0) :
+    rogersTerm d ρ₁ ρ₂ ρ₃ q (k + 1) -
+      ((1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))) *
+        rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q (k + 1) =
+      rogersTail d ρ₁ ρ₂ ρ₃ q (k + 1) - rogersTail d ρ₁ ρ₂ ρ₃ q k := by
+  have hqk_eq : qPochhammer q q (k + 1) = qPochhammer q q k * (1 - q * q ^ k) :=
+    TauCeti.qPochhammer_succ q q k
+  have hd1_eq : qPochhammer (d * q / ρ₁) q (k + 1) =
+      qPochhammer (d * q / ρ₁) q k * (1 - d * q * q ^ k / ρ₁) := by
+    rw [TauCeti.qPochhammer_succ, div_mul_eq_mul_div]
+  have hd2_succ : qPochhammer (d * q / ρ₂) q (k + 2) =
+      qPochhammer (d * q / ρ₂) q (k + 1) * (1 - d * q ^ 2 * q ^ k / ρ₂) := by
+    rw [TauCeti.qPochhammer_succ, pow_succ' q k,
+      show d * q / ρ₂ * (q * q ^ k) = d * q ^ 2 * q ^ k / ρ₂ by ring]
+  have hd3_succ : qPochhammer (d * q / ρ₃) q (k + 2) =
+      qPochhammer (d * q / ρ₃) q (k + 1) * (1 - d * q ^ 2 * q ^ k / ρ₃) := by
+    rw [TauCeti.qPochhammer_succ, pow_succ' q k,
+      show d * q / ρ₃ * (q * q ^ k) = d * q ^ 2 * q ^ k / ρ₃ by ring]
+  have hd2_left : qPochhammer (d * q / ρ₂) q (k + 2) =
+      (1 - d * q / ρ₂) * qPochhammer (d * q * q / ρ₂) q (k + 1) := by
+    rw [TauCeti.qPochhammer_succ_left, div_mul_eq_mul_div]
+  have hd3_left : qPochhammer (d * q / ρ₃) q (k + 2) =
+      (1 - d * q / ρ₃) * qPochhammer (d * q * q / ρ₃) q (k + 1) := by
+    rw [TauCeti.qPochhammer_succ_left, div_mul_eq_mul_div]
+  have h1q := right_ne_zero_of_mul (hqk_eq ▸ hqk)
+  have h1d1 := right_ne_zero_of_mul (hd1_eq ▸ hdρ₁)
+  have h1d2 := right_ne_zero_of_mul (hd2_succ ▸ hdρ₂)
+  have h1d3 := right_ne_zero_of_mul (hd3_succ ▸ hdρ₃)
+  have hq_k := left_ne_zero_of_mul (hqk_eq ▸ hqk)
+  have hd1_k := left_ne_zero_of_mul (hd1_eq ▸ hdρ₁)
+  have hd2_k1 := left_ne_zero_of_mul (hd2_succ ▸ hdρ₂)
+  have hd3_k1 := left_ne_zero_of_mul (hd3_succ ▸ hdρ₃)
+  have hd2_0 := left_ne_zero_of_mul (hd2_left ▸ hdρ₂)
+  have hd2_sh := right_ne_zero_of_mul (hd2_left ▸ hdρ₂)
+  have hd3_0 := left_ne_zero_of_mul (hd3_left ▸ hdρ₃)
+  have hd3_sh := right_ne_zero_of_mul (hd3_left ▸ hdρ₃)
+  have hz_eq : d * q * q / (ρ₁ * q * ρ₂ * ρ₃) = d * q / (ρ₁ * ρ₂ * ρ₃) := by
+    field_simp [hq, hρ₁, hρ₂, hρ₃]
+  have hd1_sh : d * q * q / (ρ₁ * q) = d * q / ρ₁ := by field_simp [hq, hρ₁]
+  have hdq_shift : (1 - d * q) * qPochhammer (d * q * q) q k =
+      qPochhammer (d * q) q k * (1 - d * q * q ^ k) := by
+    rw [← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ]
+  have hpow2 : q ^ (2 * (k + 1)) = q ^ 2 * (q ^ k) ^ 2 := by
+    rw [mul_add, pow_add, mul_comm 2 k, pow_mul]; ring
+  set Pnum : F := qPochhammer (d * q) q k * qPochhammer (ρ₁ * q) q k *
+    qPochhammer ρ₂ q (k + 1) * qPochhammer ρ₃ q (k + 1) * (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ k
+  set Pden : F := qPochhammer q q k * qPochhammer (d * q / ρ₁) q k *
+    qPochhammer (d * q / ρ₂) q (k + 1) * qPochhammer (d * q / ρ₃) q (k + 1)
+  have hPden : Pden ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero hq_k hd1_k) hd2_k1) hd3_k1
+  set P : F := Pnum / Pden
+  set D : F := (1 - q * q ^ k) * (1 - d * q * q ^ k / ρ₁) *
+    (1 - d * q ^ 2 * q ^ k / ρ₂) * (1 - d * q ^ 2 * q ^ k / ρ₃)
+  have hD : D ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero h1q h1d1) h1d2) h1d3
+  have hPD : Pden * D ≠ 0 := mul_ne_zero hPden hD
+  have hPD_mul : ∀ X : F, P / D * X = Pnum * X / (Pden * D) := fun X ↦ by
+    dsimp only [P]; rw [div_div, div_mul_eq_mul_div]
+  have hT1 : rogersTerm d ρ₁ ρ₂ ρ₃ q (k + 1) =
+      P / D * ((1 - d * q ^ 2 * (q ^ k) ^ 2) * (1 - ρ₁) *
+        (1 - d * q ^ 2 * q ^ k / ρ₂) * (1 - d * q ^ 2 * q ^ k / ρ₃) *
+        (d * q / (ρ₁ * ρ₂ * ρ₃))) := by
+    rw [hPD_mul]; simp only [rogersTerm, vwpFactor_succ]
+    rw [hpow2, TauCeti.qPochhammer_succ_left ρ₁ q k, hqk_eq, hd1_eq,
+      pow_succ (d * q / (ρ₁ * ρ₂ * ρ₃)) k, div_mul_div_comm, div_mul_eq_mul_div]
+    rw [div_eq_div_iff (mul_ne_zero (mul_ne_zero hq_k h1q)
+      (mul_ne_zero (mul_ne_zero (mul_ne_zero hd1_k h1d1) hd2_k1) hd3_k1)) hPD]
+    dsimp only [Pnum, Pden, D]; ring
+  have hT2 : ((1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))) *
+        rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q (k + 1) =
+      P / D * ((1 - d * q ^ 3 * (q ^ k) ^ 2) * (1 - d * q * q ^ k) *
+        (1 - ρ₁ * q * q ^ k) * (1 - d * q / (ρ₂ * ρ₃)) * (d * q / (ρ₁ * ρ₂ * ρ₃))) := by
+    rw [hPD_mul]; simp only [rogersTerm, vwpFactor_succ]
+    rw [hz_eq, hd1_sh, hpow2, hqk_eq, hd1_eq, pow_succ (d * q / (ρ₁ * ρ₂ * ρ₃)) k,
+      TauCeti.qPochhammer_succ (ρ₁ * q) q k,
+      show 1 - d * q * (q ^ 2 * (q ^ k) ^ 2) = 1 - d * q ^ 3 * (q ^ k) ^ 2 by ring,
+      div_mul_div_comm, div_mul_eq_mul_div, div_mul_eq_mul_div, ← mul_div_assoc, div_div,
+      mul_comm _ ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))]
+    have h2eq : (1 - d * q / ρ₂) * qPochhammer (d * q * q / ρ₂) q (k + 1) =
+        qPochhammer (d * q / ρ₂) q (k + 1) * (1 - d * q ^ 2 * q ^ k / ρ₂) :=
+      hd2_left.symm.trans hd2_succ
+    have h3eq : (1 - d * q / ρ₃) * qPochhammer (d * q * q / ρ₃) q (k + 1) =
+        qPochhammer (d * q / ρ₃) q (k + 1) * (1 - d * q ^ 2 * q ^ k / ρ₃) :=
+      hd3_left.symm.trans hd3_succ
+    rw [div_eq_div_iff (mul_ne_zero (mul_ne_zero hd2_0 hd3_0)
+      (mul_ne_zero (mul_ne_zero hq_k h1q)
+        (mul_ne_zero (mul_ne_zero (mul_ne_zero hd1_k h1d1) hd2_sh) hd3_sh))) hPD]
+    have hL : (1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) *
+        ((1 - d * q ^ 3 * (q ^ k) ^ 2) * qPochhammer (d * q * q) q k *
+          (qPochhammer (ρ₁ * q) q k * (1 - ρ₁ * q * q ^ k) * qPochhammer ρ₂ q (k + 1) *
+            qPochhammer ρ₃ q (k + 1)) *
+          ((d * q / (ρ₁ * ρ₂ * ρ₃)) ^ k * (d * q / (ρ₁ * ρ₂ * ρ₃)))) * (Pden * D) =
+        ((1 - d * q) * qPochhammer (d * q * q) q k) * (1 - d * q / (ρ₂ * ρ₃)) *
+          (1 - d * q ^ 3 * (q ^ k) ^ 2) * qPochhammer (ρ₁ * q) q k * (1 - ρ₁ * q * q ^ k) *
+          qPochhammer ρ₂ q (k + 1) * qPochhammer ρ₃ q (k + 1) *
+          (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ k * (d * q / (ρ₁ * ρ₂ * ρ₃)) * (Pden * D) := by ring
+    have hR : (1 - d * q / ρ₂) * (1 - d * q / ρ₃) *
+        (qPochhammer q q k * (1 - q * q ^ k) *
+          (qPochhammer (d * q / ρ₁) q k * (1 - d * q * q ^ k / ρ₁) *
+            qPochhammer (d * q * q / ρ₂) q (k + 1) *
+            qPochhammer (d * q * q / ρ₃) q (k + 1))) =
+        ((1 - d * q / ρ₂) * qPochhammer (d * q * q / ρ₂) q (k + 1)) *
+          ((1 - d * q / ρ₃) * qPochhammer (d * q * q / ρ₃) q (k + 1)) *
+          qPochhammer q q k * (1 - q * q ^ k) *
+          qPochhammer (d * q / ρ₁) q k * (1 - d * q * q ^ k / ρ₁) := by ring
+    rw [hL, hdq_shift, hR, h2eq, h3eq]; dsimp only [Pnum, Pden, D]; ring
+  have hD1 : rogersTail d ρ₁ ρ₂ ρ₃ q (k + 1) =
+      P / D * ((1 - d * q * q ^ k) * (1 - ρ₁ * q * q ^ k) * (1 - ρ₂ * q * q ^ k) *
+        (1 - ρ₃ * q * q ^ k) * (d * q / (ρ₂ * ρ₃)) * (d * q / (ρ₁ * ρ₂ * ρ₃))) := by
+    rw [hPD_mul]; simp only [rogersTail]
+    rw [TauCeti.qPochhammer_succ (d * q) q k, TauCeti.qPochhammer_succ (ρ₁ * q) q k,
+      TauCeti.qPochhammer_succ ρ₂ q (k + 1), TauCeti.qPochhammer_succ ρ₃ q (k + 1),
+      hqk_eq, hd1_eq, hd2_succ, hd3_succ, pow_succ (d * q / (ρ₁ * ρ₂ * ρ₃)) k, pow_succ' q k,
+      div_mul_eq_mul_div, div_mul_eq_mul_div]
+    rw [div_eq_div_iff (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hq_k h1q)
+      (mul_ne_zero hd1_k h1d1)) (mul_ne_zero hd2_k1 h1d2)) (mul_ne_zero hd3_k1 h1d3)) hPD]
+    dsimp only [Pnum, Pden, D]; ring
+  have hD0 : rogersTail d ρ₁ ρ₂ ρ₃ q k =
+      P / D * ((1 - q * q ^ k) * (1 - d * q * q ^ k / ρ₁) *
+        (1 - d * q ^ 2 * q ^ k / ρ₂) * (1 - d * q ^ 2 * q ^ k / ρ₃) * (d * q / (ρ₂ * ρ₃))) := by
+    rw [show rogersTail d ρ₁ ρ₂ ρ₃ q k = P * (d * q / (ρ₂ * ρ₃)) by
+        simp only [rogersTail, P, Pnum, Pden]; ring,
+      show (1 - q * q ^ k) * (1 - d * q * q ^ k / ρ₁) * (1 - d * q ^ 2 * q ^ k / ρ₂) *
+        (1 - d * q ^ 2 * q ^ k / ρ₃) = D from rfl, ← mul_assoc, div_mul_cancel₀ _ hD]
+  rw [hT1, hT2, hD1, hD0, ← mul_sub, ← mul_sub, rogers_telescoping_poly hρ₁ hρ₂ hρ₃]
+
+private lemma sum_rogersTerm_shift {d ρ₁ ρ₂ ρ₃ q : F}
+    (hq : q ≠ 0) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hq_ne : ∀ m : ℕ, qPochhammer q q m ≠ 0)
+    (hdρ₁ : ∀ m : ℕ, qPochhammer (d * q / ρ₁) q m ≠ 0)
+    (hdρ₂ : ∀ m : ℕ, qPochhammer (d * q / ρ₂) q m ≠ 0)
+    (hdρ₃ : ∀ m : ℕ, qPochhammer (d * q / ρ₃) q m ≠ 0) (N : ℕ) :
+    (∑ n ∈ Finset.range (N + 1), rogersTerm d ρ₁ ρ₂ ρ₃ q n) -
+      ((1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))) *
+        (∑ n ∈ Finset.range (N + 1), rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n) =
+      rogersTail d ρ₁ ρ₂ ρ₃ q N := by
+  induction N with
+  | zero =>
+    have h12 : 1 - d * q / ρ₂ ≠ 0 := by simpa using hdρ₂ 1
+    have h13 : 1 - d * q / ρ₃ ≠ 0 := by simpa using hdρ₃ 1
+    simpa only [zero_add, Finset.range_one, Finset.sum_singleton] using
+      rogersTerm_shift_zero hρ₂ hρ₃ h12 h13
+  | succ k ih =>
+    rw [Finset.sum_range_succ (rogersTerm d ρ₁ ρ₂ ρ₃ q),
+      Finset.sum_range_succ (rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q), mul_add]
+    have hstep := rogersTerm_shift_succ hq hρ₁ hρ₂ hρ₃ (hq_ne (k + 1)) (hdρ₁ (k + 1))
+      (hdρ₂ (k + 2)) (hdρ₃ (k + 2))
+    linear_combination ih + hstep
+
+end VeryWellPoisedFactor
+
 section RogersNonTerminating
 
 variable {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
 
-private lemma summable_deltaBaileyAlpha_mul_pow {d q w : 𝕜} (hq : ‖q‖ < 1) (hw : ‖w‖ < 1) :
-    Summable fun r : ℕ ↦ ‖deltaBaileyAlpha d q r‖ * ‖w‖ ^ r := by
+private lemma norm_vwpFactor_le {d q : 𝕜} {D : ℝ} (hq : ‖q‖ < 1) (hd : ‖d‖ ≤ D) (n : ℕ) :
+    ‖vwpFactor d q n‖ ≤
+      max 1 ((1 + D) * Real.exp (D * ‖q‖ / (1 - ‖q‖)) *
+        ((1 + ‖q‖) * Real.exp (‖q‖ / (1 - ‖q‖)) / ‖qPochhammerInf q q‖)) := by
   have hq_inf := TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hq
   let B_q : ℝ := (1 + ‖q‖) * Real.exp (‖q‖ / (1 - ‖q‖)) / ‖qPochhammerInf q q‖
-  let C : ℝ := max 1 ((1 + ‖d‖) * Real.exp (‖d * q‖ / (1 - ‖q‖)) * B_q)
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun r ↦ ?_)
-    ((summable_geometric_of_lt_one (norm_nonneg w) hw).mul_left C)
-  refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg (norm_nonneg w) r)
-  cases r with
-  | zero => simp [C]
+  cases n with
+  | zero => simp
   | succ r =>
     refine le_trans ?_ (le_max_right 1 _)
-    rw [deltaBaileyAlpha_succ, div_eq_mul_inv, norm_mul, norm_mul, norm_mul, norm_mul,
-      norm_pow (-1 : 𝕜), norm_neg, norm_one, one_pow, one_mul, norm_pow]
-    have h1 : ‖q‖ ^ ((r + 1) * r / 2) ≤ 1 := pow_le_one₀ (norm_nonneg q) hq.le
-    have h2 : ‖1 - d * q ^ (2 * (r + 1))‖ ≤ 1 + ‖d‖ :=
+    rw [vwpFactor_succ, div_eq_mul_inv, norm_mul, norm_mul]
+    have hD_nn : 0 ≤ D := (norm_nonneg d).trans hd
+    have h1 : ‖1 - d * q ^ (2 * (r + 1))‖ ≤ 1 + D :=
       (norm_sub_le (1 : 𝕜) _).trans (by
         have hqp : ‖q‖ ^ (2 * (r + 1)) ≤ 1 := pow_le_one₀ (norm_nonneg q) hq.le
-        rw [norm_one, norm_mul, norm_pow]; linarith [mul_le_of_le_one_right (norm_nonneg d) hqp])
-    have h3 := norm_qPochhammer_le_exp (d * q) hq r
-    have h4 := norm_inv_qPochhammer_le hq hq_inf (r + 1)
+        rw [norm_one, norm_mul, norm_pow]
+        linarith [mul_le_of_le_one_right (norm_nonneg d) hqp])
+    have h2 : ‖qPochhammer (d * q) q r‖ ≤ Real.exp (D * ‖q‖ / (1 - ‖q‖)) := by
+      refine (norm_qPochhammer_le_exp (d * q) hq r).trans (Real.exp_le_exp.mpr ?_)
+      rw [norm_mul]
+      exact div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_right hd (norm_nonneg q)) (sub_nonneg.mpr hq.le)
+    have h3 := norm_inv_qPochhammer_le hq hq_inf (r + 1)
     have hBq_nn : 0 ≤ B_q := by dsimp [B_q]; positivity
-    calc _ ≤ 1 * (1 + ‖d‖) * Real.exp (‖d * q‖ / (1 - ‖q‖)) * B_q := by gcongr
-      _ = _ := by ring
+    gcongr
 
-/-- Absolute summability of Rogers's pole-free non-terminating ${}_6\phi_5$ series. -/
-theorem summable_norm_rogers_6phi5_poleFree {d ρ₁ ρ₂ q : 𝕜}
-    (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂)‖ < 1)
+/-- Absolute summability of Rogers's pole-free 3-parameter non-terminating ${}_6\phi_5$ series. -/
+theorem summable_norm_rogers_6phi5_poleFree {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
     (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
-    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0) :
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
     Summable fun n : ℕ ↦
-      ‖deltaBaileyAlpha d q n *
-          (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-            (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-          (d * q / (ρ₁ * ρ₂)) ^ n‖ := by
+      ‖vwpFactor d q n *
+          (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+            (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+              qPochhammer (d * q / ρ₃) q n)) *
+          (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n‖ := by
+  let B_q : ℝ := (1 + ‖q‖) * Real.exp (‖q‖ / (1 - ‖q‖)) / ‖qPochhammerInf q q‖
+  let C : ℝ := max 1 ((1 + ‖d‖) * Real.exp (‖d‖ * ‖q‖ / (1 - ‖q‖)) * B_q)
   let B₁ : ℝ := (1 + ‖d * q / ρ₁‖) * Real.exp (‖d * q / ρ₁‖ / (1 - ‖q‖)) /
     ‖qPochhammerInf (d * q / ρ₁) q‖
   let B₂ : ℝ := (1 + ‖d * q / ρ₂‖) * Real.exp (‖d * q / ρ₂‖ / (1 - ‖q‖)) /
     ‖qPochhammerInf (d * q / ρ₂) q‖
-  let K : ℝ := Real.exp (‖ρ₁‖ / (1 - ‖q‖)) * Real.exp (‖ρ₂‖ / (1 - ‖q‖)) * B₁ * B₂
+  let B₃ : ℝ := (1 + ‖d * q / ρ₃‖) * Real.exp (‖d * q / ρ₃‖ / (1 - ‖q‖)) /
+    ‖qPochhammerInf (d * q / ρ₃) q‖
+  let K : ℝ := C * Real.exp (‖ρ₁‖ / (1 - ‖q‖)) * Real.exp (‖ρ₂‖ / (1 - ‖q‖)) *
+    Real.exp (‖ρ₃‖ / (1 - ‖q‖)) * B₁ * B₂ * B₃
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    ((summable_deltaBaileyAlpha_mul_pow (d := d) hq hx).mul_left K)
-  rw [div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+    ((summable_geometric_of_lt_one (norm_nonneg _) hx).mul_left K)
+  rw [div_eq_mul_inv, mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
+    norm_mul, norm_mul, norm_pow]
+  have h0 : ‖vwpFactor d q n‖ ≤ C := norm_vwpFactor_le hq le_rfl n
   have h1 := norm_qPochhammer_le_exp ρ₁ hq n
   have h2 := norm_qPochhammer_le_exp ρ₂ hq n
-  have h3 := norm_inv_qPochhammer_le hq hdρ₁ n
-  have h4 := norm_inv_qPochhammer_le hq hdρ₂ n
+  have h3 := norm_qPochhammer_le_exp ρ₃ hq n
+  have h4 := norm_inv_qPochhammer_le hq hdρ₁ n
+  have h5 := norm_inv_qPochhammer_le hq hdρ₂ n
+  have h6 := norm_inv_qPochhammer_le hq hdρ₃ n
+  have hC_nn : 0 ≤ C := le_trans zero_le_one (le_max_left 1 _)
   have hB₁_nn : 0 ≤ B₁ := by dsimp [B₁]; positivity
   have hB₂_nn : 0 ≤ B₂ := by dsimp [B₂]; positivity
-  calc _ = (‖qPochhammer ρ₁ q n‖ * ‖qPochhammer ρ₂ q n‖ *
-          ‖(qPochhammer (d * q / ρ₁) q n)⁻¹‖ * ‖(qPochhammer (d * q / ρ₂) q n)⁻¹‖) *
-          (‖deltaBaileyAlpha d q n‖ * ‖d * q / (ρ₁ * ρ₂)‖ ^ n) := by ring
-    _ ≤ K * (‖deltaBaileyAlpha d q n‖ * ‖d * q / (ρ₁ * ρ₂)‖ ^ n) := by dsimp [K]; gcongr
+  have hB₃_nn : 0 ≤ B₃ := by dsimp [B₃]; positivity
+  calc _ = (‖vwpFactor d q n‖ * ‖qPochhammer ρ₁ q n‖ * ‖qPochhammer ρ₂ q n‖ *
+          ‖qPochhammer ρ₃ q n‖ * ‖(qPochhammer (d * q / ρ₁) q n)⁻¹‖ *
+          ‖(qPochhammer (d * q / ρ₂) q n)⁻¹‖ * ‖(qPochhammer (d * q / ρ₃) q n)⁻¹‖) *
+          ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by ring
+    _ ≤ K * ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by dsimp [K]; gcongr
 
-/-- Summability of Rogers's pole-free non-terminating ${}_6\phi_5$ series. -/
-theorem summable_rogers_6phi5_poleFree {d ρ₁ ρ₂ q : 𝕜}
-    (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂)‖ < 1)
+/-- Summability of Rogers's pole-free 3-parameter non-terminating ${}_6\phi_5$ series. -/
+theorem summable_rogers_6phi5_poleFree {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
     (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
-    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0) :
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
     Summable fun n : ℕ ↦
-      deltaBaileyAlpha d q n *
-        (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-          (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-        (d * q / (ρ₁ * ρ₂)) ^ n :=
-  (summable_norm_rogers_6phi5_poleFree hq hx hdρ₁ hdρ₂).of_norm
+      vwpFactor d q n *
+        (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+          (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+            qPochhammer (d * q / ρ₃) q n)) *
+        (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n :=
+  (summable_norm_rogers_6phi5_poleFree hq hx hdρ₁ hdρ₂ hdρ₃).of_norm
 
-/-- **Pole-free Rogers's non-terminating ${}_6\phi_5$ summation** over any complete normed field
-`𝕜`: valid even at $d = 1$ via `QCalculus.tsum_bailey_lemma` specialized to
-`QCalculus.isBaileyPair_delta`. -/
-theorem tsum_rogers_6phi5_poleFree {d ρ₁ ρ₂ q : 𝕜}
-    (hq : ‖q‖ < 1) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0)
-    (hx : ‖d * q / (ρ₁ * ρ₂)‖ < 1)
-    (hdq : qPochhammerInf (d * q) q ≠ 0)
+private lemma tendsto_rogersTail_zero {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
     (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
-    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0) :
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
+    Filter.Tendsto (rogersTail d ρ₁ ρ₂ ρ₃ q) Filter.atTop (nhds 0) := by
+  have hq_inf := TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hq
+  let B_q : ℝ := (1 + ‖q‖) * Real.exp (‖q‖ / (1 - ‖q‖)) / ‖qPochhammerInf q q‖
+  let B₁ : ℝ := (1 + ‖d * q / ρ₁‖) * Real.exp (‖d * q / ρ₁‖ / (1 - ‖q‖)) /
+    ‖qPochhammerInf (d * q / ρ₁) q‖
+  let B₂ : ℝ := (1 + ‖d * q / ρ₂‖) * Real.exp (‖d * q / ρ₂‖ / (1 - ‖q‖)) /
+    ‖qPochhammerInf (d * q / ρ₂) q‖
+  let B₃ : ℝ := (1 + ‖d * q / ρ₃‖) * Real.exp (‖d * q / ρ₃‖ / (1 - ‖q‖)) /
+    ‖qPochhammerInf (d * q / ρ₃) q‖
+  let K : ℝ := Real.exp (‖d * q‖ / (1 - ‖q‖)) * Real.exp (‖ρ₁ * q‖ / (1 - ‖q‖)) *
+    Real.exp (‖ρ₂‖ / (1 - ‖q‖)) * Real.exp (‖ρ₃‖ / (1 - ‖q‖)) *
+    B_q * B₁ * B₂ * B₃ * ‖d * q / (ρ₂ * ρ₃)‖
+  refine tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero (g := fun n : ℕ ↦
+    K * ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n) (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) ?_)
+  · dsimp only [rogersTail]
+    rw [div_eq_mul_inv, mul_inv, mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul,
+      norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+    have h0 := norm_qPochhammer_le_exp (d * q) hq n
+    have h1 := norm_qPochhammer_le_exp (ρ₁ * q) hq n
+    have h2 := norm_qPochhammer_le_exp ρ₂ hq (n + 1)
+    have h3 := norm_qPochhammer_le_exp ρ₃ hq (n + 1)
+    have h4 := norm_inv_qPochhammer_le hq hq_inf n
+    have h5 := norm_inv_qPochhammer_le hq hdρ₁ n
+    have h6 := norm_inv_qPochhammer_le hq hdρ₂ (n + 1)
+    have h7 := norm_inv_qPochhammer_le hq hdρ₃ (n + 1)
+    have hBq_nn : 0 ≤ B_q := by dsimp [B_q]; positivity
+    have hB₁_nn : 0 ≤ B₁ := by dsimp [B₁]; positivity
+    have hB₂_nn : 0 ≤ B₂ := by dsimp [B₂]; positivity
+    have hB₃_nn : 0 ≤ B₃ := by dsimp [B₃]; positivity
+    calc _ = (‖qPochhammer (d * q) q n‖ * ‖qPochhammer (ρ₁ * q) q n‖ *
+            ‖qPochhammer ρ₂ q (n + 1)‖ * ‖qPochhammer ρ₃ q (n + 1)‖ *
+            ‖(qPochhammer q q n)⁻¹‖ * ‖(qPochhammer (d * q / ρ₁) q n)⁻¹‖ *
+            ‖(qPochhammer (d * q / ρ₂) q (n + 1))⁻¹‖ *
+            ‖(qPochhammer (d * q / ρ₃) q (n + 1))⁻¹‖ * ‖d * q / (ρ₂ * ρ₃)‖) *
+            ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by ring
+      _ ≤ K * ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by dsimp [K]; gcongr
+  · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hx).const_mul K
+
+private lemma tsum_rogersTerm_shift_one {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hq0 : q ≠ 0) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
+    (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
+    (∑' n : ℕ, rogersTerm d ρ₁ ρ₂ ρ₃ q n) =
+      ((1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))) *
+        ∑' n : ℕ, rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n := by
+  have hz_eq : d * q * q / (ρ₁ * q * ρ₂ * ρ₃) = d * q / (ρ₁ * ρ₂ * ρ₃) := by
+    field_simp [hq0, hρ₁, hρ₂, hρ₃]
+  have hd1_sh : d * q * q / (ρ₁ * q) = d * q / ρ₁ := by field_simp [hq0, hρ₁]
+  have hd2_sh : qPochhammerInf (d * q * q / ρ₂) q ≠ 0 := by
+    rw [show d * q * q / ρ₂ = d * q / ρ₂ * q ^ 1 by ring]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₂ 1
+  have hd3_sh : qPochhammerInf (d * q * q / ρ₃) q ≠ 0 := by
+    rw [show d * q * q / ρ₃ = d * q / ρ₃ * q ^ 1 by ring]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₃ 1
+  have hsum1 : Summable (rogersTerm d ρ₁ ρ₂ ρ₃ q) :=
+    summable_rogers_6phi5_poleFree hq hx hdρ₁ hdρ₂ hdρ₃
+  have hsum2 : Summable (rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q) :=
+    summable_rogers_6phi5_poleFree hq (hz_eq.symm ▸ hx) (hd1_sh.symm ▸ hdρ₁) hd2_sh hd3_sh
+  set fac : 𝕜 := (1 - d * q) * (1 - d * q / (ρ₂ * ρ₃)) / ((1 - d * q / ρ₂) * (1 - d * q / ρ₃))
+  have hlim_sub : Filter.Tendsto
+      (fun N : ℕ ↦ (∑ n ∈ Finset.range (N + 1), rogersTerm d ρ₁ ρ₂ ρ₃ q n) -
+        fac * (∑ n ∈ Finset.range (N + 1), rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n))
+      Filter.atTop
+      (nhds ((∑' n : ℕ, rogersTerm d ρ₁ ρ₂ ρ₃ q n) -
+        fac * ∑' n : ℕ, rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n)) :=
+    (hsum1.hasSum.tendsto_sum_nat.comp (Filter.tendsto_add_atTop_nat 1)).sub
+      ((hsum2.hasSum.tendsto_sum_nat.comp (Filter.tendsto_add_atTop_nat 1)).const_mul fac)
+  have hfun : (fun N : ℕ ↦ (∑ n ∈ Finset.range (N + 1), rogersTerm d ρ₁ ρ₂ ρ₃ q n) -
+      fac * (∑ n ∈ Finset.range (N + 1), rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n)) =
+      rogersTail d ρ₁ ρ₂ ρ₃ q :=
+    funext fun N ↦ sum_rogersTerm_shift hq0 hρ₁ hρ₂ hρ₃
+      (qPochhammer_self_ne_zero_of_norm_lt_one hq)
+      (qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq hdρ₁)
+      (qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq hdρ₂)
+      (qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq hdρ₃) N
+  rw [hfun] at hlim_sub
+  exact sub_eq_zero.mp (tendsto_nhds_unique hlim_sub (tendsto_rogersTail_zero hq hx hdρ₁ hdρ₂ hdρ₃))
+
+private lemma tsum_rogersTerm_shift_three {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hq0 : q ≠ 0) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
+    (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
+    (∑' n : ℕ, rogersTerm d ρ₁ ρ₂ ρ₃ q n) =
+      (((1 - d * q) * (1 - d * q ^ 2) * (1 - d * q ^ 3)) *
+        ((1 - d * q / (ρ₁ * ρ₂)) * (1 - d * q / (ρ₁ * ρ₃)) * (1 - d * q / (ρ₂ * ρ₃))) /
+        (((1 - d * q / ρ₁) * (1 - d * q / ρ₁ * q)) *
+          ((1 - d * q / ρ₂) * (1 - d * q / ρ₂ * q)) *
+          ((1 - d * q / ρ₃) * (1 - d * q / ρ₃ * q)))) *
+        ∑' n : ℕ, rogersTerm (d * q ^ 3) (ρ₁ * q) (ρ₂ * q) (ρ₃ * q) q n := by
+  have hstep1 := tsum_rogersTerm_shift_one hq hq0 hρ₁ hρ₂ hρ₃ hx hdρ₁ hdρ₂ hdρ₃
+  have hcyc1 : (∑' n : ℕ, rogersTerm (d * q) (ρ₁ * q) ρ₂ ρ₃ q n) =
+      ∑' n : ℕ, rogersTerm (d * q) ρ₂ ρ₃ (ρ₁ * q) q n :=
+    tsum_congr fun n ↦ rogersTerm_cycle (d * q) (ρ₁ * q) ρ₂ ρ₃ q n
+  have hx2 : ‖d * q * q / (ρ₂ * ρ₃ * (ρ₁ * q))‖ < 1 := by
+    rwa [show d * q * q / (ρ₂ * ρ₃ * (ρ₁ * q)) = d * q / (ρ₁ * ρ₂ * ρ₃) by
+      field_simp [hq0, hρ₁, hρ₂, hρ₃]]
+  have hd2_1 : qPochhammerInf (d * q * q / ρ₂) q ≠ 0 := by
+    rw [show d * q * q / ρ₂ = d * q / ρ₂ * q ^ 1 by ring]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₂ 1
+  have hd3_1 : qPochhammerInf (d * q * q / ρ₃) q ≠ 0 := by
+    rw [show d * q * q / ρ₃ = d * q / ρ₃ * q ^ 1 by ring]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₃ 1
+  have hd1_0 : qPochhammerInf (d * q * q / (ρ₁ * q)) q ≠ 0 := by
+    rwa [show d * q * q / (ρ₁ * q) = d * q / ρ₁ by field_simp [hq0, hρ₁]]
+  have hstep2 := tsum_rogersTerm_shift_one hq hq0 hρ₂ hρ₃ (mul_ne_zero hρ₁ hq0) hx2
+    hd2_1 hd3_1 hd1_0
+  have hcyc2 : (∑' n : ℕ, rogersTerm (d * q * q) (ρ₂ * q) ρ₃ (ρ₁ * q) q n) =
+      ∑' n : ℕ, rogersTerm (d * q * q) ρ₃ (ρ₁ * q) (ρ₂ * q) q n :=
+    tsum_congr fun n ↦ rogersTerm_cycle (d * q * q) (ρ₂ * q) ρ₃ (ρ₁ * q) q n
+  have hx3 : ‖d * q * q * q / (ρ₃ * (ρ₁ * q) * (ρ₂ * q))‖ < 1 := by
+    rwa [show d * q * q * q / (ρ₃ * (ρ₁ * q) * (ρ₂ * q)) = d * q / (ρ₁ * ρ₂ * ρ₃) by
+      field_simp [hq0, hρ₁, hρ₂, hρ₃]]
+  have hd3_2 : qPochhammerInf (d * q * q * q / ρ₃) q ≠ 0 := by
+    rw [show d * q * q * q / ρ₃ = d * q / ρ₃ * q ^ 2 by ring]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₃ 2
+  have hd1_1 : qPochhammerInf (d * q * q * q / (ρ₁ * q)) q ≠ 0 := by
+    rw [show d * q * q * q / (ρ₁ * q) = d * q / ρ₁ * q ^ 1 by field_simp [hq0, hρ₁]]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₁ 1
+  have hd2_1' : qPochhammerInf (d * q * q * q / (ρ₂ * q)) q ≠ 0 := by
+    rw [show d * q * q * q / (ρ₂ * q) = d * q / ρ₂ * q ^ 1 by field_simp [hq0, hρ₂]]
+    exact qPochhammerInf_mul_pow_ne_zero hq hdρ₂ 1
+  have hstep3 := tsum_rogersTerm_shift_one hq hq0 hρ₃ (mul_ne_zero hρ₁ hq0) (mul_ne_zero hρ₂ hq0)
+    hx3 hd3_2 hd1_1 hd2_1'
+  have hcyc3 : (∑' n : ℕ, rogersTerm (d * q * q * q) (ρ₃ * q) (ρ₁ * q) (ρ₂ * q) q n) =
+      ∑' n : ℕ, rogersTerm (d * q ^ 3) (ρ₁ * q) (ρ₂ * q) (ρ₃ * q) q n :=
+    tsum_congr fun n ↦ by
+      rw [show d * q * q * q = d * q ^ 3 by ring]
+      exact rogersTerm_cycle (d * q ^ 3) (ρ₃ * q) (ρ₁ * q) (ρ₂ * q) q n
+  rw [hstep1, hcyc1, hstep2, hcyc2, hstep3, hcyc3, ← mul_assoc, ← mul_assoc]
+  congr 1
+  have h3a : d * q * q * q = d * q ^ 3 := by ring
+  have h2a : d * q * q = d * q ^ 2 := by ring
+  have h12 : d * q * q * q / (ρ₁ * q * (ρ₂ * q)) = d * q / (ρ₁ * ρ₂) := by
+    field_simp [hq0, hρ₁, hρ₂]
+  have h13 : d * q * q / (ρ₃ * (ρ₁ * q)) = d * q / (ρ₁ * ρ₃) := by
+    field_simp [hq0, hρ₁, hρ₃]
+  have hr1 : d * q * q / (ρ₁ * q) = d * q / ρ₁ := by field_simp [hq0, hρ₁]
+  have hr1q : d * q * q * q / (ρ₁ * q) = d * q / ρ₁ * q := by field_simp [hq0, hρ₁]
+  have hr2q : d * q * q * q / (ρ₂ * q) = d * q / ρ₂ * q := by field_simp [hq0, hρ₂]
+  have hr3q : d * q * q / ρ₃ = d * q / ρ₃ * q := by ring
+  rw [h12, h13, hr1, hr1q, hr2q, hr3q, h3a, h2a, div_mul_div_comm, div_mul_div_comm]
+  congr 1 <;> ring
+
+private lemma tsum_rogersTerm_iter {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hq0 : q ≠ 0) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
+    (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) (m : ℕ) :
+    (∑' n : ℕ, rogersTerm d ρ₁ ρ₂ ρ₃ q n) =
+      (qPochhammer (d * q) q (3 * m) * qPochhammer (d * q / (ρ₁ * ρ₂)) q m *
+          qPochhammer (d * q / (ρ₁ * ρ₃)) q m * qPochhammer (d * q / (ρ₂ * ρ₃)) q m /
+        (qPochhammer (d * q / ρ₁) q (2 * m) * qPochhammer (d * q / ρ₂) q (2 * m) *
+          qPochhammer (d * q / ρ₃) q (2 * m))) *
+        ∑' n : ℕ, rogersTerm (d * q ^ (3 * m)) (ρ₁ * q ^ m) (ρ₂ * q ^ m) (ρ₃ * q ^ m) q n := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hqm : q ^ m ≠ 0 := pow_ne_zero m hq0
+    have hq3m : q ^ (3 * m) = q ^ m * q ^ m * q ^ m := by
+      rw [← pow_add, ← pow_add, show m + m + m = 3 * m by omega]
+    have hq2m : q ^ (2 * m) = q ^ m * q ^ m := by rw [← pow_add, show m + m = 2 * m by omega]
+    have hxm : ‖d * q ^ (3 * m) * q / (ρ₁ * q ^ m * (ρ₂ * q ^ m) * (ρ₃ * q ^ m))‖ < 1 := by
+      rwa [show d * q ^ (3 * m) * q / (ρ₁ * q ^ m * (ρ₂ * q ^ m) * (ρ₃ * q ^ m)) =
+        d * q / (ρ₁ * ρ₂ * ρ₃) by rw [hq3m]; field_simp [hqm, hρ₁, hρ₂, hρ₃]]
+    have heq1 : d * q ^ (3 * m) * q / (ρ₁ * q ^ m) = d * q / ρ₁ * q ^ (2 * m) := by
+      rw [hq3m, hq2m]; field_simp [hqm, hρ₁]
+    have heq2 : d * q ^ (3 * m) * q / (ρ₂ * q ^ m) = d * q / ρ₂ * q ^ (2 * m) := by
+      rw [hq3m, hq2m]; field_simp [hqm, hρ₂]
+    have heq3 : d * q ^ (3 * m) * q / (ρ₃ * q ^ m) = d * q / ρ₃ * q ^ (2 * m) := by
+      rw [hq3m, hq2m]; field_simp [hqm, hρ₃]
+    have hsh := tsum_rogersTerm_shift_three hq hq0 (mul_ne_zero hρ₁ hqm) (mul_ne_zero hρ₂ hqm)
+      (mul_ne_zero hρ₃ hqm) hxm
+      (heq1.symm ▸ qPochhammerInf_mul_pow_ne_zero hq hdρ₁ (2 * m))
+      (heq2.symm ▸ qPochhammerInf_mul_pow_ne_zero hq hdρ₂ (2 * m))
+      (heq3.symm ▸ qPochhammerInf_mul_pow_ne_zero hq hdρ₃ (2 * m))
+    rw [ih, hsh, ← mul_assoc]
+    refine congrArg₂ (· * ·) ?_ ?_
+    · have hp3 : qPochhammer (d * q) q (3 * (m + 1)) =
+          qPochhammer (d * q) q (3 * m) *
+            ((1 - d * q ^ (3 * m) * q) * (1 - d * q ^ (3 * m) * q ^ 2) *
+              (1 - d * q ^ (3 * m) * q ^ 3)) := by
+        rw [show 3 * (m + 1) = ((3 * m + 1) + 1) + 1 by omega, TauCeti.qPochhammer_succ,
+          TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ,
+          pow_succ q (3 * m + 1), pow_succ q (3 * m)]
+        ring
+      have hp2 : ∀ a : 𝕜, qPochhammer a q (2 * (m + 1)) =
+          qPochhammer a q (2 * m) * ((1 - a * q ^ (2 * m)) * (1 - a * q ^ (2 * m) * q)) :=
+        fun a ↦ by
+          rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, TauCeti.qPochhammer_succ,
+            TauCeti.qPochhammer_succ, pow_succ q (2 * m)]
+          ring
+      have heq12 : d * q ^ (3 * m) * q / (ρ₁ * q ^ m * (ρ₂ * q ^ m)) =
+          d * q / (ρ₁ * ρ₂) * q ^ m := by rw [hq3m]; field_simp [hqm, hρ₁, hρ₂]
+      have heq13 : d * q ^ (3 * m) * q / (ρ₁ * q ^ m * (ρ₃ * q ^ m)) =
+          d * q / (ρ₁ * ρ₃) * q ^ m := by rw [hq3m]; field_simp [hqm, hρ₁, hρ₃]
+      have heq23 : d * q ^ (3 * m) * q / (ρ₂ * q ^ m * (ρ₃ * q ^ m)) =
+          d * q / (ρ₂ * ρ₃) * q ^ m := by rw [hq3m]; field_simp [hqm, hρ₂, hρ₃]
+      rw [hp3, hp2 (d * q / ρ₁), hp2 (d * q / ρ₂), hp2 (d * q / ρ₃),
+        TauCeti.qPochhammer_succ (d * q / (ρ₁ * ρ₂)) q m,
+        TauCeti.qPochhammer_succ (d * q / (ρ₁ * ρ₃)) q m,
+        TauCeti.qPochhammer_succ (d * q / (ρ₂ * ρ₃)) q m,
+        heq12, heq13, heq23, heq1, heq2, heq3, div_mul_div_comm]
+      congr 1 <;> ring
+    · rw [show d * q ^ (3 * m) * q ^ 3 = d * q ^ (3 * (m + 1)) by
+          rw [mul_add, mul_one, pow_add]; ring,
+        mul_assoc ρ₁, mul_assoc ρ₂, mul_assoc ρ₃, ← pow_succ]
+
+/-- **Pole-free Rogers's non-terminating very-well-poised ${}_6\phi_5$ summation** over any
+complete normed field `𝕜`: valid even at $d = 1$ using `QCalculus.vwpFactor`, requiring only
+$\lVert q \rVert < 1$, $\lVert d q / (\rho_1 \rho_2 \rho_3) \rVert < 1$, and nonvanishing
+denominator products $(d q / \rho_i; q)_\infty \ne 0$. -/
+theorem tsum_rogers_6phi5_poleFree {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hq : ‖q‖ < 1) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
+    (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
     (∑' n : ℕ,
-        deltaBaileyAlpha d q n *
-          (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-            (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-          (d * q / (ρ₁ * ρ₂)) ^ n) =
-      (qPochhammerInf (d * q) q * qPochhammerInf (d * q / (ρ₁ * ρ₂)) q) /
-        (qPochhammerInf (d * q / ρ₁) q * qPochhammerInf (d * q / ρ₂) q) := by
-  have hpair := isBaileyPair_delta
-    (qPochhammer_self_ne_zero_of_norm_lt_one hq)
-    (qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq hdq)
-  have hbl := tsum_bailey_lemma hpair hq hx hρ₁ hρ₂ hdq hdρ₁ hdρ₂
-    (summable_deltaBaileyAlpha_mul_pow hq hx)
-  have hlhs : (∑' n : ℕ, qPochhammer ρ₁ q n * qPochhammer ρ₂ q n *
-      (d * q / (ρ₁ * ρ₂)) ^ n * deltaBaileyBeta (F := 𝕜) n) = 1 := by
-    rw [tsum_eq_single 0]; · simp
-    · intro n hn; obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn; simp
-  rw [hlhs] at hbl
-  have hx_inf := TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hx
-  rw [tsum_congr fun n : ℕ ↦ show
-    deltaBaileyAlpha d q n * (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-        (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-      (d * q / (ρ₁ * ρ₂)) ^ n =
-    qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * (d * q / (ρ₁ * ρ₂)) ^ n *
-      deltaBaileyAlpha d q n /
-      (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n) by ring]
-  set S := ∑' n : ℕ, qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * (d * q / (ρ₁ * ρ₂)) ^ n *
-    deltaBaileyAlpha d q n / (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)
-  field_simp [hdq, hx_inf, hdρ₁, hdρ₂] at hbl ⊢
-  linear_combination -hbl
+        vwpFactor d q n *
+          (qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+            (qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+              qPochhammer (d * q / ρ₃) q n)) *
+          (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n) =
+      (qPochhammerInf (d * q) q * qPochhammerInf (d * q / (ρ₁ * ρ₂)) q *
+          qPochhammerInf (d * q / (ρ₁ * ρ₃)) q * qPochhammerInf (d * q / (ρ₂ * ρ₃)) q) /
+        (qPochhammerInf (d * q / ρ₁) q * qPochhammerInf (d * q / ρ₂) q *
+          qPochhammerInf (d * q / ρ₃) q * qPochhammerInf (d * q / (ρ₁ * ρ₂ * ρ₃)) q) := by
+  by_cases hq0 : q = 0
+  · subst hq0; rw [tsum_eq_single 0]; · simp
+    · intro n hn; simp [zero_pow hn]
+  · change (∑' n : ℕ, rogersTerm d ρ₁ ρ₂ ρ₃ q n) = _
+    have hq_zero : Filter.Tendsto (fun k : ℕ ↦ q ^ k) Filter.atTop (nhds 0) :=
+      tendsto_zero_iff_norm_tendsto_zero.mpr (by
+        simpa only [norm_pow] using tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq)
+    have h3m_top : Filter.Tendsto (fun m : ℕ ↦ 3 * m) Filter.atTop Filter.atTop :=
+      Filter.tendsto_atTop_atTop.mpr fun b ↦ ⟨b, fun m hm ↦ by omega⟩
+    have h2m_top : Filter.Tendsto (fun m : ℕ ↦ 2 * m) Filter.atTop Filter.atTop :=
+      Filter.tendsto_atTop_atTop.mpr fun b ↦ ⟨b, fun m hm ↦ by omega⟩
+    have hpref_lim : Filter.Tendsto
+        (fun m : ℕ ↦
+          qPochhammer (d * q) q (3 * m) * qPochhammer (d * q / (ρ₁ * ρ₂)) q m *
+              qPochhammer (d * q / (ρ₁ * ρ₃)) q m * qPochhammer (d * q / (ρ₂ * ρ₃)) q m /
+            (qPochhammer (d * q / ρ₁) q (2 * m) * qPochhammer (d * q / ρ₂) q (2 * m) *
+              qPochhammer (d * q / ρ₃) q (2 * m)))
+        Filter.atTop
+        (nhds ((qPochhammerInf (d * q) q * qPochhammerInf (d * q / (ρ₁ * ρ₂)) q *
+            qPochhammerInf (d * q / (ρ₁ * ρ₃)) q * qPochhammerInf (d * q / (ρ₂ * ρ₃)) q) /
+          (qPochhammerInf (d * q / ρ₁) q * qPochhammerInf (d * q / ρ₂) q *
+            qPochhammerInf (d * q / ρ₃) q))) :=
+      ((((TauCeti.tendsto_qPochhammer hq (d * q)).comp h3m_top).mul
+          (TauCeti.tendsto_qPochhammer hq (d * q / (ρ₁ * ρ₂)))).mul
+          (TauCeti.tendsto_qPochhammer hq (d * q / (ρ₁ * ρ₃)))).mul
+          (TauCeti.tendsto_qPochhammer hq (d * q / (ρ₂ * ρ₃))) |>.div
+        ((((TauCeti.tendsto_qPochhammer hq (d * q / ρ₁)).comp h2m_top).mul
+            ((TauCeti.tendsto_qPochhammer hq (d * q / ρ₂)).comp h2m_top)).mul
+            ((TauCeti.tendsto_qPochhammer hq (d * q / ρ₃)).comp h2m_top))
+        (mul_ne_zero (mul_ne_zero hdρ₁ hdρ₂) hdρ₃)
+    have hterm_simp : ∀ m n : ℕ,
+        rogersTerm (d * q ^ (3 * m)) (ρ₁ * q ^ m) (ρ₂ * q ^ m) (ρ₃ * q ^ m) q n =
+          vwpFactor (d * q ^ (3 * m)) q n *
+            (qPochhammer (ρ₁ * q ^ m) q n * qPochhammer (ρ₂ * q ^ m) q n *
+                qPochhammer (ρ₃ * q ^ m) q n /
+              (qPochhammer (d * q / ρ₁ * q ^ (2 * m)) q n *
+                qPochhammer (d * q / ρ₂ * q ^ (2 * m)) q n *
+                qPochhammer (d * q / ρ₃ * q ^ (2 * m)) q n)) *
+            (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n := fun m n ↦ by
+      have hqm : q ^ m ≠ 0 := pow_ne_zero m hq0
+      have hq3m : q ^ (3 * m) = q ^ m * q ^ m * q ^ m := by
+        rw [← pow_add, ← pow_add, show m + m + m = 3 * m by omega]
+      have hq2m : q ^ (2 * m) = q ^ m * q ^ m := by rw [← pow_add, show m + m = 2 * m by omega]
+      simp only [rogersTerm]
+      rw [show d * q ^ (3 * m) * q / (ρ₁ * q ^ m) = d * q / ρ₁ * q ^ (2 * m) by
+          rw [hq3m, hq2m]; field_simp [hqm, hρ₁],
+        show d * q ^ (3 * m) * q / (ρ₂ * q ^ m) = d * q / ρ₂ * q ^ (2 * m) by
+          rw [hq3m, hq2m]; field_simp [hqm, hρ₂],
+        show d * q ^ (3 * m) * q / (ρ₃ * q ^ m) = d * q / ρ₃ * q ^ (2 * m) by
+          rw [hq3m, hq2m]; field_simp [hqm, hρ₃],
+        show d * q ^ (3 * m) * q / (ρ₁ * q ^ m * (ρ₂ * q ^ m) * (ρ₃ * q ^ m)) =
+          d * q / (ρ₁ * ρ₂ * ρ₃) by rw [hq3m]; field_simp [hqm, hρ₁, hρ₂, hρ₃]]
+    let B_q : ℝ := (1 + ‖q‖) * Real.exp (‖q‖ / (1 - ‖q‖)) / ‖qPochhammerInf q q‖
+    let C_d : ℝ := max 1 ((1 + ‖d‖) * Real.exp (‖d‖ * ‖q‖ / (1 - ‖q‖)) * B_q)
+    let invBd : 𝕜 → ℝ := fun a ↦ Real.exp (‖a‖ / (1 - ‖q‖)) *
+      ((1 + ‖a‖) * Real.exp (‖a‖ / (1 - ‖q‖)) / ‖qPochhammerInf a q‖)
+    let M : ℝ := C_d * Real.exp (‖ρ₁‖ / (1 - ‖q‖)) * Real.exp (‖ρ₂‖ / (1 - ‖q‖)) *
+      Real.exp (‖ρ₃‖ / (1 - ‖q‖)) * invBd (d * q / ρ₁) * invBd (d * q / ρ₂) * invBd (d * q / ρ₃)
+    have hinv_bd : ∀ (a : 𝕜) (ha : qPochhammerInf a q ≠ 0) (m n : ℕ),
+        ‖(qPochhammer (a * q ^ (2 * m)) q n)⁻¹‖ ≤ invBd a := fun a ha m n ↦ by
+      have hadd := TauCeti.qPochhammer_add a q (2 * m) n
+      have hne := qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq ha (2 * m + n)
+      have hinv : (qPochhammer (a * q ^ (2 * m)) q n)⁻¹ =
+          qPochhammer a q (2 * m) * (qPochhammer a q (2 * m + n))⁻¹ := by
+        rw [eq_comm, mul_inv_eq_iff_eq_mul₀ hne, hadd]
+        field_simp [right_ne_zero_of_mul (hadd ▸ hne)]
+      rw [hinv, norm_mul]
+      exact mul_le_mul (norm_qPochhammer_le_exp a hq (2 * m))
+        (norm_inv_qPochhammer_le hq ha (2 * m + n)) (norm_nonneg _) (Real.exp_nonneg _)
+    have hinner_lim : Filter.Tendsto
+        (fun m : ℕ ↦ ∑' n : ℕ, rogersTerm (d * q ^ (3 * m))
+          (ρ₁ * q ^ m) (ρ₂ * q ^ m) (ρ₃ * q ^ m) q n)
+        Filter.atTop
+        (nhds (∑' n : ℕ, (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n / qPochhammer q q n)) := by
+      refine tendsto_tsum_of_dominated_convergence
+        ((summable_geometric_of_lt_one (norm_nonneg _) hx).mul_left M)
+        (fun n ↦ ?_) (Filter.Eventually.of_forall fun m n ↦ ?_)
+      · have hq3_lim : Filter.Tendsto (fun m : ℕ ↦ d * q ^ (3 * m)) Filter.atTop (nhds 0) := by
+          simpa using (hq_zero.comp h3m_top).const_mul d
+        have hq2_lim : Filter.Tendsto (fun m : ℕ ↦ q ^ (2 * m)) Filter.atTop (nhds 0) :=
+          hq_zero.comp h2m_top
+        have hvwp : Filter.Tendsto (fun m : ℕ ↦ vwpFactor (d * q ^ (3 * m)) q n) Filter.atTop
+            (nhds (1 / qPochhammer q q n)) := by
+          cases n with
+          | zero => simp
+          | succ r =>
+            simp only [vwpFactor_succ]
+            have h1 : Filter.Tendsto (fun m : ℕ ↦ 1 - d * q ^ (3 * m) * q ^ (2 * (r + 1)))
+                Filter.atTop (nhds 1) := by
+              simpa using tendsto_const_nhds.sub (hq3_lim.mul_const (q ^ (2 * (r + 1))))
+            have h2 := tendsto_qPochhammer_of_tendsto_zero q r
+              (by simpa using hq3_lim.mul_const q)
+            simpa using (h1.mul h2).div_const (qPochhammer q q (r + 1))
+        have hr : ∀ ρ : 𝕜, Filter.Tendsto (fun m : ℕ ↦ qPochhammer (ρ * q ^ m) q n) Filter.atTop
+            (nhds 1) := fun ρ ↦
+          tendsto_qPochhammer_of_tendsto_zero q n (by simpa using hq_zero.const_mul ρ)
+        have hd : ∀ a : 𝕜, Filter.Tendsto (fun m : ℕ ↦ qPochhammer (a * q ^ (2 * m)) q n)
+            Filter.atTop (nhds 1) := fun a ↦
+          tendsto_qPochhammer_of_tendsto_zero q n (by simpa using hq2_lim.const_mul a)
+        have hfrac : Filter.Tendsto
+            (fun m : ℕ ↦ qPochhammer (ρ₁ * q ^ m) q n * qPochhammer (ρ₂ * q ^ m) q n *
+                qPochhammer (ρ₃ * q ^ m) q n /
+              (qPochhammer (d * q / ρ₁ * q ^ (2 * m)) q n *
+                qPochhammer (d * q / ρ₂ * q ^ (2 * m)) q n *
+                qPochhammer (d * q / ρ₃ * q ^ (2 * m)) q n))
+            Filter.atTop (nhds 1) := by
+          have h := (((hr ρ₁).mul (hr ρ₂)).mul (hr ρ₃)).div
+            (((hd (d * q / ρ₁)).mul (hd (d * q / ρ₂))).mul (hd (d * q / ρ₃))) (by norm_num)
+          rw [mul_one, mul_one, div_one] at h; exact h.congr fun _ ↦ rfl
+        have hlim := ((hvwp.mul hfrac).mul_const ((d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n))
+        rw [mul_one, one_div_mul_eq_div] at hlim
+        exact hlim.congr fun m ↦ (hterm_simp m n).symm
+      · rw [hterm_simp m n, div_eq_mul_inv, mul_inv, mul_inv, norm_mul, norm_mul, norm_mul,
+          norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+        have hd_le : ‖d * q ^ (3 * m)‖ ≤ ‖d‖ := by
+          rw [norm_mul, norm_pow]
+          exact mul_le_of_le_one_right (norm_nonneg d) (pow_le_one₀ (norm_nonneg q) hq.le)
+        have h0 : ‖vwpFactor (d * q ^ (3 * m)) q n‖ ≤ C_d := norm_vwpFactor_le hq hd_le n
+        have hρ_le : ∀ ρ : 𝕜, ‖qPochhammer (ρ * q ^ m) q n‖ ≤ Real.exp (‖ρ‖ / (1 - ‖q‖)) :=
+          fun ρ ↦ (norm_qPochhammer_le_exp (ρ * q ^ m) hq n).trans (Real.exp_le_exp.mpr
+            (div_le_div_of_nonneg_right (by
+              rw [norm_mul, norm_pow]
+              exact mul_le_of_le_one_right (norm_nonneg ρ) (pow_le_one₀ (norm_nonneg q) hq.le))
+              (sub_nonneg.mpr hq.le)))
+        have h1 := hρ_le ρ₁; have h2 := hρ_le ρ₂; have h3 := hρ_le ρ₃
+        have h4 := hinv_bd (d * q / ρ₁) hdρ₁ m n
+        have h5 := hinv_bd (d * q / ρ₂) hdρ₂ m n
+        have h6 := hinv_bd (d * q / ρ₃) hdρ₃ m n
+        have hCd_nn : 0 ≤ C_d := le_trans zero_le_one (le_max_left 1 _)
+        have hinv_nn : ∀ a : 𝕜, 0 ≤ invBd a := fun a ↦ by dsimp [invBd]; positivity
+        have hB₁_nn := hinv_nn (d * q / ρ₁); have hB₂_nn := hinv_nn (d * q / ρ₂)
+        have hB₃_nn := hinv_nn (d * q / ρ₃)
+        calc _ = (‖vwpFactor (d * q ^ (3 * m)) q n‖ * ‖qPochhammer (ρ₁ * q ^ m) q n‖ *
+                ‖qPochhammer (ρ₂ * q ^ m) q n‖ * ‖qPochhammer (ρ₃ * q ^ m) q n‖ *
+                ‖(qPochhammer (d * q / ρ₁ * q ^ (2 * m)) q n)⁻¹‖ *
+                ‖(qPochhammer (d * q / ρ₂ * q ^ (2 * m)) q n)⁻¹‖ *
+                ‖(qPochhammer (d * q / ρ₃ * q ^ (2 * m)) q n)⁻¹‖) *
+                ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by ring
+          _ ≤ M * ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ ^ n := by dsimp [M]; gcongr
+    rw [tsum_inv_qPochhammer_mul_pow hq hx] at hinner_lim
+    have hprod_lim := (hpref_lim.mul hinner_lim).congr fun m ↦
+      (tsum_rogersTerm_iter hq hq0 hρ₁ hρ₂ hρ₃ hx hdρ₁ hdρ₂ hdρ₃ m).symm
+    have heq := tendsto_nhds_unique tendsto_const_nhds hprod_lim
+    rwa [div_mul_div_comm, mul_one] at heq
 
-/-- Summability of Rogers's non-terminating ${}_6\phi_5$ series when `1 - d ≠ 0`. -/
-theorem summable_rogers_6phi5 {d ρ₁ ρ₂ q : 𝕜}
-    (hd : 1 - d ≠ 0) (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂)‖ < 1)
+/-- Summability of Rogers's 3-parameter non-terminating ${}_6\phi_5$ series when `1 - d ≠ 0`. -/
+theorem summable_rogers_6phi5 {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hd : 1 - d ≠ 0) (hq : ‖q‖ < 1) (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
     (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
-    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0) :
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
     Summable fun n : ℕ ↦
       ((1 - d * q ^ (2 * n)) / (1 - d)) *
-        (qPochhammer d q n * qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-          (qPochhammer q q n * qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-        ((-1 : 𝕜) ^ n * q ^ (n.choose 2)) * (d * q / (ρ₁ * ρ₂)) ^ n :=
-  (summable_rogers_6phi5_poleFree hq hx hdρ₁ hdρ₂).congr fun n ↦ by
-    rw [deltaBaileyAlpha_eq_of_one_sub_ne_zero hd n]; ring
+        (qPochhammer d q n * qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+          (qPochhammer q q n * qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+            qPochhammer (d * q / ρ₃) q n)) *
+        (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n :=
+  (summable_rogers_6phi5_poleFree hq hx hdρ₁ hdρ₂ hdρ₃).congr fun n ↦ by
+    rw [vwpFactor_eq_of_one_sub_ne_zero hd n]; ring
 
-/-- **Rogers's non-terminating ${}_6\phi_5$ summation** over any complete normed field `𝕜` when
-`1 - d ≠ 0`. -/
-theorem tsum_rogers_6phi5 {d ρ₁ ρ₂ q : 𝕜}
-    (hd : 1 - d ≠ 0) (hq : ‖q‖ < 1) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0)
-    (hx : ‖d * q / (ρ₁ * ρ₂)‖ < 1)
-    (hdq : qPochhammerInf (d * q) q ≠ 0)
+/-- **Rogers's non-terminating very-well-poised ${}_6\phi_5$ summation** over any complete normed
+field `𝕜` when `1 - d ≠ 0`. -/
+theorem tsum_rogers_6phi5 {d ρ₁ ρ₂ ρ₃ q : 𝕜}
+    (hd : 1 - d ≠ 0) (hq : ‖q‖ < 1) (hρ₁ : ρ₁ ≠ 0) (hρ₂ : ρ₂ ≠ 0) (hρ₃ : ρ₃ ≠ 0)
+    (hx : ‖d * q / (ρ₁ * ρ₂ * ρ₃)‖ < 1)
     (hdρ₁ : qPochhammerInf (d * q / ρ₁) q ≠ 0)
-    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0) :
+    (hdρ₂ : qPochhammerInf (d * q / ρ₂) q ≠ 0)
+    (hdρ₃ : qPochhammerInf (d * q / ρ₃) q ≠ 0) :
     (∑' n : ℕ,
         ((1 - d * q ^ (2 * n)) / (1 - d)) *
-          (qPochhammer d q n * qPochhammer ρ₁ q n * qPochhammer ρ₂ q n /
-            (qPochhammer q q n * qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n)) *
-          ((-1 : 𝕜) ^ n * q ^ (n.choose 2)) * (d * q / (ρ₁ * ρ₂)) ^ n) =
-      (qPochhammerInf (d * q) q * qPochhammerInf (d * q / (ρ₁ * ρ₂)) q) /
-        (qPochhammerInf (d * q / ρ₁) q * qPochhammerInf (d * q / ρ₂) q) := by
-  rw [← tsum_rogers_6phi5_poleFree hq hρ₁ hρ₂ hx hdq hdρ₁ hdρ₂]
-  exact tsum_congr fun n ↦ by rw [deltaBaileyAlpha_eq_of_one_sub_ne_zero hd n]; ring
+          (qPochhammer d q n * qPochhammer ρ₁ q n * qPochhammer ρ₂ q n * qPochhammer ρ₃ q n /
+            (qPochhammer q q n * qPochhammer (d * q / ρ₁) q n * qPochhammer (d * q / ρ₂) q n *
+              qPochhammer (d * q / ρ₃) q n)) *
+          (d * q / (ρ₁ * ρ₂ * ρ₃)) ^ n) =
+      (qPochhammerInf (d * q) q * qPochhammerInf (d * q / (ρ₁ * ρ₂)) q *
+          qPochhammerInf (d * q / (ρ₁ * ρ₃)) q * qPochhammerInf (d * q / (ρ₂ * ρ₃)) q) /
+        (qPochhammerInf (d * q / ρ₁) q * qPochhammerInf (d * q / ρ₂) q *
+          qPochhammerInf (d * q / ρ₃) q * qPochhammerInf (d * q / (ρ₁ * ρ₂ * ρ₃)) q) := by
+  rw [← tsum_rogers_6phi5_poleFree hq hρ₁ hρ₂ hρ₃ hx hdρ₁ hdρ₂ hdρ₃]
+  exact tsum_congr fun n ↦ by rw [vwpFactor_eq_of_one_sub_ne_zero hd n]; ring
 
-/-- Concrete non-vacuity witness for Rogers's pole-free ${}_6\phi_5$ summation at the pole locus
-$d = 1$ with $(\rho_1, \rho_2, q) = (-2, -2, 1 / 2)$ on $\mathbb{R}$, showing nonvanishing sum. -/
+/-- Concrete non-vacuity witness for Rogers's pole-free 3-parameter ${}_6\phi_5$ summation at the
+pole locus $d = 1$ with $(\rho_1, \rho_2, \rho_3, q) = (-2, -2, -2, 1 / 2)$ on $\mathbb{R}$,
+showing the 4-over-4 infinite product evaluation and nonvanishing sum. -/
 theorem tsum_rogers_6phi5_poleFree_witness :
     (∑' n : ℕ,
-        deltaBaileyAlpha (1 : ℝ) (1 / 2) n *
-          (qPochhammer (-2 : ℝ) (1 / 2) n * qPochhammer (-2 : ℝ) (1 / 2) n /
-            (qPochhammer (-1 / 4 : ℝ) (1 / 2) n * qPochhammer (-1 / 4 : ℝ) (1 / 2) n)) *
-          (1 / 8 : ℝ) ^ n) =
-      qPochhammerInf (1 / 2 : ℝ) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2) /
-        (qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 4 : ℝ) (1 / 2)) ∧
-      (qPochhammerInf (1 / 2 : ℝ) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2) /
-        (qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 4 : ℝ) (1 / 2))) ≠ 0 := by
+        vwpFactor (1 : ℝ) (1 / 2) n *
+          (qPochhammer (-2 : ℝ) (1 / 2) n * qPochhammer (-2 : ℝ) (1 / 2) n *
+              qPochhammer (-2 : ℝ) (1 / 2) n /
+            (qPochhammer (-1 / 4 : ℝ) (1 / 2) n * qPochhammer (-1 / 4 : ℝ) (1 / 2) n *
+              qPochhammer (-1 / 4 : ℝ) (1 / 2) n)) *
+          (-1 / 16 : ℝ) ^ n) =
+      (qPochhammerInf (1 / 2 : ℝ) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2) *
+          qPochhammerInf (1 / 8) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2)) /
+        (qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 4 : ℝ) (1 / 2) *
+          qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 16 : ℝ) (1 / 2)) ∧
+      ((qPochhammerInf (1 / 2 : ℝ) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2) *
+          qPochhammerInf (1 / 8) (1 / 2) * qPochhammerInf (1 / 8) (1 / 2)) /
+        (qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 4 : ℝ) (1 / 2) *
+          qPochhammerInf (-1 / 4 : ℝ) (1 / 2) * qPochhammerInf (-1 / 16 : ℝ) (1 / 2))) ≠ 0 := by
   have hq : ‖(1 / 2 : ℝ)‖ < 1 := by norm_num
-  have hx : ‖(1 : ℝ) * (1 / 2) / ((-2) * (-2))‖ < 1 := by norm_num
-  have hdq : qPochhammerInf ((1 : ℝ) * (1 / 2)) (1 / 2) ≠ 0 :=
-    TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num)
-  have hdρ : qPochhammerInf ((1 : ℝ) * (1 / 2) / (-2)) (1 / 2) ≠ 0 :=
-    TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num)
-  have h := tsum_rogers_6phi5_poleFree (d := (1 : ℝ)) (ρ₁ := -2) (ρ₂ := -2) (q := 1 / 2)
-    hq (by norm_num) (by norm_num) hx hdq hdρ hdρ
+  have hne : ∀ a : ℝ, ‖a‖ < 1 → qPochhammerInf a (1 / 2) ≠ 0 :=
+    fun _ ha ↦ TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq ha
+  have hdρ := hne ((1 : ℝ) * (1 / 2) / (-2)) (by norm_num)
+  have h := tsum_rogers_6phi5_poleFree (d := (1 : ℝ)) (ρ₁ := -2) (ρ₂ := -2) (ρ₃ := -2)
+    (q := 1 / 2) hq (by norm_num) (by norm_num) (by norm_num) (by norm_num) hdρ hdρ hdρ
   rw [show (1 : ℝ) * (1 / 2) / (-2) = -1 / 4 by norm_num,
     show (1 : ℝ) * (1 / 2) / ((-2) * (-2)) = 1 / 8 by norm_num,
+    show (1 : ℝ) * (1 / 2) / ((-2) * (-2) * (-2)) = -1 / 16 by norm_num,
     show (1 : ℝ) * (1 / 2) = 1 / 2 by norm_num] at h
-  refine ⟨h, div_ne_zero (mul_ne_zero
-      (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num))
-      (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num)))
-    (mul_ne_zero (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num))
-      (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq (by norm_num)))⟩
+  have h12 := hne (1 / 2) (by norm_num); have h18 := hne (1 / 8) (by norm_num)
+  have h14 := hne (-1 / 4) (by norm_num); have h116 := hne (-1 / 16) (by norm_num)
+  refine ⟨h, div_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero h12 h18) h18) h18)
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero h14 h14) h14) h116)⟩
 
 end RogersNonTerminating
 
 /-! ### Confluent very-well-poised ${}_5\phi_5$ summation with unrestricted argument ratio -/
 
 section ConfluentFivePhiFive
-
-private lemma tendsto_qPochhammer_of_tendsto_zero {𝕜 : Type*} [NormedField 𝕜]
-    (q : 𝕜) (x : ℕ) {f : ℕ → 𝕜}
-    (hf : Filter.Tendsto f Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun N : ℕ ↦ qPochhammer (f N) q x) Filter.atTop (nhds 1) := by
-  induction x with
-  | zero => simp
-  | succ x ih =>
-    have hstep : Filter.Tendsto (fun N : ℕ ↦ 1 - f N * q ^ x) Filter.atTop (nhds 1) := by
-      simpa using tendsto_const_nhds.sub (hf.mul_const (q ^ x))
-    simpa [TauCeti.qPochhammer_succ] using ih.mul hstep
 
 variable {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
 

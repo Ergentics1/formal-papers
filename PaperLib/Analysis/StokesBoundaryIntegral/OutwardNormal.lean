@@ -823,8 +823,83 @@ theorem IsBoundedCkHolderDomain.isBoundaryOutwardNormal_domainOutwardUnitNormal
     (hΩ : IsBoundedCkHolderDomain k γ Ω) :
     IsBoundaryOutwardNormal Ω (domainOutwardUnitNormal Ω) := by
   rw [isBoundaryOutwardNormal_iff]
-  refine ⟨fun x hx ↦ hΩ.norm_domainOutwardUnitNormal hx, fun x hx ↦ ?_⟩
-  exact (isOutwardUnitNormalAt_iff.mp (hΩ.isOutwardUnitNormalAt_domainOutwardUnitNormal hx)).2.1
+  refine ⟨fun x hx ↦ hΩ.norm_domainOutwardUnitNormal hx, fun x hx ↦ ?_, fun x hx τ hτ ↦ ?_⟩
+  · exact (isOutwardUnitNormalAt_iff.mp (hΩ.isOutwardUnitNormalAt_domainOutwardUnitNormal hx)).2.1
+  · rcases isBoundedCkHolderDomain_iff.mp hΩ.isBoundedCkHolderDomain_one_zero with
+      ⟨hd, _, _, r₀, M, hck⟩
+    have hd0 : 0 < d := Nat.lt_of_lt_of_le zero_lt_two hd
+    rcases hasCkHolderBoundary_iff.mp hck with ⟨_, _, _, _, hr₀, hM, _, hcharts⟩
+    obtain ⟨C, hcent, h0, hcd, _, _, hmatch⟩ := hcharts x hx
+    have hx_eq : C.center + C.rotation.symm (@euclideanSplitJoin d 0 (C.profile 0)) = x := by
+      rw [hcent, h0, euclideanSplitJoin_zero_zero, map_zero, add_zero]
+    have h0_vert : |C.profile 0| < (2 * M + 2) * r₀ := by rw [h0, abs_zero]; positivity
+    have hν_eq : domainOutwardUnitNormal Ω x = chartNormalVec C 0 := by
+      have h := domainOutwardUnitNormal_boundaryGraphChart hd hmatch hcd.contDiffOn
+        (mem_ball_self hr₀) h0_vert
+      rwa [hx_eq] at h
+    let w : EuclideanSpace ℝ (Fin d) := C.rotation τ
+    let v' : EuclideanSpace ℝ (Fin (d - 1)) := tangentialCoord w
+    let g : EuclideanSpace ℝ (Fin (d - 1)) := ∇ C.profile 0
+    have hw_vert : verticalCoord w = ⟪g, v'⟫_ℝ := by
+      have h1 : ⟪w, (Real.sqrt (1 + ‖g‖ ^ 2))⁻¹ • @euclideanSplitJoin d g (-1)⟫_ℝ = 0 := by
+        rw [hν_eq, chartNormalVec] at hτ
+        rw [← C.rotation.symm.inner_map_map w
+          ((Real.sqrt (1 + ‖g‖ ^ 2))⁻¹ • @euclideanSplitJoin d g (-1)),
+          map_smul]
+        simpa [w, g] using hτ
+      rw [real_inner_smul_right, mul_eq_zero] at h1
+      have h2 : ⟪w, @euclideanSplitJoin d g (-1)⟫_ℝ = 0 :=
+        h1.resolve_left (inv_ne_zero (Real.sqrt_pos.mpr (by positivity)).ne')
+      rw [← euclideanSplitJoin_tangentialCoord_verticalCoord w,
+        inner_euclideanSplitJoin_of_pos hd0] at h2
+      rw [real_inner_comm]
+      linarith
+    have hfd_at : HasFDerivAt C.profile (toDual ℝ (EuclideanSpace ℝ (Fin (d - 1))) g) 0 :=
+      hasGradientAt_iff_hasFDerivAt.mp (hcd.differentiable one_ne_zero 0).hasGradientAt
+    let γ : ℝ → EuclideanSpace ℝ (Fin d) := fun r ↦
+      C.center + C.rotation.symm (@euclideanSplitJoin d (r • v') (C.profile (r • v')))
+    have hγ0 : γ 0 = x := by simp [γ, hcent, h0]
+    have hderiv_lin : HasDerivAt (fun r : ℝ ↦ r • v') v' 0 := by
+      simpa using (hasDerivAt_id (0 : ℝ)).smul_const v'
+    have hderiv_prof : HasDerivAt (fun r : ℝ ↦ C.profile (r • v')) (verticalCoord w) 0 := by
+      have hcomp := hfd_at.comp_hasDerivAt_of_eq (0 : ℝ) hderiv_lin (by simp)
+      refine hcomp.congr_deriv ?_
+      rw [toDual_apply_apply, hw_vert]
+    have hderiv_join : HasDerivAt
+        (fun r : ℝ ↦ @euclideanSplitJoin d (r • v') (C.profile (r • v'))) w 0 := by
+      have hfn : (fun r : ℝ ↦ @euclideanSplitJoin d (r • v') (C.profile (r • v'))) =
+          fun r ↦ splitJoinCLM hd0 (r • v', C.profile (r • v')) :=
+        funext fun r ↦ (splitJoinCLM_apply hd0 (r • v', C.profile (r • v'))).symm
+      rw [hfn]
+      have hpair := ((splitJoinCLM hd0).hasFDerivAt.comp (0 : ℝ)
+        (hderiv_lin.hasFDerivAt.prodMk hderiv_prof.hasFDerivAt)).hasDerivAt
+      refine hpair.congr_deriv ?_
+      simp [splitJoinCLM_apply hd0, v', euclideanSplitJoin_tangentialCoord_verticalCoord]
+    have hγderiv : HasDerivAt γ τ 0 := by
+      have hrot := C.rotation.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt
+        (0 : ℝ) hderiv_join
+      simpa [γ, w] using hrot.const_add C.center
+    have hC_fr := (BoundaryGraphChart.matchesCylinder_iff.mp hmatch).2
+    have hcont_lin : Continuous (fun r : ℝ ↦ r • v') := continuous_id.smul continuous_const
+    have hball_ev : ∀ᶠ r : ℝ in 𝓝 (0 : ℝ), r • v' ∈ ball 0 r₀ :=
+      hcont_lin.continuousAt.preimage_mem_nhds
+        (by simpa using isOpen_ball.mem_nhds (mem_ball_self hr₀))
+    have hcont_prof : ContinuousAt (fun r : ℝ ↦ C.profile (r • v')) 0 :=
+      ContinuousAt.comp_of_eq hfd_at.continuousAt hcont_lin.continuousAt (by simp)
+    have hvert_ev : ∀ᶠ r : ℝ in 𝓝 (0 : ℝ), |C.profile (r • v')| < (2 * M + 2) * r₀ :=
+      (continuous_abs.continuousAt.comp hcont_prof).tendsto.eventually
+        (Iio_mem_nhds (by simpa using h0_vert))
+    refine ⟨γ, hγ0, hγderiv, ?_⟩
+    filter_upwards [hball_ev, hvert_ev] with r hr_ball hr_vert
+    have hcyl : @euclideanSplitJoin d (r • v') (C.profile (r • v')) ∈ boundaryCylinder d r₀ M := by
+      rw [mem_boundaryCylinder, tangentialCoord_euclideanSplitJoin,
+        verticalCoord_euclideanSplitJoin hd0]
+      exact ⟨by simpa [mem_ball_zero_iff] using hr_ball, hr_vert⟩
+    have hm : @euclideanSplitJoin d (r • v') (C.profile (r • v')) ∈
+        {z | z ∈ boundaryCylinder d r₀ M ∧ verticalCoord z = C.profile (tangentialCoord z)} :=
+      ⟨hcyl, by simp [hd0]⟩
+    rw [← hC_fr, mem_inter_iff, C.mem_image_toCoord, BoundaryGraphChart.fromCoord_apply] at hm
+    exact hm.1
 
 /-- On a bounded $C^{k,\gamma}$ domain $\Omega \subseteq \mathbb{R}^d$,
 `domainOutwardUnitNormal Ω` is continuous along $\partial\Omega$. -/

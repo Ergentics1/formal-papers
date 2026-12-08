@@ -250,7 +250,7 @@ lemma rightInner_left_smul [ImprimitivityBimodule B A E] (b : B) (x y : E) :
          map_smul' := fun c b ↦ by
            simpa only [RingHom.id_apply] using CStarModule.complex_smul_op_smul c b u } :
         B →ₗ[ℂ] E)
-      ‖u‖ fun b ↦ by rw [mul_comm]; exact CStarModule.norm_op_smul_le b u).continuous
+      ‖u‖ fun b ↦ by rw [mul_comm]; exact CStarModule.norm_smul_le b u).continuous
   have hS_closed : IsClosed (S : Set B) :=
     isClosed_eq ((continuous_rightInner (A := A) (E := E)).comp ((hact x).prodMk continuous_const))
       ((continuous_rightInner (A := A) (E := E)).comp

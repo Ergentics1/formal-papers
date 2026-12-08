@@ -5,20 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.RegularMatroid
-public import PaperLib.Meta.Megatheorem
 
 /-!
-# Binary Cycle Spaces, Binary Sums, and Seymour's Regular Matroid Decomposition Theorem
+# Binary Cycle Spaces, Binary Sums, and Seymour Decomposability
 
-This module develops the (under standard Lean axioms) theory of binary cycle spaces, binary matroid
-sums (`1`-sums,
-valid `2`-sums, and valid `3`-sums), and the inductive class `Matroid.IsSeymourDecomposable` of
-matroids built from finite graphic matroids, finite cographic matroids, and copies of $R_{10}$ via
-isomorphisms and `1`-, `2`-, and `3`-sums, together with (under standard Lean axioms) base-case
-witnesses,
-non-regular sharpness counterexamples ($U_{2,4}$ and $F_7$), the canonical **Seymour Regular
-Matroid Decomposition Theorem** `megatheorem` (Seymour, 1980), and its `@[megatheorem_corollary]`
-consequences.
+This module develops the theory of binary cycle spaces, binary matroid sums (`1`-sums, valid
+`2`-sums, and valid `3`-sums), and the inductive class `Matroid.IsSeymourDecomposable` of matroids
+built from finite graphic matroids, finite cographic matroids, and copies of $R_{10}$ via
+isomorphisms and `1`-, `2`-, and `3`-sums, together with the one-step structural dichotomy for
+Seymour-decomposable matroids, base-case witnesses, and non-regular sharpness counterexamples
+($U_{2,4}$ and $F_7$).
 
 ## Main declarations
 
@@ -38,18 +34,15 @@ consequences.
   `Matroid.IsBinaryThreeSum.ncard_ground_eq`, `Matroid.IsBinaryThreeSum.eight_le_ncard_ground`,
   `Matroid.exists_isBinaryThreeSum`, `Matroid.exists_not_isBinaryThreeSum`,
   `Matroid.IsSeymourDecomposable`, `Matroid.Iso.isSeymourDecomposable_iff`,
-  `Matroid.IsSeymourDecomposable.finite`, `Matroid.IsSeymourDecomposable.isBinary`.
-- Base cases (under standard Lean axioms) & sharpness counterexamples:
-  `Matroid.isSeymourDecomposable_cycleMatroid`,
+  `Matroid.IsIso.isSeymourDecomposable_iff`, `Matroid.IsSeymourDecomposable.finite`,
+  `Matroid.IsSeymourDecomposable.isBinary`,
+  `Matroid.IsSeymourDecomposable.exists_basic_or_sum_decomposition`.
+- Base cases & sharpness counterexamples: `Matroid.isSeymourDecomposable_cycleMatroid`,
   `Matroid.isSeymourDecomposable_bondMatroid`, `Matroid.isSeymourDecomposable_matroidR10`,
   `Matroid.isSeymourDecomposable_freeOn`,
   `Matroid.isSeymourDecomposable_disjointSum_freeOn_matroidR10`,
   `Matroid.not_isSeymourDecomposable_unif_two_four`,
   `Matroid.not_isSeymourDecomposable_fanoMatroid`.
-- Canonical `megatheorem` & corollaries: `Matroid.IsRegular.isSeymourDecomposable`,
-  `Matroid.IsRegular.exists_basic_or_sum_decomposition`,
-  `Matroid.IsRegular.isSeymourDecomposable_dual`, `Matroid.IsRegular.minor_isSeymourDecomposable`,
-  `Matroid.isSeymourDecomposable_vectorMatroid_of_isTotallyUnimodular`.
 -/
 
 @[expose] public section
@@ -1164,10 +1157,9 @@ theorem IsSeymourDecomposable.isBinary {α : Type u} {M : Matroid α}
   | twoSum _ _ _ _ _ => exact isBinary_binarySum _ _
   | threeSum _ _ _ _ _ => exact isBinary_binarySum _ _
 
-/-- One-step structural dichotomy for any Seymour-decomposable matroid (in Lean with standard
-axioms): every
-Seymour-decomposable matroid is graphic, cographic, isomorphic to $R_{10}$, or isomorphic to a
-nontrivial `1`-sum, valid `2`-sum, or valid `3`-sum of two Seymour-decomposable matroids. -/
+/-- One-step structural dichotomy for any Seymour-decomposable matroid: every Seymour-decomposable
+matroid is graphic, cographic, isomorphic to $R_{10}$, or isomorphic to a nontrivial `1`-sum, valid
+`2`-sum, or valid `3`-sum of two Seymour-decomposable matroids. -/
 theorem IsSeymourDecomposable.exists_basic_or_sum_decomposition {α : Type u} {M : Matroid α}
     (hM : M.IsSeymourDecomposable) :
     M.IsGraphic ∨ M.IsCographic ∨ M.IsIso matroidR10 ∨
@@ -1212,9 +1204,7 @@ end SeymourDecomposableClass
 
 end SumsAndDecomposable
 
-/-! ### 3. Base-Case (under standard Lean axioms) Witnesses and Non-Regular Sharpness
-  Counterexamples
--/
+/-! ### 3. Base-Case Witnesses and Non-Regular Sharpness Counterexamples -/
 
 section BaseCasesAndSharpness
 
@@ -1329,13 +1319,5 @@ theorem not_isSeymourDecomposable_fanoMatroid : ¬ fanoMatroid.IsSeymourDecompos
   fun h ↦ not_iso_fanoMatroid_of_isSeymourDecomposable h (Iso.refl fanoMatroid)
 
 end BaseCasesAndSharpness
-
-/-! ### 4. Seymour's Regular Matroid Decomposition Theorem and Corollaries -/
-
-section SeymourDecompositionTheorem
-
-universe u
-
-end SeymourDecompositionTheorem
 
 end Matroid

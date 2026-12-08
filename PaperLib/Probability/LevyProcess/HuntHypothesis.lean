@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.LevyProcess.LevyKhintchine
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
+public import Mathlib.Probability.Process.Stopping
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
@@ -14,33 +15,37 @@ Potential-theoretic foundations for Hunt's hypothesis (H) on Lévy processes, bu
 1. **Unit-ball Lévy–Khintchine exponent & `LevyTriplet` bridge**: `ballLevyIntegrand`,
    `ballLevyExponent`, `LevyTriplet.ofBallTriplet`, `levyKhintchineExponent_ofBallTriplet`,
    `HasCharExponent`, `IsLevyTripletProcess.hasCharExponent_neg`, `shiftedProcess`.
-2. **Hitting times, polar/thin/semipolar sets & Hunt's (H)**: `firstHittingTime`, `IsPolarSet`,
-   `IsThinSet`, `IsSemipolarSet`, `SatisfiesHuntHypothesis`, `List.TFAE` equivalence under (H),
-   and the nonzero deterministic drift counterexample on $\mathbb{R}^d$.
+2. **Hitting times, polar/thin/semipolar sets & Hunt's (H)**: `strictFirstHittingTime`,
+   `IsPolarSet`, `IsThinSet`, `IsSemipolarSet`, `SatisfiesHuntHypothesis`, `List.TFAE` equivalence
+   under (H), and the nonzero deterministic drift counterexample on $\mathbb{R}^d$.
 3. **Resolvent potentials & the four potential principles**: `levyResolventPotential`,
    `measureResolventPotential`, `signedMeasureResolventPotential`, `IsExcessiveFunction`,
-   `IsRegularPotential`, `SatisfiesBoundedMaximumPrinciple`, `SatisfiesBoundedEnergyPrinciple`,
+   `processAugmentedNaturalFiltration`, `processRightContFiltration`, `IsRegularPotential`,
+   `SatisfiesBoundedMaximumPrinciple`, `SatisfiesBoundedEnergyPrinciple`,
    `SatisfiesBoundedRegularityPrinciple`, `SatisfiesBoundedPositivityPrinciple`,
    `SatisfiesFourPotentialPrinciples`, `HasLowerSemicontinuousExcessive`, `HasResolventDensities`.
 4. **Glover–Rao subordination, Getoor's conjecture & independent-sum stability**:
-   `subordinatedProcess`, `SatisfiesGloverRaoSubordination`, `GetoorHuntConjecture`,
-   `IndependentLevySumPreservesHunt`, with unconditional base-case and sharpness witnesses.
+   `subordinatedProcess`, `IndepProcesses`, `SatisfiesGloverRaoSubordination`,
+   `GetoorHuntConjecture`, `IndependentLevySumPreservesHunt`, with unconditional base-case and
+   sharpness witnesses (including the $d = 1$ resolvent-density drift counterexample).
 
 ## Main declarations
 
 * `ballLevyIntegrand`, `ballLevyExponent`, `LevyTriplet.ofBallTriplet`,
   `levyKhintchineExponent_ofBallTriplet`, `HasCharExponent`,
   `IsLevyTripletProcess.hasCharExponent_neg`, `shiftedProcess`.
-* `firstHittingTime`, `IsPolarSet`, `IsThinSet`, `IsSemipolarSet`, `SatisfiesHuntHypothesis`,
+* `strictFirstHittingTime`, `IsPolarSet`, `IsThinSet`, `IsSemipolarSet`, `SatisfiesHuntHypothesis`,
   `tfae_isPolarSet_isThinSet_isSemipolarSet_of_satisfiesHuntHypothesis`,
   `not_satisfiesHuntHypothesis_smul_drift`.
 * `levyResolventPotential`, `measureResolventPotential`, `signedMeasureResolventPotential`,
-  `IsExcessiveFunction`, `IsRegularPotential`, `SatisfiesBoundedMaximumPrinciple`,
-  `SatisfiesBoundedEnergyPrinciple`, `SatisfiesBoundedRegularityPrinciple`,
-  `SatisfiesBoundedPositivityPrinciple`, `SatisfiesFourPotentialPrinciples`,
-  `HasLowerSemicontinuousExcessive`, `HasResolventDensities`.
-* `subordinatedProcess`, `SatisfiesGloverRaoSubordination`, `GetoorHuntConjecture`,
-  `IndependentLevySumPreservesHunt`, `exists_isLevyProcess_not_satisfiesHuntHypothesis`.
+  `IsExcessiveFunction`, `processAugmentedNaturalFiltration`, `processRightContFiltration`,
+  `IsRegularPotential`, `SatisfiesBoundedMaximumPrinciple`, `SatisfiesBoundedEnergyPrinciple`,
+  `SatisfiesBoundedRegularityPrinciple`, `SatisfiesBoundedPositivityPrinciple`,
+  `SatisfiesFourPotentialPrinciples`, `HasLowerSemicontinuousExcessive`, `HasResolventDensities`.
+* `subordinatedProcess`, `IndepProcesses`, `SatisfiesGloverRaoSubordination`,
+  `GetoorHuntConjecture`, `IndependentLevySumPreservesHunt`, `getoorHuntConjecture_zero`,
+  `exists_isLevyProcess_not_satisfiesHuntHypothesis`,
+  `exists_isLevyProcess_hasResolventDensities_not_satisfiesHuntHypothesis_oneDim`.
 -/
 
 @[expose] public section
@@ -406,38 +411,40 @@ section HittingTimesAndHunt
 section FirstHittingTime
 variable {Ω E : Type*}
 
-/-- The first hitting time $\sigma_D(\omega) = \inf\{t > 0 : X_t(\omega) \in D\}$ valued in
+/-- The strict first hitting time $\sigma_D(\omega) = \inf\{t > 0 : X_t(\omega) \in D\}$ valued in
 `ℝ≥0∞`, so non-hitting gives $\top = \infty$ without real `sInf ∅ = 0` degeneracy. -/
-def firstHittingTime (X : ℝ → Ω → E) (D : Set E) (ω : Ω) : ℝ≥0∞ :=
+def strictFirstHittingTime (X : ℝ → Ω → E) (D : Set E) (ω : Ω) : ℝ≥0∞ :=
   sInf (ENNReal.ofReal '' {t : ℝ | 0 < t ∧ X t ω ∈ D})
 
-theorem firstHittingTime_def (X : ℝ → Ω → E) (D : Set E) (ω : Ω) :
-    firstHittingTime X D ω = sInf (ENNReal.ofReal '' {t : ℝ | 0 < t ∧ X t ω ∈ D}) := rfl
+theorem strictFirstHittingTime_def (X : ℝ → Ω → E) (D : Set E) (ω : Ω) :
+    strictFirstHittingTime X D ω = sInf (ENNReal.ofReal '' {t : ℝ | 0 < t ∧ X t ω ∈ D}) := rfl
 
-@[simp, grind =] theorem firstHittingTime_empty (X : ℝ → Ω → E) (ω : Ω) :
-    firstHittingTime X ∅ ω = ⊤ := by simp [firstHittingTime_def]
+@[simp, grind =] theorem strictFirstHittingTime_empty (X : ℝ → Ω → E) (ω : Ω) :
+    strictFirstHittingTime X ∅ ω = ⊤ := by simp [strictFirstHittingTime_def]
 
-/-- First hitting time is antitone in the target set $D$. -/
-theorem firstHittingTime_anti (X : ℝ → Ω → E) {D₁ D₂ : Set E} (h : D₁ ⊆ D₂) (ω : Ω) :
-    firstHittingTime X D₂ ω ≤ firstHittingTime X D₁ ω :=
+/-- Strict first hitting time is antitone in the target set $D$. -/
+theorem strictFirstHittingTime_anti (X : ℝ → Ω → E) {D₁ D₂ : Set E} (h : D₁ ⊆ D₂) (ω : Ω) :
+    strictFirstHittingTime X D₂ ω ≤ strictFirstHittingTime X D₁ ω :=
   sInf_le_sInf (image_mono fun _ ht ↦ ⟨ht.1, h ht.2⟩)
 
 /-- If $X_t(\omega) \in D$ for some $t > 0$, then $\sigma_D(\omega) \le \mathrm{ofReal}(t)$. -/
-theorem firstHittingTime_le_of_mem (X : ℝ → Ω → E) {D : Set E} {t : ℝ} {ω : Ω}
-    (ht : 0 < t) (hmem : X t ω ∈ D) : firstHittingTime X D ω ≤ ENNReal.ofReal t :=
+theorem strictFirstHittingTime_le_of_mem (X : ℝ → Ω → E) {D : Set E} {t : ℝ} {ω : Ω}
+    (ht : 0 < t) (hmem : X t ω ∈ D) : strictFirstHittingTime X D ω ≤ ENNReal.ofReal t :=
   sInf_le ⟨t, ⟨ht, hmem⟩, rfl⟩
 
-/-- First hitting time of a union is the infimum of the individual first hitting times. -/
-theorem firstHittingTime_iUnion {ι : Type*} (X : ℝ → Ω → E) (D : ι → Set E) (ω : Ω) :
-    firstHittingTime X (⋃ i, D i) ω = ⨅ i, firstHittingTime X (D i) ω := by
-  refine le_antisymm (le_iInf fun i ↦ firstHittingTime_anti X (subset_iUnion D i) ω) (le_sInf ?_)
+/-- Strict first hitting time of a union is the infimum of the individual first hitting times. -/
+theorem strictFirstHittingTime_iUnion {ι : Type*} (X : ℝ → Ω → E) (D : ι → Set E) (ω : Ω) :
+    strictFirstHittingTime X (⋃ i, D i) ω = ⨅ i, strictFirstHittingTime X (D i) ω := by
+  refine le_antisymm
+    (le_iInf fun i ↦ strictFirstHittingTime_anti X (subset_iUnion D i) ω) (le_sInf ?_)
   rintro _ ⟨t, ⟨ht, hmem⟩, rfl⟩
-  obtain ⟨i, hi⟩ := mem_iUnion.mp hmem; exact iInf_le_of_le i (firstHittingTime_le_of_mem X ht hi)
+  obtain ⟨i, hi⟩ := mem_iUnion.mp hmem
+  exact iInf_le_of_le i (strictFirstHittingTime_le_of_mem X ht hi)
 
-/-- First hitting time of $D$ by $x + X$ equals that of $(x + \cdot)^{-1}(D)$ by $X$. -/
-theorem firstHittingTime_shiftedProcess_preimage [Add E] (X : ℝ → Ω → E) (x : E) (D : Set E)
-    (ω : Ω) : firstHittingTime (shiftedProcess X x) D ω =
-      firstHittingTime X ((x + ·) ⁻¹' D) ω := rfl
+/-- Strict first hitting time of $D$ by $x + X$ equals that of $(x + \cdot)^{-1}(D)$ by $X$. -/
+theorem strictFirstHittingTime_shiftedProcess_preimage [Add E] (X : ℝ → Ω → E) (x : E) (D : Set E)
+    (ω : Ω) : strictFirstHittingTime (shiftedProcess X x) D ω =
+      strictFirstHittingTime X ((x + ·) ⁻¹' D) ω := rfl
 end FirstHittingTime
 
 section HuntPredicates
@@ -448,21 +455,21 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [AddGroup E] [MeasurableSpace E]
 $C \supseteq D$ with $P(\sigma_C(x + X) < \infty) = 0$ for every starting point $x \in E$. -/
 def IsPolarSet (P : Measure Ω) (X : ℝ → Ω → E) (D : Set E) : Prop :=
   ∃ C : Set E, MeasurableSet C ∧ D ⊆ C ∧
-    ∀ x : E, P {ω | firstHittingTime (shiftedProcess X x) C ω < ⊤} = 0
+    ∀ x : E, P {ω | strictFirstHittingTime (shiftedProcess X x) C ω < ⊤} = 0
 
 @[simp, grind =] theorem isPolarSet_iff (P : Measure Ω) (X : ℝ → Ω → E) (D : Set E) :
     IsPolarSet P X D ↔ ∃ C : Set E, MeasurableSet C ∧ D ⊆ C ∧
-      ∀ x : E, P {ω | firstHittingTime (shiftedProcess X x) C ω < ⊤} = 0 := Iff.rfl
+      ∀ x : E, P {ω | strictFirstHittingTime (shiftedProcess X x) C ω < ⊤} = 0 := Iff.rfl
 
 /-- A set $D \subseteq E$ is **thin** for $X$ under $P$ if there is a measurable superset
 $C \supseteq D$ with $P(\sigma_C(x + X) = 0) = 0$ for every starting point $x \in E$. -/
 def IsThinSet (P : Measure Ω) (X : ℝ → Ω → E) (D : Set E) : Prop :=
   ∃ C : Set E, MeasurableSet C ∧ D ⊆ C ∧
-    ∀ x : E, P {ω | firstHittingTime (shiftedProcess X x) C ω = 0} = 0
+    ∀ x : E, P {ω | strictFirstHittingTime (shiftedProcess X x) C ω = 0} = 0
 
 @[simp, grind =] theorem isThinSet_iff (P : Measure Ω) (X : ℝ → Ω → E) (D : Set E) :
     IsThinSet P X D ↔ ∃ C : Set E, MeasurableSet C ∧ D ⊆ C ∧
-      ∀ x : E, P {ω | firstHittingTime (shiftedProcess X x) C ω = 0} = 0 := Iff.rfl
+      ∀ x : E, P {ω | strictFirstHittingTime (shiftedProcess X x) C ω = 0} = 0 := Iff.rfl
 
 /-- A set $D \subseteq E$ is **semipolar** for $X$ under $P$ if it lies in a countable union of
 thin sets. -/
@@ -543,15 +550,15 @@ theorem satisfiesHuntHypothesis_const_zero (P : Measure Ω) [IsProbabilityMeasur
   have hthin_empty : ∀ D : Set E, IsThinSet P (fun _ _ ↦ (0 : E)) D → D = ∅ := by
     intro D ⟨C, _, hDC, hC⟩
     refine eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_
-    have hhit : {ω : Ω | firstHittingTime (shiftedProcess (fun _ _ ↦ (0 : E)) x) C ω = 0} =
+    have hhit : {ω : Ω | strictFirstHittingTime (shiftedProcess (fun _ _ ↦ (0 : E)) x) C ω = 0} =
         univ := by
       ext ω; simp only [mem_ofPred_eq, mem_univ, iff_true]
       refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) zero_le
       rw [zero_add]
       by_cases htop : ε = ⊤
       · subst htop; exact le_top
-      · have hle : firstHittingTime (shiftedProcess (fun _ (_ : Ω) ↦ (0 : E)) x) C ω ≤
-            ENNReal.ofReal ε.toReal := firstHittingTime_le_of_mem _
+      · have hle : strictFirstHittingTime (shiftedProcess (fun _ (_ : Ω) ↦ (0 : E)) x) C ω ≤
+            ENNReal.ofReal ε.toReal := strictFirstHittingTime_le_of_mem _
           (ENNReal.toReal_pos hε.ne' htop) (by simpa [shiftedProcess_apply] using hDC hx)
         rwa [ENNReal.ofReal_toReal htop] at hle
     have hP := hC x; rw [hhit, measure_univ] at hP; exact one_ne_zero hP
@@ -570,7 +577,8 @@ theorem isThinSet_singleton_zero_smul_drift (P : Measure Ω) {v : Ed} (hv : v �
     IsThinSet P (fun t _ ↦ t • v) ({0} : Set Ed) := by
   have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
   refine ⟨{0}, measurableSet_singleton 0, Subset.rfl, fun x ↦ ?_⟩
-  have hempty : {ω : Ω | firstHittingTime (shiftedProcess (fun t _ ↦ t • v) x) {0} ω = 0} = ∅ := by
+  have hempty :
+      {ω : Ω | strictFirstHittingTime (shiftedProcess (fun t _ ↦ t • v) x) {0} ω = 0} = ∅ := by
     ext ω; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
     rcases eq_or_ne x 0 with rfl | hx
     · have hset : {t : ℝ | 0 < t ∧ shiftedProcess (fun t _ ↦ t • v) 0 t ω ∈ ({0} : Set _)} =
@@ -578,9 +586,9 @@ theorem isThinSet_singleton_zero_smul_drift (P : Measure Ω) {v : Ed} (hv : v �
         ext t; simp only [mem_ofPred_eq, shiftedProcess_apply, zero_add, mem_singleton_iff,
           smul_eq_zero, mem_empty_iff_false, iff_false, not_and]
         exact fun ht h0 ↦ h0.elim (fun h ↦ ht.ne' h) hv
-      rw [firstHittingTime_def, hset]; simp
+      rw [strictFirstHittingTime_def, hset]; simp
     · have hle : ENNReal.ofReal (‖x‖ / ‖v‖) ≤
-          firstHittingTime (shiftedProcess (fun t _ ↦ t • v) x) {0} ω := by
+          strictFirstHittingTime (shiftedProcess (fun t _ ↦ t • v) x) {0} ω := by
         refine le_sInf ?_; rintro _ ⟨t, ⟨ht, hmem⟩, rfl⟩
         rw [shiftedProcess_apply, mem_singleton_iff] at hmem
         have hnorm := congrArg norm (eq_neg_of_add_eq_zero_right hmem)
@@ -598,10 +606,10 @@ theorem isSemipolarSet_singleton_zero_smul_drift (P : Measure Ω) {v : Ed} (hv :
 theorem not_isPolarSet_singleton_zero_smul_drift (P : Measure Ω) [IsProbabilityMeasure P] (v : Ed) :
     ¬ IsPolarSet P (fun t _ ↦ t • v) ({0} : Set Ed) := by
   rintro ⟨C, _, h0C, hC⟩
-  have hhit : {ω : Ω | firstHittingTime (shiftedProcess (fun t _ ↦ t • v) (-v)) C ω < ⊤} =
+  have hhit : {ω : Ω | strictFirstHittingTime (shiftedProcess (fun t _ ↦ t • v) (-v)) C ω < ⊤} =
       univ := by
     ext ω; simp only [mem_ofPred_eq, mem_univ, iff_true]
-    exact lt_of_le_of_lt (firstHittingTime_le_of_mem _ zero_lt_one
+    exact lt_of_le_of_lt (strictFirstHittingTime_le_of_mem _ zero_lt_one
       (by simpa [shiftedProcess_apply] using h0C (mem_singleton 0))) ENNReal.ofReal_lt_top
   have hP := hC (-v); rw [hhit, measure_univ] at hP; exact one_ne_zero hP
 
@@ -617,6 +625,66 @@ end HittingTimesAndHunt
 /-! ### Resolvent potentials, excessive functions, and the four potential principles -/
 
 section ResolventAndPotentialPrinciples
+
+section ProcessFiltration
+variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+
+/-- The $P$-augmented natural filtration of $(X_t)_{t \ge 0}$, intersected with the ambient
+$\sigma$-algebra on $\Omega$ so that it forms a `Filtration ℝ≥0 ‹MeasurableSpace Ω›` without
+extra measurability assumptions on $X$. -/
+def processAugmentedNaturalFiltration (P : Measure Ω) (X : ℝ → Ω → E) :
+    Filtration ℝ≥0 ‹MeasurableSpace Ω› where
+  seq t :=
+    ((⨆ (s : ℝ≥0) (_ : s ≤ t), MeasurableSpace.comap (X (s : ℝ)) ‹MeasurableSpace E›) ⊔
+      MeasurableSpace.generateFrom {A : Set Ω | MeasurableSet A ∧ P A = 0}) ⊓ ‹MeasurableSpace Ω›
+  mono' _ _ h := by
+    refine le_inf (le_trans inf_le_left ?_) inf_le_right
+    refine sup_le ?_ le_sup_right
+    exact le_trans (iSup₂_le fun s (hs : s ≤ _) ↦ le_iSup₂_of_le s (le_trans hs h) le_rfl)
+      le_sup_left
+  le' _ := inf_le_right
+
+/-- When $(X_t)_{t \ge 0}$ is measurable at every $t \ge 0$, `processAugmentedNaturalFiltration`
+equals the $P$-augmented natural $\sigma$-algebra $\sigma(X_s : 0 \le s \le t) \vee \mathcal{N}_P$.
+-/
+theorem processAugmentedNaturalFiltration_eq_of_measurable {P : Measure Ω} {X : ℝ → Ω → E}
+    (hX : ∀ ⦃t : ℝ⦄, 0 ≤ t → Measurable (X t)) (t : ℝ≥0) :
+    processAugmentedNaturalFiltration P X t =
+      (⨆ (s : ℝ≥0) (_ : s ≤ t), MeasurableSpace.comap (X (s : ℝ)) ‹MeasurableSpace E›) ⊔
+        MeasurableSpace.generateFrom {A : Set Ω | MeasurableSet A ∧ P A = 0} := by
+  dsimp only [processAugmentedNaturalFiltration]
+  refine inf_eq_left.mpr (sup_le ?_ ?_)
+  · exact iSup₂_le fun s _ ↦ (hX s.coe_nonneg).comap_le
+  · exact MeasurableSpace.generateFrom_le fun _ hA ↦ hA.1
+
+/-- The $P$-augmented right-continuous natural filtration $\mathcal{F}_{t+}^P(X)$ of
+$(X_t)_{t \ge 0}$. -/
+def processRightContFiltration (P : Measure Ω) (X : ℝ → Ω → E) :
+    Filtration ℝ≥0 ‹MeasurableSpace Ω› :=
+  (processAugmentedNaturalFiltration P X).rightCont
+
+/-- Explicit right-limit formula for `processRightContFiltration`. -/
+theorem processRightContFiltration_eq_iInf (P : Measure Ω) (X : ℝ → Ω → E) (t : ℝ≥0) :
+    processRightContFiltration P X t =
+      ⨅ u > t, processAugmentedNaturalFiltration P X u :=
+  (processAugmentedNaturalFiltration P X).rightCont_eq t
+
+/-- `processRightContFiltration P X` is right-continuous. -/
+theorem isRightContinuous_processRightContFiltration (P : Measure Ω) (X : ℝ → Ω → E) :
+    (processRightContFiltration P X).IsRightContinuous :=
+  show (processAugmentedNaturalFiltration P X).rightCont.IsRightContinuous from inferInstance
+
+/-- Every measurable $P$-null set belongs to `processRightContFiltration P X t`. -/
+theorem measurableSet_processRightContFiltration_of_null (P : Measure Ω) (X : ℝ → Ω → E)
+    {A : Set Ω} (hAm : MeasurableSet A) (hA0 : P A = 0) (t : ℝ≥0) :
+    MeasurableSet[processRightContFiltration P X t] A := by
+  rw [processRightContFiltration_eq_iInf]
+  refine MeasurableSpace.measurableSet_iInf.mpr fun u ↦
+    MeasurableSpace.measurableSet_iInf.mpr fun _ ↦ ?_
+  exact ⟨MeasurableSpace.le_def.mp le_sup_right A
+    (MeasurableSpace.measurableSet_generateFrom ⟨hAm, hA0⟩), hAm⟩
+
+end ProcessFiltration
 
 section AddPotentials
 variable {Ω E : Type*} [MeasurableSpace Ω] [Add E]
@@ -662,27 +730,44 @@ theorem not_isExcessiveFunction_neg_one [Nonempty E] (P : Measure Ω) (X : ℝ �
   absurd (h.2.1 (Classical.arbitrary E)) (by norm_num)
 
 /-- An $\alpha$-excessive function $f$ is a **regular potential** if
-$\mathbb{E}[e^{-\alpha T_n} f(x + X_{T_n})] \to \mathbb{E}[e^{-\alpha T} f(x + X_T)]$ for every
-monotone sequence of nonnegative random times $T_n \uparrow T$. -/
+$\mathbb{E}[e^{-\alpha T_n} f(x + X_{T_n}) \mathbf{1}_{\{T_n < \infty\}}] \to
+\mathbb{E}[e^{-\alpha T} f(x + X_T) \mathbf{1}_{\{T < \infty\}}]$ for every starting point
+$x \in E$ and every nondecreasing sequence of stopping times $T_n \uparrow T$ with respect to
+`processRightContFiltration P X` (with the convention $e^{-\alpha \infty} f(x + X_\infty) := 0$).
+-/
 def IsRegularPotential (P : Measure Ω) (X : ℝ → Ω → E) (α : ℝ) (f : E → ℝ) : Prop :=
   IsExcessiveFunction P X α f ∧
-    ∀ (x : E) (Tseq : ℕ → Ω → ℝ) (T : Ω → ℝ),
-      (∀ n, Measurable (Tseq n)) → Measurable T → (∀ n ω, 0 ≤ Tseq n ω) →
-      (∀ ω, Monotone (fun n ↦ Tseq n ω)) → (∀ ω, Tendsto (fun n ↦ Tseq n ω) atTop (𝓝 (T ω))) →
-      Tendsto (fun n ↦ ∫ ω, Real.exp (-α * Tseq n ω) * f (shiftedProcess X x (Tseq n ω) ω) ∂P)
-        atTop (𝓝 (∫ ω, Real.exp (-α * T ω) * f (shiftedProcess X x (T ω) ω) ∂P))
+    ∀ (x : E) (Tseq : ℕ → Ω → ℝ≥0∞) (T : Ω → ℝ≥0∞),
+      (∀ n, IsStoppingTime (processRightContFiltration P X) (Tseq n)) →
+      (∀ ω, Monotone (fun n ↦ Tseq n ω)) →
+      (∀ ω, Tendsto (fun n ↦ Tseq n ω) atTop (𝓝 (T ω))) →
+      Tendsto
+        (fun n ↦ ∫ ω, (if Tseq n ω = ⊤ then 0 else
+          Real.exp (-α * (Tseq n ω).toReal) *
+            f (shiftedProcess X x (Tseq n ω).toReal ω)) ∂P)
+        atTop
+        (𝓝 (∫ ω, (if T ω = ⊤ then 0 else
+          Real.exp (-α * (T ω).toReal) *
+            f (shiftedProcess X x (T ω).toReal ω)) ∂P))
 
 @[simp, grind =] theorem isRegularPotential_iff (P : Measure Ω) (X : ℝ → Ω → E) (α : ℝ)
     (f : E → ℝ) : IsRegularPotential P X α f ↔ IsExcessiveFunction P X α f ∧
-      ∀ (x : E) (Tseq : ℕ → Ω → ℝ) (T : Ω → ℝ),
-        (∀ n, Measurable (Tseq n)) → Measurable T → (∀ n ω, 0 ≤ Tseq n ω) →
-        (∀ ω, Monotone (fun n ↦ Tseq n ω)) → (∀ ω, Tendsto (fun n ↦ Tseq n ω) atTop (𝓝 (T ω))) →
-        Tendsto (fun n ↦ ∫ ω, Real.exp (-α * Tseq n ω) * f (shiftedProcess X x (Tseq n ω) ω) ∂P)
-          atTop (𝓝 (∫ ω, Real.exp (-α * T ω) * f (shiftedProcess X x (T ω) ω) ∂P)) := Iff.rfl
+      ∀ (x : E) (Tseq : ℕ → Ω → ℝ≥0∞) (T : Ω → ℝ≥0∞),
+        (∀ n, IsStoppingTime (processRightContFiltration P X) (Tseq n)) →
+        (∀ ω, Monotone (fun n ↦ Tseq n ω)) →
+        (∀ ω, Tendsto (fun n ↦ Tseq n ω) atTop (𝓝 (T ω))) →
+        Tendsto
+          (fun n ↦ ∫ ω, (if Tseq n ω = ⊤ then 0 else
+            Real.exp (-α * (Tseq n ω).toReal) *
+              f (shiftedProcess X x (Tseq n ω).toReal ω)) ∂P)
+          atTop
+          (𝓝 (∫ ω, (if T ω = ⊤ then 0 else
+            Real.exp (-α * (T ω).toReal) *
+              f (shiftedProcess X x (T ω).toReal ω)) ∂P)) := Iff.rfl
 
 theorem isRegularPotential_zero (P : Measure Ω) (X : ℝ → Ω → E) (α : ℝ) :
     IsRegularPotential P X α (fun _ ↦ 0) :=
-  ⟨isExcessiveFunction_zero P X α, fun _ _ _ _ _ _ _ _ ↦ by simp⟩
+  ⟨isExcessiveFunction_zero P X α, fun _ _ _ _ _ _ ↦ by simp⟩
 
 theorem not_isRegularPotential_neg_one [Nonempty E] (P : Measure Ω) (X : ℝ → Ω → E) (α : ℝ) :
     ¬ IsRegularPotential P X α (fun _ ↦ -1) := fun h ↦ not_isExcessiveFunction_neg_one P X α h.1
@@ -844,10 +929,10 @@ theorem satisfiesBoundedEnergyPrinciple_const_zero (P : Measure Ω) [IsProbabili
   intro ν _ K _ _ _ D hD
   obtain ⟨C, _, hDC, hC⟩ := satisfiesHuntHypothesis_const_zero (E := E) P D hD
   rw [show D = ∅ from eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
-    have hhit : {ω : Ω | firstHittingTime (shiftedProcess (fun _ _ ↦ (0 : E)) x) C ω < ⊤} =
+    have hhit : {ω : Ω | strictFirstHittingTime (shiftedProcess (fun _ _ ↦ (0 : E)) x) C ω < ⊤} =
         univ := by
       ext ω; simp only [mem_ofPred_eq, mem_univ, iff_true]
-      exact lt_of_le_of_lt (firstHittingTime_le_of_mem _ zero_lt_one
+      exact lt_of_le_of_lt (strictFirstHittingTime_le_of_mem _ zero_lt_one
         (by simpa [shiftedProcess_apply] using hDC hx)) ENNReal.ofReal_lt_top
     have hx0 := hC x; rw [hhit, measure_univ] at hx0; exact one_ne_zero hx0, measure_empty]
 
@@ -905,6 +990,87 @@ theorem not_hasLowerSemicontinuousExcessive_const_zero_real (P : Measure Ω)
   rw [show f (δ / 2) = 0 from Set.indicator_of_notMem (by simp [ne_of_gt (half_pos hδ)]) _] at hpos
   exact lt_irrefl 0 hpos
 
+/-- Negative witness for `IsRegularPotential`: for any $\alpha \in \mathbb{R}$, the resolvent
+potential $f(x) = e^{\alpha x} \mathbf{1}_{(-\infty, 0)}(x)$ of the unit drift $X_t = t$ on
+$\mathbb{R}$ fails stopping-time regularity along $T_n = 1 - \frac{1}{n + 2} \uparrow 1$ starting
+from $x = -1$. -/
+theorem not_isRegularPotential_unit_drift_resolvent (P : Measure Ω) [IsProbabilityMeasure P]
+    (α : ℝ) :
+    ¬ IsRegularPotential P (fun t _ ↦ t) α (fun x : ℝ ↦ if x < 0 then Real.exp (α * x) else 0) := by
+  intro ⟨_, hreg⟩
+  let q : ℕ → ℝ≥0 := fun n ↦
+    ⟨1 - (1 : ℝ) / ((n : ℝ) + 2), by
+      have hpos : (1 : ℝ) ≤ (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
+      linarith [div_le_one_of_le₀ hpos (by positivity)]⟩
+  have hq : ∀ n : ℕ, ((q n : ℝ≥0) : ℝ) = 1 - (1 : ℝ) / ((n : ℝ) + 2) := fun _ ↦ rfl
+  let Tseq : ℕ → Ω → ℝ≥0∞ := fun n _ ↦ (q n : ℝ≥0∞)
+  let T : Ω → ℝ≥0∞ := fun _ ↦ (1 : ℝ≥0∞)
+  have hstop : ∀ n, IsStoppingTime (processRightContFiltration P (fun t _ ↦ t)) (Tseq n) :=
+    fun n ↦ isStoppingTime_const _ (q n)
+  have hmono : ∀ ω, Monotone (fun n ↦ Tseq n ω) := fun _ n m hnm ↦ by
+    change ((q n : ℝ≥0) : ℝ≥0∞) ≤ ((q m : ℝ≥0) : ℝ≥0∞)
+    rw [ENNReal.coe_le_coe, ← NNReal.coe_le_coe, hq, hq]
+    have h1 : (0 : ℝ) < (n : ℝ) + 2 := by positivity
+    have h2 : (n : ℝ) + 2 ≤ (m : ℝ) + 2 := by
+      linarith [show (n : ℝ) ≤ (m : ℝ) from Nat.cast_le.mpr hnm]
+    linarith [one_div_le_one_div_of_le h1 h2]
+  have htend : ∀ ω, Tendsto (fun n ↦ Tseq n ω) atTop (𝓝 (T ω)) := fun _ ↦ by
+    have hreal : Tendsto (fun n : ℕ ↦ ((q n : ℝ≥0) : ℝ)) atTop (𝓝 (1 : ℝ)) := by
+      simp_rw [hq]
+      have h0 : Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 0) :=
+        tendsto_const_nhds.div_atTop
+          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+      simpa using tendsto_const_nhds.sub h0
+    have hnn : Tendsto q atTop (𝓝 (1 : ℝ≥0)) := NNReal.tendsto_coe.mp hreal
+    change Tendsto (ENNReal.ofNNReal ∘ q) atTop (𝓝 ((1 : ℝ≥0) : ℝ≥0∞))
+    exact (ENNReal.continuous_coe.tendsto (1 : ℝ≥0)).comp hnn
+  have hlim := hreg (-1) Tseq T hstop hmono htend
+  have hlhs : ∀ n, (∫ ω, (if Tseq n ω = ⊤ then 0 else
+      Real.exp (-α * (Tseq n ω).toReal) *
+        (if shiftedProcess (fun t _ ↦ t) (-1) (Tseq n ω).toReal ω < 0 then
+          Real.exp (α * shiftedProcess (fun t _ ↦ t) (-1) (Tseq n ω).toReal ω) else 0)) ∂P) =
+      Real.exp (-α) := fun n ↦ by
+    have hneg : -1 + ((q n : ℝ≥0) : ℝ) < 0 := by
+      rw [hq]
+      have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+      linarith
+    simp only [Tseq, ENNReal.coe_ne_top, ↓reduceIte, ENNReal.coe_toReal, shiftedProcess_apply, hneg,
+      integral_const, probReal_univ, one_smul]
+    rw [← Real.exp_add]; congr 1; ring
+  have hrhs : (∫ ω, (if T ω = ⊤ then 0 else
+      Real.exp (-α * (T ω).toReal) *
+        (if shiftedProcess (fun t _ ↦ t) (-1) (T ω).toReal ω < 0 then
+          Real.exp (α * shiftedProcess (fun t _ ↦ t) (-1) (T ω).toReal ω) else 0)) ∂P) = 0 := by
+    simp [T, shiftedProcess_apply]
+  simp_rw [hlhs, hrhs] at hlim
+  exact (Real.exp_pos (-α)).ne' (tendsto_nhds_unique hlim tendsto_const_nhds).symm
+
+/-- Negative witness: for $\alpha > 0$, the unit drift $X_t = t$ on $\mathbb{R}$ with its genuine
+resolvent kernel $u^\alpha(z) = e^{\alpha z}\mathbf{1}_{(-\infty, 0)}(z)$ fails
+`SatisfiesBoundedRegularityPrinciple`. -/
+theorem not_satisfiesBoundedRegularityPrinciple_unit_drift (P : Measure Ω) [IsProbabilityMeasure P]
+    {α : ℝ} (hα : 0 < α) :
+    ¬ SatisfiesBoundedRegularityPrinciple P (fun t _ ↦ t)
+      (fun a z ↦ if z < 0 then Real.exp (a * z) else 0) α := by
+  intro hBR
+  have hK : (Measure.dirac (0 : ℝ)) ({0} : Set ℝ)ᶜ = 0 := by
+    rw [Measure.dirac_apply' _ (measurableSet_singleton _).compl]; simp
+  have hpot : measureResolventPotential (fun a z ↦ if z < 0 then Real.exp (a * z) else 0) α
+      (Measure.dirac 0) = fun x : ℝ ↦ if x < 0 then Real.exp (α * x) else 0 := by
+    ext x; simp [measureResolventPotential_def]
+  have hbdd : BddAbove (range (measureResolventPotential
+      (fun a z ↦ if z < 0 then Real.exp (a * z) else 0) α (Measure.dirac 0))) := by
+    refine ⟨1, ?_⟩
+    rintro _ ⟨x, rfl⟩
+    rw [hpot]
+    dsimp only
+    split_ifs with hx
+    · exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonneg_of_nonpos hα.le hx.le)
+    · exact zero_le_one
+  have hreg := hBR (Measure.dirac 0) {0} isCompact_singleton hK hbdd
+  rw [hpot] at hreg
+  exact not_isRegularPotential_unit_drift_resolvent P α hreg
+
 /-- Negative witness for `HasResolventDensities`: the constant zero process on $\mathbb{R}$ under
 a probability measure has no resolvent density with respect to the zero reference measure. -/
 theorem not_hasResolventDensities_const_zero_zero_measure (P : Measure Ω)
@@ -931,18 +1097,58 @@ theorem subordinatedProcess_def {Ω E : Type*} (X : ℝ → Ω → E) (T : ℝ �
 @[simp, grind =] theorem subordinatedProcess_apply {Ω E : Type*} (X : ℝ → Ω → E) (T : ℝ → Ω → ℝ)
     (t : ℝ) (ω : Ω) : subordinatedProcess X T t ω = X (T t ω) ω := rfl
 
+section ProcessIndependence
+variable {Ω E₁ E₂ : Type*} [MeasurableSpace Ω] [MeasurableSpace E₁] [MeasurableSpace E₂]
+
+/-- Two stochastic processes $(X_t)_{t \ge 0}$ and $(Y_t)_{t \ge 0}$ are **independent** under $P$
+if their path-valued random variables on $[0, \infty)$ (equivalently, the generated
+$\sigma$-algebras $\sigma(X_s : s \ge 0)$ and $\sigma(Y_t : t \ge 0)$) are independent under $P$.
+-/
+def IndepProcesses (X : ℝ → Ω → E₁) (Y : ℝ → Ω → E₂) (P : Measure Ω) : Prop :=
+  IndepFun (fun ω (s : ℝ≥0) ↦ X (s : ℝ) ω) (fun ω (t : ℝ≥0) ↦ Y (t : ℝ) ω) P
+
+@[simp, grind =] theorem indepProcesses_iff (X : ℝ → Ω → E₁) (Y : ℝ → Ω → E₂) (P : Measure Ω) :
+    IndepProcesses X Y P ↔
+      IndepFun (fun ω (s : ℝ≥0) ↦ X (s : ℝ) ω) (fun ω (t : ℝ≥0) ↦ Y (t : ℝ) ω) P := Iff.rfl
+
+/-- `IndepProcesses X Y P` is equivalent to independence of the full process $\sigma$-algebras
+$\sigma(X_s : s \ge 0)$ and $\sigma(Y_t : t \ge 0)$. -/
+theorem indepProcesses_iff_indep (X : ℝ → Ω → E₁) (Y : ℝ → Ω → E₂) (P : Measure Ω) :
+    IndepProcesses X Y P ↔
+      Indep (⨆ s : ℝ≥0, MeasurableSpace.comap (X (s : ℝ)) ‹MeasurableSpace E₁›)
+        (⨆ t : ℝ≥0, MeasurableSpace.comap (Y (t : ℝ)) ‹MeasurableSpace E₂›) P := by
+  rw [indepProcesses_iff, IndepFun_iff_Indep, MeasurableSpace.comap_process_pi,
+    MeasurableSpace.comap_process_pi]
+
+/-- Full process independence implies pairwise marginal independence at all nonnegative times. -/
+theorem IndepProcesses.indepFun_eval {X : ℝ → Ω → E₁} {Y : ℝ → Ω → E₂} {P : Measure Ω}
+    (h : IndepProcesses X Y P) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    IndepFun (X s) (Y t) P := by
+  rw [indepProcesses_iff_indep] at h
+  rw [IndepFun_iff_Indep]
+  exact indep_of_indep_of_le h
+    (le_iSup_of_le ⟨s, hs⟩ le_rfl) (le_iSup_of_le ⟨t, ht⟩ le_rfl)
+
+/-- Symmetry of process independence. -/
+theorem IndepProcesses.symm {X : ℝ → Ω → E₁} {Y : ℝ → Ω → E₂} {P : Measure Ω}
+    (h : IndepProcesses X Y P) : IndepProcesses Y X P :=
+  IndepFun.symm h
+
+end ProcessIndependence
+
 section GloverRao
 variable {Ω E : Type*} [MeasurableSpace Ω] [AddGroup E] [MeasurableSpace E]
 
 /-- The **Glover–Rao subordination property**: whenever $T$ is a subordinator independent of $X$
-satisfying Hunt's hypothesis (H), `subordinatedProcess X T` satisfies Hunt's hypothesis (H). -/
+(as full stochastic processes on $[0, \infty)$) satisfying Hunt's hypothesis (H),
+`subordinatedProcess X T` satisfies Hunt's hypothesis (H). -/
 def SatisfiesGloverRaoSubordination (P : Measure Ω) (X : ℝ → Ω → E) (T : ℝ → Ω → ℝ) : Prop :=
-  IsSubordinator P T → (∀ s t : ℝ, 0 ≤ s → 0 ≤ t → IndepFun (X s) (T t) P) →
+  IsSubordinator P T → IndepProcesses X T P →
     SatisfiesHuntHypothesis P T → SatisfiesHuntHypothesis P (subordinatedProcess X T)
 
 @[simp, grind =] theorem satisfiesGloverRaoSubordination_iff (P : Measure Ω) (X : ℝ → Ω → E)
     (T : ℝ → Ω → ℝ) : SatisfiesGloverRaoSubordination P X T ↔
-      (IsSubordinator P T → (∀ s t : ℝ, 0 ≤ s → 0 ≤ t → IndepFun (X s) (T t) P) →
+      (IsSubordinator P T → IndepProcesses X T P →
         SatisfiesHuntHypothesis P T → SatisfiesHuntHypothesis P (subordinatedProcess X T)) :=
   Iff.rfl
 
@@ -962,36 +1168,52 @@ theorem not_satisfiesHuntHypothesis_subordinatedProcess_unit_drift {d : ℕ} {Ω
     ¬ SatisfiesHuntHypothesis P (subordinatedProcess (fun t _ ↦ t • v) (fun t _ ↦ t)) :=
   not_satisfiesHuntHypothesis_smul_drift P hv
 
-/-- **Getoor's conjecture** in dimension $d$ (open): every càdlàg Lévy process $X$ on
-$\mathbb{R}^d$ having resolvent densities with respect to Lebesgue measure satisfies Hunt's (H). -/
+/-- **Getoor's conjecture** in dimension $d$ (open for $d \ge 1$): every càdlàg Lévy process $X$ on
+$\mathbb{R}^d$ for which every thin linear hyperplane $\{x \mid \langle v, x \rangle = 0\}$
+($v \ne 0$) is polar (equivalently, no nonzero one-dimensional projection $\langle v, X \rangle$
+has finite variation with nonzero drift) satisfies Hunt's hypothesis (H). -/
 def GetoorHuntConjecture (d : ℕ) : Prop :=
   ∀ ⦃Ω : Type⦄ [MeasurableSpace Ω] (P : Measure Ω) (X : ℝ → Ω → EuclideanSpace ℝ (Fin d)),
-    IsLevyProcess P X → HasResolventDensities P X volume → SatisfiesHuntHypothesis P X
+    IsLevyProcess P X →
+    (∀ v : EuclideanSpace ℝ (Fin d), v ≠ 0 →
+      IsThinSet P X {x | ⟪v, x⟫ = 0} → IsPolarSet P X {x | ⟪v, x⟫ = 0}) →
+    SatisfiesHuntHypothesis P X
 
 @[simp, grind =] theorem getoorHuntConjecture_iff (d : ℕ) : GetoorHuntConjecture d ↔
     ∀ ⦃Ω : Type⦄ [MeasurableSpace Ω] (P : Measure Ω) (X : ℝ → Ω → EuclideanSpace ℝ (Fin d)),
-      IsLevyProcess P X → HasResolventDensities P X volume → SatisfiesHuntHypothesis P X := Iff.rfl
+      IsLevyProcess P X →
+      (∀ v : EuclideanSpace ℝ (Fin d), v ≠ 0 →
+        IsThinSet P X {x | ⟪v, x⟫ = 0} → IsPolarSet P X {x | ⟪v, x⟫ = 0}) →
+      SatisfiesHuntHypothesis P X := Iff.rfl
+
+/-- Base case: Getoor's conjecture holds unconditionally in dimension $d = 0$. -/
+theorem getoorHuntConjecture_zero : GetoorHuntConjecture 0 := by
+  intro Ω _ P X hX _
+  have : IsProbabilityMeasure P := hX.isProbabilityMeasure
+  have hzero : X = fun _ _ ↦ (0 : EuclideanSpace ℝ (Fin 0)) := by
+    ext t ω i; exact Fin.elim0 i
+  rw [hzero]
+  exact satisfiesHuntHypothesis_const_zero P
 
 /-- **Independent-sum stability of Hunt's hypothesis (H)** in dimension $d$ (open question): if
-$X_1$ and $X_2$ are independent càdlàg Lévy processes on $\mathbb{R}^d$ both satisfying (H), does
-$X_1 + X_2$ satisfy (H)? -/
+$X_1$ and $X_2$ are independent càdlàg Lévy processes on $\mathbb{R}^d$ (as full stochastic
+processes on $[0, \infty)$) both satisfying (H), does $X_1 + X_2$ satisfy (H)? -/
 def IndependentLevySumPreservesHunt (d : ℕ) : Prop :=
   ∀ ⦃Ω : Type⦄ [MeasurableSpace Ω] (P : Measure Ω) (X₁ X₂ : ℝ → Ω → EuclideanSpace ℝ (Fin d)),
-    IsLevyProcess P X₁ → IsLevyProcess P X₂ →
-    (∀ s t : ℝ, 0 ≤ s → 0 ≤ t → IndepFun (X₁ s) (X₂ t) P) →
+    IsLevyProcess P X₁ → IsLevyProcess P X₂ → IndepProcesses X₁ X₂ P →
     SatisfiesHuntHypothesis P X₁ → SatisfiesHuntHypothesis P X₂ →
     SatisfiesHuntHypothesis P (fun t ω ↦ X₁ t ω + X₂ t ω)
 
 @[simp, grind =] theorem independentLevySumPreservesHunt_iff (d : ℕ) :
     IndependentLevySumPreservesHunt d ↔
       ∀ ⦃Ω : Type⦄ [MeasurableSpace Ω] (P : Measure Ω) (X₁ X₂ : ℝ → Ω → EuclideanSpace ℝ (Fin d)),
-        IsLevyProcess P X₁ → IsLevyProcess P X₂ →
-        (∀ s t : ℝ, 0 ≤ s → 0 ≤ t → IndepFun (X₁ s) (X₂ t) P) →
+        IsLevyProcess P X₁ → IsLevyProcess P X₂ → IndepProcesses X₁ X₂ P →
         SatisfiesHuntHypothesis P X₁ → SatisfiesHuntHypothesis P X₂ →
         SatisfiesHuntHypothesis P (fun t ω ↦ X₁ t ω + X₂ t ω) := Iff.rfl
 
-/-- Unconditional sharpness witness: without `HasResolventDensities`, deterministic nonzero drift
-$X_t = t \cdot v$ ($v \ne 0$) is a càdlàg Lévy process failing Hunt's hypothesis (H). -/
+/-- Unconditional sharpness witness: without excluding thin non-polar hyperplanes, deterministic
+nonzero drift $X_t = t \cdot v$ ($v \ne 0$) is a càdlàg Lévy process failing Hunt's hypothesis
+(H). -/
 theorem exists_isLevyProcess_not_satisfiesHuntHypothesis {d : ℕ} (hd : 0 < d) :
     ∃ (X : ℝ → ℝ → EuclideanSpace ℝ (Fin d)), IsLevyProcess (Measure.dirac (0 : ℝ)) X ∧
       ¬ SatisfiesHuntHypothesis (Measure.dirac (0 : ℝ)) X := by
@@ -1000,6 +1222,67 @@ theorem exists_isLevyProcess_not_satisfiesHuntHypothesis {d : ℕ} (hd : 0 < d) 
     have h0 := congrArg (fun x : EuclideanSpace ℝ (Fin d) ↦ x ⟨0, hd⟩) h; simp [v] at h0
   exact ⟨fun t _ ↦ t • v, isLevyProcess_mul_const v,
     not_satisfiesHuntHypothesis_smul_drift (Measure.dirac (0 : ℝ)) hv⟩
+
+/-- Sharpness witness for Getoor's conjecture: Lebesgue resolvent densities alone do not imply
+Hunt's hypothesis (H); in dimension $d = 1$, the deterministic unit drift $X_t = t \cdot e_0$ is a
+càdlàg Lévy process admitting Lebesgue resolvent densities $u^\alpha(z) =
+e^{\alpha z_0} \mathbf{1}_{\{z_0 < 0\}}$, yet failing Hunt's hypothesis (H). -/
+theorem exists_isLevyProcess_hasResolventDensities_not_satisfiesHuntHypothesis_oneDim :
+    ∃ (X : ℝ → ℝ → EuclideanSpace ℝ (Fin 1)),
+      IsLevyProcess (Measure.dirac (0 : ℝ)) X ∧
+      HasResolventDensities (Measure.dirac (0 : ℝ)) X volume ∧
+      ¬ SatisfiesHuntHypothesis (Measure.dirac (0 : ℝ)) X := by
+  let e₀ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 (1 : ℝ)
+  have he₀ : e₀ ≠ 0 := fun h ↦ by
+    have h0 := congrArg (fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0) h; simp [e₀] at h0
+  let X : ℝ → ℝ → EuclideanSpace ℝ (Fin 1) := fun t _ ↦ t • e₀
+  refine ⟨X, isLevyProcess_mul_const e₀, ?_,
+    not_satisfiesHuntHypothesis_smul_drift (Measure.dirac (0 : ℝ)) he₀⟩
+  let u : ℝ → EuclideanSpace ℝ (Fin 1) → ℝ := fun α z ↦
+    if z 0 < 0 then Real.exp (α * z 0) else 0
+  refine ⟨u, fun α _ ↦ ⟨?_, fun z ↦ by dsimp only [u]; split_ifs <;> positivity⟩,
+    fun α _ f _ _ x ↦ ?_⟩
+  · have hcoord : Measurable fun z : EuclideanSpace ℝ (Fin 1) ↦ z 0 :=
+      (PiLp.continuous_apply 2 (fun _ : Fin 1 ↦ ℝ) 0).measurable
+    exact Measurable.ite (measurableSet_lt hcoord measurable_const)
+      (Real.continuous_exp.measurable.comp (measurable_const.mul hcoord)) measurable_const
+  · simp only [levyResolventPotential_def, shiftedProcess_apply, integral_dirac, X]
+    let φ : EuclideanSpace ℝ (Fin 1) ≃ᵐ ℝ :=
+      (EuclideanSpace.equiv (Fin 1) ℝ).toHomeomorph.toMeasurableEquiv.trans
+        (MeasurableEquiv.funUnique (Fin 1) ℝ)
+    have hmp : MeasurePreserving φ volume volume :=
+      (MeasureTheory.volume_preserving_funUnique (Fin 1) ℝ).comp
+        (PiLp.volume_preserving_ofLp (Fin 1))
+    have hφ_apply : ∀ y : EuclideanSpace ℝ (Fin 1), φ y = y 0 := fun _ ↦ rfl
+    have hshift : ∀ t : ℝ, φ.symm (x 0 + t) = x + t • e₀ := fun t ↦ by
+      ext i; fin_cases i; simp [φ, e₀]
+    symm
+    calc ∫ y : EuclideanSpace ℝ (Fin 1), u α (x - y) * f y
+        = ∫ s : ℝ, (if x 0 - s < 0 then Real.exp (α * (x 0 - s)) else 0) * f (φ.symm s) := by
+          have hcomp := hmp.integral_comp'
+            (g := fun s : ℝ ↦
+              (if x 0 - s < 0 then Real.exp (α * (x 0 - s)) else 0) * f (φ.symm s))
+          rw [← hcomp]
+          refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+          dsimp only
+          rw [MeasurableEquiv.symm_apply_apply]
+          simp only [hφ_apply, u, PiLp.sub_apply]
+          rfl
+      _ = ∫ t : ℝ, (if x 0 - (x 0 + t) < 0 then Real.exp (α * (x 0 - (x 0 + t))) else 0) *
+            f (φ.symm (x 0 + t)) :=
+          (integral_add_left_eq_self _ (x 0)).symm
+      _ = ∫ t : ℝ, (Ioi (0 : ℝ)).indicator
+            (fun t ↦ Real.exp (-α * t) * f (x + t • e₀)) t := by
+          refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+          dsimp only
+          rw [hshift t]
+          by_cases ht : 0 < t
+          · rw [Set.indicator_of_mem ht, ite_eq_left (show x 0 - (x 0 + t) < 0 by linarith)]
+            congr 2; ring
+          · rw [Set.indicator_of_notMem ht, ite_eq_right (show ¬ x 0 - (x 0 + t) < 0 by linarith),
+              zero_mul]
+      _ = ∫ t in Ioi (0 : ℝ), Real.exp (-α * t) * f (x + t • e₀) :=
+          integral_indicator measurableSet_Ioi
 
 end SubordinationAndConjectures
 end ProbabilityTheory

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+public import PaperLib.Analysis.OrthogonalPolynomials.ChebyshevDeriv
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
@@ -42,8 +43,7 @@ orthogonal coefficient extraction identities for the Chebyshev polynomials of th
 
 ## Main declarations
 
-* `Polynomial.Chebyshev.derivative_T_zero`, `Polynomial.Chebyshev.derivative_T_one`,
-  `Polynomial.Chebyshev.derivative_T_two`,
+* `Polynomial.Chebyshev.derivative_T_zero`, `Polynomial.Chebyshev.derivative_T_two`,
   `Polynomial.Chebyshev.natCast_mul_derivative_T_add_two_sub`: derivative formulas and
   division-free recurrence for `T R n` over any commutative ring `R`.
 * `Polynomial.Chebyshev.chebyshevTAntideriv`, `Polynomial.Chebyshev.chebyshevTAntideriv_def`,
@@ -87,10 +87,6 @@ variable (R : Type*) [CommRing R]
 
 /-- The formal derivative of the zeroth Chebyshev polynomial `T R 0` is `0`. -/
 theorem derivative_T_zero : (T R 0).derivative = 0 := by
-  simp
-
-/-- The formal derivative of the first Chebyshev polynomial `T R 1` is `1`. -/
-theorem derivative_T_one : (T R 1).derivative = 1 := by
   simp
 
 /-- The formal derivative of the second Chebyshev polynomial `T R 2` is `4 * X`. -/

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Circle.Degree
+public import TauCeti.Topology.Circle.FreeLoop
 public import TauCeti.Topology.Circle.Loop
 
 import Mathlib.Algebra.AddConstMap.Basic
@@ -66,12 +67,13 @@ This module develops three foundational aspects of circle topology on `Circle`:
 * `ContinuousMap.IsCircleLift`, `ContinuousMap.exists_isCircleLift`,
   `ContinuousMap.IsCircleLift.exists_int_forall_eq_add`: continuous angle lifts along `Circle.exp`
   and their uniqueness up to `2πℤ`.
-* `ContinuousMap.circleDegree`, `ContinuousMap.circleDegreeMonoidHom`,
+* `ContinuousMap.circleDegree_def`, `ContinuousMap.circleDegreeMonoidHom`,
   `ContinuousMap.IsCircleLift.add_two_pi`, `ContinuousMap.IsCircleLift.add_int_mul_two_pi`,
-  `ContinuousMap.IsCircleLift.periodic_sub_mul`: mapping degree of `f : C(Circle, Circle)`,
-  quasi-periodicity of lifts, and additivity under pointwise multiplication.
-* `ContinuousMap.degree_map_eq_circleDegree_mul`, `ContinuousMap.circleDegree_toCircle`:
-  compatibility of `ContinuousMap.circleDegree` with `Circle.degree` and `Path.toCircle`.
+  `ContinuousMap.IsCircleLift.periodic_sub_mul`: characterization of mapping degree of
+  `f : C(Circle, Circle)`, quasi-periodicity of lifts, and additivity under pointwise
+  multiplication.
+* `ContinuousMap.degree_map_eq_circleDegree_mul`:
+  compatibility of `ContinuousMap.circleDegree` with `Circle.degree`.
 * `ContinuousMap.homotopic_zpowContinuousMap_circleDegree`,
   `ContinuousMap.circleDegree_eq_of_homotopic`, `ContinuousMap.homotopic_iff_circleDegree_eq`,
   `ContinuousMap.existsUnique_homotopic_zpowContinuousMap`: Hopf–Brouwer degree classification of
@@ -477,16 +479,11 @@ theorem IsCircleLift.neg {f : C(Circle, Circle)} {F : ℝ → ℝ} (hF : f.IsCir
   ⟨hF.continuous.neg, fun t ↦ by
     rw [Circle.exp_neg, hF.exp_eq, ContinuousMap.inv_apply]⟩
 
-/-- The **mapping degree** `f.circleDegree : ℤ` of a continuous self-map `f : C(Circle, Circle)`,
-defined as the loop degree `Circle.degree` of the pushed-forward counterclockwise fundamental loop
-`Circle.expLoop.map f.continuous`. -/
-def circleDegree (f : C(Circle, Circle)) : ℤ :=
-  Circle.degree (Circle.expLoop.map f.continuous)
-
-/-- Definitional unfolding of `ContinuousMap.circleDegree`. -/
+/-- Characterization of `ContinuousMap.circleDegree` via `Circle.expLoop`. -/
 theorem circleDegree_def (f : C(Circle, Circle)) :
     f.circleDegree = Circle.degree (Circle.expLoop.map f.continuous) :=
-  (rfl)
+  f.circleDegree_eq_degree (Circle.expLoop.map f.continuous) fun t ↦ by
+    simp [TauCeti.unitToCircle_apply]
 
 /-- **Quasi-periodicity of circle lifts.** Every continuous angle lift `F` of
 `f : C(Circle, Circle)` shifts by `f.circleDegree * (2 * π)` over one period `2π`. -/
@@ -548,25 +545,6 @@ theorem degree_map_eq_circleDegree_mul (f : C(Circle, Circle)) {x : Circle} (γ 
   rw [h1, hF.add_int_mul_two_pi]
   push_cast
   ring
-
-/-- Reading a loop `γ : Path x x` in `Circle` as a circle self-map `γ.toCircle : C(Circle, Circle)`
-preserves its degree. -/
-@[simp]
-theorem circleDegree_toCircle {x : Circle} (γ : Path x x) :
-    γ.toCircle.circleDegree = Circle.degree γ :=
-  Circle.degree_congr (Circle.expLoop.map γ.toCircle.continuous) γ fun t ↦ by
-    rw [Path.map_coe, Function.comp_apply, Circle.expLoop_apply, γ.toCircle_exp]
-
-/-- The identity map on `Circle` has mapping degree `1`. -/
-@[simp]
-theorem circleDegree_id : (ContinuousMap.id Circle).circleDegree = 1 :=
-  circleDegree_eq_of_isCircleLift isCircleLift_id (by simp)
-
-/-- Every constant self-map of `Circle` has mapping degree `0`. -/
-@[simp]
-theorem circleDegree_const (c : Circle) : (ContinuousMap.const Circle c).circleDegree = 0 := by
-  obtain ⟨θ, rfl⟩ := Circle.exp_surjective c
-  exact circleDegree_eq_of_isCircleLift ⟨continuous_const, fun _ ↦ rfl⟩ (by simp)
 
 /-- The constant unit map `1 : C(Circle, Circle)` has mapping degree `0`. -/
 @[simp]
@@ -646,7 +624,7 @@ theorem circleDegree_pow (f : C(Circle, Circle)) (n : ℕ) :
 
 /-- Pointwise `n`-th integer powers scale the mapping degree by `n`. -/
 @[simp]
-theorem circleDegree_zpow (f : C(Circle, Circle)) (n : ℤ) :
+theorem _root_.PaperLib.Topology.Circle.circleDegree_zpow (f : C(Circle, Circle)) (n : ℤ) :
     (f ^ n).circleDegree = n * f.circleDegree := by
   have h := congrArg Multiplicative.toAdd (circleDegreeMonoidHom.map_zpow f n)
   simpa using h
@@ -671,8 +649,8 @@ theorem circleDegree_conjHomeomorph :
 theorem _root_.Circle.continuousMonoidHomMulEquivInt_eq_ofAdd_circleDegree
     (χ : ContinuousMonoidHom Circle Circle) :
     Circle.continuousMonoidHomMulEquivInt χ =
-      Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree :=
-  (rfl)
+      Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree := by
+  rw [Circle.continuousMonoidHomMulEquivInt_def, ContinuousMap.circleDegree_def]
 
 /-- Under `Circle.pontryaginDualMulEquivInt`, any character `χ : PontryaginDual Circle` maps to
 `Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree`. -/
@@ -680,7 +658,7 @@ theorem _root_.Circle.pontryaginDualMulEquivInt_eq_ofAdd_circleDegree
     (χ : PontryaginDual Circle) :
     Circle.pontryaginDualMulEquivInt χ =
       Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree :=
-  (rfl)
+  Circle.continuousMonoidHomMulEquivInt_eq_ofAdd_circleDegree χ
 
 /-! ### Hopf–Brouwer homotopy classification of circle self-maps -/
 
@@ -729,12 +707,8 @@ theorem homotopic_zpowContinuousMap_circleDegree (f : C(Circle, Circle)) :
 
 /-- Homotopic continuous self-maps of `Circle` have the same mapping degree. -/
 theorem circleDegree_eq_of_homotopic {f g : C(Circle, Circle)} (h : f.Homotopic g) :
-    f.circleDegree = g.circleDegree := by
-  obtain ⟨H⟩ := h
-  exact Circle.degree_eq_of_homotopy _ _
-    (H.toContinuousMap.comp ⟨fun p ↦ (p.1, Circle.expLoop p.2),
-      continuous_fst.prodMk (Circle.expLoop.continuous.comp continuous_snd)⟩)
-    (fun t ↦ by simp) (fun t ↦ by simp) (fun s ↦ by simp)
+    f.circleDegree = g.circleDegree :=
+  h.circleDegree_eq
 
 /-- **Hopf–Brouwer homotopy classification on `Circle`.** Two continuous self-maps of `Circle` are
 freely homotopic if and only if they have the same mapping degree. -/

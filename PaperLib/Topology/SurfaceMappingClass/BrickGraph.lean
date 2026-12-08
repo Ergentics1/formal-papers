@@ -14,8 +14,8 @@ import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 /-!
 # Degree-Two Graph Walks, Grid Paths, and Winding Enclosure
 
-Combinatorial brick-wall separation theorems on `[0, 1] × [0, 1] ⊆ ℂ` and closed annuli
-`{z : ℂ | r₁ ≤ ‖z‖ ≤ r₂}`:
+Combinatorial graph-walk extraction and geometric helpers on the unit square `[0, 1] × [0, 1] ⊆ ℂ`
+and closed annuli `{z : ℂ | r₁ ≤ ‖z‖ ≤ r₂}`:
 
 1. **Finite degree-`≤ 2` graph walk extraction**:
    - `exists_simple_path_of_unique_deg_one`: in a finite simple graph whose only odd-degree
@@ -24,15 +24,16 @@ Combinatorial brick-wall separation theorems on `[0, 1] × [0, 1] ⊆ ℂ` and c
    - `exists_odd_edge_cycle_of_deg_zero_or_two`: in a finite simple graph with all degrees in
      `{0, 2}` and an odd number of edges satisfying a predicate `P`, there is a simple cycle
      containing an odd number of `P`-edges.
-2. **Unit-square brick-wall separation (`exists_simple_path_unitSquare_disjoint`)**:
-   - Given compact sets `B, T, K ⊆ [0, 1]²` with bottom edge in `B`, top edge in `T`, `B`
-     disjoint from `T ∪ K` and from `{0, 1} × (0, 1]`, `T` disjoint from `{0, 1} × [0, 1)`, and
-     `K` disjoint from `{0, 1} × [0, 1]`, for any `yL, yR ∈ (0, 1)` there is an injective
-     piecewise-linear path from `(0, yL)` to `(1, yR)` through `(0, 1)²` disjoint from `B ∪ T ∪ K`.
-3. **Cyclic annulus brick-wall separation (`exists_jordanCurve_annulus_disjoint`)**:
-   - Given compact sets `B, T, K` in `{r₁ ≤ ‖z‖ ≤ r₂}` with `sphere 0 r₁ ⊆ B`, `sphere 0 r₂ ⊆ T`,
-     and `Disjoint B (T ∪ K)`, there is a Jordan curve `Γ ⊆ {r₁ < ‖z‖ < r₂}` disjoint from
-     `B ∪ T ∪ K` with `closedBall 0 r₁ ⊆ jordanInside Γ`.
+2. **Compact separation, unit square, annulus map, and integer-grid paths**:
+   - `unitSquare`, `openUnitSquare`, `closedAnnulus`, `openAnnulus`, and the polar covering map
+     `annulusMap` with norm, periodicity, fiber, and Lipschitz-style distance bounds.
+   - `exists_pos_dist_of_isCompact_disjoint`: positive distance between disjoint compact subsets
+     of `ℂ`.
+   - `exists_path_of_intGrid_chain`: builds an injective piecewise-linear `Path` in `ℂ` from a
+     `Nodup` chain of `IntGridAdj`-adjacent integer lattice points.
+3. **Winding enclosure (`mem_jordanInside_of_degree_ne_zero`)**:
+   - A closed path `γ` tracing a Jordan curve in `ℂ \ {0}` whose normalized direction loop in
+     `Circle` has nonzero degree encloses `0` in `jordanInside (range γ)`.
 -/
 
 @[expose] public section

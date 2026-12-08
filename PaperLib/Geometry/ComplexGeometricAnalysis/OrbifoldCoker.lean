@@ -20,14 +20,14 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Orbifold Submodule `H_n` and Euler-Characteristic Lower Bound
+# Orbifold Submodule `H_n` and Cokernel Support
 
 Defines the global orbifold submodule `orbifoldSubmodule A n = ⋂_i H_{n, i} ⊆ E0 n` for a
-general-position arrangement `A : LineArrangementForms d`, proves that the cokernel
-`orbifoldCoker A n` of `Q_n ↪ ∏_i Q_{n, i}` is supported in `D(X₀ X₁ X₂)` with finite-dimensional
-`D(X₂)` localization, derives a multipoint local lower bound on `dim_ℂ (K_n)_{(X₂)}` via 1-variable
-Bézout CRT, and establishes the asymptotic Euler-characteristic lower bound
-`d² χ(H_n) ≥ (4 d² - 3 ∑ r_p²) n³ - C n²` for `n = m d`.
+general-position arrangement `A : LineArrangementForms d`, proves the incidence identity
+`∑_{p ∈ pts} r_p (r_p - 1) = d (d - 1)`, constructs the Čech short exact sequences for
+`H_n ↪ E0 n ↠ Q_n` and `Q_n ↪ ∏_i Q_{n, i} ↠ K_n`, and establishes homogeneous annihilators
+`exists_coker_annihilator_prod` showing via `orbifoldCoker_hinv` that the cokernel
+`orbifoldCoker A n` is supported in `D(X₀ X₁ X₂)`.
 -/
 
 @[expose] public section

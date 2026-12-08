@@ -541,13 +541,31 @@ theorem exists_nontrivial_not_isZeroOneCon :
 end LatticeCon
 
 variable (L) in
-/-- A lattice `L` with `⊥` is $0$-regular if $\mathrm{Con}_0(L) = \{\Delta_L\}$. -/
-def IsZeroRegular [OrderBot L] : Prop := ∀ c : LatticeCon L, c.IsZeroCon → c = ⊥
+/-- A lattice `L` with `⊥` is $0$-regular if every lattice congruence on `L` is uniquely
+determined by its congruence class of `⊥`: `[⊥]c₁ = [⊥]c₂ → c₁ = c₂`. -/
+def IsZeroRegular [OrderBot L] : Prop :=
+  ∀ c₁ c₂ : LatticeCon L, (∀ x : L, c₁ ⊥ x ↔ c₂ ⊥ x) → c₁ = c₂
 
 /-- Definitional characterization of `IsZeroRegular`. -/
 @[simp, grind =]
 lemma isZeroRegular_iff [OrderBot L] :
-    IsZeroRegular L ↔ ∀ c : LatticeCon L, c.IsZeroCon → c = ⊥ := Iff.rfl
+    IsZeroRegular L ↔
+      ∀ c₁ c₂ : LatticeCon L, (∀ x : L, c₁ ⊥ x ↔ c₂ ⊥ x) → c₁ = c₂ := Iff.rfl
+
+/-- A lattice `L` with `⊥` is $0$-regular if and only if any two comparable congruences with the
+same `⊥`-class are equal. -/
+lemma isZeroRegular_iff_of_le [OrderBot L] :
+    IsZeroRegular L ↔
+      ∀ c₁ c₂ : LatticeCon L, c₁ ≤ c₂ → (∀ x : L, c₂ ⊥ x → c₁ ⊥ x) → c₁ = c₂ := by
+  refine ⟨fun h c₁ c₂ hle h0 ↦ h c₁ c₂ fun x ↦ ⟨fun hx ↦ hle hx, h0 x⟩, fun h c₁ c₂ h0 ↦ ?_⟩
+  have h₁ : c₁ ⊓ c₂ = c₁ := h (c₁ ⊓ c₂) c₁ inf_le_left fun x hx ↦ ⟨hx, (h0 x).mp hx⟩
+  have h₂ : c₁ ⊓ c₂ = c₂ := h (c₁ ⊓ c₂) c₂ inf_le_right fun x hx ↦ ⟨(h0 x).mpr hx, hx⟩
+  exact h₁.symm.trans h₂
+
+/-- Every $0$-congruence on a $0$-regular lattice is `⊥` ($\mathrm{Con}_0(L) = \{\Delta_L\}$). -/
+lemma IsZeroRegular.eq_bot_of_isZeroCon [OrderBot L] (h : IsZeroRegular L)
+    {c : LatticeCon L} (hc : c.IsZeroCon) : c = ⊥ :=
+  h c ⊥ fun x ↦ ⟨fun hcx ↦ (hc x hcx).symm, fun hbx ↦ hbx ▸ c.refl ⊥⟩
 
 variable (L) in
 /-- A lattice `L` is simple if its only lattice congruences are `⊥` ($\Delta_L$) and `⊤`
@@ -566,10 +584,20 @@ theorem LatticeCon.isSimpleOrder_iff [Nontrivial L] :
     IsSimpleOrder (LatticeCon L) ↔ IsSimpleLattice L :=
   ⟨fun h ↦ h.eq_bot_or_eq_top, fun h ↦ ⟨h⟩⟩
 
-/-- Every nontrivial simple bounded lattice is $0$-regular. -/
-lemma IsSimpleLattice.isZeroRegular [BoundedOrder L] [Nontrivial L] (h : IsSimpleLattice L) :
-    IsZeroRegular L :=
-  fun c hc ↦ (h c).resolve_right fun htop ↦ LatticeCon.not_isZeroCon_top (htop ▸ hc)
+/-- Every simple lattice with `⊥` is $0$-regular. -/
+lemma IsSimpleLattice.isZeroRegular [OrderBot L] (h : IsSimpleLattice L) :
+    IsZeroRegular L := by
+  intro c₁ c₂ h0
+  by_cases hnt : Nontrivial L
+  · obtain ⟨x, hx⟩ := exists_ne (⊥ : L)
+    rcases h c₁ with rfl | rfl <;> rcases h c₂ with rfl | rfl
+    · rfl
+    · exact absurd ((h0 x).mpr trivial).symm hx
+    · exact absurd ((h0 x).mp trivial).symm hx
+    · rfl
+  · rw [not_nontrivial_iff_subsingleton] at hnt
+    exact LatticeCon.ext fun x y ↦ by
+      rw [Subsingleton.elim x y]; exact ⟨fun _ ↦ c₂.refl y, fun _ ↦ c₁.refl y⟩
 
 variable (L) in
 /-- For any lattice `L`, `#(LatticeCon L) ≤ #(Setoid L)`. -/
@@ -630,9 +658,175 @@ theorem exists_nontrivial_not_isZeroRegular :
     ∃ (L : Type) (_ : Lattice L) (_ : BoundedOrder L) (_ : Nontrivial L),
       ¬ IsZeroRegular L := by
   refine ⟨WithBot Bool, inferInstance, inferInstance, inferInstance, fun h ↦ ?_⟩
-  have hcbot := isZeroRegular_iff.mp h withBotBoolUpperCon (fun x hx ↦ hx.mp rfl)
+  have hcbot := h.eq_bot_of_isZeroCon (c := withBotBoolUpperCon) (fun x hx ↦ hx.mp rfl)
   have hrel : withBotBoolUpperCon (↑false) (↑true) := by simp
   rw [hcbot] at hrel; exact Bool.false_ne_true (WithBot.coe_inj.mp hrel)
+
+private def evenNatSet : Set ℕ := Set.range (2 * ·)
+
+private lemma evenNatSet_infinite : evenNatSet.Infinite :=
+  Set.infinite_range_of_injective fun _ _ h ↦ by omega
+
+private lemma compl_evenNatSet_infinite : (Set.univ \ evenNatSet).Infinite := by
+  have hinj : Function.Injective (fun n : ℕ ↦ 2 * n + 1) := fun _ _ h ↦ by dsimp only at h; omega
+  refine (Set.infinite_range_of_injective hinj).mono ?_
+  rintro _ ⟨n, rfl⟩
+  exact ⟨Set.mem_univ _, fun ⟨m, hm⟩ ↦ by dsimp only at hm; omega⟩
+
+private def finEvenUnivSublattice : Sublattice (Set ℕ) where
+  carrier := {A : Set ℕ | A.Finite ∨ (evenNatSet ⊆ A ∧ (A \ evenNatSet).Finite) ∨ A = Set.univ}
+  supClosed' := by
+    rintro A (hA | ⟨hAe, hAf⟩ | rfl) B (hB | ⟨hBe, hBf⟩ | rfl)
+    · exact Or.inl (hA.union hB)
+    · exact Or.inr (Or.inl ⟨hBe.trans Set.subset_union_right, by
+        rw [Set.union_sdiff_distrib]; exact hA.sdiff.union hBf⟩)
+    · exact Or.inr (Or.inr (Set.union_univ A))
+    · exact Or.inr (Or.inl ⟨hAe.trans Set.subset_union_left, by
+        rw [Set.union_sdiff_distrib]; exact hAf.union hB.sdiff⟩)
+    · exact Or.inr (Or.inl ⟨hAe.trans Set.subset_union_left, by
+        rw [Set.union_sdiff_distrib]; exact hAf.union hBf⟩)
+    · exact Or.inr (Or.inr (Set.union_univ A))
+    · exact Or.inr (Or.inr (Set.univ_union B))
+    · exact Or.inr (Or.inr (Set.univ_union B))
+    · exact Or.inr (Or.inr (Set.univ_union Set.univ))
+  infClosed' := by
+    rintro A (hA | ⟨hAe, hAf⟩ | rfl) B (hB | ⟨hBe, hBf⟩ | rfl)
+    · exact Or.inl (hA.subset Set.inter_subset_left)
+    · exact Or.inl (hA.subset Set.inter_subset_left)
+    · exact Or.inl (hA.subset Set.inter_subset_left)
+    · exact Or.inl (hB.subset Set.inter_subset_right)
+    · exact Or.inr (Or.inl ⟨Set.subset_inter hAe hBe,
+        hAf.subset (Set.sdiff_subset_sdiff_left Set.inter_subset_left)⟩)
+    · simpa [Set.inter_univ] using Or.inr (Or.inl ⟨hAe, hAf⟩)
+    · simpa [Set.univ_inter] using Or.inl hB
+    · simpa [Set.univ_inter] using Or.inr (Or.inl ⟨hBe, hBf⟩)
+    · exact Or.inr (Or.inr (Set.univ_inter Set.univ))
+
+private instance : BoundedOrder finEvenUnivSublattice where
+  bot := ⟨∅, Or.inl Set.finite_empty⟩
+  bot_le _ := Set.empty_subset _
+  top := ⟨Set.univ, Or.inr (Or.inr rfl)⟩
+  le_top _ := Set.subset_univ _
+
+private instance : Nontrivial finEvenUnivSublattice :=
+  ⟨⟨⊥, ⊤, fun h ↦ by
+    have : (∅ : Set ℕ) = Set.univ := congrArg Subtype.val h
+    exact Set.empty_ne_univ this⟩⟩
+
+private lemma finEvenUniv_inter_finite_iff (a b : finEvenUnivSublattice) :
+    (a ⊓ b).1.Finite ↔ a.1.Finite ∨ b.1.Finite := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.elim (fun ha ↦ ha.subset Set.inter_subset_left)
+    (fun hb ↦ hb.subset Set.inter_subset_right)⟩
+  by_contra! hab
+  rcases a.2 with ha | ⟨hae, _⟩ | ha
+  · exact hab.1 ha
+  · rcases b.2 with hb | ⟨hbe, _⟩ | hb
+    · exact hab.2 hb
+    · exact evenNatSet_infinite (h.subset (Set.subset_inter hae hbe))
+    · exact evenNatSet_infinite (h.subset (Set.subset_inter hae (hb ▸ Set.subset_univ _)))
+  · rcases b.2 with hb | ⟨hbe, _⟩ | hb
+    · exact hab.2 hb
+    · exact evenNatSet_infinite (h.subset (Set.subset_inter (ha ▸ Set.subset_univ _) hbe))
+    · exact evenNatSet_infinite (h.subset (Set.subset_inter (ha ▸ Set.subset_univ _)
+        (hb ▸ Set.subset_univ _)))
+
+private lemma finEvenUniv_union_eq_univ_iff (a b : finEvenUnivSublattice) :
+    (a ⊔ b).1 = Set.univ ↔ a.1 = Set.univ ∨ b.1 = Set.univ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.elim
+    (fun ha ↦ by change a.1 ∪ b.1 = Set.univ; rw [ha, Set.univ_union])
+    (fun hb ↦ by change a.1 ∪ b.1 = Set.univ; rw [hb, Set.union_univ])⟩
+  by_contra! hab
+  have ha : (a.1 \ evenNatSet).Finite := by
+    rcases a.2 with h1 | ⟨_, h2⟩ | h3
+    · exact h1.sdiff
+    · exact h2
+    · exact absurd h3 hab.1
+  have hb : (b.1 \ evenNatSet).Finite := by
+    rcases b.2 with h1 | ⟨_, h2⟩ | h3
+    · exact h1.sdiff
+    · exact h2
+    · exact absurd h3 hab.2
+  have hunion : ((a ⊔ b).1 \ evenNatSet).Finite := by
+    change ((a.1 ∪ b.1) \ evenNatSet).Finite
+    rw [Set.union_sdiff_distrib]
+    exact ha.union hb
+  exact compl_evenNatSet_infinite (h ▸ hunion)
+
+private def finEvenUnivFinCon : LatticeCon finEvenUnivSublattice where
+  r a b := a.1.Finite ↔ b.1.Finite
+  iseqv := ⟨fun _ ↦ Iff.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  inf {w x y z} h₁ h₂ := by
+    rw [finEvenUniv_inter_finite_iff, finEvenUniv_inter_finite_iff, h₁, h₂]
+  sup {w x y z} h₁ h₂ := by
+    change (w.1 ∪ y.1).Finite ↔ (x.1 ∪ z.1).Finite
+    rw [Set.finite_union, Set.finite_union, h₁, h₂]
+
+private def finEvenUnivTopCon : LatticeCon finEvenUnivSublattice where
+  r a b := a.1 = Set.univ ↔ b.1 = Set.univ
+  iseqv := ⟨fun _ ↦ Iff.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  inf {w x y z} h₁ h₂ := by
+    change w.1 ⊓ y.1 = ⊤ ↔ x.1 ⊓ z.1 = ⊤
+    rw [inf_eq_top_iff, inf_eq_top_iff]
+    exact and_congr h₁ h₂
+  sup {w x y z} h₁ h₂ := by
+    rw [finEvenUniv_union_eq_univ_iff, finEvenUniv_union_eq_univ_iff, h₁, h₂]
+
+/-- Separation witness: having only trivial $0$-congruences ($\mathrm{Con}_0(L) = \{\Delta_L\}$)
+does not imply $0$-regularity for a single bounded lattice. The bounded distributive sublattice
+$\mathrm{Fin}(\mathbb{N}) \cup \{2\mathbb{N} \cup F : F \in \mathrm{Fin}(\mathbb{N})\} \cup
+\{\mathbb{N}\} \subseteq \mathcal{P}(\mathbb{N})$ has $\mathrm{Con}_0(L) = \{\Delta_L\}$ yet
+admits two distinct congruences sharing the $\bot$-class $\mathrm{Fin}(\mathbb{N})$. -/
+theorem exists_trivial_isZeroCon_not_isZeroRegular :
+    ∃ (L : Type) (_ : Lattice L) (_ : BoundedOrder L) (_ : Nontrivial L),
+      (∀ c : LatticeCon L, c.IsZeroCon → c = ⊥) ∧ ¬ IsZeroRegular L := by
+  refine ⟨finEvenUnivSublattice, inferInstance, inferInstance, inferInstance, ?_, ?_⟩
+  · intro c hc
+    refine LatticeCon.ext fun a b ↦ ⟨fun hab ↦ ?_, fun hab ↦ hab ▸ c.refl a⟩
+    apply Subtype.ext
+    ext n
+    let s : finEvenUnivSublattice := ⟨{n}, Or.inl (Set.finite_singleton n)⟩
+    have hcs : c (a ⊓ s) (b ⊓ s) := c.inf hab (c.refl s)
+    constructor
+    · intro hna
+      by_contra hnb
+      have hb0 : b ⊓ s = ⊥ := Subtype.ext <| by
+        change b.1 ∩ {n} = ∅
+        ext k; simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false,
+          iff_false, not_and]
+        rintro hkb rfl; exact hnb hkb
+      have ha0 : a ⊓ s = ⊥ := hc (a ⊓ s) (hb0 ▸ c.symm hcs)
+      have hmem : n ∈ (a ⊓ s).1 := ⟨hna, Set.mem_singleton n⟩
+      rw [ha0] at hmem
+      exact hmem
+    · intro hnb
+      by_contra hna
+      have ha0 : a ⊓ s = ⊥ := Subtype.ext <| by
+        change a.1 ∩ {n} = ∅
+        ext k; simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false,
+          iff_false, not_and]
+        rintro hka rfl; exact hna hka
+      have hb0 : b ⊓ s = ⊥ := hc (b ⊓ s) (ha0 ▸ hcs)
+      have hmem : n ∈ (b ⊓ s).1 := ⟨hnb, Set.mem_singleton n⟩
+      rw [hb0] at hmem
+      exact hmem
+  · intro hreg
+    let c₁ : LatticeCon finEvenUnivSublattice := finEvenUnivFinCon ⊓ finEvenUnivTopCon
+    let c₂ : LatticeCon finEvenUnivSublattice := finEvenUnivFinCon
+    have h0 : ∀ x : finEvenUnivSublattice, c₁ ⊥ x ↔ c₂ ⊥ x := fun x ↦ by
+      refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
+      change ((∅ : Set ℕ) = Set.univ ↔ x.1 = Set.univ)
+      have hxf : x.1.Finite := h.mp Set.finite_empty
+      exact ⟨fun he ↦ absurd he Set.empty_ne_univ,
+        fun hx ↦ absurd (hx ▸ hxf) Set.infinite_univ⟩
+    have heq : c₁ = c₂ := hreg c₁ c₂ h0
+    let e : finEvenUnivSublattice :=
+      ⟨evenNatSet, Or.inr (Or.inl ⟨Subset.rfl, by simp⟩)⟩
+    have h2 : c₂ e ⊤ := by
+      change evenNatSet.Finite ↔ (Set.univ : Set ℕ).Finite
+      exact ⟨fun h ↦ absurd h evenNatSet_infinite, fun h ↦ absurd h Set.infinite_univ⟩
+    rw [← heq] at h2
+    have htop : evenNatSet = Set.univ := h2.2.mpr rfl
+    exact compl_evenNatSet_infinite (by rw [htop, Set.sdiff_self]; exact Set.finite_empty)
 
 end ZeroOneCongruences
 

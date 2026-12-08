@@ -26,6 +26,8 @@ identity for `exp(Z(t))`, and deduces the Baker–Campbell–Hausdorff closure t
 
 namespace TauCeti
 
+open PaperLib.Algebra.ClusterScattering
+
 section FormalSeriesBchSection
 
 private structure FpsOp {I : Type*} [Fintype I] (B₀ : Matrix I I ℤ) (L : ℕ) where

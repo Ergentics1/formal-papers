@@ -1,20 +1,20 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Hilbert Dimension of Hilbert Spaces
 
-This module defines the Hilbert dimension `InnerProductSpace.hilbertDim 𝕜 E` of a complete inner
-product space `E` over `𝕜` (`[RCLike 𝕜]`) as the cardinality of a Hilbert basis, proves its
-invariance across all Hilbert bases via bipartite countable-fiber double counting, establishes
-monotonicity under continuous linear maps with dense range or trivial kernel, proves additivity
-for orthogonal decompositions `K ⊕ Kᗮ = E`, identifies `hilbertDim` with `Module.finrank` in the
-finite-dimensional regime, and classifies Hilbert spaces up to linear isometric equivalence by
-their Hilbert dimension.
+This module develops the Hilbert dimension `InnerProductSpace.hilbertDim 𝕜 E` (re-exporting
+`TauCeti.hilbertDim 𝕜 E`) of a complete inner product space `E` over `𝕜` (`[RCLike 𝕜]`) as the
+cardinality of a Hilbert basis, proves its invariance across all Hilbert bases via bipartite
+countable-fiber double counting, establishes monotonicity under continuous linear maps with dense
+range or trivial kernel, proves additivity for orthogonal decompositions `K ⊕ Kᗮ = E`, identifies
+`hilbertDim` with `Module.finrank` in the finite-dimensional regime, and classifies Hilbert spaces
+up to linear isometric equivalence by their Hilbert dimension.
 
 ## Main declarations
 
@@ -29,9 +29,8 @@ their Hilbert dimension.
   `ContinuousLinearMap.hilbertDim_le_of_injective`,
   `ContinuousLinearMap.hilbertDim_le_of_injective'`,
   `ContinuousLinearEquiv.hilbertDim_eq`, `ContinuousLinearEquiv.hilbertDim_eq'`,
-  `LinearIsometryEquiv.hilbertDim_eq`, `LinearIsometryEquiv.hilbertDim_eq'`.
-- Subspaces and orthogonal decompositions (`Submodule`): `Submodule.hilbertDim_le`,
-  `Submodule.hilbertDim_add_orthogonal`.
+  `LinearIsometryEquiv.hilbertDim_eq'`.
+- Subspaces and orthogonal decompositions (`Submodule`): `Submodule.hilbertDim_add_orthogonal`.
 - Finite-dimensional identification and isometric classification (`InnerProductSpace`):
   `InnerProductSpace.hilbertDim_eq_finrank`,
   `InnerProductSpace.finiteDimensional_of_hilbertDim_lt_aleph0`,
@@ -61,14 +60,14 @@ variable (𝕜 : Type*) (E : Type u) [RCLike 𝕜]
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
 
 /-- The Hilbert dimension of a complete inner product space `E` over `𝕜`, defined as the
-cardinality of a chosen Hilbert basis of `E`. -/
-def hilbertDim : Cardinal.{u} :=
-  Cardinal.mk (exists_hilbertBasis 𝕜 E).choose
+cardinality of a chosen Hilbert basis of `E` (re-exporting `TauCeti.hilbertDim`). -/
+abbrev hilbertDim : Cardinal.{u} :=
+  TauCeti.hilbertDim 𝕜 E
 
 /-- Definitional equation for `InnerProductSpace.hilbertDim`. -/
 theorem hilbertDim_def :
     hilbertDim 𝕜 E = Cardinal.mk (exists_hilbertBasis 𝕜 E).choose :=
-  rfl
+  (exists_hilbertBasis 𝕜 E).choose_spec.choose.hilbertDim_eq
 
 end Definition
 
@@ -203,8 +202,9 @@ private lemma basis_card_le_of_injective {ι : Type w₁} {κ : Type w₂}
 /-- A continuous linear map with dense range cannot increase Hilbert dimension. -/
 theorem ContinuousLinearMap.hilbertDim_le_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :
     Cardinal.lift.{u} (InnerProductSpace.hilbertDim 𝕜 F) ≤
-      Cardinal.lift.{v} (InnerProductSpace.hilbertDim 𝕜 E) :=
-  basis_card_le_of_denseRange (exists_hilbertBasis 𝕜 E).choose_spec.choose
+      Cardinal.lift.{v} (InnerProductSpace.hilbertDim 𝕜 E) := by
+  rw [InnerProductSpace.hilbertDim_def, InnerProductSpace.hilbertDim_def]
+  exact basis_card_le_of_denseRange (exists_hilbertBasis 𝕜 E).choose_spec.choose
     (exists_hilbertBasis 𝕜 F).choose_spec.choose hT
 
 /-- Same-universe specialization of `ContinuousLinearMap.hilbertDim_le_of_denseRange`. -/
@@ -217,8 +217,9 @@ theorem ContinuousLinearMap.hilbertDim_le_of_denseRange' {F' : Type u} [NormedAd
 theorem ContinuousLinearMap.hilbertDim_le_of_injective {T : E →L[𝕜] F}
     (hT : Function.Injective T) :
     Cardinal.lift.{v} (InnerProductSpace.hilbertDim 𝕜 E) ≤
-      Cardinal.lift.{u} (InnerProductSpace.hilbertDim 𝕜 F) :=
-  basis_card_le_of_injective (exists_hilbertBasis 𝕜 E).choose_spec.choose
+      Cardinal.lift.{u} (InnerProductSpace.hilbertDim 𝕜 F) := by
+  rw [InnerProductSpace.hilbertDim_def, InnerProductSpace.hilbertDim_def]
+  exact basis_card_le_of_injective (exists_hilbertBasis 𝕜 E).choose_spec.choose
     (exists_hilbertBasis 𝕜 F).choose_spec.choose hT
 
 /-- Same-universe specialization of `ContinuousLinearMap.hilbertDim_le_of_injective`. -/
@@ -232,12 +233,8 @@ theorem ContinuousLinearMap.hilbertDim_le_of_injective' {F' : Type u} [NormedAdd
 (up to universe lifting). -/
 theorem HilbertBasis.card_eq_hilbertDim {ι : Type w} (b : HilbertBasis ι 𝕜 E) :
     Cardinal.lift.{u} (Cardinal.mk ι) =
-      Cardinal.lift.{w} (InnerProductSpace.hilbertDim 𝕜 E) := by
-  let b₀ : HilbertBasis (exists_hilbertBasis 𝕜 E).choose 𝕜 E :=
-    (exists_hilbertBasis 𝕜 E).choose_spec.choose
-  refine le_antisymm ?_ ?_
-  · exact basis_card_le_of_injective b b₀ (T := ContinuousLinearMap.id 𝕜 E) Function.injective_id
-  · exact basis_card_le_of_denseRange b b₀ (T := ContinuousLinearMap.id 𝕜 E) denseRange_id
+      Cardinal.lift.{w} (InnerProductSpace.hilbertDim 𝕜 E) :=
+  b.lift_hilbertDim_eq.symm
 
 /-- Same-universe specialization of `HilbertBasis.card_eq_hilbertDim`. -/
 theorem HilbertBasis.card_eq_hilbertDim' {ι : Type u} (b : HilbertBasis ι 𝕜 E) :
@@ -258,17 +255,11 @@ theorem ContinuousLinearEquiv.hilbertDim_eq' {F' : Type u} [NormedAddCommGroup F
     InnerProductSpace.hilbertDim 𝕜 E = InnerProductSpace.hilbertDim 𝕜 F' :=
   Cardinal.lift_inj.mp e.hilbertDim_eq
 
-/-- Linearly isometrically isomorphic Hilbert spaces have the same Hilbert dimension. -/
-theorem LinearIsometryEquiv.hilbertDim_eq (e : E ≃ₗᵢ[𝕜] F) :
-    Cardinal.lift.{v} (InnerProductSpace.hilbertDim 𝕜 E) =
-      Cardinal.lift.{u} (InnerProductSpace.hilbertDim 𝕜 F) :=
-  e.toContinuousLinearEquiv.hilbertDim_eq
-
-/-- Same-universe specialization of `LinearIsometryEquiv.hilbertDim_eq`. -/
+/-- Same-universe specialization of `LinearIsometryEquiv.lift_hilbertDim_eq`. -/
 theorem LinearIsometryEquiv.hilbertDim_eq' {F' : Type u} [NormedAddCommGroup F']
     [InnerProductSpace 𝕜 F'] [CompleteSpace F'] (e : E ≃ₗᵢ[𝕜] F') :
     InnerProductSpace.hilbertDim 𝕜 E = InnerProductSpace.hilbertDim 𝕜 F' :=
-  e.toContinuousLinearEquiv.hilbertDim_eq'
+  e.hilbertDim_eq
 
 end Comparison
 
@@ -288,12 +279,6 @@ local instance instCompleteSpaceOfHasOrthogonalProjection
     rw [heq]
     exact Kᗮ.isClosed_orthogonal
   exact completeSpace_coe_iff_isComplete.mpr hKclosed.isComplete
-
-/-- A complete subspace of a Hilbert space has Hilbert dimension at most that of the ambient
-space. -/
-theorem Submodule.hilbertDim_le (K : Submodule 𝕜 E) [CompleteSpace K] :
-    InnerProductSpace.hilbertDim 𝕜 K ≤ InnerProductSpace.hilbertDim 𝕜 E :=
-  K.subtypeL.hilbertDim_le_of_injective' Subtype.val_injective
 
 /-- For any subspace `K` admitting an orthogonal projection in a Hilbert space `E`, the Hilbert
 dimensions of `K` and `Kᗮ` sum to the Hilbert dimension of `E`. -/
@@ -338,7 +323,8 @@ theorem Submodule.hilbertDim_add_orthogonal (K : Submodule 𝕜 E) [K.HasOrthogo
   let b : HilbertBasis (w₁ ⊕ w₂) 𝕜 E := HilbertBasis.mkOfOrthogonalEqBot hv_ortho hv_orth_bot
   calc
     InnerProductSpace.hilbertDim 𝕜 K + InnerProductSpace.hilbertDim 𝕜 Kᗮ
-      = Cardinal.mk w₁ + Cardinal.mk w₂ := rfl
+      = Cardinal.mk w₁ + Cardinal.mk w₂ := by
+        rw [InnerProductSpace.hilbertDim_def, InnerProductSpace.hilbertDim_def]
     _ = Cardinal.mk (w₁ ⊕ w₂) := by simp
     _ = InnerProductSpace.hilbertDim 𝕜 E := b.card_eq_hilbertDim'
 
@@ -359,42 +345,26 @@ variable {F : Type v} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Complet
 /-- On a finite-dimensional inner product space, the Hilbert dimension coincides with the
 algebraic dimension `Module.finrank`. -/
 theorem hilbertDim_eq_finrank [FiniteDimensional 𝕜 E] :
-    hilbertDim 𝕜 E = Module.finrank 𝕜 E := by
-  let b : HilbertBasis (Fin (Module.finrank 𝕜 E)) 𝕜 E := (stdOrthonormalBasis 𝕜 E).toHilbertBasis
-  have h := b.card_eq_hilbertDim
-  simpa using h.symm
+    hilbertDim 𝕜 E = Module.finrank 𝕜 E :=
+  TauCeti.hilbertDim_eq_finrank
 
 /-- A Hilbert space whose Hilbert dimension is strictly less than `ℵ₀` is finite-dimensional. -/
 theorem finiteDimensional_of_hilbertDim_lt_aleph0 (h : hilbertDim 𝕜 E < Cardinal.aleph0) :
-    FiniteDimensional 𝕜 E := by
-  let w := (exists_hilbertBasis 𝕜 E).choose
-  let b : HilbertBasis w 𝕜 E := (exists_hilbertBasis 𝕜 E).choose_spec.choose
-  have hfin : Finite w := Cardinal.lt_aleph0_iff_finite.mp h
-  have : Fintype w := Fintype.ofFinite w
-  exact Module.Finite.of_basis b.toOrthonormalBasis.toBasis
+    FiniteDimensional 𝕜 E :=
+  TauCeti.hilbertDim_lt_aleph0_iff.mp h
 
 /-- A Hilbert space is finite-dimensional if and only if its Hilbert dimension is strictly less
 than `ℵ₀`. -/
 theorem hilbertDim_lt_aleph0_iff_finiteDimensional :
-    hilbertDim 𝕜 E < Cardinal.aleph0 ↔ FiniteDimensional 𝕜 E := by
-  refine ⟨finiteDimensional_of_hilbertDim_lt_aleph0, fun h ↦ ?_⟩
-  rw [hilbertDim_eq_finrank]
-  exact Cardinal.natCast_lt_aleph0
+    hilbertDim 𝕜 E < Cardinal.aleph0 ↔ FiniteDimensional 𝕜 E :=
+  TauCeti.hilbertDim_lt_aleph0_iff
 
 /-- Two Hilbert spaces over `𝕜` with equal (universe-lifted) Hilbert dimension are linearly
 isometrically equivalent. -/
 theorem exists_linearIsometryEquiv_of_hilbertDim_eq
     (h : Cardinal.lift.{v} (hilbertDim 𝕜 E) = Cardinal.lift.{u} (hilbertDim 𝕜 F)) :
-    Nonempty (E ≃ₗᵢ[𝕜] F) := by
-  let wE := (exists_hilbertBasis 𝕜 E).choose
-  let bE : HilbertBasis wE 𝕜 E := (exists_hilbertBasis 𝕜 E).choose_spec.choose
-  let wF := (exists_hilbertBasis 𝕜 F).choose
-  let bF : HilbertBasis wF 𝕜 F := (exists_hilbertBasis 𝕜 F).choose_spec.choose
-  obtain ⟨σ⟩ := Cardinal.lift_mk_eq'.mp h
-  let bE' : HilbertBasis wF 𝕜 E :=
-    HilbertBasis.mk (bE.orthonormal.comp σ.symm σ.symm.injective) (by
-      simpa only [Set.range_comp, σ.symm.range_eq_univ, Set.image_univ] using bE.dense_span.ge)
-  exact ⟨bE'.repr.trans bF.repr.symm⟩
+    Nonempty (E ≃ₗᵢ[𝕜] F) :=
+  TauCeti.nonempty_linearIsometryEquiv_iff_lift_hilbertDim_eq.mpr h
 
 /-- Same-universe specialization of
 `InnerProductSpace.exists_linearIsometryEquiv_of_hilbertDim_eq`. -/
@@ -408,7 +378,7 @@ theorem exists_linearIsometryEquiv_of_hilbertDim_eq' {F' : Type u} [NormedAddCom
 theorem nonempty_linearIsometryEquiv_iff_hilbertDim_eq :
     Nonempty (E ≃ₗᵢ[𝕜] F) ↔
       Cardinal.lift.{v} (hilbertDim 𝕜 E) = Cardinal.lift.{u} (hilbertDim 𝕜 F) :=
-  ⟨fun ⟨e⟩ ↦ e.hilbertDim_eq, exists_linearIsometryEquiv_of_hilbertDim_eq⟩
+  TauCeti.nonempty_linearIsometryEquiv_iff_lift_hilbertDim_eq
 
 /-- Concrete finite-dimensional witness: `EuclideanSpace ℂ (Fin 2)` has Hilbert dimension `2`. -/
 theorem hilbertDim_euclideanSpace_fin_two :

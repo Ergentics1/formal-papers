@@ -1,10 +1,12 @@
 module
 
 public import PaperLib.Dynamics.FixedPoints.Defs
+public import PaperLib.Dynamics.FixedPoints.RealDegree
 public import PaperLib.RepresentationTheory.BurnsideRing.Multiplication
 public import PaperLib.Topology.Separation.EquivariantKuratowski
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
+import PaperLib.Dynamics.FixedPoints.Linearization
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
@@ -16,9 +18,11 @@ admissible $G$-pairs (`Dynamics.IsAdmissibleGPair`) and $G$-homotopies
 (`Dynamics.IsAdmissibleGHomotopy`) with boundary approximation stability, normal
 (`Dynamics.IsNormalIn`) and regular normal (`Dynamics.IsRegularNormalMap`) $C^1$ equivariant maps,
 mark-additive splitting and upward vanishing of `BurnsideRing.ofMarks`, axiomatic $G$-equivariant
-degree theories (`Dynamics.EquivariantDegreeTheory`) with suspension, multiplicativity, and
-uniqueness via Burnside recurrence, and concrete realizations via `Dynamics.invariantZeroDegree` and
-$G = \mathbb{Z}^\times$ on $\mathbb{R}$.
+degree theories (`Dynamics.EquivariantDegreeTheory`) anchored to classical `BrouwerDegreeTheory` on
+all fixed-point submodules $V^H$, suspension, multiplicativity, uniqueness via Burnside recurrence,
+and concrete Brouwer-backed realizations on zero-dimensional representations
+(`Dynamics.subsingletonEquivariantDegreeTheory`) and for $G = \mathbb{Z}^\times$ acting on
+$\mathbb{R}$ (`Dynamics.unitsIntRealEquivariantDegreeTheory`).
 
 ## Main declarations
 
@@ -32,12 +36,15 @@ $G = \mathbb{Z}^\times$ on $\mathbb{R}$.
 - `BurnsideRing.ofMarks_add_mark`, `BurnsideRing.ofMarks_add_of_mark_eq`,
   `BurnsideRing.ofMarks_sum_of_mark_eq`, `BurnsideRing.coeff_eq_zero_of_recurrence_of_forall_ge`:
   mark-shift additivity and upward vanishing of the Burnside downward recurrence operator.
-- `Dynamics.EquivariantDegreeTheory`, `Dynamics.SatisfiesSuspension`,
-  `Dynamics.SatisfiesMultiplicativity`, `Dynamics.invariantZeroSet`,
-  `Dynamics.invariantZeroDegree`, `Dynamics.equivariantDegree_unique_of_recurrence`,
-  `Dynamics.invariantZeroEquivariantDegreeTheory`, `Dynamics.unitsIntRealEquivariantDegreeTheory`:
-  axiomatic $G$-equivariant degree theories valued in $A(G)$, mark criteria, uniqueness via
-  Burnside recurrence, and concrete realizations.
+- `Dynamics.EquivariantDegreeTheory`, `Dynamics.EquivariantDegreeTheory.ofBrouwerFixed`,
+  `Dynamics.SatisfiesSuspension`, `Dynamics.SatisfiesMultiplicativity`,
+  `Dynamics.equivariantDegree_unique_of_recurrence`,
+  `Dynamics.subsingletonEquivariantDegreeTheory`,
+  `Dynamics.unitsIntRealEquivariantDegreeTheory`,
+  `Dynamics.unitsIntRealEquivariantDegreeTheory_unique`:
+  Brouwer-backed axiomatic $G$-equivariant degree theories valued in $A(G)$, uniqueness via
+  Burnside recurrence, and genuine concrete realizations including the antipodal reflection
+  $(-\mathrm{Id}_{\mathbb{R}}, B_1(0))$ and free-orbit cubic witness on $\mathbb{R}$.
 -/
 @[expose] public section
 namespace MulAction
@@ -579,36 +586,51 @@ theorem not_isRegularNormalMap_zero_ball [Nontrivial V] :
   fun h ↦ not_isAdmissibleGPair_const_ball h.admissible
 end RegularNormalProps
 section EquivariantDegreeClass
-/-- Axiomatic $G$-equivariant degree theory on a pseudometric $G$-space $V$ with values in the
-Burnside ring $A(G)$, satisfying Kronecker Existence, Additivity, Homotopy Invariance,
-Normalization, and the Burnside Downward Recurrence Formula. -/
+/-- Axiomatic $G$-equivariant degree theory on a real normed $G$-representation $V$ with values in
+the Burnside ring $A(G)$, anchored to classical `BrouwerDegreeTheory` structures on all fixed-point
+submodules $V^H$ ($H \le G$) and satisfying Kronecker Existence, Additivity, Homotopy Invariance,
+Normalization, and the Burnside Downward Recurrence Formula on admissible $G$-pairs. -/
 @[ext] class EquivariantDegreeTheory (G : Type*) [Group G] [Finite G] (V : Type*)
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] where
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V] where
   /-- The $G$-equivariant degree $G\text{-}\mathrm{deg}(f, \Omega) \in A(G)$. -/
   deg : (V → V) → Set V → BurnsideRing G
+  /-- Underlying classical Brouwer degree theory on each fixed-point submodule $V^H$. -/
+  brouwerFixed : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V)
   /-- The underlying fixed-point Brouwer degree $\mathrm{deg}(f^L, \Omega^L) \in \mathbb{Z}$
   indexed by orbit types $o_L = (L) \in \Phi(G)$. -/
   degFixed : OrbitType G → (V → V) → Set V → ℤ
-  /-- Existence: if the $(H_0)$-coefficient of $G\text{-}\mathrm{deg}(f, \Omega)$ is nonzero, then
-  there exists $x \in \Omega \cap V^{H_0}$ such that $f(x) = 0$. -/
-  existence : ∀ (f : V → V) (Ω : Set V) (H₀ : Subgroup G),
+  /-- Link to classical Brouwer degree on fixed-point subspaces: on every admissible $G$-pair
+  $(f, \Omega)$ and subgroup $H \le G$, `degFixed (OrbitType.mk H) f Ω` equals the classical
+  Brouwer degree $\mathrm{deg}(f^H, \Omega^H, 0)$ on $V^H$. -/
+  degFixed_eq : ∀ (f : V → V) (Ω : Set V) (hf : IsAdmissibleGPair G f Ω) (H : Subgroup G),
+    degFixed (OrbitType.mk H) f Ω =
+      @brouwerDegreeZero (fixedSubmodule ℝ H V) _ _ (brouwerFixed H)
+        (fun x : fixedSubmodule ℝ H V ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule H x.2⟩)
+        ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω)
+  /-- Existence: for an admissible $G$-pair $(f, \Omega)$, if the $(H_0)$-coefficient of
+  $G\text{-}\mathrm{deg}(f, \Omega)$ is nonzero, then there exists $x \in \Omega \cap V^{H_0}$
+  such that $f(x) = 0$. -/
+  existence : ∀ (f : V → V) (Ω : Set V) (H₀ : Subgroup G), IsAdmissibleGPair G f Ω →
     (deg f Ω).coeff (OrbitType.mk H₀) ≠ 0 → ∃ x ∈ Ω ∩ MulAction.fixedPointsSet H₀ V, f x = 0
-  /-- Additivity: for disjoint subsets $\Omega_1, \Omega_2 \subseteq \Omega$ covering all zeros of
-  $f$ in $\Omega$, `deg f Ω = deg f Ω₁ + deg f Ω₂`. -/
-  additivity : ∀ (f : V → V) (Ω Ω₁ Ω₂ : Set V),
-    Disjoint Ω₁ Ω₂ → Ω₁ ⊆ Ω → Ω₂ ⊆ Ω → ({x : V | x ∈ Ω ∧ f x = 0} ⊆ Ω₁ ∪ Ω₂) →
-    deg f Ω = deg f Ω₁ + deg f Ω₂
+  /-- Additivity: for an admissible $G$-pair $(f, \Omega)$ and disjoint open $G$-invariant subsets
+  $\Omega_1, \Omega_2 \subseteq \Omega$ covering all zeros of $f$ in $\Omega$,
+  `deg f Ω = deg f Ω₁ + deg f Ω₂`. -/
+  additivity : ∀ (f : V → V) (Ω Ω₁ Ω₂ : Set V), IsAdmissibleGPair G f Ω →
+    IsOpen Ω₁ → IsOpen Ω₂ → PaperLib.MulAction.IsInvariantSet G Ω₁ →
+    PaperLib.MulAction.IsInvariantSet G Ω₂ → Disjoint Ω₁ Ω₂ → Ω₁ ⊆ Ω → Ω₂ ⊆ Ω →
+    ({x : V | x ∈ Ω ∧ f x = 0} ⊆ Ω₁ ∪ Ω₂) → deg f Ω = deg f Ω₁ + deg f Ω₂
   /-- Homotopy invariance: along an admissible $G$-homotopy $h$ on $\Omega$, `deg (h t) Ω` is
   independent of $t \in [0, 1]$. -/
   homotopy : ∀ (h : ℝ → V → V) (Ω : Set V),
     IsAdmissibleGHomotopy G h Ω → ∀ t₁ ∈ Set.Icc (0 : ℝ) 1, ∀ t₂ ∈ Set.Icc (0 : ℝ) 1,
       deg (h t₁) Ω = deg (h t₂) Ω
-  /-- Normalization when $0 \in \Omega$: `deg id Ω = 1`. -/
-  normalization_of_mem : ∀ {Ω : Set V}, (0 : V) ∈ Ω → deg id Ω = 1
-  /-- Normalization when $0 \notin \Omega$: `deg id Ω = 0`. -/
-  normalization_of_notMem : ∀ {Ω : Set V}, (0 : V) ∉ Ω → deg id Ω = 0
-  /-- Burnside downward recurrence formula at every orbit type $o_L \in \Phi(G)$. -/
-  recurrence : ∀ (f : V → V) (Ω : Set V) (oL : OrbitType G),
+  /-- Normalization when $0 \in \Omega$ on an admissible identity pair: `deg id Ω = 1`. -/
+  normalization_of_mem : ∀ {Ω : Set V}, IsAdmissibleGPair G id Ω → (0 : V) ∈ Ω → deg id Ω = 1
+  /-- Normalization when $0 \notin \Omega$ on an admissible identity pair: `deg id Ω = 0`. -/
+  normalization_of_notMem : ∀ {Ω : Set V}, IsAdmissibleGPair G id Ω → (0 : V) ∉ Ω → deg id Ω = 0
+  /-- Burnside downward recurrence formula at every orbit type $o_L \in \Phi(G)$ on admissible
+  $G$-pairs $(f, \Omega)$. -/
+  recurrence : ∀ (f : V → V) (Ω : Set V), IsAdmissibleGPair G f Ω → ∀ (oL : OrbitType G),
     (deg f Ω).coeff oL =
       (degFixed oL f Ω - ∑ oK ∈ {oK : OrbitType G | oL < oK}.toFinite.toFinset,
         (deg f Ω).coeff oK * (OrbitType.subconjugateCount oL oK : ℤ) * (oK.weylCard : ℤ)) /
@@ -616,248 +638,151 @@ Normalization, and the Burnside Downward Recurrence Formula. -/
 end EquivariantDegreeClass
 section EquivariantDegreeBasic
 variable {G : Type*} [Group G]
-/-- Strengthened existence property including the subconjugacy bound $(H_0) \le (G_x)$. -/
-theorem EquivariantDegreeTheory.exists_zero_and_le_stabilizer [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] (T : EquivariantDegreeTheory G V)
-    {f : V → V} {Ω : Set V} {H₀ : Subgroup G}
+section EquivariantDegreeTheoryProps
+variable [Finite G] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V]
+
+/-- Strengthened existence property on admissible $G$-pairs including $(H_0) \le (G_x)$. -/
+theorem EquivariantDegreeTheory.exists_zero_and_le_stabilizer (T : EquivariantDegreeTheory G V)
+    {f : V → V} {Ω : Set V} {H₀ : Subgroup G} (hf : IsAdmissibleGPair G f Ω)
     (hcoeff : (T.deg f Ω).coeff (OrbitType.mk H₀) ≠ 0) :
     ∃ x ∈ Ω ∩ MulAction.fixedPointsSet H₀ V,
       f x = 0 ∧ OrbitType.mk H₀ ≤ OrbitType.mk (MulAction.stabilizer G x) := by
-  rcases T.existence f Ω H₀ hcoeff with ⟨x, hx, hfx⟩
+  rcases T.existence f Ω H₀ hf hcoeff with ⟨x, hx, hfx⟩
   refine ⟨x, hx, hfx, OrbitType.mk_le_mk_iff.mpr ⟨1, ?_⟩⟩
   rw [map_one, one_smul]; exact MulAction.mem_fixedPointsSet_iff_le_stabilizer.mp hx.2
 
-/-- The $G$-equivariant degree on the empty domain $\emptyset$ is $0 \in A(G)$. -/
-@[simp] theorem EquivariantDegreeTheory.deg_empty [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] (T : EquivariantDegreeTheory G V)
-    (f : V → V) : T.deg f ∅ = 0 := by
-  simpa using (T.additivity f ∅ ∅ ∅ (Set.disjoint_empty ∅) Set.Subset.rfl Set.Subset.rfl
-    (by simp)).symm
+/-- The $G$-equivariant degree of any $G$-equivariant map on $\emptyset$ is $0 \in A(G)$. -/
+theorem EquivariantDegreeTheory.deg_empty (T : EquivariantDegreeTheory G V) {f : V → V}
+    (hf : MulAction.IsEquivariant G f) : T.deg f ∅ = 0 := by
+  simpa using (T.additivity f ∅ ∅ ∅ (isAdmissibleGPair_empty hf) isOpen_empty isOpen_empty
+    PaperLib.MulAction.isInvariantSet_empty PaperLib.MulAction.isInvariantSet_empty
+    (Set.disjoint_empty ∅) Set.Subset.rfl Set.Subset.rfl (by simp)).symm
 
-/-- Excision property: if $\Omega_0 \subseteq \Omega$ contains all zeros of $f$ in $\Omega$, then
-`T.deg f Ω = T.deg f Ω₀`. -/
-theorem EquivariantDegreeTheory.excision [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] (T : EquivariantDegreeTheory G V)
-    {f : V → V} {Ω Ω₀ : Set V} (hsub : Ω₀ ⊆ Ω) (hcov : {x : V | x ∈ Ω ∧ f x = 0} ⊆ Ω₀) :
-    T.deg f Ω = T.deg f Ω₀ := by
-  rw [T.additivity f Ω Ω₀ ∅ (Set.disjoint_empty Ω₀) hsub (Set.empty_subset _) (by simpa using hcov),
-    T.deg_empty, add_zero]
+/-- Excision on admissible $G$-pairs: if an open $G$-invariant subset $\Omega_0 \subseteq \Omega$
+contains all zeros of $f$ in $\Omega$, then `T.deg f Ω = T.deg f Ω₀`. -/
+theorem EquivariantDegreeTheory.excision (T : EquivariantDegreeTheory G V) {f : V → V}
+    {Ω Ω₀ : Set V} (hf : IsAdmissibleGPair G f Ω) (hO₀ : IsOpen Ω₀)
+    (hI₀ : PaperLib.MulAction.IsInvariantSet G Ω₀) (hsub : Ω₀ ⊆ Ω)
+    (hcov : {x : V | x ∈ Ω ∧ f x = 0} ⊆ Ω₀) : T.deg f Ω = T.deg f Ω₀ := by
+  rw [T.additivity f Ω Ω₀ ∅ hf hO₀ isOpen_empty hI₀ PaperLib.MulAction.isInvariantSet_empty
+    (Set.disjoint_empty Ω₀) hsub (Set.empty_subset _) (by simpa using hcov),
+    T.deg_empty hf.isEquivariant, add_zero]
 
-/-- If $f$ has no zeros in $\Omega$, then `T.deg f Ω = 0`. -/
-theorem EquivariantDegreeTheory.deg_eq_zero_of_ne_zero [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] (T : EquivariantDegreeTheory G V)
-    {f : V → V} {Ω : Set V} (hne : ∀ x ∈ Ω, f x ≠ 0) : T.deg f Ω = 0 := by
-  rw [T.excision (Set.empty_subset Ω) (fun x hx ↦ False.elim (hne x hx.1 hx.2)), T.deg_empty]
+/-- If an admissible $G$-pair $(f, \Omega)$ has no zeros in $\Omega$, then `T.deg f Ω = 0`. -/
+theorem EquivariantDegreeTheory.deg_eq_zero_of_ne_zero (T : EquivariantDegreeTheory G V)
+    {f : V → V} {Ω : Set V} (hf : IsAdmissibleGPair G f Ω) (hne : ∀ x ∈ Ω, f x ≠ 0) :
+    T.deg f Ω = 0 := by
+  rw [T.excision hf isOpen_empty PaperLib.MulAction.isInvariantSet_empty (Set.empty_subset Ω)
+    (fun x hx ↦ False.elim (hne x hx.1 hx.2)), T.deg_empty hf.isEquivariant]
 
-/-- Additivity of `T.deg` on the union of two disjoint domains $\Omega_1, \Omega_2 \subseteq V$. -/
-theorem EquivariantDegreeTheory.deg_union_of_disjoint [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V] (T : EquivariantDegreeTheory G V) (f : V → V)
-    {Ω₁ Ω₂ : Set V} (hdisj : Disjoint Ω₁ Ω₂) : T.deg f (Ω₁ ∪ Ω₂) = T.deg f Ω₁ + T.deg f Ω₂ :=
-  T.additivity f (Ω₁ ∪ Ω₂) Ω₁ Ω₂ hdisj Set.subset_union_left Set.subset_union_right fun _ hx ↦ hx.1
+/-- Additivity of `T.deg` on the union of two disjoint open $G$-invariant domains. -/
+theorem EquivariantDegreeTheory.deg_union_of_disjoint (T : EquivariantDegreeTheory G V) {f : V → V}
+    {Ω₁ Ω₂ : Set V} (hf : IsAdmissibleGPair G f (Ω₁ ∪ Ω₂)) (hO₁ : IsOpen Ω₁) (hO₂ : IsOpen Ω₂)
+    (hI₁ : PaperLib.MulAction.IsInvariantSet G Ω₁) (hI₂ : PaperLib.MulAction.IsInvariantSet G Ω₂)
+    (hdisj : Disjoint Ω₁ Ω₂) : T.deg f (Ω₁ ∪ Ω₂) = T.deg f Ω₁ + T.deg f Ω₂ :=
+  T.additivity f (Ω₁ ∪ Ω₂) Ω₁ Ω₂ hf hO₁ hO₂ hI₁ hI₂ hdisj Set.subset_union_left
+    Set.subset_union_right fun _ hx ↦ hx.1
 
 /-- Stability of `T.deg` under equivariant $\varepsilon$-approximations on $\partial \Omega$. -/
-theorem EquivariantDegreeTheory.deg_eq_of_norm_sub_lt [Finite G] {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V]
-    (T : EquivariantDegreeTheory G V) {f f₀ : V → V} {Ω : Set V}
-    (hf : IsAdmissibleGPair G f Ω) (hf₀_eq : MulAction.IsEquivariant G f₀)
-    (hf₀_cont : ContinuousOn f₀ (closure Ω))
+theorem EquivariantDegreeTheory.deg_eq_of_norm_sub_lt (T : EquivariantDegreeTheory G V)
+    {f f₀ : V → V} {Ω : Set V} (hf : IsAdmissibleGPair G f Ω)
+    (hf₀_eq : MulAction.IsEquivariant G f₀) (hf₀_cont : ContinuousOn f₀ (closure Ω))
     (happrox : ∀ x ∈ frontier Ω, ‖f x - f₀ x‖ < ‖f x‖) : T.deg f₀ Ω = T.deg f Ω := by
   simpa using T.homotopy _ Ω
     (isAdmissibleGHomotopy_linear_of_norm_sub_lt hf hf₀_eq hf₀_cont happrox)
     1 ⟨zero_le_one, le_rfl⟩ 0 ⟨le_rfl, zero_le_one⟩
+end EquivariantDegreeTheoryProps
 
-/-- Suspension property between $G$-spaces $V$ and $W$: for every open bounded $G$-invariant
-neighborhood $B \subseteq W$ of $0$, `degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω`. -/
-def SatisfiesSuspension {V W : Type*} [PseudoMetricSpace W] [Zero W] [MulAction G W]
-    (degV : (V → V) → Set V → BurnsideRing G)
-    (degVW : (V × W → V × W) → Set (V × W) → BurnsideRing G) : Prop :=
-  ∀ (f : V → V) (Ω : Set V) (B : Set W),
+section SuspensionProps
+variable {V W : Type*} [PseudoMetricSpace V] [Zero V] [MulAction G V]
+  [PseudoMetricSpace W] [Zero W] [MulAction G W]
+  (degV : (V → V) → Set V → BurnsideRing G) (degVW : (V × W → V × W) → Set (V × W) → BurnsideRing G)
+/-- Suspension property between $G$-spaces $V$ and $W$: for every admissible $G$-pair $(f, \Omega)$
+in $V$ and open bounded $G$-invariant neighborhood $B \subseteq W$ of $0$,
+`degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω`. -/
+def SatisfiesSuspension : Prop :=
+  ∀ (f : V → V) (Ω : Set V) (B : Set W), IsAdmissibleGPair G f Ω →
     IsOpen B → Bornology.IsBounded B → PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
       degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω
-
 /-- Definitional equality for `Dynamics.SatisfiesSuspension`. -/
-theorem satisfiesSuspension_def {V W : Type*} [PseudoMetricSpace W] [Zero W] [MulAction G W]
-    (degV : (V → V) → Set V → BurnsideRing G)
-    (degVW : (V × W → V × W) → Set (V × W) → BurnsideRing G) :
+theorem satisfiesSuspension_def :
     SatisfiesSuspension degV degVW = ∀ (f : V → V) (Ω : Set V) (B : Set W),
-      IsOpen B → Bornology.IsBounded B → PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
-        degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω := rfl
-
+      IsAdmissibleGPair G f Ω → IsOpen B → Bornology.IsBounded B →
+        PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
+          degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω := rfl
 /-- Characterization of `Dynamics.SatisfiesSuspension`. -/
-@[simp, grind =]
-theorem satisfiesSuspension_iff {V W : Type*} [PseudoMetricSpace W] [Zero W] [MulAction G W]
-    (degV : (V → V) → Set V → BurnsideRing G)
-    (degVW : (V × W → V × W) → Set (V × W) → BurnsideRing G) :
+@[simp, grind =] theorem satisfiesSuspension_iff :
     SatisfiesSuspension degV degVW ↔ ∀ (f : V → V) (Ω : Set V) (B : Set W),
-      IsOpen B → Bornology.IsBounded B → PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
-        degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω := Iff.rfl
-
-/-- If all Burnside marks satisfy suspension, then the Burnside-ring-valued degrees satisfy
-`SatisfiesSuspension`. -/
-theorem satisfiesSuspension_of_mark [Finite G] {V W : Type*}
-    [PseudoMetricSpace W] [Zero W] [MulAction G W] (degV : (V → V) → Set V → BurnsideRing G)
-    (degVW : (V × W → V × W) → Set (V × W) → BurnsideRing G)
-    (hsusp : ∀ oL (f : V → V) (Ω : Set V) (B : Set W),
+      IsAdmissibleGPair G f Ω → IsOpen B → Bornology.IsBounded B →
+        PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
+          degVW (Prod.map f id) (Ω ×ˢ B) = degV f Ω := Iff.rfl
+/-- If all Burnside marks satisfy suspension on admissible $G$-pairs, then the Burnside-ring-valued
+degrees satisfy `SatisfiesSuspension`. -/
+theorem satisfiesSuspension_of_mark [Finite G]
+    (hsusp : ∀ oL (f : V → V) (Ω : Set V) (B : Set W), IsAdmissibleGPair G f Ω →
       IsOpen B → Bornology.IsBounded B → PaperLib.MulAction.IsInvariantSet G B → (0 : W) ∈ B →
         BurnsideRing.mark oL (degVW (Prod.map f id) (Ω ×ˢ B)) =
           BurnsideRing.mark oL (degV f Ω)) : SatisfiesSuspension degV degVW :=
-  fun f Ω B hO hB hI h0 ↦ BurnsideRing.mark_injective fun oL ↦ hsusp oL f Ω B hO hB hI h0
-
-variable (G) in
-/-- The $G$-invariant zero locus
-$\{x \in V \mid \forall g \in G,\, g \cdot x \in \Omega \land f(g \cdot x) = 0\}$ of $f : V \to V$
-in $\Omega \subseteq V$. -/
-def invariantZeroSet {V : Type*} [Zero V] [MulAction G V] (f : V → V) (Ω : Set V) : Set V :=
-  {x : V | ∀ g : G, g • x ∈ Ω ∧ f (g • x) = 0}
-
-variable (G) in
-/-- Definitional equality for `Dynamics.invariantZeroSet`. -/
-theorem invariantZeroSet_def {V : Type*} [Zero V] [MulAction G V] (f : V → V) (Ω : Set V) :
-    invariantZeroSet G f Ω = {x : V | ∀ g : G, g • x ∈ Ω ∧ f (g • x) = 0} := rfl
-
-variable (G) in
-/-- Membership characterization for `Dynamics.invariantZeroSet`. -/
-@[simp, grind =]
-theorem mem_invariantZeroSet {V : Type*} [Zero V] [MulAction G V] {f : V → V} {Ω : Set V} {x : V} :
-    x ∈ invariantZeroSet G f Ω ↔ ∀ g : G, g • x ∈ Ω ∧ f (g • x) = 0 := Iff.rfl
-
-variable (G) in
-/-- Mark-determined Burnside degree map reconstructed via `BurnsideRing.ofMarks` from membership of
-$0$ in `invariantZeroSet G f Ω`. -/
-noncomputable def invariantZeroDegree [Finite G] {V : Type*} [Zero V] [MulAction G V]
-    (f : V → V) (Ω : Set V) : BurnsideRing G := by
-  classical exact BurnsideRing.ofMarks fun _ ↦ if (0 : V) ∈ invariantZeroSet G f Ω then 1 else 0
-
-variable (G) in
-/-- Definitional equality for `Dynamics.invariantZeroDegree`. -/
-theorem invariantZeroDegree_def [Finite G] {V : Type*} [Zero V] [MulAction G V]
-    (f : V → V) (Ω : Set V) : invariantZeroDegree G f Ω =
-      BurnsideRing.ofMarks fun _ ↦
-        @ite _ ((0 : V) ∈ invariantZeroSet G f Ω) (Classical.propDecidable _) 1 0 := rfl
-
-/-- When $0 \in \mathrm{invariantZeroSet}\ G\ f\ \Omega$, every Burnside mark of
-`invariantZeroDegree G f Ω` equals $1$. -/
-theorem mark_invariantZeroDegree_of_mem [Finite G] {V : Type*} [Zero V] [MulAction G V]
-    (oL : OrbitType G) {f : V → V} {Ω : Set V} (h0 : (0 : V) ∈ invariantZeroSet G f Ω) :
-    BurnsideRing.mark oL (invariantZeroDegree G f Ω) = 1 := by
-  rw [invariantZeroDegree]
-  simp only [h0, ↓reduceIte, BurnsideRing.ofMarks_const_one, BurnsideRing.mark_one]
-
-/-- When $0 \notin \mathrm{invariantZeroSet}\ G\ f\ \Omega$, every Burnside mark of
-`invariantZeroDegree G f Ω` equals $0$. -/
-theorem mark_invariantZeroDegree_of_notMem [Finite G] {V : Type*} [Zero V] [MulAction G V]
-    (oL : OrbitType G) {f : V → V} {Ω : Set V} (h0 : (0 : V) ∉ invariantZeroSet G f Ω) :
-    BurnsideRing.mark oL (invariantZeroDegree G f Ω) = 0 := by
-  rw [invariantZeroDegree]
-  simp only [h0, ↓reduceIte, BurnsideRing.ofMarks_const_zero, map_zero]
-
-variable (G) in
-/-- On $B_1(0)$ in a normed $G$-module $V$, `invariantZeroDegree` evaluates on `id` to $1_{A(G)}$.
--/
-@[simp] theorem invariantZeroDegree_id_ball [Finite G] {V : Type*} [NormedAddCommGroup V]
-    [DistribMulAction G V] : invariantZeroDegree G id (Metric.ball (0 : V) 1) = 1 := by
-  refine BurnsideRing.mark_injective fun oL ↦ ?_
-  rw [BurnsideRing.mark_one]
-  exact mark_invariantZeroDegree_of_mem oL fun g ↦
-    ⟨by simp [smul_zero, Metric.mem_ball_self zero_lt_one], by simp [smul_zero]⟩
-
-/-- `invariantZeroDegree` satisfies `SatisfiesSuspension` for any $G$-space $V$ with zero and
-pseudometric $G$-module $W$. -/
-theorem satisfiesSuspension_invariantZeroDegree [Finite G] {V W : Type*}
-    [Zero V] [MulAction G V] [PseudoMetricSpace W] [AddMonoid W] [DistribMulAction G W] :
-    SatisfiesSuspension (invariantZeroDegree G (V := V))
-      (invariantZeroDegree G (V := V × W)) := by
-  refine satisfiesSuspension_of_mark _ _ fun oL f Ω B _ _ hI h0 ↦ ?_
-  have hiff : ((0 : V), (0 : W)) ∈ invariantZeroSet G (Prod.map f id) (Ω ×ˢ B) ↔
-      (0 : V) ∈ invariantZeroSet G f Ω := by
-    simp only [mem_invariantZeroSet, Prod.smul_mk, Set.mem_prod, Prod.map_apply,
-      id_eq, Prod.mk_eq_zero]
-    exact ⟨fun h g ↦ ⟨(h g).1.1, (h g).2.1⟩,
-      fun h g ↦ ⟨⟨(h g).1, hI.smul_mem g h0⟩, ⟨(h g).2, smul_zero g⟩⟩⟩
-  by_cases hmem : (0 : V) ∈ invariantZeroSet G f Ω
-  · rw [mark_invariantZeroDegree_of_mem oL (hiff.mpr hmem), mark_invariantZeroDegree_of_mem oL hmem]
-  · rw [mark_invariantZeroDegree_of_notMem oL (fun hp ↦ hmem (hiff.mp hp)),
-      mark_invariantZeroDegree_of_notMem oL hmem]
+  fun f Ω B hf hO hB hI h0 ↦ BurnsideRing.mark_injective fun oL ↦ hsusp oL f Ω B hf hO hB hI h0
+end SuspensionProps
 
 /-- Constant degree maps assigning $0$ on $V$ and $1_{A(G)}$ on $V \times W$ (where $G$ acts by
 norm isometries on $W$) fail `SatisfiesSuspension`. -/
-theorem not_satisfiesSuspension_const_one (V : Type*) {W : Type*}
-    [NormedAddCommGroup W] [MulAction G W] (hiso : ∀ (g : G) (w : W), ‖g • w‖ = ‖w‖) :
+theorem not_satisfiesSuspension_const_one (V : Type*) [PseudoMetricSpace V] [Zero V] [MulAction G V]
+    {W : Type*} [NormedAddCommGroup W] [MulAction G W] (hiso : ∀ (g : G) (w : W), ‖g • w‖ = ‖w‖) :
     ¬ SatisfiesSuspension (fun (_ : V → V) (_ : Set V) ↦ (0 : BurnsideRing G))
-      (fun (_ : V × W → V × W) (_ : Set (V × W)) ↦ (1 : BurnsideRing G)) := by
-  intro h
-  have heq := h id ∅ (Metric.ball (0 : W) 1) Metric.isOpen_ball Metric.isBounded_ball
-    (isInvariantSet_ball_zero hiso 1) (Metric.mem_ball_self zero_lt_one)
-  have hmark := congr_arg (BurnsideRing.mark (OrbitType.mk (⊤ : Subgroup G))) heq
-  simp at hmark
+      (fun (_ : V × W → V × W) (_ : Set (V × W)) ↦ (1 : BurnsideRing G)) := fun h ↦ by
+  simpa using congr_arg (BurnsideRing.mark (OrbitType.mk (⊤ : Subgroup G)))
+    (h id ∅ (Metric.ball (0 : W) 1) (isAdmissibleGPair_empty (MulAction.IsEquivariant.id G V))
+      Metric.isOpen_ball Metric.isBounded_ball (isInvariantSet_ball_zero hiso 1)
+      (Metric.mem_ball_self zero_lt_one))
 
-/-- Multiplicativity property of the $G$-equivariant degree across a product $V_1 \times V_2$:
+section MultiplicativityProps
+variable [Finite G] {V₁ V₂ : Type*} [PseudoMetricSpace V₁] [Zero V₁] [MulAction G V₁]
+  [PseudoMetricSpace V₂] [Zero V₂] [MulAction G V₂]
+  (deg₁ : (V₁ → V₁) → Set V₁ → BurnsideRing G) (deg₂ : (V₂ → V₂) → Set V₂ → BurnsideRing G)
+  (degProd : (V₁ × V₂ → V₁ × V₂) → Set (V₁ × V₂) → BurnsideRing G)
+/-- Multiplicativity of the $G$-equivariant degree across $V_1 \times V_2$: for admissible
+$G$-pairs $(f_1, \Omega_1)$ and $(f_2, \Omega_2)$,
 `degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂`. -/
-def SatisfiesMultiplicativity [Finite G] {V₁ V₂ : Type*}
-    (deg₁ : (V₁ → V₁) → Set V₁ → BurnsideRing G) (deg₂ : (V₂ → V₂) → Set V₂ → BurnsideRing G)
-    (degProd : (V₁ × V₂ → V₁ × V₂) → Set (V₁ × V₂) → BurnsideRing G) : Prop :=
+def SatisfiesMultiplicativity : Prop :=
   ∀ (f₁ : V₁ → V₁) (Ω₁ : Set V₁) (f₂ : V₂ → V₂) (Ω₂ : Set V₂),
-    degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂
-
+    IsAdmissibleGPair G f₁ Ω₁ → IsAdmissibleGPair G f₂ Ω₂ →
+      degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂
 /-- Definitional equality for `Dynamics.SatisfiesMultiplicativity`. -/
-theorem satisfiesMultiplicativity_def [Finite G] {V₁ V₂ : Type*}
-    (deg₁ : (V₁ → V₁) → Set V₁ → BurnsideRing G) (deg₂ : (V₂ → V₂) → Set V₂ → BurnsideRing G)
-    (degProd : (V₁ × V₂ → V₁ × V₂) → Set (V₁ × V₂) → BurnsideRing G) :
+theorem satisfiesMultiplicativity_def :
     SatisfiesMultiplicativity deg₁ deg₂ degProd =
       ∀ (f₁ : V₁ → V₁) (Ω₁ : Set V₁) (f₂ : V₂ → V₂) (Ω₂ : Set V₂),
-        degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂ := rfl
-
+        IsAdmissibleGPair G f₁ Ω₁ → IsAdmissibleGPair G f₂ Ω₂ →
+          degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂ := rfl
 /-- Characterization of `Dynamics.SatisfiesMultiplicativity`. -/
-@[simp, grind =] theorem satisfiesMultiplicativity_iff [Finite G] {V₁ V₂ : Type*}
-    (deg₁ : (V₁ → V₁) → Set V₁ → BurnsideRing G) (deg₂ : (V₂ → V₂) → Set V₂ → BurnsideRing G)
-    (degProd : (V₁ × V₂ → V₁ × V₂) → Set (V₁ × V₂) → BurnsideRing G) :
+@[simp, grind =] theorem satisfiesMultiplicativity_iff :
     SatisfiesMultiplicativity deg₁ deg₂ degProd ↔
       ∀ (f₁ : V₁ → V₁) (Ω₁ : Set V₁) (f₂ : V₂ → V₂) (Ω₂ : Set V₂),
-        degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂ := Iff.rfl
-
-/-- If all Burnside marks are multiplicative across products, then the equivariant degrees satisfy
-`SatisfiesMultiplicativity`. -/
-theorem satisfiesMultiplicativity_of_mark [Finite G] {V₁ V₂ : Type*}
-    (deg₁ : (V₁ → V₁) → Set V₁ → BurnsideRing G) (deg₂ : (V₂ → V₂) → Set V₂ → BurnsideRing G)
-    (degProd : (V₁ × V₂ → V₁ × V₂) → Set (V₁ × V₂) → BurnsideRing G)
-    (hmul : ∀ oL f₁ Ω₁ f₂ Ω₂,
+        IsAdmissibleGPair G f₁ Ω₁ → IsAdmissibleGPair G f₂ Ω₂ →
+          degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) = deg₁ f₁ Ω₁ * deg₂ f₂ Ω₂ := Iff.rfl
+/-- If all Burnside marks are multiplicative across products of admissible $G$-pairs, then the
+equivariant degrees satisfy `SatisfiesMultiplicativity`. -/
+theorem satisfiesMultiplicativity_of_mark
+    (hmul : ∀ oL f₁ Ω₁ f₂ Ω₂, IsAdmissibleGPair G f₁ Ω₁ → IsAdmissibleGPair G f₂ Ω₂ →
       BurnsideRing.mark oL (degProd (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂)) =
         BurnsideRing.mark oL (deg₁ f₁ Ω₁) * BurnsideRing.mark oL (deg₂ f₂ Ω₂)) :
-    SatisfiesMultiplicativity deg₁ deg₂ degProd :=
-  fun f₁ Ω₁ f₂ Ω₂ ↦ BurnsideRing.mark_injective fun oL ↦ by rw [hmul, BurnsideRing.mark_mul]
-
-/-- `invariantZeroDegree` satisfies `SatisfiesMultiplicativity` across any product $V_1 \times V_2$
-of $G$-spaces with zero. -/
-theorem satisfiesMultiplicativity_invariantZeroDegree [Finite G] {V₁ V₂ : Type*}
-    [Zero V₁] [MulAction G V₁] [Zero V₂] [MulAction G V₂] :
-    SatisfiesMultiplicativity (invariantZeroDegree G (V := V₁))
-      (invariantZeroDegree G (V := V₂)) (invariantZeroDegree G (V := V₁ × V₂)) := by
-  refine satisfiesMultiplicativity_of_mark _ _ _ fun oL f₁ Ω₁ f₂ Ω₂ ↦ ?_
-  have hiff : ((0 : V₁), (0 : V₂)) ∈ invariantZeroSet G (Prod.map f₁ f₂) (Ω₁ ×ˢ Ω₂) ↔
-      (0 : V₁) ∈ invariantZeroSet G f₁ Ω₁ ∧ (0 : V₂) ∈ invariantZeroSet G f₂ Ω₂ := by
-    simp only [mem_invariantZeroSet, Prod.smul_mk, Set.mem_prod, Prod.map_apply, Prod.mk_eq_zero]
-    exact ⟨fun h ↦ ⟨fun g ↦ ⟨(h g).1.1, (h g).2.1⟩, fun g ↦ ⟨(h g).1.2, (h g).2.2⟩⟩,
-      fun ⟨h₁, h₂⟩ g ↦ ⟨⟨(h₁ g).1, (h₂ g).1⟩, ⟨(h₁ g).2, (h₂ g).2⟩⟩⟩
-  by_cases h₁ : (0 : V₁) ∈ invariantZeroSet G f₁ Ω₁ <;>
-    by_cases h₂ : (0 : V₂) ∈ invariantZeroSet G f₂ Ω₂
-  · rw [mark_invariantZeroDegree_of_mem oL (hiff.mpr ⟨h₁, h₂⟩),
-      mark_invariantZeroDegree_of_mem oL h₁, mark_invariantZeroDegree_of_mem oL h₂, mul_one]
-  · rw [mark_invariantZeroDegree_of_notMem oL (fun hp ↦ h₂ (hiff.mp hp).2),
-      mark_invariantZeroDegree_of_notMem oL h₂, mul_zero]
-  · rw [mark_invariantZeroDegree_of_notMem oL (fun hp ↦ h₁ (hiff.mp hp).1),
-      mark_invariantZeroDegree_of_notMem oL h₁, zero_mul]
-  · rw [mark_invariantZeroDegree_of_notMem oL (fun hp ↦ h₁ (hiff.mp hp).1),
-      mark_invariantZeroDegree_of_notMem oL h₁, zero_mul]
+    SatisfiesMultiplicativity deg₁ deg₂ degProd := fun f₁ Ω₁ f₂ Ω₂ h₁ h₂ ↦
+  BurnsideRing.mark_injective fun oL ↦ by rw [hmul oL f₁ Ω₁ f₂ Ω₂ h₁ h₂, BurnsideRing.mark_mul]
+end MultiplicativityProps
 
 /-- Constant degree maps assigning $1_{A(G)}$ on factors and $0$ on the product fail
 `SatisfiesMultiplicativity`. -/
-theorem not_satisfiesMultiplicativity_const_one_two [Finite G] (V₁ V₂ : Type*) :
+theorem not_satisfiesMultiplicativity_const_one_two [Finite G] (V₁ V₂ : Type*)
+    [PseudoMetricSpace V₁] [Zero V₁] [MulAction G V₁]
+    [PseudoMetricSpace V₂] [Zero V₂] [MulAction G V₂] :
     ¬ SatisfiesMultiplicativity (fun (_ : V₁ → V₁) (_ : Set V₁) ↦ (1 : BurnsideRing G))
       (fun (_ : V₂ → V₂) (_ : Set V₂) ↦ (1 : BurnsideRing G))
-      (fun (_ : V₁ × V₂ → V₁ × V₂) (_ : Set (V₁ × V₂)) ↦ (0 : BurnsideRing G)) := by
-  intro h
-  have hmark := congr_arg (BurnsideRing.mark (OrbitType.mk (⊤ : Subgroup G))) (h id ∅ id ∅)
-  simp at hmark
+      (fun (_ : V₁ × V₂ → V₁ × V₂) (_ : Set (V₁ × V₂)) ↦ (0 : BurnsideRing G)) := fun h ↦ by
+  simpa using congr_arg (BurnsideRing.mark (OrbitType.mk (⊤ : Subgroup G)))
+    (h id ∅ id ∅ (isAdmissibleGPair_empty (MulAction.IsEquivariant.id G V₁))
+      (isAdmissibleGPair_empty (MulAction.IsEquivariant.id G V₂)))
 
 /-- Uniqueness of the $G$-equivariant degree: any two degree maps satisfying the Burnside downward
 recurrence formula at $(f, \Omega)$ with respect to the same fixed-point Brouwer degrees agree at
@@ -876,8 +801,7 @@ theorem equivariantDegree_unique_of_recurrence [Finite G] {V : Type*}
   suffices ∀ n : ℕ, ∀ o : OrbitType G, Nat.card G - o.card = n →
       (deg₁ f Ω).coeff o = (deg₂ f Ω).coeff o from
     BurnsideRing.ext_coeff fun o ↦ this (Nat.card G - o.card) o rfl
-  intro n
-  induction n using Nat.strong_induction_on with
+  intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro o hn; rw [hrec₁ o, hrec₂ o]; congr 2
     refine Finset.sum_congr rfl fun oK hoK ↦ ?_
@@ -885,82 +809,305 @@ theorem equivariantDegree_unique_of_recurrence [Finite G] {V : Type*}
     have := OrbitType.card_lt_of_lt hlt; have := OrbitType.card_le_card_group oK
     rw [ih (Nat.card G - oK.card) (by omega) oK rfl]
 
-/-- Two `EquivariantDegreeTheory` instances with the same `degFixed` are equal. -/
-theorem EquivariantDegreeTheory.ext_of_degFixed_eq [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [Zero V] [MulAction G V]
-    {T₁ T₂ : EquivariantDegreeTheory G V} (h : T₁.degFixed = T₂.degFixed) : T₁ = T₂ :=
-  EquivariantDegreeTheory.ext (funext fun f ↦ funext fun Ω ↦
-    equivariantDegree_unique_of_recurrence T₁.deg T₂.deg T₂.degFixed f Ω
-      (fun oL ↦ by rw [← h]; exact T₁.recurrence f Ω oL) (T₂.recurrence f Ω)) h
+/-- Two `EquivariantDegreeTheory` instances with the same fixed-point degrees on an admissible
+$G$-pair $(f, \Omega)$ assign the same Burnside-ring degree at $(f, \Omega)$. -/
+theorem EquivariantDegreeTheory.deg_eq_of_degFixed_eq [Finite G] {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V]
+    {T₁ T₂ : EquivariantDegreeTheory G V} {f : V → V} {Ω : Set V}
+    (hf : IsAdmissibleGPair G f Ω) (h : ∀ oL, T₁.degFixed oL f Ω = T₂.degFixed oL f Ω) :
+    T₁.deg f Ω = T₂.deg f Ω :=
+  equivariantDegree_unique_of_recurrence T₁.deg T₂.deg T₂.degFixed f Ω
+    (fun oL ↦ by rw [← h oL]; exact T₁.recurrence f Ω hf oL) (T₂.recurrence f Ω hf)
 
-/-- For an additive monoid $V$ with distributive $G$-action,
-$0 \in \mathrm{invariantZeroSet}\ G\ f\ \Omega$ if and only if $0 \in \Omega$ and $f(0) = 0$. -/
-theorem zero_mem_invariantZeroSet_iff {V : Type*} [AddMonoid V] [DistribMulAction G V]
-    {f : V → V} {Ω : Set V} : (0 : V) ∈ invariantZeroSet G f Ω ↔ (0 : V) ∈ Ω ∧ f 0 = 0 := by simp
+/-- Two `EquivariantDegreeTheory` instances anchored to the same family of fixed-subspace
+`BrouwerDegreeTheory` structures agree on every admissible $G$-pair $(f, \Omega)$. -/
+theorem EquivariantDegreeTheory.deg_eq_of_brouwerFixed_eq [Finite G] {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V]
+    {T₁ T₂ : EquivariantDegreeTheory G V} (h : T₁.brouwerFixed = T₂.brouwerFixed)
+    {f : V → V} {Ω : Set V} (hf : IsAdmissibleGPair G f Ω) : T₁.deg f Ω = T₂.deg f Ω := by
+  refine EquivariantDegreeTheory.deg_eq_of_degFixed_eq hf fun oL ↦ ?_
+  rw [← OrbitType.mk_out oL, T₁.degFixed_eq f Ω hf oL.out, T₂.degFixed_eq f Ω hf oL.out, h]
+end EquivariantDegreeBasic
+end Dynamics
+end
+public section
+namespace Dynamics
+section EquivariantDegreeRealizations
+open scoped Pointwise
+section FixedSubmoduleBrouwer
+variable {G V : Type*} [Group G] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V]
+private lemma isBounded_preimage_fixedSubmodule {H : Subgroup G} {Ω : Set V}
+    (hΩ : Bornology.IsBounded Ω) :
+    Bornology.IsBounded ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω) := by
+  rw [Metric.isBounded_iff] at hΩ ⊢; rcases hΩ with ⟨C, hC⟩; exact ⟨C, fun _ hx _ hy ↦ hC hx hy⟩
+private lemma frontier_preimage_fixedSubmodule_subset {H : Subgroup G} {Ω : Set V} (hΩ : IsOpen Ω) :
+    frontier ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω) ⊆
+      (Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' frontier Ω := fun x hx ↦ by
+  have hx' : x ∉ (Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω :=
+    (hΩ.preimage continuous_subtype_val).interior_eq ▸ hx.2
+  exact ⟨continuous_subtype_val.closure_preimage_subset Ω hx.1, hΩ.interior_eq.symm ▸ hx'⟩
+private lemma isAdmissiblePair_fixedSubmodule {f : V → V} {Ω : Set V}
+    (hf : IsAdmissibleGPair G f Ω) (H : Subgroup G) :
+    IsAdmissiblePair
+      (fun x : fixedSubmodule ℝ H V ↦ (⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule H x.2⟩ :
+        fixedSubmodule ℝ H V))
+      ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω) := by
+  rw [isAdmissiblePair_iff_forall_frontier]
+  exact ⟨hf.isOpen.preimage continuous_subtype_val, isBounded_preimage_fixedSubmodule hf.isBounded,
+    Topology.IsInducing.subtypeVal.continuousOn_iff.mpr (hf.continuousOn.comp
+      continuous_subtype_val.continuousOn (continuous_subtype_val.closure_preimage_subset Ω)),
+    fun x hx h0 ↦ hf.ne_zero_on_frontier x.1
+      (frontier_preimage_fixedSubmodule_subset hf.isOpen hx) (congr_arg Subtype.val h0)⟩
+omit [NormedSpace ℝ V] [SMulCommClass G ℝ V] in
+private lemma isAdmissibleGPair_of_disjoint_cover {f : V → V} {Ω Ω₁ Ω₂ : Set V}
+    (hf : IsAdmissibleGPair G f Ω) (hO₁ : IsOpen Ω₁) (hO₂ : IsOpen Ω₂)
+    (hI₁ : PaperLib.MulAction.IsInvariantSet G Ω₁) (hdisj : Disjoint Ω₁ Ω₂) (h₁ : Ω₁ ⊆ Ω)
+    (hcov : {x : V | x ∈ Ω ∧ f x = 0} ⊆ Ω₁ ∪ Ω₂) : IsAdmissibleGPair G f Ω₁ := by
+  refine ⟨hO₁, hf.isBounded.subset h₁, hI₁, hf.isEquivariant,
+    hf.continuousOn.mono (closure_mono h₁), fun x hx hfx ↦ ?_⟩
+  by_cases hxΩ : x ∈ Ω
+  · rcases hcov ⟨hxΩ, hfx⟩ with hx₁ | hx₂
+    exacts [hx.2 (hO₁.interior_eq.symm ▸ hx₁),
+      Set.disjoint_left.mp (hdisj.closure_left hO₂) hx.1 hx₂]
+  · exact hf.ne_zero_on_frontier x ⟨closure_mono h₁ hx.1, hf.isOpen.interior_eq.symm ▸ hxΩ⟩ hfx
+private lemma isAdmissibleHomotopy_fixedSubmodule {h : ℝ → V → V} {Ω : Set V}
+    (hhom : IsAdmissibleGHomotopy G h Ω) (H : Subgroup G)
+    (heq : ∀ t : ℝ, MulAction.IsEquivariant G (h t)) :
+    IsAdmissibleHomotopy
+      (fun t (x : fixedSubmodule ℝ H V) ↦ (⟨h t x.1, (heq t).mapsTo_fixedSubmodule H x.2⟩ :
+        fixedSubmodule ℝ H V))
+      ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω) (fun _ ↦ 0) := by
+  have h0 := hhom.admissible_at (Set.left_mem_Icc.mpr zero_le_one)
+  rw [isAdmissibleHomotopy_iff]
+  exact ⟨h0.isOpen.preimage continuous_subtype_val, isBounded_preimage_fixedSubmodule h0.isBounded,
+    Topology.IsInducing.subtypeVal.continuousOn_iff.mpr (hhom.continuousOn_uncurry.comp
+      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
+      fun ⟨_, x⟩ ⟨ht, hx⟩ ↦ ⟨ht, continuous_subtype_val.closure_preimage_subset Ω hx⟩),
+    continuousOn_const, fun t ht ⟨x, hx, h0_eq⟩ ↦ (hhom.admissible_at ht).ne_zero_on_frontier
+      x.1 (frontier_preimage_fixedSubmodule_subset h0.isOpen hx) (congr_arg Subtype.val h0_eq)⟩
+private noncomputable def fixedDeg
+    (B : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    (H : Subgroup G) {f : V → V} (hf : MulAction.IsEquivariant G f) (Ω : Set V) : ℤ :=
+  @brouwerDegreeZero (fixedSubmodule ℝ H V) _ _ (B H)
+    (fun x ↦ ⟨f x.1, hf.mapsTo_fixedSubmodule H x.2⟩)
+    ((Subtype.val : fixedSubmodule ℝ H V → V) ⁻¹' Ω)
+private noncomputable def fixedMark
+    (B : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    (f : V → V) (Ω : Set V) (oL : OrbitType G) : ℤ :=
+  @dite ℤ (MulAction.IsEquivariant G f) (Classical.propDecidable _)
+    (fun hf ↦ fixedDeg B oL.out hf Ω) (fun _ ↦ 0)
+private lemma fixedMark_of_isEquivariant
+    (B : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    {f : V → V} (hf : MulAction.IsEquivariant G f) (Ω : Set V) (oL : OrbitType G) :
+    fixedMark B f Ω oL = fixedDeg B oL.out hf Ω := by simp only [fixedMark, hf, ↓reduceDIte]
+private lemma mark_ofMarks_fixedMark [Finite G]
+    (B : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    {f : V → V} {Ω : Set V} (hf : IsAdmissibleGPair G f Ω)
+    (hm : BurnsideRing.IsMarkFunction fun oL : OrbitType G ↦
+      fixedDeg B oL.out hf.isEquivariant Ω) (oL : OrbitType G) :
+    BurnsideRing.mark oL (BurnsideRing.ofMarks (fixedMark B f Ω)) =
+      fixedDeg B oL.out hf.isEquivariant Ω := by
+  rw [show fixedMark B f Ω = fun o ↦ fixedDeg B o.out hf.isEquivariant Ω from
+    funext fun o ↦ fixedMark_of_isEquivariant B hf.isEquivariant Ω o,
+    BurnsideRing.mark_ofMarks (hm := hm) oL]
 
-private lemma mark_invariantZeroDegree_ite [Finite G] {V : Type*} [Zero V] [MulAction G V]
-    (oL : OrbitType G) (f : V → V) (Ω : Set V) [Decidable ((0 : V) ∈ invariantZeroSet G f Ω)] :
-    BurnsideRing.mark oL (invariantZeroDegree G f Ω) =
-      if (0 : V) ∈ invariantZeroSet G f Ω then 1 else 0 := by
-  split_ifs with h0
-  · exact mark_invariantZeroDegree_of_mem oL h0
-  · exact mark_invariantZeroDegree_of_notMem oL h0
-
-/-- Concrete instantiation of `EquivariantDegreeTheory` via `invariantZeroDegree` on any
-pseudometric additive commutative monoid $G$-space $V$ with $V^G = \{0\}$. -/
-@[instance_reducible] noncomputable def invariantZeroEquivariantDegreeTheory [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [AddCommMonoid V] [DistribMulAction G V]
-    (hfix : ∀ v ∈ MulAction.fixedPointsSet (⊤ : Subgroup G) V, v = 0) :
+/-- Canonical construction of an `EquivariantDegreeTheory G V` from a family of classical
+`BrouwerDegreeTheory` structures on all fixed-point submodules $V^H$ whose fixed-point Brouwer
+degrees are conjugation-invariant and satisfy the Burnside mark congruences on all admissible
+$G$-pairs. -/
+@[instance_reducible]
+noncomputable def EquivariantDegreeTheory.ofBrouwerFixed [Finite G]
+    (brouwerFixed : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    (hconj : ∀ (f : V → V) (Ω : Set V) (hf : IsAdmissibleGPair G f Ω) (H₁ H₂ : Subgroup G),
+      Subgroup.IsConjugate H₁ H₂ →
+        @brouwerDegreeZero (fixedSubmodule ℝ H₁ V) _ _ (brouwerFixed H₁)
+          (fun x ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule H₁ x.2⟩)
+          ((Subtype.val : fixedSubmodule ℝ H₁ V → V) ⁻¹' Ω) =
+        @brouwerDegreeZero (fixedSubmodule ℝ H₂ V) _ _ (brouwerFixed H₂)
+          (fun x ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule H₂ x.2⟩)
+          ((Subtype.val : fixedSubmodule ℝ H₂ V → V) ⁻¹' Ω))
+    (hmark : ∀ (f : V → V) (Ω : Set V) (hf : IsAdmissibleGPair G f Ω),
+      BurnsideRing.IsMarkFunction fun oL : OrbitType G ↦
+        @brouwerDegreeZero (fixedSubmodule ℝ oL.out V) _ _ (brouwerFixed oL.out)
+          (fun x ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule oL.out x.2⟩)
+          ((Subtype.val : fixedSubmodule ℝ oL.out V → V) ⁻¹' Ω)) :
     EquivariantDegreeTheory G V where
-  deg := invariantZeroDegree G
-  degFixed _ f Ω := @ite _ ((0 : V) ∈ invariantZeroSet G f Ω) (Classical.propDecidable _) 1 0
-  existence f Ω H₀ hcoeff := by
-    by_cases h0 : (0 : V) ∈ invariantZeroSet G f Ω
-    · rcases zero_mem_invariantZeroSet_iff.mp h0 with ⟨hΩ, hf0⟩
-      exact ⟨0, ⟨hΩ, MulAction.mem_fixedPointsSet_iff.mpr fun g _ ↦ smul_zero g⟩, hf0⟩
-    · exact False.elim <| hcoeff <| BurnsideRing.coeff_eq_zero_of_recurrence_of_forall_ge
-        (BurnsideRing.coeff_eq_mark_sub_sum_toFinite _)
-        (fun o _ ↦ mark_invariantZeroDegree_of_notMem o h0) le_rfl
-  additivity f Ω Ω₁ Ω₂ hdisj h₁ h₂ hcov := by
-    classical
+  brouwerFixed := brouwerFixed
+  degFixed oL f Ω := fixedMark brouwerFixed f Ω oL
+  deg f Ω := BurnsideRing.ofMarks (fixedMark brouwerFixed f Ω)
+  degFixed_eq f Ω hf H := (fixedMark_of_isEquivariant brouwerFixed hf.isEquivariant Ω _).trans
+    (hconj f Ω hf (OrbitType.mk H).out H
+      (OrbitType.mk_eq_mk_iff.mp (OrbitType.mk_out (OrbitType.mk H))))
+  existence f Ω H₀ hf hcoeff := by
+    by_contra hno
+    refine hcoeff (BurnsideRing.coeff_eq_zero_of_recurrence_of_forall_ge
+      (BurnsideRing.coeff_ofMarks_recurrence_toFinite _) (fun o hle_o ↦ ?_) le_rfl)
+    rw [fixedMark_of_isEquivariant brouwerFixed hf.isEquivariant Ω o]; by_contra hdeg_ne
+    have hadm := isAdmissiblePair_fixedSubmodule hf o.out
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ o.out V) := brouwerFixed o.out
+    rcases exists_mem_and_eq_zero_of_brouwerDegreeZero_ne_zero hadm.isOpen hadm.isBounded
+        hadm.continuousOn hadm.notMem_image_frontier hdeg_ne with ⟨x, hxΩ, hfx⟩
+    rcases OrbitType.mk_le_mk_iff.mp (show OrbitType.mk H₀ ≤ OrbitType.mk o.out by
+      simpa [OrbitType.mk_out] using hle_o) with ⟨g, hg⟩
+    refine hno ⟨g⁻¹ • x.1, ⟨PaperLib.MulAction.isInvariantSet_iff.mp hf.isInvariant g⁻¹ hxΩ,
+      MulAction.mem_fixedPointsSet_iff.mpr fun h hh ↦ ?_⟩, ?_⟩
+    · have hx' := mem_fixedSubmodule_iff.mp x.2 (g * h * g⁻¹) (hg ⟨h, hh, rfl⟩)
+      rw [← mul_smul, show h * g⁻¹ = g⁻¹ * (g * h * g⁻¹) by group, mul_smul, hx']
+    · have hfx0 : f x.1 = 0 := congr_arg Subtype.val hfx
+      rw [MulAction.isEquivariant_iff.mp hf.isEquivariant g⁻¹ x.1, hfx0, smul_zero]
+  additivity f Ω Ω₁ Ω₂ hf hO₁ hO₂ hI₁ hI₂ hdisj h₁ h₂ hcov := by
+    have hf₁ := isAdmissibleGPair_of_disjoint_cover hf hO₁ hO₂ hI₁ hdisj h₁ hcov
+    have hf₂ := isAdmissibleGPair_of_disjoint_cover hf hO₂ hO₁ hI₂ hdisj.symm h₂
+      (Set.union_comm Ω₁ Ω₂ ▸ hcov)
     refine BurnsideRing.mark_injective fun oL ↦ ?_
-    rw [map_add, mark_invariantZeroDegree_ite, mark_invariantZeroDegree_ite,
-      mark_invariantZeroDegree_ite, zero_mem_invariantZeroSet_iff, zero_mem_invariantZeroSet_iff,
-      zero_mem_invariantZeroSet_iff]
-    by_cases hf0 : f 0 = 0
-    · by_cases h0Ω : (0 : V) ∈ Ω
-      · rcases hcov ⟨h0Ω, hf0⟩ with h0₁ | h0₂
-        · simp [hf0, h0Ω, h0₁, Set.disjoint_left.mp hdisj h0₁]
-        · simp [hf0, h0Ω, h0₂, Set.disjoint_right.mp hdisj h0₂]
-      · have hn₁ : (0 : V) ∉ Ω₁ := fun h ↦ h0Ω (h₁ h)
-        have hn₂ : (0 : V) ∉ Ω₂ := fun h ↦ h0Ω (h₂ h)
-        simp [h0Ω, hn₁, hn₂]
-    · simp [hf0]
-  homotopy h Ω hhom t₁ ht₁ t₂ ht₂ := by
-    classical
-    refine BurnsideRing.mark_injective fun oL ↦ ?_
-    rw [mark_invariantZeroDegree_ite, mark_invariantZeroDegree_ite,
-      zero_mem_invariantZeroSet_iff, zero_mem_invariantZeroSet_iff]
-    have ht₁0 : h t₁ 0 = 0 := hfix (h t₁ 0) (MulAction.mem_fixedPointsSet_iff.mpr fun g _ ↦ by
-      rw [← MulAction.isEquivariant_iff.mp (hhom.admissible_at ht₁).isEquivariant g 0, smul_zero])
-    have ht₂0 : h t₂ 0 = 0 := hfix (h t₂ 0) (MulAction.mem_fixedPointsSet_iff.mpr fun g _ ↦ by
-      rw [← MulAction.isEquivariant_iff.mp (hhom.admissible_at ht₂).isEquivariant g 0, smul_zero])
-    simp [ht₁0, ht₂0]
-  normalization_of_mem h0 := BurnsideRing.mark_injective fun oL ↦ by
-    rw [mark_invariantZeroDegree_of_mem oL (zero_mem_invariantZeroSet_iff.mpr ⟨h0, rfl⟩),
-      BurnsideRing.mark_one]
-  normalization_of_notMem h0 := BurnsideRing.mark_injective fun oL ↦ by
-    rw [mark_invariantZeroDegree_of_notMem oL
-      (fun hm ↦ h0 (zero_mem_invariantZeroSet_iff.mp hm).1), map_zero]
-  recurrence f Ω oL := by
-    let _ : Decidable ((0 : V) ∈ invariantZeroSet G f Ω) := Classical.propDecidable _
-    rw [← mark_invariantZeroDegree_ite oL f Ω, BurnsideRing.coeff_eq_mark_sub_sum_toFinite]
-
-/-- The degree map of `invariantZeroEquivariantDegreeTheory` is `invariantZeroDegree G`. -/
-theorem invariantZeroEquivariantDegreeTheory_deg [Finite G] {V : Type*}
-    [PseudoMetricSpace V] [AddCommMonoid V] [DistribMulAction G V]
-    (hfix : ∀ v ∈ MulAction.fixedPointsSet (⊤ : Subgroup G) V, v = 0) :
-    (invariantZeroEquivariantDegreeTheory hfix).deg = invariantZeroDegree G := rfl
+    rw [map_add, mark_ofMarks_fixedMark brouwerFixed hf (hmark f Ω hf) oL,
+      mark_ofMarks_fixedMark brouwerFixed hf₁ (hmark f Ω₁ hf₁) oL,
+      mark_ofMarks_fixedMark brouwerFixed hf₂ (hmark f Ω₂ hf₂) oL]
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out V) := brouwerFixed oL.out
+    have hadm := isAdmissiblePair_fixedSubmodule hf oL.out
+    refine brouwerDegreeZero_add_of_disjoint hadm.isOpen hadm.isBounded hadm.continuousOn
+      (hO₁.preimage continuous_subtype_val) (hO₂.preimage continuous_subtype_val)
+      (hdisj.preimage _) (Set.preimage_mono h₁) (Set.preimage_mono h₂) fun ⟨x, ⟨hcl, hxn⟩, hfx⟩ ↦ ?_
+    by_cases hxΩ : x.1 ∈ Ω
+    · exact hxn (hcov ⟨hxΩ, congr_arg Subtype.val hfx⟩)
+    · exact hf.ne_zero_on_frontier x.1 ⟨continuous_subtype_val.closure_preimage_subset Ω hcl,
+        hf.isOpen.interior_eq.symm ▸ hxΩ⟩ (congr_arg Subtype.val hfx)
+  homotopy h Ω hhom t₁ ht₁ t₂ ht₂ := BurnsideRing.mark_injective fun oL ↦ by
+    have hf₁ := hhom.admissible_at ht₁; have hf₂ := hhom.admissible_at ht₂
+    rw [mark_ofMarks_fixedMark brouwerFixed hf₁ (hmark (h t₁) Ω hf₁) oL,
+      mark_ofMarks_fixedMark brouwerFixed hf₂ (hmark (h t₂) Ω hf₂) oL]
+    let clamp : ℝ → ℝ := fun t ↦ max 0 (min 1 t)
+    have hcm : ∀ t, clamp t ∈ Set.Icc (0 : ℝ) 1 := fun t ↦
+      ⟨le_max_left 0 _, max_le zero_le_one (min_le_left 1 t)⟩
+    have hce : ∀ {t}, t ∈ Set.Icc (0 : ℝ) 1 → clamp t = t := fun ht ↦
+      (max_eq_right (le_min zero_le_one ht.1)).trans (min_eq_right ht.2)
+    let h' : ℝ → V → V := fun t ↦ h (clamp t)
+    have heq' : ∀ t, MulAction.IsEquivariant G (h' t) :=
+      fun t ↦ (hhom.admissible_at (hcm t)).isEquivariant
+    have hhom' : IsAdmissibleGHomotopy G h' Ω :=
+      ⟨fun t ht ↦ by dsimp [h']; rw [hce ht]; exact hhom.admissible_at ht,
+       hhom.continuousOn_uncurry.comp ((continuous_const.max
+        (continuous_const.min continuous_fst)).continuousOn.prodMk continuousOn_snd)
+        fun ⟨t, _⟩ ⟨_, hx⟩ ↦ ⟨hcm t, hx⟩⟩
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out V) := brouwerFixed oL.out
+    have hinv := isAdmissibleHomotopy_fixedSubmodule hhom' oL.out heq'
+    have hslice : ∀ {t} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hf : MulAction.IsEquivariant G (h t)),
+        (fun x : fixedSubmodule ℝ oL.out V ↦
+          (⟨h t x.1, hf.mapsTo_fixedSubmodule oL.out x.2⟩ : fixedSubmodule ℝ oL.out V)) =
+        (fun x ↦ ⟨h' t x.1, (heq' t).mapsTo_fixedSubmodule oL.out x.2⟩) :=
+      fun ht _ ↦ funext fun x ↦ Subtype.ext (by simp [h', hce ht])
+    change brouwerDegreeZero _ _ = brouwerDegreeZero _ _
+    rw [hslice ht₁ hf₁.isEquivariant, hslice ht₂ hf₂.isEquivariant, brouwerDegreeZero_def,
+      brouwerDegreeZero_def, hinv.brouwerDegree_eq ht₁, hinv.brouwerDegree_eq ht₂]
+  normalization_of_mem {Ω} hadm h0 := BurnsideRing.mark_injective fun oL ↦ by
+    rw [mark_ofMarks_fixedMark brouwerFixed hadm (hmark id Ω hadm) oL, BurnsideRing.mark_one]
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out V) := brouwerFixed oL.out
+    exact brouwerDegreeZero_id (hadm.isOpen.preimage continuous_subtype_val)
+      (isBounded_preimage_fixedSubmodule hadm.isBounded) h0
+  normalization_of_notMem {Ω} hadm h0 := BurnsideRing.mark_injective fun oL ↦ by
+    rw [mark_ofMarks_fixedMark brouwerFixed hadm (hmark id Ω hadm) oL, map_zero]
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out V) := brouwerFixed oL.out
+    have hadm' := isAdmissiblePair_fixedSubmodule hadm oL.out; by_contra hne
+    rcases exists_mem_and_eq_zero_of_brouwerDegreeZero_ne_zero hadm'.isOpen hadm'.isBounded
+        hadm'.continuousOn hadm'.notMem_image_frontier hne with ⟨x, hxΩ, hx0⟩
+    have hx' : x.1 = 0 := congr_arg Subtype.val hx0; exact h0 (hx' ▸ hxΩ)
+  recurrence f Ω _ oL := BurnsideRing.coeff_ofMarks_recurrence_toFinite _ oL
+/-- Evaluating `EquivariantDegreeTheory.ofBrouwerFixed` on $\emptyset$ gives $0$. -/
+theorem EquivariantDegreeTheory.ofBrouwerFixed_deg_empty [Finite G]
+    (brouwerFixed : ∀ H : Subgroup G, BrouwerDegreeTheory (fixedSubmodule ℝ H V))
+    (hconj) (hmark) (f : V → V) :
+    (EquivariantDegreeTheory.ofBrouwerFixed brouwerFixed hconj hmark).deg f ∅ = 0 := by
+  have h0 : fixedMark brouwerFixed f ∅ = fun _ ↦ (0 : ℤ) := funext fun oL ↦ by
+    classical unfold fixedMark; split_ifs with hf
+    · let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out V) := brouwerFixed oL.out
+      exact brouwerDegreeZero_empty _
+    · rfl
+  change BurnsideRing.ofMarks (fixedMark brouwerFixed f ∅) = 0
+  rw [h0, BurnsideRing.ofMarks_const_zero]
+end FixedSubmoduleBrouwer
+section SubsingletonRealization
+@[instance_reducible]
+private noncomputable def subsingletonBrouwer (E : Type*) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Subsingleton E] : BrouwerDegreeTheory E where
+  deg _ Ω y := @ite ℤ (y ∈ Ω) (Classical.propDecidable _) 1 0
+  congr_closure _ := rfl
+  mem_image_of_deg_ne_zero _ _ _ _ hne := by
+    classical split_ifs at hne with hy; exacts [⟨_, hy, Subsingleton.elim _ _⟩, (hne rfl).elim]
+  deg_id _ _ hy := by classical simp [hy]
+  deg_add_of_disjoint {_ U U₁ U₂ p} _ _ _ _ _ hdisj h₁ h₂ hnot := by
+    classical by_cases hp : p ∈ U
+    · by_cases hp₁ : p ∈ U₁
+      · simp [hp, hp₁, Set.disjoint_left.mp hdisj hp₁]
+      · by_cases hp₂ : p ∈ U₂
+        · simp [hp, hp₁, hp₂]
+        · exact False.elim (hnot ⟨p, ⟨subset_closure hp, fun hu ↦ hu.elim hp₁ hp₂⟩,
+            Subsingleton.elim _ _⟩)
+    · have hn₁ : p ∉ U₁ := fun h ↦ hp (h₁ h); have hn₂ : p ∉ U₂ := fun h ↦ hp (h₂ h)
+      simp [hp, hn₁, hn₂]
+  deg_homotopy_invariant {_ _ y} _ _ _ _ _ t _ := by
+    classical simp [Subsingleton.elim (y t) (y 0)]
+private lemma brouwerDegreeZero_eq_of_subsingleton {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Subsingleton E] (B : BrouwerDegreeTheory E) {f : E → E} {Ω : Set E}
+    (hf : IsAdmissiblePair f Ω) :
+    @brouwerDegreeZero E _ _ B f Ω = @ite ℤ ((0 : E) ∈ Ω) (Classical.propDecidable _) 1 0 := by
+  classical let _ : BrouwerDegreeTheory E := B
+  by_cases h0 : (0 : E) ∈ Ω
+  · simp only [h0, ↓reduceIte]
+    rw [brouwerDegreeZero_congr_closure (f := f) (g := id) fun _ _ ↦ Subsingleton.elim _ _,
+      brouwerDegreeZero_id hf.isOpen hf.isBounded h0]
+  · simp only [h0, ↓reduceIte]
+    have hempty : Ω = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦
+      h0 (Subsingleton.elim x 0 ▸ hx)
+    rw [hempty, brouwerDegreeZero_empty]
+/-- Canonical Brouwer-backed `EquivariantDegreeTheory` on any `Subsingleton` $G$-representation. -/
+@[instance_reducible]
+noncomputable def subsingletonEquivariantDegreeTheory (G : Type*) [Group G] [Finite G]
+    (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
+    [SMulCommClass G ℝ V] [Subsingleton V] : EquivariantDegreeTheory G V :=
+  EquivariantDegreeTheory.ofBrouwerFixed
+    (fun H ↦ subsingletonBrouwer (fixedSubmodule ℝ H V)) (fun _ _ _ _ _ _ ↦ rfl)
+    (fun f Ω hf ↦ by
+      classical
+      have h : (fun oL : OrbitType G ↦ fixedDeg
+          (fun H ↦ subsingletonBrouwer (fixedSubmodule ℝ H V)) oL.out hf.isEquivariant Ω) =
+          fun oL ↦ BurnsideRing.mark oL (if (0 : V) ∈ Ω then (1 : BurnsideRing G) else 0) :=
+        funext fun oL ↦ by
+          change @ite ℤ ((0 : fixedSubmodule ℝ oL.out V) ∈ _) (Classical.propDecidable _) 1 0 = _
+          by_cases h0 : (0 : V) ∈ Ω <;> simp [h0]
+      exact h ▸ BurnsideRing.isMarkFunction_mark _)
+variable {G V W : Type*} [Group G] [Finite G]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V]
+  [Subsingleton V] [NormedAddCommGroup W] [NormedSpace ℝ W] [DistribMulAction G W]
+  [SMulCommClass G ℝ W] [Subsingleton W]
+/-- On a `Subsingleton` representation, `subsingletonEquivariantDegreeTheory` evaluates to $1$
+if $0 \in \Omega$ and $0$ otherwise. -/
+theorem subsingletonEquivariantDegreeTheory_deg (f : V → V) (Ω : Set V) :
+    (subsingletonEquivariantDegreeTheory G V).deg f Ω =
+      @ite (BurnsideRing G) ((0 : V) ∈ Ω) (Classical.propDecidable _) 1 0 := by
+  classical
+  have hfe : MulAction.IsEquivariant G f :=
+    MulAction.isEquivariant_iff.mpr fun _ _ ↦ Subsingleton.elim _ _
+  have hfun : fixedMark (fun H ↦ subsingletonBrouwer (fixedSubmodule ℝ H V)) f Ω =
+      fun _ ↦ if (0 : V) ∈ Ω then (1 : ℤ) else 0 := funext fun oL ↦ by
+    rw [fixedMark_of_isEquivariant _ hfe]
+    change @ite ℤ ((0 : fixedSubmodule ℝ oL.out V) ∈ _) (Classical.propDecidable _) 1 0 = _; simp
+  change BurnsideRing.ofMarks _ = _; rw [hfun]; by_cases h0 : (0 : V) ∈ Ω <;> simp [h0]
+/-- `subsingletonEquivariantDegreeTheory` satisfies `SatisfiesSuspension`. -/
+theorem satisfiesSuspension_subsingletonEquivariantDegreeTheory :
+    SatisfiesSuspension (subsingletonEquivariantDegreeTheory G V).deg
+      (subsingletonEquivariantDegreeTheory G (V × W)).deg := fun f Ω B _ _ _ _ h0B ↦ by
+  classical rw [subsingletonEquivariantDegreeTheory_deg, subsingletonEquivariantDegreeTheory_deg]
+  by_cases h0V : (0 : V) ∈ Ω <;> simp [h0V, h0B]
+/-- `subsingletonEquivariantDegreeTheory` satisfies `SatisfiesMultiplicativity`. -/
+theorem satisfiesMultiplicativity_subsingletonEquivariantDegreeTheory :
+    SatisfiesMultiplicativity (subsingletonEquivariantDegreeTheory G V).deg
+      (subsingletonEquivariantDegreeTheory G W).deg
+      (subsingletonEquivariantDegreeTheory G (V × W)).deg := fun f₁ Ω₁ f₂ Ω₂ _ _ ↦ by
+  classical rw [subsingletonEquivariantDegreeTheory_deg, subsingletonEquivariantDegreeTheory_deg,
+    subsingletonEquivariantDegreeTheory_deg]
+  by_cases h₁ : (0 : V) ∈ Ω₁ <;> by_cases h₂ : (0 : W) ∈ Ω₂ <;> simp [h₁, h₂]
+end SubsingletonRealization
 
 /-- On $\mathbb{R}$ with $G = \mathbb{Z}^\times \cong \mathbb{Z}/2\mathbb{Z}$ acting by scalar
 multiplication, the $G$-fixed point set is $\{0\}$. -/
@@ -969,76 +1116,377 @@ theorem fixedPointsSet_top_units_int_real {x : ℝ}
   have h := MulAction.mem_fixedPointsSet_iff.mp hx (-1 : ℤˣ) trivial
   simp only [Units.smul_def, Units.val_neg, Units.val_one, neg_smul, one_smul] at h; linarith
 
-/-- Concrete instantiation of `EquivariantDegreeTheory` for $G = \mathbb{Z}^\times$ on $\mathbb{R}$.
--/
+private lemma subgroup_units_int_eq_bot_or_top' (H : Subgroup ℤˣ) : H = ⊥ ∨ H = ⊤ := by
+  by_cases hneg : (-1 : ℤˣ) ∈ H
+  · right; ext u; rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hneg]
+  · left; ext u; rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hneg]
+private lemma not_top_le_bot_units_int : ¬ ((⊤ : OrbitType ℤˣ) ≤ ⊥) := fun hle ↦ by
+  rcases OrbitType.mk_le_mk_iff.mp hle with ⟨g, hg⟩
+  exact absurd ((MulEquiv.injective (MulAut.conj g)) ((Subgroup.mem_bot.mp
+    (hg ⟨-1, Subgroup.mem_top (-1), rfl⟩)).trans (map_one _).symm)) (by decide)
+private lemma subsingleton_fixedSubmodule_units_int_ne_bot {H : Subgroup ℤˣ} (hH : H ≠ ⊥) :
+    Subsingleton (fixedSubmodule ℝ H ℝ) := by
+  rcases (subgroup_units_int_eq_bot_or_top' H).resolve_left hH with rfl
+  exact ⟨fun x y ↦ Subtype.ext
+    ((fixedPointsSet_top_units_int_real (coe_fixedSubmodule ℝ (⊤ : Subgroup ℤˣ) ℝ ▸ x.2)).trans
+      (fixedPointsSet_top_units_int_real (coe_fixedSubmodule ℝ (⊤ : Subgroup ℤˣ) ℝ ▸ y.2)).symm)⟩
+private def unitsIntFixedBotEquiv {H : Subgroup ℤˣ} (hH : H = ⊥) :
+    ℝ ≃L[ℝ] fixedSubmodule ℝ H ℝ :=
+  LinearIsometryEquiv.toContinuousLinearEquiv
+    { toFun := fun x ↦ ⟨x, mem_fixedSubmodule_iff.mpr fun g hg ↦ by
+        subst hH; rw [Subgroup.mem_bot.mp hg, one_smul]⟩
+      invFun := Subtype.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ Subtype.ext rfl, norm_map' := fun _ ↦ rfl }
+@[instance_reducible]
+private noncomputable def unitsIntRealFixedBrouwer (H : Subgroup ℤˣ) :
+    BrouwerDegreeTheory (fixedSubmodule ℝ H ℝ) :=
+  @dite (BrouwerDegreeTheory (fixedSubmodule ℝ H ℝ)) (H = ⊥) (Classical.propDecidable _)
+    (fun hH ↦ PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv
+      (unitsIntFixedBotEquiv hH))
+    (fun hH ↦ @subsingletonBrouwer (fixedSubmodule ℝ H ℝ) _ _
+      (subsingleton_fixedSubmodule_units_int_ne_bot hH))
+
+private lemma dvd_brouwerDegreeZero_units_int_of_notMem {f : ℝ → ℝ} {Ω : Set ℝ}
+    (hf : IsAdmissibleGPair ℤˣ f Ω) (h0 : (0 : ℝ) ∉ Ω) : (2 : ℤ) ∣ brouwerDegreeZero f Ω := by
+  let Ωp : Set ℝ := Ω ∩ Set.Ioi 0; let Ωm : Set ℝ := Ω ∩ Set.Iio 0
+  have hOp : IsOpen Ωp := hf.isOpen.inter isOpen_Ioi
+  have hadd := brouwerDegreeZero_add_of_disjoint hf.isOpen hf.isBounded hf.continuousOn hOp
+    (hf.isOpen.inter isOpen_Iio) (Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ lt_asymm hx₁.2 hx₂.2)
+    Set.inter_subset_left Set.inter_subset_left fun ⟨x, ⟨hxcl, hxn⟩, hfx⟩ ↦ by
+      by_cases hxΩ : x ∈ Ω
+      · rcases lt_or_gt_of_ne (fun h : x = 0 ↦ h0 (h ▸ hxΩ)) with hlt | hgt
+        exacts [hxn (Or.inr ⟨hxΩ, hlt⟩), hxn (Or.inl ⟨hxΩ, hgt⟩)]
+      · exact hf.ne_zero_on_frontier x ⟨hxcl, hf.isOpen.interior_eq.symm ▸ hxΩ⟩ hfx
+  have hfrp : (0 : ℝ) ∉ f '' frontier Ωp := fun ⟨x, hx, hfx⟩ ↦ by
+    have hge : 0 ≤ x :=
+      closure_minimal (Set.inter_subset_right.trans Set.Ioi_subset_Ici_self) isClosed_Ici hx.1
+    exact hf.ne_zero_on_frontier x ⟨closure_mono Set.inter_subset_left hx.1,
+      hf.isOpen.interior_eq.symm ▸ fun hxΩ ↦ hx.2 (hOp.interior_eq.symm ▸
+        ⟨hxΩ, lt_of_le_of_ne hge fun heq ↦ h0 (heq.symm ▸ hxΩ)⟩)⟩ hfx
+  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.neg ℝ
+  have heq1 := @brouwerDegree_eq_brouwerDegree1D
+    (PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv e) f Ωp 0 hOp
+    (hf.isBounded.subset Set.inter_subset_left)
+    (hf.continuousOn.mono (closure_mono Set.inter_subset_left)) hfrp
+  rw [@brouwerDegree_def ℝ _ _ (PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv e),
+    PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv_deg,
+    ← brouwerDegree_real_eq_brouwerDegree1D] at heq1
+  have hfun : (e.symm ∘ f ∘ e) = f := funext fun x ↦ by
+    have hfu := MulAction.isEquivariant_iff.mp hf.isEquivariant (-1 : ℤˣ) x
+    simp only [Units.smul_def, Units.val_neg, Units.val_one, neg_smul, one_smul] at hfu
+    simp [e, Function.comp_apply, hfu]
+  have hinv_neg : ∀ {x : ℝ}, -x ∈ Ω ↔ x ∈ Ω := fun {x} ↦
+    ⟨fun h ↦ by simpa [Units.smul_def] using
+        PaperLib.MulAction.isInvariantSet_iff.mp hf.isInvariant (-1 : ℤˣ) h,
+     fun h ↦ by simpa [Units.smul_def] using
+        PaperLib.MulAction.isInvariantSet_iff.mp hf.isInvariant (-1 : ℤˣ) h⟩
+  have hpre : e ⁻¹' Ωp = Ωm := Set.ext fun x ↦ by simp [Ωp, Ωm, e, hinv_neg]
+  have hdeg_eq : brouwerDegreeZero f Ωm = brouwerDegreeZero f Ωp := by
+    rw [brouwerDegreeZero_def, brouwerDegreeZero_def]; simpa [hfun, hpre, map_zero] using heq1
+  exact ⟨brouwerDegreeZero f Ωp, by linarith⟩
+
+private lemma dvd_brouwerDegreeZero_units_int {f : ℝ → ℝ} {Ω : Set ℝ}
+    (hf : IsAdmissibleGPair ℤˣ f Ω) :
+    (2 : ℤ) ∣ (brouwerDegreeZero f Ω - @ite ℤ ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0) := by
+  classical split_ifs with h0
+  · rcases Metric.isOpen_iff.mp hf.isOpen 0 h0 with ⟨ε, hε, hball⟩
+    let r : ℝ := ε / 2; have hr : 0 < r := half_pos hε
+    have hcb : Metric.closedBall (0 : ℝ) r ⊆ Ω :=
+      (Metric.closedBall_subset_ball (half_lt_self hε)).trans hball
+    let θ : ℝ → ℝ := fun x ↦ max 0 (min 1 ((2 * |x| - r) / r))
+    let g : ℝ → ℝ := fun x ↦ (1 - θ x) * x + θ x * f x
+    have hθ_cont : Continuous θ := continuous_const.max (continuous_const.min
+      (((continuous_const.mul continuous_abs).sub continuous_const).div_const r))
+    have hg_cont : ContinuousOn g (closure Ω) :=
+      (((continuous_const.sub hθ_cont).mul continuous_id).continuousOn).add
+        (hθ_cont.continuousOn.mul hf.continuousOn)
+    have hg_small : ∀ {x : ℝ}, |x| ≤ r / 2 → g x = x := fun {x} hx ↦ by
+      have hnp : (2 * |x| - r) / r ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hr.le
+      simp [g, θ, max_eq_left (le_trans (min_le_right _ _) hnp)]
+    have hfg_fr : Set.EqOn f g (frontier Ω) := fun x hx ↦ by
+      have hgt : r < |x| := not_le.mp fun h ↦ hx.2 (hf.isOpen.interior_eq.symm ▸
+        hcb (by simpa [Metric.mem_closedBall, Real.dist_eq] using h))
+      simp [g, θ, min_eq_left ((le_div_iff₀ hr).mpr (by linarith : 1 * r ≤ 2 * |x| - r))]
+    have hg_nz_cb : ∀ {x : ℝ}, x ∈ Metric.closedBall (0 : ℝ) (r / 3) →
+        x ∉ Metric.ball (0 : ℝ) (r / 3) → g x ≠ 0 := fun {x} hcb₃ hb₃ hgx ↦ by
+      have hle : |x| ≤ r / 3 := by simpa [Metric.mem_closedBall, Real.dist_eq] using hcb₃
+      have hge : r / 3 ≤ |x| := by simpa [Metric.mem_ball, Real.dist_eq, not_lt] using hb₃
+      linarith [abs_nonpos_iff.mpr ((hg_small (by linarith)).symm.trans hgx)]
+    have hdeg_fg := brouwerDegreeZero_eq_of_eq_on_frontier hf.isOpen hf.isBounded hf.continuousOn
+      hg_cont hf.notMem_image_frontier hfg_fr
+    let Ω₁ : Set ℝ := Metric.ball (0 : ℝ) (r / 3)
+    let Ω₂ : Set ℝ := Ω \ Metric.closedBall (0 : ℝ) (r / 3)
+    have hO₂ : IsOpen Ω₂ := hf.isOpen.sdiff Metric.isClosed_closedBall
+    have hdisj : Disjoint Ω₁ Ω₂ :=
+      Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ hx₂.2 (Metric.ball_subset_closedBall hx₁)
+    have hadd := brouwerDegreeZero_add_of_disjoint hf.isOpen hf.isBounded hg_cont
+      Metric.isOpen_ball hO₂ hdisj ((Metric.ball_subset_closedBall.trans
+        (Metric.closedBall_subset_closedBall (by linarith))).trans hcb) Set.sdiff_subset
+      fun ⟨x, ⟨hxcl, hxn⟩, hgx⟩ ↦ by
+        by_cases hxΩ : x ∈ Ω
+        · by_cases hcb₃ : x ∈ Metric.closedBall (0 : ℝ) (r / 3)
+          · exact hg_nz_cb hcb₃ (fun hb ↦ hxn (Or.inl hb)) hgx
+          · exact hxn (Or.inr ⟨hxΩ, hcb₃⟩)
+        · exact hf.ne_zero_on_frontier x ⟨hxcl, hf.isOpen.interior_eq.symm ▸ hxΩ⟩
+            ((hfg_fr ⟨hxcl, hf.isOpen.interior_eq.symm ▸ hxΩ⟩).trans hgx)
+    have hdeg₁ : brouwerDegreeZero g Ω₁ = 1 := by
+      have hcl₁ : closure Ω₁ ⊆ Metric.closedBall (0 : ℝ) (r / 2) :=
+        (closure_minimal Metric.ball_subset_closedBall Metric.isClosed_closedBall).trans
+          (Metric.closedBall_subset_closedBall (by linarith))
+      rw [brouwerDegreeZero_congr_closure (f := g) (g := id) fun x hx ↦
+        hg_small (by simpa [Metric.mem_closedBall, Real.dist_eq] using hcl₁ hx)]
+      exact brouwerDegreeZero_id Metric.isOpen_ball Metric.isBounded_ball
+        (Metric.mem_ball_self (by positivity))
+    have hg_adm : IsAdmissibleGPair ℤˣ g Ω₂ := by
+      refine ⟨hO₂, hf.isBounded.subset Set.sdiff_subset,
+        PaperLib.MulAction.isInvariantSet_iff.mpr fun u x hx ↦
+          ⟨PaperLib.MulAction.isInvariantSet_iff.mp hf.isInvariant u hx.1,
+           fun h ↦ hx.2 (by rcases Int.units_eq_one_or u with rfl | rfl <;> simpa using h)⟩,
+        MulAction.isEquivariant_iff.mpr fun u x ↦ ?_,
+        hg_cont.mono (closure_mono Set.sdiff_subset), fun x hx hgx ↦ ?_⟩
+      · rcases Int.units_eq_one_or u with rfl | rfl
+        · simp
+        · have hfu := MulAction.isEquivariant_iff.mp hf.isEquivariant (-1 : ℤˣ) x
+          simp only [Units.smul_def, Units.val_neg, Units.val_one, neg_smul, one_smul] at hfu ⊢
+          simp only [g, θ, abs_neg, hfu]; ring
+      · by_cases hxΩ : x ∈ Ω
+        · by_cases hcb₃ : x ∈ Metric.closedBall (0 : ℝ) (r / 3)
+          · exact hg_nz_cb hcb₃
+              (fun hb ↦ Set.disjoint_left.mp (hdisj.closure_right Metric.isOpen_ball) hb hx.1) hgx
+          · exact hx.2 (hO₂.interior_eq.symm ▸ ⟨hxΩ, hcb₃⟩)
+        · have hfr : x ∈ frontier Ω :=
+            ⟨closure_mono Set.sdiff_subset hx.1, hf.isOpen.interior_eq.symm ▸ hxΩ⟩
+          exact hf.ne_zero_on_frontier x hfr ((hfg_fr hfr).trans hgx)
+    rcases dvd_brouwerDegreeZero_units_int_of_notMem hg_adm
+      (fun h ↦ h.2 (Metric.mem_closedBall_self (by positivity))) with ⟨k, hk⟩
+    exact ⟨k, by linarith⟩
+  · simpa using dvd_brouwerDegreeZero_units_int_of_notMem hf h0
+
+private noncomputable def unitsIntCand (f : ℝ → ℝ) (Ω : Set ℝ) : BurnsideRing ℤˣ :=
+  @ite (BurnsideRing ℤˣ) ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0 +
+    ((brouwerDegreeZero f Ω - @ite ℤ ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0) / 2) •
+      BurnsideRing.basis ⊥
+
+private lemma mark_unitsIntCand {f : ℝ → ℝ} {Ω : Set ℝ} (hf : IsAdmissibleGPair ℤˣ f Ω)
+    (oL : OrbitType ℤˣ) :
+    BurnsideRing.mark oL (unitsIntCand f Ω) =
+      fixedDeg unitsIntRealFixedBrouwer oL.out hf.isEquivariant Ω := by
+  classical rcases dvd_brouwerDegreeZero_units_int hf with ⟨k, hk⟩
+  have hdiv : (brouwerDegreeZero f Ω -
+      @ite ℤ ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0) / 2 = k := by omega
+  have hcard : Nat.card ℤˣ = 2 := by rw [Nat.card_eq_fintype_card]; decide
+  unfold unitsIntCand; rw [hdiv, map_add, map_zsmul, smul_eq_mul]
+  change _ = (unitsIntRealFixedBrouwer oL.out).deg _ _ 0
+  rcases subgroup_units_int_eq_bot_or_top' oL.out with hout | hout
+  · have hoL : oL = ⊥ := by rw [← OrbitType.mk_out oL, hout]; rfl
+    have hinst : unitsIntRealFixedBrouwer oL.out =
+        PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv
+          (unitsIntFixedBotEquiv hout) := by simp [unitsIntRealFixedBrouwer, hout]
+    conv_lhs => rw [hoL, BurnsideRing.mark_basis, OrbitType.subconjugateCount_self,
+      OrbitType.weylCard_bot, hcard]
+    rw [hinst, PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv_deg]
+    change _ = brouwerDegreeZero f Ω; by_cases h0 : (0 : ℝ) ∈ Ω <;> simp [h0] at hk ⊢ <;> omega
+  · have hoL : oL = ⊤ := by rw [← OrbitType.mk_out oL, hout]; rfl
+    have hne : oL.out ≠ ⊥ := fun h ↦
+      absurd (Subgroup.mem_bot.mp (h ▸ hout ▸ Subgroup.mem_top (-1 : ℤˣ))) (by decide)
+    let _ : Subsingleton (fixedSubmodule ℝ oL.out ℝ) :=
+      subsingleton_fixedSubmodule_units_int_ne_bot hne
+    have hinst : unitsIntRealFixedBrouwer oL.out =
+        subsingletonBrouwer (fixedSubmodule ℝ oL.out ℝ) := by simp [unitsIntRealFixedBrouwer, hne]
+    conv_lhs => rw [hoL, BurnsideRing.mark_basis,
+      OrbitType.subconjugateCount_eq_zero_of_not_le not_top_le_bot_units_int]
+    rw [hinst]
+    change _ = @ite ℤ ((0 : fixedSubmodule ℝ oL.out ℝ) ∈ _) (Classical.propDecidable _) 1 0
+    by_cases h0 : (0 : ℝ) ∈ Ω <;> simp [h0]
+
+/-- Concrete Brouwer-backed instantiation of `EquivariantDegreeTheory` for $G = \mathbb{Z}^\times$
+acting by reflection on $\mathbb{R}$, combining the global 1D Brouwer degree on
+$\mathbb{R}^{\{1\}} \simeq \mathbb{R}$ with the zero-dimensional Brouwer degree on
+$\mathbb{R}^{\mathbb{Z}^\times} = \{0\}$ via one-dimensional Borsuk parity. -/
 @[instance_reducible]
 noncomputable def unitsIntRealEquivariantDegreeTheory : EquivariantDegreeTheory ℤˣ ℝ :=
-  invariantZeroEquivariantDegreeTheory fun _ hx ↦ fixedPointsSet_top_units_int_real hx
-
-/-- The degree map of `unitsIntRealEquivariantDegreeTheory` is `invariantZeroDegree ℤˣ`. -/
-theorem unitsIntRealEquivariantDegreeTheory_deg :
-    unitsIntRealEquivariantDegreeTheory.deg = invariantZeroDegree ℤˣ := rfl
-
+  EquivariantDegreeTheory.ofBrouwerFixed unitsIntRealFixedBrouwer
+    (fun _ _ _ H₁ _ hconj ↦ by
+      rcases Subgroup.isConjugate_iff.mp hconj with ⟨g, rfl⟩
+      rw [show MulAut.conj g • H₁ = H₁ by ext u; simp])
+    (fun f Ω hf ↦ (show (fun oL ↦ fixedDeg unitsIntRealFixedBrouwer oL.out hf.isEquivariant Ω) =
+      fun oL ↦ BurnsideRing.mark oL (unitsIntCand f Ω) from
+        funext fun oL ↦ (mark_unitsIntCand hf oL).symm) ▸ BurnsideRing.isMarkFunction_mark _)
+/-- Explicit Burnside-ring formula for `unitsIntRealEquivariantDegreeTheory` on every admissible
+$\mathbb{Z}^\times$-pair $(f, \Omega)$ on $\mathbb{R}$. -/
+theorem unitsIntRealEquivariantDegreeTheory_deg_of_admissible {f : ℝ → ℝ} {Ω : Set ℝ}
+    (hf : IsAdmissibleGPair ℤˣ f Ω) :
+    unitsIntRealEquivariantDegreeTheory.deg f Ω =
+      @ite (BurnsideRing ℤˣ) ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0 +
+        ((brouwerDegreeZero f Ω - @ite ℤ ((0 : ℝ) ∈ Ω) (Classical.propDecidable _) 1 0) / 2) •
+          BurnsideRing.basis ⊥ := by
+  change BurnsideRing.ofMarks (fixedMark unitsIntRealFixedBrouwer f Ω) = unitsIntCand f Ω
+  rw [show fixedMark unitsIntRealFixedBrouwer f Ω =
+      fun oL ↦ BurnsideRing.mark oL (unitsIntCand f Ω) from funext fun oL ↦
+        (fixedMark_of_isEquivariant _ hf.isEquivariant Ω oL).trans (mark_unitsIntCand hf oL).symm,
+    BurnsideRing.ofMarks_mark]
 /-- Evaluating `unitsIntRealEquivariantDegreeTheory` on `(id, Metric.ball 0 1)` yields $1$. -/
 @[simp] theorem unitsIntRealEquivariantDegreeTheory_id_ball :
     unitsIntRealEquivariantDegreeTheory.deg id (Metric.ball (0 : ℝ) 1) = 1 :=
-  unitsIntRealEquivariantDegreeTheory.normalization_of_mem (Metric.mem_ball_self zero_lt_one)
-
+  unitsIntRealEquivariantDegreeTheory.normalization_of_mem
+    (isAdmissibleGPair_id_ball (fun g x ↦ by
+      rcases Int.units_eq_one_or g with rfl | rfl <;> simp [Units.smul_def]) zero_lt_one)
+    (Metric.mem_ball_self zero_lt_one)
 /-- Evaluating `unitsIntRealEquivariantDegreeTheory` on $\emptyset$ yields $0$. -/
 theorem unitsIntRealEquivariantDegreeTheory_empty (f : ℝ → ℝ) :
     unitsIntRealEquivariantDegreeTheory.deg f ∅ = 0 :=
-  unitsIntRealEquivariantDegreeTheory.deg_empty f
-end EquivariantDegreeBasic
+  EquivariantDegreeTheory.ofBrouwerFixed_deg_empty _ _ _ f
+/-- Evaluating `unitsIntRealEquivariantDegreeTheory` on $(-\mathrm{Id}_{\mathbb{R}}, B_1(0))$
+yields $1 - (\{1\}) \in A(\mathbb{Z}^\times)$. -/
+theorem unitsIntRealEquivariantDegreeTheory_neg_ball :
+    unitsIntRealEquivariantDegreeTheory.deg (fun x : ℝ ↦ -x) (Metric.ball (0 : ℝ) 1) =
+      1 - BurnsideRing.basis ⊥ := by
+  have hadm : IsAdmissibleGPair ℤˣ (fun x : ℝ ↦ -x) (Metric.ball (0 : ℝ) 1) :=
+    ⟨Metric.isOpen_ball, Metric.isBounded_ball,
+      PaperLib.MulAction.isInvariantSet_iff.mpr fun u x hx ↦ by
+        rcases Int.units_eq_one_or u with rfl | rfl <;> simpa [Units.smul_def] using hx,
+      MulAction.isEquivariant_iff.mpr fun u x ↦ by
+        rcases Int.units_eq_one_or u with rfl | rfl <;> simp [Units.smul_def],
+      continuous_neg.continuousOn, fun x hx h0 ↦ (neg_eq_zero.mp h0 ▸ hx).2
+        ((Metric.isOpen_ball (x := (0 : ℝ)) (ε := 1)).interior_eq.symm ▸
+          Metric.mem_ball_self zero_lt_one)⟩
+  classical rw [unitsIntRealEquivariantDegreeTheory_deg_of_admissible hadm, brouwerDegreeZero_def,
+    brouwerDegree_neg_unit_ball]; simp [Metric.mem_ball_self zero_lt_one, sub_eq_add_neg]
+/-- On $B_1(0) \subseteq \mathbb{R}$, the reflection $x \mapsto -x$ has degree $\neq 1$. -/
+theorem unitsIntRealEquivariantDegreeTheory_neg_ball_ne_one :
+    unitsIntRealEquivariantDegreeTheory.deg (fun x : ℝ ↦ -x) (Metric.ball (0 : ℝ) 1) ≠ 1 := by
+  rw [unitsIntRealEquivariantDegreeTheory_neg_ball]; intro h
+  have hc := congr_arg (fun a : BurnsideRing ℤˣ ↦ a.coeff ⊥) h
+  simp [BurnsideRing.one_def, BurnsideRing.coeff_basis_of_ne
+    (show (⊤ : OrbitType ℤˣ) ≠ ⊥ from fun heq ↦ not_top_le_bot_units_int (heq ▸ le_rfl)),
+    BurnsideRing.coeff_basis_self] at hc
+/-- Free-orbit witness: on $\{x \in \mathbb{R} \mid \frac{1}{2} < |x| < 2\}$, $x \mapsto x^3 - x$
+with free zero orbit $\{\pm 1\}$ has $\mathbb{Z}^\times$-equivariant degree $(\{1\})$. -/
+theorem unitsIntRealEquivariantDegreeTheory_cubic_annulus :
+    unitsIntRealEquivariantDegreeTheory.deg (fun x : ℝ ↦ x ^ 3 - x)
+      {x : ℝ | (1 / 2 : ℝ) < |x| ∧ |x| < 2} = BurnsideRing.basis ⊥ := by
+  set Ω : Set ℝ := {x : ℝ | (1 / 2 : ℝ) < |x| ∧ |x| < 2}; set f : ℝ → ℝ := fun x ↦ x ^ 3 - x
+  have hΩ_eq : Ω = Set.Ioo (-2 : ℝ) (-(1 / 2)) ∪ Set.Ioo (1 / 2 : ℝ) 2 := by
+    ext x; simp only [Ω, Set.mem_ofPred_eq, Set.mem_union, Set.mem_Ioo]
+    rcases le_or_gt 0 x with hx | hx
+    · rw [abs_of_nonneg hx]; exact ⟨Or.inr, fun h ↦ h.elim (fun ⟨_, h2⟩ ↦ by linarith) id⟩
+    · rw [abs_of_neg hx]; exact ⟨fun ⟨h1, h2⟩ ↦ Or.inl ⟨by linarith, by linarith⟩,
+        fun h ↦ h.elim (fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩) (fun ⟨h1, _⟩ ↦ by linarith)⟩
+  have hopen : IsOpen Ω := by rw [hΩ_eq]; exact isOpen_Ioo.union isOpen_Ioo
+  have hcont : Continuous f := (continuous_pow 3).sub continuous_id
+  have hadm : IsAdmissibleGPair ℤˣ f Ω := by
+    refine ⟨hopen, (Metric.isBounded_ball (x := (0 : ℝ)) (r := 2)).subset fun x hx ↦ by
+        simpa [Metric.mem_ball, Real.dist_eq] using hx.2,
+      PaperLib.MulAction.isInvariantSet_iff.mpr fun u x hx ↦ by
+        rcases Int.units_eq_one_or u with rfl | rfl <;> simpa [Ω, Units.smul_def] using hx,
+      MulAction.isEquivariant_iff.mpr fun u x ↦ by
+        rcases Int.units_eq_one_or u with rfl | rfl <;> simp [f, Units.smul_def]; ring,
+      hcont.continuousOn, fun x hx h0 ↦ ?_⟩
+    have hcl : (1 / 2 : ℝ) ≤ |x| ∧ |x| ≤ 2 :=
+      closure_minimal (s := Ω) (t := {y : ℝ | (1 / 2 : ℝ) ≤ |y| ∧ |y| ≤ 2})
+        (fun _ hy ↦ ⟨hy.1.le, hy.2.le⟩) ((isClosed_le continuous_const continuous_abs).inter
+          (isClosed_le continuous_abs continuous_const)) hx.1
+    rcases mul_eq_zero.mp (show x * (x - 1) * (x + 1) = 0 by dsimp [f] at h0; linarith) with h1 | h2
+    · rcases mul_eq_zero.mp h1 with rfl | h1'
+      · norm_num at hcl
+      · rw [sub_eq_zero.mp h1'] at hx; exact hx.2 (hopen.interior_eq.symm ▸ by norm_num [Ω])
+    · rw [eq_neg_of_add_eq_zero_left h2] at hx
+      exact hx.2 (hopen.interior_eq.symm ▸ by norm_num [Ω])
+  have hadd := brouwerDegreeZero_add_of_disjoint hadm.isOpen hadm.isBounded hadm.continuousOn
+    isOpen_Ioo isOpen_Ioo (Set.disjoint_left.mpr fun _ h1 h2 ↦ by linarith [h1.2, h2.1])
+    (hΩ_eq ▸ Set.subset_union_left) (hΩ_eq ▸ Set.subset_union_right)
+    fun ⟨x, ⟨hxcl, hxnot⟩, hfx⟩ ↦
+      hadm.ne_zero_on_frontier x ⟨hxcl, hopen.interior_eq.symm ▸ (hΩ_eq.symm ▸ hxnot)⟩ hfx
+  have hdegL : brouwerDegreeZero f (Set.Ioo (-2 : ℝ) (-(1 / 2))) = 1 :=
+    (brouwerDegreeZero_def _ _).trans (brouwerDegree_Ioo_eq_one_of_lt_of_lt (by norm_num)
+      hcont.continuousOn (by norm_num [f]) (by norm_num [f]))
+  have hdegR : brouwerDegreeZero f (Set.Ioo (1 / 2 : ℝ) 2) = 1 :=
+    (brouwerDegreeZero_def _ _).trans (brouwerDegree_Ioo_eq_one_of_lt_of_lt (by norm_num)
+      hcont.continuousOn (by norm_num [f]) (by norm_num [f]))
+  classical rw [unitsIntRealEquivariantDegreeTheory_deg_of_admissible hadm, hadd, hdegL, hdegR]
+  simp [show (0 : ℝ) ∉ Ω by norm_num [Ω]]
+/-- The free-orbit cubic witness has nonzero $\mathbb{Z}^\times$-equivariant degree. -/
+theorem unitsIntRealEquivariantDegreeTheory_cubic_annulus_ne_zero :
+    unitsIntRealEquivariantDegreeTheory.deg (fun x : ℝ ↦ x ^ 3 - x)
+      {x : ℝ | (1 / 2 : ℝ) < |x| ∧ |x| < 2} ≠ 0 := by
+  rw [unitsIntRealEquivariantDegreeTheory_cubic_annulus]; intro h
+  simpa [BurnsideRing.coeff_basis_self] using congr_arg (fun a : BurnsideRing ℤˣ ↦ a.coeff ⊥) h
+/-- Global uniqueness of the $\mathbb{Z}^\times$-equivariant Brouwer degree on $\mathbb{R}$:
+every `EquivariantDegreeTheory ℤˣ ℝ` agrees with `unitsIntRealEquivariantDegreeTheory` on all
+admissible $\mathbb{Z}^\times$-pairs $(f, \Omega)$. -/
+theorem unitsIntRealEquivariantDegreeTheory_unique (T : EquivariantDegreeTheory ℤˣ ℝ)
+    {f : ℝ → ℝ} {Ω : Set ℝ} (hf : IsAdmissibleGPair ℤˣ f Ω) :
+    T.deg f Ω = unitsIntRealEquivariantDegreeTheory.deg f Ω := by
+  refine EquivariantDegreeTheory.deg_eq_of_degFixed_eq hf fun oL ↦ ?_
+  rw [← OrbitType.mk_out oL, T.degFixed_eq f Ω hf oL.out,
+    unitsIntRealEquivariantDegreeTheory.degFixed_eq f Ω hf oL.out]
+  rcases subgroup_units_int_eq_bot_or_top' oL.out with hout | hout
+  · have hU : @brouwerDegreeZero (fixedSubmodule ℝ oL.out ℝ) _ _
+        (unitsIntRealEquivariantDegreeTheory.brouwerFixed oL.out)
+        (fun x ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule oL.out x.2⟩)
+        ((Subtype.val : fixedSubmodule ℝ oL.out ℝ → ℝ) ⁻¹' Ω) = brouwerDegree1D f Ω 0 := by
+      have hinst : unitsIntRealFixedBrouwer oL.out =
+          PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv
+            (unitsIntFixedBotEquiv hout) := by simp [unitsIntRealFixedBrouwer, hout]
+      change (unitsIntRealFixedBrouwer oL.out).deg _ _ 0 = brouwerDegree1D f Ω 0
+      rw [hinst, PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv_deg]
+      exact brouwerDegree_real_eq_brouwerDegree1D f Ω 0
+    let _ : BrouwerDegreeTheory (fixedSubmodule ℝ oL.out ℝ) := T.brouwerFixed oL.out
+    let B : BrouwerDegreeTheory ℝ := PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv
+      (unitsIntFixedBotEquiv hout).symm
+    have hT : @brouwerDegreeZero (fixedSubmodule ℝ oL.out ℝ) _ _ (T.brouwerFixed oL.out)
+        (fun x ↦ ⟨f x.1, hf.isEquivariant.mapsTo_fixedSubmodule oL.out x.2⟩)
+        ((Subtype.val : fixedSubmodule ℝ oL.out ℝ → ℝ) ⁻¹' Ω) = @brouwerDegree ℝ _ _ B f Ω 0 := by
+      change (T.brouwerFixed oL.out).deg _ _ 0 = B.deg f Ω 0
+      rw [PaperLib.Dynamics.BrouwerDegreeTheory.ofContinuousLinearEquiv_deg]; rfl
+    rw [hT, hU]
+    exact @brouwerDegree_eq_brouwerDegree1D B f Ω 0 hf.isOpen hf.isBounded hf.continuousOn
+      hf.notMem_image_frontier
+  · have hne : oL.out ≠ ⊥ := fun h ↦
+      absurd (Subgroup.mem_bot.mp (h ▸ hout ▸ Subgroup.mem_top (-1 : ℤˣ))) (by decide)
+    let _ : Subsingleton (fixedSubmodule ℝ oL.out ℝ) :=
+      subsingleton_fixedSubmodule_units_int_ne_bot hne
+    have hadm := isAdmissiblePair_fixedSubmodule hf oL.out
+    rw [brouwerDegreeZero_eq_of_subsingleton (T.brouwerFixed oL.out) hadm,
+      brouwerDegreeZero_eq_of_subsingleton
+        (unitsIntRealEquivariantDegreeTheory.brouwerFixed oL.out) hadm]
+end EquivariantDegreeRealizations
 section EquivariantWitnesses
 private lemma norm_units_int_smul_real (g : ℤˣ) (x : ℝ) : ‖g • x‖ = ‖x‖ := by
   rcases Int.units_eq_one_or g with rfl | rfl <;> simp [Units.smul_def]
-
-/-- Positive non-vacuity witness for `IsAdmissibleGPair` under $\mathbb{Z}^\times$ on $\mathbb{R}$.
--/
+/-- Positive witness for `IsAdmissibleGPair` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_isAdmissibleGPair :
     ∃ (f : ℝ → ℝ) (Ω : Set ℝ), Ω.Nonempty ∧ IsAdmissibleGPair ℤˣ f Ω :=
   ⟨id, Metric.ball 0 1, ⟨0, Metric.mem_ball_self zero_lt_one⟩,
     isAdmissibleGPair_id_ball norm_units_int_smul_real zero_lt_one⟩
-
-/-- Negative non-tautology witness for `IsAdmissibleGPair` under $\mathbb{Z}^\times$ on
-$\mathbb{R}$. -/
+/-- Negative witness for `IsAdmissibleGPair` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_not_isAdmissibleGPair : ∃ (f : ℝ → ℝ) (Ω : Set ℝ), ¬ IsAdmissibleGPair ℤˣ f Ω :=
   ⟨fun _ ↦ 0, Metric.ball 0 1, not_isAdmissibleGPair_const_ball⟩
-
-/-- Positive non-vacuity witness for `IsAdmissibleGHomotopy` under $\mathbb{Z}^\times$ on
-$\mathbb{R}$. -/
+/-- Positive witness for `IsAdmissibleGHomotopy` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_isAdmissibleGHomotopy :
     ∃ (h : ℝ → ℝ → ℝ) (Ω : Set ℝ), Ω.Nonempty ∧ IsAdmissibleGHomotopy ℤˣ h Ω :=
   ⟨fun _ ↦ id, Metric.ball 0 1, ⟨0, Metric.mem_ball_self zero_lt_one⟩,
     (isAdmissibleGPair_id_ball norm_units_int_smul_real zero_lt_one).const_homotopy⟩
-
-/-- Negative non-tautology witness for `IsAdmissibleGHomotopy` under $\mathbb{Z}^\times$ on
-$\mathbb{R}$. -/
+/-- Negative witness for `IsAdmissibleGHomotopy` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_not_isAdmissibleGHomotopy :
     ∃ (h : ℝ → ℝ → ℝ) (Ω : Set ℝ), ¬ IsAdmissibleGHomotopy ℤˣ h Ω :=
   ⟨fun _ _ ↦ 0, Metric.ball 0 1, not_isAdmissibleGHomotopy_const_ball⟩
-
-/-- Positive non-vacuity witness for `IsNormalIn` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
+/-- Positive witness for `IsNormalIn` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_isNormalIn : ∃ (f : ℝ → ℝ) (Ω : Set ℝ), Ω.Nonempty ∧ IsNormalIn ℤˣ f Ω :=
   ⟨id, Metric.ball 0 1, ⟨0, Metric.mem_ball_self zero_lt_one⟩, isNormalIn_id _⟩
-
-/-- Negative non-tautology witness for `IsNormalIn` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
+/-- Negative witness for `IsNormalIn` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_not_isNormalIn : ∃ (f : ℝ → ℝ) (Ω : Set ℝ), ¬ IsNormalIn ℤˣ f Ω := by
   refine ⟨fun _ ↦ 0, Metric.ball 0 1, not_isNormalIn_zero_ball (v := 1) ?_ one_ne_zero⟩
   rw [Submodule.mem_orthogonal]; intro u hu
   have hu0 : u = 0 :=
     fixedPointsSet_top_units_int_real (coe_fixedSubmodule ℝ (⊤ : Subgroup ℤˣ) ℝ ▸ hu)
   rw [hu0, inner_zero_left]
-
-/-- Positive non-vacuity witness for `IsRegularNormalMap` under $\mathbb{Z}^\times$ on
-$\mathbb{R}$. -/
+/-- Positive witness for `IsRegularNormalMap` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_isRegularNormalMap :
     ∃ (f : ℝ → ℝ) (Ω : Set ℝ), Ω.Nonempty ∧ IsRegularNormalMap ℤˣ f Ω :=
   ⟨id, Metric.ball 0 1, ⟨0, Metric.mem_ball_self zero_lt_one⟩,
     isRegularNormalMap_id_ball norm_units_int_smul_real⟩
-
-/-- Negative non-tautology witness for `IsRegularNormalMap` under $\mathbb{Z}^\times$ on
-$\mathbb{R}$. -/
+/-- Negative witness for `IsRegularNormalMap` under $\mathbb{Z}^\times$ on $\mathbb{R}$. -/
 theorem exists_not_isRegularNormalMap : ∃ (f : ℝ → ℝ) (Ω : Set ℝ), ¬ IsRegularNormalMap ℤˣ f Ω :=
   ⟨fun _ ↦ 0, Metric.ball 0 1, not_isRegularNormalMap_zero_ball⟩
 end EquivariantWitnesses

@@ -11,12 +11,11 @@ import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Operations
 
 /-!
-# Hall Multiplication, Inversion, and Power Polynomials on Malcev Coordinates
+# Hall Polynomiality on Malcev Coordinates
 
-For any finitely generated torsion-free nilpotent group $G$ of nilpotency class at most $r$, this
-module proves Hall's polynomiality theorem by tail induction (`exists_hallPoly`) and packages the
-resulting polynomial group laws (`polyMul`, `polyInv`), univariate power polynomials (`powPoly`),
-and top-weighted-degree Carnot polynomials (`carnotPoly`, `carnotInvPoly`) into `HallGroup G r`.
+This module proves Hall's polynomiality theorem (`exists_hallPoly`) for every `TailMalcev`
+coordinate system by induction on the dimension `m`, constructing a `HallPolyLaw T` of weighted
+polynomials describing group multiplication in Malcev coordinates.
 
 ## References
 

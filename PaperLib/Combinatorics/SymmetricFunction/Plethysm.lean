@@ -1161,7 +1161,7 @@ private theorem hallInnerCompleted_mul_totalH_eq_biHallInner
       have h2 : hallInner R u (h * HN) =
           ∑ k ∈ Finset.range (n + 1), stableHallInner R k (u k) ((h * HN) k) := by
         conv_lhs => rw [hu_sum, map_sum, LinearMap.sum_apply]
-        exact Finset.sum_congr rfl fun k _ ↦ hallInner_of_left _ _ _
+        exact Finset.sum_congr rfl fun k _ ↦ hallInner_of_left _ _
       rw [h2]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       rw [hmul_HN h (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]

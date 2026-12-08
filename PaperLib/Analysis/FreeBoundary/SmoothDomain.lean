@@ -31,8 +31,8 @@ smooth defining function `ψ`.
 * `TauCeti.PDE.c1OutwardNormal_eq_neg_gradient_of_definingFunction`: on a smooth bounded nonempty
   domain `Ω ⊆ ℝⁿ`, the canonical outward unit normal agrees with `-gradient ψ` along `frontier Ω`
   for any smooth global defining function `ψ` whose gradient gives the inward unit normal.
-* `TauCeti.PDE.exists_smoothOutwardNormalExtension`: existence of a global smooth defining
-  function `ψ` and smooth ambient vector field `ν_ext = -gradient ψ` extending
+* `PaperLib.Analysis.FreeBoundary.exists_smoothOutwardNormalExtension`: existence of a global
+  smooth defining function `ψ` and smooth ambient vector field `ν_ext = -gradient ψ` extending
   `c1OutwardNormal` from `frontier Ω` to `ℝⁿ`.
 * `TauCeti.PDE.isSmoothConnectedDomain_unitBall`,
   `TauCeti.PDE.isC2AlphaDomain_unitBall_of_smooth`: positive witnesses on the open unit Euclidean
@@ -301,7 +301,8 @@ theorem c1OutwardNormal_eq_neg_gradient_of_definingFunction {n : ℕ} (hn : 2 �
     exact (hcomp.congr_of_eventuallyEq hev.symm).unique hzero
   rcases eq_or_eq_neg_of_unit_orth hgrad_norm hν_norm horth with hpos | hneg
   · exfalso
-    obtain ⟨-, hout⟩ := isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)
+    obtain ⟨-, hout, -⟩ :=
+      isBoundaryOutwardNormal_iff.mp (isBoundaryOutwardNormal_c1OutwardNormal hΩ)
     obtain ⟨ε₂, hε₂, hspec⟩ := hout x hx
     let t : ℝ := min ε₁ ε₂ / 2
     have ht₁ : t ∈ Ioo 0 ε₁ := ⟨by positivity,
@@ -313,30 +314,6 @@ theorem c1OutwardNormal_eq_neg_gradient_of_definingFunction {n : ℕ} (hn : 2 �
     rw [hpos] at hin
     exact hnot (subset_closure hin)
   · rw [hneg, neg_neg]
-
-/-- Every smooth bounded nonempty domain `Ω ⊆ ℝⁿ` (`n ≥ 2`) admits a global smooth defining
-function `ψ ∈ C^∞(ℝⁿ)` together with a globally smooth vector field `ν_ext = -gradient ψ`
-agreeing with `c1OutwardNormal` on `frontier Ω`. -/
-theorem exists_smoothOutwardNormalExtension {n : ℕ} (hn : 2 ≤ n)
-    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsSmoothBoundedDomain Ω) (hne : Ω.Nonempty) :
-    ∃ (ψ : EuclideanSpace ℝ (Fin n) → ℝ)
-      (ν_ext : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)),
-      ContDiff ℝ ∞ ψ ∧ ContDiff ℝ ∞ ν_ext ∧
-      (∀ x ∈ Ω, 0 < ψ x) ∧ (∀ x ∈ frontier Ω, ψ x = 0) ∧ (∀ x ∈ (closure Ω)ᶜ, ψ x < 0) ∧
-      (∀ x ∈ frontier Ω, ν_ext x = c1OutwardNormal (by omega : 0 < n) Ω x) ∧
-      (∀ x ∈ frontier Ω, ν_ext x = -gradient ψ x) := by
-  obtain ⟨ψ, hψ_cd, hψ_pos, hψ_fr, hψ_neg, hψ_in⟩ := exists_globalSmoothDefiningFunction hn hΩ
-  have hC1 : IsC1Domain (by omega : 0 < n) Ω :=
-    (hΩ.toIsC2AlphaDomain hn hne le_rfl).isC11Domain.isC1Domain
-  let ν_ext : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun x ↦ -gradient ψ x
-  have hν_cd : ContDiff ℝ ∞ ν_ext :=
-    ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.contDiff.comp
-      (hψ_cd.fderiv_right (m := ∞) (by simp))).neg
-  refine ⟨ψ, ν_ext, hψ_cd, hν_cd, hψ_pos, hψ_fr, hψ_neg, fun x hx ↦ ?_, fun _ _ ↦ rfl⟩
-  have hgrad_in : HasInwardUnitNormalAt Ω (gradient ψ x) x :=
-    (hψ_in x hx).2 (gradient ψ x) |>.mpr rfl
-  exact (c1OutwardNormal_eq_neg_gradient_of_definingFunction hn hC1 hψ_cd hψ_fr
-    (fun y hy ↦ (hψ_in y hy).2 (gradient ψ y) |>.mpr rfl) hx).symm
 
 end SmoothToC2Alpha
 
@@ -372,5 +349,38 @@ theorem not_isSmoothBoundedDomain_univ {n : ℕ} (hn : 0 < n) :
 end Witnesses
 
 end TauCeti.PDE
+
+/-! ### Smooth Outward Normal Extensions -/
+
+namespace PaperLib.Analysis.FreeBoundary
+
+open Set TauCeti.PDE
+open scoped ContDiff ENNReal Gradient
+
+/-- Every smooth bounded nonempty domain `Ω ⊆ ℝⁿ` (`n ≥ 2`) admits a global smooth defining
+function `ψ ∈ C^∞(ℝⁿ)` together with a globally smooth vector field `ν_ext = -gradient ψ`
+agreeing with `c1OutwardNormal` on `frontier Ω`. -/
+theorem exists_smoothOutwardNormalExtension {n : ℕ} (hn : 2 ≤ n)
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsSmoothBoundedDomain Ω) (hne : Ω.Nonempty) :
+    ∃ (ψ : EuclideanSpace ℝ (Fin n) → ℝ)
+      (ν_ext : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)),
+      ContDiff ℝ ∞ ψ ∧ ContDiff ℝ ∞ ν_ext ∧
+      (∀ x ∈ Ω, 0 < ψ x) ∧ (∀ x ∈ frontier Ω, ψ x = 0) ∧ (∀ x ∈ (closure Ω)ᶜ, ψ x < 0) ∧
+      (∀ x ∈ frontier Ω, ν_ext x = c1OutwardNormal (by omega : 0 < n) Ω x) ∧
+      (∀ x ∈ frontier Ω, ν_ext x = -gradient ψ x) := by
+  obtain ⟨ψ, hψ_cd, hψ_pos, hψ_fr, hψ_neg, hψ_in⟩ := exists_globalSmoothDefiningFunction hn hΩ
+  have hC1 : IsC1Domain (by omega : 0 < n) Ω :=
+    (hΩ.toIsC2AlphaDomain hn hne le_rfl).isC11Domain.isC1Domain
+  let ν_ext : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun x ↦ -gradient ψ x
+  have hν_cd : ContDiff ℝ ∞ ν_ext :=
+    ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.contDiff.comp
+      (hψ_cd.fderiv_right (m := ∞) (by simp))).neg
+  refine ⟨ψ, ν_ext, hψ_cd, hν_cd, hψ_pos, hψ_fr, hψ_neg, fun x hx ↦ ?_, fun _ _ ↦ rfl⟩
+  have hgrad_in : HasInwardUnitNormalAt Ω (gradient ψ x) x :=
+    (hψ_in x hx).2 (gradient ψ x) |>.mpr rfl
+  exact (c1OutwardNormal_eq_neg_gradient_of_definingFunction hn hC1 hψ_cd hψ_fr
+    (fun y hy ↦ (hψ_in y hy).2 (gradient ψ y) |>.mpr rfl) hx).symm
+
+end PaperLib.Analysis.FreeBoundary
 
 end

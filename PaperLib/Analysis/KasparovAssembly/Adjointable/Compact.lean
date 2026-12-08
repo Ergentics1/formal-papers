@@ -412,7 +412,7 @@ noncomputable def complexToCLMStarAlgEquiv : AdjointableEnd ℂ H ≃⋆ₐ[ℂ]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   map_star' T := by
-    ext x; refine ext_inner_left ℂ fun y ↦ ?_
+    ext x; refine ext_inner_left (A := ℂ) fun y ↦ ?_
     change ⟪y, T.adjoint x⟫_ℂ = ⟪y, (T.toContinuousLinearMap†) x⟫_ℂ
     rw [← T.inner_map_left, ContinuousLinearMap.adjoint_inner_right]; rfl
 

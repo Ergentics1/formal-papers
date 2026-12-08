@@ -515,7 +515,7 @@ theorem pow_three_dvd_perfectMatchingCount_of_tetracellular
       rintro ⟨μ, hμ⟩
       obtain ⟨starEdges, hsub, hcard, hw1, hw3⟩ := starEdges_of_isValid cells μ hμ
       have htot : 2 * #μ.edgeFinset = 4 * #cells + Fintype.card V := by
-        rw [μ.card_edgeFinset, Fintype.card_sum, card_cellInc cells hcells.2.1]
+        rw [μ.two_mul_card_edgeFinset, Fintype.card_sum, card_cellInc cells hcells.2.1]
       have hdiff : #(μ.edgeFinset \ starEdges) = (4 * #cells - Fintype.card V) / 2 := by
         rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, hcard]; omega
       rw [WeightedGraph.EdgeWeight.matchingWeight_def, ← Finset.prod_sdiff hsub,
@@ -535,7 +535,7 @@ theorem pow_three_dvd_perfectMatchingCount_of_tetracellular
     have hstar_card : Fintype.card V ≤ #μ₀.edgeFinset :=
       hcard ▸ Finset.card_le_card hsub
     have htot : 2 * #μ₀.edgeFinset = 4 * #cells + Fintype.card V := by
-      rw [μ₀.card_edgeFinset, Fintype.card_sum, card_cellInc cells hcells.2.1]
+      rw [μ₀.two_mul_card_edgeFinset, Fintype.card_sum, card_cellInc cells hcells.2.1]
     have hle4 : Fintype.card V ≤ 4 * #cells := by omega
     have hnat : (G.perfectMatchingCount : ℚ) =
         ((3 ^ ((Fintype.card V - 2 * #cells) / 2) * M : ℕ) : ℚ) := by

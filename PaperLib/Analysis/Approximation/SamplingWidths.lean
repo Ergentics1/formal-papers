@@ -7,12 +7,15 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
+import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.Polish
 
 /-!
@@ -32,7 +35,8 @@ This module develops core approximation-theoretic widths in $L_p(\mu)$ and the C
   `PaperLib.Approximation.normedLinearSamplingNumber`: linear sampling number of the closed unit
   ball of a seminormed space $H$ realized as functions on $D$.
 * `PaperLib.Approximation.normedEGelfandWidth`, `PaperLib.Approximation.normedGelfandWidth`:
-  the $n$-th Gelfand width $c_n(H, L_p(\mu))$ of the closed unit ball of $H$ in $L_p(\mu)$.
+  the $n$-th Gelfand width $c_n(H, L_p(\mu)) = \inf_{\operatorname{codim} M \le n} \sup_{B_H \cap M}
+  \|J f\|_{L_p(\mu)}$ over closed subspaces $M \subseteq H$ of codimension at most $n$.
 * `PaperLib.Approximation.normedLinearWidth`: the $n$-th linear width (approximation number)
   $a_n(H, L_p(\mu))$ of a continuous linear embedding $H \to L_p(\mu)$, reusing
   `ContinuousLinearMap.singularValue`.
@@ -43,6 +47,11 @@ This module develops core approximation-theoretic widths in $L_p(\mu)$ and the C
 
 ## Main results
 
+* `PaperLib.Approximation.normedEGelfandWidth_eq_iInf_ker_continuousLinearMap`: equivalence of
+  the closed-subspace and continuous linear information kernel formulations of $c_n(H, L_p)$.
+* `PaperLib.Approximation.normedEGelfandWidth_le_iSup_sub_comp`: Gelfand width is bounded by the
+  worst-case error of any (possibly nonlinear) recovery algorithm from $n$ continuous linear
+  functionals.
 * `PaperLib.Approximation.normedEGelfandWidth_le_singularValue`,
   `PaperLib.Approximation.normedGelfandWidth_le_normedLinearWidth`: $c_n(H, L_p) \le a_n(H, L_p)$.
 * `PaperLib.Approximation.singularValue_le_normedELinearSamplingNumber`,
@@ -146,14 +155,14 @@ def normedLinearSamplingNumber {H : Type*} [SeminormedAddCommGroup H]
   (normedELinearSamplingNumber n ι p μ).toReal
 
 /-- Extended-real $n$-th Gelfand width $c_n(H, L_p(\mu))$ of the closed unit ball of `H` under
-an embedding `J : H → Lp ℂ p μ`, minimizing over all linear information maps
-`N : H →ₗ[ℂ] (Fin n → ℂ)` and arbitrary (possibly nonlinear) reconstructions
-`ψ : (Fin n → ℂ) → Lp ℂ p μ`. -/
+an embedding `J : H → Lp ℂ p μ`, defined as the infimum of
+$\sup_{f \in B_H \cap M} \|J f\|_{L_p(\mu)}$ over all closed subspaces $M \subseteq H$ of
+codimension $\operatorname{rank}_{\mathbb{C}}(H / M) \le n$. -/
 @[expose]
 def normedEGelfandWidth {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
     (n : ℕ) {p : ℝ≥0∞} {μ : Measure D} (J : H → Lp ℂ p μ) : ℝ≥0∞ :=
-  ⨅ (N : H →ₗ[ℂ] (Fin n → ℂ)) (ψ : (Fin n → ℂ) → Lp ℂ p μ),
-    ⨆ f ∈ Metric.closedBall (0 : H) 1, ‖J f - ψ (N f)‖ₑ
+  ⨅ (M : Submodule ℂ H) (_ : IsClosed (M : Set H)) (_ : Module.rank ℂ (H ⧸ M) ≤ n),
+    ⨆ f ∈ Metric.closedBall (0 : H) 1 ∩ (M : Set H), ‖J f‖ₑ
 
 /-- Real-valued $n$-th Gelfand width $c_n(H, L_p(\mu))$ of the closed unit ball of `H`. -/
 @[expose]
@@ -238,8 +247,121 @@ theorem eLinearSamplingNumber_le_iSup_eLpNorm [Nonempty D] (n : ℕ) (F : Set (D
   filter_upwards [hz] with t ht
   simp [ht]
 
-/-- Symmetry kernel lemma for Gelfand widths: if `N f = 0` for a vector `f` in the closed unit ball
-of `H`, then `‖J f‖ₑ ≤ sup_{g ∈ B_H} ‖J g - ψ (N g)‖ₑ` for every reconstruction map `ψ`. -/
+/-- Increasing the codimension budget from `m` to `n` (`m ≤ n`) does not increase the Gelfand
+width `normedEGelfandWidth`. -/
+theorem normedEGelfandWidth_anti {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
+    {m n : ℕ} (hmn : m ≤ n) {p : ℝ≥0∞} {μ : Measure D} (J : H → Lp ℂ p μ) :
+    normedEGelfandWidth n J ≤ normedEGelfandWidth m J := by
+  refine le_iInf fun M ↦ le_iInf fun hM_closed ↦ le_iInf fun hM_codim ↦ ?_
+  exact iInf_le_of_le M (iInf_le_of_le hM_closed
+    (iInf_le_of_le (hM_codim.trans (Nat.cast_le.mpr hmn)) le_rfl))
+
+/-- The zeroth Gelfand width equals the supremum of `‖J f‖ₑ` over the closed unit ball of `H`. -/
+theorem normedEGelfandWidth_zero {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
+    {p : ℝ≥0∞} {μ : Measure D} (J : H → Lp ℂ p μ) :
+    normedEGelfandWidth 0 J = ⨆ f ∈ Metric.closedBall (0 : H) 1, ‖J f‖ₑ := by
+  apply le_antisymm
+  · refine iInf_le_of_le (⊤ : Submodule ℂ H) (iInf_le_of_le isClosed_univ (iInf_le_of_le ?_ ?_))
+    · have : Subsingleton (H ⧸ (⊤ : Submodule ℂ H)) :=
+        Submodule.Quotient.subsingleton_iff.mpr rfl
+      simp
+    · simp
+  · refine le_iInf fun M ↦ le_iInf fun _ ↦ le_iInf fun hM_codim ↦ ?_
+    have h0 : Module.rank ℂ (H ⧸ M) = 0 := le_antisymm (by simpa using hM_codim) bot_le
+    have : Subsingleton (H ⧸ M) := rank_zero_iff.mp h0
+    have htop : M = ⊤ := Submodule.Quotient.subsingleton_iff.mp inferInstance
+    simp [htop]
+
+/-- Injectivity of Gelfand width: if two maps `J₁` and `J₂` have the same extended norms on every
+vector (for instance, upon composing with an isometry), they have the same Gelfand widths. -/
+theorem normedEGelfandWidth_congr_eNorm {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
+    {D₁ D₂ : Type*} [MeasurableSpace D₁] [MeasurableSpace D₂]
+    {p₁ p₂ : ℝ≥0∞} {μ₁ : Measure D₁} {μ₂ : Measure D₂}
+    (n : ℕ) (J₁ : H → Lp ℂ p₁ μ₁) (J₂ : H → Lp ℂ p₂ μ₂)
+    (h : ∀ f : H, ‖J₁ f‖ₑ = ‖J₂ f‖ₑ) :
+    normedEGelfandWidth n J₁ = normedEGelfandWidth n J₂ := by
+  simp only [normedEGelfandWidth, h]
+
+/-- Kernel characterization of Gelfand width: `normedEGelfandWidth n J` equals the infimum of
+$\sup_{f \in B_H \cap \ker N} \|J f\|_{L_p(\mu)}$ over all continuous linear information maps
+`N : H →L[ℂ] (Fin n → ℂ)`. -/
+theorem normedEGelfandWidth_eq_iInf_ker_continuousLinearMap {H : Type*}
+    [SeminormedAddCommGroup H] [NormedSpace ℂ H]
+    (n : ℕ) {p : ℝ≥0∞} {μ : Measure D} (J : H → Lp ℂ p μ) :
+    normedEGelfandWidth n J =
+      ⨅ (N : H →L[ℂ] (Fin n → ℂ)),
+        ⨆ f ∈ Metric.closedBall (0 : H) 1 ∩ (LinearMap.ker N.toLinearMap : Set H), ‖J f‖ₑ := by
+  classical
+  apply le_antisymm
+  · refine le_iInf fun N ↦ ?_
+    let M : Submodule ℂ H := LinearMap.ker N.toLinearMap
+    have hM_closed : IsClosed (M : Set H) :=
+      isClosed_singleton.preimage N.continuous
+    have hM_codim : Module.rank ℂ (H ⧸ M) ≤ n := by
+      have heq := (N.toLinearMap.quotKerEquivRange).lift_rank_eq
+      have hrange : Module.rank ℂ (LinearMap.range N.toLinearMap) ≤ n := by
+        calc
+          Module.rank ℂ (LinearMap.range N.toLinearMap) ≤ Module.rank ℂ (Fin n → ℂ) :=
+            Submodule.rank_le _
+          _ = n := by simp
+      have hlift := Cardinal.lift_le.mpr hrange
+      rw [← heq, Cardinal.lift_natCast] at hlift
+      exact Cardinal.lift_le_nat_iff.mp hlift
+    exact iInf_le_of_le M (iInf_le_of_le hM_closed (iInf_le_of_le hM_codim le_rfl))
+  · refine le_iInf fun M ↦ le_iInf fun hM_closed ↦ le_iInf fun hM_codim ↦ ?_
+    have : IsClosed (M : Set H) := hM_closed
+    have hlt : Module.rank ℂ (H ⧸ M) < Cardinal.aleph0 :=
+      lt_of_le_of_lt hM_codim Cardinal.natCast_lt_aleph0
+    let ι := Module.Basis.ofVectorSpaceIndex ℂ (H ⧸ M)
+    have hfin : ι.Finite := Module.Basis.finite_ofVectorSpaceIndex_of_rank_lt_aleph0 hlt
+    let _instFintype : Fintype ι := hfin.fintype
+    let b : Module.Basis ι ℂ (H ⧸ M) := Module.Basis.ofVectorSpace ℂ (H ⧸ M)
+    have : Module.Finite ℂ (H ⧸ M) := Module.Finite.of_basis b
+    have hcard : Fintype.card ι ≤ n := by
+      have hfr := Module.finrank_le_of_rank_le hM_codim
+      rwa [Module.finrank_eq_card_basis b] at hfr
+    let emb : ι ↪ Fin n :=
+      (Fintype.equivFin ι).toEmbedding.trans (Fin.castLEEmb hcard)
+    let proj : (ι → ℂ) →ₗ[ℂ] (Fin n → ℂ) :=
+      { toFun := fun c k ↦ ∑ j : ι, if emb j = k then c j else 0
+        map_add' := fun c₁ c₂ ↦ by
+          ext k
+          simp [Finset.sum_add_distrib, ite_add_zero]
+        map_smul' := fun r c ↦ by
+          ext k
+          simp [Finset.mul_sum, mul_ite] }
+    let eLin : (H ⧸ M) →ₗ[ℂ] (Fin n → ℂ) := proj.comp b.equivFun.toLinearMap
+    let eCLM : (H ⧸ M) →L[ℂ] (Fin n → ℂ) :=
+      { toLinearMap := eLin
+        cont := eLin.continuous_of_finiteDimensional }
+    let N : H →L[ℂ] (Fin n → ℂ) := eCLM.comp M.mkQL
+    have hker : LinearMap.ker N.toLinearMap = M := by
+      ext x
+      simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, N, eCLM, eLin,
+        ContinuousLinearMap.comp_apply, Submodule.mkQL_apply, ContinuousLinearMap.coe_mk',
+        LinearMap.comp_apply, LinearEquiv.coe_coe]
+      constructor
+      · intro hx
+        have hq : b.equivFun (M.mkQ x) = 0 := by
+          ext j
+          have hj := congrFun hx (emb j)
+          simp only [proj, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at hj
+          rw [Finset.sum_eq_single j] at hj
+          · simpa using hj
+          · intro j' _ hj'
+            exact ite_eq_right_iff.mpr fun h ↦ absurd (emb.injective h) hj'
+          · intro hmem
+            exact absurd (Finset.mem_univ j) hmem
+        have hmk0 : M.mkQ x = 0 := b.equivFun.injective (by simpa using hq)
+        exact (Submodule.Quotient.mk_eq_zero M).mp hmk0
+      · intro hx
+        have hmk0 : M.mkQ x = 0 := (Submodule.Quotient.mk_eq_zero M).mpr hx
+        simp [hmk0]
+    refine iInf_le_of_le N ?_
+    rw [hker]
+
+/-- Symmetry kernel lemma: if `N f = 0` for a vector `f` in the closed unit ball of `H`, then
+`‖J f‖ₑ ≤ sup_{g ∈ B_H} ‖J g - ψ (N g)‖ₑ` for every reconstruction map `ψ`. -/
 theorem eNorm_le_gelfand_sup_of_mem_ker {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
     {p : ℝ≥0∞} {μ : Measure D} [Fact (1 ≤ p)] (J : H →ₗ[ℂ] Lp ℂ p μ)
     {n : ℕ} (N : H →ₗ[ℂ] (Fin n → ℂ)) (ψ : (Fin n → ℂ) → Lp ℂ p μ)
@@ -265,13 +387,26 @@ theorem eNorm_le_gelfand_sup_of_mem_ker {H : Type*} [SeminormedAddCommGroup H] [
   rw [hnorm2, ← two_mul] at htwo
   exact (ENNReal.mul_le_mul_iff_right (by norm_num) (by norm_num)).mp htwo
 
+/-- Gelfand width is bounded above by the worst-case error of any (possibly nonlinear) recovery
+algorithm `ψ ∘ N` using continuous linear information `N : H →L[ℂ] (Fin n → ℂ)`. -/
+theorem normedEGelfandWidth_le_iSup_sub_comp {H : Type*} [SeminormedAddCommGroup H]
+    [NormedSpace ℂ H] {p : ℝ≥0∞} {μ : Measure D} [Fact (1 ≤ p)] (J : H →ₗ[ℂ] Lp ℂ p μ)
+    {n : ℕ} (N : H →L[ℂ] (Fin n → ℂ)) (ψ : (Fin n → ℂ) → Lp ℂ p μ) :
+    normedEGelfandWidth n J ≤ ⨆ g ∈ Metric.closedBall (0 : H) 1, ‖J g - ψ (N g)‖ₑ := by
+  rw [normedEGelfandWidth_eq_iInf_ker_continuousLinearMap]
+  refine iInf_le_of_le N (iSup₂_le fun f hf ↦ ?_)
+  have hf1 : ‖f‖ ≤ 1 := by simpa using hf.1
+  have hker : N.toLinearMap f = 0 := hf.2
+  exact eNorm_le_gelfand_sup_of_mem_ker J N.toLinearMap ψ hf1 hker
+
 /-- Zero-operator bound on Gelfand width: `normedEGelfandWidth n J ≤ ‖J‖ₑ`. -/
 theorem normedEGelfandWidth_le_eNorm {H : Type*} [SeminormedAddCommGroup H] [NormedSpace ℂ H]
     {p : ℝ≥0∞} {μ : Measure D} [Fact (1 ≤ p)] (n : ℕ) (J : H →L[ℂ] Lp ℂ p μ) :
     normedEGelfandWidth n J ≤ ‖J‖ₑ := by
-  refine iInf₂_le_of_le 0 (fun _ ↦ 0) ?_
+  refine (normedEGelfandWidth_anti (Nat.zero_le n) J).trans ?_
+  rw [normedEGelfandWidth_zero]
   refine iSup₂_le fun f hf ↦ ?_
-  simp only [sub_zero, Metric.mem_closedBall, dist_zero_right] at hf ⊢
+  simp only [Metric.mem_closedBall, dist_zero_right] at hf
   have hf_en : ‖f‖ₑ ≤ 1 := by
     rw [← ofReal_norm, ← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal hf
@@ -286,57 +421,24 @@ theorem normedEGelfandWidth_le_singularValue {H : Type*} [SeminormedAddCommGroup
     [NormedSpace ℂ H] {p : ℝ≥0∞} {μ : Measure D} [Fact (1 ≤ p)]
     (n : ℕ) (J : H →L[ℂ] Lp ℂ p μ) :
     normedEGelfandWidth n J ≤ (J.singularValue n : ℝ≥0∞) := by
-  classical
   have : Nonempty { R : H →L[ℂ] Lp ℂ p μ // R.rank ≤ n } := ⟨⟨0, by simp⟩⟩
   rw [ContinuousLinearMap.singularValue_def, ENNReal.coe_iInf]
   refine le_iInf fun R ↦ ?_
-  let W := LinearMap.range R.1.toLinearMap
-  have hlt : Module.rank ℂ W < Cardinal.aleph0 :=
-    lt_of_le_of_lt R.2 Cardinal.natCast_lt_aleph0
-  let ι := Module.Basis.ofVectorSpaceIndex ℂ W
-  have hfin : ι.Finite := Module.Basis.finite_ofVectorSpaceIndex_of_rank_lt_aleph0 hlt
-  let _instFintype : Fintype ι := hfin.fintype
-  let b : Module.Basis ι ℂ W := Module.Basis.ofVectorSpace ℂ W
-  have hcard : Fintype.card ι ≤ n := by
-    have hfr := Module.finrank_le_of_rank_le R.2
-    rwa [Module.finrank_eq_card_basis b] at hfr
-  let emb : ι ↪ Fin n :=
-    (Fintype.equivFin ι).toEmbedding.trans (Fin.castLEEmb hcard)
-  let proj : (ι →₀ ℂ) →ₗ[ℂ] (Fin n → ℂ) :=
-    { toFun := fun c k ↦ ∑ j : ι, if emb j = k then c j else 0
-      map_add' := fun c₁ c₂ ↦ by
-        ext k
-        simp [Finset.sum_add_distrib, ite_add_zero]
-      map_smul' := fun r c ↦ by
-        ext k
-        simp [Finset.mul_sum, mul_ite] }
-  let N : H →ₗ[ℂ] (Fin n → ℂ) := proj.comp (b.repr.toLinearMap.comp R.1.toLinearMap.rangeRestrict)
-  let ψ : (Fin n → ℂ) → Lp ℂ p μ := fun v ↦ ∑ j : ι, v (emb j) • (b j : Lp ℂ p μ)
-  have hψN : ∀ f : H, ψ (N f) = R.1 f := by
-    intro f
-    have hcoord : ∀ j : ι, N f (emb j) = b.repr (R.1.toLinearMap.rangeRestrict f) j := by
-      intro j
-      simp only [N, proj, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
-        LinearEquiv.coe_coe]
-      rw [Finset.sum_eq_single j]
-      · simp
-      · intro j' _ hj'
-        exact ite_eq_right_iff.mpr fun h ↦ absurd (emb.injective h) hj'
-      · intro hj
-        exact absurd (Finset.mem_univ j) hj
-    have hsum := congrArg (W.subtype) (b.sum_repr (R.1.toLinearMap.rangeRestrict f))
-    simp only [map_sum, map_smul, Submodule.coe_subtype] at hsum
-    calc
-      ψ (N f) = ∑ j : ι, (b.repr (R.1.toLinearMap.rangeRestrict f) j) • (b j : Lp ℂ p μ) := by
-        refine Finset.sum_congr rfl fun j _ ↦ by rw [hcoord j]
-      _ = R.1 f := hsum
-  refine iInf_le_of_le N (iInf_le_of_le ψ ?_)
+  let M : Submodule ℂ H := LinearMap.ker R.1.toLinearMap
+  have hM_closed : IsClosed (M : Set H) :=
+    isClosed_singleton.preimage R.1.continuous
+  have hM_codim : Module.rank ℂ (H ⧸ M) ≤ n := by
+    have heq := (R.1.toLinearMap.quotKerEquivRange).lift_rank_eq
+    have hlift := Cardinal.lift_le.mpr R.2
+    rw [← heq, Cardinal.lift_natCast] at hlift
+    exact Cardinal.lift_le_nat_iff.mp hlift
+  refine iInf_le_of_le M (iInf_le_of_le hM_closed (iInf_le_of_le hM_codim ?_))
   refine iSup₂_le fun f hf ↦ ?_
-  rw [hψN f]
-  rw [Metric.mem_closedBall, dist_zero_right] at hf
+  have hf1 : ‖f‖ ≤ 1 := by simpa using hf.1
+  have hRf : R.1 f = 0 := hf.2
   have hle : ‖(J - R.1) f‖ ≤ ‖J - R.1‖ * ‖f‖ := ContinuousLinearMap.le_opNorm (J - R.1) f
-  have hle1 : ‖J f - R.1 f‖ ≤ ‖J - R.1‖ := by
-    simpa using hle.trans (mul_le_of_le_one_right (norm_nonneg _) hf)
+  have hle1 : ‖J f‖ ≤ ‖J - R.1‖ := by
+    simpa [hRf] using hle.trans (mul_le_of_le_one_right (norm_nonneg _) hf1)
   rw [← ofReal_norm]
   exact (ENNReal.ofReal_le_ofReal hle1).trans_eq (ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _))
 

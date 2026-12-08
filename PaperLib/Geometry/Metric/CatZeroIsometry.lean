@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Metric.Busemann
 public import PaperLib.Geometry.Metric.BusemannSpace
+public import PaperLib.Geometry.Metric.CATZeroPacking.Basic
 public import PaperLib.Geometry.Metric.GromovHausdorff.Correspondence
 public import PaperLib.GroupTheory.ArithmeticLattice.Cocompact
 public import PaperLib.Topology.MetricSpace.BoundedLipschitz
@@ -32,7 +33,7 @@ isometry groups, cocompact and bounded-codiameter actions, and $(P_0, r_0)$-pack
   `IsometryEquiv.isCompact_closedBallStab`, `IsometryEquiv.instLocallyCompactSpace`,
   `IsometryEquiv.instSigmaCompactSpace`, `Metric.IsCocompactAction`,
   `Metric.IsBoundedCodiameterAction`.
-- `Metric.IsPacked`, `Metric.exists_isPacked_of_isBoundedCodiameterAction`,
+- `Metric.exists_isPacked_of_isBoundedCodiameterAction`,
   `Metric.IsPacked.hasBoundedEuclideanRank`, `Metric.IsPacked.two_mul_euclideanRank_le`.
 -/
 
@@ -1167,35 +1168,20 @@ section PackingAndEuclideanRank
 
 namespace Metric
 
-/-- A pseudometric space $X$ is $(P_0, r_0)$-packed if every finite $(2 r_0)$-separated subset
-contained in a closed ball of radius $3 r_0$ has cardinality at most $P_0$. -/
-def IsPacked (P₀ r₀ : ℝ) (X : Type*) [PseudoMetricSpace X] : Prop :=
-  ∀ x : X, ∀ s : Finset X, (s : Set X) ⊆ closedBall x (3 * r₀) →
-    (∀ a ∈ s, ∀ b ∈ s, a ≠ b → 2 * r₀ < dist a b) → (s.card : ℝ) ≤ P₀
-
-theorem isPacked_def (P₀ r₀ : ℝ) (X : Type*) [PseudoMetricSpace X] :
-    IsPacked P₀ r₀ X = (∀ x : X, ∀ s : Finset X, (s : Set X) ⊆ closedBall x (3 * r₀) →
-      (∀ a ∈ s, ∀ b ∈ s, a ≠ b → 2 * r₀ < dist a b) → (s.card : ℝ) ≤ P₀) := rfl
-
-@[grind =]
-theorem isPacked_iff {P₀ r₀ : ℝ} {X : Type*} [PseudoMetricSpace X] :
-    IsPacked P₀ r₀ X ↔ ∀ x : X, ∀ s : Finset X, (s : Set X) ⊆ closedBall x (3 * r₀) →
-      (∀ a ∈ s, ∀ b ∈ s, a ≠ b → 2 * r₀ < dist a b) → (s.card : ℝ) ≤ P₀ := Iff.rfl
-
 /-- `Metric.IsPacked P₀ r₀` transfers along an isometric equivalence `e : X ≃ᵢ Y`. -/
 theorem IsPacked.of_isometryEquiv {P₀ r₀ : ℝ} {X Y : Type*} [PseudoMetricSpace X]
     [PseudoMetricSpace Y] (h : IsPacked P₀ r₀ X) (e : X ≃ᵢ Y) : IsPacked P₀ r₀ Y := by
-  intro y s hs_sub hs_sep
+  refine ⟨h.1, h.2.1, fun y s hs_sub hs_sep ↦ ?_⟩
   rw [← Finset.card_map e.symm.toEquiv.toEmbedding]
-  refine h (e.symm y) (s.map e.symm.toEquiv.toEmbedding) (fun a ha ↦ ?_) (fun a ha b hb hab ↦ ?_)
+  refine h.2.2 (e.symm y) (s.map e.symm.toEquiv.toEmbedding) (fun a ha ↦ ?_)
+    (fun a ha b hb hab ↦ ?_)
   · obtain ⟨b, hb, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 ha)
     simpa [mem_closedBall, e.symm.dist_eq] using mem_closedBall.1 (hs_sub (Finset.mem_coe.2 hb))
-  · obtain ⟨a', ha', rfl⟩ := Finset.mem_map.1 ha; obtain ⟨b', hb', rfl⟩ := Finset.mem_map.1 hb
-    simpa [e.symm.dist_eq] using hs_sep a' ha' b' hb' (fun h' ↦ hab (congr_arg e.symm h'))
-
-/-- `Metric.IsPacked` is upward-monotone in the packing bound $P_0$. -/
-theorem IsPacked.mono {P₀ P₁ r₀ : ℝ} {X : Type*} [PseudoMetricSpace X] (hP : P₀ ≤ P₁)
-    (h : IsPacked P₀ r₀ X) : IsPacked P₁ r₀ X := fun x s hs hsep ↦ (h x s hs hsep).trans hP
+  · obtain ⟨a', ha', rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 ha)
+    obtain ⟨b', hb', rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hb)
+    simpa [e.symm.dist_eq] using
+      hs_sep a' (Finset.mem_coe.2 ha') b' (Finset.mem_coe.2 hb')
+        (fun h' ↦ hab (congr_arg e.symm h'))
 
 /-- On a proper metric space $X$ admitting a bounded-codiameter isometric action, every positive
 scale $r_0 > 0$ admits a positive packing constant $P_0 > 0$ with `IsPacked P₀ r₀ X`. -/
@@ -1207,7 +1193,7 @@ theorem exists_isPacked_of_isBoundedCodiameterAction {X : Type*} [MetricSpace X]
     obtain ⟨t, ht_fin, ht_cov⟩ :=
       totallyBounded_iff.1 (isCompact_closedBall x₀ (D + 3 * r₀)).totallyBounded r₀ hr₀
     let tf : Finset X := ht_fin.toFinset
-    refine ⟨(tf.card : ℝ) + 1, by positivity, fun x s hs_sub hs_sep ↦ ?_⟩
+    refine ⟨(tf.card : ℝ) + 1, by positivity, by positivity, hr₀, fun x s hs_sub hs_sep ↦ ?_⟩
     obtain ⟨g, -, hgx⟩ := hG x x₀
     have hmem_t (a : s) : ∃ y ∈ tf, g a.1 ∈ ball y r₀ := by
       have ha_ball : g a.1 ∈ closedBall x₀ (D + 3 * r₀) := mem_closedBall.2 <| by
@@ -1218,14 +1204,15 @@ theorem exists_isPacked_of_isBoundedCodiameterAction {X : Type*} [MetricSpace X]
     choose f hf_mem hf_ball using hmem_t
     have hF_inj : Injective (fun a : s ↦ (⟨f a, hf_mem a⟩ : tf)) := fun a b hab ↦ by
       by_contra hne'
-      have hsep := hs_sep a.1 a.2 b.1 b.2 (Subtype.coe_ne_coe.2 hne')
+      have hsep := hs_sep a.1 (Finset.mem_coe.2 a.2) b.1 (Finset.mem_coe.2 b.2)
+        (Subtype.coe_ne_coe.2 hne')
       have ha_d : dist (g a.1) (f a) < r₀ := mem_ball.1 (hf_ball a)
       have hb_d : dist (g b.1) (f b) < r₀ := mem_ball.1 (hf_ball b)
       rw [← show f a = f b from congr_arg Subtype.val hab] at hb_d
       have htri := dist_triangle_right (g a.1) (g b.1) (f a)
       rw [g.dist_eq] at htri; linarith
     exact (Nat.cast_le.2 (by simpa using Fintype.card_le_of_injective _ hF_inj)).trans (by linarith)
-  · exact ⟨1, one_pos, fun x ↦ (hne ⟨x⟩).elim⟩
+  · exact ⟨1, one_pos, one_pos, hr₀, fun x ↦ (hne ⟨x⟩).elim⟩
 
 /-- If a nonempty metric space $X$ is $(P_0, r_0)$-packed at scale $r_0 > 0$ and splits off
 `EuclideanSpace ℝ (Fin k)`, then $2 k \le P_0$ (realized by $\pm \frac{5}{2} r_0 e_i$). -/
@@ -1233,7 +1220,7 @@ theorem IsPacked.two_mul_le_of_splitsEuclideanFactor {X : Type u} [MetricSpace X
     {P₀ r₀ : ℝ} (hP : IsPacked P₀ r₀ X) (hr₀ : 0 < r₀) {k : ℕ}
     (hk : SplitsEuclideanFactor X k) : (2 * k : ℝ) ≤ P₀ := by
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-  · simpa using hP (Classical.arbitrary X) ∅ (by simp) (fun _ ha ↦ (Finset.notMem_empty _ ha).elim)
+  · simpa using hP.2.2 (Classical.arbitrary X) ∅ (by simp) (by simp)
   · obtain ⟨Y, mY, ⟨e⟩⟩ := hk; let _ : MetricSpace Y := mY
     have hPW := hP.of_isometryEquiv e
     let y₀ : Y := (e (Classical.arbitrary X)).fst; let c : ℝ := (5 / 2 : ℝ) * r₀
@@ -1278,7 +1265,7 @@ theorem IsPacked.two_mul_le_of_splitsEuclideanFactor {X : Type u} [MetricSpace X
       rw [Finset.card_map, Finset.card_univ, Fintype.card_sum, Fintype.card_fin, ← two_mul]
       push_cast; rfl
     rw [← hcard]
-    refine hPW (WithLp.toLp 2 (y₀, 0)) s (fun a ha ↦ ?_) (fun a ha b hb hab ↦ ?_)
+    refine hPW.2.2 (WithLp.toLp 2 (y₀, 0)) s (fun a ha ↦ ?_) (fun a ha b hb hab ↦ ?_)
     · obtain ⟨idx, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 ha)
       have hnorm : ‖vec idx‖ = c := by
         rcases idx with i | i <;>
@@ -1287,7 +1274,8 @@ theorem IsPacked.two_mul_le_of_splitsEuclideanFactor {X : Type u} [MetricSpace X
       rw [mem_closedBall, hemb, WithLp.prod_dist_two_eq_sqrt]
       simp only [WithLp.toLp_fst, WithLp.toLp_snd, dist_self, dist_zero_right, hnorm]
       rw [zero_pow (by positivity), zero_add, Real.sqrt_sq hc_pos.le]; dsimp [c]; linarith
-    · obtain ⟨idx₁, -, rfl⟩ := Finset.mem_map.1 ha; obtain ⟨idx₂, -, rfl⟩ := Finset.mem_map.1 hb
+    · obtain ⟨idx₁, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 ha)
+      obtain ⟨idx₂, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hb)
       have hsq : (2 * r₀) ^ 2 < dist (emb idx₁) (emb idx₂) ^ 2 := by
         rw [hemb, hemb, withLp_dist_two_sq, WithLp.toLp_fst, WithLp.toLp_fst, WithLp.toLp_snd,
           WithLp.toLp_snd, dist_self]

@@ -648,7 +648,7 @@ theorem treewidth_le_of_not_isMinor_completeGraph [Finite V] {G : SimpleGraph V}
         exists_subsetTreeDecomp_aux hfree (Fintype.card V) Finset.univ ∅ Finset.card_univ
           (Finset.empty_subset _) (by simp)
       have htw_le : G.treewidth ≤ 4 * M - 1 := by
-        rw [treewidth_le_iff, hasTreewidthLe_iff]
+        rw [treewidth_le_iff_hasTreewidthLe, hasTreewidthLe_iff]
         refine ⟨m, T, fun i ↦ (X i : Set V),
           (isTreeDecomposition_iff).mpr ⟨hT, ?_, ?_, ?_⟩, fun i ↦ ⟨(X i).finite_toSet, ?_⟩⟩
         · ext v

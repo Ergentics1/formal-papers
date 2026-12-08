@@ -3,6 +3,8 @@ module
 public import PaperLib.Geometry.Riemannian.SubmersionCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Nil.Connection
+public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Geodesic
+public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Prod
 
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
@@ -38,13 +40,16 @@ Building on `PaperLib.Geometry.Riemannian.SubmersionCurvature`, this module deve
 - `TauCeti.IsRiemannianSubmersion.accelerationWithin_eq_horizontalLift_of_mem_orthogonal_ker`,
   `TauCeti.IsRiemannianSubmersion.alongCurveWithin_curveVelocityWithin_eq_horizontalLift`,
   `TauCeti.IsRiemannianSubmersion.isGeodesicCurveOn_iff_comp_of_mem_orthogonal_ker`,
-  `TauCeti.IsRiemannianSubmersion.curveVelocityWithin_mem_orthogonal_ker_of_isGeodesicCurveOn`,
-  `TauCeti.IsRiemannianSubmersion.isGeodesicCurveOn_comp_of_mem_orthogonal_ker`:
+  `TauCeti.IsRiemannianSubmersion.curveVelocityWithin_mem_orthogonal_ker_of_isGeodesicCurveOn`:
   horizontal curve acceleration comparison, geodesic projection equivalence, and preservation of
-  horizontality along geodesics.
+  horizontality along geodesics (re-exporting `acceleration_eq_horizontalLift`,
+  `isGeodesicCurveOn_comp_of_mem_orthogonal_ker`, and
+  `isGeodesicCurve_comp_of_mem_orthogonal_ker` from
+  `TauCeti.Geometry.Manifold.Riemannian.Submersion.Geodesic`).
 - `TauCeti.oneillA_fst_eq_zero`, `TauCeti.oneillT_fst_eq_zero`,
-  `TauCeti.sectionalCurvature_horizontalLift_fst`,
-  `TauCeti.exists_isRiemannianSubmersion_oneillA_eq_zero`: integrable product submersion witness.
+  `TauCeti.exists_isRiemannianSubmersion_oneillA_eq_zero`: integrable product submersion witness
+  (re-exporting `TauCeti.sectionalCurvature_horizontalLift_fst` from
+  `TauCeti.Geometry.Manifold.Riemannian.Submersion.Prod`).
 - `TauCeti.Nil.baseProj`, `TauCeti.Nil.isRiemannianSubmersion_baseProj`,
   `TauCeti.Nil.horizontalLift_baseProj`, `TauCeti.Nil.oneillT_baseProj_eq_zero`,
   `TauCeti.Nil.oneillA_baseProj_mulInvariantVectorField`,
@@ -235,15 +240,6 @@ theorem acceleration_eq_horizontalLift_of_isOpen {γ : ℝ → M} {s : Set ℝ} 
     (fun r hr ↦ ?_) ht
   rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds hr)]
   exact hhor r hr
-
-/-- For an all-time horizontal $C^2$ curve $\gamma : \mathbb{R} \to M$,
-$D_t^M \gamma'(t) = \mathsf{L}_{\gamma(t)}(D_t^N (f \circ \gamma)'(t))$ for every $t$. -/
-theorem acceleration_eq_horizontalLift {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ)
-    (hhor : ∀ r, curveVelocity I γ r ∈ (mfderiv I J f (γ r)).kerᗮ) (t : ℝ) :
-    acceleration (leviCivitaConnection I M) γ t =
-      h.horizontalLift (γ t) (acceleration (leviCivitaConnection J N) (f ∘ γ) t) :=
-  h.acceleration_eq_horizontalLift_of_isOpen isOpen_univ hγ.contMDiffOn
-    (fun r _ ↦ hhor r) (mem_univ t)
 
 /-- **Horizontal geodesic lifting and projection equivalence.** A $C^2$ curve $\gamma$ on $s$
 (with `UniqueDiffOn ℝ s`) whose velocity is horizontal everywhere on $s$ is a geodesic in $M$ if
@@ -448,33 +444,6 @@ theorem curveVelocityWithin_mem_orthogonal_ker_of_isGeodesicCurveOn [I.Boundaryl
   exact (Submodule.starProjection_apply_eq_zero_iff _).mp
     (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hVt))
 
-/-- **Geodesics with a single horizontal velocity project to base geodesics.** If $(M, g_M)$ is
-boundaryless and $\gamma$ is a geodesic on a preconnected parameter set $s$ whose velocity at a
-single point $t_0 \in s$ is horizontal, then $f \circ \gamma$ is a geodesic in $(N, g_N)$ on $s$. -/
-theorem isGeodesicCurveOn_comp_of_mem_orthogonal_ker [I.Boundaryless]
-    {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ} (hγ : IsGeodesicCurveOn I γ s)
-    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s)
-    (h₀ : curveVelocityWithin I γ s t₀ ∈ (mfderiv I J f (γ t₀)).kerᗮ) :
-    IsGeodesicCurveOn J (f ∘ γ) s :=
-  (h.isGeodesicCurveOn_iff_comp_of_mem_orthogonal_ker hγ.uniqueDiffOn hγ.contMDiffOn
-    fun _ hr ↦ h.curveVelocityWithin_mem_orthogonal_ker_of_isGeodesicCurveOn hγ hs ht₀ h₀ hr).mp hγ
-
-/-- All-time specialization: if $(M, g_M)$ is boundaryless and $\gamma : \mathbb{R} \to M$ is an
-all-time geodesic whose velocity at some $t_0 \in \mathbb{R}$ is horizontal, then $\gamma$ has
-horizontal velocity everywhere and $f \circ \gamma$ is an all-time geodesic in $N$. -/
-theorem isGeodesicCurve_comp_of_mem_orthogonal_ker [I.Boundaryless]
-    {γ : ℝ → M} {t₀ : ℝ} (hγ : IsGeodesicCurve I γ)
-    (h₀ : curveVelocity I γ t₀ ∈ (mfderiv I J f (γ t₀)).kerᗮ) :
-    (∀ t, curveVelocity I γ t ∈ (mfderiv I J f (γ t)).kerᗮ) ∧ IsGeodesicCurve J (f ∘ γ) := by
-  have hγu : IsGeodesicCurveOn I γ univ := isGeodesicCurveOn_univ.mpr hγ
-  have h₀u : curveVelocityWithin I γ univ t₀ ∈ (mfderiv I J f (γ t₀)).kerᗮ := by
-    simpa only [curveVelocityWithin_univ] using h₀
-  refine ⟨fun t ↦ ?_, isGeodesicCurveOn_univ.mp
-    (h.isGeodesicCurveOn_comp_of_mem_orthogonal_ker hγu isPreconnected_univ (mem_univ t₀) h₀u)⟩
-  simpa only [curveVelocityWithin_univ] using
-    h.curveVelocityWithin_mem_orthogonal_ker_of_isGeodesicCurveOn hγu isPreconnected_univ
-      (mem_univ t₀) h₀u (mem_univ t)
-
 end Geodesics
 
 end TauCeti.IsRiemannianSubmersion
@@ -493,99 +462,21 @@ variable {E H M F G N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Finit
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
   [IsManifold J ∞ N] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-
-private theorem prodVectorField_extend_decomp (p : M × N) (w : TangentSpace (I.prod J) p) :
-    let Y := prodVectorField (FiberBundle.extend E (tangentSpaceProdEquiv p w).1)
-      (FiberBundle.extend F (tangentSpaceProdEquiv p w).2)
-    MDiffAt (T% Y) p ∧ Y p = w ∧
-      (fun q ↦ (mfderiv (I.prod J) I (@Prod.fst M N) q).kerᗮ.starProjection (Y q)) =
-        prodVectorField (FiberBundle.extend E (tangentSpaceProdEquiv p w).1) (fun _ ↦ 0) ∧
-      (fun q ↦ (mfderiv (I.prod J) I (@Prod.fst M N) q).ker.starProjection (Y q)) =
-        prodVectorField (fun _ ↦ 0) (FiberBundle.extend F (tangentSpaceProdEquiv p w).2) := by
-  refine ⟨mdifferentiableAt_prodVectorField (FiberBundle.mdifferentiableAt_extend I E _)
-      (FiberBundle.mdifferentiableAt_extend J F _), ?_, ?_, ?_⟩
-  · apply (tangentSpaceProdEquiv p).injective
-    rw [tangentSpaceProdEquiv_prodVectorField, FiberBundle.extend_apply_self,
-      FiberBundle.extend_apply_self, Prod.mk.eta]
-  · funext q; rw [starProjection_orthogonal_ker_fst, tangentSpaceProdEquiv_prodVectorField]
-    apply (tangentSpaceProdEquiv q).injective
-    rw [ContinuousLinearEquiv.apply_symm_apply, tangentSpaceProdEquiv_prodVectorField]
-  · funext q; rw [starProjection_ker_fst, tangentSpaceProdEquiv_prodVectorField]
-    apply (tangentSpaceProdEquiv q).injective
-    rw [ContinuousLinearEquiv.apply_symm_apply, tangentSpaceProdEquiv_prodVectorField]
-
-variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
 
-private theorem prod_cov_zero_pair_eq_zero (p : M × N)
-    (v₁ v₂ : TangentSpace (I.prod J) p) :
-    (tangentSpaceProdEquiv p).symm
-        (0, leviCivitaConnection J N (0 : Π y : N, TangentSpace J y) p.2
-          (tangentSpaceProdEquiv p v₁).2) +
-      (tangentSpaceProdEquiv p).symm
-        (leviCivitaConnection I M (0 : Π x : M, TangentSpace I x) p.1
-          (tangentSpaceProdEquiv p v₂).1, 0) = 0 := by
-  have hzeroM : leviCivitaConnection I M (0 : Π x : M, TangentSpace I x) p.1 = 0 :=
-    congrFun (CovariantDerivative.zero _) p.1
-  have hzeroN : leviCivitaConnection J N (0 : Π y : N, TangentSpace J y) p.2 = 0 :=
-    congrFun (CovariantDerivative.zero _) p.2
-  rw [hzeroM, hzeroN]
-  apply (tangentSpaceProdEquiv p).injective
-  rw [map_add, map_zero, ContinuousLinearEquiv.apply_symm_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-  exact Prod.ext (add_zero _) (add_zero _)
-
 /-- **Integrable witness (horizontal tensor):** for the first projection $\pi_1 : M \times N \to M$
 of a Riemannian product, O'Neill's horizontal integrability tensor $A$ vanishes identically. -/
-@[simp]
 theorem oneillA_fst_eq_zero (p : M × N) :
-    (isRiemannianSubmersion_fst (I := I) (J := J) (M := M) (N := N)).oneillA p = 0 := by
-  ext u w
-  obtain ⟨hY, hYp, hH, hV⟩ := prodVectorField_extend_decomp p w
-  rw [← hYp, (isRiemannianSubmersion_fst (I := I) (J := J)).oneillA_apply hY, hH, hV]
-  set uH := (mfderiv (I.prod J) I (@Prod.fst M N) p).kerᗮ.starProjection u
-  rw [starProjection_ker_fst, starProjection_orthogonal_ker_fst,
-    tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
-      (FiberBundle.mdifferentiableAt_extend I E (tangentSpaceProdEquiv p w).1)
-      (mdifferentiableAt_zeroSection ..) uH,
-    tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
-      (mdifferentiableAt_zeroSection ..)
-      (FiberBundle.mdifferentiableAt_extend J F (tangentSpaceProdEquiv p w).2) uH]
-  exact prod_cov_zero_pair_eq_zero p uH uH
+    (isRiemannianSubmersion_fst (I := I) (J := J) (M := M) (N := N)).oneillA p = 0 :=
+  oneillA_fst p
 
 /-- **Integrable witness (vertical tensor):** for the first projection $\pi_1 : M \times N \to M$
 of a Riemannian product, O'Neill's vertical tensor $T$ vanishes identically (fibers are totally
 geodesic). -/
-@[simp]
 theorem oneillT_fst_eq_zero (p : M × N) :
-    (isRiemannianSubmersion_fst (I := I) (J := J) (M := M) (N := N)).oneillT p = 0 := by
-  ext u w
-  obtain ⟨hY, hYp, hH, hV⟩ := prodVectorField_extend_decomp p w
-  rw [← hYp, (isRiemannianSubmersion_fst (I := I) (J := J)).oneillT_apply hY, hH, hV]
-  set uV := (mfderiv (I.prod J) I (@Prod.fst M N) p).ker.starProjection u
-  rw [starProjection_orthogonal_ker_fst, starProjection_ker_fst,
-    tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
-      (mdifferentiableAt_zeroSection ..)
-      (FiberBundle.mdifferentiableAt_extend J F (tangentSpaceProdEquiv p w).2) uV,
-    tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
-      (FiberBundle.mdifferentiableAt_extend I E (tangentSpaceProdEquiv p w).1)
-      (mdifferentiableAt_zeroSection ..) uV, add_comm]
-  exact prod_cov_zero_pair_eq_zero p uV uV
-
-/-- On a Riemannian product $M \times N$, horizontal lifts of linearly independent pairs in
-$T_{p.1} M$ have the exact same sectional curvature as in the base factor $M$. -/
-theorem sectionalCurvature_horizontalLift_fst [T2Space M] [T2Space N]
-    (p : M × N) {u v : TangentSpace I p.1} (huv : LinearIndependent ℝ ![u, v]) :
-    (leviCivitaConnection (I.prod J) (M × N)).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection (I.prod J)) p
-        ((isRiemannianSubmersion_fst (I := I) (J := J)).horizontalLift p u)
-        ((isRiemannianSubmersion_fst (I := I) (J := J)).horizontalLift p v) =
-      (leviCivitaConnection I M).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection I) p.1 u v := by
-  refine ((isRiemannianSubmersion_fst (I := I) (J := J)).sectionalCurvature_horizontalLift_eq_iff
-    p huv).mpr ?_
-  rw [oneillA_fst_eq_zero, zero_apply, zero_apply]
+    (isRiemannianSubmersion_fst (I := I) (J := J) (M := M) (N := N)).oneillT p = 0 :=
+  oneillT_fst p
 
 /-- Non-vacuity witness on nontrivial Euclidean factors: the product projection
 $\mathrm{EuclideanSpace}\,\mathbb{R}\,(\mathrm{Fin}\,2) \times \mathbb{R} \to

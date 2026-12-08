@@ -4,21 +4,21 @@ public import PaperLib.Probability.RandomMatrix.LocalLawInduction
 public import PaperLib.Probability.RandomMatrixUniversality.BGG.OperatorNormTail
 
 /-!
-# Spectral Exterior Exclusion and Sharp Edge Bound
+# Spectral Exterior Exclusion: Deterministic Bounds and Coarse Operator-Norm Tail
 
-This module establishes the three-stage spectral edge exclusion for independent real symmetric
-generalized Wigner ensembles on `Measure.pi ν`:
+This module establishes deterministic spectral exclusion ingredients and the coarse bounded-entry
+operator-norm tail for independent real symmetric generalized Wigner ensembles on `Measure.pi ν`:
 
-1. **Coarse bounded-entry operator-norm tail**: eigenvector delocalization on `weakLocalLawEvent`
-   combined with a `1 / 4`-net of cardinality `≤ 9 ^ N` on the delocalized unit ball and bounded
-   Bernstein concentration yields `∀ k, |λ_k| ≤ 2 (1 + 8 c₂)` with high probability.
-2. **Intermediate spectral exclusion (`5 ≤ |λ_k| ≤ M_1`)**: exterior Schur self-improvement
-   (`norm_resolvent_diag_sub_m_sc_le_exterior_of_schur`) paired with 1D grid fluctuation
-   averaging (`FluctuationMoment`) at height `η = N^{-2/3}` eliminates eigenvalues in
-   `[-M_1, -5] ∪ [5, M_1]`.
-3. **Sharp edge exclusion (`2 + N^{-2/3 + 3 τ} ≤ |λ_k| ≤ 5`)**: a deterministic consequence of
-   `optimal_local_semicircle_law_pi` at `η = N^{-1 + (5/4) τ} κ^{-1/2}`, proving
-   `∀ k, |λ_k| ≤ 2 + N^{-2/3 + 3 τ}` for both fixed-sub-Gaussian and bounded-entry ensembles.
+1. **Deterministic spectral bounds, delocalization, and net packing**: lower bound on the
+   normalized resolvent trace imaginary part (`im_avg_resolvent_ge_of_eigenvalue`), max-entry
+   spectral radius bound (`abs_eigenvalue_le_mul_max_entry`), resolvent eigenvector delocalization
+   (`abs_apply_le_of_real_unit_eigenvector`), an explicit `1 / 4`-net of cardinality `≤ 9 ^ N`
+   (`exists_quarter_net_subset_closedBall`), and the delocalized `1 / 4`-net spectral radius bound
+   (`abs_eigenvalue_le_two_mul_deloc_net`).
+2. **Coarse bounded-entry operator-norm tail**: Bernstein concentration for delocalized quadratic
+   forms (`measureReal_abs_realSymQuad_ge_le_of_bounded`) and the weak local semicircle law event
+   at `η_min = N ^ (-2/3)` (`weak_event_at_neg_two_thirds`) yield `∀ k, |λ_k| ≤ 2 (1 + 8 c₂)` with
+   high probability (`coarse_operator_norm_tail_of_bounded`).
 -/
 
 open scoped Matrix BigOperators NNReal

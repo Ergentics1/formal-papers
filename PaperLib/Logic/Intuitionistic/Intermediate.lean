@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Logic.Intuitionistic.Kripke
+public import PaperLib.Order.Category.FrameLimit
 public import PaperLib.Order.Heyting.Subdirect
 public import Mathlib.Order.Category.HeytAlg
 
@@ -19,7 +20,7 @@ witnesses `ipcLogic < ndLogic < kpLogic ≤ mlLogic < cpcLogic < ⊤`.
 
 ## Main declarations
 
-- `ULift.instHImp`, `ULift.instHeytingAlgebra`: universe-lifted `HeytingAlgebra` on `ULift.{v} α`.
+- `ULift.instHeytingAlgebra`: universe-lifted `HeytingAlgebra` on `ULift.{v} α`.
 - `HeytingValid`, `HeytingClassValid`, `IntFormula.heytingValid_iff_map_idxOf`,
   `HeytingAlgebra.exists_surjective_hom_bool`, `heytingValid_bool_iff_classicIntProvable`.
 - `IntermediateLogic`, `ipcLogic`, `cpcLogic`, `IntermediateLogic.IsConsistent`,
@@ -44,16 +45,6 @@ universe u v
 /-! ### Universe-Lifted Heyting Algebras and Algebraic Validity -/
 
 namespace ULift
-/-- Heyting implication on `ULift.{v} α`, transferred along `ULift.up` / `ULift.down`. -/
-instance instHImp {α : Type u} [HImp α] : HImp (ULift.{v} α) where
-  himp x y := ULift.up (x.down ⇨ y.down)
-
-@[simp] theorem up_himp {α : Type u} [HImp α] (a b : α) :
-    ULift.up.{v} (a ⇨ b) = ULift.up a ⇨ ULift.up b := rfl
-
-@[simp] theorem down_himp {α : Type u} [HImp α] (a b : ULift.{v} α) :
-    (a ⇨ b).down = a.down ⇨ b.down := rfl
-
 /-- Universe-lifted `HeytingAlgebra` on `ULift.{v} α`. -/
 instance instHeytingAlgebra {α : Type u} [HeytingAlgebra α] : HeytingAlgebra (ULift.{v} α) where
   le_himp_iff _ _ _ := le_himp_iff

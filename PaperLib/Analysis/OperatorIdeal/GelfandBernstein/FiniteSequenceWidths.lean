@@ -238,16 +238,22 @@ theorem quasiSubmoduleENorm_clm_eq (T : E →L[𝕜] F) (M : Submodule 𝕜 E) :
 `ENNReal.ofReal (T.gelfandNumber m)`. -/
 theorem quasiGelfandNumber_clm_eq (T : E →L[𝕜] F) (m : ℕ) :
     quasiGelfandNumber (T : E →ₗ[𝕜] F) m = ENNReal.ofReal (T.gelfandNumber m) := by
-  rw [quasiGelfandNumber_def, ContinuousLinearMap.gelfandNumber_def]
-  have : Nonempty {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m} := ⟨⟨⊤, by simp⟩⟩
-  have hterm (M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m}) :
-      quasiSubmoduleENorm (T : E →ₗ[𝕜] F) M.1 = (‖T ∘L M.1.subtypeL‖₊ : ℝ≥0∞) := by
+  have hterm (M : Submodule 𝕜 E) :
+      quasiSubmoduleENorm (T : E →ₗ[𝕜] F) M = (‖T ∘L M.subtypeL‖₊ : ℝ≥0∞) := by
     rw [quasiSubmoduleENorm_clm_eq, ← coe_nnNorm]
     exact ENNReal.ofReal_coe_nnreal
-  simp_rw [hterm]
-  rw [← ENNReal.coe_iInf (f := fun M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m} ↦
-    ‖T ∘L M.1.subtypeL‖₊)]
-  simp [ENNReal.ofReal_coe_nnreal]
+  rw [ENNReal.ofReal_coe_nnreal]
+  refine le_antisymm ?_ ?_
+  · rw [quasiGelfandNumber_def, ContinuousLinearMap.gelfandNumber_def]
+    have : Nonempty {M : Submodule 𝕜 E // IsClosed (M : Set E) ∧ Module.rank 𝕜 (E ⧸ M) ≤ m} :=
+      ⟨⟨⊤, Submodule.top_coe (R := 𝕜) (M := E) ▸ isClosed_univ, by simp⟩⟩
+    rw [ENNReal.coe_iInf]
+    refine le_iInf fun M ↦ iInf_le_of_le ⟨M.1, M.2.2⟩ ?_
+    exact (hterm M.1).le
+  · rw [quasiGelfandNumber_def]
+    refine le_iInf fun M ↦ ?_
+    rw [hterm M.1]
+    exact ENNReal.coe_le_coe.mpr (T.gelfandNumber_le M.2)
 
 end RCLikeBridge
 
@@ -629,7 +635,6 @@ theorem quasiGelfandNumber_id_lpFin_two_two (𝕜 : Type u) [RCLike 𝕜] {N m :
   have hEq : (lpFiniteId 𝕜 N 2 2) = (ContinuousLinearMap.id 𝕜 (lp (fun _ : Fin N ↦ 𝕜) 2) :
       lp (fun _ : Fin N ↦ 𝕜) 2 →ₗ[𝕜] lp (fun _ : Fin N ↦ 𝕜) 2) := by
     ext x i; rfl
-  rw [hEq, quasiGelfandNumber_clm_eq, ContinuousLinearMap.gelfandNumber_id]
   have hrank : (m : Cardinal.{u}) < Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) 2) := by
     let e : lp (fun _ : Fin N ↦ 𝕜) 2 ≃ₗ[𝕜] (Fin N → 𝕜) :=
       { toFun := fun x i ↦ x i
@@ -640,7 +645,8 @@ theorem quasiGelfandNumber_id_lpFin_two_two (𝕜 : Type u) [RCLike 𝕜] {N m :
         map_smul' := fun _ _ ↦ rfl }
     rw [e.rank_eq, rank_fun']
     simpa using (Nat.cast_lt (α := Cardinal.{u})).mpr hm
-  simp [hrank]
+  rw [hEq, quasiGelfandNumber_clm_eq, ContinuousLinearMap.gelfandNumber_id hrank]
+  simp
 
 /-- **Unmarked sharpness witness (`m < N` necessity)**: at `N = m = 2`, `p = 1`, `q = 2`,
 `quasiGelfandNumber = 0` whereas the Foucart–Pajor–Rauhut–Ullrich right-hand side is strictly

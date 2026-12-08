@@ -127,15 +127,32 @@ partial def reachesNonFoundationalAxiom (c : Name) : AxiomCacheM Bool := do
   modify (·.insert c res)
   return res
 
+private def isDigitsOnly (s : String) : Bool :=
+  !s.isEmpty && s.all Char.isDigit
+
+private def isCompilerEqOrSplitter (s : String) : Bool :=
+  s == "eq_def" || s == "eq_unfold" || s == "eq_spec" || s == "congr_simp" || s == "splitter" ||
+    (s.startsWith "eq_" && isDigitsOnly (s.drop 3).toString)
+
+private def isCompilerAuxSegment (s : String) : Bool :=
+  s.startsWith "_" || isCompilerEqOrSplitter s ||
+    (s.startsWith "match_" && isDigitsOnly (s.drop 6).toString) ||
+    (s.startsWith "proof_" && isDigitsOnly (s.drop 6).toString)
+
+private def isCompilerAuxDeclName (n : Name) : Bool :=
+  n.isInternalDetail || match n with
+    | .str _ s => isCompilerEqOrSplitter s
+    | _ => false
+
 private partial def stripCompilerAuxParent (n : Name) : Option Name :=
   let rec go (cur : Name) (stripped : Bool) : Option Name :=
     match cur with
     | .str p s =>
-      if #["_", "eq_", "match_", "proof_"].any (s.startsWith ·) then go p true
+      if isCompilerAuxSegment s then go p true
       else if stripped then some cur else none
     | .num p _ => go p true
     | .anonymous => none
-  go ((privateToUserName? n).getD n) false
+  go n false
 
 /-- Read serialized `TagAttribute` declaration names directly from `.olean` `ModuleData.entries`. -/
 unsafe def collectTaggedDecls (env : Environment) (extName : Name) : NameSet := Id.run do
@@ -148,9 +165,31 @@ unsafe def collectTaggedDecls (env : Environment) (extName : Name) : NameSet := 
   return out
 
 def hasAllowanceInSets (env : Environment) (megaSet corSet : NameSet) (decl : Name) : Bool :=
+  let privEnv := env.setExporting false
   let allowed (d : Name) := megaSet.contains d || corSet.contains d
-  allowed decl || (stripCompilerAuxParent decl).any fun parent =>
-    env.getModuleIdxFor? parent == env.getModuleIdxFor? decl && allowed parent
+  let sameModAllowed (p : Name) := privEnv.getModuleIdxFor? p == privEnv.getModuleIdxFor? decl && allowed p
+  allowed decl ||
+    ((declRangeExt.find? privEnv decl).isNone && isCompilerAuxDeclName decl &&
+      (stripCompilerAuxParent decl).any fun parent =>
+        sameModAllowed parent || (privateToUserName? parent).any sameModAllowed)
+
+/-- True when `ind` is a multi-constructor inductive defined in `modIdx` itself. -/
+private def isLocalMultiCtorInd (env : Environment) (modIdx : ModuleIdx) (ind : Name) : Bool :=
+  env.getModuleIdxFor? ind == some modIdx &&
+    match env.checked.get.find? ind with
+    | some (.inductInfo iv) => iv.ctors.length >= 2
+    | _ => false
+
+/-- Recognizes the compiler-synthesized unsafe `T.ctorIdx._impl` helper for local `T`. -/
+private def isCompilerCtorIdxImpl (env : Environment) (modIdx : ModuleIdx) : Name → Bool
+  | .str (.str ind "ctorIdx") "_impl" => isLocalMultiCtorInd env modIdx ind
+  | _ => false
+
+/-- Recognizes the compiler-synthesized `@[implemented_by T.ctorIdx._impl]` on `T.ctorIdx`. -/
+private def isCompilerCtorIdx (env : Environment) (modIdx : ModuleIdx) (n target : Name) : Bool :=
+  match n with
+  | .str ind "ctorIdx" => target == .str n "_impl" && isLocalMultiCtorInd env modIdx ind
+  | _ => false
 
 private def foundationalBit (c : Name) : UInt8 :=
   if c == ``propext then 1
@@ -202,6 +241,28 @@ unsafe def auditResults (roots explicitMods : Array Name) :
         (cands.push d, msgs)
     | none => (cands, msgs)
   let mut messages := initMsgs
+  for i in [:modNames.size] do
+    let m := modNames[i]!
+    if !inAuditedTarget roots explicitMods m || (`PaperLib.Meta).isPrefixOf m then continue
+    let modIdx : ModuleIdx := i
+    let modData := privEnv.header.moduleData[i]!
+    let checkAllImports := !explicitMods.isEmpty || !(m == `PaperLib || (`PaperLib).isPrefixOf m)
+    if modData.imports.any (fun imp => imp.importAll && (checkAllImports || imp.isExported)) then
+      messages := messages.push s!"  {m} → `import all` is forbidden"
+    if !(Compiler.CSimp.ext.ext.getModuleEntries privEnv modIdx).isEmpty then
+      messages := messages.push s!"  {m} → `@[csimp]` is forbidden"
+    for declName in modData.constNames do
+      if let some ci := privEnv.checked.get.find? declName then
+        if ci.isUnsafe && !isCompilerCtorIdxImpl privEnv modIdx declName then
+          messages := messages.push s!"  {declName} ({m}) → unsafe declaration is forbidden"
+      if isExtern privEnv declName then
+        messages := messages.push s!"  {declName} ({m}) → `@[extern]` is forbidden"
+      if let some impl := Compiler.getImplementedBy? privEnv declName then
+        if !isCompilerCtorIdx privEnv modIdx declName impl then
+          messages := messages.push s!"  {declName} ({m}) → `@[implemented_by]` is forbidden"
+      if hasInitAttr privEnv declName || isIOUnitInitFn privEnv declName
+          || (getInitFnNameFor? privEnv declName).isSome then
+        messages := messages.push s!"  {declName} ({m}) → `initialize`/`@[init]` is forbidden"
   let nonPure := (candidates.filterM reachesNonFoundationalAxiom |>.run privEnv).run' {}
   let mut distinctMegaAxs : NameSet := {}
   let mut distinctMegaThms : NameSet := {}
@@ -221,7 +282,7 @@ unsafe def auditResults (roots explicitMods : Array Name) :
     let inPaperLib := declMod == `PaperLib || (`PaperLib).isPrefixOf declMod
     let isSelf := (privEnv.checked.get.find? declName matches some (.axiomInfo _)) &&
       (megatheoremAxiomInfo? env megaSet declName).isSome
-    if inPaperLib && !isSelf && !hasAllowanceInSets env megaSet corSet declName then
+    if inPaperLib && !isSelf && !hasAllowanceInSets privEnv megaSet corSet declName then
       messages := messages.push
         s!"  {declName} ({declMod}) → megatheorem contagion without `@[megatheorem_corollary]`: {extra.toList}"
   let usedAxioms : Array String :=

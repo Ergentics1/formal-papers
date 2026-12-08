@@ -5,11 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import PaperLib.Analysis.LipschitzMaxwellRegularity.DomainGeometry.BoundaryChart
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
@@ -27,8 +29,10 @@ boundary-value systems:
 2. **Bounded $C^{k,\gamma}$ domains ($d \ge 2$)**: defines `TauCeti.PDE.IsBoundedCkHolderDomain`,
    its projection API, $C^{1,0}$ monotonicity, rigid-motion invariance, general-dimension ball
    witnesses ($d \ge 2$), and negative witnesses (`∅`, `Set.univ`, half-spaces).
-3. **Boundary outward unit normals**: defines `TauCeti.PDE.IsBoundaryOutwardNormal`, proves the
-   radial outward normal on balls, and refutes the inward normal.
+3. **Boundary outward unit normals**: defines `TauCeti.PDE.IsBoundaryOutwardNormal` with unit norm,
+   local interior/exterior rays, and orthogonality to $\partial\Omega$ via differentiable boundary
+   tangent curves, proves the radial outward normal and its uniqueness on balls, and refutes the
+   inward normal.
 4. **Separated mixed and fluid–structure boundary partitions**: models separated Dirichlet–Neumann
    and fluid–structure domain decompositions as pure `Prop` predicates
    (`TauCeti.PDE.IsSeparatedBoundaryPartition`, `TauCeti.PDE.IsSeparatedFluidStructureDomain`)
@@ -51,6 +55,7 @@ boundary-value systems:
   `TauCeti.PDE.not_isBoundedCkHolderDomain_univ`,
   `TauCeti.PDE.not_isBoundedCkHolderDomain_euclideanUpperHalfSpace`.
 * `TauCeti.PDE.IsBoundaryOutwardNormal`, `TauCeti.PDE.isBoundaryOutwardNormal_ball`,
+  `TauCeti.PDE.isBoundaryOutwardNormal_ball_unique`,
   `TauCeti.PDE.not_isBoundaryOutwardNormal_neg_ball`.
 * `TauCeti.PDE.IsSeparatedBoundaryPartition`, `TauCeti.PDE.IsSeparatedFluidStructureDomain`,
   `TauCeti.PDE.IsSeparatedFluidStructureDomain.isSeparatedBoundaryPartition_fluid`,
@@ -67,7 +72,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open MeasureTheory Metric Set
-open scoped ContDiff ENNReal InnerProductSpace NNReal
+open scoped ContDiff ENNReal InnerProductSpace NNReal RealInnerProductSpace Topology
 
 /-! ### 1. Canonical Euclidean Split Isometry, Lipschitz Bridge, and Surface Measure -/
 
@@ -608,35 +613,47 @@ section BoundaryOutwardNormal
 variable {d : ℕ}
 
 /-- A vector field $\nu : \mathbb{R}^d \to \mathbb{R}^d$ is a boundary outward unit normal field
-along $\partial\Omega$ if $\|\nu(x)\| = 1$ at every $x \in \partial\Omega$ and for every
-$x \in \partial\Omega$ there exists $\varepsilon > 0$ such that $x - t \nu(x) \in \Omega$ and
-$x + t \nu(x) \notin \overline{\Omega}$ for all $t \in (0, \varepsilon)$. -/
+along $\partial\Omega$ if at every $x \in \partial\Omega$:
+1. $\|\nu(x)\| = 1$;
+2. there exists $\varepsilon > 0$ such that $x - t \nu(x) \in \Omega$ and
+   $x + t \nu(x) \notin \overline{\Omega}$ for all $t \in (0, \varepsilon)$;
+3. $\nu(x)$ is orthogonal to $\partial\Omega$ in the sense that every $\tau \perp \nu(x)$ is the
+   velocity at $0$ of a differentiable curve in $\partial\Omega$ passing through $x$. -/
 def IsBoundaryOutwardNormal (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (ν : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) : Prop :=
   (∀ x ∈ frontier Ω, ‖ν x‖ = 1) ∧
-    ∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
-      ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω
+    (∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
+      ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω) ∧
+    (∀ x ∈ frontier Ω, ∀ τ : EuclideanSpace ℝ (Fin d), ⟪τ, ν x⟫_ℝ = 0 →
+      ∃ γ : ℝ → EuclideanSpace ℝ (Fin d),
+        γ 0 = x ∧ HasDerivAt γ τ 0 ∧ ∀ᶠ r in 𝓝 (0 : ℝ), γ r ∈ frontier Ω)
 
 /-- Definitional unfolding of `IsBoundaryOutwardNormal`. -/
 theorem isBoundaryOutwardNormal_def (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (ν : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) :
     IsBoundaryOutwardNormal Ω ν =
       ((∀ x ∈ frontier Ω, ‖ν x‖ = 1) ∧
-        ∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
-          ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω) := by rfl
+        (∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
+          ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω) ∧
+        (∀ x ∈ frontier Ω, ∀ τ : EuclideanSpace ℝ (Fin d), ⟪τ, ν x⟫_ℝ = 0 →
+          ∃ γ : ℝ → EuclideanSpace ℝ (Fin d),
+            γ 0 = x ∧ HasDerivAt γ τ 0 ∧ ∀ᶠ r in 𝓝 (0 : ℝ), γ r ∈ frontier Ω)) := by rfl
 
 @[simp, grind =] theorem isBoundaryOutwardNormal_iff {Ω : Set (EuclideanSpace ℝ (Fin d))}
     {ν : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} :
     IsBoundaryOutwardNormal Ω ν ↔
       (∀ x ∈ frontier Ω, ‖ν x‖ = 1) ∧
-        ∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
-          ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω := by rfl
+        (∀ x ∈ frontier Ω, ∃ ε : ℝ, 0 < ε ∧
+          ∀ t ∈ Ioo 0 ε, x - t • ν x ∈ Ω ∧ x + t • ν x ∉ closure Ω) ∧
+        (∀ x ∈ frontier Ω, ∀ τ : EuclideanSpace ℝ (Fin d), ⟪τ, ν x⟫_ℝ = 0 →
+          ∃ γ : ℝ → EuclideanSpace ℝ (Fin d),
+            γ 0 = x ∧ HasDerivAt γ τ 0 ∧ ∀ᶠ r in 𝓝 (0 : ℝ), γ r ∈ frontier Ω) := by rfl
 
 /-- Positive witness: on any open ball $B(x_0, R)$ ($R > 0$), $\nu(x) = R^{-1}(x - x_0)$ is a
 boundary outward unit normal field. -/
 theorem isBoundaryOutwardNormal_ball {R : ℝ} (hR : 0 < R) (x₀ : EuclideanSpace ℝ (Fin d)) :
     IsBoundaryOutwardNormal (ball x₀ R) (fun x ↦ R⁻¹ • (x - x₀)) := by
-  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ⟨R, hR, fun t ht ↦ ?_⟩⟩
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ⟨R, hR, fun t ht ↦ ?_⟩, fun x hx τ hτ ↦ ?_⟩
   · rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hx
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR), hx, inv_mul_cancel₀ hR.ne']
   · rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hx
@@ -651,6 +668,98 @@ theorem isBoundaryOutwardNormal_ball {R : ℝ} (hR : 0 < R) (x₀ : EuclideanSpa
         abs_of_pos (by linarith), hx]; nlinarith,
       by rw [mem_closedBall, dist_eq_norm, hadd, norm_smul, Real.norm_eq_abs,
         abs_of_pos (by linarith), hx, not_le]; nlinarith⟩
+  · rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hx
+    have horth : ⟪τ, x - x₀⟫_ℝ = 0 := by
+      rw [real_inner_smul_right] at hτ
+      exact (mul_eq_zero.mp hτ).resolve_left (inv_ne_zero hR.ne')
+    let s : ℝ → ℝ := fun r ↦ (Real.sqrt (R ^ 2 + (r * ‖τ‖) ^ 2))⁻¹ * R
+    let γ : ℝ → EuclideanSpace ℝ (Fin d) := fun r ↦ x₀ + s r • ((x - x₀) + r • τ)
+    have hs0 : s 0 = 1 := by
+      dsimp [s]
+      rw [zero_mul, zero_pow two_ne_zero, add_zero, Real.sqrt_sq hR.le, inv_mul_cancel₀ hR.ne']
+    have hsderiv : HasDerivAt s 0 0 := by
+      have hlin : HasDerivAt (fun r : ℝ ↦ r * ‖τ‖) ‖τ‖ 0 := by
+        simpa using (hasDerivAt_id (0 : ℝ)).mul_const ‖τ‖
+      have h1 : HasDerivAt (fun r : ℝ ↦ R ^ 2 + (r * ‖τ‖) ^ 2) 0 0 := by
+        simpa using (hlin.pow 2).const_add (R ^ 2)
+      have hne0 : R ^ 2 + ((0 : ℝ) * ‖τ‖) ^ 2 ≠ 0 := by positivity
+      have h2 : HasDerivAt (fun r : ℝ ↦ Real.sqrt (R ^ 2 + (r * ‖τ‖) ^ 2)) 0 0 := by
+        simpa using h1.sqrt hne0
+      have hne : Real.sqrt (R ^ 2 + ((0 : ℝ) * ‖τ‖) ^ 2) ≠ 0 :=
+        (Real.sqrt_pos.mpr (by positivity)).ne'
+      simpa using ((hasDerivAt_inv hne).comp 0 h2).mul_const R
+    have hvec : HasDerivAt (fun r : ℝ ↦ (x - x₀) + r • τ) τ 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const τ).const_add (x - x₀)
+    have hγderiv : HasDerivAt γ τ 0 := by
+      simpa [γ, hs0] using (hsderiv.smul hvec).const_add x₀
+    have hγ0 : γ 0 = x := by
+      dsimp [γ]
+      rw [hs0, one_smul, zero_smul, add_zero, add_sub_cancel]
+    refine ⟨γ, hγ0, hγderiv, Filter.Eventually.of_forall fun r ↦ ?_⟩
+    rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm]
+    have hsub : γ r - x₀ = s r • ((x - x₀) + r • τ) := add_sub_cancel_left _ _
+    have hsq : ‖(x - x₀) + r • τ‖ ^ 2 = R ^ 2 + (r * ‖τ‖) ^ 2 := by
+      rw [norm_add_sq_real, hx, real_inner_smul_right, real_inner_comm τ (x - x₀), horth,
+        norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+      ring
+    have hsqrt_pos : 0 < Real.sqrt (R ^ 2 + (r * ‖τ‖) ^ 2) := Real.sqrt_pos.mpr (by positivity)
+    have hs_pos : 0 < s r := mul_pos (inv_pos.mpr hsqrt_pos) hR
+    rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos hs_pos,
+      ← Real.sqrt_sq (norm_nonneg ((x - x₀) + r • τ)), hsq]
+    dsimp [s]
+    rw [mul_right_comm, inv_mul_cancel₀ hsqrt_pos.ne', one_mul]
+
+/-- Uniqueness on open balls: every boundary outward unit normal field on $B(x_0, R)$ ($R > 0$)
+agrees on $\partial B(x_0, R)$ with the radial outward unit normal $x \mapsto R^{-1}(x - x_0)$.
+In particular, no oblique or discontinuous perturbation satisfies `IsBoundaryOutwardNormal`. -/
+theorem isBoundaryOutwardNormal_ball_unique {R : ℝ} (hR : 0 < R)
+    (x₀ : EuclideanSpace ℝ (Fin d))
+    {ν : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
+    (hν : IsBoundaryOutwardNormal (ball x₀ R) ν)
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ frontier (ball x₀ R)) :
+    ν x = R⁻¹ • (x - x₀) := by
+  have hx_norm : ‖x - x₀‖ = R := by
+    rwa [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hx
+  have hν_norm : ‖ν x‖ = 1 := hν.1 x hx
+  let c : ℝ := ⟪x - x₀, ν x⟫_ℝ
+  let w : EuclideanSpace ℝ (Fin d) := (x - x₀) - c • ν x
+  have hw_orth : ⟪w, ν x⟫_ℝ = 0 := by
+    dsimp only [w, c]
+    rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν_norm, one_pow,
+      mul_one, sub_self]
+  obtain ⟨γ, hγ0, hγd, hγf⟩ := hν.2.2 x hx w hw_orth
+  have hsq : HasDerivAt (fun r : ℝ ↦ ‖γ r - x₀‖ ^ 2) (2 * ⟪x - x₀, w⟫_ℝ) 0 := by
+    have h2 := (hγd.sub_const x₀).inner ℝ (hγd.sub_const x₀)
+    rw [show (fun r : ℝ ↦ ⟪γ r - x₀, γ r - x₀⟫_ℝ) = fun r ↦ ‖γ r - x₀‖ ^ 2 from
+      funext fun r ↦ real_inner_self_eq_norm_sq _] at h2
+    exact h2.congr_deriv (by rw [hγ0, real_inner_comm w (x - x₀)]; ring)
+  have hev : (fun r : ℝ ↦ ‖γ r - x₀‖ ^ 2) =ᶠ[𝓝 (0 : ℝ)] fun _ ↦ R ^ 2 :=
+    hγf.mono fun r hr ↦ by
+      rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm] at hr; dsimp only; rw [hr]
+  have h0 : 2 * ⟪x - x₀, w⟫_ℝ = 0 :=
+    (hsq.congr_of_eventuallyEq hev.symm).unique (hasDerivAt_const 0 (R ^ 2))
+  have hw_sq : ‖w‖ ^ 2 = 0 := by
+    rw [← real_inner_self_eq_norm_sq]
+    calc ⟪w, w⟫_ℝ = ⟪(x - x₀) - c • ν x, w⟫_ℝ := rfl
+      _ = ⟪x - x₀, w⟫_ℝ - c * ⟪ν x, w⟫_ℝ := by rw [inner_sub_left, real_inner_smul_left]
+      _ = 0 := by rw [real_inner_comm w (ν x), hw_orth, mul_zero, sub_zero]; linarith
+  have hcol : x - x₀ = c • ν x := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hw_sq))
+  have habs : |c| = R := by
+    have hn := congrArg norm hcol
+    rwa [hx_norm, norm_smul, Real.norm_eq_abs, hν_norm, mul_one, eq_comm] at hn
+  rcases eq_or_eq_neg_of_abs_eq habs with hc | hc
+  · rw [hcol, hc, smul_smul, inv_mul_cancel₀ hR.ne', one_smul]
+  · exfalso
+    obtain ⟨ε, hε, hmem⟩ := hν.2.1 x hx
+    have hin := (hmem (ε / 2) ⟨half_pos hε, half_lt_self hε⟩).1
+    rw [mem_ball, dist_eq_norm] at hin
+    have hvec : (x - (ε / 2) • ν x) - x₀ = (-(R + ε / 2)) • ν x := by
+      calc (x - (ε / 2) • ν x) - x₀ = (x - x₀) - (ε / 2) • ν x := by abel
+        _ = (-R) • ν x - (ε / 2) • ν x := by rw [hcol, hc]
+        _ = (-(R + ε / 2)) • ν x := by rw [← sub_smul]; congr 1; ring
+    rw [hvec, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by linarith), hν_norm,
+      mul_one] at hin
+    linarith
 
 /-- Negative witness: for $d > 0$ and $R > 0$, the inward radial unit normal
 $\nu(x) = -R^{-1}(x - x_0)$ is not a boundary outward unit normal on $B(x_0, R)$. -/
@@ -663,7 +772,7 @@ theorem not_isBoundaryOutwardNormal_neg_ball (hd : 0 < d) {R : ℝ} (hR : 0 < R)
   have hx : x₀ + R • e0 ∈ frontier (ball x₀ R) := by
     rw [frontier_ball x₀ hR.ne', mem_sphere, dist_eq_norm, add_sub_cancel_left,
       norm_smul, Real.norm_eq_abs, abs_of_pos hR, he0, mul_one]
-  obtain ⟨ε, hε, hmem⟩ := h.2 (x₀ + R • e0) hx
+  obtain ⟨ε, hε, hmem⟩ := h.2.1 (x₀ + R • e0) hx
   have hin := (hmem (ε / 2) ⟨half_pos hε, half_lt_self hε⟩).1
   rw [mem_ball, dist_eq_norm] at hin
   have hvec : (x₀ + R • e0 - (ε / 2) • -(R⁻¹ • (x₀ + R • e0 - x₀))) - x₀ = (R + ε / 2) • e0 := by

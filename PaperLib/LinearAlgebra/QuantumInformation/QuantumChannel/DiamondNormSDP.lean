@@ -84,7 +84,7 @@ private lemma posSemidef_single_self {B : Type*} [DecidableEq B] (b₀ : B) :
   rw [heq]; exact Matrix.posSemidef_vecMulVec_self_star _
 
 private lemma norm_apply_le_traceNorm {m n : Type*} [Fintype m] [Fintype n]
-    (X : Matrix m n ℂ) (i : m) (j : n) : ‖X i j‖ ≤ X.traceNorm := by
+    (X : Matrix m n ℂ) (i : m) (j : n) : ‖X i j‖ ≤ X.kyFanTraceNorm := by
   classical
   let u : Unit → EuclideanSpace ℂ m := fun _ ↦ EuclideanSpace.basisFun m ℂ i
   let v : Unit → EuclideanSpace ℂ n := fun _ ↦ EuclideanSpace.basisFun n ℂ j
@@ -107,13 +107,13 @@ private lemma norm_apply_le_traceNorm {m n : Type*} [Fintype m] [Fintype n]
 
 private lemma traceNorm_sum_le {ι m n : Type*} [Fintype m] [Fintype n]
     (s : Finset ι) (f : ι → Matrix m n ℂ) :
-    (∑ i ∈ s, f i).traceNorm ≤ ∑ i ∈ s, (f i).traceNorm := by
+    (∑ i ∈ s, f i).kyFanTraceNorm ≤ ∑ i ∈ s, (f i).kyFanTraceNorm := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | @insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (Matrix.traceNorm_add_le _ _).trans (add_le_add_right ih _)
+    exact (Matrix.kyFanTraceNorm_add_le _ _).trans (add_le_add_right ih _)
 
 private lemma matrix_eq_sum_single {m : Type*} [Fintype m] [DecidableEq m]
     (M : Matrix m m ℂ) : M = ∑ p : m, ∑ q : m, M p q • Matrix.single p q (1 : ℂ) := by
@@ -126,30 +126,30 @@ private lemma matrix_eq_sum_single {m : Type*} [Fintype m] [DecidableEq m]
     exact Finset.sum_eq_zero fun q _ ↦ by rw [Matrix.single_apply_of_row_ne hp, mul_zero]
 
 private lemma continuous_traceNorm {m : Type*} [Fintype m] :
-    Continuous (Matrix.traceNorm : Matrix m m ℂ → ℝ) := by
+    Continuous (Matrix.kyFanTraceNorm : Matrix m m ℂ → ℝ) := by
   classical
   rw [continuous_iff_continuousAt]
   intro A
-  change Filter.Tendsto Matrix.traceNorm (nhds A) (nhds A.traceNorm)
+  change Filter.Tendsto Matrix.kyFanTraceNorm (nhds A) (nhds A.kyFanTraceNorm)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hbound (B : Matrix m m ℂ) :
-      ‖B.traceNorm - A.traceNorm‖ ≤
-        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm := by
+      ‖B.kyFanTraceNorm - A.kyFanTraceNorm‖ ≤
+        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm := by
     rw [Real.norm_eq_abs, abs_sub_le_iff]
-    have hsub : (B - A).traceNorm ≤
-        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm := by
+    have hsub : (B - A).kyFanTraceNorm ≤
+        ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm := by
       conv_lhs => rw [matrix_eq_sum_single (B - A)]
       refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun p _ ↦ ?_)
       refine (traceNorm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-      rw [Matrix.sub_apply, Matrix.traceNorm_smul]
-    have h1 : B.traceNorm - A.traceNorm ≤ (B - A).traceNorm := by
-      have htri := Matrix.traceNorm_add_le (B - A) A; rw [sub_add_cancel] at htri; linarith
-    have h2 : A.traceNorm - B.traceNorm ≤ (B - A).traceNorm := by
-      have htri := Matrix.traceNorm_add_le (A - B) B
-      rw [sub_add_cancel, ← neg_sub B A, Matrix.traceNorm_neg] at htri; linarith
+      rw [Matrix.sub_apply, Matrix.kyFanTraceNorm_smul]
+    have h1 : B.kyFanTraceNorm - A.kyFanTraceNorm ≤ (B - A).kyFanTraceNorm := by
+      have htri := Matrix.kyFanTraceNorm_add_le (B - A) A; rw [sub_add_cancel] at htri; linarith
+    have h2 : A.kyFanTraceNorm - B.kyFanTraceNorm ≤ (B - A).kyFanTraceNorm := by
+      have htri := Matrix.kyFanTraceNorm_add_le (A - B) B
+      rw [sub_add_cancel, ← neg_sub B A, Matrix.kyFanTraceNorm_neg] at htri; linarith
     exact ⟨h1.trans hsub, h2.trans hsub⟩
   have hcont_bound : Continuous (fun B : Matrix m m ℂ ↦
-      ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).traceNorm) := by fun_prop
+      ∑ p : m, ∑ q : m, ‖B p q - A p q‖ * (Matrix.single p q (1 : ℂ)).kyFanTraceNorm) := by fun_prop
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
     (fun _ ↦ norm_nonneg _) hbound
   simpa using (hcont_bound.continuousAt (x := A)).tendsto
@@ -159,7 +159,7 @@ private lemma isCompact_setOf_isDensityMatrix {m : Type*} [Fintype m] :
   have hsub : {ρ : Matrix m m ℂ | ρ.IsDensityMatrix} ⊆
       Set.univ.pi (fun _ : m ↦ Set.univ.pi fun _ : m ↦ Metric.closedBall (0 : ℂ) 1) := by
     intro ρ hρ p _ q _
-    have htn : ρ.traceNorm = 1 := by simp [hρ.posSemidef.traceNorm_eq_re_trace, hρ.trace]
+    have htn : ρ.kyFanTraceNorm = 1 := by simp [hρ.posSemidef.traceNorm_eq_re_trace, hρ.trace]
     simpa [Metric.mem_closedBall, dist_zero_right] using
       (norm_apply_le_traceNorm ρ p q).trans_eq htn
   have hcomp : IsCompact
@@ -179,8 +179,8 @@ blocks satisfy
 $\|Z_{\mathrm{false}, \mathrm{true}}\|_1 + \|Z_{\mathrm{true}, \mathrm{false}}\|_1 \le \|Z\|_1$. -/
 private lemma traceNorm_offDiag_blocks_le {m : Type*} [Fintype m]
     (Z : Matrix (Bool × m) (Bool × m) ℂ) :
-    (Z.submatrix (false, ·) (true, ·)).traceNorm +
-      (Z.submatrix (true, ·) (false, ·)).traceNorm ≤ Z.traceNorm := by
+    (Z.submatrix (false, ·) (true, ·)).kyFanTraceNorm +
+      (Z.submatrix (true, ·) (false, ·)).kyFanTraceNorm ≤ Z.kyFanTraceNorm := by
   classical
   let A₀ : Matrix m m ℂ := Z.submatrix (false, ·) (true, ·)
   let B₀ : Matrix m m ℂ := Z.submatrix (true, ·) (false, ·)
@@ -210,14 +210,14 @@ private lemma traceNorm_offDiag_blocks_le {m : Type*} [Fintype m]
     simp only [Matrix.trace, Matrix.diag_apply, Fintype.sum_prod_type, Fintype.sum_bool,
       Matrix.mul_apply, P, Matrix.of_apply, A₀, B₀, Matrix.submatrix_apply]
     simp
-  calc A₀.traceNorm + B₀.traceNorm
-      = (U₀ * A₀).traceNorm + (V₀ * B₀).traceNorm := by
+  calc A₀.kyFanTraceNorm + B₀.kyFanTraceNorm
+      = (U₀ * A₀).kyFanTraceNorm + (V₀ * B₀).kyFanTraceNorm := by
           rw [Matrix.traceNorm_unitary_mul ⟨U₀, hU₀_mem⟩ A₀,
             Matrix.traceNorm_unitary_mul ⟨V₀, hV₀_mem⟩ B₀]
     _ = RCLike.re (U₀ * A₀).trace + RCLike.re (V₀ * B₀).trace := by
           rw [hUA_psd.traceNorm_eq_re_trace, hVB_psd.traceNorm_eq_re_trace]
     _ = RCLike.re (P * Z).trace := by rw [hPZ_tr, map_add]
-    _ ≤ Z.traceNorm := Matrix.re_trace_unitary_mul_le_traceNorm Z hP_mem
+    _ ≤ Z.kyFanTraceNorm := Matrix.re_trace_unitary_mul_le_traceNorm Z hP_mem
 
 /-- Polar block-matrix positive-semidefinite dilation: for every square matrix
 $X \in M_m(\mathbb{C})$ with $\|X\|_1 > 0$, there exists a density matrix
@@ -225,18 +225,18 @@ $\rho \in \mathcal{D}(\mathrm{Bool} \times m)$ whose upper-right off-diagonal bl
 $\frac{1}{2 \|X\|_1} X$ and whose lower-left off-diagonal block equals
 $\frac{1}{2 \|X\|_1} X^*$. -/
 private lemma exists_polar_block_isDensityMatrix {m : Type*} [Fintype m]
-    {X : Matrix m m ℂ} (hpos : 0 < X.traceNorm) :
+    {X : Matrix m m ℂ} (hpos : 0 < X.kyFanTraceNorm) :
     ∃ ρ : Matrix (Bool × m) (Bool × m) ℂ,
       ρ.IsDensityMatrix ∧
-      ρ.submatrix (false, ·) (true, ·) = ((1 / (2 * X.traceNorm) : ℝ) : ℂ) • X ∧
-      ρ.submatrix (true, ·) (false, ·) = ((1 / (2 * X.traceNorm) : ℝ) : ℂ) • Xᴴ := by
+      ρ.submatrix (false, ·) (true, ·) = ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) • X ∧
+      ρ.submatrix (true, ·) (false, ·) = ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) • Xᴴ := by
   classical
   obtain ⟨U, hU_mem, hUX_psd⟩ := Matrix.exists_unitary_mul_posSemidef X
   let P : Matrix m m ℂ := U * X
-  have hP_tn : P.traceNorm = X.traceNorm := Matrix.traceNorm_unitary_mul ⟨U, hU_mem⟩ X
-  have hP_tr : P.trace = (X.traceNorm : ℂ) := by
-    have hre : P.trace.re = X.traceNorm := by
-      have h1 : P.traceNorm = P.trace.re := hUX_psd.traceNorm_eq_re_trace
+  have hP_tn : P.kyFanTraceNorm = X.kyFanTraceNorm := Matrix.traceNorm_unitary_mul ⟨U, hU_mem⟩ X
+  have hP_tr : P.trace = (X.kyFanTraceNorm : ℂ) := by
+    have hre : P.trace.re = X.kyFanTraceNorm := by
+      have h1 : P.kyFanTraceNorm = P.trace.re := hUX_psd.traceNorm_eq_re_trace
       exact h1.symm.trans hP_tn
     exact Complex.ext hre (trace_isHermitian_im hUX_psd.isHermitian)
   have hUU : Uᴴ * U = 1 := by
@@ -248,7 +248,7 @@ private lemma exists_polar_block_isDensityMatrix {m : Type*} [Fintype m]
     calc P * U = (Uᴴ * P)ᴴ := by
           rw [Matrix.conjTranspose_mul, hUX_psd.isHermitian.eq, Matrix.conjTranspose_conjTranspose]
       _ = Xᴴ := by rw [hU_mul]
-  let c : ℝ := 1 / (2 * X.traceNorm)
+  let c : ℝ := 1 / (2 * X.kyFanTraceNorm)
   have hc_pos : 0 < c := div_pos one_pos (by linarith)
   let e : (m ⊕ m) ≃ (Bool × m) :=
     { toFun := Sum.elim (false, ·) (true, ·)
@@ -272,7 +272,7 @@ private lemma exists_polar_block_isDensityMatrix {m : Type*} [Fintype m]
     dsimp only [M₀, Q₀, D₀]
     rw [Matrix.fromBlocks_conjTranspose, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
     simp [hU_mul, hPU]
-  have hM₀_tr : M₀.trace = (2 * X.traceNorm : ℂ) := by
+  have hM₀_tr : M₀.trace = (2 * X.kyFanTraceNorm : ℂ) := by
     have htr1 : (Uᴴ * P * U).trace = P.trace := by
       calc (Uᴴ * P * U).trace
           = (U * (Uᴴ * P)).trace := Matrix.trace_mul_comm (Uᴴ * P) U
@@ -292,7 +292,7 @@ private lemma exists_polar_block_isDensityMatrix {m : Type*} [Fintype m]
       simp only [Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
       exact Equiv.sum_comp e.symm fun p ↦ M₀ p p
     simp only [ρ, c, Matrix.trace_smul, htr_sub, hM₀_tr, Complex.real_smul]
-    have hne : (X.traceNorm : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpos.ne'
+    have hne : (X.kyFanTraceNorm : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpos.ne'
     push_cast; field_simp [hne]
   refine ⟨ρ, hρ_dm, ?_, ?_⟩
   · ext i j
@@ -333,7 +333,7 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_density {C A B : Type*}
     (hJ : choiMatrix Φ = Mplus - Mminus)
     (hpt : Matrix.partialTraceRight (Mplus + Mminus) = α • (1 : Matrix A A ℂ))
     {ρ : Matrix (C × A) (C × A) ℂ} (hρ : ρ.IsDensityMatrix) :
-    (tensorId C Φ ρ).traceNorm ≤ α := by
+    (tensorId C Φ ρ).kyFanTraceNorm ≤ α := by
   let Φplus : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ := choiEquiv.symm Mplus
   let Φminus : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ := choiEquiv.symm Mminus
   have hΦeq : Φ = Φplus - Φminus := by
@@ -347,12 +347,12 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_density {C A B : Type*}
       ((choiEquiv_apply Φminus).symm ▸ (choiEquiv.apply_symm_apply Mminus).symm ▸ hMm)
   have hW_plus := (hcp_plus.tensorId C).posSemidef hρ.posSemidef
   have hW_minus := (hcp_minus.tensorId C).posSemidef hρ.posSemidef
-  have htri : (tensorId C Φ ρ).traceNorm ≤
-      (tensorId C Φplus ρ).traceNorm + (tensorId C Φminus ρ).traceNorm := by
+  have htri : (tensorId C Φ ρ).kyFanTraceNorm ≤
+      (tensorId C Φplus ρ).kyFanTraceNorm + (tensorId C Φminus ρ).kyFanTraceNorm := by
     rw [hΦeq, tensorId_sub, LinearMap.sub_apply, sub_eq_add_neg]
-    simpa only [Matrix.traceNorm_neg] using
-      Matrix.traceNorm_add_le (tensorId C Φplus ρ) (-tensorId C Φminus ρ)
-  have htr_sum : (tensorId C Φplus ρ).traceNorm + (tensorId C Φminus ρ).traceNorm =
+    simpa only [Matrix.kyFanTraceNorm_neg] using
+      Matrix.kyFanTraceNorm_add_le (tensorId C Φplus ρ) (-tensorId C Φminus ρ)
+  have htr_sum : (tensorId C Φplus ρ).kyFanTraceNorm + (tensorId C Φminus ρ).kyFanTraceNorm =
       ((Φplus + Φminus) (Matrix.partialTraceLeft ρ)).trace.re := by
     rw [hW_plus.traceNorm_eq_re_trace, hW_minus.traceNorm_eq_re_trace,
       trace_tensorId, trace_tensorId]
@@ -394,12 +394,12 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_mul {C A B : Type*}
     (hJ : choiMatrix Φ = Mplus - Mminus)
     (hpt : Matrix.partialTraceRight (Mplus + Mminus) = α • (1 : Matrix A A ℂ))
     (X : Matrix (C × A) (C × A) ℂ) :
-    (tensorId C Φ X).traceNorm ≤ α * X.traceNorm := by
+    (tensorId C Φ X).kyFanTraceNorm ≤ α * X.kyFanTraceNorm := by
   have hΦ_hp : IsHermitianPreserving Φ := by
     rw [isHermitianPreserving_iff_isHermitian_choiMatrix, hJ]
     exact hMp.isHermitian.sub hMm.isHermitian
-  rcases eq_or_lt_of_le X.traceNorm_nonneg with h0 | hpos
-  · have hX0 : X = 0 := Matrix.traceNorm_eq_zero_iff.mp h0.symm
+  rcases eq_or_lt_of_le X.kyFanTraceNorm_nonneg with h0 | hpos
+  · have hX0 : X = 0 := Matrix.kyFanTraceNorm_eq_zero_iff.mp h0.symm
     simp [hX0]
   · obtain ⟨ρ, hρ, hρ_ft, hρ_tf⟩ := exists_polar_block_isDensityMatrix hpos
     let e_in : ((Bool × C) × A) ≃ (Bool × (C × A)) := Equiv.prodAssoc Bool C A
@@ -411,17 +411,17 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_mul {C A B : Type*}
         simp only [σ, Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
         exact Equiv.sum_comp e_in fun p ↦ ρ p p
       rw [htr, hρ.trace]
-    have hσ_bound : (tensorId (Bool × C) Φ σ).traceNorm ≤ α :=
+    have hσ_bound : (tensorId (Bool × C) Φ σ).kyFanTraceNorm ≤ α :=
       traceNorm_tensorId_le_of_choi_decomp_density hMp hMm hJ hpt hσ_dm
     let Z : Matrix (Bool × (C × B)) (Bool × (C × B)) ℂ :=
       (tensorId (Bool × C) Φ σ).submatrix e_out.symm e_out.symm
-    have hZ_tn : Z.traceNorm = (tensorId (Bool × C) Φ σ).traceNorm :=
+    have hZ_tn : Z.kyFanTraceNorm = (tensorId (Bool × C) Φ σ).kyFanTraceNorm :=
       Matrix.traceNorm_submatrix_equiv e_out.symm e_out.symm _
     have hZ_ft : Z.submatrix (false, ·) (true, ·) =
-        ((1 / (2 * X.traceNorm) : ℝ) : ℂ) • tensorId C Φ X := by
+        ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) • tensorId C Φ X := by
       ext ⟨c₁, b₁⟩ ⟨c₂, b₂⟩
       have hblk : (Matrix.of fun a₁ a₂ : A ↦ σ ((false, c₁), a₁) ((true, c₂), a₂)) =
-          ((1 / (2 * X.traceNorm) : ℝ) : ℂ) •
+          ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) •
             (Matrix.of fun a₁ a₂ : A ↦ X (c₁, a₁) (c₂, a₂)) := by
         ext a₁ a₂
         simpa [σ, e_in, Matrix.submatrix_apply] using
@@ -429,12 +429,12 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_mul {C A B : Type*}
       simp only [Z, e_out, Matrix.submatrix_apply, Equiv.prodAssoc_symm_apply, tensorId_apply,
         hblk, map_smul, Matrix.smul_apply]
     have hZ_tf : Z.submatrix (true, ·) (false, ·) =
-        ((1 / (2 * X.traceNorm) : ℝ) : ℂ) • (tensorId C Φ X)ᴴ := by
+        ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) • (tensorId C Φ X)ᴴ := by
       have hX_star : tensorId C Φ Xᴴ = (tensorId C Φ X)ᴴ := (hΦ_hp.tensorId C).map_conjTranspose X
       rw [← hX_star]
       ext ⟨c₁, b₁⟩ ⟨c₂, b₂⟩
       have hblk : (Matrix.of fun a₁ a₂ : A ↦ σ ((true, c₁), a₁) ((false, c₂), a₂)) =
-          ((1 / (2 * X.traceNorm) : ℝ) : ℂ) •
+          ((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ) •
             (Matrix.of fun a₁ a₂ : A ↦ Xᴴ (c₁, a₁) (c₂, a₂)) := by
         ext a₁ a₂
         simpa [σ, e_in, Matrix.submatrix_apply] using
@@ -442,14 +442,14 @@ private lemma traceNorm_tensorId_le_of_choi_decomp_mul {C A B : Type*}
       simp only [Z, e_out, Matrix.submatrix_apply, Equiv.prodAssoc_symm_apply, tensorId_apply,
         hblk, map_smul, Matrix.smul_apply]
     have hoff := traceNorm_offDiag_blocks_le Z
-    rw [hZ_ft, hZ_tf, hZ_tn, Matrix.traceNorm_smul, Matrix.traceNorm_smul,
-      Matrix.traceNorm_conjTranspose] at hoff
-    have hnorm : ‖((1 / (2 * X.traceNorm) : ℝ) : ℂ)‖ = 1 / (2 * X.traceNorm) := by
+    rw [hZ_ft, hZ_tf, hZ_tn, Matrix.kyFanTraceNorm_smul, Matrix.kyFanTraceNorm_smul,
+      Matrix.kyFanTraceNorm_conjTranspose] at hoff
+    have hnorm : ‖((1 / (2 * X.kyFanTraceNorm) : ℝ) : ℂ)‖ = 1 / (2 * X.kyFanTraceNorm) := by
       rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (div_pos one_pos (by linarith))]
     rw [hnorm] at hoff
-    have hsum_eq : 1 / (2 * X.traceNorm) * (tensorId C Φ X).traceNorm +
-        1 / (2 * X.traceNorm) * (tensorId C Φ X).traceNorm =
-        (X.traceNorm)⁻¹ * (tensorId C Φ X).traceNorm := by
+    have hsum_eq : 1 / (2 * X.kyFanTraceNorm) * (tensorId C Φ X).kyFanTraceNorm +
+        1 / (2 * X.kyFanTraceNorm) * (tensorId C Φ X).kyFanTraceNorm =
+        (X.kyFanTraceNorm)⁻¹ * (tensorId C Φ X).kyFanTraceNorm := by
       field_simp [hpos.ne']; ring
     rw [hsum_eq] at hoff
     exact ((inv_mul_le_iff₀ hpos).mp (hoff.trans hσ_bound)).trans_eq (mul_comm _ _)
@@ -463,7 +463,7 @@ theorem diamondNorm_le_of_choi_decomp {A B : Type*} [Fintype A] [Fintype B] [Dec
     (hJ : choiMatrix Φ = Mplus - Mminus)
     (hpt : Matrix.partialTraceRight (Mplus + Mminus) = α • (1 : Matrix A A ℂ)) :
     diamondNorm Φ ≤ α := by
-  have hα : 0 ≤ α := (Matrix.traceNorm_nonneg _).trans
+  have hα : 0 ≤ α := (Matrix.kyFanTraceNorm_nonneg _).trans
     (traceNorm_tensorId_le_of_choi_decomp_density hMp hMm hJ hpt
       (Matrix.isDensityMatrix_inv_card_smul_one (m := A × A)))
   rw [diamondNorm_def]
@@ -955,7 +955,7 @@ private lemma hermTraceInner_choiMatrix_le_sSup_isDensityMatrix_of_posDef {A B :
     (hadd : (σ ⊗ₖ (1 : Matrix B B ℂ) + Y).PosSemidef) :
     Matrix.hermTraceInner Y (choiMatrix Φ) ≤
       sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-        ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm} := by
+        ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm} := by
   have hσ_dm : σ.IsDensityMatrix := Matrix.isDensityMatrix_iff.mpr ⟨hσ_pd.posSemidef, hσ_tr⟩
   let R : Matrix A A ℂ := CFC.sqrt σ
   have hR_psd : R.PosSemidef := Matrix.LE.le.posSemidef (CFC.sqrt_nonneg σ)
@@ -1033,14 +1033,14 @@ private lemma hermTraceInner_choiMatrix_le_sSup_isDensityMatrix_of_posDef {A B :
       simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hR_psd.isHermitian.eq j) a₂
     rw [hconj]; ring
   have hbdd_dm : BddAbove {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-      ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm} :=
+      ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm} :=
     ⟨diamondNorm Φ, by rintro r ⟨ρ, hρ, rfl⟩; exact traceNorm_tensorId_le_diamondNorm Φ hρ⟩
   calc Matrix.hermTraceInner Y (choiMatrix Φ)
       = Matrix.hermTraceInner H W := hinner.symm
-    _ ≤ W.traceNorm := IsHermitian.hermTraceInner_le_traceNorm hH_herm hW_herm h1_sub h1_add
-    _ = (tensorId A Φ ρ_pure).traceNorm := by rw [hW_eq]
+    _ ≤ W.kyFanTraceNorm := IsHermitian.hermTraceInner_le_traceNorm hH_herm hW_herm h1_sub h1_add
+    _ = (tensorId A Φ ρ_pure).kyFanTraceNorm := by rw [hW_eq]
     _ ≤ sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-          ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm} :=
+          ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm} :=
         le_csSup hbdd_dm ⟨ρ_pure, hρ_pure_dm, rfl⟩
 
 private lemma diamondSDP_dualObjective_le_sSup_isDensityMatrix {A B : Type*}
@@ -1049,11 +1049,11 @@ private lemma diamondSDP_dualObjective_le_sSup_isDensityMatrix {A B : Type*}
     {y : DiamondSDPL A B → ℝ} (hy : (diamondSDP Φ).IsDualFeasible y) :
     (diamondSDP Φ).dualObjective y ≤
       sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-        ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm} := by
+        ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm} := by
   let S_dm : ℝ := sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-    ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm}
+    ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm}
   have hS_nn : 0 ≤ S_dm :=
-    Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.traceNorm_nonneg _
+    Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.kyFanTraceNorm_nonneg _
   obtain ⟨Y₁, σ, hY₁, _, hσ_tr, hsub, hadd, hdobj⟩ := diamondSDP_dualFeasible_decomp Φ hy
   have hσ_psd : σ.PosSemidef := by
     have h2 : ((2 : ℝ) • (σ ⊗ₖ (1 : Matrix B B ℂ))).PosSemidef := by
@@ -1123,14 +1123,14 @@ private lemma diamondSDP_strong_duality_aux {A B : Type*}
     {Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ} (hΦ : IsHermitianPreserving Φ) :
     diamondNorm Φ = diamondSDPVal Φ ∧
     diamondNorm Φ = sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-      ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm} ∧
+      ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm} ∧
       ∃ Mplus Mminus : Matrix (A × B) (A × B) ℂ,
         Mplus.PosSemidef ∧ Mminus.PosSemidef ∧ choiMatrix Φ = Mplus - Mminus ∧
           Matrix.partialTraceRight (Mplus + Mminus) =
             diamondNorm Φ • (1 : Matrix A A ℂ) := by
   classical
   let S_dm : ℝ := sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-    ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).traceNorm}
+    ρ.IsDensityMatrix ∧ r = (tensorId A Φ ρ).kyFanTraceNorm}
   obtain ⟨α₀, Mplus₀, Mminus₀, _, hMp₀, hMm₀, hJ₀, hpt₀⟩ :=
     hΦ.exists_choi_posSemidef_decomp
   obtain ⟨hX₀, _⟩ := diamondSDP_isPrimalFeasible_blockDiag2 Φ hMp₀ hMm₀ hJ₀ hpt₀
@@ -1204,7 +1204,7 @@ theorem IsHermitianPreserving.diamondNorm_eq_sSup_isDensityMatrix {A B : Type*}
     [Fintype A] [Fintype B]
     {Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ} (hΦ : IsHermitianPreserving Φ) :
     diamondNorm Φ = sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-      ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).traceNorm} := by
+      ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).kyFanTraceNorm} := by
   classical
   by_cases hA : IsEmpty A
   · have h1 : diamondNorm Φ = 0 := by
@@ -1212,7 +1212,7 @@ theorem IsHermitianPreserving.diamondNorm_eq_sSup_isDensityMatrix {A B : Type*}
       rw [diamondNorm_def]
       exact Real.sSup_le (fun r ⟨_, _, hr⟩ ↦ by simp [hr]) le_rfl
     have h2 : sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-        ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).traceNorm} = 0 := by
+        ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).kyFanTraceNorm} = 0 := by
       refine le_antisymm
         (Real.sSup_le (fun r ⟨ρ, hρ, _⟩ ↦ isEmptyElim hρ.nonempty.some.1) le_rfl)
         (Real.sSup_nonneg fun r ⟨ρ, hρ, _⟩ ↦ isEmptyElim hρ.nonempty.some.1)
@@ -1224,10 +1224,10 @@ theorem IsHermitianPreserving.diamondNorm_eq_sSup_isDensityMatrix {A B : Type*}
         rw [diamondNorm_def]
         exact Real.sSup_le (fun r ⟨_, _, hr⟩ ↦ by simp [hr]) le_rfl
       have h2 : sSup {r : ℝ | ∃ ρ : Matrix (A × A) (A × A) ℂ,
-          ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).traceNorm} = 0 := by
+          ρ.IsDensityMatrix ∧ r = (PaperLib.QuantumChannel.tensorId A Φ ρ).kyFanTraceNorm} = 0 := by
         refine le_antisymm
           (Real.sSup_le (fun r ⟨_, _, hr⟩ ↦ by simp [hr]) le_rfl)
-          (Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.traceNorm_nonneg _)
+          (Real.sSup_nonneg fun r ⟨_, _, hr⟩ ↦ hr ▸ Matrix.kyFanTraceNorm_nonneg _)
       rw [h1, h2]
     · rw [not_isEmpty_iff] at hB
       exact (diamondSDP_strong_duality_aux hΦ).2.1
@@ -1240,14 +1240,15 @@ theorem IsHermitianPreserving.exists_densityMatrix_diamondNorm_eq {A B : Type*}
     [Fintype A] [Fintype B] [Nonempty A]
     {Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ} (hΦ : IsHermitianPreserving Φ) :
     ∃ ρ : Matrix (A × A) (A × A) ℂ,
-      ρ.IsDensityMatrix ∧ (PaperLib.QuantumChannel.tensorId A Φ ρ).traceNorm = diamondNorm Φ := by
+      ρ.IsDensityMatrix ∧
+        (PaperLib.QuantumChannel.tensorId A Φ ρ).kyFanTraceNorm = diamondNorm Φ := by
   classical
   let D : Set (Matrix (A × A) (A × A) ℂ) := {ρ | ρ.IsDensityMatrix}
   let ρ₀ : Matrix (A × A) (A × A) ℂ := (Fintype.card (A × A) : ℝ)⁻¹ • 1
   have hne : D.Nonempty := ⟨ρ₀, Matrix.isDensityMatrix_inv_card_smul_one⟩
   have hcont : Continuous
       (fun ρ : Matrix (A × A) (A × A) ℂ ↦
-        (PaperLib.QuantumChannel.tensorId A Φ ρ).traceNorm) :=
+        (PaperLib.QuantumChannel.tensorId A Φ ρ).kyFanTraceNorm) :=
     continuous_traceNorm.comp (LinearMap.continuous_of_finiteDimensional
       ((PaperLib.QuantumChannel.tensorId A Φ).restrictScalars ℝ))
   obtain ⟨ρ, hρ, hmax⟩ := isCompact_setOf_isDensityMatrix.exists_isMaxOn hne hcont.continuousOn
@@ -1336,7 +1337,7 @@ theorem IsCPTP.diamondNorm_eq_one {A B : Type*} [Fintype A] [Fintype B] [Nonempt
   have hρ₀ : ρ₀.IsDensityMatrix := Matrix.isDensityMatrix_inv_card_smul_one
   have hout : (PaperLib.QuantumChannel.tensorId A Φ ρ₀).IsDensityMatrix :=
     (hΦ.tensorId A).map_isDensityMatrix hρ₀
-  have htn : (PaperLib.QuantumChannel.tensorId A Φ ρ₀).traceNorm = 1 := by
+  have htn : (PaperLib.QuantumChannel.tensorId A Φ ρ₀).kyFanTraceNorm = 1 := by
     simp [hout.posSemidef.traceNorm_eq_re_trace, hout.trace]
   exact htn ▸ traceNorm_tensorId_le_diamondNorm Φ hρ₀
 
@@ -1351,7 +1352,7 @@ theorem IsHermitianPreserving.traceNorm_tensorId_le_diamondNorm {A B : Type*}
     {C : Type*} [Fintype C]
     {Φ : Matrix A A ℂ →ₗ[ℂ] Matrix B B ℂ} (hΦ : IsHermitianPreserving Φ)
     {ρ : Matrix (C × A) (C × A) ℂ} (hρ : ρ.IsDensityMatrix) :
-    (PaperLib.QuantumChannel.tensorId C Φ ρ).traceNorm ≤ diamondNorm Φ := by
+    (PaperLib.QuantumChannel.tensorId C Φ ρ).kyFanTraceNorm ≤ diamondNorm Φ := by
   classical
   obtain ⟨Mplus, Mminus, hMp, hMm, hJ, hpt⟩ := hΦ.exists_diamondSDP_optimal
   exact traceNorm_tensorId_le_of_choi_decomp_density hMp hMm hJ hpt hρ
@@ -1430,7 +1431,7 @@ theorem diamondNorm_transposeMap_fin_two :
     simp [Matrix.trace]; norm_num
   refine le_antisymm hupper ?_
   calc (2 : ℝ) = Matrix.hermTraceInner S (tensorId (Fin 2) (transposeMap (Fin 2)) ρ) := htr_id.symm
-    _ ≤ (tensorId (Fin 2) (transposeMap (Fin 2)) ρ).traceNorm :=
+    _ ≤ (tensorId (Fin 2) (transposeMap (Fin 2)) ρ).kyFanTraceNorm :=
         IsHermitian.hermTraceInner_le_traceNorm hS_herm
           (hout ▸ hS_herm.smul (IsSelfAdjoint.all _))
           (by simpa [Mminus, smul_smul] using hMm.smul (by norm_num : (0 : ℝ) ≤ 2))

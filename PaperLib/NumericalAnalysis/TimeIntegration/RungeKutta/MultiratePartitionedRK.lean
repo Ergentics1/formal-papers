@@ -742,21 +742,27 @@ end NumericalAnalysis.RungeKutta
 namespace ButcherTableau
 section Kraaijevanger
 variable {s : ℕ}
-/-- Algebraic absolute monotonicity of `T` at step ratio `r : ℝ`: `I_s + r A` invertible,
-`(I_s + r A)⁻¹ A ≥ 0`, `bᵀ (I_s + r A)⁻¹ ≥ 0`, and `r bᵀ (I_s + r A)⁻¹ 1 ≤ 1`. -/
+/-- Kraaijevanger algebraic absolute monotonicity of `T` at step ratio `r : ℝ`: `0 ≤ r`,
+`I_s + r A` invertible, `(I_s + r A)⁻¹ A ≥ 0`, `(I_s + r A)⁻¹ 1 ≥ 0`, `bᵀ (I_s + r A)⁻¹ ≥ 0`,
+and `r bᵀ (I_s + r A)⁻¹ 1 ≤ 1`. -/
 def IsAbsolutelyMonotonicAt (T : ButcherTableau s) (r : ℝ) : Prop :=
-  IsUnit (1 + r • T.matrix).det ∧ (∀ i j, 0 ≤ ((1 + r • T.matrix)⁻¹ * T.matrix) i j) ∧
+  0 ≤ r ∧ IsUnit (1 + r • T.matrix).det ∧
+    (∀ i j, 0 ≤ ((1 + r • T.matrix)⁻¹ * T.matrix) i j) ∧
+    (∀ i, 0 ≤ ((1 + r • T.matrix)⁻¹ *ᵥ (1 : Fin s → ℝ)) i) ∧
     (∀ k, 0 ≤ Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹ k) ∧
     r * dotProduct (Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹) 1 ≤ 1
 
 lemma isAbsolutelyMonotonicAt_def (T : ButcherTableau s) (r : ℝ) : T.IsAbsolutelyMonotonicAt r =
-    (IsUnit (1 + r • T.matrix).det ∧ (∀ i j, 0 ≤ ((1 + r • T.matrix)⁻¹ * T.matrix) i j) ∧
+    (0 ≤ r ∧ IsUnit (1 + r • T.matrix).det ∧
+      (∀ i j, 0 ≤ ((1 + r • T.matrix)⁻¹ * T.matrix) i j) ∧
+      (∀ i, 0 ≤ ((1 + r • T.matrix)⁻¹ *ᵥ (1 : Fin s → ℝ)) i) ∧
       (∀ k, 0 ≤ Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹ k) ∧
       r * dotProduct (Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹) 1 ≤ 1) := rfl
 
 @[simp, grind =] lemma isAbsolutelyMonotonicAt_iff {T : ButcherTableau s} {r : ℝ} :
-    T.IsAbsolutelyMonotonicAt r ↔ IsUnit (1 + r • T.matrix).det ∧
+    T.IsAbsolutelyMonotonicAt r ↔ 0 ≤ r ∧ IsUnit (1 + r • T.matrix).det ∧
       (∀ i j, 0 ≤ ((1 + r • T.matrix)⁻¹ * T.matrix) i j) ∧
+      (∀ i, 0 ≤ ((1 + r • T.matrix)⁻¹ *ᵥ (1 : Fin s → ℝ)) i) ∧
       (∀ k, 0 ≤ Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹ k) ∧
       r * dotProduct (Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹) 1 ≤ 1 := Iff.rfl
 
@@ -928,14 +934,14 @@ theorem kraaijevanger_positive_weights_necessary {T : ButcherTableau s} (hT : T.
      ⟨lt_min (by linarith) (by linarith), (min_le_right _ _).trans_lt (by linarith)⟩⟩
   have hA : ∀ i j, 0 ≤ T.matrix i j := fun i j ↦ by
     by_contra hlt; obtain ⟨r₁, hr₁, hneg⟩ := kraaijevanger_neg_matrix_refutes hT (lt_of_not_ge hlt)
-    exact (hneg _ (hmid hr₁).2).2 (hAM _ (hmid hr₁).1).2.1
+    exact (hneg _ (hmid hr₁).2).2 (hAM _ (hmid hr₁).1).2.2.1
   have hb : ∀ i, 0 ≤ T.weights i := fun i ↦ by
     let r : ℝ := r_star / 2
     rw [show T.weights = Matrix.vecMul (Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹)
         (1 + r • T.matrix) by
-      rw [Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ (hAM r hr_half).1, Matrix.vecMul_one],
+      rw [Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ (hAM r hr_half).2.1, Matrix.vecMul_one],
       Matrix.vecMul, dotProduct]
-    refine Finset.sum_nonneg fun j _ ↦ mul_nonneg ((hAM r hr_half).2.2.1 j) ?_
+    refine Finset.sum_nonneg fun j _ ↦ mul_nonneg ((hAM r hr_half).2.2.2.2.1 j) ?_
     change 0 ≤ (1 + r • T.matrix) j i
     rw [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
     have hr0 : 0 ≤ r := hr_half.1.le; have hAji : 0 ≤ T.matrix j i := hA j i
@@ -945,7 +951,7 @@ theorem kraaijevanger_positive_weights_necessary {T : ButcherTableau s} (hT : T.
   · by_contra hle
     obtain ⟨k', _, _, r₀, hr₀, hneg⟩ := kraaijevanger_active_zero_weight_refutes hT hA hb hm
       (le_antisymm (not_lt.mp hle) (hb k)) hact
-    linarith [(hAM _ (hmid hr₀).1).2.2.1 k', hneg _ (hmid hr₀).2]
+    linarith [(hAM _ (hmid hr₀).1).2.2.2.2.1 k', hneg _ (hmid hr₀).2]
 
 /-- **Non-Autonomous `[0, 1]`-Preservation Obstruction for Active Zero Weights**: if an explicit
 tableau has `A ≥ 0`, `b ≥ 0`, pairwise distinct abscissae, and an active zero-weight stage, then

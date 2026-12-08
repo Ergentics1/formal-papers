@@ -43,7 +43,8 @@ universe-independent Ege–Karaca digital fibrations (`HasDigitalHLP`, `IsDigita
   `DigitalContractible.connected`, `DigitalContractible.digitalNullhomotopic_of_domain`,
   `DigitalContractible.digitalNullhomotopic_of_codomain`,
   `SimpleGraph.Digital.DigitalHomotopyEquiv`, `DigitalHomotopyEquiv.digitalContractible_iff`,
-  `SimpleGraph.Digital.DigitalFiberHomotopyEquiv`.
+  `SimpleGraph.Digital.DigitalFiberHomotopyIn`, `SimpleGraph.Digital.DigitalFiberHomotopic`,
+  `SimpleGraph.Digital.DigitalFiberHomotopyEquiv`, `DigitalFiberHomotopyEquiv.fiberEquiv`.
 - **Digital homotopy lifting & fibrations**: `SimpleGraph.Digital.HasDigitalHLP`,
   `SimpleGraph.Digital.IsDigitalFibration`, `IsDigitalFibration.hasDigitalHLP`,
   `isDigitalFibration_id`, `DigitalIso.isDigitalFibration`, `isDigitalFibration_fst`,
@@ -55,6 +56,7 @@ universe-independent Ege–Karaca digital fibrations (`HasDigitalHLP`, `IsDigita
 namespace SimpleGraph.Digital
 
 open PaperLib.SimpleGraph.Digital
+open PaperLib.GrundyDomination (strongProd_adj)
 
 /-! ### 1. Digital Interval Endpoints and Base-Slice Inclusion -/
 
@@ -241,53 +243,86 @@ theorem digitalHomotopic_comm {h k : A → B} :
     DigitalHomotopic κ μ h k ↔ DigitalHomotopic κ μ k h :=
   ⟨DigitalHomotopic.symm, DigitalHomotopic.symm⟩
 
+private def concatDigitalHomotopy {A B : Type*} {z₁ z₂ : ℕ}
+    (K₁ : A × Set.Icc (0 : ℤ) (z₁ : ℤ) → B) (K₂ : A × Set.Icc (0 : ℤ) (z₂ : ℤ) → B)
+    (p : A × Set.Icc (0 : ℤ) ((z₁ + z₂ : ℕ) : ℤ)) : B :=
+  if ht : p.2.1 ≤ (z₁ : ℤ) then K₁ (p.1, ⟨p.2.1, ⟨p.2.2.1, ht⟩⟩)
+  else K₂ (p.1, ⟨p.2.1 - (z₁ : ℤ),
+    ⟨by omega, by have := p.2.2.2; push_cast at this; omega⟩⟩)
+
+private lemma concatDigitalHomotopy_of_ge {A B : Type*} {z₁ z₂ : ℕ}
+    {K₁ : A × Set.Icc (0 : ℤ) (z₁ : ℤ) → B} {K₂ : A × Set.Icc (0 : ℤ) (z₂ : ℤ) → B}
+    (hmatch : ∀ a, K₁ (a, digitalIntervalEnd z₁) = K₂ (a, digitalIntervalZero z₂))
+    (a : A) (t : Set.Icc (0 : ℤ) ((z₁ + z₂ : ℕ) : ℤ)) (ht : (z₁ : ℤ) ≤ t.1) :
+    concatDigitalHomotopy K₁ K₂ (a, t) = K₂ (a, ⟨t.1 - (z₁ : ℤ),
+      ⟨by omega, by have := t.2.2; push_cast at this; omega⟩⟩) := by
+  by_cases hle : t.1 ≤ (z₁ : ℤ)
+  · have heq : t.1 = (z₁ : ℤ) := le_antisymm hle ht
+    simp only [concatDigitalHomotopy, hle, ↓reduceDIte]
+    have ht₁ : (⟨t.1, ⟨t.2.1, hle⟩⟩ : Set.Icc (0 : ℤ) (z₁ : ℤ)) = digitalIntervalEnd z₁ :=
+      Subtype.ext heq
+    have ht₂ : (⟨t.1 - (z₁ : ℤ),
+        ⟨by omega, by have := t.2.2; push_cast at this; omega⟩⟩ :
+          Set.Icc (0 : ℤ) (z₂ : ℤ)) = digitalIntervalZero z₂ := Subtype.ext (by simp [heq])
+    rw [ht₁, ht₂, hmatch]
+  · simp only [concatDigitalHomotopy, hle, ↓reduceDIte]
+
+private lemma digitalContinuous_concatDigitalHomotopy {A B : Type*} {κ : SimpleGraph A}
+    {μ : SimpleGraph B} {z₁ z₂ : ℕ}
+    {K₁ : A × Set.Icc (0 : ℤ) (z₁ : ℤ) → B} {K₂ : A × Set.Icc (0 : ℤ) (z₂ : ℤ) → B}
+    (hK₁ : DigitalContinuous (κ ⊠ digitalIntervalGraph 0 (z₁ : ℤ)) μ K₁)
+    (hK₂ : DigitalContinuous (κ ⊠ digitalIntervalGraph 0 (z₂ : ℤ)) μ K₂)
+    (hmatch : ∀ a, K₁ (a, digitalIntervalEnd z₁) = K₂ (a, digitalIntervalZero z₂)) :
+    DigitalContinuous (κ ⊠ digitalIntervalGraph 0 ((z₁ + z₂ : ℕ) : ℤ)) μ
+      (concatDigitalHomotopy K₁ K₂) := by
+  intro p q hpq
+  obtain ⟨ha, ht⟩ := strongProd_adjOrEq_iff.mp (Or.inl hpq)
+  rw [digitalIntervalGraph_adjOrEq_iff] at ht
+  have ht' : -1 ≤ p.2.1 - q.2.1 ∧ p.2.1 - q.2.1 ≤ 1 := abs_le.mp ht
+  have hcases : (p.2.1 ≤ (z₁ : ℤ) ∧ q.2.1 ≤ (z₁ : ℤ)) ∨
+      ((z₁ : ℤ) ≤ p.2.1 ∧ (z₁ : ℤ) ≤ q.2.1) := by omega
+  rcases hcases with ⟨hp, hq⟩ | ⟨hp, hq⟩
+  · simp only [concatDigitalHomotopy, hp, hq, ↓reduceDIte]
+    refine (adjOrEq_iff.mp (hK₁.map_adjOrEq (strongProd_adjOrEq_iff.mpr ⟨ha, ?_⟩))).symm
+    rwa [digitalIntervalGraph_adjOrEq_iff]
+  · rw [concatDigitalHomotopy_of_ge hmatch p.1 p.2 hp,
+        concatDigitalHomotopy_of_ge hmatch q.1 q.2 hq]
+    refine (adjOrEq_iff.mp (hK₂.map_adjOrEq (strongProd_adjOrEq_iff.mpr ⟨ha, ?_⟩))).symm
+    rw [digitalIntervalGraph_adjOrEq_iff]
+    change |(p.2.1 - (z₁ : ℤ)) - (q.2.1 - (z₁ : ℤ))| ≤ 1
+    rwa [sub_sub_sub_cancel_right]
+
+private lemma concatDigitalHomotopy_zero {A B : Type*} {z₁ z₂ : ℕ}
+    (K₁ : A × Set.Icc (0 : ℤ) (z₁ : ℤ) → B) (K₂ : A × Set.Icc (0 : ℤ) (z₂ : ℤ) → B) (a : A) :
+    concatDigitalHomotopy K₁ K₂ (a, digitalIntervalZero (z₁ + z₂)) =
+      K₁ (a, digitalIntervalZero z₁) := by
+  have h0 : (digitalIntervalZero (z₁ + z₂) : ℤ) ≤ (z₁ : ℤ) := Nat.cast_nonneg z₁
+  simp only [concatDigitalHomotopy, h0, ↓reduceDIte]; rfl
+
+private lemma concatDigitalHomotopy_end {A B : Type*} {z₁ z₂ : ℕ}
+    {K₁ : A × Set.Icc (0 : ℤ) (z₁ : ℤ) → B} {K₂ : A × Set.Icc (0 : ℤ) (z₂ : ℤ) → B}
+    (hmatch : ∀ a, K₁ (a, digitalIntervalEnd z₁) = K₂ (a, digitalIntervalZero z₂)) (a : A) :
+    concatDigitalHomotopy K₁ K₂ (a, digitalIntervalEnd (z₁ + z₂)) =
+      K₂ (a, digitalIntervalEnd z₂) := by
+  have hz : (z₁ : ℤ) ≤ (digitalIntervalEnd (z₁ + z₂) : ℤ) := by
+    simp only [coe_digitalIntervalEnd, Nat.cast_add, le_add_iff_nonneg_right, Nat.cast_nonneg]
+  rw [concatDigitalHomotopy_of_ge hmatch a (digitalIntervalEnd (z₁ + z₂)) hz]
+  have hend : (⟨(digitalIntervalEnd (z₁ + z₂) : ℤ) - (z₁ : ℤ),
+      ⟨by omega, by have := (digitalIntervalEnd (z₁ + z₂)).2.2; push_cast at this; omega⟩⟩ :
+        Set.Icc (0 : ℤ) (z₂ : ℤ)) = digitalIntervalEnd z₂ := Subtype.ext (by simp)
+  rw [hend]
+
 /-- Interval concatenation of a `z₁`-step digital homotopy from `f` to `g` and a `z₂`-step digital
 homotopy from `g` to `h` into a `(z₁ + z₂)`-step digital homotopy from `f` to `h`. -/
 theorem DigitalHomotopyIn.trans {f g h : A → B} {z₁ z₂ : ℕ}
     (H₁ : DigitalHomotopyIn κ μ f g z₁) (H₂ : DigitalHomotopyIn κ μ g h z₂) :
     DigitalHomotopyIn κ μ f h (z₁ + z₂) := by
   rcases H₁ with ⟨K₁, hK₁, hK₁0, hK₁z⟩; rcases H₂ with ⟨K₂, hK₂, hK₂0, hK₂z⟩
-  let K : A × Set.Icc (0 : ℤ) ((z₁ + z₂ : ℕ) : ℤ) → B := fun p ↦
-    if ht : p.2.1 ≤ (z₁ : ℤ) then K₁ (p.1, ⟨p.2.1, ⟨p.2.2.1, ht⟩⟩)
-    else K₂ (p.1, ⟨p.2.1 - (z₁ : ℤ),
-      ⟨by omega, by have := p.2.2.2; push_cast at this; omega⟩⟩)
-  have hK_ge (a : A) (t : Set.Icc (0 : ℤ) ((z₁ + z₂ : ℕ) : ℤ)) (ht : (z₁ : ℤ) ≤ t.1) :
-      K (a, t) = K₂ (a, ⟨t.1 - (z₁ : ℤ),
-        ⟨by omega, by have := t.2.2; push_cast at this; omega⟩⟩) := by
-    by_cases hle : t.1 ≤ (z₁ : ℤ)
-    · have heq : t.1 = (z₁ : ℤ) := le_antisymm hle ht
-      simp only [K, hle, ↓reduceDIte]
-      have ht₁ : (⟨t.1, ⟨t.2.1, hle⟩⟩ : Set.Icc (0 : ℤ) (z₁ : ℤ)) = digitalIntervalEnd z₁ :=
-        Subtype.ext heq
-      have ht₂ : (⟨t.1 - (z₁ : ℤ),
-          ⟨by omega, by have := t.2.2; push_cast at this; omega⟩⟩ :
-            Set.Icc (0 : ℤ) (z₂ : ℤ)) = digitalIntervalZero z₂ := Subtype.ext (by simp [heq])
-      rw [ht₁, ht₂, hK₁z, hK₂0]
-    · simp only [K, hle, ↓reduceDIte]
-  refine ⟨K, fun p q hpq ↦ ?_, fun a ↦ ?_, fun a ↦ ?_⟩
-  · obtain ⟨ha, ht⟩ := strongProd_adjOrEq_iff.mp (Or.inl hpq)
-    rw [digitalIntervalGraph_adjOrEq_iff] at ht
-    have ht' : -1 ≤ p.2.1 - q.2.1 ∧ p.2.1 - q.2.1 ≤ 1 := abs_le.mp ht
-    have hcases : (p.2.1 ≤ (z₁ : ℤ) ∧ q.2.1 ≤ (z₁ : ℤ)) ∨
-        ((z₁ : ℤ) ≤ p.2.1 ∧ (z₁ : ℤ) ≤ q.2.1) := by omega
-    rcases hcases with ⟨hp, hq⟩ | ⟨hp, hq⟩
-    · simp only [K, hp, hq, ↓reduceDIte]
-      refine (adjOrEq_iff.mp (hK₁.map_adjOrEq (strongProd_adjOrEq_iff.mpr ⟨ha, ?_⟩))).symm
-      rwa [digitalIntervalGraph_adjOrEq_iff]
-    · rw [hK_ge p.1 p.2 hp, hK_ge q.1 q.2 hq]
-      refine (adjOrEq_iff.mp (hK₂.map_adjOrEq (strongProd_adjOrEq_iff.mpr ⟨ha, ?_⟩))).symm
-      rw [digitalIntervalGraph_adjOrEq_iff]
-      change |(p.2.1 - (z₁ : ℤ)) - (q.2.1 - (z₁ : ℤ))| ≤ 1
-      rwa [sub_sub_sub_cancel_right]
-  · have h0 : (digitalIntervalZero (z₁ + z₂) : ℤ) ≤ (z₁ : ℤ) := Nat.cast_nonneg z₁
-    simp only [K, h0, ↓reduceDIte]; exact hK₁0 a
-  · have hz : (z₁ : ℤ) ≤ (digitalIntervalEnd (z₁ + z₂) : ℤ) := by
-      simp only [coe_digitalIntervalEnd, Nat.cast_add, le_add_iff_nonneg_right, Nat.cast_nonneg]
-    rw [hK_ge a (digitalIntervalEnd (z₁ + z₂)) hz]
-    have hend : (⟨(digitalIntervalEnd (z₁ + z₂) : ℤ) - (z₁ : ℤ),
-        ⟨by omega, by have := (digitalIntervalEnd (z₁ + z₂)).2.2; push_cast at this; omega⟩⟩ :
-          Set.Icc (0 : ℤ) (z₂ : ℤ)) = digitalIntervalEnd z₂ := Subtype.ext (by simp)
-    rw [hend, hK₂z]
+  have hmatch : ∀ a, K₁ (a, digitalIntervalEnd z₁) = K₂ (a, digitalIntervalZero z₂) := fun a ↦
+    (hK₁z a).trans (hK₂0 a).symm
+  exact ⟨concatDigitalHomotopy K₁ K₂, digitalContinuous_concatDigitalHomotopy hK₁ hK₂ hmatch,
+    fun a ↦ (concatDigitalHomotopy_zero K₁ K₂ a).trans (hK₁0 a),
+    fun a ↦ (concatDigitalHomotopy_end hmatch a).trans (hK₂z a)⟩
 
 /-- Transitivity of `DigitalHomotopic`. -/
 theorem DigitalHomotopic.trans {f g h : A → B}
@@ -725,6 +760,230 @@ theorem DigitalHomotopyEquiv.digitalContractible_iff {A B : Type*} {κ : SimpleG
   ⟨digitalContractible_of_digitalHomotopyEquiv e,
     digitalContractible_of_digitalHomotopyEquiv e.symm⟩
 
+/-- Digital fiber homotopy in `z` steps from `f` to `g` over projections `h : A → C` and
+`k : B → C`: existence of a digitally continuous map `K : A × [0, z]_ℤ → B` with initial slice
+`f`, terminal slice `g`, and `k (K (a, t)) = h a` for all `a` and `t`. -/
+def DigitalFiberHomotopyIn {A B C : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B)
+    (h : A → C) (k : B → C) (f g : A → B) (z : ℕ) : Prop :=
+  ∃ K : A × Set.Icc (0 : ℤ) (z : ℤ) → B,
+    DigitalContinuous (κ₁ ⊠ digitalIntervalGraph 0 (z : ℤ)) κ₂ K ∧
+      (∀ a, K (a, digitalIntervalZero z) = f a) ∧
+      (∀ a, K (a, digitalIntervalEnd z) = g a) ∧
+      (∀ a t, k (K (a, t)) = h a)
+
+/-- Definitional unfolding of `SimpleGraph.Digital.DigitalFiberHomotopyIn`. -/
+theorem digitalFiberHomotopyIn_def {A B C : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B)
+    (h : A → C) (k : B → C) (f g : A → B) (z : ℕ) :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k f g z =
+      (∃ K : A × Set.Icc (0 : ℤ) (z : ℤ) → B,
+        DigitalContinuous (κ₁ ⊠ digitalIntervalGraph 0 (z : ℤ)) κ₂ K ∧
+          (∀ a, K (a, digitalIntervalZero z) = f a) ∧
+          (∀ a, K (a, digitalIntervalEnd z) = g a) ∧
+          (∀ a t, k (K (a, t)) = h a)) := rfl
+
+@[simp, grind =] theorem digitalFiberHomotopyIn_iff {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B} {z : ℕ} :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k f g z ↔
+      ∃ K : A × Set.Icc (0 : ℤ) (z : ℤ) → B,
+        DigitalContinuous (κ₁ ⊠ digitalIntervalGraph 0 (z : ℤ)) κ₂ K ∧
+          (∀ a, K (a, digitalIntervalZero z) = f a) ∧
+          (∀ a, K (a, digitalIntervalEnd z) = g a) ∧
+          (∀ a t, k (K (a, t)) = h a) := Iff.rfl
+
+/-- Two fiberwise maps `f, g : A → B` over `h : A → C` and `k : B → C` are digitally fiber
+homotopic if there exists a `z`-step digital fiber homotopy from `f` to `g` for some `z : ℕ`. -/
+def DigitalFiberHomotopic {A B C : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B)
+    (h : A → C) (k : B → C) (f g : A → B) : Prop :=
+  ∃ z : ℕ, DigitalFiberHomotopyIn κ₁ κ₂ h k f g z
+
+/-- Definitional unfolding of `SimpleGraph.Digital.DigitalFiberHomotopic`. -/
+theorem digitalFiberHomotopic_def {A B C : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B)
+    (h : A → C) (k : B → C) (f g : A → B) :
+    DigitalFiberHomotopic κ₁ κ₂ h k f g =
+      (∃ z : ℕ, DigitalFiberHomotopyIn κ₁ κ₂ h k f g z) := rfl
+
+@[simp, grind =] theorem digitalFiberHomotopic_iff {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B} :
+    DigitalFiberHomotopic κ₁ κ₂ h k f g ↔
+      ∃ z : ℕ, DigitalFiberHomotopyIn κ₁ κ₂ h k f g z := Iff.rfl
+
+/-- Forgetting the fiber condition turns a `z`-step digital fiber homotopy into a `z`-step
+`DigitalHomotopyIn`. -/
+theorem DigitalFiberHomotopyIn.toDigitalHomotopyIn {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B} {z : ℕ}
+    (H : DigitalFiberHomotopyIn κ₁ κ₂ h k f g z) : DigitalHomotopyIn κ₁ κ₂ f g z :=
+  let ⟨K, hK, h0, hz, _⟩ := H; ⟨K, hK, h0, hz⟩
+
+/-- Forgetting the fiber condition turns `DigitalFiberHomotopic` into `DigitalHomotopic`. -/
+theorem DigitalFiberHomotopic.toDigitalHomotopic {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) : DigitalHomotopic κ₁ κ₂ f g :=
+  let ⟨z, Hz⟩ := H; ⟨z, Hz.toDigitalHomotopyIn⟩
+
+/-- The initial map of a digital fiber homotopy is digitally continuous. -/
+theorem DigitalFiberHomotopic.digitalContinuous_left {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) : DigitalContinuous κ₁ κ₂ f :=
+  H.toDigitalHomotopic.digitalContinuous_left
+
+/-- The terminal map of a digital fiber homotopy is digitally continuous. -/
+theorem DigitalFiberHomotopic.digitalContinuous_right {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) : DigitalContinuous κ₁ κ₂ g :=
+  H.toDigitalHomotopic.digitalContinuous_right
+
+/-- The initial map of a digital fiber homotopy over `h` and `k` satisfies `k ∘ f = h`. -/
+theorem DigitalFiberHomotopic.comp_left_eq {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) : k ∘ f = h := by
+  rcases H with ⟨z, K, _, h0, _, hfib⟩
+  funext a; simpa only [Function.comp_apply, ← h0 a] using hfib a (digitalIntervalZero z)
+
+/-- The terminal map of a digital fiber homotopy over `h` and `k` satisfies `k ∘ g = h`. -/
+theorem DigitalFiberHomotopic.comp_right_eq {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) : k ∘ g = h := by
+  rcases H with ⟨z, K, _, _, hz, hfib⟩
+  funext a; simpa only [Function.comp_apply, ← hz a] using hfib a (digitalIntervalEnd z)
+
+/-- Stationary step padding for `DigitalFiberHomotopyIn`. -/
+theorem DigitalFiberHomotopyIn.mono_steps {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B} {z₁ z₂ : ℕ}
+    (H : DigitalFiberHomotopyIn κ₁ κ₂ h k f g z₁) (hz : z₁ ≤ z₂) :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k f g z₂ := by
+  rcases H with ⟨K, hK, h0, h1, hfib⟩
+  refine ⟨fun p ↦ K (p.1, clampDigitalInterval z₁ z₂ p.2),
+    hK.comp ((digitalContinuous_id κ₁).prodMap (digitalContinuous_clampDigitalInterval z₁ z₂)),
+    fun a ↦ ?_, fun a ↦ ?_, fun a t ↦ hfib a (clampDigitalInterval z₁ z₂ t)⟩
+  · have heq : clampDigitalInterval z₁ z₂ (digitalIntervalZero z₂) = digitalIntervalZero z₁ :=
+      Subtype.ext (min_eq_left (Nat.cast_nonneg z₁))
+    dsimp only; rw [heq, h0]
+  · have heq : clampDigitalInterval z₁ z₂ (digitalIntervalEnd z₂) = digitalIntervalEnd z₁ :=
+      Subtype.ext (min_eq_right (Nat.cast_le.mpr hz))
+    dsimp only; rw [heq, h1]
+
+/-- Equal digitally continuous fiberwise maps are digitally fiber homotopic in `0` steps. -/
+theorem DigitalFiberHomotopyIn.zero_of_eq {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (hf : DigitalContinuous κ₁ κ₂ f) (hcomm : k ∘ f = h) (heq : f = g) :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k f g 0 := by
+  subst heq
+  exact ⟨f ∘ Prod.fst, hf.comp (digitalContinuous_fst κ₁ _), fun _ ↦ rfl, fun _ ↦ rfl,
+    fun a _ ↦ congrFun hcomm a⟩
+
+/-- Reflexivity of `DigitalFiberHomotopic` on digitally continuous fiberwise maps. -/
+theorem DigitalFiberHomotopic.refl {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f : A → B} (hf : DigitalContinuous κ₁ κ₂ f) (hcomm : k ∘ f = h) :
+    DigitalFiberHomotopic κ₁ κ₂ h k f f :=
+  ⟨0, DigitalFiberHomotopyIn.zero_of_eq hf hcomm rfl⟩
+
+/-- Equal digitally continuous fiberwise maps are digitally fiber homotopic. -/
+theorem DigitalFiberHomotopic.of_eq {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f g : A → B} (hf : DigitalContinuous κ₁ κ₂ f)
+    (hcomm : k ∘ f = h) (heq : f = g) : DigitalFiberHomotopic κ₁ κ₂ h k f g :=
+  ⟨0, DigitalFiberHomotopyIn.zero_of_eq hf hcomm heq⟩
+
+/-- Time reversal turns a `z`-step digital fiber homotopy from `f` to `g` into one from `g` to
+`f`. -/
+theorem DigitalFiberHomotopyIn.symm {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f g : A → B} {z : ℕ}
+    (H : DigitalFiberHomotopyIn κ₁ κ₂ h k f g z) :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k g f z := by
+  rcases H with ⟨K, hK, h0, hz, hfib⟩
+  refine ⟨fun p ↦ K (p.1, revDigitalInterval z p.2),
+    hK.comp ((digitalContinuous_id κ₁).prodMap (digitalContinuous_revDigitalInterval z)),
+    fun a ↦ ?_, fun a ↦ ?_, fun a t ↦ hfib a (revDigitalInterval z t)⟩
+  · have heq : revDigitalInterval z (digitalIntervalZero z) = digitalIntervalEnd z :=
+      Subtype.ext (sub_zero (z : ℤ))
+    dsimp only; rw [heq, hz]
+  · have heq : revDigitalInterval z (digitalIntervalEnd z) = digitalIntervalZero z :=
+      Subtype.ext (sub_self (z : ℤ))
+    dsimp only; rw [heq, h0]
+
+/-- Symmetry of `DigitalFiberHomotopic`. -/
+theorem DigitalFiberHomotopic.symm {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f g : A → B} (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) :
+    DigitalFiberHomotopic κ₁ κ₂ h k g f :=
+  let ⟨z, Hz⟩ := H; ⟨z, Hz.symm⟩
+
+/-- Symmetry equivalence for `DigitalFiberHomotopic`. -/
+theorem digitalFiberHomotopic_comm {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f g : A → B} :
+    DigitalFiberHomotopic κ₁ κ₂ h k f g ↔ DigitalFiberHomotopic κ₁ κ₂ h k g f :=
+  ⟨DigitalFiberHomotopic.symm, DigitalFiberHomotopic.symm⟩
+
+/-- Interval concatenation for `DigitalFiberHomotopyIn`. -/
+theorem DigitalFiberHomotopyIn.trans {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f₁ f₂ f₃ : A → B} {z₁ z₂ : ℕ}
+    (H₁ : DigitalFiberHomotopyIn κ₁ κ₂ h k f₁ f₂ z₁)
+    (H₂ : DigitalFiberHomotopyIn κ₁ κ₂ h k f₂ f₃ z₂) :
+    DigitalFiberHomotopyIn κ₁ κ₂ h k f₁ f₃ (z₁ + z₂) := by
+  rcases H₁ with ⟨K₁, hK₁, hK₁0, hK₁z, hK₁f⟩
+  rcases H₂ with ⟨K₂, hK₂, hK₂0, hK₂z, hK₂f⟩
+  have hmatch : ∀ a, K₁ (a, digitalIntervalEnd z₁) = K₂ (a, digitalIntervalZero z₂) := fun a ↦
+    (hK₁z a).trans (hK₂0 a).symm
+  refine ⟨concatDigitalHomotopy K₁ K₂, digitalContinuous_concatDigitalHomotopy hK₁ hK₂ hmatch,
+    fun a ↦ (concatDigitalHomotopy_zero K₁ K₂ a).trans (hK₁0 a),
+    fun a ↦ (concatDigitalHomotopy_end hmatch a).trans (hK₂z a), fun a t ↦ ?_⟩
+  dsimp only [concatDigitalHomotopy]
+  split_ifs
+  · exact hK₁f a _
+  · exact hK₂f a _
+
+/-- Transitivity of `DigitalFiberHomotopic`. -/
+theorem DigitalFiberHomotopic.trans {A B C : Type*} {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B}
+    {h : A → C} {k : B → C} {f₁ f₂ f₃ : A → B}
+    (H₁ : DigitalFiberHomotopic κ₁ κ₂ h k f₁ f₂)
+    (H₂ : DigitalFiberHomotopic κ₁ κ₂ h k f₂ f₃) :
+    DigitalFiberHomotopic κ₁ κ₂ h k f₁ f₃ :=
+  let ⟨z₁, Hz₁⟩ := H₁; let ⟨z₂, Hz₂⟩ := H₂; ⟨z₁ + z₂, Hz₁.trans Hz₂⟩
+
+/-- Left whiskering of `DigitalFiberHomotopic` by a digitally continuous fiberwise map `α`. -/
+theorem DigitalFiberHomotopic.comp_left {A B D C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {κ₃ : SimpleGraph D} {h : A → C} {k : B → C} {l : D → C}
+    {α : B → D} {f g : A → B} (hα : DigitalContinuous κ₂ κ₃ α) (hαc : l ∘ α = k)
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) :
+    DigitalFiberHomotopic κ₁ κ₃ h l (α ∘ f) (α ∘ g) :=
+  let ⟨z, K, hK, h0, hz, hfib⟩ := H
+  ⟨z, α ∘ K, hα.comp hK, fun a ↦ congrArg α (h0 a), fun a ↦ congrArg α (hz a),
+    fun a t ↦ (congrFun hαc (K (a, t))).trans (hfib a t)⟩
+
+/-- Right whiskering of `DigitalFiberHomotopic` by a digitally continuous fiberwise map `β`. -/
+theorem DigitalFiberHomotopic.comp_right {A B D C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {κ₃ : SimpleGraph D} {h : A → C} {k : B → C} {l : D → C}
+    {f g : A → B} {β : D → A} (H : DigitalFiberHomotopic κ₁ κ₂ h k f g)
+    (hβ : DigitalContinuous κ₃ κ₁ β) (hβc : h ∘ β = l) :
+    DigitalFiberHomotopic κ₃ κ₂ l k (f ∘ β) (g ∘ β) :=
+  let ⟨z, K, hK, h0, hz, hfib⟩ := H
+  ⟨z, K ∘ Prod.map β id, hK.comp (hβ.prodMap (digitalContinuous_id _)),
+    fun d ↦ h0 (β d), fun d ↦ hz (β d),
+    fun d t ↦ (hfib (β d) t).trans (congrFun hβc d)⟩
+
+/-- Horizontal composition of digital fiber homotopies over `C`. -/
+theorem DigitalFiberHomotopic.comp {A B D C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {κ₃ : SimpleGraph D} {h : A → C} {k : B → C} {l : D → C}
+    {α₁ α₂ : B → D} {f₁ f₂ : A → B}
+    (Hα : DigitalFiberHomotopic κ₂ κ₃ k l α₁ α₂)
+    (Hf : DigitalFiberHomotopic κ₁ κ₂ h k f₁ f₂) :
+    DigitalFiberHomotopic κ₁ κ₃ h l (α₁ ∘ f₁) (α₂ ∘ f₂) :=
+  (DigitalFiberHomotopic.comp_left Hα.digitalContinuous_left Hα.comp_left_eq Hf).trans
+    (Hα.comp_right Hf.digitalContinuous_right Hf.comp_right_eq)
+
+/-- Restriction of a digital fiber homotopy `DigitalFiberHomotopic κ₁ κ₂ h k f g` to the induced
+fibers `h ⁻¹' {c}` and `k ⁻¹' {c}` over `c : C`. -/
+theorem DigitalFiberHomotopic.restrict_fiber {A B C : Type*} {κ₁ : SimpleGraph A}
+    {κ₂ : SimpleGraph B} {h : A → C} {k : B → C} {f g : A → B}
+    (H : DigitalFiberHomotopic κ₁ κ₂ h k f g) (c : C) :
+    DigitalHomotopic (κ₁.induce (h ⁻¹' {c})) (κ₂.induce (k ⁻¹' {c}))
+      (fun x : h ⁻¹' {c} ↦ ⟨f x.1, (congrFun H.comp_left_eq x.1).trans x.2⟩)
+      (fun x : h ⁻¹' {c} ↦ ⟨g x.1, (congrFun H.comp_right_eq x.1).trans x.2⟩) :=
+  let ⟨z, K, hK, h0, hz, hfib⟩ := H
+  ⟨z,
+    fun p ↦ ⟨K (p.1.1, p.2), (hfib p.1.1 p.2).trans p.1.2⟩,
+    (hK.comp ((digitalContinuous_subtypeVal κ₁ (h ⁻¹' {c})).prodMap
+      (digitalContinuous_id _))).subtypeMk fun p ↦ (hfib p.1.1 p.2).trans p.1.2,
+    fun x ↦ Subtype.ext (h0 x.1), fun x ↦ Subtype.ext (hz x.1)⟩
+
 /-- Bundled digital fiber homotopy equivalence over `(C, μ)` between digitally continuous maps
 `h : (A, κ₁) → (C, μ)` and `k : (B, κ₂) → (C, μ)`. -/
 @[ext] structure DigitalFiberHomotopyEquiv {A B C : Type*}
@@ -746,17 +1005,17 @@ theorem DigitalHomotopyEquiv.digitalContractible_iff {A B : Type*} {κ : SimpleG
   comp_toFun : k ∘ toFun = h
   /-- Strict triangle identity `h ∘ invFun = k`. -/
   comp_invFun : h ∘ invFun = k
-  /-- `invFun ∘ toFun` is digitally $(\kappa_1, \kappa_1)$-homotopic to `id`. -/
-  left_inv : DigitalHomotopic κ₁ κ₁ (invFun ∘ toFun) id
-  /-- `toFun ∘ invFun` is digitally $(\kappa_2, \kappa_2)$-homotopic to `id`. -/
-  right_inv : DigitalHomotopic κ₂ κ₂ (toFun ∘ invFun) id
+  /-- `invFun ∘ toFun` is digitally fiber homotopic to `id` over `h`. -/
+  left_inv : DigitalFiberHomotopic κ₁ κ₁ h h (invFun ∘ toFun) id
+  /-- `toFun ∘ invFun` is digitally fiber homotopic to `id` over `k`. -/
+  right_inv : DigitalFiberHomotopic κ₂ κ₂ k k (toFun ∘ invFun) id
 
 /-- Underlying `DigitalHomotopyEquiv κ₁ κ₂` of a `DigitalFiberHomotopyEquiv`. -/
 @[simps] def DigitalFiberHomotopyEquiv.toDigitalHomotopyEquiv {A B C : Type*}
     {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B} {μ : SimpleGraph C} {h : A → C} {k : B → C}
     (e : DigitalFiberHomotopyEquiv κ₁ κ₂ μ h k) : DigitalHomotopyEquiv κ₁ κ₂ :=
-  ⟨e.toFun, e.invFun, e.digitalContinuous_toFun, e.digitalContinuous_invFun, e.left_inv,
-    e.right_inv⟩
+  ⟨e.toFun, e.invFun, e.digitalContinuous_toFun, e.digitalContinuous_invFun,
+    e.left_inv.toDigitalHomotopic, e.right_inv.toDigitalHomotopic⟩
 
 /-- Identity digital fiber homotopy equivalence on a digitally $(\kappa_1, \mu)$-continuous map
 `h : A → C`. -/
@@ -764,8 +1023,8 @@ theorem DigitalHomotopyEquiv.digitalContractible_iff {A B : Type*} {κ : SimpleG
     {μ : SimpleGraph C} {h : A → C} (hh : DigitalContinuous κ₁ μ h) :
     DigitalFiberHomotopyEquiv κ₁ κ₁ μ h h :=
   ⟨id, id, hh, hh, digitalContinuous_id κ₁, digitalContinuous_id κ₁, rfl, rfl,
-    DigitalHomotopic.refl (digitalContinuous_id κ₁),
-    DigitalHomotopic.refl (digitalContinuous_id κ₁)⟩
+    DigitalFiberHomotopic.refl (digitalContinuous_id κ₁) rfl,
+    DigitalFiberHomotopic.refl (digitalContinuous_id κ₁) rfl⟩
 
 /-- Symmetry of `DigitalFiberHomotopyEquiv`. -/
 @[simps] def DigitalFiberHomotopyEquiv.symm {A B C : Type*} {κ₁ : SimpleGraph A}
@@ -790,8 +1049,27 @@ theorem DigitalHomotopyEquiv.digitalContractible_iff {A B : Type*} {κ : SimpleG
   digitalContinuous_invFun := e₁.digitalContinuous_invFun.comp e₂.digitalContinuous_invFun
   comp_toFun := by rw [← Function.comp_assoc, e₂.comp_toFun, e₁.comp_toFun]
   comp_invFun := by rw [← Function.comp_assoc, e₁.comp_invFun, e₂.comp_invFun]
-  left_inv := (e₁.toDigitalHomotopyEquiv.trans e₂.toDigitalHomotopyEquiv).left_inv
-  right_inv := (e₁.toDigitalHomotopyEquiv.trans e₂.toDigitalHomotopyEquiv).right_inv
+  left_inv := (DigitalFiberHomotopic.comp_left e₁.digitalContinuous_invFun e₁.comp_invFun
+    (e₂.left_inv.comp_right e₁.digitalContinuous_toFun e₁.comp_toFun)).trans e₁.left_inv
+  right_inv := (DigitalFiberHomotopic.comp_left e₂.digitalContinuous_toFun e₂.comp_toFun
+    (e₁.right_inv.comp_right e₂.digitalContinuous_invFun e₂.comp_invFun)).trans e₂.right_inv
+
+/-- Every digital fiber homotopy equivalence restricts to a `DigitalHomotopyEquiv` between the
+induced fibers `h ⁻¹' {c}` and `k ⁻¹' {c}` over each base point `c : C`. -/
+@[simps] def DigitalFiberHomotopyEquiv.fiberEquiv {A B C : Type*}
+    {κ₁ : SimpleGraph A} {κ₂ : SimpleGraph B} {μ : SimpleGraph C}
+    {h : A → C} {k : B → C} (e : DigitalFiberHomotopyEquiv κ₁ κ₂ μ h k) (c : C) :
+    DigitalHomotopyEquiv (κ₁.induce (h ⁻¹' {c})) (κ₂.induce (k ⁻¹' {c})) where
+  toFun x := ⟨e.toFun x.1, (congrFun e.comp_toFun x.1).trans x.2⟩
+  invFun y := ⟨e.invFun y.1, (congrFun e.comp_invFun y.1).trans y.2⟩
+  digitalContinuous_toFun :=
+    (e.digitalContinuous_toFun.comp (digitalContinuous_subtypeVal κ₁ _)).subtypeMk fun x ↦
+      (congrFun e.comp_toFun x.1).trans x.2
+  digitalContinuous_invFun :=
+    (e.digitalContinuous_invFun.comp (digitalContinuous_subtypeVal κ₂ _)).subtypeMk fun y ↦
+      (congrFun e.comp_invFun y.1).trans y.2
+  left_inv := e.left_inv.restrict_fiber c
+  right_inv := e.right_inv.restrict_fiber c
 
 end HomotopyEquivalences
 

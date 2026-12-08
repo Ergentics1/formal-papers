@@ -140,7 +140,7 @@ theorem rootUhlmannFidelity_nonneg (ρ σ : Matrix n n 𝕜) :
   have hpsd : (CFC.sqrt (CFC.sqrt ρ * σ * CFC.sqrt ρ)).PosSemidef :=
     Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg _)
   rw [← hpsd.traceNorm_eq_re_trace]
-  exact traceNorm_nonneg _
+  exact kyFanTraceNorm_nonneg _
 
 /-- The squared Uhlmann fidelity is always nonnegative. -/
 theorem uhlmannFidelity_nonneg (ρ σ : Matrix n n 𝕜) :
@@ -207,10 +207,10 @@ private lemma conjTranspose_real_smul {m₁ m₂ : Type*} (r : ℝ) (M : Matrix 
 
 /-- **Trace-norm characterization of root Uhlmann fidelity**: for any `ρ : Matrix n n 𝕜` and
 positive semidefinite `σ : Matrix n n 𝕜`,
-`rootUhlmannFidelity ρ σ = (CFC.sqrt ρ * CFC.sqrt σ).traceNorm`. -/
+`rootUhlmannFidelity ρ σ = (CFC.sqrt ρ * CFC.sqrt σ).kyFanTraceNorm`. -/
 theorem PosSemidef.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt
     {ρ σ : Matrix n n 𝕜} (hσ : σ.PosSemidef) :
-    rootUhlmannFidelity ρ σ = (CFC.sqrt ρ * CFC.sqrt σ).traceNorm := by
+    rootUhlmannFidelity ρ σ = (CFC.sqrt ρ * CFC.sqrt σ).kyFanTraceNorm := by
   classical
   set A : Matrix n n 𝕜 := CFC.sqrt ρ
   set B : Matrix n n 𝕜 := CFC.sqrt σ
@@ -236,16 +236,16 @@ theorem PosSemidef.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt
     (CFC.sqrt_eq_iff (A * σ * A) S hAσA.nonneg hS.nonneg).mpr hSsq
   rw [rootUhlmannFidelity_def, show CFC.sqrt ρ * σ * CFC.sqrt ρ = A * σ * A from rfl, hsqrt,
     ← hS.traceNorm_eq_re_trace]
-  calc S.traceNorm = (B * A).traceNorm := traceNorm_unitary_mul ⟨U, hU⟩ (B * A)
-    _ = (B * A)ᴴ.traceNorm := (traceNorm_conjTranspose (B * A)).symm
-    _ = (A * B).traceNorm := by rw [conjTranspose_mul, hAh, hBh]
+  calc S.kyFanTraceNorm = (B * A).kyFanTraceNorm := traceNorm_unitary_mul ⟨U, hU⟩ (B * A)
+    _ = (B * A)ᴴ.kyFanTraceNorm := (kyFanTraceNorm_conjTranspose (B * A)).symm
+    _ = (A * B).kyFanTraceNorm := by rw [conjTranspose_mul, hAh, hBh]
 
 /-- Symmetry of the root Uhlmann fidelity on positive semidefinite matrices. -/
 theorem PosSemidef.rootUhlmannFidelity_symm {ρ σ : Matrix n n 𝕜}
     (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
     rootUhlmannFidelity ρ σ = rootUhlmannFidelity σ ρ := by
   rw [hσ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt,
-    hρ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt, ← traceNorm_conjTranspose,
+    hρ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt, ← kyFanTraceNorm_conjTranspose,
     conjTranspose_mul, conjTranspose_sqrt, conjTranspose_sqrt]
 
 /-- Symmetry of the squared Uhlmann fidelity on positive semidefinite matrices. -/
@@ -293,7 +293,7 @@ theorem PosSemidef.rootUhlmannFidelity_smul {ρ σ : Matrix n n 𝕜}
   rw [(hσ.smul hb).rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt,
     hσ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt,
     hsqrt_smul ha hρ, hsqrt_smul hb hσ, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    ← Real.sqrt_mul ha b, hcoe_smul, traceNorm_smul,
+    ← Real.sqrt_mul ha b, hcoe_smul, kyFanTraceNorm_smul,
     RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg (a * b))]
 
 /-- Isometric invariance of the root Uhlmann fidelity: for any isometry `W : Matrix k n 𝕜`
@@ -535,7 +535,7 @@ theorem PosSemidef.exists_posSemidef_fromBlocks_re_trace_eq_rootUhlmannFidelity
       calc (A * U * B).trace = (B * A * U).trace := by rw [trace_mul_cycle]
         _ = (U * (B * A)).trace := trace_mul_comm (B * A) U
     rw [htr, ← hS.traceNorm_eq_re_trace, traceNorm_unitary_mul ⟨U, hU⟩ (B * A),
-      ← traceNorm_conjTranspose (B * A), conjTranspose_mul, hAh, hBh,
+      ← kyFanTraceNorm_conjTranspose (B * A), conjTranspose_mul, hAh, hBh,
       hσ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt]
 
 private lemma norm_toEuclideanLin_le_of_posSemidef_one_sub [DecidableEq n]
@@ -559,7 +559,7 @@ private lemma norm_toEuclideanLin_le_of_posSemidef_one_sub [DecidableEq n]
 
 private lemma norm_trace_mul_le_traceNorm_of_posSemidef_one_sub [DecidableEq n]
     {W : Matrix n n 𝕜} (hW : (1 - Wᴴ * W).PosSemidef) (M : Matrix n n 𝕜) :
-    ‖(W * M).trace‖ ≤ M.traceNorm := by
+    ‖(W * M).trace‖ ≤ M.kyFanTraceNorm := by
   obtain ⟨U, hU, hS⟩ := exists_unitary_mul_posSemidef M
   set S : Matrix n n 𝕜 := U * M
   set V : Matrix n n 𝕜 := W * Uᴴ
@@ -604,8 +604,8 @@ private lemma norm_trace_mul_le_traceNorm_of_posSemidef_one_sub [DecidableEq n]
     _ = RCLike.re S.trace := by
         rw [hS.isHermitian.trace_eq_sum_eigenvalues, map_sum]
         simp only [RCLike.ofReal_re]
-    _ = S.traceNorm := hS.traceNorm_eq_re_trace.symm
-    _ = M.traceNorm := traceNorm_unitary_mul ⟨U, hU⟩ M
+    _ = S.kyFanTraceNorm := hS.traceNorm_eq_re_trace.symm
+    _ = M.kyFanTraceNorm := traceNorm_unitary_mul ⟨U, hU⟩ M
 
 private lemma hermitianPseudoInverse_sqrt_mul_self [DecidableEq n] {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
@@ -711,7 +711,8 @@ theorem PosSemidef.norm_trace_le_rootUhlmannFidelity_of_posSemidef_fromBlocks
   have htr : X.trace = (W * (B * A)).trace := by
     rw [← hAWB, trace_mul_cycle, trace_mul_comm]
   rw [htr, hσ.rootUhlmannFidelity_eq_traceNorm_sqrt_mul_sqrt,
-    ← traceNorm_conjTranspose (A * B), conjTranspose_mul, conjTranspose_sqrt, conjTranspose_sqrt]
+    ← kyFanTraceNorm_conjTranspose (A * B), conjTranspose_mul,
+    conjTranspose_sqrt, conjTranspose_sqrt]
   exact norm_trace_mul_le_traceNorm_of_posSemidef_one_sub hcontr (B * A)
 
 /-- **Watrous SDP upper bound**: if `[[ρ, X], [Xᴴ, σ]]` is positive semidefinite, then
@@ -762,7 +763,7 @@ private lemma two_mul_re_trace_le_of_posSemidef_fromBlocks {ρ σ X : Matrix n n
     abel
   have htr_nn : 0 ≤ RCLike.re (C * fromBlocks ρ X Xᴴ σ * Cᴴ).trace := by
     rw [← hM.traceNorm_eq_re_trace]
-    exact traceNorm_nonneg _
+    exact kyFanTraceNorm_nonneg _
   rw [hM_eq] at htr_nn
   simp only [trace_sub, trace_add, trace_smul, trace_conjTranspose, map_sub, map_add,
     RCLike.real_smul_eq_coe_mul, RCLike.re_ofReal_mul, RCLike.star_def, RCLike.conj_re] at htr_nn
@@ -783,9 +784,9 @@ theorem PosSemidef.rootUhlmannFidelity_le_sqrt_re_trace_mul {ρ σ : Matrix n n 
     (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
     rootUhlmannFidelity ρ σ ≤ Real.sqrt (RCLike.re ρ.trace * RCLike.re σ.trace) := by
   have htrρ_nn : 0 ≤ RCLike.re ρ.trace := by
-    rw [← hρ.traceNorm_eq_re_trace]; exact traceNorm_nonneg _
+    rw [← hρ.traceNorm_eq_re_trace]; exact kyFanTraceNorm_nonneg _
   have htrσ_nn : 0 ≤ RCLike.re σ.trace := by
-    rw [← hσ.traceNorm_eq_re_trace]; exact traceNorm_nonneg _
+    rw [← hσ.traceNorm_eq_re_trace]; exact kyFanTraceNorm_nonneg _
   rcases htrρ_nn.eq_or_lt with hρ0 | hρ_pos
   · have h0 : ρ = 0 := hρ.re_trace_eq_zero_iff.mp hρ0.symm
     subst h0; simp

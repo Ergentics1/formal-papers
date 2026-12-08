@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.BlockPerturbation
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Pareto
@@ -50,9 +51,9 @@ classes; deterministic Hermitian rescaling, resolvent/Stieltjes perturbation bou
   `IsComplexHermitianEnsemble`, `not_isComplexHermitianEnsemble_of_isRealSymmetricEnsemble`.
 * `Matrix.IsHermitian.eigenvalues₀_smul_of_pos`, `resolventTransform_spectralMeasure_smul`,
   `inv_smul_sub_smul_one`, `l2_opNorm_inv_smul_sub_smul_one_sub_le`,
-  `norm_resolventTransform_spectralMeasure_smul_sub_le`, `eigenvalues₀_neg`, `eigenvalues₀_fin_one`,
-  `resolventTransform_spectralMeasure_fin_one`, `eigenvalues₀_fin_two_zero`,
-  `eigenvalues₀_fin_two_one`, `eigenvalues₀_fin_two_gap`,
+  `norm_resolventTransform_spectralMeasure_smul_sub_le`, `eigenvalues₀_neg_zero`,
+  `eigenvalues₀_fin_one`, `resolventTransform_spectralMeasure_fin_one`,
+  `eigenvalues₀_fin_two_zero`, `eigenvalues₀_fin_two_one`, `eigenvalues₀_fin_two_gap`,
   `norm_apply_le_eigenvalues₀_zero_of_diag_zero`.
 * `gaussianMatrixMeasure`, `isGeneralizedWignerMatrix_gaussianEnsemble_two`,
   `gaussianEnsemble_two_subgaussian_tail`, `isAsymptoticWignerMatrix_gaussianEnsemble_one`,
@@ -767,20 +768,6 @@ theorem norm_resolventTransform_spectralMeasure_smul_sub_le [Nonempty n] (hA : A
     ← mul_sub, ← Matrix.trace_sub]
   exact (Matrix.norm_normalized_trace_le_l2_opNorm _).trans
     (hA.l2_opNorm_inv_smul_sub_smul_one_sub_le hc hz)
-
-/-- Negating a Hermitian matrix negates and reverses its decreasingly ordered eigenvalues. -/
-theorem eigenvalues₀_neg (hA : A.IsHermitian) (k : Fin (Fintype.card n)) :
-    hA.neg.eigenvalues₀ k = -hA.eigenvalues₀ k.rev := by
-  let eRev : Fin (Fintype.card n) ≃ Fin (Fintype.card n) :=
-    ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
-  refine congr_fun (eigenvalues₀_eq_of_roots_charpoly hA.neg
-    (fun _ _ hij ↦ neg_le_neg (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hij))) ?_) k
-  rw [show -A = ((-1 : ℝ) : ℂ) • A by simp, charpoly_smul_real_roots hA (-1),
-    show Multiset.map (fun j ↦ ((-1 * hA.eigenvalues₀ j : ℝ) : ℂ)) Finset.univ.val =
-      Multiset.map (fun j ↦ ((-hA.eigenvalues₀ j.rev : ℝ) : ℂ))
-        (Multiset.map eRev Finset.univ.val) by
-      rw [Multiset.map_map]; exact Multiset.map_congr rfl fun j _ ↦ by simp [eRev]]
-  exact congr_arg _ (congr_arg Finset.val (Finset.map_univ_equiv eRev))
 end GeneralDim
 
 /-- The largest eigenvalue of `-A` is the negative of the smallest eigenvalue of `A`. -/

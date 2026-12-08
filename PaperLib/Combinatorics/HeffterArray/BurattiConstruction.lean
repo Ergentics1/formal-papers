@@ -670,11 +670,8 @@ theorem burattiMatrix_ne_neg {m n : ℕ} {F : Type*} [Field F] [Fintype F] {ε �
 theorem burattiArray_isRankOne {m n : ℕ} {F : Type*} [Field F] (ε ξ : Fˣ)
     (hm : 0 < m) (hn : 0 < n) : IsRankOne (burattiArray m n ε ξ) := by
   rw [burattiArray_def, isRankOne_ofMatrix_iff]
-  refine ⟨fun j ↦ (ξ : F) ^ j.val, fun hX ↦ ?_, fun i ↦ ⟨(ε : F) ^ i.val, fun j ↦ rfl⟩⟩
-  have h0 : burattiMatrix m n ε ξ ⟨0, hm⟩ ⟨0, hn⟩ = 0 := by
-    rw [burattiMatrix_apply, pow_zero, one_mul]
-    exact congr_fun hX ⟨0, hn⟩
-  simp at h0
+  exact ⟨fun i ↦ (ε : F) ^ i.val, fun j ↦ (ξ : F) ^ j.val,
+    ⟨⟨0, hm⟩, ⟨0, hn⟩, by simp⟩, fun _ _ ↦ rfl⟩
 
 /-- Buratti's array `burattiArray m n ε ξ` is a quasi-Heffter array `QH(m, n; n, m)` whenever
 `0 < m`, `0 < n`, `Odd m`, `Odd n`, `Nat.Coprime m n`, `Fintype.card F = 2 * m * n + 1`,

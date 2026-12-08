@@ -24,11 +24,12 @@ projection identity for the deterministic Paley–Wiener–Zygmund integral
    `q ≠ ⊤`, satisfies the exact real-power moment identity
    `∫ ω, (exp (c * I(f) ω - c ^ 2 * ‖f‖ ^ 2 / 2)) ^ r ∂P = exp ((r ^ 2 - r) * c ^ 2 * ‖f‖ ^ 2 / 2)`,
    has `L^q(P)` norm `exp ((q - 1) * c ^ 2 * ‖f‖ ^ 2 / 2)` for `q > 0`, and has expectation `1`.
-3. **Exponential stability estimates**: using `abs_exp_sub_exp_le`, Hölder's inequality for
-   `HolderTriple (ENNReal.ofReal q₁) (ENNReal.ofReal q₂) (ENNReal.ofReal q)`, and the triangle
-   inequality, `IsPreBrownianReal.eLpNorm_exp_wienerIntegralL2_sub_exp_le` and its bounded-integrand
-   specialization `IsPreBrownianReal.eLpNorm_exp_wienerIntegralL2_sub_exp_le_of_bdd` establish
-   quantitative local Lipschitz continuity of the exponential Doléans–Dade map in `‖f - g‖`.
+3. **Exponential stability estimates**: using the mean-value bound for `Real.exp`, Hölder's
+   inequality for `HolderTriple (ENNReal.ofReal q₁) (ENNReal.ofReal q₂) (ENNReal.ofReal q)`, and
+   the triangle inequality, `IsPreBrownianReal.eLpNorm_exp_wienerIntegralL2_sub_exp_le` and its
+   bounded-integrand specialization
+   `IsPreBrownianReal.eLpNorm_exp_wienerIntegralL2_sub_exp_le_of_bdd` establish quantitative local
+   Lipschitz continuity of the exponential Doléans–Dade map in `‖f - g‖`.
 4. **Orthogonal conditional expectation and witness**: when `⟪f, g⟫_ℝ = 0`,
    `IsPreBrownianReal.condExp_exp_wienerIntegralL2_sub_half_norm_sq` computes the conditional
    expectation of the exponential of `f + g` given `hB.wienerIntegralL2 T f`, and
@@ -40,8 +41,7 @@ projection identity for the deterministic Paley–Wiener–Zygmund integral
 * `ProbabilityTheory.stdGaussianLpConst`, `ProbabilityTheory.stdGaussianLpConst_def`,
   `ProbabilityTheory.stdGaussianLpConst_eq_sqrt_two_mul_gamma`,
   `ProbabilityTheory.stdGaussianLpConst_nonneg`, `ProbabilityTheory.stdGaussianLpConst_pos`,
-  `ProbabilityTheory.stdGaussianLpConst_two`, `ProbabilityTheory.abs_exp_sub_exp_le`,
-  `ProbabilityTheory.memLp_timeMeasure_of_bdd`,
+  `ProbabilityTheory.stdGaussianLpConst_two`, `ProbabilityTheory.memLp_timeMeasure_of_bdd`,
   `ProbabilityTheory.norm_lp_le_sqrt_time_mul_of_ae_le`.
 * `ProbabilityTheory.IsPreBrownianReal.memLp_wienerIntegralL2`,
   `ProbabilityTheory.IsPreBrownianReal.eLpNorm_toReal_wienerIntegralL2_eq`.
@@ -108,7 +108,7 @@ theorem stdGaussianLpConst_two : stdGaussianLpConst 2 = 1 := by
 
 /-- Pointwise mean-value difference bound for the real exponential function:
 `|exp a - exp b| ≤ (exp a + exp b) * |a - b|`. -/
-theorem abs_exp_sub_exp_le (a b : ℝ) :
+private theorem abs_exp_sub_exp_le (a b : ℝ) :
     |Real.exp a - Real.exp b| ≤ (Real.exp a + Real.exp b) * |a - b| := by
   wlog hab : a ≤ b generalizing a b
   · rw [abs_sub_comm (Real.exp a), add_comm (Real.exp a), abs_sub_comm a]

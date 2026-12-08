@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Analytic.PartialDeriv
 public import PaperLib.Analysis.Matrix.Interlacing
+public import PaperLib.Geometry.SubRiemannian.FrameMetric
 public import PaperLib.KnotTheory.TristramLevine.Nullity
 public import PaperLib.LinearAlgebra.Matrix.GeneralizedInverse
 public import Mathlib.Analysis.Matrix.Order
@@ -24,9 +25,9 @@ eigenvalue interlacing, plus standard Lean axioms `Fin 2` positive and sharpness
 
 ## Main declarations
 
-- **Hermitian pseudoinverse and inertia/interlacing helpers**:
-  `Matrix.IsHermitian.pinv`, `Matrix.IsHermitian.posInertia_pinv`,
-  `Matrix.IsHermitian.negInertia_pinv`, `Matrix.IsHermitian.posInertia_le_of_sub_posSemidef`,
+- **Hermitian pseudoinverse inertia and interlacing helpers**:
+  `Matrix.IsHermitian.posInertia_pinv`, `Matrix.IsHermitian.negInertia_pinv`,
+  `Matrix.IsHermitian.posInertia_le_of_sub_posSemidef`,
   `Matrix.IsHermitian.posInertia_fromBlocks_isUnit₂₂`, `Matrix.Interlaces.posInertia_le`,
   `Matrix.IsHermitian.exists_unitary_fromBlocks_diag_zero`.
 - **Spectral characterization of inverse Loewner monotonicity**:
@@ -189,10 +190,6 @@ end Helpers
 section HermInertia
 
 variable {𝕜 m : Type*} [RCLike 𝕜] [Fintype m]
-
-/-- The Moore–Penrose pseudoinverse of a Hermitian matrix is Hermitian. -/
-theorem IsHermitian.pinv {C : Matrix m m 𝕜} (hC : C.IsHermitian) : C.pinv.IsHermitian := by
-  rw [IsHermitian, ← pinv_conjTranspose, hC.eq]
 
 private lemma IsHermitian.pinv_eq_spectral [DecidableEq m] {C : Matrix m m 𝕜}
     (hC : C.IsHermitian) :

@@ -46,7 +46,7 @@ sub-σ-algebra `m ≤ m₀` and a measurable observation `W : Ω → γ`, extend
   `condExp_condVar_add_condVar_condExp`, `integral_condVar_anti`, `condCov_sq_ae_le_condVar_mul`,
   `abs_condCov_ae_le_sqrt_condVar_mul`.
 - `condExp_mul_sub_condExp_ae_eq_zero`, `integral_mul_sub_condExp_eq_zero`,
-  `condExp_sub_sq_ae_eq`, `integral_sub_sq_eq_add_sub_condExp_sq`, `integral_sub_condExp_sq_le`,
+  `condExp_sub_sq_ae_eq`, `integral_sub_sq_eq_add_sub_condExp_sq`,
   `integral_sub_sq_eq_integral_condVar_iff`.
 - `condExpGiven`, `condVarGiven`, `condCovGiven`, `exists_measurable_condExpGiven`,
   `exists_measurable_condVarGiven`, `exists_measurable_condCovGiven`,
@@ -412,7 +412,7 @@ theorem condExp_sub_sq_ae_eq :
       (hEX.sub hZ).integrable_sq] with ω h1 h2
   simp only [Pi.add_apply] at h1 ⊢; rw [h1, h2]; rfl
 
-/-- **Integrated Pythagorean / best $L^2$ predictor identity**, optimality, and uniqueness. -/
+/-- **Integrated Pythagorean / best $L^2$ predictor identity** and uniqueness. -/
 theorem integral_sub_sq_eq_add_sub_condExp_sq :
     ∫ ω, (X ω - Z ω) ^ 2 ∂μ =
       ∫ ω, (X ω - μ[X | m] ω) ^ 2 ∂μ + ∫ ω, (μ[X | m] ω - Z ω) ^ 2 ∂μ := by
@@ -422,11 +422,6 @@ theorem integral_sub_sq_eq_add_sub_condExp_sq :
     (integral_condExp hm (f := (X - Z) ^ 2)).symm.trans
       (integral_congr_ae (condExp_sub_sq_ae_eq hm hX hZ hZm))
   rw [h1, integral_add integrable_condVar hsq, integral_condVar hm X]
-
-theorem integral_sub_condExp_sq_le :
-    ∫ ω, (X ω - μ[X | m] ω) ^ 2 ∂μ ≤ ∫ ω, (X ω - Z ω) ^ 2 ∂μ := by
-  rw [integral_sub_sq_eq_add_sub_condExp_sq hm hX hZ hZm]
-  exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
 
 theorem integral_sub_sq_eq_integral_condVar_iff :
     ∫ ω, (X ω - Z ω) ^ 2 ∂μ = ∫ ω, Var[X; μ | m] ω ∂μ ↔ Z =ᵐ[μ] μ[X | m] := by

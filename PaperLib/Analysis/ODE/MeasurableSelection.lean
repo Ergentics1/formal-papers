@@ -11,10 +11,11 @@ import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
 /-!
-# Sequential Lower Hemicontinuity and Measurable Selection on Compact Intervals
+# Sequential Lower Hemicontinuity and Measurable Selection on Compact Metric Spaces and Intervals
 
-This module establishes sequential characterizations of lower hemicontinuity and a measurable
-selection theorem for lower hemicontinuous correspondences on compact real intervals:
+This module establishes sequential characterizations of lower hemicontinuity and measurable
+selection theorems for lower hemicontinuous correspondences on compact metric Borel spaces and
+compact real intervals:
 
 1. **Sequential lower hemicontinuity** (`SetValued.SeqLowerHemicontinuousAt`,
    `SetValued.SeqLowerHemicontinuous`): definitions, `_def` / `_iff` characterizations,
@@ -399,76 +400,57 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
     rw [dist_comm]
     exact hdist_lt i k.1.1 k.1.2
 
-/-- **Measurable selection on compact intervals**: if `Ψ : ℝ → Set F` is lower hemicontinuous on
-`Set.Icc a b` with nonempty closed values in a Banach space `F`, then there exists a strongly
-measurable function `u : ℝ → F` such that `u t ∈ Ψ t` for all `t ∈ Set.Icc a b`. -/
-theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn
-    {F : Type*} [NormedAddCommGroup F] [CompleteSpace F]
-    {a b : ℝ} {Ψ : ℝ → Set F}
-    (hΨ : ∀ t ∈ Set.Icc a b, (Ψ t).Nonempty ∧ IsClosed (Ψ t))
-    (hΨ_lhc : LowerHemicontinuous (fun t : Set.Icc a b ↦ Ψ t.1)) :
-    ∃ u : ℝ → F, StronglyMeasurable u ∧ ∀ t ∈ Set.Icc a b, u t ∈ Ψ t := by
+/-- **Measurable selection on compact metric spaces**: if `Ψ : K → Set F` is lower hemicontinuous
+on a compact metric Borel space `K` with nonempty closed values in a complete normed additive
+commutative group `F`, then there exists a strongly measurable function `u : K → F` such that
+`u t ∈ Ψ t` for all `t : K`. -/
+theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuous
+    {K F : Type*} [MetricSpace K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
+    [NormedAddCommGroup F] [CompleteSpace F]
+    {Ψ : K → Set F}
+    (hΨ : ∀ t : K, (Ψ t).Nonempty ∧ IsClosed (Ψ t))
+    (hΨ_lhc : LowerHemicontinuous Ψ) :
+    ∃ u : K → F, StronglyMeasurable u ∧ ∀ t : K, u t ∈ Ψ t := by
   classical
-  have : CompactSpace (Set.Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
-  let ΨK : Set.Icc a b → Set F := fun t ↦ Ψ t.1
-  have hΨK_ne : ∀ t, (ΨK t).Nonempty := fun t ↦ (hΨ t.1 t.2).1
-  obtain ⟨S₀, hS₀⟩ := exists_stepApprox_zero ΨK hΨK_ne hΨ_lhc
-  have hseq : ∃ S : ℕ → StepApprox (Set.Icc a b) F,
-      (∀ n i, ∀ t ∈ (S n).compacts i, ∃ y ∈ ΨK t, dist ((S n).vals i) y < (1 / 2 : ℝ) ^ n) ∧
-      (∀ n (t : Set.Icc a b), dist ((S (n + 1)).toFun t) ((S n).toFun t) < (1 / 2 : ℝ) ^ n) := by
-    let P : ℕ → StepApprox (Set.Icc a b) F → Prop := fun n S ↦
-      ∀ i, ∀ t ∈ S.compacts i, ∃ y ∈ ΨK t, dist (S.vals i) y < (1 / 2 : ℝ) ^ n
+  have hΨ_ne : ∀ t, (Ψ t).Nonempty := fun t ↦ (hΨ t).1
+  obtain ⟨S₀, hS₀⟩ := exists_stepApprox_zero Ψ hΨ_ne hΨ_lhc
+  have hseq : ∃ S : ℕ → StepApprox K F,
+      (∀ n i, ∀ t ∈ (S n).compacts i, ∃ y ∈ Ψ t, dist ((S n).vals i) y < (1 / 2 : ℝ) ^ n) ∧
+      (∀ n (t : K), dist ((S (n + 1)).toFun t) ((S n).toFun t) < (1 / 2 : ℝ) ^ n) := by
+    let P : ℕ → StepApprox K F → Prop := fun n S ↦
+      ∀ i, ∀ t ∈ S.compacts i, ∃ y ∈ Ψ t, dist (S.vals i) y < (1 / 2 : ℝ) ^ n
     have hP0 : P 0 S₀ := by simpa [P] using hS₀
     have hPsucc : ∀ n S, P n S → ∃ S', P (n + 1) S' ∧
-        ∀ t : Set.Icc a b, dist (S'.toFun t) (S.toFun t) < (1 / 2 : ℝ) ^ n := by
+        ∀ t : K, dist (S'.toFun t) (S.toFun t) < (1 / 2 : ℝ) ^ n := by
       intro n S hS
       obtain ⟨S', hS', hdist⟩ :=
-        exists_stepApprox_succ ΨK hΨK_ne hΨ_lhc (by positivity : (0 : ℝ) < (1 / 2 : ℝ) ^ n) S hS
+        exists_stepApprox_succ Ψ hΨ_ne hΨ_lhc (by positivity : (0 : ℝ) < (1 / 2 : ℝ) ^ n) S hS
       refine ⟨S', fun j t ht ↦ ?_, hdist⟩
       simpa [P, pow_succ, div_eq_mul_inv] using hS' j t ht
     choose next hnext_P hnext_dist using hPsucc
-    let SPair : ∀ n : ℕ, {S : StepApprox (Set.Icc a b) F // P n S} :=
+    let SPair : ∀ n : ℕ, {S : StepApprox K F // P n S} :=
       Nat.rec ⟨S₀, hP0⟩ fun n ⟨S, hS⟩ ↦ ⟨next n S hS, hnext_P n S hS⟩
-    let S : ℕ → StepApprox (Set.Icc a b) F := fun n ↦ (SPair n).1
+    let S : ℕ → StepApprox K F := fun n ↦ (SPair n).1
     have hSP : ∀ n, P n (S n) := fun n ↦ (SPair n).2
     exact ⟨S, hSP, fun n t ↦ hnext_dist n (S n) (hSP n) t⟩
   obtain ⟨S, hSP, hSdist⟩ := hseq
-  let uSeq : ℕ → ℝ → F := fun n t ↦ if ht : t ∈ Set.Icc a b then (S n).toFun ⟨t, ht⟩ else 0
-  have huSeq_meas : ∀ n, StronglyMeasurable (uSeq n) := by
-    intro n
-    have hext : uSeq n = Function.extend Subtype.val (S n).toFun (fun _ ↦ 0) := by
-      ext t
-      by_cases ht : t ∈ Set.Icc a b
-      · dsimp only [uSeq]
-        rw [dite_eq_left ht]
-        exact (Subtype.val_injective.extend_apply (S n).toFun (fun _ ↦ 0) ⟨t, ht⟩).symm
-      · dsimp only [uSeq]
-        rw [dite_eq_right ht, Function.extend_apply' _ _ _ (fun ⟨y, hy⟩ ↦ absurd (hy ▸ y.2) ht)]
-    rw [hext]
-    exact (MeasurableEmbedding.subtype_coe measurableSet_Icc).stronglyMeasurable_extend
-      (S n).stronglyMeasurable stronglyMeasurable_const
-  have hcauchy : ∀ t : ℝ, CauchySeq (fun n ↦ uSeq n t) := by
+  let uSeq : ℕ → K → F := fun n ↦ (S n).toFun
+  have huSeq_meas : ∀ n, StronglyMeasurable (uSeq n) := fun n ↦ (S n).stronglyMeasurable
+  have hcauchy : ∀ t : K, CauchySeq (fun n ↦ uSeq n t) := by
     intro t
     refine cauchySeq_of_le_geometric (1 / 2 : ℝ) 1 (by norm_num) fun n ↦ ?_
-    rw [one_mul]
-    by_cases ht : t ∈ Set.Icc a b
-    · dsimp only [uSeq]
-      rw [dite_eq_left ht, dite_eq_left ht, dist_comm]
-      exact (hSdist n ⟨t, ht⟩).le
-    · dsimp only [uSeq]
-      rw [dite_eq_right ht, dite_eq_right ht, dist_self]
-      positivity
-  let u : ℝ → F := fun t ↦ limUnder atTop (fun n ↦ uSeq n t)
-  have hu_lim : ∀ t : ℝ, Tendsto (fun n ↦ uSeq n t) atTop (𝓝 (u t)) :=
+    rw [one_mul, dist_comm]
+    exact (hSdist n t).le
+  let u : K → F := fun t ↦ limUnder atTop (fun n ↦ uSeq n t)
+  have hu_lim : ∀ t : K, Tendsto (fun n ↦ uSeq n t) atTop (𝓝 (u t)) :=
     fun t ↦ (hcauchy t).tendsto_limUnder
   refine ⟨u, stronglyMeasurable_of_tendsto atTop huSeq_meas (tendsto_pi_nhds.mpr hu_lim),
-    fun t ht ↦ ?_⟩
+    fun t ↦ ?_⟩
   have hmem_approx : ∀ n : ℕ, ∃ y ∈ Ψ t, dist (uSeq n t) y < (1 / 2 : ℝ) ^ n := by
     intro n
-    have hcov : (⟨t, ht⟩ : Set.Icc a b) ∈ ⋃ i, (S n).sets i := (S n).cover.symm ▸ mem_univ _
+    have hcov : t ∈ ⋃ i, (S n).sets i := (S n).cover.symm ▸ mem_univ _
     obtain ⟨i, hi⟩ := mem_iUnion.mp hcov
-    simp only [uSeq, dite_eq_left ht, (S n).toFun_eq_of_mem hi]
-    exact hSP n i ⟨t, ht⟩ ((S n).sub_compact i hi)
+    simpa [uSeq, (S n).toFun_eq_of_mem hi] using hSP n i t ((S n).sub_compact i hi)
   choose y hyΨ hydist using hmem_approx
   have hy_lim : Tendsto y atTop (𝓝 (u t)) := by
     rw [tendsto_iff_dist_tendsto_zero]
@@ -479,7 +461,28 @@ theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn
     · have hpow : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
         tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
       simpa using hpow.add (tendsto_iff_dist_tendsto_zero.mp (hu_lim t))
-  exact (hΨ t ht).2.mem_of_tendsto hy_lim (Eventually.of_forall hyΨ)
+  exact (hΨ t).2.mem_of_tendsto hy_lim (Eventually.of_forall hyΨ)
+
+/-- **Measurable selection on compact intervals**: if `Ψ : ℝ → Set F` is lower hemicontinuous on
+`Set.Icc a b` with nonempty closed values in a complete normed additive commutative group `F`, then
+there exists a strongly measurable function `u : ℝ → F` such that `u t ∈ Ψ t` for all
+`t ∈ Set.Icc a b`. -/
+theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn
+    {F : Type*} [NormedAddCommGroup F] [CompleteSpace F]
+    {a b : ℝ} {Ψ : ℝ → Set F}
+    (hΨ : ∀ t ∈ Set.Icc a b, (Ψ t).Nonempty ∧ IsClosed (Ψ t))
+    (hΨ_lhc : LowerHemicontinuous (fun t : Set.Icc a b ↦ Ψ t.1)) :
+    ∃ u : ℝ → F, StronglyMeasurable u ∧ ∀ t ∈ Set.Icc a b, u t ∈ Ψ t := by
+  have : CompactSpace (Set.Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
+  obtain ⟨uK, huK_meas, huK_mem⟩ :=
+    exists_stronglyMeasurable_mem_of_lowerHemicontinuous
+      (K := Set.Icc a b) (Ψ := fun t : Set.Icc a b ↦ Ψ t.1) (fun t ↦ hΨ t.1 t.2) hΨ_lhc
+  refine ⟨Function.extend Subtype.val uK (fun _ ↦ 0),
+    (MeasurableEmbedding.subtype_coe measurableSet_Icc).stronglyMeasurable_extend
+      huK_meas stronglyMeasurable_const,
+    fun t ht ↦ ?_⟩
+  rw [Subtype.val_injective.extend_apply uK (fun _ ↦ 0) ⟨t, ht⟩]
+  exact huK_mem ⟨t, ht⟩
 
 end MeasurableSelection
 

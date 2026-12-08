@@ -661,19 +661,20 @@ theorem card_secrets_le_card_shareSet [DecidableEq P] [Fintype Rand] [Nonempty R
     · have hj_erase : j ∈ A.erase i := mem_erase.mpr ⟨hji, hj⟩
       rw [hrChoice s₁ hs₁' j hj_erase, hrChoice s₂ hs₂' j hj_erase]
 
-/-- The information rate (minimum share-to-secret log-cardinality ratio) of a secret sharing
-scheme on a nonempty finite participant set `P`:
-`min_{i ∈ P} (log |shareSet i| / log |secrets|)`. -/
+/-- The information rate (maximum share-to-secret log-cardinality ratio, i.e., the information
+ratio or reciprocal of Stinson's secret-to-share rate) of a secret sharing scheme on a nonempty
+finite participant set `P`:
+`max_{i ∈ P} (log |shareSet i| / log |secrets|)`. -/
 @[expose] noncomputable def informationRate [Fintype P] [Nonempty P] [Fintype Rand]
     [∀ i, DecidableEq (Share i)] (ℛ : SecretSharingScheme P S Rand Share) : ℝ :=
-  (univ : Finset P).inf' univ_nonempty
+  (univ : Finset P).sup' univ_nonempty
     (fun i ↦ Real.log ((ℛ.shareSet i).card : ℝ) / Real.log (ℛ.secrets.card : ℝ))
 
 /-- Definitional unfolding of `informationRate`. -/
 theorem informationRate_def [Fintype P] [Nonempty P] [Fintype Rand]
     [∀ i, DecidableEq (Share i)] (ℛ : SecretSharingScheme P S Rand Share) :
     ℛ.informationRate =
-      (univ : Finset P).inf' univ_nonempty
+      (univ : Finset P).sup' univ_nonempty
         (fun i ↦ Real.log ((ℛ.shareSet i).card : ℝ) / Real.log (ℛ.secrets.card : ℝ)) :=
   rfl
 
@@ -700,8 +701,9 @@ theorem one_le_informationRate_of_card_secrets_le [Fintype P] [Nonempty P] [Fint
     [∀ i, DecidableEq (Share i)] (ℛ : SecretSharingScheme P S Rand Share)
     (hsec : 2 ≤ ℛ.secrets.card) (hle : ∀ i : P, ℛ.secrets.card ≤ (ℛ.shareSet i).card) :
     1 ≤ ℛ.informationRate := by
-  rw [informationRate, le_inf'_iff]
-  intro i _
+  rw [informationRate, le_sup'_iff]
+  rcases ‹Nonempty P› with ⟨i⟩
+  refine ⟨i, mem_univ i, ?_⟩
   have h1 : (1 : ℝ) < (ℛ.secrets.card : ℝ) := by
     have : (2 : ℝ) ≤ (ℛ.secrets.card : ℝ) := by exact_mod_cast hsec
     linarith
@@ -722,11 +724,11 @@ theorem one_le_informationRate [Fintype P] [Nonempty P] [DecidableEq P] [Fintype
 
 /-- When `2 ≤ ℛ.secrets.card` and `ℛ.secrets.card ≤ (ℛ.shareSet i).card` for all `i`, the scheme
 `ℛ` is ideal (`ℛ.informationRate = 1`) if and only if `(ℛ.shareSet i).card = ℛ.secrets.card` for
-at least one participant `i`. -/
+every participant `i`. -/
 theorem isIdeal_iff_of_card_secrets_le [Fintype P] [Nonempty P] [Fintype Rand]
     [∀ i, DecidableEq (Share i)] (ℛ : SecretSharingScheme P S Rand Share)
     (hsec : 2 ≤ ℛ.secrets.card) (hle : ∀ i : P, ℛ.secrets.card ≤ (ℛ.shareSet i).card) :
-    ℛ.IsIdeal ↔ ∃ i : P, (ℛ.shareSet i).card = ℛ.secrets.card := by
+    ℛ.IsIdeal ↔ ∀ i : P, (ℛ.shareSet i).card = ℛ.secrets.card := by
   have h1 : (1 : ℝ) < (ℛ.secrets.card : ℝ) := by
     have : (2 : ℝ) ≤ (ℛ.secrets.card : ℝ) := by exact_mod_cast hsec
     linarith
@@ -734,9 +736,9 @@ theorem isIdeal_iff_of_card_secrets_le [Fintype P] [Nonempty P] [Fintype Rand]
   have h_one_le : 1 ≤ ℛ.informationRate := ℛ.one_le_informationRate_of_card_secrets_le hsec hle
   have h_rate_iff : ℛ.informationRate = 1 ↔ ℛ.informationRate ≤ 1 :=
     ⟨le_of_eq, fun h ↦ le_antisymm h h_one_le⟩
-  rw [isIdeal_iff, h_rate_iff, informationRate, inf'_le_iff]
-  simp only [mem_univ, true_and]
-  refine exists_congr (fun i ↦ ?_)
+  rw [isIdeal_iff, h_rate_iff, informationRate, sup'_le_iff]
+  simp only [mem_univ, true_implies]
+  refine forall_congr' (fun i ↦ ?_)
   rw [div_le_one hlog_pos]
   have hshare_pos : (0 : ℝ) < ((ℛ.shareSet i).card : ℝ) := by
     have : (ℛ.secrets.card : ℝ) ≤ ((ℛ.shareSet i).card : ℝ) := by exact_mod_cast hle i
@@ -754,10 +756,8 @@ then `ℛ` is an ideal secret sharing scheme. -/
 theorem isIdeal_of_forall_card_shareSet_eq [Fintype P] [Nonempty P] [Fintype Rand]
     [∀ i, DecidableEq (Share i)] (ℛ : SecretSharingScheme P S Rand Share)
     (hsec : 2 ≤ ℛ.secrets.card) (heq : ∀ i : P, (ℛ.shareSet i).card = ℛ.secrets.card) :
-    ℛ.IsIdeal := by
-  rw [ℛ.isIdeal_iff_of_card_secrets_le hsec (fun i ↦ le_of_eq (heq i).symm)]
-  rcases ‹Nonempty P› with ⟨i₀⟩
-  exact ⟨i₀, heq i₀⟩
+    ℛ.IsIdeal :=
+  (ℛ.isIdeal_iff_of_card_secrets_le hsec (fun i ↦ le_of_eq (heq i).symm)).mpr heq
 
 end SecretSharingScheme
 

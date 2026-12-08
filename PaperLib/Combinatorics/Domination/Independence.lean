@@ -47,7 +47,7 @@ non-vanishing at $-1$, $-1/3$, $-1/2$, and concrete witnesses.
   `SimpleGraph.independencePolynomial_pathGraph_one`,
   `SimpleGraph.independencePolynomial_pathGraph_succ_succ`,
   `SimpleGraph.independencePolynomial_cycleGraph_eq_pathGraph`,
-  `SimpleGraph.indepSetCount_pathGraph`, `SimpleGraph.indepSetCount_pathGraph_of_pos`,
+  `PaperLib.SimpleGraph.indepSetCount_pathGraph`, `SimpleGraph.indepSetCount_pathGraph_of_pos`,
   `SimpleGraph.indepSetCount_pathGraph_of_le`, `SimpleGraph.indepSetCount_cycleGraph_mul`,
   `SimpleGraph.indepSetCount_cycleGraph`, `SimpleGraph.indepNum_pathGraph`,
   `SimpleGraph.indepNum_cycleGraph`, `SimpleGraph.leadingCoeff_independencePolynomial_pathGraph`,
@@ -159,7 +159,7 @@ private lemma sym2_toFinset_injOn_edgeFinset [DecidableEq V] (G : SimpleGraph V)
 
 /-- The number of 2-element independent sets is $\binom{|V|}{2} - |E(G)|$. -/
 theorem indepSetCount_two_eq [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.indepSetCount 2 = (Fintype.card V).choose 2 - G.edgeFinset.card := by
+    G.nIndepSetCount 2 = (Fintype.card V).choose 2 - G.edgeFinset.card := by
   classical
   rw [indepSetCount_eq_card_indepSetFinset]
   let P2 : Finset (Finset V) := (Finset.univ : Finset V).powersetCard 2
@@ -191,7 +191,7 @@ theorem indepSetCount_two_eq [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet]
 /-- Integer-cast form of `indepSetCount_two_eq`:
 $(i_2(G) : \mathbb{Z}) = \binom{|V|}{2} - |E(G)|$. -/
 theorem intCast_indepSetCount_two_eq [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet] :
-    (G.indepSetCount 2 : ℤ) = ((Fintype.card V).choose 2 : ℤ) - (G.edgeFinset.card : ℤ) := by
+    (G.nIndepSetCount 2 : ℤ) = ((Fintype.card V).choose 2 : ℤ) - (G.edgeFinset.card : ℤ) := by
   rw [G.indepSetCount_two_eq]
   have hle : G.edgeFinset.card ≤ (Fintype.card V).choose 2 := G.card_edgeFinset_le_card_choose_two
   omega
@@ -373,7 +373,7 @@ private lemma edgesIn_three_facts [Fintype V] [DecidableEq V] (G : SimpleGraph V
 $i_3(G) = \binom{|V|}{3} - |E(G)|(|V| - 2) + \sum_{v \in V} \binom{\deg(v)}{2} - |K_3(G)|$. -/
 theorem indepSetCount_three_eq [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
-    (G.indepSetCount 3 : ℤ) =
+    (G.nIndepSetCount 3 : ℤ) =
       ((Fintype.card V).choose 3 : ℤ) -
         (G.edgeFinset.card : ℤ) * ((Fintype.card V : ℤ) - 2) +
         (∑ v : V, ((G.degree v).choose 2 : ℤ)) - ((G.cliqueFinset 3).card : ℤ) := by
@@ -448,7 +448,7 @@ theorem natDegree_independencePolynomial [Fintype V] (G : SimpleGraph V) :
 
 /-- The leading coefficient of `SimpleGraph.independencePolynomial` equals $i_{\alpha(G)}(G)$. -/
 theorem leadingCoeff_independencePolynomial [Fintype V] (G : SimpleGraph V) :
-    G.independencePolynomial.leadingCoeff = (G.indepSetCount G.indepNum : ℤ) := by
+    G.independencePolynomial.leadingCoeff = (G.nIndepSetCount G.indepNum : ℤ) := by
   rw [Polynomial.leadingCoeff, G.natDegree_independencePolynomial, coeff_independencePolynomial G]
 
 /-- The leading coefficient of `SimpleGraph.independencePolynomial` is strictly positive. -/
@@ -708,10 +708,17 @@ theorem independencePolynomial_cycleGraph_eq_pathGraph {n : ℕ} (hn : 3 ≤ n) 
     (cycleGraphDeleteZeroIso hn).independencePolynomial_eq,
     (cycleGraphDeleteClosedZeroIso hn).independencePolynomial_eq]
 
+end PathsAndCycles
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
+
+open _root_.SimpleGraph
+
 /-- **Hopkins–Staton formula for paths**: $i_k(P_n) = \binom{n + 1 - k}{k}$ for all
 $n, k \in \mathbb{N}$ (written $n + 1 - k$ to avoid natural-number underflow at $n = 0, k = 1$). -/
 theorem indepSetCount_pathGraph (n k : ℕ) :
-    (pathGraph n).indepSetCount k = (n + 1 - k).choose k := by
+    (pathGraph n).nIndepSetCount k = (n + 1 - k).choose k := by
   induction n using Nat.twoStepInduction generalizing k with
   | zero =>
     rcases k with _ | k
@@ -720,7 +727,7 @@ theorem indepSetCount_pathGraph (n k : ℕ) :
       rw [Fintype.card_fin, Nat.choose_zero_succ] at hle
       rw [Nat.eq_zero_of_le_zero hle]; simp [Nat.choose_eq_zero_of_lt]
   | one =>
-    have hc : (pathGraph 1).indepSetCount k =
+    have hc : (pathGraph 1).nIndepSetCount k =
         ((pathGraph 1).independencePolynomial.coeff k).toNat := by
       rw [coeff_independencePolynomial, Int.toNat_natCast]
     rw [hc, independencePolynomial_pathGraph_one]
@@ -732,8 +739,8 @@ theorem indepSetCount_pathGraph (n k : ℕ) :
         (independencePolynomial_pathGraph_succ_succ m)
       simp only [coeff_independencePolynomial, Polynomial.coeff_add,
         Polynomial.coeff_X_mul] at hcoeff
-      have hnat : (pathGraph (m + 2)).indepSetCount (k + 1) =
-          (pathGraph (m + 1)).indepSetCount (k + 1) + (pathGraph m).indepSetCount k := by
+      have hnat : (pathGraph (m + 2)).nIndepSetCount (k + 1) =
+          (pathGraph (m + 1)).nIndepSetCount (k + 1) + (pathGraph m).nIndepSetCount k := by
         exact_mod_cast hcoeff
       rw [hnat, ih2 (k + 1), ih1 k, show m + 1 + 1 - (k + 1) = m + 1 - k by omega]
       by_cases hk : k ≤ m + 1
@@ -742,9 +749,17 @@ theorem indepSetCount_pathGraph (n k : ℕ) :
         rw [show m + 1 - (k' + 1) = 0 by omega, show m + 2 + 1 - (k' + 1 + 1) = 0 by omega]
         simp [Nat.choose_zero_succ]
 
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph
+
+section PathsAndCycles
+
 /-- For $1 \le n$, $i_k(P_n) = \binom{n - k + 1}{k}$ for all $k \in \mathbb{N}$. -/
 theorem indepSetCount_pathGraph_of_pos {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
-    (pathGraph n).indepSetCount k = (n - k + 1).choose k := by
+    (pathGraph n).nIndepSetCount k = (n - k + 1).choose k := by
   rw [indepSetCount_pathGraph]
   rcases le_or_gt k n with h | h
   · rw [show n + 1 - k = n - k + 1 by omega]
@@ -754,20 +769,20 @@ theorem indepSetCount_pathGraph_of_pos {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
 
 /-- For $k \le n$, $i_k(P_n) = \binom{n - k + 1}{k}$. -/
 theorem indepSetCount_pathGraph_of_le {n k : ℕ} (hk : k ≤ n) :
-    (pathGraph n).indepSetCount k = (n - k + 1).choose k := by
+    (pathGraph n).nIndepSetCount k = (n - k + 1).choose k := by
   rw [indepSetCount_pathGraph, show n + 1 - k = n - k + 1 by omega]
 
 /-- **Hopkins–Staton formula for cycles (multiplicative form)**: for $n \ge 3$ and $k \ge 1$,
 $k \, i_k(C_n) = n \binom{n - k - 1}{k - 1}$. -/
 theorem indepSetCount_cycleGraph_mul {n k : ℕ} (hn : 3 ≤ n) (hk : 1 ≤ k) :
-    k * (cycleGraph n).indepSetCount k = n * (n - k - 1).choose (k - 1) := by
+    k * (cycleGraph n).nIndepSetCount k = n * (n - k - 1).choose (k - 1) := by
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   have hcoeff := congrArg (fun p : Polynomial ℤ ↦ p.coeff (k' + 1))
     (independencePolynomial_cycleGraph_eq_pathGraph hn)
   simp only [coeff_independencePolynomial, Polynomial.coeff_add,
     Polynomial.coeff_X_mul] at hcoeff
-  have hnat : (cycleGraph n).indepSetCount (k' + 1) =
-      (pathGraph (n - 1)).indepSetCount (k' + 1) + (pathGraph (n - 3)).indepSetCount k' := by
+  have hnat : (cycleGraph n).nIndepSetCount (k' + 1) =
+      (pathGraph (n - 1)).nIndepSetCount (k' + 1) + (pathGraph (n - 3)).nIndepSetCount k' := by
     exact_mod_cast hcoeff
   rw [hnat, indepSetCount_pathGraph, indepSetCount_pathGraph,
     show n - 1 + 1 - (k' + 1) = n - (k' + 1) by omega,
@@ -785,7 +800,7 @@ theorem indepSetCount_cycleGraph_mul {n k : ℕ} (hn : 3 ≤ n) (hk : 1 ≤ k) :
 /-- **Hopkins–Staton formula for cycles**: for $n \ge 3$ and $k \ge 1$,
 $i_k(C_n) = \frac{n}{k} \binom{n - k - 1}{k - 1}$. -/
 theorem indepSetCount_cycleGraph {n k : ℕ} (hn : 3 ≤ n) (hk : 1 ≤ k) :
-    (cycleGraph n).indepSetCount k = n * (n - k - 1).choose (k - 1) / k :=
+    (cycleGraph n).nIndepSetCount k = n * (n - k - 1).choose (k - 1) / k :=
   Nat.eq_div_of_mul_eq_right (by omega) (indepSetCount_cycleGraph_mul hn hk)
 
 /-- The leading coefficient of $I(P_n, x)$ is `1` when `n` is odd and `n / 2 + 1` when `n` is

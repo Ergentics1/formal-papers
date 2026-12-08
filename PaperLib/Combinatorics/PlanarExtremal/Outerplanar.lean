@@ -22,46 +22,53 @@ for all cycles $C_n$ and paths $P_n$ together with concrete sharpness witnesses.
 
 ## Main declarations
 
-- `SimpleGraph.IsOuterplanar`, `SimpleGraph.isOuterplanar_def`, `SimpleGraph.isOuterplanar_iff`:
+- `PaperLib.PlanarExtremal.IsOuterplanar`, `PaperLib.PlanarExtremal.isOuterplanar_def`,
+  `PaperLib.PlanarExtremal.isOuterplanar_iff`:
   outerplanarity via topological planarity of the apex join `(⊤ : SimpleGraph Unit).join G`.
-- `SimpleGraph.IsOuterplanar.isTopologicallyPlanar`, `SimpleGraph.IsOuterplanar.mono`,
-  `SimpleGraph.Copy.isOuterplanar`, `SimpleGraph.IsContained.isOuterplanar`,
-  `SimpleGraph.IsOuterplanar.induce`, `SimpleGraph.Iso.isOuterplanar_iff`,
-  `SimpleGraph.isOuterplanar_bot`, `SimpleGraph.isOuterplanar_of_card_le_three`:
+- `PaperLib.PlanarExtremal.IsOuterplanar.isTopologicallyPlanar`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.mono`, `PaperLib.PlanarExtremal.Copy.isOuterplanar`,
+  `PaperLib.PlanarExtremal.IsContained.isOuterplanar`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.induce`, `PaperLib.PlanarExtremal.Iso.isOuterplanar_iff`,
+  `PaperLib.PlanarExtremal.isOuterplanar_bot`,
+  `PaperLib.PlanarExtremal.isOuterplanar_of_card_le_three`:
   topological planarity, hereditary permanence, isomorphism invariance, countable edgeless graphs,
   and graphs on at most `3` vertices.
-- `SimpleGraph.IsOuterplanar.ncard_edgeSet_add_three_le`,
-  `SimpleGraph.IsOuterplanar.card_edgeFinset_add_three_le`:
+- `PaperLib.PlanarExtremal.IsOuterplanar.ncard_edgeSet_add_three_le`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.card_edgeFinset_add_three_le`:
   Euler's outerplanar edge bound `|E(G)| + 3 ≤ 2|V|` for finite outerplanar graphs with `2 ≤ |V|`.
-- `SimpleGraph.IsTopologicallyPlanar.isOuterplanar_induce_neighborSet`,
-  `SimpleGraph.IsTopologicallyPlanar.card_edgeFinset_induce_neighborSet_add_three_le`:
+- `PaperLib.PlanarExtremal.IsTopologicallyPlanar.isOuterplanar_induce_neighborSet`,
+  `PaperLib.PlanarExtremal.IsTopologicallyPlanar.card_edgeFinset_induce_neighborSet_add_three_le`:
   every open neighborhood induced subgraph `G.induce (G.neighborSet v)` in a topologically planar
   graph is outerplanar, hence has at most `2 * G.degree v - 3` edges when `2 ≤ G.degree v`.
-- `SimpleGraph.IsOuterplanar.isAcyclic_induce_neighborSet`,
-  `SimpleGraph.IsOuterplanar.ncard_edgeSet_induce_neighborSet_le`,
-  `SimpleGraph.IsOuterplanar.card_edgeFinset_induce_neighborSet_le`:
+- `PaperLib.PlanarExtremal.IsOuterplanar.isAcyclic_induce_neighborSet`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.ncard_edgeSet_induce_neighborSet_le`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.card_edgeFinset_induce_neighborSet_le`:
   every open neighborhood induced subgraph `G.induce (G.neighborSet v)` in an outerplanar graph is
   acyclic, yielding `(G.induce (G.neighborSet v)).edgeFinset.card + 1 ≤ G.degree v` when
   `1 ≤ G.degree v`.
-- `SimpleGraph.IsOuterplanar.cliqueFree_four`, `SimpleGraph.IsOuterplanar.cliqueNum_le_three`,
-  `SimpleGraph.IsOuterplanar.free_completeBipartiteGraph_fin2_fin3`:
+- `PaperLib.PlanarExtremal.IsOuterplanar.cliqueFree_four`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.cliqueNum_le_three`,
+  `PaperLib.PlanarExtremal.IsOuterplanar.free_completeBipartiteGraph_fin2_fin3`:
   forbidden configurations $K_4$ and $K_{2,3}$ and the clique number bound `G.cliqueNum ≤ 3`.
-- `SimpleGraph.isOuterplanar_cycleGraph`, `SimpleGraph.isOuterplanar_pathGraph`,
-  `SimpleGraph.isOuterplanar_completeGraph_fin_iff`, `SimpleGraph.isOuterplanar_cycleGraph_four`,
-  `SimpleGraph.isOuterplanar_pathGraph_three`, `SimpleGraph.isOuterplanar_completeGraph_fin_one`,
-  `SimpleGraph.isOuterplanar_completeGraph_fin_three`,
-  `SimpleGraph.not_isOuterplanar_completeGraph_fin4`,
-  `SimpleGraph.not_isOuterplanar_completeBipartiteGraph_fin2_fin3`,
-  `SimpleGraph.not_ncard_edgeSet_add_three_le_completeGraph_fin_one`:
+- `PaperLib.PlanarExtremal.isOuterplanar_cycleGraph`,
+  `PaperLib.PlanarExtremal.isOuterplanar_pathGraph`,
+  `PaperLib.PlanarExtremal.isOuterplanar_completeGraph_fin_iff`,
+  `PaperLib.PlanarExtremal.isOuterplanar_cycleGraph_four`,
+  `PaperLib.PlanarExtremal.isOuterplanar_pathGraph_three`,
+  `PaperLib.PlanarExtremal.isOuterplanar_completeGraph_fin_one`,
+  `PaperLib.PlanarExtremal.isOuterplanar_completeGraph_fin_three`,
+  `PaperLib.PlanarExtremal.not_isOuterplanar_completeGraph_fin4`,
+  `PaperLib.PlanarExtremal.not_isOuterplanar_completeBipartiteGraph_fin2_fin3`,
+  `PaperLib.PlanarExtremal.not_ncard_edgeSet_add_three_le_completeGraph_fin_one`:
   outerplanarity of all cycles $C_n$ and paths $P_n$, complete classification of $K_n$, and
   concrete positive and sharpness witnesses.
 -/
 
 @[expose] public section
 
-namespace SimpleGraph
+namespace PaperLib.PlanarExtremal
 
-open Complex Function Set
+open _root_.SimpleGraph Complex Function Set
 
 /-! ### 1. Definition, topological planarity, permanence, and Euler edge bound -/
 
@@ -69,30 +76,30 @@ section OuterplanarDefs
 
 variable {V W : Type*}
 
-/-- A simple graph `G` on `V` is **outerplanar** (`SimpleGraph.IsOuterplanar`) when joining a
-universal apex vertex to `G` yields a topologically planar graph `(⊤ : SimpleGraph Unit).join G` in
-`ℂ`. -/
+/-- A simple graph `G` on `V` is **outerplanar** (`PaperLib.PlanarExtremal.IsOuterplanar`) when
+joining a universal apex vertex to `G` yields a topologically planar graph
+`(⊤ : SimpleGraph Unit).join G` in `ℂ`. -/
 def IsOuterplanar (G : SimpleGraph V) : Prop :=
   ((⊤ : SimpleGraph Unit).join G).IsTopologicallyPlanar
 
-/-- Definitional expansion of `SimpleGraph.IsOuterplanar`. -/
+/-- Definitional expansion of `PaperLib.PlanarExtremal.IsOuterplanar`. -/
 theorem isOuterplanar_def (G : SimpleGraph V) :
-    G.IsOuterplanar = ((⊤ : SimpleGraph Unit).join G).IsTopologicallyPlanar := rfl
+    IsOuterplanar G = ((⊤ : SimpleGraph Unit).join G).IsTopologicallyPlanar := rfl
 
-/-- Point-free characterization of `SimpleGraph.IsOuterplanar`. -/
+/-- Point-free characterization of `PaperLib.PlanarExtremal.IsOuterplanar`. -/
 @[simp, grind =]
 theorem isOuterplanar_iff {G : SimpleGraph V} :
-    G.IsOuterplanar ↔ ((⊤ : SimpleGraph Unit).join G).IsTopologicallyPlanar := Iff.rfl
+    IsOuterplanar G ↔ ((⊤ : SimpleGraph Unit).join G).IsTopologicallyPlanar := Iff.rfl
 
 /-- Every outerplanar simple graph is topologically planar. -/
-theorem IsOuterplanar.isTopologicallyPlanar {G : SimpleGraph V} (hG : G.IsOuterplanar) :
+theorem IsOuterplanar.isTopologicallyPlanar {G : SimpleGraph V} (hG : IsOuterplanar G) :
     G.IsTopologicallyPlanar :=
   (Embedding.joinInr (G := (⊤ : SimpleGraph Unit)) (H := G)).toCopy.isTopologicallyPlanar
     (isOuterplanar_iff.mp hG)
 
 /-- Outerplanarity pulls back along subgraph copies `Copy H G`. -/
 theorem Copy.isOuterplanar {H : SimpleGraph W} {G : SimpleGraph V} (f : Copy H G)
-    (hG : G.IsOuterplanar) : H.IsOuterplanar := by
+    (hG : IsOuterplanar G) : IsOuterplanar H := by
   rw [isOuterplanar_iff] at hG ⊢
   let fJoin : Copy ((⊤ : SimpleGraph Unit).join H) ((⊤ : SimpleGraph Unit).join G) :=
     { toHom :=
@@ -107,24 +114,24 @@ theorem Copy.isOuterplanar {H : SimpleGraph W} {G : SimpleGraph V} (f : Copy H G
   exact fJoin.isTopologicallyPlanar hG
 
 /-- Outerplanarity is hereditary with respect to spanning subgraphs `H ≤ G`. -/
-theorem IsOuterplanar.mono {H G : SimpleGraph V} (hle : H ≤ G) (hG : G.IsOuterplanar) :
-    H.IsOuterplanar :=
-  (Copy.ofLE H G hle).isOuterplanar hG
+theorem IsOuterplanar.mono {H G : SimpleGraph V} (hle : H ≤ G) (hG : IsOuterplanar G) :
+    IsOuterplanar H :=
+  Copy.isOuterplanar (Copy.ofLE H G hle) hG
 
 /-- Subgraph containment `H ⊑ G` transfers outerplanarity from `G` to `H`. -/
 theorem IsContained.isOuterplanar {H : SimpleGraph W} {G : SimpleGraph V} (h : H ⊑ G)
-    (hG : G.IsOuterplanar) : H.IsOuterplanar :=
-  let ⟨f⟩ := h; f.isOuterplanar hG
+    (hG : IsOuterplanar G) : IsOuterplanar H :=
+  let ⟨f⟩ := h; Copy.isOuterplanar f hG
 
 /-- Every induced subgraph `G.induce s` of an outerplanar graph `G` is outerplanar. -/
-theorem IsOuterplanar.induce {G : SimpleGraph V} (hG : G.IsOuterplanar) (s : Set V) :
-    (G.induce s).IsOuterplanar :=
-  (Copy.induce G s).isOuterplanar hG
+theorem IsOuterplanar.induce {G : SimpleGraph V} (hG : IsOuterplanar G) (s : Set V) :
+    IsOuterplanar (G.induce s) :=
+  Copy.isOuterplanar (Copy.induce G s) hG
 
-/-- Graph isomorphisms preserve and reflect `SimpleGraph.IsOuterplanar`. -/
+/-- Graph isomorphisms preserve and reflect `PaperLib.PlanarExtremal.IsOuterplanar`. -/
 theorem Iso.isOuterplanar_iff {H : SimpleGraph W} {G : SimpleGraph V} (e : H ≃g G) :
-    H.IsOuterplanar ↔ G.IsOuterplanar := by
-  rw [SimpleGraph.isOuterplanar_iff, SimpleGraph.isOuterplanar_iff]
+    IsOuterplanar H ↔ IsOuterplanar G := by
+  rw [PlanarExtremal.isOuterplanar_iff, PlanarExtremal.isOuterplanar_iff]
   exact (Iso.joinCongr (Iso.refl : (⊤ : SimpleGraph Unit) ≃g ⊤) e).isTopologicallyPlanar_iff
 
 private lemma starBotVertex_injective {f : V → ℕ} (hf : Injective f) :
@@ -162,7 +169,7 @@ private lemma starBot_segment_re_im {f : V → ℕ} {x y : Unit ⊕ V}
 
 /-- Every edgeless simple graph `⊥` on a countable (in particular, finite) vertex type is
 outerplanar. -/
-theorem isOuterplanar_bot [Countable V] : (⊥ : SimpleGraph V).IsOuterplanar := by
+theorem isOuterplanar_bot [Countable V] : IsOuterplanar (⊥ : SimpleGraph V) := by
   obtain ⟨f, hf⟩ := Countable.exists_injective_nat V
   let ν : Unit ⊕ V → ℂ := Sum.elim (fun _ ↦ 0) (fun v ↦ ⟨1, (f v : ℝ)⟩)
   have hν : Injective ν := starBotVertex_injective hf
@@ -191,7 +198,7 @@ theorem isOuterplanar_bot [Countable V] : (⊥ : SimpleGraph V).IsOuterplanar :=
 
 /-- Every finite simple graph on at most `3` vertices is outerplanar. -/
 theorem isOuterplanar_of_card_le_three [Finite V] (G : SimpleGraph V) (hcard : Nat.card V ≤ 3) :
-    G.IsOuterplanar := by
+    IsOuterplanar G := by
   rw [isOuterplanar_iff]
   refine isTopologicallyPlanar_of_card_le_four _ ?_
   let _ := Fintype.ofFinite V
@@ -201,7 +208,7 @@ theorem isOuterplanar_of_card_le_three [Finite V] (G : SimpleGraph V) (hcard : N
 /-- **Euler's Outerplanar Edge Bound**: every finite outerplanar simple graph `G` with
 `2 ≤ Nat.card V` satisfies `|E(G)| + 3 ≤ 2 |V|`. -/
 theorem IsOuterplanar.ncard_edgeSet_add_three_le [Finite V] {G : SimpleGraph V}
-    (hG : G.IsOuterplanar) (hV : 2 ≤ Nat.card V) :
+    (hG : IsOuterplanar G) (hV : 2 ≤ Nat.card V) :
     G.edgeSet.ncard + 3 ≤ 2 * Nat.card V := by
   classical
   let _ := Fintype.ofFinite V
@@ -223,7 +230,7 @@ theorem IsOuterplanar.ncard_edgeSet_add_three_le [Finite V] {G : SimpleGraph V}
 simple graph `G` with `2 ≤ Fintype.card V` satisfies
 `G.edgeFinset.card + 3 ≤ 2 * Fintype.card V`. -/
 theorem IsOuterplanar.card_edgeFinset_add_three_le [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsOuterplanar) (hV : 2 ≤ Fintype.card V) :
+    [DecidableRel G.Adj] (hG : IsOuterplanar G) (hV : 2 ≤ Fintype.card V) :
     G.edgeFinset.card + 3 ≤ 2 * Fintype.card V := by
   rw [← Set.ncard_coe_finset, G.coe_edgeFinset, ← Nat.card_eq_fintype_card]
   exact hG.ncard_edgeSet_add_three_le (by rwa [Nat.card_eq_fintype_card])
@@ -240,7 +247,7 @@ variable {V : Type*}
 graph `G` is outerplanar. -/
 theorem IsTopologicallyPlanar.isOuterplanar_induce_neighborSet {G : SimpleGraph V}
     (hG : G.IsTopologicallyPlanar) (v : V) :
-    (G.induce (G.neighborSet v)).IsOuterplanar := by
+    IsOuterplanar (G.induce (G.neighborSet v)) := by
   rw [isOuterplanar_iff]
   let f : Copy ((⊤ : SimpleGraph Unit).join (G.induce (G.neighborSet v))) G :=
     { toHom :=
@@ -266,13 +273,14 @@ theorem IsTopologicallyPlanar.card_edgeFinset_induce_neighborSet_add_three_le [F
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTopologicallyPlanar) {v : V}
     (hv : 2 ≤ G.degree v) :
     (G.induce (G.neighborSet v)).edgeFinset.card + 3 ≤ 2 * G.degree v := by
-  have houter := (hG.isOuterplanar_induce_neighborSet v).card_edgeFinset_add_three_le
-    (by rwa [card_neighborSet_eq_degree])
+  have houter :=
+    (IsTopologicallyPlanar.isOuterplanar_induce_neighborSet hG v).card_edgeFinset_add_three_le
+      (by rwa [card_neighborSet_eq_degree])
   rwa [card_neighborSet_eq_degree] at houter
 
 /-- Every open neighborhood induced subgraph `G.induce (G.neighborSet v)` of an outerplanar graph
 `G` is acyclic (a forest). -/
-theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : G.IsOuterplanar)
+theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsOuterplanar G)
     (v : V) : (G.induce (G.neighborSet v)).IsAcyclic := by
   classical
   by_contra hnot
@@ -427,7 +435,7 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : G.I
 having at least one neighbor satisfies `(G.induce (G.neighborSet v)).edgeSet.ncard + 1 ≤
 (G.neighborSet v).ncard`. -/
 theorem IsOuterplanar.ncard_edgeSet_induce_neighborSet_le [Finite V] {G : SimpleGraph V}
-    (hG : G.IsOuterplanar) {v : V} (hv : 1 ≤ (G.neighborSet v).ncard) :
+    (hG : IsOuterplanar G) {v : V} (hv : 1 ≤ (G.neighborSet v).ncard) :
     (G.induce (G.neighborSet v)).edgeSet.ncard + 1 ≤ (G.neighborSet v).ncard := by
   have hne_set : (G.neighborSet v).Nonempty := (Set.ncard_pos (G.neighborSet v).toFinite).mp hv
   have hne : Nonempty (G.neighborSet v) := hne_set.to_subtype
@@ -438,14 +446,14 @@ theorem IsOuterplanar.ncard_edgeSet_induce_neighborSet_le [Finite V] {G : Simple
 degree at least `1` satisfies
 `(G.induce (G.neighborSet v)).edgeFinset.card + 1 ≤ G.degree v`. -/
 theorem IsOuterplanar.card_edgeFinset_induce_neighborSet_le [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsOuterplanar) (v : V) (hv : 1 ≤ G.degree v) :
+    [DecidableRel G.Adj] (hG : IsOuterplanar G) (v : V) (hv : 1 ≤ G.degree v) :
     (G.induce (G.neighborSet v)).edgeFinset.card + 1 ≤ G.degree v := by
   have hle := hG.ncard_edgeSet_induce_neighborSet_le (by rwa [ncard_neighborSet])
   rw [← Set.ncard_coe_finset, coe_edgeFinset, ← ncard_neighborSet]
   exact hle
 
 /-- Every outerplanar simple graph is $K_4$-free (`G.CliqueFree 4`). -/
-theorem IsOuterplanar.cliqueFree_four {G : SimpleGraph V} (hG : G.IsOuterplanar) :
+theorem IsOuterplanar.cliqueFree_four {G : SimpleGraph V} (hG : IsOuterplanar G) :
     G.CliqueFree 4 := by
   by_contra hnot
   obtain ⟨f⟩ := (not_cliqueFree_iff_top_isContained 4).mp hnot
@@ -480,7 +488,7 @@ theorem IsOuterplanar.cliqueFree_four {G : SimpleGraph V} (hG : G.IsOuterplanar)
     (g.isTopologicallyPlanar (isOuterplanar_iff.mp hG))
 
 /-- Every outerplanar simple graph has clique number at most `3` (`G.cliqueNum ≤ 3`). -/
-theorem IsOuterplanar.cliqueNum_le_three {G : SimpleGraph V} (hG : G.IsOuterplanar) :
+theorem IsOuterplanar.cliqueNum_le_three {G : SimpleGraph V} (hG : IsOuterplanar G) :
     G.cliqueNum ≤ 3 := by
   by_contra hlt
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
@@ -490,7 +498,7 @@ theorem IsOuterplanar.cliqueNum_le_three {G : SimpleGraph V} (hG : G.IsOuterplan
 /-- Every outerplanar simple graph is $K_{2,3}$-free
 (`(completeBipartiteGraph (Fin 2) (Fin 3)).Free G`). -/
 theorem IsOuterplanar.free_completeBipartiteGraph_fin2_fin3 {G : SimpleGraph V}
-    (hG : G.IsOuterplanar) : (completeBipartiteGraph (Fin 2) (Fin 3)).Free G := by
+    (hG : IsOuterplanar G) : (completeBipartiteGraph (Fin 2) (Fin 3)).Free G := by
   intro ⟨f⟩
   let g : Copy (completeBipartiteGraph (Fin 3) (Fin 3)) ((⊤ : SimpleGraph Unit).join G) :=
     { toHom :=
@@ -670,7 +678,7 @@ private lemma eq_add_one_or_eq_add_one_cycle {m : ℕ} {u v : Fin (m + 3)}
   exact h.symm
 
 /-- Every cycle graph `SimpleGraph.cycleGraph n` (`n : ℕ`) is outerplanar. -/
-theorem isOuterplanar_cycleGraph (n : ℕ) : (cycleGraph n).IsOuterplanar := by
+theorem isOuterplanar_cycleGraph (n : ℕ) : IsOuterplanar (cycleGraph n) := by
   match n with
   | 0 | 1 | 2 =>
     exact isOuterplanar_of_card_le_three _ (by rw [Nat.card_fin]; omega)
@@ -778,12 +786,12 @@ theorem isOuterplanar_cycleGraph (n : ℕ) : (cycleGraph n).IsOuterplanar := by
         exact Set.disjoint_left.mp (disjoint_cycleSuccArc_Ioo m hk_ne) hz₁ hz₂
 
 /-- Every path graph `SimpleGraph.pathGraph n` (`n : ℕ`) is outerplanar. -/
-theorem isOuterplanar_pathGraph (n : ℕ) : (pathGraph n).IsOuterplanar :=
+theorem isOuterplanar_pathGraph (n : ℕ) : IsOuterplanar (pathGraph n) :=
   (isOuterplanar_cycleGraph n).mono pathGraph_le_cycleGraph
 
 /-- A complete graph `completeGraph (Fin n)` is outerplanar if and only if `n ≤ 3`. -/
 theorem isOuterplanar_completeGraph_fin_iff (n : ℕ) :
-    (completeGraph (Fin n)).IsOuterplanar ↔ n ≤ 3 := by
+    IsOuterplanar (completeGraph (Fin n)) ↔ n ≤ 3 := by
   refine ⟨fun h ↦ ?_, fun hn ↦ isOuterplanar_of_card_le_three _ (by simpa using hn)⟩
   by_contra hlt
   have h4 : 4 ≤ Fintype.card (Fin n) := by rw [Fintype.card_fin]; omega
@@ -791,32 +799,32 @@ theorem isOuterplanar_completeGraph_fin_iff (n : ℕ) :
   exact h.cliqueFree_four s ⟨fun _ _ _ _ hne ↦ hne, hs⟩
 
 /-- Positive witness: the $4$-cycle `cycleGraph 4` is outerplanar. -/
-theorem isOuterplanar_cycleGraph_four : (cycleGraph 4).IsOuterplanar :=
+theorem isOuterplanar_cycleGraph_four : IsOuterplanar (cycleGraph 4) :=
   isOuterplanar_cycleGraph 4
 
 /-- Positive witness: the $3$-vertex path `pathGraph 3` is outerplanar. -/
-theorem isOuterplanar_pathGraph_three : (pathGraph 3).IsOuterplanar :=
+theorem isOuterplanar_pathGraph_three : IsOuterplanar (pathGraph 3) :=
   isOuterplanar_pathGraph 3
 
 /-- Positive witness: the singleton graph $K_1$ (`completeGraph (Fin 1)`) is outerplanar. -/
-theorem isOuterplanar_completeGraph_fin_one : (completeGraph (Fin 1)).IsOuterplanar :=
+theorem isOuterplanar_completeGraph_fin_one : IsOuterplanar (completeGraph (Fin 1)) :=
   (isOuterplanar_completeGraph_fin_iff 1).mpr (by omega)
 
 /-- Positive attainment witness: the triangle $K_3$ (`completeGraph (Fin 3)`) is outerplanar (and
 attains both `G.cliqueNum = 3` and equality `|E| + 3 = 2|V|`). -/
-theorem isOuterplanar_completeGraph_fin_three : (completeGraph (Fin 3)).IsOuterplanar :=
+theorem isOuterplanar_completeGraph_fin_three : IsOuterplanar (completeGraph (Fin 3)) :=
   (isOuterplanar_completeGraph_fin_iff 3).mpr le_rfl
 
 /-- Negative obstruction witness: the complete graph $K_4$ (`completeGraph (Fin 4)`) is not
 outerplanar (despite being topologically planar). -/
-theorem not_isOuterplanar_completeGraph_fin4 : ¬ (completeGraph (Fin 4)).IsOuterplanar :=
+theorem not_isOuterplanar_completeGraph_fin4 : ¬ IsOuterplanar (completeGraph (Fin 4)) :=
   fun h ↦ by have := (isOuterplanar_completeGraph_fin_iff 4).mp h; omega
 
 /-- Negative obstruction witness: the complete bipartite graph $K_{2,3}$
 (`completeBipartiteGraph (Fin 2) (Fin 3)`) is not outerplanar (despite being topologically
 planar). -/
 theorem not_isOuterplanar_completeBipartiteGraph_fin2_fin3 :
-    ¬ (completeBipartiteGraph (Fin 2) (Fin 3)).IsOuterplanar :=
+    ¬ IsOuterplanar (completeBipartiteGraph (Fin 2) (Fin 3)) :=
   fun h ↦ h.free_completeBipartiteGraph_fin2_fin3 IsContained.rfl
 
 /-- Sharpness of the `2 ≤ Nat.card V` hypothesis in `ncard_edgeSet_add_three_le`: the
@@ -833,4 +841,4 @@ theorem not_ncard_edgeSet_add_three_le_completeGraph_fin_one :
 
 end ModelsAndWitnesses
 
-end SimpleGraph
+end PaperLib.PlanarExtremal

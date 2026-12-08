@@ -410,7 +410,7 @@ private lemma aperySet_subset_LShape_of_pos_relHead {S : AddSubmonoid ℕ} {a b 
       exact mem_closure_three_iff.mpr ⟨q - 1, u, v, rfl⟩
     exact (mem_aperySet_iff_sub.mp hw).2 ha_le_w hsub_mem
   intro w hw
-  have hw_clos : w ∈ closure ({a, b, c} : Set ℕ) := hclos.symm ▸ hw.1
+  have hw_clos : w ∈ closure ({a, b, c} : Set ℕ) := hclos.symm ▸ aperySet_subset hw
   obtain ⟨q, u₀, v₀, hquv⟩ := mem_closure_three_iff.mp hw_clos
   have hq0 : q = 0 := by
     by_contra hq
@@ -773,7 +773,7 @@ private lemma ncard_semigroupMaximals_aperySet_le_two_case2 {S : AddSubmonoid �
   let R₀ : Set (ℕ × ℕ) := {p : ℕ × ℕ | p.1 < d₂ ∧ p.2 < d₃}
   have hap_sub : S.aperySet a ⊆ f '' R₀ := by
     intro w hw
-    obtain ⟨q, u, v, hquv⟩ := mem_closure_three_iff.mp (hclos.symm ▸ hw.1)
+    obtain ⟨q, u, v, hquv⟩ := mem_closure_three_iff.mp (hclos.symm ▸ aperySet_subset hw)
     have hap_no : ∀ q' u' v' : ℕ, 1 ≤ q' → w = q' * a + u' * b + v' * c → False := by
       intro q' u' v' hq' hw_eq
       have ha_le : a ≤ w := by
@@ -912,7 +912,7 @@ theorem numericalType_le_two_of_embeddingDimension_le_three {S : AddSubmonoid �
     have hg_mg := (isMinimalGenerator_iff S g).mp hg_mem
     rw [numericalType_def, pseudoFrobeniusSet_eq_image_semigroupMaximals_aperySet hg_mg.1 hg_mg.2.1]
     have hfin : (S.semigroupMaximals (S.aperySet g)).Finite :=
-      (hS.finite_aperySet g).subset fun _ h ↦ h.1
+      (hS.finite_aperySet (n := g)).subset fun _ h ↦ h.1
     exact (Set.ncard_image_le hfin).trans hg_le
   · have ht1 := numericalType_eq_one_of_embeddingDimension_le_two hS (by omega)
     omega

@@ -6,7 +6,7 @@ public import PaperLib.Probability.StochasticCalculus.MultiHilbertIto
 import PaperLib.Probability.SetValuedMartingale.Decomposable
 
 /-!
-# Generalized Set-Valued Stochastic Integrals and Submartingale Representation
+# Generalized Set-Valued Stochastic Integrals
 
 This module develops the generalized set-valued Brownian Itô stochastic integral
 $\int_0^t \mathcal{G}\,dB_\tau$ and extended set-valued Brownian Itô stochastic integral
@@ -26,11 +26,6 @@ real Hilbert space $H$, together with:
 3. **Global multidimensional Hilbert-space $L^2$-martingale representation**
    (`ProbabilityTheory.IsFilteredIndepPreBrownian`
    `.exists_global_multiHilbertBrownianIntegrable_martingale_ae_eq`).
-4. **Set-valued martingale and submartingale stochastic integral representation theorems**
-   (`MeasureTheory.IsSetValuedMartingale.exists_extSetValuedItoIntegral_ae_eq`,
-   `MeasureTheory.IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero`,
-   `MeasureTheory.IsSetValuedSubmartingale.exists_extSetValuedItoIntegral_ae_eq`,
-   `MeasureTheory.IsSetValuedSubmartingale.exists_setValuedItoIntegral_ae_eq`).
 
 ## Main declarations
 
@@ -54,10 +49,6 @@ real Hilbert space $H$, together with:
 * `MeasureTheory.isSetValuedSubmartingale_setValuedItoIntegral`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian`
   `.exists_global_multiHilbertBrownianIntegrable_martingale_ae_eq`
-* `MeasureTheory.IsSetValuedMartingale.exists_extSetValuedItoIntegral_ae_eq`
-* `MeasureTheory.IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero`
-* `MeasureTheory.IsSetValuedSubmartingale.exists_extSetValuedItoIntegral_ae_eq`
-* `MeasureTheory.IsSetValuedSubmartingale.exists_setValuedItoIntegral_ae_eq`
 -/
 
 public section

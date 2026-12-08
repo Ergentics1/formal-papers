@@ -22,11 +22,11 @@ sublevel indicators of standard Gaussian variables on top of `TauCeti.gaussianHe
 
 ## Main declarations
 
-* **Hermite coefficients**: `ProbabilityTheory.hermiteCoeff`, `hermiteCoeff_def`,
-  `hermiteCoeff_apply`, `hermiteCoeff_zero`, `hermiteCoeff_hermite`, `hermiteCoeff_const`,
-  `hermiteCoeff_congr_ae`, `hermiteCoeff_add`, `hermiteCoeff_sub`, `hermiteCoeff_const_mul`,
-  `hermiteCoeff_neg`, `hermiteCoeff_indicator_zero`, `hermiteCoeff_sublevel_sub`,
-  `gaussianReal_real_sublevel_sub`.
+* **Hermite coefficients**: `PaperLib.Probability.LongRangeDependence.hermiteCoeff`,
+  `hermiteCoeff_def`, `hermiteCoeff_apply`, `hermiteCoeff_zero`, `hermiteCoeff_hermite`,
+  `hermiteCoeff_const`, `hermiteCoeff_congr_ae`, `hermiteCoeff_add`, `hermiteCoeff_sub`,
+  `hermiteCoeff_const_mul`, `hermiteCoeff_neg`, `hermiteCoeff_indicator_zero`,
+  `hermiteCoeff_sublevel_sub`, `ProbabilityTheory.gaussianReal_real_sublevel_sub`.
 * **Function & indicator Hermite rank**: `ProbabilityTheory.HasFunctionHermiteRank` (`_def`,
   `_iff`, projections, `.unique`, `hasFunctionHermiteRank_hermite`, `hasFunctionHermiteRank_id`,
   `hasFunctionHermiteRank_sq`, `not_hasFunctionHermiteRank_const`) and
@@ -51,9 +51,11 @@ sublevel indicators of standard Gaussian variables on top of `TauCeti.gaussianHe
 open Filter MeasureTheory Polynomial Set
 open scoped ENNReal NNReal RealInnerProductSpace
 
-namespace ProbabilityTheory
-
 /-! ### 1. Hermite Coefficients -/
+
+namespace PaperLib.Probability.LongRangeDependence
+
+open ProbabilityTheory
 
 section HermiteCoeff
 
@@ -78,12 +80,12 @@ function `G : ℝ → ℝ` with respect to the probabilists' Hermite polynomial 
 noncomputable def hermiteCoeff (G : ℝ → ℝ) (q : ℕ) : ℝ :=
   ∫ x, G x * Polynomial.aeval x (Polynomial.hermite q) ∂(gaussianReal 0 1)
 
-/-- Definitional expansion of `ProbabilityTheory.hermiteCoeff`. -/
+/-- Definitional expansion of `PaperLib.Probability.LongRangeDependence.hermiteCoeff`. -/
 theorem hermiteCoeff_def (G : ℝ → ℝ) :
     hermiteCoeff G =
       fun q ↦ ∫ x, G x * Polynomial.aeval x (Polynomial.hermite q) ∂(gaussianReal 0 1) := rfl
 
-/-- Pointwise evaluation of `ProbabilityTheory.hermiteCoeff`. -/
+/-- Pointwise evaluation of `PaperLib.Probability.LongRangeDependence.hermiteCoeff`. -/
 @[simp, grind =]
 theorem hermiteCoeff_apply (G : ℝ → ℝ) (q : ℕ) :
     hermiteCoeff G q =
@@ -148,15 +150,6 @@ theorem hermiteCoeff_indicator_zero {s : Set ℝ} (hs : MeasurableSet s) :
     hermiteCoeff (Set.indicator s 1) 0 = (gaussianReal 0 1).real s := by
   rw [hermiteCoeff_zero, integral_indicator_one hs]
 
-/-- For a measurable `G : ℝ → ℝ` and `x ≤ y`, the standard Gaussian probability of
-`{z | x < G z ∧ G z ≤ y}` equals the sublevel difference `F(y) - F(x)`. -/
-theorem gaussianReal_real_sublevel_sub {G : ℝ → ℝ} (hG : Measurable G) {x y : ℝ} (hxy : x ≤ y) :
-    (gaussianReal 0 1).real {z | x < G z ∧ G z ≤ y} =
-      (gaussianReal 0 1).real {z | G z ≤ y} - (gaussianReal 0 1).real {z | G z ≤ x} := by
-  have hdiff : {z : ℝ | x < G z ∧ G z ≤ y} = {z : ℝ | G z ≤ y} \ {z : ℝ | G z ≤ x} := by
-    ext z; simp only [Set.mem_ofPred_eq, Set.mem_sdiff, not_le]; exact and_comm
-  rw [hdiff, measureReal_sdiff (fun _ hz ↦ le_trans hz hxy) (measurableSet_le hG measurable_const)]
-
 /-- For a measurable `G : ℝ → ℝ` and `x ≤ y`, the Hermite coefficients of the interval sublevel
 indicator `1_{x < G ≤ y}` equal the difference of the sublevel Hermite coefficients at `y` and
 `x`. -/
@@ -176,6 +169,21 @@ theorem hermiteCoeff_sublevel_sub {G : ℝ → ℝ} (hG : Measurable G) {x y : �
     (memLp_two_indicator_one (measurableSet_le hG measurable_const))]
 
 end HermiteCoeff
+
+end PaperLib.Probability.LongRangeDependence
+
+namespace ProbabilityTheory
+
+open PaperLib.Probability.LongRangeDependence
+
+/-- For a measurable `G : ℝ → ℝ` and `x ≤ y`, the standard Gaussian probability of
+`{z | x < G z ∧ G z ≤ y}` equals the sublevel difference `F(y) - F(x)`. -/
+theorem gaussianReal_real_sublevel_sub {G : ℝ → ℝ} (hG : Measurable G) {x y : ℝ} (hxy : x ≤ y) :
+    (gaussianReal 0 1).real {z | x < G z ∧ G z ≤ y} =
+      (gaussianReal 0 1).real {z | G z ≤ y} - (gaussianReal 0 1).real {z | G z ≤ x} := by
+  have hdiff : {z : ℝ | x < G z ∧ G z ≤ y} = {z : ℝ | G z ≤ y} \ {z : ℝ | G z ≤ x} := by
+    ext z; simp only [Set.mem_ofPred_eq, Set.mem_sdiff, not_le]; exact and_comm
+  rw [hdiff, measureReal_sdiff (fun _ hz ↦ le_trans hz hxy) (measurableSet_le hG measurable_const)]
 
 /-! ### 2. Function Hermite Rank -/
 

@@ -83,7 +83,7 @@ theorem isZero_singularCohomology_skeletonBasePair_of_lt {n k : ℕ} (hk : n < k
   | zero => exact isZero_singularCohomology_skeletonPair_of_ne C R M hk.ne'
   | succ n ih =>
     exact ((skeletonBaseTriple C n).singularCohomology_exact_total
-      (ModuleCat.of R R) M k).isZero_X₂
+      (ModuleCat.of R R) R M k).isZero_X₂
       ((isZero_singularCohomology_skeletonPair_of_ne C R M (by lia)).eq_of_src _ _)
       ((ih (by lia)).eq_of_tgt _ _)
 
@@ -92,7 +92,7 @@ theorem isZero_singularCohomology_skeletonBasePair_of_lt {n k : ℕ} (hk : n < k
 private def skeletonBaseTripleCohomδ (n : ℕ) :
     (skeletonBasePair C n).singularCohomology (ModuleCat.of R R) R M n ⟶
       (skeletonPair C (n + 1)).singularCohomology (ModuleCat.of R R) R M (n + 1) :=
-  (skeletonBaseTriple C n).singularCohomologyδ (ModuleCat.of R R) M n (n + 1)
+  (skeletonBaseTriple C n).singularCohomologyδ (ModuleCat.of R R) R M n (n + 1)
 
 @[reassoc (attr := simp)]
 private lemma skeletonBaseTripleCohomδ_comp_toSkeletonPair (n : ℕ) :
@@ -100,7 +100,7 @@ private lemma skeletonBaseTripleCohomδ_comp_toSkeletonPair (n : ℕ) :
       TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := R) (M := M)
         (skeletonBasePairToSkeletonPair C (n + 1)) (n + 1) = 0 := by
   rw [skeletonBasePairToSkeletonPair_succ]
-  exact (skeletonBaseTriple C n).singularCohomologyδ_comp (ModuleCat.of R R) M n (n + 1)
+  exact (skeletonBaseTriple C n).singularCohomologyδ_comp (ModuleCat.of R R) R M n (n + 1)
 
 @[reassoc (attr := simp)]
 private lemma toSucc_comp_skeletonBaseTripleCohomδ (n : ℕ) :
@@ -108,7 +108,7 @@ private lemma toSucc_comp_skeletonBaseTripleCohomδ (n : ℕ) :
         (skeletonBasePairToSucc C n) n ≫
       skeletonBaseTripleCohomδ C R M n = 0 := by
   rw [skeletonBasePairToSucc_def]
-  exact (skeletonBaseTriple C n).singularCohomologyMap_comp_δ (ModuleCat.of R R) M n (n + 1)
+  exact (skeletonBaseTriple C n).comp_singularCohomologyδ (ModuleCat.of R R) R M n (n + 1)
 
 private lemma skeletonBaseTriple_singularCohomology_exact_outer (n : ℕ) :
     (ShortComplex.mk (skeletonBaseTripleCohomδ C R M n)
@@ -116,7 +116,7 @@ private lemma skeletonBaseTriple_singularCohomology_exact_outer (n : ℕ) :
         (skeletonBasePairToSkeletonPair C (n + 1)) (n + 1))
       (skeletonBaseTripleCohomδ_comp_toSkeletonPair C R M n)).Exact := by
   refine ShortComplex.exact_of_iso ?_
-    ((skeletonBaseTriple C n).singularCohomology_exact_outer (ModuleCat.of R R) M n (n + 1))
+    ((skeletonBaseTriple C n).singularCohomology_exact_outer (ModuleCat.of R R) R M n (n + 1))
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
   · exact (Category.id_comp _).trans (Category.comp_id _).symm
   · exact (Category.id_comp _).trans <|
@@ -131,7 +131,7 @@ private lemma skeletonBaseTriple_singularCohomology_exact_inner (n : ℕ) :
       (skeletonBaseTripleCohomδ C R M n)
       (toSucc_comp_skeletonBaseTripleCohomδ C R M n)).Exact := by
   refine ShortComplex.exact_of_iso ?_
-    ((skeletonBaseTriple C n).singularCohomology_exact_inner (ModuleCat.of R R) M n (n + 1))
+    ((skeletonBaseTriple C n).singularCohomology_exact_inner (ModuleCat.of R R) R M n (n + 1))
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
   · exact (Category.id_comp _).trans <|
       (congrArg (fun g ↦ TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := R) (M := M)
@@ -149,7 +149,7 @@ private instance epi_singularCohomologyMap_skeletonBasePairToSkeletonPair (n : �
   | succ n =>
     rw [skeletonBasePairToSkeletonPair_succ]
     exact ((skeletonBaseTriple C n).singularCohomology_exact_total
-      (ModuleCat.of R R) M (n + 1)).epi_f
+      (ModuleCat.of R R) R M (n + 1)).epi_f
       ((isZero_singularCohomology_skeletonBasePair_of_lt C R M (by lia)).eq_of_tgt _ _)
 
 private instance mono_singularCohomologyMap_skeletonBasePairToSucc (n : ℕ) :
@@ -157,7 +157,7 @@ private instance mono_singularCohomologyMap_skeletonBasePairToSucc (n : ℕ) :
       (skeletonBasePairToSucc C n) n) := by
   rw [skeletonBasePairToSucc_def]
   exact ((skeletonBaseTriple C n).singularCohomology_exact_total
-    (ModuleCat.of R R) M n).mono_g
+    (ModuleCat.of R R) R M n).mono_g
     ((isZero_singularCohomology_skeletonPair_of_ne C R M (by lia)).eq_of_src _ _)
 
 /-- The Kronecker identification `Hⁿ(Xⁿ, Xⁿ⁻¹; M) ≅ Hom_R(Cₙ^{cell}(C; R), M)`. -/
@@ -220,7 +220,7 @@ private lemma skeletonPairKroneckerIso_hom_comp_d (n : ℕ) :
   rw [skeletonBaseTripleToSkeletonTriple'_outer, TopPair.singularCohomologyMap_id,
     skeletonBaseTripleToSkeletonTriple'_inner] at hnat
   have hnat_α :
-      (skeletonTriple C n).singularCohomologyδ (ModuleCat.of R R) M n (n + 1) rfl α =
+      (skeletonTriple C n).singularCohomologyδ (ModuleCat.of R R) R M n (n + 1) rfl α =
         skeletonBaseTripleCohomδ C R M n
           (TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := R) (M := M)
             (skeletonBasePairToSkeletonPair C n) n α) :=
@@ -539,13 +539,13 @@ lemma isIso_singularCohomologyMap_skeletonBasePairToSucc {m k : ℕ} (hk : k < m
       (skeletonBasePairToSucc C m) k) := by
     rw [skeletonBasePairToSucc_def]
     exact ((skeletonBaseTriple C m).singularCohomology_exact_total
-      (ModuleCat.of R R) M k).mono_g
+      (ModuleCat.of R R) R M k).mono_g
       ((isZero_singularCohomology_skeletonPair_of_ne C R M (by lia)).eq_of_src _ _)
   have : Epi (TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := R) (M := M)
       (skeletonBasePairToSucc C m) k) := by
     rw [skeletonBasePairToSucc_def]
     exact ((skeletonBaseTriple C m).singularCohomology_exact_inner
-      (ModuleCat.of R R) M k (k + 1) (by lia)).epi_f
+      (ModuleCat.of R R) R M k (k + 1) (by lia)).epi_f
       ((isZero_singularCohomology_skeletonPair_of_ne C R M (by lia)).eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 

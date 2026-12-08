@@ -5,21 +5,19 @@ public import PaperLib.AlgebraicTopology.ToricTopology.StanleyReisner
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Combinatorial
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 
-import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.ZeroDimensional
 import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Link
-import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Link
 
 /-!
 # Combinatorial Spheres, Face-Link Permanence, Suspension, and Ridge-Facet Matrices
 
-Bistellar (Pachner) equivalence and facet-generated complexes, reflection of combinatorial spheres
-under injective relabelings, Hudson's face-link permanence theorem (Lemma 1.17), closed weak
-pseudomanifold structure, simplicial suspensions and minimal non-faces of joins, and the
-$\mathbb{Z}_2$ ridge-facet incidence matrix with exact kernel dimension $\binom{|V|-1}{n}$.
+Bistellar (Pachner) equivalence and facet-generated complexes, Hudson's face-link permanence
+theorem (Lemma 1.17), closed weak pseudomanifold structure, simplicial suspensions and minimal
+non-faces of joins, and the $\mathbb{Z}_2$ ridge-facet incidence matrix with exact kernel dimension
+$\binom{|V|-1}{n}$.
 
 ## Main declarations
 
@@ -29,18 +27,12 @@ $\mathbb{Z}_2$ ridge-facet incidence matrix with exact kernel dimension $\binom{
   `PreAbstractSimplicialComplex.ofFacetFinset`,
   `PreAbstractSimplicialComplex.ofFacetFinset_isCombinatorialSphere_iff_of_flip`:
   bistellar (Pachner) equivalence transfer and facet-generated complexes.
-- `PreAbstractSimplicialComplex.IsCombinatorialSphere.of_map`,
-  `PreAbstractSimplicialComplex.isCombinatorialSphere_map_iff`:
-  reflection and invariance of combinatorial spheres under injective vertex relabelings.
 - `PreAbstractSimplicialComplex.link_stellarSubdivision_insert_erase`,
-  `PreAbstractSimplicialComplex.map_link`,
   `PreAbstractSimplicialComplex.IsCombinatorialSphere.link_isCombinatorialSphere`,
-  `PreAbstractSimplicialComplex.IsCombinatorialSphere.isCombinatorialManifold`,
   `PreAbstractSimplicialComplex.IsCombinatorialSphere.zero_iff`,
   `PreAbstractSimplicialComplex.IsCombinatorialSphere.isClosedWeakPseudomanifold`,
   `PreAbstractSimplicialComplex.IsClosedWeakPseudomanifold.exists_other_facet`:
-  Hudson's face-link permanence theorem and combinatorial manifold / closed weak pseudomanifold
-  structure.
+  Hudson's face-link permanence theorem and closed weak pseudomanifold structure.
 - `PreAbstractSimplicialComplex.suspension`, `PreAbstractSimplicialComplex.link_suspension_inl`,
   `PreAbstractSimplicialComplex.IsCombinatorialSphere.suspension`,
   `PreAbstractSimplicialComplex.isClosedWeakPseudomanifold_suspension`,
@@ -229,261 +221,6 @@ theorem ofFacetFinset_isCombinatorialSphere_iff_of_flip [DecidableEq ι]
 
 end Bistellar
 
-/-! ### Reflection of combinatorial spheres under injective relabelings -/
-
-section MapReflection
-
-private lemma map_eq_of_eqOn {α β : Type*} [DecidableEq β]
-    {K : PreAbstractSimplicialComplex α} {f g : α → β}
-    (h : ∀ v : α, ({v} : Finset α) ∈ K → f v = g v) : K.map f = K.map g :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_map_iff, mem_map_iff]
-    exact exists_congr fun _ ↦ and_congr_right fun hσ ↦ by
-      rw [image_congr fun x hx ↦ h x (singleton_mem_of_mem hσ hx)]
-
-private lemma injOn_ite_fresh {α δ : Type*} {p : α → Prop} [DecidablePred p]
-    {S : Set α} {k : α → δ} {y : δ} (huniq : ∀ a b, p a → p b → a = b)
-    (hk : Set.InjOn k {x ∈ S | ¬ p x}) (hy : ∀ x ∈ S, ¬ p x → k x ≠ y) :
-    Set.InjOn (fun x ↦ if p x then y else k x) S := fun a ha b hb hab ↦ by
-  by_cases hpa : p a <;> by_cases hpb : p b <;> simp only [hpa, hpb, ↓reduceIte] at hab
-  · exact huniq a b hpa hpb
-  · exact absurd hab.symm (hy b hb hpb)
-  · exact absurd hab (hy a ha hpa)
-  · exact hk ⟨ha, hpa⟩ ⟨hb, hpb⟩ hab
-
-private lemma map_stellarSubdivision_of_injOn_aux {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {K : PreAbstractSimplicialComplex α} {σ : Finset α} {v : α} {f : α → β}
-    (hσ : σ ∈ K) (hv : ({v} : Finset α) ∉ K)
-    (hinj : Set.InjOn f ({x : α | ({x} : Finset α) ∈ K} ∪ {v})) :
-    (stellarSubdivision K σ v).map f = stellarSubdivision (K.map f) (σ.image f) (f v) := by
-  let S : Set α := {x : α | ({x} : Finset α) ∈ K} ∪ {v}
-  have hK : ∀ {ρ : Finset α}, ρ ∈ K → (ρ : Set α) ⊆ S := fun hρ _ hx ↦
-    Or.inl (singleton_mem_of_mem hρ hx)
-  have hmem : ∀ {ρ : Finset α} {a : α}, (ρ : Set α) ⊆ S → a ∈ S → (f a ∈ ρ.image f ↔ a ∈ ρ) :=
-    fun hρ ha ↦ ⟨fun h ↦ let ⟨_, hb, e⟩ := mem_image.mp h; hinj (hρ hb) ha e ▸ hb,
-      mem_image_of_mem f⟩
-  have hsub : ∀ {ρ₁ ρ₂ : Finset α}, (ρ₁ : Set α) ⊆ S → (ρ₂ : Set α) ⊆ S →
-      (ρ₁.image f ⊆ ρ₂.image f ↔ ρ₁ ⊆ ρ₂) := fun h1 h2 ↦
-    ⟨fun h _ ha ↦ (hmem h2 (h1 ha)).mp (h (mem_image_of_mem f ha)), image_subset_image⟩
-  have herase : ∀ {ρ : Finset α}, (ρ : Set α) ⊆ S →
-      (ρ.erase v).image f = (ρ.image f).erase (f v) := fun hρ ↦ by
-    ext b; simp only [mem_image, mem_erase]
-    exact ⟨fun ⟨a, ⟨hav, ha⟩, h⟩ ↦ ⟨fun h' ↦ hav (hinj (hρ ha) (Or.inr rfl) (h.trans h')),
-      a, ha, h⟩, fun ⟨hb, a, ha, h⟩ ↦ ⟨a, ⟨fun h' ↦ hb (h'.symm ▸ h.symm), ha⟩, h⟩⟩
-  refine SetLike.ext fun ω ↦ ⟨fun hω ↦ ?_, fun hω ↦ ?_⟩
-  · obtain ⟨τ, hτ, rfl⟩ := mem_map_iff.mp hω
-    rcases mem_stellarSubdivision_iff.mp hτ with ⟨hvτ, hτK, hστ⟩ | ⟨hvτ, hστ, hτK⟩
-    · exact mem_stellarSubdivision_iff.mpr (Or.inl ⟨fun h ↦ hvτ ((hmem (hK hτK) (Or.inr rfl)).mp h),
-        mem_map_iff.mpr ⟨τ, hτK, rfl⟩, fun h ↦ hστ ((hsub (hK hσ) (hK hτK)).mp h)⟩)
-    · have hτS : (τ : Set α) ⊆ S := fun x hx ↦ if hxv : x = v then Or.inr hxv
-        else Or.inl (singleton_mem_of_mem hτK (mem_union_left _ (mem_erase.mpr ⟨hxv, hx⟩)))
-      exact mem_stellarSubdivision_iff.mpr (Or.inr ⟨mem_image_of_mem f hvτ,
-        by rw [← herase hτS]; exact fun h ↦ hστ ((hsub (hK hσ)
-          fun _ hx ↦ hτS (mem_of_mem_erase hx)).mp h),
-        by rw [← herase hτS, ← image_union]; exact mem_map_iff.mpr ⟨τ.erase v ∪ σ, hτK, rfl⟩⟩)
-  · rcases mem_stellarSubdivision_iff.mp hω with ⟨hvω, hωK, hσω⟩ | ⟨hvω, hσω, hωK⟩
-    · obtain ⟨τ, hτK, rfl⟩ := mem_map_iff.mp hωK
-      exact mem_map_iff.mpr ⟨τ, mem_stellarSubdivision_iff.mpr (Or.inl
-        ⟨fun h ↦ hvω (mem_image_of_mem f h), hτK, fun h ↦ hσω (image_subset_image h)⟩), rfl⟩
-    · obtain ⟨η, hηK, hη⟩ := mem_map_iff.mp hωK
-      obtain ⟨ρ, hρη, hρω⟩ := subset_image_iff.mp
-        (hη ▸ subset_union_left : ω.erase (f v) ⊆ η.image f)
-      have hρη_eq : ρ ∪ σ = η := Subset.antisymm
-        (union_subset hρη ((hsub (hK hσ) (hK hηK)).mp (hη ▸ subset_union_right)))
-        ((hsub (hK hηK) (fun _ hx ↦ (mem_union.mp hx).elim (fun h ↦ hK hηK (hρη h))
-          (fun h ↦ hK hσ h))).mp (by rw [image_union, hρω, hη]))
-      exact mem_map_iff.mpr ⟨insert v ρ,
-        (insert_mem_stellarSubdivision_iff (fun h ↦ notMem_of_singleton_notMem hv hηK (hρη h))).mpr
-          ⟨fun h ↦ hσω (hρω ▸ image_subset_image h), hρη_eq.symm ▸ hηK⟩,
-        by rw [image_insert, hρω, insert_erase hvω]⟩
-
-private lemma injOn_extend_map {α β δ : Type*} [DecidableEq β]
-    {A : PreAbstractSimplicialComplex α} {a : α → β} (ha : Function.Injective a)
-    {f : α → δ} (hf : Set.InjOn f {v : α | ({v} : Finset α) ∈ A}) (d₀ : δ) :
-    Set.InjOn (Function.extend a f fun _ ↦ d₀) {w : β | ({w} : Finset β) ∈ A.map a} :=
-  fun _ hx _ hy hxy ↦ by
-    obtain ⟨_, hρ₁, h1⟩ := mem_map_iff.mp hx; obtain ⟨_, hρ₂, h2⟩ := mem_map_iff.mp hy
-    obtain ⟨_, hx₀, rfl⟩ := mem_image.mp (h1.symm ▸ mem_singleton_self _)
-    obtain ⟨_, hy₀, rfl⟩ := mem_image.mp (h2.symm ▸ mem_singleton_self _)
-    exact congrArg a (hf (singleton_mem_of_mem hρ₁ hx₀) (singleton_mem_of_mem hρ₂ hy₀)
-      (by simpa only [ha.extend_apply] using hxy))
-
-private def MapRel {α δ : Type*} [DecidableEq δ] (A B : PreAbstractSimplicialComplex α) : Prop :=
-  (A.faces.Finite ↔ B.faces.Finite) ∧
-    ∀ f : α → δ, A.faces.Finite → Set.InjOn f {v : α | ({v} : Finset α) ∈ A} →
-      ∃ g : α → δ, Set.InjOn g {v : α | ({v} : Finset α) ∈ B} ∧
-        StellarEquivalent (A.map f) (B.map g)
-
-private lemma mapRel_trans {α δ : Type*} [DecidableEq δ]
-    {A B C : PreAbstractSimplicialComplex α} (h1 : MapRel (δ := δ) A B)
-    (h2 : MapRel (δ := δ) B C) : MapRel (δ := δ) A C :=
-  ⟨h1.1.trans h2.1, fun f hA hf ↦
-    let ⟨g, hg, hse1⟩ := h1.2 f hA hf; let ⟨k, hk, hse2⟩ := h2.2 g (h1.1.mp hA) hg
-    ⟨k, hk, hse1.trans hse2⟩⟩
-
-private lemma stellarEquivalent_map_exists {α δ : Type*} [DecidableEq α] [DecidableEq δ]
-    [Infinite δ] {K L : PreAbstractSimplicialComplex α} (h : StellarEquivalent K L) :
-    MapRel (δ := δ) K L ∧ MapRel (δ := δ) L K := by
-  refine h.induction_on (P := fun A B ↦ MapRel (δ := δ) A B ∧ MapRel (δ := δ) B A)
-    (fun A B hM ↦ ?_) (fun _ ↦ ⟨⟨Iff.rfl, fun f _ hf ↦ ⟨f, hf, .refl _⟩⟩,
-      ⟨Iff.rfl, fun f _ hf ↦ ⟨f, hf, .refl _⟩⟩⟩)
-    (fun _ _ ih ↦ ⟨ih.2, ih.1⟩) (fun _ _ _ h1 h2 ↦ ⟨mapRel_trans h1.1 h2.1, mapRel_trans h2.2 h1.2⟩)
-  obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hM
-  have hfin := (isStellarMove_stellarSubdivision hσ hv).finite_faces_iff
-  have hvB : ({v} : Finset α) ∈ stellarSubdivision A σ v :=
-    (insert_mem_stellarSubdivision_iff (notMem_empty v)).mpr
-      ⟨fun h ↦ (A.isRelLowerSet_faces hσ).1.ne_empty (subset_empty.mp h), by simpa using hσ⟩
-  have hfresh : ∀ {k : α → δ}, Set.InjOn k ({x : α | ({x} : Finset α) ∈ A} ∪ {v}) →
-      ({k v} : Finset δ) ∉ A.map k := fun hk hmem ↦ by
-    obtain ⟨_, hρA, hρ⟩ := mem_map_iff.mp hmem
-    obtain ⟨_, haρ, hav⟩ := mem_image.mp (hρ.symm ▸ mem_singleton_self _)
-    exact hv (hk (Or.inl (singleton_mem_of_mem hρA haρ)) (Or.inr rfl) hav ▸
-      singleton_mem_of_mem hρA haρ)
-  have hex_fresh : ∀ {M : PreAbstractSimplicialComplex α} (hM : M.faces.Finite) (k : α → δ),
-      ∃ y : δ, ∀ x : α, ({x} : Finset α) ∈ M → k x ≠ y := fun hM k ↦
-    let ⟨y, hy⟩ := Infinite.exists_notMem_finset ((hM.toFinset.biUnion id).image k)
-    ⟨y, fun x hx e ↦ hy (e ▸ mem_image_of_mem k (mem_biUnion.mpr
-      ⟨{x}, hM.mem_toFinset.mpr hx, mem_singleton_self x⟩))⟩
-  refine ⟨⟨hfin, fun f₁ hAf hf₁ ↦ ?_⟩, ⟨hfin.symm, fun g₁ hBf hg₁ ↦ ?_⟩⟩
-  · obtain ⟨y, hy⟩ := hex_fresh hAf f₁
-    let g : α → δ := fun x ↦ if x = v then y else f₁ x
-    have hg_inj : Set.InjOn g ({x : α | ({x} : Finset α) ∈ A} ∪ {v}) :=
-      injOn_ite_fresh (fun _ _ ha hb ↦ ha.trans hb.symm)
-        (hf₁.mono fun _ ⟨hx, hxv⟩ ↦ hx.resolve_right hxv)
-        (fun x hx hxv ↦ hy x (hx.resolve_right hxv))
-    refine ⟨g, hg_inj.mono fun x hx ↦ if hxv : x = v then Or.inr hxv else
-      Or.inl ((mem_stellarSubdivision_iff_of_notMem (by simpa [eq_comm] using hxv)).mp hx).1, ?_⟩
-    rw [map_stellarSubdivision_of_injOn_aux hσ hv hg_inj,
-      map_eq_of_eqOn (g := g) fun _ hx ↦ by simp [g, show _ ≠ v from fun e ↦ hv (e ▸ hx)]]
-    exact stellarEquivalent_stellarSubdivision (mem_map_iff.mpr ⟨σ, hσ, rfl⟩) (hfresh hg_inj)
-  · obtain ⟨y, hy⟩ := hex_fresh hBf g₁
-    let f₁ : α → δ := fun z ↦ if σ = {z} then y else g₁ z
-    have hnotB : ∀ {z : α}, σ = {z} → ({z} : Finset α) ∉ stellarSubdivision A σ v := fun e h ↦
-      ((mem_stellarSubdivision_iff_of_notMem fun hzv ↦ by
-        rw [mem_singleton.mp hzv] at hv; exact hv (e ▸ hσ)).mp h).2 (e ▸ Subset.rfl)
-    have hmemB : ∀ {z : α}, z ∈ ({x : α | ({x} : Finset α) ∈ A} ∪ {v}) → σ ≠ {z} →
-        ({z} : Finset α) ∈ stellarSubdivision A σ v := fun hz hne ↦ hz.elim
-      (fun hA ↦ (mem_stellarSubdivision_iff_of_notMem fun hzv ↦ by
-        rw [mem_singleton.mp hzv] at hv; exact hv hA).mpr ⟨hA, fun hs ↦ hne
-          (eq_of_subset_of_card_le hs
-            (by rw [card_singleton]; exact card_pos.mpr (A.isRelLowerSet_faces hσ).1))⟩)
-      (fun e ↦ e ▸ hvB)
-    have hf₁ : Set.InjOn f₁ ({x : α | ({x} : Finset α) ∈ A} ∪ {v}) :=
-      injOn_ite_fresh (fun _ _ ha hb ↦ singleton_injective (ha.symm.trans hb))
-        (hg₁.mono fun _ ⟨hx, hne⟩ ↦ hmemB hx hne) (fun _ hx hne ↦ hy _ (hmemB hx hne))
-    refine ⟨f₁, hf₁.mono Set.subset_union_left, ?_⟩
-    rw [← map_eq_of_eqOn (f := f₁) (g := g₁) fun _ hz ↦
-        by simp [f₁, show σ ≠ _ from fun e ↦ hnotB e hz],
-      map_stellarSubdivision_of_injOn_aux hσ hv hf₁]
-    exact (stellarEquivalent_stellarSubdivision (mem_map_iff.mpr ⟨σ, hσ, rfl⟩) (hfresh hf₁)).symm
-
-private lemma stellarEquivalentUpToRelabeling_map_exists {α δ : Type*} [DecidableEq α]
-    [DecidableEq δ] [Infinite δ] {K L : PreAbstractSimplicialComplex α}
-    (h : StellarEquivalentUpToRelabeling K L) : MapRel (δ := δ) K L ∧ MapRel (δ := δ) L K := by
-  have hgen : ∀ (A B : PreAbstractSimplicialComplex α) (a b : α ↪ α ⊕ ℕ),
-      StellarEquivalent (A.map a) (B.map b) → MapRel (δ := δ) A B := fun A B a b he ↦
-    ⟨(finite_faces_map_iff_of_injective a a.injective).symm.trans
-        (he.finite_faces_iff.trans (finite_faces_map_iff_of_injective b b.injective)),
-      fun f₁ hAf hf₁ ↦ by
-        obtain ⟨d₀⟩ := ‹Infinite δ›.nonempty
-        obtain ⟨g', hg', hse⟩ := (stellarEquivalent_map_exists (δ := δ) he).1.2 _
-          ((finite_faces_map_iff_of_injective a a.injective).mpr hAf)
-          (injOn_extend_map a.injective hf₁ d₀)
-        refine ⟨g' ∘ b, fun x hx y hy hxy ↦ b.injective
-          (hg' (mem_map_iff.mpr ⟨{x}, hx, by simp⟩) (mem_map_iff.mpr ⟨{y}, hy, by simp⟩) hxy), ?_⟩
-        simpa only [map_map, Function.extend_comp a.injective] using hse⟩
-  exact h.induction_on (P := fun A B ↦ MapRel (δ := δ) A B ∧ MapRel (δ := δ) B A)
-    (fun A B a b he ↦ ⟨hgen A B a b he, hgen B A b a he.symm⟩)
-    (fun _ ↦ ⟨⟨Iff.rfl, fun f _ hf ↦ ⟨f, hf, .refl _⟩⟩, ⟨Iff.rfl, fun f _ hf ↦ ⟨f, hf, .refl _⟩⟩⟩)
-    (fun _ _ ih ↦ ⟨ih.2, ih.1⟩) (fun _ _ _ h1 h2 ↦ ⟨mapRel_trans h1.1 h2.1, mapRel_trans h2.2 h1.2⟩)
-
-private lemma map_simplexBoundary_of_injOn {α β : Type*} [DecidableEq β]
-    {W : Finset α} {v : α → β} (hv : Set.InjOn v W) :
-    (simplexBoundary W).map v = simplexBoundary (W.image v) :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_map_iff, mem_simplexBoundary]
-    refine ⟨fun ⟨ρ, hρ, h⟩ ↦ ?_, fun ⟨hτne, hτW⟩ ↦
-      let ⟨ρ, hρW, e⟩ := subset_image_iff.mp hτW.subset
-      ⟨ρ, mem_simplexBoundary.mpr ⟨image_nonempty.mp (e ▸ hτne),
-        Finset.ssubset_iff_subset_ne.mpr ⟨hρW, fun heq ↦ hτW.ne (e ▸ heq ▸ rfl)⟩⟩, e⟩⟩
-    subst h; obtain ⟨hρne, hρW⟩ := mem_simplexBoundary.mp hρ
-    refine ⟨hρne.image v, Finset.ssubset_iff_subset_ne.mpr ⟨image_subset_image hρW.subset, fun e ↦
-      hρW.ne (eq_of_subset_of_card_le hρW.subset ?_)⟩⟩
-    have hc := congrArg card e
-    rw [card_image_of_injOn (hv.mono hρW.subset), card_image_of_injOn hv] at hc; exact hc.ge
-
-private lemma exists_embedding_image_eq {ι : Type*} [DecidableEq ι]
-    {V : Finset ι} {U : Finset (ι ⊕ ℕ)} (hcard : V.card = U.card) :
-    ∃ e : ι ↪ ι ⊕ ℕ, V.image e = U := by
-  classical
-  let eVU : V ≃ U := Fintype.equivOfCardEq (by simp [hcard])
-  let UL : Finset ι := U.toLeft; let N : ℕ := U.toRight.sup id + 1
-  let enum := Fintype.equivFin ↥(UL \ V)
-  let fn : ι → ι ⊕ ℕ := fun x ↦ if hx : x ∈ V then (eVU ⟨x, hx⟩).1
-    else if hx' : x ∈ UL then Sum.inr (N + (enum ⟨x, mem_sdiff.mpr ⟨hx', hx⟩⟩).1) else Sum.inl x
-  have hnotU : ∀ x : ι, x ∉ V → fn x ∉ U := fun x hx ↦ by
-    by_cases hx' : x ∈ UL <;> simp only [fn, hx, hx', ↓reduceDIte]
-    · intro hU
-      have hle : N + (enum ⟨x, mem_sdiff.mpr ⟨hx', hx⟩⟩).1 ≤ U.toRight.sup id :=
-        Finset.le_sup (f := id) (mem_toRight.mpr hU)
-      omega
-    · exact fun hU ↦ hx' (mem_toLeft.mpr hU)
-  have hinj : Function.Injective fn := fun a b hab ↦ by
-    by_cases ha : a ∈ V <;> by_cases hb : b ∈ V
-    · simp only [fn, ha, hb, ↓reduceDIte] at hab
-      exact congrArg Subtype.val (eVU.injective (Subtype.ext hab))
-    · exact absurd (hab ▸ (by simp only [fn, ha, ↓reduceDIte]; exact (eVU ⟨a, ha⟩).2)) (hnotU b hb)
-    · exact absurd (hab.symm ▸ (by simp only [fn, hb, ↓reduceDIte]; exact (eVU ⟨b, hb⟩).2))
-        (hnotU a ha)
-    · by_cases ha' : a ∈ UL <;> by_cases hb' : b ∈ UL <;>
-        simp only [fn, ha, hb, ha', hb', ↓reduceDIte] at hab
-      · exact congrArg Subtype.val
-          (enum.injective (Fin.ext (Nat.add_left_cancel (Sum.inr.inj hab))))
-      · exact absurd hab Sum.inr_ne_inl
-      · exact absurd hab Sum.inl_ne_inr
-      · exact Sum.inl.inj hab
-  exact ⟨⟨fn, hinj⟩, by
-    ext z; simp only [mem_image, Function.Embedding.coeFn_mk]
-    exact ⟨fun ⟨x, hx, h⟩ ↦ h ▸ by simp [fn, hx], fun hz ↦
-      ⟨(eVU.symm ⟨z, hz⟩).1, (eVU.symm ⟨z, hz⟩).2, by simp [fn]⟩⟩⟩
-
-/-- An injective vertex relabeling reflects `IsCombinatorialSphere`. -/
-theorem IsCombinatorialSphere.of_map {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex ι} {n : ℕ} {f : ι → κ} (hf : Function.Injective f)
-    (h : IsCombinatorialSphere (K.map f) n) : IsCombinatorialSphere K n := by
-  obtain ⟨W, hW, he⟩ := isCombinatorialSphere_iff.mp h
-  obtain ⟨σ, hσK, hσc⟩ := exists_face_card_eq_of_dimension_eq
-    (by rw [← dimension_map_of_injective f hf, h.dimension_eq] : dimension K = (n : WithBot ℕ∞))
-  have hex : ∃ w : ι, ({w} : Finset ι) ∈ K ∧ w ∉ σ := by
-    by_contra hno; push Not at hno
-    have hKeq : K = simplex σ := SetLike.ext fun τ ↦
-      ⟨fun hτ ↦ mem_simplex.mpr ⟨(K.isRelLowerSet_faces hτ).1,
-          fun x hx ↦ hno x (singleton_mem_of_mem hτ hx)⟩,
-        fun hτ ↦ (K.isRelLowerSet_faces hσK).2 (mem_simplex.mp hτ).2 (mem_simplex.mp hτ).1⟩
-    exact h.not_isCombinatorialBall (hKeq ▸ map_simplex (f := f) (V := σ) ▸
-      isCombinatorialBall_simplex (by rw [card_image_of_injective σ hf, hσc]))
-  obtain ⟨w, -, hwσ⟩ := hex; let V : Finset ι := insert w σ
-  have hVcard : V.card = n + 2 := by rw [card_insert_of_notMem hwσ, hσc]
-  obtain ⟨g, hg, hse⟩ := (stellarEquivalentUpToRelabeling_map_exists (δ := ι ⊕ ℕ) he).1.2 _
-    h.finite_faces (injOn_extend_map hf Sum.inl_injective.injOn (Sum.inr 0))
-  have hgW : Set.InjOn g W := hg.mono fun x hx ↦ singleton_mem_simplexBoundary.mpr
-    ⟨hx, fun e ↦ by have := congrArg card e; simp [hW] at this⟩
-  obtain ⟨e, heV⟩ := exists_embedding_image_eq (by rw [card_image_of_injOn hgW, hVcard, hW] :
-    V.card = (W.image g).card)
-  rw [map_map, Function.extend_comp hf, map_simplexBoundary_of_injOn hgW, ← heV,
-    ← map_simplexBoundary_of_injOn e.injective.injOn] at hse
-  exact isCombinatorialSphere_iff.mpr ⟨V, hVcard,
-    StellarEquivalentUpToRelabeling.of_common_relabeling ⟨Sum.inl, Sum.inl_injective⟩ e hse⟩
-
-/-- An injective vertex relabeling preserves and reflects `IsCombinatorialSphere`. -/
-@[simp]
-theorem isCombinatorialSphere_map_iff {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex ι} {n : ℕ} {f : ι → κ} (hf : Function.Injective f) :
-    IsCombinatorialSphere (K.map f) n ↔ IsCombinatorialSphere K n :=
-  ⟨fun h ↦ h.of_map hf, fun h ↦ h.map f hf⟩
-
-end MapReflection
-
 /-! ### Face-link permanence (Hudson Lemma 1.17) and closed weak pseudomanifold structure -/
 
 section FaceLinkPermanence
@@ -665,17 +402,6 @@ theorem IsCombinatorialSphere.link_isCombinatorialSphere
   exact ((hrel he).mpr ⟨isPure_simplexBoundary hV, fun _ hρ hρc ↦
     isCombinatorialSphere_link_simplexBoundary hV (mem_simplexBoundary.mp hρ).2.subset hρc⟩).2
       hτ hcard
-
-/-- Every combinatorial $n$-sphere is a combinatorial $n$-manifold. -/
-theorem IsCombinatorialSphere.isCombinatorialManifold (hK : IsCombinatorialSphere K n) :
-    IsCombinatorialManifold K n := by
-  cases n with
-  | zero =>
-    exact isCombinatorialManifold_zero_iff.mpr fun v hv ↦
-      (hK.isPure.link_eq_bot_iff hv).mpr (card_singleton v)
-  | succ _ =>
-    exact isCombinatorialManifold_succ_iff.mpr fun _ hv ↦
-      Or.inl (by simpa using hK.link_isCombinatorialSphere hv (by simp))
 
 /-- A precomplex is a combinatorial $0$-sphere iff it is `simplexBoundary V` for `V.card = 2`. -/
 theorem IsCombinatorialSphere.zero_iff :

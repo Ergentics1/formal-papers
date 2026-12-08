@@ -1,5 +1,7 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.TreeDecomposition.Basic
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.TreeDecomposition.Bounds
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import PaperLib.GroupTheory.GeometricGroupTheory.GraphMinor
 
@@ -12,7 +14,9 @@ import TauCeti.Combinatorics.SimpleGraph.Paths
 # Tree Decompositions, Helly's Subtree Theorem, Chordal Completions, and Treewidth
 
 This module develops Robertson and Seymour's theory of tree decompositions and treewidth on
-canonical `SimpleGraph` carriers across arbitrary and finite vertex types:
+canonical `SimpleGraph` carriers across arbitrary and finite vertex types, bridging set-valued
+decompositions (`SimpleGraph.IsTreeDecomposition`, `SimpleGraph.HasTreewidthLe`) with upstream
+`SimpleGraph.treewidth`:
 
 1. **Tree decompositions, width bounds, and treewidth**: vertex cover, edge cover, running
    intersection, path-closure characterization of subtree coherence, finite-tree width bounds,
@@ -29,22 +33,23 @@ canonical `SimpleGraph` carriers across arbitrary and finite vertex types:
 
 * `SimpleGraph.IsTreeDecomposition`, `SimpleGraph.IsTreeDecomposition.comap_treeIso`,
   `SimpleGraph.IsTreeDecompositionOfWidthLe`, `SimpleGraph.HasTreewidthLe`,
-  `SimpleGraph.treewidth`: tree decompositions and treewidth.
+  `SimpleGraph.treewidth_le_iff_hasTreewidthLe`: set-valued tree decompositions and bridge to
+  `SimpleGraph.treewidth`.
 * `SimpleGraph.IsTree.preconnected_induce_iff_forall_isPath_subset`: path-closure in trees.
 * `SimpleGraph.bagFiber`, `SimpleGraph.IsTreeDecomposition.connected_bagFiber`,
   `SimpleGraph.IsTreeDecomposition.bagFiber_inter_nonempty`: bag-fibers of vertex subsets.
 * `SimpleGraph.IsTree.helly_induce_preconnected`,
   `SimpleGraph.IsTree.iInter_nonempty_of_preconnected`: Helly's subtree theorem.
 * `SimpleGraph.IsTreeDecomposition.exists_subset_bag_of_isClique`,
-  `SimpleGraph.cliqueNum_le_treewidth_add_one`, `SimpleGraph.treewidth_completeGraph_fin`,
-  `SimpleGraph.treewidth_top`: finite clique containment and complete-graph treewidth.
+  `SimpleGraph.cliqueNum_sub_one_le_treewidth`, `SimpleGraph.treewidth_top_eq_natCard_sub_one`,
+  `SimpleGraph.treewidth_completeGraph_fin`: finite clique containment and complete-graph treewidth.
 * `SimpleGraph.hasTreewidthLe_iff_exists_isChordal_supergraph`,
   `SimpleGraph.treewidth_le_iff_exists_isChordal_supergraph`,
   `SimpleGraph.IsChordal.treewidth_eq_cliqueNum_sub_one`, `SimpleGraph.colorable_treewidth_add_one`,
   `SimpleGraph.chromaticNumber_le_treewidth_add_one`: chordal completion duality and coloring.
 * `SimpleGraph.HasTreewidthLe.of_isMinor`, `SimpleGraph.IsMinor.treewidth_le`: minor monotonicity.
 * `SimpleGraph.Walk.IsCycle.isMinor_completeGraph_fin3`,
-  `SimpleGraph.isAcyclic_iff_not_isMinor_completeGraph_fin3`, `SimpleGraph.treewidth_eq_zero_iff`,
+  `SimpleGraph.isAcyclic_iff_not_isMinor_completeGraph_fin3`,
   `SimpleGraph.treewidth_le_one_iff_isAcyclic`, `SimpleGraph.treewidth_eq_one_iff`: cycle
   $K_3$-minors and characterizations of treewidth `0` and `1`.
 -/
@@ -237,41 +242,66 @@ theorem hasTreewidthLe_natCard_sub_one [Finite V] (G : SimpleGraph V) :
   ⟨1, ⊥, fun _ ↦ Set.univ, G.isTreeDecomposition_trivial,
     fun _ ↦ ⟨Set.finite_univ, by rw [Set.ncard_univ]; omega⟩⟩
 
-/-- The *treewidth* `G.treewidth` of a finite graph `G` is `sInf {k : ℕ | G.HasTreewidthLe k}`. -/
-@[nolint unusedArguments]
-noncomputable def treewidth [Finite V] (G : SimpleGraph V) : ℕ := sInf {k : ℕ | G.HasTreewidthLe k}
+/-- On a finite vertex type, `G.treewidth ≤ k` if and only if `G.HasTreewidthLe k`. -/
+@[simp, grind =]
+theorem treewidth_le_iff_hasTreewidthLe [Finite V] {G : SimpleGraph V} {k : ℕ} :
+    G.treewidth ≤ k ↔ G.HasTreewidthLe k := by
+  rw [treewidth_le_iff]
+  constructor
+  · rintro ⟨n, D, hD⟩
+    refine ⟨n, D.tree, fun t ↦ (D.bag t : Set V),
+      ⟨D.isTree, ?_, ?_, ?_⟩, fun t ↦ ⟨(D.bag t).finite_toSet, ?_⟩⟩
+    · ext v
+      simp only [Set.mem_iUnion, Finset.mem_coe, Set.mem_univ, iff_true]
+      exact D.exists_mem_bag v
+    · intro u v huv
+      simpa only [Finset.mem_coe] using D.exists_adj_mem_bag huv
+    · intro v
+      have hset : {t : Fin n | v ∈ (D.bag t : Set V)} = {t : Fin n | v ∈ D.bag t} := by
+        ext t; exact Finset.mem_coe
+      rw [hset]
+      exact D.preconnected_bag v
+    · rw [Set.ncard_coe_finset]
+      exact (TreeDecomposition.width_le_iff D).mp hD t
+  · rintro ⟨n, T, X, hTD, hbags⟩
+    refine ⟨n, {
+      tree := T
+      isTree := hTD.isTree
+      bag := fun t ↦ (hbags t).1.toFinset
+      exists_mem_bag := fun v ↦ by
+        obtain ⟨t, ht⟩ := hTD.exists_mem_of_vertex v
+        exact ⟨t, (hbags t).1.mem_toFinset.mpr ht⟩
+      exists_adj_mem_bag := fun _ _ huv ↦ by
+        obtain ⟨t, hu, hv⟩ := hTD.exists_bag_of_adj huv
+        exact ⟨t, (hbags t).1.mem_toFinset.mpr hu, (hbags t).1.mem_toFinset.mpr hv⟩
+      preconnected_bag := fun v ↦ by
+        have hset : {t : Fin n | v ∈ (hbags t).1.toFinset} = {t : Fin n | v ∈ X t} := by
+          ext t; exact (hbags t).1.mem_toFinset
+        rw [hset]
+        exact hTD.preconnected_fiber v
+    }, ?_⟩
+    rw [TreeDecomposition.width_le_iff]
+    intro t
+    change ((hbags t).1.toFinset).card ≤ k + 1
+    rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset]
+    exact (hbags t).2
 
-/-- Definitional expansion of `SimpleGraph.treewidth`. -/
-@[nolint unusedArguments]
+/-- Characterization of `SimpleGraph.treewidth` as `sInf {k : ℕ | G.HasTreewidthLe k}`. -/
 lemma treewidth_def [Finite V] (G : SimpleGraph V) :
-    G.treewidth = sInf {k : ℕ | G.HasTreewidthLe k} := rfl
+    G.treewidth = sInf {k : ℕ | G.HasTreewidthLe k} := by
+  apply le_antisymm
+  · exact le_csInf ⟨Nat.card V - 1, G.hasTreewidthLe_natCard_sub_one⟩
+      (fun k hk ↦ treewidth_le_iff_hasTreewidthLe.mpr hk)
+  · exact Nat.sInf_le (treewidth_le_iff_hasTreewidthLe.mp le_rfl)
 
 /-- Every finite simple graph `G` achieves a tree decomposition of width at most `G.treewidth`. -/
 theorem hasTreewidthLe_treewidth [Finite V] (G : SimpleGraph V) : G.HasTreewidthLe G.treewidth :=
-  Nat.sInf_mem (s := {k : ℕ | G.HasTreewidthLe k})
-    ⟨Nat.card V - 1, G.hasTreewidthLe_natCard_sub_one⟩
-
-/-- On a finite vertex type, `G.treewidth ≤ k` if and only if `G.HasTreewidthLe k`. -/
-@[simp, grind =]
-theorem treewidth_le_iff [Finite V] {G : SimpleGraph V} {k : ℕ} :
-    G.treewidth ≤ k ↔ G.HasTreewidthLe k :=
-  ⟨G.hasTreewidthLe_treewidth.mono, fun hk ↦ Nat.sInf_le hk⟩
+  treewidth_le_iff_hasTreewidthLe.mp le_rfl
 
 /-- On a finite vertex type `V`, `G.treewidth ≤ Nat.card V - 1`. -/
 theorem treewidth_le_natCard_sub_one [Finite V] (G : SimpleGraph V) :
     G.treewidth ≤ Nat.card V - 1 :=
-  treewidth_le_iff.mpr G.hasTreewidthLe_natCard_sub_one
-
-/-- Spanning-subgraph monotonicity: if `G₁ ≤ G₂`, then `G₁.treewidth ≤ G₂.treewidth`. -/
-theorem treewidth_mono [Finite V] {G₁ G₂ : SimpleGraph V} (hle : G₁ ≤ G₂) :
-    G₁.treewidth ≤ G₂.treewidth :=
-  treewidth_le_iff.mpr (G₂.hasTreewidthLe_treewidth.anti hle)
-
-/-- Graph isomorphism invariance of `SimpleGraph.treewidth`. -/
-theorem Iso.treewidth_eq [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.treewidth = H.treewidth :=
-  le_antisymm (treewidth_le_iff.mpr ((e.hasTreewidthLe_iff).mpr H.hasTreewidthLe_treewidth))
-    (treewidth_le_iff.mpr ((e.hasTreewidthLe_iff).mp G.hasTreewidthLe_treewidth))
+  treewidth_le_iff_hasTreewidthLe.mpr G.hasTreewidthLe_natCard_sub_one
 
 end TreeDecomposition
 
@@ -440,21 +470,16 @@ theorem HasTreewidthLe.card_le_of_isClique {G : SimpleGraph V} {k : ℕ} (hG : G
   have hle : ((s : Set V)).ncard ≤ (X t).ncard := Set.ncard_le_ncard hsub (hbags t).1
   rw [Set.ncard_coe_finset] at hle; exact hle.trans (hbags t).2
 
-/-- On a finite vertex type `V`, `G.cliqueNum ≤ G.treewidth + 1`. -/
-theorem cliqueNum_le_treewidth_add_one [Finite V] (G : SimpleGraph V) :
-    G.cliqueNum ≤ G.treewidth + 1 := by
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  exact hs.card_eq ▸ G.hasTreewidthLe_treewidth.card_le_of_isClique hs.isClique
-
 /-- On a finite vertex type `V`, `G.cliqueNum - 1 ≤ G.treewidth`. -/
 theorem cliqueNum_sub_one_le_treewidth [Finite V] (G : SimpleGraph V) :
     G.cliqueNum - 1 ≤ G.treewidth := by
   have := G.cliqueNum_le_treewidth_add_one; omega
 
 /-- The treewidth of `(⊤ : SimpleGraph V)` on a finite type `V` equals `Nat.card V - 1`. -/
-theorem treewidth_top [Finite V] : (⊤ : SimpleGraph V).treewidth = Nat.card V - 1 := by
-  apply le_antisymm (⊤ : SimpleGraph V).treewidth_le_natCard_sub_one
-  have hcl := (⊤ : SimpleGraph V).cliqueNum_sub_one_le_treewidth; rwa [cliqueNum_top] at hcl
+theorem treewidth_top_eq_natCard_sub_one [Finite V] :
+    (⊤ : SimpleGraph V).treewidth = Nat.card V - 1 := by
+  let _ : Fintype V := Fintype.ofFinite V
+  rw [treewidth_top, Nat.card_eq_fintype_card]
 
 /-- The treewidth of the complete graph `completeGraph (Fin n)` is `n - 1`. -/
 @[simp]
@@ -711,13 +736,13 @@ theorem hasTreewidthLe_iff_exists_isChordal_supergraph [Finite V] {G : SimpleGra
   have htw' : (bagCompletionGraph X).HasTreewidthLe k :=
     ⟨n, T, X, isTreeDecomposition_bagCompletionGraph hTD, hbags⟩
   exact (bagCompletionGraph X).cliqueNum_le_treewidth_add_one.trans
-    (Nat.add_le_add_right (treewidth_le_iff.mpr htw') 1)
+    (Nat.add_le_add_right (treewidth_le_iff_hasTreewidthLe.mpr htw') 1)
 
 /-- On `[Finite V]`, `G.treewidth ≤ k` iff `G` has a chordal supergraph `G'` with
 `G'.cliqueNum ≤ k + 1`. -/
 theorem treewidth_le_iff_exists_isChordal_supergraph [Finite V] {G : SimpleGraph V} {k : ℕ} :
     G.treewidth ≤ k ↔ ∃ G' : SimpleGraph V, G ≤ G' ∧ G'.IsChordal ∧ G'.cliqueNum ≤ k + 1 :=
-  treewidth_le_iff.trans hasTreewidthLe_iff_exists_isChordal_supergraph
+  treewidth_le_iff_hasTreewidthLe.trans hasTreewidthLe_iff_exists_isChordal_supergraph
 
 /-- Every finite chordal graph `G` satisfies `G.treewidth = G.cliqueNum - 1`. -/
 theorem IsChordal.treewidth_eq_cliqueNum_sub_one [Finite V] {G : SimpleGraph V} (hG : G.IsChordal) :
@@ -771,29 +796,7 @@ theorem HasTreewidthLe.of_isMinor {H : SimpleGraph W} {G : SimpleGraph V} {k : �
 /-- Minor monotonicity of `SimpleGraph.treewidth` on finite vertex types. -/
 theorem IsMinor.treewidth_le [Finite W] [Finite V] {H : SimpleGraph W} {G : SimpleGraph V}
     (hHG : IsMinor H G) : H.treewidth ≤ G.treewidth :=
-  treewidth_le_iff.mpr (G.hasTreewidthLe_treewidth.of_isMinor hHG)
-
-/-- On a finite vertex type `V`, `G.treewidth = 0` if and only if `G = ⊥`. -/
-theorem treewidth_eq_zero_iff [Finite V] {G : SimpleGraph V} : G.treewidth = 0 ↔ G = ⊥ := by
-  classical
-  have : G.treewidth = 0 ↔ G.treewidth ≤ 0 := ⟨fun h ↦ by omega, fun h ↦ by omega⟩
-  rw [this, treewidth_le_iff_exists_isChordal_supergraph]
-  refine ⟨fun ⟨G', hle, _, hcl⟩ ↦ eq_bot_iff.mpr fun u v hadj ↦ ?_, fun hbot ↦ ?_⟩
-  · let s : Finset V := {u, v}
-    have hcl2 : G'.IsClique (s : Set V) := by
-      rw [Finset.coe_insert, Finset.coe_singleton, isClique_insert]
-      exact ⟨isClique_singleton v, fun w hw _ ↦ (Set.mem_singleton_iff.mp hw) ▸ hle hadj⟩
-    have hcard : s.card = 2 := Finset.card_pair hadj.ne
-    have hle_cl := hcl2.card_le_cliqueNum; omega
-  · subst hbot; refine ⟨⊥, le_rfl, isChordal_bot, ?_⟩
-    by_cases hne : Nonempty V
-    · rw [cliqueNum_bot]
-    · have : IsEmpty V := not_nonempty_iff.mp hne; rw [cliqueNum_of_isEmpty]; omega
-
-/-- The edgeless graph `⊥` on any finite vertex type has treewidth `0`. -/
-@[simp]
-theorem treewidth_bot [Finite V] : (⊥ : SimpleGraph V).treewidth = 0 :=
-  treewidth_eq_zero_iff.mpr rfl
+  treewidth_le_iff_hasTreewidthLe.mpr (G.hasTreewidthLe_treewidth.of_isMinor hHG)
 
 /-- Every simple cycle `c` in `G` exhibits $K_3$ (`completeGraph (Fin 3)`) as a minor of `G`. -/
 theorem Walk.IsCycle.isMinor_completeGraph_fin3 {G : SimpleGraph V} {u : V} {c : G.Walk u u}
@@ -953,7 +956,8 @@ theorem treewidth_completeGraph_fin_four : (completeGraph (Fin 4)).treewidth = 3
 theorem exists_nontrivial_hasTreewidthLe_and_not :
     (cycleGraph 4).HasTreewidthLe 2 ∧ ¬ (cycleGraph 4).HasTreewidthLe 1 ∧
       ¬ (completeGraph (Fin 4)).HasTreewidthLe 2 := by
-  simp only [← treewidth_le_iff, treewidth_cycleGraph_four, treewidth_completeGraph_fin_four]; omega
+  simp only [← treewidth_le_iff_hasTreewidthLe, treewidth_cycleGraph_four,
+    treewidth_completeGraph_fin_four]; omega
 
 /-- `[Nontrivial]` separation witness on `Fin 2` for `IsTreeDecomposition`: the single-bag
 decomposition is a tree decomposition of $K_2$, whereas singleton bags on the tree $P_2$ fail

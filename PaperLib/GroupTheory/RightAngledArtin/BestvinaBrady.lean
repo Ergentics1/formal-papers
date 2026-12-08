@@ -25,7 +25,8 @@ Building on `SimpleGraph.RightAngledArtinGroup` from
 homotopy `SimpleGraph.IsRelSimplyConnected` from
 `PaperLib.Topology.SurfaceMappingClass.WalkHomotopy`, and B. H. Neumann's theorem
 `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker` from
-`PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic`, we establish:
+`TauCeti.GroupTheory.FinitelyPresentedGroup` (re-exported via
+`PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic`), we establish:
 
 1. **Canonical character and Bestvina--Brady subgroup**: `canonicalChar`,
    `canonicalChar_surjective` for `[Nonempty V]`, `bestvinaBradySubgroup`, edge elements
@@ -1338,8 +1339,7 @@ theorem not_isFinitelyPresented_bestvinaBradySubgroup_cycleGraph_four :
     ¬ Group.IsFinitelyPresented (bestvinaBradySubgroup (SimpleGraph.cycleGraph 4)) := by
   intro hfp; classical
   obtain ⟨S, hSfin, hSnc⟩ :=
-    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker cycleFourSurj
-      cycleFourSurj_surjective
+    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker cycleFourSurj_surjective
   let Sfin : Finset (FreeGroup (Fin 3)) := hSfin.toFinset
   let L : ℕ := Sfin.sup fun w ↦ w.toWord.length
   let D : ℤ := (L : ℤ) + 1

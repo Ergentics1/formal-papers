@@ -5,13 +5,13 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PolyhedralLifting
 public import PaperLib.Combinatorics.StructuralDecomposition.PolyhedralDeg3
 
 /-!
-# Medial Map, Discrete Gauss–Bonnet, and Algebraic Jordan Separation
+# Medial Map, Discrete Gauss–Bonnet, and Mirror Duality
 
 Constructs the $4$-regular combinatorial medial map $\mathrm{Med}(M)$ of a `PolyhedralMap` $M$ on
 the dart set $D \times \mathrm{Bool}$, proves its simplicity, pretransitivity, genus-$0$ Euler
-characteristic, exact mirror duality, the discrete Gauss–Bonnet identity, the capped-submap Euler
-bound, algebraic Jordan separation of simple medial cycles via `TauCeti` edge contraction, and
-existence of a medial lens.
+characteristic, and strand-reversal properties, classifies vertices of medial face regions, proves
+the exact discrete Gauss–Bonnet identity, defines medial lenses (`IsLens`), and establishes exact
+mirror duality with $M^{\mathrm{dual}}$.
 -/
 
 @[expose] public section
@@ -1195,7 +1195,7 @@ theorem medialFaceSize_dualFaceSwap (M : PolyhedralMap D) (x : M.Vert ⊕ M.Face
       simpa [dualDartSwap] using hq
   exact hbij.ncard_eq.symm
 
-/-- Mirror duality preserves `IsLens`, corner count, and region area. -/
+/-- Mirror duality preserves corner, reflex, and pinch counts, curvature, and `IsLens`. -/
 theorem isLens_dual_map (M : PolyhedralMap D) (R : Finset (M.Vert ⊕ M.Face)) :
     let R' := R.map (dualFaceSwap M).toEmbedding
     cornerCount M.dual R' = cornerCount M R ∧

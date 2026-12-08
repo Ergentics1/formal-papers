@@ -589,6 +589,18 @@ theorem volume_real_Icc_norm_gt_le {Φ : ℂ → ℂ} {S : Set ℝ} {η lam : �
   have hfinal := four_pi_mul_cayleyLogPotential_le hlam_pos hη_lt hre_at hΦ_at
   linarith [hE_vol_le, hE₀_vol_le, hE_θ_vol_le, hfinal]
 
+/-- Streamlined variant of `Complex.volume_real_Icc_norm_gt_le` without the redundant `0 ≤ η`
+assumption (which follows automatically from `‖Φ (-I)‖ ≤ η`). -/
+theorem volume_real_Icc_norm_gt_le_of_norm_le {Φ : ℂ → ℂ} {S : Set ℝ} {η lam : ℝ}
+    (hΦ_an : AnalyticOnNhd ℂ Φ {w : ℂ | w.im < 0})
+    (hΦ_re : ∀ w : ℂ, w.im < 0 → 0 < (Φ w).re)
+    (hS : MeasurableSet S)
+    (hΦ_cont : ∀ x ∈ Set.Icc (-1 : ℝ) 1 \ S, ContinuousAt Φ (x : ℂ))
+    (hη_lt : η < lam) (hΦ_at : ‖Φ (-I)‖ ≤ η) :
+    volume.real {x ∈ Set.Icc (-1 : ℝ) 1 \ S | lam < ‖Φ (x : ℂ)‖} ≤
+      8 * lam * η / (lam ^ 2 - η ^ 2) :=
+  volume_real_Icc_norm_gt_le hΦ_an hΦ_re hS hΦ_cont ((norm_nonneg _).trans hΦ_at) hη_lt hΦ_at
+
 end HarmonicWeakType
 
 end Complex
@@ -842,13 +854,13 @@ private lemma norm_eval_div_derivative_neg_I_le {p : ℂ[X]} (hp : 1 ≤ p.natDe
       one_div_le_one_div_of_le (by positivity) hψ_norm
     _ = 2 / (p.natDegree : ℝ) := by ring
 
-/-- **Govorov–Lapenko weak-type inequality for `0 < δ ≤ 1 / 4`.**
+/-- **Govorov–Lapenko weak-type inequality for `0 < δ < 1 / 2`.**
 If `p : ℂ[X]` has degree `1 ≤ p.natDegree` and all roots of `p` lie in the closed upper unit
 half-disk `{z : ℂ | ‖z‖ ≤ 1 ∧ 0 ≤ z.im}`, then
 `volume.real {x ∈ Icc (-1 : ℝ) 1 | ‖p.derivative.eval (x : ℂ)‖ ≤ δ * p.natDegree * ‖p.eval x‖}`
 is at most `16 * δ / (1 - 4 * δ ^ 2)`. -/
-theorem volume_real_govorovLapenko_le_of_le_quarter {p : ℂ[X]} {δ : ℝ}
-    (hδ_pos : 0 < δ) (hδ_le : δ ≤ 1 / 4) (hp : 1 ≤ p.natDegree)
+theorem volume_real_govorovLapenko_le_of_lt_half {p : ℂ[X]} {δ : ℝ}
+    (hδ_pos : 0 < δ) (hδ_lt : δ < 1 / 2) (hp : 1 ≤ p.natDegree)
     (hz : ∀ z ∈ p.roots, ‖z‖ ≤ 1 ∧ 0 ≤ z.im) :
     volume.real {x ∈ Set.Icc (-1 : ℝ) 1 |
         ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖} ≤
@@ -995,6 +1007,16 @@ theorem volume_real_govorovLapenko_le_of_le_quarter {p : ℂ[X]} {δ : ℝ}
     exact hA_bound ε hε.1 hε.2
   exact ge_of_tendsto h_tend hev
 
+/-- **Govorov–Lapenko weak-type inequality for `0 < δ ≤ 1 / 4`.**
+Specialization of `Polynomial.volume_real_govorovLapenko_le_of_lt_half` to `0 < δ ≤ 1 / 4`. -/
+theorem volume_real_govorovLapenko_le_of_le_quarter {p : ℂ[X]} {δ : ℝ}
+    (hδ_pos : 0 < δ) (hδ_le : δ ≤ 1 / 4) (hp : 1 ≤ p.natDegree)
+    (hz : ∀ z ∈ p.roots, ‖z‖ ≤ 1 ∧ 0 ≤ z.im) :
+    volume.real {x ∈ Set.Icc (-1 : ℝ) 1 |
+        ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖} ≤
+      16 * δ / (1 - 4 * δ ^ 2) :=
+  volume_real_govorovLapenko_le_of_lt_half hδ_pos (by linarith) hp hz
+
 /-- **Govorov–Lapenko inequality with constant `64 / 3` for `0 < δ ≤ 1 / 4`.** -/
 theorem volume_real_govorovLapenko_le_sixtyFour_thirds {p : ℂ[X]} {δ : ℝ}
     (hδ_pos : 0 < δ) (hδ_le : δ ≤ 1 / 4) (hp : 1 ≤ p.natDegree)
@@ -1008,6 +1030,28 @@ theorem volume_real_govorovLapenko_le_sixtyFour_thirds {p : ℂ[X]} {δ : ℝ}
     div_le_div_of_nonneg_left (by positivity) (by norm_num) hden
   linarith
 
+/-- **Govorov–Lapenko inequality with constant `64 / 3` for all `δ > 0`.**
+If `p : ℂ[X]` has degree `1 ≤ p.natDegree` and all roots of `p` lie in the closed upper unit
+half-disk `{z : ℂ | ‖z‖ ≤ 1 ∧ 0 ≤ z.im}`, then for every `δ > 0`,
+`volume.real {x ∈ Icc (-1 : ℝ) 1 | ‖p.derivative.eval (x : ℂ)‖ ≤ δ * p.natDegree * ‖p.eval x‖}`
+is at most `(64 / 3) * δ`. -/
+theorem volume_real_govorovLapenko_le_sixtyFour_thirds_of_pos {p : ℂ[X]} {δ : ℝ}
+    (hδ_pos : 0 < δ) (hp : 1 ≤ p.natDegree)
+    (hz : ∀ z ∈ p.roots, ‖z‖ ≤ 1 ∧ 0 ≤ z.im) :
+    volume.real {x ∈ Set.Icc (-1 : ℝ) 1 |
+        ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖} ≤
+      (64 / 3) * δ := by
+  rcases le_or_gt δ (1 / 4) with hδ_le | hδ_gt
+  · exact volume_real_govorovLapenko_le_sixtyFour_thirds hδ_pos hδ_le hp hz
+  · have hle := measureReal_mono (μ := volume)
+      (fun x (hx : x ∈ {x ∈ Set.Icc (-1 : ℝ) 1 |
+        ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖}) ↦ hx.1)
+      (by simp)
+    have hvol : volume.real (Set.Icc (-1 : ℝ) 1) = 2 := by
+      rw [Real.volume_real_Icc_of_le (by norm_num)]
+      norm_num
+    linarith
+
 /-- **Govorov–Lapenko inequality on `[-1, 1]` for all `δ > 0`.**
 For any complex polynomial `p` of degree `≥ 1` whose roots all lie in the closed upper unit
 half-disk `{z : ℂ | ‖z‖ ≤ 1 ∧ 0 ≤ z.im}` and any `δ > 0`,
@@ -1020,22 +1064,9 @@ theorem volume_real_govorovLapenko_le {p : ℂ[X]} {δ : ℝ}
         ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖} <
       70 * Real.exp 1 * δ := by
   have hexp : (2.718 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  rcases le_or_gt δ (1 / 4) with hδ_le | hδ_gt
-  · have h64 := volume_real_govorovLapenko_le_sixtyFour_thirds hδ_pos hδ_le hp hz
-    have hcoef : (64 / 3 : ℝ) < 70 * Real.exp 1 := by linarith
-    exact h64.trans_lt (mul_lt_mul_of_pos_right hcoef hδ_pos)
-  · have hIcc_le : volume.real {x ∈ Set.Icc (-1 : ℝ) 1 |
-        ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖} ≤ 2 := by
-      have hle := measureReal_mono (μ := volume)
-        (fun x (hx : x ∈ {x ∈ Set.Icc (-1 : ℝ) 1 |
-          ‖p.derivative.eval (x : ℂ)‖ ≤ δ * (p.natDegree : ℝ) * ‖p.eval (x : ℂ)‖}) ↦ hx.1)
-        (by simp)
-      have hvol : volume.real (Set.Icc (-1 : ℝ) 1) = 2 := by
-        rw [Real.volume_real_Icc_of_le (by norm_num)]
-        norm_num
-      linarith
-    have hrhs : (2 : ℝ) < 70 * Real.exp 1 * δ := by nlinarith
-    exact hIcc_le.trans_lt hrhs
+  have h64 := volume_real_govorovLapenko_le_sixtyFour_thirds_of_pos hδ_pos hp hz
+  have hcoef : (64 / 3 : ℝ) < 70 * Real.exp 1 := by linarith
+  exact h64.trans_lt (mul_lt_mul_of_pos_right hcoef hδ_pos)
 
 /-- **Unconditional weak-$(1,1)$ upper-tail bound for logarithmic derivatives.**
 For any nonzero `r : ℂ[X]` and any `t > 0` with `4 * r.natDegree ≤ t`, without any modulus
@@ -1126,6 +1157,30 @@ theorem volume_real_logDeriv_gt_le {r : ℂ[X]} (hr : r ≠ 0) {t : ℝ}
     push_cast
     ring
   linarith
+
+/-- **Unconditional weak-$(1,1)$ upper-tail bound for logarithmic derivatives for all `t > 0`.**
+For any nonzero `r : ℂ[X]` and any `t > 0`, without any modulus restriction on the roots of `r`
+or lower threshold on `t`,
+`volume.real {x ∈ Icc (-1 : ℝ) 1 | r.eval x ≠ 0 ∧ t < ‖r.derivative.eval x / r.eval x‖}`
+is at most `(64 / 3) * r.natDegree / t`. -/
+theorem volume_real_logDeriv_gt_le_of_pos {r : ℂ[X]} (hr : r ≠ 0) {t : ℝ}
+    (ht_pos : 0 < t) :
+    volume.real {x ∈ Set.Icc (-1 : ℝ) 1 |
+        r.eval (x : ℂ) ≠ 0 ∧ t < ‖r.derivative.eval (x : ℂ) / r.eval (x : ℂ)‖} ≤
+      (64 / 3) * (r.natDegree : ℝ) / t := by
+  rcases le_or_gt (4 * (r.natDegree : ℝ)) t with ht | ht
+  · exact volume_real_logDeriv_gt_le hr ht ht_pos
+  · have hle := measureReal_mono (μ := volume)
+      (fun x (hx : x ∈ {x ∈ Set.Icc (-1 : ℝ) 1 |
+        r.eval (x : ℂ) ≠ 0 ∧ t < ‖r.derivative.eval (x : ℂ) / r.eval (x : ℂ)‖}) ↦ hx.1)
+      (by simp)
+    have hvol : volume.real (Set.Icc (-1 : ℝ) 1) = 2 := by
+      rw [Real.volume_real_Icc_of_le (by norm_num)]
+      norm_num
+    have hbound : (2 : ℝ) ≤ (64 / 3) * (r.natDegree : ℝ) / t := by
+      rw [le_div_iff₀ ht_pos]
+      linarith
+    linarith
 
 end GovorovLapenko
 

@@ -21,10 +21,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Probabilistic Polynomials and Probabilistic Degree of Boolean Functions
 
-Formalizes finite-support probabilistic polynomials over arbitrary commutative rings and fields,
-the `ε`-error probabilistic degree `probDegree R ε f` of a Boolean function `f : {0, 1}^n → {0, 1}`,
-its closure and amplification laws, and classical Smolensky–Szegedy–STV lower bounds under standard
-Lean axioms.
+Formalizes finite-support probabilistic polynomials over arbitrary commutative rings, the
+`ε`-error probabilistic degree `probDegree R ε f` of a Boolean function `f : {0, 1}^n → {0, 1}`,
+and its basic closure, composition, and error-reduction laws.
 
 ## Main definitions
 
@@ -34,15 +33,9 @@ Lean axioms.
   approximation predicate `ProbPoly.Approximates`.
 * `PaperLib.BooleanCube.probDegree`: the `ε`-error probabilistic degree `pdeg_ε^R(f)` of a Boolean
   function `f : BooleanFunction n` over `R`.
-* `PaperLib.BooleanCube.modResFun`: the modular symmetric Boolean function `MOD_n^{b, i}` accepting
-  inputs `x : BitString n` with `weight x % b = i`.
 
 ## Main results
 
-* `PaperLib.BooleanCube.choose_half_ge_two_pow_div`: central binomial lower bound
-  `2^n / (2 √n) ≤ C(n, ⌊n/2⌋)` for all `n ≥ 1`, and
-  `PaperLib.BooleanCube.choose_half_sub_ratio_bounds`: sharp Gaussian upper/lower bounds on
-  `C(n, ⌊n/2⌋ - s) / C(n, ⌊n/2⌋ - r)` for `0 ≤ r ≤ s ≤ n / 4`.
 * `PaperLib.BooleanCube.exists_majority_error_reduction`,
   `PaperLib.BooleanCube.probDegree_error_reduction`: Harsha–Srinivasan (2019) error reduction by
   composing independent copies with the exact multilinear Majority polynomial, valid even when the
@@ -51,32 +44,11 @@ Lean axioms.
   `pdeg_{ε + k δ}(f(g₁, …, g_k)) ≤ pdeg_ε(f) · max_i pdeg_δ(g_i)`.
 * `PaperLib.BooleanCube.probDegree_sum_disjoint_le`: mutually exclusive disjunction/sum bound
   `pdeg_{k δ}(∑_i g_i) ≤ max_i pdeg_δ(g_i)`.
-* `PaperLib.BooleanCube.smolensky_probDegree_majority`: Smolensky–Szegedy `Ω(√(n log(1/ε)))` lower
-  bound on `pdeg_ε^K(Maj_n)` over every field `K` for `ε ∈ [2^(-n), 1/3]` (in particular
-  `ε ∈ (2^(-n), 1/5)`).
-* `PaperLib.BooleanCube.smolensky_probDegree_mod`: Smolensky (1987) `Ω(√(n log(1/(b ε))))` lower
-  bound on `pdeg_ε^K(MOD_n^{b, i})` for some `i < b` whenever `2 ≤ b ≤ n / 2` and `char(K)` is `0`
-  or coprime to `b`.
-* `PaperLib.BooleanCube.probDegree_threshold_lower`: Srinivasan–Tripathi–Venkitesh (2021, Lemma 27)
-  `Ω(√(min(t, n + 1 - t) log(1/ε)) + log(1/ε))` lower bound on `pdeg_ε^K(Thr_n^t)`.
 
 ## References
 
-* R. Razborov, *Lower bounds on the size of bounded depth circuits over a complete basis with
-  logical addition*, Mathematical Notes 41 (1987), no. 4, 333–338 (`doi:10.1007/BF01137685`).
-* R. Smolensky, *Algebraic methods in the theory of lower bounds for Boolean circuit complexity*,
-  Proceedings of the 19th Annual ACM Symposium on Theory of Computing (STOC 1987), 77–82
-  (`doi:10.1145/28395.28404`).
-* R. Smolensky, *On representations by low-degree polynomials*, Proceedings of the 34th Annual IEEE
-  Symposium on Foundations of Computer Science (FOCS 1993), 130–138
-  (`doi:10.1109/SFCS.1993.366874`).
-* M. Szegedy, *Algebraic Methods in Lower Bounds for Computational Models with Limited
-  Communication*, PhD thesis, University of Chicago, 1989.
 * P. Harsha and S. Srinivasan, *On polynomial approximations to `AC⁰`*, Random Structures &
   Algorithms 54 (2019), no. 2, 289–303 (`doi:10.1002/rsa.20786`).
-* S. Srinivasan, U. Tripathi, and S. Venkitesh, *On the probabilistic degrees of symmetric Boolean
-  functions*, SIAM Journal on Discrete Mathematics 35 (2021), no. 3, 2070–2092
-  (`doi:10.1137/19M1294162`), Lemma 27.
 -/
 
 public section

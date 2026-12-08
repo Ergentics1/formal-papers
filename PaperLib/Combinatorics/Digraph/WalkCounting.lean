@@ -11,14 +11,14 @@ import TauCeti.Combinatorics.Network.Walk
 
 This module develops combinatorial walk counting for directed graphs (`Digraph V`, permitting
 self-loops unless excluded explicitly) on finite vertex types, bridging `TauCeti.ArrowWalk D.AdjHom`
-with powers of the directed adjacency matrix `D.adjMatrix R`:
+with powers of the directed adjacency matrix `adjMatrix D R`:
 
 1. **Finite sets of length-$k$ directed walks**: recursive construction of
    `Digraph.finsetWalkLength` via right-step extension (`ArrowWalk.cons`), membership
    characterization `Digraph.mem_finsetWalkLength_iff`, `Fintype` instances on fixed-length
    `ArrowWalk` subtypes, base-case/step cardinality formulas, and support criteria.
 2. **Adjacency matrix power--walk identity**: matrix entry identity
-   `(D.adjMatrix R ^ k) u v = (Fintype.card {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = k} :`
+   `(adjMatrix D R ^ k) u v = (Fintype.card {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = k} :`
    `R)` over any semiring `R` (`Digraph.adjMatrix_pow_apply_eq_card_walk`), trace formulas for
    closed walks, nonvanishing/uniqueness equivalences over `CharZero` semirings
    (`Digraph.adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk`,
@@ -49,6 +49,7 @@ with powers of the directed adjacency matrix `D.adjMatrix R`:
 
 open Finset Function
 open scoped Matrix
+open PaperLib.Digraph (adjMatrix adjMatrix_apply)
 
 namespace Digraph
 
@@ -261,7 +262,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- Entry `(u, v)` of `(D.adjMatrix R) ^ k` equals `#(D.finsetWalkLength k u v)` cast to `R`. -/
 theorem adjMatrix_pow_apply_eq_card_finsetWalkLength (D : Digraph V) (R : Type*) [Semiring R]
     (k : ℕ) (u v : V) :
-    ((D.adjMatrix R ^ k) u v) = (#(D.finsetWalkLength k u v) : R) := by
+    ((adjMatrix D R ^ k) u v) = (#(D.finsetWalkLength k u v) : R) := by
   induction k generalizing u v with
   | zero =>
     rw [pow_zero]
@@ -279,27 +280,27 @@ theorem adjMatrix_pow_apply_eq_card_finsetWalkLength (D : Digraph V) (R : Type*)
 length `k` from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_apply_eq_card_walk (D : Digraph V) (R : Type*) [Semiring R] (k : ℕ)
     (u v : V) :
-    ((D.adjMatrix R ^ k) u v) =
+    ((adjMatrix D R ^ k) u v) =
       (Fintype.card {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = k} : R) := by
   rw [D.adjMatrix_pow_apply_eq_card_finsetWalkLength R k u v, D.card_subtype_arrowWalk_length_eq]
 
 /-- Over `ℕ`, entry `(u, v)` of `D.adjMatrix ℕ ^ k` literally equals the number of length-`k`
 directed walks from `u` to `v`. -/
 theorem adjMatrix_pow_apply_nat_eq_card (D : Digraph V) (k : ℕ) (u v : V) :
-    (D.adjMatrix ℕ ^ k) u v =
+    (adjMatrix D ℕ ^ k) u v =
       Fintype.card {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = k} := by
   simpa using D.adjMatrix_pow_apply_eq_card_walk ℕ k u v
 
 /-- Casting entries of `(D.adjMatrix ℕ) ^ k` to any semiring `R` yields `(D.adjMatrix R) ^ k`. -/
 theorem natCast_adjMatrix_pow (D : Digraph V) (R : Type*) [Semiring R] (k : ℕ) (u v : V) :
-    (((D.adjMatrix ℕ ^ k) u v : ℕ) : R) = (D.adjMatrix R ^ k) u v := by
+    (((adjMatrix D ℕ ^ k) u v : ℕ) : R) = (adjMatrix D R ^ k) u v := by
   rw [D.adjMatrix_pow_apply_nat_eq_card, D.adjMatrix_pow_apply_eq_card_walk]
 
 /-- The trace of `(D.adjMatrix R) ^ k` equals the cast total number of closed directed walks of
 length `k` in `D`. -/
 theorem trace_adjMatrix_pow_eq_sum_card_closedWalks (D : Digraph V) (R : Type*) [Semiring R]
     (k : ℕ) :
-    Matrix.trace (D.adjMatrix R ^ k) =
+    Matrix.trace (adjMatrix D R ^ k) =
       ∑ v : V, (Fintype.card {p : TauCeti.ArrowWalk D.AdjHom v v // p.length = k} : R) := by
   simp only [Matrix.trace, Matrix.diag_apply, adjMatrix_pow_apply_eq_card_walk]
 
@@ -307,7 +308,7 @@ theorem trace_adjMatrix_pow_eq_sum_card_closedWalks (D : Digraph V) (R : Type*) 
 least one directed walk of length `k` from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk (D : Digraph V) (R : Type*)
     [Semiring R] [CharZero R] (k : ℕ) (u v : V) :
-    (D.adjMatrix R ^ k) u v ≠ 0 ↔ ∃ p : TauCeti.ArrowWalk D.AdjHom u v, p.length = k := by
+    (adjMatrix D R ^ k) u v ≠ 0 ↔ ∃ p : TauCeti.ArrowWalk D.AdjHom u v, p.length = k := by
   rw [D.adjMatrix_pow_apply_eq_card_finsetWalkLength R k u v, ne_eq, Nat.cast_eq_zero,
     Finset.card_eq_zero, ← ne_eq, ← Finset.nonempty_iff_ne_empty]
   exact ⟨fun ⟨p, hp⟩ ↦ ⟨p, mem_finsetWalkLength_iff.mp hp⟩,
@@ -317,7 +318,7 @@ theorem adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk (D : Digraph V) (R : Ty
 unique directed walk of length `k` from `u` to `v` in `D`. -/
 theorem adjMatrix_pow_apply_eq_one_iff_existsUnique_arrowWalk (D : Digraph V) (R : Type*)
     [Semiring R] [CharZero R] (k : ℕ) (u v : V) :
-    (D.adjMatrix R ^ k) u v = 1 ↔ ∃! p : TauCeti.ArrowWalk D.AdjHom u v, p.length = k := by
+    (adjMatrix D R ^ k) u v = 1 ↔ ∃! p : TauCeti.ArrowWalk D.AdjHom u v, p.length = k := by
   rw [D.adjMatrix_pow_apply_eq_card_finsetWalkLength R k u v, Nat.cast_eq_one, Finset.card_eq_one]
   constructor
   · rintro ⟨p, hp⟩
@@ -419,10 +420,10 @@ noncomputable def Iso.mapArrowWalkLengthEquiv {D : Digraph V} {E : Digraph W} (�
   rfl
 
 /-- Matrix reindexing along a digraph isomorphism `φ : D.Iso E` sends `D.adjMatrix R` to
-`E.adjMatrix R`. -/
+`adjMatrix E R`. -/
 theorem Iso.reindex_adjMatrix {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (R : Type*)
     [Zero R] [One R] :
-    (D.adjMatrix R).reindex φ.toEquiv φ.toEquiv = E.adjMatrix R := by
+    (adjMatrix D R).reindex φ.toEquiv φ.toEquiv = adjMatrix E R := by
   classical
   ext u v
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply, adjMatrix_apply]
@@ -433,8 +434,8 @@ theorem Iso.reindex_adjMatrix {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (R 
 powers of adjacency matrices. -/
 theorem Iso.reindex_adjMatrix_pow [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
     {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (R : Type*) [Semiring R] (k : ℕ) :
-    ((D.adjMatrix R) ^ k).reindex φ.toEquiv φ.toEquiv = (E.adjMatrix R) ^ k := by
-  have hre : Matrix.reindexRingEquiv R φ.toEquiv (D.adjMatrix R) = E.adjMatrix R :=
+    ((adjMatrix D R) ^ k).reindex φ.toEquiv φ.toEquiv = (adjMatrix E R) ^ k := by
+  have hre : Matrix.reindexRingEquiv R φ.toEquiv (adjMatrix D R) = adjMatrix E R :=
     Iso.reindex_adjMatrix φ R
   have hm := congrArg (fun M ↦ M ^ k) hre
   rw [← map_pow] at hm
@@ -472,9 +473,9 @@ private theorem finThreeCycle_adj_two_zero : finThreeCycle.Adj 2 0 := by
   simp [finThreeCycle_adj_iff]
 
 /-- Every closed walk of length `3` from `0` to `0` in `finThreeCycle` has `(0, 0)` count `1`,
-reflected directly by `(finThreeCycle.adjMatrix ℝ ^ 3) 0 0 = 1`. -/
+reflected directly by `(adjMatrix finThreeCycle ℝ ^ 3) 0 0 = 1`. -/
 theorem adjMatrix_pow_three_finThreeCycle_self :
-    (finThreeCycle.adjMatrix ℝ ^ 3) 0 0 = 1 := by
+    (adjMatrix finThreeCycle ℝ ^ 3) 0 0 = 1 := by
   have heq :
       (∃! p : TauCeti.ArrowWalk finThreeCycle.AdjHom 0 0, p.length = 3) := by
     let p₀ : TauCeti.ArrowWalk finThreeCycle.AdjHom 0 0 :=
@@ -506,9 +507,9 @@ theorem adjMatrix_pow_three_finThreeCycle_self :
   exact (finThreeCycle.adjMatrix_pow_apply_eq_one_iff_existsUnique_arrowWalk ℝ 3 0 0).mpr heq
 
 /-- In `finThreeCycle`, no directed walk of length `2` starts and ends at `0`, so
-`(finThreeCycle.adjMatrix ℝ ^ 2) 0 0 = 0`. -/
+`(adjMatrix finThreeCycle ℝ ^ 2) 0 0 = 0`. -/
 theorem adjMatrix_pow_two_finThreeCycle_self :
-    (finThreeCycle.adjMatrix ℝ ^ 2) 0 0 = 0 := by
+    (adjMatrix finThreeCycle ℝ ^ 2) 0 0 = 0 := by
   by_contra hne
   obtain ⟨q, hq⟩ :=
     (finThreeCycle.adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk ℝ 2 0 0).mp hne

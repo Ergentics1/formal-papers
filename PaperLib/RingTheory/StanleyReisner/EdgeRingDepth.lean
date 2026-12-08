@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.GradedResolution.PolynomialBetti
 public import PaperLib.RingTheory.StanleyReisner.EdgeRingDim
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.SimpleGraph.Kneser
@@ -507,12 +508,6 @@ theorem edgeRingProjDim_le_card (k : Type v) [Field k] [Fintype V] (G : SimpleGr
     G.edgeRingProjDim k ≤ Fintype.card V := by
   rw [← Nat.card_eq_fintype_card]
   exact G.edgeRingProjDim_le_natCard k
-
-/-- The independence number `G.indepNum` of a finite graph is at most `Nat.card V`. -/
-theorem indepNum_le_natCard [Finite V] (G : SimpleGraph V) :
-    G.indepNum ≤ Nat.card V := by
-  rw [← indepNum_bot V]
-  exact indepNum_anti bot_le
 
 /-- `G.edgeRingDim k` is at most `Nat.card V`. -/
 theorem edgeRingDim_le_natCard (k : Type v) [Field k] [Finite V] (G : SimpleGraph V) :

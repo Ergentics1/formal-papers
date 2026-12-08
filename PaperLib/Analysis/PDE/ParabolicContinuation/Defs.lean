@@ -311,9 +311,9 @@ public theorem memParabolicHolderC2Beta_neg {β C₂ : ℝ}
     congr_fun (deriv.neg' (f := g)) t
   have hhess_neg : ∀ (f : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)),
       hessianMatrix (fun y ↦ -f y) x = -hessianMatrix f x := hessianMatrix_neg
-  obtain ⟨hβ0, hβ1, hC, h0, h1, h2, h3⟩ := memParabolicHolderC2Beta_iff.mp hu
+  obtain ⟨hβ0, hβ1, hC, h0, h1, h2, h3, hreg⟩ := memParabolicHolderC2Beta_iff.mp hu
   refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, fun z hz ↦ ?_, fun z₁ hz₁ z₂ hz₂ ↦ ?_,
-    fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h₁ h₂ ↦ ?_⟩
+    fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h₁ h₂ ↦ ?_, fun z hz ↦ ?_⟩
   · obtain ⟨a1, a2, a3, a4⟩ := h0 z hz
     rw [hgrad_neg, norm_neg] at a2
     rw [hderiv_neg, abs_neg] at a3
@@ -327,6 +327,11 @@ public theorem memParabolicHolderC2Beta_neg {β C₂ : ℝ}
       ← neg_sub', abs_neg] at h2'
   · have h3' := h3 x t₁ t₂ h₁ h₂
     rwa [hgrad_neg, hgrad_neg, ← neg_sub', norm_neg] at h3'
+  · refine ⟨?_, by simpa using (hreg z hz).2.neg⟩
+    have hun : uncurry u = fun p ↦ -uncurry (fun x t ↦ -u x t) p :=
+      funext fun p ↦ by simp [uncurry]
+    rw [hun]
+    exact (hreg z hz).1.neg
 
 /-- The `i`-th coordinate of `gradient f x` equals `fderiv ℝ f x` on the `i`-th basis vector. -/
 public theorem gradient_apply_eq_fderiv (f : EuclideanSpace ℝ (Fin n) → ℝ)

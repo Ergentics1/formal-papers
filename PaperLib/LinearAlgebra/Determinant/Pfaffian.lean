@@ -51,7 +51,8 @@ multiplicativity, Cayley's identity `Pf(M)² = det M`, and odd-dimensional vanis
   `Matrix.IsAlternating.blockDiagEven`, `Matrix.IsAlternating.pfaffian_blockDiagEven`:
   multiplicativity `Pf(M₁ ⊕ M₂) = Pf(M₁) · Pf(M₂)` across block-diagonal direct sums.
 * `Matrix.IsAlternating.pfaffian_sq_eq_det`, `Matrix.IsAlternating.isSquare_det_of_even`,
-  `Matrix.IsAlternating.det_eq_zero_of_odd`, `Matrix.det_eq_zero_of_transpose_eq_neg_of_odd`,
+  `Matrix.IsAlternating.det_eq_zero_of_odd`,
+  `PaperLib.Matrix.det_eq_zero_of_transpose_eq_neg_of_odd`,
   `Matrix.exists_pfaffian_ne_zero`, `Matrix.exists_ne_zero_isAlternating_pfaffian_eq_zero`:
   Cayley's theorem `Pf(M)² = det M`, even-dimensional squareness of `det M`, odd-dimensional
   vanishing `det M = 0` over every commutative ring, and universal `[Nontrivial]` positive and
@@ -916,9 +917,9 @@ theorem IsAlternating.det_eq_zero_of_odd [Fintype I] [DecidableEq I] {M : Matrix
 
 /-- Whenever doubling is injective at zero in `R` (`∀ x : R, x + x = 0 → x = 0`), every
 skew-symmetric matrix `M : Matrix I I R` (`Mᵀ = -M`) of odd size satisfies `M.det = 0`. -/
-theorem det_eq_zero_of_transpose_eq_neg_of_odd [Fintype I] [DecidableEq I] {M : Matrix I I R}
-    (h2 : ∀ x : R, x + x = 0 → x = 0) (hM : Mᵀ = -M) (hodd : Odd (Fintype.card I)) :
-    M.det = 0 :=
+theorem _root_.PaperLib.Matrix.det_eq_zero_of_transpose_eq_neg_of_odd [Fintype I] [DecidableEq I]
+    {M : Matrix I I R} (h2 : ∀ x : R, x + x = 0 → x = 0) (hM : Mᵀ = -M)
+    (hodd : Odd (Fintype.card I)) : M.det = 0 :=
   ((isAlternating_iff_transpose_eq_neg h2 M).mpr hM).det_eq_zero_of_odd hodd
 
 /-- Positive `[Nontrivial]` Pfaffian witness: over any nontrivial commutative ring `R₀`, the

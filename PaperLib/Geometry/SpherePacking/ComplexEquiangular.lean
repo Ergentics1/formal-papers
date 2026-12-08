@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Projectivization.Basic
+public import PaperLib.LinearAlgebra.Projectivization.ChordalMetric
 
 import Mathlib.Algebra.Order.Chebyshev
 
@@ -22,8 +23,8 @@ realizations in dimensions `n = 1, 2, 3` (including the `9`-line Hesse SIC in `�
 
 - **Fubini–Study geometry (`Projectivization`)**:
   - `Projectivization.fubiniStudyCos`, `Projectivization.fubiniStudyChordalDist`,
-    `Projectivization.fubiniStudyDist`, `Projectivization.unitRep`: scale-invariant overlap cosine,
-    chordal distance, geodesic distance, and canonical unit-norm lift on `ℙ ℂ E`.
+    `Projectivization.fubiniStudyDist`: scale-invariant overlap cosine, chordal distance, and
+    geodesic distance on `ℙ ℂ E`.
 - **Equiangular complex line families & Welch–Gerzon bounds (`Projectivization`)**:
   - `Projectivization.IsEquiangularWith`, `Projectivization.IsEquiangular`,
     `Projectivization.isEquiangular_iff_exists_fubiniStudyChordalDist_eq`,
@@ -250,29 +251,6 @@ theorem fubiniStudyDist_eq_arccos_sqrt_iff {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c �
   have hcos := congrArg Real.cos h
   rw [fubiniStudyDist_def, Real.cos_arccos (by linarith) h1,
     Real.cos_arccos (by linarith) (Real.sqrt_le_one.mpr hc1)] at hcos; rw [hcos, Real.sq_sqrt hc0]
-
-/-- Canonical unit-norm representative `(‖p.rep‖⁻¹ : ℂ) • p.rep` of `p : ℙ ℂ E`. -/
-noncomputable def unitRep (p : ℙ ℂ E) : E := ((‖p.rep‖⁻¹ : ℝ) : ℂ) • p.rep
-
-/-- Definitional unfolding of `Projectivization.unitRep`. -/
-theorem unitRep_def (p : ℙ ℂ E) : p.unitRep = ((‖p.rep‖⁻¹ : ℝ) : ℂ) • p.rep := rfl
-
-/-- `p.unitRep` has norm `1`. -/
-@[simp, grind =]
-theorem norm_unitRep (p : ℙ ℂ E) : ‖p.unitRep‖ = 1 := by
-  rw [unitRep_def, norm_smul, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
-    inv_mul_cancel₀ (norm_ne_zero_iff.mpr p.rep_ne_zero)]
-
-/-- `p.unitRep` is nonzero. -/
-theorem unitRep_ne_zero (p : ℙ ℂ E) : p.unitRep ≠ 0 :=
-  norm_ne_zero_iff.mp (p.norm_unitRep ▸ one_ne_zero)
-
-/-- Projectivizing `p.unitRep` recovers `p`. -/
-@[simp, grind =]
-theorem mk_unitRep (p : ℙ ℂ E) : Projectivization.mk ℂ p.unitRep p.unitRep_ne_zero = p :=
-  ((Projectivization.mk_eq_mk_iff' ℂ p.unitRep p.rep p.unitRep_ne_zero p.rep_ne_zero).mpr
-    ⟨((‖p.rep‖⁻¹ : ℝ) : ℂ), rfl⟩).trans (Projectivization.mk_rep p)
 
 /-- `fubiniStudyCos p q` equals `‖⟪p.unitRep, q.unitRep⟫_ℂ‖`. -/
 theorem fubiniStudyCos_eq_norm_inner_unitRep (p q : ℙ ℂ E) :

@@ -129,12 +129,13 @@ theorem Iso.isRainbowDomFun_comp_symm_iff {G : SimpleGraph V} {H : SimpleGraph W
 /-- For `k = 1`, `G.IsRainbowDomFun 1 f` holds iff `{v | f v ≠ ∅}` is a dominating set of `G`. -/
 theorem isRainbowDomFun_one_iff_isDominatingSet (G : SimpleGraph V) (f : V → Finset (Fin 1)) :
     G.IsRainbowDomFun 1 f ↔ G.IsDominatingSet {v | f v ≠ ∅} := by
-  refine ⟨fun hf v hv ↦ ?_, fun hdom v hv c ↦ ?_⟩
+  rw [isDominatingSet_iff]
+  refine ⟨fun hf v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_, fun hdom v hv c ↦ ?_⟩
   · have hfv : f v = ∅ := not_not.mp hv
     obtain ⟨u, hadj, hc⟩ := hf v hfv 0
     exact ⟨u, Finset.ne_empty_of_mem hc, hadj⟩
   · have hnot : v ∉ {w : V | f w ≠ ∅} := by simp [hv]
-    obtain ⟨u, hu, hadj⟩ := hdom v hnot
+    obtain ⟨u, hu, hadj⟩ := (hdom v).resolve_left hnot
     obtain ⟨d, hd⟩ := Finset.nonempty_iff_ne_empty.mpr hu
     have hcd : c = d := Subsingleton.elim c d
     exact ⟨u, hadj, hcd ▸ hd⟩

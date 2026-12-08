@@ -987,7 +987,7 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
     (hcomp : ∀ c ∈ C, T.acceptProb c = 1) :
     ∃ T' : NonAdaptiveTester D F q,
       (∀ R ∈ T'.dist.support, ∀ f : D → F,
-        (∃ c ∈ C, c ∘ R.queries = f ∘ R.queries) → R.accepts f = true) ∧
+        R.accepts f = true ↔ ∃ c ∈ C, c ∘ R.queries = f ∘ R.queries) ∧
       (∀ c ∈ C, T'.acceptProb c = 1) ∧
       (∀ f : D → F,
         (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.1) ≤ T'.rejectProb f) := by
@@ -1000,17 +1000,16 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
   let T' : NonAdaptiveTester D F q :=
     ⟨T.dist.bind fun t ↦ unifC.map fun c ↦ ruleOf t c⟩
   have hrule_sub : ∀ R ∈ T'.dist.support, ∀ f : D → F,
-      (∃ c ∈ C, c ∘ R.queries = f ∘ R.queries) → R.accepts f = true := by
-    intro R hR f ⟨c, hc, heq⟩
+      R.accepts f = true ↔ ∃ c ∈ C, c ∘ R.queries = f ∘ R.queries := by
+    intro R hR f
     simp only [T', PMF.support_bind, PMF.support_map, Set.mem_iUnion, Set.mem_image] at hR
     obtain ⟨t, _, c₀, _, rfl⟩ := hR
-    simp only [QueryRule.accepts, ruleOf, decide_eq_true_eq]
-    exact ⟨⟨c, hc⟩, heq⟩
+    simp only [QueryRule.accepts, ruleOf, decide_eq_true_eq, Subtype.exists, exists_prop]
   have hT'_comp : ∀ c ∈ C, T'.acceptProb c = 1 := by
     intro c hc
     rw [NonAdaptiveTester.acceptProb_eq_one_iff]
     intro R hR
-    exact hrule_sub R hR c ⟨c, hc, rfl⟩
+    exact (hrule_sub R hR c).mpr ⟨c, hc, rfl⟩
   refine ⟨T', hrule_sub, hT'_comp, fun f ↦ ?_⟩
   have htree_comp : ∀ t ∈ T.dist.support, ∀ w : C, t.eval w.1 = true := by
     intro t ht w
@@ -1131,8 +1130,8 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
     simp [h0]
 
 /-- Corollary: a linear subspace `C : Submodule F (D → F)` over a finite field `F` on a nonempty
-finite domain `D` is adaptively `q`-locally testable if and only if it is non-adaptively `q`-locally
-testable by a canonical subspace-membership tester. -/
+finite domain `D` is one-sided adaptively `q`-locally testable if and only if it is one-sided
+non-adaptively `q`-locally testable. -/
 theorem isOneSidedAdaptiveTestable_submodule_iff
     {D : Type u} {F : Type v} [Fintype D] [Nonempty D] [Field F] [Finite F] [DecidableEq F]
     (C : Submodule F (D → F)) (q : ℕ) :

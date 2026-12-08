@@ -5,6 +5,7 @@ public import PaperLib.Dynamics.Complex.GreenFunction
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Data.Nat.Nth
+import PaperLib.Dynamics.Complex.ClassK.Classification
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 
 /-!
@@ -16,8 +17,8 @@ $f : \mathbb{C} \to \mathbb{C}$, establishes complete invariance, continuous ite
 and affine conjugacy invariance, evaluates $BU$ on constant maps, all complex polynomials, and
 the rational witness $z \mapsto (z^2)^{-1}$, bridges planar Fatou/Julia sets to spherical
 Fatou/Julia sets on `OnePoint ℂ` via `TauCeti.hurwitz`, proves the Osborne--Sixsmith Fatou
-component dichotomy for bungee sets, and establishes the compact Fatou orbit-closure lemma for
-commuting entire maps.
+component dichotomy and wandering-domain theorem for bungee sets, and establishes the compact
+Fatou orbit-closure lemma for commuting entire maps.
 
 ## Main declarations
 
@@ -38,10 +39,14 @@ commuting entire maps.
 - `Dynamics.onePointSome_preimage_sphereFatouSet_eq`,
   `Dynamics.onePointSome_preimage_sphereJuliaSet_eq`: equivalence between planar Fatou/Julia sets
   and spherical Fatou/Julia sets relative to $\{\infty\}$.
-- `Dynamics.IsOscillatoryWanderingDomain`, `Dynamics.subset_bungeeSet_of_inter_bungeeSet_nonempty`,
+- `Dynamics.IsWanderingDomain`, `Dynamics.IsOscillatoryWanderingDomain`,
+  `Dynamics.subset_bungeeSet_of_inter_bungeeSet_nonempty`,
   `Dynamics.isOscillatoryWanderingDomain_of_inter_bungeeSet_nonempty`,
-  `Dynamics.bungeeSet_subset_juliaSet_of_no_oscillatoryWanderingDomain`: oscillatory wandering
-  domains and the Osborne--Sixsmith Fatou-component dichotomy.
+  `Dynamics.bungeeSet_subset_juliaSet_of_no_oscillatoryWanderingDomain`,
+  `Dynamics.one_half_mem_fatouSet_inv_sq`, `Dynamics.not_isWanderingDomain_inv_sq`,
+  `Dynamics.not_isOscillatoryWanderingDomain_inv_sq`: wandering and oscillatory wandering domains,
+  the Osborne--Sixsmith Fatou-component dichotomy and wandering theorem, and period-2 non-wandering
+  witness for $z \mapsto (z^2)^{-1}$.
 - `Dynamics.exists_nhds_uniform_norm_iterate_le_of_mem_fatouSet_inter_filledJuliaSet`,
   `Dynamics.filledJuliaSet_inter_subset_comp_of_closure_subset_fatouSet`: uniform local orbit
   boundedness on $\mathcal{F}(f) \cap K(f)$ and compact orbit-closure preservation for commuting
@@ -873,21 +878,48 @@ end SphericalBridge
 
 section OscillatoryWanderingDomains
 
-/-- An **oscillatory wandering domain** of $f : \mathbb{C} \to \mathbb{C}$ is a Fatou component
-$U$ of $\mathcal{F}(f)$ contained in the bungee set $BU(f)$. -/
+/-- A **wandering domain** of $f : \mathbb{C} \to \mathbb{C}$ is a Fatou component $U$ of
+$\mathcal{F}(f)$ whose forward iterates remain in $\mathcal{F}(f)$ and lie in pairwise disjoint
+Fatou components (equivalently, $U$ is not preperiodic). -/
+def IsWanderingDomain (f : ℂ → ℂ) (U : Set ℂ) : Prop :=
+  (∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧
+  (∀ n : ℕ, MapsTo (f^[n]) U (fatouSet f)) ∧
+  ∀ m n : ℕ, m ≠ n → ∀ z₁ ∈ U, ∀ z₂ ∈ U,
+    Disjoint (connectedComponentIn (fatouSet f) (f^[m] z₁))
+      (connectedComponentIn (fatouSet f) (f^[n] z₂))
+
+/-- Definitional unfolding of `Dynamics.IsWanderingDomain`. -/
+theorem isWanderingDomain_def (f : ℂ → ℂ) (U : Set ℂ) :
+    IsWanderingDomain f U =
+      ((∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧
+      (∀ n : ℕ, MapsTo (f^[n]) U (fatouSet f)) ∧
+      ∀ m n : ℕ, m ≠ n → ∀ z₁ ∈ U, ∀ z₂ ∈ U,
+        Disjoint (connectedComponentIn (fatouSet f) (f^[m] z₁))
+          (connectedComponentIn (fatouSet f) (f^[n] z₂))) := rfl
+
+/-- Characterization of `Dynamics.IsWanderingDomain`. -/
+@[simp, grind =]
+theorem isWanderingDomain_iff {f : ℂ → ℂ} {U : Set ℂ} :
+    IsWanderingDomain f U ↔
+      (∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧
+      (∀ n : ℕ, MapsTo (f^[n]) U (fatouSet f)) ∧
+      ∀ m n : ℕ, m ≠ n → ∀ z₁ ∈ U, ∀ z₂ ∈ U,
+        Disjoint (connectedComponentIn (fatouSet f) (f^[m] z₁))
+          (connectedComponentIn (fatouSet f) (f^[n] z₂)) := Iff.rfl
+
+/-- An **oscillatory wandering domain** of $f : \mathbb{C} \to \mathbb{C}$ is a wandering domain
+$U$ of $f$ contained in the bungee set $BU(f)$. -/
 def IsOscillatoryWanderingDomain (f : ℂ → ℂ) (U : Set ℂ) : Prop :=
-  (∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧ U ⊆ bungeeSet f
+  IsWanderingDomain f U ∧ U ⊆ bungeeSet f
 
 /-- Definitional unfolding of `Dynamics.IsOscillatoryWanderingDomain`. -/
 theorem isOscillatoryWanderingDomain_def (f : ℂ → ℂ) (U : Set ℂ) :
-    IsOscillatoryWanderingDomain f U =
-      ((∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧ U ⊆ bungeeSet f) := rfl
+    IsOscillatoryWanderingDomain f U = (IsWanderingDomain f U ∧ U ⊆ bungeeSet f) := rfl
 
 /-- Characterization of `Dynamics.IsOscillatoryWanderingDomain`. -/
 @[simp, grind =]
 theorem isOscillatoryWanderingDomain_iff {f : ℂ → ℂ} {U : Set ℂ} :
-    IsOscillatoryWanderingDomain f U ↔
-      (∃ z ∈ fatouSet f, U = connectedComponentIn (fatouSet f) z) ∧ U ⊆ bungeeSet f := Iff.rfl
+    IsOscillatoryWanderingDomain f U ↔ IsWanderingDomain f U ∧ U ⊆ bungeeSet f := Iff.rfl
 
 /-- **Osborne--Sixsmith Fatou-component dichotomy**: if a planar Fatou component of an entire map
 $f : \mathbb{C} \to \mathbb{C}$ intersects the bungee set $BU(f)$, then the entire Fatou component
@@ -927,13 +959,276 @@ theorem subset_bungeeSet_of_inter_bungeeSet_nonempty {f : ℂ → ℂ} (hf : Dif
     · exact hfin z hzU (riemannSphere_infty_of_tendsto_norm
         (hconv.tendsto_at ⟨z, hzU, rfl⟩) (hz_top.comp (hm.comp hφ).tendsto_atTop))
 
-/-- If a Fatou component of an entire map $f$ intersects $BU(f)$, then it is an oscillatory
-wandering domain. -/
+private lemma iterateDom_onePointExtend_infty {f : ℂ → ℂ} {p : ℕ} (hp : 0 < p) :
+    (iterateDom {(∞ : OnePoint ℂ)} (onePointExtend f) p)ᶜ = {(∞ : OnePoint ℂ)} := by
+  ext x
+  simp only [mem_compl_iff, mem_iterateDom_iff, mem_singleton_iff, not_forall, not_not]
+  induction x using OnePoint.rec with
+  | infty => exact iff_of_true ⟨0, hp, by simp⟩ rfl
+  | coe z =>
+    refine iff_of_false ?_ (OnePoint.coe_ne_infty z)
+    rintro ⟨j, _, hj⟩
+    rw [onePointExtend_iterate_coe] at hj
+    exact OnePoint.coe_ne_infty _ hj
+
+private lemma mem_filledJuliaSet_of_tendsto_onePoint_coe {g : ℂ → ℂ} {w a : ℂ}
+    (ht : Tendsto (fun k : ℕ ↦ ((g^[k] w : ℂ) : OnePoint ℂ)) atTop (𝓝 (a : OnePoint ℂ))) :
+    w ∈ filledJuliaSet g := by
+  have hconv : Tendsto (fun k : ℕ ↦ g^[k] w) atTop (𝓝 a) := by
+    have h1 := ((OnePoint.affineChart.continuousAt (by simp : (a : OnePoint ℂ) ∈
+      OnePoint.affineChart.source)).tendsto).comp ht
+    simpa [Function.comp_def, OnePoint.affineChart_coe] using h1
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hconv 1 zero_lt_one
+  let R : ℝ := max (‖a‖ + 1) (Finset.sup' (Finset.range (N + 1))
+    ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ N)⟩ fun k ↦ ‖g^[k] w‖)
+  refine mem_filledJuliaSet_iff_exists_norm_le.mpr ⟨R, fun k ↦ ?_⟩
+  rcases le_or_gt N k with hk | hk
+  · have hdist : dist (g^[k] w) a < 1 := hN k hk
+    have htri : ‖g^[k] w‖ ≤ ‖a‖ + dist (g^[k] w) a := by
+      have h := norm_add_le a (g^[k] w - a)
+      simpa [dist_eq_norm] using h
+    exact (by linarith : ‖g^[k] w‖ ≤ ‖a‖ + 1).trans (le_max_left _ _)
+  · exact (Finset.le_sup' (fun i ↦ ‖g^[i] w‖)
+      (Finset.mem_range.mpr (Nat.lt_succ_of_lt hk))).trans (le_max_right _ _)
+
+private lemma mem_escapingSet_of_tendsto_onePoint_infty {g : ℂ → ℂ} {w : ℂ}
+    (ht : Tendsto (fun k : ℕ ↦ ((g^[k] w : ℂ) : OnePoint ℂ)) atTop (𝓝 (∞ : OnePoint ℂ))) :
+    w ∈ escapingSet g := by
+  rw [mem_escapingSet_iff_tendsto_norm_atTop, Filter.tendsto_atTop]
+  intro M
+  let K : Set (OnePoint ℂ) := OnePoint.some '' closedBall (0 : ℂ) (max M 0)
+  have hK_cl : IsClosed K :=
+    ((isCompact_closedBall (0 : ℂ) (max M 0)).image OnePoint.continuous_coe).isClosed
+  have hinf_notK : (∞ : OnePoint ℂ) ∉ K := by
+    rintro ⟨u, -, hu⟩; exact OnePoint.coe_ne_infty u hu
+  filter_upwards [ht (hK_cl.isOpen_compl.mem_nhds hinf_notK)] with k hk
+  by_contra hlt; push Not at hlt
+  refine hk ⟨g^[k] w, ?_, rfl⟩
+  rw [mem_closedBall, dist_zero_right]
+  exact hlt.le.trans (le_max_left M 0)
+
+private lemma not_periodic_fatouComponent_subset_bungeeSet {f : ℂ → ℂ}
+    (hf : Complex.IsTranscendentalEntire f) {w₀ : ℂ} (hw₀F : w₀ ∈ fatouSet f)
+    {p : ℕ} (hp : 0 < p)
+    (hper : MapsTo (f^[p]) (connectedComponentIn (fatouSet f) w₀)
+      (connectedComponentIn (fatouSet f) w₀))
+    (hsub : connectedComponentIn (fatouSet f) w₀ ⊆ bungeeSet f) : False := by
+  let V : Set ℂ := connectedComponentIn (fatouSet f) w₀
+  let E : Set (OnePoint ℂ) := {(∞ : OnePoint ℂ)}
+  let F : OnePoint ℂ → OnePoint ℂ := onePointExtend f
+  let V' : Set (OnePoint ℂ) := OnePoint.some '' V
+  have hk : IsClassK E F := isClassK_onePointExtend_of_isTranscendentalEntire hf
+  have hdom : (iterateDom E F p)ᶜ = E := iterateDom_onePointExtend_infty hp
+  have hsf_eq : sphereFatouSet E F = OnePoint.some '' fatouSet f := by
+    ext x
+    induction x using OnePoint.rec with
+    | infty =>
+      refine iff_of_false (fun hx ↦ sphereFatouSet_subset_compl E F hx (mem_singleton _)) ?_
+      rintro ⟨u, -, hu⟩; exact OnePoint.coe_ne_infty u hu
+    | coe z =>
+      constructor
+      · intro hz
+        exact ⟨z, (onePointSome_preimage_sphereFatouSet_eq hf.differentiable) ▸ hz, rfl⟩
+      · rintro ⟨u, hu, huz⟩
+        obtain rfl := OnePoint.coe_injective huz
+        rwa [← onePointSome_preimage_sphereFatouSet_eq hf.differentiable] at hu
+  have hV'_eq : V' = connectedComponentIn (sphereFatouSet E F) (w₀ : OnePoint ℂ) := by
+    rw [hsf_eq]
+    refine Subset.antisymm ?_ ?_
+    · exact (isPreconnected_connectedComponentIn.image OnePoint.some
+        OnePoint.continuous_coe.continuousOn).subset_connectedComponentIn
+        ⟨w₀, mem_connectedComponentIn hw₀F, rfl⟩
+        (image_mono (connectedComponentIn_subset _ _))
+    · let C := connectedComponentIn (OnePoint.some '' fatouSet f) (w₀ : OnePoint ℂ)
+      have hC_sub : C ⊆ OnePoint.some '' fatouSet f := connectedComponentIn_subset _ _
+      have hC_src : C ⊆ OnePoint.affineChart.source := by
+        intro x hx; rw [OnePoint.affineChart_source]
+        obtain ⟨u, -, rfl⟩ := hC_sub hx; exact OnePoint.coe_ne_infty u
+      have hpre_sub : OnePoint.affineChart '' C ⊆ fatouSet f := by
+        rintro _ ⟨x, hxC, rfl⟩
+        obtain ⟨u, huF, rfl⟩ := hC_sub hxC
+        rwa [OnePoint.affineChart_coe]
+      have hpre_conn : IsPreconnected (OnePoint.affineChart '' C) :=
+        isPreconnected_connectedComponentIn.image OnePoint.affineChart
+          (OnePoint.affineChart.continuousOn_toFun.mono hC_src)
+      have hw₀_mem : w₀ ∈ OnePoint.affineChart '' C :=
+        ⟨(w₀ : OnePoint ℂ), mem_connectedComponentIn ⟨w₀, hw₀F, rfl⟩, OnePoint.affineChart_coe w₀⟩
+      have hsubV : OnePoint.affineChart '' C ⊆ V :=
+        hpre_conn.subset_connectedComponentIn hw₀_mem hpre_sub
+      intro x hxC
+      obtain ⟨u, -, rfl⟩ := hC_sub hxC
+      exact ⟨u, hsubV ⟨(u : OnePoint ℂ), hxC, OnePoint.affineChart_coe u⟩, rfl⟩
+  have hV'_fc : IsFatouComponent E F V' :=
+    ⟨(w₀ : OnePoint ℂ), by rw [hsf_eq]; exact ⟨w₀, hw₀F, rfl⟩, hV'_eq⟩
+  have hV'_per : IsPeriodicFatouComponent E F V' p := by
+    refine ⟨hp, hV'_fc, ?_⟩
+    rintro _ ⟨z, hzV, rfl⟩
+    rw [onePointExtend_iterate_coe]
+    exact ⟨f^[p] z, hper hzV, rfl⟩
+  have hV'_inv : IsInvariantFatouComponent E (F^[p]) V' :=
+    hdom ▸ hk.isInvariantFatouComponent_iterate hV'_per
+  have hk_p : IsClassK E (F^[p]) := hdom ▸ hk.iterate p
+  have hnm_p : ¬ IsMobiusSphere (F^[p]) := fun hmob ↦
+    Set.singleton_ne_empty (∞ : OnePoint ℂ) (hk_p.isMobiusSphere_iff_empty_and_injective.mp hmob).1
+  have hFp_iter : ∀ (z : ℂ) (k : ℕ),
+      (F^[p])^[k] (z : OnePoint ℂ) = ((f^[p])^[k] z : OnePoint ℂ) := fun z k ↦ by
+    rw [← Function.iterate_mul, ← Function.iterate_mul, onePointExtend_iterate_coe]
+  have hK_eq : filledJuliaSet (f^[p]) = filledJuliaSet f :=
+    filledJuliaSet_iterate_of_continuous hf.differentiable.continuous hp
+  have hI_eq : escapingSet (f^[p]) = escapingSet f :=
+    escapingSet_iterate_of_continuous hf.differentiable.continuous hp
+  rcases bakerDominguezHerring_classification_invariantFatouComponent hk_p hnm_p hV'_inv with
+    hA | hP | hS | hH | hB
+  · obtain ⟨_, x₀, hx₀V', _, _, htend⟩ := hA
+    obtain ⟨a, -, rfl⟩ := hx₀V'
+    have ht := (htend (w₀ : OnePoint ℂ) ⟨w₀, mem_connectedComponentIn hw₀F, rfl⟩).congr
+      (hFp_iter w₀)
+    exact (hsub (mem_connectedComponentIn hw₀F)).1
+      (hK_eq ▸ mem_filledJuliaSet_of_tendsto_onePoint_coe ht)
+  · obtain ⟨_, x₀, ⟨_, hx₀Ec⟩, _, htend⟩ := hP
+    obtain ⟨a, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hx₀Ec
+    have ht := (htend (w₀ : OnePoint ℂ) ⟨w₀, mem_connectedComponentIn hw₀F, rfl⟩).congr
+      (hFp_iter w₀)
+    exact (hsub (mem_connectedComponentIn hw₀F)).1
+      (hK_eq ▸ mem_filledJuliaSet_of_tendsto_onePoint_coe ht)
+  · obtain ⟨_, φ, _, _, hbij, _, hconj⟩ := hS
+    obtain ⟨a, haV, ha_eq⟩ := hbij.mapsTo (Metric.mem_ball_self zero_lt_one)
+    have hfix : f^[p] a = a := by
+      have h1 : F^[p] (φ 0) = φ 0 := by simpa using hconj 0 (Metric.mem_ball_self zero_lt_one)
+      rw [← ha_eq, onePointExtend_iterate_coe] at h1
+      exact OnePoint.coe_injective h1
+    have haK : a ∈ filledJuliaSet (f^[p]) :=
+      mem_filledJuliaSet_iff_exists_norm_le.mpr ⟨‖a‖, fun k ↦ by
+        rw [Function.IsFixedPt.iterate hfix k]⟩
+    exact (hsub haV).1 (hK_eq ▸ haK)
+  · obtain ⟨_, r, φ, θ, hr0, hr1, _, hbij, hmd, hconj⟩ := hH
+    let ρ : ℝ := (r + 1) / 2
+    have hr_lt : r < ρ := by dsimp [ρ]; linarith
+    have hρ_lt : ρ < 1 := by dsimp [ρ]; linarith
+    have hρ_pos : 0 < ρ := hr0.trans hr_lt
+    let A : Set ℂ := {u : ℂ | r < ‖u‖ ∧ ‖u‖ < 1}
+    let S : Set ℂ := Metric.sphere (0 : ℂ) ρ
+    have hSA : S ⊆ A := fun u hu ↦ by
+      rw [Metric.mem_sphere, dist_zero_right] at hu
+      exact ⟨hu ▸ hr_lt, hu ▸ hρ_lt⟩
+    have hφS_cpt : IsCompact (φ '' S) :=
+      (isCompact_sphere (0 : ℂ) ρ).image_of_continuousOn (hmd.continuousOn.mono hSA)
+    have hφS_src : φ '' S ⊆ OnePoint.affineChart.source := by
+      rintro _ ⟨u, huS, rfl⟩
+      obtain ⟨z, -, hz⟩ := hbij.mapsTo (hSA huS)
+      rw [← hz, OnePoint.affineChart_source]; exact OnePoint.coe_ne_infty z
+    have hK_bdd : Bornology.IsBounded (OnePoint.affineChart '' (φ '' S)) :=
+      (hφS_cpt.image_of_continuousOn
+        (OnePoint.affineChart.continuousOn_toFun.mono hφS_src)).isBounded
+    let u₀ : ℂ := (ρ : ℂ)
+    have hu₀S : u₀ ∈ S := by
+      rw [Metric.mem_sphere, dist_zero_right]
+      simpa [u₀, Complex.norm_real, Real.norm_eq_abs] using abs_of_pos hρ_pos
+    obtain ⟨a, haV, ha_eq⟩ := hbij.mapsTo (hSA hu₀S)
+    let rot : ℂ := Complex.exp (2 * Real.pi * θ * Complex.I)
+    have hrot_norm : ‖rot‖ = 1 := by
+      dsimp [rot]
+      rw [Complex.norm_exp]
+      have hre : (2 * Real.pi * θ * Complex.I).re = 0 := by simp [Complex.mul_re]
+      rw [hre, Real.exp_zero]
+    have hrot_mem : ∀ k : ℕ, rot ^ k * u₀ ∈ S := fun k ↦ by
+      rw [Metric.mem_sphere, dist_zero_right, norm_mul, norm_pow, hrot_norm, one_pow, one_mul]
+      simpa [S, Metric.mem_sphere, dist_zero_right] using hu₀S
+    have hiter_eq : ∀ k : ℕ, (F^[p])^[k] (φ u₀) = φ (rot ^ k * u₀) := fun k ↦ by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Function.iterate_succ_apply', ih, hconj _ (hSA (hrot_mem k)), pow_succ']
+        congr 1; dsimp only [rot]; ring
+    have haK : a ∈ filledJuliaSet (f^[p]) := by
+      refine mem_filledJuliaSet_iff.mpr (hK_bdd.subset ?_)
+      rintro _ ⟨k, rfl⟩
+      have hk_eq : ((f^[p])^[k] a : OnePoint ℂ) = φ (rot ^ k * u₀) := by
+        rw [← hFp_iter a k, ha_eq, hiter_eq k]
+      exact ⟨φ (rot ^ k * u₀), ⟨rot ^ k * u₀, hrot_mem k, rfl⟩,
+        by rw [← hk_eq, OnePoint.affineChart_coe]⟩
+    exact (hsub haV).1 (hK_eq ▸ haK)
+  · obtain ⟨_, x₀, ⟨_, hx₀E⟩, htend⟩ := hB
+    have hx₀_inf : x₀ = ∞ := mem_singleton_iff.mp hx₀E
+    subst hx₀_inf
+    have ht := (htend (w₀ : OnePoint ℂ) ⟨w₀, mem_connectedComponentIn hw₀F, rfl⟩).congr
+      (hFp_iter w₀)
+    exact (hsub (mem_connectedComponentIn hw₀F)).2
+      (hI_eq ▸ mem_escapingSet_of_tendsto_onePoint_infty ht)
+
+/-- **Osborne--Sixsmith oscillatory wandering domain theorem**: if a Fatou component of an entire
+map $f : \mathbb{C} \to \mathbb{C}$ intersects $BU(f)$, then it is an oscillatory wandering
+domain (in particular, it is non-preperiodic and contained in $BU(f)$). -/
 theorem isOscillatoryWanderingDomain_of_inter_bungeeSet_nonempty {f : ℂ → ℂ}
     (hf : Differentiable ℂ f) {z₀ : ℂ} (hz₀ : z₀ ∈ fatouSet f)
     (hne : (connectedComponentIn (fatouSet f) z₀ ∩ bungeeSet f).Nonempty) :
-    IsOscillatoryWanderingDomain f (connectedComponentIn (fatouSet f) z₀) :=
-  ⟨⟨z₀, hz₀, rfl⟩, subset_bungeeSet_of_inter_bungeeSet_nonempty hf hz₀ hne⟩
+    IsOscillatoryWanderingDomain f (connectedComponentIn (fatouSet f) z₀) := by
+  let U : Set ℂ := connectedComponentIn (fatouSet f) z₀
+  have hU_subB : U ⊆ bungeeSet f := subset_bungeeSet_of_inter_bungeeSet_nonempty hf hz₀ hne
+  have hf_trans : Complex.IsTranscendentalEntire f := by
+    refine ⟨hf, fun P hP ↦ ?_⟩
+    obtain ⟨w, -, hwB⟩ := hne
+    have hbe : bungeeSet f = ∅ := by
+      have : f = fun z ↦ P.eval z := hP
+      rw [this, bungeeSet_polynomial_eval]
+    rw [hbe] at hwB
+    exact hwB
+  have hnc : ∃ z₁ z₂ : ℂ, f z₁ ≠ f z₂ := by
+    by_contra hnone; push Not at hnone
+    exact hf_trans.ne_polynomial_eval (Polynomial.C (f 0)) (funext fun z ↦ by simp [hnone z 0])
+  have hmaps_F : MapsTo f (fatouSet f) (fatouSet f) := mapsTo_fatouSet_of_nonconstant hf hnc
+  have hmaps_iter_F : ∀ n : ℕ, MapsTo (f^[n]) (fatouSet f) (fatouSet f) := fun n ↦
+    hmaps_F.iterate n
+  have hmaps_U : ∀ n : ℕ, MapsTo (f^[n]) U (fatouSet f) := fun n ↦
+    (hmaps_iter_F n).mono_left (connectedComponentIn_subset _ _)
+  have hcomp_eq : ∀ (n : ℕ) {z : ℂ}, z ∈ U →
+      connectedComponentIn (fatouSet f) (f^[n] z) =
+        connectedComponentIn (fatouSet f) (f^[n] z₀) := fun n z hzU ↦ by
+    have hpre : IsPreconnected (f^[n] '' U) :=
+      isPreconnected_connectedComponentIn.image (f^[n]) (hf.iterate n).continuous.continuousOn
+    have hsub : f^[n] '' U ⊆ connectedComponentIn (fatouSet f) (f^[n] z₀) :=
+      hpre.subset_connectedComponentIn ⟨z₀, mem_connectedComponentIn hz₀, rfl⟩
+        (image_subset_iff.mpr (hmaps_U n))
+    exact (connectedComponentIn_eq (hsub ⟨z, hzU, rfl⟩)).symm
+  have hmaps_B : ∀ n : ℕ, MapsTo (f^[n]) (bungeeSet f) (bungeeSet f) := fun n ↦
+    (show MapsTo f (bungeeSet f) (bungeeSet f) from fun z hz ↦
+      (Set.ext_iff.mp (preimage_bungeeSet_eq f) z).mpr hz).iterate n
+  refine ⟨⟨⟨z₀, hz₀, rfl⟩, hmaps_U, fun m n hmn z₁ hz₁ z₂ hz₂ ↦ ?_⟩, hU_subB⟩
+  rw [hcomp_eq m hz₁, hcomp_eq n hz₂, Set.disjoint_left]
+  intro y hym hyn
+  have hU_mn : connectedComponentIn (fatouSet f) (f^[m] z₀) =
+      connectedComponentIn (fatouSet f) (f^[n] z₀) := by
+    rw [connectedComponentIn_eq hym, ← connectedComponentIn_eq hyn]
+  have haux : ∀ {a b : ℕ}, a < b →
+      connectedComponentIn (fatouSet f) (f^[a] z₀) =
+        connectedComponentIn (fatouSet f) (f^[b] z₀) → False := by
+    intro a b hab heq
+    let p : ℕ := b - a
+    have hp : 0 < p := Nat.sub_pos_of_lt hab
+    have hwaF : f^[a] z₀ ∈ fatouSet f := hmaps_U a (mem_connectedComponentIn hz₀)
+    have hwbF : f^[b] z₀ ∈ fatouSet f := hmaps_U b (mem_connectedComponentIn hz₀)
+    have hwaB : f^[a] z₀ ∈ bungeeSet f :=
+      hmaps_B a (hU_subB (mem_connectedComponentIn hz₀))
+    let V : Set ℂ := connectedComponentIn (fatouSet f) (f^[a] z₀)
+    have hVB : V ⊆ bungeeSet f :=
+      subset_bungeeSet_of_inter_bungeeSet_nonempty hf hwaF
+        ⟨f^[a] z₀, mem_connectedComponentIn hwaF, hwaB⟩
+    have hfp_wa : f^[p] (f^[a] z₀) ∈ V := by
+      dsimp only [V]
+      rw [← Function.iterate_add_apply, show p + a = b by omega, heq]
+      exact mem_connectedComponentIn hwbF
+    have hper : MapsTo (f^[p]) V V := by
+      have hpre : IsPreconnected (f^[p] '' V) :=
+        isPreconnected_connectedComponentIn.image (f^[p]) (hf.iterate p).continuous.continuousOn
+      have hsub : f^[p] '' V ⊆ connectedComponentIn (fatouSet f) (f^[p] (f^[a] z₀)) :=
+        hpre.subset_connectedComponentIn ⟨f^[a] z₀, mem_connectedComponentIn hwaF, rfl⟩
+          (image_subset_iff.mpr ((hmaps_iter_F p).mono_left (connectedComponentIn_subset _ _)))
+      rw [← connectedComponentIn_eq hfp_wa] at hsub
+      exact fun z hz ↦ hsub ⟨z, hz, rfl⟩
+    exact not_periodic_fatouComponent_subset_bungeeSet hf_trans hwaF hp hper hVB
+  rcases lt_or_gt_of_ne hmn with hlt | hgt
+  · exact haux hlt hU_mn
+  · exact haux hgt hU_mn.symm
 
 /-- **Bungee-in-Julia criterion**: if an entire map $f : \mathbb{C} \to \mathbb{C}$ admits no
 oscillatory wandering domains, then $BU(f) \subseteq \mathcal{J}(f)$. -/
@@ -943,6 +1238,181 @@ theorem bungeeSet_subset_juliaSet_of_no_oscillatoryWanderingDomain {f : ℂ → 
   intro z₀ hz₀B; by_contra hz₀J; rw [mem_juliaSet_iff, not_not] at hz₀J
   exact hno _ (isOscillatoryWanderingDomain_of_inter_bungeeSet_nonempty hf hz₀J
     ⟨z₀, mem_connectedComponentIn hz₀J, hz₀B⟩)
+
+private lemma mem_fatouSet_inv_sq_of_norm_lt_one {w : ℂ} (hw0 : 0 < ‖w‖) (hw1 : ‖w‖ < 1) :
+    w ∈ fatouSet (fun z : ℂ ↦ (z ^ 2)⁻¹) := by
+  let f : ℂ → ℂ := fun z ↦ (z ^ 2)⁻¹
+  let r : ℝ := min (‖w‖ / 2) ((1 - ‖w‖) / 2)
+  have hr : 0 < r := lt_min (half_pos hw0) (half_pos (sub_pos.mpr hw1))
+  let a : ℝ := ‖w‖ + r
+  have ha_pos : 0 < a := add_pos hw0 hr
+  have ha_lt : a < 1 := by
+    have : r ≤ (1 - ‖w‖) / 2 := min_le_right _ _
+    dsimp [a]; linarith
+  have hball_bounds : ∀ z ∈ ball w r, 0 < ‖z‖ ∧ ‖z‖ < a := fun z hz ↦ by
+    have hdist : ‖z - w‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hz
+    have hr1 : r ≤ ‖w‖ / 2 := min_le_left _ _
+    have htri1 : ‖w‖ ≤ ‖z‖ + ‖z - w‖ := by
+      have h := norm_add_le z (w - z)
+      simpa [norm_sub_rev] using h
+    have htri2 : ‖z‖ ≤ ‖w‖ + ‖z - w‖ := by
+      have h := norm_add_le w (z - w)
+      simpa using h
+    exact ⟨by linarith, by dsimp [a]; linarith⟩
+  have hdiff : ∀ n : ℕ, DifferentiableOn ℂ (f^[n]) (ball w r) := fun n ↦ by
+    rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
+    · have heq : f^[k + k] = fun z : ℂ ↦ z ^ (4 ^ k) := by
+        funext z; rw [← two_mul, inv_sq_iterate_even]
+      rw [heq]; exact (differentiable_pow (4 ^ k)).differentiableOn
+    · have heq : f^[2 * k + 1] = fun z : ℂ ↦ (z ^ (2 * 4 ^ k))⁻¹ := by
+        funext z; exact inv_sq_iterate_odd z k
+      rw [heq]
+      intro z hz
+      exact ((differentiable_pow (2 * 4 ^ k) z).inv
+        (pow_ne_zero _ (norm_pos_iff.mp (hball_bounds z hz).1))).differentiableWithinAt
+  have hconn : IsConnected (ball w r) := (convex_ball w r).isConnected ⟨w, mem_ball_self hr⟩
+  refine ⟨ball w r, isOpen_ball, hconn, mem_ball_self hr, fun g hg ↦ ?_⟩
+  choose k hk using hg
+  by_cases hbdd : ∃ M : ℕ, ∀ j : ℕ, k j ≤ M
+  · obtain ⟨M, hM⟩ := hbdd
+    have hinf : ∃ N ≤ M, {j : ℕ | k j = N}.Infinite := by
+      by_contra hnone; push Not at hnone
+      have hfin : (⋃ N ≤ M, {j : ℕ | k j = N}).Finite := (Set.finite_Iic M).biUnion hnone
+      rw [show (⋃ N ≤ M, {j : ℕ | k j = N}) = Set.univ by ext j; simp [hM j]] at hfin
+      exact Set.infinite_univ hfin
+    obtain ⟨N, -, hN_inf⟩ := hinf
+    let φ : ℕ → ℕ := Nat.nth (fun j ↦ k j = N)
+    refine ⟨φ, Nat.nth_strictMono hN_inf, Or.inl ⟨f^[N], hdiff N, ?_⟩⟩
+    rw [Metric.tendstoLocallyUniformlyOn_iff]
+    intro ε hε z _
+    refine ⟨univ, univ_mem, Eventually.of_forall fun l u _ ↦ ?_⟩
+    rw [← hk (φ l), Nat.nth_mem_of_infinite hN_inf l, dist_self]
+    exact hε
+  · push Not at hbdd
+    have hstep : ∀ p : ℕ × ℕ, ∃ q : ℕ × ℕ, p.1 < q.1 ∧ p.2 < q.2 ∧ k q.1 = q.2 := fun p ↦ by
+      let M : ℕ := max p.2 (Finset.sup' (Finset.range (p.1 + 1))
+        ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ p.1)⟩ k)
+      obtain ⟨j, hj⟩ := hbdd M
+      refine ⟨(j, k j), ?_, (le_max_left _ _).trans_lt hj, rfl⟩
+      by_contra hle; push Not at hle
+      exact hj.not_ge ((Finset.le_sup' k
+        (Finset.mem_range.mpr (Nat.lt_succ_of_le hle))).trans (le_max_right _ _))
+    choose nxt hnxt using hstep
+    let seq : ℕ → ℕ × ℕ := Nat.rec (0, k 0) fun _ prev ↦ nxt prev
+    let ψ : ℕ → ℕ := fun l ↦ (seq l).1
+    have hψ : StrictMono ψ := strictMono_nat_of_lt_succ fun l ↦ (hnxt (seq l)).1
+    have hk_eq : ∀ l : ℕ, k (ψ l) = (seq l).2 := fun l ↦ by
+      cases l with
+      | zero => rfl
+      | succ l => exact (hnxt (seq l)).2.2
+    have hkψ : StrictMono (k ∘ ψ) := strictMono_nat_of_lt_succ fun l ↦ by
+      simp only [Function.comp_apply, hk_eq]
+      exact (hnxt (seq l)).2.1
+    by_cases heven : {l : ℕ | Even (k (ψ l))}.Infinite
+    · let α : ℕ → ℕ := Nat.nth (fun l ↦ Even (k (ψ l)))
+      have hα : StrictMono α := Nat.nth_strictMono heven
+      refine ⟨ψ ∘ α, hψ.comp hα, Or.inl ⟨fun _ ↦ 0, differentiableOn_const 0, ?_⟩⟩
+      refine TendstoUniformlyOn.tendstoLocallyUniformlyOn ?_
+      rw [Metric.tendstoUniformlyOn_iff]
+      intro ε hε
+      obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε ha_lt
+      obtain ⟨L, hL⟩ := eventually_atTop.mp
+        (Filter.tendsto_atTop.mp (hkψ.comp hα).tendsto_atTop (2 * N))
+      refine eventually_atTop.mpr ⟨L, fun l hl z hz ↦ ?_⟩
+      obtain ⟨m, hm⟩ := Nat.nth_mem_of_infinite heven l
+      change k (ψ (α l)) = m + m at hm
+      have h2m : k (ψ (α l)) = 2 * m := by omega
+      have hge : N ≤ m := by
+        have := hL l hl
+        dsimp only [Function.comp_apply] at this
+        omega
+      have h4m : N ≤ 4 ^ m := hge.trans (Nat.lt_pow_self (by omega : 1 < 4)).le
+      have hgz : g (ψ (α l)) z = z ^ (4 ^ m) := by
+        rw [← hk (ψ (α l)), h2m]; dsimp only; exact inv_sq_iterate_even z m
+      change dist 0 (g (ψ (α l)) z) < ε
+      rw [hgz, dist_zero_left, norm_pow]
+      calc ‖z‖ ^ (4 ^ m) ≤ a ^ (4 ^ m) :=
+            pow_le_pow_left₀ (norm_nonneg z) (hball_bounds z hz).2.le _
+        _ ≤ a ^ N := pow_le_pow_of_le_one ha_pos.le ha_lt.le h4m
+        _ < ε := hN
+    · have hodd : {l : ℕ | Odd (k (ψ l))}.Infinite := by
+        by_contra hnot_odd
+        have hfin : ({l : ℕ | Even (k (ψ l))} ∪ {l : ℕ | Odd (k (ψ l))}).Finite :=
+          (Set.not_infinite.mp heven).union (Set.not_infinite.mp hnot_odd)
+        have huniv : {l : ℕ | Even (k (ψ l))} ∪ {l : ℕ | Odd (k (ψ l))} = Set.univ := by
+          ext l; simp [Nat.even_or_odd]
+        rw [huniv] at hfin
+        exact Set.infinite_univ hfin
+      let α : ℕ → ℕ := Nat.nth (fun l ↦ Odd (k (ψ l)))
+      have hα : StrictMono α := Nat.nth_strictMono hodd
+      refine ⟨ψ ∘ α, hψ.comp hα, Or.inr fun K hKV _ M ↦ ?_⟩
+      have ha_inv : 1 < a⁻¹ := (one_lt_inv₀ ha_pos).mpr ha_lt
+      obtain ⟨N, hN⟩ := eventually_atTop.mp
+        (Filter.tendsto_atTop.mp (tendsto_pow_atTop_atTop_of_one_lt ha_inv) M)
+      obtain ⟨L, hL⟩ := eventually_atTop.mp
+        (Filter.tendsto_atTop.mp (hkψ.comp hα).tendsto_atTop (2 * N + 1))
+      refine eventually_atTop.mpr ⟨L, fun l hl z hz ↦ ?_⟩
+      obtain ⟨m, hm⟩ := Nat.nth_mem_of_infinite hodd l
+      change k (ψ (α l)) = 2 * m + 1 at hm
+      have hge : N ≤ m := by
+        have := hL l hl
+        dsimp only [Function.comp_apply] at this
+        omega
+      have h24m : N ≤ 2 * 4 ^ m := by
+        have h4m : m < 4 ^ m := Nat.lt_pow_self (by omega : 1 < 4)
+        omega
+      have hgz : g (ψ (α l)) z = (z ^ (2 * 4 ^ m))⁻¹ := by
+        rw [← hk (ψ (α l)), hm]; dsimp only; exact inv_sq_iterate_odd z m
+      have hz_pos : 0 < ‖z‖ := (hball_bounds z (hKV hz)).1
+      have hz_lt : ‖z‖ < a := (hball_bounds z (hKV hz)).2
+      have hinv_le : a⁻¹ ≤ ‖z‖⁻¹ := (inv_le_inv₀ ha_pos hz_pos).mpr hz_lt.le
+      change M ≤ ‖g (ψ (α l)) z‖
+      rw [hgz, norm_inv, norm_pow, ← inv_pow]
+      calc M ≤ (a⁻¹) ^ N := hN N le_rfl
+        _ ≤ (a⁻¹) ^ (2 * 4 ^ m) := pow_le_pow_right₀ ha_inv.le h24m
+        _ ≤ (‖z‖⁻¹) ^ (2 * 4 ^ m) := pow_le_pow_left₀ (inv_nonneg.mpr ha_pos.le) hinv_le _
+
+/-- Concrete witness that $1 / 2$ belongs to the Fatou set of $z \mapsto (z^2)^{-1}$. -/
+theorem one_half_mem_fatouSet_inv_sq : (1 / 2 : ℂ) ∈ fatouSet (fun z : ℂ ↦ (z ^ 2)⁻¹) :=
+  mem_fatouSet_inv_sq_of_norm_lt_one (by norm_num) (by norm_num)
+
+/-- **Period-2 non-wandering witness**: for $f_0(z) = (z^2)^{-1}$, no subset $U \subseteq
+\mathbb{C}$ containing $1 / 2$ (in particular, the Fatou component of $1 / 2$) is a wandering
+domain, since $1 / 2$ and $f_0^{[2]}(1 / 2) = 1 / 16$ lie in the same Fatou component. -/
+theorem not_isWanderingDomain_inv_sq {U : Set ℂ} (hU : (1 / 2 : ℂ) ∈ U) :
+    ¬ IsWanderingDomain (fun z : ℂ ↦ (z ^ 2)⁻¹) U := by
+  let f : ℂ → ℂ := fun z ↦ (z ^ 2)⁻¹
+  intro hW
+  let S : Set ℂ := ((↑) : ℝ → ℂ) '' Icc (1 / 16 : ℝ) (1 / 2)
+  have hS_sub : S ⊆ fatouSet f := by
+    rintro _ ⟨t, ⟨ht1, ht2⟩, rfl⟩
+    refine mem_fatouSet_inv_sq_of_norm_lt_one ?_ ?_
+    · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]; linarith
+    · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]; linarith
+  have hS_conn : IsPreconnected S :=
+    isPreconnected_Icc.image _ Complex.continuous_ofReal.continuousOn
+  have hhalf_S : (1 / 2 : ℂ) ∈ S := ⟨1 / 2, ⟨by norm_num, le_rfl⟩, by norm_num⟩
+  have hf2 : f^[2] (1 / 2 : ℂ) = (1 / 16 : ℂ) := by
+    have := inv_sq_iterate_even (1 / 2 : ℂ) 1
+    simpa [f] using by norm_num [this]
+  have hf2_S : f^[2] (1 / 2 : ℂ) ∈ S := by
+    rw [hf2]; exact ⟨1 / 16, ⟨le_rfl, by norm_num⟩, by norm_num⟩
+  have hS_comp : S ⊆ connectedComponentIn (fatouSet f) (1 / 2 : ℂ) :=
+    hS_conn.subset_connectedComponentIn hhalf_S hS_sub
+  have hcomp_eq : connectedComponentIn (fatouSet f) (f^[2] (1 / 2 : ℂ)) =
+      connectedComponentIn (fatouSet f) (1 / 2 : ℂ) :=
+    (connectedComponentIn_eq (hS_comp hf2_S)).symm
+  have hdisj := hW.2.2 0 2 (by omega) (1 / 2) hU (1 / 2) hU
+  rw [Function.iterate_zero, id_eq, hcomp_eq] at hdisj
+  exact Set.disjoint_left.mp hdisj
+    (mem_connectedComponentIn one_half_mem_fatouSet_inv_sq)
+    (mem_connectedComponentIn one_half_mem_fatouSet_inv_sq)
+
+/-- **Sharpness witness for entirety**: although $1 / 2 \in \mathcal{F}(f_0) \cap BU(f_0)$ for
+$f_0(z) = (z^2)^{-1}$, no subset containing $1 / 2$ is an oscillatory wandering domain of $f_0$. -/
+theorem not_isOscillatoryWanderingDomain_inv_sq {U : Set ℂ} (hU : (1 / 2 : ℂ) ∈ U) :
+    ¬ IsOscillatoryWanderingDomain (fun z : ℂ ↦ (z ^ 2)⁻¹) U :=
+  fun h ↦ not_isWanderingDomain_inv_sq hU h.1
 
 end OscillatoryWanderingDomains
 

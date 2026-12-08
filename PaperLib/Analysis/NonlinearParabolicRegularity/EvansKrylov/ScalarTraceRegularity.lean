@@ -1241,7 +1241,7 @@ theorem scalarTrace_positiveTime_holder
         _ ≤ H_comb * parabolicDist z₁ z₂ ^ β := mul_le_mul
             ((le_max_right _ _).trans (le_max_right _ _))
             (Real.rpow_le_rpow (Real.sqrt_nonneg _) hsm.le hβ_pos.le) hd_pos.le hHcomb_nn
-  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_pos, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_⟩
+  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_pos, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_, ?_⟩
   · intro z hz
     have hzU : z ∈ U ×ˢ Ioc t₀ T := ⟨hKU hz.1, by linarith [hz.2.1], hz.2.2⟩
     have hb := hu_bd z.1 hzU.1 z.2 hzU.2
@@ -1299,6 +1299,10 @@ theorem scalarTrace_positiveTime_holder
         _ ≤ C₂ * |t₁ - t₂| ^ ((1 + β) / 2) := mul_le_mul
             ((le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _)))
             (Real.rpow_le_rpow hδg_pos.le hsm.le (by positivity)) hden_pos.le hC₂_nn
+  · intro z hz
+    have hsm := hu_sm z ⟨hKU hz.1, by linarith [hz.2.1], hz.2.2⟩
+    exact ⟨hsm.of_le (natCast_le_infty_str 1),
+      (hsm.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (natCast_le_infty_str 2)⟩
 
 /-- **Uniform positive-time Tian–Wang + Schauder interior regularity**: for `0 < n`, compact
 `K ⊆ U` with `U` open, open `Ω_jet`, compact `K_jet ⊆ Ω_jet`, smooth `F` on `Ω_jet` satisfying

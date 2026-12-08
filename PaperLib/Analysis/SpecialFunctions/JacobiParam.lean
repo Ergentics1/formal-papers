@@ -1,12 +1,16 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.ImaginaryModulus
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Degeneration
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -54,10 +58,17 @@ negative-parameter (imaginary-modulus) regime `m < 0`.
   `Real.legendreKParam_neg_one_lt_pi_div_two`,
   `Real.pi_div_two_lt_legendreEcParam_neg_one`,
   `Real.one_sub_one_mul_sin_pi_div_two_sq`,
+  `Real.legendreFParam_one`, `Real.legendreFParam_arcsin_tanh_one`,
+  `Real.legendreEParam_one`, `Real.legendreEcParam_one`,
+  `Real.tendsto_legendreFParam_one_nhdsLT_pi_div_two`,
+  `Real.not_continuousAt_legendreFParam_one_pi_div_two`,
+  `Real.not_intervalIntegrable_legendreFParam_integrand_one`,
   `Real.tendsto_legendreKParam_nhdsLT_one`,
-  `Real.not_differentiableAt_jacobiDnParam_one`,
-  `Real.legendreFParam_jacobiAmParam_one_ne`: negative-parameter (`m = -1`) and
-  critical-threshold (`m = 1`) sharpness witnesses.
+  `Real.tendsto_legendreFParam_nhdsLT_one`,
+  `Real.tendsto_jacobiAmParam_nhdsLT_one`, `Real.tendsto_jacobiSnParam_nhdsLT_one`,
+  `Real.tendsto_jacobiCnParam_nhdsLT_one`, `Real.tendsto_jacobiDnParam_nhdsLT_one`:
+  negative-parameter (`m = -1`), critical-threshold (`m = 1`) sharpness, and hyperbolic
+  degeneration (`m → 1⁻`) witnesses.
 -/
 
 @[expose] public section
@@ -1110,75 +1121,123 @@ why `m < 1` is sharp for integrand positivity and the inverse `am(· | m)`. -/
 theorem one_sub_one_mul_sin_pi_div_two_sq : 1 - 1 * sin (π / 2) ^ 2 = 0 := by
   simp
 
+/-- First-kind evaluation at `m = 1`: for `|φ| < π / 2`, `F(φ | 1) = artanh (sin φ)`. -/
+theorem legendreFParam_one {φ : ℝ} (hφ : |φ| < π / 2) :
+    legendreFParam φ 1 = artanh (sin φ) := by
+  rw [show (1 : ℝ) = 1 ^ 2 by norm_num, legendreFParam_sq, legendreF_one_modulus hφ]
+
+/-- Gudermannian inversion at `m = 1`: `F(arcsin (tanh u) | 1) = u` for every `u ∈ ℝ`. -/
+theorem legendreFParam_arcsin_tanh_one (u : ℝ) :
+    legendreFParam (arcsin (tanh u)) 1 = u := by
+  have hφ : |arcsin (tanh u)| < π / 2 := abs_lt.2
+    ⟨neg_pi_div_two_lt_arcsin.2 (neg_one_lt_tanh u), arcsin_lt_pi_div_two.2 (tanh_lt_one u)⟩
+  rw [legendreFParam_one hφ, sin_arcsin (neg_one_lt_tanh u).le (tanh_lt_one u).le, artanh_tanh]
+
+/-- Second-kind evaluation at `m = 1`: for `|φ| ≤ π / 2`, `E(φ | 1) = sin φ`. -/
+theorem legendreEParam_one {φ : ℝ} (hφ : |φ| ≤ π / 2) :
+    legendreEParam φ 1 = sin φ := by
+  rw [show (1 : ℝ) = 1 ^ 2 by norm_num, legendreEParam_sq, legendreE_one_modulus hφ]
+
+/-- Complete second-kind evaluation at `m = 1`: `E(1) = 1`. -/
+@[simp]
+theorem legendreEcParam_one : legendreEcParam 1 = 1 := by
+  simpa using (legendreEcParam_sq 1).trans legendreEc_one
+
+/-- Blow-up of `F(φ | 1)` at the vertical asymptote `π / 2`: `F(φ | 1) → +∞` as `φ → (π / 2)⁻`. -/
+theorem tendsto_legendreFParam_one_nhdsLT_pi_div_two :
+    Tendsto (legendreFParam · 1) (𝓝[<] (π / 2)) atTop := by
+  rw [tendsto_atTop]
+  intro B
+  set φ₀ := arcsin (tanh B)
+  have hφ₀_lt : φ₀ < π / 2 := arcsin_lt_pi_div_two.2 (tanh_lt_one B)
+  have hφ₀_gt : -(π / 2) < φ₀ := neg_pi_div_two_lt_arcsin.2 (neg_one_lt_tanh B)
+  filter_upwards [Ioo_mem_nhdsLT hφ₀_lt] with φ hφ
+  have hφ_abs : |φ| < π / 2 := abs_lt.2 ⟨hφ₀_gt.trans hφ.1, hφ.2⟩
+  rw [legendreFParam_one hφ_abs]
+  have hsin_lt : sin φ < 1 := by
+    rw [← sin_pi_div_two]
+    exact strictMonoOn_sin ⟨(abs_lt.1 hφ_abs).1.le, hφ.2.le⟩
+      ⟨by linarith [pi_pos], le_rfl⟩ hφ.2
+  have hsin_le : tanh B ≤ sin φ := by
+    rw [← sin_arcsin (neg_one_lt_tanh B).le (tanh_lt_one B).le]
+    exact (strictMonoOn_sin ⟨hφ₀_gt.le, hφ₀_lt.le⟩
+      ⟨(abs_lt.1 hφ_abs).1.le, hφ.2.le⟩ hφ.1).le
+  calc B = artanh (tanh B) := (artanh_tanh B).symm
+    _ ≤ artanh (sin φ) := artanh_le_artanh (neg_one_lt_tanh B) hsin_lt hsin_le
+
+/-- Sharpness witness for continuity of `F(· | m)` at `m = 1`: `F(· | 1)` is not continuous at
+`π / 2` because `F(φ | 1) → +∞` as `φ → (π / 2)⁻`. -/
+theorem not_continuousAt_legendreFParam_one_pi_div_two :
+    ¬ ContinuousAt (legendreFParam · 1) (π / 2) := fun hcont ↦
+  not_tendsto_nhds_of_tendsto_atTop tendsto_legendreFParam_one_nhdsLT_pi_div_two _
+    (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+
+/-- Sharpness witness for integrability at `m = 1`: the first-kind integrand
+`θ ↦ (1 - 1 * sin² θ)^(-1/2)` is not interval integrable on `[0, π / 2]`. -/
+theorem not_intervalIntegrable_legendreFParam_integrand_one :
+    ¬ IntervalIntegrable (fun θ ↦ (1 - 1 * sin θ ^ 2) ^ (-1 / 2 : ℝ)) volume 0 (π / 2) := by
+  intro hint
+  have hint_on :
+      IntegrableOn (fun θ ↦ (1 - 1 * sin θ ^ 2) ^ (-1 / 2 : ℝ)) (uIcc 0 (π / 2)) volume := by
+    rw [uIcc_of_le pi_div_two_pos.le]
+    exact (intervalIntegrable_iff_integrableOn_Icc_of_le pi_div_two_pos.le).1 hint
+  have hcont : ContinuousOn (legendreFParam · 1) (uIcc 0 (π / 2)) :=
+    intervalIntegral.continuousOn_primitive_interval hint_on
+  have hle : 𝓝[<] (π / 2) ≤ 𝓝[uIcc 0 (π / 2)] (π / 2) := by
+    rw [uIcc_of_le pi_div_two_pos.le]
+    refine le_inf nhdsWithin_le_nhds (le_principal_iff.2 ?_)
+    filter_upwards [Ioo_mem_nhdsLT pi_div_two_pos] with x hx
+    exact ⟨hx.1.le, hx.2.le⟩
+  exact not_tendsto_nhds_of_tendsto_atTop tendsto_legendreFParam_one_nhdsLT_pi_div_two _
+    ((hcont (π / 2) right_mem_uIcc).tendsto.mono_left hle)
+
+private lemma tendsto_sqrt_nhdsLT_one : Tendsto (fun m : ℝ ↦ √m) (𝓝[<] 1) (𝓝[<] 1) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have h : Tendsto (fun m : ℝ ↦ √m) (𝓝 1) (𝓝 √1) := continuous_sqrt.tendsto 1
+    simpa using h.mono_left nhdsWithin_le_nhds
+  · filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+    rw [mem_Iio, sqrt_lt' one_pos, one_pow]
+    exact hm.2
+
 /-- Complete first-kind blow-up witness as `m → 1⁻`: `K(m) → +∞`. -/
 theorem tendsto_legendreKParam_nhdsLT_one : Tendsto legendreKParam (𝓝[<] 1) atTop := by
-  have hk : Tendsto (fun m : ℝ ↦ √m) (𝓝[<] 1) (𝓝[<] 1) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Tendsto (fun m : ℝ ↦ √m) (𝓝 1) (𝓝 √1) := continuous_sqrt.tendsto 1
-      simpa using h.mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
-      rw [mem_Iio, sqrt_lt' one_pos, one_pow]
-      exact hm.2
-  have hcomp := tendsto_legendreK_nhdsLT_one.comp hk
-  refine hcomp.congr' ?_
+  refine (tendsto_legendreK_nhdsLT_one.comp tendsto_sqrt_nhdsLT_one).congr' ?_
   filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
   simp only [Function.comp_apply, ← legendreKParam_sq, sq_sqrt hm.1.le]
 
-/-- Sharpness witness for smoothness at `m = 1`: `dn(· | 1)` is not differentiable at `π / 2`. -/
-theorem not_differentiableAt_jacobiDnParam_one :
-    ¬ DifferentiableAt ℝ (jacobiDnParam 1) (π / 2) := by
-  intro hdiff
-  have hd := hdiff.hasDerivAt
-  have hdn : ∀ u, jacobiDnParam 1 u = |cos u| := fun u ↦ by
-    rw [jacobiDnParam_def, jacobiSnParam_def, jacobiAmParam_of_one_le le_rfl, id_eq, one_mul,
-      ← cos_sq', sqrt_sq_eq_abs]
-  have hcos : HasDerivAt cos (-1 : ℝ) (π / 2) := by
-    simpa only [sin_pi_div_two] using hasDerivAt_cos (π / 2)
-  have hleft : HasDerivWithinAt (jacobiDnParam 1) (-1) (Iic (π / 2)) (π / 2) := by
-    refine hcos.hasDerivWithinAt.congr_of_eventuallyEq_of_mem ?_ (mem_Iic.2 le_rfl)
-    filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds
-      (Ioo_mem_nhds (by linarith [pi_pos] : -(π / 2) < π / 2)
-        (by linarith [pi_pos] : π / 2 < 3 * π / 2)))] with u hu
-    rw [hdn, abs_of_nonneg (cos_nonneg_of_mem_Icc ⟨hu.2.1.le, hu.1⟩)]
-  have hright : HasDerivWithinAt (jacobiDnParam 1) 1 (Ici (π / 2)) (π / 2) := by
-    refine (hcos.neg.hasDerivWithinAt.congr_deriv (by ring)).congr_of_eventuallyEq_of_mem ?_
-      (mem_Ici.2 le_rfl)
-    filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds
-      (Ioo_mem_nhds (by linarith [pi_pos] : (0 : ℝ) < π / 2)
-        (by linarith [pi_pos] : π / 2 < 3 * π / 2)))] with u hu
-    rw [hdn, abs_of_nonpos (cos_nonpos_of_pi_div_two_le_of_le hu.1 (by linarith [hu.2.2])),
-      Pi.neg_apply]
-  have hd_left : deriv (jacobiDnParam 1) (π / 2) = -1 :=
-    (uniqueDiffWithinAt_Iic (π / 2)).eq_deriv _ hd.hasDerivWithinAt hleft
-  have hd_right : deriv (jacobiDnParam 1) (π / 2) = 1 :=
-    (uniqueDiffWithinAt_Ici (π / 2)).eq_deriv _ hd.hasDerivWithinAt hright
-  linarith
+/-- Interior first-kind limit as `m → 1⁻`: for `|φ| < π / 2`, `F(φ | m) → artanh (sin φ)`. -/
+theorem tendsto_legendreFParam_nhdsLT_one {φ : ℝ} (hφ : |φ| < π / 2) :
+    Tendsto (legendreFParam φ) (𝓝[<] 1) (𝓝 (artanh (sin φ))) := by
+  refine ((tendsto_legendreF_nhdsLT_one hφ).comp tendsto_sqrt_nhdsLT_one).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+  simp only [Function.comp_apply, ← legendreFParam_sq, sq_sqrt hm.1.le]
 
-/-- Sharpness witness for inversion at `m = 1`: `F(am(π / 4 | 1) | 1) ≠ π / 4`. -/
-theorem legendreFParam_jacobiAmParam_one_ne :
-    legendreFParam (jacobiAmParam 1 (π / 4)) 1 ≠ π / 4 := by
-  rw [jacobiAmParam_of_one_le le_rfl, id_eq]
-  have hle : ContinuousOn (fun θ ↦ (1 - 1 * sin θ ^ 2) ^ (-1 / 2 : ℝ)) (Icc 0 (π / 4)) := by
-    refine ContinuousOn.rpow_const (by fun_prop) fun θ hθ ↦ Or.inl ?_
-    have hcos : 0 < cos θ :=
-      cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, hθ.1], by linarith [pi_pos, hθ.2]⟩
-    rw [one_mul, ← cos_sq']
-    exact (pow_pos hcos 2).ne'
-  have hlt : ∫ θ in (0 : ℝ)..π / 4, (1 : ℝ) < legendreFParam (π / 4) 1 := by
-    rw [legendreFParam_def]
-    refine integral_lt_integral_of_continuousOn_of_le_of_exists_lt (by positivity)
-      continuousOn_const hle (fun θ hθ ↦ ?_) ⟨π / 4, right_mem_Icc.2 (by positivity), ?_⟩
-    · have hcos : 0 < cos θ :=
-        cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, hθ.1], by linarith [pi_pos, hθ.2]⟩
-      rw [one_mul, ← cos_sq', ← inv_sqrt_eq_rpow, sqrt_sq hcos.le, one_le_inv₀ hcos]
-      exact cos_le_one θ
-    · have hcos : 0 < cos (π / 4) :=
-        cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], by linarith [pi_pos]⟩
-      have hsqrt : √2 < 2 := by rw [sqrt_lt' (by norm_num)]; norm_num
-      have hcos_lt : cos (π / 4) < 1 := by rw [cos_pi_div_four]; linarith
-      rw [one_mul, ← cos_sq', ← inv_sqrt_eq_rpow, sqrt_sq hcos.le, one_lt_inv₀ hcos]
-      exact hcos_lt
-  simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hlt
-  exact hlt.ne'
+/-- Hyperbolic degeneration of `am` as `m → 1⁻`: `am(u | m) → arcsin (tanh u)`. -/
+theorem tendsto_jacobiAmParam_nhdsLT_one (u : ℝ) :
+    Tendsto (fun m ↦ jacobiAmParam m u) (𝓝[<] 1) (𝓝 (arcsin (tanh u))) := by
+  refine ((tendsto_jacobiAm_nhdsLT_one u).comp tendsto_sqrt_nhdsLT_one).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+  simp only [Function.comp_apply, ← jacobiAmParam_sq, sq_sqrt hm.1.le]
+
+/-- Hyperbolic degeneration of `sn` as `m → 1⁻`: `sn(u | m) → tanh u`. -/
+theorem tendsto_jacobiSnParam_nhdsLT_one (u : ℝ) :
+    Tendsto (fun m ↦ jacobiSnParam m u) (𝓝[<] 1) (𝓝 (tanh u)) := by
+  refine ((tendsto_jacobiSn_nhdsLT_one u).comp tendsto_sqrt_nhdsLT_one).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+  simp only [Function.comp_apply, ← jacobiSnParam_sq, sq_sqrt hm.1.le]
+
+/-- Hyperbolic degeneration of `cn` as `m → 1⁻`: `cn(u | m) → 1 / cosh u`. -/
+theorem tendsto_jacobiCnParam_nhdsLT_one (u : ℝ) :
+    Tendsto (fun m ↦ jacobiCnParam m u) (𝓝[<] 1) (𝓝 (1 / cosh u)) := by
+  refine ((tendsto_jacobiCn_nhdsLT_one u).comp tendsto_sqrt_nhdsLT_one).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+  simp only [Function.comp_apply, ← jacobiCnParam_sq, sq_sqrt hm.1.le]
+
+/-- Hyperbolic degeneration of `dn` as `m → 1⁻`: `dn(u | m) → 1 / cosh u`. -/
+theorem tendsto_jacobiDnParam_nhdsLT_one (u : ℝ) :
+    Tendsto (fun m ↦ jacobiDnParam m u) (𝓝[<] 1) (𝓝 (1 / cosh u)) := by
+  refine ((tendsto_jacobiDn_nhdsLT_one u).comp tendsto_sqrt_nhdsLT_one).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with m hm
+  simp only [Function.comp_apply, ← jacobiDnParam_sq_param, sq_sqrt hm.1.le]
 
 end Real

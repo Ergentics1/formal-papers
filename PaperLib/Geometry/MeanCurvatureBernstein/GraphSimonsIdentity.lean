@@ -28,15 +28,22 @@ open Filter Function InnerProductSpace Matrix MeasureTheory Metric Module Set To
 open TauCeti.PDE
 open scoped ContDiff ENNReal Gradient Matrix NNReal RealInnerProductSpace
 
+namespace PaperLib.Geometry.MeanCurvatureBernstein
+
+/-- Orthogonal projection onto `(ℝ ∙ ν)ᗮ` when `‖ν‖ = 1`. -/
+noncomputable def tangentialProj {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (ν : E) : E →L[ℝ] E :=
+  ContinuousLinearMap.id ℝ E - (innerSL ℝ ν).smulRight ν
+
+end PaperLib.Geometry.MeanCurvatureBernstein
+
+open PaperLib.Geometry.MeanCurvatureBernstein (tangentialProj)
+
 namespace TauCeti
 
 section SecondVariation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Orthogonal projection onto `(ℝ ∙ ν)ᗮ` when `‖ν‖ = 1`. -/
-noncomputable def tangentialProj (ν : E) : E →L[ℝ] E :=
-  ContinuousLinearMap.id ℝ E - (innerSL ℝ ν).smulRight ν
 
 lemma tangentialProj_apply (ν x : E) : tangentialProj ν x = x - ⟪ν, x⟫ • ν := by
   simp [tangentialProj]

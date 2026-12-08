@@ -193,7 +193,7 @@ theorem HasTreewidthLe.induce (h : G.HasTreewidthLe k) (s : Set V) :
 /-- Induced-subgraph monotonicity of `SimpleGraph.treewidth`. -/
 theorem treewidth_induce_le [Finite V] (G : SimpleGraph V) (s : Set V) :
     (G.induce s).treewidth ≤ G.treewidth :=
-  treewidth_le_iff.mpr (G.hasTreewidthLe_treewidth.induce s)
+  treewidth_le_iff_hasTreewidthLe.mpr (G.hasTreewidthLe_treewidth.induce s)
 
 /-- Extending a tree decomposition `(T, Y)` of `G.induce Sᶜ` to `G` by adding `S` to every bag. -/
 theorem IsTreeDecomposition.ofInduceCompl {S : Set V} {Y : I → Set (Sᶜ : Set V)}
@@ -235,7 +235,7 @@ theorem IsTreeDecompositionOfWidthLe.ofInduceCompl {S : Set V} {Y : I → Set (S
 theorem treewidth_le_treewidth_induce_compl_add_ncard [Finite V] (G : SimpleGraph V) (S : Set V) :
     G.treewidth ≤ (G.induce Sᶜ).treewidth + S.ncard := by
   obtain ⟨n, T, Y, hTD⟩ := (G.induce Sᶜ).hasTreewidthLe_treewidth
-  exact treewidth_le_iff.mpr (.of_finite (hTD.ofInduceCompl (Set.toFinite S)))
+  exact treewidth_le_iff_hasTreewidthLe.mpr (.of_finite (hTD.ofInduceCompl (Set.toFinite S)))
 
 /-- Every simple graph on a finite subsingleton vertex type has treewidth `0`. -/
 theorem treewidth_eq_zero_of_subsingleton [Finite V] [Subsingleton V] (G : SimpleGraph V) :
@@ -247,7 +247,7 @@ theorem treewidth_eq_zero_of_subsingleton [Finite V] [Subsingleton V] (G : Simpl
   omega
 
 /-- The induced subgraph on `Set.univ` has the same treewidth as `G`. -/
-@[simp] theorem treewidth_induce_univ [Finite V] (G : SimpleGraph V) :
+@[simp] theorem treewidth_induce_univ (G : SimpleGraph V) :
     (G.induce Set.univ).treewidth = G.treewidth :=
   Iso.treewidth_eq ⟨⟨Subtype.val, fun v ↦ ⟨v, trivial⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
 
@@ -1059,7 +1059,7 @@ theorem exists_isNice_treewidth_pathGraph_three :
     ∃ (n : ℕ) (T : SimpleGraph (Fin n)) (X : Fin n → Set (Fin 3)) (r : Fin n),
       (pathGraph 3).IsNiceTreeDecomposition T X r ∧
       (pathGraph 3).IsTreeDecompositionOfWidthLe T X 1 :=
-  (treewidth_le_iff.mp (by rw [treewidth_pathGraph_three])).exists_isNice
+  (treewidth_le_iff_hasTreewidthLe.mp (by rw [treewidth_pathGraph_three])).exists_isNice
 
 /-- Positive witness: for `completeGraph (Fin 2)` decomposed along `pathGraph 3` with bags
 `{0}, {0, 1}, ∅`, the `belowBagSet` at root `2` equals `Set.univ`. -/

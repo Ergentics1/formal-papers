@@ -14,23 +14,19 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 public import TauCeti.GroupTheory.FiniteAbelian.Duality
 
 /-!
-# Ray Class Groups and Elementary L-Series for Global Function Fields
+# Ray Class Groups for Global Function Fields
 
-This module develops the analytic machinery needed for the second fundamental inequality of
-global function-field class field theory without meromorphic continuation or exact-constant-field
-hypotheses:
+This module develops foundational algebraic and counting results for ray class groups of global
+function fields without exact-constant-field hypotheses:
 
 1. Elementary complex root-of-unity and character identities (`complexHasEnoughRootsOfUnity`,
    `norm_char_eq_one`, `norm_one_sub_mul_ge`, `one_sub_pow_le_one_sub_pow`, `prod_char_one_sub`,
    `sum_char_eq_zero_of_ne_one`).
 2. Large-degree Riemann–Roch over an arbitrary constant field (`exists_forall_dim_eq_degree_sub`).
-3. Ray class groups `RayCl hF S m hm` for a nonempty finite set of places `S` and positive modulus
-   `m`, finiteness of the degree-zero ray class group (`finite_ker_rayDeg`), and the exact constant
-   count of effective divisors in large-degree ray classes (`natCard_rayEffSet_eq`).
-4. Ray-class L-series `rayLSeries`, partial zeta functions `rayZetaAway`, finite Euler product
-   convergence (`tendsto_rayEulerProd_rayLSeries`), uniform boundedness for nontrivial finite-order
-   characters (`exists_norm_rayLSeries_le_of_ne_one`), and exact first-order pole bounds at
-   `t = |k|⁻¹` (`exists_rayZetaAway_bounds`).
+3. Ray class groups `RayCl hF S m hm` for a finite set of places `S` and positive modulus `m`,
+   finiteness of the degree-zero ray class group (`finite_ker_rayDeg`), and the exact constant
+   count of effective divisors in large-degree ray classes when `S` is nonempty
+   (`natCard_rayEffSet_eq`).
 -/
 
 open TauCeti.AlgebraicGeometry Filter Topology

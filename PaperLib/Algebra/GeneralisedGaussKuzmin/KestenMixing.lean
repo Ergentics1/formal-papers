@@ -1102,19 +1102,31 @@ theorem tendsto_measureReal_convDen_mod {v : ℕ} (hv : 2 ≤ v) (u : ℕ) :
   exact (hbound p).trans_lt hlt
 
 /-- **Non-uniformity of marginal weights**: for every `v ≥ 2`, at `u = 1` the limiting probability
-`m(1, v) / k(v) = v / k(v)` strictly exceeds `1 / k(v)`. -/
+`m(1, v) / k(v) = v / k(v)` strictly exceeds the uniform marginal weight `1 / v` (since
+`k(v) < v ^ 2`). -/
 theorem exists_tendsto_measureReal_convDen_mod_ne_inv {v : ℕ} (hv : 2 ≤ v) :
     ∃ u ∈ Finset.range v,
-      (admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ) ≠
-        1 / (admissibleModPairCard v : ℝ) ∧
+      (admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ) ≠ 1 / (v : ℝ) ∧
       Tendsto (fun p : ℕ ↦ (volume.restrict (Set.Ico (0 : ℝ) 1)).real
           {x : ℝ | Dynamics.convDen x p % v = u % v})
         atTop (𝓝 ((admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ))) := by
   refine ⟨1, Finset.mem_range.mpr (by omega), ?_, tendsto_measureReal_convDen_mod hv 1⟩
   rw [admissibleModFiberCard_one hv]
+  have hk_lt : admissibleModPairCard v < v * v := by
+    have hss : admissibleModPairs v ⊂ Finset.univ := by
+      rw [Finset.ssubset_iff_of_subset (Finset.subset_univ _)]
+      refine ⟨(⟨0, by omega⟩, ⟨0, by omega⟩), Finset.mem_univ _, ?_⟩
+      rw [mem_admissibleModPairs_iff]
+      simp [show v ≠ 1 by omega]
+    have hcard := Finset.card_lt_card hss
+    simpa only [card_admissibleModPairs, Finset.card_univ, Fintype.card_prod,
+      Fintype.card_fin] using hcard
   have hk_pos : (0 : ℝ) < admissibleModPairCard v := Nat.cast_pos.mpr (admissibleModPairCard_pos hv)
-  have hv_gt1 : (1 : ℝ) < v := by exact_mod_cast (by omega : 1 < v)
-  exact ne_of_gt (div_lt_div_of_pos_right hv_gt1 hk_pos)
+  have hv_pos : (0 : ℝ) < v := Nat.cast_pos.mpr (by omega)
+  have hk_lt_r : (admissibleModPairCard v : ℝ) < (v : ℝ) * (v : ℝ) := by exact_mod_cast hk_lt
+  refine ne_of_gt ?_
+  rw [div_lt_div_iff₀ hv_pos hk_pos, one_mul]
+  exact hk_lt_r
 
 /-- **Kesten–Szüsz Exponential Mixing of Denominator Residue Classes**: combined joint
 admissible-pair mixing, marginal denominator-congruence mixing, and non-uniformity of marginal
@@ -1139,8 +1151,7 @@ theorem exists_kesten_szusz_congruence_mixing {v : ℕ} (hv : 2 ≤ v) :
               P.real F * P.real E| ≤
             (v : ℝ) * C * θ ^ p * P.real F) ∧
       (∃ u ∈ Finset.range v,
-        (admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ) ≠
-          1 / (admissibleModPairCard v : ℝ) ∧
+        (admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ) ≠ 1 / (v : ℝ) ∧
         Tendsto (fun p : ℕ ↦ (volume.restrict (Set.Ico (0 : ℝ) 1)).real
             {x : ℝ | Dynamics.convDen x p % v = u % v})
           atTop (𝓝 ((admissibleModFiberCard v u : ℝ) / (admissibleModPairCard v : ℝ)))) := by

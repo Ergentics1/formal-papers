@@ -79,8 +79,8 @@ public theorem contDiffOn_comp_chartPoint {n : ℕ} (b : Module.Basis (Fin n) �
   exact (hcomp.comp w (contDiff_chartCenter_real b p).contDiffAt).contDiffWithinAt
 
 /-- Uniform background metric and RHS bounds across a finite collection of chart balls. -/
-public theorem exists_uniform_background_bounds
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n N : ℕ}
+public theorem exists_uniform_background_bounds [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n N : ℕ}
     (b : Module.Basis (Fin n) ℂ E) (hn1 : 1 ≤ n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (p : Fin N → M) (R : Fin N → ℝ)
@@ -292,8 +292,8 @@ public theorem exists_uniform_background_bounds
     · exact ⟨(h.2.1 c d).1.trans (Finset.le_sup' B1a (Finset.mem_univ a)),
         (h.2.1 c d).2.trans (Finset.le_sup' B2a (Finset.mem_univ a))⟩
 
-private theorem yau_Hfun_continuous
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem yau_Hfun_continuous [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (b : Module.Basis (Fin n) ℂ E)
     (p : Fin N → M) (r R : Fin N → ℝ) (hrR : ∀ a, r a ≤ R a)
     (hmem : ∀ a, ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) (R a),
@@ -305,7 +305,7 @@ private theorem yau_Hfun_continuous
       (((twoFormMatrix b (smoothTwoFormAt σ x))⁻¹ *
         twoFormMatrix b (smoothTwoFormAt (σ.perturbedForm φ) x)).trace).re) := by
   let _ : FiniteDimensional ℂ E := Module.Finite.of_basis b
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   rw [continuous_iff_continuousAt]
   intro x
   obtain ⟨a, y, hy, hxy⟩ := hcov x
@@ -383,8 +383,8 @@ private theorem yau_Hfun_continuous
       (continuous_id.matrix_trace.continuousAt.comp (hGinv_cont.mul hM_cont))
   exact htr_cont.comp hψ_cont
 
-private theorem yau_max_point_trace_le
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem yau_max_point_trace_le [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (b : Module.Basis (Fin n) ℂ E) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam)
     (p : Fin N → M) (r R : Fin N → ℝ) (hrR : ∀ a, r a ≤ R a)
@@ -434,7 +434,7 @@ private theorem yau_max_point_trace_le
       (n : ℝ) * Real.exp M_exp * C_S ^ (n - 1) := by
   intro C_P K_G C_F c₀ A C_S
   let _ : FiniteDimensional ℂ E := Module.Finite.of_basis b
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
   have hCP_nn : 0 ≤ C_P := inv_nonneg.mpr (Real.sqrt_nonneg _)
   have hKG_nn : 0 ≤ K_G := by positivity
@@ -847,8 +847,8 @@ private theorem yau_max_point_trace_le
       (mul_nonneg hn_pos.le (Real.exp_pos _).le)
   exact hflip.trans h1
 
-private theorem yau_chart_ellipticity_and_laplacian
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem yau_chart_ellipticity_and_laplacian [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     (pa : M) (Ra : ℝ)
     (hmem_a : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) Ra,
@@ -884,7 +884,7 @@ private theorem yau_chart_ellipticity_and_laplacian
           x (EuclideanSpace.single k 1) (EuclideanSpace.single k 1)| ≤ C_lap := by
   intro lam₀ Lam₀ C_lap
   let _ : FiniteDimensional ℂ E := Module.Finite.of_basis b
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hCtr_pos : 0 < C_tr := lt_of_lt_of_le zero_lt_one hCtr_ge1
   have hlam0_pos : 0 < lam₀ := div_pos hlamG hCtr_pos
   have hlam0_le_Lam0 : lam₀ ≤ Lam₀ := by
@@ -1022,8 +1022,8 @@ and explicit bounds `(M_φ, M_exp, B_F2)` with `0 ≤ B_F2`, there exist uniform
    `realifyHermitian (chartHermitian b (σ_φ) (p a))` and its inverse are uniformly elliptic with
    constants `(lam₀, Lam₀)` and `(Lam₀⁻¹, lam₀⁻¹)`;
 3. uniform bound `|Δ (φ ∘ chartPoint b (p a) ∘ realifyComplex.symm) x| ≤ C_lap`. -/
-public theorem yau_c2_a_priori_estimate [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+public theorem yau_c2_a_priori_estimate [FiniteDimensional ℂ E] [CompactSpace M]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (b : Module.Basis (Fin n) ℂ E) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam)
     (p : Fin N → M) (r R : Fin N → ℝ)
@@ -1106,7 +1106,7 @@ public theorem yau_c2_a_priori_estimate [CompactSpace M]
   have hClap_nn : 0 ≤ C_lap := by positivity
   refine ⟨lam₀, Lam₀, C_tr, C_lap, hlam0_pos, hlam0_le_Lam0, hCtr_pos, hClap_nn,
     fun φ F G hφ hφ_c0 hG_eq hexp_arg hF_d2 hMA ↦ ?_⟩
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   let Hfun : M → ℝ := fun x ↦
     (((twoFormMatrix b (smoothTwoFormAt σ x))⁻¹ *
       twoFormMatrix b (smoothTwoFormAt (σ.perturbedForm φ) x)).trace).re

@@ -76,27 +76,27 @@ section BoundedSymmetricChainDefs
 variable {α : Type*} [PartialOrder α]
 
 /-- A finite subset `C` of a partial order `α` is an `(l, s)`-bounded symmetric chain with
-respect to `ρ : α → ℕ` if `C` is a saturated chain and either `#C = l` or `C` is nonempty with
-`#C < l` and `2 * chainMinRank ρ C + #C - 1 = s`. -/
+respect to `ρ : α → ℕ` if `C` is a rank-saturated chain and either `#C = l` or `C` is nonempty
+with `#C < l` and `2 * chainMinRank ρ C + #C - 1 = s`. -/
 def IsBoundedSymmetricChain (ρ : α → ℕ) (l s : ℕ) (C : Finset α) : Prop :=
-  IsSaturatedChain ρ C ∧
+  IsRankSaturatedChain ρ C ∧
     (#C = l ∨ (C.Nonempty ∧ #C < l ∧ 2 * chainMinRank ρ C + #C - 1 = s))
 
 /-- Definitional unfolding of `Order.IsBoundedSymmetricChain`. -/
 theorem isBoundedSymmetricChain_def (ρ : α → ℕ) (l s : ℕ) (C : Finset α) :
     IsBoundedSymmetricChain ρ l s C =
-      (IsSaturatedChain ρ C ∧
+      (IsRankSaturatedChain ρ C ∧
         (#C = l ∨ (C.Nonempty ∧ #C < l ∧ 2 * chainMinRank ρ C + #C - 1 = s))) := by rfl
 
 /-- Propositional characterization of `Order.IsBoundedSymmetricChain`. -/
 theorem isBoundedSymmetricChain_iff {ρ : α → ℕ} {l s : ℕ} {C : Finset α} :
     IsBoundedSymmetricChain ρ l s C ↔
-      IsSaturatedChain ρ C ∧
+      IsRankSaturatedChain ρ C ∧
         (#C = l ∨ (C.Nonempty ∧ #C < l ∧ 2 * chainMinRank ρ C + #C - 1 = s)) := by rfl
 
-/-- Every bounded-length symmetric chain is a saturated chain. -/
+/-- Every bounded-length symmetric chain is a rank-saturated chain. -/
 theorem IsBoundedSymmetricChain.isSaturatedChain {ρ : α → ℕ} {l s : ℕ} {C : Finset α}
-    (hC : IsBoundedSymmetricChain ρ l s C) : IsSaturatedChain ρ C := by exact hC.1
+    (hC : IsBoundedSymmetricChain ρ l s C) : IsRankSaturatedChain ρ C := by exact hC.1
 
 /-- Every bounded-length symmetric chain is a chain. -/
 theorem IsBoundedSymmetricChain.isChain {ρ : α → ℕ} {l s : ℕ} {C : Finset α}
@@ -121,9 +121,9 @@ theorem IsBoundedSymmetricChain.nonempty {ρ : α → ℕ} {l s : ℕ} {C : Fins
   · exact hne
 
 private lemma image_rank_eq_of_sat_nonempty {ρ : α → ℕ} {C : Finset α}
-    (hC : IsSaturatedChain ρ C) (hne : C.Nonempty) :
+    (hC : IsRankSaturatedChain ρ C) (hne : C.Nonempty) :
     C.image ρ = Finset.Icc (chainMinRank ρ C) (chainMinRank ρ C + #C - 1) := by
-  obtain ⟨lo, hi, himg⟩ := (isSaturatedChain_iff.mp hC).2.2
+  obtain ⟨lo, hi, himg⟩ := (isRankSaturatedChain_iff.mp hC).2.2
   obtain ⟨x, hx⟩ := hne
   have hmem : ρ x ∈ Finset.Icc lo hi := himg ▸ Finset.mem_image_of_mem ρ hx
   have hlo : lo ≤ hi := (Finset.mem_Icc.mp hmem).1.trans (Finset.mem_Icc.mp hmem).2
@@ -243,9 +243,9 @@ private lemma map_image_rank_add_eq (f : α ↪o β) {ρα : α → ℕ} {ρβ :
     fun ⟨_, ⟨x, hx, rfl⟩, hy⟩ ↦ ⟨f x, ⟨x, hx, rfl⟩, (hρ x).trans hy⟩⟩
 
 private lemma isSaturatedChain_map_add (f : α ↪o β) {ρα : α → ℕ} {ρβ : β → ℕ} {d : ℕ}
-    (hρ : ∀ x, ρβ (f x) = ρα x + d) {C : Finset α} (hC : IsSaturatedChain ρα C) :
-    IsSaturatedChain ρβ (C.map f.toEmbedding) := by
-  rw [isSaturatedChain_iff]; refine ⟨?_, ?_, ?_⟩
+    (hρ : ∀ x, ρβ (f x) = ρα x + d) {C : Finset α} (hC : IsRankSaturatedChain ρα C) :
+    IsRankSaturatedChain ρβ (C.map f.toEmbedding) := by
+  rw [isRankSaturatedChain_iff]; refine ⟨?_, ?_, ?_⟩
   · intro x hx y hy hne; rw [Finset.mem_coe, Finset.mem_map] at hx hy
     rcases hx with ⟨a, ha, rfl⟩; rcases hy with ⟨b, hb, rfl⟩
     exact (hC.isChain ha hb fun h ↦ hne (congrArg f h)).imp
@@ -386,7 +386,7 @@ theorem le_sub_rank_of_mem_modRankLayer {α : Type*} [Fintype α] [PartialOrder 
     exact absurd (eq_of_mod_eq_of_le_of_lt_add hlt.le (by omega) hmod) hlt.ne
 
 private lemma existsUnique_mem_of_exists_Icc {α : Type*} [PartialOrder α] {ρ : α → ℕ}
-    {C : Finset α} (hC : IsSaturatedChain ρ C) (hne : C.Nonempty) {l r : ℕ}
+    {C : Finset α} (hC : IsRankSaturatedChain ρ C) (hne : C.Nonempty) {l r : ℕ}
     (hcard : #C ≤ l)
     (hex : ∃ k ∈ Finset.Icc (chainMinRank ρ C) (chainMinRank ρ C + #C - 1), k % l = r % l) :
     ∃! x, x ∈ C ∧ ρ x % l = r % l := by
@@ -532,7 +532,7 @@ private lemma IsBoundedChainPart.toDecomp {α : Type*} [PartialOrder α] [Fintyp
   isBoundedSymmetricChainDecomp_iff.mpr ⟨h.1, h.2.1, h.2.2⟩
 
 private lemma IsBoundedChainPart.of_card_eq {α : Type*} [PartialOrder α] [DecidableEq α]
-    {ρ : α → ℕ} {l : ℕ} {C : Finset α} (hC : IsSaturatedChain ρ C) (hlen : #C = l) (s : ℕ) :
+    {ρ : α → ℕ} {l : ℕ} {C : Finset α} (hC : IsRankSaturatedChain ρ C) (hlen : #C = l) (s : ℕ) :
     IsBoundedChainPart ρ l s C {C} :=
   ⟨fun _ hD ↦ (Finset.mem_singleton.mp hD) ▸ isBoundedSymmetricChain_iff.mpr ⟨hC, Or.inl hlen⟩,
     by simp, by simp⟩
@@ -591,8 +591,8 @@ private lemma IsBoundedChainPart.map_add {α β : Type*} [PartialOrder α] [Part
       exact ⟨C.map f.toEmbedding, ⟨C, hC, rfl⟩, Finset.mem_map.mpr ⟨x, hxC, rfl⟩⟩
 
 private lemma isSaturatedChain_univ_fin (n : ℕ) :
-    IsSaturatedChain (fun i : Fin n ↦ i.val) (Finset.univ : Finset (Fin n)) := by
-  rw [isSaturatedChain_iff]
+    IsRankSaturatedChain (fun i : Fin n ↦ i.val) (Finset.univ : Finset (Fin n)) := by
+  rw [isRankSaturatedChain_iff]
   refine ⟨fun x _ y _ _ ↦ le_total x y, fun _ _ _ _ hxy ↦ hxy, ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact ⟨1, 0, by simp⟩
@@ -829,7 +829,7 @@ theorem boundedProdSymmSum_def (l s b : ℕ) :
       if (b + 1) % l = 0 then s + b else s + l * ((b + 1) / l) + b := by rfl
 
 private noncomputable def satChainOrderEmb {α : Type*} [PartialOrder α] {ρ : α → ℕ}
-    {C : Finset α} (hC : IsSaturatedChain ρ C) (hne : C.Nonempty) : Fin #C ↪o α := by
+    {C : Finset α} (hC : IsRankSaturatedChain ρ C) (hne : C.Nonempty) : Fin #C ↪o α := by
   have himg := image_rank_eq_of_sat_nonempty hC hne
   have hex : ∀ i : Fin #C, ∃ x ∈ C, ρ x = chainMinRank ρ C + i.val := fun i ↦
     Finset.mem_image.mp (himg ▸ Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩)
@@ -853,7 +853,7 @@ private noncomputable def satChainOrderEmb {α : Type*} [PartialOrder α] {ρ : 
           (eq_or_lt_of_le h).elim (fun heq ↦ heq ▸ le_rfl) fun hlt ↦ (hstrict hlt).le⟩ }
 
 private lemma satChainOrderEmb_spec {α : Type*} [PartialOrder α] {ρ : α → ℕ} {C : Finset α}
-    (hC : IsSaturatedChain ρ C) (hne : C.Nonempty) (i : Fin #C) :
+    (hC : IsRankSaturatedChain ρ C) (hne : C.Nonempty) (i : Fin #C) :
     satChainOrderEmb hC hne i ∈ C ∧
       ρ (satChainOrderEmb hC hne i) = chainMinRank ρ C + i.val := by
   have himg := image_rank_eq_of_sat_nonempty hC hne
@@ -861,7 +861,7 @@ private lemma satChainOrderEmb_spec {α : Type*} [PartialOrder α] {ρ : α → 
     (himg ▸ Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩))
 
 private lemma map_univ_satChainOrderEmb {α : Type*} [PartialOrder α] {ρ : α → ℕ}
-    {C : Finset α} (hC : IsSaturatedChain ρ C) (hne : C.Nonempty) :
+    {C : Finset α} (hC : IsRankSaturatedChain ρ C) (hne : C.Nonempty) :
     (Finset.univ : Finset (Fin #C)).map (satChainOrderEmb hC hne).toEmbedding = C := by
   classical
   have himg := image_rank_eq_of_sat_nonempty hC hne
@@ -1111,8 +1111,8 @@ private lemma isBoundedSymmetricChainDecomp_chainProd_zero (d : Fin 0 → ℕ) {
     ext k; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.Icc_self,
       Finset.mem_singleton, chainProdRank_def, Finset.univ_eq_empty, Finset.sum_empty]
     exact ⟨fun ⟨_, h⟩ ↦ h.symm, fun h ↦ ⟨fun i ↦ Fin.elim0 i, h.symm⟩⟩
-  have hsat : IsSaturatedChain (chainProdRank d) Finset.univ :=
-    isSaturatedChain_iff.mpr ⟨fun x _ y _ _ ↦ Or.inl (Subsingleton.elim x y).le,
+  have hsat : IsRankSaturatedChain (chainProdRank d) Finset.univ :=
+    isRankSaturatedChain_iff.mpr ⟨fun x _ y _ _ ↦ Or.inl (Subsingleton.elim x y).le,
       fun x _ y _ hxy ↦ absurd (Subsingleton.elim x y) hxy.ne, 0, 0, himg⟩
   rcases eq_or_lt_of_le hl with rfl | hlt
   · exact isBoundedSymmetricChain_iff.mpr ⟨hsat, Or.inl hcard⟩
@@ -1314,12 +1314,13 @@ theorem exists_isBoundedSymmetricChain_and_not_fin_two_three :
         IsBoundedSymmetricChain (chainProdRank (fun _ : Fin 2 ↦ 2)) 4 4 C ∧
           ¬ IsSymmetricChain (chainProdRank (fun _ : Fin 2 ↦ 2)) 4 C) ∧
       ∃ D : Finset (Fin 2 → Fin 3),
-        IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D ∧
+        IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) D ∧
           ¬ IsBoundedSymmetricChain (chainProdRank (fun _ : Fin 2 ↦ 2)) 4 4 D := by
   have himg₁ : ({w00, w10, w11, w12} : Finset (Fin 2 → Fin 3)).image
       (chainProdRank (fun _ : Fin 2 ↦ 2)) = Finset.Icc 0 3 := by decide
-  have hsat₁ : IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {w00, w10, w11, w12} := by
-    rw [isSaturatedChain_iff]
+  have hsat₁ :
+      IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {w00, w10, w11, w12} := by
+    rw [isRankSaturatedChain_iff]
     refine ⟨?_, fun x _ y _ hxy ↦ chainProdRank_strictMono _ hxy, 0, 3, himg₁⟩
     intro x hx y hy hne
     simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy
@@ -1336,8 +1337,8 @@ theorem exists_isBoundedSymmetricChain_and_not_fin_two_three :
     rw [← himg', Finset.mem_Icc] at h4; omega
   have himg₂ : ({w00, w10} : Finset (Fin 2 → Fin 3)).image
       (chainProdRank (fun _ : Fin 2 ↦ 2)) = Finset.Icc 0 1 := by decide
-  have hsat₂ : IsSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {w00, w10} := by
-    rw [isSaturatedChain_iff]
+  have hsat₂ : IsRankSaturatedChain (chainProdRank (fun _ : Fin 2 ↦ 2)) {w00, w10} := by
+    rw [isRankSaturatedChain_iff]
     refine ⟨?_, fun x _ y _ hxy ↦ chainProdRank_strictMono _ hxy, 0, 1, himg₂⟩
     intro x hx y hy hne
     simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy

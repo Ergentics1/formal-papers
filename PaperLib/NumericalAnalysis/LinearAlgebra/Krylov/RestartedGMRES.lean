@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Matrix.NumericalRange
+public import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.GMRES
 
@@ -49,7 +50,7 @@ non-vacuity, non-tautology, and sharpness witnesses.
 - **Identity-perturbation contraction & witnesses**: `Matrix.sqrt_one_sub_sq_div_sq_eq`,
   `Matrix.two_mul_sqrt_div_one_add_lt_one`, `Matrix.sqrt_one_sub_div_le_two_mul_sqrt_div`,
   `Matrix.one_sub_mul_sq_le_re_inner_of_l2_opNorm_sub_one_le`,
-  `Matrix.isUnit_of_l2_opNorm_sub_one_lt_one`, `Matrix.l2_opNorm_le_one_add_of_sub_one_le`,
+  `Matrix.l2_opNorm_le_one_add_of_sub_one_le`,
   `Matrix.IsGMRESSeq.norm_residual_le_of_l2_opNorm_sub_one_le`,
   `Matrix.IsRestartedGMRESSeq.norm_residual_le_of_l2_opNorm_sub_one_le`,
   `Matrix.norm_sub_gmresIterate_le_of_l2_opNorm_sub_one_le`,
@@ -654,10 +655,6 @@ theorem one_sub_mul_sq_le_re_inner_of_l2_opNorm_sub_one_le {A : Matrix I I 𝕜}
       _ = ‖A - 1‖ * ‖v‖ ^ 2 := by ring
       _ ≤ δ * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_right hA (sq_nonneg ‖v‖)
   linarith
-
-/-- Perturbations of the identity with $\|A - I\|_{2 \to 2} < 1$ are invertible (`IsUnit A`). -/
-theorem isUnit_of_l2_opNorm_sub_one_lt_one {A : Matrix I I 𝕜} (hA : ‖A - 1‖ < 1) : IsUnit A :=
-  isUnit_of_re_inner_ge (sub_pos.mpr hA) (one_sub_mul_sq_le_re_inner_of_l2_opNorm_sub_one_le le_rfl)
 
 /-- Triangle inequality for identity perturbations: $\|A - I\|_{2 \to 2} \le \delta$ implies
 $\|A\|_{2 \to 2} \le 1 + \delta$. -/

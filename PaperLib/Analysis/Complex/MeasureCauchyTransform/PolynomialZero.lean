@@ -24,17 +24,18 @@ of the roots of `P`.
 
 ## Main declarations
 
-* `Polynomial.zeroCountingMeasure`: the zero-counting measure `(P.roots.map Measure.dirac).sum` of
-  `P : ℂ[X]`, together with algebraic, total-mass, support, and real-root pushforward lemmas.
+* `PaperLib.MeasureCauchyTransform.zeroCountingMeasure`: the zero-counting measure
+  `(P.roots.map Measure.dirac).sum` of `P : ℂ[X]`, together with algebraic, total-mass, support,
+  and real-root pushforward lemmas.
 * `Polynomial.complexCauchyTransform_zeroCountingMeasure`: logarithmic derivative identity
-  `MeasureTheory.complexCauchyTransform P.zeroCountingMeasure z = P.derivative.eval z / P.eval z`
+  `MeasureTheory.complexCauchyTransform (zeroCountingMeasure P) z = P.derivative.eval z / P.eval z`
   for `P.eval z ≠ 0` (and `complexCauchyTransform_zeroCountingMeasure_of_notMem_rootSet` for
   `P ≠ 0` and `z ∉ P.rootSet ℂ`).
 * `Polynomial.normalizedIteratedDeriv`: normalized `k`-th iterated derivative
   `((P.natDegree - k)! / P.natDegree!) • derivative^[k] P`, with degree, monicity, recurrence, and
   Gauss–Lucas root-enclosure properties.
 * `Polynomial.empiricalIteratedDerivMeasure`: normalized zero-counting measure
-  `(P.natDegree : ℝ≥0∞)⁻¹ • (P.normalizedIteratedDeriv k).zeroCountingMeasure`, with total mass,
+  `(P.natDegree : ℝ≥0∞)⁻¹ • zeroCountingMeasure (P.normalizedIteratedDeriv k)`, with total mass,
   support enclosure, and Cauchy transform formulas.
 * `Polynomial.complexCauchyTransform_empiricalIteratedDerivMeasure_succ_sub_of_eval_ne_zero`,
   `Polynomial.complexCauchyTransform_empiricalIteratedDerivMeasure_succ_sub`: the discrete Hopf
@@ -48,7 +49,7 @@ noncomputable section
 open Complex MeasureTheory Polynomial Set
 open scoped ENNReal NNReal Polynomial Topology
 
-namespace Polynomial
+namespace PaperLib.MeasureCauchyTransform
 
 /-! ### Zero-counting measure of a complex polynomial -/
 
@@ -57,103 +58,109 @@ summing unit Dirac masses over `P.roots` with algebraic multiplicity. -/
 def zeroCountingMeasure (P : ℂ[X]) : Measure ℂ :=
   (P.roots.map Measure.dirac).sum
 
-/-- Definitional unfolding of `Polynomial.zeroCountingMeasure`. -/
+/-- Definitional unfolding of `PaperLib.MeasureCauchyTransform.zeroCountingMeasure`. -/
 theorem zeroCountingMeasure_def (P : ℂ[X]) :
-    P.zeroCountingMeasure = (P.roots.map Measure.dirac).sum :=
+    zeroCountingMeasure P = (P.roots.map Measure.dirac).sum :=
   rfl
+
+/-- Scaling `P` by a nonzero scalar `c : ℂ` leaves `zeroCountingMeasure` unchanged. -/
+@[simp, grind =]
+theorem zeroCountingMeasure_smul {c : ℂ} (hc : c ≠ 0) (P : ℂ[X]) :
+    zeroCountingMeasure (c • P) = zeroCountingMeasure P := by
+  rw [zeroCountingMeasure_def, zeroCountingMeasure_def, roots_smul_of_ne_zero P hc]
+
+/-- Bochner integration against `zeroCountingMeasure P` sums over `P.roots` with multiplicity. -/
+theorem integral_zeroCountingMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (P : ℂ[X]) (f : ℂ → E) :
+    ∫ z, f z ∂zeroCountingMeasure P = (P.roots.map f).sum := by
+  rw [zeroCountingMeasure_def, Multiset.integral_sum_map_dirac]
+
+end PaperLib.MeasureCauchyTransform
+
+open PaperLib.MeasureCauchyTransform
+
+namespace Polynomial
 
 /-- The zero-counting measure of `0 : ℂ[X]` is `0`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_zero :
-    (0 : ℂ[X]).zeroCountingMeasure = 0 := by
+    zeroCountingMeasure (0 : ℂ[X]) = 0 := by
   simp [zeroCountingMeasure_def]
 
 /-- The zero-counting measure of any constant polynomial `C a` is `0`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_C (a : ℂ) :
-    (C a).zeroCountingMeasure = 0 := by
+    zeroCountingMeasure (C a) = 0 := by
   simp [zeroCountingMeasure_def]
 
 /-- The zero-counting measure of `1 : ℂ[X]` is `0`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_one :
-    (1 : ℂ[X]).zeroCountingMeasure = 0 := by
+    zeroCountingMeasure (1 : ℂ[X]) = 0 := by
   simpa using zeroCountingMeasure_C 1
 
 /-- The zero-counting measure of `X : ℂ[X]` is `Measure.dirac 0`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_X :
-    (X : ℂ[X]).zeroCountingMeasure = Measure.dirac 0 := by
+    zeroCountingMeasure (X : ℂ[X]) = Measure.dirac 0 := by
   simp [zeroCountingMeasure_def]
 
 /-- The zero-counting measure of `X - C a` is `Measure.dirac a`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_X_sub_C (a : ℂ) :
-    (X - C a).zeroCountingMeasure = Measure.dirac a := by
+    zeroCountingMeasure (X - C a) = Measure.dirac a := by
   simp [zeroCountingMeasure_def]
 
 /-- The zero-counting measure of `X + C a` is `Measure.dirac (-a)`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_X_add_C (a : ℂ) :
-    (X + C a).zeroCountingMeasure = Measure.dirac (-a) := by
+    zeroCountingMeasure (X + C a) = Measure.dirac (-a) := by
   rw [← sub_neg_eq_add, ← C_neg, zeroCountingMeasure_X_sub_C]
 
 /-- Multiplicativity of `zeroCountingMeasure` into measure addition for nonzero polynomials. -/
 theorem zeroCountingMeasure_mul {P Q : ℂ[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).zeroCountingMeasure = P.zeroCountingMeasure + Q.zeroCountingMeasure := by
+    zeroCountingMeasure (P * Q) = zeroCountingMeasure P + zeroCountingMeasure Q := by
   rw [zeroCountingMeasure_def, zeroCountingMeasure_def, zeroCountingMeasure_def,
     roots_mul (mul_ne_zero hP hQ), Multiset.map_add, Multiset.sum_add]
-
-/-- Scaling `P` by a nonzero scalar `c : ℂ` leaves `zeroCountingMeasure` unchanged. -/
-@[simp, grind =]
-theorem zeroCountingMeasure_smul {c : ℂ} (hc : c ≠ 0) (P : ℂ[X]) :
-    (c • P).zeroCountingMeasure = P.zeroCountingMeasure := by
-  rw [zeroCountingMeasure_def, zeroCountingMeasure_def, roots_smul_of_ne_zero P hc]
 
 /-- Multiplying on the left by a nonzero constant polynomial `C c` leaves `zeroCountingMeasure`
 unchanged. -/
 theorem zeroCountingMeasure_C_mul {c : ℂ} (hc : c ≠ 0) (P : ℂ[X]) :
-    (C c * P).zeroCountingMeasure = P.zeroCountingMeasure := by
+    zeroCountingMeasure (C c * P) = zeroCountingMeasure P := by
   rw [← smul_eq_C_mul, zeroCountingMeasure_smul hc]
 
-/-- Power rule `(P ^ m).zeroCountingMeasure = m • P.zeroCountingMeasure`. -/
+/-- Power rule `zeroCountingMeasure (P ^ m) = m • zeroCountingMeasure P`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_pow (P : ℂ[X]) (m : ℕ) :
-    (P ^ m).zeroCountingMeasure = m • P.zeroCountingMeasure := by
+    zeroCountingMeasure (P ^ m) = m • zeroCountingMeasure P := by
   rw [zeroCountingMeasure_def, zeroCountingMeasure_def, roots_pow, Multiset.map_nsmul,
     Multiset.sum_nsmul]
 
 /-- Every polynomial's zero-counting measure is a finite Borel measure on `ℂ`. -/
 instance instIsFiniteMeasureZeroCountingMeasure (P : ℂ[X]) :
-    IsFiniteMeasure P.zeroCountingMeasure := by
+    IsFiniteMeasure (zeroCountingMeasure P) := by
   rw [zeroCountingMeasure_def]
   infer_instance
 
-/-- Total `ℝ≥0∞`-mass `P.zeroCountingMeasure Set.univ = P.natDegree` for every `P : ℂ[X]`. -/
+/-- Total `ℝ≥0∞`-mass `zeroCountingMeasure P Set.univ = P.natDegree` for every `P : ℂ[X]`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_univ (P : ℂ[X]) :
-    P.zeroCountingMeasure Set.univ = (P.natDegree : ℝ≥0∞) := by
+    zeroCountingMeasure P Set.univ = (P.natDegree : ℝ≥0∞) := by
   rw [zeroCountingMeasure_def, Multiset.measure_univ_sum_map_dirac,
     IsAlgClosed.card_roots_eq_natDegree]
 
-/-- Total real mass `P.zeroCountingMeasure.real Set.univ = P.natDegree` for every `P : ℂ[X]`. -/
+/-- Total real mass `(zeroCountingMeasure P).real Set.univ = P.natDegree` for every `P : ℂ[X]`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_real_univ (P : ℂ[X]) :
-    P.zeroCountingMeasure.real Set.univ = (P.natDegree : ℝ) := by
+    (zeroCountingMeasure P).real Set.univ = (P.natDegree : ℝ) := by
   rw [zeroCountingMeasure_def, Multiset.measureReal_univ_sum_map_dirac,
     IsAlgClosed.card_roots_eq_natDegree]
 
-/-- Characterization of `P.zeroCountingMeasure = 0` by `P.natDegree = 0`. -/
+/-- Characterization of `zeroCountingMeasure P = 0` by `P.natDegree = 0`. -/
 @[simp, grind =]
 theorem zeroCountingMeasure_eq_zero_iff (P : ℂ[X]) :
-    P.zeroCountingMeasure = 0 ↔ P.natDegree = 0 := by
+    zeroCountingMeasure P = 0 ↔ P.natDegree = 0 := by
   rw [← Measure.measure_univ_eq_zero, zeroCountingMeasure_univ, Nat.cast_eq_zero]
-
-/-- Bochner integration against `P.zeroCountingMeasure` sums over `P.roots` with multiplicity. -/
-theorem integral_zeroCountingMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (P : ℂ[X]) (f : ℂ → E) :
-    ∫ z, f z ∂P.zeroCountingMeasure = (P.roots.map f).sum := by
-  rw [zeroCountingMeasure_def, Multiset.integral_sum_map_dirac]
 
 private lemma support_sum_map_dirac (s : Multiset ℂ) :
     (s.map Measure.dirac).sum.support = {z : ℂ | z ∈ s} := by
@@ -165,33 +172,33 @@ private lemma support_sum_map_dirac (s : Multiset ℂ) :
     ext z
     simp
 
-/-- The topological support of `P.zeroCountingMeasure` is equal to `{z : ℂ | z ∈ P.roots}`. -/
+/-- The topological support of `zeroCountingMeasure P` is equal to `{z : ℂ | z ∈ P.roots}`. -/
 theorem support_zeroCountingMeasure_eq_coe_roots (P : ℂ[X]) :
-    P.zeroCountingMeasure.support = {z : ℂ | z ∈ P.roots} := by
+    (zeroCountingMeasure P).support = {z : ℂ | z ∈ P.roots} := by
   rw [zeroCountingMeasure_def, support_sum_map_dirac]
 
-/-- For every `P : ℂ[X]`, the support of `P.zeroCountingMeasure` is contained in `P.rootSet ℂ`. -/
+/-- For every `P : ℂ[X]`, the support of `zeroCountingMeasure P` is contained in `P.rootSet ℂ`. -/
 theorem support_zeroCountingMeasure_subset_rootSet (P : ℂ[X]) :
-    P.zeroCountingMeasure.support ⊆ P.rootSet ℂ := by
+    (zeroCountingMeasure P).support ⊆ P.rootSet ℂ := by
   by_cases hP : P = 0
   · subst hP; simp
   · intro z hz
     rw [support_zeroCountingMeasure_eq_coe_roots, Set.mem_ofPred_eq, mem_roots hP] at hz
     rwa [mem_rootSet_of_ne hP, coe_aeval_eq_eval]
 
-/-- For every nonzero `P : ℂ[X]`, `P.zeroCountingMeasure.support = P.rootSet ℂ`. -/
+/-- For every nonzero `P : ℂ[X]`, `(zeroCountingMeasure P).support = P.rootSet ℂ`. -/
 theorem support_zeroCountingMeasure_eq_rootSet {P : ℂ[X]} (hP : P ≠ 0) :
-    P.zeroCountingMeasure.support = P.rootSet ℂ := by
+    (zeroCountingMeasure P).support = P.rootSet ℂ := by
   ext z
   rw [support_zeroCountingMeasure_eq_coe_roots, Set.mem_ofPred_eq, mem_roots hP, IsRoot.def,
     mem_rootSet_of_ne hP, coe_aeval_eq_eval]
 
 /-- If every root of `P` has zero imaginary part, pushing `(P.roots.map Complex.re).sum` of Dirac
-measures on `ℝ` forward along `Complex.ofReal` recovers `P.zeroCountingMeasure`. -/
+measures on `ℝ` forward along `Complex.ofReal` recovers `zeroCountingMeasure P`. -/
 theorem zeroCountingMeasure_map_ofReal_eq_self_of_subset_real {P : ℂ[X]}
     (hreal : ∀ z ∈ P.rootSet ℂ, z.im = 0) :
     (((P.roots.map Complex.re).map Measure.dirac).sum).map Complex.ofReal =
-      P.zeroCountingMeasure := by
+      zeroCountingMeasure P := by
   by_cases hP : P = 0
   · subst hP; simp
   have hroots : ∀ z ∈ P.roots, z.im = 0 := fun z hz ↦
@@ -217,12 +224,12 @@ theorem zeroCountingMeasure_map_ofReal_eq_self_of_subset_real {P : ℂ[X]}
         Multiset.map_cons, Multiset.sum_cons]
   exact hind P.roots hroots
 
-/-- If every root of `P` has zero imaginary part, `((P.zeroCountingMeasure.map Complex.re).map
-Complex.ofReal)` equals `P.zeroCountingMeasure`. -/
+/-- If every root of `P` has zero imaginary part, `(((zeroCountingMeasure P).map Complex.re).map
+Complex.ofReal)` equals `zeroCountingMeasure P`. -/
 theorem zeroCountingMeasure_map_re_map_ofReal_eq_self_of_subset_real {P : ℂ[X]}
     (hreal : ∀ z ∈ P.rootSet ℂ, z.im = 0) :
-    (P.zeroCountingMeasure.map Complex.re).map Complex.ofReal = P.zeroCountingMeasure := by
-  suffices h : P.zeroCountingMeasure.map Complex.re =
+    ((zeroCountingMeasure P).map Complex.re).map Complex.ofReal = zeroCountingMeasure P := by
+  suffices h : (zeroCountingMeasure P).map Complex.re =
       ((P.roots.map Complex.re).map Measure.dirac).sum by
     rw [h, zeroCountingMeasure_map_ofReal_eq_self_of_subset_real hreal]
   rw [zeroCountingMeasure_def, Multiset.map_map]
@@ -239,9 +246,9 @@ theorem zeroCountingMeasure_map_re_map_ofReal_eq_self_of_subset_real {P : ℂ[X]
 
 /-- **Logarithmic derivative identity.**
 For any polynomial `P : ℂ[X]` and any `z : ℂ` with `P.eval z ≠ 0`, the Cauchy transform of
-`P.zeroCountingMeasure` at `z` equals the logarithmic derivative `P'(z) / P(z)`. -/
+`zeroCountingMeasure P` at `z` equals the logarithmic derivative `P'(z) / P(z)`. -/
 theorem complexCauchyTransform_zeroCountingMeasure {P : ℂ[X]} {z : ℂ} (hz : P.eval z ≠ 0) :
-    MeasureTheory.complexCauchyTransform P.zeroCountingMeasure z =
+    MeasureTheory.complexCauchyTransform (zeroCountingMeasure P) z =
       P.derivative.eval z / P.eval z := by
   rw [MeasureTheory.complexCauchyTransform_eq_integral, integral_zeroCountingMeasure,
     (IsAlgClosed.splits P).eval_derivative_div_eval_of_ne_zero hz]
@@ -251,7 +258,7 @@ theorem complexCauchyTransform_zeroCountingMeasure {P : ℂ[X]} {z : ℂ} (hz : 
 `z ∉ P.rootSet ℂ`. -/
 theorem complexCauchyTransform_zeroCountingMeasure_of_notMem_rootSet {P : ℂ[X]} (hP : P ≠ 0)
     {z : ℂ} (hz : z ∉ P.rootSet ℂ) :
-    MeasureTheory.complexCauchyTransform P.zeroCountingMeasure z =
+    MeasureTheory.complexCauchyTransform (zeroCountingMeasure P) z =
       P.derivative.eval z / P.eval z := by
   refine complexCauchyTransform_zeroCountingMeasure ?_
   rwa [mem_rootSet_of_ne hP, coe_aeval_eq_eval] at hz
@@ -449,22 +456,22 @@ theorem eval_normalizedIteratedDeriv_ne_zero_of_notMem_convexHull {P : ℂ[X]} (
 /-! ### Empirical zero-counting measures of iterated derivatives -/
 
 /-- The normalized zero-counting measure
-`σ_{n, k} = (P.natDegree : ℝ≥0∞)⁻¹ • (P.normalizedIteratedDeriv k).zeroCountingMeasure`
+`σ_{n, k} = (P.natDegree : ℝ≥0∞)⁻¹ • zeroCountingMeasure (P.normalizedIteratedDeriv k)`
 associated with the `k`-th iterated derivative of `P : ℂ[X]`. -/
 def empiricalIteratedDerivMeasure (P : ℂ[X]) (k : ℕ) : Measure ℂ :=
-  (P.natDegree : ℝ≥0∞)⁻¹ • (P.normalizedIteratedDeriv k).zeroCountingMeasure
+  (P.natDegree : ℝ≥0∞)⁻¹ • zeroCountingMeasure (P.normalizedIteratedDeriv k)
 
 /-- Definitional unfolding of `Polynomial.empiricalIteratedDerivMeasure`. -/
 theorem empiricalIteratedDerivMeasure_def (P : ℂ[X]) (k : ℕ) :
     P.empiricalIteratedDerivMeasure k =
-      (P.natDegree : ℝ≥0∞)⁻¹ • (P.normalizedIteratedDeriv k).zeroCountingMeasure :=
+      (P.natDegree : ℝ≥0∞)⁻¹ • zeroCountingMeasure (P.normalizedIteratedDeriv k) :=
   rfl
 
 /-- Every `empiricalIteratedDerivMeasure` is a finite Borel measure on `ℂ`. -/
 instance instIsFiniteMeasureEmpiricalIteratedDerivMeasure (P : ℂ[X]) (k : ℕ) :
     IsFiniteMeasure (P.empiricalIteratedDerivMeasure k) := by
   by_cases hn : P.natDegree = 0
-  · have hzero : (P.normalizedIteratedDeriv k).zeroCountingMeasure = 0 := by
+  · have hzero : zeroCountingMeasure (P.normalizedIteratedDeriv k) = 0 := by
       have hdeg : (P.normalizedIteratedDeriv k).natDegree = 0 := by
         refine Nat.eq_zero_of_le_zero ?_
         rw [normalizedIteratedDeriv_def]
@@ -477,10 +484,10 @@ instance instIsFiniteMeasureEmpiricalIteratedDerivMeasure (P : ℂ[X]) (k : ℕ)
     exact Measure.smul_finite _ (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn))
 
 /-- At `k = 0`, `P.empiricalIteratedDerivMeasure 0 = (P.natDegree : ℝ≥0∞)⁻¹ •
-P.zeroCountingMeasure`. -/
+zeroCountingMeasure P`. -/
 @[simp, grind =]
 theorem empiricalIteratedDerivMeasure_zero (P : ℂ[X]) :
-    P.empiricalIteratedDerivMeasure 0 = (P.natDegree : ℝ≥0∞)⁻¹ • P.zeroCountingMeasure := by
+    P.empiricalIteratedDerivMeasure 0 = (P.natDegree : ℝ≥0∞)⁻¹ • zeroCountingMeasure P := by
   simp [empiricalIteratedDerivMeasure_def]
 
 /-- Total real mass `(P.empiricalIteratedDerivMeasure k).real Set.univ = (n - k) / n` when
@@ -559,7 +566,7 @@ theorem complexCauchyTransform_empiricalIteratedDerivMeasure_of_eval_ne_zero {P 
       (P.normalizedIteratedDeriv k).derivative.eval z /
         ((P.natDegree : ℂ) * (P.normalizedIteratedDeriv k).eval z) := by
   have hsmul : P.empiricalIteratedDerivMeasure k =
-      ((P.natDegree : ℝ≥0)⁻¹) • (P.normalizedIteratedDeriv k).zeroCountingMeasure := by
+      ((P.natDegree : ℝ≥0)⁻¹) • zeroCountingMeasure (P.normalizedIteratedDeriv k) := by
     rw [empiricalIteratedDerivMeasure_def, ENNReal.smul_def,
       ENNReal.coe_inv (Nat.cast_ne_zero.2 hdeg.ne'), ENNReal.coe_natCast]
   rw [hsmul, MeasureTheory.complexCauchyTransform_smul_nnreal, NNReal.coe_inv, NNReal.coe_natCast,
@@ -670,7 +677,7 @@ theorem complexCauchyTransform_empiricalIteratedDerivMeasure_succ_sub {P : ℂ[X
 /-- Positive witness on `X ^ 2 - 1 : ℂ[X]`: its zero-counting measure equals
 `Measure.dirac 1 + Measure.dirac (-1)`. -/
 theorem zeroCountingMeasure_X_sq_sub_one :
-    ((X : ℂ[X]) ^ 2 - 1).zeroCountingMeasure = Measure.dirac 1 + Measure.dirac (-1) := by
+    zeroCountingMeasure ((X : ℂ[X]) ^ 2 - 1) = Measure.dirac 1 + Measure.dirac (-1) := by
   have hfac : ((X : ℂ[X]) ^ 2 - 1) = (X - C 1) * (X + C 1) := by simp [C_1]; ring
   rw [hfac, zeroCountingMeasure_mul (X_sub_C_ne_zero 1) (X_add_C_ne_zero 1),
     zeroCountingMeasure_X_sub_C, zeroCountingMeasure_X_add_C]
@@ -737,8 +744,8 @@ theorem discreteHopf_witness_X_sq_sub_one_at_two :
 /-- Negative / constant witness: `zeroCountingMeasure (C 1) = 0`, contrasting with positive-degree
 polynomials where `zeroCountingMeasure P ≠ 0`. -/
 theorem exists_polynomial_zeroCountingMeasure_ne_zero_and_eq_zero :
-    (∃ P : ℂ[X], P ≠ 0 ∧ P.zeroCountingMeasure ≠ 0) ∧
-      (∃ Q : ℂ[X], Q ≠ 0 ∧ Q.zeroCountingMeasure = 0) := by
+    (∃ P : ℂ[X], P ≠ 0 ∧ zeroCountingMeasure P ≠ 0) ∧
+      (∃ Q : ℂ[X], Q ≠ 0 ∧ zeroCountingMeasure Q = 0) := by
   refine ⟨⟨X ^ 2 - 1, ?_, ?_⟩, ⟨C 1, C_ne_zero.2 one_ne_zero, zeroCountingMeasure_C 1⟩⟩
   · intro h
     have hev := congrArg (eval 2) h

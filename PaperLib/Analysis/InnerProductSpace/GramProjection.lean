@@ -240,8 +240,8 @@ theorem isSymm_realBorderedGram (z : H) (v : ι → H) : (realBorderedGram z v).
   rw [realBorderedGram_eq_gram_elim]
   exact isSymm_gram _
 
-/-- The bordered Gram matrix of a finite family is positive semidefinite. -/
-theorem posSemidef_realBorderedGram [Finite ι] (z : H) (v : ι → H) :
+/-- The bordered Gram matrix is positive semidefinite. -/
+theorem posSemidef_realBorderedGram (z : H) (v : ι → H) :
     (realBorderedGram z v).PosSemidef := by
   rw [realBorderedGram_eq_gram_elim]
   exact posSemidef_gram ℝ _
@@ -662,18 +662,56 @@ theorem sup_span_singleton_eq_sup_span_sub_starProjection
     exact sub_mem (mem_sup_right (mem_span_singleton_self w))
       (mem_sup_left (V.starProjection_apply_mem w))
 
+end MonotonicityAndOrthogonalSum
+
+section SupSpanSingleton
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
 /-- Augmenting a subspace admitting an orthogonal projection by a singleton span also admits an
 orthogonal projection. -/
 scoped instance instHasOrthogonalProjectionSupSpanSingleton
-    (V : Submodule ℝ H) [V.HasOrthogonalProjection] (w : H) :
-    (V ⊔ (ℝ ∙ w)).HasOrthogonalProjection := by
-  rw [sup_span_singleton_eq_sup_span_sub_starProjection V w]
-  refine ⟨fun z ↦ ⟨V.starProjection z + (ℝ ∙ (w - V.starProjection w)).starProjection z,
-    add_mem_sup (V.starProjection_apply_mem z)
-      ((ℝ ∙ (w - V.starProjection w)).starProjection_apply_mem z), ?_⟩⟩
-  refine sub_add_starProjection_mem_orthogonal_of_le ?_ z
-  rw [span_singleton_le_iff_mem]
-  exact V.sub_starProjection_mem_orthogonal w
+    (V : Submodule 𝕜 H) [V.HasOrthogonalProjection] (w : H) :
+    (V ⊔ (𝕜 ∙ w)).HasOrthogonalProjection := by
+  set u : H := w - V.starProjection w
+  have huV : u ∈ Vᗮ := V.sub_starProjection_mem_orthogonal w
+  have hsup : V ⊔ (𝕜 ∙ w) = V ⊔ (𝕜 ∙ u) := by
+    refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
+    · rw [span_singleton_le_iff_mem]
+      have hmem : V.starProjection w + u ∈ V ⊔ (𝕜 ∙ u) :=
+        add_mem (mem_sup_left (V.starProjection_apply_mem w))
+          (mem_sup_right (mem_span_singleton_self _))
+      rwa [add_sub_cancel] at hmem
+    · rw [span_singleton_le_iff_mem]
+      exact sub_mem (mem_sup_right (mem_span_singleton_self w))
+        (mem_sup_left (V.starProjection_apply_mem w))
+  rw [hsup]
+  refine ⟨fun z ↦ ⟨V.starProjection z + (𝕜 ∙ u).starProjection z,
+    add_mem_sup (V.starProjection_apply_mem z) ((𝕜 ∙ u).starProjection_apply_mem z), ?_⟩⟩
+  rw [← inf_orthogonal, Submodule.mem_inf]
+  refine ⟨?_, ?_⟩
+  · rw [mem_orthogonal']
+    intro m hm
+    have h1 : ⟪z - V.starProjection z, m⟫_𝕜 = 0 := V.starProjection_inner_eq_zero z m hm
+    have h2 : ⟪(𝕜 ∙ u).starProjection z, m⟫_𝕜 = 0 := by
+      obtain ⟨c, hc⟩ := mem_span_singleton.mp ((𝕜 ∙ u).starProjection_apply_mem z)
+      rw [← hc, inner_smul_left, (mem_orthogonal' V u).mp huV m hm, mul_zero]
+    rw [sub_add_eq_sub_sub, inner_sub_left, h1, h2, sub_zero]
+  · rw [mem_orthogonal_singleton_iff_inner_left]
+    have h1 : ⟪z - (𝕜 ∙ u).starProjection z, u⟫_𝕜 = 0 :=
+      (𝕜 ∙ u).starProjection_inner_eq_zero z u (mem_span_singleton_self u)
+    have h2 : ⟪V.starProjection z, u⟫_𝕜 = 0 := by
+      rw [inner_eq_zero_symm]
+      exact (mem_orthogonal' V u).mp huV _ (V.starProjection_apply_mem z)
+    rw [show z - (V.starProjection z + (𝕜 ∙ u).starProjection z) =
+        (z - (𝕜 ∙ u).starProjection z) - V.starProjection z by abel,
+      inner_sub_left, h1, h2, sub_zero]
+
+end SupSpanSingleton
+
+section OneStepAugmentationReal
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Rank-one orthogonal projection squared norm formula, holding for every `u z : H` (including
 `u = 0` under totalized division by zero):
@@ -725,7 +763,7 @@ theorem norm_sub_starProjection_sq_eq_iff_of_mem_orthogonal
   rw [← hinner, ← norm_starProjection_span_singleton_sq u (z - V.starProjection z),
     sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), (ℝ ∙ u).mem_iff_norm_starProjection]
 
-end MonotonicityAndOrthogonalSum
+end OneStepAugmentationReal
 
 /-! ### Linear-isometric equivalence transfer -/
 

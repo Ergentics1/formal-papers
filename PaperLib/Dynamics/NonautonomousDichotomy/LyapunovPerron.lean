@@ -102,9 +102,9 @@ omit [CompleteSpace X] in
 lemma pert_apply_norm_le {I : Set ℝ} (hI_up : IsUpperSet I) {T : ℝ → ℝ → X →L[ℝ] X}
     {B P : ℝ → X →L[ℝ] X} {ν ε N c r K E : ℝ} (hT : IsEvolutionFamilyOn I T)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_bound : ∀ t ∈ I, ‖B t‖ ≤ c * Real.exp (-ε * t)) (hr : r ∈ I) (hK : 0 ≤ K) (hE : E ≤ 1)
+    (hB_bound : ∀ t ∈ I, ‖B t‖ ≤ c * Real.exp (-ε * |t|)) (hr : r ∈ I) (hK : 0 ≤ K) (hE : E ≤ 1)
     {v : X} (hv : adaptedDichotomyNorm I T P ν r v ≤ K * E) :
-    ‖B r v‖ ≤ (c * K) * Real.exp (-ε * r) := by
+    ‖B r v‖ ≤ (c * K) * Real.exp (-ε * |r|) := by
   have hc : 0 ≤ c :=
     nonneg_of_mul_nonneg_left ((norm_nonneg (B r)).trans (hB_bound r hr)) (Real.exp_pos _)
   exact (((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right (hB_bound r hr)
@@ -115,7 +115,7 @@ lemma pert_apply_norm_le {I : Set ℝ} (hI_up : IsUpperSet I) {T : ℝ → ℝ �
 private lemma adaptedDichotomyNorm_intervalIntegral_fwd_le {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c s t K γ : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hs : s ∈ I) (hst : s ≤ t) {g : ℝ → X} (hg : ContinuousOn g (Icc s t))
     (hg_norm : ∀ r ∈ Icc s t, adaptedDichotomyNorm I T P ν r (g r) ≤ K * Real.exp (γ * r)) :
     adaptedDichotomyNorm I T P ν t (∫ r in s..t, T t r (P r (B r (g r)))) ≤
@@ -160,7 +160,7 @@ private lemma adaptedDichotomyNorm_intervalIntegral_fwd_le {I : Set ℝ} (hI_up 
 private lemma adaptedDichotomyNorm_intervalIntegral_bwd_le {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c t s K γ : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (ht : t ∈ I) (hts : t ≤ s) {g : ℝ → X} (hg : ContinuousOn g (Icc t s))
     (hg_norm : ∀ r ∈ Icc t s, adaptedDichotomyNorm I T P ν r (g r) ≤ K * Real.exp (γ * r)) :
     adaptedDichotomyNorm I T P ν t (∫ r in t..s, contEvolBack T P t r (B r (g r))) ≤
@@ -209,7 +209,7 @@ private lemma adaptedDichotomyNorm_intervalIntegral_bwd_le {I : Set ℝ} (hI_up 
 lemma adaptedDichotomyNorm_setIntegral_Ioi_bwd_le {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c s t K α : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (ht : t ∈ I) (hK : 0 ≤ K) (hα : 0 < α) {g : ℝ → X} (hg : ContinuousOn g (Ici t))
     (hg_norm : ∀ r ≥ t, adaptedDichotomyNorm I T P ν r (g r) ≤ K * Real.exp (-α * (r - s))) :
     adaptedDichotomyNorm I T P ν t (∫ r in Ioi t, contEvolBack T P t r (B r (g r))) ≤
@@ -219,7 +219,7 @@ lemma adaptedDichotomyNorm_setIntegral_Ioi_bwd_le {I : Set ℝ} (hI_up : IsUpper
   have hN : 0 ≤ N := zero_le_one.trans hdich.2.2.1
   have hBg := (hB_cont.mono fun _ (hr : _ ∈ Ici t) ↦ hI_up hr ht).clm_apply hg
   have hBg_bd : ∀ r ≥ t,
-      ‖B r (g r)‖ ≤ (c * (K * Real.exp (-α * (t - s)))) * Real.exp (-ε * r) := fun r hr ↦
+      ‖B r (g r)‖ ≤ (c * (K * Real.exp (-α * (t - s)))) * Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound (hI_up hr ht) (by positivity) le_rfl
       (by
         have hexp : Real.exp (-α * (r - s)) ≤ Real.exp (-α * (t - s)) :=
@@ -268,7 +268,7 @@ lemma adaptedDichotomyNorm_setIntegral_Iio_inter_fwd_le {I : Set ℝ}
     (hI_meas : MeasurableSet I) (hI_up : IsUpperSet I) {T : ℝ → ℝ → X →L[ℝ] X}
     {B P : ℝ → X →L[ℝ] X} {ν ε N c s t K α : ℝ} (hT : IsEvolutionFamilyOn I T)
     (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (ht : t ∈ I) (hts : t ≤ s) (hK : 0 ≤ K) (hα : 0 < α) {g : ℝ → X}
     (hg : ContinuousOn g (I ∩ Iic t))
     (hg_norm : ∀ r ∈ I ∩ Iic t,
@@ -279,7 +279,7 @@ lemma adaptedDichotomyNorm_setIntegral_Iio_inter_fwd_le {I : Set ℝ}
     nonneg_of_mul_nonneg_left ((norm_nonneg (B t)).trans (hB_bound t ht)) (Real.exp_pos _)
   have hN : 0 ≤ N := zero_le_one.trans hdich.2.2.1
   have hBg := (hB_cont.mono inter_subset_left).clm_apply hg
-  have hBg_bd : ∀ r ∈ I ∩ Iic t, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * r) := fun r hr ↦
+  have hBg_bd : ∀ r ∈ I ∩ Iic t, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound hr.1 hK
       (exp_neg_mul_sub_le_one hα.le (hr.2.trans hts)) (hg_norm r hr)
   let bound := fun r ↦ 2 * c * N * K * Real.exp (-ν * t - α * s) * Real.exp ((ν + α) * r)
@@ -322,7 +322,7 @@ lemma adaptedDichotomyNorm_setIntegral_Iio_inter_fwd_le {I : Set ℝ}
 lemma lpFwdOp_cont_and_bound {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α s K : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hs : s ∈ I) (hK : 0 ≤ K)
     {g : ℝ → X} (hg : ContinuousOn g (Ici s))
     (hg_bd : ∀ t ≥ s, adaptedDichotomyNorm I T P ν t (g t) ≤ K * Real.exp (-α * (t - s))) :
@@ -334,7 +334,7 @@ lemma lpFwdOp_cont_and_bound {I : Set ℝ} (hI_up : IsUpperSet I)
   have hN : 0 ≤ N := zero_le_one.trans hdich.2.2.1
   have hBg : ContinuousOn (fun r ↦ B r (g r)) (Ici s) :=
     (hB_cont.mono fun _ (hr : _ ∈ Ici s) ↦ hI_up hr hs).clm_apply hg
-  have hBg_bd : ∀ r ≥ s, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * r) := fun r hr ↦
+  have hBg_bd : ∀ r ≥ s, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound (hI_up hr hs) hK
       (exp_neg_mul_sub_le_one hα_pos.le hr) (hg_bd r hr)
   refine ⟨(continuousOn_forwardIntegral hI_up hT hdich hs hBg).sub
@@ -377,7 +377,7 @@ omit [CompleteSpace X] in
 lemma lpFwdOp_linear {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c s t : ℝ} (a : ℝ)
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hs : s ∈ I) (ht : s ≤ t) {g₁ g₂ : ℝ → X}
     (hg₁ : ContinuousOn g₁ (Ici s)) (hg₂ : ContinuousOn g₂ (Ici s))
     (hg₁_bd : ∃ C₁, ∀ r ≥ s, ‖g₁ r‖ ≤ C₁) (hg₂_bd : ∃ C₂, ∀ r ≥ s, ‖g₂ r‖ ≤ C₂)
@@ -422,7 +422,7 @@ lemma lpFwdOp_linear {I : Set ℝ} (hI_up : IsUpperSet I)
 lemma lpBwdOp_cont_and_bound {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α s K : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hs : s ∈ I) (hK : 0 ≤ K)
     {g : ℝ → X} (hg : ContinuousOn g (I ∩ Iic s))
     (hg_bd : ∀ t ∈ I ∩ Iic s, adaptedDichotomyNorm I T P ν t (g t) ≤ K * Real.exp (-α * (s - t))) :
@@ -434,7 +434,7 @@ lemma lpBwdOp_cont_and_bound {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : 
   have hN : 0 ≤ N := zero_le_one.trans hdich.2.2.1
   have hBg : ContinuousOn (fun r ↦ B r (g r)) (I ∩ Iic s) :=
     (hB_cont.mono inter_subset_left).clm_apply hg
-  have hBg_bd : ∀ r ∈ I ∩ Iic s, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * r) := fun r hr ↦
+  have hBg_bd : ∀ r ∈ I ∩ Iic s, ‖B r (g r)‖ ≤ (c * K) * Real.exp (-ε * |r|) := fun r hr ↦
     pert_apply_norm_le hI_up hT hdich hB_bound hr.1 hK
       (exp_neg_mul_sub_le_one hα_pos.le hr.2) (hg_bd r hr)
   refine ⟨(continuousOn_backwardIntegral_Iio_inter hI_meas hI_up hT hdich hBg hBg_bd).sub
@@ -478,7 +478,7 @@ omit [CompleteSpace X] in
 lemma lpBwdOp_linear {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c s t : ℝ} (a : ℝ)
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hs : s ∈ I) (ht : t ∈ I ∩ Iic s) {g₁ g₂ : ℝ → X}
     (hg₁ : ContinuousOn g₁ (I ∩ Iic s)) (hg₂ : ContinuousOn g₂ (I ∩ Iic s))
     (hg₁_bd : ∃ C₁, ∀ r ∈ I ∩ Iic s, ‖g₁ r‖ ≤ C₁)
@@ -728,7 +728,7 @@ lemma fwdSol_def (T : ℝ → ℝ → X →L[ℝ] X) (B P : ℝ → X →L[ℝ] 
 lemma fwdSol_props {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α s : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) (hs : s ∈ I) :
     let q := 4 * c * N * ν / (ν ^ 2 - α ^ 2)
     (∀ ξ, ContinuousOn (fwdSol T B P s ξ) (Ici s)) ∧
@@ -773,10 +773,11 @@ lemma fwdSol_props {I : Set ℝ} (hI_up : IsUpperSet I)
         lpFwdOp_linear hI_up a hT hdich hB_cont hB_bound hs ht hg₁ hg₂ h1 h2 hlin)
       (iter := fwdIter T B P s) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
   have hB_iter_le : ∀ ξ k r, s ≤ r → ‖B r (fwdIter T B P s ξ k r)‖ ≤
-      (q ^ k * adaptedDichotomyNorm I T P ν s (P s ξ)) * (c * Real.exp (-ε * r)) := fun ξ k r hr ↦
-    (((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
-      (hB_bound r (hI_up hr hs)) (norm_nonneg _))).trans
-      (mul_le_mul_of_nonneg_left (hnorm_iter ξ k r hr) (by positivity))).trans_eq (by ring)
+      (q ^ k * adaptedDichotomyNorm I T P ν s (P s ξ)) * (c * Real.exp (-ε * |r|)) :=
+    fun ξ k r hr ↦
+      (((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
+        (hB_bound r (hI_up hr hs)) (norm_nonneg _))).trans
+        (mul_le_mul_of_nonneg_left (hnorm_iter ξ k r hr) (by positivity))).trans_eq (by ring)
   have hfp : ∀ ξ t, s ≤ t → fwdSol T B P s ξ t =
       T t s (P s ξ) + lpFwdOp T B P s (fwdSol T B P s ξ) t := fun ξ t ht ↦ by
     have ht_mem : t ∈ I := hI_up ht hs
@@ -860,7 +861,7 @@ private lemma continuousOn_contEvolBack_fst {I : Set ℝ} (hI_up : IsUpperSet I)
 lemma bwdSol_props {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N c α s : ℝ}
     (hT : IsEvolutionFamilyOn I T) (hdich : HasContMuDichotomyOnWith I T P Real.exp ν ε N)
-    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * r))
+    (hB_cont : ContinuousOn B I) (hB_bound : ∀ r ∈ I, ‖B r‖ ≤ c * Real.exp (-ε * |r|))
     (hα_pos : 0 < α) (hα_lt : α < ν) (hsmall : 4 * c * N * ν ≤ (ν ^ 2 - α ^ 2) / 2) (hs : s ∈ I) :
     let q := 4 * c * N * ν / (ν ^ 2 - α ^ 2)
     (∀ η, ContinuousOn (bwdSol I T B P s η) (I ∩ Iic s)) ∧
@@ -907,10 +908,11 @@ lemma bwdSol_props {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_up : IsUpperSet
         lpBwdOp_linear hI_meas hI_up a hT hdich hB_cont hB_bound hs ht hg₁ hg₂ h1 h2 hlin)
       (iter := bwdIter I T B P s) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
   have hB_iter_le : ∀ η k r, r ∈ I ∩ Iic s → ‖B r (bwdIter I T B P s η k r)‖ ≤
-      (q ^ k * adaptedDichotomyNorm I T P ν s (Qs η)) * (c * Real.exp (-ε * r)) := fun η k r hr ↦
-    (((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
-      (hB_bound r hr.1) (norm_nonneg _))).trans
-      (mul_le_mul_of_nonneg_left (hnorm_iter η k r hr) (by positivity))).trans_eq (by ring)
+      (q ^ k * adaptedDichotomyNorm I T P ν s (Qs η)) * (c * Real.exp (-ε * |r|)) :=
+    fun η k r hr ↦
+      (((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
+        (hB_bound r hr.1) (norm_nonneg _))).trans
+        (mul_le_mul_of_nonneg_left (hnorm_iter η k r hr) (by positivity))).trans_eq (by ring)
   have hfp : ∀ η t, t ∈ I ∩ Iic s → bwdSol I T B P s η t =
       contEvolBack T P t s η + lpBwdOp I T B P s (bwdSol I T B P s η) t := fun η t ht ↦ by
     set Cη := adaptedDichotomyNorm I T P ν s (Qs η)

@@ -18,7 +18,7 @@ are proved under standard Lean axioms.
 * `PaperLib.BinomialTree`: rose-tree representation of binomial trees, with `root`, `children`,
   `singleton`, `toList`, `toMultiset`, `size`, `merge`, `IsRank`, `IsDescRanks`, and `IsMinHeap`.
 * `PaperLib.BinomialForest`: sparse little-endian binary forest of binomial trees (`fEnd`, `f0`,
-  `f1`), with `insertTree`, `insert`, `treeCount`, `insertTreeCost`, `toMultiset`, `size`,
+  `f1`), with `trees`, `insertTree`, `insert`, `treeCount`, `insertTreeCost`, `toMultiset`, `size`,
   `IsValidFrom`, `IsMinHeap`, `insertMany`, and `insertManyCost`.
 * `PaperLib.BinomialBinary`: little-endian binary representation (`b0`, `b1`, `bEnd`) with
   successor `inc`, numerical evaluation `toNat`, and one-bit count `ones`.
@@ -451,6 +451,30 @@ theorem treeCount_f0 (rest : BinomialForest α) : treeCount (.f0 rest) = treeCou
 theorem treeCount_f1 (t : BinomialTree α) (rest : BinomialForest α) :
     treeCount (.f1 t rest) = 1 + treeCount rest := rfl
 
+/-- The list of binomial trees stored in the occupied (`f1`) slots of a binomial forest, in
+ascending rank order. -/
+@[expose] def trees : BinomialForest α → List (BinomialTree α)
+  | .fEnd => []
+  | .f0 rest => trees rest
+  | .f1 t rest => t :: trees rest
+
+@[simp]
+theorem trees_fEnd : trees (.fEnd : BinomialForest α) = [] := rfl
+
+@[simp]
+theorem trees_f0 (rest : BinomialForest α) : trees (.f0 rest) = trees rest := rfl
+
+@[simp]
+theorem trees_f1 (t : BinomialTree α) (rest : BinomialForest α) :
+    trees (.f1 t rest) = t :: trees rest := rfl
+
+@[simp]
+theorem length_trees (f : BinomialForest α) : f.trees.length = f.treeCount := by
+  induction f with
+  | fEnd => rfl
+  | f0 _ ih => exact ih
+  | f1 _ _ ih => simp [ih, Nat.add_comm]
+
 /-- The multiset of all elements stored across all trees of a binomial forest. -/
 @[expose] def toMultiset : BinomialForest α → Multiset α
   | .fEnd => 0
@@ -467,6 +491,23 @@ theorem toMultiset_f0 (rest : BinomialForest α) :
 @[simp]
 theorem toMultiset_f1 (t : BinomialTree α) (rest : BinomialForest α) :
     toMultiset (.f1 t rest) = t.toMultiset + toMultiset rest := rfl
+
+/-- An element belongs to a binomial forest's multiset iff it belongs to some tree in the
+forest. -/
+theorem mem_toMultiset_iff {f : BinomialForest α} {x : α} :
+    x ∈ f.toMultiset ↔ ∃ t ∈ f.trees, x ∈ t.toMultiset := by
+  induction f with
+  | fEnd => simp
+  | f0 _ ih => exact ih
+  | f1 t rest ih =>
+    simp only [toMultiset_f1, Multiset.mem_add, trees_f1, List.mem_cons, ih]
+    constructor
+    · rintro (hx | ⟨t', ht', hx⟩)
+      · exact ⟨t, Or.inl rfl, hx⟩
+      · exact ⟨t', Or.inr ht', hx⟩
+    · rintro ⟨t', rfl | ht', hx⟩
+      · exact Or.inl hx
+      · exact Or.inr ⟨t', ht', hx⟩
 
 /-- The total number of elements stored in a binomial forest. -/
 @[expose] def size : BinomialForest α → ℕ
@@ -517,20 +558,22 @@ theorem isMinHeap_fEnd [Preorder α] : IsMinHeap (.fEnd : BinomialForest α) := 
 theorem isMinHeap_f0 [Preorder α] (rest : BinomialForest α) :
     IsMinHeap (.f0 rest) ↔ IsMinHeap rest := Iff.rfl
 
+/-- A binomial forest satisfies `IsMinHeap` iff every tree in the forest satisfies
+`BinomialTree.IsMinHeap`. -/
+theorem isMinHeap_iff_forall_mem_trees [Preorder α] {f : BinomialForest α} :
+    f.IsMinHeap ↔ ∀ t ∈ f.trees, t.IsMinHeap := by
+  induction f with
+  | fEnd => simp [IsMinHeap]
+  | f0 _ ih => exact ih
+  | f1 t rest ih => simp [IsMinHeap, ih]
+
 /-- Every element of a valid min-heap binomial forest is bounded below by the root of some tree
 in the forest. -/
 theorem IsMinHeap.exists_root_le [Preorder α] {f : BinomialForest α} (hf : f.IsMinHeap)
     {y : α} (hy : y ∈ f.toMultiset) :
-    ∃ t : BinomialTree α, t.root ∈ f.toMultiset ∧ t.root ≤ y := by
-  induction f with
-  | fEnd => simp at hy
-  | f0 rest ih => exact ih hf hy
-  | f1 t rest ih =>
-    rcases hf with ⟨ht, hrest⟩
-    rcases Multiset.mem_add.mp hy with hyt | hyr
-    · exact ⟨t, Multiset.mem_add.mpr (Or.inl t.root_mem_toMultiset), ht.root_le_of_mem hyt⟩
-    · obtain ⟨t', hmem, hle⟩ := ih hrest hyr
-      exact ⟨t', Multiset.mem_add.mpr (Or.inr hmem), hle⟩
+    ∃ t ∈ f.trees, t.root ≤ y := by
+  obtain ⟨t, ht, hyt⟩ := mem_toMultiset_iff.mp hy
+  exact ⟨t, ht, (isMinHeap_iff_forall_mem_trees.mp hf t ht).root_le_of_mem hyt⟩
 
 end Basic
 

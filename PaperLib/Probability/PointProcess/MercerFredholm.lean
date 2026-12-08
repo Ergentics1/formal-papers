@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 # Mercer Plemelj–Fredholm Identity and Finite-Rank Bernoulli DPP Bounds
 
 This module proves the Mercer Plemelj–Fredholm determinant identity equating the Hilbert-space
-operator Fredholm determinant `(-√φ K_op √φ).fredholmDet` with the measure-theoretic complex
+operator Fredholm determinant `(-√φ K_op √φ).hilbertFredholmDet` with the measure-theoretic complex
 Plemelj–Fredholm series `measureFredholmDetC μ (√φ K √φ)` under standard Lean axioms, and
 develops the finite-rank Bernoulli-mixture determinantal point process `finiteRankMercerDppLaw`
 together with its normalization, simplicity, support localization, determinantal probability
@@ -171,9 +171,9 @@ end MercerFredholmHelpers
 
 /-- **Mercer's Plemelj–Fredholm determinant identity**: for any locally continuous Hermitian
 positive-semidefinite contraction kernel `K` on a proper metric Borel measure space `(X, μ)` and
-any bounded nonnegative Borel weight `φ` with `∫ x, φ x * (K x x).re ∂μ < ∞`, the operator Fredholm
-determinant `(-(√φ · mercerKernelOp hK · √φ)).fredholmDet` equals the complex Plemelj–Fredholm
-series `measureFredholmDetC μ (√φ K √φ)` under standard Lean axioms. -/
+any bounded nonnegative Borel weight `φ` with `∫ x, φ x * (K x x).re ∂μ < ∞`, the operator
+Fredholm determinant `(-(√φ · mercerKernelOp hK · √φ)).hilbertFredholmDet` equals the complex
+Plemelj–Fredholm series `measureFredholmDetC μ (√φ K √φ)` under standard Lean axioms. -/
 theorem mercer_fredholmDet_eq_measureFredholmDetC_proof
     {X : Type u} [MetricSpace X] [ProperSpace X] [MeasurableSpace X] [BorelSpace X]
     (μ : Measure X) [IsLocallyFiniteMeasure μ] {K : X → X → ℂ}
@@ -182,7 +182,7 @@ theorem mercer_fredholmDet_eq_measureFredholmDetC_proof
     (hφ_bdd : ∃ C : ℝ, ∀ x, φ x ≤ C)
     (hφ_int : Integrable (fun x ↦ φ x * (K x x).re) μ) :
     (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
-      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).fredholmDet =
+      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).hilbertFredholmDet =
       measureFredholmDetC μ
         (fun u v ↦ (Real.sqrt (φ u) : ℂ) * K u v * (Real.sqrt (φ v) : ℂ)) := by
   classical
@@ -223,7 +223,7 @@ theorem mercer_fredholmDet_eq_measureFredholmDetC_proof
     rw [hmat, Matrix.det_diagonal, Finset.prod_coe_sort (F n) (fun i ↦ 1 - (lam i : ℂ))]
   have hLHS_lim : Tendsto (fun n ↦ measureFredholmDetC μ (L_seq n)) atTop
       (𝓝 (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
-        l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).fredholmDet) := by
+        l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).hilbertFredholmDet) := by
     rw [hfred_prod]
     have hsum_neg : Summable (fun i : ι ↦ -(lam i : ℂ)) :=
       (Complex.ofRealCLM.summable hlam_sum).neg

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.Copula.Measure
 public import PaperLib.Probability.Distributions.BivariateGaussian.Basic
+public import PaperLib.Probability.GaussianDiscrepancy.IsoperimetricProfile
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Quantile
@@ -19,9 +20,7 @@ parameters `ρ ∈ (-1, 1)` on top of the canonical standard bivariate normal la
 
 ## Main declarations
 
-* `ProbabilityTheory.cdf_quantile_gaussianReal_zero_one`,
-  `ProbabilityTheory.quantile_cdf_gaussianReal_zero_one`,
-  `ProbabilityTheory.bijOn_cdf_gaussianReal_zero_one`,
+* `ProbabilityTheory.bijOn_cdf_gaussianReal_zero_one`,
   `ProbabilityTheory.bijOn_quantile_gaussianReal_zero_one`: two-sided bijection between `ℝ` and
   `(0, 1)` induced by the standard normal CDF and quantile function.
 * `ProbabilityTheory.bivariateStdNormal_zero`, `ProbabilityTheory.fst_bivariateStdNormal`,
@@ -62,19 +61,6 @@ theorem cdf_gaussianReal_zero_one_mem_Ioo (x : ℝ) :
     cdf (gaussianReal 0 1) x ∈ Set.Ioo (0 : ℝ) 1 :=
   ⟨TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero x,
     TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero x⟩
-
-/-- Right-inversion of `cdf (gaussianReal 0 1)` by `(gaussianReal 0 1).quantile` on `(0, 1)`. -/
-theorem cdf_quantile_gaussianReal_zero_one {u : ℝ} (hu : u ∈ Set.Ioo (0 : ℝ) 1) :
-    cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile u) = u := by
-  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  exact (gaussianReal 0 1).cdf_quantile_of_noAtoms hu.1 hu.2
-
-/-- Left-inversion of `cdf (gaussianReal 0 1)` by `(gaussianReal 0 1).quantile` on all of `ℝ`. -/
-theorem quantile_cdf_gaussianReal_zero_one (x : ℝ) :
-    (gaussianReal 0 1).quantile (cdf (gaussianReal 0 1) x) = x :=
-  (gaussianReal 0 1).quantile_cdf
-    ((TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).strictMonoOn _)
-    (cdf_gaussianReal_zero_one_mem_Ioo x)
 
 /-- The standard normal CDF restricts to a bijection from `Set.univ` onto `Set.Ioo (0 : ℝ) 1`. -/
 theorem bijOn_cdf_gaussianReal_zero_one :

@@ -35,15 +35,9 @@ results in this module hold unconditionally under standard Lean axioms (`propext
 * `InnerProductGeometry.oneVsRestSphereMargin_map_linearIsometryEquiv`,
   `InnerProductGeometry.isMaxOneVsRestSphereCode_map_linearIsometryEquiv`: invariance of the
   one-vs-rest margin and max-margin optimality under linear isometry equivalences `E ≃ₗᵢ[ℝ] F`.
-* `InnerProductGeometry.oneVsRestSphereMargin_fin2`,
-  `InnerProductGeometry.oneVsRestSphereMargin_fin2_antipodal`,
-  `InnerProductGeometry.isMaxOneVsRestSphereCode_fin2_antipodal`,
-  `InnerProductGeometry.oneVsRestSphereMargin_fin2_repeated`,
-  `InnerProductGeometry.not_isMaxOneVsRestSphereCode_fin2_repeated`:
-  general two-point evaluations showing that antipodal pairs attain the optimal margin `2` while
-  repeated pairs have margin `0` and are not optimal.
 * `InnerProductGeometry.oneVsRestSphereMargin_antipodal_and_repeated_fin2`:
-  two-point benchmark in `EuclideanSpace ℝ (Fin 2)`.
+  two-point benchmark in `EuclideanSpace ℝ (Fin 2)` showing that an antipodal pair attains the
+  optimal margin `2` while a repeated pair has margin `0` and is not optimal.
 
 ## References
 

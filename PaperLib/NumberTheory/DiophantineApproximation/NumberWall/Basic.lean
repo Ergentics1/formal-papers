@@ -96,19 +96,19 @@ theorem toeplitzSquare_def (S : ℤ → R) (n : ℤ) (m : ℕ) :
 theorem toeplitzSquare_apply (S : ℤ → R) (n : ℤ) (m : ℕ) (i j : Fin (m + 1)) :
     toeplitzSquare S n m i j = S (n + (j : ℤ) - (i : ℤ)) := rfl
 
-/-- Identification of `PaperLib.NumberWall.toeplitzSquare S n m` with `Matrix.toeplitz (m + 1)`
+/-- Identification of `PaperLib.NumberWall.toeplitzSquare S n m` with `Matrix.diagToeplitz (m + 1)`
 applied to the shifted sequence `k ↦ S (n + k)`. -/
 theorem toeplitzSquare_eq_toeplitz (S : ℤ → R) (n : ℤ) (m : ℕ) :
-    toeplitzSquare S n m = Matrix.toeplitz (m + 1) (fun k ↦ S (n + k)) := by
+    toeplitzSquare S n m = Matrix.diagToeplitz (m + 1) (fun k ↦ S (n + k)) := by
   ext i j
-  simp only [toeplitzSquare_apply, Matrix.toeplitz_apply, add_sub_assoc]
+  simp only [toeplitzSquare_apply, Matrix.diagToeplitz_apply, add_sub_assoc]
 
 /-- Every square submatrix `PaperLib.NumberWall.toeplitzSquare S n m` satisfies
 `Matrix.IsToeplitz`. -/
 theorem isToeplitz_toeplitzSquare (S : ℤ → R) (n : ℤ) (m : ℕ) :
     Matrix.IsToeplitz (toeplitzSquare S n m) := by
   rw [toeplitzSquare_eq_toeplitz]
-  exact Matrix.isToeplitz_toeplitz (m + 1) (fun k ↦ S (n + k))
+  exact Matrix.isToeplitz_diagToeplitz (m + 1) (fun k ↦ S (n + k))
 
 /-- Mapping matrix entries by `f : R → R'` commutes with `PaperLib.NumberWall.toeplitzMatrix`. -/
 @[simp, grind =]

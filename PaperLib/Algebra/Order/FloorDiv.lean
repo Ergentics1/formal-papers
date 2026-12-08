@@ -20,7 +20,7 @@ interface.
   duality between `(-a) / b` and `-((a + b - 1) / b)` for positive Euclidean divisors `b > 0` in
   `ℤ`, together with a negative-divisor sharpness witness.
 - `Nat.ceil_div_natCast`, `Nat.ceil_div_ofNat`, `Nat.ceil_div_natCast_eq_ceilDiv`,
-  `Nat.ceil_div_eq_ceilDiv`, `Nat.ceil_div_eq_add_sub_one_div`, `Nat.ceil_sub_div_of_lt`,
+  `Nat.ceil_natCast_div_eq_ceilDiv`, `Nat.ceil_div_eq_add_sub_one_div`, `Nat.ceil_sub_div_of_lt`,
   `Nat.sum_range_ceil_sub_div`: unconditional natural-ceiling quotient identities over a linearly
   ordered semifield, agreement with `CeilDiv` (`⌈(a : K) / (b : K)⌉₊ = a ⌈/⌉ b`), and Hermite's
   shifted ceiling-division identity in `K`.
@@ -98,27 +98,27 @@ theorem ceil_div_natCast_eq_ceilDiv (a : K) (n : ℕ) :
 /-- Natural ceiling division `a ⌈/⌉ b` coincides unconditionally with the semifield quotient
 ceiling `⌈(a : K) / (b : K)⌉₊` for all `a, b : ℕ`. -/
 @[simp]
-theorem ceil_div_eq_ceilDiv (a b : ℕ) :
+theorem ceil_natCast_div_eq_ceilDiv (a b : ℕ) :
     ⌈(a : K) / (b : K)⌉₊ = a ⌈/⌉ b := by
   rw [ceil_div_natCast_eq_ceilDiv, ceil_natCast]
 
-/-- Explicit Euclidean quotient form of `Nat.ceil_div_eq_ceilDiv` for all `a, b : ℕ`. -/
+/-- Explicit Euclidean quotient form of `Nat.ceil_natCast_div_eq_ceilDiv` for all `a, b : ℕ`. -/
 theorem ceil_div_eq_add_sub_one_div (a b : ℕ) :
     ⌈(a : K) / (b : K)⌉₊ = (a + b - 1) / b := by
-  rw [ceil_div_eq_ceilDiv, ceilDiv_eq_add_pred_div]
+  rw [ceil_natCast_div_eq_ceilDiv, ceilDiv_eq_add_pred_div]
 
 /-- Over a linearly ordered semifield `K` with `FloorSemiring K`, subtracting a natural shift
 `i < e` from `e * ρ` and dividing by `e` has natural ceiling `ρ`. -/
 theorem ceil_sub_div_of_lt {e i : ℕ} (hi : i < e) (ρ : ℕ) :
     ⌈((e * ρ - i : ℕ) : K) / (e : K)⌉₊ = ρ := by
-  rw [ceil_div_eq_ceilDiv, ceilDiv_mul_sub_of_lt hi]
+  rw [ceil_natCast_div_eq_ceilDiv, ceilDiv_mul_sub_of_lt hi]
 
 variable (K) in
 /-- Hermite's truncated ceiling-division identity in a linearly ordered semifield `K`: for `0 < n`
 and `r : ℕ`, summing `⌈((r - i : ℕ) : K) / (n : K)⌉₊` over `0 ≤ i < n` recovers `r`. -/
 theorem sum_range_ceil_sub_div (r : ℕ) {n : ℕ} (hn : 0 < n) :
     ∑ i ∈ Finset.range n, ⌈((r - i : ℕ) : K) / (n : K)⌉₊ = r := by
-  simp [ceil_div_eq_ceilDiv, sum_range_sub_ceilDiv r hn]
+  simp [ceil_natCast_div_eq_ceilDiv, sum_range_sub_ceilDiv r hn]
 
 /-- Over a linearly ordered semifield `K` with `FloorSemiring K`, for `0 < b` and any `a : ℕ`,
 the ceiling `⌈(a : K) / (b : K)⌉₊` equals the floor `⌊((a + b - 1 : ℕ) : K) / (b : K)⌋₊`. -/

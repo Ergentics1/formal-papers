@@ -5,6 +5,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Height
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Subgroup
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Dimension
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Weyl
 import Mathlib.Algebra.Lie.BaseChange
@@ -28,7 +29,7 @@ subalgebras, inner automorphism group, and `IsLieSphericalDoubleFlag`; no `[IsAl
 
 Under `TauCeti.DynkinType`:
 - Chevalley basis and dimensions: `chevalleyVec`, `chevalleyBasis`, `chevalleyBasisK`,
-  `instModuleFiniteLieAlgebraBaseChange`, `finrank_lieAlgebra`, `finrank_lieAlgebra_baseChange`.
+  `instModuleFiniteLieAlgebraBaseChange`, `finrank_lieAlgebra_baseChange`.
 - Parabolic roots and subalgebras: `parabolicHeight`, `parabolicRootSet`, `leviPosRootSet`,
   `leviNegRootSet`, `parabolicLieSubalgebraRat`, `parabolicLieSubalgebra`, `borelLieSubalgebra`,
   `two_mul_ncard_posRoots`, `ncard_parabolicRootSet`, `finrank_parabolicLieSubalgebra`,
@@ -164,11 +165,6 @@ def chevalleyBasis : Module.Basis (Fin t.rank ⊕ Fin t.numRoots) ℚ (t.lieAlge
 /-- The `(.inr γ)`-th element of `chevalleyBasis` is the root vector `e_γ`. -/
 @[simp] theorem chevalleyBasis_inr (γ : Fin t.numRoots) :
     t.chevalleyBasis ht (.inr γ) = t.chevalleySystem ht γ := by simp [chevalleyBasis]
-
-/-- The `ℚ`-dimension of `t.lieAlgebra ht` equals `t.rank + t.numRoots`. -/
-theorem finrank_lieAlgebra : Module.finrank ℚ (t.lieAlgebra ht) = t.rank + t.numRoots := by
-  rw [Module.finrank_eq_card_basis (t.chevalleyBasis ht), Fintype.card_sum, Fintype.card_fin,
-    Fintype.card_fin]
 
 /-- Base-changed Chevalley basis of `K ⊗[ℚ] t.lieAlgebra ht`. -/
 def chevalleyBasisK (K : Type u) [Field K] [CharZero K] :

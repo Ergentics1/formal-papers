@@ -16,8 +16,9 @@ This module proves Weisz's atomic decomposition theorem for Vilenkin martingale 
 `H_p(G_m)` (`0 < p ≤ 1`) on bounded Vilenkin groups:
 - Sufficiency: every `\ell^p`-summable combination of `p`-atoms defines a martingale in
   `MemMartingaleHardy m hm p` with `\int (f^*)^p\,d\mu \le \sum_k \|\mu_k\|^p`.
-- Necessity: via the predictable majorant and stopped martingales along dyadic level sets, every
-  `f ∈ H_p(G_m)` admits a `p`-atomic decomposition `f_n = \sum_k \mu_k S_{M_n} a_k` with
+- Necessity: via the predictable majorant and stopped martingales along dyadic level sets, there
+  exists a uniform constant `C < ⊤` (depending only on `m` and `p`) such that every `f ∈ H_p(G_m)`
+  admits a `p`-atomic decomposition `f_n = \sum_k \mu_k S_{M_n} a_k` with
   `\sum_k \|\mu_k\|^p \le C \int (f^*)^p\,d\mu` (and mean-zero `p`-atoms when `f_0 = 0`).
 
 ## Main declarations
@@ -1006,20 +1007,27 @@ private lemma stopCylinders_measure_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
         gcongr; exact Set.iUnion_subset hy_mem_level
 
 /-- Necessity of Weisz's atomic decomposition for martingales vanishing at `0` on bounded
-Vilenkin groups (`0 < p`): every `f ∈ H_p(G_m)` with `f_0 = 0` admits a mean-zero `p`-atomic
-decomposition `f_n = \sum_k \mu_k S_{M_n} a_k` with `\sum_k \mu_k^p \le C \int (f^*)^p\,d\mu`. -/
+Vilenkin groups (`0 < p`): there exists a uniform constant `C < ⊤` (depending only on `m` and `p`)
+such that every `f ∈ H_p(G_m)` with `f_0 = 0` admits a mean-zero `p`-atomic decomposition
+`f_n = \sum_k \mu_k S_{M_n} a_k` with `\sum_k \mu_k^p \le C \int (f^*)^p\,d\mu`. -/
 theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
-    (hbdd : IsBounded m) {p : ℝ} (hp : 0 < p) {f : ℕ → Group m → ℂ}
-    (hf : MemMartingaleHardy m hm p f) (hf0 : ∀ x, f 0 x = 0) :
-    ∃ (a : ℕ → Group m → ℂ) (μ : ℕ → ℝ) (C : ℝ≥0∞),
-      C < ⊤ ∧ (∀ k, IsMeanZeroPAtom m hm p (a k)) ∧ (∀ k, 0 ≤ μ k) ∧
-        (∑' k, ‖(μ k : ℂ)‖ₑ ^ p ≤ C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm) ∧
-        (∑' k, ‖(μ k : ℂ)‖ₑ ^ p < ⊤) ∧
-        ∀ n x, ∑' k, (μ k : ℂ) * partialSum m hm (radix m n) (a k) x = f n x := by
+    (hbdd : IsBounded m) {p : ℝ} (hp : 0 < p) :
+    ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ {f : ℕ → Group m → ℂ},
+      MemMartingaleHardy m hm p f → (∀ x, f 0 x = 0) →
+        ∃ (a : ℕ → Group m → ℂ) (μ : ℕ → ℝ),
+          (∀ k, IsMeanZeroPAtom m hm p (a k)) ∧ (∀ k, 0 ≤ μ k) ∧
+            (∑' k, ‖(μ k : ℂ)‖ₑ ^ p ≤ C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm) ∧
+            (∑' k, ‖(μ k : ℂ)‖ₑ ^ p < ⊤) ∧
+            ∀ n x, ∑' k, (μ k : ℂ) * partialSum m hm (radix m n) (a k) x = f n x := by
   let ν := haarMeasure m hm
   have : ∀ k, NeZero (m k) := fun k ↦ ⟨(lt_of_lt_of_le (by norm_num) (hm k)).ne'⟩
-  rcases hf with ⟨_, hf_mart, hf_lint⟩
   obtain ⟨B, hB⟩ := (isBounded_iff m).1 hbdd
+  let C : ℝ≥0∞ :=
+    ENNReal.ofReal (3 ^ p) * (B : ℝ≥0∞) * ENNReal.ofReal ((1 - (2 : ℝ) ^ (-p))⁻¹)
+  have hC_lt : C < ⊤ := ENNReal.mul_lt_top
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.natCast_lt_top B)) ENNReal.ofReal_lt_top
+  refine ⟨C, hC_lt, fun {f} hf hf0 ↦ ?_⟩
+  rcases hf with ⟨_, hf_mart, hf_lint⟩
   have hdep_f : ∀ n, DependsOn (f n) (Finset.range n) := fun n ↦
     (stronglyMeasurable_cylinderFiltration_iff_dependsOn m n (f n)).1 (hf_mart.stronglyMeasurable n)
   let Idx := Σ j : ℤ, Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) //
@@ -1052,10 +1060,6 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
   have hmeas_shell : ∀ j : ℤ, Measurable (fun z : Group m ↦
       if (2 : ℝ≥0∞) ^ j < martingaleMaximal f z then ((2 : ℝ≥0∞) ^ j) ^ p else 0) := fun j ↦
     Measurable.ite (measurableSet_lt measurable_const hmeas_max) measurable_const measurable_const
-  let C : ℝ≥0∞ :=
-    ENNReal.ofReal (3 ^ p) * (B : ℝ≥0∞) * ENNReal.ofReal ((1 - (2 : ℝ) ^ (-p))⁻¹)
-  have hC_lt : C < ⊤ := ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.natCast_lt_top B)) ENNReal.ofReal_lt_top
   have h1_inner : ∀ j : ℤ,
       (∑' k : ℕ, ∑' w : {w : ∀ r : Finset.range k, ZMod (m r) // w ∈ stopCylinders m hm f j k},
         ENNReal.ofReal (3 ^ p) * ((2 : ℝ≥0∞) ^ j) ^ p * ν (cylinder m k (embedPrefix m k w.1))) =
@@ -1126,8 +1130,7 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
             stoppedMartingale m hm f idx.1 n y) x := fun idx ↦ by
       dsimp only [a, μ]; rw [Encodable.decode₂_encode]; exact hrecon_idx idx n x
     simp_rw [hterm]; exact tsum_stopCylinders_eq_f hm hdep_f hf0 n x
-  exact ⟨a, μ, C, hC_lt, ha_atom, hμ_nn, hbound, hbound.trans_lt (ENNReal.mul_lt_top hC_lt hf_lint),
-    htsum_eq⟩
+  exact ⟨a, μ, ha_atom, hμ_nn, hbound, hbound.trans_lt (ENNReal.mul_lt_top hC_lt hf_lint), htsum_eq⟩
 
 private lemma ennreal_tsum_nat_succ (u : ℕ → ℝ≥0∞) : ∑' k, u k = u 0 + ∑' k, u (k + 1) := by
   rw [ENNReal.tsum_eq_iSup_nat, ENNReal.tsum_eq_iSup_nat, ENNReal.add_iSup]
@@ -1141,16 +1144,25 @@ private lemma ennreal_tsum_nat_succ (u : ℕ → ℝ≥0∞) : ∑' k, u k = u 0
     exact le_iSup (fun n ↦ ∑ k ∈ Finset.range n, u k) (K + 1)
 
 /-- Necessity of Weisz's atomic decomposition for general martingales in `H_p(G_m)` on bounded
-Vilenkin groups (`0 < p ≤ 1`), with two-sided quasinorm bounds. -/
+Vilenkin groups (`0 < p ≤ 1`), with uniform two-sided quasinorm bounds: there exists `C < ⊤`
+(depending only on `m` and `p`) such that every `f ∈ H_p(G_m)` admits a `p`-atomic decomposition
+`f_n = \sum_k \mu_k S_{M_n} a_k` with
+`\int (f^*)^p\,d\mu \le \sum_k \|\mu_k\|^p \le C \int (f^*)^p\,d\mu`. -/
 theorem exists_atomicDecomp_of_memMartingaleHardy {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
-    (hbdd : IsBounded m) {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {f : ℕ → Group m → ℂ}
-    (hf : MemMartingaleHardy m hm p f) :
-    ∃ (a : ℕ → Group m → ℂ) (μ : ℕ → ℂ) (C : ℝ≥0∞),
-      C < ⊤ ∧ (∀ k, IsPAtom m hm p (a k)) ∧
-        (∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm ≤ ∑' k, ‖μ k‖ₑ ^ p) ∧
-        (∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm) ∧
-        (∑' k, ‖μ k‖ₑ ^ p < ⊤) ∧
-        ∀ n x, ∑' k, μ k * partialSum m hm (radix m n) (a k) x = f n x := by
+    (hbdd : IsBounded m) {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
+    ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ {f : ℕ → Group m → ℂ},
+      MemMartingaleHardy m hm p f →
+        ∃ (a : ℕ → Group m → ℂ) (μ : ℕ → ℂ),
+          (∀ k, IsPAtom m hm p (a k)) ∧
+            (∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm ≤ ∑' k, ‖μ k‖ₑ ^ p) ∧
+            (∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm) ∧
+            (∑' k, ‖μ k‖ₑ ^ p < ⊤) ∧
+            ∀ n x, ∑' k, μ k * partialSum m hm (radix m n) (a k) x = f n x := by
+  obtain ⟨C₁, hC₁_lt, hdecomp₁⟩ := exists_meanZeroAtomicDecomp_of_fzero hm hbdd hp
+  let C : ℝ≥0∞ := 1 + C₁ * (2 : ℝ≥0∞) ^ p
+  have hC_lt : C < ⊤ := ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top,
+    ENNReal.mul_lt_top hC₁_lt (ENNReal.rpow_lt_top_of_nonneg hp.le ENNReal.ofNat_ne_top)⟩
+  refine ⟨C, hC_lt, fun {f} hf ↦ ?_⟩
   rcases hf with ⟨_, hf_mart, hf_lint⟩
   have hdep0 : DependsOn (f 0) (Finset.range 0) :=
     (stronglyMeasurable_cylinderFiltration_iff_dependsOn m 0 (f 0)).1 (hf_mart.stronglyMeasurable 0)
@@ -1176,8 +1188,8 @@ theorem exists_atomicDecomp_of_memMartingaleHardy {m : ℕ → ℕ} (hm : ∀ k,
     ⟨hp, hf_mart.sub (martingale_const (cylinderFiltration m) (haarMeasure m hm) c₀),
       hg_lint.trans_lt (ENNReal.mul_lt_top
         (ENNReal.rpow_lt_top_of_nonneg hp.le ENNReal.ofNat_ne_top) hf_lint)⟩
-  obtain ⟨a', μ', C₁, hC₁_lt, ha', _, hbound', htsum_lt', hrecon'⟩ :=
-    exists_meanZeroAtomicDecomp_of_fzero hm hbdd hp hg_mem fun x ↦ sub_eq_zero.2 (hf0_const x)
+  obtain ⟨a', μ', ha', _, hbound', htsum_lt', hrecon'⟩ :=
+    hdecomp₁ hg_mem fun x ↦ sub_eq_zero.2 (hf0_const x)
   obtain ⟨a, ha0, has⟩ : ∃ a : ℕ → Group m → ℂ, a 0 = (fun _ ↦ 1) ∧ ∀ k, a (k + 1) = a' k :=
     ⟨fun k ↦ if k = 0 then (fun _ ↦ 1) else a' (k - 1), ite_eq_left rfl, fun k ↦ by simp⟩
   obtain ⟨μ, hμ0, hμs⟩ : ∃ μ : ℕ → ℂ, μ 0 = c₀ ∧ ∀ k, μ (k + 1) = (μ' k : ℂ) :=
@@ -1203,9 +1215,6 @@ theorem exists_atomicDecomp_of_memMartingaleHardy {m : ℕ → ℕ} (hm : ∀ k,
           rw [lintegral_const, measure_univ, mul_one]
       _ ≤ ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm := lintegral_mono fun x ↦
           ENNReal.rpow_le_rpow (hf0_const x ▸ le_iSup (fun n ↦ ‖f n x‖ₑ) 0) hp.le
-  obtain ⟨C, hC_eq⟩ : ∃ C : ℝ≥0∞, C = 1 + C₁ * (2 : ℝ≥0∞) ^ p := ⟨_, rfl⟩
-  have hC_lt : C < ⊤ := hC_eq ▸ ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top,
-    ENNReal.mul_lt_top hC₁_lt (ENNReal.rpow_lt_top_of_nonneg hp.le ENNReal.ofNat_ne_top)⟩
   have hup1 : ‖c₀‖ₑ ^ p + ∑' k, ‖(μ' k : ℂ)‖ₑ ^ p ≤
       ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm +
         C₁ * ∫⁻ x, martingaleMaximal g x ^ p ∂haarMeasure m hm :=
@@ -1218,7 +1227,7 @@ theorem exists_atomicDecomp_of_memMartingaleHardy {m : ℕ → ℕ} (hm : ∀ k,
   have hup3 : ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm +
         C₁ * ((2 : ℝ≥0∞) ^ p * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm) =
       C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm := by
-    rw [hC_eq, add_mul, one_mul, mul_assoc]
+    dsimp only [C]; rw [add_mul, one_mul, mul_assoc]
   have hupper : ∑' k, ‖μ k‖ₑ ^ p ≤ C * ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm := by
     rw [ennreal_tsum_nat_succ, hμ0]; simp_rw [hμs]; exact (hup1.trans hup2).trans_eq hup3
   have htsum_lt : ∑' k, ‖μ k‖ₑ ^ p < ⊤ := hupper.trans_lt (ENNReal.mul_lt_top hC_lt hf_lint)
@@ -1227,7 +1236,7 @@ theorem exists_atomicDecomp_of_memMartingaleHardy {m : ℕ → ℕ} (hm : ∀ k,
     funext fun x ↦ iSup_congr fun n ↦ congrArg ENorm.eNorm (hrecon n x).symm
   have hlower : ∫⁻ x, martingaleMaximal f x ^ p ∂haarMeasure m hm ≤ ∑' k, ‖μ k‖ₑ ^ p :=
     hmax_eq ▸ (memMartingaleHardy_of_atomic hm hp hp1 ha_atom htsum_lt).2
-  exact ⟨a, μ, C, hC_lt, ha_atom, hlower, hupper, htsum_lt, hrecon⟩
+  exact ⟨a, μ, ha_atom, hlower, hupper, htsum_lt, hrecon⟩
 
 /-- Characterization of `MemMartingaleHardy m hm p` (`0 < p ≤ 1`) on bounded Vilenkin groups via
 `p`-atomic decompositions. -/
@@ -1239,8 +1248,8 @@ theorem memMartingaleHardy_iff_atomic {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) 
         ∀ n x, ∑' k, μ k * partialSum m hm (radix m n) (a k) x = f n x := by
   constructor
   · intro hf
-    obtain ⟨a, μ, _, _, ha, _, _, htsum_lt, hrecon⟩ :=
-      exists_atomicDecomp_of_memMartingaleHardy hm hbdd hp hp1 hf
+    obtain ⟨_, _, hdecomp⟩ := exists_atomicDecomp_of_memMartingaleHardy hm hbdd hp hp1
+    obtain ⟨a, μ, ha, _, _, htsum_lt, hrecon⟩ := hdecomp hf
     exact ⟨μ, a, ha, htsum_lt, hrecon⟩
   · rintro ⟨μ, a, ha, hμ, hrecon⟩
     have hf_eq : (fun n x ↦ ∑' k, μ k * partialSum m hm (radix m n) (a k) x) = f :=

@@ -361,9 +361,9 @@ lemma domSet_composeDefinitionalInterp {L₁ : Language.{u₁, v₁}} {L₂ : La
     (composeDefinitionalInterp I₁₂ I₂₃).domSet M = Set.univ :=
   domSet_mkDefinitionalInterp _ _ M
 
-/-- Composite interpretation soundness along `id`: if `I₂₃` interprets `M₃` in `M₂` and `I₁₂`
-interprets `M₂` in `M₁` with full domains, then `composeDefinitionalInterp I₁₂ I₂₃` interprets
-`M₃` in `M₁` along `_root_.id`. -/
+/-- Composite interpretation soundness along `id`: if `I₁₂` interprets `(M, instM₁)` in
+`(M, instM₂)` and `I₂₃` interprets `(M, instM₂)` in `(M, instM₃)` with full domains, then
+`composeDefinitionalInterp I₁₂ I₂₃` interprets `(M, instM₁)` in `(M, instM₃)` along `_root_.id`. -/
 lemma composeDefinitionalInterp_interprets {L₁ : Language.{u₁, v₁}} {L₂ : Language.{u₂, v₂}}
     {L₃ : Language.{u₃, v₃}} {M : Type w}
     [instM₁ : L₁.Structure M] {instM₂ : L₂.Structure M} {instM₃ : L₃.Structure M}
@@ -532,12 +532,18 @@ variable {L₁ : Language.{u₁, v₁}} {L₂ : Language.{u₂, v₂}}
 variable {T₁ : L₁.Theory} {T₂ : L₂.Theory}
 
 /-- Under `AreDefinitionallyEquivalent T₁ T₂`, every function symbol `f : L₁.Functions n` admits
-an `L₂`-formula defining it with existence and uniqueness in `T₂`. -/
+a common definitional extension `(L'', ι₁, ι₂, T'')` of `T₁` and `T₂` and an `L₂`-formula `φ`
+explicitly defining `f` in `T''` with existence and uniqueness in `T₂`. -/
 theorem AreDefinitionallyEquivalent.exists_fun_def (h : AreDefinitionallyEquivalent T₁ T₂)
     {n : ℕ} (f : L₁.Functions n) :
-    ∃ φ : L₂.Formula (Fin n ⊕ Fin 1), T₂ ⊨ᵇ existsUniqueSentence φ := by
-  obtain ⟨_, _, _, _, h₁, h₂⟩ := h
-  exact ⟨chosenFunDef h₁ h₂ f, (chosenFunDef_spec h₁ h₂ f).2⟩
+    ∃ (L'' : Language.{max u₁ u₂, max v₁ v₂}) (ι₁ : L₁ →ᴸ L'') (ι₂ : L₂ →ᴸ L'')
+      (T'' : L''.Theory) (φ : L₂.Formula (Fin n ⊕ Fin 1)),
+      IsDefinitionalExtension ι₁ T₁ T'' ∧
+      IsDefinitionalExtension ι₂ T₂ T'' ∧
+      (T'' ⊨ᵇ (funGraphFormula (ι₁.onFunction f)).iff (ι₂.onFormula φ)) ∧
+      (T₂ ⊨ᵇ existsUniqueSentence φ) := by
+  obtain ⟨L'', ι₁, ι₂, T'', h₁, h₂⟩ := h
+  exact ⟨L'', ι₁, ι₂, T'', chosenFunDef h₁ h₂ f, h₁, h₂, chosenFunDef_spec h₁ h₂ f⟩
 
 /-- Under `AreDefinitionallyEquivalent T₁ T₂`, every model `M ⊨ T₂` (`[Nonempty M]`) expands
 to an `L₁`-structure modeling `T₁` via an induced syntactic interpretation `L₂ → L₁`

@@ -13,41 +13,35 @@ import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
 import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
 
 /-!
-# Constant-Coefficient Half-Space Dirichlet Parabolic Solver and Small-Time Interpolation
+# Half-Space Shear Diagonalization, Degree-2 Seeley Extension, and Odd Reflection
 
-Constructs a uniform-norm global `ParabolicC2HolderSpace` solution to the constant-coefficient
-homogeneous initial-Dirichlet parabolic problem on the closed half-space
-`{y | 0 ≤ y_{n-1}} × [0, τ]` (`0 < τ ≤ 1`, any `n ≥ 1`), together with small-time lower-order
-parabolic Hölder interpolation bounds for zero-initial solutions and concrete witnesses in Lean with
-standard axioms:
+Provides the geometric and extension primitives used to reduce constant-coefficient half-space
+parabolic boundary problems on `{y | 0 ≤ y_{n-1}}` to global Cauchy problems on `ℝⁿ`:
 
-1. **Constant-coefficient half-space Dirichlet solver** (`exists_halfSpace_dirichlet_const`):
-   given any symmetric `(λ, Λ)`-uniformly parabolic matrix `A` and any
-   `f ∈ C_b^{α,α/2}(ℝⁿ × [0, τ])` vanishing on `{y_{n-1} = 0} × {0}`, shear-diagonalizes `A` to a
-   block-diagonal symmetric matrix `B`, clamps and shifts `f` to `[-1, 0]`, builds the
-   boundary-collar correction `W` via `exists_halfSpace_correction`, extends `W` across
-   `{y_{n-1} = 0}` to `ℝⁿ × [-1, 0]` via the degree-2 Vandermonde Seeley reflection
-   (`seeleyCoeffs 2`, `seeleySpaceCLM`), shifts to `[0, 1]`, odd-reflects the boundary-vanishing
-   remainder across `{y_{n-1} = 0}`, solves the global Cauchy problem via `euclideanCauchyDataCLE`,
-   verifies oddness by uniqueness (`eq_of_euclideanParabolicOperatorL_eq`), restricts to `[0, τ]`,
-   and pulls back by the inverse shear. The resulting norm constant `C_hs > 0` depends only on
-   `(n, α, λ, Λ)`.
-2. **Small-time zero-initial interpolation**
-   (`norm_valueHolderL_add_spatialFDerivHolderL_le_rpow_of_zero_init`):
-   for `w ∈ ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ` (`0 < τ ≤ 1`, `α ≤ 1`) with
-   `w(·, 0) = 0`, proves `‖valueL w‖ ≤ τ * ‖w‖` and
-   `‖valueHolderL hα w‖ + ‖spatialFDerivHolderL hα w‖ ≤ 24 * τ ^ ((1 - α) / 2) * ‖w‖`.
-3. **Witnesses (under standard Lean axioms)** (`exists_halfSpace_dirichlet_oneDim_heat_witness`,
-   `exists_halfSpace_dirichlet_twoDim_diag_witness`): concrete non-trivial (`0 < ‖w‖`) half-line
-   (`n = 1`, `A = 1`, `τ = 1`) and two-dimensional diagonal (`n = 2`, `A = diag(1, 2)`, `τ = 1/2`)
-   Dirichlet solutions and small-time interpolation bounds.
+1. **Shear block-diagonalization and reflection helpers** (`hsShearEquiv`,
+   `exists_hsShear_block_diag`, `hsReflLast`): given a symmetric `(λ, Λ)`-uniformly parabolic
+   matrix `A`, builds a boundary-preserving linear shear `hsShearEquiv` that block-diagonalizes
+   `A` with respect to the last coordinate while controlling ellipticity constants
+   `(λ / K_S², Λ * K_S²)`, together with the isometric reflection `hsReflLast` across
+   `{y_{n-1} = 0}`.
+2. **Slab Hölder constructors and degree-2 Seeley extension** (`mkSlabHolderOn`, `seeley2Factor`,
+   `seeley2_correction_to_slab`): builds `HolderSpace` elements on parabolic slabs from sup and
+   Hölder bounds, and extends a half-space boundary correction `(W, DW, D2W, dtW)` on
+   `{y | 0 ≤ y_{n-1}} × [-1, 0]` across `{y_{n-1} = 0}` to a global `ParabolicC2HolderSpace`
+   element on `ℝⁿ × [-1, 0]` via the degree-2 Vandermonde Seeley reflection with uniform norm
+   inflation `seeley2Factor α`.
+3. **Odd reflection on unit slabs** (`exists_oddReflect_holderSpace_unit`): reflects a scalar
+   `HolderSpace` function on `ℝⁿ × [0, 1]` vanishing on `{y_{n-1} = 0} × [0, 1]` oddly across
+   `{y_{n-1} = 0}`, with norm at most `3 * ‖h‖`.
 
 ## Main declarations
 
-* `TauCeti.PDE.exists_halfSpace_dirichlet_const`
-* `TauCeti.PDE.norm_valueHolderL_add_spatialFDerivHolderL_le_rpow_of_zero_init`
-* `TauCeti.PDE.exists_halfSpace_dirichlet_oneDim_heat_witness`
-* `TauCeti.PDE.exists_halfSpace_dirichlet_twoDim_diag_witness`
+* `TauCeti.PDE.hsShearEquiv`
+* `TauCeti.PDE.exists_hsShear_block_diag`
+* `TauCeti.PDE.hsReflLast`
+* `TauCeti.PDE.mkSlabHolderOn`
+* `TauCeti.PDE.seeley2_correction_to_slab`
+* `TauCeti.PDE.exists_oddReflect_holderSpace_unit`
 -/
 
 public section

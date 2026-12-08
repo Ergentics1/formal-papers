@@ -352,7 +352,7 @@ theorem mutualInfoRV_add_multivariateGaussian
     rw [← Measure.snd_compProd, ← hjoint, Measure.snd,
       AEMeasurable.map_map_of_aemeasurable measurable_snd.aemeasurable hpair_meas]
     exact (hasLaw_add_of_indepFun_multivariateGaussian hSX hSN.posSemidef hX hN hXN).map_eq
-  rw [mutualInfoRV_def, hjoint, ← channelMutualInfo_def,
+  rw [mutualInfoRV_def, hjoint, ← PaperLib.InformationTheory.channelMutualInfo_def,
     channelMutualInfo_eq_lintegral_klDiv, hcomp_eq]
   simp only [addGaussianKernel_apply]
   exact (lintegral_klDiv_addGaussian_eq mX mN hSX hSN).1

@@ -27,8 +27,9 @@ explicit Crank--Nicolson, fourth-order Hermite--Obreshkov, and coalescent-node s
   `NumericalAnalysis.jetFunctional_comp_X_add_C`,
   `NumericalAnalysis.jetFunctional_comp_X_add_C_eq_zero_of_forall`,
   `NumericalAnalysis.realJetFunctional_eval_eq_jetFunctional`.
-* `Matrix.jetVandermonde`, `Matrix.confluentVandermonde`,
-  `Matrix.det_confluentVandermonde_ne_zero`, `Matrix.isUnit_confluentVandermonde`,
+* `Matrix.jetVandermonde`, `PaperLib.NumericalAnalysis.confluentVandermonde`,
+  `PaperLib.NumericalAnalysis.det_confluentVandermonde_ne_zero`,
+  `PaperLib.NumericalAnalysis.isUnit_confluentVandermonde`,
   `Polynomial.hermiteJetInterp`, `Polynomial.existsUnique_hermiteJetInterp`.
 * `Matrix.mem_ker_jetVandermonde_iff`, `Matrix.surjective_mulVecLin_jetVandermonde`,
   `Matrix.finrank_ker_jetVandermonde`.
@@ -38,7 +39,7 @@ explicit Crank--Nicolson, fourth-order Hermite--Obreshkov, and coalescent-node s
   `NumericalAnalysis.det_of_futureZero_basis_ne_zero`,
   `NumericalAnalysis.isUnit_of_futureZero_basis`.
 * `NumericalAnalysis.crankNicolsonWeights`, `NumericalAnalysis.hermiteObreshkovWeights`,
-  `Matrix.det_confluentVandermonde_eq_zero_of_not_injective`,
+  `PaperLib.NumericalAnalysis.det_confluentVandermonde_eq_zero_of_not_injective`,
   `NumericalAnalysis.not_injective_futureZeroProjLin_coalescent`.
 -/
 
@@ -386,29 +387,6 @@ theorem jetVandermonde_apply {n : ℕ} (M S : ℕ) (x : Fin n → K) (ℓ : Fin 
     jetVandermonde M S x ℓ p =
       (Polynomial.iterDeriv p.2.val (Polynomial.X ^ ℓ.val)).eval (x p.1) := rfl
 
-/-- Square `(n * S) × (n * S)` confluent Vandermonde matrix obtained by reindexing the columns of
-`Matrix.jetVandermonde (n * S) S x` along `finProdFinEquiv.symm`. -/
-noncomputable def confluentVandermonde {n : ℕ} (S : ℕ) (x : Fin n → K) :
-    Matrix (Fin (n * S)) (Fin (n * S)) K :=
-  (jetVandermonde (n * S) S x).submatrix id finProdFinEquiv.symm
-
-/-- Definitional unfolding of `Matrix.confluentVandermonde`. -/
-theorem confluentVandermonde_def {n : ℕ} (S : ℕ) (x : Fin n → K) :
-    confluentVandermonde S x = (jetVandermonde (n * S) S x).submatrix id finProdFinEquiv.symm :=
-  rfl
-
-@[simp, grind =]
-theorem confluentVandermonde_apply {n : ℕ} (S : ℕ) (x : Fin n → K) (ℓ q : Fin (n * S)) :
-    confluentVandermonde S x ℓ q = jetVandermonde (n * S) S x ℓ (finProdFinEquiv.symm q) := rfl
-
-/-- Entry of `Matrix.confluentVandermonde` at column `finProdFinEquiv p`. -/
-@[grind =]
-theorem confluentVandermonde_finProdFinEquiv {n : ℕ} (S : ℕ) (x : Fin n → K)
-    (ℓ : Fin (n * S)) (p : Fin n × Fin S) :
-    confluentVandermonde S x ℓ (finProdFinEquiv p) =
-      (Polynomial.iterDeriv p.2.val (Polynomial.X ^ ℓ.val)).eval (x p.1) := by
-  simp [confluentVandermonde_apply]
-
 end Semiring
 
 section CommRing
@@ -473,8 +451,49 @@ theorem mem_ker_jetVandermonde_iff {n M S : ℕ} {x : Fin n → K} {a : Fin n ×
     · exact Or.inl hc
     · exact Or.inr (lt_of_le_of_lt (Polynomial.natDegree_X_pow_le ℓ.val) ℓ.isLt)
 
+end CommRing
+
+end Matrix
+
+namespace PaperLib.NumericalAnalysis
+
+section Semiring
+
+variable {K : Type*} [Semiring K]
+
+/-- Square `(n * S) × (n * S)` confluent Vandermonde matrix obtained by reindexing the columns of
+`Matrix.jetVandermonde (n * S) S x` along `finProdFinEquiv.symm`. -/
+noncomputable def confluentVandermonde {n : ℕ} (S : ℕ) (x : Fin n → K) :
+    Matrix (Fin (n * S)) (Fin (n * S)) K :=
+  (Matrix.jetVandermonde (n * S) S x).submatrix id finProdFinEquiv.symm
+
+/-- Definitional unfolding of `PaperLib.NumericalAnalysis.confluentVandermonde`. -/
+theorem confluentVandermonde_def {n : ℕ} (S : ℕ) (x : Fin n → K) :
+    confluentVandermonde S x =
+      (Matrix.jetVandermonde (n * S) S x).submatrix id finProdFinEquiv.symm :=
+  rfl
+
+@[simp, grind =]
+theorem confluentVandermonde_apply {n : ℕ} (S : ℕ) (x : Fin n → K) (ℓ q : Fin (n * S)) :
+    confluentVandermonde S x ℓ q =
+      Matrix.jetVandermonde (n * S) S x ℓ (finProdFinEquiv.symm q) := rfl
+
+/-- Entry of `PaperLib.NumericalAnalysis.confluentVandermonde` at column `finProdFinEquiv p`. -/
+@[grind =]
+theorem confluentVandermonde_finProdFinEquiv {n : ℕ} (S : ℕ) (x : Fin n → K)
+    (ℓ : Fin (n * S)) (p : Fin n × Fin S) :
+    confluentVandermonde S x ℓ (finProdFinEquiv p) =
+      (Polynomial.iterDeriv p.2.val (Polynomial.X ^ ℓ.val)).eval (x p.1) := by
+  simp [confluentVandermonde_apply]
+
+end Semiring
+
+section CommRing
+
+variable {K : Type*} [CommRing K]
+
 /-- **Coalescent-node singularity**: over any commutative ring `K`, if `0 < S` and `x : Fin n → K`
-is not injective, then `(Matrix.confluentVandermonde S x).det = 0`. -/
+is not injective, then `(PaperLib.NumericalAnalysis.confluentVandermonde S x).det = 0`. -/
 theorem det_confluentVandermonde_eq_zero_of_not_injective {n S : ℕ} (hS : 0 < S)
     {x : Fin n → K} (hx : ¬ Function.Injective x) :
     (confluentVandermonde S x).det = 0 := by
@@ -483,7 +502,7 @@ theorem det_confluentVandermonde_eq_zero_of_not_injective {n S : ℕ} (hS : 0 < 
   let q₁ : Fin (n * S) := finProdFinEquiv (r₁, ⟨0, hS⟩)
   let q₂ : Fin (n * S) := finProdFinEquiv (r₂, ⟨0, hS⟩)
   have hqne : q₁ ≠ q₂ := fun hq ↦ hrne (Prod.mk.inj (finProdFinEquiv.injective hq)).1
-  exact det_zero_of_column_eq hqne fun ℓ ↦ by simp [q₁, q₂, hxeq]
+  exact Matrix.det_zero_of_column_eq hqne fun ℓ ↦ by simp [q₁, q₂, hxeq]
 
 end CommRing
 
@@ -493,20 +512,22 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- **Confluent Vandermonde determinant nonvanishing**: over a field `K` of characteristic zero, if
 the nodes `x : Fin n → K` are pairwise distinct, then
-`(Matrix.confluentVandermonde S x).det ≠ 0`. -/
+`(PaperLib.NumericalAnalysis.confluentVandermonde S x).det ≠ 0`. -/
 theorem det_confluentVandermonde_ne_zero {n S : ℕ} {x : Fin n → K}
     (hx : Function.Injective x) : (confluentVandermonde S x).det ≠ 0 := by
-  rw [← nonsingular_iff_det_ne_zero, ← linearIndependent_row_iff, ← vecMul_injective_iff]
+  rw [← Matrix.nonsingular_iff_det_ne_zero, ← Matrix.linearIndependent_row_iff,
+    ← Matrix.vecMul_injective_iff]
   intro c₁ c₂ hc
   dsimp only at hc
-  have hdiff : (c₁ - c₂) ᵥ* confluentVandermonde S x = 0 := by rw [sub_vecMul, hc, sub_self]
+  have hdiff : (c₁ - c₂) ᵥ* confluentVandermonde S x = 0 := by
+    rw [Matrix.sub_vecMul, hc, sub_self]
   let P : K[X] := ∑ ℓ : Fin (n * S), Polynomial.C ((c₁ - c₂) ℓ) * Polynomial.X ^ ℓ.val
-  have hPdeg : P = 0 ∨ P.natDegree < n * S := sum_fin_C_mul_X_pow_deg (c₁ - c₂)
+  have hPdeg : P = 0 ∨ P.natDegree < n * S := Matrix.sum_fin_C_mul_X_pow_deg (c₁ - c₂)
   have hPjet : ∀ r : Fin n, ∀ d < S, (Polynomial.iterDeriv d P).eval (x r) = 0 := by
     intro r d hd
     let q : Fin (n * S) := finProdFinEquiv (r, ⟨d, hd⟩)
     have hq : ((c₁ - c₂) ᵥ* confluentVandermonde S x) q = 0 := congrFun hdiff q
-    rw [vecMul, dotProduct] at hq
+    rw [Matrix.vecMul, dotProduct] at hq
     simp only [q, confluentVandermonde_finProdFinEquiv] at hq
     rw [← hq, Polynomial.iterDeriv_sum, Polynomial.eval_finsetSum]
     exact Finset.sum_congr rfl fun ℓ _ ↦ by
@@ -514,14 +535,25 @@ theorem det_confluentVandermonde_ne_zero {n S : ℕ} {x : Fin n → K}
   have hP0 : P = 0 := Polynomial.eq_zero_of_forall_eval_iterDeriv_eq_zero hx hPdeg hPjet
   ext ℓ
   have hcoeff : P.coeff ℓ.val = 0 := by simp [hP0]
-  rw [coeff_sum_fin_C_mul_X_pow] at hcoeff
+  rw [Matrix.coeff_sum_fin_C_mul_X_pow] at hcoeff
   exact sub_eq_zero.mp hcoeff
 
 /-- **Confluent Vandermonde invertibility**: over a field `K` of characteristic zero, if
-`x : Fin n → K` is injective, then `Matrix.confluentVandermonde S x` is an invertible unit. -/
+`x : Fin n → K` is injective, then `PaperLib.NumericalAnalysis.confluentVandermonde S x` is an
+invertible unit. -/
 theorem isUnit_confluentVandermonde {n S : ℕ} {x : Fin n → K} (hx : Function.Injective x) :
     IsUnit (confluentVandermonde S x) :=
-  (isUnit_iff_isUnit_det _).mpr ((det_confluentVandermonde_ne_zero hx).isUnit)
+  (Matrix.isUnit_iff_isUnit_det _).mpr ((det_confluentVandermonde_ne_zero hx).isUnit)
+
+end CharZeroField
+
+end PaperLib.NumericalAnalysis
+
+namespace Matrix
+
+section CharZeroField
+
+variable {K : Type*} [Field K] [CharZero K]
 
 /-- **Full row rank of row-truncated jet Vandermonde matrices**: when `x : Fin n → K` is injective
 and `M ≤ n * S`, the linear map `Matrix.mulVecLin (Matrix.jetVandermonde M S x)` is surjective. -/
@@ -530,8 +562,9 @@ theorem surjective_mulVecLin_jetVandermonde {n M S : ℕ} {x : Fin n → K}
     Function.Surjective (Matrix.mulVecLin (jetVandermonde M S x)) := by
   intro v
   let vExt : Fin (n * S) → K := fun i ↦ if hi : i.val < M then v ⟨i.val, hi⟩ else 0
-  let W := confluentVandermonde S x
-  have hW : IsUnit W.det := (det_confluentVandermonde_ne_zero hx).isUnit
+  let W := PaperLib.NumericalAnalysis.confluentVandermonde S x
+  have hW : IsUnit W.det :=
+    (PaperLib.NumericalAnalysis.det_confluentVandermonde_ne_zero hx).isUnit
   let u : Fin (n * S) → K := W⁻¹ *ᵥ vExt
   have hWu : W *ᵥ u = vExt := by
     dsimp only [u]; rw [mulVec_mulVec, mul_nonsing_inv W hW, one_mulVec]
@@ -569,16 +602,18 @@ section Field
 variable {K : Type*} [Field K]
 
 /-- Canonical Hermite jet interpolating polynomial of degree strictly below `n * S` (or `0`)
-matching `y : Fin n × Fin S → K` at `x : Fin n → K`, defined via `(confluentVandermonde S x)ᵀ⁻¹`. -/
+matching `y : Fin n × Fin S → K` at `x : Fin n → K`, defined via
+`(PaperLib.NumericalAnalysis.confluentVandermonde S x)ᵀ⁻¹`. -/
 noncomputable def hermiteJetInterp {n S : ℕ} (x : Fin n → K) (y : Fin n × Fin S → K) : K[X] :=
   let c : Fin (n * S) → K :=
-    ((Matrix.confluentVandermonde S x)ᵀ)⁻¹ *ᵥ (fun q ↦ y (finProdFinEquiv.symm q))
+    ((PaperLib.NumericalAnalysis.confluentVandermonde S x)ᵀ)⁻¹ *ᵥ
+      (fun q ↦ y (finProdFinEquiv.symm q))
   ∑ ℓ : Fin (n * S), C (c ℓ) * X ^ ℓ.val
 
 /-- Definitional unfolding of `Polynomial.hermiteJetInterp`. -/
 theorem hermiteJetInterp_def {n S : ℕ} (x : Fin n → K) (y : Fin n × Fin S → K) :
     hermiteJetInterp x y = ∑ ℓ : Fin (n * S),
-      C ((((Matrix.confluentVandermonde S x)ᵀ)⁻¹ *ᵥ
+      C ((((PaperLib.NumericalAnalysis.confluentVandermonde S x)ᵀ)⁻¹ *ᵥ
         (fun q ↦ y (finProdFinEquiv.symm q))) ℓ) * X ^ ℓ.val := rfl
 
 /-- Degree bound for `Polynomial.hermiteJetInterp`: either `0` or of `natDegree < n * S`. -/
@@ -608,9 +643,10 @@ recovers `y (r, d)` when `x` is injective. -/
 theorem eval_iterDeriv_hermiteJetInterp {n S : ℕ} {x : Fin n → K} (hx : Function.Injective x)
     (y : Fin n × Fin S → K) (r : Fin n) (d : Fin S) :
     (iterDeriv d.val (hermiteJetInterp x y)).eval (x r) = y (r, d) := by
-  let W := Matrix.confluentVandermonde S x
+  let W := PaperLib.NumericalAnalysis.confluentVandermonde S x
   have hWT : IsUnit Wᵀ.det := by
-    rw [Matrix.det_transpose]; exact (Matrix.det_confluentVandermonde_ne_zero hx).isUnit
+    rw [Matrix.det_transpose]
+    exact (PaperLib.NumericalAnalysis.det_confluentVandermonde_ne_zero hx).isUnit
   let yVec : Fin (n * S) → K := fun q ↦ y (finProdFinEquiv.symm q)
   let c : Fin (n * S) → K := Wᵀ⁻¹ *ᵥ yVec
   have hWc : Wᵀ *ᵥ c = yVec := by
@@ -621,7 +657,7 @@ theorem eval_iterDeriv_hermiteJetInterp {n S : ℕ} {x : Fin n → K} (hx : Func
   refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
   dsimp only [W, c, yVec]
   rw [iterDeriv_C_mul, eval_mul, eval_C, Matrix.transpose_apply,
-    Matrix.confluentVandermonde_finProdFinEquiv, mul_comm]
+    PaperLib.NumericalAnalysis.confluentVandermonde_finProdFinEquiv, mul_comm]
 
 /-- **Unique Hermite jet polynomial interpolation**: over a field `K` of characteristic zero, for
 `n` pairwise distinct nodes `x : Fin n → K`, jet order `S : ℕ`, and any prescribed jet table

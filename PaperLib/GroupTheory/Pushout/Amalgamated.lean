@@ -2,6 +2,7 @@ module
 
 public import PaperLib.GroupTheory.Pushout.Basic
 public import TauCeti.GroupTheory.PushoutI.DehnTwist
+public import TauCeti.GroupTheory.PushoutI.Map
 
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
@@ -20,9 +21,9 @@ cyclic groups (specializing to the Klein bottle group $\mathbb{Z} *_{2\mathbb{Z}
 - `Monoid.PushoutI.sup_iSup_range_of_base_eq_top`, `Monoid.PushoutI.iSup_range_of_eq_top`,
   `Monoid.PushoutI.sup_range_of_eq_top`: subgroup-join generation of indexed amalgamated pushouts of
   groups
-- `Monoid.PushoutI.map`, `Monoid.PushoutI.map_id`, `Monoid.PushoutI.map_comp`,
-  `Monoid.PushoutI.congr`, `Monoid.PushoutI.congr_symm`, `Monoid.PushoutI.congr_refl`: functorial
-  span homomorphisms and isomorphism congruence on `Monoid.PushoutI` at `Monoid` generality
+- `Monoid.PushoutI.congr`, `Monoid.PushoutI.congr_symm`, `Monoid.PushoutI.congr_refl`: isomorphism
+  congruence on `Monoid.PushoutI` at `Monoid` generality (building on `TauCeti`'s
+  `Monoid.PushoutI.map`)
 - `Group.isPushoutSquare_pushoutI`, `Group.amalgamationRel`, `Group.amalgamationRel_le_ker_iff`,
   `Group.isPushoutSquare_quotient_amalgamationRel`: realization of `Group.IsPushoutSquare` via
   `Bool`-indexed `Monoid.PushoutI` and via normal-closure quotients of `Monoid.Coprod`
@@ -103,72 +104,9 @@ end BoolGeneration
 
 section Functoriality
 
-variable {ι H H' H'' : Type*} {M M' M'' : ι → Type*}
-  [Monoid H] [Monoid H'] [Monoid H'']
-  [∀ i, Monoid (M i)] [∀ i, Monoid (M' i)] [∀ i, Monoid (M'' i)]
-
-/-- Induced monoid homomorphism `PushoutI φ →* PushoutI φ'` associated to a morphism of indexed
-monoid spans $(\alpha_0 : H \to^* H',\, (\alpha_i : M_i \to^* M'_i)_{i \in \iota})$ satisfying
-$\alpha_i \circ \varphi_i = \varphi'_i \circ \alpha_0$ for all $i \in \iota$. -/
-def map {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
-    (α₀ : H →* H') (α : ∀ i, M i →* M' i)
-    (hcomm : ∀ i, (α i).comp (φ i) = (φ' i).comp α₀) :
-    PushoutI φ →* PushoutI φ' :=
-  lift (fun i ↦ (of (φ := φ') i).comp (α i)) ((base φ').comp α₀) fun i ↦ by
-    rw [MonoidHom.comp_assoc, hcomm i, ← MonoidHom.comp_assoc, of_comp_eq_base]
-
-/-- Definitional unfolding of `Monoid.PushoutI.map` via `Monoid.PushoutI.lift`. -/
-lemma map_def {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
-    (α₀ : H →* H') (α : ∀ i, M i →* M' i)
-    (hcomm : ∀ i, (α i).comp (φ i) = (φ' i).comp α₀) :
-    map α₀ α hcomm =
-      lift (fun i ↦ (of (φ := φ') i).comp (α i)) ((base φ').comp α₀) (fun i ↦ by
-        rw [MonoidHom.comp_assoc, hcomm i, ← MonoidHom.comp_assoc, of_comp_eq_base]) :=
-  rfl
-
-/-- Evaluation of `Monoid.PushoutI.map` on a canonical factor element `of i x`. -/
-@[simp, grind =]
-theorem map_of {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
-    (α₀ : H →* H') (α : ∀ i, M i →* M' i)
-    (hcomm : ∀ i, (α i).comp (φ i) = (φ' i).comp α₀) (i : ι) (x : M i) :
-    map α₀ α hcomm (of i x) = of i (α i x) :=
-  lift_of _ _ _ x
-
-/-- Evaluation of `Monoid.PushoutI.map` on a canonical base element `base φ h`. -/
-@[simp, grind =]
-theorem map_base {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
-    (α₀ : H →* H') (α : ∀ i, M i →* M' i)
-    (hcomm : ∀ i, (α i).comp (φ i) = (φ' i).comp α₀) (h : H) :
-    map α₀ α hcomm (base φ h) = base φ' (α₀ h) :=
-  lift_base _ _ _ h
-
-/-- Identity functoriality law for `Monoid.PushoutI.map`: mapping along identity homomorphisms on
-the base and factors yields the identity homomorphism on `PushoutI φ`. -/
-@[simp]
-theorem map_id (φ : ∀ i : ι, H →* M i)
-    (hcomm : ∀ i, (MonoidHom.id (M i)).comp (φ i) = (φ i).comp (MonoidHom.id H) :=
-      fun i ↦ (MonoidHom.id_comp (φ i)).trans (MonoidHom.comp_id (φ i)).symm) :
-    map (MonoidHom.id H) (fun i ↦ MonoidHom.id (M i)) hcomm = MonoidHom.id (PushoutI φ) := by
-  refine hom_ext (fun i ↦ ?_) ?_
-  · ext x; simp only [MonoidHom.comp_apply, map_of, MonoidHom.id_apply]
-  · ext h; simp only [MonoidHom.comp_apply, map_base, MonoidHom.id_apply]
-
-/-- Composition functoriality law for `Monoid.PushoutI.map` along composable morphisms of indexed
-monoid spans. -/
-theorem map_comp {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
-    {φ'' : ∀ i : ι, H'' →* M'' i}
-    (β₀ : H' →* H'') (β : ∀ i, M' i →* M'' i)
-    (hβ : ∀ i, (β i).comp (φ' i) = (φ'' i).comp β₀)
-    (α₀ : H →* H') (α : ∀ i, M i →* M' i)
-    (hα : ∀ i, (α i).comp (φ i) = (φ' i).comp α₀)
-    (hβα : ∀ i, ((β i).comp (α i)).comp (φ i) = (φ'' i).comp (β₀.comp α₀) :=
-      fun i ↦ by rw [MonoidHom.comp_assoc, hα i, ← MonoidHom.comp_assoc, hβ i,
-        MonoidHom.comp_assoc]) :
-    (map β₀ β hβ).comp (map α₀ α hα) =
-      map (β₀.comp α₀) (fun i ↦ (β i).comp (α i)) hβα := by
-  refine hom_ext (fun i ↦ ?_) ?_
-  · ext x; simp only [MonoidHom.comp_apply, map_of]
-  · ext h; simp only [MonoidHom.comp_apply, map_base]
+variable {ι H H' : Type*} {M M' : ι → Type*}
+  [Monoid H] [Monoid H']
+  [∀ i, Monoid (M i)] [∀ i, Monoid (M' i)]
 
 /-- Multiplicative isomorphism `PushoutI φ ≃* PushoutI φ'` induced by compatible multiplicative
 isomorphisms $e_0 : H \simeq^* H'$ and $(e_i : M_i \simeq^* M'_i)_{i \in \iota}$ between indexed
@@ -178,8 +116,8 @@ def congr {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
     (hcomm : ∀ i, (e i : M i →* M' i).comp (φ i) = (φ' i).comp (e₀ : H →* H')) :
     PushoutI φ ≃* PushoutI φ' :=
   MonoidHom.toMulEquiv
-    (map (e₀ : H →* H') (fun i ↦ (e i : M i →* M' i)) hcomm)
-    (map (e₀.symm : H' →* H) (fun i ↦ ((e i).symm : M' i →* M i)) fun i ↦ by
+    (map (fun i ↦ (e i : M i →* M' i)) (e₀ : H →* H') hcomm)
+    (map (fun i ↦ ((e i).symm : M' i →* M i)) (e₀.symm : H' →* H) fun i ↦ by
       ext y; apply (e i).injective
       have hy : e i (φ i (e₀.symm y)) = φ' i (e₀ (e₀.symm y)) :=
         DFunLike.congr_fun (hcomm i) (e₀.symm y)
@@ -187,12 +125,12 @@ def congr {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
       rw [(e i).apply_symm_apply, hy, e₀.apply_symm_apply])
     (by
       refine hom_ext (fun i ↦ ?_) ?_
-      · ext x; change of i ((e i).symm (e i x)) = of i x; rw [(e i).symm_apply_apply]
-      · ext h; change base φ (e₀.symm (e₀ h)) = base φ h; rw [e₀.symm_apply_apply])
+      · ext x; simp [(e i).symm_apply_apply]
+      · ext h; simp [e₀.symm_apply_apply])
     (by
       refine hom_ext (fun i ↦ ?_) ?_
-      · ext y; change of i (e i ((e i).symm y)) = of i y; rw [(e i).apply_symm_apply]
-      · ext h'; change base φ' (e₀ (e₀.symm h')) = base φ' h'; rw [e₀.apply_symm_apply])
+      · ext y; simp [(e i).apply_symm_apply]
+      · ext h'; simp [e₀.apply_symm_apply])
 
 /-- Definitional unfolding of the underlying monoid homomorphism of `Monoid.PushoutI.congr` via
 `Monoid.PushoutI.map`. -/
@@ -200,7 +138,7 @@ lemma congr_def {φ : ∀ i : ι, H →* M i} {φ' : ∀ i : ι, H' →* M' i}
     (e₀ : H ≃* H') (e : ∀ i, M i ≃* M' i)
     (hcomm : ∀ i, (e i : M i →* M' i).comp (φ i) = (φ' i).comp (e₀ : H →* H')) :
     (congr e₀ e hcomm).toMonoidHom =
-      map (e₀ : H →* H') (fun i ↦ (e i : M i →* M' i)) hcomm :=
+      map (fun i ↦ (e i : M i →* M' i)) (e₀ : H →* H') hcomm :=
   rfl
 
 /-- Evaluation of `Monoid.PushoutI.congr` on a canonical factor element `of i x`. -/
@@ -267,7 +205,7 @@ theorem congr_refl (φ : ∀ i : ι, H →* M i)
       MulEquiv.refl (PushoutI φ) := by
   apply MulEquiv.toMonoidHom_injective
   rw [congr_def]
-  exact map_id φ hcomm
+  exact map_id (φ := φ)
 
 end Functoriality
 

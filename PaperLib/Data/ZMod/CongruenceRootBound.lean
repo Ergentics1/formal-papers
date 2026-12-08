@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Polynomial.Content
 
+import CslibFrontier.Foundations.Data.ZMod.PolynomialRoots
 import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Polynomial.MapZMod
 import TauCeti.Data.ZMod.Count
@@ -34,8 +35,7 @@ Laurent-polynomial specializations modulo `p ^ n`.
   `Polynomial.unitCongrRootsFinset`, `Polynomial.isPrimitiveModPrime`: congruence root finsets
   modulo `p ^ n` and modulo-`p` primitivity.
 - `Nat.ceil_natCast_div_eq`: exact identity `⌈(n : ℝ) / d⌉₊ = (n + d - 1) / d` for `0 < d`.
-- `ZMod.card_filter_val_cast_prime_pow`, `ZMod.card_filter_castHom_eq`: prime-power reduction
-  fiber cardinalities.
+- `ZMod.card_filter_val_cast_prime_pow`: prime-power reduction fiber cardinality lifting.
 - `Polynomial.exists_taylorShift_content_decomp`: Taylor-shift content decomposition
   `f(r₀ + p X) = p ^ l * g(X)` with `1 ≤ l ≤ m` and `natDegree (g mod p) ≤ l`.
 - `Polynomial.card_congrRootsOverFinset_le`,
@@ -280,24 +280,6 @@ theorem card_filter_val_cast_prime_pow {p a b : ℕ} [NeZero p] (hba : b ≤ a)
     rw [hmul]; conv_lhs => rw [hpow, mul_assoc]
   exact Nat.mul_left_cancel (pow_pos (NeZero.pos p) b) hmul'
 
-/-- For `n ≠ 0` and `r : ZMod p`, the reduction fiber `{x : ZMod (p ^ n) | castHom x = r}` has
-exact cardinality `p ^ (n - 1)`. -/
-theorem card_filter_castHom_eq {p n : ℕ} [NeZero p] (hn : n ≠ 0) (r : ZMod p) :
-    #{x : ZMod (p ^ n) | ZMod.castHom (dvd_pow_self p hn) (ZMod p) x = r} = p ^ (n - 1) := by
-  have hcongr :
-      Finset.univ.filter (fun x : ZMod (p ^ n) ↦
-        ZMod.castHom (dvd_pow_self p hn) (ZMod p) x = r) =
-      Finset.univ.filter (fun x : ZMod (p ^ n) ↦ (x.val : ZMod p) = r) := by
-    ext x; rw [Finset.mem_filter, Finset.mem_filter, ZMod.castHom_apply, ZMod.cast_eq_val]
-  have hmul := ZMod.mul_card_filter_natCast_val (dvd_pow_self p hn) (fun y : ZMod p ↦ y = r)
-  have h1 : #{y : ZMod p | y = r} = 1 := by
-    rw [show (Finset.univ.filter fun y : ZMod p ↦ y = r) = {r} by ext y; simp [eq_comm],
-      Finset.card_singleton]
-  have hpow : p ^ n = p * p ^ (n - 1) := by
-    rw [mul_comm, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
-  rw [hcongr]
-  exact Nat.mul_left_cancel (NeZero.pos p) (by rw [hmul, h1, mul_one, hpow])
-
 end ZMod
 
 end CeilingAndFiberCount
@@ -519,7 +501,12 @@ theorem card_congrRootsOverFinset_le_pow_of_le (f : ℤ[X]) {p n m : ℕ} [NeZer
     #(f.congrRootsOverFinset p n r) ≤ p ^ (n - ⌈(n : ℝ) / (m : ℝ)⌉₊) := by
   have hn0 : n ≠ 0 := by omega
   rw [nat_ceil_div_eq_one_of_le hn hnm]
-  refine (Finset.card_le_card ?_).trans (ZMod.card_filter_castHom_eq hn0 r).le
+  have hfib :
+      #{x : ZMod (p ^ n) | ZMod.castHom (dvd_pow_self p hn0) (ZMod p) x = r} =
+        p ^ (n - 1) := by
+    rw [ZMod.card_filter_castHom_eq (dvd_pow_self p hn0) r]
+    simpa [pow_one] using Nat.pow_div hn (NeZero.pos p)
+  refine (Finset.card_le_card ?_).trans hfib.le
   intro x hx
   rw [mem_congrRootsOverFinset_iff hn0] at hx
   exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx.2⟩

@@ -54,6 +54,8 @@ open scoped ContDiff ENNReal Gradient Laplacian
 
 namespace TauCeti.PDE
 
+open PaperLib.Analysis.PDE.ParabolicCapacity
+
 section CapacityAPriori
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]

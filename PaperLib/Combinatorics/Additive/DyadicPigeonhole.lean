@@ -31,9 +31,10 @@ nonnegativity of the objective function $f : \alpha \to \mathbb{R}$.
    give $2 + 2\log_2 M \le (4 / \log 2)\log M \le 6\log M$, together with an $\mathbb{N}$-valued
    degree-function specialization.
 5. **Sharpness counterexamples & non-vacuity witnesses**: Over every nonempty $\alpha$, dropping
-   $w \le f$ breaks $2\tau \sum_{x \in D} w(x) \le 4\tau^2 |D|$ and dropping $1 \le f$ breaks
-   $K / (2 + 2\log_2 M) \le \sum_{x \in D} f(x) w(x)$; over every $\alpha$, dropping $0 < K$
-   breaks $\exists \tau \in [K / (2W), M]$. Positive witnesses are constructed on `Finset ℤ`.
+   $w \le f$ breaks $2\tau \sum_{x \in D} w(x) \le 4\tau^2 |D|$, dropping $1 \le f$ breaks
+   $K / (2 + 2\log_2 M) \le \sum_{x \in D} f(x) w(x)$, and weakening $0 < K$ to $0 \le K$ breaks
+   the existence of a nonempty dyadic subset $D \subseteq \Omega$. Positive witnesses are
+   constructed on `Finset ℤ`.
 
 ## Main declarations
 
@@ -692,23 +693,36 @@ theorem not_forall_dyadicPigeonhole_without_one_le (α : Type*) [Nonempty α] :
     (lt_div_iff₀ hden_pos).mpr (by nlinarith)
   linarith
 
-/-- **Sharpness against omitting $0 < K$**: over any type $\alpha$, $\Omega = \emptyset$,
-$w = f \equiv 1$, $M = -1$, $K = 0$ yield $K / (2W) = 0 > -1 = M$, refuting
-$\exists \tau \in [K / (2W), M]$. -/
-theorem not_forall_dyadicPigeonhole_without_pos (α : Type*) :
+/-- **Sharpness against weakening $0 < K$ to $0 \le K$**: over any nonempty type $\alpha$,
+$\Omega = \{x_0\}$, $w \equiv 1$, $f \equiv 0$, $M = 2$, and $K = 0$ satisfy
+$\Omega \neq \emptyset$, $w > 0$, $0 \le f \le M$, $2 \le M$, the unit-gap condition
+$f w > 0 \implies 1 \le f$, the weight bound $1 \le f \implies w \le f$, and
+$0 \le K \le \sum_{x \in \Omega} f(x) w(x)$, yet no nonempty subset $D \subseteq \Omega$ and
+scale $\tau \in \mathbb{R}$ satisfy $\tau \le f(x) < 2\tau$ on $D$ (in particular, every
+`dyadicShell Ω f τ` is empty). -/
+theorem not_forall_dyadicPigeonhole_without_pos (α : Type*) [Nonempty α] :
     ¬ (∀ (Ω : Finset α) (w f : α → ℝ) (M K : ℝ),
+        Ω.Nonempty →
         (∀ x ∈ Ω, 0 < w x) →
-        (∀ x ∈ Ω, 0 < f x) →
-        (∀ x ∈ Ω, 1 ≤ f x) →
+        (∀ x ∈ Ω, 0 ≤ f x) →
+        2 ≤ M →
         (∀ x ∈ Ω, f x ≤ M) →
-        (∀ x ∈ Ω, w x ≤ f x) →
+        (∀ x ∈ Ω, 0 < f x * w x → 1 ≤ f x) →
+        (∀ x ∈ Ω, 1 ≤ f x → w x ≤ f x) →
+        0 ≤ K →
         K ≤ ∑ x ∈ Ω, f x * w x →
         ∃ D ⊆ Ω, ∃ τ : ℝ,
-          K / (2 * ∑ x ∈ Ω, w x) ≤ τ ∧ τ ≤ M) := by
+          D.Nonempty ∧
+          (∀ x ∈ D, τ ≤ f x ∧ f x < 2 * τ)) := by
   intro hall
-  obtain ⟨_, _, τ, hlo, hhi⟩ := hall ∅ (fun _ ↦ 1) (fun _ ↦ 1) (-1) 0
-    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
-  simp only [sum_empty, mul_zero, div_zero] at hlo
+  let x₀ : α := Classical.arbitrary α
+  obtain ⟨D, _, τ, hDne, hDreg⟩ :=
+    hall {x₀} (fun _ ↦ 1) (fun _ ↦ 0) 2 0 (singleton_nonempty x₀)
+      (fun _ _ ↦ by norm_num) (fun _ _ ↦ le_rfl) (by norm_num)
+      (fun _ _ ↦ by norm_num) (fun _ _ h ↦ by norm_num at h)
+      (fun _ _ h ↦ by norm_num at h) le_rfl (by simp)
+  obtain ⟨x, hxD⟩ := hDne
+  obtain ⟨hlo, hhi⟩ := hDreg x hxD
   linarith
 
 private lemma mem_triple_cases {a b c x : ℤ} (hx : x ∈ ({a, b, c} : Finset ℤ)) :

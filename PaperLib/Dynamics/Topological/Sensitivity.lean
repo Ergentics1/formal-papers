@@ -25,9 +25,10 @@ witnesses on `Bool` and `ℕ → Bool`.
 - `Dynamics.IsOpenSetSensitiveWith`, `Dynamics.IsOpenSetSensitive`,
   `Dynamics.isOpenSetSensitive_iff_ball`:
   open-set metric sensitivity and its open-ball characterization.
-- `Dynamics.smallDiamTimes`, `Dynamics.IsCofinitelySensitiveWith`,
-  `Dynamics.IsCofinitelySensitive`, `Dynamics.isCofinitelySensitiveWith_iff_eventually`:
-  small-diameter time sets and cofinite sensitivity.
+- `Dynamics.smallDiamTimes`, `Dynamics.mem_smallDiamTimes_iff_diam_lt`,
+  `Dynamics.IsCofinitelySensitiveWith`, `Dynamics.IsCofinitelySensitive`,
+  `Dynamics.isCofinitelySensitiveWith_iff_eventually`:
+  extended-diameter small-diameter time sets and cofinite sensitivity.
 - `Dynamics.isometry_equicontinuous`: every isometry generates an equicontinuous iterate family.
 - `Dynamics.IsCofinitelySensitiveWith.isOpenSetSensitiveWith_half`,
   `Dynamics.IsCofinitelySensitive.isOpenSetSensitive`,
@@ -37,6 +38,11 @@ witnesses on `Bool` and `ℕ → Bool`.
   `Dynamics.IsCofinitelySensitive.not_equicontinuous`:
   implications connecting cofinite sensitivity, open-set sensitivity, equicontinuous points, and
   equicontinuity.
+- `Dynamics.equicontinuousPts_image_of_uniformEquiv`,
+  `Dynamics.equicontinuous_iff_of_uniformEquiv`,
+  `Dynamics.isOpenSetSensitive_iff_of_uniformEquiv`,
+  `Dynamics.isCofinitelySensitive_iff_of_uniformEquiv`:
+  unconditional invariance under uniform equivalences.
 - `Homeomorph.IsTopologicalConjugacy.equicontinuous_iff_of_compactSpace`,
   `Homeomorph.IsTopologicalConjugacy.equicontinuousPts_image_of_compactSpace`,
   `Homeomorph.IsTopologicalConjugacy.equicontinuousPts_eq_empty_iff_of_compactSpace`,
@@ -52,8 +58,10 @@ witnesses on `Bool` and `ℕ → Bool`.
   compatible-metric invariance on compact spaces.
 - `Dynamics.exists_nontrivial_isometry_equicontinuous_not_isOpenSetSensitive`,
   `Dynamics.exists_nontrivial_equicontinuous_not_isPosTopologicallyTransitive`,
-  `Dynamics.exists_nontrivial_isCofinitelySensitive_and_isPosTopologicallyTransitive`:
-  concrete `[Nontrivial]` separation witnesses on `Bool` and `ℕ → Bool`.
+  `Dynamics.exists_nontrivial_isCofinitelySensitive_and_isPosTopologicallyTransitive`,
+  `Dynamics.isCofinitelySensitiveWith_mul_two_real`,
+  `Dynamics.isCofinitelySensitive_mul_two_real`:
+  concrete `[Nontrivial]` separation witnesses on `Bool`, `ℕ → Bool`, and the unbounded space `ℝ`.
 -/
 
 @[expose] public section
@@ -247,24 +255,32 @@ theorem isOpenSetSensitive_iff_ball {T : X → X} :
     obtain ⟨y, hy, n, hn, hdist⟩ := hball x r hr
     exact ⟨x, hxU, y, hsub hy, n, hn, hdist⟩
 
-/-- The set of times $n \in \mathbb{N}$ at which the forward image $T^{[n]}(U)$ has metric
-diameter strictly less than $\varepsilon$. -/
+/-- The set of times $n \in \mathbb{N}$ at which the forward image $T^{[n]}(U)$ has extended
+metric diameter strictly less than $\varepsilon$ (in $[0, \infty]$). -/
 def smallDiamTimes (T : X → X) (U : Set X) (ε : ℝ) : Set ℕ :=
-  {n : ℕ | Metric.diam (T^[n] '' U) < ε}
+  {n : ℕ | Metric.ediam (T^[n] '' U) < ENNReal.ofReal ε}
 
 /-- Definitional unfolding of `Dynamics.smallDiamTimes`. -/
 lemma smallDiamTimes_def (T : X → X) (U : Set X) (ε : ℝ) :
-    smallDiamTimes T U ε = {n : ℕ | Metric.diam (T^[n] '' U) < ε} :=
+    smallDiamTimes T U ε = {n : ℕ | Metric.ediam (T^[n] '' U) < ENNReal.ofReal ε} :=
   rfl
 
 /-- Membership characterization of `Dynamics.smallDiamTimes`. -/
 @[simp, grind =]
 lemma mem_smallDiamTimes_iff {T : X → X} {U : Set X} {ε : ℝ} {n : ℕ} :
-    n ∈ smallDiamTimes T U ε ↔ Metric.diam (T^[n] '' U) < ε :=
+    n ∈ smallDiamTimes T U ε ↔ Metric.ediam (T^[n] '' U) < ENNReal.ofReal ε :=
   Iff.rfl
 
+/-- On a bounded forward image $T^{[n]}(U)$, membership in `Dynamics.smallDiamTimes` agrees with
+the finite real diameter inequality `Metric.diam (T^[n] '' U) < ε`. -/
+theorem mem_smallDiamTimes_iff_diam_lt {T : X → X} {U : Set X} {ε : ℝ} {n : ℕ}
+    (hbd : Bornology.IsBounded (T^[n] '' U)) :
+    n ∈ smallDiamTimes T U ε ↔ Metric.diam (T^[n] '' U) < ε :=
+  ENNReal.lt_ofReal_iff_toReal_lt hbd.ediam_ne_top
+
 /-- Cofinite sensitivity with constant $\varepsilon > 0$: every nonempty open set $U \subseteq X$
-has only finitely many times $n \in \mathbb{N}$ with $\mathrm{diam}(T^{[n]}(U)) < \varepsilon$. -/
+has only finitely many times $n \in \mathbb{N}$ with extended diameter
+$\mathrm{ediam}(T^{[n]}(U)) < \varepsilon$. -/
 def IsCofinitelySensitiveWith (ε : ℝ) (T : X → X) : Prop :=
   0 < ε ∧ ∀ U : Set X, IsOpen U → U.Nonempty → (smallDiamTimes T U ε).Finite
 
@@ -288,12 +304,12 @@ lemma IsCofinitelySensitiveWith.pos {ε : ℝ} {T : X → X}
   h.1
 
 /-- Filter characterization of `Dynamics.IsCofinitelySensitiveWith`: $\varepsilon > 0$ and for
-every nonempty open set $U \subseteq X$, eventually $\varepsilon \le \mathrm{diam}(T^{[n]}(U))$
+every nonempty open set $U \subseteq X$, eventually $\varepsilon \le \mathrm{ediam}(T^{[n]}(U))$
 as $n \to \infty$. -/
 theorem isCofinitelySensitiveWith_iff_eventually {ε : ℝ} {T : X → X} :
     IsCofinitelySensitiveWith ε T ↔
       0 < ε ∧ ∀ U : Set X, IsOpen U → U.Nonempty →
-        ∀ᶠ n in Filter.atTop, ε ≤ Metric.diam (T^[n] '' U) := by
+        ∀ᶠ n in Filter.atTop, ENNReal.ofReal ε ≤ Metric.ediam (T^[n] '' U) := by
   refine and_congr_right' (forall₂_congr fun U _ ↦ forall_congr' fun _ ↦ ?_)
   rw [← Nat.cofinite_eq_atTop, Filter.eventually_cofinite, smallDiamTimes_def]
   simp only [not_le]
@@ -323,7 +339,8 @@ lemma IsCofinitelySensitiveWith.isCofinitelySensitive {ε : ℝ} {T : X → X}
 lemma IsCofinitelySensitiveWith.mono {ε₁ ε₂ : ℝ} {T : X → X}
     (h : IsCofinitelySensitiveWith ε₂ T) (hpos : 0 < ε₁) (hle : ε₁ ≤ ε₂) :
     IsCofinitelySensitiveWith ε₁ T :=
-  ⟨hpos, fun U hU hUne ↦ (h.2 U hU hUne).subset fun _ hn ↦ lt_of_lt_of_le hn hle⟩
+  ⟨hpos, fun U hU hUne ↦ (h.2 U hU hUne).subset fun _ hn ↦
+    lt_of_lt_of_le hn (ENNReal.ofReal_le_ofReal hle)⟩
 
 end SensitivityDefs
 
@@ -349,15 +366,17 @@ $\varepsilon / 2$. -/
 theorem IsCofinitelySensitiveWith.isOpenSetSensitiveWith_half {ε : ℝ} {T : X → X}
     (h : IsCofinitelySensitiveWith ε T) : IsOpenSetSensitiveWith (ε / 2) T := by
   refine ⟨half_pos h.1, fun U hU hUne ↦ ?_⟩
-  have hev : ∀ᶠ n in Filter.atTop, ε ≤ Metric.diam (T^[n] '' U) :=
+  have hev : ∀ᶠ n in Filter.atTop, ENNReal.ofReal ε ≤ Metric.ediam (T^[n] '' U) :=
     (isCofinitelySensitiveWith_iff_eventually.mp h).2 U hU hUne
   obtain ⟨n, hn_diam, hn_pos⟩ := (hev.and (Filter.eventually_gt_atTop 0)).exists
   by_contra! hle
-  have hdiam_le : Metric.diam (T^[n] '' U) ≤ ε / 2 := by
-    refine Metric.diam_le_of_forall_dist_le (half_pos h.1).le ?_
+  have hdiam_le : Metric.ediam (T^[n] '' U) ≤ ENNReal.ofReal (ε / 2) := by
+    refine Metric.ediam_le_of_forall_dist_le ?_
     rintro _ ⟨x, hxU, rfl⟩ _ ⟨y, hyU, rfl⟩
     exact hle x hxU y hyU n hn_pos
-  linarith [h.1]
+  have hlt : ENNReal.ofReal (ε / 2) < ENNReal.ofReal ε :=
+    (ENNReal.ofReal_lt_ofReal_iff h.1).mpr (half_lt_self h.1)
+  exact not_lt_of_ge (le_trans hn_diam hdiam_le) hlt
 
 /-- Every cofinitely sensitive map is open-set sensitive. -/
 theorem IsCofinitelySensitive.isOpenSetSensitive {T : X → X} (h : IsCofinitelySensitive T) :
@@ -482,11 +501,10 @@ theorem isOpenSetSensitive_iff_of_uniformEquiv {X Y : Type*} [PseudoMetricSpace 
   ⟨isOpenSetSensitive_of_uniformEquiv hconj,
     isOpenSetSensitive_of_uniformEquiv (uniformEquiv_semiconj_symm hconj)⟩
 
-private lemma isCofinitelySensitive_of_uniformEquiv_of_compactSpace {X Y : Type*}
-    [PseudoMetricSpace X] [PseudoMetricSpace Y] [CompactSpace X]
+private lemma isCofinitelySensitive_of_uniformEquiv {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Y]
     {e : X ≃ᵤ Y} {f : X → X} {g : Y → Y} (hconj : Function.Semiconj e f g)
     (hf : IsCofinitelySensitive f) : IsCofinitelySensitive g := by
-  have hcompY : CompactSpace Y := e.toHomeomorph.compactSpace
   obtain ⟨ε, hε, hcof⟩ := hf
   obtain ⟨δ, hδ, huc⟩ :=
     Metric.uniformContinuous_iff.mp e.symm.uniformContinuous (ε / 2) (half_pos hε)
@@ -494,27 +512,28 @@ private lemma isCofinitelySensitive_of_uniformEquiv_of_compactSpace {X Y : Type*
   refine (hcof (e ⁻¹' V) (hV.preimage e.continuous) (hVne.preimage e.surjective)).subset ?_
   intro n hn
   rw [mem_smallDiamTimes_iff] at hn ⊢
-  refine lt_of_le_of_lt (Metric.diam_le_of_forall_dist_le (half_pos hε).le ?_) (half_lt_self hε)
+  refine lt_of_le_of_lt (Metric.ediam_le_of_forall_dist_le ?_)
+    ((ENNReal.ofReal_lt_ofReal_iff hε).mpr (half_lt_self hε))
   rintro _ ⟨x₁, hx₁, rfl⟩ _ ⟨x₂, hx₂, rfl⟩
-  have hbd : Bornology.IsBounded (g^[n] '' V) :=
-    (@isCompact_univ Y _ hcompY).isBounded.subset (Set.subset_univ _)
-  have hdist_y : dist (g^[n] (e x₁)) (g^[n] (e x₂)) ≤ Metric.diam (g^[n] '' V) :=
-    Metric.dist_le_diam_of_mem hbd ⟨e x₁, hx₁, rfl⟩ ⟨e x₂, hx₂, rfl⟩
-  have hlt_y : dist (g^[n] (e x₁)) (g^[n] (e x₂)) < δ := lt_of_le_of_lt hdist_y hn
+  have hed_y : edist (g^[n] (e x₁)) (g^[n] (e x₂)) < ENNReal.ofReal δ :=
+    lt_of_le_of_lt
+      (Metric.edist_le_ediam_of_mem (s := g^[n] '' V) ⟨e x₁, hx₁, rfl⟩ ⟨e x₂, hx₂, rfl⟩) hn
+  have hlt_y : dist (g^[n] (e x₁)) (g^[n] (e x₂)) < δ := by
+    rw [edist_dist] at hed_y
+    exact (ENNReal.ofReal_lt_ofReal_iff hδ).mp hed_y
   have hlt_x := huc hlt_y
   rw [← (hconj.iterate_right n).eq x₁, ← (hconj.iterate_right n).eq x₂,
     e.symm_apply_apply, e.symm_apply_apply] at hlt_x
   exact hlt_x.le
 
-/-- On compact pseudometric spaces, cofinite sensitivity is preserved under conjugacy by a uniform
-equivalence `e : X ≃ᵤ Y`. -/
-theorem isCofinitelySensitive_iff_of_uniformEquiv_of_compactSpace {X Y : Type*}
-    [PseudoMetricSpace X] [PseudoMetricSpace Y] [CompactSpace X]
+/-- Cofinite sensitivity is preserved under conjugacy by a uniform equivalence `e : X ≃ᵤ Y`
+between pseudometric spaces. -/
+theorem isCofinitelySensitive_iff_of_uniformEquiv {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Y]
     {e : X ≃ᵤ Y} {f : X → X} {g : Y → Y} (hconj : Function.Semiconj e f g) :
-    IsCofinitelySensitive f ↔ IsCofinitelySensitive g := by
-  have hcompY : CompactSpace Y := e.toHomeomorph.compactSpace
-  exact ⟨isCofinitelySensitive_of_uniformEquiv_of_compactSpace hconj,
-    isCofinitelySensitive_of_uniformEquiv_of_compactSpace (uniformEquiv_semiconj_symm hconj)⟩
+    IsCofinitelySensitive f ↔ IsCofinitelySensitive g :=
+  ⟨isCofinitelySensitive_of_uniformEquiv hconj,
+    isCofinitelySensitive_of_uniformEquiv (uniformEquiv_semiconj_symm hconj)⟩
 
 end UniformEquivInvariance
 
@@ -573,8 +592,7 @@ theorem IsTopologicalConjugacy.isCofinitelySensitive_iff_of_compactSpace {X Y : 
     [PseudoMetricSpace X] [PseudoMetricSpace Y] [CompactSpace X] {h : X ≃ₜ Y}
     {f : X → X} {g : Y → Y} (hh : h.IsTopologicalConjugacy f g) :
     Dynamics.IsCofinitelySensitive f ↔ Dynamics.IsCofinitelySensitive g :=
-  Dynamics.isCofinitelySensitive_iff_of_uniformEquiv_of_compactSpace
-    (e := toUniformEquivOfCompact h) hh
+  Dynamics.isCofinitelySensitive_iff_of_uniformEquiv (e := toUniformEquivOfCompact h) hh
 
 end ConjugacyInvariance
 
@@ -655,10 +673,8 @@ theorem isCofinitelySensitive_iff_of_compactSpace_topology_eq {X : Type*} {t : T
     [@CompactSpace X t] (m₁ m₂ : PseudoMetricSpace X)
     (hm₁ : m₁.toUniformSpace.toTopologicalSpace = t)
     (hm₂ : m₂.toUniformSpace.toTopologicalSpace = t) {T : X → X} :
-    @IsCofinitelySensitive X m₁ T ↔ @IsCofinitelySensitive X m₂ T := by
-  have hc₁ : @CompactSpace X m₁.toUniformSpace.toTopologicalSpace := hm₁ ▸ ‹@CompactSpace X t›
-  exact @isCofinitelySensitive_iff_of_uniformEquiv_of_compactSpace X X m₁ m₂ hc₁
-    (uniformEquivIdOfCompact m₁ m₂ hm₁ hm₂) T T
+    @IsCofinitelySensitive X m₁ T ↔ @IsCofinitelySensitive X m₂ T :=
+  @isCofinitelySensitive_iff_of_uniformEquiv X X m₁ m₂ (uniformEquivIdOfCompact m₁ m₂ hm₁ hm₂) T T
     (fun x ↦ by simp only [uniformEquivIdOfCompact_apply])
 
 end CompactMetricInvariance
@@ -820,15 +836,66 @@ theorem exists_nontrivial_isCofinitelySensitive_and_isPosTopologicallyTransitive
       exact hneq0 (PiNat.apply_eq_of_lt_firstDiff (Nat.pos_of_ne_zero hpos))
     have hdist1 : dist (boolShift^[n] x) (boolShift^[n] y) = 1 := by
       rw [PiNat.dist_eq_of_ne hne, hfd0, pow_zero]
-    have hbd : Bornology.IsBounded (boolShift^[n] '' U) :=
-      isCompact_univ.isBounded.subset (Set.subset_univ _)
-    have hdiam1 : 1 ≤ Metric.diam (boolShift^[n] '' U) := by
-      rw [← hdist1]
-      exact Metric.dist_le_diam_of_mem hbd ⟨x, hxU, rfl⟩ ⟨y, hyU, rfl⟩
-    linarith
+    have hed1 : ENNReal.ofReal 1 ≤ Metric.ediam (boolShift^[n] '' U) := by
+      rw [← hdist1, ← edist_dist]
+      exact Metric.edist_le_ediam_of_mem ⟨x, hxU, rfl⟩ ⟨y, hyU, rfl⟩
+    have hlt1 : ENNReal.ofReal (1 / 2) < ENNReal.ofReal 1 :=
+      (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr (by norm_num)
+    exact not_lt_of_ge hed1 (lt_trans hn hlt1)
   exact ⟨ℕ → Bool, inferInstance, m, inferInstance, boolShift, hcont, hcof,
     hcof.isOpenSetSensitive, hcof.equicontinuousPts_eq_empty, hcof.not_equicontinuous,
     isPosTopologicallyTransitive_boolShift⟩
+
+/-- On the unbounded metric space $\mathbb{R}$, the doubling map $x \mapsto 2x$ is cofinitely
+sensitive with every constant $\varepsilon > 0$. -/
+theorem isCofinitelySensitiveWith_mul_two_real {ε : ℝ} (hε : 0 < ε) :
+    IsCofinitelySensitiveWith ε (fun x : ℝ ↦ 2 * x) := by
+  refine ⟨hε, fun U hU ⟨u, hu⟩ ↦ ?_⟩
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU u hu
+  obtain ⟨N, hN⟩ := exists_nat_gt (ε / r)
+  refine (Finset.finite_toSet (Finset.range N)).subset fun n hn ↦ ?_
+  rw [mem_smallDiamTimes_iff] at hn
+  by_contra hnot
+  simp only [Finset.mem_coe, Finset.mem_range, not_lt] at hnot
+  have hiter : ∀ k : ℕ, ∀ x : ℝ, (fun y : ℝ ↦ 2 * y)^[k] x = 2 ^ k * x := fun k x ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih => rw [Function.iterate_succ_apply', ih]; ring
+  have hxU : u + r / 2 ∈ U := hball (by
+    rw [Metric.mem_ball, Real.dist_eq]
+    have : |u + r / 2 - u| = r / 2 := by rw [add_sub_cancel_left, abs_of_pos (half_pos hr)]
+    linarith)
+  have hyU : u - r / 2 ∈ U := hball (by
+    rw [Metric.mem_ball, Real.dist_eq]
+    have : |u - r / 2 - u| = r / 2 := by
+      rw [sub_sub_cancel_left, abs_neg, abs_of_pos (half_pos hr)]
+    linarith)
+  have hdist : dist ((fun y : ℝ ↦ 2 * y)^[n] (u + r / 2)) ((fun y : ℝ ↦ 2 * y)^[n] (u - r / 2)) =
+      2 ^ n * r := by
+    rw [hiter, hiter, Real.dist_eq]
+    have hsub : 2 ^ n * (u + r / 2) - 2 ^ n * (u - r / 2) = 2 ^ n * r := by ring
+    rw [hsub, abs_of_pos (by positivity)]
+  have hge : ε ≤ 2 ^ n * r := by
+    have hpow : (N : ℝ) ≤ (2 : ℝ) ^ n := by
+      have h1 : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hnot
+      have h2 : (n : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast (Nat.lt_two_pow_self (n := n)).le
+      exact le_trans h1 h2
+    have hεr : ε < (N : ℝ) * r := (div_lt_iff₀ hr).mp hN
+    nlinarith
+  have hed : ENNReal.ofReal ε ≤ Metric.ediam ((fun y : ℝ ↦ 2 * y)^[n] '' U) := by
+    calc ENNReal.ofReal ε
+        ≤ ENNReal.ofReal (2 ^ n * r) := ENNReal.ofReal_le_ofReal hge
+      _ = edist ((fun y : ℝ ↦ 2 * y)^[n] (u + r / 2)) ((fun y : ℝ ↦ 2 * y)^[n] (u - r / 2)) := by
+          rw [edist_dist, hdist]
+      _ ≤ Metric.ediam ((fun y : ℝ ↦ 2 * y)^[n] '' U) :=
+          Metric.edist_le_ediam_of_mem ⟨u + r / 2, hxU, rfl⟩ ⟨u - r / 2, hyU, rfl⟩
+  exact not_le_of_gt hn hed
+
+/-- On the unbounded metric space $\mathbb{R}$, the doubling map $x \mapsto 2x$ is cofinitely
+sensitive. -/
+theorem isCofinitelySensitive_mul_two_real :
+    IsCofinitelySensitive (fun x : ℝ ↦ 2 * x) :=
+  ⟨1, isCofinitelySensitiveWith_mul_two_real zero_lt_one⟩
 
 end Witnesses
 

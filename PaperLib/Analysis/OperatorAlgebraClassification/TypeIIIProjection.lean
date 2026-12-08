@@ -12,14 +12,15 @@ import PaperLib.Analysis.OperatorAlgebraClassification.StateStandardForm
 /-!
 # Projection Structure in Separable Type III Factors
 
-This module establishes the fundamental Murray–von Neumann projection properties of any separable
-projection-central concrete von Neumann algebra `M` with `NoTracialCorner M`:
+This module establishes foundational Murray–von Neumann projection properties for separable
+concrete von Neumann algebras `M` with `NoTracialCorner M` (or no nonzero abelian projections):
 * Absence of nonzero abelian projections (`no_abelian_of_noTracialCorner`),
 * Exact projection halving and dyadic partitions without assuming a trace
-  (`exists_halving_of_isProjectionCentral`, `exists_dyadic_partition_of_isProjectionCentral`),
-* Absence of nonzero finite projections (`not_isFiniteProjection_of_noTracialCorner`),
-* Proper infiniteness of every nonzero projection, universality `p ∼_M 1`, and SOT unitary
-  approximation of isometries in `M`.
+  (`exists_halving_of_no_abelian`, `exists_dyadic_partition_no_abelian`),
+* Inheritance of `NoTracialCorner` by corner algebras (`noTracialCorner_corner`),
+* Dyadic partial sums (`dyadicSum`), dyadic counts (`dyadicCount`), and their monotonicity,
+  doubling, and approximate additivity bounds (`dyadicCount_double_le`, `dyadicCount_succ_le`,
+  `dyadicCount_add_ge`, `dyadicCount_add_le`) for finite projection-central algebras.
 -/
 
 @[expose] public section

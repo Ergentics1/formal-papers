@@ -41,13 +41,9 @@ $\mathbb{R}^n$ (`Fin n → ℝ`) with $\kappa$ kinematic constraints
   `PaperLib.Dynamics.integral_hamiltonSuslovIntegrand_eq`,
   `PaperLib.Dynamics.lagrangianDeriv_eq_zero_of_integral_hamiltonSuslovIntegrand_eq_zero`,
   `PaperLib.Dynamics.totalVar_constrainedLagrangian_eq`,
-  `PaperLib.Dynamics.integral_totalVar_constrainedLagrangian_eq_of_continuousOn`,
-  `PaperLib.Dynamics.integral_totalVar_constrainedLagrangian_eq`,
-  `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_integral_totalVar_eq_zero_of_continuousOn`,
-  and `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_integral_totalVar_eq_zero`.
-- **Constraint–transposition compatibility**:
-  `PaperLib.Dynamics.IsConstraintTranspositionCompatible`,
-  `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_of_isConstraintTranspositionCompatible`,
+  `PaperLib.Dynamics.integral_totalVar_constrainedLagrangian_eq`, and
+  `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_integral_totalVar_eq_zero`.
+- **Operative assumption simplification**:
   `PaperLib.Dynamics.SatisfiesOperativeAssumption`,
   `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_of_satisfiesOperativeAssumption`, and
   `PaperLib.Dynamics.sum_lagrangianDeriv_sub_transpositionalMatrix_eq_zero_of_operative`.

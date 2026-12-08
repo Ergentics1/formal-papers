@@ -14,13 +14,13 @@ import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
-# Dyson Heat Flow and Multiplicative Eigenvalue Expectations for Perturbed GUE
+# Dyson Heat Flow on Contour Determinants and Continuous Extension
 
-Pure-proof under standard Lean axioms of the exact finite-`N` determinantal formula for
-multiplicative eigenvalue
-expectations `E[∏_i φ(λ_i(A + √t GUE(N)))]` and top-eigenvalue CDFs via the Hermitian heat
-equation `Δ_{Herm} v = 2 N ∂_t v` on `contourDet`, Gaussian integration by parts, and
-Hermite--Genocchi divided-difference uniform bounds.
+Establishes the Hermitian heat equation `Δ_{Herm} v = 2 N ∂_t v` for `contourDet`
+(`contourDet_heat_pde`) via the radial Laplacian of unitarily invariant functions, and constructs
+the uniformly bounded, jointly continuous extension `hgDetExt` of `hgDet` to `u ≥ 0` via Gaussian
+convolution and Hermite--Genocchi simplex averages (`hgDetExt_of_pos`,
+`bound_and_continuous_hgDetExt`, `hgDetExt_zero`), which evaluates to `∏ i, φ (a i)` at `u = 0`.
 -/
 
 public section

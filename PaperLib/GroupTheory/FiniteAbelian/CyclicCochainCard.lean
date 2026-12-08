@@ -3,14 +3,16 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 
 import Mathlib.Data.Sym.Card
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 /-!
 # Cyclic Homomorphisms, Pointed Normalized Cochains, and Symmetric Trivial-Action Cohomology
 
 Explicit structural equivalences and exact finite cardinality formulas for homomorphisms out of
 cyclic groups $\mathbb{Z}/n\mathbb{Z}$, pointed normalized $1$- and $2$-cochains, the
-trivial-action $1$-coboundary differential, pointed symmetric $2$-cochains, and the quotient
-of pointed symmetric $2$-cochains modulo trivial-action $1$-coboundaries.
+trivial-action $1$-coboundary differential, pointed symmetric $2$-cochains and $2$-cocycles, and
+the symmetric trivial-action second cohomology group
+$H^{2,\mathrm{sym}}(G, A) = Z^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1^{\mathrm{sym}})$.
 
 ## Main declarations
 
@@ -27,12 +29,17 @@ of pointed symmetric $2$-cochains modulo trivial-action $1$-coboundaries.
   `AddGroup.natCard_pointedSymmTwoCochains`, `AddGroup.natCard_pointedSymmTwoCochains_zmod`,
   `AddGroup.trivialCoboundary₁ToSymm`, `AddGroup.ker_trivialCoboundary₁ToSymm_eq`,
   `AddGroup.natCard_range_trivialCoboundary₁ToSymm_mul_natCard_hom`,
-  `AddGroup.natCard_range_trivialCoboundary₁ToSymm_zmod`, `AddGroup.SymmTrivialCohomologyTwo`,
-  `AddGroup.SymmTrivialCohomologyTwo.mk`, `AddGroup.natCard_symmTrivialCohomologyTwo`,
+  `AddGroup.natCard_range_trivialCoboundary₁ToSymm_zmod`,
+  `AddGroup.natCard_pointedSymmTwoCochains_quotient_range`,
+  `AddGroup.pointedSymmTwoCocycles`, `AddGroup.trivialCoboundary₁ToSymmCocycle`,
+  `AddGroup.SymmTrivialCohomologyTwo`, `AddGroup.SymmTrivialCohomologyTwo.mk`,
+  `AddGroup.symmTrivialCohomologyTwoComap`, `AddGroup.symmTrivialCohomologyTwoProdEquiv`,
+  `AddGroup.symmTrivialCohomologyTwoZModEquiv`, `AddGroup.natCard_symmTrivialCohomologyTwo`,
   `AddGroup.natCard_symmTrivialCohomologyTwo_zmod`.
 * `AddGroup.natCard_symmTrivialCohomologyTwo_zmod_four_two`,
   `AddGroup.nontrivial_symmTrivialCohomologyTwo_zmod_four_two`,
   `AddGroup.exists_pointedSymmTwoCochain_not_mem_range_trivialCoboundary₁ToSymm`,
+  `AddGroup.exists_pointedSymmTwoCochain_not_mem_pointedSymmTwoCocycles`,
   `AddGroup.exists_not_mem_pointedOneCochains`,
   `AddGroup.exists_pointedTwoCochain_not_mem_pointedSymmTwoCochains`.
 -/
@@ -341,7 +348,7 @@ theorem natCard_range_trivialCoboundary₁_zmod (n m : ℕ) [NeZero n] [NeZero m
   rw [ZMod.natCard_addMonoidHom, Nat.card_zmod, Nat.card_zmod] at h
   exact Nat.eq_div_of_mul_eq_left (Nat.gcd_pos_of_pos_left m (NeZero.pos n)).ne' h
 
-/-! ### 4. Pointed symmetric 2-cochains and symmetric trivial-action 2-cohomology -/
+/-! ### 4. Pointed symmetric 2-cochains, 2-cocycles, and symmetric trivial-action 2-cohomology -/
 
 section PointedSymmTwoCochains
 
@@ -465,47 +472,88 @@ theorem natCard_range_trivialCoboundary₁ToSymm_mul_natCard_hom [Finite G] :
     Nat.card_congr (QuotientAddGroup.quotientKerEquivRange (trivialCoboundary₁ G A)).toEquiv,
     natCard_range_trivialCoboundary₁_mul_natCard_hom]
 
-/-- The quotient of pointed symmetric $2$-cochains by trivial-action $1$-coboundaries:
-$C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1)$. -/
-def SymmTrivialCohomologyTwo : Type _ :=
-  pointedSymmTwoCochains G A ⧸ (trivialCoboundary₁ToSymm G A).range
-
-/-- Additive commutative group structure on `AddGroup.SymmTrivialCohomologyTwo G A`. -/
-instance instAddCommGroupSymmTrivialCohomologyTwo : AddCommGroup (SymmTrivialCohomologyTwo G A) :=
-  inferInstanceAs (AddCommGroup (pointedSymmTwoCochains G A ⧸ (trivialCoboundary₁ToSymm G A).range))
-
-/-- Finiteness of `AddGroup.SymmTrivialCohomologyTwo G A` for finite $G$ and $A$. -/
-instance instFiniteSymmTrivialCohomologyTwo [Finite G] [Finite A] :
-    Finite (SymmTrivialCohomologyTwo G A) :=
-  inferInstanceAs (Finite (pointedSymmTwoCochains G A ⧸ (trivialCoboundary₁ToSymm G A).range))
-
-/-- Canonical quotient homomorphism
-$C^{2,\mathrm{sym}}_*(G, A) \to_+ C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1)$. -/
-def SymmTrivialCohomologyTwo.mk : pointedSymmTwoCochains G A →+ SymmTrivialCohomologyTwo G A :=
-  QuotientAddGroup.mk' (trivialCoboundary₁ToSymm G A).range
-
-/-- The canonical projection onto `SymmTrivialCohomologyTwo G A` is surjective. -/
-theorem SymmTrivialCohomologyTwo.mk_surjective :
-    Function.Surjective (SymmTrivialCohomologyTwo.mk G A) := QuotientAddGroup.mk'_surjective _
-
-/-- Exact cardinality of $C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1)$:
-$|C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1)| =
+/-- Exact cardinality of the pointed symmetric $2$-cochain quotient
+$C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1^{\mathrm{sym}})$ (without imposing the
+$2$-cocycle condition):
+$|C^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1^{\mathrm{sym}})| =
 |\mathrm{Hom}(G, A)| \cdot |A|^{(|G|-1)(|G|-2)/2}$. -/
-theorem natCard_symmTrivialCohomologyTwo [Finite G] [Finite A] :
-    Nat.card (SymmTrivialCohomologyTwo G A) =
+theorem natCard_pointedSymmTwoCochains_quotient_range [Finite G] [Finite A] :
+    Nat.card (pointedSymmTwoCochains G A ⧸ (trivialCoboundary₁ToSymm G A).range) =
       Nat.card (G →+ A) * Nat.card A ^ ((Nat.card G - 1) * (Nat.card G - 2) / 2) := by
   have hlag := (AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup
     (trivialCoboundary₁ToSymm G A).range).symm
   rw [natCard_pointedSymmTwoCochains G A] at hlag
   have hrange := natCard_range_trivialCoboundary₁ToSymm_mul_natCard_hom G A
   apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := (trivialCoboundary₁ToSymm G A).range))
-  calc Nat.card (SymmTrivialCohomologyTwo G A) * Nat.card (trivialCoboundary₁ToSymm G A).range
+  calc Nat.card (pointedSymmTwoCochains G A ⧸ (trivialCoboundary₁ToSymm G A).range) *
+          Nat.card (trivialCoboundary₁ToSymm G A).range
       = Nat.card A ^ ((Nat.card G - 1) + (Nat.card G - 1) * (Nat.card G - 2) / 2) :=
           hlag.trans (by rw [triangular_eq_add_prev])
     _ = Nat.card (trivialCoboundary₁ToSymm G A).range * Nat.card (G →+ A) *
           Nat.card A ^ ((Nat.card G - 1) * (Nat.card G - 2) / 2) := by rw [pow_add, hrange]
     _ = Nat.card (G →+ A) * Nat.card A ^ ((Nat.card G - 1) * (Nat.card G - 2) / 2) *
           Nat.card (trivialCoboundary₁ToSymm G A).range := by ring
+
+/-- The additive subgroup of *pointed symmetric $2$-cocycles* $Z^{2,\mathrm{sym}}_*(G, A)$,
+consisting of pointed symmetric $2$-cochains $f \in C^{2,\mathrm{sym}}_*(G, A)$ satisfying the
+trivial-action $2$-cocycle condition $f(y, z) - f(x + y, z) + f(x, y + z) - f(x, y) = 0$. -/
+def pointedSymmTwoCocycles : AddSubgroup (pointedSymmTwoCochains G A) where
+  carrier := {f | ∀ x y z, f.1 (y, z) - f.1 (x + y, z) + f.1 (x, y + z) - f.1 (x, y) = 0}
+  zero_mem' _ _ _ := by simp
+  add_mem' {a b} ha hb x y z := by
+    change (a.1 (y, z) + b.1 (y, z)) - (a.1 (x + y, z) + b.1 (x + y, z)) +
+        (a.1 (x, y + z) + b.1 (x, y + z)) - (a.1 (x, y) + b.1 (x, y)) = 0
+    have h := congr_arg₂ (· + ·) (ha x y z) (hb x y z)
+    rw [add_zero] at h
+    rw [← h]; abel
+  neg_mem' {a} ha x y z := by
+    change (-a.1 (y, z)) - (-a.1 (x + y, z)) + (-a.1 (x, y + z)) - (-a.1 (x, y)) = 0
+    have h := congr_arg Neg.neg (ha x y z)
+    rw [neg_zero] at h
+    rw [← h]; abel
+
+/-- Every trivial-action $1$-coboundary satisfies the $2$-cocycle condition
+($\delta_2 \circ \delta_1 = 0$). -/
+theorem trivialCoboundary₁ToSymm_mem_pointedSymmTwoCocycles (h : pointedOneCochains G A) :
+    trivialCoboundary₁ToSymm G A h ∈ pointedSymmTwoCocycles G A := by
+  intro x y z
+  change (h.1 z - h.1 (y + z) + h.1 y) - (h.1 z - h.1 (x + y + z) + h.1 (x + y)) +
+      (h.1 (y + z) - h.1 (x + (y + z)) + h.1 x) - (h.1 y - h.1 (x + y) + h.1 x) = 0
+  rw [add_assoc]; abel
+
+/-- The trivial-action $1$-coboundary operator corestricted to pointed symmetric $2$-cocycles:
+$\delta_1^{\mathrm{sym}} : C^1_*(G, A) \to_+ Z^{2,\mathrm{sym}}_*(G, A)$. -/
+def trivialCoboundary₁ToSymmCocycle :
+    pointedOneCochains G A →+ pointedSymmTwoCocycles G A :=
+  (trivialCoboundary₁ToSymm G A).codRestrict (pointedSymmTwoCocycles G A)
+    (trivialCoboundary₁ToSymm_mem_pointedSymmTwoCocycles G A)
+
+/-- The symmetric trivial-action second cohomology group:
+$H^{2,\mathrm{sym}}(G, A) := Z^{2,\mathrm{sym}}_*(G, A) / \mathrm{im}(\delta_1^{\mathrm{sym}})$,
+classifying abelian extensions of $G$ by $A$. -/
+def SymmTrivialCohomologyTwo : Type _ :=
+  pointedSymmTwoCocycles G A ⧸ (trivialCoboundary₁ToSymmCocycle G A).range
+
+/-- Additive commutative group structure on `AddGroup.SymmTrivialCohomologyTwo G A`. -/
+instance instAddCommGroupSymmTrivialCohomologyTwo : AddCommGroup (SymmTrivialCohomologyTwo G A) :=
+  inferInstanceAs
+    (AddCommGroup (pointedSymmTwoCocycles G A ⧸ (trivialCoboundary₁ToSymmCocycle G A).range))
+
+/-- Finiteness of `AddGroup.SymmTrivialCohomologyTwo G A` for finite $G$ and $A$. -/
+instance instFiniteSymmTrivialCohomologyTwo [Finite G] [Finite A] :
+    Finite (SymmTrivialCohomologyTwo G A) :=
+  inferInstanceAs
+    (Finite (pointedSymmTwoCocycles G A ⧸ (trivialCoboundary₁ToSymmCocycle G A).range))
+
+/-- Canonical quotient homomorphism
+$Z^{2,\mathrm{sym}}_*(G, A) \to_+ H^{2,\mathrm{sym}}(G, A)$. -/
+def SymmTrivialCohomologyTwo.mk :
+    pointedSymmTwoCocycles G A →+ SymmTrivialCohomologyTwo G A :=
+  QuotientAddGroup.mk' (trivialCoboundary₁ToSymmCocycle G A).range
+
+/-- The canonical projection onto `SymmTrivialCohomologyTwo G A` is surjective. -/
+theorem SymmTrivialCohomologyTwo.mk_surjective :
+    Function.Surjective (SymmTrivialCohomologyTwo.mk G A) := QuotientAddGroup.mk'_surjective _
 
 variable {G A}
 
@@ -514,11 +562,466 @@ theorem trivialCoboundary₁ToSymm_apply (h : pointedOneCochains G A) (x y : G) 
     (trivialCoboundary₁ToSymm G A h : G × G → A) (x, y) = h.1 y - h.1 (x + y) + h.1 x := rfl
 
 @[simp, grind =]
-theorem SymmTrivialCohomologyTwo.mk_eq_zero_iff (f : pointedSymmTwoCochains G A) :
-    SymmTrivialCohomologyTwo.mk G A f = 0 ↔ f ∈ (trivialCoboundary₁ToSymm G A).range :=
-  QuotientAddGroup.eq_zero_iff f
+theorem mem_pointedSymmTwoCocycles_iff {f : pointedSymmTwoCochains G A} :
+    f ∈ pointedSymmTwoCocycles G A ↔
+      ∀ x y z, f.1 (y, z) - f.1 (x + y, z) + f.1 (x, y + z) - f.1 (x, y) = 0 := Iff.rfl
+
+@[simp, grind =]
+theorem trivialCoboundary₁ToSymmCocycle_apply (h : pointedOneCochains G A) :
+    (trivialCoboundary₁ToSymmCocycle G A h : pointedSymmTwoCochains G A) =
+      trivialCoboundary₁ToSymm G A h := rfl
+
+@[simp, grind =]
+theorem SymmTrivialCohomologyTwo.mk_eq_zero_iff (f : pointedSymmTwoCocycles G A) :
+    SymmTrivialCohomologyTwo.mk G A f = 0 ↔ f.1 ∈ (trivialCoboundary₁ToSymm G A).range := by
+  rw [show SymmTrivialCohomologyTwo.mk G A f = 0 ↔
+      f ∈ (trivialCoboundary₁ToSymmCocycle G A).range from QuotientAddGroup.eq_zero_iff f]
+  constructor
+  · rintro ⟨h, hh⟩; exact ⟨h, congrArg Subtype.val hh⟩
+  · rintro ⟨h, hh⟩; exact ⟨h, Subtype.ext hh⟩
+
+@[simp, grind =]
+theorem SymmTrivialCohomologyTwo.mk_eq_mk_iff (f₁ f₂ : pointedSymmTwoCocycles G A) :
+    SymmTrivialCohomologyTwo.mk G A f₁ = SymmTrivialCohomologyTwo.mk G A f₂ ↔
+      f₁.1 - f₂.1 ∈ (trivialCoboundary₁ToSymm G A).range := by
+  rw [← sub_eq_zero, ← map_sub, SymmTrivialCohomologyTwo.mk_eq_zero_iff, AddSubgroup.coe_sub]
 
 end SymmTrivialCohomology
+
+section SymmTrivialCohomologyFunctorial
+
+variable {G₁ G₂ G₃ A : Type*} [AddCommMonoid G₁] [AddCommMonoid G₂] [AddCommMonoid G₃]
+  [AddCommGroup A]
+
+/-- Pullback of pointed symmetric $2$-cocycles along an additive homomorphism $\varphi : G_1 \to_+
+G_2$. -/
+def pointedSymmTwoCocyclesComap (φ : G₁ →+ G₂) :
+    pointedSymmTwoCocycles G₂ A →+ pointedSymmTwoCocycles G₁ A where
+  toFun f :=
+    ⟨⟨fun p ↦ f.1.1 (φ p.1, φ p.2),
+      ⟨fun x ↦ ⟨by simpa only [map_zero] using (f.1.2.1 (φ x)).1,
+        by simpa only [map_zero] using (f.1.2.1 (φ x)).2⟩,
+       fun x y ↦ f.1.2.2 (φ x) (φ y)⟩⟩,
+     fun x y z ↦ by
+       change f.1.1 (φ y, φ z) - f.1.1 (φ (x + y), φ z) +
+         f.1.1 (φ x, φ (y + z)) - f.1.1 (φ x, φ y) = 0
+       simpa only [map_add] using f.2 (φ x) (φ y) (φ z)⟩
+  map_zero' := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
+  map_add' _ _ := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
+
+@[simp, grind =]
+theorem pointedSymmTwoCocyclesComap_apply (φ : G₁ →+ G₂) (f : pointedSymmTwoCocycles G₂ A)
+    (x y : G₁) : (pointedSymmTwoCocyclesComap φ f).1.1 (x, y) = f.1.1 (φ x, φ y) := rfl
+
+/-- Contravariant functorial pullback
+$\varphi^* : H^{2,\mathrm{sym}}(G_2, A) \to_+ H^{2,\mathrm{sym}}(G_1, A)$. -/
+def symmTrivialCohomologyTwoComap (φ : G₁ →+ G₂) :
+    SymmTrivialCohomologyTwo G₂ A →+ SymmTrivialCohomologyTwo G₁ A :=
+  QuotientAddGroup.lift (trivialCoboundary₁ToSymmCocycle G₂ A).range
+    ((SymmTrivialCohomologyTwo.mk G₁ A).comp (pointedSymmTwoCocyclesComap φ)) fun f hf ↦ by
+      rcases hf with ⟨h, hh⟩
+      change SymmTrivialCohomologyTwo.mk G₁ A (pointedSymmTwoCocyclesComap φ f) = 0
+      rw [SymmTrivialCohomologyTwo.mk_eq_zero_iff]
+      refine ⟨⟨fun x ↦ h.1 (φ x), by
+        rw [mem_pointedOneCochains_iff, map_zero]; exact mem_pointedOneCochains_iff.mp h.2⟩, ?_⟩
+      ext ⟨x, y⟩
+      simpa [trivialCoboundary₁ToSymmCocycle_apply, trivialCoboundary₁ToSymm_apply,
+        pointedSymmTwoCocyclesComap_apply, map_add] using
+        congrFun (congrArg Subtype.val (congrArg Subtype.val hh)) (φ x, φ y)
+
+@[simp, grind =]
+theorem symmTrivialCohomologyTwoComap_mk (φ : G₁ →+ G₂) (f : pointedSymmTwoCocycles G₂ A) :
+    symmTrivialCohomologyTwoComap φ (SymmTrivialCohomologyTwo.mk G₂ A f) =
+      SymmTrivialCohomologyTwo.mk G₁ A (pointedSymmTwoCocyclesComap φ f) := rfl
+
+@[simp]
+theorem symmTrivialCohomologyTwoComap_id :
+    symmTrivialCohomologyTwoComap (A := A) (AddMonoidHom.id G₁) =
+      AddMonoidHom.id (SymmTrivialCohomologyTwo G₁ A) := by
+  ext x; obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective G₁ A x; rfl
+
+/-- Contravariant composition law $(\psi \circ \varphi)^* = \varphi^* \circ \psi^*$ on
+`SymmTrivialCohomologyTwo`. -/
+theorem symmTrivialCohomologyTwoComap_comp (ψ : G₂ →+ G₃) (φ : G₁ →+ G₂) :
+    symmTrivialCohomologyTwoComap (A := A) (ψ.comp φ) =
+      (symmTrivialCohomologyTwoComap φ).comp (symmTrivialCohomologyTwoComap ψ) := by
+  ext x; obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective G₃ A x; rfl
+
+@[simp]
+theorem symmTrivialCohomologyTwoComap_zero :
+    symmTrivialCohomologyTwoComap (A := A) (0 : G₁ →+ G₂) = 0 := by
+  ext x; obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective G₂ A x
+  simp only [symmTrivialCohomologyTwoComap_mk, AddMonoidHom.zero_apply,
+    SymmTrivialCohomologyTwo.mk_eq_zero_iff]
+  refine ⟨0, ?_⟩; ext ⟨_, _⟩; simp [(f.1.2.1 0).1]
+
+/-- An additive equivalence $G_1 \simeq_+ G_2$ induces an additive equivalence
+$H^{2,\mathrm{sym}}(G_1, A) \simeq_+ H^{2,\mathrm{sym}}(G_2, A)$. -/
+def symmTrivialCohomologyTwoCongr (e : G₁ ≃+ G₂) :
+    SymmTrivialCohomologyTwo G₁ A ≃+ SymmTrivialCohomologyTwo G₂ A where
+  toFun := symmTrivialCohomologyTwoComap e.symm.toAddMonoidHom
+  invFun := symmTrivialCohomologyTwoComap e.toAddMonoidHom
+  left_inv x := by
+    rw [← AddMonoidHom.comp_apply, ← symmTrivialCohomologyTwoComap_comp,
+      show e.symm.toAddMonoidHom.comp e.toAddMonoidHom = AddMonoidHom.id G₁ from
+        AddMonoidHom.ext fun g ↦ e.left_inv g,
+      symmTrivialCohomologyTwoComap_id, AddMonoidHom.id_apply]
+  right_inv x := by
+    rw [← AddMonoidHom.comp_apply, ← symmTrivialCohomologyTwoComap_comp,
+      show e.toAddMonoidHom.comp e.symm.toAddMonoidHom = AddMonoidHom.id G₂ from
+        AddMonoidHom.ext fun g ↦ e.right_inv g,
+      symmTrivialCohomologyTwoComap_id, AddMonoidHom.id_apply]
+  map_add' := (symmTrivialCohomologyTwoComap e.symm.toAddMonoidHom).map_add'
+
+end SymmTrivialCohomologyFunctorial
+
+section SymmTrivialCohomologyProd
+
+variable (G₁ G₂ A : Type*) [AddCommMonoid G₁] [AddCommMonoid G₂] [AddCommGroup A]
+
+/-- Binary-product additivity of symmetric trivial-action $2$-cohomology:
+$H^{2,\mathrm{sym}}(G_1 \times G_2, A) \simeq_+
+H^{2,\mathrm{sym}}(G_1, A) \times H^{2,\mathrm{sym}}(G_2, A)$. -/
+def symmTrivialCohomologyTwoProdEquiv :
+    SymmTrivialCohomologyTwo (G₁ × G₂) A ≃+
+      SymmTrivialCohomologyTwo G₁ A × SymmTrivialCohomologyTwo G₂ A where
+  toFun x := (symmTrivialCohomologyTwoComap (AddMonoidHom.inl G₁ G₂) x,
+    symmTrivialCohomologyTwoComap (AddMonoidHom.inr G₁ G₂) x)
+  invFun p := symmTrivialCohomologyTwoComap (AddMonoidHom.fst G₁ G₂) p.1 +
+    symmTrivialCohomologyTwoComap (AddMonoidHom.snd G₁ G₂) p.2
+  left_inv x := by
+    obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective (G₁ × G₂) A x
+    dsimp only
+    simp only [symmTrivialCohomologyTwoComap_mk, ← map_add,
+      SymmTrivialCohomologyTwo.mk_eq_mk_iff]
+    refine ⟨⟨fun g ↦ f.1.1 ((g.1, 0), (0, g.2)), (f.1.2.1 0).1⟩, ?_⟩
+    ext ⟨⟨x₁, x₂⟩, ⟨y₁, y₂⟩⟩
+    have hcoc := f.2
+    have hsym := f.1.2.2
+    have hc1 := hcoc (x₁, 0) (0, x₂) (y₁, y₂)
+    have hc2 := hcoc (x₁, 0) (y₁, 0) (0, x₂ + y₂)
+    have hc3 := hcoc (0, x₂) (0, y₂) (y₁, 0)
+    simp only [Prod.mk_add_mk, add_zero, zero_add] at hc1 hc2 hc3
+    have hcomb : (f.1.1 ((0, x₂), (y₁, y₂)) - f.1.1 ((x₁, x₂), (y₁, y₂)) +
+          f.1.1 ((x₁, 0), (y₁, x₂ + y₂)) - f.1.1 ((x₁, 0), (0, x₂))) -
+        (f.1.1 ((y₁, 0), (0, x₂ + y₂)) - f.1.1 ((x₁ + y₁, 0), (0, x₂ + y₂)) +
+          f.1.1 ((x₁, 0), (y₁, x₂ + y₂)) - f.1.1 ((x₁, 0), (y₁, 0))) -
+        (f.1.1 ((0, y₂), (y₁, 0)) - f.1.1 ((0, x₂ + y₂), (y₁, 0)) +
+          f.1.1 ((0, x₂), (y₁, y₂)) - f.1.1 ((0, x₂), (0, y₂))) = 0 := by rw [hc1, hc2, hc3]; abel
+    rw [hsym (0, y₂) (y₁, 0), hsym (0, x₂ + y₂) (y₁, 0)] at hcomb
+    change f.1.1 ((y₁, 0), (0, y₂)) - f.1.1 ((x₁ + y₁, 0), (0, x₂ + y₂)) +
+        f.1.1 ((x₁, 0), (0, x₂)) =
+      f.1.1 ((x₁, 0), (y₁, 0)) + f.1.1 ((0, x₂), (0, y₂)) - f.1.1 ((x₁, x₂), (y₁, y₂))
+    apply sub_eq_zero.mp; rw [← neg_zero, ← hcomb]; abel
+  right_inv p := by
+    refine Prod.ext ?_ ?_ <;>
+    · dsimp only
+      simp only [map_add, ← AddMonoidHom.comp_apply, ← symmTrivialCohomologyTwoComap_comp]
+      have h1 : (AddMonoidHom.fst G₁ G₂).comp (AddMonoidHom.inl G₁ G₂) = AddMonoidHom.id G₁ := rfl
+      have h2 : (AddMonoidHom.snd G₁ G₂).comp (AddMonoidHom.inl G₁ G₂) = 0 := rfl
+      have h3 : (AddMonoidHom.fst G₁ G₂).comp (AddMonoidHom.inr G₁ G₂) = 0 := rfl
+      have h4 : (AddMonoidHom.snd G₁ G₂).comp (AddMonoidHom.inr G₁ G₂) = AddMonoidHom.id G₂ := rfl
+      simp [h1, h2, h3, h4]
+  map_add' x y := Prod.ext (map_add _ x y) (map_add _ x y)
+
+end SymmTrivialCohomologyProd
+
+section SymmTrivialCohomologyCyclic
+
+private lemma zmod_val_add_eq_ite {n : ℕ} [NeZero n] (x y : ZMod n) :
+    (x + y).val = if n ≤ x.val + y.val then x.val + y.val - n else x.val + y.val := by
+  have hx := x.val_lt; have hy := y.val_lt
+  rw [ZMod.val_add]
+  split_ifs with h
+  · conv_lhs => rw [show x.val + y.val = (x.val + y.val - n) + n by omega]
+    rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  · exact Nat.mod_eq_of_lt (by omega)
+
+/-- The standard cyclic carry $2$-cocycle $\alpha_n(a)(x, y) = a$ if
+$x.\mathrm{val} + y.\mathrm{val} \ge n$ and $0$ otherwise, for $n \neq 0$. -/
+def cyclicCarryCocycle (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A] :
+    A →+ pointedSymmTwoCocycles (ZMod n) A where
+  toFun a :=
+    ⟨⟨fun p ↦ if n ≤ p.1.val + p.2.val then a else 0,
+      ⟨fun x ↦ ⟨by simp [ZMod.val_zero, not_le.mpr x.val_lt],
+        by simp [ZMod.val_zero, not_le.mpr x.val_lt]⟩,
+       fun x y ↦ by simp only [add_comm x.val y.val]⟩⟩,
+     fun x y z ↦ by
+       change (if n ≤ y.val + z.val then a else 0) -
+         (if n ≤ (x + y).val + z.val then a else 0) +
+         (if n ≤ x.val + (y + z).val then a else 0) -
+         (if n ≤ x.val + y.val then a else 0) = 0
+       have hx := x.val_lt; have hy := y.val_lt; have hz := z.val_lt
+       rw [zmod_val_add_eq_ite x y, zmod_val_add_eq_ite y z]
+       split_ifs <;> first | omega | abel⟩
+  map_zero' := Subtype.ext <| Subtype.ext <| funext fun _ ↦ by simp
+  map_add' _ _ := Subtype.ext <| Subtype.ext <| funext fun _ ↦ by
+    dsimp only; split_ifs with h <;> simp [h]
+
+@[simp, grind =]
+theorem cyclicCarryCocycle_apply {n : ℕ} [NeZero n] {A : Type*} [AddCommGroup A]
+    (a : A) (x y : ZMod n) :
+    (cyclicCarryCocycle n A a).1.1 (x, y) = if n ≤ x.val + y.val then a else 0 := rfl
+
+/-- For every $a \in A$, the carry $2$-cocycle $\alpha_n(n \cdot a)$ is a trivial-action
+$1$-coboundary. -/
+theorem cyclicCarryCocycle_nsmul_mem_range {n : ℕ} [NeZero n] {A : Type*} [AddCommGroup A]
+    (a : A) :
+    (cyclicCarryCocycle n A (n • a)).1 ∈ (trivialCoboundary₁ToSymm (ZMod n) A).range := by
+  refine ⟨⟨fun x ↦ x.val • a, by rw [mem_pointedOneCochains_iff]; simp [ZMod.val_zero]⟩, ?_⟩
+  ext ⟨x, y⟩
+  rw [trivialCoboundary₁ToSymm_apply, cyclicCarryCocycle_apply]
+  change y.val • a - (x + y).val • a + x.val • a = if n ≤ x.val + y.val then n • a else 0
+  rw [zmod_val_add_eq_ite x y]
+  split_ifs with h
+  · have hsplit : (x.val + y.val) • a = (x.val + y.val - n) • a + n • a := by
+      rw [← add_nsmul, Nat.sub_add_cancel h]
+    apply sub_eq_zero.mp
+    rw [show y.val • a - (x.val + y.val - n) • a + x.val • a - n • a =
+        (x.val • a + y.val • a) - ((x.val + y.val - n) • a + n • a) by abel,
+      ← add_nsmul, hsplit, sub_self]
+  · rw [add_nsmul]; abel
+
+private lemma sum_zmod_eq_sum_range {n : ℕ} [NeZero n] {A : Type*} [AddCommMonoid A]
+    (g : ZMod n → A) : ∑ x : ZMod n, g x = ∑ k ∈ Finset.range n, g (k : ZMod n) := by
+  rw [← Fin.sum_univ_eq_sum_range (fun k ↦ g (k : ZMod n)) n]
+  exact (Fintype.sum_equiv (ZMod.finEquiv n).toEquiv _ _ fun k ↦ by
+    have hk : ((ZMod.finEquiv n).toEquiv k : ZMod n) = (k.1 : ZMod n) := by
+      apply ZMod.val_injective; rw [ZMod.val_natCast, Nat.mod_eq_of_lt k.2]
+      cases n with | zero => exact absurd rfl (NeZero.ne 0) | succ _ => rfl
+    rw [hk]).symm
+
+private lemma pointedSymmTwoCocycles_zmod_eq_zero_of_one {n : ℕ} [NeZero n] {A : Type*}
+    [AddCommGroup A] (d : pointedSymmTwoCocycles (ZMod n) A)
+    (h1 : ∀ y : ZMod n, d.1.1 (1, y) = 0) : d = 0 := by
+  have hnat : ∀ k : ℕ, ∀ y : ZMod n, d.1.1 ((k : ZMod n), y) = 0 := by
+    intro k; induction k with
+    | zero => intro y; simpa using (d.1.2.1 y).1
+    | succ k ih =>
+      intro y
+      have hcoc := d.2 1 (k : ZMod n) y
+      rw [ih y, h1 ((k : ZMod n) + y), h1 (k : ZMod n)] at hcoc
+      have hzero : d.1.1 (1 + (k : ZMod n), y) = 0 := by
+        simpa using hcoc
+      simpa [Nat.cast_succ, add_comm] using hzero
+  ext ⟨x, y⟩
+  have := hnat x.val y
+  simpa [ZMod.natCast_zmod_val] using this
+
+/-- Explicit additive group isomorphism
+$H^{2,\mathrm{sym}}(\mathbb{Z}/n\mathbb{Z}, A) \simeq_+ A / nA$ for every $n \neq 0$,
+sending $[f]$ to $[\sum_{x \in \mathbb{Z}/n\mathbb{Z}} f(1, x)]$ with inverse
+$[a] \mapsto [\alpha_n(a)]$. -/
+def symmTrivialCohomologyTwoZModEquiv (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A] :
+    SymmTrivialCohomologyTwo (ZMod n) A ≃+ (A ⧸ (nsmulAddMonoidHom (α := A) n).range) :=
+  let toFunHom : SymmTrivialCohomologyTwo (ZMod n) A →+
+      (A ⧸ (nsmulAddMonoidHom (α := A) n).range) :=
+    QuotientAddGroup.lift (trivialCoboundary₁ToSymmCocycle (ZMod n) A).range
+      ((QuotientAddGroup.mk' (nsmulAddMonoidHom (α := A) n).range).comp
+        { toFun := fun f ↦ ∑ x : ZMod n, f.1.1 (1, x)
+          map_zero' := by simp
+          map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib] })
+      fun f hf ↦ by
+        rcases hf with ⟨h, hh⟩
+        change QuotientAddGroup.mk (∑ x : ZMod n, f.1.1 (1, x)) = 0
+        rw [QuotientAddGroup.eq_zero_iff]
+        have hval : ∀ x : ZMod n, f.1.1 (1, x) = h.1 x - h.1 (1 + x) + h.1 1 := fun x ↦ by
+          simpa [trivialCoboundary₁ToSymm_apply] using
+            (congrFun (congrArg Subtype.val (congrArg Subtype.val hh)) (1, x)).symm
+        simp_rw [hval]
+        have hshift : ∑ x : ZMod n, h.1 (1 + x) = ∑ x : ZMod n, h.1 x :=
+          Fintype.sum_equiv (Equiv.addLeft (1 : ZMod n)) (fun x ↦ h.1 (1 + x)) (fun x ↦ h.1 x)
+            fun _ ↦ rfl
+        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hshift,
+          sub_self, zero_add, Finset.sum_const, Finset.card_univ, ZMod.card]
+        exact ⟨h.1 1, rfl⟩
+  { toFun := toFunHom
+    invFun := QuotientAddGroup.lift (nsmulAddMonoidHom (α := A) n).range
+      ((SymmTrivialCohomologyTwo.mk (ZMod n) A).comp (cyclicCarryCocycle n A))
+      fun _ ⟨a, ha⟩ ↦ ha ▸ (SymmTrivialCohomologyTwo.mk_eq_zero_iff _).mpr
+        (cyclicCarryCocycle_nsmul_mem_range a)
+    left_inv := fun q ↦ by
+      obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective (ZMod n) A q
+      change SymmTrivialCohomologyTwo.mk (ZMod n) A
+        (cyclicCarryCocycle n A (∑ x : ZMod n, f.1.1 (1, x))) =
+        SymmTrivialCohomologyTwo.mk (ZMod n) A f
+      rcases lt_or_ge n 2 with hn | hn
+      · have hn1 : n = 1 := by have := NeZero.pos n; omega
+        subst hn1
+        rw [SymmTrivialCohomologyTwo.mk_eq_mk_iff]
+        refine ⟨0, ?_⟩
+        ext ⟨x, y⟩
+        have hx : x = 0 := Subsingleton.elim x 0
+        have hy : y = 0 := Subsingleton.elim y 0
+        subst hx; subst hy
+        simp [(f.1.2.1 0).1]
+      · have h1val : (1 : ZMod n).val = 1 := by
+          rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
+        set a : A := ∑ x : ZMod n, f.1.1 (1, x)
+        let h : pointedOneCochains (ZMod n) A :=
+          ⟨fun x ↦ -∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n)), by
+            rw [mem_pointedOneCochains_iff]; simp [ZMod.val_zero]⟩
+        have hh1 : h.1 1 = 0 := by
+          change -∑ k ∈ Finset.range (1 : ZMod n).val, f.1.1 (1, (k : ZMod n)) = 0
+          rw [h1val, Finset.sum_range_one, Nat.cast_zero, (f.1.2.1 1).2, neg_zero]
+        have ha_range : ∑ k ∈ Finset.range n, f.1.1 (1, (k : ZMod n)) = a :=
+          (sum_zmod_eq_sum_range (fun x ↦ f.1.1 (1, x))).symm
+        let d : pointedSymmTwoCocycles (ZMod n) A :=
+          f - cyclicCarryCocycle n A a - trivialCoboundary₁ToSymmCocycle (ZMod n) A h
+        have hd1 : ∀ x : ZMod n, d.1.1 (1, x) = 0 := fun x ↦ by
+          change f.1.1 (1, x) - (if n ≤ (1 : ZMod n).val + x.val then a else 0) -
+            (h.1 x - h.1 (1 + x) + h.1 1) = 0
+          rw [h1val, hh1, add_zero]
+          have hx := x.val_lt
+          by_cases hlast : x.val + 1 < n
+          · have h1x : (1 + x).val = x.val + 1 := by
+              rw [zmod_val_add_eq_ite 1 x, h1val]
+              simp only [show ¬ n ≤ 1 + x.val by omega, ↓reduceIte]; omega
+            have hdiff : h.1 x - h.1 (1 + x) = f.1.1 (1, x) := by
+              change (-∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n))) -
+                (-∑ k ∈ Finset.range (1 + x).val, f.1.1 (1, (k : ZMod n))) = f.1.1 (1, x)
+              rw [h1x, Finset.sum_range_succ, ZMod.natCast_zmod_val]; abel
+            rw [hdiff, ite_eq_right_iff.mpr fun h' ↦ by omega]; abel
+          · have hxval : x.val = n - 1 := by omega
+            have h1x : (1 + x).val = 0 := by
+              rw [zmod_val_add_eq_ite 1 x, h1val, hxval]
+              simp only [show n ≤ 1 + (n - 1) by omega, ↓reduceIte]; omega
+            have hh1x : h.1 (1 + x) = 0 := by
+              change -∑ k ∈ Finset.range (1 + x).val, f.1.1 (1, (k : ZMod n)) = 0
+              rw [h1x]; simp
+            have hr : Finset.range n = Finset.range (x.val + 1) :=
+              congrArg Finset.range (by omega)
+            have hsplit : a = (∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n))) +
+                f.1.1 (1, x) := by
+              rw [← ha_range, hr, Finset.sum_range_succ, ZMod.natCast_zmod_val]
+            have hhx : h.1 x = f.1.1 (1, x) - a := by
+              change -∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n)) = f.1.1 (1, x) - a
+              rw [hsplit]; abel
+            rw [hh1x, sub_zero, hhx, ite_eq_left_iff.mpr fun h' ↦ by omega]; abel
+        have hd0 : d = 0 := pointedSymmTwoCocycles_zmod_eq_zero_of_one d hd1
+        rw [SymmTrivialCohomologyTwo.mk_eq_mk_iff]
+        refine ⟨-h, ?_⟩
+        rw [map_neg]
+        have hsub : f.1 - (cyclicCarryCocycle n A a).1 -
+            trivialCoboundary₁ToSymm (ZMod n) A h = 0 := congrArg Subtype.val hd0
+        apply sub_eq_zero.mp
+        rw [show -trivialCoboundary₁ToSymm (ZMod n) A h - ((cyclicCarryCocycle n A a).1 - f.1) =
+            f.1 - (cyclicCarryCocycle n A a).1 - trivialCoboundary₁ToSymm (ZMod n) A h by abel,
+          hsub]
+    right_inv := fun q ↦ by
+      obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective q
+      change QuotientAddGroup.mk (∑ x : ZMod n, (cyclicCarryCocycle n A a).1.1 (1, x)) =
+        QuotientAddGroup.mk a
+      rcases lt_or_ge n 2 with hn | hn
+      · have hn1 : n = 1 := by have := NeZero.pos n; omega
+        subst hn1
+        rw [QuotientAddGroup.eq]
+        exact ⟨-(∑ x : ZMod 1, (cyclicCarryCocycle 1 A a).1.1 (1, x)) + a, by simp⟩
+      · have h1val : (1 : ZMod n).val = 1 := by
+          rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
+        have hneg1 : (-1 : ZMod n).val = n - 1 := by
+          rcases Nat.exists_eq_succ_of_ne_zero (NeZero.ne n) with ⟨k, rfl⟩
+          exact ZMod.val_neg_one k
+        have hterm : ∀ x : ZMod n,
+            (cyclicCarryCocycle n A a).1.1 (1, x) = if x = -1 then a else 0 := fun x ↦ by
+          rw [cyclicCarryCocycle_apply, h1val]
+          have hx := x.val_lt
+          have hiff : n ≤ 1 + x.val ↔ x = -1 := by
+            constructor
+            · intro hle
+              apply ZMod.val_injective; rw [hneg1]; omega
+            · rintro rfl; rw [hneg1]; omega
+          simp only [hiff]
+        simp_rw [hterm]
+        simp
+    map_add' := toFunHom.map_add' }
+
+/-- For $n \neq 0$ and finite abelian $A$,
+$|H^{2,\mathrm{sym}}(\mathbb{Z}/n\mathbb{Z}, A)| = |\mathrm{Hom}(\mathbb{Z}/n\mathbb{Z}, A)|$. -/
+theorem natCard_symmTrivialCohomologyTwo_zmod_right (n : ℕ) [NeZero n] (A : Type*)
+    [AddCommGroup A] [Finite A] :
+    Nat.card (SymmTrivialCohomologyTwo (ZMod n) A) = Nat.card (ZMod n →+ A) := by
+  let φ : A →+ A := nsmulAddMonoidHom n
+  have h1 := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup φ.range
+  have h2 := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup φ.ker
+  rw [Nat.card_congr (QuotientAddGroup.quotientKerEquivRange φ).toEquiv] at h2
+  have hq : Nat.card (A ⧸ φ.range) = Nat.card φ.ker := by
+    apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := φ.range))
+    rw [← h1, mul_comm, ← h2]
+  have hker : φ.ker = AddSubgroup.torsionBy A (n : ℤ) := by ext a; simp [φ]
+  rw [Nat.card_congr (symmTrivialCohomologyTwoZModEquiv n A).toEquiv, hq, hker,
+    ← ZMod.natCard_addMonoidHom_eq_torsionBy]
+
+end SymmTrivialCohomologyCyclic
+
+private def addMonoidHomProdEquiv (G₁ G₂ A : Type*) [AddCommMonoid G₁] [AddCommMonoid G₂]
+    [AddCommMonoid A] : (G₁ × G₂ →+ A) ≃+ (G₁ →+ A) × (G₂ →+ A) where
+  toFun φ := (φ.comp (AddMonoidHom.inl G₁ G₂), φ.comp (AddMonoidHom.inr G₁ G₂))
+  invFun p := p.1.coprod p.2
+  left_inv _ := AddMonoidHom.ext fun ⟨_, _⟩ ↦ by simp
+  right_inv _ := Prod.ext (AddMonoidHom.ext fun _ ↦ by simp) (AddMonoidHom.ext fun _ ↦ by simp)
+  map_add' _ _ := Prod.ext (AddMonoidHom.ext fun _ ↦ rfl) (AddMonoidHom.ext fun _ ↦ rfl)
+
+private def addMonoidHomCongrLeft {G₁ G₂ A : Type*} [AddCommMonoid G₁] [AddCommMonoid G₂]
+    [AddCommMonoid A] (e : G₁ ≃+ G₂) : (G₁ →+ A) ≃+ (G₂ →+ A) where
+  toFun φ := φ.comp e.symm.toAddMonoidHom
+  invFun ψ := ψ.comp e.toAddMonoidHom
+  left_inv _ := AddMonoidHom.ext fun x ↦ by simp
+  right_inv _ := AddMonoidHom.ext fun x ↦ by simp
+  map_add' _ _ := AddMonoidHom.ext fun _ ↦ rfl
+
+private lemma natCard_symmTrivialCohomologyTwo_pi_zmod {k : ℕ} (d : Fin k → ℕ)
+    [∀ i, NeZero (d i)] (A : Type*) [AddCommGroup A] [Finite A] :
+    Nat.card (SymmTrivialCohomologyTwo (∀ i, ZMod (d i)) A) =
+      Nat.card ((∀ i, ZMod (d i)) →+ A) := by
+  induction k with
+  | zero =>
+    have hsub₁ : Subsingleton (SymmTrivialCohomologyTwo (∀ i : Fin 0, ZMod (d i)) A) := by
+      refine ⟨fun x y ↦ ?_⟩
+      obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective _ _ x
+      obtain ⟨g, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective _ _ y
+      rw [SymmTrivialCohomologyTwo.mk_eq_mk_iff]
+      refine ⟨0, ?_⟩
+      ext ⟨u, v⟩
+      have hu : u = 0 := Subsingleton.elim u 0
+      subst hu
+      simp [(f.1.2.1 v).1, (g.1.2.1 v).1]
+    have hsub₂ : Subsingleton ((∀ i : Fin 0, ZMod (d i)) →+ A) :=
+      ⟨fun φ ψ ↦ AddMonoidHom.ext fun u ↦ by
+        rw [Subsingleton.elim u 0, map_zero, map_zero]⟩
+    rw [Nat.card_eq_one_iff_unique.mpr ⟨hsub₁, ⟨0⟩⟩, Nat.card_eq_one_iff_unique.mpr ⟨hsub₂, ⟨0⟩⟩]
+  | succ k ih =>
+    let T := ∀ j : Fin k, ZMod (d j.succ)
+    let e : (∀ i : Fin (k + 1), ZMod (d i)) ≃+ ZMod (d 0) × T :=
+      { toFun := fun f ↦ (f 0, fun j ↦ f j.succ)
+        invFun := fun p ↦ Fin.cons p.1 p.2
+        left_inv := fun _ ↦ funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+        right_inv := fun ⟨_, _⟩ ↦ rfl
+        map_add' := fun _ _ ↦ rfl }
+    rw [Nat.card_congr (symmTrivialCohomologyTwoCongr e).toEquiv,
+      Nat.card_congr (symmTrivialCohomologyTwoProdEquiv (ZMod (d 0)) T A).toEquiv,
+      Nat.card_prod, natCard_symmTrivialCohomologyTwo_zmod_right (d 0) A,
+      ih (fun j ↦ d j.succ), ← Nat.card_prod,
+      ← Nat.card_congr (addMonoidHomProdEquiv (ZMod (d 0)) T A).toEquiv,
+      ← Nat.card_congr (addMonoidHomCongrLeft e).toEquiv]
+
+/-- Exact cardinality of symmetric trivial-action $2$-cohomology for finite abelian groups:
+$|H^{2,\mathrm{sym}}(G, A)| = |\mathrm{Hom}(G, A)|$. -/
+theorem natCard_symmTrivialCohomologyTwo (G A : Type*) [AddCommGroup G] [AddCommGroup A]
+    [Finite G] [Finite A] :
+    Nat.card (SymmTrivialCohomologyTwo G A) = Nat.card (G →+ A) := by
+  obtain ⟨ι, hι, n, hn, ⟨e₁⟩⟩ := AddCommGroup.equiv_directSum_zmod_of_finite' G
+  let efin : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  let d : Fin (Fintype.card ι) → ℕ := fun i ↦ n (efin.symm i)
+  have : ∀ i, NeZero (d i) := fun i ↦ ⟨by have := hn (efin.symm i); dsimp only [d]; omega⟩
+  let e₂ : (∀ i : ι, ZMod (n i)) ≃+ ∀ j : Fin (Fintype.card ι), ZMod (d j) :=
+    { toEquiv := Equiv.piCongrLeft' (fun i ↦ ZMod (n i)) efin
+      map_add' := fun _ _ ↦ rfl }
+  let e : G ≃+ ∀ j : Fin (Fintype.card ι), ZMod (d j) :=
+    (e₁.trans (DirectSum.addEquivProd (fun i ↦ ZMod (n i)))).trans e₂
+  rw [Nat.card_congr (symmTrivialCohomologyTwoCongr e).toEquiv,
+    natCard_symmTrivialCohomologyTwo_pi_zmod d A,
+    ← Nat.card_congr (addMonoidHomCongrLeft e).toEquiv]
 
 /-- For $n, m \neq 0$, $|\mathrm{im}(\delta_1^{\mathrm{sym}})| = m^{n-1} / \gcd(n, m)$ on
 $(\mathbb{Z}/n\mathbb{Z}, \mathbb{Z}/m\mathbb{Z})$. -/
@@ -529,37 +1032,58 @@ theorem natCard_range_trivialCoboundary₁ToSymm_zmod (n m : ℕ) [NeZero n] [Ne
   exact Nat.eq_div_of_mul_eq_left (Nat.gcd_pos_of_pos_left m (NeZero.pos n)).ne' h
 
 /-- For $n, m \neq 0$,
-$|C^{2,\mathrm{sym}}_*(\mathbb{Z}/n\mathbb{Z}, \mathbb{Z}/m\mathbb{Z}) / \mathrm{im}(\delta_1)|
-= \gcd(n, m) \cdot m^{(n-1)(n-2)/2}$. -/
+$|H^{2,\mathrm{sym}}(\mathbb{Z}/n\mathbb{Z}, \mathbb{Z}/m\mathbb{Z})| = \gcd(n, m)$. -/
 theorem natCard_symmTrivialCohomologyTwo_zmod (n m : ℕ) [NeZero n] [NeZero m] :
-    Nat.card (SymmTrivialCohomologyTwo (ZMod n) (ZMod m)) =
-      Nat.gcd n m * m ^ ((n - 1) * (n - 2) / 2) := by
-  rw [natCard_symmTrivialCohomologyTwo, ZMod.natCard_addMonoidHom, Nat.card_zmod, Nat.card_zmod]
+    Nat.card (SymmTrivialCohomologyTwo (ZMod n) (ZMod m)) = Nat.gcd n m := by
+  rw [natCard_symmTrivialCohomologyTwo, ZMod.natCard_addMonoidHom]
 
 /-! ### 5. Positive and negative nontrivial witnesses -/
 
 section Witnesses
 
-/-- Concrete evaluation: $|C^{2,\mathrm{sym}}_*(\mathbb{Z}/4\mathbb{Z}, \mathbb{Z}/2\mathbb{Z}) /
-\mathrm{im}(\delta_1)| = 16$. -/
+/-- Concrete evaluation: $|H^{2,\mathrm{sym}}(\mathbb{Z}/4\mathbb{Z}, \mathbb{Z}/2\mathbb{Z})| =
+2$. -/
 theorem natCard_symmTrivialCohomologyTwo_zmod_four_two :
-    Nat.card (SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2)) = 16 := by
+    Nat.card (SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2)) = 2 := by
   rw [natCard_symmTrivialCohomologyTwo_zmod]; decide
 
-/-- The quotient `SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2)` is nontrivial. -/
+/-- The cohomology group `SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2)` is nontrivial. -/
 theorem nontrivial_symmTrivialCohomologyTwo_zmod_four_two :
     Nontrivial (SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2)) := by
   rw [← Finite.one_lt_card_iff_nontrivial, natCard_symmTrivialCohomologyTwo_zmod_four_two]; decide
 
-/-- Some pointed symmetric $2$-cochain on $(\mathbb{Z}/4\mathbb{Z}, \mathbb{Z}/2\mathbb{Z})$ lies
-outside $\mathrm{im}(\delta_1)$. -/
+/-- Some pointed symmetric $2$-cochain (in fact a $2$-cocycle) on
+$(\mathbb{Z}/4\mathbb{Z}, \mathbb{Z}/2\mathbb{Z})$ lies outside
+$\mathrm{im}(\delta_1^{\mathrm{sym}})$. -/
 theorem exists_pointedSymmTwoCochain_not_mem_range_trivialCoboundary₁ToSymm :
     ∃ f : pointedSymmTwoCochains (ZMod 4) (ZMod 2),
       f ∉ (trivialCoboundary₁ToSymm (ZMod 4) (ZMod 2)).range := by
   have := nontrivial_symmTrivialCohomologyTwo_zmod_four_two
   obtain ⟨q, hq⟩ := exists_ne (0 : SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2))
   obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective (ZMod 4) (ZMod 2) q
-  exact ⟨f, by simpa [SymmTrivialCohomologyTwo.mk_eq_zero_iff] using hq⟩
+  exact ⟨f.1, by simpa [SymmTrivialCohomologyTwo.mk_eq_zero_iff] using hq⟩
+
+/-- Separation witness: on $(\mathbb{Z}/3\mathbb{Z}, \mathbb{Z}/3\mathbb{Z})$, some pointed
+symmetric $2$-cochain fails the $2$-cocycle condition. -/
+theorem exists_pointedSymmTwoCochain_not_mem_pointedSymmTwoCocycles :
+    ∃ f : pointedSymmTwoCochains (ZMod 3) (ZMod 3),
+      f ∉ pointedSymmTwoCocycles (ZMod 3) (ZMod 3) := by
+  let f : pointedSymmTwoCochains (ZMod 3) (ZMod 3) :=
+    ⟨fun p ↦ if p.1 = 1 ∧ p.2 = 1 then 1 else 0, by
+      rw [mem_pointedSymmTwoCochains_iff]
+      refine ⟨fun x ↦ ⟨by simp [show (0 : ZMod 3) ≠ 1 by decide],
+        by simp [show (0 : ZMod 3) ≠ 1 by decide]⟩, fun _ _ ↦ by simp [and_comm]⟩⟩
+  refine ⟨f, fun hf ↦ ?_⟩
+  have hc := (mem_pointedSymmTwoCocycles_iff.mp hf) 1 1 2
+  have h12 : (1 : ZMod 3) + 1 = 2 := by decide
+  have h21 : (1 : ZMod 3) + 2 = 0 := by decide
+  have hne21 : (2 : ZMod 3) ≠ 1 := by decide
+  have hne01 : (0 : ZMod 3) ≠ 1 := by decide
+  change (if (1 : ZMod 3) = 1 ∧ (2 : ZMod 3) = 1 then (1 : ZMod 3) else 0) -
+      (if (1 : ZMod 3) + 1 = 1 ∧ (2 : ZMod 3) = 1 then 1 else 0) +
+      (if (1 : ZMod 3) = 1 ∧ (1 : ZMod 3) + 2 = 1 then 1 else 0) -
+      (if (1 : ZMod 3) = 1 ∧ (1 : ZMod 3) = 1 then 1 else 0) = 0 at hc
+  simp [h12, h21, hne21, hne01] at hc
 
 /-- Non-tautology witness: on $\mathbb{Z}/3\mathbb{Z}$, the constant-$1$ map is not pointed. -/
 theorem exists_not_mem_pointedOneCochains :

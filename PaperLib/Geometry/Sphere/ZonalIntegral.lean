@@ -27,8 +27,8 @@ module develops exact formulas, dimension-uniform estimates, and distance/moment
    integration by parts.
 3. **Distance and moment integrals**: the closed-form Gamma formula for the expected chordal
    distance `Metric.sphericalChordIntegral d`, the exact expectation `1 / 2` for the normalized
-   geodesic distance `Metric.sphericalDist 1 x y / π` (for all `Nontrivial E`), and even/odd
-   inner-product moment integrals.
+   geodesic distance `PaperLib.Geometry.Sphere.sphericalDist 1 x y / π` (for all `Nontrivial E`),
+   and even/odd inner-product moment integrals.
 
 ## Main declarations
 
@@ -53,7 +53,7 @@ module develops exact formulas, dimension-uniform estimates, and distance/moment
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability Real Set Filter
+open MeasureTheory ProbabilityTheory TauCeti.Probability Real Set Filter PaperLib.Geometry.Sphere
 open scoped ENNReal RealInnerProductSpace Topology
 
 namespace Metric

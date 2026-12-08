@@ -37,11 +37,13 @@ over arbitrary real inner product and Hilbert spaces:
   `PaperLib.ReducedOrder.exists_isParametricSolutionFamily_and_not_isParametricSolutionFamily`.
 - Trajectory $\mathcal{L}^2$: `PaperLib.ReducedOrder.trajectoryL2NormSq`,
   `PaperLib.ReducedOrder.trajectoryL2Norm`, `PaperLib.ReducedOrder.trajectoryL2Inner`,
-  `PaperLib.ReducedOrder.IsTrajectoryL2`, `PaperLib.ReducedOrder.sq_trajectoryL2Norm`,
+  `PaperLib.ReducedOrder.IsTrajectoryL2`, `PaperLib.ReducedOrder.isTrajectoryL2_iff_memLp`,
+  `PaperLib.ReducedOrder.sq_trajectoryL2Norm`,
   `PaperLib.ReducedOrder.trajectoryL2NormSq_eq_intervalIntegral`,
   `PaperLib.ReducedOrder.isTrajectoryL2_of_continuousOn`,
   `PaperLib.ReducedOrder.isTrajectoryL2_of_continuous`,
-  `PaperLib.ReducedOrder.IsTrajectoryL2.add`, `PaperLib.ReducedOrder.trajectoryL2NormSq_add`,
+  `PaperLib.ReducedOrder.IsTrajectoryL2.add`, `PaperLib.ReducedOrder.IsTrajectoryL2.sub`,
+  `PaperLib.ReducedOrder.trajectoryL2NormSq_add`,
   `PaperLib.ReducedOrder.trajectoryL2NormSq_add_of_ortho`,
   `PaperLib.ReducedOrder.trajectoryL2NormSq_add_of_pointwise_ortho`,
   `PaperLib.ReducedOrder.sq_trajectoryL2Inner_le`, `PaperLib.ReducedOrder.abs_trajectoryL2Inner_le`,
@@ -194,15 +196,36 @@ noncomputable def trajectoryL2Norm (T : ℝ) (u : ℝ → H) : ℝ := Real.sqrt 
 theorem trajectoryL2Norm_def (T : ℝ) (u : ℝ → H) :
     trajectoryL2Norm T u = Real.sqrt (trajectoryL2NormSq T u) := by rfl
 
-/-- Square-integrability predicate for trajectories in $\mathcal{L}^2([0, T]; H)$. -/
+/-- Square-integrability predicate for trajectories in $\mathcal{L}^2([0, T]; H)$:
+a.e. strong measurability of `u` and Lebesgue integrability of `t ↦ ‖u t‖ ^ 2` on `[0, T]`
+(equivalently `MemLp u 2 (volume.restrict (Set.Icc 0 T))`). -/
 def IsTrajectoryL2 (T : ℝ) (u : ℝ → H) : Prop :=
-  IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume
+  AEStronglyMeasurable u (volume.restrict (Set.Icc 0 T)) ∧
+    IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume
 
 theorem isTrajectoryL2_def (T : ℝ) (u : ℝ → H) :
-    IsTrajectoryL2 T u ↔ IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume := Iff.rfl
+    IsTrajectoryL2 T u ↔
+      AEStronglyMeasurable u (volume.restrict (Set.Icc 0 T)) ∧
+        IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume := Iff.rfl
 
 @[simp, grind =] theorem isTrajectoryL2_iff (T : ℝ) (u : ℝ → H) :
-    IsTrajectoryL2 T u ↔ IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume := Iff.rfl
+    IsTrajectoryL2 T u ↔
+      AEStronglyMeasurable u (volume.restrict (Set.Icc 0 T)) ∧
+        IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume := Iff.rfl
+
+/-- Equivalence of `IsTrajectoryL2 T u` with Mathlib's `MemLp u 2 (volume.restrict (Set.Icc 0 T))`.
+-/
+theorem isTrajectoryL2_iff_memLp (T : ℝ) (u : ℝ → H) :
+    IsTrajectoryL2 T u ↔ MemLp u 2 (volume.restrict (Set.Icc 0 T)) :=
+  ⟨fun ⟨hm, hi⟩ ↦ (memLp_two_iff_integrable_sq_norm hm).mpr hi,
+    fun h ↦
+      ⟨h.aestronglyMeasurable, (memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable).mp h⟩⟩
+
+theorem IsTrajectoryL2.aestronglyMeasurable {T : ℝ} {u : ℝ → H} (hu : IsTrajectoryL2 T u) :
+    AEStronglyMeasurable u (volume.restrict (Set.Icc 0 T)) := hu.1
+
+theorem IsTrajectoryL2.integrableOn_norm_sq {T : ℝ} {u : ℝ → H} (hu : IsTrajectoryL2 T u) :
+    IntegrableOn (fun t ↦ ‖u t‖ ^ 2) (Set.Icc 0 T) volume := hu.2
 
 /-- Nonnegativity of the squared trajectory $\mathcal{L}^2$ norm. -/
 theorem trajectoryL2NormSq_nonneg (T : ℝ) (u : ℝ → H) : 0 ≤ trajectoryL2NormSq T u :=
@@ -244,39 +267,45 @@ theorem trajectoryL2NormSq_eq_intervalIntegral {T : ℝ} (hT : 0 ≤ T) (u : ℝ
   rw [trajectoryL2Norm_def, trajectoryL2NormSq_smul, Real.sqrt_mul (sq_nonneg c),
     Real.sqrt_sq_eq_abs, trajectoryL2Norm_def]
 
-theorem isTrajectoryL2_zero (T : ℝ) : IsTrajectoryL2 T (0 : ℝ → H) := by simp [isTrajectoryL2_def]
+theorem isTrajectoryL2_zero (T : ℝ) : IsTrajectoryL2 T (0 : ℝ → H) :=
+  ⟨aestronglyMeasurable_const, by simp⟩
 
 theorem IsTrajectoryL2.neg {T : ℝ} {u : ℝ → H} (hu : IsTrajectoryL2 T u) :
-    IsTrajectoryL2 T (-u) := by simpa [isTrajectoryL2_def] using hu
+    IsTrajectoryL2 T (-u) :=
+  ⟨hu.1.neg, by simpa using hu.2⟩
 
 theorem IsTrajectoryL2.smul [NormedSpace ℝ H] {T : ℝ} {u : ℝ → H}
     (hu : IsTrajectoryL2 T u) (c : ℝ) : IsTrajectoryL2 T (c • u) := by
+  refine ⟨hu.1.const_smul c, ?_⟩
   have h : (fun t ↦ ‖(c • u) t‖ ^ 2) = fun t ↦ c ^ 2 * ‖u t‖ ^ 2 := by
     ext t; simp [norm_smul, mul_pow]
-  rw [isTrajectoryL2_def, h]; exact hu.const_mul (c ^ 2)
+  rw [h]; exact hu.2.const_mul (c ^ 2)
 
 /-- Every trajectory continuous on `[0, T]` belongs to $\mathcal{L}^2([0, T]; H)$. -/
 theorem isTrajectoryL2_of_continuousOn {T : ℝ} {u : ℝ → H}
     (hu : ContinuousOn u (Set.Icc 0 T)) : IsTrajectoryL2 T u :=
-  (hu.norm.pow 2).integrableOn_Icc
+  ⟨hu.aestronglyMeasurable measurableSet_Icc, (hu.norm.pow 2).integrableOn_Icc⟩
 
 /-- Every globally continuous trajectory belongs to $\mathcal{L}^2([0, T]; H)$. -/
 theorem isTrajectoryL2_of_continuous {T : ℝ} {u : ℝ → H} (hu : Continuous u) :
     IsTrajectoryL2 T u := isTrajectoryL2_of_continuousOn hu.continuousOn
 
-/-- Closure of `IsTrajectoryL2` under pointwise addition when `u + v` is strongly measurable on
-`[0, T]`. -/
+/-- Closure of `IsTrajectoryL2` under pointwise addition on `[0, T]`. -/
 theorem IsTrajectoryL2.add {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
-    (hv : IsTrajectoryL2 T v)
-    (huv : AEStronglyMeasurable (fun t ↦ u t + v t) (volume.restrict (Set.Icc 0 T))) :
-    IsTrajectoryL2 T (u + v) := by
-  refine (Integrable.add (hu.const_mul 2) (hv.const_mul 2)).mono' (huv.norm.pow 2)
-    (Filter.Eventually.of_forall fun t ↦ ?_)
+    (hv : IsTrajectoryL2 T v) : IsTrajectoryL2 T (u + v) := by
+  have huv : AEStronglyMeasurable (u + v) (volume.restrict (Set.Icc 0 T)) := hu.1.add hv.1
+  refine ⟨huv, (Integrable.add (hu.2.const_mul 2) (hv.2.const_mul 2)).mono' (huv.norm.pow 2)
+    (Filter.Eventually.of_forall fun t ↦ ?_)⟩
   rw [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply]; dsimp only [Pi.add_apply]
   have hsq : ‖u t + v t‖ ^ 2 ≤ (‖u t‖ + ‖v t‖) ^ 2 := by
     nlinarith [norm_add_le (u t) (v t), norm_nonneg (u t + v t), norm_nonneg (u t),
       norm_nonneg (v t)]
   nlinarith [sq_nonneg (‖u t‖ - ‖v t‖)]
+
+/-- Closure of `IsTrajectoryL2` under pointwise subtraction on `[0, T]`. -/
+theorem IsTrajectoryL2.sub {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
+    (hv : IsTrajectoryL2 T v) : IsTrajectoryL2 T (u - v) := by
+  simpa [sub_eq_add_neg] using hu.add hv.neg
 
 /-- Positive and negative witnesses for `IsTrajectoryL2` on any nontrivial real normed space:
 a nonzero constant trajectory is in $\mathcal{L}^2([0, 1]; H)$, whereas
@@ -288,7 +317,7 @@ theorem exists_isTrajectoryL2_and_not_isTrajectoryL2 [NormedSpace ℝ H] [Nontri
     fun h_int ↦ ?_⟩
   have hv_sq : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hv)
   have h_ioc : IntegrableOn (fun t : ℝ ↦ t⁻¹ * ‖v‖ ^ 2) (Set.Ioc 0 1) volume :=
-    (h_int.mono_set Set.Ioc_subset_Icc_self).congr_fun (fun t ht ↦ by
+    (h_int.2.mono_set Set.Ioc_subset_Icc_self).congr_fun (fun t ht ↦ by
       dsimp only; rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
         Real.sq_sqrt (inv_nonneg.mpr ht.1.le)]) measurableSet_Ioc
   have h_div : IntegrableOn (fun t : ℝ ↦ t⁻¹ * ‖v‖ ^ 2 / ‖v‖ ^ 2) (Set.Ioc 0 1) volume :=
@@ -352,94 +381,76 @@ theorem trajectoryL2Inner_comm (T : ℝ) (u v : ℝ → H) :
   simp only [trajectoryL2Inner_def, Pi.smul_apply, real_inner_smul_right,
     MeasureTheory.integral_const_mul]
 
-/-- Pointwise inner products of $\mathcal{L}^2([0, T]; H)$ trajectories are integrable whenever
-`t ↦ ⟪u t, v t⟫_ℝ` is strongly measurable on `[0, T]`. -/
+/-- Pointwise inner products of $\mathcal{L}^2([0, T]; H)$ trajectories are integrable on `[0, T]`.
+-/
 theorem IsTrajectoryL2.integrableOn_inner {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
-    (hv : IsTrajectoryL2 T v)
-    (huv : AEStronglyMeasurable (fun t ↦ ⟪u t, v t⟫_ℝ) (volume.restrict (Set.Icc 0 T))) :
+    (hv : IsTrajectoryL2 T v) :
     IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume := by
-  refine (Integrable.add hu hv).mono' huv (Filter.Eventually.of_forall fun t ↦ ?_)
+  refine (Integrable.add hu.2 hv.2).mono' (hu.1.inner hv.1) (Filter.Eventually.of_forall fun t ↦ ?_)
   rw [Real.norm_eq_abs]; dsimp only [Pi.add_apply]
   nlinarith [abs_real_inner_le_norm (u t) (v t), sq_nonneg (‖u t‖ - ‖v t‖)]
 
 /-- Polarization expansion of `trajectoryL2NormSq T (u + v)`. -/
 theorem trajectoryL2NormSq_add {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
-    (hv : IsTrajectoryL2 T v)
-    (huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume) :
+    (hv : IsTrajectoryL2 T v) :
     trajectoryL2NormSq T (u + v) =
       trajectoryL2NormSq T u + 2 * trajectoryL2Inner T u v + trajectoryL2NormSq T v := by
+  have huv := hu.integrableOn_inner hv
   have h_eq : (fun t ↦ ‖(u + v) t‖ ^ 2) = fun t ↦ ‖u t‖ ^ 2 + 2 * ⟪u t, v t⟫_ℝ + ‖v t‖ ^ 2 := by
     ext t; simp only [Pi.add_apply, norm_add_sq_real]
   have h12 : IntegrableOn (fun t ↦ ‖u t‖ ^ 2 + 2 * ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume :=
-    Integrable.add hu (huv.const_mul 2)
-  rw [trajectoryL2NormSq_def, h_eq, MeasureTheory.integral_add h12 hv,
-    MeasureTheory.integral_add hu (huv.const_mul 2), MeasureTheory.integral_const_mul]
+    Integrable.add hu.2 (huv.const_mul 2)
+  rw [trajectoryL2NormSq_def, h_eq, MeasureTheory.integral_add h12 hv.2,
+    MeasureTheory.integral_add hu.2 (huv.const_mul 2), MeasureTheory.integral_const_mul]
   rfl
 
 /-- Polarization expansion of `trajectoryL2NormSq T (u - v)`. -/
 theorem trajectoryL2NormSq_sub {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
-    (hv : IsTrajectoryL2 T v)
-    (huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume) :
+    (hv : IsTrajectoryL2 T v) :
     trajectoryL2NormSq T (u - v) =
       trajectoryL2NormSq T u - 2 * trajectoryL2Inner T u v + trajectoryL2NormSq T v := by
-  rw [sub_eq_add_neg, trajectoryL2NormSq_add hu hv.neg (by simpa using huv.neg)]
+  rw [sub_eq_add_neg, trajectoryL2NormSq_add hu hv.neg]
   simp [sub_eq_add_neg]
 
 /-- Pythagorean identity for $\mathcal{L}^2([0, T]; H)$-orthogonal trajectories. -/
 theorem trajectoryL2NormSq_add_of_ortho {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
-    (hv : IsTrajectoryL2 T v)
-    (huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume)
-    (h_orth : trajectoryL2Inner T u v = 0) :
+    (hv : IsTrajectoryL2 T v) (h_orth : trajectoryL2Inner T u v = 0) :
     trajectoryL2NormSq T (u + v) = trajectoryL2NormSq T u + trajectoryL2NormSq T v := by
-  rw [trajectoryL2NormSq_add hu hv huv, h_orth, mul_zero, add_zero]
+  rw [trajectoryL2NormSq_add hu hv, h_orth, mul_zero, add_zero]
 
 /-- Pythagorean identity for pointwise orthogonal trajectories on `[0, T]`. -/
 theorem trajectoryL2NormSq_add_of_pointwise_ortho {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
     (hv : IsTrajectoryL2 T v) (h_orth : ∀ t ∈ Set.Icc 0 T, ⟪u t, v t⟫_ℝ = 0) :
-    trajectoryL2NormSq T (u + v) = trajectoryL2NormSq T u + trajectoryL2NormSq T v := by
-  have huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume :=
-    (integrableOn_zero (s := Set.Icc 0 T) (μ := volume)).congr_fun
-      (fun t ht ↦ (h_orth t ht).symm) measurableSet_Icc
-  exact trajectoryL2NormSq_add_of_ortho hu hv huv
+    trajectoryL2NormSq T (u + v) = trajectoryL2NormSq T u + trajectoryL2NormSq T v :=
+  trajectoryL2NormSq_add_of_ortho hu hv
     (by rw [trajectoryL2Inner_def, MeasureTheory.setIntegral_eq_zero_of_forall_eq_zero h_orth])
 
 /-- Squared Cauchy–Schwarz inequality for $\mathcal{L}^2([0, T]; H)$ trajectories. -/
 theorem sq_trajectoryL2Inner_le {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
     (hv : IsTrajectoryL2 T v) :
     trajectoryL2Inner T u v ^ 2 ≤ trajectoryL2NormSq T u * trajectoryL2NormSq T v := by
-  by_cases huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume
-  · have hquad : ∀ c : ℝ, 0 ≤ trajectoryL2NormSq T u + 2 * c * trajectoryL2Inner T u v +
-        c ^ 2 * trajectoryL2NormSq T v := fun c ↦ by
-      have h_eq : (fun t ↦ ‖u t + c • v t‖ ^ 2) =
-          fun t ↦ ‖u t‖ ^ 2 + (2 * c) * ⟪u t, v t⟫_ℝ + c ^ 2 * ‖v t‖ ^ 2 := by
-        ext t; rw [norm_add_sq_real, real_inner_smul_right, norm_smul, Real.norm_eq_abs,
-          mul_pow, sq_abs]; ring
-      have h0 : 0 ≤ ∫ t in Set.Icc 0 T, ‖u t + c • v t‖ ^ 2 :=
-        MeasureTheory.integral_nonneg fun _ ↦ sq_nonneg _
-      have h12 : IntegrableOn (fun t ↦ ‖u t‖ ^ 2 + (2 * c) * ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume :=
-        Integrable.add hu (huv.const_mul (2 * c))
-      rw [h_eq, MeasureTheory.integral_add h12 (hv.const_mul (c ^ 2)),
-        MeasureTheory.integral_add hu (huv.const_mul (2 * c)),
-        MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul] at h0
-      exact h0
-    set a := trajectoryL2NormSq T v; set b := trajectoryL2Inner T u v
-    set d := trajectoryL2NormSq T u
-    have ha : 0 ≤ a := trajectoryL2NormSq_nonneg T v
-    rcases ha.eq_or_lt with ha0 | ha_pos
-    · have hb0 : b = 0 := by
-        by_contra hb_ne
-        have h1 := hquad (-(d + 1) / (2 * b)); rw [← ha0] at h1
-        have h2 : 2 * (-(d + 1) / (2 * b)) * b = -(d + 1) := by field_simp [hb_ne]
-        linarith
-      rw [hb0, zero_pow two_ne_zero]
-      exact mul_nonneg (trajectoryL2NormSq_nonneg T u) ha
-    · have hmin := hquad (-b / a)
-      have h_alg : d + 2 * (-b / a) * b + (-b / a) ^ 2 * a = (d * a - b ^ 2) / a := by
-        field_simp [ne_of_gt ha_pos]; ring
-      rw [h_alg, div_nonneg_iff] at hmin
-      rcases hmin with ⟨hnum, _⟩ | ⟨_, hneg⟩ <;> linarith
-  · rw [trajectoryL2Inner_def, MeasureTheory.integral_undef huv, zero_pow two_ne_zero]
-    exact mul_nonneg (trajectoryL2NormSq_nonneg T u) (trajectoryL2NormSq_nonneg T v)
+  have hquad : ∀ c : ℝ, 0 ≤ trajectoryL2NormSq T u + 2 * c * trajectoryL2Inner T u v +
+      c ^ 2 * trajectoryL2NormSq T v := fun c ↦ by
+    have h0 : 0 ≤ trajectoryL2NormSq T (u + c • v) := trajectoryL2NormSq_nonneg T _
+    rw [trajectoryL2NormSq_add hu (hv.smul c), trajectoryL2Inner_smul_right,
+      trajectoryL2NormSq_smul] at h0
+    linarith
+  set a := trajectoryL2NormSq T v; set b := trajectoryL2Inner T u v
+  set d := trajectoryL2NormSq T u
+  have ha : 0 ≤ a := trajectoryL2NormSq_nonneg T v
+  rcases ha.eq_or_lt with ha0 | ha_pos
+  · have hb0 : b = 0 := by
+      by_contra hb_ne
+      have h1 := hquad (-(d + 1) / (2 * b)); rw [← ha0] at h1
+      have h2 : 2 * (-(d + 1) / (2 * b)) * b = -(d + 1) := by field_simp [hb_ne]
+      linarith
+    rw [hb0, zero_pow two_ne_zero]
+    exact mul_nonneg (trajectoryL2NormSq_nonneg T u) ha
+  · have hmin := hquad (-b / a)
+    have h_alg : d + 2 * (-b / a) * b + (-b / a) ^ 2 * a = (d * a - b ^ 2) / a := by
+      field_simp [ne_of_gt ha_pos]; ring
+    rw [h_alg, div_nonneg_iff] at hmin
+    rcases hmin with ⟨hnum, _⟩ | ⟨_, hneg⟩ <;> linarith
 
 /-- Cauchy–Schwarz inequality for the Bochner trajectory inner product. -/
 theorem abs_trajectoryL2Inner_le {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
@@ -457,21 +468,12 @@ theorem abs_trajectoryL2Inner_le {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL
 theorem trajectoryL2Norm_add_le {T : ℝ} {u v : ℝ → H} (hu : IsTrajectoryL2 T u)
     (hv : IsTrajectoryL2 T v) :
     trajectoryL2Norm T (u + v) ≤ trajectoryL2Norm T u + trajectoryL2Norm T v := by
-  by_cases hsum : IsTrajectoryL2 T (u + v)
-  · have huv : IntegrableOn (fun t ↦ ⟪u t, v t⟫_ℝ) (Set.Icc 0 T) volume := by
-      have h_eq : (fun t ↦ ⟪u t, v t⟫_ℝ) =
-          fun t ↦ (1 / 2 : ℝ) * (‖(u + v) t‖ ^ 2 - ‖u t‖ ^ 2 - ‖v t‖ ^ 2) := by
-        ext t; simp only [Pi.add_apply, norm_add_sq_real]; ring
-      rw [h_eq]; exact ((hsum.sub hu).sub hv).const_mul (1 / 2)
-    have h_sq_le : trajectoryL2NormSq T (u + v) ≤
-        (trajectoryL2Norm T u + trajectoryL2Norm T v) ^ 2 := by
-      rw [trajectoryL2NormSq_add hu hv huv, add_sq, sq_trajectoryL2Norm, sq_trajectoryL2Norm]
-      linarith [(le_abs_self _).trans (abs_trajectoryL2Inner_le hu hv)]
-    exact (Real.sqrt_le_sqrt h_sq_le).trans_eq
-      (Real.sqrt_sq (add_nonneg (trajectoryL2Norm_nonneg T u) (trajectoryL2Norm_nonneg T v)))
-  · rw [trajectoryL2Norm_def, trajectoryL2NormSq_def, MeasureTheory.integral_undef hsum,
-      Real.sqrt_zero]
-    exact add_nonneg (trajectoryL2Norm_nonneg T u) (trajectoryL2Norm_nonneg T v)
+  have h_sq_le : trajectoryL2NormSq T (u + v) ≤
+      (trajectoryL2Norm T u + trajectoryL2Norm T v) ^ 2 := by
+    rw [trajectoryL2NormSq_add hu hv, add_sq, sq_trajectoryL2Norm, sq_trajectoryL2Norm]
+    linarith [(le_abs_self _).trans (abs_trajectoryL2Inner_le hu hv)]
+  exact (Real.sqrt_le_sqrt h_sq_le).trans_eq
+    (Real.sqrt_sq (add_nonneg (trajectoryL2Norm_nonneg T u) (trajectoryL2Norm_nonneg T v)))
 
 end Inner
 
@@ -692,7 +694,7 @@ theorem orthonormal_trajectoryL2NormSq_sub_podProject {d : ℕ} {ϕ : Fin d → 
     ext t; exact norm_sub_podProject_sq hϕ (u t)
   have hsum : IntegrableOn (fun t ↦ ∑ j : Fin d, ⟪u t, ϕ j⟫_ℝ ^ 2) (Set.Icc 0 T) volume :=
     MeasureTheory.integrable_finsetSum Finset.univ fun j _ ↦ h_int j
-  rw [trajectoryL2NormSq_def, h_eq, MeasureTheory.integral_sub hu hsum,
+  rw [trajectoryL2NormSq_def, h_eq, MeasureTheory.integral_sub hu.2 hsum,
     MeasureTheory.integral_finsetSum Finset.univ fun j _ ↦ h_int j, trajectoryL2NormSq_def]
 
 end PodProjection

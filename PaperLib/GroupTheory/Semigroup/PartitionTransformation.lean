@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.Semigroup.EquivalenceTransformation
-public import PaperLib.GroupTheory.Semigroup.UnitRegular
+public import PaperLib.GroupTheory.Semigroup.PreInverse
 public import Mathlib.Topology.Order
 
 import Mathlib.SetTheory.Cardinal.Finite
@@ -15,8 +15,8 @@ transformation monoid `(Function.End X)ᵐᵒᵖ` (`(f * g).unop x = g.unop (f.u
 indexed-partition formulations with `Semigroup.equivPreserving`, `Semigroup.doubleEquivPreserving`,
 and `Semigroup.regDoubleEquivPreserving`:
 
-1. **Consecutive cardinals and unit-regular element sets (`Cardinal`, `Monoid`)**:
-   `Cardinal.AreConsecutive` (`CovBy κ μ ∨ CovBy μ κ`) and `Monoid.unitRegularSet`.
+1. **Consecutive cardinals (`Cardinal`)**:
+   `Cardinal.AreConsecutive` (`CovBy κ μ ∨ CovBy μ κ`).
 2. **Uniform and trivial indexed partitions (`IndexedPartition`)**:
    `IndexedPartition.IsUniform` (bridged to `Setoid.IsUniform` on `hP.setoid`),
    `IndexedPartition.IsTrivial` (bridged to `hP.setoid = ⊥ ∨ hP.setoid = ⊤`), injectivity of
@@ -43,7 +43,6 @@ and `Semigroup.regDoubleEquivPreserving`:
 
 - `Cardinal.AreConsecutive`, `Cardinal.areConsecutive_natCast_succ`,
   `Cardinal.areConsecutive_one_two`, `Cardinal.AreConsecutive.eq_or_eq_of_le_of_le`.
-- `Monoid.unitRegularSet`, `Monoid.mem_unitRegularSet_iff`, `Monoid.unitRegularSet_eq_univ_iff`.
 - `IndexedPartition.IsUniform`, `IndexedPartition.isUniform_iff_setoid_isUniform`,
   `IndexedPartition.IsTrivial`, `IndexedPartition.isTrivial_iff_setoid_eq_bot_or_top`,
   `IndexedPartition.injective`, `IndexedPartition.nonempty_iff`.
@@ -74,7 +73,7 @@ public section
 
 universe u v
 
-/-! ### 1. Consecutive Cardinals and Unit-Regular Element Sets -/
+/-! ### 1. Consecutive Cardinals -/
 
 namespace Cardinal
 
@@ -130,31 +129,6 @@ theorem AreConsecutive.eq_or_eq_of_le_of_le {κ μ ν : Cardinal.{u}}
     exact (hcov.wcovBy.eq_or_eq hlo hhi).symm
 
 end Cardinal
-
-namespace Monoid
-
-/-- The set $\mathrm{ureg}(M) = \{a \in M \mid \exists u \in M^\times,\, a u a = a\}$ of
-unit-regular elements of a monoid $M$. -/
-def unitRegularSet (M : Type*) [Monoid M] : Set M :=
-  {a : M | IsUnitRegularElem a}
-
-/-- Definitional unfolding of `Monoid.unitRegularSet`. -/
-lemma unitRegularSet_def (M : Type*) [Monoid M] :
-    unitRegularSet M = {a : M | IsUnitRegularElem a} := by
-  rfl
-
-/-- Membership characterization for `Monoid.unitRegularSet`. -/
-@[simp, grind =]
-theorem mem_unitRegularSet_iff {M : Type*} [Monoid M] {a : M} :
-    a ∈ unitRegularSet M ↔ IsUnitRegularElem a := by
-  rfl
-
-/-- `Monoid.unitRegularSet M` is the whole carrier iff `M` is a unit-regular monoid. -/
-theorem unitRegularSet_eq_univ_iff {M : Type*} [Monoid M] :
-    unitRegularSet M = Set.univ ↔ IsUnitRegular M := by
-  simp only [Set.eq_univ_iff_forall, mem_unitRegularSet_iff, isUnitRegular_iff]
-
-end Monoid
 
 /-! ### 2. Uniform and Trivial Indexed Partitions -/
 

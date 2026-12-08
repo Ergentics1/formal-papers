@@ -28,6 +28,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open Filter Function Matrix Metric Set Topology
+open PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
 open scoped ContDiff Matrix.Norms.Elementwise
 
 private abbrev Euc (n : ℕ) := EuclideanSpace ℝ (Fin n)
@@ -799,7 +800,7 @@ private lemma memParabolicHolderC2Beta_of_osc_bound {N : ℕ} {γ : Fin N → Eu
     exact ⟨⟨x, hxK, by rw [dist_self]; positivity⟩, by linarith, ht2⟩
   have hS1_sub_U : K ×ˢ Icc (t₀ + ε) T ⊆ U ×ˢ Ioc t₀ T :=
     hS1_sub_half.trans ((hS_anti (by norm_num)).trans hS0_sub)
-  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_pos, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_⟩
+  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ_pos, hβ_lt1, hC₂_nn, ?_, ?_, ?_, ?_, ?_⟩
   · intro z hz
     have hb := hu_bd z.1 (hS1_sub_U hz).1 z.2 (hS1_sub_U hz).2
     have h1 : 0 ≤ |u z.1 z.2| := abs_nonneg _
@@ -873,6 +874,10 @@ private lemma memParabolicHolderC2Beta_of_osc_bound {N : ℕ} {γ : Fin N → Eu
         _ ≤ C₂ * |t₁ - t₂| ^ ((1 + β) / 2) :=
             mul_le_mul (((le_max_right _ _).trans (le_max_right _ _)).trans (le_max_right _ _))
               (Real.rpow_le_rpow (by positivity) hdt_ge (by linarith)) hden_pos.le hC₂_nn
+  · intro z hz
+    have hsm := hu_sm z (hS1_sub_U hz)
+    exact ⟨hsm.of_le (natCast_le_infty_he 1),
+      (hsm.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (natCast_le_infty_he 2)⟩
 
 /-- **Evans–Krylov positive-time interior parabolic `C^{2,β}` estimate.** Given `n > 0`, an open
 set `U` with compact subset `K ⊆ U`, an open 2-jet domain `Ω_jet` with convex symmetric-matrix

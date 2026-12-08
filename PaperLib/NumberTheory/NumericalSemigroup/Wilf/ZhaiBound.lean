@@ -71,9 +71,9 @@ private lemma selmer_frobenius_eq_sSup_sub {S : AddSubmonoid ℕ} (hS : S.IsNume
       refine ⟨mem_of_numericalFrobenius_lt hS (by omega), fun _ ↦ ?_⟩
       simpa using numericalFrobenius_toNat_notMem hS htop
     have hm_le : S.numericalFrobenius.toNat + d ≤ sSup (S.aperySet d) :=
-      le_csSup (hS.finite_aperySet d).bddAbove hm_mem
+      le_csSup (hS.finite_aperySet (n := d)).bddAbove hm_mem
     have hsup_mem : sSup (S.aperySet d) ∈ S.aperySet d :=
-      Nat.sSup_mem ⟨0, zero_mem_aperySet S hd_pos⟩ (hS.finite_aperySet d).bddAbove
+      Nat.sSup_mem ⟨0, zero_mem_aperySet hd_pos.ne'⟩ (hS.finite_aperySet (n := d)).bddAbove
     have hsub_not : sSup (S.aperySet d) - d ∉ S :=
       (mem_aperySet_iff_sub.mp hsup_mem).2 (by omega)
     have hsub_le : sSup (S.aperySet d) - d ≤ S.numericalFrobenius.toNat := by
@@ -84,7 +84,7 @@ private lemma selmer_frobenius_eq_sSup_sub {S : AddSubmonoid ℕ} (hS : S.IsNume
 
 private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalGaps ≃ Σ w : (hS.finite_aperySet d).toFinset, Fin (w.1 / d) := by
+    S.numericalGaps ≃ Σ w : (hS.finite_aperySet (n := d)).toFinset, Fin (w.1 / d) := by
   classical
   let w_of : ℕ → ℕ := fun g ↦ (hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩
   have hw_mem : ∀ g, w_of g ∈ S.aperySet d := fun g ↦
@@ -109,7 +109,7 @@ private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeri
     obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hle).mp (hw_mod g)
     exact hg (by
       rw [show g = w_of g + d * k by omega, mul_comm d k]
-      exact S.add_mem (hw_mem g).1 (S.nsmul_mem hd k))
+      exact S.add_mem (aperySet_subset (hw_mem g)) (S.nsmul_mem hd k))
   have hdiv_lt : ∀ g ∈ S.numericalGaps, g / d < w_of g / d := fun g hg ↦ by
     have hlt := hg_lt_w g hg
     obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hlt.le).mp (hw_mod g).symm
@@ -118,12 +118,12 @@ private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeri
     · rw [show w_of g = g + d * k by omega, Nat.add_mul_div_left g k hd_pos]; omega
   refine
     { toFun := fun g ↦
-        ⟨⟨w_of g.1, (hS.finite_aperySet d).mem_toFinset.mpr (hw_mem g.1)⟩,
+        ⟨⟨w_of g.1, (hS.finite_aperySet (n := d)).mem_toFinset.mpr (hw_mem g.1)⟩,
           ⟨g.1 / d, hdiv_lt g.1 g.2⟩⟩
       invFun := fun p ↦ ⟨p.2.1 * d + p.1.1 % d, by
         rw [mem_numericalGaps]
         intro hmem
-        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet d).mem_toFinset.mp p.1.2
+        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp p.1.2
         have hleast := (mem_aperySet_iff_isLeast hd hd_pos).mp hw_ap
         have hmod : p.2.1 * d + p.1.1 % d ≡ p.1.1 [MOD d] := by simp [Nat.ModEq, Nat.add_mod]
         have hle : p.1.1 ≤ p.2.1 * d + p.1.1 % d := hleast.2 ⟨hmem, hmod⟩
@@ -140,7 +140,7 @@ private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeri
         rw [← hmod, mul_comm]
         exact Nat.div_add_mod g.1 d
       right_inv := fun ⟨⟨w, hw⟩, ⟨q, hq⟩⟩ ↦ by
-        have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet d).mem_toFinset.mp hw
+        have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp hw
         have hmod : (q * d + w % d) % d = w % d := by simp [Nat.add_mod]
         have hfin : (⟨(q * d + w % d) % d, Nat.mod_lt _ hd_pos⟩ : Fin d) =
             hS.aperySetEquivFin hd hd_pos ⟨w, hw_ap⟩ := by ext; simp [hmod]
@@ -157,28 +157,29 @@ private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeri
 
 private lemma selmer_two_mul_genus_add {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    2 * d * S.numericalGenus + d * (d - 1) = 2 * ∑ w ∈ (hS.finite_aperySet d).toFinset, w := by
-  have hg_eq : S.numericalGenus = ∑ w ∈ (hS.finite_aperySet d).toFinset, w / d := by
+    2 * d * S.numericalGenus + d * (d - 1) =
+      2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
+  have hg_eq : S.numericalGenus = ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d := by
     rw [numericalGenus_def, ← Nat.card_coe_set_eq,
       Nat.card_congr (selmerGapEquiv hS hd hd_pos), Nat.card_eq_fintype_card, Fintype.card_sigma]
     simp only [Fintype.card_fin]
-    exact Finset.sum_coe_sort (hS.finite_aperySet d).toFinset fun w ↦ w / d
+    exact Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w / d
   have hsum_w :
-      d * ∑ w ∈ (hS.finite_aperySet d).toFinset, w / d +
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d =
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w := by
+      d * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d +
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun w _ ↦ Nat.div_add_mod w d
   have hsum_mod :
-      2 * ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d = d * (d - 1) := by
-    let eFin : (hS.finite_aperySet d).toFinset ≃ Fin d :=
-      (Equiv.subtypeEquivRight fun _ ↦ (hS.finite_aperySet d).mem_toFinset).trans
+      2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d = d * (d - 1) := by
+    let eFin : (hS.finite_aperySet (n := d)).toFinset ≃ Fin d :=
+      (Equiv.subtypeEquivRight fun _ ↦ (hS.finite_aperySet (n := d)).mem_toFinset).trans
         (hS.aperySetEquivFin hd hd_pos)
     have hsort :
-        ∑ w ∈ (hS.finite_aperySet d).toFinset, w % d =
-          ∑ w : (hS.finite_aperySet d).toFinset, w.1 % d :=
-      (Finset.sum_coe_sort (hS.finite_aperySet d).toFinset fun w ↦ w % d).symm
-    have hfin : ∑ w : (hS.finite_aperySet d).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
+        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
+          ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d :=
+      (Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w % d).symm
+    have hfin : ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
       refine Fintype.sum_equiv eFin _ _ fun x ↦ ?_
       simp [eFin]
     rw [hsort, hfin, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) d,
@@ -402,7 +403,7 @@ private lemma exists_apery_finsupp_rep {m d : ℕ} {G : Finset ℕ} (enumG : Fin
     (hclos : closure (insert m (G : Set ℕ)) = S) {w : ℕ} (hw : w ∈ S.aperySet m) :
     ∃ x : Fin d →₀ ℕ, ∑ i : Fin d, x i * (enumG i).1 = w := by
   suffices ∀ s ∈ S, ∃ q : ℕ, ∃ x : Fin d →₀ ℕ, q * m + ∑ i : Fin d, x i * (enumG i).1 = s by
-    obtain ⟨q, x, hqx⟩ := this w hw.1
+    obtain ⟨q, x, hqx⟩ := this w (aperySet_subset hw)
     rcases eq_or_ne q 0 with rfl | hq
     · exact ⟨x, by simpa using hqx⟩
     · exfalso
@@ -421,7 +422,7 @@ private lemma exists_apery_finsupp_rep {m d : ℕ} {G : Finset ℕ} (enumG : Fin
             rw [← smul_eq_mul]
             exact nsmul_mem (subset_closure (Set.mem_insert_of_mem m (enumG j).2)) (x j)
         exact hsum_mem Finset.univ
-      exact hw.2 _ hrestS (by
+      exact (mem_aperySet_iff.mp hw).2 _ hrestS (by
         have hqm : (q - 1) * m + m = q * m := by
           have hq1 : q - 1 + 1 = q := Nat.sub_add_cancel (Nat.pos_of_ne_zero hq)
           calc (q - 1) * m + m = (q - 1 + 1) * m := by ring
@@ -453,7 +454,7 @@ multiplicity `m = S.numericalMultiplicity` and embedding dimension `e = S.numeri
 `e * ∑ w ∈ Ap(S, m), w ≤ (e - 1) * m * sSup Ap(S, m)`. -/
 theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigroup) :
     S.numericalEmbeddingDim *
-        ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, w ≤
+        ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w ≤
       (S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
         sSup (S.aperySet S.numericalMultiplicity) := by
   classical
@@ -542,42 +543,44 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
       refine ⟨(hmem_fib_iff w _).mp (hm_eq ▸ hx₀), fun y hy ↦ ?_⟩
       simp only [minRep, h, ↓reduceDIte, toLex_ofLex]
       exact Finset.min'_le _ _ (Finset.mem_image_of_mem toLex ((hmem_fib_iff w y).mpr hy))
-    let ApFin : Finset ℕ := (hS.finite_aperySet m).toFinset
+    let ApFin : Finset ℕ := (hS.finite_aperySet (n := m)).toFinset
     let L : Finset (Fin d →₀ ℕ) := ApFin.image minRep
     have hminRep_inj : Set.InjOn minRep (ApFin : Set ℕ) := by
       intro w₁ hw₁ w₂ hw₂ heq
-      have h₁ := (hminRep_spec w₁ (hfib_ne w₁ ((hS.finite_aperySet m).mem_toFinset.mp hw₁))).1
-      have h₂ := (hminRep_spec w₂ (hfib_ne w₂ ((hS.finite_aperySet m).mem_toFinset.mp hw₂))).1
+      have h₁ :=
+        (hminRep_spec w₁ (hfib_ne w₁ ((hS.finite_aperySet (n := m)).mem_toFinset.mp hw₁))).1
+      have h₂ :=
+        (hminRep_spec w₂ (hfib_ne w₂ ((hS.finite_aperySet (n := m)).mem_toFinset.mp hw₂))).1
       rw [← h₁, ← h₂, heq]
     have hL_card : L.card = m := by
       rw [Finset.card_image_of_injOn hminRep_inj, hS.card_toFinset_aperySet hm_mem]
     have hL_sum : ∑ x ∈ L, wt x = ∑ w ∈ ApFin, w := by
       rw [Finset.sum_image hminRep_inj]
       exact Finset.sum_congr rfl fun w hw ↦
-        (hminRep_spec w (hfib_ne w ((hS.finite_aperySet m).mem_toFinset.mp hw))).1
+        (hminRep_spec w (hfib_ne w ((hS.finite_aperySet (n := m)).mem_toFinset.mp hw))).1
     have hL_le_M : ∀ x ∈ L, wt x ≤ M := by
       intro x hx
       obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
-      have hw_ap : w ∈ S.aperySet m := (hS.finite_aperySet m).mem_toFinset.mp hw
+      have hw_ap : w ∈ S.aperySet m := (hS.finite_aperySet (n := m)).mem_toFinset.mp hw
       rw [(hminRep_spec w (hfib_ne w hw_ap)).1]
-      exact le_csSup (hS.finite_aperySet m).bddAbove hw_ap
+      exact le_csSup (hS.finite_aperySet (n := m)).bddAbove hw_ap
     -- Downward closure of L under coordinatewise order
     have hL_down : ∀ ⦃x y : Fin d →₀ ℕ⦄, x ∈ L → y ≤ x → y ∈ L := by
       intro x y hx hyx
       obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
-      have hw_ap : w ∈ S.aperySet m := (hS.finite_aperySet m).mem_toFinset.mp hw
+      have hw_ap : w ∈ S.aperySet m := (hS.finite_aperySet (n := m)).mem_toFinset.mp hw
       obtain ⟨hw_wt, hw_min⟩ := hminRep_spec w (hfib_ne w hw_ap)
       let z : Fin d →₀ ℕ := minRep w - y
       have hyz : y + z = minRep w := by
         ext i; simp only [z, Finsupp.add_apply, Finsupp.tsub_apply]
         exact Nat.add_sub_of_le (hyx i)
       have hy_ap : wt y ∈ S.aperySet m := by
-        refine ⟨hwt_mem_S y, fun s' hs' heq_s ↦ ?_⟩
+        refine mem_aperySet_iff.mpr ⟨hwt_mem_S y, fun s' hs' heq_s ↦ ?_⟩
         have hw_decomp : (s' + wt z) + m = w := by
           have := congrArg wt hyz
           rw [hwt_add, hw_wt, ← heq_s] at this
           omega
-        exact hw_ap.2 (s' + wt z) (S.add_mem hs' (hwt_mem_S z)) hw_decomp
+        exact (mem_aperySet_iff.mp hw_ap).2 (s' + wt z) (S.add_mem hs' (hwt_mem_S z)) hw_decomp
       have hy_eq_min : y = minRep (wt y) := by
         obtain ⟨hm_wt, hm_le⟩ := hminRep_spec (wt y) (hfib_ne (wt y) hy_ap)
         apply toLex.injective
@@ -588,7 +591,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
           rw [hwt_add, hm_wt]
           rwa [hwt_add, hw_wt] at this)
       rw [hy_eq_min]
-      exact Finset.mem_image_of_mem minRep ((hS.finite_aperySet m).mem_toFinset.mpr hy_ap)
+      exact Finset.mem_image_of_mem minRep ((hS.finite_aperySet (n := m)).mem_toFinset.mpr hy_ap)
     have hbound := mul_sum_weight_le_of_downwardClosed L hL_down (fun i ↦ (enumG i).1) hL_le_M
     rw [hd_succ, hL_sum, hL_card] at hbound
     exact hbound
@@ -599,7 +602,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
 theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_int
     (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤) :
     (S.numericalEmbeddingDim : ℤ) *
-        ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, (w : ℤ) ≤
+        ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, (w : ℤ) ≤
       ((S.numericalEmbeddingDim : ℤ) - 1) * (S.numericalMultiplicity : ℤ) *
         (S.numericalFrobenius + S.numericalMultiplicity) := by
   have he2 : 2 ≤ S.numericalEmbeddingDim := hS.two_le_numericalEmbeddingDim_of_ne_top hne
@@ -608,7 +611,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_int
   have hsel := selmer_frobenius_eq_sSup_sub hS hm_mem hm_pos
   have hnat :
       ((S.numericalEmbeddingDim *
-          ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, w : ℕ) : ℤ) ≤
+          ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w : ℕ) : ℤ) ≤
         (((S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
           sSup (S.aperySet S.numericalMultiplicity) : ℕ) : ℤ) := by
     exact_mod_cast hS.mul_sum_aperySet_le_zhai
@@ -623,7 +626,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_int
 theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_int_of_two_le
     (hS : S.IsNumericalSemigroup) (he : 2 ≤ S.numericalEmbeddingDim) :
     (S.numericalEmbeddingDim : ℤ) *
-        ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, (w : ℤ) ≤
+        ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, (w : ℤ) ≤
       ((S.numericalEmbeddingDim : ℤ) - 1) * (S.numericalMultiplicity : ℤ) *
         (S.numericalFrobenius + S.numericalMultiplicity) :=
   hS.mul_sum_aperySet_le_zhai_int fun htop ↦ by subst htop; simp at he
@@ -632,7 +635,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_int_of_two_le
 `e(S) * ∑ w ∈ Ap(S, m(S)), w ≤ (e(S) - 1) * m(S) * (c(S) + m(S) - 1)`. -/
 theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai_add (hS : S.IsNumericalSemigroup) :
     S.numericalEmbeddingDim *
-        ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, w ≤
+        ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w ≤
       (S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
         (S.numericalConductor + S.numericalMultiplicity - 1) := by
   have hm_pos : 0 < S.numericalMultiplicity := numericalMultiplicity_pos hS
@@ -664,7 +667,7 @@ theorem IsNumericalSemigroup.two_mul_numericalEmbeddingDim_mul_numericalGenus_le
     have h1 : m * (2 * e * S.numericalGenus + e * (m - 1)) =
         e * (2 * m * S.numericalGenus + m * (m - 1)) := by ring
     have h2 : e * (2 * m * S.numericalGenus + m * (m - 1)) =
-        2 * (e * ∑ w ∈ (hS.finite_aperySet m).toFinset, w) := by
+        2 * (e * ∑ w ∈ (hS.finite_aperySet (n := m)).toFinset, w) := by
       rw [hsel]; ring
     have h3 : m * (2 * (e - 1) * (S.numericalConductor + m - 1)) =
         2 * ((e - 1) * m * (S.numericalConductor + m - 1)) := by ring
@@ -813,7 +816,8 @@ theorem zhai_bound_top :
     S.numericalEmbeddingDim = 1 ∧ S.numericalMultiplicity = 1 ∧ S.numericalConductor = 0 ∧
       S.numericalLeftCard = 0 ∧
       S.numericalEmbeddingDim *
-          ∑ w ∈ (isNumericalSemigroup_top.finite_aperySet S.numericalMultiplicity).toFinset, w =
+          ∑ w ∈ (isNumericalSemigroup_top.finite_aperySet
+            (n := S.numericalMultiplicity)).toFinset, w =
         (S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
           sSup (S.aperySet S.numericalMultiplicity) ∧
       2 * S.numericalConductor =
@@ -831,7 +835,7 @@ theorem zhai_equality_closure_two_three :
     S.numericalMultiplicity = 2 ∧ S.numericalEmbeddingDim = 2 ∧ S.numericalConductor = 2 ∧
       S.numericalLeftCard = 1 ∧ sSup (S.aperySet S.numericalMultiplicity) = 3 ∧
       S.numericalEmbeddingDim *
-          ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, w =
+          ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w =
         (S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
           sSup (S.aperySet S.numericalMultiplicity) ∧
       2 * S.numericalConductor =
@@ -865,10 +869,12 @@ theorem zhai_equality_closure_two_three :
         ((sSup (S.aperySet S.numericalMultiplicity) : ℕ) : ℤ) - S.numericalMultiplicity :=
       selmer_frobenius_eq_sSup_sub hS (numericalMultiplicity_mem hS) (numericalMultiplicity_pos hS)
     omega
-  have hsum : ∑ w ∈ (hS₀.finite_aperySet S.numericalMultiplicity).toFinset, w = 3 := by
+  have hsum :
+      ∑ w ∈ (hS₀.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w = 3 := by
     have hsel := selmer_two_mul_genus_add hS₀ (numericalMultiplicity_mem hS)
       (numericalMultiplicity_pos hS)
-    have h2 : 2 * ∑ w ∈ (hS₀.finite_aperySet S.numericalMultiplicity).toFinset, w = 2 * 3 := by
+    have h2 :
+        2 * ∑ w ∈ (hS₀.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w = 2 * 3 := by
       rw [← hsel, hm, hg]
     exact Nat.mul_left_cancel Nat.zero_lt_two h2
   refine ⟨hm, he, hc, hn, hw_max, ?_, ?_⟩
@@ -885,7 +891,7 @@ theorem zhai_strict_closure_three_four_five :
     S.numericalMultiplicity = 3 ∧ S.numericalEmbeddingDim = 3 ∧ S.numericalConductor = 3 ∧
       S.numericalLeftCard = 1 ∧ sSup (S.aperySet S.numericalMultiplicity) = 5 ∧
       S.numericalEmbeddingDim *
-          ∑ w ∈ (hS.finite_aperySet S.numericalMultiplicity).toFinset, w <
+          ∑ w ∈ (hS.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w <
         (S.numericalEmbeddingDim - 1) * S.numericalMultiplicity *
           sSup (S.aperySet S.numericalMultiplicity) ∧
       2 * S.numericalConductor <
@@ -915,10 +921,12 @@ theorem zhai_strict_closure_three_four_five :
         ((sSup (S.aperySet S.numericalMultiplicity) : ℕ) : ℤ) - S.numericalMultiplicity :=
       selmer_frobenius_eq_sSup_sub hS (numericalMultiplicity_mem hS) (numericalMultiplicity_pos hS)
     omega
-  have hsum : ∑ w ∈ (hS₀.finite_aperySet S.numericalMultiplicity).toFinset, w = 9 := by
+  have hsum :
+      ∑ w ∈ (hS₀.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w = 9 := by
     have hsel := selmer_two_mul_genus_add hS₀ (numericalMultiplicity_mem hS)
       (numericalMultiplicity_pos hS)
-    have h2 : 2 * ∑ w ∈ (hS₀.finite_aperySet S.numericalMultiplicity).toFinset, w = 2 * 9 := by
+    have h2 :
+        2 * ∑ w ∈ (hS₀.finite_aperySet (n := S.numericalMultiplicity)).toFinset, w = 2 * 9 := by
       rw [← hsel, hm, hg]
     exact Nat.mul_left_cancel Nat.zero_lt_two h2
   refine ⟨hm, he, hc, hn, hw_max, ?_, ?_⟩

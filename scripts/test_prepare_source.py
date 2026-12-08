@@ -106,13 +106,19 @@ def _meta(
     authors: str = "D. Ismailescu",
     categories: tuple[str, ...] = ("math.NT",),
     license_url: str = "http://creativecommons.org/licenses/by/4.0/",
-    submitted_date: str = "2025-01-08",
-    updated_date: str = "2025-01-10",
+    submitted_date: str | None = None,
+    updated_date: str | None = None,
+    latest_version: str = "v1",
     **kw,
 ) -> prepare_source.ArxivMetadata:
+  if submitted_date is None or updated_date is None:
+    ym = f"20{arxiv_id[:2]}-{arxiv_id[2:4]}" if len(arxiv_id) >= 4 and arxiv_id[:4].isdigit() else "2025-01"
+    submitted_date = submitted_date if submitted_date is not None else f"{ym}-08"
+    updated_date = updated_date if updated_date is not None else f"{ym}-10"
   return prepare_source.ArxivMetadata(
       arxiv_id=arxiv_id, title=title, authors=authors, categories=categories,
-      license_url=license_url, submitted_date=submitted_date, updated_date=updated_date, **kw,
+      license_url=license_url, submitted_date=submitted_date, updated_date=updated_date,
+      latest_version=latest_version, **kw,
   )
 
 
@@ -205,6 +211,34 @@ class PrepareSourceLicenseTest(unittest.TestCase):
       self.assertEqual(m["formalization_yaml"], "Papers/arxiv-2501.00102/formalization.yaml")
       self.assertEqual(m["authors_list"], ["D. Ismailescu"])
       self.assertTrue((Path(tmp) / m["formalization_yaml"]).is_file())
+
+      # Single-file `.gz` with RFC 1952 `FNAME` header preserves original `.tex` filename
+      # (instead of renaming to `main.tex`) and writes verified `.arxiv_version`.
+      named_buf = io.BytesIO()
+      with gzip.GzipFile(filename="anafunctors2short.tex", mode="wb", fileobj=named_buf, mtime=0) as gzf:
+        gzf.write(b"\\documentclass{article}\\begin{document}Theorem 1.\\end{document}")
+      rc_nm, out_nm = _run_main(
+          ["--repo-root", tmp, "--arxiv", "1402.7108"],
+          meta=_meta("1402.7108", latest_version="v4"), bundle=named_buf.getvalue(),
+      )
+      self.assertEqual(rc_nm, 0)
+      mn = json.loads(out_nm)
+      self.assertEqual(mn["main_tex"], "source/Papers/arxiv-1402.7108/anafunctors2short.tex")
+      self.assertEqual(mn["tex_files"], ["source/Papers/arxiv-1402.7108/anafunctors2short.tex"])
+      self.assertFalse((Path(tmp) / "source/Papers/arxiv-1402.7108/main.tex").exists())
+      self.assertEqual(
+          (Path(tmp) / "source/Papers/arxiv-1402.7108/.arxiv_version").read_text(encoding="utf-8").strip(),
+          "v4",
+      )
+      # Path traversal in gzip `FNAME` is reduced to safe basename; stem without ext gets `.tex`.
+      trav_buf = io.BytesIO()
+      with gzip.GzipFile(filename="../../evil/paper", mode="wb", fileobj=trav_buf, mtime=0) as gzf:
+        gzf.write(b"\\documentclass{article}\\begin{document}Lemma.\\end{document}")
+      self.assertEqual(prepare_source.extract_gzip_original_filename(trav_buf.getvalue()), "paper")
+      written_t, _ = prepare_source.unpack_bytes_bundle(
+          trav_buf.getvalue(), Path(tmp) / "trav_src", Path(tmp) / "trav_int"
+      )
+      self.assertEqual(written_t, ["paper.tex"])
 
       # Sparse dates normalize to null in manifest.
       rc_sp, out_sp = _run_main(
@@ -314,7 +348,9 @@ class PrepareSourceLicenseTest(unittest.TestCase):
       rec = fy.build_formalization_record(
           slug="arxiv-1811.09947", title="On Arithmetic Progressions in Symmetric Sets",
           authors=["Jan Hazla"], raw_license="CC-BY-4.0", source_category="arxiv",
-          arxiv_id="1811.09947", submitted_date="2020-09-18", doi="10.37236/9242",
+          arxiv_id="1811.09947", arxiv_version="v3",
+          submitted_date="2018-11-24", updated_date="2020-09-18",
+          doi="10.37236/9242",
       )
       fyaml = repo / "Papers/arxiv-1811.09947/formalization.yaml"
       fyaml.parent.mkdir(parents=True)
@@ -342,6 +378,8 @@ class PrepareSourceLicenseTest(unittest.TestCase):
         self.assertTrue(m["offline"])
         self.assertEqual(m["license_attribution"]["spdx"], "CC-BY-4.0")
         self.assertTrue(all(len(ln) <= 100 for ln in m["lean_attribution_header"].splitlines()))
+        self.assertIn("See README.md.", m["lean_attribution_header"])
+        self.assertNotIn("See Papers/", m["lean_attribution_header"])
         self.assertIn("## Source & Attribution", m["readme_attribution_markdown"])
 
         rc_w, out_w = _run_main(["--repo-root", str(work)])
@@ -602,17 +640,24 @@ class FormalizationYamlV04Test(unittest.TestCase):
       self.assertEqual(merged["project"]["description"], "Curated Kähler summary.")
       self.assertEqual(merged["review"]["notes"], "Dual-pass approved.")
 
-      # Pre-staged work without `arxiv_version` never fabricates `v1` or unverified `v4`.
+      # Pre-staged work without `arxiv_version` fails closed: never fabricates `v1` or unverified
+      # `v4`, and refuses to persist an unversioned arXiv `formalization.yaml` (while accepting a
+      # verified `.arxiv_version` marker).
       slug = "arxiv-2410.23196"
       (root / f"source/Papers/{slug}").mkdir(parents=True)
       (root / f"Papers/{slug}").mkdir(parents=True)
       (root / f"source/Papers/{slug}/main.tex").write_text("\\documentclass{article}\\begin{document}T.\\end{document}\n", encoding="utf-8")
-      rec = fy.build_formalization_record(
+      unver_rec = fy.build_formalization_record(
           slug=slug, title="Multi-Version Preprint", authors=["Carol Example"],
           raw_license="CC-BY-4.0", source_category="arxiv", arxiv_id="2410.23196",
-          submitted_date="2024-10-30", updated_date="2025-05-01",
+          arxiv_version="v2", submitted_date="2024-10-30", updated_date="2025-05-01",
       )
-      (root / f"Papers/{slug}/formalization.yaml").write_text(fy.dump_formalization_yaml(rec), encoding="utf-8")
+      unver_yaml_txt = "\n".join(
+          ln
+          for ln in fy.dump_formalization_yaml(unver_rec).splitlines()
+          if "arxiv_version:" not in ln
+      ) + "\n"
+      (root / f"Papers/{slug}/formalization.yaml").write_text(unver_yaml_txt, encoding="utf-8")
       rc_off, out_off = _run_main(["--repo-root", tmp, "--slug", slug, "--offline"])
       m_off = json.loads(out_off)
       self.assertEqual((rc_off, m_off["staged_version"], m_off["latest_version"]), (0, None, None))
@@ -620,14 +665,28 @@ class FormalizationYamlV04Test(unittest.TestCase):
       self.assertNotIn("2410.23196v1", m_off["lean_attribution_header"])
 
       (root / f"Papers/{slug}/formalization.yaml").unlink()
-      rc_on, out_on = _run_main(["--repo-root", tmp, "--slug", slug], meta=_meta("2410.23196", latest_version="v4"))
-      m_on = json.loads(out_on)
-      self.assertEqual((rc_on, m_on["staged_version"], m_on["latest_version"]), (0, None, "v4"))
-      self.assertNotIn("2410.23196 (v4)", m_on["lean_attribution_header"])
+      rc_on, _ = _run_main(["--repo-root", tmp, "--slug", slug], meta=_meta("2410.23196", latest_version="v4"))
+      self.assertEqual(rc_on, 2)
+      self.assertFalse((root / f"Papers/{slug}/formalization.yaml").exists())
+
+      # Download without any resolvable version (neither explicit `vN` nor `latest_version`) fails closed.
+      with mock.patch.object(prepare_source, "download_arxiv_eprint") as mock_unv_dl:
+        rc_nov, _ = _run_main(
+            ["--repo-root", tmp, "--arxiv", "2503.99999"],
+            meta=_meta("2503.99999", latest_version=""),
+        )
+      self.assertEqual(rc_nov, 2)
+      mock_unv_dl.assert_not_called()
+
+      # With a verified `.arxiv_version` marker, pre-staged persistence records that exact version.
+      (root / f"source/Papers/{slug}/.arxiv_version").write_text("v2\n", encoding="utf-8")
+      rc_mk, out_mk = _run_main(["--repo-root", tmp, "--slug", slug], meta=_meta("2410.23196", latest_version="v4"))
+      m_mk = json.loads(out_mk)
+      self.assertEqual((rc_mk, m_mk["staged_version"], m_mk["latest_version"]), (0, "v2", "v4"))
       saved, s_errs = fy.validate_formalization_yaml_file(root / f"Papers/{slug}/formalization.yaml")
       self.assertEqual(s_errs, [])
       assert saved is not None
-      self.assertNotIn("arxiv_version", saved["sources"][0])
+      self.assertEqual(saved["sources"][0]["arxiv_version"], "v2")
 
     self.assertEqual(
         fy.split_authors_to_list("Deligne, Pierre and Mumford, David and Tate, Jr., John"),

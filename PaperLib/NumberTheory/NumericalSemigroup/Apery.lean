@@ -2,6 +2,7 @@ module
 
 public import PaperLib.AlgebraicGeometry.Singularity.WeierstrassSemigroup
 public import PaperLib.NumberTheory.NumericalSemigroup.HilbertSeries
+public import TauCeti.NumberTheory.NumericalSemigroup.Apery
 
 /-!
 # Apéry Sets, Small Examples, and Fel Coefficient Formulas for Numerical Semigroups
@@ -17,14 +18,13 @@ and computes `Ap(⟨a, b⟩, a)` together with Sylvester's genus formula.
 
 ## Main declarations
 
-- `AddSubmonoid.aperySet`, `AddSubmonoid.aperySet_def`, `AddSubmonoid.mem_aperySet_iff`,
+- `AddSubmonoid.aperySet_def`, `AddSubmonoid.mem_aperySet_iff`,
   `AddSubmonoid.mem_aperySet_iff_sub`, `AddSubmonoid.addShiftEquiv`,
   `AddSubmonoid.mem_aperySet_iff_isLeast`, `AddSubmonoid.existsUnique_aperySet_decomp`,
-  `AddSubmonoid.IsNumericalSemigroup.finite_aperySet`,
   `AddSubmonoid.IsNumericalSemigroup.aperySetEquivFin`,
   `AddSubmonoid.IsNumericalSemigroup.aperySetEquivZMod`,
-  `AddSubmonoid.IsNumericalSemigroup.natCard_aperySet`: Apéry set `Ap(S, d)`, shift
-  bijection, residue-class minimality, unique decomposition, finiteness, and `|Ap(S, d)| = d`.
+  `AddSubmonoid.IsNumericalSemigroup.natCard_aperySet`: shift bijection, residue-class
+  minimality, unique decomposition, and `|Ap(S, d)| = d` for `AddSubmonoid.aperySet`.
 - `AddSubmonoid.one_sub_X_pow_mul_hilbertSeries_eq_sub`,
   `AddSubmonoid.one_sub_X_pow_mul_hilbertSeries_eq_apery`: `(1 - X^d) * H_S(X)` identities.
 - `AddSubmonoid.hilbertNumerator_comp_equiv`, `AddSubmonoid.hilbertNumerator_sum`,
@@ -63,31 +63,23 @@ namespace AddSubmonoid
 
 section AperySet
 
-/-- The Apéry set `Ap(S, d) = {s ∈ S | ∀ s' ∈ S, s' + d ≠ s} = S \ (S + d)` of an additive
-submonoid `S ≤ ℕ` with respect to `d : ℕ`. -/
-def aperySet (S : AddSubmonoid ℕ) (d : ℕ) : Set ℕ :=
-  {s ∈ S | ∀ s' ∈ S, s' + d ≠ s}
-
 /-- Definitional unfolding of `AddSubmonoid.aperySet`. -/
 theorem aperySet_def (S : AddSubmonoid ℕ) (d : ℕ) :
-    S.aperySet d = {s ∈ S | ∀ s' ∈ S, s' + d ≠ s} := rfl
+    S.aperySet d = {s ∈ S | ∀ s' ∈ S, s' + d ≠ s} := by
+  ext s
+  exact mem_aperySet
 
 /-- Membership characterization of `S.aperySet d`. -/
 @[simp, grind =]
 theorem mem_aperySet_iff {S : AddSubmonoid ℕ} {d s : ℕ} :
     s ∈ S.aperySet d ↔ s ∈ S ∧ ∀ s' ∈ S, s' + d ≠ s :=
-  Iff.rfl
+  mem_aperySet
 
 /-- Subtraction characterization of `S.aperySet d`:
 `s ∈ S.aperySet d ↔ s ∈ S ∧ (d ≤ s → s - d ∉ S)`. -/
 theorem mem_aperySet_iff_sub {S : AddSubmonoid ℕ} {d s : ℕ} :
-    s ∈ S.aperySet d ↔ s ∈ S ∧ (d ≤ s → s - d ∉ S) := by
-  rw [mem_aperySet_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h hle hmem ↦ h (s - d) hmem (Nat.sub_add_cancel hle), ?_⟩
-  intro h s' hs' heq
-  have hle : d ≤ s := by omega
-  have hsub : s - d = s' := by omega
-  exact h hle (hsub ▸ hs')
+    s ∈ S.aperySet d ↔ s ∈ S ∧ (d ≤ s → s - d ∉ S) :=
+  mem_aperySet_iff_sub_notMem
 
 /-- Disjunction characterization of `S.aperySet d`:
 `s ∈ S.aperySet d ↔ s ∈ S ∧ (s < d ∨ s - d ∉ S)`. -/
@@ -95,36 +87,6 @@ theorem mem_aperySet_iff_lt_or_sub {S : AddSubmonoid ℕ} {d s : ℕ} :
     s ∈ S.aperySet d ↔ s ∈ S ∧ (s < d ∨ s - d ∉ S) := by
   rw [mem_aperySet_iff_sub]
   exact and_congr_right fun _ ↦ imp_iff_not_or.trans (by rw [not_le])
-
-/-- Every element of `S.aperySet d` belongs to `S`. -/
-theorem aperySet_subset (S : AddSubmonoid ℕ) (d : ℕ) : S.aperySet d ⊆ S :=
-  fun _ h ↦ h.1
-
-/-- With respect to `0`, the Apéry set is empty because `s + 0 = s` for every `s ∈ S`. -/
-@[simp, grind =]
-theorem aperySet_zero (S : AddSubmonoid ℕ) : S.aperySet 0 = ∅ := by
-  ext s
-  simp only [mem_aperySet_iff, add_zero, Set.mem_empty_iff_false, iff_false, not_and, not_forall,
-    not_not]
-  exact fun hs ↦ ⟨s, hs, rfl⟩
-
-/-- When `0 < d`, `0` lies in `S.aperySet d`. -/
-theorem zero_mem_aperySet (S : AddSubmonoid ℕ) {d : ℕ} (hd : 0 < d) : 0 ∈ S.aperySet d :=
-  ⟨S.zero_mem, fun _ _ ↦ by omega⟩
-
-/-- `0` lies in `S.aperySet d` if and only if `0 < d`. -/
-@[grind =]
-theorem zero_mem_aperySet_iff (S : AddSubmonoid ℕ) (d : ℕ) : 0 ∈ S.aperySet d ↔ 0 < d := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · simp
-  · simp [zero_mem_aperySet S hd, hd]
-
-/-- The Apéry set of `⊤ : AddSubmonoid ℕ` with respect to `d` is `Set.Iio d`. -/
-@[simp, grind =]
-theorem aperySet_top (d : ℕ) : (⊤ : AddSubmonoid ℕ).aperySet d = Set.Iio d := by
-  ext s
-  rw [mem_aperySet_iff_sub]
-  simp
 
 /-- Set-difference identity `Ap(S, d) = S \ (S + d)`. -/
 theorem aperySet_eq_sdiff_image (S : AddSubmonoid ℕ) (d : ℕ) :
@@ -194,7 +156,7 @@ theorem mem_aperySet_iff_isLeast {S : AddSubmonoid ℕ} {d s : ℕ} (hd : d ∈ 
     s ∈ S.aperySet d ↔ IsLeast {t ∈ S | t ≡ s [MOD d]} s := by
   constructor
   · intro hs
-    refine ⟨⟨hs.1, rfl⟩, fun t ⟨htS, htmod⟩ ↦ ?_⟩
+    refine ⟨⟨aperySet_subset hs, rfl⟩, fun t ⟨htS, htmod⟩ ↦ ?_⟩
     by_contra! hlt
     obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hlt.le).mp htmod
     rcases eq_or_ne k 0 with rfl | hk0
@@ -220,7 +182,8 @@ private lemma isLeast_of_mem_aperySet_modEq {S : AddSubmonoid ℕ} {d w r : ℕ}
     (hd_pos : 0 < d) (hw_ap : w ∈ S.aperySet d) (hw_mod : w ≡ r [MOD d]) :
     IsLeast {t ∈ S | t ≡ r [MOD d]} w := by
   have hmin := (mem_aperySet_iff_isLeast hd hd_pos).mp hw_ap
-  refine ⟨⟨hw_ap.1, hw_mod⟩, fun t ⟨htS, htmod⟩ ↦ hmin.2 ⟨htS, htmod.trans hw_mod.symm⟩⟩
+  refine ⟨⟨aperySet_subset hw_ap, hw_mod⟩,
+    fun t ⟨htS, htmod⟩ ↦ hmin.2 ⟨htS, htmod.trans hw_mod.symm⟩⟩
 
 /-- For a numerical semigroup `S`, `d ∈ S`, and `0 < d`, each residue class modulo `d` contains a
 unique element of `S.aperySet d`. -/
@@ -275,16 +238,6 @@ theorem existsUnique_aperySet_decomp {S : AddSubmonoid ℕ} {d : ℕ} (hd : d �
     exact Nat.eq_of_mul_eq_mul_right hd_pos (Nat.add_right_cancel (heq'.symm.trans heq))
   ext <;> simp [hq_eq, ha_eq]
 
-/-- For a numerical semigroup `S`, the Apéry set `S.aperySet d` is finite for every `d : ℕ`. -/
-theorem IsNumericalSemigroup.finite_aperySet {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
-    (d : ℕ) :
-    (S.aperySet d).Finite := by
-  refine (Finset.range (S.numericalConductor + d)).finite_toSet.subset fun s hs ↦ ?_
-  rw [Finset.mem_coe, Finset.mem_range]
-  by_contra! hge
-  exact (mem_aperySet_iff_sub.mp hs).2 (by omega)
-    (mem_of_numericalConductor_le hS (by omega))
-
 /-- Bijection between `S.aperySet d` and `Fin d` via `s ↦ s % d` when `S` is a numerical
 semigroup, `d ∈ S`, and `0 < d`. -/
 noncomputable def IsNumericalSemigroup.aperySetEquivFin {S : AddSubmonoid ℕ}
@@ -321,7 +274,7 @@ theorem IsNumericalSemigroup.aperySetEquivFin_symm_apply {S : AddSubmonoid ℕ}
 theorem IsNumericalSemigroup.aperySetEquivFin_symm_zero {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     ((hS.aperySetEquivFin hd hd_pos).symm ⟨0, hd_pos⟩ : ℕ) = 0 := by
-  have h0 : hS.aperySetEquivFin hd hd_pos ⟨0, zero_mem_aperySet S hd_pos⟩ = ⟨0, hd_pos⟩ := by
+  have h0 : hS.aperySetEquivFin hd hd_pos ⟨0, zero_mem_aperySet hd_pos.ne'⟩ = ⟨0, hd_pos⟩ := by
     ext; simp
   rw [← h0, Equiv.symm_apply_apply]
 
@@ -353,12 +306,12 @@ theorem IsNumericalSemigroup.natCard_aperySet {S : AddSubmonoid ℕ} (hS : S.IsN
   · rw [Nat.card_congr (hS.aperySetEquivFin hd hd_pos), Nat.card_eq_fintype_card,
       Fintype.card_fin]
 
-/-- Finset cardinality of `(hS.finite_aperySet d).toFinset` equals `d` for any numerical
+/-- Finset cardinality of `(hS.finite_aperySet (n := d)).toFinset` equals `d` for any numerical
 semigroup `S` and `d ∈ S`. -/
 theorem IsNumericalSemigroup.card_toFinset_aperySet {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) :
-    (hS.finite_aperySet d).toFinset.card = d := by
-  rw [← Set.ncard_eq_toFinset_card _ (hS.finite_aperySet d),
+    (hS.finite_aperySet (n := d)).toFinset.card = d := by
+  rw [← Set.ncard_eq_toFinset_card _ (hS.finite_aperySet (n := d)),
     ← Nat.card_coe_set_eq, hS.natCard_aperySet hd]
 
 end AperySet
@@ -414,7 +367,7 @@ theorem one_sub_X_pow_mul_hilbertSeries_eq_Ico (R : Type*) [CommRing R] {S : Add
 theorem one_sub_X_pow_mul_hilbertSeries_eq_apery (R : Type*) [CommRing R] {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) :
     (1 - (PowerSeries.X : R⟦X⟧) ^ d) * S.hilbertSeries R =
-      ↑(∑ s ∈ (hS.finite_aperySet d).toFinset, (Polynomial.X : R[X]) ^ s) := by
+      ↑(∑ s ∈ (hS.finite_aperySet (n := d)).toFinset, (Polynomial.X : R[X]) ^ s) := by
   ext n
   classical
   have hcoeff_sum : ∀ (k : ℕ) (t : Finset ℕ),
@@ -433,7 +386,7 @@ theorem one_sub_X_pow_mul_hilbertSeries_eq_apery (R : Type*) [CommRing R] {S : A
         simp [hnS, hdn, hsub, hap]
     · have hap : n ∈ S.aperySet d := mem_aperySet_iff_sub.mpr ⟨hnS, fun h ↦ absurd h hdn⟩
       simp [hnS, hdn, hap]
-  · have hnot : n ∉ S.aperySet d := fun h ↦ hnS h.1
+  · have hnot : n ∉ S.aperySet d := fun h ↦ hnS (aperySet_subset h)
     by_cases hdn : d ≤ n
     · have hsub : n - d ∉ S := fun hmem ↦
         hnS (by rw [← Nat.sub_add_cancel hdn]; exact S.add_mem hmem hd)
@@ -802,7 +755,7 @@ theorem aperySet_closure_pair {a b : ℕ} (hab : a.Coprime b) :
 /-- Finset form of `aperySet_closure_pair` when
 `hS : (closure ({a, b} : Set ℕ)).IsNumericalSemigroup` (i.e. when `a.Coprime b`). -/
 theorem toFinset_aperySet_closure_pair {a b : ℕ} (hab : a.Coprime b) :
-    ((isNumericalSemigroup_closure_pair_iff a b).mpr hab |>.finite_aperySet a).toFinset =
+    ((isNumericalSemigroup_closure_pair_iff a b).mpr hab |>.finite_aperySet (n := a)).toFinset =
       (Finset.range a).image (· * b) := by
   ext n; simp [aperySet_closure_pair hab]
 
@@ -841,7 +794,7 @@ section Witnesses
 example :
     (closure ({3, 5} : Set ℕ)).aperySet 3 = {0, 5, 10} ∧
       ((isNumericalSemigroup_closure_pair_iff 3 5).mpr
-        (by decide) |>.finite_aperySet 3).toFinset.card = 3 := by
+        (by decide) |>.finite_aperySet (n := 3)).toFinset.card = 3 := by
   refine ⟨?_, ((isNumericalSemigroup_closure_pair_iff 3 5).mpr
     (by decide)).card_toFinset_aperySet (subset_closure (by simp))⟩
   rw [aperySet_closure_pair (by decide)]
@@ -855,7 +808,7 @@ example :
     · exact ⟨2, by decide, by decide⟩
 
 /-- Negative witness: for `⟨3, 5⟩` at `d = 0`, `aperySet 0 = ∅` since `s + 0 = s`. -/
-example : (closure ({3, 5} : Set ℕ)).aperySet 0 = ∅ := aperySet_zero _
+example : (closure ({3, 5} : Set ℕ)).aperySet 0 = ∅ := aperySet_zero
 
 /-- Negative non-numerical witness: `⟨2, 4⟩` is not a numerical semigroup and its Apéry set
 with respect to `3` is infinite. -/

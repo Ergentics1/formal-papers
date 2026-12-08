@@ -3,12 +3,12 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
+public import TauCeti.Probability.BrownianMotion.Integral.Stopping
 
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Process.AccumulatedEnergy
 import TauCeti.Probability.Process.ExitExhaustion
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Pathwise Square-Energy Calculus, Cumulative Integrals, and Energy-Hitting Localization
@@ -33,7 +33,7 @@ Brownian Itô integration on raw filtrations without right-continuity or null-co
 
 * `MeasureTheory.restrict_withDensityᵥ_indicator`,
   `MeasureTheory.tendsto_eLpNorm_two_zero_of_tendsto_integral_sq`.
-* `TauCeti.LocallyBrownianIntegrable`: `ite_le`, `ite_le_const`, `sub`, `neg`,
+* `TauCeti.LocallyBrownianIntegrable`: `ite_le_const`, `sub`, `neg`,
   `ae_integrableOn_sq`, `ae_integrableOn_mul`, `ae_integrableOn`,
   `exists_isStoppingTime_accumulatedEnergy_le`, `exists_isLocalizingSequence_brownianIntegrable`.
 * `ProbabilityTheory`: `isStronglyPredictable_integral_Ioc`, `isStronglyPredictable_integral_sq`,
@@ -85,19 +85,6 @@ namespace TauCeti.LocallyBrownianIntegrable
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} {H K : ℝ≥0 → Ω → ℝ}
-
-/-- Cutting a `LocallyBrownianIntegrable` process off after a stopping time `τ` preserves it. -/
-theorem ite_le (hH : LocallyBrownianIntegrable ℱ P H) {τ : Ω → WithTop ℝ≥0}
-    (hτ : IsStoppingTime ℱ τ) : LocallyBrownianIntegrable ℱ P
-      (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) := by
-  classical
-  refine ⟨hH.isStronglyPredictable.ite_le hτ, hH.ae_memLp.mono fun ω hω T ↦ ?_⟩
-  rw [show (fun (t : ℝ≥0) ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) =
-      {t : ℝ≥0 | (t : WithTop ℝ≥0) ≤ τ ω}.indicator (fun t ↦ H t ω) by
-    ext t; by_cases ht : (t : WithTop ℝ≥0) ≤ τ ω <;>
-      [rw [ite_eq_left ht, indicator_of_mem ht]; rw [ite_eq_right ht, indicator_of_notMem ht]]]
-  exact (hω T).indicator
-    (measurableSet_le WithTop.continuous_coe.measurable measurable_const).nullMeasurableSet
 
 /-- Cutting a `LocallyBrownianIntegrable` process off after `S : ℝ≥0` preserves it. -/
 theorem ite_le_const (hH : LocallyBrownianIntegrable ℱ P H) (S : ℝ≥0) :

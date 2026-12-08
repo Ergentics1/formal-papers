@@ -409,7 +409,7 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
           · exact le_rfl
           · exact (by simpa using hJ ha (hJmem ha hb has hsb.le) hlt : δ a < δ s).le
       cases isClique
-      · refine (isStrongIndep_iff.mpr fun e he heJ ↦ ?_).card_le_indepNum
+      · refine (isWeakIndep_iff.mpr fun e he heJ ↦ ?_).card_le_indepNum
         obtain ⟨f, hfS, hfc, hiff⟩ := stepUpHigh_of_mono_segment (by omega) α.strictMono
           (fun _ ↦ rfl) inc hJ hconv (H.edge_card e he) heJ
         exact hS f hfc (hfS.trans hα_sub) (hiff.mpr he)
@@ -432,12 +432,12 @@ theorem cliqueNum_stepUpHigh_le [Fintype I] [LinearOrder I] [Nonempty I] (hr : 3
     (H : UniformHypergraph r I) : H.stepUpHigh.cliqueNum ≤ 2 * H.cliqueNum + (r - 3) :=
   cliqueNum_le_iff.mpr fun _ hcl ↦ stepUpHigh_homog_bound hr true fun _ hf hsub ↦ hcl hf hsub
 
-/-- **Higher-uniformity stepping-up strong independence bound**:
+/-- **Higher-uniformity stepping-up independence bound**:
 `(stepUpHigh H).indepNum ≤ 2 * H.indepNum + (r - 3)`. -/
 theorem indepNum_stepUpHigh_le [Fintype I] [LinearOrder I] [Nonempty I] (hr : 3 ≤ r)
     (H : UniformHypergraph r I) : H.stepUpHigh.indepNum ≤ 2 * H.indepNum + (r - 3) :=
   indepNum_le_iff.mpr fun _ hS ↦ stepUpHigh_homog_bound hr false fun f _ hsub hf ↦
-    isStrongIndep_iff.mp hS f hf hsub
+    isWeakIndep_iff.mp hS f hf hsub
 
 private noncomputable def clearDenom {r d : ℕ} (D : ℕ) (σ : Fin r ≃ Fin r)
     (f : MvPolynomial (Fin r × Fin d) ℝ) : MvPolynomial (Fin (r + 1) × Fin (d + 1)) ℝ :=
@@ -914,7 +914,7 @@ theorem exists_nontrivial_stepUpHigh_witnesses :
     (by simpa [h1_ind] using indepNum_stepUpHigh_le (by decide) H₁) (by
       have hcard : #(univ.image vInd) = 4 := by
         rw [card_image_of_injective univ hvInd.injective, card_fin]
-      exact hcard ▸ (isStrongIndep_iff.mpr fun e he heS ↦ h1_notEdge
+      exact hcard ▸ (isWeakIndep_iff.mpr fun e he heS ↦ h1_notEdge
         (eq_of_subset_of_card_le heS (by rw [hcard, H₁.stepUpHigh.edge_card e he]) ▸
           he)).card_le_indepNum)
   let vCl : Fin 4 → Lex (Fin 3 → Fin 2) :=

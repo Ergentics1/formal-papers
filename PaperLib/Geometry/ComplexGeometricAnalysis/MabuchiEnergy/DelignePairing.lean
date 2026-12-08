@@ -761,8 +761,8 @@ open TauCeti
 
 /-- **Compact Kähler witness on the Riemann sphere `OnePoint ℂ`**: the Fubini–Study form is
 Kähler. -/
-theorem OnePoint.isKahler_fubiniStudyForm : OnePoint.fubiniStudyForm.IsKahler ℂ :=
-  SmoothTwoForm.isKahler_iff.mpr
+theorem OnePoint.isKahler_fubiniStudyForm : OnePoint.fubiniStudyForm.IsKahlerForm ℂ :=
+  SmoothTwoForm.isKahlerForm_iff.mpr
     ⟨OnePoint.isSymplectic_fubiniStudyForm.isClosed, OnePoint.compatible_fubiniStudyForm⟩
 
 /-- **Negative Kähler witness on `OnePoint ℂ`**: `-fubiniStudyForm` is closed and `J`-invariant
@@ -771,7 +771,7 @@ theorem OnePoint.not_isKahler_neg_fubiniStudyForm :
     (-OnePoint.fubiniStudyForm).IsClosed ∧
       (-OnePoint.fubiniStudyForm).Invariant
         (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) ∧
-      ¬ (-OnePoint.fubiniStudyForm).IsKahler ℂ := by
+      ¬ (-OnePoint.fubiniStudyForm).IsKahlerForm ℂ := by
   refine ⟨OnePoint.isKahler_fubiniStudyForm.isClosed.neg,
     OnePoint.isKahler_fubiniStudyForm.invariant.neg, fun h ↦ ?_⟩
   let v : TangentSpace 𝓘(ℝ, ℂ) (OnePoint.infty : OnePoint ℂ) :=

@@ -284,7 +284,8 @@ end SignlessContraction
 section RandicAndAuxiliary
 
 private lemma isHermitian_weightedAdjMatrix_randicWeight {V : Type*} [Fintype V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] : (G.weightedAdjMatrix randicWeight).IsHermitian :=
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (G.degreeWeightedAdjMatrix randicWeight).IsHermitian :=
   G.isHermitian_weightedAdjMatrix randicWeight randicWeight_comm
 
 private lemma roots_X_sub_C_pow_local (c : ℝ) (k : ℕ) :
@@ -326,8 +327,8 @@ private lemma charpoly_submatrix_equiv {m n R : Type*} [Fintype m] [DecidableEq 
 /-- When every vertex of `G` has positive degree, `ℒ(G) = 1 - weightedAdjMatrix randicWeight`. -/
 theorem normLapMatrix_eq_one_sub_weightedAdjMatrix_randicWeight {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (hdeg : ∀ v : V, 0 < G.degree v) :
-    G.normLapMatrix = (1 : Matrix V V ℝ) - G.weightedAdjMatrix randicWeight := by
-  ext u v; rw [Matrix.sub_apply, weightedAdjMatrix_apply]; by_cases huv : u = v
+    G.normLapMatrix = (1 : Matrix V V ℝ) - G.degreeWeightedAdjMatrix randicWeight := by
+  ext u v; rw [Matrix.sub_apply, degreeWeightedAdjMatrix_apply]; by_cases huv : u = v
   · subst huv; rw [G.normLapMatrix_apply_self_of_degree_pos (hdeg u)]; simp
   · by_cases hadj : G.Adj u v
     · rw [G.normLapMatrix_apply_of_adj hadj]
@@ -337,7 +338,7 @@ theorem normLapMatrix_eq_one_sub_weightedAdjMatrix_randicWeight {V : Type*} [Fin
 /-- When every vertex of `G` has positive degree, `Q̃(G) = 1 + weightedAdjMatrix randicWeight`. -/
 theorem normSignlessLapMatrix_eq_one_add_weightedAdjMatrix_randicWeight {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (hdeg : ∀ v : V, 0 < G.degree v) :
-    G.normSignlessLapMatrix = (1 : Matrix V V ℝ) + G.weightedAdjMatrix randicWeight := by
+    G.normSignlessLapMatrix = (1 : Matrix V V ℝ) + G.degreeWeightedAdjMatrix randicWeight := by
   rw [G.normSignlessLapMatrix_eq_two_smul_one_sub_normLapMatrix hdeg,
     G.normLapMatrix_eq_one_sub_weightedAdjMatrix_randicWeight hdeg]
   ext u v; simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]; ring
@@ -413,7 +414,7 @@ private lemma isBipartite_completeBipartiteFin (p q : ℕ) :
 
 private lemma charpoly_weightedAdjMatrix_completeBipartite_randic {p q : ℕ} (hp : 1 ≤ p)
     (hq : 1 ≤ q) :
-    ((completeMultipartiteGraphFin ![p, q]).weightedAdjMatrix randicWeight).charpoly =
+    ((completeMultipartiteGraphFin ![p, q]).degreeWeightedAdjMatrix randicWeight).charpoly =
       (Polynomial.X - 1) * (Polynomial.X + 1) * Polynomial.X ^ (p + q - 2) := by
   rw [charpoly_weightedAdjMatrix_completeBipartiteFin hp hq randicWeight randicWeight_comm,
     show Real.sqrt ((p : ℝ) * (q : ℝ)) * randicWeight (q : ℝ) (p : ℝ) = 1 by
@@ -504,12 +505,12 @@ private lemma degree_pos_corona_top_bot {r : ℕ} (hr : 1 ≤ r) (v : Fin r ⊕ 
 /-- Characteristic polynomial of the Randi\'{c}-weighted adjacency matrix of the pendant corona
 `(⊤ : SimpleGraph (Fin r)).corona (⊥ : SimpleGraph Unit)` for `2 ≤ r`. -/
 theorem charpoly_weightedAdjMatrix_corona_top_bot {r : ℕ} (hr : 2 ≤ r) :
-    (((⊤ : SimpleGraph (Fin r)).corona (⊥ : SimpleGraph Unit)).weightedAdjMatrix
+    (((⊤ : SimpleGraph (Fin r)).corona (⊥ : SimpleGraph Unit)).degreeWeightedAdjMatrix
         randicWeight).charpoly = (Polynomial.X - 1) * (Polynomial.X + Polynomial.C (1 / (r : ℝ))) *
         (Polynomial.X ^ 2 + Polynomial.C (1 / (r : ℝ)) * Polynomial.X -
           Polynomial.C (1 / (r : ℝ))) ^ (r - 1) := by
   let G := (⊤ : SimpleGraph (Fin r)).corona (⊥ : SimpleGraph Unit)
-  let A_R := G.weightedAdjMatrix randicWeight
+  let A_R := G.degreeWeightedAdjMatrix randicWeight
   let e : (Fin r ⊕ Fin r) ≃ (Fin r ⊕ (Fin r × Unit)) :=
     (Equiv.refl (Fin r)).sumCongr (Equiv.prodPUnit (Fin r)).symm
   have hre : A_R.charpoly = (A_R.submatrix e e).charpoly := charpoly_submatrix_equiv A_R e
@@ -840,11 +841,11 @@ private def pendantBipartiteReindex (p r : ℕ) :
 `pendantCompleteBipartite p r` for `1 ≤ p` and `1 ≤ r`:
 `X ^ p * (X ^ 2 - C (1 / (p + 1))) ^ (r - 1) * (X ^ 2 - 1)`. -/
 theorem charpoly_weightedAdjMatrix_pendantCompleteBipartite {p r : ℕ} (hp : 1 ≤ p) (hr : 1 ≤ r) :
-    ((pendantCompleteBipartite p r).weightedAdjMatrix randicWeight).charpoly =
+    ((pendantCompleteBipartite p r).degreeWeightedAdjMatrix randicWeight).charpoly =
       Polynomial.X ^ p * (Polynomial.X ^ 2 - Polynomial.C (1 / ((p : ℝ) + 1))) ^ (r - 1) *
         (Polynomial.X ^ 2 - 1) := by
   let G := pendantCompleteBipartite p r
-  let A_R := G.weightedAdjMatrix randicWeight
+  let A_R := G.degreeWeightedAdjMatrix randicWeight
   let e := pendantBipartiteReindex p r
   have hre : A_R.charpoly = (A_R.submatrix e e).charpoly := charpoly_submatrix_equiv A_R e
   let a : ℝ := (Real.sqrt ((r : ℝ) * ((p : ℝ) + 1)))⁻¹
@@ -864,7 +865,7 @@ theorem charpoly_weightedAdjMatrix_pendantCompleteBipartite {p r : ℕ} (hp : 1 
         Matrix.submatrix_apply]
       change -Polynomial.C (A_R (Sum.inl ⟨1, j₁⟩) (Sum.inl ⟨0, i₂⟩)) = -Polynomial.C a
       have hadj : G.Adj (Sum.inl ⟨1, j₁⟩) (Sum.inl ⟨0, i₂⟩) := fun h ↦ by cases h
-      simp only [A_R, weightedAdjMatrix_apply, hadj, ↓reduceIte, randicWeight_def, one_div, a]
+      simp only [A_R, degreeWeightedAdjMatrix_apply, hadj, ↓reduceIte, randicWeight_def, one_div, a]
       rw [hd1 j₁, hd0 i₂, Nat.cast_add, Nat.cast_one, mul_comm ((p : ℝ) + 1) (r : ℝ)]
     · rw [Matrix.charmatrix_apply_ne _ _ _ Sum.inl_ne_inr, Matrix.fromBlocks_apply₁₂,
         Matrix.submatrix_apply]
@@ -878,7 +879,7 @@ theorem charpoly_weightedAdjMatrix_pendantCompleteBipartite {p r : ℕ} (hp : 1 
         Matrix.transpose_apply, Matrix.submatrix_apply]
       change -Polynomial.C (A_R (Sum.inl ⟨0, i₁⟩) (Sum.inl ⟨1, j₂⟩)) = -Polynomial.C a
       have hadj : G.Adj (Sum.inl ⟨0, i₁⟩) (Sum.inl ⟨1, j₂⟩) := fun h ↦ by cases h
-      simp only [A_R, weightedAdjMatrix_apply, hadj, ↓reduceIte, randicWeight_def, one_div, a]
+      simp only [A_R, degreeWeightedAdjMatrix_apply, hadj, ↓reduceIte, randicWeight_def, one_div, a]
       rw [hd0 i₁, hd1 j₂, Nat.cast_add, Nat.cast_one]
     · by_cases hi : i₁ = i₂ <;> simp [A_R, G, e, pendantBipartiteReindex, hi]
     · simp [A_R, G, e, pendantBipartiteReindex,
@@ -1107,17 +1108,18 @@ private lemma det_X_sq_smul_one_sub_map {R : Type*} [CommRing R] (M : Matrix V V
   congr 1; ext i j; by_cases hij : i = j <;> simp [φ, hij]
 
 /-- **1-Subdivision Randi\'{c} characteristic polynomial formula**: when `∀ v, 0 < G.degree v`,
-`X ^ |V| * (G.oneSubdivision.weightedAdjMatrix randicWeight).charpoly =`
+`X ^ |V| * (G.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly =`
 `X ^ #G.edgeFinset * (((1 / 2 : ℝ) • G.normSignlessLapMatrix).charpoly.comp (X ^ 2))`. -/
 theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGraph V)
     [DecidableRel G.Adj] (hdeg : ∀ v : V, 0 < G.degree v) :
-    Polynomial.X ^ Fintype.card V * (G.oneSubdivision.weightedAdjMatrix randicWeight).charpoly =
+    Polynomial.X ^ Fintype.card V *
+      (G.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly =
       Polynomial.X ^ #G.edgeFinset *
         (((1 / 2 : ℝ) • G.normSignlessLapMatrix).charpoly.comp (Polynomial.X ^ 2)) := by
   let E := {e : Sym2 V // e ∈ G.edgeFinset}
   let eSub : E ≃ {e : Sym2 V // e ∈ G.edgeSet} := Equiv.subtypeEquivRight fun _ ↦ G.mem_edgeFinset
   let eTot : (V ⊕ E) ≃ OneSubdivVertex G := (Equiv.refl V).sumCongr eSub
-  let A_R := G.oneSubdivision.weightedAdjMatrix randicWeight
+  let A_R := G.oneSubdivision.degreeWeightedAdjMatrix randicWeight
   have hre : A_R.charpoly = (A_R.submatrix eTot eTot).charpoly := by
     classical exact charpoly_submatrix_equiv A_R eTot
   let w : V → ℝ := fun v ↦ (Real.sqrt (2 * (G.degree v : ℝ)))⁻¹
@@ -1252,14 +1254,14 @@ private lemma roots_charpoly_half_comp_X_sq {G : SimpleGraph V} [DecidableRel G.
 theorem add_roots_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGraph V)
     [DecidableRel G.Adj] (hdeg : ∀ v : V, 0 < G.degree v) :
     Multiset.replicate (Fintype.card V) (0 : ℝ) +
-        (G.oneSubdivision.weightedAdjMatrix randicWeight).charpoly.roots =
+        (G.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly.roots =
       Multiset.replicate #G.edgeFinset (0 : ℝ) +
         G.normSignlessLapMatrix.charpoly.roots.map (fun μ ↦ Real.sqrt (μ / 2)) +
         G.normSignlessLapMatrix.charpoly.roots.map (fun μ ↦ -Real.sqrt (μ / 2)) := by
   have hcp := G.X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision hdeg
   have hroots := congrArg Polynomial.roots hcp
   have hlhs1 : (Polynomial.X : ℝ[X]) ^ Fintype.card V ≠ 0 := pow_ne_zero _ Polynomial.X_ne_zero
-  have hlhs2 : (G.oneSubdivision.weightedAdjMatrix randicWeight).charpoly ≠ 0 :=
+  have hlhs2 : (G.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly ≠ 0 :=
     (Matrix.charpoly_monic _).ne_zero
   have hrhs1 : (Polynomial.X : ℝ[X]) ^ #G.edgeFinset ≠ 0 := pow_ne_zero _ Polynomial.X_ne_zero
   have hrhs2 : (((1 / 2 : ℝ) • G.normSignlessLapMatrix).charpoly.comp (Polynomial.X ^ 2)) ≠ 0 := by
@@ -1352,8 +1354,8 @@ theorem charpoly_normLapMatrix_oneSubdivision_eq {V₁ V₂ : Type*} [Fintype V�
   have hcardV : Fintype.card V₁ = Fintype.card V₂ := by
     rw [← Matrix.charpoly_natDegree_eq_dim G₁.normSignlessLapMatrix,
       ← Matrix.charpoly_natDegree_eq_dim G₂.normSignlessLapMatrix, hchar]
-  have hA : (G₁.oneSubdivision.weightedAdjMatrix randicWeight).charpoly =
-      (G₂.oneSubdivision.weightedAdjMatrix randicWeight).charpoly := by
+  have hA : (G₁.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly =
+      (G₂.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly := by
     apply mul_left_cancel₀ (pow_ne_zero (Fintype.card V₂) Polynomial.X_ne_zero)
     rw [← hcardV, G₁.X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision hdeg₁, hcardV,
       hedges, Matrix.charpoly_smul, hchar, ← Matrix.charpoly_smul,

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.MeasureTheory.Geometric.RieszEnergy
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -16,15 +17,15 @@ import TauCeti.Analysis.Fourier.LpSpace
 /-!
 # Riesz s-Energy, Mattila Fourier Identity, and Gradient Moment Bound on ℝ²
 
-Under standard Lean axioms, this module develops the Riesz $s$-energy `rieszEnergy` of a Borel
-measure, the measure Fourier transform `measureFourierTransform` and weighted Fourier transform
-`weightedFourierTransform`, a planar Gaussian Plancherel identity on `EuclideanSpace ℝ (Fin 2)`,
-Mattila's Fourier representation of the Riesz $s$-energy for `0 < s < 2`, and a sharp coordinate
-gradient Fourier moment bound for compactly supported finite-energy measures on `ℝ²`.
+Under standard Lean axioms, this module develops properties of the Riesz $s$-energy `rieszEnergy`
+of a Borel measure, the measure Fourier transform `measureFourierTransform` and weighted Fourier
+transform `weightedFourierTransform`, a planar Gaussian Plancherel identity on
+`EuclideanSpace ℝ (Fin 2)`, Mattila's Fourier representation of the Riesz $s$-energy for
+`0 < s < 2`, and a sharp coordinate gradient Fourier moment bound for compactly supported
+finite-energy measures on `ℝ²`.
 
 ## Main declarations
 
-* `MeasureTheory.rieszEnergy`: Riesz $s$-energy `∫⁻ x, ∫⁻ y, (edist x y) ^ (-s) ∂μ ∂μ`.
 * `MeasureTheory.rieszEnergy_dirac_eq_top`, `MeasureTheory.rieszEnergy_lt_top_of_ball_bound`:
   divergence of Dirac point masses and finiteness under Frostman ball-growth bounds.
 * `MeasureTheory.measureFourierTransform`, `MeasureTheory.weightedFourierTransform`,
@@ -33,11 +34,11 @@ gradient Fourier moment bound for compactly supported finite-energy measures on 
   `MeasureTheory.integral_norm_sq_measureFourierTransform_gaussian`,
   `MeasureTheory.integral_norm_sq_sub_measureFourierTransform_gaussian`: planar Gaussian Plancherel
   identities.
-* `MeasureTheory.rieszFourierConst`, `MeasureTheory.rieszEnergy_eq_fourier_integral`,
+* `MeasureTheory.planarRieszFourierConst`, `MeasureTheory.rieszEnergy_eq_fourier_integral`,
   `MeasureTheory.integral_rpow_mul_norm_sq_measureFourierTransform`: Mattila's Fourier energy
   identity on `EuclideanSpace ℝ (Fin 2)` for `0 < s < 2`.
 * `MeasureTheory.integral_rpow_mul_sum_norm_sq_partialFourierTransform_le`: sharp gradient Fourier
-  moment bound `4 * π ^ 2 * rieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal`.
+  moment bound `4 * π ^ 2 * planarRieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal`.
 -/
 
 public section
@@ -71,46 +72,15 @@ private lemma ennreal_ofReal_mul_rpow_eq {r : ℝ} (hr : 0 < r) (d : ℝ≥0∞)
         (ENNReal.rpow_pos (ENNReal.ofReal_pos.mpr hr) ENNReal.ofReal_ne_top).ne']
   · exact ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top hdtop t
 
-/-- Riesz $s$-energy of a measure `μ` on a pseudo-extended metric space:
-`I_s(μ) = ∫⁻ x, ∫⁻ y, (edist x y) ^ (-s) ∂μ ∂μ`. -/
-@[pp_nodot]
-def rieszEnergy {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
-    (s : ℝ) (μ : Measure X) : ℝ≥0∞ :=
-  ∫⁻ x, ∫⁻ y, (edist x y) ^ (-s) ∂μ ∂μ
-
-/-- Definitional unfolding for `rieszEnergy`. -/
-theorem rieszEnergy_def {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
-    (s : ℝ) (μ : Measure X) :
-    rieszEnergy s μ = ∫⁻ x, ∫⁻ y, (edist x y) ^ (-s) ∂μ ∂μ := by rfl
-
 /-- The Riesz $s$-energy of the zero measure is zero. -/
-@[simp, grind =]
 theorem rieszEnergy_zero {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] (s : ℝ) :
-    rieszEnergy s (0 : Measure X) = 0 := by simp [rieszEnergy_def]
+    rieszEnergy s (0 : Measure X) = 0 :=
+  rieszEnergy_zero_measure s
 
 /-- Monotonicity of `rieszEnergy` in the measure. -/
 theorem rieszEnergy_mono {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
-    (s : ℝ) {μ ν : Measure X} (hμν : μ ≤ ν) : rieszEnergy s μ ≤ rieszEnergy s ν := by
-  rw [rieszEnergy_def, rieszEnergy_def]
-  exact (lintegral_mono fun _ ↦ lintegral_mono' hμν le_rfl).trans (lintegral_mono' hμν le_rfl)
-
-/-- Scaling of `rieszEnergy` under scalar multiplication of a measure. -/
-theorem rieszEnergy_smul {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X]
-    (c : ℝ≥0∞) (s : ℝ) (μ : Measure X) [SFinite μ] :
-    rieszEnergy s (c • μ) = c ^ 2 * rieszEnergy s μ := by
-  rw [rieszEnergy_def, rieszEnergy_def]
-  simp only [lintegral_smul_measure, smul_eq_mul]
-  rw [lintegral_const_mul _ (Measurable.lintegral_prod_right'
-    ((continuous_edist (α := X)).measurable.pow_const (-s)))]; ring
-
-/-- Product-measure formula for `rieszEnergy`. -/
-theorem rieszEnergy_eq_lintegral_prod {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X]
-    (s : ℝ) (μ : Measure X) [SFinite μ] :
-    rieszEnergy s μ = ∫⁻ p : X × X, (edist p.1 p.2) ^ (-s) ∂(μ.prod μ) := by
-  rw [rieszEnergy_def, lintegral_prod]
-  exact ((continuous_edist (α := X)).measurable.pow_const (-s)).aemeasurable
+    (s : ℝ) {μ ν : Measure X} (hμν : μ ≤ ν) : rieszEnergy s μ ≤ rieszEnergy s ν :=
+  rieszEnergy_mono_measure hμν
 
 /-- Scaling of `rieszEnergy` under a similarity pushforward on `edist`. -/
 theorem rieszEnergy_map_similarity_edist {X Y : Type*}
@@ -119,7 +89,7 @@ theorem rieszEnergy_map_similarity_edist {X Y : Type*}
     (μ : Measure X) [SFinite μ] {S : X → Y} (hS : Measurable S) {r : ℝ} (hr : 0 < r)
     (hsim : ∀ x y, edist (S x) (S y) = ENNReal.ofReal r * edist x y) (s : ℝ) :
     rieszEnergy s (μ.map S) = ENNReal.ofReal (r ^ (-s)) * rieszEnergy s μ := by
-  rw [rieszEnergy_def, rieszEnergy_def]
+  rw [rieszEnergy_eq_lintegral_lintegral, rieszEnergy_eq_lintegral_lintegral]
   have hpow : ENNReal.ofReal (r ^ (-s)) = (ENNReal.ofReal r) ^ (-s) :=
     (ENNReal.ofReal_rpow_of_pos hr).symm
   have hmeas_xy : Measurable (fun p : Y × Y ↦ (edist p.1 p.2) ^ (-s)) :=
@@ -156,7 +126,7 @@ theorem rieszEnergy_map_le_of_le_dist {X Y : Type*}
     (μ : Measure X) {S : X → Y} (hS : AEMeasurable S μ) {c : ℝ} (hc : 0 < c)
     (hexp : ∀ x y, c * dist x y ≤ dist (S x) (S y)) {s : ℝ} (hs : 0 ≤ s) :
     rieszEnergy s (μ.map S) ≤ ENNReal.ofReal (c ^ (-s)) * rieszEnergy s μ := by
-  rw [rieszEnergy_def, rieszEnergy_def]
+  rw [rieszEnergy_eq_lintegral_lintegral, rieszEnergy_eq_lintegral_lintegral]
   have hpow : ENNReal.ofReal (c ^ (-s)) = (ENNReal.ofReal c) ^ (-s) :=
     (ENNReal.ofReal_rpow_of_pos hc).symm
   calc ∫⁻ x, ∫⁻ y, (edist x y) ^ (-s) ∂(μ.map S) ∂(μ.map S)
@@ -199,7 +169,7 @@ theorem rieszEnergy_pos {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
       (setLIntegral_mono_ae' measurableSet_closedBall (ae_of_all _ fun y hy ↦
         hle x hx y hy))).trans (setLIntegral_le_lintegral _ _)
   have houter : c * μ B * μ B ≤ rieszEnergy s μ := by
-    rw [rieszEnergy_def]
+    rw [rieszEnergy_eq_lintegral_lintegral]
     exact ((by rw [setLIntegral_const, mul_comm] : c * μ B * μ B = ∫⁻ _ in B, (c * μ B) ∂μ).trans_le
       (lintegral_mono_ae ((ae_restrict_mem measurableSet_closedBall).mono hinner))).trans
       (setLIntegral_le_lintegral _ _)
@@ -209,7 +179,7 @@ theorem rieszEnergy_pos {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 theorem rieszEnergy_dirac_eq_top {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
     [MeasurableSingletonClass X] {s : ℝ} (hs : 0 < s) (x : X) :
     rieszEnergy s (Measure.dirac x) = ⊤ := by
-  rw [rieszEnergy_def]
+  rw [rieszEnergy_eq_lintegral_lintegral]
   have hinner : ⊤ ≤ ∫⁻ y, (edist x y) ^ (-s) ∂Measure.dirac x :=
     ((by rw [setLIntegral_const]; simp : (⊤ : ℝ≥0∞) =
       ∫⁻ _ in ({x} : Set X), (⊤ : ℝ≥0∞) ∂Measure.dirac x).trans_le
@@ -328,7 +298,7 @@ theorem rieszEnergy_lt_top_of_ball_bound {X : Type*} [PseudoMetricSpace X] [Meas
             simp [Measure.restrict_eq_zero.mpr hS₀_zero]]
           exact add_le_add (add_le_add le_rfl hterm_A) hsum_B
       _ = M := by simp [M]
-  rw [rieszEnergy_def]
+  rw [rieszEnergy_eq_lintegral_lintegral]
   exact ((lintegral_mono hpoint).trans_eq (by simp)).trans_lt
     (ENNReal.mul_lt_top hM (measure_lt_top μ Set.univ))
 
@@ -909,33 +879,33 @@ end MeasureFourier
 section MattilaIdentity
 
 /-- Constant appearing in Mattila's Fourier representation of the planar Riesz $s$-energy
-for `0 < s < 2`: `rieszFourierConst s = π ^ (1 - s) * Γ(s / 2) / Γ(1 - s / 2)`. -/
+for `0 < s < 2`: `planarRieszFourierConst s = π ^ (1 - s) * Γ(s / 2) / Γ(1 - s / 2)`. -/
 @[pp_nodot]
-def rieszFourierConst (s : ℝ) : ℝ :=
+def planarRieszFourierConst (s : ℝ) : ℝ :=
   Real.pi ^ (1 - s) * Real.Gamma (s / 2) / Real.Gamma (1 - s / 2)
 
-/-- Definitional unfolding for `rieszFourierConst`. -/
-theorem rieszFourierConst_def (s : ℝ) :
-    rieszFourierConst s =
+/-- Definitional unfolding for `planarRieszFourierConst`. -/
+theorem planarRieszFourierConst_def (s : ℝ) :
+    planarRieszFourierConst s =
       Real.pi ^ (1 - s) * Real.Gamma (s / 2) / Real.Gamma (1 - s / 2) := by rfl
 
-/-- `rieszFourierConst s` is strictly positive for `0 < s < 2`. -/
-theorem rieszFourierConst_pos {s : ℝ} (hs0 : 0 < s) (hs2 : s < 2) :
-    0 < rieszFourierConst s := by
-  rw [rieszFourierConst_def]
+/-- `planarRieszFourierConst s` is strictly positive for `0 < s < 2`. -/
+theorem planarRieszFourierConst_pos {s : ℝ} (hs0 : 0 < s) (hs2 : s < 2) :
+    0 < planarRieszFourierConst s := by
+  rw [planarRieszFourierConst_def]
   exact div_pos (mul_pos (by positivity) (Real.Gamma_pos_of_pos (by linarith)))
     (Real.Gamma_pos_of_pos (by linarith))
 
-/-- At `s = 1`, `rieszFourierConst 1 = 1`. -/
+/-- At `s = 1`, `planarRieszFourierConst 1 = 1`. -/
 @[simp]
-theorem rieszFourierConst_one : rieszFourierConst 1 = 1 := by
+theorem planarRieszFourierConst_one : planarRieszFourierConst 1 = 1 := by
   have hne : Real.Gamma (1 / 2) ≠ 0 := (Real.Gamma_pos_of_pos (by norm_num)).ne'
-  rw [rieszFourierConst_def]; norm_num [hne]
+  rw [planarRieszFourierConst_def]; norm_num [hne]
 
-private lemma rieszFourierConst_eq_ratio {s : ℝ} (hs2 : s < 2) :
-    rieszFourierConst s =
+private lemma planarRieszFourierConst_eq_ratio {s : ℝ} (hs2 : s < 2) :
+    planarRieszFourierConst s =
       (2 ^ (s - 1) * Real.Gamma (s / 2)) / ((2 * Real.pi) ^ (s - 1) * Real.Gamma (1 - s / 2)) := by
-  rw [rieszFourierConst_def, Real.mul_rpow (by positivity) Real.pi_pos.le,
+  rw [planarRieszFourierConst_def, Real.mul_rpow (by positivity) Real.pi_pos.le,
     Real.rpow_sub Real.pi_pos, Real.rpow_one]
   have h2 : (2 : ℝ) ^ (s - 1) ≠ 0 := by positivity
   have hgam : Real.Gamma (1 - s / 2) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
@@ -1141,13 +1111,13 @@ private lemma lintegral_space_gaussian_ofReal
 /-- **Mattila Lemma 12.12**: for any finite Borel measure `μ` on `EuclideanSpace ℝ (Fin 2)` and
 `0 < s < 2`,
 `∫⁻ ξ, ENNReal.ofReal (‖ξ‖ ^ (s - 2) * ‖measureFourierTransform μ ξ‖ ^ 2) =
-ENNReal.ofReal (rieszFourierConst s) * rieszEnergy s μ`. -/
+ENNReal.ofReal (planarRieszFourierConst s) * rieszEnergy s μ`. -/
 theorem rieszEnergy_eq_fourier_integral
     (μ : Measure (EuclideanSpace ℝ (Fin 2))) [IsFiniteMeasure μ]
     {s : ℝ} (hs0 : 0 < s) (hs2 : s < 2) :
     ∫⁻ ξ : EuclideanSpace ℝ (Fin 2),
         ENNReal.ofReal (‖ξ‖ ^ (s - 2) * ‖measureFourierTransform μ ξ‖ ^ 2) =
-      ENNReal.ofReal (rieszFourierConst s) * rieszEnergy s μ := by
+      ENNReal.ofReal (planarRieszFourierConst s) * rieszEnergy s μ := by
   let A : ℝ := (2 * Real.pi) ^ (s - 1) * Real.Gamma (1 - s / 2)
   let B : ℝ := 2 ^ (s - 1) * Real.Gamma (s / 2)
   have hA_pos : 0 < A := mul_pos (by positivity) (Real.Gamma_pos_of_pos (by linarith))
@@ -1180,8 +1150,8 @@ theorem rieszEnergy_eq_fourier_integral
         rw [← mul_assoc, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr hA_pos).ne'
           ENNReal.ofReal_ne_top, one_mul]
     _ = ((ENNReal.ofReal A)⁻¹ * ENNReal.ofReal B) * rieszEnergy s μ := by rw [htonelli, mul_assoc]
-    _ = ENNReal.ofReal (rieszFourierConst s) * rieszEnergy s μ := by
-        congr 1; rw [rieszFourierConst_eq_ratio hs2, div_eq_mul_inv, mul_comm B A⁻¹,
+    _ = ENNReal.ofReal (planarRieszFourierConst s) * rieszEnergy s μ := by
+        congr 1; rw [planarRieszFourierConst_eq_ratio hs2, div_eq_mul_inv, mul_comm B A⁻¹,
           ENNReal.ofReal_mul (inv_nonneg.mpr hA_pos.le), ENNReal.ofReal_inv_of_pos hA_pos]
 
 /-- When `rieszEnergy s μ < ⊤` (`0 < s < 2`), the weighted Fourier integrand
@@ -1208,12 +1178,12 @@ theorem integral_rpow_mul_norm_sq_measureFourierTransform
     (μ : Measure (EuclideanSpace ℝ (Fin 2))) [IsFiniteMeasure μ]
     {s : ℝ} (hs0 : 0 < s) (hs2 : s < 2) (hE : rieszEnergy s μ < ⊤) :
     ∫ ξ : EuclideanSpace ℝ (Fin 2), ‖ξ‖ ^ (s - 2) * ‖measureFourierTransform μ ξ‖ ^ 2 =
-      rieszFourierConst s * (rieszEnergy s μ).toReal := by
+      planarRieszFourierConst s * (rieszEnergy s μ).toReal := by
   have heq := ofReal_integral_eq_lintegral_ofReal
     (integrable_rpow_mul_norm_sq_measureFourierTransform μ hs0 hs2 hE)
     (ae_of_all _ fun _ ↦ by positivity)
   rw [rieszEnergy_eq_fourier_integral μ hs0 hs2] at heq
-  have hC0 : 0 ≤ rieszFourierConst s := (rieszFourierConst_pos hs0 hs2).le
+  have hC0 : 0 ≤ planarRieszFourierConst s := (planarRieszFourierConst_pos hs0 hs2).le
   rw [← ENNReal.ofReal_toReal hE.ne, ← ENNReal.ofReal_mul hC0] at heq
   exact (ENNReal.ofReal_eq_ofReal_iff (integral_nonneg fun _ ↦ by positivity)
     (mul_nonneg hC0 ENNReal.toReal_nonneg)).mp heq
@@ -1288,7 +1258,7 @@ theorem lintegral_rpow_mul_sum_norm_sq_partialFourierTransform_le
     (hsupp : μ (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) D)ᶜ = 0) :
     ∫⁻ ξ : EuclideanSpace ℝ (Fin 2),
         ENNReal.ofReal (‖ξ‖ ^ (s - 2) * ∑ j : Fin 2, ‖partialFourierTransform μ j ξ‖ ^ 2) ≤
-      ENNReal.ofReal (4 * Real.pi ^ 2 * rieszFourierConst s * D ^ 2) * rieszEnergy s μ := by
+      ENNReal.ofReal (4 * Real.pi ^ 2 * planarRieszFourierConst s * D ^ 2) * rieszEnergy s μ := by
   let A : ℝ := (2 * Real.pi) ^ (s - 1) * Real.Gamma (1 - s / 2)
   let B : ℝ := 2 ^ (s - 1) * Real.Gamma (s / 2)
   have hA_pos : 0 < A := mul_pos (by positivity) (Real.Gamma_pos_of_pos (by linarith))
@@ -1395,11 +1365,11 @@ theorem lintegral_rpow_mul_sum_norm_sq_partialFourierTransform_le
           ENNReal.ofReal_ne_top, one_mul]
     _ ≤ (ENNReal.ofReal A)⁻¹ * (ENNReal.ofReal (4 * Real.pi ^ 2 * D ^ 2) *
           (ENNReal.ofReal B * rieszEnergy s μ)) := mul_le_mul_right htonelli _
-    _ = ENNReal.ofReal (4 * Real.pi ^ 2 * rieszFourierConst s * D ^ 2) * rieszEnergy s μ := by
+    _ = ENNReal.ofReal (4 * Real.pi ^ 2 * planarRieszFourierConst s * D ^ 2) * rieszEnergy s μ := by
         rw [show (ENNReal.ofReal A)⁻¹ * (ENNReal.ofReal (4 * Real.pi ^ 2 * D ^ 2) *
             (ENNReal.ofReal B * rieszEnergy s μ)) = (ENNReal.ofReal (4 * Real.pi ^ 2 * D ^ 2) *
               ((ENNReal.ofReal A)⁻¹ * ENNReal.ofReal B)) * rieszEnergy s μ by ring]
-        congr 1; rw [rieszFourierConst_eq_ratio hs2, div_eq_mul_inv, mul_comm B A⁻¹,
+        congr 1; rw [planarRieszFourierConst_eq_ratio hs2, div_eq_mul_inv, mul_comm B A⁻¹,
           ← ENNReal.ofReal_inv_of_pos hA_pos, ← ENNReal.ofReal_mul (by positivity),
           ← ENNReal.ofReal_mul (by positivity)]; congr 1; ring
 
@@ -1433,7 +1403,7 @@ theorem integrable_rpow_mul_sum_norm_sq_partialFourierTransform
 `EuclideanSpace ℝ (Fin 2)` supported in `Metric.closedBall 0 D` with `rieszEnergy s μ < ⊤` and
 `0 < s < 2`,
 `∫ ξ, ‖ξ‖ ^ (s - 2) * ∑ j : Fin 2, ‖partialFourierTransform μ j ξ‖ ^ 2 ≤
-4 * π ^ 2 * rieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal`. -/
+4 * π ^ 2 * planarRieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal`. -/
 theorem integral_rpow_mul_sum_norm_sq_partialFourierTransform_le
     (μ : Measure (EuclideanSpace ℝ (Fin 2))) [IsFiniteMeasure μ]
     {s D : ℝ} (hs0 : 0 < s) (hs2 : s < 2)
@@ -1441,14 +1411,14 @@ theorem integral_rpow_mul_sum_norm_sq_partialFourierTransform_le
     (hE : rieszEnergy s μ < ⊤) :
     ∫ ξ : EuclideanSpace ℝ (Fin 2),
         ‖ξ‖ ^ (s - 2) * ∑ j : Fin 2, ‖partialFourierTransform μ j ξ‖ ^ 2 ≤
-      4 * Real.pi ^ 2 * rieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal := by
+      4 * Real.pi ^ 2 * planarRieszFourierConst s * D ^ 2 * (rieszEnergy s μ).toReal := by
   have hle := lintegral_rpow_mul_sum_norm_sq_partialFourierTransform_le μ hs0 hs2 hsupp
   rw [← ofReal_integral_eq_lintegral_ofReal
     (integrable_rpow_mul_sum_norm_sq_partialFourierTransform μ hs0 hs2 hsupp hE)
     (ae_of_all _ fun _ ↦ mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)),
     ← ENNReal.ofReal_toReal hE.ne] at hle
-  have hC0 : 0 ≤ 4 * Real.pi ^ 2 * rieszFourierConst s * D ^ 2 :=
-    mul_nonneg (mul_nonneg (by positivity) (rieszFourierConst_pos hs0 hs2).le) (sq_nonneg D)
+  have hC0 : 0 ≤ 4 * Real.pi ^ 2 * planarRieszFourierConst s * D ^ 2 :=
+    mul_nonneg (mul_nonneg (by positivity) (planarRieszFourierConst_pos hs0 hs2).le) (sq_nonneg D)
   rw [← ENNReal.ofReal_mul hC0] at hle
   exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC0 ENNReal.toReal_nonneg)).mp hle
 
@@ -1458,9 +1428,9 @@ end PartialFourier
 
 section Witnesses
 
-/-- Concrete positivity witness for `rieszFourierConst` at `s = 1 / 2`. -/
-theorem rieszFourierConst_pos_witness : 0 < rieszFourierConst (1 / 2) :=
-  rieszFourierConst_pos (by norm_num) (by norm_num)
+/-- Concrete positivity witness for `planarRieszFourierConst` at `s = 1 / 2`. -/
+theorem planarRieszFourierConst_pos_witness : 0 < planarRieszFourierConst (1 / 2) :=
+  planarRieszFourierConst_pos (by norm_num) (by norm_num)
 
 /-- Concrete non-vacuity witness on `EuclideanSpace ℝ (Fin 2)`: Lebesgue measure restricted to
 the closed unit ball has finite, strictly positive Riesz $s$-energy for every `0 ≤ s < 2`. -/

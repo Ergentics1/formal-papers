@@ -26,6 +26,8 @@ vertex `w ∉ {a, b, c}`.
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 variable {V : Type*} [Fintype V]
 
 section EarCleavage
@@ -141,7 +143,7 @@ theorem cleave_last_ear_to_threeConn [DecidableEq V] {G : SimpleGraph V}
         exists_isTwoSep_of_not_isVertexConnected_three (by rw [card_coe_finset]; exact hK4) hK2 hK3
       obtain ⟨hnotpq, hS1_4, hS2_4, _, _, hK1_circ, hK2_circ⟩ := hK.cleave_twoSep hsep
       -- Helper: neither S_i \ {p, q} can be ⊆ W_Aᶜ (else {p.1, q.1} separates it from Xᶜ in G!)
-      have hnot_sub_X : ∀ {T₁ T₂ : Finset ↥(A : Set V)}, K.IsTwoSep T₁ T₂ p q →
+      have hnot_sub_X : ∀ {T₁ T₂ : Finset ↥(A : Set V)}, IsTwoSep K T₁ T₂ p q →
           ∃ u ∈ T₁, u ∉ ({p, q} : Finset ↥(A : Set V)) ∧ u ∈ W_A := by
         intro T₁ T₂ hsp
         by_contra hall; push Not at hall
@@ -383,7 +385,7 @@ theorem cleave_last_ear_to_threeConn [DecidableEq V] {G : SimpleGraph V}
       have hE2_le := hK'.2.2 W₂ hW2_neU (by omega)
       -- Helper to descend to whichever side (T₁, T₂) has |E_K(W ∩ T₂)| = 2|W ∩ T₂| - 3
       have hdescend : ∀ {T₁ T₂ : Finset ↥(A : Set V)},
-          K.IsTwoSep T₁ T₂ p q →
+          IsTwoSep K T₁ T₂ p q →
           ((K.addEdge p q).induce (T₁ : Set ↥(A : Set V))).IsPlanarCircuit →
           ((K.addEdge p q).induce (T₂ : Set ↥(A : Set V))).IsPlanarCircuit →
           4 ≤ T₂.card →

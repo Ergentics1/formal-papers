@@ -613,8 +613,7 @@ theorem HasNoIsolatedVertices.two_mul_dominationNumber_le_card [Fintype V]
   classical
   obtain ⟨D, hD, hcard⟩ := G.exists_isDominatingSet_card_eq_dominationNumber
   have hcompl : G.IsDominatingSet ((Finset.univ \ D : Finset V) : Set V) := by
-    rw [G.isDominatingSet_iff]
-    intro v hv
+    refine isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ ?_
     have hvD : v ∈ D := by
       by_contra hnot
       exact hv (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hnot⟩))
@@ -625,13 +624,12 @@ theorem HasNoIsolatedVertices.two_mul_dominationNumber_le_card [Fintype V]
       exact hnone w (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, hw_not⟩)) hvw
     have hw_er : w ∈ D.erase v := Finset.mem_erase.mpr ⟨hvw.ne.symm, hwD⟩
     have hDer : G.IsDominatingSet ((D.erase v : Finset V) : Set V) := by
-      rw [G.isDominatingSet_iff]
-      intro u hu
+      refine isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_
       by_cases huv : u = v
       · exact ⟨w, Finset.mem_coe.mpr hw_er, huv ▸ hvw⟩
       · have huD : u ∉ (D : Set V) := fun hm ↦
           hu (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨huv, hm⟩))
-        obtain ⟨z, hzD, huz⟩ := (G.isDominatingSet_iff (D : Set V)).mp hD u huD
+        obtain ⟨z, hzD, huz⟩ := (isDominatingSet_iff.mp hD u).resolve_left huD
         have hzv : z ≠ v := fun heq ↦
           hnone u (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, huD⟩))
             (heq ▸ huz.symm)
@@ -685,8 +683,7 @@ theorem two_mul_dominationNumber_le_totalRomanDominationNumber [Fintype V]
     have hw_le : W'.card ≤ V₁.card := Finset.card_le_card hW'_sub
     omega
   have hdom_all : G.IsDominatingSet (((V₂ ∪ D₁ : Finset V) : Set V)) := by
-    rw [G.isDominatingSet_iff]
-    intro x hx
+    refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
     have hxV₂ : x ∉ V₂ := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_union_left _ h))
     have hxD₁ : x ∉ D₁ := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_union_right _ h))
     by_cases hfx0 : f x = 0
@@ -702,7 +699,7 @@ theorem two_mul_dominationNumber_le_totalRomanDominationNumber [Fintype V]
         have hx_not_D' : (⟨x, hxW'⟩ : {z : V // z ∈ W'}) ∉ (D' : Set _) := fun hm ↦
           hxD₁ (Finset.mem_image_of_mem Subtype.val hm)
         obtain ⟨⟨w, hwW'⟩, hwD', hxw⟩ :=
-          (H'.isDominatingSet_iff (D' : Set _)).mp hD' ⟨x, hxW'⟩ hx_not_D'
+          (isDominatingSet_iff.mp hD' ⟨x, hxW'⟩).resolve_left hx_not_D'
         exact ⟨w, Finset.mem_coe.mpr (Finset.mem_union_right _
           (Finset.mem_image_of_mem Subtype.val hwD')), hxw⟩
       · have hex : ∃ v ∈ V₂, G.Adj x v := by

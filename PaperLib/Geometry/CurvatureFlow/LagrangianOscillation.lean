@@ -36,6 +36,7 @@ noncomputable section
 namespace CurvatureFlow
 
 open Filter Function Matrix MeasureTheory Metric Set Topology TauCeti
+open PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov
 open scoped ContDiff Matrix.Norms.Elementwise RealInnerProductSpace
 
 section OscillationContraction
@@ -289,22 +290,22 @@ theorem exists_homogeneous_lagrangian_osc_contraction (hn : 0 < n) {Λ : ℝ} (h
       0 < η ∧ η < 1 ∧
       ∀ {w : EuclideanSpace ℝ (Fin n) → ℝ → ℝ} {x_c : EuclideanSpace ℝ (Fin n)} {t_c r : ℝ},
         0 < r →
-        (∀ z ∈ TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r),
+        (∀ z ∈ parabolicCylinder n Lam₁ x_c t_c (2 * r),
           ContDiffAt ℝ ∞ (Function.uncurry w) z) →
-        (∀ z ∈ TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r),
+        (∀ z ∈ parabolicCylinder n Lam₁ x_c t_c (2 * r),
           (TauCeti.PDE.hessianMatrix (fun y ↦ w y z.2) z.1).PosSemidef) →
-        (∀ z ∈ TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r),
+        (∀ z ∈ parabolicCylinder n Lam₁ x_c t_c (2 * r),
           ∀ i j : Fin n, |TauCeti.PDE.hessianMatrix (fun y ↦ w y z.2) z.1 i j| ≤ Λ) →
-        (∀ z ∈ TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r),
+        (∀ z ∈ parabolicCylinder n Lam₁ x_c t_c (2 * r),
           deriv (w z.1) z.2 =
             lagrangianHessianAngle (TauCeti.PDE.hessianMatrix (fun y ↦ w y z.2) z.1) - Θ₀) →
         (∑ j : Fin (N + 1),
           TauCeti.PDE.parabolicOscillation (TauCeti.PDE.evansKrylovFuncs γ w j)
-            (TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c
+            (parabolicCylinder n Lam₁ x_c t_c
               (TauCeti.PDE.parabolicShrinkFactor n * r))) ≤
           η * (∑ j : Fin (N + 1),
             TauCeti.PDE.parabolicOscillation (TauCeti.PDE.evansKrylovFuncs γ w j)
-              (TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r))) := by
+              (parabolicCylinder n Lam₁ x_c t_c (2 * r))) := by
   intro lam₀ Lam₁
   have hlam₀_pos : 0 < lam₀ := inv_pos.mpr (by positivity)
   let lam₁ : ℝ := lam₀ / 2
@@ -332,11 +333,11 @@ theorem exists_homogeneous_lagrangian_osc_contraction (hn : 0 < n) {Λ : ℝ} (h
   refine ⟨N, γ, α, η, hN_pos, hγ_norm, hα, div_pos (by linarith) hK₁_pos,
     (div_lt_one hK₁_pos).mpr (by linarith), ?_⟩
   intro w x_c t_c r hr hw_sm hw_psd hw_bd hw_pde
-  let Q2 := TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (2 * r)
-  let Q1 := TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c r
+  let Q2 := parabolicCylinder n Lam₁ x_c t_c (2 * r)
+  let Q1 := parabolicCylinder n Lam₁ x_c t_c r
   let Qbot := TauCeti.PDE.parabolicBottomCylinder n Lam₁ x_c t_c r
   let Qtop := TauCeti.PDE.parabolicTopCylinder n Lam₁ x_c t_c r
-  let Qs := TauCeti.PDE.parabolicCylinder n Lam₁ x_c t_c (TauCeti.PDE.parabolicShrinkFactor n * r)
+  let Qs := parabolicCylinder n Lam₁ x_c t_c (TauCeti.PDE.parabolicShrinkFactor n * r)
   have hh₀_pos : 0 < TauCeti.PDE.parabolicTimeScale n Lam₁ :=
     TauCeti.PDE.parabolicTimeScale_pos hn hLam₁_pos
   have ht_r2_pos : 0 < 8 * TauCeti.PDE.parabolicTimeScale n Lam₁ * r ^ 2 := by positivity

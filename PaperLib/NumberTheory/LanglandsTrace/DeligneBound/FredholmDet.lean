@@ -13,18 +13,16 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
 /-!
-# Fredholm Determinants and Serre–Riesz Spectral Theory
+# Fredholm Determinants of Nuclear Operators
 
-standard Lean axioms Fredholm determinant and eigenvalue theory for nuclear operators on
-`WeightedC0 p I w`:
-- `fredholmCoeff`, `fredholmDet`, and entireness `IsNuclear.isPadicEntire_fredholmCoeff`;
+Fredholm determinant theory for nuclear operators on `WeightedC0 p I w`:
+- `fredholmCoeff`, `fredholmDet`, entire evaluation `evalEntire`, and entireness
+  `IsNuclear.isPadicEntire_fredholmCoeff`;
 - finite principal-minor expansion `det_one_sub_smul_eq_sum_minors`, finite truncation identity
   `fredholmDet_truncProj_comp`, and Jacobi logarithmic-derivative identity
   `X_mul_derivative_fredholmDet`;
 - trace-power uniqueness `fredholmDet_eq_of_trace_pow_eq`, commutativity
-  `fredholmDet_comp_comm`, and orthogonal-sum multiplicativity `fredholmDet_add_of_mul_zero`;
-- entire evaluation `evalEntire`, `evalEntire_mul`, and Serre–Riesz eigenvalue existence
-  `exists_eigenvector_of_evalEntire_fredholmDet_eq_zero`.
+  `fredholmDet_comp_comm`, and orthogonal-sum multiplicativity `fredholmDet_add_of_mul_zero`.
 -/
 
 @[expose] public section

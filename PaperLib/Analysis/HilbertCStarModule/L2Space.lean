@@ -248,7 +248,7 @@ noncomputable def opSMulCLM (a : A) : E →L[ℂ] E :=
     { toFun x := a • x
       map_add' := op_smul_add a
       map_smul' c x := by rw [RingHom.id_apply, op_smul_comm_complex] }
-  f.mkContinuous ‖a‖ (norm_op_smul_le a)
+  f.mkContinuous ‖a‖ (CStarModule.norm_smul_le a)
 
 variable {A E}
 
@@ -256,7 +256,7 @@ variable {A E}
 
 /-- Operator norm bound `‖opSMulCLM A E a‖ ≤ ‖a‖`. -/
 lemma opNorm_opSMulCLM_le (a : A) : ‖opSMulCLM A E a‖ ≤ ‖a‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a) (norm_op_smul_le a)
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a) (CStarModule.norm_smul_le a)
 
 end OpSMul
 
@@ -439,7 +439,7 @@ noncomputable instance instSMul : SMul A (WithCStarModuleLp A E μ) where
     ⟨⟨AEEqFun.comp (a • ·) (opSMulCLM A E a).continuous (f.toLp : Ω →ₘ[μ] E),
       Lp.mem_Lp_of_ae_le_mul (g := f.toLp) (c := ‖a‖) <|
         (AEEqFun.coeFn_comp (a • ·) (opSMulCLM A E a).continuous (f.toLp : Ω →ₘ[μ] E)).mono
-          fun ω hω ↦ by simpa [hω] using norm_op_smul_le a (f.toLp ω)⟩⟩
+          fun ω hω ↦ by simpa [hω] using CStarModule.norm_smul_le a (f.toLp ω)⟩⟩
 
 /-- Almost-everywhere representative of the left `A`-action on `WithCStarModuleLp A E μ`. -/
 lemma toLp_smul_op_coeFn (a : A) (f : WithCStarModuleLp A E μ) :
@@ -1018,7 +1018,7 @@ theorem adjoint_analysisAdjointable_ofLpCLM_eq_integral (T : Ω → AdjointableM
     {g : Lp F 2 μ} (hg : Integrable (fun ω ↦ (T ω).adjoint (g ω)) μ) :
     (analysisAdjointable μ T B hB hTm hTint hBessel hTadj).adjoint (ofLpCLM A F μ g) =
       ∫ ω, (T ω).adjoint (g ω) ∂μ := by
-  refine ext_inner_left A fun y ↦ ?_
+  refine ext_inner_left (A := A) fun y ↦ ?_
   rw [← (analysisAdjointable μ T B hB hTm hTint hBessel hTadj).inner_map_left,
     inner_analysisAdjointable_ofLpCLM μ T B hB hTm hTint hBessel hTadj y g,
     ← integral_inner_left hg y]

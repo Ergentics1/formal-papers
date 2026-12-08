@@ -535,15 +535,15 @@ theorem rowColExp_norm_linear_pow_le {μ : UpperIdx N → Measure ℂ}
 
 /-- Constant for the conditional `2p`-th moment bound of `Q_i ((G^{(T)}_{ii})⁻¹)`. -/
 def fluctMomentConst (p : ℕ) (M : ℝ) : ℝ :=
-  2 ^ (2 * p) * (1 + M + quadMomentConst p M)
+  2 ^ (2 * p) * (1 + M + centeredQuadFormMomentConst p M)
 
 /-- Definitional expansion of `ProbabilityTheory.fluctMomentConst`. -/
 theorem fluctMomentConst_def (p : ℕ) (M : ℝ) :
-    fluctMomentConst p M = 2 ^ (2 * p) * (1 + M + quadMomentConst p M) := (rfl)
+    fluctMomentConst p M = 2 ^ (2 * p) * (1 + M + centeredQuadFormMomentConst p M) := (rfl)
 
 theorem fluctMomentConst_nonneg (p : ℕ) {M : ℝ} (hM : 0 ≤ M) : 0 ≤ fluctMomentConst p M := by
   rw [fluctMomentConst_def]
-  have := quadMomentConst_nonneg p hM
+  have := centeredQuadFormMomentConst_nonneg p hM
   positivity
 
 /-- Conditional `2p`-th moment bound for `Q_i ((G^{(T)}_{ii})⁻¹)`. -/
@@ -787,13 +787,13 @@ theorem rowColExp_norm_fluct_invDiag_pow_le {μ : UpperIdx N → Measure ℂ}
           ∂rowColInMeasure μ i +
         ∫ w, ‖centeredQuadForm (rowColInMeasure μ i) B X w‖ ^ (2 * p) ∂rowColInMeasure μ i) := by
         rw [integral_const_mul, integral_add hdiag_int hquad_int]
-    _ ≤ 2 ^ (2 * p) * ((1 + M) * (N : ℝ)⁻¹ ^ p + quadMomentConst p M * A_im ^ p) :=
+    _ ≤ 2 ^ (2 * p) * ((1 + M) * (N : ℝ)⁻¹ ^ p + centeredQuadFormMomentConst p M * A_im ^ p) :=
         mul_le_mul_of_nonneg_left (add_le_add hdiag_mom hquad) (by positivity)
     _ ≤ 2 ^ (2 * p) * ((1 + M) * ((N : ℝ)⁻¹ + A_im) ^ p +
-          quadMomentConst p M * ((N : ℝ)⁻¹ + A_im) ^ p) :=
+          centeredQuadFormMomentConst p M * ((N : ℝ)⁻¹ + A_im) ^ p) :=
         mul_le_mul_of_nonneg_left
           (add_le_add (mul_le_mul_of_nonneg_left hle1 (by linarith))
-            (mul_le_mul_of_nonneg_left hle2 (quadMomentConst_nonneg p hM)))
+            (mul_le_mul_of_nonneg_left hle2 (centeredQuadFormMomentConst_nonneg p hM)))
           (by positivity)
     _ = fluctMomentConst p M * ((N : ℝ)⁻¹ + A_im) ^ p := by rw [fluctMomentConst_def]; ring
 

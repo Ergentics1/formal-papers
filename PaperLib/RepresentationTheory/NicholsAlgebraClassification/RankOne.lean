@@ -394,11 +394,11 @@ theorem basisFreeMonoid_unique_eq_ι_pow (w : FreeMonoid I) :
 word-basis coordinate of the unique length-`m` word `List.replicate m default`. -/
 @[simp, grind =] theorem coeff_freeAlgebraUniqueAlgEquiv (m : ℕ) (u : FreeAlgebra R I) :
     (freeAlgebraUniqueAlgEquiv R I u).coeff m =
-      FreeAlgebra.coeff R (FreeMonoid.ofList (List.replicate m (default : I))) u := by
+      FreeAlgebra.coeff (FreeMonoid.ofList (List.replicate m (default : I))) u := by
   let coeffPoly : Polynomial R →ₗ[R] R := Polynomial.lcoeff R m
   refine LinearMap.congr_fun
     (f := coeffPoly.comp (freeAlgebraUniqueAlgEquiv R I).toLinearMap)
-    (g := FreeAlgebra.coeff R (FreeMonoid.ofList (List.replicate m (default : I))))
+    (g := FreeAlgebra.coeff (FreeMonoid.ofList (List.replicate m (default : I))))
     ((FreeAlgebra.basisFreeMonoid R I).ext fun w ↦ ?_) u
   classical
   simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, coeffPoly,

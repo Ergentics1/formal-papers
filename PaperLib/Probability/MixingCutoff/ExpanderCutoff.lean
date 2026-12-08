@@ -1216,7 +1216,7 @@ theorem IsSpectralExpander.one_sub_div_le_poincareConst {V : Type*} [Fintype V]
       have hE_eq : hK.toKernel.dirichletEnergy π_m f =
           Kernel.stationaryVar π_m f -
             ((Fintype.card V : ℝ) * (d : ℝ))⁻¹ *
-              ∑ x : V, ∑ y : V, G.toDigraph.adjMatrix ℝ x y * g x * g y := by
+              ∑ x : V, ∑ y : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ x y * g x * g y := by
         have hdir_g : hK.toKernel.dirichletEnergy π_m f = hK.toKernel.dirichletEnergy π_m g := by
           rw [← hinv.dirichletEnergy_sub_const f m]
         have hpt (x y : V) :
@@ -1244,13 +1244,14 @@ theorem IsSpectralExpander.one_sub_div_le_poincareConst {V : Type*} [Fintype V]
           simp_rw [hsym, ← Finset.sum_mul, hdeg_sum y, one_mul]
         have hsplit3 : (∑ x : V, ∑ y : V,
               (if G.Adj x y then (d : ℝ)⁻¹ else 0) * (2 * g x * g y)) =
-            2 * (d : ℝ)⁻¹ * ∑ x : V, ∑ y : V, G.toDigraph.adjMatrix ℝ x y * g x * g y := by
+            2 * (d : ℝ)⁻¹ *
+              ∑ x : V, ∑ y : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ x y * g x * g y := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun x _ ↦ ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun y _ ↦ ?_
           by_cases hadj : G.Adj x y <;>
-            simp [Digraph.adjMatrix_apply, toDigraph_adj, hadj]
+            simp [PaperLib.Digraph.adjMatrix_apply, toDigraph_adj, hadj]
           ring
         have hexpand : ∀ x y : V,
             (if G.Adj x y then (d : ℝ)⁻¹ else 0) * (g x ^ 2 + g y ^ 2 - 2 * g x * g y) =
@@ -1278,7 +1279,7 @@ theorem IsSpectralExpander.one_sub_div_le_poincareConst {V : Type*} [Fintype V]
               congr 2; simp_rw [hexpand, Finset.sum_sub_distrib, Finset.sum_add_distrib]
           _ = Kernel.stationaryVar π_m f -
                 ((Fintype.card V : ℝ) * (d : ℝ))⁻¹ *
-                  ∑ x : V, ∑ y : V, G.toDigraph.adjMatrix ℝ x y * g x * g y := by
+                  ∑ x : V, ∑ y : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ x y * g x * g y := by
               rw [hsplit1, hsplit2, hsplit3, hvar_eq]; ring
       have hbil := hdir.bilinear_bound_real hmean_g hmean_g
       rw [mul_assoc, Real.mul_self_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at hbil
@@ -1291,7 +1292,8 @@ theorem IsSpectralExpander.one_sub_div_le_poincareConst {V : Type*} [Fintype V]
               ((Fintype.card V : ℝ) * (d : ℝ))⁻¹ * (μ * ∑ x : V, g x ^ 2) := by ring
         _ ≤ (Fintype.card V : ℝ)⁻¹ * ∑ x : V, g x ^ 2 -
               ((Fintype.card V : ℝ) * (d : ℝ))⁻¹ *
-                ∑ x : V, ∑ y : V, G.toDigraph.adjMatrix ℝ x y * g x * g y := by linarith
+                ∑ x : V, ∑ y : V, PaperLib.Digraph.adjMatrix G.toDigraph ℝ x y * g x * g y := by
+              linarith
     · rw [Kernel.spectralGap_def, ite_eq_right hex]
       have hμ_nn : 0 ≤ μ / (d : ℝ) := div_nonneg hG.nonneg hd_pos.le
       linarith

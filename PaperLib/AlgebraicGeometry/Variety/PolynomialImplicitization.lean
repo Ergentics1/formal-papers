@@ -114,6 +114,33 @@ theorem vanishingIdeal_range_polyMapEval_ne_bot {K : Type*} [Field K]
   rw [hbot, Ideal.mem_bot] at hF_mem
   exact hF_ne hF_mem
 
+/-- Over an infinite field `K`, the identity polynomial map
+`MvPolynomial.polyMapEval (MvPolynomial.X : σ → MvPolynomial σ K)` on `σ → K` has trivial
+vanishing ideal `⊥`, showing that the strict inequality `Fintype.card τ < Fintype.card σ` in
+`MvPolynomial.vanishingIdeal_range_polyMapEval_ne_bot` is necessary. -/
+theorem vanishingIdeal_range_polyMapEval_X_eq_bot {K : Type*} [Field K] [Infinite K]
+    {σ : Type*} :
+    MvPolynomial.vanishingIdeal K
+      (Set.range
+        (MvPolynomial.polyMapEval (K := K)
+          (MvPolynomial.X : σ → MvPolynomial σ K))) =
+      ⊥ := by
+  have hrange :
+      Set.range
+        (MvPolynomial.polyMapEval (K := K)
+          (MvPolynomial.X : σ → MvPolynomial σ K)) =
+        Set.univ := by
+    ext x
+    simp only [Set.mem_range, Set.mem_univ, iff_true]
+    refine ⟨x, ?_⟩
+    ext j
+    simp [MvPolynomial.polyMapEval_apply]
+  rw [hrange, eq_bot_iff]
+  intro p hp
+  rw [Ideal.mem_bot]
+  exact MvPolynomial.funext fun x ↦ by
+    simpa using MvPolynomial.mem_vanishingIdeal_iff.mp hp x (Set.mem_univ x)
+
 /-- Polynomial parametrization `t ↦ (t, t^2, t^3)` of the twisted cubic in `ℝ^3`. -/
 noncomputable def twistedCubicParam : Fin 3 → MvPolynomial (Fin 1) ℝ
   | 0 => X 0
@@ -158,21 +185,7 @@ theorem witness_identity_vanishingIdeal_eq_bot :
       (Set.range
         (MvPolynomial.polyMapEval (K := ℝ)
           (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℝ))) =
-      ⊥ := by
-  have hrange :
-      Set.range
-        (MvPolynomial.polyMapEval (K := ℝ)
-          (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℝ)) =
-        Set.univ := by
-    ext x
-    simp only [Set.mem_range, Set.mem_univ, iff_true]
-    refine ⟨x, ?_⟩
-    ext j
-    simp [MvPolynomial.polyMapEval_apply]
-  rw [hrange, eq_bot_iff]
-  intro p hp
-  rw [Ideal.mem_bot]
-  exact MvPolynomial.funext fun x ↦ by
-    simpa using MvPolynomial.mem_vanishingIdeal_iff.mp hp x (Set.mem_univ x)
+      ⊥ :=
+  vanishingIdeal_range_polyMapEval_X_eq_bot
 
 end MvPolynomial

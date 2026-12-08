@@ -338,15 +338,15 @@ private lemma card_induce_copyHypergraph {m n : ℕ} (hm : 3 ≤ m)
       he.2 (mem_filter.mpr ⟨mem_attach _ _, hmem⟩)
     exact mem_map.mpr ⟨_, hsub, rfl⟩
 
-private lemma isStrongIndep_copyHypergraph_of_no_copy {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
+private lemma isWeakIndep_copyHypergraph_of_no_copy {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n)
     (H' : SimpleGraph (Fin (m * n))) [DecidableRel H'.Adj]
     (hfree : ¬ ∃ f : Fin m → Fin (m * n),
       (∀ i, f i ∈ V i) ∧ ∀ i j : Fin m, F.Adj i j → H'.Adj (f i) (f j)) :
-    (copyHypergraph hm F hdisj hcard).IsStrongIndep
+    (copyHypergraph hm F hdisj hcard).IsWeakIndep
       ((partEdgeGround hm F V).attach.filter fun e ↦ e.1 ∈ H'.edgeFinset) := by
-  rw [TauCeti.UniformHypergraph.isStrongIndep_iff]
+  rw [TauCeti.UniformHypergraph.isWeakIndep_iff]
   intro e he hsub
   rcases mem_image.mp he with ⟨f, hfpi, rfl⟩
   have hfV : ∀ i, f i ∈ V i.1 := Fintype.mem_piFinset.mp hfpi
@@ -742,7 +742,7 @@ private lemma badFor_partition_bound {m n L : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
         (#((copyHypergraph hm F hdisj hcard).induce (cont R μ)).edges : ℝ) ≤
           (((d / 4) ^ m / 2) ^ m / 2) * (#(copyHypergraph hm F hdisj hcard).edges : ℝ))
     (hcont_cov : ∀ I : Finset ↥(partEdgeGround hm F V),
-      (copyHypergraph hm F hdisj hcard).IsStrongIndep I →
+      (copyHypergraph hm F hdisj hcard).IsWeakIndep I →
       TauCeti.UniformHypergraph.IsDisjointIncrementTuple L
         ⌊C₀ * τ * (Fintype.card ↥(partEdgeGround hm F V) : ℝ)⌋₊ (Φ I) ∧
       ∃ μ ∈ Mf (Φ I), univ.biUnion (Φ I) ⊆ I ∧ I ⊆ cont (Φ I) μ)
@@ -847,8 +847,8 @@ private lemma badFor_partition_bound {m n L : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     intro E hE
     rcases hBad E hE with ⟨hEpow, H, hHdec, hHG, hreg, H', hH'dec, hH'H, hdel, hfree⟩
     let I : Finset UV := (partEdgeGround hm F V).attach.filter fun e ↦ e.1 ∈ H'.edgeFinset
-    have hI : ℋ.IsStrongIndep I :=
-      isStrongIndep_copyHypergraph_of_no_copy hm hn F hdisj hcard H' hfree
+    have hI : ℋ.IsWeakIndep I :=
+      isWeakIndep_copyHypergraph_of_no_copy hm hn F hdisj hcard H' hfree
     obtain ⟨hRD, μ, hμ, hRI, hIcont⟩ := hcont_cov I hI
     have hRD' := TauCeti.UniformHypergraph.isDisjointIncrementTuple_iff.mp hRD
     have hRmem : Φ I ∈ D := by

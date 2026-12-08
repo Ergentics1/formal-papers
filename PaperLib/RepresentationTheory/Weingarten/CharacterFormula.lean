@@ -835,7 +835,14 @@ theorem monotoneWalkRatEval_neg {d : ℕ} (α : d.Partition) (q : ℚ) :
       (1 - (YoungDiagram.cellContent c : ℚ) * (-q)))) = _
   have hchar : (TauCeti.spechtCharValue lam.conjugate α : ℚ) =
       (-1 : ℚ) ^ (d - α.parts.card) * (TauCeti.spechtCharValue lam α : ℚ) := by
-    exact_mod_cast TauCeti.spechtCharValue_conjugate lam α
+    have hle : α.parts.card ≤ d := α.card_parts_le
+    have hpow : (-1 : ℚ) ^ (d + α.parts.card) = (-1 : ℚ) ^ (d - α.parts.card) := by
+      rw [show d + α.parts.card = d - α.parts.card + 2 * α.parts.card by omega,
+        pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
+    have hc : (TauCeti.spechtCharValue lam.conjugate α : ℚ) =
+        (-1 : ℚ) ^ (d + α.parts.card) * (TauCeti.spechtCharValue lam α : ℚ) := by
+      exact_mod_cast TauCeti.spechtCharValue_conjugate lam α
+    rw [hc, hpow]
   have hdenom : (∏ c ∈ (YoungDiagram.ofPartition lam.conjugate).cells,
       (((YoungDiagram.ofPartition lam.conjugate).hookLength c : ℚ) *
         (1 - (YoungDiagram.cellContent c : ℚ) * (-q)))) =

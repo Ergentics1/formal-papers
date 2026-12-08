@@ -439,7 +439,7 @@ private lemma one_sub_vaalerWeight_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
         exact mul_nonneg hx.1.le (Real.sin_nonneg_of_nonneg_of_le_pi hx.1.le hx.2.le))
       ⟨le_rfl, Real.pi_pos.le⟩ ⟨hθ_pos.le, by linarith [Real.pi_pos]⟩ hθ_pos.le
   have heq : 1 - vaalerWeight t = (1 - u) * (Real.sin θ - θ * Real.cos θ) / Real.sin θ := by
-    rw [vaalerWeight_of_ne_zero ht0, Real.tan_eq_sin_div_cos, inv_div]
+    rw [vaalerWeight_of_ne_zero ht0 (by linarith), Real.cot_eq_cos_div_sin]
     change 1 - (θ * (1 - u) * (Real.cos θ / Real.sin θ) + u) = _; field_simp [hsin_pos.ne']; ring
   have hpi3 : Real.pi ^ 3 / 6 ≤ 6 := by
     have hlt := Real.pi_lt_d2; have hsq : Real.pi ^ 2 < 3.15 ^ 2 := by nlinarith [Real.pi_pos]

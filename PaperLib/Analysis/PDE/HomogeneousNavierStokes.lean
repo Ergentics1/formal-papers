@@ -34,9 +34,12 @@ under standard Lean axioms.
 * `IncompressibleNavierStokes.MemDotH1Vec3.memLp_six`,
   `IncompressibleNavierStokes.MemDotH1Vec3.locallyIntegrable_norm_rpow`,
   `IncompressibleNavierStokes.MemDotH1Vec3.locallyIntegrable_norm_pow`,
+  `IncompressibleNavierStokes.gagliardoNirenbergSobolevConst3D`,
+  `IncompressibleNavierStokes.MemDotH1Vec3.gagliardoNirenbergSobolev`,
+  `IncompressibleNavierStokes.exists_gagliardoNirenbergSobolev_dotH1Vec3`,
   `IncompressibleNavierStokes.MemDotH1Vec3.exists_hasWeakFDerivOn`: global $L^6$ integrability,
   local $L^p$ integrability for $1 \le p \le 6$, weak Fréchet differentiability in $L^2$, and the
-  vector Gagliardo–Nirenberg–Sobolev inequality.
+  uniform vector Gagliardo–Nirenberg–Sobolev inequality.
 * `IncompressibleNavierStokes.ae_eq_zero_of_memDotH1Vec3_of_fderiv_ae_zero`,
   `IncompressibleNavierStokes.eq_zero_of_memDotH1Vec3_of_continuous`: zero-gradient rigidity in
   $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$.
@@ -436,19 +439,37 @@ private lemma norm_pow_six_euc3_le (y : Euc3) :
   nlinarith [sq_nonneg (a - b), sq_nonneg (b - c), sq_nonneg (c - a),
     show 0 ≤ a from sq_nonneg _, show 0 ≤ b from sq_nonneg _, show 0 ≤ c from sq_nonneg _]
 
-/-- **Weak Fréchet derivative and Gagliardo–Nirenberg–Sobolev inequality in
-$\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$.** Every $v \in \dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$
-admits a weak Fréchet derivative $D v \in L^2(\mathbb{R}^3; \mathcal{L}(\mathbb{R}^3,
-\mathbb{R}^3))$ satisfying $(\int \|v\|^6)^{1/3} \le C \int \|D v\|^2$ for a positive constant
-$C > 0$. -/
-theorem MemDotH1Vec3.exists_hasWeakFDerivOn
+/-- Explicit universal constant $C_3 = 3 \max(K_3, 1)^2 > 0$ for the three-dimensional vector
+Gagliardo–Nirenberg–Sobolev inequality $(\int \|v\|^6)^{1/3} \le C_3 \int \|D v\|^2$ on
+$\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$, where $K_3$ is Mathlib's scalar Sobolev constant
+`MeasureTheory.SNormLESNormFDerivOfEqConst` on $\mathbb{R}^3$ for $p = 2$. -/
+def gagliardoNirenbergSobolevConst3D : ℝ :=
+  3 * (max (MeasureTheory.SNormLESNormFDerivOfEqConst ℝ
+    (volume : Measure (EuclideanSpace ℝ (Fin 3))) (2 : ℝ≥0∞).toReal) 1) ^ 2
+
+theorem gagliardoNirenbergSobolevConst3D_def :
+    gagliardoNirenbergSobolevConst3D =
+      3 * (max (MeasureTheory.SNormLESNormFDerivOfEqConst ℝ
+        (volume : Measure (EuclideanSpace ℝ (Fin 3))) (2 : ℝ≥0∞).toReal) 1) ^ 2 := by rfl
+
+/-- Positivity of the universal three-dimensional vector Gagliardo–Nirenberg–Sobolev constant
+`gagliardoNirenbergSobolevConst3D`. -/
+theorem gagliardoNirenbergSobolevConst3D_pos : 0 < gagliardoNirenbergSobolevConst3D := by
+  have hK : (0 : ℝ) < max (MeasureTheory.SNormLESNormFDerivOfEqConst ℝ
+      (volume : Measure (EuclideanSpace ℝ (Fin 3))) (2 : ℝ≥0∞).toReal) 1 :=
+    lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  rw [gagliardoNirenbergSobolevConst3D_def]
+  positivity
+
+private lemma MemDotH1Vec3.exists_hasWeakFDerivOn_const
     {v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
     (hv : MemDotH1Vec3 v) :
     ∃ Dv : EuclideanSpace ℝ (Fin 3) →
         (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
       TauCeti.HasWeakFDerivOn volume ⊤ v Dv ∧
       MemLp Dv 2 volume ∧
-      ∃ C : ℝ, 0 < C ∧ (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤ C * ∫ x, ‖Dv x‖ ^ 2 := by
+      (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤
+        gagliardoNirenbergSobolevConst3D * ∫ x, ‖Dv x‖ ^ 2 := by
   let _ : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
   rcases hv with ⟨u, hu⟩
   let g : Fin 3 → Euc3 → Euc3 := fun i x ↦
@@ -538,7 +559,7 @@ theorem MemDotH1Vec3.exists_hasWeakFDerivOn
       _ ≤ 9 * ∑ _i : Fin 3, (K ^ 6 * (∫ x, ‖Dv x‖ ^ 2) ^ 3) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hLi_int i) (by norm_num)
       _ = 27 * K ^ 6 * (∫ x, ‖Dv x‖ ^ 2) ^ 3 := by simp [Finset.sum_const]; ring
-  refine ⟨Dv, hweak, hDv_lp, 3 * K ^ 2, by positivity, ?_⟩
+  refine ⟨Dv, hweak, hDv_lp, ?_⟩
   have hD_nonneg : 0 ≤ ∫ x, ‖Dv x‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
   have hv_nonneg : 0 ≤ ∫ x, ‖v x‖ ^ 6 := integral_nonneg fun _ ↦ pow_nonneg (norm_nonneg _) 6
   have hrhs_eq : (27 * K ^ 6 * (∫ x, ‖Dv x‖ ^ 2) ^ 3) ^ (1 / 3 : ℝ) =
@@ -548,8 +569,63 @@ theorem MemDotH1Vec3.exists_hasWeakFDerivOn
     rw [hcube, ← Real.rpow_natCast (3 * K ^ 2 * ∫ x, ‖Dv x‖ ^ 2) 3,
       ← Real.rpow_mul (by positivity)]
     norm_num
+  rw [gagliardoNirenbergSobolevConst3D_def]
+  change (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤ 3 * K ^ 2 * ∫ x, ‖Dv x‖ ^ 2
   rw [← hrhs_eq]
   exact Real.rpow_le_rpow hv_nonneg hv_int_le (by positivity)
+
+/-- **Vector Gagliardo–Nirenberg–Sobolev inequality in $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$
+(explicit universal constant).** For every $v \in \dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$ and every
+weak Fréchet derivative $D v$ of $v$ on $\mathbb{R}^3$,
+$(\int \|v\|^6)^{1/3} \le C_3 \int \|D v\|^2$ with the $v$-independent positive constant
+$C_3 = \mathrm{gagliardoNirenbergSobolevConst3D}$. -/
+theorem MemDotH1Vec3.gagliardoNirenbergSobolev
+    {v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
+    {Dv : EuclideanSpace ℝ (Fin 3) →
+      (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))}
+    (hv : MemDotH1Vec3 v) (hDv : TauCeti.HasWeakFDerivOn volume ⊤ v Dv) :
+    (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤
+      gagliardoNirenbergSobolevConst3D * ∫ x, ‖Dv x‖ ^ 2 := by
+  obtain ⟨Dv₀, hDv₀, _, hGNS⟩ := hv.exists_hasWeakFDerivOn_const
+  have hae_D : Dv₀ =ᵐ[volume] Dv := by
+    simpa [volume_restrict_top_euc3] using hDv₀.ae_eq hDv
+  have hint_eq : ∫ x, ‖Dv₀ x‖ ^ 2 = ∫ x, ‖Dv x‖ ^ 2 :=
+    integral_congr_ae (hae_D.fun_comp fun A : Euc3 →L[ℝ] Euc3 ↦ ‖A‖ ^ 2)
+  rwa [hint_eq] at hGNS
+
+/-- **Vector Gagliardo–Nirenberg–Sobolev inequality in $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$
+(uniform constant).** There exists a universal constant $C > 0$, independent of $v$, such that for
+every $v \in \dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$ and every weak Fréchet derivative $D v$ of $v$
+on $\mathbb{R}^3$, $(\int \|v\|^6)^{1/3} \le C \int \|D v\|^2$. -/
+theorem exists_gagliardoNirenbergSobolev_dotH1Vec3 :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
+        (Dv : EuclideanSpace ℝ (Fin 3) →
+          (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))),
+        MemDotH1Vec3 v →
+        TauCeti.HasWeakFDerivOn volume ⊤ v Dv →
+        (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤ C * ∫ x, ‖Dv x‖ ^ 2 :=
+  ⟨gagliardoNirenbergSobolevConst3D, gagliardoNirenbergSobolevConst3D_pos,
+    fun _ _ hv hDv ↦ hv.gagliardoNirenbergSobolev hDv⟩
+
+/-- **Existence of an $L^2$ weak Fréchet derivative in $\dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$.**
+Every $v \in \dot{H}^1(\mathbb{R}^3; \mathbb{R}^3)$ admits a weak Fréchet derivative
+$D v \in L^2(\mathbb{R}^3; \mathcal{L}(\mathbb{R}^3, \mathbb{R}^3))$, together with an
+instantiation of $(\int \|v\|^6)^{1/3} \le C \int \|D v\|^2$ for a positive constant $C > 0$.
+For the uniform vector Gagliardo–Nirenberg–Sobolev inequality with a $v$-independent universal
+constant, see `MemDotH1Vec3.gagliardoNirenbergSobolev` and
+`exists_gagliardoNirenbergSobolev_dotH1Vec3`. -/
+theorem MemDotH1Vec3.exists_hasWeakFDerivOn
+    {v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
+    (hv : MemDotH1Vec3 v) :
+    ∃ Dv : EuclideanSpace ℝ (Fin 3) →
+        (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
+      TauCeti.HasWeakFDerivOn volume ⊤ v Dv ∧
+      MemLp Dv 2 volume ∧
+      ∃ C : ℝ, 0 < C ∧ (∫ x, ‖v x‖ ^ 6) ^ (1 / 3 : ℝ) ≤ C * ∫ x, ‖Dv x‖ ^ 2 := by
+  obtain ⟨Dv, hDv, hDv_lp, hGNS⟩ := hv.exists_hasWeakFDerivOn_const
+  exact ⟨Dv, hDv, hDv_lp, gagliardoNirenbergSobolevConst3D,
+    gagliardoNirenbergSobolevConst3D_pos, hGNS⟩
 
 /-- Every weak Fréchet derivative $D v$ of a vector field $v \in \dot{H}^1(\mathbb{R}^3;
 \mathbb{R}^3)$ belongs to $L^2(\mathbb{R}^3)$. -/
@@ -573,12 +649,8 @@ theorem ae_eq_zero_of_memDotH1Vec3_of_integral_norm_sq_eq_zero
       (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))}
     (hv : MemDotH1Vec3 v) (hDv : TauCeti.HasWeakFDerivOn volume ⊤ v Dv)
     (hzero : ∫ x, ‖Dv x‖ ^ 2 = 0) : v =ᵐ[volume] 0 := by
-  obtain ⟨Dv₀, hDv₀, _, C, _, hGNS⟩ := hv.exists_hasWeakFDerivOn
-  have hae_D : Dv₀ =ᵐ[volume] Dv := by
-    simpa [volume_restrict_top_euc3] using hDv₀.ae_eq hDv
-  have hint_eq : ∫ x, ‖Dv₀ x‖ ^ 2 = ∫ x, ‖Dv x‖ ^ 2 :=
-    integral_congr_ae (hae_D.fun_comp fun A : Euc3 →L[ℝ] Euc3 ↦ ‖A‖ ^ 2)
-  rw [hint_eq, hzero, mul_zero] at hGNS
+  have hGNS := hv.gagliardoNirenbergSobolev hDv
+  rw [hzero, mul_zero] at hGNS
   have hv_int_nonneg : 0 ≤ ∫ x, ‖v x‖ ^ 6 := integral_nonneg fun _ ↦ pow_nonneg (norm_nonneg _) 6
   have hv_int_zero : ∫ x, ‖v x‖ ^ 6 = 0 := by
     by_contra hne

@@ -3,22 +3,21 @@ module
 public import PaperLib.SetTheory.FineStructureDeterminacy.JensenSquareExt
 
 /-!
-# Reduct-Tower Decoding, First-Order Compression, and Singularization Levels
+# Reduct-Tower Decoding, First-Order Compression, and Representations
 
-This module develops the reduct-tower compression machinery and singularization analysis needed
-for Jensen's $\Box_\kappa$ construction under $V = L$:
+This module develops the reduct-tower decoding and compression machinery needed for Jensen's
+$\Box_\kappa$ construction under $V = L$:
 
 1. `ZFSet.ReductDec`: single-valued surjective decoding from `jensen (reductOrd ρ A)` onto
    `jensen ρ` via `unifDelta0A` applied to a universal 4-ary `Delta0A` satisfaction formula.
 2. `ZFSet.IsTowerS1` and `ZFSet.IsTowerD1`: $\Sigma_1(A_k)$ and $\Delta_1(A_k)$ relations on
    `reductTower β' k`, closed under Boolean operations, quantifiers, and upward-to-downward
-   compression across `ReductDec`.
-3. `ZFSet.TowerRep` and `ZFSet.exists_isTowerD1_mem_of_mem_jensen_succ`: every element
-   `g ∈ jensen (β' + 1)` (`0 < β'`) induces a $\Delta_1(A_k)$ membership predicate on some level
-   `reductTower β' k` of the iterated reduct tower.
-4. `ZFSet.IsSigma1SingA`, `ZFSet.singLevel`, `ZFSet.singReduct`, `ZFSet.IsRegularInJensen`,
-   `ZFSet.IsCardInJensen`, regularity of `α` in `jensen (singLevel α)`, and bounded-subset
-   condensation below `α` into `jensen α`.
+   compression across `ReductDec` (`ZFSet.exists_masterCode_of_isTowerS1`,
+   `ZFSet.isTowerD1_succ_of_s1`, `ZFSet.IsTowerS1.pullback_reductDec`,
+   `ZFSet.IsTowerD1.all_pullback_reductDec`).
+3. `ZFSet.TowerRep`: reduct-tower representations of transitive sets `V ⊇ jensen β'`, together
+   with the base representation `ZFSet.towerRepBase` for `jensen β'` and lifting operations
+   `ZFSet.TowerRep.lift` and `ZFSet.TowerRep.liftN` along `ReductDec`.
 -/
 
 @[expose] public section

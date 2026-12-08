@@ -7,6 +7,7 @@ public import Mathlib.Data.Fintype.Prod
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Algebra.Module.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Pi
@@ -50,7 +51,10 @@ Walsh–Hadamard duality over $(\mathbb{Z}/2\mathbb{Z})^g \times (\mathbb{Z}/2\m
   `AlgebraicGeometry.unique_delta_char_of_base_parity`,
   `AlgebraicGeometry.unique_delta_char_of_weierstrass_congruence`.
 - `AlgebraicGeometry.zmod2Sign`, `AlgebraicGeometry.twoTorsionSignPairing`,
-  `AlgebraicGeometry.schroedingerTheta`, `AlgebraicGeometry.thetaGroupAct_schroedingerTheta`,
+  `AlgebraicGeometry.schroedingerTheta`, `AlgebraicGeometry.kummerTwoTorsionAct`,
+  `AlgebraicGeometry.thetaGroupAct_schroedingerTheta`,
+  `AlgebraicGeometry.thetaGroupAct_schroedingerTheta_kummer`,
+  `AlgebraicGeometry.kummerCoord_translate_weilCocycle`,
   `AlgebraicGeometry.recover_weilSection_from_schroedinger`.
 - `AlgebraicGeometry.walshSign`, `AlgebraicGeometry.walshHadamard_inversion`,
   `AlgebraicGeometry.koizumi_schroedinger_to_iff_to_schroedinger`.
@@ -407,6 +411,25 @@ theorem twoTorsionSignPairing_add_right (g : ℕ)
   simp only [twoTorsionSignPairing_apply, Prod.snd_add, Pi.add_apply, mul_add,
     Finset.sum_add_distrib, zmod2Sign_add]
 
+@[grind =]
+lemma twoTorsionSignPairing_mul_self (g : ℕ)
+    (u v : (Fin g → ZMod 2) × (Fin g → ZMod 2)) :
+    twoTorsionSignPairing R g u v * twoTorsionSignPairing R g u v = 1 :=
+  zmod2Sign_mul_self _
+
+/-- Commutator relation between the asymmetric pairing `twoTorsionSignPairing` and the standard
+mod-$2$ symplectic pairing `symplecticPairing2`:
+`d(u, v) * d(v, u) = (-1)^{e₂(u, v)}`. -/
+theorem twoTorsionSignPairing_mul_swap (g : ℕ)
+    (u v : (Fin g → ZMod 2) × (Fin g → ZMod 2)) :
+    twoTorsionSignPairing R g u v * twoTorsionSignPairing R g v u =
+      zmod2Sign R (symplecticPairing2 g u v) := by
+  simp only [twoTorsionSignPairing_apply, symplecticPairing2_apply, ← zmod2Sign_add,
+    ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
+
 /-- Unfolding identity for `walshSign`. -/
 theorem walshSign_def (g : ℕ) (a b : Fin g → ZMod 2) :
     walshSign R g a b = zmod2Sign R (∑ i : Fin g, a i * b i) := (rfl)
@@ -506,6 +529,14 @@ def schroedingerTheta (g : ℕ) (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) �
     (P : Fin g → ZMod 2) : M :=
   ∑ Q : Fin g → ZMod 2, twoTorsionSignPairing R g (P, 0) (0, Q) • f (P, Q)
 
+/-- The $2$-torsion signed-permutation action on Kummer / Schrödinger coordinate tuples
+`X : (Fin g → ZMod 2) → M`:
+`((Q₁, Q₂) · X)_P = (-1)^{Q₂ · P} • X_{P + Q₁}`. -/
+def kummerTwoTorsionAct (g : ℕ)
+    (Q : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → M) (P : Fin g → ZMod 2) : M :=
+  walshSign R g Q.2 P • X (P + Q.1)
+
 end SchroedingerThetaDef
 
 section SchroedingerModule
@@ -546,6 +577,52 @@ lemma schroedingerTheta_apply (g : ℕ) (f : (Fin g → ZMod 2) × (Fin g → ZM
     schroedingerTheta R g f P =
       ∑ Q : Fin g → ZMod 2, twoTorsionSignPairing R g (P, 0) (0, Q) • f (P, Q) := (rfl)
 
+/-- Unfolding identity for `kummerTwoTorsionAct`. -/
+theorem kummerTwoTorsionAct_def (g : ℕ)
+    (Q : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → M) (P : Fin g → ZMod 2) :
+    kummerTwoTorsionAct R g Q X P = walshSign R g Q.2 P • X (P + Q.1) := (rfl)
+
+@[simp, grind =]
+lemma kummerTwoTorsionAct_apply (g : ℕ)
+    (Q : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → M) (P : Fin g → ZMod 2) :
+    kummerTwoTorsionAct R g Q X P = walshSign R g Q.2 P • X (P + Q.1) := (rfl)
+
+/-- Projective $2$-torsion composition law on Kummer coordinates:
+`Q · (Q' · X) = d(Q, Q') • ((Q + Q') · X)`. -/
+theorem kummerTwoTorsionAct_comp (g : ℕ)
+    (Q Q' : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → M) (P : Fin g → ZMod 2) :
+    kummerTwoTorsionAct R g Q (kummerTwoTorsionAct R g Q' X) P =
+      twoTorsionSignPairing R g Q Q' • kummerTwoTorsionAct R g (Q + Q') X P := by
+  simp only [kummerTwoTorsionAct_apply, smul_smul, Prod.fst_add, Prod.snd_add, add_assoc]
+  congr 1
+  rw [walshSign_add_right, walshSign_add_left, walshSign_symm g Q'.2 Q.1]
+  have hd : twoTorsionSignPairing R g Q Q' = walshSign R g Q.1 Q'.2 := rfl
+  rw [hd]
+  ring
+
+/-- Symplectic commutator law for the $2$-torsion action on Kummer coordinates:
+`Q · (Q' · X) = (-1)^{e₂(Q, Q')} • (Q' · (Q · X))`. -/
+theorem kummerTwoTorsionAct_comm (g : ℕ)
+    (Q Q' : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → M) (P : Fin g → ZMod 2) :
+    kummerTwoTorsionAct R g Q (kummerTwoTorsionAct R g Q' X) P =
+      zmod2Sign R (symplecticPairing2 g Q Q') •
+        kummerTwoTorsionAct R g Q' (kummerTwoTorsionAct R g Q X) P := by
+  rw [kummerTwoTorsionAct_comp, kummerTwoTorsionAct_comp, add_comm Q' Q, smul_smul,
+    ← twoTorsionSignPairing_mul_swap, mul_assoc, twoTorsionSignPairing_mul_self, mul_one]
+
+/-- Squaring scalar Kummer coordinates eliminates the Walsh signs, leaving a pure coordinate
+permutation `P ↦ P + Q.1`. -/
+theorem kummerTwoTorsionAct_sq (g : ℕ)
+    (Q : (Fin g → ZMod 2) × (Fin g → ZMod 2))
+    (X : (Fin g → ZMod 2) → R) (P : Fin g → ZMod 2) :
+    (kummerTwoTorsionAct R g Q X P) ^ 2 = (X (P + Q.1)) ^ 2 := by
+  simp only [kummerTwoTorsionAct_apply, smul_eq_mul, mul_pow, sq (walshSign R g Q.2 P),
+    walshSign_mul_self, one_mul]
+
 /-- Theta-group action formula on the Schrödinger basis: if `act Q` acts $R$-linearly on `M` with
 `act Q (f S) = d(Q, S) • f (Q + S)`, then
 `act (Q₁, Q₂) (θ_P) = d((Q₁ + P, 0), (0, Q₂)) • θ_{P + Q₁}`. -/
@@ -584,19 +661,129 @@ theorem thetaGroupAct_schroedingerTheta (g : ℕ)
   simp_rw [hterm]
   exact Fintype.sum_equiv (Equiv.addLeft Q₂) _ _ (fun _ ↦ rfl)
 
-/-- Recovering a Weil section `f (P, Q)` from the Schrödinger eigenspace basis (up to the scalar
-`2^g`) via Walsh–Hadamard inversion along `W₂`. -/
+/-- Kummer coordinate permutation-up-to-sign law for the Schrödinger basis: `act (Q₁, Q₂)` acts on
+`P ↦ θ_P` as the signed permutation `kummerTwoTorsionAct R g (Q₁, Q₂)` up to the `P`-independent
+global sign `d((Q₁, 0), (0, Q₂))`. -/
+theorem thetaGroupAct_schroedingerTheta_kummer (g : ℕ)
+    (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M)
+    (act : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M →ₗ[R] M)
+    (hact : ∀ Q S, act Q (f S) = twoTorsionSignPairing R g Q S • f (Q + S))
+    (Q₁ Q₂ P : Fin g → ZMod 2) :
+    act (Q₁, Q₂) (schroedingerTheta R g f P) =
+      twoTorsionSignPairing R g (Q₁, 0) (0, Q₂) •
+        kummerTwoTorsionAct R g (Q₁, Q₂) (schroedingerTheta R g f) P := by
+  rw [thetaGroupAct_schroedingerTheta g f act hact Q₁ Q₂ P, kummerTwoTorsionAct_apply, smul_smul]
+  congr 1
+  have hadd : (Q₁ + P, (0 : Fin g → ZMod 2)) = (Q₁, 0) + (P, 0) := by
+    ext i <;> simp
+  rw [hadd, twoTorsionSignPairing_add_left]
+  congr 1
+  rw [twoTorsionSignPairing_apply, ← walshSign_apply, walshSign_symm]
+
+/-- Kummer coordinate permutation-up-to-sign translation law for a level-$2$ normal Weil cocycle:
+if `f Q x * f S (x + ι Q) = d(Q, S) * f (Q + S) x`, then translating the Schrödinger coordinate
+tuple `P ↦ θ_P(x)` by `ι (Q₁, Q₂)` permutes coordinates by `P ↦ P + Q₁` up to the Walsh signs
+`(-1)^{Q₂ · P}` and the `P`-independent projective factor `d((Q₁, 0), (0, Q₂)) * f (Q₁, Q₂) x`. -/
+theorem kummerCoord_translate_weilCocycle {A : Type*} [Add A] (g : ℕ)
+    (ι : (Fin g → ZMod 2) × (Fin g → ZMod 2) → A)
+    (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) → A → R)
+    (hcocycle : ∀ Q S x,
+      f Q x * f S (x + ι Q) = twoTorsionSignPairing R g Q S * f (Q + S) x)
+    (Q₁ Q₂ : Fin g → ZMod 2) (x : A) (P : Fin g → ZMod 2) :
+    (twoTorsionSignPairing R g (Q₁, 0) (0, Q₂) * f (Q₁, Q₂) x) *
+      schroedingerTheta R g (fun S ↦ f S (x + ι (Q₁, Q₂))) P =
+      kummerTwoTorsionAct R g (Q₁, Q₂) (schroedingerTheta R g (fun S ↦ f S x)) P := by
+  let act : (Fin g → ZMod 2) × (Fin g → ZMod 2) → (A → R) →ₗ[R] (A → R) := fun Q ↦
+    { toFun := fun s y ↦ f Q y * s (y + ι Q)
+      map_add' := fun s₁ s₂ ↦ funext fun y ↦ mul_add _ _ _
+      map_smul' := fun r s ↦ funext fun y ↦ by
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        ring }
+  have hact : ∀ Q S, act Q (f S) = twoTorsionSignPairing R g Q S • f (Q + S) := fun Q S ↦
+    funext fun y ↦ hcocycle Q S y
+  have htheta := congrFun (thetaGroupAct_schroedingerTheta_kummer g f act hact Q₁ Q₂ P) x
+  have heval : ∀ (y : A) (R₁ : Fin g → ZMod 2),
+      schroedingerTheta R g f R₁ y = schroedingerTheta R g (fun S ↦ f S y) R₁ := fun y R₁ ↦ by
+    simp only [schroedingerTheta_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [act, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul,
+    kummerTwoTorsionAct_apply, heval] at htheta
+  rw [mul_assoc, htheta, ← mul_assoc, twoTorsionSignPairing_mul_self, one_mul]
+  rfl
+
+/-- Under a level-$2$ theta-group action `act`, every `W₂`-average `∑ S, f (Δ, S)` is invariant
+under `act (0, Q₂)`. -/
+theorem thetaGroupAct_sum_weilSection_snd (g : ℕ)
+    (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M)
+    (act : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M →ₗ[R] M)
+    (hact : ∀ Q S, act Q (f S) = twoTorsionSignPairing R g Q S • f (Q + S))
+    (Δ Q₂ : Fin g → ZMod 2) :
+    act (0, Q₂) (∑ S : Fin g → ZMod 2, f (Δ, S)) = ∑ S : Fin g → ZMod 2, f (Δ, S) := by
+  simp only [map_sum, hact]
+  have hterm : ∀ S : Fin g → ZMod 2,
+      twoTorsionSignPairing R g (0, Q₂) (Δ, S) • f ((0, Q₂) + (Δ, S)) = f (Δ, Q₂ + S) := by
+    intro S
+    have hsign : twoTorsionSignPairing R g (0, Q₂) (Δ, S) = 1 := by
+      simp [twoTorsionSignPairing_apply]
+    have hp : ((0 : Fin g → ZMod 2), Q₂) + (Δ, S) = (Δ, Q₂ + S) := by
+      ext i <;> simp
+    rw [hsign, one_smul, hp]
+  simp_rw [hterm]
+  exact Fintype.sum_equiv (Equiv.addLeft Q₂) _ _ (fun _ ↦ rfl)
+
+/-- Transporting the `W₂`-average `∑ S, f (P + R₁, S)` by `act (R₁, 0)` produces the `R₁`-th
+Walsh–Fourier component of `S ↦ f (P, S)`. -/
+theorem thetaGroupAct_fst_sum_weilSection (g : ℕ)
+    (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M)
+    (act : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M →ₗ[R] M)
+    (hact : ∀ Q S, act Q (f S) = twoTorsionSignPairing R g Q S • f (Q + S))
+    (P R₁ : Fin g → ZMod 2) :
+    act (R₁, 0) (∑ S : Fin g → ZMod 2, f (P + R₁, S)) =
+      ∑ S : Fin g → ZMod 2, twoTorsionSignPairing R g (R₁, 0) (0, S) • f (P, S) := by
+  simp only [map_sum, hact]
+  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  have hp : (R₁, (0 : Fin g → ZMod 2)) + (P + R₁, S) = (P, S) := by
+    ext i
+    · simp only [Prod.fst_add, Pi.add_apply]
+      calc
+        R₁ i + (P i + R₁ i) = P i + (R₁ i + R₁ i) := by ring
+        _ = P i := by rw [zmod2_add_self, add_zero]
+    · simp
+  rw [hp]
+  rfl
+
+/-- Recovering every Weil section `f (P, Q)` from the Schrödinger basis
+`{schroedingerTheta R g f R₁}` (up to the scalar `2^g`): under the level-$2$ theta-group action
+`act`, if each `W₂`-invariant average `∑ S, f (Δ, S)` lies in the `1`-dimensional eigenspace
+`R • θ₀` with scalar ratio `c Δ` (i.e. `∑ S, f (Δ, S) = c Δ • θ₀`), then transport by
+`act (R₁, 0)` and Walsh–Hadamard inversion express `((2 : R) ^ g) • f (P, Q)` directly in terms
+of `schroedingerTheta R g f R₁`. -/
 theorem recover_weilSection_from_schroedinger (g : ℕ)
     (f : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M)
+    (act : (Fin g → ZMod 2) × (Fin g → ZMod 2) → M →ₗ[R] M)
+    (hact : ∀ Q S, act Q (f S) = twoTorsionSignPairing R g Q S • f (Q + S))
+    (c : (Fin g → ZMod 2) → R)
+    (hinv : ∀ Δ : Fin g → ZMod 2,
+      (∑ S : Fin g → ZMod 2, f (Δ, S)) = c Δ • schroedingerTheta R g f 0)
     (P Q : Fin g → ZMod 2) :
     (∑ R₁ : Fin g → ZMod 2,
-      twoTorsionSignPairing R g (R₁, 0) (0, Q) •
-        (∑ S : Fin g → ZMod 2, twoTorsionSignPairing R g (R₁, 0) (0, S) • f (P, S))) =
+      (twoTorsionSignPairing R g (R₁, 0) (0, Q) * c (P + R₁)) •
+        schroedingerTheta R g f R₁) =
       ((2 : R) ^ g) • f (P, Q) := by
+  have hcomp : ∀ R₁ : Fin g → ZMod 2,
+      c (P + R₁) • schroedingerTheta R g f R₁ =
+        ∑ S : Fin g → ZMod 2, twoTorsionSignPairing R g (R₁, 0) (0, S) • f (P, S) := by
+    intro R₁
+    have h1 := congrArg (act (R₁, 0)) (hinv (P + R₁))
+    rw [thetaGroupAct_fst_sum_weilSection g f act hact P R₁, map_smul,
+      thetaGroupAct_schroedingerTheta g f act hact R₁ 0 0] at h1
+    have hsign : twoTorsionSignPairing R g (R₁ + 0, 0) (0, 0) = 1 := by
+      simp [twoTorsionSignPairing_apply]
+    rw [hsign, one_smul, zero_add] at h1
+    exact h1.symm
   have h := walshHadamard_inversion (R := R) g (fun S ↦ f (P, S)) Q
   rw [← h]
   refine Finset.sum_congr rfl fun R₁ _ ↦ ?_
-  rw [twoTorsionSignPairing_apply, ← walshSign_apply, walshSign_symm]
+  rw [mul_smul, hcomp R₁, twoTorsionSignPairing_apply, ← walshSign_apply, walshSign_symm]
   rfl
 
 end SchroedingerModule
@@ -701,6 +888,111 @@ theorem exists_nontrivial_thetaChar_witnesses :
   have h2 : symplecticPairing2 1 (fun _ ↦ 1, 0) (0, fun _ ↦ 1) = 1 := by decide
   rw [h2] at h1
   norm_num at h1
+
+/-- Non-vacuity witness for `recover_weilSection_from_schroedinger` and
+`kummerCoord_translate_weilCocycle` at genus `g = 1` over `ℤ`: a genuine level-$2$ Weil family
+with nonconstant ratios `c` and nonzero Schrödinger basis vectors, together with a nontrivial
+normal Weil cocycle. -/
+private theorem exists_nontrivial_schroedinger_recovery_witness :
+    (∃ (f : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) → (Fin 1 → ZMod 2) → ℤ)
+       (act : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) →
+         ((Fin 1 → ZMod 2) → ℤ) →ₗ[ℤ] ((Fin 1 → ZMod 2) → ℤ))
+       (c : (Fin 1 → ZMod 2) → ℤ),
+      (∀ Q S, act Q (f S) = twoTorsionSignPairing ℤ 1 Q S • f (Q + S)) ∧
+      (∀ Δ, (∑ S : Fin 1 → ZMod 2, f (Δ, S)) = c Δ • schroedingerTheta ℤ 1 f 0) ∧
+      schroedingerTheta ℤ 1 f 0 ≠ 0 ∧
+      schroedingerTheta ℤ 1 f (fun _ ↦ 1) ≠ 0 ∧
+      c 0 ≠ c (fun _ ↦ 1)) ∧
+    (∃ f : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) →
+        (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) → ℤ,
+      (∀ Q S x, f Q x * f S (x + Q) = twoTorsionSignPairing ℤ 1 Q S * f (Q + S) x) ∧
+      schroedingerTheta ℤ 1 (fun S ↦ f S (0, 0)) 0 ≠ 0) := by
+  constructor
+  · let c : (Fin 1 → ZMod 2) → ℤ := fun x ↦ if x 0 = 0 then 1 else 2
+    let f : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) → (Fin 1 → ZMod 2) → ℤ :=
+      fun S x ↦ twoTorsionSignPairing ℤ 1 (x, 0) (0, S.2) * c (x + S.1)
+    let act : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2) →
+        ((Fin 1 → ZMod 2) → ℤ) →ₗ[ℤ] ((Fin 1 → ZMod 2) → ℤ) := fun Q ↦
+      { toFun := fun φ x ↦ twoTorsionSignPairing ℤ 1 (x, 0) (0, Q.2) * φ (x + Q.1)
+        map_add' := fun φ₁ φ₂ ↦ funext fun x ↦ mul_add _ _ _
+        map_smul' := fun r φ ↦ funext fun x ↦ by
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+          ring }
+    refine ⟨f, act, c, ?_, ?_, ?_, ?_, ?_⟩
+    · intro Q S
+      funext x
+      simp only [act, f, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul,
+        Prod.fst_add, Prod.snd_add]
+      have harg : x + Q.1 + S.1 = x + (Q.1 + S.1) := add_assoc _ _ _
+      rw [harg, ← mul_assoc, ← mul_assoc]
+      congr 1
+      have hsplit : twoTorsionSignPairing ℤ 1 (x + Q.1, 0) (0, S.2) =
+          twoTorsionSignPairing ℤ 1 (x, 0) (0, S.2) *
+            twoTorsionSignPairing ℤ 1 (Q.1, 0) (0, S.2) := by
+        have hadd : (x + Q.1, (0 : Fin 1 → ZMod 2)) = (x, 0) + (Q.1, 0) := by
+          ext i <;> simp
+        rw [hadd, twoTorsionSignPairing_add_left]
+      have hsplit2 : twoTorsionSignPairing ℤ 1 (x, 0) (0, Q.2 + S.2) =
+          twoTorsionSignPairing ℤ 1 (x, 0) (0, Q.2) *
+            twoTorsionSignPairing ℤ 1 (x, 0) (0, S.2) := by
+        have hadd : ((0 : Fin 1 → ZMod 2), Q.2 + S.2) = (0, Q.2) + (0, S.2) := by
+          ext i <;> simp
+        rw [hadd, twoTorsionSignPairing_add_right]
+      have hQ : twoTorsionSignPairing ℤ 1 Q S = twoTorsionSignPairing ℤ 1 (Q.1, 0) (0, S.2) := rfl
+      rw [hsplit, hsplit2, hQ]
+      ring
+    · intro Δ
+      funext x
+      have hsum : ∀ (P : Fin 1 → ZMod 2),
+          (∑ S : Fin 1 → ZMod 2, f (P, S)) x =
+            if x = 0 then (2 : ℤ) * c P else 0 := fun P ↦ by
+        simp only [f, Finset.sum_apply, ← Finset.sum_mul]
+        have hwalsh :
+            (∑ S : Fin 1 → ZMod 2, twoTorsionSignPairing ℤ 1 (x, 0) (0, S)) =
+              if x = 0 then (2 : ℤ) ^ 1 else 0 := by
+          simpa only [twoTorsionSignPairing_apply, ← walshSign_apply] using
+            sum_walshSign (R := ℤ) 1 x
+        rw [hwalsh]
+        split_ifs with hx
+        · subst hx; simp
+        · simp
+      have hθ0 : schroedingerTheta ℤ 1 f 0 x = if x = 0 then (2 : ℤ) * c 0 else 0 := by
+        have h0 : schroedingerTheta ℤ 1 f 0 = ∑ S : Fin 1 → ZMod 2, f (0, S) := by
+          simp [schroedingerTheta_apply]
+        rw [h0, hsum 0]
+      rw [hsum Δ, Pi.smul_apply, smul_eq_mul, hθ0]
+      have hc0 : c 0 = 1 := rfl
+      rw [hc0]
+      split_ifs <;> ring
+    · intro h
+      have h0 := congrFun h 0
+      have hval : schroedingerTheta ℤ 1 f 0 0 = 2 := by
+        have hsum0 : schroedingerTheta ℤ 1 f 0 0 =
+            ∑ S : Fin 1 → ZMod 2, f (0, S) 0 := by
+          simp [schroedingerTheta_apply, Finset.sum_apply]
+        rw [hsum0]
+        decide
+      rw [hval] at h0
+      norm_num at h0
+    · intro h
+      have h1 := congrFun h (fun _ ↦ 1)
+      have hval : schroedingerTheta ℤ 1 f (fun _ ↦ 1) (fun _ ↦ 1) = 2 := by
+        simp only [schroedingerTheta_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, f]
+        decide
+      rw [hval] at h1
+      norm_num at h1
+    · decide
+  · refine ⟨fun Q x ↦ twoTorsionSignPairing ℤ 1 x Q, ?_, ?_⟩
+    · intro Q S x
+      dsimp only
+      rw [twoTorsionSignPairing_add_left, twoTorsionSignPairing_add_right]
+      ring
+    · have hval : schroedingerTheta ℤ 1
+          (fun S ↦ twoTorsionSignPairing ℤ 1 (0, 0) S) 0 = 2 := by
+        simp only [schroedingerTheta_apply, smul_eq_mul]
+        decide
+      rw [hval]
+      norm_num
 
 end Witnesses
 

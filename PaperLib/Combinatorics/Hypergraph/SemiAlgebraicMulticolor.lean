@@ -639,7 +639,7 @@ theorem exists_nontrivial_multicolor_two_witness :
         by_contra! hgt
         have hIeq : I = univ := eq_univ_of_card I
           (by have := card_le_univ I; rw [Fintype.card_fin] at this ⊢; omega)
-        exact isStrongIndep_iff.mp hI {0, 1} (mem_singlePairFin3_edges_iff.mpr rfl)
+        exact isWeakIndep_iff.mp hI {0, 1} (mem_singlePairFin3_edges_iff.mpr rfl)
           (by rw [hIeq]; exact subset_univ _)
       dsimp [F] at hc; rw [cliqueNum_compl] at hc; omega
 

@@ -419,7 +419,7 @@ theorem hasTreewidthLe_of_not_hasPumpkinMinor [Finite V] (G : SimpleGraph V) {r 
 `G.treewidth ≤ r - 1`. -/
 theorem treewidth_le_sub_one_of_not_hasPumpkinMinor [Finite V] (G : SimpleGraph V) {r : ℕ}
     (hr : 1 ≤ r) (hno : ¬ G.HasPumpkinMinor r) : G.treewidth ≤ r - 1 :=
-  treewidth_le_iff.mpr (hasTreewidthLe_of_not_hasPumpkinMinor G hr hno)
+  treewidth_le_iff_hasTreewidthLe.mpr (hasTreewidthLe_of_not_hasPumpkinMinor G hr hno)
 
 /-- **Unconditional sharp single-pumpkin treewidth threshold**: for every `r ≥ 1` and every finite
 simple graph `G`, `r ≤ G.treewidth` implies `G.HasPumpkinMinor r`. -/

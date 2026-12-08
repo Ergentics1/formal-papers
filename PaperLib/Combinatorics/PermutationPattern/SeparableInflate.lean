@@ -16,20 +16,20 @@ and `PaperLib.PatternPerm.des_skewSum`
 1. **Block-sum corollaries (`PatternPerm.ides_skewSum`, `PatternPerm.isSeparablePerm_directSum`,
    `PatternPerm.isSeparablePerm_skewSum`)**: inverse-descent formula for skew sums and direct
    separability preservation on `directSum` and `skewSum`.
-2. **Position deletion (`PatternPerm.deletePos`) and point inflation (`PatternPerm.inflate`)**:
+2. **Position deletion (`PatternPerm.deletePos`) and point inflation (`PatternPerm.pointInflate`)**:
    single-position deletion matching `subperm (Finset.univ.erase k)`, increasing/decreasing point
    inflation with descent formulas and separability preservation, the exact characterization
    `eq_inflate_iff`, the delete-inflate commutation law `deletePos_inflate_of_ne`, and block-sum
-   commutation (`inflate_directSum_*`, `inflate_skewSum_*`, `complement_inflate`).
+   commutation (`inflate_directSum_*`, `inflate_skewSum_*`, `complement_pointInflate`).
 
 ## Main declarations
 
 - `PatternPerm.ides_skewSum`, `PatternPerm.isSeparablePerm_directSum`,
   `PatternPerm.isSeparablePerm_skewSum`.
-- `PatternPerm.deletePos`, `PatternPerm.deletePos_eq_subperm`, `PatternPerm.inflate`,
+- `PatternPerm.deletePos`, `PatternPerm.deletePos_eq_subperm`, `PatternPerm.pointInflate`,
   `PatternPerm.des_inflate`, `PatternPerm.isSeparablePerm_inflate`, `PatternPerm.eq_inflate_iff`,
   `PatternPerm.deletePos_inflate_of_ne`, `PatternPerm.inflate_directSum_left`,
-  `PatternPerm.inflate_directSum_right`, `PatternPerm.complement_inflate`,
+  `PatternPerm.inflate_directSum_right`, `PatternPerm.complement_pointInflate`,
   `PatternPerm.inflate_skewSum_left`, `PatternPerm.inflate_skewSum_right`.
 -/
 
@@ -213,7 +213,7 @@ theorem deletePos_le (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size) :
 /-- Inflate position `k` of `τ` by an increasing (`s = true`, `⊕`) or decreasing (`s = false`,
 `⊖`) adjacent pair of consecutive values `v, v + 1` (with `v = (τ.perm k).val`), shifting all
 values `> v` up by `1`. -/
-def inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
+def pointInflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
   let valFun (p : Equiv.Perm (Fin τ.size)) (c : Fin τ.size) (i : Fin (τ.size + 1)) : ℕ :=
     if _ : i.val < c.val then
       let w := (p ⟨i.val, by omega⟩).val
@@ -297,13 +297,13 @@ def inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
       right_inv := fun j ↦ by
         simpa only [Equiv.symm_symm, Equiv.symm_apply_apply] using hinv τ.perm.symm (τ.perm k) j }
 
-@[simp, grind =] theorem size_inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    (τ.inflate s k).size = τ.size + 1 := rfl
+@[simp, grind =] theorem size_pointInflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
+    (τ.pointInflate s k).size = τ.size + 1 := rfl
 
-/-- Pointwise value formula for `τ.inflate s k`. -/
+/-- Pointwise value formula for `τ.pointInflate s k`. -/
 @[grind =] theorem val_perm_inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    (i : Fin (τ.inflate s k).size) :
-    ((τ.inflate s k).perm i).val =
+    (i : Fin (τ.pointInflate s k).size) :
+    ((τ.pointInflate s k).perm i).val =
       if _ : i.val < k.val then
         let w := (τ.perm ⟨i.val, by omega⟩).val
         if w < (τ.perm k).val then w else w + 1
@@ -313,48 +313,48 @@ def inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
         if s then (τ.perm k).val + 1 else (τ.perm k).val
       else
         let w := (τ.perm ⟨i.val - 1,
-          by have := Nat.lt_of_lt_of_eq i.isLt (size_inflate τ s k)
+          by have := Nat.lt_of_lt_of_eq i.isLt (size_pointInflate τ s k)
              have := k.isLt; omega⟩).val
         if w < (τ.perm k).val then w else w + 1 := rfl
 
-/-- Value of `τ.inflate s k` at the left inflated index `k`. -/
+/-- Value of `τ.pointInflate s k` at the left inflated index `k`. -/
 @[grind =] theorem val_perm_inflate_eq (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    ((τ.inflate s k).perm ⟨k.val, by rw [size_inflate]; omega⟩).val =
+    ((τ.pointInflate s k).perm ⟨k.val, by rw [size_pointInflate]; omega⟩).val =
       if s then (τ.perm k).val else (τ.perm k).val + 1 := by
   rw [val_perm_inflate, dite_eq_right (lt_irrefl _), dite_eq_left rfl]
 
-/-- Value of `τ.inflate s k` at the right inflated index `k + 1`. -/
+/-- Value of `τ.pointInflate s k` at the right inflated index `k + 1`. -/
 @[grind =] theorem val_perm_inflate_succ (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    ((τ.inflate s k).perm ⟨k.val + 1, by rw [size_inflate]; omega⟩).val =
+    ((τ.pointInflate s k).perm ⟨k.val + 1, by rw [size_pointInflate]; omega⟩).val =
       if s then (τ.perm k).val + 1 else (τ.perm k).val := by
-  have hk_lt : k.val + 1 < (τ.inflate s k).size := by rw [size_inflate]; omega
-  change ((τ.inflate s k).perm ⟨k.val + 1, hk_lt⟩).val = _
+  have hk_lt : k.val + 1 < (τ.pointInflate s k).size := by rw [size_pointInflate]; omega
+  change ((τ.pointInflate s k).perm ⟨k.val + 1, hk_lt⟩).val = _
   rw [val_perm_inflate, dite_eq_right (by dsimp; omega), dite_eq_right (by dsimp; omega),
     dite_eq_left rfl]
 
-/-- Value of `τ.inflate s k` strictly to the left of `k`. -/
+/-- Value of `τ.pointInflate s k` strictly to the left of `k`. -/
 theorem val_perm_inflate_lt (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    {i : Fin (τ.inflate s k).size} (hi : i.val < k.val) :
-    ((τ.inflate s k).perm i).val =
+    {i : Fin (τ.pointInflate s k).size} (hi : i.val < k.val) :
+    ((τ.pointInflate s k).perm i).val =
       let w := (τ.perm ⟨i.val, by omega⟩).val
       if w < (τ.perm k).val then w else w + 1 := by
   rw [val_perm_inflate, dite_eq_left hi]
 
-/-- Value of `τ.inflate s k` strictly to the right of `k + 1`. -/
+/-- Value of `τ.pointInflate s k` strictly to the right of `k + 1`. -/
 theorem val_perm_inflate_gt (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    {i : Fin (τ.inflate s k).size} (hi : k.val + 1 < i.val) :
-    ((τ.inflate s k).perm i).val =
+    {i : Fin (τ.pointInflate s k).size} (hi : k.val + 1 < i.val) :
+    ((τ.pointInflate s k).perm i).val =
       let w := (τ.perm ⟨i.val - 1,
-        by have := Nat.lt_of_lt_of_eq i.isLt (size_inflate τ s k)
+        by have := Nat.lt_of_lt_of_eq i.isLt (size_pointInflate τ s k)
            have := k.isLt; omega⟩).val
       if w < (τ.perm k).val then w else w + 1 := by
   rw [val_perm_inflate, dite_eq_right (by omega), dite_eq_right (by omega),
     dite_eq_right (by omega)]
 
-/-- Congruence for `inflate` across equal target permutations and index values. -/
+/-- Congruence for `pointInflate` across equal target permutations and index values. -/
 theorem inflate_congr {τ₁ τ₂ : PatternPerm} (hτ : τ₁ = τ₂) (s : Bool)
     {k₁ : Fin τ₁.size} {k₂ : Fin τ₂.size} (hk : k₁.val = k₂.val) :
-    τ₁.inflate s k₁ = τ₂.inflate s k₂ := by
+    τ₁.pointInflate s k₁ = τ₂.pointInflate s k₂ := by
   subst hτ; congr 1; exact Fin.ext hk
 
 private def collapsePos {n : ℕ} (k : Fin n) (p : Fin (n + 1)) : Fin n :=
@@ -369,17 +369,17 @@ private lemma collapsePos_eq_iff {n : ℕ} (k : Fin n) {p₁ p₂ : Fin (n + 1)}
   split_ifs <;> omega
 
 private lemma val_perm_inflate_case (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    (p : Fin (τ.inflate s k).size) :
-    let c := collapsePos k (p.cast (size_inflate τ s k))
-    let y := ((τ.inflate s k).perm p).val
+    (p : Fin (τ.pointInflate s k).size) :
+    let c := collapsePos k (p.cast (size_pointInflate τ s k))
+    let y := ((τ.pointInflate s k).perm p).val
     let v := (τ.perm k).val
     let w := (τ.perm c).val
     (w < v → y = w) ∧ (v < w → y = w + 1) ∧ (w = v → v ≤ y ∧ y ≤ v + 1) := by
-  have hp_lt : p.val < τ.size + 1 := Nat.lt_of_lt_of_eq p.isLt (size_inflate τ s k)
+  have hp_lt : p.val < τ.size + 1 := Nat.lt_of_lt_of_eq p.isLt (size_pointInflate τ s k)
   by_cases h1 : p.val < k.val
-  · have hc : collapsePos k (p.cast (size_inflate τ s k)) = ⟨p.val, by omega⟩ :=
+  · have hc : collapsePos k (p.cast (size_pointInflate τ s k)) = ⟨p.val, by omega⟩ :=
       Fin.ext (by simp only [collapsePos, Fin.val_cast]; exact ite_eq_left (by omega))
-    have hne : (τ.perm (collapsePos k (p.cast (size_inflate τ s k)))).val ≠ (τ.perm k).val :=
+    have hne : (τ.perm (collapsePos k (p.cast (size_pointInflate τ s k)))).val ≠ (τ.perm k).val :=
       fun h ↦ by
         have := congrArg Fin.val (τ.perm.injective (Fin.ext h))
         rw [hc] at this; dsimp at this; omega
@@ -388,25 +388,27 @@ private lemma val_perm_inflate_case (τ : PatternPerm) (s : Bool) (k : Fin τ.si
     refine ⟨fun hw ↦ ?_, fun hw ↦ ?_, fun h ↦ absurd h hne⟩ <;>
       rw [hc] at hw ⊢ <;> rw [hy] <;> split_ifs <;> omega
   · by_cases h2 : p.val = k.val
-    · have hval := (show p = (⟨k.val, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
+    · have hval :=
+        (show p = (⟨k.val, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
           from Fin.ext h2) ▸ val_perm_inflate_eq τ s k
-      have hc : collapsePos k (p.cast (size_inflate τ s k)) = k :=
+      have hc : collapsePos k (p.cast (size_pointInflate τ s k)) = k :=
         Fin.ext (by simp only [collapsePos, Fin.val_cast, h2]; exact ite_eq_left le_rfl)
       refine ⟨fun hw ↦ by rw [hc] at hw; omega, fun hw ↦ by rw [hc] at hw; omega,
         fun _ ↦ by rw [hval]; split_ifs <;> omega⟩
     · by_cases h3 : p.val = k.val + 1
       · have hval :=
-            (show p = (⟨k.val + 1, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
-              from Fin.ext h3) ▸ val_perm_inflate_succ τ s k
-        have hc : collapsePos k (p.cast (size_inflate τ s k)) = k :=
+          (show p = (⟨k.val + 1, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
+            from Fin.ext h3) ▸ val_perm_inflate_succ τ s k
+        have hc : collapsePos k (p.cast (size_pointInflate τ s k)) = k :=
           Fin.ext (by
             simp only [collapsePos, Fin.val_cast, h3]; rw [ite_eq_right (by omega)]; omega)
         refine ⟨fun hw ↦ by rw [hc] at hw; omega, fun hw ↦ by rw [hc] at hw; omega,
           fun _ ↦ by rw [hval]; split_ifs <;> omega⟩
-      · have hc : collapsePos k (p.cast (size_inflate τ s k)) =
+      · have hc : collapsePos k (p.cast (size_pointInflate τ s k)) =
             ⟨p.val - 1, by have := k.isLt; omega⟩ :=
           Fin.ext (by simp only [collapsePos, Fin.val_cast]; exact ite_eq_right (by omega))
-        have hne : (τ.perm (collapsePos k (p.cast (size_inflate τ s k)))).val ≠ (τ.perm k).val :=
+        have hne :
+            (τ.perm (collapsePos k (p.cast (size_pointInflate τ s k)))).val ≠ (τ.perm k).val :=
           fun h ↦ by
             have := congrArg Fin.val (τ.perm.injective (Fin.ext h))
             rw [hc] at this; dsimp at this; omega
@@ -431,26 +433,28 @@ private lemma inflate_val_lt_iff_of_ne {v w₁ w₂ y₁ y₂ : ℕ} (hne : w₁
   · rw [h₁.2.1 a, h₂.2.1 b]; omega
 
 private lemma lt_perm_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    (p₁ p₂ : Fin (τ.inflate s k).size) :
-    (τ.inflate s k).perm p₁ < (τ.inflate s k).perm p₂ ↔
-      if collapsePos k (p₁.cast (size_inflate τ s k)) =
-          collapsePos k (p₂.cast (size_inflate τ s k)) then
+    (p₁ p₂ : Fin (τ.pointInflate s k).size) :
+    (τ.pointInflate s k).perm p₁ < (τ.pointInflate s k).perm p₂ ↔
+      if collapsePos k (p₁.cast (size_pointInflate τ s k)) =
+          collapsePos k (p₂.cast (size_pointInflate τ s k)) then
         s = true ∧ p₁.val = k.val ∧ p₂.val = k.val + 1 ∨
           s = false ∧ p₁.val = k.val + 1 ∧ p₂.val = k.val
       else
-        τ.perm (collapsePos k (p₁.cast (size_inflate τ s k))) <
-          τ.perm (collapsePos k (p₂.cast (size_inflate τ s k))) := by
-  set c₁ := collapsePos k (p₁.cast (size_inflate τ s k))
-  set c₂ := collapsePos k (p₂.cast (size_inflate τ s k))
+        τ.perm (collapsePos k (p₁.cast (size_pointInflate τ s k))) <
+          τ.perm (collapsePos k (p₂.cast (size_pointInflate τ s k))) := by
+  set c₁ := collapsePos k (p₁.cast (size_pointInflate τ s k))
+  set c₂ := collapsePos k (p₂.cast (size_pointInflate τ s k))
   by_cases heq : c₁ = c₂
   · rw [ite_eq_left heq]
     rcases (collapsePos_eq_iff k).mp heq with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [show p₁ = p₂ from Fin.ext (by simpa only [Fin.val_cast] using congrArg Fin.val h)]
       exact ⟨fun h ↦ (lt_irrefl _ h).elim, by rintro (⟨_, h1, h2⟩ | ⟨_, h1, h2⟩) <;> omega⟩
     · simp only [Fin.val_cast] at h1 h2
-      have h1v := (show p₁ = (⟨k.val, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
+      have h1v :=
+        (show p₁ = (⟨k.val, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
           from Fin.ext h1) ▸ val_perm_inflate_eq τ s k
-      have h2v := (show p₂ = (⟨k.val + 1, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
+      have h2v :=
+        (show p₂ = (⟨k.val + 1, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
           from Fin.ext h2) ▸ val_perm_inflate_succ τ s k
       rw [Fin.lt_def, h1v, h2v]
       by_cases hs : s = true
@@ -462,9 +466,11 @@ private lemma lt_perm_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size
         · exact absurd h' hs
         · omega
     · simp only [Fin.val_cast] at h1 h2
-      have h1v := (show p₁ = (⟨k.val + 1, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
+      have h1v :=
+        (show p₁ = (⟨k.val + 1, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
           from Fin.ext h1) ▸ val_perm_inflate_succ τ s k
-      have h2v := (show p₂ = (⟨k.val, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size)
+      have h2v :=
+        (show p₂ = (⟨k.val, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size)
           from Fin.ext h2) ▸ val_perm_inflate_eq τ s k
       rw [Fin.lt_def, h1v, h2v]
       by_cases hs : s = true
@@ -481,39 +487,41 @@ private lemma lt_perm_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size
       (val_perm_inflate_case τ s k p₁) (val_perm_inflate_case τ s k p₂)
 
 private lemma deletePos_inflate_eq (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    (j : Fin (τ.inflate s k).size) (hj : j.val = k.val ∨ j.val = k.val + 1) :
-    (τ.inflate s k).deletePos (by rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos) j =
-      τ := by
-  have h1_inf : 1 < (τ.inflate s k).size := by
-    rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos
-  have hsz : ((τ.inflate s k).deletePos h1_inf j).size = τ.size := by
-    rw [size_deletePos, size_inflate]; omega
+    (j : Fin (τ.pointInflate s k).size) (hj : j.val = k.val ∨ j.val = k.val + 1) :
+    (τ.pointInflate s k).deletePos
+      (by rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos) j = τ := by
+  have h1_inf : 1 < (τ.pointInflate s k).size := by
+    rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos
+  have hsz : ((τ.pointInflate s k).deletePos h1_inf j).size = τ.size := by
+    rw [size_deletePos, size_pointInflate]; omega
   refine eq_of_isOrderIsomorphic_cast hsz fun a b ↦ ?_
   by_cases hab : a = b
   · rw [hab]; exact ⟨fun h ↦ (lt_irrefl _ h).elim, fun h ↦ (lt_irrefl _ h).elim⟩
   · rw [perm_deletePos_lt_iff, lt_perm_inflate_iff]
-    have hsz_inf : (τ.inflate s k).size = τ.size + 1 := size_inflate τ s k
-    have hc : ∀ x : Fin ((τ.inflate s k).deletePos h1_inf j).size,
+    have hsz_inf : (τ.pointInflate s k).size = τ.size + 1 := size_pointInflate τ s k
+    have hc : ∀ x : Fin ((τ.pointInflate s k).deletePos h1_inf j).size,
         collapsePos k ((⟨if x.val < j.val then x.val else x.val + 1,
           by have := Nat.lt_of_lt_of_eq x.isLt (size_deletePos _ _ _)
              have := j.isLt; split_ifs <;> omega⟩ :
-            Fin (τ.inflate s k).size).cast hsz_inf) = x.cast hsz := fun x ↦
+            Fin (τ.pointInflate s k).size).cast hsz_inf) = x.cast hsz := fun x ↦
       Fin.ext (by
         simp only [collapsePos, Fin.val_cast]; rcases hj with hjk | hjk <;> split_ifs <;> omega)
     rw [hc a, hc b,
       ite_eq_right fun h ↦ hab (Fin.ext (by simpa only [Fin.val_cast] using congrArg Fin.val h))]
 
-/-- Deleting the left inflated position `k` from `τ.inflate s k` recovers `τ`. -/
+/-- Deleting the left inflated position `k` from `τ.pointInflate s k` recovers `τ`. -/
 @[simp, grind =] theorem deletePos_inflate_left (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    (τ.inflate s k).deletePos (by rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos)
-      ⟨k.val, by rw [size_inflate]; omega⟩ = τ :=
-  deletePos_inflate_eq τ s k ⟨k.val, by rw [size_inflate]; omega⟩ (Or.inl rfl)
+    (τ.pointInflate s k).deletePos
+      (by rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos)
+      ⟨k.val, by rw [size_pointInflate]; omega⟩ = τ :=
+  deletePos_inflate_eq τ s k ⟨k.val, by rw [size_pointInflate]; omega⟩ (Or.inl rfl)
 
-/-- Deleting the right inflated position `k + 1` from `τ.inflate s k` recovers `τ`. -/
+/-- Deleting the right inflated position `k + 1` from `τ.pointInflate s k` recovers `τ`. -/
 @[simp, grind =] theorem deletePos_inflate_right (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    (τ.inflate s k).deletePos (by rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos)
-      ⟨k.val + 1, by rw [size_inflate]; omega⟩ = τ :=
-  deletePos_inflate_eq τ s k ⟨k.val + 1, by rw [size_inflate]; omega⟩ (Or.inr rfl)
+    (τ.pointInflate s k).deletePos
+      (by rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos)
+      ⟨k.val + 1, by rw [size_pointInflate]; omega⟩ = τ :=
+  deletePos_inflate_eq τ s k ⟨k.val + 1, by rw [size_pointInflate]; omega⟩ (Or.inr rfl)
 
 private lemma des_eq_card_filter_of_size_eq {π : PatternPerm} {m : ℕ} (hm : π.size = m + 1) :
     π.des =
@@ -528,38 +536,38 @@ private lemma des_eq_card_filter_of_size_eq {π : PatternPerm} {m : ℕ} (hm : �
 /-- Descent count of an inflated permutation: increasing inflation preserves descents while
 decreasing inflation adds one descent. -/
 @[simp, grind =] theorem des_inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    (τ.inflate s k).des = τ.des + if s then 0 else 1 := by
-  have hsz_inf : (τ.inflate s k).size = τ.size + 1 := size_inflate τ s k
+    (τ.pointInflate s k).des = τ.des + if s then 0 else 1 := by
+  have hsz_inf : (τ.pointInflate s k).size = τ.size + 1 := size_pointInflate τ s k
   rw [des_eq_card_filter_of_size_eq hsz_inf, des_eq_card_filter]
   let liftPos (j : Fin (τ.size - 1)) : Fin τ.size :=
     ⟨if j.val < k.val then j.val else j.val + 1, by have := j.isLt; split_ifs <;> omega⟩
   have hmem_succ : ∀ j : Fin (τ.size - 1),
-      (τ.inflate s k).perm ⟨(liftPos j).val + 1, by have := (liftPos j).isLt; omega⟩ <
-        (τ.inflate s k).perm ⟨(liftPos j).val, by have := (liftPos j).isLt; omega⟩ ↔
+      (τ.pointInflate s k).perm ⟨(liftPos j).val + 1, by have := (liftPos j).isLt; omega⟩ <
+        (τ.pointInflate s k).perm ⟨(liftPos j).val, by have := (liftPos j).isLt; omega⟩ ↔
       τ.perm ⟨j.val + 1, by have := τ.size_pos; omega⟩ <
         τ.perm ⟨j.val, by have := τ.size_pos; omega⟩ := fun j ↦ by
     rw [lt_perm_inflate_iff]
     have hca : collapsePos k ((⟨(liftPos j).val + 1,
-        by have := (liftPos j).isLt; omega⟩ : Fin (τ.inflate s k).size).cast hsz_inf) =
+        by have := (liftPos j).isLt; omega⟩ : Fin (τ.pointInflate s k).size).cast hsz_inf) =
         ⟨j.val + 1, by have := τ.size_pos; omega⟩ :=
       Fin.ext (by simp only [collapsePos, liftPos, Fin.val_cast]; split_ifs <;> omega)
     have hcb : collapsePos k ((⟨(liftPos j).val,
-        by have := (liftPos j).isLt; omega⟩ : Fin (τ.inflate s k).size).cast hsz_inf) =
+        by have := (liftPos j).isLt; omega⟩ : Fin (τ.pointInflate s k).size).cast hsz_inf) =
         ⟨j.val, by have := τ.size_pos; omega⟩ :=
       Fin.ext (by simp only [collapsePos, liftPos, Fin.val_cast]; split_ifs <;> omega)
     rw [hca, hcb, ite_eq_right (by simp [Fin.ext_iff])]
-  have hk_mem : (τ.inflate s k).perm ⟨k.val + 1, by omega⟩ <
-      (τ.inflate s k).perm ⟨k.val, by omega⟩ ↔ s = false := by
+  have hk_mem : (τ.pointInflate s k).perm ⟨k.val + 1, by omega⟩ <
+      (τ.pointInflate s k).perm ⟨k.val, by omega⟩ ↔ s = false := by
     rw [lt_perm_inflate_iff]
     have hc1 : collapsePos k ((⟨k.val + 1, by omega⟩ :
-        Fin (τ.inflate s k).size).cast hsz_inf) = k :=
+        Fin (τ.pointInflate s k).size).cast hsz_inf) = k :=
       Fin.ext (by simp only [collapsePos, Fin.val_cast]; have := k.isLt; split_ifs <;> omega)
     have hc0 : collapsePos k ((⟨k.val, by omega⟩ :
-        Fin (τ.inflate s k).size).cast hsz_inf) = k :=
+        Fin (τ.pointInflate s k).size).cast hsz_inf) = k :=
       Fin.ext (by simp only [collapsePos, Fin.val_cast]; have := k.isLt; split_ifs <;> omega)
     rw [hc1, hc0, ite_eq_left rfl]; cases s <;> simp
   let S : Finset (Fin τ.size) := Finset.univ.filter fun i ↦
-    (τ.inflate s k).perm ⟨i.val + 1, by omega⟩ < (τ.inflate s k).perm ⟨i.val, by omega⟩
+    (τ.pointInflate s k).perm ⟨i.val + 1, by omega⟩ < (τ.pointInflate s k).perm ⟨i.val, by omega⟩
   let D : Finset (Fin (τ.size - 1)) := Finset.univ.filter fun j ↦
     τ.perm ⟨j.val + 1, by have := τ.size_pos; omega⟩ <
       τ.perm ⟨j.val, by have := τ.size_pos; omega⟩
@@ -581,9 +589,9 @@ decreasing inflation adds one descent. -/
       have hi_mem := (Finset.mem_filter.mp hmem).2
       have hv : (liftPos j).val = i.val := congrArg (fun x : Fin τ.size ↦ x.val) hj_lift
       have h1 : (⟨(liftPos j).val + 1, by have := (liftPos j).isLt; omega⟩ :
-          Fin (τ.inflate s k).size) = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp; omega)
+          Fin (τ.pointInflate s k).size) = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp; omega)
       have h2 : (⟨(liftPos j).val, by have := (liftPos j).isLt; omega⟩ :
-          Fin (τ.inflate s k).size) = ⟨i.val, by omega⟩ := Fin.ext (by dsimp; exact hv)
+          Fin (τ.pointInflate s k).size) = ⟨i.val, by omega⟩ := Fin.ext (by dsimp; exact hv)
       exact h1 ▸ h2 ▸ hi_mem
     exact ⟨j, hj_mem, hj_lift⟩
   change S.card = D.card + if s then 0 else 1
@@ -597,31 +605,31 @@ decreasing inflation adds one descent. -/
 
 /-- Increasing inflation preserves descent count. -/
 theorem des_inflate_true (τ : PatternPerm) (k : Fin τ.size) :
-    (τ.inflate true k).des = τ.des := by simp [des_inflate]
+    (τ.pointInflate true k).des = τ.des := by simp [des_inflate]
 
 /-- Decreasing inflation increases descent count by `1`. -/
 theorem des_inflate_false (τ : PatternPerm) (k : Fin τ.size) :
-    (τ.inflate false k).des = τ.des + 1 := by simp [des_inflate]
+    (τ.pointInflate false k).des = τ.des + 1 := by simp [des_inflate]
 
 private lemma not_both_inflated_in_quad {τ : PatternPerm} {s : Bool} {k : Fin τ.size}
-    {i₁ i₂ i₃ i₄ : Fin (τ.inflate s k).size} (h12 : i₁ < i₂) (h23 : i₃ < i₄)
+    {i₁ i₂ i₃ i₄ : Fin (τ.pointInflate s k).size} (h12 : i₁ < i₂) (h23 : i₃ < i₄)
     (h13 : i₂ < i₃) (hval :
-      ((τ.inflate s k).perm i₃ < (τ.inflate s k).perm i₁ ∧
-        (τ.inflate s k).perm i₁ < (τ.inflate s k).perm i₄ ∧
-        (τ.inflate s k).perm i₄ < (τ.inflate s k).perm i₂) ∨
-      ((τ.inflate s k).perm i₂ < (τ.inflate s k).perm i₄ ∧
-        (τ.inflate s k).perm i₄ < (τ.inflate s k).perm i₁ ∧
-        (τ.inflate s k).perm i₁ < (τ.inflate s k).perm i₃)) :
-    ¬ (∃ a ∈ ({i₁, i₂, i₃, i₄} : Finset (Fin (τ.inflate s k).size)), a.val = k.val) ∨
-    ¬ (∃ b ∈ ({i₁, i₂, i₃, i₄} : Finset (Fin (τ.inflate s k).size)), b.val = k.val + 1) := by
+      ((τ.pointInflate s k).perm i₃ < (τ.pointInflate s k).perm i₁ ∧
+        (τ.pointInflate s k).perm i₁ < (τ.pointInflate s k).perm i₄ ∧
+        (τ.pointInflate s k).perm i₄ < (τ.pointInflate s k).perm i₂) ∨
+      ((τ.pointInflate s k).perm i₂ < (τ.pointInflate s k).perm i₄ ∧
+        (τ.pointInflate s k).perm i₄ < (τ.pointInflate s k).perm i₁ ∧
+        (τ.pointInflate s k).perm i₁ < (τ.pointInflate s k).perm i₃)) :
+    ¬ (∃ a ∈ ({i₁, i₂, i₃, i₄} : Finset (Fin (τ.pointInflate s k).size)), a.val = k.val) ∨
+    ¬ (∃ b ∈ ({i₁, i₂, i₃, i₄} : Finset (Fin (τ.pointInflate s k).size)), b.val = k.val + 1) := by
   by_contra! hboth
   rcases hboth with ⟨⟨a, ha, ha_eq⟩, ⟨b, hb, hb_eq⟩⟩
-  have hdiff : ∀ x y : Fin (τ.inflate s k).size, x.val = k.val → y.val = k.val + 1 →
-      ¬ ∃ z : Fin (τ.inflate s k).size,
-        ((τ.inflate s k).perm x < (τ.inflate s k).perm z ∧
-          (τ.inflate s k).perm z < (τ.inflate s k).perm y) ∨
-        ((τ.inflate s k).perm y < (τ.inflate s k).perm z ∧
-          (τ.inflate s k).perm z < (τ.inflate s k).perm x) := by
+  have hdiff : ∀ x y : Fin (τ.pointInflate s k).size, x.val = k.val → y.val = k.val + 1 →
+      ¬ ∃ z : Fin (τ.pointInflate s k).size,
+        ((τ.pointInflate s k).perm x < (τ.pointInflate s k).perm z ∧
+          (τ.pointInflate s k).perm z < (τ.pointInflate s k).perm y) ∨
+        ((τ.pointInflate s k).perm y < (τ.pointInflate s k).perm z ∧
+          (τ.pointInflate s k).perm z < (τ.pointInflate s k).perm x) := by
     rintro x y hx hy ⟨z, hz⟩
     have hzx : z.val ≠ k.val := fun he ↦ by
       have : z = x := Fin.ext (he.trans hx.symm); subst this
@@ -629,11 +637,11 @@ private lemma not_both_inflated_in_quad {τ : PatternPerm} {s : Bool} {k : Fin �
     have hzy : z.val ≠ k.val + 1 := fun he ↦ by
       have : z = y := Fin.ext (he.trans hy.symm); subst this
       rcases hz with ⟨_, h2⟩ | ⟨h1, _⟩ <;> exact lt_irrefl _ ‹_›
-    have hcx : collapsePos k (x.cast (size_inflate τ s k)) = k :=
+    have hcx : collapsePos k (x.cast (size_pointInflate τ s k)) = k :=
       Fin.ext (by simp only [collapsePos, Fin.val_cast, hx]; exact ite_eq_left le_rfl)
-    have hcy : collapsePos k (y.cast (size_inflate τ s k)) = k :=
+    have hcy : collapsePos k (y.cast (size_pointInflate τ s k)) = k :=
       Fin.ext (by simp only [collapsePos, Fin.val_cast, hy]; rw [ite_eq_right (by omega)]; omega)
-    have hcz : collapsePos k (z.cast (size_inflate τ s k)) ≠ k := fun h ↦ by
+    have hcz : collapsePos k (z.cast (size_pointInflate τ s k)) ≠ k := fun h ↦ by
       rcases (collapsePos_eq_iff k).mp (h.trans hcx.symm) with h' | ⟨h1, _⟩ | ⟨h1, _⟩
       · have := congrArg Fin.val h'; simp only [Fin.val_cast] at this; exact hzx (this.trans hx)
       · simp only [Fin.val_cast] at h1; exact hzx h1
@@ -655,27 +663,27 @@ private lemma not_both_inflated_in_quad {τ : PatternPerm} {s : Bool} {k : Fin �
       (fun ⟨_, h1, h2⟩ ↦ ⟨h1, h2⟩)⟩
 
 private lemma le_of_embedding_quad_not_both {σ τ : PatternPerm} {s : Bool} {k : Fin τ.size}
-    (hσ : σ.size = 4) (f : PatternEmbedding σ (τ.inflate s k))
+    (hσ : σ.size = 4) (f : PatternEmbedding σ (τ.pointInflate s k))
     (hno : ¬ (∃ a ∈ ({f ⟨0, by omega⟩, f ⟨1, by omega⟩, f ⟨2, by omega⟩, f ⟨3, by omega⟩} :
-        Finset (Fin (τ.inflate s k).size)), a.val = k.val) ∨
+        Finset (Fin (τ.pointInflate s k).size)), a.val = k.val) ∨
       ¬ (∃ b ∈ ({f ⟨0, by omega⟩, f ⟨1, by omega⟩, f ⟨2, by omega⟩, f ⟨3, by omega⟩} :
-        Finset (Fin (τ.inflate s k).size)), b.val = k.val + 1)) : σ ≤ τ := by
-  have h1_inf : 1 < (τ.inflate s k).size := by
-    rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos
-  have hdel : ∀ (j : Fin (τ.inflate s k).size), j ∉ f.img →
+        Finset (Fin (τ.pointInflate s k).size)), b.val = k.val + 1)) : σ ≤ τ := by
+  have h1_inf : 1 < (τ.pointInflate s k).size := by
+    rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos
+  have hdel : ∀ (j : Fin (τ.pointInflate s k).size), j ∉ f.img →
       (j.val = k.val ∨ j.val = k.val + 1) → σ ≤ τ := fun j hj hjk ↦ by
     have hne : (Finset.univ.erase j).Nonempty := Finset.card_pos.mp (by
-      rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_fin, size_inflate]; omega)
+      rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_fin, size_pointInflate]; omega)
     have hle := le_subperm_of_img_subset hne f (Finset.subset_erase.mpr ⟨Finset.subset_univ _, hj⟩)
-    rw [← deletePos_eq_subperm (τ.inflate s k) h1_inf j hne] at hle
+    rw [← deletePos_eq_subperm (τ.pointInflate s k) h1_inf j hne] at hle
     rcases hjk with hjk | hjk
-    · rwa [show j = (⟨k.val, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size) from
+    · rwa [show j = (⟨k.val, by rw [size_pointInflate]; omega⟩ : Fin (τ.pointInflate s k).size) from
         Fin.ext hjk, deletePos_inflate_left] at hle
-    · rwa [show j = (⟨k.val + 1, by rw [size_inflate]; omega⟩ : Fin (τ.inflate s k).size) from
-        Fin.ext hjk, deletePos_inflate_right] at hle
-  have himg_mem : ∀ j : Fin (τ.inflate s k).size, j ∈ f.img →
+    · rwa [show j = (⟨k.val + 1, by rw [size_pointInflate]; omega⟩ :
+          Fin (τ.pointInflate s k).size) from Fin.ext hjk, deletePos_inflate_right] at hle
+  have himg_mem : ∀ j : Fin (τ.pointInflate s k).size, j ∈ f.img →
       j ∈ ({f ⟨0, by omega⟩, f ⟨1, by omega⟩, f ⟨2, by omega⟩, f ⟨3, by omega⟩} :
-        Finset (Fin (τ.inflate s k).size)) := fun j hj ↦ by
+        Finset (Fin (τ.pointInflate s k).size)) := fun j hj ↦ by
     rcases PatternEmbedding.mem_img.mp hj with ⟨t, ht⟩
     have ht_cases : t.val = 0 ∨ t.val = 1 ∨ t.val = 2 ∨ t.val = 3 := by have := t.isLt; omega
     simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -685,14 +693,14 @@ private lemma le_of_embedding_quad_not_both {σ τ : PatternPerm} {s : Bool} {k 
     · exact Or.inr (Or.inr (Or.inl (ht.symm.trans (congrArg f (Fin.ext h)))))
     · exact Or.inr (Or.inr (Or.inr (ht.symm.trans (congrArg f (Fin.ext h)))))
   rcases hno with hno | hno
-  · exact hdel ⟨k.val, by rw [size_inflate]; omega⟩ (fun hm ↦ hno ⟨_, himg_mem _ hm, rfl⟩)
+  · exact hdel ⟨k.val, by rw [size_pointInflate]; omega⟩ (fun hm ↦ hno ⟨_, himg_mem _ hm, rfl⟩)
       (Or.inl rfl)
-  · exact hdel ⟨k.val + 1, by rw [size_inflate]; omega⟩ (fun hm ↦ hno ⟨_, himg_mem _ hm, rfl⟩)
+  · exact hdel ⟨k.val + 1, by rw [size_pointInflate]; omega⟩ (fun hm ↦ hno ⟨_, himg_mem _ hm, rfl⟩)
       (Or.inr rfl)
 
 /-- Point inflation preserves separability (`2413`- and `3142`-avoidance). -/
 theorem isSeparablePerm_inflate {τ : PatternPerm} (hτ : τ.IsSeparablePerm) (s : Bool)
-    (k : Fin τ.size) : (τ.inflate s k).IsSeparablePerm := by
+    (k : Fin τ.size) : (τ.pointInflate s k).IsSeparablePerm := by
   rw [isSeparablePerm_iff, avoids_iff, avoids_iff] at hτ ⊢
   refine ⟨fun h2413 ↦ hτ.1 ?_, fun h3142 ↦ hτ.2 ?_⟩
   · obtain ⟨f⟩ := h2413
@@ -719,11 +727,11 @@ theorem isSeparablePerm_inflate {τ : PatternPerm} (hτ : τ.IsSeparablePerm) (s
           (f.perm_apply_lt_iff ⟨0, by simp⟩ ⟨2, by simp⟩).mpr (Fin.lt_def.mpr (by omega))⟩))
 
 /-- **Exact characterization of point inflation**: a permutation `σ` of size `τ.size + 1` equals
-`τ.inflate s k` if and only if deleting positions `k` and `k + 1` both yield `τ` and the values at
-`k, k + 1` are ordered according to `s`. -/
+`τ.pointInflate s k` if and only if deleting positions `k` and `k + 1` both yield `τ` and the
+values at `k, k + 1` are ordered according to `s`. -/
 theorem eq_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size) {σ : PatternPerm}
     (hsz : σ.size = τ.size + 1) :
-    σ = τ.inflate s k ↔
+    σ = τ.pointInflate s k ↔
       σ.deletePos (by have := τ.size_pos; omega) ⟨k.val, by omega⟩ = τ ∧
       σ.deletePos (by have := τ.size_pos; omega) ⟨k.val + 1, by omega⟩ = τ ∧
       (if s then
@@ -768,7 +776,7 @@ theorem eq_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size) {σ : Pat
           by have := b.isLt; split_ifs <;> omega⟩ := Fin.ext rfl
       rw [ha_eq, hb_eq] at hlt_del; rw [← hlt_del, Fin.lt_def, Fin.lt_def, hpa, hpb]
     have hlt0 := hlt_of_del hd0; have hlt1 := hlt_of_del hd1
-    have hsz_inf : σ.size = (τ.inflate s k).size := by rw [size_inflate, hsz]
+    have hsz_inf : σ.size = (τ.pointInflate s k).size := by rw [size_pointInflate, hsz]
     refine eq_of_isOrderIsomorphic_cast hsz_inf fun i j ↦ ?_
     rw [lt_perm_inflate_iff]
     split_ifs with heq
@@ -802,8 +810,8 @@ theorem eq_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size) {σ : Pat
           · exact Bool.false_ne_true (h'.symm.trans hs)
         · have hsf : s = false := Bool.eq_false_iff.mpr hs
           rw [ite_eq_right hs] at hord; exact iff_of_true hord (Or.inr ⟨hsf, hi, hj⟩)
-    · set ci := collapsePos k ((i.cast hsz_inf).cast (size_inflate τ s k))
-      set cj := collapsePos k ((j.cast hsz_inf).cast (size_inflate τ s k))
+    · set ci := collapsePos k ((i.cast hsz_inf).cast (size_pointInflate τ s k))
+      set cj := collapsePos k ((j.cast hsz_inf).cast (size_pointInflate τ s k))
       by_cases hik : i.val = k.val ∨ j.val = k.val
       · have hi_ne1 : i.val ≠ k.val + 1 := by
           rintro hi1; rcases hik with h | h
@@ -834,41 +842,42 @@ theorem eq_inflate_iff (τ : PatternPerm) (s : Bool) (k : Fin τ.size) {σ : Pat
         rwa [hci, hcj] at h0
 
 /-- **Delete-inflate commutation relation**: deleting a position `j ∉ {k, k + 1}` from
-`τ.inflate s k` equals inflating the corresponding position of `τ.deletePos _ X`. -/
+`τ.pointInflate s k` equals inflating the corresponding position of `τ.deletePos _ X`. -/
 theorem deletePos_inflate_of_ne (τ : PatternPerm) (s : Bool) (k : Fin τ.size)
-    {j : Fin (τ.inflate s k).size} (hj : j.val < k.val ∨ k.val + 1 < j.val) :
-    (τ.inflate s k).deletePos (by rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos) j =
-      (τ.deletePos (by have := Nat.lt_of_lt_of_eq j.isLt (size_inflate τ s k);
+    {j : Fin (τ.pointInflate s k).size} (hj : j.val < k.val ∨ k.val + 1 < j.val) :
+    (τ.pointInflate s k).deletePos
+      (by rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos) j =
+      (τ.deletePos (by have := Nat.lt_of_lt_of_eq j.isLt (size_pointInflate τ s k);
                          have := k.isLt; omega)
           ⟨if j.val > k.val then j.val - 1 else j.val,
-            by have := Nat.lt_of_lt_of_eq j.isLt (size_inflate τ s k)
-               split_ifs <;> omega⟩).inflate s
+            by have := Nat.lt_of_lt_of_eq j.isLt (size_pointInflate τ s k)
+               split_ifs <;> omega⟩).pointInflate s
         ⟨if k.val > j.val then k.val - 1 else k.val,
           by rw [size_deletePos]
-             have := hj; have := Nat.lt_of_lt_of_eq j.isLt (size_inflate τ s k)
+             have := hj; have := Nat.lt_of_lt_of_eq j.isLt (size_pointInflate τ s k)
              have := k.isLt; split_ifs <;> omega⟩ := by
-  have hj_lt : j.val < τ.size + 1 := Nat.lt_of_lt_of_eq j.isLt (size_inflate τ s k)
+  have hj_lt : j.val < τ.size + 1 := Nat.lt_of_lt_of_eq j.isLt (size_pointInflate τ s k)
   let X : Fin τ.size := ⟨if j.val > k.val then j.val - 1 else j.val, by split_ifs <;> omega⟩
   have h1τ : 1 < τ.size := by omega
-  have h1_inf : 1 < (τ.inflate s k).size := by
-    rw [size_inflate]; exact Nat.lt_add_of_pos_left τ.size_pos
+  have h1_inf : 1 < (τ.pointInflate s k).size := by
+    rw [size_pointInflate]; exact Nat.lt_add_of_pos_left τ.size_pos
   let Y : Fin (τ.deletePos h1τ X).size :=
     ⟨if k.val > j.val then k.val - 1 else k.val,
       by rw [size_deletePos]; have := k.isLt; split_ifs <;> omega⟩
-  have hszL : ((τ.inflate s k).deletePos h1_inf j).size = τ.size := by
-    rw [size_deletePos, size_inflate]; omega
-  have hszR : ((τ.deletePos h1τ X).inflate s Y).size = τ.size := by
-    rw [size_inflate, size_deletePos]; omega
+  have hszL : ((τ.pointInflate s k).deletePos h1_inf j).size = τ.size := by
+    rw [size_deletePos, size_pointInflate]; omega
+  have hszR : ((τ.deletePos h1τ X).pointInflate s Y).size = τ.size := by
+    rw [size_pointInflate, size_deletePos]; omega
   refine eq_of_isOrderIsomorphic_cast (hszL.trans hszR.symm) fun a b ↦ ?_
   rw [perm_deletePos_lt_iff, lt_perm_inflate_iff, lt_perm_inflate_iff]
-  have hsz_inf : (τ.inflate s k).size = τ.size + 1 := size_inflate τ s k
-  let mkC (x : Fin ((τ.inflate s k).deletePos h1_inf j).size) : Fin τ.size := collapsePos k
+  have hsz_inf : (τ.pointInflate s k).size = τ.size + 1 := size_pointInflate τ s k
+  let mkC (x : Fin ((τ.pointInflate s k).deletePos h1_inf j).size) : Fin τ.size := collapsePos k
     ((⟨if x.val < j.val then x.val else x.val + 1,
       by have := Nat.lt_of_lt_of_eq x.isLt (size_deletePos _ _ _)
          exact Nat.lt_of_lt_of_eq (by split_ifs <;> omega) hsz_inf.symm⟩ :
-        Fin (τ.inflate s k).size).cast hsz_inf)
-  let mkY (x : Fin ((τ.inflate s k).deletePos h1_inf j).size) : Fin (τ.deletePos h1τ X).size :=
-    collapsePos Y ((x.cast (hszL.trans hszR.symm)).cast (size_inflate (τ.deletePos h1τ X) s Y))
+        Fin (τ.pointInflate s k).size).cast hsz_inf)
+  let mkY (x : Fin ((τ.pointInflate s k).deletePos h1_inf j).size) : Fin (τ.deletePos h1τ X).size :=
+    collapsePos Y ((x.cast (hszL.trans hszR.symm)).cast (size_pointInflate (τ.deletePos h1τ X) s Y))
   have hcomm : ∀ x, (mkC x).val =
       if (mkY x).val < X.val then (mkY x).val else (mkY x).val + 1 := fun x ↦ by
     have := Nat.lt_of_lt_of_eq x.isLt (size_deletePos _ _ _)
@@ -929,28 +938,29 @@ private lemma lt_perm_directSum_iff (σ τ : PatternPerm) (x y : Fin (σ.directS
 
 /-- Inflating a position in the left direct summand commutes with `directSum`. -/
 theorem inflate_directSum_left (σ τ : PatternPerm) (s : Bool) {k : ℕ} (hk : k < σ.size) :
-    (σ.inflate s ⟨k, hk⟩).directSum τ =
-      (σ.directSum τ).inflate s ⟨k, by rw [size_directSum]; omega⟩ := by
+    (σ.pointInflate s ⟨k, hk⟩).directSum τ =
+      (σ.directSum τ).pointInflate s ⟨k, by rw [size_directSum]; omega⟩ := by
   have hk' : k < (σ.directSum τ).size := by rw [size_directSum]; omega
   let k' : Fin (σ.directSum τ).size := ⟨k, hk'⟩
-  have hsz : ((σ.inflate s ⟨k, hk⟩).directSum τ).size = ((σ.directSum τ).inflate s k').size := by
-    rw [size_directSum, size_inflate, size_inflate, size_directSum]; omega
+  have hsz : ((σ.pointInflate s ⟨k, hk⟩).directSum τ).size =
+      ((σ.directSum τ).pointInflate s k').size := by
+    rw [size_directSum, size_pointInflate, size_pointInflate, size_directSum]; omega
   refine eq_of_isOrderIsomorphic_cast hsz fun a b ↦ ?_
   have hal := Nat.lt_of_lt_of_eq a.isLt (size_directSum _ _)
   have hbl := Nat.lt_of_lt_of_eq b.isLt (size_directSum _ _)
-  have hsz_inf : (σ.inflate s ⟨k, hk⟩).size = σ.size + 1 := size_inflate _ _ _
-  set ca := collapsePos k' ((a.cast hsz).cast (size_inflate _ _ _))
-  set cb := collapsePos k' ((b.cast hsz).cast (size_inflate _ _ _))
-  have hca_lt : ca.val < σ.size ↔ a.val < (σ.inflate s ⟨k, hk⟩).size := by
+  have hsz_inf : (σ.pointInflate s ⟨k, hk⟩).size = σ.size + 1 := size_pointInflate _ _ _
+  set ca := collapsePos k' ((a.cast hsz).cast (size_pointInflate _ _ _))
+  set cb := collapsePos k' ((b.cast hsz).cast (size_pointInflate _ _ _))
+  have hca_lt : ca.val < σ.size ↔ a.val < (σ.pointInflate s ⟨k, hk⟩).size := by
     rw [hsz_inf]; simp only [ca, collapsePos, Fin.val_cast, k']; split_ifs <;> omega
-  have hcb_lt : cb.val < σ.size ↔ b.val < (σ.inflate s ⟨k, hk⟩).size := by
+  have hcb_lt : cb.val < σ.size ↔ b.val < (σ.pointInflate s ⟨k, hk⟩).size := by
     rw [hsz_inf]; simp only [cb, collapsePos, Fin.val_cast, k']; split_ifs <;> omega
   rw [lt_perm_directSum_iff, lt_perm_inflate_iff]
-  by_cases ha : a.val < (σ.inflate s ⟨k, hk⟩).size <;>
-    by_cases hb : b.val < (σ.inflate s ⟨k, hk⟩).size
+  by_cases ha : a.val < (σ.pointInflate s ⟨k, hk⟩).size <;>
+    by_cases hb : b.val < (σ.pointInflate s ⟨k, hk⟩).size
   · rw [dite_eq_left ha, dite_eq_left hb, lt_perm_inflate_iff]
-    let a' : Fin (σ.inflate s ⟨k, hk⟩).size := ⟨a.val, ha⟩
-    let b' : Fin (σ.inflate s ⟨k, hk⟩).size := ⟨b.val, hb⟩
+    let a' : Fin (σ.pointInflate s ⟨k, hk⟩).size := ⟨a.val, ha⟩
+    let b' : Fin (σ.pointInflate s ⟨k, hk⟩).size := ⟨b.val, hb⟩
     have hc1 : (collapsePos ⟨k, hk⟩ (a'.cast hsz_inf)).val = ca.val := by
       simp only [ca, collapsePos, Fin.val_cast, a', k']
     have hc2 : (collapsePos ⟨k, hk⟩ (b'.cast hsz_inf)).val = cb.val := by
@@ -993,28 +1003,29 @@ theorem inflate_directSum_left (σ τ : PatternPerm) (s : Bool) {k : ℕ} (hk : 
     · rw [ite_eq_right heq, lt_perm_directSum_iff, dite_eq_right hca_ge, dite_eq_right hcb_ge]
       have hca_lt' := Nat.lt_of_lt_of_eq ca.isLt (size_directSum σ τ)
       have hcb_lt' := Nat.lt_of_lt_of_eq cb.isLt (size_directSum σ τ)
-      have ha_eq : (⟨a.val - (σ.inflate s ⟨k, hk⟩).size,
+      have ha_eq : (⟨a.val - (σ.pointInflate s ⟨k, hk⟩).size,
           by have := hsz_inf; omega⟩ : Fin τ.size) = ⟨ca.val - σ.size, by omega⟩ :=
         Fin.ext (by dsimp only; rw [hca_eq, hsz_inf]; omega)
-      have hb_eq : (⟨b.val - (σ.inflate s ⟨k, hk⟩).size,
+      have hb_eq : (⟨b.val - (σ.pointInflate s ⟨k, hk⟩).size,
           by have := hsz_inf; omega⟩ : Fin τ.size) = ⟨cb.val - σ.size, by omega⟩ :=
         Fin.ext (by dsimp only; rw [hcb_eq, hsz_inf]; omega)
       rw [ha_eq, hb_eq]
 
 /-- Inflating a position in the right direct summand commutes with `directSum`. -/
 theorem inflate_directSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    σ.directSum (τ.inflate s k) =
-      (σ.directSum τ).inflate s ⟨σ.size + k.val, by rw [size_directSum]; omega⟩ := by
+    σ.directSum (τ.pointInflate s k) =
+      (σ.directSum τ).pointInflate s ⟨σ.size + k.val, by rw [size_directSum]; omega⟩ := by
   have hk' : σ.size + k.val < (σ.directSum τ).size := by rw [size_directSum]; omega
   let k' : Fin (σ.directSum τ).size := ⟨σ.size + k.val, hk'⟩
-  have hsz : (σ.directSum (τ.inflate s k)).size = ((σ.directSum τ).inflate s k').size := by
-    rw [size_directSum, size_inflate, size_inflate, size_directSum]; omega
+  have hsz : (σ.directSum (τ.pointInflate s k)).size =
+      ((σ.directSum τ).pointInflate s k').size := by
+    rw [size_directSum, size_pointInflate, size_pointInflate, size_directSum]; omega
   refine eq_of_isOrderIsomorphic_cast hsz fun a b ↦ ?_
   have hal := Nat.lt_of_lt_of_eq a.isLt (size_directSum _ _)
   have hbl := Nat.lt_of_lt_of_eq b.isLt (size_directSum _ _)
-  have hsz_inf : (τ.inflate s k).size = τ.size + 1 := size_inflate _ _ _
-  set ca := collapsePos k' ((a.cast hsz).cast (size_inflate _ _ _))
-  set cb := collapsePos k' ((b.cast hsz).cast (size_inflate _ _ _))
+  have hsz_inf : (τ.pointInflate s k).size = τ.size + 1 := size_pointInflate _ _ _
+  set ca := collapsePos k' ((a.cast hsz).cast (size_pointInflate _ _ _))
+  set cb := collapsePos k' ((b.cast hsz).cast (size_pointInflate _ _ _))
   have hca_lt : ca.val < σ.size ↔ a.val < σ.size := by
     simp only [ca, collapsePos, Fin.val_cast, k']; split_ifs <;> omega
   have hcb_lt : cb.val < σ.size ↔ b.val < σ.size := by
@@ -1045,8 +1056,8 @@ theorem inflate_directSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.siz
     rw [dite_eq_right ha, dite_eq_left hb, ite_eq_right hne, lt_perm_directSum_iff,
       dite_eq_right (hca_lt.not.mpr ha), dite_eq_left (hcb_lt.mpr hb)]
   · rw [dite_eq_right ha, dite_eq_right hb, lt_perm_inflate_iff]
-    let a' : Fin (τ.inflate s k).size := ⟨a.val - σ.size, by have := hsz_inf; omega⟩
-    let b' : Fin (τ.inflate s k).size := ⟨b.val - σ.size, by have := hsz_inf; omega⟩
+    let a' : Fin (τ.pointInflate s k).size := ⟨a.val - σ.size, by have := hsz_inf; omega⟩
+    let b' : Fin (τ.pointInflate s k).size := ⟨b.val - σ.size, by have := hsz_inf; omega⟩
     have hca_ge := hca_lt.not.mpr ha; have hcb_ge := hcb_lt.not.mpr hb
     have hca_lt' := Nat.lt_of_lt_of_eq ca.isLt (size_directSum σ τ)
     have hcb_lt' := Nat.lt_of_lt_of_eq cb.isLt (size_directSum σ τ)
@@ -1070,29 +1081,30 @@ theorem inflate_directSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.siz
           from Fin.ext hc2.symm]
 
 /-- Complementing an inflated permutation flips the inflation sign:
-`(τ.inflate s k).complement = τ.complement.inflate (!s) k`. -/
-@[simp, grind =] theorem complement_inflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    (τ.inflate s k).complement = τ.complement.inflate (!s) (k.cast (size_complement τ).symm) := by
+`(τ.pointInflate s k).complement = τ.complement.pointInflate (!s) k`. -/
+@[simp, grind =] theorem complement_pointInflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
+    (τ.pointInflate s k).complement =
+      τ.complement.pointInflate (!s) (k.cast (size_complement τ).symm) := by
   let k' := k.cast (size_complement τ).symm
-  have hsz : (τ.inflate s k).complement.size = (τ.complement.inflate (!s) k').size := rfl
+  have hsz : (τ.pointInflate s k).complement.size = (τ.complement.pointInflate (!s) k').size := rfl
   refine eq_of_isOrderIsomorphic_cast hsz fun a b ↦ ?_
-  let a' : Fin (τ.inflate s k).size := a.cast (size_complement _)
-  let b' : Fin (τ.inflate s k).size := b.cast (size_complement _)
-  change ((τ.inflate s k).perm a').rev < ((τ.inflate s k).perm b').rev ↔
-    (τ.complement.inflate (!s) k').perm (a.cast hsz) <
-    (τ.complement.inflate (!s) k').perm (b.cast hsz)
+  let a' : Fin (τ.pointInflate s k).size := a.cast (size_complement _)
+  let b' : Fin (τ.pointInflate s k).size := b.cast (size_complement _)
+  change ((τ.pointInflate s k).perm a').rev < ((τ.pointInflate s k).perm b').rev ↔
+    (τ.complement.pointInflate (!s) k').perm (a.cast hsz) <
+    (τ.complement.pointInflate (!s) k').perm (b.cast hsz)
   rw [Fin.rev_lt_rev, lt_perm_inflate_iff, lt_perm_inflate_iff]
-  have hc : ∀ x : Fin (τ.inflate s k).complement.size,
-      (collapsePos k' ((x.cast hsz).cast (size_inflate _ _ _))).val =
-        (collapsePos k ((x.cast (size_complement _)).cast (size_inflate _ _ _))).val :=
+  have hc : ∀ x : Fin (τ.pointInflate s k).complement.size,
+      (collapsePos k' ((x.cast hsz).cast (size_pointInflate _ _ _))).val =
+        (collapsePos k ((x.cast (size_complement _)).cast (size_pointInflate _ _ _))).val :=
     fun x ↦ by simp only [collapsePos, Fin.val_cast, k']
-  have hceq : collapsePos k (b'.cast (size_inflate τ s k)) =
-        collapsePos k (a'.cast (size_inflate τ s k)) ↔
-      collapsePos k' ((a.cast hsz).cast (size_inflate _ _ _)) =
-        collapsePos k' ((b.cast hsz).cast (size_inflate _ _ _)) := by
+  have hceq : collapsePos k (b'.cast (size_pointInflate τ s k)) =
+        collapsePos k (a'.cast (size_pointInflate τ s k)) ↔
+      collapsePos k' ((a.cast hsz).cast (size_pointInflate _ _ _)) =
+        collapsePos k' ((b.cast hsz).cast (size_pointInflate _ _ _)) := by
     rw [Fin.ext_iff, Fin.ext_iff, hc a, hc b, eq_comm]
-  by_cases heq : collapsePos k' ((a.cast hsz).cast (size_inflate _ _ _)) =
-      collapsePos k' ((b.cast hsz).cast (size_inflate _ _ _))
+  by_cases heq : collapsePos k' ((a.cast hsz).cast (size_pointInflate _ _ _)) =
+      collapsePos k' ((b.cast hsz).cast (size_pointInflate _ _ _))
   · rw [ite_eq_left (hceq.mpr heq), ite_eq_left heq]
     rcases (collapsePos_eq_iff k').mp heq with h | ⟨ha, hb⟩ | ⟨ha, hb⟩
     · have hab : a = b := Fin.ext (by simpa only [Fin.val_cast] using congrArg Fin.val h)
@@ -1110,10 +1122,10 @@ theorem inflate_directSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.siz
         false_and, true_and, false_or, or_false] <;>
         exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by omega, by omega⟩, fun ⟨h1, h2⟩ ↦ ⟨by omega, by omega⟩⟩
   · rw [ite_eq_right (hceq.not.mpr heq), ite_eq_right heq]
-    have ha_eq : (collapsePos k' ((a.cast hsz).cast (size_inflate _ _ _))).cast
-        (size_complement τ) = collapsePos k (a'.cast (size_inflate τ s k)) := Fin.ext (hc a)
-    have hb_eq : (collapsePos k' ((b.cast hsz).cast (size_inflate _ _ _))).cast
-        (size_complement τ) = collapsePos k (b'.cast (size_inflate τ s k)) := Fin.ext (hc b)
+    have ha_eq : (collapsePos k' ((a.cast hsz).cast (size_pointInflate _ _ _))).cast
+        (size_complement τ) = collapsePos k (a'.cast (size_pointInflate τ s k)) := Fin.ext (hc a)
+    have hb_eq : (collapsePos k' ((b.cast hsz).cast (size_pointInflate _ _ _))).cast
+        (size_complement τ) = collapsePos k (b'.cast (size_pointInflate τ s k)) := Fin.ext (hc b)
     change τ.perm (collapsePos k (b'.cast _)) < τ.perm (collapsePos k (a'.cast _)) ↔
       (τ.perm ((collapsePos k' ((a.cast hsz).cast _)).cast (size_complement τ))).rev <
       (τ.perm ((collapsePos k' ((b.cast hsz).cast _)).cast (size_complement τ))).rev
@@ -1121,31 +1133,31 @@ theorem inflate_directSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.siz
 
 /-- Inflating a position in the left skew summand commutes with `skewSum`. -/
 theorem inflate_skewSum_left (σ τ : PatternPerm) (s : Bool) {k : ℕ} (hk : k < σ.size) :
-    (σ.inflate s ⟨k, hk⟩).skewSum τ =
-      (σ.skewSum τ).inflate s ⟨k, by rw [size_skewSum]; omega⟩ := by
+    (σ.pointInflate s ⟨k, hk⟩).skewSum τ =
+      (σ.skewSum τ).pointInflate s ⟨k, by rw [size_skewSum]; omega⟩ := by
   have hk' : k < (σ.complement.directSum τ.complement).size := by
     rw [size_directSum, size_complement]; omega
-  have h1 : (σ.inflate s ⟨k, hk⟩).skewSum τ =
-      ((σ.complement.directSum τ.complement).inflate (!s) ⟨k, hk'⟩).complement := by
-    rw [skewSum_eq_complement_directSum, complement_inflate]
+  have h1 : (σ.pointInflate s ⟨k, hk⟩).skewSum τ =
+      ((σ.complement.directSum τ.complement).pointInflate (!s) ⟨k, hk'⟩).complement := by
+    rw [skewSum_eq_complement_directSum, complement_pointInflate]
     exact congrArg complement (inflate_directSum_left σ.complement τ.complement (!s)
       (by rw [size_complement]; exact hk))
-  rw [h1, complement_inflate, Bool.not_not]
+  rw [h1, complement_pointInflate, Bool.not_not]
   exact inflate_congr (skewSum_eq_complement_directSum σ τ).symm s rfl
 
 /-- Inflating a position in the right skew summand commutes with `skewSum`. -/
 theorem inflate_skewSum_right (σ τ : PatternPerm) (s : Bool) (k : Fin τ.size) :
-    σ.skewSum (τ.inflate s k) =
-      (σ.skewSum τ).inflate s ⟨σ.size + k.val, by rw [size_skewSum]; omega⟩ := by
+    σ.skewSum (τ.pointInflate s k) =
+      (σ.skewSum τ).pointInflate s ⟨σ.size + k.val, by rw [size_skewSum]; omega⟩ := by
   have hk' : σ.complement.size + k.val < (σ.complement.directSum τ.complement).size := by
     simp only [size_directSum, size_complement]; omega
-  have h1 : σ.skewSum (τ.inflate s k) =
-      ((σ.complement.directSum τ.complement).inflate (!s)
+  have h1 : σ.skewSum (τ.pointInflate s k) =
+      ((σ.complement.directSum τ.complement).pointInflate (!s)
         ⟨σ.complement.size + k.val, hk'⟩).complement := by
-    rw [skewSum_eq_complement_directSum, complement_inflate]
+    rw [skewSum_eq_complement_directSum, complement_pointInflate]
     exact congrArg complement (inflate_directSum_right σ.complement τ.complement (!s)
       (k.cast (size_complement τ).symm))
-  rw [h1, complement_inflate, Bool.not_not]
+  rw [h1, complement_pointInflate, Bool.not_not]
   exact inflate_congr (skewSum_eq_complement_directSum σ τ).symm s (by simp)
 
 end DeleteAndInflate

@@ -1362,7 +1362,7 @@ private lemma dominationNumber_bot_eq_card :
   refine le_antisymm (⊥ : SimpleGraph V).dominationNumber_le_card ?_
   obtain ⟨S, hS, hcard⟩ := (⊥ : SimpleGraph V).exists_isDominatingSet_card_eq_dominationNumber
   have huniv : S = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu; obtain ⟨v, _, hadj⟩ := (isDominatingSet_iff _ _).mp hS u hu
+    by_contra hu; obtain ⟨v, _, hadj⟩ := (isDominatingSet_iff.mp hS u).resolve_left hu
     exact (bot_adj u v).mp hadj
   rw [← hcard, huniv, Finset.card_univ]
 

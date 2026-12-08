@@ -968,8 +968,8 @@ private lemma fin2_ext_ofLp {u v : EuclideanSpace ℝ (Fin 2)}
   ext i
   fin_cases i <;> assumption
 
-/-- Nontrivial `EuclideanSpace ℝ (Fin 2)` witness for `Optimization.quadObj` with `μ = 1` and
-`L = 9` (`A = diag(1, 9)`, `b = (1, 9)`):
+/-- Nontrivial `EuclideanSpace ℝ (Fin 2)` witness for `PaperLib.Optimization.FirstOrder.quadObj`
+with `μ = 1` and `L = 9` (`A = diag(1, 9)`, `b = (1, 9)`):
 1. Strict interior spectral bracket `1 / 9 < bbStepShort < bbStepLong < 1` (`5 / 41 < 1 / 5`) on
    an oblique displacement.
 2. Exact attainment of both endpoints `1 / 9 = 1 / L` and `1 = 1 / μ` along the two eigenmodes.
@@ -1080,7 +1080,7 @@ theorem bb_anisotropic_quadratic_witness :
   have hshort_x3 : bbShortSeq g 1 x₀ 3 = qStar := by
     rw [bbShortSeq_succ g 1 x₀ 2, hshort_x2, hshort_step2]
     refine fin2_ext_ofLp (by simp [g, qStar]) (by simp [g, qStar]; norm_num)
-  refine ⟨quadObj A b, strongConvexOn_quadObj h1A b,
+  refine ⟨PaperLib.Optimization.FirstOrder.quadObj A b, strongConvexOn_quadObj h1A b,
     hg_eq ▸ hasLipschitzGrad_quadObj (by norm_num) hA_pd.posSemidef hA9 b,
     (isMinOn_quadObj_iff_eq hA_pd b qStar).mpr hAinvb.symm,
     hshort_obl, hlong_obl, ?_, ?_, ?_, hshort_e0, hlong_e0, hshort_e1, hlong_e1,

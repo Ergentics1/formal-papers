@@ -1071,22 +1071,22 @@ theorem deficiencyMinus_radialBesselPreOp_sq {ν : ℝ} (hν : |ν| < 1) :
 /-- Positive deficiency index `n_+(h_0(ν^2)) = 1` for `|ν| < 1`. -/
 theorem deficiencyIndexPlus_radialBesselPreOp_sq {ν : ℝ} (hν : |ν| < 1) :
     (radialBesselPreOp (ν ^ 2)).deficiencyIndexPlus = 1 := by
-  rw [LinearPMap.deficiencyIndexPlus_def, deficiencyPlus_radialBesselPreOp_sq hν]
-  have : FiniteDimensional ℂ (Submodule.span ℂ
-      {radialBesselMode ν hν re_exp_neg_I_mul_pi_div_four_pos.1}) :=
-    FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
-  rw [← Module.finrank_eq_rank,
+  have hsp := deficiencyPlus_radialBesselPreOp_sq hν
+  have _ : FiniteDimensional ℂ (radialBesselPreOp (ν ^ 2)).deficiencyPlus := by
+    rw [hsp]
+    exact FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
+  rw [LinearPMap.deficiencyIndexPlus_eq_finrank, hsp,
     finrank_span_singleton (radialBesselMode_ne_zero ν hν re_exp_neg_I_mul_pi_div_four_pos.1),
     Nat.cast_one]
 
 /-- Negative deficiency index `n_-(h_0(ν^2)) = 1` for `|ν| < 1`. -/
 theorem deficiencyIndexMinus_radialBesselPreOp_sq {ν : ℝ} (hν : |ν| < 1) :
     (radialBesselPreOp (ν ^ 2)).deficiencyIndexMinus = 1 := by
-  rw [LinearPMap.deficiencyIndexMinus_def, deficiencyMinus_radialBesselPreOp_sq hν]
-  have : FiniteDimensional ℂ (Submodule.span ℂ
-      {radialBesselMode ν hν re_exp_I_mul_pi_div_four_pos.1}) :=
-    FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
-  rw [← Module.finrank_eq_rank,
+  have hsp := deficiencyMinus_radialBesselPreOp_sq hν
+  have _ : FiniteDimensional ℂ (radialBesselPreOp (ν ^ 2)).deficiencyMinus := by
+    rw [hsp]
+    exact FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
+  rw [LinearPMap.deficiencyIndexMinus_eq_finrank, hsp,
     finrank_span_singleton (radialBesselMode_ne_zero ν hν re_exp_I_mul_pi_div_four_pos.1),
     Nat.cast_one]
 
@@ -1184,22 +1184,22 @@ theorem deficiencyMinus_radialBesselPreOp_neg_sq {τ : ℝ} (hτ : τ ≠ 0) :
 /-- Positive deficiency index `n_+(h_0(-τ²)) = 1` for `τ ≠ 0`. -/
 theorem deficiencyIndexPlus_radialBesselPreOp_neg_sq {τ : ℝ} (hτ : τ ≠ 0) :
     (radialBesselPreOp (-(τ ^ 2))).deficiencyIndexPlus = 1 := by
-  rw [LinearPMap.deficiencyIndexPlus_def, deficiencyPlus_radialBesselPreOp_neg_sq hτ]
-  have : FiniteDimensional ℂ (Submodule.span ℂ
-      {radialBesselImagMode τ re_exp_neg_I_mul_pi_div_four_pos.1}) :=
-    FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
-  rw [← Module.finrank_eq_rank,
+  have hsp := deficiencyPlus_radialBesselPreOp_neg_sq hτ
+  have _ : FiniteDimensional ℂ (radialBesselPreOp (-(τ ^ 2))).deficiencyPlus := by
+    rw [hsp]
+    exact FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
+  rw [LinearPMap.deficiencyIndexPlus_eq_finrank, hsp,
     finrank_span_singleton (radialBesselImagMode_ne_zero τ re_exp_neg_I_mul_pi_div_four_pos.1),
     Nat.cast_one]
 
 /-- Negative deficiency index `n_-(h_0(-τ²)) = 1` for `τ ≠ 0`. -/
 theorem deficiencyIndexMinus_radialBesselPreOp_neg_sq {τ : ℝ} (hτ : τ ≠ 0) :
     (radialBesselPreOp (-(τ ^ 2))).deficiencyIndexMinus = 1 := by
-  rw [LinearPMap.deficiencyIndexMinus_def, deficiencyMinus_radialBesselPreOp_neg_sq hτ]
-  have : FiniteDimensional ℂ (Submodule.span ℂ
-      {radialBesselImagMode τ re_exp_I_mul_pi_div_four_pos.1}) :=
-    FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
-  rw [← Module.finrank_eq_rank,
+  have hsp := deficiencyMinus_radialBesselPreOp_neg_sq hτ
+  have _ : FiniteDimensional ℂ (radialBesselPreOp (-(τ ^ 2))).deficiencyMinus := by
+    rw [hsp]
+    exact FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
+  rw [LinearPMap.deficiencyIndexMinus_eq_finrank, hsp,
     finrank_span_singleton (radialBesselImagMode_ne_zero τ re_exp_I_mul_pi_div_four_pos.1),
     Nat.cast_one]
 
@@ -1221,14 +1221,14 @@ theorem isEssentiallySelfAdjoint_radialBesselPreOp_iff (σ : ℝ) :
         rw [abs_of_nonneg (Real.sqrt_nonneg σ)]
         simpa [Real.sqrt_one] using Real.sqrt_lt_sqrt h0 hlt
       have hpos := deficiencyIndexPlus_radialBesselPreOp_sq hν1
-      rw [hν2, LinearPMap.deficiencyIndexPlus_def, hplus] at hpos
-      simp at hpos
+      rw [hν2, (LinearPMap.deficiencyIndexPlus_eq_zero_iff _).mpr hplus] at hpos
+      exact zero_ne_one hpos
     · set τ : ℝ := √(-σ)
       have hτ0 : τ ≠ 0 := (Real.sqrt_pos.mpr (neg_pos.mpr h0)).ne'
       have hτ2 : -(τ ^ 2) = σ := by rw [Real.sq_sqrt (neg_pos.mpr h0).le, neg_neg]
       have hpos := deficiencyIndexPlus_radialBesselPreOp_neg_sq hτ0
-      rw [hτ2, LinearPMap.deficiencyIndexPlus_def, hplus] at hpos
-      simp at hpos
+      rw [hτ2, (LinearPMap.deficiencyIndexPlus_eq_zero_iff _).mpr hplus] at hpos
+      exact zero_ne_one hpos
   · intro h1
     set ν : ℝ := √σ
     have hν2 : ν ^ 2 = σ := Real.sq_sqrt (zero_le_one.trans h1)

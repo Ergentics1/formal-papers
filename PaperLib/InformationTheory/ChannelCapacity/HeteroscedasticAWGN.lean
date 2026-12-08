@@ -64,6 +64,7 @@ $\mathbb{R}^\iota$:
 public section
 
 open MeasureTheory ProbabilityTheory Real Set
+open PaperLib.InformationTheory (channelMutualInfo channelMutualInfo_def)
 open scoped ENNReal NNReal MeasureTheory
 
 namespace InformationTheory

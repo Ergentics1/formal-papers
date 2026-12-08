@@ -31,15 +31,13 @@ counterexamples separating orthoposet morphisms from monotone maps and isomorphi
   `PaperLib.ModularM.instComplOrthomodularLatticeSum`, `PaperLib.ModularM.instBooleanAlgebraSum`,
   `PaperLib.ModularM.inlTwoValuedState`: horizontal sums `MO_k` on `ModularM (κ ⊕ κ)` and
   canonical two-valued state.
-- `PaperLib.OrthoposetHom.compOfMapOrthogonal`,
-  `PaperLib.Orthoposet.TwoValuedState.comapOfMapOrthogonal`,
-  `PaperLib.Orthoposet.TwoValuedState.toOrthoposetHomBool`,
+- `PaperLib.Orthoposet.TwoValuedState.toOrthoposetHomBool`,
   `PaperLib.Orthoposet.TwoValuedState.ofOrthoposetHomBool`,
-  `PaperLib.Orthoposet.TwoValuedState.equivOrthoposetHomBool`: general morphism composition,
-  state pullback, and equivalence `TwoValuedState α ≃ OrthoposetHom α Bool`.
-- `PaperLib.OrthoposetHom.benzeneToMO2`, `PaperLib.OrthoposetHom.benzeneToMO2Hom`,
-  `PaperLib.OrthoposetHom.mo3ToPowersetFin3`, `PaperLib.OrthoposetHom.mo3ToPowersetFin3Hom`:
-  explicit bijective orthoposet morphism sharpness witnesses.
+  `PaperLib.Orthoposet.TwoValuedState.equivOrthoposetHomBool`: equivalence
+  `TwoValuedState α ≃ OrthoposetHom α Bool` on general orthoposets.
+- `PaperLib.OrthoposetHom.benzeneToMO2`, `PaperLib.OrthoposetHom.mo3ToPowersetFin3`,
+  `PaperLib.OrthoposetHom.mo3ToPowersetFin3Hom`: explicit sharpness witnesses for monotonicity
+  non-redundancy on `BenzeneO6` and bijective non-isomorphisms on `MO_3`.
 
 ## Main results
 
@@ -60,14 +58,18 @@ counterexamples separating orthoposet morphisms from monotone maps and isomorphi
   `PaperLib.OrthoposetHom.map_finset_pairwise_orthogonal_isLUB`,
   `PaperLib.Orthoposet.TwoValuedState.map_finsetOrthJoin`: dual meet preservation and finite
   orthogonal join additivity.
-- `PaperLib.OrthoposetHom.bijective_benzeneToMO2Hom`,
-  `PaperLib.OrthoposetHom.not_monotone_benzeneToMO2Hom`,
-  `PaperLib.OrthoposetHom.exists_orthogonal_not_map_orthogonal_benzeneToMO2Hom`,
+- `PaperLib.OrthoposetHom.bijective_benzeneToMO2`,
+  `PaperLib.OrthoposetHom.benzeneToMO2_map_orthogonal_isLUB`,
+  `PaperLib.OrthoposetHom.not_monotone_benzeneToMO2`,
+  `PaperLib.OrthoposetHom.exists_orthogonal_not_map_orthogonal_benzeneToMO2`,
+  `PaperLib.OrthoposetHom.not_exists_orthoposetHom_benzeneToMO2`,
+  `PaperLib.OrthoposetHom.isEmpty_orthoposetIso_benzeneO6_mo2`,
   `PaperLib.OrthoposetHom.bijective_mo3ToPowersetFin3Hom`,
   `PaperLib.OrthoposetHom.not_monotone_symm_mo3ToPowersetFin3Hom`,
   `PaperLib.OrthoposetHom.not_exists_orthoposetHom_symm_mo3ToPowersetFin3Hom`,
-  `PaperLib.OrthoposetHom.isEmpty_orthoposetIso_mo3_powersetFin3`: bijective morphisms
-  separating orthoposet morphisms from monotone maps and isomorphisms.
+  `PaperLib.OrthoposetHom.isEmpty_orthoposetIso_mo3_powersetFin3`: sharpness witnesses showing
+  monotonicity is non-redundant on non-orthomodular orthoposets and bijective morphisms need not be
+  isomorphisms.
 
 ## References
 
@@ -543,6 +545,11 @@ def inlTwoValuedState : Orthoposet.TwoValuedState (_root_.ModularM (κ ⊕ κ)) 
   toFun | bot => 0 | atom (Sum.inl _) => 1 | atom (Sum.inr _) => 0 | top => 1
   apply_eq_zero_or_one' x := by rcases x with _ | (i | i) | _ <;> simp
   map_top' := rfl
+  monotone' x y hxy := by
+    rcases le_def.mp hxy with rfl | rfl | rfl
+    · exact Nat.zero_le _
+    · rcases x with _ | (i | i) | _ <;> simp
+    · exact le_rfl
   map_orthogonal_isLUB' {x y z} hxy hz := by
     obtain rfl := hz.unique isLUB_pair
     rcases orthogonal_sum_cases hxy with rfl | rfl | ⟨i, rfl, rfl⟩ | ⟨i, rfl, rfl⟩
@@ -600,7 +607,7 @@ end BenzeneO6
 
 namespace OrthoposetHom
 section GeneralOrthoposet
-variable {α β γ : Type*} [Orthoposet α] [Orthoposet β] [Orthoposet γ]
+variable {α β : Type*} [Orthoposet α] [Orthoposet β]
 
 /-- Dual greatest-lower-bound preservation when `xᶜ` and `yᶜ` are orthogonal. -/
 theorem map_compl_orthogonal_isGLB (f : OrthoposetHom α β) {x y w : α}
@@ -611,20 +618,6 @@ theorem map_compl_orthogonal_isGLB (f : OrthoposetHom α β) {x y w : α}
   have hflub : IsLUB {(f x)ᶜ, (f y)ᶜ} (f w)ᶜ := by
     simpa only [f.map_compl] using f.map_orthogonal_isLUB hxy hlub
   simpa only [Orthoposet.compl_compl] using Orthoposet.isLUB_pair_compl_iff_isGLB.mp hflub
-
-/-- Composition of general orthoposet morphisms when `g` explicitly preserves orthogonality. -/
-def compOfMapOrthogonal (f : OrthoposetHom β γ) (g : OrthoposetHom α β)
-    (hg : ∀ {x y : α}, Orthogonal x y → Orthogonal (g x) (g y)) :
-    OrthoposetHom α γ where
-  toFun x := f (g x)
-  map_top' := by rw [g.map_top, f.map_top]
-  map_compl' x := by rw [g.map_compl, f.map_compl]
-  map_orthogonal_isLUB' hxy hz := f.map_orthogonal_isLUB (hg hxy) (g.map_orthogonal_isLUB hxy hz)
-
-/-- Pointwise evaluation of `OrthoposetHom.compOfMapOrthogonal`. -/
-@[simp, grind =] theorem compOfMapOrthogonal_apply (f : OrthoposetHom β γ) (g : OrthoposetHom α β)
-    (hg : ∀ {x y : α}, Orthogonal x y → Orthogonal (g x) (g y)) (x : α) :
-    f.compOfMapOrthogonal g hg x = f (g x) := by rfl
 
 end GeneralOrthoposet
 
@@ -661,27 +654,18 @@ end OrthomodularDomain
 end OrthoposetHom
 
 namespace Orthoposet.TwoValuedState
-section GeneralPullback
-variable {α β : Type*} [Orthoposet α] [Orthoposet β]
-
-/-- Pullback of a two-valued state along a general orthoposet morphism preserving orthogonality. -/
-def comapOfMapOrthogonal (g : OrthoposetHom α β)
-    (hg : ∀ {x y : α}, Orthogonal x y → Orthogonal (g x) (g y))
-    (s : TwoValuedState β) : TwoValuedState α where
-  toFun x := s (g x)
-  apply_eq_zero_or_one' x := s.apply_eq_zero_or_one (g x)
-  map_top' := by rw [g.map_top, s.map_top]
-  map_orthogonal_isLUB' hxy hz :=
-    s.map_orthogonal_isLUB (hg hxy) (g.map_orthogonal_isLUB hxy hz)
-
-/-- Pointwise evaluation of `TwoValuedState.comapOfMapOrthogonal`. -/
-@[simp, grind =] theorem comapOfMapOrthogonal_apply (g : OrthoposetHom α β)
-    (hg : ∀ {x y : α}, Orthogonal x y → Orthogonal (g x) (g y))
-    (s : TwoValuedState β) (x : α) : s.comapOfMapOrthogonal g hg x = s (g x) := by rfl
+section GeneralOrthoposet
+variable {α : Type*} [Orthoposet α]
 
 /-- Every two-valued state on an orthoposet induces a `Bool`-valued orthoposet morphism. -/
 def toOrthoposetHomBool (s : TwoValuedState α) : OrthoposetHom α Bool where
   toFun x := decide (s x = 1)
+  monotone' x y hxy := by
+    dsimp only
+    have hle : s x ≤ s y := s.mono hxy
+    rcases s.apply_eq_zero_or_one x with hx | hx <;>
+      rcases s.apply_eq_zero_or_one y with hy | hy <;>
+      simp_all
   map_top' := by rw [s.map_top]; rfl
   map_compl' x := by
     have hxc : s xᶜ = 1 - s x := s.apply_compl x
@@ -696,7 +680,45 @@ def toOrthoposetHomBool (s : TwoValuedState α) : OrthoposetHom α Bool where
         first | omega | (rw [hx, hy, hz']; rfl)
     rw [hsup]; exact isLUB_pair
 
-end GeneralPullback
+/-- Every `Bool`-valued orthoposet morphism on an orthoposet defines a two-valued state. -/
+def ofOrthoposetHomBool (f : OrthoposetHom α Bool) : TwoValuedState α where
+  toFun x := if f x then 1 else 0
+  apply_eq_zero_or_one' x := by cases f x <;> simp
+  map_top' := by rw [f.map_top]; rfl
+  monotone' x y hxy := by
+    dsimp only
+    cases hfx : f x <;> cases hfy : f y
+    · exact le_rfl
+    · exact Nat.zero_le 1
+    · exact absurd (hfx ▸ hfy ▸ f.mono hxy) (by decide)
+    · exact le_rfl
+  map_orthogonal_isLUB' {x y z} hxy hz := by
+    have horth : Orthogonal (f x) (f y) := f.map_orthogonal hxy
+    rw [Orthoposet.orthogonal_iff] at horth
+    rw [(f.map_orthogonal_isLUB hxy hz).unique isLUB_pair]
+    cases hfx : f x <;> cases hfy : f y <;>
+      first | rfl | (rw [hfx, hfy] at horth; exact absurd horth (by decide))
+
+/-- Canonical equivalence `TwoValuedState α ≃ OrthoposetHom α Bool` on any orthoposet. -/
+def equivOrthoposetHomBool : TwoValuedState α ≃ OrthoposetHom α Bool where
+  toFun := toOrthoposetHomBool
+  invFun := ofOrthoposetHomBool
+  left_inv s := by
+    ext x; change (if decide (s x = 1) = true then 1 else 0) = s x
+    rcases s.apply_eq_zero_or_one x with hx | hx <;> simp [hx]
+  right_inv f := by
+    ext x; change decide ((if f x = true then 1 else 0) = 1) = f x
+    rcases Bool.eq_false_or_eq_true (f x) with hfx | hfx <;> simp [hfx]
+
+/-- Pointwise evaluation of `TwoValuedState.equivOrthoposetHomBool`. -/
+@[simp, grind =] theorem equivOrthoposetHomBool_apply (s : TwoValuedState α) (x : α) :
+    equivOrthoposetHomBool s x = decide (s x = 1) := by rfl
+
+/-- Pointwise evaluation of `TwoValuedState.equivOrthoposetHomBool.symm`. -/
+@[simp, grind =] theorem equivOrthoposetHomBool_symm_apply (f : OrthoposetHom α Bool) (x : α) :
+    equivOrthoposetHomBool.symm f x = if f x then 1 else 0 := by rfl
+
+end GeneralOrthoposet
 
 section OrthomodularStates
 variable {α : Type*} [OrthomodularPoset α]
@@ -720,37 +742,6 @@ theorem map_finsetOrthJoin (s : TwoValuedState α) (t : Finset α)
     s (OrthomodularPoset.finsetOrthJoin t ht) = ∑ x ∈ t, s x :=
   s.map_finset_pairwise_orthogonal_isLUB ht (OrthomodularPoset.isLUB_finsetOrthJoin ht)
 
-/-- Every `Bool`-valued orthoposet morphism on an orthomodular poset defines a two-valued state. -/
-def ofOrthoposetHomBool (f : OrthoposetHom α Bool) : TwoValuedState α where
-  toFun x := if f x then 1 else 0
-  apply_eq_zero_or_one' x := by cases f x <;> simp
-  map_top' := by rw [f.map_top]; rfl
-  map_orthogonal_isLUB' {x y z} hxy hz := by
-    have horth : Orthogonal (f x) (f y) := f.map_orthogonal hxy
-    rw [Orthoposet.orthogonal_iff] at horth
-    rw [(f.map_orthogonal_isLUB hxy hz).unique isLUB_pair]
-    cases hfx : f x <;> cases hfy : f y <;>
-      first | rfl | (rw [hfx, hfy] at horth; exact absurd horth (by decide))
-
-/-- Canonical equivalence `TwoValuedState α ≃ OrthoposetHom α Bool` on an orthomodular poset. -/
-def equivOrthoposetHomBool : TwoValuedState α ≃ OrthoposetHom α Bool where
-  toFun := toOrthoposetHomBool
-  invFun := ofOrthoposetHomBool
-  left_inv s := by
-    ext x; change (if decide (s x = 1) = true then 1 else 0) = s x
-    rcases s.apply_eq_zero_or_one x with hx | hx <;> simp [hx]
-  right_inv f := by
-    ext x; change decide ((if f x = true then 1 else 0) = 1) = f x
-    rcases Bool.eq_false_or_eq_true (f x) with hfx | hfx <;> simp [hfx]
-
-/-- Pointwise evaluation of `TwoValuedState.equivOrthoposetHomBool`. -/
-@[simp, grind =] theorem equivOrthoposetHomBool_apply (s : TwoValuedState α) (x : α) :
-    equivOrthoposetHomBool s x = decide (s x = 1) := by rfl
-
-/-- Pointwise evaluation of `TwoValuedState.equivOrthoposetHomBool.symm`. -/
-@[simp, grind =] theorem equivOrthoposetHomBool_symm_apply (f : OrthoposetHom α Bool) (x : α) :
-    equivOrthoposetHomBool.symm f x = if f x then 1 else 0 := by rfl
-
 end OrthomodularStates
 end Orthoposet.TwoValuedState
 
@@ -762,90 +753,86 @@ def benzeneToMO2 : _root_.BenzeneO6 → _root_.ModularM (Fin 2 ⊕ Fin 2)
   | .bot => .bot | .a => .atom (.inl 0) | .aCompl => .atom (.inr 0)
   | .b => .atom (.inl 1) | .bCompl => .atom (.inr 1) | .top => .top
 
-/-- Explicit bijective orthoposet morphism `BenzeneO6 → ModularM (Fin 2 ⊕ Fin 2)` witnessing that
-morphisms out of non-orthomodular orthoposets need be neither monotone nor
-orthogonality-preserving. -/
-def benzeneToMO2Hom : OrthoposetHom _root_.BenzeneO6 (_root_.ModularM (Fin 2 ⊕ Fin 2)) where
-  toFun := benzeneToMO2
-  map_top' := rfl
-  map_compl' x := by cases x <;> rfl
-  map_orthogonal_isLUB' {x y z} hxy hz := by
-    obtain rfl := hz.unique isLUB_pair
-    rw [Orthoposet.orthogonal_iff] at hxy
-    have h01 : (Sum.inl (0 : Fin 2) : Fin 2 ⊕ Fin 2) ≠ Sum.inl 1 := by decide
-    have h10 : (Sum.inl (1 : Fin 2) : Fin 2 ⊕ Fin 2) ≠ Sum.inl 0 := by decide
-    suffices hsup : benzeneToMO2 (x ⊔ y) = benzeneToMO2 x ⊔ benzeneToMO2 y by
-      rw [hsup]; exact isLUB_pair
-    cases x <;> cases y
-    all_goals first
-      | (dsimp only [benzeneToMO2]; rw [_root_.ModularM.bot_sup]; rfl)
-      | (dsimp only [benzeneToMO2]; rw [_root_.ModularM.sup_bot]; rfl)
-      | exact (_root_.ModularM.atom_sup_atom_of_ne Sum.inl_ne_inr).symm
-      | exact (_root_.ModularM.atom_sup_atom_of_ne Sum.inr_ne_inl).symm
-      | exact (_root_.ModularM.atom_sup_atom_of_ne h01).symm
-      | exact (_root_.ModularM.atom_sup_atom_of_ne h10).symm
-      | nomatch hxy
+/-- `benzeneToMO2` preserves `⊤`. -/
+@[simp, grind =] lemma benzeneToMO2_top :
+    benzeneToMO2 (⊤ : _root_.BenzeneO6) = (⊤ : _root_.ModularM (Fin 2 ⊕ Fin 2)) := by rfl
 
-/-- Definitional equality identifying coercion of `benzeneToMO2Hom` with `benzeneToMO2`. -/
-lemma benzeneToMO2Hom_def :
-    (benzeneToMO2Hom : _root_.BenzeneO6 → _root_.ModularM (Fin 2 ⊕ Fin 2)) =
-      benzeneToMO2 := by rfl
+/-- `benzeneToMO2` commutes with orthocomplementation `ᶜ`. -/
+@[simp, grind =] lemma benzeneToMO2_compl (x : _root_.BenzeneO6) :
+    benzeneToMO2 xᶜ = (benzeneToMO2 x)ᶜ := by cases x <;> rfl
 
-/-- Evaluation of `benzeneToMO2Hom` at `BenzeneO6.a`. -/
-@[simp, grind =] lemma benzeneToMO2Hom_a :
-    benzeneToMO2Hom .a = _root_.ModularM.atom (.inl 0) := by rfl
+/-- `benzeneToMO2` preserves least upper bounds of all orthogonal pairs in `BenzeneO6`, showing
+that preserving `⊤`, `ᶜ`, and orthogonal joins does not imply monotonicity on non-orthomodular
+orthoposets. -/
+theorem benzeneToMO2_map_orthogonal_isLUB {x y z : _root_.BenzeneO6} (hxy : Orthogonal x y)
+    (hz : IsLUB {x, y} z) : IsLUB {benzeneToMO2 x, benzeneToMO2 y} (benzeneToMO2 z) := by
+  obtain rfl := hz.unique isLUB_pair
+  rw [Orthoposet.orthogonal_iff] at hxy
+  have h01 : (Sum.inl (0 : Fin 2) : Fin 2 ⊕ Fin 2) ≠ Sum.inl 1 := by decide
+  have h10 : (Sum.inl (1 : Fin 2) : Fin 2 ⊕ Fin 2) ≠ Sum.inl 0 := by decide
+  suffices hsup : benzeneToMO2 (x ⊔ y) = benzeneToMO2 x ⊔ benzeneToMO2 y by
+    rw [hsup]; exact isLUB_pair
+  cases x <;> cases y
+  all_goals first
+    | (dsimp only [benzeneToMO2]; rw [_root_.ModularM.bot_sup]; rfl)
+    | (dsimp only [benzeneToMO2]; rw [_root_.ModularM.sup_bot]; rfl)
+    | exact (_root_.ModularM.atom_sup_atom_of_ne Sum.inl_ne_inr).symm
+    | exact (_root_.ModularM.atom_sup_atom_of_ne Sum.inr_ne_inl).symm
+    | exact (_root_.ModularM.atom_sup_atom_of_ne h01).symm
+    | exact (_root_.ModularM.atom_sup_atom_of_ne h10).symm
+    | nomatch hxy
 
-/-- Evaluation of `benzeneToMO2Hom` at `BenzeneO6.aCompl`. -/
-@[simp, grind =] lemma benzeneToMO2Hom_aCompl :
-    benzeneToMO2Hom .aCompl = _root_.ModularM.atom (.inr 0) := by rfl
-
-/-- Evaluation of `benzeneToMO2Hom` at `BenzeneO6.b`. -/
-@[simp, grind =] lemma benzeneToMO2Hom_b :
-    benzeneToMO2Hom .b = _root_.ModularM.atom (.inl 1) := by rfl
-
-/-- Evaluation of `benzeneToMO2Hom` at `BenzeneO6.bCompl`. -/
-@[simp, grind =] lemma benzeneToMO2Hom_bCompl :
-    benzeneToMO2Hom .bCompl = _root_.ModularM.atom (.inr 1) := by rfl
-
-/-- The orthoposet morphism `benzeneToMO2Hom` is bijective. -/
-theorem bijective_benzeneToMO2Hom : Function.Bijective benzeneToMO2Hom := by
+/-- The map `benzeneToMO2` is bijective. -/
+theorem bijective_benzeneToMO2 : Function.Bijective benzeneToMO2 := by
   let inv : _root_.ModularM (Fin 2 ⊕ Fin 2) → _root_.BenzeneO6 := fun
     | .bot => .bot | .atom (.inl 0) => .a | .atom (.inr 0) => .aCompl
     | .atom (.inl 1) => .b | .atom (.inr 1) => .bCompl | .top => .top
-  have hleft : Function.LeftInverse inv benzeneToMO2Hom := fun x ↦ by cases x <;> rfl
-  have hright : Function.RightInverse inv benzeneToMO2Hom := fun y ↦ by
+  have hleft : Function.LeftInverse inv benzeneToMO2 := fun x ↦ by cases x <;> rfl
+  have hright : Function.RightInverse inv benzeneToMO2 := fun y ↦ by
     rcases y with _ | (i | i) | _ <;> (try fin_cases i) <;> rfl
   exact ⟨hleft.injective, hright.surjective⟩
 
-/-- The bijective orthoposet morphism `benzeneToMO2Hom` is not monotone. -/
-theorem not_monotone_benzeneToMO2Hom : ¬ Monotone benzeneToMO2Hom := by
+/-- The bijection `benzeneToMO2` is not monotone, showing that monotonicity is non-redundant in
+`OrthoposetHom` on non-orthomodular orthoposets. -/
+theorem not_monotone_benzeneToMO2 : ¬ Monotone benzeneToMO2 := by
   intro hmono
   have hle := hmono (show _root_.BenzeneO6.a ≤ _root_.BenzeneO6.bCompl from rfl)
-  rw [benzeneToMO2Hom_a, benzeneToMO2Hom_bCompl, _root_.ModularM.le_def] at hle
+  rw [benzeneToMO2, benzeneToMO2, _root_.ModularM.le_def] at hle
   rcases hle with h | h | h <;> nomatch h
 
-/-- There exist orthogonal elements of `BenzeneO6` whose images under `benzeneToMO2Hom` are not
+/-- There exist orthogonal elements of `BenzeneO6` whose images under `benzeneToMO2` are not
 orthogonal in `MO_2`. -/
-theorem exists_orthogonal_not_map_orthogonal_benzeneToMO2Hom :
+theorem exists_orthogonal_not_map_orthogonal_benzeneToMO2 :
     ∃ x y : _root_.BenzeneO6, Orthogonal x y ∧
-      ¬ Orthogonal (benzeneToMO2Hom x) (benzeneToMO2Hom y) := by
+      ¬ Orthogonal (benzeneToMO2 x) (benzeneToMO2 y) := by
   refine ⟨_root_.BenzeneO6.a, _root_.BenzeneO6.b, BenzeneO6.orthogonal_a_b, fun horth ↦ ?_⟩
-  rw [Orthoposet.orthogonal_iff, benzeneToMO2Hom_a, benzeneToMO2Hom_b,
+  rw [Orthoposet.orthogonal_iff, benzeneToMO2, benzeneToMO2,
     ModularM.compl_atom_inl, _root_.ModularM.le_def] at horth
   rcases horth with h | h | h <;> nomatch h
 
-/-- Composing `ModularM.inlTwoValuedState` with `benzeneToMO2Hom` violates orthogonal additivity on
+/-- Composing `ModularM.inlTwoValuedState` with `benzeneToMO2` violates orthogonal additivity on
 `BenzeneO6.a, BenzeneO6.b`. -/
-theorem comp_benzeneToMO2Hom_not_orthogonal_additive :
+theorem comp_benzeneToMO2_not_orthogonal_additive :
     let s : Orthoposet.TwoValuedState (_root_.ModularM (Fin 2 ⊕ Fin 2)) :=
       ModularM.inlTwoValuedState
     Orthogonal _root_.BenzeneO6.a _root_.BenzeneO6.b ∧
       IsLUB {_root_.BenzeneO6.a, _root_.BenzeneO6.b} (⊤ : _root_.BenzeneO6) ∧
-      (s ∘ benzeneToMO2Hom) (⊤ : _root_.BenzeneO6) ≠
-        (s ∘ benzeneToMO2Hom) _root_.BenzeneO6.a +
-          (s ∘ benzeneToMO2Hom) _root_.BenzeneO6.b := by
+      (s ∘ benzeneToMO2) (⊤ : _root_.BenzeneO6) ≠
+        (s ∘ benzeneToMO2) _root_.BenzeneO6.a + (s ∘ benzeneToMO2) _root_.BenzeneO6.b := by
   refine ⟨BenzeneO6.orthogonal_a_b, BenzeneO6.isLUB_a_b_top, ?_⟩
-  simp [Function.comp_apply, ModularM.inlTwoValuedState_top]
+  simp [Function.comp_apply, benzeneToMO2, ModularM.inlTwoValuedState_top]
+
+/-- The bijection `benzeneToMO2` does not underlie any `OrthoposetHom`. -/
+theorem not_exists_orthoposetHom_benzeneToMO2 :
+    ¬ ∃ f : OrthoposetHom _root_.BenzeneO6 (_root_.ModularM (Fin 2 ⊕ Fin 2)),
+      ∀ x : _root_.BenzeneO6, f x = benzeneToMO2 x := by
+  rintro ⟨f, hf⟩
+  exact not_monotone_benzeneToMO2 fun x y hxy ↦ by rw [← hf x, ← hf y]; exact f.mono hxy
+
+/-- There is no orthoposet isomorphism between `BenzeneO6` and `ModularM (Fin 2 ⊕ Fin 2)`. -/
+theorem isEmpty_orthoposetIso_benzeneO6_mo2 :
+    IsEmpty (OrthoposetIso _root_.BenzeneO6 (_root_.ModularM (Fin 2 ⊕ Fin 2))) :=
+  OrthoposetIso.isEmpty_benzeneO6_of_orthomodularPoset
 
 /-- Underlying bijection from `MO_3` (`ModularM (Fin 3 ⊕ Fin 3)`) to `Set (Fin 3)`. -/
 def mo3ToPowersetFin3 : _root_.ModularM (Fin 3 ⊕ Fin 3) → Set (Fin 3)
@@ -855,6 +842,11 @@ def mo3ToPowersetFin3 : _root_.ModularM (Fin 3 ⊕ Fin 3) → Set (Fin 3)
 `atom (Sum.inl i)` to `{i}` and `atom (Sum.inr i)` to `{i}ᶜ`. -/
 def mo3ToPowersetFin3Hom : OrthoposetHom (_root_.ModularM (Fin 3 ⊕ Fin 3)) (Set (Fin 3)) where
   toFun := mo3ToPowersetFin3
+  monotone' x y hxy := by
+    rcases _root_.ModularM.le_def.mp hxy with rfl | rfl | rfl
+    · exact Set.empty_subset _
+    · exact Set.subset_univ _
+    · exact le_rfl
   map_top' := rfl
   map_compl' x := by rcases x with _ | (i | i) | _ <;> simp [mo3ToPowersetFin3]
   map_orthogonal_isLUB' {x y z} hxy hz := by

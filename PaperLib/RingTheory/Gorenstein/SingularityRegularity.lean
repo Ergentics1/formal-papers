@@ -779,16 +779,17 @@ theorem isIwanagaGorenstein_iff_essSurj_toSingularityCategory
 theorem isIwanagaGorenstein_iff_essSurj_gorensteinProjectiveModuleCat_toSingularityCategory
     [HasDerivedCategory.{w} (FGModuleCat.{u} R)] :
     IsIwanagaGorenstein R ↔
-      (GorensteinProjectiveModuleCat.toSingularityCategory.{w} R).EssSurj := by
+      (GorensteinProjectiveModuleCat.toSingularityCategory.{w, u} R).EssSurj := by
   rw [isIwanagaGorenstein_iff_essSurj_toSingularityCategory]
   constructor
   · intro _
     rw [GorensteinProjectiveModuleCat.toSingularityCategory_def]
     infer_instance
   · intro hEss
+    rw [GorensteinProjectiveModuleCat.toSingularityCategory_def] at hEss
     refine ⟨fun Y ↦ ?_⟩
     obtain ⟨X, ⟨e⟩⟩ := hEss.mem_essImage Y
-    exact ⟨(GorensteinProjectiveModuleCat.fgStableEquivalence R).functor.obj X, ⟨e⟩⟩
+    exact ⟨(GorensteinProjectiveModuleCat.stableEquivalenceFGModuleCat.{u} R).functor.obj X, ⟨e⟩⟩
 
 end IsLocalRing
 

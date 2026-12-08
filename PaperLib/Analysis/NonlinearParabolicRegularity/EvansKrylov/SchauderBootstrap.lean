@@ -70,7 +70,7 @@ private lemma exists_base_hasParHolder {U V : Set (Rn n)} {M₂ β C₂ ε : ℝ
   let C_base : ℝ := max (max C₂ (2 * C₂ / r₁ ^ β)) (((n : ℝ) + 2) * M₂ + C₂)
   have hCb0 : 0 ≤ C_base := (hC₂.trans (le_max_left _ _)).trans (le_max_left _ _)
   refine ⟨C_base, hCb0, fun t₀ T u hu_sm hM_bd hC2 l hl ↦ ?_⟩
-  rcases memParabolicHolderC2Beta_iff.mp hC2 with ⟨_, _, _, hbd_C2, hdt_hold, hH_hold, hgrad_t⟩
+  rcases memParabolicHolderC2Beta_iff.mp hC2 with ⟨_, _, _, hbd_C2, hdt_hold, hH_hold, hgrad_t, _⟩
   let S := closure V ×ˢ Icc (t₀ + ε / 2) T
   have hS_sub : S ⊆ U ×ˢ Ioc t₀ T := prod_mono hVU fun t ht ↦ ⟨by linarith [ht.1], ht.2⟩
   have hC2_le : C₂ ≤ C_base := (le_max_left _ _).trans (le_max_left _ _)

@@ -13,13 +13,13 @@ import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.ProductKernel
 
 /-!
-# Cavity Polynomial Bridge and Ruelle–CRP Lower Bound
+# Cavity Polynomial Bridge
 
 Defines continuous Tietze-extended cavity polynomial observables `cavityPolyMap cZ cY h L Pz Py`
-on `OverlapArray`, evaluates them on finite-volume Gibbs overlap laws `gibbsOverlapLaw P G hG`, and
-proves the Ruelle–CRP Parisi lower bound
-`parisiInf β h ≤ ∫ Q, cavityPolyMap ... Q ∂μ + error`
-for every exchangeable unit-diagonal PSD Ghirlanda–Guerra overlap law `μ`.
+on `OverlapArray`, establishes Weierstrass approximation (`exists_cavityPoly_approx`) and uniform
+continuity in the scaling parameters (`exists_delta_cavityPolyMap_coeff`), and proves the
+multinomial cavity bridge (`abs_integral_cavityPolyMap_sub_cavity_le`) evaluating them on
+finite-volume Gibbs overlap laws `gibbsOverlapLaw P G hG`.
 -/
 
 @[expose] public section

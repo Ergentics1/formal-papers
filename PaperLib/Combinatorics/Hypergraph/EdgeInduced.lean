@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Hypergraph.EdgeCover
 public import PaperLib.Combinatorics.Hypergraph.Girth
 public import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -30,8 +31,7 @@ its locally finite weighted univariate specialization `Hypergraph.weightedEdgeIn
   `Hypergraph.edgeInduce_eq_edgeInduce_iff`, `Hypergraph.edgeInduce_injOn_powerset_edgeSet`,
   `Hypergraph.edgeInducedSubs`, `Hypergraph.mem_edgeInducedSubs_iff`,
   `Hypergraph.card_edgeInducedSubs`: algebraic laws and `2 ^ H.size` edge-induced subhypergraphs.
-- `Hypergraph.IsEdgeCover`, `Hypergraph.isEdgeCover_iff`,
-  `Hypergraph.isEdgeCover_iff_edgeInduce_vertexSet_eq`,
+- `Hypergraph.isEdgeCover_iff_edgeInduce_vertexSet_eq`,
   `Hypergraph.isEdgeCover_edgeSet_iff_hasNoIsolated`, `Hypergraph.edgeCovers`,
   `Hypergraph.edgeCoversEquivSpanningEdgeInduced`,
   `Hypergraph.card_edgeCovers_eq_card_filter_edgeInducedSubs`,
@@ -313,41 +313,9 @@ section EdgeCoversAndBijection
 
 variable {V : Type*}
 
-/-- A hyperedge subfamily `F : Set (Set V)` is an *edge cover* of `H` if `F ⊆ E(H)` and
-`⋃₀ F = V(H)`. -/
-def IsEdgeCover (H : Hypergraph V) (F : Set (Set V)) : Prop := F ⊆ E(H) ∧ ⋃₀ F = V(H)
-
-/-- Definitional unfolding of `Hypergraph.IsEdgeCover`. -/
-lemma isEdgeCover_def (H : Hypergraph V) (F : Set (Set V)) :
-    H.IsEdgeCover F ↔ F ⊆ E(H) ∧ ⋃₀ F = V(H) := Iff.rfl
-
-/-- Characterization of `Hypergraph.IsEdgeCover`. -/
-@[simp, grind =]
-theorem isEdgeCover_iff {H : Hypergraph V} {F : Set (Set V)} :
-    H.IsEdgeCover F ↔ F ⊆ E(H) ∧ ⋃₀ F = V(H) := Iff.rfl
-
-/-- Pointwise vertex-covering characterization of `Hypergraph.IsEdgeCover`. -/
-theorem isEdgeCover_iff_forall_mem {H : Hypergraph V} {F : Set (Set V)} :
-    H.IsEdgeCover F ↔ F ⊆ E(H) ∧ ∀ v ∈ V(H), ∃ e ∈ F, v ∈ e := by
-  rw [isEdgeCover_iff]
-  refine and_congr_right fun hF ↦ ?_
-  have hsub : ⋃₀ F ⊆ V(H) := (Set.sUnion_mono hF).trans H.sUnion_edgeSet_subset_vertexSet
-  exact ⟨fun heq v hv ↦ Set.mem_sUnion.mp (heq.symm ▸ hv),
-    fun hall ↦ Set.Subset.antisymm hsub fun v hv ↦ Set.mem_sUnion.mpr (hall v hv)⟩
-
-/-- Every edge cover of `H` is a subset of `E(H)`. -/
-theorem IsEdgeCover.subset_edgeSet {H : Hypergraph V} {F : Set (Set V)} (hF : H.IsEdgeCover F) :
-    F ⊆ E(H) := hF.1
-
 /-- The union of all hyperedges in an edge cover `F` of `H` equals `V(H)`. -/
 theorem IsEdgeCover.sUnion_eq_vertexSet {H : Hypergraph V} {F : Set (Set V)}
     (hF : H.IsEdgeCover F) : ⋃₀ F = V(H) := hF.2
-
-/-- Upward closure of edge covers inside `E(H)`. -/
-theorem IsEdgeCover.mono {H : Hypergraph V} {F₁ F₂ : Set (Set V)} (h₁ : H.IsEdgeCover F₁)
-    (h₁₂ : F₁ ⊆ F₂) (h₂ : F₂ ⊆ E(H)) : H.IsEdgeCover F₂ :=
-  ⟨h₂, Set.Subset.antisymm ((Set.sUnion_mono h₂).trans H.sUnion_edgeSet_subset_vertexSet)
-    (h₁.2.symm.trans_subset (Set.sUnion_mono h₁₂))⟩
 
 /-- `F` is an edge cover of `H` iff `F ⊆ E(H)` and `V(H.edgeInduce F) = V(H)`. -/
 theorem isEdgeCover_iff_edgeInduce_vertexSet_eq {H : Hypergraph V} {F : Set (Set V)} :

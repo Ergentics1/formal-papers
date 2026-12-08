@@ -325,8 +325,8 @@ private lemma graft_stage1 {V : Type*} [Fintype V] [DecidableEq V] {d : List ℕ
           T'.HasInternalDegSeq d ∧ r ∈ T'.internalNodes ∧ T'.degree r = d.getLast hdne ∧
           (∀ z, T'.degree z = T.degree z) ∧ T'.neighborFinset r ⊆ T'.internalNodes.erase r ∧
           LeafWeighting T' lw w ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro k
   induction k using Nat.strong_induction_on with | ind k ih =>
   intro T instT hT hcard hdT hr hrdeg hk w hw
@@ -436,8 +436,8 @@ private lemma graft_stage2 {V : Type*} [Fintype V] [DecidableEq V] {d : List ℕ
           (∀ z, T'.degree z = T.degree z) ∧
           (∃ u_B ∈ (T'.internalNodes.erase r) \ K, T'.neighborFinset r = insert u_B K) ∧
           LeafWeighting T' lw w ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro k
   induction k using Nat.strong_induction_on with | ind k ih =>
   intro T instT hT hcard hdT hr hrdeg hK_sub hK_ge hnf_sub hk w hw
@@ -597,8 +597,8 @@ private lemma graft_stage3 {V : Type*} [Fintype V] [DecidableEq V] {d : List ℕ
           (∀ z, T'.degree z = T.degree z) ∧ T'.neighborFinset r = insert u_B K ∧
           (∀ v ∈ (T'.internalNodes.erase r) \ K, v ∈ hT'.sector r u_B) ∧
           LeafWeighting T' lw w ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro k
   induction k using Nat.strong_induction_on with | ind k ih =>
   intro T instT hT instP hcard hdT hr hrdeg hK_sub hu_rest hK_ge hnf hk w hw
@@ -775,8 +775,8 @@ private lemma graft_stage4a {V : Type*} [Fintype V] [DecidableEq V] {d : List �
           LeafWeighting T' lw w ∧
           (∀ l₁ ∈ T'.leaves, l₁ ∉ hT'.sector r u_B →
             ∀ l₂ ∈ T'.leaves, l₂ ∈ hT'.sector r u_B → w l₁ ≤ w l₂) ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro m
   induction m using Nat.strong_induction_on with | ind m ih =>
   intro T instT hT instP hcard hdT hr hrdeg hK_sub hu_rest hK_ge hnf hrest_sec w hw hm
@@ -948,8 +948,8 @@ private lemma graft_stage4b {V : Type*} [Fintype V] [DecidableEq V] {d : List �
           (∀ l₁ ∈ T'.leaves, l₁ ∉ hT'.sector r u_B →
             ∀ l₂ ∈ T'.leaves, l₂ ∉ hT'.sector r u_B →
               leafNeighborDeg T' l₁ < leafNeighborDeg T' l₂ → w l₂ ≤ w l₁) ∧
-          T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-            T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+          T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+            T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   intro m
   induction m using Nat.strong_induction_on with | ind m ih =>
   intro T instT hT instP hcard hdT hr hrdeg hK_sub hu_rest hnf hrest_sec w hw hm
@@ -1113,8 +1113,8 @@ private lemma graft_stage4b {V : Type*} [Fintype V] [DecidableEq V] {d : List �
 
 /-- Combined four-stage grafting reduction: transforms any finite tree `T` realizing an internal
 degree sequence `d` with `d.getLast < d.dropLast.length` and `LeafWeighting T lw w` (bounded by
-all entries of `d`) into a tree `T'` with smaller or equal `edgeWeightSum`, isolating a root `r` of
-degree `q = d.getLast`, top-degree `(q - 1)`-neighborhood `K`, branch root `u_B`, all other
+all entries of `d`) into a tree `T'` with smaller or equal `symEdgeWeightSum`, isolating a root
+`r` of degree `q = d.getLast`, top-degree `(q - 1)`-neighborhood `K`, branch root `u_B`, all other
 internal nodes inside `sector r u_B`, smaller weights on leaves outside `sector r u_B` than
 inside `sector r u_B`, and antitone pairing of weights against `leafNeighborDeg` outside
 `sector r u_B`. -/
@@ -1140,8 +1140,8 @@ theorem exists_graft_reduced_tree {V : Type*} [Fintype V] [DecidableEq V] {d : L
         (∀ l₁ ∈ T'.leaves, l₁ ∉ hT'.sector r u_B →
           ∀ l₂ ∈ T'.leaves, l₂ ∉ hT'.sector r u_B →
             leafNeighborDeg T' l₁ < leafNeighborDeg T' l₂ → w l₂ ≤ w l₁) ∧
-        T'.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
-          T.edgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
+        T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) ≤
+          T.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) := by
   classical
   have hcard : 3 ≤ Fintype.card V := hdT.three_le_card_of_ne_nil hdne
   obtain ⟨r, hr, hrdeg⟩ := exists_degree_eq_getLast hT (by omega) hdne hdT

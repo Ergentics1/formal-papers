@@ -117,14 +117,14 @@ private lemma gagliardoSeminorm_add_le_univ {p : ℝ} (hp : 1 ≤ p) {s : ℝ} {
       gagliardoSeminorm p s Set.univ w₁ + gagliardoSeminorm p s Set.univ w₂ := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hm₁ := memWspZero_aemeasurable hw₁; have hm₂ := memWspZero_aemeasurable hw₂
-  have h1 := (memLp_fracDiffQuot_iff hp0 s hm₁).mpr hw₁.memWsp_univ.gagliardoEnergy_ne_top
-  have h2 := (memLp_fracDiffQuot_iff hp0 s hm₂).mpr hw₂.memWsp_univ.gagliardoEnergy_ne_top
-  rw [← eLpNorm_fracDiffQuot_toReal hp0 s (hm₁.add hm₂), ← eLpNorm_fracDiffQuot_toReal hp0 s hm₁,
-    ← eLpNorm_fracDiffQuot_toReal hp0 s hm₂, show fracDiffQuot p s (w₁ + w₂) =
-      fracDiffQuot p s w₁ + fracDiffQuot p s w₂ from funext (fracDiffQuot_add p s w₁ w₂)]
+  have h1 := (memLp_fracPDiffQuot_iff hp0 s hm₁).mpr hw₁.memWsp_univ.gagliardoEnergy_ne_top
+  have h2 := (memLp_fracPDiffQuot_iff hp0 s hm₂).mpr hw₂.memWsp_univ.gagliardoEnergy_ne_top
+  rw [← eLpNorm_fracPDiffQuot_toReal hp0 s (hm₁.add hm₂), ← eLpNorm_fracPDiffQuot_toReal hp0 s hm₁,
+    ← eLpNorm_fracPDiffQuot_toReal hp0 s hm₂, show fracPDiffQuot p s (w₁ + w₂) =
+      fracPDiffQuot p s w₁ + fracPDiffQuot p s w₂ from funext (fracPDiffQuot_add p s w₁ w₂)]
   have hr := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨h1.eLpNorm_lt_top.ne,
-    h2.eLpNorm_lt_top.ne⟩) (eLpNorm_add_le (p := ENNReal.ofReal p) (f := fracDiffQuot p s w₁)
-      (g := fracDiffQuot p s w₂) (μ := volume.prod volume)
+    h2.eLpNorm_lt_top.ne⟩) (eLpNorm_add_le (p := ENNReal.ofReal p) (f := fracPDiffQuot p s w₁)
+      (g := fracPDiffQuot p s w₂) (μ := volume.prod volume)
       (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp))
   rwa [ENNReal.toReal_add h1.eLpNorm_lt_top.ne h2.eLpNorm_lt_top.ne] at hr
 

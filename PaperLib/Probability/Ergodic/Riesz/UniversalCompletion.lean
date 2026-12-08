@@ -13,8 +13,8 @@ import Mathlib.Tactic.Ring
 
 This module constructs the universal completion $E^u$ (`VectorLattice.UniversalCompletion`) of a
 Dedekind complete real vector lattice $E$ with nonnegative element $e \ge 0$ via orthogonal
-partitions of unity (`VectorLattice.OrthPartition`), and equips $E^u$ with its canonical Dedekind
-complete, laterally complete, unital commutative $f$-algebra structure.
+partitions of unity (`VectorLattice.OrthPartition`), and equips $E^u$ with its canonical unital
+commutative $f$-algebra structure with weak order unit $1$.
 
 ## Main declarations
 
@@ -219,7 +219,7 @@ def UniversalCompletion (e : E) (he : 0 ≤ e) : Type _ :=
 
 end UniversalCompletionDef
 
-/-! ### Section 2: Algebraic, Lattice, $f$-Algebra, and Completeness Structure on $E^u$ -/
+/-! ### Section 2: Algebraic, Lattice, and $f$-Algebra Structure on $E^u$ -/
 
 section UniversalCompletionInstances
 

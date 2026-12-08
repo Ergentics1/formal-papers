@@ -99,8 +99,8 @@ theorem IsFormalAdjoint.deficiencyMinus_closure_eq {A : H →ₗ.[ℂ] H}
 /-- Closure preserves `n_+(A)` for a densely defined symmetric operator. -/
 theorem IsFormalAdjoint.deficiencyIndexPlus_closure_eq {A : H →ₗ.[ℂ] H}
     (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A) :
-    A.closure.deficiencyIndexPlus = A.deficiencyIndexPlus := by
-  rw [deficiencyIndexPlus_def, deficiencyIndexPlus_def, hsym.deficiencyPlus_closure_eq hd]
+    A.closure.deficiencyIndexPlus = A.deficiencyIndexPlus :=
+  (LinearIsometryEquiv.ofEq _ _ (hsym.deficiencyPlus_closure_eq hd)).hilbertDim_eq
 
 private lemma projPlus_aux_exists {A : H →ₗ.[ℂ] H}
     (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A)
@@ -219,13 +219,12 @@ theorem finrank_le_of_isSelfAdjoint_extension_lt_lowerBound {A B : H →ₗ.[ℂ
     change m * ‖(w : H)‖ ^ 2 ≤ (⟪(w : H), A.closure ⟨(w : H), hw_cl⟩⟫_ℂ).re at hge
     linarith
   have hfin_plus : FiniteDimensional ℂ A.deficiencyPlus :=
-    Module.rank_lt_aleph0_iff.mp
-      (by rw [← deficiencyIndexPlus_def]; exact hdef.trans_lt Cardinal.natCast_lt_aleph0)
+    (deficiencyIndexPlus_lt_aleph0_iff A).mp (hdef.trans_lt Cardinal.natCast_lt_aleph0)
   have hfin_W : FiniteDimensional ℂ W := Module.Finite.of_injective (π.domRestrict W) hinj
   have hrank : Module.finrank ℂ W ≤ Module.finrank ℂ A.deficiencyPlus :=
     LinearMap.finrank_le_finrank_of_injective hinj
   have hplus_le : Module.finrank ℂ A.deficiencyPlus ≤ k := by
-    rw [← Nat.cast_le (α := Cardinal), Module.finrank_eq_rank, ← deficiencyIndexPlus_def]
+    rw [← Nat.cast_le (α := Cardinal), ← deficiencyIndexPlus_eq_finrank A]
     exact hdef
   exact ⟨hfin_W, hrank.trans hplus_le⟩
 
@@ -1397,15 +1396,15 @@ theorem exists_deficiencyIndex_one_one_l2 :
   have hminus_span : restrOneOp.deficiencyMinus = Submodule.span ℂ {defVecOne (-1)} := by
     rw [deficiencyMinus_def, ← (by simp : ((-1 : ℝ) : ℂ) * I = -I), defVecOne_span_deficiency (-1)]
   have hp_rank : restrOneOp.deficiencyIndexPlus = 1 := by
-    have _ : FiniteDimensional ℂ (Submodule.span ℂ {defVecOne 1}) :=
-      FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
-    rw [deficiencyIndexPlus_def, hplus_span, ← Module.finrank_eq_rank,
+    have _ : FiniteDimensional ℂ restrOneOp.deficiencyPlus := by
+      rw [hplus_span]; exact FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
+    rw [deficiencyIndexPlus_eq_finrank, hplus_span,
       finrank_span_singleton (defVecOne_ne_zero 1)]
     simp
   have hm_rank : restrOneOp.deficiencyIndexMinus = 1 := by
-    have _ : FiniteDimensional ℂ (Submodule.span ℂ {defVecOne (-1)}) :=
-      FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
-    rw [deficiencyIndexMinus_def, hminus_span, ← Module.finrank_eq_rank,
+    have _ : FiniteDimensional ℂ restrOneOp.deficiencyMinus := by
+      rw [hminus_span]; exact FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
+    rw [deficiencyIndexMinus_eq_finrank, hminus_span,
       finrank_span_singleton (defVecOne_ne_zero (-1))]
     simp
   have hle1 : restrOneOp.deficiencyIndexPlus ≤ ((1 : ℕ) : Cardinal) := by

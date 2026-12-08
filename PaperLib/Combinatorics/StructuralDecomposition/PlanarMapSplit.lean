@@ -7,20 +7,24 @@ import TauCeti.GroupTheory.Perm.SwapFactors
 /-!
 # Splitting Combinatorial Planar Maps Along a Facial Chord
 
-Proves the pure-combinatorial chord-splitting theorem for `2`-vertex-connected planar maps
-(`SimpleGraph.PlanarMap.splitAlongChord`) and its immediate consequence that crossing diagonals of
-a face of length at least `4` cannot both be edges (`SimpleGraph.PlanarMap.not_adj_of_face_quad`).
+Provides the two-cut connectivity helper and the doubled-chord permutation algebra underlying
+chord-splitting of combinatorial planar maps.
 
-Given a `2`-connected planar map `M : PlanarMap G` and an internal chord `e` whose endpoints lie on
-a face `F` (witnessed by darts `b_u, b_w` in `F` with `b_u.fst = e.fst`, `b_w.fst = e.snd`, and
-neither `e` nor `e.symm` in `F`), the proof:
-
-1. Doubles the chord `e` into a digon `{d₂, d₁'}` on `G.Dart ⊕ Bool` with Euler characteristic `2`.
-2. Smooths the two endpoints via transpositions `swap bu d₂` and `swap bw d₁'`, raising
-   `dartEulerChar` to `4` while keeping the group `H₃ = ⟨ρ₃, α₁⟩` to at most `2` orbits.
-3. Deduces an exact `2`-orbit partition `O₁ ⊔ O₂` of Euler characteristic `2 + 2`, inducing
-   `2`-connected planar maps on `V₁, V₂` with `V₁ ∪ V₂ = univ`, `V₁ ∩ V₂ = {e.fst, e.snd}`,
-   `b_u.snd ∈ V₁ \ V₂`, `b_w.snd ∈ V₂ \ V₁`, and identical preservation of all non-outer faces.
+1. **Dart inclusion and two-cut connectivity**: defines `SimpleGraph.dartIncl` for induced
+   subgraphs and proves `SimpleGraph.isVertexConnected_two_of_two_cut` (deleting the exterior side
+   of a `2`-cut spanning an edge preserves `2`-vertex-connectivity when the kept side has at least
+   `3` vertices) together with `SimpleGraph.sameCycle_swap_mul_or_of_sameCycle`.
+2. **Doubled-chord permutation algebra**: given a planar map `M : PlanarMap G` on a connected
+   finite graph `G` and a chord `e` whose endpoints lie on a face `F` (witnessed by darts
+   `b_u, b_w` in `F` with `b_u.fst = e.fst`, `b_w.fst = e.snd`, and `¬ M.SameFace b_u e.symm`):
+   - Doubles `e` on `G.Dart ⊕ Bool` via `splitRho1` with transitive group action
+     (`isPretransitive_split1`) and exact orbit counts (`splitRho1_orbitCount`,
+     `splitFace1_orbitCount`).
+   - Smooths the two endpoints via transpositions to form `splitRho2` and `splitRho3`.
+   - Proves `split3_orbit_decomposition`: the group `H₃ = ⟨splitRho3 M b_u b_w e, addEdgeSumSymm G⟩`
+     partitions `G.Dart ⊕ Bool` into two disjoint orbits `orbit H₃ (inl e)` (containing `inl b_u`)
+     and `orbit H₃ (inr false)` (containing `inl b_w`), with total Euler sum
+     `Nat.card (G.Dart ⊕ Bool) + 4`.
 -/
 
 @[expose] public section

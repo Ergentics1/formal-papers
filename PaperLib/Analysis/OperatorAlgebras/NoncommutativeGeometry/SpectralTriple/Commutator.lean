@@ -27,7 +27,8 @@ operator.
 * `LinearPMap.IsOperatorLipschitz.star`, `LinearPMap.commutatorCLM_star`,
   `LinearPMap.IsOperatorLipschitz.units_inv`, `LinearPMap.commutatorCLM_units_inv`,
   `LinearPMap.spectrum_lipschitzStarSubalgebra_mk`
-* `LinearPMap.IsOperatorLipschitz.unitaryConj`, `LinearPMap.resolvent_unitaryConj`,
+* `LinearPMap.IsOperatorLipschitz.unitaryConj`,
+  `LinearPMap.resolvent_unitaryConj_eq_conjStarAlgEquiv`,
   `LinearPMap.IsOperatorLipschitz.vadd`, `LinearPMap.commutatorCLM_vadd`,
   `LinearPMap.resolvent_vadd_eq_resolvent_mul`
 * `LinearPMap.exists_isSelfAdjoint_not_isOperatorLipschitz_l2`
@@ -456,7 +457,7 @@ theorem IsOperatorLipschitz.unitaryConj {D : H →ₗ.[ℂ] H} {T : H →L[ℂ] 
   simpa [y] using hC y
 
 /-- Unitary conjugation transports the resolvent operator via `U.conjStarAlgEquiv`. -/
-theorem resolvent_unitaryConj {D : H →ₗ.[ℂ] H} {z : ℂ} (U : H ≃ₗᵢ[ℂ] H')
+theorem resolvent_unitaryConj_eq_conjStarAlgEquiv {D : H →ₗ.[ℂ] H} {z : ℂ} (U : H ≃ₗᵢ[ℂ] H')
     (hz : z ∈ D.resolventSet) :
     (LinearPMap.unitaryConj U D).resolvent z = U.conjStarAlgEquiv (D.resolvent z) := by
   have hR := D.isResolventAt_resolvent hz

@@ -114,35 +114,37 @@ theorem vilenkinUpperTail_eq_sum_Ico {m : ℕ → ℕ} [∀ k, NeZero (m k)] {n 
 
 /-! ### 2. Gát's Exact Evaluation of `vilenkinFejerKernel m (vilenkinModulus m A)` -/
 
-private lemma sum_range_natCast_complex (M : ℕ) :
-    (∑ k ∈ Finset.range M, (k : ℂ)) = (M : ℂ) * ((M : ℂ) - 1) / 2 := by
+private lemma sum_range_succ_natCast_complex (M : ℕ) :
+    (∑ k ∈ Finset.range M, ((k + 1 : ℕ) : ℂ)) = (M : ℂ) * ((M : ℂ) + 1) / 2 := by
   induction M with
   | zero => simp
   | succ M ih => rw [Finset.sum_range_succ, ih, Nat.cast_succ]; ring
 
-/-- On `vilenkinZeroInterval m A`, Gát's formula gives `K_{M_A}(x) = (M_A - 1) / 2`. -/
+/-- On `vilenkinZeroInterval m A`, Gát's formula gives `K_{M_A}(x) = (M_A + 1) / 2`. -/
 theorem vilenkinFejerKernel_vilenkinModulus_of_mem_vilenkinZeroInterval
     {m : ℕ → ℕ} [∀ k, NeZero (m k)] {A : ℕ} {x : VilenkinGroup m}
     (hx : x ∈ vilenkinZeroInterval m A) :
-    vilenkinFejerKernel m (vilenkinModulus m A) x = ((vilenkinModulus m A : ℂ) - 1) / 2 := by
+    vilenkinFejerKernel m (vilenkinModulus m A) x = ((vilenkinModulus m A : ℂ) + 1) / 2 := by
   rw [vilenkinFejerKernel_def]
-  have hcongr : ∑ k ∈ Finset.range (vilenkinModulus m A), vilenkinDirichletKernel m k x =
-      ∑ k ∈ Finset.range (vilenkinModulus m A), (k : ℂ) :=
+  have hcongr : ∑ k ∈ Finset.range (vilenkinModulus m A), vilenkinDirichletKernel m (k + 1) x =
+      ∑ k ∈ Finset.range (vilenkinModulus m A), ((k + 1 : ℕ) : ℂ) :=
     Finset.sum_congr rfl fun k hk ↦
-      vilenkinDirichletKernel_eq_natCast_of_mem (Finset.mem_range.mp hk).le hx
+      vilenkinDirichletKernel_eq_natCast_of_mem (Nat.succ_le_of_lt (Finset.mem_range.mp hk)) hx
   have hMA : (vilenkinModulus m A : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (vilenkinModulus_pos m A).ne'
-  rw [hcongr, sum_range_natCast_complex]; field_simp [hMA]
+  rw [hcongr, sum_range_succ_natCast_complex]; field_simp [hMA]
 
-private lemma sum_range_sum_range_eq (M : ℕ) (f : ℕ → ℂ) :
-    ∑ k ∈ Finset.range M, ∑ j ∈ Finset.range k, f j =
-      ∑ j ∈ Finset.range M, ((M : ℂ) - 1 - (j : ℂ)) * f j := by
+private lemma sum_range_sum_range_succ_eq (M : ℕ) (f : ℕ → ℂ) :
+    ∑ k ∈ Finset.range M, ∑ j ∈ Finset.range (k + 1), f j =
+      ∑ j ∈ Finset.range M, ((M : ℂ) - (j : ℂ)) * f j := by
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Finset.sum_range_succ, ih, ← Finset.sum_add_distrib, Finset.sum_range_succ, Nat.cast_succ]
-    have hlast : ((M : ℂ) + 1 - 1 - (M : ℂ)) * f M = 0 := by ring
-    rw [hlast, add_zero]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    rw [Finset.sum_range_succ, ih, Finset.sum_range_succ f,
+      Finset.sum_range_succ (fun j ↦ (((M + 1 : ℕ) : ℂ) - (j : ℂ)) * f j),
+      ← add_assoc, ← Finset.sum_add_distrib, Nat.cast_succ]
+    congr 1
+    · exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    · ring
 
 private lemma one_sub_mul_sum_range_mul_pow (M : ℕ) (ω : ℂ) :
     (1 - ω) * ∑ d ∈ Finset.range M, (d : ℂ) * ω ^ d =
@@ -233,10 +235,10 @@ private lemma fejerKernel_vilenkinModulus_mul_eq_neg_sum {m : ℕ → ℕ} [∀ 
     vilenkinDirichletKernel_mul_eq_zero_of_notMem dvd_rfl hxA
   rw [vilenkinFejerKernel_def, ← mul_assoc, mul_inv_cancel₀ hMA, one_mul]
   simp_rw [vilenkinDirichletKernel_def]
-  rw [sum_range_sum_range_eq]
+  rw [sum_range_sum_range_succ_eq]
   have hlin : ∑ j ∈ Finset.range (vilenkinModulus m A),
-        (((vilenkinModulus m A : ℂ) - 1 - (j : ℂ)) * vilenkinChar m j x) =
-      ((vilenkinModulus m A : ℂ) - 1) * vilenkinDirichletKernel m (vilenkinModulus m A) x -
+        (((vilenkinModulus m A : ℂ) - (j : ℂ)) * vilenkinChar m j x) =
+      (vilenkinModulus m A : ℂ) * vilenkinDirichletKernel m (vilenkinModulus m A) x -
         ∑ j ∈ Finset.range (vilenkinModulus m A), (j : ℂ) * vilenkinChar m j x := by
     rw [vilenkinDirichletKernel_def, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -320,11 +322,11 @@ theorem vilenkinFejerKernel_vilenkinModulus_of_mem_sdiff
   · exact vilenkinFejerKernel_vilenkinModulus_of_mem_sdiff_of_mem ht hx hxA
   · exact vilenkinFejerKernel_vilenkinModulus_of_mem_sdiff_of_notMem ht hx hxA
 
-/-- Walsh–Paley specialization of Gát's formula on `I_A`: `K_{2^A}(x) = (2^A - 1) / 2`. -/
+/-- Walsh–Paley specialization of Gát's formula on `I_A`: `K_{2^A}(x) = (2^A + 1) / 2`. -/
 theorem walshPaley_vilenkinFejerKernel_two_pow_of_mem_vilenkinZeroInterval
     {A : ℕ} {x : VilenkinGroup (fun _ : ℕ ↦ 2)}
     (hx : x ∈ vilenkinZeroInterval (fun _ : ℕ ↦ 2) A) :
-    vilenkinFejerKernel (fun _ : ℕ ↦ 2) (2 ^ A) x = ((2 : ℂ) ^ A - 1) / 2 := by
+    vilenkinFejerKernel (fun _ : ℕ ↦ 2) (2 ^ A) x = ((2 : ℂ) ^ A + 1) / 2 := by
   rw [← walshPaley_vilenkinModulus A,
     vilenkinFejerKernel_vilenkinModulus_of_mem_vilenkinZeroInterval hx,
     walshPaley_vilenkinModulus, Nat.cast_pow, Nat.cast_ofNat]
@@ -394,7 +396,7 @@ theorem vilenkinFejerKernel_mul_natCast_eq_sum {m : ℕ → ℕ} [∀ k, NeZero 
   · simp
   · have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn0
     rw [vilenkinFejerKernel_def, ← mul_assoc, mul_inv_cancel₀ hnc, one_mul,
-      sum_range_eq_sum_range_upperTail_add m n (fun k ↦ vilenkinDirichletKernel m k x) r,
+      sum_range_eq_sum_range_upperTail_add m n (fun k ↦ vilenkinDirichletKernel m (k + 1) x) r,
       vilenkinUpperTail_eq_zero_of_lt hn, Finset.range_zero, Finset.sum_empty, zero_add]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
     rw [vilenkinUpperTail_eq_succ_add m n A, Finset.sum_Ico_eq_sum_range,
@@ -407,13 +409,15 @@ theorem vilenkinFejerKernel_mul_natCast_eq_sum {m : ℕ → ℕ} [∀ k, NeZero 
     have hMA : (vilenkinModulus m A : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (vilenkinModulus_pos m A).ne'
     have hblock : ∑ rem ∈ Finset.range (vilenkinModulus m A),
           vilenkinDirichletKernel m
-            (vilenkinUpperTail m n (A + 1) + (q * vilenkinModulus m A + rem)) x =
+            (vilenkinUpperTail m n (A + 1) + (q * vilenkinModulus m A + rem) + 1) x =
         ∑ rem ∈ Finset.range (vilenkinModulus m A),
           (vilenkinDirichletKernel m Q x +
-            vilenkinChar m Q x * vilenkinDirichletKernel m rem x) :=
+            vilenkinChar m Q x * vilenkinDirichletKernel m (rem + 1) x) :=
       Finset.sum_congr rfl fun rem hrem ↦ by
-        rw [← add_assoc]
-        exact vilenkinDirichletKernel_add_of_dvd_of_le hQ_dvd (Finset.mem_range.mp hrem).le x
+        rw [show vilenkinUpperTail m n (A + 1) + (q * vilenkinModulus m A + rem) + 1 =
+            Q + (rem + 1) by dsimp only [Q]; omega]
+        exact vilenkinDirichletKernel_add_of_dvd_of_le hQ_dvd
+          (Nat.succ_le_of_lt (Finset.mem_range.mp hrem)) x
     rw [hblock, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
       ← Finset.mul_sum, vilenkinFejerKernel_def, mul_assoc (vilenkinChar m Q x),
       ← mul_assoc (vilenkinModulus m A : ℂ), mul_inv_cancel₀ hMA, one_mul]
@@ -494,10 +498,10 @@ private lemma norm_vilenkinFejerKernel_le_natCast (m : ℕ → ℕ) (n : ℕ) (x
   · simp
   · rw [vilenkinFejerKernel_def, norm_mul, norm_inv, Complex.norm_natCast]
     have hpos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
-    have hsum : ‖∑ k ∈ Finset.range n, vilenkinDirichletKernel m k x‖ ≤ (n : ℝ) * (n : ℝ) :=
+    have hsum : ‖∑ k ∈ Finset.range n, vilenkinDirichletKernel m (k + 1) x‖ ≤ (n : ℝ) * (n : ℝ) :=
       (norm_sum_le _ _).trans ((Finset.sum_le_sum (g := fun _ ↦ (n : ℝ)) fun k hk ↦
-        (norm_vilenkinDirichletKernel_le m k x).trans
-          (by exact_mod_cast (Finset.mem_range.mp hk).le)).trans_eq (by simp))
+        (norm_vilenkinDirichletKernel_le m (k + 1) x).trans
+          (by exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hk))).trans_eq (by simp))
     exact (mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hpos.le)).trans_eq
       (inv_mul_cancel_left₀ hpos.ne' _)
 
@@ -543,15 +547,17 @@ private lemma integral_eq_setIntegral_zeroInterval_add_sum_sdiff {m : ℕ → �
       exact setIntegral_union disjoint_sdiff_self_right hmeas_diff hg.integrableOn hg.integrableOn
     rw [ih, hunion, Finset.sum_range_succ]; ring
 
+private lemma sum_range_half_pow_sub_eq (A : ℕ) :
+    ∑ t ∈ Finset.range A, ((1 / 2 : ℝ) ^ (A - t)) = 1 - (1 / 2 : ℝ) ^ A := by
+  induction A with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ']
+    simp only [Nat.succ_sub_succ_eq_sub, Nat.sub_zero]; rw [ih]; ring
+
 private lemma sum_range_half_pow_sub_le_one (A : ℕ) :
     ∑ t ∈ Finset.range A, ((1 / 2 : ℝ) ^ (A - t)) ≤ 1 := by
-  have heq : ∀ k : ℕ, ∑ t ∈ Finset.range k, ((1 / 2 : ℝ) ^ (k - t)) = 1 - (1 / 2 : ℝ) ^ k := by
-    intro k; induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Finset.sum_range_succ']
-      simp only [Nat.succ_sub_succ_eq_sub, Nat.sub_zero]; rw [ih]; ring
-  rw [heq A]; have h0 : 0 ≤ (1 / 2 : ℝ) ^ A := by positivity
+  rw [sum_range_half_pow_sub_eq]; have h0 : 0 ≤ (1 / 2 : ℝ) ^ A := by positivity
   linarith
 
 private lemma measureReal_vilenkinInterval {m : ℕ → ℕ} [∀ k, NeZero (m k)]
@@ -577,11 +583,11 @@ private lemma setIntegral_zeroInterval_le_inv_mul {m : ℕ → ℕ} [∀ k, NeZe
 
 private lemma norm_fejer_modulus_of_mem_zeroInterval {m : ℕ → ℕ} [∀ k, NeZero (m k)]
     {A : ℕ} {x : VilenkinGroup m} (hx : x ∈ vilenkinZeroInterval m A) :
-    ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ = ((vilenkinModulus m A : ℝ) - 1) / 2 := by
-  have hMA1 : (1 : ℝ) ≤ (vilenkinModulus m A : ℝ) := by exact_mod_cast vilenkinModulus_pos m A
+    ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ = ((vilenkinModulus m A : ℝ) + 1) / 2 := by
+  have hMA0 : (0 : ℝ) ≤ (vilenkinModulus m A : ℝ) := Nat.cast_nonneg _
   rw [vilenkinFejerKernel_vilenkinModulus_of_mem_vilenkinZeroInterval hx]
-  have hcast : (((vilenkinModulus m A : ℂ) - 1) / 2) =
-      ((((vilenkinModulus m A : ℝ) - 1) / 2 : ℝ) : ℂ) := by push_cast; ring
+  have hcast : (((vilenkinModulus m A : ℂ) + 1) / 2) =
+      ((((vilenkinModulus m A : ℝ) + 1) / 2 : ℝ) : ℂ) := by push_cast; ring
   rw [hcast, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
 
 private lemma modulus_mul_inv_le_half_pow {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) {t A : ℕ}
@@ -621,12 +627,21 @@ theorem integral_norm_vilenkinFejerKernel_vilenkinModulus_le {m : ℕ → ℕ} {
   have hint := (integrable_vilenkinFejerKernel (m := m) (vilenkinModulus m A)).norm
   rw [integral_eq_setIntegral_zeroInterval_add_sum_sdiff hint A]
   have hIA : ∫ x in vilenkinZeroInterval m A,
-      ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ ∂(vilenkinMeasure m) ≤ 1 / 2 := by
+      ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ ∂(vilenkinMeasure m) ≤
+      1 / 2 + 1 / 2 * ((1 / 2 : ℝ) ^ A) := by
     have hMA_pos : (0 : ℝ) < (vilenkinModulus m A : ℝ) :=
       Nat.cast_pos.mpr (vilenkinModulus_pos m A)
+    have h2pow : (2 : ℝ) ^ A ≤ (vilenkinModulus m A : ℝ) := by
+      exact_mod_cast two_pow_le_vilenkinModulus hm A
+    have hinv_le : (vilenkinModulus m A : ℝ)⁻¹ ≤ (1 / 2 : ℝ) ^ A := by
+      rw [one_div, inv_pow]
+      exact inv_anti₀ (by positivity) h2pow
     refine (setIntegral_zeroInterval_le_inv_mul hint A fun x hx ↦
       (norm_fejer_modulus_of_mem_zeroInterval hx).le).trans ?_
-    rw [← div_eq_inv_mul, div_le_iff₀ hMA_pos]; linarith
+    have hsplit : (vilenkinModulus m A : ℝ)⁻¹ * (((vilenkinModulus m A : ℝ) + 1) / 2) =
+        1 / 2 + 1 / 2 * (vilenkinModulus m A : ℝ)⁻¹ := by
+      field_simp [hMA_pos.ne']
+    rw [hsplit]; linarith
   have hshell : ∀ t ∈ Finset.range A,
       ∫ x in vilenkinZeroInterval m t \ vilenkinZeroInterval m (t + 1),
         ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ ∂(vilenkinMeasure m) ≤
@@ -684,14 +699,17 @@ theorem integral_norm_vilenkinFejerKernel_vilenkinModulus_le {m : ℕ → ℕ} {
   have hsum_shells : ∑ t ∈ Finset.range A,
       ∫ x in vilenkinZeroInterval m t \ vilenkinZeroInterval m (t + 1),
         ‖vilenkinFejerKernel m (vilenkinModulus m A) x‖ ∂(vilenkinMeasure m) ≤
-      (B : ℝ) ^ 2 / 4 := by
+      (B : ℝ) ^ 2 / 4 * (1 - (1 / 2 : ℝ) ^ A) := by
     calc ∑ t ∈ Finset.range A, _
         ≤ ∑ t ∈ Finset.range A, ((B : ℝ) ^ 2 / 4 * ((1 / 2 : ℝ) ^ (A - t))) :=
           Finset.sum_le_sum hshell
       _ = (B : ℝ) ^ 2 / 4 * ∑ t ∈ Finset.range A, ((1 / 2 : ℝ) ^ (A - t)) := by
           rw [← Finset.mul_sum]
-      _ ≤ (B : ℝ) ^ 2 / 4 * 1 := by gcongr; exact sum_range_half_pow_sub_le_one A
-      _ = (B : ℝ) ^ 2 / 4 := mul_one _
+      _ = (B : ℝ) ^ 2 / 4 * (1 - (1 / 2 : ℝ) ^ A) := by rw [sum_range_half_pow_sub_eq]
+  have hB2 : (2 : ℝ) ≤ (B : ℝ) := by exact_mod_cast (hm 0).trans (hB 0)
+  have hBsq : (4 : ℝ) ≤ (B : ℝ) ^ 2 := by nlinarith
+  have hpow_nonneg : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ A := by positivity
+  have hdom : (1 / 2 : ℝ) * (1 / 2) ^ A ≤ (B : ℝ) ^ 2 / 4 * (1 / 2) ^ A := by nlinarith
   linarith
 
 private lemma exists_vilenkinModulus_le_and_lt_succ {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
@@ -1004,6 +1022,7 @@ private lemma fejer_low_blocks_le_of_mem_zeroInterval {m : ℕ → ℕ} {B : ℕ
     intro A hA
     have hAk : A ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hA)
     rw [norm_fejer_modulus_of_mem_zeroInterval (vilenkinZeroInterval_subset_of_le hAk hy)]
+    have hMA1 : (1 : ℝ) ≤ (vilenkinModulus m A : ℝ) := by exact_mod_cast vilenkinModulus_pos m A
     have hMA_le_Mk : (vilenkinModulus m A : ℝ) ≤ (vilenkinModulus m k : ℝ) := by
       exact_mod_cast vilenkinModulus_mono m hAk
     linarith
@@ -1374,10 +1393,10 @@ theorem setIntegral_norm_vilenkinFejerKernel_sub_le_of_mem_singleJump
 /-! ### 5. Concrete Benchmark Checks (Walsh–Paley and Ternary Vilenkin Systems) -/
 
 /-- Walsh–Paley (`m = fun _ ↦ 2`) concrete evaluation check on all three branches of Gát's lemma
-at `A = 2` (`K_4(0) = 3 / 2`, `K_4(e_0) = 1 / 2`, `K_4(e_0 + e_1) = 0`) together with the uniform
+at `A = 2` (`K_4(0) = 5 / 2`, `K_4(e_0) = 1 / 2`, `K_4(e_0 + e_1) = 0`) together with the uniform
 $L^1$ bound `∫ x, ‖K_n(x)‖ ∂μ ≤ 21 / 2`. -/
 theorem walshPaley_fejerKernel_gat_and_l1_check (n : ℕ) :
-    vilenkinFejerKernel (fun _ : ℕ ↦ 2) 4 0 = 3 / 2 ∧
+    vilenkinFejerKernel (fun _ : ℕ ↦ 2) 4 0 = 5 / 2 ∧
       vilenkinFejerKernel (fun _ : ℕ ↦ 2) 4 (vilenkinBasisElem (fun _ : ℕ ↦ 2) 0) = 1 / 2 ∧
       vilenkinFejerKernel (fun _ : ℕ ↦ 2) 4
         (vilenkinBasisElem (fun _ : ℕ ↦ 2) 0 + vilenkinBasisElem (fun _ : ℕ ↦ 2) 1) = 0 ∧
@@ -1403,8 +1422,10 @@ theorem walshPaley_fejerKernel_gat_and_l1_check (n : ℕ) :
       rwa [Pi.add_apply, vilenkinBasisElem_of_ne _ (by omega),
         vilenkinBasisElem_self, zero_add] at h1)
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [h4, walshPaley_vilenkinFejerKernel_two_pow_of_mem_vilenkinZeroInterval
-      (zero_mem_vilenkinZeroInterval _ 2)]; norm_num
+  · have hK := walshPaley_vilenkinFejerKernel_two_pow_of_mem_vilenkinZeroInterval (A := 2)
+      (zero_mem_vilenkinZeroInterval _ 2)
+    norm_num at hK
+    exact hK
   · rw [h4, walshPaley_vilenkinFejerKernel_two_pow_of_mem_sdiff (by omega) he0_sdiff,
       ite_eq_left (self_mem_vilenkinInterval _ 2 _)]; norm_num
   · rw [h4, walshPaley_vilenkinFejerKernel_two_pow_of_mem_sdiff (by omega) he01_sdiff,

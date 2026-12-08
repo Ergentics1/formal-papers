@@ -30,8 +30,7 @@ of the Riemann zeta function on the open right half-plane $\mathrm{Re}(s) > 0$ a
 $s = 1$:
 $$\zeta(s) = 1 + \frac{1}{s - 1} - s \int_1^\infty \{t\}\, t^{-s-1}\, dt \qquad
 (\mathrm{Re}(s) > 0,\ s \ne 1),$$
-together with its real-variable specialization for $\sigma > 0$ ($\sigma \ne 1$) and its
-evaluation at the midpoint of the critical strip:
+together with its evaluation at the midpoint of the critical strip:
 $$\zeta\!\left(\tfrac{1}{2}\right) = -1 - \frac{1}{2} \int_1^\infty \{t\}\, t^{-3/2}\, dt
 \in \mathbb{R}.$$
 
@@ -45,9 +44,6 @@ $$\zeta\!\left(\tfrac{1}{2}\right) = -1 - \frac{1}{2} \int_1^\infty \{t\}\, t^{-
   $s \mapsto \int_1^\infty \{t\} t^{-s-1}\, dt$ on $\{s \in \mathbb{C} : \mathrm{Re}(s) > 0\}$.
 - `RiemannZeta.riemannZeta_eq_one_add_inv_sub_mul_integral_fract`: the analytic continuation
   identity on $\{s \in \mathbb{C} : \mathrm{Re}(s) > 0,\ s \ne 1\}$.
-- `RiemannZeta.riemannZeta_ofReal_eq`, `RiemannZeta.riemannZeta_ofReal_re_eq`,
-  `RiemannZeta.riemannZeta_ofReal_im_eq`: real-variable evaluation and reality of
-  $\zeta(\sigma)$ for $\sigma > 0$ with $\sigma \ne 1$.
 - `RiemannZeta.riemannZeta_one_half_eq`, `RiemannZeta.riemannZeta_one_half_eq_real`,
   `RiemannZeta.riemannZeta_one_half_re_eq`, `RiemannZeta.riemannZeta_one_half_im_eq`:
   evaluation and reality of $\zeta(1/2)$ via the fractional-part integral.

@@ -1040,7 +1040,7 @@ theorem wiebe_mvPowerSeries_fin_two_rat :
   let W : Matrix (Fin 2) (Fin 2) A := Matrix.of ![![u 0, u 1], ![-u 1, u 0]]
   let I : Ideal A := Ideal.span (Set.range (u ᵥ* W))
   have hu : Ideal.span (Set.range u) = maximalIdeal A :=
-    (MvPowerSeries.maximalIdeal_eq_span_range_X ℚ (Fin 2)).symm
+    MvPowerSeries.maximalIdeal_eq_span_range_X.symm
   let _ : IsLocalRing (A ⧸ I) := isLocalRing_quotient_span_range_vecMul hu W
   have hn : (maximalIdeal A).spanFinrank = 2 := by
     have hdim := IsRegularLocalRing.spanFinrank_maximalIdeal (R := A)

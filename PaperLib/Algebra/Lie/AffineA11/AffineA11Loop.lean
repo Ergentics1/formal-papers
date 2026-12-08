@@ -1273,11 +1273,11 @@ noncomputable instance instDecompositionA11IrredGrading (lam : Cartan) (p₀ : Z
   instDecompositionSuperIrreducibleGrading a11Triangular (a11Weight lam) p₀
 
 noncomputable instance instLieSupermoduleA11IrredGrading (lam : Cartan) (p₀ : ZMod 2) :
-    LieSupermodule ℂ affineA11Grading (a11IrredGrading lam p₀) :=
+    GradedLieSupermodule ℂ affineA11Grading (a11IrredGrading lam p₀) :=
   instLieSupermoduleSuperIrreducibleGrading a11Triangular (a11Weight lam) p₀
 
 instance instIsIrreducibleA11IrredGrading (lam : Cartan) (p₀ : ZMod 2) :
-    LieSupermodule.IsIrreducible ℂ affineA11Grading (a11IrredGrading lam p₀) :=
+    GradedLieSupermodule.IsIrreducible ℂ affineA11Grading (a11IrredGrading lam p₀) :=
   instIsIrreducibleSuperIrreducibleQuotient a11Triangular (a11Weight lam) p₀
 
 /-- Classification of irreducible highest-weight $\widehat{A}(1,1)$-modules up to even
@@ -1310,23 +1310,23 @@ noncomputable def a11WeightVal (u : Cartan) (mu : ↥a11Triangular.H →ₗ[ℂ]
 graded `AffineA11Alg`-module `(M, ℳ)` evaluated at `u : Cartan`. -/
 noncomputable def a11Char (sign : Bool) {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) : ℂ :=
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) : ℂ :=
   signedCharacter a11Triangular ℳ sign (a11WeightVal u)
 
 theorem a11Char_def (sign : Bool) {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) :
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) :
     a11Char sign ℳ u = signedCharacter a11Triangular ℳ sign (a11WeightVal u) := (rfl)
 
 /-- $w_0$-twisted `(±)` character `ch^{(±)tw}_M(u) = ch^{(±)}_M(w₀(u))`. -/
 noncomputable def a11CharTw (sign : Bool) {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) : ℂ :=
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) : ℂ :=
   a11Char sign ℳ (w0 u)
 
 theorem a11CharTw_def (sign : Bool) {M : Type*} [AddCommGroup M] [Module ℂ M]
     (ℳ : ZMod 2 → Submodule ℂ M) [DirectSum.Decomposition ℳ]
-    [LieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) :
+    [GradedLieSupermodule ℂ affineA11Grading ℳ] (u : Cartan) :
     a11CharTw sign ℳ u = a11Char sign ℳ (w0 u) := (rfl)
 
 /-- Trivial highest-weight $\widehat{A}(1,1)$-module `L(0; p₀)` has character `±1`. -/

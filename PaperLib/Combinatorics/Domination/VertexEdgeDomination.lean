@@ -178,10 +178,9 @@ lemma IsVertexEdgeDominatingSet.mono {G : SimpleGraph V} {S T : Set V}
 lemma IsDominatingSet.isVertexEdgeDominatingSet {G : SimpleGraph V} {S : Set V}
     (hS : G.IsDominatingSet S) : G.IsVertexEdgeDominatingSet S := by
   intro x y _
-  by_cases hx : x ∈ S
+  rcases isDominatingSet_iff.mp hS x with hx | ⟨v, hv, hadj⟩
   · exact ⟨x, hx, G.vertexEdgeDominates_self_left x y⟩
-  · obtain ⟨v, hv, hadj⟩ := hS x hx
-    exact ⟨v, hv, G.vertexEdgeDominates_of_adj_left hadj.symm⟩
+  · exact ⟨v, hv, G.vertexEdgeDominates_of_adj_left hadj.symm⟩
 
 /-- Graph isomorphisms preserve $ve$-dominating sets. -/
 lemma Iso.isVertexEdgeDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W}

@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.BanachAlgebra.DiscreteConvolution
+public import PaperLib.ModelTheory.Saturation.AlgebraicStar
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Topology.Compactness.Compact
@@ -46,7 +47,7 @@ unital algebra homomorphism `atomicUltralimitAlgHom U`, with witnesses on `Multi
   truncations and $\ell^1$ approximation.
 * `ultrapowerNullAddSubgroup`, `BanachUltrapower`, `BanachUltrapower.ofLp`, `BanachUltrapower.mk`,
   `BanachUltrapower.const`, `BanachUltrapower.constLinearIsometry`, `BanachUltrapower.constAlgHom`,
-  `BanachUltrapower.tendsto_norm_mk`, `Filter.Germ.constMonoidHom`: Banach ultrapowers and germs.
+  `BanachUltrapower.tendsto_norm_mk`: Banach ultrapowers.
 * `DiscreteConvolution.MonoidLpOneAlgebra.atomicUltralimitLinear`,
   `DiscreteConvolution.MonoidLpOneAlgebra.eventually_norm_ofConv_le_of_atomicUltralimit_lt`,
   `DiscreteConvolution.MonoidLpOneAlgebra.norm_ofConv_mul_le_of_forall_norm_left_le`,
@@ -835,28 +836,6 @@ def constAlgHom : A →ₐ[𝕜] BanachUltrapower U A where
 end NormedAlgebra
 end BanachUltrapower
 end BanachUltrapowerSection
-
-/-! ### Diagonal monoid embedding into `Filter.Germ` -/
-
-namespace Filter.Germ
-/-- Diagonal monoid homomorphism `M →* Filter.Germ l M` sending `m` to the constant germ `↑m`. -/
-@[to_additive /-- Diagonal additive monoid homomorphism `M →+ Filter.Germ l M` sending `m` to
-`↑m`. -/]
-def constMonoidHom {α M : Type*} (l : Filter α) [Monoid M] : M →* Filter.Germ l M where
-  toFun m := (m : Filter.Germ l M)
-  map_one' := rfl
-  map_mul' _ _ := rfl
-
-@[to_additive (attr := simp, grind =)]
-theorem constMonoidHom_apply {α M : Type*} (l : Filter α) [Monoid M] (m : M) :
-    constMonoidHom l m = (m : Filter.Germ l M) := (rfl)
-
-/-- When `l` is `NeBot`, `Filter.Germ.constMonoidHom l` is injective. -/
-@[to_additive]
-theorem constMonoidHom_injective {α M : Type*} (l : Filter α) [l.NeBot] [Monoid M] :
-    Function.Injective (constMonoidHom l : M →* Filter.Germ l M) := fun _ _ h ↦
-  (Filter.Germ.const_inj (l := l)).1 h
-end Filter.Germ
 
 /-! ### Contractive atomic ultralimit homomorphism `Q : ℓ¹(M)^U → ℓ¹(M^U)` -/
 

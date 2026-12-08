@@ -287,7 +287,7 @@ private lemma integral_sq_partialSups_norm_le_four_quadraticVariation [IsFiniteM
     (hL2 : ∀ n, MemLp (Y n) 2 μ) (N : ℕ) :
     ∫ ω, partialSups (fun k ω' ↦ ‖Y k ω'‖) N ω ^ 2 ∂μ ≤
       4 * ∫ ω, quadraticVariation Y N ω ∂μ := by
-  have hdoob := hY.integral_rpow_partialSups_norm_le one_lt_two
+  have hdoob := hY.integral_rpow_partialSups_norm_le N one_lt_two
     ((show ENNReal.ofReal 2 = (2 : ℝ≥0∞) by norm_num).symm ▸ hL2 N)
   have hpyth := hY.integral_norm_sq_eq_add_quadraticVariation hL2 N
   simp only [hY0, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,

@@ -444,7 +444,7 @@ private lemma hasSum_ascPochhammer_mul_degExp_sub_one (lam a x t : ℝ)
         Polynomial.eval_mul, ih, Polynomial.smeval_sub, Polynomial.smeval_X,
         Polynomial.smeval_natCast]; simp
   let u : ℝ := x * (Real.degenerateExp lam 1 t - 1)
-  have hbin := Real.hasSum_choose_mul_pow (-a) (t := -u) (by simpa [u] using hx)
+  have hbin := Real.hasSum_choose_mul_pow (a := -a) (x := -u) (by simpa [u] using hx)
   rw [show (1 + -u : ℝ) = 1 - u by ring] at hbin
   refine hbin.congr_fun fun k ↦ ?_
   have hk0 : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)

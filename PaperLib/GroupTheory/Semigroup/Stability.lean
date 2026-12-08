@@ -885,9 +885,10 @@ theorem InverseSemigroup.subsingleton_idempotents_of_isBisimple_isCompletelySemi
     (hBi : IsBisimple S) (hCS : IsCompletelySemisimple S) :
     ∀ ⦃e f : S⦄, IsIdempotentElem e → IsIdempotentElem f → e = f := fun e f he hf ↦
   let hef := InverseSemigroup.mul_mem_idempotents he hf
-  (hCS hef he (hBi (e * f) e)
+  (hCS.2 hef he (hBi (e * f) e)
     (by rw [mul_assoc, InverseSemigroup.comm_of_idempotent hf he, ← mul_assoc, he.eq])
-    (by rw [← mul_assoc, he.eq])).symm.trans (hCS hef hf (hBi (e * f) f) (by rw [mul_assoc, hf.eq])
+    (by rw [← mul_assoc, he.eq])).symm.trans
+    (hCS.2 hef hf (hBi (e * f) f) (by rw [mul_assoc, hf.eq])
       (by rw [← mul_assoc, InverseSemigroup.comm_of_idempotent hf he, mul_assoc, hf.eq]))
 
 /-- In a completely simple inverse semigroup, $|E(S)| \le 1$. -/

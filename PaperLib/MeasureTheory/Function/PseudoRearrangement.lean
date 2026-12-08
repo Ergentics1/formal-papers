@@ -31,8 +31,7 @@ of `f dμ` along `rankOfFamily μ D`, satisfying `∫ t in Ioo 0 s, F t = ∫ x 
   `measurePreserving_rankOfFamily`, `pseudoRearrangement`, `setIntegral_pseudoRearrangement_Ioo`,
   `exists_pseudoRearrangement`, `eLpNorm_pseudoRearrangement_le`,
   `integral_mul_pseudoRearrangement_le`,
-  `pseudoRearrangement_ae_eq_decreasingRearrangementReal_of_integral_eq`,
-  `exists_equimeasurable_weak_approx`, `plateauExampleFun`.
+  `pseudoRearrangement_ae_eq_decreasingRearrangementReal_of_integral_eq`.
 -/
 
 @[expose] public noncomputable section

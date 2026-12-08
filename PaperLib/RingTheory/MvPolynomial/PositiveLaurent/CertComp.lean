@@ -8,18 +8,17 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Computable Verification of Buchberger, Motzkin, and Gröbner-Fan Certificates
+# Computable Verification of Buchberger and Affine Motzkin Certificates
 
-This module provides computable list-based predicates and transformations bridging the algebraic
-certificates in `SatCert`, `AffineMotzkin`, `InitialCert`, and `InitialFan` to `Computable` and
-`ComputablePred` over plain `Primcodable` list/tuple encodings:
+This module defines certificate data encodings (`GBWitness`, `FanCell`, `MotzkinWitness`,
+`CellChoice`, `E0Step`, `TraceEntry`) and provides computable list-based predicates bridging
+algebraic Buchberger and affine Motzkin certificates to `Computable` and `ComputablePred` over
+plain `Primcodable` list/tuple encodings:
 
+- `computable_signCode` and the zero-weight lex bridge for `IsZeroRemList` and `IsGBCert`,
 - `isZeroRemP` and `isGBCertP` (finite Buchberger Gröbner basis certificates),
-- `isAffineMotzkinP` (rational affine Motzkin infeasibility certificates),
-- `e0SatElimGensList`, `facePolyList`, and `cellSubGensList` (Rabinowitsch saturation and
-  Gröbner-fan face-polynomial extraction),
-- `isGLPairP` and `shiftGenList` (`GL_{k+1}(ℤ)` monomial change of variables with positive
-  Laurent-unit clearing).
+- `ofHyperplane`, `toHyperplane`, and `isAffineMotzkinP` (rational affine Motzkin infeasibility
+  certificates).
 -/
 
 public section

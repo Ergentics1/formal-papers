@@ -2,6 +2,7 @@ module
 
 public import PaperLib.MeasureTheory.VectorMeasure.BoundedVariation
 public import PaperLib.Topology.ContinuousMap.Cocompact.Density
+public import PaperLib.Topology.ContinuousMap.LatticeIsomorphism.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
@@ -28,7 +29,8 @@ and concrete non-vacuity and sharpness witnesses on $(0, 1) \times \mathbb{R}^2$
 - `CompactlySupportedContinuousMap.instSeminormedAddCommGroup`,
   `CompactlySupportedContinuousMap.instNormedAddCommGroup`,
   `CompactlySupportedContinuousMap.instNormedSpace`, `CompactlySupportedContinuousMap.toC0`,
-  `CompactlySupportedContinuousMap.denseRange_toC0`, `ZeroAtInftyContinuousMap.instSeparableSpace`
+  `CompactlySupportedContinuousMap.denseRange_toC0` (reusing
+  `ZeroAtInftyContinuousMap.instSeparableSpace` from `LatticeIsomorphism.Basic`)
 - `MeasureTheory.VectorMeasure.bvDirac`,
   `MeasureTheory.VectorMeasure.norm_finset_sum_bvDirac_eq_sum_image`,
   `MeasureTheory.VectorMeasure.norm_finset_sum_bvDirac`
@@ -129,52 +131,6 @@ private noncomputable def coordCc {X E : Type*} [TopologicalSpace X]
   toFun x := ⟪f x, v⟫_ℝ
   continuous_toFun := (map_continuous f).inner continuous_const
   hasCompactSupport' := f.hasCompactSupport.comp_left (g := fun y ↦ ⟪y, v⟫_ℝ) (inner_zero_left v)
-
-namespace ZeroAtInftyContinuousMap
-
-/-- On a locally compact, second-countable Hausdorff space `X` and finite-dimensional real inner
-product space `E`, `C₀(X, E)` is separable. -/
-scoped instance instSeparableSpace {X E : Type*} [TopologicalSpace X] [T2Space X]
-    [LocallyCompactSpace X] [SecondCountableTopology X]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
-    SeparableSpace C₀(X, E) := by
-  classical
-  obtain ⟨D, hD⟩ := MeasureTheory.exists_countable_dense_compactlySupported (α := X)
-  let d := Module.finrank ℝ E
-  let b := stdOrthonormalBasis ℝ E
-  let G : (Fin d → ℕ) → C₀(X, E) := fun k ↦ ∑ i : Fin d, smulVecC0 (b i) (D (k i)).toC0
-  refine ⟨⟨Set.range G, Set.countable_range G, fun φ ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ ?_⟩⟩
-  obtain ⟨f, hf_dist⟩ := Metric.denseRange_iff.mp
-    (CompactlySupportedContinuousMap.denseRange_toC0 (X := X) (E := E)) φ (ε / 2) (half_pos hε)
-  have h_approx : ∀ i : Fin d, ∃ k : ℕ,
-      ∀ x : X, |⟪f x, b i⟫_ℝ - D k x| ≤ ε / (2 * ((d : ℝ) + 1)) := fun i ↦ by
-    obtain ⟨_, _, _, hi⟩ := hD (coordCc (b i) f)
-    obtain ⟨k, _, hk⟩ := hi (ε / (2 * ((d : ℝ) + 1))) (by positivity)
-    exact ⟨k, hk⟩
-  choose k hk using h_approx
-  refine ⟨G k, Set.mem_range_self k, ?_⟩
-  have hGk_dist : dist f.toC0 (G k) < ε / 2 := by
-    rw [dist_eq_norm]
-    have h_le : ‖f.toC0 - G k‖ ≤ (d : ℝ) * (ε / (2 * ((d : ℝ) + 1))) := by
-      refine (norm_le (by positivity)).mpr fun x ↦ ?_
-      have h_fx : f.toC0 x = ∑ i : Fin d, ⟪f x, b i⟫_ℝ • b i := by
-        rw [CompactlySupportedContinuousMap.toC0_apply]
-        simpa [b.repr_apply_apply, real_inner_comm] using (b.sum_repr' (f x)).symm
-      have h_sub : (f.toC0 - G k) x = ∑ i : Fin d, (⟪f x, b i⟫_ℝ - D (k i) x) • b i := by
-        change f.toC0 x - G k x = _
-        rw [h_fx, coe_sum, Finset.sum_apply, ← Finset.sum_sub_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [smulVecC0_apply, CompactlySupportedContinuousMap.toC0_apply, sub_smul]
-      calc ‖(f.toC0 - G k) x‖
-          ≤ ∑ i : Fin d, ‖(⟪f x, b i⟫_ℝ - D (k i) x) • b i‖ := h_sub ▸ norm_sum_le _ _
-        _ = ∑ i : Fin d, |⟪f x, b i⟫_ℝ - D (k i) x| := Finset.sum_congr rfl fun i _ ↦ by
-              rw [norm_smul, Real.norm_eq_abs, b.orthonormal.1 i, mul_one]
-        _ ≤ ∑ _i : Fin d, ε / (2 * ((d : ℝ) + 1)) := Finset.sum_le_sum fun i _ ↦ hk i x
-        _ = (d : ℝ) * (ε / (2 * ((d : ℝ) + 1))) := by simp [d]
-    exact h_le.trans_lt (by rw [mul_div_assoc', div_lt_iff₀ (by positivity)]; nlinarith)
-  exact (dist_triangle_left φ (G k) f.toC0).trans_lt (by linarith [dist_comm φ f.toC0])
-
-end ZeroAtInftyContinuousMap
 
 /-! ### 2. Bounded-variation Dirac measures and exact finite-sum total variation -/
 

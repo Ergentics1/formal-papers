@@ -34,15 +34,17 @@ $r$-element subsets of $\{0, \dots, n - 1\}$, and specializes Young's rule to tw
    on `Set.powersetCard (Fin n) r`. When $r = 1$ ($n \ge 2$),
    $M^{(n - 1, 1)} \cong R[\mathrm{Fin}\,n]$, so its characteristic polynomial equals
    $\prod_{d \in \mathrm{cyc}(\sigma)} (X^d - 1)$.
-3. **Two-row Young's rule and step-down splitting**: Using the closed formula
+3. **Two-row Young's rule and splittings**: Using the closed formula
    $K_{\lambda, (n - r, r)} = \mathbf{1}_{\lambda = (n - j, j),\, j \le r}$, over any field $k$
    the character of $M^{(n - r, r)}$ equals $\sum_{j = 0}^r \chi^{(n - j, j)}$. Over $\mathbb{Q}$
-   and $\mathbb{C}$ this upgrades to $M^{(n - r, r)} \cong \bigoplus_{j = 0}^r S^{(n - j, j)}$,
-   and for every $r \ge 0$ with $2(r + 1) \le n$ (in particular $r = 1$, $n \ge 4$) to
-   $$M^{(n - r - 1, r + 1)} \cong S^{(n - r - 1, r + 1)} \oplus M^{(n - r, r)}$$
+   and $\mathbb{C}$ this upgrades to $M^{(n - r, r)} \cong \bigoplus_{j = 0}^r S^{(n - j, j)}$.
+   In addition, over $\mathbb{C}$ for $n \ge 2$ we obtain
+   $M_{\mathbb{C}}^{(n - 1, 1)} \cong S_{\mathbb{C}}^{(n - 1, 1)} \oplus S_{\mathbb{C}}^{(n)}$,
+   and over both $\mathbb{Q}$ and $\mathbb{C}$ for $n \ge 4$ we obtain
+   $$M^{(n - 2, 2)} \cong S^{(n - 2, 2)} \oplus M^{(n - 1, 1)}$$
    with the corresponding characteristic polynomial factorization
-   $\chi_{M^{(n - r - 1, r + 1)}}(\sigma; X) =
-   \chi_{S^{(n - r - 1, r + 1)}}(\sigma; X) \cdot \chi_{M^{(n - r, r)}}(\sigma; X)$.
+   $\chi_{M^{(n - 2, 2)}}(\sigma; X) =
+   \chi_{S^{(n - 2, 2)}}(\sigma; X) \cdot \chi_{M^{(n - 1, 1)}}(\sigma; X)$.
 4. **Concrete checks**: Explicit dimension and decomposition examples for $S_5$.
 
 ## Main declarations
@@ -631,7 +633,7 @@ theorem charpoly_permutationModuleFDRep_twoRow_two_ℂ {n : ℕ} (hn : 4 ≤ n)
 
 end FDRep
 
-/-! ### Non-Vacuity and Sharpness Witnesses on $S_4$ and $S_5$ -/
+/-! ### Non-Vacuity and Sharpness Witnesses on $S_5$ -/
 
 namespace Rep
 

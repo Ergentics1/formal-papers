@@ -318,7 +318,7 @@ theorem not_isPVertexDominatingSet_of_closedNeighborSet_subset {G : SimpleGraph 
   rintro ⟨hdom, hno⟩
   let w' : {v : V // v ≠ u} := ⟨w, (G.ne_of_adj hw).symm⟩
   have hw_notMem : w' ∉ S := fun hmem ↦ hno w' hmem hw
-  obtain ⟨x, hxS, hadj⟩ := hdom w' hw_notMem
+  obtain ⟨x, hxS, hadj⟩ := (isDominatingSet_iff.mp hdom w').resolve_left hw_notMem
   have hx_mem : x.1 ∈ G.closedNeighborSet u := hsub (Or.inr hadj)
   rw [mem_closedNeighborSet] at hx_mem
   exact hx_mem.elim (fun heq ↦ x.2 heq) (hno x hxS)
@@ -364,23 +364,27 @@ theorem isDominatingSet_deleteVertex_iff_of_neighborSet_eq {G : SimpleGraph V} {
     G.loopless.irrefl w ((Set.ext_iff.mp hN w).mpr hadj)
   let w₀ : {v : V // v ∉ G.closedNeighborSet u} :=
     ⟨w, notMem_closedNeighborSet_of_ne_of_not_adj hwu hnotadj_uw⟩
-  refine ⟨fun hdom y hy ↦ ?_, fun hdom x hx ↦ ?_⟩
-  · obtain ⟨x, hxS, hadj⟩ := hdom (ι y) hy
-    exact ⟨⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hS x hxS)⟩, hxS, hadj⟩
-  · by_cases hxClosed : x.1 ∈ G.closedNeighborSet u
-    · rw [mem_closedNeighborSet] at hxClosed
-      have hwx : G.Adj w x.1 := (Set.ext_iff.mp hN x.1).mpr (hxClosed.resolve_left x.2)
-      have hw₀_mem : ι w₀ ∈ S := by
-        by_contra hw₀_notMem
-        obtain ⟨y, _, hadj⟩ := hdom w₀ hw₀_notMem
-        have hy_adj_u : G.Adj u y.1 := (Set.ext_iff.mp hN y.1).mp hadj
-        exact y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inr hy_adj_u))
-      exact ⟨ι w₀, hw₀_mem, hwx.symm⟩
-    · let x₀ : {v : V // v ∉ G.closedNeighborSet u} := ⟨x.1, hxClosed⟩
-      have hx₀_notMem : x₀ ∉ {y : {v : V // v ∉ G.closedNeighborSet u} | ι y ∈ S} :=
-        fun hmem ↦ hx (by simpa [x₀, ι] using hmem)
-      obtain ⟨y, hyS, hadj⟩ := hdom x₀ hx₀_notMem
-      exact ⟨ι y, hyS, hadj⟩
+  simp only [isDominatingSet_iff]
+  refine ⟨fun hdom y ↦ ?_, fun hdom x ↦ ?_⟩
+  · exact (hdom (ι y)).imp id fun ⟨x, hxS, hadj⟩ ↦
+      ⟨⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hS x hxS)⟩, hxS, hadj⟩
+  · by_cases hx : x ∈ S
+    · exact Or.inl hx
+    · refine Or.inr ?_
+      by_cases hxClosed : x.1 ∈ G.closedNeighborSet u
+      · rw [mem_closedNeighborSet] at hxClosed
+        have hwx : G.Adj w x.1 := (Set.ext_iff.mp hN x.1).mpr (hxClosed.resolve_left x.2)
+        have hw₀_mem : ι w₀ ∈ S := by
+          rcases hdom w₀ with hw₀ | ⟨y, _, hadj⟩
+          · exact hw₀
+          · have hy_adj_u : G.Adj u y.1 := (Set.ext_iff.mp hN y.1).mp hadj
+            exact False.elim (y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inr hy_adj_u)))
+        exact ⟨ι w₀, hw₀_mem, hwx.symm⟩
+      · let x₀ : {v : V // v ∉ G.closedNeighborSet u} := ⟨x.1, hxClosed⟩
+        have hx₀_notMem : x₀ ∉ {y : {v : V // v ∉ G.closedNeighborSet u} | ι y ∈ S} :=
+          fun hmem ↦ hx (by simpa [x₀, ι] using hmem)
+        obtain ⟨y, hyS, hadj⟩ := (hdom x₀).resolve_left hx₀_notMem
+        exact ⟨ι y, hyS, hadj⟩
 
 /-- If `u` has a false twin `w ≠ u` ($N(w) = N(u)$), then $p_u(G, x) = D(G - N[u], x)$. -/
 theorem pVertexPolynomial_eq_deleteClosedNeighborhood_of_neighborSet_eq [Fintype V]

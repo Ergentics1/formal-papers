@@ -64,7 +64,7 @@ Fan Chung, *Spectral Graph Theory* (AMS, 1997, Chapter 1, Lemma 1.7) and Bauer�
   `SimpleGraph.two_mul_dotProduct_sub_normLapMatrix_mulVec`,
   `SimpleGraph.two_mul_dotProduct_sub_normLapMatrix_mulVec_eq_sum_edgeFinset`,
   `SimpleGraph.Connected.ascNormLapEigenvalue_last_eq_two_iff_isBipartite`,
-  `SimpleGraph.IsRegularOfDegree.normLapMatrix_eq`,
+  `PaperLib.SimpleGraph.IsRegularOfDegree.normLapMatrix_eq`,
   `SimpleGraph.IsRegularOfDegree.mem_range_ascNormLapEigenvalue_iff_charpoly`,
   `SimpleGraph.mem_range_ascNormLapEigenvalue_iff_exists_connectedComponent`,
   `SimpleGraph.ascNormLapEigenvalue_top_fin_three_zero`,
@@ -1166,8 +1166,8 @@ variable {V : Type*} [Fintype V]
 
 /-- For a `d`-regular finite simple graph `G` with `0 < d`, the normalized Laplacian matrix
 satisfies `G.normLapMatrix = 1 - d⁻¹ • G.adjMatrix ℝ`. -/
-theorem IsRegularOfDegree.normLapMatrix_eq [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {d : ℕ} (hd : 0 < d) (hreg : G.IsRegularOfDegree d) :
+theorem _root_.PaperLib.SimpleGraph.IsRegularOfDegree.normLapMatrix_eq [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : 0 < d) (hreg : G.IsRegularOfDegree d) :
     G.normLapMatrix = 1 - (d : ℝ)⁻¹ • G.adjMatrix ℝ := by
   ext u v
   rw [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
@@ -1208,7 +1208,8 @@ theorem IsRegularOfDegree.mem_range_ascNormLapEigenvalue_iff_charpoly [Decidable
     have hμ : μ = 1 - (d : ℝ)⁻¹ * θ := by
       simp only [θ, ← mul_assoc, inv_mul_cancel₀ hd0, one_mul, sub_sub_cancel]
     refine ⟨θ, (hroots θ).mpr ⟨y, hy0, ?_⟩, hμ⟩
-    rw [hreg.normLapMatrix_eq hd, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec] at hy
+    rw [PaperLib.SimpleGraph.IsRegularOfDegree.normLapMatrix_eq hd hreg,
+      Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec] at hy
     ext v
     have hv := congr_fun hy v
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hv ⊢
@@ -1220,7 +1221,8 @@ theorem IsRegularOfDegree.mem_range_ascNormLapEigenvalue_iff_charpoly [Decidable
   · rintro ⟨θ, hθ, rfl⟩
     obtain ⟨y, hy0, hy⟩ := (hroots θ).mp hθ
     refine ⟨y, hy0, ?_⟩
-    rw [hreg.normLapMatrix_eq hd, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, hy]
+    rw [PaperLib.SimpleGraph.IsRegularOfDegree.normLapMatrix_eq hd hreg,
+      Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, hy]
     ext v; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
 
 private lemma induce_supp_degree_eq (G : SimpleGraph V) [DecidableRel G.Adj]

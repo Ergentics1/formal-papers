@@ -32,8 +32,9 @@ foundations of Geometric Invariant Theory (GIT) on `Mathlib`, `TauCeti`, and `Pa
    `AlgebraicGeometry.IsUnobstructedDeformationOn`, and separated orbifold quotients
    `MulAction.IsSeparatedOrbifoldQuotient` / `MulAction.HasSeparatedOrbifoldQuotient` with
    good-quotient upgrade, orbit homeomorphism $U / G \simeq_t M$, universal continuous descent,
-   local finite-quotient chart injectivity $V_\alpha / \Gamma_\alpha \hookrightarrow M$,
-   finite-group realizations, and $\mathbb{Z}/2\mathbb{Z}$ witnesses on $\mathbb{R}$.
+   finite-stabilizer implication, local finite-quotient chart open embeddings and homeomorphisms
+   $V_\alpha / \Gamma_\alpha \simeq_t \varphi_\alpha(V_\alpha)$, finite-group realizations, and
+   $\mathbb{Z}/2\mathbb{Z}$ / $\mathbb{Z}$ witnesses on $\mathbb{R}$.
 
 ## Main declarations
 
@@ -44,7 +45,8 @@ foundations of Geometric Invariant Theory (GIT) on `Mathlib`, `TauCeti`, and `Pa
   `AlgebraicGeometry.isOpen_zariski_groupStableLocus`.
 - `MulAction.IsOrbitSpecializationClosed`, `MulAction.HasFiniteStabilizersOn`,
   `AlgebraicGeometry.IsUnobstructedDeformationOn`, `MulAction.IsSeparatedOrbifoldQuotient`,
-  `MulAction.HasSeparatedOrbifoldQuotient`, `MulAction.localChartQuotientDesc`.
+  `MulAction.HasSeparatedOrbifoldQuotient`, `MulAction.localChartQuotientDesc`,
+  `MulAction.localChartQuotientHomeomorph`.
 -/
 
 @[expose] public section
@@ -540,20 +542,26 @@ namespace MulAction
 universe u
 section SeparatedOrbifoldQuotient
 /-- A map $\pi : U \to M$ is a **separated orbifold quotient modeled on** $V$ if $M$ is Hausdorff,
-$\pi$ is a topological quotient map and geometric quotient for $G$, and $M$ is covered by open
-images $\varphi_\alpha(V_\alpha)$ of open finite-subgroup slice charts $V_\alpha \subseteq V$ with
-equivariant lifts to $U$ and fibers equal to the $\Gamma_\alpha$-orbits. -/
+$\pi$ is a topological quotient map and geometric quotient for $G$, and $M$ is covered by images
+$\varphi_\alpha(V_\alpha)$ of open finite-subgroup slice charts $V_\alpha \subseteq V$ carrying
+continuous $\Gamma_\alpha$-actions $\sigma_\alpha$, continuous $\Gamma_\alpha$-equivariant slice
+lifts $\tilde{\varphi}_\alpha : V_\alpha \to U$ whose $G$-orbit intersections in $V_\alpha$ lie
+in $\Gamma_\alpha$ (recovering the $\Gamma_\alpha$-action and local $G$-stabilizers), and open
+projections $\varphi_\alpha = \pi \circ \tilde{\varphi}_\alpha : V_\alpha \to M$ inducing open
+embeddings $V_\alpha / \Gamma_\alpha \hookrightarrow M$. -/
 def IsSeparatedOrbifoldQuotient (G : Type*) {U : Type u} {M : Type*} (V : Type*) [Group G]
     [MulAction G U] [TopologicalSpace U] [TopologicalSpace M] [TopologicalSpace V] (π : U → M) :
     Prop := T2Space M ∧ Topology.IsQuotientMap π ∧ PaperLib.MulAction.IsGeometricQuotient G π ∧
   ∃ (A : Type u) (Vdom : A → Set V) (Γ : A → Subgroup G) (σ : A → G → V → V) (lift : A → V → U)
     (φ : A → V → M), (⋃ α, φ α '' Vdom α) = Set.univ ∧ ∀ α, IsOpen (Vdom α) ∧
-    IsOpen (φ α '' Vdom α) ∧ Finite (Γ α) ∧ ContinuousOn (φ α) (Vdom α) ∧
-    (∀ v ∈ Vdom α, σ α 1 v = v) ∧ (∀ g₁ ∈ Γ α, ∀ g₂ ∈ Γ α, ∀ v ∈ Vdom α,
+    IsOpenMap ((Vdom α).domRestrict (φ α)) ∧ Finite (Γ α) ∧ ContinuousOn (lift α) (Vdom α) ∧
+    (∀ g ∈ Γ α, ContinuousOn (σ α g) (Vdom α)) ∧ (∀ v ∈ Vdom α, σ α 1 v = v) ∧
+    (∀ g₁ ∈ Γ α, ∀ g₂ ∈ Γ α, ∀ v ∈ Vdom α,
       σ α g₂ v ∈ Vdom α ∧ σ α (g₁ * g₂) v = σ α g₁ (σ α g₂ v)) ∧
     (∀ v ∈ Vdom α, φ α v = π (lift α v)) ∧
     (∀ g ∈ Γ α, ∀ v ∈ Vdom α, lift α (σ α g v) = g • lift α v) ∧
-    ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α, φ α v₁ = φ α v₂ ↔ ∃ g ∈ Γ α, σ α g v₂ = v₁
+    ∀ g : G, ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α,
+      g • lift α v₂ = lift α v₁ → g ∈ Γ α ∧ σ α g v₂ = v₁
 
 /-- Definitional unfolding of `MulAction.IsSeparatedOrbifoldQuotient`. -/
 lemma isSeparatedOrbifoldQuotient_def (G : Type*) {U : Type u} {M : Type*} (V : Type*) [Group G]
@@ -562,12 +570,14 @@ lemma isSeparatedOrbifoldQuotient_def (G : Type*) {U : Type u} {M : Type*} (V : 
       PaperLib.MulAction.IsGeometricQuotient G π ∧ ∃ (A : Type u) (Vdom : A → Set V)
         (Γ : A → Subgroup G) (σ : A → G → V → V) (lift : A → V → U) (φ : A → V → M),
         (⋃ α, φ α '' Vdom α) = Set.univ ∧
-        ∀ α, IsOpen (Vdom α) ∧ IsOpen (φ α '' Vdom α) ∧ Finite (Γ α) ∧ ContinuousOn (φ α) (Vdom α) ∧
+        ∀ α, IsOpen (Vdom α) ∧ IsOpenMap ((Vdom α).domRestrict (φ α)) ∧ Finite (Γ α) ∧
+          ContinuousOn (lift α) (Vdom α) ∧ (∀ g ∈ Γ α, ContinuousOn (σ α g) (Vdom α)) ∧
           (∀ v ∈ Vdom α, σ α 1 v = v) ∧ (∀ g₁ ∈ Γ α, ∀ g₂ ∈ Γ α, ∀ v ∈ Vdom α,
             σ α g₂ v ∈ Vdom α ∧ σ α (g₁ * g₂) v = σ α g₁ (σ α g₂ v)) ∧
           (∀ v ∈ Vdom α, φ α v = π (lift α v)) ∧
           (∀ g ∈ Γ α, ∀ v ∈ Vdom α, lift α (σ α g v) = g • lift α v) ∧
-          ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α, φ α v₁ = φ α v₂ ↔ ∃ g ∈ Γ α, σ α g v₂ = v₁) := rfl
+          ∀ g : G, ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α,
+            g • lift α v₂ = lift α v₁ → g ∈ Γ α ∧ σ α g v₂ = v₁) := rfl
 
 /-- Equivalence characterization of `MulAction.IsSeparatedOrbifoldQuotient`. -/
 @[grind =]
@@ -577,12 +587,14 @@ lemma isSeparatedOrbifoldQuotient_iff {G : Type*} {U : Type u} {M V : Type*} [Gr
       PaperLib.MulAction.IsGeometricQuotient G π ∧ ∃ (A : Type u) (Vdom : A → Set V)
         (Γ : A → Subgroup G) (σ : A → G → V → V) (lift : A → V → U) (φ : A → V → M),
         (⋃ α, φ α '' Vdom α) = Set.univ ∧
-        ∀ α, IsOpen (Vdom α) ∧ IsOpen (φ α '' Vdom α) ∧ Finite (Γ α) ∧ ContinuousOn (φ α) (Vdom α) ∧
+        ∀ α, IsOpen (Vdom α) ∧ IsOpenMap ((Vdom α).domRestrict (φ α)) ∧ Finite (Γ α) ∧
+          ContinuousOn (lift α) (Vdom α) ∧ (∀ g ∈ Γ α, ContinuousOn (σ α g) (Vdom α)) ∧
           (∀ v ∈ Vdom α, σ α 1 v = v) ∧ (∀ g₁ ∈ Γ α, ∀ g₂ ∈ Γ α, ∀ v ∈ Vdom α,
             σ α g₂ v ∈ Vdom α ∧ σ α (g₁ * g₂) v = σ α g₁ (σ α g₂ v)) ∧
           (∀ v ∈ Vdom α, φ α v = π (lift α v)) ∧
           (∀ g ∈ Γ α, ∀ v ∈ Vdom α, lift α (σ α g v) = g • lift α v) ∧
-          ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α, φ α v₁ = φ α v₂ ↔ ∃ g ∈ Γ α, σ α g v₂ = v₁ := Iff.rfl
+          ∀ g : G, ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α,
+            g • lift α v₂ = lift α v₁ → g ∈ Γ α ∧ σ α g v₂ = v₁ := Iff.rfl
 
 /-- Existence of a separated orbifold quotient of a $G$-space $U$ modeled on $V$. -/
 def HasSeparatedOrbifoldQuotient (G : Type*) (U : Type u) (V : Type*)
@@ -654,6 +666,30 @@ theorem IsSeparatedOrbifoldQuotient.existsUnique_continuous_factor
   refine ⟨fQ ∘ e.symm, ⟨hfQ_cont.comp e.symm.continuous, by ext u; simp [fQ, e]⟩, ?_⟩
   rintro g ⟨_, hg_eq⟩; ext m; obtain ⟨u, rfl⟩ := h.isGeometricQuotient.surjective m
   have hgu : g (π u) = f u := congrFun hg_eq u; rw [hgu]; simp [fQ, e]
+
+/-- Every separated orbifold quotient $\pi : U \to M$ has finite stabilizers everywhere on $U$. -/
+theorem IsSeparatedOrbifoldQuotient.hasFiniteStabilizersOn
+    (h : IsSeparatedOrbifoldQuotient G V π) : HasFiniteStabilizersOn G (Set.univ : Set U) := by
+  intro u _
+  obtain ⟨A, Vdom, Γ, σ, lift, φ, hcov, hcharts⟩ := h.2.2.2
+  obtain ⟨α, v, hv, hφv⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ (π u))
+  have hc := hcharts α
+  have hfin : Finite (Γ α) := hc.2.2.1
+  have hcomp : φ α v = π (lift α v) := hc.2.2.2.2.2.2.2.1 v hv
+  have hslice := hc.2.2.2.2.2.2.2.2.2
+  obtain ⟨k, hk⟩ := mem_orbit_iff.mp
+    (h.isGeometricQuotient.eq_iff_mem_orbit.mp (hcomp.symm.trans hφv))
+  let conjMap : stabilizer G u → Γ α := fun g ↦
+    ⟨k * g.1 * k⁻¹, (hslice (k * g.1 * k⁻¹) v hv v hv (by
+      have hgu : g.1 • u = u := g.2
+      calc (k * g.1 * k⁻¹) • lift α v
+          = k • (g.1 • (k⁻¹ • (k • u))) := by rw [mul_smul, mul_smul, hk]
+        _ = k • (g.1 • u) := by rw [inv_smul_smul]
+        _ = lift α v := by rw [hgu, hk])).1⟩
+  have hinj : Function.Injective conjMap := fun g₁ g₂ hEq ↦ Subtype.ext <| by
+    have hval : k * g₁.1 * k⁻¹ = k * g₂.1 * k⁻¹ := congrArg Subtype.val hEq
+    exact mul_left_cancel (mul_right_cancel hval)
+  exact Finite.of_injective conjMap hinj
 end OrbifoldProjections
 section LocalChartDescent
 variable {G V M : Type*} [Group G] {Vdom : Set V} {Γ : Subgroup G} {σ : G → V → V} {φ : V → M}
@@ -665,6 +701,17 @@ def orbifoldChartMulAction (h1 : ∀ v ∈ Vdom, σ 1 v = v)
   smul g v := ⟨σ g.1 v.1, (hmul g.1 g.2 g.1 g.2 v.1 v.2).1⟩
   one_smul v := Subtype.ext (h1 v.1 v.2)
   mul_smul g₁ g₂ v := Subtype.ext (hmul g₁.1 g₁.2 g₂.1 g₂.2 v.1 v.2).2
+
+/-- Continuity of each $\sigma(g, \cdot)$ on $V_{\mathrm{dom}}$ equips
+`MulAction.orbifoldChartMulAction` with `ContinuousConstSMul`. -/
+theorem continuousConstSMul_orbifoldChartMulAction [TopologicalSpace V]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (hσ : ∀ g ∈ Γ, ContinuousOn (σ g) Vdom) :
+    @ContinuousConstSMul Γ Vdom _ (orbifoldChartMulAction h1 hmul).toSMul := by
+  let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
+  exact ⟨fun g ↦ (continuousOn_iff_continuous_domRestrict.mp (hσ g.1 g.2)).subtype_mk _⟩
 
 /-- Descended local finite-quotient chart map $V_{\mathrm{dom}} / \Gamma \to M$. -/
 def localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
@@ -712,7 +759,115 @@ theorem range_localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
     (localChartQuotientDesc_mk h1 hmul heq ⟨v, hv⟩).trans hm⟩⟩
   rintro ⟨q, rfl⟩; induction q using Quotient.inductionOn with
   | h v => rw [localChartQuotientDesc_mk h1 hmul heq v]; exact ⟨v.1, v.2, rfl⟩
+
+/-- When $\varphi$ is continuous on $V_{\mathrm{dom}}$, the descended chart map
+$V_{\mathrm{dom}} / \Gamma \to M$ is continuous. -/
+theorem continuous_localChartQuotientDesc [TopologicalSpace V] [TopologicalSpace M]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
+    (hφ : ContinuousOn φ Vdom) :
+    Continuous (localChartQuotientDesc (φ := φ) h1 hmul heq) := by
+  let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
+  have hmk : Topology.IsQuotientMap (Quotient.mk (orbitRel Γ Vdom)) := isQuotientMap_quot_mk
+  rw [hmk.continuous_iff]
+  have hcomp : localChartQuotientDesc (φ := φ) h1 hmul heq ∘ Quotient.mk (orbitRel Γ Vdom) =
+      Vdom.domRestrict φ := by
+    ext v; exact localChartQuotientDesc_mk h1 hmul heq v
+  rw [hcomp]
+  exact continuousOn_iff_continuous_domRestrict.mp hφ
+
+/-- When $\varphi|_{V_{\mathrm{dom}}} : V_{\mathrm{dom}} \to M$ is an open map, the descended
+chart map $V_{\mathrm{dom}} / \Gamma \to M$ is an open map. -/
+theorem isOpenMap_localChartQuotientDesc [TopologicalSpace V] [TopologicalSpace M]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
+    (hopen : IsOpenMap (Vdom.domRestrict φ)) :
+    IsOpenMap (localChartQuotientDesc (φ := φ) h1 hmul heq) := by
+  let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
+  intro W hW
+  have hpre : IsOpen (Quotient.mk (orbitRel Γ Vdom) ⁻¹' W) :=
+    isQuotientMap_quot_mk.continuous.isOpen_preimage W hW
+  have himg : localChartQuotientDesc (φ := φ) h1 hmul heq '' W =
+      Vdom.domRestrict φ '' (Quotient.mk (orbitRel Γ Vdom) ⁻¹' W) := by
+    ext m; refine ⟨?_, ?_⟩
+    · rintro ⟨q, hq, rfl⟩
+      induction q using Quotient.inductionOn with
+      | h v => exact ⟨v, hq, (localChartQuotientDesc_mk h1 hmul heq v).symm⟩
+    · rintro ⟨v, hv, rfl⟩
+      exact ⟨Quotient.mk (orbitRel Γ Vdom) v, hv, localChartQuotientDesc_mk h1 hmul heq v⟩
+  rw [himg]
+  exact hopen _ hpre
+
+/-- When $\varphi|_{V_{\mathrm{dom}}}$ is continuous and open, the descended chart map
+$V_{\mathrm{dom}} / \Gamma \to M$ is an open embedding. -/
+theorem isOpenEmbedding_localChartQuotientDesc [TopologicalSpace V] [TopologicalSpace M]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
+    (hφ : ContinuousOn φ Vdom) (hopen : IsOpenMap (Vdom.domRestrict φ)) :
+    Topology.IsOpenEmbedding (localChartQuotientDesc (φ := φ) h1 hmul heq) :=
+  Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
+    (continuous_localChartQuotientDesc h1 hmul heq hφ)
+    (injective_localChartQuotientDesc h1 hmul heq)
+    (isOpenMap_localChartQuotientDesc h1 hmul heq hopen)
+
+/-- Local finite-quotient chart homeomorphism $V_{\mathrm{dom}} / \Gamma \simeq_t
+\varphi(V_{\mathrm{dom}})$ induced by a continuous open chart projection
+$\varphi|_{V_{\mathrm{dom}}}$. -/
+noncomputable def localChartQuotientHomeomorph [TopologicalSpace V] [TopologicalSpace M]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
+    (hφ : ContinuousOn φ Vdom) (hopen : IsOpenMap (Vdom.domRestrict φ)) :
+    @orbitRel.Quotient Γ Vdom _ (orbifoldChartMulAction h1 hmul) ≃ₜ (φ '' Vdom) :=
+  (isOpenEmbedding_localChartQuotientDesc h1 hmul heq hφ hopen).toIsEmbedding.toHomeomorph.trans
+    (Homeomorph.setCongr (range_localChartQuotientDesc h1 hmul heq))
+
+/-- Underlying value of `MulAction.localChartQuotientHomeomorph` on a chart orbit class. -/
+@[simp, grind =]
+lemma localChartQuotientHomeomorph_mk [TopologicalSpace V] [TopologicalSpace M]
+    (h1 : ∀ v ∈ Vdom, σ 1 v = v)
+    (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
+      σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
+    (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
+    (hφ : ContinuousOn φ Vdom) (hopen : IsOpenMap (Vdom.domRestrict φ)) (v : Vdom) :
+    (localChartQuotientHomeomorph (φ := φ) h1 hmul heq hφ hopen
+      (@Quotient.mk _ (@orbitRel Γ Vdom _ (orbifoldChartMulAction h1 hmul)) v) : M) = φ v.1 :=
+  localChartQuotientDesc_mk h1 hmul heq v
 end LocalChartDescent
+
+/-- Every point $m \in M$ of a separated orbifold quotient $\pi : U \to M$ admits an open
+neighborhood homeomorphic to $V_{\mathrm{dom}} / \Gamma$ for a continuous action of a finite
+subgroup $\Gamma \le G$ on an open chart domain $V_{\mathrm{dom}} \subseteq V$. -/
+theorem IsSeparatedOrbifoldQuotient.exists_localChart_homeomorph {G : Type*} {U : Type u}
+    {M V : Type*} [Group G] [MulAction G U] [TopologicalSpace U] [TopologicalSpace M]
+    [TopologicalSpace V] {π : U → M} (h : IsSeparatedOrbifoldQuotient G V π) (m : M) :
+    ∃ (Vdom : Set V) (Γ : Subgroup G) (inst : MulAction Γ Vdom),
+      IsOpen Vdom ∧ Finite Γ ∧ @ContinuousConstSMul Γ Vdom _ inst.toSMul ∧
+      ∃ (W : Set M), IsOpen W ∧ m ∈ W ∧
+        Nonempty (@orbitRel.Quotient Γ Vdom _ inst ≃ₜ W) := by
+  obtain ⟨A, Vdom, Γ, σ, lift, φ, hcov, hcharts⟩ := h.2.2.2
+  obtain ⟨α, hmW⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ m)
+  obtain ⟨hVopen, hopen, hfin, hlift_cont, hσ_cont, h1, hmul, hcomp, hequiv, hslice⟩ := hcharts α
+  have hWopen : IsOpen (φ α '' Vdom α) := by
+    simpa [Set.range_domRestrict] using hopen Set.univ isOpen_univ
+  have hφ_cont : ContinuousOn (φ α) (Vdom α) :=
+    (h.isQuotientMap.continuous.comp_continuousOn hlift_cont).congr hcomp
+  have heq : ∀ v₁ ∈ Vdom α, ∀ v₂ ∈ Vdom α, φ α v₁ = φ α v₂ ↔ ∃ g ∈ Γ α, σ α g v₂ = v₁ := by
+    intro v₁ hv₁ v₂ hv₂
+    rw [hcomp v₁ hv₁, hcomp v₂ hv₂, h.isGeometricQuotient.eq_iff_mem_orbit, mem_orbit_iff]
+    refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, hslice g v₁ hv₁ v₂ hv₂ hg⟩, fun ⟨g, hgΓ, hgv⟩ ↦ ?_⟩
+    exact ⟨g, by rw [← hequiv g hgΓ v₂ hv₂, hgv]⟩
+  exact ⟨Vdom α, Γ α, orbifoldChartMulAction h1 hmul, hVopen, hfin,
+    continuousConstSMul_orbifoldChartMulAction h1 hmul hσ_cont, φ α '' Vdom α, hWopen, hmW,
+    ⟨localChartQuotientHomeomorph (φ := φ α) h1 hmul heq hφ_cont hopen⟩⟩
+
 /-- Every continuous action of a finite group $G$ on a Hausdorff space $U$ makes
 `Quotient.mk (orbitRel G U)` onto $U / G$ a separated orbifold quotient modeled on $U$. -/
 theorem isSeparatedOrbifoldQuotient_quotientMk_of_finite (G : Type*) (U : Type u)
@@ -729,11 +884,10 @@ theorem isSeparatedOrbifoldQuotient_quotientMk_of_finite (G : Type*) (U : Type u
     fun _ v ↦ v, fun _ ↦ π, ?_, fun _ ↦ ?_⟩
   · ext m; simp only [Set.mem_iUnion, Set.image_univ, Set.mem_range, Set.mem_univ, iff_true]
     obtain ⟨u, rfl⟩ := hgeom.surjective m; exact ⟨PUnit.unit, u, rfl⟩
-  · refine ⟨isOpen_univ, by rw [Set.image_univ, hgeom.surjective.range_eq]; exact isOpen_univ,
-      Subtype.finite, hquot.continuous.continuousOn, fun _ _ ↦ one_smul G _,
-      fun _ _ _ _ _ _ ↦ ⟨Set.mem_univ _, mul_smul _ _ _⟩, fun _ _ ↦ rfl, fun _ _ _ _ ↦ rfl,
-      fun v₁ _ v₂ _ ↦ by simp only [hgeom.eq_iff_mem_orbit, Subgroup.mem_top, true_and,
-        mem_orbit_iff, eq_comm]⟩
+  · refine ⟨isOpen_univ, isOpenMap_quotient_mk'_mul.comp isOpen_univ.isOpenMap_subtype_val,
+      Subtype.finite, continuousOn_id, fun g _ ↦ (continuous_const_smul g).continuousOn,
+      fun _ _ ↦ one_smul G _, fun _ _ _ _ _ _ ↦ ⟨Set.mem_univ _, mul_smul _ _ _⟩,
+      fun _ _ ↦ rfl, fun _ _ _ _ ↦ rfl, fun g _ _ _ _ hg ↦ ⟨Subgroup.mem_top g, hg⟩⟩
 
 /-- Every continuous action of a finite group $G$ on a Hausdorff space $U$ admits a separated
 orbifold quotient modeled on $U$. -/
@@ -763,22 +917,24 @@ theorem isSeparatedOrbifoldQuotient_quotientMk_subMulAction_of_finite (G : Type*
     ext m; simp only [Set.mem_image, Set.mem_univ, iff_true, φ, lift]
     obtain ⟨⟨u, hu⟩, rfl⟩ := hgeom.surjective m
     have hu' : u ∈ (U : Set H) := hu; exact ⟨u, hu', by rw [dite_eq_left hu']⟩
+  have hres_lift : ∀ α : U, (U : Set H).domRestrict (lift α) = id := fun α ↦ by
+    ext ⟨v, hv⟩; dsimp only [Set.domRestrict_apply, lift, id_eq]; rw [dite_eq_left hv]
+  have hres_φ : ∀ α : U, (U : Set H).domRestrict (φ α) = π := fun α ↦ by
+    ext ⟨v, hv⟩; dsimp only [Set.domRestrict_apply, φ, lift]; rw [dite_eq_left hv]
   refine ⟨ht2, hquot, hgeom, U, fun _ ↦ (U : Set H), fun _ ↦ ⊤, fun _ g v ↦ g • v,
     lift, φ, ?_, fun α ↦ ?_⟩
   · ext m; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨u, rfl⟩ := hgeom.surjective m; exact ⟨u, (himg u).symm ▸ Set.mem_univ _⟩
-  · refine ⟨hU, (himg α).symm ▸ isOpen_univ, Subtype.finite, ?_, fun _ _ ↦ one_smul G _,
+  · refine ⟨hU, (hres_φ α).symm ▸ isOpenMap_quotient_mk'_mul, Subtype.finite,
+      continuousOn_iff_continuous_domRestrict.mpr ((hres_lift α).symm ▸ continuous_id),
+      fun g _ ↦ (continuous_const_smul g).continuousOn, fun _ _ ↦ one_smul G _,
       fun _ _ g₂ _ v hv ↦ ⟨U.smul_mem g₂ hv, mul_smul _ _ _⟩, fun _ _ ↦ rfl,
-      fun g _ v hv ↦ ?_, fun v₁ hv₁ v₂ hv₂ ↦ ?_⟩
-    · rw [continuousOn_iff_continuous_domRestrict]
-      have hres : (U : Set H).domRestrict (φ α) = π := by
-        ext ⟨v, hv⟩; dsimp only [Set.domRestrict_apply, φ, lift]; rw [dite_eq_left hv]
-      rw [hres]; exact hquot.continuous
+      fun g _ v hv ↦ ?_, fun g v₁ hv₁ v₂ hv₂ hg ↦ ?_⟩
     · have hgv : g • v ∈ (U : Set H) := U.smul_mem g hv
       dsimp only [lift]; rw [dite_eq_left hv, dite_eq_left hgv]; rfl
-    · dsimp only [φ, lift]
-      rw [dite_eq_left hv₁, dite_eq_left hv₂, hgeom.eq_iff_mem_orbit, mem_orbit_iff]
-      simp only [Subgroup.mem_top, true_and, Subtype.ext_iff, SubMulAction.val_smul, eq_comm]
+    · dsimp only [lift] at hg
+      rw [dite_eq_left hv₁, dite_eq_left hv₂] at hg
+      exact ⟨Subgroup.mem_top g, congrArg Subtype.val hg⟩
 
 /-- Every open `SubMulAction` $U \subseteq H$ inside an ambient Hausdorff $G$-space $H$ for a
 finite group $G$ acting continuously admits a separated orbifold quotient modeled on $H$. -/
@@ -882,6 +1038,15 @@ theorem not_hasFiniteStabilizersOn_real_add :
   have : Finite ℤ := Finite.of_equiv (⊤ : Subgroup (Multiplicative ℤ))
     (Subgroup.topEquiv.toEquiv.trans Multiplicative.toAdd); exact not_finite ℤ
 
+/-- Negative witness: the trivial `Multiplicative ℤ`-action on `ℝ` has infinite stabilizers and
+hence admits no separated orbifold quotient for any model space `V`. -/
+theorem not_hasSeparatedOrbifoldQuotient_real_add (V : Type*) [TopologicalSpace V] :
+    ¬ @HasSeparatedOrbifoldQuotient (Multiplicative ℤ) ℝ V _
+        (MulAction.compHom ℝ (1 : Multiplicative ℤ →* Equiv.Perm ℝ)) _ _ := by
+  let : MulAction (Multiplicative ℤ) ℝ := MulAction.compHom ℝ (1 : Multiplicative ℤ →* Equiv.Perm ℝ)
+  rintro ⟨M, tM, π, h⟩; let : TopologicalSpace M := tM
+  exact not_hasFiniteStabilizersOn_real_add h.hasFiniteStabilizersOn
+
 /-- For the `Multiplicative (ZMod 2)` sign action on $\mathbb{R}$, $\mathrm{Stab}(0) \ne \bot$. -/
 theorem stabilizer_zmodTwoSignReal_zero_ne_bot :
     stabilizer (Multiplicative (ZMod 2)) (0 : ℝ) ≠ ⊥ := by
@@ -907,8 +1072,10 @@ theorem not_hasSeparatedOrbifoldQuotient_zmodTwoSignReal_finTwo :
   rintro ⟨M, tM, π, h⟩; let : TopologicalSpace M := tM
   obtain ⟨A, Vdom, _, _, _, φ, hcov, hcharts⟩ := h.2.2.2
   obtain ⟨α, hmemW⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ (π 0))
+  have hopenW : IsOpen (φ α '' Vdom α) := by
+    simpa [Set.range_domRestrict] using (hcharts α).2.1 Set.univ isOpen_univ
   obtain ⟨ε, hε, hball⟩ :=
-    Metric.isOpen_iff.mp ((hcharts α).2.1.preimage h.isQuotientMap.continuous) 0 hmemW
+    Metric.isOpen_iff.mp (hopenW.preimage h.isQuotientMap.continuous) 0 hmemW
   have hmem_pair : ∀ x : ℝ, |x| < ε → π x = φ α 0 ∨ π x = φ α 1 := fun x hx ↦ by
     obtain ⟨v, _, hv_eq⟩ := hball (by simpa [Real.dist_eq] using hx)
     fin_cases v

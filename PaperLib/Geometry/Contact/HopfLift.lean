@@ -27,10 +27,10 @@ import TauCeti.Geometry.Manifold.Topology
 
 Canonical Fubini–Study Kähler and Riemannian structure on `ComplexProjectiveSpace n` of constant
 holomorphic sectional curvature `4` (`ℂPⁿ(4)`), smoothness and Riemannian submersion structure of
-the Hopf fibration `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` (plus real-model `hopfProjReal`), Reckziegel's
-horizontal Legendrian isometric lift theorem for simply connected Lagrangian isometric immersions
-with preservation of second fundamental form and mean curvature norms, and the real-part equatorial
-totally geodesic Lagrangian witness `Sⁿ → S²ⁿ⁺¹ → ℂPⁿ(4)` (`n ≥ 1`).
+the Hopf fibration `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` (plus real-model `hopfProjReal`), and horizontal lift
+geometry: smooth horizontal lifts of isometric or Lagrangian immersions along `mk n` are isometric
+or Legendrian immersions, respectively, with horizontal-lift formulas and norm preservation for the
+second fundamental form and mean curvature.
 
 ## Main declarations
 
@@ -50,7 +50,9 @@ totally geodesic Lagrangian witness `Sⁿ → S²ⁿ⁺¹ → ℂPⁿ(4)` (`n �
   `TauCeti.ComplexProjectiveSpace.complexToRealSphereIsometry`,
   `TauCeti.ComplexProjectiveSpace.hopfProjReal`,
   `TauCeti.ComplexProjectiveSpace.isRiemannianSubmersion_hopfProjReal`.
-- `TauCeti.ComplexProjectiveSpace.manifoldSecondFundamentalForm_horizontalLift_mk`,
+- `TauCeti.ComplexProjectiveSpace.isIsometricImmersion_of_horizontalLift`,
+  `TauCeti.ComplexProjectiveSpace.isLegendrianImmersion_of_horizontalLift`,
+  `TauCeti.ComplexProjectiveSpace.manifoldSecondFundamentalForm_horizontalLift_mk`,
   `TauCeti.ComplexProjectiveSpace.norm_manifoldSecondFundamentalForm_horizontalLift_mk`,
   `TauCeti.ComplexProjectiveSpace.immersionMeanCurvature_horizontalLift_mk`,
   `TauCeti.ComplexProjectiveSpace.norm_immersionMeanCurvature_horizontalLift_mk`.
@@ -608,7 +610,7 @@ theorem eval₂_fubiniStudyKahlerFormFour_mfderiv_mk (n : ℕ)
 
 /-- `fubiniStudyKahlerFormFour n` is a Kähler form on `ComplexProjectiveSpace n`. -/
 theorem isKahler_fubiniStudyKahlerFormFour (n : ℕ) :
-    (fubiniStudyKahlerFormFour n).IsKahler (Fin n → ℂ) := by
+    (fubiniStudyKahlerFormFour n).IsKahlerForm (Fin n → ℂ) := by
   let E := EuclideanSpace ℂ (Fin (n + 1))
   have hhoriz (x : sphere (0 : E) 1) (u : TangentSpace 𝓘(ℝ, Fin n → ℂ) (mk n x)) :
       ∃ u' : TangentSpace (𝓡 (2 * n + 1)) x,
@@ -620,7 +622,7 @@ theorem isKahler_fubiniStudyKahlerFormFour (n : ℕ) :
     have h1 := (complexSphereSasakianStructure n).toAlmostContact x |>.η_ξ
     change (complexSphereSasakianStructure n).η x ((complexSphereSasakianStructure n).ξ x) = 1 at h1
     rw [map_sub, map_smul, h1, smul_eq_mul, mul_one, sub_self]
-  rw [SmoothTwoForm.isKahler_iff]
+  rw [SmoothTwoForm.isKahlerForm_iff]
   refine ⟨by rw [fubiniStudyKahlerFormFour_def, SmoothForm.isClosed_descendedForm_iff]
              exact SmoothForm.isClosed_mextDerivₗ (complexSphereContactForm n),
     ⟨SmoothTwoForm.invariant_iff.mpr fun p u v ↦ ?_, SmoothTwoForm.tames_iff.mpr fun p u hu ↦ ?_⟩⟩

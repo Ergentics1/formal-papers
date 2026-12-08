@@ -310,7 +310,8 @@ $(\varphi \boxminus \psi)(h_n) = \sum_{i + j = n} (-1)^j \varphi(h_i)\psi(e_j)$.
   rw [plethysmSub_def, plethysmAdd_of_stableHsymm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← antipode_eq_antipodeAlgEquiv,
-    antipode_of_stableHsymm, map_smul, mul_smul_comm]
+    antipode_of_stableHsymm, map_mul, map_pow, map_neg, map_one, Algebra.smul_def, map_pow,
+    map_neg, map_one]; ring
 
 /-- Range-sum form of `plethysmSub_of_stableHsymm`. -/
 theorem plethysmSub_of_stableHsymm_eq_sum_range (φ ψ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
@@ -332,7 +333,8 @@ $(\varphi \boxminus \psi)(e_n) = \sum_{i + j = n} (-1)^j \varphi(e_i)\psi(h_j)$.
   rw [plethysmSub_def, plethysmAdd_of_stableEsymm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← antipode_eq_antipodeAlgEquiv,
-    antipode_of_stableEsymm, map_smul, mul_smul_comm]
+    antipode_of_stableEsymm, map_mul, map_pow, map_neg, map_one, Algebra.smul_def, map_pow,
+    map_neg, map_one]; ring
 
 /-- Plethystic difference on $p_n$ ($n \ne 0$):
 $(\varphi \boxminus \psi)(p_n) = \varphi(p_n) - \psi(p_n)$. -/

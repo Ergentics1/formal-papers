@@ -95,11 +95,11 @@ complex manifold `M` with Kähler form `σ` and finite holomorphic atlas `𝒜`,
 theorem exists_uniform_C2Holder_bound_of_mongeAmpere
     [T2Space M] [CompactSpace M] [Nonempty M]
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∃ (α : ℝ≥0) (_ : 0 < α) (hα1 : α < 1) (C : ℝ), 0 ≤ C ∧
       ∀ (t : ℝ), t ∈ Icc (0 : ℝ) 1 →
-        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E),
+        ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E),
           τ = σ.perturbedForm φ →
           (∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x) →
           ‖ManifoldC2Holder.ofSmooth (𝒜 := 𝒜) (α := α) φ hα1.le‖ ≤ C := by

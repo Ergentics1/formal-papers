@@ -25,8 +25,8 @@ canonical pattern grouping and `Finset.powerset` decoupling.
   centered variables.
 * `integral_norm_offDiagQuadForm_pow_le`: `2p`-th moment bound for off-diagonal quadratic forms
   via `Finset.powerset` decoupling.
-* `centeredQuadForm`, `quadMomentConst`, `integral_norm_centeredQuadForm_pow_le`: `2p`-th moment
-  bound for centered full quadratic forms.
+* `centeredQuadForm`, `centeredQuadFormMomentConst`, `integral_norm_centeredQuadForm_pow_le`:
+  `2p`-th moment bound for centered full quadratic forms.
 -/
 
 public section
@@ -918,18 +918,19 @@ theorem centeredQuadForm_def {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] (
     centeredQuadForm P (0 : Matrix ι ι ℂ) X ω = 0 := by simp [centeredQuadForm_def]
 
 /-- Constant for the `2p`-th moment bound of `centeredQuadForm`. -/
-def quadMomentConst (p : ℕ) (M : ℝ) : ℝ :=
+def centeredQuadFormMomentConst (p : ℕ) (M : ℝ) : ℝ :=
   2 ^ (2 * p) * ((2 * p : ℝ) ^ (2 * p) * (1 + 2 ^ (2 * p) * (1 + 2 * M)) ^ (2 * p) +
     4 ^ (2 * p) * ((2 * p : ℝ) ^ (2 * p) * (1 + (1 + M)) ^ (2 * p)) ^ 2)
 
-/-- Definitional expansion of `ProbabilityTheory.quadMomentConst`. -/
-theorem quadMomentConst_def (p : ℕ) (M : ℝ) :
-    quadMomentConst p M =
+/-- Definitional expansion of `ProbabilityTheory.centeredQuadFormMomentConst`. -/
+theorem centeredQuadFormMomentConst_def (p : ℕ) (M : ℝ) :
+    centeredQuadFormMomentConst p M =
       2 ^ (2 * p) * ((2 * p : ℝ) ^ (2 * p) * (1 + 2 ^ (2 * p) * (1 + 2 * M)) ^ (2 * p) +
         4 ^ (2 * p) * ((2 * p : ℝ) ^ (2 * p) * (1 + (1 + M)) ^ (2 * p)) ^ 2) := (rfl)
 
-theorem quadMomentConst_nonneg (p : ℕ) {M : ℝ} (hM : 0 ≤ M) : 0 ≤ quadMomentConst p M := by
-  rw [quadMomentConst_def]; positivity
+theorem centeredQuadFormMomentConst_nonneg (p : ℕ) {M : ℝ} (hM : 0 ≤ M) :
+    0 ≤ centeredQuadFormMomentConst p M := by
+  rw [centeredQuadFormMomentConst_def]; positivity
 
 /-- **`2p`-th moment bound for centered full quadratic forms** of mutually independent centered
 complex random variables with uniform `L^{4p}` moments `≤ M`. -/
@@ -939,7 +940,7 @@ theorem integral_norm_centeredQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace �
     (hlp : ∀ k, MemLp (X k) ((4 * p : ℕ) : ℝ≥0∞) P)
     (hmom : ∀ k, ∫ ω, ‖X k ω‖ ^ (4 * p) ∂P ≤ M) (B : Matrix ι ι ℂ) :
     ∫ ω, ‖centeredQuadForm P B X ω‖ ^ (2 * p) ∂P ≤
-      quadMomentConst p M * (∑ k, ∑ l, ‖B k l‖ ^ 2) ^ p := by
+      centeredQuadFormMomentConst p M * (∑ k, ∑ l, ‖B k l‖ ^ 2) ^ p := by
   classical
   let _ : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   let Y (k : ι) (ω : Ω) : ℂ := ((‖X k ω‖ ^ 2 - ∫ ω', ‖X k ω'‖ ^ 2 ∂P : ℝ) : ℂ)
@@ -1101,7 +1102,8 @@ theorem integral_norm_centeredQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace �
         · exact hoff.trans (mul_le_mul_of_nonneg_left
             (pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
               hoff_sum_le p) (by positivity))
-    _ = quadMomentConst p M * (∑ k, ∑ l, ‖B k l‖ ^ 2) ^ p := by rw [quadMomentConst_def]; ring
+    _ = centeredQuadFormMomentConst p M * (∑ k, ∑ l, ‖B k l‖ ^ 2) ^ p := by
+        rw [centeredQuadFormMomentConst_def]; ring
 
 end QuadraticMoment
 

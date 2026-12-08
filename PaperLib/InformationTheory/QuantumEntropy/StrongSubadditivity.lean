@@ -39,7 +39,7 @@ establishes:
 - `Matrix.relativeEntropy_conj_of_conjTranspose_mul_self`,
   `Matrix.relativeEntropy_conj_of_unitary`, `Matrix.partialTraceRight_eq_avg_unitary_conj`.
 - `Matrix.PosDef.re_relativeEntropy_partialTraceRight_le`,
-  `Matrix.PosDef.relativeEntropy_partialTraceRight_le`,
+  `PaperLib.InformationTheory.QuantumEntropy.PosDef.relativeEntropy_partialTraceRight_le`,
   `Matrix.PosDef.re_relativeEntropy_partialTraceLeft_le`,
   `Matrix.PosDef.relativeEntropy_partialTraceLeft_le`.
 - `Matrix.PosDef.strongSubadditivity`, `Matrix.PosSemidef.strongSubadditivity`,
@@ -443,16 +443,6 @@ theorem PosDef.re_relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLik
     rw [← Finset.sum_mul, hw1, one_mul]
   linarith [hkron_ent, hconv, hrhs]
 
-/-- **Data processing inequality for right partial trace** (`EReal`-valued `relativeEntropy`
-form on positive definite matrices): `D(Tr₂ ρ ‖ Tr₂ σ) ≤ D(ρ ‖ σ)`. -/
-theorem PosDef.relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Nonempty n]
-    {ρ σ : Matrix (m × n) (m × n) 𝕜} (hρ : ρ.PosDef) (hσ : σ.PosDef) :
-    relativeEntropy ρ.partialTraceRight σ.partialTraceRight ≤ relativeEntropy ρ σ := by
-  rw [relativeEntropy_of_posDef hσ.partialTraceRight, relativeEntropy_of_posDef hσ,
-    EReal.coe_le_coe_iff]
-  exact hρ.re_relativeEntropy_partialTraceRight_le hσ
-
 /-- **Data processing inequality for left partial trace** (real-valued trace form on positive
 definite matrices): `D(Tr₁ ρ ‖ Tr₁ σ) ≤ D(ρ ‖ σ)`. -/
 theorem PosDef.re_relativeEntropy_partialTraceLeft_le {𝕜 m n : Type*} [RCLike 𝕜]
@@ -479,6 +469,26 @@ theorem PosDef.relativeEntropy_partialTraceLeft_le {𝕜 m n : Type*} [RCLike �
   exact hρ.re_relativeEntropy_partialTraceLeft_le hσ
 
 end DataProcessing
+
+end Matrix
+
+namespace PaperLib.InformationTheory.QuantumEntropy
+
+open _root_.Matrix
+
+/-- **Data processing inequality for right partial trace** (`EReal`-valued `relativeEntropy`
+form on positive definite matrices over any `[RCLike 𝕜]`): `D(Tr₂ ρ ‖ Tr₂ σ) ≤ D(ρ ‖ σ)`. -/
+theorem PosDef.relativeEntropy_partialTraceRight_le {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Nonempty n]
+    {ρ σ : Matrix (m × n) (m × n) 𝕜} (hρ : ρ.PosDef) (hσ : σ.PosDef) :
+    relativeEntropy ρ.partialTraceRight σ.partialTraceRight ≤ relativeEntropy ρ σ := by
+  rw [relativeEntropy_of_posDef hσ.partialTraceRight, relativeEntropy_of_posDef hσ,
+    EReal.coe_le_coe_iff]
+  exact hρ.re_relativeEntropy_partialTraceRight_le hσ
+
+end PaperLib.InformationTheory.QuantumEntropy
+
+namespace Matrix
 
 /-! ### Section 4: Strong Subadditivity (Lieb–Ruskai) -/
 

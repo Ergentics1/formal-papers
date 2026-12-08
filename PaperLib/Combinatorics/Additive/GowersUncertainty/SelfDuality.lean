@@ -25,9 +25,9 @@ $U^3$ Fourier self-duality $\|\widehat{f}\|_{U^3} = \|f\|_{U^3}$ with sharpness 
   inversion, parity-conjugated inversion, Parseval's and Plancherel's identities, and 1D
   compatibility with `ZMod.dft`.
 * `ZMod.dotOrtho`, `ZMod.prodDFT_modulatedCoset_apply`, `ZMod.card_mul_card_dotOrtho`,
-  `ZMod.dotOrtho_dotOrtho`, `ZMod.IsModulatedCosetIndicator`, `ZMod.donoho_stark_uncertainty`,
-  `ZMod.donoho_stark_eq_iff`: annihilator duality, modulated coset DFT and indicators,
-  Donoho–Stark, and Matolcsi–Szűcs rigidity.
+  `ZMod.dotOrtho_dotOrtho`, `ZMod.IsModulatedCosetIndicator`,
+  `ZMod.prodDFT_donoho_stark_uncertainty`, `ZMod.donoho_stark_eq_iff`: annihilator duality,
+  modulated coset DFT and indicators, Donoho–Stark, and Matolcsi–Szűcs rigidity.
 * `ZMod.cubeParamHom`, `ZMod.cubeSubgroup`, `ZMod.dualCubeSubgroup`,
   `ZMod.gowersNorm_pow_two_pow_eq_sum_dualCubeSubgroup`, `ZMod.gowersNorm_two_prodDFT_pow_four`,
   `ZMod.cubeSubgroup_eq_dualCubeSubgroup_three`, `ZMod.cubeSubgroup_eq_dualCubeSubgroup_iff`,
@@ -653,7 +653,8 @@ private lemma sum_support_norm_sq {α : Type*} [Fintype α] (f : α → ℂ) :
 /-- **Donoho–Stark uncertainty principle**:
 $N^d \le |\mathrm{supp}(f)|\cdot |\mathrm{supp}(\widehat{f})|$
 for every nonzero $f : (\mathbb{Z}/N\mathbb{Z})^d \to \mathbb{C}$. -/
-theorem donoho_stark_uncertainty {N d : ℕ} [NeZero N] {f : (Fin d → ZMod N) → ℂ} (hf : f ≠ 0) :
+theorem prodDFT_donoho_stark_uncertainty {N d : ℕ} [NeZero N] {f : (Fin d → ZMod N) → ℂ}
+    (hf : f ≠ 0) :
     N ^ d ≤ #(Function.supportFinset f) * #(Function.supportFinset (prodDFT f)) := by
   obtain ⟨x₀, hx₀⟩ := Function.supportFinset_nonempty_iff.mpr hf
   have hS_pos : 0 < ∑ y : Fin d → ZMod N, ‖f y‖ ^ 2 := by

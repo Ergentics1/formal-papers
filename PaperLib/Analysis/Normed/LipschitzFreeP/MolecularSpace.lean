@@ -30,7 +30,7 @@ hull theorem, and finite-subspace norm formula:
    `norm_eq_sInf_basis_moleculeSet`, `norm_sum_delta_eq_sInf_finset`,
    `norm_sum_delta_eq_sInf_finite_set`).
 5. **Positive and negative `[Nontrivial]` witnesses**: `(ℝ, dist, 0)`,
-   `(ℝ, |· - ·| ^ (1 / p), 0)`, `{0, 1} ⊆ ℝ`, and failure of faithfulness when `d = 0`.
+   `(ℝ, |· - ·| ^ (1 / p), 0)`, `{0, 1} ⊆ ℝ`, and genuine pseudometric failure of faithfulness.
 
 ## Main definitions
 
@@ -80,7 +80,7 @@ hull theorem, and finite-subspace norm formula:
   `PaperLib.NormedSpace.MolecularSpace.norm_delta_sub_real`,
   `PaperLib.NormedSpace.MolecularSpace.norm_delta_sub_abs_rpow_inv`,
   `PaperLib.NormedSpace.MolecularSpace.isPBanachSpace_twoPoint`,
-  `PaperLib.NormedSpace.MolecularSpace.exists_ne_zero_norm_eq_zero_of_dist_zero`
+  `PaperLib.NormedSpace.MolecularSpace.exists_ne_zero_norm_eq_zero_of_pseudometric`
 
 ## References
 
@@ -399,7 +399,7 @@ theorem map_injective {N : Type v} {dN : N → N → ℝ} {oN : N} {g : M → N}
   · exact Finsupp.notMem_support_iff.mp humem
 
 /-- Basepoint-change linear isomorphism `changeRoot o' : MolecularSpace p d o ≃ₗ[ℝ]
-MolecularSpace p d o'`, sending `delta x ↦ delta x - delta o'`. -/
+MolecularSpace p d o'`, sending `delta x ↦ delta x - delta o`. -/
 noncomputable def changeRoot (o' : M) : MolecularSpace p d o ≃ₗ[ℝ] MolecularSpace p d o' :=
   LinearEquiv.ofLinearMap
     (map (p := p) (d := d) (o := o) (dN := d) (oN := o') id)
@@ -1462,30 +1462,36 @@ theorem isPBanachSpace_twoPoint {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
     ⟨⟨⟨0, Or.inl rfl⟩, ⟨1, Or.inr rfl⟩, fun h ↦ zero_ne_one (congrArg Subtype.val h)⟩⟩
   exact ⟨isPBanachSpace_of_finite hd2, pConvexHull_moleculeSet_eq_closedUnitBall hd2⟩
 
-/-- Negative sharpness witness: if `d = 0` on a nontrivial pointed carrier `(M, o)`, then there
-exists a nonzero molecular element `delta x ≠ 0` whose molecular `p`-norm vanishes
-(`‖delta x‖ = 0`), refuting faithfulness when point-separation of `d` is dropped. -/
-theorem exists_ne_zero_norm_eq_zero_of_dist_zero {p : ℝ} (hp0 : 0 < p) {M : Type u}
-    [Nontrivial M] (o : M) :
-    ∃ μ : MolecularSpace p (fun _ _ : M ↦ (0 : ℝ)) o, μ ≠ 0 ∧ ‖μ‖ = 0 := by
-  obtain ⟨x, hxo⟩ := exists_ne o
-  refine ⟨delta x, ?_, ?_⟩
-  · intro h0
-    have hc := congrArg (fun ν : MolecularSpace p (fun _ _ : M ↦ (0 : ℝ)) o ↦ ν.coeff x) h0
-    rw [coeff_delta_self hxo, coeff_zero] at hc; exact one_ne_zero hc
-  · have hempty : (delta x : MolecularSpace p (fun _ _ : M ↦ (0 : ℝ)) o).normRpowSet = ∅ := by
-      ext s; refine ⟨?_, False.elim⟩
-      rintro ⟨n, c, u, v, _, h_eq, _⟩
-      have hsum0 : (∑ i : Fin n,
-          c i • (atom (u i) (v i) : MolecularSpace p (fun _ _ : M ↦ (0 : ℝ)) o)) = 0 :=
-        Finset.sum_eq_zero fun i _ ↦ by
-          by_cases huv : u i = v i
-          · rw [huv, atom_self, smul_zero]
-          · rw [atom_of_ne huv, inv_zero, zero_smul, smul_zero]
-      rw [hsum0] at h_eq
-      have hc := congrArg (fun ν : MolecularSpace p (fun _ _ : M ↦ (0 : ℝ)) o ↦ ν.coeff x) h_eq
-      rw [coeff_delta_self hxo, coeff_zero] at hc; exact one_ne_zero hc
-    rw [norm_def, normRpow, hempty, Real.sInf_empty, Real.zero_rpow (one_div_ne_zero hp0.ne')]
+/-- Negative sharpness witness: on the `p`-pseudometric space `ℝ × Bool` with
+`d u v = |u.1 - v.1|` and basepoint `(0, false)` (`0 < p ≤ 1`), `d` satisfies the `p`-triangle
+inequality, yet `μ = delta (0, true) ≠ 0` has `μ.normRpowSet.Nonempty` and `‖μ‖ = 0`. -/
+theorem exists_ne_zero_norm_eq_zero_of_pseudometric {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
+    let d : (ℝ × Bool) → (ℝ × Bool) → ℝ := fun u v ↦ |u.1 - v.1|
+    let o : ℝ × Bool := (0, false)
+    (∀ u v w, d u w ^ p ≤ d u v ^ p + d v w ^ p) ∧
+      ∃ μ : MolecularSpace p d o, μ ≠ 0 ∧ μ.normRpowSet.Nonempty ∧ ‖μ‖ = 0 := by
+  intro d o; let μ : MolecularSpace p d o := delta (0, true)
+  have hmem : ∀ ε : ℝ, 0 < ε → 2 * ε ^ p ∈ μ.normRpowSet := fun ε hε ↦ by
+    have h0 : ((0 : ℝ), true) ≠ (ε, false) := by simp
+    have h1 : (ε, false) ≠ o := fun h ↦ hε.ne' (congrArg Prod.fst h)
+    refine ⟨2, fun _ ↦ ε, Fin.cases (0, true) fun _ ↦ (ε, false),
+      Fin.cases (ε, false) fun _ ↦ o, fun i ↦ by fin_cases i <;> assumption, ?_,
+      by rw [Fin.sum_univ_two, abs_of_pos hε]; ring⟩
+    rw [Fin.sum_univ_two]; change μ = ε • atom (0, true) (ε, false) + ε • atom (ε, false) o
+    rw [atom_of_ne h0, atom_of_ne h1, show d (0, true) (ε, false) = ε by simp [d, abs_of_pos hε],
+      show d (ε, false) o = ε by simp [d, o, abs_of_pos hε], smul_inv_smul₀ hε.ne',
+      smul_inv_smul₀ hε.ne', delta_root, sub_zero, sub_add_cancel]
+  refine ⟨fun u v w ↦ (Real.rpow_le_rpow (abs_nonneg _) (by
+    simpa only [Real.dist_eq] using dist_triangle u.1 v.1 w.1) hp0.le).trans
+    (Real.rpow_add_le_add_rpow (abs_nonneg _) (abs_nonneg _) hp0.le hp1),
+    μ, fun h0 ↦ one_ne_zero (by
+      have hc := congrArg (fun ν : MolecularSpace p d o ↦ ν.coeff (0, true)) h0
+      rwa [coeff_delta_self (by simp [o]), coeff_zero] at hc), ⟨_, hmem 1 one_pos⟩, ?_⟩
+  rw [norm_def, show μ.normRpow = 0 from le_antisymm (le_of_forall_pos_le_add fun δ hδ ↦ by
+    rw [zero_add]; refine (csInf_le (bddBelow_normRpowSet μ)
+      (hmem _ (Real.rpow_pos_of_pos (half_pos hδ) (1 / p)))).trans_eq ?_
+    rw [← Real.rpow_mul (half_pos hδ).le, one_div_mul_cancel hp0.ne', Real.rpow_one]; ring)
+    (normRpow_nonneg μ), Real.zero_rpow (one_div_ne_zero hp0.ne')]
 
 end Witnesses
 end MolecularSpace

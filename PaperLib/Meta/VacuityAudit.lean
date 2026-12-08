@@ -120,26 +120,37 @@ elab "#sr_witness " id:ident " : " witnessTy:term " := " proofTerm:term : comman
   let targetName ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
   let env0 ← getEnv
   let targetInfo ← PaperLib.Meta.Audit.verifyConstAxioms env0 targetName
-  let shortTarget := targetName.getString!
+  let shortTarget := match targetName with
+    | .str _ s => s
+    | _ => targetName.toString
   let witnessId := mkIdent (Name.mkSimple (shortTarget ++ "_witness_nonvacuous"))
-  elabCommand (← `(command| theorem $witnessId : $witnessTy := $proofTerm))
-  let env ← getEnv
-  let wName ← liftCoreM <| realizeGlobalConstNoOverload witnessId
-  let wInfo ← PaperLib.Meta.Audit.verifyConstAxioms env wName
-  liftTermElabM do
-    forallTelescope wInfo.type fun _ wConcl => do
-      let wWhnf ← whnfD wConcl
-      if wWhnf.isConstOf ``True || isSyntacticEqSelf wConcl || isSyntacticExcludedMiddle wConcl then
-        throwError m!"[PaperLib Witness Gate] Witness `{wName}` for `{targetName}` is \
-          syntactically trivial (`{wConcl}`)."
-    let targetSigConsts := targetInfo.type.getUsedConstantsAsSet
-    let wConsts := wInfo.getUsedConstantsAsSet
-    let sharesDomainConst :=
-      wConsts.contains targetName ||
-      targetSigConsts.toList.any fun c =>
-        !foundationalLogicConsts.contains c && !c.isInternal && wConsts.contains c
-    if !sharesDomainConst then
-      throwError m!"[PaperLib Witness Gate] Witness `{wName}` does not reference `{targetName}` \
-        or any mathematical definition from `{targetName}`'s signature."
+  let numErrors0 := (← get).messages.toList.countP (·.severity == .error)
+  try
+    elabCommand (← `(command| theorem $witnessId : $witnessTy := $proofTerm))
+    if (← get).messages.toList.countP (·.severity == .error) > numErrors0 then
+      setEnv env0
+      return
+    let env ← getEnv
+    let wName ← liftCoreM <| realizeGlobalConstNoOverload witnessId
+    let wInfo ← PaperLib.Meta.Audit.verifyConstAxioms env wName
+    liftTermElabM do
+      forallTelescope wInfo.type fun _ wConcl => do
+        let wWhnf ← whnfD wConcl
+        if wWhnf.isConstOf ``True || isSyntacticEqSelf wConcl ||
+            isSyntacticExcludedMiddle wConcl then
+          throwError m!"[PaperLib Witness Gate] Witness `{wName}` for `{targetName}` is \
+            syntactically trivial (`{wConcl}`)."
+      let targetSigConsts := targetInfo.type.getUsedConstantsAsSet
+      let wConsts := wInfo.type.getUsedConstantsAsSet
+      let sharesDomainConst :=
+        wConsts.contains targetName ||
+        targetSigConsts.toList.any fun c =>
+          !foundationalLogicConsts.contains c && !c.isInternal && wConsts.contains c
+      if !sharesDomainConst then
+        throwError m!"[PaperLib Witness Gate] Witness `{wName}` does not reference `{targetName}` \
+          or any mathematical definition from `{targetName}`'s signature."
+  catch e =>
+    setEnv env0
+    throw e
 
 end PaperLib.Meta.VacuityAudit

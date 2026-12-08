@@ -391,8 +391,8 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 /-- Smoothness of `log det (chartHermitian b σ p)` on the chart domain of a Kähler form `σ`. -/
-private theorem contDiffOn_log_det_chartHermitian
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem contDiffOn_log_det_chartHermitian [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : M) :
     ContDiffOn ℝ ∞ (fun w ↦ Real.log (chartHermitian b σ p w).det.re)
       (chartCenter b p ⁻¹' (chartAt E p).target) := by
@@ -436,8 +436,8 @@ private theorem contDiffOn_quadForm_chartHermitian {n : ℕ} (b : Module.Basis (
 
 /-- Local coordinate complex Monge–Ampère identity
 `log det M_φ(w) = log det G_σ(w) + log G(chartPoint b p w)`. -/
-private theorem log_det_chartHermitian_perturbedForm
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem log_det_chartHermitian_perturbedForm [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : M)
     {φ G : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hG_pos : ∀ x : M, 0 < G x)
@@ -445,7 +445,7 @@ private theorem log_det_chartHermitian_perturbedForm
     {w : Fin n → ℂ} (hw : chartCenter b p w ∈ (chartAt E p).target) :
     Real.log (chartHermitian b (σ.perturbedForm φ) p w).det.re =
       Real.log (chartHermitian b σ p w).det.re + Real.log (G (chartPoint b p w)) := by
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hdet := (mongeAmpere_eq_iff_det b hσ φ G).mp hMA (chartPoint b p w)
   have hrat := chartHermitian_det_ratio_eq b hσ hσφ.invariant p hw
   have hGd_pos := det_re_pos_of_posDef (posDef_chartHermitian b hσ p hw)
@@ -515,8 +515,8 @@ private theorem abs_vecLap_le_two_mul_norm_iteratedFDeriv_two {n : ℕ}
 solutions of `(σ + i∂∂̄ φ)^n = G σ^n` with an arbitrary smooth positive density `G > 0` whose
 log-density satisfies a directional complex-Laplacian lower bound `-C_f2 ≤ vecLap (γ m) (log G)`
 along a fixed finite family of cone directions `γ : Fin K → (Fin n → ℂ)`. -/
-public theorem exists_chart_supersolution_bound_of_vecLap_ge
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+public theorem exists_chart_supersolution_bound_of_vecLap_ge [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n K : ℕ} (b : Module.Basis (Fin n) ℂ E)
     {lam₀ Lam₀ C_f2 : ℝ} (hlam0 : 0 < lam₀) (hlamLam : lam₀ ≤ Lam₀) (hCf2 : 0 ≤ C_f2)
     (p : M) (r : ℝ) (hr : 0 < r)
@@ -638,7 +638,7 @@ public theorem exists_chart_supersolution_bound_of_vecLap_ge
     ball_subset_closedBall hx_ball
   let w : Fin n → ℂ := (realifyComplex n).symm x
   have hwU : w ∈ U := hmem x hx_cb
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   let ua : (Fin n → ℂ) → ℝ := φ ∘ chartPoint b p
   let Ma : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := chartHermitian b (σ.perturbedForm φ) p
   let wm : (Fin n → ℂ) → ℝ := fun z ↦ (star (γ m) ⬝ᵥ (Ma z *ᵥ γ m)).re
@@ -767,8 +767,8 @@ public theorem exists_chart_supersolution_bound_of_vecLap_ge
 /-- Uniform supersolution constant `C_sup` in a single holomorphic chart `(p, r)` along unit cone
 directions `γ : Fin K → (Fin n → ℂ)` for smooth solutions of `(σ + i∂∂̄ φ)^n = G σ^n` with an
 arbitrary smooth positive density `G > 0` satisfying a chartwise `C²` bound on `log G`. -/
-public theorem exists_chart_supersolution_bound
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+public theorem exists_chart_supersolution_bound [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n K : ℕ} (b : Module.Basis (Fin n) ℂ E)
     {lam₀ Lam₀ C_G2 : ℝ} (hlam0 : 0 < lam₀) (hlamLam : lam₀ ≤ Lam₀) (hCG2 : 0 ≤ C_G2)
     (p : M) (r : ℝ) (hr : 0 < r)
@@ -814,8 +814,8 @@ public theorem exists_chart_supersolution_bound
 `(σ + i∂∂̄ φ)^n = G σ^n` given a uniform `C⁰` bound `M₀`, uniform ellipticity `(lam₀, Lam₀)`,
 a `β`-Hölder bound `C_logG_hol` for `log G` on `closedBall 0 (3 * r)`, and a uniform directional
 `vecLap` lower bound `-C_f2` for `log G` on `ball 0 (4 * r)`. -/
-private theorem evansKrylov_single_chart_core
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private theorem evansKrylov_single_chart_core [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (hn1 : 1 ≤ n)
     {M₀ lam₀ Lam₀ C_f2 : ℝ} (hM₀ : 0 ≤ M₀)
     (hlam0 : 0 < lam₀) (hlamLam : lam₀ ≤ Lam₀) (hCf2 : 0 ≤ C_f2)
@@ -926,7 +926,7 @@ private theorem evansKrylov_single_chart_core
     fun x ↦ φ (chartPoint b p ((realifyComplex n).symm x))
   let M_fn : EuclideanSpace ℝ (Fin (2 * n)) → Matrix (Fin n) (Fin n) ℂ :=
     fun x ↦ chartHermitian b (σ.perturbedForm φ) p ((realifyComplex n).symm x)
-  have hσφ : (σ.perturbedForm φ).IsKahler E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
+  have hσφ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
   have hv_smooth : ContDiffOn ℝ ∞ v (ball (0 : EuclideanSpace ℝ (Fin (2 * n))) (4 * r)) :=
     (contDiffOn_comp_chartPoint b φ p).comp (realifyComplex n).symm.contDiff.contDiffOn
       (fun x hx ↦ hmem x (ball_subset_closedBall hx))
@@ -1120,8 +1120,8 @@ uniform ellipticity `(lam₀, Lam₀)`, and chartwise `C¹`/`C²` bounds `(C_G1,
 there exist `α ∈ (0, 1)` and `C_EK ≥ 0` such that every smooth solution `φ ∈ σ.kahlerPotentials`
 of `(σ + i∂∂̄ φ)^n = G σ^n` satisfies uniform `C⁰`, `C¹`, `C²`, and `C^{2, α}` bounds on
 `closedBall 0 ((9 / 8) * r)`. -/
-public theorem evansKrylov_single_chart_estimate
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+public theorem evansKrylov_single_chart_estimate [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (hn1 : 1 ≤ n)
     {M₀ lam₀ Lam₀ C_G1 C_G2 : ℝ} (hM₀ : 0 ≤ M₀)
     (hlam0 : 0 < lam₀) (hlamLam : lam₀ ≤ Lam₀)
@@ -1192,7 +1192,7 @@ bounds `(C_G1, C_G2)` on `log G`, there exist uniform `α₀ ∈ (0, 1)` and `C_
 smooth solution `φ ∈ σ.kahlerPotentials` of `(σ + i∂∂̄ φ)^n = G σ^n` satisfies uniform `C⁰`, `C¹`,
 `C²`, and `C^{2, α₀}` bounds on `closedBall 0 ((9 / 8) * r a)` in every chart `a : Fin N`. -/
 public theorem evansKrylov_c2alpha_estimate_of_density [FiniteDimensional ℂ E]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {M₀ lam₀ Lam₀ C_G1 C_G2 : ℝ} (hM₀ : 0 ≤ M₀)
     (hlam0 : 0 < lam₀) (hlamLam : lam₀ ≤ Lam₀)
@@ -1389,7 +1389,7 @@ for a fixed finite holomorphic atlas `(p, r)` on compact Kähler `(M, σ)`, `F �
 `(σ + i∂∂̄ φ)^n = exp(lam • φ + t • F) σ^n` satisfies uniform `C⁰`, `C¹`, `C²`, and
 `C^{2, α₀}` bounds on `closedBall 0 ((9 / 8) * r a)` in every chart `a : Fin N`. -/
 public theorem evansKrylov_c2alpha_estimate [FiniteDimensional ℂ E] [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     {lam : ℝ} (hlam : 0 < lam)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)

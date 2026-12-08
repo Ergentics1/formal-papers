@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.CategoryTheory.RegularCategory.RegularQuotient
+public import PaperLib.CategoryTheory.SemiAbelian.AlgebraicallyCoherent
 public import Mathlib.CategoryTheory.Monad.Monadicity
 
 /-!
@@ -22,10 +23,9 @@ an equivalence of categories, inducing a natural isomorphism `actFunctor X ≅ s
   contravariant split-extension functor `Cᵒᵖ ⥤ Type (max u v)`.
 - `CategoryTheory.bFlatBaseChange`, `CategoryTheory.BFlatActionObj`, `CategoryTheory.actFunctor`:
   contravariant base change on `bFlatMonad` and the internal-action functor `Cᵒᵖ ⥤ Type (max u v)`.
-- `CategoryTheory.IsSemiAbelian.hasCoequalizers`,
-  `CategoryTheory.IsSemiAbelian.monadicRightAdjointKerFunctor`,
-  `CategoryTheory.IsSemiAbelian.isEquivalence_bFlatComparison`: coequalizers in semi-abelian
-  categories and Borceux--Janelidze--Kelly monadicity of `PtCat.kerFunctor B`.
+- `CategoryTheory.IsSemiAbelian.monadicRightAdjointKerFunctor`,
+  `CategoryTheory.IsSemiAbelian.isEquivalence_bFlatComparison`:
+  Borceux--Janelidze--Kelly monadicity of `PtCat.kerFunctor B` in semi-abelian categories.
 - `CategoryTheory.SplExtObj.equivBFlatActionObj`, `CategoryTheory.actIsoSplExt`,
   `CategoryTheory.SplExtObj.nontrivial_multiplicative_int`,
   `CategoryTheory.BFlatActionObj.nontrivial_multiplicative_int`: natural bijection
@@ -822,39 +822,6 @@ private lemma isRegularEpi_of_splitEpi {X Y : C} (f : X ⟶ Y) (s : Y ⟶ X) (hs
     IsRegularEpi f :=
   have : IsSplitEpi f := ⟨⟨{ section_ := s, id := hs }⟩⟩
   inferInstance
-
-/-- Every semi-abelian category `C` admits all coequalizers: for any parallel pair `f, g : X ⟶ Y`,
-the retractions `[𝟙 Y, f], [𝟙 Y, g] : Y ⨿ X ⟶ Y` are split (hence regular) epimorphisms, so their
-pushout exists by Borceux--Bourn's pushout theorem and furnishes the coequalizer of `f` and `g`. -/
-theorem IsSemiAbelian.hasCoequalizers [HasZeroMorphisms C] (hC : IsSemiAbelian C) :
-    HasCoequalizers C := by
-  have := hC.regular
-  have := hC.hasZeroObject
-  have := hC.hasBinaryCoproducts
-  have hB : IsBournProtomodular C := isBournProtomodular_iff_isProtomodular.mpr hC.isProtomodular
-  have hPush : HasPushoutsOfRegularEpis C :=
-    hC.isBarrExact.hasPushoutsOfRegularEpis_of_isBournProtomodular
-      (fun [_] _ _ f ↦ isBournProtomodular_iff.mp hB f)
-  have : ∀ {X Y : C} (f g : X ⟶ Y), HasColimit (parallelPair f g) := fun {X Y} f g ↦ by
-    let q₁ : Y ⨿ X ⟶ Y := coprod.desc (𝟙 Y) f
-    let q₂ : Y ⨿ X ⟶ Y := coprod.desc (𝟙 Y) g
-    have hq₁ : IsRegularEpi q₁ := isRegularEpi_of_splitEpi q₁ coprod.inl (coprod.inl_desc _ _)
-    have hq₂ : IsRegularEpi q₂ := isRegularEpi_of_splitEpi q₂ coprod.inl (coprod.inl_desc _ _)
-    have : HasPushout q₁ q₂ := hPush q₁ q₂
-    have hinl_eq_inr : pushout.inl q₁ q₂ = pushout.inr q₁ q₂ := by
-      simpa [q₁, q₂] using coprod.inl ≫= pushout.condition (f := q₁) (g := q₂)
-    have hw : f ≫ pushout.inl q₁ q₂ = g ≫ pushout.inl q₁ q₂ := by
-      have h := coprod.inr ≫= pushout.condition (f := q₁) (g := q₂)
-      simpa [q₁, q₂, ← hinl_eq_inr] using h
-    exact HasColimit.mk ⟨Cofork.ofπ (pushout.inl q₁ q₂) hw, Cofork.IsColimit.mk _
-      (fun s ↦ pushout.desc s.π s.π
-        (coprod.hom_ext (by simp [q₁, q₂]) (by simp [q₁, q₂, s.condition])))
-      (fun s ↦ pushout.inl_desc _ _ _)
-      (fun s m hm ↦ by
-        have hm' : pushout.inl q₁ q₂ ≫ m = s.π := hm
-        exact pushout.hom_ext (hm'.trans (pushout.inl_desc _ _ _).symm)
-          ((hinl_eq_inr ▸ hm').trans (pushout.inr_desc _ _ _).symm))⟩
-  exact hasCoequalizers_of_hasColimit_parallelPair _
 
 /-- Explicit colimit cofork in `PtCat B` constructed over `coequalizer u.hom v.hom` in `C`. -/
 private noncomputable def PtCat.isColimitCoforkCoequalizer [HasCoequalizers C] {B : C}

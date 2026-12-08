@@ -503,7 +503,7 @@ private lemma tendsto_cutoff_comp_operatorTrace {A T : H →L[ℂ] H} (hA : 0 �
     have hfac_n : (1 - P n) ∘L T = ((W_n†)†) ∘L (S ∘L U†) := by
       rw [adjoint_adjoint, hT_fac, comp_assoc]
     rw [hfac_n, operatorTrace_adjoint_comp]
-    calc ‖(W_n†).hilbertSchmidtInner (S ∘L U†)‖
+    calc ‖PaperLib.ContinuousLinearMap.hilbertSchmidtInner (W_n†) (S ∘L U†)‖
         ≤ (W_n†).hilbertSchmidtNorm * (S ∘L U†).hilbertSchmidtNorm :=
           norm_hilbertSchmidtInner_le hW_n_hs.adjoint hS₂_hs
       _ = W_n.hilbertSchmidtNorm * (S ∘L U†).hilbertSchmidtNorm := by
@@ -593,8 +593,9 @@ theorem operatorTrace_comp_eq_zero_iff_of_nonneg {A B : H →L[ℂ] H}
       have htr_eq : ((W_n.hilbertSchmidtNorm : ℝ) : ℂ) ^ 2 =
           ((A ∘L B) ∘L P n).operatorTrace := by
         calc ((W_n.hilbertSchmidtNorm : ℝ) : ℂ) ^ 2
-            = W_n.hilbertSchmidtInner W_n :=
-              (hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (𝕜 := ℂ) W_n).symm
+            = PaperLib.ContinuousLinearMap.hilbertSchmidtInner W_n W_n :=
+              (PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm
+                (𝕜 := ℂ) W_n).symm
           _ = (W_n† ∘L W_n).operatorTrace := (operatorTrace_adjoint_comp W_n W_n).symm
           _ = (S n ∘L ((A ∘L B) ∘L R n)).operatorTrace := by rw [hGram_eq]
           _ = (((A ∘L B) ∘L R n) ∘L S n).operatorTrace :=

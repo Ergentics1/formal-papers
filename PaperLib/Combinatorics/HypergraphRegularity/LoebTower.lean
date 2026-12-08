@@ -11,21 +11,18 @@ import Mathlib.Tactic.Positivity
 
 This module provides internal-algebra finite union/intersection helpers, the strict lower
 partition map `fullLower` and its fiber lemmas, the `{0, 1}`-valued fiber deviation bound,
-and the top-down inductive construction of a multi-level internal partition tower for arbitrary
-positive tolerance schedules.
+and the top-down inductive construction of a multi-level internal partition tower with
+prescribed counting-lemma parameters and `L¹` conditional-expectation accuracy.
 
 ## Main declarations
 
 * `HypergraphRegularity.Loeb.LowerCode`: code space for the strict lower partition on `s`.
 * `HypergraphRegularity.Loeb.fullLower`: full strict lower partition map on `s`.
-* `PaperLib.Combinatorics.HypergraphRegularity.Loeb.measure_inter_fiber_le_div_mul_l1`:
+* `HypergraphRegularity.Loeb.measure_inter_fiber_le_div_mul_l1`:
   fiber `L¹` bound for `{0, 1}`-valued indicators.
-* `PaperLib.Combinatorics.HypergraphRegularity.Loeb.exists_partition_tower_of_schedule`:
-  top-down partition tower construction for an arbitrary upper-triangular tolerance schedule.
-* `PaperLib.Combinatorics.HypergraphRegularity.Loeb.exists_partition_tower`:
-  top-down partition tower construction for level-wise positive tolerance functions.
 * `HypergraphRegularity.Loeb.exists_partition_tower`:
-  specialized compatibility corollary for the simplex-removal parameter schedule.
+  top-down inductive construction of a level-`1 .. (r - 1)` internal partition tower with
+  prescribed counting-lemma parameters and `L¹` conditional-expectation accuracy.
 -/
 
 open Set Finset Filter MeasureTheory

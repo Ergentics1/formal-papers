@@ -6,13 +6,12 @@ public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.MeasureTheory.Measure.Regular
 
 /-!
-# Induced First-Return Map, Invariant Measure, and Exponential Tails
+# Projective Simplex Jacobian and Induced First-Return Map
 
-This file constructs the full-branch induced Rauzy–Veech first-return map on a neat positive
-cylinder `Δ₀`, proves the exact projective simplex Jacobian formula, extracts an absolutely
-continuous ergodic invariant probability measure `ν₀` with Lipschitz density via Arzelà–Ascoli,
-and proves exponential return tails yielding `L¹` integrability of the log cocycle norm, its
-inverse, and the Teichmüller roof time.
+This file proves the existence of an unbordered positive return loop `γ₀` at any irreducible
+permutation pair `π`, establishes the exact projective simplex Jacobian formula for nonnegative
+unimodular matrices, and constructs the measurable full-branch induced Rauzy–Veech first-return
+map and its Teichmüller roof time on the base simplex cylinder `Δ₀ = Δ(γ₀)`.
 
 ## Main declarations
 
@@ -22,6 +21,11 @@ inverse, and the Teichmüller roof time.
   the probability simplex, radial projection, projected cone measure, and projective matrix action.
 - `Dynamics.rvSimplexMeasure_projAction_image`: exact Jacobian formula
   `λ_Δ(T_A(S)) = ∫⁻ x in S, (∑ α, (A *ᵥ x) α) ^ (-d) ∂λ_Δ` for nonnegative unimodular `A`.
+- `Dynamics.IsFirstReturnWord`, `Dynamics.ae_exists_firstReturnWord_rvSimplexCyl`: first-return
+  words and full-measure decomposition of `Δ₀` into disjoint first-return branches.
+- `Dynamics.rvInducedWord`, `Dynamics.rvInducedMap`, `Dynamics.rvInducedRoof`,
+  `Dynamics.measurable_rvInducedMap`, `Dynamics.measurable_rvInducedRoof`: the induced first-return
+  map, its Teichmüller roof time, and their measurability.
 -/
 
 @[expose] public section

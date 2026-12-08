@@ -52,6 +52,8 @@ public section
 
 namespace Computability
 
+open PaperLib.Complexity.PromiseCSP
+
 /-! ### Section 1: Brandts–Wrochna–Živný Chain-of-Minors Hardness Theorem -/
 
 private def singleRelLang (r : ℕ) : FirstOrder.Language.{0, 0} where

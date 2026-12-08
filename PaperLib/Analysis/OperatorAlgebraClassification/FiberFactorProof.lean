@@ -10,10 +10,19 @@ public import PaperLib.Analysis.VonNeumannAlgebra.TracialSubadditivity
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
 /-!
-# Almost-Everywhere Factoriality of Fiber von Neumann Algebras
+# Fiber and Global Central Operators for Direct-Integral Decomposition
 
-This module proves `ae_isFactor_fiberAlg`: the measurable fiber von Neumann algebras
-`fiberAlg sk x` are `skMeasure sk`-almost everywhere factors.
+This module constructs fiberwise and global operators from central matrices satisfying
+`IsFiberCentralMatrix`:
+
+* `fiberCentralOp`: given a good fiber `x` and a central matrix `c`, constructs a bounded
+  self-adjoint idempotent operator on `fiberSubspace sk x` (`fiberCentralOp_star`,
+  `fiberCentralOp_mul`, `norm_fiberCentralOp_le`).
+* `globalCentralOp`: given a measurable selection `σ` of fiber central matrices over a
+  measurable set `E : Set CantorSpace`, integrates `gramForm (σ x)` against `skMeasure sk`
+  to obtain a bounded self-adjoint operator `P : H →L[ℂ] H` satisfying `0 ≤ P ≤ 1`
+  (`globalCentralOp_nonneg_and_le_one`) and commuting with every operator in `N`
+  (`globalCentralOp_comm_N`).
 -/
 
 @[expose] public section

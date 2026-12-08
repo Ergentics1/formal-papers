@@ -639,8 +639,8 @@ lemma memParabolicHolderC2Beta_of_shiftST {β C₂ : ℝ}
     (h : MemParabolicHolderC2Beta β C₂ S (shiftST x₀ t₀ u)) :
     MemParabolicHolderC2Beta β C₂
       ((fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦ (x₀ + z.1, t₀ + z.2)) '' S) u := by
-  obtain ⟨hβ0, hβ1, hC, hpt, hdt, hhess, hgt⟩ := memParabolicHolderC2Beta_iff.mp h
-  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, ?_, ?_, ?_, ?_⟩
+  obtain ⟨hβ0, hβ1, hC, hpt, hdt, hhess, hgt, hreg⟩ := memParabolicHolderC2Beta_iff.mp h
+  refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, ?_, ?_, ?_, ?_, ?_⟩
   · rintro _ ⟨⟨y, s⟩, hys, rfl⟩
     obtain ⟨h1, h2, h3, h4⟩ := hpt (y, s) hys
     rw [shiftST_apply] at h1
@@ -672,6 +672,22 @@ lemma memParabolicHolderC2Beta_of_shiftST {β C₂ : ℝ}
     rw [gradient_shiftST, gradient_shiftST, hx1, ht1, ht2] at hg
     have htsub : s₁ - s₂ = t₁ - t₂ := by linarith
     rwa [htsub] at hg
+  · rintro _ ⟨⟨y, s⟩, hys, rfl⟩
+    obtain ⟨hcd1, hcd2⟩ := hreg (y, s) hys
+    refine ⟨?_, ?_⟩
+    · have hcd1' : ContDiffAt ℝ 1 (uncurry (shiftST x₀ t₀ u)) (x₀ + y - x₀, t₀ + s - t₀) := by
+        simpa only [add_sub_cancel_left] using hcd1
+      have h1 := hcd1'.comp (x₀ + y, t₀ + s)
+        ((contDiffAt_fst.sub contDiffAt_const).prodMk (contDiffAt_snd.sub contDiffAt_const))
+      have heq1 : (uncurry (shiftST x₀ t₀ u) ∘
+          fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦ (z.1 - x₀, z.2 - t₀)) = uncurry u := by
+        ext ⟨x, t⟩
+        simp [shiftST_apply]
+      rwa [heq1] at h1
+    · have hcd2' : ContDiffAt ℝ 2 (fun y' ↦ shiftST x₀ t₀ u y' s) (x₀ + y - x₀) := by
+        simpa only [add_sub_cancel_left] using hcd2
+      have h2 := hcd2'.comp (x₀ + y) (contDiffAt_id.sub contDiffAt_const)
+      exact h2.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ by simp [shiftST_apply])
 
 lemma memParabolicHolderC2Beta_congr {β C₂ : ℝ}
     {S : Set (EuclideanSpace ℝ (Fin n) × ℝ)} {u v : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
@@ -680,11 +696,12 @@ lemma memParabolicHolderC2Beta_congr {β C₂ : ℝ}
       gradient (fun y ↦ u y z.2) z.1 = gradient (fun y ↦ v y z.2) z.1 ∧
       deriv (u z.1) z.2 = deriv (v z.1) z.2 ∧
       ∀ i j, hessianMatrix (fun y ↦ u y z.2) z.1 i j =
-        hessianMatrix (fun y ↦ v y z.2) z.1 i j) :
+        hessianMatrix (fun y ↦ v y z.2) z.1 i j)
+    (hreg : ∀ z ∈ S, ContDiffAt ℝ 1 (uncurry v) z ∧ ContDiffAt ℝ 2 (fun y ↦ v y z.2) z.1) :
     MemParabolicHolderC2Beta β C₂ S v := by
-  obtain ⟨hβ0, hβ1, hC, hpt, hdt, hhess, hgt⟩ := memParabolicHolderC2Beta_iff.mp hu
+  obtain ⟨hβ0, hβ1, hC, hpt, hdt, hhess, hgt, _⟩ := memParabolicHolderC2Beta_iff.mp hu
   refine memParabolicHolderC2Beta_iff.mpr ⟨hβ0, hβ1, hC, fun z hz ↦ ?_, fun z₁ hz₁ z₂ hz₂ ↦ ?_,
-    fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h1 h2 ↦ ?_⟩
+    fun z₁ hz₁ z₂ hz₂ i j ↦ ?_, fun x t₁ t₂ h1 h2 ↦ ?_, hreg⟩
   · obtain ⟨e0, e1, e2, e3⟩ := heq z hz
     obtain ⟨p0, p1, p2, p3⟩ := hpt z hz
     exact ⟨e0 ▸ p0, e1 ▸ p1, e2 ▸ p2, fun i j ↦ e3 i j ▸ p3 i j⟩
@@ -963,11 +980,16 @@ theorem exists_interior_point_c2beta_bound
     · rw [mem_closedBall_zero_iff]
       exact (mem_ball_iff_norm.mp hx).le
     · exact ⟨by linarith [ht_in.1], by linarith [ht_in.2]⟩
-  refine memParabolicHolderC2Beta_congr (hshifted.mono hsub_set) fun z hz ↦ ?_
-  have hz_out : z.1 ∈ closedBall x₀ r_out :=
-    closedBall_subset_closedBall (by linarith : r_in ≤ r_out) (ball_subset_closedBall hz.1.1)
-  have hpos := hderivs_pos z ⟨hz_out, hz.2.1⟩
-  exact ⟨hpos.1, hpos.2.1, hpos.2.2.1, hpos.2.2.2.1⟩
+  refine memParabolicHolderC2Beta_congr (hshifted.mono hsub_set) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+  · have hz_out : z.1 ∈ closedBall x₀ r_out :=
+      closedBall_subset_closedBall (by linarith : r_in ≤ r_out) (ball_subset_closedBall hz.1.1)
+    have hpos := hderivs_pos z ⟨hz_out, hz.2.1⟩
+    exact ⟨hpos.1, hpos.2.1, hpos.2.2.1, hpos.2.2.2.1⟩
+  · have hz_ball : z.1 ∈ closedBall x₀ r_ball :=
+      closedBall_subset_closedBall (by linarith : r_in ≤ r_ball) (ball_subset_closedBall hz.1.1)
+    have hcd := hu_cd z ⟨⟨hcb_U hz_ball, hz.1.2⟩, hz.2.1⟩
+    exact ⟨hcd.of_le (by simp),
+      (hcd.comp z.1 (contDiffAt_id.prodMk contDiffAt_const)).of_le (by simp)⟩
 
 /-- Local interior-point all-order `iteratedFDeriv` bound around any `x₀ ∈ U_collar ∩ Q`, uniform
 in `T > 0` and `u`. -/

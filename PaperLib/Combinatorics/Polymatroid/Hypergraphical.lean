@@ -22,8 +22,8 @@ polymatroid minors, and a three-line rank-four obstruction showing that the unif
   `MultiHypergraph.toPolymatroid_rk_singleton_add_one`,
   `MultiHypergraph.contract_toPolymatroid_of_injOn`: the hypergraphical polymatroid
   `H.toPolymatroid` with rank `|V(H)| - c(H[S])` and its vertex-relabeling invariance.
-- `MultiHypergraph.deleteEdges`, `MultiHypergraph.deleteEdge`, `MultiHypergraph.contractRel`,
-  `MultiHypergraph.contractEdge`, `MultiHypergraph.deleteEdges_toPolymatroid`,
+- `MultiHypergraph.deleteEdgeSet`, `MultiHypergraph.deleteEdge`, `MultiHypergraph.contractRel`,
+  `MultiHypergraph.contractEdge`, `MultiHypergraph.deleteEdgeSet_toPolymatroid`,
   `MultiHypergraph.deleteEdge_toPolymatroid`, `MultiHypergraph.contractEdge_toPolymatroid`: edge
   deletion and hyperedge vertex-identification contraction realizing polymatroid deletion and
   single-element contraction.
@@ -475,9 +475,9 @@ section DeletionAndContraction
 
 variable {V E : Type*}
 
-/-- Edge deletion `H.deleteEdges D` on `MultiHypergraph V E`, keeping `H.verts` and removing
+/-- Edge-set deletion `H.deleteEdgeSet D` on `MultiHypergraph V E`, keeping `H.verts` and removing
 all edge indices in `D` from `H.edges` (setting their incidence sets to `∅`). -/
-noncomputable def deleteEdges (H : MultiHypergraph V E) (D : Set E) : MultiHypergraph V E where
+noncomputable def deleteEdgeSet (H : MultiHypergraph V E) (D : Set E) : MultiHypergraph V E where
   verts := H.verts
   edges := @Finset.filter E (· ∉ D) (Classical.decPred _) H.edges
   inc e := @ite _ (e ∈ D) (Classical.dec _) ∅ (H.inc e)
@@ -496,79 +496,80 @@ noncomputable def deleteEdges (H : MultiHypergraph V E) (D : Set E) : MultiHyper
     · exact H.inc_eq_empty_of_notMem fun h ↦
         he ((@Finset.mem_filter E (· ∉ D) (Classical.decPred _) H.edges e).mpr ⟨h, heD⟩)
 
-/-- Definitional unfolding of `MultiHypergraph.deleteEdges`. -/
-lemma deleteEdges_def (H : MultiHypergraph V E) (D : Set E) :
-    (H.deleteEdges D).verts = H.verts ∧
-      (H.deleteEdges D).edges = @Finset.filter E (· ∉ D) (Classical.decPred _) H.edges ∧
-      ∀ e : E, (H.deleteEdges D).inc e = @ite _ (e ∈ D) (Classical.dec _) ∅ (H.inc e) :=
+/-- Definitional unfolding of `MultiHypergraph.deleteEdgeSet`. -/
+lemma deleteEdgeSet_def (H : MultiHypergraph V E) (D : Set E) :
+    (H.deleteEdgeSet D).verts = H.verts ∧
+      (H.deleteEdgeSet D).edges = @Finset.filter E (· ∉ D) (Classical.decPred _) H.edges ∧
+      ∀ e : E, (H.deleteEdgeSet D).inc e = @ite _ (e ∈ D) (Classical.dec _) ∅ (H.inc e) :=
   ⟨rfl, rfl, fun _ ↦ rfl⟩
 
-/-- Edge deletion preserves the vertex set `H.verts`. -/
-@[simp, grind =] lemma deleteEdges_verts (H : MultiHypergraph V E) (D : Set E) :
-    (H.deleteEdges D).verts = H.verts := rfl
+/-- Edge-set deletion preserves the vertex set `H.verts`. -/
+@[simp, grind =] lemma deleteEdgeSet_verts (H : MultiHypergraph V E) (D : Set E) :
+    (H.deleteEdgeSet D).verts = H.verts := rfl
 
-/-- The edge-index finset of `H.deleteEdges D`. -/
-lemma deleteEdges_edges (H : MultiHypergraph V E) (D : Set E) :
-    (H.deleteEdges D).edges = @Finset.filter E (· ∉ D) (Classical.decPred _) H.edges := rfl
+/-- The edge-index finset of `H.deleteEdgeSet D`. -/
+lemma deleteEdgeSet_edges (H : MultiHypergraph V E) (D : Set E) :
+    (H.deleteEdgeSet D).edges = @Finset.filter E (· ∉ D) (Classical.decPred _) H.edges := rfl
 
-/-- Membership characterization of `(H.deleteEdges D).edges`. -/
-@[simp, grind =] lemma mem_deleteEdges_edges_iff {H : MultiHypergraph V E} {D : Set E} {e : E} :
-    e ∈ (H.deleteEdges D).edges ↔ e ∈ H.edges ∧ e ∉ D :=
+/-- Membership characterization of `(H.deleteEdgeSet D).edges`. -/
+@[simp, grind =] lemma mem_deleteEdgeSet_edges_iff {H : MultiHypergraph V E} {D : Set E} {e : E} :
+    e ∈ (H.deleteEdgeSet D).edges ↔ e ∈ H.edges ∧ e ∉ D :=
   @Finset.mem_filter E (· ∉ D) (Classical.decPred _) H.edges e
 
-/-- Coerced edge set of `H.deleteEdges D`. -/
-@[simp] lemma coe_deleteEdges_edges (H : MultiHypergraph V E) (D : Set E) :
-    ((H.deleteEdges D).edges : Set E) = (H.edges : Set E) \ D := by
+/-- Coerced edge set of `H.deleteEdgeSet D`. -/
+@[simp] lemma coe_deleteEdgeSet_edges (H : MultiHypergraph V E) (D : Set E) :
+    ((H.deleteEdgeSet D).edges : Set E) = (H.edges : Set E) \ D := by
   ext e
   simp
 
-/-- Definitional formula for `(H.deleteEdges D).inc e`. -/
-lemma deleteEdges_inc (H : MultiHypergraph V E) (D : Set E) (e : E) :
-    (H.deleteEdges D).inc e = @ite _ (e ∈ D) (Classical.dec _) ∅ (H.inc e) := rfl
+/-- Definitional formula for `(H.deleteEdgeSet D).inc e`. -/
+lemma deleteEdgeSet_inc (H : MultiHypergraph V E) (D : Set E) (e : E) :
+    (H.deleteEdgeSet D).inc e = @ite _ (e ∈ D) (Classical.dec _) ∅ (H.inc e) := rfl
 
-/-- Deleted edge indices have empty incidence set in `H.deleteEdges D`. -/
-lemma deleteEdges_inc_of_mem {H : MultiHypergraph V E} {D : Set E} {e : E} (he : e ∈ D) :
-    (H.deleteEdges D).inc e = ∅ := by
+/-- Deleted edge indices have empty incidence set in `H.deleteEdgeSet D`. -/
+lemma deleteEdgeSet_inc_of_mem {H : MultiHypergraph V E} {D : Set E} {e : E} (he : e ∈ D) :
+    (H.deleteEdgeSet D).inc e = ∅ := by
   classical
-  rw [deleteEdges_inc, Subsingleton.elim (Classical.dec (e ∈ D)) inferInstance,
+  rw [deleteEdgeSet_inc, Subsingleton.elim (Classical.dec (e ∈ D)) inferInstance,
     ite_eq_left_iff.mpr fun h ↦ (h he).elim]
 
-/-- Surviving edge indices keep their original incidence set in `H.deleteEdges D`. -/
-lemma deleteEdges_inc_of_notMem {H : MultiHypergraph V E} {D : Set E} {e : E} (he : e ∉ D) :
-    (H.deleteEdges D).inc e = H.inc e := by
+/-- Surviving edge indices keep their original incidence set in `H.deleteEdgeSet D`. -/
+lemma deleteEdgeSet_inc_of_notMem {H : MultiHypergraph V E} {D : Set E} {e : E} (he : e ∉ D) :
+    (H.deleteEdgeSet D).inc e = H.inc e := by
   classical
-  rw [deleteEdges_inc, Subsingleton.elim (Classical.dec (e ∈ D)) inferInstance,
+  rw [deleteEdgeSet_inc, Subsingleton.elim (Classical.dec (e ∈ D)) inferInstance,
     ite_eq_right_iff.mpr fun h ↦ (he h).elim]
 
-/-- Edge deletion in `MultiHypergraph V E` realizes polymatroid deletion. -/
-theorem deleteEdges_toPolymatroid (H : MultiHypergraph V E) (D : Set E) :
-    (H.deleteEdges D).toPolymatroid = H.toPolymatroid.delete D := by
+/-- Edge-set deletion in `MultiHypergraph V E` realizes polymatroid deletion. -/
+theorem deleteEdgeSet_toPolymatroid (H : MultiHypergraph V E) (D : Set E) :
+    (H.deleteEdgeSet D).toPolymatroid = H.toPolymatroid.delete D := by
   refine Polymatroid.ext (by simp) fun X hX ↦ ?_
-  rw [toPolymatroid_ground, coe_deleteEdges_edges] at hX
-  have hsub : (H.deleteEdges D).edgeSub X = H.edgeSub X := by
+  rw [toPolymatroid_ground, coe_deleteEdgeSet_edges] at hX
+  have hsub : (H.deleteEdgeSet D).edgeSub X = H.edgeSub X := by
     apply Hypergraph.ext
     · simp
     · ext f
-      simp only [edgeSub_edgeSet, coe_deleteEdges_edges, Set.mem_image, Set.mem_inter_iff,
+      simp only [edgeSub_edgeSet, coe_deleteEdgeSet_edges, Set.mem_image, Set.mem_inter_iff,
         Set.mem_sdiff, Finset.mem_coe]
       refine exists_congr fun e ↦ ?_
       constructor
       · rintro ⟨⟨heX, heE, heD⟩, rfl⟩
-        exact ⟨⟨heX, heE⟩, by rw [deleteEdges_inc_of_notMem heD]⟩
+        exact ⟨⟨heX, heE⟩, by rw [deleteEdgeSet_inc_of_notMem heD]⟩
       · rintro ⟨⟨heX, heE⟩, rfl⟩
         have heD : e ∉ D := (hX heX).2
-        exact ⟨⟨heX, heE, heD⟩, by rw [deleteEdges_inc_of_notMem heD]⟩
-  have hcomp : (H.deleteEdges D).edgeCompCount X = H.edgeCompCount X := by
+        exact ⟨⟨heX, heE, heD⟩, by rw [deleteEdgeSet_inc_of_notMem heD]⟩
+  have hcomp : (H.deleteEdgeSet D).edgeCompCount X = H.edgeCompCount X := by
     rw [edgeCompCount_def, edgeCompCount_def, hsub]
-  rw [toPolymatroid_rk, deleteEdges_verts, hcomp, ← toPolymatroid_rk,
+  rw [toPolymatroid_rk, deleteEdgeSet_verts, hcomp, ← toPolymatroid_rk,
     Polymatroid.delete_rk_of_subset H.toPolymatroid hX]
 
-/-- Single-edge deletion `H.deleteEdge t := H.deleteEdges {t}` on `MultiHypergraph V E`. -/
+/-- Single-edge deletion `H.deleteEdge t := H.deleteEdgeSet {t}` on `MultiHypergraph V E`. -/
 noncomputable def deleteEdge (H : MultiHypergraph V E) (t : E) : MultiHypergraph V E :=
-  H.deleteEdges {t}
+  H.deleteEdgeSet {t}
 
 /-- Definitional unfolding of `MultiHypergraph.deleteEdge`. -/
-lemma deleteEdge_def (H : MultiHypergraph V E) (t : E) : H.deleteEdge t = H.deleteEdges {t} := rfl
+lemma deleteEdge_def (H : MultiHypergraph V E) (t : E) :
+    H.deleteEdge t = H.deleteEdgeSet {t} := rfl
 
 /-- Single-edge deletion preserves the vertex set `H.verts`. -/
 @[simp, grind =] lemma deleteEdge_verts (H : MultiHypergraph V E) (t : E) :
@@ -582,7 +583,7 @@ lemma deleteEdge_edges (H : MultiHypergraph V E) (t : E) :
 /-- Coerced edge set of `H.deleteEdge t`. -/
 @[simp] lemma coe_deleteEdge_edges (H : MultiHypergraph V E) (t : E) :
     ((H.deleteEdge t).edges : Set E) = (H.edges : Set E) \ {t} := by
-  rw [deleteEdge_def, coe_deleteEdges_edges]
+  rw [deleteEdge_def, coe_deleteEdgeSet_edges]
 
 /-- Definitional formula for `(H.deleteEdge t).inc e`. -/
 lemma deleteEdge_inc (H : MultiHypergraph V E) (t e : E) :
@@ -591,7 +592,7 @@ lemma deleteEdge_inc (H : MultiHypergraph V E) (t e : E) :
 /-- Single-edge deletion in `MultiHypergraph V E` realizes single-element polymatroid deletion. -/
 theorem deleteEdge_toPolymatroid (H : MultiHypergraph V E) (t : E) :
     (H.deleteEdge t).toPolymatroid = H.toPolymatroid.delete {t} :=
-  H.deleteEdges_toPolymatroid {t}
+  H.deleteEdgeSet_toPolymatroid {t}
 
 /-- The vertex-identification equivalence relation identifying all vertices incident to hyperedge
 `t` in `H`. -/
@@ -742,7 +743,8 @@ private lemma contractEdge_vertReachable_iff (H : MultiHypergraph V E) (t : E)
         have hene : e ∉ ({t} : Set E) := heE'.2
         have hinc : ((H.contractEdge t).inc e : Set (Quot (contractRel H t))) =
             π '' (H.inc e : Set V) := by
-          rw [contractEdge_def, deleteEdge_def, deleteEdges_inc_of_notMem hene, coe_contract_inc]
+          rw [contractEdge_def, deleteEdge_def, deleteEdgeSet_inc_of_notMem hene,
+            coe_contract_inc]
         dsimp only at hzw hww
         rw [hinc] at hzw hww
         obtain ⟨z₀, hz₀e, rfl⟩ := hzw
@@ -778,7 +780,8 @@ private lemma contractEdge_vertReachable_iff (H : MultiHypergraph V E) (t : E)
           · rw [coe_contractEdge_edges]
             exact ⟨heE, hene⟩
           · dsimp only
-            rw [contractEdge_def, deleteEdge_def, deleteEdges_inc_of_notMem hene, coe_contract_inc]
+            rw [contractEdge_def, deleteEdge_def, deleteEdgeSet_inc_of_notMem hene,
+              coe_contract_inc]
         exact ih.tail ⟨π '' (H.inc e : Set V), heG', Set.mem_image_of_mem π hx,
           Set.mem_image_of_mem π hy⟩
       · have hpi : Quot.mk (contractRel H t) x = Quot.mk (contractRel H t) y :=
@@ -942,7 +945,7 @@ theorem IsIso.isHypergraphical_iff {P : Polymatroid α} {Q : Polymatroid β} (h 
 theorem IsHypergraphical.delete {P : Polymatroid α} (hP : P.IsHypergraphical) (D : Set α) :
     (P.delete D).IsHypergraphical := by
   obtain ⟨H, rfl⟩ := hP
-  exact ⟨H.deleteEdges D, H.deleteEdges_toPolymatroid D⟩
+  exact ⟨H.deleteEdgeSet D, H.deleteEdgeSet_toPolymatroid D⟩
 
 /-- Contracting a single element preserves hypergraphicality. -/
 theorem IsHypergraphical.contract_singleton {P : Polymatroid α} (hP : P.IsHypergraphical)

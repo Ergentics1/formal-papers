@@ -41,11 +41,11 @@ marginals and standard Borel coordinate assumptions:
   `MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum_of_innerRegularWRT`,
   `MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegularWRT`,
   `MeasureTheory.projectiveFamilyContent_tendsto_zero_of_innerRegular`,
-  `MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum_of_innerRegular`,
-  `MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegular`,
+  `PaperLib.MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum_of_innerRegular`,
+  `PaperLib.MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegular`,
   `MeasureTheory.projectiveFamilyContent_tendsto_zero`,
-  `MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum`,
-  `MeasureTheory.isSigmaSubadditive_projectiveFamilyContent`.
+  `PaperLib.MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum`,
+  `PaperLib.MeasureTheory.isSigmaSubadditive_projectiveFamilyContent`.
 -/
 
 @[expose] public section
@@ -332,6 +332,11 @@ theorem projectiveFamilyContent_tendsto_zero_of_innerRegular
   projectiveFamilyContent_tendsto_zero_of_innerRegularWRT hP
     (innerRegularWRT_of_innerRegularCompactLTTop P) hA hanti hinter
 
+end ProjectiveContentSigmaAdditivity
+end MeasureTheory
+
+namespace PaperLib.MeasureTheory
+
 /-- **Countable additivity of `projectiveFamilyContent` on Hausdorff coordinate spaces** under
 compact inner regularity of finite-dimensional marginals. -/
 theorem projectiveFamilyContent_iUnion_eq_tsum_of_innerRegular
@@ -343,8 +348,8 @@ theorem projectiveFamilyContent_iUnion_eq_tsum_of_innerRegular
     {f : ℕ → Set (∀ i, α i)} (hf : ∀ n, f n ∈ measurableCylinders α)
     (hUf : (⋃ n, f n) ∈ measurableCylinders α) (hdisj : Pairwise (Disjoint on f)) :
     projectiveFamilyContent hP (⋃ n, f n) = ∑' n, projectiveFamilyContent hP (f n) :=
-  projectiveFamilyContent_iUnion_eq_tsum_of_innerRegularWRT hP
-    (innerRegularWRT_of_innerRegularCompactLTTop P) hf hUf hdisj
+  MeasureTheory.projectiveFamilyContent_iUnion_eq_tsum_of_innerRegularWRT hP
+    (MeasureTheory.innerRegularWRT_of_innerRegularCompactLTTop P) hf hUf hdisj
 
 /-- **`σ`-subadditivity of `projectiveFamilyContent` on Hausdorff coordinate spaces** under
 compact inner regularity of finite-dimensional marginals. -/
@@ -355,8 +360,13 @@ theorem isSigmaSubadditive_projectiveFamilyContent_of_innerRegular
     [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     (projectiveFamilyContent hP).IsSigmaSubadditive :=
-  isSigmaSubadditive_projectiveFamilyContent_of_innerRegularWRT hP
-    (innerRegularWRT_of_innerRegularCompactLTTop P)
+  MeasureTheory.isSigmaSubadditive_projectiveFamilyContent_of_innerRegularWRT hP
+    (MeasureTheory.innerRegularWRT_of_innerRegularCompactLTTop P)
+
+end PaperLib.MeasureTheory
+
+namespace MeasureTheory
+section ProjectiveContentSigmaAdditivity
 
 /-- On completely pseudo-metrizable second-countable Borel coordinate spaces, every measurable
 cylinder can be approximated from inside in `projectiveFamilyContent` up to any `ε ≠ 0` by a
@@ -470,6 +480,11 @@ theorem projectiveFamilyContent_tendsto_zero
     simp_rw [hrel]
     simpa [mul_zero] using ENNReal.Tendsto.const_mul hlim (Or.inr hc_top)
 
+end ProjectiveContentSigmaAdditivity
+end MeasureTheory
+
+namespace PaperLib.MeasureTheory
+
 /-- **Countable additivity of `projectiveFamilyContent`** on pairwise disjoint sequences of
 measurable cylinders whose union is a measurable cylinder. -/
 theorem projectiveFamilyContent_iUnion_eq_tsum
@@ -481,7 +496,7 @@ theorem projectiveFamilyContent_iUnion_eq_tsum
     projectiveFamilyContent hP (⋃ n, f n) = ∑' n, projectiveFamilyContent hP (f n) :=
   addContent_iUnion_eq_sum_of_tendsto_zero isSetRing_measurableCylinders
     (projectiveFamilyContent hP) (fun _ _ ↦ projectiveFamilyContent_ne_top hP)
-    (fun _ hs hanti hinter ↦ projectiveFamilyContent_tendsto_zero hP hs hanti hinter)
+    (fun _ hs hanti hinter ↦ MeasureTheory.projectiveFamilyContent_tendsto_zero hP hs hanti hinter)
     hf hUf hdisj
 
 /-- **`σ`-subadditivity of `projectiveFamilyContent`** on `measurableCylinders α` for any finite
@@ -494,6 +509,4 @@ theorem isSigmaSubadditive_projectiveFamilyContent
   isSigmaSubadditive_of_addContent_iUnion_eq_tsum isSetRing_measurableCylinders
     fun _ hf hUf hdisj ↦ projectiveFamilyContent_iUnion_eq_tsum hP hf hUf hdisj
 
-end ProjectiveContentSigmaAdditivity
-
-end MeasureTheory
+end PaperLib.MeasureTheory

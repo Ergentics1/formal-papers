@@ -35,8 +35,8 @@ the logarithmic covering $\mathbb{C}$:
   `Complex.incompleteGamma_add_one`:
   $\Gamma(a + 1, z) = a\,\Gamma(a, z) + z^a e^{-z}$ for all $a \in \mathbb{C}$ and $z \ne 0$.
 - **Real specialization and right-half-plane Laplace integral**: compatibility with
-  `Complex.upperIncompleteGamma` and `Real.upperIncompleteGamma` for $x > 0$ (and $x \ge 0$), and
-  analytic continuation of the scaled Laplace tail integral
+  `PaperLib.IncompleteGamma.upperIncompleteGamma` and `Real.upperIncompleteGamma` for $x > 0$
+  (and $x \ge 0$), and analytic continuation of the scaled Laplace tail integral
   $$\Gamma(a, z) = z^a \int_1^\infty t^{a-1} e^{-z t}\,dt \qquad (\mathrm{Re}(z) > 0)$$
   for every $a \in \mathbb{C}$.
 - **Analyticity in both variables**: holomorphicity in $z$ on `Complex.slitPlane` with derivative
@@ -55,7 +55,8 @@ the logarithmic covering $\mathbb{C}$:
 - `Complex.incompleteGamma_zero_left`, `Complex.incompleteGamma_one_left`,
   `Complex.incompleteGamma_nat_add_one`, `Complex.incompleteGamma_add_one`.
 - `Complex.incompleteGamma_eq_upperIncompleteGamma`, `Complex.incompleteGamma_ofReal_eq`.
-- `Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi`, `Complex.incompleteGamma_eq_cpow_mul_integral`.
+- `PaperLib.IncompleteGamma.integrableOn_cpow_mul_exp_neg_mul_Ioi_one`,
+  `Complex.incompleteGamma_eq_cpow_mul_integral`.
 - `Complex.hasDerivAt_incompleteGamma_right`, `Complex.differentiableOn_incompleteGamma_right`.
 - `Complex.differentiable_incompleteGamma_left`, `Complex.analyticOnNhd_incompleteGamma_left`.
 - `Complex.lowerIncompleteGammaLog`, `Complex.lowerIncompleteGammaLog_def`,
@@ -69,10 +70,10 @@ the logarithmic covering $\mathbb{C}$:
 
 public section
 
-namespace Complex
-
 open Filter MeasureTheory Set
 open scoped Topology Interval
+
+namespace Complex
 
 /-! ### Definition and Branch Evaluations -/
 
@@ -282,7 +283,7 @@ theorem incompleteGamma_nat_add_one (n : ℕ) (z : ℂ) :
 
 private lemma incompleteGamma_eq_upperIncompleteGamma_of_re_pos {a : ℂ} (ha : 0 < a.re) {x : ℝ}
     (hx : 0 < x) :
-    incompleteGamma a (x : ℂ) = Complex.upperIncompleteGamma a x := by
+    incompleteGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
   have ha_ne : ∀ n : ℕ, a ≠ -(n : ℂ) := fun n hn ↦ by
     have hre := congr_arg Complex.re hn
     simp only [neg_re, natCast_re] at hre
@@ -332,10 +333,11 @@ private lemma incompleteGamma_eq_upperIncompleteGamma_of_re_pos {a : ℂ} (ha : 
   rw [mul_comm, ← Complex.ofReal_neg, ← Complex.ofReal_exp]
 
 private lemma incompleteGamma_zero_left_eq_upperIncompleteGamma {x : ℝ} (hx : 0 < x) :
-    incompleteGamma 0 (x : ℂ) = Complex.upperIncompleteGamma 0 x := by
+    incompleteGamma 0 (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma 0 x := by
   have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
   rw [incompleteGamma_zero_left hxC, Complex.expIntegralE1_ofReal_pos hx,
-    Real.expIntegralE1_apply, Complex.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
+    Real.expIntegralE1_apply,
+    PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
   have hcomm := Complex.ofRealCLM.integral_comp_comm (Real.integrableOn_exp_neg_div_Ioi hx)
   change Complex.ofRealCLM (∫ t in Ioi x, Real.exp (-t) / t) = _
   rw [← hcomm]
@@ -344,9 +346,10 @@ private lemma incompleteGamma_zero_left_eq_upperIncompleteGamma {x : ℝ} (hx : 
   rw [zero_sub, Complex.cpow_neg_one, ofReal_div, ofReal_exp, ofReal_neg, div_eq_mul_inv,
     mul_comm]
 
-/-- Compatibility with `Complex.upperIncompleteGamma` for every `a : ℂ` and real `x > 0`. -/
+/-- Compatibility with `PaperLib.IncompleteGamma.upperIncompleteGamma` for every `a : ℂ` and
+real `x > 0`. -/
 theorem incompleteGamma_eq_upperIncompleteGamma (a : ℂ) {x : ℝ} (hx : 0 < x) :
-    incompleteGamma a (x : ℂ) = Complex.upperIncompleteGamma a x := by
+    incompleteGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
   have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
   by_cases ha : ∃ n : ℕ, a = -(n : ℂ)
   · rcases ha with ⟨n, rfl⟩
@@ -389,7 +392,8 @@ theorem incompleteGamma_eq_upperIncompleteGamma (a : ℂ) {x : ℝ} (hx : 0 < x)
 theorem incompleteGamma_ofReal_eq (s : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     incompleteGamma (s : ℂ) (x : ℂ) = (Real.upperIncompleteGamma s x : ℂ) := by
   rcases hx.eq_or_lt with rfl | hx_pos
-  · rw [ofReal_zero, Complex.ofReal_upperIncompleteGamma, Complex.upperIncompleteGamma_def]
+  · rw [ofReal_zero, Complex.ofReal_upperIncompleteGamma,
+      PaperLib.IncompleteGamma.upperIncompleteGamma_def]
     split_ifs with h0 hs
     · exact absurd h0 (lt_irrefl 0)
     · exact incompleteGamma_zero_right_of_re_pos (by simpa using hs)
@@ -498,9 +502,14 @@ theorem differentiableOn_incompleteGamma_right (a : ℂ) :
 
 /-! ### Right-Half-Plane Laplace Integral Representation -/
 
+end Complex
+
+namespace PaperLib.IncompleteGamma
+
+open Complex in
 /-- Integrability of `t ↦ (t : ℂ) ^ (a - 1) * Complex.exp (-z * (t : ℂ))` on `Set.Ioi (1 : ℝ)`
 for every `a : ℂ` and `0 < z.re`. -/
-theorem integrableOn_cpow_mul_exp_neg_mul_Ioi (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
+theorem integrableOn_cpow_mul_exp_neg_mul_Ioi_one (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * Complex.exp (-z * (t : ℂ))) (Ioi (1 : ℝ)) := by
   refine (Real.integrableOn_rpow_mul_exp_neg_mul_Ioi (s := a.re) hz zero_lt_one).mono' ?_ ?_
   · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
@@ -512,6 +521,10 @@ theorem integrableOn_cpow_mul_exp_neg_mul_Ioi (a : ℂ) {z : ℂ} (hz : 0 < z.re
     have ht0 : 0 < t := zero_lt_one.trans ht
     rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re, Complex.norm_exp,
       mul_re, neg_re, neg_im, ofReal_re, ofReal_im, mul_zero, sub_zero, neg_mul]
+
+end PaperLib.IncompleteGamma
+
+namespace Complex
 
 private noncomputable def scaledLaplaceTail (a z : ℂ) : ℂ :=
   ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (a - 1) * Complex.exp (-z * (t : ℂ))
@@ -571,15 +584,16 @@ private lemma hasDerivAt_scaledLaplaceTail (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
         (volume.restrict (Ioi (1 : ℝ))) :=
     Real.integrableOn_rpow_mul_exp_neg_mul_Ioi (s := a.re + 1) hε zero_lt_one
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds z hε)
-    (Eventually.of_forall hmeas_F) (integrableOn_cpow_mul_exp_neg_mul_Ioi a hz) hmeas' hbound
-    hdom_int hdiff).2
+    (Eventually.of_forall hmeas_F)
+    (PaperLib.IncompleteGamma.integrableOn_cpow_mul_exp_neg_mul_Ioi_one a hz)
+    hmeas' hbound hdom_int hdiff).2
 
 private lemma incompleteGamma_ofReal_pos_eq_cpow_mul_scaledLaplaceTail (a : ℂ) {x : ℝ}
     (hx : 0 < x) :
     incompleteGamma a (x : ℂ) = (x : ℂ) ^ a * scaledLaplaceTail a (x : ℂ) := by
   have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
   rw [incompleteGamma_eq_upperIncompleteGamma a hx,
-    Complex.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
+    PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
   let g : ℝ → ℂ := fun u ↦ (u : ℂ) ^ (a - 1) * Complex.exp (-u)
   have hcov : ∫ t in Ioi (1 : ℝ), g (x * t) = x⁻¹ • ∫ u in Ioi x, g u := by
     simpa [mul_one] using integral_comp_mul_left_Ioi g 1 hx

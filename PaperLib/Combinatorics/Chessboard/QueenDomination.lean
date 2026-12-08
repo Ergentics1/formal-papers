@@ -326,7 +326,7 @@ theorem sub_one_le_two_mul_card_of_isDominatingSet_queenGraphFin {n : ℕ}
     have hpC' : p.2 ∉ S.image Prod.snd := (Finset.mem_sdiff.mp hpC).2
     have hpS : p ∉ (S : Set (Fin n × Fin n)) := fun hpS ↦
       hpR' (Finset.mem_image.mpr ⟨p, Finset.mem_coe.mp hpS, rfl⟩)
-    obtain ⟨q, hqS, hadj⟩ := hS p hpS
+    obtain ⟨q, hqS, hadj⟩ := (isDominatingSet_iff.mp hS p).resolve_left hpS
     have hqS' : q ∈ S := Finset.mem_coe.mp hqS
     have hq1 : p.1 ≠ q.1 := fun h ↦ hpR' (Finset.mem_image.mpr ⟨q, hqS', h.symm⟩)
     have hq2 : p.2 ≠ q.2 := fun h ↦ hpC' (Finset.mem_image.mpr ⟨q, hqS', h.symm⟩)
@@ -436,7 +436,8 @@ private lemma odd_subgrid_queenDom12 : ∀ a b : Fin 6,
 theorem isDominatingSet_queenDomSet12 :
     (queenGraphFin 12).IsDominatingSet (queenDomSet12 : Set (Fin 12 × Fin 12)) := by
   rw [SimpleGraph.isDominatingSet_iff]
-  rintro ⟨x, y⟩ hu
+  rintro ⟨x, y⟩
+  refine or_iff_not_imp_left.mpr fun hu ↦ ?_
   have hmem : ∀ q ∈ queenDomSet12, (q : Fin 12 × Fin 12) ∈
       (queenDomSet12 : Set (Fin 12 × Fin 12)) := fun _ h ↦ h
   have hit : ∀ q : Fin 12 × Fin 12, q ∈ queenDomSet12 →

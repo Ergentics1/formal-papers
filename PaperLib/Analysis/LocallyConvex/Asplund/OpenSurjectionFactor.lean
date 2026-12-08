@@ -14,8 +14,10 @@ import PaperLib.Topology.Baire.SigmaProduct
 # Eyland–Sharp Open-Map Factor Theorem and Arbitrary Banach Products
 
 This module establishes the Eyland–Sharp open-surjection factor theorem for weak Asplund and
-Asplund locally convex spaces, Fréchet product factor projections, and arbitrary Cartesian
-products of Asplund Banach spaces.
+Asplund locally convex spaces, Fréchet product factor projections, finite and arbitrary Cartesian
+products of Asplund Banach spaces, concrete Asplund Banach space classes (finite-dimensional,
+separable strong dual, Hilbert), and separation of weak Asplund from Asplund spaces on
+$\ell^1(\mathbb{N})$.
 
 ## Main declarations
 
@@ -25,8 +27,12 @@ products of Asplund Banach spaces.
   `IsAsplundTVS.of_frechet_isOpenMap_surjective_isBoundCovering`,
   `IsWeakAsplundTVS.of_banach_surjective`, `IsAsplundTVS.of_banach_surjective`,
   `IsWeakAsplundTVS.of_frechet_prod_left`, `IsWeakAsplundTVS.of_frechet_prod_right`,
-  `IsAsplundTVS.of_frechet_prod_left`, `IsAsplundTVS.of_frechet_prod_right`,
-  `IsAsplundTVS.pi_of_banach`.
+  `IsAsplundTVS.of_frechet_prod_left`, `IsAsplundTVS.of_frechet_prod_right`.
+- `VariationalAnalysis.IsAsplundSpace.prod`, `IsAsplundTVS.prod_of_banach`,
+  `IsAsplundTVS.pi_of_finite_banach`, `IsAsplundTVS.pi_of_banach`.
+- `IsAsplundTVS.of_finiteDimensional`, `IsAsplundTVS.of_separableSpace_strongDual`,
+  `IsAsplundTVS.of_hilbert`, `not_isAsplundTVS_l1`, `not_isFrechetDiffTVS_l1`,
+  `isWeakAsplundTVS_l1`, `isWeakAsplundTVS_and_not_isAsplundTVS_l1`.
 -/
 
 @[expose] public section

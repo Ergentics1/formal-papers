@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Convex.Plank.Basic
 public import PaperLib.MeasureTheory.Integral.PeriodicCube
+public import PaperLib.Optimization.SparseSphere.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -13,15 +14,16 @@ Reusable geometry and plank-covering infrastructure for $d$-dimensional cube ann
 $Q \setminus (\delta_p Q)^\circ \subset \mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`), where
 $Q = [0, 1]^d$ is `MeasureTheory.unitCubeIcc d` and $\delta_p Q$ is the homothetic image of $Q$
 about
-$p$ with scaling factor $\delta$: $\ell_1$/$\ell_2$ diagonal rigidity, homothetic and centered
-cube-annulus geometry/volumes with monotone containment and hole-overlap bounds, natural coverings
-(A)/(B) and sharpness above $\delta = 1 - 1/d$, the slab-cell Bang obstruction, the
-Bezdek–Smurov–Bogataya–Bogatyi theorem ($\delta \le 1 - 1/\sqrt{d}$), and Bezdek's cube annulus
-conjecture (`Convex.BezdekCubeAnnulusConjecture`).
+$p$ with scaling factor $\delta$: $\ell_1$/$\ell_2$ diagonal rigidity (using
+`EuclideanSpace.l1Norm`), homothetic and centered cube-annulus geometry/volumes with monotone
+containment and hole-overlap bounds, natural coverings (A)/(B) and sharpness above
+$\delta = 1 - 1/d$, the slab-cell Bang obstruction, the Bezdek–Smurov–Bogataya–Bogatyi theorem
+($\delta \le 1 - 1/\sqrt{d}$), and Bezdek's cube annulus conjecture
+(`Convex.BezdekCubeAnnulusConjecture`).
 
 ## Main declarations
 
-- `Convex.l1Norm`, `Convex.IsDiagonalVec`, `Convex.l1Norm_le_sqrt_mul_norm`,
+- `Convex.IsDiagonalVec`, `Convex.l1Norm_le_sqrt_mul_norm`,
   `Convex.l1Norm_eq_sqrt_mul_norm_iff`, `Convex.isDiagonalVec_ones`,
   `Convex.not_isDiagonalVec_single_zero`.
 - `Convex.interior_unitCube`, `Convex.homotheticCube`, `Convex.mem_homotheticCube_iff`,
@@ -58,47 +60,20 @@ namespace Convex
 
 section L1Diagonal
 
-/-- The $\ell_1$-norm $\|v\|_1 = \sum_i |v_i|$ of a vector in `EuclideanSpace ℝ (Fin d)`. -/
-def l1Norm {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) : ℝ := ∑ i : Fin d, |v i|
-
-lemma l1Norm_def {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) : l1Norm v = ∑ i : Fin d, |v i| := rfl
-
-lemma l1Norm_nonneg {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) : 0 ≤ l1Norm v :=
-  Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-
-@[simp] lemma l1Norm_zero (d : ℕ) :
-    l1Norm (0 : EuclideanSpace ℝ (Fin d)) = 0 := by simp [l1Norm]
-
-@[simp] lemma l1Norm_neg {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) : l1Norm (-v) = l1Norm v := by
-  simp [l1Norm]
-
-@[simp] lemma l1Norm_smul {d : ℕ} (c : ℝ) (v : EuclideanSpace ℝ (Fin d)) :
-    l1Norm (c • v) = |c| * l1Norm v := by simp [l1Norm, abs_mul, Finset.mul_sum]
-
 @[simp] lemma l1Norm_eq_zero_iff {d : ℕ} {v : EuclideanSpace ℝ (Fin d)} :
-    l1Norm v = 0 ↔ v = 0 := by
-  rw [l1Norm, Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ abs_nonneg _)]
-  exact ⟨fun h ↦ by ext i; exact abs_eq_zero.mp (h i (Finset.mem_univ i)),
-    by rintro rfl _ _; simp⟩
+    EuclideanSpace.l1Norm v = 0 ↔ v = 0 :=
+  EuclideanSpace.l1Norm_eq_zero_iff v
 
 lemma abs_apply_le_l1Norm {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
-    |v i| ≤ l1Norm v := by
-  rw [l1Norm_def]
+    |v i| ≤ EuclideanSpace.l1Norm v := by
+  rw [EuclideanSpace.l1Norm_def]
   exact Finset.single_le_sum (f := fun j : Fin d ↦ |v j|) (fun _ _ ↦ abs_nonneg _)
     (Finset.mem_univ i)
 
 /-- The Euclidean norm of a vector is bounded above by its $\ell_1$-norm. -/
-theorem norm_le_l1Norm {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) : ‖v‖ ≤ l1Norm v := by
-  have hsq : ‖v‖ ^ 2 ≤ l1Norm v ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, l1Norm_def]
-    calc ∑ i : Fin d, ‖v i‖ ^ 2
-        ≤ ∑ i : Fin d, |v i| * ∑ j : Fin d, |v j| := Finset.sum_le_sum fun i _ ↦ by
-          rw [Real.norm_eq_abs, sq]
-          exact mul_le_mul_of_nonneg_left
-            (Finset.single_le_sum (f := fun j : Fin d ↦ |v j|) (fun _ _ ↦ abs_nonneg _)
-              (Finset.mem_univ i)) (abs_nonneg _)
-      _ = (∑ i : Fin d, |v i|) ^ 2 := by rw [← Finset.sum_mul, sq]
-  nlinarith [norm_nonneg v, l1Norm_nonneg v]
+theorem norm_le_l1Norm {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
+    ‖v‖ ≤ EuclideanSpace.l1Norm v :=
+  EuclideanSpace.norm_le_l1Norm v
 
 /-- A vector $v \in \mathbb{R}^d$ is diagonal if all of its coordinates have the same absolute
 value. -/
@@ -122,7 +97,7 @@ theorem not_isDiagonalVec_single_zero :
   have h01 := h 0 1; simp [EuclideanSpace.single] at h01
 
 private lemma lagrange_l1Norm_sq {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
-    (d : ℝ) * ‖v‖ ^ 2 - l1Norm v ^ 2 =
+    (d : ℝ) * ‖v‖ ^ 2 - EuclideanSpace.l1Norm v ^ 2 =
       (1 / 2 : ℝ) * ∑ i : Fin d, ∑ j : Fin d, (|v i| - |v j|) ^ 2 := by
   have hnorm : ‖v‖ ^ 2 = ∑ i : Fin d, |v i| ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]; exact Finset.sum_congr rfl fun _ _ ↦ by rw [Real.norm_eq_abs]
@@ -131,28 +106,29 @@ private lemma lagrange_l1Norm_sq {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
     Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring]
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
-  rw [hnorm, l1Norm, sq]; ring
+  rw [hnorm, EuclideanSpace.l1Norm_def, sq]; ring
 
 /-- Cauchy–Schwarz bound relating the $\ell_1$-norm and Euclidean norm on
 `EuclideanSpace ℝ (Fin d)`: $\|v\|_1 \le \sqrt{d} \|v\|$. -/
 theorem l1Norm_le_sqrt_mul_norm {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
-    l1Norm v ≤ Real.sqrt d * ‖v‖ := by
-  have hdiff : 0 ≤ (d : ℝ) * ‖v‖ ^ 2 - l1Norm v ^ 2 := by
+    EuclideanSpace.l1Norm v ≤ Real.sqrt d * ‖v‖ := by
+  have hdiff : 0 ≤ (d : ℝ) * ‖v‖ ^ 2 - EuclideanSpace.l1Norm v ^ 2 := by
     rw [lagrange_l1Norm_sq]; exact mul_nonneg (by positivity)
       (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hsq : l1Norm v ^ 2 ≤ (Real.sqrt d * ‖v‖) ^ 2 := by
+  have hsq : EuclideanSpace.l1Norm v ^ 2 ≤ (Real.sqrt d * ‖v‖) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]; linarith
-  nlinarith [l1Norm_nonneg v, mul_nonneg (Real.sqrt_nonneg d) (norm_nonneg v)]
+  nlinarith [EuclideanSpace.l1Norm_nonneg v, mul_nonneg (Real.sqrt_nonneg d) (norm_nonneg v)]
 
 /-- Equality $\|v\|_1 = \sqrt{d}\|v\|$ holds if and only if $v$ is a diagonal vector. -/
 theorem l1Norm_eq_sqrt_mul_norm_iff {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
-    l1Norm v = Real.sqrt d * ‖v‖ ↔ IsDiagonalVec v := by
+    EuclideanSpace.l1Norm v = Real.sqrt d * ‖v‖ ↔ IsDiagonalVec v := by
   have hnonneg : 0 ≤ Real.sqrt d * ‖v‖ := mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)
-  rw [show l1Norm v = Real.sqrt d * ‖v‖ ↔ (d : ℝ) * ‖v‖ ^ 2 - l1Norm v ^ 2 = 0 from
+  rw [show EuclideanSpace.l1Norm v = Real.sqrt d * ‖v‖ ↔
+        (d : ℝ) * ‖v‖ ^ 2 - EuclideanSpace.l1Norm v ^ 2 = 0 from
     ⟨fun h ↦ by rw [h, mul_pow, Real.sq_sqrt (Nat.cast_nonneg d), sub_self], fun h ↦ by
-      have h' : l1Norm v ^ 2 = (Real.sqrt d * ‖v‖) ^ 2 := by
+      have h' : EuclideanSpace.l1Norm v ^ 2 = (Real.sqrt d * ‖v‖) ^ 2 := by
         rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]; linarith
-      nlinarith [l1Norm_nonneg v, hnonneg]⟩, lagrange_l1Norm_sq,
+      nlinarith [EuclideanSpace.l1Norm_nonneg v, hnonneg]⟩, lagrange_l1Norm_sq,
     show ((1 / 2 : ℝ) * ∑ i : Fin d, ∑ j : Fin d, (|v i| - |v j|) ^ 2 = 0 ↔
       ∑ i : Fin d, ∑ j : Fin d, (|v i| - |v j|) ^ 2 = 0) from
       ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩,
@@ -827,15 +803,15 @@ theorem mul_one_sub_lt_sum_l1Norm_of_openCovers_cubeAnnulus {d : ℕ} (hd : 1 �
     {p : EuclideanSpace ℝ (Fin d)} {δ : ℝ} (hδ₀ : 0 < δ)
     {C : Finset (Plank (EuclideanSpace ℝ (Fin d)))}
     (hC : Plank.OpenCovers C (cubeAnnulus d p δ)) (hW : Plank.totalWidth C < 1) :
-    (d : ℝ) * (1 - δ) < ∑ P ∈ C, l1Norm P.crossNormal := by
+    (d : ℝ) * (1 - δ) < ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal := by
   have hlt : ∑ _ : Fin d, (1 - δ) < ∑ j : Fin d, ∑ P ∈ C, |P.crossNormal j| :=
     Finset.sum_lt_sum_of_nonempty ⟨⟨0, hd⟩, Finset.mem_univ _⟩ fun j _ ↦
       one_sub_lt_sum_abs_coord_of_openCovers_cubeAnnulus hδ₀ hC hW j
   have hconst : ∑ _ : Fin d, (1 - δ) = (d : ℝ) * (1 - δ) := by
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hswap :
-      ∑ j : Fin d, ∑ P ∈ C, |P.crossNormal j| = ∑ P ∈ C, l1Norm P.crossNormal := by
-    rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun P _ ↦ (l1Norm_def _).symm
+      ∑ j : Fin d, ∑ P ∈ C, |P.crossNormal j| = ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal := by
+    rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun P _ ↦ (EuclideanSpace.l1Norm_def _).symm
   linarith
 
 /-- Bezdek–Smurov–Bogataya–Bogatyi theorem (open planks): for `1 ≤ d` and `0 < δ ≤ 1 - 1/√d`,
@@ -847,7 +823,7 @@ theorem one_le_totalWidth_of_openCovers_cubeAnnulus_of_le_one_sub_inv_sqrt {d : 
     1 ≤ Plank.totalWidth C := by
   by_contra hW; push Not at hW
   have hlt := mul_one_sub_lt_sum_l1Norm_of_openCovers_cubeAnnulus hd hδ₀ hC hW
-  have hcs : ∑ P ∈ C, l1Norm P.crossNormal ≤ Real.sqrt d * Plank.totalWidth C := by
+  have hcs : ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal ≤ Real.sqrt d * Plank.totalWidth C := by
     rw [Plank.totalWidth_def, Finset.mul_sum]
     exact Finset.sum_le_sum fun P _ ↦ by
       rw [Plank.width_def]; exact l1Norm_le_sqrt_mul_norm P.crossNormal
@@ -874,40 +850,45 @@ theorem one_le_totalWidth_of_closedCovers_cubeAnnulus_of_le_one_sub_inv_sqrt {d 
       one_le_totalWidth_of_openCovers_cubeAnnulus_of_le_one_sub_inv_sqrt hd hδ₀ hδ hC') hC
 
 /-- Quantitative non-diagonal total width bound: for any dimension `d ≥ 1`, if `totalWidth C ≤ 1`,
-`ε > 0`, `α > 0`, and `√d - d * ε ≤ ∑ P ∈ C, l1Norm P.crossNormal`, then the subfamily of planks
-with `l1Norm P.unitNormal < √d - d * α * ε` has total width at most `1 / α`. -/
+`ε > 0`, `α > 0`, and `√d - d * ε ≤ ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal`, then the
+subfamily of planks with `EuclideanSpace.l1Norm P.unitNormal < √d - d * α * ε` has total width at
+most `1 / α`. -/
 theorem totalWidth_nonDiag_le_inv {d : ℕ} (hd : 1 ≤ d)
     {C : Finset (Plank (EuclideanSpace ℝ (Fin d)))} {ε α : ℝ}
     (hε : 0 < ε) (hα : 0 < α) (hW : Plank.totalWidth C ≤ 1)
-    (hl1 : Real.sqrt d - (d : ℝ) * ε ≤ ∑ P ∈ C, l1Norm P.crossNormal) :
+    (hl1 : Real.sqrt d - (d : ℝ) * ε ≤ ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal) :
     Plank.totalWidth
-        (C.filter (fun P ↦ l1Norm P.unitNormal < Real.sqrt d - (d : ℝ) * α * ε)) ≤
+        (C.filter (fun P ↦ EuclideanSpace.l1Norm P.unitNormal < Real.sqrt d - (d : ℝ) * α * ε)) ≤
       1 / α := by
   classical
   let pred : Plank (EuclideanSpace ℝ (Fin d)) → Prop :=
-    fun P ↦ l1Norm P.unitNormal < Real.sqrt d - (d : ℝ) * α * ε
+    fun P ↦ EuclideanSpace.l1Norm P.unitNormal < Real.sqrt d - (d : ℝ) * α * ε
   let N := C.filter pred; let D := C.filter (fun P ↦ ¬ pred P)
   have hpart_w : Plank.totalWidth D + Plank.totalWidth N = Plank.totalWidth C := by
     rw [Plank.totalWidth_def, Plank.totalWidth_def, Plank.totalWidth_def, add_comm]
     exact Finset.sum_filter_add_sum_filter_not C pred Plank.width
-  have hpart_l1 : (∑ P ∈ D, l1Norm P.crossNormal) + (∑ P ∈ N, l1Norm P.crossNormal) =
-      ∑ P ∈ C, l1Norm P.crossNormal := by
+  have hpart_l1 :
+      (∑ P ∈ D, EuclideanSpace.l1Norm P.crossNormal) +
+          (∑ P ∈ N, EuclideanSpace.l1Norm P.crossNormal) =
+        ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal := by
     rw [add_comm]
-    exact Finset.sum_filter_add_sum_filter_not C pred (fun P ↦ l1Norm P.crossNormal)
-  have hD_le : ∑ P ∈ D, l1Norm P.crossNormal ≤ Real.sqrt d * Plank.totalWidth D := by
+    exact Finset.sum_filter_add_sum_filter_not C pred (fun P ↦ EuclideanSpace.l1Norm P.crossNormal)
+  have hD_le :
+      ∑ P ∈ D, EuclideanSpace.l1Norm P.crossNormal ≤ Real.sqrt d * Plank.totalWidth D := by
     rw [Plank.totalWidth_def, Finset.mul_sum]
     exact Finset.sum_le_sum fun P _ ↦ Plank.width_def P ▸ l1Norm_le_sqrt_mul_norm P.crossNormal
-  have hN_le : ∑ P ∈ N, l1Norm P.crossNormal ≤
+  have hN_le : ∑ P ∈ N, EuclideanSpace.l1Norm P.crossNormal ≤
       (Real.sqrt d - (d : ℝ) * α * ε) * Plank.totalWidth N := by
     rw [Plank.totalWidth_def, Finset.mul_sum]; refine Finset.sum_le_sum fun P hPN ↦ ?_
     have hlt := (Finset.mem_filter.mp hPN).2
-    have hcross : l1Norm P.crossNormal = P.width * l1Norm P.unitNormal := by
+    have hcross :
+        EuclideanSpace.l1Norm P.crossNormal = P.width * EuclideanSpace.l1Norm P.unitNormal := by
       conv_lhs => rw [← P.width_smul_unitNormal]
-      rw [l1Norm_smul, abs_of_nonneg P.width_nonneg]
+      rw [EuclideanSpace.l1Norm_smul, abs_of_nonneg P.width_nonneg]
     rw [hcross]; nlinarith [P.width_pos]
   have hWC_le : Real.sqrt d * (Plank.totalWidth D + Plank.totalWidth N) ≤ Real.sqrt d := by
     rw [hpart_w]; nlinarith [Real.sqrt_nonneg d]
-  have hupper : ∑ P ∈ C, l1Norm P.crossNormal ≤
+  have hupper : ∑ P ∈ C, EuclideanSpace.l1Norm P.crossNormal ≤
       Real.sqrt d - (d : ℝ) * α * ε * Plank.totalWidth N := by
     rw [← hpart_l1]; exact (add_le_add hD_le hN_le).trans (by linarith)
   rw [le_div_iff₀ hα]

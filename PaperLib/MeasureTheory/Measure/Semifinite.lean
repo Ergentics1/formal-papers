@@ -31,9 +31,9 @@ $\infty$ on measurable sets.
   `MeasureTheory.Measure.isPurelyInfiniteSet_iff_isAtom_and_eq_top`.
 - `MeasureTheory.IsPurelyInfinite`: class asserting that every measurable set has measure $0$ or
   $\infty$.
-- `MeasureTheory.Measure.semifinitePart`: the greatest semifinite measure dominated by $\mu$,
-  assigning $\sup\{\mu(B) \mid B \in \Sigma,\, B \subseteq A,\, \mu(B) < \infty\}$ to each
-  measurable set $A$.
+- `MeasureTheory.Measure.semifinitePart`: the semifinite inner envelope of $\mu$, assigning
+  $\sup\{\mu(B) \mid B \in \Sigma,\, B \subseteq A,\, \mu(B) < \infty\}$ to each measurable
+  set $A$.
 - `MeasureTheory.Measure.exists_measurableSet_subset_eq_semifinitePart_of_lt_top`: exact measurable
   subset attainment when $\mu_{\mathrm{sf}}(A) < \infty$.
 - `MeasureTheory.IsSemifinite.exists_lt_measure_lt_top`, `MeasureTheory.isSemifinite_tfae`:
@@ -522,8 +522,8 @@ theorem isSemifinite_iff_not_exists_isPurelyInfiniteSet {μ : Measure X} :
     IsSemifinite μ ↔ ¬ ∃ E, μ.IsPurelyInfiniteSet E :=
   (isSemifinite_tfae μ).out 1 5
 
-/-- If $\mu \le \nu$ and $\nu$ is semifinite, then $\mu_{\mathrm{sf}} \le \nu_{\mathrm{sf}}$.
-In particular, $\mu_{\mathrm{sf}}$ is the greatest semifinite measure dominated by $\mu$. -/
+/-- If $\mu \le \nu$ and $\nu$ is semifinite, then
+$\mu_{\mathrm{sf}} \le \nu_{\mathrm{sf}}$. -/
 theorem Measure.semifinitePart_le_of_le {μ ν : Measure X} [IsSemifinite ν] (h : μ ≤ ν) :
     μ.semifinitePart ≤ ν.semifinitePart := by
   rw [ν.semifinitePart_eq_self]

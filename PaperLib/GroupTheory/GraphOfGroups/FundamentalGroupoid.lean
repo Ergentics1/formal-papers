@@ -2,6 +2,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Combinatorics.Graph.Serre.SpanningTree
+public import TauCeti.GroupTheory.GraphOfGroups.BaseVertex
 public import TauCeti.GroupTheory.GraphOfGroups.Path
 
 import TauCeti.GroupTheory.GraphOfGroups.OneEdge
@@ -45,8 +46,7 @@ and proves Serre's spanning-tree isomorphism `π₁(𝔸, a) ≃* π₁(𝔸, T)
   `TauCeti.GraphOfGroups.FundamentalGroupoid.endMulOpEquiv`,
   `TauCeti.GraphOfGroups.FundamentalGroupoid.endEquiv`
 * `TauCeti.GraphOfGroups.π₁.conjPathEquiv`,
-  `TauCeti.GraphOfGroups.π₁.nonempty_mulEquiv_of_path`,
-  `TauCeti.GraphOfGroups.π₁.nonempty_mulEquiv_of_preconnected`
+  `TauCeti.GraphOfGroups.π₁.nonempty_mulEquiv_of_path`
 * `TauCeti.SerreGraph.SpanningTree.fromπ₁Tree`,
   `TauCeti.SerreGraph.SpanningTree.π₁Equivπ₁Tree`,
   `TauCeti.SerreGraph.SpanningTree.π₁TreeEquiv`
@@ -504,7 +504,7 @@ theorem conjPathEquiv_vertexHom_apply {a b c : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b
 
 /-- Evaluating `conjPathEquiv p g` in `π₁Tree 𝔸 T` conjugates `toπ₁Tree` by `p.toπ₁Tree T`. -/
 @[simp, grind =]
-theorem toπ₁Tree_conjPathEquiv (T : Set Γ.E) {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) (g : π₁ 𝔸 b) :
+theorem conjPathEquiv_toπ₁Tree (T : Set Γ.E) {a b : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨b⟩) (g : π₁ 𝔸 b) :
     toπ₁Tree 𝔸 a T (conjPathEquiv p g) = p.toπ₁Tree T * toπ₁Tree 𝔸 b T g * (p.toπ₁Tree T)⁻¹ := by
   induction g using induction_on with | h q => simp [mul_assoc]
 
@@ -513,13 +513,6 @@ fundamental groups `π₁(𝔸, a)` and `π₁(𝔸, b)`. -/
 theorem nonempty_mulEquiv_of_path {a b : Γ.V} (p : Γ.Path a b) :
     Nonempty (π₁ 𝔸 a ≃* π₁ 𝔸 b) :=
   ⟨(conjPathEquiv (Path.ofGraphPath 𝔸 p)).symm⟩
-
-/-- Over a preconnected Serre graph `Γ`, the fundamental groups `π₁(𝔸, a)` and `π₁(𝔸, b)` are
-isomorphic for all vertices `a` and `b`. -/
-theorem nonempty_mulEquiv_of_preconnected (hΓ : Γ.Preconnected) (a b : Γ.V) :
-    Nonempty (π₁ 𝔸 a ≃* π₁ 𝔸 b) := by
-  obtain ⟨p⟩ := Γ.preconnected_iff.mp hΓ a b
-  exact nonempty_mulEquiv_of_path p
 
 end ConjPath
 

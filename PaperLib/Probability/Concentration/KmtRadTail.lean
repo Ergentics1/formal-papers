@@ -5,22 +5,22 @@ public import PaperLib.Probability.Concentration.KmtQuantileCoupling
 import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.Rate
 
 /-!
-# Cramér–Berry–Esseen Quantile Tail Bound for Rademacher Linear Combinations
+# Cramér–Berry–Esseen Quantile Tail Bounds for Rademacher Linear Combinations
 
-This module proves the uniform exponential-moment bound `rad_quantile_exp_moment` for the
-randomized Gaussian quantile coupling `randGaussianQuantile (radSumLaw k d) (2 * k)` of
-Rademacher linear combinations `∑ j : Fin k, ε_j * d j` with bounded entries `|d j| ≤ M`.
+This module proves uniform Cramér relative tail approximations and same-variance quadratic
+quantile deviation bounds for Rademacher linear combinations `∑ j : Fin k, ε_j * d j` with
+bounded entries `|d j| ≤ M` (`radSumLaw k d`).
 
 ## Main results
 
 * `radSumLaw_tilted_berry_esseen_le`: Non-i.i.d. Berry–Esseen bound for the exponentially tilted
   Rademacher sum law `(radSumLaw k d).tilted (h * ·)` via product tilted Boolean measures.
-* `rad_cramer_rel_tail_bounds`: Uniform Cramér relative tail approximation for `radSumLaw k d`.
+* `rad_cramer_rel_tail_bounds`: Uniform Cramér relative tail approximation for `radSumLaw k d`
+  on `0 < a ≤ c₂ * V`.
+* `rad_quantile_both_same_var_dev_le`: Uniform quadratic deviation bounds for both the lower
+  and upper quantiles of `radSumLaw k d` on the moderate-deviation window `|y| ≤ c₁ * V`.
 * `rad_quantile_same_var_dev_le`: Uniform quadratic quantile deviation bound
   `|Q(Φ_V(y)) - y| ≤ D * (1 + y^2 / V)` on the moderate-deviation window `|y| ≤ c₁ * V`.
-* `rad_quantile_exp_moment`: Uniform exponential-moment bound
-  `∫⁻ p, exp (lam * |p.1 - randGaussianQuantile (radSumLaw k d) (2 * k) p.1 p.2|) ≤
-    C₀ * exp (C₀ * lam^2 * (V - 2 * k)^2 / k)` for all `k ≥ 1`, `|d j| ≤ M`, and `0 ≤ lam ≤ lam₀`.
 -/
 
 @[expose] public section

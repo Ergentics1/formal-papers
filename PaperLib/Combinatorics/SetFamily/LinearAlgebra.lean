@@ -1,5 +1,6 @@
 module
 
+public import CslibFrontier.Foundations.Combinatorics.SmallSubsets
 public import Mathlib.Combinatorics.SetFamily.Intersecting
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Nat.Prime.Defs
@@ -449,23 +450,6 @@ theorem isIntersectingOf_singleton_empty_type (k : ℕ) :
   ⟨by simp, card_singleton ∅, by simp⟩
 
 end MajumdarInequality
-
-section CardFilterCardLe
-variable {α : Type*} [Fintype α]
-
-/-- Exact cardinality of the Hamming ball `{A : Finset α | #A ≤ s}` as a sum of binomial
-coefficients `∑ i ∈ range (s + 1), (Fintype.card α).choose i`. -/
-theorem card_filter_card_le_eq_sum_choose (s : ℕ) :
-    #({A : Finset α | #A ≤ s} : Finset (Finset α)) =
-      ∑ i ∈ range (s + 1), (Fintype.card α).choose i := by
-  classical
-  have hpart : ({A : Finset α | #A ≤ s} : Finset (Finset α)) =
-      (range (s + 1)).biUnion (fun i ↦ univ.powersetCard i) := by ext A; simp
-  rw [hpart, card_biUnion]
-  · simp [card_powersetCard]
-  · exact fun _ _ _ _ hij ↦ disjoint_powersetCard_of_ne hij univ univ
-
-end CardFilterCardLe
 
 section MultilinearSpan
 

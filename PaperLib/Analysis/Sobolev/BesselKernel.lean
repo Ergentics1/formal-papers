@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
+public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Order
 
@@ -13,12 +14,10 @@ import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 /-!
 # Fourier-Normalized Positive Bessel Potential Kernel on Euclidean Space
 
-For any finite-dimensional real inner product space `E` and order `s > 0`, the heat-kernel
-subordination formula
-`G_s(x) = Γ(s/2)⁻¹ ∫_{(0,∞)} u^{s/2 - 1} e^{-u} K_{u/(2π)²}(x) du`
-defines a nonnegative even integrable probability density `TauCeti.besselKernel s ∈ L¹(E)_+`
-whose Fourier transform in Mathlib's normalization `𝓕 f(ξ) = ∫ e^{-2πi⟪x, ξ⟫} f(x) dx` is
-exactly `(1 + ‖ξ‖²)^{-s/2}`, matching Mathlib's `TemperedDistribution.besselPotential`.
+Building on `TauCeti.Analysis.Sobolev.BesselPotential.Kernel` (which defines the nonnegative even
+integrable unit-mass Bessel potential kernel `TauCeti.besselKernel s` and computes its Fourier
+transform `(1 + ‖ξ‖²)^{-s/2}`), this module develops the `L¹`/`L^q` convolution theory and
+tempered-distributional inversion for `TauCeti.besselKernel`.
 
 Convolving any real `L^q(E)` function (`1 ≤ q < ∞`) with `besselKernel s` yields a positivity-
 preserving right-inverse to `TemperedDistribution.besselPotential E ℂ s` landing in `H^{s,q}(E)`.
@@ -29,14 +28,11 @@ convolution with `besselKernel k` maps `L^q(E; ℝ)` onto the `L^q` value image 
 
 ## Main declarations
 
-* `TauCeti.besselKernel`, `TauCeti.besselKernel_def`, `TauCeti.besselKernel_neg`,
-  `TauCeti.besselKernel_nonneg`, `TauCeti.besselKernel_zero_eq_zero`: definition, symmetry,
-  pointwise nonnegativity, and `s = 0` sharpness witness.
-* `TauCeti.integrable_besselKernel`, `TauCeti.integral_besselKernel`,
-  `TauCeti.eLpNorm_one_besselKernel`, `TauCeti.integral_besselKernel_real`: `L¹` integrability,
-  unit mass, and concrete positive witness on `ℝ`.
-* `TauCeti.fourier_besselKernel`, `TauCeti.fourierInv_besselKernel`: exact Fourier and inverse
-  Fourier transforms `(1 + ‖ξ‖²)^{-s/2}`.
+* `TauCeti.besselKernel_def`, `TauCeti.besselKernel_zero_eq_zero`: `(2 * π) ^ 2`-normalized
+  subordination formula and `s = 0` sharpness witness.
+* `TauCeti.eLpNorm_one_besselKernel`, `TauCeti.integral_besselKernel_real`: `L¹` seminorm
+  normalization and concrete positive witness on `ℝ`.
+* `TauCeti.fourierInv_besselKernel`: exact inverse Fourier transform `(1 + ‖ξ‖²)^{-s/2}`.
 * `TauCeti.besselPotential_neg_toTemperedDistribution_ofReal_eq_convolutionLp`,
   `TauCeti.besselPotential_toTemperedDistribution_ofReal_convolutionLp`,
   `TauCeti.memSobolev_convolutionLp_besselKernel`, `TauCeti.convolutionLp_besselKernel_nonneg`:
@@ -59,36 +55,15 @@ section BesselKernelBasic
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The Fourier-normalized Euclidean **Bessel potential kernel** `G_s` of order `s > 0` on a real
-inner product space `E`, defined by heat-kernel subordination
-`G_s(x) = Γ(s/2)⁻¹ ∫_{(0,∞)} u^{s/2 - 1} e^{-u} K_{u/(2π)²}(x) du`.
-Its Fourier transform is `(1 + ‖ξ‖²)^{-s/2}`, matching Mathlib's
-`TemperedDistribution.besselPotential`. -/
-def besselKernel (s : ℝ) (x : E) : ℝ :=
-  (Real.Gamma (s / 2))⁻¹ *
-    ∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x
-
-/-- Definitional formula for `TauCeti.besselKernel`. -/
+/-- Subordination formula for `TauCeti.besselKernel` written with `(2 * π) ^ 2` denominator. -/
 theorem besselKernel_def (s : ℝ) (x : E) :
     besselKernel s x =
       (Real.Gamma (s / 2))⁻¹ *
         ∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x := by
-  rfl
-
-/-- The Bessel potential kernel is even: `besselKernel s (-x) = besselKernel s x`. -/
-@[simp, grind =]
-theorem besselKernel_neg (s : ℝ) (x : E) : besselKernel s (-x) = besselKernel s x := by
-  simp [besselKernel_def]
-
-/-- For `s > 0`, the Bessel potential kernel is pointwise nonnegative. -/
-theorem besselKernel_nonneg {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ besselKernel s x := by
-  rw [besselKernel_def]
-  have hγ : 0 ≤ (Real.Gamma (s / 2))⁻¹ :=
-    inv_nonneg.mpr (Real.Gamma_pos_of_pos (half_pos hs)).le
-  refine mul_nonneg hγ (setIntegral_nonneg measurableSet_Ioi fun u hu ↦ ?_)
-  have hu' : 0 < u := hu
-  have hK : 0 < heatKernel (u / (2 * π) ^ 2) x := heatKernel_pos (by positivity) x
-  positivity
+  rw [besselKernel_apply]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
+  rw [show (4 * π ^ 2 : ℝ) = (2 * π) ^ 2 by ring]
 
 /-- Sharpness witness: at `s = 0`, `besselKernel 0 x = 0` because `Real.Gamma 0 = 0`, so `0 < s`
 is necessary for unit mass. -/
@@ -141,91 +116,6 @@ private lemma measurable_besselKernel (s : ℝ) : Measurable (besselKernel s : E
   exact measurable_const.mul
     (measurable_besselIntegrand (E := E) s).stronglyMeasurable.integral_prod_left.measurable
 
-private lemma lintegral_besselIntegrand {s : ℝ} (hs : 0 < s) :
-    ∫⁻ x : E, ∫⁻ u in Ioi (0 : ℝ),
-        ENNReal.ofReal (u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) =
-      ENNReal.ofReal (Real.Gamma (s / 2)) := by
-  have hmeas : Measurable (Function.uncurry fun (u : ℝ) (x : E) ↦
-      ENNReal.ofReal (u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x)) :=
-    ENNReal.measurable_ofReal.comp (measurable_besselIntegrand (E := E) s)
-  rw [← lintegral_lintegral_swap hmeas.aemeasurable]
-  have hinner : ∀ u ∈ Ioi (0 : ℝ),
-      ∫⁻ x : E, ENNReal.ofReal
-          (u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) =
-        ENNReal.ofReal (u ^ (s / 2 - 1) * Real.exp (-u)) := by
-    intro u hu
-    have hu' : 0 < u := hu
-    have ht : 0 < u / (2 * π) ^ 2 := by positivity
-    have hcoeff : 0 ≤ u ^ (s / 2 - 1) * Real.exp (-u) := by positivity
-    simp_rw [ENNReal.ofReal_mul hcoeff]
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      ← ofReal_integral_eq_lintegral_ofReal (integrable_heatKernel ht)
-        (.of_forall fun x ↦ (heatKernel_pos ht x).le),
-      integral_heatKernel ht, ENNReal.ofReal_one, mul_one]
-  rw [setLIntegral_congr_fun measurableSet_Ioi hinner]
-  have hγ_int :
-      IntegrableOn (fun u : ℝ ↦ u ^ (s / 2 - 1) * Real.exp (-u)) (Ioi 0) volume :=
-    (Real.GammaIntegral_convergent (half_pos hs)).congr_fun (fun u _ ↦ mul_comm _ _)
-      measurableSet_Ioi
-  rw [← ofReal_integral_eq_lintegral_ofReal hγ_int
-      ((ae_restrict_mem measurableSet_Ioi).mono fun u hu ↦ by have hu' : 0 < u := hu; positivity),
-    Real.Gamma_eq_integral (half_pos hs)]
-  congr 1
-  exact setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ mul_comm _ _
-
-private lemma integrable_besselIntegrand_prod {s : ℝ} (hs : 0 < s) :
-    Integrable (Function.uncurry fun (u : ℝ) (x : E) ↦
-      u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x)
-      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-  have hmeas := measurable_besselIntegrand (E := E) s
-  refine ⟨hmeas.aestronglyMeasurable, ?_⟩
-  rw [HasFiniteIntegral, lintegral_prod_symm _ hmeas.eNorm.aemeasurable]
-  simp only [Function.uncurry_apply_pair]
-  have hcongr :
-      (∫⁻ x : E, ∫⁻ u in Ioi (0 : ℝ),
-        ‖u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x‖ₑ) =
-      ∫⁻ x : E, ∫⁻ u in Ioi (0 : ℝ),
-        ENNReal.ofReal (u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) := by
-    refine lintegral_congr fun x ↦ setLIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_
-    have hu' : 0 < u := hu
-    have hK := heatKernel_pos (E := E) (by positivity : 0 < u / (2 * π) ^ 2) x
-    exact Real.eNorm_eq_ofReal (by positivity)
-  rw [hcongr, lintegral_besselIntegrand (E := E) hs]
-  exact ENNReal.ofReal_lt_top
-
-/-- For `s > 0`, the Fourier-normalized Bessel potential kernel `besselKernel s` is integrable. -/
-theorem integrable_besselKernel {s : ℝ} (hs : 0 < s) :
-    Integrable (besselKernel s : E → ℝ) := by
-  have hint := ((integrable_besselIntegrand_prod (E := E) hs).integral_prod_right).const_mul
-    (Real.Gamma (s / 2))⁻¹
-  have heq : (besselKernel s : E → ℝ) = fun x ↦
-      (Real.Gamma (s / 2))⁻¹ *
-        ∫ u in Ioi (0 : ℝ),
-          Function.uncurry (fun (u : ℝ) (x : E) ↦
-            u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) (u, x) := by
-    ext x; exact besselKernel_def s x
-  rw [heq]
-  exact hint
-
-/-- For `s > 0`, the Fourier-normalized Bessel potential kernel has unit integral `∫ G_s = 1`. -/
-@[simp]
-theorem integral_besselKernel {s : ℝ} (hs : 0 < s) :
-    ∫ x : E, besselKernel s x = 1 := by
-  have hγ : 0 < Real.Gamma (s / 2) := Real.Gamma_pos_of_pos (half_pos hs)
-  simp_rw [besselKernel_def]
-  rw [integral_const_mul, ← integral_integral_swap (integrable_besselIntegrand_prod (E := E) hs)]
-  have hinner : ∀ u ∈ Ioi (0 : ℝ),
-      (∫ x : E, u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) =
-        u ^ (s / 2 - 1) * Real.exp (-u) := by
-    intro u hu
-    have hu' : 0 < u := hu
-    rw [integral_const_mul, integral_heatKernel (by positivity : 0 < u / (2 * π) ^ 2), mul_one]
-  rw [setIntegral_congr_fun measurableSet_Ioi hinner]
-  have hγeq : ∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-u) = Real.Gamma (s / 2) := by
-    rw [Real.Gamma_eq_integral (half_pos hs)]
-    exact setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ mul_comm _ _
-  rw [hγeq, inv_mul_cancel₀ hγ.ne']
-
 /-- For `s > 0`, the `L¹` seminorm of `besselKernel s` equals `1`. -/
 @[simp]
 theorem eLpNorm_one_besselKernel {s : ℝ} (hs : 0 < s) :
@@ -240,85 +130,6 @@ theorem eLpNorm_one_besselKernel {s : ℝ} (hs : 0 < s) :
 /-- Positive witness: on `ℝ`, the Bessel kernel of order `2` has integral `1`. -/
 theorem integral_besselKernel_real : ∫ x : ℝ, besselKernel 2 x = 1 :=
   integral_besselKernel two_pos
-
-/-- **Fourier transform of the Bessel potential kernel.** For `s > 0` and every `ξ : E`,
-`𝓕 (besselKernel s) ξ = (1 + ‖ξ‖²) ^ (-s / 2)`, matching `TemperedDistribution.besselPotential`. -/
-theorem fourier_besselKernel {s : ℝ} (hs : 0 < s) (ξ : E) :
-    𝓕 (fun x : E ↦ (besselKernel s x : ℂ)) ξ = (((1 + ‖ξ‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) := by
-  have hγ : 0 < Real.Gamma (s / 2) := Real.Gamma_pos_of_pos (half_pos hs)
-  set F : ℝ → E → ℂ := fun u x ↦
-    Real.fourierChar (-(inner ℝ x ξ : ℝ)) •
-      ((u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x : ℝ) : ℂ)
-  have hF_int : Integrable (Function.uncurry F)
-      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-    have hbase := integrable_besselIntegrand_prod (E := E) hs
-    have hmeas : AEStronglyMeasurable (Function.uncurry F)
-        ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-      have hchar : Continuous (fun p : ℝ × E ↦ (Real.fourierChar (-(inner ℝ p.2 ξ : ℝ)) : ℂ)) :=
-        (continuous_subtype_val.comp Real.continuous_fourierChar).comp
-          (continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg
-      exact hchar.aestronglyMeasurable.mul
-        (Complex.continuous_ofReal.comp_aestronglyMeasurable hbase.aestronglyMeasurable)
-    refine hbase.norm.mono' hmeas (.of_forall fun ⟨u, x⟩ ↦ ?_)
-    simp only [F, Function.uncurry_apply_pair, Circle.smul_def, smul_eq_mul, norm_mul,
-      Circle.norm_coe, one_mul, Complex.norm_real]
-    exact le_rfl
-  rw [Real.fourier_eq]
-  have hrewrite :
-      (∫ x : E, Real.fourierChar (-(inner ℝ x ξ : ℝ)) • (besselKernel s x : ℂ)) =
-      ((Real.Gamma (s / 2))⁻¹ : ℂ) * ∫ x : E, ∫ u in Ioi (0 : ℝ), F u x := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    dsimp only
-    rw [besselKernel_def, Complex.ofReal_mul, ← mul_smul_comm, ← integral_complex_ofReal,
-      Circle.smul_def, smul_eq_mul, ← integral_const_mul]
-    simp only [F, Circle.smul_def, smul_eq_mul, Complex.ofReal_inv]
-  rw [hrewrite, ← integral_integral_swap hF_int]
-  have hinner : ∀ u ∈ Ioi (0 : ℝ),
-      (∫ x : E, F u x) = ((u ^ (s / 2 - 1) * Real.exp (-((1 + ‖ξ‖ ^ 2) * u)) : ℝ) : ℂ) := by
-    intro u hu
-    have hu' : 0 < u := hu
-    have ht : 0 < u / (2 * π) ^ 2 := by positivity
-    have hfactor : ∀ x : E,
-        F u x = ((u ^ (s / 2 - 1) * Real.exp (-u) : ℝ) : ℂ) *
-          (Real.fourierChar (-(inner ℝ x ξ : ℝ)) • (heatKernel (u / (2 * π) ^ 2) x : ℂ)) := by
-      intro x
-      simp only [F, Complex.ofReal_mul, Circle.smul_def, smul_eq_mul]
-      ring
-    simp_rw [hfactor, integral_const_mul, ← Real.fourier_eq, fourier_heatKernel ht ξ]
-    rw [← Complex.ofReal_mul]
-    congr 1
-    have hcancel : 4 * π ^ 2 * (u / (2 * π) ^ 2) * ‖ξ‖ ^ 2 = u * ‖ξ‖ ^ 2 := by
-      field_simp; ring
-    rw [hcancel, mul_assoc, ← Real.exp_add]
-    congr 2
-    ring
-  rw [setIntegral_congr_fun measurableSet_Ioi hinner]
-  have ha : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
-  have hreal_int :
-      ∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-((1 + ‖ξ‖ ^ 2) * u)) =
-        (1 + ‖ξ‖ ^ 2) ^ (-s / 2) * Real.Gamma (s / 2) := by
-    have hsub : ∀ u ∈ Ioi (0 : ℝ),
-        u ^ (s / 2 - 1) * Real.exp (-((1 + ‖ξ‖ ^ 2) * u)) =
-          (1 + ‖ξ‖ ^ 2) ^ (-(s / 2 - 1)) *
-            (((1 + ‖ξ‖ ^ 2) * u) ^ (s / 2 - 1) * Real.exp (-((1 + ‖ξ‖ ^ 2) * u))) := by
-      intro u hu
-      have hu' : 0 < u := hu
-      rw [Real.mul_rpow ha.le hu'.le, ← mul_assoc, ← mul_assoc, ← Real.rpow_add ha,
-        neg_add_cancel, Real.rpow_zero, one_mul]
-    rw [setIntegral_congr_fun measurableSet_Ioi hsub, integral_const_mul,
-      MeasureTheory.integral_comp_mul_left_Ioi
-        (fun v : ℝ ↦ v ^ (s / 2 - 1) * Real.exp (-v)) 0 ha,
-      mul_zero, smul_eq_mul, ← mul_assoc]
-    have hγeq : ∫ v in Ioi (0 : ℝ), v ^ (s / 2 - 1) * Real.exp (-v) = Real.Gamma (s / 2) := by
-      rw [Real.Gamma_eq_integral (half_pos hs)]
-      exact setIntegral_congr_fun measurableSet_Ioi fun v _ ↦ mul_comm _ _
-    rw [hγeq, ← Real.rpow_neg_one, ← Real.rpow_add ha]
-    congr 2
-    ring
-  rw [integral_complex_ofReal, hreal_int, ← Complex.ofReal_inv, ← Complex.ofReal_mul]
-  congr 1
-  field_simp [hγ.ne']
 
 /-- Inverse Fourier transform of the Bessel potential kernel (identical by evenness). -/
 theorem fourierInv_besselKernel {s : ℝ} (hs : 0 < s) (ξ : E) :

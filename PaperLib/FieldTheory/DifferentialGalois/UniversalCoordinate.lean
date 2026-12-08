@@ -175,10 +175,14 @@ and `D₂` if and only if conjugating `D₁` along `e.restrictScalars k` equals 
 theorem isDifferentialAlgEquiv_iff_conjAlgEquiv_eq [Algebra k F]
     [IsScalarTower k F R₁] [IsScalarTower k F R₂]
     {D₁ : Derivation k R₁ R₁} {D₂ : Derivation k R₂ R₂} {e : R₁ ≃ₐ[F] R₂} :
-    IsDifferentialAlgEquiv D₁ D₂ e ↔ conjAlgEquiv (e.restrictScalars k) D₁ = D₂ := by
+    IsDifferentialAlgEquiv D₁ D₂ e ↔
+      PaperLib.DifferentialGalois.conjAlgEquiv (e.restrictScalars k) D₁ = D₂ := by
   constructor
-  · intro he; ext y; simpa [conjAlgEquiv_apply] using he (e.symm y)
-  · intro h x; simpa [conjAlgEquiv_apply] using congrArg (fun D : Derivation k R₂ R₂ ↦ D (e x)) h
+  · intro he; ext y
+    simpa [PaperLib.DifferentialGalois.conjAlgEquiv_apply] using he (e.symm y)
+  · intro h x
+    simpa [PaperLib.DifferentialGalois.conjAlgEquiv_apply] using
+      congrArg (fun D : Derivation k R₂ R₂ ↦ D (e x)) h
 
 end Morphisms
 

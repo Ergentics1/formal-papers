@@ -26,9 +26,10 @@ theorem, degree-homogeneous scaling, and the univariate `R`-algebra equivalence 
 
 - `TauCeti.WordSeries.wordFactorizations`, `TauCeti.WordSeries.nonemptyCompositions`,
   `TauCeti.WordSeries.invOneSub`, `TauCeti.WordSeries.invUnit`,
-  `TauCeti.WordSeries.unitOfConstantCoeffEqOne`,
-  `TauCeti.WordSeries.isUnit_iff_isUnit_constantCoeff`: word-composition sums, geometric inverse
-  `(1 - f)⁻¹`, unipotent inverse, and unit characterization by invertible constant term.
+  `PaperLib.RingTheory.WordSeries.unitOfConstantCoeffEqOne`,
+  `PaperLib.RingTheory.WordSeries.isUnit_iff_isUnit_constantCoeff`: word-composition sums,
+  geometric inverse `(1 - f)⁻¹`, unipotent inverse, and unit characterization by invertible
+  constant term.
 - `TauCeti.WordSeries.wordsOfLength`, `TauCeti.WordSeries.wordsOfLengthLe`,
   `TauCeti.WordSeries.subst`, `TauCeti.WordSeries.substAlgHom`,
   `TauCeti.WordSeries.subst_subst`: multivariate formal substitution, its `R`-algebra homomorphism,
@@ -45,8 +46,8 @@ theorem, degree-homogeneous scaling, and the univariate `R`-algebra equivalence 
   `TauCeti.WordSeries.isFormalInvertible_iff_isUnit_det_linearPart`: linear part, chain rule, and
   the noncommutative multivariate formal inverse function theorem.
 - `TauCeti.WordSeries.scale`, `TauCeti.WordSeries.scaleAlgHom`,
-  `TauCeti.WordSeries.powerSeriesAlgEquiv`: degree-homogeneous scaling and univariate `R`-algebra
-  equivalence with `PowerSeries R`.
+  `PaperLib.RingTheory.WordSeries.powerSeriesAlgEquiv`: degree-homogeneous scaling and univariate
+  `R`-algebra equivalence with `PowerSeries R`.
 -/
 
 public section
@@ -286,15 +287,6 @@ theorem invUnit_mul {f : WordSeries ι R} (hf : constantCoeff f = 1) : invUnit f
   have h := invOneSub_mul_one_sub (f := 1 - f) (by simp [hf])
   rwa [sub_sub_cancel, ← invUnit_def] at h
 
-/-- The bundled unit of `WordSeries ι R` associated to a series with constant coefficient `1`. -/
-def unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
-    (WordSeries ι R)ˣ := ⟨f, invUnit f, mul_invUnit hf, invUnit_mul hf⟩
-@[simp] theorem coe_unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
-    (unitOfConstantCoeffEqOne f hf : WordSeries ι R) = f := by rfl
-@[simp] theorem coe_inv_unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
-    (((unitOfConstantCoeffEqOne f hf)⁻¹ : (WordSeries ι R)ˣ) : WordSeries ι R) = invUnit f := by
-  rfl
-
 /-- If two series agree on words of length `< n`, then so do their `invUnit` inverses. -/
 theorem coeff_invUnit_congr {f g : WordSeries ι R} {n : ℕ}
     (hfg : ∀ w, w.toList.length < n → coeff w f = coeff w g) :
@@ -308,6 +300,29 @@ theorem coeff_invUnit_congr {f g : WordSeries ι R} {n : ℕ}
       rw [ih p.1 (by omega)]; simp [sub_eq_add_neg, hfg p.2 (by omega)]
   intro w hw; rw [invUnit_def, invUnit_def, coeff_invOneSub, coeff_invOneSub]
   exact Finset.sum_congr rfl fun k _ ↦ hpow k w hw
+
+end RingInv
+
+end Inversion
+
+end TauCeti.WordSeries
+
+namespace PaperLib.RingTheory.WordSeries
+
+section RingInv
+
+open TauCeti TauCeti.WordSeries
+
+variable {ι R : Type*} [Ring R]
+
+/-- The bundled unit of `WordSeries ι R` associated to a series with constant coefficient `1`. -/
+def unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
+    (WordSeries ι R)ˣ := ⟨f, invUnit f, mul_invUnit hf, invUnit_mul hf⟩
+@[simp] theorem coe_unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
+    (unitOfConstantCoeffEqOne f hf : WordSeries ι R) = f := by rfl
+@[simp] theorem coe_inv_unitOfConstantCoeffEqOne (f : WordSeries ι R) (hf : constantCoeff f = 1) :
+    (((unitOfConstantCoeffEqOne f hf)⁻¹ : (WordSeries ι R)ˣ) : WordSeries ι R) = invUnit f := by
+  rfl
 
 /-- A word series over a ring `R` is a two-sided unit iff its constant coefficient is a unit. -/
 theorem isUnit_iff_isUnit_constantCoeff (f : WordSeries ι R) :
@@ -323,7 +338,9 @@ theorem isUnit_iff_isUnit_constantCoeff (f : WordSeries ι R) :
 
 end RingInv
 
-end Inversion
+end PaperLib.RingTheory.WordSeries
+
+namespace TauCeti.WordSeries
 
 /-! ### Multivariate formal substitution -/
 
@@ -1297,6 +1314,20 @@ theorem scale_substLeft [Fintype ι] (t : R) (f s : WordSeries ι R) :
   congr 1; funext i; rw [scale_mul, scale_X, subst_smul, subst_X (constantCoeff_mul_X (scale t s)),
     Algebra.smul_def, ← algebraMap_eq_C, ← mul_assoc, ← Algebra.commutes t (scale t s), mul_assoc]
 
+end ScaleCommSemiring
+
+end ScalingAndEquiv
+
+end TauCeti.WordSeries
+
+namespace PaperLib.RingTheory.WordSeries
+
+section PowerSeriesAlgEquiv
+
+open TauCeti TauCeti.WordSeries
+
+variable {ι R : Type*} [CommSemiring R]
+
 /-- Univariate `R`-algebra equivalence `PowerSeries R ≃ₐ[R] WordSeries ι R` for `[Unique ι]`. -/
 def powerSeriesAlgEquiv [Unique ι] : PowerSeries R ≃ₐ[R] WordSeries ι R :=
   AlgEquiv.ofRingEquiv (f := powerSeriesEquiv) powerSeriesEquiv_C
@@ -1310,9 +1341,11 @@ theorem powerSeriesAlgEquiv_X [Unique ι] :
     powerSeriesAlgEquiv (PowerSeries.X : PowerSeries R) = (X default : WordSeries ι R) :=
   powerSeriesEquiv_X
 
-end ScaleCommSemiring
+end PowerSeriesAlgEquiv
 
-end ScalingAndEquiv
+end PaperLib.RingTheory.WordSeries
+
+namespace TauCeti.WordSeries
 
 /-! ### Non-vacuity and sharpness witnesses -/
 
@@ -1367,11 +1400,11 @@ theorem invOneSub_X_zero_spec :
 
 /-- Non-vacuity witness for units: `1 + X 0` is a unit in `WordSeries (Fin 2) ℤ`. -/
 theorem isUnit_one_add_X_zero_int : IsUnit ((1 : WordSeries (Fin 2) ℤ) + X 0) := by
-  rw [isUnit_iff_isUnit_constantCoeff]; simp
+  rw [PaperLib.RingTheory.WordSeries.isUnit_iff_isUnit_constantCoeff]; simp
 
 /-- Non-tautology witness for units: `X 0` is not a unit in `WordSeries (Fin 2) ℤ`. -/
 theorem not_isUnit_X_zero_int : ¬ IsUnit (X (0 : Fin 2) : WordSeries (Fin 2) ℤ) := by
-  rw [isUnit_iff_isUnit_constantCoeff]; simp
+  rw [PaperLib.RingTheory.WordSeries.isUnit_iff_isUnit_constantCoeff]; simp
 
 /-- Catalan-number witness for right shift inversion on `u = 1 + X 0` in `WordSeries (Fin 2) ℤ`. -/
 theorem invRight_one_add_X_zero_coeffs :

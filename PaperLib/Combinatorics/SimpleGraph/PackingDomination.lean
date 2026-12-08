@@ -734,12 +734,14 @@ theorem packingDomNum_pathGraph (n d p : ℕ) (hp : p ≤ 2 * d) :
         rw [edist_pathGraph, Nat.cast_le]
         dsimp [pts]
         rw [zero_mul, add_zero]
-        refine natAbs_sub_le_of_le ?_ ?_ <;> omega
+        have := natAbs_sub_le_of_le (a := y.val) (b := r₀) (d := d) (by omega) (by omega)
+        omega
       · by_cases hylast : r₀ + (q - 1) * (2 * d + 1) ≤ y.val
         · refine ⟨pts ⟨q - 1, by omega⟩, hmem _, ?_⟩
           rw [edist_pathGraph, Nat.cast_le]
           dsimp [pts]
-          exact path_dom_last_aux hylast (hNm1 ▸ hy_le) hr_bound
+          have := path_dom_last_aux hylast (hNm1 ▸ hy_le) hr_bound
+          omega
         · set k := (y.val - r₀) / (2 * d + 1)
           have hk_lt : k + 1 < q := by
             by_contra hkge
@@ -751,7 +753,8 @@ theorem packingDomNum_pathGraph (n d p : ℕ) (hp : p ≤ 2 * d) :
             rw [edist_pathGraph, Nat.cast_le]
             dsimp [pts]
             have h2 : k * (2 * d + 1) ≤ y.val - r₀ := Nat.div_mul_le_self _ _
-            exact path_dom_le_aux h2 hhalf hy0
+            have := path_dom_le_aux h2 hhalf hy0
+            omega
           · refine ⟨pts ⟨k + 1, hk_lt⟩, hmem _, ?_⟩
             rw [edist_pathGraph, Nat.cast_le]
             dsimp [pts]
@@ -761,7 +764,8 @@ theorem packingDomNum_pathGraph (n d p : ℕ) (hp : p ≤ 2 * d) :
               exact h
             have hmod : (y.val - r₀) % (2 * d + 1) ≤ 2 * d :=
               Nat.lt_succ_iff.mp (Nat.mod_lt _ (by omega))
-            exact path_dom_mid_aux hdiv hmod hhalf hy0
+            have := path_dom_mid_aux hdiv hmod hhalf hy0
+            omega
     have hSpack : (pathGraph N).IsPacking p (S : Set (Fin N)) := by
       rw [isPacking_iff]
       intro u hu v hv hne
@@ -771,7 +775,8 @@ theorem packingDomNum_pathGraph (n d p : ℕ) (hp : p ≤ 2 * d) :
       have hij : i.val ≠ j.val := fun h ↦ hne (congrArg pts (Fin.ext h))
       rw [edist_pathGraph, Nat.cast_le]
       dsimp [pts]
-      exact path_pack_aux hp hij
+      have := path_pack_aux (r₀ := r₀) hp hij
+      omega
     refine le_antisymm ?_ ?_
     · calc (pathGraph N).packingDomNum d p
           ≤ S.card := packingDomNum_le_card S ⟨hSdom, hSpack⟩

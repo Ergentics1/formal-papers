@@ -172,8 +172,9 @@ private lemma ncoeff_natCast_ncoeff_neg_one_eq {K V : Type*} [Field K] [CharZero
   have hlhs : nonnegResidueProduct j (A.field c) (normalOrder (A.field a) (A.field b)) =
       A.field (((A.field c)[[j]]) (((A.field a)[[-1]]) b)) := by
     rw [← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_neg_one,
-      ← A.field_ncoeff_apply a b (-1),
-      ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast, ← A.field_ncoeff_apply]
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply A a b (-1),
+      ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply]
   have hrhs :
       normalOrder (A.field a) (nonnegResidueProduct j (A.field c) (A.field b)) +
           ∑ i ∈ range (j + 1), j.choose i •
@@ -183,12 +184,14 @@ private lemma ncoeff_natCast_ncoeff_neg_one_eq {K V : Type*} [Field K] [CharZero
           ∑ i ∈ range (j + 1), j.choose i •
             ((A.field (((A.field c)[[i]]) a))[[-1 + (j : ℤ) - i]]) b) := by
     rw [map_add, map_sum, ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
-      ← A.field_ncoeff_apply c b (j : ℤ),
-      ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_neg_one, ← A.field_ncoeff_apply]
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply A c b (j : ℤ),
+      ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_neg_one,
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply]
     congr 1
     refine sum_congr rfl fun i _ ↦ ?_
     rw [map_nsmul, ← PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
-      ← A.field_ncoeff_apply c a (i : ℤ), ← A.field_ncoeff_apply]
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply A c a (i : ℤ),
+      ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply]
   rw [hlhs, hrhs] at hli
   have hev := LinearMap.congr_fun (congrArg (fun X : VertexOperator K V ↦ X[[-1]]) hli) A.vacuum
   simpa only [A.ncoeff_neg_one_field_apply_vacuum] using hev
@@ -339,7 +342,8 @@ theorem lie_ncoeff_vermaField_vermaDiscrepancy (c a b : V) :
   have h23 := VertexAlgebra.vermaField_isLocalOfOrder hgr Z (N := N₃) (fun j hj ↦ hN₃ j (by omega))
   have hloc : (VertexAlgebra.vermaField hgr Z c).IsLocalOfOrder
       (normalOrder (VertexAlgebra.vermaField hgr Z a) (VertexAlgebra.vermaField hgr Z b)) N :=
-    (h12.normalOrder_right h13 h23).mono (le_max_left _ N₄)
+    (PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.normalOrder_right h12 h13 h23).mono
+      (le_max_left _ N₄)
   refine ⟨N, fun r m ↦ ?_⟩
   have hbr1 :
       ⁅(VertexAlgebra.vermaField hgr Z c)[[r]],

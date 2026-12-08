@@ -13,7 +13,7 @@ therefore admits a bounded-length closed-walk generator
 
 1. **Mod-2 walk parity & single dual cycle** (`closedParity_eq_false_of_closedWalkGenerated`,
    `dualStep_single_cycle`): the dual exit relation on `crossDarts G A` forms a single cycle,
-   proved via mod-2 edge parity applied to `IsPlanarMap.generatesClosedWalks_faces`.
+   proved via mod-2 edge parity applied to `RotationScheme.IsPlanarMap.generatesClosedWalks_faces`.
 2. **Minimal-cut orbit bound** (`cutOrbits_ncard_le_of_allFiniteFaces`): every cut `A ∈ ℰ` is
    the unique inclusion-minimal cut in `ℰ` for some face-crossing pair `(d, k)`, yielding
    `(cutOrbits G ℰ).ncard ≤ F.card * M` and concluding via

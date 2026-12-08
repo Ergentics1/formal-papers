@@ -282,9 +282,8 @@ private lemma exists_unitary_basis_of_tames {n : ℕ} (hn : Module.finrank ℂ E
   ext i j
   by_cases h : i = j <;> simp [h, Matrix.one_apply]
 
-omit [FiniteDimensional ℂ E] in
 /-- Pointwise taming inequality for a Kähler form evaluated on `E`. -/
-private lemma kahler_tames_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+private lemma kahler_tames_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (x : M) {v : E} (hv : v ≠ 0) : 0 < (σ.1 x) ![v, Complex.I • v] := by
   let v' : TangentSpace 𝓘(ℝ, E) x := v
   have h := SmoothTwoForm.tames_iff.mp hσ.tames x v' hv
@@ -299,7 +298,7 @@ private lemma kahler_tames_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
 /-- **Pointwise Kähler volume-form identity**: with `g_σ` installed as the Riemannian metric on
 `M` and `o` the canonical complex orientation, `(σ^n)_x = n! • dV_{g_σ}(x)` at every `x : M`. -/
 theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let g := hσ.toContMDiffRiemannianMetric
@@ -425,7 +424,7 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
 /-- **Kähler top-form integration equals `n!` times Riemannian volume integration** for any
 continuous function `f : M → ℝ`. -/
 theorem integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) {f : M → ℝ} (hf : Continuous f) :
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : MeasurableSpace M := borel M
@@ -471,7 +470,7 @@ theorem integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
 /-- **Global smooth Poisson solver for `Δ_{g_σ} u = f`**: if `∫_M f σⁿ = 0` on a compact
 connected Kähler manifold, there exists a smooth `u : M → ℝ` with `Δ_{g_σ} u = f`. -/
 theorem exists_smooth_kahlerLaplacian_eq [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) {n : ℕ}
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hf : integralTopForm
@@ -584,7 +583,7 @@ private lemma mextDeriv_wedgePow_eq_zero {σ : SmoothTwoForm 𝓘(ℝ, E) M}
 every smooth
 `d`-exact `J`-invariant real two-form `η` equals `realIDelDelBar E F` for some smooth
 `F : M → ℝ`. -/
-theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hη_exact : ∃ α : SmoothForm 𝓘(ℝ, E) M ℝ 1, mextDeriv α.1 = η.1)
     (hη_inv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :

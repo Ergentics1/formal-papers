@@ -126,7 +126,7 @@ theorem mercer_fredholmDet_eq_measureFredholmDetC
     (hφ_bdd : ∃ C : ℝ, ∀ x, φ x ≤ C)
     (hφ_int : Integrable (fun x ↦ φ x * (K x x).re) μ) :
     (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
-      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).fredholmDet =
+      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).hilbertFredholmDet =
       measureFredholmDetC μ
         (fun u v ↦ (Real.sqrt (φ u) : ℂ) * K u v * (Real.sqrt (φ v) : ℂ)) :=
   PaperLib.ProbabilityTheory.mercer_fredholmDet_eq_measureFredholmDetC_proof
@@ -234,7 +234,7 @@ theorem fredholmDet_neg_l2BoundedRealMul_mercerKernelOp_eq
     (hφ_meas : Measurable φ) (hφ_nn : ∀ x, 0 ≤ φ x) (hφ_bdd : ∃ C : ℝ, ∀ x, φ x ≤ C)
     (hφ_int : Integrable (fun x ↦ φ x * (K x x).re) μ) :
     (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)) ∘L mercerKernelOp hK ∘L
-      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).fredholmDet =
+      l2BoundedRealMul μ (fun x ↦ Real.sqrt (φ x)))).hilbertFredholmDet =
       measureFredholmDetC μ
         (fun u v ↦ (Real.sqrt (φ u) : ℂ) * K u v * (Real.sqrt (φ v) : ℂ)) :=
   mercer_fredholmDet_eq_measureFredholmDetC μ hK hφ_meas hφ_nn hφ_bdd hφ_int
@@ -337,7 +337,7 @@ theorem integral_limUnder_prod_one_sub_soshnikovDeterminantalLaw
     measureFredholmDetC μ
         (fun u v ↦ (Real.sqrt (h u) : ℂ) * K u v * (Real.sqrt (h v) : ℂ)) =
       (-(l2BoundedRealMul μ (fun x ↦ Real.sqrt (h x)) ∘L mercerKernelOp hK ∘L
-        l2BoundedRealMul μ (fun x ↦ Real.sqrt (h x)))).fredholmDet := by
+        l2BoundedRealMul μ (fun x ↦ Real.sqrt (h x)))).hilbertFredholmDet := by
   classical
   have hK_meas : Measurable (Function.uncurry K) := (isMercerContractionKernel_iff.mp hK).1
   have hae_supp : ∀ᵐ u ∂μ, u ∈ μ.support := ae_iff.mpr μ.measure_compl_support

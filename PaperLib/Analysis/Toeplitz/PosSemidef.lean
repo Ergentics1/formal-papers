@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Matrix.PosSemidefProjection
 public import PaperLib.Analysis.Toeplitz.Basic
+public import PaperLib.Geometry.Riemannian.WeightedStiefel
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
@@ -11,10 +12,10 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 This module connects Higham's Frobenius projection onto the symmetric positive semidefinite (PSD)
 cone (`PaperLib.Analysis.Matrix.PosSemidefProjection`) to real banded Toeplitz matrices:
 
-- **Symmetric and skew-symmetric splitting & spectral Frobenius identity**: `Matrix.symPart` and
-  `Matrix.skewPart`, the spectral Frobenius norm identity
-  `‖M‖_F² = ∑ k, (hM.eigenvalues₀ k)² = ∑ i, (hM.eigenvalues i)²` for real Hermitian `M`, and the
-  eigenvalue-negation law `hB.neg.eigenvalues₀ k = -hB.eigenvalues₀ (Fin.rev k)`.
+- **Symmetric and skew-symmetric splitting & spectral Frobenius identity**: using `Matrix.symPart`
+  and `Matrix.skewPart` from `PaperLib.Geometry.Riemannian.WeightedStiefel`, the spectral Frobenius
+  norm identity `‖M‖_F² = ∑ k, (hM.eigenvalues₀ k)² = ∑ i, (hM.eigenvalues i)²` for real Hermitian
+  `M`, and the eigenvalue-negation law `hB.neg.eigenvalues₀ k = -hB.eigenvalues₀ (Fin.rev k)`.
 - **Higham's nearest PSD matrix theorem (`Matrix.psdDist`)**: For any real square matrix `A` with
   symmetric part `B = Matrix.symPart A` and skew-symmetric part `C = Matrix.skewPart A`, the
   spectral positive part `B_+` is the unique closest PSD matrix to `A`, and
@@ -32,10 +33,10 @@ cone (`PaperLib.Analysis.Matrix.PosSemidefProjection`) to real banded Toeplitz m
 
 ## Main declarations
 
-- `Matrix.symPart`, `Matrix.skewPart`, `Matrix.psdDist`, `Matrix.bandedToeplitzPsdSet`,
-  `Matrix.bandedToeplitzPsdDist`, `Matrix.bandedToeplitzPsdProj`.
+- `Matrix.psdDist`, `Matrix.bandedToeplitzPsdSet`, `Matrix.bandedToeplitzPsdDist`,
+  `Matrix.bandedToeplitzPsdProj`.
 - `Matrix.frobenius_norm_sq_eq_sum_sq_eigenvalues₀`,
-  `Matrix.frobenius_norm_sq_eq_sum_sq_eigenvalues`, `Matrix.IsHermitian.eigenvalues₀_neg`,
+  `Matrix.frobenius_norm_sq_eq_sum_sq_eigenvalues`,
   `Matrix.frobenius_norm_sq_sub_posSemidefPart`.
 - `Matrix.frobenius_norm_sub_posSemidefPart_symPart_le`,
   `Matrix.frobenius_norm_sub_posSemidefPart_symPart_eq_iff`,
@@ -61,53 +62,16 @@ open scoped InnerProductSpace Matrix.Norms.Frobenius
 
 section SpectralEnergy
 
-/-- The symmetric part `(1 / 2) • (A + Aᵀ)` of a real square matrix `A`. -/
-def symPart {n : Type*} (A : Matrix n n ℝ) : Matrix n n ℝ :=
-  (1 / 2 : ℝ) • (A + Aᵀ)
-
-theorem symPart_def {n : Type*} (A : Matrix n n ℝ) :
-    symPart A = (1 / 2 : ℝ) • (A + Aᵀ) := rfl
-
-/-- The skew-symmetric part `(1 / 2) • (A - Aᵀ)` of a real square matrix `A`. -/
-def skewPart {n : Type*} (A : Matrix n n ℝ) : Matrix n n ℝ :=
-  (1 / 2 : ℝ) • (A - Aᵀ)
-
-theorem skewPart_def {n : Type*} (A : Matrix n n ℝ) :
-    skewPart A = (1 / 2 : ℝ) • (A - Aᵀ) := rfl
-
-@[simp] theorem symPart_add_skewPart {n : Type*} (A : Matrix n n ℝ) :
-    symPart A + skewPart A = A := by
-  ext i j
-  simp only [symPart_def, skewPart_def, Matrix.add_apply, Matrix.smul_apply, transpose_apply,
-    Matrix.sub_apply, smul_eq_mul]
-  ring
-
-@[simp] theorem symPart_transpose {n : Type*} (A : Matrix n n ℝ) :
-    (symPart A)ᵀ = symPart A := by
-  ext i j
-  simp only [symPart_def, transpose_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
-  ring
-
-/-- Real Hermitian certificate for the symmetric part `Matrix.symPart A`. -/
-theorem isHermitian_symPart {n : Type*} (A : Matrix n n ℝ) :
-    (symPart A).IsHermitian := by
-  rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, symPart_transpose]
-
-@[simp] theorem skewPart_transpose {n : Type*} (A : Matrix n n ℝ) :
-    (skewPart A)ᵀ = -skewPart A := by
-  ext i j
-  simp only [skewPart_def, transpose_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.neg_apply,
-    smul_eq_mul]
-  ring
-
 @[simp] theorem symPart_bandedToeplitz {n k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) :
-    symPart (bandedToeplitz n k σ δ τ) = bandedToeplitzSymPart n k σ δ τ :=
-  (bandedToeplitzSymPart_eq_half_add_transpose σ δ τ).symm
+    symPart (bandedToeplitz n k σ δ τ) = bandedToeplitzSymPart n k σ δ τ := by
+  rw [symPart_def, ← one_div]
+  exact (bandedToeplitzSymPart_eq_half_add_transpose σ δ τ).symm
 
 @[simp] theorem skewPart_bandedToeplitz {n k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) :
     skewPart (bandedToeplitz n k σ δ τ) =
-      bandedToeplitzSkewPart n k σ δ τ - δ • (1 : Matrix (Fin n) (Fin n) ℝ) :=
-  (bandedToeplitzSkewPart_sub_smul_one_eq_half_sub_transpose σ δ τ).symm
+      bandedToeplitzSkewPart n k σ δ τ - δ • (1 : Matrix (Fin n) (Fin n) ℝ) := by
+  rw [skewPart_def, ← one_div]
+  exact (bandedToeplitzSkewPart_sub_smul_one_eq_half_sub_transpose σ δ τ).symm
 
 /-- Real Hermitian certificate for the symmetric part `T_{1,(k)}^*` of a banded Toeplitz matrix. -/
 theorem isHermitian_bandedToeplitzSymPart {n k : ℕ} (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) :
@@ -159,8 +123,8 @@ theorem frobenius_norm_sq_eq_sum_sq_eigenvalues₀ {n : Type*} [Fintype n] [Deci
 
 /-- Reversing the decreasingly ordered eigenvalues of `-B` recovers
 `-hB.eigenvalues₀ (Fin.rev k)`. -/
-theorem IsHermitian.eigenvalues₀_neg {n : Type*} [Fintype n] [DecidableEq n] {B : Matrix n n ℝ}
-    (hB : B.IsHermitian) (k : Fin (Fintype.card n)) :
+private lemma IsHermitian.eigenvalues₀_neg {n : Type*} [Fintype n] [DecidableEq n]
+    {B : Matrix n n ℝ} (hB : B.IsHermitian) (k : Fin (Fintype.card n)) :
     hB.neg.eigenvalues₀ k = -hB.eigenvalues₀ (Fin.rev k) := by
   let U : Matrix n n ℝ := hB.eigenvectorUnitary
   have hUstar : star U * U = 1 := Unitary.coe_star_mul_self hB.eigenvectorUnitary
@@ -273,11 +237,11 @@ private lemma frobenius_norm_sq_sub_of_posSemidef {n : Type*} [Fintype n]
     calc A - X = (symPart A + skewPart A) - X := by rw [symPart_add_skewPart]
       _ = (symPart A - X) + skewPart A := by abel
   have hsym : (symPart A - X)ᵀ = symPart A - X := by
-    rw [transpose_sub, symPart_transpose]
+    rw [transpose_sub, transpose_symPart]
     have hXt : Xᵀ = X := by simpa [conjTranspose_eq_transpose_of_trivial] using hX.isHermitian.eq
     rw [hXt]
   rw [hsplit]
-  exact frobenius_norm_sq_add_eq_of_isSymm_of_skew hsym (skewPart_transpose A)
+  exact frobenius_norm_sq_add_eq_of_isSymm_of_skew hsym (transpose_skewPart A)
 
 /-- **Higham's best PSD approximation for general matrices**: `(symPart A)_+` minimizes the
 Frobenius distance to `A` over all positive semidefinite matrices `X`. -/
@@ -361,15 +325,15 @@ section BandedToeplitzPSD
 /-- The set `𝒫_{n, k}` of symmetric positive semidefinite `(2k + 1)`-banded Toeplitz matrices of
 order `n`. -/
 def bandedToeplitzPsdSet (n k : ℕ) : Set (Matrix (Fin n) (Fin n) ℝ) :=
-  {X | X.IsToeplitz ∧ X.IsBanded k ∧ X.PosSemidef}
+  {X | X.IsToeplitz ∧ X.IsSymmBanded k ∧ X.PosSemidef}
 
 @[grind =] theorem mem_bandedToeplitzPsdSet_iff {n k : ℕ} {X : Matrix (Fin n) (Fin n) ℝ} :
-    X ∈ bandedToeplitzPsdSet n k ↔ X.IsToeplitz ∧ X.IsBanded k ∧ X.PosSemidef :=
+    X ∈ bandedToeplitzPsdSet n k ↔ X.IsToeplitz ∧ X.IsSymmBanded k ∧ X.PosSemidef :=
   Iff.rfl
 
 @[simp] theorem zero_mem_bandedToeplitzPsdSet (n k : ℕ) :
     (0 : Matrix (Fin n) (Fin n) ℝ) ∈ bandedToeplitzPsdSet n k :=
-  ⟨isToeplitz_zero, isBanded_zero k, PosSemidef.zero⟩
+  ⟨isToeplitz_zero, isSymmBanded_zero k, PosSemidef.zero⟩
 
 /-- The cone `{X : Matrix (Fin n) (Fin n) ℝ | X.PosSemidef}` is closed. -/
 theorem isClosed_setOf_posSemidef (n : ℕ) :
@@ -398,10 +362,10 @@ theorem isClosed_setOf_posSemidef (n : ℕ) :
 theorem isClosed_bandedToeplitzPsdSet (n k : ℕ) :
     IsClosed (bandedToeplitzPsdSet n k) := by
   change IsClosed ({X : Matrix (Fin n) (Fin n) ℝ | X.IsToeplitz} ∩
-    ({X : Matrix (Fin n) (Fin n) ℝ | X.IsBanded k} ∩
+    ({X : Matrix (Fin n) (Fin n) ℝ | X.IsSymmBanded k} ∩
       {X : Matrix (Fin n) (Fin n) ℝ | X.PosSemidef}))
   exact (isClosed_setOf_isToeplitz n).inter
-    ((isClosed_setOf_isBanded n k).inter (isClosed_setOf_posSemidef n))
+    ((isClosed_setOf_isSymmBanded n k).inter (isClosed_setOf_posSemidef n))
 
 /-- The structured cone `Matrix.bandedToeplitzPsdSet n k` is convex. -/
 theorem convex_bandedToeplitzPsdSet (n k : ℕ) :

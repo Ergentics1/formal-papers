@@ -6,21 +6,20 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 
 /-!
-# Optimal Eigenvalue Rigidity via Stieltjes Rectangle Inversion
+# Optimal Kolmogorov--Smirnov Bound via Stieltjes Rectangle Inversion
 
-Pure-proof under standard Lean axioms of **Clause 5** of the Erdős--Yau--Yin isotropic local
-semicircle law:
-1. Exact 4-edge `arctan` rectangle identity expressing
+This file proves the optimal Kolmogorov--Smirnov bound (`exists_N0_kolmogorov_bound`) between
+the empirical spectral distribution of a Wigner matrix and the semicircle law:
+1. Exact 4-edge `arctan` rectangle identity (`integral_arctan_sub_eq_boundary`) expressing
    `∫ t, (arctan ((E - t) / η) - arctan ((-4 - t) / η)) ∂μ` as the sum of one horizontal
    `Im m_μ` integral at height `y = 1` and two vertical `Re m_μ` integrals on `[η, 1]`.
 2. Pointwise `arctan`-to-CDF comparison dominated by a dyadic sum of Poisson kernels, giving a
-   quantitative Kolmogorov--Smirnov bound `semicircleKolmogorovDist A hA ≤ C * (log (η⁻¹) + K) * η`
+   quantitative Kolmogorov--Smirnov bound (`semicircleKolmogorovDist_le_of_resolvent_bound`)
    from a uniform averaged local law on `[-4, 4] × [η, 14]`.
-3. Union-bound discretization of Clause 2 (`isAsymptoticallyDominated_averaged_local_law`) on an
-   `N^(-3)`-mesh over `[-4, 4] × [N^(-1 + δ), 14]` to obtain `semicircleKolmogorovDist ≺ N⁻¹`.
-4. Deterministic transfer from Kolmogorov--Smirnov distance + sharp spectral edge bound
-   (`exists_N0_spectral_edge_bound`) + negation symmetry to optimal eigenvalue rigidity
-   `λ_k(H_N) - γ_{N,k} ≺ N^(-2/3) * (semicircleSymmetricRank N k)^(-1/3)`.
+3. Union-bound discretization of the averaged local law
+   (`isAsymptoticallyDominated_averaged_local_law`) on an `N^(-3)`-mesh over
+   `[-4, 4] × [N^(-1 + δ), 14]` (`exists_N0_uniform_averaged_rect`), combined with the spectral
+   edge bound (`exists_N0_spectral_edge_bound`), to obtain `exists_N0_kolmogorov_bound`.
 -/
 
 public section

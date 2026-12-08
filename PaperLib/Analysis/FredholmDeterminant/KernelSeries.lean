@@ -53,10 +53,10 @@ private lemma one_add_sum_le_prod_one_add {ι : Type*} (s : Finset ι) {u : ι �
     nlinarith
 
 /-- For a positive trace-class operator `T : H →L[ℂ] H` and `x ≥ 0`,
-`1 + x * T.operatorTrace.re ≤ ((x : ℂ) • T).fredholmDet.re`. -/
+`1 + x * T.operatorTrace.re ≤ ((x : ℂ) • T).hilbertFredholmDet.re`. -/
 theorem re_fredholmDet_smul_ge_one_add_trace {T : H →L[ℂ] H}
     (hT_pos : T.IsPositive) (hT_tc : T.nuclearENorm < ∞) {x : ℝ} (hx : 0 ≤ x) :
-    1 + x * T.operatorTrace.re ≤ ((x : ℂ) • T).fredholmDet.re := by
+    1 + x * T.operatorTrace.re ≤ ((x : ℂ) • T).hilbertFredholmDet.re := by
   have hTc : IsCompactOperator T := T.isCompactOperator_of_nuclearENorm_ne_top hT_tc.ne
   obtain ⟨s, b, nu, hb_coe, hev⟩ :=
     exists_hilbertBasis_forall_hasEigenvector hTc hT_pos.isSymmetric
@@ -96,7 +96,7 @@ theorem re_fredholmDet_smul_ge_one_add_trace {T : H →L[ℂ] H}
     fredholmDet_eq_tprod_of_hilbertBasis_diagonal b hsmul_sum hsmul_diag
   have hmult_real : Multipliable fun i : s ↦ 1 + x * lam i :=
     Real.multipliable_one_add_of_summable (hlam_sum.mul_left x)
-  have hprod_eq : ((x : ℂ) • T).fredholmDet.re = ∏' i : s, (1 + x * lam i) := by
+  have hprod_eq : ((x : ℂ) • T).hilbertFredholmDet.re = ∏' i : s, (1 + x * lam i) := by
     have hmap : HasProd (fun i : s ↦ (1 + ((x * lam i : ℝ) : ℂ)))
         (((∏' i : s, (1 + x * lam i)) : ℝ) : ℂ) :=
       (hmult_real.hasProd.map Complex.ofRealHom Complex.continuous_ofReal).congr_fun
@@ -111,11 +111,12 @@ theorem re_fredholmDet_smul_ge_one_add_trace {T : H →L[ℂ] H}
   exact one_add_sum_le_prod_one_add F fun i _ ↦ mul_nonneg hx (hlam_nn i)
 
 /-- Eigenvalue log-sum formula for a positive diagonal trace-class operator `T` with eigenvalues
-`lam`: `Real.log (((x : ℂ) • T).fredholmDet.re) = ∑' i, Real.log (1 + x * lam i)` for `x ≥ 0`. -/
+`lam`: `Real.log (((x : ℂ) • T).hilbertFredholmDet.re) = ∑' i, Real.log (1 + x * lam i)` for
+`x ≥ 0`. -/
 theorem log_re_fredholmDet_eq_tsum_log {ι : Type*} (b : HilbertBasis ι ℂ H)
     {T : H →L[ℂ] H} {lam : ι → ℝ} (hlam_nonneg : ∀ i, 0 ≤ lam i) (hlam_sum : Summable lam)
     (hT_diag : ∀ i, T (b i) = (lam i : ℂ) • b i) {x : ℝ} (hx : 0 ≤ x) :
-    Real.log (((x : ℂ) • T).fredholmDet.re) = ∑' i : ι, Real.log (1 + x * lam i) := by
+    Real.log (((x : ℂ) • T).hilbertFredholmDet.re) = ∑' i : ι, Real.log (1 + x * lam i) := by
   have hsmul_diag (i : ι) : ((x : ℂ) • T) (b i) = ((x * lam i : ℝ) : ℂ) • b i := by
     rw [smul_apply, hT_diag i, smul_smul, Complex.ofReal_mul]
   have hsmul_sum : Summable fun i : ι ↦ ‖((x * lam i : ℝ) : ℂ)‖ :=
@@ -127,7 +128,7 @@ theorem log_re_fredholmDet_eq_tsum_log {ι : Type*} (b : HilbertBasis ι ℂ H)
     Real.multipliable_one_add_of_summable (hlam_sum.mul_left x)
   have hlog_sum : Summable fun i : ι ↦ Real.log (1 + x * lam i) :=
     Real.summable_log_one_add_of_summable (hlam_sum.mul_left x)
-  have hprod_re : ((x : ℂ) • T).fredholmDet.re = ∏' i : ι, (1 + x * lam i) := by
+  have hprod_re : ((x : ℂ) • T).hilbertFredholmDet.re = ∏' i : ι, (1 + x * lam i) := by
     have hmap : HasProd (fun i : ι ↦ (1 + ((x * lam i : ℝ) : ℂ)))
         (((∏' i : ι, (1 + x * lam i)) : ℝ) : ℂ) :=
       (hmult_real.hasProd.map Complex.ofRealHom Complex.continuous_ofReal).congr_fun
@@ -511,9 +512,10 @@ theorem operatorTrace_comp_adjoint_hilbertSchmidtIntegralCLM
   rw [hA.operatorTrace_comp_comm hA.adjoint]
   have htr : (ContinuousLinearMap.adjoint (hilbertSchmidtIntegralCLM A_Lp) ∘L
       hilbertSchmidtIntegralCLM A_Lp).operatorTrace =
-      (hilbertSchmidtIntegralCLM A_Lp).hilbertSchmidtInner (hilbertSchmidtIntegralCLM A_Lp) := by
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner
+        (hilbertSchmidtIntegralCLM A_Lp) (hilbertSchmidtIntegralCLM A_Lp) := by
     simp only [ContinuousLinearMap.operatorTrace_def, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.hilbertSchmidtInner_def]
+      ContinuousLinearMap.adjoint_inner_right, PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
   rw [htr, PaperLib.MeasureTheory.hilbertSchmidtInner_hilbertSchmidtIntegralCLM, L2.inner_def]
   have hint : Integrable (fun p : X × Y ↦ A_Lp p * conj (A_Lp p)) (μ.prod ν) := by
     have hmem : MemLp (fun p : X × Y ↦ A_Lp p * conj (A_Lp p)) 1 (μ.prod ν) :=
@@ -1060,8 +1062,8 @@ private lemma fredholmDet_smul_hasDerivAt_cycleSeries {X : Type*} [MeasurableSpa
     {M r₀ : ℝ} (hM : 0 ≤ M) (hK_M : ∀ p, ‖K p‖ ≤ M) (hBr₀ : M * μ.real Set.univ * r₀ < 1)
     (hTr₀ : ‖hilbertSchmidtIntegralCLM K_Lp‖ * r₀ < 1)
     {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) r₀) :
-    HasDerivAt (fun u : ℂ ↦ (u • hilbertSchmidtIntegralCLM K_Lp).fredholmDet)
-      ((w • hilbertSchmidtIntegralCLM K_Lp).fredholmDet *
+    HasDerivAt (fun u : ℂ ↦ (u • hilbertSchmidtIntegralCLM K_Lp).hilbertFredholmDet)
+      ((w • hilbertSchmidtIntegralCLM K_Lp).hilbertFredholmDet *
         ∑' k : ℕ, (-1 : ℂ) ^ k * cycleIntegral K μ (k + 1) * w ^ k) w := by
   let T := hilbertSchmidtIntegralCLM K_Lp
   have hnorm_lt : ‖-(w • T)‖ < 1 := by
@@ -1172,7 +1174,7 @@ private lemma fredholmDet_smul_hasDerivAt_cycleSeries {X : Type*} [MeasurableSpa
 /-- **Fredholm's (1903) determinant kernel series expansion.** For a bounded measurable kernel `K`
 on a finite measure space `(X, μ)` representing a trace-class integral operator
 `T := hilbertSchmidtIntegralCLM K_Lp` with `T.operatorTrace = ∫ x, K (x, x) ∂μ`,
-`(z • T).fredholmDet = 1 + ∑' n : ℕ, (z ^ (n + 1) / ((n + 1).factorial : ℂ)) *
+`(z • T).hilbertFredholmDet = 1 + ∑' n : ℕ, (z ^ (n + 1) / ((n + 1).factorial : ℂ)) *
 kernelDetIntegral K μ (n + 1)` for every `z : ℂ`. -/
 theorem fredholmDet_hilbertSchmidtIntegralCLM_eq_tsum
     {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
@@ -1181,7 +1183,7 @@ theorem fredholmDet_hilbertSchmidtIntegralCLM_eq_tsum
     (hT_tc : (hilbertSchmidtIntegralCLM K_Lp).nuclearENorm < ∞)
     (hT_tr : (hilbertSchmidtIntegralCLM K_Lp).operatorTrace = ∫ x, K (x, x) ∂μ)
     (z : ℂ) :
-    (z • hilbertSchmidtIntegralCLM K_Lp).fredholmDet =
+    (z • hilbertSchmidtIntegralCLM K_Lp).hilbertFredholmDet =
       1 + ∑' n : ℕ, (z ^ (n + 1) / ((n + 1).factorial : ℂ)) *
         kernelDetIntegral K μ (n + 1) := by
   obtain ⟨C, hC⟩ := hK_bd
@@ -1201,7 +1203,7 @@ theorem fredholmDet_hilbertSchmidtIntegralCLM_eq_tsum
     rw [mul_inv_lt_iff₀ hpos]; linarith
   let a : ℕ → ℂ := fun n ↦ kernelDetIntegral K μ n / (n.factorial : ℂ)
   let F : ℂ → ℂ := fun w ↦ ∑' n : ℕ, a n * w ^ n
-  let d : ℂ → ℂ := fun w ↦ (w • T).fredholmDet
+  let d : ℂ → ℂ := fun w ↦ (w • T).hilbertFredholmDet
   let g : ℂ → ℂ := fun w ↦ ∑' k : ℕ, (-1 : ℂ) ^ k * cycleIntegral K μ (k + 1) * w ^ k
   let G : ℂ → ℂ := fun w ↦ - ∑' k : ℕ, (-1 : ℂ) ^ k * cycleIntegral K μ (k + 1) *
     (w ^ (k + 1) / ((k + 1 : ℕ) : ℂ))
@@ -1224,7 +1226,7 @@ theorem fredholmDet_hilbertSchmidtIntegralCLM_eq_tsum
       dsimp only [F]
       rw [tsum_eq_single 0 (fun n hn ↦ by simp [zero_pow hn])]
       simp [a]
-    have hd0 : d 0 = 1 := by simp [d, ContinuousLinearMap.fredholmDet_zero]
+    have hd0 : d 0 = 1 := by simp [d, ContinuousLinearMap.hilbertFredholmDet_zero]
     have hG0 : G 0 = 0 := by simp [G]
     intro w hw
     have h1 : H₁ w = H₁ 0 := Metric.isOpen_ball.is_const_of_deriv_eq_zero
@@ -1265,8 +1267,8 @@ theorem fredholmDet_hilbertSchmidtIntegralCLM_eq_tsum
 `K` on `(X, μ)` representing a trace-class operator `T := hilbertSchmidtIntegralCLM K_Lp` with
 `T.operatorTrace = ∫ x, K (x, x) ∂μ`, and any finite quadrature nodes `r : Fin m → X` and weights
 `w : Fin m → ℂ`,
-`(z • T).fredholmDet - det(I + z (w_j K(r_i, r_j)))` equals the signed difference of integrated
-and quadrature-discretized principal-minor series. -/
+`(z • T).hilbertFredholmDet - det(I + z (w_j K(r_i, r_j)))` equals the signed difference of
+integrated and quadrature-discretized principal-minor series. -/
 theorem fredholmDet_sub_nystromDet_eq_tsum
     {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     {K : X × X → ℂ} (hK_meas : Measurable K) (hK_bd : ∃ C : ℝ, ∀ p, ‖K p‖ ≤ C)
@@ -1274,7 +1276,7 @@ theorem fredholmDet_sub_nystromDet_eq_tsum
     (hT_tc : (hilbertSchmidtIntegralCLM K_Lp).nuclearENorm < ∞)
     (hT_tr : (hilbertSchmidtIntegralCLM K_Lp).operatorTrace = ∫ x, K (x, x) ∂μ)
     {m : ℕ} (r : Fin m → X) (w : Fin m → ℂ) (z : ℂ) :
-    (z • hilbertSchmidtIntegralCLM K_Lp).fredholmDet -
+    (z • hilbertSchmidtIntegralCLM K_Lp).hilbertFredholmDet -
         (1 + z • Matrix.of fun i j ↦ w j * K (r i, r j)).det =
       ∑' n : ℕ, (z ^ (n + 1) / ((n + 1).factorial : ℂ)) *
         (kernelDetIntegral K μ (n + 1) -

@@ -29,11 +29,13 @@ and the characterization of $\mathcal{F}$-metrics via $\mathcal{F}$-metric bound
    nontrivial carriers.
 3. **Gähler $2$-metric spaces and bridges (`PaperLib.FMetric.IsTwoMetric`,
    `PaperLib.FMetric.IsBoundedTwoMetric`, `PaperLib.FMetric.twoMetricSupDist`)**: ternary area-like
-   $2$-metrics and bounded $2$-metrics, the supremum distance
-   $D_\sigma(x, y) = \sup_{a \in X} \sigma(a, x, y)$, the bridge showing $D_\sigma$ is a
+   $2$-metrics and bounded $2$-metrics (including positive-constant truncation), the supremum
+   distance $D_\sigma(x, y) = \sup_{a \in X} \sigma(a, x, y)$, the bridge showing $D_\sigma$ is a
    `PaperLib.Metric.IsMetricType` with constant $K = 2$ and hence an $\mathcal{F}$-metric, the
-   discrete $2$-metric witness `PaperLib.FMetric.discreteTwoMetric` on $\mathbb{N}$, and embeddings
-   of `PaperLib.Metric.IsMetricType` ($K \ge 1$) and `MetricSpace` into $\mathcal{F}$-metric spaces
+   discrete $2$-metric witness `PaperLib.FMetric.discreteTwoMetric` on $\mathbb{N}$ and Euclidean
+   triangle-area $2$-metric `PaperLib.FMetric.euclideanAreaTwoMetric` on $\mathbb{R} \times
+   \mathbb{R}$ (vanishing on distinct collinear triples), and embeddings of
+   `PaperLib.Metric.IsMetricType` ($K \ge 1$) and `MetricSpace` into $\mathcal{F}$-metric spaces
    via `PaperLib.FMetric.logControl`.
 4. **$\mathcal{F}$-metric boundedness (`PaperLib.FMetric.IsFMetricBounded`)**: equivalence
    `PaperLib.FMetric.isFMetricBounded_iff_exists_dist` with $K = 1$ metric types via
@@ -51,8 +53,9 @@ and the characterization of $\mathcal{F}$-metrics via $\mathcal{F}$-metric bound
 - `PaperLib.FMetric.IsFMetricWith`, `PaperLib.FMetric.IsFMetric`: witnessed and existential
   $\mathcal{F}$-metrics.
 - `PaperLib.FMetric.IsTwoMetric`, `PaperLib.FMetric.IsBoundedTwoMetric`,
-  `PaperLib.FMetric.twoMetricSupDist`, `PaperLib.FMetric.discreteTwoMetric`: Gähler $2$-metrics,
-  bounded $2$-metrics, the supremum distance, and the discrete $2$-metric.
+  `PaperLib.FMetric.twoMetricSupDist`, `PaperLib.FMetric.discreteTwoMetric`,
+  `PaperLib.FMetric.euclideanAreaTwoMetric`: Gähler $2$-metrics, bounded $2$-metrics, the supremum
+  distance, the discrete $2$-metric, and the Euclidean planar triangle-area $2$-metric.
 - `PaperLib.FMetric.IsFMetricBounded`: $\mathcal{F}$-metric boundedness with respect to a control
   function and additive slack.
 
@@ -70,9 +73,12 @@ and the characterization of $\mathcal{F}$-metrics via $\mathcal{F}$-metric bound
   `PaperLib.FMetric.IsFMetricWith.subtype`, `PaperLib.FMetric.IsFMetric.subtype`,
   `PaperLib.FMetric.not_isFMetric_const_zero`.
 - `PaperLib.FMetric.isBoundedTwoMetric_iff_bddAbove`,
+  `PaperLib.FMetric.IsTwoMetric.isBoundedTwoMetric_min`,
   `PaperLib.FMetric.IsBoundedTwoMetric.isMetricType_two_twoMetricSupDist`,
   `PaperLib.FMetric.IsBoundedTwoMetric.isFMetric_twoMetricSupDist`,
   `PaperLib.FMetric.isBoundedTwoMetric_discreteTwoMetric_nat`,
+  `PaperLib.FMetric.isTwoMetric_euclideanAreaTwoMetric`,
+  `PaperLib.FMetric.exists_isBoundedTwoMetric_vanishing_distinct`,
   `PaperLib.FMetric.isFMetricWith_log_of_isMetricType`,
   `PaperLib.FMetric.isFMetric_of_isMetricType`, `PaperLib.FMetric.isFMetricWith_dist`,
   `PaperLib.FMetric.isFMetric_dist`.
@@ -587,14 +593,14 @@ section TwoMetricAndBridges
 variable {X : Type*}
 
 /-- A ternary function $\sigma \colon X \times X \times X \to \mathbb{R}$ is a *Gähler $2$-metric*
-on $X$ if it is nonnegative, separates distinct pairs via some third point, vanishes iff at least
-two arguments coincide, is totally symmetric under permutations, and satisfies the tetrahedron
+on $X$ if it is nonnegative, separates distinct pairs via some third point, vanishes whenever at
+least two arguments coincide, is totally symmetric under permutations, and satisfies the tetrahedron
 inequality $\sigma(a, b, c) \le \sigma(a, b, d) + \sigma(b, c, d) + \sigma(c, a, d)$. -/
 @[expose]
 def IsTwoMetric {X : Type*} (σ : X → X → X → ℝ) : Prop :=
   (∀ a b c, 0 ≤ σ a b c) ∧
     (∀ a b, a ≠ b → ∃ c, σ a b c ≠ 0) ∧
-    (∀ a b c, σ a b c = 0 ↔ a = b ∨ b = c ∨ a = c) ∧
+    (∀ a b c, a = b ∨ b = c ∨ a = c → σ a b c = 0) ∧
     (∀ a b c, σ a b c = σ a c b ∧ σ a b c = σ b a c) ∧
     ∀ a b c d, σ a b c ≤ σ a b d + σ b c d + σ c a d
 
@@ -603,7 +609,7 @@ lemma isTwoMetric_def (σ : X → X → X → ℝ) :
     IsTwoMetric σ =
       ((∀ a b c, 0 ≤ σ a b c) ∧
         (∀ a b, a ≠ b → ∃ c, σ a b c ≠ 0) ∧
-        (∀ a b c, σ a b c = 0 ↔ a = b ∨ b = c ∨ a = c) ∧
+        (∀ a b c, a = b ∨ b = c ∨ a = c → σ a b c = 0) ∧
         (∀ a b c, σ a b c = σ a c b ∧ σ a b c = σ b a c) ∧
         ∀ a b c d, σ a b c ≤ σ a b d + σ b c d + σ c a d) := rfl
 
@@ -613,7 +619,7 @@ lemma isTwoMetric_iff {σ : X → X → X → ℝ} :
     IsTwoMetric σ ↔
       (∀ a b c, 0 ≤ σ a b c) ∧
         (∀ a b, a ≠ b → ∃ c, σ a b c ≠ 0) ∧
-        (∀ a b c, σ a b c = 0 ↔ a = b ∨ b = c ∨ a = c) ∧
+        (∀ a b c, a = b ∨ b = c ∨ a = c → σ a b c = 0) ∧
         (∀ a b c, σ a b c = σ a c b ∧ σ a b c = σ b a c) ∧
         ∀ a b c d, σ a b c ≤ σ a b d + σ b c d + σ c a d := Iff.rfl
 
@@ -626,21 +632,21 @@ $\sigma(a, b, c) \ne 0$. -/
 lemma IsTwoMetric.exists_ne_zero {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) {a b : X}
     (hab : a ≠ b) : ∃ c, σ a b c ≠ 0 := hσ.2.1 a b hab
 
-/-- Zero-locus characterization of a $2$-metric. -/
-lemma IsTwoMetric.eq_zero_iff {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) (a b c : X) :
-    σ a b c = 0 ↔ a = b ∨ b = c ∨ a = c := hσ.2.2.1 a b c
+/-- Vanishing of a $2$-metric whenever at least two arguments coincide. -/
+lemma IsTwoMetric.eq_zero_of_eq {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) {a b c : X}
+    (h : a = b ∨ b = c ∨ a = c) : σ a b c = 0 := hσ.2.2.1 a b c h
 
 /-- Vanishing of a $2$-metric when the first two arguments coincide. -/
 lemma IsTwoMetric.self_left {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) (a c : X) :
-    σ a a c = 0 := (hσ.eq_zero_iff a a c).mpr (Or.inl rfl)
+    σ a a c = 0 := hσ.eq_zero_of_eq (Or.inl rfl)
 
 /-- Vanishing of a $2$-metric when the last two arguments coincide. -/
 lemma IsTwoMetric.self_right {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) (a b : X) :
-    σ a b b = 0 := (hσ.eq_zero_iff a b b).mpr (Or.inr (Or.inl rfl))
+    σ a b b = 0 := hσ.eq_zero_of_eq (Or.inr (Or.inl rfl))
 
 /-- Vanishing of a $2$-metric when the first and third arguments coincide. -/
 lemma IsTwoMetric.self_outer {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) (a b : X) :
-    σ a b a = 0 := (hσ.eq_zero_iff a b a).mpr (Or.inr (Or.inr rfl))
+    σ a b a = 0 := hσ.eq_zero_of_eq (Or.inr (Or.inr rfl))
 
 /-- Transposition of the second and third arguments of a $2$-metric. -/
 lemma IsTwoMetric.swap_right {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ) (a b c : X) :
@@ -827,7 +833,7 @@ lemma discreteTwoMetric_apply {X : Type*} [DecidableEq X] (a b c : X) :
 $2$-metric. -/
 theorem isBoundedTwoMetric_discreteTwoMetric_nat :
     IsBoundedTwoMetric (discreteTwoMetric (X := ℕ)) := by
-  refine ⟨⟨fun a b c ↦ ?_, fun a b hab ↦ ?_, fun a b c ↦ ?_, fun a b c ↦ ?_, fun a b c d ↦ ?_⟩,
+  refine ⟨⟨fun a b c ↦ ?_, fun a b hab ↦ ?_, fun a b c h ↦ ?_, fun a b c ↦ ?_, fun a b c d ↦ ?_⟩,
     ⟨1, fun a b c ↦ ?_⟩⟩
   · dsimp only [discreteTwoMetric]
     split_ifs <;> norm_num
@@ -837,8 +843,7 @@ theorem isBoundedTwoMetric_discreteTwoMetric_nat :
     · exfalso
       omega
     · exact one_ne_zero
-  · dsimp only [discreteTwoMetric]
-    split_ifs <;> simp_all
+  · simp [discreteTwoMetric, h]
   · simp only [discreteTwoMetric_apply]
     constructor <;> split_ifs <;> simp_all [eq_comm]
   · dsimp only [discreteTwoMetric]
@@ -854,6 +859,126 @@ theorem isBoundedTwoMetric_discreteTwoMetric_nat :
           | (exfalso; omega)
   · dsimp only [discreteTwoMetric]
     split_ifs <;> norm_num
+
+/-- Truncating any $2$-metric by a strictly positive constant $M > 0$ yields a bounded $2$-metric.
+-/
+theorem IsTwoMetric.isBoundedTwoMetric_min {σ : X → X → X → ℝ} (hσ : IsTwoMetric σ)
+    {M : ℝ} (hM : 0 < M) :
+    IsBoundedTwoMetric (fun a b c ↦ min (σ a b c) M) := by
+  refine ⟨⟨fun a b c ↦ le_min (hσ.nonneg a b c) hM.le, fun a b hab ↦ ?_, fun a b c h ↦ ?_,
+    fun a b c ↦ ?_, fun a b c d ↦ ?_⟩, ⟨M, fun a b c ↦ min_le_right _ _⟩⟩
+  · obtain ⟨c, hc⟩ := hσ.exists_ne_zero hab
+    have hpos : 0 < σ a b c := lt_of_le_of_ne (hσ.nonneg a b c) (Ne.symm hc)
+    exact ⟨c, ne_of_gt (lt_min hpos hM)⟩
+  · dsimp only
+    rw [hσ.eq_zero_of_eq h, min_eq_left hM.le]
+  · dsimp only
+    exact ⟨by rw [hσ.swap_right a b c], by rw [hσ.swap_left a b c]⟩
+  · dsimp only
+    have htet := hσ.tetrahedron a b c d
+    have h1 := hσ.nonneg a b d
+    have h2 := hσ.nonneg b c d
+    have h3 := hσ.nonneg c a d
+    rcases le_or_gt M (σ a b d) with hm1 | hm1
+    · have : min (σ a b c) M ≤ M := min_le_right _ _
+      have : min (σ a b d) M = M := min_eq_right hm1
+      have : 0 ≤ min (σ b c d) M := le_min h2 hM.le
+      have : 0 ≤ min (σ c a d) M := le_min h3 hM.le
+      linarith
+    · rcases le_or_gt M (σ b c d) with hm2 | hm2
+      · have : min (σ a b c) M ≤ M := min_le_right _ _
+        have : 0 ≤ min (σ a b d) M := le_min h1 hM.le
+        have : min (σ b c d) M = M := min_eq_right hm2
+        have : 0 ≤ min (σ c a d) M := le_min h3 hM.le
+        linarith
+      · rcases le_or_gt M (σ c a d) with hm3 | hm3
+        · have : min (σ a b c) M ≤ M := min_le_right _ _
+          have : 0 ≤ min (σ a b d) M := le_min h1 hM.le
+          have : 0 ≤ min (σ b c d) M := le_min h2 hM.le
+          have : min (σ c a d) M = M := min_eq_right hm3
+          linarith
+        · have : min (σ a b c) M ≤ σ a b c := min_le_left _ _
+          rw [min_eq_left hm1.le, min_eq_left hm2.le, min_eq_left hm3.le]
+          linarith
+
+/-- Canonical planar triangle-area $2$-metric on $\mathbb{R} \times \mathbb{R}$, given by
+$\sigma_{\mathrm{area}}(a, b, c) = \frac{1}{2}|(b_1 - a_1)(c_2 - a_2) - (b_2 - a_2)(c_1 - a_1)|$.
+It vanishes on all collinear triples, including pairwise distinct collinear triples. -/
+@[expose]
+noncomputable def euclideanAreaTwoMetric (a b c : ℝ × ℝ) : ℝ :=
+  |(b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)| / 2
+
+/-- Definitional unfolding of `PaperLib.FMetric.euclideanAreaTwoMetric`. -/
+lemma euclideanAreaTwoMetric_def (a b c : ℝ × ℝ) :
+    euclideanAreaTwoMetric a b c =
+      |(b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)| / 2 := rfl
+
+/-- Pointwise evaluation of `PaperLib.FMetric.euclideanAreaTwoMetric`. -/
+@[simp, grind =]
+lemma euclideanAreaTwoMetric_apply (a b c : ℝ × ℝ) :
+    euclideanAreaTwoMetric a b c =
+      |(b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)| / 2 := rfl
+
+/-- The Euclidean planar triangle-area function `PaperLib.FMetric.euclideanAreaTwoMetric` is a
+Gähler $2$-metric on $\mathbb{R} \times \mathbb{R}$. -/
+theorem isTwoMetric_euclideanAreaTwoMetric : IsTwoMetric euclideanAreaTwoMetric := by
+  refine ⟨fun a b c ↦ by dsimp only [euclideanAreaTwoMetric]; positivity,
+    fun a b hab ↦ ?_, fun a b c h ↦ ?_, fun a b c ↦ ?_, fun a b c d ↦ ?_⟩
+  · refine ⟨(a.1 - (b.2 - a.2), a.2 + (b.1 - a.1)), ?_⟩
+    dsimp only [euclideanAreaTwoMetric]
+    have hne : b.1 - a.1 ≠ 0 ∨ b.2 - a.2 ≠ 0 := by
+      by_contra h0
+      push Not at h0
+      exact hab (Prod.ext (by linarith) (by linarith))
+    have hpos : 0 < (b.1 - a.1) ^ 2 + (b.2 - a.2) ^ 2 := by
+      rcases hne with h1 | h2 <;> positivity
+    have hdet :
+        (b.1 - a.1) * (a.2 + (b.1 - a.1) - a.2) - (b.2 - a.2) * (a.1 - (b.2 - a.2) - a.1) =
+          (b.1 - a.1) ^ 2 + (b.2 - a.2) ^ 2 := by ring
+    rw [hdet, abs_of_pos hpos]
+    positivity
+  · dsimp only [euclideanAreaTwoMetric]
+    rcases h with rfl | rfl | rfl
+    · simp
+    · have : (b.1 - a.1) * (b.2 - a.2) - (b.2 - a.2) * (b.1 - a.1) = 0 := by ring
+      simp [this]
+    · simp
+  · dsimp only [euclideanAreaTwoMetric]
+    constructor
+    · congr 1
+      rw [← abs_neg]
+      congr 1
+      ring
+    · congr 1
+      rw [← abs_neg]
+      congr 1
+      ring
+  · dsimp only [euclideanAreaTwoMetric]
+    have hdet :
+        (b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1) =
+          ((b.1 - a.1) * (d.2 - a.2) - (b.2 - a.2) * (d.1 - a.1)) +
+            ((c.1 - b.1) * (d.2 - b.2) - (c.2 - b.2) * (d.1 - b.1)) +
+            ((a.1 - c.1) * (d.2 - c.2) - (a.2 - c.2) * (d.1 - c.1)) := by ring
+    rw [hdet]
+    have h1 := abs_add_le
+      (((b.1 - a.1) * (d.2 - a.2) - (b.2 - a.2) * (d.1 - a.1)) +
+        ((c.1 - b.1) * (d.2 - b.2) - (c.2 - b.2) * (d.1 - b.1)))
+      ((a.1 - c.1) * (d.2 - c.2) - (a.2 - c.2) * (d.1 - c.1))
+    have h2 := abs_add_le
+      ((b.1 - a.1) * (d.2 - a.2) - (b.2 - a.2) * (d.1 - a.1))
+      ((c.1 - b.1) * (d.2 - b.2) - (c.2 - b.2) * (d.1 - b.1))
+    linarith
+
+/-- There exists a bounded $2$-metric on $\mathbb{R} \times \mathbb{R}$ (namely the truncated
+Euclidean triangle-area $2$-metric $\min(\sigma_{\mathrm{area}}, 1)$) that vanishes on a triple of
+pairwise distinct collinear points. -/
+theorem exists_isBoundedTwoMetric_vanishing_distinct :
+    ∃ (σ : (ℝ × ℝ) → (ℝ × ℝ) → (ℝ × ℝ) → ℝ) (a b c : ℝ × ℝ),
+      IsBoundedTwoMetric σ ∧ a ≠ b ∧ b ≠ c ∧ a ≠ c ∧ σ a b c = 0 := by
+  refine ⟨fun x y z ↦ min (euclideanAreaTwoMetric x y z) 1, (0, 0), (1, 0), (2, 0),
+    isTwoMetric_euclideanAreaTwoMetric.isBoundedTwoMetric_min zero_lt_one,
+    by simp, by simp, by simp, ?_⟩
+  simp [euclideanAreaTwoMetric]
 
 /-- On any metric space $X$, `dist` is an $\mathcal{F}$-metric with witness
 $(t \mapsto \ln t, 0)$. -/

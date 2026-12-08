@@ -405,7 +405,7 @@ and conversely. -/
 theorem ae_comp_equatorialStereoInv_iff {d : ℕ} (hd : 0 < d)
     (v : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     {P : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 → Prop} :
-    (∀ᵐ y : EuclideanSpace ℝ (Fin d), P (equatorialStereoInv v y)) ↔
+    (∀ᵐ y : EuclideanSpace ℝ (Fin d), P (equatorialStereoInv d v y)) ↔
       ∀ᵐ x ∂riemannianVolume (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1), P x := by
   set w : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
     fun y ↦ ENNReal.ofReal ((2 / (1 + ‖y‖ ^ 2)) ^ d)
@@ -414,8 +414,8 @@ theorem ae_comp_equatorialStereoInv_iff {d : ℕ} (hd : 0 < d)
       ((continuous_const.div (continuous_const.add (continuous_norm.pow 2))
         fun y ↦ ne_of_gt (by positivity : 0 < 1 + ‖y‖ ^ 2)).pow d).measurable
   have hw_pos : ∀ y, w y ≠ 0 := fun y ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne'
-  rw [← map_withDensity_equatorialStereoInv hd v,
-    (measurableEmbedding_equatorialStereoInv v).ae_map_iff,
+  rw [← map_withDensity_equatorialStereoInv d hd v,
+    (measurableEmbedding_equatorialStereoInv d v).ae_map_iff,
     ae_withDensity_iff hw_meas]
   exact ⟨fun h ↦ h.mono fun y hy _ ↦ hy, fun h ↦ h.mono fun y hy ↦ hy (hw_pos y)⟩
 
@@ -482,19 +482,19 @@ private theorem exists_d1p0_bubble_mul_comp_stereo {d : ℕ} (hd : 2 < d)
     ∃ f : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin d))) (⊤ : Opens _) 2,
       (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd) f :
           EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume]
-        (fun y ↦ bubble 1 0 y * u (equatorialStereoInv v y)) ∧
+        (fun y ↦ bubble 1 0 y * u (equatorialStereoInv d v y)) ∧
       ((f : Lp (EuclideanSpace ℝ (Fin d)) 2
           ((volume : Measure (EuclideanSpace ℝ (Fin d))).restrict
             ((⊤ : Opens (EuclideanSpace ℝ (Fin d))) : Set (EuclideanSpace ℝ (Fin d))))) :
           EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
-        ∇ (fun y ↦ bubble 1 0 y * u (equatorialStereoInv v y)) := by
+        ∇ (fun y ↦ bubble 1 0 y * u (equatorialStereoInv d v y)) := by
   let U : EuclideanSpace ℝ (Fin d) → ℝ := bubble 1 0
-  let Φ := equatorialStereoInv (n := d) v
+  let Φ := equatorialStereoInv d v
   let w : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ U y * u (Φ y)
   let χ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := ⟨1, 2, one_pos, one_lt_two⟩
   have hU_inf : ContDiff ℝ ∞ U := contDiff_bubble 1 0
   have huΦ_inf : ContDiff ℝ ∞ (u ∘ Φ) :=
-    (u.contMDiff.comp (contMDiff_equatorialStereoInv v)).contDiff
+    (u.contMDiff.comp ((contMDiff_equatorialStereoInv d v).of_le le_top)).contDiff
   have hw_inf : ContDiff ℝ ∞ w := hU_inf.mul huΦ_inf
   obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn (map_continuous u).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM v (mem_univ v))
@@ -517,7 +517,7 @@ private theorem exists_d1p0_bubble_mul_comp_stereo {d : ℕ} (hd : 2 < d)
         (continuous_norm_sq_mgradient
           (u.contMDiff.of_le (by simp))).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
-      rw [← map_withDensity_equatorialStereoInv (by omega) v] at hs
+      rw [← map_withDensity_equatorialStereoInv d (by omega) v] at hs
       have hmeas : Measurable (fun y : EuclideanSpace ℝ (Fin d) ↦
             ENNReal.ofReal ((2 / (1 + ‖y‖ ^ 2)) ^ d)) :=
         ENNReal.continuous_ofReal.measurable.comp
@@ -525,7 +525,7 @@ private theorem exists_d1p0_bubble_mul_comp_stereo {d : ℕ} (hd : 2 < d)
             fun y ↦ ne_of_gt (by positivity : 0 < 1 + ‖y‖ ^ 2)).pow d).measurable
       refine ((integrable_withDensity_iff hmeas
         (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)).1
-          ((measurableEmbedding_equatorialStereoInv v).integrable_map_iff.1 hs)).congr
+          ((measurableEmbedding_equatorialStereoInv d v).integrable_map_iff.1 hs)).congr
         (.of_forall fun y ↦ ?_)
       dsimp only [Function.comp_apply, Φ]
       have hlam : 0 < 2 / (1 + ‖y‖ ^ 2) := by positivity
@@ -658,7 +658,7 @@ private theorem sobolevEmbeddingL_stereoToD1p0Smooth_ae {d : ℕ} (hd : 2 < d)
     (u : C^∞⟮𝓡 d, sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1; ℝ⟯) :
     (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd)
         (stereoToD1p0Smooth d hd v u) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume]
-      (fun y ↦ bubble 1 0 y * u (equatorialStereoInv v y)) :=
+      (fun y ↦ bubble 1 0 y * u (equatorialStereoInv d v y)) :=
   (exists_d1p0_bubble_mul_comp_stereo hd v u).choose_spec.1
 
 private theorem coe_stereoToD1p0Smooth_ae {d : ℕ} (hd : 2 < d)
@@ -668,7 +668,7 @@ private theorem coe_stereoToD1p0Smooth_ae {d : ℕ} (hd : 2 < d)
         ((volume : Measure (EuclideanSpace ℝ (Fin d))).restrict
           ((⊤ : Opens (EuclideanSpace ℝ (Fin d))) : Set (EuclideanSpace ℝ (Fin d))))) :
         EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
-      ∇ (fun y ↦ bubble 1 0 y * u (equatorialStereoInv v y)) :=
+      ∇ (fun y ↦ bubble 1 0 y * u (equatorialStereoInv d v y)) :=
   (exists_d1p0_bubble_mul_comp_stereo hd v u).choose_spec.2
 
 private abbrev sphereType (d : ℕ) :=
@@ -833,7 +833,7 @@ private theorem stereoToD1p0CLM_ofSmooth_pullback {d : ℕ} (hd : 2 < d)
       (sobolevEmbeddingL_stereoToD1p0Smooth_ae hd v (smoothPullbackTestFn v ψ)),
     hψ_ae] with y h1 h2
   rw [h1, h2]
-  change bubble 1 0 y * stereoPullbackDivBubble v ψ (equatorialStereoInv v y) = ψ y
+  change bubble 1 0 y * stereoPullbackDivBubble v ψ (equatorialStereoInv d v y) = ψ y
   rw [stereoPullbackDivBubble_equatorialStereoInv,
     mul_div_cancel₀ _ (bubble_pos one_pos 0 y).ne']
 
@@ -894,7 +894,7 @@ private theorem stereoToD1p0CLM_bijective {d : ℕ} (hd : 2 < d) (v : sphereType
   exact ⟨hinj, hsurj⟩
 
 /-- **The conformal stereographic equivalence `H¹(Sᵈ) ≃ₗ[ℝ] D^{1,2}_0(ℝᵈ)`** for `d > 2` and a pole
-`v ∈ Sᵈ`, extending `u ↦ U_{1,0} · (u ∘ equatorialStereoInv v)` from smooth functions. -/
+`v ∈ Sᵈ`, extending `u ↦ U_{1,0} · (u ∘ equatorialStereoInv d v)` from smooth functions. -/
 def stereoToD1p0 (d : ℕ) (hd : 2 < d)
     (v : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) :
     SobolevH1 (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) ≃ₗ[ℝ]
@@ -909,13 +909,13 @@ private theorem stereoToD1p0_eq_clm {d : ℕ} (hd : 2 < d)
   (rfl)
 
 /-- On smooth functions `u ∈ C^∞(Sᵈ)`, `sobolevEmbeddingL (stereoToD1p0 d hd v (ofSmooth u))`
-agrees a.e. with `y ↦ bubble 1 0 y * u (equatorialStereoInv v y)`. -/
+agrees a.e. with `y ↦ bubble 1 0 y * u (equatorialStereoInv d v y)`. -/
 theorem sobolevEmbeddingL_stereoToD1p0_ofSmooth_ae {d : ℕ} (hd : 2 < d)
     (v : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     (u : C^∞⟮𝓡 d, sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1; ℝ⟯) :
     (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd)
         (stereoToD1p0 d hd v (SobolevH1.ofSmooth u)) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume]
-      fun y ↦ bubble 1 0 y * u (equatorialStereoInv v y) := by
+      fun y ↦ bubble 1 0 y * u (equatorialStereoInv d v y) := by
   rw [stereoToD1p0_eq_clm, stereoToD1p0CLM_ofSmooth]
   exact sobolevEmbeddingL_stereoToD1p0Smooth_ae hd v u
 
@@ -1010,7 +1010,7 @@ theorem sobolevEmbeddingL_stereoToD1p0_ae {d : ℕ} (hd : 2 < d)
     (F : SobolevH1 (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)) :
     (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd)
         (stereoToD1p0 d hd v F) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume]
-      fun y ↦ bubble 1 0 y * SobolevH1.toLp F (equatorialStereoInv v y) := by
+      fun y ↦ bubble 1 0 y * SobolevH1.toLp F (equatorialStereoInv d v y) := by
   have hp_ge1 : Fact (1 ≤ ENNReal.ofReal (criticalExponent d)) :=
     ⟨one_le_ofReal_criticalExponent hd⟩
   have hmem : F ∈ closure (range (SobolevH1.ofSmooth (I := 𝓡 d) (M := sphereType d))) := by
@@ -1036,8 +1036,8 @@ theorem sobolevEmbeddingL_stereoToD1p0_ae {d : ℕ} (hd : 2 < d)
       ∀ k, SobolevH1.toLp (SobolevH1.ofSmooth (s (φ₁ (φ₂ k)))) x = s (φ₁ (φ₂ k)) x :=
     ae_all_iff.2 fun k ↦ SobolevH1.toLp_ofSmooth_ae_eq (s (φ₁ (φ₂ k)))
   have hae₂_euclid : ∀ᵐ y : EuclideanSpace ℝ (Fin d),
-      Tendsto (fun k ↦ s (φ₁ (φ₂ k)) (equatorialStereoInv v y)) atTop
-        (𝓝 (SobolevH1.toLp F (equatorialStereoInv v y))) := by
+      Tendsto (fun k ↦ s (φ₁ (φ₂ k)) (equatorialStereoInv d v y)) atTop
+        (𝓝 (SobolevH1.toLp F (equatorialStereoInv d v y))) := by
     refine (ae_comp_equatorialStereoInv_iff (by omega) v
       (P := fun x ↦ Tendsto (fun k ↦ s (φ₁ (φ₂ k)) x) atTop
         (𝓝 (SobolevH1.toLp F x)))).2 ?_
@@ -1046,15 +1046,15 @@ theorem sobolevEmbeddingL_stereoToD1p0_ae {d : ℕ} (hd : 2 < d)
   have hall_emb : ∀ᵐ y : EuclideanSpace ℝ (Fin d), ∀ k,
       D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd)
         (stereoToD1p0 d hd v (SobolevH1.ofSmooth (s (φ₁ (φ₂ k))))) y =
-      bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv v y) :=
+      bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv d v y) :=
     ae_all_iff.2 fun k ↦ sobolevEmbeddingL_stereoToD1p0_ofSmooth_ae hd v (s (φ₁ (φ₂ k)))
   filter_upwards [hae₁, hae₂_euclid, hall_emb] with y h1 h2 hk
-  have hl1 : Tendsto (fun k ↦ bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv v y)) atTop
+  have hl1 : Tendsto (fun k ↦ bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv d v y)) atTop
       (𝓝 (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_finrank_eq hd)
         (stereoToD1p0 d hd v F) y)) :=
     (h1.comp hφ₂.tendsto_atTop).congr hk
-  have hl2 : Tendsto (fun k ↦ bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv v y)) atTop
-      (𝓝 (bubble 1 0 y * SobolevH1.toLp F (equatorialStereoInv v y))) :=
+  have hl2 : Tendsto (fun k ↦ bubble 1 0 y * s (φ₁ (φ₂ k)) (equatorialStereoInv d v y)) atTop
+      (𝓝 (bubble 1 0 y * SobolevH1.toLp F (equatorialStereoInv d v y))) :=
     h2.const_mul _
   exact tendsto_nhds_unique hl1 hl2
 
@@ -1078,32 +1078,32 @@ theorem integral_abs_rpow_sobolevEmbeddingL_stereoToD1p0 {d : ℕ} (hd : 2 < d)
         (by rw [finrank_euclideanSpace_fin]; omega) one_pos (0 : EuclideanSpace ℝ (Fin d)) y
   rw [hy, abs_mul, abs_of_pos hUpos, Real.mul_rpow hUpos.le (abs_nonneg _), hpow]
 
-/-- `AEStronglyMeasurable` transfer along `g ↦ U_{1,0} · (g ∘ equatorialStereoInv v)`. -/
+/-- `AEStronglyMeasurable` transfer along `g ↦ U_{1,0} · (g ∘ equatorialStereoInv d v)`. -/
 theorem aestronglyMeasurable_bubble_mul_comp_stereo {d : ℕ} (hd : 0 < d)
     (v : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     {g : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 → ℝ}
     (hg : AEStronglyMeasurable g
       (riemannianVolume (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1))) :
     AEStronglyMeasurable
-      (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g (equatorialStereoInv v y)) volume := by
+      (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g (equatorialStereoInv d v y)) volume := by
   obtain ⟨g', hg'm, hgg'⟩ := hg
   have hcomp : StronglyMeasurable
-      (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g' (equatorialStereoInv v y)) :=
+      (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g' (equatorialStereoInv d v y)) :=
     (contDiff_bubble (m := 0) 1 0).continuous.stronglyMeasurable.mul
-      (hg'm.comp_measurable (contMDiff_equatorialStereoInv (m := 0) v).continuous.measurable)
+      (hg'm.comp_measurable (continuous_equatorialStereoInv d v).measurable)
   refine hcomp.aestronglyMeasurable.congr ?_
   have hae := (ae_comp_equatorialStereoInv_iff hd v).2 hgg'.symm
   filter_upwards [hae] with y hy
   rw [hy]
 
-/-- Stereographic pullback `g ↦ U_{1,0} · (g ∘ equatorialStereoInv v)` preserves `eLpNorm` at the
+/-- Stereographic pullback `g ↦ U_{1,0} · (g ∘ equatorialStereoInv d v)` preserves `eLpNorm` at the
 critical exponent `criticalExponent d`. -/
 theorem eLpNorm_bubble_mul_comp_stereo {d : ℕ} (hd : 2 < d)
     (v : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     {g : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 → ℝ}
     (hg : AEStronglyMeasurable g
       (riemannianVolume (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1))) :
-    eLpNorm (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g (equatorialStereoInv v y))
+    eLpNorm (fun y : EuclideanSpace ℝ (Fin d) ↦ bubble 1 0 y * g (equatorialStereoInv d v y))
         (ENNReal.ofReal (criticalExponent d)) volume =
       eLpNorm g (ENNReal.ofReal (criticalExponent d))
         (riemannianVolume (𝓡 d) (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)) := by
@@ -1256,8 +1256,8 @@ theorem sobolevEmbeddingL_posPartD1p0_ae {d : ℕ} (hd : 2 < d)
   set F := (stereoToD1p0 d hd v).symm f
   have hF : stereoToD1p0 d hd v F = f := (stereoToD1p0 d hd v).apply_symm_apply f
   have hpos : ∀ᵐ y : EuclideanSpace ℝ (Fin d),
-      SobolevH1.toLp (SobolevH1.posPartH1 F) (equatorialStereoInv v y) =
-        max (SobolevH1.toLp F (equatorialStereoInv v y)) 0 :=
+      SobolevH1.toLp (SobolevH1.posPartH1 F) (equatorialStereoInv d v y) =
+        max (SobolevH1.toLp F (equatorialStereoInv d v y)) 0 :=
     (ae_comp_equatorialStereoInv_iff (by omega) v).2 (SobolevH1.toLp_posPartH1_ae F)
   have hf_ae := sobolevEmbeddingL_stereoToD1p0_ae hd v F
   rw [hF] at hf_ae
@@ -1278,8 +1278,8 @@ theorem sobolevEmbeddingL_negPartD1p0_ae {d : ℕ} (hd : 2 < d)
   set F := (stereoToD1p0 d hd v).symm f
   have hF : stereoToD1p0 d hd v F = f := (stereoToD1p0 d hd v).apply_symm_apply f
   have hneg : ∀ᵐ y : EuclideanSpace ℝ (Fin d),
-      SobolevH1.toLp (SobolevH1.negPartH1 F) (equatorialStereoInv v y) =
-        max (-SobolevH1.toLp F (equatorialStereoInv v y)) 0 :=
+      SobolevH1.toLp (SobolevH1.negPartH1 F) (equatorialStereoInv d v y) =
+        max (-SobolevH1.toLp F (equatorialStereoInv d v y)) 0 :=
     (ae_comp_equatorialStereoInv_iff (by omega) v).2 (SobolevH1.toLp_negPartH1_ae F)
   have hf_ae := sobolevEmbeddingL_stereoToD1p0_ae hd v F
   rw [hF] at hf_ae

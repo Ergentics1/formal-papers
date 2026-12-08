@@ -31,7 +31,7 @@ orderings of finite field extensions.
 ## Main declarations
 
 - `Algebra.weightedTraceBilin`, `Algebra.weightedTraceQuadForm`, `Algebra.traceQuadForm`,
-  `Polynomial.hermiteQuadForm`, `Polynomial.hermiteMatrix`
+  `Polynomial.hermiteQuadForm`, `PaperLib.Polynomial.hermiteMatrix`
 - `RealSpectrum.extendingOrderings`, `RealSpectrum.algHomEquivExtendingOrderings`,
   `RealSpectrum.exists_extending_linearOrder_iff_nonempty_algHom`,
   `Algebra.weightedTraceQuadFormProdIsometryEquiv`, `Algebra.trace_adjoinRoot_pow_mk`,
@@ -209,29 +209,38 @@ theorem hermiteQuadForm_def (p q : R[X]) :
 @[simp] theorem hermiteQuadForm_one (p : R[X]) :
     hermiteQuadForm p 1 = Algebra.traceQuadForm R (AdjoinRoot p) := by simp [hermiteQuadForm_def]
 
+end CommRing
+end Polynomial
+
+namespace PaperLib.Polynomial
+section CommRing
+variable {R : Type*} [CommRing R]
+
 /-- The `deg(p) × deg(p)` **Hermite matrix** `H(p, q)` on `AdjoinRoot p`. -/
 noncomputable def hermiteMatrix (p q : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
   Matrix.of fun i j ↦ Algebra.trace R (AdjoinRoot p) (AdjoinRoot.mk p (q * X ^ (i.val + j.val)))
 
-/-- Definitional unfolding of `Polynomial.hermiteMatrix` via `Matrix.of`. -/
+/-- Definitional unfolding of `PaperLib.Polynomial.hermiteMatrix` via `Matrix.of`. -/
 theorem hermiteMatrix_def (p q : R[X]) : hermiteMatrix p q = Matrix.of fun i j ↦
     Algebra.trace R (AdjoinRoot p) (AdjoinRoot.mk p (q * X ^ (i.val + j.val))) := rfl
 
-/-- Entry formula for `Polynomial.hermiteMatrix`. -/
+/-- Entry formula for `PaperLib.Polynomial.hermiteMatrix`. -/
 @[simp, grind =] theorem hermiteMatrix_apply (p q : R[X]) (i j : Fin p.natDegree) :
     hermiteMatrix p q i j =
       Algebra.trace R (AdjoinRoot p) (AdjoinRoot.mk p (q * X ^ (i.val + j.val))) := rfl
+end CommRing
+end PaperLib.Polynomial
 
+namespace Polynomial
 /-- Gram matrix of `weightedTraceBilin` in the power basis of `AdjoinRoot p` (`p ≠ 0`). -/
 theorem toMatrix_weightedTraceBilin_powerBasisAux {K : Type*} [Field K] {p : K[X]} (hp : p ≠ 0)
     (q : K[X]) : (Algebra.weightedTraceBilin K (AdjoinRoot p) (AdjoinRoot.mk p q)).toMatrix
-      (AdjoinRoot.powerBasisAux hp) = hermiteMatrix p q := by
+      (AdjoinRoot.powerBasisAux hp) = PaperLib.Polynomial.hermiteMatrix p q := by
   ext i j
   have hb (k : Fin p.natDegree) : AdjoinRoot.powerBasisAux hp k = AdjoinRoot.root p ^ k.val :=
     (AdjoinRoot.powerBasis hp).basis_eq_pow k
   rw [LinearMap.BilinForm.toMatrix_apply, Algebra.weightedTraceBilin_apply, hb, hb,
-    ← pow_add, ← AdjoinRoot.mk_X, ← map_pow, ← map_mul, hermiteMatrix_apply]
-end CommRing
+    ← pow_add, ← AdjoinRoot.mk_X, ← map_pow, ← map_mul, PaperLib.Polynomial.hermiteMatrix_apply]
 end Polynomial
 namespace RealSpectrum
 open PaperLib.RealSpectrum
@@ -603,10 +612,11 @@ private lemma signature_hermiteQuadForm_eq_tarskiQuery_of_isRealClosed
 end Helpers
 
 section SylvesterHermite
-/-- For `p ≠ 0`, `(hermiteQuadForm p q).signature = (hermiteMatrix p q).signature`. -/
+/-- For `p ≠ 0`,
+`(hermiteQuadForm p q).signature = (PaperLib.Polynomial.hermiteMatrix p q).signature`. -/
 theorem signature_hermiteQuadForm_eq_signature_hermiteMatrix {F : Type*} [Field F] [LinearOrder F]
     {p : F[X]} (hp : p ≠ 0) (q : F[X]) :
-    (hermiteQuadForm p q).signature = (hermiteMatrix p q).signature := by
+    (hermiteQuadForm p q).signature = (PaperLib.Polynomial.hermiteMatrix p q).signature := by
   rw [hermiteQuadForm_def, Algebra.weightedTraceQuadForm_def,
     QuadraticForm.signature_toQuadraticMap_eq_matrix_signature (AdjoinRoot.powerBasisAux hp),
     toMatrix_weightedTraceBilin_powerBasisAux hp q]
@@ -623,9 +633,11 @@ theorem signature_hermiteQuadForm_eq_tarskiQuery {p : K[X]} (hp : p ≠ 0) (q : 
     QuadraticForm.signature_eq_of_equiv (equivalent_baseChange_hermiteQuadForm hp q),
     signature_hermiteQuadForm_eq_tarskiQuery_of_isRealClosed (Polynomial.map_ne_zero hp)]
 
-/-- Matrix form of Sylvester–Hermite: `(hermiteMatrix p q).signature` equals Tarski query. -/
+/-- Matrix form of Sylvester–Hermite: `(PaperLib.Polynomial.hermiteMatrix p q).signature` equals
+the Tarski query. -/
 theorem signature_hermiteMatrix_eq_tarskiQuery {p : K[X]} (hp : p ≠ 0) (q : K[X]) :
-    (hermiteMatrix p q).signature = (p.map (algebraMap K R)).tarskiQuery (q.map (algebraMap K R)) :=
+    (PaperLib.Polynomial.hermiteMatrix p q).signature =
+      (p.map (algebraMap K R)).tarskiQuery (q.map (algebraMap K R)) :=
   (signature_hermiteQuadForm_eq_signature_hermiteMatrix hp q).symm.trans
     (signature_hermiteQuadForm_eq_tarskiQuery (R := R) hp q)
 

@@ -341,14 +341,14 @@ theorem causalCondStateMutualInfoBits_le_stateEntropy [Fintype S] [Fintype U] [F
   linarith
 
 /-- Bridge between `causalMessageMutualInfoBits` and
-`InformationTheory.channelMutualInfo pU.toMeasure` of
+`PaperLib.InformationTheory.channelMutualInfo pU.toMeasure` of
 `discreteChannelToKernel (causalStateEffChannel pS pX pY)` in bits. -/
 theorem causalMessageMutualInfoBits_eq_channelMutualInfo [Fintype U] [Fintype Y]
     [MeasurableSpace U] [DiscreteMeasurableSpace U]
     [MeasurableSpace Y] [MeasurableSingletonClass Y]
     (pS : PMF S) (pU : PMF U) (pX : U → S → PMF X) (pY : X → S → PMF Y) :
     causalMessageMutualInfoBits pS pU pX pY =
-      (InformationTheory.channelMutualInfo pU.toMeasure
+      (PaperLib.InformationTheory.channelMutualInfo pU.toMeasure
         (discreteChannelToKernel (causalStateEffChannel pS pX pY))).toReal / Real.log 2 := by
   have hcompProd :
       pU.toMeasure ⊗ₘ discreteChannelToKernel (causalStateEffChannel pS pX pY) =
@@ -364,7 +364,7 @@ theorem causalMessageMutualInfoBits_eq_channelMutualInfo [Fintype U] [Fintype Y]
     congr 1
     rw [← PMF.toMeasure_map (Prod.mk u) _ measurable_prodMk_left,
       Measure.map_apply measurable_prodMk_left hs]
-  rw [InformationTheory.channelMutualInfo_def, hcompProd,
+  rw [PaperLib.InformationTheory.channelMutualInfo_def, hcompProd,
     causalMessageMutualInfoBits_def, condMutualInfoRVBits_of_subsingleton_cond,
     entropyRVBits_def, entropyRVBits_def, entropyRVBits_def]
   have hfst : ((causalStateJointPMF pS pU pX pY).map fun z ↦ (z.2.1, z.2.2.2)).map Prod.fst =

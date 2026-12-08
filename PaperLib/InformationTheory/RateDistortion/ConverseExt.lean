@@ -657,7 +657,7 @@ theorem remoteInfoRateDistortion_le_mul_log_two_of_lt {α β γ : Type*} [Measur
   let S : ℕ := max 1 S₀; have hS1 : 1 ≤ S := le_max_left 1 S₀
   obtain ⟨hM1, hrate⟩ := hM S hS1
   have hdist_le : remoteAvgBlockDistortion P d (C S) ≤ D' := by
-    have h := hS₀ S (le_max_right 1 S₀); linarith
+    have h := (hS₀ S (le_max_right 1 S₀)).2; linarith
   obtain ⟨κ, hκ, hint, heq, hmi⟩ :=
     exists_kernel_of_rateDistortionCode hS1 hM1 P hd_meas hd_nonneg hd_int (C S)
   have hfeas : remoteInfoRateDistortion P d D' ≤ mutualInfo (P.snd ⊗ₘ κ) := by
@@ -717,7 +717,7 @@ theorem remoteInfoRateDistortion_le_mul_log_two_of_exists_lt {α β γ : Type*} 
   obtain ⟨S₀, hS₀⟩ := Filter.eventually_atTop.mp (hdist ε hε_pos)
   let S : ℕ := max 1 S₀; have hS1 : 1 ≤ S := le_max_left 1 S₀
   obtain ⟨hM1, hrate⟩ := hM S hS1
-  have hdist_S : remoteAvgBlockDistortion P d (C S) ≤ D + ε := hS₀ S (le_max_right 1 S₀)
+  have hdist_S : remoteAvgBlockDistortion P d (C S) ≤ D + ε := (hS₀ S (le_max_right 1 S₀)).2
   obtain ⟨κ₁, hκ₁, hint₁, heq₁, hmi₁⟩ :=
     exists_kernel_of_rateDistortionCode hS1 hM1 P hd_meas hd_nonneg hd_int (C S)
   let w : Fin 2 → ℝ≥0 := ![a, θ]
@@ -1008,7 +1008,7 @@ theorem remoteInfoRateDistortion_le_mul_log_two_of_isAchievableRemoteRD {α β �
     have hlog_le : Real.log (M S) / (S : ℝ) ≤ R * Real.log 2 := by
       rw [Real.logb, div_div, mul_comm (Real.log 2) (S : ℝ), ← div_div] at hrate
       exact (div_le_iff₀ hlog2).mp hrate
-    exact ⟨κ, hκ, hint, heq ▸ hS₀ S (le_max_right 1 S₀),
+    exact ⟨κ, hκ, hint, heq ▸ (hS₀ S (le_max_right 1 S₀)).2,
       hmi.trans (ENNReal.ofReal_le_ofReal hlog_le)⟩
   choose κ hκ hint_κ hdist_κ hmi_κ using hex_seq
   let E := EuclideanSpace ℝ β

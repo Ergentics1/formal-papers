@@ -312,9 +312,10 @@ theorem toSimpleGraphInclusive_piStrongProd_le {ι : Type*} {X : ι → Type*}
       .inr ⟨hi, .inr ((hgf i).resolve_left (Ne.symm hi))⟩]
 
 /-- The inclusive underlying simple graph of `D.strongPow p` is a spanning subgraph of
-`D.toSimpleGraphInclusive.strongPow p`. -/
+`PaperLib.SimpleGraph.strongPow D.toSimpleGraphInclusive p`. -/
 theorem toSimpleGraphInclusive_strongPow_le (D : Digraph V) (p : ℕ) :
-    (D.strongPow p).toSimpleGraphInclusive ≤ D.toSimpleGraphInclusive.strongPow p :=
+    (D.strongPow p).toSimpleGraphInclusive ≤
+      PaperLib.SimpleGraph.strongPow D.toSimpleGraphInclusive p :=
   toSimpleGraphInclusive_piStrongProd_le (fun _ : Fin p ↦ D)
 
 /-- Bidirected-digraph functoriality for binary strong products:
@@ -328,9 +329,9 @@ theorem toSimpleGraphInclusive_strongPow_le (D : Digraph V) (p : ℕ) :
       (PaperLib.SimpleGraph.piStrongProd G).toDigraph := rfl
 
 /-- Bidirected-digraph functoriality for strong powers:
-`G.toDigraph.strongPow p = (G.strongPow p).toDigraph`. -/
+`G.toDigraph.strongPow p = (PaperLib.SimpleGraph.strongPow G p).toDigraph`. -/
 @[simp] theorem toDigraph_strongPow (G : SimpleGraph V) (p : ℕ) :
-    G.toDigraph.strongPow p = (G.strongPow p).toDigraph := rfl
+    G.toDigraph.strongPow p = (PaperLib.SimpleGraph.strongPow G p).toDigraph := rfl
 
 /-- For symmetric digraphs `D₁` and `D₂`, `(D₁.strongProd D₂).toSimpleGraphInclusive` equals
 `D₁.toSimpleGraphInclusive ⊠ D₂.toSimpleGraphInclusive`. -/
@@ -354,9 +355,10 @@ theorem toSimpleGraphInclusive_piStrongProd_eq_of_isSymmetric {ι : Type*} {X : 
   rcases hcoord i with hi | ⟨_, hi | hi⟩; exacts [.inl hi, .inr hi, .inr (h i hi)]
 
 /-- For a symmetric digraph `D`, `(D.strongPow p).toSimpleGraphInclusive` equals
-`D.toSimpleGraphInclusive.strongPow p`. -/
+`PaperLib.SimpleGraph.strongPow D.toSimpleGraphInclusive p`. -/
 theorem IsSymmetric.toSimpleGraphInclusive_strongPow {D : Digraph V} (h : D.IsSymmetric) (p : ℕ) :
-    (D.strongPow p).toSimpleGraphInclusive = D.toSimpleGraphInclusive.strongPow p :=
+    (D.strongPow p).toSimpleGraphInclusive =
+      PaperLib.SimpleGraph.strongPow D.toSimpleGraphInclusive p :=
   toSimpleGraphInclusive_piStrongProd_eq_of_isSymmetric fun _ : Fin p ↦ h
 
 end SimpleGraphBridges

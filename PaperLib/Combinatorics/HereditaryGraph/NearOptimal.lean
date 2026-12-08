@@ -53,6 +53,8 @@ graphs on canonical Mathlib `SimpleGraph` carriers.
 
 namespace SimpleGraph
 
+open PaperLib.SimpleGraph (lovaszTheta)
+
 /-! ### 1. Class-Level $\chi$-Boundedness and Near-Optimal Colourability -/
 
 section NearOptimal
@@ -445,21 +447,21 @@ end NearOptimal
 
 section LovaszThetaReduction
 
-/-- Upper bound on the clique number from an upper bound on `Gᶜ.lovaszTheta`. -/
+/-- Upper bound on the clique number from an upper bound on `lovaszTheta Gᶜ`. -/
 theorem cliqueNum_le_of_lovaszTheta_compl_le {V : Type*} [Fintype V] [Nonempty V]
-    {G : SimpleGraph V} {k : ℕ} (h : Gᶜ.lovaszTheta ≤ (k : ℝ)) :
+    {G : SimpleGraph V} {k : ℕ} (h : lovaszTheta Gᶜ ≤ (k : ℝ)) :
     G.cliqueNum ≤ k := by
   classical
   exact_mod_cast (G.cliqueNum_le_lovaszTheta_compl.trans h)
 
 /-- **Lovász $\vartheta$-function ceiling reduction for near-optimal colourable graphs.** Let `G`
 be a nonempty finite simple graph satisfying `G.chromaticNumber ≤ max c G.cliqueNum` with `1 ≤ c`.
-If `((c - 1 : ℕ) : ℝ) < Gᶜ.lovaszTheta`, then `G.chromaticNumber = (⌈Gᶜ.lovaszTheta⌉₊ : ℕ∞)`. -/
+If `((c - 1 : ℕ) : ℝ) < lovaszTheta Gᶜ`, then `G.chromaticNumber = (⌈lovaszTheta Gᶜ⌉₊ : ℕ∞)`. -/
 theorem chromaticNumber_eq_natCeil_lovaszTheta_compl_of_max_bound {V : Type*}
     [Fintype V] [Nonempty V] {G : SimpleGraph V} {c : ℕ} (hc : 1 ≤ c)
     (hbound : G.chromaticNumber ≤ max (c : ℕ∞) (G.cliqueNum : ℕ∞))
-    (htheta : ((c - 1 : ℕ) : ℝ) < Gᶜ.lovaszTheta) :
-    G.chromaticNumber = (⌈Gᶜ.lovaszTheta⌉₊ : ℕ∞) := by
+    (htheta : ((c - 1 : ℕ) : ℝ) < lovaszTheta Gᶜ) :
+    G.chromaticNumber = (⌈lovaszTheta Gᶜ⌉₊ : ℕ∞) := by
   classical
   have hne_top : G.chromaticNumber ≠ ⊤ := chromaticNumber_ne_top_iff_exists.mpr
     ⟨Fintype.card V, G.colorable_of_fintype⟩
@@ -467,23 +469,23 @@ theorem chromaticNumber_eq_natCeil_lovaszTheta_compl_of_max_bound {V : Type*}
     have hb : (G.chromaticNumber.toNat : ℕ∞) ≤ ((max c G.cliqueNum : ℕ) : ℕ∞) := by
       rwa [ENat.natCast_toNat hne_top, natCast_max_enat]
     exact Nat.cast_le.mp hb
-  have hceil_le_chi : ⌈Gᶜ.lovaszTheta⌉₊ ≤ G.chromaticNumber.toNat :=
+  have hceil_le_chi : ⌈lovaszTheta Gᶜ⌉₊ ≤ G.chromaticNumber.toNat :=
     Nat.ceil_le.mpr G.lovaszTheta_compl_le_chromaticNumber
-  have hc_le_ceil : c ≤ ⌈Gᶜ.lovaszTheta⌉₊ := by
-    have hlt : c - 1 < ⌈Gᶜ.lovaszTheta⌉₊ := Nat.lt_ceil.mpr htheta
+  have hc_le_ceil : c ≤ ⌈lovaszTheta Gᶜ⌉₊ := by
+    have hlt : c - 1 < ⌈lovaszTheta Gᶜ⌉₊ := Nat.lt_ceil.mpr htheta
     omega
-  have homega_le_ceil : G.cliqueNum ≤ ⌈Gᶜ.lovaszTheta⌉₊ := by
-    have hle_real : (G.cliqueNum : ℝ) ≤ (⌈Gᶜ.lovaszTheta⌉₊ : ℝ) :=
+  have homega_le_ceil : G.cliqueNum ≤ ⌈lovaszTheta Gᶜ⌉₊ := by
+    have hle_real : (G.cliqueNum : ℝ) ≤ (⌈lovaszTheta Gᶜ⌉₊ : ℝ) :=
       G.cliqueNum_le_lovaszTheta_compl.trans (Nat.le_ceil _)
     exact_mod_cast hle_real
-  have heq_nat : G.chromaticNumber.toNat = ⌈Gᶜ.lovaszTheta⌉₊ :=
+  have heq_nat : G.chromaticNumber.toNat = ⌈lovaszTheta Gᶜ⌉₊ :=
     le_antisymm (hchi_le_max.trans (max_le hc_le_ceil homega_le_ceil)) hceil_le_chi
   rw [← ENat.natCast_toNat hne_top, heq_nat]
 
-/-- On any nonempty finite perfect graph `G`, `Gᶜ.lovaszTheta` equals `(G.cliqueNum : ℝ)`. -/
+/-- On any nonempty finite perfect graph `G`, `lovaszTheta Gᶜ` equals `(G.cliqueNum : ℝ)`. -/
 theorem IsPerfect.lovaszTheta_compl_eq_cliqueNum {V : Type*} [Fintype V]
     [Nonempty V] {G : SimpleGraph V} (hG : G.IsPerfect) :
-    Gᶜ.lovaszTheta = (G.cliqueNum : ℝ) := by
+    lovaszTheta Gᶜ = (G.cliqueNum : ℝ) := by
   classical
   refine le_antisymm ?_ G.cliqueNum_le_lovaszTheta_compl
   have huniv : (G.induce (Set.univ : Set V)).chromaticNumber =
@@ -492,11 +494,11 @@ theorem IsPerfect.lovaszTheta_compl_eq_cliqueNum {V : Type*} [Fintype V]
   have htoNat : G.chromaticNumber.toNat = G.cliqueNum := by rw [huniv]; rfl
   simpa [htoNat] using G.lovaszTheta_compl_le_chromaticNumber
 
-/-- On any nonempty finite perfect graph `G`, `Gᶜ.lovaszTheta` equals
+/-- On any nonempty finite perfect graph `G`, `lovaszTheta Gᶜ` equals
 `(G.chromaticNumber.toNat : ℝ)`. -/
 theorem IsPerfect.lovaszTheta_compl_eq_chromaticNumber {V : Type*} [Fintype V]
     [Nonempty V] {G : SimpleGraph V} (hG : G.IsPerfect) :
-    Gᶜ.lovaszTheta = (G.chromaticNumber.toNat : ℝ) := by
+    lovaszTheta Gᶜ = (G.chromaticNumber.toNat : ℝ) := by
   have huniv : (G.induce (Set.univ : Set V)).chromaticNumber =
       ((G.induce (Set.univ : Set V)).cliqueNum : ℕ∞) := hG Set.finite_univ
   rw [chromaticNumber_congr G.induceUnivIso, cliqueNum_congr G.induceUnivIso] at huniv

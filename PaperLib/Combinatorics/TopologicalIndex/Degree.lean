@@ -18,7 +18,7 @@ simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableRel G.Adj]`):
 
 1. **Regularity**: `SimpleGraph.IsRegular`, equivalence with `G.minDegree = G.maxDegree`, and
    `IsRegular.isRegularOfDegree_minDegree`.
-2. **General edge-weighted sums and products**: `SimpleGraph.edgeWeightSum`,
+2. **General edge-weighted sums and products**: `SimpleGraph.symEdgeWeightSum`,
    `SimpleGraph.edgeDegreeSum`, `SimpleGraph.edgeWeightProd`, `SimpleGraph.edgeDegreeProd`, with
    complete algebraic/order APIs, dart-fiber vertex-sum and vertex-product identities (with no sign
    restriction), guarded logarithmic and exponential bridges, bridge to
@@ -45,7 +45,7 @@ simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableRel G.Adj]`):
 
 - `SimpleGraph.IsRegular`, `SimpleGraph.isRegular_iff`,
   `SimpleGraph.isRegular_iff_minDegree_eq_maxDegree`, `SimpleGraph.Iso.isRegular_iff`.
-- `SimpleGraph.edgeWeightSum`, `SimpleGraph.edgeDegreeSum`, `SimpleGraph.edgeWeightProd`,
+- `SimpleGraph.symEdgeWeightSum`, `SimpleGraph.edgeDegreeSum`, `SimpleGraph.edgeWeightProd`,
   `SimpleGraph.edgeDegreeProd`, `SimpleGraph.edgeWeightSum_add_eq_sum_degree_mul`,
   `SimpleGraph.edgeWeightProd_mul_eq_prod_pow`, `SimpleGraph.log_edgeWeightProd`,
   `SimpleGraph.log_edgeDegreeProd`, `SimpleGraph.degreeTopologicalIndex_eq_edgeDegreeSum`,
@@ -183,19 +183,19 @@ private lemma card_edgeFinset_le_sq : (#G.edgeFinset : ℝ) ≤ (Fintype.card V 
   exact_mod_cast (G.card_edgeFinset_le_card_choose_two.trans h2).trans_eq (sq _).symm
 
 /-- The **edge-weighted sum** $\sum_{uv \in E(G)} w(u, v)$ for symmetric `w : V → V → ℝ`. -/
-def edgeWeightSum (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) : ℝ :=
+def symEdgeWeightSum (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) : ℝ :=
   ∑ e ∈ G.edgeFinset, Sym2.lift ⟨w, hw⟩ e
 
 theorem edgeWeightSum_def (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
-    G.edgeWeightSum w hw = ∑ e ∈ G.edgeFinset, Sym2.lift ⟨w, hw⟩ e := rfl
+    G.symEdgeWeightSum w hw = ∑ e ∈ G.edgeFinset, Sym2.lift ⟨w, hw⟩ e := rfl
 
 /-- The **degree-based additive topological index** $\sum_{uv \in E(G)} w(d_u, d_v)$. -/
 def edgeDegreeSum (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) : ℝ :=
-  G.edgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _)
+  G.symEdgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _)
 
 theorem edgeDegreeSum_def (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) :
     G.edgeDegreeSum w hw =
-      G.edgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _) := rfl
+      G.symEdgeWeightSum (fun u v ↦ w (G.degree u) (G.degree v)) (fun _ _ ↦ hw _ _) := rfl
 
 /-- The **edge-weighted product** $\prod_{uv \in E(G)} w(u, v)$ for symmetric `w`. -/
 def edgeWeightProd (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) : ℝ :=
@@ -219,7 +219,7 @@ private lemma edge_lift_prop {w : V → V → ℝ} {hw : ∀ u v, w u v = w v u}
 
 theorem edgeWeightSum_congr {w₁ w₂ : V → V → ℝ} (hw₁ : ∀ u v, w₁ u v = w₁ v u)
     (hw₂ : ∀ u v, w₂ u v = w₂ v u) (h : ∀ u v, G.Adj u v → w₁ u v = w₂ u v) :
-    G.edgeWeightSum w₁ hw₁ = G.edgeWeightSum w₂ hw₂ :=
+    G.symEdgeWeightSum w₁ hw₁ = G.symEdgeWeightSum w₂ hw₂ :=
   Finset.sum_congr rfl fun e he ↦ by
     induction e using Sym2.ind with | _ u v => exact h u v (G.mem_edgeFinset.mp he)
 
@@ -240,7 +240,7 @@ theorem edgeDegreeProd_congr {w₁ w₂ : ℕ → ℕ → ℝ}
     G.edgeDegreeProd w₁ hw₁ = G.edgeDegreeProd w₂ hw₂ := G.edgeWeightProd_congr _ _ h
 
 @[simp] theorem edgeWeightSum_const (c : ℝ) :
-    G.edgeWeightSum (fun _ _ ↦ c) (fun _ _ ↦ rfl) = (#G.edgeFinset : ℝ) * c := by
+    G.symEdgeWeightSum (fun _ _ ↦ c) (fun _ _ ↦ rfl) = (#G.edgeFinset : ℝ) * c := by
   rw [edgeWeightSum_def, Finset.sum_congr rfl (g := fun _ ↦ c) fun e _ ↦ by
     induction e using Sym2.ind with | _ u v => rfl]
   simp [nsmul_eq_mul]
@@ -261,8 +261,8 @@ theorem edgeDegreeProd_congr {w₁ w₂ : ℕ → ℕ → ℝ}
 
 theorem edgeWeightSum_add {w₁ w₂ : V → V → ℝ} (hw₁ : ∀ u v, w₁ u v = w₁ v u)
     (hw₂ : ∀ u v, w₂ u v = w₂ v u) :
-    G.edgeWeightSum (fun u v ↦ w₁ u v + w₂ u v) (fun u v ↦ by rw [hw₁, hw₂]) =
-      G.edgeWeightSum w₁ hw₁ + G.edgeWeightSum w₂ hw₂ := by
+    G.symEdgeWeightSum (fun u v ↦ w₁ u v + w₂ u v) (fun u v ↦ by rw [hw₁, hw₂]) =
+      G.symEdgeWeightSum w₁ hw₁ + G.symEdgeWeightSum w₂ hw₂ := by
   rw [edgeWeightSum_def, edgeWeightSum_def, edgeWeightSum_def, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun e _ ↦ by induction e using Sym2.ind with | _ u v => rfl
 
@@ -272,8 +272,8 @@ theorem edgeDegreeSum_add {w₁ w₂ : ℕ → ℕ → ℝ} (hw₁ : ∀ x y, w�
       G.edgeDegreeSum w₁ hw₁ + G.edgeDegreeSum w₂ hw₂ := G.edgeWeightSum_add _ _
 
 theorem edgeWeightSum_mul_left (c : ℝ) {w : V → V → ℝ} (hw : ∀ u v, w u v = w v u) :
-    G.edgeWeightSum (fun u v ↦ c * w u v) (fun u v ↦ by rw [hw]) =
-      c * G.edgeWeightSum w hw := by
+    G.symEdgeWeightSum (fun u v ↦ c * w u v) (fun u v ↦ by rw [hw]) =
+      c * G.symEdgeWeightSum w hw := by
   rw [edgeWeightSum_def, edgeWeightSum_def, Finset.mul_sum]
   exact Finset.sum_congr rfl fun e _ ↦ by induction e using Sym2.ind with | _ u v => rfl
 
@@ -282,8 +282,8 @@ theorem edgeDegreeSum_mul_left (c : ℝ) {w : ℕ → ℕ → ℝ} (hw : ∀ x y
   G.edgeWeightSum_mul_left c _
 
 theorem edgeWeightSum_smul (c : ℝ) {w : V → V → ℝ} (hw : ∀ u v, w u v = w v u) :
-    G.edgeWeightSum (fun u v ↦ c • w u v) (fun u v ↦ by rw [hw]) =
-      c • G.edgeWeightSum w hw := G.edgeWeightSum_mul_left c hw
+    G.symEdgeWeightSum (fun u v ↦ c • w u v) (fun u v ↦ by rw [hw]) =
+      c • G.symEdgeWeightSum w hw := G.edgeWeightSum_mul_left c hw
 
 theorem edgeDegreeSum_smul (c : ℝ) {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w y x) :
     G.edgeDegreeSum (fun x y ↦ c • w x y) (fun x y ↦ by rw [hw]) =
@@ -355,10 +355,10 @@ theorem edgeDegreeProd_sqrt {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w y
     G.edgeDegreeProd (fun x y ↦ Real.sqrt (w x y)) (fun x y ↦ by rw [hw]) =
       Real.sqrt (G.edgeDegreeProd w hw) := G.edgeWeightProd_sqrt _ hnn
 
-/-- Exponential bridge: `edgeWeightProd (exp ∘ w) = exp (edgeWeightSum w)`. -/
+/-- Exponential bridge: `edgeWeightProd (exp ∘ w) = exp (symEdgeWeightSum w)`. -/
 theorem edgeWeightProd_exp (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
     G.edgeWeightProd (fun u v ↦ Real.exp (w u v)) (fun u v ↦ by rw [hw]) =
-      Real.exp (G.edgeWeightSum w hw) := by
+      Real.exp (G.symEdgeWeightSum w hw) := by
   rw [edgeWeightProd_def, edgeWeightSum_def, Real.exp_sum]
   exact Finset.prod_congr rfl fun e _ ↦ by induction e using Sym2.ind with | _ u v => rfl
 
@@ -367,7 +367,7 @@ theorem edgeDegreeProd_exp (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y 
       Real.exp (G.edgeDegreeSum w hw) := G.edgeWeightProd_exp _ _
 
 theorem edgeWeightSum_nonneg {w : V → V → ℝ} (hw : ∀ u v, w u v = w v u)
-    (h : ∀ u v, G.Adj u v → 0 ≤ w u v) : 0 ≤ G.edgeWeightSum w hw :=
+    (h : ∀ u v, G.Adj u v → 0 ≤ w u v) : 0 ≤ G.symEdgeWeightSum w hw :=
   Finset.sum_nonneg (G.edge_lift_prop h)
 
 theorem edgeDegreeSum_nonneg {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w y x)
@@ -376,7 +376,7 @@ theorem edgeDegreeSum_nonneg {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w 
 
 theorem edgeWeightSum_pos {w : V → V → ℝ} (hw : ∀ u v, w u v = w v u)
     (hne : G.edgeFinset.Nonempty) (h : ∀ u v, G.Adj u v → 0 < w u v) :
-    0 < G.edgeWeightSum w hw := Finset.sum_pos (G.edge_lift_prop h) hne
+    0 < G.symEdgeWeightSum w hw := Finset.sum_pos (G.edge_lift_prop h) hne
 
 theorem edgeDegreeSum_pos {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w y x)
     (hne : G.edgeFinset.Nonempty) (h : ∀ u v, G.Adj u v → 0 < w (G.degree u) (G.degree v)) :
@@ -409,7 +409,7 @@ theorem one_le_edgeDegreeProd {w : ℕ → ℕ → ℝ} (hw : ∀ x y, w x y = w
 theorem edgeWeightSum_le_edgeWeightSum {w₁ w₂ : V → V → ℝ}
     (hw₁ : ∀ u v, w₁ u v = w₁ v u) (hw₂ : ∀ u v, w₂ u v = w₂ v u)
     (hle : ∀ u v, G.Adj u v → w₁ u v ≤ w₂ u v) :
-    G.edgeWeightSum w₁ hw₁ ≤ G.edgeWeightSum w₂ hw₂ :=
+    G.symEdgeWeightSum w₁ hw₁ ≤ G.symEdgeWeightSum w₂ hw₂ :=
   Finset.sum_le_sum fun e he ↦ by
     induction e using Sym2.ind with | _ u v => exact hle u v (G.mem_edgeFinset.mp he)
 
@@ -461,7 +461,7 @@ private lemma edgeFinset_eq_empty_of_subsingleton [Subsingleton V] : G.edgeFinse
   ext e; induction e using Sym2.ind with | _ u v => simp [Subsingleton.elim u v]
 
 theorem edgeWeightSum_eq_zero_of_subsingleton [Subsingleton V] (w : V → V → ℝ)
-    (hw : ∀ u v, w u v = w v u) : G.edgeWeightSum w hw = 0 := by
+    (hw : ∀ u v, w u v = w v u) : G.symEdgeWeightSum w hw = 0 := by
   simp [edgeWeightSum_def, G.edgeFinset_eq_empty_of_subsingleton]
 
 theorem edgeDegreeSum_eq_zero_of_subsingleton [Subsingleton V] (w : ℕ → ℕ → ℝ)
@@ -509,11 +509,11 @@ private lemma dart_fst_fiber_card [DecidableEq V] (u : V) :
 /-- **Dart-sum identity**: for any vertex function `f : V → ℝ`,
 `∑_{uv ∈ E(G)} (f u + f v) = ∑_{u ∈ V} d_u * f u`. -/
 theorem edgeWeightSum_add_eq_sum_degree_mul (f : V → ℝ) :
-    G.edgeWeightSum (fun u v ↦ f u + f v) (fun _ _ ↦ add_comm _ _) =
+    G.symEdgeWeightSum (fun u v ↦ f u + f v) (fun _ _ ↦ add_comm _ _) =
       ∑ u : V, (G.degree u : ℝ) * f u := by
   classical
   have h1 : ∑ d : G.Dart, f d.fst =
-      G.edgeWeightSum (fun u v ↦ f u + f v) (fun _ _ ↦ add_comm _ _) := by
+      G.symEdgeWeightSum (fun u v ↦ f u + f v) (fun _ _ ↦ add_comm _ _) := by
     rw [edgeWeightSum_def, ← Finset.sum_fiberwise_of_maps_to (g := Dart.edge)
       (t := G.edgeFinset) (fun d _ ↦ G.mem_edgeFinset.mpr d.edge_mem)]
     refine Finset.sum_congr rfl fun e he ↦ ?_
@@ -568,7 +568,7 @@ theorem edgeDegreeProd_mul_eq_prod_pow (f : ℕ → ℝ) :
 theorem log_edgeWeightProd {w : V → V → ℝ} (hw : ∀ u v, w u v = w v u)
     (hpos : ∀ u v, G.Adj u v → 0 < w u v) :
     Real.log (G.edgeWeightProd w hw) =
-      G.edgeWeightSum (fun u v ↦ Real.log (w u v)) (fun u v ↦ by rw [hw]) := by
+      G.symEdgeWeightSum (fun u v ↦ Real.log (w u v)) (fun u v ↦ by rw [hw]) := by
   rw [edgeWeightProd_def, edgeWeightSum_def, Real.log_prod fun e he ↦ by
     induction e using Sym2.ind with | _ u v => exact (hpos u v (G.mem_edgeFinset.mp he)).ne']
   exact Finset.sum_congr rfl fun e _ ↦ by induction e using Sym2.ind with | _ u v => rfl
@@ -621,7 +621,7 @@ section EdgeWeightSpecial
 variable {V W : Type*} [Fintype V]
 
 @[simp, grind =] theorem edgeWeightSum_bot (w : V → V → ℝ) (hw : ∀ u v, w u v = w v u) :
-    (⊥ : SimpleGraph V).edgeWeightSum w hw = 0 :=
+    (⊥ : SimpleGraph V).symEdgeWeightSum w hw = 0 :=
   Finset.sum_eq_zero fun e he ↦ by simp [edgeFinset] at he
 
 @[simp, grind =] theorem edgeDegreeSum_bot (w : ℕ → ℕ → ℝ) (hw : ∀ x y, w x y = w y x) :

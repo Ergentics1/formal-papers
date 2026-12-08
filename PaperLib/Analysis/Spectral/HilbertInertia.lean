@@ -51,10 +51,10 @@ real Hilbert spaces:
 * Cain's Sylvester Law of Inertia (`posInertia_adjoint_comp_le`, `posInertia_adjoint_comp_eq`,
   `negInertia_adjoint_comp_eq`): congruence `M† ∘L A ∘L M` decreases inertia for arbitrary
   bounded `M` and preserves both `posInertia` and `negInertia` for continuous linear equivalences.
-* Positive square root and Rayleigh quotient spectral radius (`ContinuousLinearMap.posSqrt`,
+* Positive square root and Rayleigh quotient spectral radius (`ContinuousLinearMap.compactPosSqrt`,
   `gelfandRadius_eq_sSup_abs_rayleigh`, `gelfandRadius_eq_sSup_rayleigh_of_nonneg`,
-  `gelfandRadius_posSqrt_comp`): construction of the compact positive self-adjoint square root
-  `Q` of a positive compact self-adjoint operator `A` (`Q * Q = A`), and identification of
+  `gelfandRadius_compactPosSqrt_comp`): construction of the compact positive self-adjoint square
+  root `Q` of a positive compact self-adjoint operator `A` (`Q * Q = A`), and identification of
   `gelfandRadius` with the supremum of Rayleigh quotients over the unit sphere.
 * Concrete `[Nontrivial]` positive and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
 -/
@@ -866,7 +866,7 @@ private noncomputable def posSqrtDiag (A : H →L[ℝ] H) (hA : IsCompactOperato
 
 /-- The compact positive self-adjoint square root `Q` of a positive compact self-adjoint
 operator `A : H →L[ℝ] H`. -/
-def posSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A) (hSA : IsSelfAdjoint A)
+def compactPosSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A) (hSA : IsSelfAdjoint A)
     (_hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) : H →L[ℝ] H :=
   ((posSqrtSpec A hA hSA).2.1.1.repr.symm.toLinearIsometry.toContinuousLinearMap).comp
     ((lp.diagonalCLM (p := 2) (posSqrtDiag A hA hSA)).comp
@@ -879,10 +879,10 @@ private lemma posSqrtDiag_apply (A : H →L[ℝ] H) (hA : IsCompactOperator A)
 private lemma posSqrt_apply_basis (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ)
     (x : (posSqrtSpec A hA hSA).1) :
-    posSqrt A hA hSA hpos ((posSqrtSpec A hA hSA).2.1.1 x) =
+    compactPosSqrt A hA hSA hpos ((posSqrtSpec A hA hSA).2.1.1 x) =
       Real.sqrt ((posSqrtSpec A hA hSA).2.1.2 x) • (posSqrtSpec A hA hSA).2.1.1 x := by
   classical
-  rw [posSqrt, comp_apply, comp_apply]
+  rw [compactPosSqrt, comp_apply, comp_apply]
   change (posSqrtSpec A hA hSA).2.1.1.repr.symm
       (lp.diagonalCLM (p := 2) (posSqrtDiag A hA hSA)
         ((posSqrtSpec A hA hSA).2.1.1.repr ((posSqrtSpec A hA hSA).2.1.1 x))) = _
@@ -904,34 +904,36 @@ private lemma posSqrt_eigenval_nonneg (A : H →L[ℝ] H) (hA : IsCompactOperato
   have h0 := hpos (x : H)
   rwa [hAx, inner_smul_right, real_inner_self_eq_norm_sq, hnorm1, one_pow, mul_one] at h0
 
-theorem posSqrt_isSelfAdjoint (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem compactPosSqrt_isSelfAdjoint (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) :
-    IsSelfAdjoint (posSqrt A hA hSA hpos) := by
+    IsSelfAdjoint (compactPosSqrt A hA hSA hpos) := by
   rw [isSelfAdjoint_iff_isSymmetric]
   let b := (posSqrtSpec A hA hSA).2.1.1
   let d := posSqrtDiag A hA hSA
   have hQ_apply : ∀ y z : H,
-      ⟪posSqrt A hA hSA hpos y, z⟫_ℝ = ∑' i, d i * b.repr y i * b.repr z i := by
+      ⟪compactPosSqrt A hA hSA hpos y, z⟫_ℝ = ∑' i, d i * b.repr y i * b.repr z i := by
     intro y z
-    have hsum := (posSqrt A hA hSA hpos).hasSum_smul_repr_of_apply_eq_smul b (fun i ↦ d i)
-      (fun i ↦ posSqrt_apply_basis A hA hSA hpos i) y
+    have hsum :=
+      (compactPosSqrt A hA hSA hpos).hasSum_smul_repr_of_apply_eq_smul b (fun i ↦ d i)
+        (fun i ↦ posSqrt_apply_basis A hA hSA hpos i) y
     have hinner : HasSum (fun i ↦ d i * b.repr y i * b.repr z i)
-        ⟪z, posSqrt A hA hSA hpos y⟫_ℝ :=
+        ⟪z, compactPosSqrt A hA hSA hpos y⟫_ℝ :=
       ((innerSL ℝ z).hasSum hsum).congr_fun fun i ↦ by
         simp only [innerSL_apply_apply, inner_smul_right, b.repr_apply_apply z i,
           real_inner_comm z (b i)]
         ring
     rw [real_inner_comm]; exact hinner.tsum_eq.symm
   intro y z
-  change ⟪posSqrt A hA hSA hpos y, z⟫_ℝ = ⟪y, posSqrt A hA hSA hpos z⟫_ℝ
-  have hcomm : ⟪y, posSqrt A hA hSA hpos z⟫_ℝ = ⟪posSqrt A hA hSA hpos z, y⟫_ℝ :=
+  change ⟪compactPosSqrt A hA hSA hpos y, z⟫_ℝ = ⟪y, compactPosSqrt A hA hSA hpos z⟫_ℝ
+  have hcomm : ⟪y, compactPosSqrt A hA hSA hpos z⟫_ℝ =
+      ⟪compactPosSqrt A hA hSA hpos z, y⟫_ℝ :=
     real_inner_comm _ _
   rw [hcomm, hQ_apply y z, hQ_apply z y]
   exact tsum_congr fun i ↦ by ring
 
-theorem posSqrt_isCompactOperator (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem compactPosSqrt_isCompactOperator (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) :
-    IsCompactOperator (posSqrt A hA hSA hpos) := by
+    IsCompactOperator (compactPosSqrt A hA hSA hpos) := by
   let b := (posSqrtSpec A hA hSA).2.1.1
   let ν := (posSqrtSpec A hA hSA).2.1.2
   have hb : ∀ x, A (b x) = ν x • b x := fun x ↦ by
@@ -945,16 +947,16 @@ theorem posSqrt_isCompactOperator (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     hsqrt.comp htend
   have hdiag : IsCompactOperator (lp.diagonalCLM (p := 2) (posSqrtDiag A hA hSA)) :=
     lp.isCompactOperator_diagonalCLM (posSqrtDiag A hA hSA) htend_norm
-  rw [posSqrt]
+  rw [compactPosSqrt]
   exact (hdiag.comp_clm
       ((posSqrtSpec A hA hSA).2.1.1.repr.toLinearIsometry.toContinuousLinearMap)).clm_comp
     ((posSqrtSpec A hA hSA).2.1.1.repr.symm.toLinearIsometry.toContinuousLinearMap)
 
-theorem posSqrt_comp_posSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem compactPosSqrt_comp_compactPosSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) :
-    posSqrt A hA hSA hpos ∘L posSqrt A hA hSA hpos = A := by
+    compactPosSqrt A hA hSA hpos ∘L compactPosSqrt A hA hSA hpos = A := by
   let b := (posSqrtSpec A hA hSA).2.1.1
-  let Q := posSqrt A hA hSA hpos
+  let Q := compactPosSqrt A hA hSA hpos
   ext x
   have h1 := ((Q ∘L Q).hasSum (b.hasSum_repr x)).tsum_eq
   have h2 := (A.hasSum (b.hasSum_repr x)).tsum_eq
@@ -967,26 +969,26 @@ theorem posSqrt_comp_posSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A)
   exact ((posSqrtSpec A hA hSA).2.2.2 i).apply_eq_smul.symm
 
 @[simp]
-theorem posSqrt_mul_posSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem compactPosSqrt_mul_compactPosSqrt (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) :
-    posSqrt A hA hSA hpos * posSqrt A hA hSA hpos = A :=
-  posSqrt_comp_posSqrt A hA hSA hpos
+    compactPosSqrt A hA hSA hpos * compactPosSqrt A hA hSA hpos = A :=
+  compactPosSqrt_comp_compactPosSqrt A hA hSA hpos
 
-theorem inner_posSqrt_self (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem inner_compactPosSqrt_self (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) (y : H) :
-    ‖posSqrt A hA hSA hpos y‖ ^ 2 = ⟪y, A y⟫_ℝ := by
-  let Q := posSqrt A hA hSA hpos
-  rw [← real_inner_self_eq_norm_sq,
-    (isSelfAdjoint_iff_isSymmetric.mp (posSqrt_isSelfAdjoint A hA hSA hpos)).apply_clm y (Q y)]
+    ‖compactPosSqrt A hA hSA hpos y‖ ^ 2 = ⟪y, A y⟫_ℝ := by
+  let Q := compactPosSqrt A hA hSA hpos
+  have hQsymm := isSelfAdjoint_iff_isSymmetric.mp (compactPosSqrt_isSelfAdjoint A hA hSA hpos)
+  rw [← real_inner_self_eq_norm_sq, hQsymm.apply_clm y (Q y)]
   change ⟪y, (Q ∘L Q) y⟫_ℝ = ⟪y, A y⟫_ℝ
-  rw [posSqrt_comp_posSqrt]
+  rw [compactPosSqrt_comp_compactPosSqrt]
 
-theorem posSqrt_nonneg (A : H →L[ℝ] H) (hA : IsCompactOperator A)
+theorem compactPosSqrt_nonneg (A : H →L[ℝ] H) (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) (x : H) :
-    0 ≤ ⟪x, posSqrt A hA hSA hpos x⟫_ℝ := by
+    0 ≤ ⟪x, compactPosSqrt A hA hSA hpos x⟫_ℝ := by
   let b := (posSqrtSpec A hA hSA).2.1.1
   let ν := (posSqrtSpec A hA hSA).2.1.2
-  have hsum := hasSum_inner_of_hilbertBasis (posSqrt A hA hSA hpos) b
+  have hsum := hasSum_inner_of_hilbertBasis (compactPosSqrt A hA hSA hpos) b
     (fun i ↦ Real.sqrt (ν i)) (posSqrt_apply_basis A hA hSA hpos) x
   exact hasSum_le (fun i ↦ mul_nonneg (Real.sqrt_nonneg _) (sq_nonneg _)) hasSum_zero hsum
 
@@ -1076,17 +1078,17 @@ theorem gelfandRadius_eq_sSup_rayleigh_of_nonneg {T : H →L[ℝ] H} (hT : IsSel
   congr 1; ext r; simp only [Set.mem_ofPred_eq]
   exact exists_congr fun x ↦ and_congr_right fun _ ↦ by rw [abs_of_nonneg (hpos x)]
 
-/-- **Rayleigh formula for `Q * M * Q`.** If `Q = posSqrt A hA hSA hpos` and `M` is bounded,
+/-- **Rayleigh formula for `Q * M * Q`.** If `Q = compactPosSqrt A hA hSA hpos` and `M` is bounded,
 self-adjoint, and positive, then
 `gelfandRadius (Q * M * Q) = sSup { ⟪Q x, M (Q x)⟫_ℝ | ‖x‖ = 1 }`. -/
-theorem gelfandRadius_posSqrt_comp {A : H →L[ℝ] H} (hA : IsCompactOperator A)
+theorem gelfandRadius_compactPosSqrt_comp {A : H →L[ℝ] H} (hA : IsCompactOperator A)
     (hSA : IsSelfAdjoint A) (hpos : ∀ x : H, 0 ≤ ⟪x, A x⟫_ℝ) {M : H →L[ℝ] H}
     (hMSA : IsSelfAdjoint M) (hMpos : ∀ x : H, 0 ≤ ⟪x, M x⟫_ℝ) :
-    gelfandRadius (posSqrt A hA hSA hpos * M * posSqrt A hA hSA hpos) =
+    gelfandRadius (compactPosSqrt A hA hSA hpos * M * compactPosSqrt A hA hSA hpos) =
       sSup {r : ℝ | ∃ x : H, ‖x‖ = 1 ∧
-        r = ⟪posSqrt A hA hSA hpos x, M (posSqrt A hA hSA hpos x)⟫_ℝ} := by
-  let Q := posSqrt A hA hSA hpos
-  have hQSA := posSqrt_isSelfAdjoint A hA hSA hpos
+        r = ⟪compactPosSqrt A hA hSA hpos x, M (compactPosSqrt A hA hSA hpos x)⟫_ℝ} := by
+  let Q := compactPosSqrt A hA hSA hpos
+  have hQSA := compactPosSqrt_isSelfAdjoint A hA hSA hpos
   have hQMQ_SA : IsSelfAdjoint (Q * M * Q) := by
     rw [IsSelfAdjoint, star_mul, star_mul, hQSA.star_eq, hMSA.star_eq, mul_assoc]
   have hQMQ_pos : ∀ x : H, 0 ≤ ⟪x, (Q * M * Q) x⟫_ℝ := fun x ↦ by
@@ -1178,10 +1180,11 @@ theorem witness_diagOpFin2_posSqrt_rayleigh :
       simp only [A, PiLp.inner_apply, Fin.sum_univ_two, diagOpFin2_apply, Fin.isValue,
         ↓reduceIte, one_ne_zero, RCLike.inner_apply, conj_trivial]
       nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-    let Q := posSqrt A (isCompactOperator_diagOpFin2 4 9) (isSelfAdjoint_diagOpFin2 4 9) hpos
+    let Q := compactPosSqrt A (isCompactOperator_diagOpFin2 4 9)
+      (isSelfAdjoint_diagOpFin2 4 9) hpos
     Q * Q = A ∧ gelfandRadius A = 9 := by
   intro A hpos Q
-  refine ⟨posSqrt_mul_posSqrt A _ _ hpos, ?_⟩
+  refine ⟨compactPosSqrt_mul_compactPosSqrt A _ _ hpos, ?_⟩
   rw [gelfandRadius_eq_sSup_rayleigh_of_nonneg (isSelfAdjoint_diagOpFin2 4 9) hpos]
   have hbd : ∀ r ∈ {r : ℝ | ∃ x : EuclideanSpace ℝ (Fin 2), ‖x‖ = 1 ∧ r = ⟪x, A x⟫_ℝ},
       r ≤ 9 := by

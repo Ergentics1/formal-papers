@@ -51,7 +51,7 @@ reflected path graph independence polynomials.
   `SimpleGraph.natIndependencePolynomial_pathGraph_one` (with
   `SimpleGraph.independencePolynomial_pathGraph_one`,
   `SimpleGraph.independencePolynomial_pathGraph_succ_succ`, and
-  `SimpleGraph.indepSetCount_pathGraph` imported from
+  `PaperLib.SimpleGraph.indepSetCount_pathGraph` imported from
   `PaperLib.Combinatorics.Domination.Independence`, and `PaperLib.SimpleGraph.indepNum_pathGraph`
   imported from `PaperLib.Combinatorics.SimpleGraph.PathCover.Neighborhood`),
   `SimpleGraph.natIndependencePolynomial_pathGraph_succ_succ`,
@@ -129,21 +129,22 @@ private lemma intOfNatHom_injective : Function.Injective Int.ofNatHom :=
   fun _ _ h ↦ Int.ofNat.inj h
 
 /-- Size-stratified expansion $I_{\mathbb{N}}(G; x) = \sum_{i = 0}^{|V|} i_i(G)\,x^i$ of
-`SimpleGraph.natIndependencePolynomial` in terms of `SimpleGraph.indepSetCount`. -/
+`SimpleGraph.natIndependencePolynomial` in terms of `SimpleGraph.nIndepSetCount`. -/
 theorem natIndependencePolynomial_eq_sum_indepSetCount [Fintype V] (G : SimpleGraph V) :
     G.natIndependencePolynomial =
       ∑ i ∈ Finset.range (Fintype.card V + 1),
-        Polynomial.C (G.indepSetCount i) * Polynomial.X ^ i := by
+        Polynomial.C (G.nIndepSetCount i) * Polynomial.X ^ i := by
   apply Polynomial.map_injective Int.ofNatHom intOfNatHom_injective
   rw [map_intCast_natIndependencePolynomial, independencePolynomial_eq_sum_indepSetCount,
     Polynomial.map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Int.ofNatHom]
 
-/-- The degree-`k` coefficient of `SimpleGraph.natIndependencePolynomial` is `G.indepSetCount k`. -/
+/-- The degree-`k` coefficient of `SimpleGraph.natIndependencePolynomial` is
+`G.nIndepSetCount k`. -/
 @[simp, grind =]
 theorem coeff_natIndependencePolynomial [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    G.natIndependencePolynomial.coeff k = G.indepSetCount k := by
+    G.natIndependencePolynomial.coeff k = G.nIndepSetCount k := by
   apply intOfNatHom_injective
   have h := congrArg (fun p : ℤ[X] ↦ p.coeff k) G.map_intCast_natIndependencePolynomial
   simpa [Int.ofNatHom] using h

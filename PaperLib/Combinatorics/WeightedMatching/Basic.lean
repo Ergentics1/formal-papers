@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.MatchingEnumeration.Basic
-public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weighted
 
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -15,9 +15,9 @@ import Mathlib.Algebra.BigOperators.Fin
 This module develops edge-weighted perfect matchings and generating functions on finite vertex
 types over a commutative semiring `R`:
 
-* `TauCeti.PerfectMatching.edgeFinset`: the finite set of unordered pairs `s(v, μ.val v)` of a
-  perfect matching `μ`, with `mem_edgeFinset_iff`, `mk_mem_edgeFinset_iff`, `card_edgeFinset`,
-  `not_isDiag_of_mem_edgeFinset`, `edgeFinset_injective`, and `TauCeti.PerfectMatching.sum`.
+* Edge finset lemmas and disjoint sums for `TauCeti.PerfectMatching.edgeFinset`:
+  `mem_edgeFinset_iff`, `mk_mem_edgeFinset_iff`, `self_mem_edgeFinset`,
+  `pairwiseDisjoint_edgeFinset`, `edgeFinset_injective`, and `TauCeti.PerfectMatching.sum`.
 * `WeightedGraph.EdgeWeight`: symmetric, zero-diagonal `R`-valued edge weights on `V`, with
   `evalSym2`, `comap`, `sum`, `scale`, `scaleIncident`, `deleteEdge`, `restrictInl`,
   `restrictInr`, `restrictInlSubtype`, `restrictInrSubtype`, and `splitVertex`.
@@ -51,13 +51,6 @@ section EdgeFinset
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The finite set of unordered pairs `{v, μ v}` formed by a perfect matching `μ`. -/
-def edgeFinset (μ : PerfectMatching V) : Finset (Sym2 V) :=
-  Finset.univ.image fun v ↦ s(v, μ.val v)
-
-theorem edgeFinset_def (μ : PerfectMatching V) :
-    μ.edgeFinset = Finset.univ.image fun v ↦ s(v, μ.val v) := rfl
-
 @[simp, grind =]
 theorem mem_edgeFinset_iff (μ : PerfectMatching V) (e : Sym2 V) :
     e ∈ μ.edgeFinset ↔ ∃ v, s(v, μ.val v) = e := by
@@ -65,26 +58,13 @@ theorem mem_edgeFinset_iff (μ : PerfectMatching V) (e : Sym2 V) :
 
 /-- Unordered pair membership in `μ.edgeFinset` in terms of `μ.val`. -/
 theorem mk_mem_edgeFinset_iff (μ : PerfectMatching V) (u v : V) :
-    s(u, v) ∈ μ.edgeFinset ↔ μ.val u = v := by
-  rw [mem_edgeFinset_iff]
-  constructor
-  · rintro ⟨x, hx⟩
-    rcases Sym2.eq_iff.mp hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    · exact μ.apply_apply _
-  · rintro rfl
-    exact ⟨u, rfl⟩
+    s(u, v) ∈ μ.edgeFinset ↔ μ.val u = v :=
+  mk_mem_edgeFinset μ u v
 
 /-- Every vertex's matched pair lies in `μ.edgeFinset`. -/
 theorem self_mem_edgeFinset (μ : PerfectMatching V) (v : V) :
     s(v, μ.val v) ∈ μ.edgeFinset :=
   (mk_mem_edgeFinset_iff μ v (μ.val v)).mpr rfl
-
-/-- No edge in `μ.edgeFinset` lies on the diagonal. -/
-theorem not_isDiag_of_mem_edgeFinset (μ : PerfectMatching V) {e : Sym2 V}
-    (he : e ∈ μ.edgeFinset) : ¬ e.IsDiag := by
-  obtain ⟨v, rfl⟩ := (mem_edgeFinset_iff μ e).mp he
-  exact mt Sym2.mk_isDiag_iff.mp (μ.apply_ne v).symm
 
 /-- Distinct edges in `μ.edgeFinset` have disjoint endpoint finsets. -/
 theorem pairwiseDisjoint_edgeFinset (μ : PerfectMatching V) :
@@ -100,26 +80,9 @@ theorem pairwiseDisjoint_edgeFinset (μ : PerfectMatching V) :
   · rw [← h, μ.apply_apply, Sym2.eq_swap]
   · rw [μ.val.injective h]
 
-/-- Twice the number of edges in `μ.edgeFinset` equals `Fintype.card V`. -/
-theorem card_edgeFinset (μ : PerfectMatching V) :
-    2 * #μ.edgeFinset = Fintype.card V := by
-  have huniv : μ.edgeFinset.biUnion Sym2.toFinset = Finset.univ := by
-    ext x
-    simp only [Finset.mem_biUnion, mem_edgeFinset_iff, Sym2.mem_toFinset, Finset.mem_univ,
-      iff_true]
-    exact ⟨s(x, μ.val x), ⟨x, rfl⟩, Sym2.mem_mk_left x (μ.val x)⟩
-  have htwo : ∑ e ∈ μ.edgeFinset, #e.toFinset = ∑ _e ∈ μ.edgeFinset, 2 :=
-    Finset.sum_congr rfl fun e he ↦
-      Sym2.card_toFinset_of_not_isDiag e (μ.not_isDiag_of_mem_edgeFinset he)
-  rw [← Finset.card_univ, ← huniv, Finset.card_biUnion μ.pairwiseDisjoint_edgeFinset, htwo,
-    Finset.sum_const, smul_eq_mul, mul_comm]
-
 /-- A perfect matching is uniquely determined by its `edgeFinset`. -/
-theorem edgeFinset_injective : Function.Injective (edgeFinset (V := V)) := by
-  intro μ₁ μ₂ h
-  refine Subtype.ext (Equiv.ext fun v ↦ ?_)
-  have hv : s(v, μ₁.val v) ∈ μ₂.edgeFinset := h ▸ μ₁.self_mem_edgeFinset v
-  exact ((mk_mem_edgeFinset_iff μ₂ v (μ₁.val v)).mp hv).symm
+theorem edgeFinset_injective : Function.Injective (edgeFinset (α := V)) :=
+  fun _ _ h ↦ ext_edgeFinset h
 
 end EdgeFinset
 
@@ -595,7 +558,7 @@ theorem matchingGenFun_scale [Fintype V] [DecidableEq V]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   have hcard : #μ.edgeFinset = Fintype.card V / 2 :=
     Nat.eq_of_mul_eq_mul_left zero_lt_two
-      (μ.card_edgeFinset.trans (Nat.two_mul_div_two_of_even h).symm)
+      (μ.two_mul_card_edgeFinset.trans (Nat.two_mul_div_two_of_even h).symm)
   rw [matchingWeight_def, matchingWeight_def]
   simp_rw [scale_evalSym2, Finset.prod_mul_distrib, Finset.prod_const, hcard]
 
@@ -805,7 +768,7 @@ private noncomputable def perfectMatchingSubtypeEquiv [Fintype V] [DecidableEq V
     refine ⟨fun e he ↦ ?_, fun _ h₁ _ h₂ hne ↦ μ.1.pairwiseDisjoint_edgeFinset h₁ h₂ hne, ?_⟩
     · obtain ⟨v, rfl⟩ := (μ.1.mem_edgeFinset_iff e).mp he
       exact μ.2 v
-    · have htwo := μ.1.card_edgeFinset
+    · have htwo := μ.1.two_mul_card_edgeFinset
       omega⟩
   invFun := perfectMatchingOfEdgeMatching G heven
   left_inv μ := by
@@ -819,7 +782,7 @@ private noncomputable def perfectMatchingSubtypeEquiv [Fintype V] [DecidableEq V
         isEdgeMatching_iff_isKMatching.mp (isEdgeMatching_iff_card.mpr
           ⟨fun e he ↦ by obtain ⟨w, rfl⟩ := (μ.1.mem_edgeFinset_iff e).mp he; exact μ.2 w,
            fun _ h₁ _ h₂ hne ↦ μ.1.pairwiseDisjoint_edgeFinset h₁ h₂ hne,
-           by have := μ.1.card_edgeFinset; omega⟩)
+           by have := μ.1.two_mul_card_edgeFinset; omega⟩)
       have hex := existsUnique_mem_of_isKMatching hMk heven
       have heq : (hex u).choose = s(u, μ.1.val u) :=
         ((hex u).choose_spec.2 s(u, μ.1.val u)

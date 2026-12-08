@@ -1,11 +1,7 @@
 module
 
-public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Triangulated
+public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Equivalence
 public import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
-
-import TauCeti.Algebra.Homology.GorensteinProjective.Hypersurface
-import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.FullyFaithful
-import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 
 /-!
 # Eisenbud–Buchweitz Triangulated Equivalence for Matrix Factorizations
@@ -58,16 +54,6 @@ variable (S w) in
 theorem quotientGorensteinProjective_isFrobenius :
     (GorensteinProjectiveModuleCat.exactStructure.{u} (S ⧸ Ideal.span {w})).IsFrobenius :=
   GorensteinProjectiveModuleCat.exactStructure_isFrobenius.{u, u} (A := S ⧸ Ideal.span {w})
-
-private lemma stableCokernel_essSurj_of_cokernel_essSurj (hw : w ∈ nonZeroDivisors S)
-    (h : (quotientGorensteinProjectiveCokernel hw).EssSurj) :
-    (HomotopyCategory.quotientGorensteinProjectiveStableCokernel hw).EssSurj := by
-  have hcomp : ((nullHomotopic (S := S) (w := w)).quotientFunctor ⋙
-      HomotopyCategory.quotientGorensteinProjectiveStableCokernel hw).EssSurj := by
-    rw [HomotopyCategory.quotientFunctor_comp_quotientGorensteinProjectiveStableCokernel]
-    infer_instance
-  exact ⟨fun Y ↦ let ⟨X, ⟨e⟩⟩ := hcomp.mem_essImage Y
-    ⟨(nullHomotopic (S := S) (w := w)).quotientFunctor.obj X, ⟨e⟩⟩⟩
 
 private lemma asEquivalence_stableCokernel_isTriangulated (hw : w ∈ nonZeroDivisors S)
     (hEqv : (HomotopyCategory.quotientGorensteinProjectiveStableCokernel hw).IsEquivalence) :
@@ -146,15 +132,13 @@ theorem quotientGorensteinProjectiveCokernel_essSurj_of_globalDimension_le
   quotientGorensteinProjectiveCokernel_essSurj_of_projDimLE hw d
     ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
 
-namespace HomotopyCategory
+end EisenbudBuchweitzAmbientBound
 
-/-- Essential surjectivity of `quotientGorensteinProjectiveStableCokernel hw` when `S` is
-commutative Noetherian and every `S`-module has projective dimension at most `d`. -/
-theorem quotientGorensteinProjectiveStableCokernel_essSurj (hw : w ∈ nonZeroDivisors S) (d : ℕ)
-    (hd : ∀ N : ModuleCat.{u} S, HasProjectiveDimensionLE N d) :
-    (quotientGorensteinProjectiveStableCokernel hw).EssSurj :=
-  stableCokernel_essSurj_of_cokernel_essSurj hw
-    (quotientGorensteinProjectiveCokernel_essSurj_of_projDimLE hw d hd)
+section EisenbudBuchweitzStableAmbientBound
+
+variable {S : Type u} [CommRing S] {w : S}
+
+namespace HomotopyCategory
 
 /-- **Eisenbud–Buchweitz equivalence (`IsEquivalence`, projective dimension bound form)**:
 `quotientGorensteinProjectiveStableCokernel hw` is an equivalence when `S` is commutative
@@ -273,7 +257,7 @@ theorem eisenbudBuchweitzEquivalenceOfGlobalDimLE_isTriangulated
 
 end HomotopyCategory
 
-end EisenbudBuchweitzAmbientBound
+end EisenbudBuchweitzStableAmbientBound
 
 section EisenbudBuchweitzRegularLocal
 

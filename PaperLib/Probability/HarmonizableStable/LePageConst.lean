@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import PaperLib.Probability.StochasticProcess.KolmogorovContinuity.Brownian
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
@@ -25,8 +26,7 @@ Layer 3 foundations for harmonizable $\alpha$-stable LePage series representatio
   `ProbabilityTheory.tendsto_intervalIntegral_rpow_neg_mul_sin`, `ProbabilityTheory.lepageConst`,
   `ProbabilityTheory.lepageConst_pos`, `ProbabilityTheory.lepageConst_rpow_mul_denom`
 - `ProbabilityTheory.logParetoPDF`, `ProbabilityTheory.logParetoMeasure` and density/measure API
-- `ProbabilityTheory.complexGaussianMeasure`, `ProbabilityTheory.stdGaussianAbsMoment`,
-  `ProbabilityTheory.isotropicGaussianScale`,
+- `ProbabilityTheory.complexGaussianMeasure`, `ProbabilityTheory.isotropicGaussianScale`,
   `ProbabilityTheory.integral_abs_re_rpow_complexGaussian`
 - `ProbabilityTheory.exists_ae_abs_le_sqrt_log_of_gaussian`,
   `ProbabilityTheory.exists_ae_le_log_of_exp`,
@@ -453,55 +453,6 @@ theorem hasLaw_mul_re_complexGaussianMeasure (σ : ℝ≥0) (z : ℂ) :
     rw [← add_mul, neg_sq, Complex.sq_norm, Complex.normSq_apply]; ring
   rw [hfn, mul_zero, mul_zero, add_zero, hvar] at hsum; exact ⟨by fun_prop, hsum⟩
 
-/-- The $\alpha$-th absolute moment $\mathbb{E}[|X|^\alpha]$ of $X \sim \mathcal{N}(0, 1)$. -/
-def stdGaussianAbsMoment (α : ℝ) : ℝ := ∫ x : ℝ, |x| ^ α ∂(gaussianReal 0 1)
-
-theorem stdGaussianAbsMoment_def (α : ℝ) :
-    stdGaussianAbsMoment α = ∫ x : ℝ, |x| ^ α ∂(gaussianReal 0 1) := by rfl
-
-/-- For $\alpha > 0$ and $v \in \mathbb{R}_{\ge 0}$, $x \mapsto |x|^\alpha$ is
-$\mathcal{N}(0, v)$-integrable. -/
-theorem integrable_abs_rpow_gaussianReal {α : ℝ} (hα : 0 < α) (v : ℝ≥0) :
-    Integrable (fun x : ℝ ↦ |x| ^ α) (gaussianReal 0 v) := by
-  let n : ℕ := ⌈α⌉₊ + 1
-  have hpow : Integrable (fun x : ℝ ↦ |x| ^ n) (gaussianReal 0 v) := by
-    simpa [Real.norm_eq_abs] using
-      (memLp_id_gaussianReal (μ := 0) (v := v) n).integrable_norm_pow (by positivity : n ≠ 0)
-  refine ((integrable_const (1 : ℝ)).add hpow).mono'
-    (continuous_abs.rpow_const fun _ ↦ Or.inr hα.le).aestronglyMeasurable
-    (Eventually.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg x) α)]; dsimp only [Pi.add_apply]
-  by_cases hx : |x| ≤ 1
-  · linarith [Real.rpow_le_one (abs_nonneg x) hx hα.le, pow_nonneg (abs_nonneg x) n]
-  · have h2 := Real.rpow_le_rpow_of_exponent_le (not_le.mp hx).le
-      ((Nat.le_ceil α).trans (by simp [n] : (⌈α⌉₊ : ℝ) ≤ n))
-    rw [Real.rpow_natCast] at h2; linarith
-
-/-- For every $\alpha > 0$, `ProbabilityTheory.stdGaussianAbsMoment α` is strictly positive. -/
-theorem stdGaussianAbsMoment_pos {α : ℝ} (hα : 0 < α) : 0 < stdGaussianAbsMoment α := by
-  rw [stdGaussianAbsMoment_def, integral_gaussianReal_eq_integral_smul one_ne_zero]
-  simp only [smul_eq_mul]; set f : ℝ → ℝ := fun x ↦ gaussianPDFReal 0 1 x * |x| ^ α
-  have hint : Integrable f volume := by
-    have hi := integrable_abs_rpow_gaussianReal hα 1
-    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-      integrable_withDensity_iff_integrable_smul₀' (measurable_gaussianPDF 0 1).aemeasurable
-        (Eventually.of_forall fun _ ↦ gaussianPDF_lt_top)] at hi
-    simpa [f, smul_eq_mul] using hi
-  have hconst_le : ∫ _ in Icc (1 : ℝ) 2, gaussianPDFReal 0 1 2 ≤ ∫ x in Icc (1 : ℝ) 2, f x := by
-    refine setIntegral_mono_on (integrableOn_const (by simp)) hint.integrableOn
-      measurableSet_Icc fun x hx ↦ ?_
-    have hpow := Real.one_le_rpow (abs_of_pos (zero_lt_one.trans_le hx.1) ▸ hx.1) hα.le
-    have hpdf : gaussianPDFReal 0 1 2 ≤ gaussianPDFReal 0 1 x := by
-      simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith [hx.1, hx.2]))
-        (by positivity)
-    simpa [mul_one] using mul_le_mul hpdf hpow zero_le_one (gaussianPDFReal_nonneg 0 1 x)
-  exact ((mul_pos (by norm_num : (0 : ℝ) < 2 - 1) (gaussianPDFReal_pos 0 1 2 one_ne_zero)).trans_le
-    (by rw [setIntegral_const, smul_eq_mul, Measure.real, Real.volume_Icc,
-      ENNReal.toReal_ofReal (by norm_num)])).trans_le (hconst_le.trans
-    (setIntegral_le_integral hint (Eventually.of_forall fun x ↦
-      mul_nonneg (gaussianPDFReal_nonneg 0 1 x) (Real.rpow_nonneg (abs_nonneg x) α))))
-
 /-- Isotropic complex Gaussian standard deviation $\sigma_\alpha$ with
 $\mathbb{E}[|\mathrm{Re}(g)|^\alpha] = 1$. -/
 def isotropicGaussianScale (α : ℝ) : ℝ≥0 := Real.toNNReal ((stdGaussianAbsMoment α) ^ (-1 / α))
@@ -511,7 +462,7 @@ theorem isotropicGaussianScale_def (α : ℝ) :
 
 /-- For every $\alpha > 0$, `ProbabilityTheory.isotropicGaussianScale α` is strictly positive. -/
 theorem isotropicGaussianScale_pos {α : ℝ} (hα : 0 < α) : 0 < (isotropicGaussianScale α : ℝ) := by
-  have hpos := Real.rpow_pos_of_pos (stdGaussianAbsMoment_pos hα) (-1 / α)
+  have hpos := Real.rpow_pos_of_pos (stdGaussianAbsMoment_pos (by linarith)) (-1 / α)
   rw [isotropicGaussianScale_def, Real.coe_toNNReal _ hpos.le]; exact hpos
 
 /-- For every $\alpha > 0$ and $z \in \mathbb{C}$, the normalized isotropic complex Gaussian
@@ -534,7 +485,7 @@ theorem integral_abs_mul_re_rpow_complexGaussian {α : ℝ} (hα : 0 < α) (z : 
       Real.mul_rpow (mul_nonneg (norm_nonneg z) σ.coe_nonneg) (abs_nonneg x),
       Real.mul_rpow (norm_nonneg z) σ.coe_nonneg]]
   rw [integral_const_mul, ← stdGaussianAbsMoment_def]
-  have hmom := stdGaussianAbsMoment_pos hα
+  have hmom := stdGaussianAbsMoment_pos (by linarith : -1 < α)
   have hnorm : (σ : ℝ) ^ α * stdGaussianAbsMoment α = 1 := by
     rw [show (σ : ℝ) = (stdGaussianAbsMoment α) ^ (-1 / α) by
       dsimp only [σ]

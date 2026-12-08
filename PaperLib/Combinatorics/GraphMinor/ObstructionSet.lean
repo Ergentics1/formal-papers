@@ -31,10 +31,15 @@ This module develops the order-theoretic obstruction API for finite simple graph
    equivalences of
    `WellQuasiOrdered finMinorRel` with `WellQuasiOrderedLE FinGraphIso` and universe-polymorphic
    sequences, Nash-Williams minimal-head bad sequences, and unconditional base cases.
-5. **`@[megatheorem_corollary]` consequences of `wellQuasiOrdered_finMinorRel`**:
-   `wellQuasiOrderedLE_finGraphIso` (strictly a `theorem`, never a global `instance`), finiteness
-   of `Order.minimalObstructions` and `minorObstructionSet`, `Finset` characterizations (including
-   `HasTreewidthLe` and `HasPathwidthLe`), and descending chain stabilization (DCC).
+5. **Standard-Lean-axioms WQO equivalences for obstruction finiteness and descending chains**:
+   full equivalences of `WellQuasiOrdered finMinorRel` with finiteness of
+   `Order.minimalObstructions` and `minorObstructionSet`, finite `Finset` forbidden-minor bases
+   (including conditional characterizations for `HasTreewidthLe` and `HasPathwidthLe`), and
+   descending chain stabilization (DCC) for lower sets in `FinGraphIso`, `IsMinorClosed` classes,
+   and `IsMinorClosedPred` predicates. (Unconditional `@[megatheorem_corollary]` instantiations
+   via the Robertson–Seymour megatheorem live downstream in
+   `PaperLib.Combinatorics.GraphMinor.RobertsonSeymour` and
+   `PaperLib.Combinatorics.GraphMinor.TanglesGridMinor`.)
 
 ## Main declarations
 
@@ -60,15 +65,16 @@ This module develops the order-theoretic obstruction API for finite simple graph
   `SimpleGraph.exists_minimal_head_bad_seq_of_not_wellQuasiOrdered_finMinorRel`,
   `SimpleGraph.exists_lt_isMinor_of_forall_eq_bot`,
   `SimpleGraph.exists_lt_isMinor_of_forall_eq_top`, `SimpleGraph.exists_lt_isMinor_of_natCard_le`
-* `SimpleGraph.wellQuasiOrderedLE_finGraphIso`,
-  `SimpleGraph.finite_minimalObstructions_finGraphIso`, `SimpleGraph.finite_minorObstructionSet`,
-  `SimpleGraph.minorObstructionSet_finite_and_mem_iff`,
-  `SimpleGraph.exists_finset_minorObstructionSet`,
-  `SimpleGraph.exists_finset_minorObstructionSet_hasTreewidthLe`,
-  `SimpleGraph.exists_finset_minorObstructionSet_hasPathwidthLe`,
-  `SimpleGraph.exists_eq_of_antitone_isLowerSet_finGraphIso`,
-  `SimpleGraph.exists_eq_of_antitone_isMinorClosed`,
-  `SimpleGraph.exists_forall_ge_iff_of_antitone_isMinorClosedPred`
+* `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_finite_minimalObstructions`,
+  `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_finite_minorObstructionSet`,
+  `SimpleGraph.minorObstructionSet_finite_and_mem_iff_of_wqo`,
+  `SimpleGraph.exists_finset_minorObstructionSet_of_wqo`,
+  `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_exists_finset_minorObstructionSet`,
+  `SimpleGraph.exists_finset_minorObstructionSet_hasTreewidthLe_of_wqo`,
+  `SimpleGraph.exists_finset_minorObstructionSet_hasPathwidthLe_of_wqo`,
+  `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso`,
+  `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_antitone_isMinorClosed`,
+  `SimpleGraph.wellQuasiOrdered_finMinorRel_iff_forall_antitone_isMinorClosedPred`
 -/
 
 @[expose] public section
@@ -938,12 +944,268 @@ theorem exists_lt_isMinor_of_natCard_le (V : ℕ → Type u) [∀ n, Finite (V n
 
 end StandardAxiomsWQOEquivalences
 
-/-! ### Section 5: `@[megatheorem_corollary]` consequences of `wellQuasiOrdered_finMinorRel` -/
+/-! ### Section 5: Standard-Lean-axioms WQO equivalences for obstruction finiteness and descending
+chains -/
 
-section MegatheoremCorollaries
+section WQOObstructionAndDCCEquivalences
 
 universe u
 
-end MegatheoremCorollaries
+private def predOfFinGraphIsoSet (C : Set FinGraphIso) {X : Type u} (G : SimpleGraph X) : Prop :=
+  ∃ h : Finite X, @toFinGraphIso X h G ∈ C
+
+private lemma isMinorClosedPred_predOfFinGraphIsoSet {C : Set FinGraphIso} (hC : IsLowerSet C) :
+    IsMinorClosedPred (predOfFinGraphIsoSet.{u} C) := by
+  intro Y X hY hX H G ⟨hX', hG⟩ hHG
+  exact ⟨hY, hC (toFinGraphIso_le_iff.mpr hHG) hG⟩
+
+private lemma finGraphIsoClass_predOfFinGraphIsoSet (C : Set FinGraphIso) :
+    finGraphIsoClass (predOfFinGraphIsoSet.{u} C) = C := by
+  ext c
+  simp only [mem_finGraphIsoClass_iff, predOfFinGraphIsoSet]
+  refine ⟨fun ⟨_, hc⟩ ↦ ?_, fun hc ↦ ⟨inferInstance, ?_⟩⟩
+  · simpa only [toFinGraphIso_liftFinGraph_out.{u}] using hc
+  · simpa only [toFinGraphIso_liftFinGraph_out.{u}] using hc
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every subset
+`C : Set FinGraphIso` has finitely many minimal obstructions `Order.minimalObstructions C`. -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_finite_minimalObstructions :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ C : Set FinGraphIso, (Order.minimalObstructions C).Finite := by
+  rw [wellQuasiOrdered_finMinorRel_iff_wellQuasiOrderedLE_finGraphIso]
+  refine ⟨fun hwqo C ↦ @Order.finite_minimalObstructions _ _ hwqo C, fun hfin ↦ ?_⟩
+  rw [wellQuasiOrderedLE_iff]
+  refine ⟨inferInstance, fun A hA ↦ ?_⟩
+  let C : Set FinGraphIso := (upperClosure A : Set FinGraphIso)ᶜ
+  have hbasis : Order.IsForbiddenBasis C A :=
+    Order.isForbiddenBasis_iff_eq_compl_upperClosure.mpr rfl
+  rw [hbasis.eq_minimalObstructions_of_isAntichain hA]
+  exact hfin C
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every
+minor-closed graph predicate `P` in universe `u` has a finite canonical skeletal obstruction set
+`SimpleGraph.minorObstructionSet P`. -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_finite_minorObstructionSet :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ (P : ∀ {X : Type u}, SimpleGraph X → Prop),
+        IsMinorClosedPred P → (minorObstructionSet P).Finite := by
+  rw [wellQuasiOrdered_finMinorRel_iff_wellQuasiOrderedLE_finGraphIso]
+  refine ⟨fun hwqo P hP ↦ ?_, fun hfin ↦ ?_⟩
+  · rw [← image_out_minimalObstructions_eq_minorObstructionSet hP]
+    exact (@Order.finite_minimalObstructions _ _ hwqo (finGraphIsoClass P)).image _
+  · rw [wellQuasiOrderedLE_iff]
+    refine ⟨inferInstance, fun A hA ↦ ?_⟩
+    let C : Set FinGraphIso := (upperClosure A : Set FinGraphIso)ᶜ
+    have hbasis : Order.IsForbiddenBasis C A :=
+      Order.isForbiddenBasis_iff_eq_compl_upperClosure.mpr rfl
+    have hP : IsMinorClosedPred (predOfFinGraphIsoSet.{u} C) :=
+      isMinorClosedPred_predOfFinGraphIsoSet hbasis.isLowerSet
+    have himg : ((fun c : FinGraphIso ↦ c.out) '' A).Finite := by
+      rw [hbasis.eq_minimalObstructions_of_isAntichain hA,
+        ← finGraphIsoClass_predOfFinGraphIsoSet.{u} C,
+        image_out_minimalObstructions_eq_minorObstructionSet hP]
+      exact hfin (predOfFinGraphIsoSet.{u} C) hP
+    exact himg.of_finite_image fun x _ y _ hxy ↦ by
+      rw [← Quotient.out_eq x, ← Quotient.out_eq y]
+      exact congrArg FinGraphIso.mk hxy
+
+/-- Conditional finiteness and membership characterization for `SimpleGraph.minorObstructionSet P`
+assuming `WellQuasiOrdered finMinorRel`. -/
+theorem minorObstructionSet_finite_and_mem_iff_of_wqo
+    (hwqo : WellQuasiOrdered finMinorRel)
+    (P : ∀ {X : Type u}, SimpleGraph X → Prop) (hP : IsMinorClosedPred P) :
+    (minorObstructionSet P).Finite ∧
+      ∀ {V : Type u} [Finite V] {G : SimpleGraph V},
+        P G ↔ ∀ F ∈ minorObstructionSet P, ¬ IsMinor F.2 G :=
+  ⟨wellQuasiOrdered_finMinorRel_iff_forall_finite_minorObstructionSet.{u}.mp hwqo P hP,
+    fun {_} _ {_} ↦ mem_iff_forall_minorObstructionSet_not_isMinor hP⟩
+
+/-- Assuming `WellQuasiOrdered finMinorRel`, every minor-closed predicate `P` admits a `Finset`
+realization of `SimpleGraph.minorObstructionSet P`, forming an antichain characterizing `P` on
+finite simple graphs by excluded minors. -/
+theorem exists_finset_minorObstructionSet_of_wqo
+    (hwqo : WellQuasiOrdered finMinorRel)
+    (P : ∀ {X : Type u}, SimpleGraph X → Prop) (hP : IsMinorClosedPred P) :
+    ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
+      (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) = minorObstructionSet P ∧
+      IsAntichain finMinorRel (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) ∧
+      ∀ {V : Type u} [Finite V] (G : SimpleGraph V), P G ↔ ∀ H ∈ 𝒪, ¬ IsMinor H.2 G := by
+  classical
+  have hfin := wellQuasiOrdered_finMinorRel_iff_forall_finite_minorObstructionSet.{u}.mp hwqo P hP
+  refine ⟨hfin.toFinset, hfin.coe_toFinset, ?_, fun G ↦ ?_⟩
+  · rw [hfin.coe_toFinset]
+    exact pairwise_not_isMinor_minorObstructionSet P
+  · simpa only [Finset.mem_coe, hfin.mem_toFinset] using
+      (mem_iff_forall_minorObstructionSet_not_isMinor hP (G := G))
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every
+minor-closed predicate `P` in universe `u` admits a `Finset` antichain realization of
+`SimpleGraph.minorObstructionSet P` characterizing `P` by excluded minors. -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_exists_finset_minorObstructionSet :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ (P : ∀ {X : Type u}, SimpleGraph X → Prop), IsMinorClosedPred P →
+        ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
+          (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) = minorObstructionSet P ∧
+          IsAntichain finMinorRel (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) ∧
+          ∀ {V : Type u} [Finite V] (G : SimpleGraph V), P G ↔ ∀ H ∈ 𝒪, ¬ IsMinor H.2 G := by
+  refine ⟨fun hwqo P hP ↦ exists_finset_minorObstructionSet_of_wqo hwqo P hP, fun h ↦ ?_⟩
+  rw [wellQuasiOrdered_finMinorRel_iff_forall_finite_minorObstructionSet.{u}]
+  intro P hP
+  obtain ⟨𝒪, hEq, -, -⟩ := h P hP
+  rw [← hEq]
+  exact 𝒪.finite_toSet
+
+/-- Assuming `WellQuasiOrdered finMinorRel`, bounded treewidth (`HasTreewidthLe k`) admits a
+`Finset` antichain realization of its canonical minor obstruction set. -/
+theorem exists_finset_minorObstructionSet_hasTreewidthLe_of_wqo
+    (hwqo : WellQuasiOrdered finMinorRel) (k : ℕ) :
+    ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
+      (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) =
+        minorObstructionSet (fun {X : Type u} (G : SimpleGraph X) ↦ G.HasTreewidthLe k) ∧
+      (∀ H ∈ 𝒪, ¬ H.2.HasTreewidthLe k) ∧
+      IsAntichain finMinorRel (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) ∧
+      ∀ {V : Type u} [Finite V] (G : SimpleGraph V),
+        G.HasTreewidthLe k ↔ ∀ H ∈ 𝒪, ¬ IsMinor H.2 G := by
+  obtain ⟨𝒪, hEq, hanti, hmem⟩ :=
+    exists_finset_minorObstructionSet_of_wqo hwqo _ (isMinorClosedPred_hasTreewidthLe.{u} k)
+  refine ⟨𝒪, hEq, fun H hH htw ↦ ?_, hanti, hmem⟩
+  have hH_mem : H ∈ minorObstructionSet _ := hEq ▸ (Finset.mem_coe.mpr hH)
+  exact (mem_minorObstructionSet_iff.mp hH_mem).2.1
+    ((liftFinGraphIso.{u} H.2).hasTreewidthLe_iff.mpr htw)
+
+/-- Assuming `WellQuasiOrdered finMinorRel`, bounded pathwidth (`HasPathwidthLe k`) admits a
+`Finset` antichain realization of its canonical minor obstruction set. -/
+theorem exists_finset_minorObstructionSet_hasPathwidthLe_of_wqo
+    (hwqo : WellQuasiOrdered finMinorRel) (k : ℕ) :
+    ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
+      (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) =
+        minorObstructionSet (fun {X : Type u} (G : SimpleGraph X) ↦ G.HasPathwidthLe k) ∧
+      (∀ H ∈ 𝒪, ¬ H.2.HasPathwidthLe k) ∧
+      IsAntichain finMinorRel (𝒪 : Set (Σ n : ℕ, SimpleGraph (Fin n))) ∧
+      ∀ {V : Type u} [Finite V] (G : SimpleGraph V),
+        G.HasPathwidthLe k ↔ ∀ H ∈ 𝒪, ¬ IsMinor H.2 G := by
+  obtain ⟨𝒪, hEq, hanti, hmem⟩ :=
+    exists_finset_minorObstructionSet_of_wqo hwqo _ (isMinorClosedPred_hasPathwidthLe.{u} k)
+  refine ⟨𝒪, hEq, fun H hH hpw ↦ ?_, hanti, hmem⟩
+  have hH_mem : H ∈ minorObstructionSet _ := hEq ▸ (Finset.mem_coe.mpr hH)
+  exact (mem_minorObstructionSet_iff.mp hH_mem).2.1
+    ((liftFinGraphIso.{u} H.2).hasPathwidthLe_iff.mpr hpw)
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every antitone
+sequence `C 0 ⊇ C 1 ⊇ ⋯` of lower sets in `SimpleGraph.FinGraphIso` stabilizes (DCC). -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ (C : ℕ → Set FinGraphIso), (∀ n, IsLowerSet (C n)) → Antitone C →
+        ∃ N : ℕ, ∀ n : ℕ, N ≤ n → C n = C N := by
+  rw [wellQuasiOrdered_finMinorRel_iff_wellQuasiOrderedLE_finGraphIso]
+  constructor
+  · intro hwqo C hlow hanti
+    classical
+    let Cinf : Set FinGraphIso := ⋂ n : ℕ, C n
+    have hbasis := Order.isForbiddenBasis_minimalObstructions (isLowerSet_iInter hlow)
+    have hfin : (Order.minimalObstructions Cinf).Finite :=
+      @Order.finite_minimalObstructions _ _ hwqo Cinf
+    have hex : ∀ c : hfin.toFinset, ∃ m : ℕ, c.1 ∉ C m := fun c ↦ by
+      have hc : c.1 ∉ Cinf := (hfin.mem_toFinset.mp c.2).notMem
+      simpa only [Cinf, Set.mem_iInter, not_forall] using hc
+    let N : ℕ := hfin.toFinset.attach.sup fun c ↦ (hex c).choose
+    refine ⟨N, fun n hn ↦ Set.ext fun x ↦ ⟨fun hxn ↦ hanti hn hxn, fun hxN ↦ ?_⟩⟩
+    have hxinf : x ∈ Cinf := hbasis.mem_iff.mpr fun c hc hcx ↦ by
+      let cSub : hfin.toFinset := ⟨c, hfin.mem_toFinset.mpr hc⟩
+      exact (hex cSub).choose_spec (hanti
+        (Finset.le_sup (f := fun d ↦ (hex d).choose) (Finset.mem_attach _ cSub))
+        (hlow N hcx hxN))
+    exact Set.mem_iInter.mp hxinf n
+  · intro hdcc
+    rw [wellQuasiOrderedLE_iff]
+    refine ⟨inferInstance, fun A hA ↦ by_contra fun hinf ↦ ?_⟩
+    have : Infinite A := Set.infinite_coe_iff.mpr hinf
+    let a : ℕ ↪ FinGraphIso := (Infinite.natEmbedding A).trans (Function.Embedding.subtype _)
+    have ha_mem : ∀ n, a n ∈ A := fun n ↦ (Infinite.natEmbedding A n).2
+    let C : ℕ → Set FinGraphIso := fun n ↦ (upperClosure (a '' Set.Iio n) : Set FinGraphIso)ᶜ
+    have hlow : ∀ n, IsLowerSet (C n) := fun n ↦ (upperClosure _).upper.compl
+    have hanti : Antitone C := by
+      rintro m n hmn x hxC ⟨_, ⟨k, hk, rfl⟩, hle⟩
+      exact hxC ⟨a k, ⟨k, lt_of_lt_of_le hk hmn, rfl⟩, hle⟩
+    obtain ⟨N, hN⟩ := hdcc C hlow hanti
+    have hmemN : a N ∈ C N := by
+      rintro ⟨y, ⟨k, hk, rfl⟩, hle⟩
+      exact hA (ha_mem k) (ha_mem N) (a.injective.ne (Nat.ne_of_lt hk)) hle
+    have hnotN1 : a N ∉ C (N + 1) :=
+      fun h ↦ h (subset_upperClosure ⟨N, Nat.lt_succ_self N, rfl⟩)
+    exact hnotN1 ((hN (N + 1) (Nat.le_succ N)).symm ▸ hmemN)
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every antitone
+sequence `ℱ 0 ⊇ ℱ 1 ⊇ ⋯` of `SimpleGraph.IsMinorClosed` classes stabilizes (DCC). -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_antitone_isMinorClosed :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ (ℱ : ℕ → Set (Σ n : ℕ, SimpleGraph (Fin n))),
+        (∀ n, IsMinorClosed (ℱ n)) → Antitone ℱ →
+          ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ℱ n = ℱ N := by
+  rw [wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso]
+  constructor
+  · intro hdcc ℱ hclosed hanti
+    let C : ℕ → Set FinGraphIso := fun n ↦ {c : FinGraphIso | c.out ∈ ℱ n}
+    have hC_mem : ∀ (n : ℕ) (G : Σ n : ℕ, SimpleGraph (Fin n)),
+        FinGraphIso.mk G ∈ C n ↔ G ∈ ℱ n := fun n G ↦ by
+      obtain ⟨e⟩ := mk_eq_mk_finGraphIso_iff.mp (Quotient.out_eq (FinGraphIso.mk G))
+      exact ⟨fun h ↦ hclosed n h e.symm.toCopy.isMinor, fun h ↦ hclosed n h e.toCopy.isMinor⟩
+    have hC_lower : ∀ n, IsLowerSet (C n) := fun n c₂ c₁ hle hc₂ ↦ by
+      have h₁ : FinGraphIso.mk c₁.out = c₁ := Quotient.out_eq c₁
+      have h₂ : FinGraphIso.mk c₂.out = c₂ := Quotient.out_eq c₂
+      rw [← h₁, ← h₂, mk_le_mk_finGraphIso_iff] at hle
+      exact hclosed n hc₂ hle
+    have hC_anti : Antitone C := fun _ _ hmn _ hc ↦ hanti hmn hc
+    obtain ⟨N, hN⟩ := hdcc C hC_lower hC_anti
+    refine ⟨N, fun n hn ↦ Set.ext fun G ↦ ?_⟩
+    rw [← hC_mem n G, ← hC_mem N G, hN n hn]
+  · intro hdcc C hlow hanti
+    let ℱ : ℕ → Set (Σ n : ℕ, SimpleGraph (Fin n)) := fun n ↦ {G | FinGraphIso.mk G ∈ C n}
+    have hℱ_closed : ∀ n, IsMinorClosed (ℱ n) :=
+      fun n G H hH hGH ↦ hlow n (mk_le_mk_finGraphIso_iff.mpr hGH) hH
+    have hℱ_anti : Antitone ℱ := fun _ _ hmn _ hG ↦ hanti hmn hG
+    obtain ⟨N, hN⟩ := hdcc ℱ hℱ_closed hℱ_anti
+    refine ⟨N, fun n hn ↦ Set.ext fun c ↦ ?_⟩
+    have hc : FinGraphIso.mk c.out = c := Quotient.out_eq c
+    have hEq := Set.ext_iff.mp (hN n hn) c.out
+    rw [← hc]
+    exact hEq
+
+/-- Under standard Lean axioms, `WellQuasiOrdered finMinorRel` holds if and only if every
+pointwise-antitone sequence of `SimpleGraph.IsMinorClosedPred` predicates stabilizes on all finite
+simple graphs in universe `u` (DCC). -/
+theorem wellQuasiOrdered_finMinorRel_iff_forall_antitone_isMinorClosedPred :
+    WellQuasiOrdered finMinorRel ↔
+      ∀ (P : ℕ → ∀ {X : Type u}, SimpleGraph X → Prop),
+        (∀ n, IsMinorClosedPred (P n)) →
+        (∀ ⦃m n : ℕ⦄, m ≤ n → ∀ {X : Type u} (G : SimpleGraph X), P n G → P m G) →
+        ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+          ∀ {V : Type u} [Finite V] (G : SimpleGraph V), P n G ↔ P N G := by
+  rw [wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso]
+  constructor
+  · intro hdcc P hclosed hanti
+    let C : ℕ → Set FinGraphIso := fun n ↦ finGraphIsoClass (P n)
+    have hC_lower : ∀ n, IsLowerSet (C n) := fun n ↦ isLowerSet_finGraphIsoClass (hclosed n)
+    have hC_anti : Antitone C := fun _ _ hmn c hc ↦ hanti hmn (liftFinGraph.{u} c.out.2) hc
+    obtain ⟨N, hN⟩ := hdcc C hC_lower hC_anti
+    refine ⟨N, fun n hn V _ G ↦ ?_⟩
+    rw [← toFinGraphIso_mem_finGraphIsoClass_iff (hclosed n),
+      ← toFinGraphIso_mem_finGraphIsoClass_iff (hclosed N)]
+    change toFinGraphIso G ∈ C n ↔ toFinGraphIso G ∈ C N
+    rw [hN n hn]
+  · intro hdcc C hlow hanti
+    let P : ℕ → ∀ {X : Type u}, SimpleGraph X → Prop := fun n ↦ predOfFinGraphIsoSet.{u} (C n)
+    have hP_closed : ∀ n, IsMinorClosedPred (P n) :=
+      fun n ↦ isMinorClosedPred_predOfFinGraphIsoSet (hlow n)
+    have hP_anti : ∀ ⦃m n : ℕ⦄, m ≤ n → ∀ {X : Type u} (G : SimpleGraph X), P n G → P m G :=
+      fun _ _ hmn _ _ ⟨hfin, hG⟩ ↦ ⟨hfin, hanti hmn hG⟩
+    obtain ⟨N, hN⟩ := hdcc P hP_closed hP_anti
+    refine ⟨N, fun n hn ↦ Set.ext fun c ↦ ?_⟩
+    have hfin : Finite (ULift.{u} (Fin c.out.1)) := inferInstance
+    have hiff := hN n hn (liftFinGraph.{u} c.out.2)
+    simpa only [P, predOfFinGraphIsoSet, toFinGraphIso_liftFinGraph_out.{u}, exists_prop, hfin,
+      true_and] using hiff
+
+end WQOObstructionAndDCCEquivalences
 
 end SimpleGraph

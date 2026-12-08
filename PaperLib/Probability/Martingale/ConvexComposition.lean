@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LimitProcess
+public import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -70,15 +71,13 @@ discrete-time martingales (`1 < p < ∞`).
   transference from event-refined tail bounds to `L^p` norms and moments.
 * `MeasureTheory.Submartingale.memLp_partialSups`,
   `MeasureTheory.Submartingale.mul_measure_partialSups_ge_le_setIntegral`,
-  `MeasureTheory.Submartingale.eLpNorm_partialSups_le`,
-  `MeasureTheory.Submartingale.eLpNorm_ofReal_partialSups_le`,
-  `MeasureTheory.Submartingale.integral_rpow_partialSups_le`: Doob's `L^p` maximal inequalities
-  for a.e.-nonnegative discrete-time submartingales.
+  `MeasureTheory.Submartingale.eLpNorm_ofReal_partialSups_le`: Doob's `L^p` maximal inequalities
+  for a.e.-nonnegative discrete-time submartingales (re-exporting the `eLpNorm` and Bochner moment
+  forms from `TauCeti.Probability.Martingale.MaximalInequality.Lp`).
 * `MeasureTheory.Martingale.memLp_partialSups_norm`,
-  `MeasureTheory.Martingale.eLpNorm_partialSups_norm_le`,
-  `MeasureTheory.Martingale.eLpNorm_ofReal_partialSups_norm_le`,
-  `MeasureTheory.Martingale.integral_rpow_partialSups_norm_le`: Doob's `L^p` maximal inequalities
-  for Banach-valued martingales.
+  `MeasureTheory.Martingale.eLpNorm_ofReal_partialSups_norm_le`: Doob's `L^p` maximal inequalities
+  for Banach-valued martingales (re-exporting the `eLpNorm` and Bochner moment forms from
+  `TauCeti.Probability.Martingale.MaximalInequality.Lp`).
 * `MeasureTheory.Martingale.memLp_limitProcess_of_eLpNorm_bdd`,
   `MeasureTheory.Martingale.ae_tendsto_limitProcess_of_eLpNorm_bdd`,
   `MeasureTheory.Martingale.ae_eq_condExp_limitProcess_of_eLpNorm_bdd`,
@@ -579,17 +578,6 @@ theorem Submartingale.mul_measure_partialSups_ge_le_setIntegral [IsFiniteMeasure
     setIntegral_congr_ae hmeas_set (hYY n |>.mono fun _ hω _ ↦ hω)]
   exact hmax
 
-/-- **Doob's `L^p` maximal inequality (`ℝ≥0∞` exponent)** for an a.e.-nonnegative discrete-time
-submartingale on a finite measure space. -/
-theorem Submartingale.eLpNorm_partialSups_le [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} {p : ℝ≥0∞}
-    (hY : Submartingale Y ℱ μ) (hpos : ∀ k, 0 ≤ᵐ[μ] Y k)
-    (hp : 1 < p) (hp_top : p ≠ ∞) {n : ℕ} (hn : MemLp (Y n) p μ) :
-    eLpNorm (partialSups Y n) p μ ≤ (p / (p - 1)) * eLpNorm (Y n) p μ := by
-  have hsup_nn : 0 ≤ᵐ[μ] partialSups Y n :=
-    (hpos 0).mono fun ω hω ↦ hω.trans (le_partialSups_of_le Y (Nat.zero_le n) ω)
-  exact eLpNorm_le_of_mul_measure_ge_le_setIntegral hp hp_top hsup_nn (hpos n)
-    (hY.memLp_partialSups hpos hp.le hn) hn (hY.mul_measure_partialSups_ge_le_setIntegral hpos n)
-
 /-- **Doob's `L^p` maximal inequality (`ℝ` exponent, norm form)** for an a.e.-nonnegative
 discrete-time submartingale on a finite measure space. -/
 theorem Submartingale.eLpNorm_ofReal_partialSups_le [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} {p : ℝ}
@@ -602,19 +590,6 @@ theorem Submartingale.eLpNorm_ofReal_partialSups_le [IsFiniteMeasure μ] {Y : �
   have hp_enn : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
     simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp.le
   exact eLpNorm_ofReal_le_of_mul_measure_ge_le_setIntegral hp hsup_nn (hpos n)
-    (hY.memLp_partialSups hpos hp_enn hn) hn (hY.mul_measure_partialSups_ge_le_setIntegral hpos n)
-
-/-- **Doob's `L^p` maximal inequality (moment form)** for an a.e.-nonnegative discrete-time
-submartingale on a finite measure space, with sharp constant `(p / (p - 1)) ^ p`. -/
-theorem Submartingale.integral_rpow_partialSups_le [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} {p : ℝ}
-    (hY : Submartingale Y ℱ μ) (hpos : ∀ k, 0 ≤ᵐ[μ] Y k)
-    (hp : 1 < p) {n : ℕ} (hn : MemLp (Y n) (ENNReal.ofReal p) μ) :
-    ∫ ω, partialSups Y n ω ^ p ∂μ ≤ (p / (p - 1)) ^ p * ∫ ω, Y n ω ^ p ∂μ := by
-  have hsup_nn : 0 ≤ᵐ[μ] partialSups Y n :=
-    (hpos 0).mono fun ω hω ↦ hω.trans (le_partialSups_of_le Y (Nat.zero_le n) ω)
-  have hp_enn : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
-    simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp.le
-  exact integral_rpow_le_of_mul_measure_ge_le_setIntegral hp hsup_nn (hpos n)
     (hY.memLp_partialSups hpos hp_enn hn) hn (hY.mul_measure_partialSups_ge_le_setIntegral hpos n)
 
 end DoobLpMaximal
@@ -632,16 +607,6 @@ theorem Martingale.memLp_partialSups_norm {p : ℝ≥0∞}
     MemLp (partialSups (fun k ω ↦ ‖X k ω‖) n) p μ :=
   hX.norm.memLp_partialSups (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) hp hn.norm
 
-/-- **Doob's `L^p` maximal inequality (`ℝ≥0∞` exponent)** for the norm running maximum of a
-Banach-valued martingale on a finite measure space. -/
-theorem Martingale.eLpNorm_partialSups_norm_le [IsFiniteMeasure μ] {p : ℝ≥0∞}
-    (hX : Martingale X ℱ μ) (hp : 1 < p) (hp_top : p ≠ ∞) {n : ℕ} (hn : MemLp (X n) p μ) :
-    eLpNorm (partialSups (fun k ω ↦ ‖X k ω‖) n) p μ ≤ (p / (p - 1)) * eLpNorm (X n) p μ := by
-  have h := hX.norm.eLpNorm_partialSups_le
-    (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) hp hp_top hn.norm
-  rwa [eLpNorm_congr_eNorm_ae hn.aestronglyMeasurable.norm hn.aestronglyMeasurable
-    (.of_forall fun x ↦ eNorm_norm (X n x))] at h
-
 /-- **Doob's `L^p` maximal inequality (`ℝ` exponent, norm form)** for the norm running maximum of
 a Banach-valued martingale on a finite measure space. -/
 theorem Martingale.eLpNorm_ofReal_partialSups_norm_le [IsFiniteMeasure μ] {p : ℝ}
@@ -652,14 +617,6 @@ theorem Martingale.eLpNorm_ofReal_partialSups_norm_le [IsFiniteMeasure μ] {p : 
     (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) hp hn.norm
   rwa [eLpNorm_congr_eNorm_ae hn.aestronglyMeasurable.norm hn.aestronglyMeasurable
     (.of_forall fun x ↦ eNorm_norm (X n x))] at h
-
-/-- **Doob's `L^p` maximal inequality (moment form)** for the norm running maximum of a
-Banach-valued martingale on a finite measure space. -/
-theorem Martingale.integral_rpow_partialSups_norm_le [IsFiniteMeasure μ] {p : ℝ}
-    (hX : Martingale X ℱ μ) (hp : 1 < p) {n : ℕ} (hn : MemLp (X n) (ENNReal.ofReal p) μ) :
-    ∫ ω, partialSups (fun k ω ↦ ‖X k ω‖) n ω ^ p ∂μ ≤
-      (p / (p - 1)) ^ p * ∫ ω, ‖X n ω‖ ^ p ∂μ :=
-  hX.norm.integral_rpow_partialSups_le (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) hp hn.norm
 
 end BanachMartingaleMaximal
 
@@ -875,7 +832,7 @@ theorem exists_nontrivial_martingale_eLpNorm_bdd_and_maximal {p : ℝ} (hp : 1 <
   refine ⟨ProbabilityTheory.bernoulliMeasure (1 : ℝ) (-1 : ℝ)
       ⟨1 / 2, by constructor <;> norm_num⟩, inferInstance, rademacherFiltration, rademacherProcess,
     martingale_rademacherProcess, by simp [rademacherProcess]; norm_num, hbdd, ?_,
-    martingale_rademacherProcess.integral_rpow_partialSups_norm_le hp
+    martingale_rademacherProcess.integral_rpow_partialSups_norm_le 1 hp
       (memLp_rademacherProcess 1 (ENNReal.ofReal p)),
     martingale_rademacherProcess.tendsto_eLpNorm_limitProcess_of_eLpNorm_bdd hp_enn
       ENNReal.ofReal_ne_top hbdd⟩

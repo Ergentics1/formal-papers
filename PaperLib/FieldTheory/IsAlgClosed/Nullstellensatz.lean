@@ -1,11 +1,11 @@
 module
 
+public import PaperLib.AlgebraicGeometry.Variety.AffineZariski
 public import PaperLib.RingTheory.Nullstellensatz.Rabinowitsch
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Irreducible
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
-import PaperLib.Geometry.RealAlgebraic.AlgebraicSet
 import PaperLib.RingTheory.Jacobian.ZariskiTangent
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.Jacobson.Artinian
@@ -69,12 +69,11 @@ a field extension `K / k`, building on `Mathlib.RingTheory.Nullstellensatz`,
   `MvPolynomial.mem_asIdeal_iff_eval_symm_eq_zero`, `MvPolynomial.X_sub_C_mem_asIdeal_iff`
   (reusing `zeroLocus_vanishingIdeal_singleton` from
   `PaperLib.RingTheory.Nullstellensatz.Rabinowitsch`).
-- `MvPolynomial.vanishingIdeal_iUnion`,
-  `MvPolynomial.vanishingIdeal_zeroLocus_vanishingIdeal`,
+- `MvPolynomial.vanishingIdeal_zeroLocus_vanishingIdeal`,
   `MvPolynomial.zeroLocus_vanishingIdeal_union`,
   `MvPolynomial.zeroLocus_eq_biUnion_minimalPrimes` (reusing `zeroLocus_{sup,iSup,sSup,inf,mul}`,
-  `vanishingIdeal_union`, and `zariskiClosure_union` from
-  `PaperLib.Geometry.RealAlgebraic.AlgebraicSet`, and `zeroLocus_{pow,radical}`,
+  `vanishingIdeal_{union,iUnion}`, and `zariskiClosure_union` from
+  `PaperLib.AlgebraicGeometry.Variety.AffineZariski`, and `zeroLocus_{pow,radical}`,
   `vanishingIdeal_isRadical`, and `zeroLocus_vanishingIdeal_zeroLocus` from
   `PaperLib.RingTheory.Nullstellensatz.Rabinowitsch`).
 - `MvPolynomial.relZariskiTopology`, `MvPolynomial.isClosed_relZariskiTopology_iff`,
@@ -396,13 +395,6 @@ end MaximalSpectrumEquiv
 section IdealAndZariski
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] {σ : Type*}
-
-/-- The vanishing ideal converts indexed unions into infima of ideals. -/
-theorem vanishingIdeal_iUnion {ι : Sort*} (S : ι → Set (σ → K)) :
-    vanishingIdeal k (⋃ α, S α) = ⨅ α, vanishingIdeal k (S α) := by
-  ext p
-  simp only [mem_vanishingIdeal_iff, Set.mem_iUnion, forall_exists_index, Ideal.mem_iInf]
-  exact forall_comm
 
 /-- Applying `vanishingIdeal k ∘ zeroLocus K` twice collapses to once. -/
 @[simp]

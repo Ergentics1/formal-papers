@@ -60,7 +60,7 @@ variable {V W : Type*} {T : SimpleGraph V} {H : SimpleGraph W}
 /-- Graph isomorphisms transport weighted edge sums along vertex pullback. -/
 theorem Iso.edgeWeightSum_eq [Fintype V] [Fintype W] [DecidableRel T.Adj] [DecidableRel H.Adj]
     (e : T ≃g H) (φ : W → W → ℝ) (hφ : ∀ a b, φ a b = φ b a) :
-    T.edgeWeightSum (fun u v ↦ φ (e u) (e v)) (fun _ _ ↦ hφ _ _) = H.edgeWeightSum φ hφ := by
+    T.symEdgeWeightSum (fun u v ↦ φ (e u) (e v)) (fun _ _ ↦ hφ _ _) = H.symEdgeWeightSum φ hφ := by
   refine Finset.sum_bij (fun a _ ↦ Sym2.map e a)
     (fun a ha ↦ H.mem_edgeFinset.mpr <| by
       induction a using Sym2.ind with | _ u v => exact e.map_adj_iff.mpr (T.mem_edgeFinset.mp ha))

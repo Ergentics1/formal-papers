@@ -16,9 +16,7 @@ import TauCeti.Analysis.Convex.EffectiveDomain
 
 This module develops nonsmooth critical point calculus for Szulkin functionals
 $\mathcal{F} = \varphi + \psi$ on a real normed space $X$, where $\varphi \colon X \to \mathbb{R}$
-is $C^1$ and $\psi \colon X \to [-\infty, +\infty]$ is a proper convex perturbation, together with
-auxiliary-norm compactness and semicontinuity along a contractive injection
-$j \colon X \hookrightarrow Y$:
+is $C^1$ and $\psi \colon X \to [-\infty, +\infty]$ is a proper convex perturbation:
 
 1. **Szulkin action, directional variation, and critical points** (`TauCeti.szulkinAction`,
    `TauCeti.szulkinVariation`, `TauCeti.IsSzulkinCriticalPt`,
@@ -29,7 +27,6 @@ $j \colon X \hookrightarrow Y$:
    `TauCeti.szulkinCriticalPoint_tfae`).
 3. **Szulkin Palais--Smale sequences** (`TauCeti.IsSzulkinPalaisSmaleSeqAt` and slope
    characterizations).
-5. **Localized non-PS slope bands and convex-combination Taylor bounds**
 
 ## Main declarations
 
@@ -44,7 +41,6 @@ $j \colon X \hookrightarrow Y$:
   `TauCeti.isSzulkinPalaisSmaleSeqAt_iff_tendsto_szulkinSlope_zero`,
   `TauCeti.exists_shift_isSzulkinPalaisSmaleSeqAt_of_tendsto_szulkinSlope_zero`: Szulkin
   Palais--Smale sequences and slope characterizations.
-  convex-combination Taylor remainder estimates.
 -/
 
 @[expose] public section

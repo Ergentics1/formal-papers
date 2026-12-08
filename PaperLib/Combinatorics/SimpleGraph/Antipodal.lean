@@ -17,7 +17,7 @@ diameter-$4$ realizations on top of `PaperLib.Combinatorics.SimpleGraph.Distance
    distance-regular sphere-size recurrence
    `SimpleGraph.IsDistanceRegular.card_distSphereFinset_mul_bVal`.
 2. **Taylor graphs and antipodal double covers of complete graphs**:
-   `SimpleGraph.IsTaylorGraph`, `SimpleGraph.IsAntipodalDoubleCoverOfComplete` (defined
+   `SimpleGraph.IsTaylorGraphWith`, `SimpleGraph.IsAntipodalDoubleCoverOfComplete` (defined
    geometrically without baking in the Taylor intersection-array identities), and the equivalence
    `SimpleGraph.isAntipodalDoubleCoverOfComplete_iff_isTaylorGraph` together with antipodality and
    imprimitivity of every Taylor graph.
@@ -36,11 +36,11 @@ diameter-$4$ realizations on top of `PaperLib.Combinatorics.SimpleGraph.Distance
   `SimpleGraph.IsDistanceRegular.card_distSphereFinset_mul_bVal`,
   `SimpleGraph.Connected.sum_card_distSphereFinset`,
   `SimpleGraph.IsDistanceRegular.antipodal_diam3_params`
-- `SimpleGraph.IsTaylorGraph`, `SimpleGraph.IsAntipodalDoubleCoverOfComplete`,
-  `SimpleGraph.IsTaylorGraph.isAntipodalDoubleCoverOfComplete`,
+- `SimpleGraph.IsTaylorGraphWith`, `SimpleGraph.IsAntipodalDoubleCoverOfComplete`,
+  `SimpleGraph.IsTaylorGraphWith.isAntipodalDoubleCoverOfComplete`,
   `SimpleGraph.IsAntipodalDoubleCoverOfComplete.isTaylorGraph`,
   `SimpleGraph.isAntipodalDoubleCoverOfComplete_iff_isTaylorGraph`,
-  `SimpleGraph.IsTaylorGraph.isAntipodal`, `SimpleGraph.IsTaylorGraph.isImprimitive`
+  `SimpleGraph.IsTaylorGraphWith.isAntipodal`, `SimpleGraph.IsTaylorGraphWith.isImprimitive`
 - `SimpleGraph.IsHadamardGraph`, `SimpleGraph.IsHadamardGraph.isAntipodal`,
   `SimpleGraph.IsHadamardGraph.isImprimitive`
 - `SimpleGraph.cubeThreeGraph`, `SimpleGraph.cubeThreeArray`,
@@ -419,15 +419,17 @@ theorem IsDistanceRegular.antipodal_diam3_params [Fintype V] {G : SimpleGraph V}
 /-- A finite simple graph `G` is a *Taylor graph* with parameters `(k, μ)` and diameter-`3`
 intersection array `arr` if it has `2 * (k + 1)` vertices, is distance-regular of valency `k` and
 diameter `3`, and its intersection array is `(k, μ, 1; 1, μ, k)`. -/
-def IsTaylorGraph [Fintype V] (G : SimpleGraph V) (arr : IntersectionArray 3) (k μ : ℕ) : Prop :=
+def IsTaylorGraphWith [Fintype V] (G : SimpleGraph V) (arr : IntersectionArray 3) (k μ : ℕ) :
+    Prop :=
   Fintype.card V = 2 * (k + 1) ∧
     G.IsDistanceRegular k 3 arr ∧
     arr.bVal 0 = k ∧ arr.bVal 1 = μ ∧ arr.bVal 2 = 1 ∧
     arr.cVal 1 = 1 ∧ arr.cVal 2 = μ ∧ arr.cVal 3 = k
 
-/-- Definitional expansion of `SimpleGraph.IsTaylorGraph`. -/
-theorem isTaylorGraph_def [Fintype V] (G : SimpleGraph V) (arr : IntersectionArray 3) (k μ : ℕ) :
-    G.IsTaylorGraph arr k μ ↔
+/-- Definitional expansion of `SimpleGraph.IsTaylorGraphWith`. -/
+theorem isTaylorGraphWith_def [Fintype V] (G : SimpleGraph V) (arr : IntersectionArray 3)
+    (k μ : ℕ) :
+    G.IsTaylorGraphWith arr k μ ↔
       Fintype.card V = 2 * (k + 1) ∧
         G.IsDistanceRegular k 3 arr ∧
         arr.bVal 0 = k ∧ arr.bVal 1 = μ ∧ arr.bVal 2 = 1 ∧
@@ -459,16 +461,16 @@ theorem isAntipodalDoubleCoverOfComplete_def [Fintype V] (G : SimpleGraph V)
         arr.bVal 1 = μ := Iff.rfl
 
 /-- Every Taylor graph has positive valency `1 ≤ k`. -/
-theorem IsTaylorGraph.one_le_valency [Fintype V] {G : SimpleGraph V} {arr : IntersectionArray 3}
-    {k μ : ℕ} (hT : G.IsTaylorGraph arr k μ) : 1 ≤ k := by
+theorem IsTaylorGraphWith.one_le_valency [Fintype V] {G : SimpleGraph V}
+    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraphWith arr k μ) : 1 ≤ k := by
   have hDR := hT.2.1
   have h2 := hDR.bVal_add_cVal_le 2
   have hb2 : arr.bVal 2 = 1 := hT.2.2.2.2.1
   omega
 
 /-- Every Taylor graph has `|Γ_3(u)| = 1` for every vertex `u`. -/
-theorem IsTaylorGraph.card_distSphereFinset_three [Fintype V] {G : SimpleGraph V}
-    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraph arr k μ) (u : V) :
+theorem IsTaylorGraphWith.card_distSphereFinset_three [Fintype V] {G : SimpleGraph V}
+    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraphWith arr k μ) (u : V) :
     (G.distSphereFinset u 3).card = 1 := by
   have hpos : 0 < k := hT.one_le_valency
   obtain ⟨hcard, hDR, _, _, hb2, _, _, hc3⟩ := hT
@@ -483,8 +485,8 @@ theorem IsTaylorGraph.card_distSphereFinset_three [Fintype V] {G : SimpleGraph V
   nlinarith
 
 /-- Every Taylor graph is antipodal. -/
-theorem IsTaylorGraph.isAntipodal [Fintype V] {G : SimpleGraph V} {arr : IntersectionArray 3}
-    {k μ : ℕ} (hT : G.IsTaylorGraph arr k μ) : G.IsAntipodal := by
+theorem IsTaylorGraphWith.isAntipodal [Fintype V] {G : SimpleGraph V}
+    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraphWith arr k μ) : G.IsAntipodal := by
   have hDR := hT.2.1
   refine isAntipodal_of_existsUnique_dist_eq_diam hDR.connected (by rw [hDR.diam_eq]; decide) ?_
   intro u
@@ -499,14 +501,15 @@ theorem IsTaylorGraph.isAntipodal [Fintype V] {G : SimpleGraph V} {arr : Interse
     exact hmem
 
 /-- Every Taylor graph is imprimitive. -/
-theorem IsTaylorGraph.isImprimitive [Fintype V] {G : SimpleGraph V} {arr : IntersectionArray 3}
-    {k μ : ℕ} (hT : G.IsTaylorGraph arr k μ) : G.IsImprimitive :=
+theorem IsTaylorGraphWith.isImprimitive [Fintype V] {G : SimpleGraph V}
+    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraphWith arr k μ) :
+    G.IsImprimitive :=
   hT.isAntipodal.isImprimitive
 
 /-- Every Taylor graph with parameters `(k, μ)` is an antipodal distance-regular `2`-cover of
 $K_{k + 1}$ with parameter `μ`. -/
-theorem IsTaylorGraph.isAntipodalDoubleCoverOfComplete [Fintype V] {G : SimpleGraph V}
-    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraph arr k μ) :
+theorem IsTaylorGraphWith.isAntipodalDoubleCoverOfComplete [Fintype V] {G : SimpleGraph V}
+    {arr : IntersectionArray 3} {k μ : ℕ} (hT : G.IsTaylorGraphWith arr k μ) :
     G.IsAntipodalDoubleCoverOfComplete arr (k + 1) μ := by
   have hk : 1 ≤ k := hT.one_le_valency
   have hDR := hT.2.1
@@ -519,7 +522,7 @@ parameters `(m - 1, μ)`, deducing all remaining intersection numbers via
 `antipodal_diam3_params`. -/
 theorem IsAntipodalDoubleCoverOfComplete.isTaylorGraph [Fintype V] {G : SimpleGraph V}
     {arr : IntersectionArray 3} {m μ : ℕ} (hC : G.IsAntipodalDoubleCoverOfComplete arr m μ) :
-    G.IsTaylorGraph arr (m - 1) μ := by
+    G.IsTaylorGraphWith arr (m - 1) μ := by
   obtain ⟨hm, hcard, hAnt, hfib, hDR, hb1⟩ := hC
   obtain ⟨hb0, hc1, hb2, hc3, hrel⟩ := hDR.antipodal_diam3_params hAnt
   obtain ⟨u⟩ := hDR.connected.nonempty
@@ -538,7 +541,7 @@ theorem IsAntipodalDoubleCoverOfComplete.isTaylorGraph [Fintype V] {G : SimpleGr
 `2`-covers of $K_{k + 1}$ with parameter `μ`. -/
 theorem isAntipodalDoubleCoverOfComplete_iff_isTaylorGraph [Fintype V] (G : SimpleGraph V)
     (arr : IntersectionArray 3) (k μ : ℕ) :
-    G.IsAntipodalDoubleCoverOfComplete arr (k + 1) μ ↔ G.IsTaylorGraph arr k μ :=
+    G.IsAntipodalDoubleCoverOfComplete arr (k + 1) μ ↔ G.IsTaylorGraphWith arr k μ :=
   ⟨fun h ↦ by simpa using h.isTaylorGraph, fun h ↦ h.isAntipodalDoubleCoverOfComplete⟩
 
 /-- A finite simple graph `G` is a *Hadamard graph of order `n`* with diameter-`4` intersection
@@ -887,7 +890,7 @@ theorem isDistanceRegular_cubeThreeGraph :
 /-- Positive `[Nontrivial]` Taylor-graph witness: the $3$-cube $Q_3$ is a Taylor graph with
 parameters `(3, 2)`. -/
 theorem isTaylorGraph_cubeThreeGraph :
-    cubeThreeGraph.IsTaylorGraph cubeThreeArray 3 2 :=
+    cubeThreeGraph.IsTaylorGraphWith cubeThreeArray 3 2 :=
   ⟨by decide, isDistanceRegular_cubeThreeGraph, by decide, by decide, by decide, by decide,
     by decide, by decide⟩
 

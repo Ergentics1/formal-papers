@@ -38,10 +38,13 @@ secondary $I$-genus and its hyperbolic cotangent interpolant $\Phi_s$.
   unconditional `ℤ`-summability.
 * `AlgebraicTopology.tendsto_bismutGoettePhiSeries_zero_of_nonresonant`,
   `AlgebraicTopology.tendsto_bismutGoettePhiSeries_resonant`,
-  `AlgebraicTopology.bismutGoettePhi_zero_zero_one_ne_inv`: small-$s$ asymptotics in the
+  `AlgebraicTopology.tendsto_bismutGoettePhi_resonant`,
+  `AlgebraicTopology.tendsto_bismutGoettePhiSeries_theta'_zero_of_resonant`,
+  `AlgebraicTopology.tendsto_bismutGoettePhi_theta'_zero_of_resonant`,
+  `AlgebraicTopology.tendsto_bismutGoettePhi_zero_one_theta'_zero`: small-$s$ asymptotics in the
   non-resonant ($\theta \notin 2\pi\mathbb{Z}$) and resonant ($\theta \in 2\pi\mathbb{Z}$,
-  $\theta' \neq 0$) regimes, together with the sharpness witness at $(\theta, \theta', x) =
-  (0, 0, 1)$ showing that $\theta' \neq 0$ is indispensable when $\theta \in 2\pi\mathbb{Z}$.
+  $\theta' \neq 0$) regimes, together with the resonant removable-singularity limit
+  $\Phi_s(\theta, \theta', x) \to 1 / x$ as $\theta' \to 0$ ($\theta' \neq 0$) for $s \neq 0$.
 * `AlgebraicTopology.integral_bismutGoettePhi_div_self_of_nonresonant`,
   `AlgebraicTopology.integral_bismutGoettePhi_sub_inv_div_self_of_resonant`: unconditional proofs in
   standard Lean axioms of the Bismut–Goette integral formulas expressing $I(\theta, \theta',
@@ -51,8 +54,9 @@ secondary $I$-genus and its hyperbolic cotangent interpolant $\Phi_s$.
   `AlgebraicTopology.differentiableOn_bismutGoetteIGenus_theta'`,
   `AlgebraicTopology.differentiableOn_bismutGoetteIGenus_right`: complex differentiability of
   $I(\theta, \theta', x)$ with respect to $\theta'$ and $x$ near the origin.
-* `AlgebraicTopology.bismutGoettePhi_half_pi_pi_zero`,
-  `AlgebraicTopology.deriv_bismutGoetteIGenus_pi_zero_ne_zero`: explicit nontrivial evaluations.
+* `AlgebraicTopology.bismutGoettePhi_half_pi_div_two_pi_zero`,
+  `AlgebraicTopology.deriv_bismutGoetteIGenus_pi_zero_ne_zero`: explicit pole-free nontrivial
+  evaluations.
 -/
 
 @[expose] public section
@@ -641,19 +645,337 @@ theorem tendsto_bismutGoettePhiSeries_resonant {θ : ℝ} {θ' x : ℂ} {k₀ : 
       (Icc_mem_nhds (by norm_num : (-1 : ℝ) < 0) (by norm_num : (0 : ℝ) < 1)),
     self_mem_nhdsWithin] with s hs hs0 using hC s hs hs0
 
-/-- Sharpness counterexample for the resonant small-$s$ limit: at $\theta = 0 \in 2\pi\mathbb{Z}$,
-$\theta' = 0$, and $x = 1$ (so $i\theta' + x = 1 \neq 0$), both `bismutGoettePhi s 0 0 1` and
-`bismutGoettePhiSeries s 0 0 1` vanish identically for all $s \in \mathbb{R}$ and hence do not
-converge to $(i\theta' + x)^{-1} = 1$, showing that $\theta' \neq 0$ is indispensable when
-$\theta \in 2\pi\mathbb{Z}$. -/
-theorem bismutGoettePhi_zero_zero_one_ne_inv (s : ℝ) :
-    bismutGoettePhi s 0 0 1 = 0 ∧
-      bismutGoettePhiSeries s 0 0 1 = 0 ∧
-      (Complex.I * (0 : ℂ) + 1 ≠ 0) ∧
-      bismutGoettePhi s 0 0 1 ≠ 1 / (Complex.I * (0 : ℂ) + 1) := by
-  refine ⟨bismutGoettePhi_zero_theta' s 0 1, bismutGoettePhiSeries_zero_theta' s 0 1,
-    by norm_num, ?_⟩
-  rw [bismutGoettePhi_zero_theta']; norm_num
+private lemma mem_integerComplement_of_mul_add_ne_zero {c w : ℂ} (hc : c ≠ 0)
+    (hne : ∀ k : ℤ, c * (k : ℂ) + w ≠ 0) : w / c ∈ Complex.integerComplement := by
+  rw [Complex.mem_integerComplement_iff]
+  rintro ⟨n, hn⟩
+  refine hne (-n) ?_
+  have hn' := (div_eq_iff hc).mp hn.symm
+  push_cast; linear_combination hn'
+
+/-- Resonant small-$s$ limit for the closed-form cotangent interpolant `bismutGoettePhi`: under the
+hypotheses of `tendsto_bismutGoettePhiSeries_resonant` together with `Complex.I * θ' + x ≠ 0`,
+`bismutGoettePhi s θ θ' x → 1 / (Complex.I * θ' + x)` as `s → 0` in `ℝ \ {0}`. -/
+theorem tendsto_bismutGoettePhi_resonant {θ : ℝ} {θ' x : ℂ} {k₀ : ℤ} {η : ℝ}
+    (hθ : 2 * Real.pi * (k₀ : ℝ) + θ = 0) (hθ'_ne : θ' ≠ 0)
+    (hθ'_le : ‖θ'‖ ≤ Real.pi) (hden₀ : Complex.I * θ' + x ≠ 0) (hη : 0 < η)
+    (hden : ∀ k : ℤ, k ≠ k₀ →
+      η ≤ ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x‖) :
+    Tendsto (fun s : ℝ ↦ bismutGoettePhi s θ θ' x)
+      (𝓝[≠] 0) (𝓝 (1 / (Complex.I * θ' + x))) := by
+  have hgap : ∀ k : ℤ, k ≠ k₀ → 2 * Real.pi ≤ |2 * Real.pi * (k : ℝ) + θ| :=
+    fun k hk ↦ resonant_gap_ge_two_pi hθ hk
+  have hθC : 2 * (π : ℂ) * (k₀ : ℂ) + (θ : ℂ) = 0 := by exact_mod_cast hθ
+  have h2pi : 2 * (π : ℂ) ≠ 0 :=
+    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+  have hden₀_pos : 0 < ‖Complex.I * θ' + x‖ := norm_pos_iff.mpr hden₀
+  let r : ℝ := min 1 (‖Complex.I * θ' + x‖ / (‖θ'‖ + 1))
+  have hr_pos : 0 < r := lt_min one_pos (div_pos hden₀_pos (by positivity))
+  refine (tendsto_bismutGoettePhiSeries_resonant hθ hθ'_ne hθ'_le hη hden).congr' ?_
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) hr_pos),
+    self_mem_nhdsWithin] with s hs hs0
+  rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs
+  have hs_le1 : |s| ≤ 1 := (hs.le).trans (min_le_left _ _)
+  have hs_den : (1 - (s : ℂ)) * Complex.I * θ' + x ≠ 0 := by
+    have hlt : ‖(s : ℂ) * Complex.I * θ'‖ < ‖Complex.I * θ' + x‖ := by
+      rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one]
+      have h1 : |s| < ‖Complex.I * θ' + x‖ / (‖θ'‖ + 1) :=
+        lt_of_lt_of_le hs (min_le_right _ _)
+      have h2 : |s| * (‖θ'‖ + 1) < ‖Complex.I * θ' + x‖ :=
+        (lt_div_iff₀ (by positivity)).mp h1
+      nlinarith [abs_nonneg s]
+    have htr := norm_sub_norm_le (Complex.I * θ' + x) ((s : ℂ) * Complex.I * θ')
+    rw [show (Complex.I * θ' + x) - (s : ℂ) * Complex.I * θ' =
+        (1 - (s : ℂ)) * Complex.I * θ' + x by ring] at htr
+    exact norm_pos_iff.mp (by linarith)
+  refine (bismutGoettePhi_eq_bismutGoettePhiSeries
+    (mem_integerComplement_of_mul_add_ne_zero h2pi fun k ↦ ?_)
+    (mem_integerComplement_of_mul_add_ne_zero (mul_ne_zero h2pi Complex.I_ne_zero) fun k ↦ ?_)
+    hs_den).symm
+  · rw [← add_assoc]; by_cases hk : k = k₀
+    · rw [hk, hθC, zero_add]
+      exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hs0) hθ'_ne
+    · have h1 := half_gap_le_norm_two_pi_shift (k := k) (θ := θ) (θ' := θ')
+        hs_le1 (by linarith [hgap k hk])
+      exact norm_pos_iff.mp (by linarith [hgap k hk, Real.pi_pos])
+  · rw [show 2 * (π : ℂ) * Complex.I * (k : ℂ) + (Complex.I * ((θ : ℂ) + θ') + x) =
+      Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x by ring]
+    by_cases hk : k = k₀
+    · rw [hk, hθC, zero_add]; exact hden₀
+    · exact norm_pos_iff.mp (lt_of_lt_of_le hη (hden k hk))
+
+private lemma exists_pos_norm_two_pi_I_mul_add_ge {x : ℂ}
+    (hx : x / (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement) :
+    ∃ η : ℝ, 0 < η ∧
+      ∀ m : ℤ, 2 * η ≤ ‖2 * (π : ℂ) * Complex.I * (m : ℂ) + x‖ := by
+  have h2piI : 2 * (π : ℂ) * Complex.I ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+      Complex.I_ne_zero
+  have hne : ∀ m : ℤ, 2 * (π : ℂ) * Complex.I * (m : ℂ) + x ≠ 0 := fun m ↦ by
+    have h1 := Complex.integerComplement_add_ne_zero hx m
+    have h2 : 2 * (π : ℂ) * Complex.I * (x / (2 * (π : ℂ) * Complex.I) + (m : ℂ)) =
+        2 * (π : ℂ) * Complex.I * (m : ℂ) + x := by field_simp [h2piI]; ring
+    rw [← h2]; exact mul_ne_zero h2piI h1
+  let N : ℕ := Nat.ceil (‖x‖ + 1)
+  let S : Finset ℤ := Finset.Icc (-(N : ℤ)) (N : ℤ)
+  have hS : S.Nonempty := ⟨0, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+  let f : ℤ → ℝ := fun m ↦ ‖2 * (π : ℂ) * Complex.I * (m : ℂ) + x‖
+  let m₀ : ℝ := S.inf' hS f
+  have hm₀_pos : 0 < m₀ := (Finset.lt_inf'_iff hS).mpr fun m _ ↦ norm_pos_iff.mpr (hne m)
+  refine ⟨min (1 / 2) (m₀ / 2), lt_min (by norm_num) (half_pos hm₀_pos), fun m ↦ ?_⟩
+  by_cases hm : m ∈ S
+  · have hle : m₀ ≤ f m := Finset.inf'_le f hm
+    have hmin : min (1 / 2) (m₀ / 2) ≤ m₀ / 2 := min_le_right _ _
+    dsimp only [f] at hle; linarith
+  · rw [Finset.mem_Icc] at hm
+    have hN_lt : (N : ℝ) < |(m : ℝ)| := by
+      by_cases hneg : m < -(N : ℤ)
+      · have h1 : (m : ℝ) < -(N : ℝ) := by exact_mod_cast hneg
+        rw [abs_of_neg (by linarith [Nat.cast_nonneg (α := ℝ) N])]; linarith
+      · have hpos : (N : ℤ) < m := by omega
+        have h1 : (N : ℝ) < (m : ℝ) := by exact_mod_cast hpos
+        rw [abs_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) N])]; exact h1
+    have hx_le : ‖x‖ + 1 ≤ (N : ℝ) := Nat.le_ceil _
+    have htr := norm_sub_norm_le (2 * (π : ℂ) * Complex.I * (m : ℂ)) (-x)
+    rw [sub_neg_eq_add, norm_neg,
+      show ‖2 * (π : ℂ) * Complex.I * (m : ℂ)‖ = 2 * Real.pi * |(m : ℝ)| by
+        simp [abs_of_pos Real.pi_pos, mul_assoc]] at htr
+    have hmin : min (1 / 2) (m₀ / 2) ≤ 1 / 2 := min_le_left _ _
+    nlinarith [Real.two_le_pi, norm_nonneg x]
+
+private lemma summable_resonant_theta'_majorant {θ : ℝ} {x : ℂ} {k₀ : ℤ} {s : ℝ}
+    (hθ : 2 * Real.pi * (k₀ : ℝ) + θ = 0)
+    (hx : x / (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement) :
+    Summable fun k : ℤ ↦
+      if k = k₀ then (0 : ℝ)
+      else 4 * |s| / (|2 * Real.pi * (k : ℝ) + θ| *
+        ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖) := by
+  obtain ⟨η, hη, hη_ge⟩ := exists_pos_norm_two_pi_I_mul_add_ge hx
+  have hθC : 2 * (π : ℂ) * (k₀ : ℂ) + (θ : ℂ) = 0 := by exact_mod_cast hθ
+  have hden_ge : ∀ k : ℤ,
+      2 * η ≤ ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ := fun k ↦ by
+    have heq : Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x =
+        2 * (π : ℂ) * Complex.I * ((k - k₀ : ℤ) : ℂ) + x := by
+      push_cast; linear_combination Complex.I * hθC
+    rw [heq]; exact hη_ge (k - k₀)
+  refine Summable.of_norm_bounded_eventually (Complex.summable_const_div_int_sq (16 * |s|)) ?_
+  rw [Int.cofinite_eq]
+  let M : ℝ := max 1 (max |θ| (2 * ‖Complex.I * (θ : ℂ) + x‖))
+  have hM0 : 0 < M := lt_of_lt_of_le one_pos (le_max_left _ _)
+  refine (Complex.eventually_abs_int_ge hM0).mono fun k hk ↦ ?_
+  by_cases hk0 : k = k₀
+  · simp only [hk0, ↓reduceIte, norm_zero]; positivity
+  · simp only [hk0, ↓reduceIte]
+    have hgap := resonant_gap_ge_two_pi hθ hk0
+    have hden_pos : 0 < ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ :=
+      lt_of_lt_of_le (by linarith) (hden_ge k)
+    rw [Real.norm_of_nonneg (by positivity)]
+    have hak_ge := abs_int_le_two_pi_add ((le_max_of_le_right (le_max_left _ _)).trans hk)
+    have hq_ge :
+        |(k : ℝ)| / 4 ≤ ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ := by
+      simpa only [add_zero] using
+        quarter_abs_int_le_norm_den (θ := θ) (θ' := 0) (x := x) (k := k)
+          (by simpa only [add_zero] using (le_max_of_le_right (le_max_right _ _)).trans hk)
+    have hk_pos : 0 < |(k : ℝ)| := lt_of_lt_of_le hM0 hk
+    have hprod_ge : |(k : ℝ)| * (|(k : ℝ)| / 4) ≤
+        |2 * Real.pi * (k : ℝ) + θ| *
+          ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ :=
+      mul_le_mul hak_ge hq_ge (by positivity) (by positivity)
+    calc 4 * |s| / (|2 * Real.pi * (k : ℝ) + θ| *
+            ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖)
+        ≤ 4 * |s| / (|(k : ℝ)| * (|(k : ℝ)| / 4)) :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) hprod_ge
+      _ = (16 * |s|) / (k : ℝ) ^ 2 := by rw [← sq_abs]; ring
+
+/-- Resonant removable-singularity limit for `bismutGoettePhiSeries` as $\theta' \to 0$:
+when $\theta = -2\pi k_0 \in 2\pi\mathbb{Z}$, $s \neq 0$, and $x / (2\pi i) \notin \mathbb{Z}$,
+the indeterminate form at $\theta' = 0$ has punctured limit $1 / x$, i.e.,
+`bismutGoettePhiSeries s θ θ' x → 1 / x` as `θ' → 0` in `ℂ \ {0}`. -/
+theorem tendsto_bismutGoettePhiSeries_theta'_zero_of_resonant
+    {s : ℝ} {θ : ℝ} {x : ℂ} {k₀ : ℤ}
+    (hθ : 2 * Real.pi * (k₀ : ℝ) + θ = 0) (hs : s ≠ 0)
+    (hx : x / (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement) :
+    Tendsto (fun θ' : ℂ ↦ bismutGoettePhiSeries s θ θ' x) (𝓝[≠] 0) (𝓝 (1 / x)) := by
+  obtain ⟨η, hη, hη_ge⟩ := exists_pos_norm_two_pi_I_mul_add_ge hx
+  have hθC : 2 * (π : ℂ) * (k₀ : ℂ) + (θ : ℂ) = 0 := by exact_mod_cast hθ
+  have hden_ge : ∀ k : ℤ,
+      2 * η ≤ ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ := fun k ↦ by
+    have heq : Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x =
+        2 * (π : ℂ) * Complex.I * ((k - k₀ : ℤ) : ℂ) + x := by
+      push_cast; linear_combination Complex.I * hθC
+    rw [heq]; exact hη_ge (k - k₀)
+  have hx0 : x ≠ 0 := by
+    have h := hη_ge 0
+    simp only [Int.cast_zero, mul_zero, zero_add] at h
+    exact norm_pos_iff.mp (by linarith)
+  let b : ℤ → ℝ := fun k ↦
+    if k = k₀ then 0
+    else 4 * |s| / (|2 * Real.pi * (k : ℝ) + θ| *
+      ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖)
+  have hb_sum : Summable b := summable_resonant_theta'_majorant hθ hx
+  let r : ℝ := min (Real.pi / |s|) η
+  have hr_pos : 0 < r := lt_min (div_pos Real.pi_pos (abs_pos.mpr hs)) hη
+  have hrem :
+      Tendsto (fun θ' : ℂ ↦ bismutGoettePhiSeries s θ θ' x - 1 / (Complex.I * θ' + x))
+        (𝓝[≠] 0) (𝓝 0) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    have hlim : Tendsto (fun θ' : ℂ ↦ (∑' k : ℤ, b k) * ‖θ'‖)
+        (𝓝[≠] (0 : ℂ)) (𝓝 (0 : ℝ)) :=
+      (Continuous.tendsto' (by fun_prop) 0 0 (by simp)).mono_left nhdsWithin_le_nhds
+    refine squeeze_zero' (Eventually.of_forall fun θ' : ℂ ↦
+      norm_nonneg (bismutGoettePhiSeries s θ θ' x - 1 / (Complex.I * θ' + x) - 0)) ?_ hlim
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) hr_pos),
+      self_mem_nhdsWithin] with θ' hθ'_ball hθ'_ne
+    rw [Metric.mem_ball, dist_zero_right] at hθ'_ball
+    rw [sub_zero, bismutGoettePhiSeries_sub_inv_of_resonant hθ hs hθ'_ne, ← tsum_mul_right]
+    have hterm_sum : Summable fun k : ℤ ↦
+        if k = k₀ then (0 : ℂ)
+        else ((s : ℂ) * θ') / ((2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + (s : ℂ) * θ') *
+          (Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x)) :=
+      Summable.of_norm_bounded (summable_bismutGoettePhiSeries_term s θ θ' x).norm fun k ↦ by
+        split_ifs
+        · rw [norm_zero]; exact norm_nonneg _
+        · exact le_rfl
+    refine (norm_tsum_le_tsum_norm hterm_sum.norm).trans ?_
+    refine Summable.tsum_le_tsum (fun k ↦ ?_) hterm_sum.norm (hb_sum.mul_right ‖θ'‖)
+    dsimp only [b]; by_cases hk : k = k₀
+    · simp [hk]
+    · rw [ite_eq_right hk, ite_eq_right hk]
+      have hgap := resonant_gap_ge_two_pi hθ hk
+      have hsθ' : |s| * ‖θ'‖ ≤ Real.pi := by
+        have h1 : ‖θ'‖ ≤ Real.pi / |s| := hθ'_ball.le.trans (min_le_left _ _)
+        exact (le_div_iff₀' (abs_pos.mpr hs)).mp h1
+      have h1 : |2 * Real.pi * (k : ℝ) + θ| / 2 ≤
+          ‖2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + (s : ℂ) * θ'‖ := by
+        rw [two_pi_mul_add_eq_ofReal]
+        have htr := norm_sub_norm_le
+          ((2 * Real.pi * (k : ℝ) + θ : ℝ) : ℂ) (-((s : ℂ) * θ'))
+        rw [sub_neg_eq_add, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          Complex.norm_real, Real.norm_eq_abs] at htr
+        linarith
+      have h2 : ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ / 2 ≤
+          ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x‖ := by
+        have hθ'_le_η : ‖θ'‖ ≤ η := hθ'_ball.le.trans (min_le_right _ _)
+        have htr := norm_sub_norm_le
+          (Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x) (-(Complex.I * θ'))
+        rw [sub_neg_eq_add, norm_neg, norm_mul, Complex.norm_I, one_mul,
+          show Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x + Complex.I * θ' =
+            Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x by ring] at htr
+        linarith [hden_ge k]
+      have hden_pos : 0 < ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ :=
+        lt_of_lt_of_le (by linarith) (hden_ge k)
+      have hgap_pos : 0 < |2 * Real.pi * (k : ℝ) + θ| := lt_of_lt_of_le Real.two_pi_pos hgap
+      rw [norm_div, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+      calc |s| * ‖θ'‖ /
+            (‖2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + (s : ℂ) * θ'‖ *
+              ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x‖)
+          ≤ |s| * ‖θ'‖ /
+              ((|2 * Real.pi * (k : ℝ) + θ| / 2) *
+                (‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ / 2)) :=
+            div_le_div_of_nonneg_left (by positivity) (by positivity)
+              (mul_le_mul h1 h2 (by positivity) (by positivity))
+        _ = 4 * |s| / (|2 * Real.pi * (k : ℝ) + θ| *
+              ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖) * ‖θ'‖ := by
+          ring
+  have hmain :
+      Tendsto (fun θ' : ℂ ↦ 1 / (Complex.I * θ' + x)) (𝓝[≠] 0) (𝓝 (1 / x)) := by
+    have hcont : ContinuousAt (fun θ' : ℂ ↦ 1 / (Complex.I * θ' + x)) 0 := by
+      have hne0 : Complex.I * (0 : ℂ) + x ≠ 0 := by simpa using hx0
+      fun_prop (disch := exact hne0)
+    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
+  simpa using hrem.add hmain
+
+/-- Resonant removable-singularity limit for the closed-form cotangent interpolant
+`bismutGoettePhi` as $\theta' \to 0$: when $\theta = -2\pi k_0 \in 2\pi\mathbb{Z}$, $s \neq 0$,
+and $x / (2\pi i) \notin \mathbb{Z}$, `bismutGoettePhi s θ θ' x → 1 / x` as `θ' → 0` in
+`ℂ \ {0}`. -/
+theorem tendsto_bismutGoettePhi_theta'_zero_of_resonant
+    {s : ℝ} {θ : ℝ} {x : ℂ} {k₀ : ℤ}
+    (hθ : 2 * Real.pi * (k₀ : ℝ) + θ = 0) (hs : s ≠ 0)
+    (hx : x / (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement) :
+    Tendsto (fun θ' : ℂ ↦ bismutGoettePhi s θ θ' x) (𝓝[≠] 0) (𝓝 (1 / x)) := by
+  obtain ⟨η, hη, hη_ge⟩ := exists_pos_norm_two_pi_I_mul_add_ge hx
+  have hθC : 2 * (π : ℂ) * (k₀ : ℂ) + (θ : ℂ) = 0 := by exact_mod_cast hθ
+  have h2pi : 2 * (π : ℂ) ≠ 0 :=
+    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+  have hden_ge : ∀ k : ℤ,
+      2 * η ≤ ‖Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x‖ := fun k ↦ by
+    have heq : Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x =
+        2 * (π : ℂ) * Complex.I * ((k - k₀ : ℤ) : ℂ) + x := by
+      push_cast; linear_combination Complex.I * hθC
+    rw [heq]; exact hη_ge (k - k₀)
+  have hx_pos : 0 < ‖x‖ := by
+    have h := hη_ge 0
+    simp only [Int.cast_zero, mul_zero, zero_add] at h
+    linarith
+  let r : ℝ := min (min (Real.pi / |s|) η) (‖x‖ / (|1 - s| + 1))
+  have hr_pos : 0 < r :=
+    lt_min (lt_min (div_pos Real.pi_pos (abs_pos.mpr hs)) hη) (div_pos hx_pos (by positivity))
+  refine (tendsto_bismutGoettePhiSeries_theta'_zero_of_resonant hθ hs hx).congr' ?_
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) hr_pos),
+    self_mem_nhdsWithin] with θ' hθ'_ball hθ'_ne
+  rw [Metric.mem_ball, dist_zero_right] at hθ'_ball
+  have hden_s : (1 - (s : ℂ)) * Complex.I * θ' + x ≠ 0 := by
+    have h1 : ‖θ'‖ < ‖x‖ / (|1 - s| + 1) := lt_of_lt_of_le hθ'_ball (min_le_right _ _)
+    have h2 : |1 - s| * ‖θ'‖ < ‖x‖ := by
+      have h3 : ‖θ'‖ * (|1 - s| + 1) < ‖x‖ := (lt_div_iff₀ (by positivity)).mp h1
+      nlinarith [norm_nonneg θ']
+    have htr := norm_sub_norm_le x (-((1 - (s : ℂ)) * Complex.I * θ'))
+    rw [sub_neg_eq_add, add_comm, norm_neg, norm_mul, norm_mul, Complex.norm_I, mul_one,
+      show ‖1 - (s : ℂ)‖ = |1 - s| by
+        rw [show (1 - (s : ℂ)) = ((1 - s : ℝ) : ℂ) by push_cast; rfl,
+          Complex.norm_real, Real.norm_eq_abs]] at htr
+    exact norm_pos_iff.mp (by linarith)
+  refine (bismutGoettePhi_eq_bismutGoettePhiSeries
+    (mem_integerComplement_of_mul_add_ne_zero h2pi fun k ↦ ?_)
+    (mem_integerComplement_of_mul_add_ne_zero (mul_ne_zero h2pi Complex.I_ne_zero) fun k ↦ ?_)
+    hden_s).symm
+  · rw [← add_assoc]; by_cases hk : k = k₀
+    · rw [hk, hθC, zero_add]
+      exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hs) hθ'_ne
+    · have hgap := resonant_gap_ge_two_pi hθ hk
+      have hsθ' : |s| * ‖θ'‖ ≤ Real.pi := by
+        have h1 : ‖θ'‖ ≤ Real.pi / |s| :=
+          hθ'_ball.le.trans ((min_le_left _ _).trans (min_le_left _ _))
+        exact (le_div_iff₀' (abs_pos.mpr hs)).mp h1
+      rw [two_pi_mul_add_eq_ofReal]
+      have htr := norm_sub_norm_le ((2 * Real.pi * (k : ℝ) + θ : ℝ) : ℂ) (-((s : ℂ) * θ'))
+      rw [sub_neg_eq_add, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        Complex.norm_real, Real.norm_eq_abs] at htr
+      exact norm_pos_iff.mp (by linarith [Real.pi_pos])
+  · rw [show 2 * (π : ℂ) * Complex.I * (k : ℂ) + (Complex.I * ((θ : ℂ) + θ') + x) =
+      Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x by ring]
+    have hθ'_le_η : ‖θ'‖ ≤ η :=
+      hθ'_ball.le.trans ((min_le_left _ _).trans (min_le_right _ _))
+    have htr := norm_sub_norm_le
+      (Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x) (-(Complex.I * θ'))
+    rw [sub_neg_eq_add, norm_neg, norm_mul, Complex.norm_I, one_mul,
+      show Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ)) + x + Complex.I * θ' =
+        Complex.I * (2 * (π : ℂ) * (k : ℂ) + (θ : ℂ) + θ') + x by ring] at htr
+    exact norm_pos_iff.mp (by linarith [hden_ge k])
+
+/-- Concrete resonant removable-singularity evaluation at $\theta = 0$, $x = 1$: for every
+$s \neq 0$, both `bismutGoettePhi s 0 θ' 1` and `bismutGoettePhiSeries s 0 θ' 1` converge to
+$1 = (i \cdot 0 + 1)^{-1}$ as $\theta' \to 0$ in $\mathbb{C} \setminus \{0\}$. -/
+theorem tendsto_bismutGoettePhi_zero_one_theta'_zero {s : ℝ} (hs : s ≠ 0) :
+    Tendsto (fun θ' : ℂ ↦ bismutGoettePhi s 0 θ' 1) (𝓝[≠] 0) (𝓝 1) ∧
+      Tendsto (fun θ' : ℂ ↦ bismutGoettePhiSeries s 0 θ' 1) (𝓝[≠] 0) (𝓝 1) := by
+  have hx : (1 : ℂ) / (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement := by
+    rw [Complex.mem_integerComplement_iff]
+    rintro ⟨n, hn⟩
+    have him := congrArg Complex.im hn
+    have hdiv : (1 : ℂ) / (2 * (π : ℂ) * Complex.I) =
+        Complex.I * ((-(1 / (2 * Real.pi)) : ℝ) : ℂ) := by
+      have hpi_ne : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+      push_cast; field_simp [hpi_ne, Complex.I_ne_zero]; rw [Complex.I_sq]; ring
+    rw [hdiv] at him
+    simp only [Complex.intCast_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, one_mul, zero_add] at him
+    have hpos : (0 : ℝ) < 1 / (2 * Real.pi) := by positivity
+    linarith
+  have hθ : 2 * Real.pi * ((0 : ℤ) : ℝ) + (0 : ℝ) = 0 := by simp
+  refine ⟨by simpa using tendsto_bismutGoettePhi_theta'_zero_of_resonant hθ hs hx,
+    by simpa using tendsto_bismutGoettePhiSeries_theta'_zero_of_resonant hθ hs hx⟩
 
 private lemma integral_theta_div_add_eq_log {a : ℝ} {θ' B : ℂ}
     (ha : a ≠ 0) (hθ' : ‖θ'‖ < |a|) :
@@ -740,14 +1062,6 @@ private lemma ae_one_sub_mul_I_add_ne_zero {θ' : ℂ} (hθ' : θ' ≠ 0) (x : �
     exact Complex.ofReal_injective (sub_eq_zero.mp
       ((mul_eq_zero.mp hdiff).resolve_right (mul_ne_zero Complex.I_ne_zero hθ'))).symm
   exact hsub.countable.ae_notMem volume
-
-private lemma mem_integerComplement_of_mul_add_ne_zero {c w : ℂ} (hc : c ≠ 0)
-    (hne : ∀ k : ℤ, c * (k : ℂ) + w ≠ 0) : w / c ∈ Complex.integerComplement := by
-  rw [Complex.mem_integerComplement_iff]
-  rintro ⟨n, hn⟩
-  refine hne (-n) ?_
-  have hn' := (div_eq_iff hc).mp hn.symm
-  push_cast; linear_combination hn'
 
 private lemma div_mul_self_cancel_aux {s : ℝ} (hs : s ≠ 0) (θ' D : ℂ) :
     ((s : ℂ) * θ' / D) / (s : ℂ) = θ' / D := by
@@ -1066,30 +1380,65 @@ theorem differentiableOn_bismutGoetteIGenus_right {θ : ℝ} {θ' : ℂ} {r : �
 
 /-! ### Concrete `[Nontrivial]` evaluations and non-vacuity witnesses -/
 
-/-- Explicit nontrivial evaluation of `bismutGoettePhi (1 / 2) π π 0`:
-at $s = 1/2$, $\theta = \pi$, $\theta' = \pi$, and $x = 0$,
-$\Phi_{1/2}(\pi, \pi, 0) = i / 2 \neq 0$. -/
-theorem bismutGoettePhi_half_pi_pi_zero :
-    bismutGoettePhi (1 / 2) Real.pi (Real.pi : ℂ) 0 = Complex.I / 2 ∧
-      bismutGoettePhi (1 / 2) Real.pi (Real.pi : ℂ) 0 ≠ 0 := by
+/-- Explicit pole-free nontrivial evaluation of `bismutGoettePhi` and `bismutGoettePhiSeries`:
+at $s = 1/2$, $\theta = \pi / 2$, $\theta' = \pi$, and $x = 0$, both hyperbolic cotangent
+arguments $(\pi / 2) i$ and $(3\pi / 4) i$ avoid poles of $\coth$, $(1 - s) i \theta' + x =
+(\pi / 2) i \neq 0$, and
+$\Phi_{1/2}(\pi / 2, \pi, 0) = \Phi_{1/2}^{\mathrm{ser}}(\pi / 2, \pi, 0) = -i / 2 \neq 0$. -/
+theorem bismutGoettePhi_half_pi_div_two_pi_zero :
+    bismutGoettePhi (1 / 2) (Real.pi / 2) (Real.pi : ℂ) 0 = -Complex.I / 2 ∧
+      bismutGoettePhiSeries (1 / 2) (Real.pi / 2) (Real.pi : ℂ) 0 = -Complex.I / 2 ∧
+      bismutGoettePhi (1 / 2) (Real.pi / 2) (Real.pi : ℂ) 0 ≠ 0 := by
   have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have harg1 : (Complex.I * (Real.pi : ℂ) + ((1 / 2 : ℝ) : ℂ) * Complex.I * (Real.pi : ℂ)) / 2 =
+  have harg1 : (Complex.I * ((Real.pi / 2 : ℝ) : ℂ) +
+      ((1 / 2 : ℝ) : ℂ) * Complex.I * (Real.pi : ℂ)) / 2 =
+      ((Real.pi / 2 : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  have harg2 : (Complex.I * ((Real.pi / 2 : ℝ) : ℂ) + Complex.I * (Real.pi : ℂ) + 0) / 2 =
       ((3 * Real.pi / 4 : ℝ) : ℂ) * Complex.I := by push_cast; ring
-  have harg2 : (Complex.I * (Real.pi : ℂ) + Complex.I * (Real.pi : ℂ) + 0) / 2 =
-      (Real.pi : ℂ) * Complex.I := by ring
-  have hcoth1 : Complex.coth (((3 * Real.pi / 4 : ℝ) : ℂ) * Complex.I) = Complex.I := by
-    rw [Complex.coth_mul_I, Complex.cot_eq_cos_div_sin, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-      show 3 * Real.pi / 4 = Real.pi - Real.pi / 4 by ring, Real.cos_pi_sub, Real.sin_pi_sub,
-      Real.cos_pi_div_four, Real.sin_pi_div_four]
+  have hcoth1 : Complex.coth (((Real.pi / 2 : ℝ) : ℂ) * Complex.I) = 0 := by
+    rw [Complex.coth_def, Complex.cosh_mul_I, Complex.sinh_mul_I, ← Complex.ofReal_cos,
+      ← Complex.ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
+    simp
+  have hcoth2 : Complex.coth (((3 * Real.pi / 4 : ℝ) : ℂ) * Complex.I) = Complex.I := by
+    rw [Complex.coth_mul_I, Complex.cot_eq_cos_div_sin, ← Complex.ofReal_cos,
+      ← Complex.ofReal_sin, show 3 * Real.pi / 4 = Real.pi - Real.pi / 4 by ring,
+      Real.cos_pi_sub, Real.sin_pi_sub, Real.cos_pi_div_four, Real.sin_pi_div_four]
     have hsq2 : (Real.sqrt 2 / 2 : ℝ) ≠ 0 := by positivity
     push_cast; field_simp [show ((Real.sqrt 2 : ℂ) / 2) ≠ 0 by exact_mod_cast hsq2]
-  have hcoth2 : Complex.coth ((Real.pi : ℂ) * Complex.I) = 0 := by
-    rw [Complex.coth_def, Complex.sinh_mul_I, ← Complex.ofReal_sin, Real.sin_pi,
-      Complex.ofReal_zero, zero_mul, div_zero]
-  have hval : bismutGoettePhi (1 / 2) Real.pi (Real.pi : ℂ) 0 = Complex.I / 2 := by
+  have hval : bismutGoettePhi (1 / 2) (Real.pi / 2) (Real.pi : ℂ) 0 = -Complex.I / 2 := by
     rw [bismutGoettePhi_def, harg1, harg2, hcoth1, hcoth2]
     push_cast; field_simp [hpi_ne, Complex.I_ne_zero]; ring
-  exact ⟨hval, hval ▸ div_ne_zero Complex.I_ne_zero two_ne_zero⟩
+  have hw₁ :
+      (((Real.pi / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * (Real.pi : ℂ)) / (2 * (π : ℂ)) ∈
+        Complex.integerComplement := by
+    rw [show (((Real.pi / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * (Real.pi : ℂ)) /
+        (2 * (π : ℂ)) = (1 / 2 : ℂ) by push_cast; field_simp [hpi_ne]; ring]
+    rw [Complex.mem_integerComplement_iff]
+    rintro ⟨n, hn⟩
+    have hre := congrArg Complex.re hn
+    have hre' : (n : ℝ) = 1 / 2 := by
+      simpa using hre
+    have h2 : (2 * n : ℤ) = 1 := by exact_mod_cast (by linarith : (2 : ℝ) * (n : ℝ) = 1)
+    omega
+  have hw₂ : (Complex.I * (((Real.pi / 2 : ℝ) : ℂ) + (Real.pi : ℂ)) + 0) /
+      (2 * (π : ℂ) * Complex.I) ∈ Complex.integerComplement := by
+    rw [show (Complex.I * (((Real.pi / 2 : ℝ) : ℂ) + (Real.pi : ℂ)) + 0) /
+        (2 * (π : ℂ) * Complex.I) = (3 / 4 : ℂ) by
+      push_cast; field_simp [hpi_ne, Complex.I_ne_zero]; ring]
+    rw [Complex.mem_integerComplement_iff]
+    rintro ⟨n, hn⟩
+    have hre := congrArg Complex.re hn
+    have hre' : (n : ℝ) = 3 / 4 := by
+      simpa using hre
+    have h4 : (4 * n : ℤ) = 3 := by exact_mod_cast (by linarith : (4 : ℝ) * (n : ℝ) = 3)
+    omega
+  have hden : (1 - ((1 / 2 : ℝ) : ℂ)) * Complex.I * (Real.pi : ℂ) + 0 ≠ 0 := by
+    rw [add_zero]
+    refine mul_ne_zero (mul_ne_zero ?_ Complex.I_ne_zero) hpi_ne
+    norm_num
+  have hser : bismutGoettePhiSeries (1 / 2) (Real.pi / 2) (Real.pi : ℂ) 0 = -Complex.I / 2 :=
+    (bismutGoettePhi_eq_bismutGoettePhiSeries hw₁ hw₂ hden).symm.trans hval
+  exact ⟨hval, hser, hval ▸ div_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) two_ne_zero⟩
 
 /-- Concrete nontrivial derivative witness for `bismutGoetteIGenus` at $(\theta, \theta', x) =
 (\pi, 0, 0)$: `deriv (fun θ' : ℂ ↦ bismutGoetteIGenus π θ' 0) 0 ≠ 0`. -/

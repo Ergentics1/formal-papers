@@ -22,7 +22,7 @@ domain $\{p \mid p.\mathrm{fst} \in \Omega \land p.\mathrm{snd} \in O\}$. This m
 
 1. **Schwartz kernels of linear operators** (Hörmander I, §5.2): the complex-bilinear tensor test
    pairing $\varphi \otimes \psi \in \mathcal{D}(W, \mathbb{C})$, the canonical induced operator
-   `Distribution.kernelOperator` mapping $\mathcal{D}(O, \mathbb{C}) \to_{\mathbb{C}}
+   `Distribution.kernelOperatorLp` mapping $\mathcal{D}(O, \mathbb{C}) \to_{\mathbb{C}}
    \mathcal{D}'(\Omega, \mathbb{C})$, the predicate `Distribution.IsSchwartzKernel` relating a
    distribution $K \in \mathcal{D}'(W, \mathbb{C})$ to an operator $A : \mathcal{D}(O, \mathbb{C})
    \to \mathcal{D}'(\Omega, \mathbb{C})$, uniqueness of the Schwartz kernel by density of tensor
@@ -53,7 +53,7 @@ domain $\{p \mid p.\mathrm{fst} \in \Omega \land p.\mathrm{snd} \in O\}$. This m
   `Ω` and `O`.
 * `TestFunction.prodLpMul`: the tensor-product test function $(x, y) \mapsto \varphi(x)\psi(y)$ in
   $\mathcal{D}(W, \mathbb{C})$.
-* `Distribution.kernelOperator`: the $\mathbb{C}$-linear operator
+* `Distribution.kernelOperatorLp`: the $\mathbb{C}$-linear operator
   $\mathcal{D}(O, \mathbb{C}) \to_{\mathbb{C}} \mathcal{D}'(\Omega, \mathbb{C})$ induced by a
   distribution $K \in \mathcal{D}'(W, \mathbb{C})$.
 * `Distribution.IsSchwartzKernel`, `Distribution.IsSchwartzKernel.unique`: Schwartz kernel
@@ -240,8 +240,8 @@ variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The `ℂ`-linear operator `𝓓(O, ℂ) →ₗ[ℂ] 𝓓'(Ω, ℂ)` canonically induced by a distribution
 `K : 𝓓'(W, ℂ)` on the `L²`-product open set `W`, defined by
-`(K.kernelOperator hW ψ) φ_ℝ = K.complexPairing (prodLpMul hW φ_ℝ ψ)`. -/
-@[expose] def kernelOperator (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
+`(K.kernelOperatorLp hW ψ) φ_ℝ = K.complexPairing (prodLpMul hW φ_ℝ ψ)`. -/
+@[expose] def kernelOperatorLp (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
     (K : 𝓓'(W, ℂ)) : 𝓓(O, ℂ) →ₗ[ℂ] 𝓓'(Ω, ℂ) where
   toFun ψ := K.complexPairing.restrictScalars ℝ ∘L
     TestFunction.prodLpMulLeftCLM hW ψ ∘L TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
@@ -257,22 +257,22 @@ variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       c * K.complexPairing (prodLpMul hW (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ψ)
     rw [TestFunction.prodLpMul_smul_right, map_smul, smul_eq_mul]
 
-/-- Definitional evaluation of `kernelOperator` on a real test function `φ : 𝓓(Ω, ℝ)`. -/
+/-- Definitional evaluation of `kernelOperatorLp` on a real test function `φ : 𝓓(Ω, ℝ)`. -/
 @[simp, grind =]
-theorem kernelOperator_apply (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
+theorem kernelOperatorLp_apply (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
     (K : 𝓓'(W, ℂ)) (ψ : 𝓓(O, ℂ)) (φ : 𝓓(Ω, ℝ)) :
-    K.kernelOperator hW ψ φ =
+    K.kernelOperatorLp hW ψ φ =
       K.complexPairing (TestFunction.prodLpMul hW (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ψ) := rfl
 
-/-- Complex pairing of `K.kernelOperator hW ψ` with `φ : 𝓓(Ω, ℂ)` equals `K.complexPairing` on the
-tensor-product test function `prodLpMul hW φ ψ`. -/
+/-- Complex pairing of `K.kernelOperatorLp hW ψ` with `φ : 𝓓(Ω, ℂ)` equals `K.complexPairing`
+on the tensor-product test function `prodLpMul hW φ ψ`. -/
 @[simp, grind =]
 theorem complexPairing_kernelOperator
     (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O)
     (K : 𝓓'(W, ℂ)) (ψ : 𝓓(O, ℂ)) (φ : 𝓓(Ω, ℂ)) :
-    (K.kernelOperator hW ψ).complexPairing φ =
+    (K.kernelOperatorLp hW ψ).complexPairing φ =
       K.complexPairing (TestFunction.prodLpMul hW φ ψ) := by
-  rw [complexPairing_apply, kernelOperator_apply, kernelOperator_apply, ← smul_eq_mul,
+  rw [complexPairing_apply, kernelOperatorLp_apply, kernelOperatorLp_apply, ← smul_eq_mul,
     ← map_smul, ← map_add, ← TestFunction.prodLpMul_smul_left, ← TestFunction.prodLpMul_add_left]
   have hφ : postcompCLM (𝕜 := ℝ) ofRealCLM (postcompCLM (𝕜 := ℝ) reCLM φ) +
       Complex.I • postcompCLM (𝕜 := ℝ) ofRealCLM (postcompCLM (𝕜 := ℝ) imCLM φ) = φ := by
@@ -296,17 +296,17 @@ theorem isSchwartzKernel_def (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst 
       ∀ (φ : 𝓓(Ω, ℂ)) (ψ : 𝓓(O, ℂ)),
         (A ψ).complexPairing φ = K.complexPairing (TestFunction.prodLpMul hW φ ψ) := Iff.rfl
 
-/-- `K` is always the Schwartz kernel of its induced operator `K.kernelOperator hW`. -/
+/-- `K` is always the Schwartz kernel of its induced operator `K.kernelOperatorLp hW`. -/
 theorem isSchwartzKernel_kernelOperator
     (hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O) (K : 𝓓'(W, ℂ)) :
-    K.IsSchwartzKernel hW (K.kernelOperator hW) :=
+    K.IsSchwartzKernel hW (K.kernelOperatorLp hW) :=
   fun φ ψ ↦ complexPairing_kernelOperator hW K ψ φ
 
-/-- An operator having Schwartz kernel `K` agrees everywhere with `K.kernelOperator hW`. -/
+/-- An operator having Schwartz kernel `K` agrees everywhere with `K.kernelOperatorLp hW`. -/
 theorem IsSchwartzKernel.eq_kernelOperator
     {hW : ∀ p : WithLp 2 (E × D), p ∈ W ↔ p.fst ∈ Ω ∧ p.snd ∈ O}
     {K : 𝓓'(W, ℂ)} {A : 𝓓(O, ℂ) → 𝓓'(Ω, ℂ)} (hK : K.IsSchwartzKernel hW A) (ψ : 𝓓(O, ℂ)) :
-    A ψ = K.kernelOperator hW ψ := by
+    A ψ = K.kernelOperatorLp hW ψ := by
   ext φ
   have h := hK (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ψ
   rwa [complexPairing_postcompCLM_ofRealCLM] at h

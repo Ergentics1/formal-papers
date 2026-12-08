@@ -1,8 +1,11 @@
 module
 
+public import Mathlib.Logic.Relation
 public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.CellularDecomposition
 public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.Incidence
 public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.Pseudoline
+
+import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.CoordinateTriangleTopology
 
 /-!
 # Melchior's Inequality, Levi's Triangle Theorem, and the Roberts–Zaslavsky Formula
@@ -10,8 +13,9 @@ public import PaperLib.AlgebraicGeometry.TopologicalLineArrangements.Pseudoline
 This module establishes the cellular and arrangement-level Euler–Cauchy extremal theorems for
 projective arrangement cellulations and topological line arrangements, culminating in Melchior's
 inequality, Levi's triangle theorem, the topological Sylvester–Gallai theorem, the
-Roberts–Zaslavsky region count formula, and simultaneous sharpness on the coordinate-line triangle
-arrangement cellulated by the hemi-octahedron.
+Roberts–Zaslavsky region count formula (both cellularly and on topological complement regions), and
+simultaneous sharpness together with an exact topological octant-and-segment cellulation of the
+coordinate-line triangle arrangement by the hemi-octahedron.
 
 ## Main declarations
 
@@ -22,18 +26,33 @@ arrangement cellulated by the hemi-octahedron.
   `TauCeti.SurfaceModel.four_add_two_mul_sum_le_faceCountOfSides_three`,
   `TauCeti.SurfaceModel.faceCountOfSides_three_eq_four_iff`: cellular Melchior and Levi identities,
   inequalities, and sharpness characterizations.
+- `LineArrangement.regions`, `LineArrangement.openEdges`,
+  `LineArrangement.IsArrangementCellulationMap`, `LineArrangement.HasProjectiveCellulation`,
+  `LineArrangement.HasTopologicalProjectiveCellulation`: complement regions, open edge components,
+  full combinatorial arrangement cellulation maps (edge-to-line labeling, looplessness, endpoint
+  incidence, `2`-regular connected pseudoline cycles, and face-boundary line injectivity), and
+  topological cellulations matching open edges and regions with exact closures and frontiers.
 - `TopologicalSpace.IsTopologicalLineArrangement.isLineArrangement`,
-  `LineArrangement.HasProjectiveCellulation`, `LineArrangement.melchior_inequality`,
+  `LineArrangement.melchior_inequality`,
   `LineArrangement.ordinaryVertices_nonempty_of_hasProjectiveCellulation`,
   `LineArrangement.card_face_eq_one_add_finsum_multiplicity_sub_one_of_hasProjectiveCellulation`,
   `LineArrangement.card_face_eq_one_add_sum_pointCountOfMultiplicity`,
-  `LineArrangement.card_face_eq_one_add_choose_two_of_isSimple`: topological-to-incidence bridge,
-  arrangement Melchior inequality, Sylvester–Gallai theorem, and Roberts–Zaslavsky formulas.
+  `LineArrangement.card_face_eq_one_add_choose_two_of_isSimple`,
+  `LineArrangement.euler_characteristic_of_hasTopologicalProjectiveCellulation`,
+  `LineArrangement.ncard_regions_eq_one_add_finsum_multiplicity_sub_one`,
+  `LineArrangement.ncard_regions_eq_one_add_sum_pointCountOfMultiplicity`,
+  `LineArrangement.ncard_regions_eq_one_add_choose_two_of_isSimple`: arrangement Melchior
+  inequality,
+  Sylvester–Gallai theorem, and cellular/topological Roberts–Zaslavsky region formulas.
 - `LineArrangement.coordinatePoint`, `LineArrangement.coordinateTriangleArrangement`,
+  `hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron`,
   `LineArrangement.hasProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron`,
-  `LineArrangement.not_hasProjectiveCellulation_empty_hemiOctahedron`: coordinate-line triangle
-  arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$, simultaneous sharpness witness, and
-  negative separation witness.
+  `LineArrangement.ncard_regions_coordinateTriangleArrangement`,
+  `LineArrangement.not_hasProjectiveCellulation_empty_hemiOctahedron`,
+  `LineArrangement.exists_hasProjectiveCellulation_and_not_hasTopologicalProjectiveCellulation`:
+  coordinate-line triangle arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$, exact
+  topological octant/segment realization, simultaneous sharpness witness, and negative separation
+  witnesses.
 -/
 
 public section
@@ -381,52 +400,241 @@ theorem _root_.TopologicalSpace.IsTopologicalLineArrangement.isLineArrangement
   rw [isLineArrangement_iff]
   exact fun _ hL₁ _ hL₂ hne ↦ h.existsUnique_inter hL₁ hL₂ hne
 
+/-- The set of topological regions (connected components of the arrangement complement
+$(\bigcup_{L \in \mathcal{A}} L)^c$) of a subset family `𝒜 : Set (Set X)`. -/
+def regions (𝒜 : Set (Set X)) : Set (Set X) :=
+  {R : Set X | ∃ x ∈ (⋃ L ∈ 𝒜, L)ᶜ, R = connectedComponentIn (⋃ L ∈ 𝒜, L)ᶜ x}
+
+/-- Membership characterization for `LineArrangement.regions`. -/
+@[grind =]
+lemma mem_regions_iff {𝒜 : Set (Set X)} {R : Set X} :
+    R ∈ regions 𝒜 ↔ ∃ x ∈ (⋃ L ∈ 𝒜, L)ᶜ, R = connectedComponentIn (⋃ L ∈ 𝒜, L)ᶜ x := Iff.rfl
+
+/-- The set of topological open edges (connected components of $L \setminus V(\mathcal{A})$
+across all $L \in \mathcal{A}$) of a subset family `𝒜 : Set (Set X)`. -/
+def openEdges (𝒜 : Set (Set X)) : Set (Set X) :=
+  {E : Set X | ∃ L ∈ 𝒜, ∃ x ∈ L \ vertices 𝒜, E = connectedComponentIn (L \ vertices 𝒜) x}
+
+/-- Membership characterization for `LineArrangement.openEdges`. -/
+@[grind =]
+lemma mem_openEdges_iff {𝒜 : Set (Set X)} {E : Set X} :
+    E ∈ openEdges 𝒜 ↔
+      ∃ L ∈ 𝒜, ∃ x ∈ L \ vertices 𝒜, E = connectedComponentIn (L \ vertices 𝒜) x := Iff.rfl
+
+/-- Combinatorial realization of the 1-skeleton and face boundaries of `𝒜` on a surface model `S`
+via a vertex bijection `φ : ↥(vertices 𝒜) ≃ S.graph.V` and dart-to-line map `ℓ : S.graph.E → ↥𝒜`:
+reversal invariance, looplessness, endpoint incidence, `2`-regularity per incident line,
+connectivity of each pseudoline's edge subgraph, and face-boundary line injectivity. -/
+def IsArrangementCellulationMap (𝒜 : Set (Set X)) (S : TauCeti.SurfaceModel.{u, v, w})
+    (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜) : Prop :=
+  (∀ e : S.graph.E, ℓ (S.graph.rev e) = ℓ e) ∧
+    (∀ e : S.graph.E, S.graph.src e ≠ S.graph.tgt e) ∧
+    (∀ e : S.graph.E, (φ.symm (S.graph.src e)).1 ∈ (ℓ e).1) ∧
+    (∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 →
+      Nat.card {e : S.graph.E // S.graph.src e = φ p ∧ ℓ e = L} = 2) ∧
+    (∀ (L : ↥𝒜) (p q : ↥(vertices 𝒜)), p.1 ∈ L.1 → q.1 ∈ L.1 →
+      Relation.ReflTransGen
+        (fun u v ↦ ∃ e : S.graph.E, ℓ e = L ∧ S.graph.src e = u ∧ S.graph.tgt e = v)
+        (φ p) (φ q)) ∧
+    (∀ f : S.Face, Function.Injective fun i : Fin (S.sides f) ↦ ℓ (S.side f i))
+
+omit [TopologicalSpace X] in
+/-- Logical characterization of `LineArrangement.IsArrangementCellulationMap`. -/
+@[grind =]
+lemma isArrangementCellulationMap_iff {𝒜 : Set (Set X)} {S : TauCeti.SurfaceModel.{u, v, w}}
+    {φ : ↥(vertices 𝒜) ≃ S.graph.V} {ℓ : S.graph.E → ↥𝒜} :
+    IsArrangementCellulationMap 𝒜 S φ ℓ ↔
+      (∀ e : S.graph.E, ℓ (S.graph.rev e) = ℓ e) ∧
+        (∀ e : S.graph.E, S.graph.src e ≠ S.graph.tgt e) ∧
+        (∀ e : S.graph.E, (φ.symm (S.graph.src e)).1 ∈ (ℓ e).1) ∧
+        (∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 →
+          Nat.card {e : S.graph.E // S.graph.src e = φ p ∧ ℓ e = L} = 2) ∧
+        (∀ (L : ↥𝒜) (p q : ↥(vertices 𝒜)), p.1 ∈ L.1 → q.1 ∈ L.1 →
+          Relation.ReflTransGen
+            (fun u v ↦ ∃ e : S.graph.E, ℓ e = L ∧ S.graph.src e = u ∧ S.graph.tgt e = v)
+            (φ p) (φ q)) ∧
+        (∀ f : S.Face, Function.Injective fun i : Fin (S.sides f) ↦ ℓ (S.side f i)) := Iff.rfl
+
+omit [TopologicalSpace X] in
+/-- Vertex multiplicity preservation is *derived* (not assumed) from the 1-skeleton incidence and
+`2`-regularity axioms of `IsArrangementCellulationMap`. -/
+theorem IsArrangementCellulationMap.lineMultiplicity_eq_multiplicity {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} {φ : ↥(vertices 𝒜) ≃ S.graph.V} {ℓ : S.graph.E → ↥𝒜}
+    (hS : S.IsProjectiveArrangementCellulation) (hmap : IsArrangementCellulationMap 𝒜 S φ ℓ)
+    (p : ↥(vertices 𝒜)) :
+    S.lineMultiplicity (φ p) = multiplicity 𝒜 p.1 := by
+  classical
+  let outDarts := {e : S.graph.E // S.graph.src e = φ p}
+  let incLines := {L : ↥𝒜 // p.1 ∈ L.1}
+  let proj : outDarts → incLines := fun e ↦
+    ⟨ℓ e.1, by have h := hmap.2.2.1 e.1; rw [e.2, φ.symm_apply_apply] at h; exact h⟩
+  have hproj_surj : Function.Surjective proj := by
+    rintro ⟨L, hL⟩
+    have hcard := hmap.2.2.2.1 p L hL
+    obtain ⟨⟨e, hsrc, hl⟩⟩ := (Nat.card_pos_iff.mp (hcard.symm ▸ Nat.two_pos)).1
+    exact ⟨⟨e, hsrc⟩, Subtype.ext hl⟩
+  have : Finite incLines := Finite.of_surjective proj hproj_surj
+  have : Fintype incLines := Fintype.ofFinite incLines
+  have : ∀ L : incLines, Fintype {e : S.graph.E // S.graph.src e = φ p ∧ ℓ e = L.1} :=
+    fun _ ↦ Fintype.ofFinite _
+  let eSigma : outDarts ≃ Σ L : incLines, {e : S.graph.E // S.graph.src e = φ p ∧ ℓ e = L.1} :=
+    { toFun := fun e ↦ ⟨proj e, ⟨e.1, e.2, rfl⟩⟩
+      invFun := fun x ↦ ⟨x.2.1, x.2.2.1⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := by rintro ⟨⟨L, hL⟩, ⟨e, hsrc, hl⟩⟩; dsimp only at hl; subst hl; rfl }
+  have hdeg : S.graph.vertexDegree (φ p) = 2 * Nat.card incLines := by
+    rw [S.graph.vertexDegree_def, Nat.card_congr eSigma, Nat.card_eq_fintype_card,
+      Fintype.card_sigma]
+    have hfib : ∀ L : incLines,
+        Fintype.card {e : S.graph.E // S.graph.src e = φ p ∧ ℓ e = L.1} = 2 := fun L ↦ by
+      rw [← Nat.card_eq_fintype_card]; exact hmap.2.2.2.1 p L.1 L.2
+    simp_rw [hfib, Finset.sum_const, smul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card]
+    omega
+  have hmul : multiplicity 𝒜 p.1 = Nat.card incLines := by
+    rw [multiplicity_def, ← Nat.card_coe_set_eq]
+    exact Nat.card_congr
+      { toFun := fun L ↦ ⟨⟨L.1, L.2.1⟩, L.2.2⟩
+        invFun := fun L ↦ ⟨L.1.1, L.1.2, L.2⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+  have h2 := S.two_mul_lineMultiplicity hS (φ p)
+  omega
+
 /-- A surface model `S` is a *projective cellulation* of a subset family `𝒜 : Set (Set X)` if `𝒜`
 is a topological line arrangement in `X`, `S` is a projective arrangement cellulation, and there
-exists a bijection between `vertices 𝒜` and `S.graph.V` preserving point/vertex line
-multiplicities. -/
+exist a vertex bijection `φ : ↥(vertices 𝒜) ≃ S.graph.V` and a dart-to-line labeling
+`ℓ : S.graph.E → ↥𝒜` realizing the 1-skeleton, connected `2`-regular pseudoline cycles, and
+face-boundary line injectivity of `𝒜` (`IsArrangementCellulationMap 𝒜 S φ ℓ`). -/
 def HasProjectiveCellulation (𝒜 : Set (Set X)) (S : TauCeti.SurfaceModel.{u, v, w}) : Prop :=
   TopologicalSpace.IsTopologicalLineArrangement 𝒜 ∧
     S.IsProjectiveArrangementCellulation ∧
-    ∃ φ : ↥(vertices 𝒜) ≃ S.graph.V,
-      ∀ p : ↥(vertices 𝒜), S.lineMultiplicity (φ p) = multiplicity 𝒜 p.1
+    ∃ (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜),
+      IsArrangementCellulationMap 𝒜 S φ ℓ
 
 /-- Definitional equality for `LineArrangement.HasProjectiveCellulation`. -/
 lemma hasProjectiveCellulation_def (𝒜 : Set (Set X)) (S : TauCeti.SurfaceModel.{u, v, w}) :
     HasProjectiveCellulation 𝒜 S =
       (TopologicalSpace.IsTopologicalLineArrangement 𝒜 ∧
         S.IsProjectiveArrangementCellulation ∧
-        ∃ φ : ↥(vertices 𝒜) ≃ S.graph.V,
-          ∀ p : ↥(vertices 𝒜), S.lineMultiplicity (φ p) = multiplicity 𝒜 p.1) := (rfl)
+        ∃ (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜),
+          IsArrangementCellulationMap 𝒜 S φ ℓ) := (rfl)
 
 /-- Logical characterization of `LineArrangement.HasProjectiveCellulation`. -/
 @[grind =]
-lemma hasProjectiveCellulation_iff {𝒜 : Set (Set X)}
-    {S : TauCeti.SurfaceModel.{u, v, w}} :
+lemma hasProjectiveCellulation_iff {𝒜 : Set (Set X)} {S : TauCeti.SurfaceModel.{u, v, w}} :
     HasProjectiveCellulation 𝒜 S ↔
       TopologicalSpace.IsTopologicalLineArrangement 𝒜 ∧
         S.IsProjectiveArrangementCellulation ∧
-        ∃ φ : ↥(vertices 𝒜) ≃ S.graph.V,
-          ∀ p : ↥(vertices 𝒜), S.lineMultiplicity (φ p) = multiplicity 𝒜 p.1 :=
-  Iff.rfl
+        ∃ (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜),
+          IsArrangementCellulationMap 𝒜 S φ ℓ := Iff.rfl
 
 /-- Every family admitting a projective cellulation is a topological line arrangement. -/
 lemma HasProjectiveCellulation.isTopologicalLineArrangement {𝒜 : Set (Set X)}
     {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) :
-    TopologicalSpace.IsTopologicalLineArrangement 𝒜 :=
-  hcell.1
+    TopologicalSpace.IsTopologicalLineArrangement 𝒜 := hcell.1
 
 /-- Every family admitting a projective cellulation is an incidence line arrangement. -/
 lemma HasProjectiveCellulation.isLineArrangement {𝒜 : Set (Set X)}
     {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) :
-    IsLineArrangement 𝒜 :=
-  hcell.isTopologicalLineArrangement.isLineArrangement
+    IsLineArrangement 𝒜 := hcell.isTopologicalLineArrangement.isLineArrangement
 
 /-- The surface model of a projective cellulation is a projective arrangement cellulation. -/
 lemma HasProjectiveCellulation.isProjectiveArrangementCellulation {𝒜 : Set (Set X)}
     {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) :
-    S.IsProjectiveArrangementCellulation :=
-  hcell.2.1
+    S.IsProjectiveArrangementCellulation := hcell.2.1
+
+/-- Every projective cellulation induces a multiplicity-preserving vertex bijection
+`φ : ↥(vertices 𝒜) ≃ S.graph.V`, derived from its 1-skeleton incidence and `2`-regularity. -/
+theorem HasProjectiveCellulation.exists_vertexEquiv_lineMultiplicity {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) :
+    ∃ φ : ↥(vertices 𝒜) ≃ S.graph.V,
+      ∀ p : ↥(vertices 𝒜), S.lineMultiplicity (φ p) = multiplicity 𝒜 p.1 := by
+  obtain ⟨φ, ℓ, hmap⟩ := hcell.2.2
+  exact ⟨φ, hmap.lineMultiplicity_eq_multiplicity hcell.isProjectiveArrangementCellulation⟩
+
+/-- Every topological line arrangement admitting a projective cellulation is automatically
+finite. -/
+theorem HasProjectiveCellulation.finite {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) :
+    𝒜.Finite := by
+  obtain ⟨φ, ℓ, hmap⟩ := hcell.2.2
+  have hV3 : 3 ≤ (vertices 𝒜).ncard := by
+    rw [← Nat.card_coe_set_eq, Nat.card_congr φ]
+    exact TauCeti.SurfaceModel.three_le_card_vertex hcell.isProjectiveArrangementCellulation
+  obtain ⟨p₀, hp₀⟩ := Set.nonempty_of_ncard_ne_zero (by omega : (vertices 𝒜).ncard ≠ 0)
+  obtain ⟨L₁, hL₁, L₂, hL₂, hne12, -, -⟩ := mem_vertices_iff.mp hp₀
+  have hℓ_surj : Function.Surjective ℓ := by
+    intro L
+    have hother : ∃ M ∈ 𝒜, M ≠ L.1 := by
+      by_cases h : L₁ = L.1
+      · exact ⟨L₂, hL₂, fun heq ↦ hne12 (h.trans heq.symm)⟩
+      · exact ⟨L₁, hL₁, h⟩
+    obtain ⟨M, hM, hML⟩ := hother
+    obtain ⟨p, ⟨hpM, hpL⟩, -⟩ :=
+      hcell.isTopologicalLineArrangement.existsUnique_inter hM L.2 hML
+    have hpV : p ∈ vertices 𝒜 := mem_vertices_iff.mpr ⟨M, hM, L.1, L.2, hML, hpM, hpL⟩
+    have hcard := hmap.2.2.2.1 ⟨p, hpV⟩ L hpL
+    obtain ⟨⟨e, -, heL⟩⟩ := (Nat.card_pos_iff.mp (hcard.symm ▸ Nat.two_pos)).1
+    exact ⟨e, heL⟩
+  exact Set.finite_coe_iff.mp (Finite.of_surjective ℓ hℓ_surj)
+
+/-- Every face of a projective cellulation `S` of `𝒜` has at most `𝒜.ncard` sides. -/
+theorem HasProjectiveCellulation.sides_le_ncard {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} (hcell : HasProjectiveCellulation 𝒜 S) (f : S.Face) :
+    S.sides f ≤ 𝒜.ncard := by
+  have : Finite ↥𝒜 := Set.finite_coe_iff.mpr hcell.finite
+  obtain ⟨_, ℓ, hmap⟩ := hcell.2.2
+  have hle := Nat.card_le_card_of_injective _ (hmap.2.2.2.2.2 f)
+  rw [Nat.card_eq_fintype_card, Fintype.card_fin, Nat.card_coe_set_eq] at hle
+  exact hle
+
+/-- A surface model `S` is a *topological projective cellulation* of `𝒜 : Set (Set X)` if, in
+addition to being a combinatorial projective cellulation via `(φ, ℓ)`, its geometric edges and
+faces biject onto `openEdges 𝒜` and `regions 𝒜` with exact open-edge closures and region
+frontiers. -/
+def HasTopologicalProjectiveCellulation (𝒜 : Set (Set X))
+    (S : TauCeti.SurfaceModel.{u, v, w}) : Prop :=
+  TopologicalSpace.IsTopologicalLineArrangement 𝒜 ∧
+    S.IsProjectiveArrangementCellulation ∧
+    ∃ (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜)
+      (ψE : S.graph.GeomEdge ≃ ↥(openEdges 𝒜)) (ψF : S.Face ≃ ↥(regions 𝒜)),
+      IsArrangementCellulationMap 𝒜 S φ ℓ ∧
+        (∀ e : S.graph.E,
+          (ψE (S.graph.toGeomEdge e)).1 ⊆ (ℓ e).1 \ vertices 𝒜 ∧
+          closure (ψE (S.graph.toGeomEdge e)).1 =
+            (ψE (S.graph.toGeomEdge e)).1 ∪
+              {(φ.symm (S.graph.src e)).1, (φ.symm (S.graph.tgt e)).1}) ∧
+        (∀ f : S.Face,
+          frontier (ψF f).1 =
+            ⋃ i : Fin (S.sides f), closure (ψE (S.graph.toGeomEdge (S.side f i))).1)
+
+/-- Logical characterization of `LineArrangement.HasTopologicalProjectiveCellulation`. -/
+@[grind =]
+lemma hasTopologicalProjectiveCellulation_iff {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} :
+    HasTopologicalProjectiveCellulation 𝒜 S ↔
+      TopologicalSpace.IsTopologicalLineArrangement 𝒜 ∧
+        S.IsProjectiveArrangementCellulation ∧
+        ∃ (φ : ↥(vertices 𝒜) ≃ S.graph.V) (ℓ : S.graph.E → ↥𝒜)
+          (ψE : S.graph.GeomEdge ≃ ↥(openEdges 𝒜)) (ψF : S.Face ≃ ↥(regions 𝒜)),
+          IsArrangementCellulationMap 𝒜 S φ ℓ ∧
+            (∀ e : S.graph.E,
+              (ψE (S.graph.toGeomEdge e)).1 ⊆ (ℓ e).1 \ vertices 𝒜 ∧
+              closure (ψE (S.graph.toGeomEdge e)).1 =
+                (ψE (S.graph.toGeomEdge e)).1 ∪
+                  {(φ.symm (S.graph.src e)).1, (φ.symm (S.graph.tgt e)).1}) ∧
+            (∀ f : S.Face,
+              frontier (ψF f).1 =
+                ⋃ i : Fin (S.sides f), closure (ψE (S.graph.toGeomEdge (S.side f i))).1) :=
+  Iff.rfl
+
+/-- Every topological projective cellulation is in particular a combinatorial projective
+cellulation. -/
+theorem HasTopologicalProjectiveCellulation.hasProjectiveCellulation {𝒜 : Set (Set X)}
+    {S : TauCeti.SurfaceModel.{u, v, w}} (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    HasProjectiveCellulation 𝒜 S := by
+  obtain ⟨h𝒜, hS, φ, ℓ, -, -, hmap, -, -⟩ := htop
+  exact ⟨h𝒜, hS, φ, ℓ, hmap⟩
 
 end TopologicalBridgeAndCellulation
 
@@ -438,7 +646,7 @@ variable {X : Type*} [TopologicalSpace X]
 private lemma finsum_mem_vertices_eq_finsum_vertex (hcell : HasProjectiveCellulation 𝒜 S)
     (F : ℕ → ℕ) :
     (∑ᶠ p ∈ vertices 𝒜, F (multiplicity 𝒜 p)) = ∑ᶠ v : S.graph.V, F (S.lineMultiplicity v) := by
-  obtain ⟨φ, hφ⟩ := hcell.2.2
+  obtain ⟨φ, hφ⟩ := hcell.exists_vertexEquiv_lineMultiplicity
   let g : S.graph.V → X := fun v ↦ (φ.symm v).1
   have hg_inj : Function.Injective g := Subtype.val_injective.comp φ.symm.injective
   have hrange : Set.range g = vertices 𝒜 := by
@@ -454,7 +662,7 @@ private lemma finsum_mem_vertices_eq_finsum_vertex (hcell : HasProjectiveCellula
 /-- If `S` is a projective cellulation of `𝒜`, then `(vertices 𝒜).ncard = Nat.card S.graph.V`. -/
 theorem ncard_vertices_eq_card_vertex (hcell : HasProjectiveCellulation 𝒜 S) :
     (vertices 𝒜).ncard = Nat.card S.graph.V := by
-  obtain ⟨φ, -⟩ := hcell.2.2
+  obtain ⟨φ, -⟩ := hcell.exists_vertexEquiv_lineMultiplicity
   rw [← Nat.card_coe_set_eq, Nat.card_congr φ]
 
 /-- Every topological line arrangement admitting a projective cellulation has at least `3`
@@ -471,7 +679,7 @@ theorem three_le_ncard_vertices_of_hasProjectiveCellulation
 theorem pointCountOfMultiplicity_eq_vertexCountOfMultiplicity
     (hcell : HasProjectiveCellulation 𝒜 S) (k : ℕ) :
     pointCountOfMultiplicity 𝒜 k = S.vertexCountOfMultiplicity k := by
-  obtain ⟨φ, hφ⟩ := hcell.2.2
+  obtain ⟨φ, hφ⟩ := hcell.exists_vertexEquiv_lineMultiplicity
   rw [pointCountOfMultiplicity_def, S.vertexCountOfMultiplicity_def, ← Nat.card_coe_set_eq,
     ← Nat.card_coe_set_eq]
   let eqv : ↥(verticesOfMultiplicity 𝒜 k) ≃ ↥{v : S.graph.V | S.lineMultiplicity v = k} :=
@@ -545,7 +753,7 @@ $3 + \sum_{k=4}^{|\mathcal{A}|} (k - 3) t_k(\mathcal{A}) \le t_2(\mathcal{A})$. 
 theorem melchior_inequality (hfin : 𝒜.Finite) (hcell : HasProjectiveCellulation 𝒜 S) :
     3 + ∑ k ∈ Finset.Icc 4 𝒜.ncard, (k - 3) * pointCountOfMultiplicity 𝒜 k ≤
       pointCountOfMultiplicity 𝒜 2 := by
-  obtain ⟨φ, hφ⟩ := hcell.2.2
+  obtain ⟨φ, hφ⟩ := hcell.exists_vertexEquiv_lineMultiplicity
   have hM : ∀ v : S.graph.V, S.lineMultiplicity v ≤ 𝒜.ncard := fun v ↦ by
     have hv := hφ (φ.symm v)
     rw [φ.apply_symm_apply] at hv
@@ -598,7 +806,7 @@ theorem card_face_eq_one_add_sum_pointCountOfMultiplicity (hfin : 𝒜.Finite)
     Nat.card S.Face =
       1 + ∑ k ∈ Finset.Icc 2 𝒜.ncard, (k - 1) * pointCountOfMultiplicity 𝒜 k := by
   have hS := hcell.isProjectiveArrangementCellulation
-  obtain ⟨φ, hφ⟩ := hcell.2.2
+  obtain ⟨φ, hφ⟩ := hcell.exists_vertexEquiv_lineMultiplicity
   have hM : ∀ v : S.graph.V, S.lineMultiplicity v ≤ 𝒜.ncard := fun v ↦ by
     have hv := hφ (φ.symm v)
     rw [φ.apply_symm_apply] at hv
@@ -638,6 +846,70 @@ theorem card_face_eq_one_add_choose_two_of_isSimple (hfin : 𝒜.Finite)
   rw [hcongr, finsum_mem_eq_finite_toFinset_sum _ hV, Finset.sum_const, smul_eq_mul, mul_one,
     ← Set.ncard_eq_toFinset_card _ hV,
     (isSimple_iff_ncard_vertices_eq_choose_two hfin hcell.isLineArrangement).mp hsimple]
+
+/-- In a topological projective cellulation `S` of `𝒜`, the number of topological open edges equals
+the number of geometric edges of `S`. -/
+theorem ncard_openEdges_eq_card_geomEdge (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    (openEdges 𝒜).ncard = Nat.card S.graph.GeomEdge := by
+  obtain ⟨-, -, -, -, ψE, -, -, -, -⟩ := htop
+  rw [← Nat.card_coe_set_eq, ← Nat.card_congr ψE]
+
+/-- In a topological projective cellulation `S` of `𝒜`, the number of topological complement regions
+equals the number of polygonal faces of `S`. -/
+theorem ncard_regions_eq_card_face (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    (regions 𝒜).ncard = Nat.card S.Face := by
+  obtain ⟨-, -, -, -, -, ψF, -, -, -⟩ := htop
+  rw [← Nat.card_coe_set_eq, ← Nat.card_congr ψF]
+
+/-- Topological Euler formula for a topological line arrangement admitting a topological projective
+cellulation: $|V(\mathcal{A})| - |E(\mathcal{A})| + |R(\mathcal{A})| = 1$. -/
+theorem euler_characteristic_of_hasTopologicalProjectiveCellulation
+    (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    ((vertices 𝒜).ncard : ℤ) - (openEdges 𝒜).ncard + (regions 𝒜).ncard = 1 := by
+  rw [ncard_vertices_eq_card_vertex htop.hasProjectiveCellulation,
+    ncard_openEdges_eq_card_geomEdge htop, ncard_regions_eq_card_face htop]
+  exact S.eulerChar_def.symm.trans
+    htop.hasProjectiveCellulation.isProjectiveArrangementCellulation.eulerChar_eq_one
+
+/-- Every topological line arrangement admitting a topological projective cellulation decomposes
+its complement into at least `4` connected regions. -/
+theorem four_le_ncard_regions_of_hasTopologicalProjectiveCellulation
+    (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    4 ≤ (regions 𝒜).ncard := by
+  rw [ncard_regions_eq_card_face htop]
+  exact TauCeti.SurfaceModel.four_le_card_face
+    htop.hasProjectiveCellulation.isProjectiveArrangementCellulation
+
+/-- Topological Roberts–Zaslavsky region count formula over vertices: for any topological line
+arrangement `𝒜` admitting a topological projective cellulation `S`,
+$|R(\mathcal{A})| = 1 + \sum_{p \in V(\mathcal{A})} (r_{\mathcal{A}}(p) - 1)$. -/
+theorem ncard_regions_eq_one_add_finsum_multiplicity_sub_one
+    (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    (regions 𝒜).ncard = 1 + ∑ᶠ p ∈ vertices 𝒜, (multiplicity 𝒜 p - 1) := by
+  rw [ncard_regions_eq_card_face htop]
+  exact card_face_eq_one_add_finsum_multiplicity_sub_one_of_hasProjectiveCellulation
+    htop.hasProjectiveCellulation
+
+/-- Stratified topological Roberts–Zaslavsky region count formula: for any topological line
+arrangement `𝒜` admitting a topological projective cellulation `S`,
+$|R(\mathcal{A})| = 1 + \sum_{k=2}^{|\mathcal{A}|} (k - 1) t_k(\mathcal{A})$. -/
+theorem ncard_regions_eq_one_add_sum_pointCountOfMultiplicity
+    (htop : HasTopologicalProjectiveCellulation 𝒜 S) :
+    (regions 𝒜).ncard =
+      1 + ∑ k ∈ Finset.Icc 2 𝒜.ncard, (k - 1) * pointCountOfMultiplicity 𝒜 k := by
+  rw [ncard_regions_eq_card_face htop]
+  exact card_face_eq_one_add_sum_pointCountOfMultiplicity htop.hasProjectiveCellulation.finite
+    htop.hasProjectiveCellulation
+
+/-- Simple topological Roberts–Zaslavsky region count formula: for any simple topological line
+arrangement `𝒜` admitting a topological projective cellulation `S`,
+$|R(\mathcal{A})| = 1 + \binom{|\mathcal{A}|}{2}$. -/
+theorem ncard_regions_eq_one_add_choose_two_of_isSimple
+    (htop : HasTopologicalProjectiveCellulation 𝒜 S) (hsimple : IsSimple 𝒜) :
+    (regions 𝒜).ncard = 1 + 𝒜.ncard.choose 2 := by
+  rw [ncard_regions_eq_card_face htop]
+  exact card_face_eq_one_add_choose_two_of_isSimple htop.hasProjectiveCellulation.finite
+    htop.hasProjectiveCellulation hsimple
 
 end CellulationTransfer
 
@@ -814,31 +1086,224 @@ theorem not_isPencil_coordinateTriangleArrangement : ¬ IsPencil coordinateTrian
   rw [ncard_vertices_coordinateTriangleArrangement]
   omega
 
+open CoordinateTriangleTopology in
+/-- The hemi-octahedron `TauCeti.SurfaceModel.hemiOctahedron` is an exact topological projective
+cellulation of the coordinate-line triangle arrangement `coordinateTriangleArrangement` in
+$\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$: its `3` vertices are the coordinate points, its `6`
+geometric edges are the `6` open coordinate segments with exact endpoint closures, and its `4`
+faces are the `4` open antipodal octants whose topological frontiers are the unions of the closures
+of their `3` boundary segments. -/
+theorem hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron :
+    HasTopologicalProjectiveCellulation coordinateTriangleArrangement
+      TauCeti.SurfaceModel.hemiOctahedron := by
+  let φ : ↥(vertices coordinateTriangleArrangement) ≃
+      TauCeti.SurfaceModel.hemiOctahedron.graph.V :=
+    ((Set.equivOfEq vertices_coordinateTriangleArrangement).trans
+      (Equiv.ofInjective coordinatePoint coordinatePoint_injective).symm)
+  let eL : Fin 3 ≃ ↥coordinateTriangleArrangement :=
+    (Equiv.ofInjective (fun k ↦ Projectivization.orthogonalLine (coordinatePoint k))
+      (Projectivization.orthogonalLine_injective.comp coordinatePoint_injective)).trans
+      (Set.equivOfEq <| by
+        ext L; rw [mem_coordinateTriangleArrangement_iff, Set.mem_range])
+  let ℓ : TauCeti.SurfaceModel.hemiOctahedron.graph.E → ↥coordinateTriangleArrangement :=
+    fun e ↦ eL e.1
+  have hmap : IsArrangementCellulationMap coordinateTriangleArrangement
+      TauCeti.SurfaceModel.hemiOctahedron φ ℓ := by
+    refine ⟨fun _ ↦ rfl, fun e ↦ ?_, fun ⟨k, _, d⟩ ↦ ?_,
+      fun p L hpL ↦ ?_, fun L p q hpL hqL ↦ ?_, fun f ↦ ?_⟩
+    · rw [TauCeti.SerreGraph.tgt_def]
+      rcases e with ⟨k, _, d⟩
+      change cond d (k + 2) (k + 1) ≠ cond (!d) (k + 2) (k + 1)
+      fin_cases k <;> cases d <;> decide
+    · change coordinatePoint (cond d (k + 2) (k + 1)) ∈
+        Projectivization.orthogonalLine (coordinatePoint k)
+      rw [coordinatePoint_mem_orthogonalLine_iff]
+      fin_cases k <;> cases d <;> decide
+    · obtain ⟨(i : Fin 3), rfl⟩ := φ.symm.surjective p
+      obtain ⟨k, rfl⟩ := eL.surjective L
+      have hik : i ≠ k := coordinatePoint_mem_orthogonalLine_iff.mp hpL
+      have hcard : Nat.card {e : Fin 3 × Bool × Bool //
+          cond e.2.2 (e.1 + 2) (e.1 + 1) = i ∧ e.1 = k} = 2 := by
+        rw [Nat.card_eq_fintype_card]; revert hik; fin_cases i <;> fin_cases k <;> decide
+      have hi : φ (φ.symm i) = i := φ.apply_symm_apply i
+      exact (Nat.card_congr <| Equiv.subtypeEquivRight fun e ↦ by
+        rw [hi]; simp only [ℓ, eL.injective.eq_iff]; rfl).trans hcard
+    · obtain ⟨k, rfl⟩ := eL.surjective L
+      obtain ⟨(i : Fin 3), rfl⟩ := φ.symm.surjective p
+      obtain ⟨(j : Fin 3), rfl⟩ := φ.symm.surjective q
+      have hik : i ≠ k := coordinatePoint_mem_orthogonalLine_iff.mp hpL
+      have hjk : j ≠ k := coordinatePoint_mem_orthogonalLine_iff.mp hqL
+      by_cases hij : i = j
+      · subst hij; exact .refl
+      · refine Relation.ReflTransGen.single ?_
+        have hcases : (i = k + 1 ∧ j = k + 2) ∨ (i = k + 2 ∧ j = k + 1) := by
+          revert hik hjk hij; fin_cases k <;> fin_cases i <;> fin_cases j <;> decide
+        rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact ⟨(k, false, false), rfl, (φ.apply_symm_apply _).symm,
+            (TauCeti.SerreGraph.tgt_def _ _).trans (φ.apply_symm_apply _).symm⟩
+        · exact ⟨(k, false, true), rfl, (φ.apply_symm_apply _).symm,
+            (TauCeti.SerreGraph.tgt_def _ _).trans (φ.apply_symm_apply _).symm⟩
+    · intro i j hij
+      have hf : ∀ (g : Fin 4) (a b : Fin 3),
+          (TauCeti.SurfaceModel.hemiOctahedronSide g a).1 =
+            (TauCeti.SurfaceModel.hemiOctahedronSide g b).1 → a = b := by decide
+      exact hf f i j (eL.injective hij)
+  have hline : ∀ k : Fin 3, Projectivization.orthogonalLine (coordinatePoint k) \
+      vertices coordinateTriangleArrangement =
+      coordOpenEdge k false ∪ coordOpenEdge k true := fun k ↦ by
+    rw [vertices_coordinateTriangleArrangement]
+    exact line_sdiff_range_single_eq_union_coordOpenEdge k
+  have hcomp : ∀ k s {x}, x ∈ coordOpenEdge k s →
+      connectedComponentIn (Projectivization.orthogonalLine (coordinatePoint k) \
+        vertices coordinateTriangleArrangement) x = coordOpenEdge k s := fun k s x hx ↦
+    connectedComponentIn_eq_of_disjoint_open_cover (A := coordOpenEdge k) (W := coordSignOpen k)
+      (by ext p; simp [hline k, Bool.exists_bool])
+      (isConnected_coordOpenEdge k) (isOpen_coordSignOpen k)
+      (fun b ↦ by rw [hline k]; exact coordOpenEdge_eq_inter_coordSignOpen k b)
+      (fun b₁ b₂ hne ↦ pairwise_disjoint_coordOpenEdge (i := (k, b₁)) (j := (k, b₂)) fun h ↦
+        hne (congrArg Prod.snd h)) hx
+  have hE_open_eq : openEdges coordinateTriangleArrangement =
+      Set.range fun ks : Fin 3 × Bool ↦ coordOpenEdge ks.1 ks.2 := by
+    ext E
+    rw [mem_openEdges_iff, Set.mem_range]
+    constructor
+    · rintro ⟨L, hL, x, hx, rfl⟩
+      obtain ⟨k, rfl⟩ := mem_coordinateTriangleArrangement_iff.mp hL
+      rcases (hline k ▸ hx) with hx' | hx'
+      · exact ⟨(k, false), (hcomp k false hx').symm⟩
+      · exact ⟨(k, true), (hcomp k true hx').symm⟩
+    · rintro ⟨⟨k, s⟩, rfl⟩
+      obtain ⟨x, hx⟩ := (isConnected_coordOpenEdge k s).nonempty
+      exact ⟨Projectivization.orthogonalLine (coordinatePoint k),
+        mem_coordinateTriangleArrangement_iff.mpr ⟨k, rfl⟩, x,
+        hline k ▸ (by cases s <;> simp [hx]), (hcomp k s hx).symm⟩
+  have hE_inj : Function.Injective (fun ks : Fin 3 × Bool ↦ coordOpenEdge ks.1 ks.2) := by
+    intro a b hEq; by_contra hne
+    obtain ⟨p, hp⟩ := (isConnected_coordOpenEdge a.1 a.2).nonempty
+    change coordOpenEdge a.1 a.2 = coordOpenEdge b.1 b.2 at hEq
+    exact Set.disjoint_left.mp (pairwise_disjoint_coordOpenEdge hne) hp (hEq ▸ hp)
+  let toE : Fin 3 × Bool × Bool → TauCeti.SurfaceModel.hemiOctahedron.graph.E := id
+  let eGeom : (Fin 3 × Bool) ≃ TauCeti.SurfaceModel.hemiOctahedron.graph.GeomEdge :=
+    Equiv.ofBijective
+      (fun ks ↦ TauCeti.SurfaceModel.hemiOctahedron.graph.toGeomEdge (toE (ks.1, ks.2, false)))
+      ⟨fun ⟨k₁, s₁⟩ ⟨k₂, s₂⟩ h ↦ by
+        have h' := (TauCeti.SerreGraph.toGeomEdge_eq_toGeomEdge_iff
+          TauCeti.SurfaceModel.hemiOctahedron.graph).mp h
+        rcases h' with h' | h'
+        · exact Prod.ext (congrArg (fun e : Fin 3 × Bool × Bool ↦ e.1) h'.symm)
+            (congrArg (fun e : Fin 3 × Bool × Bool ↦ e.2.1) h'.symm)
+        · exfalso
+          exact Bool.false_ne_true (congrArg (fun e : Fin 3 × Bool × Bool ↦ e.2.2) h'),
+      fun g ↦ by
+        obtain ⟨⟨k, s, d⟩, rfl⟩ := TauCeti.SerreGraph.toGeomEdge_surjective _ g
+        cases d
+        · exact ⟨(k, s), rfl⟩
+        · exact ⟨(k, s), TauCeti.SerreGraph.toGeomEdge_rev
+            TauCeti.SurfaceModel.hemiOctahedron.graph (toE (k, s, true))⟩⟩
+  let ψE : TauCeti.SurfaceModel.hemiOctahedron.graph.GeomEdge ≃
+      ↥(openEdges coordinateTriangleArrangement) :=
+    eGeom.symm.trans ((Equiv.ofInjective _ hE_inj).trans (Set.equivOfEq hE_open_eq.symm))
+  have hψE_val : ∀ e : TauCeti.SurfaceModel.hemiOctahedron.graph.E,
+      (ψE (TauCeti.SurfaceModel.hemiOctahedron.graph.toGeomEdge e)).1 =
+        coordOpenEdge e.1 e.2.1 := by
+    intro e
+    have hg : TauCeti.SurfaceModel.hemiOctahedron.graph.toGeomEdge e = eGeom (e.1, e.2.1) := by
+      rcases e with ⟨k, s, d⟩
+      cases d
+      · rfl
+      · exact (TauCeti.SerreGraph.toGeomEdge_rev
+          TauCeti.SurfaceModel.hemiOctahedron.graph (toE (k, s, true))).symm
+    rw [hg]; simp [ψE]
+  have hcompl_cover : (⋃ L ∈ coordinateTriangleArrangement, L)ᶜ = ⋃ f : Fin 4, coordOctant f := by
+    rw [← compl_iUnion_orthogonalLine_eq_iUnion_coordOctant]
+    congr 1; ext p
+    simp only [Set.mem_iUnion, mem_coordinateTriangleArrangement_iff, exists_prop,
+      exists_exists_eq_and, coordinatePoint_def]
+  have hreg_eq : regions coordinateTriangleArrangement = Set.range coordOctant := by
+    have hinter : ∀ f : Fin 4,
+        coordOctant f = (⋃ L ∈ coordinateTriangleArrangement, L)ᶜ ∩ coordOctant f :=
+      fun f ↦ (Set.inter_eq_right.mpr (hcompl_cover.symm ▸ Set.subset_iUnion coordOctant f)).symm
+    ext R
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      obtain ⟨f, hxf⟩ := Set.mem_iUnion.mp (hcompl_cover ▸ hx)
+      exact ⟨f, (connectedComponentIn_eq_of_disjoint_open_cover hcompl_cover isConnected_coordOctant
+        isOpen_coordOctant hinter pairwise_disjoint_coordOctant hxf).symm⟩
+    · rintro ⟨f, rfl⟩
+      obtain ⟨x, hxf⟩ := (isConnected_coordOctant f).nonempty
+      exact ⟨x, hcompl_cover.symm ▸ Set.mem_iUnion.mpr ⟨f, hxf⟩,
+        (connectedComponentIn_eq_of_disjoint_open_cover hcompl_cover isConnected_coordOctant
+          isOpen_coordOctant hinter pairwise_disjoint_coordOctant hxf).symm⟩
+  have hoct_inj : Function.Injective coordOctant := by
+    intro f₁ f₂ hEq; by_contra hne
+    obtain ⟨p, hp⟩ := (isConnected_coordOctant f₁).nonempty
+    exact Set.disjoint_left.mp (pairwise_disjoint_coordOctant hne) hp (hEq ▸ hp)
+  let ψF : TauCeti.SurfaceModel.hemiOctahedron.Face ≃
+      ↥(regions coordinateTriangleArrangement) :=
+    (Equiv.ofInjective coordOctant hoct_inj).trans (Set.equivOfEq hreg_eq.symm)
+  refine ⟨isTopologicalLineArrangement_coordinateTriangleArrangement,
+    TauCeti.SurfaceModel.isProjectiveArrangementCellulation_hemiOctahedron,
+    φ, ℓ, ψE, ψF, hmap, ?_, ?_⟩
+  · intro e
+    rw [hψE_val e]
+    refine ⟨?_, ?_⟩
+    · rcases e with ⟨k, s, d⟩
+      change coordOpenEdge k s ⊆
+        Projectivization.orthogonalLine (coordinatePoint k) \ vertices coordinateTriangleArrangement
+      rw [hline k]; cases s <;> [exact Set.subset_union_left; exact Set.subset_union_right]
+    · rw [TauCeti.SerreGraph.tgt_def]
+      rcases e with ⟨k, s, d⟩
+      rw [(closure_coordOpenEdge k s).1, (closure_coordOpenEdge k s).2]
+      congr 1
+      cases d
+      · rfl
+      · exact Set.pair_comm (coordinatePoint (k + 1)) (coordinatePoint (k + 2))
+  · intro f
+    have hrhs : (⋃ i : Fin (TauCeti.SurfaceModel.hemiOctahedron.sides f),
+        closure (ψE (TauCeti.SurfaceModel.hemiOctahedron.graph.toGeomEdge
+          (TauCeti.SurfaceModel.hemiOctahedron.side f i))).1) =
+        ⋃ i : Fin 3, closure (coordOpenEdge
+          (TauCeti.SurfaceModel.hemiOctahedronSide f i).1
+          (TauCeti.SurfaceModel.hemiOctahedronSide f i).2.1) :=
+      Set.iUnion_congr fun i ↦ congrArg closure (hψE_val _)
+    rw [hrhs]
+    exact frontier_coordOctant_eq_iUnion_closure_coordOpenEdge f
+
 /-- The hemi-octahedron `TauCeti.SurfaceModel.hemiOctahedron` is a projective cellulation of the
 coordinate-line triangle arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$. -/
 theorem hasProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron :
-    HasProjectiveCellulation coordinateTriangleArrangement TauCeti.SurfaceModel.hemiOctahedron := by
-  rw [hasProjectiveCellulation_iff]
-  refine ⟨isTopologicalLineArrangement_coordinateTriangleArrangement,
-    TauCeti.SurfaceModel.isProjectiveArrangementCellulation_hemiOctahedron, ?_⟩
-  let e : Fin 3 ≃ ↥(Set.range coordinatePoint) :=
-    Equiv.ofInjective coordinatePoint coordinatePoint_injective
-  let φ₀ : ↥(vertices coordinateTriangleArrangement) ≃ Fin 3 :=
-    { toFun := fun p ↦ e.symm ⟨p.1, vertices_coordinateTriangleArrangement ▸ p.2⟩
-      invFun := fun i ↦ ⟨(e i).1, vertices_coordinateTriangleArrangement.symm ▸ (e i).2⟩
-      left_inv := fun p ↦
-        let h := congrArg Subtype.val
-          (e.apply_symm_apply ⟨p.1, vertices_coordinateTriangleArrangement ▸ p.2⟩)
-        Subtype.ext h
-      right_inv := fun i ↦ e.symm_apply_apply i }
-  let φ : ↥(vertices coordinateTriangleArrangement) ≃
-      TauCeti.SurfaceModel.hemiOctahedron.graph.V := φ₀
-  refine ⟨φ, fun p ↦ ?_⟩
-  have hp : p.1 ∈ Set.range coordinatePoint := vertices_coordinateTriangleArrangement ▸ p.2
-  rcases hp with ⟨i, hi⟩
-  have hv : TauCeti.SurfaceModel.hemiOctahedron.lineMultiplicity (φ p) = 2 :=
-    TauCeti.SurfaceModel.lineMultiplicity_hemiOctahedron (φ₀ p)
-  rw [hv, ← hi, multiplicity_coordinateTriangleArrangement_coordinatePoint i]
+    HasProjectiveCellulation coordinateTriangleArrangement TauCeti.SurfaceModel.hemiOctahedron :=
+  hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron
+    |>.hasProjectiveCellulation
+
+/-- The coordinate-line triangle arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ has `6`
+topological open edges. -/
+@[simp, grind =]
+theorem ncard_openEdges_coordinateTriangleArrangement :
+    (openEdges coordinateTriangleArrangement).ncard = 6 := by
+  rw [ncard_openEdges_eq_card_geomEdge
+      hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron,
+    TauCeti.SurfaceModel.card_geomEdge_hemiOctahedron]
+
+/-- The coordinate-line triangle arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ divides its
+complement into `4` topological regions (the four open antipodal octants). -/
+@[simp, grind =]
+theorem ncard_regions_coordinateTriangleArrangement :
+    (regions coordinateTriangleArrangement).ncard = 4 := by
+  rw [ncard_regions_eq_card_face
+      hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron,
+    TauCeti.SurfaceModel.card_face_hemiOctahedron]
+
+/-- Sharpness of the topological Roberts–Zaslavsky formula on
+`LineArrangement.coordinateTriangleArrangement`:
+`(regions coordinateTriangleArrangement).ncard = 1 + coordinateTriangleArrangement.ncard.choose 2`.
+-/
+theorem ncard_regions_coordinateTriangleArrangement_eq_roberts :
+    (regions coordinateTriangleArrangement).ncard =
+      1 + coordinateTriangleArrangement.ncard.choose 2 :=
+  ncard_regions_eq_one_add_choose_two_of_isSimple
+    hasTopologicalProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron
+    isSimple_coordinateTriangleArrangement
 
 /-- Sharpness of Melchior's inequality on `LineArrangement.coordinateTriangleArrangement`:
 `pointCountOfMultiplicity coordinateTriangleArrangement 2 = 3`. -/
@@ -883,6 +1348,146 @@ theorem not_hasProjectiveCellulation_empty_hemiOctahedron :
   intro h
   have h3 := three_le_ncard_vertices_of_hasProjectiveCellulation h
   rw [vertices_empty, Set.ncard_empty] at h3
+  omega
+
+/-- Topological separation witness between `HasProjectiveCellulation` and
+`HasTopologicalProjectiveCellulation`: embedding `coordinateTriangleArrangement` in the slice
+$\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3) \times \{0\} \subset
+\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3) \times \mathbb{R}$ yields a topological line arrangement
+admitting the combinatorial projective cellulation `hemiOctahedron`, yet whose complement is
+connected (`1` region instead of `4`), so it admits no topological projective cellulation by
+`hemiOctahedron`. -/
+theorem exists_hasProjectiveCellulation_and_not_hasTopologicalProjectiveCellulation :
+    ∃ 𝒜 : Set (Set (ℙ ℝ (Fin 3 → ℝ) × ℝ)),
+      HasProjectiveCellulation 𝒜 TauCeti.SurfaceModel.hemiOctahedron ∧
+      ¬ HasTopologicalProjectiveCellulation 𝒜 TauCeti.SurfaceModel.hemiOctahedron := by
+  let lift : Set (ℙ ℝ (Fin 3 → ℝ)) → Set (ℙ ℝ (Fin 3 → ℝ) × ℝ) := fun L ↦ L ×ˢ {(0 : ℝ)}
+  let 𝒜 : Set (Set (ℙ ℝ (Fin 3 → ℝ) × ℝ)) := lift '' coordinateTriangleArrangement
+  have h𝒜_tla : TopologicalSpace.IsTopologicalLineArrangement 𝒜 := by
+    rw [TopologicalSpace.isTopologicalLineArrangement_iff]
+    refine ⟨?_, ?_⟩
+    · rintro _ ⟨L, hL, rfl⟩
+      have hPL := isTopologicalLineArrangement_coordinateTriangleArrangement.isPseudoline hL
+      obtain ⟨e⟩ := hPL.nonempty_homeomorph_circle
+      let hslice : ↥(lift L) ≃ₜ ↥L :=
+        { toFun := fun x ↦ ⟨x.1.1, x.2.1⟩
+          invFun := fun y ↦ ⟨(y.1, 0), y.2, rfl⟩
+          left_inv := fun ⟨⟨p, t⟩, hp, ht⟩ ↦
+            Subtype.ext (Prod.ext rfl (Set.mem_singleton_iff.mp ht).symm)
+          right_inv := fun _ ↦ rfl
+          continuous_toFun := (continuous_fst.comp continuous_subtype_val).subtype_mk _
+          continuous_invFun := (continuous_subtype_val.prodMk continuous_const).subtype_mk _ }
+      rw [TopologicalSpace.isPseudoline_iff]
+      refine ⟨⟨hslice.trans e⟩, ?_⟩
+      have hcompl : (lift L)ᶜ =
+          (Lᶜ ×ˢ Set.univ) ∪ (Set.univ ×ˢ Set.Ioi 0) ∪ (Set.univ ×ˢ Set.Iio 0) := by
+        ext ⟨p, t⟩
+        simp only [lift, Set.mem_compl_iff, Set.mem_prod, Set.mem_singleton_iff, Set.mem_union,
+          Set.mem_univ, Set.mem_Ioi, Set.mem_Iio, true_and, and_true, not_and_or, ne_iff_lt_or_gt]
+        tauto
+      rw [hcompl]
+      obtain ⟨p₀, hp₀⟩ := hPL.nonempty_compl
+      refine IsConnected.union ⟨(p₀, -1), .inl ⟨hp₀, trivial⟩, ⟨trivial, by norm_num⟩⟩
+        (IsConnected.union ⟨(p₀, 1), ⟨hp₀, trivial⟩, ⟨trivial, zero_lt_one⟩⟩
+          (hPL.isConnected_compl.prod isConnected_univ) (isConnected_univ.prod isConnected_Ioi))
+        (isConnected_univ.prod isConnected_Iio)
+    · rintro _ ⟨L₁, hL₁, rfl⟩ _ ⟨L₂, hL₂, rfl⟩ hne
+      obtain ⟨p, ⟨hp₁, hp₂⟩, huniq⟩ :=
+        isTopologicalLineArrangement_coordinateTriangleArrangement.existsUnique_inter hL₁ hL₂
+          (fun h ↦ hne (congrArg lift h))
+      refine ⟨(p, 0), ⟨⟨hp₁, rfl⟩, ⟨hp₂, rfl⟩⟩, fun ⟨q, t⟩ ⟨⟨hq₁, ht₁⟩, ⟨hq₂, _⟩⟩ ↦
+        Prod.ext (huniq q ⟨hq₁, hq₂⟩) (Set.mem_singleton_iff.mp ht₁)⟩
+  have hlift_inj : Function.Injective lift := fun L₁ L₂ h ↦ by
+    ext p; simpa [lift] using Set.ext_iff.mp h (p, 0)
+  have hV_eq : vertices 𝒜 =
+      Set.range fun p : ↥(vertices coordinateTriangleArrangement) ↦ (p.1, (0 : ℝ)) := by
+    ext ⟨p, t⟩
+    rw [mem_vertices_iff, Set.mem_range]
+    constructor
+    · rintro ⟨_, ⟨L₁, hL₁, rfl⟩, _, ⟨L₂, hL₂, rfl⟩, hne, ⟨hp₁, ht₁⟩, ⟨hp₂, -⟩⟩
+      obtain rfl : t = 0 := Set.mem_singleton_iff.mp ht₁
+      exact ⟨⟨p, mem_vertices_iff.mpr
+        ⟨L₁, hL₁, L₂, hL₂, fun h ↦ hne (congrArg lift h), hp₁, hp₂⟩⟩, rfl⟩
+    · rintro ⟨⟨q, hq⟩, hEq⟩
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hEq
+      obtain ⟨L₁, hL₁, L₂, hL₂, hne, hq₁, hq₂⟩ := mem_vertices_iff.mp hq
+      exact ⟨lift L₁, ⟨L₁, hL₁, rfl⟩, lift L₂, ⟨L₂, hL₂, rfl⟩,
+        fun h ↦ hne (hlift_inj h), ⟨hq₁, rfl⟩, ⟨hq₂, rfl⟩⟩
+  have hcell : HasProjectiveCellulation 𝒜 TauCeti.SurfaceModel.hemiOctahedron := by
+    obtain ⟨-, hS, φ₀, ℓ₀, hrev, hloop, hsrc_mem, hdeg, hconn, hface⟩ :=
+      hasProjectiveCellulation_coordinateTriangleArrangement_hemiOctahedron
+    let eV : ↥(vertices 𝒜) ≃ ↥(vertices coordinateTriangleArrangement) :=
+      (Set.equivOfEq hV_eq).trans
+        (Equiv.ofInjective (fun p : ↥(vertices coordinateTriangleArrangement) ↦ (p.1, (0 : ℝ)))
+          (fun a b h ↦ Subtype.ext (Prod.mk.inj h).1)).symm
+    have heV_val : ∀ x : ↥(vertices 𝒜), x.1 = ((eV x).1, 0) := fun x ↦ by
+      have h : ((eV x).1, (0 : ℝ)) = x.1 := congrArg Subtype.val (eV.symm_apply_apply x)
+      exact h.symm
+    let eL : ↥coordinateTriangleArrangement ≃ ↥𝒜 :=
+      (Equiv.ofInjective (fun L : ↥coordinateTriangleArrangement ↦ lift L.1)
+        (fun a b h ↦ Subtype.ext (hlift_inj h))).trans
+        (Set.equivOfEq <| by ext M; simp [𝒜])
+    have hinc : ∀ (p : ↥(vertices 𝒜)) (L : ↥coordinateTriangleArrangement),
+        p.1 ∈ (eL L).1 ↔ (eV p).1 ∈ L.1 := fun p L ↦ by
+      rw [heV_val p]
+      change ((eV p).1, (0 : ℝ)) ∈ lift L.1 ↔ (eV p).1 ∈ L.1
+      simp [lift]
+    refine ⟨h𝒜_tla, hS, eV.trans φ₀, fun e ↦ eL (ℓ₀ e),
+      fun e ↦ congrArg eL (hrev e), hloop, fun e ↦ ?_, fun p M hpM ↦ ?_, fun M p q hpM hqM ↦ ?_,
+      fun f ↦ eL.injective.comp (hface f)⟩
+    · exact (hinc ((eV.trans φ₀).symm _) (ℓ₀ e)).mpr (by simpa using hsrc_mem e)
+    · obtain ⟨L, rfl⟩ := eL.surjective M
+      exact (Nat.card_congr <| Equiv.subtypeEquivRight fun _ ↦
+        and_congr_right fun _ ↦ eL.injective.eq_iff).trans (hdeg (eV p) L ((hinc p L).mp hpM))
+    · obtain ⟨L, rfl⟩ := eL.surjective M
+      exact (hconn L (eV p) (eV q) ((hinc p L).mp hpM) ((hinc q L).mp hqM)).lift id
+        fun _ _ ⟨e, heL, hs, ht⟩ ↦ ⟨e, congrArg eL heL, hs, ht⟩
+  refine ⟨𝒜, hcell, fun htop ↦ ?_⟩
+  have h111 : (![1, 1, 1] : Fin 3 → ℝ) ≠ 0 := fun h ↦ by simpa using congrFun h 0
+  let p₀ : ℙ ℝ (Fin 3 → ℝ) := Projectivization.mk ℝ ![1, 1, 1] h111
+  have hp₀ : ∀ L ∈ coordinateTriangleArrangement, p₀ ∉ L := by
+    intro L hL hp
+    obtain ⟨k, rfl⟩ := mem_coordinateTriangleArrangement_iff.mp hL
+    have hk := (CoordinateTriangleTopology.mem_orthogonalLine_mk_single h111 k).mp hp
+    fin_cases k <;> norm_num at hk
+  let base : Set (ℙ ℝ (Fin 3 → ℝ) × ℝ) :=
+    (({p₀} : Set _) ×ˢ Set.univ) ∪ (Set.univ ×ˢ Set.Ioi 0) ∪ (Set.univ ×ˢ Set.Iio 0)
+  have hbase_conn : IsConnected base :=
+    IsConnected.union ⟨(p₀, -1), .inl ⟨rfl, trivial⟩, ⟨trivial, by norm_num⟩⟩
+      (IsConnected.union ⟨(p₀, 1), ⟨rfl, trivial⟩, ⟨trivial, zero_lt_one⟩⟩
+        (isConnected_singleton.prod isConnected_univ) (isConnected_univ.prod isConnected_Ioi))
+      (isConnected_univ.prod isConnected_Iio)
+  have hbase_sub : base ⊆ (⋃ M ∈ 𝒜, M)ᶜ := by
+    rintro ⟨p, t⟩ ht hmem
+    simp only [Set.mem_iUnion, exists_prop, 𝒜, Set.mem_image] at hmem
+    obtain ⟨_, ⟨L, hL, rfl⟩, hpL, ht0⟩ := hmem
+    obtain rfl : t = 0 := Set.mem_singleton_iff.mp ht0
+    rcases ht with (⟨rfl, -⟩ | ⟨-, hgt⟩) | ⟨-, hlt⟩
+    · exact hp₀ L hL hpL
+    · exact lt_irrefl 0 hgt
+    · exact lt_irrefl 0 hlt
+  have hbase_cl : closure base = Set.univ := Set.eq_univ_of_forall fun ⟨p, t⟩ ↦ by
+    rcases lt_trichotomy t 0 with hlt | rfl | hgt
+    · exact subset_closure (.inr ⟨trivial, hlt⟩)
+    · exact CoordinateTriangleTopology.mem_closure_of_ray
+        (continuous_const.prodMk continuous_id) fun s hs ↦ .inl (.inr ⟨trivial, hs⟩)
+    · exact subset_closure (.inl (.inr ⟨trivial, hgt⟩))
+  have hcompl_conn : IsConnected (⋃ M ∈ 𝒜, M)ᶜ :=
+    ⟨hbase_conn.nonempty.mono hbase_sub,
+      hbase_conn.isPreconnected.subset_closure hbase_sub (hbase_cl.symm ▸ Set.subset_univ _)⟩
+  have h4 := four_le_ncard_regions_of_hasTopologicalProjectiveCellulation htop
+  have hreg1 : (regions 𝒜).ncard = 1 := by
+    have hEq : regions 𝒜 = {(⋃ M ∈ 𝒜, M)ᶜ} := by
+      ext R; rw [mem_regions_iff, Set.mem_singleton_iff]
+      constructor
+      · rintro ⟨x, hx, rfl⟩
+        exact Set.Subset.antisymm (connectedComponentIn_subset _ _)
+          (hcompl_conn.isPreconnected.subset_connectedComponentIn hx subset_rfl)
+      · rintro rfl
+        obtain ⟨x, hx⟩ := hcompl_conn.nonempty
+        exact ⟨x, hx, (Set.Subset.antisymm (connectedComponentIn_subset _ _)
+          (hcompl_conn.isPreconnected.subset_connectedComponentIn hx subset_rfl)).symm⟩
+    rw [hEq, Set.ncard_singleton]
   omega
 
 end CoordinateTriangleArrangement

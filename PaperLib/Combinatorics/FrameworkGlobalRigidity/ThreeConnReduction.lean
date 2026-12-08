@@ -15,6 +15,8 @@ $3$-$M$-admissible vertex (`SimpleGraph.exists_edge_delete_or_oneReduce_threeCon
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 section ThreeConnReduction
 
 universe u
@@ -98,7 +100,7 @@ variable [Fintype V] [DecidableEq V]
 private lemma kill_zero_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {x y r s : V}
     (hB4 : 4 ≤ B.card) (hB2 : (G.induce (B : Set V)).IsVertexConnected 2)
     (hxB : x ∈ B) (hyB : y ∈ B)
-    (hsep : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s})
     (hrB : r ∉ B) (hsB : s ∉ B) : False := by
   have hx_notY : x ∉ Y := fun h ↦ (Finset.mem_sdiff.mp hxX).2
@@ -145,7 +147,7 @@ private lemma kill_zero_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {x y 
 private lemma kill_one_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V} {p q x y r s c : V}
     (hxB : x ∈ B) (hyB : y ∈ B)
     (hH'2 : (((G.deleteEdges {s(x, y)}).addEdge p q).induce (B : Set V)).IsVertexConnected 2)
-    (hsep : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s})
     (hcB : c ∈ B) (hc_rs : c ∈ ({r, s} : Finset V))
     (huniq : ∀ t ∈ ({r, s} : Finset V), t ∈ B → t = c)
@@ -202,7 +204,7 @@ private lemma kill_nonempty_U_pq_in_R {G : SimpleGraph V} {B X Y : Finset V}
     (hcr : ∀ u ∈ B \ {p, q}, ∀ v ∈ Bᶜ, G.Adj u v → u = b ∧ v = a)
     (hxB : x ∈ B) (hyB : y ∈ B)
     (hH'2 : (((G.deleteEdges {s(x, y)}).addEdge p q).induce (B : Set V)).IsVertexConnected 2)
-    (hsep : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s}) (haX : a ∈ X) (hbX : b ∈ X)
     (hpR : p ∈ B ∩ (Y \ X)) (hqR : q ∈ B ∩ (Y \ X)) : False := by
   let L : Finset V := B ∩ (X \ Y)
@@ -328,7 +330,7 @@ private lemma kill_nonempty_U_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V}
     (hcr : ∀ u ∈ B \ {p, q}, ∀ v ∈ Bᶜ, G.Adj u v → u = b ∧ v = a)
     (hxB : x ∈ B) (hyB : y ∈ B)
     (hH'2 : (((G.deleteEdges {s(x, y)}).addEdge p q).induce (B : Set V)).IsVertexConnected 2)
-    (hsep : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s}) (haX : a ∈ X) (hbX : b ∈ X)
     (hU : (Bᶜ ∩ (Y \ X)).Nonempty) : False := by
   let L : Finset V := B ∩ (X \ Y)
@@ -459,7 +461,7 @@ private lemma kill_empty_U_twoSep_lobe {G : SimpleGraph V} {B X Y : Finset V}
     {p q x y r s : V} (hB4 : 4 ≤ B.card) (hB2 : (G.induce (B : Set V)).IsVertexConnected 2)
     (hpB : p ∈ B) (hqB : q ∈ B) (hpq : p ≠ q) (hxB : x ∈ B) (hyB : y ∈ B)
     (hH'M : (((G.deleteEdges {s(x, y)}).addEdge p q).induce (B : Set V)).IsMConnected)
-    (hsep : (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s)
+    (hsep : IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s)
     (hxX : x ∈ X \ {r, s}) (hyY : y ∈ Y \ {r, s})
     (hB_le_Y : B.card ≤ Y.card) (hU : ¬ (Bᶜ ∩ (Y \ X)).Nonempty) : False := by
   classical
@@ -588,7 +590,7 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
     (hH3 : ((G.addEdge p q).induce (B : Set V)).IsVertexConnected 3)
     (hBmin : ∀ (x y : V) (X Y : Finset V) (r s : V),
       G.Adj x y → (G.deleteEdges {s(x, y)}).IsMConnected →
-      (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s →
+      IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s →
       x ∈ X \ {r, s} → y ∈ Y \ {r, s} → B.card ≤ Y.card) :
     ((G.addEdge p q).induce (B : Set V)).IsMinMConnExcept ⟨p, hP.2.2.1⟩ ⟨q, hP.2.2.2.1⟩ := by
   classical
@@ -692,7 +694,7 @@ private lemma minimal_twoSep_lobe_isMinMConnExcept {G : SimpleGraph V}
       · exact Or.inr ⟨haY, hbY⟩
     obtain ⟨x, y, X, Y, hxB, hyB, hxyG', hG'eq, hsep, hxX, hyY, haX, hbX⟩ :
         ∃ (x y : V) (X Y : Finset V), x ∈ B ∧ y ∈ B ∧ G.Adj x y ∧
-          G.deleteEdges {s(x, y)} = G' ∧ (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s ∧
+          G.deleteEdges {s(x, y)} = G' ∧ IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s ∧
           x ∈ X \ {r, s} ∧ y ∈ Y \ {r, s} ∧ a ∈ X ∧ b ∈ X := by
       rcases hab_same with ⟨haX, hbX⟩ | ⟨haY, hbY⟩
       · exact ⟨x₀.1, y₀.1, X₀, Y₀, hx₀B, hy₀B, hxyG, rfl, hsep₀, hx₀X, hy₀Y, haX, hbX⟩
@@ -736,7 +738,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
       let P : ℕ → Prop := fun n ↦
         ∃ (a b : V) (A B : Finset V) (p q : V),
           B.card = n ∧ G.Adj a b ∧ (G.deleteEdges {s(a, b)}).IsMConnected ∧
-          (G.deleteEdges {s(a, b)}).IsTwoSep A B p q ∧ a ∈ A \ {p, q} ∧ b ∈ B \ {p, q}
+          IsTwoSep (G.deleteEdges {s(a, b)}) A B p q ∧ a ∈ A \ {p, q} ∧ b ∈ B \ {p, q}
       have hexP : ∃ n, P n := by
         obtain ⟨e, he, hdelM⟩ := hex_del
         induction e using Sym2.inductionOn with
@@ -750,7 +752,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
       obtain ⟨a, b, A, B, p, q, hBm, hab, hKM, hsep, haA, hbB⟩ := Nat.find_spec hexP
       have hBmin : ∀ (x y : V) (X Y : Finset V) (r s : V),
           G.Adj x y → (G.deleteEdges {s(x, y)}).IsMConnected →
-          (G.deleteEdges {s(x, y)}).IsTwoSep X Y r s →
+          IsTwoSep (G.deleteEdges {s(x, y)}) X Y r s →
           x ∈ X \ {r, s} → y ∈ Y \ {r, s} → B.card ≤ Y.card := by
         intro x y X Y r s hxy hKxy hsep_xy hxX hyY
         rw [hBm]
@@ -786,7 +788,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
               · exact (hsep₀.2.2.2.2.2 q' hqC hqD p' hpD hpC hpqH.symm).elim
           · exact Or.inr ⟨hpD, hqD⟩
         obtain ⟨C, D', hsepH, hpC, hqC⟩ :
-            ∃ C D' : Finset ↥(B : Set V), H.IsTwoSep C D' r' s' ∧ p' ∈ C ∧ q' ∈ C := by
+            ∃ C D' : Finset ↥(B : Set V), IsTwoSep H C D' r' s' ∧ p' ∈ C ∧ q' ∈ C := by
           rcases hpq_same with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact ⟨C₀, D₀, hsep₀, h1, h2⟩
           · exact ⟨D₀, C₀, hsep₀.symm, h1, h2⟩
@@ -860,7 +862,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
                 fun h ↦ hv_notC ((Subtype.ext h : (⟨v, hvB⟩ : ↥(B : Set V)) = q') ▸ hqC)⟩⟩
             exact hcr v hv_sd u (Finset.mem_compl.mpr huB) huv.symm
         by_cases hbC : (⟨b, hbB'⟩ : ↥(B : Set V)) ∈ C
-        · have hGsep : G.IsTwoSep X D r s :=
+        · have hGsep : IsTwoSep G X D r s :=
             ⟨hXcov, hXinter, hrs, hXcard, hDcard, fun u huX huD v hvD hvX huv ↦ by
               obtain ⟨hvb, _⟩ := hGedge_out u huX huD v hvD hvX huv
               have hbD' : (⟨b, hbB'⟩ : ↥(B : Set V)) ∈ D' := by
@@ -877,7 +879,7 @@ theorem exists_edge_delete_or_oneReduce_threeConn_isMConnected {G : SimpleGraph 
           exact hGsep.not_isVertexConnected_three h3
         · have hbD' : (⟨b, hbB'⟩ : ↥(B : Set V)) ∈ D' :=
             (Finset.mem_union.mp (hsepH.1.symm ▸ Finset.mem_univ _)).resolve_left hbC
-          have hKsep : (G.deleteEdges {s(a, b)}).IsTwoSep X D r s :=
+          have hKsep : IsTwoSep (G.deleteEdges {s(a, b)}) X D r s :=
             ⟨hXcov, hXinter, hrs, hXcard, hDcard, fun u huX huD v hvD hvX huv ↦ by
               obtain ⟨hGuv, hne⟩ := deleteEdges_adj.mp huv
               obtain ⟨hvb, hua⟩ := hGedge_out u huX huD v hvD hvX hGuv

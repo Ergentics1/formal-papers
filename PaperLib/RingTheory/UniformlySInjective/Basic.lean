@@ -33,15 +33,18 @@ ring $R$ with respect to a multiplicative submonoid $S \subseteq R$.
   $u$-$S$-splitting and direct-sum decomposition theorems
   (`LinearMap.IsUSShortExact.exists_right_split`,
   `LinearMap.IsUSShortExact.isUSIsomorphic_prod`).
-- `Submodule.IsUSDirectSummand`, `Submodule.isUSDirectSummand_of_isUSSplit_subtype`,
-  `Submodule.isUSDirectSummand_of_isCompl`: $u$-$S$-direct summands of $R$-modules.
-- `Module.isUSTorsion_zmod_two_powers_two`, `Module.not_isUSTorsion_int_powers_two`: concrete
-  positive and negative $\mathbb{Z}$-module witnesses with respect to powers of $2$.
+- `Submodule.IsUSDirectSummand`, `Submodule.isUSDirectSummand_iff_isUSSplit_subtype`,
+  `Submodule.isUSDirectSummand_iff_exists_isUSTorsion`,
+  `Submodule.isUSDirectSummand_iff_exists_isCompl_of_isUnit`,
+  `Submodule.isUSDirectSummand_of_isUSSplit_subtype`, `Submodule.isUSDirectSummand_of_isCompl`:
+  $u$-$S$-direct summands of $R$-modules.
+- `Module.isUSTorsion_zmod_two_powers_two`, `Module.not_isUSTorsion_int_powers_two`,
+  `Submodule.not_isUSDirectSummand_span_two_int_bot`,
+  `Submodule.isUSDirectSummand_span_two_int_powers_two`: concrete positive and negative
+  $\mathbb{Z}$-module witnesses.
 -/
 
 @[expose] public section
-
-universe u
 
 /-! ### 1. Uniformly `S`-Torsion Modules -/
 
@@ -820,37 +823,119 @@ namespace Submodule
 
 section DirectSummand
 
-variable {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R : Type*} {M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- A submodule `N ≤ M` is a `u`-`S`-direct summand of `M` if there exists an `R`-module `N'` in
-the same universe such that `M` is `u`-`S`-isomorphic to `N × N'`. -/
+/-- A submodule `N ≤ M` is a `u`-`S`-direct summand of `M` if there exists a submodule `N' ≤ M`
+such that the canonical sum map `N.subtype.coprod N'.subtype : N × N' →ₗ[R] M` is a
+`u`-`S`-isomorphism. Equivalently, `N.subtype` is `u`-`S`-split, or `N ⊓ N'` and
+`M ⧸ (N ⊔ N')` are uniformly `S`-torsion. -/
 def IsUSDirectSummand (S : Submonoid R) (N : Submodule R M) : Prop :=
-  ∃ (N' : Type u) (_ : AddCommGroup N') (_ : Module R N'),
-    Module.IsUSIsomorphic R S M (N × N')
+  ∃ N' : Submodule R M, (N.subtype.coprod N'.subtype).IsUSIso S
 
 /-- Definitional unfolding of `Submodule.IsUSDirectSummand`. -/
 theorem isUSDirectSummand_def (S : Submonoid R) (N : Submodule R M) :
     N.IsUSDirectSummand S =
-      (∃ (N' : Type u) (_ : AddCommGroup N') (_ : Module R N'),
-        Module.IsUSIsomorphic R S M (N × N')) := rfl
+      (∃ N' : Submodule R M, (N.subtype.coprod N'.subtype).IsUSIso S) := rfl
 
 /-- Equational characterization of `Submodule.IsUSDirectSummand S N`. -/
 @[grind =]
 theorem isUSDirectSummand_iff {S : Submonoid R} {N : Submodule R M} :
     N.IsUSDirectSummand S ↔
-      ∃ (N' : Type u) (_ : AddCommGroup N') (_ : Module R N'),
-        Module.IsUSIsomorphic R S M (N × N') := Iff.rfl
+      ∃ N' : Submodule R M, (N.subtype.coprod N'.subtype).IsUSIso S := Iff.rfl
+
+/-- A submodule `N ≤ M` is a `u`-`S`-direct summand of `M` if and only if there exists a submodule
+`N' ≤ M` such that `N ⊓ N'` and `M ⧸ (N ⊔ N')` are uniformly `S`-torsion. -/
+theorem isUSDirectSummand_iff_exists_isUSTorsion {S : Submonoid R} {N : Submodule R M} :
+    N.IsUSDirectSummand S ↔
+      ∃ N' : Submodule R M,
+        Module.IsUSTorsion R S (N ⊓ N' : Submodule R M) ∧
+        Module.IsUSTorsion R S (M ⧸ (N ⊔ N')) := by
+  refine exists_congr fun N' ↦ ?_
+  rw [LinearMap.isUSIso_iff]
+  refine and_congr ?_ ?_
+  · rw [LinearMap.isUSMono_iff, Module.isUSTorsion_iff]
+    refine ⟨fun ⟨s, hs, hker⟩ ↦ ⟨s, hs, fun z ↦ ?_⟩, fun ⟨s, hs, htor⟩ ↦ ⟨s, hs, fun p hp ↦ ?_⟩⟩
+    · have hp : (N.subtype.coprod N'.subtype)
+          (⟨z.1, z.2.1⟩, ⟨-z.1, N'.neg_mem z.2.2⟩) = 0 := by
+        change z.1 + (-z.1) = 0
+        exact add_neg_cancel z.1
+      have hsp := congrArg (fun q : N × N' ↦ (q.1 : M)) (hker _ hp)
+      exact Subtype.ext hsp
+    · have hp' : (p.1 : M) + (p.2 : M) = 0 := hp
+      have hneg : (p.1 : M) = -(p.2 : M) := eq_neg_of_add_eq_zero_left hp'
+      have hmem : (p.1 : M) ∈ N ⊓ N' := ⟨p.1.2, hneg ▸ N'.neg_mem p.2.2⟩
+      have hs1 : s • (p.1 : M) = 0 := congrArg Subtype.val (htor ⟨p.1.1, hmem⟩)
+      have hs2 : s • (p.2 : M) = 0 := by
+        rw [eq_neg_of_add_eq_zero_right hp', smul_neg, hs1, neg_zero]
+      exact Prod.ext (Subtype.ext hs1) (Subtype.ext hs2)
+  · rw [LinearMap.isUSEpi_def, LinearMap.range_coprod, Submodule.range_subtype,
+      Submodule.range_subtype]
 
 /-- If the inclusion `N.subtype : N →ₗ[R] M` is `u`-`S`-split, then `N` is a `u`-`S`-direct
-summand of `M` with complement `M ⧸ N`. -/
+summand of `M`. -/
 theorem isUSDirectSummand_of_isUSSplit_subtype {S : Submonoid R} {N : Submodule R M}
-    (h : N.subtype.IsUSSplit S) : N.IsUSDirectSummand S :=
-  ⟨M ⧸ N, inferInstance, inferInstance, (N.isUSShortExact_subtype_mkQ).isUSIsomorphic_prod h⟩
+    (h : N.subtype.IsUSSplit S) : N.IsUSDirectSummand S := by
+  obtain ⟨s, hs, f', hf'⟩ := h
+  have hf'_apply : ∀ x : N, f' (x : M) = s • x := fun x ↦ LinearMap.congr_fun hf' x
+  refine ⟨LinearMap.ker f', LinearMap.isUSMono_iff.mpr ⟨s, hs, fun p hp ↦ ?_⟩,
+    LinearMap.isUSEpi_iff.mpr ⟨s, hs, fun m ↦ ?_⟩⟩
+  · have hp' : (p.1 : M) + (p.2 : M) = 0 := hp
+    have hneg : (p.2 : M) = -(p.1 : M) := eq_neg_of_add_eq_zero_right hp'
+    have hker2 : f' (p.2 : M) = 0 := p.2.2
+    rw [hneg, map_neg, hf'_apply p.1, neg_eq_zero] at hker2
+    have hs1 : s • (p.1 : M) = 0 := congrArg Subtype.val hker2
+    have hs2 : s • (p.2 : M) = 0 := by rw [hneg, smul_neg, hs1, neg_zero]
+    exact Prod.ext hker2 (Subtype.ext hs2)
+  · let x : N := f' m
+    have hy : s • m - (x : M) ∈ LinearMap.ker f' := by
+      change f' (s • m - (x : M)) = 0
+      rw [map_sub, map_smul, hf'_apply x, sub_self]
+    refine ⟨(x, ⟨s • m - (x : M), hy⟩), ?_⟩
+    change (x : M) + (s • m - (x : M)) = s • m
+    exact add_sub_cancel (x : M) (s • m)
+
+/-- Every `u`-`S`-direct summand `N ≤ M` has a `u`-`S`-split canonical inclusion
+`N.subtype : N →ₗ[R] M`. -/
+theorem IsUSDirectSummand.isUSSplit_subtype {S : Submonoid R} {N : Submodule R M}
+    (h : N.IsUSDirectSummand S) : N.subtype.IsUSSplit S := by
+  obtain ⟨N', hφ⟩ := h
+  obtain ⟨t, ht, ψ, _, hψ, _⟩ := hφ.exists_isUSIso_comp_eq_smul_id
+  refine ⟨t, ht, (LinearMap.fst R N N') ∘ₗ ψ, LinearMap.ext fun x ↦ ?_⟩
+  have hx := congrArg Prod.fst (LinearMap.congr_fun hψ (x, (0 : N')))
+  simpa using hx
+
+/-- A submodule `N ≤ M` is a `u`-`S`-direct summand of `M` if and only if its canonical inclusion
+`N.subtype : N →ₗ[R] M` is `u`-`S`-split. -/
+theorem isUSDirectSummand_iff_isUSSplit_subtype {S : Submonoid R} {N : Submodule R M} :
+    N.IsUSDirectSummand S ↔ N.subtype.IsUSSplit S :=
+  ⟨IsUSDirectSummand.isUSSplit_subtype, isUSDirectSummand_of_isUSSplit_subtype⟩
+
+/-- If `N ≤ M` is a `u`-`S`-direct summand of `M`, then `M` is `u`-`S`-isomorphic to
+`N × (M ⧸ N)`. -/
+theorem IsUSDirectSummand.isUSIsomorphic_prod_quotient {S : Submonoid R} {N : Submodule R M}
+    (h : N.IsUSDirectSummand S) : Module.IsUSIsomorphic R S M (N × (M ⧸ N)) :=
+  N.isUSShortExact_subtype_mkQ.isUSIsomorphic_prod h.isUSSplit_subtype
 
 /-- Every complemented submodule `IsCompl N N'` is a `u`-`S`-direct summand of `M`. -/
 theorem isUSDirectSummand_of_isCompl {S : Submonoid R} {N N' : Submodule R M}
     (h : IsCompl N N') : N.IsUSDirectSummand S :=
-  ⟨N', inferInstance, inferInstance, (Submodule.prodEquivOfIsCompl N N' h).symm.isUSIsomorphic⟩
+  ⟨N', (Submodule.prodEquivOfIsCompl N N' h).isUSIso⟩
+
+/-- When `S` consists of units of `R`, `N.IsUSDirectSummand S` collapses to classical
+complementedness `∃ N' : Submodule R M, IsCompl N N'`. -/
+theorem isUSDirectSummand_iff_exists_isCompl_of_isUnit {S : Submonoid R} {N : Submodule R M}
+    (hS : ∀ s ∈ S, IsUnit s) :
+    N.IsUSDirectSummand S ↔ ∃ N' : Submodule R M, IsCompl N N' := by
+  refine ⟨fun ⟨N', hφ⟩ ↦ ⟨N', ?_⟩, fun ⟨N', h⟩ ↦ isUSDirectSummand_of_isCompl h⟩
+  have hbij := (LinearMap.isUSIso_iff_bijective_of_isUnit hS).mp hφ
+  refine isCompl_iff.mpr ⟨disjoint_iff.mpr (le_antisymm (fun x hx ↦ ?_) bot_le),
+    codisjoint_iff.mpr (le_antisymm le_top fun m _ ↦ ?_)⟩
+  · have h0 : (N.subtype.coprod N'.subtype)
+        (⟨x, hx.1⟩, ⟨-x, N'.neg_mem hx.2⟩) = (N.subtype.coprod N'.subtype) (0, 0) := by
+      simp
+    exact congrArg (fun p : N × N' ↦ (p.1 : M)) (hbij.1 h0)
+  · obtain ⟨⟨x, y⟩, hxy⟩ := hbij.2 m
+    exact hxy ▸ Submodule.add_mem_sup x.2 y.2
 
 end DirectSummand
 
@@ -875,5 +960,33 @@ theorem not_isUSTorsion_int_powers_two :
   have h1 : (2 : ℤ) ^ n • (1 : ℤ) = 0 := hm 1
   rw [smul_eq_mul, mul_one] at h1
   exact pow_ne_zero n (by decide : (2 : ℤ) ≠ 0) h1
+
+/-- `2ℤ ≤ ℤ` is not a `u`-`⊥`-direct summand of `ℤ` (classical collapse at `S = {1}`). -/
+theorem _root_.Submodule.not_isUSDirectSummand_span_two_int_bot :
+    ¬ (Submodule.span ℤ {(2 : ℤ)}).IsUSDirectSummand ⊥ := by
+  intro h
+  obtain ⟨s, hs, f', hf'⟩ := h.isUSSplit_subtype
+  have hs1 : s = 1 := hs
+  subst hs1
+  have h2mem : (2 : ℤ) ∈ Submodule.span ℤ {(2 : ℤ)} := Submodule.subset_span rfl
+  have h2 : (f' 2 : ℤ) = 2 := by
+    have := congrArg Subtype.val (LinearMap.congr_fun hf' ⟨2, h2mem⟩)
+    simpa using this
+  have hmul : (f' 2 : ℤ) = 2 * (f' 1 : ℤ) := by
+    have hlin : f' ((2 : ℤ) • (1 : ℤ)) = (2 : ℤ) • f' 1 := map_smul f' (2 : ℤ) (1 : ℤ)
+    simpa [zsmul_eq_mul] using congrArg Subtype.val hlin
+  have h1 : (f' 1 : ℤ) = 1 := by omega
+  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp (f' 1).2
+  rw [smul_eq_mul, h1] at hk
+  omega
+
+/-- `2ℤ ≤ ℤ` is a `u`-`(Submonoid.powers 2)`-direct summand of `ℤ`. -/
+theorem _root_.Submodule.isUSDirectSummand_span_two_int_powers_two :
+    (Submodule.span ℤ {(2 : ℤ)}).IsUSDirectSummand (Submonoid.powers (2 : ℤ)) := by
+  refine Submodule.isUSDirectSummand_of_isUSSplit_subtype ?_
+  refine ⟨2, ⟨1, pow_one 2⟩,
+    ((2 : ℤ) • (LinearMap.id : ℤ →ₗ[ℤ] ℤ)).codRestrict (Submodule.span ℤ {(2 : ℤ)})
+      fun k ↦ Submodule.mem_span_singleton.mpr ⟨k, by rw [smul_eq_mul, mul_comm]; rfl⟩,
+    LinearMap.ext fun x ↦ Subtype.ext rfl⟩
 
 end Module

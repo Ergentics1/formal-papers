@@ -20,18 +20,15 @@ nonabelian simple $N$-groups on the canonical classification carrier `TauCeti.CF
 2. **Thompson family predicates on `TauCeti.CFSGIndex`**: index selectors
    `TauCeti.CFSGIndex.IsThompsonMinimalSimpleIndex`, `IsThompsonNGroupLiteralSixIndex`, and
    `IsThompsonNGroupIndex`; group predicates `Group.IsThompsonMinimalSimpleFamily`,
-   `IsThompsonNGroupLiteralSixFamily`, and `IsThompsonNGroupFamily`; (under standard Lean axioms)
-   finiteness and
-   non-cyclicity; and universe-invariant classification statements.
+   `IsThompsonNGroupLiteralSixFamily`, and `Group.IsThompsonNGroupFamily`; finiteness and
+   non-cyclicity under standard Lean axioms; and universe-invariant classification statements.
 3. **Witnesses (under standard Lean axioms)**: cardinalities of $\mathrm{PSL}_2(\mathbb{F}_q)$,
    $\mathrm{PSL}_3(\mathbb{F}_3)$, and $64 \mid |\mathrm{Sz}(2^{2m+1})|$; solvability of order-$24$
    groups; minimal simple base cases ($A_5$, $A_1(7) \cong \mathrm{PSL}_2(\mathbb{F}_7)$) plus
    $M_{11}$; six-family order exclusion of $7{,}920$; and sharpness counterexamples on $A_6$,
    $\mathrm{Multiplicative}(\mathbb{Z}/2\mathbb{Z})$, `FreeGroup (Fin 2)`, and $A_8$.
-4. **Canonical Thompson megatheorems and `@[megatheorem_corollary]` consequences**:
-   `Group.isThompsonNGroupFamily_of_isNGroup`,
-   `Group.isThompsonMinimalSimpleFamily_of_isMinimalSimple`, bridges, minimal simple subquotient
-   classification for non-solvable finite groups, and refutations on $M_{11}$ and $A_8$.
+4. **Family-membership refutations (`@[megatheorem_corollary]`)**: refutation of the literal
+   six-family list on $M_{11}$ and of Thompson's seven-family $N$-group list on $A_8$.
 
 ## Main declarations
 
@@ -40,7 +37,7 @@ nonabelian simple $N$-groups on the canonical classification carrier `TauCeti.CF
   `Group.not_isTwoLocalSolvable_alternatingGroup_fin_five_prod_zmod_two`.
 - `TauCeti.CFSGIndex.IsThompsonMinimalSimpleIndex`, `IsThompsonNGroupLiteralSixIndex`,
   `IsThompsonNGroupIndex`; `Group.IsThompsonMinimalSimpleFamily`,
-  `IsThompsonNGroupLiteralSixFamily`, `IsThompsonNGroupFamily`;
+  `IsThompsonNGroupLiteralSixFamily`, `Group.IsThompsonNGroupFamily`;
   `Group.ThompsonNGroupClassificationStatement`,
   `Group.ThompsonMinimalSimpleClassificationStatement`.
 - `Group.isSolvable_of_natCard_eq_twenty_four`,
@@ -52,11 +49,7 @@ nonabelian simple $N$-groups on the canonical classification carrier `TauCeti.CF
   `Group.isNGroup_and_not_isThompsonNGroupFamily_multiplicative_zmod_two`,
   `FreeGroup.infinite_and_not_isThompsonNGroupFamily_fin_two`,
   `alternatingGroup.not_isNGroup_and_expectedOrder_ne_fin_eight`.
-- `Group.isThompsonNGroupFamily_of_isNGroup`,
-  `Group.isThompsonMinimalSimpleFamily_of_isMinimalSimple`,
-  `Group.isThompsonNGroupFamily_of_isMinimalSimple`,
-  `Group.exists_isThompsonMinimalSimpleFamily_subquotient_of_not_isSolvable`,
-  `Group.not_isThompsonNGroupLiteralSixFamily_sporadic_M11`,
+- `Group.not_isThompsonNGroupLiteralSixFamily_sporadic_M11`,
   `alternatingGroup.not_isThompsonNGroupFamily_fin_eight`.
 -/
 
@@ -850,9 +843,8 @@ theorem Group.isNonabelianSimple_and_expectedOrder_ne_literalSix_sporadic_M11 :
   rw [hcard]
   exact TauCeti.CFSGIndex.expectedOrder_ne_7920_of_isThompsonNGroupLiteralSixIndex hi
 
-/-- Base-case (under standard Lean axioms) witness 1 (for both megatheorems): $A_5$ is finite,
-minimal simple, an
-$N$-group, and belongs to both `Group.IsThompsonMinimalSimpleFamily` and
+/-- Base-case witness 1 (for both classification statements): $A_5$ is finite, minimal simple,
+an $N$-group, and belongs to both `Group.IsThompsonMinimalSimpleFamily` and
 `Group.IsThompsonNGroupFamily`. -/
 theorem Group.isMinimalSimple_and_isThompsonMinimalSimpleFamily_alternatingGroup_fin_five :
     Finite (alternatingGroup (Fin 5)) ∧
@@ -891,9 +883,9 @@ theorem Group.isSolvable_of_natCard_eq_twenty_four {G : Type*} [Group G] [Finite
     Group.isSolvable_of_natCard_eq_prime_mul_prime Nat.prime_two Nat.prime_three hperm_card
   exact Group.isSolvable_of_ker_le_range (P : Subgroup G).subtype φ hker
 
-/-- Base-case (under standard Lean axioms) witness 2 (for both megatheorems): the Lie-type group
-$A_1(7) \cong \mathrm{PSL}_2(\mathbb{F}_7)$ of order $168$ is unconditionally finite, minimal
-simple, an $N$-group, and belongs to both `Group.IsThompsonMinimalSimpleFamily` and
+/-- Base-case witness 2 (for both classification statements): the Lie-type group
+$A_1(7) \cong \mathrm{PSL}_2(\mathbb{F}_7)$ of order $168$ is finite, minimal simple, an
+$N$-group, and belongs to both `Group.IsThompsonMinimalSimpleFamily` and
 `Group.IsThompsonNGroupFamily`. -/
 theorem Group.isMinimalSimple_and_isThompsonMinimalSimpleFamily_A_one_seven :
     let q7 : TauCeti.PrimePower := ⟨7, 1, by decide, by decide⟩
@@ -1070,9 +1062,8 @@ theorem Group.isNGroup_and_not_isThompsonNGroupFamily_multiplicative_zmod_two :
     fun hns ↦ Group.not_isPrimeCyclicSimple_and_isNonabelianSimple _ ⟨hcyc, hns⟩,
     fun hfam ↦ hfam.not_isPrimeCyclicSimple hcyc⟩
 
-/-- Under standard Lean axioms, hypothesis-sharpness counterexample for dropping `[Finite G]` in
-both Thompson
-classification theorems: `FreeGroup (Fin 2)` is infinite, non-solvable, and belongs to neither
+/-- Hypothesis-sharpness counterexample for dropping `[Finite G]` in both Thompson
+classification statements: `FreeGroup (Fin 2)` is infinite, non-solvable, and belongs to neither
 `Group.IsThompsonNGroupFamily` nor `Group.IsThompsonMinimalSimpleFamily`. -/
 theorem FreeGroup.infinite_and_not_isThompsonNGroupFamily_fin_two :
     Infinite (FreeGroup (Fin 2)) ∧

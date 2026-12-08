@@ -20,8 +20,8 @@ laws for least upper bounds and greatest lower bounds, orthogonal joins
 `OrthomodularPoset.toComplOrthomodularLatticeOfExistsIsLUB`,
 `OrthomodularPoset.ofOrthogonalExists`), separation of orthoposets from orthomodular posets on
 `BenzeneO6`, bundled orthoposet morphisms (`OrthoposetHom`) and isomorphisms (`OrthoposetIso`),
-their order-theoretic characterization on orthomodular posets, and `{0, 1}`-valued finitely
-additive states (`Orthoposet.TwoValuedState`).
+their order-theoretic characterization, and `{0, 1}`-valued finitely additive states
+(`Orthoposet.TwoValuedState`).
 
 ## Main definitions
 
@@ -50,8 +50,9 @@ additive states (`Orthoposet.TwoValuedState`).
   `PaperLib.Orthoposet.not_orthomodular_exists_benzeneO6`: separation of `Orthoposet` from
   `OrthomodularPoset` witnessed on the six-element benzene ortholattice `BenzeneO6`.
 - `PaperLib.OrthoposetIso.toOrderIso`, `PaperLib.OrthoposetIso.ofOrderIsoCompl`,
+  `PaperLib.OrthoposetIso.isEmpty_benzeneO6_of_orthomodularPoset`,
   `PaperLib.Orthoposet.TwoValuedState.mono`, `PaperLib.Orthoposet.TwoValuedState.comap`:
-  characterization of orthomodular poset morphisms/isomorphisms and state pullbacks.
+  characterization of orthoposet morphisms/isomorphisms and state pullbacks.
 
 ## References
 
@@ -476,11 +477,13 @@ theorem not_orthomodular_exists_benzeneO6 :
 
 end Orthoposet
 
-/-- A bundled morphism of orthoposets preserving `⊤`, orthocomplementation `ᶜ`, and least upper
-bounds of orthogonal pairs. -/
+/-- A bundled morphism of orthoposets: a monotone map preserving `⊤`, orthocomplementation `ᶜ`, and
+least upper bounds of orthogonal pairs. -/
 structure OrthoposetHom (α β : Type*) [Orthoposet α] [Orthoposet β] where
   /-- Underlying function of an orthoposet morphism. -/
   toFun : α → β
+  /-- An orthoposet morphism is monotone. -/
+  monotone' : Monotone toFun
   /-- An orthoposet morphism preserves the top element `⊤`. -/
   map_top' : toFun ⊤ = ⊤
   /-- An orthoposet morphism commutes with orthocomplementation `ᶜ`. -/
@@ -493,7 +496,7 @@ namespace OrthoposetHom
 
 section Orthoposet
 
-variable {α β : Type*} [Orthoposet α] [Orthoposet β]
+variable {α β γ : Type*} [Orthoposet α] [Orthoposet β] [Orthoposet γ]
 
 /-- `FunLike` coercion from bundled orthoposet morphisms to functions. -/
 instance instFunLike : FunLike (OrthoposetHom α β) α β where
@@ -503,6 +506,18 @@ instance instFunLike : FunLike (OrthoposetHom α β) α β where
 /-- Extensionality for orthoposet morphisms: two morphisms are equal if they agree pointwise. -/
 @[ext] theorem ext {f g : OrthoposetHom α β} (h : ∀ x : α, f x = g x) : f = g :=
   DFunLike.ext f g h
+
+/-- Every orthoposet morphism is monotone. -/
+theorem mono (f : OrthoposetHom α β) : Monotone f := f.monotone'
+
+/-- Bundled `OrderHom` underlying an orthoposet morphism. -/
+def toOrderHom (f : OrthoposetHom α β) : α →o β where
+  toFun := f
+  monotone' := f.mono
+
+/-- Pointwise evaluation of `OrthoposetHom.toOrderHom`. -/
+@[simp, grind =] theorem toOrderHom_apply (f : OrthoposetHom α β) (x : α) :
+    f.toOrderHom x = f x := by rfl
 
 /-- Every orthoposet morphism maps `⊤` to `⊤`. -/
 @[simp, grind =] theorem map_top (f : OrthoposetHom α β) : f ⊤ = ⊤ := f.map_top'
@@ -515,6 +530,23 @@ instance instFunLike : FunLike (OrthoposetHom α β) α β where
 @[simp, grind =] theorem map_bot (f : OrthoposetHom α β) : f ⊥ = ⊥ := by
   rw [← Orthoposet.compl_top, f.map_compl, f.map_top, Orthoposet.compl_top]
 
+/-- Every orthoposet morphism preserves orthogonality. -/
+theorem map_orthogonal (f : OrthoposetHom α β) {x y : α} (h : Orthoposet.Orthogonal x y) :
+    Orthoposet.Orthogonal (f x) (f y) := by
+  rw [Orthoposet.orthogonal_iff, ← f.map_compl]
+  exact f.mono h
+
+/-- For any complement-preserving map between orthoposets, monotonicity is equivalent to preserving
+orthogonality. -/
+theorem monotone_iff_map_orthogonal {f : α → β} (hc : ∀ x : α, f xᶜ = (f x)ᶜ) :
+    Monotone f ↔ ∀ {x y : α}, Orthoposet.Orthogonal x y → Orthoposet.Orthogonal (f x) (f y) := by
+  refine ⟨fun hm x y h ↦ ?_, fun ho x y h ↦ ?_⟩
+  · rw [Orthoposet.orthogonal_iff, ← hc]; exact hm h
+  · have horth : Orthoposet.Orthogonal x yᶜ := by
+      rw [Orthoposet.orthogonal_iff, Orthoposet.compl_compl]; exact h
+    have h' := ho horth
+    rwa [Orthoposet.orthogonal_iff, hc, Orthoposet.compl_compl] at h'
+
 /-- Every orthoposet morphism preserves least upper bounds of orthogonal pairs. -/
 theorem map_orthogonal_isLUB (f : OrthoposetHom α β) {x y z : α}
     (hxy : Orthoposet.Orthogonal x y) (hz : IsLUB {x, y} z) :
@@ -525,6 +557,7 @@ variable (α) in
 /-- Identity morphism on an orthoposet `α`. -/
 protected def id : OrthoposetHom α α where
   toFun x := x
+  monotone' := monotone_id
   map_top' := rfl
   map_compl' _ := rfl
   map_orthogonal_isLUB' _ hz := hz
@@ -532,50 +565,10 @@ protected def id : OrthoposetHom α α where
 /-- Pointwise evaluation of the identity orthoposet morphism. -/
 @[simp, grind =] theorem id_apply (x : α) : OrthoposetHom.id α x = x := by rfl
 
-/-- Any order isomorphism `e : α ≃o β` between orthoposets that commutes with orthocomplementation
-induces an orthoposet morphism. -/
-def ofOrderIsoCompl (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ) : OrthoposetHom α β where
-  toFun := e
-  map_top' := OrderIso.map_top e
-  map_compl' := hc
-  map_orthogonal_isLUB' {x y z} _ hz := by
-    rw [← Set.image_pair e x y]
-    exact (e.isLUB_image' (s := {x, y}) (x := z)).mpr hz
-
-/-- Pointwise evaluation of `OrthoposetHom.ofOrderIsoCompl`. -/
-@[simp, grind =] theorem ofOrderIsoCompl_apply (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ)
-    (x : α) : ofOrderIsoCompl e hc x = e x := by rfl
-
-end Orthoposet
-
-section OrthomodularDomain
-
-variable {α β γ : Type*} [OrthomodularPoset α] [Orthoposet β] [Orthoposet γ]
-
-/-- Any orthoposet morphism out of an orthomodular poset is automatically monotone. -/
-theorem mono (f : OrthoposetHom α β) : Monotone f := by
-  intro x y hxy
-  obtain ⟨d, hxd, hlub⟩ := OrthomodularPoset.orthomodular_exists hxy
-  exact (f.map_orthogonal_isLUB hxd hlub).1 (Set.mem_insert (f x) {f d})
-
-/-- Bundled `OrderHom` underlying an orthoposet morphism out of an orthomodular poset. -/
-def toOrderHom (f : OrthoposetHom α β) : α →o β where
-  toFun := f
-  monotone' := f.mono
-
-/-- Pointwise evaluation of `OrthoposetHom.toOrderHom`. -/
-@[simp, grind =] theorem toOrderHom_apply (f : OrthoposetHom α β) (x : α) :
-    f.toOrderHom x = f x := by rfl
-
-/-- Any orthoposet morphism out of an orthomodular poset preserves orthogonality. -/
-theorem map_orthogonal (f : OrthoposetHom α β) {x y : α} (h : Orthoposet.Orthogonal x y) :
-    Orthoposet.Orthogonal (f x) (f y) := by
-  rw [Orthoposet.orthogonal_iff, ← f.map_compl]
-  exact f.mono h
-
-/-- Composition of orthoposet morphisms when the domain is an orthomodular poset. -/
+/-- Composition of orthoposet morphisms. -/
 def comp (f : OrthoposetHom β γ) (g : OrthoposetHom α β) : OrthoposetHom α γ where
   toFun x := f (g x)
+  monotone' := f.mono.comp g.mono
   map_top' := by rw [g.map_top, f.map_top]
   map_compl' x := by rw [g.map_compl, f.map_compl]
   map_orthogonal_isLUB' hxy hz :=
@@ -593,18 +586,63 @@ def comp (f : OrthoposetHom β γ) (g : OrthoposetHom α β) : OrthoposetHom α 
 @[simp, grind =] theorem id_comp (f : OrthoposetHom α β) : (OrthoposetHom.id β).comp f = f := by
   ext x; rfl
 
-end OrthomodularDomain
+/-- Any order isomorphism `e : α ≃o β` between orthoposets that commutes with orthocomplementation
+induces an orthoposet morphism. -/
+def ofOrderIsoCompl (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ) : OrthoposetHom α β where
+  toFun := e
+  monotone' := e.monotone
+  map_top' := OrderIso.map_top e
+  map_compl' := hc
+  map_orthogonal_isLUB' {x y z} _ hz := by
+    rw [← Set.image_pair e x y]
+    exact (e.isLUB_image' (s := {x, y}) (x := z)).mpr hz
+
+/-- Pointwise evaluation of `OrthoposetHom.ofOrderIsoCompl`. -/
+@[simp, grind =] theorem ofOrderIsoCompl_apply (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ)
+    (x : α) : ofOrderIsoCompl e hc x = e x := by rfl
+
+end Orthoposet
 
 section CompAssoc
 
-variable {α β γ δ : Type*} [OrthomodularPoset α] [OrthomodularPoset β]
-  [Orthoposet γ] [Orthoposet δ]
+variable {α β γ δ : Type*} [Orthoposet α] [Orthoposet β] [Orthoposet γ] [Orthoposet δ]
 
 /-- Associativity of composition of orthoposet morphisms. -/
 theorem comp_assoc (f : OrthoposetHom γ δ) (g : OrthoposetHom β γ) (h : OrthoposetHom α β) :
     (f.comp g).comp h = f.comp (g.comp h) := by rfl
 
 end CompAssoc
+
+section OrthomodularDomain
+
+variable {α β : Type*} [OrthomodularPoset α] [Orthoposet β]
+
+/-- On an orthomodular poset domain, preserving `⊤`, `ᶜ`, and orthogonal least upper bounds
+automatically entails monotonicity, hence defines an `OrthoposetHom`. -/
+def ofOrthomodular (toFun : α → β) (map_top' : toFun ⊤ = ⊤)
+    (map_compl' : ∀ x : α, toFun xᶜ = (toFun x)ᶜ)
+    (map_orthogonal_isLUB' :
+      ∀ {x y z : α}, Orthoposet.Orthogonal x y → IsLUB {x, y} z →
+        IsLUB {toFun x, toFun y} (toFun z)) :
+    OrthoposetHom α β where
+  toFun := toFun
+  monotone' _ _ hxy := by
+    obtain ⟨d, hxd, hlub⟩ := OrthomodularPoset.orthomodular_exists hxy
+    exact (map_orthogonal_isLUB' hxd hlub).1 (Set.mem_insert _ _)
+  map_top' := map_top'
+  map_compl' := map_compl'
+  map_orthogonal_isLUB' := map_orthogonal_isLUB'
+
+/-- Pointwise evaluation of `OrthoposetHom.ofOrthomodular`. -/
+@[simp, grind =] theorem ofOrthomodular_apply (toFun : α → β) (map_top' : toFun ⊤ = ⊤)
+    (map_compl' : ∀ x : α, toFun xᶜ = (toFun x)ᶜ)
+    (map_orthogonal_isLUB' :
+      ∀ {x y z : α}, Orthoposet.Orthogonal x y → IsLUB {x, y} z →
+        IsLUB {toFun x, toFun y} (toFun z))
+    (x : α) :
+    ofOrthomodular toFun map_top' map_compl' map_orthogonal_isLUB' x = toFun x := by rfl
+
+end OrthomodularDomain
 
 section OrthomodularBoth
 
@@ -644,7 +682,7 @@ namespace OrthoposetIso
 
 section Orthoposet
 
-variable {α β : Type*} [Orthoposet α] [Orthoposet β]
+variable {α β γ : Type*} [Orthoposet α] [Orthoposet β] [Orthoposet γ]
 
 /-- `EquivLike` instance equipping `OrthoposetIso α β` with coercion to bijections. -/
 instance instEquivLike : EquivLike (OrthoposetIso α β) α β where
@@ -737,14 +775,7 @@ def ofOrderIsoCompl (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ) : Orth
 @[simp, grind =] theorem ofOrderIsoCompl_symm_apply (e : α ≃o β) (hc : ∀ x : α, e xᶜ = (e x)ᶜ)
     (y : β) : (ofOrderIsoCompl e hc).symm y = e.symm y := by rfl
 
-end Orthoposet
-
-section Trans
-
-variable {α β γ : Type*} [OrthomodularPoset α] [Orthoposet β] [OrthomodularPoset γ]
-
-/-- Transitive composition of orthoposet isomorphisms when the outer carriers are orthomodular
-posets. -/
+/-- Transitive composition of orthoposet isomorphisms. -/
 def trans (e₁ : OrthoposetIso α β) (e₂ : OrthoposetIso β γ) : OrthoposetIso α γ where
   toHom := e₂.toHom.comp e₁.toHom
   invHom := e₁.invHom.comp e₂.invHom
@@ -755,23 +786,17 @@ def trans (e₁ : OrthoposetIso α β) (e₂ : OrthoposetIso β γ) : Orthoposet
 @[simp, grind =] theorem trans_apply (e₁ : OrthoposetIso α β) (e₂ : OrthoposetIso β γ) (x : α) :
     (e₁.trans e₂) x = e₂ (e₁ x) := by rfl
 
-end Trans
-
-section OrthomodularBoth
-
-variable {α β : Type*} [OrthomodularPoset α] [OrthomodularPoset β]
-
-/-- Every isomorphism between orthomodular posets reflects and preserves the partial order. -/
+/-- Every isomorphism between orthoposets reflects and preserves the partial order. -/
 @[simp, grind =] theorem map_le_map_iff (e : OrthoposetIso α β) {x y : α} : e x ≤ e y ↔ x ≤ y :=
   ⟨fun h ↦ by simpa only [invHom_apply, symm_apply_apply] using e.invHom.mono h,
     fun h ↦ e.toHom.mono h⟩
 
-/-- Every isomorphism between orthomodular posets reflects and preserves orthogonality. -/
+/-- Every isomorphism between orthoposets reflects and preserves orthogonality. -/
 @[grind =] theorem map_orthogonal_iff (e : OrthoposetIso α β) {x y : α} :
     Orthoposet.Orthogonal (e x) (e y) ↔ Orthoposet.Orthogonal x y := by
   rw [Orthoposet.orthogonal_iff, Orthoposet.orthogonal_iff, ← e.map_compl, e.map_le_map_iff]
 
-/-- Every isomorphism between orthomodular posets induces an order isomorphism `α ≃o β`. -/
+/-- Every isomorphism between orthoposets induces an order isomorphism `α ≃o β`. -/
 @[expose] def toOrderIso (e : OrthoposetIso α β) : α ≃o β where
   toEquiv := e.toEquiv
   map_rel_iff' := e.map_le_map_iff
@@ -788,14 +813,36 @@ variable {α β : Type*} [OrthomodularPoset α] [OrthomodularPoset β]
 @[simp, grind =] theorem ofOrderIsoCompl_toOrderIso (e : OrthoposetIso α β) :
     ofOrderIsoCompl e.toOrderIso e.map_compl = e := by ext x; rfl
 
-end OrthomodularBoth
+end Orthoposet
+
+section OrthomodularTransfer
+
+/-- Every orthoposet isomorphic to an orthomodular poset satisfies the existential orthomodular
+law. -/
+theorem orthomodular_exists_of_orthomodularPoset {α β : Type*} [Orthoposet α]
+    [OrthomodularPoset β] (e : OrthoposetIso α β) {x y : α} (h : x ≤ y) :
+    ∃ d : α, Orthoposet.Orthogonal x d ∧ IsLUB {x, d} y := by
+  obtain ⟨d', hxd', hlub'⟩ := OrthomodularPoset.orthomodular_exists (e.toHom.mono h)
+  refine ⟨e.symm d', e.map_orthogonal_iff.mp (by simpa using hxd'), ?_⟩
+  have himg : e.toOrderIso '' ({x, e.symm d'} : Set α) = {e x, d'} := by
+    rw [Set.image_pair, toOrderIso_apply, toOrderIso_apply, apply_symm_apply]
+  exact (e.toOrderIso.isLUB_image' (s := {x, e.symm d'}) (x := y)).mp (by simpa [himg] using hlub')
+
+/-- No orthomodular poset is orthoposet-isomorphic to the six-element benzene ortholattice
+`BenzeneO6`. -/
+theorem isEmpty_benzeneO6_of_orthomodularPoset {β : Type*} [OrthomodularPoset β] :
+    IsEmpty (OrthoposetIso BenzeneO6 β) :=
+  ⟨fun e ↦ Orthoposet.not_orthomodular_exists_benzeneO6
+    fun _ _ h ↦ e.orthomodular_exists_of_orthomodularPoset h⟩
+
+end OrthomodularTransfer
 
 end OrthoposetIso
 
 namespace Orthoposet
 
-/-- A two-valued (`{0, 1}`-valued) state on an orthoposet `α`: a map `s : α → ℕ` taking values in
-`{0, 1}` with `s ⊤ = 1` that is additive across least upper bounds of orthogonal pairs. -/
+/-- A two-valued (`{0, 1}`-valued) state on an orthoposet `α`: a monotone map `s : α → ℕ` taking
+values in `{0, 1}` with `s ⊤ = 1` that is additive across least upper bounds of orthogonal pairs. -/
 structure TwoValuedState (α : Type*) [Orthoposet α] where
   /-- Underlying `{0, 1}`-valued evaluation map of a two-valued state. -/
   toFun : α → ℕ
@@ -803,6 +850,8 @@ structure TwoValuedState (α : Type*) [Orthoposet α] where
   apply_eq_zero_or_one' : ∀ x : α, toFun x = 0 ∨ toFun x = 1
   /-- The top proposition `⊤` has state value `1`. -/
   map_top' : toFun ⊤ = 1
+  /-- A two-valued state is monotone. -/
+  monotone' : Monotone toFun
   /-- Additivity across least upper bounds of orthogonal pairs. -/
   map_orthogonal_isLUB' :
     ∀ {x y z : α}, Orthogonal x y → IsLUB {x, y} z → toFun z = toFun x + toFun y
@@ -811,7 +860,7 @@ namespace TwoValuedState
 
 section Orthoposet
 
-variable {α : Type*} [Orthoposet α]
+variable {α β γ : Type*} [Orthoposet α] [Orthoposet β] [Orthoposet γ]
 
 /-- `FunLike` coercion from two-valued states to functions `α → ℕ`. -/
 instance instFunLike : FunLike (TwoValuedState α) α ℕ where
@@ -828,6 +877,9 @@ instance instFunLike : FunLike (TwoValuedState α) α ℕ where
 /-- Every element receives value `0` or `1` under a two-valued state. -/
 theorem apply_eq_zero_or_one (s : TwoValuedState α) (x : α) : s x = 0 ∨ s x = 1 :=
   s.apply_eq_zero_or_one' x
+
+/-- Every two-valued state on an orthoposet is monotone. -/
+theorem mono (s : TwoValuedState α) : Monotone s := s.monotone'
 
 /-- Additivity of a two-valued state across least upper bounds of orthogonal pairs. -/
 theorem map_orthogonal_isLUB (s : TwoValuedState α) {x y z : α} (hxy : Orthogonal x y)
@@ -860,6 +912,13 @@ theorem apply_compl_eq_one_iff (s : TwoValuedState α) (x : α) : s xᶜ = 1 ↔
 theorem apply_compl_eq_zero_iff (s : TwoValuedState α) (x : α) : s xᶜ = 0 ↔ s x = 1 := by
   have h := s.apply_add_compl x; omega
 
+/-- Orthogonal propositions cannot both have state value `1` (`s x + s y ≤ 1`). -/
+theorem apply_add_le_one_of_orthogonal (s : TwoValuedState α) {x y : α} (h : Orthogonal x y) :
+    s x + s y ≤ 1 := by
+  have hle : s x ≤ s yᶜ := s.mono h
+  have hadd := s.apply_add_compl y
+  omega
+
 /-- Two `{0, 1}`-valued states are equal if and only if they have the same `{x | s x = 1}`
 support. -/
 theorem ext_eq_one {s₁ s₂ : TwoValuedState α} (h : ∀ x : α, s₁ x = 1 ↔ s₂ x = 1) : s₁ = s₂ := by
@@ -869,25 +928,56 @@ theorem ext_eq_one {s₁ s₂ : TwoValuedState α} (h : ∀ x : α, s₁ x = 1 �
   have hx := h x
   omega
 
+/-- Pullback of a two-valued state along an orthoposet morphism. -/
+def comap (f : OrthoposetHom α β) (s : TwoValuedState β) : TwoValuedState α where
+  toFun x := s (f x)
+  apply_eq_zero_or_one' x := s.apply_eq_zero_or_one (f x)
+  map_top' := by rw [f.map_top, s.map_top]
+  monotone' := s.mono.comp f.mono
+  map_orthogonal_isLUB' hxy hz :=
+    s.map_orthogonal_isLUB (f.map_orthogonal hxy) (f.map_orthogonal_isLUB hxy hz)
+
+/-- Pointwise evaluation of the pulled-back state `TwoValuedState.comap f s`. -/
+@[simp, grind =] theorem comap_apply (f : OrthoposetHom α β) (s : TwoValuedState β) (x : α) :
+    s.comap f x = s (f x) := by rfl
+
+/-- Pulling back a two-valued state along the identity morphism is the identity. -/
+@[simp, grind =] theorem comap_id (s : TwoValuedState α) : s.comap (OrthoposetHom.id α) = s := by
+  ext x; rfl
+
+/-- Contravariant functoriality of `TwoValuedState.comap` under morphism composition. -/
+theorem comap_comp (f : OrthoposetHom β γ) (g : OrthoposetHom α β) (s : TwoValuedState γ) :
+    s.comap (f.comp g) = (s.comap f).comap g := by rfl
+
 end Orthoposet
 
 section Orthomodular
 
-variable {α β : Type*} [OrthomodularPoset α] [Orthoposet β]
+variable {α : Type*} [OrthomodularPoset α]
 
-/-- Every two-valued state on an orthomodular poset is monotone. -/
-theorem mono (s : TwoValuedState α) : Monotone s := by
-  intro x y hxy
-  obtain ⟨d, hxd, hlub⟩ := OrthomodularPoset.orthomodular_exists hxy
-  have hsum := s.map_orthogonal_isLUB hxd hlub
-  omega
+/-- On an orthomodular poset, `{0, 1}`-valued orthogonal additivity and normalization `toFun ⊤ = 1`
+automatically imply monotonicity, hence define a `TwoValuedState`. -/
+def ofOrthomodular (toFun : α → ℕ) (apply_eq_zero_or_one' : ∀ x : α, toFun x = 0 ∨ toFun x = 1)
+    (map_top' : toFun ⊤ = 1)
+    (map_orthogonal_isLUB' :
+      ∀ {x y z : α}, Orthogonal x y → IsLUB {x, y} z → toFun z = toFun x + toFun y) :
+    TwoValuedState α where
+  toFun := toFun
+  apply_eq_zero_or_one' := apply_eq_zero_or_one'
+  map_top' := map_top'
+  monotone' _ _ hxy := by
+    obtain ⟨d, hxd, hlub⟩ := OrthomodularPoset.orthomodular_exists hxy
+    have hsum := map_orthogonal_isLUB' hxd hlub
+    omega
+  map_orthogonal_isLUB' := map_orthogonal_isLUB'
 
-/-- On an orthomodular poset, orthogonal propositions cannot both have state value `1`
-(`s x + s y ≤ 1`). -/
-theorem apply_add_le_one_of_orthogonal (s : TwoValuedState α) {x y : α} (h : Orthogonal x y) :
-    s x + s y ≤ 1 := by
-  rw [← s.map_orthogonal_isLUB h (OrthomodularPoset.isLUB_orthJoin h)]
-  exact s.apply_le_one _
+/-- Pointwise evaluation of `TwoValuedState.ofOrthomodular`. -/
+@[simp, grind =] theorem ofOrthomodular_apply (toFun : α → ℕ)
+    (apply_eq_zero_or_one' : ∀ x : α, toFun x = 0 ∨ toFun x = 1) (map_top' : toFun ⊤ = 1)
+    (map_orthogonal_isLUB' :
+      ∀ {x y z : α}, Orthogonal x y → IsLUB {x, y} z → toFun z = toFun x + toFun y)
+    (x : α) :
+    ofOrthomodular toFun apply_eq_zero_or_one' map_top' map_orthogonal_isLUB' x = toFun x := by rfl
 
 /-- A two-valued state on an orthomodular poset is additive on `OrthomodularPoset.orthJoin`. -/
 theorem map_orthJoin (s : TwoValuedState α) {x y : α} (h : Orthogonal x y) :
@@ -901,30 +991,7 @@ theorem map_orthDiff (s : TwoValuedState α) {x y : α} (h : x ≤ y) :
     (OrthomodularPoset.isLUB_orthDiff h)
   omega
 
-/-- Pullback of a two-valued state along an orthoposet morphism out of an orthomodular poset. -/
-def comap (f : OrthoposetHom α β) (s : TwoValuedState β) : TwoValuedState α where
-  toFun x := s (f x)
-  apply_eq_zero_or_one' x := s.apply_eq_zero_or_one (f x)
-  map_top' := by rw [f.map_top, s.map_top]
-  map_orthogonal_isLUB' hxy hz :=
-    s.map_orthogonal_isLUB (f.map_orthogonal hxy) (f.map_orthogonal_isLUB hxy hz)
-
-/-- Pointwise evaluation of the pulled-back state `TwoValuedState.comap f s`. -/
-@[simp, grind =] theorem comap_apply (f : OrthoposetHom α β) (s : TwoValuedState β) (x : α) :
-    s.comap f x = s (f x) := by rfl
-
-/-- Pulling back a two-valued state along the identity morphism is the identity. -/
-@[simp, grind =] theorem comap_id (s : TwoValuedState α) : s.comap (OrthoposetHom.id α) = s := by
-  ext x; rfl
-
 end Orthomodular
-
-section ComapComp
-variable {α β γ : Type*} [OrthomodularPoset α] [OrthomodularPoset β] [Orthoposet γ]
-/-- Contravariant functoriality of `TwoValuedState.comap` under morphism composition. -/
-theorem comap_comp (f : OrthoposetHom β γ) (g : OrthoposetHom α β) (s : TwoValuedState γ) :
-    s.comap (f.comp g) = (s.comap f).comap g := by rfl
-end ComapComp
 
 end TwoValuedState
 end Orthoposet

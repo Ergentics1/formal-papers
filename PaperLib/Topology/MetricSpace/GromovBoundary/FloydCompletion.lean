@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.MetricSpace.GromovBoundary.VisualMetric
+public import PaperLib.Topology.MetricSpace.QuasiIsometry
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -43,9 +44,8 @@ $a \delta \le \log 2$ on unit-geodesic Gromov hyperbolic spaces:
   `Metric.floydBoundaryDist`, `Metric.isVisualMetricWith_floydBoundaryDist`,
   `Metric.isVisualMetricWith_floydBoundaryDist_of_zero`,
   `Metric.isVisualMetric_floydBoundaryDist`: canonical maps, homeomorphisms, and visual metrics.
-- `Int.instIsGromovHyperbolic`, `Metric.isGromovHyperbolicWith_zero_int`,
-  `Metric.posInfFloydInt`, `Metric.negInfFloydInt`, `Metric.floydBoundaryIntHomeomorphBool`,
-  `Metric.not_compactSpace_floydCompletion_int_of_nonpos`,
+- `Metric.isGromovHyperbolicWith_zero_int`, `Metric.posInfFloydInt`, `Metric.negInfFloydInt`,
+  `Metric.floydBoundaryIntHomeomorphBool`, `Metric.not_compactSpace_floydCompletion_int_of_nonpos`,
   `Metric.isEmpty_floydBoundary_of_boundedSpace`,
   `Metric.exists_metricSpace_bool_isEmpty_floydBoundary`: nontrivial $\mathbb{Z}$ two-point Floyd
   boundary witnesses and sharpness counterexamples.
@@ -1239,10 +1239,6 @@ private lemma gromovProduct_int_eq (o x y : ℤ) :
 /-- The integers $\mathbb{Z}$ with their standard metric are $0$-hyperbolic. -/
 theorem isGromovHyperbolicWith_zero_int : IsGromovHyperbolicWith 0 ℤ :=
   isometry_intCast_real.isGromovHyperbolicWith isGromovHyperbolicWith_zero_real
-
-/-- `Metric.IsGromovHyperbolic` instance for $\mathbb{Z}$. -/
-instance _root_.Int.instIsGromovHyperbolic : IsGromovHyperbolic ℤ :=
-  isGromovHyperbolicWith_zero_int.isGromovHyperbolic
 
 /-- The sequence $n \mapsto (n : \mathbb{Z})$ is Gromov-convergent in $\mathbb{Z}$ from $0$. -/
 theorem isGromovSeq_nat_int : IsGromovSeq (0 : ℤ) (fun n : ℕ ↦ (n : ℤ)) := fun M ↦ by

@@ -6,14 +6,12 @@ public import PaperLib.Combinatorics.StructuralDecomposition.ThomassenPlanarMap
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
-# Ribbon Graph Genus, Minor Monotonicity, and Non-Planar Failure of Erdős–Pósa
+# Ribbon Graph Genus and Minor Monotonicity
 
 This module develops the combinatorial orientable genus of finite simple graphs via rotation
 systems on darts (`SimpleGraph.IsGraphRotation`, `SimpleGraph.rotationGenus`,
-`SimpleGraph.graphGenus`), proves minor monotonicity and disjoint-sum additivity, constructs the
-genus-preserving $M$-thickening of a finite simple graph, and deduces under standard Lean axioms
-that every finite
-simple graph of positive orientable genus fails the minor Erdős–Pósa property.
+`SimpleGraph.graphGenus`), and proves isomorphism invariance, disjoint-sum additivity, and minor
+monotonicity.
 
 ## Main declarations
 
@@ -28,8 +26,6 @@ simple graph of positive orientable genus fails the minor Erdős–Pósa propert
   `SimpleGraph.exists_planar_rotation_of_graphGenus_eq_zero`.
 * `SimpleGraph.Iso.graphGenus_eq`, `SimpleGraph.graphGenus_sum`,
   `SimpleGraph.HasMinorPacking.isMinor_sum`, `SimpleGraph.IsMinor.graphGenus_le`.
-* `SimpleGraph.exists_thickening_graphGenus_le_and_isMinor_induce_compl`,
-  `SimpleGraph.not_hasMinorErdosPosaProperty_of_graphGenus_pos`.
 -/
 
 public section

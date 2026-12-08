@@ -8,11 +8,10 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Truncated Pentagonal Tail Series and Cauchy Products
+# Truncated Pentagonal Tail Series and `(1, 4, 5)` Quotients
 
 Formalization of the negative- and positive-index branches of generalized pentagonal numbers,
-the truncated pentagonal tail series `T_k(X)`, general low-degree Cauchy-product expansions
-`T_k(X) * f(X)`, and their specialization to the `(1, 4, 5)`-quotient series
+the truncated pentagonal tail series `T_k(X)`, and the `(1, 4, 5)`-quotient series
 `B_k(X) = T_k(X) / ((1 - X)(1 - X^4)(1 - X^5))` over any commutative ring `R`:
 
 - **Branches of generalized pentagonal numbers (`PowerSeries.genPentagonal`,
@@ -21,10 +20,9 @@ the truncated pentagonal tail series `T_k(X)`, general low-degree Cauchy-product
   `m ≤ g_m < v_m < g_{m+1}`, and strict monotonicity.
 - **Pentagonal tail series (`PowerSeries.pentagonalTail`)**: tail extraction from
   `pentagonalSeries`, two-term recurrence `T_k + T_{k+1} = X^{g_k} - X^{g_k + 2k + 1}`, exact
-  coefficients at `pentagonal r` and outside `Set.range pentagonal`, initial support
-  (`g_k`, `g_k + 2k + 1`, `g_k + 3k + 2`, then `≥ g_k + 5k + 5`), and low-degree Cauchy-product
-  identities for `pentagonalTail R k * f` with arbitrary `f : R⟦X⟧`.
-- **Specialization to the `(1, 4, 5)` quotient (`PowerSeries.pentagonalTailQuot145`)**:
+  coefficients at `pentagonal r` and outside `Set.range pentagonal`, and initial support
+  (`g_k`, `g_k + 2k + 1`, `g_k + 3k + 2`, then `≥ g_k + 5k + 5`).
+- **`(1, 4, 5)` pentagonal tail quotient (`PowerSeries.pentagonalTailQuot145`)**:
   product-clearing identity `B_k * poly145 = T_k`, vanishing below `g_k`, initial values
   `b_k(g_k + t) = countParts145 t` for `0 ≤ t < 2k + 1`, and `b_1(8) = 1`.
 
@@ -49,10 +47,7 @@ the truncated pentagonal tail series `T_k(X)`, general low-degree Cauchy-product
   `PowerSeries.coeff_pentagonalTail_genPentagonal`,
   `PowerSeries.coeff_pentagonalTail_add_two_mul_add_one`,
   `PowerSeries.coeff_pentagonalTail_add_three_mul_add_two`,
-  `PowerSeries.coeff_pentagonalTail_eq_zero_of_lt_five_mul_add_five`,
-  `PowerSeries.coeff_pentagonalTail_mul_eq_zero_of_lt`,
-  `PowerSeries.coeff_pentagonalTail_mul_add_of_lt`,
-  `PowerSeries.coeff_pentagonalTail_mul_of_lt_five_mul_add_five`.
+  `PowerSeries.coeff_pentagonalTail_eq_zero_of_lt_five_mul_add_five`.
 - `PowerSeries.pentagonalTailQuot145`, `PowerSeries.pentagonalTailQuot145_def`,
   `PowerSeries.pentagonalTailQuot145_mul_poly145`,
   `PowerSeries.coeff_pentagonalTailQuot145_eq_zero_of_lt`,

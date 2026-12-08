@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.MarkovChain.OcinneidePerturbation
 public import PaperLib.Probability.MarkovChain.TimeReversal
+public import PaperLib.Probability.MarkovChain.Unichain
 public import PaperLib.Probability.MarkovProcess.VarentropyCutoff
 
 /-!
@@ -12,7 +13,6 @@ $K \in \mathbb{R}^{S \times S}$, extending `PaperLib.Probability.MarkovChain` an
 `PaperLib.Probability.MarkovProcess` beyond reversibility:
 
 1. **Matrix-to-kernel bridge, unique stationary distribution, and rate-$1$ generator $K - I$**:
-   `ProbabilityTheory.IsStochasticMatrix.toRowStochastic`,
    `ProbabilityTheory.IsStochasticMatrix.toKernel`, `Matrix.stationaryDist`,
    `Matrix.isProbDist_stationaryDist`, `Matrix.isStationaryMeasure_stationaryDist`,
    `Matrix.eq_stationaryDist_of_isStationaryMeasure`, and rate-$1$ continuization `K - 1`.
@@ -29,8 +29,7 @@ $K \in \mathbb{R}^{S \times S}$, extending `PaperLib.Probability.MarkovChain` an
 
 ## Main declarations
 
-* `ProbabilityTheory.IsStochasticMatrix.toRowStochastic`,
-  `ProbabilityTheory.IsStochasticMatrix.toKernel`, `Matrix.stationaryDist`,
+* `ProbabilityTheory.IsStochasticMatrix.toKernel`, `Matrix.stationaryDist`,
   `Matrix.stationaryDist_pos`, `Matrix.isProbDist_stationaryDist`,
   `Matrix.isStationaryMeasure_stationaryDist`, `Matrix.eq_stationaryDist_of_isStationaryMeasure`.
 * `Matrix.matrixVar`, `Matrix.matrixDirichlet`, `Matrix.poincareConst`,
@@ -63,21 +62,11 @@ section MatrixBridge
 
 variable {S : Type*}
 
-/-- Views a real row-stochastic matrix `K : Matrix S S ℝ` as a `Matrix.rowStochastic ℝ≥0 S`. -/
-noncomputable def IsStochasticMatrix.toRowStochastic [Fintype S] [DecidableEq S]
-    {K : Matrix S S ℝ} (hK : IsStochasticMatrix K) : Matrix.rowStochastic ℝ≥0 S :=
-  ⟨Matrix.of fun x y ↦ (⟨K x y, hK.nonneg x y⟩ : ℝ≥0), by
-    rw [Matrix.mem_rowStochastic_iff_sum]
-    refine ⟨fun _ _ ↦ NNReal.zero_le_coe, fun x ↦ ?_⟩
-    apply NNReal.coe_injective
-    rw [NNReal.coe_sum, NNReal.coe_one]
-    exact hK.row_sum x⟩
-
 /-- Entrywise evaluation of `IsStochasticMatrix.toRowStochastic`. -/
-@[simp, grind =]
 lemma IsStochasticMatrix.toRowStochastic_apply [Fintype S] [DecidableEq S]
     {K : Matrix S S ℝ} (hK : IsStochasticMatrix K) (x y : S) :
-    ((hK.toRowStochastic.val x y : ℝ≥0) : ℝ) = K x y := rfl
+    ((hK.toRowStochastic.val x y : ℝ≥0) : ℝ) = K x y :=
+  hK.coe_toRowStochastic_apply x y
 
 /-- Markov kernel associated with a real row-stochastic matrix `K : Matrix S S ℝ`. -/
 noncomputable def IsStochasticMatrix.toKernel [Fintype S] [DecidableEq S] [MeasurableSpace S]
@@ -96,8 +85,9 @@ lemma IsStochasticMatrix.toKernel_apply_singleton [Fintype S] [DecidableEq S]
     [MeasurableSpace S] [MeasurableSingletonClass S] {K : Matrix S S ℝ}
     (hK : IsStochasticMatrix K) (x y : S) :
     hK.toKernel x {y} = ENNReal.ofReal (K x y) := by
-  rw [IsStochasticMatrix.toKernel, Matrix.rowStochastic.toKernel_apply_singleton]
-  exact (ENNReal.ofReal_eq_coe_nnreal (hK.nonneg x y)).symm
+  rw [IsStochasticMatrix.toKernel, Matrix.rowStochastic.toKernel_apply_singleton,
+    IsStochasticMatrix.toRowStochastic_def, ENNReal.ofReal]
+  rfl
 
 /-- Real singleton mass of `hK.toKernel`. -/
 @[simp, grind =]
@@ -140,7 +130,7 @@ theorem IsStochasticMatrix.invariant_toKernel_iff [Fintype S] [DecidableEq S]
   rw [IsStochasticMatrix.toKernel, Matrix.rowStochastic.invariant_toKernel_toMeasure_iff_vecMul,
     isStationaryMeasure_iff]
   have hcast : (fun a : S ↦ (hπ.toPMF a).toNNReal) =
-      fun a : S ↦ (⟨π a, hπ.nonneg a⟩ : ℝ≥0) := by
+      fun a : S ↦ NNReal.mk (π a) (hπ.nonneg a) := by
     ext a
     exact hπ.toReal_toPMF_apply a
   rw [hcast]
@@ -148,15 +138,13 @@ theorem IsStochasticMatrix.invariant_toKernel_iff [Fintype S] [DecidableEq S]
   · intro h
     ext y
     have hy := congrArg (fun v : S → ℝ≥0 ↦ (v y : ℝ)) h
-    dsimp only [Matrix.vecMul, dotProduct] at hy ⊢
-    push_cast [IsStochasticMatrix.toRowStochastic_apply] at hy
-    exact hy
+    simpa only [Matrix.vecMul, dotProduct, NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_mk,
+      IsStochasticMatrix.coe_toRowStochastic_apply] using hy
   · intro h
     ext y
     have hy := congrFun h y
-    dsimp only [Matrix.vecMul, dotProduct] at hy ⊢
-    push_cast [IsStochasticMatrix.toRowStochastic_apply]
-    exact hy
+    simpa only [Matrix.vecMul, dotProduct, NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_mk,
+      IsStochasticMatrix.coe_toRowStochastic_apply] using hy
 
 /-- Stationarity vector equation `π ᵥ* (K - 1) = 0` for any stationary distribution `π` of `K`. -/
 lemma IsStationaryMeasure.vecMul_sub_one_eq_zero [Fintype S] [DecidableEq S]

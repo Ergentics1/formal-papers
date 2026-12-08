@@ -492,9 +492,15 @@ end PartialDerivCalculus
 
 section CubeAndRankOne
 
+namespace FirstOrderElliptic
+
 /-- The open unit cube `(0, 1)ⁿ` in `ℝⁿ`. -/
 def unitCube (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   {x | ∀ i : Fin n, x i ∈ Set.Ioo (0 : ℝ) 1}
+
+end FirstOrderElliptic
+
+open FirstOrderElliptic
 
 /-- The closed box `[a, b]ⁿ` in `ℝⁿ`. -/
 def closedBox (n : ℕ) (a b : ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
@@ -505,7 +511,7 @@ def subCube {n : ℕ} (m : ℕ) (p : Fin n → Fin m) : Set (EuclideanSpace ℝ 
   {x | ∀ i : Fin n, x i ∈ Set.Ioo ((p i : ℝ) / (m : ℝ)) (((p i : ℝ) + 1) / (m : ℝ))}
 
 /-- Membership characterization for `unitCube n`. -/
-theorem mem_unitCube {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} :
+theorem FirstOrderElliptic.mem_unitCube {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} :
     x ∈ unitCube n ↔ ∀ i : Fin n, x i ∈ Set.Ioo (0 : ℝ) 1 := by
   simp only [unitCube, mem_ofPred_eq]
 
@@ -549,7 +555,7 @@ theorem isCompact_closedBox (n : ℕ) (a b : ℝ) : IsCompact (closedBox n a b) 
     (EuclideanSpace.equiv (Fin n) ℝ).symm.continuous
 
 /-- The open unit cube `(0, 1)ⁿ` has Lebesgue measure `1`. -/
-theorem volume_unitCube (n : ℕ) : volume (unitCube n) = 1 := by
+theorem FirstOrderElliptic.volume_unitCube (n : ℕ) : volume (unitCube n) = 1 := by
   have hmp := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)
   have hpre : unitCube n =
       (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm ⁻¹'

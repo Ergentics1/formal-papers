@@ -9,22 +9,19 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 # Quantitative Sparse ReLU Grid Interpolation and Hypercube Coverings
 
 Building on `PaperLib.NumericalAnalysis.NeuralNetwork.SimplicialHatNetwork`, this module proves
-quantitative uniform Lipschitz grid interpolation theorems (`exists_relu_lipschitz_grid_approx`,
-`exists_relu_lipschitz_grid_approx_tight`, and the weakened small-`ε` corollary
-`exists_relu_lipschitz_grid_approx_small_eps`) under standard Lean axioms, establishes explicit
-Euclidean open-ball covering bounds for hypercubes (`exists_ball_cover_hypercube_tight` and
-`exists_ball_cover_hypercube`), and proves the sharp minimum-width obstruction
+quantitative uniform Lipschitz grid interpolation theorems (`exists_relu_lipschitz_grid_approx`
+and the small-`ε` corollary `exists_relu_lipschitz_grid_approx_small_eps`) under standard Lean
+axioms, establishes an explicit Euclidean open-ball covering bound for hypercubes
+(`exists_ball_cover_hypercube`), and proves the sharp minimum-width obstruction
 `not_exists_relu_lipschitz_grid_approx_width_lt` showing that for every `d ≥ 2` no hidden width
 `p < d` can achieve uniform Lipschitz grid approximation.
 
 ## Main declarations
 
 - **Quantitative sparse ReLU grid approximation (`namespace NeuralNetwork`)**:
-  `exists_relu_lipschitz_grid_approx`, `exists_relu_lipschitz_grid_approx_tight`,
-  `exists_relu_lipschitz_grid_approx_small_eps`.
+  `exists_relu_lipschitz_grid_approx`, `exists_relu_lipschitz_grid_approx_small_eps`.
 - **Hypercube Euclidean ball coverings and minimum-width obstruction**:
-  `exists_ball_cover_hypercube_tight`, `exists_ball_cover_hypercube`,
-  `not_exists_relu_lipschitz_grid_approx_width_lt`.
+  `exists_ball_cover_hypercube`, `not_exists_relu_lipschitz_grid_approx_width_lt`.
 -/
 
 public section

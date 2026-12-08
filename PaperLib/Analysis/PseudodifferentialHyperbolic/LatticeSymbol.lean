@@ -25,7 +25,7 @@ Hörmander symbols `a ∈ S^m_{\mathrm{unif}}(ℝⁿ; 𝓛(V, W))`:
    `(1 + R)^{2n} * latticeWeight k` (on `‖x‖ ≤ R`).
 2. **Smoothness of compact-support parametric integrals**
    (`TauCeti.contDiff_integral_of_compact_support` and
-   `TauCeti.hasFDerivAt_integral_of_compact_support`).
+   `PaperLib.PseudodifferentialHyperbolic.hasFDerivAt_integral_of_compact_support`).
 3. **Spatially localized symbols** (`TauCeti.Symbol.cutoffSymbol`) multiplying a symbol by a
    translated smooth compactly supported cutoff `y ↦ φ (y - c)`, together with their spatial and
    frequency derivative rules, quantization formula, and uniform-in-`c` Fourier decay of the
@@ -159,9 +159,11 @@ theorem tsum_inv_one_add_norm_pow_le {n : ℕ} (x : CoordinateSpace n) :
 
 end LatticeWeight
 
+end TauCeti
+
 /-! ### Smoothness of compact-support parametric integrals -/
 
-section ParametricSmooth
+namespace PaperLib.PseudodifferentialHyperbolic
 
 /-- Differentiation under the integral sign for a `C¹` integrand vanishing outside a fixed compact
 set in the integration variable. -/
@@ -183,6 +185,12 @@ theorem hasFDerivAt_integral_of_compact_support
     rw [hz, fderiv_zero, Pi.zero_apply]
   simpa only [hI, hI'] using h
 
+end PaperLib.PseudodifferentialHyperbolic
+
+namespace TauCeti
+
+section ParametricSmooth
+
 /-- Inductive finite-order smoothness of compact-support parametric integrals. -/
 private lemma contDiff_integral_of_compact_support_nat
     {E : Type} {P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -199,8 +207,9 @@ private lemma contDiff_integral_of_compact_support_nat
       continuousOn_integral_of_compact_support hK hF.continuous.continuousOn
         fun x y _ hy ↦ hKF x y hy
   | succ m ih =>
-    have hderiv (x₀ : E) := hasFDerivAt_integral_of_compact_support hK
-      (hF.of_le (by simp)) hKF x₀
+    have hderiv (x₀ : E) :=
+      PaperLib.PseudodifferentialHyperbolic.hasFDerivAt_integral_of_compact_support hK
+        (hF.of_le (by simp)) hKF x₀
     rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_fderiv]
     refine ⟨fun x₀ ↦ (hderiv x₀).differentiableAt, fun h ↦ absurd h (by simp), ?_⟩
     have hfeq : fderiv ℝ (fun x ↦ ∫ y, F (x, y)) =

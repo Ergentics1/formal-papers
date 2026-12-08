@@ -90,22 +90,22 @@ solution of `log (mongeAmpereRatio hσ hτ x) = φ x + t * f x` is closed in `�
 private theorem isClosed_mongeAmpere_continuity_set
     [T2Space M] [CompactSpace M] [Nonempty M]
     (𝒜 : FiniteHolomorphicAtlas b M)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {C : ℝ} (hC0 : 0 ≤ C)
     (hC2a : ∀ t ∈ Icc (0 : ℝ) 1,
-      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahler E),
+      ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E),
         τ = σ.perturbedForm φ →
         (∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x) →
         ‖ManifoldC2Holder.ofSmooth (𝒜 := 𝒜) (α := α) φ hα1.le‖ ≤ C) :
     IsClosed {t ∈ Icc (0 : ℝ) 1 |
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
           ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x} := by
   let L := realCoordEquiv b
   let Sset : Set ℝ := {t ∈ Icc (0 : ℝ) 1 |
     ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-      ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+      ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
         ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x}
   obtain ⟨M₀, _, lam₀, _, _, _, _, _, hlam₀_pos, _, _, _, hAU⟩ :=
     exists_uniform_chartHerm_bounds_of_mongeAmpere 𝒜 hσ f
@@ -113,7 +113,7 @@ private theorem isClosed_mongeAmpere_continuity_set
   have ht_mem : t_lim ∈ Icc (0 : ℝ) 1 := isClosed_Icc.mem_of_tendsto hlim
     (Filter.Eventually.of_forall fun n ↦ (htseq n).1)
   have hex (n : ℕ) : ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-      ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+      ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
         ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + tseq n * f x := (htseq n).2
   choose φn hτn hMAn using hex
   let B : ℝ≥0 := ⟨C, hC0⟩
@@ -634,12 +634,12 @@ on a compact connected Hausdorff complex manifold `M` with Kähler form `σ` sat
 `[ρ_σ] = -[σ]` in `H²_dR(M, ℝ)`, there exists a unique Kähler–Einstein form `τ` with Einstein
 constant `-1`, and it lies in the `i∂∂̄`-perturbation class of `σ`. -/
 theorem aubinYau_existsUnique_kahlerEinstein_neg_one_proof
-    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahler E)
+    [T2Space M] [CompactSpace M] [ConnectedSpace M] (hσ : σ.IsKahlerForm E)
     (hσ_class : hσ.ricciClass = -(deRhamCohomology.mk 𝓘(ℝ, E) 2
       ⟨σ, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed)⟩)) :
-    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahler E, IsKahlerEinstein hτ (-1)) ∧
+    (∃! τ : SmoothTwoForm 𝓘(ℝ, E) M, ∃ hτ : τ.IsKahlerForm E, IsKahlerEinstein hτ (-1)) ∧
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E, IsKahlerEinstein hτ (-1) := by
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsKahlerEinstein hτ (-1) := by
   rcases Nat.eq_zero_or_pos (Module.finrank ℂ E) with hn0 | hn_pos
   · -- Complex dimension 0: `E` is subsingleton, so every smooth 2-form vanishes identically.
     have hsub : Subsingleton E := Module.finrank_zero_iff.mp hn0
@@ -689,15 +689,15 @@ theorem aubinYau_existsUnique_kahlerEinstein_neg_one_proof
       exists_uniform_C2Holder_bound_of_mongeAmpere 𝒜 hσ f
     let S : Set ℝ := {t ∈ Icc (0 : ℝ) 1 |
       ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
-        ∃ hτ : (σ.perturbedForm φ).IsKahler E,
+        ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E,
           ∀ x : M, Real.log (mongeAmpereRatio hσ hτ x) = φ x + t * f x}
     have h0_mem : (0 : ℝ) ∈ S := by
       refine ⟨⟨le_rfl, zero_le_one⟩, 0, ?_⟩
-      have hτ0 : (σ.perturbedForm 0).IsKahler E := by
+      have hτ0 : (σ.perturbedForm 0).IsKahlerForm E := by
         rw [SmoothTwoForm.perturbedForm_zero]; exact hσ
       refine ⟨hτ0, fun x ↦ ?_⟩
       have hratio : mongeAmpereRatio hσ hτ0 x = 1 := by
-        have h : ∀ (τ : SmoothTwoForm 𝓘(ℝ, E) M) (hτ : τ.IsKahler E),
+        have h : ∀ (τ : SmoothTwoForm 𝓘(ℝ, E) M) (hτ : τ.IsKahlerForm E),
             τ = σ → mongeAmpereRatio hσ hτ x = 1 := by
           rintro _ hτ rfl; rw [mongeAmpereRatio_self hσ]; rfl
         exact h _ hτ0 (SmoothTwoForm.perturbedForm_zero σ)

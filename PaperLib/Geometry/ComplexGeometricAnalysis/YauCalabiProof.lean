@@ -56,7 +56,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 and `|G x| ≤ M_G` everywhere, then `|c| ≤ M_G`. -/
 theorem abs_const_le_of_mongeAmpere_eq [T2Space M] [CompactSpace M] [Nonempty M]
     {n : ℕ} (hn1 : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ G : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {M_G c : ℝ}
     (hMG : ∀ x : M, |G x| ≤ M_G)
     (hvol : ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x =
@@ -270,7 +270,6 @@ private lemma exists_local_holo_transition {n : ℕ}
     exact isUnit_iff_ne_zero.mpr fun h0 ↦ by rw [h0, mul_zero] at hdet; exact zero_ne_one hdet
   exact ⟨V, hV_sub, hz₁, Φ, hΦ_cd, hΦ_chart, hΦ_z, hcd_Φ, hunit⟩
 
-omit [FiniteDimensional ℂ E] in
 private lemma hermMat_mpullback_transition {n : ℕ}
     {U₁ U₂ : Opens (Fin n → ℂ)} {ψ₁ : U₁ → M} {ψ₂ : U₂ → M}
     (hψ₁ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ ψ₁)
@@ -279,7 +278,7 @@ private lemma hermMat_mpullback_transition {n : ℕ}
     {V : Opens (Fin n → ℂ)} (hV_sub : (V : Set (Fin n → ℂ)) ⊆ U₁) (hz₁ : z₁.1 ∈ V)
     {Φ : V → U₂} (hΦ_cd : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ)
     (hΦ_chart : ∀ y : V, ψ₂ (Φ y) = ψ₁ ⟨y.1, hV_sub y.2⟩) (hΦ_z : Φ ⟨z₁.1, hz₁⟩ = z₂)
-    {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahler E) :
+    {η : SmoothTwoForm 𝓘(ℝ, E) M} (hη : η.IsKahlerForm E) :
     hermMat (SmoothForm.mpullback ψ₁ (hψ₁.restrictScalars ℝ).contMDiff η) z₁ =
       (holoJac Φ ⟨z₁.1, hz₁⟩)ᴴ *
         hermMat (SmoothForm.mpullback ψ₂ (hψ₂.restrictScalars ℝ).contMDiff η) z₂ *
@@ -508,7 +507,7 @@ private lemma tendsto_wirtHess_of_tendsto_charts [T2Space M]
 
 private lemma wedgePow_eq_exp_smul_of_det_eq
     {n : ℕ} (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) (hn : Module.finrank ℂ E = n)
-    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E) (hτ : τ.IsKahler E)
+    {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {g : M → ℝ}
     (hdet : ∀ (j : Fin A.count) (z : atlasHoloDom A hn j),
       (hermMat (atlasPullbackForm A hn τ j) z).det.re =
@@ -527,9 +526,9 @@ private lemma wedgePow_eq_exp_smul_of_det_eq
   have hψ := atlasHoloChart_isLocalDiffeomorph A hn j
   have hψR : IsLocalDiffeomorph 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, E) ∞ (atlasHoloChart A hn j) :=
     hψ.restrictScalars ℝ
-  have hσj : (atlasPullbackForm A hn σ j).IsKahler (Fin n → ℂ) :=
+  have hσj : (atlasPullbackForm A hn σ j).IsKahlerForm (Fin n → ℂ) :=
     hσ.mpullback_of_isLocalDiffeomorph hψ
-  have hτj : (atlasPullbackForm A hn τ j).IsKahler (Fin n → ℂ) :=
+  have hτj : (atlasPullbackForm A hn τ j).IsKahlerForm (Fin n → ℂ) :=
     hτ.mpullback_of_isLocalDiffeomorph hψ
   have hpull_eq : ((atlasPullbackForm A hn τ j).wedgePow n).1 w₀ (interleaveStd n) =
       Real.exp (g (atlasHoloChart A hn j w₀)) *
@@ -637,7 +636,7 @@ private lemma exists_cover_C3_bound {n : ℕ} (cov : HolomorphicCover E M n)
 `(M, σ)` of complex dimension `n ≥ 1`, `mongeAmpereContinuitySet σ n F ∩ [0, 1]` is closed. -/
 theorem isClosed_mongeAmpereContinuitySet_Icc [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     IsClosed (mongeAmpereContinuitySet σ n F ∩ Set.Icc 0 1) := by
   let _ : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -665,7 +664,7 @@ theorem isClosed_mongeAmpereContinuitySet_Icc [T2Space M] [CompactSpace M] [Conn
   let φ (k : ℕ) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := φ_raw k + ContMDiffMap.const (-avg_k k)
   have hpert_eq (k : ℕ) : σ.perturbedForm (φ k) = σ.perturbedForm (φ_raw k) :=
     σ.perturbedForm_add_const (φ_raw k) (-avg_k k)
-  have hφ_k (k : ℕ) : (σ.perturbedForm (φ k)).IsKahler E := by rw [hpert_eq k]; exact hφ_raw_k k
+  have hφ_k (k : ℕ) : (σ.perturbedForm (φ k)).IsKahlerForm E := by rw [hpert_eq k]; exact hφ_raw_k k
   have hφ_vol (k : ℕ) (x : M) : ((σ.perturbedForm (φ k)).wedgePow n).1 x =
       Real.exp (t k * F x + c k) • (σ.wedgePow n).1 x := by
     rw [hpert_eq k]; exact hφ_raw_vol k x
@@ -888,14 +887,14 @@ theorem isClosed_mongeAmpereContinuitySet_Icc [T2Space M] [CompactSpace M] [Conn
         w (atlasHoloChart A hn j y))) z.1
     have hψj := atlasHoloChart_isLocalDiffeomorph A hn j
     have hψjR := hψj.restrictScalars ℝ
-    have hσj : (atlasPullbackForm A hn σ j).IsKahler (Fin n → ℂ) :=
+    have hσj : (atlasPullbackForm A hn σ j).IsKahlerForm (Fin n → ℂ) :=
       hσ.mpullback_of_isLocalDiffeomorph hψj
     have hdet_m (m : ℕ) :
         (hermMat (atlasPullbackForm A hn (σ.perturbedForm (φ (sub m))) j) z).det.re =
           Real.exp (t (sub m) * F (atlasHoloChart A hn j z) + c (sub m)) *
             (hermMat (atlasPullbackForm A hn σ j) z).det.re := by
       let τm := σ.perturbedForm (φ (sub m))
-      have hτmj : (atlasPullbackForm A hn τm j).IsKahler (Fin n → ℂ) :=
+      have hτmj : (atlasPullbackForm A hn τm j).IsKahlerForm (Fin n → ℂ) :=
         (hφ_k (sub m)).mpullback_of_isLocalDiffeomorph hψj
       have hwp_pull : ((atlasPullbackForm A hn τm j).wedgePow n).1 z (interleaveStd n) =
           Real.exp (t (sub m) * F (atlasHoloChart A hn j z) + c (sub m)) *
@@ -954,10 +953,10 @@ Kähler manifold `(M, σ)` of complex dimension `n ≥ 1`, for every `F ∈ C^�
 `(σ + i∂∂̄ φ)^n = e^{F + c} σ^n`. -/
 theorem exists_mongeAmpere_solution [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     ∃ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (c : ℝ),
-      (σ.perturbedForm φ).IsKahler E ∧
+      (σ.perturbedForm φ).IsKahlerForm E ∧
       ∀ x : M, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x + c) • (σ.wedgePow n).1 x := by
   let S : Set ℝ := mongeAmpereContinuitySet σ n F
   have h0 : (0 : ℝ) ∈ S := by
@@ -989,7 +988,7 @@ theorem exists_mongeAmpere_solution [T2Space M] [CompactSpace M] [ConnectedSpace
 
 private lemma exists_smooth_log_volRatio [T2Space M] [CompactSpace M]
     {n : ℕ} (hn : Module.finrank ℂ E = n)
-    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahler E) (hτ₂ : τ₂.IsKahler E) :
+    {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahlerForm E) (hτ₂ : τ₂.IsKahlerForm E) :
     ∃ g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       ∀ x : M, (τ₂.wedgePow n).1 x = Real.exp (g x) • (τ₁.wedgePow n).1 x := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -1014,7 +1013,7 @@ private lemma exists_smooth_log_volRatio [T2Space M] [CompactSpace M]
         (atlasHoloChart_isLocalDiffeomorph A hn k) hzw
     let J : Matrix (Fin n) (Fin n) ℂ := holoJac Φ ⟨z.1, hzV⟩
     have hdet_J_pos : 0 < Complex.normSq J.det := Complex.normSq_pos.mpr hJ_unit.ne_zero
-    have hpull_det (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahler E) :
+    have hpull_det (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
         (hermMat (atlasPullbackForm A hn η j) z).det.re =
           Complex.normSq J.det * (hermMat (atlasPullbackForm A hn η k) w).det.re := by
       have h1 := hermMat_mpullback_transition (atlasHoloChart_isLocalDiffeomorph A hn j)
@@ -1089,7 +1088,7 @@ complex manifold `M` with a Kähler form `σ`, every smooth `d`-closed `J_M`-inv
 `ρ` representing `[ρ_σ] ∈ H²_dR(M, ℝ)` is the Ricci form of a unique Kähler form `τ` in the
 `i∂∂̄`-perturbation class of `σ`. -/
 theorem yau_calabi_prescribed_ricciForm_proof [T2Space M] [CompactSpace M] [ConnectedSpace M]
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {ρ : SmoothTwoForm 𝓘(ℝ, E) M} (hρ_closed : ρ.IsClosed)
     (hρ_inv : ρ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M))
     (hρ_class : deRhamCohomology.mk 𝓘(ℝ, E) 2
@@ -1097,7 +1096,7 @@ theorem yau_calabi_prescribed_ricciForm_proof [T2Space M] [CompactSpace M] [Conn
       hσ.ricciClass) :
     ∃! τ : SmoothTwoForm 𝓘(ℝ, E) M,
       (∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, τ = σ.perturbedForm φ) ∧
-        ∃ hτ : τ.IsKahler E, hτ.ricciForm = ρ := by
+        ∃ hτ : τ.IsKahlerForm E, hτ.ricciForm = ρ := by
   by_cases hn0 : Module.finrank ℂ E = 0
   · have hsub : Subsingleton E := Module.finrank_zero_iff.mp hn0
     have hall_eq : ∀ α β : SmoothTwoForm 𝓘(ℝ, E) M, α = β := fun α β ↦ by

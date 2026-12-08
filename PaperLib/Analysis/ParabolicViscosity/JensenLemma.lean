@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Matrix.Order
@@ -39,9 +40,8 @@ differential equations:
 
 2. **Positive semidefinite trace monotonicity and the Crandall–Ishii resolvent**
    (`namespace Matrix`):
-   We prove trace nonnegativity and Loewner monotonicity of the matrix trace pairing against
-   positive semidefinite matrices (`Matrix.PosSemidef.trace_mul_nonneg`,
-   `Matrix.PosSemidef.trace_mul_le_trace_mul_of_le`,
+   We prove Loewner monotonicity of the matrix trace pairing against positive semidefinite
+   matrices (`Matrix.PosSemidef.trace_mul_le_trace_mul_of_le`,
    `Matrix.PosSemidef.trace_mul_le_trace_mul_of_le_left`), define the Crandall–Ishii
    sup-convolution resolvent `Matrix.crandallIshiiResolvent A lam = A * (1 - lam • A)⁻¹`, prove
    its exact quadratic sup-convolution identity (`Matrix.crandallIshii_quad_identity`,
@@ -59,7 +59,7 @@ differential equations:
 * `Viscosity.jensen_measure_pos`
 * `Viscosity.exists_hasSecondOrderTaylor_of_semiconvex_strictMax`
 * `Viscosity.exists_matrix_hasSecondOrderTaylor_of_semiconvex_strictMax`
-* `Matrix.PosSemidef.trace_mul_nonneg`, `Matrix.PosSemidef.trace_mul_le_trace_mul_of_le`,
+* `Matrix.PosSemidef.trace_mul_le_trace_mul_of_le`,
   `Matrix.PosSemidef.trace_mul_le_trace_mul_of_le_left`
 * `Matrix.crandallIshiiResolvent`, `Matrix.crandallIshiiResolvent_def`,
   `Matrix.crandallIshiiResolvent_zero`, `Matrix.crandallIshiiResolvent_zero_left`,
@@ -621,13 +621,6 @@ namespace Matrix
 section TraceMonotonicity
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The trace of the product of two real positive semidefinite matrices is nonnegative. -/
-theorem PosSemidef.trace_mul_nonneg {A B : Matrix ι ι ℝ}
-    (hA : A.PosSemidef) (hB : B.PosSemidef) : 0 ≤ (A * B).trace := by
-  classical
-  have h := hA.trace_transpose_mul_mul_mul_nonneg hB (1 : Matrix ι ι ℝ)
-  simpa only [transpose_one, one_mul, mul_one] using h
 
 /-- Trace pairing on the left against a positive semidefinite matrix is monotone in the Loewner
 order: if `A` is positive semidefinite and `B ≤ C`, then `(A * B).trace ≤ (A * C).trace`. -/

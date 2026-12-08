@@ -969,12 +969,12 @@ theorem DigitalContinuous.codRestrict {A B : Type*} {κ : SimpleGraph A} {μ : S
 /-- First projection out of the strong product `κ₁ ⊠ κ₂` is digitally continuous. -/
 theorem digitalContinuous_fst {A B : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B) :
     (κ₁ ⊠ κ₂).DigitalContinuous κ₁ Prod.fst :=
-  fun _ _ ha ↦ (strongProd_adj.mp ha).2.1
+  fun _ _ ha ↦ (PaperLib.GrundyDomination.strongProd_adj.mp ha).2.1
 
 /-- Second projection out of the strong product `κ₁ ⊠ κ₂` is digitally continuous. -/
 theorem digitalContinuous_snd {A B : Type*} (κ₁ : SimpleGraph A) (κ₂ : SimpleGraph B) :
     (κ₁ ⊠ κ₂).DigitalContinuous κ₂ Prod.snd :=
-  fun _ _ ha ↦ (strongProd_adj.mp ha).2.2
+  fun _ _ ha ↦ (PaperLib.GrundyDomination.strongProd_adj.mp ha).2.2
 
 /-- Pairing into a strong product `μ₁ ⊠ μ₂` is digitally continuous iff both components are. -/
 theorem digitalContinuous_prodMk_iff {A B C : Type*} {κ : SimpleGraph A} {μ₁ : SimpleGraph B}
@@ -983,7 +983,7 @@ theorem digitalContinuous_prodMk_iff {A B C : Type*} {κ : SimpleGraph A} {μ₁
       κ.DigitalContinuous μ₁ f ∧ κ.DigitalContinuous μ₂ g := by
   refine ⟨fun h ↦ ⟨(digitalContinuous_fst μ₁ μ₂).comp h, (digitalContinuous_snd μ₁ μ₂).comp h⟩,
     fun ⟨hf, hg⟩ a a' ha ↦ (eq_or_ne (f a, g a) (f a', g a')).elim Or.inl
-      fun hne ↦ Or.inr (strongProd_adj.mpr ⟨hne, hf ha, hg ha⟩)⟩
+      fun hne ↦ Or.inr (PaperLib.GrundyDomination.strongProd_adj.mpr ⟨hne, hf ha, hg ha⟩)⟩
 
 /-- Pairing `a ↦ (f a, g a)` into `μ₁ ⊠ μ₂` preserves digital continuity. -/
 theorem DigitalContinuous.prodMk {A B C : Type*} {κ : SimpleGraph A} {μ₁ : SimpleGraph B}

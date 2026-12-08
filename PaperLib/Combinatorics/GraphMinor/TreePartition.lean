@@ -635,7 +635,7 @@ private lemma ncard_neighborSet_induce_le {V : Type*} [Finite V] {H : SimpleGrap
 
 private lemma treewidth_induce_le {V : Type*} [Finite V] {H : SimpleGraph V} {t : ℕ}
     (S : Set V) (htw : H.treewidth ≤ t) : (H.induce S).treewidth ≤ t := by
-  rw [SimpleGraph.treewidth_le_iff] at htw ⊢
+  rw [SimpleGraph.treewidth_le_iff_hasTreewidthLe] at htw ⊢
   obtain ⟨m, T, X, hTD, hbags⟩ := htw
   refine ⟨m, T, fun q ↦ Subtype.val ⁻¹' X q, ⟨hTD.isTree, ?_, ?_, ?_⟩, fun q ↦ ?_⟩
   · ext ⟨v, hv⟩
@@ -915,7 +915,7 @@ private lemma exists_rooted_treePartition_of_connected {d t : ℕ} (hd : 1 ≤ d
         fun _ _ ↦ rfl, fun _ _ _ ↦ Or.inl rfl, fun _ ↦ by simp⟩
       intro x
       exact (Finset.card_filter_le _ _).trans (by rw [Finset.card_univ, hcard]; exact hsmall)
-    · obtain ⟨m, T₀, X, hTD, hbags⟩ := SimpleGraph.treewidth_le_iff.mp htw
+    · obtain ⟨m, T₀, X, hTD, hbags⟩ := SimpleGraph.treewidth_le_iff_hasTreewidthLe.mp htw
       have hidx : ∀ v : V, ∃ q : Fin m, v ∈ X q := fun v ↦ hTD.exists_mem_of_vertex v
       let ι : V → Fin m := fun v ↦ Classical.choose (hidx v)
       have hι_mem : ∀ v : V, v ∈ X (ι v) := fun v ↦ Classical.choose_spec (hidx v)

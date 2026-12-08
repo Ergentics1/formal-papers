@@ -120,12 +120,13 @@ operator `T : E →L[𝕜] F` between normed spaces and every `n : ℕ`,
 theorem singularValue_le_one_add_sqrt_mul_gelfandNumber
     (T : E →L[𝕜] F) (n : ℕ) :
     (T.singularValue n : ℝ) ≤ (1 + Real.sqrt n) * (T.gelfandNumber n : ℝ) := by
-  have : Nonempty {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ n} := ⟨⟨⊤, by simp⟩⟩
+  have : Nonempty {M : Submodule 𝕜 E // IsClosed (M : Set E) ∧ Module.rank 𝕜 (E ⧸ M) ≤ n} :=
+    ⟨⟨⊤, Submodule.top_coe (R := 𝕜) (M := E) ▸ isClosed_univ, by simp⟩⟩
   let C : ℝ≥0 := ⟨1 + Real.sqrt n, by positivity⟩
   suffices h : T.singularValue n ≤ C * T.gelfandNumber n by exact_mod_cast h
   rw [gelfandNumber_def, NNReal.mul_iInf]
   refine le_ciInf fun M ↦ ?_
-  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_comp_subtypeL T M.2
+  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_comp_subtypeL T M.2.2
 
 /-- **Pietsch's `2√n` approximation-to-Gelfand inequality.** Over `ℝ` or `ℂ`, for every bounded
 linear operator `T : E →L[𝕜] F` between normed spaces and every `n ≥ 1`,

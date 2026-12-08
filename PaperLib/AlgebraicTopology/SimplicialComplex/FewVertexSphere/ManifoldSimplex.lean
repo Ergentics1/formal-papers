@@ -367,83 +367,14 @@ theorem IsCombinatorialBall.disjJoin_point {κ : Type*} [DecidableEq κ]
     isCombinatorialBall_simplex (card_singleton v)
   simpa only [Nat.add_zero] using hD.disjJoin_of_inf_eq_bot hdis hball0
 
-private lemma isCombinatorialManifold_stellarSubdivision_iff {κ : Type*} [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex κ} {σ : Finset κ} {v : κ} {d : ℕ}
-    (hσ : σ ∈ K) (hv : ({v} : Finset κ) ∉ K) :
-    IsCombinatorialManifold K d ↔ IsCombinatorialManifold (stellarSubdivision K σ v) d := by
-  have hσne : σ.Nonempty := (K.isRelLowerSet_faces hσ).1
-  cases d with
-  | zero =>
-    constructor
-    · intro hK
-      have hcard_le : σ.card ≤ 1 := by simpa using hK.isPure.card_le hσ
-      obtain ⟨x, rfl⟩ := card_eq_one.mp (le_antisymm hcard_le (card_pos.mpr hσne))
-      refine hK.stellarSubdivision_zero ?_
-      rw [link_stellarSubdivision_singleton hv, closedStar_inf_deletion_eq_disjJoin hσ,
-        simplexBoundary_singleton, disjJoin_bot_left]
-      exact isCombinatorialManifold_zero_iff.mp hK hσ
-    · intro hsd
-      have hpure_K : K.IsPure 0 := (isPure_stellarSubdivision_iff hσ hv).mp hsd.isPure
-      exact isCombinatorialManifold_zero_iff.mpr fun w hw ↦
-        (hpure_K.link_eq_bot_iff hw).mpr (card_singleton w)
-  | succ n =>
-    constructor
-    · intro hK
-      refine hK.stellarSubdivision_succ hv ?_
-      rw [link_stellarSubdivision_singleton hv, closedStar_inf_deletion_eq_disjJoin hσ]
-      have hcard_le : σ.card ≤ n + 2 := hK.isPure.card_le hσ
-      have hcard_pos : 1 ≤ σ.card := card_pos.mpr hσne
-      rcases eq_or_lt_of_le hcard_pos with hc1 | hc2
-      · obtain ⟨x, rfl⟩ := card_eq_one.mp hc1.symm
-        rw [simplexBoundary_singleton, disjJoin_bot_left]
-        exact isCombinatorialManifold_succ_iff.mp hK hσ
-      · rcases eq_or_lt_of_le hcard_le with hctop | hclt
-        · have hlk_bot : link K σ = ⊥ := (hK.isPure.link_eq_bot_iff hσ).mpr hctop
-          rw [hlk_bot, disjJoin_bot_right]
-          exact Or.inl (isCombinatorialSphere_simplexBoundary (by omega))
-        · have hsb : IsCombinatorialSphere (simplexBoundary σ) (σ.card - 2) :=
-            isCombinatorialSphere_simplexBoundary (by omega)
-          have hdis : simplexBoundary σ ⊓ link K σ = ⊥ :=
-            inf_eq_bot_iff_forall_singleton.mpr fun y hysb hylk ↦
-              disjoint_left.mp (mem_link.mp hylk).2.1 (mem_singleton_self y)
-                ((mem_simplexBoundary.mp hysb).2.subset (mem_singleton_self y))
-          have hdim : (σ.card - 2) + (n + 1 - σ.card) + 1 = n := by omega
-          rcases link_isCombinatorialSphere_or_isCombinatorialBall hK hσ (by omega) with hs | hb
-          · exact Or.inl (hdim ▸ hsb.disjJoin_of_inf_eq_bot hdis hs)
-          · exact Or.inr (hdim ▸ hsb.disjJoin_ball_of_inf_eq_bot hdis hb)
-    · intro hsd
-      refine isCombinatorialManifold_succ_iff.mpr fun w hw ↦ ?_
-      have hwv : w ≠ v := fun e ↦ hv (e ▸ hw)
-      have hvw : v ∉ ({w} : Finset κ) := by simpa [eq_comm] using hwv
-      by_cases hσw : σ = {w}
-      · subst hσw
-        have hv_sd : ({v} : Finset κ) ∈ stellarSubdivision K {w} v :=
-          singleton_mem_stellarSubdivision_iff.mpr hw
-        have hlk_v := isCombinatorialManifold_succ_iff.mp hsd hv_sd
-        rwa [link_stellarSubdivision_singleton hv, closedStar_inf_deletion_eq_disjJoin hw,
-          simplexBoundary_singleton, disjJoin_bot_left] at hlk_v
-      · have hc_pos : ({w} : Finset κ).card ≤ σ.card := by
-          rw [card_singleton]
-          exact card_pos.mpr hσne
-        have hne_sdiff : (σ \ {w}).Nonempty := sdiff_nonempty.mpr fun hsub ↦
-          hσw (eq_of_subset_of_card_le hsub hc_pos)
-        have hw_sd : ({w} : Finset κ) ∈ stellarSubdivision K σ v :=
-          (mem_stellarSubdivision_iff_of_notMem hvw).mpr ⟨hw, fun hsub ↦ hne_sdiff.ne_empty
-            (sdiff_eq_empty_iff_subset.mpr hsub)⟩
-        have hlk_w := isCombinatorialManifold_succ_iff.mp hsd hw_sd
-        have hse := (stellarEquivalent_link_stellarSubdivision_of_notMem
-          (notMem_link_of_notMem hv) hvw hne_sdiff).stellarEquivalentUpToRelabeling
-        exact hlk_w.imp (IsCombinatorialSphere.of_stellarEquivalentUpToRelabeling hse)
-          (IsCombinatorialBall.of_stellarEquivalentUpToRelabeling hse)
-
 /-- Intrinsic stellar equivalence preserves and reflects `IsCombinatorialManifold`. -/
 theorem StellarEquivalent.isCombinatorialManifold_iff {κ : Type*} [DecidableEq κ]
     {K L : PreAbstractSimplicialComplex κ} {d : ℕ} (h : StellarEquivalent K L) :
     IsCombinatorialManifold K d ↔ IsCombinatorialManifold L d :=
   h.induction_on (P := fun A B ↦ IsCombinatorialManifold A d ↔ IsCombinatorialManifold B d)
-    (fun _ _ hM ↦ by
+    (fun A _ hM ↦ by
       obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hM
-      exact isCombinatorialManifold_stellarSubdivision_iff hσ hv)
+      exact (isCombinatorialManifold_stellarSubdivision_iff (A.isRelLowerSet_faces hσ).1 hv).symm)
     (fun _ ↦ Iff.rfl)
     (fun _ _ ih ↦ ih.symm)
     (fun _ _ _ h1 h2 ↦ h1.trans h2)
@@ -964,12 +895,13 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
     have hwM : ({w} : Finset κ) ∉ M := fun h ↦ hw_not (Or.inl h)
     have hwMW : ({w} : Finset κ) ∉ M ⊔ simplex W := hw_not
     have hw_not_ρ : w ∉ ρ := fun h ↦ hwM (singleton_mem_of_mem hρ_M h)
-    have hrz_mem : ({r, z} : Finset κ) ∈ stellarSubdivision M ρ r := by
+    have hrz_mem : ({r, z} : Finset κ) ∈ PreAbstractSimplicialComplex.stellarSubdivision M ρ r := by
       rw [insert_mem_stellarSubdivision_iff (by simpa [eq_comm] using hzr)]
       refine ⟨fun hs ↦ ?_, by rwa [singleton_union, ← hφ_eq]⟩
       obtain ⟨x, hx⟩ := hρne
       exact hzρ (mem_singleton.mp (hs hx) ▸ hx)
-    have hw_not_sdMr : ({w} : Finset κ) ∉ stellarSubdivision M ρ r := by
+    have hw_not_sdMr :
+        ({w} : Finset κ) ∉ PreAbstractSimplicialComplex.stellarSubdivision M ρ r := by
       rw [mem_stellarSubdivision_iff_of_notMem (by simpa using hwr.symm)]
       exact fun h ↦ hwM h.1
     have hrz_not_del : ({r, z} : Finset κ) ∉ deletion M ρ :=
@@ -986,8 +918,9 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
       fun h ↦ hw_not_ρ ((mem_simplexBoundary.mp h).2.subset (mem_singleton_self w))
     have hρ_pr : simplex ρ ⊓ point r = ⊥ :=
       (inf_comm _ _).trans (point_inf_eq_bot_iff.mpr fun h ↦ hrρ (singleton_mem_simplex.mp h))
-    have hEq_r1 : stellarSubdivision (stellarSubdivision M ρ r) {r, z} w =
-        stellarSubdivision (M ⊔ simplex W) ρ w := by
+    have hEq_r1 : PreAbstractSimplicialComplex.stellarSubdivision
+          (PreAbstractSimplicialComplex.stellarSubdivision M ρ r) {r, z} w =
+        PreAbstractSimplicialComplex.stellarSubdivision (M ⊔ simplex W) ρ w := by
       have hW_join : simplex W = disjJoin (simplex ρ) (point r) := by
         rw [disjJoin_comm, disjJoin_point_simplex, hW_eq]
       rw [stellarSubdivision_eq_deletion_sup_disjJoin hρ_M hr_not_M,
@@ -1088,7 +1021,7 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
       hsub_collar hsbσ_D (bot_inf_eq D) hv_collar hu_collar hvu
     have hLHS_eq : deletion M σ ⊔ disjJoin (simplexBoundary σ) (disjJoin (point v) D) ⊔
           disjJoin ⊥ (disjJoin (point v) (ballBoundary D m)) =
-        stellarSubdivision M σ v := by
+        PreAbstractSimplicialComplex.stellarSubdivision M σ v := by
       rw [disjJoin_bot_left, stellarSubdivision_eq_deletion_sup_disjJoin hσ_M hvM,
         closedStar_inf_deletion_eq_disjJoin hσ_M,
         disjJoin_comm (point v) (disjJoin (simplexBoundary σ) D),
@@ -1096,10 +1029,11 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
         sup_assoc, sup_eq_left.mpr ((disjJoin_mono le_rfl (ballBoundary_le D m)).trans
           (right_le_disjJoin (simplexBoundary σ) _))]
     have hRne : R.Nonempty := card_pos.mp (by omega)
-    have hR_not_sdMu : R ∉ stellarSubdivision M σ u := by
+    have hR_not_sdMu : R ∉ PreAbstractSimplicialComplex.stellarSubdivision M σ u := by
       rw [mem_stellarSubdivision_iff_of_notMem huR]
       exact fun h ↦ hR_not_M h.1
-    have hv_not_sdMu : ({v} : Finset κ) ∉ stellarSubdivision M σ u := by
+    have hv_not_sdMu :
+        ({v} : Finset κ) ∉ PreAbstractSimplicialComplex.stellarSubdivision M σ u := by
       rw [mem_stellarSubdivision_iff_of_notMem (by simpa using hvu.symm)]
       exact fun h ↦ hvM h.1
     have hσ_R_dis : simplex σ ⊓ simplex R = ⊥ :=
@@ -1113,7 +1047,8 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
           disjJoin (simplexBoundary σ)
             (disjJoin (point u) D ⊔ disjJoin (simplex {u, v}) (ballBoundary D m)) ⊔
           disjJoin ⊥ (disjJoin (point v) (ballBoundary D m)) =
-        stellarSubdivision (stellarSubdivision (M ⊔ simplex W) σ u) R v := by
+        PreAbstractSimplicialComplex.stellarSubdivision
+          (PreAbstractSimplicialComplex.stellarSubdivision (M ⊔ simplex W) σ u) R v := by
       have habsorb : disjJoin (point v) (simplexBoundary R) ≤
           disjJoin (simplexBoundary σ)
             (disjJoin (point u) D ⊔ disjJoin (simplex {u, v}) (simplexBoundary R)) :=
@@ -1142,12 +1077,14 @@ theorem IsCombinatorialManifold.stellarEquivalent_sup_simplex
         disjJoin_comm (simplexBoundary R) (point v),
         ← disjJoin_assoc (point u) (point v), disjJoin_point_point u v]
       ac_rfl
-    have hR_mem_sdMWu : R ∈ stellarSubdivision (M ⊔ simplex W) σ u := by
+    have hR_mem_sdMWu :
+        R ∈ PreAbstractSimplicialComplex.stellarSubdivision (M ⊔ simplex W) σ u := by
       refine (mem_stellarSubdivision_iff_of_notMem huR).mpr
         ⟨Or.inr (mem_simplex.mpr ⟨hRne, hRW⟩), fun hsub ↦ ?_⟩
       obtain ⟨x, hx⟩ := hσne
       exact disjoint_left.mp hdis_σR hx (hsub hx)
-    have hv_not_sdMWu : ({v} : Finset κ) ∉ stellarSubdivision (M ⊔ simplex W) σ u := by
+    have hv_not_sdMWu :
+        ({v} : Finset κ) ∉ PreAbstractSimplicialComplex.stellarSubdivision (M ⊔ simplex W) σ u := by
       rw [mem_stellarSubdivision_iff_of_notMem (by simpa using hvu.symm)]
       exact fun h ↦ hv_not h.1
     exact (stellarEquivalent_stellarSubdivision hσ_M hvM).trans

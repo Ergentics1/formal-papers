@@ -22,8 +22,8 @@ zero-count bound `Real.exists_khovanskii_nonsingular_bound` in `KhovanskiiInduct
 
 ## Main results
 
-- `Real.exists_khovanskii_component_bound`: uniform bound `K(n, r, d)` on the number of connected
-  components of `{x : Fin n → ℝ | evalExpPoly hr P x = 0}` for `P.totalDegree ≤ d`.
+- `Real.exists_khovanskii_single_component_bound`: uniform bound `K(n, r, d)` on the number of
+  connected components of `{x : Fin n → ℝ | evalExpPoly hr P x = 0}` for `P.totalDegree ≤ d`.
 - `Real.exists_khovanskii_system_component_bound`: uniform bound on connected components of a
   finite system `{x | ∀ i, evalExpPoly hr (P i) x = 0}`.
 - `Real.exists_khovanskii_basic_component_bound`: uniform bound on connected components of a basic
@@ -468,7 +468,7 @@ private lemma lagrange_multiplier_level_set {m : ℕ}
 with `r ≤ n`, there exists `K` such that every exponential-polynomial zero set
 `S = {x : Fin n → ℝ | evalExpPoly hr P x = 0}` of degree `≤ d` has at most `K` connected
 components. -/
-theorem exists_khovanskii_component_bound (n r d : ℕ) (hr : r ≤ n) :
+theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
     ∃ K : ℕ, ∀ (P : MvPolynomial (Fin n ⊕ Fin r) ℝ),
       P.totalDegree ≤ d →
       let S : Set (Fin n → ℝ) := {x | evalExpPoly hr P x = 0}
@@ -932,7 +932,7 @@ theorem exists_khovanskii_system_component_bound (m n r d : ℕ) (hr : r ≤ n) 
       let S : Set (Fin n → ℝ) := {x | ∀ i, evalExpPoly hr (P i) x = 0}
       let C : Set (Set (Fin n → ℝ)) := (fun x ↦ connectedComponentIn S x) '' S
       C.Finite ∧ C.ncard ≤ K := by
-  obtain ⟨K, hK⟩ := exists_khovanskii_component_bound n r (2 * d) hr
+  obtain ⟨K, hK⟩ := exists_khovanskii_single_component_bound n r (2 * d) hr
   refine ⟨K, fun P hPdeg ↦ ?_⟩
   let Q : MvPolynomial (Fin n ⊕ Fin r) ℝ := ∑ i : Fin m, (P i) ^ 2
   have hQdeg : Q.totalDegree ≤ 2 * d :=

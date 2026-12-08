@@ -997,7 +997,8 @@ private theorem exists_smoothTubularCollar {n : ℕ} (hn : 2 ≤ n)
         (x ∈ (closure Ω₀)ᶜ ↔ 0 < d x)) := by
   have hC1 : IsC1Domain (by omega : 0 < n) Ω₀ := hΩ₀.isC1Domain hn
   obtain ⟨ψ₀, ν_ext, hψ_cd, hν_cd, hψ_pos, hψ_fr, hψ_neg, hν_fr, hν_grad⟩ :=
-    exists_smoothOutwardNormalExtension hn hΩ₀.isSmoothBoundedDomain hΩ₀.nonempty
+    PaperLib.Analysis.FreeBoundary.exists_smoothOutwardNormalExtension
+      hn hΩ₀.isSmoothBoundedDomain hΩ₀.nonempty
   let E := EuclideanSpace ℝ (Fin n)
   have hfr_cmp : IsCompact (frontier Ω₀) :=
     hΩ₀.isBounded.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure

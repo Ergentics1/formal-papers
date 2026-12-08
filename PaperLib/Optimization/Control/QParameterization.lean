@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.LinearAlgebra.Matrix.BlockToeplitzDFT.Basic
 public import PaperLib.LinearAlgebra.Matrix.BlockTriangularRank
 public import PaperLib.Optimization.LinearProgramming.RobustDuality
 
@@ -17,11 +18,11 @@ Hennet's polyhedral containment characterization (including nonemptiness sharpne
 zero-indicator linearizations:
 
 1. **Block lower-triangular and strictly block lower-triangular matrices**:
-   `Matrix.IsBlockLowerTriangular` and `Matrix.IsStrictBlockLowerTriangular` on
-   `Matrix (Fin T × m) (Fin T × n) R`, connected to `Matrix.IsLowerBlockTriangularBy Prod.fst
-   Prod.fst`, closed under addition, scalar multiplication, and matrix multiplication, with
-   nilpotency (`N ^ T = 0`) and explicit Neumann-series invertibility (`IsUnit (1 - N)` and
-   `IsUnit (1 + N)`) for every strictly block lower-triangular matrix `N`.
+   builds on `Matrix.IsBlockLowerTriangular` (from `BlockToeplitzDFT.Basic`) and defines
+   `Matrix.IsStrictBlockLowerTriangular` on `Matrix (Fin T × m) (Fin T × n) R`, connected to
+   `Matrix.IsLowerBlockTriangularBy Prod.fst Prod.fst`, with nilpotency (`N ^ T = 0`) and explicit
+   Neumann-series invertibility (`IsUnit (1 - N)` and `IsUnit (1 + N)`) for every strictly block
+   lower-triangular matrix `N`.
 2. **Finite-horizon lifted system matrices**:
    - State propagation `Matrix.statePropMatrix` ($J : \mathrm{Fin}\,(T+1) \times n_x \times n_x$),
    - Process-noise Toeplitz matrix `Matrix.disturbanceToeplitzMatrix` ($H$),
@@ -50,7 +51,7 @@ zero-indicator linearizations:
 
 ## Main declarations
 
-- `Matrix.IsBlockLowerTriangular`, `Matrix.IsStrictBlockLowerTriangular`,
+- `Matrix.IsStrictBlockLowerTriangular`,
   `Matrix.isBlockLowerTriangular_iff_isLowerBlockTriangularBy`,
   `Matrix.IsStrictBlockLowerTriangular.pow_eq_zero`,
   `Matrix.IsStrictBlockLowerTriangular.isUnit_one_sub`,
@@ -78,22 +79,6 @@ namespace Matrix
 section BlockLowerTriangular
 
 variable {T : ℕ} {m n p R : Type*}
-
-/-- A block matrix `M : Matrix (Fin T × m) (Fin T × n) R` is *block lower triangular* if
-`M (t, i) (τ, j) = 0` whenever `t < τ` (causality across the finite horizon `Fin T`). -/
-def IsBlockLowerTriangular [Zero R] (M : Matrix (Fin T × m) (Fin T × n) R) : Prop :=
-  ∀ (t τ : Fin T) (i : m) (j : n), t < τ → M (t, i) (τ, j) = 0
-
-/-- Definitional unfolding of `Matrix.IsBlockLowerTriangular`. -/
-lemma isBlockLowerTriangular_def [Zero R] (M : Matrix (Fin T × m) (Fin T × n) R) :
-    M.IsBlockLowerTriangular = ∀ (t τ : Fin T) (i : m) (j : n), t < τ → M (t, i) (τ, j) = 0 :=
-  rfl
-
-/-- Characterization of `Matrix.IsBlockLowerTriangular`. -/
-@[simp, grind =]
-lemma isBlockLowerTriangular_iff [Zero R] {M : Matrix (Fin T × m) (Fin T × n) R} :
-    M.IsBlockLowerTriangular ↔ ∀ (t τ : Fin T) (i : m) (j : n), t < τ → M (t, i) (τ, j) = 0 :=
-  Iff.rfl
 
 /-- `Matrix.IsBlockLowerTriangular` coincides with `Matrix.IsLowerBlockTriangularBy Prod.fst
 Prod.fst`. -/
@@ -130,30 +115,10 @@ theorem IsStrictBlockLowerTriangular.isBlockLowerTriangular [Zero R]
     M.IsBlockLowerTriangular :=
   fun t τ i j hlt ↦ hM t τ i j hlt.le
 
-/-- The zero matrix is block lower triangular. -/
-lemma isBlockLowerTriangular_zero [Zero R] :
-    (0 : Matrix (Fin T × m) (Fin T × n) R).IsBlockLowerTriangular :=
-  fun _ _ _ _ _ ↦ rfl
-
 /-- The zero matrix is strictly block lower triangular. -/
 lemma isStrictBlockLowerTriangular_zero [Zero R] :
     (0 : Matrix (Fin T × m) (Fin T × n) R).IsStrictBlockLowerTriangular :=
   fun _ _ _ _ _ ↦ rfl
-
-/-- The identity matrix on `Fin T × m` is block lower triangular. -/
-lemma isBlockLowerTriangular_one [Zero R] [One R] [DecidableEq m] :
-    (1 : Matrix (Fin T × m) (Fin T × m) R).IsBlockLowerTriangular := by
-  intro t τ i j hlt
-  rw [Matrix.one_apply]
-  have hne : (t, i) ≠ (τ, j) := fun h ↦ hlt.ne (congrArg Prod.fst h)
-  simp [hne]
-
-/-- Block lower-triangular matrices are closed under addition. -/
-lemma IsBlockLowerTriangular.add [AddZeroClass R] {A B : Matrix (Fin T × m) (Fin T × n) R}
-    (hA : A.IsBlockLowerTriangular) (hB : B.IsBlockLowerTriangular) :
-    (A + B).IsBlockLowerTriangular := by
-  intro t τ i j hlt
-  simp [hA t τ i j hlt, hB t τ i j hlt]
 
 /-- Strictly block lower-triangular matrices are closed under addition. -/
 lemma IsStrictBlockLowerTriangular.add [AddZeroClass R] {A B : Matrix (Fin T × m) (Fin T × n) R}
@@ -162,37 +127,11 @@ lemma IsStrictBlockLowerTriangular.add [AddZeroClass R] {A B : Matrix (Fin T × 
   intro t τ i j hle
   simp [hA t τ i j hle, hB t τ i j hle]
 
-/-- Block lower-triangular matrices are closed under negation. -/
-lemma IsBlockLowerTriangular.neg [AddGroup R] {A : Matrix (Fin T × m) (Fin T × n) R}
-    (hA : A.IsBlockLowerTriangular) : (-A).IsBlockLowerTriangular := by
-  intro t τ i j hlt
-  simp [hA t τ i j hlt]
-
 /-- Strictly block lower-triangular matrices are closed under negation. -/
 lemma IsStrictBlockLowerTriangular.neg [AddGroup R] {A : Matrix (Fin T × m) (Fin T × n) R}
     (hA : A.IsStrictBlockLowerTriangular) : (-A).IsStrictBlockLowerTriangular := by
   intro t τ i j hle
   simp [hA t τ i j hle]
-
-/-- Block lower-triangular matrices are closed under scalar multiplication. -/
-lemma IsBlockLowerTriangular.smul {α : Type*} [Zero R] [SMulZeroClass α R] (c : α)
-    {A : Matrix (Fin T × m) (Fin T × n) R} (hA : A.IsBlockLowerTriangular) :
-    (c • A).IsBlockLowerTriangular := by
-  intro t τ i j hlt
-  simp [hA t τ i j hlt]
-
-/-- Product of two block lower-triangular matrices is block lower triangular. -/
-theorem IsBlockLowerTriangular.mul [Semiring R] [Fintype n]
-    {A : Matrix (Fin T × m) (Fin T × n) R} {B : Matrix (Fin T × n) (Fin T × p) R}
-    (hA : A.IsBlockLowerTriangular) (hB : B.IsBlockLowerTriangular) :
-    (A * B).IsBlockLowerTriangular := by
-  intro t τ i j hlt
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun ⟨s, k⟩ _ ↦ ?_
-  by_cases hts : t < s
-  · rw [hA t s i k hts, zero_mul]
-  · have hsτ : s < τ := lt_of_le_of_lt (not_lt.mp hts) hlt
-    rw [hB s τ k j hsτ, mul_zero]
 
 /-- Product of a strictly block lower-triangular matrix on the left and a block lower-triangular
 matrix on the right is strictly block lower triangular. -/

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import PaperLib.NumericalAnalysis.NeuralNetwork.Operations
 
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 import PaperLib.NumericalAnalysis.NeuralNetwork.ShallowDensity
 
@@ -865,12 +864,30 @@ end PolynomialActivation
 
 section MainTheorems
 
-/-- **Universal Approximation Theorem (general non-affine activations).** For any input dimension
-`k : ℕ`, output dimension `D : ℕ`, continuous non-affine activation `σ : ℝ → ℝ` differentiable at
-some point `x₀` with `deriv σ x₀ ≠ 0`, compact set `W ⊆ Fin k → ℝ`, function
-`H : (Fin k → ℝ) → (Fin D → ℝ)` continuous on `W`, and `ε > 0`, there exists a feedforward
-neural network `Φ` from `ℝ^k` to `ℝ^D` (with strictly positive layer dimensions whenever
-`0 < k` and `0 < D`) approximating `H` within `ε` in `ℓ^∞` norm uniformly on `W`. -/
+/-- **Universal Approximation Theorem (general non-affine continuous activations).** For any input
+dimension `k : ℕ`, output dimension `D : ℕ`, continuous non-affine activation `σ : ℝ → ℝ`, compact
+set `W ⊆ Fin k → ℝ`, function `H : (Fin k → ℝ) → (Fin D → ℝ)` continuous on `W`, and `ε > 0`,
+there exists a feedforward neural network `Φ` from `ℝ^k` to `ℝ^D` (with strictly positive layer
+dimensions whenever `0 < k` and `0 < D`) approximating `H` within `ε` in `ℓ^∞` norm uniformly
+on `W`. -/
+theorem exists_ann_realizeAt_sub_lt_of_not_affine
+    (k D : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
+    (hna : ¬ ∃ a b : ℝ, ∀ t : ℝ, σ t = a * t + b)
+    {W : Set (Fin k → ℝ)} (hW : IsCompact W)
+    {H : (Fin k → ℝ) → (Fin D → ℝ)} (hH : ContinuousOn H W)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ (Φ : ANN) (hin : Φ.inDim = k) (hout : Φ.outDim = D),
+      (0 < k → 0 < D → Φ.HasPosDims) ∧
+      ∀ x ∈ W, ‖Φ.realizeAt σ hin hout x - H x‖ < ε := by
+  by_cases hpoly : ∃ p : Polynomial ℝ, ∀ t : ℝ, σ t = p.eval t
+  · exact exists_ann_realizeAt_sub_lt_of_polynomial k D hpoly hna hW hH hε
+  · obtain ⟨Φ, hin, hout, _, hpos, happrox⟩ :=
+      exists_ann_realizeAt_sub_lt_of_not_polynomial k D hσ hpoly hW hH hε
+    exact ⟨Φ, hin, hout, hpos, happrox⟩
+
+/-- **Universal Approximation Theorem (differentiable-point compatibility wrapper).**
+Specialization of `exists_ann_realizeAt_sub_lt_of_not_affine` assuming additionally that `σ` is
+differentiable at some point `x₀` with `deriv σ x₀ ≠ 0`. -/
 theorem exists_ann_realizeAt_sub_lt_of_isCompact
     (k D : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
     (hna : ¬ ∃ a b : ℝ, ∀ t : ℝ, σ t = a * t + b)
@@ -887,13 +904,9 @@ theorem exists_ann_realizeAt_sub_lt_of_isCompact
       exists_ann_realizeAt_sub_lt_of_not_polynomial k D hσ hpoly hW hH hε
     exact ⟨Φ, hin, hout, hpos, happrox⟩
 
-/-- **Universal Approximation Theorem (Kidger–Lyons regularity formulation).** For any input
-dimension `k : ℕ`, output dimension `D : ℕ`, continuous non-affine activation `σ : ℝ → ℝ`
-continuously differentiable (`ContDiffAt ℝ 1`) at some point `x₀` with `deriv σ x₀ ≠ 0`, compact
-set `W ⊆ Fin k → ℝ`, function `H : (Fin k → ℝ) → (Fin D → ℝ)` continuous on `W`, and `ε > 0`,
-there exists a feedforward neural network `Φ` from `ℝ^k` to `ℝ^D` (with strictly positive layer
-dimensions whenever `0 < k` and `0 < D`) approximating `H` within `ε` in `ℓ^∞` norm uniformly on
-`W`. -/
+/-- **Universal Approximation Theorem (Kidger–Lyons regularity compatibility wrapper).**
+Specialization of `exists_ann_realizeAt_sub_lt_of_not_affine` assuming additionally that `σ` is
+continuously differentiable (`ContDiffAt ℝ 1`) at some point `x₀` with `deriv σ x₀ ≠ 0`. -/
 theorem exists_ann_realizeAt_sub_lt_of_contDiffAt
     (k D : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
     (hna : ¬ ∃ a b : ℝ, ∀ t : ℝ, σ t = a * t + b)
@@ -907,6 +920,33 @@ theorem exists_ann_realizeAt_sub_lt_of_contDiffAt
   exists_ann_realizeAt_sub_lt_of_isCompact k D hσ hna
     (let ⟨x₀, hx₀, hd⟩ := hcd; ⟨x₀, hx₀.differentiableAt one_ne_zero, hd⟩) hW hH hε
 
+/-- The rectifier activation `relu` does not agree globally with any univariate polynomial. -/
+theorem not_polynomial_relu : ¬ ∃ p : Polynomial ℝ, ∀ t : ℝ, relu t = p.eval t := fun ⟨p, hp⟩ ↦ by
+  have hp0 : ∀ n : ℕ, p.eval (-(n : ℝ)) = 0 := fun n ↦ by
+    rw [← hp, relu_eq_zero_of_nonpos (by linarith [Nat.cast_nonneg (α := ℝ) n])]
+  have hp_zero : p = 0 := by
+    classical
+    by_contra hne
+    let S : Finset ℝ := Finset.image (fun n : ℕ ↦ -(n : ℝ)) (Finset.range (p.natDegree + 1))
+    have hsub : S ⊆ p.roots.toFinset := fun z hz ↦ by
+      rw [Finset.mem_image] at hz
+      obtain ⟨n, _, rfl⟩ := hz
+      exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr (hp0 n))
+    have hcard : S.card = p.natDegree + 1 := by
+      rw [Finset.card_image_of_injective _ fun a b hab ↦
+        Nat.cast_injective (neg_inj.mp hab), Finset.card_range]
+    have hle := (Finset.card_le_card hsub).trans (Multiset.toFinset_card_le p.roots)
+    have hroots := Polynomial.card_roots' p
+    omega
+  have h1 := hp 1
+  rw [hp_zero, Polynomial.eval_zero, relu_eq_self_of_nonneg zero_le_one] at h1
+  norm_num at h1
+
+/-- The quadratic activation `t ↦ t ^ 2` is not globally affine. -/
+theorem not_affine_sq : ¬ ∃ a b : ℝ, ∀ t : ℝ, t ^ 2 = a * t + b := fun ⟨a, b, h⟩ ↦ by
+  have h0 := h 0; have h1 := h 1; have hm1 := h (-1)
+  linarith
+
 /-- Positive witness: depth-`2` ReLU networks uniformly approximate `t ↦ t ^ 2` on `[0, 1]`
 within `1 / 10`. -/
 theorem exists_relu_ann_realizeAt_sq_sub_lt :
@@ -914,33 +954,13 @@ theorem exists_relu_ann_realizeAt_sq_sub_lt :
       Φ.length = 2 ∧ Φ.HasPosDims ∧
       ∀ x ∈ Set.pi Set.univ (Function.const (Fin 1) (Set.Icc (0 : ℝ) 1)),
         ‖Φ.realizeAt relu hin hout x - ![x 0 ^ 2]‖ < 1 / 10 := by
-  have hnp : ¬ ∃ p : Polynomial ℝ, ∀ t : ℝ, relu t = p.eval t := fun ⟨p, hp⟩ ↦ by
-    have hp0 : ∀ n : ℕ, p.eval (-(n : ℝ)) = 0 := fun n ↦ by
-      rw [← hp, relu_eq_zero_of_nonpos (by linarith [Nat.cast_nonneg (α := ℝ) n])]
-    have hp_zero : p = 0 := by
-      classical
-      by_contra hne
-      let S : Finset ℝ := Finset.image (fun n : ℕ ↦ -(n : ℝ)) (Finset.range (p.natDegree + 1))
-      have hsub : S ⊆ p.roots.toFinset := fun z hz ↦ by
-        rw [Finset.mem_image] at hz
-        obtain ⟨n, _, rfl⟩ := hz
-        exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr (hp0 n))
-      have hcard : S.card = p.natDegree + 1 := by
-        rw [Finset.card_image_of_injective _ fun a b hab ↦
-          Nat.cast_injective (neg_inj.mp hab), Finset.card_range]
-      have hle := (Finset.card_le_card hsub).trans (Multiset.toFinset_card_le p.roots)
-      have hroots := Polynomial.card_roots' p
-      omega
-    have h1 := hp 1
-    rw [hp_zero, Polynomial.eval_zero, relu_eq_self_of_nonneg zero_le_one] at h1
-    norm_num at h1
   have hW : IsCompact (Set.pi Set.univ (fun _ : Fin 1 ↦ Set.Icc (0 : ℝ) 1)) :=
     isCompact_univ_pi fun _ ↦ isCompact_Icc
   have hH : Continuous (fun x : Fin 1 → ℝ ↦ ![x 0 ^ 2]) :=
     continuous_pi fun i ↦ by fin_cases i; exact (continuous_apply 0).pow 2
   obtain ⟨Φ, hin, hout, hlen, hpos, happrox⟩ :=
-    exists_ann_realizeAt_sub_lt_of_not_polynomial 1 1 continuous_relu hnp hW hH.continuousOn
-      (by norm_num : (0 : ℝ) < 1 / 10)
+    exists_ann_realizeAt_sub_lt_of_not_polynomial 1 1 continuous_relu not_polynomial_relu
+      hW hH.continuousOn (by norm_num : (0 : ℝ) < 1 / 10)
   exact ⟨Φ, hin, hout, hlen, hpos Nat.zero_lt_one Nat.zero_lt_one, happrox⟩
 
 /-- Positive witness: networks with quadratic activation `t ↦ t ^ 2` uniformly approximate
@@ -950,24 +970,13 @@ theorem exists_sq_ann_realizeAt_cube_sub_lt :
       Φ.HasPosDims ∧
       ∀ x ∈ Set.pi Set.univ (Function.const (Fin 1) (Set.Icc (0 : ℝ) 1)),
         ‖Φ.realizeAt (fun t : ℝ ↦ t ^ 2) hin hout x - ![x 0 ^ 3]‖ < 1 / 10 := by
-  have hna : ¬ ∃ a b : ℝ, ∀ t : ℝ, t ^ 2 = a * t + b := fun ⟨a, b, h⟩ ↦ by
-    have h0 := h 0; have h1 := h 1; have hm1 := h (-1)
-    linarith
-  have hcd : ∃ x₀ : ℝ, ContDiffAt ℝ 1 (fun t : ℝ ↦ t ^ 2) x₀ ∧
-      deriv (fun t : ℝ ↦ t ^ 2) x₀ ≠ 0 := by
-    refine ⟨1, (contDiff_id.pow 2).contDiffAt, ?_⟩
-    have hd : HasDerivAt (fun t : ℝ ↦ t ^ 2) 2 1 := by
-      convert (hasDerivAt_id (1 : ℝ)).pow 2 using 1
-      · rfl
-      · norm_num
-    rw [hd.deriv]; norm_num
   have hW : IsCompact (Set.pi Set.univ (fun _ : Fin 1 ↦ Set.Icc (0 : ℝ) 1)) :=
     isCompact_univ_pi fun _ ↦ isCompact_Icc
   have hH : Continuous (fun x : Fin 1 → ℝ ↦ ![x 0 ^ 3]) :=
     continuous_pi fun i ↦ by fin_cases i; exact (continuous_apply 0).pow 3
   obtain ⟨Φ, hin, hout, hpos, happrox⟩ :=
-    exists_ann_realizeAt_sub_lt_of_contDiffAt 1 1 (continuous_pow 2) hna hcd hW hH.continuousOn
-      (by norm_num : (0 : ℝ) < 1 / 10)
+    exists_ann_realizeAt_sub_lt_of_not_affine 1 1 (continuous_pow 2) not_affine_sq
+      hW hH.continuousOn (by norm_num : (0 : ℝ) < 1 / 10)
   exact ⟨Φ, hin, hout, hpos Nat.zero_lt_one Nat.zero_lt_one, happrox⟩
 
 private lemma annChain_realize_affine_activation {m n : ℕ} (c : ANNChain m n) (a b : ℝ) :

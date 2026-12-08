@@ -947,7 +947,8 @@ def _expand_aliases_line_preserving(
       if br1 is None:
         out.append(rf"\begin{{{env}}}")
       else:
-        out.append(rf"\begin{{{env}}}{ws1}{f'[{br1[0]}]' if bmode == 'opt1' else rf'\label{{{br1[0]}}}'}")
+        arg1 = f"[{br1[0]}]" if bmode == "opt1" else rf"\label{{{br1[0]}}}"
+        out.append(rf"\begin{{{env}}}{ws1}{arg1}")
         cur = br1[1]
     else:
       env, wmode = aliases.wrap_map[cmd]

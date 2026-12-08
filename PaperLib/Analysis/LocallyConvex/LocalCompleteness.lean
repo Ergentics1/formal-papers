@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.LocallyConvex.BanachDisk
 public import PaperLib.Analysis.LocallyConvex.Bornological
+public import PaperLib.Analysis.LocallyConvex.SemiReflexive
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
 import PaperLib.Analysis.LocallyConvex.OpenMapping.Ptak
@@ -17,12 +18,12 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 # Local Completeness, Reflexivity, and `ℓ¹`-Disk Extensions
 
 Classical locally convex completeness hierarchies (`LocallyConvex.IsQuasiComplete`,
-`LocallyConvex.IsSeqComplete`, `LocallyConvex.IsVonNComplete`, `LocallyConvex.IsLocallyComplete`),
-semi-reflexivity and reflexivity (`LocallyConvex.evalStrongDual`, `LocallyConvex.IsSemiReflexive`,
-`LocallyConvex.IsReflexiveLCS`, `LocallyConvex.IsReflexiveLCS.barrelledSpace`), the
-Kriegl–Michor–Bonet local completeness equivalence
-`LocallyConvex.isLocallyComplete_iff_convenientSpace`, weak-null disk compactness, dense `ℓ¹` disk
-operators (`LocallyConvex.finitelySupportedLpOne`, `LocallyConvex.diskLpOneSubCLM`,
+`LocallyConvex.IsSeqComplete` from `SemiReflexive`, `LocallyConvex.IsVonNComplete`,
+`LocallyConvex.IsLocallyComplete`), semi-reflexivity (`LocallyConvex.IsSemiReflexive` from
+`SemiReflexive`) and reflexivity (`LocallyConvex.evalStrongDual`, `LocallyConvex.IsReflexiveLCS`,
+`LocallyConvex.IsReflexiveLCS.barrelledSpace`), the Kriegl–Michor–Bonet local completeness
+equivalence `LocallyConvex.isLocallyComplete_iff_convenientSpace`, weak-null disk compactness,
+dense `ℓ¹` disk operators (`LocallyConvex.finitelySupportedLpOne`, `LocallyConvex.diskLpOneSubCLM`,
 `LocallyConvex.diskLpOneCLM`), and separation witnesses on `EuclideanSpace ℝ (Fin 2)` and
 `finitelySupportedLp2`.
 
@@ -30,17 +31,16 @@ operators (`LocallyConvex.finitelySupportedLpOne`, `LocallyConvex.diskLpOneSubCL
 
 - `LocallyConvex.IsQuasiComplete`, `LocallyConvex.isQuasiComplete_def`,
   `LocallyConvex.isQuasiComplete_iff`, `LocallyConvex.isQuasiComplete_iff_quasiCompleteSpace`,
-  `QuasiCompleteSpace.toIsQuasiComplete`, `LocallyConvex.IsSeqComplete`,
-  `LocallyConvex.isSeqComplete_def`, `LocallyConvex.isSeqComplete_iff`,
+  `QuasiCompleteSpace.toIsQuasiComplete`, `LocallyConvex.isSeqComplete_def`,
   `CompleteSpace.toIsSeqComplete`, `LocallyConvex.IsQuasiComplete.isSeqComplete`,
   `LocallyConvex.IsSeqComplete.convenientSpace`, `LocallyConvex.IsQuasiComplete.convenientSpace`,
   `LocallyConvex.IsVonNComplete`, `LocallyConvex.isVonNComplete_def`,
   `LocallyConvex.isVonNComplete_iff`, `LocallyConvex.IsQuasiComplete.isVonNComplete`:
   quasi-, sequential, and von Neumann precompact completeness.
-- `LocallyConvex.evalStrongDual`, `LocallyConvex.IsSemiReflexive`, `LocallyConvex.IsReflexiveLCS`,
-  `LocallyConvex.IsSemiReflexive.isQuasiComplete`, `LocallyConvex.IsReflexiveLCS.barrelledSpace`:
-  canonical evaluation into the strong bidual, semi-reflexivity, reflexivity, and barrelledness of
-  reflexive locally convex spaces.
+- `LocallyConvex.evalStrongDual`, `LocallyConvex.isSemiReflexive_def`,
+  `LocallyConvex.IsReflexiveLCS`, `LocallyConvex.IsSemiReflexive.isQuasiComplete`,
+  `LocallyConvex.IsReflexiveLCS.barrelledSpace`: canonical evaluation into the strong bidual,
+  semi-reflexivity bridges, reflexivity, and barrelledness of reflexive locally convex spaces.
 - `LocallyConvex.IsLocallyComplete`, `LocallyConvex.isLocallyComplete_def`,
   `LocallyConvex.isLocallyComplete_iff`, `LocallyConvex.IsVonNComplete.isLocallyComplete`,
   `DiskSpan.normedSpaceOfBalanced`, `ConvenientSpace.completeSpace_diskSpan`,
@@ -136,19 +136,10 @@ namespace LocallyConvex
 section SeqComplete
 variable (E : Type*) [UniformSpace E]
 
-/-- A uniform space `E` is **sequentially complete** if every Cauchy sequence converges. -/
-class IsSeqComplete : Prop where
-  cauchySeq_tendsto : ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x)
-
 /-- Definitional unfolding of `IsSeqComplete`. -/
 theorem isSeqComplete_def :
     IsSeqComplete E = (∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x)) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
-
-/-- Characterization of `IsSeqComplete`. -/
-@[simp, grind =] theorem isSeqComplete_iff :
-    IsSeqComplete E ↔ ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext (isSeqComplete_iff E)
 
 end SeqComplete
 
@@ -222,18 +213,6 @@ theorem evalStrongDual_def : evalStrongDual 𝕜 E = ContinuousLinearMap.apply�
 @[simp, grind =] theorem evalStrongDual_apply (x : E) (φ : StrongDual 𝕜 E) :
     evalStrongDual 𝕜 E x φ = φ x := rfl
 
-/-- A TVS `E` over `𝕜` is **semi-reflexive** if `evalStrongDual 𝕜 E` is surjective. -/
-class IsSemiReflexive : Prop where
-  surjective_evalStrongDual : Surjective (evalStrongDual 𝕜 E)
-
-/-- Definitional unfolding of `IsSemiReflexive`. -/
-theorem isSemiReflexive_def : IsSemiReflexive 𝕜 E = Surjective (evalStrongDual 𝕜 E) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
-
-/-- Characterization of `IsSemiReflexive`. -/
-@[simp, grind =] theorem isSemiReflexive_iff :
-    IsSemiReflexive 𝕜 E ↔ Surjective (evalStrongDual 𝕜 E) := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
-
 /-- A TVS `E` over `𝕜` is **reflexive** (`IsReflexiveLCS`) if `evalStrongDual 𝕜 E` is a
 topological linear isomorphism onto `StrongDual 𝕜 (StrongDual 𝕜 E)`. -/
 class IsReflexiveLCS : Prop where
@@ -273,11 +252,6 @@ theorem isReflexiveLCS_iff_bijective_continuous_isOpenMap :
     exact ⟨⟨{ eₗ with continuous_toFun := hcont, continuous_invFun := eₜ.continuous_invFun },
       fun _ ↦ rfl⟩⟩
 
-/-- Every reflexive LCS is semi-reflexive. -/
-instance IsReflexiveLCS.toIsSemiReflexive [h : IsReflexiveLCS 𝕜 E] : IsSemiReflexive 𝕜 E where
-  surjective_evalStrongDual :=
-    let ⟨e, he⟩ := h.1; fun Φ ↦ ⟨e.symm Φ, by rw [← he, e.apply_symm_apply]⟩
-
 /-- Every reflexive LCS is Hausdorff (`T2Space`). -/
 theorem IsReflexiveLCS.t2Space [h : IsReflexiveLCS 𝕜 E] : T2Space E :=
   let ⟨e, _⟩ := h.1; e.toHomeomorph.isEmbedding.t2Space
@@ -302,6 +276,63 @@ end ReflexivityBasics
 section SemiReflexiveAndNormed
 variable {𝕜 E : Type*} [RCLike 𝕜]
 
+private noncomputable def strongDualEquivStrongDualB (𝕜 E : Type*) [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] : StrongDual 𝕜 E ≃L[𝕜] StrongDualB 𝕜 E where
+  toLinearEquiv := toStrongDualB 𝕜 E
+  continuous_toFun := continuous_of_continuousAt_zero (toStrongDualB 𝕜 E).toLinearMap <| by
+    rw [ContinuousAt, map_zero, (StrongDualB.withSeminorms 𝕜 E).tendsto_nhds _ 0]
+    intro B ε hε
+    have hmem := (ContinuousLinearMap.hasBasis_nhds_zero (𝕜₁ := 𝕜) (𝕜₂ := 𝕜)
+      (σ := RingHom.id 𝕜) (E := E) (F := 𝕜)).mem_of_mem
+      (i := (B.1, Metric.closedBall (0 : 𝕜) (ε / 2)))
+      ⟨B.2, Metric.closedBall_mem_nhds (0 : 𝕜) (half_pos hε)⟩
+    refine Filter.mem_of_superset hmem fun φ hφ ↦ ?_
+    simp only [mem_ofPred_eq, sub_zero, StrongDualB.seminormFamily_apply, LinearEquiv.coe_coe,
+      LinearEquiv.symm_apply_apply]
+    exact ((boundedPolarSeminorm_le_iff B.2 (half_pos hε).le).mpr fun x hx ↦ by
+      simpa [Metric.mem_closedBall, dist_zero_right] using hφ x hx).trans_lt (half_lt_self hε)
+  continuous_invFun := continuous_of_continuousAt_zero (toStrongDualB 𝕜 E).symm.toLinearMap <| by
+    rw [ContinuousAt, map_zero,
+      (ContinuousLinearMap.hasBasis_nhds_zero (𝕜₁ := 𝕜) (𝕜₂ := 𝕜)
+        (σ := RingHom.id 𝕜) (E := E) (F := 𝕜)).tendsto_right_iff]
+    rintro ⟨B, U⟩ ⟨hB, hU⟩
+    obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.mp hU
+    have hnhds : {φ : StrongDualB 𝕜 E | StrongDualB.seminormFamily 𝕜 E ⟨B, hB⟩ φ < ε} ∈
+        𝓝 (0 : StrongDualB 𝕜 E) :=
+      (isOpen_lt ((StrongDualB.withSeminorms 𝕜 E).continuous_seminorm ⟨B, hB⟩)
+        continuous_const).mem_nhds (by rw [mem_ofPred_eq, map_zero]; exact hε)
+    refine Filter.mem_of_superset hnhds fun φ hφ x hx ↦ hεU (Metric.mem_ball.mpr ?_)
+    rw [dist_zero_right]
+    rw [mem_ofPred_eq, StrongDualB.seminormFamily_apply] at hφ
+    exact (norm_apply_le_boundedPolarSeminorm hB _ hx).trans_lt hφ
+
+private lemma isSemiReflexive_iff_surjective_evalStrongDual [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
+    IsSemiReflexive 𝕜 E ↔ Surjective (evalStrongDual 𝕜 E) := by
+  rw [isSemiReflexive_iff]
+  let e := strongDualEquivStrongDualB 𝕜 E
+  have he : ∀ ψ, e ψ = toStrongDualB 𝕜 E ψ := fun _ ↦ rfl
+  have hes : ∀ φ, e.symm φ = (toStrongDualB 𝕜 E).symm φ := fun _ ↦ rfl
+  refine ⟨fun h Φ ↦ ?_, fun h Ψ ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := h (Φ.comp e.symm.toContinuousLinearMap)
+    exact ⟨x, ContinuousLinearMap.ext fun ψ ↦ by
+      simpa [he, hes] using DFunLike.congr_fun hx (e ψ)⟩
+  · obtain ⟨x, hx⟩ := h (Ψ.comp e.toContinuousLinearMap)
+    exact ⟨x, ContinuousLinearMap.ext fun φ ↦ by
+      simpa [he, hes] using DFunLike.congr_fun hx (e.symm φ)⟩
+
+/-- Definitional unfolding of `IsSemiReflexive` in terms of `evalStrongDual`. -/
+theorem isSemiReflexive_def (𝕜 E : Type*) [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
+    IsSemiReflexive 𝕜 E = Surjective (evalStrongDual 𝕜 E) :=
+  propext isSemiReflexive_iff_surjective_evalStrongDual
+
+/-- Every reflexive LCS over `[RCLike 𝕜]` is semi-reflexive. -/
+instance IsReflexiveLCS.toIsSemiReflexive [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousSMul 𝕜 E] [h : IsReflexiveLCS 𝕜 E] : IsSemiReflexive 𝕜 E :=
+  isSemiReflexive_iff_surjective_evalStrongDual.mpr <|
+    let ⟨e, he⟩ := h.1; fun Φ ↦ ⟨e.symm Φ, by rw [← he, e.apply_symm_apply]⟩
+
 /-- Over `[RCLike 𝕜]`, every `T1Space` locally convex TVS has a separating continuous `𝕜`-dual. -/
 theorem separatingDual_of_locallyConvex_t1 [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
     [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
@@ -311,19 +342,13 @@ theorem separatingDual_of_locallyConvex_t1 [AddCommGroup E] [Module 𝕜 E] [Mod
   obtain ⟨g, hg⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hx
   exact ⟨g.extendRCLike, fun h0 ↦ hg (by simpa using congr_arg RCLike.re h0)⟩
 
-/-- On a normed space over `[RCLike 𝕜]`, `IsSemiReflexive 𝕜 E` coincides with surjectivity of
-`NormedSpace.inclusionInDoubleDual 𝕜 E`. -/
-theorem isSemiReflexive_iff_surjective_inclusionInDoubleDual [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] :
-    IsSemiReflexive 𝕜 E ↔ Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E) :=
-  isSemiReflexive_iff 𝕜 E
-
 /-- On a normed space over `[RCLike 𝕜]`, `IsReflexiveLCS 𝕜 E` coincides with surjectivity of
 `NormedSpace.inclusionInDoubleDual 𝕜 E`. -/
 theorem isReflexiveLCS_iff_surjective_inclusionInDoubleDual [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] :
     IsReflexiveLCS 𝕜 E ↔ Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E) :=
-  ⟨fun _ ↦ isSemiReflexive_iff_surjective_inclusionInDoubleDual.mp IsReflexiveLCS.toIsSemiReflexive,
+  ⟨fun _ ↦ (isSemiReflexive_iff_surjective_inclusionInDoubleDual 𝕜 E).mp
+      IsReflexiveLCS.toIsSemiReflexive,
     fun h ↦ ⟨⟨(LinearIsometryEquiv.ofSurjective (NormedSpace.inclusionInDoubleDualLi 𝕜) h
       ).toContinuousLinearEquiv, fun _ ↦ rfl⟩⟩⟩
 
@@ -336,7 +361,7 @@ variable [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜
 theorem IsSemiReflexive.bijective_evalStrongDual [h : IsSemiReflexive 𝕜 E] :
     Bijective (evalStrongDual 𝕜 E) :=
   have _ : SeparatingDual 𝕜 E := separatingDual_of_locallyConvex_t1 (E := E)
-  ⟨evalStrongDual_injective, h.surjective_evalStrongDual⟩
+  ⟨evalStrongDual_injective, isSemiReflexive_iff_surjective_evalStrongDual.mp h⟩
 
 /-- In a Hausdorff locally convex semi-reflexive space over `[RCLike 𝕜]`,
 `closedAbsConvexHull 𝕜 (insert 0 S)` is weakly compact for every bounded set `S`. -/

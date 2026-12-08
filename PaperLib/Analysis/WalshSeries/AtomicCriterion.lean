@@ -271,13 +271,182 @@ theorem integral_abs_fejerMean_rpow_le_of_atomic {p : ℝ} (hp : 0 < p) (hp1 : p
   exact (ENNReal.ofReal_le_ofReal_iff (tsum_nonneg fun k ↦
     mul_nonneg (by positivity) (integral_nonneg fun _ ↦ by positivity))).mp hle_lint
 
-/-- Weisz's atomic criterion for $H_p(G) \to L^p(G)$ ($0 < p \le 1$) boundedness of sublinear
-operators: if $T : \mathrm{DyadicMartingale} \to (G \to \mathbb{R})$ produces Borel measurable
-functions, is countably $p$-subadditive along atomic series
-$|T(F)(x)|^p \le \sum_{k=0}^\infty |\mu_k|^p |T(\mathrm{regular}(a_k))(x)|^p$, and satisfies a
-uniform $L^2$ off-support and support bound on all simple dyadic $p$-atoms ($L^2$-norm $\le A$ on
-each zero-mean atom and off-support tail $\le B^p$), then there exists $C > 0$ depending only on
-$(p, A, B)$ such that $\|T(F)\|_{L^p(G)} \le C \|F\|_{H_p(G)}$ for all $F \in H_p(G)$. -/
+/-- Uniform Weisz atomic criterion for $H_p(G) \to L^p(G)$ ($0 < p \le 1$) boundedness of sublinear
+operators: for any $0 < p \le 1$ and $A, B \ge 0$, there exists a uniform constant $C > 0$ depending
+only on $(p, A, B)$ such that for every operator
+$T : \mathrm{DyadicMartingale} \to (G \to \mathbb{R})$ producing Borel measurable functions,
+countably $p$-subadditive along atomic series
+$|T(F)(x)|^p \le \sum_{k=0}^\infty |\mu_k|^p |T(\mathrm{regular}(a_k))(x)|^p$, bounded on the
+constant atom by $\|T(\mathrm{regular}(1))\|_{L^p(G)} \le A$, and satisfying on every zero-mean
+dyadic $p$-atom $a$ supported in $I = I_m(x_0)$ the support $L^2$-bound
+$\int_I |T(\mathrm{regular}(a))|^2 \, d\mu \le A^2 \mu(I)^{1 - 2/p}$ and off-support $L^p$-tail
+bound $\int_{I^c} |T(\mathrm{regular}(a))|^p \, d\mu \le B$, one has
+$\|T(F)\|_{L^p(G)} \le C \|F\|_{H_p(G)}$ for every dyadic martingale $F$. -/
+theorem exists_uniform_eLpNorm_le_hardyENNorm_of_atomic_subadditive
+    {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
+    ∃ C > 0, ∀ (T : DyadicMartingale → CantorGroup → ℝ),
+      (∀ F, Measurable (T F)) →
+      (∀ (a : ℕ → CantorGroup → ℝ) (μ_seq : ℕ → ℝ) (F : DyadicMartingale),
+        (∀ k, IsSimpleDyadicAtom p (a k)) → Summable (fun k ↦ |μ_seq k| ^ p) →
+        (∀ n x, HasSum (fun k ↦ μ_seq k * walshPartialSum (2 ^ n) (a k) x) (F n x)) →
+        ∀ x, ENNReal.ofReal (|T F x| ^ p) ≤
+          ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ENNReal.ofReal (|T (regular (a k)) x| ^ p)) →
+      eLpNorm (T (regular (fun _ ↦ 1))) (ENNReal.ofReal p) cantorMeasure ≤ ENNReal.ofReal A →
+      (∀ (m : ℕ) (x₀ : CantorGroup) (a : CantorGroup → ℝ),
+        IsZeroMeanDyadicAtom p m x₀ a →
+        ∫⁻ x in dyadicCylinder m x₀, ‖T (regular a) x‖ₑ ^ 2 ∂cantorMeasure ≤
+          ENNReal.ofReal (A ^ 2 * cantorMeasure.real (dyadicCylinder m x₀) ^ (1 - 2 / p))) →
+      (∀ (m : ℕ) (x₀ : CantorGroup) (a : CantorGroup → ℝ),
+        IsZeroMeanDyadicAtom p m x₀ a →
+        ∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular a) x‖ₑ ^ p ∂cantorMeasure ≤
+          ENNReal.ofReal B) →
+      ∀ F : DyadicMartingale,
+        eLpNorm (T F) (ENNReal.ofReal p) cantorMeasure ≤ ENNReal.ofReal C * F.hardyENNorm p := by
+  obtain ⟨C_p, hC_p_pos, hex⟩ := exists_atomic_decomp_of_memHardy hp hp1
+  let K₀ : ℝ := max 1 (A ^ p + B)
+  have hK₀_pos : 0 < K₀ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+  let C : ℝ := (K₀ * C_p) ^ (1 / p)
+  have hC_pos : 0 < C := Real.rpow_pos_of_pos (mul_pos hK₀_pos hC_p_pos) _
+  refine ⟨C, hC_pos, fun T hT_meas hT_sub hT_const hT_atom_L2 hT_atom_compl F ↦ ?_⟩
+  by_cases hF : F.MemHardy p
+  · obtain ⟨a, μ_seq, ha, hμ, hsum, hbound⟩ := hex F hF
+    have h_atom : ∀ k, ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure ≤ ENNReal.ofReal K₀ := by
+      intro k
+      rcases (isSimpleDyadicAtom_def p (a k)).mp (ha k) with h1 | ⟨m, x₀, hz⟩
+      · have ha1 : regular (a k) = regular (fun _ ↦ 1) := by congr 1; exact funext h1
+        rw [ha1]
+        have hl := hT_const
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+          ENNReal.ofReal_ne_top (hT_meas _).aestronglyMeasurable,
+          ENNReal.toReal_ofReal hp.le] at hl
+        have hr := ENNReal.rpow_le_rpow hl hp.le
+        rw [← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one,
+          ENNReal.ofReal_rpow_of_nonneg hA hp.le] at hr
+        exact hr.trans (ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_right hB).trans
+          (le_max_right _ _)))
+      · have hsplit : ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure =
+            (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) +
+            (∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) := by
+          rw [← lintegral_add_compl _ (measurableSet_dyadicCylinder m x₀)]
+        have h_in : ∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure ≤
+            ENNReal.ofReal (A ^ p) := by
+          let ν := cantorMeasure.restrict (dyadicCylinder m x₀)
+          have hp_le_2 : ENNReal.ofReal p ≤ 2 := by
+            rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp]
+            exact ENNReal.ofReal_le_ofReal (hp1.trans (by norm_num))
+          have hcomp := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp_le_2
+            ((hT_meas (regular (a k))).aestronglyMeasurable (μ := ν))
+          have hν_univ : ν Set.univ = cantorMeasure (dyadicCylinder m x₀) := by simp [ν]
+          have heLp_p : eLpNorm (T (regular (a k))) (ENNReal.ofReal p) ν =
+              (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) ^
+                (1 / p) := by
+            rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+              ENNReal.ofReal_ne_top (hT_meas _).aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
+          have heLp_2 : eLpNorm (T (regular (a k))) 2 ν =
+              (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ 2 ∂cantorMeasure) ^
+                (1 / 2 : ℝ) := by
+            rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+              (hT_meas _).aestronglyMeasurable]
+            simp [ν]
+          rw [heLp_p, heLp_2, hν_univ, ENNReal.toReal_ofReal hp.le,
+            show (2 : ℝ≥0∞).toReal = 2 by simp] at hcomp
+          have hcomp_p := ENNReal.rpow_le_rpow hcomp hp.le
+          rw [← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one,
+            ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+            at hcomp_p
+          have hl2 := ENNReal.rpow_le_rpow (hT_atom_L2 m x₀ (a k) hz)
+            (by positivity : 0 ≤ (1 / 2 : ℝ) * p)
+          have hm_pos : 0 < cantorMeasure.real (dyadicCylinder m x₀) := by
+            rw [cantorMeasure_real_dyadicCylinder]; positivity
+          have hmeas_eq : cantorMeasure (dyadicCylinder m x₀) =
+              ENNReal.ofReal (cantorMeasure.real (dyadicCylinder m x₀)) := by
+            rw [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+          have hexp_nn : 0 ≤ (1 / p - 1 / 2) * p := by
+            have : (1 / p - 1 / 2) * p = 1 - p / 2 := by field_simp [hp.ne']
+            linarith
+          calc ∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure
+              ≤ (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ 2 ∂cantorMeasure) ^
+                    ((1 / 2 : ℝ) * p) *
+                  cantorMeasure (dyadicCylinder m x₀) ^ ((1 / p - 1 / 2) * p) := hcomp_p
+            _ ≤ ENNReal.ofReal (A ^ 2 * cantorMeasure.real (dyadicCylinder m x₀) ^ (1 - 2 / p)) ^
+                    ((1 / 2 : ℝ) * p) *
+                  cantorMeasure (dyadicCylinder m x₀) ^ ((1 / p - 1 / 2) * p) :=
+                  mul_le_mul_of_nonneg_right hl2 zero_le
+            _ = ENNReal.ofReal (A ^ p) := by
+                  rw [hmeas_eq, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+                    ENNReal.ofReal_rpow_of_nonneg hm_pos.le hexp_nn,
+                    ← ENNReal.ofReal_mul (by positivity)]
+                  congr 1
+                  rw [Real.mul_rpow (sq_nonneg A) (by positivity), ← Real.rpow_natCast A 2,
+                    ← Real.rpow_mul hA, ← Real.rpow_mul hm_pos.le,
+                    show ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * p) = p by norm_num; ring,
+                    mul_assoc (A ^ p), ← Real.rpow_add hm_pos]
+                  have hexp : (1 - 2 / p) * ((1 / 2 : ℝ) * p) + (1 / p - 1 / 2) * p = 0 := by
+                    field_simp [hp.ne']; ring
+                  rw [hexp, Real.rpow_zero, mul_one]
+        have h_out := hT_atom_compl m x₀ (a k) hz
+        rw [hsplit]
+        calc (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) +
+                (∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure)
+            ≤ ENNReal.ofReal (A ^ p) + ENNReal.ofReal B := add_le_add h_in h_out
+          _ = ENNReal.ofReal (A ^ p + B) := (ENNReal.ofReal_add (by positivity) hB).symm
+          _ ≤ ENNReal.ofReal K₀ := ENNReal.ofReal_le_ofReal (le_max_right _ _)
+    have hlint_le : ∫⁻ x, ‖T F x‖ₑ ^ p ∂cantorMeasure ≤
+        ENNReal.ofReal (C ^ p) * F.hardyENNorm p ^ p := by
+      have hpt : ∀ x, ‖T F x‖ₑ ^ p ≤
+          ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p := fun x ↦ by
+        have hsub := hT_sub a μ_seq F ha hμ hsum x
+        simp_rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le]
+        exact hsub
+      calc ∫⁻ x, ‖T F x‖ₑ ^ p ∂cantorMeasure
+          ≤ ∫⁻ x, (∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p)
+              ∂cantorMeasure := lintegral_mono hpt
+        _ = ∑' k, ∫⁻ x, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p
+              ∂cantorMeasure :=
+              lintegral_tsum fun k ↦ ((hT_meas _).eNorm.pow_const p |>.const_mul _).aemeasurable
+        _ = ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) *
+              ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure := by
+              refine tsum_congr fun k ↦ lintegral_const_mul _ ((hT_meas _).eNorm.pow_const p)
+        _ ≤ ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ENNReal.ofReal K₀ :=
+              tsum_le_tsum fun k ↦ mul_le_mul_of_nonneg_left (h_atom k) zero_le
+        _ = ENNReal.ofReal K₀ * ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) := by
+              rw [ENNReal.tsum_mul_right, mul_comm]
+        _ = ENNReal.ofReal K₀ * ENNReal.ofReal (∑' k, |μ_seq k| ^ p) := by
+              rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hμ]
+        _ ≤ ENNReal.ofReal K₀ * ENNReal.ofReal (C_p * F.hardyNorm p ^ p) :=
+              mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal hbound) zero_le
+        _ = ENNReal.ofReal (C ^ p) * F.hardyENNorm p ^ p := by
+              have hF_nn : 0 ≤ F.hardyNorm p := by rw [hardyNorm_def]; positivity
+              rw [← ENNReal.ofReal_mul hK₀_pos.le,
+                show K₀ * (C_p * F.hardyNorm p ^ p) = (K₀ * C_p) * F.hardyNorm p ^ p by ring,
+                ENNReal.ofReal_mul (mul_nonneg hK₀_pos.le hC_p_pos.le),
+                ← ENNReal.ofReal_rpow_of_nonneg hF_nn hp.le, ofReal_hardyNorm hF]
+              congr 2; dsimp only [C]
+              rw [← Real.rpow_mul (mul_nonneg hK₀_pos.le hC_p_pos.le),
+                one_div_mul_cancel hp.ne', Real.rpow_one]
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+      ENNReal.ofReal_ne_top (hT_meas F).aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
+    have h1 := ENNReal.rpow_le_rpow hlint_le (one_div_nonneg.mpr hp.le)
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.mpr hp.le), ← ENNReal.rpow_mul,
+      mul_one_div_cancel hp.ne', ENNReal.rpow_one,
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) (one_div_nonneg.mpr hp.le),
+      ← Real.rpow_mul hC_pos.le, mul_one_div_cancel hp.ne', Real.rpow_one] at h1
+    exact h1
+  · have htop : F.hardyENNorm p = ⊤ := by
+      rw [memHardy_iff, not_lt, top_le_iff] at hF
+      exact hF
+    rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC_pos).ne']
+    exact le_top
+
+/-- Single-operator specialization of
+`MeasureTheory.DyadicMartingale.exists_uniform_eLpNorm_le_hardyENNorm_of_atomic_subadditive`: if
+$T : \mathrm{DyadicMartingale} \to (G \to \mathbb{R})$ produces Borel measurable functions, is
+countably $p$-subadditive along atomic series
+$|T(F)(x)|^p \le \sum_{k=0}^\infty |\mu_k|^p |T(\mathrm{regular}(a_k))(x)|^p$, satisfies
+$\|T(\mathrm{regular}(1))\|_{L^p(G)} \le A$, and on every zero-mean dyadic $p$-atom $a$ supported
+in $I = I_m(x_0)$ satisfies $\int_I |T(\mathrm{regular}(a))|^2 \, d\mu \le A^2 \mu(I)^{1 - 2/p}$
+and $\int_{I^c} |T(\mathrm{regular}(a))|^p \, d\mu \le B$, then there exists $C > 0$ such that
+$\|T(F)\|_{L^p(G)} \le C \|F\|_{H_p(G)}$ for all $F \in H_p(G)$. -/
 theorem exists_eLpNorm_le_hardyENNorm_of_atomic_subadditive
     {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (T : DyadicMartingale → CantorGroup → ℝ)
     (hT_meas : ∀ F, Measurable (T F))
@@ -298,134 +467,9 @@ theorem exists_eLpNorm_le_hardyENNorm_of_atomic_subadditive
       ∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular a) x‖ₑ ^ p ∂cantorMeasure ≤ ENNReal.ofReal B) :
     ∃ C > 0, ∀ F : DyadicMartingale, F.MemHardy p →
       eLpNorm (T F) (ENNReal.ofReal p) cantorMeasure ≤ ENNReal.ofReal C * F.hardyENNorm p := by
-  obtain ⟨C_p, hC_p_pos, hex⟩ := exists_atomic_decomp_of_memHardy hp hp1
-  let K₀ : ℝ := max 1 (max (A ^ p + B) (A ^ p))
-  have hK₀_pos : 0 < K₀ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  let C : ℝ := (K₀ * C_p) ^ (1 / p)
-  have hC_pos : 0 < C := Real.rpow_pos_of_pos (mul_pos hK₀_pos hC_p_pos) _
-  refine ⟨C, hC_pos, fun F hF ↦ ?_⟩
-  obtain ⟨a, μ_seq, ha, hμ, hsum, hbound⟩ := hex F hF
-  have h_atom : ∀ k, ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure ≤ ENNReal.ofReal K₀ := by
-    intro k
-    rcases (isSimpleDyadicAtom_def p (a k)).mp (ha k) with h1 | ⟨m, x₀, hz⟩
-    · have ha1 : regular (a k) = regular (fun _ ↦ 1) := by congr 1; exact funext h1
-      rw [ha1]
-      have hl := hT_const
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-        ENNReal.ofReal_ne_top (hT_meas _).aestronglyMeasurable,
-        ENNReal.toReal_ofReal hp.le] at hl
-      have hr := ENNReal.rpow_le_rpow hl hp.le
-      rw [← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one,
-        ENNReal.ofReal_rpow_of_nonneg hA hp.le] at hr
-      exact hr.trans (ENNReal.ofReal_le_ofReal ((le_max_right _ _).trans (le_max_right _ _)))
-    · have hsplit : ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure =
-          (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) +
-          (∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) := by
-        rw [← lintegral_add_compl _ (measurableSet_dyadicCylinder m x₀)]
-      have h_in : ∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure ≤
-          ENNReal.ofReal (A ^ p) := by
-        let ν := cantorMeasure.restrict (dyadicCylinder m x₀)
-        have hp_le_2 : ENNReal.ofReal p ≤ 2 := by
-          rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp]
-          exact ENNReal.ofReal_le_ofReal (hp1.trans (by norm_num))
-        have hcomp := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp_le_2
-          ((hT_meas (regular (a k))).aestronglyMeasurable (μ := ν))
-        have hν_univ : ν Set.univ = cantorMeasure (dyadicCylinder m x₀) := by simp [ν]
-        have heLp_p : eLpNorm (T (regular (a k))) (ENNReal.ofReal p) ν =
-            (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) ^
-              (1 / p) := by
-          rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-            ENNReal.ofReal_ne_top (hT_meas _).aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
-        have heLp_2 : eLpNorm (T (regular (a k))) 2 ν =
-            (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ 2 ∂cantorMeasure) ^
-              (1 / 2 : ℝ) := by
-          rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-            (hT_meas _).aestronglyMeasurable]
-          simp [ν]
-        rw [heLp_p, heLp_2, hν_univ, ENNReal.toReal_ofReal hp.le,
-          show (2 : ℝ≥0∞).toReal = 2 by simp] at hcomp
-        have hcomp_p := ENNReal.rpow_le_rpow hcomp hp.le
-        rw [← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one,
-          ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul] at hcomp_p
-        have hl2 := ENNReal.rpow_le_rpow (hT_atom_L2 m x₀ (a k) hz)
-          (by positivity : 0 ≤ (1 / 2 : ℝ) * p)
-        have hm_pos : 0 < cantorMeasure.real (dyadicCylinder m x₀) := by
-          rw [cantorMeasure_real_dyadicCylinder]; positivity
-        have hmeas_eq : cantorMeasure (dyadicCylinder m x₀) =
-            ENNReal.ofReal (cantorMeasure.real (dyadicCylinder m x₀)) := by
-          rw [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
-        have hexp_nn : 0 ≤ (1 / p - 1 / 2) * p := by
-          have : (1 / p - 1 / 2) * p = 1 - p / 2 := by field_simp [hp.ne']
-          linarith
-        calc ∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure
-            ≤ (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ 2 ∂cantorMeasure) ^
-                  ((1 / 2 : ℝ) * p) *
-                cantorMeasure (dyadicCylinder m x₀) ^ ((1 / p - 1 / 2) * p) := hcomp_p
-          _ ≤ ENNReal.ofReal (A ^ 2 * cantorMeasure.real (dyadicCylinder m x₀) ^ (1 - 2 / p)) ^
-                  ((1 / 2 : ℝ) * p) *
-                cantorMeasure (dyadicCylinder m x₀) ^ ((1 / p - 1 / 2) * p) :=
-                mul_le_mul_of_nonneg_right hl2 zero_le
-          _ = ENNReal.ofReal (A ^ p) := by
-                rw [hmeas_eq, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-                  ENNReal.ofReal_rpow_of_nonneg hm_pos.le hexp_nn,
-                  ← ENNReal.ofReal_mul (by positivity)]
-                congr 1
-                rw [Real.mul_rpow (sq_nonneg A) (by positivity), ← Real.rpow_natCast A 2,
-                  ← Real.rpow_mul hA, ← Real.rpow_mul hm_pos.le,
-                  show ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * p) = p by norm_num; ring,
-                  mul_assoc (A ^ p), ← Real.rpow_add hm_pos]
-                have hexp : (1 - 2 / p) * ((1 / 2 : ℝ) * p) + (1 / p - 1 / 2) * p = 0 := by
-                  field_simp [hp.ne']; ring
-                rw [hexp, Real.rpow_zero, mul_one]
-      have h_out := hT_atom_compl m x₀ (a k) hz
-      rw [hsplit]
-      calc (∫⁻ x in dyadicCylinder m x₀, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure) +
-              (∫⁻ x in (dyadicCylinder m x₀)ᶜ, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure)
-          ≤ ENNReal.ofReal (A ^ p) + ENNReal.ofReal B := add_le_add h_in h_out
-        _ = ENNReal.ofReal (A ^ p + B) := (ENNReal.ofReal_add (by positivity) hB).symm
-        _ ≤ ENNReal.ofReal K₀ :=
-            ENNReal.ofReal_le_ofReal ((le_max_left _ _).trans (le_max_right _ _))
-  have hlint_le : ∫⁻ x, ‖T F x‖ₑ ^ p ∂cantorMeasure ≤
-      ENNReal.ofReal (C ^ p) * F.hardyENNorm p ^ p := by
-    have hpt : ∀ x, ‖T F x‖ₑ ^ p ≤
-        ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p := fun x ↦ by
-      have hsub := hT_sub a μ_seq F ha hμ hsum x
-      simp_rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le]
-      exact hsub
-    calc ∫⁻ x, ‖T F x‖ₑ ^ p ∂cantorMeasure
-        ≤ ∫⁻ x, (∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p)
-            ∂cantorMeasure := lintegral_mono hpt
-      _ = ∑' k, ∫⁻ x, ENNReal.ofReal (|μ_seq k| ^ p) * ‖T (regular (a k)) x‖ₑ ^ p
-            ∂cantorMeasure :=
-            lintegral_tsum fun k ↦ ((hT_meas _).eNorm.pow_const p |>.const_mul _).aemeasurable
-      _ = ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) *
-            ∫⁻ x, ‖T (regular (a k)) x‖ₑ ^ p ∂cantorMeasure := by
-            refine tsum_congr fun k ↦ lintegral_const_mul _ ((hT_meas _).eNorm.pow_const p)
-      _ ≤ ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) * ENNReal.ofReal K₀ :=
-            tsum_le_tsum fun k ↦ mul_le_mul_of_nonneg_left (h_atom k) zero_le
-      _ = ENNReal.ofReal K₀ * ∑' k, ENNReal.ofReal (|μ_seq k| ^ p) := by
-            rw [ENNReal.tsum_mul_right, mul_comm]
-      _ = ENNReal.ofReal K₀ * ENNReal.ofReal (∑' k, |μ_seq k| ^ p) := by
-            rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hμ]
-      _ ≤ ENNReal.ofReal K₀ * ENNReal.ofReal (C_p * F.hardyNorm p ^ p) :=
-            mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal hbound) zero_le
-      _ = ENNReal.ofReal (C ^ p) * F.hardyENNorm p ^ p := by
-            have hF_nn : 0 ≤ F.hardyNorm p := by rw [hardyNorm_def]; positivity
-            rw [← ENNReal.ofReal_mul hK₀_pos.le,
-              show K₀ * (C_p * F.hardyNorm p ^ p) = (K₀ * C_p) * F.hardyNorm p ^ p by ring,
-              ENNReal.ofReal_mul (mul_nonneg hK₀_pos.le hC_p_pos.le),
-              ← ENNReal.ofReal_rpow_of_nonneg hF_nn hp.le, ofReal_hardyNorm hF]
-            congr 2; dsimp only [C]
-            rw [← Real.rpow_mul (mul_nonneg hK₀_pos.le hC_p_pos.le),
-              one_div_mul_cancel hp.ne', Real.rpow_one]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-    ENNReal.ofReal_ne_top (hT_meas F).aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
-  have h1 := ENNReal.rpow_le_rpow hlint_le (one_div_nonneg.mpr hp.le)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.mpr hp.le), ← ENNReal.rpow_mul,
-    mul_one_div_cancel hp.ne', ENNReal.rpow_one,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (one_div_nonneg.mpr hp.le),
-    ← Real.rpow_mul hC_pos.le, mul_one_div_cancel hp.ne', Real.rpow_one] at h1
-  exact h1
+  obtain ⟨C, hC_pos, hC⟩ :=
+    exists_uniform_eLpNorm_le_hardyENNorm_of_atomic_subadditive hp hp1 hA hB
+  exact ⟨C, hC_pos, fun F _ ↦ hC T hT_meas hT_sub hT_const hT_atom_L2 hT_atom_compl F⟩
 
 end DyadicMartingale
 

@@ -302,105 +302,117 @@ theorem focusQuadForm_bounds {s : ℝ} (hs : |s| < 2) (z₀ : ℝ) (w : Euclidea
       rw [hQ]; ring
     rw [hid]; linarith [sq_nonneg (v - s / 2 * u)]
 
+/-- **Local exponential attraction for `z₀ < 0`**: when `-2 < tL < 0` and `z₀ < 0`,
+trajectories starting sufficiently close to `Dynamics.planarTwoZoneEq tL tR z₀` decay
+exponentially to it at rate `tL / 2 < 0`, with explicit prefactor `√((2 - tL) / (2 + tL))`. -/
+theorem expAttracting_planarTwoZoneEq_of_neg {tL : ℝ} (htL₁ : -2 < tL) (htL₂ : tL < 0)
+    (tR : ℝ) {z₀ : ℝ} (hz₀ : z₀ < 0) :
+    ∃ δ > 0, ∀ w ∈ Metric.ball (planarTwoZoneEq tL tR z₀) δ,
+      ∀ t ≥ 0, dist (planarTwoZoneFlow tL tR z₀ t w) (planarTwoZoneEq tL tR z₀) ≤
+        Real.sqrt ((2 - tL) / (2 + tL)) * Real.exp (tL / 2 * t) *
+          dist w (planarTwoZoneEq tL tR z₀) := by
+  have htL_abs : |tL| < 2 := abs_lt.2 ⟨htL₁, htL₂.trans (by norm_num)⟩
+  have habs_eq : |tL| = -tL := abs_of_neg htL₂
+  have h4 : 0 < (4 - tL ^ 2) / 4 := by nlinarith
+  have h1_lo : 0 < 1 - |tL| / 2 := by linarith
+  have h1_hi : 0 < 1 + |tL| / 2 := by linarith [abs_nonneg tL]
+  have h2_add : 0 < 2 + tL := by linarith
+  have h2_sub : 0 < 2 - tL := by linarith
+  have heq_eq : planarTwoZoneEq tL tR z₀ = WithLp.toLp 2 ![z₀, tL * z₀] := by
+    apply euclideanTwo_ext <;> simp [planarTwoZoneSlope_of_nonpos hz₀.le]
+  set r₀ := (4 - tL ^ 2) / 4 * z₀ ^ 2
+  have hr₀ : 0 < r₀ := mul_pos h4 (sq_pos_of_neg hz₀)
+  set δ := Real.sqrt (r₀ / (1 + |tL| / 2))
+  refine ⟨δ, Real.sqrt_pos.2 (div_pos hr₀ h1_hi), fun w hw t ht ↦ ?_⟩
+  have hw_sq : ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 < δ ^ 2 := by
+    rw [← heq_eq]; rw [Metric.mem_ball, dist_eq_norm] at hw
+    exact pow_lt_pow_left₀ hw (norm_nonneg _) two_ne_zero
+  have hQw : focusQuadForm tL z₀ w < r₀ := by
+    have h1 := (focusQuadForm_bounds htL_abs z₀ w).2.1
+    have hδ_sq : δ ^ 2 = r₀ / (1 + |tL| / 2) := Real.sq_sqrt (div_pos hr₀ h1_hi).le
+    calc focusQuadForm tL z₀ w ≤ (1 + |tL| / 2) * ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := h1
+      _ < (1 + |tL| / 2) * δ ^ 2 := mul_lt_mul_of_pos_left hw_sq h1_hi
+      _ = r₀ := by rw [hδ_sq, mul_div_cancel₀ _ h1_hi.ne']
+  have hsol_neg : ∀ s ∈ Set.uIcc 0 t, (planarFocusSol tL z₀ s w).ofLp 0 ≤ 0 := by
+    rw [Set.uIcc_of_le ht]; intro s hs
+    have hQs : focusQuadForm tL z₀ (planarFocusSol tL z₀ s w) < r₀ := by
+      rw [focusQuadForm_planarFocusSol htL_abs z₀ s w]
+      have hexp : Real.exp (tL * s) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [hs.1])
+      calc Real.exp (tL * s) * focusQuadForm tL z₀ w
+          ≤ 1 * focusQuadForm tL z₀ w :=
+            mul_le_mul_of_nonneg_right hexp (focusQuadForm_nonneg htL_abs z₀ w)
+        _ < r₀ := by linarith
+    have hxb := (focusQuadForm_bounds htL_abs z₀ (planarFocusSol tL z₀ s w)).2.2.1
+    have hsq : ((planarFocusSol tL z₀ s w).ofLp 0 - z₀) ^ 2 < z₀ ^ 2 := by
+      have hlt : (4 - tL ^ 2) / 4 * ((planarFocusSol tL z₀ s w).ofLp 0 - z₀) ^ 2 <
+          (4 - tL ^ 2) / 4 * z₀ ^ 2 := hxb.trans_lt hQs
+      exact (mul_lt_mul_iff_right₀ h4).1 hlt
+    have habs : |(planarFocusSol tL z₀ s w).ofLp 0 - z₀| < -z₀ := by
+      rw [← abs_of_neg hz₀, ← sq_lt_sq]; exact hsq
+    linarith [(abs_lt.1 habs).2]
+  have hfl := @planarTwoZoneFlow_eq_planarFocusSol_left_of_sol_mem tL tR z₀ t w htL_abs hsol_neg
+  have hlo := (focusQuadForm_bounds htL_abs z₀ (planarTwoZoneFlow tL tR z₀ t w)).1
+  have hhi := (focusQuadForm_bounds htL_abs z₀ w).2.1
+  rw [hfl, focusQuadForm_planarFocusSol htL_abs z₀ t w] at hlo
+  rw [heq_eq, dist_eq_norm, dist_eq_norm, hfl]
+  have hratio : (1 + |tL| / 2) / (1 - |tL| / 2) = (2 - tL) / (2 + tL) := by
+    rw [habs_eq]; field_simp [h2_add.ne']; ring
+  have hsq_le : ‖planarFocusSol tL z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 ≤
+      (Real.sqrt ((2 - tL) / (2 + tL)) * Real.exp (tL / 2 * t) *
+        ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖) ^ 2 := by
+    have h1 : (1 - |tL| / 2) *
+        ‖planarFocusSol tL z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 ≤
+        Real.exp (tL * t) *
+          ((1 + |tL| / 2) * ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2) :=
+      hlo.trans (mul_le_mul_of_nonneg_left hhi (Real.exp_pos _).le)
+    have h2 : ‖planarFocusSol tL z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 ≤
+        ((2 - tL) / (2 + tL)) * Real.exp (tL * t) *
+          ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := by
+      rw [← hratio]
+      calc ‖planarFocusSol tL z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2
+          ≤ Real.exp (tL * t) * ((1 + |tL| / 2) * ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2) /
+              (1 - |tL| / 2) := (le_div_iff₀' h1_lo).2 h1
+        _ = (1 + |tL| / 2) / (1 - |tL| / 2) * Real.exp (tL * t) *
+              ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := by ring
+    refine h2.trans_eq ?_
+    rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg h2_sub.le h2_add.le), ← Real.exp_nat_mul]
+    congr 2; push_cast; ring
+  exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq_le
+
 /-- **Equilibrium stability for `z₀ < 0`**: when `-2 < tL < 0` and `z₀ < 0`,
-`Dynamics.planarTwoZoneEq tL tR z₀` is Lyapunov stable and locally exponentially attracting. -/
+`Dynamics.planarTwoZoneEq tL tR z₀` is Lyapunov stable and locally asymptotically attracting
+(see `expAttracting_planarTwoZoneEq_of_neg` for the quantitative exponential decay bound). -/
 theorem stable_planarTwoZoneEq_of_neg {tL : ℝ} (htL₁ : -2 < tL) (htL₂ : tL < 0)
     (tR : ℝ) {z₀ : ℝ} (hz₀ : z₀ < 0) :
     (∀ ε > 0, ∃ δ > 0, ∀ w ∈ Metric.ball (planarTwoZoneEq tL tR z₀) δ,
       ∀ t ≥ 0, planarTwoZoneFlow tL tR z₀ t w ∈ Metric.ball (planarTwoZoneEq tL tR z₀) ε) ∧
     (∃ δ > 0, ∀ w ∈ Metric.ball (planarTwoZoneEq tL tR z₀) δ,
       Tendsto (fun t ↦ planarTwoZoneFlow tL tR z₀ t w) atTop (𝓝 (planarTwoZoneEq tL tR z₀))) := by
-  have htL_abs : |tL| < 2 := abs_lt.2 ⟨htL₁, htL₂.trans (by norm_num)⟩
-  have h4 : 0 < (4 - tL ^ 2) / 4 := by nlinarith
-  have h1_lo : 0 < 1 - |tL| / 2 := by linarith
-  have h1_hi : 0 < 1 + |tL| / 2 := by linarith [abs_nonneg tL]
-  have heq_eq : planarTwoZoneEq tL tR z₀ = WithLp.toLp 2 ![z₀, tL * z₀] := by
-    apply euclideanTwo_ext <;> simp [planarTwoZoneSlope_of_nonpos hz₀.le]
-  set r₀ := (4 - tL ^ 2) / 4 * z₀ ^ 2
-  have hr₀ : 0 < r₀ := mul_pos h4 (sq_pos_of_neg hz₀)
-  have h_inv_decay : ∀ (w : EuclideanSpace ℝ (Fin 2)) (r : ℝ), 0 < r → r ≤ r₀ →
-      focusQuadForm tL z₀ w < r →
-      ∀ t ≥ 0, planarTwoZoneFlow tL tR z₀ t w = planarFocusSol tL z₀ t w ∧
-        focusQuadForm tL z₀ (planarTwoZoneFlow tL tR z₀ t w) < r := by
-    intro w r hr_pos hr_le hQw t ht
-    have hsol_neg : ∀ s ∈ Set.uIcc 0 t, (planarFocusSol tL z₀ s w).ofLp 0 ≤ 0 := by
-      rw [Set.uIcc_of_le ht]; intro s hs
-      have hQs : focusQuadForm tL z₀ (planarFocusSol tL z₀ s w) < r₀ := by
-        rw [focusQuadForm_planarFocusSol htL_abs z₀ s w]
-        have hexp : Real.exp (tL * s) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [hs.1])
-        calc Real.exp (tL * s) * focusQuadForm tL z₀ w
-            ≤ 1 * focusQuadForm tL z₀ w :=
-              mul_le_mul_of_nonneg_right hexp (focusQuadForm_nonneg htL_abs z₀ w)
-          _ < r := by linarith
-          _ ≤ r₀ := hr_le
-      have hxb := (focusQuadForm_bounds htL_abs z₀ (planarFocusSol tL z₀ s w)).2.2.1
-      have hsq : ((planarFocusSol tL z₀ s w).ofLp 0 - z₀) ^ 2 < z₀ ^ 2 := by
-        have hlt : (4 - tL ^ 2) / 4 * ((planarFocusSol tL z₀ s w).ofLp 0 - z₀) ^ 2 <
-            (4 - tL ^ 2) / 4 * z₀ ^ 2 := hxb.trans_lt hQs
-        exact (mul_lt_mul_iff_right₀ h4).1 hlt
-      have habs : |(planarFocusSol tL z₀ s w).ofLp 0 - z₀| < -z₀ := by
-        rw [← abs_of_neg hz₀, ← sq_lt_sq]; exact hsq
-      linarith [(abs_lt.1 habs).2]
-    have hfl := @planarTwoZoneFlow_eq_planarFocusSol_left_of_sol_mem tL tR z₀ t w htL_abs hsol_neg
-    refine ⟨hfl, ?_⟩
-    rw [hfl, focusQuadForm_planarFocusSol htL_abs z₀ t w]
-    have hexp : Real.exp (tL * t) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
-    exact (mul_le_mul_of_nonneg_right hexp (focusQuadForm_nonneg htL_abs z₀ w)).trans_lt
-      (by linarith)
-  refine ⟨fun ε hε ↦ ?_, ?_⟩
-  · set r := min r₀ ((1 - |tL| / 2) * ε ^ 2)
-    have hr : 0 < r := lt_min hr₀ (mul_pos h1_lo (sq_pos_of_pos hε))
-    set δ := Real.sqrt (r / (1 + |tL| / 2))
-    refine ⟨δ, Real.sqrt_pos.2 (div_pos hr h1_hi), fun w hw t ht ↦ ?_⟩
-    have hw_sq : ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 < δ ^ 2 := by
-      rw [← heq_eq]; rw [Metric.mem_ball, dist_eq_norm] at hw
-      exact pow_lt_pow_left₀ hw (norm_nonneg _) two_ne_zero
-    have hQw : focusQuadForm tL z₀ w < r := by
-      have h1 := (focusQuadForm_bounds htL_abs z₀ w).2.1
-      have hδ_sq : δ ^ 2 = r / (1 + |tL| / 2) := Real.sq_sqrt (div_pos hr h1_hi).le
-      calc focusQuadForm tL z₀ w ≤ (1 + |tL| / 2) * ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := h1
-        _ < (1 + |tL| / 2) * δ ^ 2 := mul_lt_mul_of_pos_left hw_sq h1_hi
-        _ = r := by rw [hδ_sq, mul_div_cancel₀ _ h1_hi.ne']
-    have hQt := (h_inv_decay w r hr (min_le_left _ _) hQw t ht).2
-    have hlo := (focusQuadForm_bounds htL_abs z₀ (planarTwoZoneFlow tL tR z₀ t w)).1
-    have hlt_sq : ‖planarTwoZoneFlow tL tR z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 < ε ^ 2 := by
-      have h2 : (1 - |tL| / 2) *
-          ‖planarTwoZoneFlow tL tR z₀ t w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 <
-          (1 - |tL| / 2) * ε ^ 2 := (hlo.trans_lt hQt).trans_le (min_le_right _ _)
-      exact (mul_lt_mul_iff_right₀ h1_lo).1 h2
-    rw [Metric.mem_ball, dist_eq_norm, heq_eq]
-    exact lt_of_pow_lt_pow_left₀ 2 hε.le hlt_sq
-  · set δ := Real.sqrt (r₀ / (1 + |tL| / 2))
-    refine ⟨δ, Real.sqrt_pos.2 (div_pos hr₀ h1_hi), fun w hw ↦ ?_⟩
-    have hw_sq : ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 < δ ^ 2 := by
-      rw [← heq_eq]; rw [Metric.mem_ball, dist_eq_norm] at hw
-      exact pow_lt_pow_left₀ hw (norm_nonneg _) two_ne_zero
-    have hQw : focusQuadForm tL z₀ w < r₀ := by
-      have h1 := (focusQuadForm_bounds htL_abs z₀ w).2.1
-      have hδ_sq : δ ^ 2 = r₀ / (1 + |tL| / 2) := Real.sq_sqrt (div_pos hr₀ h1_hi).le
-      calc focusQuadForm tL z₀ w ≤ (1 + |tL| / 2) * ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := h1
-        _ < (1 + |tL| / 2) * δ ^ 2 := mul_lt_mul_of_pos_left hw_sq h1_hi
-        _ = r₀ := by rw [hδ_sq, mul_div_cancel₀ _ h1_hi.ne']
-    rw [heq_eq, tendsto_iff_dist_tendsto_zero]
+  obtain ⟨δ₀, hδ₀, hexp⟩ := expAttracting_planarTwoZoneEq_of_neg htL₁ htL₂ tR hz₀
+  set C := Real.sqrt ((2 - tL) / (2 + tL))
+  have hC : 0 < C := Real.sqrt_pos.2 (div_pos (by linarith) (by linarith))
+  refine ⟨fun ε hε ↦ ?_, δ₀, hδ₀, fun w hw ↦ ?_⟩
+  · refine ⟨min δ₀ (ε / C), lt_min hδ₀ (div_pos hε hC), fun w hw t ht ↦ ?_⟩
+    rw [Metric.mem_ball] at hw ⊢
+    have h1 := hexp w (Metric.mem_ball.2 (hw.trans_le (min_le_left _ _))) t ht
+    have h2 : Real.exp (tL / 2 * t) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
+    calc dist (planarTwoZoneFlow tL tR z₀ t w) (planarTwoZoneEq tL tR z₀)
+        ≤ C * Real.exp (tL / 2 * t) * dist w (planarTwoZoneEq tL tR z₀) := h1
+      _ ≤ C * 1 * dist w (planarTwoZoneEq tL tR z₀) := by gcongr
+      _ = C * dist w (planarTwoZoneEq tL tR z₀) := by rw [mul_one]
+      _ < C * (ε / C) := mul_lt_mul_of_pos_left (hw.trans_le (min_le_right _ _)) hC
+      _ = ε := mul_div_cancel₀ _ hC.ne'
+  · rw [tendsto_iff_dist_tendsto_zero]
     have hlim : Tendsto (fun t : ℝ ↦
-        Real.sqrt (Real.exp (tL * t) * focusQuadForm tL z₀ w / (1 - |tL| / 2))) atTop (𝓝 0) := by
-      have hexp : Tendsto (fun t : ℝ ↦ Real.exp (tL * t)) atTop (𝓝 0) :=
-        Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg htL₂)
-      have hrad : Tendsto (fun t : ℝ ↦ Real.exp (tL * t) * focusQuadForm tL z₀ w / (1 - |tL| / 2))
-          atTop (𝓝 0) := by
-        simpa [zero_mul, zero_div] using (hexp.mul_const _).div_const (1 - |tL| / 2)
-      simpa only [Function.comp_def, Real.sqrt_zero] using
-        Real.continuous_sqrt.continuousAt.tendsto.comp hrad
+        C * Real.exp (tL / 2 * t) * dist w (planarTwoZoneEq tL tR z₀)) atTop (𝓝 0) := by
+      have h0 : Tendsto (fun t : ℝ ↦ Real.exp (tL / 2 * t)) atTop (𝓝 0) :=
+        Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+      simpa [mul_zero, zero_mul] using
+        (h0.const_mul C).mul_const (dist w (planarTwoZoneEq tL tR z₀))
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
       (Eventually.of_forall fun _ ↦ dist_nonneg) ?_
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    obtain ⟨hfl, _⟩ := h_inv_decay w r₀ hr₀ le_rfl hQw t ht
-    have hlo := (focusQuadForm_bounds htL_abs z₀ (planarTwoZoneFlow tL tR z₀ t w)).1
-    rw [hfl, focusQuadForm_planarFocusSol htL_abs z₀ t w] at hlo
-    have hsq : dist (planarTwoZoneFlow tL tR z₀ t w) (WithLp.toLp 2 ![z₀, tL * z₀]) ^ 2 ≤
-        Real.exp (tL * t) * focusQuadForm tL z₀ w / (1 - |tL| / 2) := by
-      rw [dist_eq_norm, hfl]; exact (le_div_iff₀' h1_lo).2 hlo
-    exact Real.le_sqrt_of_sq_le hsq
+    exact hexp w hw t ht
 
 /-- **Equilibrium instability for `0 < z₀`**: when `0 < tR < 2` and `0 < z₀`, every
 non-equilibrium point in `ball (planarTwoZoneEq tL tR z₀) (z₀ / 2)` leaves that ball in finite

@@ -1054,8 +1054,8 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 holomorphic chart pullbacks on a covering atlas are `C^{2, α}` solutions of the complex
 Monge–Ampère equation with positive definite perturbed Hermitian matrix, `u` is smooth (`C^∞`),
 belongs to `σ.kahlerPotentials`, and solves the global wedge-power complex Monge–Ampère equation. -/
-theorem contMDiff_of_c2alpha_mongeAmpere
-    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahler E)
+theorem contMDiff_of_c2alpha_mongeAmpere [FiniteDimensional ℂ E]
+    {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n N : ℕ} (hn1 : 1 ≤ n) (b : Module.Basis (Fin n) ℂ E)
     (p : Fin N → M) (r : Fin N → ℝ)
     (hr : ∀ a, 0 < r a)

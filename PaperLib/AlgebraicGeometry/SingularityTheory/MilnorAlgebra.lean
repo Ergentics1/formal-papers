@@ -787,6 +787,18 @@ theorem tjurinaNumber_brieskornPham {σ k : Type*} [Fintype σ] [Field k] (a : �
 end BrieskornPham
 end MvPolynomial
 
+namespace PaperLib.SingularityTheory
+
+/-- Over a field $k$, the maximal ideal of $k\llbracket z_i \rrbracket$ is the kernel of
+`constantCoeff`. -/
+theorem maximalIdeal_eq_ker_constantCoeff {k σ : Type*} [Field k] :
+    IsLocalRing.maximalIdeal (MvPowerSeries σ k) =
+      RingHom.ker (MvPowerSeries.constantCoeff (σ := σ) (R := k)) := by
+  ext φ
+  simp [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, MvPowerSeries.isUnit_iff_constantCoeff]
+
+end PaperLib.SingularityTheory
+
 namespace MvPowerSeries
 section CommRing
 variable {k σ : Type*} [CommRing k]
@@ -846,13 +858,6 @@ abbrev HasFiniteMilnorNumber (f : MvPowerSeries σ k) : Prop :=
 theorem hasFiniteMilnorNumber_def (f : MvPowerSeries σ k) :
     HasFiniteMilnorNumber f ↔ milnorNumber f < ⊤ := by rfl
 
-/-- Over a field $k$, the maximal ideal of $k\llbracket z_i \rrbracket$ is the kernel of
-`constantCoeff`. -/
-theorem maximalIdeal_eq_ker_constantCoeff :
-    IsLocalRing.maximalIdeal (MvPowerSeries σ k) =
-      RingHom.ker (constantCoeff (σ := σ) (R := k)) := by
-  ext φ; simp [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_constantCoeff]
-
 /-- Over a field $k$, the residue field of $k\llbracket z_i : i \in \sigma \rrbracket$ is spanned
 by $1$ over $k$, hence automatically finite-dimensional over $k$. -/
 scoped instance instModuleFiniteResidueField :
@@ -860,7 +865,8 @@ scoped instance instModuleFiniteResidueField :
   refine ⟨⟨{1}, eq_top_iff.mpr fun x _ ↦ ?_⟩⟩
   obtain ⟨φ, rfl⟩ := IsLocalRing.residue_surjective x
   have hmem : φ - C (constantCoeff φ) ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ k) := by
-    rw [maximalIdeal_eq_ker_constantCoeff, RingHom.mem_ker, map_sub, constantCoeff_C, sub_self]
+    rw [PaperLib.SingularityTheory.maximalIdeal_eq_ker_constantCoeff, RingHom.mem_ker, map_sub,
+      constantCoeff_C, sub_self]
   have hzero : IsLocalRing.residue (MvPowerSeries σ k) (φ - C (constantCoeff φ)) = 0 :=
     (IsLocalRing.residue_eq_zero_iff _).mpr hmem
   have hsub : IsLocalRing.residue (MvPowerSeries σ k) φ =

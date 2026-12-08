@@ -9,18 +9,18 @@ public import TauCeti.GroupTheory.GTree.Basic
 
 For an arbitrary graph of groups `𝔸 : GraphOfGroups.{u, v, w, x} Γ` over a Serre graph `Γ` and base
 vertex `a : Γ.V` (allowing loops, parallel edges, disconnected graphs, and arbitrary universes),
-this module constructs the path-model universal covering Bass–Serre graph `𝔸.bassSerreGraph a`,
+this module constructs the path-model universal covering Bass–Serre graph `𝔸.bassSerrePathGraph a`,
 proves unconditionally that it is a Serre tree, establishes the inversion-free `π₁(𝔸, a)`-action
-(`𝔸.bassSerreGTree a : GTree (π₁ 𝔸 a)`) with vertex/dart stabilizer formulas and `bassSerreProj`
+(`𝔸.bassSerreGTree a : GTree (π₁ 𝔸 a)`) with vertex/dart stabilizer formulas and `bassSerrePathProj`
 fiber orbits, and proves Serre's fixed-point theorem for finite groups on trees together with its
 finite-subgroup and torsion corollaries in both `π₁(𝔸, a)` and `π₁(𝔸, T.darts)`.
 
 ## Main declarations
 
-* `TauCeti.GraphOfGroups.pathCosetSetoid`, `TauCeti.GraphOfGroups.BassSerreVertex`,
-  `TauCeti.GraphOfGroups.BassSerreDart`, `TauCeti.GraphOfGroups.bassSerreGraph`,
+* `TauCeti.GraphOfGroups.pathCosetSetoid`, `TauCeti.GraphOfGroups.BassSerrePathVertex`,
+  `TauCeti.GraphOfGroups.BassSerrePathDart`, `TauCeti.GraphOfGroups.bassSerrePathGraph`,
   `TauCeti.GraphOfGroups.bassSerreVertexMk`, `TauCeti.GraphOfGroups.bassSerreDartMk`,
-  `TauCeti.GraphOfGroups.bassSerreBaseVertex`, `TauCeti.GraphOfGroups.bassSerreProj`
+  `TauCeti.GraphOfGroups.bassSerreBaseVertex`, `TauCeti.GraphOfGroups.bassSerrePathProj`
 * `TauCeti.GraphOfGroups.bassSerreVertexEquivNormalTail`,
   `TauCeti.GraphOfGroups.bassSerreGraph_connected`,
   `TauCeti.GraphOfGroups.bassSerreGraph_isAcyclic`, `TauCeti.GraphOfGroups.bassSerreGraph_isTree`
@@ -37,7 +37,7 @@ finite-subgroup and torsion corollaries in both `π₁(𝔸, a)` and `π₁(𝔸
   `TauCeti.GraphOfGroups.π₁.exists_injective_to_vertexGroup_of_finite`,
   `TauCeti.GraphOfGroups.π₁.isOfFinOrder_iff`,
   `TauCeti.GraphOfGroups.π₁.isMulTorsionFree_of_vertexGroup`,
-  `TauCeti.GraphOfGroups.π₁Tree.of_injective`,
+  `TauCeti.GraphOfGroups.π₁Tree.of_darts_injective`,
   `TauCeti.GraphOfGroups.π₁Tree.exists_conj_le_range_of_of_finite`,
   `TauCeti.GraphOfGroups.π₁Tree.isOfFinOrder_iff`,
   `TauCeti.GraphOfGroups.π₁Tree.isMulTorsionFree_of_vertexGroup`
@@ -194,17 +194,17 @@ other followed by a vertex letter from `H`. -/
 theorem pathCosetSetoid_rel_iff {b : Γ.V} (H : Subgroup (𝔸.vertexGroup b)) {p q : 𝔸.Path ⟨a⟩ ⟨b⟩} :
     (𝔸.pathCosetSetoid a H).r p q ↔ ∃ g ∈ H, p.Homotopic (q.cons (.vertex g)) := Iff.rfl
 
-/-- Vertex type of `𝔸.bassSerreGraph a`: pairs of a vertex `v : Γ.V` and a right `A_v`-coset of
+/-- Vertex type of `𝔸.bassSerrePathGraph a`: pairs of a vertex `v : Γ.V` and a right `A_v`-coset of
 homotopy classes of `𝔸`-paths from `a` to `v`. -/
-structure BassSerreVertex : Type (max u v w) where
+structure BassSerrePathVertex : Type (max u v w) where
   /-- The underlying vertex in `Γ.V`. -/
   vertex : Γ.V
   /-- The right `A_vertex`-coset of homotopy classes of `𝔸`-paths from `a` to `vertex`. -/
   coset : Quotient (𝔸.pathCosetSetoid a (⊤ : Subgroup (𝔸.vertexGroup vertex)))
 
-/-- Dart type of `𝔸.bassSerreGraph a`: pairs of a dart `e : Γ.E` and a right `α_e(A_e)`-coset of
+/-- Dart type of `𝔸.bassSerrePathGraph a`: pairs of a dart `e : Γ.E` and a right `α_e(A_e)`-coset of
 homotopy classes of `𝔸`-paths from `a` to `Γ.src e`. -/
-structure BassSerreDart : Type (max u v w) where
+structure BassSerrePathDart : Type (max u v w) where
   /-- The underlying dart in `Γ.E`. -/
   dart : Γ.E
   /-- The right `α_dart(A_dart)`-coset of `𝔸`-paths from `a` to `Γ.src dart`. -/
@@ -215,12 +215,12 @@ private def revDartArrow (e : Γ.E) : Γ.src e ⟶ Γ.src (Γ.rev e) := ⟨e, rf
 private theorem revDartArrow_eq_dart (e : Γ.E) :
     (revDartArrow e : Γ.src e ⟶ Γ.tgt e) = Γ.dart e := Subtype.ext (Γ.dart_val e).symm
 
-/-- **The Bass–Serre Universal Covering Graph** `𝔸.bassSerreGraph a` at base vertex `a`: vertices
-are right `A_v`-cosets of `𝔸`-paths from `a` to `v`, darts are right `α_e(A_e)`-cosets of `𝔸`-paths
-from `a` to `Γ.src e`, and dart reversal traverses `e` to `Γ.rev e`. -/
-@[expose] def bassSerreGraph : SerreGraph.{max u v w, max u v w} where
-  V := 𝔸.BassSerreVertex a
-  E := 𝔸.BassSerreDart a
+/-- **The Bass–Serre Universal Covering Graph** `𝔸.bassSerrePathGraph a` at base vertex `a`:
+vertices are right `A_v`-cosets of `𝔸`-paths from `a` to `v`, darts are right `α_e(A_e)`-cosets of
+`𝔸`-paths from `a` to `Γ.src e`, and dart reversal traverses `e` to `Γ.rev e`. -/
+@[expose] def bassSerrePathGraph : SerreGraph.{max u v w, max u v w} where
+  V := 𝔸.BassSerrePathVertex a
+  E := 𝔸.BassSerrePathDart a
   src d := ⟨Γ.src d.dart, Quotient.liftOn d.coset (Quotient.mk (𝔸.pathCosetSetoid a ⊤))
     (by rintro p₁ p₂ ⟨g, _, hg⟩; exact Quotient.sound ⟨g, Subgroup.mem_top g, hg⟩)⟩
   rev d := ⟨Γ.rev d.dart, Quotient.liftOn d.coset
@@ -243,7 +243,7 @@ from `a` to `Γ.src e`, and dart reversal traverses `e` to `Γ.rev e`. -/
     rintro ⟨e, q⟩; induction q using Quotient.ind with | _ p =>
     have aux : ∀ (e' : Γ.E) (he : e' = e) (p' : 𝔸.Path ⟨a⟩ ⟨Γ.src e'⟩),
         p.Homotopic (cast (congrArg (fun d ↦ 𝔸.Path ⟨a⟩ ⟨Γ.src d⟩) he) p') →
-        (⟨e', Quotient.mk (𝔸.pathCosetSetoid a (𝔸.α e').range) p'⟩ : 𝔸.BassSerreDart a) =
+        (⟨e', Quotient.mk (𝔸.pathCosetSetoid a (𝔸.α e').range) p'⟩ : 𝔸.BassSerrePathDart a) =
           ⟨e, Quotient.mk (𝔸.pathCosetSetoid a (𝔸.α e).range) p⟩ := by
       rintro _ rfl _ hp
       exact congrArg _ (Quotient.sound ⟨1, one_mem _, hp.symm.trans (Path.Homotopic.one p).symm⟩)
@@ -259,63 +259,64 @@ from `a` to `Γ.src e`, and dart reversal traverses `e` to `Γ.rev e`. -/
         Γ.src (Γ.rev e) ⟶ Γ.src e) = Quiver.reverse (revDartArrow e) from
       Subtype.ext (Γ.reverse_val (revDartArrow e)).symm]
     exact (Path.Homotopic.dart_reverse p (revDartArrow e)).symm
-  rev_ne := by rintro ⟨e, _⟩ h; exact Γ.rev_ne e (congrArg BassSerreDart.dart h)
+  rev_ne := by rintro ⟨e, _⟩ h; exact Γ.rev_ne e (congrArg BassSerrePathDart.dart h)
 
-/-- Construct the vertex `[p] A_v` of `𝔸.bassSerreGraph a` represented by `p : 𝔸.Path ⟨a⟩ ⟨v⟩`. -/
-def bassSerreVertexMk {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) : (𝔸.bassSerreGraph a).V :=
+/-- Construct the vertex `[p] A_v` of `𝔸.bassSerrePathGraph a` represented by
+`p : 𝔸.Path ⟨a⟩ ⟨v⟩`. -/
+def bassSerreVertexMk {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) : (𝔸.bassSerrePathGraph a).V :=
   ⟨v, Quotient.mk (𝔸.pathCosetSetoid a ⊤) p⟩
 
 /-- Definitional unfolding of `bassSerreVertexMk a p`. -/
 theorem bassSerreVertexMk_def {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) :
     𝔸.bassSerreVertexMk a p = ⟨v, Quotient.mk (𝔸.pathCosetSetoid a ⊤) p⟩ := (rfl)
 
-/-- Construct the dart `[p] α_e(A_e)` of `𝔸.bassSerreGraph a` over `e` along `p`. -/
-def bassSerreDartMk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) : (𝔸.bassSerreGraph a).E :=
+/-- Construct the dart `[p] α_e(A_e)` of `𝔸.bassSerrePathGraph a` over `e` along `p`. -/
+def bassSerreDartMk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) : (𝔸.bassSerrePathGraph a).E :=
   ⟨e, Quotient.mk (𝔸.pathCosetSetoid a (𝔸.α e).range) p⟩
 
 /-- Definitional unfolding of `bassSerreDartMk a e p`. -/
 theorem bassSerreDartMk_def (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
     𝔸.bassSerreDartMk a e p = ⟨e, Quotient.mk (𝔸.pathCosetSetoid a (𝔸.α e).range) p⟩ := (rfl)
 
-/-- The canonical base vertex `[nil] A_a` of `𝔸.bassSerreGraph a` over `a`. -/
-def bassSerreBaseVertex : (𝔸.bassSerreGraph a).V := 𝔸.bassSerreVertexMk a .nil
+/-- The canonical base vertex `[nil] A_a` of `𝔸.bassSerrePathGraph a` over `a`. -/
+def bassSerreBaseVertex : (𝔸.bassSerrePathGraph a).V := 𝔸.bassSerreVertexMk a .nil
 
 /-- Definitional unfolding of `bassSerreBaseVertex a` as the empty-path vertex at `a`. -/
 theorem bassSerreBaseVertex_def : 𝔸.bassSerreBaseVertex a = 𝔸.bassSerreVertexMk a .nil := (rfl)
 
-/-- Eliminate a property over vertices of `𝔸.bassSerreGraph a` on `bassSerreVertexMk`. -/
-@[elab_as_elim] theorem bassSerreVertex_induction_on {P : (𝔸.bassSerreGraph a).V → Prop}
-    (x : (𝔸.bassSerreGraph a).V)
+/-- Eliminate a property over vertices of `𝔸.bassSerrePathGraph a` on `bassSerreVertexMk`. -/
+@[elab_as_elim] theorem bassSerreVertex_induction_on {P : (𝔸.bassSerrePathGraph a).V → Prop}
+    (x : (𝔸.bassSerrePathGraph a).V)
     (h : ∀ {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩), P (𝔸.bassSerreVertexMk a p)) : P x :=
   Quotient.ind (motive := fun r ↦ P ⟨x.vertex, r⟩) (fun p ↦ h p) x.coset
 
-/-- Eliminate a property over darts of `𝔸.bassSerreGraph a` on `bassSerreDartMk`. -/
-@[elab_as_elim] theorem bassSerreDart_induction_on {P : (𝔸.bassSerreGraph a).E → Prop}
-    (d : (𝔸.bassSerreGraph a).E)
+/-- Eliminate a property over darts of `𝔸.bassSerrePathGraph a` on `bassSerreDartMk`. -/
+@[elab_as_elim] theorem bassSerreDart_induction_on {P : (𝔸.bassSerrePathGraph a).E → Prop}
+    (d : (𝔸.bassSerrePathGraph a).E)
     (h : ∀ (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩), P (𝔸.bassSerreDartMk a e p)) : P d :=
   Quotient.ind (motive := fun r ↦ P ⟨d.dart, r⟩) (fun p ↦ h d.dart p) d.coset
 
 /-- The source of a Bass–Serre dart `(e, [p] α_e(A_e))` is `(src e, [p] A_{src e})`. -/
 @[simp, grind =] theorem bassSerreGraph_src_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
-    (𝔸.bassSerreGraph a).src (𝔸.bassSerreDartMk a e p) = 𝔸.bassSerreVertexMk a p := (rfl)
+    (𝔸.bassSerrePathGraph a).src (𝔸.bassSerreDartMk a e p) = 𝔸.bassSerreVertexMk a p := (rfl)
 
 /-- Reversing `bassSerreDartMk a e p` yields the dart over `Γ.rev e` with path `p · e`. -/
 theorem bassSerreGraph_rev_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
-    (𝔸.bassSerreGraph a).rev (𝔸.bassSerreDartMk a e p) =
+    (𝔸.bassSerrePathGraph a).rev (𝔸.bassSerreDartMk a e p) =
       𝔸.bassSerreDartMk a (Γ.rev e) (p.cons (.dart ⟨e, rfl, (Γ.src_rev e).symm⟩)) := (rfl)
 
 /-- The target of a Bass–Serre dart `(e, [p] α_e(A_e))` is `(tgt e, [p · e] A_{tgt e})`. -/
 @[simp, grind =] theorem bassSerreGraph_tgt_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
-    (𝔸.bassSerreGraph a).tgt (𝔸.bassSerreDartMk a e p) =
+    (𝔸.bassSerrePathGraph a).tgt (𝔸.bassSerreDartMk a e p) =
       𝔸.bassSerreVertexMk a (p.cons (.dart (Γ.dart e))) := by
-  rw [(𝔸.bassSerreGraph a).tgt_def, bassSerreGraph_rev_mk, bassSerreGraph_src_mk]
+  rw [(𝔸.bassSerrePathGraph a).tgt_def, bassSerreGraph_rev_mk, bassSerreGraph_src_mk]
   exact congrArg (fun f : Γ.src e ⟶ Γ.tgt e ↦ 𝔸.bassSerreVertexMk a (p.cons (.dart f)))
     (revDartArrow_eq_dart e)
 
 /-- Appending a vertex letter does not change the Bass–Serre vertex coset. -/
 @[simp, grind =] theorem bassSerreVertexMk_cons_vertex {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩)
     (g : 𝔸.vertexGroup v) : 𝔸.bassSerreVertexMk a (p.cons (.vertex g)) = 𝔸.bassSerreVertexMk a p :=
-  congrArg (BassSerreVertex.mk v) (Quotient.sound ⟨g, Subgroup.mem_top g, .refl _⟩)
+  congrArg (BassSerrePathVertex.mk v) (Quotient.sound ⟨g, Subgroup.mem_top g, .refl _⟩)
 
 /-- Concatenating with `Path.ofVertex g` does not change the Bass–Serre vertex coset. -/
 @[grind =] theorem bassSerreVertexMk_comp_ofVertex {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩)
@@ -333,29 +334,30 @@ theorem bassSerreGraph_rev_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) 
 @[simp, grind =] theorem bassSerreDartMk_cons_α (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩)
     (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
     𝔸.bassSerreDartMk a e (p.cons (.vertex (𝔸.α e c))) = 𝔸.bassSerreDartMk a e p :=
-  congrArg (BassSerreDart.mk e) (Quotient.sound ⟨𝔸.α e c, ⟨c, rfl⟩, .refl _⟩)
+  congrArg (BassSerrePathDart.mk e) (Quotient.sound ⟨𝔸.α e c, ⟨c, rfl⟩, .refl _⟩)
 
-/-- Homotopic `𝔸`-paths from `a` to `v` represent the same vertex of `𝔸.bassSerreGraph a`. -/
+/-- Homotopic `𝔸`-paths from `a` to `v` represent the same vertex of `𝔸.bassSerrePathGraph a`. -/
 theorem bassSerreVertexMk_congr {v : Γ.V} {p q : 𝔸.Path ⟨a⟩ ⟨v⟩} (h : p.Homotopic q) :
     𝔸.bassSerreVertexMk a p = 𝔸.bassSerreVertexMk a q :=
-  congrArg (BassSerreVertex.mk v)
+  congrArg (BassSerrePathVertex.mk v)
     (Quotient.sound ⟨1, Subgroup.mem_top 1, h.trans (Path.Homotopic.one q).symm⟩)
 
-/-- Homotopic `𝔸`-paths from `a` to `Γ.src e` represent the same dart of `𝔸.bassSerreGraph a`. -/
+/-- Homotopic `𝔸`-paths from `a` to `Γ.src e` represent the same dart of
+`𝔸.bassSerrePathGraph a`. -/
 theorem bassSerreDartMk_congr (e : Γ.E) {p q : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩} (h : p.Homotopic q) :
     𝔸.bassSerreDartMk a e p = 𝔸.bassSerreDartMk a e q :=
-  congrArg (BassSerreDart.mk e)
+  congrArg (BassSerrePathDart.mk e)
     (Quotient.sound ⟨1, one_mem _, h.trans (Path.Homotopic.one q).symm⟩)
 
-/-- Two `𝔸`-paths represent the same vertex of `𝔸.bassSerreGraph a` if and only if they end at the
-same vertex `w` of `Γ` and differ on the right up to homotopy by an element of `A_w`. -/
+/-- Two `𝔸`-paths represent the same vertex of `𝔸.bassSerrePathGraph a` if and only if they end at
+the same vertex `w` of `Γ` and differ on the right up to homotopy by an element of `A_w`. -/
 theorem bassSerreVertexMk_eq_iff {v w : Γ.V} {p : 𝔸.Path ⟨a⟩ ⟨v⟩} {q : 𝔸.Path ⟨a⟩ ⟨w⟩} :
     𝔸.bassSerreVertexMk a p = 𝔸.bassSerreVertexMk a q ↔
       ∃ h : v = w, ∃ g : 𝔸.vertexGroup w,
         (cast (congrArg (fun u ↦ 𝔸.Path ⟨a⟩ ⟨u⟩) h) p).Homotopic (q.cons (.vertex g)) := by
   refine ⟨fun heq ↦ ?_, fun ⟨h, g, hg⟩ ↦ ?_⟩
-  · have hv : v = w := congrArg BassSerreVertex.vertex heq; subst hv
-    obtain ⟨g, -, hg⟩ := Quotient.exact (eq_of_heq (BassSerreVertex.mk.inj heq).2)
+  · have hv : v = w := congrArg BassSerrePathVertex.vertex heq; subst hv
+    obtain ⟨g, -, hg⟩ := Quotient.exact (eq_of_heq (BassSerrePathVertex.mk.inj heq).2)
     exact ⟨rfl, g, hg⟩
   · subst h; dsimp [bassSerreVertexMk]; congr 1
     exact Quotient.sound ⟨g, Subgroup.mem_top g, hg⟩
@@ -367,8 +369,9 @@ theorem bassSerreVertexMk_eq_iff_same {v : Γ.V} {p q : 𝔸.Path ⟨a⟩ ⟨v�
       ∃ g : 𝔸.vertexGroup v, p.Homotopic (q.cons (.vertex g)) := by
   rw [bassSerreVertexMk_eq_iff]; exact ⟨fun ⟨_, g, hg⟩ ↦ ⟨g, hg⟩, fun ⟨g, hg⟩ ↦ ⟨rfl, g, hg⟩⟩
 
-/-- Two pairs `(e₁, p)` and `(e₂, q)` represent the same dart of `𝔸.bassSerreGraph a` if and only
-if `e₁ = e₂` and `p` differs from `q` on the right up to homotopy by `𝔸.α e₂ c` (`c ∈ A_{e₂}`). -/
+/-- Two pairs `(e₁, p)` and `(e₂, q)` represent the same dart of `𝔸.bassSerrePathGraph a` if and
+only if `e₁ = e₂` and `p` differs from `q` on the right up to homotopy by `𝔸.α e₂ c`
+(`c ∈ A_{e₂}`). -/
 theorem bassSerreDartMk_eq_iff {e₁ e₂ : Γ.E} {p : 𝔸.Path ⟨a⟩ ⟨Γ.src e₁⟩}
     {q : 𝔸.Path ⟨a⟩ ⟨Γ.src e₂⟩} :
     𝔸.bassSerreDartMk a e₁ p = 𝔸.bassSerreDartMk a e₂ q ↔
@@ -376,8 +379,8 @@ theorem bassSerreDartMk_eq_iff {e₁ e₂ : Γ.E} {p : 𝔸.Path ⟨a⟩ ⟨Γ.s
         (cast (congrArg (fun d ↦ 𝔸.Path ⟨a⟩ ⟨Γ.src d⟩) h) p).Homotopic
           (q.cons (.vertex (𝔸.α e₂ c))) := by
   refine ⟨fun heq ↦ ?_, fun ⟨h, c, hc⟩ ↦ ?_⟩
-  · have he : e₁ = e₂ := congrArg BassSerreDart.dart heq; subst he
-    obtain ⟨_, ⟨c, rfl⟩, hc⟩ := Quotient.exact (eq_of_heq (BassSerreDart.mk.inj heq).2)
+  · have he : e₁ = e₂ := congrArg BassSerrePathDart.dart heq; subst he
+    obtain ⟨_, ⟨c, rfl⟩, hc⟩ := Quotient.exact (eq_of_heq (BassSerrePathDart.mk.inj heq).2)
     exact ⟨rfl, c, hc⟩
   · subst h; dsimp [bassSerreDartMk]; congr 1; exact Quotient.sound ⟨𝔸.α e₁ c, ⟨c, rfl⟩, hc⟩
 
@@ -388,31 +391,31 @@ theorem bassSerreDartMk_eq_iff_same {e : Γ.E} {p q : 𝔸.Path ⟨a⟩ ⟨Γ.sr
       ∃ c : 𝔸.edgeGroup (Γ.toGeomEdge e), p.Homotopic (q.cons (.vertex (𝔸.α e c))) := by
   rw [bassSerreDartMk_eq_iff]; exact ⟨fun ⟨_, c, hc⟩ ↦ ⟨c, hc⟩, fun ⟨c, hc⟩ ↦ ⟨rfl, c, hc⟩⟩
 
-/-- Canonical Serre-graph projection `𝔸.bassSerreGraph a → Γ` sending `[p] A_v` to `v` and
+/-- Canonical Serre-graph projection `𝔸.bassSerrePathGraph a → Γ` sending `[p] A_v` to `v` and
 `[p] α_e(A_e)` to `e`. -/
-def bassSerreProj : (𝔸.bassSerreGraph a).Hom Γ := ⟨fun x ↦ x.vertex, fun d ↦ d.dart,
+def bassSerrePathProj : (𝔸.bassSerrePathGraph a).Hom Γ := ⟨fun x ↦ x.vertex, fun d ↦ d.dart,
   fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- The covering projection maps `bassSerreVertexMk a p` to the endpoint vertex `v`. -/
 @[simp, grind =] theorem bassSerreProj_mapV_mk {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) :
-    (𝔸.bassSerreProj a).mapV (𝔸.bassSerreVertexMk a p) = v := (rfl)
+    (𝔸.bassSerrePathProj a).mapV (𝔸.bassSerreVertexMk a p) = v := (rfl)
 
 /-- The covering projection maps the base vertex `bassSerreBaseVertex a` to `a`. -/
 @[simp, grind =] theorem bassSerreProj_mapV_base :
-    (𝔸.bassSerreProj a).mapV (𝔸.bassSerreBaseVertex a) = a := (rfl)
+    (𝔸.bassSerrePathProj a).mapV (𝔸.bassSerreBaseVertex a) = a := (rfl)
 
 /-- The covering projection maps `bassSerreDartMk a e p` to the underlying dart `e`. -/
 @[simp, grind =] theorem bassSerreProj_mapE_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
-    (𝔸.bassSerreProj a).mapE (𝔸.bassSerreDartMk a e p) = e := (rfl)
+    (𝔸.bassSerrePathProj a).mapE (𝔸.bassSerreDartMk a e p) = e := (rfl)
 
-/-- Over a preconnected Serre graph `Γ`, `𝔸.bassSerreProj a` is surjective on vertices. -/
+/-- Over a preconnected Serre graph `Γ`, `𝔸.bassSerrePathProj a` is surjective on vertices. -/
 theorem bassSerreProj_mapV_surjective (hΓ : Γ.Preconnected) :
-    Function.Surjective (𝔸.bassSerreProj a).mapV := fun v ↦
+    Function.Surjective (𝔸.bassSerrePathProj a).mapV := fun v ↦
   let ⟨p⟩ := Γ.preconnected_iff.mp hΓ a v; ⟨𝔸.bassSerreVertexMk a (Path.ofGraphPath 𝔸 p), rfl⟩
 
-/-- Over a preconnected Serre graph `Γ`, `𝔸.bassSerreProj a` is surjective on darts. -/
+/-- Over a preconnected Serre graph `Γ`, `𝔸.bassSerrePathProj a` is surjective on darts. -/
 theorem bassSerreProj_mapE_surjective (hΓ : Γ.Preconnected) :
-    Function.Surjective (𝔸.bassSerreProj a).mapE := fun e ↦
+    Function.Surjective (𝔸.bassSerrePathProj a).mapE := fun e ↦
   let ⟨p⟩ := Γ.preconnected_iff.mp hΓ a (Γ.src e)
   ⟨𝔸.bassSerreDartMk a e (Path.ofGraphPath 𝔸 p), rfl⟩
 
@@ -422,7 +425,7 @@ section BassSerreNormalTail
 variable {Γ : SerreGraph.{u, v}} {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
   {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} (hS : 𝔸.IsRightTransversal S)
 
-private noncomputable def normalTailOfVertex {a : Γ.V} (x : (𝔸.bassSerreGraph a).V) :
+private noncomputable def normalTailOfVertex {a : Γ.V} (x : (𝔸.bassSerrePathGraph a).V) :
     NormalTail hS a x.vertex :=
   Quotient.liftOn x.coset (fun p ↦ (hS.toNormalWord p.reverse).2) (by
     rintro p₁ p₂ ⟨g, -, hg⟩; rw [← Path.comp_ofVertex] at hg
@@ -430,11 +433,11 @@ private noncomputable def normalTailOfVertex {a : Γ.V} (x : (𝔸.bassSerreGrap
       simpa only [Quiver.Path.reverse_comp, Path.reverse_ofVertex] using hg.reverse
     rw [hrev.toNormalWord_eq hS, hS.toNormalWord_comp_ofVertex]; rfl)
 
-/-- Explicit equivalence between `(𝔸.bassSerreGraph a).V` and Higgins's normalized tails
+/-- Explicit equivalence between `(𝔸.bassSerrePathGraph a).V` and Higgins's normalized tails
 `Σ v : Γ.V, NormalTail hS a v` for any normalized right-coset transversal family `hS`, sending
 `[p] A_v` to `(hS.toNormalWord p.reverse).2` and `⟨v, t⟩` to `[t.1.toPath.reverse] A_v`. -/
 noncomputable def bassSerreVertexEquivNormalTail (a : Γ.V) :
-    (𝔸.bassSerreGraph a).V ≃ Σ v : Γ.V, NormalTail hS a v where
+    (𝔸.bassSerrePathGraph a).V ≃ Σ v : Γ.V, NormalTail hS a v where
   toFun x := ⟨x.vertex, normalTailOfVertex hS x⟩
   invFun y := 𝔸.bassSerreVertexMk a y.2.1.toPath.reverse
   left_inv x := by
@@ -455,7 +458,7 @@ noncomputable def bassSerreVertexEquivNormalTail (a : Γ.V) :
       ⟨v, t⟩
     rw [Quiver.Path.reverse_reverse]
     have hnf := hS.toNormalWord_toPath (1, t)
-    rw [NormalWord.toPath_mk, hS.toNormalWord_comp_ofVertex, hS.actVertex_one] at hnf
+    rw [CosetNormalWord.toPath_mk, hS.toNormalWord_comp_ofVertex, hS.actVertex_one] at hnf
     exact congrArg (Sigma.mk v) (congrArg Prod.snd hnf)
 
 /-- Forward evaluation of `bassSerreVertexEquivNormalTail` on `bassSerreVertexMk a p`. -/
@@ -474,36 +477,37 @@ end BassSerreNormalTail
 section BassSerreTreeTheorem
 variable {Γ : SerreGraph.{u, v}} (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (a : Γ.V)
 
-/-- Every Bass–Serre graph `𝔸.bassSerreGraph a` is unconditionally connected: every vertex `[p] A_v`
-is joined to `bassSerreBaseVertex` by lifting the letters of `p`. -/
-theorem bassSerreGraph_connected : (𝔸.bassSerreGraph a).Connected := by
-  rw [(𝔸.bassSerreGraph a).connected_iff]
+/-- Every Bass–Serre graph `𝔸.bassSerrePathGraph a` is unconditionally connected: every vertex
+`[p] A_v` is joined to `bassSerreBaseVertex` by lifting the letters of `p`. -/
+theorem bassSerreGraph_connected : (𝔸.bassSerrePathGraph a).Connected := by
+  rw [(𝔸.bassSerrePathGraph a).connected_iff]
   refine ⟨⟨𝔸.bassSerreBaseVertex a⟩,
-    (𝔸.bassSerreGraph a).preconnected_of_forall_nonempty_path (𝔸.bassSerreBaseVertex a) fun x ↦ ?_⟩
+    (𝔸.bassSerrePathGraph a).preconnected_of_forall_nonempty_path
+      (𝔸.bassSerreBaseVertex a) fun x ↦ ?_⟩
   induction x using bassSerreVertex_induction_on with | @h v p =>
   suffices ∀ {y : 𝔸.LetterVertex} (r : 𝔸.Path ⟨a⟩ y),
-      Nonempty ((𝔸.bassSerreGraph a).Path (𝔸.bassSerreBaseVertex a)
+      Nonempty ((𝔸.bassSerrePathGraph a).Path (𝔸.bassSerreBaseVertex a)
         (𝔸.bassSerreVertexMk a (r : 𝔸.Path ⟨a⟩ ⟨y.as⟩))) from this p
   intro y r; induction r with
   | nil => exact ⟨.nil⟩
   | cons r l ih =>
     obtain ⟨P⟩ := ih; rcases l with @⟨b, g⟩ | @⟨b, c, f⟩
-    · change Nonempty ((𝔸.bassSerreGraph a).Path _ (𝔸.bassSerreVertexMk a (r.cons (.vertex g))))
+    · change Nonempty ((𝔸.bassSerrePathGraph a).Path _ (𝔸.bassSerreVertexMk a (r.cons (.vertex g))))
       rw [bassSerreVertexMk_cons_vertex]; exact ⟨P⟩
     · rcases f with ⟨e, rfl, rfl⟩
       have hf : (⟨e, rfl, rfl⟩ : Γ.src e ⟶ Γ.tgt e) = Γ.dart e := Subtype.ext (Γ.dart_val e).symm
-      change Nonempty ((𝔸.bassSerreGraph a).Path _
+      change Nonempty ((𝔸.bassSerrePathGraph a).Path _
         (𝔸.bassSerreVertexMk a ((r : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩).cons (.dart ⟨e, rfl, rfl⟩))))
       rw [hf, ← bassSerreGraph_tgt_mk]
-      exact ⟨P.cons ((𝔸.bassSerreGraph a).dart (𝔸.bassSerreDartMk a e r))⟩
+      exact ⟨P.cons ((𝔸.bassSerrePathGraph a).dart (𝔸.bassSerreDartMk a e r))⟩
 
-private noncomputable def normalTailLen (x : (𝔸.bassSerreGraph a).V) : ℕ :=
+private noncomputable def normalTailLen (x : (𝔸.bassSerrePathGraph a).V) : ℕ :=
   (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).1.dartLength
 
 private theorem normalTailLen_mk {v : Γ.V} (p : 𝔸.Path ⟨a⟩ ⟨v⟩) :
     normalTailLen 𝔸 a (𝔸.bassSerreVertexMk a p) =
       (𝔸.isRightTransversal_defaultRightTransversal.toNormalWord p.reverse).dartLength :=
-  (NormalWord.dartLength_def _).symm
+  (CosetNormalWord.dartLength_def _).symm
 
 private theorem toNormalWord_tgt_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
     𝔸.isRightTransversal_defaultRightTransversal.toNormalWord
@@ -513,13 +517,14 @@ private theorem toNormalWord_tgt_mk (e : Γ.E) (p : 𝔸.Path ⟨a⟩ ⟨Γ.src 
   rw [← Path.comp_ofDart, Quiver.Path.reverse_comp, Path.reverse_ofDart,
     IsRightTransversal.toNormalWord_comp_ofDart]
 
-private noncomputable def parentDartAux {v : Γ.V} : RawTail 𝔸 a v → Option (𝔸.bassSerreGraph a).E
+private noncomputable def parentDartAux {v : Γ.V} :
+    RawTail 𝔸 a v → Option (𝔸.bassSerrePathGraph a).E
   | .nil => none
   | .cons e' s' t' => some (𝔸.bassSerreDartMk a e'.1
       (cast (congrArg (fun u ↦ 𝔸.Path ⟨a⟩ ⟨u⟩) e'.2.1.symm) (RawTail.cons e' s' t').toPath.reverse))
 
-private noncomputable def parentDart (x : (𝔸.bassSerreGraph a).V) :
-    Option (𝔸.bassSerreGraph a).E :=
+private noncomputable def parentDart (x : (𝔸.bassSerrePathGraph a).V) :
+    Option (𝔸.bassSerrePathGraph a).E :=
   parentDartAux 𝔸 a (normalTailOfVertex 𝔸.isRightTransversal_defaultRightTransversal x).1
 
 private theorem actDart_cons_dartLength {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))}
@@ -535,30 +540,32 @@ private theorem actDart_cons_dartLength {S : ∀ e : Γ.E, Set (𝔸.vertexGroup
   by_cases h : e'.1 = Γ.rev f.1 ∧ hS.cosetRep f g = 1
   · have he : e'.1 = e := by have := h.1; rwa [Γ.reverse_val, Γ.dart_val, Γ.rev_rev] at this
     obtain rfl : b' = Γ.tgt e := by rw [← e'.2.2, he]
-    refine Or.inl ⟨he, h.2, by rw [hS.actDart_cons_pos f g e' s' t' ht h, NormalWord.dartLength_mk]⟩
-  · rw [hS.actDart_cons_neg f g e' s' t' ht h, NormalWord.dartLength_mk, RawTail.dartLength_cons]
+    refine Or.inl ⟨he, h.2, by
+      rw [hS.actDart_cons_pos f g e' s' t' ht h, CosetNormalWord.dartLength_mk]⟩
+  · rw [hS.actDart_cons_neg f g e' s' t' ht h, CosetNormalWord.dartLength_mk,
+      RawTail.dartLength_cons]
     exact Or.inr rfl
 
-private theorem step_dart_dichotomy (D : (𝔸.bassSerreGraph a).E) :
-    normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D) =
-        normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D) + 1 ∨
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D) =
-        normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D) + 1 := by
+private theorem step_dart_dichotomy (D : (𝔸.bassSerrePathGraph a).E) :
+    normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D) =
+        normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D) + 1 ∨
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D) =
+        normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D) + 1 := by
   induction D using bassSerreDart_induction_on with | h e p =>
   rw [bassSerreGraph_src_mk, bassSerreGraph_tgt_mk, normalTailLen_mk, normalTailLen_mk,
     toNormalWord_tgt_mk]
   set hS := 𝔸.isRightTransversal_defaultRightTransversal
   rcases hnf : hS.toNormalWord p.reverse with ⟨g, ⟨_ | @⟨_, b', e', s', t'⟩, ht⟩⟩
-  · rw [hS.actDart_nil _ g ht, NormalWord.dartLength_mk, NormalWord.dartLength_mk]
+  · rw [hS.actDart_nil _ g ht, CosetNormalWord.dartLength_mk, CosetNormalWord.dartLength_mk]
     exact Or.inl rfl
   · rcases actDart_cons_dartLength 𝔸 a hS e' s' t' ht g with ⟨-, -, hdown⟩ | hup
     · exact Or.inr (congrArg (· + 1) hdown.symm)
     · exact Or.inl hup
 
-private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerreGraph a).E)
-    (hlt : normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D) <
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D)) :
-    some D = parentDart 𝔸 a ((𝔸.bassSerreGraph a).src D) := by
+private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerrePathGraph a).E)
+    (hlt : normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D) <
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D)) :
+    some D = parentDart 𝔸 a ((𝔸.bassSerrePathGraph a).src D) := by
   induction D using bassSerreDart_induction_on with | h e p =>
   rw [bassSerreGraph_src_mk, bassSerreGraph_tgt_mk, normalTailLen_mk, normalTailLen_mk,
     toNormalWord_tgt_mk] at hlt
@@ -568,7 +575,7 @@ private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerreGraph a).E)
   set hS := 𝔸.isRightTransversal_defaultRightTransversal
   generalize hnf : hS.toNormalWord p.reverse = nw at hlt ⊢
   rcases nw with ⟨g, ⟨_ | @⟨_, b', e', s', t'⟩, ht⟩⟩
-  · rw [hS.actDart_nil _ g ht, NormalWord.dartLength_mk, NormalWord.dartLength_mk] at hlt
+  · rw [hS.actDart_nil _ g ht, CosetNormalWord.dartLength_mk, CosetNormalWord.dartLength_mk] at hlt
     exact absurd hlt (by simp [RawTail.dartLength_cons, RawTail.dartLength_nil])
   · rcases actDart_cons_dartLength 𝔸 a hS e' s' t' ht g with ⟨he, hrep, -⟩ | hup
     · dsimp [parentDartAux]; congr 1
@@ -584,54 +591,55 @@ private theorem some_eq_parentDart_of_len_lt (D : (𝔸.bassSerreGraph a).E)
         simpa only [c₁, MulEquiv.cast_apply, cast_cast] using hc₀.symm
       refine ⟨c₁⁻¹, ?_⟩; simp only [cast_eq, map_inv]
       have hhom := (hS.toPath_toNormalWord_homotopic p.reverse).reverse
-      rw [hnf, NormalWord.toPath_mk, Quiver.Path.reverse_reverse, Quiver.Path.reverse_comp,
+      rw [hnf, CosetNormalWord.toPath_mk, Quiver.Path.reverse_reverse, Quiver.Path.reverse_comp,
         Path.reverse_ofVertex, Path.comp_ofVertex, hg_eq] at hhom
       exact hhom.symm
-    · simp only [hup, NormalWord.dartLength_mk] at hlt; omega
+    · simp only [hup, CosetNormalWord.dartLength_mk] at hlt; omega
 
-private theorem unique_decreasing_dart {D₁ D₂ : (𝔸.bassSerreGraph a).E}
-    (hsrc : (𝔸.bassSerreGraph a).src D₁ = (𝔸.bassSerreGraph a).src D₂)
-    (h₁ : normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D₁) <
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D₁))
-    (h₂ : normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D₂) <
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D₂)) : D₁ = D₂ :=
+private theorem unique_decreasing_dart {D₁ D₂ : (𝔸.bassSerrePathGraph a).E}
+    (hsrc : (𝔸.bassSerrePathGraph a).src D₁ = (𝔸.bassSerrePathGraph a).src D₂)
+    (h₁ : normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D₁) <
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D₁))
+    (h₂ : normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D₂) <
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D₂)) : D₁ = D₂ :=
   Option.some.inj ((some_eq_parentDart_of_len_lt 𝔸 a D₁ h₁).trans
     (hsrc ▸ (some_eq_parentDart_of_len_lt 𝔸 a D₂ h₂).symm))
 
-private theorem step_increasing_of_reduced {D₁ D₂ : (𝔸.bassSerreGraph a).E}
-    (hinc : (𝔸.bassSerreGraph a).tgt D₁ = (𝔸.bassSerreGraph a).src D₂)
-    (hne : D₂ ≠ (𝔸.bassSerreGraph a).rev D₁)
-    (h₁ : normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D₁) <
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D₁)) :
-    normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).src D₂) <
-      normalTailLen 𝔸 a ((𝔸.bassSerreGraph a).tgt D₂) := by
+private theorem step_increasing_of_reduced {D₁ D₂ : (𝔸.bassSerrePathGraph a).E}
+    (hinc : (𝔸.bassSerrePathGraph a).tgt D₁ = (𝔸.bassSerrePathGraph a).src D₂)
+    (hne : D₂ ≠ (𝔸.bassSerrePathGraph a).rev D₁)
+    (h₁ : normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D₁) <
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D₁)) :
+    normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).src D₂) <
+      normalTailLen 𝔸 a ((𝔸.bassSerrePathGraph a).tgt D₂) := by
   rcases step_dart_dichotomy 𝔸 a D₂ with hup | hdown
   · omega
   · exfalso; refine hne (unique_decreasing_dart 𝔸 a
-      (by rw [← hinc, (𝔸.bassSerreGraph a).src_rev]) (by omega) ?_)
-    rw [(𝔸.bassSerreGraph a).src_rev, (𝔸.bassSerreGraph a).tgt_rev]; exact h₁
+      (by rw [← hinc, (𝔸.bassSerrePathGraph a).src_rev]) (by omega) ?_)
+    rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev]; exact h₁
 
 private theorem end_len_gt_of_first_increasing :
-    ∀ (n : ℕ) {x y z : (𝔸.bassSerreGraph a).V} (e : x ⟶ y) (P : (𝔸.bassSerreGraph a).Path y z),
-      P.length = n → SerreGraph.Path.IsReduced (𝔸.bassSerreGraph a) (e.toPath.comp P) →
+    ∀ (n : ℕ) {x y z : (𝔸.bassSerrePathGraph a).V} (e : x ⟶ y)
+      (P : (𝔸.bassSerrePathGraph a).Path y z),
+      P.length = n → SerreGraph.Path.IsReduced (𝔸.bassSerrePathGraph a) (e.toPath.comp P) →
       normalTailLen 𝔸 a x < normalTailLen 𝔸 a y → normalTailLen 𝔸 a x < normalTailLen 𝔸 a z
   | 0, _, _, _, _, P, hlen, _, hxy => Quiver.Path.eq_of_length_zero P hlen ▸ hxy
   | n + 1, _, y, _, e, P, hlen, hred, hxy => by
     obtain ⟨w, f, P', rfl, hP'_len⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp P).mp (by omega)
-    have hf_ne : f.1 ≠ (𝔸.bassSerreGraph a).rev e.1 :=
-      ((SerreGraph.Path.isReduced_comp_iff (𝔸.bassSerreGraph a) e.toPath _).mp hred).2.2
+    have hf_ne : f.1 ≠ (𝔸.bassSerrePathGraph a).rev e.1 :=
+      ((SerreGraph.Path.isReduced_comp_iff (𝔸.bassSerrePathGraph a) e.toPath _).mp hred).2.2
         e.1 (by simp) f.1 (by rw [SerreGraph.Path.darts_comp, SerreGraph.Path.darts_toPath]; simp)
     have hyw : normalTailLen 𝔸 a y < normalTailLen 𝔸 a w := by
       simpa only [f.2.1, f.2.2] using step_increasing_of_reduced 𝔸 a (e.2.2.trans f.2.1.symm)
         hf_ne (by rwa [e.2.1, e.2.2])
     exact hxy.trans (end_len_gt_of_first_increasing n f P' (by omega)
-      (hred.of_comp_right (𝔸.bassSerreGraph a)) hyw)
+      (hred.of_comp_right (𝔸.bassSerrePathGraph a)) hyw)
 
-/-- Every Bass–Serre graph `𝔸.bassSerreGraph a` is unconditionally acyclic. -/
-theorem bassSerreGraph_isAcyclic : (𝔸.bassSerreGraph a).IsAcyclic := by
-  rw [(𝔸.bassSerreGraph a).isAcyclic_iff]
-  suffices ∀ (n : ℕ) (u : (𝔸.bassSerreGraph a).V) (P : (𝔸.bassSerreGraph a).Path u u),
-      P.length ≤ n → SerreGraph.Path.IsReduced (𝔸.bassSerreGraph a) P → P = .nil by
+/-- Every Bass–Serre graph `𝔸.bassSerrePathGraph a` is unconditionally acyclic. -/
+theorem bassSerreGraph_isAcyclic : (𝔸.bassSerrePathGraph a).IsAcyclic := by
+  rw [(𝔸.bassSerrePathGraph a).isAcyclic_iff]
+  suffices ∀ (n : ℕ) (u : (𝔸.bassSerrePathGraph a).V) (P : (𝔸.bassSerrePathGraph a).Path u u),
+      P.length ≤ n → SerreGraph.Path.IsReduced (𝔸.bassSerrePathGraph a) P → P = .nil by
     intro u P hP; exact this P.length u P le_rfl hP
   intro n; induction n using Nat.strongRecOn with
   | ind n ih =>
@@ -647,35 +655,40 @@ theorem bassSerreGraph_isAcyclic : (𝔸.bassSerreGraph a).IsAcyclic := by
         rcases eq_or_ne Q.length 0 with hQ0 | hQ_pos
         · obtain rfl := Quiver.Path.eq_of_length_zero Q hQ0; omega
         · obtain ⟨w, Q', f, rfl⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons Q).mp hQ_pos
-          rcases step_dart_dichotomy 𝔸 a ((𝔸.bassSerreGraph a).rev f.1) with hf_up | hf_down
-          · have hrev_red : SerreGraph.Path.IsReduced (𝔸.bassSerreGraph a)
+          rcases step_dart_dichotomy 𝔸 a ((𝔸.bassSerrePathGraph a).rev f.1) with hf_up | hf_down
+          · have hrev_red : SerreGraph.Path.IsReduced (𝔸.bassSerrePathGraph a)
                 ((e.toPath.comp (Q'.cons f)).reverse) :=
-              (SerreGraph.Path.isReduced_reverse (𝔸.bassSerreGraph a) _).mpr hred
+              (SerreGraph.Path.isReduced_reverse (𝔸.bassSerrePathGraph a) _).mpr hred
             rw [Quiver.Path.reverse_comp, Quiver.Path.reverse, Quiver.Path.comp_assoc] at hrev_red
-            rw [(𝔸.bassSerreGraph a).src_rev, (𝔸.bassSerreGraph a).tgt_rev, f.2.2, f.2.1] at hf_up
+            rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev,
+              f.2.2, f.2.1] at hf_up
             exact Nat.lt_irrefl _ (end_len_gt_of_first_increasing 𝔸 a _ (Quiver.reverse f)
               (Q'.reverse.comp e.toPath.reverse) rfl hrev_red (by omega))
-          · rw [(𝔸.bassSerreGraph a).src_rev, (𝔸.bassSerreGraph a).tgt_rev, f.2.2, f.2.1]
+          · rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev, f.2.2, f.2.1]
               at hf_down
-            have he_eq_revf : e.1 = (𝔸.bassSerreGraph a).rev f.1 :=
+            have he_eq_revf : e.1 = (𝔸.bassSerrePathGraph a).rev f.1 :=
               unique_decreasing_dart 𝔸 a
-                (by rw [e.2.1, (𝔸.bassSerreGraph a).src_rev, f.2.2])
+                (by rw [e.2.1, (𝔸.bassSerrePathGraph a).src_rev, f.2.2])
                 (by rw [e.2.1, e.2.2]; omega)
-                (by rw [(𝔸.bassSerreGraph a).src_rev, (𝔸.bassSerreGraph a).tgt_rev, f.2.2, f.2.1]
-                    omega)
+                (by
+                  rw [(𝔸.bassSerrePathGraph a).src_rev, (𝔸.bassSerrePathGraph a).tgt_rev,
+                    f.2.2, f.2.1]
+                  omega)
             obtain rfl : w = v := by
-              rw [← f.2.1, ← (𝔸.bassSerreGraph a).tgt_rev, ← he_eq_revf, e.2.2]
+              rw [← f.2.1, ← (𝔸.bassSerrePathGraph a).tgt_rev, ← he_eq_revf, e.2.2]
             rcases eq_or_ne Q'.length 0 with hQ'0 | hQ'_pos
             · obtain rfl := Quiver.Path.eq_nil_of_length_zero Q' hQ'0
-              exact ((SerreGraph.Path.isReduced_cons_cons (𝔸.bassSerreGraph a) .nil e f).mp
-                hred).2 (by rw [he_eq_revf, (𝔸.bassSerreGraph a).rev_rev])
+              exact ((SerreGraph.Path.isReduced_cons_cons (𝔸.bassSerrePathGraph a) .nil e f).mp
+                hred).2 (by rw [he_eq_revf, (𝔸.bassSerrePathGraph a).rev_rev])
             · have hQ'_nil := ih Q'.length (by rw [Quiver.Path.length_cons] at hQ_len; omega) w Q'
-                le_rfl ((hred.of_comp_right (𝔸.bassSerreGraph a)).of_cons (𝔸.bassSerreGraph a))
+                le_rfl ((hred.of_comp_right (𝔸.bassSerrePathGraph a)).of_cons
+                  (𝔸.bassSerrePathGraph a))
               exact hQ'_pos (by simp [hQ'_nil])
 
-/-- **The Bass–Serre Tree Theorem**: `𝔸.bassSerreGraph a` is unconditionally a Serre tree. -/
-theorem bassSerreGraph_isTree : (𝔸.bassSerreGraph a).IsTree :=
-  (𝔸.bassSerreGraph a).isTree_iff.mpr ⟨𝔸.bassSerreGraph_connected a, 𝔸.bassSerreGraph_isAcyclic a⟩
+/-- **The Bass–Serre Tree Theorem**: `𝔸.bassSerrePathGraph a` is unconditionally a Serre tree. -/
+theorem bassSerreGraph_isTree : (𝔸.bassSerrePathGraph a).IsTree :=
+  (𝔸.bassSerrePathGraph a).isTree_iff.mpr
+    ⟨𝔸.bassSerreGraph_connected a, 𝔸.bassSerreGraph_isAcyclic a⟩
 
 end BassSerreTreeTheorem
 
@@ -711,97 +724,100 @@ def smulCoset {b : Γ.V} (H : Subgroup (𝔸.vertexGroup b)) (γ : π₁ 𝔸 a)
   induction q using Quotient.ind
   rw [← π₁.mk_comp, smulCoset_mk, smulCoset_mk, smulCoset_mk, Quiver.Path.comp_assoc]
 
-/-- Left action of `π₁(𝔸, a)` on `(𝔸.bassSerreGraph a).V` by `[r] • [p] A_v = [r.comp p] A_v`. -/
-instance instMulActionBassSerreVertex : MulAction (π₁ 𝔸 a) (𝔸.bassSerreGraph a).V :=
-  show MulAction (π₁ 𝔸 a) (𝔸.BassSerreVertex a) from
+/-- Left action of `π₁(𝔸, a)` on `(𝔸.bassSerrePathGraph a).V` by
+`[r] • [p] A_v = [r.comp p] A_v`. -/
+instance instMulActionBassSerreVertex : MulAction (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).V :=
+  show MulAction (π₁ 𝔸 a) (𝔸.BassSerrePathVertex a) from
   { smul := fun γ x ↦ ⟨x.vertex, 𝔸.smulCoset a ⊤ γ x.coset⟩
-    one_smul := fun ⟨_, q⟩ ↦ congrArg (BassSerreVertex.mk _) (𝔸.smulCoset_one a ⊤ q)
-    mul_smul := fun γ₁ γ₂ ⟨_, q⟩ ↦ congrArg (BassSerreVertex.mk _) (𝔸.smulCoset_mul a ⊤ γ₁ γ₂ q) }
+    one_smul := fun ⟨_, q⟩ ↦ congrArg (BassSerrePathVertex.mk _) (𝔸.smulCoset_one a ⊤ q)
+    mul_smul := fun γ₁ γ₂ ⟨_, q⟩ ↦
+      congrArg (BassSerrePathVertex.mk _) (𝔸.smulCoset_mul a ⊤ γ₁ γ₂ q) }
 
-/-- Left action of `π₁(𝔸, a)` on `(𝔸.bassSerreGraph a).E` by `[r] • [p] α_e(A_e) = [r.comp p]`. -/
-instance instMulActionBassSerreDart : MulAction (π₁ 𝔸 a) (𝔸.bassSerreGraph a).E :=
-  show MulAction (π₁ 𝔸 a) (𝔸.BassSerreDart a) from
+/-- Left action of `π₁(𝔸, a)` on `(𝔸.bassSerrePathGraph a).E` by
+`[r] • [p] α_e(A_e) = [r.comp p]`. -/
+instance instMulActionBassSerreDart : MulAction (π₁ 𝔸 a) (𝔸.bassSerrePathGraph a).E :=
+  show MulAction (π₁ 𝔸 a) (𝔸.BassSerrePathDart a) from
   { smul := fun γ d ↦ ⟨d.dart, 𝔸.smulCoset a (𝔸.α d.dart).range γ d.coset⟩
-    one_smul := fun ⟨e, q⟩ ↦ congrArg (BassSerreDart.mk e) (𝔸.smulCoset_one a _ q)
-    mul_smul := fun γ₁ γ₂ ⟨e, q⟩ ↦ congrArg (BassSerreDart.mk e) (𝔸.smulCoset_mul a _ γ₁ γ₂ q) }
+    one_smul := fun ⟨e, q⟩ ↦ congrArg (BassSerrePathDart.mk e) (𝔸.smulCoset_one a _ q)
+    mul_smul := fun γ₁ γ₂ ⟨e, q⟩ ↦ congrArg (BassSerrePathDart.mk e) (𝔸.smulCoset_mul a _ γ₁ γ₂ q) }
 
 /-- Left action of `π₁.mk r` on a Bass–Serre vertex left-concatenates `r` to the path. -/
 @[simp, grind =] theorem mk_smul_bassSerreVertexMk (r : 𝔸.Path ⟨a⟩ ⟨a⟩) {v : Γ.V}
     (p : 𝔸.Path ⟨a⟩ ⟨v⟩) : π₁.mk r • 𝔸.bassSerreVertexMk a p = 𝔸.bassSerreVertexMk a (r.comp p) :=
-  congrArg (BassSerreVertex.mk v) (𝔸.smulCoset_mk a ⊤ r p)
+  congrArg (BassSerrePathVertex.mk v) (𝔸.smulCoset_mk a ⊤ r p)
 
 /-- Left action of `π₁.mk r` on a Bass–Serre dart left-concatenates `r` to the path. -/
 @[simp, grind =] theorem mk_smul_bassSerreDartMk (r : 𝔸.Path ⟨a⟩ ⟨a⟩) (e : Γ.E)
     (p : 𝔸.Path ⟨a⟩ ⟨Γ.src e⟩) :
     π₁.mk r • 𝔸.bassSerreDartMk a e p = 𝔸.bassSerreDartMk a e (r.comp p) :=
-  congrArg (BassSerreDart.mk e) (𝔸.smulCoset_mk a _ r p)
+  congrArg (BassSerrePathDart.mk e) (𝔸.smulCoset_mk a _ r p)
 
 /-- The covering projection on vertices is invariant under the `π₁(𝔸, a)`-action. -/
-@[simp, grind =] theorem bassSerreProj_mapV_smul (γ : π₁ 𝔸 a) (x : (𝔸.bassSerreGraph a).V) :
-    (𝔸.bassSerreProj a).mapV (γ • x) = (𝔸.bassSerreProj a).mapV x := (rfl)
+@[simp, grind =] theorem bassSerreProj_mapV_smul (γ : π₁ 𝔸 a) (x : (𝔸.bassSerrePathGraph a).V) :
+    (𝔸.bassSerrePathProj a).mapV (γ • x) = (𝔸.bassSerrePathProj a).mapV x := (rfl)
 
 /-- The covering projection on darts is invariant under the `π₁(𝔸, a)`-action. -/
-@[simp, grind =] theorem bassSerreProj_mapE_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
-    (𝔸.bassSerreProj a).mapE (γ • d) = (𝔸.bassSerreProj a).mapE d := (rfl)
+@[simp, grind =] theorem bassSerreProj_mapE_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
+    (𝔸.bassSerrePathProj a).mapE (γ • d) = (𝔸.bassSerrePathProj a).mapE d := (rfl)
 
-/-- The `π₁(𝔸, a)`-action on `bassSerreGraph` commutes with the source map. -/
-@[simp, grind =] theorem bassSerreGraph_src_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
-    (𝔸.bassSerreGraph a).src (γ • d) = γ • (𝔸.bassSerreGraph a).src d :=
+/-- The `π₁(𝔸, a)`-action on `bassSerrePathGraph` commutes with the source map. -/
+@[simp, grind =] theorem bassSerreGraph_src_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
+    (𝔸.bassSerrePathGraph a).src (γ • d) = γ • (𝔸.bassSerrePathGraph a).src d :=
   π₁.induction_on γ fun r ↦ bassSerreDart_induction_on 𝔸 a d fun e p ↦ by
     rw [mk_smul_bassSerreDartMk, bassSerreGraph_src_mk, bassSerreGraph_src_mk,
       mk_smul_bassSerreVertexMk]
 
-/-- The `π₁(𝔸, a)`-action on `bassSerreGraph` commutes with dart reversal. -/
-@[simp, grind =] theorem bassSerreGraph_rev_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
-    (𝔸.bassSerreGraph a).rev (γ • d) = γ • (𝔸.bassSerreGraph a).rev d :=
+/-- The `π₁(𝔸, a)`-action on `bassSerrePathGraph` commutes with dart reversal. -/
+@[simp, grind =] theorem bassSerreGraph_rev_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
+    (𝔸.bassSerrePathGraph a).rev (γ • d) = γ • (𝔸.bassSerrePathGraph a).rev d :=
   π₁.induction_on γ fun r ↦ bassSerreDart_induction_on 𝔸 a d fun e p ↦ by
     rw [mk_smul_bassSerreDartMk, bassSerreGraph_rev_mk, bassSerreGraph_rev_mk,
       mk_smul_bassSerreDartMk, Quiver.Path.comp_cons]
 
-/-- The `π₁(𝔸, a)`-action on `bassSerreGraph` commutes with the target map. -/
-@[simp, grind =] theorem bassSerreGraph_tgt_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
-    (𝔸.bassSerreGraph a).tgt (γ • d) = γ • (𝔸.bassSerreGraph a).tgt d := by
-  rw [(𝔸.bassSerreGraph a).tgt_def, bassSerreGraph_rev_smul, bassSerreGraph_src_smul,
-    ← (𝔸.bassSerreGraph a).tgt_def]
+/-- The `π₁(𝔸, a)`-action on `bassSerrePathGraph` commutes with the target map. -/
+@[simp, grind =] theorem bassSerreGraph_tgt_smul (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
+    (𝔸.bassSerrePathGraph a).tgt (γ • d) = γ • (𝔸.bassSerrePathGraph a).tgt d := by
+  rw [(𝔸.bassSerrePathGraph a).tgt_def, bassSerreGraph_rev_smul, bassSerreGraph_src_smul,
+    ← (𝔸.bassSerrePathGraph a).tgt_def]
 
-/-- Canonical homomorphism `π₁(𝔸, a) →* (𝔸.bassSerreGraph a).Aut` for the Bass–Serre action. -/
-def bassSerreToAut : π₁ 𝔸 a →* (𝔸.bassSerreGraph a).Aut where
+/-- Canonical homomorphism `π₁(𝔸, a) →* (𝔸.bassSerrePathGraph a).Aut` for the Bass–Serre action. -/
+def bassSerreToAut : π₁ 𝔸 a →* (𝔸.bassSerrePathGraph a).Aut where
   toFun γ := ⟨MulAction.toPerm γ, MulAction.toPerm γ, 𝔸.bassSerreGraph_src_smul a γ,
     fun d ↦ (𝔸.bassSerreGraph_rev_smul a γ d).symm⟩
   map_one' := by ext x <;> exact one_smul (π₁ 𝔸 a) x
   map_mul' γ₁ γ₂ := by ext x <;> exact mul_smul γ₁ γ₂ x
 
 /-- The automorphism `bassSerreToAut a γ` acts on vertices by `γ • x`. -/
-@[simp, grind =] theorem bassSerreToAut_smul_vertex (γ : π₁ 𝔸 a) (x : (𝔸.bassSerreGraph a).V) :
+@[simp, grind =] theorem bassSerreToAut_smul_vertex (γ : π₁ 𝔸 a) (x : (𝔸.bassSerrePathGraph a).V) :
     𝔸.bassSerreToAut a γ • x = γ • x := (rfl)
 
 /-- The automorphism `bassSerreToAut a γ` acts on darts by `γ • d`. -/
-@[simp, grind =] theorem bassSerreToAut_smul_dart (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
+@[simp, grind =] theorem bassSerreToAut_smul_dart (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
     𝔸.bassSerreToAut a γ • d = γ • d := (rfl)
 
 /-- The dart permutation of `bassSerreToAut a γ` sends `d` to `γ • d`. -/
-@[simp, grind =] theorem bassSerreToAut_equivE_apply (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
+@[simp, grind =] theorem bassSerreToAut_equivE_apply (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
     ((𝔸.bassSerreToAut a) γ).equivE d = γ • d := (rfl)
 
-/-- The action of `π₁(𝔸, a)` on `𝔸.bassSerreGraph a` has no edge inversions. -/
-theorem bassSerre_no_inversion (γ : π₁ 𝔸 a) (d : (𝔸.bassSerreGraph a).E) :
-    γ • d ≠ (𝔸.bassSerreGraph a).rev d := fun h ↦
+/-- The action of `π₁(𝔸, a)` on `𝔸.bassSerrePathGraph a` has no edge inversions. -/
+theorem bassSerre_no_inversion (γ : π₁ 𝔸 a) (d : (𝔸.bassSerrePathGraph a).E) :
+    γ • d ≠ (𝔸.bassSerrePathGraph a).rev d := fun h ↦
   Γ.rev_ne _ ((𝔸.bassSerreProj_mapE_smul a γ d).symm.trans
-    ((congrArg (𝔸.bassSerreProj a).mapE h).trans ((𝔸.bassSerreProj a).map_rev d))).symm
+    ((congrArg (𝔸.bassSerrePathProj a).mapE h).trans ((𝔸.bassSerrePathProj a).map_rev d))).symm
 
-/-- **The Bass–Serre `G`-Tree** `𝔸.bassSerreGTree a`: bundles `𝔸.bassSerreGraph a` with its tree
+/-- **The Bass–Serre `G`-Tree** `𝔸.bassSerreGTree a`: bundles `𝔸.bassSerrePathGraph a` with its tree
 proof `𝔸.bassSerreGraph_isTree a` and inversion-free `π₁(𝔸, a)`-action `𝔸.bassSerreToAut a` as a
 `TauCeti.GTree (π₁ 𝔸 a)`. -/
 @[expose] def bassSerreGTree : GTree (π₁ 𝔸 a) where
-  toSerreGraph := 𝔸.bassSerreGraph a
+  toSerreGraph := 𝔸.bassSerrePathGraph a
   isTree := 𝔸.bassSerreGraph_isTree a
   action := 𝔸.bassSerreToAut a
   action_smul_ne_rev γ d := by
     rw [bassSerreToAut_equivE_apply]; exact 𝔸.bassSerre_no_inversion a γ d
 
-/-- The underlying Serre graph of `bassSerreGTree a` is `bassSerreGraph a`. -/
+/-- The underlying Serre graph of `bassSerreGTree a` is `bassSerrePathGraph a`. -/
 @[simp, grind =] theorem bassSerreGTree_toSerreGraph :
-    (𝔸.bassSerreGTree a).toSerreGraph = 𝔸.bassSerreGraph a := (rfl)
+    (𝔸.bassSerreGTree a).toSerreGraph = 𝔸.bassSerrePathGraph a := (rfl)
 
 /-- The group action of `bassSerreGTree a` is `bassSerreToAut a`. -/
 @[simp, grind =] theorem bassSerreGTree_action :
@@ -867,10 +883,11 @@ private theorem comp_reverse_comp_homotopic {v : Γ.V} (p q : 𝔸.Path ⟨a⟩ 
   rw [Quiver.Path.comp_assoc]
   simpa only [Quiver.Path.comp_nil] using (Path.Homotopic.reverse_comp p).comp_left q
 
-/-- Two vertices of `𝔸.bassSerreGraph a` lie in the same `π₁(𝔸, a)`-orbit if and only if they
+/-- Two vertices of `𝔸.bassSerrePathGraph a` lie in the same `π₁(𝔸, a)`-orbit if and only if they
 project to the same vertex of `Γ`. -/
-theorem orbit_bassSerreVertex_eq_iff (x y : (𝔸.bassSerreGraph a).V) :
-    (∃ γ : π₁ 𝔸 a, γ • x = y) ↔ (𝔸.bassSerreProj a).mapV x = (𝔸.bassSerreProj a).mapV y := by
+theorem orbit_bassSerreVertex_eq_iff (x y : (𝔸.bassSerrePathGraph a).V) :
+    (∃ γ : π₁ 𝔸 a, γ • x = y) ↔
+      (𝔸.bassSerrePathProj a).mapV x = (𝔸.bassSerrePathProj a).mapV y := by
   refine ⟨fun ⟨γ, hγ⟩ ↦ hγ ▸ 𝔸.bassSerreProj_mapV_smul a γ x, fun hproj ↦ ?_⟩
   induction x using bassSerreVertex_induction_on with | h p =>
   induction y using bassSerreVertex_induction_on with | h q =>
@@ -878,10 +895,11 @@ theorem orbit_bassSerreVertex_eq_iff (x y : (𝔸.bassSerreGraph a).V) :
   exact ⟨π₁.mk (q.comp p.reverse), (𝔸.mk_smul_bassSerreVertexMk a _ p).trans
     (𝔸.bassSerreVertexMk_congr a (comp_reverse_comp_homotopic 𝔸 a p q))⟩
 
-/-- Two darts of `𝔸.bassSerreGraph a` lie in the same `π₁(𝔸, a)`-orbit if and only if they project
-to the same dart of `Γ`. -/
-theorem orbit_bassSerreDart_eq_iff (d₁ d₂ : (𝔸.bassSerreGraph a).E) :
-    (∃ γ : π₁ 𝔸 a, γ • d₁ = d₂) ↔ (𝔸.bassSerreProj a).mapE d₁ = (𝔸.bassSerreProj a).mapE d₂ := by
+/-- Two darts of `𝔸.bassSerrePathGraph a` lie in the same `π₁(𝔸, a)`-orbit if and only if they
+project to the same dart of `Γ`. -/
+theorem orbit_bassSerreDart_eq_iff (d₁ d₂ : (𝔸.bassSerrePathGraph a).E) :
+    (∃ γ : π₁ 𝔸 a, γ • d₁ = d₂) ↔
+      (𝔸.bassSerrePathProj a).mapE d₁ = (𝔸.bassSerrePathProj a).mapE d₂ := by
   refine ⟨fun ⟨γ, hγ⟩ ↦ hγ ▸ 𝔸.bassSerreProj_mapE_smul a γ d₁, fun hproj ↦ ?_⟩
   induction d₁ using bassSerreDart_induction_on with | h e₁ p =>
   induction d₂ using bassSerreDart_induction_on with | h e₂ q =>
@@ -900,7 +918,7 @@ variable {Γ : SerreGraph.{u, v}} {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {a : Γ
 `p : 𝔸.Path ⟨a⟩ ⟨v⟩`. -/
 theorem exists_le_range_vertexHom_of_finite (H : Subgroup (π₁ 𝔸 a)) [Finite H] :
     ∃ (v : Γ.V) (p : 𝔸.Path ⟨a⟩ ⟨v⟩), H ≤ (vertexHom p).range := by
-  let ρ : H →* (𝔸.bassSerreGraph a).Aut := (𝔸.bassSerreToAut a).comp H.subtype
+  let ρ : H →* (𝔸.bassSerrePathGraph a).Aut := (𝔸.bassSerreToAut a).comp H.subtype
   obtain ⟨x, hx⟩ := (𝔸.bassSerreGraph_isTree a).exists_fixed_vertex_of_finite ρ
     fun h d ↦ 𝔸.bassSerre_no_inversion a h.1 d
   induction x using bassSerreVertex_induction_on with | @h v p =>
@@ -946,7 +964,7 @@ variable {Γ : SerreGraph.{u, v}} {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
 
 /-- Over any spanning tree `T` of `Γ`, each canonical vertex-group homomorphism
 `π₁Tree.of T.darts v : A_v →* π₁(𝔸, T.darts)` is injective. -/
-theorem of_injective (T : Γ.SpanningTree) (v : Γ.V) :
+theorem of_darts_injective (T : Γ.SpanningTree) (v : Γ.V) :
     Function.Injective (of (𝔸 := 𝔸) T.darts v) := fun g₁ g₂ h ↦
   π₁.vertexHom_injective (.nil : 𝔸.Path ⟨v⟩ ⟨v⟩) (by
     rw [← T.π₁Equivπ₁Tree_symm_of_base v 𝔸 g₁, ← T.π₁Equivπ₁Tree_symm_of_base v 𝔸 g₂, h])
@@ -1004,12 +1022,12 @@ private def unitToPermHom : PUnit →* Equiv.Perm Bool := 1
 private theorem unitToPermHom_injective : Function.Injective unitToPermHom := fun ⟨⟩ ⟨⟩ _ ↦ rfl
 
 /-- Domain-authentic positive witness: for `Perm Bool ∗ Perm Bool` over `SerreGraph.segment`
-(with `[Nontrivial]` vertex groups `Equiv.Perm Bool`), `bassSerreGraph` is a tree with two distinct
-nontrivial finite vertex-stabilizer subgroups in `π₁`. -/
+(with `[Nontrivial]` vertex groups `Equiv.Perm Bool`), `bassSerrePathGraph` is a tree with two
+distinct nontrivial finite vertex-stabilizer subgroups in `π₁`. -/
 theorem exists_nontrivial_bassSerreTree_finite_stabilizers :
     ∃ (𝔸 : GraphOfGroups.{0, 0, 0, 0} SerreGraph.segment) (a : SerreGraph.segment.V)
       (_ : ∀ v, Nontrivial (𝔸.vertexGroup v)) (H₁ H₂ : Subgroup (π₁ 𝔸 a)),
-      (𝔸.bassSerreGraph a).IsTree ∧ Finite H₁ ∧ Finite H₂ ∧
+      (𝔸.bassSerrePathGraph a).IsTree ∧ Finite H₁ ∧ Finite H₂ ∧
       Nontrivial H₁ ∧ Nontrivial H₂ ∧ H₁ ≠ H₂ := by
   let 𝔸 := segment unitToPermHom unitToPermHom unitToPermHom_injective unitToPermHom_injective
   let e₀ : SerreGraph.segment.E := false
@@ -1047,7 +1065,7 @@ theorem exists_nontrivial_bassSerreTree_finite_stabilizers :
 theorem exists_nontrivial_torsionFree_loop :
     ∃ (𝔸 : GraphOfGroups.{0, 0, 0, 0} (SerreGraph.rose Unit)) (a : (SerreGraph.rose Unit).V),
       Nontrivial (𝔸.vertexGroup a) ∧ ¬ (SerreGraph.rose Unit).IsTree ∧
-      (𝔸.bassSerreGraph a).IsTree ∧ Nontrivial (π₁ 𝔸 a) ∧ IsMulTorsionFree (π₁ 𝔸 a) := by
+      (𝔸.bassSerrePathGraph a).IsTree ∧ Nontrivial (π₁ 𝔸 a) ∧ IsMulTorsionFree (π₁ 𝔸 a) := by
   let 𝔸 := loop (MonoidHom.id (Multiplicative ℤ)) (MonoidHom.id _)
     Function.injective_id Function.injective_id
   let a : (SerreGraph.rose Unit).V := PUnit.unit

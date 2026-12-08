@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -442,7 +443,7 @@ private theorem integral_cutoff_mul_chernGaussBonnetDensity_eq_sum {r : ℕ} (hr
     hvol_sm.integrableTopForm (isClosed_tsupport _).isCompact bE
   rw [integralTopForm_add_of_integrable o hsum_int hvol_int,
     integralTopForm_sum o _ Crit hann_int,
-    integralTopForm_smul_riemannianVolumeForm o hvol_cont,
+    integralTopForm_smul_riemannianVolumeForm o hvol_cont (HasCompactSupport.of_compactSpace _),
     MeasureTheory.integral_neg] at hstokes
   linarith
 
@@ -524,7 +525,8 @@ theorem chernGaussBonnet_euclidean {r : ℕ} (hr : 1 ≤ r)
     rw [hpt] at hstokes
     have hK_neg_cont : Continuous
         (fun x : M ↦ -(chernGaussBonnetDensity (𝓡 (2 * r)) M r hdim x)) := hK_cont.neg
-    rw [integralTopForm_smul_riemannianVolumeForm o hK_neg_cont,
+    rw [integralTopForm_smul_riemannianVolumeForm o hK_neg_cont
+      (HasCompactSupport.of_compactSpace _),
       MeasureTheory.integral_neg] at hstokes
     linarith
   -- Case 2: nonempty finite critical set `Crit`.

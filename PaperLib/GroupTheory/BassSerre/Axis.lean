@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.GroupTheory.GTree.Axis
 public import TauCeti.GroupTheory.GTree.Line
 public import TauCeti.GroupTheory.LyndonLength.Basic
 
@@ -28,7 +29,7 @@ the disjoint minimal-set translation formula, and based `TauCeti.LyndonLength` f
 * `TauCeti.GTree.IsHyperbolic.axisEquiv`,
   `TauCeti.GTree.IsHyperbolic.minSet_subset_of_invariant_convex`,
   `TauCeti.GTree.IsHyperbolic.eq_minSet_of_isometric_int`,
-  `TauCeti.GTree.translationLength_zpow`, `TauCeti.GTree.IsHyperbolic.minSet_zpow`.
+  `TauCeti.GTree.IsHyperbolic.minSet_zpow`.
 * `TauCeti.GTree.isHyperbolic_mul_of_disjoint_minSet`,
   `TauCeti.GTree.translationLength_mul_of_disjoint_minSet`,
   `TauCeti.GTree.bridge_subset_minSet_mul_of_disjoint_minSet`,
@@ -977,57 +978,6 @@ private theorem zpow_smul_mem_minSet_iff (g : G) (k : ℤ) {v : T.V} :
     g ^ k • v ∈ T.minSet g ↔ v ∈ T.minSet g :=
   smul_mem_minSet_iff (Commute.zpow_right (Commute.refl g) k)
 
-variable (T) in
-/-- Natural-number power law for translation length: `ℓ(gⁿ) = n * ℓ(g)`. -/
-@[simp] theorem translationLength_pow (g : G) (n : ℕ) :
-    T.translationLength (g ^ n) = n * T.translationLength g := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · if hhyp : T.IsHyperbolic g then
-      have hA_len : ∀ a ∈ T.minSet g, T.dist a (g ^ n • a) = n * T.translationLength g := by
-        intro a ha; obtain ⟨m, rfl⟩ : ∃ m : ℤ, (hhyp.axisEquiv m).1 = a :=
-          ⟨hhyp.axisEquiv.symm ⟨a, ha⟩, by simp⟩
-        rw [← zpow_natCast, hhyp.zpow_smul_axisEquiv, hhyp.dist_axisEquiv,
-          show m - (m + (n : ℤ) * T.translationLength g) =
-            -((n * T.translationLength g : ℕ) : ℤ) by push_cast; ring,
-          Int.natAbs_neg, Int.natAbs_natCast]
-      refine (le_trans (T.translationLength_le (g ^ n) (hhyp.axisEquiv 0).1)
-        (hA_len _ (hhyp.axisEquiv 0).2).le).antisymm ?_
-      obtain ⟨v, hv⟩ := T.minSet_nonempty (g ^ n); rw [← mem_minSet_iff.mp hv]
-      have hL_pos := Nat.mul_pos (Nat.pos_of_ne_zero hn) (translationLength_pos_iff.mpr hhyp)
-      have hc := congrArg Quiver.Path.length (reducedPath_bridge_of_invariant_convex
-        (T.isConvex_minSet g) (T.minSet_nonempty g)
-        (fun a ↦ by simpa only [zpow_natCast] using zpow_smul_mem_minSet_iff g n (v := a))
-        hA_len (fun h0 ↦ (Nat.ne_of_gt hL_pos h0).elim) v)
-      simp only [Quiver.Path.length_comp, T.isTree.length_reducedPath_eq_dist] at hc
-      rw [hA_len _ (T.isTree.proj_mem (T.isConvex_minSet g) (T.minSet_nonempty g) v)] at hc; omega
-    else
-      have hg : T.IsElliptic g := not_isHyperbolic_iff.mp hhyp
-      rw [translationLength_eq_zero_iff.mpr hg, mul_zero, translationLength_eq_zero_iff]
-      simpa only [zpow_natCast] using hg.zpow (n : ℤ)
-
-variable (T) in
-/-- Integer-power law for translation length: `ℓ(gⁿ) = |n| * ℓ(g)`. -/
-@[simp] theorem translationLength_zpow (g : G) (n : ℤ) :
-    T.translationLength (g ^ n) = n.natAbs * T.translationLength g := by
-  cases n with
-  | ofNat k =>
-    simpa only [Int.ofNat_eq_natCast, zpow_natCast, Int.natAbs_natCast] using
-      T.translationLength_pow g k
-  | negSucc k =>
-    rw [zpow_negSucc, translationLength_inv, T.translationLength_pow, Int.natAbs_negSucc]
-
-/-- An integer power `g ^ n` is hyperbolic if and only if `n ≠ 0` and `g` is hyperbolic. -/
-@[simp] theorem isHyperbolic_zpow_iff (g : G) (n : ℤ) :
-    T.IsHyperbolic (g ^ n) ↔ n ≠ 0 ∧ T.IsHyperbolic g := by
-  rw [← translationLength_pos_iff, ← translationLength_pos_iff, T.translationLength_zpow,
-    Nat.pos_iff_ne_zero, Nat.pos_iff_ne_zero, ne_eq, mul_eq_zero, not_or, Int.natAbs_eq_zero]
-
-/-- An integer power `g ^ n` is elliptic if and only if `n = 0` or `g` is elliptic. -/
-@[simp] theorem isElliptic_zpow_iff (g : G) (n : ℤ) :
-    T.IsElliptic (g ^ n) ↔ n = 0 ∨ T.IsElliptic g := by
-  rw [← not_isHyperbolic_iff, isHyperbolic_zpow_iff, not_and_or, not_not, not_isHyperbolic_iff]
-
 /-- Every hyperbolic element on a `G`-tree has infinite order. -/
 theorem IsHyperbolic.not_isOfFinOrder {g : G} (hg : T.IsHyperbolic g) : ¬ IsOfFinOrder g := by
   rw [isOfFinOrder_iff_pow_eq_one]; rintro ⟨n, hn, hpow⟩
@@ -1038,7 +988,7 @@ theorem IsHyperbolic.not_isOfFinOrder {g : G} (hg : T.IsHyperbolic g) : ¬ IsOfF
 /-- Nonzero integer powers of a hyperbolic element share its translation axis. -/
 theorem IsHyperbolic.minSet_zpow {g : G} (hg : T.IsHyperbolic g) {n : ℤ} (hn : n ≠ 0) :
     T.minSet (g ^ n) = T.minSet g := by
-  have hgn : T.IsHyperbolic (g ^ n) := (isHyperbolic_zpow_iff g n).mpr ⟨hn, hg⟩
+  have hgn : T.IsHyperbolic (g ^ n) := isHyperbolic_zpow_iff.mpr ⟨hg, hn⟩
   refine Set.Subset.antisymm
     (hgn.minSet_subset_of_invariant_convex (T.minSet_nonempty g) (T.isConvex_minSet g)
       fun k v hv ↦ by rw [← zpow_mul]; exact (zpow_smul_mem_minSet_iff g (n * k)).mpr hv)

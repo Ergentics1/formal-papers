@@ -133,31 +133,44 @@ theorem IsVectorPiecewiseC1OnMesh.memLp_strongDiv {mesh : EnhancedMesh n Ω}
     (hq : IsVectorPiecewiseC1OnMesh mesh q) :
     MemLp (strongDiv q) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have := finiteMeasure_domain mesh
-  have hcont : ∀ T : mesh.Elem, ContinuousOn (strongDiv q) (mesh.cell T).closedSet := fun T ↦ by
+  let g : mesh.Elem → Vec n → ℝ := fun T x ↦
+    ∑ i : Fin (n + 1),
+      fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x (EuclideanSpace.single i 1)
+  have hcont : ∀ T : mesh.Elem, ContinuousOn (g T) (mesh.cell T).closedSet := fun T ↦ by
     have hterm : ∀ i : Fin (n + 1),
-        ContinuousOn (fun x ↦ fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1))
+        ContinuousOn (fun x ↦ fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x
+            (EuclideanSpace.single i 1))
           (mesh.cell T).closedSet := fun i ↦
       (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).continuous.comp_continuousOn
-        ((hq i).continuousOn_fderiv_cell T)
+        ((hq i).continuousOn_fderivWithin_cell T)
     change ContinuousOn
       (fun x ↦ ∑ i ∈ (Finset.univ : Finset (Fin (n + 1))),
-        fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1))
+        fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x (EuclideanSpace.single i 1))
       (mesh.cell T).closedSet
     induction (Finset.univ : Finset (Fin (n + 1))) using Finset.induction_on with
     | empty => simpa using continuousOn_const
     | @insert a s ha ih =>
       have heq : (fun x ↦ ∑ i ∈ insert a s,
-          fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1)) =
-          (fun x ↦ fderiv ℝ (fun z ↦ q z a) x (EuclideanSpace.single a 1) +
-            ∑ i ∈ s, fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1)) := by
+          fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x (EuclideanSpace.single i 1)) =
+          (fun x ↦ fderivWithin ℝ (fun z ↦ q z a) (mesh.cell T).closedSet x
+            (EuclideanSpace.single a 1) +
+            ∑ i ∈ s, fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x
+              (EuclideanSpace.single i 1)) := by
         ext x; exact Finset.sum_insert ha
       rw [heq]; exact (hterm a).add ih
+  have hg_eq : ∀ T : mesh.Elem, ∀ x ∈ ((mesh.cell T).openSet : Set (Vec n)),
+      strongDiv q x = g T x := fun T x hxT ↦
+    Finset.sum_congr rfl fun i _ ↦ by
+      rw [(hq i).fderivWithin_eq_fderiv_openCell T hxT]
   choose C hC using fun T : mesh.Elem ↦
     (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn (hcont T)
   have haesm : AEStronglyMeasurable (strongDiv q) (volume.restrict (Ω : Set (Vec n))) := by
     rw [Measure.restrict_congr_set (ae_eq_iUnion_cells_local mesh), aestronglyMeasurable_iUnion_iff]
-    exact fun T ↦ ((hcont T).mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
-      (mesh.cell T).openSet.isOpen.measurableSet
+    intro T
+    exact (((hcont T).mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
+      (mesh.cell T).openSet.isOpen.measurableSet).congr
+      ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono fun x hxT ↦
+        (hg_eq T x hxT).symm)
   refine MemLp.of_bound haesm
     (Finset.univ.sup' Finset.univ_nonempty fun T ↦ max (C T) 0) ?_
   rw [ae_restrict_iff' Ω.isOpen.measurableSet]
@@ -165,6 +178,7 @@ theorem IsVectorPiecewiseC1OnMesh.memLp_strongDiv {mesh : EnhancedMesh n Ω}
   have hex : x ∈ ⋃ T : mesh.Elem, ((mesh.cell T).openSet : Set (Vec n)) := by
     by_contra hnot; exact hx ⟨hΩ, hnot⟩
   rcases Set.mem_iUnion.mp hex with ⟨T, hxT⟩
+  rw [hg_eq T x hxT]
   exact (hC T x ((mesh.cell T).openSet_subset_closedSet hxT)).trans
     ((le_max_left _ _).trans (Finset.le_sup' (fun K ↦ max (C K) 0) (Finset.mem_univ T)))
 
@@ -360,40 +374,31 @@ theorem cell_integral_enhancedDiv_piStar_eq (mesh : EnhancedMesh n Ω)
     rw [setIntegral_congr_fun (mesh.cell T).openSet.isOpen.measurableSet
       (fun x hxT ↦ enhancedDivFun_apply_of_mem_cell mesh (piStarDof mesh q) T hxT),
       integral_finsetSum _ fun i _ ↦ hint_cell i]
+  have hint_qi : ∀ i : Fin (n + 1), IntegrableOn
+      (fun x ↦ fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1))
+      ((mesh.cell T).openSet : Set (Vec n)) volume := fun i ↦ by
+    have := finiteMeasure_cell (mesh.cell T)
+    have hc := (ContinuousLinearMap.apply ℝ ℝ
+      (EuclideanSpace.single i 1)).continuous.comp_continuousOn
+      ((hq i).continuousOn_fderivWithin_cell T)
+    obtain ⟨C, hC⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hc
+    refine (Integrable.of_bound
+      ((hc.mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
+        (mesh.cell T).openSet.isOpen.measurableSet) C
+      ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono fun x hx ↦
+        hC x ((mesh.cell T).openSet_subset_closedSet hx))).congr ?_
+    filter_upwards [ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet] with x hx
+    dsimp only [Function.comp_apply, ContinuousLinearMap.apply_apply]
+    rw [(hq i).fderivWithin_eq_fderiv_openCell T hx]
   have hrhs_cell : ∫ x in ((mesh.cell T).openSet : Set (Vec n)), strongDiv q x =
       ∑ i : Fin (n + 1), ∫ x in ((mesh.cell T).openSet : Set (Vec n)),
         fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1) := by
-    have hint_qi : ∀ i : Fin (n + 1), IntegrableOn
-        (fun x ↦ fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1))
-        ((mesh.cell T).openSet : Set (Vec n)) volume := fun i ↦ by
-      have := finiteMeasure_cell (mesh.cell T)
-      have hc := (ContinuousLinearMap.apply ℝ ℝ
-        (EuclideanSpace.single i 1)).continuous.comp_continuousOn
-        ((hq i).continuousOn_fderiv_cell T)
-      obtain ⟨C, hC⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hc
-      exact Integrable.of_bound
-        ((hc.mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
-          (mesh.cell T).openSet.isOpen.measurableSet) C
-        ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono fun x hx ↦
-          hC x ((mesh.cell T).openSet_subset_closedSet hx))
     simp_rw [strongDiv_def]
     exact integral_finsetSum _ fun i _ ↦ hint_qi i
   rw [hdiv_cell, hrhs_cell]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hint_qi : IntegrableOn (fun x ↦ fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1))
-      ((mesh.cell T).openSet : Set (Vec n)) volume := by
-    have := finiteMeasure_cell (mesh.cell T)
-    have hc := (ContinuousLinearMap.apply ℝ ℝ
-      (EuclideanSpace.single i 1)).continuous.comp_continuousOn
-      ((hq i).continuousOn_fderiv_cell T)
-    obtain ⟨C, hC⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hc
-    exact Integrable.of_bound
-      ((hc.mono (mesh.cell T).openSet_subset_closedSet).aestronglyMeasurable
-        (mesh.cell T).openSet.isOpen.measurableSet) C
-      ((ae_restrict_mem (mesh.cell T).openSet.isOpen.measurableSet).mono fun x hx ↦
-        hC x ((mesh.cell T).openSet_subset_closedSet hx))
   rw [setIntegral_rectCell_eq_iterated (mesh.cell T) i (hint_cell i),
-    setIntegral_rectCell_eq_iterated (mesh.cell T) i hint_qi]
+    setIntegral_rectCell_eq_iterated (mesh.cell T) i (hint_qi i)]
   have hface_meas : MeasurableSet ((mesh.cell T).faceSet i) := by
     rw [RectCell.faceSet_def]; exact (openBox _ _).isOpen.measurableSet
   -- Evaluate inner interval integrals for each y ∈ faceSet i
@@ -412,26 +417,46 @@ theorem cell_integral_enhancedDiv_piStar_eq (mesh : EnhancedMesh n Ω)
         fderiv ℝ (fun z ↦ q z i) (insertCoord i t y) (EuclideanSpace.single i 1)) =
       q (insertCoord i ((mesh.cell T).hi i) y) i -
         q (insertCoord i ((mesh.cell T).lo i) y) i := fun y hy ↦ by
-    have hdf_cont := (hq i).continuousOn_fderiv_cell T
-    have hq_deriv : ∀ x ∈ (mesh.cell T).closedSet,
-        HasFDerivAt (fun z ↦ q z i) (fderiv ℝ (fun z ↦ q z i) x) x :=
-      fun x hx ↦ (hq i).hasFDerivAt_cell T hx
+    have hdf_cont := (hq i).continuousOn_fderivWithin_cell T
     have hmaps : MapsTo (fun t ↦ insertCoord i t y)
         (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) (mesh.cell T).closedSet := fun t ht ↦
       ((mesh.cell T).insertCoord_mem_closedSet_iff i t y).mpr
         ⟨ht, openBox_subset_closedBox _ _ (RectCell.faceSet_def (mesh.cell T) i ▸ hy)⟩
+    have hins : ContinuousOn (fun t ↦ insertCoord i t y)
+        (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) :=
+      ((continuous_insertCoord i).comp (continuous_id.prodMk continuous_const)).continuousOn
     have hcont_t : ContinuousOn
-        (fun t ↦ fderiv ℝ (fun z ↦ q z i) (insertCoord i t y) (EuclideanSpace.single i 1))
+        (fun t ↦ fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet
+          (insertCoord i t y) (EuclideanSpace.single i 1))
         (Icc ((mesh.cell T).lo i) ((mesh.cell T).hi i)) :=
       ((ContinuousLinearMap.apply ℝ ℝ
-        (EuclideanSpace.single i 1)).continuous.comp_continuousOn hdf_cont).comp
-        ((continuous_insertCoord i).comp (continuous_id.prodMk continuous_const)).continuousOn
-        hmaps
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (EuclideanSpace.single i 1)).continuous.comp_continuousOn hdf_cont).comp hins hmaps
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le
+      ((mesh.cell T).lt i).le
+      (((hq i).continuousOn_cell T).comp hins hmaps)
       (fun t ht ↦ by
-        rw [uIcc_of_le ((mesh.cell T).lt i).le] at ht
-        exact (hq_deriv _ (hmaps ht)).comp_hasDerivAt t (hasDerivAt_insertCoord i y t))
+        have hxT := ((mesh.cell T).insertCoord_mem_openSet_iff i t y).mpr ⟨ht, hy⟩
+        have hfd : HasFDerivAt (fun z ↦ q z i)
+            (fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet (insertCoord i t y))
+            (insertCoord i t y) := by
+          rw [(hq i).fderivWithin_eq_fderiv_openCell T hxT]
+          exact (hq i).hasFDerivAt_openCell T hxT
+        exact hfd.comp_hasDerivAt t (hasDerivAt_insertCoord i y t))
       (hcont_t.intervalIntegrable_of_Icc ((mesh.cell T).lt i).le)
+    have hcongr_oo :
+        (∫ t in ((mesh.cell T).lo i)..((mesh.cell T).hi i),
+          fderiv ℝ (fun z ↦ q z i) (insertCoord i t y) (EuclideanSpace.single i 1)) =
+        ∫ t in ((mesh.cell T).lo i)..((mesh.cell T).hi i),
+          fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet
+            (insertCoord i t y) (EuclideanSpace.single i 1) := by
+      rw [intervalIntegral.integral_of_le ((mesh.cell T).lt i).le,
+        intervalIntegral.integral_of_le ((mesh.cell T).lt i).le,
+        integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+      refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
+      have hxT := ((mesh.cell T).insertCoord_mem_openSet_iff i t y).mpr ⟨ht, hy⟩
+      rw [(hq i).fderivWithin_eq_fderiv_openCell T hxT]
+    rw [hcongr_oo, hftc]
+    rfl
   rw [setIntegral_congr_fun hface_meas hlhs_inner, setIntegral_congr_fun hface_meas hrhs_inner]
   -- Integrate faceFluxAt over faceSet i using facePart
   have hint_face : ∀ s : Bool, IntegrableOn
@@ -615,6 +640,369 @@ private lemma opNorm_fderiv_sq_le_sum_partial_sq {m : ℕ}
   exact ((sq_le_sq₀ (norm_nonneg L) (Real.sqrt_nonneg _)).mpr hop).trans_eq
     (Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
 
+private lemma prism_poincare_and_faceAvg (T : RectCell n) (i : Fin (n + 1)) (S : OpenSubBox n)
+    (hS : ∀ j, T.faceLo i j ≤ S.lo j ∧ S.hi j ≤ T.faceHi i j)
+    {g : Vec n → ℝ} (hg_cont : ContinuousOn g T.closedSet)
+    (hdf_cont : ContinuousOn (fderivWithin ℝ g T.closedSet) T.closedSet)
+    (hderiv : ∀ x ∈ (T.openSet : Set (Vec n)), HasFDerivAt g (fderiv ℝ g x) x)
+    (heq : ∀ x ∈ (T.openSet : Set (Vec n)), fderivWithin ℝ g T.closedSet x = fderiv ℝ g x)
+    (s : Bool) :
+    (∫ x in prismSet T i S,
+        (g x - (prismMeasure T i S)⁻¹ * ∫ z in prismSet T i S, g z) ^ 2 ≤
+      T.meshSize ^ 2 * ∑ j : Fin (n + 1),
+        ∫ x in prismSet T i S, (fderiv ℝ g x (EuclideanSpace.single j 1)) ^ 2) ∧
+    ((T.side i * S.measure) *
+      (S.measure⁻¹ * (∫ y in S.set, g (insertCoord i (if s then T.hi i else T.lo i) y)) -
+        (T.side i * S.measure)⁻¹ * ∫ x in prismSet T i S, g x) ^ 2 ≤
+      (T.side i) ^ 2 *
+        ∫ x in prismSet T i S, (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2) := by
+  classical
+  let a₀ : Fin (n + 1) → ℝ := i.insertNth (α := fun _ ↦ ℝ) (T.lo i) S.lo
+  let b₀ : Fin (n + 1) → ℝ := i.insertNth (α := fun _ ↦ ℝ) (T.hi i) S.hi
+  have hab₀ : ∀ j, a₀ j < b₀ j := fun j ↦
+    Fin.succAboveCases i (by simpa [a₀, b₀] using T.lt i) (fun r ↦ by simpa [a₀, b₀] using S.lt r) j
+  let P₀ : RectCell n := ⟨a₀, b₀, hab₀⟩
+  have hSsub : S.set ⊆ T.faceSet i := fun y hy ↦ (T.mem_faceSet_iff i).mpr fun j ↦ by
+    have hj := hS j
+    rw [RectCell.faceLo_apply, RectCell.faceHi_apply] at hj
+    exact ⟨lt_of_le_of_lt hj.1 ((OpenSubBox.mem_set_iff _).mp hy j).1,
+      lt_of_lt_of_le ((OpenSubBox.mem_set_iff _).mp hy j).2 hj.2⟩
+  have hP₀_open : (P₀.openSet : Set (Vec n)) = prismSet T i S := by
+    ext x
+    simp only [SetLike.mem_coe, RectCell.mem_openSet_iff, mem_prismSet_iff, OpenSubBox.mem_set_iff,
+      dropCoord_apply, P₀, a₀, b₀]
+    refine ⟨fun h ↦ ⟨(by simpa using (h i).1), (by simpa using (h i).2),
+      fun j ↦ by simpa using h (i.succAbove j)⟩,
+      fun ⟨h1, h2, h3⟩ j ↦ Fin.succAboveCases i (by simpa using ⟨h1, h2⟩)
+        (fun r ↦ by simpa using h3 r) j⟩
+  have hP₀_sub_open : (P₀.openSet : Set (Vec n)) ⊆ (T.openSet : Set (Vec n)) :=
+    hP₀_open.symm ▸ prismSet_subset_openSet T i S hSsub
+  have hP₀_closed : P₀.closedSet ⊆ T.closedSet := fun x hx ↦
+    T.mem_closedSet_iff.mpr fun j ↦
+      Fin.succAboveCases i (by simpa [P₀, a₀, b₀] using (P₀.mem_closedSet_iff.mp hx) i) (fun r ↦ by
+        have hr := (P₀.mem_closedSet_iff.mp hx) (i.succAbove r)
+        have hs := hS r
+        rw [RectCell.faceLo_apply, RectCell.faceHi_apply] at hs
+        simp only [P₀, a₀, b₀, Fin.insertNth_apply_succAbove] at hr
+        exact ⟨hs.1.trans hr.1, hr.2.trans hs.2⟩) j
+  have hP₀_meas : P₀.measure = prismMeasure T i S := by
+    rw [RectCell.measure_def, prismMeasure_def, Fin.prod_univ_succAbove _ i]
+    simp [P₀, a₀, b₀, RectCell.side_def, OpenSubBox.measure_def]
+  have hP₀_lo_i : P₀.lo i = T.lo i := by simp [P₀, a₀]
+  have hP₀_hi_i : P₀.hi i = T.hi i := by simp [P₀, b₀]
+  have hP₀_side_i : P₀.side i = T.side i := by simp [RectCell.side_def, hP₀_lo_i, hP₀_hi_i]
+  have hP₀_side_le : ∀ j : Fin (n + 1), P₀.side j ≤ T.meshSize := fun j ↦
+    Fin.succAboveCases i (by rw [hP₀_side_i]; exact T.side_le_meshSize i) (fun r ↦ by
+      have hEq : P₀.side (i.succAbove r) = S.hi r - S.lo r := by
+        simp [RectCell.side_def, P₀, a₀, b₀]
+      have hle : S.hi r - S.lo r ≤ T.side (i.succAbove r) := by
+        have := hS r; simp only [RectCell.faceLo_apply, RectCell.faceHi_apply,
+          RectCell.side_def] at this ⊢; linarith
+      exact (hEq ▸ hle).trans (T.side_le_meshSize (i.succAbove r))) j
+  have := finiteMeasure_cell P₀
+  obtain ⟨C, hC⟩ := T.isCompact_closedSet.exists_bound_of_continuousOn hg_cont
+  let B : ℝ := max C 0
+  have hB : ∀ x ∈ T.closedSet, ‖g x‖ ≤ B := fun x hx ↦ (hC x hx).trans (le_max_left C 0)
+  let θ : ℕ → ℝ := fun k ↦ (2 * ((k : ℝ) + 2))⁻¹
+  let a : ℕ → Fin (n + 1) → ℝ := fun k j ↦ P₀.lo j + θ k * P₀.side j
+  let b : ℕ → Fin (n + 1) → ℝ := fun k j ↦ P₀.hi j - θ k * P₀.side j
+  have hθ_pos : ∀ k, 0 < θ k := fun _ ↦ by positivity
+  have hθ_lt : ∀ k, 2 * θ k < 1 := fun k ↦ by
+    dsimp only [θ]; rw [mul_inv_lt_iff₀ (by positivity : (0 : ℝ) < 2 * ((k : ℝ) + 2))]; linarith
+  have hside_k : ∀ k j, b k j - a k j = (1 - 2 * θ k) * P₀.side j := fun k j ↦ by
+    dsimp only [a, b]; rw [RectCell.side_def]; ring
+  have hab_k : ∀ k j, a k j < b k j := fun k j ↦ by
+    rw [← sub_pos, hside_k k j]; exact mul_pos (sub_pos.mpr (hθ_lt k)) (P₀.side_pos j)
+  let Pk : ℕ → RectCell n := fun k ↦ ⟨a k, b k, hab_k k⟩
+  have hclosed_sub : ∀ k, (Pk k).closedSet ⊆ (P₀.openSet : Set (Vec n)) := fun k x hx ↦ by
+    rw [SetLike.mem_coe, P₀.mem_openSet_iff]; intro j
+    have hj := (Pk k).mem_closedSet_iff.mp hx j
+    have hpos := mul_pos (hθ_pos k) (P₀.side_pos j)
+    exact ⟨by dsimp only [Pk, a] at hj; linarith, by dsimp only [Pk, b] at hj; linarith⟩
+  have hclosed_sub_T : ∀ k, (Pk k).closedSet ⊆ (T.openSet : Set (Vec n)) :=
+    fun k ↦ (hclosed_sub k).trans hP₀_sub_open
+  have hopen_sub : ∀ k, ((Pk k).openSet : Set (Vec n)) ⊆ (P₀.openSet : Set (Vec n)) :=
+    fun k ↦ (Pk k).openSet_subset_closedSet.trans (hclosed_sub k)
+  have hrew : ∀ (k : ℕ) (f : Vec n → ℝ), (∫ z in ((Pk k).openSet : Set (Vec n)), f z) =
+      ∫ z in (P₀.openSet : Set (Vec n)), ((Pk k).openSet : Set (Vec n)).indicator f z :=
+    fun k _ ↦ by rw [setIntegral_indicator (Pk k).openSet.isOpen.measurableSet,
+      inter_eq_self_of_subset_right (hopen_sub k)]
+  have hint_partial : ∀ j : Fin (n + 1), IntegrableOn
+      (fun x ↦ (fderiv ℝ g x (EuclideanSpace.single j 1)) ^ 2)
+      (P₀.openSet : Set (Vec n)) volume := fun j ↦ by
+    have hc : ContinuousOn
+        (fun x ↦ (fderivWithin ℝ g T.closedSet x (EuclideanSpace.single j 1)) ^ 2)
+        T.closedSet :=
+      ((ContinuousLinearMap.apply ℝ ℝ
+        (EuclideanSpace.single j 1)).continuous.comp_continuousOn hdf_cont).pow 2
+    obtain ⟨Cd, hCd⟩ := T.isCompact_closedSet.exists_bound_of_continuousOn hc
+    refine (Integrable.of_bound
+      ((hc.mono (P₀.openSet_subset_closedSet.trans hP₀_closed)).aestronglyMeasurable
+        P₀.openSet.isOpen.measurableSet) Cd
+      ((ae_restrict_mem P₀.openSet.isOpen.measurableSet).mono fun x hx ↦
+        hCd x (T.openSet_subset_closedSet (hP₀_sub_open hx)))).congr ?_
+    filter_upwards [ae_restrict_mem P₀.openSet.isOpen.measurableSet] with x hx
+    rw [heq x (hP₀_sub_open hx)]
+  have hθ_tendsto : Filter.Tendsto θ Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp (Filter.Tendsto.const_mul_atTop (by norm_num)
+      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
+  have hmem_ev : ∀ x ∈ (P₀.openSet : Set (Vec n)),
+      ∀ᶠ k in Filter.atTop, x ∈ ((Pk k).openSet : Set (Vec n)) := fun x hx ↦ by
+    refine (Filter.eventually_all.mpr fun j ↦ ?_).mono fun k hk ↦ (Pk k).mem_openSet_iff.mpr hk
+    have hj := (P₀.mem_openSet_iff.mp hx) j
+    exact ((by simpa [Pk, a] using tendsto_const_nhds.add (hθ_tendsto.mul_const (P₀.side j)) :
+        Filter.Tendsto (fun k ↦ a k j) Filter.atTop (nhds (P₀.lo j))).eventually
+          (gt_mem_nhds hj.1)).and
+      ((by simpa [Pk, b] using tendsto_const_nhds.sub (hθ_tendsto.mul_const (P₀.side j)) :
+        Filter.Tendsto (fun k ↦ b k j) Filter.atTop (nhds (P₀.hi j))).eventually (lt_mem_nhds hj.2))
+  have hg_aem : AEStronglyMeasurable g (volume.restrict (P₀.openSet : Set (Vec n))) :=
+    (hg_cont.mono (P₀.openSet_subset_closedSet.trans hP₀_closed)).aestronglyMeasurable
+      P₀.openSet.isOpen.measurableSet
+  have hint_g_tendsto : Filter.Tendsto (fun k ↦ ∫ z in ((Pk k).openSet : Set (Vec n)), g z)
+      Filter.atTop (nhds (∫ z in (P₀.openSet : Set (Vec n)), g z)) := by
+    simp_rw [hrew _ g]
+    refine tendsto_integral_of_dominated_convergence (fun _ ↦ B)
+      (fun k ↦ hg_aem.indicator (Pk k).openSet.isOpen.measurableSet)
+      (integrable_const B) (fun k ↦ ?_) ?_
+    · filter_upwards [ae_restrict_mem P₀.openSet.isOpen.measurableSet] with z hz
+      rw [norm_indicator_eq_indicator_norm, Set.indicator_apply]; split_ifs
+      · exact hB z (T.openSet_subset_closedSet (hP₀_sub_open hz))
+      · exact le_max_right C 0
+    · filter_upwards [ae_restrict_mem P₀.openSet.isOpen.measurableSet] with z hz
+      exact tendsto_const_nhds.congr' ((hmem_ev z hz).mono fun k hk ↦ (indicator_of_mem hk g).symm)
+  have hmeas_k : ∀ k, (Pk k).measure = (1 - 2 * θ k) ^ (n + 1) * P₀.measure := fun k ↦ by
+    rw [RectCell.measure_def, RectCell.measure_def]
+    simp_rw [RectCell.side_def, show ∀ j, (Pk k).hi j - (Pk k).lo j = (1 - 2 * θ k) * P₀.side j from
+      hside_k k]
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    simp_rw [RectCell.side_def]
+  have hmeas_val_tendsto :
+      Filter.Tendsto (fun k ↦ (Pk k).measure) Filter.atTop (nhds P₀.measure) := by
+    simp_rw [hmeas_k]
+    simpa using (((tendsto_const_nhds (x := (1 : ℝ))).sub
+      (hθ_tendsto.const_mul 2)).pow (n + 1)).mul_const P₀.measure
+  have hmeas_inv_tendsto :
+      Filter.Tendsto (fun k ↦ ((Pk k).measure)⁻¹) Filter.atTop (nhds P₀.measure⁻¹) :=
+    hmeas_val_tendsto.inv₀ P₀.measure_pos.ne'
+  have hg_cont_k : ∀ k, ContinuousOn g (Pk k).closedSet :=
+    fun k ↦ hg_cont.mono ((hclosed_sub_T k).trans T.openSet_subset_closedSet)
+  have hdf_cont_k : ∀ k, ContinuousOn (fderiv ℝ g) (Pk k).closedSet := fun k ↦
+    (hdf_cont.mono ((hclosed_sub_T k).trans T.openSet_subset_closedSet)).congr fun x hx ↦
+      (heq x (hclosed_sub_T k hx)).symm
+  have hderiv_k : ∀ k, ∀ x ∈ (Pk k).closedSet, HasFDerivAt g (fderiv ℝ g x) x :=
+    fun k x hx ↦ hderiv x (hclosed_sub_T k hx)
+  refine ⟨?_, ?_⟩
+  · -- Part 1: Poincaré inequality on prismSet T i S
+    rw [← hP₀_open, ← hP₀_meas]
+    let m : ℕ → ℝ := fun k ↦ ((Pk k).measure)⁻¹ * ∫ z in ((Pk k).openSet : Set (Vec n)), g z
+    have hm_bound : ∀ k, ‖m k‖ ≤ B := fun k ↦ by
+      have hpos : 0 < (Pk k).measure := (Pk k).measure_pos
+      have hbd : ‖∫ z in ((Pk k).openSet : Set (Vec n)), g z‖ ≤ B * (Pk k).measure := by
+        rw [← (Pk k).measureReal_openSet]
+        exact norm_setIntegral_le_of_norm_le_const (Pk k).volume_openSet_ne_top.lt_top
+          fun z hz ↦ hB z (T.openSet_subset_closedSet (hP₀_sub_open (hopen_sub k hz)))
+      dsimp only [m]; rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le)]
+      exact (mul_le_mul_of_nonneg_left hbd (inv_nonneg.mpr hpos.le)).trans_eq
+        (by field_simp [hpos.ne'])
+    have hstep1 : ∀ k : ℕ,
+        ∫ x in ((Pk k).openSet : Set (Vec n)), (g x - m k) ^ 2 ≤
+          T.meshSize ^ 2 * ∑ j : Fin (n + 1),
+            ∫ x in (P₀.openSet : Set (Vec n)), (fderiv ℝ g x (EuclideanSpace.single j 1)) ^ 2 := by
+      intro k
+      have hbox := openBox_integral_sub_avg_sq_le (hab_k k)
+        (RectCell.closedSet_def (Pk k) ▸ hg_cont_k k)
+        (RectCell.closedSet_def (Pk k) ▸ hdf_cont_k k)
+        (RectCell.closedSet_def (Pk k) ▸ hderiv_k k)
+      have hPk_meas : ∏ j : Fin (n + 1), (b k j - a k j) = (Pk k).measure := by
+        rw [RectCell.measure_def]; simp_rw [RectCell.side_def]; rfl
+      have hPk_open : (openBox (a k) (b k) : Set (Vec n)) = ((Pk k).openSet : Set (Vec n)) := by
+        rw [RectCell.openSet_def]
+      rw [hPk_meas, hPk_open] at hbox
+      change ∫ x in ((Pk k).openSet : Set (Vec n)), (g x - m k) ^ 2 ≤ _
+      refine hbox.trans ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun j _ ↦ mul_le_mul ?_
+        (setIntegral_mono_set (hint_partial j) (ae_of_all _ fun _ ↦ sq_nonneg _)
+          (ae_of_all _ fun x hx ↦ hopen_sub k hx))
+        (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)
+      rw [hside_k k j]
+      have hle : (1 - 2 * θ k) * P₀.side j ≤ T.meshSize :=
+        (by nlinarith [hθ_pos k, P₀.side_pos j] : (1 - 2 * θ k) * P₀.side j ≤ P₀.side j).trans
+          (hP₀_side_le j)
+      exact pow_le_pow_left₀ (mul_nonneg (sub_nonneg.mpr (hθ_lt k).le) (P₀.side_pos j).le) hle 2
+    have hlhs1_tendsto : Filter.Tendsto
+        (fun k ↦ ∫ x in ((Pk k).openSet : Set (Vec n)), (g x - m k) ^ 2)
+        Filter.atTop (nhds (∫ x in (P₀.openSet : Set (Vec n)),
+          (g x - P₀.measure⁻¹ * ∫ z in (P₀.openSet : Set (Vec n)), g z) ^ 2)) := by
+      simp_rw [hrew _ (fun x ↦ (g x - m _) ^ 2)]
+      refine tendsto_integral_of_dominated_convergence (fun _ ↦ (2 * B) ^ 2)
+        (fun k ↦ ((hg_aem.sub aestronglyMeasurable_const).pow 2).indicator
+          (Pk k).openSet.isOpen.measurableSet) (integrable_const ((2 * B) ^ 2)) (fun k ↦ ?_) ?_
+      · filter_upwards [ae_restrict_mem P₀.openSet.isOpen.measurableSet] with x hx
+        rw [norm_indicator_eq_indicator_norm, Set.indicator_apply]; split_ifs
+        · rw [norm_pow]
+          exact pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans
+            ((add_le_add (hB x (T.openSet_subset_closedSet (hP₀_sub_open hx)))
+              (hm_bound k)).trans_eq (by ring))) 2
+        · exact sq_nonneg _
+      · filter_upwards [ae_restrict_mem P₀.openSet.isOpen.measurableSet] with x hx
+        exact ((tendsto_const_nhds.sub (hmeas_inv_tendsto.mul hint_g_tendsto)).pow 2).congr'
+          ((hmem_ev x hx).mono fun k hk ↦ (indicator_of_mem hk _).symm)
+    exact le_of_tendsto hlhs1_tendsto (Filter.Eventually.of_forall hstep1)
+  · -- Part 2: Face-average to prism-average bound on prismSet T i S
+    rw [← hP₀_open]
+    let Sk : ℕ → OpenSubBox n := fun k ↦ ⟨(Pk k).faceLo i, (Pk k).faceHi i, (Pk k).face_lt i⟩
+    have hSk_lo : ∀ k j, (Sk k).lo j = S.lo j + θ k * (S.hi j - S.lo j) := fun k j ↦ by
+      simp [Sk, RectCell.faceLo_apply, Pk, a, RectCell.side_def, P₀, a₀, b₀]
+    have hSk_hi : ∀ k j, (Sk k).hi j = S.hi j - θ k * (S.hi j - S.lo j) := fun k j ↦ by
+      simp [Sk, RectCell.faceHi_apply, Pk, b, RectCell.side_def, P₀, a₀, b₀]
+    have hSk_sub : ∀ k, (Sk k).set ⊆ S.set := fun k y hy ↦ by
+      rw [OpenSubBox.mem_set_iff] at hy ⊢; intro j
+      have hj := hy j; rw [hSk_lo, hSk_hi] at hj
+      have hpos := mul_pos (hθ_pos k) (sub_pos.mpr (S.lt j))
+      exact ⟨by linarith, by linarith⟩
+    have hSk_meas : ∀ k, (Sk k).measure = (1 - 2 * θ k) ^ n * S.measure := fun k ↦ by
+      rw [OpenSubBox.measure_def, OpenSubBox.measure_def]
+      have hdiff : ∀ j, (Sk k).hi j - (Sk k).lo j = (1 - 2 * θ k) * (S.hi j - S.lo j) := fun j ↦ by
+        rw [hSk_lo, hSk_hi]; ring
+      simp_rw [hdiff]
+      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    have hSk_meas_inv_tendsto :
+        Filter.Tendsto (fun k ↦ ((Sk k).measure)⁻¹) Filter.atTop (nhds S.measure⁻¹) := by
+      have hval : Filter.Tendsto (fun k ↦ (Sk k).measure) Filter.atTop (nhds S.measure) := by
+        simp_rw [hSk_meas]
+        simpa using (((tendsto_const_nhds (x := (1 : ℝ))).sub
+          (hθ_tendsto.const_mul 2)).pow n).mul_const S.measure
+      exact hval.inv₀ S.measure_pos.ne'
+    have hSk_side_mul_meas : ∀ k, (Pk k).side i * (Sk k).measure = (Pk k).measure := fun k ↦ by
+      rw [mul_comm, ← (Pk k).faceMeasure_mul_side i]
+      congr 1
+      rw [OpenSubBox.measure_def, RectCell.faceMeasure_def]
+      simp [Sk, RectCell.faceLo_apply, RectCell.faceHi_apply, RectCell.side_def]
+    have hSk_prism : ∀ k, prismSet (Pk k) i (Sk k) = ((Pk k).openSet : Set (Vec n)) := fun k ↦ by
+      ext x
+      have hset : (Sk k).set = (Pk k).faceSet i := by
+        rw [OpenSubBox.set_def, RectCell.faceSet_def]
+      simp only [mem_prismSet_iff, hset, SetLike.mem_coe]
+      have h := (Pk k).insertCoord_mem_openSet_iff i (x i) (dropCoord i x)
+      rw [insertCoord_dropCoord] at h; rw [h, and_assoc]
+    let tk : ℕ → ℝ := fun k ↦ if s then (Pk k).hi i else (Pk k).lo i
+    let t₀ : ℝ := if s then T.hi i else T.lo i
+    have htk_mem : ∀ k, tk k ∈ Icc (T.lo i) (T.hi i) := fun k ↦ by
+      have hpos := mul_pos (hθ_pos k) (T.side_pos i)
+      have hlt : θ k * T.side i < T.side i := by nlinarith [hθ_lt k, T.side_pos i]
+      cases s
+      · simp only [tk, Bool.false_eq_true, ↓reduceIte, Pk, a, hP₀_lo_i, hP₀_side_i, mem_Icc]
+        rw [RectCell.side_def] at hpos hlt ⊢; exact ⟨by linarith, by linarith⟩
+      · simp only [tk, ↓reduceIte, Pk, b, hP₀_hi_i, hP₀_side_i, mem_Icc]
+        rw [RectCell.side_def] at hpos hlt ⊢; exact ⟨by linarith, by linarith⟩
+    have htk_tendsto : Filter.Tendsto tk Filter.atTop (nhds t₀) := by
+      cases s
+      · simp only [tk, t₀, Bool.false_eq_true, ↓reduceIte, Pk, a, hP₀_lo_i, hP₀_side_i]
+        simpa using tendsto_const_nhds.add (hθ_tendsto.mul_const (T.side i))
+      · simp only [tk, t₀, ↓reduceIte, Pk, b, hP₀_hi_i, hP₀_side_i]
+        simpa using tendsto_const_nhds.sub (hθ_tendsto.mul_const (T.side i))
+    have hmem_ev_face : ∀ y ∈ S.set, ∀ᶠ k in Filter.atTop, y ∈ (Sk k).set := fun y hy ↦ by
+      refine (Filter.eventually_all.mpr fun j ↦ ?_).mono fun k hk ↦
+        (OpenSubBox.mem_set_iff _).mpr hk
+      have hj := (OpenSubBox.mem_set_iff _).mp hy j
+      have hlo : Filter.Tendsto (fun k ↦ (Sk k).lo j) Filter.atTop (nhds (S.lo j)) := by
+        simp_rw [hSk_lo]
+        simpa using tendsto_const_nhds.add (hθ_tendsto.mul_const (S.hi j - S.lo j))
+      have hhi : Filter.Tendsto (fun k ↦ (Sk k).hi j) Filter.atTop (nhds (S.hi j)) := by
+        simp_rw [hSk_hi]
+        simpa using tendsto_const_nhds.sub (hθ_tendsto.mul_const (S.hi j - S.lo j))
+      exact (hlo.eventually (gt_mem_nhds hj.1)).and (hhi.eventually (lt_mem_nhds hj.2))
+    have hface_tendsto : Filter.Tendsto
+        (fun k ↦ ∫ y in (Sk k).set, g (insertCoord i (tk k) y)) Filter.atTop
+        (nhds (∫ y in S.set, g (insertCoord i t₀ y))) := by
+      have : IsFiniteMeasure (volume.restrict S.set) :=
+        ⟨by rw [Measure.restrict_apply_univ, S.volume_set]; exact ENNReal.ofReal_lt_top⟩
+      have hrew_f : ∀ k, (∫ y in (Sk k).set, g (insertCoord i (tk k) y)) =
+          ∫ y in S.set, (Sk k).set.indicator (fun y ↦ g (insertCoord i (tk k) y)) y := fun k ↦ by
+        rw [setIntegral_indicator (Sk k).isOpen_set.measurableSet,
+          inter_eq_self_of_subset_right (hSk_sub k)]
+      simp_rw [hrew_f]
+      have hins_mem : ∀ (t : ℝ) (_ : t ∈ Icc (T.lo i) (T.hi i)) (y : EuclideanSpace ℝ (Fin n)),
+          y ∈ closedBox S.lo S.hi → insertCoord i t y ∈ T.closedSet := fun t ht y hy ↦ by
+        rw [mem_closedBox_iff] at hy
+        refine (T.insertCoord_mem_closedSet_iff i t y).mpr ⟨ht, ?_⟩
+        rw [mem_closedBox_iff]
+        intro j; exact ⟨(hS j).1.trans (hy j).1, (hy j).2.trans (hS j).2⟩
+      refine tendsto_integral_of_dominated_convergence (fun _ ↦ B)
+        (fun k ↦ ?_) (integrable_const B) (fun k ↦ ?_) ?_
+      · have hc : ContinuousOn (fun y ↦ g (insertCoord i (tk k) y)) (closedBox S.lo S.hi) :=
+          hg_cont.comp ((continuous_insertCoord i).comp
+            (continuous_const.prodMk continuous_id)).continuousOn (hins_mem (tk k) (htk_mem k))
+        exact ((hc.mono (by
+          rw [S.set_def]; exact openBox_subset_closedBox _ _)).aestronglyMeasurable
+          S.isOpen_set.measurableSet).indicator (Sk k).isOpen_set.measurableSet
+      · filter_upwards [ae_restrict_mem S.isOpen_set.measurableSet] with y hy
+        rw [norm_indicator_eq_indicator_norm, Set.indicator_apply]; split_ifs
+        · exact hB _ (hins_mem (tk k) (htk_mem k) y
+            (openBox_subset_closedBox _ _ (by rwa [← S.set_def])))
+        · exact le_max_right C 0
+      · filter_upwards [ae_restrict_mem S.isOpen_set.measurableSet] with y hy
+        have hy_closed : y ∈ closedBox S.lo S.hi :=
+          openBox_subset_closedBox _ _ (by rwa [← S.set_def])
+        have ht₀_mem : t₀ ∈ Icc (T.lo i) (T.hi i) := by
+          cases s <;> simp [t₀, (T.lt i).le]
+        have hpt_tendsto : Filter.Tendsto (fun k ↦ g (insertCoord i (tk k) y)) Filter.atTop
+            (nhds (g (insertCoord i t₀ y))) := by
+          have hcwa := hg_cont (insertCoord i t₀ y) (hins_mem t₀ ht₀_mem y hy_closed)
+          have hcoord : Filter.Tendsto (fun k ↦ insertCoord i (tk k) y) Filter.atTop
+              (nhdsWithin (insertCoord i t₀ y) T.closedSet) :=
+            tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+              (((continuous_insertCoord i).comp
+                (continuous_id.prodMk continuous_const)).continuousAt.tendsto.comp htk_tendsto)
+              (Filter.Eventually.of_forall fun k ↦ hins_mem (tk k) (htk_mem k) y hy_closed)
+          exact hcwa.tendsto.comp hcoord
+        exact hpt_tendsto.congr'
+          ((hmem_ev_face y hy).mono fun k hk ↦ (indicator_of_mem hk _).symm)
+    have hstep2 : ∀ k : ℕ,
+        ((Pk k).measure) *
+          (((Sk k).measure)⁻¹ * (∫ y in (Sk k).set, g (insertCoord i (tk k) y)) -
+            ((Pk k).measure)⁻¹ * ∫ x in ((Pk k).openSet : Set (Vec n)), g x) ^ 2 ≤
+        (T.side i) ^ 2 *
+          ∫ x in (P₀.openSet : Set (Vec n)), (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2 := by
+      intro k
+      have hraw : ((Pk k).side i * (Sk k).measure) *
+          (((Sk k).measure)⁻¹ * (∫ y in (Sk k).set, g (insertCoord i (tk k) y)) -
+            ((Pk k).side i * (Sk k).measure)⁻¹ * ∫ x in prismSet (Pk k) i (Sk k), g x) ^ 2 ≤
+          ((Pk k).side i) ^ 2 *
+            ∫ x in prismSet (Pk k) i (Sk k), (fderiv ℝ g x (EuclideanSpace.single i 1)) ^ 2 := by
+        cases s
+        · exact prism_faceAvg_sub_cellAvg_sq_le_lo (Pk k) i (Sk k) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+            (hg_cont_k k) (hdf_cont_k k) (hderiv_k k)
+        · exact prism_faceAvg_sub_cellAvg_sq_le_hi (Pk k) i (Sk k) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+            (hg_cont_k k) (hdf_cont_k k) (hderiv_k k)
+      rw [hSk_side_mul_meas k, hSk_prism k] at hraw
+      refine hraw.trans (mul_le_mul ?_
+        (setIntegral_mono_set (hint_partial i) (ae_of_all _ fun _ ↦ sq_nonneg _)
+          (ae_of_all _ fun x hx ↦ hopen_sub k hx))
+        (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _))
+      have hsi : (Pk k).side i = (1 - 2 * θ k) * T.side i := by
+        rw [RectCell.side_def, show (Pk k).hi i - (Pk k).lo i = (1 - 2 * θ k) * P₀.side i from
+          hside_k k i, hP₀_side_i]
+      rw [hsi]
+      exact pow_le_pow_left₀ (mul_nonneg (sub_nonneg.mpr (hθ_lt k).le) (T.side_pos i).le)
+        (by nlinarith [hθ_pos k, T.side_pos i]) 2
+    have hP₀_meas_eq : P₀.measure = T.side i * S.measure := by
+      rw [hP₀_meas, prismMeasure_def]
+    have hlhs2_tendsto : Filter.Tendsto
+        (fun k ↦ ((Pk k).measure) *
+          (((Sk k).measure)⁻¹ * (∫ y in (Sk k).set, g (insertCoord i (tk k) y)) -
+            ((Pk k).measure)⁻¹ * ∫ x in ((Pk k).openSet : Set (Vec n)), g x) ^ 2)
+        Filter.atTop
+        (nhds ((T.side i * S.measure) *
+          (S.measure⁻¹ * (∫ y in S.set, g (insertCoord i t₀ y)) -
+            (T.side i * S.measure)⁻¹ * ∫ x in (P₀.openSet : Set (Vec n)), g x) ^ 2)) := by
+      rw [← hP₀_meas_eq]
+      exact hmeas_val_tendsto.mul
+        (((hSk_meas_inv_tendsto.mul hface_tendsto).sub
+          (hmeas_inv_tendsto.mul hint_g_tendsto)).pow 2)
+    exact le_of_tendsto hlhs2_tendsto (Filter.Eventually.of_forall hstep2)
+
 private lemma side_face_err_sq_le (mesh : EnhancedMesh n Ω)
     {q : Vec n → Vec n} (hq : IsVectorPiecewiseC1OnMesh mesh q)
     (T : mesh.Elem) (i : Fin (n + 1)) (s : Bool) :
@@ -625,10 +1013,13 @@ private lemma side_face_err_sq_le (mesh : EnhancedMesh n Ω)
           (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2 := by
   have := finiteMeasure_cell (mesh.cell T)
   have hq_cont := (hq i).continuousOn_cell T
-  have hdf_cont := (hq i).continuousOn_fderiv_cell T
-  have hq_deriv : ∀ x ∈ (mesh.cell T).closedSet,
+  have hdf_cont := (hq i).continuousOn_fderivWithin_cell T
+  have hq_deriv : ∀ x ∈ ((mesh.cell T).openSet : Set (Vec n)),
       HasFDerivAt (fun z ↦ q z i) (fderiv ℝ (fun z ↦ q z i) x) x :=
-    fun x hx ↦ (hq i).hasFDerivAt_cell T hx
+    fun x hx ↦ (hq i).hasFDerivAt_openCell T hx
+  have hq_eq : ∀ x ∈ ((mesh.cell T).openSet : Set (Vec n)),
+      fderivWithin ℝ (fun z ↦ q z i) (mesh.cell T).closedSet x = fderiv ℝ (fun z ↦ q z i) x :=
+    fun x hx ↦ (hq i).fderivWithin_eq_fderiv_openCell T hx
   have hint_err : IntegrableOn
       (fun x ↦ (q x i - faceFluxAt mesh (piStarDof mesh q) T i s (dropCoord i x)) ^ 2)
       ((mesh.cell T).openSet : Set (Vec n)) volume := by
@@ -697,15 +1088,6 @@ private lemma side_face_err_sq_le (mesh : EnhancedMesh n Ω)
         · intro hk; exact absurd (Finset.mem_univ k) hk
       rw [hff]
     rw [setIntegral_congr_fun hPmeas hcongr_face]
-    have hq_P_int : IntegrableOn (fun x ↦ q x i) P volume := by
-      obtain ⟨Cq, hCq⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hq_cont
-      have : IsFiniteMeasure (volume.restrict P) :=
-        ⟨by rw [Measure.restrict_apply_univ, volume_prismSet]; exact ENNReal.ofReal_lt_top⟩
-      refine Integrable.of_bound
-        ((hq_cont.mono fun x hx ↦
-          (mesh.cell T).openSet_subset_closedSet (hPsub hx)).aestronglyMeasurable hPmeas)
-        Cq ((ae_restrict_mem hPmeas).mono fun x hx ↦
-          hCq x ((mesh.cell T).openSet_subset_closedSet (hPsub hx)))
     have hq_sq_P_int : IntegrableOn (fun x ↦ (q x i - cPrism) ^ 2) P volume := by
       obtain ⟨Cq, hCq⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn hq_cont
       have : IsFiniteMeasure (volume.restrict P) :=
@@ -734,39 +1116,15 @@ private lemma side_face_err_sq_le (mesh : EnhancedMesh n Ω)
         _ = (2 * ∫ x in P, (q x i - cPrism) ^ 2) + 2 * ∫ _ in P, (cPrism - cFace) ^ 2 := by
             rw [integral_add (hq_sq_P_int.const_mul 2) (hconst_int.const_mul 2),
               integral_const_mul, integral_const_mul]
+    obtain ⟨hp1, hface_est_raw⟩ := prism_poincare_and_faceAvg (mesh.cell T) i S hS_bounds
+      hq_cont hdf_cont hq_deriv hq_eq s
     have hterm1 : ∫ x in P, (q x i - cPrism) ^ 2 ≤
         mesh.meshSize ^ 2 * ∑ j : Fin (n + 1),
           ∫ x in P, (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2 := by
-      have hp1 := prism_integral_sub_avg_sq_le (mesh.cell T) i S hS_bounds hq_cont hdf_cont hq_deriv
       have hT_le : (mesh.cell T).meshSize ^ 2 ≤ mesh.meshSize ^ 2 :=
         pow_le_pow_left₀ (mesh.cell T).meshSize_pos.le (mesh.cell_meshSize_le T) 2
-      have hnorm_le : ∫ x in P, ‖fderiv ℝ (fun z ↦ q z i) x‖ ^ 2 ≤
-          ∑ j : Fin (n + 1),
-            ∫ x in P, (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2 := by
-        have hint_j : ∀ j : Fin (n + 1), IntegrableOn
-            (fun x ↦ (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2) P volume :=
-          fun j ↦ ((hq.integrableOn_partial_sq i j).mono_set
-            (SetLike.coe_subset_coe.mpr (mesh.cell_subset T))).mono_set hPsub
-        have hint_op : IntegrableOn (fun x ↦ ‖fderiv ℝ (fun z ↦ q z i) x‖ ^ 2) P volume := by
-          have : IsFiniteMeasure (volume.restrict P) :=
-            ⟨by rw [Measure.restrict_apply_univ, volume_prismSet]; exact ENNReal.ofReal_lt_top⟩
-          obtain ⟨Cd, hCd⟩ := (mesh.cell T).isCompact_closedSet.exists_bound_of_continuousOn
-            (hdf_cont.norm.pow 2)
-          refine Integrable.of_bound
-            ((hdf_cont.norm.pow 2 |>.mono fun x hx ↦
-              (mesh.cell T).openSet_subset_closedSet (hPsub hx)).aestronglyMeasurable hPmeas)
-            Cd ((ae_restrict_mem hPmeas).mono fun x hx ↦
-              hCd x ((mesh.cell T).openSet_subset_closedSet (hPsub hx)))
-        rw [← integral_finsetSum _ fun j _ ↦ hint_j j]
-        exact setIntegral_mono_on hint_op (integrable_finsetSum _ fun j _ ↦ hint_j j)
-          hPmeas fun x _ ↦ opNorm_fderiv_sq_le_sum_partial_sq _
-      calc ∫ x in P, (q x i - cPrism) ^ 2
-          ≤ (mesh.cell T).meshSize ^ 2 * ∫ x in P, ‖fderiv ℝ (fun z ↦ q z i) x‖ ^ 2 := hp1
-        _ ≤ mesh.meshSize ^ 2 * ∫ x in P, ‖fderiv ℝ (fun z ↦ q z i) x‖ ^ 2 :=
-            mul_le_mul_of_nonneg_right hT_le (integral_nonneg fun _ ↦ sq_nonneg _)
-        _ ≤ mesh.meshSize ^ 2 * ∑ j : Fin (n + 1),
-              ∫ x in P, (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2 :=
-            mul_le_mul_of_nonneg_left hnorm_le (sq_nonneg _)
+      exact hp1.trans (mul_le_mul_of_nonneg_right hT_le
+        (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _))
     have hterm2 : ∫ _ in P, (cPrism - cFace) ^ 2 ≤
         mesh.meshSize ^ 2 * ∑ j : Fin (n + 1),
           ∫ x in P, (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single j 1)) ^ 2 := by
@@ -777,14 +1135,8 @@ private lemma side_face_err_sq_le (mesh : EnhancedMesh n Ω)
           ((mesh.cell T).side i) ^ 2 *
             ∫ x in P, (fderiv ℝ (fun z ↦ q z i) x (EuclideanSpace.single i 1)) ^ 2 := by
         dsimp only [cFace, cPrism, S]
-        rw [prismMeasure_def]
-        cases s
-        · simp only [piStarDof_apply, Bool.false_eq_true, ↓reduceIte]
-          exact prism_faceAvg_sub_cellAvg_sq_le_lo (mesh.cell T) i S hS_bounds
-            hq_cont hdf_cont hq_deriv
-        · simp only [piStarDof_apply, ↓reduceIte]
-          exact prism_faceAvg_sub_cellAvg_sq_le_hi (mesh.cell T) i S hS_bounds
-            hq_cont hdf_cont hq_deriv
+        rw [prismMeasure_def, piStarDof_apply]
+        exact hface_est_raw
       have hside_le : ((mesh.cell T).side i) ^ 2 ≤ mesh.meshSize ^ 2 :=
         pow_le_pow_left₀ ((mesh.cell T).side_pos i).le
           (((mesh.cell T).side_le_meshSize i).trans (mesh.cell_meshSize_le T)) 2

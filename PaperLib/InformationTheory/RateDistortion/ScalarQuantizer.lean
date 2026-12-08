@@ -1251,91 +1251,77 @@ theorem sum_condComplexQuantizedEntropyBits_le {ι : Type*} [Fintype ι]
   let S : Finset ι := Finset.univ.filter (fun i ↦ ξ < lam i)
   change ∑ i ∈ S, condComplexQuantizedEntropyBits (P i) (Real.sqrt (6 * ξ)) ≤
     gaussianRateDistortion lam Dq + (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6)
-  rcases S.eq_empty_or_nonempty with hS | ⟨i₀, hi₀⟩
-  · rw [hS, Finset.sum_empty, Finset.card_empty, Nat.cast_zero, zero_mul, add_zero,
-      gaussianRateDistortion_def, reverseWaterfillRate_def]
-    exact Finset.sum_nonneg fun _ _ ↦ le_max_left 0 _
-  · have hi₀_lt : ξ < lam i₀ := (Finset.mem_filter.mp hi₀).2
-    have hne_ι : Nonempty ι := ⟨i₀⟩
-    have hcard_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
-    let M : ℝ := Finset.univ.sup' Finset.univ_nonempty lam
-    have hbdd : BddAbove { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq } := by
-      refine ⟨M, fun γ ⟨_, hγ⟩ ↦ ?_⟩
-      by_contra hlt
-      have hdist : reverseWaterfillDist lam γ = ∑ i, lam i :=
-        reverseWaterfillDist_of_sup_le lam (not_le.mp hlt).le
-      rw [hdist] at hγ
-      linarith
-    have hξ_pos : 0 < ξ := by
-      have hlam_i₀_pos : 0 < lam i₀ := by
-        by_contra hle
-        have hlam0 : lam i₀ = 0 := le_antisymm (not_lt.mp hle) (hlam i₀)
-        have h0_mem : (0 : ℝ) ∈ { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq } :=
-          ⟨le_rfl, by rw [reverseWaterfillDist_zero hlam]; exact hDq.le⟩
-        have h0_le : 0 ≤ ξ := le_csSup hbdd h0_mem
-        linarith
-      let γ₀ : ℝ := min (Dq / (Fintype.card ι : ℝ)) (lam i₀ / 2)
-      have hγ₀_pos : 0 < γ₀ := lt_min (div_pos hDq hcard_pos) (by linarith)
-      have hγ₀_mem : γ₀ ∈ { γ : ℝ | 0 ≤ γ ∧ reverseWaterfillDist lam γ ≤ Dq } := by
-        refine ⟨hγ₀_pos.le, ?_⟩
-        calc
-          reverseWaterfillDist lam γ₀
-              = ∑ i : ι, min γ₀ (lam i) := rfl
-          _ ≤ ∑ _ : ι, γ₀ := Finset.sum_le_sum fun _ _ ↦ min_le_left _ _
-          _ = (Fintype.card ι : ℝ) * γ₀ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-          _ ≤ (Fintype.card ι : ℝ) * (Dq / (Fintype.card ι : ℝ)) :=
-              mul_le_mul_of_nonneg_left (min_le_left _ _) hcard_pos.le
-          _ = Dq := mul_div_cancel₀ _ hcard_pos.ne'
-      exact lt_of_lt_of_le hγ₀_pos (le_csSup hbdd hγ₀_mem)
-    let Δ : ℝ := Real.sqrt (6 * ξ)
-    have hΔ_pos : 0 < Δ := Real.sqrt_pos.mpr (by positivity)
-    have hΔ_sq : Δ ^ 2 = 6 * ξ := Real.sq_sqrt (by positivity)
-    have hterm : ∀ i ∈ S,
-        condComplexQuantizedEntropyBits (P i) Δ ≤
-          max 0 (Real.logb 2 (lam i / ξ)) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
-      intro i hi
-      have hi_lt : ξ < lam i := (Finset.mem_filter.mp hi).2
-      have hlam_pos : 0 < lam i := hξ_pos.trans hi_lt
-      have hbound := condComplexQuantizedEntropyBits_properComplexGaussian_le (hlam i) (hP i) hΔ_pos
-      have harg_eq : Real.pi * Real.exp 1 / 6 + Real.pi * Real.exp 1 * lam i / Δ ^ 2 =
-          (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) := by
-        rw [hΔ_sq]
-        field_simp [hξ_pos.ne', hlam_pos.ne']
-        ring
-      have harg_le : (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) ≤
-          (lam i / ξ) * (2 * Real.pi * Real.exp 1 / 6) := by
-        refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hlam_pos.le hξ_pos.le)
-        have hratio : ξ / lam i ≤ 1 := (div_le_one hlam_pos).mpr hi_lt.le
-        have hc_pos : 0 < Real.pi * Real.exp 1 / 6 := by positivity
-        nlinarith
-      have hlog_le : Real.logb 2 (Real.pi * Real.exp 1 / 6 + Real.pi * Real.exp 1 * lam i / Δ ^ 2) ≤
-          Real.logb 2 (lam i / ξ) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
-        rw [harg_eq]
-        have hpos1 : 0 < (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) :=
-          mul_pos (div_pos hlam_pos hξ_pos)
-            (mul_pos (by positivity) (by linarith [div_pos hξ_pos hlam_pos]))
-        have hpos2 : 0 < (lam i / ξ) * (2 * Real.pi * Real.exp 1 / 6) :=
-          mul_pos (div_pos hlam_pos hξ_pos) (by positivity)
-        refine ((Real.logb_le_logb (by norm_num) hpos1 hpos2).mpr harg_le).trans_eq ?_
-        rw [Real.logb_mul (div_ne_zero hlam_pos.ne' hξ_pos.ne') (by positivity)]
-      have hmax := le_max_right (0 : ℝ) (Real.logb 2 (lam i / ξ))
-      linarith
-    have hsub_le : (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) ≤
-        ∑ i : ι, max 0 (Real.logb 2 (lam i / ξ)) :=
-      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) fun _ _ _ ↦ le_max_left 0 _
-    calc
-      ∑ i ∈ S, condComplexQuantizedEntropyBits (P i) Δ
-          ≤ ∑ i ∈ S,
-              (max 0 (Real.logb 2 (lam i / ξ)) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6)) :=
-            Finset.sum_le_sum hterm
-      _ = (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) +
-            (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
-            rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
-      _ ≤ gaussianRateDistortion lam Dq +
-            (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
-            change (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) + _ ≤
-              (∑ i : ι, max 0 (Real.logb 2 (lam i / ξ))) + _
-            linarith
+  classical
+  let ιPos := { i : ι // 0 < lam i }
+  have hιPos : Nonempty ιPos := by
+    by_contra hempty
+    have hzero : ∀ i, lam i = 0 := fun i ↦
+      le_antisymm (not_lt.mp fun hlt ↦ hempty ⟨⟨i, hlt⟩⟩) (hlam i)
+    simp [hzero] at hDq_lt
+    linarith
+  let lamPos : ιPos → ℝ := fun i ↦ lam i.1
+  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.2
+  have hsum_pos : (∑ i : ιPos, lamPos i) = ∑ i : ι, lam i := by
+    rw [← Finset.sum_subtype (Finset.univ.filter fun i ↦ 0 < lam i)
+      (fun i ↦ by simp) lam, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    split_ifs with hi
+    · rfl
+    · exact (le_antisymm (not_lt.mp hi) (hlam i)).symm
+  have hDq_pos_lt : Dq < ∑ i : ιPos, lamPos i := hsum_pos ▸ hDq_lt
+  have hξ_pos : 0 < ξ := by
+    dsimp only [ξ]
+    rw [← reverseWaterfillLevel_subtype_pos hlam Dq]
+    exact reverseWaterfillLevel_pos hlamPos hDq hDq_pos_lt
+  let Δ : ℝ := Real.sqrt (6 * ξ)
+  have hΔ_pos : 0 < Δ := Real.sqrt_pos.mpr (by positivity)
+  have hΔ_sq : Δ ^ 2 = 6 * ξ := Real.sq_sqrt (by positivity)
+  have hterm : ∀ i ∈ S,
+      condComplexQuantizedEntropyBits (P i) Δ ≤
+        max 0 (Real.logb 2 (lam i / ξ)) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
+    intro i hi
+    have hi_lt : ξ < lam i := (Finset.mem_filter.mp hi).2
+    have hlam_pos : 0 < lam i := hξ_pos.trans hi_lt
+    have hbound := condComplexQuantizedEntropyBits_properComplexGaussian_le (hlam i) (hP i) hΔ_pos
+    have harg_eq : Real.pi * Real.exp 1 / 6 + Real.pi * Real.exp 1 * lam i / Δ ^ 2 =
+        (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) := by
+      rw [hΔ_sq]
+      field_simp [hξ_pos.ne', hlam_pos.ne']
+      ring
+    have harg_le : (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) ≤
+        (lam i / ξ) * (2 * Real.pi * Real.exp 1 / 6) := by
+      refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hlam_pos.le hξ_pos.le)
+      have hratio : ξ / lam i ≤ 1 := (div_le_one hlam_pos).mpr hi_lt.le
+      have hc_pos : 0 < Real.pi * Real.exp 1 / 6 := by positivity
+      nlinarith
+    have hlog_le : Real.logb 2 (Real.pi * Real.exp 1 / 6 + Real.pi * Real.exp 1 * lam i / Δ ^ 2) ≤
+        Real.logb 2 (lam i / ξ) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
+      rw [harg_eq]
+      have hpos1 : 0 < (lam i / ξ) * (Real.pi * Real.exp 1 / 6 * (1 + ξ / lam i)) :=
+        mul_pos (div_pos hlam_pos hξ_pos)
+          (mul_pos (by positivity) (by linarith [div_pos hξ_pos hlam_pos]))
+      have hpos2 : 0 < (lam i / ξ) * (2 * Real.pi * Real.exp 1 / 6) :=
+        mul_pos (div_pos hlam_pos hξ_pos) (by positivity)
+      refine ((Real.logb_le_logb (by norm_num) hpos1 hpos2).mpr harg_le).trans_eq ?_
+      rw [Real.logb_mul (div_ne_zero hlam_pos.ne' hξ_pos.ne') (by positivity)]
+    have hmax := le_max_right (0 : ℝ) (Real.logb 2 (lam i / ξ))
+    linarith
+  have hsub_le : (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) ≤
+      ∑ i : ι, max 0 (Real.logb 2 (lam i / ξ)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) fun _ _ _ ↦ le_max_left 0 _
+  calc
+    ∑ i ∈ S, condComplexQuantizedEntropyBits (P i) Δ
+        ≤ ∑ i ∈ S,
+            (max 0 (Real.logb 2 (lam i / ξ)) + Real.logb 2 (2 * Real.pi * Real.exp 1 / 6)) :=
+          Finset.sum_le_sum hterm
+    _ = (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) +
+          (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
+          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
+    _ ≤ gaussianRateDistortion lam Dq +
+          (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
+          change (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) + _ ≤
+            (∑ i : ι, max 0 (Real.logb 2 (lam i / ξ))) + _
+          linarith
 
 private lemma logb_two_pi_exp_small_le :
     Real.logb 2 ((1998 / 1000 : ℝ) * (Real.pi * Real.exp 1 / 6)) ≤ 1508 / 1000 := by

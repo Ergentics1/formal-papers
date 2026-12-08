@@ -82,7 +82,7 @@ theorem computablePred_hasRoot_of_finite {R : Type*} [Semiring R] [Primcodable R
     [IsComputableSemiring R] [Finite R] : ComputablePred (HasRoot : R[X] → Prop) := by
   classical
   let _ : Fintype R := Fintype.ofFinite R
-  exact (ComputablePred.exists_mem_list (Computable.const Finset.univ.toList)
+  exact (PaperLib.ComputablePred.exists_mem_list (Computable.const Finset.univ.toList)
     ((computable₂_eval.comp Computable.snd Computable.fst).computablePred_eq
       (Computable.const 0))).of_eq fun _ ↦ by simp
 
@@ -117,7 +117,7 @@ theorem computablePred_hasRoot_int : ComputablePred (HasRoot : ℤ[X] → Prop) 
   have hcands : Computable fun f : ℤ[X] ↦ intCandidates (f.eval 0).natAbs :=
     primrec_intCandidates.to_comp.comp (Computability.primrec_int_natAbs.to_comp.comp
       (computable₂_eval.comp (Computable.const 0) Computable.id))
-  refine (ComputablePred.exists_mem_list hcands
+  refine (PaperLib.ComputablePred.exists_mem_list hcands
     ((computable₂_eval.comp Computable.snd Computable.fst).computablePred_eq
       (Computable.const 0))).of_eq fun f ↦ ⟨fun ⟨z, _, hz⟩ ↦ ⟨z, hz⟩, fun ⟨z, hz⟩ ↦ ?_⟩
   by_cases hf0 : f.eval 0 = 0
@@ -379,7 +379,7 @@ theorem computablePred_hasRoot_of_hasSplittingAlgorithm {K : Type*} [Field K] [P
     ComputablePred (HasRoot : K[X] → Prop) := by
   have hhas1 : ComputablePred fun f : K[X] ↦
       ∃ p ∈ monicIrreducibleFactors f, p.degree = 1 :=
-    ComputablePred.exists_mem_list computable_monicIrreducibleFactors
+    PaperLib.ComputablePred.exists_mem_list computable_monicIrreducibleFactors
       ((computable_degree.comp Computable.snd).computablePred_eq
         (Computable.const (1 : WithBot ℕ)))
   refine (PaperLib.ComputablePred.or (Computable.id.computablePred_eq (Computable.const 0))
@@ -436,7 +436,8 @@ instance instHasSplittingAlgorithmOfFinite {K : Type*} [Field K] [Primcodable K]
     have hnz : ComputablePred fun f : K[X] ↦ f ≠ 0 :=
       (Computable.id.computablePred_eq (Computable.const 0)).not
     refine (hnz.and (computablePred_isUnit.not.and
-      (ComputablePred.exists_mem_list hcands.to_comp hprop).not)).of_eq fun f ↦ ⟨?_, fun hirr ↦ ?_⟩
+      (PaperLib.ComputablePred.exists_mem_list hcands.to_comp hprop).not)).of_eq fun f ↦
+      ⟨?_, fun hirr ↦ ?_⟩
     · rintro ⟨hf0, hnu, hnone⟩; refine ⟨hnu, fun a b hab ↦ ?_⟩
       by_contra! h; obtain ⟨ha, hb⟩ := h
       have ha0 : a ≠ 0 := left_ne_zero_of_mul (hab ▸ hf0)

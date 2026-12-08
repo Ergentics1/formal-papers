@@ -1141,7 +1141,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 
 /-- Continuous linear integration functional `u ↦ ∫ x, u x ∂hσ.kahlerVolMeasure` on
 `ManifoldC2Alpha A α`. -/
-def integralCLM (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E)
+def integralCLM (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E)
     (α : ℝ≥0) : ManifoldC2Alpha A α →L[ℝ] ℝ :=
   let μ := hσ.kahlerVolMeasure; have : IsFiniteMeasure μ := hσ.isFiniteMeasure_kahlerVolMeasure
   LinearMap.mkContinuous
@@ -1163,22 +1163,23 @@ def integralCLM (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E)
         _ = (A.nCharts * μ.real Set.univ) * ‖u‖ := by rw [integral_const, smul_eq_mul]; ring
 
 /-- Evaluation formula for `integralCLM`. -/
-theorem integralCLM_apply (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) (α : ℝ≥0)
+theorem integralCLM_apply (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) (α : ℝ≥0)
     (u : ManifoldC2Alpha A α) : integralCLM A hσ α u = ∫ x, u x ∂hσ.kahlerVolMeasure := by
   simp only [integralCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- The closed Banach subspace $C^{2,\alpha}_0(M) = \{u \in C^{2,\alpha}(M) : \int_M u \,
 d\mu_\sigma = 0\}$. -/
-abbrev ManifoldC2AlphaZero (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) (α : ℝ≥0) :=
+abbrev ManifoldC2AlphaZero (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) (α : ℝ≥0) :=
   (integralCLM A hσ α).ker
 
 namespace ManifoldC2AlphaZero
 
-instance instCompleteSpace (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) (α : ℝ≥0) : CompleteSpace
-    (ManifoldC2AlphaZero A hσ α) := (integralCLM A hσ α).isClosed_ker.completeSpace_coe
+instance instCompleteSpace (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) (α : ℝ≥0) :
+    CompleteSpace (ManifoldC2AlphaZero A hσ α) :=
+  (integralCLM A hσ α).isClosed_ker.completeSpace_coe
 
 /-- Membership characterization for `ManifoldC2AlphaZero A hσ α`. -/
-theorem mem_iff (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) (α : ℝ≥0)
+theorem mem_iff (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) (α : ℝ≥0)
     (u : ManifoldC2Alpha A α) : u ∈ ManifoldC2AlphaZero A hσ α ↔ ∫ x,
     u x ∂hσ.kahlerVolMeasure = 0 := by
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, integralCLM_apply]
@@ -1186,7 +1187,7 @@ theorem mem_iff (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) (α : ℝ≥0)
 private def constSmooth (c : ℝ) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨fun _ ↦ c, contMDiff_const⟩
 
 /-- Project `u ∈ ManifoldC2Alpha A α` onto `ManifoldC2AlphaZero A hσ α` by subtracting its mean. -/
-def subMean [Nonempty M] (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) {α : ℝ≥0} (hα : α ≤ 1)
+def subMean [Nonempty M] (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1)
     (u : ManifoldC2Alpha A α) : ManifoldC2AlphaZero A hσ α :=
   let μ := hσ.kahlerVolMeasure
   have : IsFiniteMeasure μ := hσ.isFiniteMeasure_kahlerVolMeasure
@@ -1204,7 +1205,7 @@ def subMean [Nonempty M] (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) {α : 
     ring⟩
 
 /-- Evaluation formula for `ManifoldC2AlphaZero.subMean`. -/
-theorem subMean_apply [Nonempty M] (A : HolomorphicAtlas E M) (hσ : σ.IsKahler E) {α : ℝ≥0}
+theorem subMean_apply [Nonempty M] (A : HolomorphicAtlas E M) (hσ : σ.IsKahlerForm E) {α : ℝ≥0}
     (hα : α ≤ 1) (u : ManifoldC2Alpha A α) (x : M) :
     (subMean A hσ hα u : ManifoldC2Alpha A α) x = u x -
       (∫ y, u y ∂hσ.kahlerVolMeasure) / hσ.kahlerVolMeasure.real Set.univ := by

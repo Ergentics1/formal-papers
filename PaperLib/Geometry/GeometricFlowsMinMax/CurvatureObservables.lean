@@ -199,10 +199,11 @@ def metricRicciNormSq (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ Tang
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   bilinTensorNormSq I M (ricciTensorCLM I M x)
 
-/-- Intrinsic squared norm `|Ric_g - (R_g / 3) g|²_g = |Ric_g|²_g - R_g² / 3` at `x : M`. -/
+/-- Intrinsic squared Frobenius norm `|Ric_g - (R_g / n) g|²_g = |Ric_g|²_g - R_g² / n` of the
+traceless Ricci tensor at `x : M`, where `n = finrank ℝ E`. -/
 def metricTracelessRicciNormSq
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (x : M) : ℝ :=
-  metricRicciNormSq g x - metricScalarCurvature g x ^ 2 / 3
+  metricRicciNormSq g x - metricScalarCurvature g x ^ 2 / (finrank ℝ E : ℝ)
 
 /-- Intrinsic squared gradient norm `‖∇_g R_g‖²_g` at `x : M`. -/
 def metricGradScalarNormSq
@@ -307,6 +308,89 @@ theorem metricRicciNormSq_eq_trace
     ← b.sum_sq_inner_right (A (b i))]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [real_inner_comm (A (b i)) (b j), hA_inner, sq]
+
+/-- When `g` matches an installed `RiemannianBundle`, `metricTracelessRicciNormSq g x` agrees with
+the squared Frobenius norm of the traceless Ricci tensor `Ric - (R / n) g` (`n = finrank ℝ E`). -/
+theorem metricTracelessRicciNormSq_eq_bilinTensorNormSq
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (hg : ∀ y (v w : TangentSpace I y), g.inner y v w = inner ℝ v w) (x : M) :
+    let gSL : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := innerSL ℝ
+    metricTracelessRicciNormSq g x =
+      bilinTensorNormSq I M
+        (ricciTensorCLM I M x -
+          ((leviCivitaConnection I M).scalarCurvature x / (finrank ℝ E : ℝ)) • gSL) := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  let gSL : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := innerSL ℝ
+  let R : ℝ := (leviCivitaConnection I M).scalarCurvature x
+  let n : ℝ := (finrank ℝ E : ℝ)
+  have hfin : finrank ℝ (TangentSpace I x) = finrank ℝ E :=
+    ((trivializationAt E (TangentSpace I) x).linearEquivAt ℝ x
+      (mem_baseSet_trivializationAt _ _ x)).finrank_eq
+  have hRic : metricRicciNormSq g x =
+      ∑ i, ∑ j, (ricciTensorCLM I M x (b i) (b j)) ^ 2 := by
+    rw [metricRicciNormSq_eq_bilinTensorNormSq g hg x, bilinTensorNormSq_def,
+      bilinTensorInner_eq_sum I M b]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [sq]
+  have hScal : metricScalarCurvature g x = R :=
+    metricScalarCurvature_eq_scalarCurvature g hg x
+  have hinner_g :
+      ∑ i, ∑ j, ricciTensorCLM I M x (b i) (b j) * inner ℝ (b i) (b j) = R := by
+    dsimp only [R]
+    rw [(leviCivitaConnection I M).scalarCurvature_eq_sum x b]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hdiag (j : Fin (finrank ℝ (TangentSpace I x))) :
+        ricciTensorCLM I M x (b i) (b j) * inner ℝ (b i) (b j) =
+          if i = j then (leviCivitaConnection I M).ricciTensor x (b i) (b i) else 0 := by
+      rw [ricciTensorCLM_apply, orthonormal_iff_ite.mp b.orthonormal i j]
+      split_ifs with h
+      · subst h; rw [mul_one]
+      · rw [mul_zero]
+    simp only [hdiag, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  have hgnorm : ∑ i, ∑ j, (inner ℝ (b i) (b j)) ^ 2 = n := by
+    have hrow (i : Fin (finrank ℝ (TangentSpace I x))) :
+        ∑ j, (inner ℝ (b i) (b j)) ^ 2 = 1 := by
+      have h1 (j : Fin (finrank ℝ (TangentSpace I x))) :
+          (inner ℝ (b i) (b j)) ^ 2 = if i = j then (1 : ℝ) else 0 := by
+        rw [orthonormal_iff_ite.mp b.orthonormal i j]; split_ifs <;> norm_num
+      simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    simp only [hrow, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      mul_one, hfin, n]
+  have hrhs :
+      bilinTensorNormSq I M (ricciTensorCLM I M x - (R / n) • gSL) =
+        (∑ i, ∑ j, (ricciTensorCLM I M x (b i) (b j)) ^ 2) -
+          2 * (R / n) * (∑ i, ∑ j, ricciTensorCLM I M x (b i) (b j) * inner ℝ (b i) (b j)) +
+          (R / n) ^ 2 * (∑ i, ∑ j, (inner ℝ (b i) (b j)) ^ 2) := by
+    rw [bilinTensorNormSq_def, bilinTensorInner_eq_sum I M b]
+    have hterm (i j : Fin (finrank ℝ (TangentSpace I x))) :
+        (ricciTensorCLM I M x - (R / n) • gSL) (b i) (b j) *
+          (ricciTensorCLM I M x - (R / n) • gSL) (b i) (b j) =
+          (ricciTensorCLM I M x (b i) (b j)) ^ 2 -
+            2 * (R / n) * (ricciTensorCLM I M x (b i) (b j) * inner ℝ (b i) (b j)) +
+            (R / n) ^ 2 * (inner ℝ (b i) (b j)) ^ 2 := by
+      have hgij : gSL (b i) (b j) = inner ℝ (b i) (b j) := rfl
+      simp only [sub_apply, smul_apply, smul_eq_mul, hgij]
+      ring
+    simp only [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  dsimp only
+  change metricTracelessRicciNormSq g x =
+    bilinTensorNormSq I M (ricciTensorCLM I M x - (R / n) • gSL)
+  rw [metricTracelessRicciNormSq, hRic, hScal, hrhs, hinner_g, hgnorm]
+  by_cases hn : finrank ℝ E = 0
+  · simp [n, hn]
+  · have hn' : n ≠ 0 := Nat.cast_ne_zero.mpr hn
+    field_simp [hn']
+    ring
+
+/-- The intrinsic squared traceless Ricci norm is nonnegative in every dimension. -/
+theorem metricTracelessRicciNormSq_nonneg
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (x : M) :
+    0 ≤ metricTracelessRicciNormSq g x := by
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  rw [metricTracelessRicciNormSq_eq_bilinTensorNormSq g (fun _ _ _ ↦ rfl) x]
+  exact bilinTensorNormSq_nonneg I M _
 
 private theorem metricGradScalarNormSq_eq_sum_of_orthonormal {ι : Type*} [Fintype ι]
     [DecidableEq ι]
@@ -780,6 +864,19 @@ theorem contMDiffOn_metricRicciNormSq_family
     rw [hVs q.2 hq.2 i, e.localFrame_apply_of_mem_baseSet b (hsub hq.2)]
   rw [basisAt_repr_coord (hsub hq.2) i, ← hsi]; rfl
 
+/-- Joint `C^∞` smoothness of `metricTracelessRicciNormSq` on `U ×ˢ univ` (`IsOpen U`). -/
+theorem contMDiffOn_metricTracelessRicciNormSq_family
+    {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    {U : Set ℝ} (hU : IsOpen U)
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
+        q.2 ((g q.1).inner q.2)) (U ×ˢ Set.univ)) :
+    ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ) ∞
+      (fun q : ℝ × M ↦ metricTracelessRicciNormSq (g q.1) q.2) (U ×ˢ Set.univ) :=
+  (contMDiffOn_metricRicciNormSq_family hU hg).sub
+    (((contMDiffOn_metricScalarCurvature_family hU hg).pow 2).div_const (finrank ℝ E : ℝ))
+
 /-- Joint `C^∞` smoothness of `metricGradScalarNormSq` on `U ×ˢ univ` (`IsOpen U`). -/
 theorem contMDiffOn_metricGradScalarNormSq_family
     {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
@@ -937,8 +1034,8 @@ theorem continuousOn_metricTracelessRicciNormSq_Ico
         q.2 ((g q.1).inner q.2)) (Ico a c ×ˢ Set.univ)) :
     ContinuousOn (fun q : ℝ × M ↦ metricTracelessRicciNormSq (g q.1) q.2)
       (Ico a c ×ˢ Set.univ) :=
-  (continuousOn_metricRicciNormSq_Ico hac hg).sub
-    (((continuousOn_metricScalarCurvature_Ico hac hg).pow 2).div_const 3)
+  continuousOn_Ico_of_continuousOn_open_family hac hg metricTracelessRicciNormSq fun _ {_} hU hg' ↦
+    (contMDiffOn_metricTracelessRicciNormSq_family hU hg').continuousOn
 
 /-- Joint continuity of `metricGradScalarNormSq` on `Ico a c ×ˢ univ`. -/
 theorem continuousOn_metricGradScalarNormSq_Ico

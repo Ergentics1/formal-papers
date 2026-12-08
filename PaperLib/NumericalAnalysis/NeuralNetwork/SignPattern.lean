@@ -5,11 +5,12 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 
 import PaperLib.NumberTheory.DiophantineApproximation.HilbertBezout
+import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Topology.Connected.PathConnected
 import TauCeti.Analysis.Calculus.Sard.OutermostStratum
@@ -35,8 +36,6 @@ polynomials:
 
 ## Main declarations
 
-- `MvPolynomial.jacobianMatrix`, `MvPolynomial.jacobianMatrix_def`,
-  `MvPolynomial.jacobianMatrix_apply`: formal Jacobian matrix `(∂P_i / ∂x_j)(x)`.
 - `MvPolynomial.signPatterns`, `MvPolynomial.signPatterns_def`, `MvPolynomial.mem_signPatterns_iff`,
   `MvPolynomial.card_signPatterns_le_two_pow`, `MvPolynomial.signPatterns_nonempty`:
   realized strict sign patterns of a tuple of real multivariate polynomials.
@@ -61,22 +60,6 @@ namespace MvPolynomial
 /-! ### Public Definitions and Basic API -/
 
 section PublicDefs
-
-/-- Formal Jacobian matrix `((∂(P i) / ∂x_j)(x))_{i, j}` of a tuple of multivariate polynomials
-`P : Fin m → MvPolynomial (Fin k) ℝ` evaluated at `x : Fin k → ℝ`. -/
-def jacobianMatrix {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ) (x : Fin k → ℝ) :
-    Matrix (Fin m) (Fin k) ℝ :=
-  Matrix.of fun i j ↦ MvPolynomial.eval x (MvPolynomial.pderiv j (P i))
-
-/-- Definitional expansion of `MvPolynomial.jacobianMatrix`. -/
-lemma jacobianMatrix_def {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ) (x : Fin k → ℝ) :
-    jacobianMatrix P x = Matrix.of fun i j ↦ MvPolynomial.eval x (MvPolynomial.pderiv j (P i)) :=
-  rfl
-
-@[simp, grind =]
-lemma jacobianMatrix_apply {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ) (x : Fin k → ℝ)
-    (i : Fin m) (j : Fin k) :
-    jacobianMatrix P x i j = MvPolynomial.eval x (MvPolynomial.pderiv j (P i)) := rfl
 
 /-- The finite set of strict sign patterns `γ : Fin m → Bool` realized as
 `fun i ↦ decide (0 < MvPolynomial.eval θ (P i))` by some parameter vector `θ : Fin k → ℝ`. -/
@@ -171,15 +154,15 @@ private lemma hasFDerivAt_eval_real {k : ℕ} (p : MvPolynomial (Fin k) ℝ) (x 
 private lemma toLinearMap_fderiv_evalVec {m k : ℕ} (P : Fin m → MvPolynomial (Fin k) ℝ)
     (x : Fin k → ℝ) :
     (fderiv ℝ (fun y : Fin k → ℝ ↦ fun i : Fin m ↦ MvPolynomial.eval y (P i)) x).toLinearMap =
-      Matrix.toLin' (jacobianMatrix P x) := by
+      Matrix.toLin' (TauCeti.jacobiMatrixAt P x) := by
   ext v i; rw [(hasFDerivAt_pi.mpr fun i ↦ hasFDerivAt_eval_real (P i) x).fderiv]
-  simp [Matrix.mulVec, dotProduct, jacobianMatrix]
+  simp [Matrix.mulVec, dotProduct]
 
 private lemma bijective_fderiv_evalVec_iff_det_ne_zero {N : ℕ}
     (g : Fin N → MvPolynomial (Fin N) ℝ) (x : Fin N → ℝ) :
     Function.Bijective
       (fderiv ℝ (fun y : Fin N → ℝ ↦ fun i : Fin N ↦ MvPolynomial.eval y (g i)) x) ↔
-      (jacobianMatrix g x).det ≠ 0 := by
+      (TauCeti.jacobiMatrixAt g x).det ≠ 0 := by
   change Function.Bijective
     (fderiv ℝ (fun y : Fin N → ℝ ↦ fun i : Fin N ↦ MvPolynomial.eval y (g i)) x).toLinearMap ↔ _
   rw [toLinearMap_fderiv_evalVec g x, ← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
@@ -187,7 +170,7 @@ private lemma bijective_fderiv_evalVec_iff_det_ne_zero {N : ℕ}
     fun w ↦ ?_⟩⟩
   · obtain ⟨v, hv⟩ := hbij.2 w; exact ⟨v, by simpa [Matrix.toLin'_apply] using hv⟩
   · obtain ⟨B, hB⟩ := hu.exists_left_inv
-    have hmul : (B * jacobianMatrix g x).mulVec (u - v) = 0 := by
+    have hmul : (B * TauCeti.jacobiMatrixAt g x).mulVec (u - v) = 0 := by
       rw [← Matrix.mulVec_mulVec, Matrix.mulVec_sub,
         sub_eq_zero.mpr (by simpa [Matrix.toLin'_apply] using huv), Matrix.mulVec_zero]
     exact sub_eq_zero.mp (by simpa [hB] using hmul)
@@ -535,7 +518,7 @@ private lemma bezout_proj_card_le {N D : ℕ}
 private lemma exists_local_perturbed_zero {N D : ℕ}
     (g : Fin N → MvPolynomial (Fin N) ℝ) {p : Fin N → ℝ}
     (hp0 : ∀ i : Fin N, MvPolynomial.eval p (g i) = 0)
-    (hdet : (jacobianMatrix g p).det ≠ 0) {r : ℝ} (hr : 0 < r) :
+    (hdet : (TauCeti.jacobiMatrixAt g p).det ≠ 0) {r : ℝ} (hr : 0 < r) :
     ∃ δ > (0 : ℝ), ∀ η : ℝ, |η| < δ → ∃ q : Fin N → ℝ, dist q p < r ∧
       ∀ i : Fin N, MvPolynomial.eval q (g i) + η * (q i) ^ (D + 1) = 0 := by
   let f : (Fin N → ℝ) → (Fin N → ℝ) := fun x i ↦ MvPolynomial.eval x (g i)
@@ -618,7 +601,8 @@ private lemma eval_rep_toProjAffine_eq_zero {N E : ℕ} {P : MvPolynomial (Fin (
 theorem card_nonsingular_zeros_le {N D : ℕ}
     (g : Fin N → MvPolynomial (Fin N) ℝ) (hg : ∀ i, (g i).totalDegree ≤ D)
     (S : Finset (Fin N → ℝ))
-    (hS : ∀ p ∈ S, (∀ i : Fin N, MvPolynomial.eval p (g i) = 0) ∧ (jacobianMatrix g p).det ≠ 0) :
+    (hS : ∀ p ∈ S, (∀ i : Fin N, MvPolynomial.eval p (g i) = 0) ∧
+      (TauCeti.jacobiMatrixAt g p).det ≠ 0) :
     S.card ≤ (D + 1) ^ N := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | hSne
@@ -794,7 +778,8 @@ theorem card_signPatterns_le_mul_pow {m k d : ℕ}
   let C_of : (γ : Fin m → Bool) → γ ∈ signPatterns P → Set (Fin k → ℝ) :=
     fun γ hγ ↦ connectedComponentIn U (θOf γ hγ)
   have hmax_ex : ∀ γ (hγ : γ ∈ signPatterns P), ∃ p ∈ C_of γ hγ,
-      (∀ l : Fin k, MvPolynomial.eval p (g l) = 0) ∧ (jacobianMatrix g p).det ≠ 0 := fun γ hγ ↦ by
+      (∀ l : Fin k, MvPolynomial.eval p (g l) = 0) ∧
+        (TauCeti.jacobiMatrixAt g p).det ≠ 0 := fun γ hγ ↦ by
     have hθU : θOf γ hγ ∈ U := hQ_pos γ hγ
     have hC_sub : C_of γ hγ ⊆ U := connectedComponentIn_subset U (θOf γ hγ)
     have hC_open : IsOpen (C_of γ hγ) := hU_open.connectedComponentIn
@@ -915,7 +900,7 @@ theorem card_signPatterns_coord_two :
 theorem exists_four_nonsingular_zeros_quadric :
     ∃ (g : Fin 2 → MvPolynomial (Fin 2) ℝ) (S : Finset (Fin 2 → ℝ)),
       (∀ i, (g i).totalDegree ≤ 2) ∧ S.card = 4 ∧
-      ∀ p ∈ S, (∀ i, MvPolynomial.eval p (g i) = 0) ∧ (jacobianMatrix g p).det ≠ 0 := by
+      ∀ p ∈ S, (∀ i, MvPolynomial.eval p (g i) = 0) ∧ (TauCeti.jacobiMatrixAt g p).det ≠ 0 := by
   classical
   let g : Fin 2 → MvPolynomial (Fin 2) ℝ := fun i ↦ X i ^ 2 - 1
   let v : Fin 2 × Fin 2 → (Fin 2 → ℝ) := fun ab i ↦
@@ -931,7 +916,7 @@ theorem exists_four_nonsingular_zeros_quadric :
     (max_le (by simp) (by simp)), by simp [Finset.card_image_of_injective _ hinj], fun p hp ↦ ?_⟩
   obtain ⟨⟨a, b⟩, -, rfl⟩ := Finset.mem_image.mp hp
   fin_cases a <;> fin_cases b <;> refine ⟨fun i ↦ by fin_cases i <;> norm_num [v, g], ?_⟩ <;>
-    · rw [Matrix.det_fin_two]; norm_num [jacobianMatrix, g, v, MvPolynomial.pderiv_X]
+    · rw [Matrix.det_fin_two]; norm_num [TauCeti.jacobiMatrixAt_apply, g, v, MvPolynomial.pderiv_X]
 
 end SignPatternBound
 

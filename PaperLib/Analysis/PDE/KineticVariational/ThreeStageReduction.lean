@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import PaperLib.Analysis.PDE.KineticVariational.ActionReduction
 
 import Mathlib.Data.Fin.Tuple.Reflection

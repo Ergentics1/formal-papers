@@ -35,12 +35,9 @@ $N \times N$ matrices:
    eigenvalue action, trace/Euler identities, and Fréchet differentiability
    $D S_k(A)[B] = \mathrm{tr}(T_{k-1}(A) B)$.
 2. **Real-rooted polynomials & Newton–Maclaurin inequalities**: Rolle preservation of splitting,
-   exact identity $(h')^2 - h h'' = c^2 \sum u_i^2$, Newton's and Maclaurin's inequalities, and
-   strict positivity of $T_{k-1}(A)$ on the open Gårding cone $\Gamma_k$.
-3. **Gårding hyperbolicity & concavity**: hyperbolicity of $S_k$ on symmetric matrices, convexity
-   of $\Gamma_k$ and $\overline{\Gamma}_k$, superadditivity and concavity of $S_k^{1/k}$, uniform
-   ellipticity on compact subsets of $\Gamma_k$, and the eigenvalue determinant bound for
-   positive semidefinite matrices with $H - A I \notin \Gamma_k$.
+   exact identity $(h')^2 - h h'' = c^2 \sum u_i^2$, Newton's and Maclaurin's inequalities,
+   positive definiteness of $T_m(A)$ ($m < k$) on the open Gårding cone $\Gamma_k$, and positive
+   semidefiniteness on $\overline{\Gamma}_k$.
 
 ## Main declarations
 
@@ -50,7 +47,9 @@ $N \times N$ matrices:
 * `TauCeti.PDE.kwNewtonTensor`, `TauCeti.PDE.sum_smul_newtonTensor_eq_adjugate`,
   `TauCeti.PDE.kwNewtonTensor_isHermitian`, `TauCeti.PDE.kw_trace_newtonTensor`,
   `TauCeti.PDE.trace_newtonTensor_mul`, `TauCeti.PDE.hasFDerivAt_elemSymmMatrix`.
-* `TauCeti.PDE.IsStrictKAdmKW`.
+* `TauCeti.PDE.esymmVec_newton_ineq`, `TauCeti.PDE.esymmVec_maclaurin`,
+  `TauCeti.PDE.IsStrictKAdmKW`, `TauCeti.PDE.newtonTensor_posDef_of_isStrictKAdmissible`,
+  `TauCeti.PDE.newtonTensor_posSemidef_of_isKAdmissible`.
 
 ## Source correspondence
 

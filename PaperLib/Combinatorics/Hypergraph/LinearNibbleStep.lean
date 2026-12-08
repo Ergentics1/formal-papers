@@ -169,7 +169,7 @@ theorem card_edgeConflictFinset_eq_of_isLinear {H : UniformHypergraph k V} (hlin
       · exact Finset.mem_inter.mpr ⟨Finset.mem_coe.mp hv₁, hvf₁⟩
       · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨Finset.mem_coe.mp hv₂, hvf₂⟩
     have h2 : 2 ≤ #(e.1 ∩ f.1) := (Finset.card_pair hne).symm ▸ Finset.card_le_card hsub
-    have h1 := hlin e.2 f.2 fun heq ↦ hne₁ (Subtype.ext heq.symm); omega
+    have h1 := hlin.card_inter_le_one e.2 f.2 fun heq ↦ hne₁ (Subtype.ext heq.symm); omega
   have hcard_inc : ∀ v ∈ e.1, #(incOther v) = H.degree v - 1 := fun v hv ↦ by
     have himg : (incOther v).image Subtype.val = (H.incEdges v).erase e.1 := by
       ext x; simp only [Finset.mem_image, incOther, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -206,7 +206,9 @@ theorem card_inter_edgeConflictFinset_le_of_isLinear {H : UniformHypergraph k V}
       · exact Finset.mem_inter.mpr ⟨hu₁, hu₂⟩
       · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨hv₁, hv₂⟩
     have h2 : 2 ≤ #(f₁.1 ∩ f₂.1) := (Finset.card_pair huv).symm ▸ Finset.card_le_card hpair
-    by_contra hne; have h1 := hlin f₁.2 f₂.2 (fun heq ↦ hne (Subtype.ext heq)); omega
+    by_contra hne
+    have h1 := hlin.card_inter_le_one f₁.2 f₂.2 (fun heq ↦ hne (Subtype.ext heq))
+    omega
   calc #(edgeConflictFinset H e₁ ∩ edgeConflictFinset H e₂)
       ≤ #(box.biUnion fiber) := Finset.card_le_card hsub
     _ ≤ ∑ p ∈ box, #(fiber p) := Finset.card_biUnion_le
@@ -930,7 +932,7 @@ private lemma weightedPiProb_not_mem_and_forall_mem_eq {H : UniformHypergraph k 
             exact Finset.mem_inter.mpr ⟨hTe₀ u₂.2, heq ▸ (hex u₂).choose_spec.1⟩
         have h2 : 2 ≤ #(e₀.1 ∩ (g u₁).1) :=
           (Finset.card_pair (fun h ↦ hne (Subtype.ext h))).symm ▸ Finset.card_le_card hsub
-        have h1 := hlin e₀.2 (g u₁).2 fun heq' ↦ hg_ne u₁ (Subtype.ext heq'.symm)
+        have h1 := hlin.card_inter_le_one e₀.2 (g u₁).2 fun heq' ↦ hg_ne u₁ (Subtype.ext heq'.symm)
         omega
       exact ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, fun u ↦ (hex u).choose_spec.1⟩, hg_ne,
@@ -1025,7 +1027,7 @@ private lemma card_badSecond_le (H : UniformHypergraph k V) (hlin : H.IsLinear)
           ⟨(Finset.mem_filter.mp hf₁_inc).2, (Finset.mem_filter.mp hf₂_inc).2⟩
     have h2c : 2 ≤ #(f₁.1 ∩ f₂.1) := (Finset.card_pair hw_ne).symm ▸ Finset.card_le_card hsub2
     by_contra hnef
-    have h1c := hlin f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
+    have h1c := hlin.card_inter_le_one f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
     omega
   calc #(inc₂.filter fun e₂ ↦ u₂ ∉ e₁.1 ∧ ¬ Disjoint e₁.1 e₂.1)
       ≤ #(e₁.1.biUnion fun w ↦ inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.1) :=
@@ -1058,7 +1060,7 @@ private lemma card_badPair_le (H : UniformHypergraph k V) (hlin : H.IsLinear) (T
     have h2c : 2 ≤ #(f₁.1 ∩ f₂.1) :=
       (Finset.card_pair (fun h ↦ hne (Subtype.ext h))).symm ▸ Finset.card_le_card hsub2
     by_contra hnef
-    have h1c := hlin f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
+    have h1c := hlin.card_inter_le_one f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
     omega
   have hFin_le : (#F_in : ℝ) ≤ M ^ (#T - 1) := by
     have hsub_in : F_in ⊆ (allEdgeTuples H T).filter fun g ↦ g u₁ ∈ pairEdges := fun g hg ↦ by

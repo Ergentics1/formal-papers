@@ -1,55 +1,44 @@
 module
-
 public import PaperLib.LinearAlgebra.Projective.DualBasis
 public import PaperLib.Analysis.OperatorAlgebras.NoncommutativeGeometry.QuantumRiemannian.BimoduleConnection
 
 /-!
 # Bimodule Connection Morphisms, Torsion, and Projective Dual Connections
-
-Over a commutative ring `k`, an associative unital `k`-algebra `A`, and a first-order differential
+Over a commutative ring `k`, associative unital `k`-algebra `A`, and first-order differential
 calculus `d : BimoduleDerivation k A Ω`, this module develops:
-
-1. **Automatic braiding intertwining**: for surjective `d`, any bimodule linear map preserving
-   bimodule connections intertwines their generalized braidings.
-2. **Second-order calculi and torsion**: `SecondOrderCalculus`, `LeftConnection.torsion`,
-   `IsTorsionCompatible`, and the equivalence between right `A`-linearity of torsion and
-   torsion-compatibility for surjective calculi.
-3. **Projective bimodule duals and dual connections**: `RightBimoduleDual` (`E' = Hom_A(E, A)`) and
-   `LeftBimoduleDual` (`E° = _A Hom(E, A)`), evaluation/coevaluation bimodule maps with zig-zag
-   identities, tensor–Hom equivalences `rightDualTensorHomEquiv` and `leftDualTensorHomEquiv`,
-   existence and uniqueness of `BimoduleConnection.leftDual` (plus Kronecker-delta identities), and
-   `BimoduleConnection.rightDual` via `rightDualHatNabla` and `rightDualInvBraiding`.
-
+1. **Automatic braiding intertwining**: for surjective `d`, connection-preserving bimodule maps
+   intertwine generalized braidings.
+2. **Second-order calculi and torsion**: `SecondOrderCalculus` (with `d₁ (d a) = 0`),
+   `LeftConnection.torsion`, `IsTorsionCompatible`, and right-linearity equivalence for surjective
+   calculi.
+3. **Projective bimodule duals and dual connections**: `RightBimoduleDual` (`E' = Hom_A(E, A)`),
+   `LeftBimoduleDual` (`E° = _A Hom(E, A)`), evaluation/coevaluation zig-zags, tensor–Hom
+   equivalences, `BimoduleConnection.leftDual` (existence, uniqueness, Kronecker-delta identities),
+   and `BimoduleConnection.rightDual` via `rightDualHatNabla` and `rightDualInvBraiding`.
 ## Main declarations
-
-- `TauCeti.BimoduleConnection.braiding_intertwines_of_hom`, `TauCeti.SecondOrderCalculus`,
-  `TauCeti.LeftConnection.torsion`, `TauCeti.IsTorsionCompatible`,
-  `TauCeti.isRightLinear_torsion_iff_isTorsionCompatible`,
-  `TauCeti.isTorsionCompatible_of_torsion_eq_zero`, `TauCeti.BimoduleConnection.torsionBimoduleMap`
-- `TauCeti.RightBimoduleDual`, `TauCeti.leftDualEval`, `TauCeti.leftDualCoevElem`,
-  `TauCeti.leftDualCoev`, `TauCeti.leftDual_zigzag_left`, `TauCeti.leftDual_zigzag_right`,
-  `TauCeti.rightDualTensorHomEquiv`, `TauCeti.BimoduleConnection.leftDual`,
-  `TauCeti.BimoduleConnection.leftDual_preserves_eval`,
-  `TauCeti.BimoduleConnection.leftDual_unique`,
-  `TauCeti.BimoduleConnection.leftDualCoevElem_tensor_nabla_eq_zero`,
-  `TauCeti.BimoduleConnection.leftDualCoevElem_tensor_braiding`
-- `TauCeti.LeftBimoduleDual`, `TauCeti.rightDualEval`, `TauCeti.rightDualCoevElem`,
-  `TauCeti.rightDualCoev`, `TauCeti.rightDual_zigzag_left`, `TauCeti.rightDual_zigzag_right`,
-  `TauCeti.leftDualTensorHomEquiv`, `TauCeti.BimoduleConnection.rightDualHatNabla`,
-  `TauCeti.BimoduleConnection.rightDualInvBraiding`, `TauCeti.BimoduleConnection.rightDual`,
-  `TauCeti.BimoduleConnection.rightDual_preserves_eval`
-- `TauCeti.polynomialJetSecondOrderCalculus`,
-  `TauCeti.polynomialJetSecondOrderCalculus_wedge_ne_zero`,
-  `TauCeti.not_isTorsionCompatible_regular_polynomialJet`,
-  `TauCeti.isTorsionCompatible_polynomialNegBraiding`,
-  `TauCeti.polynomialRegularLeftDual_mul_ne_zero`
+- **Intertwining & torsion**: `BimoduleConnection.braiding_intertwines_of_hom`,
+  `SecondOrderCalculus`, `SecondOrderCalculus.ext_wedge_of_isSurjective`, `LeftConnection.torsion`,
+  `IsTorsionCompatible`, `isRightLinear_torsion_iff_isTorsionCompatible`,
+  `isTorsionCompatible_of_torsion_eq_zero`, `BimoduleConnection.torsionBimoduleMap`
+- **Right-linear dual & left dual connection**: `RightBimoduleDual`, `leftDualEval`,
+  `leftDualCoevElem`, `leftDualCoev`, `leftDual_zigzag_left`, `leftDual_zigzag_right`,
+  `rightDualTensorHomEquiv`, `BimoduleConnection.leftDual`, `leftDual_preserves_eval`,
+  `leftDual_unique`, `leftDualCoevElem_tensor_nabla_eq_zero`, `leftDualCoevElem_tensor_braiding`
+- **Left-linear dual & right dual connection**: `LeftBimoduleDual`, `rightDualEval`,
+  `rightDualCoevElem`, `rightDualCoev`, `rightDual_zigzag_left`, `rightDual_zigzag_right`,
+  `leftDualTensorHomEquiv`, `rightDualHatNabla`, `rightDualInvBraiding`, `rightDual`,
+  `rightDual_preserves_eval`
+- **Witnesses**: `TwoPointForm1`, `twoPointDerivation`, `isSurjective_twoPointDerivation`,
+  `twoPointSecondOrderCalculus`, `twoPointSecondOrderCalculus_wedge_ne_zero`, `twoPointConnection`,
+  `twoPointConnection_torsion_eq_zero`, `isTorsionCompatible_twoPointConnection_one`,
+  `not_isTorsionCompatible_twoPointConnection_zero`,
+  `polynomialDerivative_secondOrderCalculus_wedge_eq_zero`,
+  `isTorsionCompatible_polynomialNegBraiding`, `polynomialRegularLeftDual_mul_ne_zero`
 -/
-
 public section
 namespace TauCeti
 open MulOpposite BalancedTensorProduct
 universe u v w w'
-
 /-! ### 1. Automatic braiding intertwining for connection-preserving bimodule maps -/
 section BraidingIntertwines
 attribute [local instance 100]
@@ -85,7 +74,6 @@ theorem BimoduleConnection.braiding_intertwines_of_hom {d : BimoduleDerivation k
   simpa only [LinearMap.comp_apply, map_tmul, LinearMap.id_apply,
     BimoduleLinearMap.coe_toLinearMap] using add_right_cancel (hL.symm.trans hR)
 end BraidingIntertwines
-
 /-! ### 2. Second-order differential calculi and torsion -/
 section Torsion
 attribute [local instance 100]
@@ -94,19 +82,28 @@ variable {k : Type u} {A : Type v} {Ω : Type w} [CommRing k] [Semiring A] [Alge
   [AddCommGroup Ω] [Module k Ω] [Module A Ω] [Module Aᵐᵒᵖ Ω]
   [SMulCommClass A k Ω] [SMulCommClass Aᵐᵒᵖ k Ω] [SMulCommClass A Aᵐᵒᵖ Ω]
 /-- Second-order differential calculus extending `d : BimoduleDerivation k A Ω` to a bimodule `Ω₂`
-of 2-forms, with `wedge : Ω ⊗_A Ω → Ω₂` and `d₁ : Ω →ₗ[k] Ω₂` obeying the graded Leibniz rules. -/
+of 2-forms, with `wedge : Ω ⊗_A Ω → Ω₂` and `d₁ : Ω →ₗ[k] Ω₂` obeying `d₁ (d a) = 0` and the
+graded Leibniz rules. -/
 @[ext] structure SecondOrderCalculus (d : BimoduleDerivation k A Ω) (Ω₂ : Type w')
     [AddCommGroup Ω₂] [Module k Ω₂] [Module A Ω₂] [Module Aᵐᵒᵖ Ω₂] where
   /-- The `A`-bimodule wedge multiplication `∧ : Ω ⊗_A Ω → Ω₂`. -/
   wedge : BimoduleLinearMap k A (BalancedTensorProduct k A Ω Ω) Ω₂
   /-- The degree-1 exterior derivative `d₁ : Ω → Ω₂`. -/
   d₁ : Ω →ₗ[k] Ω₂
+  /-- Exterior derivative squares to zero: `d₁ (d a) = 0`. -/
+  d₁_d (a : A) : d₁ (d a) = 0
   /-- Left graded Leibniz rule `d₁ (a • ω) = (d a ∧ ω) + a • d₁ ω`. -/
   d₁_smul_left (a : A) (ω : Ω) : d₁ (a • ω) = wedge (tmul k A (d a) ω) + a • d₁ ω
   /-- Right graded Leibniz rule `d₁ (op a • ω) = op a • d₁ ω - (ω ∧ d a)`. -/
   d₁_smul_right (a : A) (ω : Ω) : d₁ (op a • ω) = op a • d₁ ω - wedge (tmul k A ω (d a))
 variable {Ω₂ : Type w'} [AddCommGroup Ω₂] [Module k Ω₂] [Module A Ω₂] [Module Aᵐᵒᵖ Ω₂]
   {d : BimoduleDerivation k A Ω}
+/-- For a surjective first-order calculus, `d₁` is uniquely determined by `wedge`. -/
+theorem SecondOrderCalculus.ext_wedge_of_isSurjective (hd : d.IsSurjective)
+    {C₂ C₂' : SecondOrderCalculus d Ω₂} (h : C₂.wedge = C₂'.wedge) : C₂ = C₂' :=
+  SecondOrderCalculus.ext h <| LinearMap.ext fun ω ↦ hd.induction_on ω (by simp)
+    (fun a ↦ by rw [C₂.d₁_d, C₂'.d₁_d]) (fun _ _ hx hy ↦ by simp [map_add, hx, hy])
+    (fun a _ hx ↦ by rw [C₂.d₁_smul_left, C₂'.d₁_smul_left, h, hx])
 /-- The torsion `T = ∧ ∘ ∇ - d₁ : Ω →ₗ[A] Ω₂` of a left connection on `Ω`. -/
 def LeftConnection.torsion (C₂ : SecondOrderCalculus d Ω₂) (nabla : LeftConnection d Ω) :
     Ω →ₗ[A] Ω₂ where
@@ -121,6 +118,10 @@ theorem LeftConnection.torsion_def (C₂ : SecondOrderCalculus d Ω₂) (nabla :
 @[simp] theorem LeftConnection.torsion_apply (C₂ : SecondOrderCalculus d Ω₂)
     (nabla : LeftConnection d Ω) (ω : Ω) :
     nabla.torsion C₂ ω = C₂.wedge (nabla ω) - C₂.d₁ ω := by rfl
+/-- On exact 1-forms, `T(d a) = wedge (∇ (d a))` since `d₁ (d a) = 0`. -/
+theorem LeftConnection.torsion_d (C₂ : SecondOrderCalculus d Ω₂)
+    (nabla : LeftConnection d Ω) (a : A) : nabla.torsion C₂ (d a) = C₂.wedge (nabla (d a)) := by
+  rw [LeftConnection.torsion_apply, C₂.d₁_d, sub_zero]
 /-- A bimodule connection `nabla` on `Ω` is torsion-compatible with `C₂` if `wedge (x + σ x) = 0`
 for all `x : Ω ⊗_A Ω`. -/
 def IsTorsionCompatible (C₂ : SecondOrderCalculus d Ω₂) (nabla : BimoduleConnection d Ω) : Prop :=
@@ -181,7 +182,6 @@ def BimoduleConnection.torsionBimoduleMap (C₂ : SecondOrderCalculus d Ω₂)
     (nabla : BimoduleConnection d Ω) (hT : IsTorsionCompatible C₂ nabla) (ω : Ω) :
     nabla.torsionBimoduleMap C₂ hT ω = nabla.toLeftConnection.torsion C₂ ω := by rfl
 end Torsion
-
 /-! ### 3. Right-linear dual `E' = Hom_A(E, A)` and projective duality -/
 section RightDualType
 /-- Right-linear bimodule dual `E' = Hom_A(E, A)`, wrapping `E →ₗ[Aᵐᵒᵖ] A` with bimodule actions
@@ -277,16 +277,14 @@ instance instSMulCommClassLeftBase : SMulCommClass A k (RightBimoduleDual A E) :
 instance instSMulCommClassRightBase [Module A E] [SMulCommClass A Aᵐᵒᵖ E] :
     SMulCommClass Aᵐᵒᵖ k (RightBimoduleDual A E) := ⟨fun _ _ _ ↦ ext fun _ ↦ rfl⟩
 instance instIsScalarTowerRight [Module k E] [Module A E] [SMulCommClass A Aᵐᵒᵖ E]
-    [IsScalarTower k A E] [IsScalarTower k Aᵐᵒᵖ E] :
-    IsScalarTower k Aᵐᵒᵖ (RightBimoduleDual A E) :=
-  ⟨fun r a α ↦ ext fun e ↦ by
-    change α ((r • a.unop) • e) = r • α (a.unop • e)
-    rw [smul_assoc, ← IsScalarTower.algebraMap_smul Aᵐᵒᵖ r (a.unop • e),
-      MulOpposite.algebraMap_apply, α.map_smul_right, ← Algebra.commutes, ← Algebra.smul_def]⟩
+    [IsScalarTower k A E] [IsScalarTower k Aᵐᵒᵖ E] : IsScalarTower k Aᵐᵒᵖ (RightBimoduleDual A E) :=
+  ⟨fun r a α ↦ ext fun e ↦ by change α ((r • a.unop) • e) = r • α (a.unop • e)
+                              rw [smul_assoc, ← IsScalarTower.algebraMap_smul Aᵐᵒᵖ r (a.unop • e),
+                                MulOpposite.algebraMap_apply, α.map_smul_right, ← Algebra.commutes,
+                                ← Algebra.smul_def]⟩
 end BaseAlgebra
 end RightBimoduleDual
 end RightDualType
-
 section RightDualDuality
 attribute [local instance 100]
   leftModule rightModule leftSMulCommClass rightSMulCommClass outerSMulCommClass
@@ -315,14 +313,13 @@ theorem leftDualCoevElem_def [Algebra k A] [Module k E] (b : Module.ProjectiveDu
 section TensorHomRight
 variable [Algebra k A] {F : Type*}
   [AddCommGroup F] [Module k F] [Module Aᵐᵒᵖ F] [IsScalarTower k Aᵐᵒᵖ F]
-private def rightDualTensorHomBilinear :
-    F →ₗ[k] RightBimoduleDual A E →ₗ[k] (E →ₗ[Aᵐᵒᵖ] F) where
-  toFun f :=
-    { toFun := fun α ↦
-        { toFun := fun e ↦ op (α e) • f, map_add' := fun _ _ ↦ by simp [map_add, add_smul]
-          map_smul' := fun _ _ ↦ by simp [MulOpposite.smul_eq_mul_unop, mul_smul] }
-      map_add' := fun _ _ ↦ by ext; simp [add_smul]
-      map_smul' := fun _ _ ↦ by ext; simp [op_smul, smul_assoc] }
+private def rightDualTensorHomBilinear : F →ₗ[k] RightBimoduleDual A E →ₗ[k] (E →ₗ[Aᵐᵒᵖ] F) where
+  toFun f := { toFun := fun α ↦ { toFun := fun e ↦ op (α e) • f
+                                  map_add' := fun _ _ ↦ by simp [map_add, add_smul]
+                                  map_smul' := fun _ _ ↦ by
+                                    simp [MulOpposite.smul_eq_mul_unop, mul_smul] }
+               map_add' := fun _ _ ↦ by ext; simp [add_smul]
+               map_smul' := fun _ _ ↦ by ext; simp [op_smul, smul_assoc] }
   map_add' _ _ := by ext; simp [smul_add]
   map_smul' r f := by
     ext α e; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply]
@@ -340,11 +337,10 @@ noncomputable def rightDualTensorHomEquiv (b : Module.ProjectiveDualBasis ι A�
     { toFun := fun T ↦ ∑ i : ι, tmul k A (T (b.vec i)) (RightBimoduleDual.ofOp (b.coord i))
       map_add' := fun _ _ ↦ by simp [add_tmul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by simp [Finset.smul_sum] }
-    (by
-      ext T e; simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, map_sum,
-        LinearMap.sum_apply, LinearMap.id_apply, lift_tmul]
-      change ∑ i : ι, op ((b.coord i e).unop) • T (b.vec i) = T e
-      simpa only [op_unop, map_sum, map_smul] using congrArg T (b.fintype_sum_coord_smul e))
+    (by ext T e; simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, map_sum,
+          LinearMap.sum_apply, LinearMap.id_apply, lift_tmul]
+        change ∑ i : ι, op ((b.coord i e).unop) • T (b.vec i) = T e
+        simpa only [op_unop, map_sum, map_smul] using congrArg T (b.fintype_sum_coord_smul e))
     (hom_ext fun f α ↦ by
       simp only [LinearMap.comp_apply, lift_tmul, LinearMap.coe_mk, AddHom.coe_mk,
         LinearMap.id_apply]
@@ -366,10 +362,9 @@ theorem rightDualTensorHomEquiv_smul_left [Module A F] [SMulCommClass A k F]
     [SMulCommClass A Aᵐᵒᵖ F] (b : Module.ProjectiveDualBasis ι Aᵐᵒᵖ E) (a : A)
     (x : BalancedTensorProduct k A F (RightBimoduleDual A E)) (e : E) :
     rightDualTensorHomEquiv k A E F b (a • x) e =
-      a • rightDualTensorHomEquiv k A E F b x e :=
-  induction_on k A x (fun f α ↦ by
-    simp only [smul_tmul_left, rightDualTensorHomEquiv_tmul]; exact (smul_comm a (op (α e)) f).symm)
-    fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
+      a • rightDualTensorHomEquiv k A E F b x e := induction_on k A x (fun f α ↦ by
+  simp only [smul_tmul_left, rightDualTensorHomEquiv_tmul]; exact (smul_comm a (op (α e)) f).symm)
+  fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
 /-- `rightDualTensorHomEquiv` turns the outer right `A`-action on `E'` into left multiplication on
 the argument `e : E`. -/
 theorem rightDualTensorHomEquiv_smul_right [Module A E] [SMulCommClass A Aᵐᵒᵖ E]
@@ -377,11 +372,9 @@ theorem rightDualTensorHomEquiv_smul_right [Module A E] [SMulCommClass A Aᵐᵒ
     (x : BalancedTensorProduct k A F (RightBimoduleDual A E)) (e : E) :
     rightDualTensorHomEquiv k A E F b (op a • x) e =
       rightDualTensorHomEquiv k A E F b x (a • e) :=
-  induction_on k A x (fun _ _ ↦ by simp [smul_tmul_right])
-    fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
+  induction_on k A x (fun _ _ ↦ by simp [smul_tmul_right]) fun _ _ h i ↦ by simp [smul_add, h, i]
 end TensorHomRight
 end RightDualRightMod
-
 section RightDualBimodule
 variable {k : Type u} {A : Type v} {E : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup E] [Module k E] [Module A E] [Module Aᵐᵒᵖ E]
@@ -390,22 +383,19 @@ variable (k A E) in
 /-- Left-dual evaluation `ev_E^L : E' ⊗_A E → A` sending `α ⊗_A e ↦ α e`. -/
 def leftDualEval [SMulCommClass Aᵐᵒᵖ k E] :
     BimoduleLinearMap k A (BalancedTensorProduct k A (RightBimoduleDual A E) E) A where
-  toLinearMap := lift
-    { toFun := fun α ↦
-        { toFun := fun e ↦ α e, map_add' := fun e₁ e₂ ↦ map_add α e₁ e₂
-          map_smul' := fun r e ↦ by
-            rw [RingHom.id_apply, ← IsScalarTower.algebraMap_smul Aᵐᵒᵖ r e,
-              MulOpposite.algebraMap_apply, α.map_smul_right, ← Algebra.commutes,
-              ← Algebra.smul_def] }
-      map_add' := fun _ _ ↦ by ext; rfl
-      map_smul' := fun _ _ ↦ by ext; rfl } fun _ _ _ ↦ rfl
+  toLinearMap := lift { toFun := fun α ↦
+                          { toFun := fun e ↦ α e, map_add' := fun e₁ e₂ ↦ map_add α e₁ e₂
+                            map_smul' := fun r e ↦ by
+                              rw [RingHom.id_apply, ← IsScalarTower.algebraMap_smul Aᵐᵒᵖ r e,
+                                MulOpposite.algebraMap_apply, α.map_smul_right, ← Algebra.commutes,
+                                ← Algebra.smul_def] }
+                        map_add' := fun _ _ ↦ by ext; rfl
+                        map_smul' := fun _ _ ↦ by ext; rfl } fun _ _ _ ↦ rfl
   map_smul_left' a x := lift_smul_left A _ _ (fun _ _ _ ↦ rfl) a x
-  map_smul_right' a x :=
-    lift_smul_right Aᵐᵒᵖ _ _ (fun b α e ↦ α.map_smul_right b.unop e) (op a) x
+  map_smul_right' a x := lift_smul_right Aᵐᵒᵖ _ _ (fun b α e ↦ α.map_smul_right b.unop e) (op a) x
 @[simp] theorem leftDualEval_tmul [SMulCommClass Aᵐᵒᵖ k E] (α : RightBimoduleDual A E) (e : E) :
     leftDualEval k A E (tmul k A α e) = α e := by
-  change (leftDualEval k A E).toLinearMap (tmul k A α e) = α e
-  simp [leftDualEval]
+  change (leftDualEval k A E).toLinearMap (tmul k A α e) = α e; simp [leftDualEval]
 variable {ι : Type*} [Fintype ι]
 /-- `rightDualTensorHomEquiv` agrees with contracting the right factor against `leftDualEval`. -/
 theorem rightDualTensorHomEquiv_apply_eq_eval [SMulCommClass Aᵐᵒᵖ k E] {F : Type*}
@@ -466,9 +456,7 @@ theorem leftDual_zigzag_right (b : Module.ProjectiveDualBasis ι Aᵐᵒᵖ E)
     rightDual_sum_coord_smul b α
 end RightDualBimodule
 end RightDualDuality
-
 /-! ### 4. Left dual bimodule connection and Kronecker-delta properties -/
-
 namespace BimoduleConnection
 section LeftDualConnection
 attribute [local instance 100]
@@ -481,7 +469,6 @@ variable {k : Type u} {A : Type v} {Ω : Type w} {E : Type*} {ι : Type*}
   [AddCommGroup E] [Module k E] [Module A E] [Module Aᵐᵒᵖ E]
   [SMulCommClass A k E] [SMulCommClass Aᵐᵒᵖ k E] [SMulCommClass A Aᵐᵒᵖ E]
   {d : BimoduleDerivation k A Ω}
-
 private noncomputable def braidingInv (nablaE : BimoduleConnection d E)
     (hσ : Function.Bijective nablaE.braiding) :
     BalancedTensorProduct k A Ω E ≃ₗ[k] BalancedTensorProduct k A E Ω :=
@@ -526,8 +513,7 @@ theorem leftDualContract_smul_right (nablaE : BimoduleConnection d E)
     (z : BalancedTensorProduct k A (RightBimoduleDual A E) (BalancedTensorProduct k A Ω E)) :
     nablaE.leftDualContract hσ (op a • z) = op a • nablaE.leftDualContract hσ z :=
   induction_on k A z (fun α y ↦ by
-    obtain ⟨w, rfl⟩ := hσ.surjective y
-    exact induction_on k A w (fun _ _ ↦ by
+    obtain ⟨w, rfl⟩ := hσ.surjective y; exact induction_on k A w (fun _ _ ↦ by
       rw [smul_tmul_right, ← nablaE.braiding_smul_right, smul_tmul_right,
         leftDualContract_braiding, leftDualContract_braiding, smul_comm])
       fun _ _ h₁ h₂ ↦ by simp only [_root_.map_add, tmul_add, smul_add] at h₁ h₂ ⊢; rw [h₁, h₂])
@@ -536,24 +522,22 @@ variable [IsScalarTower k Aᵐᵒᵖ Ω] [Fintype ι]
 private noncomputable def leftDualBraidingHom (nablaE : BimoduleConnection d E)
     (hσ : Function.Bijective nablaE.braiding) :
     BalancedTensorProduct k A (RightBimoduleDual A E) Ω →ₗ[k] (E →ₗ[Aᵐᵒᵖ] Ω) where
-  toFun x :=
-    { toFun := fun e ↦ nablaE.leftDualContract hσ (assoc (tmul k A x e))
-      map_add' := fun _ _ ↦ by simp [tmul_add]
-      map_smul' := fun a e ↦ by
-        rw [RingHom.id_apply, ← smul_tmul_right Aᵐᵒᵖ a x e, assoc_smul_right Aᵐᵒᵖ, ← op_unop a,
-          nablaE.leftDualContract_smul_right hσ] }
+  toFun x := { toFun := fun e ↦ nablaE.leftDualContract hσ (assoc (tmul k A x e))
+               map_add' := fun _ _ ↦ by simp [tmul_add]
+               map_smul' := fun a e ↦ by
+                 rw [RingHom.id_apply, ← smul_tmul_right Aᵐᵒᵖ a x e, assoc_smul_right Aᵐᵒᵖ,
+                   ← op_unop a, nablaE.leftDualContract_smul_right hσ] }
   map_add' _ _ := by ext; simp [add_tmul]
   map_smul' _ _ := by ext; simp
 private noncomputable def leftDualNablaHom (nablaE : BimoduleConnection d E)
     (hσ : Function.Bijective nablaE.braiding) : RightBimoduleDual A E →ₗ[k] (E →ₗ[Aᵐᵒᵖ] Ω) where
-  toFun α :=
-    { toFun := fun e ↦ d (α e) - nablaE.leftDualContract hσ (tmul k A α (nablaE e))
-      map_add' := fun _ _ ↦ by simp [map_add, tmul_add]; abel
-      map_smul' := fun a e ↦ by
-        rw [RingHom.id_apply, ← op_unop a, RightBimoduleDual.map_smul_right,
-          BimoduleDerivation.leibniz, nablaE.leibniz_right, tmul_add, _root_.map_add,
-          nablaE.leftDualContract_braiding hσ, ← smul_tmul_right Aᵐᵒᵖ,
-          nablaE.leftDualContract_smul_right hσ, smul_sub]; abel }
+  toFun α := { toFun := fun e ↦ d (α e) - nablaE.leftDualContract hσ (tmul k A α (nablaE e))
+               map_add' := fun _ _ ↦ by simp [map_add, tmul_add]; abel
+               map_smul' := fun a e ↦ by
+                 rw [RingHom.id_apply, ← op_unop a, RightBimoduleDual.map_smul_right,
+                   BimoduleDerivation.leibniz, nablaE.leibniz_right, tmul_add, _root_.map_add,
+                   nablaE.leftDualContract_braiding hσ, ← smul_tmul_right Aᵐᵒᵖ,
+                   nablaE.leftDualContract_smul_right hσ, smul_sub]; abel }
   map_add' _ _ := by ext; simp [add_tmul]; abel
   map_smul' _ _ := by ext; simp [smul_sub]
 /-- Left dual bimodule connection `(E', ∇_{E'}, σ_{E'})` on `RightBimoduleDual A E` induced by
@@ -561,8 +545,7 @@ private noncomputable def leftDualNablaHom (nablaE : BimoduleConnection d E)
 noncomputable def leftDual (nablaE : BimoduleConnection d E)
     (b : Module.ProjectiveDualBasis ι Aᵐᵒᵖ E) (hσ : Function.Bijective nablaE.braiding) :
     BimoduleConnection d (RightBimoduleDual A E) where
-  toLinearMap :=
-    (rightDualTensorHomEquiv k A E Ω b).symm.toLinearMap ∘ₗ leftDualNablaHom nablaE hσ
+  toLinearMap := (rightDualTensorHomEquiv k A E Ω b).symm.toLinearMap ∘ₗ leftDualNablaHom nablaE hσ
   leibniz_left' a α := (rightDualTensorHomEquiv k A E Ω b).injective <| LinearMap.ext fun e ↦ by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, _root_.map_add,
       LinearMap.add_apply, rightDualTensorHomEquiv_tmul, rightDualTensorHomEquiv_smul_left,
@@ -571,20 +554,17 @@ noncomputable def leftDual (nablaE : BimoduleConnection d E)
       op (α e) • d a + a • (d (α e) - nablaE.leftDualContract hσ (tmul k A α (nablaE e)))
     rw [BimoduleDerivation.leibniz, ← smul_tmul_left A a α (nablaE e),
       nablaE.leftDualContract_smul_left hσ, smul_sub]; abel
-  braiding :=
-    (rightDualTensorHomEquiv k A E Ω b).symm.toLinearMap ∘ₗ leftDualBraidingHom nablaE hσ
-  braiding_smul_left' a x := (rightDualTensorHomEquiv k A E Ω b).injective <|
-    LinearMap.ext fun e ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        rightDualTensorHomEquiv_smul_left, LinearEquiv.apply_symm_apply]
-      change nablaE.leftDualContract hσ (assoc (tmul k A (a • x) e)) =
-        a • nablaE.leftDualContract hσ (assoc (tmul k A x e))
-      rw [← smul_tmul_left A a x e, assoc_smul_left A, nablaE.leftDualContract_smul_left hσ]
-  braiding_smul_right' a x := (rightDualTensorHomEquiv k A E Ω b).injective <|
-    LinearMap.ext fun e ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        rightDualTensorHomEquiv_smul_right, LinearEquiv.apply_symm_apply]
-      exact congrArg (nablaE.leftDualContract hσ ∘ assoc) (balance k A a x e)
+  braiding := (rightDualTensorHomEquiv k A E Ω b).symm.toLinearMap ∘ₗ leftDualBraidingHom nablaE hσ
+  braiding_smul_left' a x := (rightDualTensorHomEquiv k A E Ω b).injective <| LinearMap.ext fun e ↦
+    by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+         rightDualTensorHomEquiv_smul_left, LinearEquiv.apply_symm_apply]
+       change nablaE.leftDualContract hσ (assoc (tmul k A (a • x) e)) =
+         a • nablaE.leftDualContract hσ (assoc (tmul k A x e))
+       rw [← smul_tmul_left A a x e, assoc_smul_left A, nablaE.leftDualContract_smul_left hσ]
+  braiding_smul_right' a x := (rightDualTensorHomEquiv k A E Ω b).injective <| LinearMap.ext fun e ↦
+    by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+         rightDualTensorHomEquiv_smul_right, LinearEquiv.apply_symm_apply]
+       exact congrArg (nablaE.leftDualContract hσ ∘ assoc) (balance k A a x e)
   leibniz_right' a α := (rightDualTensorHomEquiv k A E Ω b).injective <| LinearMap.ext fun e ↦ by
     change rightDualTensorHomEquiv k A E Ω b
       ((rightDualTensorHomEquiv k A E Ω b).symm (leftDualNablaHom nablaE hσ (op a • α))) e =
@@ -672,8 +652,7 @@ theorem leftDual_unique (hd : d.IsSurjective) (nablaE : BimoduleConnection d E)
       rid k A Ω (map (LinearMap.id : Ω →ₗ[k] Ω) (leftDualEval k A E).toLinearMap (fun _ _ ↦ rfl)
         (fun a z ↦ (leftDualEval k A E).map_smul_left a z)
         (nabla'.braidingRight E (tmul k A α y))) = nablaE.leftDualContract hσ (tmul k A α y) := by
-    intro α y; obtain ⟨z, rfl⟩ := hσ.surjective y
-    exact induction_on k A z (fun e ω ↦ by
+    intro α y; obtain ⟨z, rfl⟩ := hσ.surjective y; exact induction_on k A z (fun e ω ↦ by
       have hpt := congrArg (rid k A Ω) (LinearMap.congr_fun hinter (tmul k A (tmul k A α e) ω))
       simpa only [LinearMap.comp_apply, tensor_braiding_tmul, map_tmul, LinearMap.id_apply,
         BimoduleLinearMap.coe_toLinearMap, leftDualEval_tmul, regular_braiding_tmul, rid_tmul,
@@ -708,8 +687,7 @@ private theorem sum_vec_leftDualContract_eq_braidingInv (nablaE : BimoduleConnec
     (y : BalancedTensorProduct k A Ω E) : ∑ i : ι, tmul k A (b.vec i)
       (nablaE.leftDualContract hσ (tmul k A (RightBimoduleDual.ofOp (b.coord i)) y)) =
       braidingInv nablaE hσ y := by
-  obtain ⟨z, rfl⟩ := hσ.surjective y
-  rw [show braidingInv nablaE hσ (nablaE.braiding z) = z from
+  obtain ⟨z, rfl⟩ := hσ.surjective y; rw [show braidingInv nablaE hσ (nablaE.braiding z) = z from
     (LinearEquiv.ofBijective nablaE.braiding hσ).symm_apply_apply z]
   exact induction_on k A z (fun f η ↦ by
     simp only [nablaE.leftDualContract_braiding hσ, RightBimoduleDual.ofOp_apply]
@@ -766,7 +744,6 @@ theorem leftDualCoevElem_tensor_braiding (hd : d.IsSurjective)
       (nablaE.tensor (nablaE.leftDual b hσ)).braiding_smul_left a, hx, smul_tmul_left]
 end LeftDualConnection
 end BimoduleConnection
-
 /-! ### 5. Left-linear dual `E° = _A Hom(E, A)` and right-dual connection -/
 section LeftDualType
 /-- Left-linear bimodule dual `E° = _A Hom(E, A)`, wrapping `E →ₗ[A] A` with bimodule actions
@@ -804,8 +781,7 @@ instance instAddCommMonoid : AddCommMonoid (LeftBimoduleDual A E) :=
     (∑ i ∈ s, f i) e = ∑ i ∈ s, f i e := by
   classical exact Finset.induction_on s (by simp) fun i s hi ih ↦ by simp [Finset.sum_insert hi, ih]
 /-- Left `A`-action on `LeftBimoduleDual A E`: `(a • α) e = α (op a • e)`. -/
-instance instSMulLeft [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E] :
-    SMul A (LeftBimoduleDual A E) where
+instance instSMulLeft [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E] : SMul A (LeftBimoduleDual A E) where
   smul a α := ⟨{ toFun := fun e ↦ α (op a • e), map_add' := fun _ _ ↦ by simp [smul_add]
                  map_smul' := fun b e ↦ by simp [← smul_comm b (op a) e] }⟩
 instance instModuleLeft [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E] :
@@ -857,16 +833,13 @@ instance instSMulCommClassRightBase : SMulCommClass Aᵐᵒᵖ k (LeftBimoduleDu
 instance instSMulCommClassLeftBase [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E] :
     SMulCommClass A k (LeftBimoduleDual A E) := ⟨fun _ _ _ ↦ ext fun _ ↦ rfl⟩
 instance instIsScalarTowerLeft [Module k E] [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E]
-    [IsScalarTower k A E] [IsScalarTower k Aᵐᵒᵖ E] :
-    IsScalarTower k A (LeftBimoduleDual A E) :=
-  ⟨fun r a α ↦ ext fun e ↦ by
-    change α (op (r • a) • e) = r • α (op a • e)
-    rw [op_smul, smul_assoc, ← IsScalarTower.algebraMap_smul A r (op a • e),
-      α.map_smul_left, ← Algebra.smul_def]⟩
+    [IsScalarTower k A E] [IsScalarTower k Aᵐᵒᵖ E] : IsScalarTower k A (LeftBimoduleDual A E) :=
+  ⟨fun r a α ↦ ext fun e ↦ by change α (op (r • a) • e) = r • α (op a • e)
+                              rw [op_smul, smul_assoc, ← IsScalarTower.algebraMap_smul A r _,
+                                α.map_smul_left, ← Algebra.smul_def]⟩
 end BaseAlgebra
 end LeftBimoduleDual
 end LeftDualType
-
 section LeftDualDuality
 attribute [local instance 100]
   leftModule rightModule leftSMulCommClass rightSMulCommClass outerSMulCommClass
@@ -894,42 +867,39 @@ section TensorHomLeft
 variable [Algebra k A] {F : Type*}
   [AddCommGroup F] [Module k F] [Module A F] [IsScalarTower k A F]
 private def leftDualTensorHomBilinear : LeftBimoduleDual A E →ₗ[k] F →ₗ[k] (E →ₗ[A] F) where
-  toFun α :=
-    { toFun := fun f ↦
-        { toFun := fun e ↦ α e • f, map_add' := fun _ _ ↦ by simp [map_add, add_smul]
-          map_smul' := fun _ _ ↦ by simp [mul_smul] }
-      map_add' := fun _ _ ↦ by ext; simp [smul_add]
-      map_smul' := fun r f ↦ by
-        ext e; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply]
-        rw [← IsScalarTower.algebraMap_smul A r f, ← smul_assoc, smul_eq_mul,
-          ← Algebra.commutes r (α e), ← smul_eq_mul, smul_assoc,
-          IsScalarTower.algebraMap_smul A r (α e • f)] }
+  toFun α := { toFun := fun f ↦ { toFun := fun e ↦ α e • f
+                                  map_add' := fun _ _ ↦ by simp [map_add, add_smul]
+                                  map_smul' := fun _ _ ↦ by simp [mul_smul] }
+               map_add' := fun _ _ ↦ by ext; simp [smul_add]
+               map_smul' := fun r f ↦ by
+                 ext e
+                 simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply]
+                 rw [← IsScalarTower.algebraMap_smul A r f, ← smul_assoc, smul_eq_mul,
+                   ← Algebra.commutes r (α e), ← smul_eq_mul, smul_assoc,
+                   IsScalarTower.algebraMap_smul A r (α e • f)] }
   map_add' _ _ := by ext; simp [add_smul]
   map_smul' _ _ := by ext; simp [smul_assoc]
 variable (k A E F) in
 /-- Tensor–Hom isomorphism `E° ⊗_A F ≃ₗ[k] (E →ₗ[A] F)` sending `α ⊗_A f ↦ (e ↦ α e • f)`
 with inverse `T ↦ ∑ i, of (b.coord i) ⊗_A T (b.vec i)`. -/
 noncomputable def leftDualTensorHomEquiv (b : Module.ProjectiveDualBasis ι A E) :
-    BalancedTensorProduct k A (LeftBimoduleDual A E) F ≃ₗ[k] (E →ₗ[A] F) :=
-  LinearEquiv.ofLinearMap
-    (lift (leftDualTensorHomBilinear (k := k)) fun a α f ↦ LinearMap.ext fun e ↦ by
-      change (α e * a) • f = α e • (a • f); rw [mul_smul])
-    { toFun := fun T ↦ ∑ i : ι, tmul k A (LeftBimoduleDual.of (b.coord i)) (T (b.vec i))
-      map_add' := fun _ _ ↦ by simp [tmul_add, Finset.sum_add_distrib]
-      map_smul' := fun _ _ ↦ by simp [Finset.smul_sum] }
-    (by
-      ext T e; simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, map_sum,
+    BalancedTensorProduct k A (LeftBimoduleDual A E) F ≃ₗ[k] (E →ₗ[A] F) := LinearEquiv.ofLinearMap
+  (lift (leftDualTensorHomBilinear (k := k)) fun a α f ↦ LinearMap.ext fun e ↦ by
+    change (α e * a) • f = α e • (a • f); rw [mul_smul])
+  { toFun := fun T ↦ ∑ i : ι, tmul k A (LeftBimoduleDual.of (b.coord i)) (T (b.vec i))
+    map_add' := fun _ _ ↦ by simp [tmul_add, Finset.sum_add_distrib]
+    map_smul' := fun _ _ ↦ by simp [Finset.smul_sum] }
+  (by ext T e; simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, map_sum,
         LinearMap.sum_apply, LinearMap.id_apply, lift_tmul]
       change ∑ i : ι, b.coord i e • T (b.vec i) = T e
       simpa only [map_sum, map_smul] using congrArg T (b.fintype_sum_coord_smul e))
-    (hom_ext fun α f ↦ by
-      simp only [LinearMap.comp_apply, lift_tmul, LinearMap.coe_mk, AddHom.coe_mk,
-        LinearMap.id_apply]
-      change ∑ i : ι, tmul k A (LeftBimoduleDual.of (b.coord i)) (α (b.vec i) • f) = tmul k A α f
-      rw [Finset.sum_congr rfl fun i _ ↦ (balance k A (α (b.vec i)) _ f).symm,
-        show ∑ i : ι, tmul k A (op (α (b.vec i)) • LeftBimoduleDual.of (b.coord i)) f =
-          tmul k A (∑ i : ι, op (α (b.vec i)) • LeftBimoduleDual.of (b.coord i)) f by
-          simp only [← mk_apply, ← LinearMap.sum_apply, ← map_sum], leftDual_sum_coord_smul b α])
+  (hom_ext fun α f ↦ by
+    simp only [LinearMap.comp_apply, lift_tmul, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply]
+    change ∑ i : ι, tmul k A (LeftBimoduleDual.of (b.coord i)) (α (b.vec i) • f) = tmul k A α f
+    rw [Finset.sum_congr rfl fun i _ ↦ (balance k A (α (b.vec i)) _ f).symm,
+      show ∑ i : ι, tmul k A (op (α (b.vec i)) • LeftBimoduleDual.of (b.coord i)) f =
+        tmul k A (∑ i : ι, op (α (b.vec i)) • LeftBimoduleDual.of (b.coord i)) f by
+        simp only [← mk_apply, ← LinearMap.sum_apply, ← map_sum], leftDual_sum_coord_smul b α])
 @[simp] theorem leftDualTensorHomEquiv_tmul (b : Module.ProjectiveDualBasis ι A E)
     (α : LeftBimoduleDual A E) (f : F) (e : E) :
     leftDualTensorHomEquiv k A E F b (tmul k A α f) e = α e • f := by
@@ -942,10 +912,9 @@ theorem leftDualTensorHomEquiv_smul_right [Module Aᵐᵒᵖ F] [SMulCommClass A
     [SMulCommClass A Aᵐᵒᵖ F] (b : Module.ProjectiveDualBasis ι A E) (a : A)
     (x : BalancedTensorProduct k A (LeftBimoduleDual A E) F) (e : E) :
     leftDualTensorHomEquiv k A E F b (op a • x) e =
-      op a • leftDualTensorHomEquiv k A E F b x e :=
-  induction_on k A x (fun α f ↦ by
-    simp only [smul_tmul_right, leftDualTensorHomEquiv_tmul]; exact smul_comm (α e) _ f)
-    fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
+      op a • leftDualTensorHomEquiv k A E F b x e := induction_on k A x (fun α f ↦ by
+  simp only [smul_tmul_right, leftDualTensorHomEquiv_tmul]; exact smul_comm (α e) _ f)
+  fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
 /-- `leftDualTensorHomEquiv` turns the outer left `A`-action on `E°` into right multiplication on
 the argument `e : E`. -/
 theorem leftDualTensorHomEquiv_smul_left [Module Aᵐᵒᵖ E] [SMulCommClass A Aᵐᵒᵖ E]
@@ -953,11 +922,9 @@ theorem leftDualTensorHomEquiv_smul_left [Module Aᵐᵒᵖ E] [SMulCommClass A 
     (x : BalancedTensorProduct k A (LeftBimoduleDual A E) F) (e : E) :
     leftDualTensorHomEquiv k A E F b (a • x) e =
       leftDualTensorHomEquiv k A E F b x (op a • e) :=
-  induction_on k A x (fun _ _ ↦ by simp [smul_tmul_left])
-    fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
+  induction_on k A x (fun _ _ ↦ by simp [smul_tmul_left]) fun _ _ hx hy ↦ by simp [smul_add, hx, hy]
 end TensorHomLeft
 end LeftDualLeftMod
-
 section LeftDualBimodule
 variable {k : Type u} {A : Type v} {E : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup E] [Module k E] [Module A E] [Module Aᵐᵒᵖ E]
@@ -966,20 +933,18 @@ variable (k A E) in
 /-- Right-dual evaluation `ev_E^R : E ⊗_A E° → A` sending `e ⊗_A α ↦ α e`. -/
 def rightDualEval [SMulCommClass A k E] :
     BimoduleLinearMap k A (BalancedTensorProduct k A E (LeftBimoduleDual A E)) A where
-  toLinearMap := lift
-    { toFun := fun e ↦ { toFun := fun α ↦ α e, map_add' := fun _ _ ↦ rfl
-                         map_smul' := fun _ _ ↦ rfl }
-      map_add' := fun _ _ ↦ by ext; simp [map_add]
-      map_smul' := fun r e ↦ by
-        ext α; change α (r • e) = r • α e
-        rw [← IsScalarTower.algebraMap_smul A r e, α.map_smul_left, ← Algebra.smul_def] }
-    fun _ _ _ ↦ rfl
+  toLinearMap := lift { toFun := fun e ↦ { toFun := fun α ↦ α e, map_add' := fun _ _ ↦ rfl
+                                           map_smul' := fun _ _ ↦ rfl }
+                        map_add' := fun _ _ ↦ by ext; simp [map_add]
+                        map_smul' := fun r e ↦ by
+                          ext α; change α (r • e) = r • α e
+                          rw [← IsScalarTower.algebraMap_smul A r e, α.map_smul_left,
+                            ← Algebra.smul_def] } fun _ _ _ ↦ rfl
   map_smul_left' a x := lift_smul_left A _ _ (fun b e α ↦ α.map_smul_left b e) a x
   map_smul_right' a x := lift_smul_right Aᵐᵒᵖ _ _ (fun _ _ _ ↦ rfl) (op a) x
 @[simp] theorem rightDualEval_tmul [SMulCommClass A k E] (e : E) (α : LeftBimoduleDual A E) :
     rightDualEval k A E (tmul k A e α) = α e := by
-  change (rightDualEval k A E).toLinearMap (tmul k A e α) = α e
-  simp [rightDualEval]
+  change (rightDualEval k A E).toLinearMap (tmul k A e α) = α e; simp [rightDualEval]
 variable {ι : Type*} [Fintype ι]
 /-- `leftDualTensorHomEquiv` agrees with contracting the left factor against `rightDualEval`. -/
 theorem leftDualTensorHomEquiv_apply_eq_eval [SMulCommClass A k E] {F : Type*} [AddCommGroup F]
@@ -1038,7 +1003,6 @@ theorem rightDual_zigzag_right (b : Module.ProjectiveDualBasis ι A E)
     leftDual_sum_coord_smul b α
 end LeftDualBimodule
 end LeftDualDuality
-
 section RightDualConnection
 attribute [local instance 100]
   leftModule rightModule leftSMulCommClass rightSMulCommClass outerSMulCommClass
@@ -1073,13 +1037,12 @@ namespace BimoduleConnection
 variable {d : BimoduleDerivation k A Ω} [Fintype ι]
 private noncomputable def rightDualHatNablaHom (nablaE : LeftConnection d E) :
     LeftBimoduleDual A E →ₗ[k] (E →ₗ[A] Ω) where
-  toFun α :=
-    { toFun := fun e ↦ d (α e) - rightDualContractΩ (k := k) (tmul k A (nablaE e) α)
-      map_add' := fun _ _ ↦ by simp [add_tmul]; abel
-      map_smul' := fun a e ↦ by
-        rw [RingHom.id_apply, LeftBimoduleDual.map_smul_left, BimoduleDerivation.leibniz,
-          nablaE.leibniz_left, add_tmul, _root_.map_add, rightDualContractΩ_tmul,
-          rightDualContractΩ_smul_left (a := a), smul_sub]; abel }
+  toFun α := { toFun := fun e ↦ d (α e) - rightDualContractΩ (k := k) (tmul k A (nablaE e) α)
+               map_add' := fun _ _ ↦ by simp [add_tmul]; abel
+               map_smul' := fun a e ↦ by
+                 rw [RingHom.id_apply, LeftBimoduleDual.map_smul_left, BimoduleDerivation.leibniz,
+                   nablaE.leibniz_left, add_tmul, _root_.map_add, rightDualContractΩ_tmul,
+                   rightDualContractΩ_smul_left (a := a), smul_sub]; abel }
   map_add' _ _ := by ext; simp [tmul_add]; abel
   map_smul' _ _ := by ext; simp [smul_sub]
 /-- The right connection `∇̂_{E°} : E° → E° ⊗_A Ω` induced by a left connection `nablaE` on `E` and
@@ -1127,15 +1090,15 @@ theorem rightDualHatNabla_leibniz_right [IsScalarTower k A Ω] (nablaE : LeftCon
       BimoduleDerivation.leibniz, rightDualContractΩ_smul_right (a := a), smul_sub]; abel
 private noncomputable def rightDualInvBraidingBilinear (nablaE : BimoduleConnection d E) :
     Ω →ₗ[k] LeftBimoduleDual A E →ₗ[k] (E →ₗ[A] Ω) where
-  toFun ξ :=
-    { toFun := fun α ↦
-        { toFun := fun e ↦ rightDualContractΩ (k := k) (tmul k A (nablaE.braiding (tmul k A e ξ)) α)
-          map_add' := fun _ _ ↦ by simp [add_tmul]
-          map_smul' := fun a e ↦ by
-            rw [RingHom.id_apply, ← smul_tmul_left A a e ξ, nablaE.braiding_smul_left,
-              rightDualContractΩ_smul_left (a := a)] }
-      map_add' := fun _ _ ↦ by ext; simp [tmul_add]
-      map_smul' := fun _ _ ↦ by ext; simp }
+  toFun ξ := { toFun := fun α ↦
+                 { toFun := fun e ↦
+                     rightDualContractΩ (k := k) (tmul k A (nablaE.braiding (tmul k A e ξ)) α)
+                   map_add' := fun _ _ ↦ by simp [add_tmul]
+                   map_smul' := fun a e ↦ by
+                     rw [RingHom.id_apply, ← smul_tmul_left A a e ξ, nablaE.braiding_smul_left,
+                       rightDualContractΩ_smul_left (a := a)] }
+               map_add' := fun _ _ ↦ by ext; simp [tmul_add]
+               map_smul' := fun _ _ ↦ by ext; simp }
   map_add' _ _ := by ext; simp [tmul_add, add_tmul]
   map_smul' _ _ := by ext; simp
 variable [IsScalarTower k A Ω]
@@ -1280,128 +1243,201 @@ theorem rightDual_preserves_eval (nablaE : BimoduleConnection d E)
     exact (add_sub_cancel _ _).symm) fun _ _ hx hy ↦ by simp only [_root_.map_add, hx, hy]
 end BimoduleConnection
 end RightDualConnection
-
-/-! ### 6. Non-vacuity witnesses on `Polynomial k` -/
+/-! ### 6. Non-vacuity witnesses on the two-point space and `Polynomial k` -/
 section Witnesses
-/-- Jet bimodule carrier `Polynomial k × Polynomial k` for second-order forms on `Polynomial k`,
-with `p • (u, v) = (p * u, p * v)` and `op p • (u, v) = (p * u, p * v + p' * u)`. -/
-structure PolynomialJet2 (k : Type u) [CommRing k] where
-  /-- First polynomial component. -/
-  fst : Polynomial k
-  /-- Second polynomial component. -/
-  snd : Polynomial k
-namespace PolynomialJet2
+/-- Bimodule of 1-forms on `k × k`, with `a • ⟨v⟩ = ⟨a * v⟩` and `op a • ⟨v⟩ = ⟨v * a.swap⟩`. -/
+structure TwoPointForm1 (k : Type u) [CommRing k] where
+  /-- Components `(u, v)` on the arrows `0 → 1` and `1 → 0`. -/
+  val : k × k
+namespace TwoPointForm1
 variable {k : Type u} [CommRing k]
-@[ext] theorem ext {x y : PolynomialJet2 k} (h₁ : x.fst = y.fst) (h₂ : x.snd = y.snd) : x = y := by
-  cases x; cases y; congr
-noncomputable instance instZero : Zero (PolynomialJet2 k) := ⟨⟨0, 0⟩⟩
-noncomputable instance instAdd : Add (PolynomialJet2 k) := ⟨fun x y ↦ ⟨x.1 + y.1, x.2 + y.2⟩⟩
-noncomputable instance instNeg : Neg (PolynomialJet2 k) := ⟨fun x ↦ ⟨-x.1, -x.2⟩⟩
-noncomputable instance instSub : Sub (PolynomialJet2 k) := ⟨fun x y ↦ ⟨x.1 - y.1, x.2 - y.2⟩⟩
-@[simp] theorem zero_fst : (0 : PolynomialJet2 k).fst = 0 := by rfl
-@[simp] theorem zero_snd : (0 : PolynomialJet2 k).snd = 0 := by rfl
-@[simp] theorem add_fst (x y : PolynomialJet2 k) : (x + y).fst = x.fst + y.fst := by rfl
-@[simp] theorem add_snd (x y : PolynomialJet2 k) : (x + y).snd = x.snd + y.snd := by rfl
-@[simp] theorem sub_fst (x y : PolynomialJet2 k) : (x - y).fst = x.fst - y.fst := by rfl
-@[simp] theorem sub_snd (x y : PolynomialJet2 k) : (x - y).snd = x.snd - y.snd := by rfl
-noncomputable instance instAddCommGroup : AddCommGroup (PolynomialJet2 k) where
-  nsmul := nsmulRec; zsmul := zsmulRec
-  add_assoc _ _ _ := ext (add_assoc _ _ _) (add_assoc _ _ _)
-  zero_add _ := ext (zero_add _) (zero_add _); add_zero _ := ext (add_zero _) (add_zero _)
-  add_comm _ _ := ext (add_comm _ _) (add_comm _ _)
-  neg_add_cancel _ := ext (neg_add_cancel _) (neg_add_cancel _)
-  sub_eq_add_neg _ _ := ext (sub_eq_add_neg _ _) (sub_eq_add_neg _ _)
-noncomputable instance instSMulBase : SMul k (PolynomialJet2 k) := ⟨fun r x ↦ ⟨r • x.1, r • x.2⟩⟩
-@[simp] theorem smul_base_fst (r : k) (x : PolynomialJet2 k) : (r • x).fst = r • x.fst := by rfl
-@[simp] theorem smul_base_snd (r : k) (x : PolynomialJet2 k) : (r • x).snd = r • x.snd := by rfl
-noncomputable instance instModuleBase : Module k (PolynomialJet2 k) where
-  one_smul _ := ext (one_smul _ _) (one_smul _ _); smul_zero _ := ext (smul_zero _) (smul_zero _)
-  mul_smul _ _ _ := ext (mul_smul _ _ _) (mul_smul _ _ _)
-  smul_add _ _ _ := ext (smul_add _ _ _) (smul_add _ _ _)
-  add_smul _ _ _ := ext (add_smul _ _ _) (add_smul _ _ _)
-  zero_smul _ := ext (zero_smul _ _) (zero_smul _ _)
-noncomputable instance instSMulLeft : SMul (Polynomial k) (PolynomialJet2 k) :=
-  ⟨fun p x ↦ ⟨p * x.fst, p * x.snd⟩⟩
-@[simp] theorem smul_left_fst (p : Polynomial k) (x : PolynomialJet2 k) :
-    (p • x).fst = p * x.fst := by rfl
-@[simp] theorem smul_left_snd (p : Polynomial k) (x : PolynomialJet2 k) :
-    (p • x).snd = p * x.snd := by rfl
-noncomputable instance instModuleLeft : Module (Polynomial k) (PolynomialJet2 k) where
-  one_smul _ := ext (one_mul _) (one_mul _); smul_zero _ := ext (mul_zero _) (mul_zero _)
-  mul_smul _ _ _ := ext (mul_assoc _ _ _) (mul_assoc _ _ _)
-  smul_add _ _ _ := ext (mul_add _ _ _) (mul_add _ _ _)
-  add_smul _ _ _ := ext (add_mul _ _ _) (add_mul _ _ _)
-  zero_smul _ := ext (zero_mul _) (zero_mul _)
-noncomputable instance instSMulRight : SMul (Polynomial k)ᵐᵒᵖ (PolynomialJet2 k) :=
-  ⟨fun p x ↦ ⟨p.unop * x.fst, p.unop * x.snd + Polynomial.derivative p.unop * x.fst⟩⟩
-@[simp] theorem smul_right_fst (p : (Polynomial k)ᵐᵒᵖ) (x : PolynomialJet2 k) :
-    (p • x).fst = p.unop * x.fst := by rfl
-@[simp] theorem smul_right_snd (p : (Polynomial k)ᵐᵒᵖ) (x : PolynomialJet2 k) :
-    (p • x).snd = p.unop * x.snd + Polynomial.derivative p.unop * x.fst := by rfl
-noncomputable instance instModuleRight : Module (Polynomial k)ᵐᵒᵖ (PolynomialJet2 k) where
-  one_smul _ := ext (by simp) (by simp); smul_zero _ := ext (by simp) (by simp)
-  zero_smul _ := ext (by simp) (by simp)
-  mul_smul _ _ _ := ext (by simp only [smul_right_fst, unop_mul]; ring)
-    (by simp only [smul_right_snd, smul_right_fst, unop_mul, Polynomial.derivative_mul]; ring)
-  smul_add _ _ _ := ext (by simp [mul_add]) (by simp only [smul_right_snd, add_snd, add_fst]; ring)
-  add_smul _ _ _ := ext (by simp [add_mul])
-    (by simp only [smul_right_snd, add_snd, unop_add, map_add]; ring)
-end PolynomialJet2
+@[ext] theorem ext {x y : TwoPointForm1 k} (h : x.val = y.val) : x = y := by cases x; cases y; congr
+instance instAddCommGroup : AddCommGroup (TwoPointForm1 k) where
+  zero := ⟨0⟩; add x y := ⟨x.1 + y.1⟩; neg x := ⟨-x.1⟩; sub x y := ⟨x.1 - y.1⟩
+  nsmul n x := ⟨n • x.1⟩; zsmul n x := ⟨n • x.1⟩; add_assoc _ _ _ := ext (add_assoc _ _ _)
+  zero_add _ := ext (zero_add _); add_zero _ := ext (add_zero _); add_comm _ _ := ext (add_comm _ _)
+  neg_add_cancel _ := ext (neg_add_cancel _); sub_eq_add_neg _ _ := ext (sub_eq_add_neg _ _)
+  nsmul_zero _ := ext (zero_nsmul _); nsmul_succ _ _ := ext (succ_nsmul _ _)
+  zsmul_zero' _ := ext (zero_zsmul _); zsmul_succ' _ _ := ext (SubNegMonoid.zsmul_succ' _ _)
+  zsmul_neg' _ _ := ext (SubNegMonoid.zsmul_neg' _ _)
+instance instModuleBase : Module k (TwoPointForm1 k) where
+  smul r x := ⟨r • x.1⟩; one_smul _ := ext (one_smul _ _); mul_smul _ _ _ := ext (mul_smul _ _ _)
+  smul_zero _ := ext (smul_zero _); zero_smul _ := ext (zero_smul _ _)
+  smul_add _ _ _ := ext (smul_add _ _ _); add_smul _ _ _ := ext (add_smul _ _ _)
+instance instModuleLeft : Module (k × k) (TwoPointForm1 k) where
+  smul a x := ⟨a * x.1⟩; one_smul _ := ext (one_mul _); mul_smul _ _ _ := ext (mul_assoc _ _ _)
+  smul_zero _ := ext (mul_zero _); zero_smul _ := ext (zero_mul _)
+  smul_add _ _ _ := ext (mul_add _ _ _); add_smul _ _ _ := ext (add_mul _ _ _)
+instance instModuleRight : Module (k × k)ᵐᵒᵖ (TwoPointForm1 k) where
+  smul a x := ⟨x.1 * a.unop.swap⟩; one_smul _ := ext (mul_one _); smul_zero _ := ext (zero_mul _)
+  mul_smul _ _ _ := ext <| Prod.ext (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+  zero_smul _ := ext (mul_zero _); smul_add _ _ _ := ext (add_mul _ _ _)
+  add_smul _ _ _ := ext <| Prod.ext (mul_add _ _ _) (mul_add _ _ _)
+instance instSMulCommLeftBase : SMulCommClass (k × k) k (TwoPointForm1 k) :=
+  ⟨fun a r x ↦ ext (mul_smul_comm r a x.1)⟩
+instance instSMulCommRightBase : SMulCommClass (k × k)ᵐᵒᵖ k (TwoPointForm1 k) :=
+  ⟨fun a r x ↦ ext (smul_mul_assoc r x.1 a.unop.swap)⟩
+instance instSMulCommLeftRight : SMulCommClass (k × k) (k × k)ᵐᵒᵖ (TwoPointForm1 k) :=
+  ⟨fun a b x ↦ ext (mul_assoc a x.1 b.unop.swap).symm⟩
+end TwoPointForm1
 private abbrev PolyBTP (k : Type u) [CommRing k] :=
   BalancedTensorProduct k (Polynomial k) (Polynomial k) (Polynomial k)
-private noncomputable local instance instPolyBalancedLeft {k : Type u} [CommRing k] :
-    Module (Polynomial k) (PolyBTP k) := leftModule (Polynomial k)
-private noncomputable local instance instPolyBalancedRight {k : Type u} [CommRing k] :
-    Module (Polynomial k)ᵐᵒᵖ (PolyBTP k) := rightModule (Polynomial k)ᵐᵒᵖ
+section WitnessInst
+variable {k : Type u} [CommRing k]
+local notation "Ω₁₂" => BalancedTensorProduct k (k × k) (TwoPointForm1 k) (TwoPointForm1 k)
+local notation "P⊗P" => BalancedTensorProduct k (Polynomial k) (Polynomial k) (Polynomial k)
+local notation "θ₂" => TwoPointForm1.mk ((1 : k), (1 : k))
+/-- Left `k × k`-module structure on `Ω₁₂`. -/
+noncomputable local instance instTwoPointBTPModuleLeft : Module (k × k) Ω₁₂ := leftModule _
+/-- Right `k × k`-module structure on `Ω₁₂`. -/
+noncomputable local instance instTwoPointBTPModuleRight : Module (k × k)ᵐᵒᵖ Ω₁₂ := rightModule _
+noncomputable local instance : SMulCommClass (k × k) k Ω₁₂ := leftSMulCommClass _
+noncomputable local instance : SMulCommClass (k × k)ᵐᵒᵖ k Ω₁₂ := rightSMulCommClass _
+/-- Left `Polynomial k`-module structure on `P⊗P`. -/
+noncomputable local instance instPolyBTPModuleLeft : Module (Polynomial k) P⊗P := leftModule _
+/-- Right `Polynomial k`-module structure on `P⊗P`. -/
+noncomputable local instance instPolyBTPModuleRight : Module (Polynomial k)ᵐᵒᵖ P⊗P := rightModule _
+variable (k)
+/-- Universal first-order calculus on `k × k`, sending `a` to `⟨a.swap - a⟩`. -/
+def twoPointDerivation : BimoduleDerivation k (k × k) (TwoPointForm1 k) where
+  toLinearMap :=
+    { toFun := fun a ↦ ⟨a.swap - a⟩
+      map_add' := fun _ _ ↦ TwoPointForm1.ext <|
+        Prod.ext (add_sub_add_comm _ _ _ _) (add_sub_add_comm _ _ _ _)
+      map_smul' := fun _ _ ↦ TwoPointForm1.ext <|
+        Prod.ext (mul_sub _ _ _).symm (mul_sub _ _ _).symm }
+  map_one_eq_zero' := TwoPointForm1.ext (sub_self (1 : k × k))
+  leibniz' a b := TwoPointForm1.ext <| Prod.ext
+    (by change a.2 * b.2 - a.1 * b.1 = a.1 * (b.2 - b.1) + (a.2 - a.1) * b.2; ring)
+    (by change a.1 * b.1 - a.2 * b.2 = a.2 * (b.1 - b.2) + (a.1 - a.2) * b.1; ring)
+/-- The two-point universal differential calculus `twoPointDerivation k` is surjective. -/
+theorem isSurjective_twoPointDerivation : (twoPointDerivation k).IsSurjective := by
+  rw [BimoduleDerivation.isSurjective_iff]; intro ω
+  have hω : ω = ((ω.1.1, (0 : k)) : k × k) • twoPointDerivation k (0, 1) +
+      (((0 : k), ω.1.2) : k × k) • twoPointDerivation k (1, 0) :=
+    TwoPointForm1.ext <| Prod.ext (by change ω.1.1 = ω.1.1 * (1 - 0) + 0 * (0 - 1); ring)
+      (by change ω.1.2 = 0 * (0 - 1) + ω.1.2 * (1 - 0); ring)
+  rw [hω]; exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(0, 1), rfl⟩))
+    (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(1, 0), rfl⟩))
+/-- Universal `SecondOrderCalculus` on `k × k`: `wedge (ω₁ ⊗ ω₂) = ω₁.val * ω₂.val.swap`,
+`d₁ ω = ω.val + ω.val.swap`. -/
+noncomputable def twoPointSecondOrderCalculus :
+    SecondOrderCalculus (twoPointDerivation k) (k × k) :=
+  let w : Ω₁₂ →ₗ[k] (k × k) := lift
+    { toFun := fun ω₁ ↦ { toFun := fun ω₂ ↦ ω₁.1 * ω₂.1.swap
+                          map_add' := fun _ _ ↦ Prod.ext (mul_add _ _ _) (mul_add _ _ _)
+                          map_smul' := fun _ _ ↦ Prod.ext (mul_left_comm _ _ _)
+                            (mul_left_comm _ _ _) }
+      map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ add_mul _ _ _
+      map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ smul_mul_assoc _ _ _ }
+    fun _ _ _ ↦ Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _)
+  { wedge := { toLinearMap := w
+               map_smul_left' := fun a x ↦ induction_on k (k × k) x (fun _ _ ↦ by
+                 rw [smul_tmul_left (k × k), smul_eq_mul]; dsimp only [w]; rw [lift_tmul, lift_tmul]
+                 exact mul_assoc _ _ _) fun _ _ h₁ h₂ ↦ by simp only [smul_add, map_add, h₁, h₂]
+               map_smul_right' := fun a x ↦ induction_on k (k × k) x (fun _ _ ↦ by
+                 rw [smul_tmul_right (k × k)ᵐᵒᵖ, MulOpposite.smul_eq_mul_unop, unop_op]
+                 dsimp only [w]; rw [lift_tmul, lift_tmul]
+                 exact Prod.ext (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm)
+                 fun _ _ h₁ h₂ ↦ by simp only [smul_add, map_add, h₁, h₂] }
+    d₁ := { toFun := fun ω ↦ ω.1 + ω.1.swap
+            map_add' := fun _ _ ↦ Prod.ext (add_add_add_comm _ _ _ _) (add_add_add_comm _ _ _ _)
+            map_smul' := fun _ _ ↦ Prod.ext (smul_add _ _ _).symm (smul_add _ _ _).symm }
+    d₁_d := fun a ↦ Prod.ext (by change (a.2 - a.1) + (a.1 - a.2) = 0; ring)
+      (by change (a.1 - a.2) + (a.2 - a.1) = 0; ring)
+    d₁_smul_left := fun a ω ↦ by
+      change _ = w (tmul k (k × k) _ _) + _; rw [lift_tmul]; exact Prod.ext
+        (by change a.1 * ω.1.1 + a.2 * ω.1.2 = (a.2 - a.1) * ω.1.2 + a.1 * (ω.1.1 + ω.1.2); ring)
+        (by change a.2 * ω.1.2 + a.1 * ω.1.1 = (a.1 - a.2) * ω.1.1 + a.2 * (ω.1.2 + ω.1.1); ring)
+    d₁_smul_right := fun a ω ↦ by
+      change _ = _ - w (tmul k (k × k) _ _); rw [lift_tmul]; exact Prod.ext
+        (by change ω.1.1 * a.2 + ω.1.2 * a.1 = (ω.1.1 + ω.1.2) * a.1 - ω.1.1 * (a.1 - a.2); ring)
+        (by change ω.1.2 * a.1 + ω.1.1 * a.2 = (ω.1.2 + ω.1.1) * a.2 - ω.1.2 * (a.2 - a.1); ring) }
+@[simp] theorem twoPointSecondOrderCalculus_wedge_tmul (ω₁ ω₂ : TwoPointForm1 k) :
+    (twoPointSecondOrderCalculus k).wedge (tmul k (k × k) ω₁ ω₂) = ω₁.1 * ω₂.1.swap := by
+  dsimp only [twoPointSecondOrderCalculus]; exact lift_tmul _ _ ω₁ ω₂
+/-- Positive `[Nontrivial]` witness: `twoPointSecondOrderCalculus` has nonzero wedge. -/
+theorem twoPointSecondOrderCalculus_wedge_ne_zero [Nontrivial k] :
+    (twoPointSecondOrderCalculus k).wedge (tmul k (k × k) ⟨(1, 0)⟩ ⟨(0, 1)⟩) ≠ 0 := fun h ↦ by
+  rw [twoPointSecondOrderCalculus_wedge_tmul] at h; simpa using congrArg Prod.fst h
+private theorem twoPoint_op_smul_theta (a : k × k) :
+    op a • (θ₂ : TwoPointForm1 k) = twoPointDerivation k a + a • θ₂ :=
+  TwoPointForm1.ext <| Prod.ext (by change 1 * a.2 = (a.2 - a.1) + a.1 * 1; ring)
+    (by change 1 * a.1 = (a.1 - a.2) + a.2 * 1; ring)
+/-- Inner bimodule connection `∇_c(ω) = θ ⊗ ω + c • (ω ⊗ θ)` with braiding `-c • id` on
+`TwoPointForm1 k` (`θ = ⟨(1, 1)⟩`). -/
+noncomputable def twoPointConnection (c : k) :
+    BimoduleConnection (twoPointDerivation k) (TwoPointForm1 k) where
+  toLinearMap := mk k (k × k) θ₂ + c • (mk k (k × k)).flip θ₂
+  leibniz_left' a ω := by
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.flip_apply, mk_apply]
+    rw [← balance k (k × k) a θ₂ ω, twoPoint_op_smul_theta, add_tmul, smul_add, smul_tmul_left,
+      smul_comm a c, smul_tmul_left]; abel
+  braiding := (-c) • LinearMap.id
+  braiding_smul_left' a z := (smul_comm a (-c) z).symm
+  braiding_smul_right' a z := (smul_comm (op a) (-c) z).symm
+  leibniz_right' a ω := by
+    let f : TwoPointForm1 k →ₗ[k] Ω₁₂ := mk k (k × k) θ₂ + c • (mk k (k × k)).flip θ₂
+    change f (op a • ω) = ((-c) • LinearMap.id) (tmul k (k × k) ω (twoPointDerivation k a)) +
+      op a • f ω
+    simp only [f, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.flip_apply,
+      LinearMap.id_apply, mk_apply]
+    have hθ : a • (θ₂ : TwoPointForm1 k) = op a • θ₂ - twoPointDerivation k a :=
+      eq_sub_of_add_eq' (twoPoint_op_smul_theta k a).symm
+    rw [balance k (k × k) a ω θ₂, hθ, tmul_sub, smul_sub, neg_smul, smul_add, smul_tmul_right,
+      smul_comm (op a) c, smul_tmul_right]; abel
+/-- Positive witness: `twoPointConnection k 1` is torsion-free for `twoPointSecondOrderCalculus`. -/
+theorem twoPointConnection_torsion_eq_zero :
+    (twoPointConnection k 1).toLeftConnection.torsion (twoPointSecondOrderCalculus k) = 0 :=
+  LinearMap.ext fun ω ↦ by
+    let f : TwoPointForm1 k →ₗ[k] Ω₁₂ := mk k (k × k) θ₂ + (1 : k) • (mk k (k × k)).flip θ₂
+    rw [LeftConnection.torsion_apply, LinearMap.zero_apply]
+    change (twoPointSecondOrderCalculus k).wedge (f ω) - (ω.1 + ω.1.swap) = 0
+    simp only [f, LinearMap.add_apply, LinearMap.flip_apply, mk_apply, one_smul, _root_.map_add,
+      twoPointSecondOrderCalculus_wedge_tmul]
+    exact Prod.ext (by change 1 * ω.1.2 + ω.1.1 * 1 - (ω.1.1 + ω.1.2) = 0; ring)
+      (by change 1 * ω.1.1 + ω.1.2 * 1 - (ω.1.2 + ω.1.1) = 0; ring)
+/-- Positive witness: `twoPointConnection k 1` is torsion-compatible on `twoPointDerivation k`. -/
+theorem isTorsionCompatible_twoPointConnection_one :
+    IsTorsionCompatible (twoPointSecondOrderCalculus k) (twoPointConnection k 1) :=
+  isTorsionCompatible_of_torsion_eq_zero (isSurjective_twoPointDerivation k)
+    (twoPointSecondOrderCalculus k) (twoPointConnection k 1) (twoPointConnection_torsion_eq_zero k)
+/-- Negative `[Nontrivial]` witness: `twoPointConnection k 0` is not torsion-compatible on
+`twoPointDerivation k`. -/
+theorem not_isTorsionCompatible_twoPointConnection_zero [Nontrivial k] :
+    ¬ IsTorsionCompatible (twoPointSecondOrderCalculus k) (twoPointConnection k 0) := fun h ↦ by
+  have hz := h (tmul k (k × k) ⟨(1, 0)⟩ ⟨(0, 1)⟩)
+  change (twoPointSecondOrderCalculus k).wedge (tmul k (k × k) ⟨(1, 0)⟩ ⟨(0, 1)⟩ +
+    ((-0 : k) • LinearMap.id) _) = 0 at hz
+  rw [LinearMap.smul_apply, LinearMap.id_apply, neg_zero, zero_smul, add_zero,
+    twoPointSecondOrderCalculus_wedge_tmul] at hz; simpa using congrArg Prod.fst hz
+/-- Because `d₁ (d a) = 0` holds in any `SecondOrderCalculus`, every second-order calculus over
+`(Polynomial ℚ, Polynomial.derivative)` has vanishing wedge product. -/
+theorem polynomialDerivative_secondOrderCalculus_wedge_eq_zero
+    {Ω₂ : Type*} [AddCommGroup Ω₂] [Module ℚ Ω₂] [Module (Polynomial ℚ) Ω₂]
+    [Module (Polynomial ℚ)ᵐᵒᵖ Ω₂]
+    (C₂ : SecondOrderCalculus (polynomialDerivativeBimoduleDerivation ℚ) Ω₂) : C₂.wedge = 0 := by
+  have hdX : polynomialDerivativeBimoduleDerivation ℚ Polynomial.X = 1 := by simp
+  have hd₁1 : C₂.d₁ (1 : Polynomial ℚ) = 0 := by rw [← hdX]; exact C₂.d₁_d Polynomial.X
+  have hL : C₂.d₁ Polynomial.X = C₂.wedge (tmul ℚ (Polynomial ℚ) 1 1) := by
+    simpa only [smul_eq_mul, mul_one, hdX, hd₁1, smul_zero, add_zero] using
+      C₂.d₁_smul_left Polynomial.X 1
+  have hR : C₂.d₁ Polynomial.X = -C₂.wedge (tmul ℚ (Polynomial ℚ) 1 1) := by
+    simpa only [MulOpposite.smul_eq_mul_unop, unop_op, one_mul, hdX, hd₁1, smul_zero, zero_sub]
+      using C₂.d₁_smul_right Polynomial.X 1
+  have h2 : (2 : ℚ) • C₂.wedge (tmul ℚ (Polynomial ℚ) 1 1) = 0 := by
+    rw [two_smul]; exact eq_neg_iff_add_eq_zero.mp (hL.symm.trans hR)
+  have h11 : C₂.wedge (tmul ℚ (Polynomial ℚ) 1 1) = 0 := by
+    simpa only [smul_smul, inv_mul_cancel₀ (two_ne_zero (α := ℚ)), one_smul, smul_zero] using
+      congrArg ((2 : ℚ)⁻¹ • ·) h2
+  refine BimoduleLinearMap.ext fun x ↦ induction_on ℚ (Polynomial ℚ) x (fun p q ↦ ?_)
+    fun _ _ hx hy ↦ by simp only [BimoduleLinearMap.zero_apply, _root_.map_add, hx, hy, add_zero]
+  have htm : tmul ℚ (Polynomial ℚ) p q = (p * q) • tmul ℚ (Polynomial ℚ) (1 : Polynomial ℚ) 1 := by
+    rw [smul_tmul_left, show (p * q) • (1 : Polynomial ℚ) = op q • p by
+      simp [MulOpposite.smul_eq_mul_unop], balance, smul_eq_mul, mul_one]
+  rw [htm, C₂.wedge.map_smul_left, h11, smul_zero, BimoduleLinearMap.zero_apply]
+end WitnessInst
 variable (k : Type u) [CommRing k]
-/-- Nontrivial `SecondOrderCalculus` extending `polynomialDerivativeBimoduleDerivation k` into
-`PolynomialJet2 k`, with `wedge (p ⊗ q) = (0, p * q)` and `d₁ ω = (2 * ω, ω')`. -/
-noncomputable def polynomialJetSecondOrderCalculus :
-    SecondOrderCalculus (polynomialDerivativeBimoduleDerivation k) (PolynomialJet2 k) where
-  wedge :=
-    { toLinearMap :=
-        { toFun := fun x ↦ ⟨0, lid k (Polynomial k) (Polynomial k) x⟩
-          map_add' := fun x y ↦ PolynomialJet2.ext (add_zero 0).symm (map_add _ x y)
-          map_smul' := fun r x ↦ PolynomialJet2.ext (smul_zero r).symm (map_smul _ r x) }
-      map_smul_left' := fun p x ↦ PolynomialJet2.ext (mul_zero p).symm
-        (lid_smul_left k (Polynomial k) (Polynomial k) p x)
-      map_smul_right' := fun p x ↦ PolynomialJet2.ext (mul_zero p).symm <| by
-        change lid k (Polynomial k) (Polynomial k) (op p • x) =
-          p * lid k (Polynomial k) (Polynomial k) x + Polynomial.derivative p * 0
-        rw [lid_smul_right k (Polynomial k) (Polynomial k) (Polynomial k)ᵐᵒᵖ, mul_zero, add_zero]
-        exact mul_comm _ p }
-  d₁ := { toFun := fun ω ↦ ⟨2 * ω, Polynomial.derivative ω⟩
-          map_add' := fun ω₁ ω₂ ↦ PolynomialJet2.ext (mul_add 2 ω₁ ω₂) (map_add _ ω₁ ω₂)
-          map_smul' := fun r ω ↦ PolynomialJet2.ext (mul_smul_comm r 2 ω) (map_smul _ r ω) }
-  d₁_smul_left p ω := PolynomialJet2.ext (by change 2 * (p * ω) = 0 + p * (2 * ω); ring) <| by
-    change Polynomial.derivative (p * ω) =
-      lid k _ _ (tmul k _ (polynomialDerivativeBimoduleDerivation k p) ω) +
-        p * Polynomial.derivative ω
-    simp [Polynomial.derivative_mul]
-  d₁_smul_right p ω := PolynomialJet2.ext (by change 2 * (ω * p) = p * (2 * ω) - 0; ring) <| by
-    change Polynomial.derivative (ω * p) =
-      (p * Polynomial.derivative ω + Polynomial.derivative p * (2 * ω)) -
-        lid k _ _ (tmul k _ ω (polynomialDerivativeBimoduleDerivation k p))
-    simp [Polynomial.derivative_mul]; ring
-@[simp] theorem polynomialJetSecondOrderCalculus_wedge_snd
-    (x : BalancedTensorProduct k (Polynomial k) (Polynomial k) (Polynomial k)) :
-    ((polynomialJetSecondOrderCalculus k).wedge x).snd =
-      lid k (Polynomial k) (Polynomial k) x := by rfl
-/-- Positive `[Nontrivial]` witness: `polynomialJetSecondOrderCalculus` has nonzero wedge. -/
-theorem polynomialJetSecondOrderCalculus_wedge_ne_zero [Nontrivial k] :
-    (polynomialJetSecondOrderCalculus k).wedge (tmul k (Polynomial k) 1 1) ≠ 0 := fun h ↦ by
-  have hsnd := congrArg PolynomialJet2.snd h
-  rw [polynomialJetSecondOrderCalculus_wedge_snd, lid_tmul, one_smul,
-    PolynomialJet2.zero_snd] at hsnd; exact one_ne_zero hsnd
-/-- Negative `[Nontrivial]` witness: on `Polynomial.derivative` over `ℚ`,
-`BimoduleConnection.regular` is not torsion-compatible with `polynomialJetSecondOrderCalculus ℚ`. -/
-theorem not_isTorsionCompatible_regular_polynomialJet :
-    ¬ IsTorsionCompatible (polynomialJetSecondOrderCalculus ℚ)
-        (BimoduleConnection.regular (polynomialDerivativeBimoduleDerivation ℚ)) := fun h ↦ by
-  have hsnd := congrArg PolynomialJet2.snd (h (tmul ℚ (Polynomial ℚ) 1 1))
-  rw [BimoduleConnection.regular_braiding_tmul, one_smul, _root_.map_add, PolynomialJet2.add_snd,
-    polynomialJetSecondOrderCalculus_wedge_snd, lid_tmul, one_smul, PolynomialJet2.zero_snd] at hsnd
-  exact (by norm_num : (2 : Polynomial ℚ) ≠ 0) (by simpa only [one_add_one_eq_two] using hsnd)
 /-- Positive `[Nontrivial]` witness: on `Polynomial k` with the zero derivation, `wedge = lid` and
 the bimodule connection `(0, -id)` satisfy `IsTorsionCompatible` while `wedge ≠ 0`. -/
 theorem isTorsionCompatible_polynomialNegBraiding [Nontrivial k] :
@@ -1412,13 +1448,11 @@ theorem isTorsionCompatible_polynomialNegBraiding [Nontrivial k] :
     let d0 : BimoduleDerivation k (Polynomial k) (Polynomial k) :=
       { toLinearMap := 0, map_one_eq_zero' := rfl, leibniz' := fun _ _ ↦ by simp }
     let C₂ : SecondOrderCalculus d0 (Polynomial k) :=
-      { wedge :=
-          { toLinearMap := (lid k (Polynomial k) (Polynomial k)).toLinearMap
-            map_smul_left' := fun p x ↦ lid_smul_left k (Polynomial k) (Polynomial k) p x
-            map_smul_right' := fun p x ↦ lid_smul_right k _ _ (Polynomial k)ᵐᵒᵖ (op p) x }
-        d₁ := 0
-        d₁_smul_left := fun p ω ↦ by
-          change (0 : Polynomial k) = lid k _ _ (tmul k _ 0 ω) + p • 0; simp
+      { wedge := { toLinearMap := (lid k (Polynomial k) (Polynomial k)).toLinearMap
+                   map_smul_left' := fun p x ↦ lid_smul_left k (Polynomial k) (Polynomial k) p x
+                   map_smul_right' := fun p x ↦ lid_smul_right k _ _ (Polynomial k)ᵐᵒᵖ (op p) x }
+        d₁ := 0, d₁_d := fun _ ↦ rfl
+        d₁_smul_left := fun p ω ↦ by change (0 : _) = lid k _ _ (tmul k _ 0 ω) + p • 0; simp
         d₁_smul_right := fun p ω ↦ by
           change (0 : Polynomial k) = op p • (0 : Polynomial k) - lid k _ _ (tmul k _ ω 0); simp }
     let nabla : BimoduleConnection d0 (Polynomial k) :=
@@ -1431,9 +1465,8 @@ theorem isTorsionCompatible_polynomialNegBraiding [Nontrivial k] :
   refine ⟨?_, fun x ↦ by simp⟩
   change lid k (Polynomial k) (Polynomial k) (tmul k (Polynomial k) 1 1) ≠ 0; simp
 /-- Bijectivity of the regular braiding on `A = Polynomial k` for `Polynomial.derivative`. -/
-theorem bijective_regular_braiding_polynomial :
-    Function.Bijective
-      (BimoduleConnection.regular (polynomialDerivativeBimoduleDerivation k)).braiding := by
+theorem bijective_regular_braiding_polynomial : Function.Bijective
+    (BimoduleConnection.regular (polynomialDerivativeBimoduleDerivation k)).braiding := by
   have heq : (BimoduleConnection.regular (polynomialDerivativeBimoduleDerivation k)).braiding =
       (rid k (Polynomial k) (Polynomial k)).symm.toLinearMap ∘ₗ
         (lid k (Polynomial k) (Polynomial k)).toLinearMap := hom_ext fun p q ↦ by simp

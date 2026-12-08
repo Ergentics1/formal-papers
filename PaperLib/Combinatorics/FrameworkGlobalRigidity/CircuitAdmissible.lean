@@ -20,6 +20,8 @@ circuit-admissible vertex.
 
 namespace SimpleGraph
 
+open PaperLib.FrameworkGlobalRigidity (IsTwoSep)
+
 section CircuitAdmAvoid
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -221,7 +223,7 @@ private lemma not_threeConn_of_disjoint_petal_ge_three {G : SimpleGraph V} [Deci
     (hX₁3 : 3 ≤ X₁.card) :
     False := by
   let B := insert v (X₂ ∪ X₃)
-  have hsep : G.IsTwoSep X₁ B x₂ x₃ := by
+  have hsep : IsTwoSep G X₁ B x₂ x₃ := by
     refine ⟨?_, ?_, h23, hX₁3, ?_, ?_⟩
     · ext u; simp only [B, Finset.mem_union, Finset.mem_insert, Finset.mem_univ, iff_true]
       by_cases huv : u = v

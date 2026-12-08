@@ -359,7 +359,7 @@ private lemma re_trace_conjTranspose_mul_posSemidef_mul_le [DecidableEq m]
 
 /-- Operator-norm Hölder inequality $\|M X\|_1 \le \|M\|_{\mathrm{op}} \|X\|_1$. -/
 theorem traceNorm_mul_le_l2OpNorm_mul_traceNorm [DecidableEq m] (M X : Matrix m m ℂ) :
-    (M * X).traceNorm ≤ ‖M‖ * X.traceNorm := by
+    (M * X).kyFanTraceNorm ≤ ‖M‖ * X.kyFanTraceNorm := by
   obtain ⟨P, hP_u, hPMX⟩ := exists_unitary_mul_posSemidef (M * X)
   obtain ⟨Q, hQ_u, hQX⟩ := exists_unitary_mul_posSemidef X
   obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hQX.nonneg
@@ -385,25 +385,26 @@ theorem traceNorm_mul_le_l2OpNorm_mul_traceNorm [DecidableEq m] (M X : Matrix m 
           rw [← Matrix.mul_assoc, trace_mul_comm]
       _ = (R * B * Rᴴ).trace := by
           simp only [Matrix.mul_assoc]
-  have hX_norm : ((R * Rᴴ).trace).re = X.traceNorm := by
-    have hqx_norm : ((Q * X).trace).re = (Q * X).traceNorm := hQX.traceNorm_eq_re_trace.symm
+  have hX_norm : ((R * Rᴴ).trace).re = X.kyFanTraceNorm := by
+    have hqx_norm : ((Q * X).trace).re = (Q * X).kyFanTraceNorm := hQX.traceNorm_eq_re_trace.symm
     rw [trace_mul_comm, ← hR, hqx_norm, traceNorm_unitary_mul ⟨Q, hQ_u⟩ X]
-  calc (M * X).traceNorm = (P * (M * X)).traceNorm := (traceNorm_unitary_mul ⟨P, hP_u⟩ _).symm
+  calc (M * X).kyFanTraceNorm
+      = (P * (M * X)).kyFanTraceNorm := (traceNorm_unitary_mul ⟨P, hP_u⟩ _).symm
     _ = ((P * (M * X)).trace).re := hPMX.traceNorm_eq_re_trace
     _ = ((R * B * Rᴴ).trace).re := by rw [htr_eq]
     _ ≤ ‖B‖ * ((R * Rᴴ).trace).re := re_trace_conjTranspose_mul_posSemidef_mul_le R B
-    _ ≤ ‖M‖ * X.traceNorm := by
+    _ ≤ ‖M‖ * X.kyFanTraceNorm := by
           rw [hX_norm]
-          exact mul_le_mul_of_nonneg_right hB_norm X.traceNorm_nonneg
+          exact mul_le_mul_of_nonneg_right hB_norm X.kyFanTraceNorm_nonneg
 
 /-- Right operator-norm Hölder inequality $\|X M\|_1 \le \|X\|_1 \|M\|_{\mathrm{op}}$. -/
 theorem traceNorm_mul_le_traceNorm_mul_l2OpNorm [DecidableEq m] (X M : Matrix m m ℂ) :
-    (X * M).traceNorm ≤ X.traceNorm * ‖M‖ := by
-  calc (X * M).traceNorm = (X * M)ᴴ.traceNorm := (traceNorm_conjTranspose _).symm
-    _ = (Mᴴ * Xᴴ).traceNorm := by rw [conjTranspose_mul]
-    _ ≤ ‖Mᴴ‖ * Xᴴ.traceNorm := traceNorm_mul_le_l2OpNorm_mul_traceNorm _ _
-    _ = X.traceNorm * ‖M‖ := by
-        rw [← star_eq_conjTranspose, norm_star, traceNorm_conjTranspose, mul_comm]
+    (X * M).kyFanTraceNorm ≤ X.kyFanTraceNorm * ‖M‖ := by
+  calc (X * M).kyFanTraceNorm = (X * M)ᴴ.kyFanTraceNorm := (kyFanTraceNorm_conjTranspose _).symm
+    _ = (Mᴴ * Xᴴ).kyFanTraceNorm := by rw [conjTranspose_mul]
+    _ ≤ ‖Mᴴ‖ * Xᴴ.kyFanTraceNorm := traceNorm_mul_le_l2OpNorm_mul_traceNorm _ _
+    _ = X.kyFanTraceNorm * ‖M‖ := by
+        rw [← star_eq_conjTranspose, norm_star, kyFanTraceNorm_conjTranspose, mul_comm]
 
 private lemma sum_kraus_opNorm_bound [DecidableEq m] (L : m × m → Matrix m m ℂ)
     (hcomp : ∑ s, (L s)ᴴ * L s = 1) (P : Matrix m m ℂ) (hP_op : ‖P‖ ≤ 1) :
@@ -482,7 +483,7 @@ private lemma sum_kraus_opNorm_bound [DecidableEq m] (L : m × m → Matrix m m 
 /-- Every CPTP superoperator $\Lambda$ is a contraction in trace norm:
 $\|\Lambda(X)\|_1 \le \|X\|_1$. -/
 theorem IsCPTP.traceNorm_le {Λ : Module.End ℂ (Matrix m m ℂ)}
-    (hΛ : IsCPTP Λ) (X : Matrix m m ℂ) : (Λ X).traceNorm ≤ X.traceNorm := by
+    (hΛ : IsCPTP Λ) (X : Matrix m m ℂ) : (Λ X).kyFanTraceNorm ≤ X.kyFanTraceNorm := by
   classical
   obtain ⟨L, hL⟩ := (isCompletelyPositive_iff_exists_kraus Λ).mp hΛ.1
   have hcomp : ∑ s, (L s)ᴴ * L s = 1 := by
@@ -508,13 +509,13 @@ theorem IsCPTP.traceNorm_le {Λ : Module.End ℂ (Matrix m m ℂ)}
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm]
     simp [Matrix.mul_assoc]
-  calc (Λ X).traceNorm = (P * Λ X).traceNorm := (traceNorm_unitary_mul ⟨P, hP_u⟩ _).symm
+  calc (Λ X).kyFanTraceNorm = (P * Λ X).kyFanTraceNorm := (traceNorm_unitary_mul ⟨P, hP_u⟩ _).symm
     _ = ((P * Λ X).trace).re := hPΛX.traceNorm_eq_re_trace
     _ = ((B * X).trace).re := by rw [htr_eq]
-    _ ≤ (B * X).traceNorm := re_trace_le_traceNorm (B * X)
-    _ ≤ ‖B‖ * X.traceNorm := traceNorm_mul_le_l2OpNorm_mul_traceNorm B X
-    _ ≤ 1 * X.traceNorm := mul_le_mul_of_nonneg_right hB_norm X.traceNorm_nonneg
-    _ = X.traceNorm := one_mul _
+    _ ≤ (B * X).kyFanTraceNorm := re_trace_le_traceNorm (B * X)
+    _ ≤ ‖B‖ * X.kyFanTraceNorm := traceNorm_mul_le_l2OpNorm_mul_traceNorm B X
+    _ ≤ 1 * X.kyFanTraceNorm := mul_le_mul_of_nonneg_right hB_norm X.kyFanTraceNorm_nonneg
+    _ = X.kyFanTraceNorm := one_mul _
 
 end TraceNormContraction
 
@@ -527,21 +528,21 @@ variable {d : Type*} [Fintype d]
 /-- Induced $1 \to 1$ trace norm $\|\Psi\|_{1 \to 1} = \sup_{\|X\|_1 \le 1} \|\Psi(X)\|_1$
 of a matrix superoperator $\Psi \in \mathrm{End}_{\mathbb{C}}(M_m(\mathbb{C}))$. -/
 @[expose] def inducedTraceNorm {m : Type*} [Fintype m] (Ψ : Module.End ℂ (Matrix m m ℂ)) : ℝ :=
-  sSup { r : ℝ | ∃ X : Matrix m m ℂ, X.traceNorm ≤ 1 ∧ r = (Ψ X).traceNorm }
+  sSup { r : ℝ | ∃ X : Matrix m m ℂ, X.kyFanTraceNorm ≤ 1 ∧ r = (Ψ X).kyFanTraceNorm }
 
 theorem inducedTraceNorm_def {m : Type*} [Fintype m] (Ψ : Module.End ℂ (Matrix m m ℂ)) :
     inducedTraceNorm Ψ =
-      sSup { r : ℝ | ∃ X : Matrix m m ℂ, X.traceNorm ≤ 1 ∧ r = (Ψ X).traceNorm } := rfl
+      sSup { r : ℝ | ∃ X : Matrix m m ℂ, X.kyFanTraceNorm ≤ 1 ∧ r = (Ψ X).kyFanTraceNorm } := rfl
 
 private lemma traceNorm_finset_sum_le {ι m : Type*} [Fintype m] (s : Finset ι)
     (f : ι → Matrix m m ℂ) :
-    (∑ i ∈ s, f i).traceNorm ≤ ∑ i ∈ s, (f i).traceNorm := by
+    (∑ i ∈ s, f i).kyFanTraceNorm ≤ ∑ i ∈ s, (f i).kyFanTraceNorm := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (traceNorm_add_le _ _).trans (add_le_add_right ih _)
+    exact (kyFanTraceNorm_add_le _ _).trans (add_le_add_right ih _)
 
 private lemma ampSuperop_unit_expansion [DecidableEq d] (Φ : Module.End ℂ (Matrix d d ℂ))
     (k : Type*) [Fintype k] [DecidableEq k] (X : Matrix (d × k) (d × k) ℂ) :
@@ -642,59 +643,59 @@ private lemma l2OpNorm_single_kronecker_one [DecidableEq d] (i a : d)
 private lemma ampSuperop_traceNorm_le_uniform [DecidableEq d]
     (Φ : Module.End ℂ (Matrix d d ℂ)) (k : Type*) [Fintype k]
     (X : Matrix (d × k) (d × k) ℂ) :
-    (ampSuperop Φ k X).traceNorm ≤
-      (∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖) * X.traceNorm := by
+    (ampSuperop Φ k X).kyFanTraceNorm ≤
+      (∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖) * X.kyFanTraceNorm := by
   classical
   rw [ampSuperop_unit_expansion]
   calc (∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d,
         Φ (single a b 1) i j •
           ((single i a 1 ⊗ₖ (1 : Matrix k k ℂ)) * X *
-            (single b j 1 ⊗ₖ (1 : Matrix k k ℂ)))).traceNorm
+            (single b j 1 ⊗ₖ (1 : Matrix k k ℂ)))).kyFanTraceNorm
       ≤ ∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d,
           (Φ (single a b 1) i j •
             ((single i a 1 ⊗ₖ (1 : Matrix k k ℂ)) * X *
-              (single b j 1 ⊗ₖ (1 : Matrix k k ℂ)))).traceNorm := by
+              (single b j 1 ⊗ₖ (1 : Matrix k k ℂ)))).kyFanTraceNorm := by
         refine (traceNorm_finset_sum_le _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
         refine (traceNorm_finset_sum_le _ _).trans (Finset.sum_le_sum fun b _ ↦ ?_)
         refine (traceNorm_finset_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
         exact traceNorm_finset_sum_le _ _
-    _ ≤ ∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖ * X.traceNorm := by
+    _ ≤ ∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖ * X.kyFanTraceNorm := by
         refine Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
-        rw [traceNorm_smul]
+        rw [kyFanTraceNorm_smul]
         refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
         have hstep1 : ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X *
-            (single b j (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))).traceNorm ≤
-            ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X).traceNorm *
+            (single b j (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))).kyFanTraceNorm ≤
+            ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X).kyFanTraceNorm *
               ‖(single b j (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))‖ :=
           traceNorm_mul_le_traceNorm_mul_l2OpNorm _ _
-        have hstep2 : ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X).traceNorm ≤
-            ‖(single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))‖ * X.traceNorm :=
+        have hstep2 : ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X).kyFanTraceNorm ≤
+            ‖(single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))‖ * X.kyFanTraceNorm :=
           traceNorm_mul_le_l2OpNorm_mul_traceNorm _ _
         have h1 := l2OpNorm_single_kronecker_one i a k
         have h2 := l2OpNorm_single_kronecker_one b j k
-        nlinarith [traceNorm_nonneg X,
-          traceNorm_nonneg ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X),
+        nlinarith [kyFanTraceNorm_nonneg X,
+          kyFanTraceNorm_nonneg ((single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)) * X),
           norm_nonneg (single i a (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ)),
           norm_nonneg (single b j (1 : ℂ) ⊗ₖ (1 : Matrix k k ℂ))]
-    _ = (∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖) * X.traceNorm := by
+    _ = (∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖) * X.kyFanTraceNorm := by
         simp [Finset.sum_mul]
 
 private lemma bddAbove_inducedTraceNorm {m : Type*} [Fintype m]
     (Ψ : Module.End ℂ (Matrix m m ℂ)) :
-    BddAbove { r : ℝ | ∃ X : Matrix m m ℂ, X.traceNorm ≤ 1 ∧ r = (Ψ X).traceNorm } := by
+    BddAbove { r : ℝ | ∃ X : Matrix m m ℂ, X.kyFanTraceNorm ≤ 1 ∧ r = (Ψ X).kyFanTraceNorm } := by
   classical
   let e : (m × Unit) ≃ m := Equiv.prodPUnit m
   let C : ℝ := ∑ a : m, ∑ b : m, ∑ i : m, ∑ j : m, ‖Ψ (single a b 1) i j‖
   refine ⟨C, ?_⟩
   rintro r ⟨X, hX, rfl⟩
-  have hamp : (ampSuperop Ψ Unit (X.submatrix e e)).traceNorm = (Ψ X).traceNorm := by
+  have hamp : (ampSuperop Ψ Unit (X.submatrix e e)).kyFanTraceNorm = (Ψ X).kyFanTraceNorm := by
     have hmat : ampSuperop Ψ Unit (X.submatrix e e) = (Ψ X).submatrix e e := by
       ext p q; rfl
     rw [hmat, traceNorm_submatrix_equiv]
-  calc (Ψ X).traceNorm = (ampSuperop Ψ Unit (X.submatrix e e)).traceNorm := hamp.symm
-    _ ≤ C * (X.submatrix e e).traceNorm := ampSuperop_traceNorm_le_uniform Ψ Unit _
-    _ = C * X.traceNorm := by rw [traceNorm_submatrix_equiv]
+  calc (Ψ X).kyFanTraceNorm = (ampSuperop Ψ Unit (X.submatrix e e)).kyFanTraceNorm := hamp.symm
+    _ ≤ C * (X.submatrix e e).kyFanTraceNorm := ampSuperop_traceNorm_le_uniform Ψ Unit _
+    _ = C * X.kyFanTraceNorm := by rw [traceNorm_submatrix_equiv]
     _ ≤ C * 1 := mul_le_mul_of_nonneg_left hX
         (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
           Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
@@ -707,24 +708,24 @@ theorem inducedTraceNorm_nonneg {m : Type*} [Fintype m] (Ψ : Module.End ℂ (Ma
 
 theorem apply_traceNorm_le_inducedTraceNorm_mul_traceNorm {m : Type*} [Fintype m]
     (Ψ : Module.End ℂ (Matrix m m ℂ)) (X : Matrix m m ℂ) :
-    (Ψ X).traceNorm ≤ inducedTraceNorm Ψ * X.traceNorm := by
+    (Ψ X).kyFanTraceNorm ≤ inducedTraceNorm Ψ * X.kyFanTraceNorm := by
   by_cases hX0 : X = 0
   · simp [hX0]
-  have hpos : 0 < X.traceNorm := traceNorm_pos_iff_ne_zero.mpr hX0
-  let Y : Matrix m m ℂ := (X.traceNorm⁻¹ : ℂ) • X
-  have hY : Y.traceNorm ≤ 1 := by
-    rw [traceNorm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le,
+  have hpos : 0 < X.kyFanTraceNorm := traceNorm_pos_iff_ne_zero.mpr hX0
+  let Y : Matrix m m ℂ := (X.kyFanTraceNorm⁻¹ : ℂ) • X
+  have hY : Y.kyFanTraceNorm ≤ 1 := by
+    rw [kyFanTraceNorm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le,
       inv_mul_cancel₀ hpos.ne']
-  have hle : (Ψ Y).traceNorm ≤ inducedTraceNorm Ψ :=
+  have hle : (Ψ Y).kyFanTraceNorm ≤ inducedTraceNorm Ψ :=
     le_csSup (bddAbove_inducedTraceNorm Ψ) ⟨Y, hY, rfl⟩
-  have hΨY : (Ψ Y).traceNorm = X.traceNorm⁻¹ * (Ψ X).traceNorm := by
-    rw [map_smul, traceNorm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le]
+  have hΨY : (Ψ Y).kyFanTraceNorm = X.kyFanTraceNorm⁻¹ * (Ψ X).kyFanTraceNorm := by
+    rw [map_smul, kyFanTraceNorm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le]
   rw [hΨY, inv_mul_le_iff₀ hpos] at hle
   linarith
 
 theorem inducedTraceNorm_le_of_forall {m : Type*} [Fintype m]
     (Ψ : Module.End ℂ (Matrix m m ℂ)) {C : ℝ}
-    (h : ∀ X : Matrix m m ℂ, X.traceNorm ≤ 1 → (Ψ X).traceNorm ≤ C) :
+    (h : ∀ X : Matrix m m ℂ, X.kyFanTraceNorm ≤ 1 → (Ψ X).kyFanTraceNorm ≤ C) :
     inducedTraceNorm Ψ ≤ C := by
   refine csSup_le ⟨0, ⟨0, by simp, by simp⟩⟩ ?_
   rintro r ⟨X, hX, rfl⟩
@@ -735,22 +736,22 @@ $\|\Phi\|_\diamond = \sup_{n \ge 1} \|\Phi \otimes \mathrm{id}_{\mathrm{Fin}\,n}
 of a matrix superoperator $\Phi \in \mathrm{End}_{\mathbb{C}}(M_d(\mathbb{C}))$. -/
 @[expose] def diamondNorm (Φ : Module.End ℂ (Matrix d d ℂ)) : ℝ :=
   sSup { r : ℝ | ∃ (n : ℕ) (X : Matrix (d × Fin (n + 1)) (d × Fin (n + 1)) ℂ),
-    X.traceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).traceNorm }
+    X.kyFanTraceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).kyFanTraceNorm }
 
 theorem diamondNorm_def (Φ : Module.End ℂ (Matrix d d ℂ)) :
     diamondNorm Φ =
       sSup { r : ℝ | ∃ (n : ℕ) (X : Matrix (d × Fin (n + 1)) (d × Fin (n + 1)) ℂ),
-        X.traceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).traceNorm } := rfl
+        X.kyFanTraceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).kyFanTraceNorm } := rfl
 
 private lemma bddAbove_diamondNorm (Φ : Module.End ℂ (Matrix d d ℂ)) :
     BddAbove { r : ℝ | ∃ (n : ℕ) (X : Matrix (d × Fin (n + 1)) (d × Fin (n + 1)) ℂ),
-      X.traceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).traceNorm } := by
+      X.kyFanTraceNorm ≤ 1 ∧ r = (ampSuperop Φ (Fin (n + 1)) X).kyFanTraceNorm } := by
   classical
   let C : ℝ := ∑ a : d, ∑ b : d, ∑ i : d, ∑ j : d, ‖Φ (single a b 1) i j‖
   refine ⟨C, ?_⟩
   rintro r ⟨n, X, hX, rfl⟩
-  calc (ampSuperop Φ (Fin (n + 1)) X).traceNorm
-      ≤ C * X.traceNorm := ampSuperop_traceNorm_le_uniform Φ (Fin (n + 1)) X
+  calc (ampSuperop Φ (Fin (n + 1)) X).kyFanTraceNorm
+      ≤ C * X.kyFanTraceNorm := ampSuperop_traceNorm_le_uniform Φ (Fin (n + 1)) X
     _ ≤ C * 1 := mul_le_mul_of_nonneg_left hX
         (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
           Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
@@ -776,8 +777,8 @@ theorem inducedTraceNorm_ampSuperop_le_diamondNorm (Φ : Module.End ℂ (Matrix 
       simp only [ampSuperop_apply, submatrix_apply, e, Equiv.prodCongr_symm, Equiv.refl_symm,
         Equiv.prodCongr_apply, Equiv.coe_refl]
       congr 1
-    have hnorm_eq : (ampSuperop Φ k X).traceNorm =
-        (ampSuperop Φ (Fin (n + 1)) (X.submatrix e.symm e.symm)).traceNorm := by
+    have hnorm_eq : (ampSuperop Φ k X).kyFanTraceNorm =
+        (ampSuperop Φ (Fin (n + 1)) (X.submatrix e.symm e.symm)).kyFanTraceNorm := by
       rw [hreindex, traceNorm_submatrix_equiv]
     rw [hnorm_eq]
     refine le_csSup (bddAbove_diamondNorm Φ) ⟨n, X.submatrix e.symm e.symm, ?_, rfl⟩
@@ -789,17 +790,17 @@ theorem inducedTraceNorm_ampSuperop_le_diamondNorm (Φ : Module.End ℂ (Matrix 
 theorem apply_ampSuperop_traceNorm_le_diamondNorm_mul_traceNorm
     (Φ : Module.End ℂ (Matrix d d ℂ)) (k : Type*) [Fintype k]
     (X : Matrix (d × k) (d × k) ℂ) :
-    (ampSuperop Φ k X).traceNorm ≤ diamondNorm Φ * X.traceNorm := by
-  calc (ampSuperop Φ k X).traceNorm
-      ≤ inducedTraceNorm (ampSuperop Φ k) * X.traceNorm :=
+    (ampSuperop Φ k X).kyFanTraceNorm ≤ diamondNorm Φ * X.kyFanTraceNorm := by
+  calc (ampSuperop Φ k X).kyFanTraceNorm
+      ≤ inducedTraceNorm (ampSuperop Φ k) * X.kyFanTraceNorm :=
         apply_traceNorm_le_inducedTraceNorm_mul_traceNorm _ _
-    _ ≤ diamondNorm Φ * X.traceNorm :=
+    _ ≤ diamondNorm Φ * X.kyFanTraceNorm :=
         mul_le_mul_of_nonneg_right (inducedTraceNorm_ampSuperop_le_diamondNorm Φ k)
-          X.traceNorm_nonneg
+          X.kyFanTraceNorm_nonneg
 
 theorem diamondNorm_le_of_forall (Φ : Module.End ℂ (Matrix d d ℂ)) {C : ℝ}
     (h : ∀ (n : ℕ) (X : Matrix (d × Fin (n + 1)) (d × Fin (n + 1)) ℂ),
-      X.traceNorm ≤ 1 → (ampSuperop Φ (Fin (n + 1)) X).traceNorm ≤ C) :
+      X.kyFanTraceNorm ≤ 1 → (ampSuperop Φ (Fin (n + 1)) X).kyFanTraceNorm ≤ C) :
     diamondNorm Φ ≤ C := by
   refine csSup_le ⟨0, ⟨0, 0, by simp, by simp⟩⟩ ?_
   rintro r ⟨n, X, hX, rfl⟩
@@ -821,10 +822,10 @@ theorem diamondNorm_neg (Φ : Module.End ℂ (Matrix d d ℂ)) : diamondNorm (-�
   constructor <;> rintro ⟨n, X, hX, rfl⟩ <;> refine ⟨n, X, hX, ?_⟩
   · have hneg : ampSuperop (-Φ) (Fin (n + 1)) X = -ampSuperop Φ (Fin (n + 1)) X := by
       ext p q; rfl
-    rw [hneg, traceNorm_neg]
+    rw [hneg, kyFanTraceNorm_neg]
   · have hneg : ampSuperop (-Φ) (Fin (n + 1)) X = -ampSuperop Φ (Fin (n + 1)) X := by
       ext p q; rfl
-    rw [hneg, traceNorm_neg]
+    rw [hneg, kyFanTraceNorm_neg]
 
 theorem diamondNorm_smul (c : ℂ) (Φ : Module.End ℂ (Matrix d d ℂ)) :
     diamondNorm (c • Φ) = ‖c‖ * diamondNorm Φ := by
@@ -833,7 +834,7 @@ theorem diamondNorm_smul (c : ℂ) (Φ : Module.End ℂ (Matrix d d ℂ)) :
   have hc_pos : 0 < ‖c‖ := norm_pos_iff.mpr hc
   apply le_antisymm
   · refine diamondNorm_le_of_forall _ fun n X hX ↦ ?_
-    rw [ampSuperop_smul, LinearMap.smul_apply, traceNorm_smul]
+    rw [ampSuperop_smul, LinearMap.smul_apply, kyFanTraceNorm_smul]
     exact mul_le_mul_of_nonneg_left
       ((apply_ampSuperop_traceNorm_le_diamondNorm_mul_traceNorm Φ _ X).trans
         ((mul_le_mul_of_nonneg_left hX (diamondNorm_nonneg Φ)).trans (mul_one _).le))
@@ -843,7 +844,7 @@ theorem diamondNorm_smul (c : ℂ) (Φ : Module.End ℂ (Matrix d d ℂ)) :
     have hsmul : ampSuperop Φ (Fin (n + 1)) X =
         c⁻¹ • ampSuperop (c • Φ) (Fin (n + 1)) X := by
       rw [ampSuperop_smul, LinearMap.smul_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
-    rw [hsmul, traceNorm_smul, norm_inv]
+    rw [hsmul, kyFanTraceNorm_smul, norm_inv]
     exact mul_le_mul_of_nonneg_left
       ((apply_ampSuperop_traceNorm_le_diamondNorm_mul_traceNorm (c • Φ) _ X).trans
         ((mul_le_mul_of_nonneg_left hX (diamondNorm_nonneg (c • Φ))).trans (mul_one _).le))
@@ -853,7 +854,7 @@ theorem diamondNorm_add_le (Φ Ψ : Module.End ℂ (Matrix d d ℂ)) :
     diamondNorm (Φ + Ψ) ≤ diamondNorm Φ + diamondNorm Ψ := by
   refine diamondNorm_le_of_forall _ fun n X hX ↦ ?_
   rw [ampSuperop_add, LinearMap.add_apply]
-  exact (traceNorm_add_le _ _).trans
+  exact (kyFanTraceNorm_add_le _ _).trans
     (add_le_add
       ((apply_ampSuperop_traceNorm_le_diamondNorm_mul_traceNorm Φ _ X).trans
         ((mul_le_mul_of_nonneg_left hX (diamondNorm_nonneg Φ)).trans (mul_one _).le))
@@ -904,10 +905,10 @@ theorem diamondNorm_adUnitary [DecidableEq d] [Nonempty d] {U : Matrix d d ℂ}
     let X : Matrix (d × Fin 1) (d × Fin 1) ℂ := single (i₀, 0) (i₀, 0) 1
     have hdiag : X = diagonal fun p ↦ if p = (i₀, 0) then (1 : ℂ) else 0 := by
       ext p q; simp [X, single_apply, diagonal_apply]; grind
-    have hX : X.traceNorm ≤ 1 := by
+    have hX : X.kyFanTraceNorm ≤ 1 := by
       rw [hdiag, traceNorm_diagonal, Fintype.sum_eq_single (i₀, 0) (fun p hp ↦ by simp [hp])]
       simp
-    have hnorm1 : (ampSuperop (adUnitary U) (Fin 1) X).traceNorm = 1 := by
+    have hnorm1 : (ampSuperop (adUnitary U) (Fin 1) X).kyFanTraceNorm = 1 := by
       rw [ampSuperop_adUnitary, adUnitary_apply]
       let Uk : unitaryGroup (d × Fin 1) ℂ :=
         ⟨U ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ),
@@ -918,7 +919,7 @@ theorem diamondNorm_adUnitary [DecidableEq d] [Nonempty d] {U : Matrix d d ℂ}
       rw [← hstar, traceNorm_mul_unitary _ (star Uk), traceNorm_unitary_mul Uk, hdiag,
         traceNorm_diagonal, Fintype.sum_eq_single (i₀, 0) (fun p hp ↦ by simp [hp])]
       simp
-    calc (1 : ℝ) = (ampSuperop (adUnitary U) (Fin 1) X).traceNorm := hnorm1.symm
+    calc (1 : ℝ) = (ampSuperop (adUnitary U) (Fin 1) X).kyFanTraceNorm := hnorm1.symm
       _ ≤ diamondNorm (adUnitary U) := le_csSup (bddAbove_diamondNorm _) ⟨0, X, hX, rfl⟩
 
 /-- Every CPTP superoperator $\Lambda$ on a nonempty finite system has diamond norm equal to $1$. -/
@@ -932,7 +933,7 @@ theorem IsCPTP.diamondNorm_eq_one [Nonempty d]
     let X : Matrix (d × Fin 1) (d × Fin 1) ℂ := single (i₀, 0) (i₀, 0) 1
     have hdiag : X = diagonal fun p ↦ if p = (i₀, 0) then (1 : ℂ) else 0 := by
       ext p q; simp [X, single_apply, diagonal_apply]; grind
-    have hX : X.traceNorm ≤ 1 := by
+    have hX : X.kyFanTraceNorm ≤ 1 := by
       rw [hdiag, traceNorm_diagonal]
       rw [Fintype.sum_eq_single (i₀, 0) (fun p hp ↦ by simp [hp])]
       simp
@@ -940,10 +941,10 @@ theorem IsCPTP.diamondNorm_eq_one [Nonempty d]
       rw [hdiag]; exact PosSemidef.diagonal fun p ↦ by split_ifs <;> norm_num
     have hamp_psd : (ampSuperop Λ (Fin 1) X).PosSemidef :=
       (isCompletelyPositive_ampSuperop hΛ.1).posSemidef hpsd
-    have hnorm1 : (ampSuperop Λ (Fin 1) X).traceNorm = 1 := by
+    have hnorm1 : (ampSuperop Λ (Fin 1) X).kyFanTraceNorm = 1 := by
       rw [hamp_psd.traceNorm_eq_re_trace, (isCPTP_ampSuperop hΛ).2 X]
       simp [X, trace_single_eq_same]
-    calc (1 : ℝ) = (ampSuperop Λ (Fin 1) X).traceNorm := hnorm1.symm
+    calc (1 : ℝ) = (ampSuperop Λ (Fin 1) X).kyFanTraceNorm := hnorm1.symm
       _ ≤ diamondNorm Λ := le_csSup (bddAbove_diamondNorm _) ⟨0, X, hX, rfl⟩
 
 end DiamondNorm
@@ -1270,7 +1271,7 @@ private lemma diamondNorm_depolarizingChannel_one_sub_zero_fin {n : ℕ} (hn : 0
     have hX_psd : X.PosSemidef := by
       have hsq : X = Xᴴ * X := by rw [hX_herm.eq, hX_sq]
       exact hsq ▸ posSemidef_conjTranspose_mul_self X
-    have hX_norm : X.traceNorm ≤ 1 := by
+    have hX_norm : X.kyFanTraceNorm ≤ 1 := by
       rw [hX_psd.traceNorm_eq_re_trace, hX_tr]; simp
     have hP_u : P ∈ unitaryGroup (Fin n × Fin n) ℂ := by
       rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
@@ -1349,8 +1350,8 @@ private lemma diamondNorm_depolarizingChannel_one_sub_zero_fin {n : ℕ} (hn : 0
     have hk : Fintype.card (Fin n) = k + 1 := (Nat.succ_pred_eq_of_pos hm).symm
     let e : (Fin n × Fin n) ≃ (Fin n × Fin (k + 1)) :=
       Equiv.prodCongr (Equiv.refl _) (Fintype.equivFinOfCardEq hk)
-    have hamp_sub : (ampSuperop Φ (Fin (k + 1)) (X.submatrix e.symm e.symm)).traceNorm =
-        (ampSuperop Φ (Fin n) X).traceNorm := by
+    have hamp_sub : (ampSuperop Φ (Fin (k + 1)) (X.submatrix e.symm e.symm)).kyFanTraceNorm =
+        (ampSuperop Φ (Fin n) X).kyFanTraceNorm := by
       have hmat : ampSuperop Φ (Fin (k + 1)) (X.submatrix e.symm e.symm) =
           (ampSuperop Φ (Fin n) X).submatrix e.symm e.symm := by
         ext ⟨i₁, r₁⟩ ⟨i₂, r₂⟩
@@ -1360,8 +1361,8 @@ private lemma diamondNorm_depolarizingChannel_one_sub_zero_fin {n : ℕ} (hn : 0
       rw [hmat, traceNorm_submatrix_equiv]
     calc 2 * (1 - 1 / (n : ℝ) ^ 2)
         = ((P * ampSuperop Φ (Fin n) X).trace).re := htr_witness.symm
-      _ ≤ (ampSuperop Φ (Fin n) X).traceNorm := re_trace_unitary_mul_le_traceNorm _ hP_u
-      _ = (ampSuperop Φ (Fin (k + 1)) (X.submatrix e.symm e.symm)).traceNorm := hamp_sub.symm
+      _ ≤ (ampSuperop Φ (Fin n) X).kyFanTraceNorm := re_trace_unitary_mul_le_traceNorm _ hP_u
+      _ = (ampSuperop Φ (Fin (k + 1)) (X.submatrix e.symm e.symm)).kyFanTraceNorm := hamp_sub.symm
       _ ≤ diamondNorm Φ := by
           refine le_csSup (bddAbove_diamondNorm Φ) ⟨k, X.submatrix e.symm e.symm, ?_, rfl⟩
           rwa [traceNorm_submatrix_equiv]

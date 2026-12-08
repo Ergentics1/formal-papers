@@ -5,16 +5,16 @@ public import PaperLib.Combinatorics.PolygonalComplex.Realization.HalfDisk
 /-!
 # Isomorphisms and Face Rotations for Polygonal Realizations
 
-This module establishes the invariance of `C.Realization` under combinatorial isomorphisms
-(`Iso.toRealizationHomeomorph`) and cyclic rotation of a face boundary
-(`rotateFace_realizationHomeomorph`).
+This module establishes the invariance of `C.Realization` under strict combinatorial isomorphisms
+(`StrictIso.toRealizationHomeomorph`) and cyclic rotation of a face boundary
+(`rotateFaceRealizationHomeomorph`).
 
 ## Main declarations
 
-- `TauCeti.PolygonalComplex.Iso`, `Iso.refl`, `Iso.symm`, `Iso.trans`,
-  `Iso.toOneSkeletonHomeomorph`, `Iso.toRealizationHomeomorph`.
+- `TauCeti.PolygonalComplex.StrictIso`, `StrictIso.refl`, `StrictIso.symm`, `StrictIso.trans`,
+  `StrictIso.toOneSkeletonHomeomorph`, `StrictIso.toRealizationHomeomorph`.
 - `TauCeti.PolygonalComplex.rotateFace`,
-  `TauCeti.PolygonalComplex.rotateFace_realizationHomeomorph`.
+  `TauCeti.PolygonalComplex.rotateFaceRealizationHomeomorph`.
 -/
 
 public section
@@ -26,7 +26,7 @@ open scoped ContinuousMap Real
 
 namespace TauCeti.PolygonalComplex
 
-/-! ### 1. Combinatorial Isomorphisms of Polygonal Complexes -/
+/-! ### 1. Strict Combinatorial Isomorphisms of Polygonal Complexes -/
 
 section IsoSection
 
@@ -35,10 +35,10 @@ private lemma side_congr {C : PolygonalComplex.{0, 0, 0}} {f₁ f₂ : C.Face} (
     C.side f₁ k₁ = C.side f₂ k₂ := by
   subst hf; exact congrArg (C.side f₁) (Fin.ext hk)
 
-/-- A combinatorial isomorphism `e : Iso C₁ C₂` between two polygonal complexes consists of
-bijections on vertices, darts, and faces preserving dart incidences, reversals, face lengths, and
-cyclic face boundaries. -/
-structure Iso (C₁ C₂ : PolygonalComplex.{0, 0, 0}) where
+/-- A strict combinatorial isomorphism `e : StrictIso C₁ C₂` between two polygonal complexes
+consists of bijections on vertices, darts, and faces preserving dart incidences, reversals, face
+lengths, and exact (starting-point-preserving) face boundary sequences. -/
+structure StrictIso (C₁ C₂ : PolygonalComplex.{0, 0, 0}) where
   /-- Bijection on vertices. -/
   mapV : C₁.graph.V ≃ C₂.graph.V
   /-- Bijection on darts. -/
@@ -55,10 +55,10 @@ structure Iso (C₁ C₂ : PolygonalComplex.{0, 0, 0}) where
   side_mapF : ∀ (f : C₁.Face) (k : Fin (C₁.sides f)),
     mapE (C₁.side f k) = C₂.side (mapF f) ⟨k.1, (sides_mapF f).symm ▸ k.2⟩
 
-namespace Iso
+namespace StrictIso
 
-/-- Identity isomorphism on a polygonal complex `C`. -/
-def refl (C : PolygonalComplex.{0, 0, 0}) : Iso C C where
+/-- Identity strict isomorphism on a polygonal complex `C`. -/
+def refl (C : PolygonalComplex.{0, 0, 0}) : StrictIso C C where
   mapV := Equiv.refl _
   mapE := Equiv.refl _
   mapF := Equiv.refl _
@@ -67,8 +67,8 @@ def refl (C : PolygonalComplex.{0, 0, 0}) : Iso C C where
   sides_mapF _ := rfl
   side_mapF _ _ := rfl
 
-/-- Inverse isomorphism `e.symm : Iso C₂ C₁`. -/
-def symm {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) : Iso C₂ C₁ where
+/-- Inverse strict isomorphism `e.symm : StrictIso C₂ C₁`. -/
+def symm {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) : StrictIso C₂ C₁ where
   mapV := e.mapV.symm
   mapE := e.mapE.symm
   mapF := e.mapF.symm
@@ -88,9 +88,9 @@ def symm {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) : Iso C₂
         (congrArg C₂.sides (e.mapF.apply_symm_apply f))).symm ▸ k.2⟩
     refine (side_congr (e.mapF.apply_symm_apply f).symm k _ rfl).trans hside.symm
 
-/-- Composition of isomorphisms `e₁ : Iso C₁ C₂` and `e₂ : Iso C₂ C₃`. -/
-def trans {C₁ C₂ C₃ : PolygonalComplex.{0, 0, 0}} (e₁ : Iso C₁ C₂) (e₂ : Iso C₂ C₃) :
-    Iso C₁ C₃ where
+/-- Composition of strict isomorphisms `e₁ : StrictIso C₁ C₂` and `e₂ : StrictIso C₂ C₃`. -/
+def trans {C₁ C₂ C₃ : PolygonalComplex.{0, 0, 0}} (e₁ : StrictIso C₁ C₂)
+    (e₂ : StrictIso C₂ C₃) : StrictIso C₁ C₃ where
   mapV := e₁.mapV.trans e₂.mapV
   mapE := e₁.mapE.trans e₂.mapE
   mapF := e₁.mapF.trans e₂.mapF
@@ -101,12 +101,13 @@ def trans {C₁ C₂ C₃ : PolygonalComplex.{0, 0, 0}} (e₁ : Iso C₁ C₂) (
     dsimp only [Equiv.trans_apply]
     rw [e₁.side_mapF, e₂.side_mapF]
 
-private theorem mapE_tgt {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) (d : C₁.graph.E) :
+private theorem mapE_tgt {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
+    (d : C₁.graph.E) :
     C₂.graph.tgt (e.mapE d) = e.mapV (C₁.graph.tgt d) := by
   rw [SerreGraph.tgt_def, ← e.mapE_rev, e.mapE_src, SerreGraph.tgt_def]
 
-/-- Continuous map `C₁.OneSkeleton → C₂.OneSkeleton` induced by `e : Iso C₁ C₂`. -/
-def toOneSkeleton {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
+/-- Continuous map `C₁.OneSkeleton → C₂.OneSkeleton` induced by `e : StrictIso C₁ C₂`. -/
+def toOneSkeleton {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) :
     C(C₁.OneSkeleton, C₂.OneSkeleton) :=
   C₁.oneSkeletonLift
     (fun v ↦ C₂.oneSkeletonVert (e.mapV v))
@@ -120,31 +121,32 @@ def toOneSkeleton {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
       exact hr)
 
 @[simp]
-theorem toOneSkeleton_vert {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) (v : C₁.graph.V) :
+theorem toOneSkeleton_vert {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
+    (v : C₁.graph.V) :
     e.toOneSkeleton (C₁.oneSkeletonVert v) = C₂.oneSkeletonVert (e.mapV v) :=
   C₁.oneSkeletonLift_vert _ _ _ v
 
 @[simp]
-theorem toOneSkeleton_dartPathTop {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂)
+theorem toOneSkeleton_dartPathTop {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
     (d : C₁.graph.E) (t : I) :
     e.toOneSkeleton (C₁.dartPathTop d t) = C₂.dartPathTop (e.mapE d) t :=
   C₁.oneSkeletonLift_dartPathTop _ _ _ d t
 
-theorem toOneSkeleton_faceBoundaryPath {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂)
+theorem toOneSkeleton_faceBoundaryPath {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
     (f : C₁.Face) (t : I) :
     e.toOneSkeleton (C₁.faceBoundaryPath f t) = C₂.faceBoundaryPath (e.mapF f) t :=
   map_faceBoundaryPath_eq e.toOneSkeleton f (e.mapF f) (e.sides_mapF f)
     (fun k s ↦ by rw [e.toOneSkeleton_dartPathTop, e.side_mapF]) t
 
-/-- Homeomorphism `C₁.OneSkeleton ≃ₜ C₂.OneSkeleton` induced by `e : Iso C₁ C₂`. -/
-def toOneSkeletonHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
+/-- Homeomorphism `C₁.OneSkeleton ≃ₜ C₂.OneSkeleton` induced by `e : StrictIso C₁ C₂`. -/
+def toOneSkeletonHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) :
     C₁.OneSkeleton ≃ₜ C₂.OneSkeleton where
   toFun := e.toOneSkeleton
   invFun := e.symm.toOneSkeleton
   left_inv := by
     have h : e.symm.toOneSkeleton.comp e.toOneSkeleton = ContinuousMap.id C₁.OneSkeleton := by
       apply C₁.oneSkeleton_hom_ext
-      · intro v; simp [Iso.symm]
+      · intro v; simp [StrictIso.symm]
       · intro d t
         simp only [ContinuousMap.comp_apply, ContinuousMap.id_apply, toOneSkeleton_dartPathTop]
         change (C₁.dartPathTop (e.mapE.symm (e.mapE d))) t = _
@@ -153,7 +155,7 @@ def toOneSkeletonHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C�
   right_inv := by
     have h : e.toOneSkeleton.comp e.symm.toOneSkeleton = ContinuousMap.id C₂.OneSkeleton := by
       apply C₂.oneSkeleton_hom_ext
-      · intro v; simp [Iso.symm]
+      · intro v; simp [StrictIso.symm]
       · intro d t
         simp only [ContinuousMap.comp_apply, ContinuousMap.id_apply, toOneSkeleton_dartPathTop]
         change (C₂.dartPathTop (e.mapE (e.mapE.symm d))) t = _
@@ -162,8 +164,8 @@ def toOneSkeletonHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C�
   continuous_toFun := e.toOneSkeleton.continuous
   continuous_invFun := e.symm.toOneSkeleton.continuous
 
-/-- Continuous map `C₁.Realization → C₂.Realization` induced by `e : Iso C₁ C₂`. -/
-def toRealization {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
+/-- Continuous map `C₁.Realization → C₂.Realization` induced by `e : StrictIso C₁ C₂`. -/
+def toRealization {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) :
     C(C₁.Realization, C₂.Realization) :=
   C₁.realizationLift (C₂.realizationIncl.comp e.toOneSkeleton)
     (fun f ↦ TopCat.ofHom (C₂.realizationFace (e.mapF f)))
@@ -177,24 +179,25 @@ def toRealization {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
         e.toOneSkeleton_faceBoundaryPath])
 
 @[simp]
-theorem toRealization_comp_incl {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
+theorem toRealization_comp_incl {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) :
     e.toRealization.comp C₁.realizationIncl = C₂.realizationIncl.comp e.toOneSkeleton :=
   C₁.realizationLift_comp_incl _ _ _
 
 @[simp]
-theorem toRealization_vert {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) (v : C₁.graph.V) :
+theorem toRealization_vert {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
+    (v : C₁.graph.V) :
     e.toRealization (C₁.realizationVert v) = C₂.realizationVert (e.mapV v) := by
   change (e.toRealization.comp C₁.realizationIncl) (C₁.oneSkeletonVert v) = _
   rw [e.toRealization_comp_incl]; simp
 
 @[simp]
-theorem toRealization_face {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂)
+theorem toRealization_face {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂)
     (f : C₁.Face) (z : TopCat.disk.{0} 2) :
     e.toRealization (C₁.realizationFace f z) = C₂.realizationFace (e.mapF f) z :=
   C₁.realizationLift_face _ _ _ f z
 
-/-- Homeomorphism `C₁.Realization ≃ₜ C₂.Realization` induced by `e : Iso C₁ C₂`. -/
-def toRealizationHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C₁ C₂) :
+/-- Homeomorphism `C₁.Realization ≃ₜ C₂.Realization` induced by `e : StrictIso C₁ C₂`. -/
+def toRealizationHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) :
     C₁.Realization ≃ₜ C₂.Realization where
   toFun := e.toRealization
   invFun := e.symm.toRealization
@@ -210,7 +213,7 @@ def toRealizationHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C�
         rw [h1, h2, show e.symm.toOneSkeleton (e.toOneSkeleton x) = x from
           e.toOneSkeletonHomeomorph.left_inv x]
       · intro f z
-        simp [Iso.symm]
+        simp [StrictIso.symm]
     exact fun x ↦ congrFun (congrArg DFunLike.coe h) x
   right_inv := by
     have h : e.toRealization.comp e.symm.toRealization = ContinuousMap.id C₂.Realization := by
@@ -224,12 +227,12 @@ def toRealizationHomeomorph {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : Iso C�
         rw [h1, h2, show e.toOneSkeleton (e.symm.toOneSkeleton x) = x from
           e.toOneSkeletonHomeomorph.right_inv x]
       · intro f z
-        simp [Iso.symm]
+        simp [StrictIso.symm]
     exact fun y ↦ congrFun (congrArg DFunLike.coe h) y
   continuous_toFun := e.toRealization.continuous
   continuous_invFun := e.symm.toRealization.continuous
 
-end Iso
+end StrictIso
 
 end IsoSection
 

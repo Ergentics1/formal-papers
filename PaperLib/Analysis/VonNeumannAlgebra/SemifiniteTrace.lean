@@ -186,13 +186,6 @@ theorem map_proj_mul_proj_comm (hτ : IsNormalFaithfulSemifiniteTrace M τ) {p q
       mul_assoc p q (q * p), ← mul_assoc q q p, hq.isIdempotentElem.eq, mul_assoc]
   rw [h1, hτ.map_mul_star_self_eq, ← proj_mul_proj_eq_star_mul hq hp]
 
-/-- Every normal faithful semifinite trace restricts to a dimension function on `P(M)`. -/
-theorem isDimensionFunction (hτ : IsNormalFaithfulSemifiniteTrace M τ) :
-    StarProjection.IsDimensionFunction τ := by
-  rw [StarProjection.isDimensionFunction_iff]
-  refine ⟨hτ.map_zero, fun _ hp hne ↦ hτ.map_pos_of_ne_zero hp.nonneg hne,
-    fun _ _ hp hq _ ↦ hτ.map_add hp.nonneg hq.nonneg, fun _ _ _ _ ⟨v, hv1, hv2⟩ ↦ ?_⟩
-  rw [← hv1, ← hv2, hτ.tracial]
 
 /-- Complete additivity of `τ` on arbitrary pairwise orthogonal projection families:
 `τ (projSupFamily p) = ∑' i, τ (p i)`. -/
@@ -276,8 +269,211 @@ theorem map_sub_add_of_projLe (hτ : IsNormalFaithfulSemifiniteTrace M τ) {p q 
 `p = q`. -/
 theorem eq_of_projLe_of_trace_eq (hτ : IsNormalFaithfulSemifiniteTrace M τ) {p q : M}
     (hp : IsStarProjection p) (hq : IsStarProjection q) (hpq : StarProjection.ProjLe p q)
-    (hq_fin : τ q < ⊤) (heq : τ p = τ q) : p = q :=
-  hτ.isDimensionFunction.eq_of_projLe_of_eq hq hp hpq hq_fin heq
+    (hq_fin : τ q < ⊤) (heq : τ p = τ q) : p = q := by
+  have hsub : τ (q - p) + τ q = 0 + τ q := by
+    rw [zero_add, ← heq, hτ.map_sub_add_of_projLe hp hq hpq, heq]
+  have h0 : τ (q - p) = 0 := (ENNReal.add_left_inj hq_fin.ne).mp hsub
+  exact (sub_eq_zero.mp (hτ.faithful (hpq.isStarProjection_sub hp hq).nonneg h0)).symm
+
+private lemma exists_finite_nonzero_proj_aux (hτ : IsNormalFaithfulSemifiniteTrace M τ)
+    {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
+    ∃ q : M, IsStarProjection q ∧ q ≠ 0 ∧ τ q < ⊤ := by
+  obtain ⟨y, hy, _, hy0, hy_fin⟩ := hτ.semifinite hp.nonneg hp0
+  let lam : ℝ := ‖y‖ / 2
+  have hlam : 0 < lam := half_pos (norm_pos_iff.mpr hy0)
+  let q : M := spectralProjGt y hy lam
+  have hq : IsStarProjection q := isStarProjection_spectralProjGt y hy lam
+  have hq0 : q ≠ 0 := by
+    intro hq0
+    have hle1 : spectralProjLe y hy lam = 1 := (sub_eq_zero.mp hq0).symm
+    have hyle : y ≤ (lam : ℂ) • (1 : M) := by simpa [hle1] using spectralProjLe_mul_le y hy lam
+    have hnorm : ‖y‖ ≤ lam :=
+      (CStarAlgebra.norm_le_iff_le_algebraMap y hlam.le hy).mpr
+        (by simpa [Algebra.algebraMap_eq_smul_one, Complex.real_smul] using hyle)
+    have : 0 < ‖y‖ := norm_pos_iff.mpr hy0
+    linarith [show lam = ‖y‖ / 2 from rfl]
+  have hq_fin : τ q < ⊤ := by
+    let r : ℝ≥0 := ⟨lam, hlam.le⟩
+    have hle : (r : ℝ≥0∞) * τ q ≤ τ y := by
+      rw [← hτ.map_smul r hq.nonneg]
+      exact (hτ.mono (nnreal_smul_nonneg r hq.nonneg) (le_spectralProjGt_mul y hy lam)).trans
+        (hτ.map_proj_mul_le hq hy)
+    by_contra htop
+    have hqtop : τ q = ⊤ := top_le_iff.mp (le_of_not_gt htop)
+    rw [hqtop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr (Subtype.coe_ne_coe.mp hlam.ne'))] at hle
+    exact (not_le_of_gt hy_fin) hle
+  exact ⟨q, hq, hq0, hq_fin⟩
+
+/-- In a projection-central von Neumann algebra equipped with a normal faithful semifinite trace,
+every Murray–von Neumann finite projection has finite trace. -/
+theorem lt_top_of_isFiniteProjection (hτ : IsNormalFaithfulSemifiniteTrace M τ)
+    (hPC : StarProjection.IsProjectionCentral M) {p : M}
+    (hp : StarProjection.IsFiniteProjection p) : τ p < ⊤ := by
+  by_contra hnot
+  have hp_top : τ p = ⊤ := top_le_iff.mp (le_of_not_gt hnot)
+  have hp0 : p ≠ 0 := fun h0 ↦ by rw [h0, hτ.map_zero] at hp_top; exact ENNReal.zero_ne_top hp_top
+  obtain ⟨q₀, hq₀, hq₀0, hq₀_fin⟩ := hτ.exists_finite_nonzero_proj_aux hp.isStarProjection hp0
+  let Inv (n : ℕ) (f : Fin n → M) : Prop :=
+    (∀ i, IsStarProjection (f i)) ∧ (∀ i, StarProjection.ProjLe (f i) p) ∧
+    (∀ i j, i ≠ j → f i * f j = 0) ∧ (∀ i, StarProjection.MurrayVonNeumannEquiv (f i) q₀)
+  have hstep : ∀ {n : ℕ} {f : Fin n → M}, Inv n f →
+      ∃ e : M, IsStarProjection e ∧ StarProjection.ProjLe e p ∧
+        (∀ i : Fin n, f i * e = 0) ∧ StarProjection.MurrayVonNeumannEquiv e q₀ := by
+    intro n f ⟨hf_p, hf_le, hf_orth, hf_eq⟩
+    let S : M := ∑ i : Fin n, f i
+    have hS : IsStarProjection S :=
+      (isStarProjection_finset_sum_of_pairwise_mul_eq_zero f hf_p hf_orth Finset.univ).1
+    have hSp : StarProjection.ProjLe S p := by
+      rw [StarProjection.projLe_iff, Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i _ ↦ (hf_le i).mul_eq
+    have hS_fin : τ S < ⊤ := by
+      rw [hτ.map_finset_sum _ _ fun i _ ↦ (hf_p i).nonneg]
+      refine ENNReal.sum_lt_top.mpr fun i _ ↦ ?_
+      rcases hf_eq i with ⟨v, hv1, hv2⟩
+      rw [← hv1, hτ.tracial, hv2]
+      exact hq₀_fin
+    let r : M := p - S
+    have hr : IsStarProjection r := hSp.isStarProjection_sub hS hp.isStarProjection
+    have hrp : StarProjection.ProjLe r p := by
+      rw [StarProjection.projLe_iff, sub_mul, hp.isStarProjection.isIdempotentElem.eq, hSp.mul_eq]
+    have hr_top : τ r = ⊤ := by
+      by_contra hr_ne
+      have hsum := hτ.map_sub_add_of_projLe hS hp.isStarProjection hSp
+      rw [hp_top] at hsum
+      exact (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr hr_ne, hS_fin⟩).ne hsum
+    have hnot_sub : ¬ StarProjection.MurrayVonNeumannSubequiv r q₀ := by
+      rintro ⟨s, hs, hsq₀, ⟨v, hv1, hv2⟩⟩
+      have hτr : τ r = τ s := by rw [← hv1, hτ.tracial, hv2]
+      have hle : τ s ≤ τ q₀ :=
+        hτ.mono hs.nonneg (sub_nonneg.mp (hsq₀.isStarProjection_sub hs hq₀).nonneg)
+      exact (not_le_of_gt hq₀_fin) (hr_top ▸ hτr ▸ hle)
+    have hsub := (murrayVonNeumannSubequiv_or_of_isProjectionCentral hPC hq₀ hr).resolve_right
+      hnot_sub
+    rcases StarProjection.murrayVonNeumannSubequiv_iff.mp hsub with ⟨e, he, her, hq₀e⟩
+    refine ⟨e, he, her.trans hrp, fun i ↦ ?_, hq₀e.symm⟩
+    have hfiS : f i * S = f i := by
+      rw [Finset.mul_sum, Finset.sum_eq_single i
+        (fun j _ hji ↦ hf_orth i j hji.symm) (by simp), (hf_p i).isIdempotentElem.eq]
+    have hfir : f i * r = 0 := by rw [mul_sub, (hf_le i).mul_eq, hfiS, sub_self]
+    rw [← her.mul_eq_right he hr, ← mul_assoc, hfir, zero_mul]
+  let build : (n : ℕ) → { f : Fin n → M // Inv n f } := Nat.rec
+    ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
+    fun n prev ↦
+      let next := hstep prev.2
+      ⟨fun i ↦ if h : i.1 < n then prev.1 ⟨i.1, h⟩ else next.choose, by
+        obtain ⟨he, hep, horth, heq⟩ := next.choose_spec
+        obtain ⟨hf_p, hf_le, hf_orth, hf_eq⟩ := prev.2
+        refine ⟨fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
+        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_p _, he]
+        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_le _, hep]
+        · by_cases hi : i.1 < n <;> by_cases hj : j.1 < n <;> simp only [hi, hj, ↓reduceDIte]
+          · exact hf_orth _ _ fun h ↦ hij (Fin.ext (Fin.mk.inj h))
+          · exact horth _
+          · exact StarProjection.mul_eq_zero_symm_of_isStarProjection (hf_p _) he (horth _)
+          · exact absurd (Fin.ext (by omega)) hij
+        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_eq _, heq]⟩
+  have hbuild_eq : ∀ {n m : ℕ} (h : n < m),
+      (build m).1 ⟨n, h⟩ = (build (n + 1)).1 (Fin.last n) := by
+    intro n m; induction m with
+    | zero => intro h; omega
+    | succ m ih =>
+      intro h; by_cases hnm : n = m
+      · subst hnm; rfl
+      · have hlt : n < m := by omega
+        change (if h' : n < m then (build m).1 ⟨n, h'⟩ else _) = _
+        simp only [hlt, ↓reduceDIte, ih hlt]
+  let e : ℕ → M := fun n ↦ (build (n + 1)).1 (Fin.last n)
+  have he_p (n : ℕ) : IsStarProjection (e n) := (build (n + 1)).2.1 (Fin.last n)
+  have he_le (n : ℕ) : StarProjection.ProjLe (e n) p := (build (n + 1)).2.2.1 (Fin.last n)
+  have he_eq (n : ℕ) : StarProjection.MurrayVonNeumannEquiv (e n) q₀ :=
+    (build (n + 1)).2.2.2.2 (Fin.last n)
+  have he_orth : ∀ i j : ℕ, i ≠ j → e i * e j = 0 := fun i j hij ↦ by
+    dsimp only [e]; rcases lt_or_gt_of_ne hij with hlt | hgt
+    · rw [← hbuild_eq (Nat.lt_succ_of_lt hlt)]
+      exact (build (j + 1)).2.2.2.1 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
+        (Fin.ne_of_val_ne hlt.ne)
+    · rw [← hbuild_eq (Nat.lt_succ_of_lt hgt)]
+      exact (build (i + 1)).2.2.2.1 (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩
+        (Fin.ne_of_val_ne hgt.ne')
+  have he_step (n : ℕ) : StarProjection.MurrayVonNeumannEquiv (e n) (e (n + 1)) :=
+    (he_eq n).trans (he_p n) hq₀ (he_p (n + 1)) (he_eq (n + 1)).symm
+  let v : ℕ → M := fun n ↦ (he_step n).normalizedWitness
+  have hv_src (n : ℕ) : star (v n) * v n = e n :=
+    (he_step n).star_normalizedWitness_mul_self (he_p n) (he_p (n + 1))
+  have hv_rng (n : ℕ) : v n * star (v n) = e (n + 1) :=
+    (he_step n).normalizedWitness_mul_star_self (he_p n) (he_p (n + 1))
+  have hv_orth (i j : ℕ) (hij : i ≠ j) :
+      (star (v i) * v i) * (star (v j) * v j) = 0 ∧
+        (v i * star (v i)) * (v j * star (v j)) = 0 := by
+    rw [hv_src i, hv_src j, hv_rng i, hv_rng j]
+    exact ⟨he_orth i j hij, he_orth (i + 1) (j + 1) (Nat.succ_ne_succ_iff.mpr hij)⟩
+  obtain ⟨W, _, _, hW_src, hW_rng⟩ := exists_sotSum_indexed_partialIsometry v
+    (fun n ↦ (he_step n).isPartialIsometry_normalizedWitness (he_p n) (he_p (n + 1))) hv_orth
+  let P : M := projSupFamily e
+  let Q : M := projSupFamily (fun n ↦ e (n + 1))
+  have hP : IsStarProjection P := isStarProjection_projSupFamily e
+  have hQ_proj : IsStarProjection Q := isStarProjection_projSupFamily _
+  have hsumP (x : H) := projSupFamily_hasSum_of_pairwise_mul_eq_zero e he_p he_orth x
+  have hsumQ (x : H) := projSupFamily_hasSum_of_pairwise_mul_eq_zero (fun n ↦ e (n + 1))
+    (fun n ↦ he_p (n + 1))
+    (fun i j hij ↦ he_orth (i + 1) (j + 1) (Nat.succ_ne_succ_iff.mpr hij)) x
+  have hPQ_eq : P = e 0 + Q := by
+    apply Subtype.ext; ext x; rw [AddMemClass.coe_add, add_apply]
+    have hsumP' : HasSum (fun n ↦ (e (n + 1)).1 x) (P.1 x - (e 0).1 x) := by
+      simpa [Finset.sum_range_one] using (hasSum_nat_add_iff' 1 (f := fun n ↦ (e n).1 x)).mpr
+        (hsumP x)
+    exact eq_add_of_sub_eq' (hsumP'.unique (hsumQ x))
+  have hPp : StarProjection.ProjLe P p := by
+    rw [StarProjection.projLe_iff_mul_eq_right hP hp.isStarProjection]; apply Subtype.ext; ext x
+    rw [MulMemClass.coe_mul, mul_apply_eq_comp]
+    have hsum_pP := (hsumP x).map p.1.toLinearMap p.1.continuous
+    have hterm : (⇑p.1.toLinearMap ∘ fun n ↦ (e n).1 x) = fun n ↦ (e n).1 x := funext fun n ↦ by
+      have h := congrArg (fun a : M ↦ a.1 x) ((he_le n).mul_eq_right (he_p n) hp.isStarProjection)
+      simpa [MulMemClass.coe_mul, mul_apply_eq_comp] using h
+    exact (hterm ▸ hsum_pP).unique (hsumP x)
+  have he0_Q : e 0 * Q = 0 := by
+    apply Subtype.ext; ext x; rw [MulMemClass.coe_mul, mul_apply_eq_comp, ZeroMemClass.coe_zero,
+      zero_apply]
+    have hsum_eQ := (hsumQ x).map (e 0).1.toLinearMap (e 0).1.continuous
+    have hterm : (⇑(e 0).1.toLinearMap ∘ fun n ↦ (e (n + 1)).1 x) = fun _ ↦ 0 := funext fun n ↦ by
+      have h := congrArg (fun a : M ↦ a.1 x) (he_orth 0 (n + 1) (Nat.succ_ne_zero n).symm)
+      simpa [MulMemClass.coe_mul, mul_apply_eq_comp] using h
+    exact (hterm ▸ hsum_eQ).unique hasSum_zero
+  have hQ_eq : Q = P - e 0 := eq_sub_of_add_eq' hPQ_eq.symm
+  have he0_le_P : StarProjection.ProjLe (e 0) P := by
+    rw [StarProjection.projLe_iff, hPQ_eq, mul_add, (he_p 0).isIdempotentElem.eq, he0_Q, add_zero]
+  have hQ_le_P : StarProjection.ProjLe Q P := by
+    rw [hQ_eq, StarProjection.projLe_iff, sub_mul, hP.isIdempotentElem.eq, he0_le_P.mul_eq]
+  have hsub_orth1 : (p - P) * P = 0 := hPp.sub_mul hP hp.isStarProjection
+  have hsub_orth2 : (p - P) * Q = 0 := by
+    rw [← hQ_le_P.mul_eq_right hQ_proj hP, ← mul_assoc, hsub_orth1, zero_mul]
+  have hpe0_equiv : StarProjection.MurrayVonNeumannEquiv ((p - P) + P) ((p - P) + Q) :=
+    (StarProjection.murrayVonNeumannEquiv_refl
+      (hPp.isStarProjection_sub hP hp.isStarProjection)).add
+      (hPp.isStarProjection_sub hP hp.isStarProjection) hP
+      (hPp.isStarProjection_sub hP hp.isStarProjection) hQ_proj hsub_orth1 hsub_orth2
+      ⟨W, hW_src.trans (congrArg projSupFamily (funext hv_src)),
+        hW_rng.trans (congrArg projSupFamily (funext hv_rng))⟩
+  have hp_equiv : StarProjection.MurrayVonNeumannEquiv p (p - e 0) := by
+    rwa [sub_add_cancel, ← (show p - e 0 = (p - P) + Q by rw [hQ_eq]; abel)] at hpe0_equiv
+  have hpe0_le : StarProjection.ProjLe (p - e 0) p := by
+    rw [StarProjection.projLe_iff, sub_mul, hp.isStarProjection.isIdempotentElem.eq,
+      (he_le 0).mul_eq]
+  have he0_zero : e 0 = 0 := sub_eq_self.mp
+    (hp.eq_of_projLe_of_equiv ((he_le 0).isStarProjection_sub (he_p 0) hp.isStarProjection)
+      hpe0_le hp_equiv)
+  exact hq₀0 ((StarProjection.murrayVonNeumannEquiv_zero_left_iff hq₀).mp (he0_zero ▸ he_eq 0))
+
+/-- Every normal faithful semifinite trace on a projection-central von Neumann algebra restricts to
+a Murray–von Neumann dimension function on `P(M)`. -/
+theorem isDimensionFunction (hτ : IsNormalFaithfulSemifiniteTrace M τ)
+    (hPC : StarProjection.IsProjectionCentral M) :
+    StarProjection.IsDimensionFunction τ := by
+  rw [StarProjection.isDimensionFunction_iff]
+  refine ⟨hτ.map_zero, fun _ hp hne ↦ hτ.map_pos_of_ne_zero hp.nonneg hne,
+    fun _ _ hp hq _ ↦ hτ.map_add hp.nonneg hq.nonneg, fun _ _ _ _ ⟨v, hv1, hv2⟩ ↦ ?_,
+    fun _ hp ↦ hτ.lt_top_of_isFiniteProjection hPC hp⟩
+  rw [← hv1, ← hv2, hτ.tracial]
 
 /-- Complement trace identity `τ (1 - p) + τ p = τ 1`. -/
 theorem map_one_sub_add (hτ : IsNormalFaithfulSemifiniteTrace M τ) {p : M}
@@ -960,7 +1156,8 @@ theorem trace_proj_mul_proj_eq_rangeProj_iff_commute (hτ : IsNormalFaithfulSemi
   constructor
   · intro heq
     have hr_fin : τ r < ⊤ :=
-      lt_of_le_of_lt (hτ.isDimensionFunction.mono_of_projLe hp hr hrp) hp_fin
+      lt_of_le_of_lt (hτ.mono hr.nonneg (sub_nonneg.mp (hrp.isStarProjection_sub hr hp).nonneg))
+        hp_fin
     have h0 : τ (r - p * q * p) = 0 := (ENNReal.add_right_inj hr_fin.ne).mp <| by
       rw [← heq, ← hτ.map_add hpqp_pos (sub_nonneg.mpr hpqp_le_r), add_sub_cancel, ← heq, add_zero]
     have hpqp_eq_r : p * q * p = r :=

@@ -15,9 +15,8 @@ import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
 This module defines the Borel predicate `IsFiberAFDTowerMatrix sk x c` encoding an adapted
 finite-dimensional matrix-unit tower generating `fiberAlg sk x`, proves its Borel measurability
-`measurableSet_isFiberAFDTowerMatrix`, proves its existence on every nontrivial AFD good fiber
-`exists_isFiberAFDTowerMatrix`, and reconstructs bounded fiber operators `fiberMatOp` from the
-matrix coefficients.
+`measurableSet_isFiberAFDTowerMatrix`, and reconstructs bounded fiber operators `fiberMatOp`
+from Gram-bounded matrix coefficients.
 -/
 
 @[expose] public section

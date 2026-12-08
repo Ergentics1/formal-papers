@@ -311,16 +311,14 @@ theorem isSelfAdjoint_deficiencyExtension {A : H →ₗ.[ℂ] H}
   have hle_adj : ext ≤ ext† := hext_sym.le_adjoint hd_ext
   have hadj_le_A : ext† ≤ A† := adjoint_antitone hd hle
   have hfin_p_fd : FiniteDimensional ℂ A.deficiencyPlus :=
-    Module.rank_lt_aleph0_iff.mp
-      (by rw [← deficiencyIndexPlus_def, h1p]; exact Cardinal.natCast_lt_aleph0)
+    (deficiencyIndexPlus_lt_aleph0_iff A).mp (by rw [h1p]; exact Cardinal.natCast_lt_aleph0)
   have hfin_p : Module.finrank ℂ A.deficiencyPlus = 1 := by
-    rw [← Nat.cast_inj (R := Cardinal), Module.finrank_eq_rank, ← deficiencyIndexPlus_def, h1p]
+    rw [← Nat.cast_inj (R := Cardinal), ← deficiencyIndexPlus_eq_finrank A, h1p]
     simp
   have hfin_m_fd : FiniteDimensional ℂ A.deficiencyMinus :=
-    Module.rank_lt_aleph0_iff.mp
-      (by rw [← deficiencyIndexMinus_def, h1m]; exact Cardinal.natCast_lt_aleph0)
+    (deficiencyIndexMinus_lt_aleph0_iff A).mp (by rw [h1m]; exact Cardinal.natCast_lt_aleph0)
   have hfin_m : Module.finrank ℂ A.deficiencyMinus = 1 := by
-    rw [← Nat.cast_inj (R := Cardinal), Module.finrank_eq_rank, ← deficiencyIndexMinus_def, h1m]
+    rw [← Nat.cast_inj (R := Cardinal), ← deficiencyIndexMinus_eq_finrank A, h1m]
     simp
   have hspan_p : A.deficiencyPlus = Submodule.span ℂ {phiP} := by
     have hle_sp : Submodule.span ℂ {phiP} ≤ A.deficiencyPlus :=
@@ -396,16 +394,14 @@ theorem existsUnique_theta_deficiencyExtension_eq_of_isSelfAdjoint {A : H →ₗ
       B = A.deficiencyExtension phiP phiM (Complex.exp ((θ : ℂ) * I)) := by
   have hle_adj : B ≤ A† := (isSelfAdjoint_def.mp hB).symm.le.trans (adjoint_antitone hd hle)
   have hfin_p_fd : FiniteDimensional ℂ A.deficiencyPlus :=
-    Module.rank_lt_aleph0_iff.mp
-      (by rw [← deficiencyIndexPlus_def, h1p]; exact Cardinal.natCast_lt_aleph0)
+    (deficiencyIndexPlus_lt_aleph0_iff A).mp (by rw [h1p]; exact Cardinal.natCast_lt_aleph0)
   have hfin_p : Module.finrank ℂ A.deficiencyPlus = 1 := by
-    rw [← Nat.cast_inj (R := Cardinal), Module.finrank_eq_rank, ← deficiencyIndexPlus_def, h1p]
+    rw [← Nat.cast_inj (R := Cardinal), ← deficiencyIndexPlus_eq_finrank A, h1p]
     simp
   have hfin_m_fd : FiniteDimensional ℂ A.deficiencyMinus :=
-    Module.rank_lt_aleph0_iff.mp
-      (by rw [← deficiencyIndexMinus_def, h1m]; exact Cardinal.natCast_lt_aleph0)
+    (deficiencyIndexMinus_lt_aleph0_iff A).mp (by rw [h1m]; exact Cardinal.natCast_lt_aleph0)
   have hfin_m : Module.finrank ℂ A.deficiencyMinus = 1 := by
-    rw [← Nat.cast_inj (R := Cardinal), Module.finrank_eq_rank, ← deficiencyIndexMinus_def, h1m]
+    rw [← Nat.cast_inj (R := Cardinal), ← deficiencyIndexMinus_eq_finrank A, h1m]
     simp
   have hphiM_ne : phiM ≠ 0 := fun h0 ↦ hphi_ne (norm_eq_zero.mp (hnorm.trans (by simp [h0])))
   have hspan_p : A.deficiencyPlus = Submodule.span ℂ {phiP} :=
@@ -877,15 +873,15 @@ theorem exists_distinct_deficiencyExtensions_l2 :
   have hminus_span : restrOneOp.deficiencyMinus = Submodule.span ℂ {defVecOne (-1)} := by
     rw [deficiencyMinus_def, ← (by simp : ((-1 : ℝ) : ℂ) * I = -I), defVecOne_span_deficiency (-1)]
   have hp_rank : restrOneOp.deficiencyIndexPlus = 1 := by
-    have _ : FiniteDimensional ℂ (Submodule.span ℂ {defVecOne 1}) :=
-      FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
-    rw [deficiencyIndexPlus_def, hplus_span, ← Module.finrank_eq_rank,
+    have _ : FiniteDimensional ℂ restrOneOp.deficiencyPlus := by
+      rw [hplus_span]; exact FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
+    rw [deficiencyIndexPlus_eq_finrank, hplus_span,
       finrank_span_singleton (defVecOne_ne_zero 1)]
     simp
   have hm_rank : restrOneOp.deficiencyIndexMinus = 1 := by
-    have _ : FiniteDimensional ℂ (Submodule.span ℂ {defVecOne (-1)}) :=
-      FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
-    rw [deficiencyIndexMinus_def, hminus_span, ← Module.finrank_eq_rank,
+    have _ : FiniteDimensional ℂ restrOneOp.deficiencyMinus := by
+      rw [hminus_span]; exact FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
+    rw [deficiencyIndexMinus_eq_finrank, hminus_span,
       finrank_span_singleton (defVecOne_ne_zero (-1))]
     simp
   have hphiP : defVecOne 1 ∈ restrOneOp.deficiencyPlus := by

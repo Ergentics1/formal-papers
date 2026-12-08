@@ -295,7 +295,7 @@ theorem isBlockToeplitz_one_kronecker {N : ℕ} {α β R : Type*} [MulZeroClass 
   · have h2 : i₂ = j₂ := hiff.mp h1; subst h1 h2; simp
   · simp [Matrix.one_apply_ne h1, Matrix.one_apply_ne fun h ↦ h1 (hiff.mpr h)]
 
-theorem one_kronecker_mul_apply {N : ℕ} {α β γ R : Type*} [Fintype α] [Semiring R]
+private theorem one_kronecker_mul_apply {N : ℕ} {α β γ R : Type*} [Fintype α] [Semiring R]
     (P : Matrix γ α R) (A : Matrix (Fin N × α) (Fin N × β) R)
     (i : Fin N) (g : γ) (j : Fin N) (b : β) :
     (((1 : Matrix (Fin N) (Fin N) R) ⊗ₖ P) * A) (i, g) (j, b) =

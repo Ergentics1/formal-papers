@@ -8,7 +8,7 @@ import Mathlib.Topology.Connected.PathConnected
 import TauCeti.Topology.JordanCurve.Path
 
 /-!
-# Ordinary-Apex Triangles, Crosscut Rotations, and Semicircle Bounds
+# Ordinary-Apex Triangles, Crosscut Rotations, and Jordan Triangles
 
 This module develops the topological triangle infrastructure needed for the Csima–Sawyer bound
 $6n \le 13 t_2$ on finite non-pencil crossing pseudoline arrangements in
@@ -20,13 +20,12 @@ $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$:
    $\sum_{L \in \mathcal{A}} a_2(L) \le 4 t_2(\mathcal{A})$ and
    $\sum_{L \in \mathcal{A}} t_2(L) = 2 t_2(\mathcal{A})$.
 2. **Crosscut rotation**: `AntipodalCrosscutRealization.rotate` shifts the boundary cut angle
-   modulo $\pi$ while preserving `curve`, `Φ`, and `eL`, allowing any chosen line to be placed at
+   modulo $\pi$ while preserving `curve`, `Γ`, and `eL`, allowing any chosen line to be placed at
    the minimum angle (`AntipodalCrosscutRealization.exists_cut_before`).
-3. **Unified Jordan triangle lemma**: constructs ordinary-apex triangles both on the line at
-   infinity (at the start or end of a wiring-diagram sweep) and on any affine line.
-4. **Semicircle / extreme-vertex bounds**: proves $t_2(L_0) = 0 \Rightarrow a_2(L_0) \ge 3$,
-   $t_2(L_0) = 1 \Rightarrow a_2(L_0) \ge 2$, and the multiplicity-$3$ extreme-event structure
-   around BAD lines ($t_2(L_0) = 2$ and $a_2(L_0) = 0$).
+3. **Unified Jordan triangle lemma**: proves the topological bridge
+   `isApexTriangle_of_jordanTriangle` pushing a planar Jordan curve forward under `R.Γ` to an
+   ordinary-apex triangle, and constructs ordinary-apex triangles on the line at infinity at the
+   start of a wiring-diagram sweep (`exists_apexTriangle_boundary_top`).
 
 ## References
 

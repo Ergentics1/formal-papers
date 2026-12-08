@@ -369,9 +369,9 @@ theorem degree_graftAtLeaf_graftEmb (w : V₂) :
 theorem edgeWeightSum_graftAtLeaf
     (φ : (V₁ ⊕ {w : V₂ // w ≠ r}) → (V₁ ⊕ {w : V₂ // w ≠ r}) → ℝ)
     (hφ : ∀ x y, φ x y = φ y x) :
-    (graftAtLeaf S v T₀ r).edgeWeightSum φ hφ =
-      S.edgeWeightSum (fun a b ↦ φ (.inl a) (.inl b)) (fun _ _ ↦ hφ _ _) +
-        T₀.edgeWeightSum (fun x y ↦ φ (graftEmb v r x) (graftEmb v r y))
+    (graftAtLeaf S v T₀ r).symEdgeWeightSum φ hφ =
+      S.symEdgeWeightSum (fun a b ↦ φ (.inl a) (.inl b)) (fun _ _ ↦ hφ _ _) +
+        T₀.symEdgeWeightSum (fun x y ↦ φ (graftEmb v r x) (graftEmb v r y))
           (fun _ _ ↦ hφ _ _) := by
   classical
   let G := graftAtLeaf S v T₀ r
@@ -403,7 +403,7 @@ theorem edgeDegreeSum_graftAtLeaf_of_degree_eq_one
     (f : ℕ → ℕ → ℝ) (hf : ∀ x y, f x y = f y x) :
     (graftAtLeaf S v T₀ r).edgeDegreeSum f hf =
       S.edgeDegreeSum f hf - f 1 (S.degree u) + f (1 + T₀.degree r) (S.degree u) +
-        T₀.edgeWeightSum
+        T₀.symEdgeWeightSum
           (fun x y ↦ f (if x = r then 1 + T₀.degree r else T₀.degree x)
                        (if y = r then 1 + T₀.degree r else T₀.degree y))
           (fun _ _ ↦ hf _ _) := by
@@ -411,15 +411,15 @@ theorem edgeDegreeSum_graftAtLeaf_of_degree_eq_one
   let G := graftAtLeaf S v T₀ r
   rw [edgeDegreeSum_def, edgeWeightSum_graftAtLeaf]
   have hT₀ :
-      T₀.edgeWeightSum (fun x y ↦ f (G.degree (graftEmb v r x)) (G.degree (graftEmb v r y)))
+      T₀.symEdgeWeightSum (fun x y ↦ f (G.degree (graftEmb v r x)) (G.degree (graftEmb v r y)))
           (fun _ _ ↦ hf _ _) =
-        T₀.edgeWeightSum
+        T₀.symEdgeWeightSum
           (fun x y ↦ f (if x = r then 1 + T₀.degree r else T₀.degree x)
                        (if y = r then 1 + T₀.degree r else T₀.degree y))
           (fun _ _ ↦ hf _ _) :=
     T₀.edgeWeightSum_congr _ _ fun x y _ ↦ by simp [G, degree_graftAtLeaf_graftEmb, hv]
   have hS_diff :
-      S.edgeWeightSum (fun a b ↦ f (G.degree (.inl a)) (G.degree (.inl b))) (fun _ _ ↦ hf _ _) =
+      S.symEdgeWeightSum (fun a b ↦ f (G.degree (.inl a)) (G.degree (.inl b))) (fun _ _ ↦ hf _ _) =
         S.edgeDegreeSum f hf - f 1 (S.degree u) + f (1 + T₀.degree r) (S.degree u) := by
     have he_mem : s(v, u) ∈ S.edgeFinset := S.mem_edgeFinset.mpr hu
     have huniq : ∀ {a b : V₁}, S.Adj a b → s(a, b) ≠ s(v, u) → a ≠ v ∧ b ≠ v := by

@@ -25,7 +25,8 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 This module develops the differential-geometric calculus of smooth `(1, 1)`-operator fields
 (endomorphism sections of the tangent bundle) on smooth manifolds under standard Lean axioms,
 including the Nijenhuis and Haantjes torsions, shifted-operator annihilation identities, and
-integrable diagonalizability criteria.
+pointwise tensoriality. Coordinate and integrable frames, diagonal Haantjes operators, and the
+sharpness witness on `ℝ²` are developed in `PaperLib.Geometry.Manifold.Haantjes.Diagonal`.
 
 ## Main declarations
 
@@ -44,24 +45,20 @@ integrable diagonalizability criteria.
   `Haantjes.pow_nijenhuisTorsion_eq_zero_of_isHaantjesOperatorOn`,
   `Haantjes.pow_bracket_eq_zero_of_isHaantjesOperatorOn`: shifted-operator identities and
   inductive annihilation theorems for generalized eigen-distributions.
-* `Haantjes.AreEquivalentFramesOn`, `Haantjes.IsNaturalFrameOn`,
-  `Haantjes.IsIntegrableFrameOn`, `Haantjes.isHaantjesOperatorOn_of_diagonal_commutingFrame`,
-  `Haantjes.isHaantjesOperatorOn_of_diagonal_integrableFrame`,
-  `Haantjes.exists_isHaantjesOperator_not_isNijenhuisOperator`: coordinate and integrable frames,
-  diagonal Haantjes operators, and a sharpness witness on `ℝ²`.
+* `Haantjes.nijenhuisTorsion_congr_pointwise`, `Haantjes.haantjesTorsion_congr_pointwise`:
+  pointwise tensoriality of the Nijenhuis and Haantjes torsions on finite-dimensional Hausdorff
+  manifolds.
 
 ## Source correspondence
 
 * Nijenhuis, A. (1951), "$X_{n-1}$-forming sets of eigenvectors", *Indagationes Mathematicae*
   **13**, 200–212; Nijenhuis, A. (1955), *Indagationes Mathematicae* **17**, 390–397:
-  `def:haantjes-torsion-nijenhuis`, `thm:haantjes-torsion-nijenhuis-bilinear`.
+  `def:haantjes-torsion-fields`, `def:haantjes-torsion-nijenhuis`,
+  `thm:haantjes-torsion-nijenhuis-bilinear`.
 * Haantjes, J. (1955), "On $X_m$-forming sets of eigenvectors", *Indagationes Mathematicae*
   **17**, 158–162: `def:haantjes-torsion-haantjes`, `thm:haantjes-torsion-shifted`,
-  `thm:haantjes-torsion-pow-nijenhuis`, `thm:haantjes-torsion-pow-bracket`,
-  `thm:haantjes-torsion-diagonal-commuting`, `thm:haantjes-torsion-sharpness`.
+  `thm:haantjes-torsion-pow-nijenhuis`, `thm:haantjes-torsion-pow-bracket`.
 * Frölicher, A. and Nijenhuis, A. (1956), *Indagationes Mathematicae* **18**, 338–359.
-* Tempesta, P. and Tondo, G. (2021), "Haantjes algebras and diagonalization", *Journal of
-  Geometry and Physics* **160**, 103968: `def:haantjes-torsion-frames`.
 -/
 
 public section
@@ -1002,9 +999,9 @@ theorem pow_bracket_eq_zero_of_isHaantjesOperatorOn {K : OperatorField I M}
 
 end LieBracketAndTorsion
 
-/-! ### Frames, Integrable Frames, Diagonal Haantjes Operators, and Sharpness -/
+/-! ### Pointwise Tensoriality -/
 
-section FramesAndDiagonal
+section PointwiseTensoriality
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -1119,6 +1116,6 @@ theorem haantjesTorsion_congr_pointwise [FiniteDimensional ℝ E] [T2Space M]
   rw [haantjesTorsion_sub_right, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h2
   exact h1.trans h2
 
-end FramesAndDiagonal
+end PointwiseTensoriality
 
 end Haantjes

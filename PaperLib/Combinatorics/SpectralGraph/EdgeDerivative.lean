@@ -991,7 +991,7 @@ def MaxNormLapEdgeDerivConjecture : Prop :=
     G.normLapEdgeDeriv {s(x, y)} μ ≤ 1) ∧
   ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (inst : DecidableRel G.Adj) (x y : Fin n) (μ : ℝ),
     G.Connected ∧ x ≠ y ∧
-    Module.End.eigenspace (@normLapMatrix _ _ _ G inst).toEuclideanLin μ ≠ ⊥ ∧
+    Module.End.eigenspace (@normLapMatrix _ _ G inst _).toEuclideanLin μ ≠ ⊥ ∧
     @normLapEdgeDeriv _ _ _ G inst {s(x, y)} μ = 1
 
 /-- Definitional unfolding of `SimpleGraph.MaxNormLapEdgeDerivConjecture`. -/
@@ -1003,7 +1003,7 @@ theorem maxNormLapEdgeDerivConjecture_def :
         G.normLapEdgeDeriv {s(x, y)} μ ≤ 1) ∧
       ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (inst : DecidableRel G.Adj) (x y : Fin n) (μ : ℝ),
         G.Connected ∧ x ≠ y ∧
-        Module.End.eigenspace (@normLapMatrix _ _ _ G inst).toEuclideanLin μ ≠ ⊥ ∧
+        Module.End.eigenspace (@normLapMatrix _ _ G inst _).toEuclideanLin μ ≠ ⊥ ∧
         @normLapEdgeDeriv _ _ _ G inst {s(x, y)} μ = 1) := by
   rfl
 

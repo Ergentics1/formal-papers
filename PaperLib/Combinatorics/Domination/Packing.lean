@@ -927,7 +927,7 @@ theorem exists_isIndepSet_and_isDominatingSet [Finite V] (G : SimpleGraph V) :
   obtain ⟨I, hI_mem, hI_max⟩ :=
     Finset.exists_max_image G.indepFinsets Finset.card ⟨∅, G.empty_mem_indepFinsets⟩
   have hI_indep : G.IsIndepSet (I : Set V) := (G.mem_indepFinsets I).mp hI_mem
-  refine ⟨I, hI_indep, fun u hu ↦ ?_⟩
+  refine ⟨I, hI_indep, isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   by_contra hno
   push Not at hno
   have hIns : G.IsIndepSet ((insert u I : Finset V) : Set V) := by
@@ -949,7 +949,8 @@ theorem dominationNumber_top {V : Type*} [Fintype V] [Nonempty V] :
     (⊤ : SimpleGraph V).dominationNumber = 1 := by
   refine le_antisymm ?_ (⊤ : SimpleGraph V).one_le_dominationNumber_of_nonempty
   obtain ⟨v₀⟩ := ‹Nonempty V›
-  refine (⊤ : SimpleGraph V).dominationNumber_le_of_isDominatingSet (S := {v₀}) fun u hu ↦ ?_
+  refine (⊤ : SimpleGraph V).dominationNumber_le_of_isDominatingSet (S := {v₀})
+    (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_)
   exact ⟨v₀, Finset.mem_singleton_self v₀, by simpa using (show u ≠ v₀ from by simpa using hu)⟩
 
 /-- Complete graphs on nonempty finite vertex types have packing number `1`. -/
@@ -974,9 +975,9 @@ theorem dominationNumber_bot {V : Type*} [Fintype V] :
   refine le_antisymm (⊥ : SimpleGraph V).dominationNumber_le_card ?_
   obtain ⟨D, hD, hcard⟩ := (⊥ : SimpleGraph V).exists_isDominatingSet_card_eq_dominationNumber
   have huniv : D = Finset.univ := Finset.eq_univ_iff_forall.mpr fun u ↦ by
-    by_contra hu
-    obtain ⟨v, _, hadj⟩ := hD u hu
-    exact (bot_adj u v).mp hadj
+    rcases isDominatingSet_iff.mp hD u with hu | ⟨v, _, hadj⟩
+    · exact hu
+    · exact False.elim ((bot_adj u v).mp hadj)
   rw [← hcard, huniv, Finset.card_univ]
 
 /-- Edgeless graphs on finite vertex types have packing number equal to `Fintype.card V`. -/
@@ -1003,12 +1004,13 @@ theorem packingNumber_bot_fin (n : ℕ) :
 theorem dominationNumber_cycleGraph_four : (cycleGraph 4).dominationNumber = 2 := by
   refine le_antisymm ?_ ?_
   · have hdom : (cycleGraph 4).IsDominatingSet (({0, 2} : Finset (Fin 4)) : Set (Fin 4)) := by
-      intro u hu
+      rw [isDominatingSet_iff]
+      intro u
       fin_cases u
-      · exact absurd (by simp) hu
-      · exact ⟨0, by simp, by decide⟩
-      · exact absurd (by simp) hu
-      · exact ⟨0, by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨0, by simp, by decide⟩
+      · exact Or.inl (by simp)
+      · exact Or.inr ⟨0, by simp, by decide⟩
     exact ((cycleGraph 4).dominationNumber_le_of_isDominatingSet hdom).trans_eq (by decide)
   · obtain ⟨D, hD, hcard⟩ := (cycleGraph 4).exists_isDominatingSet_card_eq_dominationNumber
     rw [← hcard]
@@ -1021,7 +1023,7 @@ theorem dominationNumber_cycleGraph_four : (cycleGraph 4).dominationNumber = 2 :
       subst hDv
       have hn : v + 2 ∉ (({v} : Finset (Fin 4)) : Set (Fin 4)) := by
         fin_cases v <;> decide
-      obtain ⟨w, hw, hadj⟩ := hD (v + 2) hn
+      obtain ⟨w, hw, hadj⟩ := (isDominatingSet_iff.mp hD (v + 2)).resolve_left hn
       have hwv : w = v := by simpa using hw
       rw [hwv] at hadj
       revert hadj

@@ -43,6 +43,7 @@ open conjectures on $\gamma_{2d + 3}(K^d)$ and $\gamma_{2d + 4}(K^d)$.
 public section
 
 open Metric Set
+open EuclideanSpace (l1Norm l1Norm_def l1Norm_neg l1Norm_smul l1Norm_nonneg)
 open scoped Affine Pointwise Topology
 
 namespace Convex

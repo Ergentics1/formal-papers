@@ -53,13 +53,11 @@ def rel_from_module_name(mod_name: str) -> str:
 
 def is_standalone_paper(repo_root: Path) -> bool:
   """Returns True when `repo_root` is a standalone `Papers/<id>` work package."""
-  if (repo_root / "scripts/pre_commit.py").is_file():
+  if (repo_root / "scripts/pre_commit.py").is_file() or (repo_root / "PaperLib.lean").is_file():
     return False
-  return (repo_root / "Papers").is_dir() or (
-      (repo_root / "formalization.yaml").is_file()
-      and not (repo_root / "PaperLib").is_dir()
-      and not (repo_root / "PaperLib.lean").is_file()
-  )
+  if (repo_root / "formalization.yaml").is_file():
+    return True
+  return (repo_root / "Papers").is_dir() and not (repo_root / "PaperLib").is_dir()
 
 
 def is_project_lean(rel: str, *, standalone: bool = False) -> bool:
@@ -242,6 +240,7 @@ def _validate_hub_file_imports(
     raw_imports: list[str],
     *,
     skipped: set[str],
+    deleted: set[str] | frozenset[str] = frozenset(),
 ) -> tuple[list[str], list[str]]:
   """Validates one hub file's `PaperLib`/`Papers` imports and returns `(deps, errors)`."""
   deps: set[str] = set()
@@ -256,9 +255,9 @@ def _validate_hub_file_imports(
       errors.append(f"{rel}: invalid module path segment in import `{target_mod}`")
     elif (imp_rel := "/".join(segs) + ".lean") == rel:
       errors.append(f"{rel}: self-import `{target_mod}`")
-    elif (repo_root / imp_rel).is_file():
+    elif imp_rel not in deleted and (repo_root / imp_rel).is_file():
       deps.add(imp_rel)
-    elif imp_rel not in skipped:
+    elif imp_rel in deleted or imp_rel not in skipped:
       errors.append(f"{rel}: missing imported module `{target_mod}` (`{imp_rel}` not found)")
   return sorted(deps), errors
 
@@ -299,6 +298,7 @@ def incremental_hub_dag_and_cone(
   """Computes `(dag_errors, sorted_cone_rels)` in O(cone) instead of scanning all `PaperLib/`."""
   present = {p for p in present_lean if (repo_root / p).is_file()}
   deleted = set(deleted_lean)
+  deleted_only = deleted - present
   existing_changed = (present - set(added_lean)) | deleted
   header_cache: dict[str, list[str]] = {}
 
@@ -322,6 +322,8 @@ def incremental_hub_dag_and_cone(
         return None
       nxt: list[str] = []
       for cand in candidates:
+        if cand in deleted_only:
+          continue
         for mod in headers(cand):
           segs = module_segments(mod)
           if segs and segs[0] == "PaperLib" and ("/".join(segs) + ".lean") in frontier_set:
@@ -337,7 +339,7 @@ def incremental_hub_dag_and_cone(
   errors: list[str] = []
   for rel in sorted(cone):
     deps, file_errs = _validate_hub_file_imports(
-        repo_root, rel, headers(rel), skipped=skipped
+        repo_root, rel, headers(rel), skipped=skipped, deleted=deleted_only
     )
     errors.extend(file_errs)
     fwd[rel] = [d for d in deps if d in cone]
@@ -365,25 +367,124 @@ def _reverse_cone_from_graph(
   return sorted(visited)
 
 
-def changed_files_since(repo_root: Path, diff_base: str) -> tuple[list[str], bool, bool]:
+def _is_meta_module(mod: str) -> bool:
+  return mod == "PaperLib.Meta" or mod.startswith("PaperLib.Meta.")
+
+
+def _is_lintable_module(mod: str) -> bool:
+  return mod != "PaperLib" and not _is_meta_module(mod)
+
+
+def _is_hub_content_rel(rel: str) -> bool:
+  return (
+      rel.startswith("PaperLib/")
+      and rel.endswith(".lean")
+      and rel != "PaperLib/Meta.lean"
+      and not rel.startswith("PaperLib/Meta/")
+  )
+
+
+def _config_smoke_targets(file_set: set[str] | frozenset[str]) -> list[str]:
+  """Returns a bounded non-Meta PaperLib content target for build-config smoke checks."""
+  if "PaperLib/SmokeTest.lean" in file_set:
+    return ["PaperLib.SmokeTest"]
+  for rel in sorted(file_set):
+    if _is_hub_content_rel(rel):
+      return [module_name_from_rel(rel)]
+  return []
+
+
+def compute_targets(
+    repo_root: Path,
+    file_set: set[str] | frozenset[str],
+    rev: dict[str, set[str]],
+    seeds: list[str],
+    *,
+    config_touched: bool = False,
+    deleted_lean: list[str] | tuple[str, ...] = (),
+) -> tuple[list[str], set[str] | None]:
+  """Computes `(targets, seed_mods)` for build, lint, and kernel checks.
+
+  Returns `(targets, seed_mods)` where `seed_mods` restricts `kernel-check`
+  (or `None` to check all `lint_targets`).
+  """
+  standalone = is_standalone_paper(repo_root)
+  if config_touched and standalone:
+    return [module_name_from_rel(rel) for rel in sorted(file_set)], None
+
+  all_seeds = set(seeds)
+  for d in deleted_lean:
+    all_seeds.update(rev.get(d, ()))
+  cone_rels = _reverse_cone_from_graph(file_set, rev, sorted(all_seeds))
+  cone_targets = [
+      module_name_from_rel(rel)
+      for rel in cone_rels
+      if rel != "PaperLib.lean"
+  ]
+  seed_mods = {
+      module_name_from_rel(rel)
+      for rel in all_seeds
+      if rel in file_set and rel != "PaperLib.lean"
+  }
+
+  if not config_touched:
+    return cone_targets, seed_mods
+
+  # On hub build-config edits (`lakefile.toml`, `lake-manifest.json`, `lean-toolchain`),
+  # build `PaperLib` and preserve any reverse-cone targets; ensure at least one
+  # bounded non-Meta content module is in `targets` and `seed_mods` so `runLinter`
+  # and `kernel-check` are never silently skipped without linting the full library
+  # or exploding sequential kernel checks across a Meta reverse cone.
+  targets: list[str] = []
+  if (repo_root / "PaperLib.lean").is_file():
+    targets.append("PaperLib")
+  for t in cone_targets:
+    if t not in targets:
+      targets.append(t)
+  content_targets = [t for t in targets if _is_lintable_module(t)]
+  smoke_targets = _config_smoke_targets(file_set)
+  if not content_targets:
+    for smoke in smoke_targets:
+      if smoke not in targets:
+        targets.append(smoke)
+      seed_mods.add(smoke)
+  elif not any(_is_lintable_module(m) for m in seed_mods):
+    preferred = next((s for s in smoke_targets if s in content_targets), None)
+    seed_mods.add(preferred or sorted(content_targets)[0])
+  return targets, seed_mods
+
+
+def changed_files_since(repo_root: Path, diff_base: str) -> tuple[list[str], bool, list[str]]:
   standalone = is_standalone_paper(repo_root)
   res = subprocess.run(
-      ["git", "--no-optional-locks", "-C", str(repo_root), "diff", "--relative", "--name-status", diff_base, "HEAD"],
-      capture_output=True, text=True, check=True,
+      [
+          "git", "--no-optional-locks", "-C", str(repo_root),
+          "diff", "--relative", "--name-status", "-z", diff_base, "HEAD",
+      ],
+      capture_output=True, check=True,
   )
   changed: set[str] = set()
-  config_touched = deleted_lean = False
-  for raw in res.stdout.splitlines():
-    if len(parts := raw.split("\t")) < 2:
-      continue
-    for rel in parts[1:]:
+  deleted: set[str] = set()
+  config_touched = False
+  it = iter(tok.decode("utf-8", "replace") for tok in res.stdout.split(b"\x00") if tok)
+  for status in it:
+    code = status[0]
+    if code in ("R", "C"):
+      old_p, new_p = next(it, ""), next(it, "")
+      config_touched |= old_p in BUILD_CONFIG_FILES or new_p in BUILD_CONFIG_FILES
+      if code == "R" and is_project_lean(old_p, standalone=standalone):
+        deleted.add(old_p)
+      if is_project_lean(new_p, standalone=standalone) and (repo_root / new_p).is_file():
+        changed.add(new_p)
+    elif rel := next(it, ""):
       config_touched |= rel in BUILD_CONFIG_FILES
       if is_project_lean(rel, standalone=standalone):
-        if parts[0].startswith("D"):
-          deleted_lean = True
-        elif (repo_root / rel).is_file():
+        if code == "D":
+          deleted.add(rel)
+        elif code != "U" and (repo_root / rel).is_file():
           changed.add(rel)
-  return sorted(changed), config_touched, deleted_lean
+  deleted -= changed
+  return sorted(changed), config_touched, sorted(deleted)
 
 
 def _chunked(items: list[str], batch_size: int) -> list[list[str]]:
@@ -396,6 +497,7 @@ def run_build_and_lint(
     targets: list[str],
     *,
     dag_already_checked: bool = False,
+    seed_targets: set[str] | frozenset[str] | None = None,
 ) -> None:
   if not dag_already_checked and (dag_errors := verify_import_dag(repo_root)):
     raise SystemExit("\n".join(dag_errors))
@@ -415,7 +517,8 @@ def run_build_and_lint(
   for wave in _chunked(compile_targets, 16):
     subprocess.run(["lake", "build", "--no-ansi", "-q", *wave], cwd=repo_root, check=True)
 
-  if not (lint_targets := [t for t in targets if not t.startswith("PaperLib.Meta") and t != "PaperLib"]):
+  if not (lint_targets := [t for t in targets if _is_lintable_module(t)]):
+    print("reverse_cone_ci: no non-Meta content modules in scope to lint.")
     return
   linter_roots = (repo_root, meta_root) if standalone else (repo_root,)
   linter_bin = next(
@@ -433,6 +536,26 @@ def run_build_and_lint(
     base_cmd = ["lake", "exe", "runLinter", "--no-build"]
   for wave in _chunked(lint_targets, 16):
     subprocess.run([*base_cmd, *wave], cwd=repo_root, check=True)
+
+  kernel_bin = next(
+      (
+          cand
+          for base in linter_roots
+          if (cand := base / ".lake/build/bin/kernel-check").is_file() and os.access(cand, os.X_OK)
+      ),
+      None,
+  )
+  kernel_script = (meta_root if standalone else repo_root) / "scripts/KernelCheck.lean"
+  if kernel_bin is not None:
+    kernel_prefix = ["lake", "env", str(kernel_bin)]
+  elif kernel_script.is_file():
+    kernel_prefix = ["lake", "env", "lean", "--run", str(kernel_script)]
+  else:
+    kernel_prefix = None
+  if kernel_prefix is not None:
+    kernel_mods = lint_targets if seed_targets is None else [m for m in lint_targets if m in seed_targets]
+    for mod in kernel_mods:
+      subprocess.run([*kernel_prefix, "--module", mod], cwd=repo_root, check=True)
 
 
 def main() -> None:
@@ -458,27 +581,25 @@ def main() -> None:
       Path(raw).resolve().relative_to(repo_root).as_posix() if Path(raw).is_absolute() else raw
       for raw in args.files
   ]
-  config_touched = deleted_lean = False
+  config_touched = False
+  deleted_lean: list[str] = []
   if args.diff_base:
     diff_files, config_touched, deleted_lean = changed_files_since(repo_root, args.diff_base)
     seeds.extend(diff_files)
 
-  if config_touched or (deleted_lean and not seeds):
-    if is_standalone_paper(repo_root):
-      targets = [module_name_from_rel(rel) for rel in sorted(file_set)]
-    else:
-      targets = ["PaperLib"] if (repo_root / "PaperLib.lean").is_file() else []
-  else:
-    targets = [
-        module_name_from_rel(rel)
-        for rel in _reverse_cone_from_graph(file_set, rev, seeds)
-        if rel != "PaperLib.lean"
-    ]
+  targets, seed_mods = compute_targets(
+      repo_root,
+      file_set,
+      rev,
+      seeds,
+      config_touched=config_touched,
+      deleted_lean=deleted_lean,
+  )
   print(f"Affected modules ({len(targets)}):")
   for t in targets:
     print(f"  {t}")
   if args.execute and not args.dry_run:
-    run_build_and_lint(repo_root, targets, dag_already_checked=True)
+    run_build_and_lint(repo_root, targets, dag_already_checked=True, seed_targets=seed_mods)
 
 
 if __name__ == "__main__":

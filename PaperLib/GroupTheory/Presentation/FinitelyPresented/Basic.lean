@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.GroupTheory.Presentation
+public import TauCeti.GroupTheory.FinitelyPresentedGroup
 
 /-!
 # Normal-Closure Compactness, B. H. Neumann's Theorem, and Wall's Retract Theorem
@@ -8,17 +9,20 @@ public import Mathlib.GroupTheory.Presentation
 This module develops the core structural criteria for finitely presented groups
 (`Group.IsFinitelyPresented` and `AddGroup.IsFinitelyPresented`) and finitely normally generated
 subgroups (`Subgroup.IsFinitelyNormallyGenerated` and `AddSubgroup.IsFinitelyNormallyGenerated`),
-building on `Mathlib.GroupTheory.FinitelyPresentedGroup` and `Mathlib.GroupTheory.Presentation`:
+building on `Mathlib.GroupTheory.FinitelyPresentedGroup`, `Mathlib.GroupTheory.Presentation`, and
+`TauCeti.GroupTheory.FinitelyPresentedGroup`:
 
 1. **Compactness of normal closure**: membership in `Subgroup.normalClosure S` and finite normal
    generation of `Subgroup.normalClosure S` reduce to finite subsets `F ⊆ S`.
 2. **Multiplicative--additive transport**: equivalence and typeclass transfer between
    `Group.IsFinitelyPresented (Multiplicative A)` and `AddGroup.IsFinitelyPresented A` (and
    dually for `Additive G`).
-3. **B. H. Neumann's theorem (1937)**: for a finitely presented group `G`, *every* surjective
-   homomorphism from a finitely generated group onto `G` has finitely normally generated kernel; in
-   particular every presentation of `G` on finitely many generators admits a finite subset of
-   relators with the same normal closure.
+3. **B. H. Neumann's theorem (1937)**: building on
+   `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker` from
+   `TauCeti.GroupTheory.FinitelyPresentedGroup`, for a finitely presented group `G`, *every*
+   surjective homomorphism from a finitely generated group onto `G` has finitely normally generated
+   kernel; in particular every presentation of `G` on finitely many generators admits a finite
+   subset of relators with the same normal closure.
 4. **Wall's retract theorem**: any group retract of a finitely presented group is finitely
    presented.
 
@@ -31,11 +35,10 @@ building on `Mathlib.GroupTheory.FinitelyPresentedGroup` and `Mathlib.GroupTheor
   `Group.IsFinitelyPresented.instMultiplicative`, `AddGroup.IsFinitelyPresented.instAdditive`:
   multiplicative--additive transport for `IsFinitelyPresented`.
 * `Group.IsFinitelyPresented.fg`, `PresentedGroup.instFG`,
-  `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker`,
+  `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg`,
   `Group.isFinitelyPresented_iff_fg_and_forall_ker`,
   `Group.Presentation.exists_finite_subset_rel`,
-  `PresentedGroup.exists_finite_subset_normalClosure_eq`,
-  `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg`: B. H. Neumann's theorem.
+  `PresentedGroup.exists_finite_subset_normalClosure_eq`: B. H. Neumann's theorem.
 * `MonoidHom.isFinitelyNormallyGenerated_ker_of_retract`,
   `Group.IsFinitelyPresented.of_retract`: Wall's retract theorem.
 -/
@@ -251,50 +254,31 @@ instance instFG {α : Type*} [Finite α] (R : Set (FreeGroup α)) :
 
 end PresentedGroup
 
-/-- **B. H. Neumann's Theorem (1937), free-group kernel form.** If `G` is finitely presented and
-`α` is finite, then the kernel of *every* surjective homomorphism `φ : FreeGroup α →* G` is
-finitely normally generated. -/
-@[to_additive /-- **B. H. Neumann's Theorem (1937), free-additive-group kernel form.** If `G` is
-finitely presented and `α` is finite, then the kernel of *every* surjective homomorphism
-`φ : FreeAddGroup α →+ G` is finitely normally generated. -/]
-theorem Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker {G α : Type*} [Group G]
-    [hG : Group.IsFinitelyPresented G] [Finite α] (φ : FreeGroup α →* G)
-    (hφ : Function.Surjective φ) : φ.ker.IsFinitelyNormallyGenerated := by
-  obtain ⟨n, ψ, hψ, S, hSfin, hS⟩ := hG.out
-  choose u hu using fun a : α ↦ hψ (φ (FreeGroup.of a))
-  choose v hv using fun i : Fin n ↦ hφ (ψ (FreeGroup.of i))
-  let α₁₂ : FreeGroup α →* FreeGroup (Fin n) := FreeGroup.lift u
-  let α₂₁ : FreeGroup (Fin n) →* FreeGroup α := FreeGroup.lift v
-  have hψ₁₂ : ψ.comp α₁₂ = φ := by ext a; simp [α₁₂, hu]
-  have hφ₂₁ : φ.comp α₂₁ = ψ := by ext i; simp [α₂₁, hv]
-  let d : α → FreeGroup α := fun a ↦ FreeGroup.of a * (α₂₁ (α₁₂ (FreeGroup.of a)))⁻¹
-  refine ⟨Set.range d ∪ α₂₁ '' S, (Set.finite_range d).union (hSfin.image α₂₁), ?_⟩
-  set N := Subgroup.normalClosure (Set.range d ∪ α₂₁ '' S)
-  refine le_antisymm (Subgroup.normalClosure_le_normal ?_) ?_
-  · rintro w (⟨a, rfl⟩ | ⟨s, hs, rfl⟩)
-    · change φ (d a) = 1
-      have ha : φ (α₂₁ (α₁₂ (FreeGroup.of a))) = φ (FreeGroup.of a) :=
-        (DFunLike.congr_fun hφ₂₁ _).trans (DFunLike.congr_fun hψ₁₂ _)
-      simp [d, ha]
-    · change φ (α₂₁ s) = 1
-      exact (DFunLike.congr_fun hφ₂₁ s).trans
-        (MonoidHom.mem_ker.mp (hS ▸ Subgroup.subset_normalClosure hs))
-  · intro w hw
-    let π : FreeGroup α →* FreeGroup α ⧸ N := QuotientGroup.mk' N
-    have hπ_eq : π = π.comp (α₂₁.comp α₁₂) := by
-      ext a
-      have hd : π (d a) = 1 :=
-        (QuotientGroup.eq_one_iff (d a)).mpr (Subgroup.subset_normalClosure (Or.inl ⟨a, rfl⟩))
-      simpa [d, mul_inv_eq_one] using hd
-    have hwψ : α₁₂ w ∈ Subgroup.normalClosure S := by
-      rw [hS, MonoidHom.mem_ker]
-      exact (DFunLike.congr_fun hψ₁₂ w).trans (MonoidHom.mem_ker.mp hw)
-    have hwN : α₂₁ (α₁₂ w) ∈ N :=
-      (Subgroup.map_normalClosure_le S α₂₁ |>.trans
-        (Subgroup.normalClosure_mono Set.subset_union_right)) ⟨α₁₂ w, hwψ, rfl⟩
-    have hπw : π w = 1 :=
-      (DFunLike.congr_fun hπ_eq w).trans ((QuotientGroup.eq_one_iff _).mpr hwN)
-    exact (QuotientGroup.eq_one_iff w).mp hπw
+/-- **B. H. Neumann's theorem for arbitrary finitely generated additive domain.** Any surjective
+homomorphism `f : G →+ H` from a finitely generated additive group `G` onto a finitely presented
+additive group `H` has finitely normally generated kernel. -/
+theorem AddGroup.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg {G H : Type*}
+    [AddGroup G] [AddGroup H] [hFG : AddGroup.FG G] [AddGroup.IsFinitelyPresented H] (f : G →+ H)
+    (hf : Function.Surjective f) : f.ker.IsFinitelyNormallyGenerated := by
+  have : Group.FG (Multiplicative G) := AddGroup.fg_iff_mul_fg.mp hFG
+  obtain ⟨S, hSfin, hS⟩ :=
+    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker (g := f.toMultiplicative) hf
+  refine ⟨Multiplicative.toAdd '' S, hSfin.image _, ?_⟩
+  have himg : Multiplicative.ofAdd '' (Multiplicative.toAdd '' S) = S := by ext y; simp
+  have hnc : addSubgroupToMul (AddSubgroup.normalClosure (Multiplicative.toAdd '' S)) =
+      f.toMultiplicative.ker := by
+    rw [← normalClosure_ofAdd_image, himg, hS]
+  ext x
+  exact SetLike.ext_iff.mp hnc (Multiplicative.ofAdd x)
+
+/-- **B. H. Neumann's theorem for arbitrary finitely generated domain.** Any surjective
+homomorphism `f : G →* H` from a finitely generated group `G` onto a finitely presented group `H`
+has finitely normally generated kernel. -/
+@[to_additive existing]
+theorem Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg {G H : Type*}
+    [Group G] [Group H] [Group.FG G] [Group.IsFinitelyPresented H] (f : G →* H)
+    (hf : Function.Surjective f) : f.ker.IsFinitelyNormallyGenerated :=
+  Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker hf
 
 /-- **Neumann's universal characterization of finite presentability.** A group `G` is finitely
 presented if and only if `G` is finitely generated and every surjective homomorphism from a
@@ -310,7 +294,7 @@ theorem Group.isFinitelyPresented_iff_fg_and_forall_ker {G : Type*} [Group G] :
         ∀ (n : ℕ) (φ : FreeGroup (Fin n) →* G),
           Function.Surjective φ → φ.ker.IsFinitelyNormallyGenerated := by
   refine ⟨fun _ ↦ ⟨inferInstance, fun _ φ hφ ↦
-    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker φ hφ⟩, ?_⟩
+    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg φ hφ⟩, ?_⟩
   rintro ⟨hFG, hker⟩
   obtain ⟨n, ⟨P⟩⟩ := Group.fg_iff_nonempty_finite_generators.mp hFG
   exact ⟨⟨n, P.lift, P.lift_surjective, hker n P.lift P.lift_surjective⟩⟩
@@ -321,7 +305,7 @@ subset `R₀ ⊆ P.rel` with the same normal closure as `P.rel`. -/
 theorem Group.Presentation.exists_finite_subset_rel {G ι : Type*} [Group G]
     [Group.IsFinitelyPresented G] [Finite ι] (P : Group.Presentation G ι) :
     ∃ R₀ ⊆ P.rel, R₀.Finite ∧ Subgroup.normalClosure R₀ = Subgroup.normalClosure P.rel := by
-  have hker := Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker P.lift P.lift_surjective
+  have hker := Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker P.lift_surjective
   rw [P.ker_lift] at hker
   exact (Subgroup.isFinitelyNormallyGenerated_normalClosure_iff P.rel).mp hker
 
@@ -332,29 +316,11 @@ theorem PresentedGroup.exists_finite_subset_normalClosure_eq {α : Type*} [Finit
     (R : Set (FreeGroup α)) [Group.IsFinitelyPresented (PresentedGroup R)] :
     ∃ R₀ ⊆ R, R₀.Finite ∧ Subgroup.normalClosure R₀ = Subgroup.normalClosure R := by
   have hker := Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker
-    (PresentedGroup.mk R) (PresentedGroup.mk_surjective R)
+    (PresentedGroup.mk_surjective R)
   have hmk : (PresentedGroup.mk R).ker = Subgroup.normalClosure R :=
     QuotientGroup.ker_mk' (Subgroup.normalClosure R)
   rw [hmk] at hker
   exact (Subgroup.isFinitelyNormallyGenerated_normalClosure_iff R).mp hker
-
-/-- **B. H. Neumann's theorem for arbitrary finitely generated domain.** Any surjective
-homomorphism `f : G →* H` from a finitely generated group `G` onto a finitely presented group `H`
-has finitely normally generated kernel. -/
-@[to_additive /-- **B. H. Neumann's theorem for arbitrary finitely generated additive domain.**
-Any surjective homomorphism `f : G →+ H` from a finitely generated additive group `G` onto a
-finitely presented additive group `H` has finitely normally generated kernel. -/]
-theorem Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker_of_fg {G H : Type*}
-    [Group G] [Group H] [hFG : Group.FG G] [Group.IsFinitelyPresented H] (f : G →* H)
-    (hf : Function.Surjective f) : f.ker.IsFinitelyNormallyGenerated := by
-  obtain ⟨n, ⟨P⟩⟩ := Group.fg_iff_nonempty_finite_generators.mp hFG
-  have hcomp : (f.comp P.lift).ker.IsFinitelyNormallyGenerated :=
-    Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker (f.comp P.lift)
-      (hf.comp P.lift_surjective)
-  have hmap : ((f.comp P.lift).ker).map P.lift = f.ker := by
-    rw [← MonoidHom.comap_ker]
-    exact Subgroup.map_comap_eq_self_of_surjective P.lift_surjective f.ker
-  exact hmap ▸ hcomp.map P.lift_surjective
 
 end Neumann
 

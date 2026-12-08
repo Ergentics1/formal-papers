@@ -70,6 +70,14 @@ private lemma subadd_finset_sum {E ι : Type*} [AddCommMonoid E] {h : E → ℝ}
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]; exact (hh_sub _ _).trans (add_le_add le_rfl ih)
 
+/-- Subadditivity of the inner support function of a convex body. -/
+theorem innerSupportFun_add_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (K : ConvexBody E) (x y : E) :
+    K.innerSupportFun (x + y) ≤ K.innerSupportFun x + K.innerSupportFun y :=
+  K.innerSupportFun_le_iff.mpr fun u hu ↦ by
+    rw [inner_add_right]
+    exact add_le_add (K.inner_le_innerSupportFun x hu) (K.inner_le_innerSupportFun y hu)
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 private lemma exists_linear_bound_of_sublinear {h : E → ℝ}
@@ -185,11 +193,6 @@ theorem innerSupportFun_ofInnerSupportFun (h : E → ℝ)
     fun y hy ↦ mem_ofInnerSupportFun.mp hy v) ?_
   obtain ⟨y, hy, hatt⟩ := exists_mem_halfspaces_attaining hh_hom hh_sub hv
   rw [← hatt]; exact (ofInnerSupportFun h hh_hom hh_sub).inner_le_innerSupportFun v hy
-
-/-- Subadditivity of the inner support function of a convex body. -/
-theorem innerSupportFun_add_le (K : ConvexBody E) (x y : E) :
-    K.innerSupportFun (x + y) ≤ K.innerSupportFun x + K.innerSupportFun y := by
-  simp only [innerSupportFun_eq_supportFun_toDual, map_add]; exact K.supportFun_add_le _ _
 
 /-- Half-space intersection characterization of a convex body via its inner support function. -/
 theorem coe_eq_halfspaces (K : ConvexBody E) :

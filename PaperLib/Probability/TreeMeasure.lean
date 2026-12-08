@@ -13,9 +13,9 @@ This module develops finite-word prefix calculus, word cylinders, the canonical 
 and Ionescu–Tulcea tree-indexed Markov path measures on one-sided sequence spaces `ℕ → α` over a
 finite nonempty alphabet `α`:
 
-1. **Finite-word prefixes, word cylinders, and canonical prefix filtration**:
+1. **Finite-word prefixes, word cylinders, and canonical word-prefix filtration**:
    `ProbabilityTheory.prefixList`, `ProbabilityTheory.wordCylinder`,
-   `ProbabilityTheory.prefixFiltration`, and `ProbabilityTheory.borel_eq_pi_of_finite_discrete`,
+   `ProbabilityTheory.wordPrefixFiltration`, and `ProbabilityTheory.borel_eq_pi_of_finite_discrete`,
    together with prefix length/truncation identities, length-level partitions, measurability,
    clopenness under discrete topology, strong measurability of prefix observables, generation of
    the full product σ-algebra `MeasurableSpace.pi`, and identification with `Filtration.piLE`.
@@ -50,11 +50,11 @@ finite nonempty alphabet `α`:
   `ProbabilityTheory.wordCylinder_eq_biUnion_append_singleton`,
   `ProbabilityTheory.measurableSet_wordCylinder`, `ProbabilityTheory.isOpen_wordCylinder`,
   `ProbabilityTheory.isClosed_wordCylinder`.
-- `ProbabilityTheory.prefixFiltration`, `ProbabilityTheory.prefixFiltration_zero`,
-  `ProbabilityTheory.measurableSet_wordCylinder_prefixFiltration`,
+- `ProbabilityTheory.wordPrefixFiltration`, `ProbabilityTheory.wordPrefixFiltration_zero`,
+  `ProbabilityTheory.measurableSet_wordCylinder_wordPrefixFiltration`,
   `ProbabilityTheory.stronglyMeasurable_comp_prefixList`,
-  `ProbabilityTheory.iSup_prefixFiltration_eq_pi`,
-  `ProbabilityTheory.prefixFiltration_succ_eq_piLE`,
+  `ProbabilityTheory.iSup_wordPrefixFiltration_eq_pi`,
+  `ProbabilityTheory.wordPrefixFiltration_succ_eq_piLE`,
   `ProbabilityTheory.borel_eq_pi_of_finite_discrete`.
 - `ProbabilityTheory.wordLengthEquivFin`, `ProbabilityTheory.instFintypeWordOfLength`,
   `ProbabilityTheory.wordWeight`, `ProbabilityTheory.wordWeight_nil`,
@@ -324,9 +324,9 @@ private lemma preimage_prefixList_eq_biUnion_wordCylinder {α : Type*} (n : ℕ)
   · rintro ⟨w, ⟨hws, rfl⟩, hω⟩
     rwa [hω]
 
-/-- The **canonical prefix filtration** on `ℕ → α`, whose `n`-th σ-algebra is the pullback of the
-discrete σ-algebra `⊤` on `List α` along `prefixList n`. -/
-def prefixFiltration (α : Type*) [MeasurableSpace α] [Countable α]
+/-- The **canonical word-prefix filtration** on `ℕ → α`, whose `n`-th σ-algebra is the pullback
+of the discrete σ-algebra `⊤` on `List α` along `prefixList n`. -/
+def wordPrefixFiltration (α : Type*) [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → α)) where
   seq n := MeasurableSpace.comap (prefixList n) ⊤
   mono' m n hmn := by
@@ -343,21 +343,21 @@ def prefixFiltration (α : Type*) [MeasurableSpace α] [Countable α]
     rw [preimage_prefixList_eq_biUnion_wordCylinder]
     exact MeasurableSet.biUnion (Set.to_countable _) fun w _ ↦ measurableSet_wordCylinder w
 
-/-- Definitional unfolding of `ProbabilityTheory.prefixFiltration`. -/
-theorem prefixFiltration_def (α : Type*) [MeasurableSpace α] [Countable α]
+/-- Definitional unfolding of `ProbabilityTheory.wordPrefixFiltration`. -/
+theorem wordPrefixFiltration_def (α : Type*) [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] (n : ℕ) :
-    prefixFiltration α n = MeasurableSpace.comap (prefixList n) ⊤ := rfl
+    wordPrefixFiltration α n = MeasurableSpace.comap (prefixList n) ⊤ := rfl
 
-/-- Evaluation of `ProbabilityTheory.prefixFiltration` at horizon `n`. -/
-theorem prefixFiltration_apply (α : Type*) [MeasurableSpace α] [Countable α]
+/-- Evaluation of `ProbabilityTheory.wordPrefixFiltration` at horizon `n`. -/
+theorem wordPrefixFiltration_apply (α : Type*) [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] (n : ℕ) :
-    prefixFiltration α n = MeasurableSpace.comap (prefixList n) ⊤ := rfl
+    wordPrefixFiltration α n = MeasurableSpace.comap (prefixList n) ⊤ := rfl
 
-/-- At horizon `0`, `prefixFiltration α 0` is the trivial σ-algebra `⊥`. -/
+/-- At horizon `0`, `wordPrefixFiltration α 0` is the trivial σ-algebra `⊥`. -/
 @[simp, grind =]
-theorem prefixFiltration_zero (α : Type*) [MeasurableSpace α] [Countable α]
-    [MeasurableSingletonClass α] : prefixFiltration α 0 = ⊥ := by
-  rw [prefixFiltration_apply]
+theorem wordPrefixFiltration_zero (α : Type*) [MeasurableSpace α] [Countable α]
+    [MeasurableSingletonClass α] : wordPrefixFiltration α 0 = ⊥ := by
+  rw [wordPrefixFiltration_apply]
   apply le_bot_iff.mp
   rintro _ ⟨s, -, rfl⟩
   by_cases hnil : ([] : List α) ∈ s
@@ -369,41 +369,41 @@ theorem prefixFiltration_zero (α : Type*) [MeasurableSpace α] [Countable α]
     simp [hnil]
 
 /-- Every word cylinder of length `w.length ≤ n` is measurable with respect to
-`prefixFiltration α n`. -/
-theorem measurableSet_wordCylinder_prefixFiltration {α : Type*} [MeasurableSpace α] [Countable α]
-    [MeasurableSingletonClass α] {n : ℕ} {w : List α} (hw : w.length ≤ n) :
-    MeasurableSet[prefixFiltration α n] (wordCylinder w) := by
-  refine (prefixFiltration α).mono hw _ ?_
-  rw [prefixFiltration_apply]
+`wordPrefixFiltration α n`. -/
+theorem measurableSet_wordCylinder_wordPrefixFiltration {α : Type*} [MeasurableSpace α]
+    [Countable α] [MeasurableSingletonClass α] {n : ℕ} {w : List α} (hw : w.length ≤ n) :
+    MeasurableSet[wordPrefixFiltration α n] (wordCylinder w) := by
+  refine (wordPrefixFiltration α).mono hw _ ?_
+  rw [wordPrefixFiltration_apply]
   exact ⟨{w}, trivial, rfl⟩
 
 /-- Every function factoring through `prefixList n` is strongly measurable with respect to
-`prefixFiltration α n`. -/
+`wordPrefixFiltration α n`. -/
 theorem stronglyMeasurable_comp_prefixList {α E : Type*} [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] [TopologicalSpace E] (n : ℕ) (g : List α → E) :
-    StronglyMeasurable[prefixFiltration α n] (fun ω : ℕ → α ↦ g (prefixList n ω)) := by
+    StronglyMeasurable[wordPrefixFiltration α n] (fun ω : ℕ → α ↦ g (prefixList n ω)) := by
   let _ : MeasurableSpace (List α) := ⊤
   have _ : MeasurableSingletonClass (List α) := ⟨fun _ ↦ trivial⟩
   have hg : StronglyMeasurable g := StronglyMeasurable.of_discrete
-  have hpre : @Measurable (ℕ → α) (List α) (prefixFiltration α n) ⊤ (prefixList n) :=
-    Measurable.of_comap_le (le_of_eq (prefixFiltration_apply α n))
+  have hpre : @Measurable (ℕ → α) (List α) (wordPrefixFiltration α n) ⊤ (prefixList n) :=
+    Measurable.of_comap_le (le_of_eq (wordPrefixFiltration_apply α n))
   exact hg.comp_measurable hpre
 
-/-- Every `prefixFiltration α n`-measurable set is a preimage of a set of length-`n` words. -/
-theorem measurableSet_prefixFiltration_iff {α : Type*} [MeasurableSpace α] [Countable α]
+/-- Every `wordPrefixFiltration α n`-measurable set is a preimage of a set of length-`n` words. -/
+theorem measurableSet_wordPrefixFiltration_iff {α : Type*} [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] {n : ℕ} {s : Set (ℕ → α)} :
-    MeasurableSet[prefixFiltration α n] s ↔ ∃ T : Set (List α), (prefixList n) ⁻¹' T = s :=
+    MeasurableSet[wordPrefixFiltration α n] s ↔ ∃ T : Set (List α), (prefixList n) ⁻¹' T = s :=
   ⟨fun h ↦ let ⟨T, _, hT⟩ := h; ⟨T, hT⟩, fun ⟨T, hT⟩ ↦ ⟨T, trivial, hT⟩⟩
 
-/-- When `α` is finite, every `prefixFiltration α n`-measurable set is a finite union of
+/-- When `α` is finite, every `wordPrefixFiltration α n`-measurable set is a finite union of
 length-`n` word cylinders. -/
-theorem measurableSet_prefixFiltration_eq_biUnion {α : Type*} [Finite α] [MeasurableSpace α]
+theorem measurableSet_wordPrefixFiltration_eq_biUnion {α : Type*} [Finite α] [MeasurableSpace α]
     [MeasurableSingletonClass α] {n : ℕ} {s : Set (ℕ → α)}
-    (hs : MeasurableSet[prefixFiltration α n] s) :
+    (hs : MeasurableSet[wordPrefixFiltration α n] s) :
     ∃ F : Finset {w : List α // w.length = n}, s = ⋃ w ∈ F, wordCylinder w.1 := by
   classical
   have := Fintype.ofFinite α
-  obtain ⟨T, rfl⟩ := measurableSet_prefixFiltration_iff.mp hs
+  obtain ⟨T, rfl⟩ := measurableSet_wordPrefixFiltration_iff.mp hs
   refine ⟨Finset.univ.filter (fun w : {w : List α // w.length = n} ↦ w.1 ∈ T), ?_⟩
   ext ω
   simp only [Set.mem_preimage, Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -415,16 +415,17 @@ theorem measurableSet_prefixFiltration_eq_biUnion {α : Type*} [Finite α] [Meas
     rw [w.2] at hω
     rwa [hω]
 
-/-- The canonical prefix filtration generates the full product σ-algebra `MeasurableSpace.pi`. -/
-theorem iSup_prefixFiltration_eq_pi (α : Type*) [MeasurableSpace α] [Countable α]
+/-- The canonical word-prefix filtration generates the full product σ-algebra
+`MeasurableSpace.pi`. -/
+theorem iSup_wordPrefixFiltration_eq_pi (α : Type*) [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] :
-    (⨆ n : ℕ, prefixFiltration α n) = (inferInstance : MeasurableSpace (ℕ → α)) := by
-  refine le_antisymm (iSup_le fun n ↦ (prefixFiltration α).le n) ?_
+    (⨆ n : ℕ, wordPrefixFiltration α n) = (inferInstance : MeasurableSpace (ℕ → α)) := by
+  refine le_antisymm (iSup_le fun n ↦ (wordPrefixFiltration α).le n) ?_
   refine iSup_le fun k ↦ ?_
   refine Measurable.comap_le ?_
-  refine Measurable.mono ?_ (le_iSup (prefixFiltration α) (k + 1)) le_rfl
+  refine Measurable.mono ?_ (le_iSup (wordPrefixFiltration α) (k + 1)) le_rfl
   intro s _
-  rw [prefixFiltration_apply]
+  rw [wordPrefixFiltration_apply]
   refine ⟨{w : List α | ∃ h : k < w.length, w[k] ∈ s}, trivial, ?_⟩
   ext ω
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, length_prefixList, Nat.lt_add_one_iff]
@@ -434,12 +435,12 @@ theorem iSup_prefixFiltration_eq_pi (α : Type*) [MeasurableSpace α] [Countable
   · intro hω
     exact ⟨Nat.le_refl k, by simpa using hω⟩
 
-/-- At horizon `n + 1`, `prefixFiltration α (n + 1)` coincides with Mathlib's coordinate
+/-- At horizon `n + 1`, `wordPrefixFiltration α (n + 1)` coincides with Mathlib's coordinate
 filtration `MeasureTheory.Filtration.piLE n`. -/
-theorem prefixFiltration_succ_eq_piLE (α : Type*) [MeasurableSpace α] [Countable α]
+theorem wordPrefixFiltration_succ_eq_piLE (α : Type*) [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] (n : ℕ) :
-    prefixFiltration α (n + 1) = Filtration.piLE (X := fun _ : ℕ ↦ α) n := by
-  rw [prefixFiltration_apply, Filtration.piLE_eq_comap_frestrictLe]
+    wordPrefixFiltration α (n + 1) = Filtration.piLE (X := fun _ : ℕ ↦ α) n := by
+  rw [wordPrefixFiltration_apply, Filtration.piLE_eq_comap_frestrictLe]
   refine le_antisymm (MeasurableSpace.comap_le_iff_le_map.mpr ?_) ?_
   · intro s _
     let f : (Π _ : Finset.Iic n, α) → List α := fun u ↦
@@ -778,9 +779,9 @@ private lemma generateFrom_range_wordCylinder_eq_pi {β : Type*} [Finite β] [Me
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨w, rfl⟩
     exact measurableSet_wordCylinder w
-  · rw [← iSup_prefixFiltration_eq_pi β]
+  · rw [← iSup_wordPrefixFiltration_eq_pi β]
     refine iSup_le fun n s hs ↦ ?_
-    obtain ⟨F, rfl⟩ := measurableSet_prefixFiltration_eq_biUnion hs
+    obtain ⟨F, rfl⟩ := measurableSet_wordPrefixFiltration_eq_biUnion hs
     exact MeasurableSet.biUnion (Finset.countable_toSet F) fun w _ ↦
       MeasurableSpace.measurableSet_generateFrom ⟨w.1, rfl⟩
 
@@ -813,7 +814,7 @@ private lemma integrable_comp_prefixList [Finite α] (μ : Measure (ℕ → α))
     Integrable (fun ω : ℕ → α ↦ g (prefixList n ω)) μ := by
   have := Fintype.ofFinite α
   have hsm : StronglyMeasurable (fun ω : ℕ → α ↦ g (prefixList n ω)) :=
-    (stronglyMeasurable_comp_prefixList n g).mono ((prefixFiltration α).le n)
+    (stronglyMeasurable_comp_prefixList n g).mono ((wordPrefixFiltration α).le n)
   let M : ℝ := Finset.univ.sup'
     (Finset.univ_nonempty_iff.mpr ⟨⟨prefixList n (fun _ ↦ Classical.arbitrary α),
       length_prefixList n _⟩⟩)
@@ -873,10 +874,11 @@ theorem setIntegral_wordCylinder_comp_prefixList_succ (p : List α → α → �
     smul_eq_mul, treePathMeasure_real_wordCylinder, wordWeight_append_singleton, mul_assoc]
 
 /-- One-step conditional expectation formula for `g (prefixList (n + 1) ω)` given
-`prefixFiltration α n`. -/
+`wordPrefixFiltration α n`. -/
 theorem condExp_comp_prefixList_succ (p : List α → α → ℝ) (hp_nonneg : ∀ w a, 0 ≤ p w a)
     (hp_sum : ∀ w, ∑ a, p w a = 1) (n : ℕ) (g : List α → ℝ) :
-    (treePathMeasure p hp_nonneg hp_sum)[fun ω ↦ g (prefixList (n + 1) ω) | prefixFiltration α n]
+    (treePathMeasure p hp_nonneg hp_sum)[fun ω ↦ g (prefixList (n + 1) ω) |
+        wordPrefixFiltration α n]
       =ᵐ[treePathMeasure p hp_nonneg hp_sum]
         fun ω ↦ ∑ a : α, p (prefixList n ω) a * g (prefixList n ω ++ [a]) := by
   let μ := treePathMeasure p hp_nonneg hp_sum
@@ -885,12 +887,13 @@ theorem condExp_comp_prefixList_succ (p : List α → α → ℝ) (hp_nonneg : �
   let condFun : (ℕ → α) → ℝ := fun ω ↦ h (prefixList n ω)
   have hint_f : Integrable (fun ω : ℕ → α ↦ g (prefixList (n + 1) ω)) μ :=
     integrable_comp_prefixList μ (n + 1) hne_a g
-  have hsm_c : StronglyMeasurable[prefixFiltration α n] condFun :=
+  have hsm_c : StronglyMeasurable[wordPrefixFiltration α n] condFun :=
     stronglyMeasurable_comp_prefixList n h
   have hint_c : Integrable condFun μ := integrable_comp_prefixList μ n hne_a h
-  refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_eq ((prefixFiltration α).le n) hint_f
+  refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_eq
+    ((wordPrefixFiltration α).le n) hint_f
     (fun _ _ _ ↦ hint_c.integrableOn) (fun s hs _ ↦ ?_) hsm_c.aestronglyMeasurable).symm
-  obtain ⟨F, rfl⟩ := measurableSet_prefixFiltration_eq_biUnion hs
+  obtain ⟨F, rfl⟩ := measurableSet_wordPrefixFiltration_eq_biUnion hs
   rw [integral_biUnion_finset F (fun w _ ↦ measurableSet_wordCylinder w.1)
       (fun w₁ _ w₂ _ hne ↦ pairwise_disjoint_wordCylinder_of_length n hne)
       (fun w _ ↦ hint_c.integrableOn),
@@ -985,14 +988,14 @@ theorem fairBernoulliTreeMeasure_eq_infinitePi :
 `fairBernoulliTreeMeasure`. -/
 theorem condExp_fairBernoulliTreeMeasure_count_succ (n : ℕ) :
     fairBernoulliTreeMeasure[fun ω ↦ ((prefixList (n + 1) ω).count (1 : Fin 2) : ℝ) |
-        prefixFiltration (Fin 2) n]
+        wordPrefixFiltration (Fin 2) n]
       =ᵐ[fairBernoulliTreeMeasure]
         fun ω ↦ ((prefixList n ω).count (1 : Fin 2) : ℝ) + 1 / 2 := by
   have hcond := condExp_comp_prefixList_succ fairBernoulliTransition
     fairBernoulliTransition_nonneg fairBernoulliTransition_sum n
     (fun w ↦ (w.count (1 : Fin 2) : ℝ))
   change fairBernoulliTreeMeasure[fun ω ↦ ((prefixList (n + 1) ω).count (1 : Fin 2) : ℝ) |
-      prefixFiltration (Fin 2) n] =ᵐ[fairBernoulliTreeMeasure] _ at hcond
+      wordPrefixFiltration (Fin 2) n] =ᵐ[fairBernoulliTreeMeasure] _ at hcond
   filter_upwards [hcond] with ω hω
   rw [hω, Fin.sum_univ_two]
   simp only [fairBernoulliTransition, List.count_append, List.count_cons, List.count_nil,

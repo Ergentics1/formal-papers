@@ -554,7 +554,7 @@ theorem isSuperDominatingSet_iff_hasExternalPrivateNeighbor_compl (G : SimpleGra
 lemma IsSuperDominatingSet.isDominatingSet {G : SimpleGraph V} {S : Set V}
     (hS : IsSuperDominatingSet G S) : G.IsDominatingSet S := by
   rw [isSuperDominatingSet_iff_hasExternalPrivateNeighbor_compl] at hS
-  rw [isDominatingSet_iff]; intro v hv
+  rw [isDominatingSet_iff]; intro v; refine or_iff_not_imp_left.mpr fun hv ↦ ?_
   obtain ⟨u, hu, huv, _⟩ := hS v hv; exact ⟨u, hu, huv.symm⟩
 
 lemma IsSuperDominatingSet.mono {G : SimpleGraph V} {S T : Set V} (hS : IsSuperDominatingSet G S)
@@ -1043,7 +1043,8 @@ lemma isEnclavelessSet_iff (G : SimpleGraph V) (S : Set V) :
 /-- A vertex set `S` is enclaveless iff its complement `Sᶜ` is a dominating set. -/
 theorem isEnclavelessSet_iff_isDominatingSet_compl (G : SimpleGraph V) (S : Set V) :
     IsEnclavelessSet G S ↔ G.IsDominatingSet Sᶜ := by
-  rw [isEnclavelessSet_iff, isDominatingSet_iff]; simp only [Set.mem_compl_iff, not_not]
+  rw [isEnclavelessSet_iff, isDominatingSet_iff]
+  simp only [or_iff_not_imp_left, Set.mem_compl_iff, not_not]
 
 lemma IsEnclavelessSet.mono {G : SimpleGraph V} {S T : Set V} (hS : IsEnclavelessSet G S)
     (hTS : T ⊆ S) : IsEnclavelessSet G T :=
@@ -1274,7 +1275,8 @@ variable {V : Type*}
 /-- In a graph without isolated vertices, every vertex cover is a dominating set. -/
 theorem IsVertexCover.isDominatingSet {G : SimpleGraph V} {C : Set V} (hC : G.IsVertexCover C)
     (hnoiso : ∀ v, (G.neighborSet v).Nonempty) : G.IsDominatingSet C := by
-  rw [isDominatingSet_iff]; intro v hv; obtain ⟨w, hvw⟩ := hnoiso v
+  rw [isDominatingSet_iff]; intro v; refine or_iff_not_imp_left.mpr fun hv ↦ ?_
+  obtain ⟨w, hvw⟩ := hnoiso v
   exact ⟨w, (hC hvw).resolve_left hv, hvw⟩
 
 /-- An independent dominating set (expressed via `IsVertexCover Sᶜ`) is minimal dominating. -/
@@ -1282,7 +1284,7 @@ theorem IsVertexCover.isMinimalDominatingSet_compl {G : SimpleGraph V} {S : Set 
     (hC : G.IsVertexCover Sᶜ) (hdom : G.IsDominatingSet S) : IsMinimalDominatingSet G S := by
   rw [isMinimalDominatingSet_iff_not_sdiff]
   refine ⟨hdom, fun u hu hsub ↦ ?_⟩
-  obtain ⟨v, hv, huv⟩ := hsub u (fun h ↦ h.2 rfl)
+  obtain ⟨v, hv, huv⟩ := (isDominatingSet_iff.mp hsub u).resolve_left (fun h ↦ h.2 rfl)
   exact (isIndepSet_compl_iff_isVertexCover.mpr hC) (by simpa using hv.1) (by simpa using hu)
     (G.ne_of_adj huv).symm huv.symm
 
@@ -1327,10 +1329,12 @@ private theorem top_fin_two_witnesses :
     obtain ⟨v, hv, _, _⟩ := (isOpenIrredundantSet_iff (⊤ : SimpleGraph (Fin 2)) _).mp h 0 (by simp)
     exact hv (Set.mem_univ v)
   · rw [isMinimalDominatingSet_iff_not_sdiff]
-    refine ⟨fun u hu ↦ ⟨0, rfl, by simpa using hu⟩, fun u hu h ↦ ?_⟩
-    rcases hu with rfl; have h1 := h 0 (by simp); simp at h1
+    refine ⟨isDominatingSet_iff.mpr fun u ↦
+        or_iff_not_imp_left.mpr fun hu ↦ ⟨0, rfl, by simpa using hu⟩, fun u hu h ↦ ?_⟩
+    rcases hu with rfl; have := (isDominatingSet_iff.mp h 0).resolve_left (by simp); simp at this
   · intro h
-    refine (isMinimalDominatingSet_iff_not_sdiff _ _).mp h |>.2 0 (Set.mem_univ 0) fun u hu ↦ ?_
+    refine (isMinimalDominatingSet_iff_not_sdiff _ _).mp h |>.2 0 (Set.mem_univ 0)
+      (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_)
     have hu0 : u = 0 := by simpa using hu
     subst hu0; exact ⟨1, ⟨Set.mem_univ _, by decide⟩, by decide⟩
   · rw [isMinimalSuperDominatingSet_iff_not_sdiff]
@@ -1436,21 +1440,25 @@ theorem pathThree_strict_separations :
   intro P3
   have hdom : P3.dominationNumber = 1 := by
     refine le_antisymm ?_ P3.one_le_dominationNumber_of_nonempty
-    refine P3.dominationNumber_le_of_isDominatingSet (S := {1}) fun u hu ↦
-      ⟨1, Finset.mem_singleton_self 1, by fin_cases u <;> simp_all [P3]⟩
+    refine P3.dominationNumber_le_of_isDominatingSet (S := {1})
+      (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+        ⟨1, Finset.mem_singleton_self 1, by fin_cases u <;> simp_all [P3]⟩)
   have hΨ : enclavelessNumber P3 = 2 := by
     have := enclavelessNumber_add_dominationNumber P3
     simp only [Fintype.card_fin] at this; omega
   have h02 : IsMinimalDominatingSet P3 (({0, 2} : Finset (Fin 3)) : Set (Fin 3)) := by
     rw [isMinimalDominatingSet_iff_not_sdiff]
-    refine ⟨fun u hu ↦ ?_, fun u hu hsub ↦ ?_⟩
+    refine ⟨isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
+      fun u hu hsub ↦ ?_⟩
     · have hu1 : u = 1 := by fin_cases u <;> simp_all
       subst hu1; exact ⟨0, by simp, by simp [P3]⟩
     · simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
         Set.mem_singleton_iff] at hu
       rcases hu with rfl | rfl
-      · obtain ⟨v, hv, hadj⟩ := hsub 0 (by simp); fin_cases v <;> simp_all [P3]
-      · obtain ⟨v, hv, hadj⟩ := hsub 2 (by simp); fin_cases v <;> simp_all [P3]
+      · obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp hsub 0).resolve_left (by simp)
+        fin_cases v <;> simp_all [P3]
+      · obtain ⟨v, hv, hadj⟩ := (isDominatingSet_iff.mp hsub 2).resolve_left (by simp)
+        fin_cases v <;> simp_all [P3]
   have hΓ : upperDominationNumber P3 = 2 := by
     refine le_antisymm ?_ (by simpa using card_le_upperDominationNumber h02)
     obtain ⟨S, hmin, hcard⟩ := exists_isMinimalDominatingSet_card_eq_upperDominationNumber P3
@@ -1459,7 +1467,8 @@ theorem pathThree_strict_separations :
       rw [← Finset.coe_univ, Finset.coe_inj]
       exact Finset.eq_univ_of_card S (by simp only [Fintype.card_fin]; omega)
     refine (isMinimalDominatingSet_iff_not_sdiff _ _).mp (huniv ▸ hmin) |>.2 0
-      (Set.mem_univ _) fun u hu ↦ ⟨1, ⟨Set.mem_univ _, by decide⟩, ?_⟩
+      (Set.mem_univ _) (isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦
+        ⟨1, ⟨Set.mem_univ _, by decide⟩, ?_⟩)
     have hu0 : u = 0 := by by_contra hne; exact hu ⟨Set.mem_univ _, hne⟩
     subst hu0; simp [P3]
   have hψ : lowerEnclavelessNumber P3 = 1 := by

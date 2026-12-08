@@ -18,15 +18,15 @@ graphs:
    matrix `W` with zero diagonal vanishing on non-edges of `G`, `G.indepNum` is at most
    `min (n₀(W) + n₊(W)) (n₀(W) + n₋(W))`.
 2. **Lovász's semidefinite $\vartheta$-function**: The feasible spectraplex `G.lovaszThetaSet`
-   of positive-semidefinite trace-`1` matrices vanishing on edges of `G`, and `G.lovaszTheta` as
+   of positive-semidefinite trace-`1` matrices vanishing on edges of `G`, and `lovaszTheta G` as
    the supremum of `∑ u, ∑ v, B u v` (equivalently `(J * B).trace` or `1 ⬝ᵥ B *ᵥ 1`), with
    compactness, attainment, subgraph antitonicity, and graph-isomorphism invariance.
-3. **The Lovász Sandwich Theorem**: `(G.indepNum : ℝ) ≤ G.lovaszTheta ≤
-   (Gᶜ.chromaticNumber.toNat : ℝ)` and `(G.cliqueNum : ℝ) ≤ Gᶜ.lovaszTheta ≤
+3. **The Lovász Sandwich Theorem**: `(G.indepNum : ℝ) ≤ lovaszTheta G ≤
+   (Gᶜ.chromaticNumber.toNat : ℝ)` and `(G.cliqueNum : ℝ) ≤ lovaszTheta Gᶜ ≤
    (G.chromaticNumber.toNat : ℝ)` on nonempty finite graphs.
 4. **Strengthened Hoffman ratio bound**: On any nonempty `k`-regular simple graph (`1 ≤ k`), the
    least adjacency eigenvalue `μ` satisfies `μ < 0` and
-   `(G.indepNum : ℝ) ≤ G.lovaszTheta ≤ -|V| * μ / (k - μ)`.
+   `(G.indepNum : ℝ) ≤ lovaszTheta G ≤ -|V| * μ / (k - μ)`.
 
 ## Main declarations
 
@@ -34,12 +34,14 @@ graphs:
 * `SimpleGraph.indepNum_le_card_eigenvalues_nonneg`,
   `SimpleGraph.indepNum_le_card_eigenvalues_nonpos`, `SimpleGraph.indepNum_le_min_inertia`:
   Cvetković's weighted inertia bounds and dual clique bounds.
-* `SimpleGraph.lovaszThetaSet`, `SimpleGraph.lovaszTheta`, `SimpleGraph.isCompact_lovaszThetaSet`,
-  `SimpleGraph.exists_mem_lovaszThetaSet_eq_lovaszTheta`, `SimpleGraph.lovaszTheta_anti`,
-  `SimpleGraph.lovaszTheta_congr`: Lovász spectraplex, attainment, antitonicity, and invariance.
-* `SimpleGraph.indepNum_le_lovaszTheta`, `SimpleGraph.lovaszTheta_le_of_compl_colorable`,
-  `SimpleGraph.lovaszTheta_le_chromaticNumber_compl`, `SimpleGraph.cliqueNum_le_lovaszTheta_compl`,
-  `SimpleGraph.lovaszTheta_compl_le_chromaticNumber`: the Lovász Sandwich Theorem.
+* `SimpleGraph.lovaszThetaSet`, `PaperLib.SimpleGraph.lovaszTheta`,
+  `SimpleGraph.isCompact_lovaszThetaSet`, `SimpleGraph.exists_mem_lovaszThetaSet_eq_lovaszTheta`,
+  `SimpleGraph.lovaszTheta_anti`, `SimpleGraph.lovaszTheta_congr`: Lovász spectraplex, attainment,
+  antitonicity, and invariance.
+* `PaperLib.SimpleGraph.indepNum_le_lovaszTheta`, `SimpleGraph.lovaszTheta_le_of_compl_colorable`,
+  `PaperLib.SimpleGraph.lovaszTheta_le_chromaticNumber_compl`,
+  `SimpleGraph.cliqueNum_le_lovaszTheta_compl`, `SimpleGraph.lovaszTheta_compl_le_chromaticNumber`:
+  the Lovász Sandwich Theorem.
 * `SimpleGraph.eigenvalues₀_last_adjMatrix_lt_zero`, `SimpleGraph.lovaszTheta_le_hoffman_ratio`,
   `SimpleGraph.indepNum_le_hoffman_ratio`: Lovász's strengthened Hoffman ratio bound.
 -/
@@ -232,19 +234,27 @@ theorem mem_lovaszThetaSet_bot_iff {B : Matrix V V ℝ} :
 
 /-- The **Lovász $\vartheta$-number** of a finite simple graph `G`, defined as the supremum of the
 sum of all entries `∑ u, ∑ v, B u v` over `B ∈ G.lovaszThetaSet`. -/
-noncomputable def lovaszTheta (G : SimpleGraph V) : ℝ :=
+noncomputable def _root_.PaperLib.SimpleGraph.lovaszTheta (G : SimpleGraph V) : ℝ :=
   sSup ((fun B : Matrix V V ℝ ↦ ∑ u : V, ∑ v : V, B u v) '' G.lovaszThetaSet)
 
-/-- Definitional unfolding of `SimpleGraph.lovaszTheta`. -/
+end LovaszThetaDefs
+
+open PaperLib.SimpleGraph (lovaszTheta)
+
+section LovaszThetaProps
+
+variable {V : Type*} [Fintype V]
+
+/-- Definitional unfolding of `PaperLib.SimpleGraph.lovaszTheta`. -/
 theorem lovaszTheta_def (G : SimpleGraph V) :
-    G.lovaszTheta =
+    lovaszTheta G =
       sSup ((fun B : Matrix V V ℝ ↦ ∑ u : V, ∑ v : V, B u v) '' G.lovaszThetaSet) :=
   rfl
 
-/-- Equivalence of `G.lovaszTheta` with the trace-objective formulation
+/-- Equivalence of `lovaszTheta G` with the trace-objective formulation
 `sSup {tr(J * B) | B ∈ G.lovaszThetaSet}` where `J` is the all-ones matrix. -/
 theorem lovaszTheta_eq_sSup_trace_allOnes_mul (G : SimpleGraph V) :
-    G.lovaszTheta =
+    lovaszTheta G =
       sSup ((fun B : Matrix V V ℝ ↦ (Matrix.of (fun _ _ : V ↦ (1 : ℝ)) * B).trace) ''
         G.lovaszThetaSet) := by
   rw [lovaszTheta_def]
@@ -253,10 +263,10 @@ theorem lovaszTheta_eq_sSup_trace_allOnes_mul (G : SimpleGraph V) :
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply, one_mul]
   exact Finset.sum_comm
 
-/-- Equivalence of `G.lovaszTheta` with the bilinear all-ones form formulation
+/-- Equivalence of `lovaszTheta G` with the bilinear all-ones form formulation
 `sSup {1 ⬝ᵥ B *ᵥ 1 | B ∈ G.lovaszThetaSet}`. -/
 theorem lovaszTheta_eq_sSup_dotProduct_ones (G : SimpleGraph V) :
-    G.lovaszTheta =
+    lovaszTheta G =
       sSup ((fun B : Matrix V V ℝ ↦ dotProduct (1 : V → ℝ) (B *ᵥ 1)) '' G.lovaszThetaSet) := by
   rw [lovaszTheta_def]
   congr 1
@@ -302,9 +312,9 @@ theorem bddAbove_image_lovaszThetaSet (G : SimpleGraph V) :
     (continuous_finsetSum _ fun u _ ↦ continuous_finsetSum _ fun v _ ↦
       continuous_id.matrix_elem u v).continuousOn
 
-/-- Any feasible matrix `B ∈ G.lovaszThetaSet` has entry sum at most `G.lovaszTheta`. -/
+/-- Any feasible matrix `B ∈ G.lovaszThetaSet` has entry sum at most `lovaszTheta G`. -/
 theorem sum_le_lovaszTheta {G : SimpleGraph V} {B : Matrix V V ℝ} (hB : B ∈ G.lovaszThetaSet) :
-    (∑ u : V, ∑ v : V, B u v) ≤ G.lovaszTheta :=
+    (∑ u : V, ∑ v : V, B u v) ≤ lovaszTheta G :=
   le_csSup G.bddAbove_image_lovaszThetaSet ⟨B, hB, rfl⟩
 
 /-- Image inclusion of the Lovász objective sets along a graph isomorphism. -/
@@ -329,12 +339,12 @@ private lemma image_lovaszThetaSet_subset_of_iso {W : Type*} [Fintype W]
 /-- **Graph-isomorphism invariance**: isomorphic finite simple graphs have equal Lovász
 $\vartheta$-numbers. -/
 theorem lovaszTheta_congr {W : Type*} [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.lovaszTheta = H.lovaszTheta := by
+    (e : G ≃g H) : lovaszTheta G = lovaszTheta H := by
   have himg := Set.Subset.antisymm (image_lovaszThetaSet_subset_of_iso e)
     (image_lovaszThetaSet_subset_of_iso e.symm)
   simp only [lovaszTheta_def, himg]
 
-end LovaszThetaDefs
+end LovaszThetaProps
 
 section LovaszThetaAttainment
 
@@ -356,9 +366,9 @@ theorem lovaszThetaSet_nonempty (G : SimpleGraph V) : G.lovaszThetaSet.Nonempty 
   exact ⟨_, G.card_inv_smul_one_mem_lovaszThetaSet⟩
 
 /-- **Attainment of the Lovász $\vartheta$-number**: on any nonempty finite simple graph `G`, there
-exists a feasible matrix `B ∈ G.lovaszThetaSet` achieving `∑ u, ∑ v, B u v = G.lovaszTheta`. -/
+exists a feasible matrix `B ∈ G.lovaszThetaSet` achieving `∑ u, ∑ v, B u v = lovaszTheta G`. -/
 theorem exists_mem_lovaszThetaSet_eq_lovaszTheta (G : SimpleGraph V) :
-    ∃ B ∈ G.lovaszThetaSet, (∑ u : V, ∑ v : V, B u v) = G.lovaszTheta := by
+    ∃ B ∈ G.lovaszThetaSet, (∑ u : V, ∑ v : V, B u v) = lovaszTheta G := by
   have hcont : Continuous (fun B : Matrix V V ℝ ↦ ∑ u : V, ∑ v : V, B u v) :=
     continuous_finsetSum _ fun u _ ↦ continuous_finsetSum _ fun v _ ↦
       continuous_id.matrix_elem u v
@@ -367,15 +377,15 @@ theorem exists_mem_lovaszThetaSet_eq_lovaszTheta (G : SimpleGraph V) :
   refine ⟨B, hB, le_antisymm (sum_le_lovaszTheta hB) ?_⟩
   exact csSup_le (G.lovaszThetaSet_nonempty.image _) (by rintro _ ⟨B', hB', rfl⟩; exact hmax hB')
 
-/-- Upper bound criterion for `G.lovaszTheta`: if every `B ∈ G.lovaszThetaSet` has entry sum at
-most `c`, then `G.lovaszTheta ≤ c`. -/
+/-- Upper bound criterion for `lovaszTheta G`: if every `B ∈ G.lovaszThetaSet` has entry sum at
+most `c`, then `lovaszTheta G ≤ c`. -/
 theorem lovaszTheta_le_iff {G : SimpleGraph V} {c : ℝ} :
-    G.lovaszTheta ≤ c ↔ ∀ B ∈ G.lovaszThetaSet, (∑ u : V, ∑ v : V, B u v) ≤ c :=
+    lovaszTheta G ≤ c ↔ ∀ B ∈ G.lovaszThetaSet, (∑ u : V, ∑ v : V, B u v) ≤ c :=
   ⟨fun h _ hB ↦ (sum_le_lovaszTheta hB).trans h,
     fun h ↦ csSup_le (G.lovaszThetaSet_nonempty.image _) (by rintro _ ⟨B, hB, rfl⟩; exact h B hB)⟩
 
-/-- On any nonempty finite simple graph, `1 ≤ G.lovaszTheta`. -/
-theorem one_le_lovaszTheta (G : SimpleGraph V) : 1 ≤ G.lovaszTheta := by
+/-- On any nonempty finite simple graph, `1 ≤ lovaszTheta G`. -/
+theorem one_le_lovaszTheta (G : SimpleGraph V) : 1 ≤ lovaszTheta G := by
   classical
   have hmem := G.card_inv_smul_one_mem_lovaszThetaSet
   have hcard : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
@@ -385,18 +395,19 @@ theorem one_le_lovaszTheta (G : SimpleGraph V) : 1 ≤ G.lovaszTheta := by
   exact hsum ▸ sum_le_lovaszTheta hmem
 
 /-- **Subgraph antitonicity**: if `G ≤ H` on a nonempty finite vertex set, then
-`H.lovaszTheta ≤ G.lovaszTheta`. -/
+`lovaszTheta H ≤ lovaszTheta G`. -/
 @[gcongr]
 theorem lovaszTheta_anti {G H : SimpleGraph V} (h : G ≤ H) :
-    H.lovaszTheta ≤ G.lovaszTheta :=
+    lovaszTheta H ≤ lovaszTheta G :=
   csSup_le_csSup G.bddAbove_image_lovaszThetaSet (H.lovaszThetaSet_nonempty.image _)
     (Set.image_mono (lovaszThetaSet_anti h))
 
 /-! ### Lovász Sandwich Theorem -/
 
 /-- **Lovász Sandwich Theorem (lower bound)**: for any nonempty finite simple graph `G`, the
-independence number satisfies `(G.indepNum : ℝ) ≤ G.lovaszTheta`. -/
-theorem indepNum_le_lovaszTheta (G : SimpleGraph V) : (G.indepNum : ℝ) ≤ G.lovaszTheta := by
+independence number satisfies `(G.indepNum : ℝ) ≤ lovaszTheta G`. -/
+theorem _root_.PaperLib.SimpleGraph.indepNum_le_lovaszTheta (G : SimpleGraph V) :
+    (G.indepNum : ℝ) ≤ lovaszTheta G := by
   classical
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   have hm_pos : 0 < G.indepNum := by
@@ -427,9 +438,9 @@ theorem indepNum_le_lovaszTheta (G : SimpleGraph V) : (G.indepNum : ℝ) ≤ G.l
   exact hB_sum ▸ sum_le_lovaszTheta hB_mem
 
 /-- **Lovász Sandwich Theorem (coloring upper bound)**: if the complement `Gᶜ` is `r`-colorable,
-then `G.lovaszTheta ≤ r`. -/
+then `lovaszTheta G ≤ r`. -/
 theorem lovaszTheta_le_of_compl_colorable {G : SimpleGraph V} {r : ℕ} (hc : Gᶜ.Colorable r) :
-    G.lovaszTheta ≤ r := by
+    lovaszTheta G ≤ r := by
   obtain ⟨C⟩ := hc
   rw [lovaszTheta_le_iff]
   rintro B ⟨hpsd, htr, hadj⟩
@@ -493,27 +504,27 @@ theorem lovaszTheta_le_of_compl_colorable {G : SimpleGraph V} {r : ℕ} (hc : G�
   linarith
 
 /-- **Lovász Sandwich Theorem (chromatic upper bound)**: for any nonempty finite simple graph `G`,
-`G.lovaszTheta ≤ (Gᶜ.chromaticNumber.toNat : ℝ)`. -/
-theorem lovaszTheta_le_chromaticNumber_compl (G : SimpleGraph V) :
-    G.lovaszTheta ≤ (Gᶜ.chromaticNumber.toNat : ℝ) :=
+`lovaszTheta G ≤ (Gᶜ.chromaticNumber.toNat : ℝ)`. -/
+theorem _root_.PaperLib.SimpleGraph.lovaszTheta_le_chromaticNumber_compl (G : SimpleGraph V) :
+    lovaszTheta G ≤ (Gᶜ.chromaticNumber.toNat : ℝ) :=
   lovaszTheta_le_of_compl_colorable Gᶜ.colorable_chromaticNumber_of_fintype
 
 /-- **Dual Lovász Sandwich Theorem (clique lower bound)**: for any nonempty finite simple graph
-`G`, `(G.cliqueNum : ℝ) ≤ Gᶜ.lovaszTheta`. -/
+`G`, `(G.cliqueNum : ℝ) ≤ lovaszTheta Gᶜ`. -/
 theorem cliqueNum_le_lovaszTheta_compl (G : SimpleGraph V) :
-    (G.cliqueNum : ℝ) ≤ Gᶜ.lovaszTheta := by
-  simpa only [indepNum_compl] using Gᶜ.indepNum_le_lovaszTheta
+    (G.cliqueNum : ℝ) ≤ lovaszTheta Gᶜ := by
+  simpa only [indepNum_compl] using PaperLib.SimpleGraph.indepNum_le_lovaszTheta Gᶜ
 
 /-- **Dual Lovász Sandwich Theorem (chromatic upper bound)**: for any nonempty finite simple graph
-`G`, `Gᶜ.lovaszTheta ≤ (G.chromaticNumber.toNat : ℝ)`. -/
+`G`, `lovaszTheta Gᶜ ≤ (G.chromaticNumber.toNat : ℝ)`. -/
 theorem lovaszTheta_compl_le_chromaticNumber (G : SimpleGraph V) :
-    Gᶜ.lovaszTheta ≤ (G.chromaticNumber.toNat : ℝ) := by
-  simpa only [compl_compl] using Gᶜ.lovaszTheta_le_chromaticNumber_compl
+    lovaszTheta Gᶜ ≤ (G.chromaticNumber.toNat : ℝ) := by
+  simpa only [compl_compl] using PaperLib.SimpleGraph.lovaszTheta_le_chromaticNumber_compl Gᶜ
 
 /-- On any nonempty finite vertex set `V`, the complete graph `⊤` has Lovász $\vartheta$-number
 `1`. -/
 @[simp]
-theorem lovaszTheta_top : (⊤ : SimpleGraph V).lovaszTheta = 1 := by
+theorem lovaszTheta_top : lovaszTheta (⊤ : SimpleGraph V) = 1 := by
   refine le_antisymm ?_ (one_le_lovaszTheta ⊤)
   have hc : (⊤ : SimpleGraph V)ᶜ.Colorable 1 := by
     rw [compl_top]
@@ -523,14 +534,14 @@ theorem lovaszTheta_top : (⊤ : SimpleGraph V).lovaszTheta = 1 := by
 /-- On any nonempty finite vertex set `V`, the empty graph `⊥` has Lovász $\vartheta$-number
 `Fintype.card V`. -/
 @[simp]
-theorem lovaszTheta_bot : (⊥ : SimpleGraph V).lovaszTheta = Fintype.card V := by
+theorem lovaszTheta_bot : lovaszTheta (⊥ : SimpleGraph V) = Fintype.card V := by
   refine le_antisymm ?_ ?_
   · have hc : (⊥ : SimpleGraph V)ᶜ.Colorable (Fintype.card V) :=
       (⊥ : SimpleGraph V)ᶜ.colorable_of_fintype
     exact lovaszTheta_le_of_compl_colorable hc
   · have hind : (⊥ : SimpleGraph V).indepNum = Fintype.card V := by
       rw [← cliqueNum_compl, compl_bot, cliqueNum_top, Nat.card_eq_fintype_card]
-    simpa [hind] using (⊥ : SimpleGraph V).indepNum_le_lovaszTheta
+    simpa [hind] using PaperLib.SimpleGraph.indepNum_le_lovaszTheta (⊥ : SimpleGraph V)
 
 end LovaszThetaAttainment
 
@@ -681,11 +692,11 @@ private lemma posSemidef_hoffman_matrix {k : ℕ} (hreg : G.IsRegularOfDegree k)
 
 /-- **Lovász's strengthened Hoffman ratio bound**: if `G` is a nonempty finite `k`-regular simple
 graph with `1 ≤ k` and `μ` is the least eigenvalue of its real symmetric adjacency matrix, then
-`G.lovaszTheta ≤ -|V| * μ / (k - μ)`. -/
+`lovaszTheta G ≤ -|V| * μ / (k - μ)`. -/
 theorem lovaszTheta_le_hoffman_ratio {k : ℕ} (hreg : G.IsRegularOfDegree k) (hk : 1 ≤ k) :
     let hA := (G.isSymm_adjMatrix (α := ℝ)).isHermitian
     let μ := hA.eigenvalues₀ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos one_pos⟩
-    G.lovaszTheta ≤ -(Fintype.card V : ℝ) * μ / ((k : ℝ) - μ) := by
+    lovaszTheta G ≤ -(Fintype.card V : ℝ) * μ / ((k : ℝ) - μ) := by
   intro hA μ
   have hμ_lt : μ < 0 := G.eigenvalues₀_last_adjMatrix_lt_zero hreg hk
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
@@ -724,7 +735,7 @@ theorem indepNum_le_hoffman_ratio {k : ℕ} (hreg : G.IsRegularOfDegree k) (hk :
     let hA := (G.isSymm_adjMatrix (α := ℝ)).isHermitian
     let μ := hA.eigenvalues₀ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos one_pos⟩
     (G.indepNum : ℝ) ≤ -(Fintype.card V : ℝ) * μ / ((k : ℝ) - μ) :=
-  G.indepNum_le_lovaszTheta.trans (G.lovaszTheta_le_hoffman_ratio hreg hk)
+  (PaperLib.SimpleGraph.indepNum_le_lovaszTheta G).trans (G.lovaszTheta_le_hoffman_ratio hreg hk)
 
 end HoffmanRatioBound
 
@@ -761,12 +772,12 @@ theorem half_allOnes_mem_bot_and_not_mem_top_fin_two :
     have h01 : B 0 1 = 0 := hadj 0 1 (by decide)
     simp [B] at h01
 
-/-- Exact evaluation on `Fin 2`: `(⊤ : SimpleGraph (Fin 2)).lovaszTheta = 1`. -/
-theorem lovaszTheta_top_fin_two : (⊤ : SimpleGraph (Fin 2)).lovaszTheta = 1 :=
+/-- Exact evaluation on `Fin 2`: `lovaszTheta (⊤ : SimpleGraph (Fin 2)) = 1`. -/
+theorem lovaszTheta_top_fin_two : lovaszTheta (⊤ : SimpleGraph (Fin 2)) = 1 :=
   lovaszTheta_top
 
-/-- Exact evaluation on `Fin 2`: `(⊥ : SimpleGraph (Fin 2)).lovaszTheta = 2`. -/
-theorem lovaszTheta_bot_fin_two : (⊥ : SimpleGraph (Fin 2)).lovaszTheta = 2 := by
+/-- Exact evaluation on `Fin 2`: `lovaszTheta (⊥ : SimpleGraph (Fin 2)) = 2`. -/
+theorem lovaszTheta_bot_fin_two : lovaszTheta (⊥ : SimpleGraph (Fin 2)) = 2 := by
   simp
 
 end FinTwoWitnesses

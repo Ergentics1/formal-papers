@@ -4,9 +4,11 @@ public import PaperLib.Combinatorics.ExtremalGraphTheory.Saturation.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
 
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.Metric
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -21,8 +23,8 @@ under standard Lean axioms:
 
 1. **`SimpleGraph.HasLinearSaturationWith`, `SimpleGraph.HasLinearSaturation`, and
    `SimpleGraph.TuzaLinearSaturationConjecture`** (Tuza, 1992): for every finite simple graph `F`,
-   there exists a slope `c_F : ℝ` such that `sat(n, F) = c_F * n + O(1)` (equivalently,
-   `∃ c C : ℝ, ∀ n, |(sat(n, F) : ℝ) - c * n| ≤ C`).
+   the limit `lim_{n → ∞} sat(n, F) / n` exists (equivalently, there exists a slope `c_F : ℝ` such
+   that `sat(n, F) = c_F * n + o(n)` as `n → ∞`).
 2. **`SimpleGraph.FurediKimCycleSaturationConjecture`** (Füredi–Kim, 2013): there exist `k₀ : ℕ`
    and `C : ℝ` such that for all `k ≥ k₀` and `n : ℕ`,
    `|sat(n, C_k) - ((k - 3) / (k - 4)) * n| ≤ C * k ^ 2`.
@@ -33,7 +35,11 @@ under standard Lean axioms:
 ## Main declarations
 
 * `SimpleGraph.HasLinearSaturationWith`, `SimpleGraph.HasLinearSaturation`,
-  `SimpleGraph.HasLinearSaturationWith.isBigO`, `SimpleGraph.Iso.hasLinearSaturationWith_iff`,
+  `SimpleGraph.hasLinearSaturationWith_iff_isLittleO`,
+  `SimpleGraph.HasLinearSaturationWith.isLittleO`,
+  `SimpleGraph.HasLinearSaturationWith.isBigO`, `SimpleGraph.hasLinearSaturationWith_of_isBigO_one`,
+  `SimpleGraph.hasLinearSaturationWith_of_abs_sub_le`, `SimpleGraph.HasLinearSaturationWith.unique`,
+  `SimpleGraph.HasLinearSaturationWith.nonneg`, `SimpleGraph.Iso.hasLinearSaturationWith_iff`,
   `SimpleGraph.Iso.hasLinearSaturation_iff`, `SimpleGraph.hasLinearSaturationWith_of_eventually_eq`.
 * `SimpleGraph.TuzaLinearSaturationConjecture`, `SimpleGraph.TuzaLinearSaturationConjecture.apply`,
   `SimpleGraph.FurediKimCycleSaturationConjecture`.
@@ -52,42 +58,94 @@ namespace SimpleGraph
 section Conjectures
 
 /-- A simple graph `F` satisfies **linear saturation asymptotics** with slope `c : ℝ` if
-`sat(n, F) = c * n + O(1)` as `n → ∞`, equivalently `∃ C : ℝ, ∀ n : ℕ, |sat(n, F) - c * n| ≤ C`.
--/
+`lim_{n → ∞} sat(n, F) / n = c`, equivalently `sat(n, F) = c * n + o(n)` as `n → ∞`. -/
 def HasLinearSaturationWith {W : Type*} (F : SimpleGraph W) (c : ℝ) : Prop :=
-  ∃ C : ℝ, ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * (n : ℝ)| ≤ C
+  Tendsto (fun n : ℕ ↦ (saturationNumber n F : ℝ) / (n : ℝ)) atTop (nhds c)
 
 lemma hasLinearSaturationWith_def {W : Type*} (F : SimpleGraph W) (c : ℝ) :
     HasLinearSaturationWith F c =
-      (∃ C : ℝ, ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * (n : ℝ)| ≤ C) :=
+      Tendsto (fun n : ℕ ↦ (saturationNumber n F : ℝ) / (n : ℝ)) atTop (nhds c) :=
   rfl
 
 @[simp, grind =]
 lemma hasLinearSaturationWith_iff {W : Type*} (F : SimpleGraph W) (c : ℝ) :
     HasLinearSaturationWith F c ↔
-      ∃ C : ℝ, ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * (n : ℝ)| ≤ C :=
+      Tendsto (fun n : ℕ ↦ (saturationNumber n F : ℝ) / (n : ℝ)) atTop (nhds c) :=
   Iff.rfl
 
-/-- `HasLinearSaturationWith F c` implies `Asymptotics.IsBigO` on `Filter.atTop`. -/
+/-- `HasLinearSaturationWith F c` is equivalent to `sat(n, F) - c * n = o(n)` on
+`Filter.atTop`. -/
+theorem hasLinearSaturationWith_iff_isLittleO {W : Type*} {F : SimpleGraph W} {c : ℝ} :
+    HasLinearSaturationWith F c ↔
+      (fun n : ℕ ↦ (saturationNumber n F : ℝ) - c * (n : ℝ)) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
+  have hgf : ∀ᶠ n : ℕ in atTop, (n : ℝ) = 0 → (saturationNumber n F : ℝ) - c * (n : ℝ) = 0 := by
+    filter_upwards [eventually_ge_atTop 1] with n hn h0
+    exact absurd h0 (by positivity)
+  rw [isLittleO_iff_tendsto' hgf, HasLinearSaturationWith, ← tendsto_sub_nhds_zero_iff]
+  refine tendsto_congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
+  field_simp [hn0]
+
+/-- `HasLinearSaturationWith F c` implies `sat(n, F) - c * n = o(n)` on `Filter.atTop`. -/
+theorem HasLinearSaturationWith.isLittleO {W : Type*} {F : SimpleGraph W} {c : ℝ}
+    (h : HasLinearSaturationWith F c) :
+    (fun n : ℕ ↦ (saturationNumber n F : ℝ) - c * (n : ℝ)) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) :=
+  hasLinearSaturationWith_iff_isLittleO.mp h
+
+/-- `HasLinearSaturationWith F c` implies `sat(n, F) = O(n)` on `Filter.atTop`. -/
 theorem HasLinearSaturationWith.isBigO {W : Type*} {F : SimpleGraph W} {c : ℝ}
     (h : HasLinearSaturationWith F c) :
-    (fun n : ℕ ↦ (saturationNumber n F : ℝ) - c * (n : ℝ)) =O[atTop] (fun _ : ℕ ↦ (1 : ℝ)) := by
-  obtain ⟨C, hC⟩ := h
-  refine IsBigO.of_bound (max C 0) (Filter.Eventually.of_forall fun n ↦ ?_)
-  simpa using (hC n).trans (le_max_left C 0)
+    (fun n : ℕ ↦ (saturationNumber n F : ℝ)) =O[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
+  have h1 : (fun n : ℕ ↦ (saturationNumber n F : ℝ) - c * (n : ℝ)) =O[atTop]
+      (fun n : ℕ ↦ (n : ℝ)) := h.isLittleO.isBigO
+  have h2 : (fun n : ℕ ↦ c * (n : ℝ)) =O[atTop] (fun n : ℕ ↦ (n : ℝ)) :=
+    (isBigO_refl (fun n : ℕ ↦ (n : ℝ)) atTop).const_mul_left c
+  simpa using h1.add h2
 
-/-- `HasLinearSaturation F` holds when there exists a real slope `c` such that
-`sat(n, F) = c * n + O(1)`. -/
+/-- Any graph `F` with `sat(n, F) - c * n = O(1)` satisfies `HasLinearSaturationWith F c`. -/
+theorem hasLinearSaturationWith_of_isBigO_one {W : Type*} {F : SimpleGraph W} {c : ℝ}
+    (h : (fun n : ℕ ↦ (saturationNumber n F : ℝ) - c * (n : ℝ)) =O[atTop]
+      (fun _ : ℕ ↦ (1 : ℝ))) :
+    HasLinearSaturationWith F c := by
+  rw [hasLinearSaturationWith_iff_isLittleO]
+  refine h.trans_isLittleO ?_
+  rw [isLittleO_const_left]
+  exact Or.inr (by simpa [Function.comp_def] using tendsto_natCast_atTop_atTop (R := ℝ))
+
+/-- Any graph `F` with uniformly bounded remainder `|sat(n, F) - c * n| ≤ C` satisfies
+`HasLinearSaturationWith F c`. -/
+theorem hasLinearSaturationWith_of_abs_sub_le {W : Type*} {F : SimpleGraph W} {c C : ℝ}
+    (h : ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * (n : ℝ)| ≤ C) :
+    HasLinearSaturationWith F c := by
+  refine hasLinearSaturationWith_of_isBigO_one ?_
+  refine IsBigO.of_bound (max C 0) (Filter.Eventually.of_forall fun n ↦ ?_)
+  simpa using (h n).trans (le_max_left C 0)
+
+/-- The limiting linear saturation slope is unique. -/
+theorem HasLinearSaturationWith.unique {W : Type*} {F : SimpleGraph W} {c₁ c₂ : ℝ}
+    (h₁ : HasLinearSaturationWith F c₁) (h₂ : HasLinearSaturationWith F c₂) : c₁ = c₂ :=
+  tendsto_nhds_unique h₁ h₂
+
+/-- Any limiting linear saturation slope is nonnegative. -/
+theorem HasLinearSaturationWith.nonneg {W : Type*} {F : SimpleGraph W} {c : ℝ}
+    (h : HasLinearSaturationWith F c) : 0 ≤ c :=
+  ge_of_tendsto' h fun n ↦ by positivity
+
+/-- `HasLinearSaturation F` holds when the limit `lim_{n → ∞} sat(n, F) / n` exists
+(equivalently, there exists a real slope `c` such that `sat(n, F) = c * n + o(n)`). -/
 def HasLinearSaturation {W : Type*} (F : SimpleGraph W) : Prop :=
   ∃ c : ℝ, HasLinearSaturationWith F c
 
 lemma hasLinearSaturation_def {W : Type*} (F : SimpleGraph W) :
-    HasLinearSaturation F = (∃ c C : ℝ, ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * n| ≤ C) :=
+    HasLinearSaturation F =
+      (∃ c : ℝ, Tendsto (fun n : ℕ ↦ (saturationNumber n F : ℝ) / (n : ℝ)) atTop (nhds c)) :=
   rfl
 
 @[simp, grind =]
 lemma hasLinearSaturation_iff {W : Type*} (F : SimpleGraph W) :
-    HasLinearSaturation F ↔ ∃ c C : ℝ, ∀ n : ℕ, |(saturationNumber n F : ℝ) - c * n| ≤ C :=
+    HasLinearSaturation F ↔
+      ∃ c : ℝ, Tendsto (fun n : ℕ ↦ (saturationNumber n F : ℝ) / (n : ℝ)) atTop (nhds c) :=
   Iff.rfl
 
 /-- Isomorphism invariance of `HasLinearSaturationWith`. -/
@@ -102,8 +160,9 @@ theorem Iso.hasLinearSaturation_iff {W W' : Type*} {F : SimpleGraph W} {F' : Sim
   simp only [HasLinearSaturation, Iso.hasLinearSaturationWith_iff e]
 
 /-- **Tuza's Linear Saturation Conjecture (1992)** ([Tuza 1992, *Asymptotic growth of sparse
-saturated structures is locally determined*]): for every finite simple graph `F`, there exists a
-constant `c_F : ℝ` such that `sat(n, F) = c_F * n + O(1)`. -/
+saturated structures is locally determined*]): for every finite simple graph `F`, the limit
+`lim_{n → ∞} sat(n, F) / n` exists (equivalently, there exists `c_F : ℝ` such that
+`sat(n, F) = c_F * n + o(n)`). -/
 def TuzaLinearSaturationConjecture : Prop :=
   ∀ (m : ℕ) (F : SimpleGraph (Fin m)), HasLinearSaturation F
 
@@ -196,7 +255,8 @@ theorem saturationNumber_completeGraph_two (n : ℕ) :
 /-- Unconditional verification of Tuza linearity at `F = K₂` with slope `0`. -/
 theorem hasLinearSaturation_completeGraph_two :
     HasLinearSaturationWith (⊤ : SimpleGraph (Fin 2)) 0 :=
-  ⟨0, fun n ↦ by simp [saturationNumber_completeGraph_two n]⟩
+  hasLinearSaturationWith_of_abs_sub_le (C := 0) fun n ↦ by
+    simp [saturationNumber_completeGraph_two n]
 
 /-- For every `n ≥ 1`, `sat(n, K₃) = n - 1` (witnessed by star graphs `K_{1, n-1}`). -/
 theorem saturationNumber_completeGraph_three {n : ℕ} (hn : 1 ≤ n) :
@@ -318,7 +378,7 @@ theorem saturationNumber_completeGraph_three {n : ℕ} (hn : 1 ≤ n) :
 /-- Unconditional verification of Tuza linearity at `F = K₃` with slope `1`. -/
 theorem hasLinearSaturation_completeGraph_three :
     HasLinearSaturationWith (⊤ : SimpleGraph (Fin 3)) 1 := by
-  refine ⟨1, fun n ↦ ?_⟩
+  refine hasLinearSaturationWith_of_abs_sub_le (C := 1) fun n ↦ ?_
   by_cases hn : n = 0
   · subst hn
     have hle : saturationNumber 0 (⊤ : SimpleGraph (Fin 3)) = 0 := by
@@ -343,7 +403,8 @@ theorem hasLinearSaturationWith_of_eventually_eq {W : Type*} {F : SimpleGraph W}
     {c d : ℝ} {n₀ : ℕ} (h : ∀ n ≥ n₀, (saturationNumber n F : ℝ) = c * n + d) :
     HasLinearSaturationWith F c := by
   classical
-  refine ⟨max |d| (∑ n ∈ Finset.range n₀, |(saturationNumber n F : ℝ) - c * n|), fun n ↦ ?_⟩
+  refine hasLinearSaturationWith_of_abs_sub_le
+    (C := max |d| (∑ n ∈ Finset.range n₀, |(saturationNumber n F : ℝ) - c * n|)) fun n ↦ ?_
   by_cases hn : n₀ ≤ n
   · rw [h n hn]
     have : c * n + d - c * n = d := by ring

@@ -739,24 +739,24 @@ theorem AreOppositeCATZeroStrainersOn.subset {k : ℕ} {δ : ℝ} {p q : Fin k �
 
 /-- A positive radius $\sigma > 0$ is a *straining radius* for $(p, \delta)$ at $x$ if for every
 $y \in B(x, \sigma)$ and every unit-distance opposite tuple $q$ at $x$, $p$ and $q$ are opposite
-$(k, 2\delta)$-strainers on $B(y, \sigma)$. -/
+$(k, 3\delta)$-strainers on $B(y, \sigma)$. -/
 def IsStrainingRadiusAt {k : ℕ} (δ : ℝ) (p : Fin k → X) (x : X) (σ : ℝ) : Prop :=
   0 < σ ∧ ∀ y ∈ ball x σ, ∀ q : Fin k → X,
     (∀ i, dist x (q i) = 1 ∧ ∃ (hp : p i ≠ x) (hq : q i ≠ x),
       dist (catZeroDirection x (p i) hp) (catZeroDirection x (q i) hq) = Real.pi) →
-    AreOppositeCATZeroStrainersOn (2 * δ) p q (ball y σ)
+    AreOppositeCATZeroStrainersOn (3 * δ) p q (ball y σ)
 
 theorem isStrainingRadiusAt_def {k : ℕ} (δ : ℝ) (p : Fin k → X) (x : X) (σ : ℝ) :
     IsStrainingRadiusAt δ p x σ = (0 < σ ∧ ∀ y ∈ ball x σ, ∀ q : Fin k → X,
       (∀ i, dist x (q i) = 1 ∧ ∃ (hp : p i ≠ x) (hq : q i ≠ x),
         dist (catZeroDirection x (p i) hp) (catZeroDirection x (q i) hq) = Real.pi) →
-      AreOppositeCATZeroStrainersOn (2 * δ) p q (ball y σ)) := rfl
+      AreOppositeCATZeroStrainersOn (3 * δ) p q (ball y σ)) := rfl
 
 @[grind =] theorem isStrainingRadiusAt_iff {k : ℕ} {δ : ℝ} {p : Fin k → X} {x : X} {σ : ℝ} :
     IsStrainingRadiusAt δ p x σ ↔ 0 < σ ∧ ∀ y ∈ ball x σ, ∀ q : Fin k → X,
       (∀ i, dist x (q i) = 1 ∧ ∃ (hp : p i ≠ x) (hq : q i ≠ x),
         dist (catZeroDirection x (p i) hp) (catZeroDirection x (q i) hq) = Real.pi) →
-      AreOppositeCATZeroStrainersOn (2 * δ) p q (ball y σ) := Iff.rfl
+      AreOppositeCATZeroStrainersOn (3 * δ) p q (ball y σ) := Iff.rfl
 
 theorem IsStrainingRadiusAt.mono_radius {k : ℕ} {δ : ℝ} {p : Fin k → X} {x : X} {σ₁ σ₂ : ℝ}
     (h : IsStrainingRadiusAt δ p x σ₂) (hσ₁ : 0 < σ₁) (h12 : σ₁ ≤ σ₂) :
@@ -972,7 +972,7 @@ theorem not_isExtendedCATZeroStrainerAt_euclideanFin2_collinear :
 
 end StrainerWitnesses
 
-/-! ### 5. External GCBA, Thurston, and Curvature-Improvement Hypotheses -/
+/-! ### 4. External GCBA, Thurston, and Curvature-Improvement Hypotheses -/
 
 section ExternalPillars
 
@@ -981,8 +981,9 @@ extended $(k, \delta_l)$-strainers drifting to infinity around points of a relat
 subset of a geodesically complete $\mathrm{CAT}(0)$ space. -/
 def GCBARescaledTangentConeHypothesis (X : Type) [MetricSpace X] [TauCeti.IsCATZeroSpace X] :
     Prop :=
-  ∀ [CompleteSpace X] [LocallyCompactSpace X] [SecondCountableTopology X]
-    (k : ℕ) (V : Set X), IsCompact (closure V) →
+  ∀ [CompleteSpace X] [LocallyCompactSpace X] [SecondCountableTopology X],
+    IsGeodesicallyComplete X →
+  ∀ (k : ℕ) (V : Set X), IsCompact (closure V) →
   ∀ (δ ε : ℕ → ℝ) (x : ℕ → X) (p : ℕ → Fin k → X) (q : ℕ → X),
   (∀ l, 0 < δ l) → Tendsto δ atTop (𝓝 0) →
   ∀ (hε : ∀ l, 0 < ε l), Tendsto ε atTop (𝓝 0) →
@@ -996,12 +997,12 @@ def GCBARescaledTangentConeHypothesis (X : Type) [MetricSpace X] [TauCeti.IsCATZ
   (∀ l : ℕ, ((l : ℝ) + 1) * ε l ≤ dist (q l) (x l)) →
   ∃ (φ : ℕ → ℕ) (S' Binf : Type) (_ : MetricSpace S') (_ : CompactSpace S')
     (_ : IsCATKappaSpace 1 S') (v : S') (_ : MetricSpace Binf) (_ : CompactSpace Binf)
-    (d : ℕ) (r Cinf : ℝ) (η : ℕ → ℝ) (ρinf binf : Binf → ℝ) (Φinf : Binf → EuclideanSpace ℝ (Fin k))
+    (d : ℕ) (Cinf : ℝ) (η : ℕ → ℝ) (ρinf binf : Binf → ℝ) (Φinf : Binf → EuclideanSpace ℝ (Fin k))
     (α : ∀ l, RescaledMetric (1 / ε (φ l)) (one_div_pos.mpr (hε (φ l)))
       ↥(closedBall (x (φ l)) (2 * ε (φ l))) → Binf)
     (β : ∀ l, Binf → RescaledMetric (1 / ε (φ l)) (one_div_pos.mpr (hε (φ l)))
       ↥(closedBall (x (φ l)) (2 * ε (φ l)))),
-    StrictMono φ ∧ 0 < r ∧ 0 < Cinf ∧
+    StrictMono φ ∧ 0 < Cinf ∧
     HasCoveringDimLE Binf d ∧ (∀ l, HasCoveringDimLE ↥(closedBall (x (φ l)) (2 * ε (φ l))) d) ∧
     (∀ u w, |ρinf u - ρinf w| ≤ dist u w) ∧
     (∀ u w, dist (Φinf u) (Φinf w) ≤ Real.sqrt k * dist u w) ∧
@@ -1025,21 +1026,23 @@ def GCBARescaledTangentConeHypothesis (X : Type) [MetricSpace X] [TauCeti.IsCATZ
         dist u u' ≤ Cinf * t)) ∧
     (∀ t ∈ Icc (0 : ℝ) (1 / 4), ∀ u : Binf, ρinf u = 1 → Φinf u = 0 → binf u ≤ 0 →
       -t ≤ binf u → ∃ u' : Binf, ρinf u' = 1 ∧ Φinf u' = 0 ∧ binf u' = 0 ∧ dist u u' ≤ Cinf * t) ∧
-    ∀ᶠ l in atTop,
-      (∀ z (hz : z ∈ closedBall (x (φ l)) (2 * ε (φ l))),
-        (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ dist (α l ⟨⟨z, hz⟩⟩) u ≤ 2 * r) →
-        IsStrainingRadiusAt (4 * δ (φ l)) (Fin.cons (x (φ l)) (p (φ l))) z (r * ε (φ l))) ∧
-      (∀ w (hw : w ∈ closedBall (x (φ l)) (2 * ε (φ l))),
-        (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ binf u = 0 ∧ dist (α l ⟨⟨w, hw⟩⟩) u ≤ 2 * r) →
-        IsExtendedStrainingRadiusAt (4 * δ (φ l)) (Fin.cons (x (φ l)) (p (φ l))) (q (φ l)) w
-          (r * ε (φ l)))
+    ∀ δ₀ : ℝ, 0 < δ₀ → ∃ r : ℝ, 0 < r ∧
+      ∀ᶠ l in atTop,
+        (∀ z (hz : z ∈ closedBall (x (φ l)) (2 * ε (φ l))),
+          (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ dist (α l ⟨⟨z, hz⟩⟩) u ≤ 2 * r) →
+          IsStrainingRadiusAt δ₀ (Fin.cons (x (φ l)) (p (φ l))) z (r * ε (φ l))) ∧
+        (∀ w (hw : w ∈ closedBall (x (φ l)) (2 * ε (φ l))),
+          (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ binf u = 0 ∧ dist (α l ⟨⟨w, hw⟩⟩) u ≤ 2 * r) →
+          IsExtendedStrainingRadiusAt δ₀ (Fin.cons (x (φ l)) (p (φ l))) (q (φ l)) w
+            (r * ε (φ l)))
 
 /-- Definitional characterization of `Metric.GCBARescaledTangentConeHypothesis`. -/
 theorem gcbaRescaledTangentConeHypothesis_def (X : Type) [MetricSpace X]
     [TauCeti.IsCATZeroSpace X] :
     GCBARescaledTangentConeHypothesis X ↔
-      ∀ [CompleteSpace X] [LocallyCompactSpace X] [SecondCountableTopology X]
-        (k : ℕ) (V : Set X), IsCompact (closure V) →
+      ∀ [CompleteSpace X] [LocallyCompactSpace X] [SecondCountableTopology X],
+        IsGeodesicallyComplete X →
+      ∀ (k : ℕ) (V : Set X), IsCompact (closure V) →
       ∀ (δ ε : ℕ → ℝ) (x : ℕ → X) (p : ℕ → Fin k → X) (q : ℕ → X),
       (∀ l, 0 < δ l) → Tendsto δ atTop (𝓝 0) →
       ∀ (hε : ∀ l, 0 < ε l), Tendsto ε atTop (𝓝 0) →
@@ -1054,13 +1057,13 @@ theorem gcbaRescaledTangentConeHypothesis_def (X : Type) [MetricSpace X]
       (∀ l : ℕ, ((l : ℝ) + 1) * ε l ≤ dist (q l) (x l)) →
       ∃ (φ : ℕ → ℕ) (S' Binf : Type) (_ : MetricSpace S') (_ : CompactSpace S')
         (_ : IsCATKappaSpace 1 S') (v : S') (_ : MetricSpace Binf) (_ : CompactSpace Binf)
-        (d : ℕ) (r Cinf : ℝ) (η : ℕ → ℝ) (ρinf binf : Binf → ℝ)
+        (d : ℕ) (Cinf : ℝ) (η : ℕ → ℝ) (ρinf binf : Binf → ℝ)
         (Φinf : Binf → EuclideanSpace ℝ (Fin k))
         (α : ∀ l, RescaledMetric (1 / ε (φ l)) (one_div_pos.mpr (hε (φ l)))
           ↥(closedBall (x (φ l)) (2 * ε (φ l))) → Binf)
         (β : ∀ l, Binf → RescaledMetric (1 / ε (φ l)) (one_div_pos.mpr (hε (φ l)))
           ↥(closedBall (x (φ l)) (2 * ε (φ l)))),
-        StrictMono φ ∧ 0 < r ∧ 0 < Cinf ∧
+        StrictMono φ ∧ 0 < Cinf ∧
         HasCoveringDimLE Binf d ∧ (∀ l, HasCoveringDimLE ↥(closedBall (x (φ l)) (2 * ε (φ l))) d) ∧
         (∀ u w, |ρinf u - ρinf w| ≤ dist u w) ∧
         (∀ u w, dist (Φinf u) (Φinf w) ≤ Real.sqrt k * dist u w) ∧
@@ -1086,14 +1089,15 @@ theorem gcbaRescaledTangentConeHypothesis_def (X : Type) [MetricSpace X]
         (∀ t ∈ Icc (0 : ℝ) (1 / 4), ∀ u : Binf, ρinf u = 1 → Φinf u = 0 → binf u ≤ 0 →
           -t ≤ binf u → ∃ u' : Binf, ρinf u' = 1 ∧ Φinf u' = 0 ∧ binf u' = 0 ∧
             dist u u' ≤ Cinf * t) ∧
-        ∀ᶠ l in atTop,
-          (∀ z (hz : z ∈ closedBall (x (φ l)) (2 * ε (φ l))),
-            (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ dist (α l ⟨⟨z, hz⟩⟩) u ≤ 2 * r) →
-            IsStrainingRadiusAt (4 * δ (φ l)) (Fin.cons (x (φ l)) (p (φ l))) z (r * ε (φ l))) ∧
-          (∀ w (hw : w ∈ closedBall (x (φ l)) (2 * ε (φ l))),
-            (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ binf u = 0 ∧ dist (α l ⟨⟨w, hw⟩⟩) u ≤ 2 * r) →
-            IsExtendedStrainingRadiusAt (4 * δ (φ l)) (Fin.cons (x (φ l)) (p (φ l))) (q (φ l)) w
-              (r * ε (φ l))) := Iff.rfl
+        ∀ δ₀ : ℝ, 0 < δ₀ → ∃ r : ℝ, 0 < r ∧
+          ∀ᶠ l in atTop,
+            (∀ z (hz : z ∈ closedBall (x (φ l)) (2 * ε (φ l))),
+              (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ dist (α l ⟨⟨z, hz⟩⟩) u ≤ 2 * r) →
+              IsStrainingRadiusAt δ₀ (Fin.cons (x (φ l)) (p (φ l))) z (r * ε (φ l))) ∧
+            (∀ w (hw : w ∈ closedBall (x (φ l)) (2 * ε (φ l))),
+              (∃ u : Binf, ρinf u = 1 ∧ Φinf u = 0 ∧ binf u = 0 ∧ dist (α l ⟨⟨w, hw⟩⟩) u ≤ 2 * r) →
+              IsExtendedStrainingRadiusAt δ₀ (Fin.cons (x (φ l)) (p (φ l))) (q (φ l)) w
+                (r * ε (φ l))) := Iff.rfl
 
 /-- **GCBA $\mathrm{CAT}(0)$ structure hypothesis** (bundling Lytchak–Stadler geodesic completeness
 of $\mathrm{CAT}(0)$ homology manifolds of dimension $\ge 1$, Hu and Ontaneda ANR criteria,

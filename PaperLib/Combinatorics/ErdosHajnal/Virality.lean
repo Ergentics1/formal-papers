@@ -368,7 +368,7 @@ private lemma exists_viral_exponent {c : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1) {t M
 private lemma card_homogSubsets_nat_bound {n : ℕ} (G : SimpleGraph (Fin n)) {s k : ℕ}
     (hks : k ≤ s) (hsn : s ≤ n) :
     (homogSubsets G s k).card * n ^ k ≤
-      (G.indepSetCount k + Gᶜ.indepSetCount k) * (n.choose s * s ^ k) := by
+      (G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * (n.choose s * s ^ k) := by
   classical
   have hsub : homogSubsets G s k ⊆ (G.indepSetFinset k ∪ Gᶜ.indepSetFinset k).biUnion
       (supersetFinsets s) := by
@@ -394,7 +394,7 @@ private lemma card_homogSubsets_nat_bound {n : ℕ} (G : SimpleGraph (Fin n)) {s
       exact Finset.mem_biUnion.mpr ⟨K, Finset.mem_union_right _ (mem_indepSetFinset_iff.mpr hKm),
         by simp only [supersetFinsets, Finset.mem_filter]; exact ⟨hX.1, hKX⟩⟩
   have h1 : (homogSubsets G s k).card ≤
-      (G.indepSetCount k + Gᶜ.indepSetCount k) * (n - k).choose (s - k) := by
+      (G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * (n - k).choose (s - k) := by
     calc (homogSubsets G s k).card
         ≤ ∑ K ∈ G.indepSetFinset k ∪ Gᶜ.indepSetFinset k, (supersetFinsets s K).card :=
           (Finset.card_le_card hsub).trans Finset.card_biUnion_le
@@ -405,14 +405,14 @@ private lemma card_homogSubsets_nat_bound {n : ℕ} (G : SimpleGraph (Fin n)) {s
               exact (mem_indepSetFinset_iff.mp h).card_eq
           simpa [hKc, Fintype.card_fin] using card_supersetFinsets K (hKc ▸ hks)
       _ = (G.indepSetFinset k ∪ Gᶜ.indepSetFinset k).card * (n - k).choose (s - k) := by simp
-      _ ≤ (G.indepSetCount k + Gᶜ.indepSetCount k) * (n - k).choose (s - k) := by
+      _ ≤ (G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * (n - k).choose (s - k) := by
           rw [indepSetCount_eq_card_indepSetFinset, indepSetCount_eq_card_indepSetFinset]
           exact Nat.mul_le_mul_right _ (Finset.card_union_le _ _)
   calc (homogSubsets G s k).card * n ^ k
-      ≤ ((G.indepSetCount k + Gᶜ.indepSetCount k) * (n - k).choose (s - k)) * n ^ k :=
+      ≤ ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * (n - k).choose (s - k)) * n ^ k :=
         Nat.mul_le_mul_right _ h1
-    _ = (G.indepSetCount k + Gᶜ.indepSetCount k) * ((n - k).choose (s - k) * n ^ k) := by ring
-    _ ≤ (G.indepSetCount k + Gᶜ.indepSetCount k) * (n.choose s * s ^ k) :=
+    _ = (G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * ((n - k).choose (s - k) * n ^ k) := by ring
+    _ ≤ (G.nIndepSetCount k + Gᶜ.nIndepSetCount k) * (n.choose s * s ^ k) :=
         Nat.mul_le_mul_left _ (choose_sub_mul_pow_le k hks hsn)
 
 private lemma card_homogSubsets_lt_half {n : ℕ} (G : SimpleGraph (Fin n))
@@ -420,16 +420,16 @@ private lemma card_homogSubsets_lt_half {n : ℕ} (G : SimpleGraph (Fin n))
     (hmn : (m : ℝ) < 2 * ε ^ d * (n : ℝ)) (h2εd : 2 * ε ^ d < 1)
     (h2rk : 2 * r ≤ k) (hk3 : 3 ≤ k) (hks : k ≤ s) (hsn : s ≤ n)
     (hs_bound : (s : ℝ) * (2 * ε ^ d) ^ (1 / 2 : ℝ) ≤ ε ^ 2)
-    (hiG : G.indepSetCount k ≤ ∑ j ∈ Finset.range (min r k + 1), n.choose j * m.choose (k - j))
-    (hiGc : Gᶜ.indepSetCount k ≤ ∑ j ∈ Finset.range (min r k + 1), n.choose j * m.choose (k - j)) :
+    (hiG : G.nIndepSetCount k ≤ ∑ j ∈ Finset.range (min r k + 1), n.choose j * m.choose (k - j))
+    (hiGc : Gᶜ.nIndepSetCount k ≤ ∑ j ∈ Finset.range (min r k + 1), n.choose j * m.choose (k - j)) :
     ((homogSubsets G s k).card : ℝ) < (n.choose s : ℝ) / 2 := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hsum_bound : ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k <
+  have hsum_bound : ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k <
       (n : ℝ) ^ k / 2 := by
     have hmin : min r k = r := Nat.min_eq_left (by omega)
-    have hkw : ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) ≤
+    have hkw : ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) ≤
         2 * ∑ j ∈ Finset.range (r + 1), (n : ℝ) ^ j * (m : ℝ) ^ (k - j) := by
-      have hnat : G.indepSetCount k + Gᶜ.indepSetCount k ≤
+      have hnat : G.nIndepSetCount k + Gᶜ.nIndepSetCount k ≤
           2 * ∑ j ∈ Finset.range (r + 1), n ^ j * m ^ (k - j) := by
         rw [hmin] at hiG hiGc
         have hle := Finset.sum_le_sum (s := Finset.range (r + 1))
@@ -467,7 +467,7 @@ private lemma card_homogSubsets_lt_half {n : ℕ} (G : SimpleGraph (Fin n))
       rw [pow_mul]
       exact pow_lt_pow_left₀ (by nlinarith) (by positivity) (by omega)
     have hr1_le : ((r + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast (by omega : r + 1 ≤ k)
-    calc ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k
+    calc ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k
         ≤ (2 * ∑ j ∈ Finset.range (r + 1), (n : ℝ) ^ j * (m : ℝ) ^ (k - j)) * (s : ℝ) ^ k :=
           mul_le_mul_of_nonneg_right hkw (by positivity)
       _ = 2 * ∑ j ∈ Finset.range (r + 1), (n : ℝ) ^ j * (m : ℝ) ^ (k - j) * (s : ℝ) ^ k := by
@@ -490,15 +490,16 @@ private lemma card_homogSubsets_lt_half {n : ℕ} (G : SimpleGraph (Fin n))
             rw [one_div, inv_pow, mul_inv_lt_iff₀ (by positivity)]; linarith
           nlinarith [pow_pos hn_pos k]
   have hBad_r : ((homogSubsets G s k).card : ℝ) * (n : ℝ) ^ k ≤
-      ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k * (n.choose s : ℝ) := by
+      ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k * (n.choose s : ℝ) := by
     have h : ((homogSubsets G s k).card : ℝ) * (n : ℝ) ^ k ≤
-        ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) * ((n.choose s : ℝ) * (s : ℝ) ^ k) := by
+        ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) *
+          ((n.choose s : ℝ) * (s : ℝ) ^ k) := by
       exact_mod_cast card_homogSubsets_nat_bound G hks hsn
     linarith
   have hchoose_pos : (0 : ℝ) < (n.choose s : ℝ) := by exact_mod_cast Nat.choose_pos hsn
   refine lt_of_mul_lt_mul_right (a := (n : ℝ) ^ k) ?_ (by positivity)
   calc ((homogSubsets G s k).card : ℝ) * (n : ℝ) ^ k
-      ≤ ((G.indepSetCount k + Gᶜ.indepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k * (n.choose s : ℝ) :=
+      ≤ ((G.nIndepSetCount k + Gᶜ.nIndepSetCount k : ℕ) : ℝ) * (s : ℝ) ^ k * (n.choose s : ℝ) :=
         hBad_r
     _ < ((n : ℝ) ^ k / 2) * (n.choose s : ℝ) := mul_lt_mul_of_pos_right hsum_bound hchoose_pos
     _ = ((n.choose s : ℝ) / 2) * (n : ℝ) ^ k := by ring

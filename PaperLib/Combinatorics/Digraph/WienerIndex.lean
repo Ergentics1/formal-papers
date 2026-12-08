@@ -1212,7 +1212,7 @@ private theorem card_from_le_card_to_of_max_reachPairCount [Fintype V] {D : Digr
   simpa only [reflTransGen_reverse_iff] using card_to_le_card_from_of_max_reachPairCount
     (D := D.reverse) ⟨fun _ _ h1 h2 ↦ hDT.1 h2 h1, by simpa using hDT.2⟩ hT
     (fun E' hE' ↦ by rw [reachPairCount_reverse]; exact hmax E' hE')
-    hcd.symm ((reverse_adj D d c).mpr hDcd)
+    hcd.symm (reverse_adj.mpr hDcd)
 
 private theorem exists_first_change_after_backward {D : Digraph V} {T : SimpleGraph V}
     (hDT : D.IsOrientationOf T) :
@@ -1276,8 +1276,8 @@ private lemma exists_zigZag_bridge_quad_aux {D : Digraph V} {T : SimpleGraph V}
       rcases hd with ⟨hxy, hzy⟩ | ⟨hyx, hyz⟩ <;>
         [exact .inl (hstep D hDT h1 hxy hzy);
          exact .inr (hstep D.reverse ⟨fun _ _ h1' h2' ↦ hDT.1 h2' h1', by simpa using hDT.2⟩
-           (by rwa [dirChanges_reverse_digraph]) ((reverse_adj D x y).mpr hyx)
-           ((reverse_adj D z y).mpr hyz))]
+           (by rwa [dirChanges_reverse_digraph]) (reverse_adj.mpr hyx)
+           (reverse_adj.mpr hyz))]
     · exact exists_zigZag_bridge_quad_aux hDT (.cons h₂ r) hp.of_cons (by simp [hd] at h2; omega)
 
 private lemma mem_bridgeReachSet_of_reflTransGen {D : Digraph V} {T : SimpleGraph V}

@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.ModelTheory.Equivalence
+public import TauCeti.ModelTheory.Equivalence
 
 /-!
 # The Lindenbaum–Tarski Boolean Algebra: Construction and Functoriality
@@ -22,9 +22,7 @@ relabelings, and evaluations in models.
   `FirstOrder.Language.Theory.BoundedLindenbaum.mk_eq_mk`,
   `FirstOrder.Language.Theory.BoundedLindenbaum.surjective_mk`: quotient construction and basic API
   for bounded-formula, formula, and sentence Lindenbaum–Tarski algebras.
-- `FirstOrder.Language.Theory.Iff.sup`,
-  `FirstOrder.Language.Theory.Iff.inf`,
-  `FirstOrder.Language.Theory.BoundedLindenbaum.instBooleanAlgebra`,
+- `FirstOrder.Language.Theory.BoundedLindenbaum.instBooleanAlgebra`,
   `FirstOrder.Language.Theory.BoundedLindenbaum.mk_le_mk`,
   `FirstOrder.Language.Theory.BoundedLindenbaum.mk_eq_top`,
   `FirstOrder.Language.Theory.BoundedLindenbaum.mk_eq_bot`: Boolean algebra structure and
@@ -51,29 +49,7 @@ open FirstOrder
 
 namespace Theory
 
-/-! ### 1. Congruence Helpers and Quotient Construction -/
-
-section Congruence
-
-variable {L : Language.{u, v}} {T : L.Theory} {α : Type w} {n : ℕ}
-
-/-- Semantic equivalence modulo $T$ is preserved under binary disjunction. -/
-protected theorem Iff.sup {φ₁ φ₂ ψ₁ ψ₂ : L.BoundedFormula α n}
-    (h₁ : φ₁ ⇔[T] φ₂) (h₂ : ψ₁ ⇔[T] ψ₂) : (φ₁ ⊔ ψ₁) ⇔[T] (φ₂ ⊔ ψ₂) :=
-  fun M v xs ↦ BoundedFormula.realize_iff.2 <| by
-    simp only [BoundedFormula.realize_sup]
-    exact or_congr (BoundedFormula.realize_iff.1 (h₁ M v xs))
-      (BoundedFormula.realize_iff.1 (h₂ M v xs))
-
-/-- Semantic equivalence modulo $T$ is preserved under binary conjunction. -/
-protected theorem Iff.inf {φ₁ φ₂ ψ₁ ψ₂ : L.BoundedFormula α n}
-    (h₁ : φ₁ ⇔[T] φ₂) (h₂ : ψ₁ ⇔[T] ψ₂) : (φ₁ ⊓ ψ₁) ⇔[T] (φ₂ ⊓ ψ₂) :=
-  fun M v xs ↦ BoundedFormula.realize_iff.2 <| by
-    simp only [BoundedFormula.realize_inf]
-    exact and_congr (BoundedFormula.realize_iff.1 (h₁ M v xs))
-      (BoundedFormula.realize_iff.1 (h₂ M v xs))
-
-end Congruence
+/-! ### 1. Quotient Construction -/
 
 section Definitions
 

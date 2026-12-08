@@ -488,10 +488,14 @@ lemma Equiv.naryMul_nmul {G G' : Type*} {n : ℕ} [NaryMul G n] (e : G ≃ G') (
   { e.canonicalNaryHypergroup, e.narySemigroup with
     one := e 1
     two_le_n := NaryMonoidWithZero.two_le_n (G := G) (n := n)
-    nmul_one_pad := fun a' ↦ by
-      change e (NaryMul.nmul (e.symm ∘ NaryHyper.singlePad (e 1) a')) = a'
-      rw [NaryHyper.comp_singlePad, e.symm_apply_apply, NaryMonoidWithZero.nmul_one_pad,
-        e.apply_symm_apply]
+    nmul_one := fun i a' ↦ by
+      change e (NaryMul.nmul (e.symm ∘ Function.update (fun _ ↦ e 1) i a')) = a'
+      have hcomp : e.symm ∘ Function.update (fun _ ↦ e 1) i a' =
+          Function.update (fun _ ↦ (1 : G)) i (e.symm a') := by
+        ext k; by_cases hk : k = i
+        · subst hk; simp
+        · simp [Function.update_of_ne hk]
+      rw [hcomp, NaryMonoidWithZero.nmul_one, e.apply_symm_apply]
     nmul_eq_zero_of_eq_zero := fun {v' i} hi ↦ by
       change v' i = e 0 at hi
       change e (NaryMul.nmul (e.symm ∘ v')) = e 0

@@ -25,9 +25,10 @@ homomorphism counting formulas for finite simple graphs, in Lean with standard L
      accompanied by a vertex subset `W` whose odd-degree fiber condition holds over neighbors of
      `φ a` and which contains at least one odd fiber over `F₀`.
 2. **Cai–Fürer–Immerman (CFI) graphs**:
-   - `SimpleGraph.CFIVertex`, `SimpleGraph.CFIVertex.ext`, `SimpleGraph.instFiniteCFIVertex`:
-     CFI vertices over a finite host graph `F₀` with parity charge `S : U₀ → ZMod 2`.
-   - `SimpleGraph.cfiGraph`, `SimpleGraph.cfiGraph_adj`, `SimpleGraph.cfiProj`,
+   - `PaperLib.SimpleGraph.CFIVertex`, `PaperLib.SimpleGraph.CFIVertex.ext`,
+     `SimpleGraph.instFiniteCFIVertex`: CFI vertices over a finite host graph `F₀` with parity
+     charge `S : U₀ → ZMod 2`.
+   - `PaperLib.SimpleGraph.cfiGraph`, `SimpleGraph.cfiGraph_adj`, `SimpleGraph.cfiProj`,
      `SimpleGraph.cfiProj_apply`: the CFI graph `cfiGraph F₀ S` and its base projection
      `cfiProj : cfiGraph F₀ S →g F₀`.
 3. **Homomorphism counts into CFI graphs and oddomorphism extraction**:
@@ -54,9 +55,9 @@ homomorphism counting formulas for finite simple graphs, in Lean with standard L
 
 * `SimpleGraph.IsOddomorphism`, `SimpleGraph.isOddomorphism_iff`,
   `SimpleGraph.isOddomorphism_def`.
-* `SimpleGraph.CFIVertex`, `SimpleGraph.CFIVertex.ext`, `SimpleGraph.instFiniteCFIVertex`,
-  `SimpleGraph.cfiGraph`, `SimpleGraph.cfiGraph_adj`, `SimpleGraph.cfiProj`,
-  `SimpleGraph.cfiProj_apply`.
+* `PaperLib.SimpleGraph.CFIVertex`, `PaperLib.SimpleGraph.CFIVertex.ext`,
+  `SimpleGraph.instFiniteCFIVertex`, `PaperLib.SimpleGraph.cfiGraph`, `SimpleGraph.cfiGraph_adj`,
+  `SimpleGraph.cfiProj`, `SimpleGraph.cfiProj_apply`.
 * `SimpleGraph.card_hom_cfiGraph_le`, `SimpleGraph.card_hom_cfiGraph_lt_self`,
   `SimpleGraph.exists_isOddomorphism_of_card_hom_cfiGraph_ne`.
 * `SimpleGraph.card_hom_sum_of_connected`, `SimpleGraph.card_hom_eq_prod_connectedComponent`,
@@ -111,12 +112,14 @@ end Oddomorphism
 
 /-! ### 2. Cai–Fürer–Immerman Graphs -/
 
-section CFIGraph
+end SimpleGraph
+
+namespace PaperLib.SimpleGraph
 
 /-- A vertex of the Cai–Fürer–Immerman graph over `F₀` with parity charge `S : U₀ → ZMod 2`
 consists of a base vertex `base : U₀` together with a `ZMod 2`-valued selector supported on
 `F₀`-neighbors of `base` whose sum equals `S base`. -/
-structure CFIVertex {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
+structure CFIVertex {U₀ : Type*} (F₀ : _root_.SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
     [DecidableRel F₀.Adj] (S : U₀ → ZMod 2) where
   /-- Underlying base vertex in `U₀`. -/
   base : U₀
@@ -127,9 +130,10 @@ structure CFIVertex {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fintype U₀] [Dec
   /-- Sum of selector bits over neighbors of `base` equals the charge `S base`. -/
   parity : ∑ w ∈ F₀.neighborFinset base, sel w = S base
 
-/-- Extensionality for `SimpleGraph.CFIVertex`: equality depends only on `base` and `sel`. -/
+/-- Extensionality for `PaperLib.SimpleGraph.CFIVertex`: equality depends only on `base` and
+`sel`. -/
 @[ext]
-theorem CFIVertex.ext {U₀ : Type*} {F₀ : SimpleGraph U₀} [Fintype U₀] [DecidableEq U₀]
+theorem CFIVertex.ext {U₀ : Type*} {F₀ : _root_.SimpleGraph U₀} [Fintype U₀] [DecidableEq U₀]
     [DecidableRel F₀.Adj] {S : U₀ → ZMod 2} {x y : CFIVertex F₀ S}
     (hbase : x.base = y.base) (hsel : x.sel = y.sel) : x = y := by
   cases x
@@ -138,23 +142,31 @@ theorem CFIVertex.ext {U₀ : Type*} {F₀ : SimpleGraph U₀} [Fintype U₀] [D
   subst hsel
   rfl
 
+/-- The Cai–Fürer–Immerman graph over `F₀` with charge `S : U₀ → ZMod 2`. Two CFI vertices
+`x` and `y` are adjacent iff their base vertices are adjacent in `F₀` and their selectors agree
+on the edge between them (`x.sel y.base = y.sel x.base`). -/
+@[expose]
+def cfiGraph {U₀ : Type*} (F₀ : _root_.SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
+    [DecidableRel F₀.Adj] (S : U₀ → ZMod 2) : _root_.SimpleGraph (CFIVertex F₀ S) where
+  Adj x y := F₀.Adj x.base y.base ∧ x.sel y.base = y.sel x.base
+  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
+  loopless := ⟨fun _ h ↦ F₀.ne_of_adj h.1 rfl⟩
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+open PaperLib.SimpleGraph (CFIVertex cfiGraph)
+
+section CFIGraph
+
 /-- `CFIVertex F₀ S` is finite whenever `U₀` is finite. -/
 instance instFiniteCFIVertex {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
     [DecidableRel F₀.Adj] (S : U₀ → ZMod 2) : Finite (CFIVertex F₀ S) :=
   Finite.of_injective (fun x : CFIVertex F₀ S ↦ (x.base, x.sel))
     (fun _ _ h ↦ CFIVertex.ext (congrArg Prod.fst h) (congrArg Prod.snd h))
 
-/-- The Cai–Fürer–Immerman graph over `F₀` with charge `S : U₀ → ZMod 2`. Two CFI vertices
-`x` and `y` are adjacent iff their base vertices are adjacent in `F₀` and their selectors agree
-on the edge between them (`x.sel y.base = y.sel x.base`). -/
-@[expose]
-def cfiGraph {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
-    [DecidableRel F₀.Adj] (S : U₀ → ZMod 2) : SimpleGraph (CFIVertex F₀ S) where
-  Adj x y := F₀.Adj x.base y.base ∧ x.sel y.base = y.sel x.base
-  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
-  loopless := ⟨fun _ h ↦ F₀.ne_of_adj h.1 rfl⟩
-
-/-- Characterization of adjacency in `SimpleGraph.cfiGraph`. -/
+/-- Characterization of adjacency in `PaperLib.SimpleGraph.cfiGraph`. -/
 @[simp, grind =]
 theorem cfiGraph_adj {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fintype U₀] [DecidableEq U₀]
     [DecidableRel F₀.Adj] (S : U₀ → ZMod 2) (x y : CFIVertex F₀ S) :

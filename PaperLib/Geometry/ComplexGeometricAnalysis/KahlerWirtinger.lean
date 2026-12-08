@@ -116,7 +116,7 @@ theorem mpullback_wedgePow {E₁ H₁ M₁ E₂ H₂ M₂ : Type*}
 /-- Naturality of the Kähler Ricci form under smooth local biholomorphisms. -/
 theorem SmoothTwoForm.IsKahler.ricciForm_mpullback_of_isLocalDiffeomorph
     [FiniteDimensional ℂ E] [FiniteDimensional ℂ E'] [T2Space M] [T2Space N]
-    {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahler E')
+    {τ : SmoothTwoForm 𝓘(ℝ, E') N} (hτ : τ.IsKahlerForm E')
     {f : M → N} (hf : IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) :
     (hτ.mpullback_of_isLocalDiffeomorph hf).ricciForm =
       SmoothForm.mpullback f (hf.restrictScalars ℝ).contMDiff hτ.ricciForm := by
@@ -913,7 +913,7 @@ theorem dotProduct_star_hermMat_mulVec {α : SmoothTwoForm 𝓘(ℝ, Fin n → �
 
 /-- The Hermitian matrix of a Kähler form is positive definite. -/
 theorem hermMat_posDef {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
-    (hσ : σ.IsKahler (Fin n → ℂ)) (z : U) :
+    (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) :
     (hermMat σ z).PosDef := by
   refine Matrix.posDef_iff_dotProduct_mulVec.mpr ⟨hermMat_isHermitian hσ.invariant z, fun v hv ↦ ?_⟩
   have h0 : σ.eval₂ z v v = 0 := SmoothBundleForm.eval₂_self σ z v

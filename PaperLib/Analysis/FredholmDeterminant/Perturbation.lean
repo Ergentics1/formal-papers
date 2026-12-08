@@ -24,7 +24,7 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 This module develops finite-basis Galerkin approximation, diagonal infinite products, the
 invertibility criterion, rank-one perturbations, Jacobi's variational derivative formula,
 positive-contraction bounds, and infinite-dimensional `ℓ²(ℕ, ℂ)` witnesses for
-`ContinuousLinearMap.fredholmDet`.
+`ContinuousLinearMap.hilbertFredholmDet`.
 
 ## Main declarations
 
@@ -39,7 +39,7 @@ positive-contraction bounds, and infinite-dimensional `ℓ²(ℕ, ℂ)` witnesse
 - `ContinuousLinearMap.isUnit_one_add_iff_fredholmDet_ne_zero`,
   `ContinuousLinearMap.fredholmDet_add_rankOne`,
   `ContinuousLinearMap.fredholmDet_sub_rankOne`: the Fredholm determinant invertibility criterion
-  `IsUnit (1 + A) ↔ A.fredholmDet ≠ 0` and rank-one perturbation formulas.
+  `IsUnit (1 + A) ↔ A.hilbertFredholmDet ≠ 0` and rank-one perturbation formulas.
 - `ContinuousLinearMap.norm_fredholmDet_smul_sub_one_add_mul_operatorTrace_le`,
   `ContinuousLinearMap.hasDerivAt_fredholmDet_smul_zero`,
   `ContinuousLinearMap.hasDerivAt_fredholmDet_of_tendsto_nuclearENorm`,
@@ -159,12 +159,12 @@ variable {H ι : Type*}
 
 /-- **Fredholm determinant of an orthogonal finite-basis compression.** Let `b` be a Hilbert basis
 of `H` and `P_S = (Submodule.span ℂ (b '' S)).starProjection`. Then
-`(P_S ∘L A ∘L P_S).fredholmDet` equals the matrix determinant
+`(P_S ∘L A ∘L P_S).hilbertFredholmDet` equals the matrix determinant
 `((1 : Matrix S S ℂ) + Matrix.of fun i j : S ↦ ⟪b i, A (b j)⟫_ℂ).det`. -/
 theorem fredholmDet_starProjection_comp_starProjection [DecidableEq ι] (b : HilbertBasis ι ℂ H)
     (A : H →L[ℂ] H) (S : Finset ι) :
     ((Submodule.span ℂ (b '' (S : Set ι))).starProjection ∘L A ∘L
-        (Submodule.span ℂ (b '' (S : Set ι))).starProjection).fredholmDet =
+        (Submodule.span ℂ (b '' (S : Set ι))).starProjection).hilbertFredholmDet =
       ((1 : Matrix S S ℂ) + Matrix.of fun i j : S ↦ ⟪b i, A (b j)⟫_ℂ).det := by
   let W := Submodule.span ℂ (b '' (S : Set ι))
   have : FiniteDimensional ℂ W := FiniteDimensional.span_of_finite ℂ (S.finite_toSet.image b)
@@ -319,12 +319,12 @@ theorem tendsto_nuclearENorm_starProjection_comp_starProjection_sub (b : Hilbert
 
 /-- **Finite-basis matrix-determinant limit for the Fredholm determinant.** For every Hilbert basis
 `b : HilbertBasis ι ℂ H` and every trace-class operator `A : H →L[ℂ] H`, the finite principal
-minor determinants `det(I_S + (⟪b i, A (b j)⟫)_{i, j ∈ S})` converge to `A.fredholmDet` along
+minor determinants `det(I_S + (⟪b i, A (b j)⟫)_{i, j ∈ S})` converge to `A.hilbertFredholmDet` along
 `Filter.atTop` on `Finset ι`. -/
 theorem tendsto_det_one_add_matrix_hilbertBasis [DecidableEq ι] (b : HilbertBasis ι ℂ H)
     {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
     Tendsto (fun S : Finset ι ↦ ((1 : Matrix S S ℂ) + Matrix.of fun i j : S ↦ ⟪b i, A (b j)⟫_ℂ).det)
-      atTop (𝓝 A.fredholmDet) := by
+      atTop (𝓝 A.hilbertFredholmDet) := by
   let P : Finset ι → (H →L[ℂ] H) := fun S ↦ (Submodule.span ℂ (b '' (S : Set ι))).starProjection
   have hPS_lt (S : Finset ι) : (P S ∘L A ∘L P S).nuclearENorm < ∞ :=
     (nuclearENorm_comp_comp_le (P S) A (P S)).trans_lt
@@ -339,11 +339,12 @@ theorem tendsto_det_one_add_matrix_hilbertBasis [DecidableEq ι] (b : HilbertBas
 
 /-- **Infinite-product formula for diagonal trace-class operators.** If `A : H →L[ℂ] H` is diagonal
 in a Hilbert basis `b : HilbertBasis ι ℂ H` with summable eigenvalues `c : ι → ℂ`, then `A` is
-trace-class, `fun i ↦ 1 + c i` is multipliable, and `A.fredholmDet = ∏' i, (1 + c i)`. -/
+trace-class, `fun i ↦ 1 + c i` is multipliable, and `A.hilbertFredholmDet = ∏' i, (1 + c i)`. -/
 theorem fredholmDet_eq_tprod_of_hilbertBasis_diagonal (b : HilbertBasis ι ℂ H)
     {A : H →L[ℂ] H} {c : ι → ℂ} (hc : Summable fun i ↦ ‖c i‖)
     (hA_diag : ∀ i, A (b i) = c i • b i) :
-    A.nuclearENorm < ∞ ∧ Multipliable (fun i ↦ 1 + c i) ∧ A.fredholmDet = ∏' i, (1 + c i) := by
+    A.nuclearENorm < ∞ ∧ Multipliable (fun i ↦ 1 + c i) ∧
+      A.hilbertFredholmDet = ∏' i, (1 + c i) := by
   classical
   have hsm : Summable (fun i ↦ c i • rankOne ℂ (b i) (b i)) :=
     .of_norm_bounded (g := fun i ↦ ‖c i‖) hc fun i ↦ by
@@ -413,9 +414,9 @@ section InvertibilityAndRankOne
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **Invertibility criterion for the Fredholm determinant.** For every trace-class operator
-`A : H →L[ℂ] H`, `1 + A` is invertible in `H →L[ℂ] H` if and only if `A.fredholmDet ≠ 0`. -/
+`A : H →L[ℂ] H`, `1 + A` is invertible in `H →L[ℂ] H` if and only if `A.hilbertFredholmDet ≠ 0`. -/
 theorem isUnit_one_add_iff_fredholmDet_ne_zero {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    IsUnit (1 + A) ↔ A.fredholmDet ≠ 0 := by
+    IsUnit (1 + A) ↔ A.hilbertFredholmDet ≠ 0 := by
   refine ⟨fun ⟨u, hu_eq⟩ ↦ ?_, fun hne ↦ ?_⟩
   · let B : H →L[ℂ] H := -(u.inv ∘L A)
     have hB : B.nuclearENorm < ∞ := by
@@ -434,7 +435,7 @@ theorem isUnit_one_add_iff_fredholmDet_ne_zero {A : H →L[ℂ] H} (hA : A.nucle
       have hexp : (1 + A) ∘L (1 + B) = 1 + (A + B + A ∘L B) := by ext x; simp; abel
       exact add_left_cancel ((hmul ▸ hexp).symm.trans (add_zero 1).symm)
     exact left_ne_zero_of_mul_eq_one
-      (by rw [← fredholmDet_mul_formula hA hB, hAB, fredholmDet_zero])
+      (by rw [← fredholmDet_mul_formula hA hB, hAB, hilbertFredholmDet_zero])
   · by_contra hnot
     have hcomp : IsCompactOperator A := A.isCompactOperator_of_nuclearENorm_ne_top hA.ne
     have hnot_res : (-1 : ℂ) ∉ resolventSet ℂ A := fun hu ↦ by
@@ -464,17 +465,17 @@ theorem isUnit_one_add_iff_fredholmDet_ne_zero {A : H →L[ℂ] H} (hA : A.nucle
       simp only [add_apply, comp_apply]
       rw [show A x + B x + A (B x) = A x + (B x + A (B x)) by abel, hvx, rankOne_apply, map_smul,
         h1Av, smul_zero, neg_zero, add_zero]
-    have hB_det : B.fredholmDet = 0 := by
+    have hB_det : B.hilbertFredholmDet = 0 := by
       rw [← show rankOne ℂ v (-v) = B by ext x; simp [B, rankOne_apply], fredholmDet_rankOne,
         inner_neg_left, inner_self_eq_norm_sq_to_K, hv_norm]; norm_num
     exact hne (by rw [← hAB, fredholmDet_mul_formula hA hB, hB_det, mul_zero])
 
 /-- **Rank-one perturbation formula for the Fredholm determinant (addition).** If `A : H →L[ℂ] H`
 is trace-class and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A`, then
-`(A + rankOne ℂ x y).fredholmDet = A.fredholmDet * (1 + ⟪y, u.inv x⟫_ℂ)`. -/
+`(A + rankOne ℂ x y).hilbertFredholmDet = A.hilbertFredholmDet * (1 + ⟪y, u.inv x⟫_ℂ)`. -/
 theorem fredholmDet_add_rankOne {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A) (x y : H) :
-    (A + rankOne ℂ x y).fredholmDet = A.fredholmDet * (1 + ⟪y, u.inv x⟫_ℂ) := by
+    (A + rankOne ℂ x y).hilbertFredholmDet = A.hilbertFredholmDet * (1 + ⟪y, u.inv x⟫_ℂ) := by
   let B : H →L[ℂ] H := rankOne ℂ (u.inv x) y
   have hB : B.nuclearENorm < ∞ := by
     dsimp only [B]; rw [nuclearENorm_rankOne]; exact ENNReal.mul_lt_top eNorm_lt_top eNorm_lt_top
@@ -490,10 +491,10 @@ theorem fredholmDet_add_rankOne {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
 
 /-- **Rank-one perturbation formula for the Fredholm determinant (subtraction).** If `A : H →L[ℂ] H`
 is trace-class and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A`, then
-`(A - rankOne ℂ x y).fredholmDet = A.fredholmDet * (1 - ⟪y, u.inv x⟫_ℂ)`. -/
+`(A - rankOne ℂ x y).hilbertFredholmDet = A.hilbertFredholmDet * (1 - ⟪y, u.inv x⟫_ℂ)`. -/
 theorem fredholmDet_sub_rankOne {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞)
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A) (x y : H) :
-    (A - rankOne ℂ x y).fredholmDet = A.fredholmDet * (1 - ⟪y, u.inv x⟫_ℂ) := by
+    (A - rankOne ℂ x y).hilbertFredholmDet = A.hilbertFredholmDet * (1 - ⟪y, u.inv x⟫_ℂ) := by
   rw [show A - rankOne ℂ x y = A + rankOne ℂ x (-y) by ext z; simp [sub_eq_add_neg, rankOne_apply],
     fredholmDet_add_rankOne hA hu x (-y), inner_neg_left, sub_eq_add_neg]
 
@@ -561,7 +562,7 @@ private lemma hasDerivAt_det_one_add_smul_zero {m : ℕ} (M : Matrix (Fin m) (Fi
 
 private lemma norm_fredholmDet_smul_sub_one_add_trace_le_of_fd {F : H →L[ℂ] H}
     (hF : FiniteDimensional ℂ (LinearMap.range F.toLinearMap)) (z : ℂ) :
-    ‖(z • F).fredholmDet - (1 + z * F.operatorTrace)‖ ≤
+    ‖(z • F).hilbertFredholmDet - (1 + z * F.operatorTrace)‖ ≤
       ‖z‖ ^ 2 * F.nuclearENorm.toReal ^ 2 * Real.exp (‖z‖ * F.nuclearENorm.toReal + 2) := by
   classical
   by_cases hF0 : F = 0
@@ -577,7 +578,7 @@ private lemma norm_fredholmDet_smul_sub_one_add_trace_le_of_fd {F : H →L[ℂ] 
   let T₁ : W →ₗ[ℂ] W := F.toLinearMap.restrict (p := W) fun x _ ↦ ⟨x, rfl⟩
   let M : Matrix (Fin (Module.finrank ℂ W)) (Fin (Module.finrank ℂ W)) ℂ :=
     LinearMap.toMatrix bW.toBasis bW.toBasis T₁
-  have hp_eq (w : ℂ) : (w • F).fredholmDet = ((1 : Matrix _ _ ℂ) + w • M).det := by
+  have hp_eq (w : ℂ) : (w • F).hilbertFredholmDet = ((1 : Matrix _ _ ℂ) + w • M).det := by
     have hwW : LinearMap.range (w • F).toLinearMap ≤ W := by
       rintro _ ⟨x, rfl⟩; exact W.smul_mem w ⟨x, rfl⟩
     rw [fredholmDet_eq_det_restrict hwW, ← LinearMap.det_toMatrix bW.toBasis]
@@ -697,11 +698,11 @@ private lemma norm_fredholmDet_smul_sub_one_add_trace_le_of_fd {F : H →L[ℂ] 
         _ = Real.exp (‖z‖ * d + 2) := by rw [← Real.exp_add]; ring_nf
 
 /-- **Quadratic first-order trace expansion of the Fredholm determinant.** For every trace-class
-operator `A : H →L[ℂ] H` and `z : ℂ`, `‖(z • A).fredholmDet - (1 + z * A.operatorTrace)‖` is
+operator `A : H →L[ℂ] H` and `z : ℂ`, `‖(z • A).hilbertFredholmDet - (1 + z * A.operatorTrace)‖` is
 bounded by `‖z‖ ^ 2 * A.nuclearENorm.toReal ^ 2 * Real.exp (‖z‖ * A.nuclearENorm.toReal + 2)`. -/
 theorem norm_fredholmDet_smul_sub_one_add_mul_operatorTrace_le
     {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) (z : ℂ) :
-    ‖(z • A).fredholmDet - (1 + z * A.operatorTrace)‖ ≤
+    ‖(z • A).hilbertFredholmDet - (1 + z * A.operatorTrace)‖ ≤
       ‖z‖ ^ 2 * A.nuclearENorm.toReal ^ 2 * Real.exp (‖z‖ * A.nuclearENorm.toReal + 2) := by
   obtain ⟨F, hF_fd, hF_lim⟩ := exists_finiteRank_tendsto_nuclearENorm hA
   have hF_fin (n : ℕ) := nuc_lt_of_fd (hF_fd n)
@@ -744,10 +745,10 @@ theorem norm_fredholmDet_smul_sub_one_add_mul_operatorTrace_le
     (((hFn_nlim.pow 2).const_mul (‖z‖ ^ 2)).mul hexp_lim)
     (Eventually.of_forall fun n ↦ norm_fredholmDet_smul_sub_one_add_trace_le_of_fd (hF_fd n) z)
 
-/-- **Derivative of `z ↦ (z • A).fredholmDet` at `z = 0`.** For every trace-class operator
-`A : H →L[ℂ] H`, `HasDerivAt (fun z : ℂ ↦ (z • A).fredholmDet) A.operatorTrace 0`. -/
+/-- **Derivative of `z ↦ (z • A).hilbertFredholmDet` at `z = 0`.** For every trace-class operator
+`A : H →L[ℂ] H`, `HasDerivAt (fun z : ℂ ↦ (z • A).hilbertFredholmDet) A.operatorTrace 0`. -/
 theorem hasDerivAt_fredholmDet_smul_zero {A : H →L[ℂ] H} (hA : A.nuclearENorm < ∞) :
-    HasDerivAt (fun z : ℂ ↦ (z • A).fredholmDet) A.operatorTrace 0 := by
+    HasDerivAt (fun z : ℂ ↦ (z • A).hilbertFredholmDet) A.operatorTrace 0 := by
   rw [hasDerivAt_iff_isLittleO_nhds_zero]
   refine Asymptotics.IsLittleO.of_bound fun ε hε ↦ ?_
   let d := A.nuclearENorm.toReal
@@ -757,8 +758,8 @@ theorem hasDerivAt_fredholmDet_smul_zero {A : H →L[ℂ] H} (hA : A.nuclearENor
   have hz_lt : ‖z‖ < min 1 (ε / K) := by simpa [Metric.mem_ball] using hz
   have hz1 : ‖z‖ ≤ 1 := hz_lt.le.trans (min_le_left _ _)
   have hzε : ‖z‖ ≤ ε / K := hz_lt.le.trans (min_le_right _ _)
-  rw [zero_add, zero_smul, fredholmDet_zero, smul_eq_mul, sub_sub]
-  calc ‖(z • A).fredholmDet - (1 + z * A.operatorTrace)‖
+  rw [zero_add, zero_smul, hilbertFredholmDet_zero, smul_eq_mul, sub_sub]
+  calc ‖(z • A).hilbertFredholmDet - (1 + z * A.operatorTrace)‖
       ≤ ‖z‖ ^ 2 * d ^ 2 * Real.exp (‖z‖ * d + 2) :=
         norm_fredholmDet_smul_sub_one_add_mul_operatorTrace_le hA z
     _ ≤ ‖z‖ ^ 2 * d ^ 2 * Real.exp (d + 2) :=
@@ -782,8 +783,8 @@ private lemma hasDerivAt_fredholmDet_scalar {𝕜 : Type*} [NontriviallyNormedFi
     (hdiff : Tendsto (fun x : 𝕜 ↦ (x⁻¹ • (A (x₀ + x) - A x₀) - A').nuclearENorm.toReal)
       (𝓝[≠] (0 : 𝕜)) (𝓝 0))
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A x₀) :
-    HasDerivAt (fun x : 𝕜 ↦ (A x).fredholmDet)
-      ((A x₀).fredholmDet * (u.inv ∘L A').operatorTrace) x₀ := by
+    HasDerivAt (fun x : 𝕜 ↦ (A x).hilbertFredholmDet)
+      ((A x₀).hilbertFredholmDet * (u.inv ∘L A').operatorTrace) x₀ := by
   let B : 𝕜 → (H →L[ℂ] H) := fun x ↦ u.inv ∘L (A (x₀ + x) - A x₀)
   let B' : H →L[ℂ] H := u.inv ∘L A'
   have huv (y : H) : (u : H →L[ℂ] H) (u.inv y) = y :=
@@ -818,7 +819,8 @@ private lemma hasDerivAt_fredholmDet_scalar {𝕜 : Type*} [NontriviallyNormedFi
           (ENNReal.mul_lt_top eNorm_lt_top (lt_top_iff_ne_top.2 hne))
       simp [htop, htop_B]
   have hB0 : B 0 = 0 := by simp [B]
-  have ho : (fun x : 𝕜 ↦ (B x).fredholmDet - (x • B').fredholmDet) =o[𝓝 0] (fun x : 𝕜 ↦ x) := by
+  have ho : (fun x : 𝕜 ↦ (B x).hilbertFredholmDet - (x • B').hilbertFredholmDet) =o[𝓝 0]
+      (fun x : 𝕜 ↦ x) := by
     refine Asymptotics.IsLittleO.of_bound fun ε hε ↦ ?_
     let C := Real.exp (B'.nuclearENorm.toReal + 2)
     have hC : 0 < C := Real.exp_pos _
@@ -854,16 +856,16 @@ private lemma hasDerivAt_fredholmDet_scalar {𝕜 : Type*} [NontriviallyNormedFi
       have hmax : max (B x).nuclearENorm.toReal (x • B').nuclearENorm.toReal + 1 ≤
           B'.nuclearENorm.toReal + 2 := by linarith [max_le hBx_le (hxB'_le.trans (by linarith))]
       have h2 : (x⁻¹ • B x - B').nuclearENorm.toReal ≤ ε / C := hx_p.le.trans (min_le_right _ _)
-      calc ‖(B x).fredholmDet - (x • B').fredholmDet‖
+      calc ‖(B x).hilbertFredholmDet - (x • B').hilbertFredholmDet‖
           ≤ (‖x‖ * (ε / C)) * C :=
             (norm_fredholmDet_sub_le hx_lt hxB').trans <| by
               rw [hsub_to]
               exact mul_le_mul (mul_le_mul_of_nonneg_left h2 (norm_nonneg x))
                 (Real.exp_le_exp.2 hmax) (Real.exp_nonneg _) (by positivity)
         _ = ε * ‖x‖ := by rw [mul_assoc, div_mul_cancel₀ _ hC.ne', mul_comm]
-  have hB_deriv : HasDerivAt (fun x : 𝕜 ↦ (B x).fredholmDet) B'.operatorTrace 0 := by
+  have hB_deriv : HasDerivAt (fun x : 𝕜 ↦ (B x).hilbertFredholmDet) B'.operatorTrace 0 := by
     rw [hasDerivAt_iff_isLittleO_nhds_zero]
-    have hlin_d : HasDerivAt (fun x : 𝕜 ↦ (x • B').fredholmDet) B'.operatorTrace 0 := by
+    have hlin_d : HasDerivAt (fun x : 𝕜 ↦ (x • B').hilbertFredholmDet) B'.operatorTrace 0 := by
       let hclm : 𝕜 →L[𝕜] ℂ := (ContinuousLinearMap.id 𝕜 𝕜).smulRight (1 : ℂ)
       have heq : (hclm : 𝕜 → ℂ) = fun x : 𝕜 ↦ algebraMap 𝕜 ℂ x := by
         ext x; change x • (1 : ℂ) = algebraMap 𝕜 ℂ x; rw [Algebra.smul_def, mul_one]
@@ -877,10 +879,10 @@ private lemma hasDerivAt_fredholmDet_scalar {𝕜 : Type*} [NontriviallyNormedFi
       exact hsc.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ by dsimp; rw [hsmul_alg])
     have hlin := hasDerivAt_iff_isLittleO_nhds_zero.1 hlin_d
     refine (ho.add hlin).congr' (Eventually.of_forall fun x ↦ ?_) EventuallyEq.rfl
-    simp only [zero_add, zero_smul, fredholmDet_zero, hB0]
+    simp only [zero_add, zero_smul, hilbertFredholmDet_zero, hB0]
     abel
   rw [hasDerivAt_iff_isLittleO_nhds_zero]
-  have hmul := hasDerivAt_iff_isLittleO_nhds_zero.1 (hB_deriv.const_mul (A x₀).fredholmDet)
+  have hmul := hasDerivAt_iff_isLittleO_nhds_zero.1 (hB_deriv.const_mul (A x₀).hilbertFredholmDet)
   refine hmul.congr' ?_ EventuallyEq.rfl
   filter_upwards [hB_near] with x hx
   have hid : A x₀ + B x + A x₀ ∘L B x = A (x₀ + x) := by
@@ -890,14 +892,14 @@ private lemma hasDerivAt_fredholmDet_scalar {𝕜 : Type*} [NontriviallyNormedFi
       rw [← hu]; exact huv _
     change A x₀ y + B x y + A x₀ (B x y) = A (x₀ + x) y
     rw [add_assoc, h1]; abel
-  simp only [zero_add, hB0, fredholmDet_zero, mul_one]
+  simp only [zero_add, hB0, hilbertFredholmDet_zero, mul_one]
   rw [← hid, fredholmDet_mul_formula hAx₀ hx]
 
 /-- **Complex Jacobi variational formula for the Fredholm determinant.** Let `A : ℂ → (H →L[ℂ] H)`
 be a family of operators such that `A z₀` and `A'` are trace-class, `A (z₀ + w)` is trace-class for
 `w` near `0`, `(w⁻¹ • (A (z₀ + w) - A z₀) - A').nuclearENorm.toReal → 0` as `w → 0` in `𝓝[≠] 0`,
-and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A z₀`. Then `z ↦ (A z).fredholmDet` has derivative
-`(A z₀).fredholmDet * (u.inv ∘L A').operatorTrace` at `z₀`. -/
+and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A z₀`. Then `z ↦ (A z).hilbertFredholmDet` has derivative
+`(A z₀).hilbertFredholmDet * (u.inv ∘L A').operatorTrace` at `z₀`. -/
 theorem hasDerivAt_fredholmDet_of_tendsto_nuclearENorm
     {A : ℂ → (H →L[ℂ] H)} {A' : H →L[ℂ] H} {z₀ : ℂ}
     (hAz₀ : (A z₀).nuclearENorm < ∞) (hA' : A'.nuclearENorm < ∞)
@@ -905,15 +907,15 @@ theorem hasDerivAt_fredholmDet_of_tendsto_nuclearENorm
     (hdiff : Tendsto (fun w : ℂ ↦ (w⁻¹ • (A (z₀ + w) - A z₀) - A').nuclearENorm.toReal)
       (𝓝[≠] (0 : ℂ)) (𝓝 0))
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A z₀) :
-    HasDerivAt (fun z : ℂ ↦ (A z).fredholmDet)
-      ((A z₀).fredholmDet * (u.inv ∘L A').operatorTrace) z₀ :=
+    HasDerivAt (fun z : ℂ ↦ (A z).hilbertFredholmDet)
+      ((A z₀).hilbertFredholmDet * (u.inv ∘L A').operatorTrace) z₀ :=
   hasDerivAt_fredholmDet_scalar (fun _ ↦ rfl) hAz₀ hA' hA_near hdiff hu
 
 /-- **Real Jacobi variational formula for the Fredholm determinant.** Let `A : ℝ → (H →L[ℂ] H)`
 be a real-parameter family such that `A t₀` and `A'` are trace-class, `A (t₀ + h)` is trace-class
 for `h : ℝ` near `0`, `(h⁻¹ • (A (t₀ + h) - A t₀) - A').nuclearENorm.toReal → 0` as `h → 0` in
-`𝓝[≠] 0`, and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A t₀`. Then `t ↦ (A t).fredholmDet` has
-derivative `(A t₀).fredholmDet * (u.inv ∘L A').operatorTrace` at `t₀`. -/
+`𝓝[≠] 0`, and `u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 + A t₀`. Then `t ↦ (A t).hilbertFredholmDet` has
+derivative `(A t₀).hilbertFredholmDet * (u.inv ∘L A').operatorTrace` at `t₀`. -/
 theorem hasDerivAt_fredholmDet_real_of_tendsto_nuclearENorm
     {A : ℝ → (H →L[ℂ] H)} {A' : H →L[ℂ] H} {t₀ : ℝ}
     (hAt₀ : (A t₀).nuclearENorm < ∞) (hA' : A'.nuclearENorm < ∞)
@@ -921,15 +923,15 @@ theorem hasDerivAt_fredholmDet_real_of_tendsto_nuclearENorm
     (hdiff : Tendsto (fun h : ℝ ↦ (h⁻¹ • (A (t₀ + h) - A t₀) - A').nuclearENorm.toReal)
       (𝓝[≠] (0 : ℝ)) (𝓝 0))
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 + A t₀) :
-    HasDerivAt (fun t : ℝ ↦ (A t).fredholmDet)
-      ((A t₀).fredholmDet * (u.inv ∘L A').operatorTrace) t₀ :=
+    HasDerivAt (fun t : ℝ ↦ (A t).hilbertFredholmDet)
+      ((A t₀).hilbertFredholmDet * (u.inv ∘L A').operatorTrace) t₀ :=
   hasDerivAt_fredholmDet_scalar Complex.norm_real hAt₀ hA' hA_near hdiff hu
 
 /-- **Negated real Jacobi variational formula (`det(I - K(t))` form).** If `K : ℝ → (H →L[ℂ] H)`
 satisfies `(K t₀).nuclearENorm < ∞`, `K'.nuclearENorm < ∞`, `(K (t₀ + h)).nuclearENorm < ∞` near
 `0`, `(h⁻¹ • (K (t₀ + h) - K t₀) - K').nuclearENorm.toReal → 0` as `h → 0` in `𝓝[≠] 0`, and
-`u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 - K t₀`, then `t ↦ (-K t).fredholmDet` has derivative
-`-((-K t₀).fredholmDet * (u.inv ∘L K').operatorTrace)` at `t₀`. -/
+`u : (H →L[ℂ] H)ˣ` satisfies `↑u = 1 - K t₀`, then `t ↦ (-K t).hilbertFredholmDet` has derivative
+`-((-K t₀).hilbertFredholmDet * (u.inv ∘L K').operatorTrace)` at `t₀`. -/
 theorem hasDerivAt_fredholmDet_neg_real_of_tendsto_nuclearENorm
     {K : ℝ → (H →L[ℂ] H)} {K' : H →L[ℂ] H} {t₀ : ℝ}
     (hKt₀ : (K t₀).nuclearENorm < ∞) (hK' : K'.nuclearENorm < ∞)
@@ -937,8 +939,8 @@ theorem hasDerivAt_fredholmDet_neg_real_of_tendsto_nuclearENorm
     (hdiff : Tendsto (fun h : ℝ ↦ (h⁻¹ • (K (t₀ + h) - K t₀) - K').nuclearENorm.toReal)
       (𝓝[≠] (0 : ℝ)) (𝓝 0))
     {u : (H →L[ℂ] H)ˣ} (hu : (u : H →L[ℂ] H) = 1 - K t₀) :
-    HasDerivAt (fun t : ℝ ↦ (-K t).fredholmDet)
-      (-((-K t₀).fredholmDet * (u.inv ∘L K').operatorTrace)) t₀ := by
+    HasDerivAt (fun t : ℝ ↦ (-K t).hilbertFredholmDet)
+      (-((-K t₀).hilbertFredholmDet * (u.inv ∘L K').operatorTrace)) t₀ := by
   have hd := hasDerivAt_fredholmDet_real_of_tendsto_nuclearENorm (A := fun t ↦ -K t) (A' := -K')
     (by rwa [nuclearENorm_neg]) (by rwa [nuclearENorm_neg])
     (hK_near.mono fun _ hh ↦ by rwa [nuclearENorm_neg])
@@ -960,15 +962,15 @@ section PositiveContractions
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **Self-adjoint reality of the Fredholm determinant.** If `A : H →L[ℂ] H` is self-adjoint, then
-`A.fredholmDet` has zero imaginary part (`(A.fredholmDet).im = 0`). -/
+`A.hilbertFredholmDet` has zero imaginary part (`(A.hilbertFredholmDet).im = 0`). -/
 theorem im_fredholmDet_of_isSelfAdjoint {A : H →L[ℂ] H} (hA_sa : IsSelfAdjoint A) :
-    (A.fredholmDet).im = 0 :=
+    (A.hilbertFredholmDet).im = 0 :=
   Complex.conj_eq_iff_im.1 (by rw [← fredholmDet_adjoint, isSelfAdjoint_iff'.1 hA_sa])
 
-/-- If `K : H →L[ℂ] H` is positive (`K.IsPositive`), then `(-K).fredholmDet` is real:
-`(-K).fredholmDet = (((-K).fredholmDet).re : ℂ)`. -/
+/-- If `K : H →L[ℂ] H` is positive (`K.IsPositive`), then `(-K).hilbertFredholmDet` is real:
+`(-K).hilbertFredholmDet = (((-K).hilbertFredholmDet).re : ℂ)`. -/
 theorem fredholmDet_neg_eq_re_of_isPositive {K : H →L[ℂ] H} (hK_pos : K.IsPositive) :
-    (-K).fredholmDet = (((-K).fredholmDet).re : ℂ) :=
+    (-K).hilbertFredholmDet = (((-K).hilbertFredholmDet).re : ℂ) :=
   (Complex.conj_eq_iff_re.1
     (by rw [← fredholmDet_adjoint, isSelfAdjoint_iff'.1 hK_pos.isSelfAdjoint.neg])).symm
 
@@ -1041,7 +1043,7 @@ private lemma compress_norm_le_one (W : Submodule ℂ H) [W.HasOrthogonalProject
 
 private lemma fredholmDet_compress_neg_eq (W : Submodule ℂ H) [FiniteDimensional ℂ W]
     [W.HasOrthogonalProjection] (K : H →L[ℂ] H) :
-    (W.starProjection ∘L (-K) ∘L W.starProjection).fredholmDet =
+    (W.starProjection ∘L (-K) ∘L W.starProjection).hilbertFredholmDet =
       LinearMap.det (1 - (W.orthogonalProjectionOnto ∘L K ∘L W.subtypeL).toLinearMap) := by
   have hrange : LinearMap.range (W.starProjection ∘L (-K) ∘L W.starProjection).toLinearMap ≤ W := by
     rintro _ ⟨x, rfl⟩; exact Submodule.starProjection_apply_mem W _
@@ -1052,7 +1054,7 @@ private lemma fredholmDet_compress_neg_eq (W : Submodule ℂ H) [FiniteDimension
 
 private lemma re_fredholmDet_neg_mem_Icc_of_isPositive {K : H →L[ℂ] H}
     (hK_pos : K.IsPositive) (hK_norm : ‖K‖ ≤ 1) (hK_tc : K.nuclearENorm < ∞) :
-    ((-K).fredholmDet).re ∈ Set.Icc (0 : ℝ) 1 := by
+    ((-K).hilbertFredholmDet).re ∈ Set.Icc (0 : ℝ) 1 := by
   classical
   let b := (exists_hilbertBasis ℂ H).choose_spec.choose
   let ι := (exists_hilbertBasis ℂ H).choose
@@ -1069,33 +1071,36 @@ private lemma re_fredholmDet_neg_mem_Icc_of_isPositive {K : H →L[ℂ] H}
       (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hneg_tc) eNorm_lt_top)
   have hdet_lim := Complex.continuous_re.continuousAt.tendsto.comp
     (tendsto_fredholmDet_of_tendsto_nuclearENorm hneg_tc (Eventually.of_forall hPS_tc) hlim_toReal)
-  have hmem (S : Finset ι) : ((P S ∘L (-K) ∘L P S).fredholmDet).re ∈ Set.Icc (0 : ℝ) 1 := by
+  have hmem (S : Finset ι) : ((P S ∘L (-K) ∘L P S).hilbertFredholmDet).re ∈ Set.Icc (0 : ℝ) 1 := by
     have : FiniteDimensional ℂ (W S) := FiniteDimensional.span_of_finite ℂ (S.finite_toSet.image b)
-    change (((W S).starProjection ∘L (-K) ∘L (W S).starProjection).fredholmDet).re ∈ Set.Icc 0 1
+    change (((W S).starProjection ∘L (-K) ∘L (W S).starProjection).hilbertFredholmDet).re ∈
+      Set.Icc 0 1
     rw [fredholmDet_compress_neg_eq (W S) K]
     exact det_one_sub_positive_contraction_mem_Icc (compress_isPositive (W S) hK_pos)
       (compress_norm_le_one (W S) hK_norm)
   exact ⟨ge_of_tendsto' hdet_lim fun S ↦ (hmem S).1, le_of_tendsto' hdet_lim fun S ↦ (hmem S).2⟩
 
 /-- **Nonnegativity of `det(I - K)` for positive trace-class contractions.** If `K : H →L[ℂ] H`
-satisfies `K.IsPositive`, `‖K‖ ≤ 1`, and `K.nuclearENorm < ∞`, then `0 ≤ ((-K).fredholmDet).re`. -/
+satisfies `K.IsPositive`, `‖K‖ ≤ 1`, and `K.nuclearENorm < ∞`, then
+`0 ≤ ((-K).hilbertFredholmDet).re`. -/
 theorem re_fredholmDet_neg_nonneg_of_isPositive {K : H →L[ℂ] H}
     (hK_pos : K.IsPositive) (hK_norm : ‖K‖ ≤ 1) (hK_tc : K.nuclearENorm < ∞) :
-    0 ≤ ((-K).fredholmDet).re :=
+    0 ≤ ((-K).hilbertFredholmDet).re :=
   (re_fredholmDet_neg_mem_Icc_of_isPositive hK_pos hK_norm hK_tc).1
 
 /-- **Upper bound `det(I - K) ≤ 1` for positive trace-class contractions.** If `K : H →L[ℂ] H`
-satisfies `K.IsPositive`, `‖K‖ ≤ 1`, and `K.nuclearENorm < ∞`, then `((-K).fredholmDet).re ≤ 1`. -/
+satisfies `K.IsPositive`, `‖K‖ ≤ 1`, and `K.nuclearENorm < ∞`, then
+`((-K).hilbertFredholmDet).re ≤ 1`. -/
 theorem re_fredholmDet_neg_le_one_of_isPositive {K : H →L[ℂ] H}
     (hK_pos : K.IsPositive) (hK_norm : ‖K‖ ≤ 1) (hK_tc : K.nuclearENorm < ∞) :
-    ((-K).fredholmDet).re ≤ 1 :=
+    ((-K).hilbertFredholmDet).re ≤ 1 :=
   (re_fredholmDet_neg_mem_Icc_of_isPositive hK_pos hK_norm hK_tc).2
 
 /-- **Strict positivity criterion for positive trace-class contractions.** For a positive
-trace-class contraction `K : H →L[ℂ] H`, `0 < ((-K).fredholmDet).re ↔ IsUnit (1 - K)`. -/
+trace-class contraction `K : H →L[ℂ] H`, `0 < ((-K).hilbertFredholmDet).re ↔ IsUnit (1 - K)`. -/
 theorem re_fredholmDet_neg_pos_iff_isUnit_one_sub {K : H →L[ℂ] H}
     (hK_pos : K.IsPositive) (hK_norm : ‖K‖ ≤ 1) (hK_tc : K.nuclearENorm < ∞) :
-    0 < ((-K).fredholmDet).re ↔ IsUnit (1 - K) := by
+    0 < ((-K).hilbertFredholmDet).re ↔ IsUnit (1 - K) := by
   have hneg_tc : (-K).nuclearENorm < ∞ := by rwa [nuclearENorm_neg]
   have hreal := fredholmDet_neg_eq_re_of_isPositive hK_pos
   have hnn := re_fredholmDet_neg_nonneg_of_isPositive hK_pos hK_norm hK_tc
@@ -1109,15 +1114,15 @@ private lemma det_one_sub_antitone_finDim {E : Type*} [NormedAddCommGroup E]
     (LinearMap.det (1 - T₂.toLinearMap)).re ≤ (LinearMap.det (1 - T₁.toLinearMap)).re := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
   have hfd_top (L : E →L[ℂ] E) : L.nuclearENorm < ∞ := nuc_lt_of_fd (fdRange_of_le (W := ⊤) le_top)
-  have hfdet_eq (L : E →L[ℂ] E) : L.fredholmDet = LinearMap.det (1 + L.toLinearMap) := by
+  have hfdet_eq (L : E →L[ℂ] E) : L.hilbertFredholmDet = LinearMap.det (1 + L.toLinearMap) := by
     rw [fredholmDet_eq_det_restrict (le_top : LinearMap.range L.toLinearMap ≤ ⊤),
       ← LinearMap.det_conj _ Submodule.topEquiv]
     congr 1
   suffices hstrict : ∀ (r : ℝ), 0 ≤ r → r < 1 →
-      ((-(r • T₂)).fredholmDet).re ≤ ((-(r • T₁)).fredholmDet).re by
+      ((-(r • T₂)).hilbertFredholmDet).re ≤ ((-(r • T₁)).hilbertFredholmDet).re by
     have hlim (L : E →L[ℂ] E) :
-        Tendsto (fun n : ℕ ↦ ((-((1 - ((n : ℝ) + 2)⁻¹) • L)).fredholmDet).re)
-          atTop (𝓝 ((-L).fredholmDet).re) := by
+        Tendsto (fun n : ℕ ↦ ((-((1 - ((n : ℝ) + 2)⁻¹) • L)).hilbertFredholmDet).re)
+          atTop (𝓝 ((-L).hilbertFredholmDet).re) := by
       refine Complex.continuous_re.continuousAt.tendsto.comp
         (tendsto_fredholmDet_of_tendsto_nuclearENorm (hfd_top (-L))
           (Eventually.of_forall fun _ ↦ hfd_top _) ?_)
@@ -1200,7 +1205,7 @@ private lemma det_one_sub_antitone_finDim {E : Type*} [NormedAddCommGroup E]
       _ ≤ (1 - t) * r + t * r := add_le_add ht1 ht2
       _ = r := by ring
       _ < 1 := hr1
-  let φ : ℝ → ℝ := fun t ↦ ((-S t).fredholmDet).re
+  let φ : ℝ → ℝ := fun t ↦ ((-S t).hilbertFredholmDet).re
   have hφ_cont : Continuous φ := by
     rw [continuous_iff_continuousAt]; intro t; rw [ContinuousAt]
     refine Complex.continuous_re.continuousAt.tendsto.comp
@@ -1237,7 +1242,7 @@ private lemma det_one_sub_antitone_finDim {E : Type*} [NormedAddCommGroup E]
             rw [hsub_S, smul_smul, inv_mul_cancel₀ hh_ne, one_smul, sub_self]
           simp [hq])
       hu
-    have hd_re : HasDerivAt φ (-((-S t).fredholmDet * (u.inv ∘L Δ).operatorTrace)).re t :=
+    have hd_re : HasDerivAt φ (-((-S t).hilbertFredholmDet * (u.inv ∘L Δ).operatorTrace)).re t :=
       Complex.reCLM.hasFDerivAt.comp_hasDerivAt t hjac
     refine ⟨hd_re.differentiableAt, ?_⟩
     rw [hd_re.deriv, Complex.neg_re, fredholmDet_neg_eq_re_of_isPositive (hS_pos t ht_icc.1),
@@ -1296,19 +1301,19 @@ private lemma det_one_sub_antitone_finDim {E : Type*} [NormedAddCommGroup E]
 
 /-- **Loewner-order antitonicity of `det(I - K)` on positive trace-class contractions.** If
 `K₁, K₂ : H →L[ℂ] H` are trace-class operators such that `K₁.IsPositive`, `(K₂ - K₁).IsPositive`,
-and `‖K₂‖ ≤ 1`, then `((-K₂).fredholmDet).re ≤ ((-K₁).fredholmDet).re`. -/
+and `‖K₂‖ ≤ 1`, then `((-K₂).hilbertFredholmDet).re ≤ ((-K₁).hilbertFredholmDet).re`. -/
 theorem re_fredholmDet_neg_antitone_of_isPositive {K₁ K₂ : H →L[ℂ] H}
     (hK₁_pos : K₁.IsPositive) (hdiff_pos : (K₂ - K₁).IsPositive) (hK₂_norm : ‖K₂‖ ≤ 1)
     (hK₁_tc : K₁.nuclearENorm < ∞) (hK₂_tc : K₂.nuclearENorm < ∞) :
-    ((-K₂).fredholmDet).re ≤ ((-K₁).fredholmDet).re := by
+    ((-K₂).hilbertFredholmDet).re ≤ ((-K₁).hilbertFredholmDet).re := by
   classical
   let b := (exists_hilbertBasis ℂ H).choose_spec.choose
   let ι := (exists_hilbertBasis ℂ H).choose
   let W : Finset ι → Submodule ℂ H := fun S ↦ Submodule.span ℂ (b '' (S : Set ι))
   let P : Finset ι → (H →L[ℂ] H) := fun S ↦ (W S).starProjection
   have hlim (K : H →L[ℂ] H) (hneg : (-K).nuclearENorm < ∞) :
-      Tendsto (fun S : Finset ι ↦ ((P S ∘L (-K) ∘L P S).fredholmDet).re)
-        atTop (𝓝 ((-K).fredholmDet).re) := by
+      Tendsto (fun S : Finset ι ↦ ((P S ∘L (-K) ∘L P S).hilbertFredholmDet).re)
+        atTop (𝓝 ((-K).hilbertFredholmDet).re) := by
     have hto : Tendsto (fun S : Finset ι ↦ (P S ∘L (-K) ∘L P S - (-K)).nuclearENorm.toReal)
         atTop (𝓝 0) := by
       have hc := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
@@ -1322,8 +1327,8 @@ theorem re_fredholmDet_neg_antitone_of_isPositive {K₁ K₂ : H →L[ℂ] H}
   refine le_of_tendsto_of_tendsto (hlim K₂ (by rwa [nuclearENorm_neg]))
     (hlim K₁ (by rwa [nuclearENorm_neg])) (Eventually.of_forall fun S ↦ ?_)
   have : FiniteDimensional ℂ (W S) := FiniteDimensional.span_of_finite ℂ (S.finite_toSet.image b)
-  change (((W S).starProjection ∘L (-K₂) ∘L (W S).starProjection).fredholmDet).re ≤
-    (((W S).starProjection ∘L (-K₁) ∘L (W S).starProjection).fredholmDet).re
+  change (((W S).starProjection ∘L (-K₂) ∘L (W S).starProjection).hilbertFredholmDet).re ≤
+    (((W S).starProjection ∘L (-K₁) ∘L (W S).starProjection).hilbertFredholmDet).re
   rw [fredholmDet_compress_neg_eq (W S) K₂, fredholmDet_compress_neg_eq (W S) K₁]
   refine det_one_sub_antitone_finDim (compress_isPositive (W S) hK₁_pos) ?_
     (compress_norm_le_one (W S) hK₂_norm)
@@ -1346,15 +1351,15 @@ private theorem geomOneStart_antitone : Antitone (fun n : ℕ ↦ ((2 : ℝ≥0)
 
 /-- **Infinite-dimensional non-vacuity witness on `ℓ²(ℕ, ℂ)` (nonzero Fredholm determinant).**
 There exists an infinite-rank trace-class operator `A` on `ℓ²(ℕ, ℂ)` such that `1 + A` is
-invertible and `A.fredholmDet` equals the explicit nonzero convergent infinite product
+invertible and `A.hilbertFredholmDet` equals the explicit nonzero convergent infinite product
 `∏' n : ℕ, (1 + ((2 : ℂ)⁻¹) ^ (n + 1)) ≠ 0`. -/
 theorem exists_infiniteRank_traceClass_fredholmDet_ne_zero :
     ∃ A : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ),
       ¬ FiniteDimensional ℂ (LinearMap.range A.toLinearMap) ∧
       A.nuclearENorm < ∞ ∧
       IsUnit (1 + A) ∧
-      A.fredholmDet = ∏' n : ℕ, (1 + ((2 : ℂ)⁻¹) ^ (n + 1)) ∧
-      A.fredholmDet ≠ 0 := by
+      A.hilbertFredholmDet = ∏' n : ℕ, (1 + ((2 : ℂ)⁻¹) ^ (n + 1)) ∧
+      A.hilbertFredholmDet ≠ 0 := by
   let d := lp.ofAntitone ℂ geomTwoInv_antitone
   let A : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ) := lp.diagonalCLM (p := 2) d
   let b : HilbertBasis ℕ ℂ ℓ^2(ℕ, ℂ) := HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℂ _)
@@ -1388,13 +1393,13 @@ theorem exists_infiniteRank_traceClass_fredholmDet_ne_zero :
 
 /-- **Infinite-dimensional sharpness witness on `ℓ²(ℕ, ℂ)` (zero Fredholm determinant at `-1`).**
 There exists an infinite-rank trace-class operator `A` on `ℓ²(ℕ, ℂ)` such that `1 + A` is not
-invertible and `A.fredholmDet = 0`. -/
+invertible and `A.hilbertFredholmDet = 0`. -/
 theorem exists_infiniteRank_traceClass_not_isUnit_fredholmDet_eq_zero :
     ∃ A : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ),
       ¬ FiniteDimensional ℂ (LinearMap.range A.toLinearMap) ∧
       A.nuclearENorm < ∞ ∧
       ¬ IsUnit (1 + A) ∧
-      A.fredholmDet = 0 := by
+      A.hilbertFredholmDet = 0 := by
   let d := lp.ofAntitone ℂ geomOneStart_antitone
   let A : ℓ^2(ℕ, ℂ) →L[ℂ] ℓ^2(ℕ, ℂ) := -lp.diagonalCLM (p := 2) d
   let b : HilbertBasis ℕ ℂ ℓ^2(ℕ, ℂ) := HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℂ _)
@@ -1417,7 +1422,7 @@ theorem exists_infiniteRank_traceClass_not_isUnit_fredholmDet_eq_zero :
         _ = 0 := by rw [hzero_b0, map_zero]
     have hb0_norm : ‖b 0‖ = 1 := b.orthonormal.1 0
     rw [hb0_eq, norm_zero] at hb0_norm; norm_num at hb0_norm
-  have hdet0 : A.fredholmDet = 0 := by
+  have hdet0 : A.hilbertFredholmDet = 0 := by
     by_contra hne; exact hnot_unit ((isUnit_one_add_iff_fredholmDet_ne_zero hA_tc).2 hne)
   have hinf_rank : ¬ FiniteDimensional ℂ (LinearMap.range A.toLinearMap) := fun _ ↦ by
     have hmem (n : ℕ) : b n ∈ LinearMap.range A.toLinearMap :=

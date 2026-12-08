@@ -34,8 +34,10 @@ Lemma:
 - `IsFundamentalSeminormSystem`, `IsFundamentalSeminormSystem.of_sublevel_le_one`,
   `WithSeminorms.isFundamentalSeminormSystem`, `IsFundamentalSeminormSystem.withSeminorms`,
   `LinearMap.IsTopologicalHomomorphism`, `LinearMap.IsInjectiveTopologicalHomomorphism`,
+  `LinearMap.isTopologicalHomomorphism_iff_liftQ`,
   `LinearMap.isInducing_iff_withSeminorms_comp`,
-  `LinearMap.IsTopologicalHomomorphism.isFundamentalSeminormSystem_comp`
+  `LinearMap.IsTopologicalHomomorphism.isFundamentalSeminormSystem_comp_liftQ`,
+  `LinearMap.IsInjectiveTopologicalHomomorphism.isFundamentalSeminormSystem_comp`
 - `TauCeti.FinalLocallyConvexTopology.continuousSMul`,
   `TauCeti.FinalLocallyConvexTopology.locallyConvexSpace`,
   `TauCeti.FinalLocallyConvexTopology.polynormableSpace`,
@@ -209,9 +211,11 @@ variable {𝕜 E F : Type*} [SeminormedRing 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
 
-/-- A $\mathbb{K}$-linear map $A \colon E \to F$ is a *topological homomorphism* (in the
-topology-inducing sense) if $A$ is continuous and induces the topology of $E$ from $F$. -/
-def IsTopologicalHomomorphism (A : E →ₗ[𝕜] F) : Prop := Continuous A ∧ Topology.IsInducing A
+/-- A $\mathbb{K}$-linear map $A \colon E \to F$ is a *topological homomorphism* (a strict morphism
+of topological modules) if $A$ is continuous and open onto its range equipped with the subspace
+topology from $F$, i.e., `IsOpenMap (Set.rangeFactorization A)`. -/
+def IsTopologicalHomomorphism (A : E →ₗ[𝕜] F) : Prop :=
+  Continuous A ∧ IsOpenMap (Set.rangeFactorization A)
 
 /-- A $\mathbb{K}$-linear map $A \colon E \to F$ is an *injective topological homomorphism*
 (a linear topological embedding) if $A$ is a continuous topological embedding. -/
@@ -220,12 +224,46 @@ def IsInjectiveTopologicalHomomorphism (A : E →ₗ[𝕜] F) : Prop :=
 
 /-- Definitional unfolding of `LinearMap.IsTopologicalHomomorphism`. -/
 theorem isTopologicalHomomorphism_def (A : E →ₗ[𝕜] F) :
-    A.IsTopologicalHomomorphism = (Continuous A ∧ Topology.IsInducing A) := rfl
+    A.IsTopologicalHomomorphism = (Continuous A ∧ IsOpenMap (Set.rangeFactorization A)) := rfl
 
 /-- Characterization of `LinearMap.IsTopologicalHomomorphism`. -/
 @[simp, grind =]
 theorem isTopologicalHomomorphism_iff {A : E →ₗ[𝕜] F} :
-    A.IsTopologicalHomomorphism ↔ Continuous A ∧ Topology.IsInducing A := Iff.rfl
+    A.IsTopologicalHomomorphism ↔ Continuous A ∧ IsOpenMap (Set.rangeFactorization A) := Iff.rfl
+
+/-- Explicit openness characterization of `LinearMap.IsTopologicalHomomorphism`: a continuous linear
+map $A \colon E \to F$ is a topological homomorphism if and only if for every open $U \subseteq E$
+there exists an open $V \subseteq F$ with $A(U) = V \cap \operatorname{range}(A)$. -/
+theorem isTopologicalHomomorphism_iff_forall_isOpen {A : E →ₗ[𝕜] F} :
+    A.IsTopologicalHomomorphism ↔
+      Continuous A ∧
+        ∀ U : Set E, IsOpen U → ∃ V : Set F, IsOpen V ∧ A '' U = V ∩ Set.range A := by
+  refine and_congr_right fun _ ↦ ⟨fun hopen U hU ↦ ?_, fun hopen U hU ↦ ?_⟩
+  · obtain ⟨V, hV, hpre⟩ := isOpen_induced_iff.mp (hopen U hU)
+    refine ⟨V, hV, ?_⟩
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      have hmem : Set.rangeFactorization A x ∈ Subtype.val ⁻¹' V :=
+        hpre.symm ▸ Set.mem_image_of_mem _ hx
+      exact ⟨hmem, Set.mem_range_self x⟩
+    · rintro ⟨hyV, hyR⟩
+      have hmem : (⟨y, hyR⟩ : Set.range A) ∈ Set.rangeFactorization A '' U :=
+        hpre ▸ hyV
+      rcases hmem with ⟨x, hx, hxy⟩
+      exact ⟨x, hx, congr_arg Subtype.val hxy⟩
+  · obtain ⟨V, hV, hAV⟩ := hopen U hU
+    refine isOpen_induced_iff.mpr ⟨V, hV, ?_⟩
+    ext ⟨y, hy⟩
+    change y ∈ V ↔ ⟨y, hy⟩ ∈ Set.rangeFactorization A '' U
+    constructor
+    · intro hyV
+      have hyU : y ∈ A '' U := hAV.symm ▸ ⟨hyV, hy⟩
+      rcases hyU with ⟨x, hx, rfl⟩
+      exact ⟨x, hx, rfl⟩
+    · rintro ⟨x, hx, hxy⟩
+      have hyU : y ∈ A '' U := ⟨x, hx, congr_arg Subtype.val hxy⟩
+      exact (hAV ▸ hyU).1
 
 /-- Definitional unfolding of `LinearMap.IsInjectiveTopologicalHomomorphism`. -/
 theorem isInjectiveTopologicalHomomorphism_def (A : E →ₗ[𝕜] F) :
@@ -240,9 +278,46 @@ theorem isInjectiveTopologicalHomomorphism_iff {A : E →ₗ[𝕜] F} :
 protected theorem IsTopologicalHomomorphism.continuous {A : E →ₗ[𝕜] F}
     (hA : A.IsTopologicalHomomorphism) : Continuous A := hA.1
 
-/-- A topological homomorphism is a topological inducing map onto its image. -/
-protected theorem IsTopologicalHomomorphism.isInducing {A : E →ₗ[𝕜] F}
-    (hA : A.IsTopologicalHomomorphism) : Topology.IsInducing A := hA.2
+/-- A topological homomorphism is an open map onto its range equipped with the subspace topology. -/
+protected theorem IsTopologicalHomomorphism.isOpenMap_rangeFactorization {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) : IsOpenMap (Set.rangeFactorization A) := hA.2
+
+/-- Any continuous open linear map is a topological homomorphism. -/
+protected theorem IsTopologicalHomomorphism.of_isOpenMap {A : E →ₗ[𝕜] F}
+    (hcont : Continuous A) (hopen : IsOpenMap A) : A.IsTopologicalHomomorphism :=
+  isTopologicalHomomorphism_iff_forall_isOpen.mpr
+    ⟨hcont, fun U hU ↦
+      ⟨A '' U, hopen U hU, (Set.inter_eq_left.mpr (Set.image_subset_range A U)).symm⟩⟩
+
+/-- A surjective topological homomorphism is an open map onto its codomain. -/
+protected theorem IsTopologicalHomomorphism.isOpenMap_of_surjective {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) (hsurj : Surjective A) : IsOpenMap A := by
+  intro U hU
+  obtain ⟨V, hV, hAV⟩ := (isTopologicalHomomorphism_iff_forall_isOpen.mp hA).2 U hU
+  rw [hsurj.range_eq, Set.inter_univ] at hAV
+  exact hAV ▸ hV
+
+/-- Every topology-inducing linear map is a topological homomorphism. -/
+protected theorem IsTopologicalHomomorphism.of_isInducing {A : E →ₗ[𝕜] F}
+    (hA : Topology.IsInducing A) : A.IsTopologicalHomomorphism :=
+  isTopologicalHomomorphism_iff_forall_isOpen.mpr ⟨hA.continuous, fun U hU ↦ by
+    obtain ⟨V, hV, rfl⟩ := hA.isOpen_iff.mp hU
+    exact ⟨V, hV, Set.image_preimage_eq_inter_range⟩⟩
+
+/-- An injective topological homomorphism is topology-inducing. -/
+protected theorem IsTopologicalHomomorphism.isInducing_of_injective {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) (hinj : Injective A) : Topology.IsInducing A := by
+  refine Topology.IsInducing.mk (TopologicalSpace.ext_iff.mpr fun U ↦ ?_)
+  rw [isOpen_induced_iff]
+  refine ⟨fun hU ↦ ?_, ?_⟩
+  · obtain ⟨V, hV, hAV⟩ := (isTopologicalHomomorphism_iff_forall_isOpen.mp hA).2 U hU
+    refine ⟨V, hV, ?_⟩
+    calc A ⁻¹' V = A ⁻¹' (V ∩ Set.range A) := by
+          ext x; simp
+      _ = A ⁻¹' (A '' U) := by rw [← hAV]
+      _ = U := hinj.preimage_image U
+  · rintro ⟨V, hV, rfl⟩
+    exact hA.continuous.isOpen_preimage V hV
 
 /-- An injective topological homomorphism is continuous. -/
 protected theorem IsInjectiveTopologicalHomomorphism.continuous {A : E →ₗ[𝕜] F}
@@ -252,6 +327,10 @@ protected theorem IsInjectiveTopologicalHomomorphism.continuous {A : E →ₗ[�
 protected theorem IsInjectiveTopologicalHomomorphism.isEmbedding {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) : Topology.IsEmbedding A := hA.2
 
+/-- An injective topological homomorphism is topology-inducing. -/
+protected theorem IsInjectiveTopologicalHomomorphism.isInducing {A : E →ₗ[𝕜] F}
+    (hA : A.IsInjectiveTopologicalHomomorphism) : Topology.IsInducing A := hA.2.isInducing
+
 /-- An injective topological homomorphism is injective. -/
 protected theorem IsInjectiveTopologicalHomomorphism.injective {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) : Injective A := hA.2.injective
@@ -259,28 +338,91 @@ protected theorem IsInjectiveTopologicalHomomorphism.injective {A : E →ₗ[�
 /-- Every injective topological homomorphism is a topological homomorphism. -/
 protected theorem IsInjectiveTopologicalHomomorphism.isTopologicalHomomorphism {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) : A.IsTopologicalHomomorphism :=
-  ⟨hA.1, hA.2.isInducing⟩
+  IsTopologicalHomomorphism.of_isInducing hA.isInducing
 
 /-- A topological homomorphism that is injective is an injective topological homomorphism. -/
 protected theorem IsTopologicalHomomorphism.isInjectiveTopologicalHomomorphism {A : E →ₗ[𝕜] F}
     (hA : A.IsTopologicalHomomorphism) (hinj : Injective A) :
-    A.IsInjectiveTopologicalHomomorphism := ⟨hA.1, ⟨hA.2, hinj⟩⟩
+    A.IsInjectiveTopologicalHomomorphism :=
+  ⟨hA.continuous, ⟨hA.isInducing_of_injective hinj, hinj⟩⟩
 
-/-- The identity linear map is a topological homomorphism. -/
-theorem isTopologicalHomomorphism_id :
-    (LinearMap.id : E →ₗ[𝕜] E).IsTopologicalHomomorphism := ⟨continuous_id, IsInducing.id⟩
+/-- A linear map is an injective topological homomorphism if and only if it is both a topological
+homomorphism and injective. -/
+theorem isInjectiveTopologicalHomomorphism_iff_isTopologicalHomomorphism_and_injective
+    {A : E →ₗ[𝕜] F} :
+    A.IsInjectiveTopologicalHomomorphism ↔ A.IsTopologicalHomomorphism ∧ Injective A :=
+  ⟨fun h ↦ ⟨h.isTopologicalHomomorphism, h.injective⟩,
+    fun ⟨h, hinj⟩ ↦ h.isInjectiveTopologicalHomomorphism hinj⟩
 
 /-- The identity linear map is an injective topological homomorphism. -/
 theorem isInjectiveTopologicalHomomorphism_id :
     (LinearMap.id : E →ₗ[𝕜] E).IsInjectiveTopologicalHomomorphism :=
   ⟨continuous_id, IsEmbedding.id⟩
 
-/-- Composition of topological homomorphisms is a topological homomorphism. -/
-theorem IsTopologicalHomomorphism.comp {G : Type*} [AddCommGroup G] [Module 𝕜 G]
+/-- The identity linear map is a topological homomorphism. -/
+theorem isTopologicalHomomorphism_id :
+    (LinearMap.id : E →ₗ[𝕜] E).IsTopologicalHomomorphism :=
+  isInjectiveTopologicalHomomorphism_id.isTopologicalHomomorphism
+
+/-- The zero linear map between any topological modules is a topological homomorphism. -/
+theorem isTopologicalHomomorphism_zero :
+    (0 : E →ₗ[𝕜] F).IsTopologicalHomomorphism := by
+  refine isTopologicalHomomorphism_iff_forall_isOpen.mpr ⟨continuous_const, fun U _ ↦ ?_⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact ⟨∅, isOpen_empty, by simp⟩
+  · refine ⟨Set.univ, isOpen_univ, ?_⟩
+    ext y
+    simp only [Set.mem_image, LinearMap.zero_apply, Set.univ_inter, Set.mem_range]
+    exact ⟨fun ⟨x', _, hy⟩ ↦ ⟨x', hy⟩, fun ⟨_, hy⟩ ↦ ⟨x, hx, hy⟩⟩
+
+/-- A continuous linear map admitting a continuous linear right inverse is an open map and hence a
+topological homomorphism. -/
+protected theorem IsTopologicalHomomorphism.of_rightInverse [ContinuousAdd E] [ContinuousSub F]
+    {A : E →ₗ[𝕜] F} (hA : Continuous A) (s : F →ₗ[𝕜] E) (hs : Continuous s)
+    (hsec : ∀ y : F, A (s y) = y) : A.IsTopologicalHomomorphism := by
+  refine IsTopologicalHomomorphism.of_isOpenMap hA fun U hU ↦ isOpen_iff_mem_nhds.mpr ?_
+  rintro y ⟨x, hx, rfl⟩
+  let g : F → E := fun z ↦ x + s (z - A x)
+  have hg : Continuous g := continuous_const.add (hs.comp (continuous_id.sub continuous_const))
+  have hmem : g ⁻¹' U ∈ 𝓝 (A x) :=
+    (hg.isOpen_preimage U hU).mem_nhds (by simp [g, hx])
+  refine Filter.mem_of_superset hmem fun z hz ↦ ⟨g z, hz, ?_⟩
+  simp [g, hsec]
+
+/-- Composition of topological homomorphisms when the first map is surjective. -/
+theorem IsTopologicalHomomorphism.comp_of_surjective {G : Type*} [AddCommGroup G] [Module 𝕜 G]
     [TopologicalSpace G] {B : F →ₗ[𝕜] G} {A : E →ₗ[𝕜] F}
-    (hB : B.IsTopologicalHomomorphism) (hA : A.IsTopologicalHomomorphism) :
-    (B.comp A).IsTopologicalHomomorphism :=
-  ⟨hB.continuous.comp hA.continuous, hB.isInducing.comp hA.isInducing⟩
+    (hB : B.IsTopologicalHomomorphism) (hA : A.IsTopologicalHomomorphism)
+    (hsurj : Surjective A) : (B.comp A).IsTopologicalHomomorphism := by
+  refine isTopologicalHomomorphism_iff_forall_isOpen.mpr
+    ⟨hB.continuous.comp hA.continuous, fun U hU ↦ ?_⟩
+  have hAU : IsOpen (A '' U) := hA.isOpenMap_of_surjective hsurj U hU
+  obtain ⟨W, hW, hBAU⟩ := (isTopologicalHomomorphism_iff_forall_isOpen.mp hB).2 (A '' U) hAU
+  refine ⟨W, hW, ?_⟩
+  have hrange : Set.range (B.comp A) = Set.range B := by
+    ext z; simp only [Set.mem_range, LinearMap.comp_apply]
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨A x, hx⟩, fun ⟨y, hy⟩ ↦ let ⟨x, hx⟩ := hsurj y; ⟨x, hx.symm ▸ hy⟩⟩
+  rw [hrange, ← hBAU, LinearMap.coe_comp, Set.image_comp]
+
+/-- Composition of a topological homomorphism with a topology-inducing linear map on the left. -/
+theorem IsTopologicalHomomorphism.comp_of_isInducing {G : Type*} [AddCommGroup G] [Module 𝕜 G]
+    [TopologicalSpace G] {B : F →ₗ[𝕜] G} {A : E →ₗ[𝕜] F}
+    (hB : Topology.IsInducing B) (hA : A.IsTopologicalHomomorphism) :
+    (B.comp A).IsTopologicalHomomorphism := by
+  refine isTopologicalHomomorphism_iff_forall_isOpen.mpr
+    ⟨hB.continuous.comp hA.continuous, fun U hU ↦ ?_⟩
+  obtain ⟨V, hV, hAU⟩ := (isTopologicalHomomorphism_iff_forall_isOpen.mp hA).2 U hU
+  obtain ⟨W, hW, rfl⟩ := hB.isOpen_iff.mp hV
+  refine ⟨W, hW, ?_⟩
+  rw [LinearMap.coe_comp, Set.image_comp, hAU]
+  ext z
+  simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, Set.mem_range,
+    Function.comp_apply]
+  constructor
+  · rintro ⟨_, ⟨hyW, ⟨x, rfl⟩⟩, rfl⟩
+    exact ⟨hyW, x, rfl⟩
+  · rintro ⟨hzW, x, rfl⟩
+    exact ⟨A x, ⟨hzW, x, rfl⟩, rfl⟩
 
 /-- Composition of injective topological homomorphisms is an injective topological homomorphism. -/
 theorem IsInjectiveTopologicalHomomorphism.comp {G : Type*} [AddCommGroup G] [Module 𝕜 G]
@@ -288,6 +430,93 @@ theorem IsInjectiveTopologicalHomomorphism.comp {G : Type*} [AddCommGroup G] [Mo
     (hB : B.IsInjectiveTopologicalHomomorphism) (hA : A.IsInjectiveTopologicalHomomorphism) :
     (B.comp A).IsInjectiveTopologicalHomomorphism :=
   ⟨hB.continuous.comp hA.continuous, hB.isEmbedding.comp hA.isEmbedding⟩
+
+/-- Neighbourhood-of-zero characterization of topological homomorphisms between topological additive
+groups: a continuous linear map $A \colon E \to F$ is a topological homomorphism if and only if for
+every neighbourhood $U$ of $0$ in $E$ there is a neighbourhood $V$ of $0$ in $F$ with
+$V \cap \operatorname{range}(A) \subseteq A(U)$. -/
+theorem isTopologicalHomomorphism_iff_nhds_zero [IsTopologicalAddGroup E] [IsTopologicalAddGroup F]
+    {A : E →ₗ[𝕜] F} :
+    A.IsTopologicalHomomorphism ↔
+      Continuous A ∧
+        ∀ U ∈ 𝓝 (0 : E), ∃ V ∈ 𝓝 (0 : F), V ∩ Set.range A ⊆ A '' U := by
+  rw [isTopologicalHomomorphism_iff_forall_isOpen]
+  refine and_congr_right fun _ ↦ ⟨fun hopen U hU ↦ ?_, fun h0 U hU ↦ ?_⟩
+  · obtain ⟨U₀, hU₀_sub, hU₀_open, h0U₀⟩ := mem_nhds_iff.mp hU
+    obtain ⟨V, hV_open, hAV⟩ := hopen U₀ hU₀_open
+    have h0V : (0 : F) ∈ V := by
+      have h0img : (0 : F) ∈ A '' U₀ := ⟨0, h0U₀, map_zero A⟩
+      exact (hAV ▸ h0img).1
+    exact ⟨V, hV_open.mem_nhds h0V, hAV ▸ Set.image_mono hU₀_sub⟩
+  · have hopen_rf : IsOpen (Set.rangeFactorization A '' U) := by
+      refine isOpen_iff_mem_nhds.mpr ?_
+      rintro ⟨y, hy⟩ ⟨x, hx, hxy⟩
+      have hAx : A x = y := congr_arg Subtype.val hxy
+      have hU₀ : (fun u : E ↦ x + u) ⁻¹' U ∈ 𝓝 (0 : E) :=
+        (continuous_const_add x).continuousAt.preimage_mem_nhds (by simpa using hU.mem_nhds hx)
+      obtain ⟨V, hV, hVsub⟩ := h0 _ hU₀
+      have hW : (fun z : F ↦ z - y) ⁻¹' V ∈ 𝓝 y :=
+        (continuous_sub_right y).continuousAt.preimage_mem_nhds (by simpa using hV)
+      have hW_sub : Subtype.val ⁻¹' ((fun z : F ↦ z - y) ⁻¹' V) ∈ 𝓝 (⟨y, hy⟩ : Set.range A) :=
+        continuous_subtype_val.continuousAt.preimage_mem_nhds hW
+      refine Filter.mem_of_superset hW_sub ?_
+      rintro ⟨z, hz⟩ hzV
+      rcases hz with ⟨x', rfl⟩
+      have hdiff_range : A x' - y ∈ Set.range A := ⟨x' - x, by simp [map_sub, hAx]⟩
+      obtain ⟨u, hu, hAu⟩ := hVsub ⟨hzV, hdiff_range⟩
+      refine ⟨x + u, hu, Subtype.ext ?_⟩
+      change A (x + u) = A x'
+      rw [map_add, hAx, hAu, add_sub_cancel]
+    obtain ⟨V, hV, hpre⟩ := isOpen_induced_iff.mp hopen_rf
+    refine ⟨V, hV, ?_⟩
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      have hmem : Set.rangeFactorization A x ∈ Subtype.val ⁻¹' V :=
+        hpre.symm ▸ Set.mem_image_of_mem _ hx
+      exact ⟨hmem, Set.mem_range_self x⟩
+    · rintro ⟨hyV, hyR⟩
+      rcases (hpre ▸ hyV : (⟨y, hyR⟩ : Set.range A) ∈ Set.rangeFactorization A '' U) with
+        ⟨x, hx, hxy⟩
+      exact ⟨x, hx, congr_arg Subtype.val hxy⟩
+
+/-- Quotient characterization of topological homomorphisms (Bourbaki / Köthe): when addition on $E$
+is continuous, $A \colon E \to F$ is a topological homomorphism if and only if the induced linear
+injection `(LinearMap.ker A).liftQ A le_rfl : E ⧸ LinearMap.ker A →ₗ[𝕜] F` is an injective
+topological homomorphism. -/
+theorem isTopologicalHomomorphism_iff_liftQ [ContinuousAdd E] {A : E →ₗ[𝕜] F} :
+    A.IsTopologicalHomomorphism ↔
+      ((LinearMap.ker A).liftQ A le_rfl).IsInjectiveTopologicalHomomorphism := by
+  let Abar : (E ⧸ LinearMap.ker A) →ₗ[𝕜] F := (LinearMap.ker A).liftQ A le_rfl
+  have hq : IsOpenQuotientMap (LinearMap.ker A).mkQ := Submodule.isOpenQuotientMap_mkQ _
+  have hinj : Injective Abar :=
+    LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ le_rfl le_rfl)
+  have hcomp_fun : (A : E → F) = Abar ∘ (LinearMap.ker A).mkQ := by ext x; rfl
+  have hrange : Set.range Abar = Set.range A := by
+    ext y; simp only [Set.mem_range]
+    constructor
+    · rintro ⟨q, rfl⟩
+      obtain ⟨x, rfl⟩ := hq.surjective q
+      exact ⟨x, rfl⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨(LinearMap.ker A).mkQ x, rfl⟩
+  change A.IsTopologicalHomomorphism ↔ Abar.IsInjectiveTopologicalHomomorphism
+  rw [isInjectiveTopologicalHomomorphism_iff_isTopologicalHomomorphism_and_injective,
+    and_iff_left hinj,
+    isTopologicalHomomorphism_iff_forall_isOpen, isTopologicalHomomorphism_iff_forall_isOpen]
+  have hcont : Continuous A ↔ Continuous Abar := by
+    rw [← hq.continuous_comp_iff, ← hcomp_fun]
+  refine and_congr hcont ⟨fun hopen W hW ↦ ?_, fun hopen U hU ↦ ?_⟩
+  · obtain ⟨V, hV, hAV⟩ := hopen ((LinearMap.ker A).mkQ ⁻¹' W) (hq.continuous.isOpen_preimage W hW)
+    refine ⟨V, hV, ?_⟩
+    have himg : Abar '' W = A '' ((LinearMap.ker A).mkQ ⁻¹' W) := by
+      rw [hcomp_fun, Set.image_comp, Set.image_preimage_eq W hq.surjective]
+    rw [himg, hAV, hrange]
+  · obtain ⟨V, hV, hAV⟩ := hopen ((LinearMap.ker A).mkQ '' U) (hq.isOpenMap U hU)
+    refine ⟨V, hV, ?_⟩
+    have himg : A '' U = Abar '' ((LinearMap.ker A).mkQ '' U) := by
+      rw [hcomp_fun, Set.image_comp]
+    rw [himg, hAV, hrange]
 
 end HomomorphismDefs
 
@@ -307,37 +536,18 @@ theorem isInducing_iff_withSeminorms_comp [NormedField 𝕜] [Module 𝕜 E] [Mo
   exact ⟨hcomp.withSeminorms_eq.trans
     (WithSeminorms.withSeminorms_eq (t := TopologicalSpace.induced A inferInstance) hind).symm⟩
 
-/-- Pullback of `WithSeminorms` along a topological homomorphism. -/
-theorem IsTopologicalHomomorphism.withSeminorms_comp [NormedField 𝕜] [Module 𝕜 E] [Module 𝕜 F]
-    {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
-    (hA : A.IsTopologicalHomomorphism) (hp : WithSeminorms p) : WithSeminorms (p.comp A) :=
-  hA.isInducing.withSeminorms hp
-
-/-- Pullback of a fundamental seminorm system along a topological homomorphism into a polynormable
-space. -/
-theorem IsTopologicalHomomorphism.isFundamentalSeminormSystem_comp [NontriviallyNormedField 𝕜]
+/-- Pullback of a fundamental seminorm system along a topology-inducing linear map into a
+polynormable space. -/
+theorem isFundamentalSeminormSystem_comp_of_isInducing [NontriviallyNormedField 𝕜]
     [Module 𝕜 E] [Module 𝕜 F] [PolynormableSpace 𝕜 F]
     {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
-    (hA : A.IsTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
+    (hA : Topology.IsInducing A) (hp : IsFundamentalSeminormSystem p) :
     IsFundamentalSeminormSystem (p.comp A) := by
   refine ⟨fun i ↦ (hp.continuous i).comp hA.continuous, fun q hq ↦ ?_⟩
-  obtain ⟨q₂, hq₂, hq_le⟩ := Seminorm.exists_le_comp_of_isInducing hq hA.isInducing
+  obtain ⟨q₂, hq₂, hq_le⟩ := Seminorm.exists_le_comp_of_isInducing hq hA
   obtain ⟨i, C, hC, hq₂_le⟩ := hp.exists_le_smul hq₂
   exact ⟨i, C, hC, hq_le.trans fun x ↦ by
     simpa [Seminorm.comp_apply, SeminormFamily.comp_apply] using hq₂_le (A x)⟩
-
-/-- Pullback of a fundamental seminorm system along a topological homomorphism into a locally
-convex space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$. -/
-theorem IsTopologicalHomomorphism.isFundamentalSeminormSystem_comp_of_locallyConvex [RCLike 𝕜]
-    [Module 𝕜 E] [Module 𝕜 F] [Module ℝ F] [IsScalarTower ℝ 𝕜 F]
-    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [LocallyConvexSpace ℝ F]
-    {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
-    (hA : A.IsTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
-    IsFundamentalSeminormSystem (p.comp A) := by
-  have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  let _ : LocallyConvexSpace 𝕜 F := LocallyConvexSpace.of_real
-  let _ : PolynormableSpace 𝕜 F := LocallyConvexSpace.toPolynormableSpace
-  exact hA.isFundamentalSeminormSystem_comp hp
 
 namespace IsInjectiveTopologicalHomomorphism
 
@@ -345,7 +555,7 @@ namespace IsInjectiveTopologicalHomomorphism
 theorem withSeminorms_comp [NormedField 𝕜] [Module 𝕜 E]
     [Module 𝕜 F] {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) (hp : WithSeminorms p) : WithSeminorms (p.comp A) :=
-  hA.isTopologicalHomomorphism.withSeminorms_comp hp
+  hA.isInducing.withSeminorms hp
 
 /-- Pullback of a fundamental seminorm system along an injective topological homomorphism into a
 polynormable space. -/
@@ -354,7 +564,7 @@ theorem isFundamentalSeminormSystem_comp
     {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
     IsFundamentalSeminormSystem (p.comp A) :=
-  hA.isTopologicalHomomorphism.isFundamentalSeminormSystem_comp hp
+  isFundamentalSeminormSystem_comp_of_isInducing hA.isInducing hp
 
 /-- Pullback of a fundamental seminorm system along an injective topological homomorphism into a
 locally convex space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$. -/
@@ -363,10 +573,44 @@ theorem isFundamentalSeminormSystem_comp_of_locallyConvex
     [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [LocallyConvexSpace ℝ F]
     {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
     (hA : A.IsInjectiveTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
-    IsFundamentalSeminormSystem (p.comp A) :=
-  hA.isTopologicalHomomorphism.isFundamentalSeminormSystem_comp_of_locallyConvex hp
+    IsFundamentalSeminormSystem (p.comp A) := by
+  have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
+  let _ : LocallyConvexSpace 𝕜 F := LocallyConvexSpace.of_real
+  let _ : PolynormableSpace 𝕜 F := LocallyConvexSpace.toPolynormableSpace
+  exact hA.isFundamentalSeminormSystem_comp hp
 
 end IsInjectiveTopologicalHomomorphism
+
+namespace IsTopologicalHomomorphism
+
+/-- Pullback of `WithSeminorms` along a topological homomorphism to the quotient `E ⧸ ker A`. -/
+theorem withSeminorms_comp_liftQ [NormedField 𝕜] [Module 𝕜 E] [Module 𝕜 F] [ContinuousAdd E]
+    {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) (hp : WithSeminorms p) :
+    WithSeminorms (p.comp ((LinearMap.ker A).liftQ A le_rfl)) :=
+  (isTopologicalHomomorphism_iff_liftQ.mp hA).withSeminorms_comp hp
+
+/-- Pullback of a fundamental seminorm system along a topological homomorphism into a polynormable
+space, yielding a fundamental seminorm system on the quotient `E ⧸ ker A`. -/
+theorem isFundamentalSeminormSystem_comp_liftQ [NontriviallyNormedField 𝕜]
+    [Module 𝕜 E] [Module 𝕜 F] [ContinuousAdd E] [PolynormableSpace 𝕜 F]
+    {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
+    IsFundamentalSeminormSystem (p.comp ((LinearMap.ker A).liftQ A le_rfl)) :=
+  (isTopologicalHomomorphism_iff_liftQ.mp hA).isFundamentalSeminormSystem_comp hp
+
+/-- Pullback of a fundamental seminorm system along a topological homomorphism into a locally
+convex space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, yielding a fundamental seminorm
+system on the quotient `E ⧸ ker A`. -/
+theorem isFundamentalSeminormSystem_comp_liftQ_of_locallyConvex [RCLike 𝕜]
+    [Module 𝕜 E] [Module 𝕜 F] [ContinuousAdd E] [Module ℝ F] [IsScalarTower ℝ 𝕜 F]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [LocallyConvexSpace ℝ F]
+    {p : SeminormFamily 𝕜 F ι} {A : E →ₗ[𝕜] F}
+    (hA : A.IsTopologicalHomomorphism) (hp : IsFundamentalSeminormSystem p) :
+    IsFundamentalSeminormSystem (p.comp ((LinearMap.ker A).liftQ A le_rfl)) :=
+  (isTopologicalHomomorphism_iff_liftQ.mp hA).isFundamentalSeminormSystem_comp_of_locallyConvex hp
+
+end IsTopologicalHomomorphism
 
 end HomomorphismPullbacks
 
@@ -379,37 +623,44 @@ theorem isInjectiveTopologicalHomomorphism_id_euclideanSpace :
       EuclideanSpace ℝ (Fin 2)).IsInjectiveTopologicalHomomorphism :=
   LinearMap.isInjectiveTopologicalHomomorphism_id
 
-private lemma not_isTopologicalHomomorphism_of_apply_eq_zero {𝕜 E F : Type*} [SeminormedRing 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T1Space E]
-    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
-    {A : E →ₗ[𝕜] F} {v : E} (hv : v ≠ 0) (hAv : A v = 0) : ¬ A.IsTopologicalHomomorphism := by
-  intro hA
-  have hmem : ({0}ᶜ : Set E) ∈ 𝓝 v := isOpen_compl_singleton.mem_nhds hv
-  rw [hA.isInducing.nhds_eq_comap, hAv] at hmem
-  rcases Filter.mem_comap.mp hmem with ⟨U, hU, hsub⟩
-  exact hsub (show A 0 ∈ U by simpa using mem_of_mem_nhds hU) rfl
-
-/-- Negative witness: the zero map on `EuclideanSpace ℝ (Fin 2)` is not a topological
-homomorphism. -/
-theorem not_isTopologicalHomomorphism_zero_euclideanSpace :
-    ¬ (0 : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ]
+/-- Positive witness: the zero map on `EuclideanSpace ℝ (Fin 2)` is a topological homomorphism
+(open onto its trivial range `{0}`). -/
+theorem isTopologicalHomomorphism_zero_euclideanSpace :
+    (0 : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ]
       EuclideanSpace ℝ (Fin 2)).IsTopologicalHomomorphism :=
-  not_isTopologicalHomomorphism_of_apply_eq_zero (v := EuclideanSpace.single 0 1)
-    (fun h ↦ by simpa using congr_arg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) h) rfl
+  LinearMap.isTopologicalHomomorphism_zero
 
 /-- Negative witness: the zero map on `EuclideanSpace ℝ (Fin 2)` is not an injective topological
 homomorphism. -/
 theorem not_isInjectiveTopologicalHomomorphism_zero_euclideanSpace :
     ¬ (0 : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ]
-      EuclideanSpace ℝ (Fin 2)).IsInjectiveTopologicalHomomorphism :=
-  fun h ↦ not_isTopologicalHomomorphism_zero_euclideanSpace h.isTopologicalHomomorphism
+      EuclideanSpace ℝ (Fin 2)).IsInjectiveTopologicalHomomorphism := by
+  intro h
+  have h0 : (EuclideanSpace.single 0 (1 : ℝ) : EuclideanSpace ℝ (Fin 2)) = 0 :=
+    h.injective rfl
+  simpa using congr_arg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) h0
 
-/-- Negative witness: the first coordinate projection `EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] ℝ` is
-continuous and surjective, yet not a topological homomorphism. -/
-theorem not_isTopologicalHomomorphism_proj_euclideanSpace :
-    ¬ (EuclideanSpace.projₗ (𝕜 := ℝ) (0 : Fin 2)).IsTopologicalHomomorphism :=
-  not_isTopologicalHomomorphism_of_apply_eq_zero (v := EuclideanSpace.single 1 1)
-    (fun h ↦ by simpa using congr_arg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) h) (by simp)
+/-- Positive witness: the first coordinate projection `EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] ℝ` is a
+topological homomorphism (continuous and open onto `ℝ`). -/
+theorem isTopologicalHomomorphism_proj_euclideanSpace :
+    (EuclideanSpace.projₗ (𝕜 := ℝ) (0 : Fin 2)).IsTopologicalHomomorphism := by
+  let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
+  let s : ℝ →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) := (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight e₀
+  refine LinearMap.IsTopologicalHomomorphism.of_rightInverse
+    (EuclideanSpace.proj (0 : Fin 2)).continuous s
+    (by
+      change Continuous (fun r : ℝ ↦ r • e₀)
+      exact continuous_id.smul continuous_const)
+    fun y ↦ by simp [s, e₀]
+
+/-- Negative witness: the first coordinate projection `EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] ℝ` is not an
+injective topological homomorphism. -/
+theorem not_isInjectiveTopologicalHomomorphism_proj_euclideanSpace :
+    ¬ (EuclideanSpace.projₗ (𝕜 := ℝ) (0 : Fin 2)).IsInjectiveTopologicalHomomorphism := by
+  intro h
+  have h0 : (EuclideanSpace.single 1 (1 : ℝ) : EuclideanSpace ℝ (Fin 2)) = 0 :=
+    h.injective (by simp)
+  simpa using congr_arg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) h0
 
 end FundamentalSystemAndHomomorphism
 
@@ -677,10 +928,10 @@ variable {𝕜 E F ι : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [T
   [AddCommGroup F] [Module 𝕜 F] [Module ℝ F] [IsScalarTower ℝ 𝕜 F]
   [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [LocallyConvexSpace ℝ F]
 
-/-- Pullback of the step-ball decomposition criterion along a topological homomorphism
+/-- Pullback of the step-ball decomposition criterion along an injective topological homomorphism
 $A \colon E \to F$ into a locally convex space $F$. -/
 theorem isFundamentalSeminormSystem_comp_of_stepBall_decomp
-    (A : E →L[𝕜] F) (hA : A.toLinearMap.IsTopologicalHomomorphism)
+    (A : E →L[𝕜] F) (hA : A.toLinearMap.IsInjectiveTopologicalHomomorphism)
     (stepSet : ℕ → Set F) {p : SeminormFamily 𝕜 F ι} (hp_cont : ∀ i, Continuous (p i))
     (h_bdd : ∀ q : Seminorm 𝕜 F, Continuous q → ∀ k : ℕ, BddAbove (q '' stepSet k))
     (hdecomp : ∀ ε : ℕ → ℝ, (∀ k, 0 < ε k ∧ ε k ≤ 1) →
@@ -691,10 +942,10 @@ theorem isFundamentalSeminormSystem_comp_of_stepBall_decomp
   hA.isFundamentalSeminormSystem_comp_of_locallyConvex
     (isFundamentalSeminormSystem_of_stepBall_decomp stepSet hp_cont h_bdd hdecomp)
 
-/-- Pullback of `WithSeminorms` from the step-ball decomposition criterion along a topological
-homomorphism $A \colon E \to F$. -/
+/-- Pullback of `WithSeminorms` from the step-ball decomposition criterion along an injective
+topological homomorphism $A \colon E \to F$. -/
 theorem withSeminorms_comp_of_stepBall_decomp
-    (A : E →L[𝕜] F) (hA : A.toLinearMap.IsTopologicalHomomorphism)
+    (A : E →L[𝕜] F) (hA : A.toLinearMap.IsInjectiveTopologicalHomomorphism)
     (stepSet : ℕ → Set F) {p : SeminormFamily 𝕜 F ι} (hp_cont : ∀ i, Continuous (p i))
     (h_bdd : ∀ q : Seminorm 𝕜 F, Continuous q → ∀ k : ℕ, BddAbove (q '' stepSet k))
     (hdecomp : ∀ ε : ℕ → ℝ, (∀ k, 0 < ε k ∧ ε k ≤ 1) →
@@ -1196,12 +1447,8 @@ theorem not_isTopologicalHomomorphism_toWeakSpaceCLM_lp_two :
   intro hhom
   apply not_bornologicalSpace_weakSpace_lp_two
   have hbij := toWeakSpaceCLM_bijective (𝕜 := ℝ) (E := L)
-  have hopen : IsOpenMap (toWeakSpaceCLM ℝ L) := fun U hU ↦ by
-    obtain ⟨V, hV, rfl⟩ := hhom.isInducing.isOpen_iff.mp hU
-    change IsOpen (toWeakSpaceCLM ℝ L '' (toWeakSpaceCLM ℝ L ⁻¹' V))
-    rwa [Set.image_preimage_eq V hbij.2]
   exact BornologicalSpace.of_isOpenMap_surjective (toWeakSpaceCLM ℝ L).toLinearMap
-    (toWeakSpaceCLM ℝ L).continuous hopen hbij.2
+    (toWeakSpaceCLM ℝ L).continuous (hhom.isOpenMap_of_surjective hbij.2) hbij.2
 
 /-- Full sharpness separation witness on `lp (fun _ : ℕ ↦ ℝ) 2`: `toWeakSpaceCLM` is bijective and
 reflects von Neumann boundedness (by Mackey's theorem), yet fails `IsTopologicalHomomorphism`. -/

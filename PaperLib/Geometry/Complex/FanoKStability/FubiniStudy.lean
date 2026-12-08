@@ -573,8 +573,8 @@ theorem isClosed_fubiniStudyForm : (fubiniStudyForm N).IsClosed := by
   rwa [(affineChart k).left_inv hp] at hm_at_symm
 
 /-- **The Fubini–Study form on `ℂP^N` is a Kähler form.** -/
-theorem isKahler_fubiniStudyForm : (fubiniStudyForm N).IsKahler (Fin N → ℂ) :=
-  SmoothTwoForm.isKahler_iff.mpr
+theorem isKahler_fubiniStudyForm : (fubiniStudyForm N).IsKahlerForm (Fin N → ℂ) :=
+  SmoothTwoForm.isKahlerForm_iff.mpr
     ⟨isClosed_fubiniStudyForm N, ⟨invariant_fubiniStudyForm N, tames_fubiniStudyForm N⟩⟩
 
 /-- The **hyperplane class** `H = [ω_FS] ∈ H²_dR(ℂP^N, ℝ)` represented by the Fubini–Study form. -/

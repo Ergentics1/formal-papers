@@ -1226,6 +1226,13 @@ def balancedGenusTwoTwoCuspTriangulation : IdealTriangulation 2 2 (Fin 8) (Fin 1
   card_faces := by decide
   card_edges := by decide
   connected := s22Bal_connected
+  cornerVertex_single_orbit :=
+    IdealTriangulation.cornerVertex_single_orbit_of_basepoint
+      (fun c : Fin 8 × Fin 3 ↦
+        ((s22BalGlue (c.1, c.2 + 2)).1, (s22BalGlue (c.1, c.2 + 2)).2 + 2))
+      (fun s ↦ if s.1.val < 4 then (if s.2 = 0 then 1 else 0)
+        else (if s.2 = 0 then 0 else 1))
+      (fun i : Fin 2 ↦ if i = 0 then (0, 1) else (0, 0)) 12 (by decide) (by decide)
 
 /-- **Positive non-vacuity witness for `IsLeibonAngleAssignment`** (`θ = π / 6`). -/
 theorem isLeibonAngleAssignment_balancedGenusTwoTwoCuspTriangulation :

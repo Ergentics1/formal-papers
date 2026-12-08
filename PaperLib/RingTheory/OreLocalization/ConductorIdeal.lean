@@ -12,10 +12,11 @@ import TauCeti.RingTheory.Noetherian.MulOpposite
 
 This module develops isomorphism classes of simple right modules (`MaximalRightIdeal`,
 `SimpleRightModuleClass`, `HasInfinitelyManySimpleRightModules`), right hereditary, right
-Noetherian, and hereditary Noetherian prime rings (`IsRightHereditaryRing`,
+Noetherian, and two-sided hereditary Noetherian prime rings (`IsRightHereditaryRing`,
 `IsRightNoetherianRing`, `IsHNPRing`), conductor right ideals (`conductorRightIdeal`) inside
 `GoldieQuotient`, Dual Basis recovery (`dualQuotientElem`, `dualLeftIdeal`), and finite length of
-proper quotients (`isFiniteLength_quotient_of_ne_bot`).
+proper quotients (`isFiniteLength_quotient_of_ne_bot`,
+`IsHNPRing.isFiniteLength_quotient_of_ne_bot`).
 
 ## Main declarations
 
@@ -25,11 +26,12 @@ proper quotients (`isFiniteLength_quotient_of_ne_bot`).
   `hasInfinitelyManySimpleRightModules_pi`
 - `IsRightHereditaryRing`, `isRightHereditaryRing_iff_isHereditary_mulOpposite`,
   `IsRightNoetherianRing`, `isRightNoetherianRing_iff_isNoetherianRing_mulOpposite`, `IsHNPRing`,
-  `isRightNoetherianRing_int`, `isHNPRing_int`
+  `isHNPRing_mulOpposite_iff`, `isRightNoetherianRing_int`, `isHNPRing_int`
 - `GoldieQuotient.ringSubmodule`, `GoldieQuotient.supMulRightSubmodule`, `conductorRightIdeal`,
   `conductorRightIdeal_ne_bot`, `quotientSupSpanSingletonEquivQuotientConductor`
 - `dualQuotientElem`, `exists_notMem_ring_conductorRightIdeal_eq`, `dualLeftIdeal`,
-  `isArtinian_quotient_of_ne_bot`, `isFiniteLength_quotient_of_ne_bot`
+  `isArtinian_quotient_of_ne_bot`, `isFiniteLength_quotient_of_ne_bot`,
+  `IsHNPRing.isArtinian_quotient_of_ne_bot`, `IsHNPRing.isFiniteLength_quotient_of_ne_bot`
 -/
 
 @[expose] public section
@@ -465,34 +467,74 @@ end RightHereditaryAndNoetherianRings
 
 section HereditaryNoetherianPrimeRings
 
-/-- A ring $R$ is a **hereditary Noetherian prime (HNP) ring** (`IsHNPRing`) if $R$ is right
-hereditary, right Noetherian, and prime (`IsPrimeRing`). -/
+/-- A ring $R$ is a **hereditary Noetherian prime (HNP) ring** (`IsHNPRing`) if $R$ is left and
+right hereditary (`Ring.IsHereditary` and `IsRightHereditaryRing`), left and right Noetherian
+(`IsNoetherianRing` and `IsRightNoetherianRing`), and prime (`IsPrimeRing`). -/
 def IsHNPRing (R : Type*) [Ring R] : Prop :=
-  IsRightHereditaryRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R
+  Ring.IsHereditary R ∧ IsRightHereditaryRing R ∧
+    IsNoetherianRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R
 
 /-- Definitional unfolding of `IsHNPRing`. -/
 theorem isHNPRing_def (R : Type*) [Ring R] :
-    IsHNPRing R = (IsRightHereditaryRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R) := rfl
+    IsHNPRing R =
+      (Ring.IsHereditary R ∧ IsRightHereditaryRing R ∧
+        IsNoetherianRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R) := rfl
 
-/-- Characterization of `IsHNPRing` as right hereditary, right Noetherian, and prime. -/
+/-- Characterization of `IsHNPRing` as left and right hereditary, left and right Noetherian, and
+prime. -/
 @[grind =] theorem isHNPRing_iff {R : Type*} [Ring R] :
-    IsHNPRing R ↔ IsRightHereditaryRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R := Iff.rfl
+    IsHNPRing R ↔
+      Ring.IsHereditary R ∧ IsRightHereditaryRing R ∧
+        IsNoetherianRing R ∧ IsRightNoetherianRing R ∧ IsPrimeRing R := Iff.rfl
+
+/-- Projection from `IsHNPRing` to `Ring.IsHereditary`. -/
+theorem IsHNPRing.isHereditary {R : Type*} [Ring R] (h : IsHNPRing R) :
+    Ring.IsHereditary R := h.1
 
 /-- Projection from `IsHNPRing` to `IsRightHereditaryRing`. -/
 theorem IsHNPRing.isRightHereditaryRing {R : Type*} [Ring R] (h : IsHNPRing R) :
-    IsRightHereditaryRing R := h.1
+    IsRightHereditaryRing R := h.2.1
+
+/-- Projection from `IsHNPRing` to `IsNoetherianRing`. -/
+theorem IsHNPRing.isNoetherianRing {R : Type*} [Ring R] (h : IsHNPRing R) :
+    IsNoetherianRing R := h.2.2.1
 
 /-- Projection from `IsHNPRing` to `IsRightNoetherianRing`. -/
 theorem IsHNPRing.isRightNoetherianRing {R : Type*} [Ring R] (h : IsHNPRing R) :
-    IsRightNoetherianRing R := h.2.1
+    IsRightNoetherianRing R := h.2.2.2.1
 
 /-- Projection from `IsHNPRing` to `IsPrimeRing`. -/
-theorem IsHNPRing.isPrimeRing {R : Type*} [Ring R] (h : IsHNPRing R) : IsPrimeRing R := h.2.2
+theorem IsHNPRing.isPrimeRing {R : Type*} [Ring R] (h : IsHNPRing R) :
+    IsPrimeRing R := h.2.2.2.2
+
+/-- Symmetry of `IsHNPRing` under passing to the opposite ring $R^{\mathrm{op}}$. -/
+theorem isHNPRing_mulOpposite_iff {R : Type*} [Ring R] :
+    IsHNPRing Rᵐᵒᵖ ↔ IsHNPRing R := by
+  let e : Rᵐᵒᵖᵐᵒᵖ ≃+* R :=
+    { toFun := fun x ↦ x.unop.unop
+      invFun := fun x ↦ MulOpposite.op (MulOpposite.op x)
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl }
+  have hRH : IsRightHereditaryRing Rᵐᵒᵖ ↔ Ring.IsHereditary R :=
+    isRightHereditaryRing_iff_isHereditary_mulOpposite.trans (RingEquiv.isHereditary_iff e)
+  have hRN : IsRightNoetherianRing Rᵐᵒᵖ ↔ IsNoetherianRing R :=
+    isRightNoetherianRing_iff_isNoetherianRing_mulOpposite.trans
+      ⟨fun _ ↦ isNoetherianRing_of_ringEquiv Rᵐᵒᵖᵐᵒᵖ e,
+        fun _ ↦ isNoetherianRing_of_ringEquiv R e.symm⟩
+  rw [isHNPRing_iff, isHNPRing_iff, ← isRightHereditaryRing_iff_isHereditary_mulOpposite, hRH,
+    ← isRightNoetherianRing_iff_isNoetherianRing_mulOpposite, hRN, isPrimeRing_mulOpposite_iff]
+  tauto
 
 /-- Transport of `IsHNPRing` along a ring equivalence $R \simeq+* S$. -/
 theorem RingEquiv.isHNPRing {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) (hR : IsHNPRing R) :
     IsHNPRing S :=
-  ⟨e.isRightHereditaryRing hR.1, e.isRightNoetherianRing hR.2.1, e.isPrimeRing hR.2.2⟩
+  ⟨(RingEquiv.isHereditary_iff e).mp hR.isHereditary,
+    e.isRightHereditaryRing hR.isRightHereditaryRing,
+    have := hR.isNoetherianRing; isNoetherianRing_of_ringEquiv R e,
+    e.isRightNoetherianRing hR.isRightNoetherianRing,
+    e.isPrimeRing hR.isPrimeRing⟩
 
 /-- Ring-equivalence invariance of `IsHNPRing`. -/
 theorem RingEquiv.isHNPRing_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
@@ -500,14 +542,14 @@ theorem RingEquiv.isHNPRing_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) 
 
 /-- Every division ring is an HNP ring. -/
 theorem isHNPRing_of_divisionRing (K : Type*) [DivisionRing K] : IsHNPRing K :=
-  ⟨isRightHereditaryRing_of_divisionRing K, isRightNoetherianRing_of_divisionRing K,
-    isPrimeRing_of_isDomain⟩
+  ⟨inferInstance, isRightHereditaryRing_of_divisionRing K, inferInstance,
+    isRightNoetherianRing_of_divisionRing K, isPrimeRing_of_isDomain⟩
 
 /-- Every commutative principal ideal domain is an HNP ring. -/
 theorem isHNPRing_of_isPrincipalIdealRing (A : Type*) [CommRing A] [IsDomain A]
     [IsPrincipalIdealRing A] : IsHNPRing A :=
-  ⟨isRightHereditaryRing_of_isPrincipalIdealRing A, isRightNoetherianRing_of_commSemiring A,
-    isPrimeRing_of_isDomain⟩
+  ⟨inferInstance, isRightHereditaryRing_of_isPrincipalIdealRing A, inferInstance,
+    isRightNoetherianRing_of_commSemiring A, isPrimeRing_of_isDomain⟩
 
 /-- The ring of integers $\mathbb{Z}$ is an HNP ring. -/
 theorem isHNPRing_int : IsHNPRing ℤ := isHNPRing_of_isPrincipalIdealRing ℤ
@@ -964,3 +1006,23 @@ theorem isFiniteLength_quotient_of_ne_bot [IsNoetherianRing R] [IsNoetherian R�
     ⟨inferInstance, isArtinian_quotient_of_ne_bot hHer I hI⟩
 
 end DualBasisAndFiniteLength
+
+/-- Over any HNP domain $R$, every quotient $R / I$ by a nonzero right ideal $I \ne \bot$ is
+Artinian as a right $R$-module. -/
+theorem IsHNPRing.isArtinian_quotient_of_ne_bot {R : Type*} [Ring R] [IsDomain R]
+    (hHNP : IsHNPRing R) (I : Submodule Rᵐᵒᵖ R) (hI : I ≠ ⊥) :
+    IsArtinian Rᵐᵒᵖ (R ⧸ I) := by
+  have : IsNoetherianRing R := hHNP.isNoetherianRing
+  have : IsNoetherian Rᵐᵒᵖ R := isRightNoetherianRing_iff.mp hHNP.isRightNoetherianRing
+  let _ : OreLocalization.OreSet R⁰ := oreSetOfIsNoetherianDomain
+  exact _root_.isArtinian_quotient_of_ne_bot hHNP.isRightHereditaryRing I hI
+
+/-- Over any HNP domain $R$, every quotient $R / I$ by a nonzero right ideal $I \ne \bot$ has finite
+length (`IsFiniteLength`) as a right $R$-module. -/
+theorem IsHNPRing.isFiniteLength_quotient_of_ne_bot {R : Type*} [Ring R] [IsDomain R]
+    (hHNP : IsHNPRing R) (I : Submodule Rᵐᵒᵖ R) (hI : I ≠ ⊥) :
+    IsFiniteLength Rᵐᵒᵖ (R ⧸ I) := by
+  have : IsNoetherianRing R := hHNP.isNoetherianRing
+  have : IsNoetherian Rᵐᵒᵖ R := isRightNoetherianRing_iff.mp hHNP.isRightNoetherianRing
+  let _ : OreLocalization.OreSet R⁰ := oreSetOfIsNoetherianDomain
+  exact _root_.isFiniteLength_quotient_of_ne_bot hHNP.isRightHereditaryRing I hI

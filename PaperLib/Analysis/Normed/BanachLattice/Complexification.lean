@@ -1,5 +1,7 @@
 module
 
+public import PaperLib.Analysis.Normed.BanachLattice.ContinuousMap
+public import PaperLib.Analysis.Normed.BanachLattice.Kakutani
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedDual
 public import PaperLib.MeasureTheory.Function.Lp.Dual
 public import Mathlib.MeasureTheory.Function.LpOrder
@@ -30,14 +32,16 @@ This module develops Banach-lattice order, integral, duality, and supremum infra
    `φ : StrongDual ℂ (TauCeti.Complexification E)` on real elements into four nonnegative elements
    of `OrderedDual E` of norm at most `‖φ‖`, together with Hahn–Banach norm recovery from
    nonnegative unit dual functionals.
-4. **Dual `AL`-norm and compact supremum theorem**: `OrderedDual.instHasALNorm` when `E` has
-   `HasAMNorm`, and `IsCompact.exists_isLUB_of_hasAMNorm` (Schaefer, Proposition II.7.6) showing
-   every nonempty norm-compact subset of an `AM`-Banach lattice admits a least upper bound with
-   inherited norm and sign bounds.
+4. **Compact supremum theorem**: `IsCompact.exists_isLUB_of_hasAMNorm` (Schaefer,
+   Proposition II.7.6) showing every nonempty norm-compact subset of an `AM`-Banach lattice admits
+   a least upper bound with inherited norm and sign bounds (reusing `OrderedDual.instHasALNorm`
+   from `Kakutani`).
 5. **Canonical `Lᵖ` and `C(K)` complexifications**: `MeasureTheory.Lp.instOneHasALNorm`,
    `MeasureTheory.Lp.complexificationEquiv`,
-   `MeasureTheory.Lp.dualEquivOfHolderConjugate_nonneg_iff`, `ContinuousMap.instHasAMNorm`, and
-   the linear isometry equivalence `ContinuousMap.complexificationEquiv`.
+   `MeasureTheory.Lp.dualEquivOfHolderConjugate_nonneg_iff`, and the linear isometry equivalence
+   `ContinuousMap.complexificationEquiv` (reusing `ContinuousMap.instHasSolidNorm` and
+   `ContinuousMap.instHasAMNorm` from `ContinuousMap` and `ContinuousMap.instPosSMulMono` from
+   `OrderUnit`).
 
 ## Main declarations
 
@@ -50,14 +54,12 @@ This module develops Banach-lattice order, integral, duality, and supremum infra
   `BanachLattice.norm_apply_ofReal_le_of_strongDual_complexification`,
   `BanachLattice.norm_le_two_mul_of_forall_nonneg_orderedDual_le`,
   `BanachLattice.norm_le_of_nonneg_of_forall_nonneg_orderedDual_le`
-- `OrderedDual.instHasALNorm`, `IsCompact.exists_isLUB_of_hasAMNorm`,
-  `IsCompact.exists_isLUB_of_hasAMNorm_nonneg`
+- `IsCompact.exists_isLUB_of_hasAMNorm`, `IsCompact.exists_isLUB_of_hasAMNorm_nonneg`
 - `MeasureTheory.Lp.instOneHasALNorm`, `MeasureTheory.Lp.complexificationEquiv` (`_apply`,
   `_apply_ofReal`, `_re_symm`, `_im_symm`, `symm_mem_nonnegCone_iff_ae`),
   `MeasureTheory.Lp.dualEquivOfHolderConjugate_nonneg_iff`
-- `ContinuousMap.instHasSolidNorm`, `ContinuousMap.instPosSMulMono`,
-  `ContinuousMap.instHasAMNorm`, `ContinuousMap.complexificationEquiv` (`_apply`,
-  `_symm_re_apply`, `_symm_im_apply`, `symm_mem_nonnegCone_iff`)
+- `ContinuousMap.complexificationEquiv` (`_apply`, `_symm_re_apply`, `_symm_im_apply`,
+  `symm_mem_nonnegCone_iff`)
 -/
 
 public section
@@ -354,23 +356,6 @@ theorem norm_le_of_nonneg_of_forall_nonneg_orderedDual_le {E : Type*}
 end DualDecomposition
 
 end BanachLattice
-
-/-! ### Dual `AL`-Norm on `OrderedDual` -/
-
-namespace OrderedDual
-
-/-- If a normed Riesz space `E` has an abstract `M`-norm (`HasAMNorm E`), then `OrderedDual E`
-carries an abstract `L`-norm (`HasALNorm (OrderedDual E)`). -/
-instance instHasALNorm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Lattice E] [IsOrderedAddMonoid E] [PosSMulMono ℝ E] [HasSolidNorm E] [HasAMNorm E] :
-    HasALNorm (OrderedDual E) where
-  norm_add_eq_add φ ψ hφ hψ := by
-    change ‖ofOrderedDual (φ + ψ)‖ = ‖ofOrderedDual φ‖ + ‖ofOrderedDual ψ‖
-    rw [map_add]
-    exact StrongDual.norm_add_eq_add_of_hasAMNorm (ofOrderedDual φ) (ofOrderedDual ψ)
-      (fun _ hx ↦ nonneg_iff.mp hφ _ hx) (fun _ hx ↦ nonneg_iff.mp hψ _ hx)
-
-end OrderedDual
 
 /-! ### Suprema of Compact Subsets in `AM`-Banach Lattices (Schaefer II.7.6) -/
 
@@ -744,54 +729,9 @@ end DualPositivity
 
 end MeasureTheory.Lp
 
-/-! ### `AM`-Norm and Complexification Isometry on `ContinuousMap` -/
+/-! ### Complexification Isometry on `ContinuousMap` -/
 
 namespace ContinuousMap
-
-section BanachLatticeInstances
-
-/-- Scoped solid-norm instance on `C(K, E)` for compact `K` and normed lattices `E` with a solid
-norm. -/
-theorem instHasSolidNorm {K E : Type*} [TopologicalSpace K]
-    [CompactSpace K] [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
-    [HasSolidNorm E] : HasSolidNorm C(K, E) where
-  solid {f g} hfg := (norm_le f (norm_nonneg g)).mpr fun x ↦
-    (HasSolidNorm.solid (by simpa only [abs_apply] using le_def.mp hfg x)).trans
-      (g.norm_coe_le_norm x)
-
-scoped[BanachLattice] attribute [instance] ContinuousMap.instHasSolidNorm
-
-/-- Scoped nonnegative scalar-monotonicity instance on `C(K, E)`. -/
-theorem instPosSMulMono {K R E : Type*} [TopologicalSpace K]
-    [Zero R] [PartialOrder R] [TopologicalSpace E] [Zero E] [PartialOrder E]
-    [SMulZeroClass R E] [ContinuousConstSMul R E] [PosSMulMono R E] :
-    PosSMulMono R C(K, E) where
-  smul_le_smul_of_nonneg_left _ hc _ _ hfg x :=
-    smul_le_smul_of_nonneg_left (le_def.mp hfg x) hc
-
-scoped[BanachLattice] attribute [instance] ContinuousMap.instPosSMulMono
-
-end BanachLatticeInstances
-
-section AMNorm
-
-/-- For any compact space `K`, `C(K, ℝ)` carries an abstract `M`-norm (`HasAMNorm`). -/
-instance instHasAMNorm {K : Type*} [TopologicalSpace K] [CompactSpace K] :
-    HasAMNorm C(K, ℝ) where
-  norm_sup_eq_max f g hf hg := by
-    refine le_antisymm ?_ (max_le ?_ ?_)
-    · refine (norm_le (f ⊔ g) (le_max_of_le_left (norm_nonneg f))).mpr fun x ↦ ?_
-      rw [sup_apply, Real.norm_eq_abs, abs_of_nonneg (le_sup_of_le_left (le_def.mp hf x))]
-      exact sup_le ((f.apply_le_norm x).trans (le_max_left _ _))
-        ((g.apply_le_norm x).trans (le_max_right _ _))
-    · refine (norm_le f (norm_nonneg (f ⊔ g))).mpr fun x ↦ ?_
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_def.mp hf x)]
-      exact (le_sup_left : f x ≤ (f ⊔ g) x).trans ((f ⊔ g).apply_le_norm x)
-    · refine (norm_le g (norm_nonneg (f ⊔ g))).mpr fun x ↦ ?_
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_def.mp hg x)]
-      exact (le_sup_right : g x ≤ (f ⊔ g) x).trans ((f ⊔ g).apply_le_norm x)
-
-end AMNorm
 
 section Complexification
 

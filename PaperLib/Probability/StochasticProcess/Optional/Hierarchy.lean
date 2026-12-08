@@ -28,7 +28,6 @@ adapted processes), and provides a nontrivial `Bool` witness separating
   `MeasureTheory.IsStoppingTime.isStronglyOptional_indicator`: stopping-ray inclusion and optional
   measurability of right-open stochastic rays and intervals.
 * `MeasureTheory.Filtration.predictable_le_stoppingRaySigma`,
-  `MeasureTheory.Filtration.predictable_le_optional`,
   `MeasureTheory.Filtration.stoppingRaySigma_le_progressive`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIcc`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIoo`,
@@ -248,11 +247,6 @@ theorem Filtration.predictable_le_stoppingRaySigma [OrderBot ι] (ℱ : Filtrati
     ext p; simp [Set.mem_sdiff, bot_lt_iff_ne_bot]; grind) ▸
     (measurableSet_stoppingRaySigma_Ici_prod ⊥ hA).diff (hIoi ⊥ hA)
 
-/-- Every predictable set is optional on any second-countable bottomed linear order. -/
-theorem Filtration.predictable_le_optional [OrderBot ι] (ℱ : Filtration ι m) :
-    ℱ.predictable ≤ ℱ.optional :=
-  ℱ.predictable_le_stoppingRaySigma.trans ℱ.stoppingRaySigma_le_optional
-
 /-- Every stopping-ray-generated set is progressively measurable on any second-countable linear
 order with Borel-measurable opens. -/
 theorem Filtration.stoppingRaySigma_le_progressive [MeasurableSpace ι] [OpensMeasurableSpace ι]
@@ -327,9 +321,7 @@ section NNRealAndNatHierarchy
 without requiring right-continuity or completeness of `ℱ`. -/
 theorem Filtration.optional_le_progressive_nnreal (ℱ : Filtration ℝ≥0 m) :
     ℱ.optional ≤ ℱ.progressive :=
-  iSup₂_le fun X hX ↦ iSup_le fun hc ↦ Measurable.comap_le <|
-    (ℱ.measurable_progressive_iff (f := Function.uncurry X)).mpr <|
-      hX.isProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous
+  ℱ.optional_le_progressive
 
 /-- On `ℝ≥0`, every optional process is progressively measurable. -/
 theorem IsOptional.isProgressive_nnreal [MeasurableSpace E] {ℱ : Filtration ℝ≥0 m}
@@ -388,7 +380,7 @@ theorem Filtration.optional_eq_stoppingRaySigma_nat (ℱ : Filtration ℕ m) :
     ℱ.optional = ℱ.stoppingRaySigma := by
   refine le_antisymm ?_ ℱ.stoppingRaySigma_le_optional
   rw [ℱ.stoppingRaySigma_eq_progressive_nat]
-  exact iSup₂_le fun X hX ↦ iSup_le fun _ ↦ Measurable.comap_le <|
+  exact ℱ.optional_le_iff.mpr fun X hX _ ↦
     (ℱ.measurable_progressive_iff (f := Function.uncurry X)).mpr (isProgressive_of_adapted_nat hX)
 
 /-- In discrete `ℕ` time, the optional and progressive σ-algebras coincide identically. -/

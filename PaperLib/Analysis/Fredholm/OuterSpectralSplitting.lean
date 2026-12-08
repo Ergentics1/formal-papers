@@ -205,7 +205,7 @@ theorem hasFiniteRankPoleAt_sub_smul_of_essentialSpectralRadius_lt {T : E →L[�
 theorem isIsolatedSpectralPoint_of_essentialSpectralRadius_lt {T : E →L[ℂ] E} {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ T) (hlt : T.essentialSpectralRadiusReal < ‖μ‖) :
     (T.toLinearMap.toPMap ⊤).IsIsolatedSpectralPoint μ := by
-  obtain ⟨_, _, _, _, W, hWo, hμW, hWU, hWS, _⟩ :=
+  obtain ⟨_, _, _, _, _, W, hWo, hμW, hWU, hWS, _⟩ :=
     hasFiniteRankPoleAt_sub_smul_of_essentialSpectralRadius_lt hμ hlt
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hWo μ hμW
   rw [LinearPMap.isIsolatedSpectralPoint_iff]
@@ -259,7 +259,7 @@ theorem finiteDimensional_range_pointRieszProjection_of_essentialSpectralRadius_
     (hlt : T.essentialSpectralRadiusReal < ‖μ‖) :
     FiniteDimensional ℂ
       (LinearMap.range ((T.toLinearMap.toPMap ⊤).pointRieszProjection μ).toLinearMap) := by
-  obtain ⟨m, hm, A, hAfin, W, hWo, hμW, hWU, hWS, H, _, hDiffH, hEqH⟩ :=
+  obtain ⟨m, hm, A, _, hAfin, W, hWo, hμW, hWU, hWS, H, _, hDiffH, hEqH⟩ :=
     hasFiniteRankPoleAt_sub_smul_of_essentialSpectralRadius_lt hμ hlt
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hWo μ hμW
   have hiso : Metric.ball μ r ∩ (T.toLinearMap.toPMap ⊤).spectrum = {μ} := by

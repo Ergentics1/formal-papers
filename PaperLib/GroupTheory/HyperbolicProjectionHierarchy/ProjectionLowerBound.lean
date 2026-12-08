@@ -13,9 +13,11 @@ distance-formula lower bounds on `Metric.QuasiTreeOfSpaces π K L`.
 
 ## Main declarations
 
-- `Metric.bbfLt`, `Metric.IsBBFProjection.connected_projectionGraph`: canonical strict total order
-  on $\mathcal{I}_{3\theta}(x, z)$ and connectedness of `Metric.projectionGraph π K` for
-  $K \ge 5\theta$ and `Nonempty ι`.
+- `Metric.bbfLt`, `Metric.IsBBFProjection.connected_projectionGraph`,
+  `Metric.IsBBFProjection.exists_bottleneck_walk_projectionGraph`: canonical strict total order
+  on $\mathcal{I}_{3\theta}(x, z)$, connectedness of `Metric.projectionGraph π K` for
+  $K \ge 5\theta$ and `Nonempty ι`, and the Manning bottleneck-walk criterion for singleton-valued
+  strong-Behrstock BBF projection systems.
 - `Metric.projPoint`, `Metric.projPoint_same`, `Metric.projPoint_ne`,
   `Metric.QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl`: $1$-Lipschitz single-piece
   projection lower bound for singleton-valued BBF projections when $K \le L$.
@@ -156,31 +158,54 @@ private lemma exists_sorted_list {α : Type*} {r : α → α → Prop} (S : Fins
     · have haS' := (hmem' a).mp ha
       exact hm_min a (Finset.mem_of_mem_erase haS') (Finset.ne_of_mem_erase haS')
 
-private lemma reachable_of_chain_adj {V : Type*} {G : SimpleGraph V} {l : List V} {x z : V}
+private lemma exists_walk_of_chain_adj {V : Type*} {G : SimpleGraph V} {l : List V} {x z : V}
     (hhead : ∀ a, l.head? = some a → G.Adj x a)
     (hlast : ∀ b, l.getLast? = some b → G.Adj b z)
     (hempty : l = [] → G.Adj x z)
-    (hchain : l.IsChain G.Adj) : G.Reachable x z := by
+    (hchain : l.IsChain G.Adj) :
+    ∃ w : G.Walk x z, ∀ v ∈ w.support, v = x ∨ v = z ∨ v ∈ l := by
   induction l generalizing x with
-  | nil => exact (hempty rfl).reachable
+  | nil =>
+    refine ⟨SimpleGraph.Walk.cons (hempty rfl) .nil, fun v hv ↦ ?_⟩
+    simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.mem_cons,
+      List.not_mem_nil, or_false] at hv
+    exact hv.elim Or.inl (Or.inr ∘ Or.inl)
   | cons a t ih =>
     have hxa : G.Adj x a := hhead a rfl
     cases t with
-    | nil => exact hxa.reachable.trans (hlast a rfl).reachable
+    | nil =>
+      refine ⟨SimpleGraph.Walk.cons hxa (.cons (hlast a rfl) .nil), fun v hv ↦ ?_⟩
+      simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.mem_cons,
+        List.not_mem_nil, or_false] at hv
+      rcases hv with rfl | rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inr (List.mem_cons_self ..))
+      · exact Or.inr (Or.inl rfl)
     | cons b t' =>
       cases hchain with
       | cons_cons hab ht_chain =>
-        exact hxa.reachable.trans (ih (fun c hc ↦ by
+        obtain ⟨w', hw'⟩ := ih (fun c hc ↦ by
           simp only [List.head?, Option.some.injEq] at hc
           exact hc ▸ hab)
-          (fun c hc ↦ hlast c (by simpa using hc)) (fun h ↦ by simp at h) ht_chain)
+          (fun c hc ↦ hlast c (by simpa using hc)) (fun h ↦ by simp at h) ht_chain
+        refine ⟨SimpleGraph.Walk.cons hxa w', fun v hv ↦ ?_⟩
+        rw [SimpleGraph.Walk.support_cons, List.mem_cons] at hv
+        rcases hv with rfl | hv'
+        · exact Or.inl rfl
+        · rcases hw' v hv' with rfl | rfl | hmem
+          · exact Or.inr (Or.inr (List.mem_cons_self ..))
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inr (Or.inr (List.mem_cons_of_mem a hmem))
 
-/-- For any BBF projection system `Metric.IsBBFProjection θ π` on a nonempty index type `ι` and
-any threshold `K ≥ 5 * θ`, the projection graph `Metric.projectionGraph π K` is connected. -/
-theorem IsBBFProjection.connected_projectionGraph (hBBF : IsBBFProjection θ π) [Nonempty ι]
-    {K : ℝ} (hK : 5 * θ ≤ K) : (projectionGraph π K).Connected := by
-  refine ⟨fun x z ↦ ?_⟩
-  by_cases hxz : x = z; · exact hxz ▸ SimpleGraph.Reachable.refl x
+private lemma exists_canonical_walk_projectionGraph (hBBF : IsBBFProjection θ π)
+    {K : ℝ} (hK : 5 * θ ≤ K) (x z : ι) :
+    ∃ α : (projectionGraph π K).Walk x z,
+      ∀ v ∈ α.support, v = x ∨ v = z ∨ v ∈ bbfInterval π (3 * θ) x z := by
+  by_cases hxz : x = z
+  · subst hxz
+    refine ⟨SimpleGraph.Walk.nil, fun v hv ↦ ?_⟩
+    simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at hv
+    exact Or.inl hv
   have h3θ : θ ≤ 3 * θ := by linarith [hBBF.theta_pos]
   let F : Finset ι := (hBBF.finite_bbfInterval h3θ x z).toFinset
   have hmemF (y : ι) : y ∈ F ↔ y ∈ bbfInterval π (3 * θ) x z := by simp [F]
@@ -336,7 +361,197 @@ theorem IsBBFProjection.connected_projectionGraph (hBBF : IsBBFProjection θ π)
           exact List.pairwise_iff_getElem.mp hpw (i + 1) j hi hj hi1j
         exact bbfLt_asymm hBBF hwF hbF hwb_lt hbw_lt
     exact List.isChain_iff_getElem.mpr hconsec
-  exact reachable_of_chain_adj hadj_x_head hadj_last_z hempty hchain
+  obtain ⟨α, hα⟩ := exists_walk_of_chain_adj hadj_x_head hadj_last_z hempty hchain
+  exact ⟨α, fun v hv ↦ (hα v hv).imp_right (Or.imp_right (hmemlF v).mp)⟩
+
+/-- For any BBF projection system `Metric.IsBBFProjection θ π` on a nonempty index type `ι` and
+any threshold `K ≥ 5 * θ`, the projection graph `Metric.projectionGraph π K` is connected. -/
+theorem IsBBFProjection.connected_projectionGraph (hBBF : IsBBFProjection θ π) [Nonempty ι]
+    {K : ℝ} (hK : 5 * θ ≤ K) : (projectionGraph π K).Connected :=
+  ⟨fun x z ↦ let ⟨α, _⟩ := exists_canonical_walk_projectionGraph hBBF hK x z; ⟨α⟩⟩
+
+private lemma bbfDist_eq_dist_of_singleton' (p_proj : ∀ i : ι, ι → X i)
+    (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    {y x z : ι} (hxy : x ≠ y) (hzy : z ≠ y) :
+    bbfDist π y x z = dist (p_proj y x) (p_proj y z) := by
+  rw [bbfDist_def, hπ_eq hxy.symm, hπ_eq hzy.symm]
+  refine le_antisymm ?_ (Metric.dist_le_diam_of_mem
+    ((Bornology.isBounded_singleton (x := p_proj y x)).union
+      (Bornology.isBounded_singleton (x := p_proj y z)))
+    (Or.inl rfl) (Or.inr rfl))
+  refine Metric.diam_le_of_forall_dist_le dist_nonneg fun a ha b hb ↦ ?_
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · simp [dist_nonneg]
+  · exact le_rfl
+  · rw [dist_comm]
+  · simp [dist_nonneg]
+
+private lemma exists_walk_le_two_of_gt_bbfDist (hBBF : IsBBFProjection θ π)
+    (p_proj : ∀ i : ι, ι → X i) (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    (hstrong : ∀ ⦃x y z : ι⦄, x ≠ y → y ≠ z → x ≠ z →
+      θ < bbfDist π y x z → p_proj x y = p_proj x z)
+    {K : ℝ} (hK : 5 * θ ≤ K) {x y z : ι} (hyx : y ≠ x)
+    (hgt : θ < bbfDist π y x z) (w : (projectionGraph π K).Walk x z) :
+    ∃ u ∈ w.support, ∃ p : (projectionGraph π K).Walk u y, p.length ≤ 2 := by
+  classical
+  by_cases hy : y ∈ w.support
+  · exact ⟨y, hy, .nil, Nat.zero_le 2⟩
+  have hne_y : ∀ k ≤ w.length, w.getVert k ≠ y := fun k _ h ↦
+    hy (h ▸ w.getVert_mem_support k)
+  have hex : ∃ k : ℕ, k ≤ w.length ∧ θ < bbfDist π y x (w.getVert k) :=
+    ⟨w.length, le_rfl, by simpa only [SimpleGraph.Walk.getVert_length] using hgt⟩
+  let s : ℕ := Nat.find hex
+  have hs : s ≤ w.length ∧ θ < bbfDist π y x (w.getVert s) := Nat.find_spec hex
+  have hs_min : ∀ t < s, t ≤ w.length → bbfDist π y x (w.getVert t) ≤ θ := fun t ht htl ↦
+    not_lt.mp fun hlt ↦ Nat.find_min hex ht ⟨htl, hlt⟩
+  have hs_pos : 0 < s := by
+    refine Nat.pos_of_ne_zero fun hs0 ↦ ?_
+    have h0 := hs.2
+    rw [hs0, SimpleGraph.Walk.getVert_zero,
+      bbfDist_eq_dist_of_singleton' p_proj hπ_eq hyx.symm hyx.symm, dist_self] at h0
+    linarith [hBBF.theta_pos]
+  let v_prev : ι := w.getVert (s - 1)
+  let v_s : ι := w.getVert s
+  have hv_prev_ne_y : v_prev ≠ y := hne_y (s - 1) (by omega)
+  have hv_s_ne_y : v_s ≠ y := hne_y s hs.1
+  have hadj_s : (projectionGraph π K).Adj v_prev v_s := by
+    have h := w.adj_getVert_succ (by omega : s - 1 < w.length)
+    rwa [show s - 1 + 1 = s by omega] at h
+  have h_prev_le : bbfDist π y x v_prev ≤ θ := hs_min (s - 1) (by omega) (by omega)
+  have h_s_gt : θ < bbfDist π y x v_s := hs.2
+  have hsubA : ∀ u ∈ bbfInterval π K v_s y,
+      u ≠ v_prev ∧ bbfDist π u v_prev y ≤ θ := by
+    intro u hu
+    have hgt_u : θ < bbfDist π u y v_s := by
+      rw [bbfDist_comm π u y v_s]; linarith [hu.2.2.2, hBBF.theta_pos]
+    have hp_y : p_proj y u = p_proj y v_s :=
+      hstrong hu.2.2.1.symm hu.2.1 hu.1.symm hgt_u
+    have h_yu_gt : θ < bbfDist π y x u := by
+      rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hyx.symm hu.2.2.1, hp_y,
+        ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq hyx.symm hv_s_ne_y]
+      exact h_s_gt
+    have hu_prev : u ≠ v_prev := by
+      rintro rfl; linarith
+    refine ⟨hu_prev, by_contra fun hnot ↦ ?_⟩
+    push Not at hnot
+    have hgt_up : θ < bbfDist π u y v_prev := by rwa [bbfDist_comm π u y v_prev]
+    have hp_y' : p_proj y u = p_proj y v_prev :=
+      hstrong hu.2.2.1.symm hu_prev hv_prev_ne_y.symm hgt_up
+    have h_eq : bbfDist π y x v_prev = bbfDist π y x v_s := by
+      rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hyx.symm hv_prev_ne_y,
+        bbfDist_eq_dist_of_singleton' p_proj hπ_eq hyx.symm hv_s_ne_y, ← hp_y', hp_y]
+    linarith
+  have hsubB : ∀ w₁ ∈ bbfInterval π K v_s y, ∀ w₂ ∈ bbfInterval π K v_s y, w₁ = w₂ := by
+    intro w₁ hw₁ w₂ hw₂
+    by_contra hw12
+    have h3K : 3 * θ ≤ K := by linarith [hBBF.theta_pos]
+    have hw₁3 : w₁ ∈ bbfInterval π (3 * θ) v_s y := bbfInterval_anti h3K v_s y hw₁
+    have hw₂3 : w₂ ∈ bbfInterval π (3 * θ) v_s y := bbfInterval_anti h3K v_s y hw₂
+    wlog hlt12 : bbfLt π θ v_s w₁ w₂ generalizing w₁ w₂
+    · exact this w₂ hw₂ w₁ hw₁ (Ne.symm hw12) hw₂3 hw₁3
+        ((bbfLt_total hBBF hw₁3 hw₂3 hw12).resolve_left hlt12)
+    have hprops := bbfLt_props hBBF hw₁3 hw₂3 hlt12
+    have hp_w2 : p_proj w₂ w₁ = p_proj w₂ v_s := by
+      refine hstrong (Ne.symm hw12) hw₁.2.1 hw₂.2.1 ?_
+      rw [bbfDist_comm π w₁ w₂ v_s]; linarith [hBBF.theta_pos, hprops.2.2.2]
+    have hp_w1 : p_proj w₁ w₂ = p_proj w₁ y :=
+      hstrong hw12 hw₂.2.2.1 hw₁.2.2.1 (by linarith [hBBF.theta_pos, hprops.2.1])
+    obtain ⟨hw₁_prev, _⟩ := hsubA w₁ hw₁
+    obtain ⟨hw₂_prev, hw₂_le⟩ := hsubA w₂ hw₂
+    have hw2_w1y : K < bbfDist π w₂ w₁ y := by
+      rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw12 hw₂.2.2.1.symm, hp_w2,
+        ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₂.2.1.symm hw₂.2.2.1.symm]
+      exact hw₂.2.2.2
+    have htri := hBBF.bbfDist_le_add hw12 hw₂_prev.symm hw₂.2.2.1.symm
+    have hw2_w1p : θ < bbfDist π w₂ w₁ v_prev := by linarith [hBBF.theta_pos]
+    have hp_w1' : p_proj w₁ w₂ = p_proj w₁ v_prev :=
+      hstrong hw12 hw₂_prev hw₁_prev hw2_w1p
+    have hw1_py : p_proj w₁ v_prev = p_proj w₁ y := hp_w1'.symm.trans hp_w1
+    have hw1_eq : bbfDist π w₁ v_s y = bbfDist π w₁ v_prev v_s := by
+      rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₁.2.1.symm hw₁.2.2.1.symm,
+        bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₁_prev.symm hw₁.2.1.symm,
+        ← hw1_py, dist_comm]
+    have hadj_le := (projectionGraph_adj_iff_forall.mp hadj_s).2 w₁ hw₁_prev hw₁.2.1
+    linarith [hw₁.2.2.2]
+  refine ⟨v_s, w.getVert_mem_support s, ?_⟩
+  by_cases hem : bbfInterval π K v_s y = ∅
+  · have hadj : (projectionGraph π K).Adj v_s y :=
+      projectionGraph_adj_iff.mpr ⟨hv_s_ne_y, hem⟩
+    exact ⟨SimpleGraph.Walk.cons hadj .nil, by simp⟩
+  · obtain ⟨w₀, hw₀⟩ := Set.nonempty_iff_ne_empty.mpr hem
+    have hadj1 : (projectionGraph π K).Adj v_s w₀ := by
+      rw [projectionGraph_adj_iff_forall]
+      refine ⟨hw₀.2.1.symm, fun u huv huw ↦ by_contra fun hnot ↦ ?_⟩
+      push Not at hnot
+      by_cases huy : u = y
+      · rw [huy] at hnot
+        have hp_y : p_proj y w₀ = p_proj y v_s :=
+          hstrong hw₀.2.2.1.symm hw₀.2.1 hv_s_ne_y.symm
+            (by rw [bbfDist_comm π w₀ y v_s]; linarith [hw₀.2.2.2, hBBF.theta_pos])
+        rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hv_s_ne_y hw₀.2.2.1, hp_y, dist_self] at hnot
+        linarith [hBBF.theta_pos]
+      · have hp_w0 : p_proj w₀ u = p_proj w₀ v_s :=
+          hstrong huw.symm huv hw₀.2.1
+            (by rw [bbfDist_comm π u w₀ v_s]; linarith [hBBF.theta_pos])
+        have hw0_uy : θ < bbfDist π w₀ u y := by
+          rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq huw hw₀.2.2.1.symm, hp_w0,
+            ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₀.2.1.symm hw₀.2.2.1.symm]
+          linarith [hw₀.2.2.2, hBBF.theta_pos]
+        have hp_u : p_proj u w₀ = p_proj u y :=
+          hstrong huw hw₀.2.2.1 huy hw0_uy
+        have hu_mem : u ∈ bbfInterval π K v_s y := by
+          refine ⟨hv_s_ne_y, huv, huy, ?_⟩
+          rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq huv.symm (Ne.symm huy), ← hp_u,
+            ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq huv.symm huw.symm]
+          exact hnot
+        exact huw (hsubB u hu_mem w₀ hw₀)
+    have hadj2 : (projectionGraph π K).Adj w₀ y := by
+      rw [projectionGraph_adj_iff_forall]
+      refine ⟨hw₀.2.2.1, fun u huw huy ↦ by_contra fun hnot ↦ ?_⟩
+      push Not at hnot
+      by_cases huv : u = v_s
+      · rw [huv] at hnot
+        have hp_v : p_proj v_s w₀ = p_proj v_s y :=
+          hstrong hw₀.2.1.symm hw₀.2.2.1 hv_s_ne_y (by linarith [hw₀.2.2.2, hBBF.theta_pos])
+        rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₀.2.1 hv_s_ne_y.symm,
+          hp_v, dist_self] at hnot
+        linarith [hBBF.theta_pos]
+      · have hp_w0 : p_proj w₀ u = p_proj w₀ y :=
+          hstrong huw.symm huy hw₀.2.2.1 (by linarith [hBBF.theta_pos])
+        have hw0_vu : θ < bbfDist π w₀ v_s u := by
+          rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₀.2.1.symm huw, hp_w0,
+            ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq hw₀.2.1.symm hw₀.2.2.1.symm]
+          linarith [hw₀.2.2.2, hBBF.theta_pos]
+        have hp_u : p_proj u w₀ = p_proj u v_s :=
+          hstrong huw hw₀.2.1 huv (by rw [bbfDist_comm π w₀ u v_s]; exact hw0_vu)
+        have hu_mem : u ∈ bbfInterval π K v_s y := by
+          refine ⟨hv_s_ne_y, huv, huy, ?_⟩
+          rw [bbfDist_eq_dist_of_singleton' p_proj hπ_eq (Ne.symm huv) huy.symm, ← hp_u,
+            ← bbfDist_eq_dist_of_singleton' p_proj hπ_eq huw.symm huy.symm]
+          exact hnot
+        exact huw (hsubB u hu_mem w₀ hw₀)
+    exact ⟨SimpleGraph.Walk.cons hadj1 (.cons hadj2 .nil), by simp⟩
+
+/-- **Strong-BBF Manning bottleneck criterion**: for any singleton-valued BBF projection system
+satisfying exact strong Behrstock (`θ < d_y^π(x, z) → p_proj x y = p_proj x z`) and threshold
+`5 * θ ≤ K`, every pair of vertices `x, z` in `Metric.projectionGraph π K` is joined by a walk `α`
+such that every walk `w` from `x` to `z` has a vertex connected to every vertex of `α` by a walk of
+length at most `2`. -/
+theorem IsBBFProjection.exists_bottleneck_walk_projectionGraph (hBBF : IsBBFProjection θ π)
+    (p_proj : ∀ i : ι, ι → X i) (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    (hstrong : ∀ ⦃x y z : ι⦄, x ≠ y → y ≠ z → x ≠ z →
+      θ < bbfDist π y x z → p_proj x y = p_proj x z)
+    {K : ℝ} (hK : 5 * θ ≤ K) (x z : ι) :
+    ∃ α : (projectionGraph π K).Walk x z,
+      ∀ v ∈ α.support, ∀ w : (projectionGraph π K).Walk x z,
+        ∃ u ∈ w.support, ∃ p : (projectionGraph π K).Walk u v, p.length ≤ 2 := by
+  obtain ⟨α, hα⟩ := exists_canonical_walk_projectionGraph hBBF hK x z
+  refine ⟨α, fun v hv w ↦ ?_⟩
+  rcases hα v hv with rfl | rfl | hvI
+  · exact ⟨v, w.start_mem_support, .nil, Nat.zero_le 2⟩
+  · exact ⟨v, w.end_mem_support, .nil, Nat.zero_le 2⟩
+  · exact exists_walk_le_two_of_gt_bbfDist hBBF p_proj hπ_eq hstrong hK
+      hvI.2.1 (by linarith [hvI.2.2.2, hBBF.theta_pos]) w
 
 end BBFOrderAndConnectivity
 

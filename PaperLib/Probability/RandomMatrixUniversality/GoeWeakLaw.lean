@@ -1179,18 +1179,12 @@ private lemma exp_bernstein_le_exp_div_forty {a b r : ℝ} (ha : 0 ≤ a) (hb : 
   nlinarith [sq_nonneg u, mul_le_mul_of_nonneg_right hr (sq_nonneg u),
     show (r * (a + b)) ^ 2 = r ^ 2 * u ^ 2 by dsimp only [u]; ring,
     show 3 * b * (r * (a + b)) = 3 * r * (b * u) by dsimp only [u]; ring]
-/-- **Single-point conditional probabilistic estimate for bounded real symmetric Wigner matrices:**
-at any `z` (`|z.re| ≤ E₀`, `0 < z.im ≤ η_top`), if `Λ_max ≤ min (1/2) ((E₀ + η_top + 2)⁻¹ / 2)`
-and `1 ≤ r`, then the event where `∀ i j, ‖G_{ij} - δ_{ij} m_sc‖ ≤ Λ_max` holds while either some
-`‖goeWignerSchurError H S z i‖ > weakLocalSchurThreshold N c₂ B z.im r` or some off-diagonal
-`‖G_{ij}‖ > 2 * r * (√(c₂ / (N * z.im)) + B)` has probability `≤ 16 * N ^ 2 * exp (-r / 40)`. -/
-theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
-    (hN : 0 < N) {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω}
-    {c₁ c₂ c₃ B E₀ η_top Λ_max r : ℝ}
-    (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H)
-    (hB : 0 ≤ B) (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B)
-    (hΛ_le : Λ_max ≤ min (1 / 2) ((E₀ + η_top + 2)⁻¹ / 2)) (hr : 1 ≤ r)
-    {z : ℂ} (hre : |z.re| ≤ E₀) (hz : 0 < z.im) (him : z.im ≤ η_top) :
+private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
+    (hN : 0 < N) {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} {c₁ c₂ c₃ B Λ_max r : ℝ}
+    (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H) (hB : 0 ≤ B)
+    (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B) (hΛ_half : Λ_max ≤ 1 / 2) (hr : 1 ≤ r)
+    {z : ℂ} (hz : 0 < z.im)
+    (hΛ_m : z.im ≤ 1 → Λ_max ≤ ‖resolventTransform (semicircleReal 0 1) z‖ / 2) :
     let S : Matrix (Fin N) (Fin N) ℝ := fun a b ↦ ∫ ω, ‖H ω a b‖ ^ 2 ∂P
     let Δ_off : ℝ := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * z.im)) + B)
     P.real {ω | (∀ i j : Fin N, ‖(H ω - z • 1)⁻¹ i j -
@@ -1198,8 +1192,7 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
         ((∃ i : Fin N, weakLocalSchurThreshold N c₂ B z.im r < ‖goeWignerSchurError (H ω) S z i‖) ∨
           (∃ i j : Fin N, i ≠ j ∧ Δ_off < ‖(H ω - z • 1)⁻¹ i j‖))} ≤
       16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) := by
-  intro S Δ_off
-  have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
+  intro S Δ_off; have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
   obtain ⟨hc₁, hc₁₂, _, hherm, _, hindep, _, _, _, _, hvar⟩ := hW_def
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have hc₂_pos : 0 < c₂ := hc₁.trans_le hc₁₂; have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
@@ -1208,22 +1201,15 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
   · have hH0 (ω : Ω) (a b : Fin N) : H ω a b = 0 := norm_le_zero_iff.mp (hbound ω a b)
     have hS0 (a b : Fin N) : S a b = 0 := by simp [S, hH0]
     have hΔs := weakLocalSchurThreshold_nonneg (N := N) hc₂_pos.le le_rfl hz.le hr0
-    have hΔo : 0 ≤ Δ_off := by positivity
     refine (measureReal_mono (s₂ := ∅) fun ω hω ↦ ?_).trans (by rw [measureReal_empty]; positivity)
-    simp only [mem_ofPred_eq] at hω
-    rcases hω.2 with ⟨i, hi⟩ | ⟨i, j, hij, h⟩
+    simp only [mem_ofPred_eq] at hω; rcases hω.2 with ⟨i, hi⟩ | ⟨i, j, hij, h⟩
     · rw [show goeWignerSchurError (H ω) S z i = 0 by
         rw [goeWignerSchurError_def, offDiagQuadForm_def]; simp [hH0, hS0], norm_zero] at hi
       linarith
     · rw [inv_sub_smul_one_apply_offDiag_eq (hherm ω) hz.ne' j i hij] at h
-      simp [hH0] at h; linarith
+      simp [hH0] at h; linarith [show 0 ≤ Δ_off by positivity]
   set m := resolventTransform (semicircleReal 0 1) z
   have hm_lt : ‖m‖ < 1 := tw_norm_resTrans_sc_lt_one₁ hz
-  have hm_lo : (E₀ + η_top + 2)⁻¹ ≤ ‖m‖ :=
-    inv_le_of_inv_le₀ (norm_pos_iff.mpr (resolventTransform_semicircleReal_ne_zero hz))
-      (norm_resolventTransform_semicircleReal_inv_le hre hz him)
-  have hΛ_half : Λ_max ≤ 1 / 2 := hΛ_le.trans (min_le_left _ _)
-  have hΛ_m : Λ_max ≤ ‖m‖ / 2 := (hΛ_le.trans (min_le_right _ _)).trans (by linarith)
   set t_d : ℝ := r * (B * Real.sqrt c₂ + B ^ 2)
   set t_off : ℝ := r * (Real.sqrt (c₂ / ((N : ℝ) * z.im)) + B)
   set T_off : ℝ := 12 * r * (c₂ / (N : ℝ)) * Real.sqrt ((N : ℝ) * 3 / z.im) +
@@ -1236,29 +1222,29 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
       (∀ a b : Fin N, ‖(H ω - z • 1)⁻¹ a b‖ ≤ 3 / 2) ∧ (∀ k l : {a // a ≠ i}, ‖Gi i ω k l‖ ≤ 3) ∧
       (∀ k : {a // a ≠ i}, (Gi i ω k k).im ≤ 3) ∧
       (∑ k : {a // a ≠ i}, (Gi i ω k k).im ≤ (N : ℝ) * 3) := by
-    have hG_bd (a b : Fin N) : ‖(H ω - z • 1)⁻¹ a b‖ ≤ 3 / 2 := by
+    set G := (H ω - z • 1)⁻¹
+    have hG_bd (a b : Fin N) : ‖G a b‖ ≤ 3 / 2 := by
       have h := hΛ a b; by_cases hab : a = b
-      · subst hab; simp only [↓reduceIte] at h
-        linarith [norm_sub_norm_le ((H ω - z • 1)⁻¹ a a) m]
+      · subst hab; simp only [↓reduceIte] at h; linarith [norm_sub_norm_le (G a a) m]
       · simp only [hab, ↓reduceIte, sub_zero] at h; linarith
-    have hGii_lo : ‖m‖ / 2 ≤ ‖(H ω - z • 1)⁻¹ i i‖ := by
-      have h := hΛ i i; simp only [↓reduceIte] at h; rw [norm_sub_rev] at h
-      linarith [norm_sub_norm_le m ((H ω - z • 1)⁻¹ i i)]
     have hGi_bd (k l : {a // a ≠ i}) : ‖Gi i ω k l‖ ≤ 3 := by
-      have heq : Gi i ω k l = (H ω - z • 1)⁻¹ k.1 l.1 -
-          (H ω - z • 1)⁻¹ k.1 i * (H ω - z • 1)⁻¹ i l.1 / (H ω - z • 1)⁻¹ i i := by
-        linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k l)
-      have hfrac : ‖(H ω - z • 1)⁻¹ k.1 i * (H ω - z • 1)⁻¹ i l.1 / (H ω - z • 1)⁻¹ i i‖ ≤
-          1 / 2 := by
-        rw [norm_div, norm_mul, div_le_iff₀ (norm_pos_iff.mpr
-          ((hherm ω).inv_sub_smul_one_apply_self_ne_zero hz.ne' i))]
-        have hki : ‖(H ω - z • 1)⁻¹ k.1 i‖ ≤ Λ_max := by simpa [k.2] using hΛ k.1 i
-        have hil : ‖(H ω - z • 1)⁻¹ i l.1‖ ≤ Λ_max := by simpa [l.2.symm] using hΛ i l.1
-        calc ‖(H ω - z • 1)⁻¹ k.1 i‖ * ‖(H ω - z • 1)⁻¹ i l.1‖
-            ≤ (‖m‖ / 2) * (1 / 2) :=
-              mul_le_mul (hki.trans hΛ_m) (hil.trans hΛ_half) (norm_nonneg _) (by positivity)
-          _ ≤ (1 / 2) * ‖(H ω - z • 1)⁻¹ i i‖ := by linarith
-      rw [heq]; exact (norm_sub_le _ _).trans (by linarith [hG_bd k.1 l.1])
+      rcases le_or_gt z.im 1 with hzm | hzm
+      · have hGii_lo : ‖m‖ / 2 ≤ ‖G i i‖ := by
+          have h := hΛ i i; simp only [↓reduceIte] at h; rw [norm_sub_rev] at h
+          linarith [norm_sub_norm_le m (G i i), hΛ_m hzm]
+        have heq : Gi i ω k l = G k.1 l.1 - G k.1 i * G i l.1 / G i i := by
+          linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k l)
+        have hfrac : ‖G k.1 i * G i l.1 / G i i‖ ≤ 1 / 2 := by
+          rw [norm_div, norm_mul,
+            div_le_iff₀ (norm_pos_iff.mpr ((hherm ω).inv_sub_smul_one_apply_self_ne_zero hz.ne' i))]
+          linarith [mul_le_mul ((by simpa [k.2] using hΛ k.1 i : ‖G k.1 i‖ ≤ Λ_max).trans
+            (hΛ_m hzm)) ((by simpa [l.2.symm] using hΛ i l.1 : ‖G i l.1‖ ≤ Λ_max).trans hΛ_half)
+            (norm_nonneg _) (by positivity)]
+        rw [heq]; exact (norm_sub_le _ _).trans (by linarith [hG_bd k.1 l.1])
+      · have h1 : ‖Gi i ω k l‖ ≤ z.im⁻¹ := by
+          simpa [Gi, abs_of_pos hz] using (Matrix.norm_apply_le_l2_opNorm (Gi i ω) k l).trans
+            (((hherm ω).submatrix _).l2_opNorm_inv_sub_smul_one_le (z := z) hz.ne')
+        linarith [inv_le_one_of_one_le₀ hzm.le]
     have him_bd (k : {a // a ≠ i}) : (Gi i ω k k).im ≤ 3 :=
       ((le_abs_self _).trans (Complex.abs_im_le_norm _)).trans (hGi_bd k k)
     have hcard : (Fintype.card {a // a ≠ i} : ℝ) ≤ N := by
@@ -1287,9 +1273,8 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
       have hS_nn (a b : Fin N) : 0 ≤ S a b := integral_nonneg fun _ ↦ sq_nonneg _
       have hS_ii : ‖(S i i : ℂ) * (H ω - z • 1)⁻¹ i i‖ ≤ 2 * (c₂ / (N : ℝ)) := by
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn i i)]
-        have h1 : S i i * ‖(H ω - z • 1)⁻¹ i i‖ ≤ (c₂ / (N : ℝ)) * (3 / 2) :=
-          mul_le_mul (hvar i i) (hG_bd i i) (norm_nonneg _) (div_nonneg hc₂_pos.le hNpos.le)
-        linarith [div_nonneg hc₂_pos.le hNpos.le]
+        linarith [mul_le_mul (hvar i i) (hG_bd i i) (norm_nonneg _)
+          (div_nonneg hc₂_pos.le hNpos.le), div_nonneg hc₂_pos.le hNpos.le]
       have hward := norm_sum_variance_minor_sub_le (hherm ω) S hc₂_pos.le i
         (fun k _ ↦ hS_nn i k) (fun k _ ↦ hvar i k) hz
       have htri : ‖goeWignerSchurError (H ω) S z i‖ ≤ B + 2 * (c₂ / (N : ℝ)) +
@@ -1313,18 +1298,16 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
         exact mul_le_mul_of_nonneg_right ((hG_bd j j).trans (by norm_num)) (norm_nonneg _)
       linarith [show Δ_off = 2 * t_off by dsimp only [Δ_off, t_off]; ring]
   have hBS (i : Fin N) : P.real (BS i) ≤ 12 * (N : ℝ) * Real.exp (-r / 40) := by
-    have h1 := measureReal_schur_quad_parts_gt_le (Γ_im := 3) hW hreal hB
-      (by norm_num : (0 : ℝ) ≤ 3) (by norm_num : (0 : ℝ) ≤ 3) (by norm_num : (0 : ℝ) ≤ 3)
+    have h3 : (0 : ℝ) ≤ 3 := by norm_num
+    have h1 := measureReal_schur_quad_parts_gt_le (Γ_im := 3) hW hreal hB h3 h3 h3
       (by positivity : 0 ≤ t_d) hr0 hbound hz i
-    have hexp1 : Real.exp (-t_d ^ 2 / (4 * c₂ * B ^ 2 * 3 ^ 2 + B ^ 2 * 3 * t_d)) ≤
-        Real.exp (-r / 40) := by
-      have heq := exp_bernstein_le_exp_div_forty (a := B * Real.sqrt c₂) (b := B ^ 2)
-        (by positivity) (by positivity) hr
-      rwa [show 36 * (B * Real.sqrt c₂) ^ 2 + 3 * B ^ 2 * (r * (B * Real.sqrt c₂ + B ^ 2)) =
-        4 * c₂ * B ^ 2 * 3 ^ 2 + B ^ 2 * 3 * t_d by
-          rw [mul_pow, Real.sq_sqrt hc₂_pos.le]; dsimp only [t_d]; ring] at heq
-    have hexp2 : Real.exp (-r) ≤ Real.exp (-r / 40) := Real.exp_le_exp.mpr (by linarith)
-    exact h1.trans (by nlinarith [Real.exp_pos (-r / 40)])
+    have hexp1 := exp_bernstein_le_exp_div_forty (a := B * Real.sqrt c₂) (b := B ^ 2)
+      (by positivity) (by positivity) hr
+    rw [show 36 * (B * Real.sqrt c₂) ^ 2 + 3 * B ^ 2 * (r * (B * Real.sqrt c₂ + B ^ 2)) =
+      4 * c₂ * B ^ 2 * 3 ^ 2 + B ^ 2 * 3 * t_d by
+        rw [mul_pow, Real.sq_sqrt hc₂_pos.le]; dsimp only [t_d]; ring] at hexp1
+    exact h1.trans (by nlinarith [Real.exp_pos (-r / 40),
+      Real.exp_le_exp.mpr (by linarith : -r ≤ -r / 40)])
   have hBO (p : Σ j : Fin N, {a // a ≠ j}) : P.real (BO p) ≤ 4 * Real.exp (-r / 40) :=
     (measureReal_offDiag_linearForm_ge_le hW hreal hB (by norm_num : (0 : ℝ) ≤ 3)
       (by positivity : 0 ≤ t_off) hbound hz p.1 p.2.1 p.2.2).trans
@@ -1345,30 +1328,50 @@ theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω
     refine (measureReal_iUnion_fintype_le BO).trans ((Finset.sum_le_sum fun p _ ↦ hBO p).trans ?_)
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     have hcard : (Fintype.card (Σ j : Fin N, {a // a ≠ j}) : ℝ) ≤ (N : ℝ) ^ 2 := by
-      exact_mod_cast ((Fintype.card_sigma.trans_le ((Finset.sum_le_sum fun j _ ↦
+      exact_mod_cast (Fintype.card_sigma.trans_le ((Finset.sum_le_sum fun j _ ↦
         (Fintype.card_subtype_le fun a : Fin N ↦ a ≠ j).trans_eq (Fintype.card_fin N)).trans_eq
-        (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]))).trans_eq
-        (sq N).symm)
+        (by simp [smul_eq_mul, sq])))
     exact (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_eq (by ring)
   linarith
+/-- **Single-point conditional probabilistic estimate for bounded real symmetric Wigner matrices:**
+at any `z` (`|z.re| ≤ E₀`, `0 < z.im ≤ η_top`), if `Λ_max ≤ min (1/2) ((E₀ + η_top + 2)⁻¹ / 2)`
+and `1 ≤ r`, then the event where `∀ i j, ‖G_{ij} - δ_{ij} m_sc‖ ≤ Λ_max` holds while either some
+`‖goeWignerSchurError H S z i‖ > weakLocalSchurThreshold N c₂ B z.im r` or some off-diagonal
+`‖G_{ij}‖ > 2 * r * (√(c₂ / (N * z.im)) + B)` has probability `≤ 16 * N ^ 2 * exp (-r / 40)`. -/
+theorem measureReal_weak_local_law_point_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
+    (hN : 0 < N) {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω}
+    {c₁ c₂ c₃ B E₀ η_top Λ_max r : ℝ}
+    (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H) (hB : 0 ≤ B)
+    (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B)
+    (hΛ_le : Λ_max ≤ min (1 / 2) ((E₀ + η_top + 2)⁻¹ / 2)) (hr : 1 ≤ r)
+    {z : ℂ} (hre : |z.re| ≤ E₀) (hz : 0 < z.im) (him : z.im ≤ η_top) :
+    let S : Matrix (Fin N) (Fin N) ℝ := fun a b ↦ ∫ ω, ‖H ω a b‖ ^ 2 ∂P
+    let Δ_off : ℝ := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * z.im)) + B)
+    P.real {ω | (∀ i j : Fin N, ‖(H ω - z • 1)⁻¹ i j -
+          (if i = j then resolventTransform (semicircleReal 0 1) z else 0)‖ ≤ Λ_max) ∧
+        ((∃ i : Fin N, weakLocalSchurThreshold N c₂ B z.im r < ‖goeWignerSchurError (H ω) S z i‖) ∨
+          (∃ i j : Fin N, i ≠ j ∧ Δ_off < ‖(H ω - z • 1)⁻¹ i j‖))} ≤
+      16 * (N : ℝ) ^ 2 * Real.exp (-r / 40) :=
+  measureReal_weak_local_law_point_bad_le_aux hN hW hreal hB hbound (hΛ_le.trans (min_le_left _ _))
+    hr hz fun _ ↦ (hΛ_le.trans (min_le_right _ _)).trans (div_le_div_of_nonneg_right
+      (inv_le_of_inv_le₀ (norm_pos_iff.mpr (resolventTransform_semicircleReal_ne_zero hz))
+        (norm_resolventTransform_semicircleReal_inv_le hre hz him)) zero_le_two)
 /-- **Uniform Weak Local Semicircle Law for bounded real symmetric asymptotic Wigner matrices:**
 on the spectral box `|z.re| ≤ E₀`, `η_min ≤ z.im ≤ η_top` (`10 ≤ η_top`, `0 < η_min ≤ η_top`),
 for `r ≥ 1` and step `0 < h` satisfying the explicit threshold conditions below, the probability
 that any `z` in the box violates the entrywise or averaged weak local semicircle law is bounded by
 `16 * N ^ 2 * (⌈2 E₀ / h⌉₊ + 1) * (⌈(η_top - η_min) / h⌉₊ + 1) * exp (-r / 40)`. -/
 theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN : 0 < N)
-    {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω}
-    {c₁ c₂ c₃ B E₀ η_min η_top h r : ℝ}
-    (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H)
-    (hB : 0 ≤ B) (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B)
-    (hE₀ : 0 ≤ E₀) (hη_min : 0 < η_min) (hη_le : η_min ≤ η_top) (hη_top10 : 10 ≤ η_top)
-    (hh : 0 < h) (hr : 1 ≤ r)
+    {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} {c₁ c₂ c₃ B E₀ η_min η_top h r : ℝ}
+    (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H) (hB : 0 ≤ B)
+    (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B) (hE₀ : 0 ≤ E₀) (hη_min : 0 < η_min)
+    (hη_le : η_min ≤ η_top) (hη_top10 : 10 ≤ η_top) (hh : 0 < h) (hr : 1 ≤ r)
     (hN_alpha : (c₃ + 2 * min c₁ (1 / 2)) / (N : ℝ) ≤ min c₁ (1 / 2) / 2)
-    (htop_Λ : 2 / η_top ≤ min (min c₁ (1 / 2) / 48) ((E₀ + η_top + 2)⁻¹ / 2))
-    (hstep_Λ : 2 * h / η_min ^ 2 ≤ min (min c₁ (1 / 2) / 48) ((E₀ + η_top + 2)⁻¹ / 2) / 2)
+    (htop_Λ : 2 / η_top ≤ min (min c₁ (1 / 2) / 48) ((E₀ + 3)⁻¹ / 2))
+    (hstep_Λ : 2 * h / η_min ^ 2 ≤ min (min c₁ (1 / 2) / 48) ((E₀ + 3)⁻¹ / 2) / 2)
     (hstep_D : 2 * h / η_min ^ 2 ≤ η_min / 4)
     (hclose : let α := min c₁ (1 / 2)
-      let Λ_max := min (α / 48) ((E₀ + η_top + 2)⁻¹ / 2)
+      let Λ_max := min (α / 48) ((E₀ + 3)⁻¹ / 2)
       let Δ := weakLocalSchurThreshold N c₂ B η_min r
       let Δ_off := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * η_min)) + B)
       let W_bd := (16 / α) * (Δ + 2 * c₃ / (N : ℝ))
@@ -1376,7 +1379,7 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
         (2 * (Δ + c₃ / (N : ℝ)) + 4 * (c₃ / (N : ℝ)) * Λ_max + W_bd ^ 2)
       max (5 * Real.sqrt R + W_bd) Δ_off ≤ Λ_max / 2) :
     let α := min c₁ (1 / 2)
-    let Λ_max := min (α / 48) ((E₀ + η_top + 2)⁻¹ / 2)
+    let Λ_max := min (α / 48) ((E₀ + 3)⁻¹ / 2)
     let Δ := weakLocalSchurThreshold N c₂ B η_min r
     let Δ_off := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * η_min)) + B)
     let W_bd := (16 / α) * (Δ + 2 * c₃ / (N : ℝ))
@@ -1389,8 +1392,7 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
         (if i = j then resolventTransform (semicircleReal 0 1) z else 0)‖ ≤
         max (5 * Real.sqrt R + W_bd) Δ_off + 4 * h / η_min ^ 2) ∧
       ‖((N : ℂ)⁻¹ * ∑ i : Fin N, (H ω - z • 1)⁻¹ i i) -
-        resolventTransform (semicircleReal 0 1) z‖ ≤
-        5 * Real.sqrt R + 4 * h / η_min ^ 2} ≤
+        resolventTransform (semicircleReal 0 1) z‖ ≤ 5 * Real.sqrt R + 4 * h / η_min ^ 2} ≤
       16 * (N : ℝ) ^ 2 * ((M_E : ℝ) + 1) * ((M_η : ℝ) + 1) * Real.exp (-r / 40) := by
   intro α Λ_max Δ Δ_off W_bd R M_E M_η
   have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
@@ -1399,8 +1401,7 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
   have hc₂ : 0 ≤ c₂ := hc₁.le.trans hc₁₂; have hα_pos : 0 < α := lt_min hc₁ (by norm_num)
   have hΛ_nn : 0 ≤ Λ_max := le_min (by positivity) (by positivity)
   have hΛ_small : Λ_max ≤ α / 48 := min_le_left _ _
-  have hΛ_pt : Λ_max ≤ min (1 / 2) ((E₀ + η_top + 2)⁻¹ / 2) :=
-    le_min (hΛ_small.trans (by linarith [min_le_right c₁ (1 / 2)])) (min_le_right _ _)
+  have hΛ_half : Λ_max ≤ 1 / 2 := hΛ_small.trans (by linarith [min_le_right c₁ (1 / 2)])
   let S : Matrix (Fin N) (Fin N) ℝ := fun a b ↦ ∫ ω, ‖H ω a b‖ ^ 2 ∂P
   have hS_sym (i j : Fin N) : S i j = S j i := integral_congr_ae (ae_of_all P fun ω ↦ by
     dsimp only; rw [← (hherm ω).apply i j, Complex.star_def, Complex.norm_conj])
@@ -1424,17 +1425,16 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
     let M := Nat.ceil (L / h); let k := min M ⌊x / h⌋₊
     refine ⟨⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩, ?_⟩
     by_cases hk : ⌊x / h⌋₊ ≤ M
-    · have hkeq : k = ⌊x / h⌋₊ := min_eq_right hk
-      have h3 := (le_div_iff₀ hh).mp (hkeq ▸ Nat.floor_le (div_nonneg hx0 hh.le))
-      have h4 := (div_lt_iff₀ hh).mp (hkeq ▸ Nat.lt_floor_add_one (x / h))
+    · have h3 := (le_div_iff₀ hh).mp (min_eq_right hk ▸ Nat.floor_le (div_nonneg hx0 hh.le))
+      have h4 := (div_lt_iff₀ hh).mp (min_eq_right hk ▸ Nat.lt_floor_add_one (x / h))
       rw [min_eq_right (h3.trans hxL), abs_of_nonneg (by linarith)]; linarith
-    · have hkeq : k = M := min_eq_left (le_of_not_ge hk); have hM : L / h ≤ (M : ℝ) := Nat.le_ceil _
-      have h1 : (M : ℝ) ≤ x / h := le_trans (by exact_mod_cast (le_of_not_ge hk))
-        (Nat.floor_le (div_nonneg hx0 hh.le))
-      have hEq : x = L := le_antisymm hxL
-        (by linarith [(div_le_div_iff_of_pos_right hh).mp (hM.trans h1)])
+    · have hM : L / h ≤ (M : ℝ) := Nat.le_ceil _
+      have h1 : (M : ℝ) ≤ x / h :=
+        le_trans (by exact_mod_cast (le_of_not_ge hk)) (Nat.floor_le (div_nonneg hx0 hh.le))
+      have hEq : x = L :=
+        le_antisymm hxL (by linarith [(div_le_div_iff_of_pos_right hh).mp (hM.trans h1)])
       have hge : L ≤ ((⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩ : Fin (M + 1)).1 : ℝ) * h := by
-        dsimp only; rw [hkeq]; exact (div_le_iff₀ hh).mp hM
+        simpa [k, min_eq_left (le_of_not_ge hk)] using (div_le_iff₀ hh).mp hM
       rw [min_eq_left hge, hEq, sub_self, abs_zero]; exact hh.le
   let Bad (p : Fin (M_E + 1) × Fin (M_η + 1)) : Set Ω :=
     let z : ℂ := ⟨Eg p.1, ηg p.2.1⟩
@@ -1473,25 +1473,25 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
       (fun k hk hΛk ↦ by
         have hok := hnot (a, ⟨k, Nat.lt_succ_of_le hk⟩)
         simp only [Bad, mem_ofPred_eq, not_and, not_or, not_exists, not_lt] at hok
-        obtain ⟨h1, h2⟩ := hok hΛk
-        have hΔle := weakLocalSchurThreshold_anti_im (N := N) hc₂ hB hη_min (hηg_range k).1
-          (by linarith : 0 ≤ r)
-        have hΔole : 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * ηg k)) + B) ≤ Δ_off := by
-          have := (hηg_range k).1; dsimp only [Δ_off]; gcongr
-        exact ⟨fun i ↦ (h1 i).trans hΔle, fun i j hij ↦ (h2 i j hij).trans hΔole⟩)
+        obtain ⟨h1, h2⟩ := hok hΛk; have hk_lo := (hηg_range k).1
+        exact ⟨fun i ↦ (h1 i).trans (weakLocalSchurThreshold_anti_im (N := N) hc₂ hB hη_min hk_lo
+          (by linarith)), fun i j hij ↦ (h2 i j hij).trans (by gcongr)⟩)
       b.1 (Nat.le_of_lt_succ b.2)
     have hdiff : ‖z - (⟨Eg a, ηg b.1⟩ : ℂ)‖ ≤ 2 * h :=
       (Complex.norm_le_abs_re_add_abs_im _).trans (by simp only [sub_re, sub_im]; linarith)
     simpa only [show 2 * (2 * h) / η_min ^ 2 = 4 * h / η_min ^ 2 by ring] using
       resolvent_lipschitz_transfer hN (hherm ω) hη_min (by positivity : 0 ≤ 2 * h)
         (hηg_range b.1).1 hz_lo hdiff hboot.1 hboot.2
-  refine (((measureReal_mono hsub).trans (measureReal_iUnion_fintype_le Bad)).trans
-    (Finset.sum_le_sum fun p _ ↦ measureReal_weak_local_law_point_bad_le hN hW hreal hB hbound
-      hΛ_pt hr (hEg_bd p.1) (hη_min.trans_le (hηg_range p.2.1).1) (hηg_range p.2.1).2)).trans ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_add, Nat.cast_one]
-  linarith [show ((M_E : ℝ) + 1) * ((M_η : ℝ) + 1) * (16 * (N : ℝ) ^ 2 * Real.exp (-r / 40)) =
-    16 * (N : ℝ) ^ 2 * ((M_E : ℝ) + 1) * ((M_η : ℝ) + 1) * Real.exp (-r / 40) by ring]
+  exact (((measureReal_mono hsub).trans (measureReal_iUnion_fintype_le Bad)).trans
+    (Finset.sum_le_sum fun (p : Fin (M_E + 1) × Fin (M_η + 1)) _ ↦
+      measureReal_weak_local_law_point_bad_le_aux hN hW hreal hB hbound hΛ_half hr
+        (z := ⟨Eg p.1, ηg p.2.1⟩) (hη_min.trans_le (hηg_range p.2.1).1) fun hzm ↦
+          (min_le_right _ _).trans (by
+            have hz' : 0 < (⟨Eg p.1, ηg p.2.1⟩ : ℂ).im := hη_min.trans_le (hηg_range p.2.1).1
+            have hinv := norm_resolventTransform_semicircleReal_inv_le (hEg_bd p.1) hz' hzm
+            linarith [inv_le_of_inv_le₀ (norm_pos_iff.mpr
+              (resolventTransform_semicircleReal_ne_zero hz')) (by linarith : _ ≤ E₀ + 3)]))).trans
+    (by simp [Finset.sum_const, nsmul_eq_mul]; ring_nf; rfl)
 end BoundedWeakLocalLaw
 end ProbabilityTheory
 end

@@ -527,7 +527,7 @@ private lemma aperySet_lt_conductor_add_multiplicity (hS : S.IsNumericalSemigrou
     {w : ℕ} (hw : w ∈ S.aperySet S.numericalMultiplicity) (hw0 : w ≠ 0) :
     w < S.numericalConductor + S.numericalMultiplicity := by
   let m := S.numericalMultiplicity
-  have hmw : m ≤ w := numericalMultiplicity_le hw.1 (Nat.pos_of_ne_zero hw0)
+  have hmw : m ≤ w := numericalMultiplicity_le (aperySet_subset hw) (Nat.pos_of_ne_zero hw0)
   have hnot : w - m ∉ S := (mem_aperySet_iff_sub.mp hw).2 hmw
   have hlt : w - m < S.numericalConductor := by
     by_contra hge
@@ -564,7 +564,7 @@ private lemma subset_minimalGenerators_aperySet_Ico_one_two (hS : S.IsNumericalS
   let m := S.numericalMultiplicity
   intro w ⟨hw_ap, hmw, hlt⟩
   rw [mem_minimalGenerators_iff, isMinimalGenerator_iff]
-  refine ⟨hw_ap.1, lt_of_lt_of_le (numericalMultiplicity_pos hS) hmw,
+  refine ⟨aperySet_subset hw_ap, lt_of_lt_of_le (numericalMultiplicity_pos hS) hmw,
     fun a ha b hb hapos hbpos _ ↦ ?_⟩
   have ha_ge : m ≤ a := numericalMultiplicity_le ha hapos
   have hb_ge : m ≤ b := numericalMultiplicity_le hb hbpos
@@ -586,7 +586,7 @@ private lemma decomp_apery_Ico_two_three (hS : S.IsNumericalSemigroup) {w : ℕ}
   have hnot_min := (isMinimalGenerator_iff S w).not.mp
     ((mem_minimalGenerators_iff S).not.mp hw_not_atom)
   push Not at hnot_min
-  obtain ⟨x, hxS, y, hyS, hx_pos, hy_pos, hxy⟩ := hnot_min hw_ap.1 (by omega)
+  obtain ⟨x, hxS, y, hyS, hx_pos, hy_pos, hxy⟩ := hnot_min (aperySet_subset hw_ap) (by omega)
   have hx_ge : m ≤ x := numericalMultiplicity_le hxS hx_pos
   have hy_ge : m ≤ y := numericalMultiplicity_le hyS hy_pos
   have hnot_sub : w - m ∉ S := (mem_aperySet_iff_sub.mp hw_ap).2 (by omega)
@@ -628,7 +628,7 @@ private lemma decomp_apery_Ico_three_four (hS : S.IsNumericalSemigroup) {w : ℕ
   have hnot_min := (isMinimalGenerator_iff S w).not.mp
     ((mem_minimalGenerators_iff S).not.mp hw_not_atom)
   push Not at hnot_min
-  obtain ⟨a, haS, b, hbS, ha_pos, hb_pos, hab⟩ := hnot_min hw_ap.1 (by omega)
+  obtain ⟨a, haS, b, hbS, ha_pos, hb_pos, hab⟩ := hnot_min (aperySet_subset hw_ap) (by omega)
   have ha_ge : m ≤ a := numericalMultiplicity_le haS ha_pos
   have hb_ge : m ≤ b := numericalMultiplicity_le hbS hb_pos
   have hnot_sub : w - m ∉ S := (mem_aperySet_iff_sub.mp hw_ap).2 (by omega)
@@ -713,7 +713,8 @@ private lemma wilfConjectureFor_of_conductor_le_multiplicity
       have hw_lt : w < 2 * m := by
         have := aperySet_lt_conductor_add_multiplicity hS hw_ap hw0
         omega
-      have hw_ge : m ≤ w := numericalMultiplicity_le hw_ap.1 (Nat.pos_of_ne_zero hw0)
+      have hw_ge : m ≤ w :=
+        numericalMultiplicity_le (aperySet_subset hw_ap) (Nat.pos_of_ne_zero hw0)
       exact subset_minimalGenerators_aperySet_Ico_one_two hS ⟨hw_ap, Set.mem_Ico.mpr ⟨hw_ge, hw_lt⟩⟩
     exact hmed.wilfConjectureFor
 
@@ -730,7 +731,7 @@ private lemma wilfConjectureFor_of_conductor_le_two_mul_multiplicity
   let B₁ : Set ℕ := A₁ ∩ Set.Iio c
   let E₂ : Set ℕ := A₂ ∩ S.minimalGenerators
   let U₂ : Set ℕ := A₂ \ S.minimalGenerators
-  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet m
+  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet (n := m)
   have hfin_A₁ : A₁.Finite := hfin_ap.subset Set.inter_subset_left
   have hfin_A₂ : A₂.Finite := hfin_ap.subset Set.inter_subset_left
   have hfin_B₁ : B₁.Finite := hfin_A₁.subset Set.inter_subset_left
@@ -743,7 +744,7 @@ private lemma wilfConjectureFor_of_conductor_le_two_mul_multiplicity
     refine ⟨fun hw ↦ ?_, fun h ↦ ?_⟩
     · rcases eq_or_ne w 0 with rfl | hw0
       · exact Or.inl rfl
-      · have hge : m ≤ w := numericalMultiplicity_le hw.1 (Nat.pos_of_ne_zero hw0)
+      · have hge : m ≤ w := numericalMultiplicity_le (aperySet_subset hw) (Nat.pos_of_ne_zero hw0)
         have hlt3 : w < 3 * m := by
           have := aperySet_lt_conductor_add_multiplicity hS hw hw0
           omega
@@ -751,7 +752,7 @@ private lemma wilfConjectureFor_of_conductor_le_two_mul_multiplicity
         · exact Or.inr (Or.inl ⟨hw, hge, hlt2⟩)
         · exact Or.inr (Or.inr ⟨hw, hge2, hlt3⟩)
     · rcases h with rfl | ⟨hw, _⟩ | ⟨hw, _⟩
-      · exact zero_mem_aperySet S hm_pos
+      · exact zero_mem_aperySet hm_pos.ne'
       · exact hw
       · exact hw
   have hdisj_A₁_A₂ : Disjoint A₁ A₂ :=
@@ -795,7 +796,7 @@ private lemma wilfConjectureFor_of_conductor_le_two_mul_multiplicity
       rintro w ((rfl | rfl) | ⟨hwA₁, hwc⟩)
       · exact ⟨S.zero_mem, lt_trans hm_pos hmc⟩
       · exact ⟨numericalMultiplicity_mem hS, hmc⟩
-      · exact ⟨hwA₁.1.1, hwc⟩
+      · exact ⟨aperySet_subset hwA₁.1, hwc⟩
     have hdj_0m_B₁ : Disjoint ({0, m} : Set ℕ) B₁ := by
       rw [Set.disjoint_left]
       rintro w (rfl | rfl) ⟨hwA₁, _⟩
@@ -865,7 +866,7 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
   let U₃pB : Set ℕ := {w ∈ U₃ | ∃ x ∈ B₁, ∃ y ∈ A₁, w = x + y}
   let U₃pD : Set ℕ := {w ∈ U₃ \ U₃pB | ∃ x ∈ D₁, ∃ y ∈ D₁, w = x + y}
   let U₃r : Set ℕ := (U₃ \ U₃pB) \ U₃pD
-  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet m
+  have hfin_ap : (S.aperySet m).Finite := hS.finite_aperySet (n := m)
   have hfin_A₁ : A₁.Finite := hfin_ap.subset Set.inter_subset_left
   have hfin_A₂p : A₂p.Finite := hfin_ap.subset Set.inter_subset_left
   have hfin_A₂pp : A₂pp.Finite := hfin_ap.subset Set.inter_subset_left
@@ -891,7 +892,7 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
     refine ⟨fun hw ↦ ?_, fun h ↦ ?_⟩
     · rcases eq_or_ne w 0 with rfl | hw0
       · exact Or.inl rfl
-      · have hge : m ≤ w := numericalMultiplicity_le hw.1 (Nat.pos_of_ne_zero hw0)
+      · have hge : m ≤ w := numericalMultiplicity_le (aperySet_subset hw) (Nat.pos_of_ne_zero hw0)
         have hlt4 : w < 4 * m := by
           have := aperySet_lt_conductor_add_multiplicity hS hw hw0
           omega
@@ -903,7 +904,7 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
             · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw, hgec, hlt3⟩)))
             · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hw, hge3, hlt4⟩)))
     · rcases h with rfl | ⟨hw, _⟩ | ⟨hw, _⟩ | ⟨hw, _⟩ | ⟨hw, _⟩
-      · exact zero_mem_aperySet S hm_pos
+      · exact zero_mem_aperySet hm_pos.ne'
       all_goals exact hw
   have hdj_2pp_3 : Disjoint A₂pp A₃ :=
     Set.disjoint_left.mpr fun _ h₁ h₂ ↦ by
@@ -998,13 +999,13 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
       · exact ⟨S.zero_mem, lt_of_le_of_lt (Nat.zero_le _) hmc⟩
       · exact ⟨hm_mem, lt_of_le_of_lt (by omega : m ≤ 2 * m) hmc⟩
       · exact ⟨by rw [two_mul]; exact S.add_mem hm_mem hm_mem, hmc⟩
-      · exact ⟨hw₁.1.1, lt_trans hw₁.2.2 hmc⟩
-      · exact ⟨S.add_mem hx₁.1.1 hm_mem, hxc⟩
-      · exact ⟨hw₂p.1.1, hw₂p.2.2⟩
+      · exact ⟨aperySet_subset hw₁.1, lt_trans hw₁.2.2 hmc⟩
+      · exact ⟨S.add_mem (aperySet_subset hx₁.1) hm_mem, hxc⟩
+      · exact ⟨aperySet_subset hw₂p.1, hw₂p.2.2⟩
     have hdj_Bs_A2p : Disjoint B₁_shift A₂p := by
       rw [Set.disjoint_left]
       rintro _ ⟨x, ⟨hxA₁, _⟩, rfl⟩ ⟨hw_ap, _⟩
-      exact (mem_aperySet_iff.mp hw_ap).2 x hxA₁.1.1 rfl
+      exact (mem_aperySet_iff.mp hw_ap).2 x (aperySet_subset hxA₁.1) rfl
     have hdj_A1_Bs : Disjoint A₁ (B₁_shift ∪ A₂p) := by
       rw [Set.disjoint_left]
       rintro w hw₁ (⟨x, ⟨hxA₁, _⟩, hxm⟩ | hw₂p)
@@ -1070,7 +1071,7 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
     have hdj_R₁_A2pp : Disjoint R₁ A₂pp := by
       rw [Set.disjoint_left]
       rintro z ⟨x, ⟨hxA₁, _⟩, rfl⟩ ⟨hz_ap, _⟩
-      exact (mem_aperySet_iff.mp hz_ap).2 x hxA₁.1.1 rfl
+      exact (mem_aperySet_iff.mp hz_ap).2 x (aperySet_subset hxA₁.1) rfl
     have hR₁_card : R₁.ncard = D₁.ncard :=
       Set.ncard_image_of_injective _ fun _ _ h ↦ Nat.add_right_cancel h
     have hIco_card : (Set.Ico c (3 * m)).ncard = 3 * m - c := by
@@ -1204,18 +1205,18 @@ private lemma wilfConjectureFor_of_two_mul_lt_conductor_le_three_mul
       · have hx_gt : m < x := gt_multiplicity_of_mem_aperySet_Ico hxB.1
         have hy_gt : m < y := gt_multiplicity_of_mem_aperySet_Ico hyB.1
         have hz_gt : m < z := gt_multiplicity_of_mem_aperySet_Ico hzB.1
-        have hxyS : x + y ∈ S := S.add_mem hxB.1.1.1 hyB.1.1.1
+        have hxyS : x + y ∈ S := S.add_mem (aperySet_subset hxB.1.1) (aperySet_subset hyB.1.1)
         have hnot_w_sub : w - m ∉ S := (mem_aperySet_iff_sub.mp hw_ap).2 (by omega)
         have hxy_ap : x + y ∈ S.aperySet m := mem_aperySet_iff_sub.mpr ⟨hxyS, fun _ hsub ↦
           hnot_w_sub (by
             rw [show w - m = (x + y - m) + z by omega]
-            exact S.add_mem hsub hzB.1.1.1)⟩
+            exact S.add_mem hsub (aperySet_subset hzB.1.1))⟩
         have hw_lt_cm := aperySet_lt_conductor_add_multiplicity hS hw_ap (by omega)
         have hxy_lt_c : x + y < c := by omega
         have hxy_ge2 : 2 * m ≤ x + y := by omega
         have hxy_not_atom : x + y ∉ S.minimalGenerators := fun hmin ↦
           ((isMinimalGenerator_iff S (x + y)).mp ((mem_minimalGenerators_iff S).mp hmin)).2.2
-            x hxB.1.1.1 y hyB.1.1.1 (by omega) (by omega) rfl
+            x (aperySet_subset hxB.1.1) y (aperySet_subset hyB.1.1) (by omega) (by omega) rfl
         exact ⟨⟨hxy_ap, hxy_ge2, hxy_lt_c⟩, hxy_not_atom⟩
     omega
   -- 7. Close c ≤ e * n

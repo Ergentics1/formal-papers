@@ -99,7 +99,7 @@ theorem IsStableHarmonicUnivalent.taylorCoeff_norm_add_norm_le {f h g : ℂ → 
     exists_unit_norm_add_mul_eq_norm_add_norm
       (iteratedDeriv n h 0 / (n.factorial : ℂ)) (iteratedDeriv n g 0 / (n.factorial : ℂ))
   have hsch := hf.isSchlicht_add_smul hh hg hg0 hfg hlam.le
-  have hbd := norm_iteratedDeriv_zero_div_factorial_le hsch n
+  have hbd := hsch.norm_iteratedDeriv_zero_div_factorial_le n
   rw [iteratedDeriv_add_const_mul_div_factorial hh hg lam n, hnorm] at hbd
   exact hbd
 
